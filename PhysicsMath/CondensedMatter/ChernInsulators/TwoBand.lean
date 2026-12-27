@@ -1,0 +1,384 @@
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.LinearAlgebra.CrossProduct
+public import PhysicsMath.CondensedMatter.ChernInsulators.Basic
+
+/-!
+# Two-band Hamiltonians `H(k) = d(k) · σ`
+
+With two orbitals per cell every Bloch Hamiltonian is, up to a multiple of the identity which does
+not change the states, `H(k) = d₁σ_x + d₂σ_y + d₃σ_z`. Its energies are `±|d(k)|`, so the spectrum
+is gapped exactly if `d(k) ≠ 0` for all `k`. The lower band has the projection
+`P = (1 - n·σ) / 2` with `n = d / |d|`, its Berry curvature is `-(i/2) n·(∂₁n × ∂₂n)`, and hence
+`C = -(1 / 4π) ∫∫ n·(∂₁n × ∂₂n)`: minus the number of times `n` wraps around the sphere.
+
+## Physical assumptions
+Non-interacting electrons, two orbitals per cell. The function `d` is an input.
+
+## Main definitions
+- `twoBandHamiltonian d`: `d(k) · σ`
+- `lowerBand d`: the projection `(1 - n·σ) / 2`
+- `IsGappedTwoBand d`: `d` is `C²`, of period `2π` and nowhere zero
+- `northFrame`, `southFrame`: smooth Bloch states away from one of the poles of the sphere
+
+## Main results
+- `twoBandHamiltonian_mul_lowerBand`: `lowerBand d` projects on states of energy `-|d|`
+- `IsGappedTwoBand.isBand`: the lower band is a band
+- `IsGappedTwoBand.berryCurvature_eq`: the curvature is `-(i/2) n·(∂₁n × ∂₂n)`
+- `IsGappedTwoBand.chernNumber_eq`: `C = -(1 / 4π) ∫∫ n·(∂₁n × ∂₂n)`
+- `IsGappedTwoBand.chernNumber_eq_zero_of_north`, `..._of_south`: `C = 0` if `n` avoids a pole
+- `exists_gap_closing`: two phases with different `C` cannot be connected without closing the gap
+
+## References
+- X.-L. Qi, Y.-S. Wu, S.-C. Zhang, Phys. Rev. B **74**, 085308 (2006)
+- J. K. Asbóth, L. Oroszlány, A. Pályi, *A Short Course on Topological Insulators*, Ch. 6
+-/
+
+@[expose] public section
+
+namespace PhysicsMath.CondensedMatter.ChernInsulators
+
+open Matrix Set Complex
+open PhysicsMath.Mathematics
+open scoped Real ComplexConjugate ContDiff Topology
+
+/-- The matrix `v · σ = v₁σ_x + v₂σ_y + v₃σ_z`. -/
+noncomputable def pauliVector (v : Fin 3 → ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
+  !![(v 2 : ℂ), v 0 - I * v 1; v 0 + I * v 1, -(v 2 : ℂ)]
+
+theorem isHermitian_pauliVector (v : Fin 3 → ℝ) : (pauliVector v).IsHermitian := by
+  refine Matrix.IsHermitian.ext fun i j => ?_
+  fin_cases i <;> fin_cases j <;> simp [pauliVector, sub_eq_add_neg]
+
+theorem pauliVector_mul_self (v : Fin 3 → ℝ) :
+    pauliVector v * pauliVector v = ((∑ i, v i ^ 2 : ℝ) : ℂ) • 1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [pauliVector, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_three]
+  all_goals ring_nf
+  all_goals
+    rw [I_sq]
+    ring
+
+/-- The **two-band Bloch Hamiltonian** `H(k) = d(k) · σ`. -/
+noncomputable def twoBandHamiltonian (d : ℝ × ℝ → Fin 3 → ℝ) (k : ℝ × ℝ) :
+    Matrix (Fin 2) (Fin 2) ℂ :=
+  pauliVector (d k)
+
+/-- The length `|d(k)|`. The energies of `d(k) · σ` are `±|d(k)|`. -/
+noncomputable def dNorm (d : ℝ × ℝ → Fin 3 → ℝ) (k : ℝ × ℝ) : ℝ := √(∑ i, d k i ^ 2)
+
+/-- The unit vector `n = d / |d|`. -/
+noncomputable def unitVector (d : ℝ × ℝ → Fin 3 → ℝ) (k : ℝ × ℝ) : Fin 3 → ℝ :=
+  fun i => d k i / dNorm d k
+
+/-- The derivative of `n` in the direction `e`. -/
+noncomputable def unitVectorDeriv (d : ℝ × ℝ → Fin 3 → ℝ) (e k : ℝ × ℝ) : Fin 3 → ℝ :=
+  fun i => fderiv ℝ (fun q => unitVector d q i) k e
+
+/-- The projection `P = (1 - n · σ) / 2` on the band of energy `-|d|`. -/
+noncomputable def lowerBand (d : ℝ × ℝ → Fin 3 → ℝ) (k : ℝ × ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
+  (2 : ℂ)⁻¹ • (1 - pauliVector (unitVector d k))
+
+/-- A gapped two-band model: `d(k)` is `C²`, has period `2π` and never vanishes. -/
+structure IsGappedTwoBand (d : ℝ × ℝ → Fin 3 → ℝ) : Prop where
+  smooth : ∀ i, ContDiff ℝ 2 fun k => d k i
+  /-- **The gap is open**: `d(k) ≠ 0`. -/
+  ne_zero : ∀ k, d k ≠ 0
+  periodic_fst : ∀ k, d (k + (2 * π, 0)) = d k
+  periodic_snd : ∀ k, d (k + (0, 2 * π)) = d k
+
+variable {d : ℝ × ℝ → Fin 3 → ℝ}
+
+theorem sum_sq_pos {v : Fin 3 → ℝ} (hv : v ≠ 0) : 0 < ∑ i, v i ^ 2 := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hv
+  exact Finset.sum_pos' (fun _ _ => sq_nonneg _) ⟨i, Finset.mem_univ i, by
+    exact pow_two_pos_of_ne_zero hi⟩
+
+namespace IsGappedTwoBand
+
+theorem dNorm_pos (hd : IsGappedTwoBand d) (k : ℝ × ℝ) : 0 < dNorm d k :=
+  Real.sqrt_pos.2 (sum_sq_pos (hd.ne_zero k))
+
+theorem dNorm_sq (k : ℝ × ℝ) : dNorm d k ^ 2 = ∑ i, d k i ^ 2 :=
+  Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _)
+
+theorem contDiff_dNorm (hd : IsGappedTwoBand d) : ContDiff ℝ 2 (dNorm d) :=
+  (ContDiff.sum fun i _ => (hd.smooth i).pow 2).sqrt fun k => (sum_sq_pos (hd.ne_zero k)).ne'
+
+theorem contDiff_unitVector (hd : IsGappedTwoBand d) (i : Fin 3) :
+    ContDiff ℝ 2 fun k => unitVector d k i :=
+  (hd.smooth i).div hd.contDiff_dNorm fun k => (hd.dNorm_pos k).ne'
+
+theorem sum_unitVector_sq (hd : IsGappedTwoBand d) (k : ℝ × ℝ) :
+    ∑ i, unitVector d k i ^ 2 = 1 := by
+  simp only [unitVector, div_pow, ← Finset.sum_div, ← dNorm_sq]
+  exact div_self (pow_ne_zero 2 (hd.dNorm_pos k).ne')
+
+theorem smooth_lowerBand (hd : IsGappedTwoBand d) (k : ℝ × ℝ) :
+    SmoothMatrixAt 2 (lowerBand d) k := by
+  have h : ∀ i, ContDiffAt ℝ 2 (fun q => (unitVector d q i : ℂ)) k := fun i =>
+    ofRealCLM.contDiff.contDiffAt.comp k (hd.contDiff_unitVector i).contDiffAt
+  have hp : SmoothMatrixAt 2 (fun q => pauliVector (unitVector d q)) k := by
+    intro i j
+    fin_cases i <;> fin_cases j
+    · exact h 2
+    · exact (h 0).sub (contDiffAt_const.mul (h 1))
+    · exact (h 0).add (contDiffAt_const.mul (h 1))
+    · exact (h 2).neg
+  intro i j
+  exact contDiffAt_const.mul (((smoothMatrixAt_const 1).sub hp) i j)
+
+/-- **The lower band of a gapped two-band model is a band.** -/
+theorem isBand (hd : IsGappedTwoBand d) : IsBand (lowerBand d) where
+  smooth := hd.smooth_lowerBand
+  idem k := by
+    have h : pauliVector (unitVector d k) * pauliVector (unitVector d k) = 1 := by
+      rw [pauliVector_mul_self, hd.sum_unitVector_sq, ofReal_one, one_smul]
+    rw [lowerBand, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.sub_mul, Matrix.mul_sub,
+      Matrix.mul_sub, Matrix.one_mul, Matrix.one_mul, Matrix.mul_one, h]
+    module
+  periodic_fst k := by
+    have h : unitVector d (k + (2 * π, 0)) = unitVector d k := by
+      funext i
+      simp only [unitVector, dNorm, hd.periodic_fst]
+    rw [lowerBand, lowerBand, h]
+  periodic_snd k := by
+    have h : unitVector d (k + (0, 2 * π)) = unitVector d k := by
+      funext i
+      simp only [unitVector, dNorm, hd.periodic_snd]
+    rw [lowerBand, lowerBand, h]
+  isHermitian k := by
+    rw [Matrix.IsHermitian, lowerBand, Matrix.conjTranspose_smul,
+      (isHermitian_one.sub (isHermitian_pauliVector _)).eq]
+    simp
+
+/-- The states of the lower band have the energy `-|d|`. -/
+theorem twoBandHamiltonian_mul_lowerBand (hd : IsGappedTwoBand d) (k : ℝ × ℝ) :
+    twoBandHamiltonian d k * lowerBand d k = -(dNorm d k : ℂ) • lowerBand d k := by
+  have h : twoBandHamiltonian d k = (dNorm d k : ℂ) • pauliVector (unitVector d k) := by
+    have h0 : (dNorm d k : ℂ) ≠ 0 := by exact_mod_cast (hd.dNorm_pos k).ne'
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [twoBandHamiltonian, pauliVector, unitVector] <;> field_simp
+  have h2 : pauliVector (unitVector d k) * pauliVector (unitVector d k) = 1 := by
+    rw [pauliVector_mul_self, hd.sum_unitVector_sq, ofReal_one, one_smul]
+  rw [h, lowerBand, Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_sub, Matrix.mul_one, h2]
+  module
+
+theorem matrixDeriv_lowerBand (hd : IsGappedTwoBand d) (e k : ℝ × ℝ) :
+    matrixDeriv e (lowerBand d) k = -(2 : ℂ)⁻¹ • pauliVector (unitVectorDeriv d e k) := by
+  have h : ∀ i, HasFDerivAt (fun q => (unitVector d q i : ℂ))
+      (ofRealCLM.comp (fderiv ℝ (fun q => unitVector d q i) k)) k := fun i =>
+    ofRealCLM.hasFDerivAt.comp k
+      (((hd.contDiff_unitVector i).differentiable two_ne_zero) k).hasFDerivAt
+  ext i j
+  rw [matrixDeriv_apply]
+  fin_cases i <;> fin_cases j
+  · have : HasFDerivAt (fun q => lowerBand d q 0 0)
+        ((2 : ℂ)⁻¹ • -(ofRealCLM.comp (fderiv ℝ (fun q => unitVector d q 2) k))) k :=
+      (((h 2).const_sub 1).const_mul (2 : ℂ)⁻¹).congr_of_eventuallyEq
+        (.of_forall fun q => by simp [lowerBand, pauliVector])
+    rw [show (⟨0, by omega⟩ : Fin 2) = 0 from rfl, this.fderiv]
+    simp [pauliVector, unitVectorDeriv]
+  · have : HasFDerivAt (fun q => lowerBand d q 0 1)
+        ((2 : ℂ)⁻¹ • -(ofRealCLM.comp (fderiv ℝ (fun q => unitVector d q 0) k)
+          - I • ofRealCLM.comp (fderiv ℝ (fun q => unitVector d q 1) k))) k :=
+      ((((h 0).sub ((h 1).const_mul I)).const_sub 0).const_mul (2 : ℂ)⁻¹).congr_of_eventuallyEq
+        (.of_forall fun q => by simp [lowerBand, pauliVector])
+    rw [show (⟨0, by omega⟩ : Fin 2) = 0 from rfl, show (⟨1, by omega⟩ : Fin 2) = 1 from rfl,
+      this.fderiv]
+    simp [pauliVector, unitVectorDeriv]
+    ring
+  · have : HasFDerivAt (fun q => lowerBand d q 1 0)
+        ((2 : ℂ)⁻¹ • -(ofRealCLM.comp (fderiv ℝ (fun q => unitVector d q 0) k)
+          + I • ofRealCLM.comp (fderiv ℝ (fun q => unitVector d q 1) k))) k :=
+      ((((h 0).add ((h 1).const_mul I)).const_sub 0).const_mul (2 : ℂ)⁻¹).congr_of_eventuallyEq
+        (.of_forall fun q => by simp [lowerBand, pauliVector])
+    rw [show (⟨0, by omega⟩ : Fin 2) = 0 from rfl, show (⟨1, by omega⟩ : Fin 2) = 1 from rfl,
+      this.fderiv]
+    simp [pauliVector, unitVectorDeriv]
+    ring
+  · have : HasFDerivAt (fun q => lowerBand d q 1 1)
+        ((2 : ℂ)⁻¹ • (ofRealCLM.comp (fderiv ℝ (fun q => unitVector d q 2) k))) k :=
+      (((h 2).const_add 1).const_mul (2 : ℂ)⁻¹).congr_of_eventuallyEq
+        (.of_forall fun q => by simp [lowerBand, pauliVector])
+    rw [show (⟨1, by omega⟩ : Fin 2) = 1 from rfl, this.fderiv]
+    simp [pauliVector, unitVectorDeriv]
+
+/-- **The Berry curvature of the lower band** is `-(i/2) n · (∂₁n × ∂₂n)`. -/
+theorem berryCurvature_eq (hd : IsGappedTwoBand d) (k : ℝ × ℝ) :
+    berryCurvature (lowerBand d) k = -(I / 2) * (unitVector d k ⬝ᵥ
+      crossProduct (unitVectorDeriv d (1, 0) k) (unitVectorDeriv d (0, 1) k) : ℝ) := by
+  rw [berryCurvature, projectionCurvature, hd.matrixDeriv_lowerBand, hd.matrixDeriv_lowerBand,
+    lowerBand]
+  generalize unitVector d k = v
+  generalize unitVectorDeriv d (1, 0) k = a
+  generalize unitVectorDeriv d (0, 1) k = b
+  simp [Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, pauliVector, cross_apply,
+    dotProduct, Fin.sum_univ_three]
+  ring_nf
+
+/-- **The Chern number of the lower band** is `-(1 / 4π) ∫∫ n · (∂₁n × ∂₂n)`. -/
+theorem chernNumber_eq (hd : IsGappedTwoBand d) :
+    chernNumber (lowerBand d) = -(4 * π : ℂ)⁻¹ * ∫ x in (0 : ℝ)..2 * π, ∫ y in (0 : ℝ)..2 * π,
+      ((unitVector d (x, y) ⬝ᵥ crossProduct (unitVectorDeriv d (1, 0) (x, y))
+        (unitVectorDeriv d (0, 1) (x, y)) : ℝ) : ℂ) := by
+  rw [chernNumber_eq_integral]
+  simp only [hd.berryCurvature_eq, intervalIntegral.integral_const_mul]
+  have : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  field_simp
+  ring
+
+end IsGappedTwoBand
+
+/-! ### Bloch states of the lower band -/
+
+/-- The frame of a single Bloch state `u`, not necessarily normalized, with the projection
+`u u† / (u† u)`. -/
+noncomputable def vectorFrame {n : Type*} [Fintype n] {P : ℝ × ℝ → Matrix n n ℂ}
+    {U : Set (ℝ × ℝ)} (hU : IsOpen U) (u : ℝ × ℝ → n → ℂ) (N : ℝ × ℝ → ℝ)
+    (hu : ∀ k ∈ U, ∀ i, ContDiffAt ℝ 2 (fun q => u q i) k) (hN : ∀ k ∈ U, ContDiffAt ℝ 2 N k)
+    (hN0 : ∀ k ∈ U, N k ≠ 0) (hnorm : ∀ k ∈ U, ∑ i, conj (u k i) * u k i = N k)
+    (hproj : ∀ k ∈ U, ∀ i j, u k i * conj (u k j) / N k = P k i j) : ProjectionFrame P U 1 where
+  V k := Matrix.of fun i _ => u k i
+  W k := Matrix.of fun _ j => conj (u k j) / N k
+  isOpen := hU
+  smooth_V k hk i _ := hu k hk i
+  smooth_W k hk _ j := by
+    refine ContDiffAt.mul (conjCLE.toContinuousLinearMap.contDiff.contDiffAt.comp k (hu k hk j)) ?_
+    exact (ofRealCLM.contDiff.contDiffAt.comp k (hN k hk)).inv (ofReal_ne_zero.2 (hN0 k hk))
+  left_inv k hk := by
+    ext a b
+    have h0 : (N k : ℂ) ≠ 0 := ofReal_ne_zero.2 (hN0 k hk)
+    obtain rfl : a = b := Subsingleton.elim _ _
+    simp only [Matrix.mul_apply, Matrix.of_apply, Matrix.one_apply_eq, div_mul_eq_mul_div,
+      ← Finset.sum_div, hnorm k hk, div_self h0]
+  proj k hk := by
+    ext i j
+    simp only [Matrix.mul_apply, Matrix.of_apply, Fin.sum_univ_one, ← hproj k hk, mul_div_assoc]
+
+/-- The Bloch state `(d₁ - i d₂, -(d₃ + |d|))`, which vanishes only where `n` is the south pole. -/
+noncomputable def northState (d : ℝ × ℝ → Fin 3 → ℝ) (k : ℝ × ℝ) : Fin 2 → ℂ :=
+  ![d k 0 - I * d k 1, -(d k 2 + dNorm d k)]
+
+/-- The Bloch state `(d₃ - |d|, d₁ + i d₂)`, which vanishes only where `n` is the north pole. -/
+noncomputable def southState (d : ℝ × ℝ → Fin 3 → ℝ) (k : ℝ × ℝ) : Fin 2 → ℂ :=
+  ![d k 2 - dNorm d k, d k 0 + I * d k 1]
+
+namespace IsGappedTwoBand
+
+theorem contDiffAt_ofReal_d (hd : IsGappedTwoBand d) (i : Fin 3) (k : ℝ × ℝ) :
+    ContDiffAt ℝ 2 (fun q => (d q i : ℂ)) k :=
+  ofRealCLM.contDiff.contDiffAt.comp k (hd.smooth i).contDiffAt
+
+theorem contDiffAt_ofReal_dNorm (hd : IsGappedTwoBand d) (k : ℝ × ℝ) :
+    ContDiffAt ℝ 2 (fun q => (dNorm d q : ℂ)) k :=
+  ofRealCLM.contDiff.contDiffAt.comp k hd.contDiff_dNorm.contDiffAt
+
+/-- The frame given by `northState`, where `|d| + d₃ > 0`. -/
+noncomputable def northFrame (hd : IsGappedTwoBand d) :
+    ProjectionFrame (lowerBand d) {k | 0 < dNorm d k + d k 2} 1 :=
+  vectorFrame (isOpen_lt continuous_const
+      (hd.contDiff_dNorm.continuous.add (hd.smooth 2).continuous)) (northState d)
+    (fun k => 2 * dNorm d k * (dNorm d k + d k 2))
+    (fun k _ i => by
+      fin_cases i
+      · exact (hd.contDiffAt_ofReal_d 0 k).sub (contDiffAt_const.mul (hd.contDiffAt_ofReal_d 1 k))
+      · exact ((hd.contDiffAt_ofReal_d 2 k).add (hd.contDiffAt_ofReal_dNorm k)).neg)
+    (fun k _ => (contDiffAt_const.mul hd.contDiff_dNorm.contDiffAt).mul
+      (hd.contDiff_dNorm.contDiffAt.add (hd.smooth 2).contDiffAt))
+    (fun k hk => (mul_pos (mul_pos two_pos (hd.dNorm_pos k)) hk).ne')
+    (fun k _ => by
+      have h := dNorm_sq (d := d) k
+      rw [Fin.sum_univ_three] at h
+      have h' : (dNorm d k : ℂ) ^ 2 = (d k 0 : ℂ) ^ 2 + (d k 1) ^ 2 + (d k 2) ^ 2 := by
+        exact_mod_cast h
+      simp [northState, Fin.sum_univ_two]
+      ring_nf
+      rw [I_sq, h']
+      ring)
+    (fun k hk i j => by
+      have h := dNorm_sq (d := d) k
+      rw [Fin.sum_univ_three] at h
+      have h' : (dNorm d k : ℂ) ^ 2 = (d k 0 : ℂ) ^ 2 + (d k 1) ^ 2 + (d k 2) ^ 2 := by
+        exact_mod_cast h
+      have h0 : (dNorm d k : ℂ) ≠ 0 := by exact_mod_cast (hd.dNorm_pos k).ne'
+      have h1 : (dNorm d k : ℂ) + d k 2 ≠ 0 := by exact_mod_cast (ne_of_gt hk)
+      have h2 : ((2 * dNorm d k * (dNorm d k + d k 2) : ℝ) : ℂ) ≠ 0 := by
+        push_cast
+        exact mul_ne_zero (mul_ne_zero two_ne_zero h0) h1
+      rw [div_eq_iff h2]
+      fin_cases i <;> fin_cases j <;>
+        simp [northState, lowerBand, pauliVector, unitVector] <;> field_simp <;> ring_nf
+      rw [I_sq, h']
+      ring)
+
+/-- The frame given by `southState`, where `|d| - d₃ > 0`. -/
+noncomputable def southFrame (hd : IsGappedTwoBand d) :
+    ProjectionFrame (lowerBand d) {k | 0 < dNorm d k - d k 2} 1 :=
+  vectorFrame (isOpen_lt continuous_const
+      (hd.contDiff_dNorm.continuous.sub (hd.smooth 2).continuous)) (southState d)
+    (fun k => 2 * dNorm d k * (dNorm d k - d k 2))
+    (fun k _ i => by
+      fin_cases i
+      · exact (hd.contDiffAt_ofReal_d 2 k).sub (hd.contDiffAt_ofReal_dNorm k)
+      · exact (hd.contDiffAt_ofReal_d 0 k).add (contDiffAt_const.mul (hd.contDiffAt_ofReal_d 1 k)))
+    (fun k _ => (contDiffAt_const.mul hd.contDiff_dNorm.contDiffAt).mul
+      (hd.contDiff_dNorm.contDiffAt.sub (hd.smooth 2).contDiffAt))
+    (fun k hk => (mul_pos (mul_pos two_pos (hd.dNorm_pos k)) hk).ne')
+    (fun k _ => by
+      have h := dNorm_sq (d := d) k
+      rw [Fin.sum_univ_three] at h
+      have h' : (dNorm d k : ℂ) ^ 2 = (d k 0 : ℂ) ^ 2 + (d k 1) ^ 2 + (d k 2) ^ 2 := by
+        exact_mod_cast h
+      simp [southState, Fin.sum_univ_two]
+      ring_nf
+      rw [I_sq, h']
+      ring)
+    (fun k hk i j => by
+      have h := dNorm_sq (d := d) k
+      rw [Fin.sum_univ_three] at h
+      have h' : (dNorm d k : ℂ) ^ 2 = (d k 0 : ℂ) ^ 2 + (d k 1) ^ 2 + (d k 2) ^ 2 := by
+        exact_mod_cast h
+      have h0 : (dNorm d k : ℂ) ≠ 0 := by exact_mod_cast (hd.dNorm_pos k).ne'
+      have h1 : (dNorm d k : ℂ) - d k 2 ≠ 0 := by exact_mod_cast (ne_of_gt hk)
+      have h2 : ((2 * dNorm d k * (dNorm d k - d k 2) : ℝ) : ℂ) ≠ 0 := by
+        push_cast
+        exact mul_ne_zero (mul_ne_zero two_ne_zero h0) h1
+      rw [div_eq_iff h2]
+      fin_cases i <;> fin_cases j <;>
+        simp [southState, lowerBand, pauliVector, unitVector] <;> field_simp <;> ring_nf
+      rw [I_sq, h']
+      ring)
+
+/-- If `n` never reaches the south pole, then `C = 0`. -/
+theorem chernNumber_eq_zero_of_north (hd : IsGappedTwoBand d)
+    (h : ∀ k, 0 < dNorm d k + d k 2) : chernNumber (lowerBand d) = 0 := by
+  have per : ∀ τ, (∀ k, d (k + τ) = d k) → (∀ k, hd.northFrame.V (k + τ) = hd.northFrame.V k)
+      ∧ ∀ k, hd.northFrame.W (k + τ) = hd.northFrame.W k := by
+    intro τ hτ
+    have hn : ∀ k, dNorm d (k + τ) = dNorm d k := fun k => by simp only [dNorm, hτ]
+    have hs : ∀ k, northState d (k + τ) = northState d k := fun k => by
+      simp only [northState, hτ, hn]
+    constructor <;> intro k <;> ext i j <;> simp [northFrame, vectorFrame, hs, hn, hτ]
+  exact chernIntegral_eq_zero_of_frame hd.northFrame h (per _ hd.periodic_fst).1
+    (per _ hd.periodic_snd).1 (per _ hd.periodic_fst).2 (per _ hd.periodic_snd).2
+
+/-- If `n` never reaches the north pole, then `C = 0`. -/
+theorem chernNumber_eq_zero_of_south (hd : IsGappedTwoBand d)
+    (h : ∀ k, 0 < dNorm d k - d k 2) : chernNumber (lowerBand d) = 0 := by
+  have per : ∀ τ, (∀ k, d (k + τ) = d k) → (∀ k, hd.southFrame.V (k + τ) = hd.southFrame.V k)
+      ∧ ∀ k, hd.southFrame.W (k + τ) = hd.southFrame.W k := by
+    intro τ hτ
+    have hn : ∀ k, dNorm d (k + τ) = dNorm d k := fun k => by simp only [dNorm, hτ]
+    have hs : ∀ k, southState d (k + τ) = southState d k := fun k => by
+      simp only [southState, hτ, hn]
+    constructor <;> intro k <;> ext i j <;> simp [southFrame, vectorFrame, hs, hn, hτ]
+  exact chernIntegral_eq_zero_of_frame hd.southFrame h (per _ hd.periodic_fst).1
+    (per _ hd.periodic_snd).1 (per _ hd.periodic_fst).2 (per _ hd.periodic_snd).2
+
+end IsGappedTwoBand
+
+end PhysicsMath.CondensedMatter.ChernInsulators

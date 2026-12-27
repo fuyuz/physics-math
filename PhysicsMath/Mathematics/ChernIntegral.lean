@@ -845,8 +845,8 @@ end IsPeriodicIdempotent
 
 /-- The Chern integral vanishes if the range of `P` has a smooth periodic frame on the whole
 plane. -/
-theorem chernIntegral_eq_zero_of_frame {P : ℝ × ℝ → Matrix n n ℂ} {r : ℕ}
-    (F : ProjectionFrame P univ r)
+theorem chernIntegral_eq_zero_of_frame {P : ℝ × ℝ → Matrix n n ℂ} {U : Set (ℝ × ℝ)} {r : ℕ}
+    (F : ProjectionFrame P U r) (hU : ∀ k, k ∈ U)
     (hV₁ : ∀ k, F.V (k + (2 * π, 0)) = F.V k) (hV₂ : ∀ k, F.V (k + (0, 2 * π)) = F.V k)
     (hW₁ : ∀ k, F.W (k + (2 * π, 0)) = F.W k) (hW₂ : ∀ k, F.W (k + (0, 2 * π)) = F.W k) :
     chernIntegral P = 0 := by
@@ -867,7 +867,7 @@ theorem chernIntegral_eq_zero_of_frame {P : ℝ × ℝ → Matrix n n ℂ} {r : 
     intro y
     rw [← hper _ hV₁ hW₁ _ (0, y)]
     simp
-  rw [chernIntegral, F.integral_curvature (subset_univ _)]
+  rw [chernIntegral, F.integral_curvature fun k _ => hU k]
   simp only [h1, h2]
   ring
 
