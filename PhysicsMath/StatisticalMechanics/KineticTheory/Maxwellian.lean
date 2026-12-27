@@ -295,6 +295,21 @@ theorem integral_sub_mul_sub_mul_sq_sq_maxwellian (hθ : 0 < θ) (n : ℝ) (u : 
       gaussianMoment_two hθ, gaussianMoment_three hθ, gaussianMoment_four hθ,
       gaussianMoment_five hθ, gaussianMoment_six hθ] <;> ring_nf
 
+/-- The mean of a function that is odd about the mean velocity vanishes. -/
+theorem integral_mul_maxwellian_of_odd (n : ℝ) (u : Velocity) (θ : ℝ) {h : Velocity → ℝ}
+    (hh : ∀ c, h (-c + u) = -h (c + u)) : ∫ v, h v * maxwellian n u θ v = 0 := by
+  have heven : ∀ c : Velocity, maxwellian n u θ (-c + u) = maxwellian n u θ (c + u) := by
+    intro c
+    have e : radiusSq (-c) = radiusSq c := by simp [radiusSq]
+    simp only [maxwellian, add_sub_cancel_right, e]
+  have key : ∫ c, h (c + u) * maxwellian n u θ (c + u)
+      = -∫ c, h (c + u) * maxwellian n u θ (c + u) := by
+    conv_lhs => rw [← integral_neg_eq_self]
+    rw [← integral_neg]
+    exact integral_congr_ae (Eventually.of_forall fun c => by simp only [hh, heven, neg_mul])
+  rw [← integral_add_right_eq_self _ u]
+  linarith
+
 /-! ### Dependence on the fields -/
 
 section Fields
