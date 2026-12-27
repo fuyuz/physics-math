@@ -4,8 +4,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
-public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.Postulates
+public import PhysicsMath.Electromagnetism.Maxwell.PartialDeriv
 
 /-!
 # Gauge transformations and the field strength
@@ -14,6 +14,8 @@ A gauge transformation `A_μ → A_μ + ∂_μ χ` changes the values at a point
 `∂_μ ∂_ν χ (x)`. This file shows that these are exactly the pairs of a vector and a symmetric
 matrix, which justifies the pointwise form of `GaugeInvariance`, and that gauge symmetry means that
 the density depends only on the field strength.
+
+The partial derivative `∂_μ` is `Maxwell.partialDeriv`.
 
 ## Main results
 - `partialDeriv_gaugeTransform`: `A_μ → A_μ + ∂_μ χ` adds the Hessian of `χ` to `∂_μ A_ν`
@@ -31,25 +33,12 @@ open scoped Matrix ContDiff
 
 namespace PhysicsMath.Electromagnetism.GaugeSymmetry
 
-/-- The partial derivative `∂_μ f` at `x`. -/
-noncomputable def partialDeriv (μ : Fin 4) (f : (Fin 4 → ℝ) → ℝ) (x : Fin 4 → ℝ) : ℝ :=
-  fderiv ℝ f x (Pi.single μ 1)
+open Maxwell (partialDeriv partialDeriv_comm partialDeriv_add)
 
 /-- The Hessian `∂_μ ∂_ν χ` of a smooth function is symmetric. -/
 theorem isSymm_hessian {χ : (Fin 4 → ℝ) → ℝ} (hχ : ContDiff ℝ 2 χ) (x : Fin 4 → ℝ) :
-    (Matrix.of fun μ ν => partialDeriv μ (partialDeriv ν χ) x).IsSymm := by
-  have hd : DifferentiableAt ℝ (fderiv ℝ χ) x :=
-    ((hχ.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num)) x
-  have h : ∀ μ ν : Fin 4, partialDeriv μ (partialDeriv ν χ) x
-      = fderiv ℝ (fderiv ℝ χ) x (Pi.single μ 1) (Pi.single ν 1) := by
-    intro μ ν
-    unfold partialDeriv
-    rw [fderiv_clm_apply hd (differentiableAt_const _)]
-    simp
-  have hs : IsSymmSndFDerivAt ℝ χ x := hχ.contDiffAt.isSymmSndFDerivAt (by simp)
-  refine Matrix.IsSymm.ext fun μ ν => ?_
-  simp only [Matrix.of_apply, h]
-  exact hs _ _
+    (Matrix.of fun μ ν => partialDeriv μ (partialDeriv ν χ) x).IsSymm :=
+  Matrix.IsSymm.ext fun μ ν => partialDeriv_comm hχ ν μ x
 
 /-- Every vector `g` and every symmetric matrix `s` are the gradient and the Hessian at `x` of a
 smooth function, namely of `g_μ (y - x)^μ + s_μν (y - x)^μ (y - x)^ν / 2`. -/
@@ -72,7 +61,7 @@ theorem exists_contDiff_gradient_hessian (x g : Fin 4 → ℝ) {s : Matrix (Fin 
       refine (HasFDerivAt.fun_sum fun μ _ => (hP μ y).const_mul (g μ)).add
         (HasFDerivAt.const_mul (HasFDerivAt.fun_sum fun μ _ =>
           HasFDerivAt.fun_sum fun ρ _ => ((hP μ y).mul (hP ρ y)).const_mul (s μ ρ)) (1 / 2))
-    unfold partialDeriv
+    unfold Maxwell.partialDeriv
     rw [h.fderiv]
     fin_cases ν <;>
     · simp [P, Fin.sum_univ_four, hsymm 0 1, hsymm 0 2, hsymm 0 3, hsymm 1 2, hsymm 1 3,
@@ -89,7 +78,7 @@ theorem exists_contDiff_gradient_hessian (x g : Fin 4 → ℝ) {s : Matrix (Fin 
       rw [show partialDeriv ν χ = fun y => g ν + ∑ ρ, s ν ρ * (y ρ - x ρ) from
         funext (hfirst ν)]
       exact (HasFDerivAt.fun_sum fun ρ _ => (hP ρ x).const_mul (s ν ρ)).const_add (g ν)
-    rw [partialDeriv, h.fderiv, ← hsymm μ ν]
+    rw [Maxwell.partialDeriv, h.fderiv, ← hsymm μ ν]
     fin_cases μ <;> simp [P, Fin.sum_univ_four]
 
 /-- The gauge transformation `A_ν → A_ν + ∂_ν χ` of a differentiable potential field adds the
@@ -103,8 +92,7 @@ theorem partialDeriv_gaugeTransform {A : (Fin 4 → ℝ) → Fin 4 → ℝ} {χ 
   have hd : DifferentiableAt ℝ (partialDeriv ν χ) x :=
     (((hχ.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num)) x).clm_apply
       (differentiableAt_const _)
-  unfold partialDeriv at hd ⊢
-  rw [fderiv_fun_add hA hd, add_apply]
+  exact partialDeriv_add hA hd
 
 /-- Adding a symmetric matrix to `∂_μ A_ν` does not change the field strength. -/
 theorem fieldStrength_add_of_isSymm (d : Matrix (Fin 4) (Fin 4) ℝ)
