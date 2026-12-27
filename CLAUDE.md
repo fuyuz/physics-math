@@ -7,6 +7,7 @@ Read `README.md` first: its principles and layout rules are binding.
 - Depend on Mathlib only. Do not use or copy code from Physlib / PhysLean or other physics libraries.
 - Write everything in the repository in English: documentation, comments and commit messages.
 - Never use `axiom`, `sorry`, `admit` or `native_decide`, and never turn off `warningAsError`.
+- Put physical assumptions only in the `Postulates.lean` of a theory (see "Postulates" in `README.md`). Everything else is a definition or a theorem. If a result seems to need another assumption, report it instead of adding it.
 - Never weaken a statement, or add a hypothesis that amounts to the conclusion, to make a proof go through. Report the problem instead.
 - Do not change the Lean or Mathlib version as part of other work.
 
@@ -18,10 +19,12 @@ Import the Mathlib files you use directly. "The environment does not contain `Ha
 
 ## Working in a worktree
 
-`.lake` is not tracked, so a new worktree has no Mathlib build. Clone it from the main checkout instead of downloading it again (copy-on-write on APFS):
+`.lake` is not tracked, so a new worktree has no Mathlib build. Clone it from the main checkout instead of downloading it again. Use `/bin/cp`, because a GNU `cp` on the `PATH` does not support `-c` (copy-on-write):
 
 ```sh
-cp -cR /path/to/main/checkout/.lake .lake
+/bin/cp -cR /path/to/main/checkout/.lake .lake
 ```
+
+If `lake build` starts to build or download Mathlib, the clone is missing: stop it and clone again.
 
 Do not commit `PhysicsMath.lean` from a worktree. `lake build` checks every file without it, and it is regenerated with `mise run sync` after merging.

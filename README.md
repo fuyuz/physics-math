@@ -20,6 +20,24 @@ With [mise](https://mise.jdx.dev), the same steps are `mise run setup` and `mise
 - **Assumptions must be satisfiable.** Every `structure` that states a law comes with at least one concrete example.
 - **Definitions explain their physical meaning.** Lean only guarantees that conclusions follow from assumptions. Whether a definition describes the physics correctly has to be checked by people, so each file states its assumptions, main results and references.
 
+## Postulates
+
+The goal is to start from as few physical assumptions as possible and to derive everything else.
+
+| Starting point | What should follow from it |
+|---|---|
+| Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether) |
+| Stationary action, with gauge symmetry or general covariance | Maxwell's equations, Einstein's equations |
+| The postulates of quantum mechanics | Uncertainty relations, spectra |
+| Maximum entropy | Canonical distribution, thermodynamic relations |
+
+1. **Postulates live in `Postulates.lean`.** Each theory states its physical assumptions there, and no other file adds new ones.
+2. **Derive, then demote.** Once an assumption follows from a more basic theory, prove it as a theorem that connects the two.
+3. **Show consistency.** Give a concrete example that satisfies the postulates.
+4. **Show independence where possible.** An example that violates only one postulate shows that it does not follow from the others.
+
+No single set of axioms for all of physics is known. The starting points above are developed separately and connected by theorems where possible.
+
 ## Layout
 
 Files are organized as `Field/Theory/Topic.lean`:
