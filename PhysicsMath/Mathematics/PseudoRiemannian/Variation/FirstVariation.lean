@@ -22,6 +22,8 @@ its integrand vanishes outside the support of `h`.
 - `hasDerivAt_hilbertDensity`: the pointwise variation, a multiple of `h` plus a divergence
 - `hasDerivAt_hilbertAction`: **the first variation of the integral**
 - `hasDerivAt_einsteinHilbert`: the same for `Λ = 0`
+- `hasDerivAt_volume`: the variation of the volume
+- `hasDerivAt_integral_of_compact_variation`: differentiation under the integral
 - `eq_zero_of_integral_trace_mul_variation`: the **fundamental lemma of the calculus of
   variations** for symmetric tensor fields
 
@@ -130,30 +132,18 @@ theorem continuousOn_einsteinUpper_sub (a b : Fin n) :
     exact (hG a b).sub (contDiffAt_const.mul (hi a b))
   exact h.continuousAt.continuousWithinAt
 
-/-- **The first variation**: the derivative at `ε = 0` of `∫ (L(g + ε h) - L(g))`, with
-`L = √|det g| (R + 2Λ)`, is `-∫ √|det g| (G^ab - Λ g^ab) h_ab`. -/
-theorem hasDerivAt_hilbertAction :
-    HasDerivAt
-      (fun ε => ∫ x, ((g.perturb v ε).hilbertDensity Λ x - g.hilbertDensity Λ x))
-      (-∫ x, g.volumeDensity x * ((g.einsteinUpper x - Λ • g.inverse x) * v.toFun x).trace)
-      0 := by
-  set K := tsupport v.toFun with hKdef
-  have hK : IsCompact K := v.hasCompactSupport.isCompact
-  have hKU : K ⊆ g.domain := v.tsupport_subset
-  set Φ : ℝ × (Fin n → ℝ) → ℝ :=
-    fun p => (g.perturb v p.1).hilbertDensity Λ p.2 - g.hilbertDensity Λ p.2 with hΦ
-  have hΦ0 : ∀ ε, ∀ x ∉ K, Φ (ε, x) = 0 := fun ε x hx =>
-    sub_eq_zero.2 (g.hilbertDensity_perturb_of_notMem v Λ ε hx)
+/-- **Differentiation under the integral** for a change `Φ(ε, x)` of a density that is smooth and
+vanishes outside a compact set `K`. -/
+theorem hasDerivAt_integral_of_compact_variation {Φ : ℝ × (Fin n → ℝ) → ℝ}
+    {K : Set (Fin n → ℝ)} (hK : IsCompact K) (hs : ∀ x ∈ K, ContDiffAt ℝ ∞ Φ (0, x))
+    (hΦ0 : ∀ ε, ∀ x ∉ K, Φ (ε, x) = 0) :
+    Integrable (fun x => deriv (fun ε => Φ (ε, x)) 0) ∧
+      HasDerivAt (fun ε => ∫ x, Φ (ε, x)) (∫ x, deriv (fun ε => Φ (ε, x)) 0) 0 := by
   -- joint smoothness for small `ε`
   have hsmooth : ∀ᶠ ε : ℝ in 𝓝 0, ∀ x, ContDiffAt ℝ 1 Φ (ε, x) := by
     have h : ∀ᶠ ε : ℝ in 𝓝 0, ∀ x ∈ K, ContDiffAt ℝ 1 Φ (ε, x) := by
       refine hK.eventually_forall_of_forall_eventually fun x hx => ?_
-      have hxU := hKU hx
-      have hd := g.contDiffAt_perturb_density v hxU
-      have hs : ContDiffAt ℝ ∞ Φ (0, x) :=
-        (hd.1.mul (hd.2.add contDiffAt_const)).sub
-          ((g.smooth_hilbertDensity Λ hxU).comp (0, x) contDiffAt_snd)
-      have h1 : ContDiffAt ℝ 1 Φ (0, x) := hs.of_le (WithTop.coe_le_coe.2 le_top)
+      have h1 : ContDiffAt ℝ 1 Φ (0, x) := (hs x hx).of_le (WithTop.coe_le_coe.2 le_top)
       exact h1.eventually (by simp)
     refine h.mono fun ε hε x => ?_
     by_cases hx : x ∈ K
@@ -185,12 +175,13 @@ theorem hasDerivAt_hilbertAction :
     exact h'.unique (hasDerivAt_const _ _)
   have hcont : ∀ ε ∈ Metric.ball (0 : ℝ) δ, Continuous fun x => Φ (ε, x) := fun ε hε =>
     continuous_iff_continuousAt.2 fun x =>
-      (hball ε hε x).continuousAt.comp (continuousAt_const.prodMk continuousAt_id)
+      (hball ε hε x).continuousAt.comp (f := fun y => (ε, y))
+        (continuousAt_const.prodMk continuousAt_id)
   have h0δ : (0 : ℝ) ∈ Metric.ball (0 : ℝ) δ := Metric.mem_ball_self hδ
   have hDcont : Continuous fun x => D (0, x) := continuous_iff_continuousAt.2 fun x => by
     have h : ContinuousAt D (0, x) :=
       ((hball 0 h0δ x).continuousAt_fderiv one_ne_zero).clm_apply continuousAt_const
-    exact h.comp (continuousAt_const.prodMk continuousAt_id)
+    exact h.comp (f := fun y => ((0 : ℝ), y)) (continuousAt_const.prodMk continuousAt_id)
   have hmain := (hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (μ := (volume : Measure (Fin n → ℝ))) (F := fun ε x => Φ (ε, x))
     (F' := fun ε x => D (ε, x)) (bound := K.indicator fun _ => C) (x₀ := 0)
@@ -209,22 +200,52 @@ theorem hasDerivAt_hilbertAction :
     ((integrable_indicator_iff hK.measurableSet).2 (integrableOn_const hK.measure_lt_top.ne))
     (Eventually.of_forall fun x ε hε =>
       hderiv ε (hsub (Metric.ball_subset_closedBall hε)) x)).2
+  have heq : (fun x => deriv (fun ε => Φ (ε, x)) 0) = fun x => D (0, x) :=
+    funext fun x => (hderiv 0 h0δ x).deriv
+  rw [heq]
+  exact ⟨hDcont.integrable_of_hasCompactSupport (HasCompactSupport.intro hK (hD0 0 h0δ)), hmain⟩
+
+/-- **The first variation**: the derivative at `ε = 0` of `∫ (L(g + ε h) - L(g))`, with
+`L = √|det g| (R + 2Λ)`, is `-∫ √|det g| (G^ab - Λ g^ab) h_ab`. -/
+theorem hasDerivAt_hilbertAction :
+    HasDerivAt
+      (fun ε => ∫ x, ((g.perturb v ε).hilbertDensity Λ x - g.hilbertDensity Λ x))
+      (-∫ x, g.volumeDensity x * ((g.einsteinUpper x - Λ • g.inverse x) * v.toFun x).trace)
+      0 := by
+  set K := tsupport v.toFun with hKdef
+  have hK : IsCompact K := v.hasCompactSupport.isCompact
+  have hKU : K ⊆ g.domain := v.tsupport_subset
+  set Φ : ℝ × (Fin n → ℝ) → ℝ :=
+    fun p => (g.perturb v p.1).hilbertDensity Λ p.2 - g.hilbertDensity Λ p.2 with hΦ
+  have hΦ0 : ∀ ε, ∀ x ∉ K, Φ (ε, x) = 0 := fun ε x hx =>
+    sub_eq_zero.2 (g.hilbertDensity_perturb_of_notMem v Λ ε hx)
+  have hs : ∀ x ∈ K, ContDiffAt ℝ ∞ Φ (0, x) := fun x hx => by
+    have hxU := hKU hx
+    have hd := g.contDiffAt_perturb_density v hxU
+    exact (hd.1.mul (hd.2.add contDiffAt_const)).sub
+      ((g.smooth_hilbertDensity Λ hxU).comp (0, x) contDiffAt_snd)
+  obtain ⟨hint, hmain⟩ := hasDerivAt_integral_of_compact_variation hK hs hΦ0
+  set D : (Fin n → ℝ) → ℝ := fun x => deriv (fun ε => Φ (ε, x)) 0 with hD
   refine hmain.congr_deriv ?_
   -- identify the derivative and drop the divergence
   have hW : ∀ x ∈ g.domain, SmoothVecAt (g.palatiniVector v.toFun) x := fun x hx =>
     g.smooth_palatiniVector hx (v.smoothMatrixAt x)
-  have hpt : ∀ x, D (0, x)
+  have hpt : ∀ x, D x
       = -(g.volumeDensity x * ((g.einsteinUpper x - Λ • g.inverse x) * v.toFun x).trace)
         + g.volumeDensity x * g.divergenceVec (g.palatiniVector v.toFun) x := fun x => by
     by_cases hx : x ∈ g.domain
-    · exact (hderiv 0 h0δ x).unique ((g.hasDerivAt_hilbertDensity v Λ hx).sub_const (g.hilbertDensity Λ x))
+    · exact ((g.hasDerivAt_hilbertDensity v Λ hx).sub_const (g.hilbertDensity Λ x)).deriv
     · have hxK : x ∉ K := fun h => hx (hKU h)
+      have hD0 : D x = 0 := by
+        have h : (fun ε => Φ (ε, x)) = fun _ => 0 := funext fun ε => hΦ0 ε x hxK
+        change deriv (fun ε => Φ (ε, x)) 0 = 0
+        rw [h, deriv_const]
       have hev : ∀ᶠ y in 𝓝 x, g.palatiniVector v.toFun y = 0 :=
         eventually_of_mem (hK.isClosed.isOpen_compl.mem_nhds hxK) fun y hy =>
           g.palatiniVector_of_notMem v hy
       have hdW : ∀ a, vecDeriv a (g.palatiniVector v.toFun) x = 0 := fun a => by
         rw [vecDeriv_congr (W := fun _ => 0) hev, vecDeriv_const]
-      rw [hD0 0 h0δ x hxK, image_eq_zero_of_notMem_tsupport hxK]
+      rw [hD0, image_eq_zero_of_notMem_tsupport hxK]
       simp [divergenceVec, covDerivVec, hdW, g.palatiniVector_of_notMem v hxK]
   have hI1 := g.integrable_volumeDensity_mul_trace v (g.continuousOn_einsteinUpper_sub Λ)
   have hdiv : ∫ x, g.volumeDensity x * g.divergenceVec (g.palatiniVector v.toFun) x = 0 :=
@@ -233,14 +254,43 @@ theorem hasDerivAt_hilbertAction :
   have hI2 : Integrable fun x =>
       g.volumeDensity x * g.divergenceVec (g.palatiniVector v.toFun) x := by
     have h : (fun x => g.volumeDensity x * g.divergenceVec (g.palatiniVector v.toFun) x)
-        = fun x => D (0, x)
+        = fun x => D x
           + g.volumeDensity x * ((g.einsteinUpper x - Λ • g.inverse x) * v.toFun x).trace :=
       funext fun x => by rw [hpt]; ring
     rw [h]
-    exact (hDcont.integrable_of_hasCompactSupport
-      (HasCompactSupport.intro hK (hD0 0 h0δ))).add hI1
-  simp only [hpt]
+    exact hint.add hI1
+  refine (integral_congr_ae (Eventually.of_forall hpt)).trans ?_
   rw [integral_add hI1.fun_neg hI2, hdiv, add_zero, integral_neg]
+
+/-- **The variation of the volume**: the derivative at `ε = 0` of `∫ (√|det g_ε| - √|det g|)` is
+`½ ∫ √|det g| g^ab h_ab`. -/
+theorem hasDerivAt_volume :
+    Integrable (fun x => g.volumeDensity x / 2 * (g.inverse x * v.toFun x).trace) ∧
+      HasDerivAt (fun ε => ∫ x, ((g.perturb v ε).volumeDensity x - g.volumeDensity x))
+        (∫ x, g.volumeDensity x / 2 * (g.inverse x * v.toFun x).trace) 0 := by
+  set K := tsupport v.toFun with hKdef
+  have hK : IsCompact K := v.hasCompactSupport.isCompact
+  set Φ : ℝ × (Fin n → ℝ) → ℝ :=
+    fun p => (g.perturb v p.1).volumeDensity p.2 - g.volumeDensity p.2 with hΦ
+  have hΦ0 : ∀ ε, ∀ x ∉ K, Φ (ε, x) = 0 := fun ε x hx =>
+    sub_eq_zero.2 (volumeDensity_congr (g.perturb_toFun_eventuallyEq v ε hx))
+  have hs : ∀ x ∈ K, ContDiffAt ℝ ∞ Φ (0, x) := fun x hx => by
+    have hxU := v.tsupport_subset hx
+    have hρ : ContDiffAt ℝ ∞ (fun p : ℝ × (Fin n → ℝ) => g.volumeDensity p.2) (0, x) :=
+      (g.smooth_volumeDensity hxU).comp (f := Prod.snd) ((0 : ℝ), x) contDiffAt_snd
+    exact (g.contDiffAt_perturb_density v hxU).1.sub hρ
+  have hpt : (fun x => deriv (fun ε => Φ (ε, x)) 0)
+      = fun x => g.volumeDensity x / 2 * (g.inverse x * v.toFun x).trace := by
+    funext x
+    by_cases hx : x ∈ g.domain
+    · exact ((g.hasDerivAt_volumeDensity v hx).sub_const (g.volumeDensity x)).deriv
+    · have hxK : x ∉ K := fun h => hx (v.tsupport_subset h)
+      have h : (fun ε => Φ (ε, x)) = fun _ => 0 := funext fun ε => hΦ0 ε x hxK
+      rw [h, deriv_const, image_eq_zero_of_notMem_tsupport hxK, Matrix.mul_zero,
+        Matrix.trace_zero, mul_zero]
+  have h := hasDerivAt_integral_of_compact_variation hK hs hΦ0
+  rw [hpt] at h
+  exact h
 
 /-- **The first variation of the Einstein–Hilbert integral**: the derivative at `ε = 0` of
 `∫ (√|det g_ε| R_ε - √|det g| R)` is `-∫ √|det g| G^ab h_ab`. -/
