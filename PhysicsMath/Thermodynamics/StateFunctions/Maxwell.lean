@@ -49,7 +49,8 @@ theorem hasFDerivAt_smul_of_eq_zero {E F : Type*} [NormedAddCommGroup E] [Normed
     refine (hO.norm_right.smul_isLittleO hψ0).trans_isBigO ?_
     simpa using (isBigO_refl (fun h : E => h) (𝓝 0)).norm_left
   have h2 : (fun h : E => (φ (x + h) - φ x - φ' h) • ψ x) =o[𝓝 0] (fun h => h) := by
-    refine (hφ'.norm_right.smul_isBigO (isBigO_const_const (ψ x) (one_ne_zero' ℝ) (𝓝 0))).trans_isBigO ?_
+    refine (hφ'.norm_right.smul_isBigO (isBigO_const_const (ψ x) (one_ne_zero' ℝ) (𝓝
+        0))).trans_isBigO ?_
     simpa using (isBigO_refl (fun h : E => h) (𝓝 0)).norm_left
   refine (h1.add h2).congr_left fun h => ?_
   simp only [h0, ContinuousLinearMap.smulRight_apply, sub_zero, zero_smul]
@@ -92,7 +93,8 @@ theorem jacobian_temperature_entropy (h : IsFundamentalRelation Ω T p V S U) (h
 /-- Maxwell relation `(∂T/∂V)_S = -(∂p/∂S)_V`. -/
 theorem maxwell_SV (h : IsFundamentalRelation Ω T p V S U) (hx : x ∈ Ω) :
     derivAtConst T V S x = -derivAtConst p S V x := by
-  rw [derivAtConst, derivAtConst, h.jacobian_temperature_entropy hx, jacobian_swap V S, div_neg, neg_neg]
+  rw [derivAtConst, derivAtConst, h.jacobian_temperature_entropy hx, jacobian_swap V S, div_neg,
+      neg_neg]
 
 /-- Maxwell relation `(∂T/∂p)_S = (∂V/∂S)_p`. -/
 theorem maxwell_Sp (h : IsFundamentalRelation Ω T p V S U) (hx : x ∈ Ω) :
