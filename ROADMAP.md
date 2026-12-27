@@ -18,7 +18,7 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Special relativity, relativistic particles | done |
 | Canonical distribution, two-level system | done |
 | Thermodynamics: engines, entropy, equilibrium, potentials | done |
-| Ideal gas from statistical mechanics, Bose and Fermi gases | later |
+| Ideal gas from statistical mechanics, Bose and Fermi gases | in progress |
 | Ideal and viscous fluids, linear elasticity | done |
 | Heat conduction, second law in continuous media | done |
 | Finite-dimensional quantum mechanics | done |
@@ -46,11 +46,11 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Subject | Goals | Status |
 |---|---|---|
 | Quantum foundations | Bell's theorem, Tsirelson's bound, contextuality | done |
-| Quantum information | general form of quantum channels, teleportation, error correction; then the data processing inequality for all channels, Holevo's bound | first part done |
+| Quantum information | general form of quantum channels, teleportation, error correction, data processing inequality, Holevo's bound; then Naimark's theorem, channel capacities | first part done |
 | Fluctuation theorems | Jarzynski, Crooks, Landauer, Maxwell's demon | done |
 | Quantum entropy | relative entropy, strong subadditivity, quantum Landauer principle | done |
 | Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; then two dimensions and Chern numbers | chains done |
-| Many-body systems | Lieb–Robinson bounds; then decay of correlations in gapped systems | Lieb–Robinson done |
+| Many-body systems | Lieb–Robinson bounds; then decay of correlations in gapped systems | Lieb–Robinson done, decay in progress |
 | Quantum field theory | Osterwalder–Schrader and Wightman axioms as postulates, with a free field as the example that satisfies them | later |
 
 ### Beyond the present reach of the project

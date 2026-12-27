@@ -200,6 +200,16 @@ public import PhysicsMath.QuantumMechanics.Foundations.Measurement
 public import PhysicsMath.QuantumMechanics.Foundations.NormConservation
 public import PhysicsMath.QuantumMechanics.Foundations.Postulates
 public import PhysicsMath.QuantumMechanics.Foundations.Uncertainty
+public import PhysicsMath.QuantumMechanics.Information.Bridges
+public import PhysicsMath.QuantumMechanics.Information.ClassicalMutualInformation
+public import PhysicsMath.QuantumMechanics.Information.DataProcessing
+public import PhysicsMath.QuantumMechanics.Information.Examples.Depolarizing
+public import PhysicsMath.QuantumMechanics.Information.Examples.OrthogonalStates
+public import PhysicsMath.QuantumMechanics.Information.Examples.Transpose
+public import PhysicsMath.QuantumMechanics.Information.Holevo
+public import PhysicsMath.QuantumMechanics.Information.HolevoBound
+public import PhysicsMath.QuantumMechanics.Information.MutualInformation
+public import PhysicsMath.QuantumMechanics.Information.Product
 public import PhysicsMath.QuantumMechanics.ManyBody.Evolution
 public import PhysicsMath.QuantumMechanics.ManyBody.Examples.AllToAll
 public import PhysicsMath.QuantumMechanics.ManyBody.Examples.IsingChain

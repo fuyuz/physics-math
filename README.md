@@ -37,7 +37,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
 | Stationary action for freely falling bodies and for the metric | Geodesics, Einstein's equation, conservation of energy and momentum, Newton's law of gravitation as a limit, the constant `8πG/c⁴`, the Schwarzschild and de Sitter solutions, the Friedmann equations, orbits and redshift |
 | The postulates of quantum mechanics | Uncertainty relations, spectra, no-signalling, no-cloning, reduced states, Tsirelson's bound |
-| Operations that respect mixtures and can be applied to a part of a system | Linearity, complete positivity, the Kraus form, unitary evolution together with an environment |
+| Operations that respect mixtures and can be applied to a part of a system | Linearity, complete positivity, the Kraus form, unitary evolution together with an environment, the data processing inequality, Holevo's bound |
 | Local hidden variables, or values that do not depend on the context | Bell's inequalities; a contradiction with the predictions of quantum mechanics (Bell, GHZ, Kochen–Specker) |
 | Maximum entropy | Canonical distribution, thermodynamic relations |
 | The first law for cycles, Kelvin's statement and reversible engines | Absolute temperature, Carnot's theorem, Clausius' inequality, internal energy, entropy |
@@ -101,6 +101,7 @@ PhysicsMath/
 ├── QuantumMechanics/
 │   ├── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations
 │   ├── Composite/                   tensor products, entanglement, no-signalling, no-cloning
+│   ├── Information/                 data processing inequality, Holevo's bound
 │   ├── ManyBody/                    local Hamiltonians, the Lieb–Robinson bound
 │   ├── MixedStates/                 density operators, reduced states, von Neumann equation
 │   ├── Channels/                    general operations, Kraus form, error correction, teleportation
