@@ -13,7 +13,8 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 /-!
 # Calculus of complex matrix fields on the plane
 
-Matrix fields `M : ℝ × ℝ → Matrix m n ℂ` are differentiated entry by entry. Pure analysis; no
+Matrix fields `M : X → Matrix m n ℂ` are smooth if their entries are, and on the plane they are
+differentiated entry by entry. Pure analysis; no
 physical assumption is used.
 
 ## Main definitions
@@ -33,19 +34,15 @@ open scoped ContDiff Topology ComplexConjugate
 
 namespace PhysicsMath.Mathematics
 
-variable {m n o : Type*}
-variable {M M' : ℝ × ℝ → Matrix m n ℂ} {k e f : ℝ × ℝ} {N : ℕ∞ω}
+variable {m n o : Type*} {N : ℕ∞ω}
+
+section Smooth
+
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {M M' : X → Matrix m n ℂ} {k : X}
 
 /-- Every entry of the matrix field `M` is `C^N` at `k`. -/
-def SmoothMatrixAt (N : ℕ∞ω) (M : ℝ × ℝ → Matrix m n ℂ) (k : ℝ × ℝ) : Prop :=
+def SmoothMatrixAt (N : ℕ∞ω) (M : X → Matrix m n ℂ) (k : X) : Prop :=
   ∀ i j, ContDiffAt ℝ N (fun x => M x i j) k
-
-/-- The derivative of the matrix field `M` in the direction `e`, taken entry by entry. -/
-noncomputable def matrixDeriv (e : ℝ × ℝ) (M : ℝ × ℝ → Matrix m n ℂ) (k : ℝ × ℝ) : Matrix m n ℂ :=
-  Matrix.of fun i j => fderiv ℝ (fun x => M x i j) k e
-
-theorem matrixDeriv_apply (i : m) (j : n) :
-    matrixDeriv e M k i j = fderiv ℝ (fun x => M x i j) k e := rfl
 
 theorem SmoothMatrixAt.of_le {N' : ℕ∞ω} (h : SmoothMatrixAt N M k) (hN : N' ≤ N) :
     SmoothMatrixAt N' M k := fun i j => (h i j).of_le hN
@@ -65,7 +62,7 @@ theorem SmoothMatrixAt.add (h : SmoothMatrixAt N M k) (h' : SmoothMatrixAt N M' 
 theorem SmoothMatrixAt.sub (h : SmoothMatrixAt N M k) (h' : SmoothMatrixAt N M' k) :
     SmoothMatrixAt N (fun x => M x - M' x) k := fun i j => (h i j).sub (h' i j)
 
-theorem SmoothMatrixAt.mul [Fintype n] {M' : ℝ × ℝ → Matrix n o ℂ} (h : SmoothMatrixAt N M k)
+theorem SmoothMatrixAt.mul [Fintype n] {M' : X → Matrix n o ℂ} (h : SmoothMatrixAt N M k)
     (h' : SmoothMatrixAt N M' k) : SmoothMatrixAt N (fun x => M x * M' x) k := fun i j => by
   simp only [Matrix.mul_apply]
   exact ContDiffAt.sum fun l _ => (h i l).mul (h' l j)
@@ -74,17 +71,17 @@ theorem SmoothMatrixAt.conjTranspose (h : SmoothMatrixAt N M k) :
     SmoothMatrixAt N (fun x => (M x)ᴴ) k := fun i j =>
   Complex.conjCLE.toContinuousLinearMap.contDiff.contDiffAt.comp k (h j i)
 
-theorem SmoothMatrixAt.trace [Fintype n] {M : ℝ × ℝ → Matrix n n ℂ} (h : SmoothMatrixAt N M k) :
+theorem SmoothMatrixAt.trace [Fintype n] {M : X → Matrix n n ℂ} (h : SmoothMatrixAt N M k) :
     ContDiffAt ℝ N (fun x => (M x).trace) k := by
   simp only [Matrix.trace, Matrix.diag_apply]
   exact ContDiffAt.sum fun i _ => h i i
 
-theorem SmoothMatrixAt.det [Fintype n] [DecidableEq n] {M : ℝ × ℝ → Matrix n n ℂ}
+theorem SmoothMatrixAt.det [Fintype n] [DecidableEq n] {M : X → Matrix n n ℂ}
     (h : SmoothMatrixAt N M k) : ContDiffAt ℝ N (fun x => (M x).det) k := by
   simp only [Matrix.det_apply']
   exact ContDiffAt.sum fun σ _ => contDiffAt_const.mul (contDiffAt_prod fun i _ => h (σ i) i)
 
-theorem SmoothMatrixAt.adjugate [Fintype n] [DecidableEq n] {M : ℝ × ℝ → Matrix n n ℂ}
+theorem SmoothMatrixAt.adjugate [Fintype n] [DecidableEq n] {M : X → Matrix n n ℂ}
     (h : SmoothMatrixAt N M k) : SmoothMatrixAt N (fun x => (M x).adjugate) k := fun i j => by
   simp only [Matrix.adjugate_apply]
   refine SmoothMatrixAt.det (M := fun x => (M x).updateRow j (Pi.single i 1)) fun a b => ?_
@@ -94,11 +91,22 @@ theorem SmoothMatrixAt.adjugate [Fintype n] [DecidableEq n] {M : ℝ × ℝ → 
   · exact h a b
 
 /-- The inverse of a smooth matrix field is smooth where the determinant does not vanish. -/
-theorem SmoothMatrixAt.inv [Fintype n] [DecidableEq n] {M : ℝ × ℝ → Matrix n n ℂ}
+theorem SmoothMatrixAt.inv [Fintype n] [DecidableEq n] {M : X → Matrix n n ℂ}
     (h : SmoothMatrixAt N M k) (h0 : (M k).det ≠ 0) : SmoothMatrixAt N (fun x => (M x)⁻¹) k :=
   fun i j => by
     simp only [Matrix.inv_def, Matrix.smul_apply, smul_eq_mul, Ring.inverse_eq_inv']
     exact (h.det.inv h0).mul (h.adjugate i j)
+
+end Smooth
+
+variable {M M' : ℝ × ℝ → Matrix m n ℂ} {k e f : ℝ × ℝ}
+
+/-- The derivative of the matrix field `M` in the direction `e`, taken entry by entry. -/
+noncomputable def matrixDeriv (e : ℝ × ℝ) (M : ℝ × ℝ → Matrix m n ℂ) (k : ℝ × ℝ) : Matrix m n ℂ :=
+  Matrix.of fun i j => fderiv ℝ (fun x => M x i j) k e
+
+theorem matrixDeriv_apply (i : m) (j : n) :
+    matrixDeriv e M k i j = fderiv ℝ (fun x => M x i j) k e := rfl
 
 theorem SmoothMatrixAt.matrixDeriv (h : SmoothMatrixAt (N + 1) M k) :
     SmoothMatrixAt N (matrixDeriv e M) k := fun i j =>
