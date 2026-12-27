@@ -225,7 +225,8 @@ theorem IsEntropy.unique {S S' : Γ → ℝ} (hS : IsEntropy kind R S) (hS' : Is
       rw [entropy, entropy, ← map_sub, toVec_gain_sub]
     rw [hf, hf', LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply, key, key,
       sub_nonneg, sub_nonneg, ← hS _ _ hv, ← hS' _ _ hv]
-  obtain ⟨a, ha, hfa⟩ := PhysicsMath.Mathematics.exists_pos_smul_of_nonneg_iff (V := balanced kind) f f' same
+  obtain ⟨a, ha, hfa⟩ := PhysicsMath.Mathematics.exists_pos_smul_of_nonneg_iff (V := balanced kind)
+    f f' same
   have const : ∀ γ δ, kind γ = kind δ → S' γ - a * S γ = S' δ - a * S δ := by
     intro γ δ hk
     have hmem : Finsupp.single γ (1 : ℝ) - Finsupp.single δ 1 ∈ balanced kind := by

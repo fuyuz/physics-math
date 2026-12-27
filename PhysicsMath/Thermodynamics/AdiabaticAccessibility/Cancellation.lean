@@ -8,7 +8,8 @@ public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Postulates
 # The cancellation law
 
 A part that is returned unchanged can be left out: if `X + Z ≺ Y + Z`, then `X ≺ Y`. The proof
-replaces `X` by `Y` in steps of size `1/n`, each time using `Z` as a catalyst, and then lets `n` tend
+replaces `X` by `Y` in steps of size `1/n`, each time using `Z` as a catalyst, and then lets `n`
+tend
 to infinity by stability.
 
 ## Main results
