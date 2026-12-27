@@ -98,7 +98,8 @@ theorem positionObservable_toL2 (f : 𝓢(ℝ, ℂ)) :
     ∃ h : toL2 f ∈ positionObservable.1.domain,
       positionObservable.1 ⟨toL2 f, h⟩ = toL2 (positionOp f) := by
   have hf : toL2 f =ᵐ[volume] f := f.coeFn_toLp two_ne_zero volume
-  have hg : toL2 (positionOp f) =ᵐ[volume] positionOp f := (positionOp f).coeFn_toLp two_ne_zero volume
+  have hg : toL2 (positionOp f) =ᵐ[volume] positionOp f :=
+    (positionOp f).coeFn_toLp two_ne_zero volume
   have hae : toL2 (positionOp f) =ᵐ[volume] fun x => (x : ℂ) * toL2 f x := by
     filter_upwards [hf, hg] with x h1 h2
     rw [h1, h2, positionOp_apply]

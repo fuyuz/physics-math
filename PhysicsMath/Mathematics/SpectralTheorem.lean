@@ -477,7 +477,8 @@ theorem ofReal_toReal {z : spectrum ℂ (cayley hA)} (hz : (z : ℂ) ≠ 1) :
 
 /-- The extension by zero of `g ∘ toReal` is continuous for `g` with compact support. -/
 theorem exists_continuousMap_comp {g : ℝ → ℂ} (hg : Continuous g) (hgs : HasCompactSupport g) :
-    ∃ G : C(spectrum ℂ (cayley hA), ℂ), ∀ z : spectrum ℂ (cayley hA), (z : ℂ) ≠ 1 → G z = g (toReal hA z) := by
+    ∃ G : C(spectrum ℂ (cayley hA), ℂ),
+      ∀ z : spectrum ℂ (cayley hA), (z : ℂ) ≠ 1 → G z = g (toReal hA z) := by
   classical
   set G : spectrum ℂ (cayley hA) → ℂ := fun z => if (z : ℂ) = 1 then 0 else g (toReal hA z) with hG
   have hc : Continuous G := by
@@ -534,7 +535,8 @@ theorem exists_continuousMap_comp {g : ℝ → ℂ} (hg : Continuous g) (hgs : H
 
 /-- `∫ g dμ_ψ = ⟪ψ, G(V) ψ⟫`, if `G = g ∘ toReal` away from `1`. -/
 theorem integral_lineMeasure {g : ℝ → ℂ} (hg : Measurable g)
-    {G : C(spectrum ℂ (cayley hA), ℂ)} (hG : ∀ z : spectrum ℂ (cayley hA), (z : ℂ) ≠ 1 → G z = g (toReal hA z)) (ψ : H) :
+    {G : C(spectrum ℂ (cayley hA), ℂ)}
+    (hG : ∀ z : spectrum ℂ (cayley hA), (z : ℂ) ≠ 1 → G z = g (toReal hA z)) (ψ : H) :
     ∫ x, g x ∂lineMeasure hA ψ = ⟪ψ, calculus hA G ψ⟫_ℂ := by
   rw [lineMeasure, integral_map (measurable_toReal hA).aemeasurable hg.aestronglyMeasurable,
     ← integral_circleMeasure]
@@ -567,7 +569,8 @@ theorem op_mul (s t : Set ℝ) (hs : MeasurableSet s) (ht : MeasurableSet t) :
     rintro g ⟨hg, hgs⟩
     exact ⟨hg.measurable, hgs.exists_bound_of_continuous hg⟩
   have hop : ∀ (g : ℝ → ℂ), IsBddMeasurable g → ∀ G : C(spectrum ℂ (cayley hA), ℂ),
-      (∀ z : spectrum ℂ (cayley hA), (z : ℂ) ≠ 1 → G z = g (toReal hA z)) → μ.op g = calculus hA G := by
+      (∀ z : spectrum ℂ (cayley hA), (z : ℂ) ≠ 1 → G z = g (toReal hA z)) →
+      μ.op g = calculus hA G := by
     intro g hg G hG
     refine clm_ext_inner_self fun ψ => ?_
     rw [μ.inner_op_self hg]

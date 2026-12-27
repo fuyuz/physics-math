@@ -145,7 +145,8 @@ theorem momentumObservable_toL2 (o : Oscillator) (f : 𝓢(ℝ, ℂ)) :
   have hae : toL2 (𝓕 (momentumOp o f))
       =ᵐ[volume] fun k => ((2 * π * o.hbar * k : ℝ) : ℂ) * fourierL2 (toL2 f) k := by
     rw [hF]
-    filter_upwards [(𝓕 (momentumOp o f)).coeFn_toLp two_ne_zero volume, (𝓕 f).coeFn_toLp two_ne_zero volume]
+    filter_upwards [(𝓕 (momentumOp o f)).coeFn_toLp two_ne_zero volume,
+      (𝓕 f).coeFn_toLp two_ne_zero volume]
       with k h1 h2
     change toL2 (𝓕 (momentumOp o f)) k = _ at h1
     change toL2 (𝓕 f) k = _ at h2

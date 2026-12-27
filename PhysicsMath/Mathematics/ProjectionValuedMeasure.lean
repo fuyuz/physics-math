@@ -297,7 +297,8 @@ theorem unitaryConj_proj_apply (W : H ≃ₗᵢ[ℂ] K) (s : Set α) (ψ : K) :
     (E.unitaryConj W).proj s ψ = W (E.proj s (W.symm ψ)) := rfl
 
 /-- The measures of `W E W⁻¹`. -/
-theorem measure_unitaryConj (W : H ≃ₗᵢ[ℂ] K) (ψ : K) : (E.unitaryConj W).measure ψ = E.measure (W.symm ψ) := by
+theorem measure_unitaryConj (W : H ≃ₗᵢ[ℂ] K) (ψ : K) :
+    (E.unitaryConj W).measure ψ = E.measure (W.symm ψ) := by
   refine Measure.ext fun s hs => ?_
   rw [(E.unitaryConj W).measure_apply ψ hs, E.measure_apply _ hs, E.unitaryConj_proj_apply,
     ← ofReal_norm, W.norm_map, ofReal_norm]

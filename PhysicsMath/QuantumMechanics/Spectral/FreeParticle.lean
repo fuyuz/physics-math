@@ -244,7 +244,8 @@ theorem derivOp_fourier_freeSchwartz (t : ℝ) (f : 𝓢(ℝ, ℂ)) (k : ℝ) :
       (freePhase o t k * (((-(o.hbar * (2 * π) ^ 2 * t / o.mass * k) : ℝ) : ℂ) * Complex.I)) k :=
     (h1.ofReal_comp.mul_const Complex.I).cexp
   have h3 := h2.mul ((𝓕 f).hasDerivAt k)
-  rw [derivOp_apply, e, show (fun k => freePhase o t k * 𝓕 f k) = freePhase o t * ⇑(𝓕 f : 𝓢(ℝ, ℂ)) from rfl,
+  rw [derivOp_apply, e, show (fun k => freePhase o t k * 𝓕 f k)
+      = freePhase o t * ⇑(𝓕 f : 𝓢(ℝ, ℂ)) from rfl,
     h3.deriv, derivOp_apply]
   push_cast
   ring

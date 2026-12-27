@@ -250,7 +250,8 @@ theorem IsSpectralBornDistribution.eq_sum_of_finite {ι : Type*} [Fintype ι]
     rw [show G.U (-t) ψ.vec = ∑ i, G.U (-t) (M.proj i ψ.vec) by
       rw [← map_sum, M.sum_proj_apply], inner_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [unitaryGroup_apply_eigenvector _ hG ⟨_, mem_domain_ofBounded _ _⟩ (heig i), inner_smul_right,
+    rw [unitaryGroup_apply_eigenvector _ hG ⟨_, mem_domain_ofBounded _ _⟩ (heig i),
+      inner_smul_right,
       hp.born, M.norm_sq_proj, mul_comm]
     congr 1
     exact Foundations.inner_apply_eq_expectation

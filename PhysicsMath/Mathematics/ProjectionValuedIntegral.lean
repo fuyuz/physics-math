@@ -248,7 +248,8 @@ theorem norm_sq_integral_sub_integralPMap {F : α → ℂ} (hF : IsBddMeasurable
     (hf : Measurable f) (ψ : (E.integralPMap f hf).domain) :
     ‖E.integral F ψ - E.integralPMap f hf ψ‖ ^ 2 = ∫ x, ‖F x - f x‖ ^ 2 ∂E.measure ψ := by
   refine tendsto_nhds_unique
-    (((tendsto_const_nhds (x := E.integral F (ψ : H))).sub (E.tendsto_integralPMap hf ψ)).norm.pow 2)
+    (((tendsto_const_nhds (x := E.integral F (ψ : H))).sub
+      (E.tendsto_integralPMap hf ψ)).norm.pow 2)
     ?_
   obtain ⟨C, hC⟩ := hF.bound
   have hfm : MemLp f 2 (E.measure (ψ : H)) := ψ.2
