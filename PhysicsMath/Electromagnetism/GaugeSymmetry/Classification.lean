@@ -24,12 +24,13 @@ potential. Its sign is not fixed by the symmetries assumed here: it follows from
 energy to be bounded below, which is not formalized here.
 
 The term `β ε^μνρσ F_μν F_ρσ` is a total derivative `∂_μ (4 β ε^μνρσ A_ν ∂_ρ A_σ)` and so
-does not contribute to the field equations. This is not proved here, since it involves second derivatives.
+does not contribute to the field equations. This is not proved here, since it involves second
+derivatives.
 
 ## Method
 By gauge symmetry, `ℒ` is a function `q` of the six components `(E, B)` of `F`, and by
-superposition `q` is a quadratic form with 21 coefficients. Rotations by `π` and `π / 2` reduce it to
-`α₁ |E|² + α₂ |B|² + γ E · B`, and one boost (with `v = 3/5`, `γ = 5/4`) gives `α₂ = -α₁`.
+superposition `q` is a quadratic form with 21 coefficients. Rotations by `π` and `π / 2` reduce it
+to `α₁ |E|² + α₂ |B|² + γ E · B`, and one boost (with `v = 3/5`, `γ = 5/4`) gives `α₂ = -α₁`.
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*, §25, §27
