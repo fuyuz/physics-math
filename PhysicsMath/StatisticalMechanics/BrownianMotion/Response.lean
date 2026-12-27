@@ -26,6 +26,7 @@ distribution with a finite mean velocity; the temperature enters through `C(t)`.
 - `Ensemble.tendsto_integral_velocity_const`: the drift velocity is `μF`
 - `diffusionConstant_eq_mobility_mul`: `D = μT`
 - `integral_velocityCorrelation`: `D = ∫₀^∞ C(t) dt` (Green–Kubo)
+- `Ensemble.integral_integral_velocity_mul_velocity`: the same for the ensemble average
 - `Ensemble.integral_velocity_impulse`: an impulse `J` changes the mean velocity by `J C(t)/T`
 - `Ensemble.integral_velocity_sub_integral_velocity_zero`: a force `F(t)` changes it by
   `(1/T) ∫₀ᵗ C(t - s) F(s) ds`
@@ -68,6 +69,15 @@ theorem integral_velocityCorrelation (S : Particle) (T : ℝ) :
 namespace Ensemble
 
 variable (E : Ensemble P)
+
+/-- **The Green–Kubo formula** for the ensemble:
+`D = ∫₀^∞ ⟨v(0) v(t)⟩ dt` in equilibrium. -/
+theorem integral_integral_velocity_mul_velocity (S : Particle) {T : ℝ} (hT : 0 ≤ T)
+    (h₀ : HasLaw E.initialVelocity (maxwell T S.mass) P) :
+    ∫ t in Ioi 0, ∫ ω, E.velocity S 0 0 ω * E.velocity S 0 t ω ∂P = diffusionConstant S T := by
+  rw [← integral_velocityCorrelation]
+  exact setIntegral_congr_fun measurableSet_Ioi fun t ht =>
+    E.integral_velocity_mul_velocity S hT h₀ (le_of_lt ht)
 
 /-- The external force adds `(1/m) ∫₀ᵗ e^{-κ(t-s)} F(s) ds` to the velocity of every outcome. -/
 theorem velocity_eq_velocity_zero_force_add (S : Particle) (hF : Continuous F) (t : ℝ) (ω : Ω) :

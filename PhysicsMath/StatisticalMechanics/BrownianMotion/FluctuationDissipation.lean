@@ -23,7 +23,7 @@ The Langevin equation (`Postulates.lean`), without external force.
 - `maxwell`: the Maxwell distribution `N(0, T/m)` of one velocity component
 
 ## Main results
-- `gaussianPDFReal_maxwell`: its density is the canonical density of `m v²/2` at `β = 1/T`
+- `maxwell_eq_withDensity_gibbsDensity`: its density is the canonical density of `m v²/2` at `β = 1/T`
 - `Ensemble.hasLaw_velocity`: the velocity distribution at time `t` for a Gaussian initial one
 - `Ensemble.maxwell_stationary_iff`: the Maxwell distribution is stationary iff `σ² = 2γT`
 - `Ensemble.tendstoInDistribution_velocity`: every initial distribution tends to `N(0, σ²/(2γm))`
@@ -64,6 +64,18 @@ theorem gaussianPDFReal_maxwell {T m : ℝ} (hT : 0 < T) (hm : 0 < m) (v : ℝ) 
   rw [gibbsDensity, hZ, gaussianPDFReal, hv, sub_zero, inv_mul_eq_div]
   congr 2
   field_simp
+
+/-- The Maxwell distribution has the canonical density of the kinetic energy. -/
+theorem maxwell_eq_withDensity_gibbsDensity {T m : ℝ} (hT : 0 < T) (hm : 0 < m) :
+    maxwell T m = volume.withDensity
+      fun v => ENNReal.ofReal (gibbsDensity volume (fun v => m * v ^ 2 / 2) T⁻¹ v) := by
+  have hv : (T / m).toNNReal ≠ 0 := by
+    rw [Ne, Real.toNNReal_eq_zero, not_le]
+    positivity
+  rw [maxwell, gaussianReal_of_var_ne_zero 0 hv]
+  congr 1
+  funext v
+  rw [gaussianPDF, gaussianPDFReal_maxwell hT hm]
 
 /-- Equipartition: in the Maxwell distribution the mean kinetic energy is `T/2`. -/
 theorem integral_kineticEnergy_maxwell {T m : ℝ} (hT : 0 ≤ T) (hm : 0 < m) :
