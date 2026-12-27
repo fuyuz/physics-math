@@ -46,25 +46,28 @@ Files are organized as `Field/Theory/Topic.lean`:
 
 ```
 PhysicsMath/
-└── ClassicalMechanics/              field
-    ├── Lagrangian/                  theory
-    │   ├── Basic.lean               Lagrangian, action, momentum, force
-    │   ├── Postulates.lean          principle of stationary action
-    │   ├── EulerLagrange.lean       the Euler–Lagrange equation
-    │   ├── FirstVariation.lean      derivative of the action
-    │   ├── StationaryAction.lean    stationary action ↔ Euler–Lagrange equation
-    │   ├── NaturalLagrangian.lean   L = T - V
-    │   ├── Newton.lean              Newton's second law from stationary action
-    │   └── Examples/
-    └── Newtonian/                   theory
-        ├── ConservativeSystem.lean  particle and conservative force
-        ├── Motion.lean              Newton's second law
-        ├── Energy.lean              conservation of mechanical energy
-        └── Examples/
+├── ClassicalMechanics/              field
+│   ├── Lagrangian/                  theory
+│   │   ├── Basic.lean               Lagrangian, action, momentum, force
+│   │   ├── Postulates.lean          principle of stationary action
+│   │   ├── EulerLagrange.lean       the Euler–Lagrange equation
+│   │   ├── FirstVariation.lean      derivative of the action
+│   │   ├── StationaryAction.lean    stationary action ↔ Euler–Lagrange equation
+│   │   ├── NaturalLagrangian.lean   L = T - V
+│   │   ├── Newton.lean              Newton's second law from stationary action
+│   │   ├── Symmetry/                Noether's theorem and conservation laws
+│   │   └── Examples/
+│   └── Newtonian/                   theory
+│       ├── ConservativeSystem.lean  particle and conservative force
+│       ├── Motion.lean              Newton's second law
+│       ├── Energy.lean              conservation of mechanical energy
+│       └── Examples/
+└── StatisticalMechanics/
+    └── Canonical/                   maximum entropy, canonical distribution, thermodynamics
 ```
 
 - **One topic per file.** Definitions, laws, consequences and examples go in separate files. When a file grows too long, split it into a directory of the same name.
-- **Namespaces follow directories**, e.g. `PhysicsMath.ClassicalMechanics.Newtonian`.
+- **Namespaces follow the theory**, e.g. `PhysicsMath.ClassicalMechanics.Newtonian`. Subdirectories of a theory, such as `Symmetry/`, may share its namespace.
 - **Examples go in the `Examples/` directory** of their theory.
 - **No empty directories or placeholder files.**
 - **`PhysicsMath.lean` imports every file.** It is generated; do not edit it by hand.
