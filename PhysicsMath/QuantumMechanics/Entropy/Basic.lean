@@ -24,7 +24,8 @@ As in `StatisticalMechanics/Canonical`, `k_B = 1`.
 
 ## Restriction: finite dimensions
 The Hilbert space is finite-dimensional. In infinite dimensions the entropy can be infinite, which
-is **not covered**.
+is **not covered**. Time evolution enters only as an arbitrary unitary operator, so nothing here says
+how fast, or whether, a system approaches equilibrium.
 
 ## Main definitions
 - `diagonal b p hp`: the density operator with eigenvectors `b i` and probabilities `p i`
