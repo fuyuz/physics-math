@@ -30,6 +30,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 |---|---|
 | Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether), the Lagrangian of a free particle |
 | Stationary action, with gauge symmetry or general covariance | Maxwell's equations, Einstein's equations |
+| Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
 | The postulates of quantum mechanics | Uncertainty relations, spectra |
 | Maximum entropy | Canonical distribution, thermodynamic relations |
 
@@ -65,10 +66,14 @@ PhysicsMath/
 │       ├── Motion.lean              Newton's second law
 │       ├── Energy.lean              conservation of mechanical energy
 │       └── Examples/
+├── Electromagnetism/
+│   └── Maxwell/                     Maxwell's equations from stationary action, gauge invariance
 ├── QuantumMechanics/
 │   └── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations
+├── Relativity/
+│   └── Special/                     Poincaré transformations, time dilation, twin paradox
 ├── SpaceTime/
-│   └── Minkowski/                   four-vectors and the Minkowski inner product
+│   └── Minkowski/                   four-vectors, causal structure, Lorentz group
 └── StatisticalMechanics/
     └── Canonical/                   maximum entropy, canonical distribution, thermodynamics
 ```
