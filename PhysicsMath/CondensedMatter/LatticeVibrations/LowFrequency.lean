@@ -77,7 +77,7 @@ theorem tendsto_integral_dispersion_div [NeZero d] {c : ℝ} (hc : 0 < c) {g : �
       · have hbz : ∀ i, |(t • φ) i| ≤ 1 / 2 := fun i =>
           abs_le.2 ⟨(h i (mem_univ i)).1, (h i (mem_univ i)).2.le⟩
         have h3 := mul_radius_le_dispersion hc.le hbz
-        rw [radius_smul ht.le] at h3
+        rw [radius_smul, abs_of_pos ht] at h3
         have h4 : 4 * c * radius φ ≤ dispersion c (t • φ) / t := by
           rw [le_div_iff₀ ht]
           linarith

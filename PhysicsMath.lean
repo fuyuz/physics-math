@@ -64,6 +64,19 @@ public import PhysicsMath.CondensedMatter.ChernInsulators.Basic
 public import PhysicsMath.CondensedMatter.ChernInsulators.Examples.QiWuZhang
 public import PhysicsMath.CondensedMatter.ChernInsulators.HallConductance
 public import PhysicsMath.CondensedMatter.ChernInsulators.TwoBand
+public import PhysicsMath.CondensedMatter.LatticeVibrations.Basic
+public import PhysicsMath.CondensedMatter.LatticeVibrations.CantorSpectrum
+public import PhysicsMath.CondensedMatter.LatticeVibrations.Chain
+public import PhysicsMath.CondensedMatter.LatticeVibrations.ChainLowFrequency
+public import PhysicsMath.CondensedMatter.LatticeVibrations.Couplings
+public import PhysicsMath.CondensedMatter.LatticeVibrations.Crystal
+public import PhysicsMath.CondensedMatter.LatticeVibrations.Disorder
+public import PhysicsMath.CondensedMatter.LatticeVibrations.HeatCapacity
+public import PhysicsMath.CondensedMatter.LatticeVibrations.Light
+public import PhysicsMath.CondensedMatter.LatticeVibrations.LowFrequency
+public import PhysicsMath.CondensedMatter.LatticeVibrations.MinMax
+public import PhysicsMath.CondensedMatter.LatticeVibrations.ModeCounting
+public import PhysicsMath.CondensedMatter.LatticeVibrations.SoundWaves
 public import PhysicsMath.CondensedMatter.TopologicalChains.Chiral
 public import PhysicsMath.CondensedMatter.TopologicalChains.EdgeStates
 public import PhysicsMath.CondensedMatter.TopologicalChains.Fermions
@@ -172,6 +185,7 @@ public import PhysicsMath.Mathematics.ChernIntegral
 public import PhysicsMath.Mathematics.CommutatorEquation
 public import PhysicsMath.Mathematics.DampedIntegralEquation
 public import PhysicsMath.Mathematics.DetDerivative
+public import PhysicsMath.Mathematics.FormCounting
 public import PhysicsMath.Mathematics.GaussianMoment
 public import PhysicsMath.Mathematics.GaussianMomentsComplete
 public import PhysicsMath.Mathematics.GaussianSchwartz
@@ -179,6 +193,7 @@ public import PhysicsMath.Mathematics.GaussianSine
 public import PhysicsMath.Mathematics.GriffithsInequalities
 public import PhysicsMath.Mathematics.HeatKernel
 public import PhysicsMath.Mathematics.IntegrationByParts
+public import PhysicsMath.Mathematics.LatticeSums
 public import PhysicsMath.Mathematics.LeeYang
 public import PhysicsMath.Mathematics.LinearOscillator
 public import PhysicsMath.Mathematics.MatrixCalculus
@@ -187,6 +202,7 @@ public import PhysicsMath.Mathematics.MaximumPrinciple
 public import PhysicsMath.Mathematics.NewtonPotential
 public import PhysicsMath.Mathematics.OrderedFunctional
 public import PhysicsMath.Mathematics.OrthonormalFrame
+public import PhysicsMath.Mathematics.OscillatorHeat
 public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.Mathematics.PiSeries
 public import PhysicsMath.Mathematics.PlanarContours
@@ -211,6 +227,8 @@ public import PhysicsMath.Mathematics.SignedPermutationTwirl
 public import PhysicsMath.Mathematics.SimultaneousDiagonalization
 public import PhysicsMath.Mathematics.SpectralProjection
 public import PhysicsMath.Mathematics.Stone
+public import PhysicsMath.Mathematics.TwoLevelHeat
+public import PhysicsMath.Mathematics.UniformAverage
 public import PhysicsMath.Mathematics.Wielandt
 public import PhysicsMath.Mathematics.WienerIntegral
 public import PhysicsMath.Mathematics.Yosida

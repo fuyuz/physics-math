@@ -41,7 +41,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | The postulates of quantum mechanics | Uncertainty relations, spectra, the harmonic oscillator, existence and uniqueness of the time evolution, perturbation theory, conservation and precession of angular momentum, no-signalling, no-cloning, reduced states, Tsirelson's bound |
 | Operations that respect mixtures and can be applied to a part of a system | Linearity, complete positivity, the Kraus form, unitary evolution together with an environment, the data processing inequality, Holevo's bound |
 | Local hidden variables, or values that do not depend on the context | Bell's inequalities; a contradiction with the predictions of quantum mechanics (Bell, GHZ, Kochen–Specker) |
-| Maximum entropy | Canonical and grand canonical distributions, thermodynamic relations, Fermi–Dirac and Bose–Einstein statistics, Planck's law, the laws of the classical ideal gas, the phase transition of the Ising model in two and more dimensions |
+| Maximum entropy | Canonical and grand canonical distributions, thermodynamic relations, Fermi–Dirac and Bose–Einstein statistics, Planck's law, the laws of the classical ideal gas, the heat capacity of solids (`T³` law, Dulong–Petit), the phase transition of the Ising model in two and more dimensions |
 | The first law for cycles, Kelvin's statement and reversible engines | Absolute temperature, Carnot's theorem, Clausius' inequality, internal energy, entropy |
 | Which states can be reached adiabatically | Existence and uniqueness of entropy; that it is extensive and does not decrease when systems are joined |
 | Extensive entropy that does not decrease when systems are joined | Zeroth law, direction of heat flow, stability, Euler and Gibbs–Duhem relations |
@@ -87,6 +87,7 @@ PhysicsMath/
 │   └── RigidBodies/                 inertia tensor, Euler's equations, the tennis racket effect
 ├── CondensedMatter/
 │   ├── ChernInsulators/             Chern numbers, the quantized Hall conductance, Qi–Wu–Zhang model
+│   ├── LatticeVibrations/           sound, density of modes, heat capacity of solids, Fibonacci chain
 │   └── TopologicalChains/           winding number, edge states, Majorana modes of free-fermion chains
 ├── ContinuumMechanics/
 │   ├── Foundations/                 fields, balance laws, stress of isotropic materials

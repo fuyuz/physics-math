@@ -11,9 +11,9 @@ public import PhysicsMath.Thermodynamics.StateFunctions.Radiation
 Electromagnetic radiation in equilibrium in a large cavity at temperature `T = 1/β`. It is a
 collection of independent harmonic modes (`HarmonicMode.lean`). In a large volume `V` the number of
 modes with angular frequency between `ω` and `ω + dω`, both polarizations counted, is
-`V ω²/(π² c³) dω`. This **density of modes is an input** here: it is the result of counting the
-standing waves in a box in the limit of a large box, which is not derived. The sums over the modes
-are accordingly integrals over `ω`: the energy density is the integral of the mean energy of a mode,
+`V ω²/(π² c³) dω`. This **density of modes is an input** here; for running waves in a periodic box
+`CondensedMatter/LatticeVibrations/Light.lean` derives it by counting them in the limit of a large
+box. The sums over the modes are accordingly integrals over `ω`: the energy density is the integral of the mean energy of a mode,
 and `log Z` per volume is the integral of `log Z` of a mode. `β`, `ħ`, `c` are positive.
 
 ## Physical assumptions

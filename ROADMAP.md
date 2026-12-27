@@ -48,7 +48,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Brownian motion on a line: Langevin equation, Einstein's relation, diffusion as the limit of random walks | done | |
 | Fokker–Planck equation from the Langevin equation for strong friction, also in a potential | later | stochastic differential equations |
 | Linear response: Kubo formula, fluctuation–dissipation theorem, Onsager reciprocity (finite dimension) | in progress | |
-| Lattice vibrations and the heat capacity of solids, also without periodicity | in progress | |
+| Lattice vibrations and the heat capacity of solids, also without periodicity (one displacement component per site) | done | |
+| Three polarizations, quantum theory of the whole crystal, anharmonic effects | later | second quantization |
 | Balance laws of continuum mechanics from Newton's equations for many particles, for averaged fields | in progress | |
 | Linear elasticity as the continuum limit of a lattice of masses and springs | in progress | |
 | Vlasov equation as the mean-field limit of Newton's equations | later | distances between measures |

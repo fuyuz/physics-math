@@ -2,6 +2,7 @@ module
 
 public import PhysicsMath.CondensedMatter.LatticeVibrations.Crystal
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+public import PhysicsMath.Mathematics.Radius
 
 /-!
 # Low frequencies are sound waves
@@ -32,38 +33,10 @@ namespace PhysicsMath.CondensedMatter.LatticeVibrations
 
 variable {d : ℕ}
 
-/-- The Euclidean length `|θ| = √(∑ᵢ θᵢ²)`. -/
-noncomputable def radius (θ : Fin d → ℝ) : ℝ := √(∑ i, θ i ^ 2)
-
-theorem continuous_radius : Continuous (radius : (Fin d → ℝ) → ℝ) := by
-  unfold radius
-  fun_prop
-
-theorem radius_nonneg (θ : Fin d → ℝ) : 0 ≤ radius θ := Real.sqrt_nonneg _
-
-theorem radius_eq_norm (θ : Fin d → ℝ) :
-    radius θ = ‖(WithLp.toLp 2 θ : EuclideanSpace ℝ (Fin d))‖ := by
-  rw [EuclideanSpace.norm_eq, radius]
-  simp
-
-theorem radius_eq_zero {θ : Fin d → ℝ} : radius θ = 0 ↔ θ = 0 := by
-  rw [radius_eq_norm, norm_eq_zero, WithLp.toLp_eq_zero]
-
-theorem radius_pos {θ : Fin d → ℝ} (h : θ ≠ 0) : 0 < radius θ :=
-  (radius_nonneg θ).lt_of_ne fun e => h (radius_eq_zero.1 e.symm)
-
-theorem abs_le_radius (θ : Fin d → ℝ) (i : Fin d) : |θ i| ≤ radius θ := by
-  rw [← Real.sqrt_sq_eq_abs]
-  exact Real.sqrt_le_sqrt (Finset.single_le_sum (f := fun i => θ i ^ 2) (fun _ _ => sq_nonneg _)
-    (Finset.mem_univ i))
-
-theorem radius_smul {t : ℝ} (ht : 0 ≤ t) (θ : Fin d → ℝ) : radius (t • θ) = t * radius θ := by
-  simp only [radius_eq_norm, WithLp.toLp_smul, norm_smul, Real.norm_of_nonneg ht]
-
 private theorem sqrt_sum_sq_mul (a : ℝ) (ha : 0 ≤ a) (f : Fin d → ℝ) :
     √(∑ i, (a * f i) ^ 2) = a * radius f := by
   simp only [mul_pow, ← Finset.mul_sum]
-  rw [Real.sqrt_mul (sq_nonneg a), Real.sqrt_sq ha, radius]
+  rw [Real.sqrt_mul (sq_nonneg a), Real.sqrt_sq ha, radius, radiusSq]
 
 /-- `ω(θ) = 2πc √(∑ᵢ (sinc (πθᵢ) θᵢ)²)`. -/
 theorem dispersion_eq_sinc (c : ℝ) (θ : Fin d → ℝ) :
@@ -122,7 +95,9 @@ theorem tendsto_dispersion_smul_div (c : ℝ) (θ : Fin d → ℝ) :
   filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
   have e : (radius fun i => sinc (π * (t • θ) i) * (t • θ) i)
       = t * radius fun i => sinc (π * (t * θ i)) * θ i := by
-    rw [← radius_smul ht.le]
+    have hr := radius_smul t fun i => sinc (π * (t * θ i)) * θ i
+    rw [abs_of_pos ht] at hr
+    rw [← hr]
     congr 1
     funext i
     simp only [Pi.smul_apply, smul_eq_mul]
