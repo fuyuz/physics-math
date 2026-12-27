@@ -14,7 +14,7 @@ complete set of stationary states are of this form. No physical assumption is us
 - `diagonal b E`: the self-adjoint operator
 
 ## Main results
-- `mem_domain_diagonal_iff`, `diagonal_apply_basis`, `repr_diagonal`
+- `mem_domain_diagonal_iff`, `diagonal_apply_basis`, `repr_diagonalPMap`
 - `diagonal b E` is self-adjoint (part of its definition, `isSelfAdjoint_diagonalPMap`)
 - `isEigenvalue_diagonal_iff`: the eigenvalues are exactly the `E i`
 - `le_expectation_diagonal`: a lower bound of the `E i` bounds the expectation value
