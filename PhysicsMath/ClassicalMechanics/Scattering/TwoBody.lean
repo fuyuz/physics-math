@@ -108,7 +108,8 @@ theorem tendsto_deriv_fst (h₁ : 0 < m₁) (h₂ : 0 < m₂) (hk : k ≠ 0)
     (hvb : ⟪v, b⟫_ℝ = 0) (hd : HasIncomingData (fun t => (x t).1 - (x t).2) v b)
     (hU : ∀ t, centreOfMass m₁ m₂ x t = R₀ + t • U) :
     Tendsto (deriv fun t => (x t).1) atTop (𝓝 (U + (m₂ / (m₁ + m₂)) •
-      (‖v‖ • outDirection (‖v‖⁻¹ • v) (halfAxis (reducedMass m₁ m₂) k v) (potentialSign k) b))) := by
+      (‖v‖ • outDirection (‖v‖⁻¹ • v) (halfAxis (reducedMass m₁ m₂) k v) (potentialSign k) b))) :=
+    by
   have hrel := isStationary_relative h₁ h₂ hx
   have hout := tendsto_deriv_atTop_of_incoming (reducedMass_pos h₁ h₂) hk hv hb hvb hrel hd
   have hM : m₁ + m₂ ≠ 0 := (add_pos h₁ h₂).ne'

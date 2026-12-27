@@ -221,7 +221,8 @@ scattering angle and `c = |κ|/(2E)`. -/
 theorem crossSection_outSphere (hn : ‖n‖ = 1) (hc : 0 < c) (hσ : σ ^ 2 = 1) :
     crossSection n (outSphere n c σ hn hc.ne' hσ)
       = (volume : Measure Space).toSphere.withDensity fun w =>
-          ENNReal.ofReal ((c / 2) ^ 2 / sin (InnerProductGeometry.angle n (w : Space) / 2) ^ 4) := by
+          ENNReal.ofReal ((c / 2) ^ 2 / sin (InnerProductGeometry.angle n (w : Space) / 2) ^ 4)
+          := by
   set out := outSphere n c σ hn hc.ne' hσ with hout
   set J : (ℝ ∙ n)ᗮ → ℝ≥0∞ := fun b =>
     ENNReal.ofReal (4 * c ^ 2 / (‖(b : Space)‖ ^ 2 + c ^ 2) ^ 2) with hJ
