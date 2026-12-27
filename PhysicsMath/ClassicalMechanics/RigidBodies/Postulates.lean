@@ -15,8 +15,8 @@ implies `m i ẍ i = -∇_i U` for each particle. A rigid body does not satisfy 
 forces that keep the distances of its particles fixed are not part of `U`. Instead of modelling
 these forces, the postulate restricts the variations to those that respect the constraint. This is
 Hamilton's principle for a holonomic constraint.
-`RigidBodies/Newton.lean` shows that Newton's second law with internal forces along the lines between
-the particles leads to the same equations of motion, so the postulate is consistent with Newtonian
+`RigidBodies/Newton.lean` shows that Newton's second law with internal forces along the lines
+between the particles leads to the same equations of motion, so the postulate is consistent with Newtonian
 mechanics.
 
 A variation of the rigid motion `(c, R)` is `(c + ε η, Q ε R)` with a smooth vector `η` and a

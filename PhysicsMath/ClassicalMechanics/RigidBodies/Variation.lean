@@ -8,10 +8,11 @@ public import PhysicsMath.ClassicalMechanics.Lagrangian.FirstVariation
 /-!
 # The first variation of the action along a family of paths
 
-`Lagrangian/FirstVariation.lean` differentiates the action along the variations `x + ε η`. Variations
-by rigid motions are not of this form, so here the action is differentiated along an arbitrary family
-`ε ↦ y ε` of paths that is `C²` jointly in `ε` and the time. The result is the same integral with the
-variation `δ t = ∂y/∂ε` at `ε = 0` in place of `η`. No physics is used in this file.
+`Lagrangian/FirstVariation.lean` differentiates the action along the variations `x + ε η`.
+Variations by rigid motions are not of this form, so here the action is differentiated along an
+arbitrary family `ε ↦ y ε` of paths that is `C²` jointly in `ε` and the time. The result is the same
+integral with the variation `δ t = ∂y/∂ε` at `ε = 0` in place of `η`. No physics is used in this
+file.
 
 ## Main results
 - `hasDerivAt_action_family`: the first variation along a family of paths
@@ -79,8 +80,8 @@ theorem hasDerivAt_action_family (L : Lagrangian F) (y : ℝ → ℝ → F) {W :
   have hHd : ∀ p ∈ V, HasFDerivAt H (fderiv ℝ H p) p := fun p hp =>
     ((hH1.contDiffAt (hV.mem_nhds hp)).differentiableAt one_ne_zero).hasFDerivAt
   have hH' : ContinuousOn (fderiv ℝ H) V := hH1.continuousOn_fderiv_of_isOpen hV le_rfl
-  obtain ⟨M, hM⟩ := ((isCompact_closedBall (0 : ℝ) δ).prod isCompact_uIcc).exists_bound_of_continuousOn
-    (hH'.mono htube)
+  obtain ⟨M, hM⟩ := ((isCompact_closedBall (0 : ℝ) δ).prod
+    isCompact_uIcc).exists_bound_of_continuousOn (hH'.mono htube)
   have hline : ∀ ε ∈ closedBall (0 : ℝ) δ, ContinuousOn (fun t => H (ε, t)) (uIcc a b) :=
     fun ε hε => hH1.continuousOn.comp (continuousOn_const.prodMk continuousOn_id)
       fun t ht => htube ⟨hε, ht⟩
