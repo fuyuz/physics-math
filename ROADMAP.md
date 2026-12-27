@@ -40,7 +40,7 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 
 | Subject | Goals | Status |
 |---|---|---|
-| Quantum foundations | Bell's theorem, Tsirelson's bound, contextuality | in progress |
+| Quantum foundations | Bell's theorem, Tsirelson's bound, contextuality | done |
 | Quantum information | general form of quantum channels, teleportation, error correction | in progress |
 | Fluctuation theorems | Jarzynski, Crooks, Landauer, Maxwell's demon | done |
 | Quantum entropy | relative entropy, subadditivity, quantum Landauer principle; then strong subadditivity | in progress |
