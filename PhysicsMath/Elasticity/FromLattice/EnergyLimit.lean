@@ -91,7 +91,8 @@ theorem strainEnergyDensity_eq {f : (Fin d → ℝ) → Fin d → ℝ} (hf : Con
   rw [strainEnergyDensity, R]
   ring
 
-/-- The lattice energy of the values of a periodic field at the sites tends to the elastic energy. -/
+/-- The lattice energy of the values of a periodic field at the sites tends to the elastic
+energy. -/
 theorem tendsto_latticeEnergy_sample (hn : ∀ b j, S.bond b j = n b j) (ρ : ℝ)
     {f g : (Fin d → ℝ) → Fin d → ℝ} (hf : ContDiff ℝ 1 f) (hg : Continuous g)
     (hfp : IsPeriodic f) :

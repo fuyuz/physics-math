@@ -16,8 +16,8 @@ particle counts at the point `x` with the weight `w (x - X k t)`.
 - `Averaging`: a smooth positive weight function with integral one
 - `density`, `momentumDensity`, `velocityField`, `forceDensity`, `meanBodyForce`, `numberDensity`
 - `kineticStress`, `interactionStress`, `stress`: the stress of Irving and Kirkwood, in the form of
-  Hardy. The forces `F k l` act on the particle `k` and come from the particle `l`; the force between
-  two particles is spread over the segment between them.
+  Hardy. The forces `F k l` act on the particle `k` and come from the particle `l`; the force
+  between two particles is spread over the segment between them.
 
 ## Not covered
 - That the averaged fields depend little on the choice of `w`, or vary slowly. Nothing of this is

@@ -27,8 +27,8 @@ of particles. No limit and no statistical assumption is involved.
 
 ## What this does **not** show
 How the stress `σ` depends on the averaged fields. `σ` still depends on the positions and velocities
-of all particles, so the equations are not closed: neither Hooke's law nor Newton's law of viscosity,
-nor any equation of state, follows here.
+of all particles, so the equations are not closed: neither Hooke's law nor Newton's law of
+viscosity, nor any equation of state, follows here.
 
 The balance of angular momentum is that of the moment `x × ρv` of the averaged momentum, taken at
 the point of observation `x`. The average of the moments `x_k × m_k v_k` of the particles differs
