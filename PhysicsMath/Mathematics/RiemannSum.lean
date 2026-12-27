@@ -12,8 +12,8 @@ The mean over the points `x / N`, `x ∈ {0, …, N-1}^d`, tends to the integral
 Pure analysis; no physical assumption is used.
 
 ## Main results
-- `tendsto_riemannSum`
-- `tendsto_riemannSum_family`: the same for a summand that depends continuously on `1/N`
+- `tendsto_cubeRiemannSum`
+- `tendsto_cubeRiemannSum_family`: the same for a summand that depends continuously on `1/N`
 -/
 
 @[expose] public section
@@ -26,7 +26,7 @@ namespace PhysicsMath.Mathematics
 variable {d : ℕ}
 
 /-- The Riemann sum of a continuous function on the unit cube tends to its integral. -/
-theorem tendsto_riemannSum {f : (Fin d → ℝ) → ℝ} (hf : Continuous f) :
+theorem tendsto_cubeRiemannSum {f : (Fin d → ℝ) → ℝ} (hf : Continuous f) :
     Tendsto (fun N : ℕ => (∑ x : Fin d → Fin N, f fun j => (x j : ℝ) / N) / (N : ℝ) ^ d) atTop
       (𝓝 (∫ y in Icc (0 : Fin d → ℝ) 1, f y)) := by
   set s : Set (Fin d → ℝ) := Set.univ.pi fun _ => Ico 0 1 with hs
@@ -95,11 +95,11 @@ theorem tendsto_riemannSum {f : (Fin d → ℝ) → ℝ} (hf : Continuous f) :
   rfl
 
 /-- Riemann sums of a summand that depends continuously on the spacing `1/N`. -/
-theorem tendsto_riemannSum_family {Φ : ℝ × (Fin d → ℝ) → ℝ} (hΦ : Continuous Φ) :
+theorem tendsto_cubeRiemannSum_family {Φ : ℝ × (Fin d → ℝ) → ℝ} (hΦ : Continuous Φ) :
     Tendsto (fun N : ℕ => (∑ x : Fin d → Fin N, Φ (1 / (N : ℝ), fun j => (x j : ℝ) / N))
         / (N : ℝ) ^ d) atTop
       (𝓝 (∫ y in Icc (0 : Fin d → ℝ) 1, Φ (0, y))) := by
-  have h0 := tendsto_riemannSum (f := fun y => Φ (0, y)) (hΦ.comp (continuous_const.prodMk
+  have h0 := tendsto_cubeRiemannSum (f := fun y => Φ (0, y)) (hΦ.comp (continuous_const.prodMk
     continuous_id))
   have hdiff : Tendsto (fun N : ℕ =>
       (∑ x : Fin d → Fin N, Φ (1 / (N : ℝ), fun j => (x j : ℝ) / N)) / (N : ℝ) ^ d

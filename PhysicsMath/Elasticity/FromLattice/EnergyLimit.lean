@@ -145,7 +145,7 @@ theorem tendsto_latticeEnergy_sample (hn : ∀ b j, S.bond b j = n b j) (ρ : �
     refine setIntegral_congr_fun measurableSet_Icc fun y _ => ?_
     simp [hΦ, hG, hF, strainEnergyDensity]
   rw [← hlim]
-  refine (tendsto_riemannSum_family hΦc).congr' ?_
+  refine (tendsto_cubeRiemannSum_family hΦc).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with N hN
   have : NeZero N := ⟨hN.ne'⟩
   have hNr : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
