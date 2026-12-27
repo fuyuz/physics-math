@@ -80,7 +80,8 @@ theorem jwSign_flipSite (i j : Fin N) (S : Finset (Fin N)) :
     rw [Finset.filter_erase, ← Finset.card_erase_add_one hm, pow_succ]
     ring
   · rw [Finset.filter_erase, Finset.erase_eq_of_notMem (by simp [hij]), one_mul]
-  · rw [Finset.filter_insert, ite_eq_left hij, Finset.card_insert_of_notMem (by simp [hi]), pow_succ]
+  · rw [Finset.filter_insert, ite_eq_left hij, Finset.card_insert_of_notMem (by simp [hi]),
+      pow_succ]
     ring
   · rw [Finset.filter_insert, ite_eq_right hij, one_mul]
 
@@ -214,7 +215,8 @@ theorem majorana_anticomm (x y : Fin N ⊕ Fin N) :
     majorana x * majorana y + majorana y * majorana x = if x = y then 2 else 0 := by
   refine Matrix.toLin'.injective (LinearMap.ext fun f => funext fun S => ?_)
   have h := phase_anticomm x y S
-  simp only [toLin'_apply', mulVecLin_apply, add_mulVec, Pi.add_apply, ← mulVec_mulVec, majorana_mulVec]
+  simp only [toLin'_apply', mulVecLin_apply, add_mulVec, Pi.add_apply, ← mulVec_mulVec,
+    majorana_mulVec]
   have hrhs : ((if x = y then 2 else 0 : Matrix (Finset (Fin N)) (Finset (Fin N)) ℂ) *ᵥ f) S
       = (if x = y then 2 else 0) * f S := by
     split_ifs
@@ -324,8 +326,8 @@ theorem majorana_mul_parity (x : Fin N ⊕ Fin N) :
       ring
     · rw [Finset.card_insert_of_notMem h, pow_succ]
       ring
-  simp only [toLin'_apply', mulVecLin_apply, neg_mulVec, Pi.neg_apply, ← mulVec_mulVec, majorana_mulVec,
-    parity_mulVec, hcard]
+  simp only [toLin'_apply', mulVecLin_apply, neg_mulVec, Pi.neg_apply, ← mulVec_mulVec,
+    majorana_mulVec, parity_mulVec, hcard]
   ring
 
 end PhysicsMath.CondensedMatter.TopologicalChains

@@ -123,7 +123,8 @@ theorem shiftRight_eq (a : Seq) : (shiftRight a : ℕ → ℂ) = shiftRightFun a
   rw [this, hb]
 
 /-- The adjoint of multiplication by `v` is multiplication by the conjugate of `v`. -/
-theorem adjoint_mulSeq (v : Hopping) : ContinuousLinearMap.adjoint (mulSeq v) = mulSeq (star v) := by
+theorem adjoint_mulSeq (v : Hopping) : ContinuousLinearMap.adjoint (mulSeq v) =
+    mulSeq (star v) := by
   symm
   rw [ContinuousLinearMap.eq_adjoint_iff]
   intro a b
