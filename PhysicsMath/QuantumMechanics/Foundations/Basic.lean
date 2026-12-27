@@ -12,9 +12,9 @@ definitions; the physical assumptions that give them their meaning are in
 ## Restriction: bounded observables only
 Observables are *bounded* self-adjoint operators `H →L[ℂ] H`. Many observables of physics are
 unbounded. In particular, the canonical commutation relation `[x, p] = iħ` has no realization by
-bounded operators on a nonzero Hilbert space (Wintner 1947, Wielandt 1949; not proved here), so
-position and momentum are **not covered yet**. They require self-adjoint operators defined on a
-dense domain.
+bounded operators on a nonzero Hilbert space (Wintner 1947, Wielandt 1949; proved in
+`QuantumMechanics/Unbounded/Necessity.lean`), so position and momentum are not covered here. They
+require operators defined on a dense domain, which are treated in `QuantumMechanics/Unbounded`.
 
 ## Main definitions
 - `State H`: a pure state, given by a unit vector

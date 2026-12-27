@@ -24,12 +24,13 @@ is made by the types: every statement of this theory is about such an `H`.
   `IsSchrodingerEvolution`, with a time-independent Hamiltonian `H` and `ħ > 0`.
 
 ## Not covered yet
-- Unbounded observables, in particular position and momentum (see `Basic`).
+- Measurements with a continuum of outcomes, in particular of position and momentum.
 - Identical particles.
 - The state after a measurement (projection postulate), time-dependent Hamiltonians.
 
 Composite systems are treated in `QuantumMechanics/Composite`, mixed states in
-`QuantumMechanics/MixedStates`, both for finite-dimensional spaces.
+`QuantumMechanics/MixedStates`, both for finite-dimensional spaces. Unbounded observables and
+measurements with countably many outcomes are treated in `QuantumMechanics/Unbounded`.
 
 ## References
 - J. von Neumann, *Mathematical Foundations of Quantum Mechanics*, Ch. III

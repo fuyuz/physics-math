@@ -97,7 +97,8 @@ theorem eq_zero_of_inner_polyGaussian_eq_zero (hc : 0 < c) (g : Lp ℂ 2 (volume
         exact NormedSpace.expSeries_div_hasSum_exp _
     have hzero : ∀ n, ∫ x, F n x = 0 := by
       intro n
-      have : F n = fun x : ℝ => (((t : ℂ) * Complex.I) ^ n / n.factorial) * ((x : ℂ) ^ n * w x) := by
+      have : F n = fun x : ℝ =>
+          (((t : ℂ) * Complex.I) ^ n / n.factorial) * ((x : ℂ) ^ n * w x) := by
         funext x
         rw [hF]
         push_cast

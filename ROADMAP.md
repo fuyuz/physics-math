@@ -15,7 +15,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Kepler problem, free rigid bodies | done |
 | Scattering, the heavy top | later |
 | Maxwell's equations, gauge invariance, plane waves | done |
-| Electrostatics, radiation, matter in fields, optics | later |
+| Electrostatics, reflection and refraction | in progress |
+| Radiation, matter in fields, other optics | later |
 | Special relativity, relativistic particles | done |
 | Canonical distribution, two-level system | done |
 | Thermodynamics: engines, entropy, equilibrium, potentials | done |
@@ -24,7 +25,7 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Heat conduction, second law in continuous media | done |
 | Finite-dimensional quantum mechanics | done |
 | Angular momentum, perturbation theory (finite dimension) | done |
-| Quantum harmonic oscillator | in progress |
+| Quantum harmonic oscillator | done |
 | Hydrogen atom | later |
 
 ## Graduate level
@@ -38,9 +39,11 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | That this action is the only possible one (Lovelock's theorem) | later | |
 | Birkhoff's theorem, rotating and charged black holes, gravitational waves | later | |
 | Classical Yang–Mills theory with matrix gauge groups | done | |
-| Quantum mechanics in infinite dimensions | in progress | spectral theorem and Stone's theorem for unbounded operators |
+| Unbounded observables, existence of the time evolution (Stone's theorem) | done | |
+| Continuous spectra, measurement of position and momentum | later | spectral theorem for unbounded operators |
 | Second quantization, free quantum fields | later | Fock spaces, canonical (anti)commutation relations |
-| Phase transitions: lattice models, Bose–Einstein condensation | later | Peierls' argument, infinite-volume limits |
+| Phase transition of the Ising model in two, three and more dimensions | in progress | Peierls' argument, correlation inequalities |
+| Bose–Einstein condensation, other lattice models | later | infinite-volume limits |
 
 ## Current research
 
