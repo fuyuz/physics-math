@@ -11,7 +11,8 @@ Einstein's equation for the Friedmann–Lemaître–Robertson–Walker metric fi
 at rest in the coordinates.
 
 ## Physical assumptions
-- Einstein's equation, `SatisfiesEinsteinEquation` (from `General/Postulates.lean`).
+- Einstein's equation, `SatisfiesEinsteinEquation`, which follows from stationary action
+  (`General/Action/StationaryAction.lean`).
 
 ## Inputs
 The symmetric form of the metric (`flrwMetric`), and the matter: a perfect fluid

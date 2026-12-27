@@ -10,7 +10,8 @@ exists exactly when `k = a₀² κ (ε + p)/2` and `Λ = κ (ε + 3 p)/2`. For d
 means `Λ = κ ε/2 = k/a₀² > 0`, so space has positive curvature. Its instability is not treated here.
 
 ## Physical assumptions
-- Einstein's equation, `SatisfiesEinsteinEquation` (from `General/Postulates.lean`).
+- Einstein's equation, `SatisfiesEinsteinEquation`, which follows from stationary action
+  (`General/Action/StationaryAction.lean`).
 
 ## Main results
 - `satisfiesEinsteinEquation_static_iff`, `satisfiesEinsteinEquation_static_dust_iff`

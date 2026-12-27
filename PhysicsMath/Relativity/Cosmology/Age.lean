@@ -16,7 +16,8 @@ which need no symmetry and conclude that some geodesic is incomplete. Nothing is
 curvature or density becoming infinite.
 
 ## Physical assumptions
-- Einstein's equation, `SatisfiesEinsteinEquation` (from `General/Postulates.lean`).
+- Einstein's equation, `SatisfiesEinsteinEquation`, which follows from stationary action
+  (`General/Action/StationaryAction.lean`).
 
 ## Main results
 - `sub_lt_hubbleLength`: the bound for a concave scale factor

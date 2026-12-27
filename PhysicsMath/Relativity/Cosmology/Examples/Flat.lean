@@ -20,7 +20,8 @@ The last one is de Sitter spacetime, here in spherical coordinates; `Λ` agrees 
 `satisfiesEinsteinEquation_deSitterMetric_iff`. The overall factor of `a` is chosen as `1`.
 
 ## Physical assumptions
-- Einstein's equation, `SatisfiesEinsteinEquation` (from `General/Postulates.lean`).
+- Einstein's equation, `SatisfiesEinsteinEquation`, which follows from stationary action
+  (`General/Action/StationaryAction.lean`).
 
 ## Main results
 - `satisfiesEinsteinEquation_dust`, `satisfiesEinsteinEquation_radiation`

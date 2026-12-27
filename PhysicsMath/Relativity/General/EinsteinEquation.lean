@@ -1,12 +1,25 @@
 module
 
-public import PhysicsMath.Relativity.General.Postulates
+public import PhysicsMath.Relativity.General.Basic
 
 /-!
-# Consequences of Einstein's equation
+# Einstein's equation and its consequences
 
-## Physical assumptions
-- Einstein's equation, `SatisfiesEinsteinEquation` (from `General/Postulates.lean`).
+Einstein's equation `G_μν - Λ g_μν = κ T_μν` is a definition here and not a postulate: it is
+equivalent to the principle of stationary action for gravity with matter
+(`Action/StationaryAction.lean`). The theorems of this file are about its solutions.
+
+## Inputs
+The metric, the stress-energy tensor `T`, the cosmological constant `Λ` and the coupling `κ`
+describe the system. `NewtonianLimit.lean` shows that `κ = 8 π G / c⁴`.
+
+## Sign convention
+`R^a_{bcd}` and `R_bd = R^a_{bad}` as in `Mathematics/PseudoRiemannian/Curvature.lean`, with the
+signature `(+,-,-,-)`. With this signature the cosmological term is `-Λ g_μν` on the left-hand side,
+as in Landau and Lifshitz, and `Λ > 0` is de Sitter space (`Examples/DeSitter.lean`).
+
+## Main definitions
+- `SatisfiesEinsteinEquation`
 
 ## Main results
 - `SatisfiesEinsteinEquation.divergence_stressEnergy`: **local conservation of energy and
@@ -29,6 +42,15 @@ namespace PhysicsMath.Relativity.General
 
 variable {n : ℕ} {g : ChartMetric n} {Λ κ : ℝ} {T : (Fin n → ℝ) → Matrix (Fin n) (Fin n) ℝ}
   {x : Fin n → ℝ}
+
+/-- **Einstein's equation** `G_μν - Λ g_μν = κ T_μν` at every point of the chart, for the
+stress-energy tensor `T_μν`.
+
+This sign of the cosmological constant `Λ` belongs to the signature `(+,-,-,-)`: moving the term to
+the right-hand side, `Λ > 0` corresponds to a positive vacuum energy density. -/
+def SatisfiesEinsteinEquation (g : ChartMetric n) (cosmologicalConstant coupling : ℝ)
+    (T : (Fin n → ℝ) → Matrix (Fin n) (Fin n) ℝ) : Prop :=
+  ∀ x ∈ g.domain, g.einstein x - cosmologicalConstant • g.toFun x = coupling • T x
 
 namespace SatisfiesEinsteinEquation
 

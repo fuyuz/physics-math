@@ -31,7 +31,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Curvature, Einstein's equation, Schwarzschild metric (in one chart) | done | |
 | The same on manifolds | later | metrics of indefinite signature on manifolds |
 | Cosmology and orbits around black holes | done | |
-| Einstein's equation from an action | in progress | variation of the curvature |
+| Einstein's equation from the Einstein–Hilbert action | done | |
+| That this action is the only possible one (Lovelock's theorem) | later | |
 | Birkhoff's theorem, rotating and charged black holes, gravitational waves | later | |
 | Classical Yang–Mills theory with matrix gauge groups | done | |
 | Quantum mechanics in infinite dimensions | later | spectral theorem and Stone's theorem for unbounded operators |

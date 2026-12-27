@@ -22,7 +22,8 @@ Only this exterior region of one chart is described. The horizon `r = r_s`, the 
 theorem) is claimed, and `r_s` is not related to a mass here.
 
 ## Physical assumptions
-- Einstein's equation, `SatisfiesEinsteinEquation` (from `General/Postulates.lean`).
+- Einstein's equation, `SatisfiesEinsteinEquation`, which follows from stationary action
+  (`General/Action/StationaryAction.lean`).
 
 ## Main results
 - `ricci_schwarzschildMetric`: the Ricci tensor vanishes

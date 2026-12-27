@@ -22,6 +22,7 @@ public import PhysicsMath.ClassicalMechanics.Lagrangian.EulerLagrange
 public import PhysicsMath.ClassicalMechanics.Lagrangian.Examples.FreeParticle
 public import PhysicsMath.ClassicalMechanics.Lagrangian.Examples.FreeParticleSymmetry
 public import PhysicsMath.ClassicalMechanics.Lagrangian.Examples.Kepler
+public import PhysicsMath.ClassicalMechanics.Lagrangian.Examples.RadialFall
 public import PhysicsMath.ClassicalMechanics.Lagrangian.FirstVariation
 public import PhysicsMath.ClassicalMechanics.Lagrangian.NaturalLagrangian
 public import PhysicsMath.ClassicalMechanics.Lagrangian.Newton
@@ -154,6 +155,12 @@ public import PhysicsMath.Mathematics.PseudoRiemannian.Curvature
 public import PhysicsMath.Mathematics.PseudoRiemannian.Diagonal
 public import PhysicsMath.Mathematics.PseudoRiemannian.Metric
 public import PhysicsMath.Mathematics.PseudoRiemannian.Ricci
+public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Covariance
+public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Curvature
+public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Divergence
+public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Family
+public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.FirstVariation
+public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Perturbation
 public import PhysicsMath.Mathematics.SignedPermutationTwirl
 public import PhysicsMath.Mathematics.SimultaneousDiagonalization
 public import PhysicsMath.QuantumMechanics.Channels.Basic
@@ -239,6 +246,11 @@ public import PhysicsMath.Relativity.Dynamics.NewtonianLimit
 public import PhysicsMath.Relativity.Dynamics.Potential
 public import PhysicsMath.Relativity.Dynamics.ProperTime
 public import PhysicsMath.Relativity.Dynamics.StationaryAction
+public import PhysicsMath.Relativity.General.Action.Basic
+public import PhysicsMath.Relativity.General.Action.Covariance
+public import PhysicsMath.Relativity.General.Action.Examples.Stationary
+public import PhysicsMath.Relativity.General.Action.Postulates
+public import PhysicsMath.Relativity.General.Action.StationaryAction
 public import PhysicsMath.Relativity.General.Basic
 public import PhysicsMath.Relativity.General.EinsteinEquation
 public import PhysicsMath.Relativity.General.Examples.DeSitter

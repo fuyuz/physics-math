@@ -21,7 +21,8 @@ Einstein's vacuum equation with `Λ = 0`.
 These coordinates cover only half of the full de Sitter spacetime, which is not described here.
 
 ## Physical assumptions
-- Einstein's equation, `SatisfiesEinsteinEquation` (from `General/Postulates.lean`).
+- Einstein's equation, `SatisfiesEinsteinEquation`, which follows from stationary action
+  (`General/Action/StationaryAction.lean`).
 
 ## Main results
 - `einstein_deSitterMetric`: `G = 3 H² g`

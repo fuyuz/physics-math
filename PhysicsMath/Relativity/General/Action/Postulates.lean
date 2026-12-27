@@ -9,8 +9,7 @@ The metric realized in nature makes the total action `S_g[g] + S_m[g]` stationar
 of compact support, where `S_g = -(1/2κ) ∫ (R + 2Λ) √|det g| d⁴x`.
 
 This is the only physical assumption of this directory. `Action/StationaryAction.lean` shows that it
-is equivalent to Einstein's equation, which `General/Postulates.lean` states as a postulate:
-with this file, that postulate is a theorem.
+is equivalent to Einstein's equation.
 
 ## Inputs that are not derived
 The form of the gravitational action (that it is the integral of `R + 2Λ`), the constants `κ` and `Λ`
@@ -32,9 +31,10 @@ namespace PhysicsMath.Relativity.General
 
 variable {n : ℕ}
 
-/-- **Principle of stationary action** for gravity with matter: the metric `g` makes the total action
-stationary. That is, for every smooth symmetric variation `h` with compact support inside the chart,
-the derivative of `ε ↦ (S_g[g + ε h] - S_g[g]) + (S_m[g + ε h] - S_m[g])` at `ε = 0` is zero. -/
+/-- **Principle of stationary action** for gravity with matter: the metric `g` makes the total
+action stationary. That is, for every smooth symmetric variation `h` with compact support inside the
+chart, the derivative of `ε ↦ (S_g[g + ε h] - S_g[g]) + (S_m[g + ε h] - S_m[g])` at `ε = 0` is zero.
+-/
 def IsStationaryAction (g : ChartMetric n) (cosmologicalConstant coupling : ℝ)
     (matter : MatterActionChange g) : Prop :=
   ∀ h : g.Variation,

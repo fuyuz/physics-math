@@ -6,8 +6,8 @@ public import PhysicsMath.Relativity.General.EinsteinEquation
 /-!
 # Stationary action is equivalent to Einstein's equation
 
-Einstein's equation, which is a postulate in `General/Postulates.lean`, is derived here from the
-stationarity of the Einstein–Hilbert action with matter.
+Einstein's equation, `SatisfiesEinsteinEquation`, is derived here from the stationarity of the
+Einstein–Hilbert action with matter.
 
 ## Physical assumptions
 - The principle of stationary action, `IsStationaryAction` (from `Action/Postulates.lean`).

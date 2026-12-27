@@ -34,8 +34,8 @@ namespace PhysicsMath.Relativity.General
 
 variable {n : ℕ} (g : ChartMetric n)
 
-/-- The gravitational action `-(1/2κ) ∫_s (R + 2Λ) √|det g| d^n x` of a region `s` of the chart.
-It is meaningful if the integrand is integrable on `s`, for instance if `s` is compact and inside the
+/-- The gravitational action `-(1/2κ) ∫_s (R + 2Λ) √|det g| d^n x` of a region `s` of the chart. It
+is meaningful if the integrand is integrable on `s`, for instance if `s` is compact and inside the
 chart. -/
 noncomputable def gravitationalAction (cosmologicalConstant coupling : ℝ)
     (s : Set (Fin n → ℝ)) : ℝ :=

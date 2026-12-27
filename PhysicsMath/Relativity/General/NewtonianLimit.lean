@@ -30,8 +30,9 @@ The metric is an input. That it solves the field equation beyond first order is 
 does not.
 
 ## Physical assumptions
-- Free fall, `IsFreeFall`, and Einstein's equation, `SatisfiesEinsteinEquation` (from
-  `General/Postulates.lean`).
+- Free fall, `IsFreeFall` (from `General/Postulates.lean`), and Einstein's equation,
+  `SatisfiesEinsteinEquation`, which follows from stationary action
+  (`General/Action/StationaryAction.lean`).
 - The source is dust at rest: `T_00 = ρ c²` to first order, all other components zero.
 
 ## Main results

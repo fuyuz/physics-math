@@ -9,8 +9,9 @@ Definitions used by the principle of stationary action for general relativity; n
 assumption is made here.
 
 The gravitational action is `S_g[g] = -(1/2κ) ∫ (R + 2Λ) √|det g| d⁴x`, for the signature
-`(+,-,-,-)` and the sign conventions of `General/Postulates.lean`. The integral need not converge,
-so it is used through its change under a variation `h` of compact support, `S_g[g + ε h] - S_g[g]`.
+`(+,-,-,-)` and the sign conventions of `General/EinsteinEquation.lean`. The integral need not
+converge, so it is used through its change under a variation `h` of compact support, `S_g[g + ε h] -
+S_g[g]`.
 
 ## Inputs, definitions and assumptions
 - **Input**: the gravitational action above (with the constants `κ` and `Λ`), and the matter action,
@@ -49,8 +50,8 @@ noncomputable def gravitationalActionChange (cosmologicalConstant coupling : ℝ
   -(1 / (2 * coupling)) * ∫ x, ((g.perturb h ε).hilbertDensity cosmologicalConstant x
     - g.hilbertDensity cosmologicalConstant x)
 
-/-- A matter action, given as its change `S_m[g + ε h] - S_m[g]` under a variation `h` of the metric,
-with the matter fields held fixed. It is an input that describes the matter. -/
+/-- A matter action, given as its change `S_m[g + ε h] - S_m[g]` under a variation `h` of the
+metric, with the matter fields held fixed. It is an input that describes the matter. -/
 abbrev MatterActionChange := g.Variation → ℝ → ℝ
 
 /-- `T_μν` is the **stress-energy tensor** of the matter action: `δS_m = -½ ∫ √|det g| T^ab h_ab`,
