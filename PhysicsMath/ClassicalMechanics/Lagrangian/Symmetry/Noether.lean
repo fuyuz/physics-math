@@ -38,7 +38,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The vector field `ξ` is an **infinitesimal symmetry** of `L` up to the total time derivative
 of `K`: at every `(t, x, v)` in the domain of `L`, the change
-`(∂L/∂x) ξ(x) + (∂L/∂v) (Dξ(x) v)` of `L` equals `dK/dt = ∂K/∂t + DK(x) v`. The right-hand side is written as the derivative of `K` on `ℝ × E` in
+`(∂L/∂x) ξ(x) + (∂L/∂v) (Dξ(x) v)` of `L` equals `dK/dt = ∂K/∂t + DK(x) v`. The right-hand side is
+written as the derivative of `K` on `ℝ × E` in
 the direction `(1, v)`. -/
 structure IsInfinitesimalSymmetry (L : Lagrangian E) (ξ : E → E) (K : ℝ → E → ℝ) : Prop where
   differentiableAt : ∀ t x v, (t, x, v) ∈ L.domain → DifferentiableAt ℝ ξ x
