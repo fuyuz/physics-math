@@ -428,9 +428,9 @@ theorem exists_measurable_drivenSolution [FiniteDimensional ℝ V] [MeasurableSp
 /-! ### Convergence of one-step schemes -/
 
 /-- A discrete form of Grönwall's lemma. -/
-theorem le_of_le_one_add_mul_add {a : ℕ → ℝ} {A β : ℝ} {N : ℕ} (hA : 0 ≤ A) (hβ : 0 ≤ β)
-    (h0 : a 0 ≤ 0) (h : ∀ i < N, a (i + 1) ≤ (1 + A) * a i + β)
-    : a N ≤ N * β * Real.exp (N * A) := by
+theorem le_mul_exp_of_le_one_add_mul_add {a : ℕ → ℝ} {A β : ℝ} {N : ℕ} (hA : 0 ≤ A) (hβ : 0 ≤ β)
+    (h0 : a 0 ≤ 0) (h : ∀ i < N, a (i + 1) ≤ (1 + A) * a i + β) :
+    a N ≤ N * β * Real.exp (N * A) := by
   have key : ∀ i ≤ N, a i ≤ i * β * (1 + A) ^ i := by
     intro i
     induction i with
@@ -578,7 +578,7 @@ theorem tendsto_of_oneStepScheme [CompleteSpace E] (h : IsDrivenSolution b n y Y
     have h3 : ‖z N i - Y a‖ = e i := rfl
     simp only [hβ, hA]
     linarith
-  have := le_of_le_one_add_mul_add (mul_nonneg hτ0 hA0) (by positivity) he0 hrec
+  have := le_mul_exp_of_le_one_add_mul_add (mul_nonneg hτ0 hA0) (by positivity) he0 hrec
   have hfin : (N : ℝ) * β * Real.exp (N * (τ * A)) = t * Real.exp (t * A) * (3 * θ) := by
     rw [hβ, ← mul_assoc (N : ℝ), ← mul_assoc (N : ℝ), hNτ]
     ring
