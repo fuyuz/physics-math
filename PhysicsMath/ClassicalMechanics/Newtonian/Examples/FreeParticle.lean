@@ -5,10 +5,10 @@ public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import PhysicsMath.ClassicalMechanics.Newtonian.Motion
 
 /-!
-# 例: 自由粒子
+# Example: free particle
 
-力を受けない質点の等速直線運動が第二法則を満たすことを示す。
-`Motion` の仮定が空でないことの確認を兼ねる。
+Uniform motion of a force-free particle satisfies the second law.
+This also shows that the assumptions of `Motion` can be satisfied.
 -/
 
 @[expose] public section
@@ -17,7 +17,7 @@ namespace PhysicsMath.ClassicalMechanics.Newtonian
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
-/-- 力を受けない(`V = 0`)質量 `m` の質点。 -/
+/-- A force-free (`V = 0`) particle of mass `m`. -/
 def freeParticle (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (m : ℝ) (hm : 0 < m) : ConservativeSystem E where
   mass := m
@@ -25,7 +25,7 @@ def freeParticle (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   potential := fun _ => 0
   differentiable_potential := differentiable_const 0
 
-/-- 自由粒子の等速直線運動 `x(t) = x₀ + t v₀`。 -/
+/-- Uniform motion `x(t) = x₀ + t v₀` of a free particle. -/
 def freeMotion (m : ℝ) (hm : 0 < m) (x₀ v₀ : E) : Motion (freeParticle E m hm) where
   position := fun t => x₀ + t • v₀
   velocity := fun _ => v₀

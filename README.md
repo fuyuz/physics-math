@@ -1,57 +1,63 @@
 # physics-math
 
-物理学を Lean 4 で定式化するプロジェクト。依存するのは [Mathlib](https://github.com/leanprover-community/mathlib4) だけで、他の物理ライブラリは使わない。
+A formalization of physics in Lean 4, built from scratch on [Mathlib](https://github.com/leanprover-community/mathlib4). It does not use any other physics library.
 
-## ビルド
+## Getting started
+
+Install [elan](https://github.com/leanprover/elan), which picks the right Lean version from `lean-toolchain`. Then:
 
 ```sh
-lake exe cache get   # Mathlib のビルド済みファイルを取得(初回のみ)
+lake exe cache get   # download the prebuilt Mathlib files (first time only)
 lake build
 ```
 
-## 方針
+With [mise](https://mise.jdx.dev), the same steps are `mise run setup` and `mise run build`. After adding or removing a file, run `mise run sync` to update the import list.
 
-- **物理法則は `axiom` にしない。** `structure` の構成要素か、定理の仮定として書く。どの結果がどの法則に依存するかが型に残り、ある理論の仮定が他の理論に影響しない。
-- **`main` に `sorry` を置かない。** 警告をエラーにしているので、`sorry` があるとビルドが失敗する。未完成の証明はブランチに置く。
-- **仮定が空でないことを示す。** 法則を `structure` にしたら、それを満たす具体例を少なくとも1つ作る。
-- **定義に物理的な意味を書く。** Lean が保証するのは「仮定から結論が出ること」だけで、定義が物理を正しく表すかは人が確かめる。各ファイルの冒頭に、仮定、主な結果、参考文献を書く。
+## Principles
 
-## ディレクトリ構成
+- **Physical laws are never `axiom`s.** They are fields of a `structure` or hypotheses of a theorem. The type of each result then shows which laws it depends on, and the assumptions of one theory cannot affect another.
+- **No `sorry` on `main`.** Warnings are errors, so a `sorry` breaks the build. Unfinished proofs stay on branches.
+- **Assumptions must be satisfiable.** Every `structure` that states a law comes with at least one concrete example.
+- **Definitions explain their physical meaning.** Lean only guarantees that conclusions follow from assumptions. Whether a definition describes the physics correctly has to be checked by people, so each file states its assumptions, main results and references.
 
-`分野 / 理論 / テーマ.lean` の順に細かく分ける。
+## Layout
+
+Files are organized as `Field/Theory/Topic.lean`:
 
 ```
 PhysicsMath/
-└── ClassicalMechanics/            分野
-    └── Newtonian/                 理論
-        ├── ConservativeSystem.lean  質点と保存力
-        ├── Motion.lean              運動の第二法則
-        ├── Energy.lean              力学的エネルギー保存則
-        └── Examples/                具体例
-            └── FreeParticle.lean    自由粒子
+└── ClassicalMechanics/              field
+    └── Newtonian/                   theory
+        ├── ConservativeSystem.lean  particle and conservative force
+        ├── Motion.lean              Newton's second law
+        ├── Energy.lean              conservation of mechanical energy
+        └── Examples/
+            └── FreeParticle.lean    free particle
 ```
 
-- **1ファイル1テーマ。** 定義、法則、そこから導く結果、具体例は別のファイルにする。長くなったら同名のディレクトリを作って分割する。
-- **名前空間はディレクトリに合わせる。** 例: `PhysicsMath.ClassicalMechanics.Newtonian`
-- **具体例は各理論の `Examples/` に置く。**
-- **空のディレクトリや中身のないファイルは作らない。** 書くときに作る。
-- **`PhysicsMath.lean` には全ファイルの import を並べる。** `lake exe mk_all --lib PhysicsMath` で更新する。
+- **One topic per file.** Definitions, laws, consequences and examples go in separate files. When a file grows too long, split it into a directory of the same name.
+- **Namespaces follow directories**, e.g. `PhysicsMath.ClassicalMechanics.Newtonian`.
+- **Examples go in the `Examples/` directory** of their theory.
+- **No empty directories or placeholder files.**
+- **`PhysicsMath.lean` imports every file.** It is generated; do not edit it by hand.
 
-### 分野の一覧(予定を含む)
+### Fields
 
-| ディレクトリ | 内容 |
+Planned fields are included. A directory is created when its first file is written.
+
+| Directory | Contents |
 |---|---|
-| `Mathematics/` | Mathlib にない数学の補題 |
-| `Foundations/` | 単位と次元、時空 |
-| `ClassicalMechanics/` | `Newtonian/`(着手済み)、`Lagrangian/`、`Hamiltonian/`、`RigidBody/` |
-| `FluidDynamics/` | 流体力学 |
-| `Electromagnetism/` | 電磁気学 |
-| `Optics/` | 光学 |
-| `Thermodynamics/` | 熱力学 |
-| `StatisticalMechanics/` | 統計力学 |
-| `Relativity/` | `Special/`、`General/` |
-| `QuantumMechanics/` | 量子力学 |
-| `QuantumFieldTheory/` | 場の量子論 |
-| `ParticlePhysics/` | 素粒子 |
-| `CondensedMatter/` | 物性 |
-| `Cosmology/` | 宇宙論 |
+| `Mathematics/` | Mathematical lemmas missing from Mathlib |
+| `Foundations/` | Units and dimensions, space and time |
+| `ClassicalMechanics/` | `Newtonian/`, `Lagrangian/`, `Hamiltonian/`, `RigidBody/` |
+| `FluidDynamics/` | Fluid dynamics |
+| `Electromagnetism/` | Electromagnetism |
+| `Optics/` | Optics |
+| `Thermodynamics/` | Thermodynamics |
+| `StatisticalMechanics/` | Statistical mechanics |
+| `Relativity/` | `Special/`, `General/` |
+| `QuantumMechanics/` | Quantum mechanics |
+| `QuantumFieldTheory/` | Quantum field theory |
+| `ParticlePhysics/` | Particle physics |
+| `CondensedMatter/` | Condensed matter |
+| `Cosmology/` | Cosmology |

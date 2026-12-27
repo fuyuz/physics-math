@@ -1,0 +1,13 @@
+# Tasks only. The Lean version is managed by elan through `lean-toolchain`.
+
+[tasks.setup]
+description = "Download the prebuilt Mathlib files"
+run = "lake exe cache get"
+
+[tasks.build]
+description = "Build and check every file"
+run = "lake build"
+
+[tasks.sync]
+description = "Regenerate the import list in PhysicsMath.lean"
+run = "lake exe mk_all --lib PhysicsMath"

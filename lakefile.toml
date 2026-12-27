@@ -4,7 +4,7 @@ defaultTargets = ["PhysicsMath"]
 [leanOptions]
 autoImplicit = false
 relaxedAutoImplicit = false
-# 警告をエラーにする。`sorry` を含むコードはビルドが通らない。
+# Treat warnings as errors, so code containing `sorry` does not build.
 warningAsError = true
 
 [[require]]
@@ -14,5 +14,5 @@ rev = "v4.37.1"
 
 [[lean_lib]]
 name = "PhysicsMath"
-# import し忘れたファイルも含めて、全ファイルをビルドする。
+# Build every file, including ones missing from the import list.
 globs = ["PhysicsMath.*"]

@@ -8,13 +8,13 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import PhysicsMath.ClassicalMechanics.Newtonian.Motion
 
 /-!
-# 力学的エネルギー保存則
+# Conservation of mechanical energy
 
-## 主な結果
-- `Motion.hasDerivAt_kineticEnergy`: 運動エネルギーの変化率は仕事率 `⟪F, v⟫` に等しい
-- `Motion.energy_eq`: 力学的エネルギー保存則
+## Main results
+- `Motion.hasDerivAt_kineticEnergy`: the kinetic energy changes at the rate `⟪F, v⟫` (the power)
+- `Motion.energy_eq`: conservation of mechanical energy
 
-## 参考文献
+## References
 - L. D. Landau, E. M. Lifshitz, *Mechanics*, §6
 -/
 
@@ -27,15 +27,15 @@ namespace PhysicsMath.ClassicalMechanics.Newtonian.Motion
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 variable {S : ConservativeSystem E}
 
-/-- 運動エネルギー `m‖v‖²/2`。 -/
+/-- The kinetic energy `m‖v‖²/2`. -/
 noncomputable def kineticEnergy (γ : Motion S) (t : ℝ) : ℝ :=
   S.mass / 2 * ⟪γ.velocity t, γ.velocity t⟫_ℝ
 
-/-- 力学的エネルギー `m‖v‖²/2 + V(x)`。 -/
+/-- The mechanical energy `m‖v‖²/2 + V(x)`. -/
 noncomputable def energy (γ : Motion S) (t : ℝ) : ℝ :=
   γ.kineticEnergy t + S.potential (γ.position t)
 
-/-- 運動エネルギーの変化率は仕事率 `⟪F, v⟫` に等しい。 -/
+/-- The kinetic energy changes at the rate `⟪F, v⟫` (the power). -/
 theorem hasDerivAt_kineticEnergy (γ : Motion S) (t : ℝ) :
     HasDerivAt γ.kineticEnergy ⟪S.force (γ.position t), γ.velocity t⟫_ℝ t := by
   have hv := γ.hasDerivAt_velocity t
@@ -48,7 +48,7 @@ theorem hasDerivAt_kineticEnergy (γ : Motion S) (t : ℝ) :
   rw [power] at h
   exact h
 
-/-- ポテンシャルエネルギーの変化率は `-⟪F, v⟫` に等しい。 -/
+/-- The potential energy changes at the rate `-⟪F, v⟫`. -/
 theorem hasDerivAt_potential (γ : Motion S) (t : ℝ) :
     HasDerivAt (fun s => S.potential (γ.position s))
       (-⟪S.force (γ.position t), γ.velocity t⟫_ℝ) t := by
@@ -58,13 +58,13 @@ theorem hasDerivAt_potential (γ : Motion S) (t : ℝ) :
   rw [ConservativeSystem.force, inner_neg_left, neg_neg]
   exact h
 
-/-- 力学的エネルギーの時間微分は 0。 -/
+/-- The time derivative of the mechanical energy is zero. -/
 theorem hasDerivAt_energy (γ : Motion S) (t : ℝ) : HasDerivAt γ.energy 0 t := by
   have h := (γ.hasDerivAt_kineticEnergy t).add (γ.hasDerivAt_potential t)
   rw [add_neg_cancel] at h
   exact h
 
-/-- **力学的エネルギー保存則**: どの2時刻でもエネルギーは等しい。 -/
+/-- **Conservation of mechanical energy**: the energy is the same at any two times. -/
 theorem energy_eq (γ : Motion S) (t₁ t₂ : ℝ) : γ.energy t₁ = γ.energy t₂ :=
   is_const_of_deriv_eq_zero (fun t => (γ.hasDerivAt_energy t).differentiableAt)
     (fun t => (γ.hasDerivAt_energy t).deriv) t₁ t₂

@@ -3,15 +3,16 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 
 /-!
-# 保存力を受ける質点
+# Point particle in a conservative force field
 
-実内積空間 `E`(例: `EuclideanSpace ℝ (Fin 3)`)の中の質点と、それに働く保存力を定義する。
+Defines a point particle in a real inner product space `E` (e.g. `EuclideanSpace ℝ (Fin 3)`)
+and the conservative force acting on it.
 
-## 物理的な仮定
-- 質量は正の定数。
-- 力は時間に依存しないポテンシャル `V` から `F = -∇V` で決まる。
+## Physical assumptions
+- The mass is a positive constant.
+- The force is `F = -∇V` for a time-independent potential `V`.
 
-## 参考文献
+## References
 - L. D. Landau, E. M. Lifshitz, *Mechanics*, §5
 -/
 
@@ -21,18 +22,18 @@ open scoped Gradient
 
 namespace PhysicsMath.ClassicalMechanics.Newtonian
 
-/-- ポテンシャル `V` の中の、質量 `m` の質点。 -/
+/-- A point particle of mass `m` in a potential `V`. -/
 structure ConservativeSystem (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] where
-  /-- 質量 `m` -/
+  /-- The mass `m`. -/
   mass : ℝ
   mass_pos : 0 < mass
-  /-- ポテンシャルエネルギー `V(x)` -/
+  /-- The potential energy `V(x)`. -/
   potential : E → ℝ
   differentiable_potential : Differentiable ℝ potential
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
-/-- 位置 `x` で質点が受ける力 `F(x) = -∇V(x)`。 -/
+/-- The force `F(x) = -∇V(x)` on the particle at position `x`. -/
 noncomputable def ConservativeSystem.force (S : ConservativeSystem E) (x : E) : E :=
   -∇ S.potential x
 

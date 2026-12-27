@@ -3,14 +3,14 @@ module
 public import PhysicsMath.ClassicalMechanics.Newtonian.ConservativeSystem
 
 /-!
-# 運動の第二法則
+# Newton's second law
 
-保存力を受ける質点の運動を、第二法則 `m a = F` を満たす軌道として定義する。
+Defines a motion of a particle in a conservative force field as a trajectory satisfying `m a = F`.
 
-## 物理的な仮定
-- 運動の第二法則。`Motion` の構成要素 `second_law` として仮定する。
+## Physical assumptions
+- Newton's second law, assumed as the field `second_law` of `Motion`.
 
-## 参考文献
+## References
 - L. D. Landau, E. M. Lifshitz, *Mechanics*, §5
 -/
 
@@ -20,17 +20,17 @@ namespace PhysicsMath.ClassicalMechanics.Newtonian
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
-/-- 系 `S` で実現する運動。すなわち第二法則 `m a = F(x)` を満たす軌道。 -/
+/-- A motion of the system `S`: a trajectory satisfying the second law `m a = F(x)`. -/
 structure Motion (S : ConservativeSystem E) where
-  /-- 位置 `x(t)` -/
+  /-- The position `x(t)`. -/
   position : ℝ → E
-  /-- 速度 `v(t)` -/
+  /-- The velocity `v(t)`. -/
   velocity : ℝ → E
-  /-- 加速度 `a(t)` -/
+  /-- The acceleration `a(t)`. -/
   acceleration : ℝ → E
   hasDerivAt_position : ∀ t, HasDerivAt position (velocity t) t
   hasDerivAt_velocity : ∀ t, HasDerivAt velocity (acceleration t) t
-  /-- ニュートンの運動の第二法則 -/
+  /-- Newton's second law of motion. -/
   second_law : ∀ t, S.mass • acceleration t = S.force (position t)
 
 end PhysicsMath.ClassicalMechanics.Newtonian
