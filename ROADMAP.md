@@ -40,11 +40,15 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Birkhoff's theorem, rotating and charged black holes, gravitational waves | later | |
 | Classical Yang–Mills theory with matrix gauge groups | done | |
 | Unbounded observables, existence of the time evolution (Stone's theorem) | done | |
-| Continuous spectra, measurement of position and momentum | in progress | spectral theorem for unbounded operators |
+| Continuous spectra, measurement of position and momentum | next | spectral theorem for unbounded operators |
 | Second quantization, free quantum fields | later | Fock spaces, canonical (anti)commutation relations |
 | Phase transition of the Ising model in two, three and more dimensions | done | |
-| Ising model: decay of correlations up to the critical temperature, better bounds for it | in progress | random currents |
+| Ising model: decay of correlations up to the critical temperature, better bounds for it | next | random currents |
 | Gibbs measures on the infinite lattice | later | |
+| Brownian motion: diffusion, Langevin and Fokker–Planck equations, Einstein relation | in progress | |
+| Linear response: Kubo formula, fluctuation–dissipation theorem, Onsager reciprocity (finite dimension) | in progress | |
+| Lattice vibrations and the heat capacity of solids, also without periodicity | in progress | |
+| Electrons in quasicrystals: the Cantor spectrum of the Fibonacci Hamiltonian | later | spectral theory of infinite systems |
 | Bose–Einstein condensation, other lattice models | later | infinite-volume limits |
 
 ## Current research
