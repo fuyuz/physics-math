@@ -35,6 +35,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Gauge symmetry, Lorentz symmetry and superposition | The free Lagrangian density of electromagnetism, up to a factor; with stationary action and a nonzero factor, the vacuum Maxwell equations |
 | Stationary action, with a quadratic isotropic strain energy | Hooke's law, the equations of motion of an elastic body, two kinds of waves and their speeds |
 | Newton's laws for particles with central forces | The balance of mass, momentum, angular momentum and energy for averaged fields, with the stress given by the motion and the forces of the particles |
+| Newton's laws for many particles with a weak, smooth pair force | The Vlasov equation as the limit of infinitely many particles, with a rate; conservation of energy, momentum and entropy |
 | Newton's second law for a lattice of masses and springs | The equations of linear elasticity as the limit of small spacing, with the elastic constants; Cauchy's relations between them |
 | The Boltzmann equation for a dilute gas | The balance of mass, momentum, angular momentum and energy, the H-theorem, the Maxwell distribution as the only distribution without entropy production, the Euler equations in local equilibrium |
 | Relaxation of a gas to the local Maxwell distribution within a given time (Bhatnagar, Gross and Krook) | The same laws; to first order in that time, the Newtonian viscous stress with `μ = pτ` and Fourier's law |
@@ -146,7 +147,8 @@ PhysicsMath/
 │   ├── IdealGases/                  Fermi and Bose gases, black-body radiation, classical ideal gas
 │   ├── IsingModel/                  correlation inequalities, phase transition for d ≥ 2, Lee–Yang theorem
 │   ├── KineticTheory/               Boltzmann equation, H-theorem, Euler equations, viscosity of a gas
-│   └── LinearResponse/              Kubo's formula, fluctuation–dissipation theorem, Onsager, Kramers–Kronig
+│   ├── LinearResponse/              Kubo's formula, fluctuation–dissipation theorem, Onsager, Kramers–Kronig
+│   └── MeanField/                   the Vlasov equation as the limit of Newton's equations for many particles
 └── Thermodynamics/
     ├── AdiabaticAccessibility/      entropy from the order of states (Lieb and Yngvason)
     ├── Equilibrium/                 zeroth law, temperature, pressure, stability, ideal gas

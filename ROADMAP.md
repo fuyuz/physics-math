@@ -26,7 +26,7 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Finite-dimensional quantum mechanics | done |
 | Angular momentum, perturbation theory (finite dimension) | done |
 | Quantum harmonic oscillator | done |
-| Hydrogen atom | later |
+| Hydrogen atom | in progress |
 
 ## Graduate level
 
@@ -55,7 +55,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Balance laws of continuum mechanics from Newton's equations for many particles, for averaged fields | done | |
 | Linear elasticity as the continuum limit of a lattice of masses and springs | done | |
 | Nonlinear elasticity from a lattice (Cauchy–Born rule), several atoms in a cell | later | stability of lattices |
-| Vlasov equation as the mean-field limit of Newton's equations | in progress | distances between measures |
+| Vlasov equation as the mean-field limit of Newton's equations, for smooth forces | done | |
+| The same for the forces of Coulomb and Newton; Vlasov–Poisson equation, Landau damping | later | estimates for singular forces |
 | Boltzmann equation as a postulate: collision invariants, H-theorem, Euler's equations for its moments, viscosity to first order | done | |
 | Linear Boltzmann equation from Newton's equations for a particle among randomly placed fixed spheres (Lorentz gas, Gallavotti's theorem) | in progress | random configurations of scatterers |
 | Boltzmann equation: existence of solutions, hydrodynamic limit, viscosity from the collision operator | later | the linearized collision operator |

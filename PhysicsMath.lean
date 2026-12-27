@@ -202,13 +202,16 @@ public import PhysicsMath.Mathematics.DampedIntegralEquation
 public import PhysicsMath.Mathematics.DetDerivative
 public import PhysicsMath.Mathematics.DirichletIntegral
 public import PhysicsMath.Mathematics.DysonSeries
+public import PhysicsMath.Mathematics.EmpiricalMeasure
 public import PhysicsMath.Mathematics.EnergyEstimate
+public import PhysicsMath.Mathematics.FlowDerivative
 public import PhysicsMath.Mathematics.FormCounting
 public import PhysicsMath.Mathematics.GaussianDecay
 public import PhysicsMath.Mathematics.GaussianMoment
 public import PhysicsMath.Mathematics.GaussianMomentsComplete
 public import PhysicsMath.Mathematics.GaussianSchwartz
 public import PhysicsMath.Mathematics.GaussianSine
+public import PhysicsMath.Mathematics.GlobalFlow
 public import PhysicsMath.Mathematics.GriffithsInequalities
 public import PhysicsMath.Mathematics.HeatKernel
 public import PhysicsMath.Mathematics.IntegrationByParts
@@ -251,6 +254,7 @@ public import PhysicsMath.Mathematics.Radius
 public import PhysicsMath.Mathematics.RiemannSum
 public import PhysicsMath.Mathematics.SecondDifference
 public import PhysicsMath.Mathematics.SegmentAverage
+public import PhysicsMath.Mathematics.ShearVolume
 public import PhysicsMath.Mathematics.SignedPermutationTwirl
 public import PhysicsMath.Mathematics.SimultaneousDiagonalization
 public import PhysicsMath.Mathematics.Slices
@@ -259,6 +263,7 @@ public import PhysicsMath.Mathematics.SpectralProjection
 public import PhysicsMath.Mathematics.SpectralTheorem
 public import PhysicsMath.Mathematics.SphereMeasure
 public import PhysicsMath.Mathematics.Stone
+public import PhysicsMath.Mathematics.TransportDistance
 public import PhysicsMath.Mathematics.TwoLevelHeat
 public import PhysicsMath.Mathematics.UniformAverage
 public import PhysicsMath.Mathematics.Wielandt
@@ -525,6 +530,14 @@ public import PhysicsMath.StatisticalMechanics.LinearResponse.Kubo
 public import PhysicsMath.StatisticalMechanics.LinearResponse.Onsager
 public import PhysicsMath.StatisticalMechanics.LinearResponse.Postulates
 public import PhysicsMath.StatisticalMechanics.LinearResponse.StaticResponse
+public import PhysicsMath.StatisticalMechanics.MeanField.Basic
+public import PhysicsMath.StatisticalMechanics.MeanField.Conservation
+public import PhysicsMath.StatisticalMechanics.MeanField.Density
+public import PhysicsMath.StatisticalMechanics.MeanField.Dobrushin
+public import PhysicsMath.StatisticalMechanics.MeanField.Examples.Harmonic
+public import PhysicsMath.StatisticalMechanics.MeanField.ExistenceUniqueness
+public import PhysicsMath.StatisticalMechanics.MeanField.MeanFieldLimit
+public import PhysicsMath.StatisticalMechanics.MeanField.Particles
 public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Basic
 public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Cancellation
 public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Concavity
