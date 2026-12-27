@@ -1,0 +1,62 @@
+# Roadmap
+
+What the project aims at, from undergraduate physics to current research, and what stands in the way. `README.md` lists what is already proved and on which postulates it rests. This file is about what comes next.
+
+"Current research" means here: results that have a precise mathematical statement. A theory that has none cannot be formalized as a whole. Its precise parts can: a theorem of the form "every theory with these properties has that property", or the rules of a calculation as algebra. Whether a postulate describes nature is decided by experiments, not by Lean.
+
+Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (not known to anyone).
+
+## Undergraduate core
+
+| Subject | Status |
+|---|---|
+| Newtonian and Lagrangian mechanics, Noether's theorem | done |
+| Hamiltonian mechanics, rigid bodies, oscillations | next |
+| Maxwell's equations, gauge invariance, plane waves | done |
+| Electrostatics, radiation, matter in fields, optics | later |
+| Special relativity, relativistic particles | done |
+| Canonical distribution, two-level system | done |
+| Thermodynamics: engines, entropy, equilibrium, potentials | in progress |
+| Ideal gas from statistical mechanics, Bose and Fermi gases | later |
+| Ideal and viscous fluids, linear elasticity | done |
+| Heat conduction, second law in continuous media | in progress |
+| Finite-dimensional quantum mechanics | done |
+| Harmonic oscillator, hydrogen atom, angular momentum, perturbation theory | later |
+
+## Graduate level
+
+| Subject | Status | Mathematics needed first |
+|---|---|---|
+| Curvature, Einstein's equation, Schwarzschild metric | in progress | curvature tensor, metrics of indefinite signature (first in one chart, later on manifolds) |
+| Einstein's equation from an action; exact solutions; cosmology | next | variation of the curvature |
+| Classical Yang–Mills theory from gauge symmetry | next | connections with values in a matrix Lie algebra |
+| Quantum mechanics in infinite dimensions | later | spectral theorem and Stone's theorem for unbounded operators |
+| Second quantization, free quantum fields | later | Fock spaces, canonical (anti)commutation relations |
+| Phase transitions in lattice models | later | Peierls' argument, infinite-volume limits |
+
+## Current research
+
+Finite-dimensional subjects come first, because Mathlib already has the mathematics for them.
+
+| Subject | Goals | Status |
+|---|---|---|
+| Quantum foundations | Bell's theorem, Tsirelson's bound, contextuality | in progress |
+| Quantum information | general form of quantum channels, teleportation, error correction | in progress |
+| Fluctuation theorems | Jarzynski, Crooks, Landauer, Maxwell's demon | in progress |
+| Quantum entropy | relative entropy, subadditivity, quantum Landauer principle; then strong subadditivity | next |
+| Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes | next |
+| Many-body systems | Lieb–Robinson bounds; then decay of correlations in gapped systems | later |
+| Quantum field theory | Osterwalder–Schrader and Wightman axioms as postulates, with a free field as the example that satisfies them | later |
+
+### Beyond the present reach of the project
+
+- **Interacting quantum fields in four dimensions.** In autumn 2026 a construction of pure Yang–Mills theory with a Lean proof, produced by OpenAI, was published. The working group that examined it states that it [proves existence according to the standard problem statements](https://www.kitp.ucsb.edu/sites/default/files/3rd-Statement-About-Quantum-YangMills-Theory_Nov-9.pdf). A [status report of 30 November 2026](https://ncatlab.org/nlab/files/YM-Mass-Gap-Status_2026-11-30.pdf) lists as not shown: a mass gap, uniqueness of the infinite-volume limit, and independence of the choices made in the construction. A proof of our own would be a very large project of its own.
+- **The full Standard Model as a quantum theory.** Its classical Lagrangian density and the cancellation of its anomalies are within reach. We do not rely on any claim that the interacting quantum theory has been constructed.
+- **Quantum gravity and string theory** as complete theories: open, because there is no agreed definition. Precise parts, such as the laws of black hole mechanics in classical general relativity, are possible.
+- **Smooth solutions of the three-dimensional Navier–Stokes equations for all times**: nothing in this project depends on them.
+
+## Order of work
+
+1. Fill the undergraduate core, connecting neighbouring theories by theorems wherever one follows from another.
+2. In parallel, build the missing mathematics for general relativity and for quantum mechanics in infinite dimensions.
+3. In parallel, prove results of current research that need only finite dimensions.

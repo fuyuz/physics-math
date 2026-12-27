@@ -101,7 +101,7 @@ PhysicsMath/
 
 ### Fields
 
-Planned fields are included. A directory is created when its first file is written.
+Planned fields are included. A directory is created when its first file is written. [`ROADMAP.md`](ROADMAP.md) describes the goals of the fields and what they need.
 
 | Directory | Contents |
 |---|---|
