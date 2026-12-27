@@ -48,6 +48,9 @@ def signValue : ℤˣ →* ℝ :=
 
 @[simp] theorem signValue_neg_one : signValue (-1) = -1 := by simp [signValue]
 
+@[simp] theorem signValue_neg (u : ℤˣ) : signValue (-u) = -signValue u := by
+  rcases Int.units_eq_one_or u with rfl | rfl <;> simp
+
 theorem signValue_eq_or (u : ℤˣ) : signValue u = 1 ∨ signValue u = -1 := by
   rcases Int.units_eq_one_or u with rfl | rfl <;> simp
 
