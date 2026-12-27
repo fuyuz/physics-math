@@ -1,0 +1,124 @@
+module
+
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Normed.Group.BallSphere
+public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import PhysicsMath.Mathematics.Radius
+
+/-!
+# The surface measure of the unit sphere in `Fin d → ℝ`
+
+Mathlib's surface measure `Measure.toSphere` lives on the unit sphere of a normed space; the norm
+of `Fin d → ℝ` is the maximum norm. Here it is taken on `EuclideanSpace` and moved to
+`Fin d → ℝ`, as a measure on the whole space that is concentrated on the Euclidean unit sphere
+`n ⬝ᵥ n = 1`. Pure mathematics; no physical assumption is used.
+
+## Main definitions
+- `sphereMeasure d`: the surface measure `dn` of the unit sphere
+
+## Main results
+- `ae_dotProduct_self_eq_one`: it is concentrated on the unit sphere
+- `measurePreserving_neg_sphereMeasure`: it is invariant under `n ↦ -n`
+- `mem_of_ae_sphereMeasure`: a closed set of full measure contains every unit vector
+-/
+
+@[expose] public section
+
+open MeasureTheory Set Metric
+open scoped Pointwise
+
+namespace PhysicsMath.Mathematics
+
+variable {d : ℕ}
+
+/-- The surface measure of the unit sphere `n ⬝ᵥ n = 1`, as a measure on `Fin d → ℝ`. -/
+noncomputable def sphereMeasure (d : ℕ) : Measure (Fin d → ℝ) :=
+  ((volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere).map
+    fun n : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 => WithLp.ofLp (n : EuclideanSpace ℝ (Fin d))
+
+theorem measurable_ofLp_sphere :
+    Measurable fun n : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 =>
+      WithLp.ofLp (n : EuclideanSpace ℝ (Fin d)) :=
+  ((PiLp.continuous_ofLp 2 fun _ : Fin d => ℝ).comp continuous_subtypeVal).measurable
+
+instance : IsFiniteMeasure (sphereMeasure d) := by
+  unfold sphereMeasure; infer_instance
+
+private theorem dotProduct_ofLp_sphere (n : sphere (0 : EuclideanSpace ℝ (Fin d)) 1) :
+    WithLp.ofLp (n : EuclideanSpace ℝ (Fin d))
+      ⬝ᵥ WithLp.ofLp (n : EuclideanSpace ℝ (Fin d)) = 1 := by
+  have h : ‖(n : EuclideanSpace ℝ (Fin d))‖ ^ 2 = 1 := by
+    rw [norm_eq_of_mem_sphere n, one_pow]
+  rw [EuclideanSpace.real_norm_sq_eq] at h
+  simpa only [dotProduct, sq] using h
+
+/-- The surface measure is concentrated on the unit sphere. -/
+theorem ae_dotProduct_self_eq_one : ∀ᵐ n ∂sphereMeasure d, n ⬝ᵥ n = 1 := by
+  have hS : MeasurableSet {n : Fin d → ℝ | n ⬝ᵥ n = 1} :=
+    (isClosed_eq (continuous_id.dotProduct continuous_id) continuous_const).measurableSet
+  exact (ae_map_iff measurable_ofLp_sphere.aemeasurable hS).2
+    (Filter.Eventually.of_forall dotProduct_ofLp_sphere)
+
+/-- A closed set of full surface measure contains every unit vector. -/
+theorem mem_of_ae_sphereMeasure {S : Set (Fin d → ℝ)} (hS : IsClosed S)
+    (h : ∀ᵐ n ∂sphereMeasure d, n ∈ S) {n : Fin d → ℝ} (hn : n ⬝ᵥ n = 1) : n ∈ S := by
+  have hc : Continuous fun n : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 =>
+      WithLp.ofLp (n : EuclideanSpace ℝ (Fin d)) :=
+    (PiLp.continuous_ofLp 2 fun _ : Fin d => ℝ).comp continuous_subtypeVal
+  have h' := (ae_map_iff measurable_ofLp_sphere.aemeasurable hS.measurableSet).1 h
+  have hmem : WithLp.toLp 2 n ∈ sphere (0 : EuclideanSpace ℝ (Fin d)) 1 := by
+    have h2 : ‖WithLp.toLp 2 n‖ ^ 2 = 1 := by
+      rw [EuclideanSpace.real_norm_sq_eq]
+      simpa only [dotProduct, sq] using hn
+    have h3 := norm_nonneg (WithLp.toLp 2 n)
+    rw [mem_sphere_zero_iff_norm]
+    nlinarith
+  have hcl : IsClosed ((fun n : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 =>
+      WithLp.ofLp (n : EuclideanSpace ℝ (Fin d))) ⁻¹' S) := hS.preimage hc
+  have huniv := (hcl.ae_eq_univ_iff_eq
+    (μ := (volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere)).1
+    (ae_eq_univ.2 h')
+  have := huniv.symm ▸ mem_univ (⟨_, hmem⟩ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1)
+  simpa using this
+
+/-- The surface measure is invariant under `n ↦ -n`. -/
+theorem measurePreserving_neg_sphereMeasure :
+    MeasurePreserving (fun n : Fin d → ℝ => -n) (sphereMeasure d) (sphereMeasure d) := by
+  refine ⟨measurable_neg, ?_⟩
+  set μ := (volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere with hμ
+  have hneg : Measurable fun n : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 => -n :=
+    continuous_neg.measurable
+  have h : μ.map (fun n => -n) = μ := by
+    refine Measure.ext fun s hs => ?_
+    rw [Measure.map_apply hneg hs, hμ, Measure.toSphere_apply' _ (hneg hs),
+      Measure.toSphere_apply' _ hs]
+    have himg : ((↑) : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 → EuclideanSpace ℝ (Fin d)) ''
+        ((fun n => -n) ⁻¹' s) = -(((↑) : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 → _) '' s) := by
+      ext x
+      constructor
+      · rintro ⟨y, hy, rfl⟩
+        exact ⟨-y, hy, by simp⟩
+      · rintro ⟨y, hy, hxy⟩
+        refine ⟨-y, by simpa using hy, ?_⟩
+        rw [coe_neg_sphere, hxy, neg_neg]
+    have hsmul : ∀ (A : Set ℝ) (B : Set (EuclideanSpace ℝ (Fin d))), A • -B = -(A • B) := by
+      intro A B
+      simp only [← image2_smul, ← image_neg_eq_neg, image2_image_right, image_image2, smul_neg]
+    have hpre : ∀ A : Set (EuclideanSpace ℝ (Fin d)), volume (-A) = volume A := fun A => by
+      have h := (LinearIsometryEquiv.neg ℝ (E := EuclideanSpace ℝ (Fin d))).measurePreserving
+      exact h.measure_preimage_emb
+        (LinearIsometryEquiv.neg ℝ).toHomeomorph.measurableEmbedding A
+    rw [himg, hsmul, hpre]
+  unfold sphereMeasure
+  rw [Measure.map_map measurable_neg measurable_ofLp_sphere]
+  have hcomp : ((fun n : Fin d → ℝ => -n) ∘
+      fun n : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 => WithLp.ofLp (n : EuclideanSpace ℝ (Fin d)))
+      = (fun n : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 =>
+          WithLp.ofLp (n : EuclideanSpace ℝ (Fin d))) ∘
+        fun n : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 => -n := by
+    funext n
+    simp
+  rw [hcomp, ← Measure.map_map measurable_ofLp_sphere hneg, ← hμ, h]
+
+end PhysicsMath.Mathematics
