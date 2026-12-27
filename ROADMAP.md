@@ -15,7 +15,7 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Kepler problem, free rigid bodies | done |
 | Scattering, the heavy top | later |
 | Maxwell's equations, gauge invariance, plane waves | done |
-| Electrostatics, reflection and refraction | in progress |
+| Electrostatics, reflection and refraction | done |
 | Radiation, matter in fields, other optics | later |
 | Special relativity, relativistic particles | done |
 | Canonical distribution, two-level system | done |
@@ -40,10 +40,11 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Birkhoff's theorem, rotating and charged black holes, gravitational waves | later | |
 | Classical Yang–Mills theory with matrix gauge groups | done | |
 | Unbounded observables, existence of the time evolution (Stone's theorem) | done | |
-| Continuous spectra, measurement of position and momentum | later | spectral theorem for unbounded operators |
+| Continuous spectra, measurement of position and momentum | in progress | spectral theorem for unbounded operators |
 | Second quantization, free quantum fields | later | Fock spaces, canonical (anti)commutation relations |
 | Phase transition of the Ising model in two, three and more dimensions | done | |
-| Ising model: decay of correlations up to the critical temperature, better bounds for it, Gibbs measures on the infinite lattice | later | |
+| Ising model: decay of correlations up to the critical temperature, better bounds for it | in progress | random currents |
+| Gibbs measures on the infinite lattice | later | |
 | Bose–Einstein condensation, other lattice models | later | infinite-volume limits |
 
 ## Current research

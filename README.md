@@ -30,7 +30,8 @@ The goal is to start from as few physical assumptions as possible and to derive 
 |---|---|
 | Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether), the Lagrangian of a free particle, Kepler's laws, Hamilton's equations, Liouville's theorem, normal modes of small oscillations |
 | Stationary action under rigid motions of a body | Euler's equations, conservation of energy and angular momentum of a free body, stable and unstable axes of rotation |
-| Stationary action, with gauge symmetry or general covariance | Maxwell's equations, the Yang–Mills equations, Einstein's equations |
+| Stationary action, with gauge symmetry or general covariance | Maxwell's equations, the Yang–Mills equations, Einstein's equations; from Maxwell's equations, the laws of electrostatics |
+| Maxwell's equations in matter with a linear response, `D = εE` and `B = μH` | Laws of reflection and refraction, Fresnel's formulas, Brewster's angle, total reflection |
 | Gauge symmetry, Lorentz symmetry and superposition | The free Lagrangian density of electromagnetism, up to a factor; with stationary action and a nonzero factor, the vacuum Maxwell equations |
 | Stationary action, with a quadratic isotropic strain energy | Hooke's law, the equations of motion of an elastic body, two kinds of waves and their speeds |
 | Balance of mass, momentum and angular momentum, with a linear isotropic material | Euler's equation and the Navier–Stokes equations |
@@ -90,6 +91,7 @@ PhysicsMath/
 │   ├── Foundations/                 fields, balance laws, stress of isotropic materials
 │   └── Thermodynamics/              balance of energy, second law, Fourier's law
 ├── Electromagnetism/
+│   ├── Electrostatics/              Poisson's equation, Coulomb's and Gauss's laws, uniqueness, energy
 │   ├── GaugeSymmetry/               the free Lagrangian density and the vacuum equations from symmetries
 │   └── Maxwell/                     Maxwell's equations from stationary action, gauge invariance
 ├── Elasticity/
@@ -102,6 +104,8 @@ PhysicsMath/
 │   └── YangMills/                   gauge fields, the Yang–Mills equations from stationary action
 ├── Mathematics/                     partial derivatives, integration by parts, integrals over boxes
 │   └── PseudoRiemannian/            metrics of any signature, covariant derivative, curvature
+├── Optics/
+│   └── Interfaces/                  reflection, refraction, Fresnel's formulas, Fermat's principle
 ├── QuantumMechanics/
 │   ├── AngularMomentum/             spectrum, multiplets, rotations, addition, spin precession
 │   ├── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations
