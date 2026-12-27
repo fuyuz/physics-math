@@ -155,7 +155,8 @@ theorem integral_le_exp_mul_integral {D g : ℝ → ℝ} (hD : Continuous D) (hg
 
 /-- **A short time step** of `Y(t) = y + ∫₀ᵗ b(Y) + n(t)`: the drift over `[t, t + h]` is
 `h b(Y_t)` up to an error that is controlled by the integral of the size `a` of the noise. -/
-theorem IsDrivenSolution.norm_drift_sub_le [CompleteSpace E] {b : E → E} {K : ℝ≥0} {n : ℝ → E} {y : E} {Y : ℝ → E}
+theorem IsDrivenSolution.norm_drift_sub_le [CompleteSpace E] {b : E → E} {K : ℝ≥0}
+    {n : ℝ → E} {y : E} {Y : ℝ → E}
     (hY : IsDrivenSolution b n y Y) (hb : LipschitzWith K b) (hYc : Continuous Y) {t h : ℝ}
     (ht : 0 ≤ t) (hh : 0 ≤ h) {g : ℝ → ℝ} (hg : Continuous g) (hg0 : ∀ s, 0 ≤ g s)
     (hng : ∀ s ∈ Icc t (t + h), ‖n s - n t‖ ≤ g s) :
@@ -167,7 +168,8 @@ theorem IsDrivenSolution.norm_drift_sub_le [CompleteSpace E] {b : E → E} {K : 
       ‖Y s - Y t‖ ≤ (h * ‖b (Y t)‖ + g s) + K * ∫ r in t..s, ‖Y r - Y t‖ := by
     intro s hs
     have hs0 : 0 ≤ s := ht.trans hs.1
-    have heq : Y s - Y t = (∫ r in t..s, (b (Y r) - b (Y t))) + (s - t) • b (Y t) + (n s - n t) := by
+    have heq : Y s - Y t = (∫ r in t..s, (b (Y r) - b (Y t)))
+          + (s - t) • b (Y t) + (n s - n t) := by
       rw [intervalIntegral.integral_sub (hbY.intervalIntegrable _ _) intervalIntegrable_const,
         intervalIntegral.integral_const, hY.eq s hs0, hY.eq t ht,
         ← integral_add_adjacent_intervals (hbY.intervalIntegrable 0 t) (hbY.intervalIntegrable t s)]
@@ -214,8 +216,8 @@ theorem exists_bound_and_uniformContinuous_of_eq_zero {F : Type*} [NormedAddComm
 
 set_option maxHeartbeats 1000000 in
 -- The second derivative is a bilinear map, which makes unification slow in this long estimate.
-/-- The pointwise estimate of one time step: `y` is the state at the beginning, `R` the drift and `N`
-the increment of the noise. -/
+/-- The pointwise estimate of one time step: `y` is the state at the beginning, `R` the drift and
+`N` the increment of the noise. -/
 theorem exists_step_remainder_le {b : E → E} {K : ℝ≥0} (hb : LipschitzWith K b) {φ : E → ℝ}
     (hφ : ContDiff ℝ 2 φ) (hφc : HasCompactSupport φ) {ℓ : ℝ} (hℓ : 0 ≤ ℓ) :
     ∃ h₀ C, 0 < h₀ ∧ h₀ ≤ 1 ∧ 0 ≤ C ∧ ∀ ε > 0, ∃ δ > 0, ∀ (y R N : E) (h A V : ℝ), 0 ≤ h →
@@ -420,7 +422,8 @@ theorem exists_step_remainder_le {b : E → E} {K : ℝ≥0} (hb : LipschitzWith
   have e2 : 0 ≤ ε * (h + Z) ^ 2 := by positivity
   have e3 : 0 ≤ (h + Z) ^ 3 / δ := by positivity
   have f1 : 0 ≤ (c4 ^ 2 + 2 * M2 * c4 ^ 3) * (h * ((1 + Z) * (h + Z))) := by positivity
-  have f2 : 0 ≤ (M1 * c1 * (c2 + ℓ) + M2 * c3 * (c4 + ℓ) + 2 * M2 * c4 ^ 3) * (ε * (h + Z) ^ 2) := by
+  have f2 : 0 ≤ (M1 * c1 * (c2 + ℓ) + M2 * c3 * (c4 + ℓ) + 2 * M2 * c4 ^ 3)
+        * (ε * (h + Z) ^ 2) := by
     positivity
   have f3 : 0 ≤ (M1 * c1 * (c2 + ℓ) + M2 * c3 * (c4 + ℓ) + c4 ^ 2) * ((h + Z) ^ 3 / δ) := by
     positivity
@@ -436,7 +439,8 @@ theorem continuous_noiseGenerator (hb : Continuous b) (hφ : ContDiff ℝ 2 φ) 
     Continuous (noiseGenerator b L φ) := by
   have h1 : ContDiff ℝ 1 (fderiv ℝ φ) := hφ.fderiv_right (by norm_num)
   have h2 : Continuous (fderiv ℝ (fderiv ℝ φ)) := h1.continuous_fderiv one_ne_zero
-  refine (h1.continuous.clm_apply hb).add (continuous_const.mul (continuous_finsetSum _ fun j _ => ?_))
+  refine (h1.continuous.clm_apply hb).add (continuous_const.mul
+      (continuous_finsetSum _ fun j _ => ?_))
   exact (h2.clm_apply continuous_const).clm_apply continuous_const
 
 theorem hasCompactSupport_noiseGenerator (hφc : HasCompactSupport φ) :
@@ -452,7 +456,8 @@ noncomputable def meanIncrementSize (W : ℝ≥0 → Ω → Fin k → ℝ) (t h 
   (h : ℝ)⁻¹ * ∫ s in (t : ℝ)..t + h, ∑ i, |W s.toNNReal ω i - W t ω i|
 
 theorem meanIncrementSize_nonneg (t h : ℝ≥0) (ω : Ω) : 0 ≤ meanIncrementSize W t h ω :=
-  mul_nonneg (inv_nonneg.2 h.coe_nonneg) (intervalIntegral.integral_nonneg (le_add_of_nonneg_right h.coe_nonneg)
+  mul_nonneg (inv_nonneg.2 h.coe_nonneg)
+      (intervalIntegral.integral_nonneg (le_add_of_nonneg_right h.coe_nonneg)
     fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _)
 
 variable (hW : IsVectorBrownian W P)
@@ -516,7 +521,8 @@ theorem integral_meanIncrementSize_pow_le (p : ℕ) : ∃ C, 0 ≤ C ∧ ∀ t h
       rw [Real.norm_of_nonneg (MeasureTheory.integral_nonneg fun ω => pow_nonneg (hg0 s ω) _)]
       exact (hinc s hs).2
   -- Jensen's inequality for the average over the time interval.
-  have hjensen : ∀ ω, meanIncrementSize W t h ω ^ (p + 1) ≤ (h : ℝ)⁻¹ * ∫ s, g s ω ^ (p + 1) ∂μ := by
+  have hjensen : ∀ ω, meanIncrementSize W t h ω ^ (p + 1) ≤ (h : ℝ)⁻¹
+        * ∫ s, g s ω ^ (p + 1) ∂μ := by
     intro ω
     have hvol : volume.real (Ioc (t : ℝ) (t + h)) = h := by
       rw [Real.volume_real_Ioc_of_le hle, add_sub_cancel_left]
@@ -638,22 +644,26 @@ theorem integral_noiseSize_le : ∃ C, 0 ≤ C ∧ ∀ t h : ℝ≥0, 0 < h → 
     have : ∀ ω, (1 + Z ω) * (h + Z ω) = h + (1 + h) * Z ω + Z ω ^ 2 := fun ω => by ring
     simp only [this]
     rw [MeasureTheory.integral_add ((integrable_const _).fun_add (i1.const_mul _)) i2,
-      MeasureTheory.integral_add (integrable_const _) (i1.const_mul _), MeasureTheory.integral_const, MeasureTheory.integral_const_mul,
+      MeasureTheory.integral_add (integrable_const _) (i1.const_mul _),
+        MeasureTheory.integral_const, MeasureTheory.integral_const_mul,
       probReal_univ, one_smul]
   have e2 : ∫ ω, (h + Z ω) ^ 2 ∂P = h ^ 2 + 2 * h * ∫ ω, Z ω ∂P + ∫ ω, Z ω ^ 2 ∂P := by
     have : ∀ ω, (h + Z ω) ^ 2 = h ^ 2 + 2 * h * Z ω + Z ω ^ 2 := fun ω => by ring
     simp only [this]
     rw [MeasureTheory.integral_add ((integrable_const _).fun_add (i1.const_mul _)) i2,
-      MeasureTheory.integral_add (integrable_const _) (i1.const_mul _), MeasureTheory.integral_const, MeasureTheory.integral_const_mul,
+      MeasureTheory.integral_add (integrable_const _) (i1.const_mul _),
+        MeasureTheory.integral_const, MeasureTheory.integral_const_mul,
       probReal_univ, one_smul]
   have e3 : ∫ ω, (h + Z ω) ^ 3 ∂P = h ^ 3 + 3 * h ^ 2 * ∫ ω, Z ω ∂P
       + 3 * h * ∫ ω, Z ω ^ 2 ∂P + ∫ ω, Z ω ^ 3 ∂P := by
     have : ∀ ω, (h + Z ω) ^ 3 = h ^ 3 + 3 * h ^ 2 * Z ω + 3 * h * Z ω ^ 2 + Z ω ^ 3 :=
       fun ω => by ring
     simp only [this]
-    rw [MeasureTheory.integral_add (((integrable_const _).fun_add (i1.const_mul _)).fun_add (i2.const_mul _)) i3,
+    rw [MeasureTheory.integral_add (((integrable_const _).fun_add (i1.const_mul _)).fun_add
+        (i2.const_mul _)) i3,
       MeasureTheory.integral_add ((integrable_const _).fun_add (i1.const_mul _)) (i2.const_mul _),
-      MeasureTheory.integral_add (integrable_const _) (i1.const_mul _), MeasureTheory.integral_const, MeasureTheory.integral_const_mul,
+      MeasureTheory.integral_add (integrable_const _) (i1.const_mul _),
+        MeasureTheory.integral_const, MeasureTheory.integral_const_mul,
       MeasureTheory.integral_const_mul, probReal_univ, one_smul]
   have hz : ∫ ω, Z ω ∂P ≤ C1 * q := l1
   refine ⟨i1, i2, i3, ?_, ?_, ?_⟩
@@ -840,7 +850,8 @@ theorem integral_comp_sdeSolution_step (hb : LipschitzWith K b) (hy : AEMeasurab
       = (∫ ω, D (Y ω) (b (Y ω)) ∂P) + 1 / 2 * ∑ i, ∫ ω, H i i (Y ω) ∂P := by
     have : (fun ω => noiseGenerator b L φ (Y ω))
         = fun ω => D (Y ω) (b (Y ω)) + 1 / 2 * ∑ i, H i i (Y ω) := rfl
-    rw [this, MeasureTheory.integral_add hDb ((integrable_finsetSum _ fun i _ => hHd i).const_mul _),
+    rw [this, MeasureTheory.integral_add hDb
+      ((integrable_finsetSum _ fun i _ => hHd i).const_mul _),
       MeasureTheory.integral_const_mul, MeasureTheory.integral_finsetSum _ fun i _ => hHd i]
   set Q := fun ω => φ (Y' ω) - φ (Y ω) - h * D (Y ω) (b (Y ω)) - D (Y ω) (N ω)
     - 1 / 2 * fderiv ℝ D (Y ω) (N ω) (N ω) with hQ
@@ -854,7 +865,8 @@ theorem integral_comp_sdeSolution_step (hb : LipschitzWith K b) (hy : AEMeasurab
     have i3 : Integrable (fun ω => φ (Y' ω) - φ (Y ω) - h * D (Y ω) (b (Y ω))
         - D (Y ω) (N ω)) P := i2.sub h1.1
     rw [hQ, MeasureTheory.integral_sub i3 (h2.1.const_mul _), MeasureTheory.integral_sub i2 h1.1,
-      MeasureTheory.integral_sub i1 (hDb.const_mul _), MeasureTheory.integral_sub hφ1 hφ0, MeasureTheory.integral_const_mul,
+      MeasureTheory.integral_sub i1 (hDb.const_mul _), MeasureTheory.integral_sub hφ1 hφ0,
+        MeasureTheory.integral_const_mul,
       MeasureTheory.integral_const_mul, h1.2, h2.2, hgen]
     ring
   -- the pointwise estimate
@@ -950,7 +962,8 @@ theorem integral_comp_sdeSolution_step (hb : LipschitzWith K b) (hy : AEMeasurab
   have hBint : ∫ ω, B ω ∂P ≤ C * (h * (M * q) + η * (M * h) + M * h * q / δ) := by
     have k12 : Integrable (fun ω => h * ((1 + Z ω) * (h + Z ω)) + η * (h + Z ω) ^ 2) P :=
       k1.add k2
-    rw [hB, MeasureTheory.integral_const_mul, MeasureTheory.integral_add k12 k3, MeasureTheory.integral_add k1 k2, MeasureTheory.integral_const_mul,
+    rw [hB, MeasureTheory.integral_const_mul, MeasureTheory.integral_add k12 k3,
+      MeasureTheory.integral_add k1 k2, MeasureTheory.integral_const_mul,
       MeasureTheory.integral_const_mul, MeasureTheory.integral_div]
     exact mul_le_mul_of_nonneg_left (add_le_add (add_le_add
       (mul_le_mul_of_nonneg_left lZ1 h.coe_nonneg) (mul_le_mul_of_nonneg_left lZ2 hη0.le))

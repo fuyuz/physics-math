@@ -12,20 +12,21 @@ assumption is about the random force, which is now a vector: it is **isotropic**
 independent Brownian motions with the same strength `σ`.
 
 ## Physical assumptions
-- `IsVectorRandomForce`: each component of the integrated random force is a random force in the sense
-  of the one-dimensional postulate (`IsRandomForce`), and the components are independent.
+- `IsVectorRandomForce`: each component of the integrated random force is a random force in the
+  sense of the one-dimensional postulate (`IsRandomForce`), and the components are independent.
 - `VectorEnsemble.independent`: the initial position and velocity are independent of the whole
   history of the random force.
 
-The mass, the friction coefficient `γ`, the strength `σ` and the external force field are inputs that
-describe the system. That the friction does not depend on the direction is built into the equation.
+The mass, the friction coefficient `γ`, the strength `σ` and the external force field are inputs
+that describe the system. That the friction does not depend on the direction is built into the
+equation.
 
-The postulates are satisfiable in every dimension (`Examples/VectorRandomForce.lean`), and for `d = 1`
-they are the one-dimensional ones (`Basic.lean`).
+The postulates are satisfiable in every dimension (`Examples/VectorRandomForce.lean`), and for
+`d = 1` they are the one-dimensional ones (`Basic.lean`).
 
-Not covered: noise whose strength depends on the position (which needs Itô or Stratonovich calculus),
-friction with memory or with a tensor `γ`, and the derivation of the friction and of the random force
-from the motion of the molecules of the fluid.
+Not covered: noise whose strength depends on the position (which needs Itô or Stratonovich
+calculus), friction with memory or with a tensor `γ`, and the derivation of the friction and of the
+random force from the motion of the molecules of the fluid.
 
 ## References
 - P. Langevin, *Sur la théorie du mouvement brownien*, C. R. Acad. Sci. Paris **146**, 530 (1908)

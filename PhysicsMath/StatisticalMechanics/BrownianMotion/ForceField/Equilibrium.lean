@@ -11,10 +11,10 @@ For a force `F = -∇U` with a potential `U`, the Boltzmann distribution at temp
 stationary solution of the Fokker–Planck equations exactly if the noise has the strength fixed by
 the fluctuation–dissipation relation `σ² = 2γT` (Boltzmann's constant is `1`).
 
-- Smoluchowski: `e^{-U/T}` is stationary iff `D = σ²/(2γ²) = T/γ`, for `d ≥ 1` and
-  `∫ e^{-U/T} < ∞`. Some condition on `U` is needed: for `U = 0` the uniform density `1` is
-  stationary for every `D`. Integrability excludes this. By Liouville's theorem for positive harmonic
-  functions "`U` is not constant" would do as well; that version is not proved here.
+- Smoluchowski: `e^{-U/T}` is stationary iff `D = σ²/(2γ²) = T/γ`, for `d ≥ 1` and `∫ e^{-U/T} < ∞`.
+  Some condition on `U` is needed: for `U = 0` the uniform density `1` is stationary for every `D`.
+  Integrability excludes this. By Liouville's theorem for positive harmonic functions "`U` is not
+  constant" would do as well; that version is not proved here.
 - Klein–Kramers: `e^{-(m|v|²/2 + U)/T}` is stationary iff `σ² = 2γT`, for `d ≥ 1`. Integrability is
   not needed.
 
@@ -473,7 +473,8 @@ theorem integral_kramersGenerator_boltzmann_eq_zero_iff [NeZero d] (S : Particle
   have h1 := (mul_eq_zero.1 h0).resolve_left hc
   set w : (Fin d → ℝ) × (Fin d → ℝ) → ℝ := fun z => d - S.mass * (∑ i, z.2 i ^ 2) / T with hw
   have hwc : Continuous w := by
-    refine continuous_const.sub ((continuous_const.mul (continuous_finsetSum _ fun i _ => ?_)).div_const
+    refine continuous_const.sub ((continuous_const.mul
+      (continuous_finsetSum _ fun i _ => ?_)).div_const
       _)
     exact ((continuous_apply i).comp continuous_snd).pow 2
   have hvρ : ∀ i : Fin d, ContDiff ℝ 1 fun z => z.2 i * ρ z := fun i =>

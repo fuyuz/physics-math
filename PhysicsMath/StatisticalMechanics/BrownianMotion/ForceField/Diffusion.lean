@@ -148,18 +148,23 @@ theorem iIndepFun_displacement (S : Particle)
     have h2 := isForceFieldMotion_solution (d := 1) S (F := 0) (K := 0) (LipschitzWith.const 0)
       hcont (by funext _; simp [E.noisePath_zero]) 0 (fun _ => v i ω)
     have h3 : IsLangevinMotion S 0 (Mathematics.path (E.component i).force ω)
-        (fun t => forcePosition S 0 (0 : Fin 1 → ℝ) (fun _ => v i ω) (fun s _ => E.noisePath ω s i) t 0)
-        (fun t => forceVelocity S 0 (0 : Fin 1 → ℝ) (fun _ => v i ω) (fun s _ => E.noisePath ω s i) t 0) := h2 0
+        (fun t => forcePosition S 0 (0 : Fin 1 → ℝ) (fun _ => v i ω)
+            (fun s _ => E.noisePath ω s i) t 0)
+        (fun t => forceVelocity S 0 (0 : Fin 1 → ℝ) (fun _ => v i ω)
+            (fun s _ => E.noisePath ω s i) t 0) := h2 0
     have h4 := h3.position_eq S continuous_const ((E.component i).continuous_path ω) ht
-    have h5 : forcePosition S 0 (0 : Fin 1 → ℝ) (fun _ => v i ω) (fun s _ => E.noisePath ω s i) 0 0 = 0 :=
+    have h5 : forcePosition S 0 (0 : Fin 1 → ℝ) (fun _ => v i ω) (fun s _ => E.noisePath ω s i)
+        0 0 = 0 :=
       congrFun (forcePosition_zero (d := 1) S (F := 0) (K := 0) (LipschitzWith.const 0)
         hcont (by funext _; simp [E.noisePath_zero]) _ _) 0
-    have h6 : forceVelocity S 0 (0 : Fin 1 → ℝ) (fun _ => v i ω) (fun s _ => E.noisePath ω s i) 0 0 = v i ω :=
+    have h6 : forceVelocity S 0 (0 : Fin 1 → ℝ) (fun _ => v i ω) (fun s _ => E.noisePath ω s i)
+        0 0 = v i ω :=
       congrFun (forceVelocity_zero (d := 1) S (F := 0) (K := 0) (LipschitzWith.const 0)
         hcont (by funext _; simp [E.noisePath_zero]) _ _) 0
     rw [h5, h6] at h4
     have h7 : Ψ (v i ω, w i ω)
-        = forcePosition S 0 (0 : Fin 1 → ℝ) (fun _ => v i ω) (fun s _ => E.noisePath ω s i) t 0 := by
+        = forcePosition S 0 (0 : Fin 1 → ℝ) (fun _ => v i ω)
+            (fun s _ => E.noisePath ω s i) t 0 := by
       have h8 := congrArg (fun z => z.1 0) h1
       simp only [hτt] at h8
       rw [forcePosition, h8, hΨ]

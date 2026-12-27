@@ -112,7 +112,8 @@ theorem integral_eq_zero_of_weakly_harmonic {d : ℕ} [NeZero d] {ρ : (Fin d �
       ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin d => ℝ) j).hasFDerivAt).const_mul 2
     have hC0 : DifferentiableAt ℝ (fun z => fderiv ℝ χ z e) (a • x) :=
       (hD1.differentiable one_ne_zero _).clm_apply (differentiableAt_const _)
-    have hC1 : fderiv ℝ (fun z => fderiv ℝ χ z e) (a • x) e = fderiv ℝ (fderiv ℝ χ) (a • x) e e := by
+    have hC1 : fderiv ℝ (fun z => fderiv ℝ χ z e) (a • x) e
+            = fderiv ℝ (fderiv ℝ χ) (a • x) e e := by
       rw [fderiv_clm_apply (hD1.differentiable one_ne_zero _) (differentiableAt_const _)]
       simp
     have hC := (hC0.hasFDerivAt.comp x (hsm x)).const_mul a

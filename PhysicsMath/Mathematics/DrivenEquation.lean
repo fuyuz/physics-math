@@ -429,7 +429,8 @@ theorem exists_measurable_drivenSolution [FiniteDimensional ℝ V] [MeasurableSp
 
 /-- A discrete form of Grönwall's lemma. -/
 theorem le_of_le_one_add_mul_add {a : ℕ → ℝ} {A β : ℝ} {N : ℕ} (hA : 0 ≤ A) (hβ : 0 ≤ β)
-    (h0 : a 0 ≤ 0) (h : ∀ i < N, a (i + 1) ≤ (1 + A) * a i + β) : a N ≤ N * β * Real.exp (N * A) := by
+    (h0 : a 0 ≤ 0) (h : ∀ i < N, a (i + 1) ≤ (1 + A) * a i + β)
+    : a N ≤ N * β * Real.exp (N * A) := by
   have key : ∀ i ≤ N, a i ≤ i * β * (1 + A) ^ i := by
     intro i
     induction i with

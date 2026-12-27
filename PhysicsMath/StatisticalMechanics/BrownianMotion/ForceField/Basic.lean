@@ -8,18 +8,18 @@ public import PhysicsMath.StatisticalMechanics.BrownianMotion.Solution
 # The Langevin equation in a force field: existence and uniqueness
 
 A particle in the force field `F(x)` obeys the Langevin equation for each component, with the force
-along its own path. In phase space `z = (x, v)` this is `z(t) = z(0) + ∫₀ᵗ b(z) + (0, σ W(t)/m)` with
-`b(x, v) = (v, (F(x) - γ v)/m)`. For a Lipschitz force the noise can be followed path by path: there
-is exactly one motion for each continuous path and each initial state, for all times, and it depends
-measurably on the initial state and on the path up to time `t`. The limit of strong friction is the
-equation `X(t) = X(0) + (1/γ) ∫₀ᵗ F(X) + (σ/γ) W(t)`.
+along its own path. In phase space `z = (x, v)` this is `z(t) = z(0) + ∫₀ᵗ b(z) + (0, σ W(t)/m)`
+with `b(x, v) = (v, (F(x) - γ v)/m)`. For a Lipschitz force the noise can be followed path by path:
+there is exactly one motion for each continuous path and each initial state, for all times, and it
+depends measurably on the initial state and on the path up to time `t`. The limit of strong friction
+is the equation `X(t) = X(0) + (1/γ) ∫₀ᵗ F(X) + (σ/γ) W(t)`.
 
 ## Physical assumptions
-The Langevin equation and the isotropic random force (`Postulates.lean`). The force field is an input
-that is assumed Lipschitz continuous.
+The Langevin equation and the isotropic random force (`Postulates.lean`). The force field is an
+input that is assumed Lipschitz continuous.
 
-Not covered: forces that are not Lipschitz continuous (such as the Coulomb force), forces that depend
-on the time or on the velocity, and noise that depends on the state.
+Not covered: forces that are not Lipschitz continuous (such as the Coulomb force), forces that
+depend on the time or on the velocity, and noise that depends on the state.
 
 ## Main definitions
 - `IsForceFieldMotion S F w x v`: the motion in the force field `F` for one path `w`
@@ -47,9 +47,10 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {d : ℕ} {S :
   {F : (Fin d → ℝ) → Fin d → ℝ} {K : ℝ≥0} {w x v : ℝ → Fin d → ℝ} {x₀ v₀ : Fin d → ℝ}
   {γ σ : ℝ} {X : ℝ → Fin d → ℝ}
 
-/-- **The motion of a Brownian particle in the force field `F`** for one path `w` of the random force:
-each component obeys the Langevin equation with the force `F(x(t))` along the path. -/
-def IsForceFieldMotion (S : Particle) (F : (Fin d → ℝ) → Fin d → ℝ) (w x v : ℝ → Fin d → ℝ) : Prop :=
+/-- **The motion of a Brownian particle in the force field `F`** for one path `w` of the random
+force: each component obeys the Langevin equation with the force `F(x(t))` along the path. -/
+def IsForceFieldMotion (S : Particle) (F : (Fin d → ℝ) → Fin d → ℝ) (w x v : ℝ → Fin d → ℝ) :
+    Prop :=
   ∀ i, IsLangevinMotion S (fun t => F (x t) i) (fun t => w t i) (fun t => x t i) (fun t => v t i)
 
 /-- The vector field `b(x, v) = (v, (F(x) - γ v)/m)` of the Langevin equation in phase space. -/
@@ -195,8 +196,8 @@ theorem forceFieldState_zero (S : Particle) (hF : LipschitzWith K F) (hw : Conti
   rw [(isDrivenSolution_forceFieldState S hF hw z₀).eq 0 le_rfl]
   simp [hw0]
 
-/-- **Existence**: for every continuous path of the noise with `w 0 = 0` and every initial state there
-is a motion, for all times. -/
+/-- **Existence**: for every continuous path of the noise with `w 0 = 0` and every initial state
+there is a motion, for all times. -/
 theorem isForceFieldMotion_solution (S : Particle) (hF : LipschitzWith K F) (hw : Continuous w)
     (hw0 : w 0 = 0) (x₀ v₀ : Fin d → ℝ) :
     IsForceFieldMotion S F w (forcePosition S F x₀ v₀ w) (forceVelocity S F x₀ v₀ w) := by
@@ -225,8 +226,8 @@ theorem IsForceFieldMotion.eq_solution (h : IsForceFieldMotion S F w x v) (hF : 
   have := h'.eq_drivenSolution hK' ((langevinNoise S d).continuous.comp hw) ht
   exact ⟨congrArg Prod.fst this, congrArg Prod.snd this⟩
 
-/-- **The motion depends measurably** on the initial state and on the path of the noise up to the time
-`t`: it does not look into the future. -/
+/-- **The motion depends measurably** on the initial state and on the path of the noise up to the
+time `t`: it does not look into the future. -/
 theorem exists_measurable_forceFieldState (S : Particle) (hF : LipschitzWith K F) (t : ℝ≥0) :
     ∃ Φ : ((Fin d → ℝ) × (Fin d → ℝ)) × (Iic t → Fin d → ℝ) → (Fin d → ℝ) × (Fin d → ℝ),
       Measurable Φ ∧ ∀ (z₀ : (Fin d → ℝ) × (Fin d → ℝ)) (w : ℝ → Fin d → ℝ), Continuous w →

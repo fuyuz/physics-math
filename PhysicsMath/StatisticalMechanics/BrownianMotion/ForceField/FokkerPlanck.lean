@@ -215,16 +215,19 @@ theorem isWeakSolution_smoluchowski (γ σ : ℝ) (hF : LipschitzWith K F) :
 
 /-! ### Regular densities -/
 
-/-- The divergence of the Langevin field in phase space is `-dγ/m`: friction contracts the volume. -/
+/-- The divergence of the Langevin field in phase space is `-dγ/m`: friction contracts the
+volume. -/
 theorem trace_fderiv_langevinDrift (S : Particle) (hF : Differentiable ℝ F)
     (z : (Fin d → ℝ) × (Fin d → ℝ)) :
     LinearMap.trace ℝ _ (fderiv ℝ (langevinDrift S F) z).toLinearMap
       = -(d * (S.friction / S.mass)) := by
   set A : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ) := fderiv ℝ F z.1 with hA
-  have hd : HasFDerivAt (langevinDrift S F) ((ContinuousLinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ)).prod
-      (S.mass⁻¹ • (A.comp (ContinuousLinearMap.fst ℝ (Fin d → ℝ) (Fin d → ℝ))
-        - S.friction • ContinuousLinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ)))) z := by
-    have h1 : HasFDerivAt (fun z : (Fin d → ℝ) × (Fin d → ℝ) => F z.1) (A.comp (ContinuousLinearMap.fst ℝ (Fin d → ℝ) (Fin d → ℝ))) z :=
+  have hd : HasFDerivAt (langevinDrift S F)
+      ((ContinuousLinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ)).prod
+        (S.mass⁻¹ • (A.comp (ContinuousLinearMap.fst ℝ (Fin d → ℝ) (Fin d → ℝ))
+          - S.friction • ContinuousLinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ)))) z := by
+    have h1 : HasFDerivAt (fun z : (Fin d → ℝ) × (Fin d → ℝ) => F z.1)
+        (A.comp (ContinuousLinearMap.fst ℝ (Fin d → ℝ) (Fin d → ℝ))) z :=
       (hF z.1).hasFDerivAt.comp z (hasFDerivAt_fst (𝕜 := ℝ) (p := z))
     exact (hasFDerivAt_snd (𝕜 := ℝ) (p := z)).prodMk
       ((h1.sub ((hasFDerivAt_snd (𝕜 := ℝ) (p := z)).const_smul S.friction)).const_smul S.mass⁻¹)
@@ -232,24 +235,37 @@ theorem trace_fderiv_langevinDrift (S : Particle) (hF : Differentiable ℝ F)
         (S.mass⁻¹ • (A.comp (ContinuousLinearMap.fst ℝ (Fin d → ℝ) (Fin d → ℝ))
           - S.friction • ContinuousLinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ)))).toLinearMap
       = (LinearMap.inl ℝ (Fin d → ℝ) (Fin d → ℝ)) ∘ₗ (LinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ))
-        + S.mass⁻¹ • ((LinearMap.inr ℝ (Fin d → ℝ) (Fin d → ℝ) ∘ₗ (A : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ))) ∘ₗ LinearMap.fst ℝ (Fin d → ℝ) (Fin d → ℝ))
-        - (S.friction / S.mass) • (LinearMap.inr ℝ (Fin d → ℝ) (Fin d → ℝ) ∘ₗ LinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ)) := by
+        + S.mass⁻¹ • ((LinearMap.inr ℝ (Fin d → ℝ) (Fin d → ℝ)
+            ∘ₗ (A : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ)))
+          ∘ₗ LinearMap.fst ℝ (Fin d → ℝ) (Fin d → ℝ))
+        - (S.friction / S.mass) • (LinearMap.inr ℝ (Fin d → ℝ) (Fin d → ℝ)
+          ∘ₗ LinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ)) := by
     refine LinearMap.ext fun w => Prod.ext ?_ ?_
     · simp
     · simp [smul_sub, smul_smul, div_eq_inv_mul]
-  have h1 : LinearMap.trace ℝ ((Fin d → ℝ) × (Fin d → ℝ)) ((LinearMap.inl ℝ (Fin d → ℝ) (Fin d → ℝ)) ∘ₗ (LinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ))) = 0 := by
+  have h1 : LinearMap.trace ℝ ((Fin d → ℝ) × (Fin d → ℝ))
+      ((LinearMap.inl ℝ (Fin d → ℝ) (Fin d → ℝ))
+        ∘ₗ (LinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ))) = 0 := by
     rw [LinearMap.trace_comp_comm']
-    have : LinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ) ∘ₗ LinearMap.inl ℝ (Fin d → ℝ) (Fin d → ℝ) = 0 := LinearMap.ext fun _ => by simp
-    rw [this, map_zero]
-  have h2 : LinearMap.trace ℝ ((Fin d → ℝ) × (Fin d → ℝ))
-      ((LinearMap.inr ℝ (Fin d → ℝ) (Fin d → ℝ) ∘ₗ (A : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ))) ∘ₗ LinearMap.fst ℝ (Fin d → ℝ) (Fin d → ℝ)) = 0 := by
-    rw [LinearMap.trace_comp_comm']
-    have : LinearMap.fst ℝ (Fin d → ℝ) (Fin d → ℝ) ∘ₗ (LinearMap.inr ℝ (Fin d → ℝ) (Fin d → ℝ) ∘ₗ (A : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ))) = 0 :=
+    have : LinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ)
+        ∘ₗ LinearMap.inl ℝ (Fin d → ℝ) (Fin d → ℝ) = 0 :=
       LinearMap.ext fun _ => by simp
     rw [this, map_zero]
-  have h3 : LinearMap.trace ℝ ((Fin d → ℝ) × (Fin d → ℝ)) (LinearMap.inr ℝ (Fin d → ℝ) (Fin d → ℝ) ∘ₗ LinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ)) = d := by
+  have h2 : LinearMap.trace ℝ ((Fin d → ℝ) × (Fin d → ℝ))
+      ((LinearMap.inr ℝ (Fin d → ℝ) (Fin d → ℝ) ∘ₗ (A : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ)))
+        ∘ₗ LinearMap.fst ℝ (Fin d → ℝ) (Fin d → ℝ)) = 0 := by
     rw [LinearMap.trace_comp_comm']
-    have : LinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ) ∘ₗ LinearMap.inr ℝ (Fin d → ℝ) (Fin d → ℝ) = LinearMap.id :=
+    have : LinearMap.fst ℝ (Fin d → ℝ) (Fin d → ℝ)
+        ∘ₗ (LinearMap.inr ℝ (Fin d → ℝ) (Fin d → ℝ)
+          ∘ₗ (A : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ))) = 0 :=
+      LinearMap.ext fun _ => by simp
+    rw [this, map_zero]
+  have h3 : LinearMap.trace ℝ ((Fin d → ℝ) × (Fin d → ℝ))
+      (LinearMap.inr ℝ (Fin d → ℝ) (Fin d → ℝ)
+        ∘ₗ LinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ)) = d := by
+    rw [LinearMap.trace_comp_comm']
+    have : LinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ)
+        ∘ₗ LinearMap.inr ℝ (Fin d → ℝ) (Fin d → ℝ) = LinearMap.id :=
       LinearMap.ext fun _ => by simp
     rw [this, LinearMap.trace_id, Module.finrank_fin_fun]
   rw [hd.fderiv]
@@ -264,8 +280,8 @@ theorem contDiff_langevinDrift (S : Particle) (hF : ContDiff ℝ 1 F) :
   exact contDiff_snd.prodMk (((hF.comp contDiff_fst).sub
     (contDiff_snd.const_smul S.friction)).const_smul S.mass⁻¹)
 
-/-- **The Klein–Kramers equation, pointwise.** If the law of `(x, v)` has a density `p(t, x, v)` that
-is `C¹` in `t` and `C²` in `(x, v)`, and the force field is `C¹`, then
+/-- **The Klein–Kramers equation, pointwise.** If the law of `(x, v)` has a density `p(t, x, v)`
+that is `C¹` in `t` and `C²` in `(x, v)`, and the force field is `C¹`, then
 `∂ₜp = -v·∇ₓp - ∑ᵢ ∂_{vᵢ}(p (Fᵢ - γvᵢ)/m) + (σ²/2m²) Δᵥp`. -/
 theorem hasDerivAt_density_kramers (S : Particle) (hF : LipschitzWith K F) (hF1 : ContDiff ℝ 1 F)
     {p p' : ℝ → (Fin d → ℝ) × (Fin d → ℝ) → ℝ}
@@ -307,7 +323,8 @@ theorem hasDerivAt_density_kramers (S : Particle) (hF : LipschitzWith K F) (hF1 
     simp only [div_eq_mul_inv]
     rw [show (fun z : (Fin d → ℝ) × (Fin d → ℝ) => p t z * ((F z.1 i - S.friction * z.2 i)
         * S.mass⁻¹)) = p t * fun y => ((fun z : (Fin d → ℝ) × (Fin d → ℝ) => F z.1 i)
-          - fun y : (Fin d → ℝ) × (Fin d → ℝ) => S.friction * y.2 i) y * S.mass⁻¹ from rfl, h3.fderiv]
+          - fun y : (Fin d → ℝ) × (Fin d → ℝ) => S.friction * y.2 i) y * S.mass⁻¹ from rfl,
+            h3.fderiv]
     simp
     ring
   have hsum : ∑ i, fderiv ℝ (p t) z (0, Pi.single i 1) * ((F z.1 i - S.friction * z.2 i) / S.mass)
@@ -343,8 +360,8 @@ theorem hasDerivAt_density_kramers (S : Particle) (hF : LipschitzWith K F) (hF1 
     Fintype.card_fin, nsmul_eq_mul]
   ring
 
-/-- **The Smoluchowski equation, pointwise.** If the law of the position has a density `p(t, x)` that
-is `C¹` in `t` and `C²` in `x`, and the force field is `C¹`, then
+/-- **The Smoluchowski equation, pointwise.** If the law of the position has a density `p(t, x)`
+that is `C¹` in `t` and `C²` in `x`, and the force field is `C¹`, then
 `∂ₜp = -∇·(pF/γ) + D Δp` with `D = σ²/(2γ²)`. -/
 theorem hasDerivAt_density_smoluchowski (γ σ : ℝ) (hF : LipschitzWith K F) (hF1 : ContDiff ℝ 1 F)
     {p p' : ℝ → (Fin d → ℝ) → ℝ}
@@ -379,7 +396,8 @@ theorem hasDerivAt_density_smoluchowski (γ σ : ℝ) (hF : LipschitzWith K F) (
     exact Finset.sum_congr rfl fun i _ => by rw [map_smul, smul_eq_mul, mul_comm]
   have htrace : LinearMap.trace ℝ _ (fderiv ℝ (fun x => γ⁻¹ • F x) x).toLinearMap
       = γ⁻¹ * ∑ i, A (Pi.single i 1) i := by
-    have h1 : fderiv ℝ (fun x => γ⁻¹ • F x) x = γ⁻¹ • A := ((hFd x).hasFDerivAt.const_smul γ⁻¹).fderiv
+    have h1 : fderiv ℝ (fun x => γ⁻¹ • F x) x = γ⁻¹ • A :=
+      ((hFd x).hasFDerivAt.const_smul γ⁻¹).fderiv
     rw [h1, ContinuousLinearMap.toLinearMap_smul, map_smul, smul_eq_mul,
       LinearMap.trace_eq_matrix_trace ℝ (Pi.basisFun ℝ (Fin d)), Matrix.trace]
     congr 1

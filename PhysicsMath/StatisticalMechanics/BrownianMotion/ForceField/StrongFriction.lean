@@ -6,11 +6,11 @@ public import PhysicsMath.StatisticalMechanics.BrownianMotion.ForceField.Basic
 /-!
 # The limit of strong friction (Smoluchowski, Kramers)
 
-For a fixed friction coefficient `γ`, a fixed strength `σ` of the random force and a fixed continuous
-path `w`, the positions of the Langevin equation converge, as the mass tends to `0`, to the solution
-of `X(t) = x₀ + (1/γ) ∫₀ᵗ F(X) + (σ/γ) w(t)`, uniformly on bounded time intervals. This holds for
-**every** path of the noise. The initial velocity may depend on the mass, as long as the initial
-momentum `m v(0)` tends to `0`.
+For a fixed friction coefficient `γ`, a fixed strength `σ` of the random force and a fixed
+continuous path `w`, the positions of the Langevin equation converge, as the mass tends to `0`, to
+the solution of `X(t) = x₀ + (1/γ) ∫₀ᵗ F(X) + (σ/γ) w(t)`, uniformly on bounded time intervals. This
+holds for **every** path of the noise. The initial velocity may depend on the mass, as long as the
+initial momentum `m v(0)` tends to `0`.
 
 The reason is the balance of momentum, `x = x₀ + (∫F + σ w)/γ - (m v - m v(0))/γ`, together with
 `m v(t) → 0` uniformly, because `w` is uniformly continuous on bounded intervals.

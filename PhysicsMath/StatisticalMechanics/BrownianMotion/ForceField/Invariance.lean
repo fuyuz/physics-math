@@ -185,7 +185,8 @@ theorem measurePreserving_kick (S : Particle) (hT : 0 < T)
   have hv : (((T / S.mass).toNNReal : ℝ≥0) : ℝ) = T / S.mass :=
     Real.coe_toNNReal _ (div_pos hT S.mass_pos).le
   have hmix : MeasurePreserving (fun p : (Fin d → ℝ) × (Fin d → ℝ) => a • p.1 + c • p.2)
-      ((velocityGibbs S T d).prod (Measure.pi fun _ => gaussianReal 0 h)) (velocityGibbs S T d) := by
+      ((velocityGibbs S T d).prod (Measure.pi fun _ => gaussianReal 0 h))
+        (velocityGibbs S T d) := by
     unfold velocityGibbs maxwell
     exact measurePreserving_gaussian_mix (d := d) (s := (T / S.mass).toNNReal) (h := h)
       (by rw [hv]; exact hac)
@@ -385,7 +386,8 @@ theorem hasLaw_state_of_hasLaw_gibbs (E : VectorEnsemble P d) (S : Particle) (hT
     set B := ‖hamiltonianDrift G 0‖ + (exists_lipschitzWith_hamiltonianDrift hG).choose with hB
     have hBK := (exists_lipschitzWith_hamiltonianDrift hG).choose_spec
     have hsol := isDrivenSolution_forceFieldState S hF (E.continuous_noisePath ω) (X ω)
-    have hsmall : Tendsto (fun N : ℕ => t / N) atTop (𝓝 0) := tendsto_const_div_atTop_nhds_zero_nat t
+    have hsmall : Tendsto (fun N : ℕ => t / N) atTop (𝓝 0) :=
+      tendsto_const_div_atTop_nhds_zero_nat t
     have hsmallκ : Tendsto (fun N : ℕ => 2 * κ * (t / N)) atTop (𝓝 0) := by
       simpa using hsmall.const_mul (2 * κ)
     refine tendsto_of_oneStepScheme hsol hK' ht (by simp [E.noisePath_zero])
@@ -419,7 +421,8 @@ theorem hasLaw_state_of_hasLaw_gibbs (E : VectorEnsemble P d) (S : Particle) (hT
         rw [haN, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith)))]
         linarith [Real.add_one_le_exp (-(κ * u))]
       have ha2 : |a N - 1 + κ * u| ≤ (κ * u) ^ 2 := by
-        have := Real.abs_exp_sub_one_sub_id_le (x := -(κ * u)) (by rwa [abs_neg, abs_of_nonneg hκu0])
+        have := Real.abs_exp_sub_one_sub_id_le (x := -(κ * u))
+              (by rwa [abs_neg, abs_of_nonneg hκu0])
         rwa [neg_sq, sub_neg_eq_add, ← haN] at this
       have haa : ‖a N‖ ≤ 1 := by
         rw [haN, Real.norm_of_nonneg (Real.exp_pos _).le]

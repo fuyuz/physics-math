@@ -57,7 +57,8 @@ theorem isDrivenSolution_hamiltonianFlow (hG : LipschitzWith K G)
 theorem continuous_hamiltonianFlow (hG : LipschitzWith K G) {h : ℝ} (hh : 0 ≤ h) :
     Continuous (hamiltonianFlow G h) := by
   obtain ⟨K', hK'⟩ := exists_lipschitzWith_hamiltonianDrift hG
-  refine (LipschitzWith.of_dist_le_mul (K := (Real.exp (K' * h)).toNNReal) fun z z' => ?_).continuous
+  refine (LipschitzWith.of_dist_le_mul (K := (Real.exp (K' * h)).toNNReal)
+      fun z z' => ?_).continuous
   have := (isDrivenSolution_hamiltonianFlow hG z).norm_sub_le
     (isDrivenSolution_hamiltonianFlow hG z') hK' (T := h) (δ := 0) (fun s _ => by simp)
     ⟨hh, le_rfl⟩

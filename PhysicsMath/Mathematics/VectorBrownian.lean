@@ -24,8 +24,8 @@ probability; no physical assumption is used.
 
 ## Main results
 - `exists_vectorBrownian`: such a process exists
-- `IsVectorBrownian.indepFun_prod_increment`: the increments after `t` are independent of the path up
-  to `t` and of anything that is independent of the whole path
+- `IsVectorBrownian.indepFun_prod_increment`: the increments after `t` are independent of the path
+  up to `t` and of anything that is independent of the whole path
 - `IsVectorBrownian.indepFun_sdeSolution_increment`: the same for the solution at time `t`
 - `IsVectorBrownian.integral_increment_mul`: `E ΔWᵢ ΔWⱼ = h δᵢⱼ`
 - `IsVectorBrownian.integral_sum_abs_increment_pow_le`: `E (∑ |ΔWᵢ|)ᵖ ≤ C √hᵖ`
@@ -137,8 +137,8 @@ theorem indepFun_past_increment (t h : ℝ≥0) :
       (measurable_pi_apply s).comp (measurable_pi_apply i))
     (Measurable.of_eval fun i => (measurable_pi_apply _).comp (measurable_pi_apply i))
 
-/-- The increments after `t` are independent of the pair formed by the path up to `t` and by anything
-that is independent of the whole path. -/
+/-- The increments after `t` are independent of the pair formed by the path up to `t` and by
+anything that is independent of the whole path. -/
 theorem indepFun_prod_increment {α : Type*} [MeasurableSpace α] {X : Ω → α} (hX : AEMeasurable X P)
     (hind : IndepFun X (fun ω t => W t ω) P) (t h : ℝ≥0) :
     IndepFun (fun ω => (X ω, fun s : Iic t => W s ω)) (fun ω => W (t + h) ω - W t ω) P := by
@@ -208,7 +208,8 @@ theorem memLp_increment (t h : ℝ≥0) (i : Fin k) (p : ℝ≥0) :
 
 /-- `E ΔWᵢ ΔWⱼ = h δᵢⱼ`. -/
 theorem integral_increment_mul (t h : ℝ≥0) (i j : Fin k) :
-    ∫ ω, (W (t + h) ω i - W t ω i) * (W (t + h) ω j - W t ω j) ∂P = if i = j then (h : ℝ) else 0 := by
+    ∫ ω, (W (t + h) ω i - W t ω i) * (W (t + h) ω j - W t ω j) ∂P
+        = if i = j then (h : ℝ) else 0 := by
   have := hW.isProbabilityMeasure
   split_ifs with hij
   · subst hij
@@ -221,7 +222,8 @@ theorem integral_increment_mul (t h : ℝ≥0) (i j : Fin k) :
         (ψ := fun p : ℝ≥0 → ℝ => p (t + h) - p t)
         ((measurable_pi_apply _).sub (measurable_pi_apply _))
         ((measurable_pi_apply _).sub (measurable_pi_apply _))
-    rw [h1.integral_fun_mul_eq_mul_integral (hW.hasLaw_increment t h i).aemeasurable.aestronglyMeasurable
+    rw [h1.integral_fun_mul_eq_mul_integral
+        (hW.hasLaw_increment t h i).aemeasurable.aestronglyMeasurable
       (hW.hasLaw_increment t h j).aemeasurable.aestronglyMeasurable, hW.integral_increment,
       zero_mul]
 
