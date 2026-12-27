@@ -63,7 +63,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Linear Boltzmann equation from Newton's equations for a particle among randomly placed fixed spheres (Lorentz gas, Gallavotti's theorem) | done | |
 | Lorentz gas: convergence for almost every configuration, growth of the mean square displacement | later | |
 | Boltzmann equation: existence of solutions, hydrodynamic limit, viscosity from the collision operator | later | the linearized collision operator |
-| Boltzmann equation from the dynamics of hard spheres for short times (Lanford's theorem) | later | flow of hard spheres, hierarchy of correlation functions |
+| Motion of many hard spheres for almost all initial states (Alexander's theorem), conservation of the phase space volume | in progress | |
+| Boltzmann equation from the dynamics of hard spheres for short times (Lanford's theorem) | later | the row above, hierarchy of correlation functions |
 | Electrons in quasicrystals: the Cantor spectrum of the Fibonacci Hamiltonian | later | spectral theory of infinite systems |
 | Bose–Einstein condensation, other lattice models | later | infinite-volume limits |
 
