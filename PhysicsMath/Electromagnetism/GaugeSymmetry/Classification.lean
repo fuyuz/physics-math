@@ -23,8 +23,8 @@ The usual density is `-¼ F_μν F^μν`. The size `¼` of the coefficient is a 
 potential. Its sign is not fixed by the symmetries assumed here: it follows from requiring the
 energy to be bounded below, which is not formalized here.
 
-The term `β ε^μνρσ F_μν F_ρσ` is a total derivative `∂_μ (4 β ε^μνρσ A_ν ∂_ρ A_σ)` and so does not
-contribute to the field equations. This is not proved here, since it involves second derivatives.
+The term `β ε^μνρσ F_μν F_ρσ` is a total derivative `∂_μ (4 β ε^μνρσ A_ν ∂_ρ A_σ)` and so
+does not contribute to the field equations. This is not proved here, since it involves second derivatives.
 
 ## Method
 By gauge symmetry, `ℒ` is a function `q` of the six components `(E, B)` of `F`, and by
