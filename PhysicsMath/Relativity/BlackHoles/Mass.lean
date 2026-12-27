@@ -31,7 +31,7 @@ The radius `r` is the area coordinate, not the proper distance from the centre.
 
 open scoped ContDiff Topology Matrix
 open Filter Set PhysicsMath.Mathematics PhysicsMath.Mathematics.PseudoRiemannian
-open PhysicsMath.Relativity.General PhysicsMath.Relativity.Cosmology
+open PhysicsMath.Relativity.General
 
 namespace PhysicsMath.Relativity.BlackHoles
 

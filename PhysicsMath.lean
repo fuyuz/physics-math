@@ -129,6 +129,7 @@ public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.Mathematics.ProductRule
 public import PhysicsMath.Mathematics.PseudoRiemannian.Calculus
 public import PhysicsMath.Mathematics.PseudoRiemannian.CoordinateChange
+public import PhysicsMath.Mathematics.PseudoRiemannian.Coordinates
 public import PhysicsMath.Mathematics.PseudoRiemannian.CovariantDerivative
 public import PhysicsMath.Mathematics.PseudoRiemannian.Curvature
 public import PhysicsMath.Mathematics.PseudoRiemannian.Diagonal
@@ -200,6 +201,16 @@ public import PhysicsMath.QuantumMechanics.Nonlocality.Local
 public import PhysicsMath.QuantumMechanics.Nonlocality.PeresMermin
 public import PhysicsMath.QuantumMechanics.Nonlocality.Postulates
 public import PhysicsMath.QuantumMechanics.Nonlocality.Quantum
+public import PhysicsMath.Relativity.BlackHoles.CircularOrbits
+public import PhysicsMath.Relativity.BlackHoles.Geodesics
+public import PhysicsMath.Relativity.BlackHoles.Mass
+public import PhysicsMath.Relativity.BlackHoles.Redshift
+public import PhysicsMath.Relativity.Cosmology.Age
+public import PhysicsMath.Relativity.Cosmology.Examples.Flat
+public import PhysicsMath.Relativity.Cosmology.Examples.Static
+public import PhysicsMath.Relativity.Cosmology.FLRW
+public import PhysicsMath.Relativity.Cosmology.Friedmann
+public import PhysicsMath.Relativity.Cosmology.Redshift
 public import PhysicsMath.Relativity.Dynamics.Examples.ConstantForce
 public import PhysicsMath.Relativity.Dynamics.Examples.UniformMotion
 public import PhysicsMath.Relativity.Dynamics.FreeParticle
@@ -214,6 +225,7 @@ public import PhysicsMath.Relativity.General.Examples.DeSitter
 public import PhysicsMath.Relativity.General.Examples.Minkowski
 public import PhysicsMath.Relativity.General.Examples.Schwarzschild
 public import PhysicsMath.Relativity.General.FreeFall
+public import PhysicsMath.Relativity.General.LocalGeodesic
 public import PhysicsMath.Relativity.General.NewtonianLimit
 public import PhysicsMath.Relativity.General.Postulates
 public import PhysicsMath.Relativity.Special.Boost

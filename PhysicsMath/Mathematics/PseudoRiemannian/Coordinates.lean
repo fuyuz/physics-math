@@ -21,9 +21,7 @@ Pure calculus; no physical assumption is used.
 
 @[expose] public section
 
-open PhysicsMath.Mathematics
-
-namespace PhysicsMath.Relativity.Cosmology
+namespace PhysicsMath.Mathematics.PseudoRiemannian
 
 variable {n : ℕ} {y : Fin n → ℝ} {F G K : ℝ → ℝ} {F' G' K' : ℝ} {i j k : Fin n}
 
@@ -56,4 +54,4 @@ theorem partialDeriv_coord_mul₃ (hF : HasDerivAt F F' (y i)) (hG : HasDerivAt 
     ((hasFDerivAt_coord hF).differentiableAt.fun_mul (hasFDerivAt_coord hG).differentiableAt)
     (hasFDerivAt_coord hK).differentiableAt, partialDeriv_coord_mul hF hG, partialDeriv_coord hK]
 
-end PhysicsMath.Relativity.Cosmology
+end PhysicsMath.Mathematics.PseudoRiemannian

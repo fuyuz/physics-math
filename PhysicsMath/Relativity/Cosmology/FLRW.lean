@@ -1,14 +1,14 @@
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Pow
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import PhysicsMath.Mathematics.PseudoRiemannian.Coordinates
 public import PhysicsMath.Mathematics.PseudoRiemannian.Diagonal
 public import PhysicsMath.Mathematics.PseudoRiemannian.Ricci
-public import PhysicsMath.Relativity.Cosmology.Coordinates
 public import PhysicsMath.Relativity.General.Basic
 
 /-!

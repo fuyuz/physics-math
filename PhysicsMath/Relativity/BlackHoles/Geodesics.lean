@@ -1,13 +1,13 @@
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Pow
-public import PhysicsMath.Relativity.Cosmology.Coordinates
-public import PhysicsMath.Relativity.Cosmology.LocalGeodesic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import PhysicsMath.Mathematics.PseudoRiemannian.Coordinates
 public import PhysicsMath.Relativity.General.Examples.Schwarzschild
+public import PhysicsMath.Relativity.General.LocalGeodesic
 
 /-!
 # Geodesics of the Schwarzschild spacetime
@@ -17,7 +17,7 @@ Geodesics in the exterior region `r > r_s` of `schwarzschildMetric`, in the coor
 a whole worldline (`IsGeodesic`) is the case `s = univ`.
 
 ## Physical assumptions
-- Free fall follows geodesics (`General/Postulates.lean`; see `Cosmology/LocalGeodesic.lean` for
+- Free fall follows geodesics (`General/Postulates.lean`; see `General/LocalGeodesic.lean` for
   pieces of worldlines). Bodies have `g_μν u^μ u^ν > 0`, light has `g_μν u^μ u^ν = 0`.
 - The metric is an input; that it solves the vacuum Einstein equation is
   `satisfiesEinsteinEquation_schwarzschildMetric`.
@@ -37,7 +37,7 @@ a whole worldline (`IsGeodesic`) is the case `s = univ`.
 
 open scoped ContDiff Topology Matrix
 open Filter Set PhysicsMath.Mathematics PhysicsMath.Mathematics.PseudoRiemannian
-open PhysicsMath.Relativity.General PhysicsMath.Relativity.Cosmology
+open PhysicsMath.Relativity.General
 
 namespace PhysicsMath.Relativity.BlackHoles
 

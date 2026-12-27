@@ -12,7 +12,7 @@ conserved energy `E`, and a static observer measures a frequency proportional to
 
 ## Physical assumptions
 - Light moves on null geodesics, and an observer measures the frequency `measuredFrequency`
-  (`Cosmology/LocalGeodesic.lean`).
+  (`General/LocalGeodesic.lean`).
 
 ## Main results
 - `frequency_ratio`
@@ -26,7 +26,7 @@ conserved energy `E`, and a static observer measures a frequency proportional to
 
 open scoped ContDiff Topology Matrix
 open Filter Set PhysicsMath.Mathematics PhysicsMath.Mathematics.PseudoRiemannian
-open PhysicsMath.Relativity.General PhysicsMath.Relativity.Cosmology
+open PhysicsMath.Relativity.General
 
 namespace PhysicsMath.Relativity.BlackHoles
 
@@ -120,7 +120,8 @@ theorem isGeodesicOn_outgoingLight (hrs : 0 ≤ rs) :
     Filter.eventuallyEq_of_mem (isOpen_Ioi.mem_nhds hl) hd
   have h1 : outgoingLight rs l 1 = l := rfl
   have h2 : outgoingLight rs l 2 = Real.pi / 2 := rfl
-  have hacc : HasDerivAt (fun l => ![l / (l - rs), 1, 0, 0]) ![-(rs / (l - rs) ^ 2), 0, 0, 0] l := by
+  have hacc : HasDerivAt (fun l => ![l / (l - rs), 1, 0, 0])
+      ![-(rs / (l - rs) ^ 2), 0, 0, 0] l := by
     refine hasDerivAt_pi.2 fun a => ?_
     fin_cases a
     · change HasDerivAt (fun l => l / (l - rs)) (-(rs / (l - rs) ^ 2)) l

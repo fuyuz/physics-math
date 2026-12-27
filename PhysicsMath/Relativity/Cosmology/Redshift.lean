@@ -2,7 +2,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Pi
 public import PhysicsMath.Relativity.Cosmology.FLRW
-public import PhysicsMath.Relativity.Cosmology.LocalGeodesic
+public import PhysicsMath.Relativity.General.LocalGeodesic
 
 /-!
 # The cosmological redshift
@@ -13,8 +13,8 @@ proportional to `1/a`: `ν_e/ν_o = a_o/a_e`. No field equation is used, and the
 not be radial.
 
 ## Physical assumptions
-- Free fall follows geodesics (`General/Postulates.lean`; see `LocalGeodesic.lean` for pieces of
-  worldlines). Light moves on null geodesics, and an observer measures the frequency
+- Free fall follows geodesics (`General/Postulates.lean`; see `General/LocalGeodesic.lean` for
+  pieces of worldlines). Light moves on null geodesics, and an observer measures the frequency
   `measuredFrequency`.
 
 ## Main results

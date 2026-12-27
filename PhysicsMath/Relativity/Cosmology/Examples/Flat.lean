@@ -1,7 +1,7 @@
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import PhysicsMath.Relativity.Cosmology.Friedmann
 public import PhysicsMath.Relativity.General.Examples.DeSitter
 

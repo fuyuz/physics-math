@@ -11,7 +11,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Subject | Status |
 |---|---|
 | Newtonian and Lagrangian mechanics, Noether's theorem | done |
-| Hamiltonian mechanics, rigid bodies, oscillations | next |
+| Hamiltonian mechanics, oscillations | in progress |
+| Rigid bodies | later |
 | Maxwell's equations, gauge invariance, plane waves | done |
 | Electrostatics, radiation, matter in fields, optics | later |
 | Special relativity, relativistic particles | done |
@@ -29,7 +30,9 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 |---|---|---|
 | Curvature, Einstein's equation, Schwarzschild metric (in one chart) | done | |
 | The same on manifolds | later | metrics of indefinite signature on manifolds |
-| Einstein's equation from an action; exact solutions; cosmology | next | variation of the curvature |
+| Cosmology and orbits around black holes | done | |
+| Einstein's equation from an action | in progress | variation of the curvature |
+| Birkhoff's theorem, rotating and charged black holes, gravitational waves | later | |
 | Classical Yang–Mills theory with matrix gauge groups | done | |
 | Quantum mechanics in infinite dimensions | later | spectral theorem and Stone's theorem for unbounded operators |
 | Second quantization, free quantum fields | later | Fock spaces, canonical (anti)commutation relations |

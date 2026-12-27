@@ -10,10 +10,13 @@ public import PhysicsMath.Relativity.General.FreeFall
 of cosmology and of black holes are not: a light ray that starts at the big bang, or one that starts
 just outside a horizon. This file defines geodesics on a set of parameter values.
 
-The free fall postulate (`General/Postulates.lean`) is stated for whole worldlines, and
-`isFreeFall_iff_isGeodesic` turns it into `IsGeodesic`. A piece of a worldline is described here by
-the same geodesic equation; no further physical assumption is made. Nothing in this file is specific
-to cosmology.
+## Relation to the free fall postulate
+The postulate `IsFreeFall` is stated for worldlines defined for every parameter value, and
+`isFreeFall_iff_isGeodesic` turns it into `IsGeodesic`. That a piece of the worldline of a freely
+falling body satisfies `IsGeodesicOn` is therefore derived only if the whole worldline exists. For
+other pieces it is the same law applied to a part of the motion, and it is not derived here. The
+theorems about `IsGeodesicOn` do not depend on this: they are statements about solutions of the
+geodesic equation.
 
 ## Main definitions
 - `IsGeodesicOn g x s`: `x(λ)` solves `x'' + Γ x' x' = 0` for all `λ ∈ s`
@@ -32,9 +35,8 @@ to cosmology.
 
 open scoped ContDiff Topology Matrix
 open Filter Set PhysicsMath.Mathematics PhysicsMath.Mathematics.PseudoRiemannian
-open PhysicsMath.Relativity.General
 
-namespace PhysicsMath.Relativity.Cosmology
+namespace PhysicsMath.Relativity.General
 
 variable {n : ℕ} {g : ChartMetric n} {x : ℝ → Fin n → ℝ} {s : Set ℝ}
 
@@ -58,7 +60,7 @@ theorem IsGeodesicOn.mono {t : Set ℝ} (hx : IsGeodesicOn g x s) (h : t ⊆ s) 
   ⟨fun l hl => hx.mem_domain l (h hl), fun l hl => hx.differentiableAt l (h hl),
     fun l hl => hx.equation l (h hl)⟩
 
-theorem _root_.PhysicsMath.Relativity.General.IsGeodesic.isGeodesicOn (hx : IsGeodesic g x)
+theorem IsGeodesic.isGeodesicOn (hx : IsGeodesic g x)
     (s : Set ℝ) : IsGeodesicOn g x s :=
   ⟨fun l _ => hx.mem_domain l, fun l _ => hx.contDiff.differentiable two_ne_zero l,
     fun l _ => hx.equation l⟩
@@ -192,4 +194,4 @@ theorem exists_isGeodesicOn (g : ChartMetric n) {y₀ : Fin n → ℝ} (hy : y�
     Filter.eventuallyEq_of_mem (isOpen_Ioo.mem_nhds hl) hderiv
   exact HasDerivAt.congr_of_eventuallyEq h he
 
-end PhysicsMath.Relativity.Cosmology
+end PhysicsMath.Relativity.General
