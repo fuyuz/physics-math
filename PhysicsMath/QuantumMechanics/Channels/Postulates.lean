@@ -20,9 +20,9 @@ in `ρ`, and no law of motion is used.
   to `E` is again an operation on the composite system, so it maps all states, including entangled
   ones, to states and respects mixtures. On product states it gives `f ρ ⊗ σ`.
 
-The second assumption is complete positivity in its physical form; that it amounts to `Φ ⊗ id`
+The last assumption is complete positivity in its physical form; that it amounts to `Φ ⊗ id`
 being positive for the linear map `Φ` of `f` is proved in `Kraus`. It does not follow from the
-first one (see `Examples.Transpose`). The assumptions can be satisfied: see
+respect for mixtures (see `Examples.Transpose`). The assumptions can be satisfied: see
 `isPhysicalOperation_id` and `IsChannel.isPhysicalOperation` in `Kraus`.
 
 ## Not covered

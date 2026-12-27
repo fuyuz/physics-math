@@ -7,9 +7,9 @@ public import PhysicsMath.QuantumMechanics.Channels.Kraus
 
 The channel with the Kraus operators `P i` of a projective measurement is `ρ ↦ ∑ i, P i ρ P i`.
 According to the Lüders rule it describes a measurement whose outcome is ignored. That rule is
-neither derived nor assumed here: the theorems are about this channel. The main result is that a channel that leaves every state unchanged can
-give no information: each of its Kraus operators is a multiple of the identity, so the
-probabilities of its outcomes are the same for all states.
+neither derived nor assumed here: the theorems are about this channel. The main result is that a
+channel that leaves every state unchanged can give no information: each of its Kraus operators is a
+multiple of the identity, so the probabilities of its outcomes are the same for all states.
 
 ## Main definitions
 - `dephasing M`: `X ↦ ∑ i, P i X P i`

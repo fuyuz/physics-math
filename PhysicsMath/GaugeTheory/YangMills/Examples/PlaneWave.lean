@@ -43,13 +43,15 @@ def waveVector : Fin 4 → ℝ := ![1, 0, 0, -1]
 noncomputable def profile (X Y : CMatrix n) (x : FourVector) : CMatrix n := x 1 • X + x 2 • Y
 
 /-- The plane wave `A_μ = k_μ (x X + y Y)`. -/
-noncomputable def planeWave (X Y : CMatrix n) : Potential n := fun x μ => waveVector μ • profile X Y x
+noncomputable def planeWave (X Y : CMatrix n) : Potential n :=
+  fun x μ => waveVector μ • profile X Y x
 
 /-- The gradient of the profile. -/
 def profileGradient (X Y : CMatrix n) : Fin 4 → CMatrix n := ![0, X, Y, 0]
 
 theorem contDiff_profile {m : ℕ∞ω} : ContDiff ℝ m (profile X Y) := by
-  have h : ∀ i : Fin 4, ContDiff ℝ m fun x : FourVector => x i := fun i => contDiff_pi.1 contDiff_id i
+  have h : ∀ i : Fin 4, ContDiff ℝ m fun x : FourVector => x i :=
+    fun i => contDiff_pi.1 contDiff_id i
   have h' : ContDiff ℝ m fun x : FourVector => x 1 • X + x 2 • Y :=
     ((h 1).smul contDiff_const).add ((h 2).smul contDiff_const)
   exact h'

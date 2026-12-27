@@ -30,7 +30,7 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Curvature, Einstein's equation, Schwarzschild metric (in one chart) | done | |
 | The same on manifolds | later | metrics of indefinite signature on manifolds |
 | Einstein's equation from an action; exact solutions; cosmology | next | variation of the curvature |
-| Classical Yang–Mills theory from gauge symmetry | in progress | connections with values in a matrix Lie algebra |
+| Classical Yang–Mills theory with matrix gauge groups | done | |
 | Quantum mechanics in infinite dimensions | later | spectral theorem and Stone's theorem for unbounded operators |
 | Second quantization, free quantum fields | later | Fock spaces, canonical (anti)commutation relations |
 | Phase transitions in lattice models | later | Peierls' argument, infinite-volume limits |
@@ -42,9 +42,9 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Subject | Goals | Status |
 |---|---|---|
 | Quantum foundations | Bell's theorem, Tsirelson's bound, contextuality | done |
-| Quantum information | general form of quantum channels, teleportation, error correction | in progress |
+| Quantum information | general form of quantum channels, teleportation, error correction; then the data processing inequality for all channels, Holevo's bound | first part done |
 | Fluctuation theorems | Jarzynski, Crooks, Landauer, Maxwell's demon | done |
-| Quantum entropy | relative entropy, subadditivity, quantum Landauer principle; then strong subadditivity | in progress |
+| Quantum entropy | relative entropy, strong subadditivity, quantum Landauer principle | done |
 | Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; then two dimensions and Chern numbers | chains done |
 | Many-body systems | Lieb–Robinson bounds; then decay of correlations in gapped systems | Lieb–Robinson done |
 | Quantum field theory | Osterwalder–Schrader and Wightman axioms as postulates, with a free field as the example that satisfies them | later |

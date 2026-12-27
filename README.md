@@ -29,7 +29,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Starting point | What should follow from it |
 |---|---|
 | Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether), the Lagrangian of a free particle |
-| Stationary action, with gauge symmetry or general covariance | Maxwell's equations, Einstein's equations |
+| Stationary action, with gauge symmetry or general covariance | Maxwell's equations, the Yang–Mills equations, Einstein's equations |
 | Gauge symmetry, Lorentz symmetry and superposition | The free Lagrangian density of electromagnetism, up to a factor; with stationary action and a nonzero factor, the vacuum Maxwell equations |
 | Stationary action, with a quadratic isotropic strain energy | Hooke's law, the equations of motion of an elastic body, two kinds of waves and their speeds |
 | Balance of mass, momentum and angular momentum, with a linear isotropic material | Euler's equation and the Navier–Stokes equations |
@@ -37,6 +37,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
 | Free fall along geodesics, and Einstein's equation | Conservation of energy and momentum, Newton's law of gravitation as a limit, the constant `8πG/c⁴`, the Schwarzschild and de Sitter solutions |
 | The postulates of quantum mechanics | Uncertainty relations, spectra, no-signalling, no-cloning, reduced states, Tsirelson's bound |
+| Operations that respect mixtures and can be applied to a part of a system | Linearity, complete positivity, the Kraus form, unitary evolution together with an environment |
 | Local hidden variables, or values that do not depend on the context | Bell's inequalities; a contradiction with the predictions of quantum mechanics (Bell, GHZ, Kochen–Specker) |
 | Maximum entropy | Canonical distribution, thermodynamic relations |
 | The first law for cycles, Kelvin's statement and reversible engines | Absolute temperature, Carnot's theorem, Clausius' inequality, internal energy, entropy |
@@ -91,6 +92,8 @@ PhysicsMath/
 │   ├── HeatConducting/              what the second law implies for a fluid, heat equation, ideal gas
 │   ├── Ideal/                       Euler's equation, Bernoulli's and Kelvin's theorems, hydrostatics
 │   └── Viscous/                     Navier–Stokes equations, viscous dissipation
+├── GaugeTheory/
+│   └── YangMills/                   gauge fields, the Yang–Mills equations from stationary action
 ├── Mathematics/                     partial derivatives, integration by parts, integrals over boxes
 │   └── PseudoRiemannian/            metrics of any signature, covariant derivative, curvature
 ├── QuantumMechanics/
@@ -98,6 +101,8 @@ PhysicsMath/
 │   ├── Composite/                   tensor products, entanglement, no-signalling, no-cloning
 │   ├── ManyBody/                    local Hamiltonians, the Lieb–Robinson bound
 │   ├── MixedStates/                 density operators, reduced states, von Neumann equation
+│   ├── Channels/                    general operations, Kraus form, error correction, teleportation
+│   ├── Entropy/                     von Neumann entropy, strong subadditivity, Landauer's principle
 │   └── Nonlocality/                 Bell's theorem, Tsirelson's bound, Fine's theorem, contextuality
 ├── Relativity/
 │   ├── Dynamics/                    relativistic particle, energy and momentum, Newtonian limit
@@ -140,6 +145,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `StatisticalMechanics/` | Statistical mechanics |
 | `Relativity/` | `Special/`, `General/` |
 | `QuantumMechanics/` | Quantum mechanics |
+| `GaugeTheory/` | Classical gauge theories |
 | `QuantumFieldTheory/` | Quantum field theory |
 | `ParticlePhysics/` | Particle physics |
 | `CondensedMatter/` | Condensed matter |
