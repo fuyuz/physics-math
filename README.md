@@ -36,7 +36,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Balance of energy and the second law in every process of a fluid | The Gibbs relation, signs of the viscosities and of the heat conductivity, the heat equation, entropy production |
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
 | Stationary action for freely falling bodies and for the metric | Geodesics, Einstein's equation, conservation of energy and momentum, Newton's law of gravitation as a limit, the constant `8πG/c⁴`, the Schwarzschild and de Sitter solutions, the Friedmann equations, orbits and redshift |
-| The postulates of quantum mechanics | Uncertainty relations, spectra, no-signalling, no-cloning, reduced states, Tsirelson's bound |
+| The postulates of quantum mechanics | Uncertainty relations, spectra, perturbation theory, conservation and precession of angular momentum, no-signalling, no-cloning, reduced states, Tsirelson's bound |
 | Operations that respect mixtures and can be applied to a part of a system | Linearity, complete positivity, the Kraus form, unitary evolution together with an environment, the data processing inequality, Holevo's bound |
 | Local hidden variables, or values that do not depend on the context | Bell's inequalities; a contradiction with the predictions of quantum mechanics (Bell, GHZ, Kochen–Specker) |
 | Maximum entropy | Canonical and grand canonical distributions, thermodynamic relations, Fermi–Dirac and Bose–Einstein statistics, Planck's law, the laws of the classical ideal gas |
@@ -99,11 +99,13 @@ PhysicsMath/
 ├── Mathematics/                     partial derivatives, integration by parts, integrals over boxes
 │   └── PseudoRiemannian/            metrics of any signature, covariant derivative, curvature
 ├── QuantumMechanics/
+│   ├── AngularMomentum/             spectrum, multiplets, rotations, addition, spin precession
 │   ├── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations
 │   ├── Composite/                   tensor products, entanglement, no-signalling, no-cloning
 │   ├── Information/                 data processing inequality, Holevo's bound
 │   ├── ManyBody/                    local Hamiltonians, Lieb–Robinson bound, decay of correlations
 │   ├── MixedStates/                 density operators, reduced states, von Neumann equation
+│   ├── PerturbationTheory/          variational principle, perturbed levels, Hellmann–Feynman
 │   ├── Channels/                    general operations, Kraus form, error correction, teleportation
 │   ├── Entropy/                     von Neumann entropy, strong subadditivity, Landauer's principle
 │   └── Nonlocality/                 Bell's theorem, Tsirelson's bound, Fine's theorem, contextuality

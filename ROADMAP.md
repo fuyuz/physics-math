@@ -22,8 +22,9 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Ideal and viscous fluids, linear elasticity | done |
 | Heat conduction, second law in continuous media | done |
 | Finite-dimensional quantum mechanics | done |
-| Angular momentum, perturbation theory (finite dimension) | in progress |
-| Harmonic oscillator, hydrogen atom | later |
+| Angular momentum, perturbation theory (finite dimension) | done |
+| Quantum harmonic oscillator | in progress |
+| Hydrogen atom | later |
 
 ## Graduate level
 
@@ -36,7 +37,7 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | That this action is the only possible one (Lovelock's theorem) | later | |
 | Birkhoff's theorem, rotating and charged black holes, gravitational waves | later | |
 | Classical Yang–Mills theory with matrix gauge groups | done | |
-| Quantum mechanics in infinite dimensions | later | spectral theorem and Stone's theorem for unbounded operators |
+| Quantum mechanics in infinite dimensions | in progress | spectral theorem and Stone's theorem for unbounded operators |
 | Second quantization, free quantum fields | later | Fock spaces, canonical (anti)commutation relations |
 | Phase transitions: lattice models, Bose–Einstein condensation | later | Peierls' argument, infinite-volume limits |
 

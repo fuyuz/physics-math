@@ -147,6 +147,7 @@ public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.LinearOscillator
 public import PhysicsMath.Mathematics.MatrixCalculus
 public import PhysicsMath.Mathematics.OrderedFunctional
+public import PhysicsMath.Mathematics.OrthonormalFrame
 public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.Mathematics.PiSeries
 public import PhysicsMath.Mathematics.PoissonBracket
@@ -167,6 +168,15 @@ public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.FirstVariation
 public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Perturbation
 public import PhysicsMath.Mathematics.SignedPermutationTwirl
 public import PhysicsMath.Mathematics.SimultaneousDiagonalization
+public import PhysicsMath.QuantumMechanics.AngularMomentum.Addition
+public import PhysicsMath.QuantumMechanics.AngularMomentum.Basic
+public import PhysicsMath.QuantumMechanics.AngularMomentum.Examples.SpinHalf
+public import PhysicsMath.QuantumMechanics.AngularMomentum.Examples.TwoSpins
+public import PhysicsMath.QuantumMechanics.AngularMomentum.Representations
+public import PhysicsMath.QuantumMechanics.AngularMomentum.Rotations
+public import PhysicsMath.QuantumMechanics.AngularMomentum.Spectrum
+public import PhysicsMath.QuantumMechanics.AngularMomentum.Symmetry
+public import PhysicsMath.QuantumMechanics.AngularMomentum.Uncertainty
 public import PhysicsMath.QuantumMechanics.Channels.Basic
 public import PhysicsMath.QuantumMechanics.Channels.Dilation
 public import PhysicsMath.QuantumMechanics.Channels.ErrorCorrection
@@ -248,6 +258,12 @@ public import PhysicsMath.QuantumMechanics.Nonlocality.Local
 public import PhysicsMath.QuantumMechanics.Nonlocality.PeresMermin
 public import PhysicsMath.QuantumMechanics.Nonlocality.Postulates
 public import PhysicsMath.QuantumMechanics.Nonlocality.Quantum
+public import PhysicsMath.QuantumMechanics.PerturbationTheory.Branch
+public import PhysicsMath.QuantumMechanics.PerturbationTheory.Degenerate
+public import PhysicsMath.QuantumMechanics.PerturbationTheory.Examples.TwoLevel
+public import PhysicsMath.QuantumMechanics.PerturbationTheory.Expansion
+public import PhysicsMath.QuantumMechanics.PerturbationTheory.HellmannFeynman
+public import PhysicsMath.QuantumMechanics.PerturbationTheory.Variational
 public import PhysicsMath.Relativity.BlackHoles.CircularOrbits
 public import PhysicsMath.Relativity.BlackHoles.Geodesics
 public import PhysicsMath.Relativity.BlackHoles.Mass

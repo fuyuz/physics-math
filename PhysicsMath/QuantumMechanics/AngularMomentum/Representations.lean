@@ -13,7 +13,7 @@ state `k`.
 
 ## Main definitions
 - `Triple.ofRaising`: an angular momentum from `J₃` and a raising operator
-- `spinRep ħ hħ n`: the angular momentum `j = n/2` on `ℂ^(n+1)`
+- `spinRep ħ n hħ`: the angular momentum `j = n/2` on `ℂ^(n+1)`
 
 ## Main results
 - `spinRep_sq`: `J² = ħ² j(j+1)` on the whole space
