@@ -134,6 +134,22 @@ theorem log_gibbsState :
   push_cast
   ring_nf
 
+/-- The eigenvalues of the Gibbs state are positive: it has full rank. -/
+theorem eigenvalues_gibbsState_pos (j : Fin (Module.finrank ℂ H)) :
+    0 < (gibbsState Ham β).eigenvalues j := by
+  set g := gibbsState Ham β with hg
+  refine lt_of_le_of_ne (g.eigenvalues_nonneg j) fun h0 => g.eigenvectorBasis.toBasis.ne_zero j ?_
+  have h1 : g.op (g.eigenvectorBasis j) = 0 := by
+    rw [g.op_apply_eigenvectorBasis, ← h0, Complex.ofReal_zero, zero_smul]
+  rw [OrthonormalBasis.coe_toBasis]
+  refine (energyBasis Ham).repr.injective (PiLp.ext fun i => ?_)
+  have h2 := g.isPositive.isSymmetric (energyBasis Ham i) (g.eigenvectorBasis j)
+  simp only [ContinuousLinearMap.coe_coe] at h2
+  rw [h1, inner_zero_right, hg, gibbsState_apply, inner_smul_left, Complex.conj_ofReal,
+    mul_eq_zero] at h2
+  rw [OrthonormalBasis.repr_apply_apply, map_zero]
+  exact h2.resolve_left (Complex.ofReal_ne_zero.mpr (canonical_pos _ _ i).ne')
+
 /-- The Gibbs state is positive definite: every state is supported on it. -/
 theorem supportedOn_gibbsState (ρ : DensityOperator H) : SupportedOn ρ (gibbsState Ham β) := by
   intro v hv

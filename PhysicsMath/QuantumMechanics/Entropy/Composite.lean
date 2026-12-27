@@ -194,6 +194,28 @@ theorem reducedSnd_tprod : (tprod ρ₁ ρ₂).reducedSnd = ρ₂ := by
   simp only [h, ← Finset.sum_mul, ← Complex.ofReal_sum, ρ₁.sum_eigenvalues, Complex.ofReal_one,
     one_mul]
 
+/-! ### Matrix elements of the reduced state -/
+
+omit [CompleteSpace H₂] in
+/-- `⟪v, ρ_A w⟫ = ∑ k, ⟪v ⊗ fₖ, ρ (w ⊗ fₖ)⟫` for an orthonormal basis `f` of the second part. -/
+theorem inner_reducedFst (ρ : DensityOperator (H₁ ⊗[ℂ] H₂)) {κ : Type*} [Fintype κ]
+    (f : OrthonormalBasis κ ℂ H₂) (v w : H₁) :
+    ⟪v, ρ.reducedFst.op w⟫_ℂ = ∑ k, ⟪v ⊗ₜ[ℂ] f k, ρ.op (w ⊗ₜ[ℂ] f k)⟫_ℂ := by
+  set e := stdOrthonormalBasis ℂ H₁ with he
+  have hsmul : ∀ (c : ℂ) (x y : H₁ ⊗[ℂ] H₂), ⟪x, c • y⟫_ℂ = c * ⟪x, y⟫_ℂ :=
+    fun c x y => inner_smul_right x y c
+  have hsmul' : ∀ (c : ℂ) (x y : H₁ ⊗[ℂ] H₂), ⟪c • x, y⟫_ℂ = starRingEnd ℂ c * ⟪x, y⟫_ℂ :=
+    fun c x y => inner_smul_left x y c
+  rw [← tr_mul_rankOne ρ.reducedFst.op w v, tr_reducedFst_mul,
+    tr_eq_sum_inner (e.tensorProduct f), Fintype.sum_prod_type, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  conv_rhs => rw [← e.sum_repr' v]
+  rw [TensorProduct.sum_tmul, sum_inner]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [OrthonormalBasis.tensorProduct_apply', mul_apply_eq_comp, ContinuousLinearMap.rTensor_tmul,
+    rankOne_apply, ← TensorProduct.smul_tmul', ← TensorProduct.smul_tmul', map_smul, hsmul,
+    hsmul', inner_conj_symm]
+
 /-! ### Subadditivity -/
 
 variable (ρ : DensityOperator (H₁ ⊗[ℂ] H₂))
