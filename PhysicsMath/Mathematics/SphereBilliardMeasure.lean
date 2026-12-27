@@ -331,7 +331,8 @@ theorem volume_grazing (hε : 0 < ε) : volume (grazing ε) = 0 := by
 
 /-! ## Preservation of the volume -/
 
-private theorem measurePreserving_shear (c : ℝ) :
+/-- The free flight `(x, v) ↦ (x + t v, v)` preserves the volume. -/
+theorem measurePreserving_shear (c : ℝ) :
     MeasurePreserving (fun p : Space3 × Space3 => (p.1 + c • p.2, p.2)) volume volume := by
   have h : MeasurePreserving (fun p : Space3 × Space3 => (p.1, c • p.1 + p.2))
       (volume.prod volume) (volume.prod volume) :=

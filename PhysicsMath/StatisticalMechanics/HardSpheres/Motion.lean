@@ -252,31 +252,42 @@ theorem IsHardSphereMotion.angularMomentum (h : IsHardSphereMotion ε T x v)
     · exact absurd (hfree i hi) hne
     · exact hi.1.symm
 
+/-- A point that moves on straight lines, with a speed at most `R`, does not move further than
+`R (t - s)`. -/
+theorem radius_sub_le_of_free {f u : ℝ → Space3} {R s : ℝ} (hR : 0 ≤ R)
+    (hcont : ContinuousOn f (Icc s t))
+    (hfree : ∀ r ∈ Ico s t, ∀ᶠ q in 𝓝[≥] r, f q = f r + (q - r) • u r)
+    (hu : ∀ r ∈ Ico s t, radiusSq (u r) ≤ R ^ 2) (hst : s ≤ t) :
+    radius (f t - f s) ≤ R * (t - s) := by
+  set g : ℝ → EuclideanSpace ℝ (Fin 3) := fun r => WithLp.toLp 2 (f r) with hg
+  have hcont' : ContinuousOn g (Icc s t) := (PiLp.continuous_toLp 2 _).comp_continuousOn hcont
+  have hder : ∀ r ∈ Ico s t, HasDerivWithinAt g (WithLp.toLp 2 (u r)) (Ici r) r := by
+    intro r hr
+    have h1 : HasDerivAt (fun q => g r + (q - r) • WithLp.toLp 2 (u r))
+        (WithLp.toLp 2 (u r)) r := by
+      simpa using (((hasDerivAt_id r).sub_const r).smul_const (WithLp.toLp 2 (u r))).const_add
+        (g r)
+    refine h1.hasDerivWithinAt.congr_of_eventuallyEq ?_ (by simp)
+    refine (hfree r hr).mono fun q hq => ?_
+    simp only [hg, hq, WithLp.toLp_add, WithLp.toLp_smul]
+  have h2 := norm_image_sub_le_of_norm_deriv_right_le_segment (C := R) hcont' hder
+    (fun r hr => by
+      rw [← radius_eq_norm, radius]
+      refine (Real.sqrt_le_sqrt (hu r hr)).trans ?_
+      rw [Real.sqrt_sq hR]) t ⟨hst, le_rfl⟩
+  rwa [hg, ← WithLp.toLp_sub, ← radius_eq_norm] at h2
+
 /-- A sphere does not move further than its speed allows. -/
 theorem IsHardSphereMotion.radius_sub_le (h : IsHardSphereMotion ε T x v) {R s : ℝ} (hR : 0 ≤ R)
     (hv : ∀ r ∈ Ico 0 T, radiusSq (v r i) ≤ R ^ 2) (hs : 0 ≤ s) (hst : s ≤ t) (ht : t ≤ T) :
     radius (x t i - x s i) ≤ R * (t - s) := by
-  set f : ℝ → EuclideanSpace ℝ (Fin 3) := fun r => WithLp.toLp 2 (x r i) with hf
-  have hsub : Icc s t ⊆ Icc 0 T := Icc_subset_Icc hs ht
-  have hcont : ContinuousOn f (Icc s t) :=
-    (PiLp.continuous_toLp 2 _).comp_continuousOn
-      ((continuous_apply i).comp_continuousOn (h.continuousOn.mono hsub))
-  have hder : ∀ r ∈ Ico s t, HasDerivWithinAt f (WithLp.toLp 2 (v r i)) (Ici r) r := by
-    intro r hr
-    have hr' : r ∈ Ico 0 T := ⟨hs.trans hr.1, hr.2.trans_le ht⟩
-    have h1 : HasDerivAt (fun s => f r + (s - r) • WithLp.toLp 2 (v r i))
-        (WithLp.toLp 2 (v r i)) r := by
-      simpa using (((hasDerivAt_id r).sub_const r).smul_const (WithLp.toLp 2 (v r i))).const_add
-        (f r)
-    refine h1.hasDerivWithinAt.congr_of_eventuallyEq ?_ (by simp)
-    refine (h.free_after r hr').mono fun q hq => ?_
-    simp only [hf, hq.2, Pi.add_apply, Pi.smul_apply, WithLp.toLp_add, WithLp.toLp_smul]
-  have h2 := norm_image_sub_le_of_norm_deriv_right_le_segment (C := R) hcont hder
-    (fun r hr => by
-      rw [← radius_eq_norm, radius]
-      refine (Real.sqrt_le_sqrt (hv r ⟨hs.trans hr.1, hr.2.trans_le ht⟩)).trans ?_
-      rw [Real.sqrt_sq hR]) t ⟨hst, le_rfl⟩
-  rwa [hf, ← WithLp.toLp_sub, ← radius_eq_norm] at h2
+  have hmem : ∀ r ∈ Ico s t, r ∈ Ico 0 T := fun r hr => ⟨hs.trans hr.1, hr.2.trans_le ht⟩
+  refine radius_sub_le_of_free (f := fun r => x r i) (u := fun r => v r i) hR
+    ((continuous_apply i).comp_continuousOn (h.continuousOn.mono (Icc_subset_Icc hs ht)))
+    (fun r hr => ?_) (fun r hr => hv r (hmem r hr)) hst
+  refine (h.free_after r (hmem r hr)).mono fun q hq => ?_
+  rw [hq.2]
+  rfl
 
 /-! ## Uniqueness -/
 

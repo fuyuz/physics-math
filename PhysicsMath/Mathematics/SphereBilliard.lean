@@ -353,6 +353,30 @@ theorem billiard_contact (hε : 0 < ε) (hr : ε ^ 2 < p.1 ⬝ᵥ p.1) (ht : 0 �
       exact hh.speed_pos
     linarith
 
+/-- On the sphere the point does not move inwards afterwards. -/
+theorem billiard_leaves (hε : 0 < ε) (hA : Admissible ε p) (ht : 0 ≤ t)
+    (hc : (billiard ε t p).1 ⬝ᵥ (billiard ε t p).1 = ε ^ 2) :
+    0 ≤ (billiard ε t p).1 ⬝ᵥ (billiard ε t p).2 := by
+  by_contra hneg
+  rw [not_le] at hneg
+  set d := (billiard ε t p).1 with hd
+  set u := (billiard ε t p).2 with hu
+  have ha : 0 ≤ u ⬝ᵥ u := dotProduct_self_nonneg_three u
+  have h1 : ∀ᶠ s in 𝓝[≥] t, (s - t) * (u ⬝ᵥ u) < -(d ⬝ᵥ u) := by
+    have h2 : Tendsto (fun s => (s - t) * (u ⬝ᵥ u)) (𝓝 t) (𝓝 0) := by
+      have := (by fun_prop : Continuous fun s => (s - t) * (u ⬝ᵥ u)).tendsto t
+      rwa [sub_self, zero_mul] at this
+    exact (h2.eventually_lt_const (neg_pos.2 hneg)).filter_mono nhdsWithin_le_nhds
+  obtain ⟨s, ⟨hs1, hs2⟩, hs⟩ := ((((billiard_after ε t p).and h1).filter_mono
+    (nhdsWithin_mono t Ioi_subset_Ici_self)).and
+    (eventually_mem_nhdsWithin (s := Ioi t))).exists
+  have hst : 0 < s - t := sub_pos.2 hs
+  have hge := billiard_dotProduct_self_ge (t := s) hε hA (ht.trans (le_of_lt (show t < s from hs)))
+  rw [hs1.2, ← hd, ← hu, dotProduct_self_add_smul, hc] at hge
+  have h3 := mul_lt_mul_of_pos_left hs2 hst
+  have h4 := mul_neg_of_pos_of_neg hst hneg
+  nlinarith
+
 /-! ## Symmetry under the point reflection -/
 
 theorem hits_neg : Hits ε (-r) (-u) ↔ Hits ε r u := by
