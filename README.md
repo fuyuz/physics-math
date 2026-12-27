@@ -26,7 +26,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 
 | Starting point | What should follow from it |
 |---|---|
-| Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether) |
+| Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether), the Lagrangian of a free particle |
 | Stationary action, with gauge symmetry or general covariance | Maxwell's equations, Einstein's equations |
 | The postulates of quantum mechanics | Uncertainty relations, spectra |
 | Maximum entropy | Canonical distribution, thermodynamic relations |
@@ -47,6 +47,7 @@ Files are organized as `Field/Theory/Topic.lean`:
 ```
 PhysicsMath/
 ├── ClassicalMechanics/              field
+│   ├── Galilean/                    theory: L = a‖v‖² + b from Galilean symmetry
 │   ├── Lagrangian/                  theory
 │   │   ├── Basic.lean               Lagrangian, action, momentum, force
 │   │   ├── Postulates.lean          principle of stationary action

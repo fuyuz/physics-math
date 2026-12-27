@@ -1,5 +1,8 @@
 module -- shake: keep-all -- deprecated_module: ignore
 
+public import PhysicsMath.ClassicalMechanics.Galilean.Examples.Independence
+public import PhysicsMath.ClassicalMechanics.Galilean.FreeParticle
+public import PhysicsMath.ClassicalMechanics.Galilean.Postulates
 public import PhysicsMath.ClassicalMechanics.Lagrangian.Basic
 public import PhysicsMath.ClassicalMechanics.Lagrangian.EulerLagrange
 public import PhysicsMath.ClassicalMechanics.Lagrangian.Examples.FreeParticle
