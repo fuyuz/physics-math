@@ -22,7 +22,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Ideal and viscous fluids, linear elasticity | done |
 | Heat conduction, second law in continuous media | done |
 | Finite-dimensional quantum mechanics | done |
-| Harmonic oscillator, hydrogen atom, angular momentum, perturbation theory | later |
+| Angular momentum, perturbation theory (finite dimension) | in progress |
+| Harmonic oscillator, hydrogen atom | later |
 
 ## Graduate level
 
@@ -49,8 +50,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Quantum information | general form of quantum channels, teleportation, error correction, data processing inequality, Holevo's bound; then Naimark's theorem, channel capacities | first part done |
 | Fluctuation theorems | Jarzynski, Crooks, Landauer, Maxwell's demon | done |
 | Quantum entropy | relative entropy, strong subadditivity, quantum Landauer principle | done |
-| Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; then two dimensions and Chern numbers | chains done |
-| Many-body systems | Lieb–Robinson bounds; then decay of correlations in gapped systems | Lieb–Robinson done, decay in progress |
+| Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; Chern numbers and the quantum Hall effect in two dimensions | chains done, two dimensions in progress |
+| Many-body systems | Lieb–Robinson bounds, decay of correlations in gapped systems; then degenerate ground states, area laws | first part done |
 | Quantum field theory | Osterwalder–Schrader and Wightman axioms as postulates, with a free field as the example that satisfies them | later |
 
 ### Beyond the present reach of the project

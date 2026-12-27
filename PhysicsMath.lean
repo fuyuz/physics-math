@@ -140,6 +140,7 @@ public import PhysicsMath.Mathematics.BoxIntegral
 public import PhysicsMath.Mathematics.BoxIntegralNonneg
 public import PhysicsMath.Mathematics.CommutatorEquation
 public import PhysicsMath.Mathematics.DetDerivative
+public import PhysicsMath.Mathematics.GaussianSine
 public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.LinearOscillator
 public import PhysicsMath.Mathematics.MatrixCalculus
@@ -217,6 +218,12 @@ public import PhysicsMath.QuantumMechanics.ManyBody.Examples.SpinSystem
 public import PhysicsMath.QuantumMechanics.ManyBody.Interaction
 public import PhysicsMath.QuantumMechanics.ManyBody.LiebRobinson
 public import PhysicsMath.QuantumMechanics.ManyBody.LocalApproximation
+public import PhysicsMath.QuantumMechanics.ManyBody.SpectralGap.CorrelationBound
+public import PhysicsMath.QuantumMechanics.ManyBody.SpectralGap.Examples.Dimers
+public import PhysicsMath.QuantumMechanics.ManyBody.SpectralGap.Examples.IsingDegenerate
+public import PhysicsMath.QuantumMechanics.ManyBody.SpectralGap.Examples.SpinStates
+public import PhysicsMath.QuantumMechanics.ManyBody.SpectralGap.ExponentialDecay
+public import PhysicsMath.QuantumMechanics.ManyBody.SpectralGap.GroundState
 public import PhysicsMath.QuantumMechanics.ManyBody.Support
 public import PhysicsMath.QuantumMechanics.MixedStates.Basic
 public import PhysicsMath.QuantumMechanics.MixedStates.Born

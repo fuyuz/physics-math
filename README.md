@@ -102,7 +102,7 @@ PhysicsMath/
 │   ├── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations
 │   ├── Composite/                   tensor products, entanglement, no-signalling, no-cloning
 │   ├── Information/                 data processing inequality, Holevo's bound
-│   ├── ManyBody/                    local Hamiltonians, the Lieb–Robinson bound
+│   ├── ManyBody/                    local Hamiltonians, Lieb–Robinson bound, decay of correlations
 │   ├── MixedStates/                 density operators, reduced states, von Neumann equation
 │   ├── Channels/                    general operations, Kraus form, error correction, teleportation
 │   ├── Entropy/                     von Neumann entropy, strong subadditivity, Landauer's principle
