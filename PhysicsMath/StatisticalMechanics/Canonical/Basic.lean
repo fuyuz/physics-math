@@ -1,0 +1,63 @@
+module
+
+public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+
+/-!
+# Finite systems: distributions, mean energy and entropy
+
+A system has finitely many microstates, the elements of a finite type `ι`, and an energy function
+`E : ι → ℝ`. A statistical state is a probability distribution on the microstates, that is, a point
+`p : ι → ℝ` satisfying `IsDistribution`.
+
+Mathlib's set `stdSimplex` is deprecated in favour of `Convexity.StdSimplex`, whose weights are a
+finitely supported function. Plain functions with a predicate are simpler here.
+
+## Units
+
+Units are chosen such that the Boltzmann constant is `k_B = 1`. Hence the entropy is a pure number,
+temperature is measured in units of energy, and the inverse temperature `β` in units of inverse
+energy. To restore SI units, replace `S` by `S / k_B` and `T` by `k_B T`.
+
+## Main definitions
+- `IsDistribution`: probability distributions on the microstates
+- `meanEnergy`: the expectation value of the energy
+- `energyVariance`: the variance of the energy
+- `entropy`: the Gibbs–Shannon entropy `-∑ p log p`
+
+## References
+- E. T. Jaynes, *Information Theory and Statistical Mechanics*, Phys. Rev. **106**, 620 (1957)
+-/
+
+@[expose] public section
+
+open Real
+
+namespace PhysicsMath.StatisticalMechanics.Canonical
+
+variable {ι : Type*} [Fintype ι]
+
+/-- `p` is a probability distribution: its values are nonnegative and add up to one. -/
+structure IsDistribution (p : ι → ℝ) : Prop where
+  nonneg : ∀ i, 0 ≤ p i
+  sum_eq_one : ∑ i, p i = 1
+
+/-- The mean energy `∑ pᵢ Eᵢ` of the distribution `p`. -/
+def meanEnergy (E p : ι → ℝ) : ℝ :=
+  ∑ i, p i * E i
+
+/-- The variance `∑ pᵢ (Eᵢ - U)²` of the energy, where `U` is the mean energy. -/
+def energyVariance (E p : ι → ℝ) : ℝ :=
+  ∑ i, p i * (E i - meanEnergy E p) ^ 2
+
+/-- The entropy `S = -∑ pᵢ log pᵢ` in units of the Boltzmann constant. A microstate of probability
+zero contributes nothing. -/
+noncomputable def entropy (p : ι → ℝ) : ℝ :=
+  ∑ i, negMulLog (p i)
+
+/-- The variance of the energy in a probability distribution is nonnegative. -/
+theorem energyVariance_nonneg (E : ι → ℝ) {p : ι → ℝ} (hp : IsDistribution p) :
+    0 ≤ energyVariance E p :=
+  Finset.sum_nonneg fun i _ => mul_nonneg (hp.nonneg i) (sq_nonneg _)
+
+end PhysicsMath.StatisticalMechanics.Canonical
