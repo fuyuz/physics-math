@@ -37,7 +37,8 @@ theorem twoLevelHeat_nonneg (x : ℝ) : 0 ≤ twoLevelHeat x :=
   div_nonneg (mul_nonneg (sq_nonneg _) (exp_pos _).le) (sq_nonneg _)
 
 theorem continuous_twoLevelHeat : Continuous twoLevelHeat :=
-  ((continuous_pow 2).mul Real.continuous_exp).div ((Real.continuous_exp.add continuous_const).pow 2)
+  ((continuous_pow 2).mul Real.continuous_exp).div
+    ((Real.continuous_exp.add continuous_const).pow 2)
     fun x => by positivity
 
 theorem twoLevelHeat_le_sq (x : ℝ) : twoLevelHeat x ≤ x ^ 2 / 4 := by
@@ -405,9 +406,11 @@ private theorem integral_twoLevelHeat_fourier (k : ℤ) :
       refine h1.trans ((mul_le_mul_of_nonneg_right h2 (exp_pos _).le).trans_eq ?_)
       rw [mul_assoc, ← Real.exp_add]
       ring_nf
-    exact mellinConvergent_of_isBigO_rpow_exp (s := -(y * Complex.I)) (by norm_num : (0 : ℝ) < 1 / 2)
-      ((Complex.continuous_ofReal.comp continuous_twoLevelHeat).locallyIntegrable.locallyIntegrableOn
-        _) htop hbot (by simp)
+    have hc : Continuous fun x => (twoLevelHeat x : ℂ) :=
+      Complex.continuous_ofReal.comp continuous_twoLevelHeat
+    exact mellinConvergent_of_isBigO_rpow_exp (s := -(y * Complex.I))
+      (by norm_num : (0 : ℝ) < 1 / 2) (hc.locallyIntegrable.locallyIntegrableOn _)
+      htop hbot (by simp)
   have hGint : Integrable G := by
     have h := (integrableOn_image_iff_integrableOn_abs_deriv_smul MeasurableSet.univ hderiv
       Real.exp_injective.injOn M).1 (himage ▸ hMint)

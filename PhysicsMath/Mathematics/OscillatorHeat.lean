@@ -14,7 +14,8 @@ public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 ## Main results
 - `continuous_bosePhi`, `continuous_oscillatorHeat`
 - `oscillatorHeat_le_one`, `antitoneOn_oscillatorHeat`
-- `integrableOn_and_integral_pow_mul_oscillatorHeat`: `∫₀^∞ x^(n-1) h(x) dx = (n+1)! ζ(n+1)` for `n ≥ 1`
+- `integrableOn_and_integral_pow_mul_oscillatorHeat`: `∫₀^∞ x^(n-1) h(x) dx = (n+1)! ζ(n+1)`
+  for `n ≥ 1`
 -/
 
 @[expose] public section
