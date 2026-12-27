@@ -16,7 +16,7 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Electrostatics, radiation, matter in fields, optics | later |
 | Special relativity, relativistic particles | done |
 | Canonical distribution, two-level system | done |
-| Thermodynamics: engines, entropy, equilibrium, potentials | in progress |
+| Thermodynamics: engines, entropy, equilibrium, potentials | done |
 | Ideal gas from statistical mechanics, Bose and Fermi gases | later |
 | Ideal and viscous fluids, linear elasticity | done |
 | Heat conduction, second law in continuous media | in progress |
@@ -29,7 +29,7 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 |---|---|---|
 | Curvature, Einstein's equation, Schwarzschild metric | in progress | curvature tensor, metrics of indefinite signature (first in one chart, later on manifolds) |
 | Einstein's equation from an action; exact solutions; cosmology | next | variation of the curvature |
-| Classical Yang–Mills theory from gauge symmetry | next | connections with values in a matrix Lie algebra |
+| Classical Yang–Mills theory from gauge symmetry | in progress | connections with values in a matrix Lie algebra |
 | Quantum mechanics in infinite dimensions | later | spectral theorem and Stone's theorem for unbounded operators |
 | Second quantization, free quantum fields | later | Fock spaces, canonical (anti)commutation relations |
 | Phase transitions in lattice models | later | Peierls' argument, infinite-volume limits |
@@ -42,10 +42,10 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 |---|---|---|
 | Quantum foundations | Bell's theorem, Tsirelson's bound, contextuality | in progress |
 | Quantum information | general form of quantum channels, teleportation, error correction | in progress |
-| Fluctuation theorems | Jarzynski, Crooks, Landauer, Maxwell's demon | in progress |
-| Quantum entropy | relative entropy, subadditivity, quantum Landauer principle; then strong subadditivity | next |
-| Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes | next |
-| Many-body systems | Lieb–Robinson bounds; then decay of correlations in gapped systems | later |
+| Fluctuation theorems | Jarzynski, Crooks, Landauer, Maxwell's demon | done |
+| Quantum entropy | relative entropy, subadditivity, quantum Landauer principle; then strong subadditivity | in progress |
+| Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes | in progress |
+| Many-body systems | Lieb–Robinson bounds; then decay of correlations in gapped systems | in progress |
 | Quantum field theory | Osterwalder–Schrader and Wightman axioms as postulates, with a free field as the example that satisfies them | later |
 
 ### Beyond the present reach of the project
