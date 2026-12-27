@@ -34,13 +34,13 @@ namespace SatisfiesEinsteinEquation
 
 /-- The stress-energy tensor that solves Einstein's equation, for `κ ≠ 0`. -/
 theorem stressEnergy_eq (h : SatisfiesEinsteinEquation g Λ κ T) (hκ : κ ≠ 0)
-    (hx : x ∈ g.domain) : T x = κ⁻¹ • (g.einstein x + Λ • g.toFun x) := by
+    (hx : x ∈ g.domain) : T x = κ⁻¹ • (g.einstein x - Λ • g.toFun x) := by
   rw [h x hx, inv_smul_smul₀ hκ]
 
 /-- Einstein's equation only allows a symmetric stress-energy tensor. -/
 theorem stressEnergy_symm (h : SatisfiesEinsteinEquation g Λ κ T) (hκ : κ ≠ 0)
     (hx : x ∈ g.domain) : (T x)ᵀ = T x := by
-  rw [h.stressEnergy_eq hκ hx, Matrix.transpose_smul, Matrix.transpose_add,
+  rw [h.stressEnergy_eq hκ hx, Matrix.transpose_smul, Matrix.transpose_sub,
     Matrix.transpose_smul, g.einstein_transpose hx, g.transpose_eq hx]
 
 /-- **Local conservation of energy and momentum**: `∇_μ T^μν = 0`, where
@@ -52,19 +52,19 @@ theorem divergence_stressEnergy (h : SatisfiesEinsteinEquation g Λ κ T) (hκ :
   have hg := g.smooth x hx
   have hΛg : SmoothMatrixAt (fun y => Λ • g.toFun y) x := fun a b =>
     contDiffAt_const.mul (hg a b)
-  have heq : T =ᶠ[𝓝 x] fun y => κ⁻¹ • (g.einstein y + Λ • g.toFun y) :=
+  have heq : T =ᶠ[𝓝 x] fun y => κ⁻¹ • (g.einstein y - Λ • g.toFun y) :=
     (g.eventually_mem hx).mono fun y hy => h.stressEnergy_eq hκ hy
-  have hsum : SmoothMatrixAt (fun y => g.einstein y + Λ • g.toFun y) x := hG.add hΛg
+  have hsum : SmoothMatrixAt (fun y => g.einstein y - Λ • g.toFun y) x := hG.sub hΛg
   have hT : SmoothMatrixAt T x := fun a b =>
     (contDiffAt_const.mul (hsum a b)).congr_of_eventuallyEq
       (heq.fun_comp fun M => M a b)
   have hDT : ∀ c, g.covDerivLower T x c = κ⁻¹ • g.covDerivLower g.einstein x c := fun c => by
     have h1 : g.covDerivLower T x c
-        = g.covDerivLower (fun y => κ⁻¹ • (g.einstein y + Λ • g.toFun y)) x c := by
+        = g.covDerivLower (fun y => κ⁻¹ • (g.einstein y - Λ • g.toFun y)) x c := by
       rw [ChartMetric.covDerivLower, ChartMetric.covDerivLower, matrixDeriv_congr heq,
         heq.eq_of_nhds]
     rw [h1, g.covDerivLower_smul (f := fun _ => κ⁻¹) (differentiableAt_const _) hsum,
-      g.covDerivLower_add hG hΛg,
+      g.covDerivLower_sub hG hΛg,
       g.covDerivLower_smul (f := fun _ => Λ) (differentiableAt_const _) hg,
       g.covDerivLower_metric hx]
     simp
@@ -84,7 +84,8 @@ end SatisfiesEinsteinEquation
 theorem trace_inverse_mul_einstein (hx : x ∈ g.domain) :
     (g.inverse x * g.einstein x).trace = (1 - n / 2) * g.scalarCurvature x := by
   rw [ChartMetric.einstein, Matrix.mul_sub, Matrix.trace_sub, Matrix.mul_smul, Matrix.trace_smul,
-    g.inverse_mul hx, Matrix.trace_one, Fintype.card_fin, smul_eq_mul, ← ChartMetric.scalarCurvature]
+    g.inverse_mul hx, Matrix.trace_one, Fintype.card_fin, smul_eq_mul,
+    ← ChartMetric.scalarCurvature]
   ring
 
 /-- Except in two dimensions, the Einstein tensor vanishes exactly when the Ricci tensor does. -/
@@ -109,6 +110,6 @@ holds exactly when the Ricci tensor vanishes. -/
 theorem satisfiesEinsteinEquation_vacuum_iff {g : ChartMetric 4} (κ : ℝ) :
     SatisfiesEinsteinEquation g 0 κ (fun _ => 0) ↔ ∀ x ∈ g.domain, g.ricci x = 0 := by
   refine forall₂_congr fun x hx => ?_
-  rw [zero_smul, add_zero, smul_zero, einstein_eq_zero_iff_ricci_eq_zero (by norm_num) hx]
+  rw [zero_smul, sub_zero, smul_zero, einstein_eq_zero_iff_ricci_eq_zero (by norm_num) hx]
 
 end PhysicsMath.Relativity.General
