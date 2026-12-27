@@ -37,6 +37,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Newton's laws for particles with central forces | The balance of mass, momentum, angular momentum and energy for averaged fields, with the stress given by the motion and the forces of the particles |
 | Newton's laws for many particles with a weak, smooth pair force | The Vlasov equation as the limit of infinitely many particles, with a rate; conservation of energy, momentum and entropy |
 | Newton's second law for a lattice of masses and springs | The equations of linear elasticity as the limit of small spacing, with the elastic constants; Cauchy's relations between them |
+| Newton's laws for a particle among fixed, randomly placed hard spheres | The linear Boltzmann equation as the limit of small spheres, without assuming molecular chaos; its irreversibility, the diffusion coefficient |
 | The Boltzmann equation for a dilute gas | The balance of mass, momentum, angular momentum and energy, the H-theorem, the Maxwell distribution as the only distribution without entropy production, the Euler equations in local equilibrium |
 | Relaxation of a gas to the local Maxwell distribution within a given time (Bhatnagar, Gross and Krook) | The same laws; to first order in that time, the Newtonian viscous stress with `μ = pτ` and Fourier's law |
 | Balance of mass, momentum and angular momentum, with a linear isotropic material | Euler's equation and the Navier–Stokes equations |
@@ -150,6 +151,7 @@ PhysicsMath/
 │   │   └── Sharpness/               random currents, decay of correlations, behaviour at the critical point
 │   ├── KineticTheory/               Boltzmann equation, H-theorem, Euler equations, viscosity of a gas
 │   ├── LinearResponse/              Kubo's formula, fluctuation–dissipation theorem, Onsager, Kramers–Kronig
+│   ├── LorentzGas/                  the linear Boltzmann equation from Newton's equations (Gallavotti)
 │   └── MeanField/                   the Vlasov equation as the limit of Newton's equations for many particles
 └── Thermodynamics/
     ├── AdiabaticAccessibility/      entropy from the order of states (Lieb and Yngvason)

@@ -30,7 +30,8 @@ No assumption of molecular chaos is made anywhere.
 - The nonlinear Boltzmann equation of a gas of many moving spheres (Lanford's theorem).
 - Convergence for almost every configuration instead of the average over configurations
   (Boldrighini, Bunimovich and Sinai).
-- Periodically placed spheres: there the limit is not the linear Boltzmann equation.
+- Periodically placed spheres: there the limit is not the linear Boltzmann equation (Marklof and
+  Strömbergsson).
 - The diffusion limit for a fixed radius `ε`.
 - Forces between the collisions.
 
@@ -41,6 +42,8 @@ No assumption of molecular chaos is made anywhere.
   (1978) 277
 - C. Boldrighini, L. A. Bunimovich, Y. G. Sinai, *On the Boltzmann equation for the Lorentz gas*,
   J. Stat. Phys. **32** (1983) 477
+- J. Marklof, A. Strömbergsson, *The Boltzmann–Grad limit of the periodic Lorentz gas*,
+  Ann. of Math. **174** (2011) 225
 -/
 
 @[expose] public section

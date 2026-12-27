@@ -180,7 +180,8 @@ theorem lintegral_sin_mul_comp_cos (g : ℝ → ℝ≥0∞) :
   rw [abs_neg, abs_of_pos (sin_pos_of_pos_of_lt_pi hθ.1 hθ.2)]
 
 theorem lintegral_Ioi_sq_of_lt_one :
-    ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ 2) * (Iio 1).indicator 1 r = ENNReal.ofReal (1 / 3) := by
+    ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ 2) * (Iio 1).indicator 1 r
+      = ENNReal.ofReal (1 / 3) := by
   have h : ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ 2) * (Iio 1).indicator 1 r
       = ∫⁻ r in Ioc (0 : ℝ) 1, ENNReal.ofReal (r ^ 2) := by
     rw [← setLIntegral_congr (Ioo_ae_eq_Ioc (α := ℝ) (μ := volume) (a := 0) (b := 1)),
@@ -472,7 +473,8 @@ theorem lintegral_lower_radial (G : ℝ → ℝ≥0∞) :
     rw [← lintegral_indicator measurableSet_Ioo, ← lintegral_indicator measurableSet_Ioo]
     refine lintegral_congr fun z => ?_
     by_cases hz : z ∈ Ioo (-1 : ℝ) 0
-    · rw [indicator_of_mem hz, indicator_of_mem (show z ∈ Ioo (-1 : ℝ) 1 from ⟨hz.1, hz.2.trans one_pos⟩)]
+    · rw [indicator_of_mem hz,
+        indicator_of_mem (show z ∈ Ioo (-1 : ℝ) 1 from ⟨hz.1, hz.2.trans one_pos⟩)]
     · rw [indicator_of_notMem hz]
       by_cases hz' : z ∈ Ioo (-1 : ℝ) 1
       · have : 0 ≤ z := not_lt.1 fun h => hz ⟨hz'.1, h⟩
@@ -726,7 +728,8 @@ theorem lintegral_sphereMeasure_neg_dotProduct (w : Space3) :
     ∫⁻ n, ENNReal.ofReal (-(w ⬝ᵥ n)) ∂sphereMeasure 3 = ENNReal.ofReal (π * radius w) := by
   have h := lintegral_sphereMeasure_reflect w (h := 1) measurable_one
   simp only [Pi.one_apply, mul_one, lintegral_one] at h
-  rw [h, sphereMeasure_three_univ, ← ENNReal.ofReal_mul (div_nonneg (radius_nonneg w) (by norm_num))]
+  rw [h, sphereMeasure_three_univ,
+    ← ENNReal.ofReal_mul (div_nonneg (radius_nonneg w) (by norm_num))]
   congr 1
   ring
 

@@ -46,7 +46,7 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 
 | Source | Used for | Read |
 |---|---|---|
-| G. Gallavotti, *Divergences and the approach to equilibrium in the Lorentz and the wind-tree models*, [Phys. Rev. 185, 308 (1969)](https://doi.org/10.1103/PhysRev.185.308) | Goal of the work on the Lorentz gas: a linear Boltzmann equation derived from Newton's equations | bibliographic data only |
+| G. Gallavotti, *Divergences and the approach to equilibrium in the Lorentz and the wind-tree models*, [Phys. Rev. 185, 308 (1969)](https://doi.org/10.1103/PhysRev.185.308) | Theorem proved in `StatisticalMechanics/LorentzGas/`: a linear Boltzmann equation derived from Newton's equations | bibliographic data only |
 | H. Spohn, *The Lorentz process converges to a random flight process*, [Commun. Math. Phys. 60, 277 (1978)](https://doi.org/10.1007/BF01612893) | The same | bibliographic data only |
 | C. Boldrighini, L. A. Bunimovich, Y. G. Sinai, *On the Boltzmann equation for the Lorentz gas*, [J. Stat. Phys. 32, 477 (1983)](https://doi.org/10.1007/BF01008951) | The same for almost every configuration of the scatterers | bibliographic data only |
 | J. Marklof, A. Strömbergsson, *The Boltzmann–Grad limit of the periodic Lorentz gas*, [Ann. of Math. 174, 225 (2011)](https://doi.org/10.4007/annals.2011.174.1.7) | For periodically placed scatterers the limit is not the linear Boltzmann equation | bibliographic data only |

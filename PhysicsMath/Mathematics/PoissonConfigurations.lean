@@ -229,8 +229,9 @@ theorem measurable_restrictConfiguration {B : Set α} (hB : MeasurableSet B) :
   exact MeasurableSet.iUnion fun S =>
     (measurableSet_indicesIn_eq hB S).inter (measurable_selectPoints S ht)
 
-theorem sum_choose_tsum (w a b : ℝ≥0∞) (g : ℕ → ℝ≥0∞) :
-    ∑' N : ℕ, w * (N ! : ℝ≥0∞)⁻¹ * ∑ k ∈ Finset.range (N + 1), (N.choose k : ℝ≥0∞) * (a ^ (N - k) * g k)
+private theorem sum_choose_tsum (w a b : ℝ≥0∞) (g : ℕ → ℝ≥0∞) :
+    ∑' N : ℕ, w * (N ! : ℝ≥0∞)⁻¹
+        * ∑ k ∈ Finset.range (N + 1), (N.choose k : ℝ≥0∞) * (a ^ (N - k) * g k)
       = ∑' k : ℕ, ((k ! : ℝ≥0∞)⁻¹ * g k) * ∑' M : ℕ, w * (a ^ M * (M ! : ℝ≥0∞)⁻¹) * b ^ 0 := by
   have hfac : ∀ k M : ℕ, ((k + M)! : ℝ≥0∞)⁻¹ * ((k + M).choose k : ℝ≥0∞)
       = (k ! : ℝ≥0∞)⁻¹ * (M ! : ℝ≥0∞)⁻¹ := by
@@ -253,7 +254,8 @@ theorem sum_choose_tsum (w a b : ℝ≥0∞) (g : ℕ → ℝ≥0∞) :
       _ = _ := by rw [ENNReal.inv_mul_cancel hc hct, one_mul]
   set f : ℕ → ℕ → ℝ≥0∞ := fun k M =>
     ((k ! : ℝ≥0∞)⁻¹ * g k) * (w * (a ^ M * (M ! : ℝ≥0∞)⁻¹)) with hf
-  have h1 : ∀ N, w * (N ! : ℝ≥0∞)⁻¹ * ∑ k ∈ Finset.range (N + 1), (N.choose k : ℝ≥0∞) * (a ^ (N - k) * g k)
+  have h1 : ∀ N, w * (N ! : ℝ≥0∞)⁻¹
+        * ∑ k ∈ Finset.range (N + 1), (N.choose k : ℝ≥0∞) * (a ^ (N - k) * g k)
       = ∑ p ∈ Finset.antidiagonal N, f p.1 p.2 := by
     intro N
     rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ f, Finset.mul_sum]

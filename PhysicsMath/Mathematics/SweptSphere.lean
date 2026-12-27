@@ -241,7 +241,8 @@ theorem volume_capsule_le {ε ℓ : ℝ} (hε : 0 ≤ ε) (y w : Space3) :
   refine (measure_mono hsub).trans ?_
   rw [hmp.measure_preimage hZ.nullMeasurableSet, ← lintegral_indicator_one hZ,
     lintegral_space3 (measurable_one.indicator hZ)]
-  have h : ∀ h : ℝ, ∫⁻ q : ℝ × ℝ, Z.indicator 1 ![q.1, q.2, h] = I.indicator (fun _ => volume D) h := by
+  have h : ∀ h : ℝ, ∫⁻ q : ℝ × ℝ, Z.indicator 1 ![q.1, q.2, h]
+      = I.indicator (fun _ => volume D) h := by
     intro h
     by_cases hh : h ∈ I
     · rw [indicator_of_mem hh, ← lintegral_indicator_one hD]

@@ -240,6 +240,7 @@ public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.Mathematics.PiSeries
 public import PhysicsMath.Mathematics.PlanarContours
 public import PhysicsMath.Mathematics.PoissonBracket
+public import PhysicsMath.Mathematics.PoissonConfigurations
 public import PhysicsMath.Mathematics.ProductRule
 public import PhysicsMath.Mathematics.ProjectionValuedIntegral
 public import PhysicsMath.Mathematics.ProjectionValuedMeasure
@@ -273,7 +274,9 @@ public import PhysicsMath.Mathematics.SpectralGroup
 public import PhysicsMath.Mathematics.SpectralProjection
 public import PhysicsMath.Mathematics.SpectralTheorem
 public import PhysicsMath.Mathematics.SphereMeasure
+public import PhysicsMath.Mathematics.SphereThree
 public import PhysicsMath.Mathematics.Stone
+public import PhysicsMath.Mathematics.SweptSphere
 public import PhysicsMath.Mathematics.TransportDistance
 public import PhysicsMath.Mathematics.TwoLevelHeat
 public import PhysicsMath.Mathematics.UniformAverage
@@ -553,6 +556,18 @@ public import PhysicsMath.StatisticalMechanics.LinearResponse.Kubo
 public import PhysicsMath.StatisticalMechanics.LinearResponse.Onsager
 public import PhysicsMath.StatisticalMechanics.LinearResponse.Postulates
 public import PhysicsMath.StatisticalMechanics.LinearResponse.StaticResponse
+public import PhysicsMath.StatisticalMechanics.LorentzGas.BackwardEquation
+public import PhysicsMath.StatisticalMechanics.LorentzGas.Convergence
+public import PhysicsMath.StatisticalMechanics.LorentzGas.Densities
+public import PhysicsMath.StatisticalMechanics.LorentzGas.Examples.HeadOnCollision
+public import PhysicsMath.StatisticalMechanics.LorentzGas.Genericity
+public import PhysicsMath.StatisticalMechanics.LorentzGas.GoodPaths
+public import PhysicsMath.StatisticalMechanics.LorentzGas.Irreversibility
+public import PhysicsMath.StatisticalMechanics.LorentzGas.Isotropy
+public import PhysicsMath.StatisticalMechanics.LorentzGas.Motion
+public import PhysicsMath.StatisticalMechanics.LorentzGas.Path
+public import PhysicsMath.StatisticalMechanics.LorentzGas.Postulates
+public import PhysicsMath.StatisticalMechanics.LorentzGas.RandomFlight
 public import PhysicsMath.StatisticalMechanics.MeanField.Basic
 public import PhysicsMath.StatisticalMechanics.MeanField.Conservation
 public import PhysicsMath.StatisticalMechanics.MeanField.Density

@@ -8,9 +8,9 @@ public import PhysicsMath.StatisticalMechanics.LorentzGas.GoodPaths
 
 For point spheres (`ε = 0`, the centres are the collision points) a collision sequence is good
 unless a collision point lies on a part of the path that does not lead to it or leave it. After a
-reflection the direction of the velocity has a density on the sphere (`ae_reflect_dotProduct_ne_zero`),
-so this happens with measure zero. A sequence that is good for point spheres is good for all small
-radii.
+reflection the direction of the velocity has a density on the sphere
+(`ae_reflect_dotProduct_ne_zero`), so this happens with measure zero. A sequence that is good for
+point spheres is good for all small radii.
 
 ## Physical assumptions
 Those of `Postulates.lean`: a particle among fixed hard spheres (`IsBilliardMotion`).
@@ -294,7 +294,8 @@ theorem ae_isGoodPath_zero (n : ℕ) (y : Space3) {w : Space3} (hw : w ≠ 0) (T
       | succ k =>
         have hmeas : MeasurableSet {q : Collisions (k + 1) |
             (∀ i, centres 0 (k + 1) q P u i ≠ P) → AvoidsLater 0 (k + 1) q P u (T - s) P} := by
-          have h1 : MeasurableSet {q : Collisions (k + 1) | ∀ i, centres 0 (k + 1) q P u i ≠ P} := by
+          have h1 : MeasurableSet
+              {q : Collisions (k + 1) | ∀ i, centres 0 (k + 1) q P u i ≠ P} := by
             have : {q : Collisions (k + 1) | ∀ i, centres 0 (k + 1) q P u i ≠ P}
                 = ⋂ i, {q | centres 0 (k + 1) q P u i = P}ᶜ := by
               ext q

@@ -115,7 +115,8 @@ theorem gain_eq_velocityAverage (hlam : 0 ≤ lam) (hg : Continuous g) (hgB : �
     conv_rhs => rw [← velocityAverage_const B w]
     unfold velocityAverage
     rw [integral_add (integrable_sphereMeasure (g := fun m => g (radius w • m))
-      (hg.comp (by fun_prop : Continuous fun m : Space3 => radius w • m))) (integrable_const B), mul_add]
+      (hg.comp (by fun_prop : Continuous fun m : Space3 => radius w • m)))
+      (integrable_const B), mul_add]
   rw [hgain, hconst, havg, mul_add] at h1
   exact add_right_cancel h1
 

@@ -193,7 +193,8 @@ theorem measurableSet_isGoodPath {α : Type*} [MeasurableSpace α] (ε : ℝ) (n
       have : {x | ∀ i, SegmentClear ε (y x) ((p x 0).1 • w x)
             (centres ε n (Fin.tail (p x)) (y x + (p x 0).1 • w x) (reflect (p x 0).2 (w x)) i)}
           = ⋂ i, {x | SegmentClear ε (y x) ((p x 0).1 • w x)
-            (centres ε n (Fin.tail (p x)) (y x + (p x 0).1 • w x) (reflect (p x 0).2 (w x)) i)} := by
+            (centres ε n (Fin.tail (p x)) (y x + (p x 0).1 • w x)
+              (reflect (p x 0).2 (w x)) i)} := by
         ext x
         simp
       rw [this]
