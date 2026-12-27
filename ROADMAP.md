@@ -49,7 +49,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Ising model: continuity of the magnetization at the critical temperature in three dimensions, exact critical temperature in two | later | infrared bound; duality |
 | Gibbs measures on the infinite lattice | later | |
 | Brownian motion on a line: Langevin equation, Einstein's relation, diffusion as the limit of random walks | done | |
-| Fokker–Planck equation from the Langevin equation, in a potential and in three dimensions; limit of strong friction | in progress | Itô's formula in the mean, for additive noise |
+| Fokker–Planck equation from the Langevin equation, in a potential and in any dimension; limit of strong friction | done | |
+| Convergence to equilibrium, escape over barriers (Kramers' rate), noise that depends on the state | later | Itô's integral, spectral gaps |
 | Linear response: Kubo formula, fluctuation–dissipation theorem, Onsager reciprocity (finite dimension) | done | |
 | Linear response of infinite systems, transport coefficients | later | infinite-volume limits, KMS states |
 | Lattice vibrations and the heat capacity of solids, also without periodicity (one displacement component per site) | done | |
