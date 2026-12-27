@@ -1,0 +1,352 @@
+module
+
+public import PhysicsMath.ClassicalMechanics.Scattering.HyperbolicMotion
+
+/-!
+# Every unbound motion is hyperbolic
+
+A motion in the potential `-k/‖x‖` with `k ≠ 0`, positive energy `E` and nonzero angular momentum
+is, on every open interval of times, one of the hyperbolic motions of
+`Scattering/HyperbolicMotion.lean` with the semi-axis `a = |k|/(2E)`: the position and velocity at
+one time determine `e`, `P`, `Q` and the time of closest approach, and solutions of
+`m x'' = -k x/‖x‖³` are determined by their position and velocity at one time.
+
+## Physical assumptions
+- The principle of stationary action on an open set of times, `IsStationaryOn` (from
+  `Lagrangian/Postulates.lean`).
+
+The system itself is an input: a particle of mass `m` in the potential `-k/‖x‖`.
+
+## Main results
+- `exists_hyperbola_state`: a state of positive energy and nonzero angular momentum is a state of
+  a hyperbolic motion
+- `exists_eqOn_hyperbolicPosition`: every unbound orbit is a hyperbolic motion
+
+## References
+- L. D. Landau, E. M. Lifshitz, *Mechanics*, §15
+-/
+
+@[expose] public section
+
+open Real Set
+open scoped InnerProductSpace
+
+namespace PhysicsMath.ClassicalMechanics.Scattering
+
+open Newtonian Lagrangian Kepler
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- The sign `σ = -sign k` of the potential energy `-k/‖x‖`: `1` for repulsion (`k < 0`) and `-1`
+for attraction. -/
+noncomputable def potentialSign (k : ℝ) : ℝ := if k < 0 then 1 else -1
+
+theorem potentialSign_eq (k : ℝ) : potentialSign k = 1 ∨ potentialSign k = -1 := by
+  unfold potentialSign
+  split_ifs <;> simp
+
+/-- `-σ k = |k|`. -/
+theorem neg_potentialSign_mul (k : ℝ) : -potentialSign k * k = |k| := by
+  unfold potentialSign
+  split_ifs with h
+  · rw [abs_of_neg h]
+    ring
+  · rw [abs_of_nonneg (not_lt.1 h)]
+    ring
+
+/-- **Matching a hyperbola to initial conditions**: a state of positive energy with nonzero angular
+momentum is the state of a hyperbolic motion at the time `t₁`. -/
+theorem exists_hyperbola_state {m k : ℝ} (hm : 0 < m) (hk : k ≠ 0) {x v : E} (hx : x ≠ 0)
+    (hE : 0 < energy m k x v) (hℓ : angularMomentumNorm m x v ≠ 0) (t₁ : ℝ) :
+    ∃ (e ω t₀ : ℝ) (P Q : E),
+      IsHyperbolaData (|k| / (2 * energy m k x v)) e (potentialSign k) ω P Q
+      ∧ ω ^ 2 * (|k| / (2 * energy m k x v)) ^ 3 = -potentialSign k * k / m
+      ∧ hyperbolicPosition (|k| / (2 * energy m k x v)) e (potentialSign k) ω t₀ P Q t₁ = x
+      ∧ hyperbolicVelocity (|k| / (2 * energy m k x v)) e (potentialSign k) ω t₀ P Q t₁ = v := by
+  set σ := potentialSign k with hσdef
+  have hσ : σ = 1 ∨ σ = -1 := potentialSign_eq k
+  have hσ2 : σ ^ 2 = 1 := by rcases hσ with h | h <;> rw [h] <;> norm_num
+  have hσ0 : σ ≠ 0 := by rcases hσ with h | h <;> rw [h] <;> norm_num
+  have hσ1 : |σ| ≤ 1 := by rcases hσ with h | h <;> rw [h] <;> norm_num
+  have hσk : -σ * k = |k| := neg_potentialSign_mul k
+  have hkσ : k = -σ * |k| := by
+    rw [← hσk]
+    linear_combination (-k) * hσ2
+  set a := |k| / (2 * energy m k x v) with ha
+  set ev := eccentricityVector m k x v with hev
+  set e := ‖ev‖ with he
+  set D := arealSq x v with hDdef
+  have hD : 0 < D := by
+    refine (arealSq_nonneg x v).lt_of_ne fun h => hℓ ?_
+    rw [angularMomentumNorm, ← h, sqrt_zero, mul_zero]
+  have hk0 : 0 < |k| := abs_pos.2 hk
+  have ha0 : 0 < a := div_pos hk0 (by linarith)
+  have hr : 0 < ‖x‖ := norm_pos_iff.2 hx
+  have hecc := norm_eccentricityVector_sq (v := v) hm hk hx
+  rw [← hev, ← he, angularMomentumNorm_sq, ← hDdef] at hecc
+  have he1 : 1 < e := by
+    have h : 0 < 2 * energy m k x v * (m ^ 2 * D) / (m * k ^ 2) :=
+      div_pos (mul_pos (by linarith) (mul_pos (pow_pos hm 2) hD)) (mul_pos hm (by positivity))
+    have h1 : 1 ^ 2 < e ^ 2 := by rw [hecc]; linarith
+    exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) h1
+  have he0 : e ≠ 0 := by positivity
+  -- the direction of the point nearest to the centre
+  set P := (-σ * e⁻¹) • ev with hPdef
+  have hP : ‖P‖ = 1 := by
+    rw [hPdef, norm_smul, ← he, Real.norm_eq_abs, abs_mul, abs_neg, abs_inv,
+      abs_of_nonneg (show 0 ≤ e from norm_nonneg _)]
+    have : |σ| = 1 := by rcases hσ with h | h <;> rw [h] <;> norm_num
+    rw [this, one_mul, inv_mul_cancel₀ he0]
+  have hevP : ev = (-σ * e) • P := by
+    rw [hPdef, smul_smul]
+    have : -σ * e * (-σ * e⁻¹) = 1 := by
+      field_simp
+      linear_combination hσ2
+    rw [this, one_smul]
+  have hPc : P = (-σ * e⁻¹ * (m / k * ‖v‖ ^ 2 - ‖x‖⁻¹)) • x
+      + (σ * e⁻¹ * (m / k * ⟪x, v⟫_ℝ)) • v := by
+    rw [hPdef, hev, eccentricityVector]
+    module
+  obtain ⟨Q, hQ, hPQ, hxdec, hvdec⟩ := exists_orbit_basis hD hP hPc
+  set c := -σ * e⁻¹ * (m / k * ‖v‖ ^ 2 - ‖x‖⁻¹) with hc
+  set d := σ * e⁻¹ * (m / k * ⟪x, v⟫_ℝ) with hd
+  rw [← hDdef] at hxdec hvdec
+  set α := ⟪x, P⟫_ℝ with hα
+  set β := -d * √D with hβ
+  set γ := ⟪v, P⟫_ℝ with hγ
+  set δ := c * √D with hδ
+  set ω := √(|k| / (m * a ^ 3)) with hω
+  have hω0 : 0 < ω := sqrt_pos.2 (div_pos hk0 (mul_pos hm (pow_pos ha0 3)))
+  have h3 : ω ^ 2 * a ^ 3 = -σ * k / m := by
+    rw [hσk, hω, sq_sqrt (div_pos hk0 (mul_pos hm (pow_pos ha0 3))).le]
+    have := ha0.ne'
+    field_simp
+  have hdata : IsHyperbolaData a e σ ω P Q := ⟨ha0, he1, hσ, hω0, hP, hQ, hPQ⟩
+  set b := √(e ^ 2 - 1) with hb
+  have hb2 : b ^ 2 = e ^ 2 - 1 := hdata.sq_sqrt_sq_sub_one
+  have hb0 : 0 < b := hdata.sqrt_sq_sub_one_pos
+  -- the semi-latus rectum is `a (e² - 1)`
+  have hp : m * D / |k| = a * b ^ 2 := by
+    rw [hb2, hecc, ha]
+    have hm' := hm.ne'
+    have hE0 := hE.ne'
+    have hk' := hk0.ne'
+    have hk2 : k ^ 2 = |k| ^ 2 := (sq_abs k).symm
+    rw [hk2]
+    field_simp
+    ring
+  have hmD : m * D = a * b ^ 2 * |k| := by
+    rw [← hp]
+    field_simp
+  have horb : ‖x‖ - σ * e * α = -σ * (a * b ^ 2) := by
+    have h := orbit_eq (v := v) hm hk hx
+    rw [← hev, hevP, real_inner_smul_left, real_inner_comm x P, ← hα, angularMomentumNorm_sq,
+      ← hDdef] at h
+    have h' : m ^ 2 * D / (m * k) = -σ * (a * b ^ 2) := by
+      have h1 : m ^ 2 * D / (m * k) = m * D / k := by
+        have := hm.ne'
+        field_simp
+      rw [h1, div_eq_iff hk, hmD]
+      linear_combination (a * b ^ 2) * hσk.symm
+    rw [h'] at h
+    linear_combination h
+  have hαβ : α ^ 2 + β ^ 2 = ‖x‖ ^ 2 := by
+    have h := hdata.inner_comb α β α β
+    rw [← hxdec, real_inner_self_eq_norm_sq] at h
+    linear_combination -h
+  -- the hyperbolic anomaly
+  set cs := σ * (α / a - e) with hcs
+  set sn := β / (a * b) with hsn
+  have hα' : α = a * (e + σ * cs) := by
+    have ha' := ha0.ne'
+    rw [hcs]
+    field_simp
+    linear_combination (e * a - α) * hσ2
+  have hβ' : β = a * b * sn := by
+    have ha' := ha0.ne'
+    have hb' := hb0.ne'
+    rw [hsn]
+    field_simp
+  have hrc : ‖x‖ = a * (e * cs + σ) := by
+    linear_combination horb + (σ * e) * hα' + (a * e * cs) * hσ2 - σ * a * hb2
+  have hcirc : cs ^ 2 = sn ^ 2 + 1 := by
+    have h : (a * (e * cs + σ)) ^ 2 = (a * (e + σ * cs)) ^ 2 + (a * b * sn) ^ 2 := by
+      rw [← hrc, ← hα', ← hβ', hαβ]
+    have h' : (a * b) ^ 2 * (cs ^ 2 - (sn ^ 2 + 1)) = 0 := by
+      linear_combination h + (a ^ 2 * (cs ^ 2 - 1)) * hb2 + (a ^ 2 * (cs ^ 2 - 1)) * hσ2
+    exact sub_eq_zero.1 ((mul_eq_zero.1 h').resolve_left (by positivity))
+  have hcs0 : 0 < cs := by
+    have h1 : 0 < e * cs + σ := by
+      have : 0 < a * (e * cs + σ) := hrc ▸ hr
+      exact pos_of_mul_pos_right this ha0.le
+    refine lt_of_not_ge fun hle => ?_
+    have h2 : cs ≤ -1 := by nlinarith [sq_nonneg sn]
+    have h3 : e * cs ≤ e * (-1) := mul_le_mul_of_nonneg_left h2 (norm_nonneg _)
+    linarith [le_of_abs_le hσ1]
+  set u := arsinh sn with hu
+  have hsu : sinh u = sn := sinh_arsinh sn
+  have hcu : cosh u = cs := by
+    rw [hu, cosh_arsinh, add_comm, ← hcirc, sqrt_sq hcs0.le]
+  set t₀ := t₁ - (e * sinh u + σ * u) / ω with ht₀
+  have huA : hyperbolicAnomaly e σ (ω * (t₁ - t₀)) = u := by
+    refine hyperbolicAnomaly_eq he1 hσ1 ?_
+    rw [ht₀, sub_sub_cancel, mul_div_cancel₀ _ hω0.ne']
+  have hden : e * cs + σ ≠ 0 := by
+    rw [← hcu]
+    exact (hdata.denom_pos u).ne'
+  -- the components of the velocity
+  have hsD : √D = b * a ^ 2 * ω := by
+    have h : D = (b * a ^ 2 * ω) ^ 2 := by
+      have h' : D = a * b ^ 2 * |k| / m := by
+        rw [← hmD]
+        have hm' := hm.ne'
+        field_simp
+      have h3' : ω ^ 2 * a ^ 3 = |k| / m := by rw [h3, hσk]
+      rw [h']
+      linear_combination (-(a * b ^ 2)) * h3'
+    rw [h, sqrt_sq (by positivity)]
+  have hevP' : ⟪ev, P⟫_ℝ = -σ * e := by
+    rw [hevP, real_inner_smul_left, real_inner_self_eq_norm_sq, hP, one_pow, mul_one]
+  have hevQ : ⟪ev, Q⟫_ℝ = 0 := by
+    rw [hevP, real_inner_smul_left, hPQ, mul_zero]
+  have hcomb : ‖v‖ ^ 2 • x - ⟪x, v⟫_ℝ • v = (√D * δ) • P + (-(√D * γ)) • Q := by
+    have hC : ‖v‖ ^ 2 = γ ^ 2 + δ ^ 2 := by
+      rw [← real_inner_self_eq_norm_sq]
+      conv_lhs => rw [hvdec]
+      rw [hdata.inner_comb]
+      ring
+    have hB : ⟪x, v⟫_ℝ = α * γ + β * δ := by
+      conv_lhs => rw [hxdec, hvdec]
+      rw [hdata.inner_comb]
+    have hh : √D = α * δ - β * γ := by
+      have h1 : c * α + d * γ = 1 := by
+        have h : ⟪P, P⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, hP, one_pow]
+        conv_lhs at h => arg 2; rw [hPc]
+        rw [inner_add_left, real_inner_smul_left, real_inner_smul_left] at h
+        exact h
+      rw [hδ, hβ]
+      linear_combination -(√D) * h1
+    rw [hC, hB]
+    conv_lhs => rw [hxdec, hvdec]
+    rw [hh]
+    module
+  have hev'' : ev = (m / k * (√D * δ) - ‖x‖⁻¹ * α) • P
+      + (m / k * -(√D * γ) - ‖x‖⁻¹ * β) • Q := by
+    have hev' : ev = (m / k) • ((√D * δ) • P + (-(√D * γ)) • Q) - ‖x‖⁻¹ • (α • P + β • Q) := by
+      rw [← hcomb, ← hxdec]
+      rfl
+    rw [hev']
+    module
+  have hδ' : m / k * (√D * δ) - α / ‖x‖ = -σ * e := by
+    have h := hdata.inner_comb (m / k * (√D * δ) - ‖x‖⁻¹ * α)
+      (m / k * -(√D * γ) - ‖x‖⁻¹ * β) 1 0
+    rw [one_smul, zero_smul, add_zero, mul_one, mul_zero, add_zero, ← hev'', hevP'] at h
+    rw [h]
+    ring
+  have hγ' : m / k * -(√D * γ) - β / ‖x‖ = 0 := by
+    have h := hdata.inner_comb (m / k * (√D * δ) - ‖x‖⁻¹ * α)
+      (m / k * -(√D * γ) - ‖x‖⁻¹ * β) 0 1
+    rw [one_smul, zero_smul, zero_add, mul_one, mul_zero, zero_add, ← hev'', hevQ] at h
+    rw [h]
+    ring
+  clear_value a ω b α β γ δ cs sn u
+  have hmk : m / k = -σ / (ω ^ 2 * a ^ 3) := by
+    have hm' := hm.ne'
+    have hω' := hω0.ne'
+    have ha' := ha0.ne'
+    have hk3 : k = -σ * m * (ω ^ 2 * a ^ 3) := by
+      rw [h3]
+      field_simp
+      linear_combination -hσ2
+    conv_lhs => rw [hk3]
+    field_simp
+    linear_combination hσ2
+  have hγ'' : γ = a * ω / (e * cs + σ) * (σ * sn) := by
+    have hm' := hm.ne'
+    have hω' := hω0.ne'
+    have ha' := ha0.ne'
+    have hb' := hb0.ne'
+    have h := hγ'
+    rw [hsD, hβ', hrc, hmk] at h
+    have h' : σ * b * γ / (ω * a) = b * sn / (e * cs + σ) := by
+      have e1 : -σ / (ω ^ 2 * a ^ 3) * -(b * a ^ 2 * ω * γ) = σ * b * γ / (ω * a) := by
+        field_simp
+      have e2 : a * b * sn / (a * (e * cs + σ)) = b * sn / (e * cs + σ) := by
+        field_simp
+      rw [e1, e2] at h
+      linear_combination h
+    have h'' : σ * γ = a * ω * sn / (e * cs + σ) := by
+      have h4 := congrArg (fun y => y * (ω * a) / b) h'
+      have e1 : σ * b * γ / (ω * a) * (ω * a) / b = σ * γ := by field_simp
+      have e2 : b * sn / (e * cs + σ) * (ω * a) / b = a * ω * sn / (e * cs + σ) := by field_simp
+      simpa only [e1, e2] using h4
+    calc γ = σ * (σ * γ) := by linear_combination (-γ) * hσ2
+      _ = a * ω / (e * cs + σ) * (σ * sn) := by rw [h'']; ring
+  have hδ'' : δ = a * ω / (e * cs + σ) * (b * cs) := by
+    have hm' := hm.ne'
+    have hω' := hω0.ne'
+    have ha' := ha0.ne'
+    have hb' := hb0.ne'
+    have h := hδ'
+    rw [hsD, hα', hrc, hmk] at h
+    have h' : -σ * b * δ / (ω * a) = -(σ * cs * b ^ 2) / (e * cs + σ) := by
+      have e1 : -σ / (ω ^ 2 * a ^ 3) * (b * a ^ 2 * ω * δ) = -σ * b * δ / (ω * a) := by
+        field_simp
+      have e2 : a * (e + σ * cs) / (a * (e * cs + σ)) - σ * e
+          = -(σ * cs * b ^ 2) / (e * cs + σ) := by
+        rw [eq_div_iff hden, sub_mul, div_mul_eq_mul_div, mul_assoc a (e + σ * cs),
+          mul_div_mul_left _ _ ha', mul_div_assoc, div_self hden, mul_one, hb2]
+        linear_combination (-e) * hσ2
+      rw [e1] at h
+      rw [← e2]
+      linear_combination h
+    have h'' := congrArg (fun y => y * (-σ) * (ω * a) / b) h'
+    have e1 : -σ * b * δ / (ω * a) * (-σ) * (ω * a) / b = σ ^ 2 * δ := by field_simp
+    have e2 : -(σ * cs * b ^ 2) / (e * cs + σ) * (-σ) * (ω * a) / b
+        = σ ^ 2 * (a * ω / (e * cs + σ) * (b * cs)) := by field_simp
+    simp only [e1, e2, hσ2, one_mul] at h''
+    exact h''
+  refine ⟨e, ω, t₀, P, Q, hdata, h3, ?_, ?_⟩
+  · rw [hyperbolicPosition, huA, hcu, hsu, ← hb, ← hα', ← hβ', ← hxdec]
+  · rw [hyperbolicVelocity, huA, hcu, hsu, ← hb]
+    conv_rhs => rw [hvdec, hγ'', hδ'']
+    module
+
+variable [CompleteSpace E] {m k : ℝ} {hm : 0 < m} {x : ℝ → E} {s : Set ℝ} {t₁ : ℝ}
+
+/-- **Every unbound orbit is hyperbolic**: a stationary path with positive energy `E` and nonzero
+angular momentum at one time `t₁` of an open interval `s` agrees on `s` with a hyperbolic motion
+with the semi-axis `a = |k|/(2E)` and `ω² a³ = -σ k/m = |k|/m`. -/
+theorem exists_eqOn_hyperbolicPosition (hk : k ≠ 0)
+    (hx : IsStationaryOn (keplerLagrangian E m k hm) s x) (hs : IsPreconnected s) (h₁ : t₁ ∈ s)
+    (hE : 0 < energy m k (x t₁) (deriv x t₁))
+    (hℓ : angularMomentumNorm m (x t₁) (deriv x t₁) ≠ 0) :
+    ∃ (e ω t₀ : ℝ) (P Q : E),
+      IsHyperbolaData (|k| / (2 * energy m k (x t₁) (deriv x t₁))) e (potentialSign k) ω P Q
+      ∧ ω ^ 2 * (|k| / (2 * energy m k (x t₁) (deriv x t₁))) ^ 3 = -potentialSign k * k / m
+      ∧ EqOn x (hyperbolicPosition (|k| / (2 * energy m k (x t₁) (deriv x t₁))) e
+          (potentialSign k) ω t₀ P Q) s := by
+  set a := |k| / (2 * energy m k (x t₁) (deriv x t₁)) with ha
+  set σ := potentialSign k with hσ
+  obtain ⟨e, ω, t₀, P, Q, hdata, h3, hpos, hvel⟩ :=
+    exists_hyperbola_state hm hk (newton_kepler hx h₁).1 hE hℓ t₁
+  rw [← ha, ← hσ] at hdata h3 hpos hvel
+  refine ⟨e, ω, t₀, P, Q, hdata, h3, ?_⟩
+  have h := eqOn_of_hasDerivAt (U := {y : E × E | y.1 ≠ 0})
+    (f := fun y => (y.2, -((k / m) / ‖y.1‖ ^ 3) • y.1))
+    (isOpen_ne.preimage continuous_fst) (contDiffOn_inverseSquare (k / m))
+    (y := fun t => (x t, deriv x t))
+    (z := fun t => (hyperbolicPosition a e σ ω t₀ P Q t, hyperbolicVelocity a e σ ω t₀ P Q t))
+    hx.isOpen hs (fun t ht => ?_) (fun t _ => ?_) h₁ (by simp only [hpos, hvel])
+  · exact fun t ht => congrArg Prod.fst (h ht)
+  · obtain ⟨h0, hd, hdd, hacc⟩ := newton_kepler hx ht
+    refine ⟨h0, hd.prodMk (hdd.congr_deriv ?_)⟩
+    rw [hacc, div_div]
+  · refine ⟨hdata.hyperbolicPosition_ne_zero t, (hdata.hasDerivAt_hyperbolicPosition t).prodMk
+      ((hdata.hasDerivAt_hyperbolicVelocity t).congr_deriv ?_)⟩
+    have h : σ * ω ^ 2 * a ^ 3 = -(k / m) := by
+      rw [mul_assoc, h3]
+      linear_combination (-k / m) * hdata.sigma_sq
+    rw [h, neg_div]
+
+end PhysicsMath.ClassicalMechanics.Scattering
