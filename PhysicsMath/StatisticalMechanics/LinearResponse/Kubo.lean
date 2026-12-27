@@ -356,6 +356,19 @@ theorem responseFunction_smul_right (ρ : DensityOperator H) (B X : H →L[ℂ] 
   rw [h, mul_smul_comm, tr_smul]
   ring
 
+omit [FiniteDimensional ℂ H] in
+theorem responseFunction_add_right (ρ : DensityOperator H) (B X Y : H →L[ℂ] H) (t : ℝ) :
+    responseFunction ħ H₀ ρ B (X + Y) t
+      = responseFunction ħ H₀ ρ B X t + responseFunction ħ H₀ ρ B Y t := by
+  rw [responseFunction, responseFunction, responseFunction, ← Complex.add_re, ← mul_add]
+  congr 2
+  have h : ⁅freeEvolution ħ H₀ t B, X + Y⁆
+      = ⁅freeEvolution ħ H₀ t B, X⁆ + ⁅freeEvolution ħ H₀ t B, Y⁆ := by
+    simp only [Ring.lie_def, mul_add, add_mul]
+    abel
+  rw [h]
+  simp [tr, mul_add]
+
 /-- **Kubo's formula with an explicit error**:
 `|⟨B⟩(t) - ⟨B⟩ - ε ∫₀ᵗ χ_BA(t - s) f(s) ds| ≤ 2 ‖B‖ ‖A‖² (∫₀ᵗ |f|)² ε² / ħ²`. -/
 theorem kubo_estimate {ρ₀ : DensityOperator H} (hρ₀ : Commute ρ₀.op (H₀ : H →L[ℂ] H))

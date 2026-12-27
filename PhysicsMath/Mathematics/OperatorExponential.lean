@@ -106,4 +106,12 @@ theorem hasDerivAt_of_abs_sub_le_sq {g : ℝ → ℝ} {L K : ℝ}
     (Asymptotics.isLittleO_pow_sub_sub (0 : ℝ) one_lt_two)
   simpa [sq_abs] using h ε
 
+/-- The same when the bound holds near `0` only. -/
+theorem hasDerivAt_of_eventually_abs_sub_le_sq {g : ℝ → ℝ} {L K : ℝ}
+    (h : ∀ᶠ ε in 𝓝 0, |g ε - g 0 - ε * L| ≤ K * ε ^ 2) : HasDerivAt g L 0 := by
+  rw [hasDerivAt_iff_isLittleO]
+  refine (Asymptotics.IsBigO.of_bound K (h.mono fun ε hε => ?_)).trans_isLittleO
+    (Asymptotics.isLittleO_pow_sub_sub (0 : ℝ) one_lt_two)
+  simpa [sq_abs] using hε
+
 end PhysicsMath.Mathematics

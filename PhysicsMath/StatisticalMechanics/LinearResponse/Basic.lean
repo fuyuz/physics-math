@@ -217,6 +217,21 @@ theorem continuous_responseFunction (ρ : DensityOperator H) (B A : H →L[ℂ] 
   simp only [Ring.lie_def]
   fun_prop
 
+/-- The response function of a finite system is bounded: `|χ_BA(t)| ≤ 2 ‖A‖ ‖B‖ / |ħ|`. -/
+theorem abs_responseFunction_le (ħ : ℝ) (H₀ : Observable H) (ρ : DensityOperator H)
+    (B A : H →L[ℂ] H) (t : ℝ) :
+    |responseFunction ħ H₀ ρ B A t| ≤ 2 * ‖A‖ * ‖B‖ / |ħ| := by
+  refine (Complex.abs_re_le_norm _).trans ?_
+  rw [norm_mul, norm_div, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs, one_div,
+    inv_mul_eq_div]
+  refine div_le_div_of_nonneg_right ((norm_tr_densityOperator_mul_le _ _).trans ?_) (abs_nonneg _)
+  rw [Ring.lie_def]
+  refine (norm_sub_le _ _).trans ?_
+  have h1 := norm_mul_le (freeEvolution ħ H₀ t B) A
+  have h2 := norm_mul_le A (freeEvolution ħ H₀ t B)
+  rw [norm_freeEvolution] at h1 h2
+  nlinarith
+
 /-! ### Matrix elements in the energy basis -/
 
 /-- The matrix element `⟨m|X|n⟩` in the energy basis of `H₀`. -/
