@@ -3,7 +3,6 @@ module
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import PhysicsMath.StatisticalMechanics.IsingModel.Dimension
-public import PhysicsMath.StatisticalMechanics.IsingModel.Examples.Chain
 public import PhysicsMath.StatisticalMechanics.IsingModel.HighTemperature
 public import PhysicsMath.StatisticalMechanics.IsingModel.Peierls
 
