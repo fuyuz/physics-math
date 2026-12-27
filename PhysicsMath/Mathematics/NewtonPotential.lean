@@ -228,7 +228,8 @@ theorem integral_regKernel_mul_laplacian (hψ : ContDiff ℝ 2 ψ) (hψs : HasCo
   have hdψ : ∀ i, ContDiff ℝ 1 (partialDeriv i ψ) := fun i => contDiff_partialDeriv (n := 1) hψ
   have hdG : ∀ i, ContDiff ℝ 1 (partialDeriv i (regKernel ε)) := fun i =>
     contDiff_partialDeriv (n := 1) hG
-  have hdψs : ∀ i, HasCompactSupport (partialDeriv i ψ) := fun i => hasCompactSupport_partialDeriv hψs
+  have hdψs : ∀ i, HasCompactSupport (partialDeriv i ψ) := fun i =>
+    hasCompactSupport_partialDeriv hψs
   have hi1 : ∀ i, Integrable fun x => regKernel ε x * partialDeriv i (partialDeriv i ψ) x :=
     fun i => integrable_mul_of_hasCompactSupport hG.continuous
       (continuous_partialDeriv (hdψ i)) (hasCompactSupport_partialDeriv (hdψs i))
