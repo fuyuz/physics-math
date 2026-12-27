@@ -48,6 +48,11 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Brownian motion: diffusion, Langevin and Fokker–Planck equations, Einstein relation | in progress | |
 | Linear response: Kubo formula, fluctuation–dissipation theorem, Onsager reciprocity (finite dimension) | in progress | |
 | Lattice vibrations and the heat capacity of solids, also without periodicity | in progress | |
+| Balance laws of continuum mechanics from Newton's equations for many particles, for averaged fields | next | |
+| Linear elasticity as the continuum limit of a lattice of masses and springs | next | |
+| Vlasov equation as the mean-field limit of Newton's equations | later | distances between measures |
+| Boltzmann equation as a postulate: collision invariants, H-theorem, Euler's equations for its moments, viscosity to first order | later | |
+| Boltzmann equation from the dynamics of hard spheres for short times (Lanford's theorem) | later | flow of hard spheres, hierarchy of correlation functions |
 | Electrons in quasicrystals: the Cantor spectrum of the Fibonacci Hamiltonian | later | spectral theory of infinite systems |
 | Bose–Einstein condensation, other lattice models | later | infinite-volume limits |
 
@@ -70,6 +75,7 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 - **Interacting quantum fields in four dimensions.** In autumn 2026 a construction of pure Yang–Mills theory with a Lean proof, produced by OpenAI, was published. The working group that examined it states that it [proves existence according to the standard problem statements](https://www.kitp.ucsb.edu/sites/default/files/3rd-Statement-About-Quantum-YangMills-Theory_Nov-9.pdf). A [status report of 30 November 2026](https://ncatlab.org/nlab/files/YM-Mass-Gap-Status_2026-11-30.pdf) lists as not shown: a mass gap, uniqueness of the infinite-volume limit, and independence of the choices made in the construction. A proof of our own would be a very large project of its own.
 - **The full Standard Model as a quantum theory.** Its classical Lagrangian density and the cancellation of its anomalies are within reach. We do not rely on any claim that the interacting quantum theory has been constructed.
 - **An exact solution of the three-dimensional Ising model.** That it has a phase transition is proved here; a closed formula for its free energy is not known. A [preprint of 18 December 2026](https://arxiv.org/abs/2612.31314) claims a solution in a weaker sense, a convergent series whose coefficients are given by finite computations, with a Lean formalization. We have not checked it and have found no independent verification.
+- **The Navier–Stokes equations from Newton's equations.** For a dilute gas of hard spheres a [proof was published in 2025](https://arxiv.org/abs/2503.01800); it combines the [Boltzmann equation for long times](https://arxiv.org/abs/2408.07818) with known limits of that equation. It is long, and we know of no formal verification. It does not cover dense fluids such as water. Here the form of the viscous stress stays a postulate of `FluidDynamics/Viscous/`.
 - **Quantum gravity and string theory** as complete theories: open, because there is no agreed definition. Precise parts, such as the laws of black hole mechanics in classical general relativity, are possible.
 - **Smooth solutions of the three-dimensional Navier–Stokes equations for all times**: nothing in this project depends on them. In September 2026 OpenAI published a [proof with a Lean formalization](https://openai.com/index/navier-stokes-solution/) that solutions can break down when a smooth external force acts. A [later paper](https://arxiv.org/abs/2610.08144) disputes that the formalization corresponds to the written proof. As of 27 December 2026 we have found neither an independent verification nor a verified answer for the case without an external force.
 

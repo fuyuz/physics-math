@@ -1,0 +1,59 @@
+# References
+
+Two kinds of literature are recorded in this project.
+
+- **What a definition or proof follows** is cited in the `## References` section at the top of the Lean file. That is the authoritative place; it is not repeated here.
+- **What was consulted to choose goals and to judge the state of a question** is listed below, with how far it was read. An entry here is not an endorsement, and nothing in the Lean code depends on it: every theorem is proved from Mathlib and the postulates of its theory.
+
+"Summary" means that only an abstract, a search result or a report about the text was read. Check the original before relying on such an entry.
+
+## Textbooks used throughout
+
+- L. D. Landau, E. M. Lifshitz, *Course of Theoretical Physics*: *Mechanics*, *The Classical Theory of Fields*, *Quantum Mechanics*, *Statistical Physics*, *Fluid Mechanics*, *Theory of Elasticity*
+- J. D. Jackson, *Classical Electrodynamics*
+- J. J. Sakurai, *Modern Quantum Mechanics*
+- J. von Neumann, *Mathematical Foundations of Quantum Mechanics*
+- M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*
+- H. B. Callen, *Thermodynamics and an Introduction to Thermostatistics*
+- R. M. Wald, *General Relativity*
+- M. Reed, B. Simon, *Methods of Modern Mathematical Physics*
+- S. Friedli, Y. Velenik, *Statistical Mechanics of Lattice Systems*
+
+## Consulted for planning
+
+### Ising model
+
+| Source | Used for | Read |
+|---|---|---|
+| J. Li, Y. Li, Y. Qi, H.-Y. Sun, *An exact solution to the three-dimensional Ising model: the arithmetic construction*, [arXiv:2612.31314](https://arxiv.org/abs/2612.31314) (2026) | Status of exact solutions in three dimensions. Claims a convergent series, with a Lean formalization; not checked by us | in part, 27 Dec 2026 |
+| H. Duminil-Copin, V. Tassion, *A new proof of the sharpness of the phase transition for Bernoulli percolation and the Ising model*, [arXiv:1502.03050](https://arxiv.org/abs/1502.03050), Commun. Math. Phys. 343 (2016) | Plan for the decay of correlations up to the critical temperature | summary |
+| H. Duminil-Copin, *Lectures on the Ising and Potts models on the hypercubic lattice*, [arXiv:1707.00520](https://arxiv.org/abs/1707.00520) | The same | summary |
+
+Another Lean 4 project on the Ising model exists ([project page](https://phasetr.github.io/ising-model/)). Its code was neither read nor used.
+
+### Quasicrystals and fractal spectra
+
+| Source | Used for | Read |
+|---|---|---|
+| R. O. Vallejos, R. S. Mendes, L. R. da Silva, C. Tsallis, *Connection between energy-spectrum self-similarity and specific heat log-periodicity*, [arXiv:cond-mat/9803265](https://arxiv.org/abs/cond-mat/9803265) | Heat capacity of a Cantor set spectrum | summary |
+| R. O. Vallejos, C. Anteneodo, *Thermodynamical fingerprints of fractal spectra*, [arXiv:cond-mat/9803294](https://arxiv.org/abs/cond-mat/9803294) | The same; the mean over a period is the dimension of the set | summary |
+| C. G. Bezerra, E. L. Albuquerque, A. M. Mariz, L. R. da Silva, C. Tsallis, *Spin wave specific heat in quasiperiodic Fibonacci structures*, [arXiv:cond-mat/0102046](https://arxiv.org/abs/cond-mat/0102046) | The same for spin waves | summary |
+| M. Baggioli, M. Landry, *Effective Field Theory for Quasicrystals and Phasons Dynamics*, [arXiv:2008.05339](https://arxiv.org/abs/2008.05339), SciPost Phys. 9, 062 (2020) | What the harmonic lattice model leaves out: phasons | summary |
+| A. Sütő, *Singular continuous spectrum on a Cantor set of zero Lebesgue measure for the Fibonacci Hamiltonian*, [J. Stat. Phys. 56 (1989)](https://link.springer.com/doi/10.1007/BF01044450) | Possible later goal | summary |
+| D. Damanik, A. Gorodetski, W. Yessen, *The Fibonacci Hamiltonian*, [arXiv:1403.7823](https://arxiv.org/abs/1403.7823), Invent. Math. 206 (2016) | The same | summary |
+
+### From particles to continuum equations
+
+| Source | Used for | Read |
+|---|---|---|
+| I. Gallagher, L. Saint-Raymond, B. Texier, *From Newton to Boltzmann: hard spheres and short-range potentials*, [arXiv:1208.5753](https://arxiv.org/abs/1208.5753) | Lanford's theorem: the Boltzmann equation for short times | summary |
+| Y. Deng, Z. Hani, X. Ma, *Long time derivation of the Boltzmann equation from hard sphere dynamics*, [arXiv:2408.07818](https://arxiv.org/abs/2408.07818) | The same for as long as the Boltzmann equation has a regular solution | summary |
+| Y. Deng, Z. Hani, X. Ma, *Hilbert's sixth problem: derivation of fluid equations via Boltzmann's kinetic theory*, [arXiv:2503.01800](https://arxiv.org/abs/2503.01800) | Fluid equations from hard spheres | summary |
+| T. Bodineau, I. Gallagher, L. Saint-Raymond, S. Simonella, *Derivation of the Boltzmann equation from hard-sphere dynamics (after Y. Deng, Z. Hani, and X. Ma)*, [arXiv:2602.04407](https://arxiv.org/abs/2602.04407), Séminaire Bourbaki, exposé 1247 (January 2026) | Independent account of these results | summary |
+| S. Gao, *Comment on "Hilbert's Sixth Problem: Derivation of Fluid Equations via Boltzmann's Kinetic Theory" by Deng, Hani, and Ma*, [arXiv:2504.06297](https://arxiv.org/abs/2504.06297) | Objection: the dilute limit does not describe dense fluids | summary |
+| W. E, P. Ming, *Cauchy–Born rule and the stability of crystalline solids: dynamic problems*, [Acta Math. Appl. Sin. 23 (2007)](https://doi.org/10.1007/s10255-007-0393) | Nonlinear elastic waves from the dynamics of a lattice | summary |
+| J. Braun, *Connecting atomistic and continuous models of elastodynamics*, [arXiv:1606.01723](https://arxiv.org/abs/1606.01723) | The same with boundary values and for long times | summary |
+
+### Problems beyond the present reach
+
+The sources on Yang–Mills theory and the Navier–Stokes equations are linked where they are discussed, in [`ROADMAP.md`](ROADMAP.md).

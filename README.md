@@ -20,7 +20,7 @@ With [mise](https://mise.jdx.dev), the same steps are `mise run setup` and `mise
 - **Physical laws are never `axiom`s.** They are fields of a `structure` or hypotheses of a theorem. The type of each result then shows which laws it depends on, and the assumptions of one theory cannot affect another.
 - **No `sorry` on `main`.** Warnings are errors, so a `sorry` breaks the build. Unfinished proofs stay on branches.
 - **Assumptions must be satisfiable.** Every `structure` that states a law comes with at least one concrete example.
-- **Definitions explain their physical meaning.** Lean only guarantees that conclusions follow from assumptions. Whether a definition describes the physics correctly has to be checked by people, so each file states its assumptions, main results and references.
+- **Definitions explain their physical meaning.** Lean only guarantees that conclusions follow from assumptions. Whether a definition describes the physics correctly has to be checked by people, so each file states its assumptions, main results and references. Literature that was only consulted to choose goals is listed in [`REFERENCES.md`](REFERENCES.md).
 
 ## Postulates
 
