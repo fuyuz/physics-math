@@ -139,3 +139,13 @@ public import PhysicsMath.StatisticalMechanics.Canonical.Gibbs
 public import PhysicsMath.StatisticalMechanics.Canonical.Postulates
 public import PhysicsMath.StatisticalMechanics.Canonical.Temperature
 public import PhysicsMath.StatisticalMechanics.Canonical.Thermodynamics
+public import PhysicsMath.Thermodynamics.HeatEngines.AbsoluteTemperature
+public import PhysicsMath.Thermodynamics.HeatEngines.Basic
+public import PhysicsMath.Thermodynamics.HeatEngines.Carnot
+public import PhysicsMath.Thermodynamics.HeatEngines.ClausiusStatement
+public import PhysicsMath.Thermodynamics.HeatEngines.Examples.Consistency
+public import PhysicsMath.Thermodynamics.HeatEngines.Examples.IdealGas
+public import PhysicsMath.Thermodynamics.HeatEngines.Examples.Independence
+public import PhysicsMath.Thermodynamics.HeatEngines.Postulates
+public import PhysicsMath.Thermodynamics.HeatEngines.ReversibleEngines
+public import PhysicsMath.Thermodynamics.HeatEngines.StateFunctions

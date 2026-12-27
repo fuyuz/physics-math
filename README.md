@@ -36,6 +36,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
 | The postulates of quantum mechanics | Uncertainty relations, spectra, no-signalling, no-cloning, reduced states |
 | Maximum entropy | Canonical distribution, thermodynamic relations |
+| The first law for cycles, Kelvin's statement and reversible engines | Absolute temperature, Carnot's theorem, Clausius' inequality, internal energy, entropy |
 
 1. **Postulates live in `Postulates.lean`.** Each theory states its physical assumptions there, and no other file adds new ones.
 2. **Derive, then demote.** Once an assumption follows from a more basic theory, prove it as a theorem that connects the two.
@@ -89,8 +90,10 @@ PhysicsMath/
 │   └── Special/                     Poincaré transformations, time dilation, twin paradox
 ├── SpaceTime/
 │   └── Minkowski/                   four-vectors, causal structure, Lorentz group
-└── StatisticalMechanics/
-    └── Canonical/                   maximum entropy, canonical distribution, thermodynamics
+├── StatisticalMechanics/
+│   └── Canonical/                   maximum entropy, canonical distribution, thermodynamics
+└── Thermodynamics/
+    └── HeatEngines/                 absolute temperature and entropy from the first and second law
 ```
 
 - **One topic per file.** Definitions, laws, consequences and examples go in separate files. When a file grows too long, split it into a directory of the same name.
