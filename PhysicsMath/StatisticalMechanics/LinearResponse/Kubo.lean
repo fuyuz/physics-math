@@ -267,7 +267,7 @@ theorem abs_expectation_sub_le {ρ₀ : DensityOperator H} (hρ₀ : Commute ρ�
     fun_prop
   -- the expectation value in the interaction picture
   have h1 : tr (ρ t * (B : H →L[ℂ] H)) = tr (ρ₀.op * (star W * C * W)) := by
-    rw [hρ.eq_evolve, h0, tr_evolve_mul (continuous_ham hV)]
+    rw [hρ.eq_evolve, h0, tr_evolve_mul]
     congr 2
     set U := propagator ħ (fun s => H₀ + V s) t
     set X := exp ((Complex.I * t / ħ) • (H₀ : H →L[ℂ] H)) with hX

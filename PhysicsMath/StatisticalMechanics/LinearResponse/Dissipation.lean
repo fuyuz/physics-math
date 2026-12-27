@@ -406,7 +406,7 @@ theorem abs_work_sub_le [Nontrivial H] (hf : Continuous f) {ε : ℝ} {ρ : ℝ 
   have henergy : (tr (ρ T * h)).re = ∑ m, gibbsWeight H₀ β m * ∑ n, energies H₀ n
       * ‖c n m‖ ^ 2 := by
     have h1 : tr (ρ T * h) = tr ((gibbsState H₀ β).op * (star (W T) * (h * W T))) := by
-      rw [hρ.eq_evolve, h0, tr_evolve_mul hρ.continuous_ham]
+      rw [hρ.eq_evolve, h0, tr_evolve_mul]
       congr 2
       set U := propagator ħ (drivenHamiltonian H₀ A f ε) T with hU
       set X := exp ((Complex.I * T / ħ) • h) with hX

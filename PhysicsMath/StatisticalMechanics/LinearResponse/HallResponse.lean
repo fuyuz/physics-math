@@ -1312,7 +1312,7 @@ theorem staticResponse_eq_fderiv (q : ℝ × ℝ) :
 
 /-- **The diverging term does not contribute**: the integral of the static response over the
 Brillouin zone vanishes. -/
-theorem integral_staticResponse (hb : b = (1, 0) ∨ b = (0, 1)) (hc : c = (1, 0) ∨ c = (0, 1)) :
+theorem integral_staticResponse (hb : b = (1, 0) ∨ b = (0, 1)) :
     ∫ x in (0 : ℝ)..2 * π, ∫ y in (0 : ℝ)..2 * π, (staticResponse hH (x, y) b c : ℂ) = 0 := by
   set f := fun q => (hH.filledBand q * matrixDeriv c H q).trace with hf
   have hsm : ∀ q, ContDiffAt ℝ 1 f q := fun q => by
@@ -1340,7 +1340,6 @@ theorem integral_staticResponse (hb : b = (1, 0) ∨ b = (0, 1)) (hc : c = (1, 0
     simp only [hf, h1, h2]
   have hstat : ∀ q, (staticResponse hH q b c : ℂ) = fderiv ℝ f q b := fun q =>
     staticResponse_eq_fderiv hH b c q
-  have _ := hc
   simp only [hstat]
   have hzero : ∀ (d q : ℝ × ℝ), (∀ q, H (q + (2 * π) • d) = H q) →
       ∫ t in (0 : ℝ)..2 * π, fderiv ℝ f (q + t • d) d = 0 := by

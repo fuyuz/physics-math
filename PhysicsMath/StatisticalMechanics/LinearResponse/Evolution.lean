@@ -182,11 +182,11 @@ theorem IsVonNeumannEvolution.eq_evolve [FiniteDimensional ℂ H] {ρ : ℝ → 
         rw [evolve, ← hc]
         simp only [mul_assoc]
 
+omit h in
 /-- Cyclicity: `Tr (U ρ₀ U† B) = Tr (ρ₀ U† B U)`. -/
 theorem tr_evolve_mul [FiniteDimensional ℂ H] (ρ₀ B : H →L[ℂ] H) (t : ℝ) :
     tr (evolve ħ Ham ρ₀ t * B)
       = tr (ρ₀ * (star (propagator ħ Ham t) * B * propagator ħ Ham t)) := by
-  have _ := h
   rw [evolve, mul_assoc, mul_assoc, tr_mul_comm]
   simp only [mul_assoc]
 
@@ -198,7 +198,7 @@ noncomputable def densityEvolve [FiniteDimensional ℂ H] (ρ₀ : DensityOperat
     rw [evolve, ContinuousLinearMap.star_eq_adjoint]
     exact ρ₀.isPositive.conj_adjoint _
   tr_op := by
-    have h1 := tr_evolve_mul (ħ := ħ) h ρ₀.op 1 t
+    have h1 := tr_evolve_mul (ħ := ħ) (Ham := Ham) ρ₀.op 1 t
     rw [mul_one, mul_one, star_propagator_mul_self h, mul_one] at h1
     rw [h1, ρ₀.tr_op]
 
