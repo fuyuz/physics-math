@@ -3,7 +3,6 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.RCLike
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Prod
-public import Mathlib.Analysis.ODE.Gronwall
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import PhysicsMath.Mathematics.GlobalFlow
 public import PhysicsMath.Mathematics.TransportDistance
@@ -166,36 +165,6 @@ theorem lipschitzWith_meanForce (hK : LipschitzWith L K) (μ : Measure (E × E))
   rw [sub_sub_sub_cancel_right]
 
 end Force
-
-omit [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] in
-/-- Grönwall's bound for a curve with a derivative of at most linear growth, in both directions of
-time. -/
-theorem norm_le_gronwallBound_abs {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {f f' : ℝ → F} {a b T : ℝ} (hf : ∀ t, HasDerivAt f (f' t) t)
-    (hb : ∀ t, |t| ≤ T → ‖f' t‖ ≤ a * ‖f t‖ + b) {t : ℝ} (ht : |t| ≤ T) :
-    ‖f t‖ ≤ gronwallBound ‖f 0‖ a b |t| := by
-  have key : ∀ g g' : ℝ → F, (∀ t, HasDerivAt g (g' t) t) →
-      (∀ t, |t| ≤ T → ‖g' t‖ ≤ a * ‖g t‖ + b) → ∀ t, 0 ≤ t → t ≤ T →
-      ‖g t‖ ≤ gronwallBound ‖g 0‖ a b t := by
-    intro g g' hg hgb t ht0 htT
-    have h := norm_le_gronwallBound_of_norm_deriv_right_le (f := g) (f' := g') (δ := ‖g 0‖)
-      (K := a) (ε := b) (a := 0) (b := T)
-      (continuous_iff_continuousAt.2 fun t => (hg t).continuousAt).continuousOn
-      (fun x _ => (hg x).hasDerivWithinAt) le_rfl
-      (fun x hx => hgb x (by rw [abs_of_nonneg hx.1]; exact hx.2.le)) t ⟨ht0, htT⟩
-    rwa [sub_zero] at h
-  rcases le_total 0 t with h0 | h0
-  · rw [abs_of_nonneg h0] at ht ⊢
-    exact key f f' hf hb t h0 ht
-  · rw [abs_of_nonpos h0] at ht ⊢
-    have h := key (fun s => f (-s)) (fun s => -f' (-s))
-      (fun s => by
-        have := (hf (-s)).scomp s (hasDerivAt_neg s)
-        rwa [neg_one_smul] at this)
-      (fun s hs => by
-        rw [norm_neg]
-        exact hb (-s) (by rwa [abs_neg])) (-t) (neg_nonneg.2 h0) ht
-    simpa using h
 
 namespace IsCharacteristicFlow
 

@@ -177,7 +177,8 @@ theorem edist_integral_le_transportDist {μ ν : Measure α} [IsProbabilityMeasu
 
 /-- Convergence in the transport distance implies **weak convergence** of probability
 measures. -/
-theorem tendsto_of_tendsto_transportDist [BorelSpace α] {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+theorem tendsto_of_tendsto_transportDist [BorelSpace α] {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated]
     {μs : ι → ProbabilityMeasure α} {μ : ProbabilityMeasure α}
     (h : Tendsto (fun i => transportDist (μs i : Measure α) (μ : Measure α)) l (𝓝 0)) :
     Tendsto μs l (𝓝 μ) := by

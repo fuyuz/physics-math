@@ -191,7 +191,8 @@ theorem integral_dist_flow_le_of_nonneg (hK : LipschitzWith L K)
         rw [uIoc_of_le hr]
         infer_instance
       refine Integrable.mono' (g := fun q => a * g q.2 + L * M)
-        (((Integrable.comp_snd hg _).const_mul _).add (integrable_const _)) hm.aestronglyMeasurable ?_
+        (((Integrable.comp_snd hg _).const_mul _).add (integrable_const _))
+        hm.aestronglyMeasurable ?_
       have hmem : ∀ᵐ q ∂(volume.restrict (uIoc 0 r)).prod π, q.1 ∈ uIoc 0 r :=
         Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_uIoc)
       filter_upwards [hmem] with q hq
