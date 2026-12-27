@@ -31,16 +31,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 noncomputable def timeDerivative (L : Lagrangian E) (t : ℝ) (x v : E) : ℝ :=
   deriv (fun s => L.toFun s x v) t
 
-/-- The chain rule for `L` along a curve `r ↦ (τ r, y r, w r)`. -/
+/-- The chain rule for `L` along a curve `r ↦ (τ r, y r, w r)`, at a point of the domain. -/
 theorem hasDerivAt_toFun_comp (L : Lagrangian E) {τ : ℝ → ℝ} {y w : ℝ → E} {τ' s : ℝ} {y' w' : E}
-    (hτ : HasDerivAt τ τ' s) (hy : HasDerivAt y y' s) (hw : HasDerivAt w w' s) :
+    (hτ : HasDerivAt τ τ' s) (hy : HasDerivAt y y' s) (hw : HasDerivAt w w' s)
+    (hmem : (τ s, y s, w s) ∈ L.domain) :
     HasDerivAt (fun r => L.toFun (τ r) (y r) (w r))
       (L.timeDerivative (τ s) (y s) (w s) * τ' + L.force (τ s) (y s) (w s) y'
         + L.momentum (τ s) (y s) (w s) w') s := by
   set G : ℝ × E × E → ℝ := fun p => L.toFun p.1 p.2.1 p.2.2 with hG_def
   set p : ℝ × E × E := (τ s, y s, w s) with hp
   have hG : HasFDerivAt G (fderiv ℝ G p) p :=
-    (L.contDiff.differentiable two_ne_zero p).hasFDerivAt
+    ((L.contDiffAt hmem).differentiableAt two_ne_zero).hasFDerivAt
   have htime : L.timeDerivative (τ s) (y s) (w s) = fderiv ℝ G p (1, 0, 0) := by
     have h : HasDerivAt (fun a => L.toFun a (y s) (w s)) (fderiv ℝ G p (1, 0, 0)) (τ s) :=
       HasFDerivAt.comp_hasDerivAt (f := fun a : ℝ => (a, y s, w s)) (τ s) hG

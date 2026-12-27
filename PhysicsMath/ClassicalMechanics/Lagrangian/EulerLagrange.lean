@@ -18,9 +18,12 @@ namespace PhysicsMath.ClassicalMechanics.Lagrangian
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The path `x` solves the **Euler–Lagrange equation** `d/dt (∂L/∂v) = ∂L/∂x` of `L`. -/
+/-- The path `x` stays in the domain of `L` and solves the **Euler–Lagrange equation**
+`d/dt (∂L/∂v) = ∂L/∂x`. -/
 structure SolvesEulerLagrange (L : Lagrangian E) (x : ℝ → E) : Prop where
   contDiff : ContDiff ℝ 2 x
+  /-- At every time the state of the path is one that `L` describes. -/
+  mem_domain : ∀ t, (t, x t, deriv x t) ∈ L.domain
   equation : ∀ t, HasDerivAt (fun s => L.momentum s (x s) (deriv x s))
     (L.force t (x t) (deriv x t)) t
 
