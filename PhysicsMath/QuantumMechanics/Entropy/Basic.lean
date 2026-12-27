@@ -24,8 +24,8 @@ As in `StatisticalMechanics/Canonical`, `k_B = 1`.
 
 ## Restriction: finite dimensions
 The Hilbert space is finite-dimensional. In infinite dimensions the entropy can be infinite, which
-is **not covered**. Time evolution enters only as an arbitrary unitary operator, so nothing here says
-how fast, or whether, a system approaches equilibrium.
+is **not covered**. Time evolution enters only as an arbitrary unitary operator, so nothing here
+says how fast, or whether, a system approaches equilibrium.
 
 ## Main definitions
 - `diagonal b p hp`: the density operator with eigenvectors `b i` and probabilities `p i`
@@ -326,7 +326,8 @@ omit [CompleteSpace H] [CompleteSpace K] in
 theorem unitaryTransform_apply (U : H ≃ₗᵢ[ℂ] K) (ρ : DensityOperator H) (v : K) :
     (unitaryTransform U ρ).op v = U (ρ.op (U.symm v)) := by
   have h : ((unitaryTransform U ρ).op : K →ₗ[ℂ] K)
-      = (U.toLinearEquiv : H →ₗ[ℂ] K) ∘ₗ (ρ.op : H →ₗ[ℂ] H) ∘ₗ (U.symm.toLinearEquiv : K →ₗ[ℂ] H) := by
+      = (U.toLinearEquiv : H →ₗ[ℂ] K) ∘ₗ (ρ.op : H →ₗ[ℂ] H)
+        ∘ₗ (U.symm.toLinearEquiv : K →ₗ[ℂ] H) := by
     refine (ρ.eigenvectorBasis.map U).toBasis.ext fun i => ?_
     have h1 := diagonal_apply (ρ.eigenvectorBasis.map U) ρ.eigenvalues
       (isDistribution_eigenvalues ρ) i
