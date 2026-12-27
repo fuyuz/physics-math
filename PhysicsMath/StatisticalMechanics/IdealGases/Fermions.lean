@@ -72,9 +72,11 @@ theorem one_sub_fermiOccupation (ε : κ → ℝ) (β μ : ℝ) (k : κ) :
   field_simp
   ring
 
+/-- The Fermi–Dirac occupation is positive. -/
 theorem fermiOccupation_pos (ε : κ → ℝ) (β μ : ℝ) (k : κ) : 0 < fermiOccupation ε β μ k :=
   div_pos one_pos (by positivity)
 
+/-- A fermion state is never occupied with certainty at finite temperature. -/
 theorem fermiOccupation_lt_one (ε : κ → ℝ) (β μ : ℝ) (k : κ) : fermiOccupation ε β μ k < 1 := by
   have h : 0 < 1 - fermiOccupation ε β μ k := by
     rw [one_sub_fermiOccupation]; positivity
