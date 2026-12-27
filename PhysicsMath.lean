@@ -1,8 +1,10 @@
 module -- shake: keep-all -- deprecated_module: ignore
 
 public import PhysicsMath.ClassicalMechanics.Galilean.Examples.Independence
+public import PhysicsMath.ClassicalMechanics.Galilean.Examples.StationaryAction
 public import PhysicsMath.ClassicalMechanics.Galilean.FreeParticle
 public import PhysicsMath.ClassicalMechanics.Galilean.Postulates
+public import PhysicsMath.ClassicalMechanics.Galilean.StationaryAction
 public import PhysicsMath.ClassicalMechanics.Lagrangian.Basic
 public import PhysicsMath.ClassicalMechanics.Lagrangian.EulerLagrange
 public import PhysicsMath.ClassicalMechanics.Lagrangian.Examples.FreeParticle
@@ -64,6 +66,14 @@ public import PhysicsMath.QuantumMechanics.MixedStates.Examples.BellState
 public import PhysicsMath.QuantumMechanics.MixedStates.PartialTrace
 public import PhysicsMath.QuantumMechanics.MixedStates.Purity
 public import PhysicsMath.QuantumMechanics.MixedStates.VonNeumann
+public import PhysicsMath.Relativity.Dynamics.Examples.ConstantForce
+public import PhysicsMath.Relativity.Dynamics.Examples.UniformMotion
+public import PhysicsMath.Relativity.Dynamics.FreeParticle
+public import PhysicsMath.Relativity.Dynamics.Kinematics
+public import PhysicsMath.Relativity.Dynamics.NewtonianLimit
+public import PhysicsMath.Relativity.Dynamics.Potential
+public import PhysicsMath.Relativity.Dynamics.ProperTime
+public import PhysicsMath.Relativity.Dynamics.StationaryAction
 public import PhysicsMath.Relativity.Special.Boost
 public import PhysicsMath.Relativity.Special.Examples.Boost
 public import PhysicsMath.Relativity.Special.LengthContraction

@@ -75,6 +75,7 @@ PhysicsMath/
 │   ├── Composite/                   tensor products, entanglement, no-signalling, no-cloning
 │   └── MixedStates/                 density operators, reduced states, von Neumann equation
 ├── Relativity/
+│   ├── Dynamics/                    relativistic particle, energy and momentum, Newtonian limit
 │   └── Special/                     Poincaré transformations, time dilation, twin paradox
 ├── SpaceTime/
 │   └── Minkowski/                   four-vectors, causal structure, Lorentz group
