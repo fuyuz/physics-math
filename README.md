@@ -46,6 +46,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Which states can be reached adiabatically | Existence and uniqueness of entropy; that it is extensive and does not decrease when systems are joined |
 | Extensive entropy that does not decrease when systems are joined | Zeroth law, direction of heat flow, stability, Euler and Gibbs–Duhem relations |
 | `dU = T dS - p dV` | Maxwell relations, heat capacities, the Stefan–Boltzmann law |
+| Friction proportional to the velocity and a random force without memory (Langevin's equation) | Relaxation to equilibrium, the strength `σ² = 2γT` of the random force if the Maxwell distribution is stationary, diffusion, Einstein's relation, the response to a force from the correlations in equilibrium |
 | Jumps that leave thermal equilibrium unchanged | Jarzynski's equality, the second law, Landauer's principle; with detailed balance, Crooks' theorem |
 
 1. **Postulates live in `Postulates.lean`.** Each theory states its physical assumptions there, and no other file adds new ones.
@@ -129,6 +130,7 @@ PhysicsMath/
 ├── SpaceTime/
 │   └── Minkowski/                   four-vectors, causal structure, Lorentz group
 ├── StatisticalMechanics/
+│   ├── BrownianMotion/              Langevin equation, Einstein's relation, random walk, Fokker–Planck equation
 │   ├── Canonical/                   maximum entropy, canonical distribution, thermodynamics, third law
 │   ├── FluctuationTheorems/         Jarzynski, Crooks, Landauer, entropy production, feedback
 │   ├── GrandCanonical/              particle exchange, maximum entropy for infinitely many microstates
