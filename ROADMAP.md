@@ -11,7 +11,7 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Subject | Status |
 |---|---|
 | Newtonian and Lagrangian mechanics, Noether's theorem | done |
-| Hamiltonian mechanics, oscillations | in progress |
+| Hamiltonian mechanics, small oscillations | done |
 | Rigid bodies | later |
 | Maxwell's equations, gauge invariance, plane waves | done |
 | Electrostatics, radiation, matter in fields, optics | later |

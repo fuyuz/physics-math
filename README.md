@@ -28,7 +28,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 
 | Starting point | What should follow from it |
 |---|---|
-| Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether), the Lagrangian of a free particle |
+| Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether), the Lagrangian of a free particle, Hamilton's equations, Liouville's theorem, normal modes of small oscillations |
 | Stationary action, with gauge symmetry or general covariance | Maxwell's equations, the Yang–Mills equations, Einstein's equations |
 | Gauge symmetry, Lorentz symmetry and superposition | The free Lagrangian density of electromagnetism, up to a factor; with stationary action and a nonzero factor, the vacuum Maxwell equations |
 | Stationary action, with a quadratic isotropic strain energy | Hooke's law, the equations of motion of an elastic body, two kinds of waves and their speeds |
@@ -63,6 +63,7 @@ Files are organized as `Field/Theory/Topic.lean`:
 PhysicsMath/
 ├── ClassicalMechanics/              field
 │   ├── Galilean/                    theory: L = a‖v‖² + b from Galilean symmetry
+│   ├── Hamiltonian/                 theory: Hamilton's equations, Poisson brackets, phase space
 │   ├── Lagrangian/                  theory
 │   │   ├── Basic.lean               Lagrangian, action, momentum, force
 │   │   ├── Postulates.lean          principle of stationary action
@@ -73,11 +74,12 @@ PhysicsMath/
 │   │   ├── Newton.lean              Newton's second law from stationary action
 │   │   ├── Symmetry/                Noether's theorem and conservation laws
 │   │   └── Examples/
-│   └── Newtonian/                   theory
-│       ├── ConservativeSystem.lean  particle and conservative force
-│       ├── Motion.lean              Newton's second law
-│       ├── Energy.lean              conservation of mechanical energy
-│       └── Examples/
+│   ├── Newtonian/                   theory
+│   │   ├── ConservativeSystem.lean  particle and conservative force
+│   │   ├── Motion.lean              Newton's second law
+│   │   ├── Energy.lean              conservation of mechanical energy
+│   │   └── Examples/
+│   └── Oscillations/                normal modes and stability of small oscillations
 ├── CondensedMatter/
 │   └── TopologicalChains/           winding number, edge states, Majorana modes of free-fermion chains
 ├── ContinuumMechanics/
@@ -137,7 +139,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `Mathematics/` | Mathematical lemmas missing from Mathlib |
 | `Units/` | Units and dimensions |
 | `SpaceTime/` | Space and time |
-| `ClassicalMechanics/` | `Newtonian/`, `Lagrangian/`, `Hamiltonian/`, `RigidBody/` |
+| `ClassicalMechanics/` | `Newtonian/`, `Lagrangian/`, `Hamiltonian/`, `Oscillations/`, `RigidBody/` |
 | `ContinuumMechanics/` | What elastic bodies and fluids share |
 | `Elasticity/` | Elastic bodies |
 | `FluidDynamics/` | Fluid dynamics |
