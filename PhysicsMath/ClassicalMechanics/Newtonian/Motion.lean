@@ -8,7 +8,8 @@ public import PhysicsMath.ClassicalMechanics.Newtonian.ConservativeSystem
 Defines a motion of a particle in a conservative force field as a trajectory satisfying `m a = F`.
 
 ## Physical assumptions
-- Newton's second law, assumed as the field `second_law` of `Motion`.
+- Newton's second law, the field `second_law` of `Motion`. It is not an independent postulate: for a
+  `C²` potential, `Lagrangian/Newton.lean` derives it from the principle of stationary action.
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *Mechanics*, §5

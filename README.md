@@ -36,6 +36,8 @@ The goal is to start from as few physical assumptions as possible and to derive 
 3. **Show consistency.** Give a concrete example that satisfies the postulates.
 4. **Show independence where possible.** An example that violates only one postulate shows that it does not follow from the others.
 
+The description of a particular system, such as its Lagrangian, potential or Hamiltonian, is an input and not a postulate. Each file states which systems it covers.
+
 No single set of axioms for all of physics is known. The starting points above are developed separately and connected by theorems where possible.
 
 ## Layout
@@ -45,12 +47,20 @@ Files are organized as `Field/Theory/Topic.lean`:
 ```
 PhysicsMath/
 └── ClassicalMechanics/              field
+    ├── Lagrangian/                  theory
+    │   ├── Basic.lean               Lagrangian, action, momentum, force
+    │   ├── Postulates.lean          principle of stationary action
+    │   ├── EulerLagrange.lean       the Euler–Lagrange equation
+    │   ├── FirstVariation.lean      derivative of the action
+    │   ├── StationaryAction.lean    stationary action ↔ Euler–Lagrange equation
+    │   ├── NaturalLagrangian.lean   L = T - V
+    │   ├── Newton.lean              Newton's second law from stationary action
+    │   └── Examples/
     └── Newtonian/                   theory
         ├── ConservativeSystem.lean  particle and conservative force
         ├── Motion.lean              Newton's second law
         ├── Energy.lean              conservation of mechanical energy
         └── Examples/
-            └── FreeParticle.lean    free particle
 ```
 
 - **One topic per file.** Definitions, laws, consequences and examples go in separate files. When a file grows too long, split it into a directory of the same name.

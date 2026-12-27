@@ -13,7 +13,9 @@ paths of the action of `L = m‖v‖²/2 - V(x)` are exactly the motions of the 
 
 ## Physical assumptions
 - The principle of stationary action, `IsStationary` (from `Lagrangian/Postulates.lean`).
-- The Lagrangian of the particle is `L = m‖v‖²/2 - V(x)` (`natural`), with `V` of class `C²`.
+
+The system itself is an input: a particle described by `L = m‖v‖²/2 - V(x)` (`natural`), with `V` of
+class `C²` on all of `E`. Potentials with a singularity, such as `-1/r`, are not covered.
 
 ## Main results
 - `motionOfIsStationary`: a stationary path is a motion, so it satisfies `m a = F`
