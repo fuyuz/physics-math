@@ -23,7 +23,8 @@ The Langevin equation (`Postulates.lean`), without external force.
 - `maxwell`: the Maxwell distribution `N(0, T/m)` of one velocity component
 
 ## Main results
-- `maxwell_eq_withDensity_gibbsDensity`: its density is the canonical density of `m v²/2` at `β = 1/T`
+- `maxwell_eq_withDensity_gibbsDensity`: its density is the canonical density of `m v²/2`
+  at `β = 1/T`
 - `Ensemble.hasLaw_velocity`: the velocity distribution at time `t` for a Gaussian initial one
 - `Ensemble.maxwell_stationary_iff`: the Maxwell distribution is stationary iff `σ² = 2γT`
 - `Ensemble.tendstoInDistribution_velocity`: every initial distribution tends to `N(0, σ²/(2γm))`

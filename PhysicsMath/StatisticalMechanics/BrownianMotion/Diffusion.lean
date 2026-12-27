@@ -97,7 +97,8 @@ theorem integral_velocity_mul_velocity (S : Particle) (hT : 0 ≤ T)
   have i2 : Integrable (fun ω => E.initialVelocity ω
       * (S.noise / S.mass * noiseIntegral S.rate (path E.force ω) t)) P :=
     hind.integrable_mul (h2.integrable one_le_two) (hZ2.integrable one_le_two)
-  rw [hsplit, integral_add (h2.integrable_sq.const_mul _) i2, integral_const_mul, hsq, hcross, h1, zero_mul, add_zero, velocityCorrelation, mul_comm]
+  rw [hsplit, integral_add (h2.integrable_sq.const_mul _) i2, integral_const_mul,
+    hsq, hcross, h1, zero_mul, add_zero, velocityCorrelation, mul_comm]
 
 /-- **The mean square displacement** in equilibrium:
 `⟨(x(t) - x(0))²⟩ = (2T/γ) (t - (1 - e^{-κt})/κ)`. -/

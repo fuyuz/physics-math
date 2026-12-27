@@ -9,7 +9,8 @@ public import PhysicsMath.StatisticalMechanics.BrownianMotion.Postulates
 /-!
 # Solution of the Langevin equation
 
-With `κ = γ/m`, the Langevin equation has exactly one solution for each path `w` of the random force,
+With `κ = γ/m`, the Langevin equation has exactly one solution for each path `w` of the random
+force,
 `v(t) = e^{-κt} v(0) + (σ/m) (w(t) - κ ∫₀ᵗ e^{-κ(t-s)} w(s) ds) + (1/m) ∫₀ᵗ e^{-κ(t-s)} F(s) ds`.
 The second term is what one writes as `(σ/m) ∫₀ᵗ e^{-κ(t-s)} dW(s)`. It is Gaussian, with mean `0`,
 and independent of the initial data.
