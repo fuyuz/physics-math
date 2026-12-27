@@ -16,6 +16,10 @@ The components do not commute, so they cannot all have sharp values, except in a
 
 The sharp values are `0` then.
 
+## Not covered
+Infinite-dimensional systems, unbounded components such as orbital angular momentum, and
+statistical (mixed) states.
+
 ## References
 - J. J. Sakurai, *Modern Quantum Mechanics*, §1.4, §3.5
 -/

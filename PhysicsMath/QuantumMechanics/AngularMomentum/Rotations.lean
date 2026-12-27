@@ -171,7 +171,8 @@ theorem rotation_two_pi {m : Fin 3 → ℝ} (hm : m ⬝ᵥ m = 1) {n : ℕ} {v :
       push_cast
       field_simp
       ring
-    rw [rotation, exp_apply_of_apply_eq_smul _ hX, Complex.exp_sub, Complex.exp_nat_mul_two_pi_mul_I,
+    rw [rotation, exp_apply_of_apply_eq_smul _ hX, Complex.exp_sub,
+      Complex.exp_nat_mul_two_pi_mul_I,
       Complex.exp_natCast_mul, Complex.exp_pi_mul_I, one_div, ← inv_pow, inv_neg_one]
   have hvV : v ∈ V := by
     rw [hVdef, Module.End.mem_eigenspace_iff, hsq]

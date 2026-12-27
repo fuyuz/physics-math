@@ -19,6 +19,10 @@ Each Hamiltonian here describes a particular system; the only law used is the Sc
 - `Triple.isSchrodingerEvolution_rotation`: the solution of the Schrödinger equation in a constant
   field is a rotation about the field
 
+## Not covered
+Infinite-dimensional systems, orbital angular momentum, continuous spectrum, fields that depend
+on time, and the statement that rotations of space act on the system as these unitaries.
+
 ## References
 - J. J. Sakurai, *Modern Quantum Mechanics*, §2.1, §4.1
 -/

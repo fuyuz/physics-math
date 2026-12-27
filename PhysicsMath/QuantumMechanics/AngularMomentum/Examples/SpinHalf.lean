@@ -14,6 +14,9 @@ of the representations `spinRep`.
 - `spinHalf_sq`: `S² = (3/4) ħ²`
 - `spinHalf_rotation_two_pi`: a rotation by `2π` is `-1`
 
+## Not covered
+The motion of the particle that carries the spin (orbital degrees of freedom).
+
 ## References
 - J. J. Sakurai, *Modern Quantum Mechanics*, §3.2
 -/

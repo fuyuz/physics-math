@@ -19,6 +19,10 @@ The coupling of two spins `1/2` is the exchange of the two spins:
 - `orthonormal_singlet_triplet`: the four states are orthonormal, so they are a basis
 - `coupling_minimal_polynomial`: `-3ħ²/4` and `ħ²/4` are the only values of the coupling
 
+## Not covered
+Identical particles (the spins are distinguishable), more than two spins, and orbital angular
+momentum.
+
 ## References
 - J. J. Sakurai, *Modern Quantum Mechanics*, §3.8
 -/
