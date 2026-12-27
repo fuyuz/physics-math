@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.FDeriv.Prod
+public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.MeasureTheory.Integral.Pi
@@ -300,6 +301,124 @@ theorem fderiv_moment (h : HasGaussianDecay G) (hφ : IsPolyBounded φ) (hφc : 
       (Eventually.of_forall hb.self_of_nhds)
   rw [ContinuousLinearMap.integral_apply hi]
   exact integral_congr_ae (Eventually.of_forall fun v => by simp [mul_comm])
+
+end HasGaussianDecay
+
+/-! ### Test functions and partial derivatives -/
+
+/-- A test function for moments: continuously differentiable, and it and its partial derivatives
+grow at most polynomially. -/
+structure IsPolyTest (φ : (Fin d → ℝ) → ℝ) : Prop where
+  contDiff : ContDiff ℝ 1 φ
+  bounded : IsPolyBounded φ
+  bounded_partialDeriv : ∀ i, IsPolyBounded (partialDeriv i φ)
+
+theorem IsPolyTest.continuous (h : IsPolyTest φ) : Continuous φ := h.contDiff.continuous
+
+theorem isPolyTest_const (c : ℝ) : IsPolyTest fun _ : Fin d → ℝ => c :=
+  ⟨contDiff_const, isPolyBounded_const c, fun i => by
+    have h : partialDeriv i (fun _ : Fin d → ℝ => c) = fun _ => 0 :=
+      funext fun x => partialDeriv_const i c x
+    rw [h]
+    exact isPolyBounded_const 0⟩
+
+theorem partialDeriv_apply (i j : Fin d) (x : Fin d → ℝ) :
+    partialDeriv i (fun v : Fin d → ℝ => v j) x = (Pi.single i 1 : Fin d → ℝ) j := by
+  rw [partialDeriv, (hasFDerivAt_apply (𝕜 := ℝ) j x).fderiv]
+  rfl
+
+theorem isPolyTest_apply (j : Fin d) : IsPolyTest fun v : Fin d → ℝ => v j :=
+  ⟨contDiff_pi.1 contDiff_id j, isPolyBounded_apply j, fun i => by
+    have h : partialDeriv i (fun v : Fin d → ℝ => v j)
+        = fun _ => (Pi.single i 1 : Fin d → ℝ) j := funext fun x => partialDeriv_apply i j x
+    rw [h]
+    exact isPolyBounded_const _⟩
+
+theorem IsPolyTest.add (hφ : IsPolyTest φ) (hψ : IsPolyTest ψ) :
+    IsPolyTest fun v => φ v + ψ v := by
+  refine ⟨hφ.contDiff.add hψ.contDiff, hφ.bounded.add hψ.bounded, fun i => ?_⟩
+  have h : partialDeriv i (fun v => φ v + ψ v)
+      = fun x => partialDeriv i φ x + partialDeriv i ψ x :=
+    funext fun x => partialDeriv_add (hφ.contDiff.differentiable one_ne_zero x)
+      (hψ.contDiff.differentiable one_ne_zero x)
+  rw [h]
+  exact (hφ.bounded_partialDeriv i).add (hψ.bounded_partialDeriv i)
+
+theorem partialDeriv_fun_mul (hφ : ContDiff ℝ 1 φ) (hψ : ContDiff ℝ 1 ψ) (i : Fin d)
+    (x : Fin d → ℝ) :
+    partialDeriv i (fun v => φ v * ψ v) x
+      = φ x * partialDeriv i ψ x + ψ x * partialDeriv i φ x := by
+  simp only [partialDeriv, fderiv_fun_mul (hφ.differentiable one_ne_zero x)
+    (hψ.differentiable one_ne_zero x), _root_.add_apply, _root_.smul_apply, smul_eq_mul]
+
+theorem IsPolyTest.mul (hφ : IsPolyTest φ) (hψ : IsPolyTest ψ) :
+    IsPolyTest fun v => φ v * ψ v := by
+  refine ⟨hφ.contDiff.mul hψ.contDiff, hφ.bounded.mul hψ.bounded, fun i => ?_⟩
+  have h : partialDeriv i (fun v => φ v * ψ v)
+      = fun x => φ x * partialDeriv i ψ x + ψ x * partialDeriv i φ x :=
+    funext fun x => partialDeriv_fun_mul hφ.contDiff hψ.contDiff i x
+  rw [h]
+  exact (hφ.bounded.mul (hψ.bounded_partialDeriv i)).add
+    (hψ.bounded.mul (hφ.bounded_partialDeriv i))
+
+namespace HasGaussianDecay
+
+variable {k : ℕ} {H : (Fin k → ℝ) → (Fin d → ℝ) → ℝ}
+
+theorem partialDeriv_param (h : HasGaussianDecay H) (κ : Fin k) (y : Fin k → ℝ)
+    (v : Fin d → ℝ) :
+    partialDeriv κ (fun z => H z v) y = paramDeriv H y v (Pi.single κ 1) := by
+  rw [partialDeriv, (h.hasFDerivAt_param y v).fderiv]
+
+/-- A partial derivative with respect to the parameter has Gaussian decay. -/
+theorem isGaussianBounded_partialDeriv_param (h : HasGaussianDecay H) (κ : Fin k)
+    (y : Fin k → ℝ) : IsGaussianBounded fun v => partialDeriv κ (fun z => H z v) y := by
+  simp only [h.partialDeriv_param]
+  exact h.isGaussianBounded_paramDeriv y _
+
+theorem continuous_partialDeriv_param (h : HasGaussianDecay H) (κ : Fin k) (y : Fin k → ℝ) :
+    Continuous fun v => partialDeriv κ (fun z => H z v) y := by
+  simp only [h.partialDeriv_param]
+  exact (h.continuous_paramDeriv.comp (Continuous.prodMk_right y)).clm_apply continuous_const
+
+/-- A partial derivative of a moment is the moment of the partial derivative. -/
+theorem partialDeriv_moment (h : HasGaussianDecay H) (hφ : IsPolyBounded φ) (hφc : Continuous φ)
+    (κ : Fin k) (y : Fin k → ℝ) :
+    partialDeriv κ (fun z => ∫ v, H z v * φ v) y
+      = ∫ v, partialDeriv κ (fun z => H z v) y * φ v := by
+  simp only [h.partialDeriv_param]
+  exact h.fderiv_moment hφ hφc y _
+
+theorem isGaussianBounded_partialDeriv_right (h : HasGaussianDecay H) (y : Fin k → ℝ)
+    (i : Fin d) : IsGaussianBounded (partialDeriv i (H y)) :=
+  h.isGaussianBounded_fderiv_right y _
+
+theorem continuous_partialDeriv_right (h : HasGaussianDecay H) (y : Fin k → ℝ) (i : Fin d) :
+    Continuous (partialDeriv i (H y)) :=
+  continuous_partialDeriv (h.contDiff_right y)
+
+/-- **Integration by parts** in the second variable, without boundary terms. -/
+theorem integral_partialDeriv_right_mul (h : HasGaussianDecay H) (hφ : IsPolyTest φ)
+    (y : Fin k → ℝ) (i : Fin d) :
+    ∫ v, partialDeriv i (H y) v * φ v = -∫ v, H y v * partialDeriv i φ v := by
+  have h1 := (h.isGaussianBounded_partialDeriv_right y i).integrable_mul
+    (h.continuous_partialDeriv_right y i) hφ.bounded hφ.continuous
+  have h2 := (h.isGaussianBounded y).integrable_mul (h.continuous_right y)
+    (hφ.bounded_partialDeriv i) (PhysicsMath.Mathematics.continuous_partialDeriv hφ.contDiff)
+  have h3 := (h.isGaussianBounded y).integrable_mul (h.continuous_right y) hφ.bounded
+    hφ.continuous
+  have key := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (μ := volume)
+    (f := φ) (g := H y) (v := Pi.single i 1)
+    (h2.congr (Eventually.of_forall fun v => mul_comm _ _))
+    (h1.congr (Eventually.of_forall fun v => mul_comm _ _))
+    (h3.congr (Eventually.of_forall fun v => mul_comm _ _))
+    (fun v _ => hφ.contDiff.differentiable one_ne_zero v)
+    (fun v _ => h.differentiable_right y v)
+  calc ∫ v, partialDeriv i (H y) v * φ v = ∫ v, φ v * partialDeriv i (H y) v :=
+        integral_congr_ae (Eventually.of_forall fun v => mul_comm _ _)
+    _ = -∫ v, partialDeriv i φ v * H y v := key
+    _ = -∫ v, H y v * partialDeriv i φ v := by
+        simp only [mul_comm]
 
 end HasGaussianDecay
 
