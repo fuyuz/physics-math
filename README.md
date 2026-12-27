@@ -11,7 +11,7 @@ lake exe cache get   # download the prebuilt Mathlib files (first time only)
 lake build
 ```
 
-With [mise](https://mise.jdx.dev), the same steps are `mise run setup` and `mise run build`. After adding or removing a file, run `mise run sync` to update the import list.
+With [mise](https://mise.jdx.dev), the same steps are `mise run setup` and `mise run build`. After adding or removing a file, run `mise run sync` to update the import list. The tasks run with a low priority and 4 threads; set `LEAN_NUM_THREADS` to use more or fewer.
 
 `mise run check` has to pass before anything is merged into `main`. It builds the project, checks that every file is imported, checks with Lean's axiom tracking (the mechanism behind `#print axioms`) that nothing depends on `sorry` or on axioms other than the three standard ones, and checks all proofs again with `leanchecker`. It also lists the physical postulates: whether those describe nature correctly has to be judged by people.
 
@@ -35,6 +35,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Balance of mass, momentum and angular momentum, with a linear isotropic material | Euler's equation and the Navier–Stokes equations |
 | Balance of energy and the second law in every process of a fluid | The Gibbs relation, signs of the viscosities and of the heat conductivity, the heat equation, entropy production |
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
+| Free fall along geodesics, and Einstein's equation | Conservation of energy and momentum, Newton's law of gravitation as a limit, the constant `8πG/c⁴`, the Schwarzschild and de Sitter solutions |
 | The postulates of quantum mechanics | Uncertainty relations, spectra, no-signalling, no-cloning, reduced states, Tsirelson's bound |
 | Local hidden variables, or values that do not depend on the context | Bell's inequalities; a contradiction with the predictions of quantum mechanics (Bell, GHZ, Kochen–Specker) |
 | Maximum entropy | Canonical distribution, thermodynamic relations |
@@ -76,6 +77,8 @@ PhysicsMath/
 │       ├── Motion.lean              Newton's second law
 │       ├── Energy.lean              conservation of mechanical energy
 │       └── Examples/
+├── CondensedMatter/
+│   └── TopologicalChains/           winding number, edge states, Majorana modes of free-fermion chains
 ├── ContinuumMechanics/
 │   ├── Foundations/                 fields, balance laws, stress of isotropic materials
 │   └── Thermodynamics/              balance of energy, second law, Fourier's law
@@ -89,13 +92,16 @@ PhysicsMath/
 │   ├── Ideal/                       Euler's equation, Bernoulli's and Kelvin's theorems, hydrostatics
 │   └── Viscous/                     Navier–Stokes equations, viscous dissipation
 ├── Mathematics/                     partial derivatives, integration by parts, integrals over boxes
+│   └── PseudoRiemannian/            metrics of any signature, covariant derivative, curvature
 ├── QuantumMechanics/
 │   ├── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations
 │   ├── Composite/                   tensor products, entanglement, no-signalling, no-cloning
+│   ├── ManyBody/                    local Hamiltonians, the Lieb–Robinson bound
 │   ├── MixedStates/                 density operators, reduced states, von Neumann equation
 │   └── Nonlocality/                 Bell's theorem, Tsirelson's bound, Fine's theorem, contextuality
 ├── Relativity/
 │   ├── Dynamics/                    relativistic particle, energy and momentum, Newtonian limit
+│   ├── General/                     free fall, Einstein's equation, Newtonian limit, exact solutions
 │   └── Special/                     Poincaré transformations, time dilation, twin paradox
 ├── SpaceTime/
 │   └── Minkowski/                   four-vectors, causal structure, Lorentz group

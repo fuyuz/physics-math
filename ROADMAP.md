@@ -27,7 +27,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 
 | Subject | Status | Mathematics needed first |
 |---|---|---|
-| Curvature, Einstein's equation, Schwarzschild metric | in progress | curvature tensor, metrics of indefinite signature (first in one chart, later on manifolds) |
+| Curvature, Einstein's equation, Schwarzschild metric (in one chart) | done | |
+| The same on manifolds | later | metrics of indefinite signature on manifolds |
 | Einstein's equation from an action; exact solutions; cosmology | next | variation of the curvature |
 | Classical Yang–Mills theory from gauge symmetry | in progress | connections with values in a matrix Lie algebra |
 | Quantum mechanics in infinite dimensions | later | spectral theorem and Stone's theorem for unbounded operators |
@@ -44,8 +45,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Quantum information | general form of quantum channels, teleportation, error correction | in progress |
 | Fluctuation theorems | Jarzynski, Crooks, Landauer, Maxwell's demon | done |
 | Quantum entropy | relative entropy, subadditivity, quantum Landauer principle; then strong subadditivity | in progress |
-| Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes | in progress |
-| Many-body systems | Lieb–Robinson bounds; then decay of correlations in gapped systems | in progress |
+| Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; then two dimensions and Chern numbers | chains done |
+| Many-body systems | Lieb–Robinson bounds; then decay of correlations in gapped systems | Lieb–Robinson done |
 | Quantum field theory | Osterwalder–Schrader and Wightman axioms as postulates, with a free field as the example that satisfies them | later |
 
 ### Beyond the present reach of the project
