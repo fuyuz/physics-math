@@ -11,7 +11,8 @@ conserved energy `E`, and a static observer measures a frequency proportional to
 `E / sqrt(1 - r_s/r)`. Hence `ν₁/ν₂ = sqrt((1 - r_s/r₂)/(1 - r_s/r₁))`.
 
 ## Physical assumptions
-- Light moves on null geodesics, and an observer measures the frequency `measuredFrequency`
+- Light moves on null geodesics, the free fall of `General/Postulates.lean`
+  (`isFreeFallOn_iff_isGeodesicOn`), and an observer measures the frequency `measuredFrequency`
   (`General/LocalGeodesic.lean`).
 
 ## Main results

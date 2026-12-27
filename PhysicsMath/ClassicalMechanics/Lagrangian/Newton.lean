@@ -16,8 +16,11 @@ paths of the action of `L = m‖v‖²/2 - V(x)` are exactly the motions of the 
 
 The system itself is an input: a particle described by `L = m‖v‖²/2 - V(x)` (`natural`), with `V` of
 class `C²` on its open domain. Potentials with a singularity, such as `-k/‖x‖`, are covered by
-leaving the singular points out of the domain (`Lagrangian/Examples/Kepler.lean`). Paths are defined
-for all times and stay in the domain, so motions that reach a singularity are not covered.
+leaving the singular points out of the domain (`Lagrangian/Examples/Kepler.lean`). The theorems of
+this file are about paths that are defined for all times and stay in the domain, as `Motion` is.
+Motions that reach a singularity are covered by the principle on an open set of times,
+`IsStationaryOn`, and by `isStationaryOn_iff_solvesEulerLagrangeOn`
+(`Lagrangian/Examples/RadialFall.lean`).
 
 ## Main results
 - `motionOfIsStationary`: a stationary path is a motion, so it satisfies `m a = F`

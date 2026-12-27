@@ -7,6 +7,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import PhysicsMath.ClassicalMechanics.Lagrangian.Basic
 
 /-!
@@ -17,9 +18,13 @@ Differentiates the action `S[x + ε η]` with respect to `ε`. No physical assum
 ## Main results
 - `eventually_variation_mem_domain`: on a bounded time interval, small variations of a path in the
   domain of `L` stay in the domain
-- `contDiff_momentum_path`: the momentum along a `C²` path in the domain is `C¹`
-- `continuous_force_path`: the force along a `C¹` path in the domain is continuous
-- `hasDerivAt_action`: `d/dε S[x + ε η] = ∫ (∂L/∂x) η + (∂L/∂v) η' dt` at `ε = 0`
+- `contDiffOn_momentum_path`, `contDiff_momentum_path`: the momentum along a `C²` path in the domain
+  is `C¹`
+- `continuousOn_force_path`, `continuous_force_path`: the force along a `C¹` path in the domain is
+  continuous
+- `exists_contDiff_eqOn`: a path on an open set agrees near `[a, b]` with a path on all times
+- `hasDerivAt_action`, `hasDerivAt_action_of_contDiffOn`:
+  `d/dε S[x + ε η] = ∫ (∂L/∂x) η + (∂L/∂v) η' dt` at `ε = 0`
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *Mechanics*, §2
@@ -59,30 +64,46 @@ theorem force_eq_fderiv_comp (L : Lagrangian E) {t : ℝ} {x v : E} (h : (t, x, 
     (hasFDerivAt_prodMk_right t (x, v)).comp x (hasFDerivAt_prodMk_left x v)
   exact (hL.comp x hi).fderiv
 
+/-- Along a path that is twice continuously differentiable and in the domain during the open set
+`s` of times, the momentum is continuously differentiable on `s`. -/
+theorem contDiffOn_momentum_path (L : Lagrangian E) {x : ℝ → E} {s : Set ℝ} (hs : IsOpen s)
+    (hx : ContDiffOn ℝ 2 x s) (hmem : ∀ t ∈ s, (t, x t, deriv x t) ∈ L.domain) :
+    ContDiffOn ℝ 1 (fun t => L.momentum t (x t) (deriv x t)) s := by
+  have hx1 : ContDiffOn ℝ 1 x s := hx.of_le (by norm_num)
+  have hv : ContDiffOn ℝ 1 (deriv x) s := hx.deriv_of_isOpen hs (by norm_num)
+  have hpath : ContDiffOn ℝ 1 (fun t => (t, x t, deriv x t)) s :=
+    contDiffOn_id.prodMk (hx1.prodMk hv)
+  have hdL : ContDiffOn ℝ 1 (fderiv ℝ fun p : ℝ × E × E => L.toFun p.1 p.2.1 p.2.2) L.domain :=
+    L.contDiffOn.fderiv_of_isOpen L.isOpen_domain (by norm_num)
+  exact ((hdL.comp hpath hmem).clm_comp contDiffOn_const).congr fun t ht =>
+    L.momentum_eq_fderiv_comp (hmem t ht)
+
 /-- Along a twice continuously differentiable path in the domain, the momentum is continuously
 differentiable in time. -/
 theorem contDiff_momentum_path (L : Lagrangian E) {x : ℝ → E} (hx : ContDiff ℝ 2 x)
     (hmem : ∀ t, (t, x t, deriv x t) ∈ L.domain) :
-    ContDiff ℝ 1 fun t => L.momentum t (x t) (deriv x t) := by
-  have hx1 : ContDiff ℝ 1 x := hx.of_le (by norm_num)
-  have hv : ContDiff ℝ 1 (deriv x) := hx.deriv'
-  have hpath : ContDiff ℝ 1 fun t => (t, x t, deriv x t) := contDiff_id.prodMk (hx1.prodMk hv)
-  have hdL : ContDiffOn ℝ 1 (fderiv ℝ fun p : ℝ × E × E => L.toFun p.1 p.2.1 p.2.2) L.domain :=
-    L.contDiffOn.fderiv_of_isOpen L.isOpen_domain (by norm_num)
-  simp only [fun t => L.momentum_eq_fderiv_comp (hmem t)]
-  exact (hdL.comp_contDiff hpath hmem).clm_comp contDiff_const
+    ContDiff ℝ 1 fun t => L.momentum t (x t) (deriv x t) :=
+  contDiffOn_univ.1 (L.contDiffOn_momentum_path isOpen_univ hx.contDiffOn fun t _ => hmem t)
+
+/-- Along a path that is continuously differentiable and in the domain during the open set `s` of
+times, the force is continuous on `s`. -/
+theorem continuousOn_force_path (L : Lagrangian E) {x : ℝ → E} {s : Set ℝ} (hs : IsOpen s)
+    (hx : ContDiffOn ℝ 1 x s) (hmem : ∀ t ∈ s, (t, x t, deriv x t) ∈ L.domain) :
+    ContinuousOn (fun t => L.force t (x t) (deriv x t)) s := by
+  have hv : ContinuousOn (deriv x) s := hx.continuousOn_deriv_of_isOpen hs le_rfl
+  have hpath : ContinuousOn (fun t => (t, x t, deriv x t)) s :=
+    continuousOn_id.prodMk (hx.continuousOn.prodMk hv)
+  have hdL : ContinuousOn (fderiv ℝ fun p : ℝ × E × E => L.toFun p.1 p.2.1 p.2.2) L.domain :=
+    L.contDiffOn.continuousOn_fderiv_of_isOpen L.isOpen_domain (by norm_num)
+  exact ((hdL.comp hpath hmem).clm_comp continuousOn_const).congr fun t ht =>
+    L.force_eq_fderiv_comp (hmem t ht)
 
 /-- Along a continuously differentiable path in the domain, the force is continuous in time. -/
 theorem continuous_force_path (L : Lagrangian E) {x : ℝ → E} (hx : ContDiff ℝ 1 x)
     (hmem : ∀ t, (t, x t, deriv x t) ∈ L.domain) :
-    Continuous fun t => L.force t (x t) (deriv x t) := by
-  have hv : Continuous (deriv x) := hx.continuous_deriv le_rfl
-  have hpath : Continuous fun t => (t, x t, deriv x t) :=
-    continuous_id.prodMk (hx.continuous.prodMk hv)
-  have hdL : ContinuousOn (fderiv ℝ fun p : ℝ × E × E => L.toFun p.1 p.2.1 p.2.2) L.domain :=
-    L.contDiffOn.continuousOn_fderiv_of_isOpen L.isOpen_domain (by norm_num)
-  simp only [fun t => L.force_eq_fderiv_comp (hmem t)]
-  exact (hdL.comp_continuous hpath hmem).clm_comp continuous_const
+    Continuous fun t => L.force t (x t) (deriv x t) :=
+  continuousOn_univ.1
+    (L.continuousOn_force_path isOpen_univ hx.contDiffOn fun t _ => hmem t)
 
 /-- If the path `x` is in the domain of `L` during `[a, b]`, then so is every varied path
 `x + ε η` with `ε` small enough. -/
@@ -173,5 +194,63 @@ theorem hasDerivAt_action (L : Lagrangian E) {x η : ℝ → E} (hx : ContDiff �
       ContinuousLinearMap.inr_apply, ← map_add, Prod.mk_add_mk, zero_add, ← hLf]
   rw [hfun, ← hval]
   exact key
+
+/-- A path that is `Cⁿ` on an open set `s` of times agrees, on a neighbourhood of an interval
+`[a, b]` contained in `s`, with a path that is `Cⁿ` at all times. -/
+theorem exists_contDiff_eqOn {x : ℝ → E} {s : Set ℝ} {n : ℕ∞} (hs : IsOpen s)
+    (hx : ContDiffOn ℝ n x s) {a b : ℝ} (hab : uIcc a b ⊆ s) :
+    ∃ y : ℝ → E, ContDiff ℝ n y ∧ ∃ u, IsOpen u ∧ uIcc a b ⊆ u ∧ u ⊆ s ∧ EqOn y x u := by
+  obtain ⟨δ, hδ, hsub⟩ := isCompact_uIcc.exists_cthickening_subset_open hs hab
+  have h2 : 0 < δ / 2 := half_pos hδ
+  -- a smooth cutoff, equal to `1` near the interval and supported in `s`
+  obtain ⟨χ, hχ, -, hsupp, hone⟩ := exists_contDiff_support_eq_eq_one_iff
+    (s := Metric.thickening δ (uIcc a b)) (t := Metric.cthickening (δ / 2) (uIcc a b))
+    (n := n) Metric.isOpen_thickening Metric.isClosed_cthickening
+    (Metric.cthickening_subset_thickening' hδ (half_lt_self hδ) _)
+  have htsupp : tsupport χ ⊆ s := by
+    rw [tsupport, hsupp]
+    exact (Metric.closure_thickening_subset_cthickening _ _).trans hsub
+  have husub : Metric.thickening (δ / 2) (uIcc a b) ⊆ s :=
+    (Metric.thickening_subset_cthickening _ _).trans
+      ((Metric.cthickening_mono (half_le_self hδ.le) _).trans hsub)
+  refine ⟨fun t => χ t • x t, contDiff_iff_contDiffAt.2 fun t => ?_,
+    Metric.thickening (δ / 2) (uIcc a b), Metric.isOpen_thickening,
+    Metric.self_subset_thickening h2 _, husub, fun t ht => ?_⟩
+  · by_cases ht : t ∈ s
+    · exact hχ.contDiffAt.smul (hx.contDiffAt (hs.mem_nhds ht))
+    · have h0 : χ =ᶠ[𝓝 t] 0 := notMem_tsupport_iff_eventuallyEq.1 fun h => ht (htsupp h)
+      exact contDiffAt_const.congr_of_eventuallyEq
+        (h0.mono fun r hr => show χ r • x r = (0 : E) by rw [hr, Pi.zero_apply, zero_smul])
+  · have h1 : χ t = 1 := (hone t).1 (Metric.thickening_subset_cthickening _ _ ht)
+    simp only [h1, one_smul]
+
+/-- **First variation of the action** for a path that is described on an open set `s` of times
+containing `[a, b]`. -/
+theorem hasDerivAt_action_of_contDiffOn (L : Lagrangian E) {x η : ℝ → E} {s : Set ℝ}
+    (hs : IsOpen s) (hx : ContDiffOn ℝ 1 x s) (hη : ContDiff ℝ 1 η) {a b : ℝ}
+    (hab : uIcc a b ⊆ s) (hmem : ∀ t ∈ uIcc a b, (t, x t, deriv x t) ∈ L.domain) :
+    HasDerivAt (fun ε : ℝ => L.action a b fun t => x t + ε • η t)
+      (∫ t in a..b, (L.force t (x t) (deriv x t) (η t)
+        + L.momentum t (x t) (deriv x t) (deriv η t))) 0 := by
+  obtain ⟨y, hy, u, hu, habu, -, heq⟩ :=
+    exists_contDiff_eqOn (n := 1) hs (by exact_mod_cast hx) hab
+  have hstate : ∀ t ∈ uIcc a b, y t = x t ∧ deriv y t = deriv x t := fun t ht =>
+    ⟨heq (habu ht), (heq.eventuallyEq_of_mem (hu.mem_nhds (habu ht))).deriv_eq⟩
+  have h := L.hasDerivAt_action (x := y) (by exact_mod_cast hy) hη a b fun t ht => by
+    rw [(hstate t ht).1, (hstate t ht).2]
+    exact hmem t ht
+  have hfun : (fun ε : ℝ => L.action a b fun t => x t + ε • η t)
+      = fun ε => L.action a b fun t => y t + ε • η t := by
+    funext ε
+    refine L.action_congr hu habu fun t ht => ?_
+    simp only [heq ht]
+  have hval : (∫ t in a..b, (L.force t (x t) (deriv x t) (η t)
+        + L.momentum t (x t) (deriv x t) (deriv η t)))
+      = ∫ t in a..b, (L.force t (y t) (deriv y t) (η t)
+        + L.momentum t (y t) (deriv y t) (deriv η t)) := by
+    refine intervalIntegral.integral_congr fun t ht => ?_
+    simp only [(hstate t ht).1, (hstate t ht).2]
+  rw [hfun, hval]
+  exact h
 
 end PhysicsMath.ClassicalMechanics.Lagrangian
