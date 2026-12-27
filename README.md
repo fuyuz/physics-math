@@ -28,7 +28,8 @@ The goal is to start from as few physical assumptions as possible and to derive 
 
 | Starting point | What should follow from it |
 |---|---|
-| Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether), the Lagrangian of a free particle, Hamilton's equations, Liouville's theorem, normal modes of small oscillations |
+| Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether), the Lagrangian of a free particle, Kepler's laws, Hamilton's equations, Liouville's theorem, normal modes of small oscillations |
+| Stationary action under rigid motions of a body | Euler's equations, conservation of energy and angular momentum of a free body, stable and unstable axes of rotation |
 | Stationary action, with gauge symmetry or general covariance | Maxwell's equations, the Yang–Mills equations, Einstein's equations |
 | Gauge symmetry, Lorentz symmetry and superposition | The free Lagrangian density of electromagnetism, up to a factor; with stationary action and a nonzero factor, the vacuum Maxwell equations |
 | Stationary action, with a quadratic isotropic strain energy | Hooke's law, the equations of motion of an elastic body, two kinds of waves and their speeds |
@@ -64,6 +65,7 @@ PhysicsMath/
 ├── ClassicalMechanics/              field
 │   ├── Galilean/                    theory: L = a‖v‖² + b from Galilean symmetry
 │   ├── Hamiltonian/                 theory: Hamilton's equations, Poisson brackets, phase space
+│   ├── Kepler/                      two-body problem, central forces, Kepler's three laws
 │   ├── Lagrangian/                  theory
 │   │   ├── Basic.lean               Lagrangian, action, momentum, force
 │   │   ├── Postulates.lean          principle of stationary action
@@ -79,8 +81,10 @@ PhysicsMath/
 │   │   ├── Motion.lean              Newton's second law
 │   │   ├── Energy.lean              conservation of mechanical energy
 │   │   └── Examples/
-│   └── Oscillations/                normal modes and stability of small oscillations
+│   ├── Oscillations/                normal modes and stability of small oscillations
+│   └── RigidBodies/                 inertia tensor, Euler's equations, the tennis racket effect
 ├── CondensedMatter/
+│   ├── ChernInsulators/             Chern numbers, the quantized Hall conductance, Qi–Wu–Zhang model
 │   └── TopologicalChains/           winding number, edge states, Majorana modes of free-fermion chains
 ├── ContinuumMechanics/
 │   ├── Foundations/                 fields, balance laws, stress of isotropic materials
@@ -145,7 +149,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `Mathematics/` | Mathematical lemmas missing from Mathlib |
 | `Units/` | Units and dimensions |
 | `SpaceTime/` | Space and time |
-| `ClassicalMechanics/` | `Newtonian/`, `Lagrangian/`, `Hamiltonian/`, `Oscillations/`, `RigidBody/` |
+| `ClassicalMechanics/` | `Newtonian/`, `Lagrangian/`, `Hamiltonian/`, `Kepler/`, `Oscillations/`, `RigidBodies/` |
 | `ContinuumMechanics/` | What elastic bodies and fluids share |
 | `Elasticity/` | Elastic bodies |
 | `FluidDynamics/` | Fluid dynamics |

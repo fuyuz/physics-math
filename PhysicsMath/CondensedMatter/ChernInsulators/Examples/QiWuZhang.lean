@@ -654,11 +654,11 @@ theorem chernNumber_of_neg_two_lt_of_neg {m : ℝ} (h2 : -2 < m) (h0 : m < 0) :
     chernNumber_of_pos_of_lt_two (neg_pos.2 h0) (by linarith)]
 
 /-- **The Hall conductance of the Qi–Wu–Zhang model** is `-e²/h` for `0 < m < 2`. -/
-theorem hallConductivity_of_pos_of_lt_two {m : ℝ} (h0 : 0 < m) (h2 : m < 2) (e ℏ : ℝ) :
+theorem hallConductivity_of_pos_of_lt_two {m : ℝ} (h0 : 0 < m) (h2 : m < 2) (e ħ : ℝ) :
     let hd := isGapped (m := m) (by linarith) h0.ne' h2.ne
     let hH := hd.isGappedHamiltonian
-    hallConductivity e ℏ (twoBandHamiltonian (d m)) hH.eigenvectors hH.energies hH.filled
-      = -(e ^ 2 / (2 * π * ℏ) : ℝ) := by
+    hallConductivity e ħ (twoBandHamiltonian (d m)) hH.eigenvectors hH.energies hH.filled
+      = -(e ^ 2 / (2 * π * ħ) : ℝ) := by
   intro hd hH
   rw [hH.hallConductivity_eq, hd.filledBand_eq_lowerBand, chernNumber_of_pos_of_lt_two h0 h2,
     mul_one]

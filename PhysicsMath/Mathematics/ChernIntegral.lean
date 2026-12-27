@@ -131,7 +131,8 @@ theorem eq_zero_of_idempotent_of_trace_eq_zero [DecidableEq n] {Q : Matrix n n �
   have hi : IsIdempotentElem (Q.mulVecLin : Module.End ℂ (n → ℂ)) := by
     refine (Module.End.mul_eq_comp _ _).trans ?_
     rw [← Matrix.mulVecLin_mul, h]
-  have := (LinearMap.IsIdempotentElem.trace_eq_zero_iff hi).1 (by rw [Matrix.trace_mulVecLin_eq, ht])
+  have := (LinearMap.IsIdempotentElem.trace_eq_zero_iff hi).1
+    (by rw [Matrix.trace_mulVecLin_eq, ht])
   refine Matrix.toLin'.injective ?_
   rw [Matrix.toLin'_apply', this, map_zero]
 

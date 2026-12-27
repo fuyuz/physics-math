@@ -12,7 +12,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 |---|---|
 | Newtonian and Lagrangian mechanics, Noether's theorem | done |
 | Hamiltonian mechanics, small oscillations | done |
-| Kepler problem, rigid bodies | in progress |
+| Kepler problem, free rigid bodies | done |
+| Scattering, the heavy top | later |
 | Maxwell's equations, gauge invariance, plane waves | done |
 | Electrostatics, radiation, matter in fields, optics | later |
 | Special relativity, relativistic particles | done |
@@ -51,7 +52,7 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Quantum information | general form of quantum channels, teleportation, error correction, data processing inequality, Holevo's bound; then Naimark's theorem, channel capacities | first part done |
 | Fluctuation theorems | Jarzynski, Crooks, Landauer, Maxwell's demon | done |
 | Quantum entropy | relative entropy, strong subadditivity, quantum Landauer principle | done |
-| Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; Chern numbers and the quantum Hall effect in two dimensions | chains done, two dimensions in progress |
+| Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; Chern numbers and the quantum Hall effect in two dimensions; then edge states in two dimensions, time-reversal symmetry | first two parts done |
 | Many-body systems | Lieb–Robinson bounds, decay of correlations in gapped systems; then degenerate ground states, area laws | first part done |
 | Quantum field theory | Osterwalder–Schrader and Wightman axioms as postulates, with a free field as the example that satisfies them | later |
 

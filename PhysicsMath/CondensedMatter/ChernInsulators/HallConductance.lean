@@ -29,7 +29,7 @@ definition `hallConductivity` of the Hall conductance. The Hamiltonian `H(k)` is
 
 ## Main definitions
 - `kuboSum H U E S k`: the sum over filled and empty states in the Kubo formula
-- `hallConductivity e ℏ H U E S`: the Kubo formula
+- `hallConductivity e ħ H U E S`: the Kubo formula
 - `IsEigenbasis H P U E S`: the columns of `U` are an orthonormal eigenbasis of `H` with energies
   `E`, of which those in `S` are filled and span the range of `P`
 - `IsGappedHamiltonian H μ`: smooth periodic Hermitian `H(k)` with no eigenvalue `μ`
@@ -85,9 +85,9 @@ noncomputable def kuboSum (H : ℝ × ℝ → Matrix n n ℂ) (U : Matrix n n �
 
 /-- The Hall conductivity `σ_xy` of the filled states, **defined by the Kubo formula**
 `(e²/ħ) ∫∫ d²k/(2π)² i · kuboSum` over the Brillouin torus. -/
-noncomputable def hallConductivity (e ℏ : ℝ) (H : ℝ × ℝ → Matrix n n ℂ)
+noncomputable def hallConductivity (e ħ : ℝ) (H : ℝ × ℝ → Matrix n n ℂ)
     (U : ℝ × ℝ → Matrix n n ℂ) (E : ℝ × ℝ → n → ℝ) (S : ℝ × ℝ → Finset n) : ℂ :=
-  (e ^ 2 / ℏ : ℝ) * ∫ x in (0 : ℝ)..2 * π, ∫ y in (0 : ℝ)..2 * π,
+  (e ^ 2 / ħ : ℝ) * ∫ x in (0 : ℝ)..2 * π, ∫ y in (0 : ℝ)..2 * π,
     I * kuboSum H (U (x, y)) (E (x, y)) (S (x, y)) (x, y) / (2 * π) ^ 2
 
 /-- **The integrand of the Kubo formula is the Berry curvature** of the filled states. -/
@@ -197,11 +197,11 @@ theorem kuboSum_eq_berryCurvature {H P : ℝ × ℝ → Matrix n n ℂ} {U : Mat
 
 /-- **The Hall conductance is `-(e²/h)` times the Chern number** of the filled band, with
 `h = 2πħ`. -/
-theorem hallConductivity_eq (e ℏ : ℝ) {H P : ℝ × ℝ → Matrix n n ℂ}
+theorem hallConductivity_eq (e ħ : ℝ) {H P : ℝ × ℝ → Matrix n n ℂ}
     {U : ℝ × ℝ → Matrix n n ℂ} {E : ℝ × ℝ → n → ℝ} {S : ℝ × ℝ → Finset n}
     (hH : ∀ k, SmoothMatrixAt 1 H k) (hP : IsBand P) (hcomm : ∀ k, H k * P k = P k * H k)
     (h : ∀ k, IsEigenbasis (H k) (P k) (U k) (E k) (S k)) :
-    hallConductivity e ℏ H U E S = -(e ^ 2 / (2 * π * ℏ) : ℝ) * chernNumber P := by
+    hallConductivity e ħ H U E S = -(e ^ 2 / (2 * π * ħ) : ℝ) * chernNumber P := by
   have hk : ∀ k, kuboSum H (U k) (E k) (S k) k = berryCurvature P k := fun k =>
     kuboSum_eq_berryCurvature (hH k) ((hP.smooth k).of_le one_le_two) hP.idem hcomm (h k)
   simp only [hallConductivity, hk, chernNumber_eq_integral, intervalIntegral.integral_div,
@@ -295,16 +295,16 @@ theorem commute_filledBand (hH : IsGappedHamiltonian H μ) (k : ℝ × ℝ) :
 
 /-- **The Hall conductance of a gapped system**, given by the Kubo formula, is `-(e²/h)` times the
 Chern number of the filled states. -/
-theorem hallConductivity_eq (hH : IsGappedHamiltonian H μ) (e ℏ : ℝ) :
-    hallConductivity e ℏ H hH.eigenvectors hH.energies hH.filled
-      = -(e ^ 2 / (2 * π * ℏ) : ℝ) * chernNumber hH.filledBand :=
-  ChernInsulators.hallConductivity_eq e ℏ (fun k => (hH.smooth k).of_le one_le_two) hH.isBand
+theorem hallConductivity_eq (hH : IsGappedHamiltonian H μ) (e ħ : ℝ) :
+    hallConductivity e ħ H hH.eigenvectors hH.energies hH.filled
+      = -(e ^ 2 / (2 * π * ħ) : ℝ) * chernNumber hH.filledBand :=
+  ChernInsulators.hallConductivity_eq e ħ (fun k => (hH.smooth k).of_le one_le_two) hH.isBand
     hH.commute_filledBand hH.isEigenbasis
 
 /-- **The Hall conductance is quantized**: it is an integer multiple of `e²/h`, `h = 2πħ`. -/
-theorem exists_hallConductivity_eq (hH : IsGappedHamiltonian H μ) (e ℏ : ℝ) :
-    ∃ m : ℤ, hallConductivity e ℏ H hH.eigenvectors hH.energies hH.filled
-      = (e ^ 2 / (2 * π * ℏ) : ℝ) * m := by
+theorem exists_hallConductivity_eq (hH : IsGappedHamiltonian H μ) (e ħ : ℝ) :
+    ∃ m : ℤ, hallConductivity e ħ H hH.eigenvectors hH.energies hH.filled
+      = (e ^ 2 / (2 * π * ħ) : ℝ) * m := by
   obtain ⟨C, hC⟩ := hH.isBand.exists_chernNumber_eq
   refine ⟨-C, ?_⟩
   rw [hH.hallConductivity_eq, hC]

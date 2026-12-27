@@ -14,7 +14,8 @@ the form `x i (t) = c(t) + R(t) (X i)`.
 
 ## Physical assumptions
 None here; the law of motion is in `RigidBodies/Postulates.lean`. The Lagrangian is an input:
-kinetic minus potential energy, with a potential `U` of class `C²` on an open set `D` of configurations.
+kinetic minus potential energy, with a potential `U` of class `C²` on an open set `D` of
+configurations.
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *Mechanics*, §31–§34
