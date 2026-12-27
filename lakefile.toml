@@ -1,0 +1,18 @@
+name = "physics-math"
+defaultTargets = ["PhysicsMath"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+# 警告をエラーにする。`sorry` を含むコードはビルドが通らない。
+warningAsError = true
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "PhysicsMath"
+# import し忘れたファイルも含めて、全ファイルをビルドする。
+globs = ["PhysicsMath.*"]
