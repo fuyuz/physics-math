@@ -210,12 +210,6 @@ theorem isConserved_iff
     exact hI.is_const_of_deriv_eq_zero hI' (fun s hs => (hd s hs).differentiableAt
       |>.differentiableWithinAt) (fun s hs => (hd s hs).deriv) ht₁ ht₂
 
-omit [FiniteDimensional ℝ E] in
-/-- A time-independent observable has no partial time derivative. -/
-theorem deriv_const_observable (G : Phase E → ℝ) (x : Phase E) (t : ℝ) :
-    deriv (fun _ : ℝ => G x) t = 0 :=
-  deriv_const _ _
-
 /-- A time-independent observable is conserved if and only if `{F, H} = 0`. -/
 theorem isConserved_iff_bracket_eq_zero {G : Phase E → ℝ}
     (hG : ∀ w ∈ H.domain, DifferentiableAt ℝ G w.2) :

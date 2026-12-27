@@ -24,7 +24,7 @@ describe nature follows from the principle of stationary action (`Hamiltonian/Le
 
 ## Not covered
 Constrained systems, where the momentum map is not invertible, and phase spaces that are manifolds.
-Curves are defined for all times; local solutions are treated in `Hamiltonian/PoissonBracket.lean`.
+Curves are defined for all times; local solutions are treated in `Hamiltonian/Evolution.lean`.
 
 ## Main definitions
 - `Hamiltonian`, `Hamiltonian.positionDeriv` (`∂H/∂q`), `Hamiltonian.momentumDeriv` (`∂H/∂p`)

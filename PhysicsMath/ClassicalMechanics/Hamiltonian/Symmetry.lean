@@ -66,9 +66,8 @@ theorem exists_isFlowCurveOn (hU : IsOpen U) (hG : ContDiffOn ℝ 2 G U) {x : Ph
   rw [zero_sub, zero_add] at hz
   exact ⟨ε, hε, z, hz0, fun s hs => hz s hs⟩
 
-omit [FiniteDimensional ℝ E] in
 /-- The rate of change of `F` along a flow curve of `G` is `{F, G}`. -/
-theorem hasDerivAt_along_flow [FiniteDimensional ℝ E] {I : Set ℝ} {z : ℝ → Phase E}
+theorem hasDerivAt_along_flow {I : Set ℝ} {z : ℝ → Phase E}
     (hz : IsFlowCurveOn G U I z) {s : ℝ} (hs : s ∈ I) (hF : DifferentiableAt ℝ F (z s)) :
     HasDerivAt (fun r => F (z r)) (poissonBracket F G (z s)) s :=
   HasFDerivAt.comp_hasDerivAt (l := F) (f := z) s hF.hasFDerivAt (hz s hs).2
@@ -218,8 +217,8 @@ theorem isConserved_linearGenerator_of_invariant (H : Hamiltonian E) (A : E →L
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   refine isConserved_of_invariant_curve H
     (fun w _ => (hasFDerivAt_linearGenerator A w.2).differentiableAt) fun t x hx => ?_
-  refine ⟨fun s => (exp (s • A) x.1, x.2.comp (exp (-(s • A)))), by simp [ContinuousLinearMap.one_def], ?_,
-    fun s hs => h t s _ _ hx hs⟩
+  refine ⟨fun s => (exp (s • A) x.1, x.2.comp (exp (-(s • A)))),
+    by simp [ContinuousLinearMap.one_def], ?_, fun s hs => h t s _ _ hx hs⟩
   rw [poissonTensor_fderiv_linearGenerator]
   have h1 : HasDerivAt (fun s : ℝ => exp (s • A)) A 0 := by
     simpa using hasDerivAt_exp_smul_const (𝕂 := ℝ) A (0 : ℝ)

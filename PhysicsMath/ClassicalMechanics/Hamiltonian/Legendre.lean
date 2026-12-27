@@ -187,7 +187,8 @@ theorem solvesHamilton_iff (x : ℝ → E) (p : ℝ → StrongDual ℝ E) :
       funext t
       rw [congrFun hvel t, I.momentum_velocity _ _ _ (hmem t)]
     have hpd : Differentiable ℝ p := fun t => (h.hasDerivAt_momentum t).differentiableAt
-    have hpath : ∀ n : ℕ∞ω, ContDiff ℝ n x → ContDiff ℝ n p → ContDiff ℝ n (fun t => (t, x t, p t)) :=
+    have hpath : ∀ n : ℕ∞ω, ContDiff ℝ n x → ContDiff ℝ n p →
+        ContDiff ℝ n (fun t => (t, x t, p t)) :=
       fun n hx hp => contDiff_id.prodMk (hx.prodMk hp)
     have hx0 : ContDiff ℝ 0 (deriv x) := by
       rw [hvel]
