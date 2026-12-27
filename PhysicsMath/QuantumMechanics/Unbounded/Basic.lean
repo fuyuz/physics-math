@@ -21,9 +21,8 @@ of the domain. This file contains only definitions and their elementary properti
 - `UnboundedObservable.isSymmetricOp`: self-adjoint operators are symmetric
 - `expectation_ofBounded`, `variance_ofBounded`: agreement with `Foundations`
 
-## Not covered
-The spectral theorem for unbounded operators, and with it the continuous spectrum and the Born rule
-for measurements with a continuum of outcomes.
+The spectral theorem for unbounded operators is in `Mathematics/SpectralTheorem.lean`, and the Born
+rule for measurements with a continuum of outcomes in `QuantumMechanics/Spectral`.
 
 ## References
 - M. Reed, B. Simon, *Methods of Modern Mathematical Physics* I, Ch. VIII

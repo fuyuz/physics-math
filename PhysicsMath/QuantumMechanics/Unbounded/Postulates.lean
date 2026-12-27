@@ -17,8 +17,9 @@ outcomes the Born rule here is equivalent to `IsBornDistribution`.
   self-adjoint Hamiltonian `H`, `IsUnboundedSchrodingerEvolution`. `H` is independent of time and
   `ħ > 0`.
 
-## Not covered
-Measurements with a continuum of outcomes (position, momentum), which need the spectral theorem.
+Measurements with a continuum of outcomes (position, momentum) are treated in
+`QuantumMechanics/Spectral`. The Born rule there implies the one here for observables with a
+complete orthonormal system of eigenvectors.
 
 ## References
 - J. von Neumann, *Mathematical Foundations of Quantum Mechanics*, Ch. III

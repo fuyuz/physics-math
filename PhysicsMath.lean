@@ -192,6 +192,7 @@ public import PhysicsMath.GaugeTheory.YangMills.TraceForm
 public import PhysicsMath.Mathematics.Antiunitary
 public import PhysicsMath.Mathematics.ApproximateEigenvector
 public import PhysicsMath.Mathematics.BoseIntegrals
+public import PhysicsMath.Mathematics.BoundedTransfer
 public import PhysicsMath.Mathematics.BoxIntegral
 public import PhysicsMath.Mathematics.BoxIntegralNonneg
 public import PhysicsMath.Mathematics.BrownianMotionExistence
@@ -216,6 +217,7 @@ public import PhysicsMath.Mathematics.LinearOscillator
 public import PhysicsMath.Mathematics.MatrixCalculus
 public import PhysicsMath.Mathematics.MatrixFieldCalculus
 public import PhysicsMath.Mathematics.MaximumPrinciple
+public import PhysicsMath.Mathematics.MultiplicationOperator
 public import PhysicsMath.Mathematics.NewtonPotential
 public import PhysicsMath.Mathematics.OperatorExponential
 public import PhysicsMath.Mathematics.OrderedFunctional
@@ -226,6 +228,8 @@ public import PhysicsMath.Mathematics.PiSeries
 public import PhysicsMath.Mathematics.PlanarContours
 public import PhysicsMath.Mathematics.PoissonBracket
 public import PhysicsMath.Mathematics.ProductRule
+public import PhysicsMath.Mathematics.ProjectionValuedIntegral
+public import PhysicsMath.Mathematics.ProjectionValuedMeasure
 public import PhysicsMath.Mathematics.PseudoRiemannian.Calculus
 public import PhysicsMath.Mathematics.PseudoRiemannian.CoordinateChange
 public import PhysicsMath.Mathematics.PseudoRiemannian.Coordinates
@@ -240,6 +244,7 @@ public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Divergence
 public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Family
 public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.FirstVariation
 public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Perturbation
+public import PhysicsMath.Mathematics.QuadraticMeasures
 public import PhysicsMath.Mathematics.Radius
 public import PhysicsMath.Mathematics.RiemannSum
 public import PhysicsMath.Mathematics.SecondDifference
@@ -247,7 +252,9 @@ public import PhysicsMath.Mathematics.SegmentAverage
 public import PhysicsMath.Mathematics.SignedPermutationTwirl
 public import PhysicsMath.Mathematics.SimultaneousDiagonalization
 public import PhysicsMath.Mathematics.Slices
+public import PhysicsMath.Mathematics.SpectralGroup
 public import PhysicsMath.Mathematics.SpectralProjection
+public import PhysicsMath.Mathematics.SpectralTheorem
 public import PhysicsMath.Mathematics.Stone
 public import PhysicsMath.Mathematics.TwoLevelHeat
 public import PhysicsMath.Mathematics.UniformAverage
@@ -365,6 +372,12 @@ public import PhysicsMath.QuantumMechanics.PerturbationTheory.Examples.TwoLevel
 public import PhysicsMath.QuantumMechanics.PerturbationTheory.Expansion
 public import PhysicsMath.QuantumMechanics.PerturbationTheory.HellmannFeynman
 public import PhysicsMath.QuantumMechanics.PerturbationTheory.Variational
+public import PhysicsMath.QuantumMechanics.Spectral.BornRule
+public import PhysicsMath.QuantumMechanics.Spectral.Conservation
+public import PhysicsMath.QuantumMechanics.Spectral.FreeParticle
+public import PhysicsMath.QuantumMechanics.Spectral.Momentum
+public import PhysicsMath.QuantumMechanics.Spectral.Position
+public import PhysicsMath.QuantumMechanics.Spectral.Postulates
 public import PhysicsMath.QuantumMechanics.Unbounded.Basic
 public import PhysicsMath.QuantumMechanics.Unbounded.Bounded
 public import PhysicsMath.QuantumMechanics.Unbounded.Diagonal
