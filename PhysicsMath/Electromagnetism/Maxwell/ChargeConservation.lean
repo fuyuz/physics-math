@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.Electromagnetism.Maxwell.Gauge
+public import PhysicsMath.Electromagnetism.Maxwell.Coupling
 
 /-!
 # Charge conservation
@@ -12,8 +12,8 @@ A potential can make the action stationary only if the current is conserved: a v
 - The principle of stationary action, `IsStationary`.
 
 ## Main results
-- `IsStationary.integral_current_mul_partialDeriv`: `∂_μ J^μ = 0` in the weak sense, for a
-  continuous current
+- `IsStationary.integral_current_mul_partialDeriv`, `IsStationary.isConserved`: `∂_μ J^μ = 0` in
+  the weak sense, for a continuous current
 - `IsStationary.partialDeriv_current`: `∂_μ J^μ = 0` at every event, for a `C¹` current
 - `SolvesMaxwell.contDiff_current`: the current is `C¹` if the potential is `C³`
 
@@ -49,26 +49,14 @@ theorem IsStationary.integral_current_mul_partialDeriv (h : IsStationary J A)
     zero_sub, integral_neg] at h0
   exact neg_eq_zero.1 h0.symm
 
+/-- A potential can make the action stationary only if the charge is conserved. -/
+theorem IsStationary.isConserved (h : IsStationary J A) : IsConserved J :=
+  fun _ hχ hχs => h.integral_current_mul_partialDeriv hχ hχs
+
 /-- **Charge conservation** `∂_ν J^ν = 0`, for a continuously differentiable current. -/
 theorem IsStationary.partialDeriv_current (h : IsStationary J A) (hJ : ContDiff ℝ 1 J)
-    (x : FourVector) : ∑ ν, partialDeriv ν (fun y => J y ν) x = 0 := by
-  have hJν : ∀ ν, ContDiff ℝ 1 fun y => J y ν := contDiff_pi.1 hJ
-  have hcont : Continuous fun y => ∑ ν, partialDeriv ν (fun z => J z ν) y :=
-    continuous_finsetSum _ fun ν _ => continuous_partialDeriv (hJν ν)
-  refine eq_zero_of_integral_mul_eq_zero hcont (fun φ hφ hφs => ?_) x
-  have hφ1 : ContDiff ℝ 1 φ := hφ.of_le (by exact_mod_cast le_top)
-  have hdJφ : ∀ ν, Integrable fun y => partialDeriv ν (fun z => J z ν) y * φ y := fun ν =>
-    integrable_mul_of_hasCompactSupport (continuous_partialDeriv (hJν ν)) hφ1.continuous hφs
-  have hJdφ : ∀ ν, Integrable fun y => J y ν * partialDeriv ν φ y := fun ν =>
-    integrable_mul_of_hasCompactSupport (hJν ν).continuous (continuous_partialDeriv hφ1)
-      (hasCompactSupport_partialDeriv hφs)
-  have h0 := h.integral_current_mul_partialDeriv hφ hφs
-  rw [integral_finsetSum _ fun ν _ => hJdφ ν] at h0
-  simp only [integral_mul_partialDeriv (hJν _) hφ1 hφs, Finset.sum_neg_distrib, neg_eq_zero]
-    at h0
-  simp only [mul_comm (φ _), Finset.sum_mul]
-  rw [integral_finsetSum _ fun ν _ => hdJφ ν]
-  exact h0
+    (x : FourVector) : ∑ ν, partialDeriv ν (fun y => J y ν) x = 0 :=
+  (isConserved_iff_partialDeriv hJ).1 h.isConserved x
 
 /-- The current of a `C³` solution is continuously differentiable. -/
 theorem SolvesMaxwell.contDiff_current (h : SolvesMaxwell J A) (hA : ContDiff ℝ 3 A) :

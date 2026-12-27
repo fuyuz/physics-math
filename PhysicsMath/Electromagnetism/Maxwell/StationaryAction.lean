@@ -52,6 +52,11 @@ theorem integral_mul_partialDeriv {f g : FourVector → ℝ} (hf : ContDiff ℝ 
     (integrable_mul_of_hasCompactSupport hf.continuous hg.continuous hgs)
     (fun x _ => hf.differentiable one_ne_zero x) (fun x _ => hg.differentiable one_ne_zero x)
 
+/-- The integral of a total derivative `∂_μ g` of a compactly supported `C¹` function is zero. -/
+theorem integral_partialDeriv_eq_zero {g : FourVector → ℝ} (hg : ContDiff ℝ 1 g)
+    (hgs : HasCompactSupport g) (μ : Fin 4) : ∫ x, partialDeriv μ g x = 0 := by
+  simpa using integral_mul_partialDeriv (f := fun _ => 1) contDiff_const hg hgs μ
+
 /-- Contracting with the antisymmetric `F^μν` turns `-½ F^μν (∂_μ a_ν - ∂_ν a_μ)` into
 `-F^μν ∂_μ a_ν`. -/
 theorem linearVariation_eq_sum (A a : Potential) (J : Current) (x : FourVector) :
