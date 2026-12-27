@@ -9,9 +9,9 @@ One twin moves uniformly from the event `x` to the event `z`. The other also goe
 but in two uniform legs, turning around at the event `y`. The second twin is younger on return.
 There is no paradox: only the first twin stays in a single inertial frame.
 
-## Assumption on clocks
-The turn-around is instantaneous, and the time shown by the travelling clock is the sum of the
-proper times of the two legs (an idealized clock is not affected by the acceleration).
+## Idealization
+The turn-around is instantaneous, and the time shown by the travelling clock is read as the sum of
+the proper times of the two legs (see "Reading results about clocks" in `Postulates.lean`).
 
 ## Main results
 - `properTime_add_le`: the broken worldline takes no more proper time than the straight one
