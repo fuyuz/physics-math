@@ -62,6 +62,8 @@ PhysicsMath/
 │       ├── Motion.lean              Newton's second law
 │       ├── Energy.lean              conservation of mechanical energy
 │       └── Examples/
+├── QuantumMechanics/
+│   └── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations
 └── StatisticalMechanics/
     └── Canonical/                   maximum entropy, canonical distribution, thermodynamics
 ```
@@ -79,7 +81,8 @@ Planned fields are included. A directory is created when its first file is writt
 | Directory | Contents |
 |---|---|
 | `Mathematics/` | Mathematical lemmas missing from Mathlib |
-| `Foundations/` | Units and dimensions, space and time |
+| `Units/` | Units and dimensions |
+| `SpaceTime/` | Space and time |
 | `ClassicalMechanics/` | `Newtonian/`, `Lagrangian/`, `Hamiltonian/`, `RigidBody/` |
 | `FluidDynamics/` | Fluid dynamics |
 | `Electromagnetism/` | Electromagnetism |

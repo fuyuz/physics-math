@@ -20,6 +20,14 @@ public import PhysicsMath.ClassicalMechanics.Newtonian.ConservativeSystem
 public import PhysicsMath.ClassicalMechanics.Newtonian.Energy
 public import PhysicsMath.ClassicalMechanics.Newtonian.Examples.FreeParticle
 public import PhysicsMath.ClassicalMechanics.Newtonian.Motion
+public import PhysicsMath.QuantumMechanics.Foundations.Basic
+public import PhysicsMath.QuantumMechanics.Foundations.BornRule
+public import PhysicsMath.QuantumMechanics.Foundations.Ehrenfest
+public import PhysicsMath.QuantumMechanics.Foundations.Examples.SpinHalf
+public import PhysicsMath.QuantumMechanics.Foundations.Measurement
+public import PhysicsMath.QuantumMechanics.Foundations.NormConservation
+public import PhysicsMath.QuantumMechanics.Foundations.Postulates
+public import PhysicsMath.QuantumMechanics.Foundations.Uncertainty
 public import PhysicsMath.StatisticalMechanics.Canonical.Basic
 public import PhysicsMath.StatisticalMechanics.Canonical.Distribution
 public import PhysicsMath.StatisticalMechanics.Canonical.Examples.TwoLevel
