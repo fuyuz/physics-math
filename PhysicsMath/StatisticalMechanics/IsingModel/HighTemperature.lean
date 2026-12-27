@@ -142,7 +142,8 @@ private theorem magnetizationAt_le_remove_set {x : Site d} (hx : x ∈ Λ) (s : 
       · exact .inr ⟨rfl, (mem_siteBonds.mp (hs (mem_insert_self _ _))).resolve_left h⟩
     have h1 := magnetizationAt_le_bond hκ hx hb
     have h2 := ih ((subset_insert _ _).trans hs) κ' hκ'nn
-    have h3 : (fun c => if c ∈ s then 0 else κ' c) = fun c => if c ∈ insert b s then 0 else κ c := by
+    have h3 : (fun c => if c ∈ s then 0 else κ' c)
+        = fun c => if c ∈ insert b s then 0 else κ c := by
       funext c
       by_cases hc : c = b
       · simp [hc, hκ']
