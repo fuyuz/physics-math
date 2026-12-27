@@ -15,9 +15,9 @@ itself `φ_β(S) ≥ 1` for every finite `S ∋ 0`, and the susceptibility diver
 The inverse temperature `β` is measured in units of the coupling: it stands for `β J`.
 
 Not covered: whether the spontaneous magnetization vanishes at `β_c` (known: continuity, by
-Aizenman, Duminil-Copin and Sidoravicius for `d = 3`), the critical exponents (the lower bound
-proved here is linear in `β - β_c`, not the mean field square root), the value of `β_c(3)`, and the
-Gibbs measures on the infinite lattice.
+Aizenman, Duminil-Copin and Sidoravicius for `d = 3`), the critical exponents, the exact value of
+`β_c(3)`, and the uniqueness of Gibbs measures on the infinite lattice. The lower bound of the
+magnetization proved here is linear in `β - β_c`; see `SquareRoot.lean` for the square root.
 
 ## Physical assumptions
 - The nearest-neighbour ferromagnetic Ising model; its Gibbs state is the canonical distribution,
@@ -33,6 +33,8 @@ Gibbs measures on the infinite lattice.
 - `mean_field_lower_bound`: `m⁺_d(β) ≥ (β² - β_c²) / (β² + β_c²)` for `β ≥ β_c`
 - `one_le_phi_criticalInverseTemperature`: `φ_{β_c}(S) ≥ 1`
 - `not_summable_infiniteTwoPoint_criticalInverseTemperature`: infinite susceptibility at `β_c`
+- `le_criticalInverseTemperature_of_tanh_sq`: `β ≤ β_c(d)` if `2d (2d - 1) tanh² β < 1`
+- `criticalInverseTemperature_three_ge`: `0.182 ≤ β_c(3)`
 
 ## References
 - H. Duminil-Copin, V. Tassion, Commun. Math. Phys. **343**, 725 (2016), arXiv:1502.03050
@@ -163,7 +165,7 @@ theorem one_le_phi_criticalInverseTemperature (hd : 2 ≤ d) {S : Finset (Site d
   one_le_phi_of_sharpness_le hd (criticalInverseTemperature_eq_sharpness hd).ge h0
 
 /-- A boundary bond of a box ends on its outer shell. -/
-private theorem insideEnd_box_mem {L : ℕ} {b : Bond d}
+theorem insideEnd_box_mem {L : ℕ} {b : Bond d}
     (hb : b ∈ boundaryBonds (box d (L + 1))) :
     insideEnd (box d (L + 1)) b ∈ box d (L + 1) \ box d L := by
   refine mem_sdiff.mpr ⟨insideEnd_mem hb, fun h => outsideEnd_notMem hb ?_⟩
@@ -208,7 +210,7 @@ private theorem bondDirection_injective (S : Finset (Site d)) :
 
 /-- The sum over the boundary bonds of a function of the inside end is at most the number of
 directions times the sum of the function. -/
-private theorem sum_boundaryBonds_le (S : Finset (Site d)) (f : Site d → ℝ) (hf : ∀ x, 0 ≤ f x) :
+theorem sum_boundaryBonds_le (S : Finset (Site d)) (f : Site d → ℝ) (hf : ∀ x, 0 ≤ f x) :
     ∑ b ∈ boundaryBonds S, f (insideEnd S b) ≤ 2 * d * ∑ x ∈ S, f x := by
   have h : ∑ b ∈ boundaryBonds S, f (insideEnd S b)
       = ∑ p ∈ (boundaryBonds S).image (bondDirection S), f p.1 := by

@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.Mathematics.CurrentInequalities
+public import PhysicsMath.Mathematics.CurrentMaps
 public import PhysicsMath.StatisticalMechanics.IsingModel.InfiniteVolume
 
 /-!
@@ -119,11 +119,6 @@ private theorem vertexChar_latticeVertex (x : Site d) :
   by_cases hx : x ∈ Λ
   · rw [latticeVertex_of_mem hx]; simp [vertexChar, siteChar, hx]
   · rw [latticeVertex_of_notMem hx]; simp [vertexChar, siteChar, hx]
-
-private theorem setChar_pair {V : Type*} [Fintype V] [DecidableEq V] (u v : V) (τ : V → ℤˣ) :
-    setChar ({u} ∆ {v}) τ = τ u * τ v := by
-  rw [← setChar_mul, MonoidHom.mul_apply, setChar_apply, setChar_apply, prod_singleton,
-    prod_singleton]
 
 private theorem latticeCorr_eq_vertexChar (K : Bond d → ℝ≥0) (u v : Option Λ) :
     latticeCorr Λ K 0 u v = expectation Λ 1 (fun b => K b)

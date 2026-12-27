@@ -12,11 +12,9 @@ origin with plus boundary conditions, in every finite region, is at least
 `(β² - β₀²) / (β² + β₀²)`. The proof is the differential inequality of Duminil-Copin and Tassion,
 `d⟨σ_0⟩/dβ ≥ (1 - ⟨σ_0⟩²) / β`, which follows from the switching lemma.
 
-Duminil-Copin and Tassion obtain the stronger bound `√(1 - β₀²/β²)` with free boundary
-conditions, a magnetic field and the inequality of Griffiths, Hurst and Sherman. With plus boundary
-conditions, used here, the mean spin near the boundary is larger than at the origin, and only the
-linear bound above follows. It has the critical exponent one instead of the mean field value one
-half.
+With plus boundary conditions, used here, the mean spin near the boundary is larger than at the
+origin, and only the linear bound above follows from this short argument. The stronger bound
+`√(1 - β₀²/β²)` of Duminil-Copin and Tassion is proved in `SquareRoot.lean`.
 
 ## Physical assumptions
 - The nearest-neighbour ferromagnetic Ising model with plus boundary conditions.

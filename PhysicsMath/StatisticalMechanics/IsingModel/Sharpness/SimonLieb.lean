@@ -23,8 +23,8 @@ The quantity `φ_β(S)` of Duminil-Copin and Tassion is the sum of the coefficie
 
 ## Main results
 - `simon_lieb_twoPoint`: the inequality with free boundary conditions on `Λ`
-- `simon_lieb_magnetization`: with plus boundary conditions on `Λ`, where a site outside `Λ` has
-  mean spin one
+- `simon_lieb_lattice`: the same in the graph with a ghost, which contains the case of plus
+  boundary conditions on `Λ`
 
 ## References
 - B. Simon, Commun. Math. Phys. **77**, 111 (1980); E. H. Lieb, Commun. Math. Phys. **77**, 127
