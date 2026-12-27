@@ -31,7 +31,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether), the Lagrangian of a free particle |
 | Stationary action, with gauge symmetry or general covariance | Maxwell's equations, Einstein's equations |
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
-| The postulates of quantum mechanics | Uncertainty relations, spectra |
+| The postulates of quantum mechanics | Uncertainty relations, spectra, no-signalling, no-cloning, reduced states |
 | Maximum entropy | Canonical distribution, thermodynamic relations |
 
 1. **Postulates live in `Postulates.lean`.** Each theory states its physical assumptions there, and no other file adds new ones.
@@ -69,7 +69,9 @@ PhysicsMath/
 ├── Electromagnetism/
 │   └── Maxwell/                     Maxwell's equations from stationary action, gauge invariance
 ├── QuantumMechanics/
-│   └── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations
+│   ├── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations
+│   ├── Composite/                   tensor products, entanglement, no-signalling, no-cloning
+│   └── MixedStates/                 density operators, reduced states, von Neumann equation
 ├── Relativity/
 │   └── Special/                     Poincaré transformations, time dilation, twin paradox
 ├── SpaceTime/

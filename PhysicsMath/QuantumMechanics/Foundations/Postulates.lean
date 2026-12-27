@@ -25,9 +25,11 @@ is made by the types: every statement of this theory is about such an `H`.
 
 ## Not covered yet
 - Unbounded observables, in particular position and momentum (see `Basic`).
-- Composite systems (the tensor product postulate), identical particles.
-- The state after a measurement (projection postulate), mixed states, time-dependent
-  Hamiltonians.
+- Identical particles.
+- The state after a measurement (projection postulate), time-dependent Hamiltonians.
+
+Composite systems are treated in `QuantumMechanics/Composite`, mixed states in
+`QuantumMechanics/MixedStates`, both for finite-dimensional spaces.
 
 ## References
 - J. von Neumann, *Mathematical Foundations of Quantum Mechanics*, Ch. III

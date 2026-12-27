@@ -37,6 +37,12 @@ public import PhysicsMath.Electromagnetism.Maxwell.Postulates
 public import PhysicsMath.Electromagnetism.Maxwell.StationaryAction
 public import PhysicsMath.Electromagnetism.Maxwell.ThreeVector
 public import PhysicsMath.Electromagnetism.Maxwell.Wave
+public import PhysicsMath.QuantumMechanics.Composite.Basic
+public import PhysicsMath.QuantumMechanics.Composite.Examples.BellState
+public import PhysicsMath.QuantumMechanics.Composite.Measurement
+public import PhysicsMath.QuantumMechanics.Composite.NoCloning
+public import PhysicsMath.QuantumMechanics.Composite.NoSignalling
+public import PhysicsMath.QuantumMechanics.Composite.Postulates
 public import PhysicsMath.QuantumMechanics.Foundations.Basic
 public import PhysicsMath.QuantumMechanics.Foundations.BornRule
 public import PhysicsMath.QuantumMechanics.Foundations.Ehrenfest
@@ -45,6 +51,12 @@ public import PhysicsMath.QuantumMechanics.Foundations.Measurement
 public import PhysicsMath.QuantumMechanics.Foundations.NormConservation
 public import PhysicsMath.QuantumMechanics.Foundations.Postulates
 public import PhysicsMath.QuantumMechanics.Foundations.Uncertainty
+public import PhysicsMath.QuantumMechanics.MixedStates.Basic
+public import PhysicsMath.QuantumMechanics.MixedStates.Born
+public import PhysicsMath.QuantumMechanics.MixedStates.Examples.BellState
+public import PhysicsMath.QuantumMechanics.MixedStates.PartialTrace
+public import PhysicsMath.QuantumMechanics.MixedStates.Purity
+public import PhysicsMath.QuantumMechanics.MixedStates.VonNeumann
 public import PhysicsMath.Relativity.Special.Boost
 public import PhysicsMath.Relativity.Special.Examples.Boost
 public import PhysicsMath.Relativity.Special.LengthContraction
