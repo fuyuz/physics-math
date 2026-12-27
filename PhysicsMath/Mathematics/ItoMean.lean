@@ -25,7 +25,7 @@ Not covered: noise whose strength depends on the state, and Itô's formula path 
 - `noiseGenerator b L φ`: the operator `𝓛φ`
 
 ## Main results
-- `IsVectorBrownian.hasDerivWithinAt_integral_comp_sdeSolution`: `d/dt E φ(Y_t) = E (𝓛φ)(Y_t)`
+- `IsVectorBrownian.hasDerivAt_integral_comp_sdeSolution`: `d/dt E φ(Y_t) = E (𝓛φ)(Y_t)`
 - `IsVectorBrownian.integral_comp_sdeSolution`: the integrated form
 
 ## References
@@ -1034,5 +1034,29 @@ theorem IsVectorBrownian.integral_comp_sdeSolution (hb : LipschitzWith K b)
     simp only [hW.sdeSolution_zero hb]
   rw [h, h0]
   ring
+
+/-- **Itô's formula in the mean**: the derivative at a time `t > 0`. -/
+theorem IsVectorBrownian.hasDerivAt_integral_comp_sdeSolution (hb : LipschitzWith K b)
+    (hy : AEMeasurable y₀ P) (hind : IndepFun y₀ (fun ω t => W t ω) P) (hφ : ContDiff ℝ 2 φ)
+    (hφc : HasCompactSupport φ) {t : ℝ} (ht : 0 < t) :
+    HasDerivAt (fun s => ∫ ω, φ (sdeSolution b L W y₀ s ω) ∂P)
+      (∫ ω, noiseGenerator b L φ (sdeSolution b L W y₀ t ω) ∂P) t := by
+  set g := fun s => ∫ ω, noiseGenerator b L φ (sdeSolution b L W y₀ s ω) ∂P with hg
+  have hc : ContinuousOn g (Ioi 0) :=
+    (hW.continuousOn_integral_comp_sdeSolution (L := L) hb hy
+      (continuous_noiseGenerator (L := L) hb.continuous hφ)
+      (hasCompactSupport_noiseGenerator hφc)).mono Ioi_subset_Ici_self
+  have hint : IntervalIntegrable g volume 0 t := by
+    refine ContinuousOn.intervalIntegrable ?_
+    rw [uIcc_of_le ht.le]
+    exact (hW.continuousOn_integral_comp_sdeSolution (L := L) hb hy
+      (continuous_noiseGenerator (L := L) hb.continuous hφ)
+      (hasCompactSupport_noiseGenerator hφc)).mono Icc_subset_Ici_self
+  have h := (intervalIntegral.integral_hasDerivAt_right hint
+    (hc.stronglyMeasurableAtFilter isOpen_Ioi t ht)
+    (hc.continuousAt (Ioi_mem_nhds ht))).const_add (∫ ω, φ (y₀ ω) ∂P)
+  refine h.congr_of_eventuallyEq ?_
+  filter_upwards [Ioi_mem_nhds ht] with s hs
+  exact hW.integral_comp_sdeSolution hb hy hind hφ hφc (le_of_lt hs)
 
 end PhysicsMath.Mathematics
