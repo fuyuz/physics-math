@@ -21,7 +21,8 @@ The laws of reflection and refraction follow.
 
 ## Main results
 - `solvesInterface_iff_matching`: the boundary conditions for plane waves
-- `phase_matching`: equal frequencies and equal tangential wave vectors
+- `phase_matching`, `phase_matching_transmitted`: equal frequencies and equal tangential wave
+  vectors
 - `reflected_wave_vector`, `transmitted_wave_vector`: the wave vectors lie in the plane of
   incidence
 - `law_of_reflection`: the angle of reflection equals the angle of incidence
@@ -58,7 +59,8 @@ noncomputable def Wave.E (w : Wave) : VectorField ℂ :=
 noncomputable def Wave.B (w : Wave) : VectorField ℂ :=
   planeWave w.k w.ω w.b
 
-/-- The wave is a nonzero solution of nonzero frequency of Maxwell's equations in `M`. -/
+/-- The wave is a solution of nonzero frequency of Maxwell's equations in `M`. The amplitudes may
+vanish. -/
 structure Wave.IsIn (w : Wave) (M : Medium) : Prop extends IsWave M w.k w.ω w.e w.b where
   frequency_ne_zero : w.ω ≠ 0
 
@@ -230,6 +232,16 @@ theorem Wave.IsIn.tangentialAmplitude_ne_zero {w : Wave} {M : Medium} (h : w.IsI
   refine he (this.resolve_left (mul_ne_zero (mul_ne_zero hω ?_) hμ))
   exact ofReal_ne_zero.2 M.ε_pos.ne'
 
+/-- A wave without electric field has no tangential amplitude. -/
+theorem Wave.IsIn.tangentialAmplitude_eq_zero {w : Wave} {M : Medium} (h : w.IsIn M)
+    (he : w.e = 0) (μ : ℝ) : tangentialAmplitude μ w = 0 := by
+  have hb : w.b = 0 := by
+    have := h.cross_E
+    rw [he, map_zero, eq_comm, smul_eq_zero] at this
+    exact this.resolve_left (ofReal_ne_zero.2 h.frequency_ne_zero)
+  funext j
+  fin_cases j <;> simp [tangentialAmplitude, he, hb]
+
 theorem character_pair {l l' : Fin 3 → ℂ} (h : l ≠ l') {a b : Fin 4 → ℂ}
     (heq : ∀ p, character l p • a + character l' p • b = 0) : a = 0 ∧ b = 0 := by
   have hinj : Function.Injective ![l, l'] := by
@@ -303,6 +315,23 @@ theorem phase_matching {M₁ M₂ : Medium} {i r t : Wave} (hi : i.IsIn M₁) (h
     exact ofReal_injective (neg_injective (congrFun hw 0))
   exact ⟨get r key.1, get t key.2⟩
 
+/-- **Phase matching of the transmitted wave**. It holds also if there is no reflected wave. -/
+theorem phase_matching_transmitted {M₁ M₂ : Medium} {i r t : Wave} (hi : i.IsIn M₁)
+    (hr : r.IsIn M₁) (ht : t.IsIn M₂) (hie : i.e ≠ 0) (hte : t.e ≠ 0)
+    (h : SolvesInterface M₁ M₂ (i.E + r.E) (i.B + r.B) t.E t.B) :
+    t.ω = i.ω ∧ t.k 0 = i.k 0 ∧ t.k 1 = i.k 1 := by
+  by_cases hre : r.e = 0
+  · have hm := (solvesInterface_iff_matching hi hr ht).1 h
+    have key : interfaceExponent t = interfaceExponent i := by
+      by_contra hne
+      refine hi.tangentialAmplitude_ne_zero hie (character_pair (Ne.symm hne)
+        (a := tangentialAmplitude M₁.μ i) (b := -tangentialAmplitude M₂.μ t) fun p => ?_).1
+      have := hm p
+      rw [hr.tangentialAmplitude_eq_zero hre, smul_zero, add_zero] at this
+      rw [smul_neg, ← sub_eq_add_neg, sub_eq_zero, this]
+    exact ⟨ofReal_injective (neg_injective (congrFun key 0)), congrFun key 1, congrFun key 2⟩
+  · exact (phase_matching hi hr ht hie hre hte h).2
+
 /-! ### Directions -/
 
 /-- **The reflected wave vector** is the incident one with the normal component reversed, if the
@@ -324,11 +353,11 @@ theorem reflected_wave_vector {M₁ M₂ : Medium} {i r t : Wave} (hi : i.IsIn M
 /-- **The transmitted wave vector** has the tangential components of the incident one, and its
 normal component is fixed by the dispersion relation of the second medium. -/
 theorem transmitted_wave_vector {M₁ M₂ : Medium} {i r t : Wave} (hi : i.IsIn M₁)
-    (hr : r.IsIn M₁) (ht : t.IsIn M₂) (hie : i.e ≠ 0) (hre : r.e ≠ 0) (hte : t.e ≠ 0)
+    (hr : r.IsIn M₁) (ht : t.IsIn M₂) (hie : i.e ≠ 0) (hte : t.e ≠ 0)
     (h : SolvesInterface M₁ M₂ (i.E + r.E) (i.B + r.B) t.E t.B) :
     t.k = ![i.k 0, i.k 1, t.k 2] ∧
       t.k 2 ^ 2 = M₂.ε * M₂.μ * i.ω ^ 2 - i.k 0 ^ 2 - i.k 1 ^ 2 := by
-  obtain ⟨-, hω, h0, h1⟩ := phase_matching hi hr ht hie hre hte h
+  obtain ⟨hω, h0, h1⟩ := phase_matching_transmitted hi hr ht hie hte h
   refine ⟨?_, ?_⟩
   · funext j
     fin_cases j <;> first | assumption | rfl
@@ -372,13 +401,14 @@ theorem law_of_reflection {M₁ M₂ : Medium} {i r t : Wave} (hi : i.IsIn M₁)
   rw [angleWithNormal, angleWithNormal, e0, e1, radius_eq_index_mul hr hre hκr,
     radius_eq_index_mul hi hie hκi, hω]
 
-/-- **Snell's law**: `n₁ sin θ₁ = n₂ sin θ₂`. -/
+/-- **Snell's law**: `n₁ sin θ₁ = n₂ sin θ₂`. The reflected wave may vanish, as at Brewster's
+angle. -/
 theorem snell {M₁ M₂ : Medium} {i r t : Wave} (hi : i.IsIn M₁) (hr : r.IsIn M₁)
-    (ht : t.IsIn M₂) (hie : i.e ≠ 0) (hre : r.e ≠ 0) (hte : t.e ≠ 0)
+    (ht : t.IsIn M₂) (hie : i.e ≠ 0) (hte : t.e ≠ 0)
     (h : SolvesInterface M₁ M₂ (i.E + r.E) (i.B + r.B) t.E t.B) {κi κt : Fin 3 → ℝ}
     (hκi : ∀ j, i.k j = κi j) (hκt : ∀ j, t.k j = κt j) :
     M₁.index * Real.sin (angleWithNormal κi) = M₂.index * Real.sin (angleWithNormal κt) := by
-  obtain ⟨-, hω, h0, h1⟩ := phase_matching hi hr ht hie hre hte h
+  obtain ⟨hω, h0, h1⟩ := phase_matching_transmitted hi hr ht hie hte h
   have e0 : κt 0 = κi 0 := by exact_mod_cast (hκt 0).symm.trans (h0.trans (hκi 0))
   have e1 : κt 1 = κi 1 := by exact_mod_cast (hκt 1).symm.trans (h1.trans (hκi 1))
   have hω0 : |i.ω| ≠ 0 := abs_ne_zero.2 hi.frequency_ne_zero
