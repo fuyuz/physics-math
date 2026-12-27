@@ -12,8 +12,9 @@ stationary solution of the Fokker–Planck equations exactly if the noise has th
 the fluctuation–dissipation relation `σ² = 2γT` (Boltzmann's constant is `1`).
 
 - Smoluchowski: `e^{-U/T}` is stationary iff `D = σ²/(2γ²) = T/γ`, for `d ≥ 1` and
-  `∫ e^{-U/T} < ∞`. Integrability is needed: for `U = 0` the uniform density `1` is stationary for
-  every `D`. No condition that `U` is not constant is needed beyond this.
+  `∫ e^{-U/T} < ∞`. Some condition on `U` is needed: for `U = 0` the uniform density `1` is
+  stationary for every `D`. Integrability excludes this. By Liouville's theorem for positive harmonic
+  functions "`U` is not constant" would do as well; that version is not proved here.
 - Klein–Kramers: `e^{-(m|v|²/2 + U)/T}` is stationary iff `σ² = 2γT`, for `d ≥ 1`. Integrability is
   not needed.
 
