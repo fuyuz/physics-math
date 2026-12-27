@@ -152,7 +152,8 @@ theorem exists_norm_potential_le {a : ℝ} (ha : 0 < a) :
     exact hm.const_mul _
   have hval : o.potential ⟨ψ, hmem⟩ = (-o.coupling : ℂ) • hm.toLp _ := by
     refine Lp.ext ?_
-    filter_upwards [o.potential_ae ⟨ψ, hmem⟩, Lp.coeFn_smul (-o.coupling : ℂ) (hm.toLp _), hm.coeFn_toLp] with x h1 h2 h3
+    filter_upwards [o.potential_ae ⟨ψ, hmem⟩, Lp.coeFn_smul (-o.coupling : ℂ) (hm.toLp _),
+      hm.coeFn_toLp] with x h1 h2 h3
     refine h1.trans ?_
     rw [h2, Pi.smul_apply, h3, smul_eq_mul]
     exact congrFun hae x

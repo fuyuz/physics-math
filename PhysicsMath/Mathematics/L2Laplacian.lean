@@ -206,7 +206,8 @@ private theorem mem_closure_range_add_one {c : ℝ} (hc : 0 ≤ c) (y : L²(E)) 
         exact congrArg₂ (· + ·) (SchwartzMap.toLp_fourier_eq _) (SchwartzMap.toLp_fourier_eq _)
       rw [h1]
       filter_upwards [Lp.coeFn_add ((𝓕 ((-c : ℂ) • Δ f)).toLp 2 volume) ((𝓕 f).toLp 2 volume),
-        (𝓕 ((-c : ℂ) • Δ f)).coeFn_toLp two_ne_zero volume, (𝓕 f).coeFn_toLp two_ne_zero volume] with k h2 h3 h4
+        (𝓕 ((-c : ℂ) • Δ f)).coeFn_toLp two_ne_zero volume, (𝓕 f).coeFn_toLp two_ne_zero volume]
+        with k h2 h3 h4
       have hfk : 𝓕 f k = (φ k : ℂ) := by rw [hf]; rfl
       rw [h2, Pi.add_apply, h3, h4, fourier_smul_laplacian, hfk, RCLike.inner_apply]
       simp only [w, map_add, map_mul, Complex.conj_ofReal, Complex.real_smul]
