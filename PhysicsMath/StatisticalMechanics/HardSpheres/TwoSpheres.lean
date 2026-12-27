@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.StatisticalMechanics.HardSpheres.MatchedFlow
+public import PhysicsMath.StatisticalMechanics.HardSpheres.Alexander
 
 /-!
 # Two hard spheres
@@ -18,6 +18,7 @@ Those of `Postulates.lean` (`IsHardSphereMotion`).
 
 ## Main results
 - `isHardSphereMotion_twoFlow`: it is a motion
+- `exists_isEternalMotion_two`: also backwards in time, from states without contact
 - `IsHardSphereMotion.eq_twoFlow`: it is the only one
 - `IsHardSphereMotion.center`: the centre of mass moves freely
 - `measurePreserving_twoFlow`: it preserves the phase space volume
@@ -85,6 +86,24 @@ theorem isHardSphereMotion_twoFlow (hε : 0 < ε) (hA : Admissible ε (z 0 - z 1
 
 theorem twoFlow_zero (hA : Admissible ε (z 0 - z 1)) : twoFlow ε 0 z = z :=
   matchedFlow_zero (admissible_pairing hA)
+
+/-- From every state in which the two spheres do not touch there is a motion for all times
+`t ∈ ℝ`. -/
+theorem exists_isEternalMotion_two (hε : 0 < ε) (hz : z ∈ separated ε 2) :
+    ∃ x v : ℝ → Fin 2 → Space3, IsEternalMotion ε x v ∧ ∀ i, (x 0 i, v 0 i) = z i := by
+  have h : ∀ y ∈ separated ε 2, IsGlobalMotion ε (fun t i => (twoFlow ε t y i).1)
+      (fun t i => (twoFlow ε t y i).2) ∧ ∀ i, twoFlow ε 0 y i = y i := by
+    intro y hy
+    have hA : Admissible ε (y 0 - y 1) := by
+      refine admissible_of_lt ?_
+      rw [← radiusSq_eq_dotProduct_self]
+      exact hy 0 1 (by decide)
+    exact ⟨fun T => isHardSphereMotion_twoFlow hε hA T, fun i => congrFun (twoFlow_zero hA) i⟩
+  obtain ⟨h1, h01⟩ := h z hz
+  obtain ⟨h2, h02⟩ := h _ (reversed_mem_separated.2 hz)
+  refine ⟨_, _, isEternalMotion_join hz h1 h01 h2 h02, fun i => ?_⟩
+  simp only [le_refl, ite_true]
+  exact h01 i
 
 /-- **It is the only motion** with that initial state. -/
 theorem IsHardSphereMotion.eq_twoFlow (h : IsHardSphereMotion ε T x v) (hε : 0 < ε)
