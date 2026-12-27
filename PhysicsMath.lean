@@ -167,7 +167,9 @@ public import PhysicsMath.Mathematics.GaussianMoment
 public import PhysicsMath.Mathematics.GaussianMomentsComplete
 public import PhysicsMath.Mathematics.GaussianSchwartz
 public import PhysicsMath.Mathematics.GaussianSine
+public import PhysicsMath.Mathematics.GriffithsInequalities
 public import PhysicsMath.Mathematics.IntegrationByParts
+public import PhysicsMath.Mathematics.LeeYang
 public import PhysicsMath.Mathematics.LinearOscillator
 public import PhysicsMath.Mathematics.MatrixCalculus
 public import PhysicsMath.Mathematics.MatrixFieldCalculus
@@ -175,6 +177,7 @@ public import PhysicsMath.Mathematics.OrderedFunctional
 public import PhysicsMath.Mathematics.OrthonormalFrame
 public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.Mathematics.PiSeries
+public import PhysicsMath.Mathematics.PlanarContours
 public import PhysicsMath.Mathematics.PoissonBracket
 public import PhysicsMath.Mathematics.ProductRule
 public import PhysicsMath.Mathematics.PseudoRiemannian.Calculus
@@ -399,6 +402,16 @@ public import PhysicsMath.StatisticalMechanics.IdealGases.Examples.ClassicalGas
 public import PhysicsMath.StatisticalMechanics.IdealGases.Examples.Fermions
 public import PhysicsMath.StatisticalMechanics.IdealGases.Fermions
 public import PhysicsMath.StatisticalMechanics.IdealGases.HarmonicMode
+public import PhysicsMath.StatisticalMechanics.IsingModel.Basic
+public import PhysicsMath.StatisticalMechanics.IsingModel.Dimension
+public import PhysicsMath.StatisticalMechanics.IsingModel.Examples.Chain
+public import PhysicsMath.StatisticalMechanics.IsingModel.Ferromagnet
+public import PhysicsMath.StatisticalMechanics.IsingModel.FiniteVolume
+public import PhysicsMath.StatisticalMechanics.IsingModel.HighTemperature
+public import PhysicsMath.StatisticalMechanics.IsingModel.InfiniteVolume
+public import PhysicsMath.StatisticalMechanics.IsingModel.LeeYang
+public import PhysicsMath.StatisticalMechanics.IsingModel.Peierls
+public import PhysicsMath.StatisticalMechanics.IsingModel.PhaseTransition
 public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Basic
 public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Cancellation
 public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Concavity
