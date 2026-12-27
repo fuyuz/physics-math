@@ -20,7 +20,7 @@ mathematics; no physical assumption is used.
 - `Admissible ε p`: the start is outside the ball, and not moving inwards if it is on the sphere
 
 ## Main results
-- `radiusSq_billiard_ge`: the point never enters the ball
+- `billiard_dotProduct_self_ge`: the point never enters the ball
 - `billiard_after`, `billiard_before`: free flight on both sides of every time
 - `billiard_jump`: the velocity changes along the normal, and only on the sphere
 -/
