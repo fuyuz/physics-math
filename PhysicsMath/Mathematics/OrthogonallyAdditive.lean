@@ -13,10 +13,6 @@ are orthogonal, is `ψ v = b·v + c |v|²`. Pure mathematics; no physical assump
 ## Main results
 - `eq_mul_of_add_of_nonneg`: Cauchy's functional equation on `[0, ∞)`
 - `eq_dotProduct_add_radiusSq_of_orthogonally_additive`
-
-## References
-- G. Sundaresan, *Orthogonality and nonlinear functionals on Banach spaces*,
-  Proc. Amer. Math. Soc. **34** (1972) 187
 -/
 
 @[expose] public section

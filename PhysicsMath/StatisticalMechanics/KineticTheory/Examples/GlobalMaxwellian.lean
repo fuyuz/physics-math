@@ -8,7 +8,8 @@ public import PhysicsMath.StatisticalMechanics.KineticTheory.RelaxationTime
 
 The global Maxwell distribution, the same at every point and time, solves the Boltzmann equation and
 the relaxation-time model without external force. So the postulates are consistent, together with
-the regularity and decay that the theorems use. Its `-H` is the entropy of the classical ideal gas of
+the regularity and decay that the theorems use. Its `-H` is the entropy of the classical ideal gas
+of
 `IdealGases`, up to a constant per particle.
 
 ## Physical assumptions

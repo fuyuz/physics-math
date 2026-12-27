@@ -36,7 +36,7 @@ assumption of molecular chaos built into it.
 ## References
 - L. Boltzmann, *Weitere Studien über das Wärmegleichgewicht unter Gasmolekülen*, Wiener Berichte
   **66** (1872) 275
-- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*, §3.4
+- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*, Ch. 3
 -/
 
 @[expose] public section
@@ -243,7 +243,8 @@ theorem integral_collisionOperator_mul_log_eq_zero_iff (hB : IsCollisionKernel B
     have hae : ∀ᵐ n ∂sphereMeasure 3, n ∈ S := by
       have hsw := (Measure.measurePreserving_swap
         (μ := sphereMeasure 3)
-        (ν := (volume : Measure Velocity).prod (volume : Measure Velocity))).quasiMeasurePreserving.ae
+        (ν := (volume : Measure Velocity).prod (volume : Measure
+          Velocity))).quasiMeasurePreserving.ae
         h2
       refine (Measure.ae_ae_of_ae_prod hsw).mono fun m hm q => ?_
       have hcq : Continuous fun q : Velocity × Velocity => ((q, m) : CollisionSpace) :=
