@@ -107,6 +107,32 @@ theorem eq_diagonal_of_apply (ρ : DensityOperator H) (b : OrthonormalBasis ι �
 theorem isDistribution_eigenvalues (ρ : DensityOperator H) : IsDistribution ρ.eigenvalues :=
   ⟨ρ.eigenvalues_nonneg, ρ.sum_eigenvalues⟩
 
+/-- A positive vector expectation value of zero means that `ρ` annihilates the vector. -/
+theorem apply_eq_zero_of_re_inner_eq_zero (ρ : DensityOperator H) {v : H}
+    (h : (⟪v, ρ.op v⟫_ℂ).re = 0) : ρ.op v = 0 := by
+  have hsum : ∑ j, ‖⟪ρ.eigenvectorBasis j, v⟫_ℂ‖ ^ 2 * ρ.eigenvalues j = 0 := by
+    rw [← h, ← ρ.eigenvectorBasis.sum_inner_mul_inner v (ρ.op v), Complex.re_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    have hj : ⟪ρ.eigenvectorBasis j, ρ.op v⟫_ℂ
+        = (ρ.eigenvalues j : ℂ) * ⟪ρ.eigenvectorBasis j, v⟫_ℂ := by
+      have := ρ.isPositive.isSymmetric (ρ.eigenvectorBasis j) v
+      simp only [ContinuousLinearMap.coe_coe] at this
+      rw [← this, ρ.op_apply_eigenvectorBasis, inner_smul_left, Complex.conj_ofReal]
+    rw [hj, ← inner_conj_symm v, mul_left_comm, Complex.conj_mul', ← Complex.ofReal_pow,
+      ← Complex.ofReal_mul, Complex.ofReal_re, mul_comm]
+  refine ρ.eigenvectorBasis.repr.injective (PiLp.ext fun j => ?_)
+  have hj := (Finset.sum_eq_zero_iff_of_nonneg fun k _ =>
+    mul_nonneg (sq_nonneg _) (ρ.eigenvalues_nonneg k)).mp hsum j (Finset.mem_univ j)
+  have := ρ.isPositive.isSymmetric (ρ.eigenvectorBasis j) v
+  simp only [ContinuousLinearMap.coe_coe] at this
+  rw [ρ.eigenvectorBasis.repr_apply_apply, ← this, ρ.op_apply_eigenvectorBasis, inner_smul_left,
+    Complex.conj_ofReal, map_zero]
+  change _ = (0 : ℂ)
+  rcases mul_eq_zero.mp hj with h0 | h0
+  · have : ⟪ρ.eigenvectorBasis j, v⟫_ℂ = 0 := by simpa using h0
+    rw [this, mul_zero]
+  · rw [h0, Complex.ofReal_zero, zero_mul]
+
 variable [CompleteSpace H]
 
 /-- The functional calculus acts on an eigenvector by applying the function to the eigenvalue. -/
