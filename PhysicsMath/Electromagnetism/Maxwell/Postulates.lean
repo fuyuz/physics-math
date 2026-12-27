@@ -20,8 +20,10 @@ of the variation `a`.
 The Lagrangian density `ℒ = -¼ F_μν F^μν - J^μ A_μ` describes the system; it is an input. It is
 motivated by symmetry: `F_μν F^μν` is a Lorentz scalar that does not change under gauge
 transformations, and `J^μ A_μ` is a Lorentz scalar whose action is gauge invariant for a conserved
-current. That these requirements determine `ℒ` is **not** proved here. The current `J` is an
-external source; the motion of the charges that carry it is not described.
+current. `Electromagnetism/GaugeSymmetry/Classification.lean` proves that gauge symmetry, Lorentz
+symmetry with parity, and the superposition principle determine the free part up to a factor. The
+coupling `J^μ A_μ` remains an input. The current `J` is an external source; the motion of the
+charges that carry it is not described.
 
 ## Physical assumptions
 - The principle of stationary action for `lagrangianDensity`, stated as `IsStationary`.

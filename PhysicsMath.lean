@@ -24,6 +24,13 @@ public import PhysicsMath.ClassicalMechanics.Newtonian.ConservativeSystem
 public import PhysicsMath.ClassicalMechanics.Newtonian.Energy
 public import PhysicsMath.ClassicalMechanics.Newtonian.Examples.FreeParticle
 public import PhysicsMath.ClassicalMechanics.Newtonian.Motion
+public import PhysicsMath.Electromagnetism.GaugeSymmetry.Basic
+public import PhysicsMath.Electromagnetism.GaugeSymmetry.Classification
+public import PhysicsMath.Electromagnetism.GaugeSymmetry.Examples.Independence
+public import PhysicsMath.Electromagnetism.GaugeSymmetry.Examples.Maxwell
+public import PhysicsMath.Electromagnetism.GaugeSymmetry.GaugeTransformation
+public import PhysicsMath.Electromagnetism.GaugeSymmetry.Invariants
+public import PhysicsMath.Electromagnetism.GaugeSymmetry.Postulates
 public import PhysicsMath.Electromagnetism.Maxwell.Basic
 public import PhysicsMath.Electromagnetism.Maxwell.Bianchi
 public import PhysicsMath.Electromagnetism.Maxwell.ChargeConservation
