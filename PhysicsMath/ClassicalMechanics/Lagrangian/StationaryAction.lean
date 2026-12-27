@@ -19,6 +19,8 @@ public import PhysicsMath.ClassicalMechanics.Lagrangian.Postulates
 - `IsStationary.solvesEulerLagrange`: a stationary path solves the Euler–Lagrange equation
 - `SolvesEulerLagrange.isStationary`: a solution of the Euler–Lagrange equation is stationary
 - `isStationary_iff_solvesEulerLagrange`: the two conditions are equivalent
+- `SolvesEulerLagrange.congr`, `IsStationary.congr`: the values of `L` outside its domain do not
+  matter
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *Mechanics*, §2
@@ -27,7 +29,7 @@ public import PhysicsMath.ClassicalMechanics.Lagrangian.Postulates
 @[expose] public section
 
 open MeasureTheory Set
-open scoped ContDiff
+open scoped ContDiff Topology
 
 namespace PhysicsMath.ClassicalMechanics.Lagrangian
 
@@ -59,12 +61,12 @@ theorem eq_zero_of_integral_variation_mul_eq_zero {g : ℝ → ℝ} (hg : Contin
 solves `d/dt (∂L/∂v) = ∂L/∂x`. -/
 theorem IsStationary.solvesEulerLagrange {L : Lagrangian E} {x : ℝ → E}
     (hx : IsStationary L x) : SolvesEulerLagrange L x := by
-  refine ⟨hx.contDiff, fun t => ?_⟩
+  refine ⟨hx.contDiff, hx.mem_domain, fun t => ?_⟩
   have hx1 : ContDiff ℝ 1 x := hx.contDiff.of_le (by norm_num)
   set p : ℝ → E →L[ℝ] ℝ := fun s => L.momentum s (x s) (deriv x s) with hp_def
   set f : ℝ → E →L[ℝ] ℝ := fun s => L.force s (x s) (deriv x s) with hf_def
-  have hp : ContDiff ℝ 1 p := contDiff_momentum_path L hx.contDiff
-  have hf : Continuous f := continuous_force_path L hx1
+  have hp : ContDiff ℝ 1 p := contDiff_momentum_path L hx.contDiff hx.mem_domain
+  have hf : Continuous f := continuous_force_path L hx1 hx.mem_domain
   have hpd : ∀ s, HasDerivAt p (deriv p s) s := fun s =>
     ((hp.differentiable one_ne_zero) s).hasDerivAt
   have hp' : Continuous (deriv p) := hp.continuous_deriv le_rfl
@@ -85,6 +87,7 @@ theorem IsStationary.solvesEulerLagrange {L : Lagrangian E} {x : ℝ → E}
     have h1 : ∫ s in a..b, (φ s * f s e + deriv φ s * p s e) = 0 := by
       have hη : ContDiff ℝ ∞ fun s => φ s • e := hφ.smul contDiff_const
       have hfirst := hasDerivAt_action L hx1 (hη.of_le (by exact_mod_cast le_top)) a b
+        fun s _ => hx.mem_domain s
       have h0 := (hx.stationary a b hab _ hη (by simp [ha]) (by simp [hb])).unique hfirst
       rw [h0]
       refine intervalIntegral.integral_congr fun s _ => ?_
@@ -113,14 +116,14 @@ theorem IsStationary.solvesEulerLagrange {L : Lagrangian E} {x : ℝ → E}
 /-- A solution of the Euler–Lagrange equation makes the action stationary. -/
 theorem SolvesEulerLagrange.isStationary {L : Lagrangian E} {x : ℝ → E}
     (hx : SolvesEulerLagrange L x) : IsStationary L x := by
-  refine ⟨hx.contDiff, fun a b _ η hη ha hb => ?_⟩
+  refine ⟨hx.contDiff, hx.mem_domain, fun a b _ η hη ha hb => ?_⟩
   have hx1 : ContDiff ℝ 1 x := hx.contDiff.of_le (by norm_num)
   have hη1 : ContDiff ℝ 1 η := hη.of_le (by exact_mod_cast le_top)
-  have hfirst := hasDerivAt_action L hx1 hη1 a b
+  have hfirst := hasDerivAt_action L hx1 hη1 a b fun t _ => hx.mem_domain t
   have hcont : Continuous fun t => L.force t (x t) (deriv x t) (η t)
       + L.momentum t (x t) (deriv x t) (deriv η t) :=
-    ((continuous_force_path L hx1).clm_apply hη1.continuous).add
-      ((contDiff_momentum_path L hx.contDiff).continuous.clm_apply
+    ((continuous_force_path L hx1 hx.mem_domain).clm_apply hη1.continuous).add
+      ((contDiff_momentum_path L hx.contDiff hx.mem_domain).continuous.clm_apply
         (hη1.continuous_deriv le_rfl))
   -- the integrand is the total derivative of `(∂L/∂v) η`
   have htotal := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := a) (b := b)
@@ -134,5 +137,32 @@ of `L`. -/
 theorem isStationary_iff_solvesEulerLagrange {L : Lagrangian E} {x : ℝ → E} :
     IsStationary L x ↔ SolvesEulerLagrange L x :=
   ⟨IsStationary.solvesEulerLagrange, SolvesEulerLagrange.isStationary⟩
+
+/-- Solutions only depend on the values of the Lagrangian on its domain: a solution for `L` is a
+solution for every `L'` that agrees with `L` on the domain of `L`. -/
+theorem SolvesEulerLagrange.congr {L L' : Lagrangian E} {x : ℝ → E}
+    (hx : SolvesEulerLagrange L x) (hsub : L.domain ⊆ L'.domain)
+    (heq : ∀ t y v, (t, y, v) ∈ L.domain → L.toFun t y v = L'.toFun t y v) :
+    SolvesEulerLagrange L' x := by
+  have hmom : ∀ t y v, (t, y, v) ∈ L.domain → L'.momentum t y v = L.momentum t y v := by
+    intro t y v h
+    have hnhds : ∀ᶠ w in 𝓝 v, (t, y, w) ∈ L.domain :=
+      (L.isOpen_domain.preimage (by fun_prop : Continuous fun w : E => (t, y, w))).mem_nhds h
+    exact Filter.EventuallyEq.fderiv_eq (hnhds.mono fun w hw => (heq t y w hw).symm)
+  have hforce : ∀ t y v, (t, y, v) ∈ L.domain → L'.force t y v = L.force t y v := by
+    intro t y v h
+    have hnhds : ∀ᶠ z in 𝓝 y, (t, z, v) ∈ L.domain :=
+      (L.isOpen_domain.preimage (by fun_prop : Continuous fun z : E => (t, z, v))).mem_nhds h
+    exact Filter.EventuallyEq.fderiv_eq (hnhds.mono fun z hz => (heq t z v hz).symm)
+  refine ⟨hx.contDiff, fun t => hsub (hx.mem_domain t), fun t => ?_⟩
+  simp only [fun s => hmom s _ _ (hx.mem_domain s), hforce t _ _ (hx.mem_domain t)]
+  exact hx.equation t
+
+/-- Stationary paths only depend on the values of the Lagrangian on its domain. -/
+theorem IsStationary.congr {L L' : Lagrangian E} {x : ℝ → E} (hx : IsStationary L x)
+    (hsub : L.domain ⊆ L'.domain)
+    (heq : ∀ t y v, (t, y, v) ∈ L.domain → L.toFun t y v = L'.toFun t y v) :
+    IsStationary L' x :=
+  (hx.solvesEulerLagrange.congr hsub heq).isStationary
 
 end PhysicsMath.ClassicalMechanics.Lagrangian

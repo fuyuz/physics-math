@@ -15,7 +15,9 @@ paths of the action of `L = m‖v‖²/2 - V(x)` are exactly the motions of the 
 - The principle of stationary action, `IsStationary` (from `Lagrangian/Postulates.lean`).
 
 The system itself is an input: a particle described by `L = m‖v‖²/2 - V(x)` (`natural`), with `V` of
-class `C²` on all of `E`. Potentials with a singularity, such as `-1/r`, are not covered.
+class `C²` on its open domain. Potentials with a singularity, such as `-k/‖x‖`, are covered by
+leaving the singular points out of the domain (`Lagrangian/Examples/Kepler.lean`). Paths are defined
+for all times and stay in the domain, so motions that reach a singularity are not covered.
 
 ## Main results
 - `motionOfIsStationary`: a stationary path is a motion, so it satisfies `m a = F`
@@ -36,7 +38,7 @@ namespace PhysicsMath.ClassicalMechanics.Lagrangian
 open Newtonian
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-variable {S : ConservativeSystem E} {hV : ContDiff ℝ 2 S.potential} {x : ℝ → E}
+variable {S : ConservativeSystem E} {hV : ContDiffOn ℝ 2 S.potential S.domain} {x : ℝ → E}
 
 /-- **Newton's second law from stationary action**: a path making the action of `L = T - V`
 stationary is a motion of the system. -/
@@ -44,15 +46,16 @@ noncomputable def motionOfIsStationary (hx : IsStationary (natural S hV) x) : Mo
   position := x
   velocity := deriv x
   acceleration := deriv (deriv x)
+  mem_domain := hx.mem_domain
   hasDerivAt_position := fun t =>
     ((hx.contDiff.differentiable (by norm_num)) t).hasDerivAt
   hasDerivAt_velocity := fun t =>
     (((hx.contDiff.deriv' : ContDiff ℝ 1 (deriv x)).differentiable one_ne_zero) t).hasDerivAt
   second_law :=
-    ((solvesEulerLagrange_natural_iff S hV x).1 hx.solvesEulerLagrange).2
+    ((solvesEulerLagrange_natural_iff S hV x).1 hx.solvesEulerLagrange).2.2
 
 /-- With a `C²` potential, the trajectory of a motion is twice continuously differentiable. -/
-theorem contDiff_position (hV : ContDiff ℝ 2 S.potential) (γ : Motion S) :
+theorem contDiff_position (hV : ContDiffOn ℝ 2 S.potential S.domain) (γ : Motion S) :
     ContDiff ℝ 2 γ.position := by
   have hpos : Differentiable ℝ γ.position := fun t =>
     (γ.hasDerivAt_position t).differentiableAt
@@ -60,10 +63,11 @@ theorem contDiff_position (hV : ContDiff ℝ 2 S.potential) (γ : Motion S) :
     funext fun t => (γ.hasDerivAt_position t).deriv
   have ha : deriv γ.velocity = γ.acceleration :=
     funext fun t => (γ.hasDerivAt_velocity t).deriv
-  have hgrad : Continuous (∇ S.potential) :=
-    (InnerProductSpace.toDual ℝ E).symm.continuous.comp (hV.continuous_fderiv (by norm_num))
+  have hgrad : ContinuousOn (∇ S.potential) S.domain :=
+    (InnerProductSpace.toDual ℝ E).symm.continuous.comp_continuousOn
+      (hV.continuousOn_fderiv_of_isOpen S.isOpen_domain (by norm_num))
   have hforce : Continuous fun t => S.force (γ.position t) :=
-    (hgrad.comp hpos.continuous).neg
+    (hgrad.comp_continuous hpos.continuous γ.mem_domain).neg
   have hacc : Continuous γ.acceleration := by
     have h : γ.acceleration = fun t => S.mass⁻¹ • S.force (γ.position t) := funext fun t => by
       rw [← γ.second_law t, inv_smul_smul₀ S.mass_pos.ne']
@@ -76,12 +80,12 @@ theorem contDiff_position (hV : ContDiff ℝ 2 S.potential) (γ : Motion S) :
   exact ⟨hpos, by simp, hv ▸ hvel⟩
 
 /-- Conversely, every motion of the system makes the action of `L = T - V` stationary. -/
-theorem isStationary_position (hV : ContDiff ℝ 2 S.potential) (γ : Motion S) :
+theorem isStationary_position (hV : ContDiffOn ℝ 2 S.potential S.domain) (γ : Motion S) :
     IsStationary (natural S hV) γ.position := by
   have hv : deriv γ.position = γ.velocity :=
     funext fun t => (γ.hasDerivAt_position t).deriv
   refine ((solvesEulerLagrange_natural_iff S hV _).2
-    ⟨contDiff_position hV γ, fun t => ?_⟩).isStationary
+    ⟨contDiff_position hV γ, γ.mem_domain, fun t => ?_⟩).isStationary
   rw [hv, (γ.hasDerivAt_velocity t).deriv]
   exact γ.second_law t
 

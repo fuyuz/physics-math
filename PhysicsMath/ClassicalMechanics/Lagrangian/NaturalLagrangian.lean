@@ -14,8 +14,10 @@ The Lagrangian `L = m‖v‖²/2 - V(x)` of a particle in a conservative force f
 its Euler–Lagrange equation takes. No physical assumption is used: this file relates two
 equations.
 
-The potential is assumed to be twice continuously differentiable, because a `Lagrangian` is `C²`
-by definition, while a `ConservativeSystem` only asks for a differentiable potential.
+The potential is assumed to be twice continuously differentiable on its domain, because a
+`Lagrangian` is `C²` by definition, while a `ConservativeSystem` only asks for a differentiable
+potential. The domain of the Lagrangian consists of the states whose position is in the domain of
+the potential; time and velocity are not restricted.
 
 ## Main results
 - `solvesEulerLagrange_natural_iff`: the Euler–Lagrange equation of `L = T - V` is `m x'' = F(x)`
@@ -36,13 +38,16 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The **natural Lagrangian** `L = m‖v‖²/2 - V(x)` of the system `S`: kinetic energy minus
 potential energy. -/
-noncomputable def natural (S : ConservativeSystem E) (hV : ContDiff ℝ 2 S.potential) :
+noncomputable def natural (S : ConservativeSystem E) (hV : ContDiffOn ℝ 2 S.potential S.domain) :
     Lagrangian E where
   toFun := fun _ x v => S.mass / 2 * ‖v‖ ^ 2 - S.potential x
-  contDiff :=
-    (contDiff_const.mul (contDiff_snd.snd.norm_sq ℝ)).sub (hV.comp contDiff_snd.fst)
+  domain := {p | p.2.1 ∈ S.domain}
+  isOpen_domain := S.isOpen_domain.preimage (continuous_fst.comp continuous_snd)
+  contDiffOn :=
+    (contDiff_const.mul (contDiff_snd.snd.norm_sq ℝ)).contDiffOn.sub
+      (hV.comp contDiff_snd.fst.contDiffOn fun _ hp => hp)
 
-variable (S : ConservativeSystem E) (hV : ContDiff ℝ 2 S.potential)
+variable (S : ConservativeSystem E) (hV : ContDiffOn ℝ 2 S.potential S.domain)
 
 /-- The momentum of the natural Lagrangian is `m v`, seen as a covector. -/
 theorem momentum_natural (t : ℝ) (x v : E) :
@@ -57,17 +62,15 @@ variable [CompleteSpace E]
 /-- The force of the natural Lagrangian is `F(x) = -∇V(x)`, seen as a covector. -/
 theorem force_natural (t : ℝ) (x v : E) :
     (natural S hV).force t x v = innerSL ℝ (S.force x) := by
-  have h := ((S.differentiable_potential x).hasGradientAt.hasFDerivAt.const_sub
-    (S.mass / 2 * ‖v‖ ^ 2)).fderiv
   change fderiv ℝ (fun y => S.mass / 2 * ‖v‖ ^ 2 - S.potential y) x = _
-  rw [h]
+  rw [fderiv_const_sub]
   ext w
-  simp [ConservativeSystem.force]
+  simp [ConservativeSystem.force, gradient]
 
 /-- The Euler–Lagrange equation of the natural Lagrangian is Newton's equation `m x'' = F(x)`. -/
 theorem solvesEulerLagrange_natural_iff (x : ℝ → E) :
     SolvesEulerLagrange (natural S hV) x ↔
-      ContDiff ℝ 2 x ∧ ∀ t, S.mass • deriv (deriv x) t = S.force (x t) := by
+      ContDiff ℝ 2 x ∧ (∀ t, x t ∈ S.domain) ∧ ∀ t, S.mass • deriv (deriv x) t = S.force (x t) := by
   have hmom : ContDiff ℝ 2 x → ∀ t, HasDerivAt
       (fun s => (natural S hV).momentum s (x s) (deriv x s))
       (innerSL ℝ (S.mass • deriv (deriv x) t)) t := by
@@ -80,13 +83,13 @@ theorem solvesEulerLagrange_natural_iff (x : ℝ → E) :
     exact h
   constructor
   · intro h
-    refine ⟨h.contDiff, fun t => ?_⟩
+    refine ⟨h.contDiff, h.mem_domain, fun t => ?_⟩
     have heq := (hmom h.contDiff t).unique (h.equation t)
     rw [force_natural] at heq
     refine ext_inner_right ℝ fun w => ?_
     simpa only [innerSL_apply_apply] using DFunLike.congr_fun heq w
-  · rintro ⟨hx, h⟩
-    refine ⟨hx, fun t => ?_⟩
+  · rintro ⟨hx, hmem, h⟩
+    refine ⟨hx, hmem, fun t => ?_⟩
     rw [force_natural, ← h t]
     exact hmom hx t
 

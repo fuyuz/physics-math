@@ -26,7 +26,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 
 /-- Uniform motion `x(t) = x₀ + t v₀` makes the action of the free particle stationary. -/
 theorem isStationary_freeMotion (m : ℝ) (hm : 0 < m) (x₀ v₀ : E) :
-    IsStationary (natural (freeParticle E m hm) contDiff_const) fun t => x₀ + t • v₀ :=
-  isStationary_position contDiff_const (freeMotion m hm x₀ v₀)
+    IsStationary (natural (freeParticle E m hm) contDiffOn_const) fun t => x₀ + t • v₀ :=
+  isStationary_position contDiffOn_const (freeMotion m hm x₀ v₀)
 
 end PhysicsMath.ClassicalMechanics.Lagrangian

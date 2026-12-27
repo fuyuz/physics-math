@@ -17,7 +17,8 @@ every bounded linear `A`. Skew-adjointness is what makes `exp (s A)` an isometry
 ## Assumptions
 - The path solves the Euler–Lagrange equation.
 - `L` is invariant under the maps `exp (s A)`, or under all linear isometries, acting on both
-  position and velocity.
+  position and velocity: it takes the same value at a state and at the transformed state whenever
+  both are in its domain.
 
 ## Main results
 - `Lagrangian.momentum_apply_eq_of_exp_invariant`
@@ -40,7 +41,9 @@ variable {L : Lagrangian E} {x : ℝ → E} {A : E →L[ℝ] E}
 /-- If `L` is invariant under the one-parameter group `exp (s A)`, then `p(A x)` is the same at
 any two times along every solution. -/
 theorem momentum_apply_eq_of_exp_invariant
-    (hL : ∀ (s t : ℝ) (y v : E), L.toFun t (exp (s • A) y) (exp (s • A) v) = L.toFun t y v)
+    (hL : ∀ (s t : ℝ) (y v : E), (t, y, v) ∈ L.domain →
+      (t, exp (s • A) y, exp (s • A) v) ∈ L.domain →
+      L.toFun t (exp (s • A) y) (exp (s • A) v) = L.toFun t y v)
     (hx : SolvesEulerLagrange L x) (t₁ t₂ : ℝ) :
     L.momentum t₁ (x t₁) (deriv x t₁) (A (x t₁))
       = L.momentum t₂ (x t₂) (deriv x t₂) (A (x t₂)) :=
@@ -58,7 +61,8 @@ theorem exists_linearIsometryEquiv_eq_exp (hA : A ∈ skewAdjoint (E →L[ℝ] E
 for every skew-adjoint `A` the component `p(A x)` is the same at any two times along every
 solution. -/
 theorem angularMomentum_eq_of_isometry_invariant
-    (hL : ∀ (R : E ≃ₗᵢ[ℝ] E) (t : ℝ) (y v : E), L.toFun t (R y) (R v) = L.toFun t y v)
+    (hL : ∀ (R : E ≃ₗᵢ[ℝ] E) (t : ℝ) (y v : E), (t, y, v) ∈ L.domain → (t, R y, R v) ∈ L.domain →
+      L.toFun t (R y) (R v) = L.toFun t y v)
     (hA : A ∈ skewAdjoint (E →L[ℝ] E)) (hx : SolvesEulerLagrange L x) (t₁ t₂ : ℝ) :
     L.momentum t₁ (x t₁) (deriv x t₁) (A (x t₁))
       = L.momentum t₂ (x t₂) (deriv x t₂) (A (x t₂)) := by

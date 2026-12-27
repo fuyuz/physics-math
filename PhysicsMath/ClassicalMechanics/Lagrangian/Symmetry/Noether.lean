@@ -16,7 +16,8 @@ function `K(t, x)`. Along every solution of the Euler–Lagrange equation the No
 
 ## Assumptions
 - The path solves the Euler–Lagrange equation.
-- `ξ` is differentiable, and `K` is differentiable jointly in `(t, x)`.
+- At the states in the domain of `L`, `ξ` is differentiable, `K` is differentiable jointly in
+  `(t, x)`, and the invariance condition holds. Nothing is assumed outside the domain.
 
 ## Main results
 - `Lagrangian.hasDerivAt_noetherCharge`, `Lagrangian.noetherCharge_eq`: **Noether's theorem**
@@ -36,14 +37,16 @@ namespace PhysicsMath.ClassicalMechanics.Lagrangian
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The vector field `ξ` is an **infinitesimal symmetry** of `L` up to the total time derivative
-of `K`: for all `t`, `x`, `v`, the change `(∂L/∂x) ξ(x) + (∂L/∂v) (Dξ(x) v)` of `L` equals
-`dK/dt = ∂K/∂t + DK(x) v`. The right-hand side is written as the derivative of `K` on `ℝ × E` in
+of `K`: at every `(t, x, v)` in the domain of `L`, the change
+`(∂L/∂x) ξ(x) + (∂L/∂v) (Dξ(x) v)` of `L` equals `dK/dt = ∂K/∂t + DK(x) v`. The right-hand side is
+written as the derivative of `K` on `ℝ × E` in
 the direction `(1, v)`. -/
 structure IsInfinitesimalSymmetry (L : Lagrangian E) (ξ : E → E) (K : ℝ → E → ℝ) : Prop where
-  differentiable : Differentiable ℝ ξ
-  differentiable_boundary : Differentiable ℝ (uncurry K)
-  invariance : ∀ t x v, L.force t x v (ξ x) + L.momentum t x v (fderiv ℝ ξ x v)
-    = fderiv ℝ (uncurry K) (t, x) (1, v)
+  differentiableAt : ∀ t x v, (t, x, v) ∈ L.domain → DifferentiableAt ℝ ξ x
+  differentiableAt_boundary : ∀ t x v, (t, x, v) ∈ L.domain →
+    DifferentiableAt ℝ (uncurry K) (t, x)
+  invariance : ∀ t x v, (t, x, v) ∈ L.domain → L.force t x v (ξ x)
+    + L.momentum t x v (fderiv ℝ ξ x v) = fderiv ℝ (uncurry K) (t, x) (1, v)
 
 /-- The **Noether charge** `p(ξ(x)) - K(t, x)` at time `t` along the path `x`. -/
 noncomputable def noetherCharge (L : Lagrangian E) (ξ : E → E) (K : ℝ → E → ℝ) (x : ℝ → E)
@@ -58,12 +61,13 @@ theorem hasDerivAt_noetherCharge (hξ : IsInfinitesimalSymmetry L ξ K)
     (hx : SolvesEulerLagrange L x) (t : ℝ) : HasDerivAt (L.noetherCharge ξ K x) 0 t := by
   have hpos : HasDerivAt x (deriv x t) t :=
     (hx.contDiff.differentiable two_ne_zero t).hasDerivAt
-  have hfield := (hξ.differentiable (x t)).hasFDerivAt.comp_hasDerivAt t hpos
-  have hboundary := (hξ.differentiable_boundary (t, x t)).hasFDerivAt.comp_hasDerivAt t
-    ((hasDerivAt_id t).prodMk hpos)
+  have hfield := (hξ.differentiableAt _ _ _ (hx.mem_domain t)).hasFDerivAt.comp_hasDerivAt t
+    hpos
+  have hboundary := (hξ.differentiableAt_boundary _ _ _ (hx.mem_domain t)).hasFDerivAt
+    |>.comp_hasDerivAt t ((hasDerivAt_id t).prodMk hpos)
   have h := ((hx.equation t).clm_apply hfield).sub hboundary
   simp only [Function.comp_apply] at h
-  rw [hξ.invariance, sub_self] at h
+  rw [hξ.invariance _ _ _ (hx.mem_domain t), sub_self] at h
   exact h
 
 /-- **Noether's theorem**: the Noether charge of a symmetry is the same at any two times. -/

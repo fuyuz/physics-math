@@ -52,7 +52,7 @@ theorem hasDerivAt_kineticEnergy (γ : Motion S) (t : ℝ) :
 theorem hasDerivAt_potential (γ : Motion S) (t : ℝ) :
     HasDerivAt (fun s => S.potential (γ.position s))
       (-⟪S.force (γ.position t), γ.velocity t⟫_ℝ) t := by
-  have hV := (S.differentiable_potential (γ.position t)).hasGradientAt.hasFDerivAt
+  have hV := (S.differentiableAt_potential (γ.mem_domain t)).hasGradientAt.hasFDerivAt
   have h := hV.comp_hasDerivAt t (γ.hasDerivAt_position t)
   rw [InnerProductSpace.toDual_apply_apply] at h
   rw [ConservativeSystem.force, inner_neg_left, neg_neg]
