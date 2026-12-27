@@ -17,13 +17,13 @@ change of the action, `∫ (ℒ(A + ε a) - ℒ(A)) d⁴x`, whose integrand vani
 of the variation `a`.
 
 ## Inputs that are not derived
-The Lagrangian density `ℒ = -¼ F_μν F^μν - J^μ A_μ` describes the system; it is an input. It is
-motivated by symmetry: `F_μν F^μν` is a Lorentz scalar that does not change under gauge
-transformations, and `J^μ A_μ` is a Lorentz scalar whose action is gauge invariant for a conserved
-current. `Electromagnetism/GaugeSymmetry/Classification.lean` proves that gauge symmetry, Lorentz
-symmetry with parity, and the superposition principle determine the free part up to a factor. The
-coupling `J^μ A_μ` remains an input. The current `J` is an external source; the motion of the
-charges that carry it is not described.
+The Lagrangian density `ℒ = -¼ F_μν F^μν - J^μ A_μ` describes the system; this theory takes it
+as an input. Its free part is derived in `Electromagnetism/GaugeSymmetry/`: gauge symmetry,
+restricted Lorentz symmetry and the superposition principle determine it up to a factor and a total
+derivative, and `GaugeSymmetry/StationaryAction.lean` derives the vacuum equations from these.
+The coupling `J^μ A_μ` remains an input; `Coupling.lean` shows that its action is gauge invariant
+exactly for a conserved current. The current `J` is an external source; the motion of the charges
+that carry it is not described.
 
 ## Physical assumptions
 - The principle of stationary action for `lagrangianDensity`, stated as `IsStationary`.

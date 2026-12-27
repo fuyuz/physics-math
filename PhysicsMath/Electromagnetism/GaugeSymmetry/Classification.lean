@@ -20,12 +20,12 @@ parity symmetry.
 
 ## What is not determined
 The usual density is `-¼ F_μν F^μν`. The size `¼` of the coefficient is a choice of units for the
-potential. Its sign is not fixed by the symmetries assumed here: it follows from requiring the
-energy to be bounded below, which is not formalized here.
+potential. The symmetries assumed here do not fix its sign, which follows from requiring the energy
+to be bounded below (not formalized here), and they allow the coefficient to be zero.
 
-The term `β ε^μνρσ F_μν F_ρσ` is a total derivative `∂_μ (4 β ε^μνρσ A_ν ∂_ρ A_σ)` and so
-does not contribute to the field equations. This is not proved here, since it involves second
-derivatives.
+The term `β ε^μνρσ F_μν F_ρσ` is a total derivative `∂_μ (4 β ε^μνρσ A_ν ∂_ρ A_σ)` and so does not
+contribute to the field equations. This is proved in `TotalDerivative.lean`, and
+`StationaryAction.lean` derives Maxwell's equations from the classification.
 
 ## Method
 By gauge symmetry, `ℒ` is a function `q` of the six components `(E, B)` of `F`, and by
