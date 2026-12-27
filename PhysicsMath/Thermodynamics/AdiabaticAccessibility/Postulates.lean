@@ -8,9 +8,8 @@ public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Basic
 
 The only primitive notion is a relation `R X Y` between compound states, written `X ≺ Y` by Lieb and
 Yngvason: the state `Y` can be reached from `X` by a process whose only effect on the surroundings
-is
-that a weight has been raised or lowered. No temperature, heat or work is assumed. No assumption is
-an `axiom`; each theorem lists the ones it uses.
+is that a weight has been raised or lowered. No temperature, heat or work is assumed. No assumption
+is an `axiom`; each theorem lists the ones it uses.
 
 ## Physical assumptions
 - **Conservation of matter** (`IsConserving`): an adiabatic process does not change the amount of
@@ -27,8 +26,7 @@ an `axiom`; each theorem lists the ones it uses.
 
 Splitting and recombining parts in the same state (A5) is built into the type of compound states,
 see `Basic.lean`. Reflexivity (A1) follows from comparison (`HasComparison.refl`) and is not
-assumed.
-`Examples/Independence.lean` shows that none of the first six follows from the others.
+assumed. `Examples/Independence.lean` shows that none of the first six follows from the others.
 
 ## Not covered
 - The comparison property is assumed here. Lieb and Yngvason derive it from properties of simple

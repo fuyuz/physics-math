@@ -37,6 +37,8 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | The postulates of quantum mechanics | Uncertainty relations, spectra, no-signalling, no-cloning, reduced states |
 | Maximum entropy | Canonical distribution, thermodynamic relations |
 | The first law for cycles, Kelvin's statement and reversible engines | Absolute temperature, Carnot's theorem, Clausius' inequality, internal energy, entropy |
+| Which states can be reached adiabatically | Existence and uniqueness of entropy |
+| Extensive entropy that does not decrease when systems are joined | Zeroth law, direction of heat flow, stability, Euler and Gibbs–Duhem relations |
 
 1. **Postulates live in `Postulates.lean`.** Each theory states its physical assumptions there, and no other file adds new ones.
 2. **Derive, then demote.** Once an assumption follows from a more basic theory, prove it as a theorem that connects the two.
@@ -91,8 +93,10 @@ PhysicsMath/
 ├── SpaceTime/
 │   └── Minkowski/                   four-vectors, causal structure, Lorentz group
 ├── StatisticalMechanics/
-│   └── Canonical/                   maximum entropy, canonical distribution, thermodynamics
+│   └── Canonical/                   maximum entropy, canonical distribution, thermodynamics, third law
 └── Thermodynamics/
+    ├── AdiabaticAccessibility/      entropy from the order of states (Lieb and Yngvason)
+    ├── Equilibrium/                 zeroth law, temperature, pressure, stability, ideal gas
     └── HeatEngines/                 absolute temperature and entropy from the first and second law
 ```
 
