@@ -83,4 +83,36 @@ theorem partialDeriv_comm (hf : ContDiff ℝ 2 f) (i j : Fin d) (x : Fin d → �
   rw [h, h]
   exact hf.contDiffAt.isSymmSndFDerivAt (by simp) _ _
 
+/-- Third partial derivatives of a `C³` function can be permuted cyclically. -/
+theorem partialDeriv_rotate {g : (Fin d → ℝ) → ℝ} (hg : ContDiff ℝ 3 g) (α β γ : Fin d)
+    (x : Fin d → ℝ) :
+    partialDeriv α (partialDeriv β (partialDeriv γ g)) x
+      = partialDeriv β (partialDeriv γ (partialDeriv α g)) x := by
+  have h : partialDeriv α (partialDeriv γ g) = partialDeriv γ (partialDeriv α g) :=
+    funext fun y => partialDeriv_comm (hg.of_le (by norm_num)) α γ y
+  rw [partialDeriv_comm (contDiff_partialDeriv (n := 2) hg), h]
+
+/-- `∂_α ∂_α` commutes with finite sums of `C²` functions. -/
+theorem partialDeriv_partialDeriv_sum {ι : Type*} [Fintype ι] {g : ι → (Fin d → ℝ) → ℝ}
+    (hg : ∀ j, ContDiff ℝ 2 (g j)) (α : Fin d) (x : Fin d → ℝ) :
+    partialDeriv α (partialDeriv α fun y => ∑ j, g j y) x
+      = ∑ j, partialDeriv α (partialDeriv α (g j)) x := by
+  have h : (partialDeriv α fun y => ∑ j, g j y) = fun y => ∑ j, partialDeriv α (g j) y :=
+    funext fun y => partialDeriv_sum fun j _ => (hg j).differentiable two_ne_zero y
+  rw [h, partialDeriv_sum fun j _ =>
+    (contDiff_partialDeriv (n := 1) (hg j)).differentiable one_ne_zero x]
+
+/-- `∂_α ∂_α` commutes with differences of `C²` functions. -/
+theorem partialDeriv_partialDeriv_sub {f g : (Fin d → ℝ) → ℝ} (hf : ContDiff ℝ 2 f)
+    (hg : ContDiff ℝ 2 g) (α : Fin d) (x : Fin d → ℝ) :
+    partialDeriv α (partialDeriv α fun y => f y - g y) x
+      = partialDeriv α (partialDeriv α f) x - partialDeriv α (partialDeriv α g) x := by
+  have h : (partialDeriv α fun y => f y - g y)
+      = fun y => partialDeriv α f y - partialDeriv α g y :=
+    funext fun y => partialDeriv_sub (hf.differentiable two_ne_zero y)
+      (hg.differentiable two_ne_zero y)
+  rw [h, partialDeriv_sub
+    ((contDiff_partialDeriv (n := 1) hf).differentiable one_ne_zero x)
+    ((contDiff_partialDeriv (n := 1) hg).differentiable one_ne_zero x)]
+
 end PhysicsMath.Mathematics

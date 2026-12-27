@@ -73,10 +73,6 @@ theorem isNewtonianStress (lam mu : ℝ) (p : ScalarField) (v : VectorField) :
     IsNewtonianStress (viscousResponse lam mu) p v (newtonianStress lam mu p v) :=
   ⟨isIsotropicResponse_viscousResponse lam mu, fun _ => rfl⟩
 
-/-- The Laplacian `Δf = ∂_j ∂_j f` in space. -/
-noncomputable def laplacian (f : ScalarField) (x : Event) : ℝ :=
-  ∑ j : Fin 3, partialDeriv j.succ (partialDeriv j.succ f) x
-
 /-- The **Navier–Stokes equation**
 `ρ (∂_t v_i + v_j ∂_j v_i) = -∂_i p + mu Δv_i + (lam + mu) ∂_i (div v) + ρ b_i` for a twice
 continuously differentiable velocity and a continuously differentiable pressure. -/

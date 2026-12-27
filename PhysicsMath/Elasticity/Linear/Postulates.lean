@@ -49,7 +49,8 @@ density `ρ`, strain energy `W` and body force `b` stationary. That is, for ever
 supported variation `η`, the derivative of `ε ↦ ∫ (ℒ(u + ε η) - ℒ(u)) d⁴x` at `ε = 0` is zero.
 
 The regularity assumptions are that `u` is twice continuously differentiable and `b` is
-continuous. -/
+continuous. For a continuous `W`, such as a quadratic form, they make the integrand integrable; the
+Lean integral of a non-integrable function is zero. -/
 structure IsStationary (ρ : ℝ) (W : Matrix (Fin 3) (Fin 3) ℝ → ℝ) (b u : VectorField) :
     Prop where
   contDiff : ContDiff ℝ 2 u

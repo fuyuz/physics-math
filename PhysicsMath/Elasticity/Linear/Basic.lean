@@ -18,7 +18,7 @@ covered**.
 - `hookeEnergy lam mu G`: the density `lam/2 (tr ε)² + mu tr (ε²)`
 - `stress lam mu u`: the stress of Hooke's law, `isotropicStress lam mu (∇u)`
 - `velocity u`: `∂_t u`
-- `laplacian f`, `curl u`: the spatial Laplacian and curl
+- `curl u`: the spatial curl
 - `lagrangianDensity ρ W b u`: `½ ρ |∂_t u|² - W (∇u) + ρ b · u`
 
 ## References
@@ -48,10 +48,6 @@ noncomputable def stress (lam mu : ℝ) (u : VectorField) : TensorField :=
 /-- The velocity `∂_t u` of the matter. -/
 noncomputable def velocity (u : VectorField) (x : Event) : Fin 3 → ℝ :=
   fun i => partialDeriv 0 (fun y => u y i) x
-
-/-- The spatial Laplacian `∂_j ∂_j f`. -/
-noncomputable def laplacian (f : ScalarField) (x : Event) : ℝ :=
-  ∑ j : Fin 3, partialDeriv j.succ (partialDeriv j.succ f) x
 
 /-- The spatial curl of a vector field. -/
 noncomputable def curl (u : VectorField) (x : Event) : Fin 3 → ℝ :=

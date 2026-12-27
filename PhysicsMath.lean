@@ -35,6 +35,17 @@ public import PhysicsMath.ContinuumMechanics.Foundations.Examples.NonSymmetricSt
 public import PhysicsMath.ContinuumMechanics.Foundations.IsotropicResponse
 public import PhysicsMath.ContinuumMechanics.Foundations.MassMomentum
 public import PhysicsMath.ContinuumMechanics.Foundations.Postulates
+public import PhysicsMath.Elasticity.Linear.Basic
+public import PhysicsMath.Elasticity.Linear.Classification
+public import PhysicsMath.Elasticity.Linear.EnergyBalance
+public import PhysicsMath.Elasticity.Linear.Examples.Independence
+public import PhysicsMath.Elasticity.Linear.Examples.PlaneWave
+public import PhysicsMath.Elasticity.Linear.FirstVariation
+public import PhysicsMath.Elasticity.Linear.Hooke
+public import PhysicsMath.Elasticity.Linear.Postulates
+public import PhysicsMath.Elasticity.Linear.Stability
+public import PhysicsMath.Elasticity.Linear.StationaryAction
+public import PhysicsMath.Elasticity.Linear.Waves
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.Basic
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.Classification
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.Examples.Independence

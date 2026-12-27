@@ -31,6 +31,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether), the Lagrangian of a free particle |
 | Stationary action, with gauge symmetry or general covariance | Maxwell's equations, Einstein's equations |
 | Gauge symmetry, Lorentz symmetry and superposition | The free Lagrangian density of electromagnetism, up to a factor; with stationary action and a nonzero factor, the vacuum Maxwell equations |
+| Stationary action, with a quadratic isotropic strain energy | Hooke's law, the equations of motion of an elastic body, two kinds of waves and their speeds |
 | Balance of mass, momentum and angular momentum, with a linear isotropic material | Euler's equation and the Navier–Stokes equations |
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
 | The postulates of quantum mechanics | Uncertainty relations, spectra, no-signalling, no-cloning, reduced states |
@@ -73,6 +74,8 @@ PhysicsMath/
 ├── Electromagnetism/
 │   ├── GaugeSymmetry/               the free Lagrangian density and the vacuum equations from symmetries
 │   └── Maxwell/                     Maxwell's equations from stationary action, gauge invariance
+├── Elasticity/
+│   └── Linear/                      Hooke's law, equations of motion, elastic waves, stability
 ├── FluidDynamics/
 │   ├── Ideal/                       Euler's equation, Bernoulli's and Kelvin's theorems, hydrostatics
 │   └── Viscous/                     Navier–Stokes equations, viscous dissipation

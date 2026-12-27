@@ -24,7 +24,7 @@ share them.
 
 ## Main definitions
 - `Event`, `event t x`, `ScalarField`, `VectorField`, `TensorField`
-- `gradient`, `divergence`, `tensorDivergence`, `materialDeriv`
+- `gradient`, `divergence`, `tensorDivergence`, `laplacian`, `materialDeriv`
 - `outflow`: the amount that leaves a box during a time interval
 - `IsBalanced ρ q s`: the integral balance law of a quantity with density `ρ`, flux `q` and
   source `s`
@@ -70,6 +70,10 @@ noncomputable def divergence (u : VectorField) (x : Event) : ℝ :=
 force per volume that the surrounding matter exerts. -/
 noncomputable def tensorDivergence (σ : TensorField) (x : Event) (i : Fin 3) : ℝ :=
   ∑ j, partialDeriv j.succ (fun y => σ y i j) x
+
+/-- The Laplacian in space, `Δf = ∂_j ∂_j f`. -/
+noncomputable def laplacian (f : ScalarField) (x : Event) : ℝ :=
+  ∑ j : Fin 3, partialDeriv j.succ (partialDeriv j.succ f) x
 
 /-- The material derivative `∂_t f + v_j ∂_j f`: the rate of change of `f` seen by a particle that
 moves with the medium. -/
