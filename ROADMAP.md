@@ -13,7 +13,7 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Newtonian and Lagrangian mechanics, Noether's theorem | done |
 | Hamiltonian mechanics, small oscillations | done |
 | Kepler problem, free rigid bodies | done |
-| Scattering, the heavy top | later |
+| Rutherford scattering, the heavy top | in progress |
 | Maxwell's equations, gauge invariance, plane waves | done |
 | Electrostatics, reflection and refraction | done |
 | Radiation, matter in fields, other optics | later |
