@@ -204,6 +204,7 @@ public import PhysicsMath.Mathematics.DirichletIntegral
 public import PhysicsMath.Mathematics.DysonSeries
 public import PhysicsMath.Mathematics.EnergyEstimate
 public import PhysicsMath.Mathematics.FormCounting
+public import PhysicsMath.Mathematics.GaussianDecay
 public import PhysicsMath.Mathematics.GaussianMoment
 public import PhysicsMath.Mathematics.GaussianMomentsComplete
 public import PhysicsMath.Mathematics.GaussianSchwartz
@@ -221,6 +222,7 @@ public import PhysicsMath.Mathematics.MultiplicationOperator
 public import PhysicsMath.Mathematics.NewtonPotential
 public import PhysicsMath.Mathematics.OperatorExponential
 public import PhysicsMath.Mathematics.OrderedFunctional
+public import PhysicsMath.Mathematics.OrthogonallyAdditive
 public import PhysicsMath.Mathematics.OrthonormalFrame
 public import PhysicsMath.Mathematics.OscillatorHeat
 public import PhysicsMath.Mathematics.PartialDeriv
@@ -255,6 +257,7 @@ public import PhysicsMath.Mathematics.Slices
 public import PhysicsMath.Mathematics.SpectralGroup
 public import PhysicsMath.Mathematics.SpectralProjection
 public import PhysicsMath.Mathematics.SpectralTheorem
+public import PhysicsMath.Mathematics.SphereMeasure
 public import PhysicsMath.Mathematics.Stone
 public import PhysicsMath.Mathematics.TwoLevelHeat
 public import PhysicsMath.Mathematics.UniformAverage
@@ -497,6 +500,20 @@ public import PhysicsMath.StatisticalMechanics.IsingModel.InfiniteVolume
 public import PhysicsMath.StatisticalMechanics.IsingModel.LeeYang
 public import PhysicsMath.StatisticalMechanics.IsingModel.Peierls
 public import PhysicsMath.StatisticalMechanics.IsingModel.PhaseTransition
+public import PhysicsMath.StatisticalMechanics.KineticTheory.BalanceLaws
+public import PhysicsMath.StatisticalMechanics.KineticTheory.Collision
+public import PhysicsMath.StatisticalMechanics.KineticTheory.CollisionInvariants
+public import PhysicsMath.StatisticalMechanics.KineticTheory.CollisionOperator
+public import PhysicsMath.StatisticalMechanics.KineticTheory.Euler
+public import PhysicsMath.StatisticalMechanics.KineticTheory.Examples.GlobalMaxwellian
+public import PhysicsMath.StatisticalMechanics.KineticTheory.HTheorem
+public import PhysicsMath.StatisticalMechanics.KineticTheory.Maxwellian
+public import PhysicsMath.StatisticalMechanics.KineticTheory.Moments
+public import PhysicsMath.StatisticalMechanics.KineticTheory.Postulates
+public import PhysicsMath.StatisticalMechanics.KineticTheory.RelaxationTime
+public import PhysicsMath.StatisticalMechanics.KineticTheory.Transport
+public import PhysicsMath.StatisticalMechanics.KineticTheory.Viscosity
+public import PhysicsMath.StatisticalMechanics.KineticTheory.WeakForm
 public import PhysicsMath.StatisticalMechanics.LinearResponse.Basic
 public import PhysicsMath.StatisticalMechanics.LinearResponse.Dissipation
 public import PhysicsMath.StatisticalMechanics.LinearResponse.Evolution

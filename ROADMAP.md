@@ -56,7 +56,9 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Linear elasticity as the continuum limit of a lattice of masses and springs | done | |
 | Nonlinear elasticity from a lattice (Cauchy–Born rule), several atoms in a cell | later | stability of lattices |
 | Vlasov equation as the mean-field limit of Newton's equations | in progress | distances between measures |
-| Boltzmann equation as a postulate: collision invariants, H-theorem, Euler's equations for its moments, viscosity to first order | in progress | |
+| Boltzmann equation as a postulate: collision invariants, H-theorem, Euler's equations for its moments, viscosity to first order | done | |
+| Linear Boltzmann equation from Newton's equations for a particle among randomly placed fixed spheres (Lorentz gas, Gallavotti's theorem) | in progress | random configurations of scatterers |
+| Boltzmann equation: existence of solutions, hydrodynamic limit, viscosity from the collision operator | later | the linearized collision operator |
 | Boltzmann equation from the dynamics of hard spheres for short times (Lanford's theorem) | later | flow of hard spheres, hierarchy of correlation functions |
 | Electrons in quasicrystals: the Cantor spectrum of the Fibonacci Hamiltonian | later | spectral theory of infinite systems |
 | Bose–Einstein condensation, other lattice models | later | infinite-volume limits |

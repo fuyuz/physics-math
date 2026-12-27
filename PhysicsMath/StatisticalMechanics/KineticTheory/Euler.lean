@@ -29,8 +29,9 @@ approximately (the hydrodynamic limit), is **not** proved here.
 - `SolvesBoltzmann.isentropic_of_maxwellian`: `D(p ρ^{-5/3})/Dt = 0`
 
 ## References
-- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*, Ch. 11
-- L. D. Landau, E. M. Lifshitz, E. M. Pitaevskii, *Physical Kinetics*, §5
+- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*,
+  chapter "Hydrodynamical Limits"
+- E. M. Lifshitz, L. P. Pitaevskii, *Physical Kinetics*, §5
 -/
 
 @[expose] public section

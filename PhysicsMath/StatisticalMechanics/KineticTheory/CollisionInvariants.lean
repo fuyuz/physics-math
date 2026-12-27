@@ -23,7 +23,8 @@ No postulate is used: this is kinematics of elastic collisions.
   Wiener Berichte **72** (1875) 427
 - T. H. Gronwall, *A functional equation in the kinetic theory of gases*,
   Ann. of Math. **17** (1915) 1
-- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*, Ch. 3
+- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*,
+  chapter "Elementary Properties of the Solutions"
 -/
 
 @[expose] public section

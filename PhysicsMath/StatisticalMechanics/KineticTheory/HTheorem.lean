@@ -36,7 +36,8 @@ assumption of molecular chaos built into it.
 ## References
 - L. Boltzmann, *Weitere Studien über das Wärmegleichgewicht unter Gasmolekülen*, Wiener Berichte
   **66** (1872) 275
-- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*, Ch. 3
+- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*,
+  chapter "Elementary Properties of the Solutions"
 -/
 
 @[expose] public section

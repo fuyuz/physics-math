@@ -28,8 +28,9 @@ The regularity and decay are `HasGaussianDecay`; `n > 0` is needed to define the
 - `kineticPressure_eq`: `p = (2/3) ρ e`
 
 ## References
-- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*, Ch. 3
-- L. D. Landau, E. M. Lifshitz, E. M. Pitaevskii, *Physical Kinetics*, §5
+- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*,
+  chapter "Elementary Properties of the Solutions"
+- E. M. Lifshitz, L. P. Pitaevskii, *Physical Kinetics*, §5
 -/
 
 @[expose] public section

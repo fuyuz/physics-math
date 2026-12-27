@@ -22,7 +22,8 @@ This is calculus only; it holds for any right side `C`.
 - `moment_equation`
 
 ## References
-- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*, Ch. 3
+- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*,
+  chapter "Elementary Properties of the Solutions"
 -/
 
 @[expose] public section

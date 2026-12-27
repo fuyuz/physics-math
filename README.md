@@ -36,6 +36,8 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Stationary action, with a quadratic isotropic strain energy | Hooke's law, the equations of motion of an elastic body, two kinds of waves and their speeds |
 | Newton's laws for particles with central forces | The balance of mass, momentum, angular momentum and energy for averaged fields, with the stress given by the motion and the forces of the particles |
 | Newton's second law for a lattice of masses and springs | The equations of linear elasticity as the limit of small spacing, with the elastic constants; Cauchy's relations between them |
+| The Boltzmann equation for a dilute gas | The balance of mass, momentum, angular momentum and energy, the H-theorem, the Maxwell distribution as the only distribution without entropy production, the Euler equations in local equilibrium |
+| Relaxation of a gas to the local Maxwell distribution within a given time (Bhatnagar, Gross and Krook) | The same laws; to first order in that time, the Newtonian viscous stress with `μ = pτ` and Fourier's law |
 | Balance of mass, momentum and angular momentum, with a linear isotropic material | Euler's equation and the Navier–Stokes equations |
 | Balance of energy and the second law in every process of a fluid | The Gibbs relation, signs of the viscosities and of the heat conductivity, the heat equation, entropy production |
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
@@ -143,6 +145,7 @@ PhysicsMath/
 │   ├── GrandCanonical/              particle exchange, maximum entropy for infinitely many microstates
 │   ├── IdealGases/                  Fermi and Bose gases, black-body radiation, classical ideal gas
 │   ├── IsingModel/                  correlation inequalities, phase transition for d ≥ 2, Lee–Yang theorem
+│   ├── KineticTheory/               Boltzmann equation, H-theorem, Euler equations, viscosity of a gas
 │   └── LinearResponse/              Kubo's formula, fluctuation–dissipation theorem, Onsager, Kramers–Kronig
 └── Thermodynamics/
     ├── AdiabaticAccessibility/      entropy from the order of states (Lieb and Yngvason)

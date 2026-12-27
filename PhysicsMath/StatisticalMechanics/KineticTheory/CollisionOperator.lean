@@ -35,7 +35,9 @@ sphere `g·n > 0`, has neither symmetry, but gives the same operator
 - `integral_collisionOperator_mul`: `∫ Q φ dv` as one integral over `dv dw dn`
 
 ## References
-- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*, Ch. 2, 3
+- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*,
+  chapters "Informal Derivation of the Boltzmann Equation" and "Elementary Properties of the
+  Solutions"
 -/
 
 @[expose] public section

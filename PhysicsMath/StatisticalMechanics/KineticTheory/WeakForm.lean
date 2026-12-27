@@ -22,7 +22,8 @@ the collision kernel.
 - `integral_collisionOperator_mul_quadratic`: `∫ Q (a + b·v + c |v|²) dv = 0`
 
 ## References
-- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*, Ch. 3
+- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*,
+  chapter "Elementary Properties of the Solutions"
 -/
 
 @[expose] public section

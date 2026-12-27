@@ -33,7 +33,9 @@ friction between the surfaces), and no energy goes into internal degrees of free
 - `eq_zero_or_eq_of_energy_eq`: the converse
 
 ## References
-- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*, Ch. 2, 3
+- C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*,
+  chapters "Informal Derivation of the Boltzmann Equation" and "Elementary Properties of the
+  Solutions"
 -/
 
 @[expose] public section
