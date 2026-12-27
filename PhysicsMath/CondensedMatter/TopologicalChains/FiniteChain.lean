@@ -22,7 +22,8 @@ input that describes the system.
 - `staggerMatrix N`: the chiral symmetry, `1` on `A` and `-1` on `B`
 
 ## Main results
-- `isHermitian_chainHamiltonian`, `isChiralSymmetry_chainHamiltonian`
+- `isHermitian_chainHamiltonian`, `isChiralSymmetry_chainHamiltonian`,
+  `spectrum_neg_chainHamiltonian`
 - `exists_eigenvalue_abs_le`: in the uniform chain there is an energy `E` with
   `|E| ≤ ‖w‖ ‖v / w‖^N`, exponentially small in `N` when `‖v‖ < ‖w‖`
 - `det_chainBlock`, `eq_zero_of_chainHamiltonian_mulVec_eq_zero`: for `v ≠ 0` no energy of a finite
@@ -38,7 +39,7 @@ input that describes the system.
 namespace PhysicsMath.CondensedMatter.TopologicalChains
 
 open Matrix
-open scoped ComplexConjugate
+open scoped Pointwise ComplexConjugate
 
 variable (v w : ℕ → ℂ) (N : ℕ)
 
@@ -67,6 +68,11 @@ theorem isChiralSymmetry_chainHamiltonian :
     simp [staggerMatrix, fromBlocks_multiply]
   conj_eq_neg := by
     simp [staggerMatrix, chainHamiltonian, fromBlocks_multiply, fromBlocks_neg]
+
+/-- **The spectrum of the finite chain is symmetric about zero.** -/
+theorem spectrum_neg_chainHamiltonian :
+    -spectrum ℂ (chainHamiltonian v w N) = spectrum ℂ (chainHamiltonian v w N) :=
+  (isChiralSymmetry_chainHamiltonian v w N).spectrum_neg
 
 /-- The action of the Hamiltonian on the amplitudes `a` on `A` and `b` on `B`. -/
 theorem chainHamiltonian_mulVec (a b : Fin N → ℂ) :

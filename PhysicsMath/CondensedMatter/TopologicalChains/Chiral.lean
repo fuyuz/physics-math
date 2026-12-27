@@ -51,6 +51,13 @@ theorem spectrum_neg {R : Type*} [CommRing R] [Algebra R A] (h : IsChiralSymmetr
   rw [spectrum.neg_eq, ← h.conj_eq_neg]
   exact spectrum.units_conjugate (R := R) (a := H) (u := u)
 
+/-- A chiral symmetry is preserved by ring homomorphisms; this turns operators and matrices into
+linear maps, to which the statements about eigenvectors apply. -/
+theorem map {B : Type*} [Ring B] (h : IsChiralSymmetry Γ H) (f : A →+* B) :
+    IsChiralSymmetry (f Γ) (f H) where
+  mul_self := by rw [← map_mul, h.mul_self, map_one]
+  conj_eq_neg := by rw [← map_mul, ← map_mul, h.conj_eq_neg, map_neg]
+
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {G K : Module.End R M}
 
 /-- If `ψ` is an eigenvector with the eigenvalue `E`, then `Γψ` is one with the eigenvalue `-E`. -/

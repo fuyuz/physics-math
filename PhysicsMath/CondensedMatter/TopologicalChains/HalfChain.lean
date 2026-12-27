@@ -30,6 +30,7 @@ input that describes the system.
 ## Main results
 - `isSelfAdjoint_halfHamiltonian`
 - `isChiralSymmetry_halfHamiltonian`: `Γ H Γ = -H`
+- `spectrum_neg_halfHamiltonian`, `halfHamiltonian_sublattice_zeroModes`
 - `halfHamiltonian_apply_A_zero` and following: the action of `H` on the amplitudes
 
 ## References
@@ -40,7 +41,7 @@ input that describes the system.
 
 namespace PhysicsMath.CondensedMatter.TopologicalChains
 
-open scoped InnerProductSpace ComplexConjugate ENNReal
+open scoped Pointwise InnerProductSpace ComplexConjugate ENNReal
 
 /-- Square summable sequences of amplitudes, `ℓ²(ℕ)`. -/
 abbrev Seq := lp (fun _ : ℕ => ℂ) 2
@@ -216,5 +217,22 @@ theorem isChiralSymmetry_halfHamiltonian (v w : Hopping) :
         = -ContinuousLinearMap.adjoint (blockT v w) x.snd
       exact map_neg _ _
     · rfl
+
+/-- **The spectrum of the half-infinite chain is symmetric about zero.** -/
+theorem spectrum_neg_halfHamiltonian (v w : Hopping) :
+    -spectrum ℂ (halfHamiltonian v w) = spectrum ℂ (halfHamiltonian v w) :=
+  (isChiralSymmetry_halfHamiltonian v w).spectrum_neg
+
+/-- **Zero modes of the half-infinite chain can be chosen on one sublattice**: if `Hψ = 0`, then
+the part of `ψ` on the sites `A` and the part on the sites `B` are zero modes by themselves. -/
+theorem halfHamiltonian_sublattice_zeroModes {v w : Hopping} {x : ChainSpace}
+    (hx : halfHamiltonian v w x = 0) :
+    halfHamiltonian v w (WithLp.toLp 2 (x.fst, 0)) = 0 ∧
+      halfHamiltonian v w (WithLp.toLp 2 (0, x.snd)) = 0 := by
+  have h₁ : blockT v w x.fst = 0 := by rw [← halfHamiltonian_snd, hx]; rfl
+  have h₂ : ContinuousLinearMap.adjoint (blockT v w) x.snd = 0 := by
+    rw [← halfHamiltonian_fst, hx]; rfl
+  exact ⟨chainSpace_ext (by exact map_zero (ContinuousLinearMap.adjoint (blockT v w))) h₁,
+    chainSpace_ext h₂ (by exact map_zero (blockT v w))⟩
 
 end PhysicsMath.CondensedMatter.TopologicalChains
