@@ -43,7 +43,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Balance of energy and the second law in every process of a fluid | The Gibbs relation, signs of the viscosities and of the heat conductivity, the heat equation, entropy production |
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
 | Stationary action for freely falling bodies and for the metric | Geodesics, Einstein's equation, conservation of energy and momentum, Newton's law of gravitation as a limit, the constant `8πG/c⁴`, the Schwarzschild and de Sitter solutions, the Friedmann equations, orbits and redshift |
-| The postulates of quantum mechanics | Uncertainty relations, spectra, the probability densities of position and momentum, the harmonic oscillator, existence and uniqueness of the time evolution, perturbation theory, conservation and precession of angular momentum, no-signalling, no-cloning, reduced states, Tsirelson's bound |
+| The postulates of quantum mechanics | Uncertainty relations, spectra, the probability densities of position and momentum, the harmonic oscillator, the hydrogen atom (stability, ground state, energy levels), existence and uniqueness of the time evolution, perturbation theory, conservation and precession of angular momentum, no-signalling, no-cloning, reduced states, Tsirelson's bound |
 | Operations that respect mixtures and can be applied to a part of a system | Linearity, complete positivity, the Kraus form, unitary evolution together with an environment, the data processing inequality, Holevo's bound |
 | Local hidden variables, or values that do not depend on the context | Bell's inequalities; a contradiction with the predictions of quantum mechanics (Bell, GHZ, Kochen–Specker) |
 | Maximum entropy | Canonical and grand canonical distributions, thermodynamic relations, Fermi–Dirac and Bose–Einstein statistics, Planck's law, the laws of the classical ideal gas, the heat capacity of solids (`T³` law, Dulong–Petit), the phase transition of the Ising model in two and more dimensions, with exponential decay of correlations up to the critical temperature |
@@ -120,6 +120,7 @@ PhysicsMath/
 │   ├── AngularMomentum/             spectrum, multiplets, rotations, addition, spin precession
 │   ├── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations
 │   ├── HarmonicOscillator/          ladder operators, Hermite functions, spectrum, motion of the means
+│   ├── Hydrogen/                    self-adjoint Hamiltonian, ground state, energy levels, virial theorem
 │   ├── Composite/                   tensor products, entanglement, no-signalling, no-cloning
 │   ├── Information/                 data processing inequality, Holevo's bound
 │   ├── ManyBody/                    local Hamiltonians, Lieb–Robinson bound, decay of correlations

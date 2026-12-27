@@ -26,7 +26,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Finite-dimensional quantum mechanics | done |
 | Angular momentum, perturbation theory (finite dimension) | done |
 | Quantum harmonic oscillator | done |
-| Hydrogen atom | in progress |
+| Hydrogen atom: self-adjointness, stability, ground state, energy levels, virial theorem | done |
+| Hydrogen atom: completeness of the energy levels, continuous spectrum, Runge–Lenz vector | later |
 
 ## Graduate level
 

@@ -34,6 +34,7 @@ proved for Schwartz functions, which are a core of `H`. The assumptions are thos
   probability one
 
 ## References
+- E. H. Lieb, *The stability of matter*, Rev. Mod. Phys. **48**, 553 (1976)
 - M. Reed, B. Simon, *Methods of Modern Mathematical Physics* II, §X.2
 -/
 

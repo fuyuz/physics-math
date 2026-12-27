@@ -30,7 +30,8 @@ It is not proved here that the `E_n` are the only eigenvalues, nor that the mult
 `n²`.
 
 ## References
-- M. Reed, B. Simon, *Methods of Modern Mathematical Physics* II, §X.2
+- E. Schrödinger, *Quantisierung als Eigenwertproblem*, Ann. Phys. **384**, 361 (1926)
+- L. D. Landau, E. M. Lifshitz, *Quantum Mechanics*, §36
 -/
 
 @[expose] public section

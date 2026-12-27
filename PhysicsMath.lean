@@ -198,10 +198,12 @@ public import PhysicsMath.Mathematics.BoxIntegralNonneg
 public import PhysicsMath.Mathematics.BrownianMotionExistence
 public import PhysicsMath.Mathematics.ChernIntegral
 public import PhysicsMath.Mathematics.CommutatorEquation
+public import PhysicsMath.Mathematics.CoulombSingularity
 public import PhysicsMath.Mathematics.CurrentInequalities
 public import PhysicsMath.Mathematics.CurrentMaps
 public import PhysicsMath.Mathematics.DampedIntegralEquation
 public import PhysicsMath.Mathematics.DetDerivative
+public import PhysicsMath.Mathematics.Dilation
 public import PhysicsMath.Mathematics.DirichletIntegral
 public import PhysicsMath.Mathematics.DysonSeries
 public import PhysicsMath.Mathematics.EmpiricalMeasure
@@ -217,9 +219,13 @@ public import PhysicsMath.Mathematics.GlobalFlow
 public import PhysicsMath.Mathematics.GriffithsInequalities
 public import PhysicsMath.Mathematics.HeatKernel
 public import PhysicsMath.Mathematics.IntegrationByParts
+public import PhysicsMath.Mathematics.KatoRellich
+public import PhysicsMath.Mathematics.L2Laplacian
+public import PhysicsMath.Mathematics.Laguerre
 public import PhysicsMath.Mathematics.LatticeSums
 public import PhysicsMath.Mathematics.LeeYang
 public import PhysicsMath.Mathematics.LinearOscillator
+public import PhysicsMath.Mathematics.LowerBound
 public import PhysicsMath.Mathematics.MatrixCalculus
 public import PhysicsMath.Mathematics.MatrixFieldCalculus
 public import PhysicsMath.Mathematics.MaximumPrinciple
@@ -252,6 +258,7 @@ public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Family
 public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.FirstVariation
 public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Perturbation
 public import PhysicsMath.Mathematics.QuadraticMeasures
+public import PhysicsMath.Mathematics.RadialLaplacian
 public import PhysicsMath.Mathematics.Radius
 public import PhysicsMath.Mathematics.RandomCurrents
 public import PhysicsMath.Mathematics.RiemannSum
@@ -261,6 +268,7 @@ public import PhysicsMath.Mathematics.ShearVolume
 public import PhysicsMath.Mathematics.SignedPermutationTwirl
 public import PhysicsMath.Mathematics.SimultaneousDiagonalization
 public import PhysicsMath.Mathematics.Slices
+public import PhysicsMath.Mathematics.SolidHarmonics
 public import PhysicsMath.Mathematics.SpectralGroup
 public import PhysicsMath.Mathematics.SpectralProjection
 public import PhysicsMath.Mathematics.SpectralTheorem
@@ -272,6 +280,7 @@ public import PhysicsMath.Mathematics.UniformAverage
 public import PhysicsMath.Mathematics.Wielandt
 public import PhysicsMath.Mathematics.WienerIntegral
 public import PhysicsMath.Mathematics.Yosida
+public import PhysicsMath.Mathematics.ZeroWeakGradient
 public import PhysicsMath.Optics.Interfaces.Angles
 public import PhysicsMath.Optics.Interfaces.Energy
 public import PhysicsMath.Optics.Interfaces.Fermat
@@ -333,6 +342,11 @@ public import PhysicsMath.QuantumMechanics.HarmonicOscillator.Moments
 public import PhysicsMath.QuantumMechanics.HarmonicOscillator.Motion
 public import PhysicsMath.QuantumMechanics.HarmonicOscillator.Spectrum
 public import PhysicsMath.QuantumMechanics.HarmonicOscillator.ThermalMode
+public import PhysicsMath.QuantumMechanics.Hydrogen.ExcitedStates
+public import PhysicsMath.QuantumMechanics.Hydrogen.GroundState
+public import PhysicsMath.QuantumMechanics.Hydrogen.Hamiltonian
+public import PhysicsMath.QuantumMechanics.Hydrogen.RadialEigenfunctions
+public import PhysicsMath.QuantumMechanics.Hydrogen.Virial
 public import PhysicsMath.QuantumMechanics.Information.Bridges
 public import PhysicsMath.QuantumMechanics.Information.ClassicalMutualInformation
 public import PhysicsMath.QuantumMechanics.Information.DataProcessing

@@ -19,7 +19,7 @@ mathematics; no physical assumption is used.
 - `two_mul_add_one_le_finrank_solidHarmonics`
 
 ## References
-- M. Reed, B. Simon, *Methods of Modern Mathematical Physics* II, §IX.7
+- E. M. Stein, G. Weiss, *Introduction to Fourier Analysis on Euclidean Spaces*, Ch. IV
 -/
 
 @[expose] public section
