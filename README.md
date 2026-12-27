@@ -31,6 +31,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether), the Lagrangian of a free particle |
 | Stationary action, with gauge symmetry or general covariance | Maxwell's equations, Einstein's equations |
 | Gauge symmetry, Lorentz symmetry and superposition | The free Lagrangian density of electromagnetism, up to a factor; with stationary action and a nonzero factor, the vacuum Maxwell equations |
+| Balance of mass, momentum and angular momentum, with a linear isotropic material | Euler's equation and the Navier–Stokes equations |
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
 | The postulates of quantum mechanics | Uncertainty relations, spectra, no-signalling, no-cloning, reduced states |
 | Maximum entropy | Canonical distribution, thermodynamic relations |
@@ -68,14 +69,14 @@ PhysicsMath/
 │       ├── Energy.lean              conservation of mechanical energy
 │       └── Examples/
 ├── ContinuumMechanics/
-│   └── Foundations/                 fields, balance of mass and momentum, isotropic materials
+│   └── Foundations/                 fields, balance laws, stress of isotropic materials
 ├── Electromagnetism/
 │   ├── GaugeSymmetry/               the free Lagrangian density and the vacuum equations from symmetries
 │   └── Maxwell/                     Maxwell's equations from stationary action, gauge invariance
 ├── FluidDynamics/
 │   ├── Ideal/                       Euler's equation, Bernoulli's and Kelvin's theorems, hydrostatics
 │   └── Viscous/                     Navier–Stokes equations, viscous dissipation
-├── Mathematics/                     partial derivatives, integration by parts
+├── Mathematics/                     partial derivatives, integration by parts, integrals over boxes
 ├── QuantumMechanics/
 │   ├── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations
 │   ├── Composite/                   tensor products, entanglement, no-signalling, no-cloning

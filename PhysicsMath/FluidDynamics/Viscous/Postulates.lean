@@ -16,8 +16,8 @@ The fluid also obeys the laws of continuum mechanics (the balance of mass and mo
 `SolvesContinuity` and `SolvesMomentum`. The relation between pressure and density and the body
 force are inputs.
 
-The results of this theory start from the form `C G = isotropicStress lam mu G`. That every
-isotropic `C` with symmetric values has this form is not proved in this directory.
+Most results of this theory start from the form `C G = isotropicStress lam mu G`. That the balance
+laws and the isotropy of `C` give this form is proved in `BalanceLaws.lean`.
 
 ## Not covered
 - Boundaries: the fluid fills all of space.
