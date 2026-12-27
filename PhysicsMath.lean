@@ -189,6 +189,7 @@ public import PhysicsMath.GaugeTheory.YangMills.Postulates
 public import PhysicsMath.GaugeTheory.YangMills.StationaryAction
 public import PhysicsMath.GaugeTheory.YangMills.ThetaTerm
 public import PhysicsMath.GaugeTheory.YangMills.TraceForm
+public import PhysicsMath.Mathematics.Antiunitary
 public import PhysicsMath.Mathematics.ApproximateEigenvector
 public import PhysicsMath.Mathematics.BoseIntegrals
 public import PhysicsMath.Mathematics.BoxIntegral
@@ -198,6 +199,8 @@ public import PhysicsMath.Mathematics.ChernIntegral
 public import PhysicsMath.Mathematics.CommutatorEquation
 public import PhysicsMath.Mathematics.DampedIntegralEquation
 public import PhysicsMath.Mathematics.DetDerivative
+public import PhysicsMath.Mathematics.DirichletIntegral
+public import PhysicsMath.Mathematics.DysonSeries
 public import PhysicsMath.Mathematics.EnergyEstimate
 public import PhysicsMath.Mathematics.FormCounting
 public import PhysicsMath.Mathematics.GaussianMoment
@@ -214,6 +217,7 @@ public import PhysicsMath.Mathematics.MatrixCalculus
 public import PhysicsMath.Mathematics.MatrixFieldCalculus
 public import PhysicsMath.Mathematics.MaximumPrinciple
 public import PhysicsMath.Mathematics.NewtonPotential
+public import PhysicsMath.Mathematics.OperatorExponential
 public import PhysicsMath.Mathematics.OrderedFunctional
 public import PhysicsMath.Mathematics.OrthonormalFrame
 public import PhysicsMath.Mathematics.OscillatorHeat
@@ -480,6 +484,17 @@ public import PhysicsMath.StatisticalMechanics.IsingModel.InfiniteVolume
 public import PhysicsMath.StatisticalMechanics.IsingModel.LeeYang
 public import PhysicsMath.StatisticalMechanics.IsingModel.Peierls
 public import PhysicsMath.StatisticalMechanics.IsingModel.PhaseTransition
+public import PhysicsMath.StatisticalMechanics.LinearResponse.Basic
+public import PhysicsMath.StatisticalMechanics.LinearResponse.Dissipation
+public import PhysicsMath.StatisticalMechanics.LinearResponse.Evolution
+public import PhysicsMath.StatisticalMechanics.LinearResponse.FluctuationDissipation
+public import PhysicsMath.StatisticalMechanics.LinearResponse.HallResponse
+public import PhysicsMath.StatisticalMechanics.LinearResponse.KMS
+public import PhysicsMath.StatisticalMechanics.LinearResponse.KramersKronig
+public import PhysicsMath.StatisticalMechanics.LinearResponse.Kubo
+public import PhysicsMath.StatisticalMechanics.LinearResponse.Onsager
+public import PhysicsMath.StatisticalMechanics.LinearResponse.Postulates
+public import PhysicsMath.StatisticalMechanics.LinearResponse.StaticResponse
 public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Basic
 public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Cancellation
 public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Concavity

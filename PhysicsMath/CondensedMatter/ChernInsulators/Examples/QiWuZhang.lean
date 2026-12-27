@@ -30,7 +30,7 @@ input.
 - `chernNumber_of_two_lt`, `chernNumber_of_lt_neg_two`: `C = 0` for `|m| > 2`
 - `chernNumber_of_pos_of_lt_two`: `C = 1` for `0 < m < 2`
 - `chernNumber_of_neg_two_lt_of_neg`: `C = -1` for `-2 < m < 0`
-- `hallConductivity_of_pos_of_lt_two`: the Hall conductance is `-e²/h` for `0 < m < 2`
+- `hallConductivity_of_pos_of_lt_two`: the Hall conductance `σ_yx` is `-e²/h` for `0 < m < 2`
 
 ## References
 - X.-L. Qi, Y.-S. Wu, S.-C. Zhang, Phys. Rev. B **74**, 085308 (2006)
@@ -653,7 +653,7 @@ theorem chernNumber_of_neg_two_lt_of_neg {m : ℝ} (h2 : -2 < m) (h0 : m < 0) :
     (isGapped (by linarith) h0.ne (by linarith)),
     chernNumber_of_pos_of_lt_two (neg_pos.2 h0) (by linarith)]
 
-/-- **The Hall conductance of the Qi–Wu–Zhang model** is `-e²/h` for `0 < m < 2`. -/
+/-- **The Hall conductance** `σ_yx` **of the Qi–Wu–Zhang model** is `-e²/h` for `0 < m < 2`. -/
 theorem hallConductivity_of_pos_of_lt_two {m : ℝ} (h0 : 0 < m) (h2 : m < 2) (e ħ : ℝ) :
     let hd := isGapped (m := m) (by linarith) h0.ne' h2.ne
     let hH := hd.isGappedHamiltonian

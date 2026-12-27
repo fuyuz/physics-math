@@ -10,22 +10,26 @@ Non-interacting electrons in a two-dimensional crystal with the Bloch Hamiltonia
 temperature, with the Fermi energy `μ` in an energy gap. The Hall conductance is given by the Kubo
 formula
 
-`σ_xy = (e²/ħ) ∫∫ d²k/(2π)² i ∑_{a filled} ∑_{b empty}`
+`σ = (e²/ħ) ∫∫ d²k/(2π)² i ∑_{a filled} ∑_{b empty}`
 `  (⟨a|∂₁H|b⟩⟨b|∂₂H|a⟩ - ⟨a|∂₂H|b⟩⟨b|∂₁H|a⟩) / (E_b - E_a)²`.
 
 The integrand is `i` times the Berry curvature of the filled bands, so that
-`σ_xy = -(e²/h) C`, where `C` is their Chern number. Hence `σ_xy` is an integer multiple of `e²/h`
+`σ = -(e²/h) C`, where `C` is their Chern number. Hence `σ` is an integer multiple of `e²/h`
 (Thouless, Kohmoto, Nightingale, den Nijs).
 
-The sign convention: `C = (1 / 2πi) ∫∫ tr (P [∂₁P, ∂₂P])`, see `Basic.lean`. With the real
-curvature `i F`, the convention of many authors, whose Chern number is `-C`, the result reads
-`σ_xy = (e²/h) (-C)`. Which of the two signs a measured conductance has depends on the sign of the
-charge and on the orientation of the sample.
+The sign conventions: `C = (1 / 2πi) ∫∫ tr (P [∂₁P, ∂₂P])`, see `Basic.lean`; many authors use the
+real curvature `i F`, whose Chern number is `-C`. If the conductivity is defined by
+`j_c = σ_cb E_b`, with the current in the direction `c` and the electric field in the direction `b`,
+then `σ` is `σ_yx`, and `σ_xy = -σ = (e²/h) C`. This is a theorem of
+`StatisticalMechanics/LinearResponse/HallResponse.lean`; some authors call `σ` itself `σ_xy`. The
+sign depends on the orientation of the sample, but not on the sign of the charge, which enters as
+its square.
 
 ## Physical assumptions
 Non-interacting electrons, translation invariance, zero temperature, a gap at the Fermi energy.
-The Kubo formula is an input: linear response theory is not derived here. It is taken as the
-definition `hallConductivity` of the Hall conductance. The Hamiltonian `H(k)` is an input.
+The Kubo formula is taken as the definition `hallConductivity` of the Hall conductance. It is
+derived from the response of the filled states to an electric field in
+`StatisticalMechanics/LinearResponse/HallResponse.lean`. The Hamiltonian `H(k)` is an input.
 
 ## Main definitions
 - `kuboSum H U E S k`: the sum over filled and empty states in the Kubo formula
@@ -37,14 +41,13 @@ definition `hallConductivity` of the Hall conductance. The Hamiltonian `H(k)` is
 
 ## Main results
 - `kuboSum_eq_berryCurvature`: the integrand of the Kubo formula is the Berry curvature
-- `hallConductivity_eq`: `σ_xy = -(e²/h) C`
+- `hallConductivity_eq`: `σ = -(e²/h) C`
 - `IsGappedHamiltonian.isBand`: the filled states of a gapped Hamiltonian form a band
 - `IsGappedHamiltonian.exists_hallConductivity_eq`: **the Hall conductance is quantized**
 - `IsGappedTwoBand.filledBand_eq_lowerBand`: for `d(k) · σ` the filled band is `(1 - n·σ) / 2`
 
 ## Not covered
-Interactions, disorder, edge states and the bulk-edge correspondence, finite temperature, the
-derivation of the Kubo formula.
+Interactions, disorder, edge states and the bulk-edge correspondence, finite temperature.
 
 ## References
 - D. J. Thouless, M. Kohmoto, M. P. Nightingale, M. den Nijs, Phys. Rev. Lett. **49**, 405 (1982)
@@ -83,7 +86,7 @@ noncomputable def kuboSum (H : ℝ × ℝ → Matrix n n ℂ) (U : Matrix n n �
       - (Uᴴ * matrixDeriv (0, 1) H k * U) a b * (Uᴴ * matrixDeriv (1, 0) H k * U) b a)
         / ((E b - E a : ℝ) : ℂ) ^ 2
 
-/-- The Hall conductivity `σ_xy` of the filled states, **defined by the Kubo formula**
+/-- The Hall conductivity `σ = σ_yx = -σ_xy` of the filled states, **defined by the Kubo formula**
 `(e²/ħ) ∫∫ d²k/(2π)² i · kuboSum` over the Brillouin torus. -/
 noncomputable def hallConductivity (e ħ : ℝ) (H : ℝ × ℝ → Matrix n n ℂ)
     (U : ℝ × ℝ → Matrix n n ℂ) (E : ℝ × ℝ → n → ℝ) (S : ℝ × ℝ → Finset n) : ℂ :=
@@ -195,8 +198,8 @@ theorem kuboSum_eq_berryCurvature {H P : ℝ × ℝ → Matrix n n ℂ} {U : Mat
   rw [htr, htr, berryCurvature, projectionCurvature, Matrix.mul_sub, Matrix.trace_sub,
     Matrix.mul_assoc, Matrix.mul_assoc]
 
-/-- **The Hall conductance is `-(e²/h)` times the Chern number** of the filled band, with
-`h = 2πħ`. -/
+/-- **The Hall conductance** `σ = σ_yx` **is `-(e²/h)` times the Chern number** of the filled band,
+with `h = 2πħ`. -/
 theorem hallConductivity_eq (e ħ : ℝ) {H P : ℝ × ℝ → Matrix n n ℂ}
     {U : ℝ × ℝ → Matrix n n ℂ} {E : ℝ × ℝ → n → ℝ} {S : ℝ × ℝ → Finset n}
     (hH : ∀ k, SmoothMatrixAt 1 H k) (hP : IsBand P) (hcomm : ∀ k, H k * P k = P k * H k)

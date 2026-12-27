@@ -31,7 +31,7 @@ proved** here.
 
 ## The result and its sign
 `∫ d²k/(2π)² σ_xy = -σ` and `∫ d²k/(2π)² σ_yx = +σ`, where `σ` is `hallConductivity` of
-`CondensedMatter/ChernInsulators/HallConductance.lean`. The formula taken as an input there
+`CondensedMatter/ChernInsulators/HallConductance.lean`. The formula taken as the definition there
 therefore is the conductivity `σ_yx` (current in `y`, field in `x`), or `-σ_xy`, with the convention
 `j_c = σ_cb 𝓔_b`. The sign does not depend on the sign of the charge, which enters as its square.
 The quantization is not affected.
