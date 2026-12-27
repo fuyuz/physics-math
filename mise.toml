@@ -11,3 +11,23 @@ run = "lake build"
 [tasks.sync]
 description = "Regenerate the import list in PhysicsMath.lean"
 run = "lake exe mk_all --lib PhysicsMath"
+
+# `mise run check` has to pass before anything is merged into `main`.
+[tasks.check]
+description = "Run all checks: build, import list, axioms, kernel"
+depends = ["check:imports", "check:axioms", "check:kernel"]
+
+[tasks."check:imports"]
+description = "Check that PhysicsMath.lean imports every file"
+depends = ["build"]
+run = "lake exe mk_all --check --lib PhysicsMath"
+
+[tasks."check:axioms"]
+description = "Check that nothing depends on sorry or non-standard axioms, and list the postulates"
+depends = ["build"]
+run = "lake env lean scripts/CheckAxioms.lean"
+
+[tasks."check:kernel"]
+description = "Check all proofs again with the Lean kernel"
+depends = ["build"]
+run = "lake env leanchecker PhysicsMath"

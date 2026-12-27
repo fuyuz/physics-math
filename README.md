@@ -13,6 +13,8 @@ lake build
 
 With [mise](https://mise.jdx.dev), the same steps are `mise run setup` and `mise run build`. After adding or removing a file, run `mise run sync` to update the import list.
 
+`mise run check` has to pass before anything is merged into `main`. It builds the project, checks that every file is imported, checks with Lean's axiom tracking (the mechanism behind `#print axioms`) that nothing depends on `sorry` or on axioms other than the three standard ones, and checks all proofs again with `leanchecker`. It also lists the physical postulates: whether those describe nature correctly has to be judged by people.
+
 ## Principles
 
 - **Physical laws are never `axiom`s.** They are fields of a `structure` or hypotheses of a theorem. The type of each result then shows which laws it depends on, and the assumptions of one theory cannot affect another.

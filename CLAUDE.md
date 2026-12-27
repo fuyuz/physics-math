@@ -11,6 +11,8 @@ Read `README.md` first: its principles and layout rules are binding.
 - Never weaken a statement, or add a hypothesis that amounts to the conclusion, to make a proof go through. Report the problem instead.
 - Do not change the Lean or Mathlib version as part of other work.
 
+- Merge into `main` only after `mise run check` has passed on exactly the commit that is merged, and after reading the new definitions and postulates.
+
 ## File format
 
 Follow `PhysicsMath/ClassicalMechanics/Newtonian/Energy.lean`: `module`, then `public import` lines, a `/-! ... -/` header (title, physical assumptions, main results, references), `@[expose] public section`, and the namespace. Every definition, structure field with physical meaning, and main theorem has a docstring.
