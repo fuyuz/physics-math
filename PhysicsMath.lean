@@ -198,6 +198,8 @@ public import PhysicsMath.Mathematics.BoxIntegralNonneg
 public import PhysicsMath.Mathematics.BrownianMotionExistence
 public import PhysicsMath.Mathematics.ChernIntegral
 public import PhysicsMath.Mathematics.CommutatorEquation
+public import PhysicsMath.Mathematics.CurrentInequalities
+public import PhysicsMath.Mathematics.CurrentMaps
 public import PhysicsMath.Mathematics.DampedIntegralEquation
 public import PhysicsMath.Mathematics.DetDerivative
 public import PhysicsMath.Mathematics.DirichletIntegral
@@ -251,6 +253,7 @@ public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.FirstVariation
 public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Perturbation
 public import PhysicsMath.Mathematics.QuadraticMeasures
 public import PhysicsMath.Mathematics.Radius
+public import PhysicsMath.Mathematics.RandomCurrents
 public import PhysicsMath.Mathematics.RiemannSum
 public import PhysicsMath.Mathematics.SecondDifference
 public import PhysicsMath.Mathematics.SegmentAverage
@@ -505,6 +508,12 @@ public import PhysicsMath.StatisticalMechanics.IsingModel.InfiniteVolume
 public import PhysicsMath.StatisticalMechanics.IsingModel.LeeYang
 public import PhysicsMath.StatisticalMechanics.IsingModel.Peierls
 public import PhysicsMath.StatisticalMechanics.IsingModel.PhaseTransition
+public import PhysicsMath.StatisticalMechanics.IsingModel.Sharpness.Critical
+public import PhysicsMath.StatisticalMechanics.IsingModel.Sharpness.Decay
+public import PhysicsMath.StatisticalMechanics.IsingModel.Sharpness.Graph
+public import PhysicsMath.StatisticalMechanics.IsingModel.Sharpness.MeanField
+public import PhysicsMath.StatisticalMechanics.IsingModel.Sharpness.SimonLieb
+public import PhysicsMath.StatisticalMechanics.IsingModel.Sharpness.SquareRoot
 public import PhysicsMath.StatisticalMechanics.KineticTheory.BalanceLaws
 public import PhysicsMath.StatisticalMechanics.KineticTheory.Collision
 public import PhysicsMath.StatisticalMechanics.KineticTheory.CollisionInvariants

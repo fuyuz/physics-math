@@ -20,8 +20,12 @@ spontaneous symmetry breaking. No finite system shows this: with free boundary c
 The inverse temperature `β` is measured in units of the coupling: it stands for `β J`
 (`tendsto_canonical_magnetization`).
 
-Not covered: Gibbs measures on the infinite lattice, the value of `β_c(d)`, the behaviour at
-`β_c(d)`, critical exponents and exact solutions.
+The directory `Sharpness/` proves that correlations decay exponentially for every `β < β_c(d)`, a
+lower bound for the magnetization above `β_c(d)`, that the susceptibility diverges at `β_c(d)`, and
+the better bound `0.182 ≤ β_c(3)`.
+
+Not covered: Gibbs measures on the infinite lattice, the value of `β_c(d)`, whether the
+magnetization is continuous at `β_c(d)`, critical exponents and exact solutions.
 
 ## Physical assumptions
 - The nearest-neighbour ferromagnetic Ising model; its Gibbs state is the canonical distribution,

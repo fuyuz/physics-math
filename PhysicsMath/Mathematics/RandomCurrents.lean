@@ -300,7 +300,8 @@ private theorem sum_powerset_copies (F : Finset E) (N : E → ℕ) (f : (E → �
     (t := Fintype.piFinset fun e => range ((if e ∈ F then N e else 0) + 1))
     (g := fun q e => (q e).card)]
   · refine sum_congr rfl fun k _ => ?_
-    have hfib : (Fintype.piFinset fun e => (t e).powerset).filter (fun q => (fun e => (q e).card) = k)
+    have hfib : (Fintype.piFinset fun e => (t e).powerset).filter
+          (fun q => (fun e => (q e).card) = k)
         = Fintype.piFinset fun e => (t e).powersetCard (k e) := by
       ext q
       simp only [mem_filter, Fintype.mem_piFinset, mem_powerset, mem_powersetCard,
@@ -615,7 +616,8 @@ theorem sourced_iff_connected (F : Finset E) (N : E → ℕ) (a b : V) :
   · intro h
     have key : ∃ m : E → ℕ, (∀ e, m e ≠ 0 → e ∈ F ∧ N e ≠ 0) ∧ sources ends m = {a} ∆ {b} := by
       induction h with
-      | refl => exact ⟨0, fun e h => (h rfl).elim, by rw [sources_zero, symmDiff_self, bot_eq_empty]⟩
+      | refl =>
+        exact ⟨0, fun e h => (h rfl).elim, by rw [sources_zero, symmDiff_self, bot_eq_empty]⟩
       | @tail u v _ huv ih =>
         obtain ⟨m, hm, hs⟩ := ih
         obtain ⟨e, he, h0, hends⟩ := huv
@@ -1031,8 +1033,8 @@ theorem pairSum_cluster (J : E → ℝ≥0) (A B : Finset V) {C : Finset V} {z :
     · have hfg : f (p n1, p n2) * g (q n1, q n2)
           = currentWeight J n1 * currentWeight J n2 := by
         simp only [hf, hg]
-        rw [ite_eq_left (And.intro s11 s21), ite_eq_left hconn, ite_eq_left (And.intro s12 s22), mul_one,
-          mul_one]
+        rw [ite_eq_left (And.intro s11 s21), ite_eq_left hconn, ite_eq_left (And.intro s12 s22),
+          mul_one, mul_one]
         conv_rhs => rw [← hpq n1, ← hpq n2, currentWeight_split J (hpin n1) hq1,
           currentWeight_split J (hpin n2) hq2]
         ring

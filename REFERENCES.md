@@ -26,7 +26,7 @@ Two kinds of literature are recorded in this project.
 | Source | Used for | Read |
 |---|---|---|
 | J. Li, Y. Li, Y. Qi, H.-Y. Sun, *An exact solution to the three-dimensional Ising model: the arithmetic construction*, [arXiv:2612.31314](https://arxiv.org/abs/2612.31314) (2026) | Status of exact solutions in three dimensions. Claims a convergent series, with a Lean formalization; not checked by us | in part, 27 Dec 2026 |
-| H. Duminil-Copin, V. Tassion, *A new proof of the sharpness of the phase transition for Bernoulli percolation and the Ising model*, [arXiv:1502.03050](https://arxiv.org/abs/1502.03050), Commun. Math. Phys. 343 (2016) | Plan for the decay of correlations up to the critical temperature | summary |
+| H. Duminil-Copin, V. Tassion, *A new proof of the sharpness of the phase transition for Bernoulli percolation and the Ising model*, [arXiv:1502.03050](https://arxiv.org/abs/1502.03050), Commun. Math. Phys. 343 (2016) | Proof of the decay of correlations up to the critical temperature and of the lower bound for the magnetization | the part on the Ising model, 28 Dec 2026 |
 | H. Duminil-Copin, *Lectures on the Ising and Potts models on the hypercubic lattice*, [arXiv:1707.00520](https://arxiv.org/abs/1707.00520) | The same | summary |
 
 Another Lean 4 project on the Ising model exists ([project page](https://phasetr.github.io/ising-model/)). Its code was neither read nor used.

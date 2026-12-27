@@ -44,7 +44,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Several commuting observables, particles in three dimensions, spreading of wave packets | later | joint spectral measures |
 | Second quantization, free quantum fields | later | Fock spaces, canonical (anti)commutation relations |
 | Phase transition of the Ising model in two, three and more dimensions | done | |
-| Ising model: decay of correlations up to the critical temperature, better bounds for it | in progress | random currents |
+| Ising model: decay of correlations up to the critical temperature, lower bound for the magnetization, divergence of the susceptibility | done | |
+| Ising model: continuity of the magnetization at the critical temperature in three dimensions, exact critical temperature in two | later | infrared bound; duality |
 | Gibbs measures on the infinite lattice | later | |
 | Brownian motion on a line: Langevin equation, Einstein's relation, diffusion as the limit of random walks | done | |
 | Fokker–Planck equation from the Langevin equation for strong friction, also in a potential | later | stochastic differential equations |
