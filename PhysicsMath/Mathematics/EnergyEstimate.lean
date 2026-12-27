@@ -4,6 +4,8 @@ public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.Normed.Operator.Mul
+public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
@@ -16,6 +18,7 @@ Pure analysis; no physical assumption is used.
 - `sqrt_energy_le`: `√(‖e'‖² + ⟪e, L e⟫) ≤ δ t` if `‖e'' + L e‖ ≤ δ`, `L` is symmetric and
   nonnegative, and `e` and `e'` vanish at `t = 0`
 - `norm_le_of_energy_estimate`: then `‖e t‖ ≤ δ t² / 2`
+- `exists_oscillator_solution`: `e'' + L e = 0` has a solution for all initial data
 -/
 
 @[expose] public section
@@ -105,5 +108,22 @@ theorem norm_le_of_energy_estimate (hsym : ∀ x y, ⟪L x, y⟫_ℝ = ⟪x, L y
     (B := fun r => δ * r ^ 2 / 2) (B' := fun s => δ * s)
     (fun s _ => (he s).continuousAt.continuousWithinAt) (fun s _ => (he s).hasDerivWithinAt)
     (by simp [h0]) hB (fun s hs => hv s (Ico_subset_Icc_self hs)) ht
+
+/-- In a Banach space the equation `e'' = -L e` has a solution for all initial data. -/
+theorem exists_oscillator_solution {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [CompleteSpace V] (L : V →L[ℝ] V) (x₀ v₀ : V) :
+    ∃ e e' : ℝ → V, (∀ t, HasDerivAt e (e' t) t) ∧ (∀ t, HasDerivAt e' (-L (e t)) t)
+      ∧ e 0 = x₀ ∧ e' 0 = v₀ := by
+  let A : V × V →L[ℝ] V × V :=
+    (ContinuousLinearMap.snd ℝ V V).prod (-(L.comp (ContinuousLinearMap.fst ℝ V V)))
+  set y : ℝ → V × V := fun t => NormedSpace.exp (t • A) (x₀, v₀) with hy
+  have h : ∀ t, HasDerivAt y (A (y t)) t := fun t =>
+    (hasDerivAt_exp_smul_const' A t).clm_apply (hasDerivAt_const t (x₀, v₀))
+      |>.congr_deriv (by simp [hy])
+  refine ⟨fun t => (y t).1, fun t => (y t).2, fun t => ?_, fun t => ?_, ?_, ?_⟩
+  · exact (ContinuousLinearMap.fst ℝ V V).hasFDerivAt.comp_hasDerivAt t (h t)
+  · exact (ContinuousLinearMap.snd ℝ V V).hasFDerivAt.comp_hasDerivAt t (h t)
+  · simp [hy]
+  · simp [hy]
 
 end PhysicsMath.Mathematics

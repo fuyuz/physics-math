@@ -1,11 +1,11 @@
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
-public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.MeasureTheory.Group.Integral
 public import Mathlib.MeasureTheory.Group.Measure
 public import PhysicsMath.ContinuumMechanics.Foundations.AngularMomentum
 public import PhysicsMath.ContinuumMechanics.FromParticles.Postulates
+public import PhysicsMath.Mathematics.Slices
 
 /-!
 # Balance of mass, momentum and angular momentum from Newton's laws
@@ -46,7 +46,7 @@ open scoped ContDiff
 
 namespace PhysicsMath.ContinuumMechanics.FromParticles
 
-/-! ### Derivatives of fields through their slices -/
+/-! ### Time and position of an event -/
 
 theorem event_space (p : Event) : event (p 0) (space p) = p := event_eta p
 
@@ -58,44 +58,6 @@ theorem contDiff_time {n : ℕ∞ω} : ContDiff ℝ n fun p : Event => p 0 :=
 
 theorem contDiff_space {n : ℕ∞ω} : ContDiff ℝ n space :=
   contDiff_pi.2 fun i => contDiff_pi.1 (contDiff_id (E := Event)) i.succ
-
-/-- A spatial derivative is the derivative of the field at a fixed time. -/
-theorem partialDeriv_succ_eq_slice {G : ScalarField} {p : Event} (hG : DifferentiableAt ℝ G p)
-    (j : Fin 3) :
-    partialDeriv j.succ G p = partialDeriv j (fun x => G (event (p 0) x)) (space p) := by
-  have h : HasFDerivAt (fun x : Fin 3 → ℝ => event (p 0) x)
-      (ContinuousLinearMap.pi (Fin.cons (0 : (Fin 3 → ℝ) →L[ℝ] ℝ) fun i =>
-        ContinuousLinearMap.proj i)) (space p) := by
-    rw [hasFDerivAt_pi']
-    refine Fin.cases ?_ fun i => ?_
-    · exact hasFDerivAt_const (p 0) (space p)
-    · exact hasFDerivAt_apply i (space p)
-  have hG' : HasFDerivAt G (fderiv ℝ G p) (event (p 0) (space p)) := by
-    rw [event_space]
-    exact hG.hasFDerivAt
-  have hc : HasFDerivAt (fun x : Fin 3 → ℝ => G (event (p 0) x)) _ (space p) := hG'.comp _ h
-  unfold partialDeriv
-  rw [hc.fderiv, ContinuousLinearMap.comp_apply]
-  congr 1
-  funext i
-  refine Fin.cases ?_ (fun i => ?_) i
-  · simp [(Fin.succ_ne_zero j).symm]
-  · simp [Pi.single_apply]
-
-/-- The time derivative is the derivative of the field at a fixed position. -/
-theorem partialDeriv_zero_eq_slice {G : ScalarField} {p : Event} (hG : DifferentiableAt ℝ G p) :
-    partialDeriv 0 G p = deriv (fun s => G (event s (space p))) (p 0) := by
-  have h : HasDerivAt (fun s : ℝ => event s (space p)) (Pi.single 0 1) (p 0) := by
-    rw [hasDerivAt_pi]
-    refine Fin.cases ?_ fun i => ?_
-    · exact hasDerivAt_id (p 0)
-    · rw [Pi.single_eq_of_ne (Fin.succ_ne_zero i)]
-      exact hasDerivAt_const (p 0) (space p i)
-  have hG' : HasFDerivAt G (fderiv ℝ G p) (event (p 0) (space p)) := by
-    rw [event_space]
-    exact hG.hasFDerivAt
-  have hc : HasDerivAt (fun s : ℝ => G (event s (space p))) _ (p 0) := hG'.comp_hasDerivAt _ h
-  exact hc.deriv.symm
 
 /-! ### The weight of one particle -/
 
