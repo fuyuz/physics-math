@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.LinearAlgebra.CrossProduct
 public import PhysicsMath.CondensedMatter.ChernInsulators.Basic
@@ -83,10 +84,13 @@ noncomputable def lowerBand (d : ℝ × ℝ → Fin 3 → ℝ) (k : ℝ × ℝ) 
 
 /-- A gapped two-band model: `d(k)` is `C²`, has period `2π` and never vanishes. -/
 structure IsGappedTwoBand (d : ℝ × ℝ → Fin 3 → ℝ) : Prop where
+  /-- The components of `d` are twice continuously differentiable. -/
   smooth : ∀ i, ContDiff ℝ 2 fun k => d k i
   /-- **The gap is open**: `d(k) ≠ 0`. -/
   ne_zero : ∀ k, d k ≠ 0
+  /-- Period `2π` in the first component of the momentum. -/
   periodic_fst : ∀ k, d (k + (2 * π, 0)) = d k
+  /-- Period `2π` in the second component of the momentum. -/
   periodic_snd : ∀ k, d (k + (0, 2 * π)) = d k
 
 variable {d : ℝ × ℝ → Fin 3 → ℝ}
@@ -379,6 +383,78 @@ theorem chernNumber_eq_zero_of_south (hd : IsGappedTwoBand d)
   exact chernIntegral_eq_zero_of_frame hd.southFrame h (per _ hd.periodic_fst).1
     (per _ hd.periodic_snd).1 (per _ hd.periodic_fst).2 (per _ hd.periodic_snd).2
 
+/-- The derivative of `n = d / |d|`. -/
+theorem unitVectorDeriv_eq (hd : IsGappedTwoBand d) (e k : ℝ × ℝ) (i : Fin 3) :
+    unitVectorDeriv d e k i = fderiv ℝ (fun q => d q i) k e / dNorm d k
+      - d k i * (∑ j, d k j * fderiv ℝ (fun q => d q j) k e) / dNorm d k ^ 3 := by
+  have hD : ∀ j, HasFDerivAt (fun q => d q j) (fderiv ℝ (fun q => d q j) k) k := fun j =>
+    ((hd.smooth j).differentiable two_ne_zero k).hasFDerivAt
+  have h0 := (hd.dNorm_pos k).ne'
+  have hsq : HasFDerivAt (fun q => ∑ j, d q j ^ 2)
+      (∑ j, (2 * d k j) • fderiv ℝ (fun q => d q j) k) k :=
+    HasFDerivAt.fun_sum fun j _ => by
+      simpa using (hD j).pow 2
+  have hN := hsq.sqrt (sum_sq_pos (hd.ne_zero k)).ne'
+  change HasFDerivAt (dNorm d) ((1 / (2 * dNorm d k))
+    • ∑ j, (2 * d k j) • fderiv ℝ (fun q => d q j) k) k at hN
+  have h := (hD i).mul ((hasDerivAt_inv h0).comp_hasFDerivAt k hN)
+  have h' : HasFDerivAt (fun q => unitVector d q i) _ k := h
+  rw [unitVectorDeriv, h'.fderiv]
+  simp only [_root_.add_apply, _root_.smul_apply, _root_.sum_apply, smul_eq_mul,
+    Function.comp_apply, mul_assoc (2 : ℝ), ← Finset.mul_sum]
+  field_simp
+  ring
+
 end IsGappedTwoBand
+
+/-- **The gap has to close between phases with different Chern numbers**: let `d s`, `s ∈ [0, 1]`,
+be a family of smooth periodic two-band Hamiltonians which, together with its first derivatives,
+depends continuously on `s`. If the gap is open at both ends and the Chern numbers differ there,
+then `d s k = 0` for some `s` and `k`. -/
+theorem exists_gap_closing {d : ℝ → ℝ × ℝ → Fin 3 → ℝ}
+    (hs : ∀ s ∈ Icc (0 : ℝ) 1, ∀ i, ContDiff ℝ 2 fun k => d s k i)
+    (hp₁ : ∀ s ∈ Icc (0 : ℝ) 1, ∀ k, d s (k + (2 * π, 0)) = d s k)
+    (hp₂ : ∀ s ∈ Icc (0 : ℝ) 1, ∀ k, d s (k + (0, 2 * π)) = d s k)
+    (h0 : ∀ i, ContinuousOn (fun z : ℝ × (ℝ × ℝ) => d z.1 z.2 i) (Icc 0 1 ×ˢ univ))
+    (h1 : ∀ e : ℝ × ℝ, ∀ i, ContinuousOn
+      (fun z : ℝ × (ℝ × ℝ) => fderiv ℝ (fun k => d z.1 k i) z.2 e) (Icc 0 1 ×ˢ univ))
+    (hC : chernNumber (lowerBand (d 0)) ≠ chernNumber (lowerBand (d 1))) :
+    ∃ s ∈ Icc (0 : ℝ) 1, ∃ k, d s k = 0 := by
+  by_contra! hne
+  have hd : ∀ s ∈ Icc (0 : ℝ) 1, IsGappedTwoBand (d s) := fun s h =>
+    ⟨hs s h, hne s h, hp₁ s h, hp₂ s h⟩
+  have hN : ContinuousOn (fun z : ℝ × (ℝ × ℝ) => dNorm (d z.1) z.2) (Icc 0 1 ×ˢ univ) :=
+    (continuousOn_finsetSum _ fun i _ => (h0 i).pow 2).sqrt
+  have hN0 : ∀ z ∈ Icc (0 : ℝ) 1 ×ˢ (univ : Set (ℝ × ℝ)), dNorm (d z.1) z.2 ≠ 0 :=
+    fun z hz => ((hd _ hz.1).dNorm_pos _).ne'
+  have hu : ∀ i, ContinuousOn (fun z : ℝ × (ℝ × ℝ) => unitVector (d z.1) z.2 i)
+      (Icc 0 1 ×ˢ univ) := fun i => (h0 i).div hN hN0
+  have hu' : ∀ e i, ContinuousOn (fun z : ℝ × (ℝ × ℝ) => unitVectorDeriv (d z.1) e z.2 i)
+      (Icc 0 1 ×ˢ univ) := by
+    intro e i
+    refine ContinuousOn.congr ?_ fun z hz => (hd _ hz.1).unitVectorDeriv_eq e z.2 i
+    exact ((h1 e i).div hN hN0).sub
+      (((h0 i).mul (continuousOn_finsetSum _ fun j _ => (h0 j).mul (h1 e j))).div (hN.pow 3)
+        fun z hz => pow_ne_zero 3 (hN0 z hz))
+  have hpauli : ∀ {v : ℝ × (ℝ × ℝ) → Fin 3 → ℝ},
+      (∀ i, ContinuousOn (fun z => v z i) (Icc 0 1 ×ˢ univ)) →
+      ∀ a b, ContinuousOn (fun z => pauliVector (v z) a b) (Icc 0 1 ×ˢ univ) := by
+    intro v hv a b
+    have h : ∀ i, ContinuousOn (fun z => (v z i : ℂ)) (Icc 0 1 ×ˢ univ) := fun i =>
+      continuous_ofReal.comp_continuousOn (hv i)
+    fin_cases a <;> fin_cases b
+    · exact h 2
+    · exact (h 0).sub (continuousOn_const.mul (h 1))
+    · exact (h 0).add (continuousOn_const.mul (h 1))
+    · exact (h 2).neg
+  have hder : ∀ e a b, ContinuousOn
+      (fun z : ℝ × (ℝ × ℝ) => matrixDeriv e (lowerBand (d z.1)) z.2 a b) (Icc 0 1 ×ˢ univ) := by
+    intro e a b
+    refine ContinuousOn.congr ?_ fun z hz => by rw [(hd _ hz.1).matrixDeriv_lowerBand]
+    exact continuousOn_const.mul (hpauli (hu' e) a b)
+  refine hC (chernNumber_eq_of_continuousOn (s := Icc (0 : ℝ) 1) isPreconnected_Icc
+    (P := fun s => lowerBand (d s)) (fun s h => (hd s h).isBand) (fun a b => ?_) (hder _)
+    (hder _) (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one))
+  exact continuousOn_const.mul (continuousOn_const.sub (hpauli hu a b))
 
 end PhysicsMath.CondensedMatter.ChernInsulators

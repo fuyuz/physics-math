@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.CondensedMatter.ChernInsulators.Basic
+public import PhysicsMath.CondensedMatter.ChernInsulators.TwoBand
 public import PhysicsMath.Mathematics.SpectralProjection
 
 /-!
@@ -40,6 +40,7 @@ definition `hallConductivity` of the Hall conductance. The Hamiltonian `H(k)` is
 - `hallConductivity_eq`: `σ_xy = -(e²/h) C`
 - `IsGappedHamiltonian.isBand`: the filled states of a gapped Hamiltonian form a band
 - `IsGappedHamiltonian.exists_hallConductivity_eq`: **the Hall conductance is quantized**
+- `IsGappedTwoBand.filledBand_eq_lowerBand`: for `d(k) · σ` the filled band is `(1 - n·σ) / 2`
 
 ## Not covered
 Interactions, disorder, edge states and the bulk-edge correspondence, finite temperature, the
@@ -64,9 +65,13 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 states in `S` are filled, they span the range of `P`, and their energies differ from the energies
 of the empty states. -/
 structure IsEigenbasis (H P U : Matrix n n ℂ) (E : n → ℝ) (S : Finset n) : Prop where
+  /-- The eigenvectors are orthonormal. -/
   unitary : Uᴴ * U = 1
+  /-- `H|a⟩ = E_a|a⟩`. -/
   eigen : H * U = U * diagonal fun a => (E a : ℂ)
+  /-- `P = ∑_{a ∈ S} |a⟩⟨a|`. -/
   proj : P = U * diagonal (fun a => if a ∈ S then 1 else 0) * Uᴴ
+  /-- Filled and empty states have different energies. -/
   gap : ∀ a ∈ S, ∀ b ∉ S, E a ≠ E b
 
 /-- The sum in the **Kubo formula** at the momentum `k`:
@@ -210,9 +215,13 @@ theorem hallConductivity_eq (e ℏ : ℝ) {H P : ℝ × ℝ → Matrix n n ℂ}
 /-- A **gapped Bloch Hamiltonian**: Hermitian matrices `H(k)`, twice continuously differentiable
 and of period `2π`, none of which has the eigenvalue `μ` (the Fermi energy). -/
 structure IsGappedHamiltonian (H : ℝ × ℝ → Matrix n n ℂ) (μ : ℝ) : Prop where
+  /-- The entries of `H` are twice continuously differentiable. -/
   smooth : ∀ k, SmoothMatrixAt 2 H k
+  /-- The Hamiltonian is Hermitian. -/
   isHermitian : ∀ k, (H k).IsHermitian
+  /-- Period `2π` in the first component of the momentum. -/
   periodic_fst : ∀ k, H (k + (2 * π, 0)) = H k
+  /-- Period `2π` in the second component of the momentum. -/
   periodic_snd : ∀ k, H (k + (0, 2 * π)) = H k
   /-- **There is a gap at `μ`.** -/
   gap : ∀ k, (H k - (μ : ℂ) • (1 : Matrix n n ℂ)).det ≠ 0
@@ -303,5 +312,93 @@ theorem exists_hallConductivity_eq (hH : IsGappedHamiltonian H μ) (e ℏ : ℝ)
   ring
 
 end IsGappedHamiltonian
+
+/-! ### Two-band Hamiltonians -/
+
+namespace IsGappedTwoBand
+
+variable {d : ℝ × ℝ → Fin 3 → ℝ}
+
+theorem twoBandHamiltonian_mul_self (k : ℝ × ℝ) :
+    twoBandHamiltonian d k * twoBandHamiltonian d k = ((dNorm d k ^ 2 : ℝ) : ℂ) • 1 := by
+  rw [twoBandHamiltonian, pauliVector_mul_self, dNorm_sq]
+
+/-- A gapped two-band model is a gapped Hamiltonian, with the Fermi energy `0`. -/
+theorem isGappedHamiltonian (hd : IsGappedTwoBand d) :
+    IsGappedHamiltonian (twoBandHamiltonian d) 0 where
+  smooth k := by
+    have h : ∀ i, ContDiffAt ℝ 2 (fun q => (d q i : ℂ)) k := fun i => hd.contDiffAt_ofReal_d i k
+    intro i j
+    fin_cases i <;> fin_cases j
+    · exact h 2
+    · exact (h 0).sub (contDiffAt_const.mul (h 1))
+    · exact (h 0).add (contDiffAt_const.mul (h 1))
+    · exact (h 2).neg
+  isHermitian _ := isHermitian_pauliVector _
+  periodic_fst k := by rw [twoBandHamiltonian, twoBandHamiltonian, hd.periodic_fst]
+  periodic_snd k := by rw [twoBandHamiltonian, twoBandHamiltonian, hd.periodic_snd]
+  gap k := by
+    rw [ofReal_zero, zero_smul, sub_zero]
+    intro h
+    have h' := congrArg Matrix.det (twoBandHamiltonian_mul_self (d := d) k)
+    rw [det_mul, h, mul_zero, det_smul, det_one, mul_one] at h'
+    exact pow_ne_zero _ (ofReal_ne_zero.2 (pow_ne_zero 2 (hd.dNorm_pos k).ne')) h'.symm
+
+/-- **The filled band of `d(k) · σ`** at the Fermi energy `0` is `(1 - n·σ) / 2`. -/
+theorem filledBand_eq_lowerBand (hd : IsGappedTwoBand d) :
+    hd.isGappedHamiltonian.filledBand = lowerBand d := by
+  funext k
+  ext i j
+  have hH := hd.isGappedHamiltonian
+  rw [IsGappedHamiltonian.filledBand,
+    (spectralProjection_eq_integral (hH.isHermitian k) (hH.gap k)).2 i j]
+  simp only [ofReal_zero, zero_smul, sub_zero]
+  set A := twoBandHamiltonian d k with hA
+  set r := dNorm d k with hr
+  have hr0 : 0 < r := hd.dNorm_pos k
+  set q : ℝ → ℝ := fun θ => Real.cos θ ^ 2 * r ^ 2 + Real.sin θ ^ 2 with hq
+  have hq0 : ∀ θ, q θ ≠ 0 := by
+    intro θ
+    have h1 : 0 < r ^ 2 := pow_pos hr0 2
+    rcases eq_or_ne (Real.sin θ) 0 with hs | hs
+    · have hc : Real.cos θ ^ 2 = 1 := by rw [Real.cos_sq', hs]; ring
+      simp only [hq, hc, hs]
+      positivity
+    · have := pow_two_pos_of_ne_zero hs
+      simp only [hq]
+      positivity
+  have hD : ∀ θ, signDenominator A θ = ((q θ : ℝ) : ℂ) • 1 := by
+    intro θ
+    rw [signDenominator, hA, twoBandHamiltonian_mul_self, ← hr, smul_smul, ← add_smul]
+    congr 1
+    simp only [hq]
+    push_cast
+    ring
+  have hint : ∀ θ, (A * (signDenominator A θ)⁻¹) i j
+      = A i j / r * ((r / (Real.cos θ ^ 2 * r ^ 2 + Real.sin θ ^ 2) : ℝ) : ℂ) := by
+    intro θ
+    have hinv : (signDenominator A θ)⁻¹ = (((q θ)⁻¹ : ℝ) : ℂ) • 1 := by
+      refine inv_eq_right_inv ?_
+      rw [hD, Matrix.smul_mul, Matrix.one_mul, smul_smul, ← ofReal_mul,
+        mul_inv_cancel₀ (hq0 θ), ofReal_one, one_smul]
+    rw [hinv, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_apply, smul_eq_mul]
+    have h0 : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr0.ne'
+    change _ = A i j / r * ((r / q θ : ℝ) : ℂ)
+    push_cast
+    field_simp
+  rw [intervalIntegral.integral_congr (g := fun θ => A i j / r
+      * ((r / (Real.cos θ ^ 2 * r ^ 2 + Real.sin θ ^ 2) : ℝ) : ℂ)) fun θ _ => hint θ,
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_ofReal,
+    integral_div_sq_cos_sq_add_sin_sq_of_pos hr0]
+  have hπ : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  have h0 : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr0.ne'
+  have hu : A i j / r = pauliVector (unitVector d k) i j := by
+    rw [div_eq_iff h0, hA, twoBandHamiltonian]
+    fin_cases i <;> fin_cases j <;> simp [pauliVector, unitVector, ← hr] <;> field_simp
+  rw [hu, lowerBand, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul]
+  push_cast
+  field_simp
+
+end IsGappedTwoBand
 
 end PhysicsMath.CondensedMatter.ChernInsulators

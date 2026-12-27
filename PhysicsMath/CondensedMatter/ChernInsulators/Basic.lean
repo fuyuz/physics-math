@@ -136,7 +136,8 @@ theorem chernNumber_eq_zero_of_orthonormal {r : ℕ} (V : ℝ × ℝ → Matrix 
     (hV₂ : ∀ k, V (k + (0, 2 * π)) = V k) : chernNumber P = 0 :=
   chernIntegral_eq_zero_of_frame
     (orthonormalFrame isOpen_univ V (fun k _ => hV k) (fun k _ => h1 k) fun k _ => h2 k)
-    (fun _ => mem_univ _) hV₁ hV₂ (fun k => congrArg conjTranspose (hV₁ k)) fun k => congrArg conjTranspose (hV₂ k)
+    (fun _ => mem_univ _) hV₁ hV₂ (fun k => congrArg conjTranspose (hV₁ k))
+    fun k => congrArg conjTranspose (hV₂ k)
 
 /-- **Topological invariance**: along a family of bands which, together with its first derivatives
 in the momentum, depends continuously on a parameter in a connected set, the Chern number is

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import PhysicsMath.Mathematics.MatrixCalculus
 public import PhysicsMath.Mathematics.MatrixFieldCalculus
@@ -77,10 +78,15 @@ structure ProjectionFrame (P : ℝ × ℝ → Matrix n n ℂ) (U : Set (ℝ × �
   V : ℝ × ℝ → Matrix n (Fin r) ℂ
   /-- The left inverse of the frame. -/
   W : ℝ × ℝ → Matrix (Fin r) n ℂ
+  /-- The domain of the frame is open. -/
   isOpen : IsOpen U
+  /-- The frame is `C²`. -/
   smooth_V : ∀ k ∈ U, SmoothMatrixAt 2 V k
+  /-- The left inverse is `C²`. -/
   smooth_W : ∀ k ∈ U, SmoothMatrixAt 2 W k
+  /-- `W V = 1`. -/
   left_inv : ∀ k ∈ U, W k * V k = 1
+  /-- `V W = P`. -/
   proj : ∀ k ∈ U, V k * W k = P k
 
 /-- The algebraic identity behind `tr (P [∂P, ∂P]) = curl (tr (W ∂V))`. -/
@@ -178,6 +184,38 @@ theorem continuous_curvature (hP : IsPeriodicIdempotent P) :
     continuous_matrix (hP.continuous_matrixDeriv e)
   have h0 : Continuous P := continuous_matrix hP.continuous_apply
   exact (h0.matrix_mul (((h _).matrix_mul (h _)).sub ((h _).matrix_mul (h _)))).matrix_trace
+
+theorem curvature_add_period (_hP : IsPeriodicIdempotent P) {τ : ℝ × ℝ}
+    (hτ : ∀ k, P (k + τ) = P k) (k : ℝ × ℝ) :
+    projectionCurvature P (k + τ) = projectionCurvature P k := by
+  have h : ∀ e, matrixDeriv e P (k + τ) = matrixDeriv e P k := by
+    intro e
+    ext i j
+    have := fderiv_comp_add_right τ (𝕜 := ℝ) (f := fun x => P x i j) (x := k)
+    simp only [hτ] at this
+    rw [matrixDeriv_apply, matrixDeriv_apply, this]
+  rw [projectionCurvature, projectionCurvature, h, h, hτ]
+
+/-- The integral of the curvature does not depend on the choice of the period square. -/
+theorem integral_curvature_period (hP : IsPeriodicIdempotent P) (a b : ℝ) :
+    (∫ x in a..a + 2 * π, ∫ y in b..b + 2 * π, projectionCurvature P (x, y))
+      = ∫ x in (0 : ℝ)..2 * π, ∫ y in (0 : ℝ)..2 * π, projectionCurvature P (x, y) := by
+  have h1 : ∀ x, Function.Periodic (fun y => projectionCurvature P (x, y)) (2 * π) := by
+    intro x y
+    have := hP.curvature_add_period hP.periodic_snd (x, y)
+    simpa using this
+  have h2 : ∀ x, (∫ y in b..b + 2 * π, projectionCurvature P (x, y))
+      = ∫ y in (0 : ℝ)..2 * π, projectionCurvature P (x, y) := by
+    intro x
+    simpa using (h1 x).intervalIntegral_add_eq b 0
+  have h3 : Function.Periodic
+      (fun x => ∫ y in (0 : ℝ)..2 * π, projectionCurvature P (x, y)) (2 * π) := by
+    intro x
+    refine intervalIntegral.integral_congr fun y _ => ?_
+    have := hP.curvature_add_period hP.periodic_fst (x, y)
+    simpa using this
+  simp only [h2]
+  simpa using h3.intervalIntegral_add_eq a 0
 
 /-- The rank of `P(k)` does not depend on `k`. -/
 theorem trace_eq [DecidableEq n] (hP : IsPeriodicIdempotent P) (k k' : ℝ × ℝ) :

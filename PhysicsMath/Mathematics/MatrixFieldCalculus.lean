@@ -163,7 +163,8 @@ theorem matrixDeriv_comm (h : SmoothMatrixAt 2 M k) :
   rw [key, key, hs]
 
 /-- The matrix derivative gives the derivative of each entry along a line. -/
-theorem hasDerivAt_apply_line {t : ℝ} {i : m} {j : n} (h : DifferentiableAt ℝ (fun x => M x i j) (k + t • e)) :
+theorem hasDerivAt_apply_line {t : ℝ} {i : m} {j : n}
+    (h : DifferentiableAt ℝ (fun x => M x i j) (k + t • e)) :
     HasDerivAt (fun s : ℝ => M (k + s • e) i j) (matrixDeriv e M (k + t • e) i j) t := by
   have hl : HasDerivAt (fun s : ℝ => k + s • e) e t := by
     simpa using ((hasDerivAt_id t).smul_const e).const_add k

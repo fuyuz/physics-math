@@ -291,7 +291,8 @@ theorem spectralProjection_eq_integral {A : Matrix n n ℂ} (hA : A.IsHermitian)
     rw [mul_diagonal, conjTranspose_apply, ← hU]
     ring
   have hint : ∀ θ : ℝ,
-      ((A - (μ : ℂ) • (1 : Matrix n n ℂ)) * (signDenominator (A - (μ : ℂ) • (1 : Matrix n n ℂ)) θ)⁻¹ : Matrix n n ℂ) i j
+      ((A - (μ : ℂ) • (1 : Matrix n n ℂ))
+        * (signDenominator (A - (μ : ℂ) • (1 : Matrix n n ℂ)) θ)⁻¹ : Matrix n n ℂ) i j
       = ∑ l, U i l * star (U j l) * ((a l / den θ l : ℝ) : ℂ) := by
     intro θ
     rw [hD, inv_eq_right_inv (hinv θ), hB, eigenbasisDiagonal_mul, hentry]
@@ -300,7 +301,8 @@ theorem spectralProjection_eq_integral {A : Matrix n n ℂ} (hA : A.IsHermitian)
     Complex.continuous_ofReal.comp
       (continuous_const.div (by fun_prop) fun θ => (hden0 θ l).ne')
   have hI : (∫ θ in (0 : ℝ)..π / 2,
-        ((A - (μ : ℂ) • (1 : Matrix n n ℂ)) * (signDenominator (A - (μ : ℂ) • (1 : Matrix n n ℂ)) θ)⁻¹) i j)
+        ((A - (μ : ℂ) • (1 : Matrix n n ℂ))
+          * (signDenominator (A - (μ : ℂ) • (1 : Matrix n n ℂ)) θ)⁻¹) i j)
       = ∑ l, U i l * star (U j l) * ((if a l < 0 then -(π / 2) else π / 2 : ℝ) : ℂ) := by
     simp only [hint]
     refine (intervalIntegral.integral_finsetSum fun l _ =>
