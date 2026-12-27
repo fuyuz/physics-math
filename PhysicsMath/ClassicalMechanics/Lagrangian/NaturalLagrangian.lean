@@ -21,6 +21,7 @@ the potential; time and velocity are not restricted.
 
 ## Main results
 - `solvesEulerLagrange_natural_iff`: the Euler–Lagrange equation of `L = T - V` is `m x'' = F(x)`
+- `solvesEulerLagrangeOn_natural_iff`: the same on an open set of times
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *Mechanics*, §5
@@ -67,30 +68,41 @@ theorem force_natural (t : ℝ) (x v : E) :
   ext w
   simp [ConservativeSystem.force, gradient]
 
-/-- The Euler–Lagrange equation of the natural Lagrangian is Newton's equation `m x'' = F(x)`. -/
-theorem solvesEulerLagrange_natural_iff (x : ℝ → E) :
-    SolvesEulerLagrange (natural S hV) x ↔
-      ContDiff ℝ 2 x ∧ (∀ t, x t ∈ S.domain) ∧ ∀ t, S.mass • deriv (deriv x) t = S.force (x t) := by
-  have hmom : ContDiff ℝ 2 x → ∀ t, HasDerivAt
-      (fun s => (natural S hV).momentum s (x s) (deriv x s))
+/-- On an open set of times, the Euler–Lagrange equation of the natural Lagrangian is Newton's
+equation `m x'' = F(x)`. -/
+theorem solvesEulerLagrangeOn_natural_iff {s : Set ℝ} (hs : IsOpen s) (x : ℝ → E) :
+    SolvesEulerLagrangeOn (natural S hV) s x ↔
+      ContDiffOn ℝ 2 x s ∧ (∀ t ∈ s, x t ∈ S.domain)
+        ∧ ∀ t ∈ s, S.mass • deriv (deriv x) t = S.force (x t) := by
+  have hmom : ContDiffOn ℝ 2 x s → ∀ t ∈ s, HasDerivAt
+      (fun r => (natural S hV).momentum r (x r) (deriv x r))
       (innerSL ℝ (S.mass • deriv (deriv x) t)) t := by
-    intro hx t
-    have hv : ContDiff ℝ 1 (deriv x) := hx.deriv'
+    intro hx t ht
+    have hv : ContDiffOn ℝ 1 (deriv x) s := hx.deriv_of_isOpen hs (by norm_num)
     have h := ((innerSL ℝ (E := E)).hasFDerivAt.comp_hasDerivAt t
-      ((hv.differentiable one_ne_zero) t).hasDerivAt).const_smul S.mass
+      (((hv.contDiffAt (hs.mem_nhds ht)).differentiableAt one_ne_zero).hasDerivAt)).const_smul
+        S.mass
     simp only [momentum_natural]
     rw [map_smul]
     exact h
   constructor
   · intro h
-    refine ⟨h.contDiff, h.mem_domain, fun t => ?_⟩
-    have heq := (hmom h.contDiff t).unique (h.equation t)
+    refine ⟨h.contDiffOn, h.mem_domain, fun t ht => ?_⟩
+    have heq := (hmom h.contDiffOn t ht).unique (h.equation t ht)
     rw [force_natural] at heq
     refine ext_inner_right ℝ fun w => ?_
     simpa only [innerSL_apply_apply] using DFunLike.congr_fun heq w
   · rintro ⟨hx, hmem, h⟩
-    refine ⟨hx, hmem, fun t => ?_⟩
-    rw [force_natural, ← h t]
-    exact hmom hx t
+    refine ⟨hs, hx, hmem, fun t ht => ?_⟩
+    rw [force_natural, ← h t ht]
+    exact hmom hx t ht
+
+/-- The Euler–Lagrange equation of the natural Lagrangian is Newton's equation `m x'' = F(x)`. -/
+theorem solvesEulerLagrange_natural_iff (x : ℝ → E) :
+    SolvesEulerLagrange (natural S hV) x ↔
+      ContDiff ℝ 2 x ∧ (∀ t, x t ∈ S.domain) ∧ ∀ t, S.mass • deriv (deriv x) t = S.force (x t) := by
+  rw [solvesEulerLagrange_iff_solvesEulerLagrangeOn_univ,
+    solvesEulerLagrangeOn_natural_iff S hV isOpen_univ, contDiffOn_univ]
+  simp only [Set.mem_univ, forall_const]
 
 end PhysicsMath.ClassicalMechanics.Lagrangian

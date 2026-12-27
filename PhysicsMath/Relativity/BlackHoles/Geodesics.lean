@@ -17,8 +17,9 @@ Geodesics in the exterior region `r > r_s` of `schwarzschildMetric`, in the coor
 a whole worldline (`IsGeodesic`) is the case `s = univ`.
 
 ## Physical assumptions
-- Free fall follows geodesics (`General/Postulates.lean`; see `General/LocalGeodesic.lean` for
-  pieces of worldlines). Bodies have `g_μν u^μ u^ν > 0`, light has `g_μν u^μ u^ν = 0`.
+- Free fall is motion of stationary action, `IsFreeFallOn` (`General/Postulates.lean`); on an open
+  set of parameter values this is the geodesic equation (`isFreeFallOn_iff_isGeodesicOn`). Bodies
+  have `g_μν u^μ u^ν > 0`, light has `g_μν u^μ u^ν = 0`.
 - The metric is an input; that it solves the vacuum Einstein equation is
   `satisfiesEinsteinEquation_schwarzschildMetric`.
 

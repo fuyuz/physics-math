@@ -11,7 +11,9 @@ General relativity describes gravity by a metric `g` of spacetime. Two physical 
 ## Physical assumptions
 - **Free fall** (the equivalence principle), `IsFreeFall`: the worldline of a freely falling body
   makes the action of `½ g_μν u^μ u^ν` stationary. The same law holds for all bodies: neither the
-  mass nor the composition of the body appears.
+  mass nor the composition of the body appears. It is stated on an open set `s` of parameter values,
+  `IsFreeFallOn`, because many worldlines cannot be described for all parameter values: they start
+  at a singularity or leave the chart. `IsFreeFall` is the case `s = univ`.
 - **Einstein's equation**, `SatisfiesEinsteinEquation`: `G_μν - Λ g_μν = κ T_μν`.
 
 Einstein's equation is assumed here and not yet derived from an action. It is a candidate for
@@ -39,14 +41,25 @@ namespace PhysicsMath.Relativity.General
 
 variable {n : ℕ}
 
-/-- **Free fall** (equivalence principle): the worldline `x` of a freely falling body makes the
-action of `½ g_μν u^μ u^ν` stationary.
+/-- **Free fall** (equivalence principle) on an open set `s` of parameter values: during `s` the
+worldline `x` of a freely falling body is in the chart and makes the action of `½ g_μν u^μ u^ν`
+stationary. `isFreeFallOn_iff_isGeodesicOn` turns this into the geodesic equation. -/
+def IsFreeFallOn (g : ChartMetric n) (s : Set ℝ) (x : ℝ → Fin n → ℝ) : Prop :=
+  IsStationaryOn (freeFallLagrangian g) s x
+
+/-- **Free fall** (equivalence principle) of a worldline that is defined for all parameter values:
+`x` makes the action of `½ g_μν u^μ u^ν` stationary.
 
 That the velocity is timelike (bodies) or null (light) is not part of this predicate.
 `IsGeodesic.metric_velocity_eq` shows that `g_μν u^μ u^ν` is constant along the worldline, so this
 property is preserved. -/
 def IsFreeFall (g : ChartMetric n) (x : ℝ → Fin n → ℝ) : Prop :=
   IsStationary (freeFallLagrangian g) x
+
+/-- `IsFreeFall` is free fall on all parameter values. -/
+theorem isFreeFall_iff_isFreeFallOn_univ {g : ChartMetric n} {x : ℝ → Fin n → ℝ} :
+    IsFreeFall g x ↔ IsFreeFallOn g Set.univ x :=
+  isStationary_iff_isStationaryOn_univ
 
 /-- **Einstein's equation** `G_μν - Λ g_μν = κ T_μν` at every point of the chart, for the
 stress-energy tensor `T_μν`.

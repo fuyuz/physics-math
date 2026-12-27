@@ -11,19 +11,23 @@ of cosmology and of black holes are not: a light ray that starts at the big bang
 just outside a horizon. This file defines geodesics on a set of parameter values.
 
 ## Relation to the free fall postulate
-The postulate `IsFreeFall` is stated for worldlines defined for every parameter value, and
-`isFreeFall_iff_isGeodesic` turns it into `IsGeodesic`. That a piece of the worldline of a freely
-falling body satisfies `IsGeodesicOn` is therefore derived only if the whole worldline exists. For
-other pieces it is the same law applied to a part of the motion, and it is not derived here. The
-theorems about `IsGeodesicOn` do not depend on this: they are statements about solutions of the
-geodesic equation.
+The postulate `IsFreeFallOn` states the principle of stationary action on an open set `s` of
+parameter values, and `isFreeFallOn_iff_isGeodesicOn` shows that it is equivalent to
+`IsGeodesicOn g x s`. So the geodesic equation for a part of a worldline is derived, whether or not
+the rest of the worldline can be described. The theorems about `IsGeodesicOn` are statements about
+solutions of the geodesic equation.
+
+## Physical assumptions
+- Free fall is motion of stationary action, `IsFreeFallOn` (from `General/Postulates.lean`).
 
 ## Main definitions
 - `IsGeodesicOn g x s`: `x(λ)` solves `x'' + Γ x' x' = 0` for all `λ ∈ s`
 - `measuredFrequency`: the frequency of light that an observer measures, `g_μν U^μ k^ν`
 
 ## Main results
+- `isFreeFallOn_iff_isGeodesicOn`: on an open set, free fall ↔ the geodesic equation
 - `isGeodesic_iff_isGeodesicOn_univ`: on all of `ℝ` this is `IsGeodesic`
+- `IsGeodesicOn.contDiffOn`: on an open set, a geodesic is `C²`
 - `IsGeodesicOn.metric_velocity_eq`: `g_μν u^μ u^ν` is constant on an interval
 - `exists_isGeodesicOn`: for every point of the chart and every velocity there is a geodesic
 
@@ -35,6 +39,7 @@ geodesic equation.
 
 open scoped ContDiff Topology Matrix
 open Filter Set PhysicsMath.Mathematics PhysicsMath.Mathematics.PseudoRiemannian
+open PhysicsMath.ClassicalMechanics.Lagrangian
 
 namespace PhysicsMath.Relativity.General
 
@@ -65,29 +70,61 @@ theorem IsGeodesic.isGeodesicOn (hx : IsGeodesic g x)
   ⟨fun l _ => hx.mem_domain l, fun l _ => hx.contDiff.differentiable two_ne_zero l,
     fun l _ => hx.equation l⟩
 
-/-- A geodesic on all of `ℝ` is a geodesic in the sense of `IsGeodesic`. -/
-theorem isGeodesic_iff_isGeodesicOn_univ : IsGeodesic g x ↔ IsGeodesicOn g x univ := by
-  refine ⟨fun h => h.isGeodesicOn _, fun h => ⟨?_, fun l => h.mem_domain l trivial,
-    fun l => h.equation l trivial⟩⟩
-  have hd : Differentiable ℝ x := fun l => h.differentiableAt l trivial
-  have hv : Differentiable ℝ (deriv x) := fun l => (h.equation l trivial).differentiableAt
-  have ha : Continuous fun l => -geodesicTerm g (x l) (deriv x l) := by
-    have hu : ∀ c, Continuous fun l => deriv x l c :=
-      fun c => (continuous_apply c).comp hv.continuous
-    have hΓ : ∀ b a c, Continuous fun l => g.christoffel (x l) b a c := fun b a c =>
-      continuous_iff_continuousAt.2 fun l =>
-        ((g.smooth_christoffel (h.mem_domain l trivial) b a c).continuousAt).comp
-          (hd l).continuousAt
-    refine continuous_pi fun a => ?_
+/-- On an open set of parameter values, a geodesic is twice continuously differentiable. -/
+theorem IsGeodesicOn.contDiffOn (hx : IsGeodesicOn g x s) (hs : IsOpen s) : ContDiffOn ℝ 2 x s := by
+  have hd : DifferentiableOn ℝ x s := fun l hl =>
+    (hx.differentiableAt l hl).differentiableWithinAt
+  have hv : DifferentiableOn ℝ (deriv x) s := fun l hl =>
+    (hx.equation l hl).differentiableAt.differentiableWithinAt
+  have ha : ContinuousOn (fun l => -geodesicTerm g (x l) (deriv x l)) s := by
+    have hu : ∀ c, ContinuousOn (fun l => deriv x l c) s :=
+      fun c => (continuous_apply c).comp_continuousOn hv.continuousOn
+    have hΓ : ∀ b a c, ContinuousOn (fun l => g.christoffel (x l) b a c) s := fun b a c l hl =>
+      (((g.smooth_christoffel (hx.mem_domain l hl) b a c).continuousAt).comp
+        (hx.differentiableAt l hl).continuousAt).continuousWithinAt
+    refine continuousOn_pi.2 fun a => ?_
     simp only [geodesicTerm, Pi.neg_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
       Matrix.mulVec, dotProduct]
-    exact (continuous_finsetSum _ fun b _ =>
-      (hu b).mul (continuous_finsetSum _ fun c _ => (hΓ b a c).mul (hu c))).neg
-  have h1 : ContDiff ℝ 1 (deriv x) := by
-    refine contDiff_one_iff_deriv.2 ⟨hv, ?_⟩
-    rw [funext fun l => (h.equation l trivial).deriv]
-    exact ha
-  exact (contDiff_succ_iff_deriv (n := 1)).2 ⟨hd, by simp, h1⟩
+    exact (continuousOn_finsetSum _ fun b _ =>
+      (hu b).mul (continuousOn_finsetSum _ fun c _ => (hΓ b a c).mul (hu c))).neg
+  have h1 : ContDiffOn ℝ 1 (deriv x) s := by
+    refine (contDiffOn_succ_iff_deriv_of_isOpen (n := 0) hs).2 ⟨hv, by simp, ?_⟩
+    exact contDiffOn_zero.2 (ha.congr fun l hl => (hx.equation l hl).deriv)
+  exact (contDiffOn_succ_iff_deriv_of_isOpen (n := 1) hs).2 ⟨hd, by simp, h1⟩
+
+/-- A geodesic on all of `ℝ` is a geodesic in the sense of `IsGeodesic`. -/
+theorem isGeodesic_iff_isGeodesicOn_univ : IsGeodesic g x ↔ IsGeodesicOn g x univ :=
+  ⟨fun h => h.isGeodesicOn _, fun h => ⟨contDiffOn_univ.1 (h.contDiffOn isOpen_univ),
+    fun l => h.mem_domain l trivial, fun l => h.equation l trivial⟩⟩
+
+/-- The Euler–Lagrange equation of `½ g_μν u^μ u^ν` on an open set of parameter values is the
+geodesic equation there. -/
+theorem solvesEulerLagrangeOn_freeFall_iff (hs : IsOpen s) :
+    SolvesEulerLagrangeOn (freeFallLagrangian g) s x ↔ IsGeodesicOn g x s := by
+  -- for a `C²` path in the chart, both sides reduce to one equation at each parameter value
+  have key : ContDiffOn ℝ 2 x s → (∀ l ∈ s, x l ∈ g.domain) → ∀ l ∈ s,
+      (HasDerivAt (fun r => (freeFallLagrangian g).momentum r (x r) (deriv x r))
+          ((freeFallLagrangian g).force l (x l) (deriv x l)) l
+        ↔ HasDerivAt (deriv x) (-geodesicTerm g (x l) (deriv x l)) l) := by
+    intro hx hmem l hl
+    have hv : ContDiffOn ℝ 1 (deriv x) s := hx.deriv_of_isOpen hs (by norm_num)
+    exact hasDerivAt_momentum_freeFall_iff
+      ((hx.contDiffAt (hs.mem_nhds hl)).differentiableAt two_ne_zero)
+      ((hv.contDiffAt (hs.mem_nhds hl)).differentiableAt one_ne_zero) (hmem l hl)
+  constructor
+  · intro h
+    have hx := h.contDiffOn
+    exact ⟨h.mem_domain,
+      fun l hl => (hx.contDiffAt (hs.mem_nhds hl)).differentiableAt two_ne_zero,
+      fun l hl => (key hx h.mem_domain l hl).1 (h.equation l hl)⟩
+  · intro h
+    have hx := h.contDiffOn hs
+    exact ⟨hs, hx, h.mem_domain, fun l hl => (key hx h.mem_domain l hl).2 (h.equation l hl)⟩
+
+/-- **Free fall is motion along geodesics**, on every open set of parameter values. -/
+theorem isFreeFallOn_iff_isGeodesicOn (hs : IsOpen s) :
+    IsFreeFallOn g s x ↔ IsGeodesicOn g x s :=
+  isStationaryOn_iff_solvesEulerLagrangeOn.trans (solvesEulerLagrangeOn_freeFall_iff hs)
 
 /-- The derivative of `g_μν(x(λ)) u^μ u^ν` vanishes along a geodesic. -/
 theorem IsGeodesicOn.hasDerivAt_metric_velocity (hx : IsGeodesicOn g x s) {l : ℝ} (hl : l ∈ s) :
