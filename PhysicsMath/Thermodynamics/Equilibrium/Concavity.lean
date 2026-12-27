@@ -81,8 +81,8 @@ theorem _root_.ConcaveOn.le_add_fderiv (hS : ConcaveOn ℝ D S) {X Y : E} (hX : 
     div_one] at this
   linarith
 
-/-- **Local stability**: where the entropy of a concave twice differentiable `S` is taken on an
-open set, its second derivative is negative semidefinite. -/
+/-- **Local stability**: for a concave entropy that is differentiable on an open set and twice
+differentiable at `X`, the second derivative at `X` is negative semidefinite. -/
 theorem _root_.ConcaveOn.fderiv_fderiv_nonpos (hS : ConcaveOn ℝ D S) (hD : IsOpen D)
     (hd : ∀ Y ∈ D, DifferentiableAt ℝ S Y) {X : E} (hX : X ∈ D)
     (h2 : DifferentiableAt ℝ (fderiv ℝ S) X) (d : E) : fderiv ℝ (fderiv ℝ S) X d d ≤ 0 := by
