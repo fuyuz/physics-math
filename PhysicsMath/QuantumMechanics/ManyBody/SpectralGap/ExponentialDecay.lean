@@ -201,7 +201,8 @@ theorem norm_correlation_le_exp (Φ : Interaction Q) {μ s E₀ γ : ℝ} (hΦ :
   -- long times: the Gaussian
   have hlong : ∫ t in Ioi T, g t ≤ 4 * (‖A‖ * ‖B‖) * (exp (-α * T ^ 2) / (2 * α * T ^ 2)) := by
     obtain ⟨hi, hle⟩ := integral_Ioi_exp_neg_mul_sq_div_le hα0 hT0
-    refine (setIntegral_mono_on (hgi.mono_set (Ioi_subset_Ioi hT0.le)) (hi.const_mul (4 * (‖A‖ * ‖B‖)))
+    refine (setIntegral_mono_on (hgi.mono_set (Ioi_subset_Ioi hT0.le))
+      (hi.const_mul (4 * (‖A‖ * ‖B‖)))
       measurableSet_Ioi fun t ht => ?_).trans ?_
     · have ht0 : 0 < t := hT0.trans ht
       have h1 := commutatorNorm_le H A B t

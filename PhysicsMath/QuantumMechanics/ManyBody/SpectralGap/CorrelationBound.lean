@@ -331,7 +331,8 @@ theorem norm_correlation_le_integral {E₀ γ : ℝ} {ψ : StateSpace Q}
         * ((exp (-α * t ^ 2) * (Real.sin (ω i * t) / t) : ℝ) : ℂ) := by
       funext t
       simp only [hf, hdiff, mul_sum, hterm]
-    rw [h, integral_finsetSum _ fun i _ => ((integrableOn_gaussianSine hα (ω i)).ofReal).const_mul _,
+    rw [h, integral_finsetSum _ fun i _ =>
+        ((integrableOn_gaussianSine hα (ω i)).ofReal).const_mul _,
       mul_sum]
     refine sum_congr rfl fun i _ => ?_
     rw [integral_const_mul, integral_complex_ofReal, gaussianSine]

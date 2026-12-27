@@ -213,7 +213,8 @@ theorem integral_Ioi_exp_neg_mul_sq_div_le (hα : 0 < α) {T : ℝ} (hT : 0 < T)
     rw [norm_of_nonneg (div_nonneg (exp_pos _).le (hT.trans ht).le)]
     exact hle t ht
   refine ⟨hint, (setIntegral_mono_on hint hmaj measurableSet_Ioi hle).trans_eq ?_⟩
-  have hF : ∀ t : ℝ, HasDerivAt (fun t => -exp (-α * t ^ 2) / (2 * α)) (t * exp (-α * t ^ 2)) t := by
+  have hF : ∀ t : ℝ,
+      HasDerivAt (fun t => -exp (-α * t ^ 2) / (2 * α)) (t * exp (-α * t ^ 2)) t := by
     intro t
     refine (((hasDerivAt_pow 2 t).const_mul (-α)).exp.neg.div_const (2 * α)).congr_deriv ?_
     have := hα.ne'
