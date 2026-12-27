@@ -57,6 +57,7 @@ variable (o : FreeParticle)
 /-- The energy `p²/(2m)` as a function of the momentum. -/
 noncomputable def kineticEnergy (p : ℝ) : ℝ := p ^ 2 / (2 * o.mass)
 
+/-- The kinetic energy is measurable. -/
 theorem measurable_kineticEnergy : Measurable (kineticEnergy o) := by
   unfold kineticEnergy
   fun_prop
@@ -103,6 +104,7 @@ theorem isUnboundedSchrodingerEvolution_free {ψ : Lp ℂ 2 (volume : Measure �
 noncomputable def freePhase (t k : ℝ) : ℂ :=
   Complex.exp (((-(o.hbar * (2 * π * k) ^ 2 * t / (2 * o.mass)) : ℝ) : ℂ) * Complex.I)
 
+/-- The phase is `e^{-itE/ħ}` with `E = p²/(2m)` and `p = 2πħk`. -/
 theorem freePhase_eq (t k : ℝ) :
     freePhase o t k = phase (t / o.hbar) (kineticEnergy o (2 * π * o.hbar * k)) := by
   have hħ := o.hbar_pos.ne'
@@ -111,6 +113,7 @@ theorem freePhase_eq (t k : ℝ) :
   congr 3
   field_simp
 
+/-- The phase is bounded and measurable. -/
 theorem isBddMeasurable_freePhase (t : ℝ) : IsBddMeasurable (freePhase o t) := by
   refine ⟨by unfold freePhase; fun_prop, 1, fun k => ?_⟩
   rw [freePhase, Complex.norm_exp_ofReal_mul_I]
@@ -175,10 +178,12 @@ theorem hasTemperateGrowth_freePhase (t : ℝ) : (freePhase o t).HasTemperateGro
 noncomputable def freeSchwartz (t : ℝ) (f : 𝓢(ℝ, ℂ)) : 𝓢(ℝ, ℂ) :=
   𝓕⁻ (smulLeftCLM ℂ (freePhase o t) (𝓕 f))
 
+/-- The Fourier transform of the wave packet at time `t`. -/
 theorem fourier_freeSchwartz (t : ℝ) (f : 𝓢(ℝ, ℂ)) :
     𝓕 (freeSchwartz o t f) = smulLeftCLM ℂ (freePhase o t) (𝓕 f) :=
   FourierTransform.fourier_fourierInv_eq _
 
+/-- The values of the Fourier transform of the wave packet at time `t`. -/
 theorem fourier_freeSchwartz_apply (t : ℝ) (f : 𝓢(ℝ, ℂ)) (k : ℝ) :
     𝓕 (freeSchwartz o t f) k = freePhase o t k * 𝓕 f k := by
   rw [fourier_freeSchwartz, smulLeftCLM_apply_apply (hasTemperateGrowth_freePhase o t),

@@ -118,7 +118,7 @@ section
 
 variable {g : α → ℝ} (hg : Measurable g)
 
-/-- The indicator function of `g⁻¹ s`. -/
+/-- A bounded measurable function of a measurable function is bounded measurable. -/
 private theorem isBddMeasurable_comp {f : ℝ → ℂ} (hf : IsBddMeasurable f) (hg : Measurable g) :
     IsBddMeasurable (f ∘ g) := by
   obtain ⟨C, hC⟩ := hf.bound

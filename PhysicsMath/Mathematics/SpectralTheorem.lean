@@ -448,6 +448,7 @@ theorem ae_ne_one (ψ : H) : ∀ᵐ z : spectrum ℂ (cayley hA) ∂circleMeasur
 noncomputable def toReal (z : spectrum ℂ (cayley hA)) : ℝ :=
   (Complex.I * (1 + (z : ℂ)) / (1 - z)).re
 
+/-- The inverse Cayley map is measurable. -/
 theorem measurable_toReal : Measurable (toReal hA) := by
   unfold toReal
   fun_prop
