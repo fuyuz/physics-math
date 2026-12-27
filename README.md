@@ -72,6 +72,9 @@ PhysicsMath/
 ├── Electromagnetism/
 │   ├── GaugeSymmetry/               the free Lagrangian density and the vacuum equations from symmetries
 │   └── Maxwell/                     Maxwell's equations from stationary action, gauge invariance
+├── FluidDynamics/
+│   ├── Ideal/                       Euler's equation, Bernoulli's and Kelvin's theorems, hydrostatics
+│   └── Viscous/                     Navier–Stokes equations, viscous dissipation
 ├── Mathematics/                     partial derivatives, integration by parts
 ├── QuantumMechanics/
 │   ├── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations

@@ -53,6 +53,17 @@ public import PhysicsMath.Electromagnetism.Maxwell.Postulates
 public import PhysicsMath.Electromagnetism.Maxwell.StationaryAction
 public import PhysicsMath.Electromagnetism.Maxwell.ThreeVector
 public import PhysicsMath.Electromagnetism.Maxwell.Wave
+public import PhysicsMath.FluidDynamics.Ideal.Bernoulli
+public import PhysicsMath.FluidDynamics.Ideal.Calculus
+public import PhysicsMath.FluidDynamics.Ideal.Euler
+public import PhysicsMath.FluidDynamics.Ideal.Examples.RigidRotation
+public import PhysicsMath.FluidDynamics.Ideal.Hydrostatics
+public import PhysicsMath.FluidDynamics.Ideal.Kelvin
+public import PhysicsMath.FluidDynamics.Ideal.Postulates
+public import PhysicsMath.FluidDynamics.Viscous.Energy
+public import PhysicsMath.FluidDynamics.Viscous.Examples.ShearFlow
+public import PhysicsMath.FluidDynamics.Viscous.NavierStokes
+public import PhysicsMath.FluidDynamics.Viscous.Postulates
 public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.QuantumMechanics.Composite.Basic
