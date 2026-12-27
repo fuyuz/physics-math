@@ -50,10 +50,11 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Linear response: Kubo formula, fluctuation–dissipation theorem, Onsager reciprocity (finite dimension) | in progress | |
 | Lattice vibrations and the heat capacity of solids, also without periodicity (one displacement component per site) | done | |
 | Three polarizations, quantum theory of the whole crystal, anharmonic effects | later | second quantization |
-| Balance laws of continuum mechanics from Newton's equations for many particles, for averaged fields | in progress | |
-| Linear elasticity as the continuum limit of a lattice of masses and springs | in progress | |
+| Balance laws of continuum mechanics from Newton's equations for many particles, for averaged fields | done | |
+| Linear elasticity as the continuum limit of a lattice of masses and springs | done | |
+| Nonlinear elasticity from a lattice (Cauchy–Born rule), several atoms in a cell | later | stability of lattices |
 | Vlasov equation as the mean-field limit of Newton's equations | later | distances between measures |
-| Boltzmann equation as a postulate: collision invariants, H-theorem, Euler's equations for its moments, viscosity to first order | later | |
+| Boltzmann equation as a postulate: collision invariants, H-theorem, Euler's equations for its moments, viscosity to first order | in progress | |
 | Boltzmann equation from the dynamics of hard spheres for short times (Lanford's theorem) | later | flow of hard spheres, hierarchy of correlation functions |
 | Electrons in quasicrystals: the Cantor spectrum of the Fibonacci Hamiltonian | later | spectral theory of infinite systems |
 | Bose–Einstein condensation, other lattice models | later | infinite-volume limits |

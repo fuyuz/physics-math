@@ -34,6 +34,8 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Maxwell's equations in matter with a linear response, `D = εE` and `B = μH` | Laws of reflection and refraction, Fresnel's formulas, Brewster's angle, total reflection |
 | Gauge symmetry, Lorentz symmetry and superposition | The free Lagrangian density of electromagnetism, up to a factor; with stationary action and a nonzero factor, the vacuum Maxwell equations |
 | Stationary action, with a quadratic isotropic strain energy | Hooke's law, the equations of motion of an elastic body, two kinds of waves and their speeds |
+| Newton's laws for particles with central forces | The balance of mass, momentum, angular momentum and energy for averaged fields, with the stress given by the motion and the forces of the particles |
+| Newton's second law for a lattice of masses and springs | The equations of linear elasticity as the limit of small spacing, with the elastic constants; Cauchy's relations between them |
 | Balance of mass, momentum and angular momentum, with a linear isotropic material | Euler's equation and the Navier–Stokes equations |
 | Balance of energy and the second law in every process of a fluid | The Gibbs relation, signs of the viscosities and of the heat conductivity, the heat equation, entropy production |
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
@@ -91,12 +93,14 @@ PhysicsMath/
 │   └── TopologicalChains/           winding number, edge states, Majorana modes of free-fermion chains
 ├── ContinuumMechanics/
 │   ├── Foundations/                 fields, balance laws, stress of isotropic materials
+│   ├── FromParticles/               the balance laws from Newton's laws for particles
 │   └── Thermodynamics/              balance of energy, second law, Fourier's law
 ├── Electromagnetism/
 │   ├── Electrostatics/              Poisson's equation, Coulomb's and Gauss's laws, uniqueness, energy
 │   ├── GaugeSymmetry/               the free Lagrangian density and the vacuum equations from symmetries
 │   └── Maxwell/                     Maxwell's equations from stationary action, gauge invariance
 ├── Elasticity/
+│   ├── FromLattice/                 linear elasticity as the limit of masses and springs
 │   └── Linear/                      Hooke's law, equations of motion, elastic waves, stability
 ├── FluidDynamics/
 │   ├── HeatConducting/              what the second law implies for a fluid, heat equation, ideal gas

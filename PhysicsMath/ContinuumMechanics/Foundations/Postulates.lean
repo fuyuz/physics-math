@@ -25,6 +25,10 @@ The assumptions that elastic bodies and fluids share, as separate predicates. No
 
 The body force `b` is an input, given per mass; for gravity it is the acceleration of free fall.
 
+For matter made of finitely many particles that obey Newton's laws, the three balance laws are
+theorems about averaged fields: see `ContinuumMechanics/FromParticles/`. They remain postulates here
+because this theory does not refer to particles.
+
 ## Not covered
 - The balance of energy and the second law: see `ContinuumMechanics/Thermodynamics/`.
 - Shock waves and other discontinuities: the differential equations are derived for smooth fields.
