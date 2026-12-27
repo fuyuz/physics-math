@@ -28,3 +28,12 @@ Import the Mathlib files you use directly. "The environment does not contain `Ha
 If `lake build` starts to build or download Mathlib, the clone is missing: stop it and clone again.
 
 Do not commit `PhysicsMath.lean` from a worktree. `lake build` checks every file without it, and it is regenerated with `mise run sync` after merging.
+
+Several agents may build on the same machine, so run one Lean process at a time. Check single files with `lake env lean path/to/File.lean` or `lake build PhysicsMath.Some.Module`, and run the full `lake build` before committing. Look up lemma names with grep in `.lake/packages/mathlib` instead of guessing.
+
+## Delegated work
+
+- Create or change files only in the directories assigned to you. If an existing definition is wrong or unusable, report it.
+- If a lemma resists after about 8 serious attempts, stop working on it, continue with the parts that do not depend on it, and report it. It goes to a stronger model.
+- Commit to the branch of your worktree in logical steps. Everything committed passes `lake build`, except that a stuck draft may go in a separate last commit whose message starts with `wip:`. Do not merge or push.
+- Report: branch and worktree path; files and exact Lean statements of the postulates and main theorems; the output of `#print axioms` for them, run from a scratch file outside the repository; every hypothesis you had to add and why; and for anything stuck, the file, the exact goal state and what you tried.

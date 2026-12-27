@@ -28,6 +28,7 @@ public import PhysicsMath.QuantumMechanics.Foundations.Measurement
 public import PhysicsMath.QuantumMechanics.Foundations.NormConservation
 public import PhysicsMath.QuantumMechanics.Foundations.Postulates
 public import PhysicsMath.QuantumMechanics.Foundations.Uncertainty
+public import PhysicsMath.SpaceTime.Minkowski.Basic
 public import PhysicsMath.StatisticalMechanics.Canonical.Basic
 public import PhysicsMath.StatisticalMechanics.Canonical.Distribution
 public import PhysicsMath.StatisticalMechanics.Canonical.Examples.TwoLevel
