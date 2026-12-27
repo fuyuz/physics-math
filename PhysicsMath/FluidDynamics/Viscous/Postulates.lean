@@ -21,10 +21,11 @@ laws and the isotropy of `C` give this form is proved in `BalanceLaws.lean`.
 
 ## Not covered
 - Boundaries: the fluid fills all of space.
-- Shock waves, heat conduction and turbulence. The viscosities are constants; their dependence on
-  temperature and pressure is ignored.
-- The existence of smooth solutions of the Navier–Stokes equations for all times, which is an open
-  problem and plays no role here.
+- Shock waves and turbulence.
+- Heat conduction, and viscosities that depend on temperature and density: see
+  `FluidDynamics/HeatConducting/`. Here the viscosities are constants.
+- The existence of smooth solutions of the Navier–Stokes equations for all times. Nothing here
+  depends on it.
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §15

@@ -33,6 +33,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Gauge symmetry, Lorentz symmetry and superposition | The free Lagrangian density of electromagnetism, up to a factor; with stationary action and a nonzero factor, the vacuum Maxwell equations |
 | Stationary action, with a quadratic isotropic strain energy | Hooke's law, the equations of motion of an elastic body, two kinds of waves and their speeds |
 | Balance of mass, momentum and angular momentum, with a linear isotropic material | Euler's equation and the Navier–Stokes equations |
+| Balance of energy and the second law in every process of a fluid | The Gibbs relation, signs of the viscosities and of the heat conductivity, the heat equation, entropy production |
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
 | The postulates of quantum mechanics | Uncertainty relations, spectra, no-signalling, no-cloning, reduced states |
 | Maximum entropy | Canonical distribution, thermodynamic relations |
@@ -75,13 +76,15 @@ PhysicsMath/
 │       ├── Energy.lean              conservation of mechanical energy
 │       └── Examples/
 ├── ContinuumMechanics/
-│   └── Foundations/                 fields, balance laws, stress of isotropic materials
+│   ├── Foundations/                 fields, balance laws, stress of isotropic materials
+│   └── Thermodynamics/              balance of energy, second law, Fourier's law
 ├── Electromagnetism/
 │   ├── GaugeSymmetry/               the free Lagrangian density and the vacuum equations from symmetries
 │   └── Maxwell/                     Maxwell's equations from stationary action, gauge invariance
 ├── Elasticity/
 │   └── Linear/                      Hooke's law, equations of motion, elastic waves, stability
 ├── FluidDynamics/
+│   ├── HeatConducting/              what the second law implies for a fluid, heat equation, ideal gas
 │   ├── Ideal/                       Euler's equation, Bernoulli's and Kelvin's theorems, hydrostatics
 │   └── Viscous/                     Navier–Stokes equations, viscous dissipation
 ├── Mathematics/                     partial derivatives, integration by parts, integrals over boxes

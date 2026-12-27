@@ -19,7 +19,7 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Thermodynamics: engines, entropy, equilibrium, potentials | done |
 | Ideal gas from statistical mechanics, Bose and Fermi gases | later |
 | Ideal and viscous fluids, linear elasticity | done |
-| Heat conduction, second law in continuous media | in progress |
+| Heat conduction, second law in continuous media | done |
 | Finite-dimensional quantum mechanics | done |
 | Harmonic oscillator, hydrogen atom, angular momentum, perturbation theory | later |
 
@@ -53,7 +53,7 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 - **Interacting quantum fields in four dimensions.** In autumn 2026 a construction of pure Yang–Mills theory with a Lean proof, produced by OpenAI, was published. The working group that examined it states that it [proves existence according to the standard problem statements](https://www.kitp.ucsb.edu/sites/default/files/3rd-Statement-About-Quantum-YangMills-Theory_Nov-9.pdf). A [status report of 30 November 2026](https://ncatlab.org/nlab/files/YM-Mass-Gap-Status_2026-11-30.pdf) lists as not shown: a mass gap, uniqueness of the infinite-volume limit, and independence of the choices made in the construction. A proof of our own would be a very large project of its own.
 - **The full Standard Model as a quantum theory.** Its classical Lagrangian density and the cancellation of its anomalies are within reach. We do not rely on any claim that the interacting quantum theory has been constructed.
 - **Quantum gravity and string theory** as complete theories: open, because there is no agreed definition. Precise parts, such as the laws of black hole mechanics in classical general relativity, are possible.
-- **Smooth solutions of the three-dimensional Navier–Stokes equations for all times**: nothing in this project depends on them.
+- **Smooth solutions of the three-dimensional Navier–Stokes equations for all times**: nothing in this project depends on them. In September 2026 OpenAI published a [proof with a Lean formalization](https://openai.com/index/navier-stokes-solution/) that solutions can break down when a smooth external force acts. A [later paper](https://arxiv.org/abs/2610.08144) disputes that the formalization corresponds to the written proof. As of 27 December 2026 we have found neither an independent verification nor a verified answer for the case without an external force.
 
 ## Order of work
 

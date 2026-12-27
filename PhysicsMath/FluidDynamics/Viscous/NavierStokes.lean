@@ -23,7 +23,7 @@ Cauchy's equation of motion is the Navier–Stokes equation.
 
 ## Not covered
 - Boundaries, shock waves, heat conduction and turbulence.
-- The existence of smooth solutions for all times, which is an open problem and plays no role here.
+- The existence of smooth solutions for all times. Nothing here depends on it.
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §10, §15

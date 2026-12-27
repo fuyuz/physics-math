@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import PhysicsMath.ContinuumMechanics.Thermodynamics.Balance
 public import PhysicsMath.ContinuumMechanics.Thermodynamics.FourierLaw
 public import PhysicsMath.FluidDynamics.HeatConducting.Postulates
+public import PhysicsMath.FluidDynamics.Viscous.Energy
 
 /-!
 # The processes of a heat-conducting fluid

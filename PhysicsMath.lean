@@ -33,8 +33,12 @@ public import PhysicsMath.ContinuumMechanics.Foundations.Equations
 public import PhysicsMath.ContinuumMechanics.Foundations.Examples.Hydrostatics
 public import PhysicsMath.ContinuumMechanics.Foundations.Examples.NonSymmetricStress
 public import PhysicsMath.ContinuumMechanics.Foundations.IsotropicResponse
+public import PhysicsMath.ContinuumMechanics.Foundations.KineticEnergy
 public import PhysicsMath.ContinuumMechanics.Foundations.MassMomentum
 public import PhysicsMath.ContinuumMechanics.Foundations.Postulates
+public import PhysicsMath.ContinuumMechanics.Thermodynamics.Balance
+public import PhysicsMath.ContinuumMechanics.Thermodynamics.FourierLaw
+public import PhysicsMath.ContinuumMechanics.Thermodynamics.Postulates
 public import PhysicsMath.Elasticity.Linear.Basic
 public import PhysicsMath.Elasticity.Linear.Classification
 public import PhysicsMath.Elasticity.Linear.EnergyBalance
@@ -70,6 +74,13 @@ public import PhysicsMath.Electromagnetism.Maxwell.Postulates
 public import PhysicsMath.Electromagnetism.Maxwell.StationaryAction
 public import PhysicsMath.Electromagnetism.Maxwell.ThreeVector
 public import PhysicsMath.Electromagnetism.Maxwell.Wave
+public import PhysicsMath.FluidDynamics.HeatConducting.ColemanNoll
+public import PhysicsMath.FluidDynamics.HeatConducting.EntropyProduction
+public import PhysicsMath.FluidDynamics.HeatConducting.Examples.HeatFlow
+public import PhysicsMath.FluidDynamics.HeatConducting.Examples.IdealGas
+public import PhysicsMath.FluidDynamics.HeatConducting.HeatEquation
+public import PhysicsMath.FluidDynamics.HeatConducting.Postulates
+public import PhysicsMath.FluidDynamics.HeatConducting.Processes
 public import PhysicsMath.FluidDynamics.Ideal.BalanceLaws
 public import PhysicsMath.FluidDynamics.Ideal.Bernoulli
 public import PhysicsMath.FluidDynamics.Ideal.Calculus
@@ -84,6 +95,7 @@ public import PhysicsMath.FluidDynamics.Viscous.Examples.ShearFlow
 public import PhysicsMath.FluidDynamics.Viscous.NavierStokes
 public import PhysicsMath.FluidDynamics.Viscous.Postulates
 public import PhysicsMath.Mathematics.BoxIntegral
+public import PhysicsMath.Mathematics.BoxIntegralNonneg
 public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.OrderedFunctional
 public import PhysicsMath.Mathematics.PartialDeriv

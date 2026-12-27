@@ -26,7 +26,7 @@ The assumptions that elastic bodies and fluids share, as separate predicates. No
 The body force `b` is an input, given per mass; for gravity it is the acceleration of free fall.
 
 ## Not covered
-- The balance of energy, heat conduction and other thermodynamics.
+- The balance of energy and the second law: see `ContinuumMechanics/Thermodynamics/`.
 - Shock waves and other discontinuities: the differential equations are derived for smooth fields.
 
 ## References

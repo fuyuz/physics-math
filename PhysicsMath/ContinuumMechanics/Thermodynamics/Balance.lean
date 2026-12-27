@@ -1,9 +1,9 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Inv
+public import PhysicsMath.ContinuumMechanics.Foundations.KineticEnergy
 public import PhysicsMath.ContinuumMechanics.Foundations.MassMomentum
 public import PhysicsMath.ContinuumMechanics.Thermodynamics.Postulates
-public import PhysicsMath.FluidDynamics.Viscous.Energy
 public import PhysicsMath.Mathematics.BoxIntegralNonneg
 
 /-!
@@ -11,9 +11,6 @@ public import PhysicsMath.Mathematics.BoxIntegralNonneg
 
 For smooth fields, the balance of energy and the second law in every box are equivalent to a
 differential equation and a differential inequality, for every continuous medium.
-
-The balance of kinetic energy used here, `energy_balance`, holds for every continuous medium; it is
-in `FluidDynamics/Viscous/Energy.lean`.
 
 ## Physical assumptions
 - Conservation of mass, balance of momentum, balance of energy (`IsEnergyBalanced`) and the second
@@ -41,7 +38,6 @@ in `FluidDynamics/Viscous/Energy.lean`.
 @[expose] public section
 
 open MeasureTheory Set PhysicsMath.Mathematics PhysicsMath.ContinuumMechanics
-open PhysicsMath.FluidDynamics.Viscous
 
 namespace PhysicsMath.ContinuumMechanics.Thermodynamics
 
