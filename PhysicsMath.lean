@@ -32,10 +32,15 @@ public import PhysicsMath.Electromagnetism.GaugeSymmetry.Examples.Independence
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.Examples.Maxwell
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.GaugeTransformation
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.Invariants
+public import PhysicsMath.Electromagnetism.GaugeSymmetry.LorentzGroup
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.Postulates
+public import PhysicsMath.Electromagnetism.GaugeSymmetry.PotentialField
+public import PhysicsMath.Electromagnetism.GaugeSymmetry.StationaryAction
+public import PhysicsMath.Electromagnetism.GaugeSymmetry.TotalDerivative
 public import PhysicsMath.Electromagnetism.Maxwell.Basic
 public import PhysicsMath.Electromagnetism.Maxwell.Bianchi
 public import PhysicsMath.Electromagnetism.Maxwell.ChargeConservation
+public import PhysicsMath.Electromagnetism.Maxwell.Coupling
 public import PhysicsMath.Electromagnetism.Maxwell.Examples.NotStationary
 public import PhysicsMath.Electromagnetism.Maxwell.Examples.PlaneWave
 public import PhysicsMath.Electromagnetism.Maxwell.FieldEquations
