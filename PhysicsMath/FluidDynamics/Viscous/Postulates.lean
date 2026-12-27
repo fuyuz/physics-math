@@ -1,0 +1,51 @@
+module
+
+public import PhysicsMath.ContinuumMechanics.Foundations.Postulates
+
+/-!
+# Postulate of a Newtonian fluid
+
+## Physical assumptions
+- **Newtonian fluid** (`IsNewtonianStress`): the stress is `σ = -p 1 + C (∇v)`, where `C` is a
+  linear map that is isotropic (`IsIsotropicResponse`). Beyond the pressure, the stress is linear in the
+  velocity gradient, and the fluid has no preferred direction. This describes water and air well,
+  not polymer solutions or suspensions.
+
+The fluid also obeys the laws of continuum mechanics (the balance of mass and momentum, see
+`ContinuumMechanics/Foundations/Postulates.lean`), used here in their differential forms
+`SolvesContinuity` and `SolvesMomentum`. The relation between pressure and density and the body
+force are inputs.
+
+The results of this theory start from the form `C G = isotropicStress lam mu G`. That every
+isotropic `C` with symmetric values has this form is not proved in this directory.
+
+## Not covered
+- Boundaries: the fluid fills all of space.
+- Shock waves, heat conduction and turbulence. The viscosities are constants; their dependence on
+  temperature and pressure is ignored.
+- The existence of smooth solutions of the Navier–Stokes equations for all times, which is an open
+  problem and plays no role here.
+
+## References
+- L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §15
+- M. E. Gurtin, *An Introduction to Continuum Mechanics*, Ch. VIII
+-/
+
+@[expose] public section
+
+open scoped Matrix
+
+namespace PhysicsMath.FluidDynamics.Viscous
+
+open PhysicsMath.ContinuumMechanics
+
+/-- **Newtonian fluid**: the stress `σ` is the pressure `p` plus a linear and isotropic function `C`
+of the velocity gradient, `σ x = -(p x) 1 + C (∇v x)`. -/
+structure IsNewtonianStress (C : Matrix (Fin 3) (Fin 3) ℝ →ₗ[ℝ] Matrix (Fin 3) (Fin 3) ℝ)
+    (p : ScalarField) (v : VectorField) (σ : TensorField) : Prop where
+  /-- The fluid has no preferred direction. -/
+  isotropic : IsIsotropicResponse C
+  /-- The stress beyond the pressure is linear in the velocity gradient. -/
+  stress_eq : ∀ x, σ x = -(p x) • (1 : Matrix (Fin 3) (Fin 3) ℝ) + C (gradient v x)
+
+end PhysicsMath.FluidDynamics.Viscous
