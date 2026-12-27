@@ -12,13 +12,13 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 |---|---|
 | Newtonian and Lagrangian mechanics, Noether's theorem | done |
 | Hamiltonian mechanics, small oscillations | done |
-| Rigid bodies | later |
+| Kepler problem, rigid bodies | in progress |
 | Maxwell's equations, gauge invariance, plane waves | done |
 | Electrostatics, radiation, matter in fields, optics | later |
 | Special relativity, relativistic particles | done |
 | Canonical distribution, two-level system | done |
 | Thermodynamics: engines, entropy, equilibrium, potentials | done |
-| Ideal gas from statistical mechanics, Bose and Fermi gases | in progress |
+| Ideal gas from statistical mechanics, Bose and Fermi gases | done |
 | Ideal and viscous fluids, linear elasticity | done |
 | Heat conduction, second law in continuous media | done |
 | Finite-dimensional quantum mechanics | done |
@@ -38,7 +38,7 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Classical Yang–Mills theory with matrix gauge groups | done | |
 | Quantum mechanics in infinite dimensions | later | spectral theorem and Stone's theorem for unbounded operators |
 | Second quantization, free quantum fields | later | Fock spaces, canonical (anti)commutation relations |
-| Phase transitions in lattice models | later | Peierls' argument, infinite-volume limits |
+| Phase transitions: lattice models, Bose–Einstein condensation | later | Peierls' argument, infinite-volume limits |
 
 ## Current research
 

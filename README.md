@@ -39,7 +39,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | The postulates of quantum mechanics | Uncertainty relations, spectra, no-signalling, no-cloning, reduced states, Tsirelson's bound |
 | Operations that respect mixtures and can be applied to a part of a system | Linearity, complete positivity, the Kraus form, unitary evolution together with an environment, the data processing inequality, Holevo's bound |
 | Local hidden variables, or values that do not depend on the context | Bell's inequalities; a contradiction with the predictions of quantum mechanics (Bell, GHZ, Kochen–Specker) |
-| Maximum entropy | Canonical distribution, thermodynamic relations |
+| Maximum entropy | Canonical and grand canonical distributions, thermodynamic relations, Fermi–Dirac and Bose–Einstein statistics, Planck's law, the laws of the classical ideal gas |
 | The first law for cycles, Kelvin's statement and reversible engines | Absolute temperature, Carnot's theorem, Clausius' inequality, internal energy, entropy |
 | Which states can be reached adiabatically | Existence and uniqueness of entropy; that it is extensive and does not decrease when systems are joined |
 | Extensive entropy that does not decrease when systems are joined | Zeroth law, direction of heat flow, stability, Euler and Gibbs–Duhem relations |
@@ -118,7 +118,9 @@ PhysicsMath/
 │   └── Minkowski/                   four-vectors, causal structure, Lorentz group
 ├── StatisticalMechanics/
 │   ├── Canonical/                   maximum entropy, canonical distribution, thermodynamics, third law
-│   └── FluctuationTheorems/         Jarzynski, Crooks, Landauer, entropy production, feedback
+│   ├── FluctuationTheorems/         Jarzynski, Crooks, Landauer, entropy production, feedback
+│   ├── GrandCanonical/              particle exchange, maximum entropy for infinitely many microstates
+│   └── IdealGases/                  Fermi and Bose gases, black-body radiation, classical ideal gas
 └── Thermodynamics/
     ├── AdiabaticAccessibility/      entropy from the order of states (Lieb and Yngvason)
     ├── Equilibrium/                 zeroth law, temperature, pressure, stability, ideal gas
