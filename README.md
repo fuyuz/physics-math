@@ -67,9 +67,12 @@ PhysicsMath/
 │       ├── Motion.lean              Newton's second law
 │       ├── Energy.lean              conservation of mechanical energy
 │       └── Examples/
+├── ContinuumMechanics/
+│   └── Foundations/                 fields, balance of mass and momentum, isotropic materials
 ├── Electromagnetism/
 │   ├── GaugeSymmetry/               the free Lagrangian density and the vacuum equations from symmetries
 │   └── Maxwell/                     Maxwell's equations from stationary action, gauge invariance
+├── Mathematics/                     partial derivatives, integration by parts
 ├── QuantumMechanics/
 │   ├── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations
 │   ├── Composite/                   tensor products, entanglement, no-signalling, no-cloning
@@ -99,6 +102,8 @@ Planned fields are included. A directory is created when its first file is writt
 | `Units/` | Units and dimensions |
 | `SpaceTime/` | Space and time |
 | `ClassicalMechanics/` | `Newtonian/`, `Lagrangian/`, `Hamiltonian/`, `RigidBody/` |
+| `ContinuumMechanics/` | What elastic bodies and fluids share |
+| `Elasticity/` | Elastic bodies |
 | `FluidDynamics/` | Fluid dynamics |
 | `Electromagnetism/` | Electromagnetism |
 | `Optics/` | Optics |

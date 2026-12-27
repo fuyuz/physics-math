@@ -26,6 +26,9 @@ public import PhysicsMath.ClassicalMechanics.Newtonian.ConservativeSystem
 public import PhysicsMath.ClassicalMechanics.Newtonian.Energy
 public import PhysicsMath.ClassicalMechanics.Newtonian.Examples.FreeParticle
 public import PhysicsMath.ClassicalMechanics.Newtonian.Motion
+public import PhysicsMath.ContinuumMechanics.Foundations.Basic
+public import PhysicsMath.ContinuumMechanics.Foundations.Equations
+public import PhysicsMath.ContinuumMechanics.Foundations.Postulates
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.Basic
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.Classification
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.Examples.Independence
@@ -46,11 +49,12 @@ public import PhysicsMath.Electromagnetism.Maxwell.Examples.PlaneWave
 public import PhysicsMath.Electromagnetism.Maxwell.FieldEquations
 public import PhysicsMath.Electromagnetism.Maxwell.FirstVariation
 public import PhysicsMath.Electromagnetism.Maxwell.Gauge
-public import PhysicsMath.Electromagnetism.Maxwell.PartialDeriv
 public import PhysicsMath.Electromagnetism.Maxwell.Postulates
 public import PhysicsMath.Electromagnetism.Maxwell.StationaryAction
 public import PhysicsMath.Electromagnetism.Maxwell.ThreeVector
 public import PhysicsMath.Electromagnetism.Maxwell.Wave
+public import PhysicsMath.Mathematics.IntegrationByParts
+public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.QuantumMechanics.Composite.Basic
 public import PhysicsMath.QuantumMechanics.Composite.Examples.BellState
 public import PhysicsMath.QuantumMechanics.Composite.Measurement

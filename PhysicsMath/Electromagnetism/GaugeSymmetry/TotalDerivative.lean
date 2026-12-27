@@ -33,7 +33,8 @@ open scoped ContDiff
 
 namespace PhysicsMath.Electromagnetism.GaugeSymmetry
 
-open Maxwell (Potential partialDeriv)
+open Maxwell (Potential)
+open Mathematics (partialDeriv)
 
 variable {A a : Potential}
 
@@ -98,7 +99,7 @@ theorem contDiff_chernSimonsCurrent (hA : ContDiff ℝ 2 A) (μ : Fin 4) :
     ContDiff ℝ 1 fun x => chernSimonsCurrent A x μ := by
   have h : ∀ ν, ContDiff ℝ 2 fun x => A x ν := contDiff_pi.1 hA
   exact ContDiff.sum fun p _ => contDiff_const.mul
-    (((h (p 1)).of_le one_le_two).mul (Maxwell.contDiff_partialDeriv (n := 1) (h (p 3))))
+    (((h (p 1)).of_le one_le_two).mul (Mathematics.contDiff_partialDeriv (n := 1) (h (p 3))))
 
 /-- **`ε^μνρσ F_μν F_ρσ` is a total derivative**: it equals `4 ∂_μ (ε^μνρσ A_ν ∂_ρ A_σ)` for a
 `C²` potential. -/
@@ -109,7 +110,7 @@ theorem pseudoscalarAlong_eq_sum_partialDeriv (hA : ContDiff ℝ 2 A) (x : FourV
   have hA1 : ∀ ν, DifferentiableAt ℝ (fun y => A y ν) x := fun ν =>
     (h ν).differentiable two_ne_zero x
   have hdA : ∀ ρ ν, DifferentiableAt ℝ (partialDeriv ρ fun y => A y ν) x := fun ρ ν =>
-    (Maxwell.contDiff_partialDeriv (n := 1) (h ν)).differentiable one_ne_zero x
+    (Mathematics.contDiff_partialDeriv (n := 1) (h ν)).differentiable one_ne_zero x
   -- the product rule for one term of `K^μ`
   have hterm : ∀ (μ : Fin 4) (p : Equiv.Perm (Fin 4)),
       partialDeriv μ (fun y => ((Equiv.Perm.sign p : ℤ) : ℝ)
@@ -120,9 +121,9 @@ theorem pseudoscalarAlong_eq_sum_partialDeriv (hA : ContDiff ℝ 2 A) (x : FourV
           + ((Equiv.Perm.sign p : ℤ) : ℝ)
             * (A x (p 1) * partialDeriv μ (partialDeriv (p 2) fun y => A y (p 3)) x) := by
     intro μ p
-    rw [Maxwell.partialDeriv_const_mul _ ((hA1 _).fun_mul (hdA _ _))]
-    rw [Maxwell.partialDeriv, fderiv_fun_mul (hA1 (p 1)) (hdA (p 2) (p 3))]
-    simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul, Maxwell.partialDeriv]
+    rw [Mathematics.partialDeriv_const_mul _ ((hA1 _).fun_mul (hdA _ _))]
+    rw [Mathematics.partialDeriv, fderiv_fun_mul (hA1 (p 1)) (hdA (p 2) (p 3))]
+    simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul, Mathematics.partialDeriv]
     ring
   have hdiv : ∑ μ, partialDeriv μ (fun y => chernSimonsCurrent A y μ) x
       = (∑ p : Equiv.Perm (Fin 4), ((Equiv.Perm.sign p : ℤ) : ℝ)
@@ -134,7 +135,7 @@ theorem pseudoscalarAlong_eq_sum_partialDeriv (hA : ContDiff ℝ 2 A) (x : FourV
       ← Finset.sum_fiberwise Finset.univ (fun p : Equiv.Perm (Fin 4) => p 0)]
     refine Finset.sum_congr rfl fun μ _ => ?_
     unfold chernSimonsCurrent
-    rw [Maxwell.partialDeriv_sum fun p _ => ((hA1 _).fun_mul (hdA _ _)).const_mul _]
+    rw [Mathematics.partialDeriv_sum fun p _ => ((hA1 _).fun_mul (hdA _ _)).const_mul _]
     refine Finset.sum_congr rfl fun p hp => ?_
     rw [hterm, (Finset.mem_filter.1 hp).2]
   -- the second derivatives cancel, since partial derivatives commute
@@ -149,7 +150,7 @@ theorem pseudoscalarAlong_eq_sum_partialDeriv (hA : ContDiff ℝ 2 A) (x : FourV
     have hc : ∀ p : Equiv.Perm (Fin 4),
         partialDeriv (p 2) (partialDeriv (p 0) fun y => A y (p 3)) x
           = partialDeriv (p 0) (partialDeriv (p 2) fun y => A y (p 3)) x :=
-      fun p => Maxwell.partialDeriv_comm (h _) _ _ _
+      fun p => Mathematics.partialDeriv_comm (h _) _ _ _
     simp only [hc] at hs
     linarith
   rw [hdiv, hzero, add_zero, pseudoscalarAlong, pseudoscalarInvariant_fieldStrength]
@@ -167,11 +168,11 @@ theorem hasCompactSupport_chernSimonsCurrent_sub (has : HasCompactSupport a)
     intro ρ ν
     have hν : x ∉ tsupport fun y => a y ν := fun h =>
       hmem (tsupport_comp_subset (g := fun v : Fin 4 → ℝ => v ν) rfl a h)
-    simp [Maxwell.partialDeriv, fderiv_of_notMem_tsupport ℝ hν]
+    simp [Mathematics.partialDeriv, fderiv_of_notMem_tsupport ℝ hν]
   have hsum : partialDeriv (p 2) (fun y => (A + a) y (p 3)) x
       = partialDeriv (p 2) (fun y => A y (p 3)) x := by
     simp only [Pi.add_apply]
-    rw [Maxwell.partialDeriv_add (differentiableAt_component hA _ _)
+    rw [Mathematics.partialDeriv_add (differentiableAt_component hA _ _)
       (differentiableAt_component ha _ _), hd, add_zero]
   rw [hsum, Pi.add_apply, h0, add_zero]
 
@@ -191,7 +192,7 @@ theorem exists_pseudoscalarAlong_add_sub (hA : ContDiff ℝ 2 A) (ha : ContDiff 
     pseudoscalarAlong_eq_sum_partialDeriv hA, ← mul_sub, ← Finset.sum_sub_distrib]
   congr 1
   refine Finset.sum_congr rfl fun μ _ => ?_
-  exact (Maxwell.partialDeriv_sub
+  exact (Mathematics.partialDeriv_sub
     ((contDiff_chernSimonsCurrent (hA.add ha) μ).differentiable one_ne_zero x)
     ((contDiff_chernSimonsCurrent hA μ).differentiable one_ne_zero x)).symm
 
@@ -202,8 +203,8 @@ theorem integrable_pseudoscalarAlong_add_sub (hA : ContDiff ℝ 2 A) (ha : ContD
   obtain ⟨K, hK, hKs, h⟩ := exists_pseudoscalarAlong_add_sub hA ha has
   simp only [h]
   exact (integrable_finsetSum _ fun μ _ =>
-    (Maxwell.continuous_partialDeriv (hK μ)).integrable_of_hasCompactSupport
-      (Maxwell.hasCompactSupport_partialDeriv (hKs μ))).const_mul 4
+    (Mathematics.continuous_partialDeriv (hK μ)).integrable_of_hasCompactSupport
+      (Mathematics.hasCompactSupport_partialDeriv (hKs μ))).const_mul 4
 
 /-- **The action of `ε^μνρσ F_μν F_ρσ` does not change** under a compactly supported variation. -/
 theorem integral_pseudoscalarAlong_add_sub (hA : ContDiff ℝ 2 A) (ha : ContDiff ℝ 2 a)
@@ -211,11 +212,11 @@ theorem integral_pseudoscalarAlong_add_sub (hA : ContDiff ℝ 2 A) (ha : ContDif
     ∫ x, (pseudoscalarAlong (A + a) x - pseudoscalarAlong A x) = 0 := by
   obtain ⟨K, hK, hKs, h⟩ := exists_pseudoscalarAlong_add_sub hA ha has
   have hi : ∀ μ, Integrable (partialDeriv μ (K μ)) := fun μ =>
-    (Maxwell.continuous_partialDeriv (hK μ)).integrable_of_hasCompactSupport
-      (Maxwell.hasCompactSupport_partialDeriv (hKs μ))
+    (Mathematics.continuous_partialDeriv (hK μ)).integrable_of_hasCompactSupport
+      (Mathematics.hasCompactSupport_partialDeriv (hKs μ))
   simp only [h]
   rw [integral_const_mul, integral_finsetSum _ fun μ _ => hi μ]
-  simp only [Maxwell.integral_partialDeriv_eq_zero (hK _) (hKs _), Finset.sum_const_zero,
+  simp only [Mathematics.integral_partialDeriv_eq_zero (hK _) (hKs _), Finset.sum_const_zero,
     mul_zero]
 
 end PhysicsMath.Electromagnetism.GaugeSymmetry

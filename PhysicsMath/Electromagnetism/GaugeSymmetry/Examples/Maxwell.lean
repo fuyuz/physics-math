@@ -34,7 +34,7 @@ theorem isStationary_maxwellDensity_zero : IsStationary maxwellDensity 0 := by
     (Maxwell.SolvesMaxwell.isStationary ⟨contDiff_const, fun x ν => ?_⟩)
   have h : ∀ μ : Fin 4, (fun y => Maxwell.fieldStrengthUp 0 y μ ν) = fun _ => 0 := fun μ => by
     funext y
-    simp [Maxwell.fieldStrengthUp, Maxwell.fieldStrength, Maxwell.partialDeriv]
+    simp [Maxwell.fieldStrengthUp, Maxwell.fieldStrength, Mathematics.partialDeriv]
   simp [h]
 
 /-- The potential `φ = x²` does not make the action of the Maxwell density stationary. -/

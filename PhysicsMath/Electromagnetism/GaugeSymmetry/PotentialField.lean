@@ -27,7 +27,8 @@ open PhysicsMath.SpaceTime.Minkowski
 
 namespace PhysicsMath.Electromagnetism.GaugeSymmetry
 
-open Maxwell (Potential partialDeriv)
+open Maxwell (Potential)
+open Mathematics (partialDeriv)
 
 /-- The first derivatives `d μ ν = ∂_μ A_ν` of the potential field `A` at the event `x`. -/
 noncomputable def potentialDeriv (A : Potential) (x : FourVector) : Matrix (Fin 4) (Fin 4) ℝ :=

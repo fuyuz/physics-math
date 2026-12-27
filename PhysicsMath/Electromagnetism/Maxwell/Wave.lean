@@ -25,7 +25,7 @@ speed `1`, the speed of light in these units.
 
 @[expose] public section
 
-open PhysicsMath.SpaceTime.Minkowski
+open PhysicsMath.Mathematics PhysicsMath.SpaceTime.Minkowski
 open scoped ContDiff
 
 namespace PhysicsMath.Electromagnetism.Maxwell

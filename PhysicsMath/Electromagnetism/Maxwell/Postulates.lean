@@ -37,7 +37,7 @@ that carry it is not described.
 
 @[expose] public section
 
-open MeasureTheory PhysicsMath.SpaceTime.Minkowski
+open MeasureTheory PhysicsMath.Mathematics PhysicsMath.SpaceTime.Minkowski
 open scoped ContDiff
 
 namespace PhysicsMath.Electromagnetism.Maxwell

@@ -1,8 +1,5 @@
 module
 
-public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
-public import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
-public import Mathlib.MeasureTheory.Measure.OpenPos
 public import PhysicsMath.Electromagnetism.Maxwell.FieldEquations
 public import PhysicsMath.Electromagnetism.Maxwell.FirstVariation
 
@@ -23,39 +20,12 @@ public import PhysicsMath.Electromagnetism.Maxwell.FirstVariation
 
 @[expose] public section
 
-open MeasureTheory PhysicsMath.SpaceTime.Minkowski
+open MeasureTheory PhysicsMath.Mathematics PhysicsMath.SpaceTime.Minkowski
 open scoped ContDiff
 
 namespace PhysicsMath.Electromagnetism.Maxwell
 
 variable {A a : Potential} {J : Current}
-
-/-- **Fundamental lemma of the calculus of variations** on spacetime: a continuous function `g` is
-zero if `∫ φ g = 0` for every smooth compactly supported `φ`. -/
-theorem eq_zero_of_integral_mul_eq_zero {g : FourVector → ℝ} (hg : Continuous g)
-    (h : ∀ φ : FourVector → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → ∫ x, φ x * g x = 0)
-    (x : FourVector) : g x = 0 := by
-  have hae : ∀ᵐ y ∂volume, g y = 0 :=
-    ae_eq_zero_of_integral_contDiff_smul_eq_zero hg.locallyIntegrable
-      fun φ hφ hφs => by simpa only [smul_eq_mul] using h φ hφ hφs
-  exact congrFun (Measure.eq_of_ae_eq (g := fun _ => 0) hae hg continuous_const) x
-
-/-- Integration by parts on spacetime: `∫ f ∂_μ g = -∫ (∂_μ f) g` for `C¹` functions `f` and `g`,
-if `g` has compact support. -/
-theorem integral_mul_partialDeriv {f g : FourVector → ℝ} (hf : ContDiff ℝ 1 f)
-    (hg : ContDiff ℝ 1 g) (hgs : HasCompactSupport g) (μ : Fin 4) :
-    ∫ x, f x * partialDeriv μ g x = -∫ x, partialDeriv μ f x * g x :=
-  integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
-    (integrable_mul_of_hasCompactSupport (continuous_partialDeriv hf) hg.continuous hgs)
-    (integrable_mul_of_hasCompactSupport hf.continuous (continuous_partialDeriv hg)
-      (hasCompactSupport_partialDeriv hgs))
-    (integrable_mul_of_hasCompactSupport hf.continuous hg.continuous hgs)
-    (fun x _ => hf.differentiable one_ne_zero x) (fun x _ => hg.differentiable one_ne_zero x)
-
-/-- The integral of a total derivative `∂_μ g` of a compactly supported `C¹` function is zero. -/
-theorem integral_partialDeriv_eq_zero {g : FourVector → ℝ} (hg : ContDiff ℝ 1 g)
-    (hgs : HasCompactSupport g) (μ : Fin 4) : ∫ x, partialDeriv μ g x = 0 := by
-  simpa using integral_mul_partialDeriv (f := fun _ => 1) contDiff_const hg hgs μ
 
 /-- Contracting with the antisymmetric `F^μν` turns `-½ F^μν (∂_μ a_ν - ∂_ν a_μ)` into
 `-F^μν ∂_μ a_ν`. -/

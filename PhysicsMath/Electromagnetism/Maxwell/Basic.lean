@@ -1,6 +1,7 @@
 module
 
-public import PhysicsMath.Electromagnetism.Maxwell.PartialDeriv
+public import PhysicsMath.Mathematics.PartialDeriv
+public import PhysicsMath.SpaceTime.Minkowski.Basic
 
 /-!
 # The electromagnetic potential and field strength
@@ -32,7 +33,7 @@ Definitions only; nothing is assumed about nature here.
 
 @[expose] public section
 
-open PhysicsMath.SpaceTime.Minkowski
+open PhysicsMath.Mathematics PhysicsMath.SpaceTime.Minkowski
 open scoped ContDiff
 
 namespace PhysicsMath.Electromagnetism.Maxwell

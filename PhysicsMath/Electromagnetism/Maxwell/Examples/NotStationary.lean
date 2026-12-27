@@ -16,7 +16,7 @@ smooth potential.
 
 @[expose] public section
 
-open PhysicsMath.SpaceTime.Minkowski
+open PhysicsMath.Mathematics PhysicsMath.SpaceTime.Minkowski
 open scoped ContDiff
 
 namespace PhysicsMath.Electromagnetism.Maxwell

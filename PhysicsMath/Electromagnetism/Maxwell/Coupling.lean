@@ -24,7 +24,7 @@ changes by `∫ J^μ ∂_μ χ d⁴x`. This file shows that it is unchanged for 
 
 @[expose] public section
 
-open MeasureTheory PhysicsMath.SpaceTime.Minkowski
+open MeasureTheory PhysicsMath.Mathematics PhysicsMath.SpaceTime.Minkowski
 open scoped ContDiff
 
 namespace PhysicsMath.Electromagnetism.Maxwell

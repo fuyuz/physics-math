@@ -5,7 +5,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.Postulates
-public import PhysicsMath.Electromagnetism.Maxwell.PartialDeriv
+public import PhysicsMath.Mathematics.PartialDeriv
 
 /-!
 # Gauge transformations and the field strength
@@ -15,7 +15,7 @@ A gauge transformation `A_μ → A_μ + ∂_μ χ` changes the values at a point
 matrix, which justifies the pointwise form of `GaugeInvariance`, and that gauge symmetry means that
 the density depends only on the field strength.
 
-The partial derivative `∂_μ` is `Maxwell.partialDeriv`.
+The partial derivative `∂_μ` is `Mathematics.partialDeriv`.
 
 ## Main results
 - `partialDeriv_gaugeTransform`: `A_μ → A_μ + ∂_μ χ` adds the Hessian of `χ` to `∂_μ A_ν`
@@ -33,7 +33,7 @@ open scoped Matrix ContDiff
 
 namespace PhysicsMath.Electromagnetism.GaugeSymmetry
 
-open Maxwell (partialDeriv partialDeriv_comm partialDeriv_add)
+open Mathematics (partialDeriv partialDeriv_comm partialDeriv_add)
 
 /-- The Hessian `∂_μ ∂_ν χ` of a smooth function is symmetric. -/
 theorem isSymm_hessian {χ : (Fin 4 → ℝ) → ℝ} (hχ : ContDiff ℝ 2 χ) (x : Fin 4 → ℝ) :
@@ -61,7 +61,7 @@ theorem exists_contDiff_gradient_hessian (x g : Fin 4 → ℝ) {s : Matrix (Fin 
       refine (HasFDerivAt.fun_sum fun μ _ => (hP μ y).const_mul (g μ)).add
         (HasFDerivAt.const_mul (HasFDerivAt.fun_sum fun μ _ =>
           HasFDerivAt.fun_sum fun ρ _ => ((hP μ y).mul (hP ρ y)).const_mul (s μ ρ)) (1 / 2))
-    unfold Maxwell.partialDeriv
+    unfold Mathematics.partialDeriv
     rw [h.fderiv]
     fin_cases ν <;>
     · simp [P, Fin.sum_univ_four, hsymm 0 1, hsymm 0 2, hsymm 0 3, hsymm 1 2, hsymm 1 3,
@@ -78,7 +78,7 @@ theorem exists_contDiff_gradient_hessian (x g : Fin 4 → ℝ) {s : Matrix (Fin 
       rw [show partialDeriv ν χ = fun y => g ν + ∑ ρ, s ν ρ * (y ρ - x ρ) from
         funext (hfirst ν)]
       exact (HasFDerivAt.fun_sum fun ρ _ => (hP ρ x).const_mul (s ν ρ)).const_add (g ν)
-    rw [Maxwell.partialDeriv, h.fderiv, ← hsymm μ ν]
+    rw [Mathematics.partialDeriv, h.fderiv, ← hsymm μ ν]
     fin_cases μ <;> simp [P, Fin.sum_univ_four]
 
 /-- The gauge transformation `A_ν → A_ν + ∂_ν χ` of a differentiable potential field adds the

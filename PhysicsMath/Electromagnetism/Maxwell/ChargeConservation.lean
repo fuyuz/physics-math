@@ -23,7 +23,7 @@ A potential can make the action stationary only if the current is conserved: a v
 
 @[expose] public section
 
-open MeasureTheory PhysicsMath.SpaceTime.Minkowski
+open MeasureTheory PhysicsMath.Mathematics PhysicsMath.SpaceTime.Minkowski
 open scoped ContDiff
 
 namespace PhysicsMath.Electromagnetism.Maxwell

@@ -3,8 +3,8 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Pow
-public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import PhysicsMath.Electromagnetism.Maxwell.Postulates
+public import PhysicsMath.Mathematics.IntegrationByParts
 
 /-!
 # The first variation of the action
@@ -23,7 +23,7 @@ differentiation under the integral sign is needed.
 
 @[expose] public section
 
-open MeasureTheory PhysicsMath.SpaceTime.Minkowski
+open MeasureTheory PhysicsMath.Mathematics PhysicsMath.SpaceTime.Minkowski
 open scoped ContDiff
 
 namespace PhysicsMath.Electromagnetism.Maxwell
@@ -60,11 +60,6 @@ theorem lagrangianDensity_add_smul_sub (hA : Differentiable ℝ A) (ha : Differe
     fieldStrength_add_smul hA ha, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
     Fin.sum_univ_four]
   ring
-
-/-- A continuous function times a compactly supported continuous function is integrable. -/
-theorem integrable_mul_of_hasCompactSupport {f g : FourVector → ℝ} (hf : Continuous f)
-    (hg : Continuous g) (hgs : HasCompactSupport g) : Integrable fun x => f x * g x :=
-  (hf.mul hg).integrable_of_hasCompactSupport hgs.mul_left
 
 theorem hasCompactSupport_fieldStrength (ha : HasCompactSupport a) (μ ν : Fin 4) :
     HasCompactSupport fun x => fieldStrength a x μ ν := by

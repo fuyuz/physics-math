@@ -33,7 +33,7 @@ Spatial vectors are functions `Fin 3 → ℝ`, the index `i` standing for the sp
 
 @[expose] public section
 
-open PhysicsMath.SpaceTime.Minkowski
+open PhysicsMath.Mathematics PhysicsMath.SpaceTime.Minkowski
 open scoped ContDiff
 
 namespace PhysicsMath.Electromagnetism.Maxwell
