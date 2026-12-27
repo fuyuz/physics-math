@@ -61,6 +61,20 @@ theorem fderiv_apply_eq_partial (f : ℝ × ℝ → ℝ) (x v : ℝ × ℝ) :
   rw [map_add, map_smul, map_smul]
   rfl
 
+/-- The first partial derivative is the derivative in the first coordinate with the second one
+held fixed. -/
+theorem partialFst_eq_of_hasDerivAt {d : ℝ} (hf : DifferentiableAt ℝ f x)
+    (hd : HasDerivAt (fun t => f (t, x.2)) d x.1) : partialFst f x = d :=
+  (hf.hasFDerivAt.comp_hasDerivAt x.1
+    ((hasDerivAt_id x.1).prodMk (hasDerivAt_const x.1 x.2))).unique hd
+
+/-- The second partial derivative is the derivative in the second coordinate with the first one
+held fixed. -/
+theorem partialSnd_eq_of_hasDerivAt {d : ℝ} (hf : DifferentiableAt ℝ f x)
+    (hd : HasDerivAt (fun v => f (x.1, v)) d x.2) : partialSnd f x = d :=
+  (hf.hasFDerivAt.comp_hasDerivAt x.2
+    ((hasDerivAt_const x.2 x.1).prodMk (hasDerivAt_id x.2))).unique hd
+
 theorem jacobian_swap (f g : ℝ × ℝ → ℝ) (x : ℝ × ℝ) : jacobian g f x = -jacobian f g x := by
   simp only [jacobian]; ring
 
