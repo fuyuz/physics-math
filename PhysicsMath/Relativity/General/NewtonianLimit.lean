@@ -35,7 +35,8 @@ does not.
 - The source is dust at rest: `T_00 = ρ c²` to first order, all other components zero.
 
 ## Main results
-- `IsGeodesic.deriv_deriv_eq_coordinateAcceleration`: the geodesic equation in terms of the coordinate time
+- `IsGeodesic.deriv_deriv_eq_coordinateAcceleration`: the geodesic equation in terms of the
+  coordinate time
 - `coordinateAcceleration_staticMetric`, `hasDerivAt_coordinateAcceleration`: Newton's law
 - `hasDerivAt_einstein_staticMetric`: the linearized Einstein tensor
 - `firstOrder_einsteinEquation_iff`, `firstOrder_einsteinEquation_iff_poisson`: Poisson's equation

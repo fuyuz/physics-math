@@ -33,13 +33,6 @@ namespace PhysicsMath.Relativity.General
 
 variable {n : ℕ} {g : ChartMetric n} {x : ℝ → Fin n → ℝ} {y v e : Fin n → ℝ}
 
-/-- A derivative is the sum of the partial derivatives times the components. -/
-theorem fderiv_apply_eq_sum (f : (Fin n → ℝ) → ℝ) (y e : Fin n → ℝ) :
-    fderiv ℝ f y e = ∑ c, e c * partialDeriv c f y := by
-  conv_lhs => rw [pi_eq_sum_univ' e]
-  rw [map_sum]
-  exact Finset.sum_congr rfl fun c _ => by rw [map_smul, smul_eq_mul, partialDeriv]
-
 /-- The momentum conjugate to `x^μ` is `g_μν u^ν`. -/
 theorem momentum_freeFall (hy : y ∈ g.domain) (t : ℝ) :
     (freeFallLagrangian g).momentum t y v e = (g.toFun y *ᵥ v) ⬝ᵥ e := by

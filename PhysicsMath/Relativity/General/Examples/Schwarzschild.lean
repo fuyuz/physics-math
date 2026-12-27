@@ -68,8 +68,10 @@ theorem contDiffOn_schwarzschildDiagonal (hrs : 0 ≤ rs) (a : Fin 4) :
     ContDiffOn ℝ ∞ (schwarzschildDiagonal rs a) (schwarzschildDomain rs) := by
   intro y hy
   obtain ⟨h1, -, h3, -⟩ := facts hrs hy
-  have hr : ContDiffAt ℝ ∞ (fun z : Fin 4 → ℝ => z 1) y := (contDiff_apply ℝ (fun _ : Fin 4 => ℝ) 1).contDiffAt
-  have hθ : ContDiffAt ℝ ∞ (fun z : Fin 4 → ℝ => z 2) y := (contDiff_apply ℝ (fun _ : Fin 4 => ℝ) 2).contDiffAt
+  have hr : ContDiffAt ℝ ∞ (fun z : Fin 4 → ℝ => z 1) y :=
+    (contDiff_apply ℝ (fun _ : Fin 4 => ℝ) 1).contDiffAt
+  have hθ : ContDiffAt ℝ ∞ (fun z : Fin 4 → ℝ => z 2) y :=
+    (contDiff_apply ℝ (fun _ : Fin 4 => ℝ) 2).contDiffAt
   have hf : ContDiffAt ℝ ∞ (fun z : Fin 4 → ℝ => 1 - rs / z 1) y :=
     contDiffAt_const.sub (contDiffAt_const.div hr h1)
   refine ContDiffAt.contDiffWithinAt ?_
@@ -91,7 +93,8 @@ theorem schwarzschildDiagonal_ne_zero (hrs : 0 ≤ rs) (hy : y ∈ schwarzschild
 /-- The **Schwarzschild metric** with the Schwarzschild radius `r_s ≥ 0`. -/
 noncomputable def schwarzschildMetric (rs : ℝ) (hrs : 0 ≤ rs) : ChartMetric 4 :=
   ChartMetric.ofDiagonal (schwarzschildDomain rs) (isOpen_schwarzschildDomain rs)
-    (schwarzschildDiagonal rs) (contDiffOn_schwarzschildDiagonal hrs) (fun _ hy => schwarzschildDiagonal_ne_zero hrs hy)
+    (schwarzschildDiagonal rs) (contDiffOn_schwarzschildDiagonal hrs)
+    (fun _ hy => schwarzschildDiagonal_ne_zero hrs hy)
 
 /-- The partial derivative of a function of a single coordinate. -/
 private theorem partialDeriv_comp_coord {F : ℝ → ℝ} {F' : ℝ} {k : Fin 4}

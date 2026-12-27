@@ -21,6 +21,7 @@ matrix-valued functions, entry by entry. Pure analysis; no physical assumption i
 
 ## Main results
 - `partialDeriv_comm_of_contDiffAt`: partial derivatives commute
+- `fderiv_apply_eq_sum`: a derivative in terms of the partial derivatives
 - `partialDeriv_comp`: the chain rule
 - `matrixDeriv_mul`, `vecDeriv_mulVec`: the product rules
 - `SmoothMatrixAt.inv`: the inverse of a smooth invertible matrix field is smooth
@@ -67,6 +68,13 @@ theorem partialDeriv_comm_of_contDiffAt {f : (Fin d → ℝ) → ℝ} (hf : Cont
   rw [h, h]
   have h2 : ContDiffAt ℝ 2 f x := hf.of_le (WithTop.coe_le_coe.2 le_top)
   exact h2.isSymmSndFDerivAt (by simp) _ _
+
+/-- A derivative is the sum of the partial derivatives times the components. -/
+theorem fderiv_apply_eq_sum (f : (Fin d → ℝ) → ℝ) (y e : Fin d → ℝ) :
+    fderiv ℝ f y e = ∑ c, e c * partialDeriv c f y := by
+  conv_lhs => rw [pi_eq_sum_univ' e]
+  rw [map_sum]
+  exact Finset.sum_congr rfl fun c _ => by rw [map_smul, smul_eq_mul, partialDeriv]
 
 /-- **Chain rule**: `∂_i (f ∘ φ) = ∑_e (∂_i φ^e) (∂_e f) ∘ φ`. -/
 theorem partialDeriv_comp {f : (Fin p → ℝ) → ℝ} {φ : (Fin d → ℝ) → (Fin p → ℝ)}
