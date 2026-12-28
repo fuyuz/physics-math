@@ -1,7 +1,9 @@
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Star
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
+public import PhysicsMath.Mathematics.OperatorSemigroup
 
 /-!
 # Two facts about positive operators
@@ -12,12 +14,16 @@ Pure linear algebra; no physical assumption is used.
 - `isClosed_isPositive`: the positive operators form a closed set
 - `exists_sum_rankOne_of_isPositive`: a positive operator that vanishes on a vector `w ≠ 0` is a
   sum of fewer than `dim E` operators `|v⟩⟨v|` with `v ⊥ w`
+- `exists_eq_compression_add`: a self-adjoint operator is its compression to `Ω^⊥` plus
+  `|x⟩⟨Ω| + |Ω⟩⟨x|`
+- `isPositive_compression_of_hasDerivWithinAt`: the derivative of a family of positive operators
+  that starts at `|Ω⟩⟨Ω|` is positive on `Ω^⊥`
 -/
 
 @[expose] public section
 
-open InnerProductSpace
-open scoped ComplexOrder
+open InnerProductSpace Set
+open scoped ComplexOrder InnerProductSpace
 
 namespace PhysicsMath.Mathematics
 
@@ -90,5 +96,96 @@ theorem exists_sum_rankOne_of_isPositive [FiniteDimensional ℂ E] {A : E →L[�
     refine Finset.sum_subset (Finset.filter_subset _ _) fun i _ hi => ?_
     have h : μ i = 0 := by simpa using hi
     simp [hv, h]
+
+/-- The projection onto the orthogonal complement of the vector `Ω ≠ 0`. -/
+noncomputable def complementProjection (Ω : E) : E →L[ℂ] E :=
+  1 - rankOne ℂ ((‖Ω‖ : ℂ)⁻¹ • Ω) ((‖Ω‖ : ℂ)⁻¹ • Ω)
+
+theorem complementProjection_apply_of_inner_eq_zero {Ω w : E} (h : ⟪Ω, w⟫_ℂ = 0) :
+    complementProjection Ω w = w := by
+  simp [complementProjection, rankOne_apply, h]
+
+private theorem smul_rankOne_normalized {Ω : E} (hΩ : Ω ≠ 0) (w : E) :
+    rankOne ℂ ((‖Ω‖ : ℂ)⁻¹ • Ω) ((‖Ω‖ : ℂ)⁻¹ • Ω) w = (⟪Ω, w⟫_ℂ / (‖Ω‖ : ℂ) ^ 2) • Ω := by
+  have hn : (‖Ω‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hΩ)
+  rw [rankOne_apply, inner_smul_left, map_inv₀, Complex.conj_ofReal, smul_smul]
+  congr 1
+  field_simp
+
+theorem inner_complementProjection {Ω : E} (hΩ : Ω ≠ 0) (w : E) :
+    ⟪Ω, complementProjection Ω w⟫_ℂ = 0 := by
+  have hn : (‖Ω‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hΩ)
+  rw [complementProjection, _root_.sub_apply, one_apply_eq_self, smul_rankOne_normalized hΩ,
+    inner_sub_right, inner_smul_right, inner_self_eq_norm_sq_to_K]
+  simp only [Complex.coe_algebraMap]
+  field_simp
+  ring
+
+theorem complementProjection_self {Ω : E} (hΩ : Ω ≠ 0) : complementProjection Ω Ω = 0 := by
+  have hn : (‖Ω‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hΩ)
+  rw [complementProjection, _root_.sub_apply, one_apply_eq_self, smul_rankOne_normalized hΩ,
+    inner_self_eq_norm_sq_to_K]
+  simp only [Complex.coe_algebraMap]
+  rw [div_self (pow_ne_zero 2 hn), one_smul, sub_self]
+
+theorem isSelfAdjoint_complementProjection [CompleteSpace E] (Ω : E) :
+    IsSelfAdjoint (complementProjection Ω) :=
+  (IsSelfAdjoint.one _).sub (isPositive_rankOne_self _).isSelfAdjoint
+
+/-- A self-adjoint operator is its compression to the complement of `Ω` plus `|x⟩⟨Ω| + |Ω⟩⟨x|`
+for some vector `x`. -/
+theorem exists_eq_compression_add [CompleteSpace E] {C : E →L[ℂ] E} (hC : IsSelfAdjoint C)
+    (Ω : E) : ∃ x : E, C = complementProjection Ω * C * complementProjection Ω
+      + rankOne ℂ x Ω + rankOne ℂ Ω x := by
+  set n : ℂ := (‖Ω‖ : ℂ)⁻¹ with hn
+  set w := n • Ω with hw
+  have hCs : ∀ a b, ⟪C a, b⟫_ℂ = ⟪a, C b⟫_ℂ := hC.isSymmetric
+  have hreal : (starRingEnd ℂ) ⟪w, C w⟫_ℂ = ⟪w, C w⟫_ℂ := by
+    rw [inner_conj_symm, hCs]
+  have hconj : (starRingEnd ℂ) n = n := by rw [hn, map_inv₀, Complex.conj_ofReal]
+  set x := C w - (⟪w, C w⟫_ℂ / 2) • w with hx
+  refine ⟨n • x, ContinuousLinearMap.ext fun y => ?_⟩
+  have h1 : rankOne ℂ (n • x) Ω y = rankOne ℂ x w y := by
+    simp only [hw, rankOne_apply, inner_smul_left, hconj, smul_smul, mul_comm n]
+  have h2 : rankOne ℂ Ω (n • x) y = rankOne ℂ w x y := by
+    simp only [hw, rankOne_apply, inner_smul_left, hconj, smul_smul, mul_comm n]
+  have hP : complementProjection Ω = 1 - rankOne ℂ w w := rfl
+  simp only [_root_.add_apply, h1, h2]
+  clear_value x
+  simp only [hP, mul_apply_eq_comp, _root_.sub_apply, one_apply_eq_self, rankOne_apply, map_sub,
+    map_smul]
+  rw [hx]
+  simp only [inner_sub_left, inner_smul_left, map_div₀, hreal, map_ofNat, hCs]
+  module
+
+/-- Let `C t` be positive for `t ≥ 0` with `C 0 = |Ω⟩⟨Ω|`. Then its derivative at `0` is
+self-adjoint and positive on the orthogonal complement of `Ω`. -/
+theorem isPositive_compression_of_hasDerivWithinAt [CompleteSpace E] {C : ℝ → E →L[ℂ] E}
+    {C' : E →L[ℂ] E} (hd : HasDerivWithinAt C C' (Ici 0) 0) (hpos : ∀ t, 0 ≤ t → (C t).IsPositive)
+    {Ω : E} (hΩ : Ω ≠ 0) (h0 : C 0 = rankOne ℂ Ω Ω) :
+    IsSelfAdjoint C'
+      ∧ (complementProjection Ω * C' * complementProjection Ω).IsPositive
+      ∧ (complementProjection Ω * C' * complementProjection Ω) Ω = 0 := by
+  have hsa : IsSelfAdjoint C' :=
+    (uniqueDiffWithinAt_Ici (0 : ℝ)).eq_deriv _ hd.star
+      (hd.congr (fun t ht => (hpos t ht).isSelfAdjoint.star_eq)
+        (hpos 0 le_rfl).isSelfAdjoint.star_eq)
+  have hcond : ∀ w, ⟪Ω, w⟫_ℂ = 0 → 0 ≤ (⟪w, C' w⟫_ℂ).re := fun w hw => by
+    let e : (E →L[ℂ] E) →L[ℂ] ℂ := (innerSL ℂ w).comp (ContinuousLinearMap.apply ℂ _ w)
+    have hg := (Complex.reCLM.comp (e.restrictScalars ℝ)).hasFDerivAt.comp_hasDerivWithinAt
+      (0 : ℝ) hd
+    refine le_deriv_of_nonneg_on_Ici hg ?_ fun t ht => (hpos t ht).re_inner_nonneg_right w
+    have hw' : ⟪w, Ω⟫_ℂ = 0 := inner_eq_zero_symm.mp hw
+    change (⟪w, C 0 w⟫_ℂ).re = 0
+    rw [h0, rankOne_apply, inner_smul_right, hw', mul_zero, Complex.zero_re]
+  have hPsa := isSelfAdjoint_complementProjection Ω
+  have hAsa : IsSelfAdjoint (complementProjection Ω * C' * complementProjection Ω) :=
+    hsa.conjugate_self hPsa
+  refine ⟨hsa, ContinuousLinearMap.isPositive_def'.mpr ⟨hAsa, fun x => ?_⟩, ?_⟩
+  · have e : ⟪(complementProjection Ω * C' * complementProjection Ω) x, x⟫_ℂ
+        = ⟪C' (complementProjection Ω x), complementProjection Ω x⟫_ℂ := hPsa.isSymmetric _ _
+    rw [ContinuousLinearMap.reApplyInnerSelf_apply, e, inner_re_symm]
+    exact hcond _ (inner_complementProjection hΩ x)
+  · rw [mul_apply_eq_comp, complementProjection_self hΩ, map_zero]
 
 end PhysicsMath.Mathematics
