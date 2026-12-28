@@ -111,7 +111,7 @@ theorem tendsto_deriv_fst (h₁ : 0 < m₁) (h₂ : 0 < m₂) (hk : k ≠ 0)
       (‖v‖ • outDirection (‖v‖⁻¹ • v) (halfAxis (reducedMass m₁ m₂) k v) (potentialSign k) b))) :=
     by
   have hrel := isStationary_relative h₁ h₂ hx
-  have hout := tendsto_deriv_atTop_of_incoming (reducedMass_pos h₁ h₂) hk hv hb hvb hrel hd
+  have hout := tendsto_deriv_atTop_of_incoming hk hv hb hvb hrel hd
   have hM : m₁ + m₂ ≠ 0 := (add_pos h₁ h₂).ne'
   have hrd : ∀ t, HasDerivAt (fun t => (x t).1 - (x t).2)
       (deriv (fun t => (x t).1 - (x t).2) t) t := fun t =>
@@ -151,7 +151,7 @@ theorem rutherford_twoBody {n : Space} {V : ℝ} (hn : ‖n‖ = 1) (h₁ : 0 < 
   have hM : m₁ + m₂ ≠ 0 := (add_pos h₁ h₂).ne'
   have hμ : m₂ / (m₁ + m₂) ≠ 0 := div_ne_zero h₂.ne' hM
   refine rutherford (m := reducedMass m₁ m₂) (hm := reducedMass_pos h₁ h₂) hn
-    (reducedMass_pos h₁ h₂) hk hV out fun b hb r hr hd => ?_
+    hk hV out fun b hb r hr hd => ?_
   set x : ℝ → Space × Space :=
     fun t => ((m₂ / (m₁ + m₂)) • r t, -(m₁ / (m₁ + m₂)) • r t) with hx
   have hrel : (fun t => (x t).1 - (x t).2) = r := by
