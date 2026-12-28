@@ -86,53 +86,66 @@ theorem supportedOn_isometryTransform (W : H →L[ℂ] K) (hW : W.adjoint ∘L W
   change W (ρ.op (W.adjoint v)) = 0
   rw [h _ h1, map_zero]
 
-/-- **An isometry does not change the relative entropy**: `D(W ρ W† ‖ W σ W†) = D(ρ ‖ σ)` if `ρ` is
-supported on `σ`. -/
+/-- `log (W σ W†) = W (log σ) W†` for an isometry `W`, also if `σ` does not have full rank, since
+`log 0 = 0`. -/
+theorem log_isometryTransform (W : H →L[ℂ] K) (hW : W.adjoint ∘L W = 1) (σ : DensityOperator H) :
+    CFC.log (isometryTransform W hW σ).op = W ∘L CFC.log σ.op ∘L W.adjoint := by
+  have hWW : ∀ x, W.adjoint (W x) = x := fun x => by
+    rw [← ContinuousLinearMap.comp_apply, hW, one_apply_eq_self]
+  have hsa := (isometryTransform W hW σ).isPositive.isSelfAdjoint
+  -- on the range of `W`, in the eigenbasis of `σ`
+  have hrange : CFC.log (isometryTransform W hW σ).op ∘L W = W ∘L CFC.log σ.op := by
+    refine ContinuousLinearMap.coe_inj.mp (σ.eigenvectorBasis.toBasis.ext fun j => ?_)
+    rw [σ.eigenvectorBasis.coe_toBasis]
+    have h1 : (isometryTransform W hW σ).op (W (σ.eigenvectorBasis j))
+        = (σ.eigenvalues j : ℂ) • W (σ.eigenvectorBasis j) := by
+      change W (σ.op (W.adjoint (W (σ.eigenvectorBasis j)))) = _
+      rw [hWW, σ.op_apply_eigenvectorBasis, map_smul]
+    change CFC.log (isometryTransform W hW σ).op (W (σ.eigenvectorBasis j))
+      = W (CFC.log σ.op (σ.eigenvectorBasis j))
+    unfold CFC.log
+    rw [cfc_apply_eigenvector hsa h1,
+      cfc_apply_eigenvector σ.isPositive.isSelfAdjoint (σ.op_apply_eigenvectorBasis j), map_smul]
+  refine ContinuousLinearMap.ext fun v => ?_
+  -- and it vanishes on the orthogonal complement of the range
+  have h0 : (isometryTransform W hW σ).op (v - W (W.adjoint v))
+      = ((0 : ℝ) : ℂ) • (v - W (W.adjoint v)) := by
+    change W (σ.op (W.adjoint (v - W (W.adjoint v)))) = _
+    rw [map_sub W.adjoint, hWW, sub_self, map_zero, map_zero, Complex.ofReal_zero, zero_smul]
+  have h1 := cfc_apply_eigenvector hsa h0 Real.log
+  unfold CFC.log at hrange ⊢
+  rw [Real.log_zero, Complex.ofReal_zero, zero_smul, map_sub, sub_eq_zero] at h1
+  exact h1.trans (DFunLike.congr_fun hrange (W.adjoint v))
+
+/-- `Tr (W ρ W† log (W σ W†)) = Tr (ρ log σ)` for an isometry `W`. -/
+theorem tr_isometryTransform_mul_log (W : H →L[ℂ] K) (hW : W.adjoint ∘L W = 1)
+    (ρ σ : DensityOperator H) :
+    tr ((isometryTransform W hW ρ).op * CFC.log (isometryTransform W hW σ).op)
+      = tr (ρ.op * CFC.log σ.op) := by
+  have h : W.adjoint ∘L CFC.log (isometryTransform W hW σ).op ∘L W = CFC.log σ.op := by
+    rw [log_isometryTransform]
+    refine ContinuousLinearMap.ext fun x => ?_
+    have hWW : ∀ x, W.adjoint (W x) = x := fun x => by
+      rw [← ContinuousLinearMap.comp_apply, hW, one_apply_eq_self]
+    simp only [ContinuousLinearMap.comp_apply, hWW]
+  rw [← h]
+  have h2 := tr_adjoint_conj_mul W (CFC.log (isometryTransform W hW σ).op) ρ.op
+  rw [tr_mul_comm ρ.op, h2, tr_mul_comm]
+  rfl
+
+/-- **An isometry does not change the entropy.** -/
+theorem vonNeumannEntropy_isometryTransform (W : H →L[ℂ] K) (hW : W.adjoint ∘L W = 1)
+    (ρ : DensityOperator H) :
+    vonNeumannEntropy (isometryTransform W hW ρ) = vonNeumannEntropy ρ := by
+  rw [vonNeumannEntropy_eq_tr, vonNeumannEntropy_eq_tr, tr_isometryTransform_mul_log]
+
+/-- **An isometry does not change the relative entropy**: `D(W ρ W† ‖ W σ W†) = D(ρ ‖ σ)`. -/
 theorem relativeEntropy_isometryTransform (W : H →L[ℂ] K) (hW : W.adjoint ∘L W = 1)
-    {ρ σ : DensityOperator H} (h : SupportedOn ρ σ) :
+    (ρ σ : DensityOperator H) :
     relativeEntropy (isometryTransform W hW ρ) (isometryTransform W hW σ)
       = relativeEntropy ρ σ := by
-  set b := stdOrthonormalBasis ℂ H
-  set a : State H := ⟨b ⟨0, finrank_pos_of_densityOperator ρ⟩, b.norm_eq_one _⟩ with ha
-  have hnorm : ∀ x, ‖W x‖ = ‖x‖ := (ContinuousLinearMap.norm_map_iff_adjoint_comp_self W).mpr hW
-  set e : State K := ⟨W a.vec, by rw [hnorm, a.norm_vec]⟩ with he
-  set V : H →L[ℂ] H ⊗[ℂ] K := tmulLeft a.vec ∘L W with hV
-  have hViso : V.adjoint ∘L V = 1 := by
-    refine (ContinuousLinearMap.norm_map_iff_adjoint_comp_self V).mp fun x => ?_
-    change ‖a.vec ⊗ₜ[ℂ] W x‖ = ‖x‖
-    rw [TensorProduct.norm_tmul, a.norm_vec, one_mul, hnorm]
-  obtain ⟨U, hU⟩ := exists_unitary_of_isometry V hViso e
-  -- `U (τ ⊗ |e⟩⟨e|) U† = |a⟩⟨a| ⊗ W τ W†`
-  have key : ∀ τ : DensityOperator H,
-      unitaryTransform (Unitary.linearIsometryEquiv U) (tprod τ (ofState e))
-        = tprod (ofState a) (isometryTransform W hW τ) := fun τ => by
-    rw [← conjUnitary_eq_unitaryTransform]
-    refine DensityOperator.ext ?_
-    have h1 : (tprod τ (ofState e)).op = tmulRight e.vec ∘L τ.op ∘L (tmulRight e.vec).adjoint := by
-      rw [tprod_op, tmulRight_comp_adjoint]
-      rfl
-    have h2 : (tprod (ofState a) (isometryTransform W hW τ)).op = V ∘L τ.op ∘L V.adjoint := by
-      have h3 : ∀ B : K →L[ℂ] K, tmulLeft a.vec ∘L B ∘L (tmulLeft (H₂ := K) a.vec).adjoint
-          = TensorProduct.mapL (rankOne ℂ a.vec a.vec) B := fun B => by
-        refine ContinuousLinearMap.coe_inj.mp (TensorProduct.ext' fun x y => ?_)
-        change tmulLeft a.vec (B ((tmulLeft (H₂ := K) a.vec).adjoint (x ⊗ₜ y)))
-          = TensorProduct.mapL (rankOne ℂ a.vec a.vec) B (x ⊗ₜ y)
-        rw [adjoint_tmulLeft_tmul, map_smul, map_smul, TensorProduct.mapL_tmul, rankOne_apply,
-          ← TensorProduct.smul_tmul']
-        rfl
-      rw [tprod_op, hV, ContinuousLinearMap.adjoint_comp]
-      exact (h3 (W ∘L τ.op ∘L W.adjoint)).symm
-    change (U : Op (H ⊗[ℂ] K)) * (tprod τ (ofState e)).op * star (U : Op (H ⊗[ℂ] K)) = _
-    rw [h1, h2, ← hU, ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.star_eq_adjoint]
-    rfl
-  have h1 := relativeEntropy_unitaryTransform (Unitary.linearIsometryEquiv U)
-    (tprod ρ (ofState e)) (tprod σ (ofState e))
-  have hee : SupportedOn (ofState e) (ofState e) := fun _ hv => hv
-  have haa : SupportedOn (ofState a) (ofState a) := fun _ hv => hv
-  rw [key, key, relativeEntropy_tprod haa (supportedOn_isometryTransform W hW h),
-    relativeEntropy_tprod h hee, relativeEntropy_self, relativeEntropy_self, zero_add,
-    add_zero] at h1
-  exact h1
+  rw [relativeEntropy, relativeEntropy, vonNeumannEntropy_isometryTransform,
+    tr_isometryTransform_mul_log]
 
 /-! ### Physical operations -/
 
@@ -162,7 +175,7 @@ theorem relativeEntropy_apply_le {f : DensityOperator H → DensityOperator K}
     (hf : IsPhysicalOperation f) {ρ σ : DensityOperator H} (h : SupportedOn ρ σ) :
     relativeEntropy (f ρ) (f σ) ≤ relativeEntropy ρ σ := by
   obtain ⟨n, W, hW, hf⟩ := exists_isometry_of_isPhysicalOperation hf
-  rw [hf, hf, ← relativeEntropy_isometryTransform W hW h]
+  rw [hf, hf, ← relativeEntropy_isometryTransform W hW ρ σ]
   exact relativeEntropy_reducedFst_le (supportedOn_isometryTransform W hW h)
 
 /-- The data processing inequality for a channel. -/

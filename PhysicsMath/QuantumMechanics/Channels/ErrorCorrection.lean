@@ -34,7 +34,7 @@ open scoped InnerProductSpace TensorProduct ComplexOrder ComplexConjugate
 
 namespace PhysicsMath.QuantumMechanics.Channels
 
-open Foundations MixedStates MixedStates.DensityOperator InnerProductSpace
+open Foundations Mathematics MixedStates MixedStates.DensityOperator InnerProductSpace
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDimensional ℂ H]
   [CompleteSpace H]

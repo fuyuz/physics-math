@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ProportionalVectors
 public import PhysicsMath.QuantumMechanics.Channels.Kraus
 
 /-!
@@ -36,58 +37,11 @@ open scoped InnerProductSpace TensorProduct ComplexOrder
 
 namespace PhysicsMath.QuantumMechanics.Channels
 
-open Foundations MixedStates MixedStates.DensityOperator InnerProductSpace
+open Foundations Mathematics MixedStates MixedStates.DensityOperator InnerProductSpace
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDimensional ℂ H]
   [CompleteSpace H]
 variable {ι : Type*} [Fintype ι]
-
-/-- If a linear map sends every vector of a subspace `S` to a multiple of itself, the factor is the
-same for all vectors of `S`. -/
-theorem exists_forall_eq_smul {M : Type*} [AddCommGroup M] [Module ℂ M] (T : M →ₗ[ℂ] M)
-    (S : Submodule ℂ M) (h : ∀ v ∈ S, ∃ c : ℂ, T v = c • v) :
-    ∃ c : ℂ, ∀ v ∈ S, T v = c • v := by
-  by_cases hS : S = ⊥
-  · exact ⟨0, fun v hv => by
-      rw [hS, Submodule.mem_bot] at hv
-      simp [hv]⟩
-  obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff S).mp hS
-  obtain ⟨c, hc⟩ := h x hx
-  refine ⟨c, fun y hy => ?_⟩
-  obtain ⟨d, hd⟩ := h y hy
-  by_cases hli : LinearIndependent ℂ ![x, y]
-  · obtain ⟨e, he⟩ := h (x + y) (S.add_mem hx hy)
-    rw [map_add, hc, hd, smul_add] at he
-    have h0 : (c - e) • x + (d - e) • y = 0 := by
-      rw [sub_smul, sub_smul, sub_add_sub_comm, he, sub_self]
-    obtain ⟨h1, h2⟩ := LinearIndependent.pair_iff.mp hli _ _ h0
-    rw [hd, sub_eq_zero.mp h2, sub_eq_zero.mp h1]
-  · rw [LinearIndependent.pair_iff' hx0] at hli
-    push Not at hli
-    obtain ⟨a, rfl⟩ := hli
-    rw [map_smul, hc, smul_comm]
-
-omit [FiniteDimensional ℂ H] [CompleteSpace H] in
-/-- If `∑ k, |u k⟩⟨u k| = |ψ⟩⟨ψ|`, every `u k` is a multiple of `ψ`: a pure state cannot be written
-as a mixture of other states. -/
-theorem exists_eq_smul_of_sum_rankOne_eq (u : ι → H) (ψ : H)
-    (h : ∑ k, rankOne ℂ (u k) (u k) = rankOne ℂ ψ ψ) (k : ι) : ∃ c : ℂ, u k = c • ψ := by
-  have hmem : u k ∈ (ℂ ∙ ψ)ᗮᗮ := by
-    refine (Submodule.mem_orthogonal _ _).mpr fun v hv => ?_
-    have hψ : ⟪ψ, v⟫_ℂ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp hv
-    have h1 := congrArg (fun T : H →L[ℂ] H => (⟪v, T v⟫_ℂ).re) h
-    simp only [_root_.sum_apply, rankOne_apply, inner_sum, inner_smul_right, hψ, zero_mul,
-      Complex.zero_re, Complex.re_sum] at h1
-    have hterm : ∀ j, (⟪u j, v⟫_ℂ * ⟪v, u j⟫_ℂ).re = ‖⟪v, u j⟫_ℂ‖ ^ 2 := fun j => by
-      rw [← inner_conj_symm (u j) v, ← Complex.normSq_eq_conj_mul_self, Complex.ofReal_re,
-        Complex.normSq_eq_norm_sq]
-    simp only [hterm] at h1
-    have h2 := (Finset.sum_eq_zero_iff_of_nonneg fun j _ => sq_nonneg _).mp h1 k
-      (Finset.mem_univ k)
-    simpa using h2
-  rw [Submodule.orthogonal_orthogonal] at hmem
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hmem
-  exact ⟨c, hc.symm⟩
 
 /-- **No information without disturbance**: if the map with Kraus operators `V k` leaves every
 state unchanged, every `V k` is a multiple of the identity. -/

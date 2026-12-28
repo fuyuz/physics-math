@@ -52,14 +52,21 @@ noncomputable def probDiff (ρ σ : DensityOperator H) (Q : Op H) : ℝ :=
 noncomputable def traceDistance (ρ σ : DensityOperator H) : ℝ :=
   sSup (probDiff ρ σ '' {Q | IsEffect Q})
 
+omit [FiniteDimensional ℂ H] [CompleteSpace H] in
+/-- The difference of two density operators is symmetric, so it has real eigenvalues. -/
+theorem isSymmetric_op_sub (ρ σ : DensityOperator H) :
+    ((ρ.op - σ.op : Op H) : H →ₗ[ℂ] H).IsSymmetric :=
+  ρ.isPositive.isSymmetric.sub σ.isPositive.isSymmetric
+
 omit [CompleteSpace H] in
 /-- `½ Tr |ρ - σ|` in terms of the eigenvalues of `ρ - σ` is the largest difference of
 probabilities, and it is attained. -/
 theorem isGreatest_traceDistance (ρ σ : DensityOperator H) {n : ℕ}
-    (hn : Module.finrank ℂ H = n)
-    (hsym : ((ρ.op - σ.op : Op H) : H →ₗ[ℂ] H).IsSymmetric) :
-    IsGreatest (probDiff ρ σ '' {Q | IsEffect Q}) ((∑ i, |hsym.eigenvalues hn i|) / 2) := by
+    (hn : Module.finrank ℂ H = n) :
+    IsGreatest (probDiff ρ σ '' {Q | IsEffect Q})
+      ((∑ i, |(isSymmetric_op_sub ρ σ).eigenvalues hn i|) / 2) := by
   classical
+  have hsym := isSymmetric_op_sub ρ σ
   set u := hsym.eigenvectorBasis hn with hu
   set l := hsym.eigenvalues hn with hl
   have hΔ : ∀ i, (ρ.op - σ.op) (u i) = (l i : ℂ) • u i := fun i => hsym.apply_eigenvectorBasis hn i
@@ -145,9 +152,7 @@ theorem isGreatest_traceDistance (ρ σ : DensityOperator H) {n : ℕ}
 theorem traceDistance_apply_le {Φ : SuperOp H K} (hΦ : IsChannel Φ) (ρ σ : DensityOperator H) :
     traceDistance (hΦ.apply ρ) (hΦ.apply σ) ≤ traceDistance ρ σ := by
   obtain ⟨m, V, hV, hK⟩ := (isChannel_iff_kraus Φ).mp hΦ
-  have hsym : ((ρ.op - σ.op : Op H) : H →ₗ[ℂ] H).IsSymmetric :=
-    (ρ.isPositive.isSelfAdjoint.sub σ.isPositive.isSelfAdjoint).isSymmetric
-  have hbdd := (isGreatest_traceDistance ρ σ rfl hsym).bddAbove
+  have hbdd := (isGreatest_traceDistance ρ σ rfl).bddAbove
   have hne : (probDiff (hΦ.apply ρ) (hΦ.apply σ) '' {Q | IsEffect Q}).Nonempty :=
     ⟨_, 0, ⟨ContinuousLinearMap.isPositive_zero,
       by rw [sub_zero]; exact ContinuousLinearMap.isPositive_one⟩, rfl⟩

@@ -97,10 +97,15 @@ theorem entropy_sub_le_beta_mul_heat :
 
 /-- **Erasing a maximally mixed qubit** to a state of entropy `S'` costs
 `β ΔQ ≥ log 2 - S'`. -/
-theorem log_two_sub_le_beta_mul_heat (hd : Module.finrank ℂ H = 2)
-    (hmix : ρS.op = (2 : ℂ)⁻¹ • 1) :
+theorem log_two_sub_le_beta_mul_heat (hmix : ρS.op = (2 : ℂ)⁻¹ • 1) :
     log 2 - vonNeumannEntropy (landauerState HamR β ρS U).reducedFst
       ≤ β * heat HamR β ρS U := by
+  -- A state `1/2` has trace `1` only in dimension `2`.
+  have hd : Module.finrank ℂ H = 2 := by
+    have h := ρS.tr_op
+    rw [hmix, tr_smul, tr, ContinuousLinearMap.toLinearMap_one, LinearMap.trace_one,
+      inv_mul_eq_one₀ two_ne_zero] at h
+    exact_mod_cast h.symm
   have h : vonNeumannEntropy ρS = log 2 := by
     have := (vonNeumannEntropy_eq_log_finrank_iff ρS).mpr (by rw [hd, hmix, Nat.cast_ofNat])
     rwa [hd, Nat.cast_ofNat] at this
