@@ -184,7 +184,7 @@ theorem tendsto_integral_mul_partialDeriv_normed (hφ : Tendsto (fun n => (φ n)
     · have h0 : (ψ : ℝ³ → ℝ) =ᶠ[𝓝 0] 0 := by
         rw [← notMem_tsupport_iff_eventuallyEq, ψ.tsupport_eq, mem_closedBall, dist_zero_left,
           not_le]
-        change ‖y‖ / 2 < ‖y‖
+        simp only [hψ]
         linarith
       refine (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq (h0.mono fun w hw => ?_)
       simp only [hH, hw, Pi.zero_apply, zero_mul]

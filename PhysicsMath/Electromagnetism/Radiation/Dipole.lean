@@ -236,8 +236,7 @@ theorem dalembertian_partialDeriv_dipoleWave (hp : ContDiff ℝ 3 p)
     have he : dalembertian w =ᶠ[𝓝 x] fun _ => 0 := by
       filter_upwards [eventually_tail_ne_zero hx] with y hy
       have h := wave_sphericalWave (contDiff_dipoleProfile hp2 i) hy
-      change partialDeriv 0 (partialDeriv 0 w) y
-        - ∑ k : Fin 3, partialDeriv k.succ (partialDeriv k.succ w) y = 0 at h
+      rw [← dipoleWave.eq_def p i, ← hw] at h
       have hi : ∀ k : Fin 3, metricSign k.succ = -1 := fun k => by fin_cases k <;> rfl
       have hz : metricSign 0 = 1 := rfl
       rw [dalembertian, Fin.sum_univ_succ]

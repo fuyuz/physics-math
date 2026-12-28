@@ -314,8 +314,7 @@ theorem fields_eq_zero_of_cone (h : SolvesMaxwell J A) {t₁ R : ℝ} {x₀ : Sp
           = v y * spatialDiv (poyntingVector A) (z y) := by
         rw [h9, Finset.mul_sum]
       rw [h12]
-      change a y * -1 * energyDensity A (z y)
-        + v y * (s * partialDeriv 0 (energyDensity A) (z y)) = _
+      simp only [hv, hz] at h7 ⊢
       linear_combination s * h7
     -- integrate by parts
     have huz : Continuous fun y => energyDensity A (z y) := huc.continuous.comp hzc.continuous
