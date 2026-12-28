@@ -18,10 +18,9 @@ The nearest-neighbour ferromagnetic Ising model on a torus is an input; its Gibb
 canonical distribution.
 
 ## Not covered
-The spontaneous magnetization and its formula `(1 - sinh⁻² 2K₁ sinh⁻² 2K₂)^(1/8)`; that the
-critical coupling of this free energy, `sinh 2K₁ sinh 2K₂ = 1`, is the point
-`criticalInverseTemperature 2` where the spontaneous magnetization sets in; correlation
-functions; a magnetic field; negative couplings; finite-size corrections. The derivatives of the
+The value `(1 - sinh⁻² 2K₁ sinh⁻² 2K₂)^(1/8)` of the spontaneous magnetization; correlation
+functions (see `CorrelationDecay` for a bound); a magnetic field; negative couplings; finite-size
+corrections. The derivatives of the
 limit are studied in `Regularity`, but that the energy and the heat capacity of the finite lattices
 converge to them is not shown.
 

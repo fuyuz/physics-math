@@ -18,9 +18,9 @@ couplings at `K_c = ½ log (1 + √2)`.
 Those of `FreeEnergy`.
 
 ## Not covered
-That the spontaneous magnetization sets in on the critical line: the equality of
-`isingCriticalCoupling` with `criticalInverseTemperature 2` is not proved. The singularity of the
-free energy at `K_c` is treated in `Regularity`.
+That the phase transition of unequal couplings lies on the critical line. For equal couplings the
+spontaneous magnetization sets in at `K_c` (`CriticalPoint`), and the singularity of the free
+energy there is treated in `Regularity`.
 
 ## Main definitions
 - `isingCriticalCoupling`: `K_c = ½ log (1 + √2)`
@@ -33,6 +33,7 @@ free energy at `K_c` is treated in `Regularity`.
 - `exists_onsagerArg_eq_zero_iff`: there, and only there, the integrand of the double integral is
   singular
 - `sinh_two_mul_isingCriticalCoupling`, `dualCoupling_eq_self_iff`: `K_c` is the self-dual point
+- `lt_dualCoupling_of_lt_isingCriticalCoupling`: `K < K*` below `K_c`
 
 ## References
 - H. A. Kramers, G. H. Wannier, Phys. Rev. **60**, 252 (1941)
@@ -176,5 +177,19 @@ theorem dualCoupling_eq_self_iff (hK : 0 < K) : dualCoupling K = K ↔ K = ising
     exact (mul_self_eq_one_iff.mp h2).resolve_right (by linarith)
   · intro h'
     rw [h', inv_one]
+
+/-- Below the critical coupling the dual coupling is larger than the coupling. -/
+theorem lt_dualCoupling_of_lt_isingCriticalCoupling (hK : 0 < K) (h : K < isingCriticalCoupling) :
+    K < dualCoupling K := by
+  have h1 : sinh (2 * K) < 1 := by
+    rw [← sinh_two_mul_isingCriticalCoupling, sinh_lt_sinh]
+    linarith
+  have h2 : isingCriticalCoupling < dualCoupling K := by
+    have h3 : 1 < sinh (2 * dualCoupling K) := by
+      rw [sinh_two_dualCoupling hK]
+      exact (one_lt_inv₀ (sinh_pos_iff.mpr (by positivity))).mpr h1
+    rw [← sinh_two_mul_isingCriticalCoupling, sinh_lt_sinh] at h3
+    linarith
+  exact h.trans h2
 
 end PhysicsMath.StatisticalMechanics.IsingModel

@@ -26,6 +26,8 @@ The nearest-neighbour Ising model is an input. Its Gibbs state is the canonical 
 - `bondWeight`, `rowWeight`, `transferMatrix`: `V₁`, the diagonal `V₂^(1/2)` and `V`
 
 ## Main results
+- `prod_transferMatrix_apply`: the product of the entries of `V` along a cycle is the Boltzmann
+  factor
 - `trace_transferMatrix_pow`: `tr V^M = Z(M, N)`
 - `sum_bondWeight_mul_rowChar`: the characters diagonalize `V₁`
 - `posDef_transferMatrix`: `V` is positive definite for `K₁ > 0`
@@ -174,12 +176,12 @@ theorem signValue_rowEquiv (T : Finset (Fin N)) (j : Fin N) :
 
 variable [NeZero N] {K₁ K₂ : ℝ}
 
-/-- **The transfer matrix gives the partition function**: `tr V^M = Z(M, N)`. -/
-theorem trace_transferMatrix_pow (M : ℕ) [NeZero M] (K₁ K₂ : ℝ) :
-    (transferMatrix N K₁ K₂ ^ M).trace = (torusPartitionFunction M N K₁ K₂ : ℂ) := by
-  rw [trace_pow_eq_sum_cycles, torusPartitionFunction, partitionFunction,
-    ← (Equiv.piCongrRight fun _ : Fin M => rowEquiv N).sum_comp, Complex.ofReal_sum]
-  refine sum_congr rfl fun f _ => ?_
+/-- The product of the entries of `V` along a cycle of rows is the Boltzmann factor of the
+configuration of the torus. -/
+theorem prod_transferMatrix_apply {M : ℕ} [NeZero M] (K₁ K₂ : ℝ) (f : Fin M → Finset (Fin N)) :
+    ∏ i, transferMatrix N K₁ K₂ (f i) (f (i + 1))
+      = (exp (-1 * torusEnergy K₁ K₂
+          (Equiv.piCongrRight (fun _ : Fin M => rowEquiv N) f)) : ℂ) := by
   simp only [transferMatrix, of_apply, ← Complex.ofReal_prod]
   congr 1
   simp only [rowWeight, bondWeight, ← exp_add, ← exp_sum, torusEnergy, neg_mul, one_mul, neg_neg,
@@ -191,6 +193,13 @@ theorem trace_transferMatrix_pow (M : ℕ) [NeZero M] (K₁ K₂ : ℝ) :
       fun i => K₂ / 2 * ∑ j, rowSpin (f i) j * rowSpin (f i) (j + 1)
   simp only [sum_add_distrib, hshift, ← mul_sum]
   ring
+
+/-- **The transfer matrix gives the partition function**: `tr V^M = Z(M, N)`. -/
+theorem trace_transferMatrix_pow (M : ℕ) [NeZero M] (K₁ K₂ : ℝ) :
+    (transferMatrix N K₁ K₂ ^ M).trace = (torusPartitionFunction M N K₁ K₂ : ℂ) := by
+  rw [trace_pow_eq_sum_cycles, torusPartitionFunction, partitionFunction,
+    ← (Equiv.piCongrRight fun _ : Fin M => rowEquiv N).sum_comp, Complex.ofReal_sum]
+  exact sum_congr rfl fun f _ => prod_transferMatrix_apply K₁ K₂ f
 
 /-- The matrix of the characters, `H_(T S) = ∏_(j ∈ S) s_j(T)`. -/
 def charMatrix (N : ℕ) : Matrix (Finset (Fin N)) (Finset (Fin N)) ℂ :=
