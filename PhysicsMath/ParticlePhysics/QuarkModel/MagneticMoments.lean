@@ -77,38 +77,38 @@ private theorem momentOp_mem (μ : Fin 3 → ℝ) {Ψ : SF} (h : Ψ ∈ jointSym
 /-- Against a symmetric state only one of the three terms of `doubletMap` has to be computed. -/
 private theorem spinInner_doubletMap (Y : Fin 2 → Matrix (Fin 3) (Fin 3) ℂ) {Φ : SF}
     (hΦ : Φ ∈ jointSymmetric) :
-    spinInner (doubletMap Y) Φ = 3 * ∑ f, ∑ s, conj (pairTerm Y f s) * Φ f s := by
+    spinInner (doubletMap Y) Φ = 3 * ∑ f, ∑ s, conj (doubletTerm Y f s) * Φ f s := by
   have h : ∀ π : Equiv.Perm (Fin 3),
-      ∑ f, ∑ s, conj (pairTerm Y (f ∘ π) (s ∘ π)) * Φ f s
-        = ∑ f, ∑ s, conj (pairTerm Y f s) * Φ f s := by
+      ∑ f, ∑ s, conj (doubletTerm Y (f ∘ π) (s ∘ π)) * Φ f s
+        = ∑ f, ∑ s, conj (doubletTerm Y f s) * Φ f s := by
     intro π
     have hc : ∀ {β : Type} (w : Fin 3 → β),
         (π.symm.arrowCongr (Equiv.refl β)) w = w ∘ π := fun _ => rfl
     rw [← (π.symm.arrowCongr (Equiv.refl (Fin 3))).sum_comp
-      fun f => ∑ s, conj (pairTerm Y f s) * Φ f s]
+      fun f => ∑ s, conj (doubletTerm Y f s) * Φ f s]
     refine Finset.sum_congr rfl fun f _ => ?_
     rw [← (π.symm.arrowCongr (Equiv.refl (Fin 2))).sum_comp
-      fun s => conj (pairTerm Y ((π.symm.arrowCongr (Equiv.refl (Fin 3))) f) s)
+      fun s => conj (doubletTerm Y ((π.symm.arrowCongr (Equiv.refl (Fin 3))) f) s)
         * Φ ((π.symm.arrowCongr (Equiv.refl (Fin 3))) f) s]
     refine Finset.sum_congr rfl fun s _ => ?_
     rw [hc, hc, hΦ π f s]
-  have hsplit : ∀ f s, doubletMap Y f s = pairTerm Y (f ∘ (1 : Equiv.Perm (Fin 3)))
+  have hsplit : ∀ f s, doubletMap Y f s = doubletTerm Y (f ∘ (1 : Equiv.Perm (Fin 3)))
         (s ∘ (1 : Equiv.Perm (Fin 3)))
-      + pairTerm Y (f ∘ finRotate 3) (s ∘ finRotate 3)
-      + pairTerm Y (f ∘ (finRotate 3 * finRotate 3 : Equiv.Perm (Fin 3)))
+      + doubletTerm Y (f ∘ finRotate 3) (s ∘ finRotate 3)
+      + doubletTerm Y (f ∘ (finRotate 3 * finRotate 3 : Equiv.Perm (Fin 3)))
         (s ∘ (finRotate 3 * finRotate 3 : Equiv.Perm (Fin 3))) := fun _ _ => rfl
   simp only [spinInner, hsplit, map_add, add_mul, Finset.sum_add_distrib]
   rw [h, h, h]
   ring
 
-/-- The spins of `pairTerm` with spin up: the third quark is up and the first two form a spin
+/-- The spins of `doubletTerm` with spin up: the third quark is up and the first two form a spin
 singlet. -/
-private theorem sum_conj_pairTerm (Y : Matrix (Fin 3) (Fin 3) ℂ) (Φ : (Fin 3 → Fin 2) → ℂ)
+private theorem sum_conj_doubletTerm (Y : Matrix (Fin 3) (Fin 3) ℂ) (Φ : (Fin 3 → Fin 2) → ℂ)
     (f : Fin 3 → Fin 3) :
-    ∑ s, conj (pairTerm (Pi.single 0 Y) f s) * Φ s
+    ∑ s, conj (doubletTerm (Pi.single 0 Y) f s) * Φ s
       = conj (octetTensor Y f) * (Φ ![0, 1, 0] - Φ ![1, 0, 0]) := by
   rw [sum_fin_three_words]
-  have h : ∀ x y z : Fin 2, pairTerm (Pi.single 0 Y) f ![x, y, z]
+  have h : ∀ x y z : Fin 2, doubletTerm (Pi.single 0 Y) f ![x, y, z]
       = leviCivita ![x, y] * octetTensor ((Pi.single 0 Y : Fin 2 → _) z) f :=
     fun _ _ _ => rfl
   simp [h, Fin.sum_univ_two, leviCivita_two, sub_eq_add_neg]
@@ -177,7 +177,7 @@ theorem spinInner_doubletMap_single {Y : Matrix (Fin 3) (Fin 3) ℂ} (hY : trace
     rw [octetTensor_cyclic, hY, mul_zero]
   constructor
   · rw [spinInner_doubletMap _ hmem,
-      Finset.sum_congr rfl fun f _ => sum_conj_pairTerm Y _ f, sum_fin_three_words]
+      Finset.sum_congr rfl fun f _ => sum_conj_doubletTerm Y _ f, sum_fin_three_words]
     have h : ∀ a b c, conj (octetTensor Y ![a, b, c])
           * (doubletMap (Pi.single 0 Y) ![a, b, c] ![0, 1, 0]
             - doubletMap (Pi.single 0 Y) ![a, b, c] ![1, 0, 0])
@@ -189,7 +189,7 @@ theorem spinInner_doubletMap_single {Y : Matrix (Fin 3) (Fin 3) ℂ} (hY : trace
     rw [hsums.1]
     ring
   · rw [spinInner_doubletMap _ (momentOp_mem μ hmem),
-      Finset.sum_congr rfl fun f _ => sum_conj_pairTerm Y _ f, sum_fin_three_words]
+      Finset.sum_congr rfl fun f _ => sum_conj_doubletTerm Y _ f, sum_fin_three_words]
     have h : ∀ a b c : Fin 3, momentOp μ (doubletMap (Pi.single 0 Y)) ![a, b, c] ![0, 1, 0]
           - momentOp μ (doubletMap (Pi.single 0 Y)) ![a, b, c] ![1, 0, 0]
         = ((μ a - μ b + μ c : ℝ) : ℂ)
@@ -357,28 +357,28 @@ theorem vectorCharge_proton (f : Fin 3 → Fin 3) (s : Fin 3 → Fin 2) :
   · rw [h0, mul_zero]
   have hcontent : letterCount f = octetContent .proton := by
     have key : ∀ π : Equiv.Perm (Fin 3),
-        pairTerm (Pi.single 0 (octetMatrix .proton)) (f ∘ π) (s ∘ π) ≠ 0 →
+        doubletTerm (Pi.single 0 (octetMatrix .proton)) (f ∘ π) (s ∘ π) ≠ 0 →
           letterCount f = octetContent .proton := by
       intro π h
       rw [← letterCount_comp_perm f π]
       refine octetTensor_octetMatrix_apply_ne_zero _ fun h' => h ?_
-      rw [pairTerm]
+      rw [doubletTerm]
       rcases Fin.exists_fin_two.1 ⟨(s ∘ π) 2, rfl⟩ with e | e
       · rw [e, Pi.single_eq_same, h', mul_zero]
       · rw [e, Pi.single_eq_of_ne one_ne_zero, map_zero, Pi.zero_apply, mul_zero]
     by_contra hne
     refine h0 ?_
     have hz : ∀ π : Equiv.Perm (Fin 3),
-        pairTerm (Pi.single 0 (octetMatrix .proton)) (f ∘ π) (s ∘ π) = 0 :=
+        doubletTerm (Pi.single 0 (octetMatrix .proton)) (f ∘ π) (s ∘ π) = 0 :=
       fun π => by_contra fun h => hne (key π h)
     have h1 := hz 1
     have h2 := hz (finRotate 3)
     have h3 := hz (finRotate 3 * finRotate 3)
     have hsplit : spinUpBaryon .proton f s
-        = pairTerm (Pi.single 0 (octetMatrix .proton)) (f ∘ (1 : Equiv.Perm (Fin 3)))
+        = doubletTerm (Pi.single 0 (octetMatrix .proton)) (f ∘ (1 : Equiv.Perm (Fin 3)))
             (s ∘ (1 : Equiv.Perm (Fin 3)))
-          + pairTerm (Pi.single 0 (octetMatrix .proton)) (f ∘ finRotate 3) (s ∘ finRotate 3)
-          + pairTerm (Pi.single 0 (octetMatrix .proton))
+          + doubletTerm (Pi.single 0 (octetMatrix .proton)) (f ∘ finRotate 3) (s ∘ finRotate 3)
+          + doubletTerm (Pi.single 0 (octetMatrix .proton))
               (f ∘ (finRotate 3 * finRotate 3 : Equiv.Perm (Fin 3)))
               (s ∘ (finRotate 3 * finRotate 3 : Equiv.Perm (Fin 3))) := rfl
     rw [hsplit, h1, h2, h3, add_zero, add_zero]

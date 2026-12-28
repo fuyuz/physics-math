@@ -57,22 +57,22 @@ theorem doublySymmetric_le_jointSymmetric : doublySymmetric ≤ jointSymmetric :
   fun Ψ h π f s => by rw [h.1, h.2]
 
 /-- The term of `doubletMap` in which the first two particles form a spin singlet. -/
-noncomputable def pairTerm (Y : Fin 2 → Matrix (Fin 3) (Fin 3) ℂ) (f : F₃) (s : S₃) : ℂ :=
+noncomputable def doubletTerm (Y : Fin 2 → Matrix (Fin 3) (Fin 3) ℂ) (f : F₃) (s : S₃) : ℂ :=
   leviCivita ![s 0, s 1] * octetTensor (Y (s 2)) f
 
 /-- The symmetric tensor made from two matrices: the sum over the cyclic permutations of the
 product of a flavour tensor and a spin tensor, both antisymmetric in the first two indices. -/
 noncomputable def doubletMap :
     (Fin 2 → Matrix (Fin 3) (Fin 3) ℂ) →ₗ[ℂ] (F₃ → S₃ → ℂ) where
-  toFun Y f s := pairTerm Y f s + pairTerm Y (f ∘ finRotate 3) (s ∘ finRotate 3)
-    + pairTerm Y (f ∘ finRotate 3 ∘ finRotate 3) (s ∘ finRotate 3 ∘ finRotate 3)
+  toFun Y f s := doubletTerm Y f s + doubletTerm Y (f ∘ finRotate 3) (s ∘ finRotate 3)
+    + doubletTerm Y (f ∘ finRotate 3 ∘ finRotate 3) (s ∘ finRotate 3 ∘ finRotate 3)
   map_add' X Y := by
     funext f s
-    simp only [pairTerm, Pi.add_apply, map_add, mul_add]
+    simp only [doubletTerm, Pi.add_apply, map_add, mul_add]
     ring
   map_smul' c Y := by
     funext f s
-    simp only [pairTerm, Pi.smul_apply, map_smul, smul_eq_mul, RingHom.id_apply]
+    simp only [doubletTerm, Pi.smul_apply, map_smul, smul_eq_mul, RingHom.id_apply]
     ring
 
 /-- The `ε` of the two spin states. -/
@@ -89,7 +89,7 @@ theorem doubletMap_vec (Y : Fin 2 → Matrix (Fin 3) (Fin 3) ℂ) (a b c : Fin 3
   have h : ∀ {β : Type} (p q r : β), ![p, q, r] ∘ finRotate 3 = ![q, r, p] := fun p q r => by
     funext i
     fin_cases i <;> rfl
-  change pairTerm Y _ _ + pairTerm Y _ _ + pairTerm Y _ _ = _
+  change doubletTerm Y _ _ + doubletTerm Y _ _ + doubletTerm Y _ _ = _
   simp only [← Function.comp_assoc, h]
   rfl
 
@@ -360,19 +360,19 @@ theorem doubletMap_mulVec_flavour {g : Matrix (Fin 3) (Fin 3) ℂ}
     tensorPow (Fin 3) g *ᵥ (fun f => doubletMap Y f s)
       = fun f => doubletMap (fun t => g * Y t * gᴴ) f s := by
   have key : ∀ (w : S₃) (π : Equiv.Perm (Fin 3)),
-      tensorPow (Fin 3) g *ᵥ (fun f => pairTerm Y (f ∘ π) w)
-        = fun f => pairTerm (fun t => g * Y t * gᴴ) (f ∘ π) w := by
+      tensorPow (Fin 3) g *ᵥ (fun f => doubletTerm Y (f ∘ π) w)
+        = fun f => doubletTerm (fun t => g * Y t * gᴴ) (f ∘ π) w := by
     intro w π
     funext f
-    have h : (fun b => pairTerm Y b w)
+    have h : (fun b => doubletTerm Y b w)
         = (leviCivita ![w 0, w 1] : ℂ) • octetTensor (Y (w 2)) := rfl
-    rw [tensorPow_mulVec_comp_perm g fun b => pairTerm Y b w, h, mulVec_smul,
+    rw [tensorPow_mulVec_comp_perm g fun b => doubletTerm Y b w, h, mulVec_smul,
       tensorPow_mulVec_octetTensor hg]
     rfl
   have hsplit : (fun f => doubletMap Y f s)
-      = (fun f => pairTerm Y (f ∘ (1 : Equiv.Perm (Fin 3))) s)
-        + (fun f => pairTerm Y (f ∘ finRotate 3) (s ∘ finRotate 3))
-        + fun f => pairTerm Y (f ∘ (finRotate 3 * finRotate 3 : Equiv.Perm (Fin 3)))
+      = (fun f => doubletTerm Y (f ∘ (1 : Equiv.Perm (Fin 3))) s)
+        + (fun f => doubletTerm Y (f ∘ finRotate 3) (s ∘ finRotate 3))
+        + fun f => doubletTerm Y (f ∘ (finRotate 3 * finRotate 3 : Equiv.Perm (Fin 3)))
           (s ∘ finRotate 3 ∘ finRotate 3) := rfl
   rw [hsplit, mulVec_add, mulVec_add, key s 1, key _ (finRotate 3),
     key _ (finRotate 3 * finRotate 3)]
@@ -397,25 +397,25 @@ theorem doubletMap_mulVec_spin {h : Matrix (Fin 2) (Fin 2) ℂ}
     tensorPow (Fin 3) h *ᵥ doubletMap Y f = doubletMap (fun t => ∑ u, h t u • Y u) f := by
   funext s
   have key : ∀ (w : F₃) (π : Equiv.Perm (Fin 3)),
-      (tensorPow (Fin 3) h *ᵥ fun b => pairTerm Y w (b ∘ π)) s
-        = pairTerm (fun t => ∑ u, h t u • Y u) w (s ∘ π) := by
+      (tensorPow (Fin 3) h *ᵥ fun b => doubletTerm Y w (b ∘ π)) s
+        = doubletTerm (fun t => ∑ u, h t u • Y u) w (s ∘ π) := by
     intro w π
-    rw [tensorPow_mulVec_comp_perm h (pairTerm Y w), mulVec, dotProduct, sum_fin_three_words]
-    have e : ∀ u v z : Fin 2, tensorPow (Fin 3) h (s ∘ π) ![u, v, z] * pairTerm Y w ![u, v, z]
+    rw [tensorPow_mulVec_comp_perm h (doubletTerm Y w), mulVec, dotProduct, sum_fin_three_words]
+    have e : ∀ u v z : Fin 2, tensorPow (Fin 3) h (s ∘ π) ![u, v, z] * doubletTerm Y w ![u, v, z]
         = h (s (π 0)) u * h (s (π 1)) v * (leviCivita ![u, v] : ℂ)
           * (h (s (π 2)) z * octetTensor (Y z) w) := by
       intro u v z
-      have ep : pairTerm Y w ![u, v, z] = leviCivita ![u, v] * octetTensor (Y z) w := rfl
+      have ep : doubletTerm Y w ![u, v, z] = leviCivita ![u, v] * octetTensor (Y z) w := rfl
       rw [tensorPow_apply, Fin.prod_univ_three, ep]
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       ring
     simp only [e, ← Finset.mul_sum, ← Finset.sum_mul, sum_leviCivita_two hh]
-    simp only [pairTerm, Function.comp_apply, map_sum, map_smul, Finset.sum_apply, Pi.smul_apply,
+    simp only [doubletTerm, Function.comp_apply, map_sum, map_smul, Finset.sum_apply, Pi.smul_apply,
       smul_eq_mul]
   have hsplit : doubletMap Y f
-      = (fun b => pairTerm Y f (b ∘ (1 : Equiv.Perm (Fin 3))))
-        + (fun b => pairTerm Y (f ∘ finRotate 3) (b ∘ finRotate 3))
-        + fun b => pairTerm Y (f ∘ finRotate 3 ∘ finRotate 3)
+      = (fun b => doubletTerm Y f (b ∘ (1 : Equiv.Perm (Fin 3))))
+        + (fun b => doubletTerm Y (f ∘ finRotate 3) (b ∘ finRotate 3))
+        + fun b => doubletTerm Y (f ∘ finRotate 3 ∘ finRotate 3)
           (b ∘ (finRotate 3 * finRotate 3 : Equiv.Perm (Fin 3))) := rfl
   rw [hsplit, mulVec_add, mulVec_add, Pi.add_apply, Pi.add_apply, key, key, key]
   rfl

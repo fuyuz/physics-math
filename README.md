@@ -34,6 +34,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Stationary action for the Dirac Lagrangian density, with matrices for which `(α·p + βm)² = p² + m²` | The Dirac equation, its gauge and Lorentz covariance, spin ½, a conserved current with a positive density, charge conjugation, the magnetic moment `g = 2` of the electron |
 | Gauge invariance survives quantization, in the form that the traces of the anomaly vanish, for a generation of quarks and leptons with couplings to a Higgs doublet (inputs that describe the system) | The hypercharges and electric charges of the Standard Model, up to the unit; the hydrogen atom is neutral |
 | Stationary action for a massive vector field, with the masses given by a Higgs field (an input that describes the system) | The Proca and Klein–Gordon equations; the ratio of the masses of the W and Z bosons, a massless photon, Goldstone's theorem for classical fields |
+| Observed hadrons are colour singlets, and states of several quarks are antisymmetric; the quarks with their charges, and the form of the magnetic moment and of the mass operator, are inputs that describe the system | No hadrons of one or two quarks, integer charges of all hadrons, three colours from an antisymmetric colour state of three quarks; the baryons of the decuplet with spin 3/2 and of the octet with spin 1/2; `μ_p/μ_n = −3/2`; the equal spacing rule and the mass formula of Gell-Mann and Okubo |
 | Maxwell's equations with the averaged charges and currents of neutral molecules | Polarization and magnetization, the macroscopic Maxwell equations |
 | Maxwell's equations in matter with a linear response, `D = εE` and `B = μH`, and Ohm's law in conductors | The conditions at an interface, a dielectric sphere in a field, the skin effect and Joule heat; laws of reflection and refraction, Fresnel's formulas, Brewster's angle, total reflection |
 | Gauge symmetry, Lorentz symmetry and superposition | The free Lagrangian density of electromagnetism, up to a factor; with stationary action and a nonzero factor, the vacuum Maxwell equations |
@@ -151,7 +152,8 @@ PhysicsMath/
 │   ├── Anomalies/                   hypercharges and electric charges of a generation of fermions
 │   ├── DiracEquation/               gamma matrices, covariance, plane waves, magnetic moment `g = 2`
 │   ├── Electroweak/                 Goldstone's theorem, Higgs potential, masses of the W, Z and Higgs bosons
-│   └── FlavourMixing/               neutrino oscillations, CP violation with three generations
+│   ├── FlavourMixing/               neutrino oscillations, CP violation with three generations
+│   └── QuarkModel/                  colour singlets, flavour multiplets, magnetic moments, mass formulas
 ├── QuantumMechanics/
 │   ├── AngularMomentum/             spectrum, multiplets, rotations, addition, spin precession
 │   ├── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations
@@ -232,5 +234,5 @@ Planned fields are included. A directory is created when its first file is writt
 | `QuantumMechanics/` | Quantum mechanics |
 | `GaugeTheory/` | Gauge theories, classical and on a lattice |
 | `QuantumFieldTheory/` | Quantum field theory |
-| `ParticlePhysics/` | `DiracEquation/`, `Anomalies/`, `Electroweak/`, `FlavourMixing/` |
+| `ParticlePhysics/` | `DiracEquation/`, `Anomalies/`, `Electroweak/`, `FlavourMixing/`, `QuarkModel/` |
 | `CondensedMatter/` | Condensed matter |
