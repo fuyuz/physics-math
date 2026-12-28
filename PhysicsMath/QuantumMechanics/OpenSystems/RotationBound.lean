@@ -96,6 +96,123 @@ private theorem sq_norm_apply_le {Φ : SuperOp H H} (hΦ : IsChannel Φ) (i j : 
   refine pow_le_pow_left₀ (norm_nonneg _) ((norm_sum_le _ _).trans_eq ?_) 2
   exact Finset.sum_congr rfl fun k _ => by rw [norm_mul, RCLike.norm_conj]
 
+private theorem isTracePreserving_sandwich_quarterTurn :
+    IsPositiveMap (sandwich (quarterTurn b) (quarterTurn b)) ∧
+      IsTracePreserving (sandwich (quarterTurn b) (quarterTurn b)) := by
+  have e : sandwich (quarterTurn b) (quarterTurn b) = krausMap fun _ : Unit => quarterTurn b :=
+    LinearMap.ext fun X => by simp [krausMap_apply_mul]
+  refine ⟨e ▸ isPositiveMap_krausMap _, e ▸ (isTracePreserving_krausMap_iff _).mpr ?_⟩
+  have hR : star (quarterTurn b) * quarterTurn b = 1 := by
+    have hRb : ∀ i : Fin 2, quarterTurn b (b i) = phase i • b i := fun i => by
+      fin_cases i <;> simp [quarterTurn, phase, rankOne_apply, b.inner_eq_ite]
+    refine op_ext_basis b fun k l => ?_
+    rw [mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
+      ContinuousLinearMap.adjoint_inner_right, one_apply_eq_self, hRb, hRb, inner_smul_left,
+      inner_smul_right, b.inner_eq_ite]
+    fin_cases k <;> fin_cases l <;> simp [phase]
+  simpa [← ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.mul_def] using hR
+
+/-- The generator commutes with the quarter turn. -/
+private theorem generator_comm_quarterTurn {L : SuperOp H H} (hL : IsGenerator f L)
+    (hrot : ∀ t (ρ ρ' : DensityOperator H),
+      ρ'.op = quarterTurn b * ρ.op * star (quarterTurn b) →
+        (f t ρ').op = quarterTurn b * (f t ρ).op * star (quarterTurn b))
+    [Nontrivial H] (X : Op H) :
+    L (quarterTurn b * X * star (quarterTurn b))
+      = quarterTurn b * L X * star (quarterTurn b) := by
+  set C : SuperOp H H := sandwich (quarterTurn b) (quarterTurn b) with hC
+  have hC' := isTracePreserving_sandwich_quarterTurn b
+  have h1 : ∀ t : ℝ, 0 ≤ t → expMap L t ∘ₗ C = C ∘ₗ expMap L t := fun t ht => by
+    refine ext_densityOperator fun ρ => ?_
+    have h2 := hrot t.toNNReal ρ (applyMap C hC'.1 hC'.2 ρ) rfl
+    rw [hL, hL, Real.coe_toNNReal t ht] at h2
+    exact h2
+  have hd : ∀ Y : Op H, HasDerivWithinAt (fun t => expMap L t Y) (L Y) (Ici 0) 0 := fun Y => by
+    have h := (hasDerivAt_expMap L Y 0).hasDerivWithinAt (s := Ici 0)
+    rwa [expMap_zero] at h
+  have h2 := ((LinearMap.toContinuousLinearMap C).restrictScalars
+    ℝ).hasFDerivAt.comp_hasDerivWithinAt (0 : ℝ) (hd X)
+  refine (uniqueDiffWithinAt_Ici (0 : ℝ)).eq_deriv _ (hd (C X)) (h2.congr (fun t ht => ?_) ?_)
+  · exact LinearMap.congr_fun (h1 t ht) X
+  · exact LinearMap.congr_fun (h1 0 le_rfl) X
+
+omit [FiniteDimensional ℂ H] in
+/-- A map that commutes with the quarter turn keeps the phases, so most of its matrix elements
+vanish. -/
+private theorem inner_apply_rankOne_eq_zero {L : SuperOp H H}
+    (hcov : ∀ X : Op H, L (quarterTurn b * X * star (quarterTurn b))
+      = quarterTurn b * L X * star (quarterTurn b))
+    {i j k l : Fin 2} (hne : phase i * conj (phase j) ≠ phase k * conj (phase l)) :
+    ⟪b k, L (rankOne ℂ (b i) (b j)) (b l)⟫_ℂ = 0 := by
+  have h := congrArg (fun T : Op H => ⟪b k, T (b l)⟫_ℂ) (hcov (rankOne ℂ (b i) (b j)))
+  simp only [conj_quarterTurn_rankOne, inner_conj_quarterTurn, map_smul, _root_.smul_apply,
+    inner_smul_right] at h
+  exact (mul_eq_mul_right_iff.mp h).resolve_left hne
+
+private theorem hasDerivWithinAt_inner_expMap (L : SuperOp H H) (X : Op H) (k l : Fin 2) :
+    HasDerivWithinAt (fun t => ⟪b k, expMap L t X (b l)⟫_ℂ) ⟪b k, L X (b l)⟫_ℂ (Ici 0) 0 := by
+  let φ : Op H →L[ℂ] ℂ := (innerSL ℂ (b k)).comp (ContinuousLinearMap.apply ℂ H (b l))
+  have h := (φ.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hasDerivAt_expMap L X 0)
+  rw [expMap_zero] at h
+  exact h.hasDerivWithinAt
+
+/-- The transition rates of a generator of channels are real and nonnegative. -/
+private theorem rate_nonneg {L : SuperOp H H} (hchan : ∀ t : ℝ, 0 ≤ t → IsChannel (expMap L t))
+    {i k : Fin 2} (hik : i ≠ k) : 0 ≤ ⟪b k, L (rankOne ℂ (b i) (b i)) (b k)⟫_ℂ := by
+  set E := rankOne ℂ (b i) (b i) with hE
+  have hpos : ∀ t : ℝ, 0 ≤ t → 0 ≤ ⟪b k, expMap L t E (b k)⟫_ℂ := fun t ht =>
+    ((hchan t ht).completelyPositive.isPositiveMap _
+      (isPositive_rankOne_self (b i))).inner_nonneg_right (b k)
+  have h0 : ⟪b k, expMap L 0 E (b k)⟫_ℂ = 0 := by
+    simp [hE, rankOne_apply, b.inner_eq_ite, hik]
+  have hder := hasDerivWithinAt_inner_expMap b L E k k
+  have hre : 0 ≤ (⟪b k, L E (b k)⟫_ℂ).re := by
+    have h := Complex.reCLM.hasFDerivAt.comp_hasDerivWithinAt (0 : ℝ) hder
+    exact le_deriv_of_nonneg_on_Ici h (by simp only [Function.comp_apply, h0, map_zero])
+      fun t ht => (Complex.nonneg_iff.mp (hpos t ht)).1
+  have him : (⟪b k, L E (b k)⟫_ℂ).im = 0 := by
+    have h := Complex.imCLM.hasFDerivAt.comp_hasDerivWithinAt (0 : ℝ) hder
+    exact (uniqueDiffWithinAt_Ici (0 : ℝ)).eq_deriv _ h
+      ((hasDerivWithinAt_const (0 : ℝ) (Ici 0) (0 : ℝ)).congr
+        (fun t ht => (Complex.nonneg_iff.mp (hpos t ht)).2.symm)
+        (Complex.nonneg_iff.mp (hpos 0 le_rfl)).2.symm)
+  exact Complex.nonneg_iff.mpr ⟨hre, him.symm⟩
+
+/-- The bound on the rates from complete positivity. -/
+private theorem rate_le_of_isChannel {L : SuperOp H H}
+    (hchan : ∀ t : ℝ, 0 ≤ t → IsChannel (expMap L t)) {down up : ℝ} {z : ℂ}
+    (h11 : ⟪b 1, L (rankOne ℂ (b 1) (b 1)) (b 1)⟫_ℂ = -down)
+    (h00 : ⟪b 0, L (rankOne ℂ (b 0) (b 0)) (b 0)⟫_ℂ = -up)
+    (hz : ∀ t : ℝ, expMap L t (rankOne ℂ (b 1) (b 0))
+      = Complex.exp (t * z) • rankOne ℂ (b 1) (b 0)) : (down + up) / 2 ≤ -z.re := by
+  set P := fun (i : Fin 2) (t : ℝ) => (⟪b i, expMap L t (rankOne ℂ (b i) (b i)) (b i)⟫_ℂ).re
+    with hP
+  have hPd : ∀ i, HasDerivWithinAt (P i)
+      (⟪b i, L (rankOne ℂ (b i) (b i)) (b i)⟫_ℂ).re (Ici 0) 0 := fun i =>
+    Complex.reCLM.hasFDerivAt.comp_hasDerivWithinAt (0 : ℝ)
+      (hasDerivWithinAt_inner_expMap b L _ i i)
+  have hP0 : ∀ i, P i 0 = 1 := fun i => by
+    simp [hP, rankOne_apply]
+  have he : HasDerivWithinAt (fun t : ℝ => Real.exp (2 * z.re * t)) (2 * z.re) (Ici 0) 0 := by
+    have h := ((hasDerivAt_id (0 : ℝ)).const_mul (2 * z.re)).exp.hasDerivWithinAt (s := Ici 0)
+    simpa using h
+  have h := le_deriv_of_nonneg_on_Ici (((hPd 1).mul (hPd 0)).sub he)
+    (by simp [hP0]) fun t ht => by
+      have h1 := sq_norm_apply_le b (hchan t ht) 1 0
+      have h2 : ‖⟪b 1, expMap L t (rankOne ℂ (b 1) (b 0)) (b 0)⟫_ℂ‖ ^ 2
+          = Real.exp (2 * z.re * t) := by
+        rw [hz, _root_.smul_apply, inner_smul_right]
+        simp only [rankOne_apply, inner_smul_right, b.inner_eq_ite, ite_true, mul_one,
+          Complex.norm_exp, Complex.re_ofReal_mul]
+        rw [← Real.exp_natCast_mul]
+        push_cast
+        ring_nf
+      rw [h2] at h1
+      exact sub_nonneg.mpr h1
+  rw [hP0, hP0, h11, h00] at h
+  simp only [Complex.neg_re, Complex.ofReal_re] at h
+  linarith
+
 /-- **`T₂ ≤ 2 T₁`**: for an evolution without memory of a two-level system that commutes with the
 quarter turn, the excited population relaxes to `b'/(a + b')` at the rate `a + b'`, the coherence
 decays at the rate `γ` and rotates with the frequency `ω`, and `γ ≥ (a + b')/2`. -/
@@ -115,46 +232,11 @@ theorem IsMemorylessEvolution.coherence_decay_bound (hf : IsMemorylessEvolution 
     have e : Φ = expMap L t :=
       ext_densityOperator fun ρ => by rw [← hf', hL, Real.coe_toNNReal t ht]
     exact e ▸ hΦ
-  set R := quarterTurn b with hR
-  -- the generator commutes with the quarter turn
-  have hcov : ∀ X : Op H, L (R * X * star R) = R * L X * star R := by
-    set C : SuperOp H H := sandwich R R with hC
-    have h1 : ∀ t : ℝ, 0 ≤ t → expMap L t ∘ₗ C = C ∘ₗ expMap L t := fun t ht => by
-      refine ext_densityOperator fun ρ => ?_
-      have hρ' : IsPositiveMap C ∧ IsTracePreserving C := by
-        have e : C = krausMap fun _ : Unit => R := LinearMap.ext fun X => by
-          simp [hC, krausMap_apply_mul]
-        refine ⟨e ▸ isPositiveMap_krausMap _, e ▸ (isTracePreserving_krausMap_iff _).mpr ?_⟩
-        have hRR : star R * R = 1 := by
-          refine op_ext_basis b fun k l => ?_
-          have h := conj_quarterTurn_rankOne b
-          rw [mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
-            ContinuousLinearMap.adjoint_inner_right, one_apply_eq_self]
-          have hRb : ∀ i : Fin 2, R (b i) = phase i • b i := fun i => by
-            fin_cases i <;> simp [hR, quarterTurn, phase, rankOne_apply, b.inner_eq_ite]
-          rw [hRb, hRb, inner_smul_left, inner_smul_right, b.inner_eq_ite]
-          fin_cases k <;> fin_cases l <;> simp [phase]
-        simpa [← ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.mul_def] using hRR
-      set ρ' := applyMap C hρ'.1 hρ'.2 ρ with hρ
-      have h2 := hrot t.toNNReal ρ ρ' rfl
-      rw [hL, hL, Real.coe_toNNReal t ht] at h2
-      exact h2
-    intro X
-    have hd : ∀ Y : Op H, HasDerivWithinAt (fun t => expMap L t Y) (L Y) (Ici 0) 0 := fun Y => by
-      have h := (hasDerivAt_expMap L Y 0).hasDerivWithinAt (s := Ici 0)
-      rwa [expMap_zero] at h
-    have h2 := ((LinearMap.toContinuousLinearMap C).restrictScalars
-      ℝ).hasFDerivAt.comp_hasDerivWithinAt (0 : ℝ) (hd X)
-    refine (uniqueDiffWithinAt_Ici (0 : ℝ)).eq_deriv _ (hd (C X)) (h2.congr (fun t ht => ?_) ?_)
-    · exact LinearMap.congr_fun (h1 t ht) X
-    · exact LinearMap.congr_fun (h1 0 le_rfl) X
+  have hcov := generator_comm_quarterTurn b hL hrot
   -- which matrix elements of `L` can differ from `0`
   have hsel : ∀ i j k l : Fin 2, phase i * conj (phase j) ≠ phase k * conj (phase l) →
-      ⟪b k, L (rankOne ℂ (b i) (b j)) (b l)⟫_ℂ = 0 := fun i j k l hne => by
-    have h := congrArg (fun T : Op H => ⟪b k, T (b l)⟫_ℂ) (hcov (rankOne ℂ (b i) (b j)))
-    simp only [hR, conj_quarterTurn_rankOne, inner_conj_quarterTurn, map_smul,
-      _root_.smul_apply, inner_smul_right] at h
-    exact (mul_eq_mul_right_iff.mp h).resolve_left hne
+      ⟪b k, L (rankOne ℂ (b i) (b j)) (b l)⟫_ℂ = 0 := fun _ _ _ _ =>
+    inner_apply_rankOne_eq_zero b hcov
   have hI : (1 : ℂ) ≠ Complex.I := fun h => by simpa using congrArg Complex.im h
   have hI' : (1 : ℂ) ≠ -Complex.I := fun h => by simpa using congrArg Complex.im h
   have hII : Complex.I ≠ -Complex.I := fun h => by
@@ -175,31 +257,8 @@ theorem IsMemorylessEvolution.coherence_decay_bound (hf : IsMemorylessEvolution 
       ((hasDerivWithinAt_const (0 : ℝ) (Ici 0) (tr X)).congr
         (fun t ht => (hchan t ht).tracePreserving X) ((hchan 0 le_rfl).tracePreserving X))
     rwa [tr, LinearMap.trace_eq_sum_inner _ b, Fin.sum_univ_two] at h2
-  -- derivatives of matrix elements
-  have hder : ∀ (X : Op H) (k : Fin 2), HasDerivWithinAt
-      (fun t => ⟪b k, expMap L t X (b k)⟫_ℂ) ⟪b k, L X (b k)⟫_ℂ (Ici 0) 0 := fun X k => by
-    let φ : Op H →L[ℂ] ℂ := (innerSL ℂ (b k)).comp (ContinuousLinearMap.apply ℂ H (b k))
-    have h := (φ.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hasDerivAt_expMap L X 0)
-    rw [expMap_zero] at h
-    exact h.hasDerivWithinAt
-  have hpos : ∀ (i k : Fin 2) (t : ℝ), 0 ≤ t → 0 ≤ ⟪b k, expMap L t (E i i) (b k)⟫_ℂ :=
-    fun i k t ht => ((hchan t ht).completelyPositive.isPositiveMap _
-      (isPositive_rankOne_self (b i))).inner_nonneg_right (b k)
-  -- the rates are real and nonnegative
-  have hrate : ∀ i k : Fin 2, i ≠ k → 0 ≤ ⟪b k, L (E i i) (b k)⟫_ℂ := fun i k hik => by
-    have h0 : ⟪b k, expMap L 0 (E i i) (b k)⟫_ℂ = 0 := by
-      simp [hE, rankOne_apply, b.inner_eq_ite, hik]
-    have hre : 0 ≤ (⟪b k, L (E i i) (b k)⟫_ℂ).re := by
-      have h := Complex.reCLM.hasFDerivAt.comp_hasDerivWithinAt (0 : ℝ) (hder (E i i) k)
-      exact le_deriv_of_nonneg_on_Ici h (by simp only [Function.comp_apply, h0, map_zero])
-        fun t ht => (Complex.nonneg_iff.mp (hpos i k t ht)).1
-    have him : (⟪b k, L (E i i) (b k)⟫_ℂ).im = 0 := by
-      have h := Complex.imCLM.hasFDerivAt.comp_hasDerivWithinAt (0 : ℝ) (hder (E i i) k)
-      exact (uniqueDiffWithinAt_Ici (0 : ℝ)).eq_deriv _ h
-        ((hasDerivWithinAt_const (0 : ℝ) (Ici 0) (0 : ℝ)).congr
-          (fun t ht => (Complex.nonneg_iff.mp (hpos i k t ht)).2.symm)
-          (Complex.nonneg_iff.mp (hpos i k 0 le_rfl)).2.symm)
-    exact Complex.nonneg_iff.mpr ⟨hre, him.symm⟩
+  have hrate : ∀ i k : Fin 2, i ≠ k → 0 ≤ ⟪b k, L (E i i) (b k)⟫_ℂ := fun _ _ =>
+    rate_nonneg b hchan
   set down := (⟪b 0, L (E 1 1) (b 0)⟫_ℂ).re with hdown
   set up := (⟪b 1, L (E 0 0) (b 1)⟫_ℂ).re with hup
   set z := ⟪b 1, L (E 1 0) (b 0)⟫_ℂ with hz
@@ -239,34 +298,7 @@ theorem IsMemorylessEvolution.coherence_decay_bound (hf : IsMemorylessEvolution 
     have h : ((t : ℂ) • toCLM L) (E 1 0) = (t * z) • E 1 0 := by
       rw [_root_.smul_apply, LinearMap.coe_toContinuousLinearMap', hLz, smul_smul]
     rw [expMap_apply, exp_apply_of_apply_eq_smul h]
-  -- the bound, from complete positivity
-  have hbound : (down + up) / 2 ≤ -z.re := by
-    set P := fun (i : Fin 2) (t : ℝ) => (⟪b i, expMap L t (E i i) (b i)⟫_ℂ).re with hP
-    have hPd : ∀ i, HasDerivWithinAt (P i) (⟪b i, L (E i i) (b i)⟫_ℂ).re (Ici 0) 0 := fun i =>
-      Complex.reCLM.hasFDerivAt.comp_hasDerivWithinAt (0 : ℝ) (hder (E i i) i)
-    have hP0 : ∀ i, P i 0 = 1 := fun i => by
-      simp [hP, hE, rankOne_apply]
-    have he : HasDerivWithinAt (fun t : ℝ => Real.exp (2 * z.re * t)) (2 * z.re) (Ici 0) 0 := by
-      have h := ((hasDerivAt_id (0 : ℝ)).const_mul (2 * z.re)).exp.hasDerivWithinAt
-        (s := Ici 0)
-      simpa using h
-    have h := le_deriv_of_nonneg_on_Ici (((hPd 1).mul (hPd 0)).sub he)
-      (by simp [hP0]) fun t ht => by
-        have h1 := sq_norm_apply_le b (hchan t ht) 1 0
-        have h2 : ‖⟪b 1, expMap L t (rankOne ℂ (b 1) (b 0)) (b 0)⟫_ℂ‖ ^ 2
-            = Real.exp (2 * z.re * t) := by
-          change ‖⟪b 1, expMap L t (E 1 0) (b 0)⟫_ℂ‖ ^ 2 = _
-          rw [hexpz, _root_.smul_apply, inner_smul_right]
-          simp only [hE, rankOne_apply, inner_smul_right, b.inner_eq_ite, ite_true, mul_one,
-            Complex.norm_exp, Complex.re_ofReal_mul]
-          rw [← Real.exp_natCast_mul]
-          push_cast
-          ring_nf
-        rw [h2] at h1
-        exact sub_nonneg.mpr h1
-    rw [hP0, hP0, h11, h00] at h
-    simp only [Complex.neg_re, Complex.ofReal_re] at h
-    linarith
+  have hbound : (down + up) / 2 ≤ -z.re := rate_le_of_isChannel b hchan h11 h00 hexpz
   refine ⟨down, up, -z.re, z.im, hdn, hun, hbound, fun ρ t => ?_, fun ρ t => ?_⟩
   · set p : ℝ → ℝ := fun s => population b (f s.toNNReal ρ) 1 with hp
     have hq : up = (down + up) * (up / (down + up)) := by
