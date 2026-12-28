@@ -51,6 +51,17 @@ variable {n : ℕ}
 noncomputable def traceReverse (η A : Matrix (Fin n) (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ :=
   A - ((η⁻¹ * A).trace / 2) • η
 
+/-- In four dimensions trace reversal is its own inverse. -/
+theorem traceReverse_traceReverse {η : Matrix (Fin 4) (Fin 4) ℝ} (hdet : η.det ≠ 0)
+    (A : Matrix (Fin 4) (Fin 4) ℝ) : traceReverse η (traceReverse η A) = A := by
+  have h : (η⁻¹ * traceReverse η A).trace = -(η⁻¹ * A).trace := by
+    rw [traceReverse, Matrix.mul_sub, Matrix.mul_smul, Matrix.nonsing_inv_mul _ hdet.isUnit,
+      Matrix.trace_sub, Matrix.trace_smul, Matrix.trace_one, Fintype.card_fin, smul_eq_mul]
+    push_cast
+    ring
+  rw [traceReverse, h, traceReverse]
+  module
+
 /-- `□ = η^cd ∂_c ∂_d`, as a function of the second derivatives `H c d = ∂_c ∂_d`. -/
 noncomputable def waveOfSecondDeriv (η : Matrix (Fin n) (Fin n) ℝ)
     (H : Fin n → Fin n → Matrix (Fin n) (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ :=
