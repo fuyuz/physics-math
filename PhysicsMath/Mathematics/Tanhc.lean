@@ -44,6 +44,27 @@ theorem hasDerivAt_tanh (x : ℝ) : HasDerivAt Real.tanh (1 / cosh x ^ 2) x := b
   refine h.congr_deriv ?_
   rw [← sq, ← sq, cosh_sq_sub_sinh_sq]
 
+theorem strictMono_tanh : StrictMono Real.tanh :=
+  strictMono_of_deriv_pos fun x => by
+    rw [(hasDerivAt_tanh x).deriv]
+    have := cosh_pos x
+    positivity
+
+/-- `tanh x → 1` as `x → ∞`. -/
+theorem tendsto_tanh_atTop : Tendsto Real.tanh atTop (𝓝 1) := by
+  have h : Real.tanh = fun x => 1 - 2 / (exp (2 * x) + 1) := by
+    funext x
+    have he : exp (2 * x) = exp x * exp x := by rw [two_mul, exp_add]
+    have := exp_pos x
+    rw [Real.tanh_eq, exp_neg, he]
+    field_simp
+    ring
+  have h2 : Tendsto (fun x : ℝ => exp (2 * x) + 1) atTop atTop :=
+    tendsto_atTop_add_const_right _ _
+      (tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop two_pos))
+  rw [h]
+  simpa using (h2.const_div_atTop 2).const_sub 1
+
 /-- `tanh x / x`, continued by `1` at `x = 0`. -/
 noncomputable def tanhc : ℝ → ℝ := dslope Real.tanh 0
 
