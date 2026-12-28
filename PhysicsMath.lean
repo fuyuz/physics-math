@@ -385,6 +385,7 @@ public import PhysicsMath.Mathematics.CompactMatrixGroups
 public import PhysicsMath.Mathematics.CompactParametricDeriv
 public import PhysicsMath.Mathematics.ComplexFields
 public import PhysicsMath.Mathematics.ComplexPartialDeriv
+public import PhysicsMath.Mathematics.ComplexSphereMoments
 public import PhysicsMath.Mathematics.ConeEnergy
 public import PhysicsMath.Mathematics.ConjugationFlow
 public import PhysicsMath.Mathematics.ConstantOfDerivZero
@@ -402,6 +403,7 @@ public import PhysicsMath.Mathematics.DampedIntegralEquation
 public import PhysicsMath.Mathematics.DampedIntegralLimit
 public import PhysicsMath.Mathematics.DampedSquareSeries
 public import PhysicsMath.Mathematics.DefiningSU
+public import PhysicsMath.Mathematics.DegenerateGaps
 public import PhysicsMath.Mathematics.DetDerivative
 public import PhysicsMath.Mathematics.DifferentiableLinearSystem
 public import PhysicsMath.Mathematics.Dilation
@@ -498,6 +500,7 @@ public import PhysicsMath.Mathematics.OperatorExponential
 public import PhysicsMath.Mathematics.OperatorSemigroup
 public import PhysicsMath.Mathematics.OrderedFunctional
 public import PhysicsMath.Mathematics.OrderedProductSum
+public import PhysicsMath.Mathematics.OrthogonalFamilyBound
 public import PhysicsMath.Mathematics.OrthogonallyAdditive
 public import PhysicsMath.Mathematics.OrthonormalFrame
 public import PhysicsMath.Mathematics.OrthonormalPair
@@ -516,6 +519,7 @@ public import PhysicsMath.Mathematics.PerronFrobenius
 public import PhysicsMath.Mathematics.PerronGroundState
 public import PhysicsMath.Mathematics.PhaseIntegral
 public import PhysicsMath.Mathematics.PhaseLift
+public import PhysicsMath.Mathematics.PhaseRecurrence
 public import PhysicsMath.Mathematics.PiCoordinate
 public import PhysicsMath.Mathematics.PiSeries
 public import PhysicsMath.Mathematics.PiecewiseAffinePath
@@ -626,6 +630,7 @@ public import PhysicsMath.Mathematics.TanhIntegral
 public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.Mathematics.TensorMatrix
 public import PhysicsMath.Mathematics.TensorPowerOperators
+public import PhysicsMath.Mathematics.TimeAverage
 public import PhysicsMath.Mathematics.TimeSpaceSplit
 public import PhysicsMath.Mathematics.TorusWeights
 public import PhysicsMath.Mathematics.TracePower
@@ -1017,6 +1022,17 @@ public import PhysicsMath.StatisticalMechanics.Canonical.Postulates
 public import PhysicsMath.StatisticalMechanics.Canonical.Temperature
 public import PhysicsMath.StatisticalMechanics.Canonical.Thermodynamics
 public import PhysicsMath.StatisticalMechanics.Canonical.ThirdLaw
+public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Equilibration
+public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.EquilibriumState
+public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Examples.DegenerateEnergies
+public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Examples.Diagonal
+public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Examples.EquallySpaced
+public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Mazur
+public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Recurrence
+public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Spectrum
+public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Subsystems
+public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Thermalization
+public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Typicality
 public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.GeneratingFunction
 public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.Symmetry
 public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.TiltedGenerator

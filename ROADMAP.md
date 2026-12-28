@@ -118,6 +118,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | | general causal networks; trajectories for rates that depend on time; quantum jump processes | later |
 | Fluctuation theorems | Jarzynski, Crooks, Landauer, Maxwell's demon | done |
 | Quantum entropy | relative entropy, strong subadditivity, quantum Landauer principle | done |
+| Equilibration of isolated quantum systems | equilibration at almost all times, also of subsystems, recurrence, typicality of pure states, thermalization of eigenstates as a condition, Mazur's bound | done |
+| | how long equilibration takes, exponential concentration (Lévy), thermalization of the eigenstates of a concrete model, many-body localization | later |
 | Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; Chern numbers and the quantum Hall effect in two dimensions; Thouless's charge pump and the polarization; then edge states in two dimensions, time-reversal symmetry, pumps with interactions or disorder | first three parts done |
 | Disordered crystals | localization of electrons at strong disorder: fractional moments of the Green function, eigenfunctions, dynamics; Wegner's bound | done |
 | | extreme energies, one dimension at any disorder, the infinite lattice, statistics of the levels (Minami), unbounded potentials | later |

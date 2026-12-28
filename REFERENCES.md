@@ -193,6 +193,22 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | K. O. Friedrichs, *On the perturbation of continuous spectra*, [Commun. Pure Appl. Math. 1, 361 (1948)](https://doi.org/10.1002/cpa.3160010404) | The model of levels and a continuum | bibliographic data only |
 | L. van Hove, *Quantum-mechanical perturbations giving rise to a statistical transport equation*, [Physica 21, 517 (1954)](https://doi.org/10.1016/S0031-8914(54)92646-4) | The limit of weak coupling and long times | bibliographic data only |
 
+### Equilibration of isolated quantum systems
+
+| Source | Used for | Read |
+|---|---|---|
+| P. Reimann, *Foundation of statistical mechanics under experimentally realistic conditions*, [Phys. Rev. Lett. 101, 190403 (2008)](https://doi.org/10.1103/PhysRevLett.101.190403) | Equilibration on average: `StatisticalMechanics/ClosedQuantumSystems/Equilibration.lean` | bibliographic data only |
+| N. Linden, S. Popescu, A. J. Short, A. Winter, *Quantum mechanical evolution towards thermal equilibrium*, [Phys. Rev. E 79, 061103 (2009)](https://doi.org/10.1103/PhysRevE.79.061103) | Subsystems | bibliographic data only |
+| A. J. Short, *Equilibration of quantum systems and subsystems*, [New J. Phys. 13, 053009 (2011)](https://doi.org/10.1088/1367-2630/13/5/053009) | The bounds for observables and subsystems | bibliographic data only |
+| A. J. Short, T. C. Farrelly, *Quantum equilibration in finite time*, [New J. Phys. 14, 013063 (2012)](https://doi.org/10.1088/1367-2630/14/1/013063) | Degenerate energies and gaps, finite times | bibliographic data only |
+| S. Popescu, A. J. Short, A. Winter, *Entanglement and the foundations of statistical mechanics*, [Nat. Phys. 2, 754 (2006)](https://doi.org/10.1038/nphys444) | Typicality of the reduced state: `StatisticalMechanics/ClosedQuantumSystems/Typicality.lean` | bibliographic data only |
+| S. Goldstein, J. L. Lebowitz, R. Tumulka, N. Zanghì, *Canonical typicality*, [Phys. Rev. Lett. 96, 050403 (2006)](https://doi.org/10.1103/PhysRevLett.96.050403) | The same | bibliographic data only |
+| E. Lubkin, *Entropy of an n-system from its correlation with a k-reservoir*, [J. Math. Phys. 19, 1028 (1978)](https://doi.org/10.1063/1.523763) | The mean purity of a part of a random state | bibliographic data only |
+| P. Bocchieri, A. Loinger, *Quantum recurrence theorem*, [Phys. Rev. 107, 337 (1957)](https://doi.org/10.1103/PhysRev.107.337) | Recurrence | bibliographic data only |
+| J. M. Deutsch, *Quantum statistical mechanics in a closed system*, [Phys. Rev. A 43, 2046 (1991)](https://doi.org/10.1103/PhysRevA.43.2046) | Thermalization of eigenstates: `StatisticalMechanics/ClosedQuantumSystems/Thermalization.lean` | bibliographic data only |
+| M. Srednicki, *Chaos and quantum thermalization*, [Phys. Rev. E 50, 888 (1994)](https://doi.org/10.1103/PhysRevE.50.888) | The same | bibliographic data only |
+| P. Mazur, *Non-ergodicity of phase functions in certain systems*, [Physica 43, 533 (1969)](https://doi.org/10.1016/0031-8914(69)90185-2) | Conserved quantities: `StatisticalMechanics/ClosedQuantumSystems/Mazur.lean` | bibliographic data only |
+
 ### Quantum optics
 
 | Source | Used for | Read |

@@ -43,6 +43,8 @@ of infinite size.
   Nat. Phys. **2**, 754 (2006)
 - S. Goldstein, J. L. Lebowitz, R. Tumulka, N. Zanghì, *Canonical typicality*, Phys. Rev. Lett.
   **96**, 050403 (2006)
+- E. Lubkin, *Entropy of an n-system from its correlation with a k-reservoir*, J. Math. Phys.
+  **19**, 1028 (1978)
 -/
 
 @[expose] public section
