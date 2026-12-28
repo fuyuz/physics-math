@@ -21,7 +21,6 @@ interact, describes the system.
 - `ladderUp n x`, `ladderDown n x`: `S_x^+ = S_x^x + i S_x^y` and `S_x^-`
 - `totalSpin n X a`: `∑_{x ∈ X} S_x^a`
 - `spinDot n x y`: `S_x · S_y`
-- `ket σ`: the basis state of the configuration `σ`
 
 ## Main results
 - `spin_commute`, `spin_lie₀₁`, `spin_lie₁₂`, `spin_lie₂₀`:
@@ -119,16 +118,6 @@ variable {Λ : Type*} [Fintype Λ] [DecidableEq Λ]
 
 /-- The operators of the spins `n/2` on the sites `Λ`. -/
 abbrev SpinOp (Λ : Type*) (n : ℕ) := Op fun _ : Λ => Fin (n + 1)
-
-/-- The matrix elements of an operator of one site. -/
-theorem onSite_apply {Q : Λ → Type*} [∀ x, Fintype (Q x)] [∀ x, DecidableEq (Q x)] (x : Λ)
-    (a : Matrix (Q x) (Q x) ℂ) (σ τ : Config Q) :
-    onSite x a σ τ = if (∀ y, y ≠ x → σ y = τ y) then a (σ x) (τ x) else 0 := by
-  have h : (∀ y, y ∉ ({x} : Finset Λ) → σ y = τ y) ↔ ∀ y, y ≠ x → σ y = τ y := by
-    simp only [mem_singleton]
-  refine (onSites_apply {x} _ σ τ).trans ?_
-  simp only [h]
-  rfl
 
 /-- The operator `S_x^a`: the component `a` of the spin at the site `x`. -/
 noncomputable def spin (n : ℕ) (x : Λ) (a : Fin 3) : SpinOp Λ n := onSite x (spinMatrix n a)
@@ -310,27 +299,6 @@ theorem posSemidef_transverse {x y : Λ} (hxy : x ≠ y) {e : ℝ} (he : e ^ 2 =
   exact hpos.smul (h4 ▸ Complex.zero_le_real.2 (inv_nonneg.2 zero_le_four))
 
 /-! ### Basis states -/
-
-/-- The basis state of the configuration `σ`. -/
-def ket {ι : Type*} [DecidableEq ι] (σ : ι) : ι → ℂ := Pi.single σ 1
-
-omit [Fintype Λ] in
-/-- A basis state is not zero. -/
-theorem ket_ne_zero {ι : Type*} [DecidableEq ι] (σ : ι) : ket σ ≠ 0 :=
-  fun h => by simpa [ket] using congrFun h σ
-
-/-- The action of an operator of one site on a basis state. -/
-theorem onSite_mulVec_ket {m : ℕ} (x : Λ) (a : Matrix (Fin m) (Fin m) ℂ) (σ : Λ → Fin m) :
-    onSite (Q := fun _ : Λ => Fin m) x a *ᵥ ket σ
-      = ∑ q, a q (σ x) • ket (Function.update σ x q) := by
-  funext τ
-  rw [ket, mulVec_single_one, Finset.sum_apply]
-  simp only [col_apply, onSite_apply, ket, Pi.smul_apply, smul_eq_mul]
-  have h : ∀ q, τ = Function.update σ x q ↔ q = τ x ∧ ∀ y, y ≠ x → τ y = σ y := by
-    intro q
-    rw [Function.eq_update_iff, eq_comm]
-  simp only [Pi.single_apply, h, ite_and, mul_ite, mul_one, mul_zero]
-  rw [sum_ite_eq' univ (τ x), ite_eq_left (mem_univ _)]
 
 /-- `S_x^z` on a basis state. -/
 theorem spin_two_mulVec_ket (x : Λ) (σ : Λ → Fin (n + 1)) :

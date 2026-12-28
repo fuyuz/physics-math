@@ -49,7 +49,8 @@ def moveRates (f : μ → S → S) (c : μ → S → ℝ) (η η' : S) : ℝ :=
 def generatorOn (f : μ → S → S) (c : μ → S → ℝ) (g : S → ℝ) (η : S) : ℝ :=
   ∑ m, c m η * (g (f m η) - g η)
 
-/-- The mean of the observable `g` in the distribution `p`. -/
+/-- The mean of the observable `g` in the distribution `p`. This is
+`FluctuationTheorems.expect p g`, under the name used for particle systems. -/
 def meanOf (p g : S → ℝ) : ℝ := ∑ η, p η * g η
 
 omit [Fintype S] in

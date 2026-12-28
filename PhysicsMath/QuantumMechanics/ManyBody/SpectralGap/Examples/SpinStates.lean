@@ -29,14 +29,6 @@ section Matrices
 variable {Λ : Type*} [Fintype Λ] [DecidableEq Λ]
 variable {Q : Λ → Type*} [∀ x, Fintype (Q x)] [∀ x, DecidableEq (Q x)]
 
-/-- The matrix elements of an operator of one site. -/
-theorem onSite_apply (x : Λ) (a : Matrix (Q x) (Q x) ℂ) (σ τ : Config Q) :
-    onSite x a σ τ = if (∀ y, y ≠ x → σ y = τ y) then a (σ x) (τ x) else 0 := by
-  change onSites {x} _ σ τ = _
-  rw [onSites_apply]
-  simp only [mem_singleton]
-  rfl
-
 /-- The action of an operator on a wave function. -/
 theorem toEuclideanCLM_apply (M : Op Q) (v : StateSpace Q) (σ : Config Q) :
     toEuclideanCLM (𝕜 := ℂ) M v σ = ∑ τ, M σ τ * v τ :=

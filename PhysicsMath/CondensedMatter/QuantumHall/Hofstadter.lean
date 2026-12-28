@@ -260,13 +260,6 @@ theorem isGappedHamiltonian_harper {p : ℕ} {tx ty μ : ℝ}
     simp only [harper, Prod.fst_add, Prod.snd_add, add_zero, h]
   gap := gap
 
-theorem trace_filledBand {m : Type*} [Fintype m] [DecidableEq m] {H : ℝ × ℝ → Matrix m m ℂ}
-    {μ : ℝ} (hH : IsGappedHamiltonian H μ) (k : ℝ × ℝ) :
-    (hH.filledBand k).trace = (hH.filled k).card := by
-  have h := hH.isEigenbasis k
-  rw [h.proj, Matrix.trace_mul_comm, ← Matrix.mul_assoc, h.unitary, Matrix.one_mul,
-    trace_diagonal, Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.univ_inter]
-
 /-- **The Diophantine equation of Thouless, Kohmoto, Nightingale and den Nijs.** For flux `p/n`
 with `p`, `n` coprime and `r` filled bands, the Hall conductance is `σ = -(e²/h) C` with an integer
 `C` such that `p C + r` is divisible by `n`. -/
