@@ -24,6 +24,7 @@ and its two basic properties. Pure mathematics; no physical assumption is used.
 ## Main results
 - `pfaffian_mul_mul_transpose`: `Pf (B A Bᵀ) = det B · Pf A`
 - `pfaffian_standardSymplectic`: `Pf J = 1`
+- `standardSymplectic_mul_neg`: `J² = -1`
 - `pfaffian_sq`: `(Pf A)² = det A` for antisymmetric `A`
 -/
 
@@ -193,6 +194,26 @@ theorem pfaffian_standardSymplectic [CharZero K] : pfaffian (standardSymplectic 
   rw [mul_comm (r.factorial : K), inv_mul_cancel₀]
   exact mul_ne_zero (pow_ne_zero _ two_ne_zero) (Nat.cast_ne_zero.2 r.factorial_ne_zero)
 
+/-- `J² = -1`: the matrix `J` is invertible, and by `Jᵀ = -J` also orthogonal. -/
+theorem standardSymplectic_mul_neg :
+    standardSymplectic K r * -standardSymplectic K r = 1 := by
+  rw [← transpose_standardSymplectic]
+  ext ⟨i, a⟩ ⟨j, b⟩
+  have hs : ∀ a b : Fin 2, ∑ c, (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) K) a c
+      * (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) K) b c = if a = b then 1 else 0 := by
+    intro a b
+    fin_cases a <;> fin_cases b <;> simp [Fin.sum_univ_two]
+  rw [Matrix.mul_apply, Fintype.sum_prod_type, sum_eq_single i]
+  · simp only [standardSymplectic, transpose_apply, of_apply, ite_true]
+    rw [Matrix.one_apply]
+    by_cases hij : i = j
+    · subst hij
+      simpa using hs a b
+    · simp [hij, Ne.symm hij]
+  · intro k _ hk
+    simp [standardSymplectic, Ne.symm hk]
+  · exact fun h => (h (mem_univ i)).elim
+
 /-- **A symplectic basis**: on a space of dimension `2r`, an alternating form without radical has
 vectors `e p` with the values of the standard matrix `J`. -/
 theorem exists_symplectic_family : ∀ (r : ℕ) {V : Type*} [AddCommGroup V] [Module K V]
@@ -331,23 +352,7 @@ theorem pfaffian_sq [CharZero K] {A : Matrix (Fin r × Fin 2) (Fin r × Fin 2) K
       ext p q
       rw [← he p q, hβa, Matrix.mul_assoc, Matrix.mul_apply]
       rfl
-    have hinv : standardSymplectic K r * -standardSymplectic K r = 1 := by
-      rw [← transpose_standardSymplectic]
-      ext ⟨i, a⟩ ⟨j, b⟩
-      have hs : ∀ a b : Fin 2, ∑ c, (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) K) a c
-          * (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) K) b c = if a = b then 1 else 0 := by
-        intro a b
-        fin_cases a <;> fin_cases b <;> simp [Fin.sum_univ_two]
-      rw [Matrix.mul_apply, Fintype.sum_prod_type, sum_eq_single i]
-      · simp only [standardSymplectic, transpose_apply, of_apply, ite_true]
-        rw [Matrix.one_apply]
-        by_cases hij : i = j
-        · subst hij
-          simpa using hs a b
-        · simp [hij, Ne.symm hij]
-      · intro k _ hk
-        simp [standardSymplectic, Ne.symm hk]
-      · exact fun h => (h (mem_univ i)).elim
+    have hinv := standardSymplectic_mul_neg (K := K) (r := r)
     have hJ : (standardSymplectic K r).det ≠ 0 := by
       intro h0
       have := congrArg det hinv
