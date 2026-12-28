@@ -19,6 +19,7 @@ theories use. Pure analysis; no physical assumption is used.
 - `partialDeriv_comm`, `partialDeriv_comm_of_contDiffAt`: partial derivatives of a `C²` function
   commute
 - `fderiv_apply_eq_sum`: a derivative in terms of the partial derivatives
+- `partialDeriv_clm_comp`: partial derivatives commute with continuous linear maps
 -/
 
 @[expose] public section
@@ -72,6 +73,11 @@ theorem partialDeriv_neg :
 theorem partialDeriv_const_mul {f : (Fin d → ℝ) → ℝ} (c : ℝ) (hf : DifferentiableAt ℝ f x) :
     partialDeriv i (fun y => c * f y) x = c * partialDeriv i f x := by
   simp only [partialDeriv, fderiv_const_mul hf, _root_.smul_apply, smul_eq_mul]
+
+theorem partialDeriv_div_const {f : (Fin d → ℝ) → ℝ} (hf : DifferentiableAt ℝ f x) (c : ℝ)
+    (i : Fin d) : partialDeriv i (fun y => f y / c) x = partialDeriv i f x / c := by
+  simp only [div_eq_inv_mul]
+  exact partialDeriv_const_mul _ hf
 
 theorem partialDeriv_const_smul (c : ℝ) (hf : DifferentiableAt ℝ f x) :
     partialDeriv i (fun y => c • f y) x = c • partialDeriv i f x := by

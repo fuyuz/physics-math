@@ -28,16 +28,6 @@ namespace PhysicsMath.FluidDynamics.Ideal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- A curve of events: if the time and the position have derivatives `τ'` and `w`, the event has
-the derivative `(τ', w)`. -/
-theorem hasDerivAt_event {τ : ℝ → ℝ} {γ : ℝ → Fin 3 → ℝ} {τ' s : ℝ} {w : Fin 3 → ℝ}
-    (hτ : HasDerivAt τ τ' s) (hγ : HasDerivAt γ w s) :
-    HasDerivAt (fun r => event (τ r) (γ r)) (event τ' w) s := by
-  refine hasDerivAt_pi.2 fun κ => ?_
-  refine Fin.cases ?_ (fun i => ?_) κ
-  · simpa using hτ
-  · simpa using hasDerivAt_pi.1 hγ i
-
 /-- **Chain rule** for a field along a curve of events. -/
 theorem hasDerivAt_along {f : ScalarField} {τ : ℝ → ℝ} {γ : ℝ → Fin 3 → ℝ} {τ' s : ℝ}
     {w : Fin 3 → ℝ} (hf : DifferentiableAt ℝ f (event (τ s) (γ s))) (hτ : HasDerivAt τ τ' s)
@@ -60,12 +50,7 @@ theorem IsSteady.partialDeriv_zero {f : Event → E} (h : IsSteady f) (x : Event
   swap
   · simp [partialDeriv, fderiv_zero_of_not_differentiableAt hf]
   have hx : event (x 0) (Fin.tail x) = x := Fin.cons_self_tail x
-  have hc : HasDerivAt (fun r => event r (Fin.tail x)) (event 1 0) (x 0) :=
-    hasDerivAt_event (hasDerivAt_id _) (hasDerivAt_const _ _)
-  have he : event 1 0 = (Pi.single 0 1 : Event) := by
-    funext κ
-    refine Fin.cases ?_ (fun i => ?_) κ <;> simp
-  rw [he] at hc
+  have hc := hasDerivAt_event_time (Fin.tail x) (x 0)
   have h1 := (hx.symm ▸ hf.hasFDerivAt : HasFDerivAt f (fderiv ℝ f x)
     (event (x 0) (Fin.tail x))).comp_hasDerivAt (x 0) hc
   have h2 : HasDerivAt (fun r => f (event r (Fin.tail x))) 0 (x 0) := by

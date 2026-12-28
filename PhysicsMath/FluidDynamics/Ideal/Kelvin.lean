@@ -202,6 +202,7 @@ theorem SolvesEuler.circulation_eq_const_density
     (he : SolvesEuler (fun _ => ρ₀) v p (potentialForce Φ)) (hρ : ρ₀ ≠ 0) (hΦ : ContDiff ℝ 1 Φ)
     (hγ : IsMaterialLoop v γ L) (t₁ t₂ : ℝ) : circulation v γ L t₁ = circulation v γ L t₂ :=
   he.circulation_eq (fun _ => hρ) (he.contDiff_pressure.div_const ρ₀)
-    (fun y i => partialDeriv_div_const he.contDiff_pressure i.succ y) hΦ hγ t₁ t₂
+    (fun y i => partialDeriv_div_const
+      (he.contDiff_pressure.differentiable one_ne_zero y) ρ₀ i.succ) hΦ hγ t₁ t₂
 
 end PhysicsMath.FluidDynamics.Ideal

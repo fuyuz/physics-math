@@ -166,12 +166,6 @@ theorem SolvesEuler.bernoulli_eq_of_irrotational (he : SolvesEuler ρ v p (poten
   rw [fderiv_apply_eq_sum]
   simp [hall]
 
-/-- For a constant density, `p / ρ₀` is a function with `∇h = ∇p / ρ₀`. -/
-theorem partialDeriv_div_const (hp : ContDiff ℝ 1 p) (κ : Fin 4) (x : Event) :
-    partialDeriv κ (fun y => p y / ρ₀) x = partialDeriv κ p x / ρ₀ := by
-  simp only [div_eq_inv_mul]
-  exact partialDeriv_const_mul _ (hp.differentiable one_ne_zero x)
-
 /-- **Bernoulli's theorem** for a constant density: `½ |v|² + p / ρ₀ + Φ` has zero material
 derivative in a steady flow. -/
 theorem SolvesEuler.materialDeriv_bernoulli_const_density
@@ -179,7 +173,8 @@ theorem SolvesEuler.materialDeriv_bernoulli_const_density
     (svt : IsSteady v) (spt : IsSteady p) (sΦt : IsSteady Φ) (x : Event) :
     materialDeriv v (bernoulli v (fun y => p y / ρ₀) Φ) x = 0 :=
   he.materialDeriv_bernoulli (fun _ => hρ) (he.contDiff_pressure.div_const _)
-    (fun y i => partialDeriv_div_const he.contDiff_pressure i.succ y) hΦ svt
+    (fun y i => partialDeriv_div_const
+      (he.contDiff_pressure.differentiable one_ne_zero y) ρ₀ i.succ) hΦ svt
     (fun t t' z => by simp only [spt t t' z]) sΦt x
 
 /-- **Bernoulli's theorem** for a constant density: `½ |v|² + p / ρ₀ + Φ` is constant along
@@ -191,7 +186,8 @@ theorem SolvesEuler.bernoulli_streamline_const_density
     bernoulli v (fun y => p y / ρ₀) Φ (event t (γ s₁))
       = bernoulli v (fun y => p y / ρ₀) Φ (event t (γ s₂)) :=
   he.bernoulli_streamline (fun _ => hρ) (he.contDiff_pressure.div_const _)
-    (fun y i => partialDeriv_div_const he.contDiff_pressure i.succ y) hΦ svt
+    (fun y i => partialDeriv_div_const
+      (he.contDiff_pressure.differentiable one_ne_zero y) ρ₀ i.succ) hΦ svt
     (fun t t' z => by simp only [spt t t' z]) sΦt hγ s₁ s₂
 
 /-- **Bernoulli's theorem** for a constant density: `½ |v|² + p / ρ₀ + Φ` is the same everywhere in
@@ -202,7 +198,8 @@ theorem SolvesEuler.bernoulli_eq_of_irrotational_const_density
     (x y : Event) :
     bernoulli v (fun y => p y / ρ₀) Φ x = bernoulli v (fun y => p y / ρ₀) Φ y :=
   he.bernoulli_eq_of_irrotational (fun _ => hρ) (he.contDiff_pressure.div_const _)
-    (fun y i => partialDeriv_div_const he.contDiff_pressure i.succ y) hΦ svt
+    (fun y i => partialDeriv_div_const
+      (he.contDiff_pressure.differentiable one_ne_zero y) ρ₀ i.succ) hΦ svt
     (fun t t' z => by simp only [spt t t' z]) sΦt hirr x y
 
 end PhysicsMath.FluidDynamics.Ideal

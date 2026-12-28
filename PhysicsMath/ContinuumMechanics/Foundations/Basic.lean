@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.Mathematics.SpacetimeOperators
+public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
@@ -33,6 +34,7 @@ share them.
 - `isotropicStress lam mu G`: `lam (tr G) 1 + mu (G + Gᵀ)`
 
 ## Main results
+- `hasDerivAt_event`: a curve of events is differentiated componentwise
 - `tensorDivergence_isotropicStress`: `∂_j σ_ij = (lam + mu) ∂_i (div u) + mu Δu_i` for the
   isotropic stress of the gradient of `u`
 
@@ -111,6 +113,24 @@ theorem event_zero (t : ℝ) (x : Fin 3 → ℝ) : event t x 0 = t := rfl
 
 @[simp]
 theorem event_succ (t : ℝ) (x : Fin 3 → ℝ) (i : Fin 3) : event t x i.succ = x i := rfl
+
+/-- A curve of events: if the time and the position have derivatives `τ'` and `w`, the event has
+the derivative `(τ', w)`. -/
+theorem hasDerivAt_event {τ : ℝ → ℝ} {γ : ℝ → Fin 3 → ℝ} {τ' s : ℝ} {w : Fin 3 → ℝ}
+    (hτ : HasDerivAt τ τ' s) (hγ : HasDerivAt γ w s) :
+    HasDerivAt (fun r => event (τ r) (γ r)) (event τ' w) s := by
+  refine hasDerivAt_pi.2 fun κ => ?_
+  refine Fin.cases ?_ (fun i => ?_) κ
+  · simpa using hτ
+  · simpa using hasDerivAt_pi.1 hγ i
+
+/-- The derivative of an event in the time, at a fixed position. -/
+theorem hasDerivAt_event_time (x : Fin 3 → ℝ) (s : ℝ) :
+    HasDerivAt (fun r => event r x) (Pi.single 0 1) s := by
+  have he : event 1 0 = (Pi.single 0 1 : Event) := by
+    funext κ
+    refine Fin.cases ?_ (fun i => ?_) κ <;> simp
+  exact he ▸ hasDerivAt_event (hasDerivAt_id' s) (hasDerivAt_const s x)
 
 /-- The divergence is the trace of the gradient. -/
 theorem trace_gradient (u : VectorField) (x : Event) :
