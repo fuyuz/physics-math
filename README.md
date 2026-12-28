@@ -56,6 +56,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | The Hamiltonian of a charged particle in a magnetic field, and independent electrons (inputs that describe the system) | Landau levels with one state per flux quantum, the Hall current `ν (q²/h) F` of filled levels; for electrons on a lattice, the equation of Thouless, Kohmoto, Nightingale and den Nijs; Laughlin's states as the densest ones with zeros of order `m` |
 | The postulates of quantum mechanics, with the Hamiltonian of Heisenberg or of Affleck, Kennedy, Lieb and Tasaki (an input that describes the system) | Ground states of the ferromagnet and its spin waves; no magnetic order at positive temperature in one and two dimensions (Mermin and Wagner); the antiferromagnet has a unique ground state, a singlet (Marshall, Lieb and Mattis), and no gap for a long chain of half-odd-integer spins (Lieb, Schultz and Mattis); the correlations of the AKLT state |
 | The postulates of quantum mechanics, with the Hamiltonian of Kitaev's toric code (an input that describes the system) | As many ground states as homology classes, four on a torus, and a gap; no measurement on fewer edges than the width of the torus distinguishes them, so that errors can be corrected; particles that change the sign of the state when one moves around another, and a pair of them that is a fermion; the entanglement entropy of a region with `n` boundary vertices is `(n − 1) log 2` |
+| The postulates of quantum mechanics, with a mode of light as a harmonic oscillator, beam splitters as unitary matrices and the model of Jaynes and Cummings (inputs that describe the system) | Coherent states and their Poisson statistics; mixtures of them have `g² ≥ 1`, so a single photon is not classical light; interference of two photons (Hong, Ou and Mandel); Rabi oscillations in the vacuum; squeezed states as the states of minimal uncertainty |
 | The postulates of quantum mechanics | Uncertainty relations, spectra, the probability densities of position and momentum, the harmonic oscillator, the hydrogen atom (stability, ground state, energy levels), existence and uniqueness of the time evolution, perturbation theory, conservation and precession of angular momentum, no-signalling, no-cloning, reduced states, Tsirelson's bound |
 | Operations can be applied to a part of a larger system, and this respects mixtures | Linearity, complete positivity, the Kraus form, unitary evolution together with an environment, the data processing inequality, Holevo's bound |
 | An open system evolves by physical operations without memory, continuously from its initial state | The Lindblad equation; reversible evolutions are unitary and obey the Schrödinger equation; a stationary state exists, and the entropy production is not negative; for jumps between levels the classical master equation and the relaxation to equilibrium; the coherence of a two-level system decays at least half as fast as its populations relax |
@@ -152,7 +153,8 @@ PhysicsMath/
 ├── Mathematics/                     partial derivatives, integration by parts, integrals over boxes
 │   └── PseudoRiemannian/            metrics of any signature, covariant derivative, curvature
 ├── Optics/
-│   └── Interfaces/                  interface conditions, refraction, Fresnel's formulas
+│   ├── Interfaces/                  interface conditions, refraction, Fresnel's formulas
+│   └── QuantumOptics/               coherent and squeezed states, photon statistics, beam splitters, Jaynes–Cummings
 ├── ParticlePhysics/
 │   ├── Anomalies/                   hypercharges and electric charges of a generation of fermions
 │   ├── DiracEquation/               gamma matrices, covariance, plane waves, magnetic moment `g = 2`
@@ -232,7 +234,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `Elasticity/` | Elastic bodies |
 | `FluidDynamics/` | Fluid dynamics |
 | `Electromagnetism/` | Electromagnetism |
-| `Optics/` | Optics |
+| `Optics/` | `Interfaces/`, `QuantumOptics/` |
 | `Thermodynamics/` | Thermodynamics |
 | `StatisticalMechanics/` | Statistical mechanics |
 | `Relativity/` | `Special/`, `Dynamics/`, `General/`, `BlackHoles/`, `GravitationalWaves/`, `Cosmology/` |

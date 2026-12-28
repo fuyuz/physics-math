@@ -133,6 +133,20 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | F. Bloch, *Nuclear induction*, [Phys. Rev. 70, 460 (1946)](https://doi.org/10.1103/PhysRev.70.460) | The two relaxation times | bibliographic data only |
 | H.-P. Breuer, F. Petruccione, *The Theory of Open Quantum Systems* (2002), [doi:10.1093/acprof:oso/9780199213900.001.0001](https://doi.org/10.1093/acprof:oso/9780199213900.001.0001) | Overview | bibliographic data only |
 
+### Quantum optics
+
+| Source | Used for | Read |
+|---|---|---|
+| E. Schrödinger, *Der stetige Übergang von der Mikro- zur Makromechanik*, [Naturwissenschaften 14, 664 (1926)](https://doi.org/10.1007/BF01507634) | Coherent states: `Optics/QuantumOptics/` | bibliographic data only |
+| R. J. Glauber, *The quantum theory of optical coherence*, [Phys. Rev. 130, 2529 (1963)](https://doi.org/10.1103/PhysRev.130.2529); *Coherent and incoherent states of the radiation field*, [Phys. Rev. 131, 2766 (1963)](https://doi.org/10.1103/PhysRev.131.2766) | Coherence and coherent states of light | bibliographic data only |
+| E. C. G. Sudarshan, *Equivalence of semiclassical and quantum mechanical descriptions of statistical light beams*, [Phys. Rev. Lett. 10, 277 (1963)](https://doi.org/10.1103/PhysRevLett.10.277) | Mixtures of coherent states as classical light | bibliographic data only |
+| H. J. Kimble, M. Dagenais, L. Mandel, *Photon antibunching in resonance fluorescence*, [Phys. Rev. Lett. 39, 691 (1977)](https://doi.org/10.1103/PhysRevLett.39.691); L. Mandel, *Sub-Poissonian photon statistics in resonance fluorescence*, [Opt. Lett. 4, 205 (1979)](https://doi.org/10.1364/OL.4.000205) | Light that is not classical | bibliographic data only |
+| C. K. Hong, Z. Y. Ou, L. Mandel, *Measurement of subpicosecond time intervals between two photons by interference*, [Phys. Rev. Lett. 59, 2044 (1987)](https://doi.org/10.1103/PhysRevLett.59.2044) | Two photons at a beam splitter | bibliographic data only |
+| E. T. Jaynes, F. W. Cummings, *Comparison of quantum and semiclassical radiation theories with application to the beam maser*, [Proc. IEEE 51, 89 (1963)](https://doi.org/10.1109/PROC.1963.1664) | An atom and one mode of light | bibliographic data only |
+| J. H. Eberly, N. B. Narozhny, J. J. Sanchez-Mondragon, *Periodic spontaneous collapse and revival in a simple quantum model*, [Phys. Rev. Lett. 44, 1323 (1980)](https://doi.org/10.1103/PhysRevLett.44.1323) | The same with coherent light | bibliographic data only |
+| D. Stoler, *Equivalence classes of minimum uncertainty packets*, [Phys. Rev. D 1, 3217 (1970)](https://doi.org/10.1103/PhysRevD.1.3217) | Squeezed states | bibliographic data only |
+| C. M. Caves, *Quantum-mechanical noise in an interferometer*, [Phys. Rev. D 23, 1693 (1981)](https://doi.org/10.1103/PhysRevD.23.1693) | Their use in interferometers, not proved here | bibliographic data only |
+
 ### Quantum spins
 
 | Source | Used for | Read |
