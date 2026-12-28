@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Optics.Interfaces.Fresnel
 public import PhysicsMath.Optics.Interfaces.Jumps
 public import PhysicsMath.Optics.Interfaces.Normal
 
@@ -26,6 +27,7 @@ in the sense of distributions on all of spacetime.
 - `exists_solvesInterface_not_weak`: `SolvesInterface` alone does not imply the weak form of
   Gauss's law: a static field may carry a surface charge
 - `SolvesInterface.isWeakInterfaceSolution`: it does if `D_z` and `B_z` are continuous at one time
+- `isWeakInterfaceSolution_fresnel`: the waves of Fresnel's formulas solve all four equations
 
 ## References
 - J. D. Jackson, *Classical Electrodynamics*, §I.5, §7.3
@@ -34,7 +36,7 @@ in the sense of distributions on all of spacetime.
 @[expose] public section
 
 open MeasureTheory PhysicsMath.Mathematics PhysicsMath.SpaceTime.Minkowski
-open scoped ContDiff
+open scoped Real
 
 namespace PhysicsMath.Optics.Interfaces
 
@@ -186,32 +188,47 @@ theorem IsWeakInterfaceSolution.solvesInterface (h : IsWeakInterfaceSolution M�
   ((isWeakInterfaceSolution_iff hE₁ hB₁ hE₂ hB₂).1 h).1
 
 omit [CompleteSpace V] in
-/-- A function with `∂_t f = ∂_t g` on the plane, equal to `g` at `t = 0`, is equal to `g` on the
-plane. -/
-theorem eq_on_interface_of_partialDeriv_zero {f g : FourVector → V} (hf : Differentiable ℝ f)
-    (hg : Differentiable ℝ g)
-    (hd : ∀ x : FourVector, x 3 = 0 → partialDeriv 0 f x = partialDeriv 0 g x)
-    (h0 : ∀ x : FourVector, x 3 = 0 → x 0 = 0 → f x = g x) {x : FourVector} (hx : x 3 = 0) :
-    f x = g x := by
-  set p : ℝ → FourVector := fun s => x + (s - x 0) • Pi.single 0 1 with hp
-  have hp3 : ∀ s, p s 3 = 0 := fun s => by
-    simp [hp, hx]
-  have hline : ∀ {f : FourVector → V}, Differentiable ℝ f → ∀ s,
-      HasDerivAt (fun s => f (p s)) (partialDeriv 0 f (p s)) s := by
-    intro f hf s
-    have h1 : HasDerivAt p (Pi.single 0 1) s := by
-      simpa [hp] using (((hasDerivAt_id s).sub_const (x 0)).smul_const
-        (Pi.single 0 1 : FourVector)).const_add x
-    exact (hf (p s)).hasFDerivAt.comp_hasDerivAt s h1
-  have hsub : ∀ s, HasDerivAt (fun s => f (p s) - g (p s)) 0 s := fun s => by
-    have h := (hline hf s).sub (hline hg s)
-    rwa [hd _ (hp3 s), sub_self] at h
-  have hc := is_const_of_deriv_eq_zero (fun s => (hsub s).differentiableAt)
-    (fun s => (hsub s).deriv) (x 0) 0
-  have hpx : p (x 0) = x := by simp [hp]
-  have h00 : p 0 0 = 0 := by simp [hp]
-  rw [hpx, h0 _ (hp3 0) h00, sub_self, sub_eq_zero] at hc
-  exact hc
+/-- A function with `∂_t F = 0` on the plane does not depend on the time there. -/
+theorem eq_add_time_of_partialDeriv_zero {F : FourVector → V} (hF : Differentiable ℝ F)
+    (hd : ∀ x : FourVector, x 3 = 0 → partialDeriv 0 F x = 0) {x : FourVector} (hx : x 3 = 0)
+    (s : ℝ) : F (x + Pi.single 0 s) = F x := by
+  have he : ∀ r : ℝ, x + Pi.single 0 r = x + r • Pi.single 0 1 := fun r => by
+    rw [← Pi.single_smul, smul_eq_mul, mul_one]
+  have h3 : ∀ r : ℝ, (x + r • Pi.single 0 1 : FourVector) 3 = 0 := fun r => by
+    simp [hx]
+  have hline : ∀ r : ℝ, HasDerivAt (fun r : ℝ => F (x + r • Pi.single 0 1)) 0 r := fun r => by
+    have h1 : HasDerivAt (fun r : ℝ => (x + r • Pi.single 0 1 : FourVector)) (Pi.single 0 1) r := by
+      simpa using ((hasDerivAt_id r).smul_const (Pi.single 0 1 : FourVector)).const_add x
+    have h2 := (hF (x + r • Pi.single 0 1)).hasFDerivAt.comp_hasDerivAt r h1
+    exact h2.congr_deriv (hd _ (h3 r))
+  have hc := is_const_of_deriv_eq_zero (fun r => (hline r).differentiableAt)
+    (fun r => (hline r).deriv) s 0
+  rw [he]
+  simpa using hc
+
+omit [CompleteSpace V] in
+/-- The jumps of `D_z` and `B_z` at the plane do not depend on time. -/
+theorem SolvesInterface.normal_jump_add_time (h : SolvesInterface M₁ M₂ E₁ B₁ E₂ B₂)
+    {x : FourVector} (hx : x 3 = 0) (s : ℝ) :
+    M₁.ε • E₁ (x + Pi.single 0 s) 2 - M₂.ε • E₂ (x + Pi.single 0 s) 2
+        = M₁.ε • E₁ x 2 - M₂.ε • E₂ x 2
+      ∧ B₁ (x + Pi.single 0 s) 2 - B₂ (x + Pi.single 0 s) 2 = B₁ x 2 - B₂ x 2 := by
+  have hE₁ := h.contDiff_E₁.differentiable one_ne_zero
+  have hE₂ := h.contDiff_E₂.differentiable one_ne_zero
+  have hD₁ : Differentiable ℝ fun y => (M₁.ε • E₁) y 2 := differentiable_pi.1 (hE₁.const_smul _) 2
+  have hD₂ : Differentiable ℝ fun y => (M₂.ε • E₂) y 2 := differentiable_pi.1 (hE₂.const_smul _) 2
+  have hB₁ : Differentiable ℝ fun y => B₁ y 2 :=
+    differentiable_pi.1 (h.contDiff_B₁.differentiable one_ne_zero) 2
+  have hB₂ : Differentiable ℝ fun y => B₂ y 2 :=
+    differentiable_pi.1 (h.contDiff_B₂.differentiable one_ne_zero) 2
+  constructor
+  · refine eq_add_time_of_partialDeriv_zero (F := fun y => (M₁.ε • E₁) y 2 - (M₂.ε • E₂) y 2)
+      (hD₁.sub hD₂) (fun y hy => ?_) hx s
+    rw [partialDeriv_sub (hD₁ y) (hD₂ y), partialDeriv_smul_apply hE₁,
+      partialDeriv_smul_apply hE₂, h.partialDeriv_normal_D hy, sub_self]
+  · refine eq_add_time_of_partialDeriv_zero (F := fun y => B₁ y 2 - B₂ y 2) (hB₁.sub hB₂)
+      (fun y hy => ?_) hx s
+    rw [partialDeriv_sub (hB₁ y) (hB₂ y), h.partialDeriv_normal_B hy, sub_self]
 
 /-- A solution of `SolvesInterface` whose normal components `D_z` and `B_z` are continuous at the
 time `t = 0` solves all of Maxwell's equations in the weak sense. -/
@@ -220,19 +237,62 @@ theorem SolvesInterface.isWeakInterfaceSolution (h : SolvesInterface M₁ M₂ E
       M₁.ε • E₁ x 2 = M₂.ε • E₂ x 2 ∧ B₁ x 2 = B₂ x 2) :
     IsWeakInterfaceSolution M₁ M₂ E₁ B₁ E₂ B₂ := by
   refine (isWeakInterfaceSolution_iff h.contDiff_E₁ h.contDiff_B₁ h.contDiff_E₂
-    h.contDiff_B₂).2 ⟨h, fun x hx => ⟨?_, ?_⟩⟩
-  · have hE₁ := h.contDiff_E₁.differentiable one_ne_zero
-    have hE₂ := h.contDiff_E₂.differentiable one_ne_zero
-    refine eq_on_interface_of_partialDeriv_zero (f := fun y => (M₁.ε • E₁) y 2)
-      (g := fun y => (M₂.ε • E₂) y 2) (differentiable_pi.1 (hE₁.const_smul _) 2)
-      (differentiable_pi.1 (hE₂.const_smul _) 2) (fun y hy => ?_)
-      (fun y hy ht => (h0 y hy ht).1) hx
-    rw [partialDeriv_smul_apply hE₁, partialDeriv_smul_apply hE₂]
-    exact h.partialDeriv_normal_D hy
-  · exact eq_on_interface_of_partialDeriv_zero
-      (differentiable_pi.1 (h.contDiff_B₁.differentiable one_ne_zero) 2)
-      (differentiable_pi.1 (h.contDiff_B₂.differentiable one_ne_zero) 2)
-      (fun y hy => h.partialDeriv_normal_B hy) (fun y hy ht => (h0 y hy ht).2) hx
+    h.contDiff_B₂).2 ⟨h, fun x hx => ?_⟩
+  set y : FourVector := x + Pi.single 0 (-x 0) with hy
+  have hy3 : y 3 = 0 := by simp [hy, hx]
+  have hy0 : y 0 = 0 := by simp [hy]
+  have hj := h.normal_jump_add_time hx (-x 0)
+  rw [← hy, (h0 y hy3 hy0).1, (h0 y hy3 hy0).2, sub_self, sub_self] at hj
+  exact ⟨sub_eq_zero.1 hj.1.symm, sub_eq_zero.1 hj.2.symm⟩
+
+/-- A solution of `SolvesInterface` whose fields change sign after a time `T`, such as a wave of
+frequency `π/T`, solves all of Maxwell's equations in the weak sense. -/
+theorem SolvesInterface.isWeakInterfaceSolution_of_antiperiodic
+    (h : SolvesInterface M₁ M₂ E₁ B₁ E₂ B₂) (T : ℝ)
+    (hE₁ : ∀ x, E₁ (x + Pi.single 0 T) = -E₁ x) (hB₁ : ∀ x, B₁ (x + Pi.single 0 T) = -B₁ x)
+    (hE₂ : ∀ x, E₂ (x + Pi.single 0 T) = -E₂ x) (hB₂ : ∀ x, B₂ (x + Pi.single 0 T) = -B₂ x) :
+    IsWeakInterfaceSolution M₁ M₂ E₁ B₁ E₂ B₂ := by
+  refine (isWeakInterfaceSolution_iff h.contDiff_E₁ h.contDiff_B₁ h.contDiff_E₂
+    h.contDiff_B₂).2 ⟨h, fun x hx => ?_⟩
+  -- A jump that is constant in time and changes sign after `T` vanishes.
+  have key : ∀ a : V, -a = a → a = 0 := fun a ha => by
+    have h2 : (2 : ℝ) • a = 0 := by
+      rw [two_smul]
+      nth_rewrite 1 [← ha]
+      exact neg_add_cancel a
+    exact (smul_eq_zero.1 h2).resolve_left two_ne_zero
+  have hj := h.normal_jump_add_time hx T
+  simp only [hE₁, hE₂, hB₁, hB₂, Pi.neg_apply, smul_neg, ← neg_sub'] at hj
+  exact ⟨sub_eq_zero.1 (key _ hj.1), sub_eq_zero.1 (key _ hj.2)⟩
+
+/-- A plane wave changes sign after half a period. -/
+theorem planeWave_add_half_period (k : Fin 3 → ℂ) {ω : ℝ} (hω : ω ≠ 0) (a : Fin 3 → ℂ)
+    (x : FourVector) : planeWave k ω a (x + Pi.single 0 (π / ω)) = -planeWave k ω a x := by
+  have h : Pi.single (0 : Fin 4) (π / ω) = (π / ω) • (Pi.single 0 1 : FourVector) := by
+    rw [← Pi.single_smul, smul_eq_mul, mul_one]
+  have he : phaseExponent k ω (x + Pi.single 0 (π / ω))
+      = phaseExponent k ω x - π * Complex.I := by
+    have hω' : (ω : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hω
+    rw [h, map_add, map_smul, phaseExponent_single_zero, Complex.real_smul, Complex.ofReal_div,
+      sub_eq_add_neg]
+    field_simp
+  funext i
+  simp only [planeWave, phase, he, Complex.exp_sub, Complex.exp_pi_mul_I, Pi.neg_apply]
+  ring
+
+/-- The waves of **Fresnel's formulas** solve all of Maxwell's equations in the weak sense, the
+two Gauss laws included. -/
+theorem Incidence.isWeakInterfaceSolution_fresnel (g : Incidence M₁ M₂) (A B : ℂ) :
+    IsWeakInterfaceSolution M₁ M₂ ((g.incident A B).E + (g.reflected A B).E)
+      ((g.incident A B).B + (g.reflected A B).B) (g.transmitted A B).E (g.transmitted A B).B := by
+  have hω : g.ω ≠ 0 := g.ω_pos.ne'
+  have h : ∀ (k a : Fin 3 → ℂ) (x : FourVector),
+      planeWave k g.ω a (x + Pi.single 0 (π / g.ω)) = -planeWave k g.ω a x :=
+    fun k a x => planeWave_add_half_period k hω a x
+  refine (g.solvesInterface_fresnel A B).isWeakInterfaceSolution_of_antiperiodic (π / g.ω)
+    (fun x => ?_) (fun x => ?_) (fun x => ?_) (fun x => ?_) <;>
+    simp only [Wave.E, Wave.B, Pi.add_apply, Incidence.incident, Incidence.reflected,
+      Incidence.transmitted, polarizedWave, h, neg_add]
 
 /-- **`SolvesInterface` does not imply Gauss's law at the plane**: the static field `E = 0` below
 and `E = e_z` above satisfies the postulate, but it has a surface charge. -/
