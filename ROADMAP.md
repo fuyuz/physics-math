@@ -108,8 +108,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Quantum entropy | relative entropy, strong subadditivity, quantum Landauer principle | done |
 | Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; Chern numbers and the quantum Hall effect in two dimensions; then edge states in two dimensions, time-reversal symmetry | first two parts done |
 | Many-body systems | Lieb–Robinson bounds, decay of correlations in gapped systems; then degenerate ground states, area laws | first part done |
-| Particle physics | charges of the Standard Model and the cancellation of its anomalies, masses from the Higgs field, mixing of quarks and of neutrinos, CP violation | done |
-| | quark model; oscillations in matter; mixing matrices from the masses of the quarks | next |
+| Particle physics | charges of the Standard Model and the cancellation of its anomalies, masses from the Higgs field, mixing of quarks and of neutrinos, CP violation; quark model of hadrons | done |
+| | oscillations in matter; mixing matrices from the masses of the quarks; spin–spin forces between quarks, masses of mesons | next |
 | Open quantum systems | Lindblad equation from evolutions without memory, stationary states, entropy production, relaxation to equilibrium, repeated collisions | done |
 | | weak coupling to a heat bath (Davies), memory, unique stationary states for general jumps | later |
 | Systems far from equilibrium | symmetry of the current fluctuations (Gallavotti and Cohen), exclusion processes with their exact stationary states and hydrodynamic limit | done |

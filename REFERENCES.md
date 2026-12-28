@@ -187,6 +187,13 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | Z. Maki, M. Nakagawa, S. Sakata, *Remarks on the unified model of elementary particles*, [Prog. Theor. Phys. 28, 870 (1962)](https://doi.org/10.1143/PTP.28.870) | Mixing of neutrinos: `ParticlePhysics/FlavourMixing/` | bibliographic data only |
 | M. Kobayashi, T. Maskawa, *CP-violation in the renormalizable theory of weak interaction*, [Prog. Theor. Phys. 49, 652 (1973)](https://doi.org/10.1143/PTP.49.652) | CP violation needs three generations | bibliographic data only |
 | C. Jarlskog, *Commutator of the quark mass matrices in the standard electroweak model and a measure of maximal CP nonconservation*, [Phys. Rev. Lett. 55, 1039 (1985)](https://doi.org/10.1103/PhysRevLett.55.1039) | The invariant that measures CP violation | bibliographic data only |
+| M. Gell-Mann, *Symmetries of baryons and mesons*, [Phys. Rev. 125, 1067 (1962)](https://doi.org/10.1103/PhysRev.125.1067) | Flavour multiplets: `ParticlePhysics/QuarkModel/` | bibliographic data only |
+| S. Okubo, *Note on unitary symmetry in strong interactions*, [Prog. Theor. Phys. 27, 949 (1962)](https://doi.org/10.1143/PTP.27.949) | Mass formula of the octet | bibliographic data only |
+| M. Gell-Mann, *A schematic model of baryons and mesons*, [Phys. Lett. 8, 214 (1964)](https://doi.org/10.1016/S0031-9163%2864%2992001-3) | Quarks | bibliographic data only |
+| O. W. Greenberg, *Spin and unitary-spin independence in a paraquark model of baryons and mesons*, [Phys. Rev. Lett. 13, 598 (1964)](https://doi.org/10.1103/PhysRevLett.13.598) | Symmetric spin–flavour states of three quarks | bibliographic data only |
+| M. Y. Han, Y. Nambu, *Three-triplet model with double SU(3) symmetry*, [Phys. Rev. 139, B1006 (1965)](https://doi.org/10.1103/PhysRev.139.B1006) | Colour | bibliographic data only |
+| F. Gürsey, L. A. Radicati, *Spin and unitary spin independence of strong interactions*, [Phys. Rev. Lett. 13, 173 (1964)](https://doi.org/10.1103/PhysRevLett.13.173) | The 56 states of the ground state baryons | bibliographic data only |
+| M. A. B. Bég, B. W. Lee, A. Pais, *SU(6) and electromagnetic interactions*, [Phys. Rev. Lett. 13, 514 (1964)](https://doi.org/10.1103/PhysRevLett.13.514) | Magnetic moments | bibliographic data only |
 
 ### Gravitational waves
 
