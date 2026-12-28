@@ -18,9 +18,9 @@ the free energy `∫ p V + T ∫ p log p` does not increase. The Boltzmann const
 For `V = 0` this is the diffusion equation, solved in `Mathematics/HeatKernel.lean`.
 
 ## Physical assumptions
-The Fokker–Planck equation itself is a hypothesis of the theorems about solutions. It is **not
-derived** here from the Langevin equation: that needs the limit of large friction and, for a
-nonlinear force, stochastic differential equations.
+The Fokker–Planck equation itself is a hypothesis of the theorems about solutions in this file. It
+is derived from the Langevin equation in `ForceField/FokkerPlanck.lean`
+(`VectorEnsemble.hasDerivAt_density_one_dim`), for Lipschitz forces and regular densities.
 
 The free energy is treated on a bounded interval `[a, b]` without current at the ends.
 

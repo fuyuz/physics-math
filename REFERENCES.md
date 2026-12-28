@@ -85,6 +85,10 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | L. Onsager, *Crystal statistics. I. A two-dimensional model with an order-disorder transition*, [Phys. Rev. 65, 117 (1944)](https://doi.org/10.1103/PhysRev.65.117) | Exact solution of the Ising model: `StatisticalMechanics/IsingModel/Onsager/` | bibliographic data only |
 | T. D. Schultz, D. C. Mattis, E. H. Lieb, *Two-dimensional Ising model as a soluble problem of many fermions*, [Rev. Mod. Phys. 36, 856 (1964)](https://doi.org/10.1103/RevModPhys.36.856) | The method used there: transfer matrix and free fermions | bibliographic data only |
 | H. A. Kramers, G. H. Wannier, *Statistics of the two-dimensional ferromagnet. Part I*, [Phys. Rev. 60, 252 (1941)](https://doi.org/10.1103/PhysRev.60.252) | Duality of the Ising model | bibliographic data only |
+| B. Kaufman, L. Onsager, *Crystal statistics. III. Short-range order in a binary Ising lattice*, [Phys. Rev. 76, 1244 (1949)](https://doi.org/10.1103/PhysRev.76.1244) | Correlations of the Ising model in two dimensions | bibliographic data only |
+| C. N. Yang, *The spontaneous magnetization of a two-dimensional Ising model*, [Phys. Rev. 85, 808 (1952)](https://doi.org/10.1103/PhysRev.85.808) | The value of the magnetization, not formalized | bibliographic data only |
+| J. L. Lebowitz, *GHS and other inequalities*, [Commun. Math. Phys. 35, 87 (1974)](https://doi.org/10.1007/BF01646608) | Bound for the four-point function of ferromagnets | bibliographic data only |
+| M. Aizenman, *Geometric analysis of φ⁴ fields and Ising models*, [Commun. Math. Phys. 86, 1 (1982)](https://doi.org/10.1007/BF01205659) | Its proof with random currents | bibliographic data only |
 
 ### Problems beyond the present reach
 

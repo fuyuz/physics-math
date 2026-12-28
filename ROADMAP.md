@@ -52,15 +52,16 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Phase transition of the Ising model in two, three and more dimensions | done | |
 | Ising model: decay of correlations up to the critical temperature, lower bound for the magnetization, divergence of the susceptibility | done | |
 | Ising model: continuity of the magnetization at the critical temperature in three dimensions | later | infrared bound |
-| Ising model in two dimensions: the spontaneous magnetization sets in at Onsager's critical coupling `½ log (1 + √2)` | in progress | |
+| Ising model in two dimensions: the spontaneous magnetization sets in at Onsager's critical coupling `½ log (1 + √2)` | done | |
 | Ising model in two dimensions: formula for the spontaneous magnetization (Yang) | later | determinants of Toeplitz matrices |
 | Gibbs measures on the infinite lattice | later | |
 | Brownian motion on a line: Langevin equation, Einstein's relation, diffusion as the limit of random walks | done | |
-| Electrons in solids: Bloch's theorem, energy bands, graphene, the electron gas at low temperature | next | |
+| Electrons in solids: Bloch's theorem, energy bands, graphene, the electron gas at low temperature | in progress | |
 | Quantum spins on a lattice: spin waves, absence of order in one and two dimensions (Mermin and Wagner), theorem of Lieb, Schultz and Mattis, gapped chains (AKLT) | later | |
 | Landau levels and the integer quantum Hall effect in a magnetic field | later | |
 | Relativistic electron: Dirac equation, its plane waves, the magnetic moment `g = 2` | in progress | |
-| Fokker–Planck equation from the Langevin equation, in a potential and in three dimensions; limit of strong friction | in progress | Itô's formula in the mean, for additive noise |
+| Fokker–Planck equation from the Langevin equation, in a potential and in any dimension; limit of strong friction | done | |
+| Convergence to equilibrium, escape over barriers (Kramers' rate), noise that depends on the state | later | Itô's integral, spectral gaps |
 | Linear response: Kubo formula, fluctuation–dissipation theorem, Onsager reciprocity (finite dimension) | done | |
 | Linear response of infinite systems, transport coefficients | later | infinite-volume limits, KMS states |
 | Lattice vibrations and the heat capacity of solids, also without periodicity (one displacement component per site) | done | |

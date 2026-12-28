@@ -16,8 +16,9 @@ The inverse temperature `β` is measured in units of the coupling: it stands for
 
 Not covered: whether the spontaneous magnetization vanishes at `β_c` (known: continuity, by
 Aizenman, Duminil-Copin and Sidoravicius for `d = 3`), the critical exponents, the exact value of
-`β_c(3)`, and the uniqueness of Gibbs measures on the infinite lattice. The lower bound of the
-magnetization proved here is linear in `β - β_c`; see `SquareRoot.lean` for the square root.
+`β_c(3)` (at most `½ log (1 + √2)`, see `Onsager/CriticalPoint.lean`), and the uniqueness of Gibbs
+measures on the infinite lattice. The lower bound of the magnetization proved here is linear in
+`β - β_c`; see `SquareRoot.lean` for the square root.
 
 ## Physical assumptions
 - The nearest-neighbour ferromagnetic Ising model; its Gibbs state is the canonical distribution,

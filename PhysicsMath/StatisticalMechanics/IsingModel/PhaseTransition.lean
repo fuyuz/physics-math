@@ -24,9 +24,11 @@ The directory `Sharpness/` proves that correlations decay exponentially for ever
 lower bound for the magnetization above `β_c(d)`, that the susceptibility diverges at `β_c(d)`, and
 the better bound `0.182 ≤ β_c(3)`.
 
-Not covered: Gibbs measures on the infinite lattice, the value of `β_c(d)`, whether the
-magnetization is continuous at `β_c(d)`, critical exponents. The free energy in two
-dimensions is computed in `Onsager/`.
+The directory `Onsager/` computes the free energy in two dimensions and proves
+`β_c(2) = ½ log (1 + √2)`.
+
+Not covered: Gibbs measures on the infinite lattice, the value of `β_c(d)` for `d ≥ 3`, whether the
+magnetization is continuous at `β_c(d)`, critical exponents.
 
 ## Physical assumptions
 - The nearest-neighbour ferromagnetic Ising model; its Gibbs state is the canonical distribution,
