@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
-public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 public import PhysicsMath.Mathematics.CoinTosses
 

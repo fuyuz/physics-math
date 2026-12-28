@@ -221,7 +221,8 @@ private theorem norm_trace_mul_defect_le (hf : IsBoundedSymbol f) (hg : IsBounde
     have h : ∀ s : Fin N, ∑' r : {r : ℤ // r ∉ R}, ‖A s r‖ ^ 2
         = meanSq a b f - ∑ r : Fin N, ‖bandCoeff hab f ((s : ℤ) - r)‖ ^ 2 := by
       intro s
-      have h' := (hasSum_norm_sq_bandCoeff_sub (hab := hab) hf s).summable.sum_add_tsum_subtype_compl
+      have h' := (hasSum_norm_sq_bandCoeff_sub (hab := hab)
+        hf s).summable.sum_add_tsum_subtype_compl
         R
       rw [(hasSum_norm_sq_bandCoeff_sub hf s).tsum_eq, hR, sum_image hinj] at h'
       exact eq_sub_of_add_eq' h'
@@ -352,7 +353,8 @@ private theorem tendsto_trace_pow_mul_toeplitzMatrix (hr : IsBoundedSymbol r) (k
           have h1 : ∑ t : Fin N, ∑ s : Fin N, ‖(1 : Matrix (Fin N) (Fin N) ℂ) t s‖ ^ 2 = N := by
             simp [Matrix.one_apply, apply_ite]
           rw [h1, one_pow, one_mul] at h0
-          exact nonneg_of_mul_nonneg_left ((sq_nonneg _).trans h0) (by rw [one_mul]; exact Nat.cast_pos.2 hN)
+          exact nonneg_of_mul_nonneg_left ((sq_nonneg _).trans h0)
+            (by rw [one_mul]; exact Nat.cast_pos.2 hN)
         rw [norm_div, Complex.norm_natCast, div_pow, div_le_iff₀ (by positivity)]
         refine h.trans ((mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hF (sq_nonneg _))
           hleak).trans_eq ?_)

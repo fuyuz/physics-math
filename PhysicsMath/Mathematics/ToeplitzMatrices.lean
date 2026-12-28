@@ -104,7 +104,8 @@ end IsBoundedSymbol
 /-! ### Fourier coefficients -/
 
 /-- The `n`-th Fourier coefficient `(b - a)⁻¹ ∫ e^{-2πinx/(b-a)} f x` on the interval. -/
-noncomputable def bandCoeff (hab : a < b) (f : ℝ → ℂ) (n : ℤ) : ℂ := AddCircle.fourierCoeffOn hab f n
+noncomputable def bandCoeff (hab : a < b) (f : ℝ → ℂ) (n : ℤ) : ℂ :=
+  AddCircle.fourierCoeffOn hab f n
 
 /-- The `n`-th exponential `e^{2πinx/(b-a)}`. -/
 noncomputable def bandWave (a b : ℝ) (n : ℤ) (x : ℝ) : ℂ :=
@@ -131,7 +132,8 @@ theorem bandWave_mul (a b : ℝ) (m n : ℤ) (x : ℝ) :
 
 @[simp] theorem bandWave_zero (a b : ℝ) (x : ℝ) : bandWave a b 0 x = 1 := by simp [bandWave]
 
-theorem conj_bandWave (a b : ℝ) (n : ℤ) (x : ℝ) : conj (bandWave a b n x) = bandWave a b (-n) x := by
+theorem conj_bandWave (a b : ℝ) (n : ℤ) (x : ℝ) :
+    conj (bandWave a b n x) = bandWave a b (-n) x := by
   rw [bandWave, bandWave, ← Complex.exp_conj]
   congr 1
   simp only [map_div₀, map_mul, map_sub, Complex.conj_ofReal, Complex.conj_I, map_ofNat,

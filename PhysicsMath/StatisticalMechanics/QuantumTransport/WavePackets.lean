@@ -40,6 +40,7 @@ state from an initial state with separate leads; disorder.
   `(1/2π) ∫ ∑ k, |S_jk|² (f k - f j)`, for every number of packets
 - `sum_current`: conservation of charge
 - `current_two_leads`: `I = (1/2π) ∫ 𝒯 (f_L - f_R)`
+- `ballisticWire`, `current_ballisticWire`: an example
 
 ## References
 - R. Landauer, *Spatial variation of currents and fields due to localized scatterers in metallic
@@ -340,6 +341,32 @@ theorem current_two_leads (X : ScatteringSystem (Fin 2)) :
     X.current 1 = (2 * π)⁻¹ * ∫ E in X.lo..X.hi, X.transmission 1 0 E * (X.f 0 E - X.f 1 E) := by
   rw [current]
   simp only [Fin.sum_univ_two, sub_self, mul_zero, add_zero]
+
+/-! ### Example -/
+
+/-- A transparent wire: every electron from one lead leaves through the other one. The electrons
+come from the left with energies in `(0, 1]`, and none from the right. -/
+noncomputable def ballisticWire : ScatteringSystem (Fin 2) where
+  lo := 0
+  hi := 1
+  lo_lt_hi := one_pos
+  S _ := !![0, 1; 1, 0]
+  unitary _ := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+  measurable_S _ _ := measurable_const
+  f k _ := if k = 0 then 1 else 0
+  measurable_f _ := measurable_const
+  f_nonneg k _ := by split_ifs <;> norm_num
+  f_le_one k _ := by split_ifs <;> norm_num
+
+/-- The current of the transparent wire at the bias `1` is the quantum of conductance. -/
+theorem current_ballisticWire : ballisticWire.current 1 = (2 * π)⁻¹ := by
+  have h : ballisticWire.transmission 1 0 = fun _ => 1 := by
+    funext E
+    simp [transmission, ballisticWire]
+  rw [current_two_leads, h]
+  simp [ballisticWire]
 
 end ScatteringSystem
 
