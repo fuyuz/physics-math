@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import PhysicsMath.Mathematics.DalitzTriangle
 public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.MuonDecay
 
 /-!
@@ -53,7 +54,8 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {γ : Fin 4 → Matrix n n ℂ}
 
 /-- The squared amplitude restricted to the final states in which the energy of the electron, of
 mass `me`, lies in `S`. -/
-noncomputable def muonSquareOn (me : ℝ) (S : Set ℝ) [DecidablePred (· ∈ S)] (γ : Fin 4 → Matrix n n ℂ)
+noncomputable def muonSquareOn (me : ℝ) (S : Set ℝ) [DecidablePred (· ∈ S)]
+    (γ : Fin 4 → Matrix n n ℂ)
     (G : ℝ) (uμ : Fin 2 → n → ℂ) (uν ue v : Momentum → Fin 2 → n → ℂ) (p q : Momentum) : ℝ :=
   if particleEnergy me q ∈ S then muonSquare γ G uμ uν ue v p q else 0
 
@@ -291,9 +293,11 @@ theorem muon_states_integral (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
       congr 1
       by_cases hS2 : particleEnergy me x.2 ∈ S
       · rw [ite_eq_left hS2, indicator_of_mem
-          (show (‖x.1‖, particleEnergy me x.2, ‖x.1 + x.2‖) ∈ Prod.snd ⁻¹' (Prod.fst ⁻¹' S) from hS2)]
+          (show (‖x.1‖, particleEnergy me x.2, ‖x.1 + x.2‖)
+            ∈ Prod.snd ⁻¹' (Prod.fst ⁻¹' S) from hS2)]
       · rw [ite_eq_right hS2, indicator_of_notMem
-          (show (‖x.1‖, particleEnergy me x.2, ‖x.1 + x.2‖) ∉ Prod.snd ⁻¹' (Prod.fst ⁻¹' S) from hS2),
+          (show (‖x.1‖, particleEnergy me x.2, ‖x.1 + x.2‖)
+            ∉ Prod.snd ⁻¹' (Prod.fst ⁻¹' S) from hS2),
           ENNReal.ofReal_zero]
     · rw [indicator_of_notMem (show x ∉ {x | total x ≤ E} from hx), hF,
         indicator_of_notMem (show (‖x.1‖, particleEnergy me x.2, ‖x.1 + x.2‖)
