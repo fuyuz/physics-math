@@ -271,6 +271,19 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | H. Georgi, H. R. Quinn, S. Weinberg, *Hierarchy of interactions in unified gauge theories*, [Phys. Rev. Lett. 33, 451 (1974)](https://doi.org/10.1103/PhysRevLett.33.451) | `sin² θ_W = 3/8`, test of unification | bibliographic data only |
 | S. Dimopoulos, S. Raby, F. Wilczek, *Supersymmetry and the scale of unification*, [Phys. Rev. D 24, 1681 (1981)](https://doi.org/10.1103/PhysRevD.24.1681) | Coefficients of the supersymmetric extension, quoted only | bibliographic data only |
 
+### Quantum field theory
+
+| Source | Used for | Read |
+|---|---|---|
+| V. Fock, *Konfigurationsraum und zweite Quantelung*, [Z. Phys. 75, 622 (1932)](https://doi.org/10.1007/BF01344458) | Fock space: `QuantumFieldTheory/FockSpace/` | bibliographic data only |
+| I. E. Segal, *Tensor algebras over Hilbert spaces. I*, [Trans. Am. Math. Soc. 81, 106 (1956)](https://doi.org/10.1090/S0002-9947-1956-0076317-8) | Second quantization of unitary operators | bibliographic data only |
+| V. Bargmann, *On a Hilbert space of analytic functions and an associated integral transform. Part I*, [Commun. Pure Appl. Math. 14, 187 (1961)](https://doi.org/10.1002/cpa.3160140303) | States as functions with a reproducing kernel | bibliographic data only |
+| H. Weyl, *Quantenmechanik und Gruppentheorie*, [Z. Phys. 46, 1 (1927)](https://doi.org/10.1007/BF02055756) | The commutation relations with unitary operators | bibliographic data only |
+| W. Gordon, *Der Comptoneffekt nach der Schrödingerschen Theorie*, [Z. Phys. 40, 117 (1926)](https://doi.org/10.1007/BF01390840) | The Klein–Gordon equation: `QuantumFieldTheory/FreeField/` | bibliographic data only |
+| P. Jordan, W. Pauli, *Zur Quantenelektrodynamik ladungsfreier Felder*, [Z. Phys. 47, 151 (1928)](https://doi.org/10.1007/BF02055793) | Commutators of fields at different times | bibliographic data only |
+| R. Haag, D. Kastler, *An algebraic approach to quantum field theory*, [J. Math. Phys. 5, 848 (1964)](https://doi.org/10.1063/1.1704187) | The axioms: `QuantumFieldTheory/Postulates.lean` | bibliographic data only |
+| H. B. G. Casimir, [*On the attraction between two perfectly conducting plates*](https://www.ph.nat.tum.de/fileadmin/w00bya/t75/pdf/Casimir1948.pdf), Proc. K. Ned. Akad. Wet. 51, 793 (1948) | The force between plates: `QuantumFieldTheory/Casimir/` | bibliographic data only |
+
 ### Gravitational waves
 
 | Source | Used for | Read |

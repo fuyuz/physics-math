@@ -26,6 +26,7 @@ spacetime act by unitary operators, and there is a vacuum vector `Ω`.
 
 The free scalar field satisfies them (`FreeField/Net.lean`), which shows that they are
 consistent. No example with interaction is known in four spacetime dimensions.
+A consequence is in `Causality.lean`: no signals faster than light.
 
 ## Not covered
 Lorentz transformations other than translations are not part of the axioms here, so that positive
@@ -35,9 +36,6 @@ Wightman's axioms for unbounded field operators.
 ## Main definitions
 - `SpacelikeSeparated O₁ O₂`
 - `IsLocalQuantumTheory`
-
-## Main results
-- `IsLocalQuantumTheory.sum_inner_kraus`: **no signals faster than light**
 
 ## References
 - R. Haag, D. Kastler, *An algebraic approach to quantum field theory*, J. Math. Phys. **5**,
@@ -82,24 +80,5 @@ structure IsLocalQuantumTheory (𝔄 : Set (ℝ × EuclideanSpace ℝ (Fin d)) �
   vacuum_unique : ∀ ψ : H, (∀ a, U a ψ = ψ) → ∃ c : ℂ, ψ = c • Ω
   /-- The vectors `A Ω` with `A` in the algebra of all of spacetime are dense. -/
   cyclic : Dense {ψ : H | ∃ A ∈ 𝔄 univ, A Ω = ψ}
-
-/-- **No signals faster than light**: an operation in the region `O₁`, with Kraus operators
-`V k ∈ 𝔄(O₁)` and `∑ V_k† V_k = 1`, does not change the expectation value of any observable in a
-spacelike separated region `O₂`. -/
-theorem IsLocalQuantumTheory.sum_inner_kraus
-    {𝔄 : Set (ℝ × EuclideanSpace ℝ (Fin d)) → VonNeumannAlgebra H}
-    {U : ℝ × EuclideanSpace ℝ (Fin d) → H ≃ₗᵢ[ℂ] H} {Ω : H}
-    (h : IsLocalQuantumTheory 𝔄 U Ω) {O₁ O₂ : Set (ℝ × EuclideanSpace ℝ (Fin d))}
-    (hs : SpacelikeSeparated O₁ O₂) {ι : Type*} [Fintype ι] {V : ι → H →L[ℂ] H}
-    (hV : ∀ k, V k ∈ 𝔄 O₁) (h1 : ∑ k, star (V k) * V k = 1) {A : H →L[ℂ] H} (hA : A ∈ 𝔄 O₂)
-    (ψ : H) : ∑ k, ⟪V k ψ, A (V k ψ)⟫_ℂ = ⟪ψ, A ψ⟫_ℂ := by
-  have h2 : ∀ k, ⟪V k ψ, A (V k ψ)⟫_ℂ = ⟪ψ, (star (V k) * V k) (A ψ)⟫_ℂ := by
-    intro k
-    have h3 : A (V k ψ) = V k (A ψ) :=
-      DFunLike.congr_fun (h.locality _ _ hs _ (hV k) _ hA).eq.symm ψ
-    rw [h3, mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
-      ContinuousLinearMap.adjoint_inner_right]
-  simp only [h2]
-  rw [← inner_sum, ← _root_.sum_apply, h1, one_apply_eq_self]
 
 end PhysicsMath.QuantumFieldTheory

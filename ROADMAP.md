@@ -54,7 +54,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Unbounded observables, existence of the time evolution (Stone's theorem) | done | |
 | Continuous spectra, measurement of position and momentum, free particle on a line | done | |
 | Several commuting observables, particles in three dimensions, spreading of wave packets | later | joint spectral measures |
-| Second quantization, free quantum fields | later | Fock spaces, canonical (anti)commutation relations |
+| Second quantization, the free scalar field | done | |
+| Fields of fermions, the free electromagnetic field, the space of `n` particles in Fock space | later | canonical anticommutation relations |
 | Phase transition of the Ising model in two, three and more dimensions | done | |
 | Ising model: decay of correlations up to the critical temperature, lower bound for the magnetization, divergence of the susceptibility | done | |
 | Ising model: continuity of the magnetization at the critical temperature in three dimensions | later | infrared bound |
@@ -134,7 +135,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | | combinations of entropies of several regions (Kitaev and Preskill, Levin and Wen), stability of the gap, open boundaries, quantum doubles of other groups, the honeycomb model | later |
 | Lattice gauge theory | gauge invariance, Elitzur's theorem, area law at strong coupling, exact solution in two dimensions, infinite-volume limit for Ising spins | done |
 | | perimeter law at weak coupling and the transition without a local order parameter for Ising spins, duality in three dimensions, transfer matrix and the potential between static charges | later |
-| Quantum field theory | Osterwalder–Schrader and Wightman axioms as postulates, with a free field as the example that satisfies them | later |
+| Quantum field theory | axioms of Haag and Kastler for the translations, no signals faster than light, the free scalar field as an example; Casimir effect with an exponential cutoff | done |
+| | Lorentz covariance, fields smeared in space and time, Wightman and Osterwalder–Schrader axioms, the theorem of Reeh and Schlieder, spin and statistics; the modes of Maxwell's equations between plates, other cutoffs | later |
 
 ### Beyond the present reach of the project
 
