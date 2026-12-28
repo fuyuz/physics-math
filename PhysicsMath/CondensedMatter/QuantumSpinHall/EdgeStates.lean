@@ -23,6 +23,7 @@ that describes the system.
 - `edgeHamiltonian m k`, `edgeState m k`
 
 ## Main results
+- `fromChiral_toChiral`, `inner_fromChiral`: the unitary equivalence with that chain
 - `edgeHamiltonian_apply`, `bulkHamiltonian_eq`: it is the half plane version of the bulk model
 - `isSelfAdjoint_edgeHamiltonian`
 - `edgeHamiltonian_edgeState`: the edge state has the energy `-sin k`
@@ -94,7 +95,8 @@ private theorem fromChiral_fst (y : ChainSpace) :
 private theorem fromChiral_snd (y : ChainSpace) :
     (fromChiral y).snd = (invSqrtTwo * I) • (y.snd - y.fst) := rfl
 
-private theorem fromChiral_toChiral (x : ChainSpace) : fromChiral (toChiral x) = x := by
+/-- The two changes of basis are inverse to each other. -/
+theorem fromChiral_toChiral (x : ChainSpace) : fromChiral (toChiral x) = x := by
   refine chainSpace_ext (lp.ext (funext fun n => ?_)) (lp.ext (funext fun n => ?_))
   · simp only [fromChiral_fst, toChiral_fst, toChiral_snd, FunLike.coe_smul, FunLike.coe_add,
       FunLike.coe_sub, Pi.smul_apply, Pi.add_apply, Pi.sub_apply, smul_eq_mul]
@@ -103,7 +105,8 @@ private theorem fromChiral_toChiral (x : ChainSpace) : fromChiral (toChiral x) =
       FunLike.coe_sub, Pi.smul_apply, Pi.add_apply, Pi.sub_apply, smul_eq_mul]
     linear_combination (-2 * I * I * x.snd n) * invSqrtTwo_mul_self - x.snd n * I_mul_I
 
-private theorem toChiral_fromChiral (y : ChainSpace) : toChiral (fromChiral y) = y := by
+/-- The two changes of basis are inverse to each other. -/
+theorem toChiral_fromChiral (y : ChainSpace) : toChiral (fromChiral y) = y := by
   refine chainSpace_ext (lp.ext (funext fun n => ?_)) (lp.ext (funext fun n => ?_))
   · simp only [toChiral_fst, fromChiral_fst, fromChiral_snd, FunLike.coe_smul, FunLike.coe_add,
       FunLike.coe_sub, Pi.smul_apply, Pi.add_apply, Pi.sub_apply, smul_eq_mul]
@@ -114,7 +117,8 @@ private theorem toChiral_fromChiral (y : ChainSpace) : toChiral (fromChiral y) =
     linear_combination (2 * y.snd n) * invSqrtTwo_mul_self
       - (invSqrtTwo * invSqrtTwo * (y.snd n - y.fst n)) * I_mul_I
 
-private theorem inner_fromChiral (y x : ChainSpace) :
+/-- The change of basis is unitary: its inverse is its adjoint. -/
+theorem inner_fromChiral (y x : ChainSpace) :
     ⟪fromChiral y, x⟫_ℂ = ⟪y, toChiral x⟫_ℂ := by
   have hc : conj invSqrtTwo = invSqrtTwo := conj_ofReal _
   simp only [WithLp.prod_inner_apply, WithLp.ofLp_fst, WithLp.ofLp_snd, fromChiral_fst,
