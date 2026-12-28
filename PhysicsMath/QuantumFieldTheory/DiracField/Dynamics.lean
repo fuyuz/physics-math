@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.CoordinateVectors
 public import PhysicsMath.QuantumFieldTheory.DiracField.Field
 
 /-!
@@ -44,15 +45,12 @@ namespace PhysicsMath.QuantumFieldTheory.DiracField
 variable {m : Type} [Fintype m] [DecidableEq m]
   {α : Fin 3 → Matrix m m ℂ} {β : Matrix m m ℂ} {M : ℝ}
 
-/-- The unit vector in the `i`-th direction of space. -/
-abbrev unit (i : Fin 3) : Space 3 := EuclideanSpace.single i 1
-
 /-- The **Dirac operator** `H f = -i α·∇f + β M f` on spinor test functions. -/
 def diracOp (α : Fin 3 → Matrix m m ℂ) (β : Matrix m m ℂ) (M : ℝ) (f : SpinorTest m) :
     SpinorTest m :=
-  ⟨fun x => -Complex.I • ∑ i, toEuclideanCLM (𝕜 := ℂ) (α i) (fderiv ℝ f x (unit i))
+  ⟨fun x => -Complex.I • ∑ i, toEuclideanCLM (𝕜 := ℂ) (α i) (fderiv ℝ f x (unitVec i))
       + (M : ℂ) • toEuclideanCLM (𝕜 := ℂ) β (f x), by
-    have hd : ∀ i, ContDiff ℝ ∞ fun x => fderiv ℝ f x (unit i) := fun i =>
+    have hd : ∀ i, ContDiff ℝ ∞ fun x => fderiv ℝ f x (unitVec i) := fun i =>
       (f.contDiff.fderiv_right (m := ∞) le_rfl).clm_apply contDiff_const
     exact ((ContDiff.sum fun i _ => ((toEuclideanCLM (𝕜 := ℂ) (α i)).restrictScalars
         ℝ).contDiff.comp (hd i)).const_smul (-Complex.I)).add
@@ -63,7 +61,7 @@ def diracOp (α : Fin 3 → Matrix m m ℂ) (β : Matrix m m ℂ) (M : ℝ) (f :
     subset_univ _⟩
 
 theorem diracOp_apply (f : SpinorTest m) (x : Space 3) :
-    diracOp α β M f x = -Complex.I • ∑ i, toEuclideanCLM (𝕜 := ℂ) (α i) (fderiv ℝ f x (unit i))
+    diracOp α β M f x = -Complex.I • ∑ i, toEuclideanCLM (𝕜 := ℂ) (α i) (fderiv ℝ f x (unitVec i))
       + (M : ℂ) • toEuclideanCLM (𝕜 := ℂ) β (f x) := rfl
 
 /-- The Fourier transform turns `H` into the multiplication by `h(ξ)`. -/
@@ -79,33 +77,33 @@ theorem fourier_diracOp (f : SpinorTest m) (ξ : Space 3) :
   have hi : ∀ g : 𝓢(Space 3, Spinor m), Integrable fun x => e x • g x := fun g =>
     g.integrable.bdd_smul (1 : ℝ) hec.aestronglyMeasurable
       (ae_of_all _ fun x => (Circle.norm_coe _).le)
-  have hd : ∀ i, ∫ x, e x • fderiv ℝ f x (unit i)
+  have hd : ∀ i, ∫ x, e x • fderiv ℝ f x (unitVec i)
       = (2 * π * Complex.I * (ξ i : ℂ)) • 𝓕 (spinorSchwartz f) ξ := by
     intro i
     have h1 := congrArg (fun g : 𝓢(Space 3, Spinor m) => g ξ)
-      (fourier_lineDerivOp_eq (spinorSchwartz f) (unit i))
-    have h2 : (fun x : Space 3 => inner ℝ x (unit i)).HasTemperateGrowth :=
-      ((innerSL ℝ).flip (unit i)).hasTemperateGrowth
+      (fourier_lineDerivOp_eq (spinorSchwartz f) (unitVec i))
+    have h2 : (fun x : Space 3 => inner ℝ x (unitVec i)).HasTemperateGrowth :=
+      ((innerSL ℝ).flip (unitVec i)).hasTemperateGrowth
     simp only [_root_.smul_apply, smulLeftCLM_apply_apply h2] at h1
-    have h3 : inner ℝ ξ (unit i) = ξ i := by
-      simp [unit, EuclideanSpace.inner_single_right]
+    have h3 : inner ℝ ξ (unitVec i) = ξ i := by
+      simp [EuclideanSpace.inner_single_right]
     rw [hF, h3] at h1
     rw [mul_smul]
     exact h1
-  have hdi : ∀ i, Integrable fun x => e x • fderiv ℝ f x (unit i) := fun i =>
-    hi (∂_{unit i} (spinorSchwartz f))
+  have hdi : ∀ i, Integrable fun x => e x • fderiv ℝ f x (unitVec i) := fun i =>
+    hi (∂_{unitVec i} (spinorSchwartz f))
   have h0 : Integrable fun x => e x • f x := hi (spinorSchwartz f)
   have e1 : ∀ x, e x • spinorSchwartz (diracOp α β M f) x
-      = -Complex.I • ∑ i, toEuclideanCLM (𝕜 := ℂ) (α i) (e x • fderiv ℝ f x (unit i))
+      = -Complex.I • ∑ i, toEuclideanCLM (𝕜 := ℂ) (α i) (e x • fderiv ℝ f x (unitVec i))
         + (M : ℂ) • toEuclideanCLM (𝕜 := ℂ) β (e x • f x) := by
     intro x
     rw [spinorSchwartz_apply, diracOp_apply]
     simp only [map_smul, smul_add, Finset.smul_sum, smul_comm (e x)]
   have hA : ∀ i, Integrable fun x =>
-      toEuclideanCLM (𝕜 := ℂ) (α i) (e x • fderiv ℝ f x (unit i)) := fun i =>
+      toEuclideanCLM (𝕜 := ℂ) (α i) (e x • fderiv ℝ f x (unitVec i)) := fun i =>
     ContinuousLinearMap.integrable_comp _ (hdi i)
   have hs : Integrable fun x => -Complex.I
-      • ∑ i, toEuclideanCLM (𝕜 := ℂ) (α i) (e x • fderiv ℝ f x (unit i)) :=
+      • ∑ i, toEuclideanCLM (𝕜 := ℂ) (α i) (e x • fderiv ℝ f x (unitVec i)) :=
     (integrable_finsetSum _ fun i _ => hA i).smul (-Complex.I)
   have hB : Integrable fun x => (M : ℂ) • toEuclideanCLM (𝕜 := ℂ) β (e x • f x) :=
     (ContinuousLinearMap.integrable_comp _ h0).smul (M : ℂ)

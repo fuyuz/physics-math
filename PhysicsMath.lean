@@ -354,6 +354,7 @@ public import PhysicsMath.Mathematics.AdjointSU
 public import PhysicsMath.Mathematics.AlgebraicIntegrals
 public import PhysicsMath.Mathematics.AnchoredSets
 public import PhysicsMath.Mathematics.AnomalyTraces
+public import PhysicsMath.Mathematics.Anticommute
 public import PhysicsMath.Mathematics.AnticommutingPairs
 public import PhysicsMath.Mathematics.AntisymmetricSquare
 public import PhysicsMath.Mathematics.Antiunitary
@@ -433,6 +434,7 @@ public import PhysicsMath.Mathematics.FlowDerivative
 public import PhysicsMath.Mathematics.FormCounting
 public import PhysicsMath.Mathematics.FourPointInequality
 public import PhysicsMath.Mathematics.FractionalSingularity
+public import PhysicsMath.Mathematics.FrequencyAlgebra
 public import PhysicsMath.Mathematics.GaussianDecay
 public import PhysicsMath.Mathematics.GaussianLatticeSum
 public import PhysicsMath.Mathematics.GaussianLinearForms
@@ -446,6 +448,7 @@ public import PhysicsMath.Mathematics.GaussianWave
 public import PhysicsMath.Mathematics.GeneratedVonNeumann
 public import PhysicsMath.Mathematics.GlobalFlow
 public import PhysicsMath.Mathematics.GramDerivative
+public import PhysicsMath.Mathematics.GramDeterminant
 public import PhysicsMath.Mathematics.GramIsometry
 public import PhysicsMath.Mathematics.GriffithsHurstSherman
 public import PhysicsMath.Mathematics.GriffithsInequalities
@@ -499,6 +502,7 @@ public import PhysicsMath.Mathematics.NoiseChain
 public import PhysicsMath.Mathematics.OctetMaps
 public import PhysicsMath.Mathematics.OctetTensors
 public import PhysicsMath.Mathematics.OperatorExponential
+public import PhysicsMath.Mathematics.OperatorMultiplication
 public import PhysicsMath.Mathematics.OperatorSemigroup
 public import PhysicsMath.Mathematics.OrderedFunctional
 public import PhysicsMath.Mathematics.OrderedProductSum
@@ -618,6 +622,7 @@ public import PhysicsMath.Mathematics.SphericalWave
 public import PhysicsMath.Mathematics.SpinFlavourTensors
 public import PhysicsMath.Mathematics.SpinorCalculus
 public import PhysicsMath.Mathematics.SqrtExpansion
+public import PhysicsMath.Mathematics.SqrtResolventPositivity
 public import PhysicsMath.Mathematics.SquareOfMin
 public import PhysicsMath.Mathematics.Stone
 public import PhysicsMath.Mathematics.StuartLandau
@@ -752,6 +757,21 @@ public import PhysicsMath.QuantumFieldTheory.Casimir.Interval
 public import PhysicsMath.QuantumFieldTheory.Casimir.Modes
 public import PhysicsMath.QuantumFieldTheory.Casimir.Plates
 public import PhysicsMath.QuantumFieldTheory.Causality
+public import PhysicsMath.QuantumFieldTheory.DiracField.BosonicDirac
+public import PhysicsMath.QuantumFieldTheory.DiracField.Dynamics
+public import PhysicsMath.QuantumFieldTheory.DiracField.Field
+public import PhysicsMath.QuantumFieldTheory.DiracField.Hamiltonian
+public import PhysicsMath.QuantumFieldTheory.DiracField.Locality
+public import PhysicsMath.QuantumFieldTheory.DiracField.Solution
+public import PhysicsMath.QuantumFieldTheory.DiracField.Solutions
+public import PhysicsMath.QuantumFieldTheory.DiracField.SpinStatistics
+public import PhysicsMath.QuantumFieldTheory.DiracField.Standard
+public import PhysicsMath.QuantumFieldTheory.FermionicFock.Energy
+public import PhysicsMath.QuantumFieldTheory.FermionicFock.ParticleAntiparticle
+public import PhysicsMath.QuantumFieldTheory.FermionicFock.Relations
+public import PhysicsMath.QuantumFieldTheory.FermionicFock.ScalarField
+public import PhysicsMath.QuantumFieldTheory.FermionicFock.SecondQuantization
+public import PhysicsMath.QuantumFieldTheory.FermionicFock.Space
 public import PhysicsMath.QuantumFieldTheory.FockSpace.Basic
 public import PhysicsMath.QuantumFieldTheory.FockSpace.Clustering
 public import PhysicsMath.QuantumFieldTheory.FockSpace.Field

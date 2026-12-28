@@ -35,7 +35,8 @@ state `K_t g = e^{iωt} ĝ / √(2ω)`. The field at the time `t`, smeared with 
 
 ## Not covered
 Interacting fields (in four spacetime dimensions no example of an interacting quantum field
-theory is known); massless fields; fermions and gauge fields; Wightman's axioms for the
+theory is known); massless fields; fermions (see `DiracField/`)
+and gauge fields; Wightman's axioms for the
 unbounded fields as operator-valued distributions.
 
 ## References

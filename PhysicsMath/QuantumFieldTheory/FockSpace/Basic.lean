@@ -32,7 +32,7 @@ which is the wave function of Bargmann (antiholomorphic in `g`).
 - `continuous_expVec`
 
 ## Not covered
-Fermions; the decomposition into spaces of `n` particles.
+Fermions (see `FermionicFock/`); the decomposition into spaces of `n` particles.
 
 ## References
 - V. Fock, *Konfigurationsraum und zweite Quantelung*, Z. Phys. **75**, 622 (1932)

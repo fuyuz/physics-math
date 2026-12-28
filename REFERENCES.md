@@ -316,6 +316,10 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | W. Gordon, *Der Comptoneffekt nach der Schrödingerschen Theorie*, [Z. Phys. 40, 117 (1926)](https://doi.org/10.1007/BF01390840) | The Klein–Gordon equation: `QuantumFieldTheory/FreeField/` | bibliographic data only |
 | P. Jordan, W. Pauli, *Zur Quantenelektrodynamik ladungsfreier Felder*, [Z. Phys. 47, 151 (1928)](https://doi.org/10.1007/BF02055793) | Commutators of fields at different times | bibliographic data only |
 | R. Haag, D. Kastler, *An algebraic approach to quantum field theory*, [J. Math. Phys. 5, 848 (1964)](https://doi.org/10.1063/1.1704187) | The axioms: `QuantumFieldTheory/Postulates.lean` | bibliographic data only |
+| P. Jordan, E. Wigner, *Über das Paulische Äquivalenzverbot*, [Z. Phys. 47, 631 (1928)](https://doi.org/10.1007/BF01331938) | The anticommutation relations: `QuantumFieldTheory/FermionicFock/` | bibliographic data only |
+| P. A. M. Dirac, *The quantum theory of the electron*, [Proc. R. Soc. Lond. A 117, 610 (1928)](https://doi.org/10.1098/rspa.1928.0023) | The equation of the field: `QuantumFieldTheory/DiracField/` | bibliographic data only |
+| P. A. M. Dirac, *A theory of electrons and protons*, [Proc. R. Soc. Lond. A 126, 360 (1930)](https://doi.org/10.1098/rspa.1930.0013) | The states of negative energy | bibliographic data only |
+| W. Pauli, *The connection between spin and statistics*, [Phys. Rev. 58, 716 (1940)](https://doi.org/10.1103/PhysRev.58.716) | Spin and statistics: `QuantumFieldTheory/DiracField/SpinStatistics.lean` | bibliographic data only |
 | H. B. G. Casimir, [*On the attraction between two perfectly conducting plates*](https://www.ph.nat.tum.de/fileadmin/w00bya/t75/pdf/Casimir1948.pdf), Proc. K. Ned. Akad. Wet. 51, 793 (1948) | The force between plates: `QuantumFieldTheory/Casimir/` | bibliographic data only |
 
 ### Gravitational waves

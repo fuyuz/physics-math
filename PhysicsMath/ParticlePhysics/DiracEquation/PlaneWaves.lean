@@ -35,7 +35,8 @@ the energy (`ħ = 1`).
   chirality
 
 ## What is not covered
-The meaning of the solutions of negative energy, which needs the quantized field (antiparticles).
+The meaning of the solutions of negative energy, which needs the quantized field: they describe
+antiparticles, see `QuantumFieldTheory/DiracField/`.
 
 ## References
 - J. D. Bjorken, S. D. Drell, *Relativistic Quantum Mechanics*, Ch. 3

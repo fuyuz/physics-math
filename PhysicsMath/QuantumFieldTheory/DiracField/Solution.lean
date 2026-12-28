@@ -54,7 +54,7 @@ structure SolvesDiracSpace (α : Fin 3 → Matrix m m ℂ) (β : Matrix m m ℂ)
   /-- The equation. -/
   equation : ∀ t x, Complex.I • fderiv ℝ (fun p : ℝ × Space 3 => u p.1 p.2) (t, x) (1, 0)
     = -Complex.I • ∑ i, toEuclideanCLM (𝕜 := ℂ) (α i)
-        (fderiv ℝ (fun p : ℝ × Space 3 => u p.1 p.2) (t, x) (0, unit i))
+        (fderiv ℝ (fun p : ℝ × Space 3 => u p.1 p.2) (t, x) (0, unitVec i))
       + (M : ℂ) • toEuclideanCLM (𝕜 := ℂ) β (u t x)
 
 /-! ### Relation to the covariant form -/
@@ -87,13 +87,13 @@ theorem SolvesDiracSpace.solvesDirac (h : IsHermitianDirac α β)
     refine Prod.ext (by simp [hc]) (PiLp.ext fun i => ?_)
     change (Pi.single 0 1 : FourVector) i.succ = 0
     rw [Pi.single_eq_of_ne (Fin.succ_ne_zero i)]
-  have hs : ∀ i : Fin 3, c (Pi.single i.succ 1) = (0, unit i) := by
+  have hs : ∀ i : Fin 3, c (Pi.single i.succ 1) = (0, unitVec i) := by
     intro i
     refine Prod.ext ?_ (PiLp.ext fun j => ?_)
     · change (Pi.single i.succ 1 : FourVector) 0 = 0
       rw [Pi.single_eq_of_ne (Fin.succ_ne_zero i).symm]
-    · change (Pi.single i.succ 1 : FourVector) j.succ = (unit i) j
-      simp [unit, Pi.single_apply, Fin.succ_inj]
+    · change (Pi.single i.succ 1 : FourVector) j.succ = (unitVec i) j
+      simp [Pi.single_apply, Fin.succ_inj]
   have hp : ∀ μ, partialDeriv μ (spinorField u) x
       = (fderiv ℝ U (c x) (c (Pi.single μ 1))).ofLp := by
     intro μ
@@ -231,12 +231,12 @@ theorem SolvesDiracSpace.eq_zero_of_cone (h : IsHermitianDirac α β)
             (L (q, y))).hasFDerivAt.comp (q, y) L.hasFDerivAt).fderiv v
         have hLt : L (1, 0) = σ • (1, 0) := by
           refine Prod.ext ?_ ?_ <;> simp [hL]
-        have hLx : ∀ i : Fin 3, L (0, unit i) = (0, unit i) := by
+        have hLx : ∀ i : Fin 3, L (0, unitVec i) = (0, unitVec i) := by
           intro i
           refine Prod.ext ?_ ?_ <;> simp [hL]
         set w := V (q, y) with hw
         set dt := fderiv ℝ U (L (q, y)) (1, 0) with hdt
-        set dx := fun i => fderiv ℝ U (L (q, y)) (0, unit i) with hdx
+        set dx := fun i => fderiv ℝ U (L (q, y)) (0, unitVec i) with hdx
         have heq : dt = -∑ i, A i (dx i) - (Complex.I * M) • toEuclideanCLM (𝕜 := ℂ) β w := by
           have h2 := congrArg (fun z : Spinor m => -Complex.I • z)
             (hu.equation (L (q, y)).1 (L (q, y)).2)
@@ -402,24 +402,24 @@ theorem solvesDiracSpace_diracSolution (h : IsHermitianDirac α β) (hM : 0 < M)
           (fun ξ => (((waveCovector M σ ξ (1, 0) : ℝ) : ℂ) * Complex.I) • c ξ) (t, x)
         = -Complex.I • ∑ i, toEuclideanCLM (𝕜 := ℂ) (α i) (phaseIntegral volume
               (waveCovector M σ) (fun ξ =>
-                (((waveCovector M σ ξ (0, unit i) : ℝ) : ℂ) * Complex.I) • c ξ) (t, x))
+                (((waveCovector M σ ξ (0, unitVec i) : ℝ) : ℂ) * Complex.I) • c ξ) (t, x))
           + (M : ℂ) • toEuclideanCLM (𝕜 := ℂ) β
             (phaseIntegral volume (waveCovector M σ) c (t, x)) := by
     intro σ c hc hh
     have hi : ∀ i, Integrable fun ξ => toEuclideanCLM (𝕜 := ℂ) (α i)
         (Complex.exp (((waveCovector M σ ξ (t, x) : ℝ) : ℂ) * Complex.I)
-          • (((waveCovector M σ ξ (0, unit i) : ℝ) : ℂ) * Complex.I) • c ξ) := fun i =>
-      ContinuousLinearMap.integrable_comp _ ((hc.lineDeriv (0, unit i)).integrable (t, x))
+          • (((waveCovector M σ ξ (0, unitVec i) : ℝ) : ℂ) * Complex.I) • c ξ) := fun i =>
+      ContinuousLinearMap.integrable_comp _ ((hc.lineDeriv (0, unitVec i)).integrable (t, x))
     have hs : Integrable fun ξ => -Complex.I • ∑ i, toEuclideanCLM (𝕜 := ℂ) (α i)
         (Complex.exp (((waveCovector M σ ξ (t, x) : ℝ) : ℂ) * Complex.I)
-          • (((waveCovector M σ ξ (0, unit i) : ℝ) : ℂ) * Complex.I) • c ξ) :=
+          • (((waveCovector M σ ξ (0, unitVec i) : ℝ) : ℂ) * Complex.I) • c ξ) :=
       (integrable_finsetSum _ fun i _ => hi i).smul (-Complex.I)
     have hb : Integrable fun ξ => (M : ℂ) • toEuclideanCLM (𝕜 := ℂ) β
         (Complex.exp (((waveCovector M σ ξ (t, x) : ℝ) : ℂ) * Complex.I) • c ξ) :=
       (ContinuousLinearMap.integrable_comp _ (hc.integrable (t, x))).smul (M : ℂ)
     simp only [phaseIntegral]
     rw [Finset.sum_congr rfl fun i _ => ((toEuclideanCLM (𝕜 := ℂ) (α i)).integral_comp_comm
-        ((hc.lineDeriv (0, unit i)).integrable (t, x))).symm,
+        ((hc.lineDeriv (0, unitVec i)).integrable (t, x))).symm,
       ← (toEuclideanCLM (𝕜 := ℂ) β).integral_comp_comm (hc.integrable (t, x)),
       ← integral_finsetSum _ fun i _ => hi i, ← integral_smul, ← integral_smul,
       ← integral_smul, ← integral_add hs hb]
@@ -433,13 +433,13 @@ theorem solvesDiracSpace_diracSolution (h : IsHermitianDirac α β) (hM : 0 < M)
     simp only [_root_.smul_apply] at h6
     have ht : waveCovector M σ ξ (1, 0) = σ * freq M ξ := by
       rw [waveCovector_apply, inner_zero_right, mul_zero, add_zero, mul_one]
-    have hx : ∀ i, waveCovector M σ ξ (0, unit i) = 2 * π * ξ i := by
+    have hx : ∀ i, waveCovector M σ ξ (0, unitVec i) = 2 * π * ξ i := by
       intro i
       rw [waveCovector_apply, mul_zero, zero_add]
-      simp [unit, EuclideanSpace.inner_single_right]
+      simp [EuclideanSpace.inner_single_right]
     set z := Complex.exp (((waveCovector M σ ξ (t, x) : ℝ) : ℂ) * Complex.I) with hz
     have h7 : ∑ i, toEuclideanCLM (𝕜 := ℂ) (α i)
-          (z • (((waveCovector M σ ξ (0, unit i) : ℝ) : ℂ) * Complex.I) • c ξ)
+          (z • (((waveCovector M σ ξ (0, unitVec i) : ℝ) : ℂ) * Complex.I) • c ξ)
         = (z * Complex.I)
           • ∑ i, ((2 * π * ξ i : ℝ) : ℂ) • toEuclideanCLM (𝕜 := ℂ) (α i) (c ξ) := by
       rw [Finset.smul_sum]

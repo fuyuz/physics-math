@@ -41,6 +41,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | The Schrödinger equation for discrete levels coupled to a continuum of final states (an input that describes the system) | In the limit of weak coupling and long times, exponential decay with `iħ ψ' = (M − iΓ/2) ψ` and `Γ ≥ 0`; Fermi's golden rule; at short times no decay is exponential; an atom that emits obeys the Lindblad equation of spontaneous emission |
 | The equation of the running gauge couplings at one loop, with its coefficient as a function of the fields; the gauge group SU(5) and its representations (inputs that describe a model) | Asymptotic freedom, for at most 16 flavours of quarks; the coefficients `41/10, −19/6, −7` of the Standard Model; a generation is `5̄ ⊕ 10`, hence quantized charges and no anomalies; `sin² θ_W = 3/8` at the scale of unification; a ratio of the couplings that tests unification |
 | The axioms of Haag and Kastler: observables belong to regions of spacetime, those of spacelike separated regions commute, the energy is positive, and there is one vacuum | No signals faster than light. The free scalar field of any positive mass, constructed on Fock space, satisfies the axioms; its locality follows from the finite speed of propagation of the Klein–Gordon equation |
+| The canonical anticommutation relations; the solutions of the Dirac equation with positive and with negative energy as particles and antiparticles (the definition of the free Dirac field) | Pauli's principle and the uniqueness of the Fock space with a vacuum; the energy of the field is positive; the quantized field solves the Dirac equation; fields in spacelike separated regions anticommute. Spin and statistics for free fields: the scalar field is local with commutators and not with anticommutators, the Dirac field the other way round |
 | The energy `ħω/2` of the ground state of each mode between ideal walls, with an exponential cutoff (an input that describes the system) | The Casimir effect: the energy `-π/(24a)` in one dimension and the force `-π²/(240a⁴)` per area between two plates (`ħ = c = 1`) |
 | Maxwell's equations with the averaged charges and currents of neutral molecules | Polarization and magnetization, the macroscopic Maxwell equations |
 | Maxwell's equations in matter with a linear response, `D = εE` and `B = μH`, and Ohm's law in conductors | The conditions at an interface, a dielectric sphere in a field, the skin effect and Joule heat; laws of reflection and refraction, Fresnel's formulas, Brewster's angle, total reflection |
@@ -197,6 +198,8 @@ PhysicsMath/
 │   └── Screening/                   Debye length, the screened potential
 ├── QuantumFieldTheory/
 │   ├── Casimir/                     modes between walls, the force between two plates
+│   ├── DiracField/                  the free Dirac field, locality, spin and statistics
+│   ├── FermionicFock/               anticommutation relations, particles and antiparticles
 │   ├── FockSpace/                   exponential vectors, Weyl operators, creation and annihilation
 │   └── FreeField/                   Klein–Gordon equation, locality, positive energy, the axioms
 ├── QuantumMechanics/
@@ -286,7 +289,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `Astrophysics/` | `StellarStructure/`, `RelativisticStars/` |
 | `QuantumMechanics/` | Quantum mechanics |
 | `GaugeTheory/` | Gauge theories, classical and on a lattice |
-| `QuantumFieldTheory/` | `FockSpace/`, `FreeField/`, `Casimir/` |
+| `QuantumFieldTheory/` | `FockSpace/`, `FreeField/`, `Casimir/`, `FermionicFock/`, `DiracField/` |
 | `ParticlePhysics/` | `DiracEquation/`, `Anomalies/`, `Electroweak/`, `FlavourMixing/`, `NeutralMesons/`, `QuarkModel/`, `Unification/` |
 | `CondensedMatter/` | Condensed matter |
 | `PlasmaPhysics/` | `Screening/`, `ColdPlasma/`, `LandauDamping/`, `Magnetohydrodynamics/` |

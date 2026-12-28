@@ -55,7 +55,7 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Continuous spectra, measurement of position and momentum, free particle on a line | done | |
 | Several commuting observables, particles in three dimensions, spreading of wave packets | later | joint spectral measures |
 | Second quantization, the free scalar field | done | |
-| Fields of fermions, the free electromagnetic field, the space of `n` particles in Fock space | later | canonical anticommutation relations |
+| The free electromagnetic field, the space of `n` particles in Fock space | later | |
 | Phase transition of the Ising model in two, three and more dimensions | done | |
 | Ising model: decay of correlations up to the critical temperature, lower bound for the magnetization, divergence of the susceptibility | done | |
 | Ising model: continuity of the magnetization at the critical temperature in three dimensions | later | infrared bound |
@@ -72,7 +72,7 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Landau levels, their number of states and Hall current, electrons on a lattice in a magnetic field (Hofstadter), the filled level and Laughlin's states | done | |
 | Landau levels: completeness in `L²`, their Chern number, disorder and edges, model interactions for Laughlin's states | later | |
 | Relativistic electron: Dirac equation, its plane waves, the magnetic moment `g = 2` | done | |
-| Dirac equation: fine structure of hydrogen, uniqueness of the gamma matrices (Pauli's theorem), quantized field | later | the unbounded Dirac operator; irreducible representations of the Clifford algebra |
+| Dirac equation: fine structure of hydrogen, uniqueness of the gamma matrices (Pauli's theorem) | later | the unbounded Dirac operator; irreducible representations of the Clifford algebra |
 | Fokker–Planck equation from the Langevin equation, in a potential and in any dimension; limit of strong friction | done | |
 | Exponential relaxation to equilibrium in convex potentials (strong friction); mean first passage times of jump processes, Arrhenius' law; Kramers' formula from the backward equation | done | |
 | Relaxation with inertia and Kramers' turnover, the passage time of the diffusion itself, distribution of the escape time, several dimensions, forces that are not Lipschitz continuous, noise that depends on the state | later | Itô's integral, stopping times, spectral gaps |
@@ -140,7 +140,9 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Lattice gauge theory | gauge invariance, Elitzur's theorem, area law at strong coupling, exact solution in two dimensions, infinite-volume limit for Ising spins | done |
 | | perimeter law at weak coupling and the transition without a local order parameter for Ising spins, duality in three dimensions, transfer matrix and the potential between static charges | later |
 | Quantum field theory | axioms of Haag and Kastler for the translations, no signals faster than light, the free scalar field as an example; Casimir effect with an exponential cutoff | done |
-| | Lorentz covariance, fields smeared in space and time, Wightman and Osterwalder–Schrader axioms, the theorem of Reeh and Schlieder, spin and statistics; the modes of Maxwell's equations between plates, other cutoffs | later |
+| Fields of fermions | anticommutation relations, the free Dirac field with particles and antiparticles, positive energy, locality; spin and statistics for the free scalar and Dirac fields | done |
+| | the axioms of Haag and Kastler for the even part of the Dirac field, massless fermions, coupling to an external field, the general theorem on spin and statistics | later |
+| | Lorentz covariance, fields smeared in space and time, Wightman and Osterwalder–Schrader axioms, the theorem of Reeh and Schlieder; the modes of Maxwell's equations between plates, other cutoffs | later |
 
 ### Beyond the present reach of the project
 
