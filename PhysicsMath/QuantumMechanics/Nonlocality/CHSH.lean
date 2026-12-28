@@ -91,7 +91,7 @@ theorem IsLocal.abs_chsh_le_two {p : Behaviour (Fin 2) (Fin 2) (Fin 2) (Fin 2)}
 
 /-- Tsirelson's operator inequality evaluated in a density operator. -/
 theorem expectation_le_of_isCHSHTuple {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [FiniteDimensional ℂ H] [CompleteSpace H] (ρ : DensityOperator H)
+    [CompleteSpace H] (ρ : DensityOperator H)
     {A₀ A₁ B₀ B₁ : H →L[ℂ] H} (h : IsCHSHTuple A₀ A₁ B₀ B₁) :
     ρ.expectation (A₀ * B₀) + ρ.expectation (A₀ * B₁) + ρ.expectation (A₁ * B₀)
       - ρ.expectation (A₁ * B₁) ≤ 2 * √2 := by

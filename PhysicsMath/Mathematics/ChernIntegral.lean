@@ -188,7 +188,7 @@ theorem continuous_curvature (hP : IsPeriodicIdempotent P) :
   have h0 : Continuous P := continuous_matrix hP.continuous_apply
   exact (h0.matrix_mul (((h _).matrix_mul (h _)).sub ((h _).matrix_mul (h _)))).matrix_trace
 
-theorem curvature_add_period (_hP : IsPeriodicIdempotent P) {τ : ℝ × ℝ}
+theorem curvature_add_period {τ : ℝ × ℝ}
     (hτ : ∀ k, P (k + τ) = P k) (k : ℝ × ℝ) :
     projectionCurvature P (k + τ) = projectionCurvature P k := by
   have h : ∀ e, matrixDeriv e P (k + τ) = matrixDeriv e P k := by
@@ -205,7 +205,7 @@ theorem integral_curvature_period (hP : IsPeriodicIdempotent P) (a b : ℝ) :
       = ∫ x in (0 : ℝ)..2 * π, ∫ y in (0 : ℝ)..2 * π, projectionCurvature P (x, y) := by
   have h1 : ∀ x, Function.Periodic (fun y => projectionCurvature P (x, y)) (2 * π) := by
     intro x y
-    have := hP.curvature_add_period hP.periodic_snd (x, y)
+    have := curvature_add_period hP.periodic_snd (x, y)
     simpa using this
   have h2 : ∀ x, (∫ y in b..b + 2 * π, projectionCurvature P (x, y))
       = ∫ y in (0 : ℝ)..2 * π, projectionCurvature P (x, y) := by
@@ -215,7 +215,7 @@ theorem integral_curvature_period (hP : IsPeriodicIdempotent P) (a b : ℝ) :
       (fun x => ∫ y in (0 : ℝ)..2 * π, projectionCurvature P (x, y)) (2 * π) := by
     intro x
     refine intervalIntegral.integral_congr fun y _ => ?_
-    have := hP.curvature_add_period hP.periodic_fst (x, y)
+    have := curvature_add_period hP.periodic_fst (x, y)
     simpa using this
   simp only [h2]
   simpa using h3.intervalIntegral_add_eq a 0

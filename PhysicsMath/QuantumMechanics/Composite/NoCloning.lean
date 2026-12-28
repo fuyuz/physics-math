@@ -28,13 +28,14 @@ namespace PhysicsMath.QuantumMechanics.Composite
 
 open Foundations
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDimensional ℂ H]
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
 /-- **No-cloning theorem**: if `dim H ≥ 2`, there are no blank vector `e` and linear isometry `U`
 with `U (ψ ⊗ e) = ψ ⊗ ψ` for all unit vectors `ψ`. -/
 theorem no_cloning (hdim : 2 ≤ Module.finrank ℂ H) (e : H) :
     ¬ ∃ U : H ⊗[ℂ] H →ₗᵢ[ℂ] H ⊗[ℂ] H, ∀ ψ : State H, U (ψ.vec ⊗ₜ e) = ψ.vec ⊗ₜ ψ.vec := by
   rintro ⟨U, hU⟩
+  have : FiniteDimensional ℂ H := Module.finite_of_finrank_pos (by lia)
   have hb := (stdOrthonormalBasis ℂ H).orthonormal
   set a := stdOrthonormalBasis ℂ H ⟨0, by lia⟩ with ha
   set b := stdOrthonormalBasis ℂ H ⟨1, by lia⟩ with hb'

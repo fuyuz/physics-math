@@ -377,7 +377,7 @@ theorem exists_isTame_solution (hB : IsLipschitzField B Λ) :
 end Existence
 
 /-- The **flow of a time-dependent Lipschitz vector field** exists for all times. -/
-theorem exists_isTame_flow [NormedSpace ℝ P] [ProperSpace P] [CompleteSpace P] {b : ℝ → P → P}
+theorem exists_isTame_flow [NormedSpace ℝ P] [CompleteSpace P] {b : ℝ → P → P}
     {K : ℝ≥0} (hb : Continuous fun p : ℝ × P => b p.1 p.2) (hK : ∀ t, LipschitzWith K (b t)) :
     ∃ Z : ℝ → P → P, IsTame Z ∧ (∀ z, Z 0 z = z) ∧
       ∀ z t, HasDerivAt (fun s => Z s z) (b t (Z t z)) t := by
