@@ -27,7 +27,7 @@ Completeness of the states, and hence the time evolution of a general initial st
 
 ## References
 - S. Albeverio, F. Gesztesy, R. Høegh-Krohn, H. Holden, *Solvable Models in Quantum Mechanics*,
-  ch. II.1
+  Springer (1988)
 -/
 
 @[expose] public section

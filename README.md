@@ -39,6 +39,8 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | The postulates of quantum mechanics for neutrinos whose states of definite flavour are not those of definite mass, with a potential in matter (inputs that describe the system) | Oscillations in vacuum and in matter of constant density, the resonance of Mikheyev, Smirnov and Wolfenstein, the invariant of three flavours; for a slowly varying density, the adiabatic conversion of solar neutrinos (Parke's formula without crossing of the levels) with an error bound, and the survival probability `sin² θ` for production in dense matter |
 | The equation `iħ ψ' = (M − iΓ/2) ψ` for unstable states, or a Lindblad evolution with jumps into the decay products (inputs that describe the system) | Exponential decay, the oscillations of neutral mesons, the condition for CP violation in the mixing and its asymmetry, which does not depend on the time; the overlap of the decaying states (Bell and Steinberger, Lee and Wolfenstein) |
 | The Schrödinger equation for discrete levels coupled to a continuum of final states (an input that describes the system) | In the limit of weak coupling and long times, exponential decay with `iħ ψ' = (M − iΓ/2) ψ` and `Γ ≥ 0`; Fermi's golden rule; at short times no decay is exponential; an atom that emits obeys the Lindblad equation of spontaneous emission |
+| The time-independent Schrödinger equation in one dimension, and for s-waves, with a given potential (an input that describes the system) | Exactly one scattering solution, reciprocity; tunnelling through a barrier of any shape for `ħ → 0`; the particle in a box and its exact return; the number of levels of a square well; weak attraction lowers the energy below zero in one dimension but not in three; two attracting points and the splitting of their levels; the exponent of alpha decay and the law of Geiger and Nuttall (the decay rate as attempts times transmission is a model); the deuteron as a square well |
+| The mass formula of von Weizsäcker; nucleons in a harmonic oscillator with a spin–orbit force (inputs that describe a model) | The line of stability, energy from fusion and fission, the most strongly bound nuclei near iron; the magic numbers 2, 8, 20, 28, 50, 82, 126 |
 | Fermi's golden rule for relativistic particles, with the normalization of the states; the amplitudes of the lowest order for the exchange of a photon and for Fermi's `V − A` coupling (inputs that describe the interaction) | The rate `G²m⁵/(192π³)` of the decay of the muon, also with the mass of the electron, and the spectrum of the electron (Michel); the fifth power of the mass for heavier leptons; the pion decays into a muon and hardly ever into an electron; the cross section of `e⁺e⁻ → μ⁺μ⁻` and its distribution `1 + cos² θ`; the ratio `R = N ∑ Q²` counts the colours of the quarks |
 | The equation of the running gauge couplings at one loop, with its coefficient as a function of the fields; the gauge group SU(5) and its representations (inputs that describe a model) | Asymptotic freedom, for at most 16 flavours of quarks; the coefficients `41/10, −19/6, −7` of the Standard Model; a generation is `5̄ ⊕ 10`, hence quantized charges and no anomalies; `sin² θ_W = 3/8` at the scale of unification; a ratio of the couplings that tests unification |
 | The axioms of Haag and Kastler: observables belong to regions of spacetime, those of spacelike separated regions commute, the energy is positive, and there is one vacuum | No signals faster than light. The free scalar field of any positive mass, constructed on Fock space, satisfies the axioms; its locality follows from the finite speed of propagation of the Klein–Gordon equation |
@@ -219,6 +221,7 @@ PhysicsMath/
 │   ├── ManyBody/                    local Hamiltonians, Lieb–Robinson bound, decay of correlations
 │   ├── MixedStates/                 density operators, reduced states, von Neumann equation
 │   ├── OpenSystems/                 Lindblad equation, entropy production, relaxation, repeated collisions
+│   ├── OneDimension/                scattering, tunnelling, wells, point interactions
 │   ├── PerturbationTheory/          variational principle, perturbed levels, Hellmann–Feynman
 │   ├── Channels/                    general operations, Kraus form, error correction, teleportation
 │   ├── DecayingStates/              levels coupled to a continuum: exponential decay, Fermi's golden rule
@@ -226,6 +229,7 @@ PhysicsMath/
 │   ├── Spectral/                    Born rule for continuous outcomes, position, momentum, free particle
 │   ├── Unbounded/                   self-adjoint operators with a domain, time evolution, Stone's theorem
 │   └── Nonlocality/                 Bell's theorem, Tsirelson's bound, Fine's theorem, contextuality
+├── NuclearPhysics/                  alpha decay, deuteron, liquid drop, magic numbers
 ├── Relativity/
 │   ├── BlackHoles/                  orbits, redshift and mass of the Schwarzschild spacetime, Birkhoff's theorem
 │   ├── Cosmology/                   Friedmann equations, age of an expanding universe, redshift
@@ -297,5 +301,6 @@ Planned fields are included. A directory is created when its first file is writt
 | `GaugeTheory/` | Gauge theories, classical and on a lattice |
 | `QuantumFieldTheory/` | `FockSpace/`, `FreeField/`, `Casimir/`, `FermionicFock/`, `DiracField/` |
 | `ParticlePhysics/` | `DiracEquation/`, `DecaysAndCollisions/`, `Anomalies/`, `Electroweak/`, `FlavourMixing/`, `NeutralMesons/`, `QuarkModel/`, `Unification/` |
+| `NuclearPhysics/` | Nuclear physics |
 | `CondensedMatter/` | Condensed matter |
 | `PlasmaPhysics/` | `Screening/`, `ColdPlasma/`, `LandauDamping/`, `Magnetohydrodynamics/` |

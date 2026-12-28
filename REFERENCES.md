@@ -319,6 +319,21 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | R. P. Feynman, M. Gell-Mann, *Theory of the Fermi interaction*, [Phys. Rev. 109, 193 (1958)](https://doi.org/10.1103/PhysRev.109.193) | The `V − A` coupling | bibliographic data only |
 | L. Michel, *Interaction between four half-spin particles and the decay of the μ-meson*, [Proc. Phys. Soc. A 63, 514 (1950)](https://doi.org/10.1088/0370-1298/63/5/311) | The spectrum of the electron | bibliographic data only |
 
+### Tunnelling and nuclei
+
+| Source | Used for | Read |
+|---|---|---|
+| G. Gamow, *Zur Quantentheorie des Atomkernes*, [Z. Phys. 51, 204 (1928)](https://doi.org/10.1007/BF01343196) | Alpha decay: `NuclearPhysics/AlphaDecay.lean` | bibliographic data only |
+| R. W. Gurney, E. U. Condon, *Wave mechanics and radioactive disintegration*, [Nature 122, 439 (1928)](https://doi.org/10.1038/122439a0) | The same | bibliographic data only |
+| H. Geiger, J. M. Nuttall, *The ranges of the α particles from various radioactive substances and a relation between range and period of transformation*, [Phil. Mag. 22, 613 (1911)](https://doi.org/10.1080/14786441008637156) | The law for the lifetimes | bibliographic data only |
+| P. Deift, E. Trubowitz, *Inverse scattering on the line*, [Commun. Pure Appl. Math. 32, 121 (1979)](https://doi.org/10.1002/cpa.3160320202) | Scattering on the line: `QuantumMechanics/OneDimension/` | bibliographic data only |
+| B. Simon, *The bound state of weakly coupled Schrödinger operators in one and two dimensions*, [Ann. Phys. 97, 279 (1976)](https://doi.org/10.1016/0003-4916(76)90038-5) | Binding by weak attraction | bibliographic data only |
+| S. Albeverio, F. Gesztesy, R. Høegh-Krohn, H. Holden, *Solvable Models in Quantum Mechanics*, [Springer (1988)](https://doi.org/10.1007/978-3-642-88201-2) | Point interactions | bibliographic data only |
+| C. F. von Weizsäcker, *Zur Theorie der Kernmassen*, [Z. Phys. 96, 431 (1935)](https://doi.org/10.1007/BF01337700) | The mass formula: `NuclearPhysics/LiquidDrop.lean` | bibliographic data only |
+| N. Bohr, J. A. Wheeler, *The mechanism of nuclear fission*, [Phys. Rev. 56, 426 (1939)](https://doi.org/10.1103/PhysRev.56.426) | Fission | bibliographic data only |
+| M. Goeppert Mayer, *On closed shells in nuclei. II*, [Phys. Rev. 75, 1969 (1949)](https://doi.org/10.1103/PhysRev.75.1969) | The magic numbers: `NuclearPhysics/ShellModel.lean` | bibliographic data only |
+| O. Haxel, J. H. D. Jensen, H. E. Suess, *On the "magic numbers" in nuclear structure*, [Phys. Rev. 75, 1766 (1949)](https://doi.org/10.1103/PhysRev.75.1766.2) | The same | bibliographic data only |
+
 ### Quantum field theory
 
 | Source | Used for | Read |

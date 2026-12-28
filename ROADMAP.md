@@ -36,6 +36,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Quantum harmonic oscillator | done |
 | Hydrogen atom: self-adjointness, stability, ground state, energy levels, virial theorem | done |
 | Hydrogen atom: completeness of the energy levels, continuous spectrum, Runge–Lenz vector | later |
+| One dimension: scattering, tunnelling through any barrier, box, square well, weak binding, two attracting points | done |
+| One dimension: motion of wave packets, resonances, the prefactor of the tunnelling probability, self-adjoint Hamiltonians with wells and point interactions | later |
 
 ## Graduate level
 
@@ -126,6 +128,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Many-body systems | Lieb–Robinson bounds, decay of correlations in gapped systems; then degenerate ground states, area laws | first part done |
 | Particle physics | charges of the Standard Model and the cancellation of its anomalies, masses from the Higgs field, mixing of quarks from their mass matrices and of neutrinos, CP violation, oscillations in matter, solar neutrinos, light neutrinos; quark model of hadrons, spin forces between quarks; mixing and decay of neutral mesons; running couplings at one loop, SU(5) | done |
 | | crossing of the levels of neutrinos (Landau–Zener), CP violation in decays, two loops and thresholds, breaking of SU(5) and the decay of the proton; the beta function itself needs quantum field theory | later |
+| Nuclear physics | alpha decay (exponent and law of Geiger and Nuttall), the deuteron as a square well, liquid drop, magic numbers | done |
+| | the exponential law of alpha decay from the wave equation, stability of the sphere against fission (Bohr and Wheeler), pairing, deformed nuclei, chain reactions; nuclear forces from quarks | later |
 | Decays and collisions of particles | lowest order: sums over spins, decay of the muon with the spectrum of the electron, decay of the pion, `e⁺e⁻ → μ⁺μ⁻`, the ratio `R` and the number of colours | done |
 | | the longer life of moving particles, polarized muons, exchange of the W and Z bosons, scattering of electrons and photons (Compton, Møller, Bhabha), radiative corrections, the golden rule and the amplitudes from quantum field theory | later |
 | Plasmas | Debye screening, oscillations and waves of a cold plasma, two-stream instability, Landau damping for a Lorentzian distribution, stability of distributions with one maximum; ideal magnetohydrodynamics: frozen-in field, helicity, Alfvén waves | done |

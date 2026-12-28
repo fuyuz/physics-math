@@ -26,7 +26,7 @@ The self-adjoint operator for a point interaction.
 
 ## References
 - S. Albeverio, F. Gesztesy, R. Høegh-Krohn, H. Holden, *Solvable Models in Quantum Mechanics*,
-  ch. I.3
+  Springer (1988)
 -/
 
 @[expose] public section

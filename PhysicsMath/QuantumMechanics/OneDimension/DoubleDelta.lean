@@ -30,7 +30,7 @@ initial state; the energies of the nuclei of a molecule.
 
 ## References
 - S. Albeverio, F. Gesztesy, R. Høegh-Krohn, H. Holden, *Solvable Models in Quantum Mechanics*,
-  ch. II.1
+  Springer (1988)
 -/
 
 @[expose] public section
