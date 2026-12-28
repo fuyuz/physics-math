@@ -612,8 +612,7 @@ theorem hasLaw_overdampedPosition_of_hasLaw_gibbs (E : VectorEnsemble P d) {γ �
       congr 1
       refine NNReal.eq ?_
       have h0 : 0 ≤ T / (S k).mass := div_nonneg hT.le (S k).mass_pos.le
-      change r k ^ 2 = ((T / (S k).mass).toNNReal : ℝ)
-      rw [Real.coe_toNNReal _ h0, hr, Real.sq_sqrt h0]
+      rw [NNReal.coe_mk, Real.coe_toNNReal _ h0, hr, Real.sq_sqrt h0]
     exact (((MeasurePreserving.id μ).prod hscale).comp hfst).hasLaw
   have hx : ∀ k, HasLaw (fun ω => (E' k).position (S k) F t ω) μ P' := by
     intro k

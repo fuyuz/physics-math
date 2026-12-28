@@ -260,7 +260,9 @@ theorem integral_sum_abs_increment_pow_le (p : ℕ) : ∃ C, 0 ≤ C ∧ ∀ t h
       rw [gaussianReal_map_const_mul, mul_zero]
       congr 1
       rw [mul_one]
-      exact NNReal.eq (Real.sq_sqrt h.2)
+      refine NNReal.eq ?_
+      rw [NNReal.coe_mk]
+      exact Real.sq_sqrt h.coe_nonneg
     have h3 := h1.integral_comp (f := fun x => |x| ^ (p + 1))
       (by exact (by fun_prop : Continuous fun x : ℝ => |x| ^ (p + 1)).aestronglyMeasurable)
     have h4 := h2.integral_comp (f := fun x => |x| ^ (p + 1))

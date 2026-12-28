@@ -60,7 +60,9 @@ theorem measurePreserving_gaussian_mix {s h : ℝ≥0} {a c : ℝ} (hac : a ^ 2 
     change (gaussianReal (a * 0) _) ∗ (gaussianReal (c * 0) _) = _
     rw [gaussianReal_conv_gaussianReal, mul_zero, mul_zero, add_zero]
     congr 1
-    exact NNReal.eq hac
+    refine NNReal.eq ?_
+    rw [NNReal.coe_add, NNReal.coe_mul, NNReal.coe_mul, NNReal.coe_mk, NNReal.coe_mk]
+    exact hac
   have h3 := measurePreserving_pi (fun _ : Fin d => (gaussianReal 0 s).prod (gaussianReal 0 h))
     (fun _ => gaussianReal 0 s) fun _ => h1
   exact h3.comp (measurePreserving_arrowProdEquivProdArrow ℝ ℝ (Fin d)

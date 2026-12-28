@@ -302,8 +302,9 @@ theorem exists_norm_sub_le_of_mass_le (hF : LipschitzWith K F) (hγ : 0 < γ) (h
     field_simp
     linear_combination γ * hp + hmo
   obtain ⟨K', hK'⟩ : ∃ K' : ℝ≥0, (K' : ℝ) = K / γ ∧ LipschitzWith K' fun z => γ⁻¹ • F z := by
-    refine ⟨⟨K / γ, div_nonneg K.coe_nonneg hγ.le⟩, rfl, LipschitzWith.of_dist_le_mul fun a b => ?_⟩
-    change _ ≤ (K : ℝ) / γ * dist a b
+    refine ⟨NNReal.mk (K / γ) (div_nonneg K.coe_nonneg hγ.le), NNReal.coe_mk _ _,
+      LipschitzWith.of_dist_le_mul fun a b => ?_⟩
+    rw [NNReal.coe_mk]
     rw [dist_smul₀, Real.norm_of_nonneg (inv_nonneg.2 hγ.le), div_eq_inv_mul, mul_assoc]
     exact mul_le_mul_of_nonneg_left (hF.dist_le_mul a b) (inv_nonneg.2 hγ.le)
   have hn : ∀ s ∈ Icc 0 T, ‖(σ / γ) • w s - n' s‖ ≤ θ / γ := by

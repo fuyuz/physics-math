@@ -184,8 +184,7 @@ theorem hasLaw_overdampedPosition_harmonic (hγ : 0 < γ) (hk : 0 < k) (ht : 0 �
       have := hk.ne'
       field_simp
     rw [NNReal.coe_mul, Real.coe_toNNReal _ h0, h2,
-      Real.coe_toNNReal _ (mul_nonneg (sq_nonneg _) h0)]
-    rfl
+      Real.coe_toNNReal _ (mul_nonneg (sq_nonneg _) h0), NNReal.coe_mk]
   rw [hvar] at h1
   refine h1.congr ?_
   filter_upwards [ha] with ω hω

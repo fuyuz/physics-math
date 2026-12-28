@@ -400,8 +400,7 @@ theorem exists_measurable_drivenSolution [FiniteDimensional ℝ V] [MeasurableSp
   have hg : (fun k : Fin (N + 2) => w (((k : ℕ) * t / (N + 1 : ℕ) : ℝ≥0) : ℝ))
       = fun k : Fin (N + 2) => w ((k : ℕ) * (t : ℝ) / (N + 1 : ℕ)) := by
     funext k
-    push_cast
-    rfl
+    rw [NNReal.coe_div, NNReal.coe_mul, NNReal.coe_natCast, NNReal.coe_natCast]
   have hdist : ∀ s ∈ Icc (0 : ℝ) t, ‖L (hatInterpolation (N + 1) t
       (fun k => w ((k : ℕ) * (t : ℝ) / (N + 1 : ℕ))) s) - L (w s)‖ ≤ ‖L‖ * η := by
     intro s hs
