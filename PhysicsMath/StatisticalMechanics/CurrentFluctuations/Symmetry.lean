@@ -7,8 +7,7 @@ public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.TiltedGenerat
 # The symmetry of Gallavotti and Cohen
 
 For reversible rates let `σ i j = log (r i j / r j i)` be the entropy given to the environment in
-the
-jump `i → j`. The tilted generators at `λ σ` and `(-1-λ) σ` are transposes of each other, so the
+the jump `i → j`. The tilted generators at `λ σ` and `(-1-λ) σ` are transposes of each other, so the
 scaled cumulant generating function obeys `e(λ) = e(-1-λ)`, and the rate function
 `I(s) = sup_λ (λ s - e(λ))` obeys `I(-s) = I(s) + s`. The same holds for one or several currents
 `d_k` whose combination with the affinities `A_k` differs from `σ` by a difference of a potential:

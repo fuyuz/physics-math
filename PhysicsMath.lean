@@ -265,6 +265,7 @@ public import PhysicsMath.Mathematics.CliffordPairs
 public import PhysicsMath.Mathematics.CommutatorEquation
 public import PhysicsMath.Mathematics.ComplexFields
 public import PhysicsMath.Mathematics.ConstantOfDerivZero
+public import PhysicsMath.Mathematics.CooperativeSource
 public import PhysicsMath.Mathematics.CooperativeSystem
 public import PhysicsMath.Mathematics.CoordinateLine
 public import PhysicsMath.Mathematics.CoulombSingularity
@@ -310,6 +311,7 @@ public import PhysicsMath.Mathematics.Laguerre
 public import PhysicsMath.Mathematics.LatticeSums
 public import PhysicsMath.Mathematics.LawLimit
 public import PhysicsMath.Mathematics.LeeYang
+public import PhysicsMath.Mathematics.LegendreTransform
 public import PhysicsMath.Mathematics.LinearODE
 public import PhysicsMath.Mathematics.LinearOscillator
 public import PhysicsMath.Mathematics.LogCosIntegral
@@ -334,7 +336,9 @@ public import PhysicsMath.Mathematics.OscillatorTrial
 public import PhysicsMath.Mathematics.ParametricPartialDeriv
 public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.Mathematics.PauliMatrices
+public import PhysicsMath.Mathematics.PeriodicHeat
 public import PhysicsMath.Mathematics.PeriodicSums
+public import PhysicsMath.Mathematics.PerronFrobenius
 public import PhysicsMath.Mathematics.PhaseLift
 public import PhysicsMath.Mathematics.PiSeries
 public import PhysicsMath.Mathematics.PlanarContours
@@ -652,6 +656,19 @@ public import PhysicsMath.StatisticalMechanics.Canonical.Postulates
 public import PhysicsMath.StatisticalMechanics.Canonical.Temperature
 public import PhysicsMath.StatisticalMechanics.Canonical.Thermodynamics
 public import PhysicsMath.StatisticalMechanics.Canonical.ThirdLaw
+public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.GeneratingFunction
+public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.Symmetry
+public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.TiltedGenerator
+public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.UpperBound
+public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.BoundaryDriven
+public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.Correlations
+public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.Hydrodynamics
+public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.MatrixAnsatz
+public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.Moves
+public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.Representation
+public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.Ring
+public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.ScalingLimit
+public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.Uniqueness
 public import PhysicsMath.StatisticalMechanics.FluctuationTheorems.Basic
 public import PhysicsMath.StatisticalMechanics.FluctuationTheorems.Crooks
 public import PhysicsMath.StatisticalMechanics.FluctuationTheorems.Examples.Cycle

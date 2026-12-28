@@ -119,9 +119,11 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 
 | Source | Used for | Read |
 |---|---|---|
-| G. Gallavotti, E. G. D. Cohen, *Dynamical ensembles in nonequilibrium statistical mechanics*, [Phys. Rev. Lett. 74, 2694 (1995)](https://doi.org/10.1103/PhysRevLett.74.2694) | Goal: symmetry of the fluctuations of currents | bibliographic data only |
+| G. Gallavotti, E. G. D. Cohen, *Dynamical ensembles in nonequilibrium statistical mechanics*, [Phys. Rev. Lett. 74, 2694 (1995)](https://doi.org/10.1103/PhysRevLett.74.2694) | Symmetry of the fluctuations of currents: `StatisticalMechanics/CurrentFluctuations/` | bibliographic data only |
 | J. L. Lebowitz, H. Spohn, *A Gallavotti–Cohen-type symmetry in the large deviation functional for stochastic dynamics*, [J. Stat. Phys. 95, 333 (1999)](https://doi.org/10.1023/A:1004589714161) | The same for jump processes | bibliographic data only |
-| B. Derrida, M. R. Evans, V. Hakim, V. Pasquier, *Exact solution of a 1D asymmetric exclusion model using a matrix formulation*, [J. Phys. A 26, 1493 (1993)](https://doi.org/10.1088/0305-4470/26/7/011) | Goal: stationary state of the asymmetric exclusion process | bibliographic data only |
+| B. Derrida, M. R. Evans, V. Hakim, V. Pasquier, *Exact solution of a 1D asymmetric exclusion model using a matrix formulation*, [J. Phys. A 26, 1493 (1993)](https://doi.org/10.1088/0305-4470/26/7/011) | Stationary state of the asymmetric exclusion process: `StatisticalMechanics/ExclusionProcesses/` | bibliographic data only |
+| B. Derrida, *Non-equilibrium steady states: fluctuations and large deviations of the density and of the current*, [J. Stat. Mech. P07023 (2007)](https://doi.org/10.1088/1742-5468/2007/07/P07023) | The symmetric process between two reservoirs | bibliographic data only |
+| C. Kipnis, C. Landim, *Scaling Limits of Interacting Particle Systems*, [Springer (1999)](https://doi.org/10.1007/978-3-662-03752-2) | The diffusion equation as a limit | bibliographic data only |
 
 ### Problems beyond the present reach
 
