@@ -386,12 +386,14 @@ public import PhysicsMath.Mathematics.CompactParametricDeriv
 public import PhysicsMath.Mathematics.ComplexFields
 public import PhysicsMath.Mathematics.ComplexPartialDeriv
 public import PhysicsMath.Mathematics.ComplexSphereMoments
+public import PhysicsMath.Mathematics.ConcaveLines
 public import PhysicsMath.Mathematics.ConeEnergy
 public import PhysicsMath.Mathematics.ConjugationFlow
 public import PhysicsMath.Mathematics.ConstantOfDerivZero
 public import PhysicsMath.Mathematics.CooperativeSource
 public import PhysicsMath.Mathematics.CooperativeSystem
 public import PhysicsMath.Mathematics.CoordinateLine
+public import PhysicsMath.Mathematics.CoordinateVectors
 public import PhysicsMath.Mathematics.CoulombSingularity
 public import PhysicsMath.Mathematics.CrossCurl
 public import PhysicsMath.Mathematics.CubeDistanceSum
