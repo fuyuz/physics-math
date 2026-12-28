@@ -22,6 +22,8 @@ one-dimensional integrals. Pure mathematics; no physical assumption is used.
 - `lintegral_radius_energy`: `∫₀^∞ r/√(r²+m²) H(√(r²+m²)) dr = ∫_m^∞ H(e) de`
 - `lintegral_norm_norm_add`: `∫ g(|q|, |p + q|) d³q` in terms of the cosine of the angle
 - `lintegral_three_shells`: **`∫∫ F/(8 e₁e₂e₃) d³p d³q = π² ∫_D F de₁de₂de₃`**
+- `setLIntegral_energyTriangle_zero`: without masses `D` is Dalitz's triangle `eᵢ ≤ T/2`,
+  `T = e₁ + e₂ + e₃`
 -/
 
 @[expose] public section
@@ -458,5 +460,96 @@ theorem lintegral_three_shells {m₁ m₂ m₃ : ℝ} (hm₁ : 0 ≤ m₁) (hm�
     ← ENNReal.ofReal_mul (by positivity)]
   congr 2
   ring
+
+/-- Without masses and at the total `T = a + b + c`, the triangle inequality says that each value
+is at most `T/2`. -/
+theorem mem_energyTriangle_zero_iff (a b T : ℝ) :
+    ((b, a, T - a - b) ∈ energyTriangle 0 0 0) ↔
+      (a ∈ Icc 0 (T / 2) ∧ b ∈ Icc (T / 2 - a) (T / 2)) := by
+  have h : ∀ x : ℝ, 0 ≤ x → shellRadius 0 x = x := fun x hx => by
+    rw [shellRadius, zero_pow two_ne_zero, sub_zero, sqrt_sq hx]
+  constructor
+  · rintro ⟨hb, ha, hc, h1, h2⟩
+    have hb' : 0 ≤ b := hb
+    have ha' : 0 ≤ a := ha
+    have hc' : 0 ≤ T - a - b := hc
+    simp only [h b hb', h a ha', h (T - a - b) hc'] at h1 h2
+    obtain ⟨h3, h4⟩ := abs_le.1 h1
+    exact ⟨⟨ha', by linarith⟩, by linarith, by linarith⟩
+  · rintro ⟨⟨ha, ha'⟩, hb, hb'⟩
+    have hb0 : 0 ≤ b := by linarith
+    have hc : 0 ≤ T - a - b := by linarith
+    refine ⟨hb0, ha, hc, ?_⟩
+    simp only [h b hb0, h a ha, h (T - a - b) hc]
+    exact ⟨abs_le.2 ⟨by linarith, by linarith⟩, by linarith⟩
+
+/-- **Dalitz's triangle**: without masses the integral over the energies of total at most `E` can
+be taken over the total `T` and two energies with `a ≤ T/2`, `T/2 - a ≤ b ≤ T/2`. -/
+theorem setLIntegral_energyTriangle_zero {E : ℝ} {F : ℝ × ℝ × ℝ → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ e in energyTriangle 0 0 0 ∩ {e | e.1 + e.2.1 + e.2.2 ≤ E}, F e
+      = ∫⁻ T in Icc 0 E, ∫⁻ a in Icc 0 (T / 2), ∫⁻ b in Icc (T / 2 - a) (T / 2),
+          F (b, a, T - a - b) := by
+  set D := energyTriangle 0 0 0 ∩ {e : ℝ × ℝ × ℝ | e.1 + e.2.1 + e.2.2 ≤ E} with hD
+  have hDm : MeasurableSet D :=
+    (measurableSet_energyTriangle 0 0 0).inter (measurableSet_le (by fun_prop) measurable_const)
+  set G := D.indicator F with hG
+  have hGm : Measurable G := hF.indicator hDm
+  have h1 : ∫⁻ e, G e = ∫⁻ a, ∫⁻ b, ∫⁻ c, G (b, a, c) := by
+    have h2 : ∫⁻ e, G e = ∫⁻ b, ∫⁻ a, ∫⁻ c, G (b, a, c) := by
+      rw [Measure.volume_eq_prod, lintegral_prod _ hGm.aemeasurable]
+      refine lintegral_congr fun b => ?_
+      have hm : Measurable fun y : ℝ × ℝ => G (b, y) := hGm.comp measurable_prodMk_left
+      rw [Measure.volume_eq_prod, lintegral_prod _ hm.aemeasurable]
+    rw [h2]
+    have h3 : Measurable fun y : (ℝ × ℝ) × ℝ => G (y.1.1, y.1.2, y.2) :=
+      hGm.comp (by fun_prop)
+    exact lintegral_lintegral_swap h3.lintegral_prod_right'.aemeasurable
+  have h4 : ∀ a b : ℝ, ∫⁻ c, G (b, a, c) = ∫⁻ T, G (b, a, T - a - b) := by
+    intro a b
+    simp only [sub_sub]
+    exact (lintegral_sub_right_eq_self (fun c => G (b, a, c)) (a + b)).symm
+  have h5 : ∫⁻ a, ∫⁻ b, ∫⁻ T, G (b, a, T - a - b)
+      = ∫⁻ T, ∫⁻ a, ∫⁻ b, G (b, a, T - a - b) := by
+    have h6 : ∀ a : ℝ, ∫⁻ b, ∫⁻ T, G (b, a, T - a - b)
+        = ∫⁻ T, ∫⁻ b, G (b, a, T - a - b) := by
+      intro a
+      have hm : Measurable fun y : ℝ × ℝ => G (y.1, a, y.2 - a - y.1) := hGm.comp (by fun_prop)
+      exact lintegral_lintegral_swap hm.aemeasurable
+    simp only [h6]
+    have hm : Measurable fun y : (ℝ × ℝ) × ℝ => G (y.2, y.1.1, y.1.2 - y.1.1 - y.2) :=
+      hGm.comp (by fun_prop)
+    exact lintegral_lintegral_swap hm.lintegral_prod_right'.aemeasurable
+  rw [← lintegral_indicator hDm, ← hG, h1]
+  simp only [h4]
+  rw [h5, ← lintegral_indicator measurableSet_Icc]
+  refine lintegral_congr fun T => ?_
+  have hmem : ∀ a b : ℝ, (b, a, T - a - b) ∈ D ↔
+      (a ∈ Icc 0 (T / 2) ∧ b ∈ Icc (T / 2 - a) (T / 2)) ∧ T ≤ E := by
+    intro a b
+    rw [hD, mem_inter_iff, mem_energyTriangle_zero_iff, mem_ofPred_eq]
+    have : b + a + (T - a - b) = T := by ring
+    refine and_congr_right fun _ => ?_
+    rw [mem_ofPred_eq]
+    dsimp only
+    rw [this]
+  by_cases hT : T ∈ Icc 0 E
+  · rw [indicator_of_mem hT, ← lintegral_indicator measurableSet_Icc]
+    refine lintegral_congr fun a => ?_
+    by_cases ha : a ∈ Icc 0 (T / 2)
+    · rw [indicator_of_mem ha, ← lintegral_indicator measurableSet_Icc]
+      refine lintegral_congr fun b => ?_
+      by_cases hb : b ∈ Icc (T / 2 - a) (T / 2)
+      · rw [indicator_of_mem hb, hG, indicator_of_mem ((hmem a b).2 ⟨⟨ha, hb⟩, hT.2⟩)]
+      · rw [indicator_of_notMem hb, hG,
+          indicator_of_notMem fun h => hb ((hmem a b).1 h).1.2]
+    · rw [indicator_of_notMem ha]
+      refine lintegral_eq_zero_of_ae_eq_zero (ae_of_all _ fun b => ?_)
+      exact indicator_of_notMem (fun h => ha ((hmem a b).1 h).1.1) F
+  · rw [indicator_of_notMem hT]
+    refine lintegral_eq_zero_of_ae_eq_zero (ae_of_all _ fun a => ?_)
+    refine lintegral_eq_zero_of_ae_eq_zero (ae_of_all _ fun b => ?_)
+    refine indicator_of_notMem (fun h => hT ?_) F
+    obtain ⟨⟨⟨ha, ha'⟩, -⟩, hE⟩ := (hmem a b).1 h
+    exact ⟨by linarith, hE⟩
 
 end PhysicsMath.Mathematics

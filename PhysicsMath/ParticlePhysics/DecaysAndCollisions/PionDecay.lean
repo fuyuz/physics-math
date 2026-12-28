@@ -27,7 +27,7 @@ which has no mass. The amplitude `pionAmplitude`, with Fermi's `V - A` coupling,
 
 ## Main results
 - `pionSquare_eq`: `∑ |amplitude|² = 4 G² fV² m_ℓ² (p·k)`
-- `isDecayRate_pion_iff`: **the rate**
+- `isDecayRate_pion_iff`: **the rate**; `isDecayRate_pion_massless_iff`
 - `pion_ratio`: `Γ(π → eν)/Γ(π → μν)`
 
 ## Not covered
@@ -234,6 +234,15 @@ theorem isDecayRate_pion_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
     ring
   rw [hval] at hrule
   exact ⟨fun h1 => h1.hasDerivAt.unique hrule.hasDerivAt, fun h1 => h1 ▸ hrule⟩
+
+/-- **A lepton without mass is not produced**: the rate vanishes. -/
+theorem isDecayRate_pion_massless_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
+    (G fV : ℝ) {M Γ : ℝ} (hM : 0 < M) {u v : Momentum → Fin 2 → n → ℂ}
+    (hu : ∀ p, IsSpinorPair γ 0 (fourMomentum 0 p) (u p))
+    (hv : ∀ k, IsSpinorPair γ 0 (fourMomentum 0 k) (v k)) :
+    IsDecayRate₂ M 0 0 (pionSquare γ G fV 0 u v) Γ ↔ Γ = 0 := by
+  rw [isDecayRate_pion_iff h hcard G fV le_rfl hM hu hv, zero_pow two_ne_zero, mul_zero,
+    zero_mul, zero_mul, zero_div]
 
 /-- **Suppression by helicity**: the ratio of the rates of `π → eν` and `π → μν`. -/
 theorem pion_ratio (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) {G fV M me mμ Γe Γμ : ℝ}
