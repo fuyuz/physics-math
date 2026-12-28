@@ -44,6 +44,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Einstein's equation from the Einstein–Hilbert action | done | |
 | That this action is the only possible one (Lovelock's theorem) | later | |
 | Birkhoff's theorem; gravitational waves: linearized gravity, plane waves, polarizations, effect on matter, exact waves | done | |
+| Structure of stars: hydrostatic equilibrium, virial theorem, polytropes, a maximum mass of white dwarfs; relativistic stars and Buchdahl's bound | done | |
+| Stars: the sharp constant of the maximum mass (Chandrasekhar), existence of stars for a given equation of state, stability, a maximum mass of neutron stars | later | comparison theorems for the equation of Lane and Emden |
 | Rotating and charged black holes; emission of gravitational waves (quadrupole formula) and their energy | later | |
 | Classical Yang–Mills theory with matrix gauge groups | done | |
 | Unbounded observables, existence of the time evolution (Stone's theorem) | done | |
