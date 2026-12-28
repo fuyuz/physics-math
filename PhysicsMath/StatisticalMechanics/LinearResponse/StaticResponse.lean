@@ -108,12 +108,6 @@ noncomputable def kuboCorrelation [Nontrivial H] (A B : H →L[ℂ] H) : ℝ :=
         * exp ((-((s * β : ℝ) : ℂ)) • (H₀ : H →L[ℂ] H)) * B))).re
     - (gibbsState H₀ β).expectation A * (gibbsState H₀ β).expectation B
 
-omit [FiniteDimensional ℂ H] in
-private theorem exp_smul_mul_exp_smul' (X : H →L[ℂ] H) (a b : ℂ) :
-    exp (a • X) * exp (b • X) = exp ((a + b) • X) := by
-  let +nondep : NormedAlgebra ℚ (H →L[ℂ] H) := .restrictScalars ℚ ℂ _
-  rw [add_smul, exp_add_of_commute (((Commute.refl X).smul_left a).smul_right b)]
-
 /-- If `A` commutes with `H`, the canonical correlation is the classical one,
 `⟨AB⟩ - ⟨A⟩⟨B⟩`. -/
 theorem kuboCorrelation_of_commute [Nontrivial H] {A : H →L[ℂ] H}
@@ -125,7 +119,7 @@ theorem kuboCorrelation_of_commute [Nontrivial H] {A : H →L[ℂ] H}
       * exp ((-((s * β : ℝ) : ℂ)) • (H₀ : H →L[ℂ] H)) = A := fun s => by
     have hc : Commute (exp (((s * β : ℝ) : ℂ) • (H₀ : H →L[ℂ] H))) A :=
       (hA.symm.smul_left _).exp_left
-    rw [hc.eq, mul_assoc, exp_smul_mul_exp_smul', add_neg_cancel, zero_smul, exp_zero, mul_one]
+    rw [hc.eq, mul_assoc, exp_smul_mul_exp_smul, add_neg_cancel, zero_smul, exp_zero, mul_one]
   simp only [kuboCorrelation, h, DensityOperator.expectation]
   rw [intervalIntegral.integral_const]
   simp
@@ -208,7 +202,7 @@ theorem hasDerivAt_gibbs_response [Nontrivial H] (A B : Observable H) :
       push_cast
       module
     have h3 : exp (s • X) = exp X * exp ((((1 - s) * β : ℝ) : ℂ) • h) := by
-      rw [h1, hX, exp_smul_mul_exp_smul', add_smul]
+      rw [h1, hX, exp_smul_mul_exp_smul, add_smul]
     rw [h3, h2, hY, hF]
     simp only [mul_smul_comm, smul_mul_assoc, mul_assoc]
   have hint : ∀ C : H →L[ℂ] H, tr (Dexp * C)
@@ -235,7 +229,7 @@ theorem hasDerivAt_gibbs_response [Nontrivial H] (A B : Observable H) :
         exact (((Commute.refl h).smul_left _).smul_right _).exp
       change tr (exp X * (exp (c • h) * a * exp ((-c) • h) * 1)) = _
       rw [mul_one, ← mul_assoc, tr_mul_comm, ← mul_assoc, hcomm.eq, mul_assoc,
-        ← mul_assoc (exp ((-c) • h)), exp_smul_mul_exp_smul', neg_add_cancel, zero_smul,
+        ← mul_assoc (exp ((-c) • h)), exp_smul_mul_exp_smul, neg_add_cancel, zero_smul,
         exp_zero, one_mul]
     rw [mul_one] at h1
     rw [h1]

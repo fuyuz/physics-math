@@ -68,7 +68,8 @@ noncomputable def freeEvolution (z : ℂ) (X : H →L[ℂ] H) : H →L[ℂ] H :=
     * exp ((-(Complex.I * z / ħ)) • (H₀ : H →L[ℂ] H))
 
 omit [FiniteDimensional ℂ H] in
-private theorem exp_smul_mul_exp_smul (X : H →L[ℂ] H) (a b : ℂ) :
+/-- `e^{aX} e^{bX} = e^{(a+b)X}`. -/
+theorem exp_smul_mul_exp_smul (X : H →L[ℂ] H) (a b : ℂ) :
     exp (a • X) * exp (b • X) = exp ((a + b) • X) := by
   let +nondep : NormedAlgebra ℚ (H →L[ℂ] H) := .restrictScalars ℚ ℂ _
   rw [add_smul, exp_add_of_commute (((Commute.refl X).smul_left a).smul_right b)]
