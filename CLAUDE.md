@@ -11,7 +11,7 @@ Read `README.md` first: its principles and layout rules are binding.
 - Never weaken a statement, or add a hypothesis that amounts to the conclusion, to make a proof go through. Report the problem instead.
 - Do not change the Lean or Mathlib version as part of other work.
 
-- Merge into `main` only after `mise run check` has passed on exactly the commit that is merged, and after reading the new definitions and postulates.
+- Merge into `main` only after `mise run check` has passed on exactly the commit that is merged, and after reading the new definitions and postulates. After a refactoring pass, or a change of the Lean or Mathlib version, `mise run check:full` has to pass instead.
 
 ## File format
 
@@ -44,7 +44,7 @@ Keep the CPU load low, because several agents and other programs share the machi
 
 - Prefix every Lean command with `LEAN_NUM_THREADS=2 nice -n 10`, and run one at a time.
 - Check single files with `lake env lean path/to/File.lean` or `lake build PhysicsMath.Some.Module`, and run the full `lake build` once before each commit.
-- Do not run `leanchecker` or `mise run check` on the whole library. That is done once after merging, for several branches together.
+- Do not run `leanchecker`, `mise run check` or `mise run check:full`. That is done once after merging, for several branches together.
 - At most three agents work at the same time.
 
 Put scratch files in a directory of your own, because agents may share the scratchpad. Look up lemma names with grep in `.lake/packages/mathlib` instead of guessing.

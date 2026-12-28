@@ -13,7 +13,7 @@ lake build
 
 With [mise](https://mise.jdx.dev), the same steps are `mise run setup` and `mise run build`. After adding or removing a file, run `mise run sync` to update the import list. The tasks run with a low priority and 4 threads; set `LEAN_NUM_THREADS` to use more or fewer.
 
-`mise run check` has to pass before anything is merged into `main`. It builds the project, checks that every file is imported, checks with Lean's axiom tracking (the mechanism behind `#print axioms`) that nothing depends on `sorry` or on axioms other than the three standard ones, and checks all proofs again with `leanchecker`. It also lists the physical postulates: whether those describe nature correctly has to be judged by people.
+`mise run check` has to pass before anything is merged into `main`. It builds the project, checks that every file is imported, checks with Lean's axiom tracking (the mechanism behind `#print axioms`) that nothing depends on `sorry` or on axioms other than the three standard ones, and checks the proofs again with the Lean kernel. This last step skips files that passed before, if neither they nor anything they depend on has changed since; `mise run check:full` checks every file with `leanchecker`, and is run after each refactoring pass and after a change of the Lean or Mathlib version. The check also lists the physical postulates: whether those describe nature correctly has to be judged by people.
 
 ## Principles
 

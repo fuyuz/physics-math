@@ -19,8 +19,13 @@ run = "nice -n 10 lake exe mk_all --lib PhysicsMath"
 
 # `mise run check` has to pass before anything is merged into `main`.
 [tasks.check]
-description = "Run all checks: build, import list, axioms, kernel"
+description = "Run all checks: build, import list, axioms, kernel (files that changed)"
 depends = ["check:imports", "check:axioms", "check:kernel"]
+
+# Needed after a refactoring pass and after a change of the Lean or Mathlib version.
+[tasks."check:full"]
+description = "Run all checks, with the kernel check of every file"
+depends = ["check:imports", "check:axioms", "check:kernel:full"]
 
 [tasks."check:imports"]
 description = "Check that PhysicsMath.lean imports every file"
@@ -33,6 +38,11 @@ depends = ["build"]
 run = "nice -n 10 lake env lean scripts/CheckAxioms.lean"
 
 [tasks."check:kernel"]
+description = "Check the proofs of all files that have not passed in their present form with the kernel"
+depends = ["build"]
+run = "nice -n 10 lake env lean -j$LEAN_NUM_THREADS --run scripts/CheckKernel.lean"
+
+[tasks."check:kernel:full"]
 description = "Check all proofs again with the Lean kernel"
 depends = ["build"]
-run = "nice -n 10 lake env leanchecker PhysicsMath"
+run = "nice -n 10 lake env lean -j$LEAN_NUM_THREADS --run scripts/CheckKernel.lean --all"
