@@ -157,85 +157,26 @@ theorem exists_norm_conj_sub_le [FiniteDimensional ℂ H] (h : IsSeparatedBands 
   have hV : ∀ s, HasDerivAt V (((-(Complex.I / ε)) • (Kx s : H →L[ℂ] H)) * V s) s :=
     hasDerivAt_slowPropagator hKc ħ hT.ne'
   have hunit : ∀ s, star (V s) * V s = 1 := fun s => star_propagator_mul_self hcont _
-  set c : ℂ := Complex.I * ε with hc
-  have hcn : ‖c‖ = ε := by
-    rw [hc, norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_of_nonneg hε.le]
-  have hcc : c * -(Complex.I / ε) = 1 := by
-    have : (ε : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hε.ne'
-    rw [hc]
-    field_simp
-    rw [Complex.I_sq, neg_neg]
-  -- the derivative of `V† A V`
-  have hconj : ∀ (A : ℝ → H →L[ℂ] H) (A' : H →L[ℂ] H) (u : ℝ), HasDerivAt A A' u →
-      HasDerivAt (fun u => star (V u) * A u * V u)
-        (star (V u) * (A' - (-(Complex.I / ε)) •
-          ((Kx u : H →L[ℂ] H) * A u - A u * (Kx u : H →L[ℂ] H))) * V u) u := by
-    intro A A' u hA
-    have hstar : star ((-(Complex.I / ε)) • (Kx u : H →L[ℂ] H))
-        = -((-(Complex.I / ε)) • (Kx u : H →L[ℂ] H)) := by
-      rw [star_smul, selfAdjoint.star_val_eq, star_neg, Complex.star_def, map_div₀,
-        Complex.conj_I, Complex.conj_ofReal, neg_div, neg_neg, neg_smul, neg_neg]
-    refine (((hV u).star.mul hA).mul (hV u)).congr_deriv ?_
-    rw [star_mul, hstar, smul_sub, ← smul_mul_assoc, ← mul_smul_comm]
-    simp only [Pi.mul_apply]
-    noncomm_ring
   have hline : ∀ u : ℝ, HasDerivAt (fun u : ℝ => (x, u)) ((0 : ℝ), (1 : ℝ)) u := fun u =>
     (hasDerivAt_const u x).prodMk (hasDerivAt_id u)
-  set Z : ℝ → H →L[ℂ] H := fun u => star (V u) * P (x, u) * V u with hZ
-  set W : ℝ → H →L[ℂ] H := fun u => star (V u) * Y (x, u) * V u with hW
-  have hsand : ∀ (A : H →L[ℂ] H) (u : ℝ), ‖star (V u) * A * V u‖ ≤ ‖A‖ := by
-    intro A u
-    have h1 := norm_le_one_of_star_mul_self (hunit u)
-    calc ‖star (V u) * A * V u‖ ≤ ‖star (V u)‖ * ‖A‖ * ‖V u‖ := norm_mul₃_le
-      _ ≤ 1 * ‖A‖ * 1 := by
-          rw [norm_star]
-          gcongr
-      _ = ‖A‖ := by ring
-  have hF : ∀ u, HasDerivAt (fun u => Z u + c • W u)
-      (c • (star (V u) * fderiv ℝ Y (x, u) (0, 1) * V u)) u := by
-    intro u
-    have hPd : HasDerivAt (fun u => P (x, u)) (D (x, u)) u :=
-      (h.differentiable_P (x, u)).hasFDerivAt.comp_hasDerivAt u (hline u)
-    have hYd : HasDerivAt (fun u => Y (x, u)) (fderiv ℝ Y (x, u) (0, 1)) u :=
-      ((hYs.differentiable one_ne_zero) (x, u)).hasFDerivAt.comp_hasDerivAt u (hline u)
-    have hZd := hconj _ _ u hPd
-    have hWd := hconj _ _ u hYd
-    have hKP : (Kx u : H →L[ℂ] H) * P (x, u) - P (x, u) * (Kx u : H →L[ℂ] H) = 0 :=
-      sub_eq_zero.2 (h.comm (x, u)).eq
-    rw [hKP, smul_zero, sub_zero] at hZd
-    rw [hcomm (x, u)] at hWd
-    refine (hZd.add (hWd.const_smul c)).congr_deriv ?_
-    rw [mul_sub, sub_mul, smul_sub, mul_smul_comm, smul_mul_assoc, smul_smul, hcc, one_smul]
-    abel
   have hs : t / T ∈ Icc (0 : ℝ) 1 := ⟨div_nonneg ht.1 hT.le, (div_le_one hT).mpr ht.2⟩
   set s := t / T with hsdef
   have hmem : ∀ u ∈ Icc (0 : ℝ) 1, (x, u) ∈ S ×ˢ Icc (0 : ℝ) 1 := fun u hu => ⟨hx, hu⟩
-  have h00 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.mpr zero_le_one
-  have hmv := norm_image_sub_le_of_norm_deriv_le_segment' (a := 0) (b := 1)
-    (fun u _ => (hF u).hasDerivWithinAt) (C := ε * max M' 0) (fun u hu => by
-      rw [norm_smul, hcn]
-      exact mul_le_mul_of_nonneg_left ((hsand _ u).trans
-        ((hM' _ (hmem u (Ico_subset_Icc_self hu))).trans (le_max_left _ _))) hε.le) s hs
   have hV0 : V 0 = 1 := by
     rw [hVdef]
     simp only [zero_mul, propagator_zero]
-  have hZ0 : Z 0 = P (x, 0) := by simp only [hZ, hV0, star_one, one_mul, mul_one]
-  have hsplit : Z s - P (x, 0)
-      = ((Z s + c • W s) - (Z 0 + c • W 0)) - c • (W s - W 0) := by
-    rw [hZ0, smul_sub]
-    abel
-  have hYM : ∀ u ∈ Icc (0 : ℝ) 1, ‖W u‖ ≤ max M 0 := fun u hu =>
-    (hsand _ u).trans ((hM _ (hmem u hu)).trans (le_max_left _ _))
-  have hZs : ‖Z s - P (x, 0)‖ ≤ (2 * max M 0 + max M' 0) * ε := by
-    rw [hsplit]
-    refine (norm_sub_le _ _).trans ?_
-    rw [norm_smul, hcn]
-    have h1 : ε * max M' 0 * (s - 0) ≤ ε * max M' 0 := by
-      rw [sub_zero]
-      exact mul_le_of_le_one_right (mul_nonneg hε.le (le_max_right _ _)) hs.2
-    have h2 := mul_le_mul_of_nonneg_left
-      ((norm_sub_le (W s) (W 0)).trans (add_le_add (hYM s hs) (hYM 0 h00))) hε.le
-    linarith
+  have hZs : ‖star (V s) * P (x, s) * V s - P (x, 0)‖ ≤ (2 * max M 0 + max M' 0) * ε :=
+    norm_conj_sub_le_of_commutator_eq (K := fun u => (Kx u : H →L[ℂ] H))
+      (P := fun u => P (x, u)) (P' := fun u => D (x, u)) (Y := fun u => Y (x, u))
+      (Y' := fun u => fderiv ℝ Y (x, u) (0, 1)) (fun u => (Kx u).2) hε hV0 (fun u _ => hV u)
+      (fun u _ => hunit u)
+      (fun u _ => (h.differentiable_P (x, u)).hasFDerivAt.comp_hasDerivAt u (hline u))
+      (fun u _ => ((hYs.differentiable one_ne_zero) (x, u)).hasFDerivAt.comp_hasDerivAt u
+        (hline u))
+      (fun u _ => sub_eq_zero.2 (h.comm (x, u)).eq) (fun u _ => hcomm (x, u))
+      (fun u hu => (hM _ (hmem u hu)).trans (le_max_left _ _))
+      (fun u hu => (hM' _ (hmem u hu)).trans (le_max_left _ _)) hs
+  set Z : ℝ → H →L[ℂ] H := fun u => star (V u) * P (x, u) * V u with hZ
   have hVt : V s = propagator ħ Ham t := by
     rw [hVdef]
     simp only [hsdef, div_mul_cancel₀ t hT.ne']
