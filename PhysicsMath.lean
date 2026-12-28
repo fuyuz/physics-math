@@ -314,6 +314,7 @@ public import PhysicsMath.Mathematics.LinearODE
 public import PhysicsMath.Mathematics.LinearOscillator
 public import PhysicsMath.Mathematics.LogCosIntegral
 public import PhysicsMath.Mathematics.LogMeanInequality
+public import PhysicsMath.Mathematics.LorentzDecomposition
 public import PhysicsMath.Mathematics.LowerBound
 public import PhysicsMath.Mathematics.MatrixCalculus
 public import PhysicsMath.Mathematics.MatrixExp
@@ -332,6 +333,7 @@ public import PhysicsMath.Mathematics.OscillatorHeat
 public import PhysicsMath.Mathematics.OscillatorTrial
 public import PhysicsMath.Mathematics.ParametricPartialDeriv
 public import PhysicsMath.Mathematics.PartialDeriv
+public import PhysicsMath.Mathematics.PauliMatrices
 public import PhysicsMath.Mathematics.PeriodicSums
 public import PhysicsMath.Mathematics.PhaseLift
 public import PhysicsMath.Mathematics.PiSeries
@@ -389,6 +391,7 @@ public import PhysicsMath.Mathematics.SphereMeasure
 public import PhysicsMath.Mathematics.SphereMoments
 public import PhysicsMath.Mathematics.SphereThree
 public import PhysicsMath.Mathematics.SphericalWave
+public import PhysicsMath.Mathematics.SpinorCalculus
 public import PhysicsMath.Mathematics.SquareOfMin
 public import PhysicsMath.Mathematics.Stone
 public import PhysicsMath.Mathematics.SubsetProductSum
@@ -419,6 +422,20 @@ public import PhysicsMath.Optics.Interfaces.Postulates
 public import PhysicsMath.Optics.Interfaces.Refraction
 public import PhysicsMath.Optics.Interfaces.Vacuum
 public import PhysicsMath.Optics.Interfaces.Weak
+public import PhysicsMath.ParticlePhysics.DiracEquation.Algebra
+public import PhysicsMath.ParticlePhysics.DiracEquation.ChargeConjugation
+public import PhysicsMath.ParticlePhysics.DiracEquation.Chirality
+public import PhysicsMath.ParticlePhysics.DiracEquation.Covariance
+public import PhysicsMath.ParticlePhysics.DiracEquation.Current
+public import PhysicsMath.ParticlePhysics.DiracEquation.Equation
+public import PhysicsMath.ParticlePhysics.DiracEquation.Examples.AtRest
+public import PhysicsMath.ParticlePhysics.DiracEquation.Gamma5
+public import PhysicsMath.ParticlePhysics.DiracEquation.Lagrangian
+public import PhysicsMath.ParticlePhysics.DiracEquation.Pauli
+public import PhysicsMath.ParticlePhysics.DiracEquation.PlaneWaves
+public import PhysicsMath.ParticlePhysics.DiracEquation.Postulates
+public import PhysicsMath.ParticlePhysics.DiracEquation.Representations
+public import PhysicsMath.ParticlePhysics.DiracEquation.StationaryAction
 public import PhysicsMath.QuantumMechanics.AngularMomentum.Addition
 public import PhysicsMath.QuantumMechanics.AngularMomentum.Basic
 public import PhysicsMath.QuantumMechanics.AngularMomentum.Examples.SpinHalf

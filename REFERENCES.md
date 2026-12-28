@@ -12,6 +12,7 @@ Two kinds of literature are recorded in this project.
 - L. D. Landau, E. M. Lifshitz, *Course of Theoretical Physics*: *Mechanics*, *The Classical Theory of Fields*, *Quantum Mechanics*, *Statistical Physics*, *Fluid Mechanics*, *Theory of Elasticity*
 - J. D. Jackson, *Classical Electrodynamics*
 - J. J. Sakurai, *Modern Quantum Mechanics*
+- M. E. Peskin, D. V. Schroeder, *An Introduction to Quantum Field Theory*
 - J. von Neumann, *Mathematical Foundations of Quantum Mechanics*
 - M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*
 - H. B. Callen, *Thermodynamics and an Introduction to Thermostatistics*
@@ -100,6 +101,13 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | P. R. Wallace, *The band theory of graphite*, [Phys. Rev. 71, 622 (1947)](https://doi.org/10.1103/PhysRev.71.622) | Bands of graphene | bibliographic data only |
 | G. W. Semenoff, *Condensed-matter simulation of a three-dimensional anomaly*, [Phys. Rev. Lett. 53, 2449 (1984)](https://doi.org/10.1103/PhysRevLett.53.2449) | Massless Dirac fermions in graphene | bibliographic data only |
 | W. P. Su, J. R. Schrieffer, A. J. Heeger, *Solitons in polyacetylene*, [Phys. Rev. Lett. 42, 1698 (1979)](https://doi.org/10.1103/PhysRevLett.42.1698) | The chain with alternating hoppings | bibliographic data only |
+
+### Particle physics
+
+| Source | Used for | Read |
+|---|---|---|
+| P. A. M. Dirac, *The quantum theory of the electron*, [Proc. R. Soc. A 117, 610 (1928)](https://doi.org/10.1098/rspa.1928.0023) | The equation and its matrices: `ParticlePhysics/DiracEquation/` | bibliographic data only |
+| H. Weyl, *Elektron und Gravitation. I*, [Z. Phys. 56, 330 (1929)](https://doi.org/10.1007/BF01339504) | The equations for the two chiralities | bibliographic data only |
 
 ### Gravitational waves
 

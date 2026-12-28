@@ -31,6 +31,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether), the Lagrangian of a free particle, Kepler's laws, Rutherford's scattering formula, Hamilton's equations, Liouville's theorem, normal modes of small oscillations |
 | Stationary action under rigid motions of a body | Euler's equations, conservation of energy and angular momentum of a free body, stable and unstable axes of rotation; with gravity, precession and stability of the heavy top |
 | Stationary action, with gauge symmetry or general covariance | Maxwell's equations, the Yang–Mills equations, Einstein's equations; from Maxwell's equations, the laws of electrostatics, retarded potentials, Poynting's theorem, propagation of the fields at the speed of light, Larmor's formula for the radiation of a dipole |
+| Stationary action for the Dirac Lagrangian density, with matrices for which `(α·p + βm)² = p² + m²` | The Dirac equation, its gauge and Lorentz covariance, spin ½, a conserved current with a positive density, charge conjugation, the magnetic moment `g = 2` of the electron |
 | Maxwell's equations with the averaged charges and currents of neutral molecules | Polarization and magnetization, the macroscopic Maxwell equations |
 | Maxwell's equations in matter with a linear response, `D = εE` and `B = μH`, and Ohm's law in conductors | The conditions at an interface, a dielectric sphere in a field, the skin effect and Joule heat; laws of reflection and refraction, Fresnel's formulas, Brewster's angle, total reflection |
 | Gauge symmetry, Lorentz symmetry and superposition | The free Lagrangian density of electromagnetism, up to a factor; with stationary action and a nonzero factor, the vacuum Maxwell equations |
@@ -131,6 +132,8 @@ PhysicsMath/
 │   └── PseudoRiemannian/            metrics of any signature, covariant derivative, curvature
 ├── Optics/
 │   └── Interfaces/                  interface conditions, refraction, Fresnel's formulas
+├── ParticlePhysics/
+│   └── DiracEquation/               gamma matrices, covariance, plane waves, magnetic moment `g = 2`
 ├── QuantumMechanics/
 │   ├── AngularMomentum/             spectrum, multiplets, rotations, addition, spin precession
 │   ├── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations
@@ -207,5 +210,5 @@ Planned fields are included. A directory is created when its first file is writt
 | `QuantumMechanics/` | Quantum mechanics |
 | `GaugeTheory/` | Classical gauge theories |
 | `QuantumFieldTheory/` | Quantum field theory |
-| `ParticlePhysics/` | Particle physics |
+| `ParticlePhysics/` | `DiracEquation/`; planned: `Anomalies/`, `Electroweak/`, `FlavourMixing/` |
 | `CondensedMatter/` | Condensed matter |
