@@ -117,7 +117,7 @@ theorem tendsto_transverseMagnetization (hJ : 0 < J) (hh : 0 < h)
       rw [slope_def_field, add_sub_cancel_left]
       exact ((hlim _ hg).sub (hlim h hh.le)).div_const s
     filter_upwards [Metric.tendsto_nhds.mp h2 (ε / 2) (half_pos hε)] with n hn
-    exact (dist_triangle _ _ _).trans_lt (by linarith)
+    exact (dist_triangle _ _ _).trans_lt ((add_lt_add hn h1).trans_eq (add_halves ε))
   filter_upwards [hside t (abs_of_pos ht0), hside (-t) (by rw [abs_neg, abs_of_pos ht0])]
     with n h1 h2
   rw [Real.dist_eq, abs_lt] at h1 h2 ⊢
@@ -131,7 +131,7 @@ theorem tendsto_transverseMagnetization (hJ : 0 < J) (hh : 0 < h)
     have := hineq (h + -t) n
     rw [add_sub_cancel_left] at this
     linear_combination this
-  constructor <;> linarith [h1.1, h2.2]
+  exact ⟨by linarith only [h2.2, h4], by linarith only [h1.1, h3]⟩
 
 /-- At the critical field the transverse magnetization is `2/π`. -/
 theorem isingEnergySlope_critical (hJ : 0 < J) : isingEnergySlope J J = -(2 / π) := by

@@ -297,7 +297,8 @@ theorem analyticAt_isingFreeEnergyDensity (J h T : ℝ) :
     ((z - (J * cos q : ℝ)) ^ 2 + ((J * sin q : ℝ) : ℂ) ^ 2) / (T : ℂ) ^ 2 with hU
   set g : ℂ → ℂ := fun w => Complex.log (2 * coshSqrt w) with hg
   set s : Set ℂ := {w | 0 < (coshSqrt w).re} with hs
-  have hre : ∀ x : ℝ, ∀ q : ℝ, U x q = ((√(J ^ 2 + x ^ 2 - 2 * J * x * cos q) / T : ℝ) : ℂ) ^ 2 := by
+  have hre : ∀ x : ℝ, ∀ q : ℝ, U x q =
+      ((√(J ^ 2 + x ^ 2 - 2 * J * x * cos q) / T : ℝ) : ℂ) ^ 2 := by
     intro x q
     have h0 : 0 ≤ J ^ 2 + x ^ 2 - 2 * J * x * cos q := by
       have h1 : J ^ 2 + x ^ 2 - 2 * J * x * cos q = (x - J * cos q) ^ 2 + (J * sin q) ^ 2 := by

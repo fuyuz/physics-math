@@ -27,7 +27,8 @@ theorem analyticAt_re_intervalIntegral {F : ℂ → ℝ → ℂ} {a b x₀ r : �
     (hc : ContinuousOn (uncurry F) (closedBall (x₀ : ℂ) r ×ˢ uIcc a b))
     (hd : ∀ q ∈ uIcc a b, DifferentiableOn ℂ (fun z => F z q) (closedBall (x₀ : ℂ) r)) :
     AnalyticAt ℝ (fun x : ℝ => ∫ q in a..b, (F x q).re) x₀ := by
-  obtain ⟨M, hM⟩ := ((isCompact_closedBall (x₀ : ℂ) r).prod isCompact_uIcc).exists_bound_of_continuousOn
+  obtain ⟨M, hM⟩ :=
+    ((isCompact_closedBall (x₀ : ℂ) r).prod isCompact_uIcc).exists_bound_of_continuousOn
     hc
   have hcq : ∀ z ∈ closedBall (x₀ : ℂ) r, ContinuousOn (F z) (uIcc a b) := fun z hz =>
     hc.comp (continuousOn_const.prodMk continuousOn_id) fun q hq => ⟨hz, hq⟩
@@ -83,7 +84,8 @@ theorem analyticAt_re_intervalIntegral {F : ℂ → ℝ → ℂ} {a b x₀ r : �
           linarith)
       refine aestronglyMeasurable_of_tendsto_ae atTop
         (f := fun n q => (u n)⁻¹ • (F (z + u n) q - F z q))
-        (fun n => ((hmeas _ (huz n)).sub (hmeas _ (ball_subset_closedBall hzr))).fun_const_smul _) ?_
+        (fun n => ((hmeas _ (huz n)).sub
+          (hmeas _ (ball_subset_closedBall hzr))).fun_const_smul _) ?_
       refine (ae_restrict_iff' measurableSet_uIoc).mpr (Eventually.of_forall fun q hq => ?_)
       exact (hdiffAt q (uIoc_subset_uIcc hq) z hzr).hasDerivAt.tendsto_slope_zero.comp hu0
     have h := intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_lip

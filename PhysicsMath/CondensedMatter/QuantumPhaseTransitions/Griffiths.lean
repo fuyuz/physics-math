@@ -287,7 +287,8 @@ private theorem hasDerivAt_isingStep (J h : Fin N → ℝ) (S U : Finset (Fin N)
         = if U = flipSite j S then h j else 0 := by
     intro j
     simp only [zero_mul]
-    have hmem : ∀ i, i ∈ flipSite j S ↔ if i = j then j ∉ S else i ∈ S := fun i => mem_flipSite i j S
+    have hmem : ∀ i, i ∈ flipSite j S ↔ if i = j then j ∉ S else i ∈ S :=
+      fun i => mem_flipSite i j S
     by_cases hj : (j ∈ S ↔ j ∈ U)
     · rw [ite_eq_left hj, mul_zero, ite_eq_right]
       intro h1

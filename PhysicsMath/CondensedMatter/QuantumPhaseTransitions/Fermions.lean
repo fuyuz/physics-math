@@ -184,7 +184,8 @@ theorem fockHamiltonian_commutator (s : ℕ) (v : Fin N ⊕ Fin N → ℂ) :
       = (I * closingSign s j) • ((2 * v (.inr j)) • majorana (.inl (j + 1))
           - (2 * v (.inl (j + 1))) • majorana (.inr j)) := by
     intro j
-    rw [pairTerm, Matrix.smul_mul, Matrix.mul_smul, ← smul_sub, commutator_pair (by simp [rowPairs])]
+    rw [pairTerm, Matrix.smul_mul, Matrix.mul_smul, ← smul_sub,
+      commutator_pair (by simp [rowPairs])]
     rfl
   have hf : ∀ j : Fin N, pairTerm majorana (Equiv.sumComm (Fin N) (Fin N)) (fun _ => (1 : ℝ)) j
           * majoranaLin majorana v

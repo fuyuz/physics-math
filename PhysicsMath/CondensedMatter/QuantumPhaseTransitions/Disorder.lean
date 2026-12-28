@@ -484,9 +484,11 @@ theorem abs_ringCorrelation_le_exp (hJ : 0 < J) (hJh : J < h) {φ : Finset (Fin 
     simp only [diagonalExpect, hψd, Pi.smul_apply, smul_eq_mul, mul_pow, mul_left_comm _ (a ^ 2),
       ← mul_sum]
     rw [ha, inv_pow, sq_sqrt hpos.le, div_eq_inv_mul]
-  have hcorr : PhysicsMath.QuantumMechanics.ManyBody.correlation (ringState ψ) (ringSigmaZ (toSite i)) (ringSigmaZ (toSite j))
+  have hcorr : PhysicsMath.QuantumMechanics.ManyBody.correlation (ringState ψ)
+        (ringSigmaZ (toSite i)) (ringSigmaZ (toSite j))
       = ((diagonalExpect φ (fun T => rowSpin T i * rowSpin T j) : ℝ) : ℂ) := by
-    rw [PhysicsMath.QuantumMechanics.ManyBody.correlation, ringSigmaZ_eq_diagonal, ringSigmaZ_eq_diagonal, diagonal_mul_diagonal]
+    rw [PhysicsMath.QuantumMechanics.ManyBody.correlation, ringSigmaZ_eq_diagonal,
+      ringSigmaZ_eq_diagonal, diagonal_mul_diagonal]
     have h1 := hmean fun T => rowSpin T i * rowSpin T j
     simp only [Complex.ofReal_mul] at h1
     rw [show ofSite (toSite i) = i from rfl, show ofSite (toSite j) = j from rfl, h1,

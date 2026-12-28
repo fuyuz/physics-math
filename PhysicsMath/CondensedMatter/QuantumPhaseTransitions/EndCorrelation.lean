@@ -1,7 +1,7 @@
 module
 
 public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.Fermions
-public import PhysicsMath.Mathematics.BidiagonalPolar
+public import PhysicsMath.Mathematics.BidiagonalLimit
 
 /-!
 # The correlation between the two ends of the open chain
