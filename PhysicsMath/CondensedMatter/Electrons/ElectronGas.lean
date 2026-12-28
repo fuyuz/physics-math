@@ -142,106 +142,7 @@ theorem tendsto_energyDerivative_fixed_potential (hg : IsCutoffGrowth g) {μ g' 
       (𝓝 (π ^ 2 / 3 * (g μ + μ * g'))) := by
   have hd' : HasDerivAt (fun ε => ε * g ε) (g μ + μ * g') μ :=
     ((hasDerivAt_id μ).mul hd).congr_deriv (by simp only [id_eq]; ring)
-  have value : Tendsto (fun T => thermalMoment (fun ε => ε * g ε) 1 μ T / T) (𝓝[>] 0)
-      (𝓝 (π ^ 2 / 3 * (g μ + μ * g'))) := by
-    set h := fun ε => ε * g ε with hh
-    have hgh : IsCutoffGrowth h := hg.id_mul
-    obtain ⟨C, p, bound⟩ := hgh.growth
-    have key : Tendsto (fun T => ∫ x, (h (μ + T * x) - h μ) / T * (x * fermiWeight x))
-        (𝓝[>] 0) (𝓝 (∫ x, (g μ + μ * g') * (x ^ 2 * fermiWeight x))) := by
-      obtain ⟨δ, hδ, near⟩ := Metric.eventually_nhds_iff.1
-        ((hasDerivAt_iff_isLittleO_nhds_zero.1 hd').def one_pos)
-      have C0 : 0 ≤ C := by simpa using (abs_nonneg _).trans (bound 0)
-      set L := |g μ + μ * g'| + 1
-      set D := C * (1 + |μ| + 1) ^ p + C * (1 + |μ|) ^ p
-      have D0 : 0 ≤ D := by positivity
-      have quotient : ∀ T x : ℝ, 0 < T → T ≤ 1 →
-          |(h (μ + T * x) - h μ) / T| ≤ (L + D / δ) * (|x| * (1 + |x|) ^ p) := by
-        intro T x hT hT1
-        have one : 1 ≤ (1 + |x|) ^ p := one_le_pow₀ (le_add_of_nonneg_right (abs_nonneg x))
-        have hx0 := abs_nonneg x
-        have main : |h (μ + T * x) - h μ| ≤ (L + D / δ) * (T * |x|) * (1 + |x|) ^ p := by
-          have hTx : |T * x| = T * |x| := by rw [abs_mul, abs_of_pos hT]
-          rcases lt_or_ge |T * x| δ with hlt | hge
-          · have h1 := near (y := T * x) (by rwa [dist_zero_right, norm_eq_abs])
-            rw [norm_eq_abs, norm_eq_abs, smul_eq_mul, one_mul] at h1
-            have h2 := abs_sub_abs_le_abs_sub (h (μ + T * x) - h μ) (T * x * (g μ + μ * g'))
-            rw [abs_mul (T * x)] at h2
-            have h3 : |h (μ + T * x) - h μ| ≤ L * (T * |x|) := by
-              rw [← hTx]
-              linear_combination h1 + h2
-            refine h3.trans ((mul_le_mul_of_nonneg_right (le_add_of_nonneg_right
-              (div_nonneg D0 hδ.le)) (by positivity)).trans
-              (le_mul_of_one_le_right (by positivity) one))
-          · have h1 : |h (μ + T * x)| ≤ C * (1 + |μ| + 1) ^ p * (1 + |x|) ^ p := by
-              refine (bound _).trans ?_
-              rw [mul_assoc, ← mul_pow]
-              refine mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) ?_ p) C0
-              have t1 := abs_add_le μ (T * x)
-              have t2 : |T * x| ≤ |x| := hTx.trans_le (mul_le_of_le_one_left hx0 hT1)
-              have t3 := mul_nonneg (abs_nonneg μ) hx0
-              linear_combination t1 + t2 + t3 + hx0
-            have h2 : |h μ| ≤ C * (1 + |μ|) ^ p * (1 + |x|) ^ p :=
-              (bound μ).trans (le_mul_of_one_le_right (by positivity) one)
-            have far : D ≤ D / δ * (T * |x|) := by
-              rw [div_mul_eq_mul_div, le_div_iff₀ hδ, ← hTx]
-              exact mul_le_mul_of_nonneg_left hge D0
-            have h3 : |h (μ + T * x) - h μ| ≤ D * (1 + |x|) ^ p :=
-              (abs_sub _ _).trans ((add_le_add h1 h2).trans_eq (by ring))
-            refine h3.trans (mul_le_mul_of_nonneg_right (far.trans ?_) (by positivity))
-            exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (by positivity))
-              (by positivity)
-        rw [abs_div, abs_of_pos hT, div_le_iff₀ hT]
-        exact main.trans_eq (by ring)
-      have small : ∀ᶠ T : ℝ in 𝓝[>] 0, 0 < T ∧ T ≤ 1 :=
-        eventually_mem_nhdsWithin.and
-          (nhdsWithin_le_nhds (eventually_le_nhds one_pos))
-      refine tendsto_integral_filter_of_dominated_convergence
-        (fun x => (L + D / δ) * ((1 + |x|) ^ (p + 2) * exp (-|x|)))
-        (Eventually.of_forall fun T => ?_)
-        (small.mono fun T hT => ae_of_all _ fun x => ?_)
-        ((integrable_one_add_abs_pow_mul_exp _).const_mul _) (ae_of_all _ fun x => ?_)
-      · have hm := hgh.measurable
-        have hw := continuous_fermiWeight.measurable
-        exact Measurable.aestronglyMeasurable (by fun_prop)
-      · have hw : |x * fermiWeight x| ≤ (1 + |x|) * exp (-|x|) := by
-          simpa only [pow_one] using abs_pow_mul_fermiWeight_le 1 x
-        have hx : |x| * (1 + |x|) ^ p ≤ (1 + |x|) ^ (p + 1) := by
-          rw [pow_succ']
-          exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_left zero_le_one) (by positivity)
-        rw [norm_mul, norm_eq_abs, norm_eq_abs]
-        refine (mul_le_mul ((quotient T x hT.1 hT.2).trans
-          (mul_le_mul_of_nonneg_left hx (by positivity))) hw (abs_nonneg _)
-          (by positivity)).trans_eq ?_
-        ring
-      · have slope : Tendsto (fun T => (h (μ + x * T) - h μ) / T) (𝓝[>] 0)
-            (𝓝 (x * (g μ + μ * g'))) := by
-          have hc : HasDerivAt (fun T => h (μ + x * T)) (x * (g μ + μ * g')) 0 := by
-            have inner : HasDerivAt (fun T => μ + x * T) x 0 :=
-              ((hasDerivAt_id (0 : ℝ)).const_mul x |>.const_add μ).congr_deriv (mul_one x)
-            have outer : HasDerivAt h (g μ + μ * g') (μ + x * 0) := by
-              rwa [mul_zero, add_zero]
-            exact (outer.comp (0 : ℝ) inner).congr_deriv (mul_comm _ _)
-          refine (hc.tendsto_slope_zero_right).congr' (Eventually.of_forall fun T => ?_)
-          simp only [zero_add, mul_zero, add_zero, smul_eq_mul, inv_mul_eq_div]
-        have e : x * (g μ + μ * g') * (x * fermiWeight x)
-            = (g μ + μ * g') * (x ^ 2 * fermiWeight x) := by ring
-        rw [← e]
-        refine (slope.mul_const (x * fermiWeight x)).congr fun T => ?_
-        rw [mul_comm x T]
-    have e : ∫ x, (g μ + μ * g') * (x ^ 2 * fermiWeight x) = π ^ 2 / 3 * (g μ + μ * g') := by
-      rw [integral_const_mul, integral_sq_mul_fermiWeight, mul_comm]
-    rw [e] at key
-    refine key.congr' (eventually_mem_nhdsWithin.mono fun T (hT : 0 < T) => ?_)
-    have split : ∀ x, (h (μ + T * x) - h μ) / T * (x * fermiWeight x)
-        = T⁻¹ * (h (μ + T * x) * (x ^ 1 * fermiWeight x))
-          - h μ / T * (x * fermiWeight x) := fun x => by ring
-    have i1 := integrable_thermalMoment hgh.measurable hgh.growth 1 μ T
-    have i2 : Integrable fun x => x * fermiWeight x := by
-      simpa only [pow_one] using integrable_pow_mul_fermiWeight 1
-    simp only [split]
-    rw [integral_sub (i1.const_mul _) (i2.const_mul _), integral_const_mul, integral_const_mul,
-      integral_id_mul_fermiWeight, mul_zero, sub_zero, thermalMoment, inv_mul_eq_div]
+  have value := tendsto_thermalMoment_one_div hg.id_mul hd'
   refine value.congr' (eventually_mem_nhdsWithin.mono fun T (hT : 0 < T) => ?_)
   have h := hasDerivAt_fermiIntegral_temperature hg.id_mul μ hT
   unfold electronEnergy
@@ -269,7 +170,8 @@ theorem thermalMoment_zero_pos (hg : IsDensityOfStates g) (hc : ContinuousAt g �
       rw [e]
       exact hc.eventually_const_lt hpos
     exact inner.eventually outer
-  refine lt_of_lt_of_le (Measure.measure_pos_of_mem_nhds volume open_set) (measure_mono fun x hx => ?_)
+  refine lt_of_lt_of_le (Measure.measure_pos_of_mem_nhds volume open_set)
+    (measure_mono fun x hx => ?_)
   refine (mul_pos hx ?_).ne'
   rw [pow_zero, one_mul]
   exact fermiWeight_pos x
@@ -360,52 +262,11 @@ theorem hasDerivAt_energy_fixed_number (hg : IsDensityOfStates g) (hc : Continuo
   -- `U(μ(t), t) = U(μ(t), t) - μ(T) N(μ(t), t) + μ(T) n`, and the difference is stationary in `μ`
   have other : HasDerivAt (fun t => electronEnergy g (μ t) t - electronEnergy g (μ T) t)
       (thermalMoment (fun ε => ε * g ε) 0 (μ T) T
-        * (-thermalMoment g 1 (μ T) T / thermalMoment g 0 (μ T) T)) T := by
-    have mean : ∀ t, ∃ ξ, 0 < t → |ξ - μ T| ≤ |μ t - μ T| ∧
-        electronEnergy g (μ t) t - electronEnergy g (μ T) t
-          = thermalMoment (fun ε => ε * g ε) 0 ξ t * (μ t - μ T) := by
-      intro t
-      by_cases ht : 0 < t
-      swap
-      · exact ⟨0, fun h => absurd h ht⟩
-      have h : ∀ m, HasDerivAt (fun m => electronEnergy g m t)
-          (thermalMoment (fun ε => ε * g ε) 0 m t) m :=
-        fun m => hasDerivAt_fermiIntegral_chemicalPotential hcg.id_mul m ht
-      have value : ∀ a b : ℝ, a < b → ∃ ξ ∈ Ioo a b,
-          electronEnergy g b t - electronEnergy g a t
-            = thermalMoment (fun ε => ε * g ε) 0 ξ t * (b - a) := by
-        intro a b hab
-        obtain ⟨ξ, hξ, e⟩ := exists_hasDerivAt_eq_slope (fun m => electronEnergy g m t)
-          (fun m => thermalMoment (fun ε => ε * g ε) 0 m t) hab
-          (fun x _ => (h x).continuousAt.continuousWithinAt) fun x _ => h x
-        exact ⟨ξ, hξ, by rw [e, div_mul_cancel₀ _ (sub_ne_zero.2 hab.ne')]⟩
-      rcases lt_trichotomy (μ t) (μ T) with hlt | heq | hgt
-      · obtain ⟨ξ, hξ, e⟩ := value _ _ hlt
-        refine ⟨ξ, fun _ => ⟨?_, by linear_combination -e⟩⟩
-        rw [abs_of_neg (sub_neg.2 hξ.2), abs_of_neg (sub_neg.2 hlt)]
-        linarith [hξ.1]
-      · exact ⟨μ T, fun _ => by simp [heq]⟩
-      · obtain ⟨ξ, hξ, e⟩ := value _ _ hgt
-        refine ⟨ξ, fun _ => ⟨?_, e⟩⟩
-        rw [abs_of_pos (sub_pos.2 hξ.1), abs_of_pos (sub_pos.2 hgt)]
-        linarith [hξ.2]
-    choose ξ hξ using mean
-    have ξ_tendsto : Tendsto ξ (𝓝 T) (𝓝 (μ T)) := by
-      have bound : Tendsto (fun t => |μ t - μ T|) (𝓝 T) (𝓝 0) := by
-        simpa using (derivμ.continuousAt.tendsto.sub_const (μ T)).abs
-      refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (Eventually.of_forall
-        fun _ => norm_nonneg _) (positive.mono fun t ht => ?_) bound)
-      exact (hξ t ht).1
-    have coefficient : Tendsto (fun t => thermalMoment (fun ε => ε * g ε) 0 (ξ t) t) (𝓝 T)
-        (𝓝 (thermalMoment (fun ε => ε * g ε) 0 (μ T) T)) :=
-      (continuousAt_thermalMoment hcg.id_mul.measurable hcg.id_mul.growth 0 (μ T) hT).tendsto.comp
-        (ξ_tendsto.prodMk_nhds tendsto_id)
-    rw [hasDerivAt_iff_tendsto_slope]
-    have lim := (coefficient.mono_left nhdsWithin_le_nhds).mul
-      (hasDerivAt_iff_tendsto_slope.1 derivμ)
-    refine lim.congr' (nhdsWithin_le_nhds (positive.mono fun t ht => ?_))
-    simp only [slope_def_field, sub_self, sub_zero]
-    rw [(hξ t ht).2, mul_div_assoc]
+        * (-thermalMoment g 1 (μ T) T / thermalMoment g 0 (μ T) T)) T :=
+    hasDerivAt_sub_of_partial (F := fun m t => electronEnergy g m t)
+      (F₁ := fun m t => thermalMoment (fun ε => ε * g ε) 0 m t)
+      (positive.mono fun t ht m => hasDerivAt_fermiIntegral_chemicalPotential hcg.id_mul m ht)
+      (continuousAt_thermalMoment hcg.id_mul.measurable hcg.id_mul.growth 0 (μ T) hT) derivμ
   refine ((other.add partialT).congr_of_eventuallyEq
     (Eventually.of_forall fun t => ?_)).congr_deriv ?_
   · simp only [Pi.add_apply, electronEnergy, sub_add_cancel]

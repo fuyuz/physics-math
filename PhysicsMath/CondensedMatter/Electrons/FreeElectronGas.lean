@@ -211,13 +211,13 @@ theorem tendsto_freeHeatCapacity (hV : 0 < V) (hm : 0 < m) (hħ : 0 < ħ) (hk : 
   exact h.congr fun T => by rw [div_div, mul_comm]
 
 /-- **The Pauli susceptibility of free electrons**: `χ = 3 N μ_B²/(2 ε_F)`. -/
-theorem tendsto_freeSusceptibility (hV : 0 < V) (hm : 0 < m) (hħ : 0 < ħ) (hk : 0 < kF) {μB : ℝ}
-    (hμB : μB ≠ 0) {μ : ℝ → ℝ} (hμ : Tendsto μ (𝓝[≠] 0) (𝓝 (fermiEnergy m ħ kF))) :
+theorem tendsto_freeSusceptibility (hV : 0 < V) (hm : 0 < m) (hħ : 0 < ħ) (hk : 0 < kF) (μB : ℝ)
+    {μ : ℝ → ℝ} (hμ : Tendsto μ (𝓝[≠] 0) (𝓝 (fermiEnergy m ħ kF))) :
     Tendsto (fun B => magnetization (freeDensity V m ħ) μB (μ B) B / B) (𝓝[≠] 0)
       (𝓝 (3 * statesBelow (freeDensity V m ħ) (fermiEnergy m ħ kF) * μB ^ 2
         / (2 * fermiEnergy m ħ kF))) := by
   have h := tendsto_magnetization_div (isDensityOfStates_free hV.le hħ.le m).toIsCutoffGrowth
-    (continuous_const.mul continuous_sqrt).continuousAt hμB hμ
+    (continuous_const.mul continuous_sqrt).continuousAt (μB := μB) hμ
   have e : μB ^ 2 * freeDensity V m ħ (fermiEnergy m ħ kF)
       = 3 * statesBelow (freeDensity V m ħ) (fermiEnergy m ħ kF) * μB ^ 2
         / (2 * fermiEnergy m ħ kF) := by

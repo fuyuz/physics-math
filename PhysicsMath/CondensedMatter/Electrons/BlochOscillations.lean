@@ -51,7 +51,7 @@ structure IsSemiclassicalMotion (ħ F : ℝ) (band : ℝ → ℝ) (k x : ℝ →
 
 variable {ħ F : ℝ} {band k x : ℝ → ℝ}
 
-theorem eq_of_hasDerivAt_eq {f g f' : ℝ → ℝ} (hf : ∀ t, HasDerivAt f (f' t) t)
+private theorem eq_of_hasDerivAt_eq {f g f' : ℝ → ℝ} (hf : ∀ t, HasDerivAt f (f' t) t)
     (hg : ∀ t, HasDerivAt g (f' t) t) (h0 : f 0 = g 0) (t : ℝ) : f t = g t := by
   have h : ∀ s, HasDerivAt (fun u => f u - g u) 0 s := fun s =>
     ((hf s).sub (hg s)).congr_deriv (sub_self _)
@@ -79,10 +79,15 @@ theorem IsSemiclassicalMotion.position_eq (h : IsSemiclassicalMotion ħ F band k
 /-- **Bloch oscillations**: in a band of period `2π/a` the position is periodic in time with the
 period `2πħ/(Fa)`. -/
 theorem IsSemiclassicalMotion.periodic_position (h : IsSemiclassicalMotion ħ F band k x)
-    (hħ : ħ ≠ 0) (hF : F ≠ 0) (hb : Differentiable ℝ band) {a : ℝ} (ha : a ≠ 0)
+    (hF : F ≠ 0) (hb : Differentiable ℝ band) {a : ℝ}
     (hper : Function.Periodic band (2 * π / a)) :
     Function.Periodic x (2 * π * ħ / (F * a)) := by
   intro t
+  -- for `ħ = 0` or `a = 0` the expression for the period is zero
+  rcases eq_or_ne ħ 0 with rfl | hħ
+  · simp
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
   have shift : k (t + 2 * π * ħ / (F * a)) = k t - 2 * π / a := by
     rw [h.wavenumber_eq, h.wavenumber_eq t]
     field_simp

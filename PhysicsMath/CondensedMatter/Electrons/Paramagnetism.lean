@@ -105,9 +105,11 @@ private theorem tendsto_integral_div {α : Type*} {l : Filter α} (hg : IsCutoff
 
 /-- **The Pauli susceptibility**: `M/B → μ_B² g(ε_F)` as `B → 0`, at fixed chemical potential or
 for any chemical potential `μ(B) → ε_F`. -/
-theorem tendsto_magnetization_div (hg : IsCutoffGrowth g) (hc : ContinuousAt g εF) (hμB : μB ≠ 0)
+theorem tendsto_magnetization_div (hg : IsCutoffGrowth g) (hc : ContinuousAt g εF)
     {μ : ℝ → ℝ} (hμ : Tendsto μ (𝓝[≠] 0) (𝓝 εF)) :
     Tendsto (fun B => magnetization g μB (μ B) B / B) (𝓝[≠] 0) (𝓝 (μB ^ 2 * g εF)) := by
+  rcases eq_or_ne μB 0 with rfl | hμB
+  · simp [magnetization]
   have hb : Tendsto (fun B => μB * B) (𝓝[≠] 0) (𝓝 0) := by
     have h : Tendsto (fun B => μB * B) (𝓝 0) (𝓝 (μB * 0)) := tendsto_const_nhds.mul tendsto_id
     rw [mul_zero] at h

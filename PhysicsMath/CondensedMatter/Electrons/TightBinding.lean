@@ -78,8 +78,8 @@ theorem blochMatrix_hopping (t : ℝ) (κ : Site d N) :
   have phase : ∀ i, planeWave κ (step i) + planeWave κ (-step i)
       = 2 * (Real.cos (2 * π * latticePoint κ i) : ℂ) := by
     intro i
-    rw [planeWave_neg, planeWave_step_eq_exp, ← exp_conj, map_mul, conj_ofReal, conj_I, mul_neg, ← neg_mul,
-      ofReal_cos, two_cos]
+    rw [planeWave_neg, planeWave_step_eq_exp, ← exp_conj, map_mul, conj_ofReal, conj_I, mul_neg,
+      ← neg_mul, ofReal_cos, two_cos]
   have plus : ∀ (i : Fin d) (R : Site d N), ((0 : Site d N) = R + step i) = (R = -step i) :=
     fun i R => propext (by rw [eq_comm, add_eq_zero_iff_eq_neg])
   have minus : ∀ (i : Fin d) (R : Site d N), ((0 : Site d N) = R - step i) = (R = step i) :=
