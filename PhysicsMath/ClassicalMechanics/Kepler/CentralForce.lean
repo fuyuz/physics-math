@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.CurveDerivatives
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -82,21 +83,6 @@ theorem inner_wedge_self (x v : E) : ⟪wedge x v x, v⟫_ℝ = arealSq x v := b
 /-- The force of the system `S` is **central**: it points along the line through the origin. -/
 def IsCentral [CompleteSpace E] (S : ConservativeSystem E) : Prop :=
   ∀ x ∈ S.domain, ∃ c : ℝ, S.force x = c • x
-
-/-- A stationary path has a velocity at every time of `s`. -/
-theorem hasDerivAt_of_contDiffOn {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {x : ℝ → F} {s : Set ℝ} {t : ℝ} (hs : IsOpen s) (hx : ContDiffOn ℝ 2 x s)
-    (ht : t ∈ s) :
-    HasDerivAt x (deriv x t) t :=
-  ((hx.contDiffAt (hs.mem_nhds ht)).differentiableAt two_ne_zero).hasDerivAt
-
-/-- A stationary path has an acceleration at every time of `s`. -/
-theorem hasDerivAt_deriv_of_contDiffOn {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {x : ℝ → F} {s : Set ℝ} {t : ℝ} (hs : IsOpen s) (hx : ContDiffOn ℝ 2 x s)
-    (ht : t ∈ s) :
-    HasDerivAt (deriv x) (deriv (deriv x) t) t := by
-  have hv : ContDiffOn ℝ 1 (deriv x) s := hx.deriv_of_isOpen hs (by norm_num)
-  exact ((hv.contDiffAt (hs.mem_nhds ht)).differentiableAt one_ne_zero).hasDerivAt
 
 section Newton
 

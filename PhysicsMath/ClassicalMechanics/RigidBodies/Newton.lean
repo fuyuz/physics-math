@@ -31,6 +31,8 @@ the equations that the principle of stationary action for a rigid body gives
 
 open ContinuousLinearMap Set
 
+open PhysicsMath.Mathematics
+
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 
 open Kepler Lagrangian

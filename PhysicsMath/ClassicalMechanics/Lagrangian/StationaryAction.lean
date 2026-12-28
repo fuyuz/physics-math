@@ -1,10 +1,9 @@
 module
 
+public import PhysicsMath.Mathematics.VariationalLemma
 public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Analysis.Calculus.Deriv.Support
-public import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
-public import Mathlib.MeasureTheory.Measure.OpenPos
 public import PhysicsMath.ClassicalMechanics.Lagrangian.EulerLagrange
 public import PhysicsMath.ClassicalMechanics.Lagrangian.FirstVariation
 public import PhysicsMath.ClassicalMechanics.Lagrangian.Postulates
@@ -36,45 +35,11 @@ The equivalence is local in time: it holds on every open set of times.
 open MeasureTheory Set
 open scoped ContDiff Topology
 
+open PhysicsMath.Mathematics
+
 namespace PhysicsMath.ClassicalMechanics.Lagrangian
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- **Fundamental lemma of the calculus of variations** on an open set `s`: a function `g` that is
-continuous on `s` is zero on `s` if `∫ φ g = 0` on every interval `[a, b]` in `s` for every smooth
-`φ` vanishing at `a` and `b`. -/
-theorem eqOn_zero_of_integral_variation_mul_eq_zero {g : ℝ → ℝ} {s : Set ℝ} (hs : IsOpen s)
-    (hg : ContinuousOn g s)
-    (h : ∀ a b : ℝ, a < b → Icc a b ⊆ s → ∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → φ a = 0 → φ b = 0 →
-      ∫ t in a..b, φ t * g t = 0) : EqOn g 0 s := by
-  intro t ht
-  obtain ⟨δ, hδ, hsub⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (hs.mem_nhds ht)
-  rw [Real.closedBall_eq_Icc] at hsub
-  have hab : t - δ < t + δ := by linarith
-  have hg' : ContinuousOn g (Ioo (t - δ) (t + δ)) := hg.mono (Ioo_subset_Icc_self.trans hsub)
-  have hae : ∀ᵐ r ∂volume, r ∈ Ioo (t - δ) (t + δ) → g r = 0 := by
-    refine isOpen_Ioo.ae_eq_zero_of_integral_contDiff_smul_eq_zero
-      (hg'.locallyIntegrableOn measurableSet_Ioo) fun φ hφ _ hsupp => ?_
-    have hzero : ∀ r ∉ Ioo (t - δ) (t + δ), φ r = 0 := fun r hr =>
-      image_eq_zero_of_notMem_tsupport fun hmem => hr (hsupp hmem)
-    have hint := h _ _ hab hsub φ hφ (hzero _ (by simp)) (hzero _ (by simp))
-    rw [intervalIntegral.integral_of_le hab.le, setIntegral_eq_integral_of_forall_compl_eq_zero]
-      at hint
-    · simpa only [smul_eq_mul] using hint
-    · intro r hr
-      rw [hzero r fun hr' => hr (Ioo_subset_Ioc_self hr'), zero_mul]
-  have heq : EqOn g 0 (Ioo (t - δ) (t + δ)) :=
-    Measure.eqOn_open_of_ae_eq ((ae_restrict_iff' measurableSet_Ioo).2 hae) isOpen_Ioo
-      hg' continuousOn_const
-  exact heq ⟨by linarith, by linarith⟩
-
-/-- **Fundamental lemma of the calculus of variations**: a continuous function `g` is zero if
-`∫ φ g = 0` on every interval `[a, b]` for every smooth `φ` vanishing at `a` and `b`. -/
-theorem eq_zero_of_integral_variation_mul_eq_zero {g : ℝ → ℝ} (hg : Continuous g)
-    (h : ∀ a b : ℝ, a < b → ∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → φ a = 0 → φ b = 0 →
-      ∫ t in a..b, φ t * g t = 0) (t : ℝ) : g t = 0 :=
-  eqOn_zero_of_integral_variation_mul_eq_zero isOpen_univ hg.continuousOn
-    (fun a b hab _ => h a b hab) (mem_univ t)
 
 /-- **Euler–Lagrange equation from stationary action**, on an open set of times: a path making the
 action stationary during `s` solves `d/dt (∂L/∂v) = ∂L/∂x` there. -/

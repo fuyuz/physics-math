@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.Tanhc
 public import Mathlib.Analysis.Calculus.Deriv.Inverse
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Arsinh
@@ -19,7 +20,6 @@ No physics is used in this file.
 - `hyperbolicAnomaly_kepler`: `e sinh u + σ u = M`
 - `hasDerivAt_hyperbolicAnomaly`: the derivative
 - `tendsto_hyperbolicAnomaly_atTop`, `tendsto_hyperbolicAnomaly_atBot`
-- `tendsto_tanh_atTop`, `tendsto_tanh_atBot`, `tendsto_inv_cosh_atTop`, `tendsto_inv_cosh_atBot`
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *Mechanics*, §15
@@ -29,6 +29,8 @@ No physics is used in this file.
 
 open Real Filter
 open scoped Topology
+
+open PhysicsMath.Mathematics
 
 namespace PhysicsMath.ClassicalMechanics.Scattering
 
@@ -121,34 +123,5 @@ theorem tendsto_hyperbolicAnomaly_atBot (he : 1 < e) (hσ : |σ| ≤ 1) :
     Tendsto (hyperbolicAnomaly e σ) atBot atBot := by
   rw [hyperbolicAnomaly_eq_symm he hσ]
   exact OrderIso.tendsto_atBot _
-
-/-! ### Limits of hyperbolic functions -/
-
-theorem tendsto_cosh_atTop : Tendsto cosh atTop atTop := by
-  refine tendsto_atTop_mono (fun x => ?_) (tendsto_exp_atTop.atTop_div_const two_pos)
-  rw [cosh_eq]
-  have := (exp_pos (-x)).le
-  linarith
-
-theorem tendsto_inv_cosh_atTop : Tendsto (fun x => (cosh x)⁻¹) atTop (𝓝 0) :=
-  tendsto_cosh_atTop.inv_tendsto_atTop
-
-theorem tendsto_inv_cosh_atBot : Tendsto (fun x => (cosh x)⁻¹) atBot (𝓝 0) := by
-  have h := tendsto_inv_cosh_atTop.comp tendsto_neg_atBot_atTop
-  simpa only [Function.comp_def, cosh_neg] using h
-
-theorem tendsto_tanh_atTop : Tendsto tanh atTop (𝓝 1) := by
-  have h : ∀ x, tanh x = 1 - exp (-x) * (cosh x)⁻¹ := fun x => by
-    have hc := (cosh_pos x).ne'
-    rw [tanh_eq_sinh_div_cosh, ← cosh_sub_sinh]
-    field_simp
-    ring
-  have h0 := (tendsto_exp_neg_atTop_nhds_zero.mul tendsto_inv_cosh_atTop).const_sub (1 : ℝ)
-  rw [mul_zero, sub_zero] at h0
-  exact h0.congr fun x => (h x).symm
-
-theorem tendsto_tanh_atBot : Tendsto tanh atBot (𝓝 (-1)) := by
-  have h := (tendsto_tanh_atTop.comp tendsto_neg_atBot_atTop).neg
-  simpa only [Function.comp_def, tanh_neg, neg_neg] using h
 
 end PhysicsMath.ClassicalMechanics.Scattering
