@@ -192,9 +192,10 @@ theorem erasure_work_ge (hβ : 0 < β) (ρM : DensityOperator Y) (U : Y ⊗[ℂ]
 
 /-- **A complete cycle** of measurement (`U₁`), feedback (`U₂`) and erasure (`U₃`), each with a
 fresh bath. `σ₁` is the state of system and memory after the measurement and `σ₂` after the
-feedback. The feedback leaves the state of the memory unchanged, and at the end the system and the memory
-have their initial states and Hamiltonians again. Then the total work is at least `I(σ₂) / β`: the
-information terms of measurement and feedback cancel except for the unused correlation. -/
+feedback. The feedback leaves the state of the memory unchanged, and at the end the system and the
+memory have their initial states and Hamiltonians again. Then the total work is at least
+`I(σ₂) / β`: the information terms of measurement and feedback cancel except for the unused
+correlation. -/
 theorem cycle_work_ge (hβ : 0 < β) (ρS : DensityOperator X) (ρM : DensityOperator Y)
     (HamB₁ HamB₂ HamB₃ : Observable B)
     (U₁ U₂ : (X ⊗[ℂ] Y) ⊗[ℂ] B ≃ₗᵢ[ℂ] (X ⊗[ℂ] Y) ⊗[ℂ] B) (U₃ : Y ⊗[ℂ] B ≃ₗᵢ[ℂ] Y ⊗[ℂ] B)
