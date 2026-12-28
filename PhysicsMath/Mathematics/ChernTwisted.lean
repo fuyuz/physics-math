@@ -85,7 +85,8 @@ theorem IsTwisted.gaugeForm_isometry_top (h : IsTwisted P U T) (hT0 : 0 < T) (x 
     rw [← matrixDeriv_mul (hd' _) (hd _), show (fun k => (V k)ᴴ * V k) = fun _ => 1 from
       funext fun k => hUU k.1, matrixDeriv_const]
   rw [form, gaugeForm, gaugeForm, hdg, hgT,
-    conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows, conjTranspose_conjTranspose, Matrix.mul_zero, add_zero, hd0, hPT]
+    conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows,
+    conjTranspose_conjTranspose, Matrix.mul_zero, add_zero, hd0, hPT]
   change (U x * _ * (U x * P (x, 0) * (U x)ᴴ)).trace = -((U x)ᴴ * _ * P (x, 0)).trace
   rw [Matrix.mul_assoc (U x), Matrix.trace_mul_comm, Matrix.mul_assoc,
     Matrix.mul_assoc (U x * P (x, 0)), hUU, Matrix.mul_one, ← Matrix.mul_assoc, hdUU,
