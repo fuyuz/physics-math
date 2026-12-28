@@ -302,7 +302,10 @@ public import PhysicsMath.Mathematics.HamiltonianFlow
 public import PhysicsMath.Mathematics.HeatKernel
 public import PhysicsMath.Mathematics.ImplicitMonotone
 public import PhysicsMath.Mathematics.IntegrationByParts
+public import PhysicsMath.Mathematics.IntervalMeasure
 public import PhysicsMath.Mathematics.ItoMean
+public import PhysicsMath.Mathematics.ItoNoiseSize
+public import PhysicsMath.Mathematics.ItoStep
 public import PhysicsMath.Mathematics.JumpFunction
 public import PhysicsMath.Mathematics.KatoRellich
 public import PhysicsMath.Mathematics.L2Laplacian
@@ -333,6 +336,7 @@ public import PhysicsMath.Mathematics.OrthogonallyAdditive
 public import PhysicsMath.Mathematics.OrthonormalFrame
 public import PhysicsMath.Mathematics.OscillatorHeat
 public import PhysicsMath.Mathematics.OscillatorTrial
+public import PhysicsMath.Mathematics.OtherPair
 public import PhysicsMath.Mathematics.ParametricPartialDeriv
 public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.Mathematics.PauliMatrices
@@ -349,6 +353,7 @@ public import PhysicsMath.Mathematics.ProductIntegral
 public import PhysicsMath.Mathematics.ProductRule
 public import PhysicsMath.Mathematics.ProjectionValuedIntegral
 public import PhysicsMath.Mathematics.ProjectionValuedMeasure
+public import PhysicsMath.Mathematics.ProportionalVectors
 public import PhysicsMath.Mathematics.PseudoRiemannian.Calculus
 public import PhysicsMath.Mathematics.PseudoRiemannian.CoordinateChange
 public import PhysicsMath.Mathematics.PseudoRiemannian.Coordinates
@@ -471,6 +476,7 @@ public import PhysicsMath.QuantumMechanics.Entropy.Basic
 public import PhysicsMath.QuantumMechanics.Entropy.Composite
 public import PhysicsMath.QuantumMechanics.Entropy.Examples.BellState
 public import PhysicsMath.QuantumMechanics.Entropy.Gibbs
+public import PhysicsMath.QuantumMechanics.Entropy.GibbsMatrix
 public import PhysicsMath.QuantumMechanics.Entropy.Landauer
 public import PhysicsMath.QuantumMechanics.Entropy.Measurement
 public import PhysicsMath.QuantumMechanics.Entropy.Monotonicity
@@ -689,6 +695,8 @@ public import PhysicsMath.StatisticalMechanics.GrandCanonical.Gibbs
 public import PhysicsMath.StatisticalMechanics.GrandCanonical.Postulates
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Alexander
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Boltzmann
+public import PhysicsMath.StatisticalMechanics.HardSpheres.CollisionBounds
+public import PhysicsMath.StatisticalMechanics.HardSpheres.CollisionCount
 public import PhysicsMath.StatisticalMechanics.HardSpheres.CollisionRate
 public import PhysicsMath.StatisticalMechanics.HardSpheres.CollisionSums
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Collisions
@@ -704,6 +712,7 @@ public import PhysicsMath.StatisticalMechanics.HardSpheres.Postulates
 public import PhysicsMath.StatisticalMechanics.HardSpheres.ShortTime
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Trace
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Trajectory
+public import PhysicsMath.StatisticalMechanics.HardSpheres.TwoPairs
 public import PhysicsMath.StatisticalMechanics.HardSpheres.TwoSpheres
 public import PhysicsMath.StatisticalMechanics.HardSpheres.WeakLiouville
 public import PhysicsMath.StatisticalMechanics.IdealGases.BlackBody
@@ -722,6 +731,7 @@ public import PhysicsMath.StatisticalMechanics.InformationThermodynamics.Example
 public import PhysicsMath.StatisticalMechanics.InformationThermodynamics.Examples.Szilard
 public import PhysicsMath.StatisticalMechanics.InformationThermodynamics.InformationFlow
 public import PhysicsMath.StatisticalMechanics.InformationThermodynamics.MeasurementAndErasure
+public import PhysicsMath.StatisticalMechanics.InformationThermodynamics.MutualInformation
 public import PhysicsMath.StatisticalMechanics.IsingModel.Basic
 public import PhysicsMath.StatisticalMechanics.IsingModel.Dimension
 public import PhysicsMath.StatisticalMechanics.IsingModel.Examples.Chain
