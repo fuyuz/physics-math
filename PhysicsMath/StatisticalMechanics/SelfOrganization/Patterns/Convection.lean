@@ -26,7 +26,7 @@ boundaries are **free** (no tangential stress): `w = θ = ∂_z u = 0` at `z = 0
 None beyond this description.
 
 ## Main definitions
-- `IsBoussinesqSolution`, `convectionMode`, `IsModeAmplitude`
+- `IsBoussinesqSolution`, `separated` (the mode), `IsModeAmplitude`
 
 ## Main results
 - `isBoussinesqSolution_mode`, `mode_boundary`

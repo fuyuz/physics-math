@@ -18,7 +18,7 @@ points of each pair with their own flows gives a coupling at the time `t`, and i
 - `dobrushinRate L`
 
 ## Main results
-- `lintegral_dist_flow_le`: the estimate for couplings
+- `integral_dist_flow_le`: the estimate for couplings
 - `transportDist_vlasov_le`: **Dobrushin's estimate**
 
 ## References

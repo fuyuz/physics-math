@@ -20,7 +20,7 @@ origin, and only the linear bound above follows from this short argument. The st
 - The nearest-neighbour ferromagnetic Ising model with plus boundary conditions.
 
 ## Main results
-- `one_sub_sq_le_mul_deriv`: the differential inequality
+- `exists_hasDerivAt_magnetization`: the differential inequality
 - `le_magnetization_of_one_le_phi`: the lower bound in every finite region
 
 ## References
