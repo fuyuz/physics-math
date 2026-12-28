@@ -218,6 +218,47 @@ theorem secondQuant_field (W : L ≃ₗᵢ[ℂ] L)
   simp only [field, _root_.add_apply, map_add, star_annihilate, secondQuant_annihilate,
     secondQuant_create, singleEquiv_particlePart, singleEquiv_antiPart]
 
+theorem singleEquiv_mul (W W' : L ≃ₗᵢ[ℂ] L)
+    (hW : ∀ f, W (M.starProjection f) = M.starProjection (W f))
+    (hW' : ∀ f, W' (M.starProjection f) = M.starProjection (W' f))
+    (h : ∀ f, (W * W') (M.starProjection f) = M.starProjection ((W * W') f)) :
+    singleEquiv κ (W * W') h = singleEquiv κ W hW * singleEquiv κ W' hW' := by
+  refine LinearIsometryEquiv.ext fun ψ => ?_
+  refine WithLp.ofLp_injective 2 (Prod.ext (Subtype.ext rfl) (Subtype.ext ?_))
+  change κ ((W * W') (κ.symm _)) = κ (W (κ.symm (κ (W' (κ.symm _)))))
+  rw [κ.symm_apply_apply]
+  rfl
+
+/-- Strongly continuous families act strongly continuously on particles and antiparticles. -/
+theorem continuous_singleEquiv {T : Type*} [TopologicalSpace T] (W : T → L ≃ₗᵢ[ℂ] L)
+    (hW : ∀ t f, W t (M.starProjection f) = M.starProjection (W t f))
+    (hc : ∀ f, Continuous fun t => W t f) (ψ : ParticleSpace κ M) :
+    Continuous fun t => singleEquiv κ (W t) (hW t) ψ := by
+  refine (WithLp.prod_continuous_toLp 2 _ _).comp
+    ((Continuous.subtype_mk ?_ _).prodMk (Continuous.subtype_mk ?_ _))
+  · exact hc _
+  · exact κ.continuous.comp (hc _)
+
+/-- If `W_t` moves all states of `L` away, it also moves all particles and antiparticles away. -/
+theorem tendsto_inner_singleEquiv {T : Type*} {l : Filter T} (W : T → L ≃ₗᵢ[ℂ] L)
+    (hW : ∀ t f, W t (M.starProjection f) = M.starProjection (W t f))
+    (h : ∀ f g, Filter.Tendsto (fun t => ⟪f, W t g⟫_ℂ) l (nhds 0))
+    (ψ χ : ParticleSpace κ M) :
+    Filter.Tendsto (fun t => ⟪ψ, singleEquiv κ (W t) (hW t) χ⟫_ℂ) l (nhds 0) := by
+  have h2 := (Complex.continuous_conj.tendsto 0).comp
+    (h (κ.symm ψ.ofLp.2) (κ.symm χ.ofLp.2))
+  have h3 := (h ψ.ofLp.1 χ.ofLp.1).add h2
+  rw [map_zero, add_zero] at h3
+  refine h3.congr fun t => ?_
+  change _ = ⟪(ψ.ofLp.1 : L), W t χ.ofLp.1⟫_ℂ
+    + ⟪(ψ.ofLp.2 : L), κ (W t (κ.symm χ.ofLp.2))⟫_ℂ
+  have h4 : ⟪(ψ.ofLp.2 : L), κ (W t (κ.symm χ.ofLp.2))⟫_ℂ
+      = conj ⟪κ.symm ψ.ofLp.2, W t (κ.symm χ.ofLp.2)⟫_ℂ := by
+    conv_lhs => rw [← κ.apply_symm_apply (ψ.ofLp.2 : L), inner_antiunitary]
+    rw [inner_conj_symm]
+  rw [h4]
+  rfl
+
 /-- The evolution of particles and antiparticles given by a unitary group of `L` that commutes
 with `P`. -/
 noncomputable def singleGroup (V : UnitaryGroup L)
@@ -229,11 +270,7 @@ noncomputable def singleGroup (V : UnitaryGroup L)
     · exact V.add_apply s t _
     · change κ (V.U (s + t) (κ.symm _)) = κ (V.U s (κ.symm (κ (V.U t (κ.symm _)))))
       rw [κ.symm_apply_apply, V.add_apply]
-  continuous_apply ψ := by
-    refine (WithLp.prod_continuous_toLp 2 _ _).comp
-      ((Continuous.subtype_mk ?_ _).prodMk (Continuous.subtype_mk ?_ _))
-    · exact V.continuous_apply _
-    · exact κ.continuous.comp (V.continuous_apply _)
+  continuous_apply ψ := continuous_singleEquiv κ V.U hV V.continuous_apply ψ
 
 /-- **The energy is nonnegative**: if `V` has nonnegative frequencies on `ran P` and nonpositive
 ones on `ran (1 - P)`, then every state of particles and antiparticles has nonnegative
