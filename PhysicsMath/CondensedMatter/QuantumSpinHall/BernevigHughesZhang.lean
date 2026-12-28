@@ -26,6 +26,7 @@ wells, without the terms proportional to the identity and without coupling of th
 - `filledBand_eq_bhzBand`: the filled states
 - `z2Invariant_of_abs_lt_two`: **`(-1)^ν = -1` for `0 < |m| < 2`**
 - `z2Invariant_of_two_lt_abs`: `(-1)^ν = 1` for `|m| > 2`
+- `hallConductivity_bhz`: the Hall conductance of the model vanishes
 - `chernNumber_spinDown`: the Chern numbers of the two spins are opposite
 - `hallConductivity_spins`: they give the Hall conductances `∓e²/h` and `±e²/h`
 - `z2Invariant_perturbed`: **stability** against symmetric perturbations smaller than the gap
@@ -354,6 +355,13 @@ theorem z2Invariant_of_two_lt_abs (h : 2 < |m|) :
       ite_eq_right (by linarith : ¬2 < m), ite_eq_right h0,
       ite_eq_right (by linarith : ¬-2 < m)]
     norm_num
+
+/-- **The Hall conductance of the model vanishes**, also in the topological phase. -/
+theorem hallConductivity_bhz (h1 : m ≠ -2) (h2 : m ≠ 0) (h3 : m ≠ 2) (e ħ : ℝ) :
+    let hH := isGappedHamiltonian_bhz h1 h2 h3
+    hallConductivity e ħ (bhzHamiltonian m) hH.eigenvectors hH.energies hH.filled = 0 :=
+  hallConductivity_eq_zero_of_timeReversal _ conjTranspose_timeReversalMatrix_mul
+    timeReversalMatrix_mul_map_conj (symm_bhzHamiltonian m) e ħ
 
 /-! ### The two spins -/
 
