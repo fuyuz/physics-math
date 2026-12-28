@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import PhysicsMath.Mathematics.JumpFunction
 public import PhysicsMath.StatisticalMechanics.HardSpheres.CollisionSums
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Marginals
 
@@ -37,6 +38,7 @@ of `f₀` alone does not give this, since the number of collisions need not have
 ## Main results
 - `bbgky`: the hierarchy in weak form
 - `bbgky_one`: its first equation
+- `bbgky_one_duhamel`: Duhamel's formula for the first equation
 
 ## References
 - C. Cercignani, R. Illner, M. Pulvirenti, *The Mathematical Theory of Dilute Gases*, Springer,
@@ -111,9 +113,8 @@ private theorem follows_comp_perm (hε : 0 < ε) (σ : Equiv.Perm (Fin N))
 /-- Exchanging the spheres in the initial state exchanges them in the sum over the collisions. -/
 private theorem collisionSum_comp_perm (hε : 0 < ε) (σ : Equiv.Perm (Fin N))
     (hz : z ∈ regularSet ε N) (hzσ : z ∘ σ ∈ regularSet ε N) (t : ℝ) (i j : Fin N)
-    (g g' : State N → ℝ) (hg : ∀ y : State N, g (y ∘ σ) = g' y) :
-    collisionSum ε t i j (fun p => g p.2) (z ∘ σ)
-      = collisionSum ε t (σ i) (σ j) (fun p => g' p.2) z := by
+    (g g' : ℝ × State N → ℝ) (hg : ∀ (r : ℝ) (y : State N), g (r, y ∘ σ) = g' (r, y)) :
+    collisionSum ε t i j g (z ∘ σ) = collisionSum ε t (σ i) (σ j) g' z := by
   obtain ⟨-, x, v, hf⟩ := exists_follows_of_mem hz
   obtain ⟨-, x', v', hf'⟩ := exists_follows_of_mem hzσ
   obtain ⟨hx, hv⟩ := follows_comp_perm hε σ hzσ hf hf'
@@ -169,16 +170,16 @@ one of the others, if the function does not change in the collisions among the f
 private theorem sum_jumps (hε : 0 < ε) (h : s + m = N) (hz : z ∈ regularSet ε N)
     (honly : ∀ i j : Fin N, ∀ r ∈ contactTimes ε i j z ∩ Ioi 0, ∀ a b : Fin N,
       InContact ε (fun k => (trajectory ε r z k).1) a b → a = i ∧ b = j ∨ a = j ∧ b = i)
-    {φ : State s → ℝ} (hinv : IsCollisionInvariantTest ε φ) (t : ℝ) :
+    {ψ : ℝ → State s → ℝ} (hinv : ∀ r, IsCollisionInvariantTest ε (ψ r)) (t : ℝ) :
     ∑ r ∈ (finite_allContactTimes ε z 0 t).toFinset,
-        (φ (firstStates h (trajectory ε r z)) - φ (firstStates h (incomingState ε r z)))
+        (ψ r (firstStates h (trajectory ε r z)) - ψ r (firstStates h (incomingState ε r z)))
       = ∑ i : Fin s, ∑ j : Fin m, collisionSum ε t (rest h j) (first h i)
-          (fun p => φ (firstStates h (collidePair ε (rest h j) (first h i) p.2))
-            - φ (firstStates h p.2)) z := by
+          (fun p => ψ p.1 (firstStates h (collidePair ε (rest h j) (first h i) p.2))
+            - ψ p.1 (firstStates h p.2)) z := by
   classical
   obtain ⟨-, x, v, hf⟩ := exists_follows_of_mem hz
   set J : ℝ → ℝ := fun r =>
-    φ (firstStates h (trajectory ε r z)) - φ (firstStates h (incomingState ε r z)) with hJ
+    ψ r (firstStates h (trajectory ε r z)) - ψ r (firstStates h (incomingState ε r z)) with hJ
   set C : Fin s × Fin m → Set ℝ := fun p => contactTimes ε (rest h p.2) (first h p.1) z with hC
   -- at each time of contact at most one of the pairs touches
   have key : ∀ r ∈ (finite_allContactTimes ε z 0 t).toFinset,
@@ -246,7 +247,7 @@ private theorem sum_jumps (hε : 0 < ε) (h : s + m = N) (hz : z ∈ regularSet 
         exact hc ⟨d, fun e => hl.1 (congrArg _ e), hl.2⟩
       simp only [hJ]
       rw [htr, hin, hav, sub_eq_zero]
-      refine hinv _ _ (fun i j hij => ?_) hsub
+      refine hinv r _ _ (fun i j hij => ?_) hsub
       exact hf.motion.outside r ((first_injective h).ne hij)
     · exact absurd (show ∃ p, r ∈ C p from
         ⟨(ia, jb), (mem_contactTimes_iff hz hf).2 hab'.symm⟩) hp
@@ -265,8 +266,8 @@ private theorem sum_jumps (hε : 0 < ε) (h : s + m = N) (hz : z ∈ regularSet 
   change ∑ r ∈ (finite_allContactTimes ε z 0 t).toFinset, J r = _
   rw [Finset.sum_congr rfl key, Finset.sum_comm,
     ← Fintype.sum_prod_type' (f := fun i j => collisionSum ε t (rest h j) (first h i)
-      (fun p => φ (firstStates h (collidePair ε (rest h j) (first h i) p.2))
-        - φ (firstStates h p.2)) z)]
+      (fun p => ψ p.1 (firstStates h (collidePair ε (rest h j) (first h i) p.2))
+        - ψ p.1 (firstStates h p.2)) z)]
   refine Finset.sum_congr rfl fun p _ => ?_
   rw [← Finset.sum_filter, collisionSum]
   refine Finset.sum_congr (Finset.ext fun r => ?_) fun r hr => ?_
@@ -513,6 +514,176 @@ private theorem freeDerivative_firstStates (h : s + m = N) {φ : State s → ℝ
   rw [freeDerivative, freeDerivative, hd.fderiv]
   rfl
 
+/-- **The collisions in the mean**: the jumps of a function of the first spheres, which may
+depend on the time, averaged with the initial density, are the collision term. -/
+private theorem integral_mul_sum_jumps (hε : 0 < ε) (h : s + (m + 1) = N)
+    (h' : s + 1 + m = N) (hfm : Measurable f₀)
+    (hsym : ∀ (σ : Equiv.Perm (Fin N)) z, f₀ (z ∘ σ) = f₀ z) (ht : 0 ≤ t)
+    (hcoll : ∀ i : Fin s, Integrable (fun p : ℝ × State N => f₀ (backState ε p.1 p.2))
+      ((volume.restrict (Ioc 0 t)).prod (contactMeasure ε
+        (Fin.cast h' (Fin.castAdd m (Fin.last s))) (Fin.cast h' (Fin.castAdd m i.castSucc)))))
+    {ψ : ℝ → State s → ℝ} (hψ : Measurable fun p : ℝ × State s => ψ p.1 p.2) {C : ℝ}
+    (hC : ∀ r a, ‖ψ r a‖ ≤ C) (hinv : ∀ r, IsCollisionInvariantTest ε (ψ r)) :
+    Integrable (fun z => f₀ z * ∑ r ∈ (finite_allContactTimes ε z 0 t).toFinset,
+        (ψ r (firstStates h (trajectory ε r z)) - ψ r (firstStates h (incomingState ε r z))))
+        (volume.restrict (phaseSpace ε N))
+      ∧ ∫ z in phaseSpace ε N, f₀ z * ∑ r ∈ (finite_allContactTimes ε z 0 t).toFinset,
+          (ψ r (firstStates h (trajectory ε r z)) - ψ r (firstStates h (incomingState ε r z)))
+        = (m + 1) * ε ^ 2 * ∑ i : Fin s,
+          ∫ r in (0 : ℝ)..t, collisionTerm ε i (boundaryMarginal ε h' f₀ r) (ψ r) := by
+  classical
+  set μ := volume.restrict (phaseSpace ε N) with hμ
+  set Φ : ℝ → State N → ℝ := fun r z => ψ r (firstStates h z) with hΦ
+  have hΦm : Measurable fun p : ℝ × State N => Φ p.1 p.2 :=
+    hψ.comp (measurable_fst.prodMk ((measurable_firstStates h).comp measurable_snd))
+  -- the collisions
+  set k : Fin N := Fin.cast h' (Fin.castAdd m (Fin.last s)) with hk
+  have hk0 : rest h 0 = k := Fin.ext rfl
+  set g : Fin N → Fin s → ℝ × State N → ℝ := fun c i p =>
+    Φ p.1 (collidePair ε c (first h i) p.2) - Φ p.1 p.2 with hg
+  have hgm : ∀ c i, Measurable (g c i) := fun c i =>
+    (hΦm.comp (measurable_fst.prodMk
+      ((measurable_collidePair ε c (first h i)).comp measurable_snd))).sub hΦm
+  set G : Fin s → ℝ × State N → ℝ := fun i p => g k i p * f₀ (backState ε p.1 p.2) with hG
+  have hGm : ∀ i, Measurable (G i) := fun i =>
+    (hgm k i).mul (hfm.comp (measurable_backState ε))
+  have hGint : ∀ i, Integrable (G i)
+      ((volume.restrict (Ioc 0 t)).prod (contactMeasure ε k (first h i))) := fun i => by
+    refine (hcoll i).bdd_mul (c := C + C)
+      (hgm k i).aestronglyMeasurable (Eventually.of_forall fun p => ?_)
+    exact (norm_sub_le _ _).trans (add_le_add (hC _ _) (hC _ _))
+  have hkl : ∀ i, k ≠ first h i := fun i => hk0 ▸ (first_ne_rest h i 0).symm
+  have hsum := fun i => integral_sum_collisions (t := t) hε (hkl i) (hGm i) (hGint i)
+  -- with the density of the initial state
+  have hreg : ∀ᵐ z ∂μ, z ∈ regularSet ε N := by
+    rw [hμ, ae_restrict_iff' (measurableSet_phaseSpace ε N)]
+    exact ae_mem_regularSet hε
+  set S : Fin s → Fin (m + 1) → State N → ℝ := fun i j z =>
+    f₀ z * collisionSum ε t (rest h j) (first h i) (g (rest h j) i) z with hS
+  have hS0 : ∀ i, S i 0 =ᵐ[μ] collisionSum ε t k (first h i) (G i) := by
+    intro i
+    refine hreg.mono fun z hz => ?_
+    simp only [hS, hk0, collisionSum, hG, backState_incomingState hz, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun _ _ => mul_comm _ _
+  have hperm : ∀ i j, ∃ σ : Equiv.Perm (Fin N), S i j =ᵐ[μ] fun z => S i 0 (z ∘ σ) := by
+    intro i j
+    set σ : Equiv.Perm (Fin N) := Equiv.swap (rest h 0) (rest h j) with hσ
+    have hσ0 : σ (rest h 0) = rest h j := Equiv.swap_apply_left _ _
+    have hσf : ∀ c, σ (first h c) = first h c := fun c =>
+      Equiv.swap_apply_of_ne_of_ne (first_ne_rest h c 0) (first_ne_rest h c j)
+    have hΦσ : ∀ (r : ℝ) (y : State N), Φ r (y ∘ σ) = Φ r y := fun r y =>
+      congrArg (ψ r) (funext fun c => congrArg y (hσf c))
+    have hgσ : ∀ (r : ℝ) (y : State N),
+        g (rest h 0) i (r, y ∘ σ) = g (rest h j) i (r, y) := by
+      intro r y
+      have e : collidePair ε (rest h 0) (first h i) (y ∘ σ)
+          = collidePair ε (rest h j) (first h i) y ∘ σ := by
+        funext n
+        have e1 : n = rest h 0 ↔ σ n = rest h j := by
+          rw [← hσ0, σ.injective.eq_iff]
+        have e2 : n = first h i ↔ σ n = first h i := by
+          conv_rhs => rw [← hσf i]
+          rw [σ.injective.eq_iff]
+        simp only [collidePair, Function.comp_apply, hσ0, hσf, ← e1, ← e2]
+      simp only [hg, e, hΦσ]
+    refine ⟨σ, ?_⟩
+    have hregσ : ∀ᵐ z ∂μ, z ∘ σ ∈ regularSet ε N := by
+      have h1 : ∀ᵐ z : State N, z ∘ σ ∈ phaseSpace ε N → z ∘ σ ∈ regularSet ε N :=
+        (measurePreserving_comp_perm σ).quasiMeasurePreserving.ae (ae_mem_regularSet hε)
+      rw [hμ, ae_restrict_iff' (measurableSet_phaseSpace ε N)]
+      exact h1.mono fun z hz hD => hz ((comp_perm_mem_phaseSpace σ).2 hD)
+    filter_upwards [hreg, hregσ] with z hz hzσ
+    simp only [hS, hsym]
+    rw [collisionSum_comp_perm hε σ hz hzσ t (rest h 0) (first h i) (g (rest h 0) i)
+      (g (rest h j) i) hgσ, hσ0, hσf]
+  have hmpσ : ∀ σ : Equiv.Perm (Fin N), MeasurePreserving (fun z : State N => z ∘ σ) μ μ := by
+    intro σ
+    have h1 := (measurePreserving_comp_perm σ).restrict_preimage (measurableSet_phaseSpace ε N)
+    have e : (fun z : State N => z ∘ σ) ⁻¹' phaseSpace ε N = phaseSpace ε N := by
+      ext z
+      exact comp_perm_mem_phaseSpace σ
+    rwa [e] at h1
+  have hS0int : ∀ i, Integrable (S i 0) μ := fun i => (hsum i).1.congr (hS0 i).symm
+  have hSm : ∀ i, AEStronglyMeasurable (S i 0) μ := fun i => (hS0int i).aestronglyMeasurable
+  have hSint : ∀ i j, Integrable (S i j) μ ∧ ∫ z, S i j z ∂μ = ∫ z, S i 0 z ∂μ := by
+    intro i j
+    obtain ⟨σ, hσ⟩ := hperm i j
+    have h1 : Integrable (fun z => S i 0 (z ∘ σ)) μ :=
+      (hmpσ σ).integrable_comp_of_integrable (hS0int i)
+    refine ⟨h1.congr hσ.symm, ?_⟩
+    rw [integral_congr_ae hσ]
+    conv_rhs => rw [← (hmpσ σ).map_eq]
+    rw [integral_map (hmpσ σ).measurable.aemeasurable]
+    rw [(hmpσ σ).map_eq]
+    exact hSm i
+  have hsumint : Integrable (fun z => ∑ i, ∑ j, S i j z) μ :=
+    integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => (hSint i j).1
+  have hae : (fun z => f₀ z * ∑ r ∈ (finite_allContactTimes ε z 0 t).toFinset,
+        (ψ r (firstStates h (trajectory ε r z)) - ψ r (firstStates h (incomingState ε r z))))
+      =ᵐ[μ] fun z => ∑ i, ∑ j, S i j z := by
+    have honly : ∀ᵐ z ∂μ, z ∈ regularSet ε N → ∀ i j : Fin N,
+        ∀ r ∈ contactTimes ε i j z ∩ Ioi 0, ∀ a b : Fin N,
+        InContact ε (fun k => (trajectory ε r z k).1) a b → a = i ∧ b = j ∨ a = j ∧ b = i :=
+      ae_restrict_of_ae (ae_contact_only hε)
+    filter_upwards [hreg, honly] with z hz hone
+    rw [sum_jumps hε h hz (hone hz) hinv t, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => Finset.mul_sum _ _ _
+  refine ⟨hsumint.congr hae.symm, ?_⟩
+  rw [integral_congr_ae hae, integral_finsetSum _
+    fun i _ => integrable_finsetSum _ fun j _ => (hSint i j).1, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [integral_finsetSum _ fun j _ => (hSint i j).1,
+    Finset.sum_congr rfl fun j _ => (hSint i j).2, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul, Nat.cast_add, Nat.cast_one, mul_assoc]
+  congr 1
+  -- the collision term
+  rw [integral_congr_ae (hS0 i), (hsum i).2, integral_prod _ (hGint i),
+    intervalIntegral.integral_of_le ht, ← integral_const_mul]
+  refine integral_congr_ae ((hGint i).prod_right_ae.mono fun r hr => ?_)
+  have hl : first h i = Fin.cast h' (Fin.castAdd m i.castSucc) := Fin.ext rfl
+  have hGr : Measurable fun y => G i (r, y) := (hGm i).comp measurable_prodMk_left
+  change ∫ y, G i (r, y) ∂contactMeasure ε k (first h i) = _
+  rw [hl] at hr ⊢
+  rw [hk, integral_contactMeasure_added h' i hGr (hk ▸ hr)]
+  unfold collisionTerm
+  congr 1
+  refine integral_congr_ae (Eventually.of_forall fun a => ?_)
+  refine integral_congr_ae (Eventually.of_forall fun v => ?_)
+  refine integral_congr_ae (Eventually.of_forall fun n => ?_)
+  dsimp only
+  rw [boundaryMarginal, marginal, ← integral_const_mul]
+  refine integral_congr_ae (Eventually.of_forall fun b => ?_)
+  dsimp only
+  set y := joinStates h' (addSphere ε a i v n) b with hy
+  by_cases hD : y ∈ phaseSpace ε N
+  swap
+  · rw [indicator_of_notMem hD, indicator_of_notMem hD, mul_zero, mul_zero]
+  rw [indicator_of_mem hD, indicator_of_mem hD]
+  -- the values of the test function before and after the collision
+  have hyf : ∀ c : Fin s, y (first h c) = a c := by
+    intro c
+    have e : first h c = Fin.cast h' (Fin.castAdd m c.castSucc) := Fin.ext rfl
+    rw [hy, e, joinStates_first, addSphere, Fin.snoc_castSucc]
+  have hyk : y k = ((a i).1 + ε • n, v) := by
+    rw [hy, hk, joinStates_first, addSphere, Fin.snoc_last]
+  have hΦy : Φ r y = ψ r a := congrArg (ψ r) (funext hyf)
+  have hΦc : Φ r (collidePair ε k (first h i) y) = ψ r (afterAdded a i v n) := by
+    refine congrArg (ψ r) (funext fun c => ?_)
+    have hck : first h c ≠ k := (hkl c).symm
+    have hn : ε⁻¹ • ((y k).1 - (y (first h i)).1) = n := by
+      rw [hyk, hyf, add_sub_cancel_left, inv_smul_smul₀ hε.ne']
+    have hcol : (collide n v (a i).2).2 = (a i).2 + ((v - (a i).2) ⬝ᵥ n) • n := rfl
+    change collidePair ε k (first h i) y (first h c) = afterAdded a i v n c
+    unfold collidePair afterAdded
+    rw [hn, ite_eq_right hck]
+    by_cases hci : c = i
+    · subst hci
+      rw [Function.update_self, ite_eq_left rfl, hyk, hyf, hcol]
+    · rw [Function.update_of_ne hci, ite_eq_right ((first_injective h).ne hci), hyf]
+  have hGy : G i (r, y) = (ψ r (afterAdded a i v n) - ψ r a) * f₀ (backState ε r y) := by
+    simp only [hG, hg, hΦc, hΦy]
+  rw [hGy, mul_assoc]
+
 /-- **The BBGKY hierarchy** of the hard sphere gas in weak form: the change of the density of `s`
 spheres is that of free flight and of the collisions with the other `N - s = m + 1` spheres, which
 involve the density of `s + 1` spheres. -/
@@ -578,166 +749,28 @@ theorem bbgky (hε : 0 < ε) (h : s + (m + 1) = N) (h' : s + 1 + m = N)
     refine integral_congr_ae (Eventually.of_forall fun r => ?_)
     exact (hmarg r _ hLc.measurable C' hC').symm
   -- the collisions
-  set k : Fin N := Fin.cast h' (Fin.castAdd m (Fin.last s)) with hk
-  have hk0 : rest h 0 = k := Fin.ext rfl
-  set g : Fin N → Fin s → State N → ℝ := fun c i y =>
-    Φ (collidePair ε c (first h i) y) - Φ y with hg
-  have hgm : ∀ c i, Measurable (g c i) := fun c i =>
-    (hΦm.comp (measurable_collidePair ε c (first h i))).sub hΦm
-  set G : Fin s → ℝ × State N → ℝ := fun i p => g k i p.2 * f₀ (backState ε p.1 p.2) with hG
-  have hGm : ∀ i, Measurable (G i) := fun i =>
-    ((hgm k i).comp measurable_snd).mul (hfm.comp (measurable_backState ε))
-  have hGint : ∀ i, Integrable (G i)
-      ((volume.restrict (Ioc 0 t)).prod (contactMeasure ε k (first h i))) := fun i => by
-    refine (hcoll i).bdd_mul (c := C + C)
-      ((hgm k i).comp measurable_snd).aestronglyMeasurable (Eventually.of_forall fun p => ?_)
-    exact (norm_sub_le _ _).trans (add_le_add (hC _) (hC _))
-  have hkl : ∀ i, k ≠ first h i := fun i => hk0 ▸ (first_ne_rest h i 0).symm
-  have hsum := fun i => integral_sum_collisions (t := t) hε (hkl i) (hGm i) (hGint i)
-  -- with the density of the initial state
+  have hjumps := integral_mul_sum_jumps hε h h' hfm hsym ht hcoll (ψ := fun _ => φ)
+    (hφm.comp measurable_snd) (C := C) (fun _ => hC) (fun _ => hinv)
+  -- the change along the motion
   have hreg : ∀ᵐ z ∂μ, z ∈ regularSet ε N := by
     rw [hμ, ae_restrict_iff' (measurableSet_phaseSpace ε N)]
     exact ae_mem_regularSet hε
-  set S : Fin s → Fin (m + 1) → State N → ℝ := fun i j z =>
-    f₀ z * collisionSum ε t (rest h j) (first h i) (fun p => g (rest h j) i p.2) z with hS
-  have hS0 : ∀ i, S i 0 =ᵐ[μ] collisionSum ε t k (first h i) (G i) := by
-    intro i
-    refine hreg.mono fun z hz => ?_
-    simp only [hS, hk0, collisionSum, hG, backState_incomingState hz, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun _ _ => mul_comm _ _
-  have hperm : ∀ i j, ∃ σ : Equiv.Perm (Fin N), S i j =ᵐ[μ] fun z => S i 0 (z ∘ σ) := by
-    intro i j
-    set σ : Equiv.Perm (Fin N) := Equiv.swap (rest h 0) (rest h j) with hσ
-    have hσ0 : σ (rest h 0) = rest h j := Equiv.swap_apply_left _ _
-    have hσf : ∀ c, σ (first h c) = first h c := fun c =>
-      Equiv.swap_apply_of_ne_of_ne (first_ne_rest h c 0) (first_ne_rest h c j)
-    have hΦσ : ∀ y : State N, Φ (y ∘ σ) = Φ y := fun y =>
-      congrArg φ (funext fun c => congrArg y (hσf c))
-    have hgσ : ∀ y : State N, g (rest h 0) i (y ∘ σ) = g (rest h j) i y := by
-      intro y
-      have e : collidePair ε (rest h 0) (first h i) (y ∘ σ)
-          = collidePair ε (rest h j) (first h i) y ∘ σ := by
-        funext n
-        have e1 : n = rest h 0 ↔ σ n = rest h j := by
-          rw [← hσ0, σ.injective.eq_iff]
-        have e2 : n = first h i ↔ σ n = first h i := by
-          conv_rhs => rw [← hσf i]
-          rw [σ.injective.eq_iff]
-        simp only [collidePair, Function.comp_apply, hσ0, hσf, ← e1, ← e2]
-      simp only [hg, e, hΦσ]
-    refine ⟨σ, ?_⟩
-    have hregσ : ∀ᵐ z ∂μ, z ∘ σ ∈ regularSet ε N := by
-      have h1 : ∀ᵐ z : State N, z ∘ σ ∈ phaseSpace ε N → z ∘ σ ∈ regularSet ε N :=
-        (measurePreserving_comp_perm σ).quasiMeasurePreserving.ae (ae_mem_regularSet hε)
-      rw [hμ, ae_restrict_iff' (measurableSet_phaseSpace ε N)]
-      exact h1.mono fun z hz hD => hz ((comp_perm_mem_phaseSpace σ).2 hD)
-    filter_upwards [hreg, hregσ] with z hz hzσ
-    simp only [hS, hsym]
-    rw [collisionSum_comp_perm hε σ hz hzσ t (rest h 0) (first h i) (g (rest h 0) i)
-      (g (rest h j) i) hgσ, hσ0, hσf]
-  have hmpσ : ∀ σ : Equiv.Perm (Fin N), MeasurePreserving (fun z : State N => z ∘ σ) μ μ := by
-    intro σ
-    have h1 := (measurePreserving_comp_perm σ).restrict_preimage (measurableSet_phaseSpace ε N)
-    have e : (fun z : State N => z ∘ σ) ⁻¹' phaseSpace ε N = phaseSpace ε N := by
-      ext z
-      exact comp_perm_mem_phaseSpace σ
-    rwa [e] at h1
-  have hS0int : ∀ i, Integrable (S i 0) μ := fun i => (hsum i).1.congr (hS0 i).symm
-  have hSm : ∀ i, AEStronglyMeasurable (S i 0) μ := fun i => (hS0int i).aestronglyMeasurable
-  have hSint : ∀ i j, Integrable (S i j) μ ∧ ∫ z, S i j z ∂μ = ∫ z, S i 0 z ∂μ := by
-    intro i j
-    obtain ⟨σ, hσ⟩ := hperm i j
-    have h1 : Integrable (fun z => S i 0 (z ∘ σ)) μ :=
-      (hmpσ σ).integrable_comp_of_integrable (hS0int i)
-    refine ⟨h1.congr hσ.symm, ?_⟩
-    rw [integral_congr_ae hσ]
-    conv_rhs => rw [← (hmpσ σ).map_eq]
-    rw [integral_map (hmpσ σ).measurable.aemeasurable]
-    rw [(hmpσ σ).map_eq]
-    exact hSm i
-  -- the change along the motion
   have hFz : ∀ᵐ z ∂μ, Integrable (fun r => F r z) (volume.restrict (Ioc 0 t)) :=
     hFint.prod_left_ae
+  set J : State N → ℝ := fun z => ∑ r ∈ (finite_allContactTimes ε z 0 t).toFinset,
+    (φ (firstStates h (trajectory ε r z)) - φ (firstStates h (incomingState ε r z))) with hJ
   have hae : (fun z => Φ (trajectory ε t z) * f₀ z - Φ z * f₀ z)
-      =ᵐ[μ] fun z => (∫ r in Ioc 0 t, F r z) + ∑ i, ∑ j, S i j z := by
-    have honly : ∀ᵐ z ∂μ, z ∈ regularSet ε N → ∀ i j : Fin N,
-        ∀ r ∈ contactTimes ε i j z ∩ Ioi 0, ∀ a b : Fin N,
-        InContact ε (fun k => (trajectory ε r z k).1) a b → a = i ∧ b = j ∨ a = j ∧ b = i :=
-      ae_restrict_of_ae (ae_contact_only hε)
-    filter_upwards [hreg, honly] with z hz hone
+      =ᵐ[μ] fun z => (∫ r in Ioc 0 t, F r z) + f₀ z * J z := by
+    filter_upwards [hreg] with z hz
     have h1 := sub_eq_integral_add_sum_collisions hε hz hΦ1 ht
-    have h2 := sum_jumps hε h hz (hone hz) hinv t
     have h3 : ∫ r in (0 : ℝ)..t, freeDerivative Φ (trajectory ε r z)
         = ∫ r in Ioc 0 t, freeDerivative φ (firstStates h (trajectory ε r z)) := by
       rw [intervalIntegral.integral_of_le ht]
       exact integral_congr_ae (Eventually.of_forall fun r =>
         freeDerivative_firstStates h hφ _)
-    rw [← sub_mul, h1, h3, add_mul, ← integral_mul_const]
-    congr 1
-    simp only [hΦ]
-    rw [h2, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_mul]
-    exact Finset.sum_congr rfl fun j _ => mul_comm _ _
+    rw [← sub_mul, h1, h3, add_mul, ← integral_mul_const, mul_comm (f₀ z)]
   have hfreeint : Integrable (fun z => ∫ r in Ioc 0 t, F r z) μ := hFint.integral_prod_right
-  have hsumint : Integrable (fun z => ∑ i, ∑ j, S i j z) μ :=
-    integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => (hSint i j).1
-  rw [integral_congr_ae hae, integral_add hfreeint hsumint, hfree, integral_finsetSum _
-    fun i _ => integrable_finsetSum _ fun j _ => (hSint i j).1]
-  congr 1
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [integral_finsetSum _ fun j _ => (hSint i j).1,
-    Finset.sum_congr rfl fun j _ => (hSint i j).2, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul, Nat.cast_add, Nat.cast_one, mul_assoc]
-  congr 1
-  -- the collision term
-  rw [integral_congr_ae (hS0 i), (hsum i).2, integral_prod _ (hGint i),
-    intervalIntegral.integral_of_le ht, ← integral_const_mul]
-  refine integral_congr_ae ((hGint i).prod_right_ae.mono fun r hr => ?_)
-  have hl : first h i = Fin.cast h' (Fin.castAdd m i.castSucc) := Fin.ext rfl
-  have hGr : Measurable fun y => G i (r, y) := (hGm i).comp measurable_prodMk_left
-  change ∫ y, G i (r, y) ∂contactMeasure ε k (first h i) = _
-  rw [hl] at hr ⊢
-  rw [hk, integral_contactMeasure_added h' i hGr (hk ▸ hr)]
-  unfold collisionTerm
-  congr 1
-  refine integral_congr_ae (Eventually.of_forall fun a => ?_)
-  refine integral_congr_ae (Eventually.of_forall fun v => ?_)
-  refine integral_congr_ae (Eventually.of_forall fun n => ?_)
-  dsimp only
-  rw [boundaryMarginal, marginal, ← integral_const_mul]
-  refine integral_congr_ae (Eventually.of_forall fun b => ?_)
-  dsimp only
-  set y := joinStates h' (addSphere ε a i v n) b with hy
-  by_cases hD : y ∈ phaseSpace ε N
-  swap
-  · rw [indicator_of_notMem hD, indicator_of_notMem hD, mul_zero, mul_zero]
-  rw [indicator_of_mem hD, indicator_of_mem hD]
-  -- the values of the test function before and after the collision
-  have hyf : ∀ c : Fin s, y (first h c) = a c := by
-    intro c
-    have e : first h c = Fin.cast h' (Fin.castAdd m c.castSucc) := Fin.ext rfl
-    rw [hy, e, joinStates_first, addSphere, Fin.snoc_castSucc]
-  have hyk : y k = ((a i).1 + ε • n, v) := by
-    rw [hy, hk, joinStates_first, addSphere, Fin.snoc_last]
-  have hΦy : Φ y = φ a := congrArg φ (funext hyf)
-  have hΦc : Φ (collidePair ε k (first h i) y) = φ (afterAdded a i v n) := by
-    refine congrArg φ (funext fun c => ?_)
-    have hck : first h c ≠ k := (hkl c).symm
-    have hn : ε⁻¹ • ((y k).1 - (y (first h i)).1) = n := by
-      rw [hyk, hyf, add_sub_cancel_left, inv_smul_smul₀ hε.ne']
-    have hcol : (collide n v (a i).2).2 = (a i).2 + ((v - (a i).2) ⬝ᵥ n) • n := rfl
-    change collidePair ε k (first h i) y (first h c) = afterAdded a i v n c
-    unfold collidePair afterAdded
-    rw [hn, ite_eq_right hck]
-    by_cases hci : c = i
-    · subst hci
-      rw [Function.update_self, ite_eq_left rfl, hyk, hyf, hcol]
-    · rw [Function.update_of_ne hci, ite_eq_right ((first_injective h).ne hci), hyf]
-  have hGy : G i (r, y) = (φ (afterAdded a i v n) - φ a) * f₀ (backState ε r y) := by
-    simp only [hG, hg, hΦc, hΦy]
-  rw [hGy, mul_assoc]
+  rw [integral_congr_ae hae, integral_add hfreeint hjumps.1, hfree, hjumps.2]
 
 /-- A test function of one sphere does not change in collisions among it. -/
 theorem isCollisionInvariantTest_one (ε : ℝ) (φ : State 1 → ℝ) : IsCollisionInvariantTest ε φ := by
@@ -765,5 +798,131 @@ theorem bbgky_one (hε : 0 < ε) (h : 1 + (m + 1) = N) (h' : 1 + 1 + m = N)
     rw [Subsingleton.elim i 0]
     exact hcoll) hφ hsupp (isCollisionInvariantTest_one ε φ)
   rwa [Fin.sum_univ_one] at h1
+
+/-! ## Duhamel's formula -/
+
+/-- The change of a function against free flight comes from the collisions alone. -/
+private theorem sub_freeFlight_eq_sum (hε : 0 < ε) (hz : z ∈ regularSet ε N) (Φ : State N → ℝ)
+    (ht : 0 ≤ t) :
+    Φ (trajectory ε t z) - Φ (freeFlight t z)
+      = ∑ r ∈ (finite_allContactTimes ε z 0 t).toFinset,
+        (Φ (freeFlight (t - r) (trajectory ε r z))
+          - Φ (freeFlight (t - r) (incomingState ε r z))) := by
+  obtain ⟨-, x, v, hf⟩ := exists_follows_of_mem hz
+  have hw := fun s => hf.motion.exists_incoming s
+  choose w hw using hw
+  have htr : ∀ s, trajectory ε s z = stateOf (x s) (v s) := trajectory_eq hz hf
+  have hin : ∀ s, incomingState ε s z = stateOf (x s) (w s) := fun s =>
+    incomingState_eq hz hf (hw s)
+  set F : ℝ → ℝ := fun r => Φ (freeFlight (t - r) (stateOf (x r) (v r))) with hF
+  -- a free piece of the motion does not change `F`
+  have hconst : ∀ (r q : ℝ) (u : Fin N → Space3), v q = u → x q = x r + (q - r) • u →
+      F q = Φ (freeFlight (t - r) (stateOf (x r) u)) := by
+    intro r q u hv hx
+    refine congrArg Φ (funext fun i => Prod.ext ?_ ?_)
+    · change x q i + (t - q) • v q i = x r i + (t - r) • u i
+      rw [hv, hx, Pi.add_apply, Pi.smul_apply]
+      module
+    · change v q i = u i
+      rw [hv]
+  have hright : ∀ r, ∀ᶠ q in 𝓝[≥] r, F q = F r := by
+    intro r
+    refine (hf.motion.eventually_ge r).mono fun q hq => ?_
+    exact hconst r q (v r) hq.1 hq.2
+  have hD : ∀ r, HasDerivWithinAt F 0 (Ici r) r := fun r =>
+    (hasDerivWithinAt_const r (Ici r) (F r)).congr_of_eventuallyEq (hright r) rfl
+  have hl : ∀ r, Tendsto F (𝓝[<] r) (𝓝 (Φ (freeFlight (t - r) (stateOf (x r) (w r))))) := by
+    intro r
+    refine tendsto_const_nhds.congr' ((hw r).mono fun q hq => ?_)
+    exact (hconst r q (w r) hq.1 hq.2).symm
+  have key := sub_eq_integral_add_sum_jumps (F := F)
+    (Fl := fun r => Φ (freeFlight (t - r) (stateOf (x r) (w r))))
+    (D := fun _ => 0) (a := 0) (b := t)
+    (S := (finite_allContactTimes ε z 0 t).toFinset) ht
+    (fun s hs => ((finite_allContactTimes ε z 0 t).mem_toFinset.1 hs).2)
+    (fun s _ => hD s) (fun s _ => hl s) (fun s hs hns => ?_) intervalIntegrable_const
+    (hD t).continuousWithinAt
+  · have h0 : F 0 = Φ (freeFlight t z) := by
+      simp only [hF, sub_zero, hf.init]
+    have h1 : F t = Φ (trajectory ε t z) := by
+      refine congrArg Φ (funext fun i => Prod.ext ?_ ?_)
+      · change x t i + (t - t) • v t i = (trajectory ε t z i).1
+        rw [sub_self, zero_smul, add_zero, htr]
+        rfl
+      · change v t i = (trajectory ε t z i).2
+        rw [htr]
+        rfl
+    rw [h1, h0, intervalIntegral.integral_zero, zero_add] at key
+    simpa only [htr, hin] using key
+  · have hno : ∀ i j, ¬InContact ε (x s) i j := by
+      intro i j hc
+      exact hns ((finite_allContactTimes ε z 0 t).mem_toFinset.2
+        ⟨⟨i, j, (mem_contactTimes_iff hz hf).2 hc⟩, hs⟩)
+    have hv : v s = w s := by
+      rw [hf.motion.velocity_eq_afterCollisions hε (hw s) (hf.binary s)]
+      funext i
+      unfold afterCollisions
+      exact ite_eq_right (not_exists.2 (hno i))
+    simp only [hF, hv]
+
+/-- **Duhamel's formula** for the first equation: the density of one sphere is that of free
+flight, plus the collisions up to the time `t`, each followed by free flight. -/
+theorem bbgky_one_duhamel (hε : 0 < ε) (h : 1 + (m + 1) = N) (h' : 1 + 1 + m = N)
+    (hfm : Measurable f₀) (hf : IntegrableOn f₀ (phaseSpace ε N))
+    (hsym : ∀ (σ : Equiv.Perm (Fin N)) z, f₀ (z ∘ σ) = f₀ z) (ht : 0 ≤ t)
+    (hcoll : Integrable (fun p : ℝ × State N => f₀ (backState ε p.1 p.2))
+      ((volume.restrict (Ioc 0 t)).prod (contactMeasure ε
+        (Fin.cast h' (Fin.castAdd m (Fin.last 1))) (Fin.cast h' (Fin.castAdd m 0)))))
+    {φ : State 1 → ℝ} (hφ : Measurable φ) {C : ℝ} (hC : ∀ a, |φ a| ≤ C) :
+    (∫ a, φ a * marginal ε h (density ε f₀ t) a)
+        - ∫ a, φ (freeFlight t a) * marginal ε h f₀ a
+      = (m + 1) * ε ^ 2 * ∫ r in (0 : ℝ)..t,
+          collisionTerm ε 0 (boundaryMarginal ε h' f₀ r) (fun a => φ (freeFlight (t - r) a)) := by
+  set μ := volume.restrict (phaseSpace ε N) with hμ
+  have hφt : Measurable fun a : State 1 => φ (freeFlight t a) :=
+    hφ.comp (Measurable.comp (g := fun p : ℝ × State 1 => freeFlight p.1 p.2)
+      (f := fun a => (t, a)) measurable_freeFlight measurable_prodMk_left)
+  have hjumps := integral_mul_sum_jumps (s := 1) hε h h' hfm hsym ht
+    (fun i => by
+      rw [Subsingleton.elim i 0]
+      exact hcoll)
+    (ψ := fun r a => φ (freeFlight (t - r) a))
+    (hφ.comp (Measurable.comp (g := fun p : ℝ × State 1 => freeFlight p.1 p.2)
+      (f := fun p : ℝ × State 1 => (t - p.1, p.2)) measurable_freeFlight
+      ((measurable_fst.const_sub t).prodMk measurable_snd))) (C := C) (fun _ _ => hC _)
+    (fun _ => isCollisionInvariantTest_one ε _)
+  rw [Fin.sum_univ_one] at hjumps
+  have h1 : ∫ a, φ a * marginal ε h (density ε f₀ t) a
+      = ∫ z, φ (firstStates h (trajectory ε t z)) * f₀ z ∂μ := by
+    rw [integral_mul_marginal h (integrableOn_density hε t hf) hφ hC,
+      integral_mul_density hε t (F := fun z => φ (firstStates h z))
+        (hφ.comp (measurable_firstStates h)) hfm]
+    refine integral_congr_ae ?_
+    rw [EventuallyEq, ae_restrict_iff' (measurableSet_phaseSpace ε N)]
+    refine (ae_flow_eq_trajectory (N := N) hε t).mono fun z hz hD => ?_
+    rw [hz hD]
+  have h2 : ∫ a, φ (freeFlight t a) * marginal ε h f₀ a
+      = ∫ z, φ (firstStates h (freeFlight t z)) * f₀ z ∂μ :=
+    integral_mul_marginal h hf hφt fun _ => hC _
+  have hreg : ∀ᵐ z ∂μ, z ∈ regularSet ε N := by
+    rw [hμ, ae_restrict_iff' (measurableSet_phaseSpace ε N)]
+    exact ae_mem_regularSet hε
+  have hm1 : Integrable (fun z => φ (firstStates h (trajectory ε t z)) * f₀ z) μ :=
+    hf.bdd_mul (c := C) (hφ.comp ((measurable_firstStates h).comp (Measurable.comp
+      (g := fun p : ℝ × State N => trajectory ε p.1 p.2) (f := fun z => (t, z))
+      (measurable_trajectory ε) measurable_prodMk_left))).aestronglyMeasurable
+      (Eventually.of_forall fun _ => hC _)
+  have hm2 : Integrable (fun z => φ (firstStates h (freeFlight t z)) * f₀ z) μ :=
+    hf.bdd_mul (c := C) (hφ.comp ((measurable_firstStates h).comp (Measurable.comp
+      (g := fun p : ℝ × State N => freeFlight p.1 p.2) (f := fun z => (t, z))
+      measurable_freeFlight measurable_prodMk_left))).aestronglyMeasurable
+      (Eventually.of_forall fun _ => hC _)
+  rw [h1, h2, ← integral_sub hm1 hm2, ← hjumps.2]
+  refine integral_congr_ae (hreg.mono fun z hz => ?_)
+  have h3 := sub_freeFlight_eq_sum hε hz (fun z => φ (firstStates h z)) ht
+  dsimp only
+  rw [← sub_mul, mul_comm, show φ (firstStates h (trajectory ε t z))
+    - φ (firstStates h (freeFlight t z)) = _ from h3]
+  rfl
 
 end PhysicsMath.StatisticalMechanics.HardSpheres
