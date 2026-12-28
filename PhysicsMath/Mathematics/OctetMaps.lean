@@ -47,7 +47,8 @@ def IsAdjointEquivariant (L : sl₃ →ₗ[ℂ] sl₃ →ₗ[ℂ] sl₃) : Prop 
 
 /-- The traceless part of a matrix. -/
 noncomputable def tracelessPart : M₃ →ₗ[ℂ] sl₃ :=
-  (LinearMap.id - (3 : ℂ)⁻¹ • (traceLinearMap (Fin 3) ℂ ℂ).smulRight (1 : M₃)).codRestrict _ fun X => by
+  (LinearMap.id - (3 : ℂ)⁻¹ • (traceLinearMap (Fin 3) ℂ ℂ).smulRight (1 : M₃)).codRestrict _
+    fun X => by
     simp [mem_tracelessMatrices, trace_sub, trace_smul]
     ring
 
@@ -258,9 +259,11 @@ private theorem eq_sum_basis {X : M₃} (hX : trace X = 0) :
   fin_cases i <;> fin_cases j <;> simp [h1, sub_eq_add_neg, add_comm]
 
 private theorem eq_zero_of_forall_basis {f : M₃ →ₗ[ℂ] M₃} (h01 : f (single 0 1 (1 : ℂ)) = 0)
-    (h02 : f (single 0 2 (1 : ℂ)) = 0) (h10 : f (single 1 0 (1 : ℂ)) = 0) (h12 : f (single 1 2 (1 : ℂ)) = 0)
+    (h02 : f (single 0 2 (1 : ℂ)) = 0) (h10 : f (single 1 0 (1 : ℂ)) = 0)
+    (h12 : f (single 1 2 (1 : ℂ)) = 0)
     (h20 : f (single 2 0 (1 : ℂ)) = 0) (h21 : f (single 2 1 (1 : ℂ)) = 0)
-    (ha : f (single 0 0 (1 : ℂ) - single 1 1 (1 : ℂ)) = 0) (hb : f (single 1 1 (1 : ℂ) - single 2 2 (1 : ℂ)) = 0)
+    (ha : f (single 0 0 (1 : ℂ) - single 1 1 (1 : ℂ)) = 0)
+    (hb : f (single 1 1 (1 : ℂ) - single 2 2 (1 : ℂ)) = 0)
     {X : M₃} (hX : trace X = 0) : f X = 0 := by
   rw [eq_sum_basis hX]
   simp only [map_add, map_smul, h01, h02, h10, h12, h20, h21, ha, hb, smul_zero, add_zero]
@@ -357,12 +360,14 @@ private theorem exists_apply_single_eq {Φ : M₃ →ₗ[ℂ] M₃ →ₗ[ℂ] M
     fin_cases i <;> fin_cases j <;> first
       | exact absurd rfl hij
       | exact hw _ _ _ _ (by norm_num [Pi.single_apply, Fin.ext_iff, List.mem_cons])
-  have z21 : ∀ i j : Fin 3, ¬(i = 0 ∧ j = 1) → Φ (single 0 2 (1 : ℂ)) (single 2 1 (1 : ℂ)) i j = 0 := by
+  have z21 : ∀ i j : Fin 3, ¬(i = 0 ∧ j = 1) →
+      Φ (single 0 2 (1 : ℂ)) (single 2 1 (1 : ℂ)) i j = 0 := by
     intro i j hij
     fin_cases i <;> fin_cases j <;> first
       | exact absurd ⟨rfl, rfl⟩ hij
       | exact hw _ _ _ _ (by norm_num [Pi.single_apply, Fin.ext_iff, List.mem_cons])
-  have z10 : ∀ i j : Fin 3, ¬(i = 1 ∧ j = 2) → Φ (single 0 2 (1 : ℂ)) (single 1 0 (1 : ℂ)) i j = 0 := by
+  have z10 : ∀ i j : Fin 3, ¬(i = 1 ∧ j = 2) →
+      Φ (single 0 2 (1 : ℂ)) (single 1 0 (1 : ℂ)) i j = 0 := by
     intro i j hij
     fin_cases i <;> fin_cases j <;> first
       | exact absurd ⟨rfl, rfl⟩ hij
@@ -415,11 +420,13 @@ private theorem exists_apply_single_eq {Φ : M₃ →ₗ[ℂ] M₃ →ₗ[ℂ] M
     have e0 : single a b (1 : ℂ) * single 0 2 (1 : ℂ) - single 0 2 (1 : ℂ) * single a b 1 = 0 := by
       rw [single_mul_single_of_ne (h := hb), single_mul_single_of_ne (h := ha.symm), sub_zero]
     rwa [e0, map_zero, LinearMap.zero_apply, zero_add] at h
-  have ma : Φ (single 0 2 (1 : ℂ)) (single 0 0 (1 : ℂ) - single 1 1 (1 : ℂ)) = e • single 0 2 (1 : ℂ) := by
+  have ma : Φ (single 0 2 (1 : ℂ)) (single 0 0 (1 : ℂ) - single 1 1 (1 : ℂ))
+      = e • single 0 2 (1 : ℂ) := by
     have h := hraise 0 1 (by decide) (by decide) (by decide) (single 1 0 (1 : ℂ))
     rw [m10] at h
     simpa using h
-  have mb : Φ (single 0 2 (1 : ℂ)) (single 1 1 (1 : ℂ) - single 2 2 (1 : ℂ)) = -c • single 0 2 (1 : ℂ) := by
+  have mb : Φ (single 0 2 (1 : ℂ)) (single 1 1 (1 : ℂ) - single 2 2 (1 : ℂ))
+      = -c • single 0 2 (1 : ℂ) := by
     have h := hraise 1 2 (by decide) (by decide) (by decide) (single 2 1 (1 : ℂ))
     rw [m21] at h
     simpa using h
@@ -460,7 +467,8 @@ private theorem exists_apply_single_eq {Φ : M₃ →ₗ[ℂ] M₃ →ₗ[ℂ] M
     simp only [z01, z02, z12, m21, m10, m20, ma, mb]
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_sub, Matrix.sub_mul, trace_single_eq_of_ne, trace_single_eq_same, hp', hq'] <;> ring
+      simp [Matrix.mul_sub, Matrix.sub_mul, trace_single_eq_of_ne, trace_single_eq_same,
+        hp', hq'] <;> ring
 
 /-- **There are exactly two equivariant couplings of two octets to an octet**: every bilinear map
 of the traceless matrices that commutes with `SU(3)` is a combination of the commutator and of the

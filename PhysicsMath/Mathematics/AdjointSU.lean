@@ -119,7 +119,8 @@ private theorem eq_of_forall_isTorus {x y u v : α} (hxy : x ≠ y)
     have hx : m x = 0 :=
       (mul_eq_zero.1 h1).resolve_left (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
     have hy := (hc' y x).trans hx
-    simp only [hm, Pi.sub_apply, Pi.single_apply, ite_true, ite_eq_right hxy, ite_eq_right hxy.symm] at hx hy
+    simp only [hm, Pi.sub_apply, Pi.single_apply, ite_true, ite_eq_right hxy,
+      ite_eq_right hxy.symm] at hx hy
     refine hne ⟨?_, ?_⟩
     · by_contra h3
       rw [ite_eq_right (Ne.symm h3)] at hx
