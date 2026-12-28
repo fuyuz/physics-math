@@ -168,6 +168,96 @@ theorem state_at_contact (hε : 0 < ε) {m k : ℕ} (hδ : 0 < δ)
       exact (congrArg Prod.snd (congrFun hw l)).symm) hr
   exact h2.1
 
+/-- A collision during the step `k` is the one that free flight from the state after `k` steps
+predicts. -/
+private theorem contact_in_step (hε : 0 < ε) (hij : i ≠ j) {m k : ℕ} (hδ : 0 < δ)
+    (hz : z ∈ regularSet ε N) (hf : Follows ε z x v) (hgood : z ∈ goodSteps ε m δ (k + 1))
+    (hwk : (stepFlow ε m δ)^[k] z = w) {s : ℝ}
+    (hs' : s ∈ contactTimes ε i j z ∩ Ioc (k * δ) ((k + 1 : ℕ) * δ)) :
+    (s - k * δ = hitTime ε ((w i).1 - (w j).1) ((w i).2 - (w j).2))
+      ∧ Hits ε ((w i).1 - (w j).1) ((w i).2 - (w j).2) ∧ closePairs ε m δ w i j = true
+      ∧ incomingState ε s z
+        = stateOf (fun l => (matchedFlow ε (closePairs ε m δ w) (s - k * δ) w l).1)
+            (matchedIn ε (closePairs ε m δ w) (s - k * δ) w) := by
+  have hm0 : (0 : ℝ) ≤ m := m.cast_nonneg
+  obtain ⟨hw, hxr⟩ := state_at_contact hε hδ hz hf hgood
+  rw [hwk] at hw hxr
+  set G := closePairs ε m δ w with hGdef
+  have hgw : w ∈ goodStep ε m δ := hwk ▸ hgood k k.lt_succ_self
+  have hsep : w ∈ separated ε N := hgw.1.1
+  have hG : IsMatching G := hgw.1.2.2
+  have hsucc : ((k + 1 : ℕ) : ℝ) * δ = k * δ + δ := by push_cast; ring
+  obtain ⟨hs, hs1, hs2⟩ := hs'
+  set r := s - k * δ with hr
+  have hr0 : 0 < r := sub_pos.2 hs1
+  have hrδ : r ≤ δ := by
+    rw [hsucc] at hs2
+    linarith
+  have hsr : s = k * δ + r := by rw [hr]; ring
+  have hc := (mem_contactTimes_iff hz hf).1 hs
+  rw [hsr, hxr r ⟨hr0.le, hrδ⟩] at hc
+  have hGij : G i j = true := by
+    by_contra hno
+    exact (apart_of_not_close hε hm0 hgw.1 hij (Bool.eq_false_iff.2 hno)
+      ⟨hr0.le, hrδ⟩).ne' hc.2
+  have h1 := hG.matchedFlow_eq (ε := ε) (t := r) (z := w) hGij
+  have h2 : (billiard ε r (w i - w j)).1 ⬝ᵥ (billiard ε r (w i - w j)).1 = ε ^ 2 := by
+    rw [← pairState_fst_sub, ← radiusSq_eq_dotProduct_self, ← h1.1, ← h1.2]
+    exact hc.2
+  have h3 : ε ^ 2 < (w i - w j).1 ⬝ᵥ (w i - w j).1 := by
+    rw [← radiusSq_eq_dotProduct_self]
+    exact hsep i j hij
+  obtain ⟨hhit, htime⟩ := billiard_contact hε h3 hr0.le h2
+  refine ⟨htime, hhit, hGij, ?_⟩
+  -- the velocities with which the spheres arrive
+  have hin : IsIncomingVelocity x v s (matchedIn ε G r w) := by
+    have hlt : Tendsto (fun q => q - k * δ) (𝓝[<] s) (𝓝[<] r) := by
+      refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_
+        (eventually_mem_nhdsWithin.mono fun q (hq : q < s) =>
+          show q - k * δ < r by rw [hr]; linarith)
+      have := (by fun_prop : Continuous fun q : ℝ => q - k * δ).tendsto s
+      exact this.mono_left nhdsWithin_le_nhds
+    have hpos : ∀ᶠ q in 𝓝[<] s, k * δ < q :=
+      mem_of_superset (Ioo_mem_nhdsLT hs1) fun q hq => hq.1
+    have hbefore : ∀ᶠ q in 𝓝[<] r, ∀ l, (matchedFlow ε G q w l).2 = matchedIn ε G r w l
+        ∧ (matchedFlow ε G q w l).1
+          = (matchedFlow ε G r w l).1 + (q - r) • matchedIn ε G r w l :=
+      eventually_all.2 fun l => matchedFlow_before ε G r w l
+    obtain ⟨u, hu⟩ := hf.motion.exists_incoming s
+    have : u = matchedIn ε G r w := by
+      obtain ⟨q, ⟨⟨hqu, hqm⟩, hqk⟩, hqs⟩ := (((hu.and (hlt.eventually hbefore)).and
+        hpos).and (eventually_mem_nhdsWithin (s := Iio s))).exists
+      have hqs' : q < s := hqs
+      set q' := q - k * δ with hq'
+      have hq0 : 0 < q' := sub_pos.2 hqk
+      have hqr : q' < r := by rw [hq', hr]; linarith
+      -- two times of free flight determine the velocity
+      have hfree : ∀ᶠ p in 𝓝[≥] q, p < s :=
+        mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hqs')
+      have hqsum : q = k * δ + q' := by rw [hq']; ring
+      have e1 : v q = fun l => (matchedFlow ε G q' w l).2 := by
+        have hgw' := isHardSphereMotion_step hε hm0 hgw.1
+        have hw0 : matchedFlow ε G 0 w = w :=
+          matchedFlow_zero (admissible_of_separated hsep)
+        have h2 := hgw'.1.unique ((hf.motion.shift (k * δ)).isGlobalMotion δ) hε hgw'.2.1
+          (funext fun l => by
+            rw [hw0, add_zero]
+            exact (congrArg Prod.fst (congrFun hw l)).symm)
+          (funext fun l => by
+            rw [hw0, add_zero]
+            exact (congrArg Prod.snd (congrFun hw l)).symm)
+          (t := q') ⟨hq0.le, (hqr.trans_le hrδ).le⟩
+        rw [hqsum]
+        exact h2.2
+      rw [← hqu.1, e1]
+      exact funext fun l => (hqm l).1
+    exact this ▸ hu
+  rw [incomingState_eq hz hf hin]
+  have : x s = fun l => (matchedFlow ε G r w l).1 := by
+    rw [hsr]
+    exact hxr r ⟨hr0.le, hrδ⟩
+  rw [this]
+
 /-- **The collisions of one step** are bounded by the flux of free flight and by the rare
 states. -/
 theorem tsum_step_le (hε : 0 < ε) (hij : i ≠ j) {m k : ℕ} (hδ : 0 < δ)
@@ -180,7 +270,6 @@ theorem tsum_step_le (hε : 0 < ε) (hij : i ≠ j) {m k : ℕ} (hδ : 0 < δ)
       ≤ stepBound ε δ L' h i j E ((stepFlow ε m δ)^[k] z) := by
   have hm0 : (0 : ℝ) ≤ m := m.cast_nonneg
   obtain ⟨-, x, v, hf⟩ := exists_follows_of_mem hz
-  obtain ⟨hw, hxr⟩ := state_at_contact hε hδ hz hf hgood
   set w := (stepFlow ε m δ)^[k] z with hwdef
   set G := closePairs ε m δ w with hGdef
   have hgw : w ∈ goodStep ε m δ := hgood k k.lt_succ_self
@@ -188,81 +277,8 @@ theorem tsum_step_le (hε : 0 < ε) (hij : i ≠ j) {m k : ℕ} (hδ : 0 < δ)
   have hG : IsMatching G := hgw.1.2.2
   have hsucc : ((k + 1 : ℕ) : ℝ) * δ = k * δ + δ := by push_cast; ring
   -- what happens at a time of contact of the step
-  have key : ∀ s ∈ contactTimes ε i j z ∩ Ioc (k * δ) ((k + 1 : ℕ) * δ),
-      (s - k * δ = hitTime ε ((w i).1 - (w j).1) ((w i).2 - (w j).2))
-        ∧ Hits ε ((w i).1 - (w j).1) ((w i).2 - (w j).2) ∧ G i j = true
-        ∧ incomingState ε s z = stateOf (fun l => (matchedFlow ε G (s - k * δ) w l).1)
-            (matchedIn ε G (s - k * δ) w) := by
-    rintro s ⟨hs, hs1, hs2⟩
-    set r := s - k * δ with hr
-    have hr0 : 0 < r := sub_pos.2 hs1
-    have hrδ : r ≤ δ := by
-      rw [hsucc] at hs2
-      linarith
-    have hsr : s = k * δ + r := by rw [hr]; ring
-    have hc := (mem_contactTimes_iff hz hf).1 hs
-    rw [hsr, hxr r ⟨hr0.le, hrδ⟩] at hc
-    have hGij : G i j = true := by
-      by_contra hno
-      exact (apart_of_not_close hε hm0 hgw.1 hij (Bool.eq_false_iff.2 hno)
-        ⟨hr0.le, hrδ⟩).ne' hc.2
-    have h1 := hG.matchedFlow_eq (ε := ε) (t := r) (z := w) hGij
-    have h2 : (billiard ε r (w i - w j)).1 ⬝ᵥ (billiard ε r (w i - w j)).1 = ε ^ 2 := by
-      rw [← pairState_fst_sub, ← radiusSq_eq_dotProduct_self, ← h1.1, ← h1.2]
-      exact hc.2
-    have h3 : ε ^ 2 < (w i - w j).1 ⬝ᵥ (w i - w j).1 := by
-      rw [← radiusSq_eq_dotProduct_self]
-      exact hsep i j hij
-    obtain ⟨hhit, htime⟩ := billiard_contact hε h3 hr0.le h2
-    refine ⟨htime, hhit, hGij, ?_⟩
-    -- the velocities with which the spheres arrive
-    have hin : IsIncomingVelocity x v s (matchedIn ε G r w) := by
-      have hlt : Tendsto (fun q => q - k * δ) (𝓝[<] s) (𝓝[<] r) := by
-        refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_
-          (eventually_mem_nhdsWithin.mono fun q (hq : q < s) =>
-            show q - k * δ < r by rw [hr]; linarith)
-        have := (by fun_prop : Continuous fun q : ℝ => q - k * δ).tendsto s
-        exact this.mono_left nhdsWithin_le_nhds
-      have hpos : ∀ᶠ q in 𝓝[<] s, k * δ < q :=
-        mem_of_superset (Ioo_mem_nhdsLT hs1) fun q hq => hq.1
-      have hbefore : ∀ᶠ q in 𝓝[<] r, ∀ l, (matchedFlow ε G q w l).2 = matchedIn ε G r w l
-          ∧ (matchedFlow ε G q w l).1
-            = (matchedFlow ε G r w l).1 + (q - r) • matchedIn ε G r w l :=
-        eventually_all.2 fun l => matchedFlow_before ε G r w l
-      obtain ⟨u, hu⟩ := hf.motion.exists_incoming s
-      have : u = matchedIn ε G r w := by
-        obtain ⟨q, ⟨⟨hqu, hqm⟩, hqk⟩, hqs⟩ := (((hu.and (hlt.eventually hbefore)).and
-          hpos).and (eventually_mem_nhdsWithin (s := Iio s))).exists
-        have hqs' : q < s := hqs
-        set q' := q - k * δ with hq'
-        have hq0 : 0 < q' := sub_pos.2 hqk
-        have hqr : q' < r := by rw [hq', hr]; linarith
-        -- two times of free flight determine the velocity
-        have hfree : ∀ᶠ p in 𝓝[≥] q, p < s :=
-          mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hqs')
-        have hqsum : q = k * δ + q' := by rw [hq']; ring
-        have e1 : v q = fun l => (matchedFlow ε G q' w l).2 := by
-          have hgw' := isHardSphereMotion_step hε hm0 hgw.1
-          have hw0 : matchedFlow ε G 0 w = w :=
-            matchedFlow_zero (admissible_of_separated hsep)
-          have h2 := hgw'.1.unique ((hf.motion.shift (k * δ)).isGlobalMotion δ) hε hgw'.2.1
-            (funext fun l => by
-              rw [hw0, add_zero]
-              exact (congrArg Prod.fst (congrFun hw l)).symm)
-            (funext fun l => by
-              rw [hw0, add_zero]
-              exact (congrArg Prod.snd (congrFun hw l)).symm)
-            (t := q') ⟨hq0.le, (hqr.trans_le hrδ).le⟩
-          rw [hqsum]
-          exact h2.2
-        rw [← hqu.1, e1]
-        exact funext fun l => (hqm l).1
-      exact this ▸ hu
-    rw [incomingState_eq hz hf hin]
-    have : x s = fun l => (matchedFlow ε G r w l).1 := by
-      rw [hsr]
-      exact hxr r ⟨hr0.le, hrδ⟩
-    rw [this]
+  have key := fun s hs => contact_in_step (i := i) (j := j) (s := s) hε hij hδ hz hf hgood
+    hwdef.symm hs
   refine tsum_le_of_subsingleton (f := fun s => E.indicator (1 : State N → ℝ≥0∞)
     (incomingState ε s z)) (fun s hs => ?_) fun s hs s' hs' => ?_
   swap

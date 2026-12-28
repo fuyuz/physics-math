@@ -116,7 +116,8 @@ theorem freeEnergy_sub_le_processWork (hβ : 0 < β) (hq : IsDistribution q) :
     rw [div_le_iff₀ hβ, mul_comm]
     exact key
   rw [sub_div] at key'
-  rw [processWork, ← hr, meanEnergy_jointEnergy, h2, nonequilibriumFreeEnergy, nonequilibriumFreeEnergy]
+  rw [processWork, ← hr, meanEnergy_jointEnergy, h2, nonequilibriumFreeEnergy,
+    nonequilibriumFreeEnergy]
   linarith
 
 /-! ### Measurement and feedback -/

@@ -16,9 +16,8 @@ with compact support,
 `E φ(Y_t) = E φ(Y_0) + ∫₀ᵗ E (𝓛φ)(Y_s) ds`, `𝓛φ = Dφ(b) + ½ ∑ⱼ D²φ(L eⱼ, L eⱼ)`.
 The initial value needs no moments. No stochastic integral is used: the increment `W_{t+h} - W_t` is
 independent of `Y_t`, and Taylor's formula over an interval of length `h` has a remainder `o(h)` in
-the mean. The estimates of one time step, path by path, are in `ItoStep.lean`, and the moments of the noise in
-`ItoNoiseSize.lean`. Pure probability; no
-physical assumption is used.
+the mean. The estimates of one time step, path by path, are in `ItoStep.lean`, and the moments of
+the noise in `ItoNoiseSize.lean`. Pure probability; no physical assumption is used.
 
 Not covered: noise whose strength depends on the state, and Itô's formula path by path.
 

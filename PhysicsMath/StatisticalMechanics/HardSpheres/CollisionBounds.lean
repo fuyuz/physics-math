@@ -140,11 +140,31 @@ private theorem ae_eventually_followable (hε : 0 < ε) (hL : 0 ≤ L) (ht : 0 <
   by_contra hno
   exact hm ⟨hr, hno⟩
 
-/-- **The upper bound** for the number of collisions. -/
-theorem lintegral_count_le (hε : 0 < ε) (hij : i ≠ j) (hL : 0 ≤ L) (ht : 0 < t)
-    (hEm : MeasurableSet E) (hE : E ⊆ boundedStates L) :
-    ∫⁻ z in phaseSpace ε N, collisionCount ε t i j E z
-      ≤ ENNReal.ofReal t * contactMeasureAll ε i j E := by
+/-- The bounds of the steps, added up over `2 ^ m` steps of length `t / 2 ^ m`. -/
+private noncomputable def stepSum (ε t L : ℝ) (i j : Fin N) (E : Set (State N)) (m : ℕ)
+    (z : State N) : ℝ≥0∞ :=
+  ∑ k ∈ Finset.range (2 ^ m), (goodSteps ε m (t / 2 ^ m) k).indicator
+    (fun z => stepBound ε (t / 2 ^ m) L (2 * m * (t / 2 ^ m)) i j E
+      ((stepFlow ε m (t / 2 ^ m))^[k] z)) z
+
+private theorem measurable_stepBound (ε δ L h : ℝ) (i j : Fin N) (hEm : MeasurableSet E) :
+    Measurable (stepBound ε δ L h i j E) :=
+  ((measurable_freeHit ε δ i j (measurable_one.indicator hEm)).add
+    (measurable_one.indicator (measurableSet_twoShells _ _ _))).add
+    (measurable_one.indicator
+      (((measurable_pi_apply i).sub (measurable_pi_apply j)) (measurableSet_grazing ε)))
+
+private theorem measurable_stepSum (ε t L : ℝ) (i j : Fin N) (hEm : MeasurableSet E) (m : ℕ) :
+    Measurable (stepSum ε t L i j E m) :=
+  Finset.measurable_sum _ fun k _ =>
+    ((measurable_stepBound ε _ _ _ i j hEm).comp
+      ((measurable_stepFlow ε m _).iterate k)).indicator (measurableSet_goodSteps _ _ _ _)
+
+/-- For small steps, the number of collisions is at most the sum of the bounds of the steps. -/
+private theorem count_le_liminf_stepSum (hε : 0 < ε) (hij : i ≠ j) (hL : 0 ≤ L) (ht : 0 < t)
+    (hE : E ⊆ boundedStates L) :
+    ∀ᵐ z ∂volume.restrict (phaseSpace ε N), collisionCount ε t i j E z
+      ≤ liminf (fun m => stepSum ε t (L * (1 + t) * (1 + t)) i j E m z) atTop := by
   classical
   set L' : ℝ := L * (1 + t) with hL'
   have hL'0 : 0 ≤ L' := mul_nonneg hL (add_nonneg zero_le_one ht.le)
@@ -152,142 +172,150 @@ theorem lintegral_count_le (hε : 0 < ε) (hij : i ≠ j) (hL : 0 ≤ L) (ht : 0
   set δ : ℕ → ℝ := fun m => t / 2 ^ m with hδ
   have hδ0 : ∀ m, 0 < δ m := fun m => div_pos ht (pow_pos two_pos m)
   set h : ℕ → ℝ := fun m => 2 * m * δ m with hh
-  set B : ℕ → State N → ℝ≥0∞ := fun m => stepBound ε (δ m) L'' (h m) i j E with hB
+  rw [ae_restrict_iff' (measurableSet_phaseSpace ε N)]
+  filter_upwards [ae_mem_regularSet (N := N) hε,
+    ae_eventually_followable (N := N) hε hL'0 ht] with z hreg hfol hD
+  have hz := hreg hD
+  by_cases h0 : collisionCount ε t i j E z = 0
+  · rw [h0]
+    exact zero_le
+  have hr := region_of_count_ne_zero hL hz hE h0
+  refine le_liminf_of_le (h := ?_)
+  have h1 : Tendsto (fun m : ℕ => (m : ℝ) ^ 1 / 2 ^ m) atTop (𝓝 0) :=
+    tendsto_pow_const_div_const_pow_of_one_lt 1 one_lt_two
+  have hsmall : ∀ᶠ m : ℕ in atTop, h m ≤ ε ∧ L' ≤ m := by
+    have h3 := h1.const_mul (2 * t)
+    rw [mul_zero] at h3
+    refine ((h3.eventually_le_const hε).mono fun m hm => le_of_eq_of_le ?_ hm).and
+      (tendsto_natCast_atTop_atTop.eventually_ge_atTop L')
+    simp only [hh, hδ]
+    rw [pow_one]
+    ring
+  filter_upwards [hfol hr, hsmall] with m hm hsm
+  have hsteps : ((2 ^ m : ℕ) : ℝ) * δ m = t := steps_time t m
+  have e : collisionCount ε t i j E z = ∑ k ∈ Finset.range (2 ^ m),
+      ∑' s : ↥(contactTimes ε i j z ∩ Ioc (k * δ m) ((k + 1 : ℕ) * δ m)),
+        E.indicator (1 : State N → ℝ≥0∞) (incomingState ε s z) := by
+    have := tsum_inter_Ioc_steps (contactTimes ε i j z)
+      (fun s => E.indicator (1 : State N → ℝ≥0∞) (incomingState ε s z)) (hδ0 m).le (2 ^ m)
+    rwa [hsteps] at this
+  rw [e]
+  refine Finset.sum_le_sum fun k hk => ?_
+  rw [Finset.mem_range] at hk
+  have hgood : z ∈ goodSteps ε m (δ m) (k + 1) := fun l hl => hm l (by omega)
+  rw [indicator_of_mem (show z ∈ goodSteps ε m (δ m) k from
+    fun l hl => hgood l (hl.trans k.lt_succ_self))]
+  obtain ⟨-, x, v, hfz⟩ := exists_follows_of_mem hz
+  obtain ⟨hw, -⟩ := state_at_contact hε (hδ0 m) hz hfz hgood
+  refine tsum_step_le hε hij (hδ0 m) hz hgood le_rfl hsm.1 fun l => ?_
+  -- the bounds for the state after `k` steps
+  have hz0 : ∀ k, (x 0 k, v 0 k) = z k := fun k => congrFun hfz.init k
+  have hen0 : ∑ k, radiusSq (v 0 k) ≤ L' ^ 2 := by
+    have e : ∀ k, v 0 k = (z k).2 := fun k => congrArg Prod.snd (hz0 k)
+    simp only [e]
+    exact hr.2.2
+  have hkδ : (0 : ℝ) ≤ k * δ m := mul_nonneg k.cast_nonneg (hδ0 m).le
+  have hkt : (k : ℝ) * δ m ≤ t :=
+    (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hk.le) (hδ0 m).le).trans_eq hsteps
+  have hL2 : L' ≤ L'' := le_mul_of_one_le_right hL'0 (le_add_of_nonneg_right ht.le)
+  rw [hw]
+  constructor
+  · change radius (x (k * δ m) l) ≤ L''
+    have h1 := radius_position_le hfz.motion hL'0 hen0 hkδ l
+    rw [sub_zero] at h1
+    have h2 : radius (x (k * δ m) l) ≤ radius (x (k * δ m) l - x 0 l) + radius (x 0 l) := by
+      have h3 := radius_add_le (x (k * δ m) l - x 0 l) (x 0 l)
+      rwa [sub_add_cancel] at h3
+    have h4 : radius (x 0 l) ≤ L' := by
+      have e : x 0 l = (z l).1 := congrArg Prod.fst (hz0 l)
+      rw [e]
+      exact hr.2.1 l
+    have h5 := mul_le_mul_of_nonneg_left hkt hL'0
+    linarith
+  · change radius (v (k * δ m) l) ≤ L''
+    refine le_trans (radius_le_of_energy hL'0 ?_ l) hL2
+    rw [hfz.motion.sum_radiusSq_velocity]
+    exact hen0
+
+/-- The integral of the sum of the bounds of the steps is the flux up to a term that vanishes
+with the step length. -/
+private theorem lintegral_stepSum_le (hε : 0 < ε) (hij : i ≠ j) (ht : 0 < t)
+    (hEm : MeasurableSet E) (L : ℝ) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ᶠ m : ℕ in atTop, ∫⁻ z in phaseSpace ε N, stepSum ε t L i j E m z
+      ≤ ENNReal.ofReal t * contactMeasureAll ε i j E
+        + C * ENNReal.ofReal (4 * t ^ 2 * ((m : ℝ) ^ 2 / 2 ^ m)) := by
+  set δ : ℕ → ℝ := fun m => t / 2 ^ m with hδ
+  have hδ0 : ∀ m, 0 < δ m := fun m => div_pos ht (pow_pos two_pos m)
+  set h : ℕ → ℝ := fun m => 2 * m * δ m with hh
+  set B : ℕ → State N → ℝ≥0∞ := fun m => stepBound ε (δ m) L (h m) i j E with hB
   have hg : Measurable (E.indicator (1 : State N → ℝ≥0∞)) := measurable_one.indicator hEm
   have hGm : MeasurableSet (grazingPair (N := N) ε i j) :=
     ((measurable_pi_apply i).sub (measurable_pi_apply j)) (measurableSet_grazing ε)
-  have hBm : ∀ m, Measurable (B m) := fun m =>
-    ((measurable_freeHit ε (δ m) i j hg).add
-      (measurable_one.indicator (measurableSet_twoShells _ _ _))).add
-      (measurable_one.indicator hGm)
-  set F : ℕ → State N → ℝ≥0∞ := fun m z => ∑ k ∈ Finset.range (2 ^ m),
-    (goodSteps ε m (δ m) k).indicator (fun z => B m ((stepFlow ε m (δ m))^[k] z)) z with hF
-  have hFm : ∀ m, Measurable (F m) := fun m => Finset.measurable_sum _ fun k _ =>
-    ((hBm m).comp ((measurable_stepFlow ε m (δ m)).iterate k)).indicator
-      (measurableSet_goodSteps _ _ _ _)
-  -- the count is bounded by the steps
-  have hle : ∀ᵐ z ∂volume.restrict (phaseSpace ε N),
-      collisionCount ε t i j E z ≤ liminf (fun m => F m z) atTop := by
-    rw [ae_restrict_iff' (measurableSet_phaseSpace ε N)]
-    filter_upwards [ae_mem_regularSet (N := N) hε,
-      ae_eventually_followable (N := N) hε hL'0 ht] with z hreg hfol hD
-    have hz := hreg hD
-    by_cases h0 : collisionCount ε t i j E z = 0
-    · rw [h0]
-      exact zero_le
-    have hr := region_of_count_ne_zero hL hz hE h0
-    refine le_liminf_of_le (h := ?_)
-    have h1 : Tendsto (fun m : ℕ => (m : ℝ) ^ 1 / 2 ^ m) atTop (𝓝 0) :=
-      tendsto_pow_const_div_const_pow_of_one_lt 1 one_lt_two
-    have hsmall : ∀ᶠ m : ℕ in atTop, h m ≤ ε ∧ L' ≤ m := by
-      have h3 := h1.const_mul (2 * t)
-      rw [mul_zero] at h3
-      refine ((h3.eventually_le_const hε).mono fun m hm => le_of_eq_of_le ?_ hm).and
-        (tendsto_natCast_atTop_atTop.eventually_ge_atTop L')
-      simp only [hh, hδ]
-      rw [pow_one]
-      ring
-    filter_upwards [hfol hr, hsmall] with m hm hsm
-    have hsteps : ((2 ^ m : ℕ) : ℝ) * δ m = t := steps_time t m
-    have e : collisionCount ε t i j E z = ∑ k ∈ Finset.range (2 ^ m),
-        ∑' s : ↥(contactTimes ε i j z ∩ Ioc (k * δ m) ((k + 1 : ℕ) * δ m)),
-          E.indicator (1 : State N → ℝ≥0∞) (incomingState ε s z) := by
-      have := tsum_inter_Ioc_steps (contactTimes ε i j z)
-        (fun s => E.indicator (1 : State N → ℝ≥0∞) (incomingState ε s z)) (hδ0 m).le (2 ^ m)
-      rwa [hsteps] at this
-    rw [e]
-    refine Finset.sum_le_sum fun k hk => ?_
-    rw [Finset.mem_range] at hk
-    have hgood : z ∈ goodSteps ε m (δ m) (k + 1) := fun l hl => hm l (by omega)
-    rw [indicator_of_mem (show z ∈ goodSteps ε m (δ m) k from
-      fun l hl => hgood l (hl.trans k.lt_succ_self))]
-    obtain ⟨-, x, v, hfz⟩ := exists_follows_of_mem hz
-    obtain ⟨hw, -⟩ := state_at_contact hε (hδ0 m) hz hfz hgood
-    refine tsum_step_le hε hij (hδ0 m) hz hgood le_rfl hsm.1 fun l => ?_
-    -- the bounds for the state after `k` steps
-    have hz0 : ∀ k, (x 0 k, v 0 k) = z k := fun k => congrFun hfz.init k
-    have hen0 : ∑ k, radiusSq (v 0 k) ≤ L' ^ 2 := by
-      have e : ∀ k, v 0 k = (z k).2 := fun k => congrArg Prod.snd (hz0 k)
-      simp only [e]
-      exact hr.2.2
-    have hkδ : (0 : ℝ) ≤ k * δ m := mul_nonneg k.cast_nonneg (hδ0 m).le
-    have hkt : (k : ℝ) * δ m ≤ t :=
-      (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hk.le) (hδ0 m).le).trans_eq hsteps
-    have hL2 : L' ≤ L'' := le_mul_of_one_le_right hL'0 (le_add_of_nonneg_right ht.le)
-    rw [hw]
-    constructor
-    · change radius (x (k * δ m) l) ≤ L''
-      have h1 := radius_position_le hfz.motion hL'0 hen0 hkδ l
-      rw [sub_zero] at h1
-      have h2 : radius (x (k * δ m) l) ≤ radius (x (k * δ m) l - x 0 l) + radius (x 0 l) := by
-        have h3 := radius_add_le (x (k * δ m) l - x 0 l) (x 0 l)
-        rwa [sub_add_cancel] at h3
-      have h4 : radius (x 0 l) ≤ L' := by
-        have e : x 0 l = (z l).1 := congrArg Prod.fst (hz0 l)
-        rw [e]
-        exact hr.2.1 l
-      have h5 := mul_le_mul_of_nonneg_left hkt hL'0
-      linarith
-    · change radius (v (k * δ m) l) ≤ L''
-      refine le_trans (radius_le_of_energy hL'0 ?_ l) hL2
-      rw [hfz.motion.sum_radiusSq_velocity]
-      exact hen0
-  obtain ⟨C, hC, hCle⟩ := exists_volume_twoShells_le (N := N) hε L''
-  -- the integral of the bound of the steps
+  have hBm : ∀ m, Measurable (B m) := fun m => measurable_stepBound ε _ _ _ i j hEm
+  obtain ⟨C, hC, hCle⟩ := exists_volume_twoShells_le (N := N) hε L
   set μ := contactMeasureAll ε i j E with hμ
-  have hint : ∀ᶠ m : ℕ in atTop, ∫⁻ z in phaseSpace ε N, F m z
-      ≤ ENNReal.ofReal t * μ + C * ENNReal.ofReal (4 * t ^ 2 * ((m : ℝ) ^ 2 / 2 ^ m)) := by
-    have h1 : Tendsto (fun m : ℕ => (m : ℝ) ^ 1 / 2 ^ m) atTop (𝓝 0) :=
-      tendsto_pow_const_div_const_pow_of_one_lt 1 one_lt_two
-    have h3 := h1.const_mul (2 * t)
-    rw [mul_zero] at h3
-    have hsmall : ∀ᶠ m : ℕ in atTop, h m ≤ min (ε / 2) (1 / 2) := by
-      refine (h3.eventually_le_const (lt_min (half_pos hε) (by norm_num : (0 : ℝ) < 1 / 2))).mono
-        fun m hm => le_of_eq_of_le ?_ hm
-      simp only [hh, hδ]
-      rw [pow_one]
-      ring
-    filter_upwards [hsmall] with m hm
-    have hh0 : 0 ≤ h m := by
-      have := (hδ0 m).le
-      simp only [hh]
-      positivity
-    have hB1 : ∫⁻ w, B m w ≤ ENNReal.ofReal (δ m) * μ + C * ENNReal.ofReal (h m) ^ 2 := by
-      have h1 : ∫⁻ w, freeHit ε (δ m) i j (E.indicator 1) w = ENNReal.ofReal (δ m) * μ := by
-        rw [lintegral_freeHit hε hij.symm hg, lintegral_indicator_one hEm]
-      simp only [hB, stepBound]
-      rw [lintegral_add_right _ (measurable_one.indicator hGm), lintegral_add_left
-        (measurable_freeHit ε (δ m) i j hg), lintegral_indicator_one hGm,
-        lintegral_indicator_one (measurableSet_twoShells _ _ _), h1,
-        volume_grazingPair hε hij.symm, add_zero]
-      exact add_le_add_right
-        (hCle _ hh0 (hm.trans (min_le_left _ _)) (hm.trans (min_le_right _ _))) _
-    have hstep : ∀ k, ∫⁻ z in phaseSpace ε N, (goodSteps ε m (δ m) k).indicator
-        (fun z => B m ((stepFlow ε m (δ m))^[k] z)) z ≤ ∫⁻ w, B m w := by
-      intro k
-      refine (setLIntegral_le_lintegral _ _).trans ?_
-      rw [lintegral_indicator (measurableSet_goodSteps _ _ _ _),
-        ← lintegral_map (hBm m) ((measurable_stepFlow ε m (δ m)).iterate k)]
-      refine lintegral_mono' (Measure.le_iff.2 fun S hS => ?_) le_rfl
-      rw [Measure.map_apply ((measurable_stepFlow ε m (δ m)).iterate k) hS,
-        Measure.restrict_apply ((measurable_stepFlow ε m (δ m)).iterate k hS), inter_comm]
-      exact volume_goodSteps_inter_preimage_le hε m.cast_nonneg (hδ0 m) k hS
-    rw [hF, lintegral_finsetSum _ fun k _ => ?_]
-    swap
-    · exact ((hBm m).comp ((measurable_stepFlow ε m (δ m)).iterate k)).indicator
-        (measurableSet_goodSteps _ _ _ _)
-    refine (Finset.sum_le_sum fun k _ => (hstep k).trans hB1).trans_eq ?_
-    have hsteps : ((2 ^ m : ℕ) : ℝ) * δ m = t := steps_time t m
-    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_add]
-    congr 1
-    · rw [← mul_assoc, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _), hsteps]
-    · rw [← ENNReal.ofReal_pow hh0, mul_left_comm, ← ENNReal.ofReal_natCast,
-        ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
-      congr 2
-      simp only [hh, hδ]
-      push_cast
-      field_simp
-      ring
+  refine ⟨C, hC, ?_⟩
+  have h1 : Tendsto (fun m : ℕ => (m : ℝ) ^ 1 / 2 ^ m) atTop (𝓝 0) :=
+    tendsto_pow_const_div_const_pow_of_one_lt 1 one_lt_two
+  have h3 := h1.const_mul (2 * t)
+  rw [mul_zero] at h3
+  have hsmall : ∀ᶠ m : ℕ in atTop, h m ≤ min (ε / 2) (1 / 2) := by
+    refine (h3.eventually_le_const (lt_min (half_pos hε) (by norm_num : (0 : ℝ) < 1 / 2))).mono
+      fun m hm => le_of_eq_of_le ?_ hm
+    simp only [hh, hδ]
+    rw [pow_one]
+    ring
+  filter_upwards [hsmall] with m hm
+  have hh0 : 0 ≤ h m := by
+    have := (hδ0 m).le
+    simp only [hh]
+    positivity
+  have hB1 : ∫⁻ w, B m w ≤ ENNReal.ofReal (δ m) * μ + C * ENNReal.ofReal (h m) ^ 2 := by
+    have h1 : ∫⁻ w, freeHit ε (δ m) i j (E.indicator 1) w = ENNReal.ofReal (δ m) * μ := by
+      rw [lintegral_freeHit hε hij.symm hg, lintegral_indicator_one hEm]
+    simp only [hB, stepBound]
+    rw [lintegral_add_right _ (measurable_one.indicator hGm), lintegral_add_left
+      (measurable_freeHit ε (δ m) i j hg), lintegral_indicator_one hGm,
+      lintegral_indicator_one (measurableSet_twoShells _ _ _), h1,
+      volume_grazingPair hε hij.symm, add_zero]
+    exact add_le_add_right
+      (hCle _ hh0 (hm.trans (min_le_left _ _)) (hm.trans (min_le_right _ _))) _
+  have hstep : ∀ k, ∫⁻ z in phaseSpace ε N, (goodSteps ε m (δ m) k).indicator
+      (fun z => B m ((stepFlow ε m (δ m))^[k] z)) z ≤ ∫⁻ w, B m w := by
+    intro k
+    refine (setLIntegral_le_lintegral _ _).trans ?_
+    rw [lintegral_indicator (measurableSet_goodSteps _ _ _ _),
+      ← lintegral_map (hBm m) ((measurable_stepFlow ε m (δ m)).iterate k)]
+    refine lintegral_mono' (Measure.le_iff.2 fun S hS => ?_) le_rfl
+    rw [Measure.map_apply ((measurable_stepFlow ε m (δ m)).iterate k) hS,
+      Measure.restrict_apply ((measurable_stepFlow ε m (δ m)).iterate k hS), inter_comm]
+    exact volume_goodSteps_inter_preimage_le hε m.cast_nonneg (hδ0 m) k hS
+  unfold stepSum
+  rw [lintegral_finsetSum _ fun k _ => ?_]
+  swap
+  · exact ((hBm m).comp ((measurable_stepFlow ε m (δ m)).iterate k)).indicator
+      (measurableSet_goodSteps _ _ _ _)
+  refine (Finset.sum_le_sum fun k _ => (hstep k).trans hB1).trans_eq ?_
+  have hsteps : ((2 ^ m : ℕ) : ℝ) * δ m = t := steps_time t m
+  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_add]
+  congr 1
+  · rw [← mul_assoc, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _), hsteps]
+  · rw [← ENNReal.ofReal_pow hh0, mul_left_comm, ← ENNReal.ofReal_natCast,
+      ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
+    congr 2
+    simp only [hh, hδ]
+    push_cast
+    field_simp
+    ring
+
+/-- **The upper bound** for the number of collisions. -/
+theorem lintegral_count_le (hε : 0 < ε) (hij : i ≠ j) (hL : 0 ≤ L) (ht : 0 < t)
+    (hEm : MeasurableSet E) (hE : E ⊆ boundedStates L) :
+    ∫⁻ z in phaseSpace ε N, collisionCount ε t i j E z
+      ≤ ENNReal.ofReal t * contactMeasureAll ε i j E := by
+  obtain ⟨C, hC, hint⟩ := lintegral_stepSum_le hε hij ht hEm (L * (1 + t) * (1 + t))
+  have hFm := measurable_stepSum ε t (L * (1 + t) * (1 + t)) i j hEm
+  set μ := contactMeasureAll ε i j E with hμ
   have hlim : Tendsto (fun m : ℕ => ENNReal.ofReal t * μ
       + C * ENNReal.ofReal (4 * t ^ 2 * ((m : ℝ) ^ 2 / 2 ^ m))) atTop
       (𝓝 (ENNReal.ofReal t * μ)) := by
@@ -298,10 +326,113 @@ theorem lintegral_count_le (hε : 0 < ε) (hij : i ≠ j) (hL : 0 ≤ L) (ht : 0
     rw [mul_zero, ENNReal.ofReal_zero, mul_zero] at h3
     have h4 := h3.const_add (ENNReal.ofReal t * μ)
     rwa [add_zero] at h4
-  refine (lintegral_mono_ae hle).trans ((lintegral_liminf_le hFm).trans ?_)
+  refine (lintegral_mono_ae (count_le_liminf_stepSum hε hij hL ht hE)).trans
+    ((lintegral_liminf_le hFm).trans ?_)
   exact (liminf_le_liminf hint).trans_eq hlim.liminf_eq
 
 /-! ## The lower bound -/
+
+/-- If no other pair is close, the step of the motion in separate pairs is followed, and the
+collision of `i` and `j` that free flight predicts happens. -/
+private theorem contact_of_isolated (hε : 0 < ε) (hij : i ≠ j) (hL : 0 ≤ L) (hδ : 0 < δ)
+    (hz : z ∈ phaseSpace ε N → z ∈ regularSet ε N)
+    (hsepij : ε ^ 2 < radiusSq ((z i).1 - (z j).1))
+    (hnear : radius ((z i).1 - (z j).1) ≤ ε + 2 * L * δ)
+    (hfar : ∀ a b, a ≠ b → ¬(a = i ∧ b = j ∨ a = j ∧ b = i) →
+      ε + 2 * L * δ < radius ((z a).1 - (z b).1))
+    (hen' : ∑ k, radiusSq (z k).2 ≤ L ^ 2)
+    (hhit : Hits ε ((z i).1 - (z j).1) ((z i).2 - (z j).2)) {τ : ℝ}
+    (hτ : τ = hitTime ε ((z i).1 - (z j).1) ((z i).2 - (z j).2)) (hτ0 : 0 < τ) (hτδ' : τ ≤ δ) :
+    z ∈ phaseSpace ε N ∧ τ ∈ contactTimes ε i j z ∩ Ioc 0 δ
+      ∧ incomingState ε τ z = freeFlight τ z := by
+  have hsym : ∀ p q : Fin N, radiusSq ((z q).1 - (z p).1) = radiusSq ((z p).1 - (z q).1) :=
+    fun p q => by
+      rw [← neg_sub, radiusSq_eq_dotProduct_self, neg_dotProduct_neg,
+        ← radiusSq_eq_dotProduct_self]
+  have hsymr : ∀ p q : Fin N, radius ((z q).1 - (z p).1) = radius ((z p).1 - (z q).1) :=
+    fun p q => by rw [radius, radius, hsym]
+  have h2Lδ : 0 ≤ 2 * L * δ := by positivity
+  have hsep : z ∈ separated ε N := by
+    intro a b hab
+    by_cases hp : a = i ∧ b = j ∨ a = j ∧ b = i
+    · rcases hp with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      · exact hsepij
+      · rwa [hsym]
+    · rw [← radius_sq]
+      exact pow_lt_pow_left₀ (lt_of_le_of_lt (le_add_of_nonneg_right h2Lδ) (hfar a b hab hp))
+        hε.le two_ne_zero
+  have hclose : ∀ a b, closePairs ε L δ z a b = true ↔ a = i ∧ b = j ∨ a = j ∧ b = i := by
+    intro a b
+    have hij' : closePairs ε L δ z i j = true := by
+      refine closePairs_eq_true.2 ⟨hij, ?_⟩
+      rw [← radius_sq]
+      exact pow_le_pow_left₀ (radius_nonneg _) hnear 2
+    have hji' : closePairs ε L δ z j i = true := by
+      refine closePairs_eq_true.2 ⟨hij.symm, ?_⟩
+      rw [hsym, ← radius_sq]
+      exact pow_le_pow_left₀ (radius_nonneg _) hnear 2
+    constructor
+    · intro h
+      obtain ⟨hab, hle⟩ := closePairs_eq_true.1 h
+      by_contra hp
+      refine (hfar a b hab hp).not_ge (le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_)
+      rwa [radius_sq]
+    · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+      exacts [hij', hji']
+  have hG : IsMatching (closePairs ε L δ z) := by
+    refine ⟨fun a b h => ?_, fun a => ?_, fun a b c h h' => ?_⟩
+    · rw [hclose] at h ⊢
+      exact h.symm.imp (fun h => ⟨h.2, h.1⟩) fun h => ⟨h.2, h.1⟩
+    · refine Bool.eq_false_iff.2 fun h => ?_
+      exact (closePairs_eq_true.1 h).1 rfl
+    · rw [hclose] at h h'
+      rcases h with ⟨e1, e2⟩ | ⟨e1, e2⟩ <;> rcases h' with ⟨e3, e4⟩ | ⟨e3, e4⟩
+      · rw [e2, e4]
+      · exact absurd (e1.symm.trans e3) hij
+      · exact absurd (e3.symm.trans e1) hij
+      · rw [e2, e4]
+  have hpre : z ∈ preStep ε L δ := ⟨hsep, hen', hG⟩
+  have hD : z ∈ phaseSpace ε N := separated_subset_phaseSpace hsep
+  have hreg := hz hD
+  obtain ⟨-, x, v, hf⟩ := exists_follows_of_mem hreg
+  obtain ⟨hm', hbin', -⟩ := isHardSphereMotion_step hε hL hpre
+  set G := closePairs ε L δ z with hGdef
+  have hz0 : ∀ k, (x 0 k, v 0 k) = z k := fun k => congrFun hf.init k
+  have hw0 : matchedFlow ε G 0 z = z := matchedFlow_zero (admissible_of_separated hsep)
+  have huniq : ∀ r ∈ Icc (0 : ℝ) δ, x r = (fun l => (matchedFlow ε G r z l).1)
+      ∧ v r = fun l => (matchedFlow ε G r z l).2 := by
+    intro r hr
+    exact hm'.unique (hf.motion.isGlobalMotion δ) hε hbin'
+      (funext fun l => by
+        rw [hw0]
+        exact congrArg Prod.fst (hz0 l))
+      (funext fun l => by
+        rw [hw0]
+        exact congrArg Prod.snd (hz0 l)) hr
+  have hfree := matched_free (ε := ε) (i := i) (j := j) (w := z) hG
+    (fun a b h => (hclose a b).1 h) (r := τ) fun _ => hτ.le
+  have hxτ : x τ = fun l => (matchedFlow ε G τ z l).1 := (huniq τ ⟨hτ0.le, hτδ'⟩).1
+  have hin : IsIncomingVelocity x v τ (matchedIn ε G τ z) := by
+    have hbefore : ∀ᶠ q in 𝓝[<] τ, ∀ l, (matchedFlow ε G q z l).2 = matchedIn ε G τ z l
+        ∧ (matchedFlow ε G q z l).1
+          = (matchedFlow ε G τ z l).1 + (q - τ) • matchedIn ε G τ z l :=
+      eventually_all.2 fun l => matchedFlow_before ε G τ z l
+    refine (hbefore.and (Ioo_mem_nhdsLT hτ0)).mono fun q hq => ?_
+    have hqm := huniq q ⟨hq.2.1.le, hq.2.2.le.trans hτδ'⟩
+    rw [hqm.1, hqm.2, hxτ]
+    exact ⟨funext fun l => (hq.1 l).1, funext fun l => (hq.1 l).2⟩
+  have hstate : incomingState ε τ z = freeFlight τ z := by
+    rw [incomingState_eq hreg hf hin, hxτ, hfree]
+  have htime : τ ∈ contactTimes ε i j z ∩ Ioc 0 δ := by
+    refine ⟨(mem_contactTimes_iff hreg hf).2 ⟨hij, ?_⟩, hτ0, hτδ'⟩
+    have e : x τ i - x τ j = (z i).1 - (z j).1 + τ • ((z i).2 - (z j).2) := by
+      have h1 := congrArg (fun S : State N => (S i).1 - (S j).1) hfree
+      simp only [stateOf, freeFlight, drift] at h1
+      rw [hxτ]
+      refine h1.trans ?_
+      module
+    rw [e, radiusSq_eq_dotProduct_self, hτ, hhit.dotProduct_self_hitTime]
+  exact ⟨hD, htime, hstate⟩
 
 /-- A collision that the flux of free flight counts happens. -/
 theorem freeHit_le_count (hε : 0 < ε) (hij : i ≠ j) (hL : 0 ≤ L)
@@ -401,8 +532,6 @@ theorem freeHit_le_count (hε : 0 < ε) (hij : i ≠ j) (hL : 0 ≤ L)
     fun p q => by
       rw [← neg_sub, radiusSq_eq_dotProduct_self, neg_dotProduct_neg,
         ← radiusSq_eq_dotProduct_self]
-  have hsymr : ∀ p q : Fin N, radius ((z q).1 - (z p).1) = radius ((z p).1 - (z q).1) :=
-    fun p q => by rw [radius, radius, hsym]
   by_cases hbad : ∃ a b, a ≠ b ∧ ¬(a = i ∧ b = j ∨ a = j ∧ b = i)
       ∧ radius ((z a).1 - (z b).1) ≤ ε + 2 * L * δ
   · obtain ⟨a, b, hab, hne, hle⟩ := hbad
@@ -418,87 +547,8 @@ theorem freeHit_le_count (hε : 0 < ε) (hij : i ≠ j) (hL : 0 ≤ L)
   have hfar : ∀ a b, a ≠ b → ¬(a = i ∧ b = j ∨ a = j ∧ b = i) →
       ε + 2 * L * δ < radius ((z a).1 - (z b).1) := fun a b hab hne =>
     not_le.1 fun hle => hbad ⟨a, b, hab, hne, hle⟩
-  have h2Lδ : 0 ≤ 2 * L * δ := by positivity
-  have hsep : z ∈ separated ε N := by
-    intro a b hab
-    by_cases hp : a = i ∧ b = j ∨ a = j ∧ b = i
-    · rcases hp with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact hsepij
-      · rwa [hsym]
-    · rw [← radius_sq]
-      exact pow_lt_pow_left₀ (lt_of_le_of_lt (le_add_of_nonneg_right h2Lδ) (hfar a b hab hp))
-        hε.le two_ne_zero
-  have hclose : ∀ a b, closePairs ε L δ z a b = true ↔ a = i ∧ b = j ∨ a = j ∧ b = i := by
-    intro a b
-    have hij' : closePairs ε L δ z i j = true := by
-      refine closePairs_eq_true.2 ⟨hij, ?_⟩
-      rw [← radius_sq]
-      exact pow_le_pow_left₀ (radius_nonneg _) hnear 2
-    have hji' : closePairs ε L δ z j i = true := by
-      refine closePairs_eq_true.2 ⟨hij.symm, ?_⟩
-      rw [hsym, ← radius_sq]
-      exact pow_le_pow_left₀ (radius_nonneg _) hnear 2
-    constructor
-    · intro h
-      obtain ⟨hab, hle⟩ := closePairs_eq_true.1 h
-      by_contra hp
-      refine (hfar a b hab hp).not_ge (le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_)
-      rwa [radius_sq]
-    · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
-      exacts [hij', hji']
-  have hG : IsMatching (closePairs ε L δ z) := by
-    refine ⟨fun a b h => ?_, fun a => ?_, fun a b c h h' => ?_⟩
-    · rw [hclose] at h ⊢
-      exact h.symm.imp (fun h => ⟨h.2, h.1⟩) fun h => ⟨h.2, h.1⟩
-    · refine Bool.eq_false_iff.2 fun h => ?_
-      exact (closePairs_eq_true.1 h).1 rfl
-    · rw [hclose] at h h'
-      rcases h with ⟨e1, e2⟩ | ⟨e1, e2⟩ <;> rcases h' with ⟨e3, e4⟩ | ⟨e3, e4⟩
-      · rw [e2, e4]
-      · exact absurd (e1.symm.trans e3) hij
-      · exact absurd (e3.symm.trans e1) hij
-      · rw [e2, e4]
-  have hpre : z ∈ preStep ε L δ := ⟨hsep, hen', hG⟩
-  have hD : z ∈ phaseSpace ε N := separated_subset_phaseSpace hsep
-  have hreg := hz hD
-  obtain ⟨-, x, v, hf⟩ := exists_follows_of_mem hreg
-  obtain ⟨hm', hbin', -⟩ := isHardSphereMotion_step hε hL hpre
-  set G := closePairs ε L δ z with hGdef
-  have hz0 : ∀ k, (x 0 k, v 0 k) = z k := fun k => congrFun hf.init k
-  have hw0 : matchedFlow ε G 0 z = z := matchedFlow_zero (admissible_of_separated hsep)
-  have huniq : ∀ r ∈ Icc (0 : ℝ) δ, x r = (fun l => (matchedFlow ε G r z l).1)
-      ∧ v r = fun l => (matchedFlow ε G r z l).2 := by
-    intro r hr
-    exact hm'.unique (hf.motion.isGlobalMotion δ) hε hbin'
-      (funext fun l => by
-        rw [hw0]
-        exact congrArg Prod.fst (hz0 l))
-      (funext fun l => by
-        rw [hw0]
-        exact congrArg Prod.snd (hz0 l)) hr
-  have hfree := matched_free (ε := ε) (i := i) (j := j) (w := z) hG
-    (fun a b h => (hclose a b).1 h) (r := τ) fun _ => le_rfl
-  have hxτ : x τ = fun l => (matchedFlow ε G τ z l).1 := (huniq τ ⟨hτ0.le, hτδ'⟩).1
-  have hin : IsIncomingVelocity x v τ (matchedIn ε G τ z) := by
-    have hbefore : ∀ᶠ q in 𝓝[<] τ, ∀ l, (matchedFlow ε G q z l).2 = matchedIn ε G τ z l
-        ∧ (matchedFlow ε G q z l).1
-          = (matchedFlow ε G τ z l).1 + (q - τ) • matchedIn ε G τ z l :=
-      eventually_all.2 fun l => matchedFlow_before ε G τ z l
-    refine (hbefore.and (Ioo_mem_nhdsLT hτ0)).mono fun q hq => ?_
-    have hqm := huniq q ⟨hq.2.1.le, hq.2.2.le.trans hτδ'⟩
-    rw [hqm.1, hqm.2, hxτ]
-    exact ⟨funext fun l => (hq.1 l).1, funext fun l => (hq.1 l).2⟩
-  have hstate : incomingState ε τ z = y := by
-    rw [incomingState_eq hreg hf hin, hxτ, hfree]
-  have htime : τ ∈ contactTimes ε i j z ∩ Ioc 0 δ := by
-    refine ⟨(mem_contactTimes_iff hreg hf).2 ⟨hij, ?_⟩, hτ0, hτδ'⟩
-    have e : x τ i - x τ j = (z i).1 - (z j).1 + τ • ((z i).2 - (z j).2) := by
-      have h1 := congrArg (fun S : State N => (S i).1 - (S j).1) hfree
-      simp only [stateOf, freeFlight, drift] at h1
-      rw [hxτ]
-      refine h1.trans ?_
-      module
-    rw [e, radiusSq_eq_dotProduct_self, hhit.dotProduct_self_hitTime]
+  obtain ⟨hD, htime, hstate⟩ := contact_of_isolated hε hij hL hδ hz hsepij hnear hfar hen' hhit
+    hτ hτ0 hτδ'
   refine le_add_right ?_
   rw [indicator_of_mem hD]
   have hle := le_tsum (fun s : ↥(contactTimes ε i j z ∩ Ioc 0 δ) =>
