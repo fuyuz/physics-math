@@ -187,32 +187,40 @@ theorem isStationary_hyperbolicPosition (h : IsHyperbolaData a e σ ω P Q) (t�
 
 omit [CompleteSpace E]
 
+/-- A mass for which the rate of a hyperbolic motion satisfies Kepler's relation is not zero. -/
+theorem IsHyperbolaData.mass_ne_zero (h : IsHyperbolaData a e σ ω P Q)
+    (h3 : ω ^ 2 * a ^ 3 = -σ * k / m) : m ≠ 0 := by
+  rintro rfl
+  rw [div_zero] at h3
+  exact (mul_pos (pow_pos h.ω_pos 2) (pow_pos h.a_pos 3)).ne' h3
+
 /-- `k = -σ m ω² a³`: the sign of `k` is `-σ`. -/
-theorem k_eq (h : IsHyperbolaData a e σ ω P Q) (hm : 0 < m) (h3 : ω ^ 2 * a ^ 3 = -σ * k / m) :
+theorem k_eq (h : IsHyperbolaData a e σ ω P Q) (h3 : ω ^ 2 * a ^ 3 = -σ * k / m) :
     k = -σ * m * (ω ^ 2 * a ^ 3) := by
-  have hm' := hm.ne'
+  have hm' := h.mass_ne_zero h3
   rw [h3]
   field_simp
   linear_combination (-k) * h.sigma_sq
 
-theorem k_ne_zero (h : IsHyperbolaData a e σ ω P Q) (hm : 0 < m)
+theorem k_ne_zero (h : IsHyperbolaData a e σ ω P Q)
     (h3 : ω ^ 2 * a ^ 3 = -σ * k / m) : k ≠ 0 := by
-  rw [k_eq h hm h3]
+  rw [k_eq h h3]
   have hσ : σ ≠ 0 := by
     rcases h.sign with rfl | rfl <;> norm_num
-  exact mul_ne_zero (mul_ne_zero (neg_ne_zero.2 hσ) hm.ne')
+  exact mul_ne_zero (mul_ne_zero (neg_ne_zero.2 hσ) (h.mass_ne_zero h3))
     (mul_pos (pow_pos h.ω_pos 2) (pow_pos h.a_pos 3)).ne'
 
 /-- The energy of the hyperbolic motion is `m ω² a²/2 > 0`, which is `|k|/(2a)`. -/
-theorem energy_hyperbolicMotion (h : IsHyperbolaData a e σ ω P Q) (hm : 0 < m)
+theorem energy_hyperbolicMotion (h : IsHyperbolaData a e σ ω P Q)
     (h3 : ω ^ 2 * a ^ 3 = -σ * k / m) (t₀ t : ℝ) :
     energy m k (hyperbolicPosition a e σ ω t₀ P Q t) (hyperbolicVelocity a e σ ω t₀ P Q t)
       = m * (a * ω) ^ 2 / 2 := by
   have hD := (h.denom_pos (hyperbolicAnomaly e σ (ω * (t - t₀)))).ne'
   have ha := h.a_pos.ne'
+  have hm' := h.mass_ne_zero h3
   rw [energy, h.norm_hyperbolicPosition, hyperbolicVelocity, ← real_inner_self_eq_norm_sq,
     real_inner_smul_left, real_inner_smul_right, h.inner_comb]
-  conv_lhs => rw [k_eq h hm h3]
+  conv_lhs => rw [k_eq h h3]
   set u := hyperbolicAnomaly e σ (ω * (t - t₀))
   have hs : cosh u ^ 2 = sinh u ^ 2 + 1 := cosh_sq u
   field_simp
@@ -221,21 +229,21 @@ theorem energy_hyperbolicMotion (h : IsHyperbolaData a e σ ω P Q) (hm : 0 < m)
 
 /-- The eccentricity vector of the hyperbolic motion is `-σ e P`: it points to the periapsis for
 attraction and away from it for repulsion. -/
-theorem eccentricityVector_hyperbolicMotion (h : IsHyperbolaData a e σ ω P Q) (hm : 0 < m)
+theorem eccentricityVector_hyperbolicMotion (h : IsHyperbolaData a e σ ω P Q)
     (h3 : ω ^ 2 * a ^ 3 = -σ * k / m) (t₀ t : ℝ) :
     eccentricityVector m k (hyperbolicPosition a e σ ω t₀ P Q t)
       (hyperbolicVelocity a e σ ω t₀ P Q t) = (-σ * e) • P := by
   have hD := (h.denom_pos (hyperbolicAnomaly e σ (ω * (t - t₀)))).ne'
   have ha := h.a_pos.ne'
   have hω := h.ω_pos.ne'
-  have hm' := hm.ne'
+  have hm' := h.mass_ne_zero h3
   have hσ : σ ≠ 0 := by
     rcases h.sign with rfl | rfl <;> norm_num
   rw [eccentricityVector, ← real_inner_self_eq_norm_sq, h.norm_hyperbolicPosition,
     hyperbolicPosition, hyperbolicVelocity]
   simp only [real_inner_smul_left, real_inner_smul_right, h.inner_comb]
   have hk : m / k = -σ / (ω ^ 2 * a ^ 3) := by
-    conv_lhs => rw [k_eq h hm h3]
+    conv_lhs => rw [k_eq h h3]
     field_simp
     linear_combination h.sigma_sq
   rw [hk]

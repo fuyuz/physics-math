@@ -74,10 +74,9 @@ theorem angularMomentumNorm_sq (m : ℝ) (x v : E) :
 
 /-- **The equation of the orbit**, `‖x‖ + ⟪e, x⟫ = ℓ²/(m k)`. It is an identity between the
 position and the velocity; along a motion `e` and `ℓ` are constants. -/
-theorem orbit_eq (hm : 0 < m) (hk : k ≠ 0) {x v : E} (hx : x ≠ 0) :
+theorem orbit_eq (hk : k ≠ 0) {x v : E} (hx : x ≠ 0) :
     ‖x‖ + ⟪eccentricityVector m k x v, x⟫_ℝ = angularMomentumNorm m x v ^ 2 / (m * k) := by
   have hn : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
-  have hm' := hm.ne'
   rw [angularMomentumNorm_sq]
   simp only [eccentricityVector, arealSq, inner_sub_left, real_inner_smul_left,
     real_inner_self_eq_norm_sq, real_inner_comm x v]
@@ -86,11 +85,10 @@ theorem orbit_eq (hm : 0 < m) (hk : k ≠ 0) {x v : E} (hx : x ≠ 0) :
 
 /-- **The eccentricity** is determined by energy and angular momentum:
 `‖e‖² = 1 + 2 E ℓ²/(m k²)`. -/
-theorem norm_eccentricityVector_sq (hm : 0 < m) (hk : k ≠ 0) {x v : E} (hx : x ≠ 0) :
+theorem norm_eccentricityVector_sq (hk : k ≠ 0) {x v : E} (hx : x ≠ 0) :
     ‖eccentricityVector m k x v‖ ^ 2
       = 1 + 2 * energy m k x v * angularMomentumNorm m x v ^ 2 / (m * k ^ 2) := by
   have hn : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
-  have hm' := hm.ne'
   rw [angularMomentumNorm_sq, ← real_inner_self_eq_norm_sq]
   simp only [eccentricityVector, energy, arealSq, inner_sub_left, inner_sub_right,
     real_inner_smul_left, real_inner_smul_right, real_inner_comm x v]
@@ -115,7 +113,7 @@ theorem norm_le_of_energy_neg (hm : 0 < m) {x v : E} (hx : x ≠ 0) (hE : energy
 theorem norm_eccentricityVector_lt_one (hm : 0 < m) (hk : k ≠ 0) {x v : E} (hx : x ≠ 0)
     (hE : energy m k x v < 0) (hℓ : angularMomentumNorm m x v ≠ 0) :
     ‖eccentricityVector m k x v‖ < 1 := by
-  have h := norm_eccentricityVector_sq hm hk (v := v) hx
+  have h := norm_eccentricityVector_sq (m := m) (v := v) hk hx
   have hk2 : 0 < m * k ^ 2 := by positivity
   have hℓ2 : 0 < angularMomentumNorm m x v ^ 2 := by positivity
   have hneg : 2 * energy m k x v * angularMomentumNorm m x v ^ 2 / (m * k ^ 2) < 0 :=
@@ -134,8 +132,8 @@ theorem norm_add_norm_eq (hm : 0 < m) (hk : 0 < k) {x v : E} (hx : x ≠ 0)
   have hE2 : 0 < -2 * energy m k x v := by linarith
   have ha0 : 0 < a := div_pos hk hE2
   have hn : 0 < ‖x‖ := norm_pos_iff.2 hx
-  have horb := orbit_eq (v := v) hm hk.ne' hx
-  have hecc := norm_eccentricityVector_sq (v := v) hm hk.ne' hx
+  have horb := orbit_eq (m := m) (v := v) hk.ne' hx
+  have hecc := norm_eccentricityVector_sq (m := m) (v := v) hk.ne' hx
   rw [← he] at horb hecc
   set p := angularMomentumNorm m x v ^ 2 / (m * k) with hp
   -- `p = a (1 - e²)`

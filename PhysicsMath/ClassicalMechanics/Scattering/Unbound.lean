@@ -82,7 +82,7 @@ theorem exists_hyperbola_state {m k : ℝ} (hm : 0 < m) (hk : k ≠ 0) {x v : E}
   have hk0 : 0 < |k| := abs_pos.2 hk
   have ha0 : 0 < a := div_pos hk0 (by linarith)
   have hr : 0 < ‖x‖ := norm_pos_iff.2 hx
-  have hecc := norm_eccentricityVector_sq (v := v) hm hk hx
+  have hecc := norm_eccentricityVector_sq (m := m) (v := v) hk hx
   rw [← hev, ← he, angularMomentumNorm_sq, ← hDdef] at hecc
   have he1 : 1 < e := by
     have h : 0 < 2 * energy m k x v * (m ^ 2 * D) / (m * k ^ 2) :=
@@ -139,7 +139,7 @@ theorem exists_hyperbola_state {m k : ℝ} (hm : 0 < m) (hk : k ≠ 0) {x v : E}
     rw [← hp]
     field_simp
   have horb : ‖x‖ - σ * e * α = -σ * (a * b ^ 2) := by
-    have h := orbit_eq (v := v) hm hk hx
+    have h := orbit_eq (m := m) (v := v) hk hx
     rw [← hev, hevP, real_inner_smul_left, real_inner_comm x P, ← hα, angularMomentumNorm_sq,
       ← hDdef] at h
     have h' : m ^ 2 * D / (m * k) = -σ * (a * b ^ 2) := by
