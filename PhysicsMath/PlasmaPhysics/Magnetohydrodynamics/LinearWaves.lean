@@ -227,12 +227,12 @@ theorem exists_mhdWaveOperator_eigenvector_iff (cs lam : ℝ) (vA k : Fin 3 → 
   simp only [hmul, sub_eq_zero]
 
 /-- The square of the frequency of the **slow magnetosonic wave**. -/
-noncomputable def slowSpeedSq (cs : ℝ) (vA k : Fin 3 → ℝ) : ℝ :=
+noncomputable def slowFrequencySq (cs : ℝ) (vA k : Fin 3 → ℝ) : ℝ :=
   ((cs ^ 2 + vA ⬝ᵥ vA) * (k ⬝ᵥ k)
     - √(((cs ^ 2 + vA ⬝ᵥ vA) * (k ⬝ᵥ k)) ^ 2 - 4 * ((k ⬝ᵥ k) * (k ⬝ᵥ vA) ^ 2 * cs ^ 2))) / 2
 
 /-- The square of the frequency of the **fast magnetosonic wave**. -/
-noncomputable def fastSpeedSq (cs : ℝ) (vA k : Fin 3 → ℝ) : ℝ :=
+noncomputable def fastFrequencySq (cs : ℝ) (vA k : Fin 3 → ℝ) : ℝ :=
   ((cs ^ 2 + vA ⬝ᵥ vA) * (k ⬝ᵥ k)
     + √(((cs ^ 2 + vA ⬝ᵥ vA) * (k ⬝ᵥ k)) ^ 2 - 4 * ((k ⬝ᵥ k) * (k ⬝ᵥ vA) ^ 2 * cs ^ 2))) / 2
 
@@ -252,17 +252,17 @@ private theorem discriminant_nonneg (cs : ℝ) (vA k : Fin 3 → ℝ) :
       (sq_nonneg cs)
   nlinarith [sq_nonneg ((k ⬝ᵥ k) * (cs ^ 2 - vA ⬝ᵥ vA))]
 
-/-- The magnetosonic polynomial has the roots `slowSpeedSq` and `fastSpeedSq`. -/
+/-- The magnetosonic polynomial has the roots `slowFrequencySq` and `fastFrequencySq`. -/
 theorem magnetosonic_polynomial_eq (cs : ℝ) (vA k : Fin 3 → ℝ) (z : ℂ) :
     z ^ 2 - (cs ^ 2 + vA ⬝ᵥ vA : ℝ) * (k ⬝ᵥ k : ℝ) * z
         + (k ⬝ᵥ k : ℝ) * (k ⬝ᵥ vA : ℝ) ^ 2 * (cs : ℂ) ^ 2
-      = (z - slowSpeedSq cs vA k) * (z - fastSpeedSq cs vA k) := by
-  have hs : slowSpeedSq cs vA k + fastSpeedSq cs vA k = (cs ^ 2 + vA ⬝ᵥ vA) * (k ⬝ᵥ k) := by
-    rw [slowSpeedSq, fastSpeedSq]
+      = (z - slowFrequencySq cs vA k) * (z - fastFrequencySq cs vA k) := by
+  have hs : slowFrequencySq cs vA k + fastFrequencySq cs vA k = (cs ^ 2 + vA ⬝ᵥ vA) * (k ⬝ᵥ k) := by
+    rw [slowFrequencySq, fastFrequencySq]
     ring
-  have hp : slowSpeedSq cs vA k * fastSpeedSq cs vA k
+  have hp : slowFrequencySq cs vA k * fastFrequencySq cs vA k
       = (k ⬝ᵥ k) * (k ⬝ᵥ vA) ^ 2 * cs ^ 2 := by
-    rw [slowSpeedSq, fastSpeedSq]
+    rw [slowFrequencySq, fastFrequencySq]
     linear_combination (-(1 / 4 : ℝ)) * Real.sq_sqrt (discriminant_nonneg cs vA k)
   have hs' := congrArg (fun r : ℝ => (r : ℂ)) hs
   have hp' := congrArg (fun r : ℝ => (r : ℂ)) hp
@@ -271,17 +271,17 @@ theorem magnetosonic_polynomial_eq (cs : ℝ) (vA k : Fin 3 → ℝ) (z : ℂ) :
 
 /-- **Ordering of the three waves**: `0 ≤ slow ≤ Alfvén ≤ fast`. -/
 theorem slow_le_alfven_le_fast (cs : ℝ) (vA k : Fin 3 → ℝ) :
-    0 ≤ slowSpeedSq cs vA k ∧ slowSpeedSq cs vA k ≤ (k ⬝ᵥ vA) ^ 2 ∧
-      (k ⬝ᵥ vA) ^ 2 ≤ fastSpeedSq cs vA k := by
+    0 ≤ slowFrequencySq cs vA k ∧ slowFrequencySq cs vA k ≤ (k ⬝ᵥ vA) ^ 2 ∧
+      (k ⬝ᵥ vA) ^ 2 ≤ fastFrequencySq cs vA k := by
   set S := (cs ^ 2 + vA ⬝ᵥ vA) * (k ⬝ᵥ k) with hS
   set Q := (k ⬝ᵥ k) * (k ⬝ᵥ vA) ^ 2 * cs ^ 2 with hQ
   have hS0 : 0 ≤ S := mul_nonneg (add_nonneg (sq_nonneg _) (dot_self_nonneg _))
     (dot_self_nonneg _)
   have hQ0 : 0 ≤ Q := mul_nonneg (mul_nonneg (dot_self_nonneg _) (sq_nonneg _)) (sq_nonneg _)
-  have hslow : slowSpeedSq cs vA k = (S - √(S ^ 2 - 4 * Q)) / 2 := by
-    rw [slowSpeedSq]
-  have hfast : fastSpeedSq cs vA k = (S + √(S ^ 2 - 4 * Q)) / 2 := by
-    rw [fastSpeedSq]
+  have hslow : slowFrequencySq cs vA k = (S - √(S ^ 2 - 4 * Q)) / 2 := by
+    rw [slowFrequencySq]
+  have hfast : fastFrequencySq cs vA k = (S + √(S ^ 2 - 4 * Q)) / 2 := by
+    rw [fastFrequencySq]
   have h0 : √(S ^ 2 - 4 * Q) ≤ S := (Real.sqrt_le_left hS0).2 (by linarith)
   -- the polynomial is not positive at the Alfvén value
   have hA : (2 * (k ⬝ᵥ vA) ^ 2 - S) ^ 2 ≤ S ^ 2 - 4 * Q := by
