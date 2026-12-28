@@ -3,6 +3,8 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Logic.Relation
+public import PhysicsMath.Mathematics.PoissonAverage
+public import PhysicsMath.StatisticalMechanics.FluctuationTheorems.Basic
 
 /-!
 # Postulates of stochastic thermodynamics with continuous time
@@ -12,14 +14,16 @@ jumps from `i` to `j`, and `p t i` the probability to be in `i` at the time `t`.
 have no meaning and are never used.
 
 ## Physical assumptions
-- **Markovian dynamics** (`IsRateMatrix`, `SolvesMasterEquation`): the probability to jump from `i`
-  to `j` in a short time `dt` is `r i j dt`, with `r i j ≥ 0`, and depends on nothing earlier. Hence
-  `p' i = ∑ j, (p j r j i - p i r i j)`, the master equation.
-- **Moments of a counted current** (`IsCurrentMoments`): each jump `i → j` adds `d i j` to a counter
-  `J`. The expectation values `m1 i = E[J 1_{X = i}]` and `m2 i = E[J² 1_{X = i}]` of the same
-  Markov process obey linear equations. They are the first and second derivative at `s = 0` of the
-  master equation with the rates `r i j e^{s d i j}`. They are **assumed** here, not derived from a
-  probability measure on trajectories.
+- **The system is a Markov jump process** (`IsRateMatrix`, `counterExpectation`): in a short time
+  `dt` it jumps from `i` to `j` with probability `r i j dt`, with `r i j ≥ 0`, and depends on
+  nothing earlier. For rates that do not depend on time the assumption is the probability of the
+  trajectories: the jumps happen at ticks of a Poisson clock of rate `Λ`, with the transition
+  matrix `1 + K/Λ`. `counterExpectation` is defined by this description, and whoever applies the
+  results to a system assumes it. The master equation and the equations for the moments of a
+  counted current follow from it (`CurrentMoments.lean`).
+- **The master equation for rates that depend on time** (`SolvesMasterEquation`):
+  `p' i = ∑ j, (p j r j i - p i r i j)`. It is assumed: trajectories with time-dependent rates are
+  not defined here.
 
 Two further predicates restrict the rates. They are not needed for the dynamics:
 - `IsReversible`: a jump is possible exactly if the reverse jump is. Needed for a finite entropy
@@ -42,6 +46,8 @@ Not covered: continuous state spaces, strong coupling to the bath, quantum syste
 @[expose] public section
 
 namespace PhysicsMath.StatisticalMechanics.StochasticThermodynamics
+
+open FluctuationTheorems Mathematics
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -73,16 +79,39 @@ def IsIrreducible (r : ι → ι → ℝ) : Prop :=
 /-- `p` is a stationary solution of the master equation. -/
 def IsStationaryDistribution (r : ι → ι → ℝ) (p : ι → ℝ) : Prop := ∀ i, masterRHS r p i = 0
 
-/-- **The first two moments of a counted current** `J` in the stationary state `p`: every jump
-`i → j` adds `d i j`. `m1 t i = E[J_t 1_{X_t = i}]` and `m2 t i = E[J_t² 1_{X_t = i}]`, with
-`J_0 = 0`. -/
-structure IsCurrentMoments (r d : ι → ι → ℝ) (p : ι → ℝ) (m1 m2 : ℝ → ι → ℝ) : Prop where
-  initial_first : ∀ i, m1 0 i = 0
-  initial_second : ∀ i, m2 0 i = 0
-  first : ∀ t i, HasDerivAt (fun u => m1 u i)
-    (masterRHS r (m1 t) i + ∑ j, flux r p j i * d j i) t
-  second : ∀ t i, HasDerivAt (fun u => m2 u i)
-    (masterRHS r (m2 t) i + 2 * ∑ j, flux r (m1 t) j i * d j i
-      + ∑ j, flux r p j i * d j i ^ 2) t
+/-! ### Trajectories
+
+A route to the probability of trajectories that needs no measure on a space of paths: let `Λ > 0`
+be at least as large as every exit rate. A clock ticks at the times of a Poisson process of rate
+`Λ`, and at every tick the system jumps with the transition matrix `1 + K/Λ`, where `K` is the
+matrix of the master equation; it may also stay where it is. -/
+
+/-- The jump probabilities of one tick of the clock of rate `Λ`: `r i j / Λ` to another microstate
+`j`, and the rest to stay. -/
+noncomputable def stepMatrix (r : ι → ι → ℝ) (Λ : ℝ) (i j : ι) : ℝ :=
+  if i = j then 1 - (∑ k, if i = k then 0 else r i k) / Λ else r i j / Λ
+
+/-- `Λ` is a possible rate of the clock: positive and at least as large as every exit rate. -/
+def IsClockRate (r : ι → ι → ℝ) (Λ : ℝ) : Prop :=
+  0 < Λ ∧ ∀ i, ∑ k, (if i = k then 0 else r i k) ≤ Λ
+
+/-- The counter after the trajectory `x`: every jump `i → j` to another microstate adds `d i j`. -/
+def jumpCount {M : Type*} [AddCommMonoid M] (d : ι → ι → M) {n : ℕ} (x : Fin (n + 1) → ι) : M :=
+  ∑ k : Fin n, if x k.castSucc = x k.succ then 0 else d (x k.castSucc) (x k.succ)
+
+/-- `E[g(J) 1_{X = i}]` after `n` ticks of the clock: the sum over all trajectories of `n` steps
+that start with the distribution `p` and end in `i`. -/
+noncomputable def stepExpectation {M : Type*} [AddCommMonoid M] (r : ι → ι → ℝ) (Λ : ℝ)
+    (d : ι → ι → M) (p : ι → ℝ) (g : M → ℝ) (n : ℕ) (i : ι) : ℝ :=
+  ∑ x : Fin (n + 1) → ι, if x (Fin.last n) = i then
+    pathProb p (fun _ => stepMatrix r Λ) x * g (jumpCount d x) else 0
+
+/-- **The expectation value `E[g(J_t) 1_{X_t = i}]` of the jump process** that starts with the
+distribution `p`, where `J_t` counts the jumps with the increments `d`: the number of ticks up to
+the time `t` has a Poisson distribution of mean `Λ t`. It does not depend on `Λ`
+(`counterExpectation_eq_of_clock`). -/
+noncomputable def counterExpectation {M : Type*} [AddCommMonoid M] (r : ι → ι → ℝ) (Λ : ℝ)
+    (d : ι → ι → M) (p : ι → ℝ) (g : M → ℝ) (t : ℝ) (i : ι) : ℝ :=
+  poissonAverage (fun n => stepExpectation r Λ d p g n i) (Λ * t)
 
 end PhysicsMath.StatisticalMechanics.StochasticThermodynamics

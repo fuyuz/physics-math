@@ -138,18 +138,20 @@ theorem currentVariance_ring :
   simp [currentVariance, flux, ringRates, ringUniform, ringIncrement, Fin.sum_univ_three]
   ring
 
-/-- The variance of the counter grows like `(a + b) t`, and the uncertainty relation reads
-`2 (a - b)² ≤ (a + b) (a - b) log (a / b)`. -/
-theorem uncertainty_relation_ring (ha : 0 < a) (hb : 0 < b) {m1 m2 : ℝ → Fin 3 → ℝ}
-    (hm : IsCurrentMoments (ringRates a b) ringIncrement ringUniform m1 m2) :
-    Tendsto (fun t => accumulatedVariance m1 m2 t / t) atTop (𝓝 (a + b)) ∧
+/-- The variance of the counter of the jump process grows like `(a + b) t`, and the uncertainty
+relation reads `2 (a - b)² ≤ (a + b) (a - b) log (a / b)`. -/
+theorem uncertainty_relation_ring (ha : 0 < a) (hb : 0 < b) :
+    Tendsto (fun t => accumulatedVariance
+        (currentMoment (ringRates a b) ringIncrement ringUniform 1)
+        (currentMoment (ringRates a b) ringIncrement ringUniform 2) t / t) atTop (𝓝 (a + b)) ∧
       2 * (a - b) ^ 2 ≤ (a + b) * ((a - b) * Real.log (a / b)) := by
   have hpos : ∀ i, 0 < ringUniform i := fun _ => by norm_num [ringUniform]
   refine ⟨?_, ?_⟩
   · rw [← currentVariance_ring]
     exact tendsto_variance_div (isRateMatrix_ringRates ha hb) (isIrreducible_ringRates ha)
       isDistribution_ringUniform (isStationaryDistribution_ringUniform a b) ringIncrement_swap
-      (isPoissonSolution_ring a b) hm
+      (isPoissonSolution_ring a b)
+      (isCurrentMoments_currentMoment (isStationaryDistribution_ringUniform a b) _)
   · have h := two_mul_sq_le_currentVariance_mul (isRateMatrix_ringRates ha hb)
       (isReversible_ringRates ha hb) hpos (isStationaryDistribution_ringUniform a b)
       ringIncrement_swap 0

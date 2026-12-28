@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CurrentMoments
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.EntropyProduction
 
 /-!
@@ -19,12 +20,12 @@ current, by Gingrich et al. The proof here is different: it uses the solution `f
 `∑ i j, J² / a ≤ σ`.
 
 `V` is not merely defined by this formula: `tendsto_variance_div` shows that it is the limit of
-`Var(J_t) / t`, where the moments of `J_t` are those of `IsCurrentMoments`.
+`Var(J_t) / t`, where the moments of `J_t` are those of any solution of `IsCurrentMoments`, and by
+`CurrentMoments.lean` these are the moments of the jump process.
 
 ## Physical assumptions
-Those of `Postulates`: Markovian dynamics with rates that do not depend on time, reversibility of
-the jumps, and the linear equations `IsCurrentMoments` for the moments of the counter. The rates are
-irreducible and the system is in a stationary state.
+Those of `Postulates`: a Markov jump process with rates that do not depend on time, and reversibility
+of the jumps. The rates are irreducible and the system is in a stationary state.
 
 ## Main definitions
 - `meanCurrent`: `c`
@@ -34,11 +35,12 @@ irreducible and the system is in a stationary state.
 
 ## Main results
 - `pos_of_stationary`: the stationary distribution of irreducible rates is positive
-- `exists_isPoissonSolution`: `f` exists
+- `exists_generator_eq`: the Poisson equation `L h = g` has a solution
 - `two_mul_sq_le_currentVariance_mul`: `2 c² ≤ V σ` for `V` as given by `f`
-- `exists_isCurrentMoments`: the moment equations have a solution
+- `sum_currentMoment_one`: `E[J_t] = c t`
 - `tendsto_variance_div`: **`Var(J_t) / t → V`**
-- `uncertainty_relation`: the limit `V` of `Var(J_t) / t` exists and `V σ ≥ 2 c²`
+- `uncertainty_relation`: the variance of the counter of the jump process grows like `V t`, and
+  `V σ ≥ 2 c²`
 
 ## References
 - A. C. Barato, U. Seifert, *Thermodynamic uncertainty relation for biomolecular processes*,
@@ -123,7 +125,7 @@ theorem pos_of_stationary (hr : IsRateMatrix r) (hirr : IsIrreducible r)
   simp [hall] at this
 
 /-- A function without mean change under the jumps is constant. -/
-private theorem eq_of_generator_eq_zero (hr : IsRateMatrix r) (hirr : IsIrreducible r)
+theorem eq_of_generator_eq_zero (hr : IsRateMatrix r) (hirr : IsIrreducible r)
     (g : ι → ℝ) (h : ∀ i, ∑ j, (if i = j then 0 else r i j) * (g j - g i) = 0) (i j : ι) :
     g i = g j := by
   have : Nonempty ι := ⟨i⟩
@@ -149,7 +151,7 @@ private theorem eq_of_generator_eq_zero (hr : IsRateMatrix r) (hirr : IsIrreduci
 
 /-- **The Poisson equation `L h = g` of irreducible rates** has a solution for every `g` of
 stationary mean zero. -/
-private theorem exists_generator_eq (hr : IsRateMatrix r) (hirr : IsIrreducible r)
+theorem exists_generator_eq (hr : IsRateMatrix r) (hirr : IsIrreducible r)
     (hd : IsDistribution π) (hπ : IsStationaryDistribution r π) (g : ι → ℝ)
     (hg : ∑ i, π i * g i = 0) :
     ∃ h : ι → ℝ, ∀ i, ∑ j, (if i = j then 0 else r i j) * (h j - h i) = g i := by
@@ -407,47 +409,20 @@ private theorem exists_masterRHS_eq (hr : IsRateMatrix r) (hirr : IsIrreducible 
       split_ifs <;> ring
   rw [h3, ← hbal, ← h2, h1]
 
-/-- The moment equations have a solution. -/
-theorem exists_isCurrentMoments (r d : ι → ι → ℝ) (π : ι → ℝ) :
-    ∃ m1 m2 : ℝ → ι → ℝ, IsCurrentMoments r d π m1 m2 := by
-  have hrc : ∀ i j : ι, Continuous fun _ : ℝ => r i j := fun _ _ => continuous_const
-  -- the master operator as a continuous linear map
-  let R : (ι → ℝ) →ₗ[ℝ] (ι → ℝ) :=
-    { toFun := fun v i => masterRHS r v i
-      map_add' := fun a b => by
-        funext i
-        simp only [Pi.add_apply, masterRHS, ← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        simp only [flux, Pi.add_apply]
-        split_ifs <;> ring
-      map_smul' := fun c a => by
-        funext i
-        simp only [RingHom.id_apply, Pi.smul_apply, smul_eq_mul, masterRHS, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        simp only [flux, Pi.smul_apply, smul_eq_mul]
-        split_ifs <;> ring }
-  set A : (ι → ℝ) →L[ℝ] (ι → ℝ) := R.toContinuousLinearMap with hA
-  have hAv : ∀ v i, A v i = masterRHS r v i := fun _ _ => rfl
-  obtain ⟨m1, h10, h1⟩ := exists_hasDerivAt_linear (A := fun _ => A) continuous_const
-    (g := fun _ i => ∑ j, flux r π j i * d j i) continuous_const 0
-  have hm1c : Continuous m1 :=
-    continuous_iff_continuousAt.mpr fun t => (h1 t).continuousAt
-  have hg : Continuous fun t : ℝ => fun i => 2 * ∑ j, flux r (m1 t) j i * d j i
-      + ∑ j, flux r π j i * d j i ^ 2 := by
-    refine continuous_pi fun i => Continuous.add ?_ continuous_const
-    refine continuous_const.mul (continuous_finsetSum _ fun j _ => Continuous.mul ?_
-      continuous_const)
-    unfold flux
-    split_ifs
-    exacts [continuous_const, ((continuous_apply j).comp hm1c).mul continuous_const]
-  obtain ⟨m2, h20, h2⟩ := exists_hasDerivAt_linear (A := fun _ => A) continuous_const hg 0
-  refine ⟨m1, m2, fun i => by rw [h10, Pi.zero_apply], fun i => by rw [h20, Pi.zero_apply],
-    fun t i => ?_, fun t i => ?_⟩
-  · have h := hasDerivAt_pi.mp (h1 t) i
-    rwa [Pi.add_apply, hAv] at h
-  · have h := hasDerivAt_pi.mp (h2 t) i
-    rw [Pi.add_apply, hAv, ← add_assoc] at h
-    exact h
+/-- The mean of the counter is `c t`. -/
+private theorem sum_first_moment (hanti : ∀ i j, d j i = -d i j) {m1 m2 : ℝ → ι → ℝ} (hm : IsCurrentMoments r d π m1 m2)
+    (t : ℝ) : ∑ i, m1 t i = meanCurrent r π d * t := by
+  have hgsum : ∑ i, ∑ j, flux r π j i * d j i = meanCurrent r π d := by
+    rw [meanCurrent_eq hanti, Finset.sum_comm]
+  have hz : ∀ s, HasDerivAt (fun u => ∑ i, m1 u i - meanCurrent r π d * u) 0 s := fun s => by
+    have h := HasDerivAt.fun_sum (u := Finset.univ) fun i _ => hm.first s i
+    rw [Finset.sum_add_distrib, sum_masterRHS, zero_add, hgsum] at h
+    have h' := h.sub ((hasDerivAt_id s).const_mul (meanCurrent r π d))
+    rwa [mul_one, sub_self] at h'
+  have h := is_const_of_deriv_eq_zero (fun s => (hz s).differentiableAt)
+    (fun s => (hz s).deriv) t 0
+  simp only [hm.initial_first, Finset.sum_const_zero, mul_zero, sub_self] at h
+  exact sub_eq_zero.mp h
 
 /-- **The variance of the accumulated current grows like `V t`**: `Var(J_t) / t → V`. -/
 theorem tendsto_variance_div (hr : IsRateMatrix r) (hirr : IsIrreducible r)
@@ -486,19 +461,7 @@ theorem tendsto_variance_div (hr : IsRateMatrix r) (hirr : IsIrreducible r)
   have hpb : ∑ j, π j * b j = c := by
     rw [← hjump, hc, meanCurrent_eq hanti, Finset.sum_comm]
   have hgsum : ∑ i, gain i = c := by rw [hgain, hjump, hpb]
-  -- the mean of the counter is `c t`
-  have hM1d : ∀ t, HasDerivAt (fun u => ∑ i, m1 u i) c t := fun t => by
-    have h := HasDerivAt.fun_sum (u := Finset.univ) fun i _ => hm.first t i
-    rwa [Finset.sum_add_distrib, sum_masterRHS, zero_add, ← hgain, hgsum] at h
-  have hM1 : ∀ t, ∑ i, m1 t i = c * t := fun t => by
-    have hz : ∀ s, HasDerivAt (fun u => ∑ i, m1 u i - c * u) 0 s := fun s => by
-      have h := (hM1d s).sub ((hasDerivAt_id s).const_mul c)
-      rw [mul_one, sub_self] at h
-      exact h
-    have h := is_const_of_deriv_eq_zero (fun s => (hz s).differentiableAt)
-      (fun s => (hz s).deriv) t 0
-    simp only [hm.initial_first, Finset.sum_const_zero, mul_zero, sub_self] at h
-    exact sub_eq_zero.mp h
+  have hM1 : ∀ t, ∑ i, m1 t i = c * t := fun t => sum_first_moment hanti hm t
   -- the derivative of `∑ F m1`
   have hLF : ∀ v : ι → ℝ, ∑ i, F i * masterRHS r v i = ∑ j, v j * (c - b j) := fun v => by
     have h1 : ∑ i, F i * masterRHS r v i = ∑ i, ∑ j, flux r v i j * (F j - F i) := by
@@ -643,9 +606,8 @@ theorem tendsto_variance_div (hr : IsRateMatrix r) (hirr : IsIrreducible r)
   field_simp
   ring
 
-/-- **The thermodynamic uncertainty relation**: the variance of the accumulated current grows
-linearly, `Var(J_t) / t → V`, and `V σ ≥ 2 c²`. -/
-theorem uncertainty_relation (hr : IsRateMatrix r) (hrev : IsReversible r)
+/-- **The thermodynamic uncertainty relation** for any solution of the moment equations. -/
+theorem uncertainty_relation_of_isCurrentMoments (hr : IsRateMatrix r) (hrev : IsReversible r)
     (hirr : IsIrreducible r) (hd : IsDistribution π) (hπ : IsStationaryDistribution r π)
     (hanti : ∀ i j, d j i = -d i j) {m1 m2 : ℝ → ι → ℝ} (hm : IsCurrentMoments r d π m1 m2) :
     ∃ V, Tendsto (fun t => accumulatedVariance m1 m2 t / t) atTop (𝓝 V) ∧
@@ -653,5 +615,21 @@ theorem uncertainty_relation (hr : IsRateMatrix r) (hrev : IsReversible r)
   obtain ⟨f, hf⟩ := exists_isPoissonSolution hr hirr hd hπ hanti
   exact ⟨currentVariance r π d f, tendsto_variance_div hr hirr hd hπ hanti hf hm,
     two_mul_sq_le_currentVariance_mul hr hrev (pos_of_stationary hr hirr hd hπ) hπ hanti f⟩
+
+/-- **The mean of the counter of the jump process** in a stationary state is `E[J_t] = c t`. -/
+theorem sum_currentMoment_one (hπ : IsStationaryDistribution r π) (hanti : ∀ i j, d j i = -d i j)
+    (t : ℝ) : ∑ i, currentMoment r d π 1 t i = meanCurrent r π d * t :=
+  sum_first_moment hanti (isCurrentMoments_currentMoment hπ d) t
+
+/-- **The thermodynamic uncertainty relation**: the variance of the accumulated current of the jump
+process grows linearly, `Var(J_t) / t → V`, and `V σ ≥ 2 c²`. -/
+theorem uncertainty_relation (hr : IsRateMatrix r) (hrev : IsReversible r)
+    (hirr : IsIrreducible r) (hd : IsDistribution π) (hπ : IsStationaryDistribution r π)
+    (hanti : ∀ i j, d j i = -d i j) :
+    ∃ V, Tendsto (fun t => accumulatedVariance (currentMoment r d π 1)
+        (currentMoment r d π 2) t / t) atTop (𝓝 V) ∧
+      2 * meanCurrent r π d ^ 2 ≤ V * entropyProductionRate r π :=
+  uncertainty_relation_of_isCurrentMoments hr hrev hirr hd hπ hanti
+    (isCurrentMoments_currentMoment hπ d)
 
 end PhysicsMath.StatisticalMechanics.StochasticThermodynamics
