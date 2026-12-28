@@ -68,7 +68,8 @@ theorem SolvesInterface.partialDeriv_normal_D (h : SolvesInterface M₁ M₂ E�
       intro f hf c
       simp only [partialDeriv, fderiv_fun_const_smul (hf x), _root_.smul_apply]
     rw [← hs (hd₁ i), ← hs (hd₂ i)]
-    exact partialDeriv_eq_of_eq_on_hyperplane ((hd₁ i x).const_smul _) ((hd₂ i x).const_smul _) hc hx hν
+    exact partialDeriv_eq_of_eq_on_hyperplane ((hd₁ i x).const_smul _) ((hd₂ i x).const_smul _)
+      hc hx hν
   have ha := hH 1 1 (by decide) fun y hy => (h.tangential_H y hy).2
   have hb := hH 0 2 (by decide) fun y hy => (h.tangential_H y hy).1
   have h1 := (h.maxwell₁ x hx.le).ampere 2

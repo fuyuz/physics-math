@@ -206,7 +206,8 @@ omit [Fintype V] [Fintype F] [DecidableEq V] [DecidableEq F] in
 /-- **Anyons cannot be created at a distance or alone**: if an operator of the edges in `S`
 turns a ground state into a state with the syndrome `(s, t)`, then every violated star and
 plaquette touches `S`, and `(s, t)` is a boundary and a coboundary. -/
-theorem anyons_of_isSupportedOn [Finite V] [Finite F] {S : Finset E} {O : QubitOp E} (hO : IsSupportedOn S O)
+theorem anyons_of_isSupportedOn [Finite V] [Finite F] {S : Finset E} {O : QubitOp E}
+    (hO : IsSupportedOn S O)
     {ψ : (E → ZMod 2) → ℂ} (hψ : C.HasSyndrome ψ 0 0) {s : V → ZMod 2} {t : F → ZMod 2}
     (h : C.HasSyndrome (O *ᵥ ψ) s t) (h0 : O *ᵥ ψ ≠ 0) :
     (∀ v, s v ≠ 0 → ∃ e ∈ S, C.d1 v e ≠ 0) ∧ (∀ p, t p ≠ 0 → ∃ e ∈ S, C.d2 e p ≠ 0)

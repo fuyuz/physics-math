@@ -153,7 +153,8 @@ theorem hasSyndrome_iff_sector_mulVec {ψ : (E → ZMod 2) → ℂ} {s : V → Z
 
 omit [Fintype V] [Fintype F] [DecidableEq V] [DecidableEq F] in
 /-- A nonzero state can only have a syndrome that is a boundary and a coboundary. -/
-theorem HasSyndrome.isSyndrome [Finite V] [Finite F] {ψ : (E → ZMod 2) → ℂ} {s : V → ZMod 2} {t : F → ZMod 2}
+theorem HasSyndrome.isSyndrome [Finite V] [Finite F] {ψ : (E → ZMod 2) → ℂ}
+    {s : V → ZMod 2} {t : F → ZMod 2}
     (h : C.HasSyndrome ψ s t) (hψ : ψ ≠ 0) : C.IsSyndrome s t := by
   have := Fintype.ofFinite V
   have := Fintype.ofFinite F
@@ -163,7 +164,8 @@ theorem HasSyndrome.isSyndrome [Finite V] [Finite F] {ψ : (E → ZMod 2) → �
 
 omit [Fintype V] [Fintype F] [DecidableEq V] [DecidableEq F] in
 /-- Every syndrome occurs. -/
-theorem IsSyndrome.exists_hasSyndrome [Finite V] [Finite F] {s : V → ZMod 2} {t : F → ZMod 2} (h : C.IsSyndrome s t) :
+theorem IsSyndrome.exists_hasSyndrome [Finite V] [Finite F] {s : V → ZMod 2} {t : F → ZMod 2}
+    (h : C.IsSyndrome s t) :
     ∃ ψ, ψ ≠ 0 ∧ C.HasSyndrome ψ s t := by
   have := Fintype.ofFinite V
   have := Fintype.ofFinite F
