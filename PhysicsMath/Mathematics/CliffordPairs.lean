@@ -241,6 +241,56 @@ theorem commute_pairExp {M : Matrix m m ℂ} (θ : ℝ)
   noncommProd_commute _ _ _ _ fun j _ =>
     ((Commute.one_right _).smul_right _).add_right ((h j).smul_right _)
 
+/-- If every `B_j` acts as multiplication by a sign `m_j` on the vectors `Φ g`, then `pairExp θ`
+acts on them as multiplication by `exp (θ ∑_j m_j)`. -/
+theorem pairExp_mulVec {α : Type*} (Φ : (α → ℂ) → (m → ℂ)) (p : (α → ℂ) → Prop)
+    (s : ι → α → ℝ) (hs : ∀ j a, s j a = 1 ∨ s j a = -1) (θ : ℝ)
+    (hΦ : ∀ (c d : ℂ) (x y : α → ℂ), Φ (c • x + d • y) = c • Φ x + d • Φ y)
+    (hp : ∀ j g, p g → p fun a => (Real.exp (θ * s j a) : ℂ) * g a)
+    (hB : ∀ j g, p g → pairTerm γ e τ j *ᵥ Φ g = Φ fun a => (s j a : ℂ) * g a)
+    {g : α → ℂ} (hg : p g) :
+    pairExp γ e τ hγ θ *ᵥ Φ g = Φ fun a => (Real.exp (θ * ∑ j, s j a) : ℂ) * g a := by
+  classical
+  have hfac : ∀ j g, p g →
+      pairFactor γ e τ θ j *ᵥ Φ g = Φ fun a => (Real.exp (θ * s j a) : ℂ) * g a := by
+    intro j g hg
+    have h : (fun a => (Real.exp (θ * s j a) : ℂ) * g a)
+        = (Real.cosh θ : ℂ) • g + (Real.sinh θ : ℂ) • fun a => (s j a : ℂ) * g a := by
+      funext a
+      have hr : Real.exp (θ * s j a) = Real.cosh θ + Real.sinh θ * s j a := by
+        rcases hs j a with h | h <;> rw [h]
+        · rw [mul_one, mul_one, Real.cosh_add_sinh]
+        · rw [mul_neg_one, mul_neg_one, ← sub_eq_add_neg, Real.cosh_sub_sinh]
+      simp only [hr, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      push_cast
+      ring
+    rw [h, hΦ, pairFactor, add_mulVec, smul_mulVec, smul_mulVec, one_mulVec, hB j g hg]
+  have key : ∀ t : Finset ι, ∀ g, p g →
+      t.noncommProd (pairFactor γ e τ θ) (fun _ _ _ _ h => commute_pairFactor hγ θ θ h) *ᵥ Φ g
+        = Φ fun a => (Real.exp (θ * ∑ j ∈ t, s j a) : ℂ) * g a := by
+    intro t
+    induction t using Finset.cons_induction with
+    | empty =>
+      intro g _
+      have h1 : (∅ : Finset ι).noncommProd (pairFactor γ e τ θ)
+          (fun _ _ _ _ h => commute_pairFactor hγ θ θ h) = 1 := Finset.noncommProd_empty _ _
+      refine (congrArg (· *ᵥ Φ g) h1).trans ?_
+      simp
+    | cons j t hj ih =>
+      intro g hg
+      have h1 : (cons j t hj).noncommProd (pairFactor γ e τ θ)
+            (fun _ _ _ _ h => commute_pairFactor hγ θ θ h)
+          = t.noncommProd (pairFactor γ e τ θ) (fun _ _ _ _ h => commute_pairFactor hγ θ θ h)
+            * pairFactor γ e τ θ j := Finset.noncommProd_cons' _ _ _ _ _
+      refine (congrArg (· *ᵥ Φ g) h1).trans ?_
+      rw [← mulVec_mulVec, hfac j g hg, ih _ (hp j g hg)]
+      congr 1
+      funext a
+      rw [sum_cons, mul_add, Real.exp_add]
+      push_cast
+      ring
+  exact key univ g hg
+
 end Pairs
 
 section Rotate
