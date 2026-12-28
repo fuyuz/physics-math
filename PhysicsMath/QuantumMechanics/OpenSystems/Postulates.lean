@@ -23,9 +23,9 @@ Unitarity and reversibility are not assumed. The description of a particular sys
 generator, is an input and not a postulate.
 
 That the assumptions can be satisfied, also by irreversible evolutions, is shown in
-`IsSelfAdjoint.isMemorylessEvolution` (`LindbladForm.lean`) and in
-`Examples/SpontaneousEmission.lean`; that none of complete positivity and continuity follows from
-the rest in `RotationBound.lean` and `Examples/Independence.lean`.
+`isMemorylessEvolution_lindbladEvolution` (`LindbladForm.lean`) and in
+`Examples/SpontaneousEmission.lean`; that complete positivity does not follow from the rest in
+`RotationBound.lean`, and that continuity does not in `Examples/Independence.lean`.
 
 ## Restrictions
 Finite dimensions. Systems whose surroundings change in time, and systems that start correlated
