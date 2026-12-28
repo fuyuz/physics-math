@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.Matrix.Order
 public import PhysicsMath.QuantumMechanics.AngularMomentum.Representations
 public import PhysicsMath.QuantumMechanics.ManyBody.Support
 
@@ -27,6 +28,7 @@ interact, describes the system.
   `[S_x^a, S_y^b] = i δ_xy ε_abc S_x^c`
 - `spinDot_self`: `S_x · S_x = s (s + 1)`
 - `totalSpin_commute_spinDot`: `S_x · S_y` is invariant under rotations of all spins
+- `posSemidef_transverse`: `± (S_x^a S_y^a + S_x^b S_y^b) ≤ s (s + 1)` for `x ≠ y`, `a ≠ b`
 
 ## References
 - H. Tasaki, *Physics and Mathematics of Quantum Many-Body Systems* (2020), ch. 2
@@ -35,6 +37,7 @@ interact, describes the system.
 @[expose] public section
 
 open Matrix Finset
+open scoped ComplexOrder
 
 namespace PhysicsMath.CondensedMatter.QuantumSpins
 
@@ -241,6 +244,70 @@ theorem totalSpin_commute_spinDot (a : Fin 3) (x y : Λ) :
       spin_lie₂₀, swap _ (spin_lie₀₁ n _), swap _ (spin_lie₁₂ n _), swap _ (spin_lie₂₀ n _),
       smul_mul_assoc, mul_smul_comm, neg_mul, mul_neg, zero_mul, mul_zero, add_zero, zero_add] <;>
     abel
+
+/-! ### Bounds for products of spins -/
+
+/-- The square of one component of a spin is at most `s (s + 1)`. -/
+theorem posSemidef_spin_sq_add (x : Λ) {a b c : Fin 3}
+    (habc : ∀ F : Fin 3 → SpinOp Λ n, ∑ i, F i = F a + F b + F c) :
+    (((n / 2 * (n / 2 + 1) : ℝ) : ℂ) • 1
+      - (spin n x a * spin n x a + spin n x b * spin n x b)).PosSemidef := by
+  have hself := spinDot_self n x
+  rw [spinDot, habc] at hself
+  rw [← hself, add_sub_cancel_left]
+  have h := posSemidef_conjTranspose_mul_self (spin n x c)
+  rwa [(isHermitian_spin n x c).eq] at h
+
+/-- `± (S_x^a S_y^a + S_x^b S_y^b) ≤ s (s + 1)` for two different sites and two different
+components. -/
+theorem posSemidef_transverse {x y : Λ} (hxy : x ≠ y) {e : ℝ} (he : e ^ 2 = 1)
+    {a₁ a₂ c : Fin 3}
+    (habc : ∀ F : Fin 3 → SpinOp Λ n, ∑ i, F i = F a₁ + F a₂ + F c) :
+    (((n / 2 * (n / 2 + 1) : ℝ) : ℂ) • 1
+      - (e : ℂ) • (spin n x a₁ * spin n y a₁ + spin n x a₂ * spin n y a₂)).PosSemidef := by
+  have he' : (e : ℂ) * e = 1 := by rw [← Complex.ofReal_mul, ← sq, he, Complex.ofReal_one]
+  have hsq : ∀ a : Fin 3, ((spin n x a - (e : ℂ) • spin n y a)
+      * (spin n x a - (e : ℂ) • spin n y a)).PosSemidef := by
+    intro a
+    have hH : (spin n x a - (e : ℂ) • spin n y a)ᴴ = spin n x a - (e : ℂ) • spin n y a := by
+      rw [conjTranspose_sub, conjTranspose_smul, (isHermitian_spin n x a).eq,
+        (isHermitian_spin n y a).eq, Complex.star_def, Complex.conj_ofReal]
+    have h := posSemidef_conjTranspose_mul_self (spin n x a - (e : ℂ) • spin n y a)
+    rwa [hH] at h
+  have hexp : ∀ a : Fin 3, (spin n x a - (e : ℂ) • spin n y a)
+      * (spin n x a - (e : ℂ) • spin n y a)
+      = spin n x a * spin n x a + spin n y a * spin n y a
+        - (2 * e : ℂ) • (spin n x a * spin n y a) := by
+    intro a
+    have he2 : (e : ℂ) ^ 2 = 1 := by rw [sq, he']
+    simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm,
+      (spin_commute n hxy.symm a a).eq]
+    match_scalars <;> first | ring1 | linear_combination he2
+  have h0 : ∀ z : Λ, (((n / 2 * (n / 2 + 1) : ℝ) : ℂ) • 1
+      - (spin n z a₁ * spin n z a₁ + spin n z a₂ * spin n z a₂)).PosSemidef := fun z =>
+    posSemidef_spin_sq_add n z habc
+  have hpos := (((h0 x).add (h0 y)).add ((h0 x).add (h0 y))).add
+    (((hsq a₁).add (hsq a₂)).add ((hsq a₁).add (hsq a₂)))
+  have hid : ((n / 2 * (n / 2 + 1) : ℝ) : ℂ) • 1
+      - (e : ℂ) • (spin n x a₁ * spin n y a₁ + spin n x a₂ * spin n y a₂)
+      = (4⁻¹ : ℂ) • ((((n / 2 * (n / 2 + 1) : ℝ) : ℂ) • 1
+            - (spin n x a₁ * spin n x a₁ + spin n x a₂ * spin n x a₂)
+          + (((n / 2 * (n / 2 + 1) : ℝ) : ℂ) • 1
+            - (spin n y a₁ * spin n y a₁ + spin n y a₂ * spin n y a₂))
+          + (((n / 2 * (n / 2 + 1) : ℝ) : ℂ) • 1
+            - (spin n x a₁ * spin n x a₁ + spin n x a₂ * spin n x a₂)
+          + (((n / 2 * (n / 2 + 1) : ℝ) : ℂ) • 1
+            - (spin n y a₁ * spin n y a₁ + spin n y a₂ * spin n y a₂))))
+        + ((spin n x a₁ - (e : ℂ) • spin n y a₁) * (spin n x a₁ - (e : ℂ) • spin n y a₁)
+          + (spin n x a₂ - (e : ℂ) • spin n y a₂) * (spin n x a₂ - (e : ℂ) • spin n y a₂)
+          + ((spin n x a₁ - (e : ℂ) • spin n y a₁) * (spin n x a₁ - (e : ℂ) • spin n y a₁)
+            + (spin n x a₂ - (e : ℂ) • spin n y a₂)
+              * (spin n x a₂ - (e : ℂ) • spin n y a₂)))) := by
+    rw [hexp, hexp]
+    module
+  rw [hid]
+  have h4 : (4⁻¹ : ℂ) = ((4⁻¹ : ℝ) : ℂ) := by rw [Complex.ofReal_inv, Complex.ofReal_ofNat]
+  exact hpos.smul (h4 ▸ Complex.zero_le_real.2 (inv_nonneg.2 zero_le_four))
 
 /-! ### Basis states -/
 
