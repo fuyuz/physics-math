@@ -371,14 +371,16 @@ theorem isCorrectable_of_knill_condition {P : Op H} (hP : IsStarProjection P) {E
     simp only [hF, star_sum, star_smul, Finset.sum_mul, Finset.mul_sum, smul_mul_assoc,
       mul_smul_comm, RCLike.star_def, Finset.smul_sum, smul_smul]
   have htot : ∑ k, (d k : ℂ) = 1 := by
-    have h : ⟪ψ, (∑ a, star (E a) * E a) ψ⟫_ℂ = ⟪ψ, ψ⟫_ℂ := by
+    have h : ⟪ψ, (∑ a, (E a).adjoint ∘L E a) ψ⟫_ℂ = ⟪ψ, ψ⟫_ℂ := by
       have h' := congrArg (fun S : Op H => ⟪ψ, S ψ⟫_ℂ) hE
       have hsymm := hP.isSelfAdjoint.isSymmetric ψ ((∑ a, (E a).adjoint ∘L E a) ψ)
       simp only [ContinuousLinearMap.coe_coe] at hsymm
       simp only [mul_apply_eq_comp, hψ] at h'
-      rw [← hsymm, hψ] at h'
-      exact h'
-    rw [← hmix'] at h
+      rwa [← hsymm, hψ] at h'
+    have hadj : ∑ a, (E a).adjoint ∘L E a = ∑ k, star (F k) * F k := by
+      simp only [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.mul_def] at hmix'
+      exact hmix'.symm
+    rw [hadj] at h
     simp only [_root_.sum_apply, mul_apply_eq_comp, inner_sum,
       ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right] at h
     rw [inner_self_eq_norm_sq_to_K (x := ψ), hψ1] at h
