@@ -440,6 +440,7 @@ public import PhysicsMath.Mathematics.OscillatorTrial
 public import PhysicsMath.Mathematics.OtherPair
 public import PhysicsMath.Mathematics.ParametricPartialDeriv
 public import PhysicsMath.Mathematics.PartialDeriv
+public import PhysicsMath.Mathematics.PauliExchange
 public import PhysicsMath.Mathematics.PauliMatrices
 public import PhysicsMath.Mathematics.PeriodicHeat
 public import PhysicsMath.Mathematics.PeriodicSums
@@ -506,12 +507,14 @@ public import PhysicsMath.Mathematics.SignedPermutationTwirl
 public import PhysicsMath.Mathematics.SimonLieb
 public import PhysicsMath.Mathematics.SimultaneousDiagonalization
 public import PhysicsMath.Mathematics.SingletTensors
+public import PhysicsMath.Mathematics.SingularValueDecomposition
 public import PhysicsMath.Mathematics.Slices
 public import PhysicsMath.Mathematics.SmulVanishing
 public import PhysicsMath.Mathematics.SolidHarmonics
 public import PhysicsMath.Mathematics.Sommerfeld
 public import PhysicsMath.Mathematics.SpacetimeOperators
 public import PhysicsMath.Mathematics.SpecialUnitaryElements
+public import PhysicsMath.Mathematics.SpecialUnitaryThree
 public import PhysicsMath.Mathematics.SpectralGroup
 public import PhysicsMath.Mathematics.SpectralProjection
 public import PhysicsMath.Mathematics.SpectralProjectionConj
@@ -536,6 +539,7 @@ public import PhysicsMath.Mathematics.SupportedBasis
 public import PhysicsMath.Mathematics.SweptSphere
 public import PhysicsMath.Mathematics.SwitchingLemma
 public import PhysicsMath.Mathematics.SymmetricTensors
+public import PhysicsMath.Mathematics.TakagiFactorization
 public import PhysicsMath.Mathematics.TanhIntegral
 public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.Mathematics.TensorMatrix
@@ -547,6 +551,7 @@ public import PhysicsMath.Mathematics.TransportDistance
 public import PhysicsMath.Mathematics.TwoLevelHeat
 public import PhysicsMath.Mathematics.UniformAverage
 public import PhysicsMath.Mathematics.UnitTransfer
+public import PhysicsMath.Mathematics.UnitaryDiagonalization
 public import PhysicsMath.Mathematics.VariationalLemma
 public import PhysicsMath.Mathematics.VectorBrownian
 public import PhysicsMath.Mathematics.WeakFokkerPlanck
@@ -607,10 +612,17 @@ public import PhysicsMath.ParticlePhysics.Electroweak.Goldstone
 public import PhysicsMath.ParticlePhysics.Electroweak.Masses
 public import PhysicsMath.ParticlePhysics.Electroweak.Postulates
 public import PhysicsMath.ParticlePhysics.Electroweak.Proca
+public import PhysicsMath.ParticlePhysics.FlavourMixing.CPSymmetry
 public import PhysicsMath.ParticlePhysics.FlavourMixing.CPViolation
+public import PhysicsMath.ParticlePhysics.FlavourMixing.JarlskogDeterminant
 public import PhysicsMath.ParticlePhysics.FlavourMixing.KMMatrix
+public import PhysicsMath.ParticlePhysics.FlavourMixing.MassMatrices
+public import PhysicsMath.ParticlePhysics.FlavourMixing.Matter
 public import PhysicsMath.ParticlePhysics.FlavourMixing.Oscillation
 public import PhysicsMath.ParticlePhysics.FlavourMixing.Probability
+public import PhysicsMath.ParticlePhysics.FlavourMixing.Rephasing
+public import PhysicsMath.ParticlePhysics.FlavourMixing.Seesaw
+public import PhysicsMath.ParticlePhysics.FlavourMixing.StandardForm
 public import PhysicsMath.ParticlePhysics.QuarkModel.Baryons
 public import PhysicsMath.ParticlePhysics.QuarkModel.Colour
 public import PhysicsMath.ParticlePhysics.QuarkModel.Examples.States
@@ -619,6 +631,7 @@ public import PhysicsMath.ParticlePhysics.QuarkModel.Masses
 public import PhysicsMath.ParticlePhysics.QuarkModel.Multiplets
 public import PhysicsMath.ParticlePhysics.QuarkModel.Postulates
 public import PhysicsMath.ParticlePhysics.QuarkModel.Quarks
+public import PhysicsMath.ParticlePhysics.QuarkModel.SpinForces
 public import PhysicsMath.QuantumMechanics.AngularMomentum.Addition
 public import PhysicsMath.QuantumMechanics.AngularMomentum.Basic
 public import PhysicsMath.QuantumMechanics.AngularMomentum.Examples.SpinHalf
