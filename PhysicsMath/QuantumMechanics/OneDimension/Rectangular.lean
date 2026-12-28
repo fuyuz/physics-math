@@ -55,10 +55,7 @@ private theorem data_left {η ξ : ℝ → ℂ} {c : ℝ}
   set S := rectangle m hm V₀ L hL with hS
   have e := IsSecondOrderSolution.eqOn_Icc (S.isState_rightSolution ħ E) h
     (S.isRegularCoefficient_coefficient ħ E) (a := 0) (b := L)
-    (fun x hx => by
-      have m' : x ∈ Icc S.left S.right := Ioo_subset_Icc_self hx
-      rw [hc, waveCoefficient, Scatterer.potential, indicator_of_mem m']
-      simp only [hS, rectangle])
+    (S.waveCoefficient_of_inner_eq ħ E (fun _ => rfl) hc)
     ((S.rightSolution_right ħ E).trans h0.symm) ((S.rightDeriv_right ħ E).trans h1.symm)
   exact ⟨e.1 ⟨le_rfl, hL⟩, e.2 ⟨le_rfl, hL⟩⟩
 

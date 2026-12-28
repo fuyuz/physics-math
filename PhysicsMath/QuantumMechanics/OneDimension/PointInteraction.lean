@@ -37,16 +37,26 @@ namespace PhysicsMath.QuantumMechanics.OneDimension
 
 open Mathematics Complex
 
-/-- `ψ` is continuous, solves `ψ'' = q ψ` outside the finite set `s`, and its derivative jumps by
-`g ψ(c)` at the points `c` of `s`. -/
+/-- `ψ` solves `ψ'' = q ψ` outside the finite set `s`, and its derivative jumps by `g ψ(c)` at
+the points `c` of `s`. It follows that `ψ` is continuous (`IsPointState.continuous`). -/
 structure IsPointState (q : ℝ) (s : Finset ℝ) (g : ℝ) (ψ : ℝ → ℂ) : Prop where
-  /-- The wave function is continuous. -/
-  continuous : Continuous ψ
   /-- The free equation away from the points. -/
   free : ∃ φ : ℝ → ℂ, ∀ x ∉ s, HasDerivAt ψ (φ x) x ∧ HasDerivAt φ (q • ψ x) x
   /-- The jump of the derivative at the points. -/
   jump : ∀ c ∈ s, ∃ dl dr : ℂ, HasDerivWithinAt ψ dl (Iic c) c ∧
     HasDerivWithinAt ψ dr (Ici c) c ∧ dr - dl = g • ψ c
+
+/-- The wave function of a point state is continuous: it has one-sided derivatives at the points
+of `s` and is differentiable elsewhere. -/
+theorem IsPointState.continuous {q g : ℝ} {s : Finset ℝ} {ψ : ℝ → ℂ}
+    (h : IsPointState q s g ψ) : Continuous ψ := by
+  refine continuous_iff_continuousAt.2 fun x => ?_
+  by_cases hx : x ∈ s
+  · obtain ⟨dl, dr, hl, hr, -⟩ := h.jump x hx
+    exact continuousAt_iff_continuous_left_right.2
+      ⟨hl.continuousWithinAt, hr.continuousWithinAt⟩
+  · obtain ⟨φ, hφ⟩ := h.free
+    exact (hφ x hx).1.continuousAt
 
 /-- **Scattering by the point interaction `l δ(x)`** of a particle of mass `m` and energy
 `ħ²k²/2m`. -/
@@ -136,11 +146,7 @@ theorem isPointScattering_iff (m ħ l : ℝ) {k : ℝ} (hk : k ≠ 0) (ψ : ℝ 
       · obtain rfl := le_antisymm h hx
         simp [hr]
       · rfl
-    refine ⟨⟨?_, ?_, fun c hc => ?_⟩, hl, hR⟩
-    · refine Continuous.if_le (by fun_prop) (by fun_prop) continuous_id continuous_const
-        fun x hx => ?_
-      rw [show x = 0 from hx]
-      simp [hr]
+    refine ⟨⟨?_, fun c hc => ?_⟩, hl, hR⟩
     · set f : ℝ → ℂ := fun x => if x ≤ 0 then exp (I * k * x) + r * exp (-(I * k * x))
         else t * exp (I * k * x) with hf
       set f' : ℝ → ℂ := fun x => if x ≤ 0
