@@ -1,0 +1,95 @@
+module
+
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.Analysis.Calculus.Deriv.Slope
+
+/-!
+# Differentiating a solution of `F(μ(T), T) = n` with `F` increasing in `μ`
+
+An implicit function theorem in two real variables in which monotonicity gives the continuity of
+the solution, so that the partial derivative in the parameter is only needed along one line. Pure
+analysis; no physical assumption is used.
+
+## Main results
+- `hasDerivAt_of_level_of_deriv_pos`: `μ' = -∂_T F / ∂_μ F`
+-/
+
+@[expose] public section
+
+namespace PhysicsMath.Mathematics
+
+open Set Filter
+open scoped Topology
+
+/-- If `F(μ T, T) = n` near `T₀`, `F` is differentiable in its first argument with a positive
+derivative `F₁` that is continuous at the solution, and differentiable in `T` there with the
+derivative `d`, then `μ` has the derivative `-d / F₁` at `T₀`. -/
+theorem hasDerivAt_of_level_of_deriv_pos {F F₁ : ℝ → ℝ → ℝ} {μ : ℝ → ℝ} {T₀ n d : ℝ}
+    (h₁ : ∀ᶠ T in 𝓝 T₀, ∀ m, HasDerivAt (fun m => F m T) (F₁ m T) m)
+    (pos : ∀ᶠ T in 𝓝 T₀, ∀ m, 0 < F₁ m T)
+    (cont : ContinuousAt (fun p : ℝ × ℝ => F₁ p.1 p.2) (μ T₀, T₀))
+    (h₂ : HasDerivAt (F (μ T₀)) d T₀) (other : ∀ m, ContinuousAt (F m) T₀)
+    (level : ∀ᶠ T in 𝓝 T₀, F (μ T) T = n) :
+    HasDerivAt μ (-d / F₁ (μ T₀) T₀) T₀ := by
+  set μ₀ := μ T₀ with hμ₀
+  have mono : ∀ᶠ T in 𝓝 T₀, StrictMono fun m => F m T :=
+    (h₁.and pos).mono fun T h => strictMono_of_hasDerivAt_pos h.1 h.2
+  have level₀ : F μ₀ T₀ = n := level.self_of_nhds
+  have continuity : Tendsto μ (𝓝 T₀) (𝓝 μ₀) := by
+    refine Metric.tendsto_nhds.2 fun δ hδ => ?_
+    have low : ∀ᶠ T in 𝓝 T₀, F (μ₀ - δ) T < n :=
+      (other _).eventually_lt_const (level₀ ▸ mono.self_of_nhds (by linarith : μ₀ - δ < μ₀))
+    have high : ∀ᶠ T in 𝓝 T₀, n < F (μ₀ + δ) T :=
+      (other _).eventually_const_lt (level₀ ▸ mono.self_of_nhds (by linarith : μ₀ < μ₀ + δ))
+    refine ((low.and high).and (mono.and level)).mono fun T ⟨⟨hl, hh⟩, hm, he⟩ => ?_
+    rw [← he] at hl hh
+    have h1 := hm.lt_iff_lt.1 hl
+    have h2 := hm.lt_iff_lt.1 hh
+    rw [Real.dist_eq, abs_lt]
+    constructor <;> linarith
+  have mean : ∀ T, ∃ ξ, (∀ m, HasDerivAt (fun m => F m T) (F₁ m T) m) →
+      |ξ - μ₀| ≤ |μ T - μ₀| ∧ F (μ T) T - F μ₀ T = F₁ ξ T * (μ T - μ₀) := by
+    intro T
+    by_cases h : ∀ m, HasDerivAt (fun m => F m T) (F₁ m T) m
+    swap
+    · exact ⟨μ₀, fun h' => absurd h' h⟩
+    have value : ∀ a b : ℝ, a < b → ∃ ξ ∈ Ioo a b, F b T - F a T = F₁ ξ T * (b - a) := by
+      intro a b hab
+      obtain ⟨ξ, hξ, e⟩ := exists_hasDerivAt_eq_slope (fun m => F m T) (fun m => F₁ m T) hab
+        (fun x _ => (h x).continuousAt.continuousWithinAt) fun x _ => h x
+      exact ⟨ξ, hξ, by rw [e, div_mul_cancel₀ _ (sub_ne_zero.2 hab.ne')]⟩
+    rcases lt_trichotomy (μ T) μ₀ with hlt | heq | hgt
+    · obtain ⟨ξ, hξ, e⟩ := value _ _ hlt
+      refine ⟨ξ, fun _ => ⟨?_, by linear_combination -e⟩⟩
+      rw [abs_of_neg (sub_neg.2 hξ.2), abs_of_neg (sub_neg.2 hlt)]
+      linarith [hξ.1]
+    · exact ⟨μ₀, fun _ => by simp [heq]⟩
+    · obtain ⟨ξ, hξ, e⟩ := value _ _ hgt
+      refine ⟨ξ, fun _ => ⟨?_, e⟩⟩
+      rw [abs_of_pos (sub_pos.2 hξ.1), abs_of_pos (sub_pos.2 hgt)]
+      linarith [hξ.2]
+  choose ξ hξ using mean
+  have ξ_tendsto : Tendsto ξ (𝓝 T₀) (𝓝 μ₀) := by
+    have bound : Tendsto (fun T => |μ T - μ₀|) (𝓝 T₀) (𝓝 0) := by
+      simpa using (continuity.sub_const μ₀).abs
+    refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (Eventually.of_forall
+      fun _ => norm_nonneg _) (h₁.mono fun T h => ?_) bound)
+    exact (hξ T h).1
+  have coefficient : Tendsto (fun T => F₁ (ξ T) T) (𝓝 T₀) (𝓝 (F₁ μ₀ T₀)) :=
+    cont.tendsto.comp (ξ_tendsto.prodMk_nhds tendsto_id)
+  have positive : 0 < F₁ μ₀ T₀ := pos.self_of_nhds μ₀
+  rw [hasDerivAt_iff_tendsto_slope]
+  have lim := ((hasDerivAt_iff_tendsto_slope.1 h₂).neg).div
+    (coefficient.mono_left nhdsWithin_le_nhds) positive.ne'
+  refine lim.congr' (nhdsWithin_le_nhds ((h₁.and (pos.and level)).mono
+    fun T ⟨h, hp, he⟩ => ?_))
+  have e := (hξ T h).2
+  have h0 := (hp (ξ T)).ne'
+  have key : F μ₀ T - F μ₀ T₀ = -(F₁ (ξ T) T * (μ T - μ₀)) := by
+    rw [level₀, ← he]
+    linear_combination -e
+  simp only [Pi.div_apply, slope_def_field, ← hμ₀]
+  rw [key]
+  field_simp
+
+end PhysicsMath.Mathematics
