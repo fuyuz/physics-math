@@ -426,8 +426,8 @@ theorem weakDivergence_iff (h₁ : ContDiff ℝ 1 Φ₁) (h₂ : ContDiff ℝ 1 
       intro x hx
       refine hz ?_
       have hcl : closure {x : Fin (d + 1) → ℝ | x k < 0} = {x | x k ≤ 0} := by
-        have h := (isOpenMap_eval (X := fun _ : Fin (d + 1) => ℝ) k).preimage_closure_eq_closure_preimage
-          (continuous_apply k) (Iio (0 : ℝ))
+        have h := (isOpenMap_eval (X := fun _ : Fin (d + 1) => ℝ)
+          k).preimage_closure_eq_closure_preimage (continuous_apply k) (Iio (0 : ℝ))
         rw [closure_Iio] at h
         exact h.symm
       rw [hcl]
@@ -451,8 +451,8 @@ theorem weakDivergence_iff (h₁ : ContDiff ℝ 1 Φ₁) (h₂ : ContDiff ℝ 1 
       intro x hx
       refine hz ?_
       have hcl : closure {x : Fin (d + 1) → ℝ | 0 < x k} = {x | 0 ≤ x k} := by
-        have h := (isOpenMap_eval (X := fun _ : Fin (d + 1) => ℝ) k).preimage_closure_eq_closure_preimage
-          (continuous_apply k) (Ioi (0 : ℝ))
+        have h := (isOpenMap_eval (X := fun _ : Fin (d + 1) => ℝ)
+          k).preimage_closure_eq_closure_preimage (continuous_apply k) (Ioi (0 : ℝ))
         rw [closure_Ioi] at h
         exact h.symm
       rw [hcl]
