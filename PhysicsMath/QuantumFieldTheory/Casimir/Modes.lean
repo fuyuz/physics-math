@@ -67,8 +67,8 @@ theorem standingWave_solves {ω : ℝ} {f : ℝ → ℝ} (h : IsMode ω f) (t x 
   rw [h1, h2, h3.deriv, deriv_mul_const (h.contDiff.differentiable_deriv_two x), h.equation]
   ring
 
-/-- The general solution of `f'' = -ω² f` for `ω > 0`. -/
-theorem IsMode.eq_cos_add_sin {ω : ℝ} (hω : 0 < ω) {f : ℝ → ℝ} (h : IsMode ω f) (x : ℝ) :
+/-- The general solution of `f'' = -ω² f` for `ω ≠ 0`. -/
+theorem IsMode.eq_cos_add_sin {ω : ℝ} (hω : ω ≠ 0) {f : ℝ → ℝ} (h : IsMode ω f) (x : ℝ) :
     f x = f 0 * cos (ω * x) + deriv f 0 / ω * sin (ω * x) := by
   set A := f 0 with hA
   set B := deriv f 0 / ω with hB
@@ -99,13 +99,13 @@ theorem IsMode.eq_cos_add_sin {ω : ℝ} (hω : 0 < ω) {f : ℝ → ℝ} (h : I
     ring
   have hE0 : E 0 = 0 := by
     have e1 : g 0 = 0 := by simp [hg, hA]
-    have e2 : g' 0 = 0 := by simp [hg', hB, div_mul_cancel₀ _ hω.ne']
+    have e2 : g' 0 = 0 := by simp [hg', hB, div_mul_cancel₀ _ hω]
     simp [hE, e1, e2]
   have hEx : E x = 0 := by
     rw [← hE0]
     exact is_const_of_deriv_eq_zero (fun y => (hE' y).differentiableAt) (fun y => (hE' y).deriv) x 0
   have h3 := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 hEx
-  exact sub_eq_zero.1 ((mul_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h3.2)).resolve_left hω.ne')
+  exact sub_eq_zero.1 ((mul_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h3.2)).resolve_left hω)
 
 theorem isMode_cos (ω : ℝ) : IsMode ω fun x => cos (ω * x) := by
   refine ⟨contDiff_cos.comp (contDiff_const.mul contDiff_id), fun x => ?_⟩
@@ -144,7 +144,7 @@ theorem dirichletFrequencies_eq {a : ℝ} (ha : 0 < a) :
   constructor
   · rintro ⟨hω, f, hf, h0, h1, x, _, hfx⟩
     have hsol : ∀ y, f y = deriv f 0 / ω * sin (ω * y) := fun y => by
-      rw [hf.eq_cos_add_sin hω y, h0, zero_mul, zero_add]
+      rw [hf.eq_cos_add_sin hω.ne' y, h0, zero_mul, zero_add]
     have hB : deriv f 0 / ω ≠ 0 := fun hB => hfx (by rw [hsol, hB, zero_mul])
     have hsin : sin (ω * a) = 0 := by
       rw [hsol] at h1
@@ -174,7 +174,7 @@ theorem neumannFrequencies_eq {a : ℝ} (ha : 0 < a) :
     rcases hω.eq_or_lt with rfl | hω
     · exact ⟨0, by simp⟩
     have hsol : f = fun y => f 0 * cos (ω * y) := funext fun y => by
-      rw [hf.eq_cos_add_sin hω y, h0, zero_div, zero_mul, add_zero]
+      rw [hf.eq_cos_add_sin hω.ne' y, h0, zero_div, zero_mul, add_zero]
     have hA : f 0 ≠ 0 := fun hA => hfx (by rw [hsol]; simp [hA])
     have hd : HasDerivAt (fun y => f 0 * cos (ω * y)) (f 0 * (-sin (ω * a) * ω)) a := by
       simpa using ((((hasDerivAt_id' a).const_mul ω).cos).const_mul (f 0))
@@ -191,5 +191,26 @@ theorem neumannFrequencies_eq {a : ℝ} (ha : 0 < a) :
     refine ⟨by positivity, _, isMode_cos _, ?_, ?_, 0, left_mem_Icc.2 ha.le, by simp⟩
     · rw [hd, mul_zero, sin_zero, neg_zero, zero_mul]
     · rw [hd, div_mul_cancel₀ _ ha.ne', mul_comm π, sin_nat_mul_pi, neg_zero, zero_mul]
+
+/-- The wave numbers `πn/a` are different for different `n`. -/
+theorem injective_wavenumber {a : ℝ} (ha : a ≠ 0) : Function.Injective fun n : ℕ => π * n / a := by
+  intro m n h
+  rw [div_left_inj₀ ha, mul_right_inj' pi_ne_zero] at h
+  exact_mod_cast h
+
+theorem injective_wavenumber_succ {a : ℝ} (ha : a ≠ 0) :
+    Function.Injective fun n : ℕ => π * (n + 1) / a := by
+  intro m n h
+  rw [div_left_inj₀ ha, mul_right_inj' pi_ne_zero] at h
+  exact_mod_cast add_right_cancel h
+
+/-- The dimensionless cutoff `x = επ/a` tends to `0` from above together with `ε`. -/
+theorem tendsto_cutoff_mul_pi_div {a : ℝ} (ha : 0 < a) :
+    Filter.Tendsto (fun ε : ℝ => ε * π / a) (nhdsWithin 0 (Ioi 0)) (nhdsWithin 0 {0}ᶜ) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+  · have h : Continuous fun ε : ℝ => ε * π / a := by fun_prop
+    simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
+  · filter_upwards [self_mem_nhdsWithin] with ε hε
+    exact (div_pos (mul_pos hε pi_pos) ha).ne'
 
 end PhysicsMath.QuantumFieldTheory.Casimir

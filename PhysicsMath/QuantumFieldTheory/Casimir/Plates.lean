@@ -224,18 +224,6 @@ private theorem hasSum_planarEnergy_succ (hε : 0 < ε) (ha : 0 < a) :
   have := pi_ne_zero
   field_simp
 
-private theorem injective_wavenumber (ha : a ≠ 0) :
-    Function.Injective fun n : ℕ => π * n / a := by
-  intro m n h
-  rw [div_left_inj₀ ha, mul_right_inj' pi_ne_zero] at h
-  exact_mod_cast h
-
-private theorem injective_wavenumber_succ (ha : a ≠ 0) :
-    Function.Injective fun n : ℕ => π * (n + 1) / a := by
-  intro m n h
-  rw [div_left_inj₀ ha, mul_right_inj' pi_ne_zero] at h
-  exact_mod_cast add_right_cancel h
-
 private theorem hasSum_dirichlet_planarEnergy (hε : 0 < ε) (ha : 0 < a) :
     HasSum (fun κ : dirichletFrequencies a => planarEnergy ε κ)
       (∑' n : ℕ, planarEnergy ε (π * (n + 1) / a)) := by
@@ -279,13 +267,7 @@ private theorem plateEnergy_eq (hε : 0 < ε) (ha : 0 < a) :
 theorem tendsto_plateEnergy_sub (ha : 0 < a) :
     Tendsto (fun ε => plateEnergy ε a - 3 * a / (π ^ 2 * ε ^ 4)) (𝓝[>] 0)
       (𝓝 (-(π ^ 2 / (720 * a ^ 3)))) := by
-  have hx : Tendsto (fun ε : ℝ => ε * π / a) (𝓝[>] 0) (𝓝[≠] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have h : Continuous fun ε : ℝ => ε * π / a := by fun_prop
-      simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with ε hε
-      exact (div_pos (mul_pos hε pi_pos) ha).ne'
-  have h := (tendsto_coth_combination.comp hx).const_mul (π ^ 2 / (2 * a ^ 3))
+  have h := (tendsto_coth_combination.comp (tendsto_cutoff_mul_pi_div ha)).const_mul (π ^ 2 / (2 * a ^ 3))
   have e : π ^ 2 / (2 * a ^ 3) * -(1 / 360) = -(π ^ 2 / (720 * a ^ 3)) := by ring
   rw [e] at h
   refine h.congr' ?_
