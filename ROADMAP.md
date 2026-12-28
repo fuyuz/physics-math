@@ -114,9 +114,11 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Fluctuation theorems | Jarzynski, Crooks, Landauer, Maxwell's demon | done |
 | Quantum entropy | relative entropy, strong subadditivity, quantum Landauer principle | done |
 | Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; Chern numbers and the quantum Hall effect in two dimensions; then edge states in two dimensions, time-reversal symmetry | first two parts done |
+| Disordered crystals | localization of electrons at strong disorder: fractional moments of the Green function, eigenfunctions, dynamics; Wegner's bound | done |
+| | extreme energies, one dimension at any disorder, the infinite lattice, statistics of the levels (Minami), unbounded potentials | later |
 | Many-body systems | Lieb–Robinson bounds, decay of correlations in gapped systems; then degenerate ground states, area laws | first part done |
 | Particle physics | charges of the Standard Model and the cancellation of its anomalies, masses from the Higgs field, mixing of quarks from their mass matrices and of neutrinos, CP violation, oscillations in matter, light neutrinos; quark model of hadrons, spin forces between quarks | done |
-| | neutrinos in matter of varying density (needs the adiabatic theorem); mixing and decay of neutral mesons; running couplings and asymptotic freedom from the beta function; unification of the gauge groups | next |
+| | neutrinos in matter of varying density; mixing and decay of neutral mesons; running couplings and asymptotic freedom from the beta function; unification of the gauge groups | next |
 | Open quantum systems | Lindblad equation from evolutions without memory, stationary states, entropy production, relaxation to equilibrium, repeated collisions | done |
 | | weak coupling to a heat bath (Davies), memory, unique stationary states for general jumps | later |
 | Systems far from equilibrium | symmetry of the current fluctuations (Gallavotti and Cohen), exclusion processes with their exact stationary states and hydrodynamic limit, phase diagram of the asymmetric exclusion process with open ends | done |

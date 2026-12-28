@@ -87,6 +87,12 @@ public import PhysicsMath.ClassicalMechanics.Scattering.HyperbolicMotion
 public import PhysicsMath.ClassicalMechanics.Scattering.InverseStereographic
 public import PhysicsMath.ClassicalMechanics.Scattering.TwoBody
 public import PhysicsMath.ClassicalMechanics.Scattering.Unbound
+public import PhysicsMath.CondensedMatter.AndersonLocalization.Basic
+public import PhysicsMath.CondensedMatter.AndersonLocalization.CubicLattice
+public import PhysicsMath.CondensedMatter.AndersonLocalization.Dynamics
+public import PhysicsMath.CondensedMatter.AndersonLocalization.Eigenfunctions
+public import PhysicsMath.CondensedMatter.AndersonLocalization.FractionalMoments
+public import PhysicsMath.CondensedMatter.AndersonLocalization.SpectralAveraging
 public import PhysicsMath.CondensedMatter.ChernInsulators.Basic
 public import PhysicsMath.CondensedMatter.ChernInsulators.Examples.QiWuZhang
 public import PhysicsMath.CondensedMatter.ChernInsulators.Examples.QiWuZhang.Basic
@@ -352,6 +358,7 @@ public import PhysicsMath.Mathematics.CooperativeSource
 public import PhysicsMath.Mathematics.CooperativeSystem
 public import PhysicsMath.Mathematics.CoordinateLine
 public import PhysicsMath.Mathematics.CoulombSingularity
+public import PhysicsMath.Mathematics.CubeDistanceSum
 public import PhysicsMath.Mathematics.CubicMean
 public import PhysicsMath.Mathematics.CurrentInequalities
 public import PhysicsMath.Mathematics.CurrentMaps
@@ -380,6 +387,7 @@ public import PhysicsMath.Mathematics.FinsuppSeries
 public import PhysicsMath.Mathematics.FlowDerivative
 public import PhysicsMath.Mathematics.FormCounting
 public import PhysicsMath.Mathematics.FourPointInequality
+public import PhysicsMath.Mathematics.FractionalSingularity
 public import PhysicsMath.Mathematics.GaussianDecay
 public import PhysicsMath.Mathematics.GaussianLatticeSum
 public import PhysicsMath.Mathematics.GaussianMoment
@@ -423,6 +431,7 @@ public import PhysicsMath.Mathematics.MatrixCalculus
 public import PhysicsMath.Mathematics.MatrixElements
 public import PhysicsMath.Mathematics.MatrixExp
 public import PhysicsMath.Mathematics.MatrixFieldCalculus
+public import PhysicsMath.Mathematics.MatrixSiteMeasure
 public import PhysicsMath.Mathematics.MaximumPrinciple
 public import PhysicsMath.Mathematics.MidpointSum
 public import PhysicsMath.Mathematics.MultiplicationOperator
@@ -449,6 +458,7 @@ public import PhysicsMath.Mathematics.PeriodicSums
 public import PhysicsMath.Mathematics.PerronFrobenius
 public import PhysicsMath.Mathematics.PerronGroundState
 public import PhysicsMath.Mathematics.PhaseLift
+public import PhysicsMath.Mathematics.PiCoordinate
 public import PhysicsMath.Mathematics.PiSeries
 public import PhysicsMath.Mathematics.PiecewiseAffinePath
 public import PhysicsMath.Mathematics.PlanarContours
@@ -457,6 +467,7 @@ public import PhysicsMath.Mathematics.PoissonAverage
 public import PhysicsMath.Mathematics.PoissonBracket
 public import PhysicsMath.Mathematics.PoissonConfigurations
 public import PhysicsMath.Mathematics.PoissonKernelIntegral
+public import PhysicsMath.Mathematics.PoissonMeasureBound
 public import PhysicsMath.Mathematics.PosSemidefMatrix
 public import PhysicsMath.Mathematics.PositiveInvariance
 public import PhysicsMath.Mathematics.PositiveOperators
@@ -494,6 +505,7 @@ public import PhysicsMath.Mathematics.RandomCurrents
 public import PhysicsMath.Mathematics.RandomTimes
 public import PhysicsMath.Mathematics.RankOneSmooth
 public import PhysicsMath.Mathematics.ReducedResolvent
+public import PhysicsMath.Mathematics.RestrictedResolvent
 public import PhysicsMath.Mathematics.RetardedPotential
 public import PhysicsMath.Mathematics.RetardedPotentialSmooth
 public import PhysicsMath.Mathematics.ReweightedAverage

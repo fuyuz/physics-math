@@ -112,6 +112,18 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | G. W. Semenoff, *Condensed-matter simulation of a three-dimensional anomaly*, [Phys. Rev. Lett. 53, 2449 (1984)](https://doi.org/10.1103/PhysRevLett.53.2449) | Massless Dirac fermions in graphene | bibliographic data only |
 | W. P. Su, J. R. Schrieffer, A. J. Heeger, *Solitons in polyacetylene*, [Phys. Rev. Lett. 42, 1698 (1979)](https://doi.org/10.1103/PhysRevLett.42.1698) | The chain with alternating hoppings | bibliographic data only |
 
+### Disordered crystals
+
+| Source | Used for | Read |
+|---|---|---|
+| P. W. Anderson, *Absence of diffusion in certain random lattices*, [Phys. Rev. 109, 1492 (1958)](https://doi.org/10.1103/PhysRev.109.1492) | The model and the claim: `CondensedMatter/AndersonLocalization/` | bibliographic data only |
+| J. Fröhlich, T. Spencer, *Absence of diffusion in the Anderson tight binding model for large disorder or low energy*, [Commun. Math. Phys. 88, 151 (1983)](https://doi.org/10.1007/BF01209475) | The first proof in all dimensions; not the one used here | bibliographic data only |
+| M. Aizenman, S. Molchanov, *Localization at large disorder and at extreme energies: an elementary derivation*, [Commun. Math. Phys. 157, 245 (1993)](https://doi.org/10.1007/BF02099760) | Decay of the fractional moments of the Green function | bibliographic data only |
+| M. Aizenman, *Localization at weak disorder: some elementary bounds*, [Rev. Math. Phys. 6, 1163 (1994)](https://doi.org/10.1142/S0129055X94000419) | From the Green function to the eigenfunctions and the dynamics | bibliographic data only |
+| G. M. Graf, *Anderson localization and the space-time characteristic of continuum states*, [J. Stat. Phys. 75, 337 (1994)](https://doi.org/10.1007/BF02186292) | The same | bibliographic data only |
+| F. Wegner, *Bounds on the density of states in disordered systems*, [Z. Phys. B 44, 9 (1981)](https://doi.org/10.1007/BF01292646) | The bound for the density of states | bibliographic data only |
+| M. Aizenman, S. Warzel, *Random Operators: Disorder Effects on Quantum Spectra and Dynamics* (2015), [doi:10.1090/gsm/168](https://doi.org/10.1090/gsm/168) | Overview | bibliographic data only |
+
 ### Quantum Hall effect
 
 | Source | Used for | Read |
