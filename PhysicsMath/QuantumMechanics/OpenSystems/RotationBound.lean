@@ -289,8 +289,8 @@ private theorem coherence_of_generator {L : SuperOp H H} (hL : IsGenerator f L) 
   rw [h1, eq_cexp_mul_of_hasDerivAt hud, h0]
 
 /-- **`T₂ ≤ 2 T₁`**: for an evolution without memory of a two-level system that commutes with the
-quarter turn, the excited population relaxes to `b'/(a + b')` at the rate `a + b'`, the coherence
-decays at the rate `γ` and rotates with the frequency `ω`, and `γ ≥ (a + b')/2`. -/
+quarter turn, the excited population relaxes to `up/(down + up)` at the rate `down + up`, the
+coherence decays at the rate `γ` and rotates with the frequency `ω`, and `γ ≥ (down + up)/2`. -/
 theorem IsMemorylessEvolution.coherence_decay_bound (hf : IsMemorylessEvolution f)
     (hrot : ∀ t (ρ ρ' : DensityOperator H),
       ρ'.op = quarterTurn b * ρ.op * star (quarterTurn b) →

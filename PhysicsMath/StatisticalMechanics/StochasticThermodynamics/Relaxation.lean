@@ -8,11 +8,10 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Uncertai
 # Solutions of the master equation approach the stationary distribution
 
 For irreducible rates that do not depend on time, every solution of total probability `1` of the
-master equation converges to the stationary distribution `π`, exponentially fast. Detailed balance
-is not needed: `V = ∑ i, (p i - π i)² / π i` satisfies
-`dV/dt = -∑ i j, π i r i j (w i - w j)²` with `w = (p - π)/π`. This is a statement about the
-classical master equation of `StochasticThermodynamics`, used in `Populations.lean` for the
-populations of an open quantum system.
+master equation converges to the stationary distribution `π`. Detailed balance is not needed:
+`V = ∑ i, (p i - π i)² / π i` satisfies `dV/dt = -∑ i j, π i r i j (w i - w j)²` with
+`w = (p - π)/π`. `QuantumMechanics/OpenSystems/Populations.lean` uses this for the populations of an
+open quantum system.
 
 ## Main results
 - `tendsto_of_solvesMasterEquation`
@@ -27,9 +26,9 @@ populations of an open quantum system.
 open Filter Set
 open scoped Topology
 
-namespace PhysicsMath.QuantumMechanics.OpenSystems
+namespace PhysicsMath.StatisticalMechanics.StochasticThermodynamics
 
-open StatisticalMechanics.Canonical StatisticalMechanics.StochasticThermodynamics
+open Canonical
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {r : ι → ι → ℝ} {π : ι → ℝ}
 
@@ -225,4 +224,4 @@ theorem tendsto_of_solvesMasterEquation (hr : IsRateMatrix r) (hirr : IsIrreduci
     simpa [Function.comp_def, Real.sqrt_sq_eq_abs] using h
   simpa [hw] using habs.add_const (π i)
 
-end PhysicsMath.QuantumMechanics.OpenSystems
+end PhysicsMath.StatisticalMechanics.StochasticThermodynamics

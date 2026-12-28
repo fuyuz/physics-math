@@ -102,6 +102,20 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | G. W. Semenoff, *Condensed-matter simulation of a three-dimensional anomaly*, [Phys. Rev. Lett. 53, 2449 (1984)](https://doi.org/10.1103/PhysRevLett.53.2449) | Massless Dirac fermions in graphene | bibliographic data only |
 | W. P. Su, J. R. Schrieffer, A. J. Heeger, *Solitons in polyacetylene*, [Phys. Rev. Lett. 42, 1698 (1979)](https://doi.org/10.1103/PhysRevLett.42.1698) | The chain with alternating hoppings | bibliographic data only |
 
+### Open quantum systems
+
+| Source | Used for | Read |
+|---|---|---|
+| G. Lindblad, *On the generators of quantum dynamical semigroups*, [Commun. Math. Phys. 48, 119 (1976)](https://doi.org/10.1007/BF01608499) | The Lindblad equation: `QuantumMechanics/OpenSystems/` | bibliographic data only |
+| V. Gorini, A. Kossakowski, E. C. G. Sudarshan, *Completely positive dynamical semigroups of N-level systems*, [J. Math. Phys. 17, 821 (1976)](https://doi.org/10.1063/1.522979) | The same, and the bounds on relaxation times | bibliographic data only |
+| E. B. Davies, *Markovian master equations*, [Commun. Math. Phys. 39, 91 (1974)](https://doi.org/10.1007/BF01608389) | Relaxation to equilibrium | bibliographic data only |
+| H. Spohn, *Entropy production for quantum dynamical semigroups*, [J. Math. Phys. 19, 1227 (1978)](https://doi.org/10.1063/1.523789) | Entropy production | bibliographic data only |
+| J. Schnakenberg, *Network theory of microscopic and macroscopic behavior of master equation systems*, [Rev. Mod. Phys. 48, 571 (1976)](https://doi.org/10.1103/RevModPhys.48.571) | Relaxation of the classical master equation | bibliographic data only |
+| S. Attal, Y. Pautrat, *From repeated to continuous quantum interactions*, [Ann. Henri Poincaré 7, 59 (2006)](https://doi.org/10.1007/s00023-005-0242-8) | Repeated collisions | bibliographic data only |
+| B. Misra, E. C. G. Sudarshan, *The Zeno's paradox in quantum theory*, [J. Math. Phys. 18, 756 (1977)](https://doi.org/10.1063/1.523304) | Frequent measurements | bibliographic data only |
+| F. Bloch, *Nuclear induction*, [Phys. Rev. 70, 460 (1946)](https://doi.org/10.1103/PhysRev.70.460) | The two relaxation times | bibliographic data only |
+| H.-P. Breuer, F. Petruccione, *The Theory of Open Quantum Systems* (2002), [doi:10.1093/acprof:oso/9780199213900.001.0001](https://doi.org/10.1093/acprof:oso/9780199213900.001.0001) | Overview | bibliographic data only |
+
 ### Quantum spins
 
 | Source | Used for | Read |

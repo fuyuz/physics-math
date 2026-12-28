@@ -29,7 +29,7 @@ for mixtures of `f` alone (see `Examples.Transpose`). The assumption can be sati
 ## Not covered
 - Infinite-dimensional systems.
 - Operations that succeed only with some probability (trace-decreasing maps).
-- Continuous families of operations in time, in particular the Lindblad equation.
+- Continuous families of operations in time: see `QuantumMechanics/OpenSystems/`.
 - Operations on a system that is initially correlated with its environment: the output is then not
   a function of the reduced input state.
 

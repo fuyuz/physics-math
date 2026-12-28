@@ -307,6 +307,7 @@ public import PhysicsMath.Mathematics.DrivenEquation
 public import PhysicsMath.Mathematics.DysonSeries
 public import PhysicsMath.Mathematics.EmpiricalMeasure
 public import PhysicsMath.Mathematics.EnergyEstimate
+public import PhysicsMath.Mathematics.ExpExpansion
 public import PhysicsMath.Mathematics.ExponentialOrbit
 public import PhysicsMath.Mathematics.FermiIntegrals
 public import PhysicsMath.Mathematics.FermiMoments
@@ -350,6 +351,7 @@ public import PhysicsMath.Mathematics.LogMeanInequality
 public import PhysicsMath.Mathematics.LorentzDecomposition
 public import PhysicsMath.Mathematics.LowerBound
 public import PhysicsMath.Mathematics.MatrixCalculus
+public import PhysicsMath.Mathematics.MatrixElements
 public import PhysicsMath.Mathematics.MatrixExp
 public import PhysicsMath.Mathematics.MatrixFieldCalculus
 public import PhysicsMath.Mathematics.MaximumPrinciple
@@ -359,6 +361,7 @@ public import PhysicsMath.Mathematics.NegMulLog
 public import PhysicsMath.Mathematics.NewtonPotential
 public import PhysicsMath.Mathematics.NoiseChain
 public import PhysicsMath.Mathematics.OperatorExponential
+public import PhysicsMath.Mathematics.OperatorSemigroup
 public import PhysicsMath.Mathematics.OrderedFunctional
 public import PhysicsMath.Mathematics.OrderedProductSum
 public import PhysicsMath.Mathematics.OrthogonallyAdditive
@@ -380,6 +383,7 @@ public import PhysicsMath.Mathematics.PoissonAverage
 public import PhysicsMath.Mathematics.PoissonBracket
 public import PhysicsMath.Mathematics.PoissonConfigurations
 public import PhysicsMath.Mathematics.PosSemidefMatrix
+public import PhysicsMath.Mathematics.PositiveOperators
 public import PhysicsMath.Mathematics.ProductIntegral
 public import PhysicsMath.Mathematics.ProductRule
 public import PhysicsMath.Mathematics.ProjectionValuedIntegral
@@ -411,6 +415,7 @@ public import PhysicsMath.Mathematics.RandomTimes
 public import PhysicsMath.Mathematics.RetardedPotential
 public import PhysicsMath.Mathematics.ReweightedAverage
 public import PhysicsMath.Mathematics.RiemannSum
+public import PhysicsMath.Mathematics.ScalarLinearODE
 public import PhysicsMath.Mathematics.ScreenedPoisson
 public import PhysicsMath.Mathematics.SecondDerivativeBound
 public import PhysicsMath.Mathematics.SecondDifference
@@ -605,6 +610,20 @@ public import PhysicsMath.QuantumMechanics.Nonlocality.Local
 public import PhysicsMath.QuantumMechanics.Nonlocality.PeresMermin
 public import PhysicsMath.QuantumMechanics.Nonlocality.Postulates
 public import PhysicsMath.QuantumMechanics.Nonlocality.Quantum
+public import PhysicsMath.QuantumMechanics.OpenSystems.Collisions
+public import PhysicsMath.QuantumMechanics.OpenSystems.EntropyProduction
+public import PhysicsMath.QuantumMechanics.OpenSystems.Examples.Independence
+public import PhysicsMath.QuantumMechanics.OpenSystems.Examples.SpontaneousEmission
+public import PhysicsMath.QuantumMechanics.OpenSystems.GKSL
+public import PhysicsMath.QuantumMechanics.OpenSystems.Generator
+public import PhysicsMath.QuantumMechanics.OpenSystems.LindbladForm
+public import PhysicsMath.QuantumMechanics.OpenSystems.Populations
+public import PhysicsMath.QuantumMechanics.OpenSystems.Postulates
+public import PhysicsMath.QuantumMechanics.OpenSystems.Reversible
+public import PhysicsMath.QuantumMechanics.OpenSystems.RotationBound
+public import PhysicsMath.QuantumMechanics.OpenSystems.StationaryStates
+public import PhysicsMath.QuantumMechanics.OpenSystems.TwoLevel
+public import PhysicsMath.QuantumMechanics.OpenSystems.Zeno
 public import PhysicsMath.QuantumMechanics.PerturbationTheory.Branch
 public import PhysicsMath.QuantumMechanics.PerturbationTheory.Degenerate
 public import PhysicsMath.QuantumMechanics.PerturbationTheory.Examples.TwoLevel
@@ -872,6 +891,7 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Examples
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MasterEquation
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.NearEquilibrium
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Postulates
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Relaxation
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.SpeedLimit
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Stationary
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Uncertainty

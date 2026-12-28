@@ -4,7 +4,7 @@ public import PhysicsMath.Mathematics.MatrixElements
 public import PhysicsMath.Mathematics.ScalarLinearODE
 public import PhysicsMath.QuantumMechanics.Entropy.Gibbs
 public import PhysicsMath.QuantumMechanics.OpenSystems.LindbladForm
-public import PhysicsMath.QuantumMechanics.OpenSystems.MasterConvergence
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Relaxation
 
 /-!
 # Jumps between levels: the classical master equation inside quantum mechanics

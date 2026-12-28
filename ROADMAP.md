@@ -109,8 +109,10 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Many-body systems | Lieb–Robinson bounds, decay of correlations in gapped systems; then degenerate ground states, area laws | first part done |
 | Particle physics | charges of the Standard Model and the cancellation of its anomalies, masses from the Higgs field, mixing of quarks and of neutrinos, CP violation | done |
 | | quark model; oscillations in matter; mixing matrices from the masses of the quarks | next |
+| Open quantum systems | Lindblad equation from evolutions without memory, stationary states, entropy production, relaxation to equilibrium, repeated collisions | done |
+| | weak coupling to a heat bath (Davies), memory, unique stationary states for general jumps | later |
 | Systems far from equilibrium | symmetry of the current fluctuations (Gallavotti and Cohen), exclusion processes with their exact stationary states and hydrodynamic limit | done |
-| | lower large deviation bound, phase diagram of the asymmetric exclusion process, large deviations of density profiles; quantum master equations, pattern formation, synchronization | next |
+| | lower large deviation bound, phase diagram of the asymmetric exclusion process, large deviations of density profiles; pattern formation, synchronization | next |
 | Topological order | toric code: ground states that no local measurement distinguishes, anyons | later |
 | Lattice gauge theory | gauge invariance, Elitzur's theorem, area law at strong coupling, exact solution in two dimensions, infinite-volume limit for Ising spins | done |
 | | perimeter law at weak coupling and the transition without a local order parameter for Ising spins, duality in three dimensions, transfer matrix and the potential between static charges | later |
