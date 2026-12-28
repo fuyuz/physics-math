@@ -33,8 +33,8 @@ None beyond the postulates of quantum mechanics.
   same reduced state
 
 ## Not covered
-The combinations of entropies of several regions by which Kitaev and Preskill, and Levin and Wen,
-isolate the constant.
+Concrete regions, for which see `EntropyRegions.lean`, and the combinations of entropies of several
+regions by which Kitaev and Preskill, and Levin and Wen, isolate the constant.
 
 ## References
 - A. Kitaev, J. Preskill, *Topological entanglement entropy*, Phys. Rev. Lett. 96, 110404 (2006)

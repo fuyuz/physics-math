@@ -211,20 +211,22 @@ private theorem natCard_const {W : Submodule (ZMod 2) (TorusVertex L₁ L₂ →
       right_inv := fun _ => rfl }
   rw [Nat.card_congr e, Nat.card_zmod]
 
+/-- The torus is connected: only the constant sets of vertices have an empty coboundary. -/
+theorem torus_eq_of_vecMul_d1_eq_zero {g : TorusVertex L₁ L₂ → ZMod 2}
+    (h : g ᵥ* (torus L₁ L₂).d1 = 0) (v w : TorusVertex L₁ L₂) : g v = g w := by
+  have hs : ∀ (v : TorusVertex L₁ L₂) i, g (v + torusStep i) = g v := fun v i => by
+    have := congrFun h (v, i)
+    rw [torus_vecMul_d1, Pi.zero_apply, CharTwo.add_eq_zero] at this
+    exact this.symm
+  have h0 := eq_of_shift_invariant g (fun v => hs v 0) fun v => hs v 1
+  rw [h0 v, h0 w]
+
 theorem torus_natCard_ker_coboundary :
     Nat.card (LinearMap.ker (torus L₁ L₂).d1.vecMulLinear) = 2 := by
   refine natCard_const fun g => ?_
   rw [LinearMap.mem_ker, vecMulLinear_apply]
-  constructor
-  · intro h
-    have hs : ∀ (v : TorusVertex L₁ L₂) i, g (v + torusStep i) = g v := fun v i => by
-      have := congrFun h (v, i)
-      rw [torus_vecMul_d1, Pi.zero_apply, CharTwo.add_eq_zero] at this
-      exact this.symm
-    exact eq_of_shift_invariant g (fun v => hs v 0) fun v => hs v 1
-  · intro h
-    funext e
-    rw [torus_vecMul_d1, h e.1, h (e.1 + _), Pi.zero_apply, CharTwo.add_self_eq_zero]
+  refine ⟨fun h v => torus_eq_of_vecMul_d1_eq_zero h v 0, fun h => funext fun e => ?_⟩
+  rw [torus_vecMul_d1, h e.1, h (e.1 + _), Pi.zero_apply, CharTwo.add_self_eq_zero]
 
 theorem torus_natCard_ker_boundary :
     Nat.card (LinearMap.ker (torus L₁ L₂).d2.mulVecLin) = 2 := by
