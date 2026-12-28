@@ -144,11 +144,11 @@ theorem symmetric_components (h : IsHeavyTop I (lam • unitVec 2) s Ω Γ)
 
 /-- **The spin `Ω₃` of the symmetric top is constant.** -/
 theorem spin_eq (h : IsHeavyTop I (lam • unitVec 2) s Ω Γ) (hI : HasPrincipalMoments I J)
-    (hsym : J 1 = J 0) (hJ2 : 0 < J 2) (hs : IsOpen s) (hs' : IsPreconnected s) (h₁ : t₁ ∈ s)
+    (hsym : J 1 = J 0) (hJ2 : J 2 ≠ 0) (hs : IsOpen s) (hs' : IsPreconnected s) (h₁ : t₁ ∈ s)
     (h₂ : t₂ ∈ s) : Ω t₁ 2 = Ω t₂ 2 := by
   refine eq_of_hasDerivAt_zero (f := fun t => Ω t 2) hs hs' (fun t ht => ?_) h₁ h₂
   obtain ⟨W, hW, -, -, e2, -⟩ := h.symmetric_components hI hsym ht
-  have h0 : W 2 = 0 := (mul_eq_zero.1 e2).resolve_left hJ2.ne'
+  have h0 : W 2 = 0 := (mul_eq_zero.1 e2).resolve_left hJ2
   exact h0 ▸ hasDerivAt_component hW 2
 
 /-- The rate of change of `u = Γ₃ = cos θ`. -/
@@ -161,7 +161,7 @@ theorem hasDerivAt_cos_nutation (h : IsHeavyTop I d s Ω Γ) (ht : t ∈ s) :
 `u̇² = (α - β u)(1 - u²) - (b - a u)²`, where `a = I₃ Ω₃/I₁`, `b = IΩ·Γ/I₁`, `β = 2λ/I₁` and
 `α = (2H - I₃ Ω₃²)/I₁`. -/
 theorem nutation (h : IsHeavyTop I (lam • unitVec 2) s Ω Γ) (hI : HasPrincipalMoments I J)
-    (hsym : J 1 = J 0) (hJ0 : 0 < J 0) (ht : t ∈ s) (hΓ : ‖Γ t‖ = 1) :
+    (hsym : J 1 = J 0) (hJ0 : J 0 ≠ 0) (ht : t ∈ s) (hΓ : ‖Γ t‖ = 1) :
     (deriv (fun r => Γ r 2) t) ^ 2
       = ((2 * topEnergy I (lam • unitVec 2) (Ω t) (Γ t) - J 2 * Ω t 2 ^ 2) / J 0
           - 2 * lam / J 0 * Γ t 2) * (1 - Γ t 2 ^ 2)
@@ -194,14 +194,14 @@ theorem nutation (h : IsHeavyTop I (lam • unitVec 2) s Ω Γ) (hI : HasPrincip
 
 /-- Hence `u = cos θ` stays where the cubic is not negative. -/
 theorem cubic_nonneg (h : IsHeavyTop I (lam • unitVec 2) s Ω Γ) (hI : HasPrincipalMoments I J)
-    (hsym : J 1 = J 0) (hJ0 : 0 < J 0) (ht : t ∈ s) (hΓ : ‖Γ t‖ = 1) :
+    (hsym : J 1 = J 0) (hJ0 : J 0 ≠ 0) (ht : t ∈ s) (hΓ : ‖Γ t‖ = 1) :
     0 ≤ ((2 * topEnergy I (lam • unitVec 2) (Ω t) (Γ t) - J 2 * Ω t 2 ^ 2) / J 0
           - 2 * lam / J 0 * Γ t 2) * (1 - Γ t 2 ^ 2)
         - (verticalMomentum I (Ω t) (Γ t) / J 0 - J 2 * Ω t 2 / J 0 * Γ t 2) ^ 2 :=
   h.nutation hI hsym hJ0 ht hΓ ▸ sq_nonneg _
 
 /-- The horizontal part of the vertical momentum: `Γ₁Ω₁ + Γ₂Ω₂ = b - a u`. -/
-theorem horizontal_eq (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0) (hJ0 : 0 < J 0)
+theorem horizontal_eq (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0) (hJ0 : J 0 ≠ 0)
     (a c : Space) :
     c 0 * a 0 + c 1 * a 1 = verticalMomentum I a c / J 0 - J 2 * a 2 / J 0 * c 2 := by
   rw [verticalMomentum, inner_eq, hI.apply, hI.apply, hI.apply, hsym]

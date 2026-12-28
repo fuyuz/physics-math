@@ -14,7 +14,7 @@ body frame
 `Γ = (sin θ sin ψ̇t, sin θ cos ψ̇t, cos θ)`, `Ω = p Γ + ψ̇ e₃`, `ψ̇ = Ω₃ - p cos θ`.
 
 This is a solution exactly if `I₁ cos θ p² - I₃ Ω₃ p + λ = 0` (for `sin θ ≠ 0`). Hence for
-`cos θ > 0` such a precession exists exactly if `(I₃ Ω₃)² ≥ 4 I₁ λ cos θ`, and for fast spin the
+`cos θ ≠ 0` such a precession exists exactly if `(I₃ Ω₃)² ≥ 4 I₁ λ cos θ`, and for fast spin the
 slower of the two rates tends to `λ/(I₃ Ω₃)`.
 
 ## Physical assumptions
@@ -191,12 +191,12 @@ theorem steady_condition_of_precession (h : IsHeavyTop I (lam • unitVec 2) s �
     linear_combination (Γ t 0) * h1 + (Γ t 1) * h0
   exact (mul_eq_zero.1 h2).resolve_right hne
 
-/-- For `cos θ > 0` there is a rate of steady precession exactly if
+/-- For `cos θ ≠ 0` there is a rate of steady precession exactly if
 `(I₃ Ω₃)² ≥ 4 I₁ λ cos θ`. -/
-theorem exists_steady_rate_iff {J₁ J₃ : ℝ} (hJ : 0 < J₁) (hc : 0 < cos θ) :
+theorem exists_steady_rate_iff {J₁ J₃ : ℝ} (hJ : J₁ ≠ 0) (hc : cos θ ≠ 0) :
     (∃ p, J₁ * cos θ * p ^ 2 - J₃ * W * p + lam = 0)
       ↔ 4 * J₁ * lam * cos θ ≤ (J₃ * W) ^ 2 := by
-  have hA : 0 < J₁ * cos θ := mul_pos hJ hc
+  have hA : J₁ * cos θ ≠ 0 := mul_ne_zero hJ hc
   constructor
   · rintro ⟨p, hp⟩
     have h : (J₃ * W) ^ 2 - 4 * J₁ * lam * cos θ = (2 * (J₁ * cos θ) * p - J₃ * W) ^ 2 := by
@@ -207,9 +207,6 @@ theorem exists_steady_rate_iff {J₁ J₃ : ℝ} (hJ : 0 < J₁) (hc : 0 < cos �
     refine ⟨(J₃ * W + √((J₃ * W) ^ 2 - 4 * J₁ * lam * cos θ)) / (2 * (J₁ * cos θ)), ?_⟩
     have hs := sq_sqrt hD
     set D := √((J₃ * W) ^ 2 - 4 * J₁ * lam * cos θ)
-    have := hA.ne'
-    have := hJ.ne'
-    have := hc.ne'
     field_simp
     linear_combination hs
 
@@ -218,15 +215,13 @@ theorem exists_steady_rate_iff {J₁ J₃ : ℝ} (hJ : 0 < J₁) (hc : 0 < cos �
 noncomputable def slowRate (J₁ J₃ lam θ W : ℝ) : ℝ :=
   (J₃ * W - √((J₃ * W) ^ 2 - 4 * J₁ * lam * cos θ)) / (2 * (J₁ * cos θ))
 
-theorem isRoot_slowRate {J₁ J₃ : ℝ} (hJ : 0 < J₁) (hc : 0 < cos θ)
+theorem isRoot_slowRate {J₁ J₃ : ℝ} (hJ : J₁ ≠ 0) (hc : cos θ ≠ 0)
     (h : 4 * J₁ * lam * cos θ ≤ (J₃ * W) ^ 2) :
     J₁ * cos θ * slowRate J₁ J₃ lam θ W ^ 2 - J₃ * W * slowRate J₁ J₃ lam θ W + lam = 0 := by
   have hD : 0 ≤ (J₃ * W) ^ 2 - 4 * J₁ * lam * cos θ := by linarith
   have hs := sq_sqrt hD
   unfold slowRate
   set D := √((J₃ * W) ^ 2 - 4 * J₁ * lam * cos θ)
-  have := hJ.ne'
-  have := hc.ne'
   field_simp
   linear_combination hs
 

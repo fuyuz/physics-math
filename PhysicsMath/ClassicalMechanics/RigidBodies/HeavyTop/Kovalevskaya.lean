@@ -46,7 +46,7 @@ variable {I : Space →L[ℝ] Space} {J : Fin 3 → ℝ} {h : ℝ} {s : Set ℝ}
 
 /-- **Conservation of Kovalevskaya's integral** for `I₁ = I₂ = 2 I₃` and `d = h e₁`. -/
 theorem IsHeavyTop.kovalevskaya_eq (ht : IsHeavyTop I (h • unitVec 0) s Ω Γ)
-    (hI : HasPrincipalMoments I J) (h0 : J 0 = 2 * J 2) (h1 : J 1 = 2 * J 2) (hJ : 0 < J 2)
+    (hI : HasPrincipalMoments I J) (h0 : J 0 = 2 * J 2) (h1 : J 1 = 2 * J 2) (hJ : J 2 ≠ 0)
     (hs : IsOpen s) (hs' : IsPreconnected s) (h₁ : t₁ ∈ s) (h₂ : t₂ ∈ s) :
     kovalevskaya (h / J 2) (Ω t₁) (Γ t₁) = kovalevskaya (h / J 2) (Ω t₂) (Γ t₂) := by
   refine eq_of_hasDerivAt_zero (f := fun t => kovalevskaya (h / J 2) (Ω t) (Γ t)) hs hs'
@@ -63,12 +63,11 @@ theorem IsHeavyTop.kovalevskaya_eq (ht : IsHeavyTop I (h • unitVec 0) s Ω Γ)
   simp at e0 e1
   rw [h0, h1] at e0
   rw [h0, h1] at e1
-  have hJ' := hJ.ne'
   have w0 : W 0 = Ω t 1 * Ω t 2 / 2 := by
-    refine mul_left_cancel₀ (mul_ne_zero two_ne_zero hJ') ?_
+    refine mul_left_cancel₀ (mul_ne_zero two_ne_zero hJ) ?_
     linear_combination e0
   have w1 : W 1 = -(Ω t 2 * Ω t 0) / 2 + h / J 2 * Γ t 2 / 2 := by
-    refine mul_left_cancel₀ (mul_ne_zero two_ne_zero hJ') ?_
+    refine mul_left_cancel₀ (mul_ne_zero two_ne_zero hJ) ?_
     have : 2 * J 2 * (h / J 2 * Γ t 2 / 2) = h * Γ t 2 := by field_simp
     linear_combination e1 - this
   have g0 : HasDerivAt (fun r => Γ r 0) (Γ t 1 * Ω t 2 - Γ t 2 * Ω t 1) t :=

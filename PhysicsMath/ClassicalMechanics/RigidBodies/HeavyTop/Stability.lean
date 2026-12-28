@@ -187,7 +187,7 @@ theorem stable_sleepingTop (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0) (hJ
   obtain ⟨δ, hδ, hsub⟩ := Metric.eventually_nhds_iff.1 hnear
   refine ⟨δ, hδ, fun s Ω Γ hs hs' h t₀ h₀ hΩ hΓ t ht => ?_⟩
   -- the conservation laws
-  have hspin : Ω t 2 = Ω t₀ 2 := h.spin_eq hI hsym hJ2 hs hs' ht h₀
+  have hspin : Ω t 2 = Ω t₀ 2 := h.spin_eq hI hsym hJ2.ne' hs hs' ht h₀
   have hE := h.energy_eq hI.isSymmetric hs hs' ht h₀
   have hL := h.verticalMomentum_eq hs hs' ht h₀
   have hNn : ∀ c : Space, N c = ‖c‖ ^ 2 := fun c => by

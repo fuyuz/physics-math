@@ -158,7 +158,7 @@ theorem hasDerivAt_component {W : Space} {t : ℝ} (hW : HasDerivAt Ω W t) (k :
 /-- **The symmetric top**: for `J 0 = J 1` the component `Ω 2` is constant and `(Ω 0, Ω 1)` turns
 with the frequency `(J 2 - J 0) Ω 2 / J 0` in the body frame. -/
 theorem IsFreeRotation.symmetricTop (h : IsFreeRotation I s Ω) (hI : HasPrincipalMoments I J)
-    (hJ0 : 0 < J 0) (hJ2 : 0 < J 2) (hsym : J 1 = J 0) (hs : IsOpen s) (hs' : IsPreconnected s)
+    (hJ0 : J 0 ≠ 0) (hJ2 : J 2 ≠ 0) (hsym : J 1 = J 0) (hs : IsOpen s) (hs' : IsPreconnected s)
     {t₀ t : ℝ} (h₀ : t₀ ∈ s) (ht : t ∈ s) :
     Ω t 2 = Ω t₀ 2
       ∧ Ω t 0 = Ω t₀ 0 * cos ((J 2 - J 0) * Ω t₀ 2 / J 0 * (t - t₀))
@@ -173,7 +173,7 @@ theorem IsFreeRotation.symmetricTop (h : IsFreeRotation I s Ω) (hI : HasPrincip
     have h := heq 2
     simp only [Fin.reduceAdd] at h
     rw [hsym, sub_self, zero_mul, zero_mul] at h
-    have h0 : W 2 = 0 := (mul_eq_zero.1 h).resolve_left hJ2.ne'
+    have h0 : W 2 = 0 := (mul_eq_zero.1 h).resolve_left hJ2
     exact h0 ▸ hasDerivAt_component hW 2
   set f := (J 2 - J 0) * Ω t₀ 2 / J 0 with hf
   have hd : ∀ u ∈ s, HasDerivAt (fun r => Ω r 0) (-f * Ω u 1) u
@@ -184,13 +184,12 @@ theorem IsFreeRotation.symmetricTop (h : IsFreeRotation I s Ω) (hI : HasPrincip
     have e1 := heq 1
     simp only [Fin.reduceAdd] at e0 e1
     rw [h2 u hu, hsym] at e0 e1
-    have hJ := hJ0.ne'
     constructor
-    · refine (hasDerivAt_component hW 0).congr_deriv (mul_left_cancel₀ hJ ?_)
+    · refine (hasDerivAt_component hW 0).congr_deriv (mul_left_cancel₀ hJ0 ?_)
       rw [e0, hf]
       field_simp
       ring
-    · refine (hasDerivAt_component hW 1).congr_deriv (mul_left_cancel₀ hJ ?_)
+    · refine (hasDerivAt_component hW 1).congr_deriv (mul_left_cancel₀ hJ0 ?_)
       rw [e1, hf]
       field_simp
   -- the components in the turning frame are constant
