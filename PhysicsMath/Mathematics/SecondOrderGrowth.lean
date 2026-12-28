@@ -151,7 +151,8 @@ theorem energy_le_of_abs_le_sq {E : Type*} [NormedAddCommGroup E] [InnerProductS
   have h := anti ⟨le_rfl, hcd⟩ ⟨hcd, le_rfl⟩ hcd
   have e : ∀ x, F x = exp (2 * κ * x) * (exp (-(2 * κ) * x) * F x) := fun x => by
     rw [← mul_assoc, ← exp_add, neg_mul, add_neg_cancel, exp_zero, one_mul]
-  have key : F d ≤ F c * exp (2 * κ * (d - c)) := calc F d = exp (2 * κ * d) * (exp (-(2 * κ) * d) * F d) := e d
+  have key : F d ≤ F c * exp (2 * κ * (d - c)) := calc
+      F d = exp (2 * κ * d) * (exp (-(2 * κ) * d) * F d) := e d
     _ ≤ exp (2 * κ * d) * (exp (-(2 * κ) * c) * F c) :=
         mul_le_mul_of_nonneg_left h (exp_nonneg _)
     _ = F c * exp (2 * κ * (d - c)) := by

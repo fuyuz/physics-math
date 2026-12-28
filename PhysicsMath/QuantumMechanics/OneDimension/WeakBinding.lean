@@ -152,7 +152,8 @@ theorem expectation_nonneg_of_inverse_square {m ħ : ℝ} (hm : 0 < m)
     refine h.trans ?_
     rw [← integral_complex_ofReal]
     refine congrArg _ (integral_congr_ae (Filter.Eventually.of_forall fun x => ?_))
-    change conj (df i x) * df i x = ((‖df i x‖ ^ 2 : ℝ) : ℂ)
+    simp only [hL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.mul_apply',
+      ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply]
     rw [Complex.conj_mul', Complex.ofReal_pow]
   have integrable : ∀ i, Integrable fun x =>
       conj (f x) * (∂_{e i} (df i) : 𝓢(EuclideanSpace ℝ (Fin 3), ℂ)) x := fun i => by

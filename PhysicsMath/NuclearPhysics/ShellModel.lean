@@ -431,7 +431,7 @@ theorem not_isShellClosure_oscillator (hN : 2 ≤ N) (hlo : 1 / (2 * (N + 1)) �
           have := mul_le_mul_of_nonneg_left
             (by linarith : ((M - 2 * k : ℕ) : ℝ) + 1 ≤ M - 1) hκ.le
           rw [shellEnergy_inr κ (m := m) rfl]
-          change (M : ℝ) + κ * (((M - 2 * k : ℕ) : ℝ) + 1) ≤ M + 1 - κ * (M + 1)
+          dsimp only
           linarith
     have := card_le_card rest
     rw [card_union_of_disjoint ((disjoint_closed_intruder N).mono_left sdiff_subset),

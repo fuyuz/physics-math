@@ -137,8 +137,8 @@ theorem gamowExponent_eq (hm : 0 < m) (hK : 0 < K) (hR : 0 < R) (hE : 0 < E) (hx
     field_simp
     linear_combination hs
   have hfc : ContinuousOn (fun r => √(r₁ / r - 1)) (Icc R r₁) :=
-    ((continuousOn_const.div continuousOn_id fun r (hr : r ∈ Icc R r₁) => (hR.trans_le hr.1).ne').sub
-      continuousOn_const).sqrt
+    ((continuousOn_const.div continuousOn_id
+      fun r (hr : r ∈ Icc R r₁) => (hR.trans_le hr.1).ne').sub continuousOn_const).sqrt
   have ftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hRr hGc.continuousOn dG
     (hfc.neg.intervalIntegrable_of_Icc hRr)
   rw [intervalIntegral.integral_neg] at ftc
@@ -201,7 +201,8 @@ theorem gamowExponent_eq_geigerNuttall (hm : 0 < m) (hK : 0 < K) (hR : 0 < R) (h
 /-- **Tunnelling through the Coulomb barrier**: `ħ log T` tends to minus Gamow's exponent. -/
 theorem tendsto_mul_log_transmission_coulomb (hm : 0 < m) (hR : 0 < R) (hE : 0 < E)
     (hx : R * E ≤ K) :
-    Tendsto (fun ħ => ħ * log ((coulombBarrier m K R E hm hR (le_div_of_radius hE hx)).transmission ħ E))
+    Tendsto (fun ħ => ħ * log
+        ((coulombBarrier m K R E hm hR (le_div_of_radius hE hx)).transmission ħ E))
       (𝓝[>] 0) (𝓝 (-gamowExponent m K R E)) := by
   set S := coulombBarrier m K R E hm hR (le_div_of_radius hE hx) with hS
   have inner : ∀ r ∈ Icc R (K / E), S.inner r = K / r := fun r hr => by

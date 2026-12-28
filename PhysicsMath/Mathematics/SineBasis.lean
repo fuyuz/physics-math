@@ -83,7 +83,8 @@ theorem ae_eq_zero_of_integral_sin_eq_zero (hL : 0 < L) {g : ℝ → ℂ}
     (h : ∀ n : ℕ, ∫ x in (0 : ℝ)..L, (Real.sin ((n + 1) * π * x / L) : ℂ) * g x = 0) :
     g =ᵐ[volume.restrict (Ioc 0 L)] 0 := by
   set G : ℝ → ℂ := (Ioc 0 L).indicator g with hG
-  have hGm : MemLp G 2 volume := (memLp_indicator_iff_restrict measurableSet_Ioc.nullMeasurableSet).2 hg
+  have hGm : MemLp G 2 volume :=
+    (memLp_indicator_iff_restrict measurableSet_Ioc.nullMeasurableSet).2 hg
   set f : ℝ → ℂ := fun x => G x - G (-x) with hf
   have hfm : MemLp f 2 volume :=
     hGm.sub (hGm.comp_measurePreserving (Measure.measurePreserving_neg (volume : Measure ℝ)))
@@ -167,8 +168,8 @@ theorem ae_eq_zero_of_integral_sin_eq_zero (hL : 0 < L) {g : ℝ → ℂ}
   have int0 : ∫ x in (-L)..L, ‖f x‖ ^ 2 = 0 := by
     have := parseval.unique hasSum_zero
     exact (smul_eq_zero.1 this).resolve_left (inv_ne_zero (sub_ne_zero.2 hLL.ne'))
-  rw [intervalIntegral.integral_of_le hLL.le, integral_eq_zero_iff_of_nonneg
-    (fun _ => sq_nonneg _) ((memLp_two_iff_integrable_sq_norm hfr.aestronglyMeasurable).1 hfr)] at int0
+  rw [intervalIntegral.integral_of_le hLL.le, integral_eq_zero_iff_of_nonneg (fun _ => sq_nonneg _)
+    ((memLp_two_iff_integrable_sq_norm hfr.aestronglyMeasurable).1 hfr)] at int0
   have sub : Ioc (0 : ℝ) L ⊆ Ioc (-L) L := Ioc_subset_Ioc_left h0
   filter_upwards [ae_restrict_of_ae_restrict_of_subset sub int0,
     ae_restrict_mem measurableSet_Ioc] with x hx hxm

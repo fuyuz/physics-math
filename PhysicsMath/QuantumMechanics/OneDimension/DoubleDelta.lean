@@ -134,8 +134,7 @@ private theorem level_of_isMoleculeLevel {g d κ : ℝ} (hd : 0 < d) (hκ : 0 < 
     refine vanish A3 B3 (fun x => κ * x) atTop (tendsto_id.const_mul_atTop hκ) (ht.congr' ?_)
     filter_upwards [eventually_gt_atTop d] with x hx
     rw [(h3 x hx).1]
-    push_cast
-    rfl
+    simp only [ofReal_exp, ofReal_neg, ofReal_mul]
   have B10 : B1 = 0 := by
     refine vanish B1 A1 (fun x => κ * x) atTop (tendsto_id.const_mul_atTop hκ)
       ((hb.comp tendsto_neg_atTop_atBot).congr' ?_)
@@ -234,8 +233,7 @@ private theorem level_of_isMoleculeLevel {g d κ : ℝ} (hd : 0 < d) (hκ : 0 < 
     linear_combination ((κ : ℂ) - g) * eq1 + (g : ℂ) * E⁻¹ * eq2
   have eR : E⁻¹ = (Real.exp (-(κ * d)) : ℂ) := by
     rw [hE, ← exp_neg]
-    push_cast
-    rfl
+    simp only [ofReal_exp, ofReal_neg, ofReal_mul]
   rcases mul_eq_zero.1 ((mul_eq_zero.1 key).resolve_right nz) with h | h <;> rw [eR] at h
   · left
     have : κ - g - g * Real.exp (-(κ * d)) = 0 := by exact_mod_cast h

@@ -75,8 +75,8 @@ theorem IsRegularCoefficient.piecewise {q p : ℝ → ℝ} (hq : IsRegularCoeffi
   refine ⟨fun a b => ?_, fun a b => ?_⟩
   · have key : ∀ (f : ℝ → ℝ), IsRegularCoefficient f → IntegrableOn f (uIoc a b) := fun f hf =>
       intervalIntegrable_iff.1 (hf.intervalIntegrable a b)
-    exact intervalIntegrable_iff.2 (Integrable.piecewise hs.nullMeasurableSet (key q hq).integrableOn
-      (key p hp).integrableOn)
+    exact intervalIntegrable_iff.2 (Integrable.piecewise hs.nullMeasurableSet
+      (key q hq).integrableOn (key p hp).integrableOn)
   · obtain ⟨M, hM⟩ := hq.bounded a b
     obtain ⟨N, hN⟩ := hp.bounded a b
     refine ⟨max M N, fun x hx => ?_⟩
@@ -350,7 +350,8 @@ theorem IsSecondOrderSolution.glue {q p : ℝ → ℝ} {ψ φ η ξ : ℝ → E}
       = if x ≤ c then q x • ψ x else p x • η x := by
     by_cases hx : x ≤ c
     · rw [piecewise_eq_of_mem _ _ _ (mem_Iic.2 hx), ite_eq_left hx, ite_eq_left hx]
-    · rw [piecewise_eq_of_notMem _ _ _ (notMem_Iic.2 (not_le.1 hx)), ite_eq_right hx, ite_eq_right hx]
+    · rw [piecewise_eq_of_notMem _ _ _ (notMem_Iic.2 (not_le.1 hx)), ite_eq_right hx,
+        ite_eq_right hx]
   rw [key]
   exact hasDerivAt_ite_le (fun _ => he x hxs) (fun _ => he' x hxt) h1 (fun h => absurd h hxc)
 
