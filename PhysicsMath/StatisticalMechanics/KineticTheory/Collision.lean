@@ -54,9 +54,6 @@ def collide (n v w : Velocity) : Velocity × Velocity :=
 
 variable {n v w : Velocity}
 
-theorem radiusSq_eq_dotProduct (v : Velocity) : radiusSq v = v ⬝ᵥ v := by
-  simp [radiusSq, dotProduct, sq]
-
 /-- **Conservation of momentum.** -/
 theorem collide_fst_add_snd (n v w : Velocity) :
     (collide n v w).1 + (collide n v w).2 = v + w := by

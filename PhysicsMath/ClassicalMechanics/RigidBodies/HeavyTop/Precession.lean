@@ -62,19 +62,6 @@ theorem norm_steadyVertical (θ p W t : ℝ) : ‖steadyVertical θ p W t‖ = 1
       + sin_sq_add_cos_sq θ
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
 
-private theorem hasDerivAt_toLp {f g h : ℝ → ℝ} {f' g' h' t : ℝ} (hf : HasDerivAt f f' t)
-    (hg : HasDerivAt g g' t) (hh : HasDerivAt h h' t) :
-    HasDerivAt (fun r => (WithLp.toLp 2 ![f r, g r, h r] : Space))
-      (WithLp.toLp 2 ![f', g', h']) t := by
-  have h1 : HasDerivAt (fun r i => ![f r, g r, h r] i) (fun i => ![f', g', h'] i) t := by
-    refine hasDerivAt_pi.2 fun i => ?_
-    fin_cases i
-    · exact hf
-    · exact hg
-    · exact hh
-  exact (PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 3 => ℝ).symm.toContinuousLinearMap
-    |>.hasFDerivAt.comp_hasDerivAt t h1
-
 /-- **Steady precession**: for `sin θ ≠ 0` the explicit motion solves the equations of the
 symmetric top exactly if `I₁ cos θ p² - I₃ Ω₃ p + λ = 0`. -/
 theorem isHeavyTop_steady_iff (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0)

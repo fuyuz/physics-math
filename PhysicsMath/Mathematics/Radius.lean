@@ -39,6 +39,9 @@ theorem radiusSq_nonneg (x : Fin d → ℝ) : 0 ≤ radiusSq x :=
 theorem radius_nonneg (x : Fin d → ℝ) : 0 ≤ radius x :=
   Real.sqrt_nonneg _
 
+theorem radiusSq_eq_dotProduct (v : Fin d → ℝ) : radiusSq v = v ⬝ᵥ v := by
+  simp [radiusSq, dotProduct, sq]
+
 theorem radius_sq (x : Fin d → ℝ) : radius x ^ 2 = radiusSq x :=
   Real.sq_sqrt (radiusSq_nonneg x)
 

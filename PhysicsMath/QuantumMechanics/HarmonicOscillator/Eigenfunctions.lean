@@ -78,18 +78,15 @@ theorem positionOp_polyGaussian {c : ℝ} (hc : 0 < c) (P : ℂ[X]) :
   ext x
   rw [positionOp_apply, polyGaussian_apply, polyGaussian_apply, eval_mul, eval_X, mul_assoc]
 
-private theorem length_ne_zero' : ((o.length : ℂ)) ≠ 0 :=
-  Complex.ofReal_ne_zero.mpr o.length_pos.ne'
-
 private theorem two_mul_exponent :
     (2 * ((1 / (2 * o.length ^ 2) : ℝ) : ℂ)) = ((o.length : ℂ) ^ 2)⁻¹ := by
-  have := length_ne_zero' o
+  have := ofReal_length_ne_zero o
   push_cast
   field_simp
 
 /-- **The ground state is annihilated by the lowering operator.** -/
 theorem loweringOp_groundState : loweringOp o (groundState o) = 0 := by
-  have hl := length_ne_zero' o
+  have hl := ofReal_length_ne_zero o
   have key : ((o.length : ℂ))⁻¹ • positionOp (polyGaussian (gaussianExponent_pos o) 1)
       + (o.length : ℂ) • derivOp (polyGaussian (gaussianExponent_pos o) 1) = 0 := by
     rw [positionOp_polyGaussian, derivOp_polyGaussian, ← map_smul, ← map_smul, ← map_add,
@@ -235,7 +232,7 @@ noncomputable def hermitePoly (n : ℕ) : ℂ[X] :=
 theorem raisingOp_hermitePoly (n : ℕ) :
     raisingOp o (polyGaussian (gaussianExponent_pos o) (hermitePoly o n))
       = polyGaussian (gaussianExponent_pos o) (hermitePoly o (n + 1)) := by
-  have hl := length_ne_zero' o
+  have hl := ofReal_length_ne_zero o
   have hs : ((Real.sqrt 2 : ℂ)) ≠ 0 :=
     Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr zero_lt_two)
   have hs2 : ((Real.sqrt 2 : ℂ)) ^ 2 = 2 := by

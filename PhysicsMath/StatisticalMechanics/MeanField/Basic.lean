@@ -388,7 +388,7 @@ theorem IsVlasovSolution.reverse {K : E → E} {μ : ℝ → Measure (E × E)} (
 
 /-- A solution carried by its characteristics satisfies **the Vlasov equation in the weak
 sense**. -/
-theorem IsVlasovSolution.isWeakVlasovSolution [ProperSpace E] {K : E → E} {L : ℝ≥0}
+theorem IsVlasovSolution.isWeakVlasovSolution {K : E → E} {L : ℝ≥0}
     (hK : LipschitzWith L K) {μ : ℝ → Measure (E × E)} [IsProbabilityMeasure (μ 0)]
     (h : IsVlasovSolution K μ) : IsWeakVlasovSolution K μ := by
   obtain ⟨Z, hZ, hμ⟩ := h

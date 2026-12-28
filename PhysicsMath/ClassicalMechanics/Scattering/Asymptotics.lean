@@ -53,6 +53,8 @@ same cross-section for a pure Coulomb potential), no recoil of the centre (see
 open Real Set Filter
 open scoped InnerProductSpace Topology
 
+open PhysicsMath.Mathematics
+
 namespace PhysicsMath.ClassicalMechanics.Scattering
 
 open Newtonian Lagrangian Kepler
@@ -579,7 +581,7 @@ theorem energy_of_incoming (hx : IsStationary (keplerLagrangian E m k hm) x) (hv
 
 /-- A motion with the incoming velocity `v ≠ 0` and an impact vector `b ≠ 0` has a nonzero angular
 momentum. -/
-theorem angularMomentumNorm_ne_zero_of_incoming (hm0 : 0 < m)
+theorem angularMomentumNorm_ne_zero_of_incoming
     (hx : IsStationary (keplerLagrangian E m k hm) x) (hv : v ≠ 0) (hb : b ≠ 0)
     (h : HasIncomingData x v b) (t₁ : ℝ) :
     angularMomentumNorm m (x t₁) (deriv x t₁) ≠ 0 := by
@@ -587,7 +589,7 @@ theorem angularMomentumNorm_ne_zero_of_incoming (hm0 : 0 < m)
   have hx' := isStationary_iff_isStationaryOn_univ.1 hx
   have hD0 : arealSq (x t₁) (deriv x t₁) = 0 := by
     rw [angularMomentumNorm, mul_eq_zero, sqrt_eq_zero (arealSq_nonneg _ _)] at h0
-    exact h0.resolve_left hm0.ne'
+    exact h0.resolve_left hm.ne'
   have hr : ∀ t, ‖x t‖ ≠ 0 := fun t => norm_ne_zero_iff.2 (newton_kepler hx' (mem_univ t)).1
   -- the velocity is parallel to the position
   have hpar : ∀ t, ‖x t‖ ^ 2 • deriv x t = ⟪x t, deriv x t⟫_ℝ • x t := by
@@ -648,7 +650,7 @@ theorem angularMomentumNorm_ne_zero_of_incoming (hm0 : 0 < m)
 
 /-- **Uniqueness up to a shift of time**: every motion with the incoming velocity `v ≠ 0` and the
 impact vector `b ≠ 0` is `incomingPath m k v b` shifted in time. -/
-theorem eq_shift_of_incoming (hm0 : 0 < m) (hk : k ≠ 0) (hv : v ≠ 0) (hb : b ≠ 0)
+theorem eq_shift_of_incoming (hk : k ≠ 0) (hv : v ≠ 0) (hb : b ≠ 0)
     (hx : IsStationary (keplerLagrangian E m k hm) x) (h : HasIncomingData x v b) :
     ∃ τ : ℝ, ∀ t, x t = incomingPath m k v b (t - τ) := by
   have hx' := isStationary_iff_isStationaryOn_univ.1 hx
@@ -657,7 +659,7 @@ theorem eq_shift_of_incoming (hm0 : 0 < m) (hk : k ≠ 0) (hv : v ≠ 0) (hb : b
   have hEpos : 0 < energy m k (x 0) (deriv x 0) := by
     rw [hE]
     positivity
-  have hℓ := angularMomentumNorm_ne_zero_of_incoming hm0 hx hv hb h 0
+  have hℓ := angularMomentumNorm_ne_zero_of_incoming hx hv hb h 0
   obtain ⟨e, ω, t₀, P, Q, hdata, h3, heq⟩ := exists_eqOn_hyperbolicPosition hk hx'
     isPreconnected_univ (mem_univ 0) hEpos hℓ
   have ha : |k| / (2 * energy m k (x 0) (deriv x 0)) = halfAxis m k v := by
@@ -667,10 +669,10 @@ theorem eq_shift_of_incoming (hm0 : 0 < m) (hk : k ≠ 0) (hv : v ≠ 0) (hb : b
   rw [ha] at hdata h3 heq
   set c := halfAxis m k v with hc
   set σ := potentialSign k with hσ
-  have hc0 : 0 < c := halfAxis_pos hm0 hk hv
+  have hc0 : 0 < c := halfAxis_pos hm hk hv
   have hxeq : x = hyperbolicPosition c e σ ω t₀ P Q := funext fun t => heq (mem_univ t)
   have hω : ω = ‖v‖ / c := by
-    have h4 := h3.trans (third_law_incoming hm0 hk hv).symm
+    have h4 := h3.trans (third_law_incoming hm hk hv).symm
     rw [← hc] at h4
     have h5 := mul_right_cancel₀ (pow_ne_zero 3 hc0.ne') h4
     exact (sq_eq_sq₀ hdata.ω_pos.le (div_pos hv0 hc0).le).1 h5
@@ -737,50 +739,50 @@ theorem eq_shift_of_incoming (hm0 : 0 < m) (hk : k ≠ 0) (hv : v ≠ 0) (hb : b
 
 /-- **The outgoing velocity** of every motion with the incoming velocity `v` and the impact vector
 `b`: `‖v‖` times the inverse stereographic projection of `b`. -/
-theorem tendsto_deriv_atTop_of_incoming (hm0 : 0 < m) (hk : k ≠ 0) (hv : v ≠ 0) (hb : b ≠ 0)
+theorem tendsto_deriv_atTop_of_incoming (hk : k ≠ 0) (hv : v ≠ 0) (hb : b ≠ 0)
     (hvb : ⟪v, b⟫_ℝ = 0) (hx : IsStationary (keplerLagrangian E m k hm) x)
     (h : HasIncomingData x v b) :
     Tendsto (deriv x) atTop
       (𝓝 (‖v‖ • outDirection (‖v‖⁻¹ • v) (halfAxis m k v) (potentialSign k) b)) := by
-  obtain ⟨τ, hτ⟩ := eq_shift_of_incoming hm0 hk hv hb hx h
+  obtain ⟨τ, hτ⟩ := eq_shift_of_incoming hk hv hb hx h
   have hxeq : x = fun t => incomingPath m k v b (t - τ) := funext hτ
   have hd : deriv x = fun t => deriv (incomingPath m k v b) (t - τ) := by
     rw [hxeq]
     exact funext fun t => deriv_comp_sub_const (f := incomingPath m k v b) τ t
   rw [hd]
-  exact (hasIncomingData_incomingPath hm0 hk hv hb hvb).2.comp
+  exact (hasIncomingData_incomingPath hm hk hv hb hvb).2.comp
     (tendsto_atTop_add_const_right _ (-τ) tendsto_id)
 
 /-- The distance to the centre tends to infinity after the encounter. -/
-theorem tendsto_norm_atTop_of_incoming (hm0 : 0 < m) (hk : k ≠ 0) (hv : v ≠ 0) (hb : b ≠ 0)
+theorem tendsto_norm_atTop_of_incoming (hk : k ≠ 0) (hv : v ≠ 0) (hb : b ≠ 0)
     (hvb : ⟪v, b⟫_ℝ = 0) (hx : IsStationary (keplerLagrangian E m k hm) x)
     (h : HasIncomingData x v b) : Tendsto (fun t => ‖x t‖) atTop atTop := by
-  obtain ⟨τ, hτ⟩ := eq_shift_of_incoming hm0 hk hv hb hx h
-  have h1 := (isHyperbolaData_incoming hm0 hk hv hb hvb).tendsto_norm_atTop 0
+  obtain ⟨τ, hτ⟩ := eq_shift_of_incoming hk hv hb hx h
+  have h1 := (isHyperbolaData_incoming hm hk hv hb hvb).tendsto_norm_atTop 0
   exact (h1.comp (tendsto_atTop_add_const_right _ (-τ) tendsto_id)).congr fun t => by
     rw [hτ t]
     rfl
 
 /-- The angular momentum of a motion with the data `v`, `b` is `m ‖v‖ ‖b‖`. -/
-theorem angularMomentumNorm_of_incoming (hm0 : 0 < m) (hk : k ≠ 0) (hv : v ≠ 0) (hb : b ≠ 0)
+theorem angularMomentumNorm_of_incoming (hk : k ≠ 0) (hv : v ≠ 0) (hb : b ≠ 0)
     (hvb : ⟪v, b⟫_ℝ = 0) (hx : IsStationary (keplerLagrangian E m k hm) x)
     (h : HasIncomingData x v b) (t : ℝ) :
     angularMomentumNorm m (x t) (deriv x t) = m * ‖v‖ * ‖b‖ := by
-  obtain ⟨τ, hτ⟩ := eq_shift_of_incoming hm0 hk hv hb hx h
-  have hdata := isHyperbolaData_incoming hm0 hk hv hb hvb
+  obtain ⟨τ, hτ⟩ := eq_shift_of_incoming hk hv hb hx h
+  have hdata := isHyperbolaData_incoming hm hk hv hb hvb
   have hxeq : x = fun t => incomingPath m k v b (t - τ) := funext hτ
   have hd : deriv x t = deriv (incomingPath m k v b) (t - τ) := by
     rw [hxeq]
     exact deriv_comp_sub_const (f := incomingPath m k v b) τ t
-  have hc := (halfAxis_pos hm0 hk hv).ne'
+  have hc := (halfAxis_pos hm hk hv).ne'
   rw [hd, hτ t, incomingPath, (hdata.hasDerivAt_hyperbolicPosition _).deriv,
-    angularMomentumNorm_hyperbolicMotion hdata, (incoming_aux hm0 hk hv hb hvb).2,
+    angularMomentumNorm_hyperbolicMotion hdata, (incoming_aux hm hk hv hb hvb).2,
     mul_div_cancel₀ _ hc, mul_div_cancel₀ _ hc, mul_assoc]
 
 /-- **Every unbound motion has asymptotic data**: a motion with positive energy `E` and nonzero
 angular momentum has an incoming velocity `v` with `‖v‖ = √(2E/m)` and an impact vector
 `b ≠ 0` perpendicular to it. -/
-theorem exists_incoming_of_energy_pos (hm0 : 0 < m) (hk : k ≠ 0)
+theorem exists_incoming_of_energy_pos (hk : k ≠ 0)
     (hx : IsStationary (keplerLagrangian E m k hm) x) {t₁ : ℝ}
     (hE : 0 < energy m k (x t₁) (deriv x t₁))
     (hℓ : angularMomentumNorm m (x t₁) (deriv x t₁) ≠ 0) :
@@ -825,7 +827,7 @@ theorem exists_incoming_of_energy_pos (hm0 : 0 < m) (hk : k ≠ 0)
   have h1 := energy_of_incoming hx hv0 hbin.tendsto_velocity t₁
   have h2 : 2 * energy m k (x t₁) (deriv x t₁) / m = ‖v‖ ^ 2 := by
     rw [h1]
-    have := hm0.ne'
+    have := hm.ne'
     field_simp
   rw [h2, sqrt_sq (norm_nonneg _)]
 

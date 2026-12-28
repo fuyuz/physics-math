@@ -109,6 +109,7 @@ def IsSeparable (ρ : DensityOperator (H ⊗[ℂ] E)) : Prop :=
     (σ : Fin n → DensityOperator H) (τ : Fin n → DensityOperator E),
     ρ = mix w hw hsum fun k => (σ k).tmul (τ k)
 
+omit [CompleteSpace E] in
 /-- **Peres criterion**: the partial transpose of a separable state is positive. -/
 theorem IsSeparable.isPositive_partialTranspose {ρ : DensityOperator (H ⊗[ℂ] E)}
     (h : IsSeparable ρ) (b : OrthonormalBasis ι ℂ H) :

@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import PhysicsMath.Mathematics.PseudoRiemannian.Diagonal
+public import PhysicsMath.Mathematics.TimeSpaceSplit
 public import PhysicsMath.Relativity.General.EinsteinEquation
 public import PhysicsMath.Relativity.General.FreeFall
 public import PhysicsMath.SpaceTime.Minkowski.Basic
@@ -163,10 +164,6 @@ theorem isOpen_preimage_tail (hW : IsOpen W) :
     IsOpen ((Fin.tail : (Fin 4 → ℝ) → Fin 3 → ℝ) ⁻¹' W) :=
   hW.preimage (continuous_pi fun i => continuous_apply i.succ)
 
-theorem contDiff_tail : ContDiff ℝ ∞ (Fin.tail : (Fin 4 → ℝ) → Fin 3 → ℝ) :=
-  contDiff_pi.2 fun i =>
-    contDiff_apply ℝ (fun _ : Fin 4 => ℝ) (Fin.succ i)
-
 /-- The static weak-field metric `diag(1 + 2εΦ/c², -(1 - 2εΦ/c²) δ_ij)` of the potential `εΦ`,
 where `Φ` is smooth on the open set `W` of space. -/
 noncomputable def staticMetric (W : Set (Fin 3 → ℝ)) (hW : IsOpen W) (Φ : (Fin 3 → ℝ) → ℝ)
@@ -185,7 +182,7 @@ private theorem partialDeriv_comp_tail {f : (Fin 3 → ℝ) → ℝ}
     (hf : DifferentiableAt ℝ f (Fin.tail y)) (e : Fin 4) :
     partialDeriv e (fun z => f (Fin.tail z)) y
       = Fin.cases (motive := fun _ => ℝ) 0 (fun i => partialDeriv i f (Fin.tail y)) e := by
-  rw [partialDeriv_comp (φ := Fin.tail) hf (contDiff_tail.differentiable (by simp) y)]
+  rw [partialDeriv_comp (φ := Fin.tail) hf ((contDiff_tail (n := ∞)).differentiable (by simp) y)]
   have h : ∀ i : Fin 3, partialDeriv e (fun z => Fin.tail z i) y
       = (Pi.single e 1 : Fin 4 → ℝ) i.succ := fun i => partialDeriv_coord e i.succ y
   simp only [h]
@@ -215,7 +212,7 @@ private theorem partialDeriv_eps_potential (hW : IsOpen W) (hΦ : ContDiffOn ℝ
       = ε * partialDeriv e (fun z => Φ (Fin.tail z) / c ^ 2) y := by
   have h : DifferentiableAt ℝ (fun z => Φ (Fin.tail z)) y :=
     (differentiableAt_of_smooth (hΦ.contDiffAt (hW.mem_nhds hy))).comp y
-      (contDiff_tail.differentiable (by simp) y)
+      ((contDiff_tail (n := ∞)).differentiable (by simp) y)
   exact partialDeriv_const_mul _
     (by simpa only [div_eq_mul_inv] using h.mul_const (c ^ 2)⁻¹)
 

@@ -44,7 +44,7 @@ theorem abs_fermiOccupation_sub_le (ε : κ → ℝ) (β μ : ℝ) (k : κ) :
   exact div_le_self (sq_nonneg _) (by linarith)
 
 /-- The Bose occupation lies above the classical value by `x²/(1 - x)`. -/
-theorem boseOccupation_sub_boltzmann [Fintype κ] (hβ : 0 < β) (hμ : ∀ k, μ < ε k) (k : κ) :
+theorem boseOccupation_sub_boltzmann (hβ : 0 < β) (hμ : ∀ k, μ < ε k) (k : κ) :
     boseOccupation ε β μ k - exp (-β * (ε k - μ))
       = exp (-β * (ε k - μ)) ^ 2 / (1 - exp (-β * (ε k - μ))) := by
   have h : exp (-β * (ε k - μ)) < 1 :=

@@ -2,14 +2,15 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Inv
-public import Mathlib.Analysis.Calculus.Deriv.Pow
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
-public import Mathlib.LinearAlgebra.CrossProduct
+public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.LinearAlgebra.CrossProduct
 public import PhysicsMath.ClassicalMechanics.Lagrangian.NaturalLagrangian
 public import PhysicsMath.ClassicalMechanics.Lagrangian.StationaryAction
+public import PhysicsMath.Mathematics.ConstantOfDerivZero
 
 /-!
 # Central forces and Kepler's second law
@@ -44,6 +45,8 @@ The system itself is an input: a particle described by `L = m‖v‖²/2 - V(x)`
 
 open Set
 open scoped InnerProductSpace
+
+open PhysicsMath.Mathematics
 
 namespace PhysicsMath.ClassicalMechanics.Kepler
 
@@ -120,14 +123,6 @@ theorem exists_acceleration_eq_smul (hS : IsCentral S) (hx : IsStationaryOn (nat
   rw [mul_smul, ← hc, ← h, inv_smul_smul₀ S.mass_pos.ne']
 
 end Newton
-
-/-- A function with derivative zero at every time of an open interval is constant on it. -/
-theorem eq_of_hasDerivAt_zero {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → F}
-    {s : Set ℝ} (hs : IsOpen s) (hs' : IsPreconnected s) (hf : ∀ t ∈ s, HasDerivAt f 0 t)
-    {t₁ t₂ : ℝ} (h₁ : t₁ ∈ s) (h₂ : t₂ ∈ s) : f t₁ = f t₂ :=
-  hs.is_const_of_deriv_eq_zero hs'
-    (fun t ht => (hf t ht).differentiableAt.differentiableWithinAt) (fun t ht => (hf t ht).deriv)
-    h₁ h₂
 
 variable [CompleteSpace E] {S : ConservativeSystem E}
   {hV : ContDiffOn ℝ 2 S.potential S.domain} {x : ℝ → E} {s : Set ℝ}

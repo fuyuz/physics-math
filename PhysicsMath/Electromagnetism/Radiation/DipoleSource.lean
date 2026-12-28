@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import PhysicsMath.Electromagnetism.Radiation.Dipole
 public import PhysicsMath.Electromagnetism.Radiation.Retarded
+public import PhysicsMath.Mathematics.TimeSpaceSplit
 
 /-!
 # The point dipole as a limit of sources
@@ -50,9 +51,6 @@ noncomputable def dipoleCurrent (p : ℝ → Fin 3 → ℝ) (χ : ContDiffBump (
     fun i => deriv p (x 0) i * χ.normed volume (Fin.tail x)
 
 variable (χ : ContDiffBump (0 : ℝ³))
-
-theorem contDiff_tail {n : ℕ∞ω} : ContDiff ℝ n fun x : FourVector => (Fin.tail x : ℝ³) :=
-  contDiff_pi.2 fun i => contDiff_pi.1 contDiff_id i.succ
 
 theorem contDiff_dipoleCurrent (hp : ContDiff ℝ 3 p) : ContDiff ℝ 2 (dipoleCurrent p χ) := by
   have h0 : ContDiff ℝ 2 fun x : FourVector => x 0 := contDiff_pi.1 contDiff_id 0

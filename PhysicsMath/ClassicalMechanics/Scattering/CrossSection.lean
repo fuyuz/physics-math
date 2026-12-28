@@ -360,7 +360,7 @@ variable {m k V : ℝ} {hm : 0 < m}
 
 /-- Every map `out` that gives the outgoing direction of the motions agrees with the inverse
 stereographic projection at every `b ≠ 0`. -/
-theorem out_eq_outSphere (hn : ‖n‖ = 1) (hm0 : 0 < m) (hk : k ≠ 0) (hV : 0 < V)
+theorem out_eq_outSphere (hn : ‖n‖ = 1) (hk : k ≠ 0) (hV : 0 < V)
     (hc : halfAxis m k (V • n) ≠ 0) (out : (ℝ ∙ n)ᗮ → sphere (0 : Space) 1)
     (hout : ∀ b : (ℝ ∙ n)ᗮ, b ≠ 0 → ∀ x : ℝ → Space,
       IsStationary (keplerLagrangian Space m k hm) x → HasIncomingData x (V • n) b →
@@ -378,7 +378,7 @@ theorem out_eq_outSphere (hn : ‖n‖ = 1) (hm0 : 0 < m) (hk : k ≠ 0) (hV : 0
     rw [norm_smul, hn, mul_one, Real.norm_of_nonneg hV.le]
   obtain ⟨hx, hd⟩ := exists_isStationary_incoming (hm := hm) hk hv hb' hvb
   have h1 := hout b hb _ hx hd
-  have h2 := tendsto_deriv_atTop_of_incoming hm0 hk hv hb' hvb hx hd
+  have h2 := tendsto_deriv_atTop_of_incoming hk hv hb' hvb hx hd
   rw [hnorm, inv_smul_smul₀ hV.ne'] at h2
   exact Subtype.ext (smul_right_injective Space hV.ne' (tendsto_nhds_unique h1 h2))
 
@@ -387,7 +387,7 @@ theorem out_eq_outSphere (hn : ‖n‖ = 1) (hm0 : 0 < m) (hk : k ≠ 0) (hV : 0
 leave, that is, the direction of the velocity at late times of every motion with these incoming
 data. Then, with `E = m V²/2`, the cross-section is
 `dσ = (κ/(4E))²/sin⁴(θ/2) dΩ`, for both signs of `κ`. -/
-theorem rutherford (hn : ‖n‖ = 1) (hm0 : 0 < m) (hk : k ≠ 0) (hV : 0 < V)
+theorem rutherford (hn : ‖n‖ = 1) (hk : k ≠ 0) (hV : 0 < V)
     (out : (ℝ ∙ n)ᗮ → sphere (0 : Space) 1)
     (hout : ∀ b : (ℝ ∙ n)ᗮ, b ≠ 0 → ∀ x : ℝ → Space,
       IsStationary (keplerLagrangian Space m k hm) x → HasIncomingData x (V • n) b →
@@ -400,7 +400,7 @@ theorem rutherford (hn : ‖n‖ = 1) (hm0 : 0 < m) (hk : k ≠ 0) (hV : 0 < V)
     exact one_ne_zero
   have hnorm : ‖V • n‖ = V := by
     rw [norm_smul, hn, mul_one, Real.norm_of_nonneg hV.le]
-  have hc : 0 < halfAxis m k (V • n) := halfAxis_pos hm0 hk (smul_ne_zero hV.ne' hn0)
+  have hc : 0 < halfAxis m k (V • n) := halfAxis_pos hm hk (smul_ne_zero hV.ne' hn0)
   have hfr : Module.finrank ℝ (ℝ ∙ n)ᗮ = 2 := by
     have h := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ n)
     rw [finrank_span_singleton hn0, finrank_euclideanSpace_fin] at h
@@ -409,7 +409,7 @@ theorem rutherford (hn : ‖n‖ = 1) (hm0 : 0 < m) (hk : k ≠ 0) (hV : 0 < V)
   have hae : out =ᵐ[volume]
       outSphere n (halfAxis m k (V • n)) (potentialSign k) hn hc.ne' (potentialSign_sq k) := by
     refine (measure_eq_zero_iff_ae_notMem.1 (measure_singleton (0 : (ℝ ∙ n)ᗮ))).mono fun b hb => ?_
-    exact out_eq_outSphere hn hm0 hk hV hc.ne' out hout b hb
+    exact out_eq_outSphere hn hk hV hc.ne' out hout b hb
   have h : (k / (4 * (m * V ^ 2 / 2))) ^ 2 = (halfAxis m k (V • n) / 2) ^ 2 := by
     have e1 : halfAxis m k (V • n) / 2 = |k| / (4 * (m * V ^ 2 / 2)) := by
       rw [halfAxis, hnorm]

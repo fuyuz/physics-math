@@ -37,6 +37,8 @@ No friction at the support, no rolling or sliding tip, no air resistance.
 open ContinuousLinearMap Set
 open scoped InnerProductSpace
 
+open PhysicsMath.Mathematics
+
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 
 open Kepler
@@ -50,6 +52,20 @@ noncomputable def topEnergy (I : Space →L[ℝ] Space) (d a c : Space) : ℝ :=
 
 /-- The vertical component `IΩ·Γ` of the angular momentum. -/
 noncomputable def verticalMomentum (I : Space →L[ℝ] Space) (a c : Space) : ℝ := ⟪I a, c⟫_ℝ
+
+/-- A curve of vectors is differentiated component by component. -/
+theorem hasDerivAt_toLp {f g h : ℝ → ℝ} {f' g' h' t : ℝ} (hf : HasDerivAt f f' t)
+    (hg : HasDerivAt g g' t) (hh : HasDerivAt h h' t) :
+    HasDerivAt (fun r => (WithLp.toLp 2 ![f r, g r, h r] : Space))
+      (WithLp.toLp 2 ![f', g', h']) t := by
+  have h1 : HasDerivAt (fun r i => ![f r, g r, h r] i) (fun i => ![f', g', h'] i) t := by
+    refine hasDerivAt_pi.2 fun i => ?_
+    fin_cases i
+    · exact hf
+    · exact hg
+    · exact hh
+  exact (PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 3 => ℝ).symm.toContinuousLinearMap
+    |>.hasFDerivAt.comp_hasDerivAt t h1
 
 namespace IsHeavyTop
 

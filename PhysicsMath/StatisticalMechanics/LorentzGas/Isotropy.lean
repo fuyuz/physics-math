@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import PhysicsMath.Mathematics.SphereMoments
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Densities
 
 /-!
@@ -48,11 +49,8 @@ instance : IsFiniteMeasure (sphereMeasure 3) := by
   rw [sphereMeasure_three_univ]
   exact ENNReal.ofReal_lt_top
 
-theorem real_sphereMeasure_three_univ : (sphereMeasure 3).real univ = 4 * π := by
-  rw [Measure.real, sphereMeasure_three_univ, ENNReal.toReal_ofReal (by positivity)]
-
 theorem velocityAverage_const (c : ℝ) (w : Space3) : velocityAverage (fun _ => c) w = c := by
-  rw [velocityAverage, integral_const, real_sphereMeasure_three_univ, smul_eq_mul]
+  rw [velocityAverage, integral_const, sphereMeasure_three_real_univ, smul_eq_mul]
   field_simp
 
 theorem continuous_velocityAverage (hg : Continuous g) : Continuous (velocityAverage g) := by
@@ -67,7 +65,7 @@ theorem abs_velocityAverage_le (hgB : ∀ v, |g v| ≤ B) (w : Space3) :
     |velocityAverage g w| ≤ B := by
   have h := norm_integral_le_of_norm_le_const (μ := sphereMeasure 3)
     (f := fun m => g (radius w • m)) (Eventually.of_forall fun m => hgB _)
-  rw [real_sphereMeasure_three_univ, Real.norm_eq_abs] at h
+  rw [sphereMeasure_three_real_univ, Real.norm_eq_abs] at h
   rw [velocityAverage, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < (4 * π)⁻¹)]
   refine (mul_le_mul_of_nonneg_left h (by positivity)).trans_eq ?_
   field_simp

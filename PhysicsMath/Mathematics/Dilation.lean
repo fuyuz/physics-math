@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.Mathematics.L2Laplacian
+public import PhysicsMath.Mathematics.L2NormIntegral
 
 /-!
 # Dilations of `L²`
@@ -43,16 +44,6 @@ theorem memLp_comp_sq_smul (hr : r ≠ 0) (ψ : L²(E)) :
     rw [Measure.map_addHaar_smul _ (pow_ne_zero 2 hr)]
     exact (Lp.memLp ψ).smul_measure ENNReal.ofReal_ne_top
   exact (h.comp_of_map (measurable_const_smul _).aemeasurable).const_mul _
-
-private theorem norm_sq_eq_integral_norm_sq (F : L²(E)) {u : E → ℂ} (h : F =ᵐ[volume] u) :
-    ‖F‖ ^ 2 = ∫ x, ‖u x‖ ^ 2 := by
-  have h1 := L2.inner_def (𝕜 := ℂ) F F
-  rw [inner_self_eq_norm_sq_to_K] at h1
-  simp_rw [inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow] at h1
-  rw [integral_ofReal] at h1
-  refine (RCLike.ofReal_injective h1).trans (integral_congr_ae ?_)
-  filter_upwards [h] with x hx
-  rw [hx]
 
 /-- **The dilation** `(D ψ)(x) = rᵈ ψ(r² x)`, a linear isometry of `L²`. -/
 noncomputable def dilation (hr : r ≠ 0) : L²(E) →ₗᵢ[ℂ] L²(E) where

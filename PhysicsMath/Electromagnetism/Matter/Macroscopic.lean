@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.Electromagnetism.Matter.Molecules
+public import PhysicsMath.Mathematics.RetardedPotential
 
 /-!
 # The macroscopic Maxwell equations
@@ -293,14 +294,9 @@ end Matter
 
 /-! ### Averaging the microscopic fields -/
 
-/-- The event `(0, y)`. -/
-def atTimeZero : Space →L[ℝ] FourVector :=
-  ContinuousLinearMap.pi (Fin.cons 0 fun i =>
-    ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i)
-
 /-- The **spatial average** `⟨f⟩(t, x) = ∫ w(y) f(t, x - y) dy`. -/
 noncomputable def spatialAverage (w : Space → ℝ) (f : FourVector → ℝ) (p : FourVector) : ℝ :=
-  ∫ y, w y * f (p - atTimeZero y)
+  ∫ y, w y * f (p - spaceEmbedding y)
 
 /-- The spatial average of a vector field, component by component. -/
 noncomputable def spatialAverageField (w : Space → ℝ) (F : Field) : Field :=
@@ -310,7 +306,7 @@ variable {w : Space → ℝ}
 
 theorem differentiable_spatialAverage (hw : Continuous w) (hws : HasCompactSupport w)
     {f : FourVector → ℝ} (hf : ContDiff ℝ 1 f) : Differentiable ℝ (spatialAverage w f) := fun p =>
-  (hasFDerivAt_integral_weight hw hws hf atTimeZero p).differentiableAt
+  (hasFDerivAt_integral_weight hw hws hf spaceEmbedding p).differentiableAt
 
 theorem differentiable_spatialAverageField (hw : Continuous w) (hws : HasCompactSupport w)
     {F : Field} (hF : ContDiff ℝ 1 F) : Differentiable ℝ (spatialAverageField w F) :=
@@ -318,9 +314,9 @@ theorem differentiable_spatialAverageField (hw : Continuous w) (hws : HasCompact
 
 theorem integrable_weight_mul (hw : Continuous w) (hws : HasCompactSupport w)
     {f : FourVector → ℝ} (hf : Continuous f) (p : FourVector) :
-    Integrable fun y => w y * f (p - atTimeZero y) :=
-  (hw.mul (hf.comp (continuous_const.sub atTimeZero.continuous))).integrable_of_hasCompactSupport
-    hws.mul_right
+    Integrable fun y => w y * f (p - spaceEmbedding y) :=
+  (hw.mul (hf.comp (continuous_const.sub spaceEmbedding.continuous)))
+    |>.integrable_of_hasCompactSupport hws.mul_right
 
 /-- **Averaging commutes with Maxwell's equations**: the average of a `C¹` solution solves the
 equations with the averaged sources. -/
@@ -336,37 +332,37 @@ theorem IsMaxwellSolution.spatialAverage {ρ : FourVector → ℝ} {j E B : Fiel
   -- derivative of an average
   have hd : ∀ {F : Field}, (∀ i, ContDiff ℝ 1 fun y => F y i) → ∀ (μ : Fin 4) (i : Fin 3)
       (p : FourVector), partialDeriv μ (fun q => spatialAverageField w F q i) p
-        = ∫ y, w y * partialDeriv μ (fun q => F q i) (p - atTimeZero y) := fun hF μ i p =>
-    partialDeriv_integral_weight hw hws (hF i) atTimeZero μ p
+        = ∫ y, w y * partialDeriv μ (fun q => F q i) (p - spaceEmbedding y) := fun hF μ i p =>
+    partialDeriv_integral_weight hw hws (hF i) spaceEmbedding μ p
   have hint : ∀ {F : Field}, (∀ i, ContDiff ℝ 1 fun y => F y i) → ∀ (μ : Fin 4) (i : Fin 3)
       (p : FourVector), Integrable fun y =>
-        w y * partialDeriv μ (fun q => F q i) (p - atTimeZero y) := fun hF μ i p =>
+        w y * partialDeriv μ (fun q => F q i) (p - spaceEmbedding y) := fun hF μ i p =>
     integrable_weight_mul hw hws (hcont (hF i) μ) p
   have hdiv : ∀ {F : Field}, (∀ i, ContDiff ℝ 1 fun y => F y i) → ∀ p : FourVector,
       spatialDiv (spatialAverageField w F) p
-        = ∫ y, w y * spatialDiv F (p - atTimeZero y) := by
+        = ∫ y, w y * spatialDiv F (p - spaceEmbedding y) := by
     intro F hF p
     simp only [spatialDiv, hd hF, Finset.mul_sum]
     rw [integral_finsetSum _ fun i _ => hint hF i.succ i p]
   have hcurl : ∀ {F : Field}, (∀ i, ContDiff ℝ 1 fun y => F y i) → ∀ (p : FourVector) (i : Fin 3),
       spatialCurl (spatialAverageField w F) p i
-          = (∫ y, w y * spatialCurl F (p - atTimeZero y) i)
-        ∧ Integrable fun y => w y * spatialCurl F (p - atTimeZero y) i := by
+          = (∫ y, w y * spatialCurl F (p - spaceEmbedding y) i)
+        ∧ Integrable fun y => w y * spatialCurl F (p - spaceEmbedding y) i := by
     intro F hF p i
     have key : ∀ (μ ν : Fin 4) (a b : Fin 3),
         partialDeriv μ (fun q => spatialAverageField w F q a) p
             - partialDeriv ν (fun q => spatialAverageField w F q b) p
-          = (∫ y, w y * (partialDeriv μ (fun q => F q a) (p - atTimeZero y)
-              - partialDeriv ν (fun q => F q b) (p - atTimeZero y)))
-          ∧ Integrable fun y => w y * (partialDeriv μ (fun q => F q a) (p - atTimeZero y)
-              - partialDeriv ν (fun q => F q b) (p - atTimeZero y)) := by
+          = (∫ y, w y * (partialDeriv μ (fun q => F q a) (p - spaceEmbedding y)
+              - partialDeriv ν (fun q => F q b) (p - spaceEmbedding y)))
+          ∧ Integrable fun y => w y * (partialDeriv μ (fun q => F q a) (p - spaceEmbedding y)
+              - partialDeriv ν (fun q => F q b) (p - spaceEmbedding y)) := by
       intro μ ν a b
       simp only [mul_sub]
       refine ⟨?_, (hint hF μ a p).sub (hint hF ν b p)⟩
       rw [integral_sub (hint hF μ a p) (hint hF ν b p), hd hF, hd hF]
     fin_cases i <;> exact key _ _ _ _
   have hE0 : ∀ i : Fin 3, ∀ p : FourVector, Integrable fun y =>
-      w y * partialDeriv 0 (fun q => E q i) (p - atTimeZero y) := fun i p => hint hEc 0 i p
+      w y * partialDeriv 0 (fun q => E q i) (p - spaceEmbedding y) := fun i p => hint hEc 0 i p
   refine ⟨fun p => ?_, fun p i => ?_, fun p => ?_, fun p i => ?_⟩
   · rw [hdiv hEc]
     simp only [h.gauss, Matter.spatialAverage]

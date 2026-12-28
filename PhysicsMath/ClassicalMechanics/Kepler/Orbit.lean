@@ -42,6 +42,8 @@ centre. The constant `k` is positive for attraction and negative for repulsion.
 open Set
 open scoped InnerProductSpace
 
+open PhysicsMath.Mathematics
+
 namespace PhysicsMath.ClassicalMechanics.Kepler
 
 open Newtonian Lagrangian
