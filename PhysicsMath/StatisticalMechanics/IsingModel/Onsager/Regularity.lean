@@ -6,6 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import PhysicsMath.Mathematics.AlgebraicIntegrals
 public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.Duality
 
 /-!
@@ -46,7 +47,7 @@ away from `K_c`; unequal couplings.
 
 namespace PhysicsMath.StatisticalMechanics.IsingModel
 
-open Real MeasureTheory intervalIntegral Filter Set
+open Real MeasureTheory intervalIntegral Filter Set PhysicsMath.Mathematics
 open scoped Topology ContDiff
 
 variable {K q : ℝ}
@@ -168,8 +169,8 @@ private theorem one_lt_isingHopping_sub_cos' (hK : 0 < K) (hc : K ≠ isingCriti
     (q : ℝ) : 1 < isingHopping K - cos q := by
   linarith [two_lt_isingHopping hK hc, cos_le_one q]
 
-private theorem sq_sub_one_pos {a : ℝ} (ha : 1 < a) : 0 < a ^ 2 - 1 := by
-  nlinarith
+private theorem sq_sub_one_pos {a : ℝ} (ha : 1 < a) : 0 < a ^ 2 - 1 :=
+  sub_pos.mpr (one_lt_pow₀ ha two_ne_zero)
 
 private theorem cos_ne_one_of_mem (hq : q ∈ Ioc 0 π) : cos q ≠ 1 := by
   rw [Ne, cos_eq_one_iff_of_lt_of_lt (by linarith [pi_pos, hq.1])
@@ -410,37 +411,6 @@ theorem hasDerivAt_isingSlope (hK : 0 < K) (hc : K ≠ isingCriticalCoupling) :
     obtain ⟨hx0, hxc⟩ := hsub hx
     exact hasDerivAt_isingEnergySlope hx0 (one_lt_isingHopping_sub_cos' hx0 hxc q)
 
-/-- `∫₀^π δ / (δ + c q²)^(3/2) dq ≤ 1 / √c`, uniformly in `δ`. -/
-private theorem integral_div_sqrt_cube_le {δ c : ℝ} (hδ : 0 < δ) (hc : 0 < c) :
-    ∫ q in (0 : ℝ)..π, δ / √(δ + c * q ^ 2) ^ 3 ≤ (√c)⁻¹ := by
-  have hpos : ∀ q : ℝ, 0 < δ + c * q ^ 2 := fun q => by positivity
-  have hderiv : ∀ q : ℝ, HasDerivAt (fun q => q / √(δ + c * q ^ 2))
-      (δ / √(δ + c * q ^ 2) ^ 3) q := by
-    intro q
-    have h := (((hasDerivAt_pow 2 q).const_mul c).const_add δ).sqrt (hpos q).ne'
-    have hr : √(δ + c * q ^ 2) ≠ 0 := (sqrt_pos.mpr (hpos q)).ne'
-    refine ((hasDerivAt_id q).div h hr).congr_deriv ?_
-    have hsq : √(δ + c * q ^ 2) ^ 2 = δ + c * q ^ 2 := sq_sqrt (hpos q).le
-    simp only [id_eq, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
-    field_simp
-    linear_combination hsq
-  have hcont : Continuous fun q : ℝ => δ / √(δ + c * q ^ 2) ^ 3 :=
-    Continuous.div continuous_const (by fun_prop) fun q =>
-      pow_ne_zero _ (sqrt_pos.mpr (hpos q)).ne'
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun q _ => hderiv q) (hcont.intervalIntegrable _ _),
-    zero_div, sub_zero, div_le_iff₀ (sqrt_pos.mpr (hpos π)), inv_mul_eq_div,
-    le_div_iff₀ (sqrt_pos.mpr hc)]
-  have h : π * √c = √(c * π ^ 2) := by
-    rw [sqrt_mul hc.le, sqrt_sq pi_pos.le, mul_comm]
-  rw [h]
-  exact sqrt_le_sqrt (le_add_of_nonneg_left hδ.le)
-
-/-- `∫₀^π dq / (d + q) = log (d + π) - log d`. -/
-private theorem integral_inv_add {d : ℝ} (hd : 0 < d) :
-    ∫ q in (0 : ℝ)..π, (d + q)⁻¹ = log (d + π) - log d := by
-  rw [intervalIntegral.integral_comp_add_left (fun x => x⁻¹), add_zero,
-    integral_inv_of_pos hd (by positivity), log_div (by positivity) hd.ne']
-
 /-- `h'² = (h - 2) · 4 cosh² 2K (sinh 2K + 1)² / sinh³ 2K`: the derivative of `h` vanishes with
 the gap. -/
 theorem isingHoppingSlope_sq (hK : 0 < K) :
@@ -509,7 +479,7 @@ private theorem integral_slope_sq_le (hK : 0 < K) (hc : K ≠ isingCriticalCoupl
     exact continuous_const.mul
       (Continuous.div continuous_const (by fun_prop) fun q => pow_ne_zero _ (hr' q))
   · rw [intervalIntegral.integral_const_mul]
-    exact mul_le_mul_of_nonneg_left (integral_div_sqrt_cube_le hδpos hcpos) hB0
+    exact mul_le_mul_of_nonneg_left (integral_div_sqrt_cube_le hδpos hcpos pi_pos.le) hB0
 
 /-- A lower bound for `p''` near the critical point, with a logarithm of the gap. -/
 private theorem le_isingCurvature (hK : 0 < K) (hc : K ≠ isingCriticalCoupling)
@@ -537,7 +507,7 @@ private theorem le_isingCurvature (hK : 0 < K) (hc : K ≠ isingCriticalCoupling
   -- the term with `h''` grows like the logarithm
   have hlow : isingHoppingCurvature K * ((√5)⁻¹ * (log (d + π) - log d))
       ≤ ∫ q in (0 : ℝ)..π, isingHoppingCurvature K / √((h - cos q) ^ 2 - 1) := by
-    rw [← integral_inv_add hdpos, ← intervalIntegral.integral_const_mul,
+    rw [← integral_inv_add hdpos pi_pos.le, ← intervalIntegral.integral_const_mul,
       ← intervalIntegral.integral_const_mul]
     refine integral_mono_on pi_pos.le ?_ hint1 fun q hq => ?_
     · refine ContinuousOn.intervalIntegrable ?_

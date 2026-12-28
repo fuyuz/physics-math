@@ -13,6 +13,7 @@ The dual `K*` of a coupling `K > 0` is defined by `tanh K* = e^(-2K)`, here in t
 None: identities between hyperbolic functions.
 
 ## Main results
+- `tanh_dualCoupling`: `tanh K* = e^(-2K)`
 - `sinh_two_dualCoupling`: `sinh 2K* = 1 / sinh 2K`
 - `exp_add_exp_neg_eq_dual`, `exp_sub_exp_neg_eq_dual`:
   `e^K ± e^(-K) = √(2 sinh 2K) e^(±K*)`
@@ -41,6 +42,21 @@ theorem dualCoupling_pos (hK : 0 < K) : 0 < dualCoupling K := by
   have hs : 0 < sinh K := sinh_pos_iff.mpr hK
   refine div_pos (log_pos ((one_lt_div hs).mpr ?_)) two_pos
   exact sinh_lt_cosh K
+
+/-- `tanh K* = e^(-2K)`. -/
+theorem tanh_dualCoupling (hK : 0 < K) : tanh (dualCoupling K) = exp (-2 * K) := by
+  have hs : 0 < sinh K := sinh_pos_iff.mpr hK
+  have h := exp_two_mul_dualCoupling hK
+  have ht : ∀ x : ℝ, tanh x = (exp (2 * x) - 1) / (exp (2 * x) + 1) := fun x => by
+    have h2 : exp (2 * x) = exp x * exp x := by rw [← exp_add, two_mul]
+    rw [tanh_eq, h2, exp_neg]
+    field_simp
+  have he : exp (-2 * K) = (cosh K - sinh K) / (cosh K + sinh K) := by
+    rw [cosh_sub_sinh, cosh_add_sinh, neg_mul, two_mul, neg_add, exp_add, exp_neg]
+    field_simp
+  have hpos : cosh K + sinh K ≠ 0 := (add_pos (cosh_pos K) hs).ne'
+  rw [ht, h, he]
+  field_simp
 
 theorem sinh_two_dualCoupling (hK : 0 < K) : sinh (2 * dualCoupling K) = (sinh (2 * K))⁻¹ := by
   have hs : sinh K ≠ 0 := (sinh_pos_iff.mpr hK).ne'

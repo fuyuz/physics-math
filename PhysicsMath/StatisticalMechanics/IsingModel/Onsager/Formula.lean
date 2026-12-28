@@ -9,7 +9,7 @@ public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.FreeEnergy
 `½ log (2 sinh 2K₁) + (1/2π) ∫₀^π ε(q) dq
   = log 2 + ½ (2π)⁻² ∫∫ log (cosh 2K₁ cosh 2K₂ - sinh 2K₁ cos θ₁ - sinh 2K₂ cos θ₂) dθ₁ dθ₂`,
 
-the integrals over `[0, 2π]`. The form is symmetric in the two couplings.
+the integrals over `[0, 2π]`.
 
 ## Physical assumptions
 Those of `FreeEnergy`.
@@ -18,8 +18,8 @@ Those of `FreeEnergy`.
 - `onsagerArg`: the argument of the logarithm
 
 ## Main results
+- `onsagerArg_nonneg`: the argument of the logarithm is not negative
 - `onsagerFreeEntropy_eq_integral`: the double integral
-- `onsagerFreeEntropy_comm`: the two couplings can be exchanged
 
 ## References
 - L. Onsager, Phys. Rev. **65**, 117 (1944)
@@ -49,6 +49,13 @@ theorem onsagerArg_eq (hK₁ : 0 < K₁) (hK₂ : 0 ≤ K₂) (θ₁ q : ℝ) :
     sinh_two_dualCoupling hK₁, onsagerArg]
   field_simp
   ring
+
+/-- The argument of the logarithm is not negative. -/
+theorem onsagerArg_nonneg (hK₁ : 0 < K₁) (hK₂ : 0 ≤ K₂) (θ₁ θ₂ : ℝ) :
+    0 ≤ onsagerArg K₁ K₂ θ₁ θ₂ := by
+  rw [onsagerArg_eq hK₁ hK₂]
+  exact mul_nonneg (sinh_nonneg_iff.mpr (by positivity))
+    (sub_nonneg.mpr ((cos_le_one θ₁).trans (one_le_cosh _)))
 
 /-- The integral over `θ₁` gives the one-particle energy. -/
 theorem integral_log_onsagerArg (hK₁ : 0 < K₁) (hK₂ : 0 ≤ K₂) (q : ℝ) (hq : cos q ≠ 1) :
@@ -82,7 +89,8 @@ theorem onsagerFreeEntropy_eq_integral (hK₁ : 0 < K₁) (hK₂ : 0 ≤ K₂) :
     rw [integral_log_onsagerArg hK₁ hK₂ q hq, add_sub_assoc]
   rw [integral_congr_ae hae, intervalIntegral.integral_const_mul,
     integral_add ((continuous_onsagerEnergy hK₁ hK₂).intervalIntegrable _ _)
-      intervalIntegrable_const, intervalIntegral.integral_const, integral_onsagerEnergy_two_pi hK₁ hK₂,
+      intervalIntegrable_const, intervalIntegral.integral_const,
+    integral_onsagerEnergy_two_pi hK₁ hK₂,
     onsagerFreeEntropy, log_mul two_ne_zero hs.ne', smul_eq_mul]
   have hπ := pi_ne_zero
   field_simp

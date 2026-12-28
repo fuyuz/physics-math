@@ -65,7 +65,8 @@ def periodicHead (L : ℕ) (b : Bond 2) : Site 2 :=
   Function.update b.1 b.2 (if b.1 b.2 = L then -(L : ℤ) else b.1 b.2 + 1)
 
 private theorem val_add_one_sub (i : Fin (2 * L + 1)) :
-    ((i + 1 : Fin (2 * L + 1)) : ℤ) - L = if (i : ℤ) - L = L then -(L : ℤ) else (i : ℤ) - L + 1 := by
+    ((i + 1 : Fin (2 * L + 1)) : ℤ) - L
+      = if (i : ℤ) - L = L then -(L : ℤ) else (i : ℤ) - L + 1 := by
   rw [Fin.val_add_one]
   by_cases h : i = Fin.last (2 * L)
   · subst h
@@ -185,7 +186,7 @@ private theorem card_outgoing_le :
 /-- At most `2L+1` bonds in each direction enter the box through its lower face. -/
 private theorem card_incoming_le :
     (bonds (box 2 L) \ (box 2 L ×ˢ univ)).card ≤ 2 * (2 * L + 1) := by
-  have hmem : ∀ b ∈ bonds (box 2 L) \ (box 2 L ×ˢ univ), b.1 ∉ box 2 L ∧ (Bond.head b) ∈ box 2 L := by
+  have hmem : ∀ b ∈ bonds (box 2 L) \ (box 2 L ×ˢ univ), b.1 ∉ box 2 L ∧ Bond.head b ∈ box 2 L := by
     intro b hb
     rw [Finset.mem_sdiff, mem_bonds, mem_product] at hb
     have h1 : b.1 ∉ box 2 L := fun h => hb.2 ⟨h, mem_univ _⟩
@@ -246,7 +247,8 @@ theorem abs_torusEnergy_sub_energy_le {J η : ℝ} (hJ : 0 ≤ J) (hη : |η| �
     have h := abs_le.mp (mem_box.mp hhead b.2)
     rw [Bond.head, add_unitVec_eq, Function.update_self] at h
     rw [periodicHead, Bond.head, add_unitVec_eq, ite_eq_right (by omega)]
-  have hsplit : ∑ b ∈ bonds (box 2 L), s b.1 * s (Bond.head b) - ∑ b ∈ A, s b.1 * s (periodicHead L b)
+  have hsplit : ∑ b ∈ bonds (box 2 L), s b.1 * s (Bond.head b)
+        - ∑ b ∈ A, s b.1 * s (periodicHead L b)
       = ∑ b ∈ bonds (box 2 L) \ A, s b.1 * s (Bond.head b)
         + ∑ b ∈ A.filter (fun b => (Bond.head b) ∉ box 2 L),
           (s b.1 * s (Bond.head b) - s b.1 * s (periodicHead L b)) := by

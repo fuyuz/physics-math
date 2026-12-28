@@ -450,7 +450,7 @@ theorem le_onsagerEigenvalue_of_eigenvector (hK₁ : 0 < K₁) (hK₂ : 0 ≤ K�
           exact mul_le_mul_of_nonneg_right (le_abs_self ν) (norm_nonneg _)
       _ = ‖∑ U, (w T U : ℂ) * φ U‖ := by
           rw [← hT]
-          rfl
+          simp only [mulVec, dotProduct, hV, hw, transferMatrix, of_apply]
       _ ≤ ∑ U, ‖(w T U : ℂ) * φ U‖ := norm_sum_le _ _
       _ = ∑ U, w T U * ‖φ U‖ := sum_congr rfl fun U _ => by
           rw [norm_mul, norm_real, Real.norm_of_nonneg (hw0 T U)]
@@ -540,7 +540,7 @@ theorem exists_eigenvector_transferMatrix (hK₁ : 0 < K₁) (hK₂ : 0 ≤ K₂
     simp only [hg, Pi.smul_apply, h]
   refine ⟨g, ν, fun h => hφ0 (by rw [← hHg, h, mulVec_zero]), ?_, ?_⟩
   · refine charMatrix_mulVec_injective N ?_
-    change charMatrix N *ᵥ (transferMatrix N K₁ K₂ *ᵥ g) = charMatrix N *ᵥ ((ν : ℂ) • g)
+    dsimp only
     rw [← fockTransfer_mulVec_charMatrix hK₁ K₂ hginv, mulVec_smul, hHg, hVφ]
   · refine le_trans ?_ hν
     rw [onsagerEigenvalue, mul_assoc, ← Real.exp_add]

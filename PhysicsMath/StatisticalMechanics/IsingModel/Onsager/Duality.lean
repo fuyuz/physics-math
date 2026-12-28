@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Arsinh
-public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.FreeEnergy
+public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.Formula
 
 /-!
 # Kramers–Wannier duality and the critical point
@@ -18,9 +18,9 @@ couplings at `K_c = ½ log (1 + √2)`.
 Those of `FreeEnergy`.
 
 ## Not covered
-That the free energy is not analytic on the critical line, and that the spontaneous
-magnetization sets in there: the equality of `isingCriticalCoupling` with
-`criticalInverseTemperature 2` is not proved.
+That the spontaneous magnetization sets in on the critical line: the equality of
+`isingCriticalCoupling` with `criticalInverseTemperature 2` is not proved. The singularity of the
+free energy at `K_c` is treated in `Regularity`.
 
 ## Main definitions
 - `isingCriticalCoupling`: `K_c = ½ log (1 + √2)`
@@ -30,6 +30,8 @@ magnetization sets in there: the equality of `isingCriticalCoupling` with
 - `onsagerFreeEntropy_dual`, `onsagerFreeEntropy_dual_self`: the duality
 - `two_mul_abs_le_onsagerEnergy`, `onsagerEnergy_zero`: the gap is `2 |K₁* - K₂|`
 - `onsagerEnergy_zero_eq_zero_iff`: it closes exactly for `sinh 2K₁ sinh 2K₂ = 1`
+- `exists_onsagerArg_eq_zero_iff`: there, and only there, the integrand of the double integral is
+  singular
 - `sinh_two_mul_isingCriticalCoupling`, `dualCoupling_eq_self_iff`: `K_c` is the self-dual point
 
 ## References
@@ -124,6 +126,24 @@ theorem onsagerEnergy_zero_eq_zero_iff (hK₁ : 0 < K₁) (K₂ : ℝ) :
     have h2 : sinh (2 * dualCoupling K₁) = sinh (2 * K₂) := by
       rw [sinh_two_dualCoupling hK₁, inv_eq_of_mul_eq_one_right hprod]
     exact mul_left_cancel₀ two_ne_zero (sinh_injective h2)
+
+/-- The argument of the logarithm in Onsager's double integral has a zero exactly on the critical
+line. -/
+theorem exists_onsagerArg_eq_zero_iff (hK₁ : 0 < K₁) (hK₂ : 0 ≤ K₂) :
+    (∃ θ₁ θ₂, onsagerArg K₁ K₂ θ₁ θ₂ = 0) ↔ sinh (2 * K₁) * sinh (2 * K₂) = 1 := by
+  have hs : sinh (2 * K₁) ≠ 0 := (sinh_pos_iff.mpr (mul_pos two_pos hK₁)).ne'
+  rw [← onsagerEnergy_zero_eq_zero_iff hK₁]
+  constructor
+  · rintro ⟨θ₁, q, h⟩
+    rw [onsagerArg_eq hK₁ hK₂, mul_eq_zero, or_iff_right hs, sub_eq_zero] at h
+    have hq : onsagerEnergy K₁ K₂ q = 0 := by
+      by_contra hne
+      exact ((one_lt_cosh.mpr hne).trans_eq h).not_ge (cos_le_one θ₁)
+    have h0 := two_mul_abs_le_onsagerEnergy hK₁ hK₂ q
+    rw [hq, ← onsagerEnergy_zero] at h0
+    exact le_antisymm h0 (onsagerEnergy_nonneg hK₁ hK₂ 0)
+  · intro h
+    exact ⟨0, 0, by rw [onsagerArg_eq hK₁ hK₂, h, cosh_zero, cos_zero, sub_self, mul_zero]⟩
 
 /-- The **critical coupling** `K_c = ½ log (1 + √2)` of the isotropic model. -/
 noncomputable def isingCriticalCoupling : ℝ := log (1 + √2) / 2

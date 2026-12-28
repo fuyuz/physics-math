@@ -62,6 +62,6 @@ theorem trace_pow_eq_sum_eigenvalues {A : Matrix m m ℂ} (hA : A.IsHermitian) (
   conv_lhs => rw [hA.spectral_theorem]
   rw [← map_pow, Unitary.conjStarAlgAut_apply, trace_mul_cycle, Unitary.coe_star_mul_self,
     one_mul, diagonal_pow, trace_diagonal]
-  rfl
+  simp only [Pi.pow_apply, Function.comp_apply, Complex.coe_algebraMap]
 
 end PhysicsMath.Mathematics

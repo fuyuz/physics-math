@@ -178,7 +178,8 @@ theorem rowChar_flipSite (j : Fin N) (S T : Finset (Fin N)) :
   · rw [prod_insert h]
 
 theorem charMatrix_mulVec_apply (g : Finset (Fin N) → ℂ) (S : Finset (Fin N)) :
-    (charMatrix N *ᵥ g) S = ∑ T, (rowChar S T : ℂ) * g T := rfl
+    (charMatrix N *ᵥ g) S = ∑ T, (rowChar S T : ℂ) * g T := by
+  simp only [mulVec, dotProduct, charMatrix, of_apply]
 
 /-- The characters turn a function that is invariant under spin reversal into an even state. -/
 theorem neg_one_pow_mul_charMatrix_mulVec {g : Finset (Fin N) → ℂ} (hg : ∀ T, g Tᶜ = g T)
@@ -226,7 +227,8 @@ theorem pairTerm_row_mulVec_charMatrix [NeZero N] (j : Fin N) {g : Finset (Fin N
 theorem rowExp_mulVec_charMatrix [NeZero N] (θ : ℝ) {g : Finset (Fin N) → ℂ}
     (hg : ∀ T, g Tᶜ = g T) :
     rowExp N θ *ᵥ (charMatrix N *ᵥ g)
-      = charMatrix N *ᵥ fun T => (Real.exp (θ * ∑ j, rowSpin T j * rowSpin T (j + 1)) : ℂ) * g T := by
+      = charMatrix N *ᵥ fun T =>
+          (Real.exp (θ * ∑ j, rowSpin T j * rowSpin T (j + 1)) : ℂ) * g T := by
   refine pairExp_mulVec isCliffordFamily_majorana (fun x => charMatrix N *ᵥ x)
     (fun x => ∀ T, x Tᶜ = x T) (fun j T => rowSpin T j * rowSpin T (j + 1)) ?_ θ ?_ ?_ ?_ hg
   · intro j T
@@ -310,11 +312,13 @@ theorem fockTransfer_mulVec_charMatrix (hK : 0 < K₁) (K₂ : ℝ) {g : Finset 
     have hb : bondWeight K₁ Tᶜ U = bondWeight K₁ T Uᶜ := by
       simp only [bondWeight, rowSpin_compl, neg_mul, mul_neg]
     rw [hb, hhinv]
-  have h1 : rowExp N (K₂ / 2) *ᵥ (charMatrix N *ᵥ g) = charMatrix N *ᵥ h :=
-    rowExp_mulVec_charMatrix _ hg
+  have h1 : rowExp N (K₂ / 2) *ᵥ (charMatrix N *ᵥ g) = charMatrix N *ᵥ h := by
+    rw [rowExp_mulVec_charMatrix _ hg]
+    simp only [hh, rowWeight]
   have h3 : rowExp N (K₂ / 2) *ᵥ (charMatrix N *ᵥ x)
-      = charMatrix N *ᵥ fun T => (rowWeight K₂ T : ℂ) * x T :=
-    rowExp_mulVec_charMatrix _ hxinv
+      = charMatrix N *ᵥ fun T => (rowWeight K₂ T : ℂ) * x T := by
+    rw [rowExp_mulVec_charMatrix _ hxinv]
+    simp only [rowWeight]
   have hV : (transferMatrix N K₁ K₂ *ᵥ g) = fun T => (rowWeight K₂ T : ℂ) * x T := by
     funext T
     simp only [mulVec, dotProduct, transferMatrix, of_apply, hx, hh, mul_sum]

@@ -6,8 +6,8 @@ public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.Spectrum
 /-!
 # The free energy of the two-dimensional Ising model in the limit of a large lattice
 
-For couplings `K₁, K₂ > 0` (including the inverse temperature) on the torus with `M` rows of `N`
-sites,
+For couplings `K₁ > 0` and `K₂ ≥ 0` (including the inverse temperature) on the torus with `M`
+rows of `N` sites,
 
 `log Z(M, N) / (M N) → ½ log (2 sinh 2K₁) + (1/2π) ∫₀^π ε(q) dq`
 
@@ -21,7 +21,9 @@ canonical distribution.
 The spontaneous magnetization and its formula `(1 - sinh⁻² 2K₁ sinh⁻² 2K₂)^(1/8)`; that the
 critical coupling of this free energy, `sinh 2K₁ sinh 2K₂ = 1`, is the point
 `criticalInverseTemperature 2` where the spontaneous magnetization sets in; correlation
-functions; a magnetic field; antiferromagnetic couplings.
+functions; a magnetic field; negative couplings; finite-size corrections. The derivatives of the
+limit are studied in `Regularity`, but that the energy and the heat capacity of the finite lattices
+converge to them is not shown.
 
 ## Main definitions
 - `onsagerFreeEntropy`: the limit, `-β` times the free energy per site
