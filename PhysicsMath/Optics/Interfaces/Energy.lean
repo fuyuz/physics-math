@@ -203,12 +203,8 @@ theorem flux_total (A B : ℂ) :
   have h1 := congrFun h 1
   have h2 := congrFun h 2
   have h3 := congrFun h 3
-  change (g.incident A B).e 0 + (g.reflected A B).e 0 = (g.transmitted A B).e 0 at h0
-  change (g.incident A B).e 1 + (g.reflected A B).e 1 = (g.transmitted A B).e 1 at h1
-  change (g.incident A B).b 0 / M₁.μ + (g.reflected A B).b 0 / M₁.μ
-    = (g.transmitted A B).b 0 / M₂.μ at h2
-  change (g.incident A B).b 1 / M₁.μ + (g.reflected A B).b 1 / M₁.μ
-    = (g.transmitted A B).b 1 / M₂.μ at h3
+  simp only [tangentialAmplitude, Pi.add_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val] at h0 h1 h2 h3
   simp only [normalFlux, Pi.add_apply, add_div, h0, h1, h2, h3]
 
 end Incidence

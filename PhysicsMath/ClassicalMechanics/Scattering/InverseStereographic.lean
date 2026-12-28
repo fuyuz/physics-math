@@ -54,16 +54,14 @@ theorem norm_stereoCoord (hc : 0 < c) (hσ : σ ^ 2 = 1) (b₀ b₁ : ℝ) :
   have hN := (stereo_denom_pos hc b₀ b₁).ne'
   have h : ‖stereoCoord c σ b₀ b₁‖ ^ 2 = 1 := by
     rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
-    change (2 * σ * c * b₀ / (b₀ ^ 2 + b₁ ^ 2 + c ^ 2)) ^ 2
-      + (2 * σ * c * b₁ / (b₀ ^ 2 + b₁ ^ 2 + c ^ 2)) ^ 2
-      + ((b₀ ^ 2 + b₁ ^ 2 - c ^ 2) / (b₀ ^ 2 + b₁ ^ 2 + c ^ 2)) ^ 2 = 1
+    simp only [stereoCoord, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     rw [div_pow, div_pow, div_pow, ← add_div, ← add_div, div_eq_one_iff_eq (pow_ne_zero 2 hN)]
     linear_combination (4 * c ^ 2 * (b₀ ^ 2 + b₁ ^ 2)) * hσ
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
 
 /-- The third coordinate is smaller than `1`: the north pole is not reached. -/
 theorem stereoCoord_two_lt_one (hc : 0 < c) (b₀ b₁ : ℝ) : stereoCoord c σ b₀ b₁ 2 < 1 := by
-  change (b₀ ^ 2 + b₁ ^ 2 - c ^ 2) / (b₀ ^ 2 + b₁ ^ 2 + c ^ 2) < 1
+  simp only [stereoCoord, Matrix.cons_val]
   rw [div_lt_one (stereo_denom_pos hc b₀ b₁)]
   linarith [pow_pos hc 2]
 
@@ -74,15 +72,15 @@ theorem stereoCoord_inverse (hc : 0 < c) (hσ : σ ^ 2 = 1) (b₀ b₁ : ℝ) :
   have hN := (stereo_denom_pos hc b₀ b₁).ne'
   have hc' := hc.ne'
   have h2 : 1 - stereoCoord c σ b₀ b₁ 2 = 2 * c ^ 2 / (b₀ ^ 2 + b₁ ^ 2 + c ^ 2) := by
-    change 1 - (b₀ ^ 2 + b₁ ^ 2 - c ^ 2) / (b₀ ^ 2 + b₁ ^ 2 + c ^ 2) = _
+    simp only [stereoCoord, Matrix.cons_val]
     field_simp
     ring
   rw [h2]
   constructor
-  · change σ * c * (2 * σ * c * b₀ / (b₀ ^ 2 + b₁ ^ 2 + c ^ 2)) / _ = _
+  · simp only [stereoCoord, Matrix.cons_val_zero]
     field_simp
     linear_combination b₀ * hσ
-  · change σ * c * (2 * σ * c * b₁ / (b₀ ^ 2 + b₁ ^ 2 + c ^ 2)) / _ = _
+  · simp only [stereoCoord, Matrix.cons_val_one, Matrix.cons_val_zero]
     field_simp
     linear_combination b₁ * hσ
 

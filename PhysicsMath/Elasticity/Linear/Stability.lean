@@ -183,7 +183,7 @@ theorem isotropicStress_eq_uniaxial_iff (hmu : 0 < mu) (hbulk : 0 < 3 * lam + 2 
   · intro h
     have htr : (strain G).trace = t := by
       rw [h, Matrix.trace_diagonal, Fin.sum_univ_three]
-      change t * (lam + mu) / mu + -(lam * t) / (2 * mu) + -(lam * t) / (2 * mu) = t
+      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       field_simp
       ring
     rw [htr, h]

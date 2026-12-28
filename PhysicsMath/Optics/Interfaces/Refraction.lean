@@ -162,13 +162,13 @@ theorem solvesInterface_iff_matching {M₁ M₂ : Medium} {i r t : Wave} (hi : i
     simp only [Wave.E, Wave.B, planeWave, Pi.add_apply, hph, real_smul, ofReal_inv] at hE hH
     funext m
     fin_cases m <;> simp only [tangentialAmplitude, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    · change _ * i.e 0 + _ * r.e 0 = _ * t.e 0
+    · simp only [Fin.reduceFinMk, Matrix.cons_val]
       linear_combination hE.1
-    · change _ * i.e 1 + _ * r.e 1 = _ * t.e 1
+    · simp only [Fin.reduceFinMk, Matrix.cons_val]
       linear_combination hE.2
-    · change _ * (i.b 0 / M₁.μ) + _ * (r.b 0 / M₁.μ) = _ * (t.b 0 / M₂.μ)
+    · simp only [Fin.reduceFinMk, Matrix.cons_val]
       linear_combination hH.1
-    · change _ * (i.b 1 / M₁.μ) + _ * (r.b 1 / M₁.μ) = _ * (t.b 1 / M₂.μ)
+    · simp only [Fin.reduceFinMk, Matrix.cons_val]
       linear_combination hH.2
   · intro h
     have hm : ∀ x : FourVector, x 3 = 0 → ∀ m : Fin 4,
@@ -191,20 +191,20 @@ theorem solvesInterface_iff_matching {M₁ M₂ : Medium} {i r t : Wave} (hi : i
         tangential_H := fun x hx => ?_ }
     · constructor
       · have h0 := hm x hx 0
-        change _ * i.e 0 + _ * r.e 0 = _ * t.e 0 at h0
+        simp only [tangentialAmplitude, Matrix.cons_val] at h0
         simp only [Wave.E, planeWave, Pi.add_apply]
         linear_combination h0
       · have h1 := hm x hx 1
-        change _ * i.e 1 + _ * r.e 1 = _ * t.e 1 at h1
+        simp only [tangentialAmplitude, Matrix.cons_val] at h1
         simp only [Wave.E, planeWave, Pi.add_apply]
         linear_combination h1
     · constructor
       · have h2 := hm x hx 2
-        change _ * (i.b 0 / M₁.μ) + _ * (r.b 0 / M₁.μ) = _ * (t.b 0 / M₂.μ) at h2
+        simp only [tangentialAmplitude, Matrix.cons_val] at h2
         simp only [Wave.B, planeWave, Pi.add_apply, real_smul, ofReal_inv]
         linear_combination h2
       · have h3 := hm x hx 3
-        change _ * (i.b 1 / M₁.μ) + _ * (r.b 1 / M₁.μ) = _ * (t.b 1 / M₂.μ) at h3
+        simp only [tangentialAmplitude, Matrix.cons_val] at h3
         simp only [Wave.B, planeWave, Pi.add_apply, real_smul, ofReal_inv]
         linear_combination h3
 
