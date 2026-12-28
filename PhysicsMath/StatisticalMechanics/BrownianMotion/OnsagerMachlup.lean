@@ -21,7 +21,8 @@ so that paths are weighted with `e^{-S[x]}`. For every path `C¹` in time
 
 Hence a climb from `x 0` to `x τ` costs at least `(V(x τ) - V(x 0)) / T`, with equality exactly for
 `γ x' = +∇V(x)`: **the most probable way up is the time-reversed relaxation**. The identity is
-detailed balance on the level of paths: `e^{-V(x 0)/T} e^{-S[x]} = e^{-V(x τ)/T} e^{-S[reversed x]}`.
+detailed balance on the level of paths:
+`e^{-V(x 0)/T} e^{-S[x]} = e^{-V(x τ)/T} e^{-S[reversed x]}`.
 
 The states are the points of a real Hilbert space, such as `EuclideanSpace ℝ (Fin d)`.
 
@@ -94,7 +95,8 @@ theorem continuous_gradient_of_contDiff (hV : ContDiff ℝ 1 V) : Continuous (gr
 private theorem continuousOn_integrand (hV : ContDiff ℝ 1 V) (hx : IsC1Path τ x v) (c D : ℝ) :
     ContinuousOn (fun t => ‖c • v t + gradient V (x t)‖ ^ 2 / D) (Icc 0 τ) :=
   (((hx.continuous.const_smul c).add
-    ((continuous_gradient_of_contDiff hV).comp_continuousOn hx.continuousOn)).norm.pow 2).div_const _
+    ((continuous_gradient_of_contDiff hV).comp_continuousOn hx.continuousOn)).norm.pow
+      2).div_const _
 
 /-- The action of the reversed path, as an integral along the path itself. -/
 theorem omAction_reverse (γ T : ℝ) (V : H → ℝ) (τ : ℝ) (x v : ℝ → H) :
@@ -152,7 +154,8 @@ private theorem integral_norm_sq_div_eq_zero_iff {D : ℝ} (hD : 0 < D) (hτ : 0
 
 /-- The action is nonnegative. -/
 theorem omAction_nonneg (hγ : 0 ≤ γ) (hT : 0 ≤ T) (hτ : 0 ≤ τ) : 0 ≤ omAction γ T V τ x v :=
-  integral_nonneg hτ fun _ _ => div_nonneg (sq_nonneg _) (mul_nonneg (mul_nonneg zero_le_four hγ) hT)
+  integral_nonneg hτ fun _ _ =>
+    div_nonneg (sq_nonneg _) (mul_nonneg (mul_nonneg zero_le_four hγ) hT)
 
 /-- **A path that climbs costs at least `ΔV / T`.** -/
 theorem le_omAction (hγ : 0 < γ) (hT : 0 < T) (hτ : 0 ≤ τ) (hV : ContDiff ℝ 1 V)

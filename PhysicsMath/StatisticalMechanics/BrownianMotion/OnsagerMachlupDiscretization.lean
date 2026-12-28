@@ -30,8 +30,9 @@ The discretized equation of motion (`noiseChain` with
 variance is the model. It is not derived here from the Langevin equation with a mass
 (`Postulates.lean`): neither the limit of strong friction nor the convergence of Euler's method.
 
-Not covered: other discretizations (evaluating `V'` in the middle of a step changes the weight by
-the factor `exp (∫ V'' / 2γ)`), and the limit of the path measure.
+Not covered: other discretizations, and the limit of the path measure. (With `V'` evaluated in the
+middle of a step, the density of a smooth path carries the further factor `exp (∫ V'' / 2γ)` in the
+limit, which comes from the Jacobian.)
 
 ## Main definitions
 - `noiseChain` (`Mathematics/NoiseChain.lean`): the positions of the scheme

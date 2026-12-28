@@ -126,7 +126,7 @@ theorem counterCovariance_eq (d : α → ι → ι → ℝ) (a b : α) (t : ℝ)
     intro ℓ c hc k
     have e : c = fun i j => ℓ (D i j) := funext fun i => funext fun j => hc i j
     rw [← counterMean_comp ℓ D (fun y => y ^ k), ← e]
-    rfl
+    simp only [currentMoment, counterMean]
   have ma := m ea (d a) fun _ _ => rfl
   have mb := m eb (d b) fun _ _ => rfl
   have mab := m (ea + eb) (fun i j => d a i j + d b i j) fun _ _ => rfl

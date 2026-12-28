@@ -10,7 +10,8 @@ public import Mathlib.Analysis.Normed.Operator.Banach
 # Solutions of linear systems that depend on parameters
 
 The solution of `A y (v y) = b y` in a finite-dimensional space is differentiable in the parameter
-`y` if `A` and `b` are and `A y` is injective near by. Pure analysis; no physical assumption is used.
+`y` if `A` and `b` are and `A y` is injective near by.
+Pure analysis; no physical assumption is used.
 
 ## Main results
 - `differentiableAt_of_apply_eq`

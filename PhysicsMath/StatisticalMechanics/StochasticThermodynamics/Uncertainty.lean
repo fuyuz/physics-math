@@ -24,8 +24,8 @@ current, by Gingrich et al. The proof here is different: it uses the solution `f
 `CurrentMoments.lean` these are the moments of the jump process.
 
 ## Physical assumptions
-Those of `Postulates`: a Markov jump process with rates that do not depend on time, and reversibility
-of the jumps. The rates are irreducible and the system is in a stationary state.
+Those of `Postulates`: a Markov jump process with rates that do not depend on time, and
+reversibility of the jumps. The rates are irreducible and the system is in a stationary state.
 
 ## Main definitions
 - `meanCurrent`: `c`
@@ -410,8 +410,8 @@ private theorem exists_masterRHS_eq (hr : IsRateMatrix r) (hirr : IsIrreducible 
   rw [h3, ← hbal, ← h2, h1]
 
 /-- The mean of the counter is `c t`. -/
-private theorem sum_first_moment (hanti : ∀ i j, d j i = -d i j) {m1 m2 : ℝ → ι → ℝ} (hm : IsCurrentMoments r d π m1 m2)
-    (t : ℝ) : ∑ i, m1 t i = meanCurrent r π d * t := by
+private theorem sum_first_moment (hanti : ∀ i j, d j i = -d i j) {m1 m2 : ℝ → ι → ℝ}
+    (hm : IsCurrentMoments r d π m1 m2) (t : ℝ) : ∑ i, m1 t i = meanCurrent r π d * t := by
   have hgsum : ∑ i, ∑ j, flux r π j i * d j i = meanCurrent r π d := by
     rw [meanCurrent_eq hanti, Finset.sum_comm]
   have hz : ∀ s, HasDerivAt (fun u => ∑ i, m1 u i - meanCurrent r π d * u) 0 s := fun s => by

@@ -338,7 +338,8 @@ private theorem currentMoment_eq_one (r d : ι → ι → ℝ) (p : ι → ℝ) 
 
 /-- The distribution `P(X_t = i)` obeys the master equation. -/
 theorem hasDerivAt_currentMoment_zero (r d : ι → ι → ℝ) (p : ι → ℝ) (t : ℝ) (i : ι) :
-    HasDerivAt (fun u => currentMoment r d p 0 u i) (masterRHS r (currentMoment r d p 0 t) i) t := by
+    HasDerivAt (fun u => currentMoment r d p 0 u i)
+      (masterRHS r (currentMoment r d p 0 t) i) t := by
   have h := (solvesMasterEquation_counterExpectation r d p (clockRate_pos r).ne' univ) t
     (mem_univ t) i
   rw [hasDerivWithinAt_univ, ← currentMoment_eq_zero] at h
@@ -387,7 +388,9 @@ theorem hasDerivAt_currentMoment_two (r d : ι → ι → ℝ) (p : ι → ℝ) 
         + ∑ j, flux r (currentMoment r d p 0 t) j i * d j i ^ 2) t := by
   have hΛ := (clockRate_pos r).ne'
   have h := hasDerivAt_counterExpectation r d p hΛ hasExpGrowth_sq t i
-  have h2 : currentMoment r d p 2 = counterExpectation r (clockRate r) d p (fun y => y ^ 2) := rfl
+  have h2 : currentMoment r d p 2 = counterExpectation r (clockRate r) d p (fun y => y ^ 2) := by
+    funext t i
+    simp only [currentMoment]
   rw [h2, currentMoment_eq_one, currentMoment_eq_zero]
   refine h.congr_deriv ?_
   have hshift : ∀ j, counterExpectation r (clockRate r) d p (fun y => (y + d j i) ^ 2) t j
