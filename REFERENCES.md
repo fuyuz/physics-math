@@ -12,6 +12,7 @@ Two kinds of literature are recorded in this project.
 - L. D. Landau, E. M. Lifshitz, *Course of Theoretical Physics*: *Mechanics*, *The Classical Theory of Fields*, *Quantum Mechanics*, *Statistical Physics*, *Fluid Mechanics*, *Theory of Elasticity*
 - J. D. Jackson, *Classical Electrodynamics*
 - J. J. Sakurai, *Modern Quantum Mechanics*
+- M. E. Peskin, D. V. Schroeder, *An Introduction to Quantum Field Theory*
 - J. von Neumann, *Mathematical Foundations of Quantum Mechanics*
 - M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*
 - H. B. Callen, *Thermodynamics and an Introduction to Thermostatistics*
@@ -90,6 +91,24 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | J. L. Lebowitz, *GHS and other inequalities*, [Commun. Math. Phys. 35, 87 (1974)](https://doi.org/10.1007/BF01646608) | Bound for the four-point function of ferromagnets | bibliographic data only |
 | M. Aizenman, *Geometric analysis of φ⁴ fields and Ising models*, [Commun. Math. Phys. 86, 1 (1982)](https://doi.org/10.1007/BF01205659) | Its proof with random currents | bibliographic data only |
 
+### Electrons in solids
+
+| Source | Used for | Read |
+|---|---|---|
+| F. Bloch, *Über die Quantenmechanik der Elektronen in Kristallgittern*, [Z. Phys. 52, 555 (1929)](https://doi.org/10.1007/BF01339455) | Bloch's theorem, Bloch oscillations: `CondensedMatter/Electrons/` | bibliographic data only |
+| A. Sommerfeld, *Zur Elektronentheorie der Metalle auf Grund der Fermischen Statistik*, [Z. Phys. 47, 1 (1928)](https://doi.org/10.1007/BF01391052) | The electron gas at low temperature | bibliographic data only |
+| W. Pauli, *Über Gasentartung und Paramagnetismus*, [Z. Phys. 41, 81 (1927)](https://doi.org/10.1007/BF01391920) | Paramagnetism of the electron gas | bibliographic data only |
+| P. R. Wallace, *The band theory of graphite*, [Phys. Rev. 71, 622 (1947)](https://doi.org/10.1103/PhysRev.71.622) | Bands of graphene | bibliographic data only |
+| G. W. Semenoff, *Condensed-matter simulation of a three-dimensional anomaly*, [Phys. Rev. Lett. 53, 2449 (1984)](https://doi.org/10.1103/PhysRevLett.53.2449) | Massless Dirac fermions in graphene | bibliographic data only |
+| W. P. Su, J. R. Schrieffer, A. J. Heeger, *Solitons in polyacetylene*, [Phys. Rev. Lett. 42, 1698 (1979)](https://doi.org/10.1103/PhysRevLett.42.1698) | The chain with alternating hoppings | bibliographic data only |
+
+### Particle physics
+
+| Source | Used for | Read |
+|---|---|---|
+| P. A. M. Dirac, *The quantum theory of the electron*, [Proc. R. Soc. A 117, 610 (1928)](https://doi.org/10.1098/rspa.1928.0023) | The equation and its matrices: `ParticlePhysics/DiracEquation/` | bibliographic data only |
+| H. Weyl, *Elektron und Gravitation. I*, [Z. Phys. 56, 330 (1929)](https://doi.org/10.1007/BF01339504) | The equations for the two chiralities | bibliographic data only |
+
 ### Gravitational waves
 
 | Source | Used for | Read |
@@ -100,9 +119,11 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 
 | Source | Used for | Read |
 |---|---|---|
-| G. Gallavotti, E. G. D. Cohen, *Dynamical ensembles in nonequilibrium statistical mechanics*, [Phys. Rev. Lett. 74, 2694 (1995)](https://doi.org/10.1103/PhysRevLett.74.2694) | Goal: symmetry of the fluctuations of currents | bibliographic data only |
+| G. Gallavotti, E. G. D. Cohen, *Dynamical ensembles in nonequilibrium statistical mechanics*, [Phys. Rev. Lett. 74, 2694 (1995)](https://doi.org/10.1103/PhysRevLett.74.2694) | Symmetry of the fluctuations of currents: `StatisticalMechanics/CurrentFluctuations/` | bibliographic data only |
 | J. L. Lebowitz, H. Spohn, *A Gallavotti–Cohen-type symmetry in the large deviation functional for stochastic dynamics*, [J. Stat. Phys. 95, 333 (1999)](https://doi.org/10.1023/A:1004589714161) | The same for jump processes | bibliographic data only |
-| B. Derrida, M. R. Evans, V. Hakim, V. Pasquier, *Exact solution of a 1D asymmetric exclusion model using a matrix formulation*, [J. Phys. A 26, 1493 (1993)](https://doi.org/10.1088/0305-4470/26/7/011) | Goal: stationary state of the asymmetric exclusion process | bibliographic data only |
+| B. Derrida, M. R. Evans, V. Hakim, V. Pasquier, *Exact solution of a 1D asymmetric exclusion model using a matrix formulation*, [J. Phys. A 26, 1493 (1993)](https://doi.org/10.1088/0305-4470/26/7/011) | Stationary state of the asymmetric exclusion process: `StatisticalMechanics/ExclusionProcesses/` | bibliographic data only |
+| B. Derrida, *Non-equilibrium steady states: fluctuations and large deviations of the density and of the current*, [J. Stat. Mech. P07023 (2007)](https://doi.org/10.1088/1742-5468/2007/07/P07023) | The symmetric process between two reservoirs | bibliographic data only |
+| C. Kipnis, C. Landim, *Scaling Limits of Interacting Particle Systems*, [Springer (1999)](https://doi.org/10.1007/978-3-662-03752-2) | The diffusion equation as a limit | bibliographic data only |
 
 ### Problems beyond the present reach
 

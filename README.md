@@ -31,6 +31,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether), the Lagrangian of a free particle, Kepler's laws, Rutherford's scattering formula, Hamilton's equations, Liouville's theorem, normal modes of small oscillations |
 | Stationary action under rigid motions of a body | Euler's equations, conservation of energy and angular momentum of a free body, stable and unstable axes of rotation; with gravity, precession and stability of the heavy top |
 | Stationary action, with gauge symmetry or general covariance | Maxwell's equations, the Yang–Mills equations, Einstein's equations; from Maxwell's equations, the laws of electrostatics, retarded potentials, Poynting's theorem, propagation of the fields at the speed of light, Larmor's formula for the radiation of a dipole |
+| Stationary action for the Dirac Lagrangian density, with matrices for which `(α·p + βm)² = p² + m²` | The Dirac equation, its gauge and Lorentz covariance, spin ½, a conserved current with a positive density, charge conjugation, the magnetic moment `g = 2` of the electron |
 | Maxwell's equations with the averaged charges and currents of neutral molecules | Polarization and magnetization, the macroscopic Maxwell equations |
 | Maxwell's equations in matter with a linear response, `D = εE` and `B = μH`, and Ohm's law in conductors | The conditions at an interface, a dielectric sphere in a field, the skin effect and Joule heat; laws of reflection and refraction, Fresnel's formulas, Brewster's angle, total reflection |
 | Gauge symmetry, Lorentz symmetry and superposition | The free Lagrangian density of electromagnetism, up to a factor; with stationary action and a nonzero factor, the vacuum Maxwell equations |
@@ -46,10 +47,11 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Balance of energy and the second law in every process of a fluid | The Gibbs relation, signs of the viscosities and of the heat conductivity, the heat equation, entropy production |
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
 | Stationary action for freely falling bodies and for the metric | Geodesics, Einstein's equation, conservation of energy and momentum, Newton's law of gravitation as a limit, the constant `8πG/c⁴`, the Schwarzschild and de Sitter solutions, Birkhoff's theorem, the Friedmann equations, orbits and redshift, gravitational waves: their speed, their two polarizations, exact solutions |
+| Independent electrons in a periodic Hamiltonian (an input that describes the system) | Bloch's theorem, energy bands and gaps, the Dirac points of graphene; with the semiclassical equations of motion, Bloch oscillations |
 | The postulates of quantum mechanics | Uncertainty relations, spectra, the probability densities of position and momentum, the harmonic oscillator, the hydrogen atom (stability, ground state, energy levels), existence and uniqueness of the time evolution, perturbation theory, conservation and precession of angular momentum, no-signalling, no-cloning, reduced states, Tsirelson's bound |
 | Operations can be applied to a part of a larger system, and this respects mixtures | Linearity, complete positivity, the Kraus form, unitary evolution together with an environment, the data processing inequality, Holevo's bound |
 | Local hidden variables, or values that do not depend on the context | Bell's inequalities; a contradiction with the predictions of quantum mechanics (Bell, GHZ, Kochen–Specker) |
-| Maximum entropy | Canonical and grand canonical distributions, thermodynamic relations, Fermi–Dirac and Bose–Einstein statistics, Planck's law, the laws of the classical ideal gas, the heat capacity of solids (`T³` law, Dulong–Petit), the phase transition of the Ising model in two and more dimensions, with exponential decay of correlations up to the critical temperature; Onsager's free energy of the two-dimensional Ising model, its duality and the divergence of the specific heat, and the proof that its magnetization sets in at `½ log (1 + √2)` |
+| Maximum entropy | Canonical and grand canonical distributions, thermodynamic relations, Fermi–Dirac and Bose–Einstein statistics, Planck's law, the laws of the classical ideal gas, the heat capacity of solids (`T³` law, Dulong–Petit), the phase transition of the Ising model in two and more dimensions, with exponential decay of correlations up to the critical temperature; Onsager's free energy of the two-dimensional Ising model, its duality and the divergence of the specific heat, and the proof that its magnetization sets in at `½ log (1 + √2)`; for independent electrons with a given density of states, the linear heat capacity of metals and Pauli's paramagnetism |
 | The first law for cycles, Kelvin's statement and reversible engines | Absolute temperature, Carnot's theorem, Clausius' inequality, internal energy, entropy |
 | Which states can be reached adiabatically | Existence and uniqueness of entropy; that it is extensive and does not decrease when systems are joined |
 | Extensive entropy that does not decrease when systems are joined | Zeroth law, direction of heat flow, stability, Euler and Gibbs–Duhem relations |
@@ -57,7 +59,8 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Von Neumann's equation for a system in thermal equilibrium that is driven by a force | Kubo's formula, the fluctuation–dissipation theorem, no energy gain from equilibrium by a pulse, Onsager's reciprocal relations, the Hall conductance of filled bands |
 | Friction proportional to the velocity and a random force without memory (Langevin's equation) | Relaxation to equilibrium, the strength `σ² = 2γT` of the random force if the Maxwell distribution is stationary, diffusion, Einstein's relation, the response to a force from the correlations in equilibrium; in a force field, the Fokker–Planck equations, the limit of strong friction, and that the Boltzmann distribution is preserved |
 | Jumps that leave thermal equilibrium unchanged | Jarzynski's equality, the second law, Landauer's principle; with detailed balance, Crooks' theorem; with a second system, the second law with information flow (Ito and Sagawa) |
-| Jumps in continuous time without memory (for rates that depend on time: the master equation) | The master equation and the equations for the moments of a counted current; positive, unique solutions; entropy production, the speed limit, the thermodynamic uncertainty relation; near equilibrium, Onsager's reciprocal relations and the link between response and fluctuations |
+| Jumps in continuous time without memory (for rates that depend on time: the master equation) | The master equation and the equations for the moments of a counted current; positive, unique solutions; entropy production, the speed limit, the thermodynamic uncertainty relation; near equilibrium, Onsager's reciprocal relations and the link between response and fluctuations; far from equilibrium, the symmetry of the current fluctuations found by Gallavotti and Cohen |
+| Jumps in continuous time without memory, for particles that exclude each other on a lattice (an input that describes the system) | Exact stationary states with a current, Fick's law, long-range correlations out of equilibrium, the diffusion equation as the limit of many particles |
 | Unitary evolution with a heat bath in its Gibbs state, and measurements given by Kraus operators | The second law with quantum feedback (Sagawa and Ueda), the least work for measurement and erasure, no gain in a full cycle |
 | The free energy of Ginzburg and Landau is stationary | The Ginzburg–Landau equations, conservation of the supercurrent, London's equation; the exponential decay of a magnetic field that obeys it (Meissner effect), quantization of the magnetic flux, the upper critical field and the two types of superconductors, the Josephson current of a short link |
 | Maximum entropy for electrons with the pairing Hamiltonian of Bardeen, Cooper and Schrieffer (an input that describes the system) | The mean-field free energy as an upper bound of the exact one; for the mean-field theory the quasiparticles and the energy gap, the gap equation, the critical temperature, the ratio `2Δ₀/T_c → 2π/e^γ` at weak coupling, and the coefficients of Ginzburg and Landau for a homogeneous superconductor |
@@ -102,6 +105,7 @@ PhysicsMath/
 │   └── Scattering/                  hyperbolic motions, Rutherford's formula, two bodies
 ├── CondensedMatter/
 │   ├── ChernInsulators/             Chern numbers, the quantized Hall conductance, Qi–Wu–Zhang model
+│   ├── Electrons/                   Bloch's theorem, bands, graphene, the electron gas at low temperature
 │   ├── LatticeVibrations/           sound, density of modes, heat capacity of solids, Fibonacci chain
 │   ├── Superconductivity/           Ginzburg–Landau, London, flux quantization, critical fields, Josephson
 │   │   └── BCS/                     pairing Hamiltonian, quasiparticles, gap equation, critical temperature
@@ -129,6 +133,8 @@ PhysicsMath/
 │   └── PseudoRiemannian/            metrics of any signature, covariant derivative, curvature
 ├── Optics/
 │   └── Interfaces/                  interface conditions, refraction, Fresnel's formulas
+├── ParticlePhysics/
+│   └── DiracEquation/               gamma matrices, covariance, plane waves, magnetic moment `g = 2`
 ├── QuantumMechanics/
 │   ├── AngularMomentum/             spectrum, multiplets, rotations, addition, spin precession
 │   ├── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations
@@ -159,6 +165,8 @@ PhysicsMath/
 │   ├── BrownianMotion/              Langevin equation, Einstein's relation, random walk, Fokker–Planck equation, Onsager–Machlup action
 │   │   └── ForceField/              any dimension, in a potential: strong friction, Fokker–Planck derived
 │   ├── Canonical/                   maximum entropy, canonical distribution, thermodynamics, third law
+│   ├── CurrentFluctuations/         large deviations of currents, symmetry of Gallavotti and Cohen
+│   ├── ExclusionProcesses/          particles that exclude each other: ring, reservoirs, matrix solution, diffusion
 │   ├── FluctuationTheorems/         Jarzynski, Crooks, Landauer, entropy production, feedback
 │   ├── GrandCanonical/              particle exchange, maximum entropy for infinitely many microstates
 │   ├── HardSpheres/                 motion of many hard spheres, Alexander's and Liouville's theorems, BBGKY
@@ -205,5 +213,5 @@ Planned fields are included. A directory is created when its first file is writt
 | `QuantumMechanics/` | Quantum mechanics |
 | `GaugeTheory/` | Classical gauge theories |
 | `QuantumFieldTheory/` | Quantum field theory |
-| `ParticlePhysics/` | Particle physics |
+| `ParticlePhysics/` | `DiracEquation/`; planned: `Anomalies/`, `Electroweak/`, `FlavourMixing/` |
 | `CondensedMatter/` | Condensed matter |
