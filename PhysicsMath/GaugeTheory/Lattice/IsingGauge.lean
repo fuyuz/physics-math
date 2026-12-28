@@ -179,24 +179,6 @@ def LatticeEmbedding.path {V' E' P' : Type*} {Λ : PlaquetteLattice V E P}
     List (E' × Bool) :=
   l.map (Prod.map f.edge id)
 
-omit [Fintype E] [DecidableEq E] in
-/-- The sum of a function that only depends on some of the spins. -/
-private theorem sum_comp_injective {E' : Type*} [Fintype E] [Fintype E'] [DecidableEq E]
-    [DecidableEq E'] {f : E → E'} (hf : Function.Injective f) :
-    ∃ c : ℝ, c ≠ 0 ∧ ∀ F : (E → ℤˣ) → ℝ, ∑ U : E' → ℤˣ, F (U ∘ f) = c * ∑ U, F U := by
-  classical
-  set p : E' → Prop := fun e => e ∈ Set.range f with hp
-  set g : E ≃ Subtype p := Equiv.ofInjective f hf
-  refine ⟨Fintype.card ({e // ¬p e} → ℤˣ), Nat.cast_ne_zero.mpr Fintype.card_ne_zero,
-    fun F => ?_⟩
-  set h : (E' → ℤˣ) ≃ (E → ℤˣ) × ({e // ¬p e} → ℤˣ) :=
-    (Equiv.piEquivPiSubtypeProd p fun _ => ℤˣ).trans
-      ((g.symm.arrowCongr (Equiv.refl _)).prodCongr (Equiv.refl _)) with hh
-  have hcomp : ∀ U : E' → ℤˣ, U ∘ f = (h U).1 := fun U => rfl
-  simp only [hcomp]
-  rw [Equiv.sum_comp h fun z => F z.1, Fintype.sum_prod_type]
-  simp [mul_sum]
-
 /-- **Wilson loops increase with the lattice**: a second consequence of Griffiths' second
 inequality, since the smaller lattice is the larger one with some couplings switched off. -/
 theorem expectation_wilsonLoop_le_of_embedding {V' E' P' : Type*} [Fintype E'] [Fintype P']
@@ -233,7 +215,7 @@ theorem expectation_wilsonLoop_le_of_embedding {V' E' P' : Type*} [Fintype E'] [
     exact sum_congr rfl fun p _ => by
       rw [f.boundary_plaquette, ← LatticeEmbedding.path, hpath]
   refine le_trans (le_of_eq ?_) (characterExpect_mono hK₀0 hK₀le (holonomyChar (f.path C)))
-  obtain ⟨c, hc, hsum⟩ := sum_comp_injective f.edge_injective
+  obtain ⟨c, hc, hsum⟩ := sum_comp_injective (M := ℤˣ) f.edge_injective
   unfold characterExpect
   simp only [hweight, hpath]
   rw [hsum fun U => signValue (holonomyChar C U)
@@ -313,7 +295,8 @@ theorem exists_tendsto_wilsonLoop {β : ℝ} (hβ : 0 ≤ β) (C : List (Edge d 
   refine (expectation_wilsonLoop_le_of_embedding f hβ _).trans_eq ?_
   have hpath : ∀ (h : ∀ _ : Fin d, n + L ≤ L + 2 * n)
       (h' : ∀ _ : Fin d, n + 1 + L ≤ L + 2 * (n + 1)),
-      f.path ((boxEmbedding (fun _ => n) h).path C) = (boxEmbedding (fun _ => n + 1) h').path C := by
+      f.path ((boxEmbedding (fun _ => n) h).path C)
+        = (boxEmbedding (fun _ => n + 1) h').path C := by
     intro h h'
     simp only [LatticeEmbedding.path, List.map_map]
     refine List.map_congr_left fun e _ => ?_

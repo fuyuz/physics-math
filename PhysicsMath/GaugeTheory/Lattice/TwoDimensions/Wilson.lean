@@ -56,7 +56,8 @@ private def hRun (j m n : ℕ) : G := ((List.range' m n).map fun i => hLink a U 
 /-- The product of the `n` vertical links from `a + (i, 0)` on. -/
 private def vRun (i n : ℕ) : G := ((List.range n).map (vLink a U i)).prod
 
-private theorem hRun_succ_right (j n : ℕ) : hRun a U j 0 (n + 1) = hRun a U j 0 n * hLink a U n j := by
+private theorem hRun_succ_right (j n : ℕ) :
+    hRun a U j 0 (n + 1) = hRun a U j 0 n * hLink a U n j := by
   simp [hRun, List.range'_concat]
 
 private theorem hRun_succ_left (j m n : ℕ) :
@@ -190,6 +191,36 @@ private theorem integral_free_repMatrix (hρ : Continuous ρ)
     ring
   simp only [hl, ← mul_sum, repMatrix_mul, Matrix.mul_apply]
 
+/-- A free link that enters both the loop and the weight of one plaquette is integrated out: the
+loop loses the plaquette and gains the factor `c(β) z`. -/
+private theorem integral_free_loop (hρ : Continuous ρ)
+    (hirr : ∀ M : Matrix (Fin N) (Fin N) ℂ, (∀ g, M * repMatrix ρ g = repMatrix ρ g * M) →
+      ∃ c : ℂ, M = c • 1) {E : Type*} [Fintype E] [DecidableEq E] (e : E)
+    {F : (E → G) → ℂ} (hF : Continuous F) (hFe : ∀ U x, F (Function.update U e x) = F U)
+    {α γ A B : (E → G) → G} (hα : Continuous α) (hγ : Continuous γ) (hA : Continuous A)
+    (hB : Continuous B) (hαe : ∀ U x, α (Function.update U e x) = α U)
+    (hγe : ∀ U x, γ (Function.update U e x) = γ U)
+    (hAe : ∀ U x, A (Function.update U e x) = A U)
+    (hBe : ∀ U x, B (Function.update U e x) = B U) (i j : Fin N) :
+    ∫ U, F U * ((boltzmann ρ β (α U * (U e)⁻¹ * γ U) : ℂ)
+        * repMatrix ρ (A U * (α U * (U e)⁻¹ * γ U) * B U) i j) ∂haarPi G E
+      = plaquetteRatio ρ β * plaquetteIntegral ρ β
+        * ∫ U, repMatrix ρ (A U * B U) i j * F U ∂haarPi G E := by
+  set Φ : (E → G) → G → ℂ := fun U g =>
+    (boltzmann ρ β g : ℂ) * repMatrix ρ (A U * g * B U) i j with hΦ
+  have hΦc : Continuous fun q : (E → G) × G => Φ q.1 q.2 :=
+    (Complex.continuous_ofReal.comp ((continuous_boltzmann ρ hρ β).comp continuous_snd)).mul
+      (((continuous_repMatrix ρ hρ).comp (((hA.comp continuous_fst).mul continuous_snd).mul
+        (hB.comp continuous_fst))).matrix_elem i j)
+  have hΦe : ∀ U x, Φ (Function.update U e x) = Φ U := fun U x => by
+    funext g
+    simp only [hΦ, hAe, hBe]
+  refine (integral_free_coordinate e hF hFe hα hγ hαe hγe hΦc hΦe).trans ?_
+  rw [← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun U => ?_)
+  simp only [hΦ, integral_free_repMatrix hρ hirr]
+  ring
+
 /-- The plaquettes of the rectangle of width `R` that are left after the first `k` plaquettes of
 the row `t` and everything above it have been removed. -/
 private def remaining (a : Site 2 L) (R t k : ℕ) : Finset (Plaquette 2 L) :=
@@ -320,26 +351,15 @@ private theorem integral_stair (hρ : Continuous ρ)
   have hAc : Continuous A := (((continuous_hRun a 0 0 R).mul (continuous_vRun a R (t + 1))).mul
     (continuous_hRun a (t + 1) (k + 1) (R - (k + 1))).inv).mul hαc.inv
   have hBc : Continuous B := (continuous_hRun a t 0 k).inv.mul (continuous_vRun a 0 t).inv
-  set Φ : (Edge 2 L → G) → G → ℂ := fun U g =>
-    (boltzmann ρ β g : ℂ) * repMatrix ρ (A U * g * B U) i j with hΦ
-  have hΦc : Continuous fun q : (Edge 2 L → G) × G => Φ q.1 q.2 :=
-    (Complex.continuous_ofReal.comp ((continuous_boltzmann ρ hρ β).comp continuous_snd)).mul
-      (((continuous_repMatrix ρ hρ).comp (((hAc.comp continuous_fst).mul continuous_snd).mul
-        (hBc.comp continuous_fst))).matrix_elem i j)
-  have hΦe : ∀ U x, Φ (Function.update U e x) = Φ U := fun U x => by
-    funext g
-    simp only [hΦ, hAe, hBe]
   have hsplit : ∀ U, repMatrix ρ (stair a U R t k) i j * weightOn ρ β (remaining a R t k) U
       = weightOn ρ β (remaining a R t (k + 1)) U
-        * Φ U (α U * (U e)⁻¹ * γ U) := fun U => by
-    rw [hstair, weightOn, ← mul_prod_erase _ _ hpS, herase, ← weightOn, ← hP, hΦ]
+        * ((boltzmann ρ β (α U * (U e)⁻¹ * γ U) : ℂ)
+          * repMatrix ρ (A U * (α U * (U e)⁻¹ * γ U) * B U) i j) := fun U => by
+    rw [hstair, weightOn, ← mul_prod_erase _ _ hpS, herase, ← weightOn, ← hP]
     ring
-  rw [integral_congr_ae (ae_of_all _ hsplit), integral_free_edge e
-    (continuous_weightOn hρ _) (weightOn_update hfree) hαc hγc hαe hγe hΦc hΦe,
-    ← integral_const_mul]
-  refine integral_congr_ae (ae_of_all _ fun U => ?_)
-  simp only [hΦ, integral_free_repMatrix hρ hirr, ← hstair']
-  ring
+  rw [integral_congr_ae (ae_of_all _ hsplit), integral_free_loop hρ hirr e
+    (continuous_weightOn hρ _) (weightOn_update hfree) hαc hγc hAc hBc hαe hγe hAe hBe]
+  simp only [hstair']
 
 /-! ### The loop -/
 

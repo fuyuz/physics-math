@@ -29,7 +29,8 @@ theorem abs_exp_sub_one_le_of_abs_le {t m : ℝ} (h : |t| ≤ m) : |exp t - 1| �
   linarith
 
 variable {α β F : Type*} [MeasurableSpace α] [MeasurableSpace β] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] [CompleteSpace F] {μ : Measure α} [SFinite μ] {ν : Measure β} [IsProbabilityMeasure ν]
+  [NormedSpace ℝ F] [CompleteSpace F] {μ : Measure α} [SFinite μ] {ν : Measure β}
+  [IsProbabilityMeasure ν]
 
 theorem norm_integral_smul_le_of_average_eq_zero {T : β → α → α}
     (hT : ∀ g (k : α → F), ∫ x, k (T g x) ∂μ = ∫ x, k x ∂μ)

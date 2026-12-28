@@ -103,31 +103,6 @@ theorem integral_boltzmann_mul_repMatrix (hρ : Continuous ρ)
     exact mul_right_cancel₀ (Nat.cast_ne_zero.mpr hN) htr
   rw [hc, hcv, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
 
-/-! ### Integrating out one edge -/
-
-variable {E : Type*} [Fintype E] [DecidableEq E]
-
-/-- If `P` contains the link `U_e` once, inverted, and `F` does not contain it, then `P` is
-distributed like a single link and independently of `F`. -/
-theorem integral_free_edge (e : E) {F : (E → G) → ℂ} (hF : Continuous F)
-    (hFe : ∀ U x, F (Function.update U e x) = F U) {α γ : (E → G) → G} (hα : Continuous α)
-    (hγ : Continuous γ) (hαe : ∀ U x, α (Function.update U e x) = α U)
-    (hγe : ∀ U x, γ (Function.update U e x) = γ U) {Φ : (E → G) → G → ℂ}
-    (hΦ : Continuous fun p : (E → G) × G => Φ p.1 p.2)
-    (hΦe : ∀ U x, Φ (Function.update U e x) = Φ U) :
-    ∫ U, F U * Φ U (α U * (U e)⁻¹ * γ U) ∂haarPi G E
-      = ∫ U, F U * ∫ g, Φ U g ∂haarProb G ∂haarPi G E := by
-  have hP : Continuous fun U : E → G => α U * (U e)⁻¹ * γ U := by fun_prop
-  rw [integral_update e (f := fun U => F U * Φ U (α U * (U e)⁻¹ * γ U))
-    (hF.mul (hΦ.comp (continuous_id.prodMk hP)))]
-  refine integral_congr_ae (ae_of_all _ fun U => ?_)
-  simp only [hFe, hαe, hγe, hΦe, Function.update_self]
-  rw [integral_const_mul,
-    integral_inv_eq_self (fun x => Φ U (α U * x * γ U)) (haarProb G)]
-  simp only [mul_assoc]
-  rw [integral_mul_right_eq_self (fun x => Φ U (α U * x)) (γ U),
-    integral_mul_left_eq_self (Φ U) (α U)]
-
 /-! ### The planar box -/
 
 theorem dir_eq (q : Plaquette 2 L) : q.1.2.1 = 0 ∧ q.1.2.2 = 1 := by
@@ -224,7 +199,7 @@ theorem integral_peel (hρ : Continuous ρ) {S : Finset (Plaquette 2 L)}
       ∫ U, Ψ U * weightOn ρ β S U ∂haarPi G (Edge 2 L)
         = plaquetteIntegral ρ β * ∫ U, F U ∂haarPi G (Edge 2 L) := fun α γ hα hγ hαe hγe h => by
     rw [integral_congr_ae (ae_of_all _ fun U => (hsplit U).trans (congrArg (F U * ·) (h U))),
-      integral_free_edge e hFc hFe hα hγ hαe hγe (Φ := fun _ => w)
+      integral_free_coordinate e hFc hFe hα hγ hαe hγe (Φ := fun _ => w)
         (hwc.comp continuous_snd) (fun _ _ => rfl), integral_mul_const, mul_comm,
       plaquetteIntegral, ← integral_complex_ofReal]
   have hl₁ := continuous_holonomy (G := G) l₁

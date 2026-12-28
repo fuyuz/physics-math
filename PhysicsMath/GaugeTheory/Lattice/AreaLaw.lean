@@ -309,12 +309,12 @@ theorem norm_expectation_rectangle_le (hρ : Continuous ρ) (hω : IsPrimitiveRo
 /-- **A linear potential between static charges**: for every `σ` there is a `β₀ > 0` such that
 `|⟨W_{R×T}⟩| ≤ exp (-σ R T)` for all `β < β₀`, all boxes and all rectangles. -/
 theorem exists_string_tension (hρ : Continuous ρ) (hω : IsPrimitiveRoot ω n) (hn : 1 < n)
-    (hz : repMatrix ρ z = ω • 1) (d : ℕ) {σ : ℝ} (hσ : 0 ≤ σ) :
+    (hz : repMatrix ρ z = ω • 1) (d : ℕ) (σ : ℝ) :
     ∃ β₀ > 0, ∀ β, 0 ≤ β → β < β₀ → ∀ (L : ℕ) (a : Site d L) (μ ν : Fin d) (hμν : μ ≠ ν)
       (R T : ℕ) (hR : (a μ : ℕ) + R ≤ L) (hT : (a ν : ℕ) + T ≤ L), 0 < R → 0 < T →
       ‖expectation ρ (boxLattice d L) β (wilsonLoop ρ (rectangle a hμν hR hT))‖
         ≤ exp (-(σ * (R * T))) := by
-  set c : ℝ := σ + N + 8 * d with hc
+  set c : ℝ := max σ 0 + N + 8 * d with hc
   have hc0 : 0 ≤ c := by positivity
   set ε : ℝ := exp (-c) / 2 ^ (8 * d) with hε
   have hε0 : 0 < ε := by positivity
@@ -350,10 +350,14 @@ theorem exists_string_tension (hρ : Continuous ρ) (hω : IsPrimitiveRoot ω n)
     rw [← Nat.cast_mul, mul_comm (-c), exp_natCast_mul]
     exact pow_le_pow_left₀ (mul_nonneg (by positivity) hu0) hq _
   refine (mul_le_mul (mul_le_mul hN h2 (by positivity) (exp_pos _).le) h3
-    (pow_nonneg (mul_nonneg (by positivity) hu0) _) (by positivity)).trans_eq ?_
-  rw [← exp_add, ← exp_add, hc]
-  congr 1
-  ring
+    (pow_nonneg (mul_nonneg (by positivity) hu0) _) (by positivity)).trans ?_
+  rw [← exp_add, ← exp_add, exp_le_exp]
+  have hstep := mul_le_mul_of_nonneg_right (le_max_left σ 0)
+    (by positivity : (0 : ℝ) ≤ R * T)
+  have hsum : N * (R * T : ℝ) + 8 * d * (R * T) + -c * (R * T) = -(max σ 0 * (R * T)) := by
+    rw [hc]
+    ring
+  linarith
 
 end Bound
 
