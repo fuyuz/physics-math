@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Matrix.PosDef
   positive semidefinite
 - `mulVec_eq_zero_of_sum_posSemidef`: a sum of positive semidefinite matrices annihilates a vector
   only if every summand does
+- `exists_pos_star_dotProduct_self`
 -/
 
 @[expose] public section
@@ -39,5 +40,11 @@ theorem mulVec_eq_zero_of_sum_posSemidef {ι : Type*} {s : Finset ι} {P : ι �
     rw [← dotProduct_sum, ← sum_mulVec, h, dotProduct_zero]
   exact (hP i hi).dotProduct_mulVec_zero_iff.1
     ((sum_eq_zero_iff_of_nonneg fun j hj => (hP j hj).dotProduct_mulVec_nonneg v).1 hsum i hi)
+
+/-- The square of the norm of a nonzero vector is a positive real number. -/
+theorem exists_pos_star_dotProduct_self {v : m → ℂ} (hv : v ≠ 0) :
+    ∃ r : ℝ, 0 < r ∧ star v ⬝ᵥ v = r := by
+  obtain ⟨hre, him⟩ := Complex.pos_iff.1 (dotProduct_star_self_pos_iff.2 hv)
+  exact ⟨_, hre, Complex.ext rfl (by rw [Complex.ofReal_im, ← him])⟩
 
 end PhysicsMath.Mathematics
