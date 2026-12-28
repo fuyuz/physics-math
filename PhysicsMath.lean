@@ -83,6 +83,7 @@ public import PhysicsMath.ClassicalMechanics.RigidBodies.Variation
 public import PhysicsMath.ClassicalMechanics.Scattering.Asymptotics
 public import PhysicsMath.ClassicalMechanics.Scattering.CrossSection
 public import PhysicsMath.ClassicalMechanics.Scattering.HyperbolicAnomaly
+public import PhysicsMath.ClassicalMechanics.Scattering.HyperbolicAsymptotes
 public import PhysicsMath.ClassicalMechanics.Scattering.HyperbolicMotion
 public import PhysicsMath.ClassicalMechanics.Scattering.InverseStereographic
 public import PhysicsMath.ClassicalMechanics.Scattering.TwoBody
@@ -210,6 +211,7 @@ public import PhysicsMath.ContinuumMechanics.FromParticles.Energy
 public import PhysicsMath.ContinuumMechanics.FromParticles.Examples.GaussianAveraging
 public import PhysicsMath.ContinuumMechanics.FromParticles.Examples.SpringPair
 public import PhysicsMath.ContinuumMechanics.FromParticles.IdealGas
+public import PhysicsMath.ContinuumMechanics.FromParticles.PairPotential
 public import PhysicsMath.ContinuumMechanics.FromParticles.Postulates
 public import PhysicsMath.ContinuumMechanics.Thermodynamics.Balance
 public import PhysicsMath.ContinuumMechanics.Thermodynamics.FourierLaw
@@ -392,6 +394,7 @@ public import PhysicsMath.Mathematics.FermiMoments
 public import PhysicsMath.Mathematics.FermionModes
 public import PhysicsMath.Mathematics.FermionPair
 public import PhysicsMath.Mathematics.FermionParity
+public import PhysicsMath.Mathematics.FiniteSteps
 public import PhysicsMath.Mathematics.FinsuppSeries
 public import PhysicsMath.Mathematics.FlowDerivative
 public import PhysicsMath.Mathematics.FormCounting
@@ -458,6 +461,7 @@ public import PhysicsMath.Mathematics.OrderedFunctional
 public import PhysicsMath.Mathematics.OrderedProductSum
 public import PhysicsMath.Mathematics.OrthogonallyAdditive
 public import PhysicsMath.Mathematics.OrthonormalFrame
+public import PhysicsMath.Mathematics.OrthonormalPair
 public import PhysicsMath.Mathematics.OscillatorHeat
 public import PhysicsMath.Mathematics.OscillatorTrial
 public import PhysicsMath.Mathematics.OtherPair
@@ -723,6 +727,7 @@ public import PhysicsMath.QuantumMechanics.Foundations.Basic
 public import PhysicsMath.QuantumMechanics.Foundations.BasisMeasurement
 public import PhysicsMath.QuantumMechanics.Foundations.BornRule
 public import PhysicsMath.QuantumMechanics.Foundations.Ehrenfest
+public import PhysicsMath.QuantumMechanics.Foundations.Eigenvectors
 public import PhysicsMath.QuantumMechanics.Foundations.Examples.SpinHalf
 public import PhysicsMath.QuantumMechanics.Foundations.Measurement
 public import PhysicsMath.QuantumMechanics.Foundations.NormConservation
@@ -950,6 +955,7 @@ public import PhysicsMath.StatisticalMechanics.GrandCanonical.Gibbs
 public import PhysicsMath.StatisticalMechanics.GrandCanonical.Postulates
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Alexander
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Boltzmann
+public import PhysicsMath.StatisticalMechanics.HardSpheres.BoundaryCollisions
 public import PhysicsMath.StatisticalMechanics.HardSpheres.CollisionBounds
 public import PhysicsMath.StatisticalMechanics.HardSpheres.CollisionCount
 public import PhysicsMath.StatisticalMechanics.HardSpheres.CollisionRate
@@ -1023,6 +1029,7 @@ public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.Spectrum
 public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.Transfer
 public import PhysicsMath.StatisticalMechanics.IsingModel.Peierls
 public import PhysicsMath.StatisticalMechanics.IsingModel.PhaseTransition
+public import PhysicsMath.StatisticalMechanics.IsingModel.Sharpness.BoxInequality
 public import PhysicsMath.StatisticalMechanics.IsingModel.Sharpness.Critical
 public import PhysicsMath.StatisticalMechanics.IsingModel.Sharpness.Decay
 public import PhysicsMath.StatisticalMechanics.IsingModel.Sharpness.Fluctuations
@@ -1059,6 +1066,7 @@ public import PhysicsMath.StatisticalMechanics.LinearResponse.Onsager
 public import PhysicsMath.StatisticalMechanics.LinearResponse.Postulates
 public import PhysicsMath.StatisticalMechanics.LinearResponse.StaticResponse
 public import PhysicsMath.StatisticalMechanics.LorentzGas.BackwardEquation
+public import PhysicsMath.StatisticalMechanics.LorentzGas.CollisionParameters
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Convergence
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Densities
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Examples.HeadOnCollision
