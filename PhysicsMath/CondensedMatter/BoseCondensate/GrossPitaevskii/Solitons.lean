@@ -215,13 +215,14 @@ noncomputable def brightSoliton (ħ m g a v : ℝ) : (Fin 2 → ℝ) → ℂ :=
   travellingWave (fun ξ => (a * (Real.cosh (ξ * (a * √(m * |g|) / ħ)))⁻¹ : ℝ)) v (m * v / ħ)
     ((m * v ^ 2 / 2 - |g| * a ^ 2 / 2) / ħ)
 
-/-- **The bright soliton solves the equation** of Gross and Pitaevskii with an attraction. -/
-theorem solvesGrossPitaevskii_brightSoliton (hħ : 0 < ħ) (hm : 0 < m) (hg : g < 0) :
+/-- **The bright soliton solves the equation** of Gross and Pitaevskii with an attraction. Without
+interaction, `g = 0`, it is a plane wave. -/
+theorem solvesGrossPitaevskii_brightSoliton (hħ : 0 < ħ) (hm : 0 < m) (hg : g ≤ 0) :
     SolvesGrossPitaevskii (d := 1) ħ m g 0 (brightSoliton ħ m g a v) := by
   obtain ⟨κ, hκ⟩ : ∃ κ : ℝ, κ = a * √(m * |g|) / ħ := ⟨_, rfl⟩
   have hκ2 : ħ ^ 2 * κ ^ 2 = -(m * g * a ^ 2) := by
     have h : √(m * |g|) ^ 2 = m * |g| := Real.sq_sqrt (by positivity)
-    rw [hκ, div_pow, mul_pow, h, abs_of_neg hg]
+    rw [hκ, div_pow, mul_pow, h, abs_of_nonpos hg]
     field_simp
   rw [brightSoliton, ← hκ]
   set C : ℝ → ℝ := fun ξ => Real.cosh (ξ * κ) with hC
@@ -257,7 +258,7 @@ theorem solvesGrossPitaevskii_brightSoliton (hħ : 0 < ħ) (hm : 0 < m) (hg : g 
   have hgc : (ħ : ℂ) ^ 2 * κ ^ 2 = -(m * g * a ^ 2) := by exact_mod_cast hκ2
   have hCξ : Real.cosh (ξ * κ) = C ξ := by rw [hC]
   simp only [hCξ]
-  rw [Complex.norm_real, Real.norm_eq_abs, sq_abs, abs_of_neg hg]
+  rw [Complex.norm_real, Real.norm_eq_abs, sq_abs, abs_of_nonpos hg]
   push_cast
   field_simp
   linear_combination (a : ℂ) * ((C ξ : ℂ) ^ 2 - 2) * hgc
