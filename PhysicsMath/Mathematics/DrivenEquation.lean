@@ -123,7 +123,7 @@ theorem IsDrivenSolution.norm_sub_le (h : IsDrivenSolution b n y Y)
   exact add_le_add (add_le_add le_rfl this) hle
 
 /-- **Uniqueness** of the solution. -/
-theorem IsDrivenSolution.eqOn [CompleteSpace E] (h : IsDrivenSolution b n y Y)
+theorem IsDrivenSolution.eqOn (h : IsDrivenSolution b n y Y)
     (h' : IsDrivenSolution b n y Y') (hb : LipschitzWith K b) : EqOn Y Y' (Ici 0) := by
   intro t ht
   have := h.norm_sub_le h' hb (T := t) (δ := 0) (fun s _ => by simp) ⟨ht, le_rfl⟩

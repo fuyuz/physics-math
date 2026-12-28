@@ -104,7 +104,7 @@ theorem hasFDerivAt_integral_weight {Y : Type*} [NormedAddCommGroup Y] [NormedSp
     exact h.const_mul (w y)
 
 theorem partialDeriv_integral_weight {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    [MeasurableSpace Y] [BorelSpace Y] [SecondCountableTopology Y] {μ : Measure Y}
+    [MeasurableSpace Y] [BorelSpace Y] {μ : Measure Y}
     [IsFiniteMeasureOnCompacts μ] {w : Y → ℝ} (hw : Continuous w) (hws : HasCompactSupport w)
     {F : (Fin d → ℝ) → ℝ} (hF : ContDiff ℝ 1 F) (L : Y →L[ℝ] (Fin d → ℝ)) (i : Fin d)
     (p : Fin d → ℝ) :
