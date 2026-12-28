@@ -140,7 +140,7 @@ theorem solvesNavierCauchy_planeWave_iff (hf : ContDiff ℝ 2 f)
 
 /-- **Longitudinal waves**, polarized along the direction of propagation, travel with
 `c² = (lam + 2 mu) / ρ`. -/
-theorem longitudinal_iff (hρ : 0 < ρ) (hf : ContDiff ℝ 2 f) (hf'' : ∃ s, deriv (deriv f) s ≠ 0)
+theorem longitudinal_iff (hρ : ρ ≠ 0) (hf : ContDiff ℝ 2 f) (hf'' : ∃ s, deriv (deriv f) s ≠ 0)
     (hk : k ⬝ᵥ k = 1) {s : ℝ} (hs : s ≠ 0) :
     SolvesNavierCauchy ρ lam mu 0 (planeWave f k c (s • k)) ↔ c ^ 2 = (lam + 2 * mu) / ρ := by
   have hk0 : k ≠ 0 := by
@@ -152,11 +152,11 @@ theorem longitudinal_iff (hρ : 0 < ρ) (hf : ContDiff ℝ 2 f) (hf'' : ∃ s, d
     rw [dotProduct_smul, hk, smul_eq_mul, mul_one]
     module
   rw [solvesNavierCauchy_planeWave_iff hf hf'' hk, ← sub_eq_zero, h, smul_eq_zero,
-    or_iff_left hk0, mul_eq_zero, or_iff_right hs, sub_eq_zero, eq_div_iff hρ.ne', mul_comm]
+    or_iff_left hk0, mul_eq_zero, or_iff_right hs, sub_eq_zero, eq_div_iff hρ, mul_comm]
 
 /-- **Transverse waves**, polarized perpendicularly to the direction of propagation, travel with
 `c² = mu / ρ`. -/
-theorem transverse_iff (hρ : 0 < ρ) (hf : ContDiff ℝ 2 f) (hf'' : ∃ s, deriv (deriv f) s ≠ 0)
+theorem transverse_iff (hρ : ρ ≠ 0) (hf : ContDiff ℝ 2 f) (hf'' : ∃ s, deriv (deriv f) s ≠ 0)
     (hk : k ⬝ᵥ k = 1) (ha : a ≠ 0) (hak : k ⬝ᵥ a = 0) :
     SolvesNavierCauchy ρ lam mu 0 (planeWave f k c a) ↔ c ^ 2 = mu / ρ := by
   have h : (ρ * c ^ 2) • a - (mu • a + ((lam + mu) * (k ⬝ᵥ a)) • k)
@@ -164,7 +164,7 @@ theorem transverse_iff (hρ : 0 < ρ) (hf : ContDiff ℝ 2 f) (hf'' : ∃ s, der
     rw [hak]
     module
   rw [solvesNavierCauchy_planeWave_iff hf hf'' hk, ← sub_eq_zero, h, smul_eq_zero,
-    or_iff_left ha, sub_eq_zero, eq_div_iff hρ.ne', mul_comm]
+    or_iff_left ha, sub_eq_zero, eq_div_iff hρ, mul_comm]
 
 /-- For `lam + mu ≠ 0` every plane wave is longitudinal or transverse. -/
 theorem longitudinal_or_transverse (hlm : lam + mu ≠ 0) (hf : ContDiff ℝ 2 f)
@@ -229,7 +229,7 @@ theorem SolvesNavierCauchy.partialDeriv_eq (h : SolvesNavierCauchy ρ lam mu 0 u
 displacement, the relative change of volume, satisfies the wave equation with the speed
 `c² = (lam + 2 mu) / ρ`. -/
 theorem SolvesNavierCauchy.waveEquation_divergence (h : SolvesNavierCauchy ρ lam mu 0 u)
-    (hu : ContDiff ℝ 3 u) (hρ : 0 < ρ) (x : Event) :
+    (hu : ContDiff ℝ 3 u) (hρ : ρ ≠ 0) (x : Event) :
     partialDeriv 0 (partialDeriv 0 (spatialDiv u)) x
       = (lam + 2 * mu) / ρ * spatialLaplacian (spatialDiv u) x := by
   have hg : ∀ k : Fin 3, ContDiff ℝ 2 (partialDeriv k.succ fun y => u y k) := fun k =>
@@ -257,7 +257,7 @@ theorem SolvesNavierCauchy.waveEquation_divergence (h : SolvesNavierCauchy ρ la
 displacement, twice the angle of local rotation, satisfies the wave equation with the speed
 `c² = mu / ρ`. -/
 theorem SolvesNavierCauchy.waveEquation_curl (h : SolvesNavierCauchy ρ lam mu 0 u)
-    (hu : ContDiff ℝ 3 u) (hρ : 0 < ρ) (i : Fin 3) (x : Event) :
+    (hu : ContDiff ℝ 3 u) (hρ : ρ ≠ 0) (i : Fin 3) (x : Event) :
     partialDeriv 0 (partialDeriv 0 fun y => spatialCurl u y i) x
       = mu / ρ * spatialLaplacian (fun y => spatialCurl u y i) x := by
   have hθ : ContDiff ℝ 2 (spatialDiv u) :=

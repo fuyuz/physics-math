@@ -133,6 +133,12 @@ theorem _root_.Continuous.event {α : Type*} [TopologicalSpace α] {τ : α → 
     Continuous fun a => ContinuumMechanics.event (τ a) (γ a) :=
   hτ.matrixVecCons hγ
 
+/-- An event depends smoothly on its time and its position. -/
+theorem contDiff_event {n : ℕ∞ω} :
+    ContDiff ℝ n fun p : ℝ × (Fin 3 → ℝ) => event p.1 p.2 :=
+  contDiff_pi.2 fun κ => Fin.cases contDiff_fst
+    (fun j => (contDiff_pi.1 (contDiff_id (E := Fin 3 → ℝ)) j).comp contDiff_snd) κ
+
 /-- The derivative of an event in the time, at a fixed position. -/
 theorem hasDerivAt_event_time (x : Fin 3 → ℝ) (s : ℝ) :
     HasDerivAt (fun r => event r x) (Pi.single 0 1) s := by

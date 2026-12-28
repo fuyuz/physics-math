@@ -40,12 +40,8 @@ theorem contDiff_gradient_apply {n : ℕ∞ω} (hu : ContDiff ℝ (n + 1) u) (i 
   contDiff_partialDeriv (contDiff_pi.1 hu i)
 
 theorem contDiff_stress {n : ℕ∞ω} (hu : ContDiff ℝ (n + 1) u) (i j : Fin 3) :
-    ContDiff ℝ n fun x => stress lam mu u x i j := by
-  have h := contDiff_gradient_apply hu
-  simp only [stress, isotropicStress, Matrix.add_apply, Matrix.smul_apply, Matrix.transpose_apply,
-    Matrix.trace_fin_three, smul_eq_mul]
-  exact ((contDiff_const.mul (((h 0 0).add (h 1 1)).add (h 2 2))).mul contDiff_const).add
-    (contDiff_const.mul ((h i j).add (h j i)))
+    ContDiff ℝ n fun x => stress lam mu u x i j :=
+  contDiff_isotropicStress_gradient hu i j
 
 /-- The velocity and the gradient are linear in the displacement. -/
 theorem velocity_add_smul (hu : Differentiable ℝ u) (hη : Differentiable ℝ η) (ε : ℝ)
