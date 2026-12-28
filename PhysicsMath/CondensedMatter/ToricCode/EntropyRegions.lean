@@ -8,7 +8,7 @@ public import PhysicsMath.CondensedMatter.ToricCode.Torus
 
 The region of the edges of an `a × b` block of faces, on an `L₁ × L₂` torus with `a + 2 ≤ L₁` and
 `b + 2 ≤ L₂`, is connected, and so is its complement. Its boundary consists of `2 (a + b)`
-vertices, so that the entanglement entropy of every normalized ground state loop state is
+vertices, so that the entanglement entropy of every normalized loop state is
 `(2 (a + b) - 1) log 2`: the area law together with the constant `- log 2`. The four edges around
 a face have the entropy `3 log 2` on every torus of size at least `2 × 2`.
 

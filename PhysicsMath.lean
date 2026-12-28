@@ -158,6 +158,16 @@ public import PhysicsMath.CondensedMatter.TopologicalChains.HalfChain
 public import PhysicsMath.CondensedMatter.TopologicalChains.Kitaev
 public import PhysicsMath.CondensedMatter.TopologicalChains.KitaevEdge
 public import PhysicsMath.CondensedMatter.TopologicalChains.Winding
+public import PhysicsMath.CondensedMatter.ToricCode.Entanglement
+public import PhysicsMath.CondensedMatter.ToricCode.EntropyRegions
+public import PhysicsMath.CondensedMatter.ToricCode.GroundStates
+public import PhysicsMath.CondensedMatter.ToricCode.Indistinguishability
+public import PhysicsMath.CondensedMatter.ToricCode.Pauli
+public import PhysicsMath.CondensedMatter.ToricCode.Stabilizer
+public import PhysicsMath.CondensedMatter.ToricCode.Strings
+public import PhysicsMath.CondensedMatter.ToricCode.Torus
+public import PhysicsMath.CondensedMatter.ToricCode.TorusAnyons
+public import PhysicsMath.CondensedMatter.ToricCode.TorusCode
 public import PhysicsMath.ContinuumMechanics.Foundations.AngularMomentum
 public import PhysicsMath.ContinuumMechanics.Foundations.BalanceLaw
 public import PhysicsMath.ContinuumMechanics.Foundations.Basic
@@ -289,8 +299,10 @@ public import PhysicsMath.Mathematics.AdjointComposition
 public import PhysicsMath.Mathematics.AlgebraicIntegrals
 public import PhysicsMath.Mathematics.AnchoredSets
 public import PhysicsMath.Mathematics.AnomalyTraces
+public import PhysicsMath.Mathematics.AnticommutingPairs
 public import PhysicsMath.Mathematics.Antiunitary
 public import PhysicsMath.Mathematics.ApproximateEigenvector
+public import PhysicsMath.Mathematics.BinarySign
 public import PhysicsMath.Mathematics.BirchPoint
 public import PhysicsMath.Mathematics.BoseIntegrals
 public import PhysicsMath.Mathematics.BoundedTransfer

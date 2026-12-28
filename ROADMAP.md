@@ -116,7 +116,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | | lower large deviation bound, phase diagram of the asymmetric exclusion process, large deviations of density profiles | next |
 | Self-organization | synchronization of oscillators (Adler, Kuramoto), reaction networks with complex balance, Turing's instability, the onset of convection | done |
 | | stability of the incoherent state, deficiency zero theorem, fluctuations in reaction networks, nonlinear patterns | later |
-| Topological order | toric code: ground states that no local measurement distinguishes, anyons | later |
+| Topological order | toric code: ground states that no local measurement distinguishes, error correction, anyons, topological entanglement entropy | done |
+| | combinations of entropies of several regions (Kitaev and Preskill, Levin and Wen), stability of the gap, open boundaries, quantum doubles of other groups, the honeycomb model | later |
 | Lattice gauge theory | gauge invariance, Elitzur's theorem, area law at strong coupling, exact solution in two dimensions, infinite-volume limit for Ising spins | done |
 | | perimeter law at weak coupling and the transition without a local order parameter for Ising spins, duality in three dimensions, transfer matrix and the potential between static charges | later |
 | Quantum field theory | Osterwalder–Schrader and Wightman axioms as postulates, with a free field as the example that satisfies them | later |

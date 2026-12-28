@@ -147,6 +147,19 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, *Rigorous results on valence-bond ground states in antiferromagnets*, [Phys. Rev. Lett. 59, 799 (1987)](https://doi.org/10.1103/PhysRevLett.59.799); *Valence bond ground states in isotropic quantum antiferromagnets*, [Commun. Math. Phys. 115, 477 (1988)](https://doi.org/10.1007/BF01218021) | The AKLT model | bibliographic data only |
 | E. Seneta, *Non-negative Matrices and Markov Chains*, 2nd ed. (1981), [doi:10.1007/0-387-32792-4](https://doi.org/10.1007/0-387-32792-4) | Matrices with nonnegative entries: `Mathematics/PerronGroundState.lean` | bibliographic data only |
 
+### Topological order
+
+| Source | Used for | Read |
+|---|---|---|
+| A. Yu. Kitaev, *Fault-tolerant quantum computation by anyons*, [Ann. Phys. 303, 2 (2003)](https://doi.org/10.1016/S0003-4916%2802%2900018-0) | `CondensedMatter/ToricCode/` | bibliographic data only |
+| A. Kitaev, *Anyons in an exactly solved model and beyond*, [Ann. Phys. 321, 2 (2006)](https://doi.org/10.1016/j.aop.2005.10.005) | Anyons | bibliographic data only |
+| E. Dennis, A. Kitaev, A. Landahl, J. Preskill, *Topological quantum memory*, [J. Math. Phys. 43, 4452 (2002)](https://doi.org/10.1063/1.1499754) | Error correction | bibliographic data only |
+| S. Bravyi, M. B. Hastings, S. Michalakis, *Topological quantum order: stability under local perturbations*, [J. Math. Phys. 51, 093512 (2010)](https://doi.org/10.1063/1.3490195) | Indistinguishable ground states; stability of the gap (not formalized) | bibliographic data only |
+| X.-G. Wen, *Mean-field theory of spin-liquid states with finite energy gap and topological orders*, [Phys. Rev. B 44, 2664 (1991)](https://doi.org/10.1103/PhysRevB.44.2664) | Degeneracy on a torus | bibliographic data only |
+| M. Levin, X.-G. Wen, *Fermions, strings, and gauge fields in lattice spin models*, [Phys. Rev. B 67, 245316 (2003)](https://doi.org/10.1103/PhysRevB.67.245316) | Statistics from hopping operators | bibliographic data only |
+| A. Kitaev, J. Preskill, *Topological entanglement entropy*, [Phys. Rev. Lett. 96, 110404 (2006)](https://doi.org/10.1103/PhysRevLett.96.110404) | The constant in the entropy | bibliographic data only |
+| M. Levin, X.-G. Wen, *Detecting topological order in a ground state wave function*, [Phys. Rev. Lett. 96, 110405 (2006)](https://doi.org/10.1103/PhysRevLett.96.110405) | The same | bibliographic data only |
+
 ### Lattice gauge theory
 
 | Source | Used for | Read |
