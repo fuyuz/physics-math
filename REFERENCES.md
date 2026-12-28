@@ -464,6 +464,28 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | J. Swift, P. C. Hohenberg, *Hydrodynamic fluctuations at the convective instability*, [Phys. Rev. A 15, 319 (1977)](https://doi.org/10.1103/PhysRevA.15.319) | A model equation for patterns | bibliographic data only |
 | Lord Rayleigh, *On convection currents in a horizontal layer of fluid, when the higher temperature is on the under side*, [Philos. Mag. 32, 529 (1916)](https://doi.org/10.1080/14786441608635602) | The onset of convection | bibliographic data only |
 
+### Soft matter
+
+| Source | Used for | Read |
+|---|---|---|
+| L. Onsager, *The effects of shape on the interaction of colloidal particles*, [Ann. N.Y. Acad. Sci. 51, 627 (1949)](https://doi.org/10.1111/j.1749-6632.1949.tb27296.x) | Hard rods: `SoftMatter/LiquidCrystals/` | bibliographic data only |
+| W. Maier, A. Saupe, *Eine einfache molekulare Theorie des nematischen kristallinflüssigen Zustandes*, [Z. Naturforsch. A 13, 564 (1958)](https://doi.org/10.1515/zna-1958-0716) | The free energy of the nematic phase | bibliographic data only |
+| I. Fatkullin, V. Slastikov, *Critical points of the Onsager functional on a sphere*, [Nonlinearity 18, 2565 (2005)](https://doi.org/10.1088/0951-7715/18/6/008) | That all equilibrium states are uniaxial, which is not proved here | bibliographic data only |
+| C. W. Oseen, *The theory of liquid crystals*, [Trans. Faraday Soc. 29, 883 (1933)](https://doi.org/10.1039/tf9332900883) | Elastic energy of the director | bibliographic data only |
+| V. Fréedericksz, V. Zolina, *Forces causing the orientation of an anisotropic liquid*, [Trans. Faraday Soc. 29, 919 (1933)](https://doi.org/10.1039/tf9332900919) | The transition in a magnetic field | bibliographic data only |
+| F. C. Frank, *On the theory of liquid crystals*, [Discuss. Faraday Soc. 25, 19 (1958)](https://doi.org/10.1039/df9582500019) | Elastic energy and defects | bibliographic data only |
+| O. Kratky, G. Porod, *Röntgenuntersuchung gelöster Fadenmoleküle*, [Recl. Trav. Chim. Pays-Bas 68, 1106 (1949)](https://doi.org/10.1002/recl.19490681203) | The worm-like chain: `SoftMatter/Polymers/` | bibliographic data only |
+| H. M. James, E. Guth, *Theory of the elastic properties of rubber*, [J. Chem. Phys. 11, 455 (1943)](https://doi.org/10.1063/1.1723785) | Chains under a force, rubber | bibliographic data only |
+| P. J. Flory, J. Rehner, *Statistical mechanics of cross-linked polymer networks I. Rubberlike elasticity*, [J. Chem. Phys. 11, 512 (1943)](https://doi.org/10.1063/1.1723791) | Rubber | bibliographic data only |
+| P. J. Flory, *Thermodynamics of high polymer solutions*, [J. Chem. Phys. 10, 51 (1942)](https://doi.org/10.1063/1.1723621) | Demixing | bibliographic data only |
+| M. L. Huggins, *Solutions of long chain compounds*, [J. Chem. Phys. 9, 440 (1941)](https://doi.org/10.1063/1.1750930) | Demixing | bibliographic data only |
+| D. Poland, H. A. Scheraga, *Phase transitions in one dimension and the helix–coil transition in polyamino acids*, [J. Chem. Phys. 45, 1456 (1966)](https://doi.org/10.1063/1.1727785) | Melting of DNA | bibliographic data only |
+| M. E. Fisher, *Effect of excluded volume on phase transitions in biopolymers*, [J. Chem. Phys. 45, 1469 (1966)](https://doi.org/10.1063/1.1727787) | The exponent of the loops | bibliographic data only |
+| Y. Kafri, D. Mukamel, L. Peliti, *Why is the DNA denaturation transition first order?*, [Phys. Rev. Lett. 85, 4988 (2000)](https://doi.org/10.1103/PhysRevLett.85.4988) | The exponent is larger than two, which is not proved here | bibliographic data only |
+| S. Asakura, F. Oosawa, *On interaction between two bodies immersed in a solution of macromolecules*, [J. Chem. Phys. 22, 1255 (1954)](https://doi.org/10.1063/1.1740347) | The attraction: `SoftMatter/Colloids/` | bibliographic data only |
+| A. Vrij, *Polymers at interfaces and the interactions in colloidal dispersions*, [Pure Appl. Chem. 48, 471 (1976)](https://doi.org/10.1351/pac197648040471) | The same | bibliographic data only |
+| M. Dijkstra, J. M. Brader, R. Evans, *Phase behaviour and structure of model colloid–polymer mixtures*, [J. Phys.: Condens. Matter 11, 10079 (1999)](https://doi.org/10.1088/0953-8984/11/50/304) | When the attraction is exactly a sum over pairs | bibliographic data only |
+
 ### Problems beyond the present reach
 
 The sources on Yang–Mills theory and the Navier–Stokes equations are linked where they are discussed, in [`ROADMAP.md`](ROADMAP.md).

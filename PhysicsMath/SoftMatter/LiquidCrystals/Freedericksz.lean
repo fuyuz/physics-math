@@ -34,7 +34,7 @@ minimizer. Above it, it is not a minimizer any more.
 - `exists_energy_neg`: for `H > H_c` some profile has a lower energy than the undistorted one
 
 ## Not covered
-The distorted equilibrium state above `H_c` (its existence and the size of its largest angle),
+That the distorted state above `H_c`, which `DistortedState.lean` constructs, is the minimizer;
 several elastic constants, weak anchoring, electric fields and dynamics.
 
 ## References

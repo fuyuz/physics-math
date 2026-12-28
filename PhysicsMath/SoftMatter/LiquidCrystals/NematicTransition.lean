@@ -25,10 +25,9 @@ The free energy of Maier and Saupe, an input (see `MaierSaupe.lean`).
 - `isMinimizer_isotropic`, `ae_eq_isotropic_of_isMinimizer`: for `J < J_c` the isotropic state is
   the only equilibrium state
 - `not_isMinimizer_isotropic`: for `J > J_c` it is not an equilibrium state
-- `exists_ordered_isMinimizer_criticalCoupling`: at `J_c` it coexists with an ordered state
 
-The jump of the order parameter and the local stability of the isotropic state are in
-`NematicOrder.lean`.
+The coexistence with an ordered state at `J_c`, the jump of the order parameter and the local
+stability of the isotropic state are in `NematicOrder.lean`.
 
 ## Not covered
 The value of `J_c` (numerically `4.5415` with a jump of the order parameter to `0.429`), the proof

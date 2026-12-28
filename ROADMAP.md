@@ -144,6 +144,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | | resonant level (Breit and Wigner), thermoelectric effects and Onsager's symmetry, the steady state from separate leads, distribution of the net charge at long times, driven conductors, interactions (Kondo effect, Coulomb blockade) | later |
 | Self-organization | synchronization of oscillators (Adler, Kuramoto), reaction networks with complex balance, Turing's instability, the onset of convection | done |
 | | stability of the incoherent state, deficiency zero theorem, fluctuations in reaction networks, nonlinear patterns | later |
+| Soft matter | liquid crystals (first-order transition of Maier and Saupe, Onsager's rods, transition of Fréedericksz, energy of defects), polymers (elasticity of chains and rubber, worm-like chain, Flory and Huggins, melting of DNA), depletion attraction between colloids | done |
+| | uniaxiality of the ordered states, the upper bound for the excluded volume of rods, coexistence of densities in Onsager's theory, smectic and crystalline order; self-avoiding chains and Flory's exponent, dynamics of polymers; charged colloids | later |
 | Topological order | toric code: ground states that no local measurement distinguishes, error correction, anyons, topological entanglement entropy | done |
 | | combinations of entropies of several regions (Kitaev and Preskill, Levin and Wen), stability of the gap, open boundaries, quantum doubles of other groups, the honeycomb model | later |
 | Quantum phase transitions | Ising chain in a transverse field: exact spectrum, gap and degeneracy, order and decay of correlations, singularity of the energy, no transition at positive temperature | done |

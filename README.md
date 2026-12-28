@@ -80,6 +80,8 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | An open system evolves by physical operations without memory, continuously from its initial state | The Lindblad equation; reversible evolutions are unitary and obey the Schrödinger equation; a stationary state exists, and the entropy production is not negative; for jumps between levels the classical master equation and the relaxation to equilibrium; the coherence of a two-level system decays at least half as fast as its populations relax |
 | Local hidden variables, or values that do not depend on the context | Bell's inequalities; a contradiction with the predictions of quantum mechanics (Bell, GHZ, Kochen–Specker) |
 | Maximum entropy | Canonical and grand canonical distributions, thermodynamic relations, Fermi–Dirac and Bose–Einstein statistics, Bose–Einstein condensation of the ideal gas in a large box in three and more dimensions and its absence in one and two, Planck's law, the laws of the classical ideal gas, the heat capacity of solids (`T³` law, Dulong–Petit), the phase transition of the Ising model in two and more dimensions, with exponential decay of correlations up to the critical temperature; Onsager's free energy of the two-dimensional Ising model, its duality and the divergence of the specific heat, and the proof that its magnetization sets in at `½ log (1 + √2)`; for independent electrons with a given density of states, the linear heat capacity of metals and Pauli's paramagnetism |
+| Maximum entropy, for chains of rigid links and for small particles among large balls (inputs that describe the system) | A stretched polymer pulls back in proportion to the temperature; a chain with bending energy is a random walk with longer steps, and the chain of Kratky and Porod is its continuum limit; the attraction of large balls by the small ones around them (Asakura and Oosawa) |
+| Approximate free energies of soft matter, which are inputs and are not derived (Maier and Saupe, Onsager, Oseen and Frank, Flory and Huggins, Poland and Scheraga) | The nematic order of a liquid crystal appears by a jump; hard rods align at high density without attraction; a critical magnetic field turns the molecules between two walls; polymer solutions separate above a critical interaction; the order of the melting transition of DNA is decided by the weights of long loops |
 | The first law for cycles, Kelvin's statement and reversible engines | Absolute temperature, Carnot's theorem, Clausius' inequality, internal energy, entropy |
 | Which states can be reached adiabatically | Existence and uniqueness of entropy; that it is extensive and does not decrease when systems are joined |
 | Extensive entropy that does not decrease when systems are joined | Zeroth law, direction of heat flow, stability, Euler and Gibbs–Duhem relations |
@@ -241,6 +243,10 @@ PhysicsMath/
 │   │   └── Action/                  Einstein's equation from stationary action
 │   ├── GravitationalWaves/          linearized gravity, plane waves and their polarizations, exact waves
 │   └── Special/                     Poincaré transformations, time dilation, twin paradox
+├── SoftMatter/
+│   ├── Colloids/                    attraction by excluded volume
+│   ├── LiquidCrystals/              nematic order (Maier–Saupe, Onsager), the transition of Fréedericksz, defects
+│   └── Polymers/                    elasticity of chains and rubber, demixing, melting of DNA
 ├── SpaceTime/
 │   └── Minkowski/                   four-vectors, causal structure, Lorentz group
 ├── StatisticalMechanics/
@@ -306,4 +312,5 @@ Planned fields are included. A directory is created when its first file is writt
 | `ParticlePhysics/` | `DiracEquation/`, `DecaysAndCollisions/`, `Anomalies/`, `Electroweak/`, `FlavourMixing/`, `NeutralMesons/`, `QuarkModel/`, `Unification/` |
 | `NuclearPhysics/` | Nuclear physics |
 | `CondensedMatter/` | Condensed matter |
+| `SoftMatter/` | `LiquidCrystals/`, `Polymers/`, `Colloids/` |
 | `PlasmaPhysics/` | `Screening/`, `ColdPlasma/`, `LandauDamping/`, `Magnetohydrodynamics/` |

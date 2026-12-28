@@ -7,7 +7,7 @@ public import PhysicsMath.SoftMatter.LiquidCrystals.NematicTransition
 
 The theory of Maier and Saupe at and above the critical coupling `J_c` of `NematicTransition.lean`:
 an ordered state exists already at `J_c`, the order parameter of an ordered equilibrium state does
-not become small, and yet the isotropic state stays a local minimum up to `J = 5`. These are the
+not become small, and yet the isotropic state stays a local minimum for `J < 5`. These are the
 signs of a transition of first order with supercooling.
 
 ## Physical assumptions

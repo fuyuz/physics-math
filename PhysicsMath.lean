@@ -379,6 +379,7 @@ public import PhysicsMath.Mathematics.AntisymmetricSquare
 public import PhysicsMath.Mathematics.Antiunitary
 public import PhysicsMath.Mathematics.ApproximateEigenvector
 public import PhysicsMath.Mathematics.ArccosExpansion
+public import PhysicsMath.Mathematics.BallOverlap
 public import PhysicsMath.Mathematics.BallotBulk
 public import PhysicsMath.Mathematics.BallotNumbers
 public import PhysicsMath.Mathematics.BallotPolynomials
@@ -403,6 +404,7 @@ public import PhysicsMath.Mathematics.ChernTwisted
 public import PhysicsMath.Mathematics.CliffordPairs
 public import PhysicsMath.Mathematics.CoinTosses
 public import PhysicsMath.Mathematics.ColourDecompositions
+public import PhysicsMath.Mathematics.CommonTangent
 public import PhysicsMath.Mathematics.CommutatorEquality
 public import PhysicsMath.Mathematics.CommutatorEquation
 public import PhysicsMath.Mathematics.CommutingProjections
@@ -449,6 +451,7 @@ public import PhysicsMath.Mathematics.EmpiricalMeasure
 public import PhysicsMath.Mathematics.EnergyEstimate
 public import PhysicsMath.Mathematics.ExpExpansion
 public import PhysicsMath.Mathematics.ExpGram
+public import PhysicsMath.Mathematics.ExpTaylorBound
 public import PhysicsMath.Mathematics.ExponentialMoments
 public import PhysicsMath.Mathematics.ExponentialOrbit
 public import PhysicsMath.Mathematics.ExponentialSeriesAsymptotics
@@ -478,6 +481,7 @@ public import PhysicsMath.Mathematics.GaussianSchwartz
 public import PhysicsMath.Mathematics.GaussianSine
 public import PhysicsMath.Mathematics.GaussianWave
 public import PhysicsMath.Mathematics.GeneratedVonNeumann
+public import PhysicsMath.Mathematics.GeometricPairSum
 public import PhysicsMath.Mathematics.GlobalFlow
 public import PhysicsMath.Mathematics.GramDerivative
 public import PhysicsMath.Mathematics.GramDeterminant
@@ -498,12 +502,14 @@ public import PhysicsMath.Mathematics.IsometryRecurrence
 public import PhysicsMath.Mathematics.ItoMean
 public import PhysicsMath.Mathematics.ItoNoiseSize
 public import PhysicsMath.Mathematics.ItoStep
+public import PhysicsMath.Mathematics.JacobiAmplitude
 public import PhysicsMath.Mathematics.JumpFunction
 public import PhysicsMath.Mathematics.KatoRellich
 public import PhysicsMath.Mathematics.L2Laplacian
 public import PhysicsMath.Mathematics.L2NormIntegral
 public import PhysicsMath.Mathematics.LadderSpectrum
 public import PhysicsMath.Mathematics.Laguerre
+public import PhysicsMath.Mathematics.Langevin
 public import PhysicsMath.Mathematics.LaplaceBarrier
 public import PhysicsMath.Mathematics.LaplaceMethod
 public import PhysicsMath.Mathematics.LaplacePrinciple
@@ -566,6 +572,7 @@ public import PhysicsMath.Mathematics.PhaseRecurrence
 public import PhysicsMath.Mathematics.PiCoordinate
 public import PhysicsMath.Mathematics.PiSeries
 public import PhysicsMath.Mathematics.PiecewiseAffinePath
+public import PhysicsMath.Mathematics.Pinsker
 public import PhysicsMath.Mathematics.PlanarContours
 public import PhysicsMath.Mathematics.PlaneDerivatives
 public import PhysicsMath.Mathematics.PlaneDerivativesAt
@@ -581,6 +588,7 @@ public import PhysicsMath.Mathematics.PositiveInvariance
 public import PhysicsMath.Mathematics.PositiveOperators
 public import PhysicsMath.Mathematics.PositivePowers
 public import PhysicsMath.Mathematics.PositiveSpectrum
+public import PhysicsMath.Mathematics.PowerSeriesAtOne
 public import PhysicsMath.Mathematics.ProductIntegral
 public import PhysicsMath.Mathematics.ProductRule
 public import PhysicsMath.Mathematics.ProjectionFrameFamily
@@ -666,7 +674,9 @@ public import PhysicsMath.Mathematics.SphereBilliardMeasure
 public import PhysicsMath.Mathematics.SphereBilliardShadow
 public import PhysicsMath.Mathematics.SphereMeasure
 public import PhysicsMath.Mathematics.SphereMoments
+public import PhysicsMath.Mathematics.SphereQuadraticForm
 public import PhysicsMath.Mathematics.SphereThree
+public import PhysicsMath.Mathematics.SphereZonal
 public import PhysicsMath.Mathematics.SphericalWave
 public import PhysicsMath.Mathematics.SpinFlavourTensors
 public import PhysicsMath.Mathematics.SpinorCalculus
@@ -709,6 +719,7 @@ public import PhysicsMath.Mathematics.WeaklyHarmonic
 public import PhysicsMath.Mathematics.WeightedCommutator
 public import PhysicsMath.Mathematics.Wielandt
 public import PhysicsMath.Mathematics.WienerIntegral
+public import PhysicsMath.Mathematics.Wirtinger
 public import PhysicsMath.Mathematics.Yosida
 public import PhysicsMath.Mathematics.ZeroWeakGradient
 public import PhysicsMath.NuclearPhysics.AlphaDecay
@@ -1082,6 +1093,23 @@ public import PhysicsMath.Relativity.Special.Simultaneity
 public import PhysicsMath.Relativity.Special.TimeDilation
 public import PhysicsMath.Relativity.Special.TwinParadox
 public import PhysicsMath.Relativity.Special.VelocityAddition
+public import PhysicsMath.SoftMatter.Colloids.Depletion
+public import PhysicsMath.SoftMatter.LiquidCrystals.Defects
+public import PhysicsMath.SoftMatter.LiquidCrystals.DistortedState
+public import PhysicsMath.SoftMatter.LiquidCrystals.ExcludedVolume
+public import PhysicsMath.SoftMatter.LiquidCrystals.Freedericksz
+public import PhysicsMath.SoftMatter.LiquidCrystals.MaierSaupe
+public import PhysicsMath.SoftMatter.LiquidCrystals.NematicOrder
+public import PhysicsMath.SoftMatter.LiquidCrystals.NematicTransition
+public import PhysicsMath.SoftMatter.LiquidCrystals.Onsager
+public import PhysicsMath.SoftMatter.LiquidCrystals.Orientations
+public import PhysicsMath.SoftMatter.LiquidCrystals.RodKernel
+public import PhysicsMath.SoftMatter.Polymers.BendingChain
+public import PhysicsMath.SoftMatter.Polymers.FloryHuggins
+public import PhysicsMath.SoftMatter.Polymers.FreelyJointed
+public import PhysicsMath.SoftMatter.Polymers.Melting
+public import PhysicsMath.SoftMatter.Polymers.MeltingOrder
+public import PhysicsMath.SoftMatter.Polymers.Rubber
 public import PhysicsMath.SpaceTime.Minkowski.Basic
 public import PhysicsMath.SpaceTime.Minkowski.Boost
 public import PhysicsMath.SpaceTime.Minkowski.Causal
