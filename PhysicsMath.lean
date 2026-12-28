@@ -216,6 +216,7 @@ public import PhysicsMath.GaugeTheory.YangMills.Postulates
 public import PhysicsMath.GaugeTheory.YangMills.StationaryAction
 public import PhysicsMath.GaugeTheory.YangMills.ThetaTerm
 public import PhysicsMath.GaugeTheory.YangMills.TraceForm
+public import PhysicsMath.Mathematics.AdjointComposition
 public import PhysicsMath.Mathematics.Antiunitary
 public import PhysicsMath.Mathematics.ApproximateEigenvector
 public import PhysicsMath.Mathematics.BoseIntegrals
@@ -225,6 +226,7 @@ public import PhysicsMath.Mathematics.BoxIntegralNonneg
 public import PhysicsMath.Mathematics.BrownianMotionExistence
 public import PhysicsMath.Mathematics.ChernIntegral
 public import PhysicsMath.Mathematics.CommutatorEquation
+public import PhysicsMath.Mathematics.CooperativeSystem
 public import PhysicsMath.Mathematics.CoulombSingularity
 public import PhysicsMath.Mathematics.CurrentInequalities
 public import PhysicsMath.Mathematics.CurrentMaps
@@ -252,7 +254,9 @@ public import PhysicsMath.Mathematics.L2Laplacian
 public import PhysicsMath.Mathematics.Laguerre
 public import PhysicsMath.Mathematics.LatticeSums
 public import PhysicsMath.Mathematics.LeeYang
+public import PhysicsMath.Mathematics.LinearODE
 public import PhysicsMath.Mathematics.LinearOscillator
+public import PhysicsMath.Mathematics.LogMeanInequality
 public import PhysicsMath.Mathematics.LowerBound
 public import PhysicsMath.Mathematics.MatrixCalculus
 public import PhysicsMath.Mathematics.MatrixFieldCalculus
@@ -396,6 +400,10 @@ public import PhysicsMath.QuantumMechanics.Information.Holevo
 public import PhysicsMath.QuantumMechanics.Information.HolevoBound
 public import PhysicsMath.QuantumMechanics.Information.MutualInformation
 public import PhysicsMath.QuantumMechanics.Information.Product
+public import PhysicsMath.QuantumMechanics.InformationThermodynamics.Examples.Qubit
+public import PhysicsMath.QuantumMechanics.InformationThermodynamics.Feedback
+public import PhysicsMath.QuantumMechanics.InformationThermodynamics.Instrument
+public import PhysicsMath.QuantumMechanics.InformationThermodynamics.MeasurementErasure
 public import PhysicsMath.QuantumMechanics.ManyBody.Evolution
 public import PhysicsMath.QuantumMechanics.ManyBody.Examples.AllToAll
 public import PhysicsMath.QuantumMechanics.ManyBody.Examples.IsingChain
@@ -561,6 +569,10 @@ public import PhysicsMath.StatisticalMechanics.IdealGases.Examples.ClassicalGas
 public import PhysicsMath.StatisticalMechanics.IdealGases.Examples.Fermions
 public import PhysicsMath.StatisticalMechanics.IdealGases.Fermions
 public import PhysicsMath.StatisticalMechanics.IdealGases.HarmonicMode
+public import PhysicsMath.StatisticalMechanics.InformationThermodynamics.Examples.SingleMeasurement
+public import PhysicsMath.StatisticalMechanics.InformationThermodynamics.Examples.Szilard
+public import PhysicsMath.StatisticalMechanics.InformationThermodynamics.InformationFlow
+public import PhysicsMath.StatisticalMechanics.InformationThermodynamics.MeasurementAndErasure
 public import PhysicsMath.StatisticalMechanics.IsingModel.Basic
 public import PhysicsMath.StatisticalMechanics.IsingModel.Dimension
 public import PhysicsMath.StatisticalMechanics.IsingModel.Examples.Chain
@@ -622,6 +634,12 @@ public import PhysicsMath.StatisticalMechanics.MeanField.Examples.Harmonic
 public import PhysicsMath.StatisticalMechanics.MeanField.ExistenceUniqueness
 public import PhysicsMath.StatisticalMechanics.MeanField.MeanFieldLimit
 public import PhysicsMath.StatisticalMechanics.MeanField.Particles
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.EntropyProduction
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Examples.Ring
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MasterEquation
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Postulates
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.SpeedLimit
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Uncertainty
 public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Basic
 public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Cancellation
 public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Concavity

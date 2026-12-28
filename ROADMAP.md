@@ -20,7 +20,7 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Retarded potentials, energy of the field, dipole radiation | done |
 | Fields of a fast charge (Liénard–Wiechert), far field of a general source, radiation reaction | later |
 | Electromagnetic fields in matter: polarization, interfaces, conductors, dispersion | done |
-| Averaging of the singular fields of point charges; dispersion relations (Kramers–Kronig) | later |
+| Averaging of the singular fields of point charges | later |
 | Other optics | later |
 | Special relativity, relativistic particles | done |
 | Canonical distribution, two-level system | done |
@@ -85,7 +85,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 |---|---|---|
 | Quantum foundations | Bell's theorem, Tsirelson's bound, contextuality | done |
 | Quantum information | general form of quantum channels, teleportation, error correction, data processing inequality, Holevo's bound; then Naimark's theorem, channel capacities | first part done |
-| Information thermodynamics | second law with quantum feedback, cost of measurement and erasure, information flow, thermodynamic uncertainty relation, speed limits | in progress |
+| Information thermodynamics | second law with quantum feedback, cost of measurement and erasure, information flow between two systems, thermodynamic uncertainty relation, speed limit | done |
+| | general causal networks; the moments of a current from the probability of paths; quantum jump processes | later |
 | Fluctuation theorems | Jarzynski, Crooks, Landauer, Maxwell's demon | done |
 | Quantum entropy | relative entropy, strong subadditivity, quantum Landauer principle | done |
 | Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; Chern numbers and the quantum Hall effect in two dimensions; then edge states in two dimensions, time-reversal symmetry | first two parts done |

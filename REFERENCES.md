@@ -65,13 +65,13 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 
 | Source | Used for | Read |
 |---|---|---|
-| T. Sagawa, M. Ueda, *Second law of thermodynamics with discrete quantum feedback control*, [Phys. Rev. Lett. 100, 080403 (2008)](https://doi.org/10.1103/PhysRevLett.100.080403) | Goal: the second law with quantum feedback | bibliographic data only |
-| T. Sagawa, M. Ueda, *Minimal energy cost for thermodynamic information processing: measurement and information erasure*, [Phys. Rev. Lett. 102, 250602 (2009)](https://doi.org/10.1103/PhysRevLett.102.250602) | Goal: bounds for measurement and erasure | bibliographic data only |
+| T. Sagawa, M. Ueda, *Second law of thermodynamics with discrete quantum feedback control*, [Phys. Rev. Lett. 100, 080403 (2008)](https://doi.org/10.1103/PhysRevLett.100.080403) | Theorem proved in `QuantumMechanics/InformationThermodynamics/Feedback.lean` | bibliographic data only |
+| T. Sagawa, M. Ueda, *Minimal energy cost for thermodynamic information processing: measurement and information erasure*, [Phys. Rev. Lett. 102, 250602 (2009)](https://doi.org/10.1103/PhysRevLett.102.250602) | Theorems proved in `QuantumMechanics/InformationThermodynamics/MeasurementErasure.lean` | bibliographic data only |
 | J. M. R. Parrondo, J. M. Horowitz, T. Sagawa, *Thermodynamics of information*, [Nature Phys. 11, 131 (2015)](https://doi.org/10.1038/nphys3230) | The same with the nonequilibrium free energy | bibliographic data only |
-| S. Ito, T. Sagawa, *Information thermodynamics on causal networks*, [Phys. Rev. Lett. 111, 180603 (2013)](https://doi.org/10.1103/PhysRevLett.111.180603) | Goal: information flow between systems | bibliographic data only |
-| A. C. Barato, U. Seifert, *Thermodynamic uncertainty relation for biomolecular processes*, [Phys. Rev. Lett. 114, 158101 (2015)](https://doi.org/10.1103/PhysRevLett.114.158101) | Goal: thermodynamic uncertainty relation | bibliographic data only |
+| S. Ito, T. Sagawa, *Information thermodynamics on causal networks*, [Phys. Rev. Lett. 111, 180603 (2013)](https://doi.org/10.1103/PhysRevLett.111.180603) | Theorem proved in `StatisticalMechanics/InformationThermodynamics/InformationFlow.lean`, for two systems | bibliographic data only |
+| A. C. Barato, U. Seifert, *Thermodynamic uncertainty relation for biomolecular processes*, [Phys. Rev. Lett. 114, 158101 (2015)](https://doi.org/10.1103/PhysRevLett.114.158101) | Relation proved in `StatisticalMechanics/StochasticThermodynamics/Uncertainty.lean` | bibliographic data only |
 | T. R. Gingrich, J. M. Horowitz, N. Perunov, J. L. England, *Dissipation bounds all steady-state current fluctuations*, [Phys. Rev. Lett. 116, 120601 (2016)](https://doi.org/10.1103/PhysRevLett.116.120601) | The same in general | bibliographic data only |
-| N. Shiraishi, K. Funo, K. Saito, *Speed limit for classical stochastic processes*, [Phys. Rev. Lett. 121, 070601 (2018)](https://doi.org/10.1103/PhysRevLett.121.070601) | Goal: speed limit | bibliographic data only |
+| N. Shiraishi, K. Funo, K. Saito, *Speed limit for classical stochastic processes*, [Phys. Rev. Lett. 121, 070601 (2018)](https://doi.org/10.1103/PhysRevLett.121.070601) | Theorem proved in `StatisticalMechanics/StochasticThermodynamics/SpeedLimit.lean` | bibliographic data only |
 
 ### Superconductivity and Onsager's work
 

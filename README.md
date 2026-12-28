@@ -56,7 +56,9 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | `dU = T dS - p dV` | Maxwell relations, heat capacities, the Stefan–Boltzmann law |
 | Von Neumann's equation for a system in thermal equilibrium that is driven by a force | Kubo's formula, the fluctuation–dissipation theorem, no energy gain from equilibrium by a pulse, Onsager's reciprocal relations, the Hall conductance of filled bands |
 | Friction proportional to the velocity and a random force without memory (Langevin's equation) | Relaxation to equilibrium, the strength `σ² = 2γT` of the random force if the Maxwell distribution is stationary, diffusion, Einstein's relation, the response to a force from the correlations in equilibrium |
-| Jumps that leave thermal equilibrium unchanged | Jarzynski's equality, the second law, Landauer's principle; with detailed balance, Crooks' theorem |
+| Jumps that leave thermal equilibrium unchanged | Jarzynski's equality, the second law, Landauer's principle; with detailed balance, Crooks' theorem; with a second system, the second law with information flow (Ito and Sagawa) |
+| The master equation: jumps in continuous time without memory, and the same for the moments of a counted current | Positive, unique solutions; entropy production, the speed limit, the thermodynamic uncertainty relation |
+| Unitary evolution with a heat bath in its Gibbs state, and measurements given by Kraus operators | The second law with quantum feedback (Sagawa and Ueda), the least work for measurement and erasure, no gain in a full cycle |
 
 1. **Postulates live in `Postulates.lean`.** Each theory states its physical assumptions there, and no other file adds new ones.
 2. **Derive, then demote.** Once an assumption follows from a more basic theory, prove it as a theorem that connects the two.
@@ -130,6 +132,7 @@ PhysicsMath/
 │   ├── Hydrogen/                    self-adjoint Hamiltonian, ground state, energy levels, virial theorem
 │   ├── Composite/                   tensor products, entanglement, no-signalling, no-cloning
 │   ├── Information/                 data processing inequality, Holevo's bound
+│   ├── InformationThermodynamics/   second law with quantum feedback, work of measurement and erasure
 │   ├── ManyBody/                    local Hamiltonians, Lieb–Robinson bound, decay of correlations
 │   ├── MixedStates/                 density operators, reduced states, von Neumann equation
 │   ├── PerturbationTheory/          variational principle, perturbed levels, Hellmann–Feynman
@@ -154,12 +157,14 @@ PhysicsMath/
 │   ├── GrandCanonical/              particle exchange, maximum entropy for infinitely many microstates
 │   ├── HardSpheres/                 motion of many hard spheres, Alexander's and Liouville's theorems
 │   ├── IdealGases/                  Fermi and Bose gases, black-body radiation, classical ideal gas
+│   ├── InformationThermodynamics/   measurement, feedback and erasure, information flow, Szilard's engine
 │   ├── IsingModel/                  correlation inequalities, phase transition for d ≥ 2, Lee–Yang theorem
 │   │   └── Sharpness/               random currents, decay of correlations, behaviour at the critical point
 │   ├── KineticTheory/               Boltzmann equation, H-theorem, Euler equations, viscosity of a gas
 │   ├── LinearResponse/              Kubo's formula, fluctuation–dissipation theorem, Onsager, Kramers–Kronig
 │   ├── LorentzGas/                  the linear Boltzmann equation from Newton's equations (Gallavotti)
-│   └── MeanField/                   the Vlasov equation as the limit of Newton's equations for many particles
+│   ├── MeanField/                   the Vlasov equation as the limit of Newton's equations for many particles
+│   └── StochasticThermodynamics/    master equation, speed limit, thermodynamic uncertainty relation
 └── Thermodynamics/
     ├── AdiabaticAccessibility/      entropy from the order of states (Lieb and Yngvason)
     ├── Equilibrium/                 zeroth law, temperature, pressure, stability, ideal gas
