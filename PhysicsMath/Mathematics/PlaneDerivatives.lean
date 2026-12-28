@@ -51,6 +51,24 @@ theorem hasDerivAt_sndDeriv {p : ℝ × ℝ} (hf : DifferentiableAt ℝ f p) :
   hf.hasFDerivAt.comp_hasDerivAt (f := fun y => (p.1, y)) p.2
     ((hasDerivAt_const p.2 p.1).prodMk (hasDerivAt_id p.2))
 
+theorem fderiv_apply_eq_partial (f : ℝ × ℝ → ℝ) (p v : ℝ × ℝ) :
+    fderiv ℝ f p v = v.1 * fstDeriv f p + v.2 * sndDeriv f p := by
+  have hv : v = v.1 • ((1, 0) : ℝ × ℝ) + v.2 • ((0, 1) : ℝ × ℝ) := by ext <;> simp
+  conv_lhs => rw [hv]
+  rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul, fstDeriv, sndDeriv]
+
+/-- The first partial derivative is the derivative in the first variable with the second one
+held fixed. -/
+theorem fstDeriv_eq_of_hasDerivAt {p : ℝ × ℝ} {d : ℝ} (hf : DifferentiableAt ℝ f p)
+    (hd : HasDerivAt (fun s => f (s, p.2)) d p.1) : fstDeriv f p = d :=
+  (hasDerivAt_fstDeriv hf).unique hd
+
+/-- The second partial derivative is the derivative in the second variable with the first one
+held fixed. -/
+theorem sndDeriv_eq_of_hasDerivAt {p : ℝ × ℝ} {d : ℝ} (hf : DifferentiableAt ℝ f p)
+    (hd : HasDerivAt (fun y => f (p.1, y)) d p.2) : sndDeriv f p = d :=
+  (hasDerivAt_sndDeriv hf).unique hd
+
 /-- Partial derivatives commute. -/
 theorem fstDeriv_sndDeriv_comm (hf : ContDiff ℝ 2 f) :
     fstDeriv (sndDeriv f) = sndDeriv (fstDeriv f) := by

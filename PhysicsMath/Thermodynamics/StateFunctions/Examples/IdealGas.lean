@@ -22,6 +22,8 @@ open Set
 
 namespace PhysicsMath.Thermodynamics.StateFunctions
 
+open Mathematics
+
 variable (n R cV : ℝ) {x : ℝ × ℝ}
 
 /-- **Consistency**: an ideal gas with constant `C_V`, in coordinates `(T, V)`. -/
@@ -56,12 +58,12 @@ theorem not_exists_entropy :
       Prod.snd S (fun x => x.1 + x.2) := by
   rintro ⟨S, h⟩
   have hx : ((1, 1) : ℝ × ℝ) ∈ vdwStates 1 0 := ⟨by norm_num, by norm_num⟩
-  have h1 := h.partialSnd_energy_of_coords_TV (fun _ _ => rfl) (fun _ _ => rfl) hx
-  have eU : partialSnd (fun x : ℝ × ℝ => x.1 + x.2) (1, 1) = 1 := by
-    refine partialSnd_eq_of_hasDerivAt (h.differentiableAt_energy hx) ?_
+  have h1 := h.sndDeriv_energy_of_coords_TV (fun _ _ => rfl) (fun _ _ => rfl) hx
+  have eU : sndDeriv (fun x : ℝ × ℝ => x.1 + x.2) (1, 1) = 1 := by
+    refine sndDeriv_eq_of_hasDerivAt (h.differentiableAt_energy hx) ?_
     exact (hasDerivAt_id (1 : ℝ)).const_add 1
-  have ep : partialFst (fun x : ℝ × ℝ => x.1 / x.2) (1, 1) = 1 := by
-    refine partialFst_eq_of_hasDerivAt (h.differentiableAt_pressure hx) ?_
+  have ep : fstDeriv (fun x : ℝ × ℝ => x.1 / x.2) (1, 1) = 1 := by
+    refine fstDeriv_eq_of_hasDerivAt (h.differentiableAt_pressure hx) ?_
     exact ((hasDerivAt_id (1 : ℝ)).div_const 1).congr_deriv (by norm_num)
   rw [eU, ep] at h1
   norm_num at h1

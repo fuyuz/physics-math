@@ -40,6 +40,8 @@ open scoped Topology
 
 namespace PhysicsMath.Thermodynamics.StateFunctions
 
+open Mathematics
+
 /-- **Fundamental relation** `dU = T dS - p dV` on the open set of states `Ω`, as an equation
 between Fréchet derivatives: the first and second law for a closed simple system in
 equilibrium. -/
@@ -82,14 +84,14 @@ theorem differentiableAt_energy (h : IsFundamentalRelation Ω T p V S U) (hx : x
   (h.fundamental x hx).differentiableAt
 
 /-- The fundamental relation for the first partial derivatives. -/
-theorem partialFst_energy (h : IsFundamentalRelation Ω T p V S U) (hx : x ∈ Ω) :
-    partialFst U x = T x * partialFst S x - p x * partialFst V x := by
-  simp [partialFst, (h.fundamental x hx).fderiv]
+theorem fstDeriv_energy (h : IsFundamentalRelation Ω T p V S U) (hx : x ∈ Ω) :
+    fstDeriv U x = T x * fstDeriv S x - p x * fstDeriv V x := by
+  simp [fstDeriv, (h.fundamental x hx).fderiv]
 
 /-- The fundamental relation for the second partial derivatives. -/
-theorem partialSnd_energy (h : IsFundamentalRelation Ω T p V S U) (hx : x ∈ Ω) :
-    partialSnd U x = T x * partialSnd S x - p x * partialSnd V x := by
-  simp [partialSnd, (h.fundamental x hx).fderiv]
+theorem sndDeriv_energy (h : IsFundamentalRelation Ω T p V S U) (hx : x ∈ Ω) :
+    sndDeriv U x = T x * sndDeriv S x - p x * sndDeriv V x := by
+  simp [sndDeriv, (h.fundamental x hx).fderiv]
 
 end IsFundamentalRelation
 

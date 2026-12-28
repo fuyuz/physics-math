@@ -32,6 +32,8 @@ open scoped Topology
 
 namespace PhysicsMath.Thermodynamics.StateFunctions
 
+open Mathematics
+
 /-- The states of the radiation: temperature and volume are positive. -/
 def positiveQuadrant : Set (ℝ × ℝ) := Ioi 0 ×ˢ Ioi 0
 
@@ -58,21 +60,21 @@ theorem stefanBoltzmann {T p V S U : ℝ × ℝ → ℝ} {u : ℝ → ℝ}
     rw [hp (mem s 1 hs one_pos)]; ring
   -- the derivatives of `u(T) V` and `u(T) / 3`
   have hdU : ∀ x ∈ positiveQuadrant,
-      partialFst U x = deriv u x.1 * x.2 ∧ partialSnd U x = u x.1 ∧
-        partialFst p x = deriv u x.1 / 3 := by
+      fstDeriv U x = deriv u x.1 * x.2 ∧ sndDeriv U x = u x.1 ∧
+        fstDeriv p x = deriv u x.1 / 3 := by
     intro x hx
     have h1 := (hu x.1 hx.1).hasDerivAt.comp_hasFDerivAt x (hasFDerivAt_fst (𝕜 := ℝ) (p := x))
     have hUx := (h1.mul (hasFDerivAt_snd (𝕜 := ℝ) (p := x))).congr_of_eventuallyEq
       (hU.eventuallyEq_of_mem (isOpen_positiveQuadrant.mem_nhds hx))
     have hpx := (h1.mul_const (3 : ℝ)⁻¹).congr_of_eventuallyEq (f₁ := p)
       (hp.eventuallyEq_of_mem (isOpen_positiveQuadrant.mem_nhds hx))
-    simp only [partialFst, partialSnd, hUx.fderiv, hpx.fderiv]
+    simp only [fstDeriv, sndDeriv, hUx.fderiv, hpx.fderiv]
     simp [mul_comm, div_eq_mul_inv]
   -- the energy equation: `T u' = 4 u`
   have hode : ∀ t, 0 < t → t * deriv u t = 4 * u t := by
     intro t ht
     have hx := mem t 1 ht one_pos
-    have h1 := h.partialSnd_energy_of_coords_TV hT hV hx
+    have h1 := h.sndDeriv_energy_of_coords_TV hT hV hx
     rw [(hdU _ hx).2.1, (hdU _ hx).2.2, hp hx] at h1
     simp only at h1
     linear_combination (-3 : ℝ) * h1
@@ -104,12 +106,12 @@ theorem stefanBoltzmann {T p V S U : ℝ × ℝ → ℝ} {u : ℝ → ℝ}
   have hdW : ∀ x ∈ positiveQuadrant, HasFDerivAt W (0 : ℝ × ℝ →L[ℝ] ℝ) x := by
     intro x hx
     have ht0 : x.1 ≠ 0 := ne_of_gt hx.1
-    have h1 : partialFst S x = 4 * a * x.1 ^ 2 * x.2 := by
-      have := h.partialFst_energy_of_coords_TV hT hV hx
+    have h1 : fstDeriv S x = 4 * a * x.1 ^ 2 * x.2 := by
+      have := h.fstDeriv_energy_of_coords_TV hT hV hx
       rw [(hdU x hx).1, hdu _ hx.1] at this
       exact mul_left_cancel₀ ht0 (by linear_combination -this)
-    have h2 : partialSnd S x = 4 / 3 * a * x.1 ^ 3 := by
-      have := h.partialSnd_energy hx
+    have h2 : sndDeriv S x = 4 / 3 * a * x.1 ^ 3 := by
+      have := h.sndDeriv_energy hx
       rw [(hdU x hx).2.1, (partial_of_eqOn_snd h.isOpen hV hx).2, hT hx, hp hx] at this
       simp only [mul_one] at this
       rw [hua _ hx.1] at this

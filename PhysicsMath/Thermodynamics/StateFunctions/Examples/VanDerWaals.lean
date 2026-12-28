@@ -33,6 +33,8 @@ open scoped Topology
 
 namespace PhysicsMath.Thermodynamics.StateFunctions
 
+open Mathematics
+
 variable (n R a b cV : ℝ) {x : ℝ × ℝ}
 
 /-- The states `(T, V)` of the gas: `T > 0` and `V > n b`. -/
@@ -68,14 +70,14 @@ theorem contDiffOn_vdwFreeEnergy (hnb : 0 ≤ n * b) :
   fun_prop (disch := assumption)
 
 theorem vdwFreeEnergy_partials (hnb : 0 ≤ n * b) (hx : x ∈ vdwStates n b) :
-    partialFst (vdwFreeEnergy n R a b cV) x = -vdwEntropy n R b cV x ∧
-      partialSnd (vdwFreeEnergy n R a b cV) x = -vdwPressure n R a b x := by
+    fstDeriv (vdwFreeEnergy n R a b cV) x = -vdwEntropy n R b cV x ∧
+      sndDeriv (vdwFreeEnergy n R a b cV) x = -vdwPressure n R a b x := by
   obtain ⟨h1, h2, h3⟩ := vdwStates_ne hnb hx
   have hF : DifferentiableAt ℝ (vdwFreeEnergy n R a b cV) x :=
     ((contDiffOn_vdwFreeEnergy R a cV hnb).differentiableOn two_ne_zero).differentiableAt
       ((isOpen_vdwStates n b).mem_nhds hx)
   constructor
-  · refine partialFst_eq_of_hasDerivAt hF ?_
+  · refine fstDeriv_eq_of_hasDerivAt hF ?_
     refine (((((hasDerivAt_id x.1).const_mul (n * R)).mul_const
       (Real.log (x.2 - n * b))).neg.sub_const (a * n ^ 2 / x.2)).add
       (((hasDerivAt_id x.1).sub ((hasDerivAt_id x.1).mul
@@ -83,7 +85,7 @@ theorem vdwFreeEnergy_partials (hnb : 0 ≤ n * b) (hx : x ∈ vdwStates n b) :
     simp only [vdwEntropy, id]
     field_simp
     ring
-  · refine partialSnd_eq_of_hasDerivAt hF ?_
+  · refine sndDeriv_eq_of_hasDerivAt hF ?_
     refine (((((hasDerivAt_id x.2).sub_const (n * b)).log h2).const_mul (n * R * x.1)).neg.sub
       ((hasDerivAt_const x.2 (a * n ^ 2)).div (hasDerivAt_id x.2) h3)
       |>.add_const (cV * (x.1 - x.1 * Real.log x.1))).congr_deriv ?_
@@ -108,14 +110,14 @@ theorem vdw_heatCapacity (hnb : 0 ≤ n * b) (hx : x ∈ vdwStates n b) :
   -- the entropy does not depend on `a`, so `a = 0` can be used
   have h := vdw_isFundamentalRelation R 0 cV hnb
   rw [(h.heatCapacity_of_coords_TV (fun _ _ => rfl) (fun _ _ => rfl) hx).2]
-  refine partialFst_eq_of_hasDerivAt (h.differentiableAt_energy hx) ?_
+  refine fstDeriv_eq_of_hasDerivAt (h.differentiableAt_energy hx) ?_
   simpa [vdwEnergy] using (hasDerivAt_id x.1).const_mul cV
 
 /-- Every internal energy that goes with the van der Waals equation of state and a constant `C_V`
 is `C_V T - a n² / V` up to a constant. -/
 theorem vdw_energy_unique (hnb : 0 ≤ n * b) {S U : ℝ × ℝ → ℝ}
     (h : IsFundamentalRelation (vdwStates n b) Prod.fst (vdwPressure n R a b) Prod.snd S U)
-    (hCV : ∀ x ∈ vdwStates n b, partialFst U x = cV) :
+    (hCV : ∀ x ∈ vdwStates n b, fstDeriv U x = cV) :
     ∃ U₀ : ℝ, ∀ x ∈ vdwStates n b, U x = vdwEnergy n a cV x + U₀ := by
   have h' := vdw_isFundamentalRelation R a cV hnb
   have hd : ∀ x ∈ vdwStates n b,
@@ -124,12 +126,12 @@ theorem vdw_energy_unique (hnb : 0 ≤ n * b) {S U : ℝ × ℝ → ℝ}
     obtain ⟨h1, h2, h3⟩ := vdwStates_ne hnb hx
     have hU := h.differentiableAt_energy hx
     have hE := h'.differentiableAt_energy hx
-    have e1 : partialFst (vdwEnergy n a cV) x = cV := by
-      refine partialFst_eq_of_hasDerivAt hE ?_
+    have e1 : fstDeriv (vdwEnergy n a cV) x = cV := by
+      refine fstDeriv_eq_of_hasDerivAt hE ?_
       simpa [vdwEnergy] using ((hasDerivAt_id x.1).const_mul cV).sub_const (a * n ^ 2 / x.2)
-    have e2 : partialSnd U x = partialSnd (vdwEnergy n a cV) x := by
-      rw [h.partialSnd_energy_of_coords_TV (fun _ _ => rfl) (fun _ _ => rfl) hx,
-        h'.partialSnd_energy_of_coords_TV (fun _ _ => rfl) (fun _ _ => rfl) hx]
+    have e2 : sndDeriv U x = sndDeriv (vdwEnergy n a cV) x := by
+      rw [h.sndDeriv_energy_of_coords_TV (fun _ _ => rfl) (fun _ _ => rfl) hx,
+        h'.sndDeriv_energy_of_coords_TV (fun _ _ => rfl) (fun _ _ => rfl) hx]
     refine (hU.hasFDerivAt.sub hE.hasFDerivAt).congr_fderiv ?_
     refine ContinuousLinearMap.ext fun v => ?_
     rw [_root_.sub_apply, fderiv_apply_eq_partial U, fderiv_apply_eq_partial (vdwEnergy n a cV),
@@ -141,13 +143,13 @@ theorem vdw_energy_unique (hnb : 0 ≤ n * b) {S U : ℝ × ℝ → ℝ}
   exact ⟨c, fun x hx => by linear_combination hc x hx⟩
 
 /-- `∂p/∂V = -n R T / (V - n b)² + 2 a n² / V³`. -/
-theorem partialSnd_vdwPressure (h2 : x.2 - n * b ≠ 0) (h3 : x.2 ≠ 0) :
-    partialSnd (vdwPressure n R a b) x
+theorem sndDeriv_vdwPressure (h2 : x.2 - n * b ≠ 0) (h3 : x.2 ≠ 0) :
+    sndDeriv (vdwPressure n R a b) x
       = -(n * R * x.1) / (x.2 - n * b) ^ 2 + 2 * a * n ^ 2 / x.2 ^ 3 := by
   have hd : DifferentiableAt ℝ (vdwPressure n R a b) x := by
     unfold vdwPressure
     fun_prop (disch := first | assumption | exact pow_ne_zero _ h3)
-  refine partialSnd_eq_of_hasDerivAt hd ?_
+  refine sndDeriv_eq_of_hasDerivAt hd ?_
   refine (((hasDerivAt_const x.2 (n * R * x.1)).div ((hasDerivAt_id x.2).sub_const (n * b)) h2).sub
     ((hasDerivAt_const x.2 (a * n ^ 2)).div (hasDerivAt_pow 2 x.2)
       (pow_ne_zero 2 h3))).congr_deriv ?_
@@ -156,21 +158,21 @@ theorem partialSnd_vdwPressure (h2 : x.2 - n * b ≠ 0) (h3 : x.2 ≠ 0) :
   ring
 
 /-- `∂²p/∂V² = 2 n R T / (V - n b)³ - 6 a n² / V⁴`. -/
-theorem partialSnd_partialSnd_vdwPressure (h2 : x.2 - n * b ≠ 0) (h3 : x.2 ≠ 0) :
-    partialSnd (partialSnd (vdwPressure n R a b)) x
+theorem sndDeriv_sndDeriv_vdwPressure (h2 : x.2 - n * b ≠ 0) (h3 : x.2 ≠ 0) :
+    sndDeriv (sndDeriv (vdwPressure n R a b)) x
       = 2 * (n * R * x.1) / (x.2 - n * b) ^ 3 - 6 * a * n ^ 2 / x.2 ^ 4 := by
-  have hev : partialSnd (vdwPressure n R a b) =ᶠ[𝓝 x]
+  have hev : sndDeriv (vdwPressure n R a b) =ᶠ[𝓝 x]
       fun y => -(n * R * y.1) / (y.2 - n * b) ^ 2 + 2 * a * n ^ 2 / y.2 ^ 3 := by
     have e2 : ∀ᶠ y : ℝ × ℝ in 𝓝 x, y.2 - n * b ≠ 0 :=
       (continuous_snd.sub continuous_const).continuousAt.eventually_ne h2
     have e3 : ∀ᶠ y : ℝ × ℝ in 𝓝 x, y.2 ≠ 0 := continuous_snd.continuousAt.eventually_ne h3
     filter_upwards [e2, e3] with y hy2 hy3
-    exact partialSnd_vdwPressure R a hy2 hy3
+    exact sndDeriv_vdwPressure R a hy2 hy3
   have hd : DifferentiableAt ℝ
       (fun y : ℝ × ℝ => -(n * R * y.1) / (y.2 - n * b) ^ 2 + 2 * a * n ^ 2 / y.2 ^ 3) x := by
     fun_prop (disch := exact pow_ne_zero _ (by assumption))
-  rw [partialSnd, hev.fderiv_eq, ← partialSnd]
-  refine partialSnd_eq_of_hasDerivAt hd ?_
+  rw [sndDeriv, hev.fderiv_eq, ← sndDeriv]
+  refine sndDeriv_eq_of_hasDerivAt hd ?_
   refine (((hasDerivAt_const x.2 (-(n * R * x.1))).div
     (((hasDerivAt_id x.2).sub_const (n * b)).pow 2) (pow_ne_zero 2 h2)).add
     ((hasDerivAt_const x.2 (2 * a * n ^ 2)).div (hasDerivAt_pow 3 x.2)
@@ -182,13 +184,13 @@ theorem partialSnd_partialSnd_vdwPressure (h2 : x.2 - n * b ≠ 0) (h3 : x.2 ≠
 /-- **The critical point**: `∂p/∂V = 0` and `∂²p/∂V² = 0` hold together exactly at `V = 3 n b`,
 `R T = 8 a / (27 b)`. -/
 theorem vdw_critical_point_iff (hn : 0 < n) (ha : 0 < a) (hb : 0 < b) (hx : n * b < x.2) :
-    partialSnd (vdwPressure n R a b) x = 0 ∧
-        partialSnd (partialSnd (vdwPressure n R a b)) x = 0 ↔
+    sndDeriv (vdwPressure n R a b) x = 0 ∧
+        sndDeriv (sndDeriv (vdwPressure n R a b)) x = 0 ↔
       x.2 = 3 * n * b ∧ R * x.1 = 8 * a / (27 * b) := by
   have hnb : 0 < n * b := mul_pos hn hb
   have h2 : x.2 - n * b ≠ 0 := sub_ne_zero.2 hx.ne'
   have h3 : x.2 ≠ 0 := (hnb.trans hx).ne'
-  rw [partialSnd_vdwPressure R a h2 h3, partialSnd_partialSnd_vdwPressure R a h2 h3]
+  rw [sndDeriv_vdwPressure R a h2 h3, sndDeriv_sndDeriv_vdwPressure R a h2 h3]
   constructor
   · rintro ⟨e1, e2⟩
     have k1 : n * R * x.1 * x.2 ^ 3 = 2 * a * n ^ 2 * (x.2 - n * b) ^ 2 := by
@@ -234,11 +236,11 @@ theorem vdw_critical_pressure (hn : 0 < n) (hb : 0 < b) (hV : x.2 = 3 * n * b)
 `∂p/∂V > 0`: compressing it lowers its pressure, so it is unstable. -/
 theorem vdw_unstable_below_critical (hn : 0 < n) (hb : 0 < b) {T : ℝ}
     (hT : R * T < 8 * a / (27 * b)) :
-    0 < partialSnd (vdwPressure n R a b) (T, 3 * n * b) := by
+    0 < sndDeriv (vdwPressure n R a b) (T, 3 * n * b) := by
   have h4 : 3 * n * b - n * b = 2 * n * b := by ring
   have h2 : 3 * n * b - n * b ≠ 0 := by rw [h4]; positivity
   have h3 : 3 * n * b ≠ 0 := by positivity
-  rw [partialSnd_vdwPressure R a (x := (T, 3 * n * b)) h2 h3]
+  rw [sndDeriv_vdwPressure R a (x := (T, 3 * n * b)) h2 h3]
   have key : -(n * R * T) / (3 * n * b - n * b) ^ 2 + 2 * a * n ^ 2 / (3 * n * b) ^ 3
       = (8 * a / (27 * b) - R * T) / (4 * n * b ^ 2) := by
     rw [h4]
