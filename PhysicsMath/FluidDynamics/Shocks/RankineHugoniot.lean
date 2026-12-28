@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+public import PhysicsMath.Mathematics.ElementaryIntegrals
 public import PhysicsMath.FluidDynamics.Shocks.ConservationLaw
 
 /-!
@@ -48,53 +49,11 @@ open scoped Topology
 
 namespace PhysicsMath.FluidDynamics.Shocks
 
+open PhysicsMath.Mathematics
+
 /-- The step from `u_l` on the left to `u_r` on the right, which moves with the speed `s`. -/
 noncomputable def shockStep (ul ur s : ℝ) : ℝ → ℝ → ℝ :=
   fun t x => if x < s * t then ul else ur
-
-private theorem intervalIntegrable_of_bounded {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ}
-    (h : ∀ x, ‖f x‖ ≤ C) (a b : ℝ) : IntervalIntegrable f volume a b :=
-  (intervalIntegrable_const (c := C)).mono_fun' hf.aestronglyMeasurable (ae_of_all _ h)
-
-/-- A step between two values, as a function of the position of the step, is integrable. -/
-private theorem intervalIntegrable_ite {p : ℝ → Prop} [DecidablePred p]
-    (hp : MeasurableSet {x | p x}) (c d a b : ℝ) :
-    IntervalIntegrable (fun x => if p x then c else d) volume a b :=
-  intervalIntegrable_of_bounded (Measurable.ite hp measurable_const measurable_const)
-    (C := max ‖c‖ ‖d‖) (fun x => by
-      split_ifs
-      exacts [le_max_left _ _, le_max_right _ _]) a b
-
-/-- The content of `[a, b]` for a step at `p` is given by the position `p` cut off to `[a, b]`. -/
-private theorem integral_ite_lt {a b : ℝ} (hab : a ≤ b) (ul ur p : ℝ) :
-    ∫ x in a..b, (if x < p then ul else ur)
-      = ul * (max a (min b p) - a) + ur * (b - max a (min b p)) := by
-  set m := max a (min b p) with hm
-  have ham : a ≤ m := le_max_left _ _
-  have hmb : m ≤ b := max_le hab (min_le_left _ _)
-  have hi : ∀ c d : ℝ, IntervalIntegrable (fun x => if x < p then ul else ur) volume c d :=
-    intervalIntegrable_ite measurableSet_Iio ul ur
-  have h1 : ∫ x in a..m, (if x < p then ul else ur) = ∫ _ in a..m, ul := by
-    refine intervalIntegral.integral_congr_ae ?_
-    filter_upwards [Measure.ae_ne volume m] with x hx hxm
-    rw [uIoc_of_le ham] at hxm
-    have hxm' : x < m := lt_of_le_of_ne hxm.2 hx
-    have : x < p := by
-      rcases lt_max_iff.1 hxm' with h | h
-      · exact absurd h (not_lt.2 hxm.1.le)
-      · exact h.trans_le (min_le_right _ _)
-    exact ite_eq_left this
-  have h2 : ∫ x in m..b, (if x < p then ul else ur) = ∫ _ in m..b, ur := by
-    refine intervalIntegral.integral_congr_ae (ae_of_all _ fun x hx => ?_)
-    rw [uIoc_of_le hmb] at hx
-    refine ite_eq_right (not_lt.2 ?_)
-    have h3 : min b p < x := lt_of_le_of_lt (le_max_right _ _) hx.1
-    rcases min_lt_iff.1 h3 with h | h
-    · exact absurd h (not_lt.2 hx.2)
-    · exact h.le
-  rw [← intervalIntegral.integral_add_adjacent_intervals (hi a m) (hi m b), h1, h2,
-    intervalIntegral.integral_const, intervalIntegral.integral_const, smul_eq_mul, smul_eq_mul]
-  ring
 
 /-- `+1` if the step is in `(a, b]`: the indicator of `a < st` minus that of `b < st`. -/
 private noncomputable def inside (s a b t : ℝ) : ℝ :=

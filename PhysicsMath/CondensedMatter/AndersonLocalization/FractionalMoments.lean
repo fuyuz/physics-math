@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Integral.MeanInequalities
+public import PhysicsMath.Mathematics.FiniteSteps
 public import PhysicsMath.CondensedMatter.AndersonLocalization.Basic
 public import PhysicsMath.Mathematics.FractionalSingularity
 public import PhysicsMath.Mathematics.PiCoordinate
@@ -111,12 +112,6 @@ private theorem enorm_sum_mul_rpow_le {ι : Type*} (t : Finset ι) (a b : ι →
   refine (ENNReal.rpow_le_rpow h1 hs.le).trans ?_
   exact Finset.le_sum_of_subadditive (fun c : ℝ≥0∞ => c ^ s) (ENNReal.zero_rpow_of_pos hs).le
     (fun c d => ENNReal.rpow_add_le_add_rpow c d hs.le hs1) t _
-
-/-- `q · q^{d' } ≤ q^d` for `q ≤ 1` and `d ≤ d' + 1`. -/
-theorem mul_pow_le_pow_of_le_add_one {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1) {d d' : ℕ}
-    (h : d ≤ d' + 1) : q * q ^ d' ≤ q ^ d := by
-  rw [← pow_succ']
-  exact pow_le_pow_of_le_one hq0 hq h
 
 /-- **The fractional moments of the Green function decay exponentially** (Aizenman–Molchanov):
 if `q = D C/λ^s ≤ 1`, then `E |G_S(x, y; z)|^s ≤ (C/λ^s) q^{dist x y}`. -/
