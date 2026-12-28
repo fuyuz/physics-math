@@ -154,6 +154,12 @@ public import PhysicsMath.Electromagnetism.GaugeSymmetry.Postulates
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.PotentialField
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.StationaryAction
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.TotalDerivative
+public import PhysicsMath.Electromagnetism.Matter.Conductor
+public import PhysicsMath.Electromagnetism.Matter.DielectricSphere
+public import PhysicsMath.Electromagnetism.Matter.Energy
+public import PhysicsMath.Electromagnetism.Matter.Macroscopic
+public import PhysicsMath.Electromagnetism.Matter.Molecules
+public import PhysicsMath.Electromagnetism.Matter.Response
 public import PhysicsMath.Electromagnetism.Maxwell.Basic
 public import PhysicsMath.Electromagnetism.Maxwell.Bianchi
 public import PhysicsMath.Electromagnetism.Maxwell.ChargeConservation
@@ -167,6 +173,13 @@ public import PhysicsMath.Electromagnetism.Maxwell.Postulates
 public import PhysicsMath.Electromagnetism.Maxwell.StationaryAction
 public import PhysicsMath.Electromagnetism.Maxwell.ThreeVector
 public import PhysicsMath.Electromagnetism.Maxwell.Wave
+public import PhysicsMath.Electromagnetism.Radiation.Dipole
+public import PhysicsMath.Electromagnetism.Radiation.DipoleSource
+public import PhysicsMath.Electromagnetism.Radiation.Larmor
+public import PhysicsMath.Electromagnetism.Radiation.Lorenz
+public import PhysicsMath.Electromagnetism.Radiation.Poynting
+public import PhysicsMath.Electromagnetism.Radiation.Retarded
+public import PhysicsMath.Electromagnetism.Radiation.Uniqueness
 public import PhysicsMath.FluidDynamics.HeatConducting.ColemanNoll
 public import PhysicsMath.FluidDynamics.HeatConducting.EntropyProduction
 public import PhysicsMath.FluidDynamics.HeatConducting.Examples.HeatFlow
@@ -231,6 +244,7 @@ public import PhysicsMath.Mathematics.GaussianSchwartz
 public import PhysicsMath.Mathematics.GaussianSine
 public import PhysicsMath.Mathematics.GlobalFlow
 public import PhysicsMath.Mathematics.GriffithsInequalities
+public import PhysicsMath.Mathematics.HalfSpaceWeak
 public import PhysicsMath.Mathematics.HeatKernel
 public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.KatoRellich
@@ -250,6 +264,7 @@ public import PhysicsMath.Mathematics.OrderedFunctional
 public import PhysicsMath.Mathematics.OrthogonallyAdditive
 public import PhysicsMath.Mathematics.OrthonormalFrame
 public import PhysicsMath.Mathematics.OscillatorHeat
+public import PhysicsMath.Mathematics.ParametricPartialDeriv
 public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.Mathematics.PiSeries
 public import PhysicsMath.Mathematics.PlanarContours
@@ -276,6 +291,7 @@ public import PhysicsMath.Mathematics.QuadraticMeasures
 public import PhysicsMath.Mathematics.RadialLaplacian
 public import PhysicsMath.Mathematics.Radius
 public import PhysicsMath.Mathematics.RandomCurrents
+public import PhysicsMath.Mathematics.RetardedPotential
 public import PhysicsMath.Mathematics.RiemannSum
 public import PhysicsMath.Mathematics.SecondDifference
 public import PhysicsMath.Mathematics.SegmentAverage
@@ -290,7 +306,9 @@ public import PhysicsMath.Mathematics.SpectralTheorem
 public import PhysicsMath.Mathematics.SphereBilliard
 public import PhysicsMath.Mathematics.SphereBilliardMeasure
 public import PhysicsMath.Mathematics.SphereMeasure
+public import PhysicsMath.Mathematics.SphereMoments
 public import PhysicsMath.Mathematics.SphereThree
+public import PhysicsMath.Mathematics.SphericalWave
 public import PhysicsMath.Mathematics.Stone
 public import PhysicsMath.Mathematics.SweptSphere
 public import PhysicsMath.Mathematics.TransportDistance
@@ -304,11 +322,13 @@ public import PhysicsMath.Optics.Interfaces.Angles
 public import PhysicsMath.Optics.Interfaces.Energy
 public import PhysicsMath.Optics.Interfaces.Fermat
 public import PhysicsMath.Optics.Interfaces.Fresnel
+public import PhysicsMath.Optics.Interfaces.Jumps
 public import PhysicsMath.Optics.Interfaces.Normal
 public import PhysicsMath.Optics.Interfaces.PlaneWave
 public import PhysicsMath.Optics.Interfaces.Postulates
 public import PhysicsMath.Optics.Interfaces.Refraction
 public import PhysicsMath.Optics.Interfaces.Vacuum
+public import PhysicsMath.Optics.Interfaces.Weak
 public import PhysicsMath.QuantumMechanics.AngularMomentum.Addition
 public import PhysicsMath.QuantumMechanics.AngularMomentum.Basic
 public import PhysicsMath.QuantumMechanics.AngularMomentum.Examples.SpinHalf

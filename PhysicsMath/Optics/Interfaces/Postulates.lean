@@ -11,20 +11,24 @@ physical postulate of this theory is `SolvesInterface`: Maxwell's equations with
 and currents in each medium, and continuity of the tangential components of `E` and `H` at the
 plane `z = 0`.
 
+The conditions at the plane are not independent of the equations: `Weak.lean` derives them from
+Maxwell's equations in the sense of distributions on all of spacetime.
+
 ## Physical input
 The **linear response of the medium**: the material is described by two constants `ε, μ > 0` with
 `D = εE` and `B = μH`. This is a property of the material that the vacuum theory
-`Electromagnetism/Maxwell/` does not provide: there is no model of the charges in matter here.
+`Electromagnetism/Maxwell/` does not provide.
 Also assumed are the macroscopic Maxwell equations `∇·D = 0`, `∇×H = ∂_t D`, `∇·B = 0`,
-`∇×E = -∂_t B` and the absence of surface charges and currents. For `ε = μ = 1` the equations are
-the vacuum equations (`Vacuum.lean`).
+`∇×E = -∂_t B` (derived for the averaged charges of molecules in `Electromagnetism/Matter/`) and
+the absence of surface charges and currents. For `ε = μ = 1` the equations are the vacuum equations
+(`Vacuum.lean`).
 
 The continuity of the **normal** components of `D` and `B` is *not* assumed: it follows from the
 equations and the tangential conditions up to fields that are constant in time
-(`Normal.lean`), and hence holds for waves of nonzero frequency.
+(`Normal.lean`), and hence holds for waves of nonzero frequency. A static field that satisfies
+`SolvesInterface` may carry a surface charge (`exists_solvesInterface_not_weak`).
 
-Not covered: dispersion, absorption, anisotropic media, nonlinear response, retarded potentials and
-radiation by sources.
+Not covered: dispersion, absorption, anisotropic media, nonlinear response, radiation by sources.
 
 ## Coordinates and units
 Events are `x = (t, x, y, z)` as in `SpaceTime/Minkowski/`, with `c = 1` and Heaviside–Lorentz

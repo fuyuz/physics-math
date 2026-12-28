@@ -17,8 +17,8 @@ functions `Fin 3 → ℝ`, the index `i` standing for the spacetime index `i.suc
 - None beyond the Maxwell theory: `SolvesMaxwell`, which follows from stationary action.
 - That the sources and potentials do not depend on time describes the system.
 
-Not covered in this directory: matter in fields (polarization, conductors beyond the boundary
-condition of a constant potential), radiation and retarded potentials.
+Not covered in this directory: matter in fields (`Matter/`) and radiation (`Radiation/`). Of
+conductors only the boundary condition of a constant potential is used.
 
 ## Main results
 - `solvesMaxwell_static_iff`: Maxwell's equations ↔ Poisson's equation and `∇ × (∇ × a) = j`

@@ -30,8 +30,9 @@ The goal is to start from as few physical assumptions as possible and to derive 
 |---|---|
 | Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether), the Lagrangian of a free particle, Kepler's laws, Rutherford's scattering formula, Hamilton's equations, Liouville's theorem, normal modes of small oscillations |
 | Stationary action under rigid motions of a body | Euler's equations, conservation of energy and angular momentum of a free body, stable and unstable axes of rotation; with gravity, precession and stability of the heavy top |
-| Stationary action, with gauge symmetry or general covariance | Maxwell's equations, the Yang–Mills equations, Einstein's equations; from Maxwell's equations, the laws of electrostatics |
-| Maxwell's equations in matter with a linear response, `D = εE` and `B = μH` | Laws of reflection and refraction, Fresnel's formulas, Brewster's angle, total reflection |
+| Stationary action, with gauge symmetry or general covariance | Maxwell's equations, the Yang–Mills equations, Einstein's equations; from Maxwell's equations, the laws of electrostatics, retarded potentials, Poynting's theorem, propagation of the fields at the speed of light, Larmor's formula for the radiation of a dipole |
+| Maxwell's equations with the averaged charges and currents of neutral molecules | Polarization and magnetization, the macroscopic Maxwell equations |
+| Maxwell's equations in matter with a linear response, `D = εE` and `B = μH`, and Ohm's law in conductors | The conditions at an interface, a dielectric sphere in a field, the skin effect and Joule heat; laws of reflection and refraction, Fresnel's formulas, Brewster's angle, total reflection |
 | Gauge symmetry, Lorentz symmetry and superposition | The free Lagrangian density of electromagnetism, up to a factor; with stationary action and a nonzero factor, the vacuum Maxwell equations |
 | Stationary action, with a quadratic isotropic strain energy | Hooke's law, the equations of motion of an elastic body, two kinds of waves and their speeds |
 | Newton's laws for particles with central forces | The balance of mass, momentum, angular momentum and energy for averaged fields, with the stress given by the motion and the forces of the particles |
@@ -106,7 +107,9 @@ PhysicsMath/
 ├── Electromagnetism/
 │   ├── Electrostatics/              Poisson's equation, Coulomb's and Gauss's laws, uniqueness, energy
 │   ├── GaugeSymmetry/               the free Lagrangian density and the vacuum equations from symmetries
-│   └── Maxwell/                     Maxwell's equations from stationary action, gauge invariance
+│   ├── Matter/                      polarization, macroscopic equations, dielectrics, conductors
+│   ├── Maxwell/                     Maxwell's equations from stationary action, gauge invariance
+│   └── Radiation/                   retarded potentials, Poynting's theorem, dipole radiation
 ├── Elasticity/
 │   ├── FromLattice/                 linear elasticity as the limit of masses and springs
 │   └── Linear/                      Hooke's law, equations of motion, elastic waves, stability
@@ -119,7 +122,7 @@ PhysicsMath/
 ├── Mathematics/                     partial derivatives, integration by parts, integrals over boxes
 │   └── PseudoRiemannian/            metrics of any signature, covariant derivative, curvature
 ├── Optics/
-│   └── Interfaces/                  reflection, refraction, Fresnel's formulas, Fermat's principle
+│   └── Interfaces/                  interface conditions, refraction, Fresnel's formulas
 ├── QuantumMechanics/
 │   ├── AngularMomentum/             spectrum, multiplets, rotations, addition, spin precession
 │   ├── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations

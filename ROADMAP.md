@@ -17,7 +17,10 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Scattering by other central forces | later |
 | Maxwell's equations, gauge invariance, plane waves | done |
 | Electrostatics, reflection and refraction | done |
-| Radiation, electromagnetic fields in matter | in progress |
+| Retarded potentials, energy of the field, dipole radiation | done |
+| Fields of a fast charge (Liénard–Wiechert), far field of a general source, radiation reaction | later |
+| Electromagnetic fields in matter: polarization, interfaces, conductors, dispersion | done |
+| Averaging of the singular fields of point charges; dispersion relations (Kramers–Kronig) | later |
 | Other optics | later |
 | Special relativity, relativistic particles | done |
 | Canonical distribution, two-level system | done |
