@@ -1,8 +1,6 @@
 module
 
 public import PhysicsMath.Mathematics.ConeEnergy
-public import Mathlib.Analysis.Calculus.Deriv.Prod
-public import PhysicsMath.Mathematics.CompactParametricDeriv
 public import PhysicsMath.Electromagnetism.Maxwell.ChargeConservation
 public import PhysicsMath.Electromagnetism.Radiation.Poynting
 public import PhysicsMath.Electromagnetism.Radiation.Retarded
@@ -43,27 +41,6 @@ open scoped Topology ContDiff
 namespace PhysicsMath.Electromagnetism.Radiation
 
 variable {A A' : Potential} {J J' : Current}
-
-/-- Differentiation of an integral over space with respect to time. -/
-theorem hasDerivAt_integral_space {F : FourVector → ℝ} (hF : ContDiff ℝ 1 F) {K : Set Space}
-    (hK : IsCompact K) {t : ℝ} (hs : ∀ s ∈ ball t 1, ∀ y ∉ K, F (Fin.cons s y) = 0) :
-    HasDerivAt (fun s => ∫ y, F (Fin.cons s y)) (∫ y, partialDeriv 0 F (Fin.cons t y)) t := by
-  have hG : ContDiff ℝ 1 fun p : ℝ × Space => F (Fin.cons p.1 p.2) := by
-    refine hF.comp (contDiff_pi.2 fun μ => ?_)
-    refine Fin.cases ?_ (fun i => ?_) μ
-    · exact contDiff_fst
-    · exact contDiff_pi.1 contDiff_snd i
-  refine (hasDerivAt_integral_prod (μ := volume) hG hK one_pos hs).congr_deriv
-    (integral_congr_ae (ae_of_all _ fun y => ?_))
-  have h1 : HasDerivAt (fun q : ℝ => (Fin.cons q y : FourVector)) (Pi.single 0 1) t := by
-    refine hasDerivAt_pi.2 fun μ => ?_
-    refine Fin.cases ?_ (fun i => ?_) μ
-    · simpa using hasDerivAt_id' t
-    · simpa [Fin.succ_ne_zero] using hasDerivAt_const t (y i)
-  have h2 := (hF.differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt t h1
-  have h3 := (hG.differentiable one_ne_zero (t, y)).hasFDerivAt.comp_hasDerivAt t
-    ((hasDerivAt_id' t).prodMk (hasDerivAt_const t y))
-  exact h3.unique h2
 
 /-- `u + n · (E × B) ≥ 0` for `|n| ≤ 1`: energy is not transported faster than light. -/
 theorem energyDensity_add_flux_nonneg (A : Potential) (x : FourVector) {n : Fin 3 → ℝ}
