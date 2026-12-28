@@ -15,9 +15,6 @@ Pure analysis; no physical assumption is used.
 
 ## Main results
 - `isEquivalent_integral_exp_div`: Laplace's method
-
-## References
-- N. G. de Bruijn, *Asymptotic Methods in Analysis*, North-Holland (1958), Ch. 4
 -/
 
 @[expose] public section
