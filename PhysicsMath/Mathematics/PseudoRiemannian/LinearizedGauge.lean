@@ -28,7 +28,9 @@ so `G_ab = -½ □ h̄_ab` where `V = 0`.
 
 ## Main results
 - `FlatPerturbation.linRiemannLower_add_gauge`
-- `linEinstein_eq_divergence`, the identity above in terms of the second derivatives
+- `linRicci_eq_divergence`, `linEinstein_eq_divergence`: the identity above in terms of the
+  second derivatives
+- `linEinstein_eq_zero_iff_linRicci_eq_zero`
 - `FlatPerturbation.linEinstein_of_lorenzGauge`
 
 ## References
@@ -67,6 +69,79 @@ private theorem sum_inverse_mul {η : Matrix (Fin n) (Fin n) ℝ} (hη : η.IsSy
   rw [← h]
   exact Finset.sum_congr rfl fun c _ => by rw [hη.inv.apply d c]
 
+/-- `∂_a V_b` splits into `∂_b ∂^e h_ea` and `-½ ∂_a ∂_b tr h`. -/
+private theorem derivDivergence_eq {η : Matrix (Fin n) (Fin n) ℝ} (hη : η.IsSymm)
+    (hdet : η.det ≠ 0) (H : Fin n → Fin n → Matrix (Fin n) (Fin n) ℝ) :
+    derivDivergence η H = (Matrix.of fun b d => ∑ a, ∑ e, η⁻¹ a e * H b a e d)
+      - (1 / 2 : ℝ) • Matrix.of fun a b => (η⁻¹ * H a b).trace := by
+  set P : Matrix (Fin n) (Fin n) ℝ :=
+    Matrix.of fun b d => ∑ a, ∑ e, η⁻¹ a e * H b a e d with hP
+  set T : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun a b => (η⁻¹ * H a b).trace with hT
+  have hi : ∀ a e, η⁻¹ a e = η⁻¹ e a := fun a e => hη.inv.apply e a
+  ext a b
+  have h1 : ∑ c, ∑ d, η⁻¹ c d * H a d c b = P a b := by
+    simp only [hP, Matrix.of_apply]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun d _ => by rw [hi d c]
+  have h2 : ∑ c, ∑ d, η⁻¹ c d * (T a d / 2 * η c b) = T a b / 2 := by
+    rw [Finset.sum_comm]
+    have h3 : ∀ d, ∑ c, η⁻¹ c d * (T a d / 2 * η c b)
+        = T a d / 2 * ∑ c, η⁻¹ c d * η c b := fun d => by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun c _ => by ring
+    simp [h3, sum_inverse_mul hη hdet]
+  have h4 : derivDivergence η H a b = ∑ c, ∑ d, η⁻¹ c d * H a d c b
+      - ∑ c, ∑ d, η⁻¹ c d * (T a d / 2 * η c b) := by
+    simp only [derivDivergence, Matrix.of_apply, traceReverse, Matrix.sub_apply,
+      Matrix.smul_apply, smul_eq_mul, mul_sub, Finset.sum_sub_distrib, hT]
+  rw [h4, h1, h2, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
+  ring
+
+/-- **The linearized Ricci tensor in terms of the divergence of `h̄`**:
+`R_ab = ½ (∂_a V_b + ∂_b V_a - □ h_ab)`. -/
+theorem linRicci_eq_divergence {η : Matrix (Fin n) (Fin n) ℝ} (hη : η.IsSymm)
+    (hdet : η.det ≠ 0) {H : Fin n → Fin n → Matrix (Fin n) (Fin n) ℝ}
+    (hH : ∀ a b, H a b = H b a) (hH' : ∀ a b, (H a b).IsSymm) :
+    linRicci η H = (1 / 2 : ℝ) • (derivDivergence η H + (derivDivergence η H)ᵀ
+      - waveOfSecondDeriv η H) := by
+  set P : Matrix (Fin n) (Fin n) ℝ :=
+    Matrix.of fun b d => ∑ a, ∑ e, η⁻¹ a e * H b a e d with hP
+  set T : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun a b => (η⁻¹ * H a b).trace with hT
+  set B := waveOfSecondDeriv η H with hB
+  set D := derivDivergence η H with hD
+  have hi : ∀ a e, η⁻¹ a e = η⁻¹ e a := fun a e => hη.inv.apply e a
+  have hDP : D = P - (1 / 2 : ℝ) • T := derivDivergence_eq hη hdet H
+  have hTsymm : Tᵀ = T := by
+    ext a b
+    simp only [hT, Matrix.transpose_apply, Matrix.of_apply, hH a b]
+  ext b d
+  have h1 : linRicci η H b d
+      = ∑ a, ∑ e, η⁻¹ a e * ((H b a e d + H e d b a - H e a b d - H b d e a) / 2) := by
+    simp only [linRicci, linRiemann, Matrix.of_apply, Matrix.mul_apply, linRiemannLower]
+  have h2 : ∑ a, ∑ e, η⁻¹ a e * H e d b a = P d b := by
+    simp only [hP, Matrix.of_apply]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun e _ => Finset.sum_congr rfl fun a _ => ?_
+    rw [hi a e, hH e d, (hH' d e).apply b a]
+  have h3 : ∑ a, ∑ e, η⁻¹ a e * H e a b d = B b d := by
+    simp only [hB, waveOfSecondDeriv, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
+    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun e _ => ?_
+    rw [hH e a]
+  have h4 : ∑ a, ∑ e, η⁻¹ a e * H b d e a = T b d := by
+    simp only [hT, Matrix.of_apply, Matrix.trace, Matrix.diag, Matrix.mul_apply]
+  have h5 : linRicci η H b d = (P b d + P d b - B b d - T b d) / 2 := by
+    have h6 : P b d = ∑ a, ∑ e, η⁻¹ a e * H b a e d := rfl
+    rw [h1, h6, ← h2, ← h3, ← h4]
+    simp only [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib, Finset.sum_div]
+    exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun e _ => by ring
+  have hT' : T d b = T b d := by
+    conv_rhs => rw [← hTsymm]
+    rfl
+  rw [h5, hDP]
+  simp only [Matrix.smul_apply, Matrix.sub_apply, Matrix.add_apply, Matrix.transpose_apply,
+    smul_eq_mul, hT']
+  ring
+
 /-- **The linearized Einstein tensor in terms of the divergence of `h̄`**:
 `G_ab = ½ (∂_a V_b + ∂_b V_a - □ h̄_ab - η_ab η^cd ∂_c V_d)`. -/
 theorem linEinstein_eq_divergence {η : Matrix (Fin n) (Fin n) ℝ} (hη : η.IsSymm)
@@ -74,64 +149,13 @@ theorem linEinstein_eq_divergence {η : Matrix (Fin n) (Fin n) ℝ} (hη : η.Is
     (hH : ∀ a b, H a b = H b a) (hH' : ∀ a b, (H a b).IsSymm) :
     linEinstein η H = (1 / 2 : ℝ) • (derivDivergence η H + (derivDivergence η H)ᵀ
       - traceReverse η (waveOfSecondDeriv η H) - (η⁻¹ * derivDivergence η H).trace • η) := by
-  set P : Matrix (Fin n) (Fin n) ℝ :=
-    Matrix.of fun b d => ∑ a, ∑ e, η⁻¹ a e * H b a e d with hP
   set T : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun a b => (η⁻¹ * H a b).trace with hT
   set B := waveOfSecondDeriv η H with hB
   set D := derivDivergence η H with hD
-  have hi : ∀ a e, η⁻¹ a e = η⁻¹ e a := fun a e => hη.inv.apply e a
-  -- the divergence
-  have hDP : D = P - (1 / 2 : ℝ) • T := by
-    ext a b
-    have h1 : ∑ c, ∑ d, η⁻¹ c d * H a d c b = P a b := by
-      simp only [hP, Matrix.of_apply]
-      rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun d _ => by rw [hi d c]
-    have h2 : ∑ c, ∑ d, η⁻¹ c d * (T a d / 2 * η c b) = T a b / 2 := by
-      rw [Finset.sum_comm]
-      have h3 : ∀ d, ∑ c, η⁻¹ c d * (T a d / 2 * η c b)
-          = T a d / 2 * ∑ c, η⁻¹ c d * η c b := fun d => by
-        rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun c _ => by ring
-      simp [h3, sum_inverse_mul hη hdet]
-    have h4 : D a b = ∑ c, ∑ d, η⁻¹ c d * H a d c b
-        - ∑ c, ∑ d, η⁻¹ c d * (T a d / 2 * η c b) := by
-      simp only [hD, derivDivergence, Matrix.of_apply, traceReverse, Matrix.sub_apply,
-        Matrix.smul_apply, smul_eq_mul, mul_sub, Finset.sum_sub_distrib, hT]
-    rw [h4, h1, h2, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
-    ring
   have hTsymm : Tᵀ = T := by
     ext a b
     simp only [hT, Matrix.transpose_apply, Matrix.of_apply, hH a b]
-  -- the Ricci tensor
-  have hric : linRicci η H = (1 / 2 : ℝ) • (D + Dᵀ - B) := by
-    ext b d
-    have h1 : linRicci η H b d
-        = ∑ a, ∑ e, η⁻¹ a e * ((H b a e d + H e d b a - H e a b d - H b d e a) / 2) := by
-      simp only [linRicci, linRiemann, Matrix.of_apply, Matrix.mul_apply, linRiemannLower]
-    have h2 : ∑ a, ∑ e, η⁻¹ a e * H e d b a = P d b := by
-      simp only [hP, Matrix.of_apply]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun e _ => Finset.sum_congr rfl fun a _ => ?_
-      rw [hi a e, hH e d, (hH' d e).apply b a]
-    have h3 : ∑ a, ∑ e, η⁻¹ a e * H e a b d = B b d := by
-      simp only [hB, waveOfSecondDeriv, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
-      refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun e _ => ?_
-      rw [hH e a]
-    have h4 : ∑ a, ∑ e, η⁻¹ a e * H b d e a = T b d := by
-      simp only [hT, Matrix.of_apply, Matrix.trace, Matrix.diag, Matrix.mul_apply]
-    have h5 : linRicci η H b d = (P b d + P d b - B b d - T b d) / 2 := by
-      have h6 : P b d = ∑ a, ∑ e, η⁻¹ a e * H b a e d := rfl
-      rw [h1, h6, ← h2, ← h3, ← h4]
-      simp only [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib, Finset.sum_div]
-      exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun e _ => by ring
-    have hT' : T d b = T b d := by
-      conv_rhs => rw [← hTsymm]
-      rfl
-    rw [h5, hDP]
-    simp only [Matrix.smul_apply, Matrix.sub_apply, Matrix.add_apply, Matrix.transpose_apply,
-      smul_eq_mul, hT']
-    ring
+  have hric : linRicci η H = (1 / 2 : ℝ) • (D + Dᵀ - B) := linRicci_eq_divergence hη hdet hH hH'
   -- the traces
   have htr : (η⁻¹ * B).trace = (η⁻¹ * T).trace := by
     have h1 : (η⁻¹ * B).trace = ∑ c, ∑ d, η⁻¹ c d * T c d := by
@@ -155,6 +179,26 @@ theorem linEinstein_eq_divergence {η : Matrix (Fin n) (Fin n) ℝ} (hη : η.Is
     ring
   rw [linEinstein, hscalar, hric, traceReverse]
   module
+
+/-- Except in two dimensions, the linearized vacuum equation `G = 0` says `Ric = 0`. -/
+theorem linEinstein_eq_zero_iff_linRicci_eq_zero {η : Matrix (Fin n) (Fin n) ℝ}
+    (hdet : η.det ≠ 0) (hn : n ≠ 2) (H : Fin n → Fin n → Matrix (Fin n) (Fin n) ℝ) :
+    linEinstein η H = 0 ↔ linRicci η H = 0 := by
+  constructor
+  · intro h
+    have htr : (η⁻¹ * linEinstein η H).trace = (1 - n / 2) * linScalar η H := by
+      rw [linEinstein, Matrix.mul_sub, Matrix.mul_smul, Matrix.nonsing_inv_mul _ hdet.isUnit,
+        Matrix.trace_sub, Matrix.trace_smul, Matrix.trace_one, Fintype.card_fin, ← linScalar,
+        smul_eq_mul]
+      ring
+    rw [h, Matrix.mul_zero, Matrix.trace_zero] at htr
+    have hn' : (1 : ℝ) - n / 2 ≠ 0 := fun h0 => hn (by
+      have h2 : (n : ℝ) = 2 := by linear_combination (-2 : ℝ) * h0
+      exact_mod_cast h2)
+    have h0 : linScalar η H = 0 := (mul_eq_zero.1 htr.symm).resolve_left hn'
+    rwa [linEinstein, h0, zero_div, zero_smul, sub_zero] at h
+  · intro h
+    simp [linEinstein, linScalar, h]
 
 /-- The perturbation `∂_a ξ_b + ∂_b ξ_a` of a gauge transformation. -/
 noncomputable def gaugePerturbation (ξ : (Fin n → ℝ) → Fin n → ℝ) (x : Fin n → ℝ) :
