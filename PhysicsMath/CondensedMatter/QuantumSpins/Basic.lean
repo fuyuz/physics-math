@@ -380,4 +380,21 @@ theorem spinDot_eq_ladder (x y : Λ) :
   rw [h, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul, spinDot, Fin.sum_univ_three]
   abel
 
+/-- An entry of `S_x^+ S_y^-` vanishes unless it flips the two spins. -/
+theorem hop_of_ladder_ne_zero {σ τ : Config fun _ : Λ => Fin (n + 1)} {x y : Λ}
+    (hxy : x ≠ y) (h : (ladderUp n x * ladderDown n y) σ τ ≠ 0) :
+    (∀ z, z ≠ x → z ≠ y → σ z = τ z) ∧ (σ x : ℕ) + 1 = τ x ∧ (τ y : ℕ) + 1 = σ y := by
+  rw [Matrix.mul_apply] at h
+  obtain ⟨ρ, -, hρ⟩ := exists_ne_zero_of_sum_ne_zero h
+  rw [ladderUp_eq, ladderDown_eq, onSite_apply, onSite_apply] at hρ
+  obtain ⟨h1, h2⟩ := mul_ne_zero_iff.1 hρ
+  rw [ite_ne_right_iff] at h1 h2
+  obtain ⟨hσρ, hr1⟩ := h1
+  obtain ⟨hρτ, hr2⟩ := h2
+  rw [raiseMatrix, ite_ne_right_iff] at hr1
+  rw [conjTranspose_apply, star_ne_zero, raiseMatrix, ite_ne_right_iff] at hr2
+  refine ⟨fun z hx hy => (hσρ z hx).trans (hρτ z hy), ?_, ?_⟩
+  · rw [hr1.1, hρτ x hxy]
+  · rw [hr2.1, hσρ y hxy.symm]
+
 end PhysicsMath.CondensedMatter.QuantumSpins

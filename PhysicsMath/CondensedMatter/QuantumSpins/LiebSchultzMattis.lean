@@ -38,7 +38,7 @@ open scoped ComplexOrder ComplexConjugate
 
 namespace PhysicsMath.CondensedMatter.QuantumSpins
 
-open PhysicsMath.QuantumMechanics.ManyBody PhysicsMath.QuantumMechanics.AngularMomentum
+open PhysicsMath.QuantumMechanics.ManyBody
 
 variable (n : ℕ) {L : ℕ} [NeZero L] {J E : ℝ}
   {ψ : Config (fun _ : ZMod L => Fin (n + 1)) → ℂ}
@@ -108,23 +108,6 @@ private theorem twist_of_hop {σ τ : Config fun _ : ZMod L => Fin (n + 1)} {x y
     push_cast
     ring
   rw [twist, twist, ← AddChar.map_add_eq_mul, ← hsum, add_sub_cancel]
-
-/-- An entry of `S_x^+ S_y^-` vanishes unless it flips the two spins. -/
-private theorem hop_of_ladder_ne_zero {σ τ : Config fun _ : ZMod L => Fin (n + 1)} {x y : ZMod L}
-    (hxy : x ≠ y) (h : (ladderUp n x * ladderDown n y) σ τ ≠ 0) :
-    (∀ z, z ≠ x → z ≠ y → σ z = τ z) ∧ (σ x : ℕ) + 1 = τ x ∧ (τ y : ℕ) + 1 = σ y := by
-  rw [Matrix.mul_apply] at h
-  obtain ⟨ρ, -, hρ⟩ := exists_ne_zero_of_sum_ne_zero h
-  rw [ladderUp_eq, ladderDown_eq, onSite_apply, onSite_apply] at hρ
-  obtain ⟨h1, h2⟩ := mul_ne_zero_iff.1 hρ
-  rw [ite_ne_right_iff] at h1 h2
-  obtain ⟨hσρ, hr1⟩ := h1
-  obtain ⟨hρτ, hr2⟩ := h2
-  rw [raiseMatrix, ite_ne_right_iff] at hr1
-  rw [conjTranspose_apply, star_ne_zero, raiseMatrix, ite_ne_right_iff] at hr2
-  refine ⟨fun z hx hy => (hσρ z hx).trans (hρτ z hy), ?_, ?_⟩
-  · rw [hr1.1, hρτ x hxy]
-  · rw [hr2.1, hσρ y hxy.symm]
 
 /-- The transverse part `S_x^x S_y^x + S_x^y S_y^y` of the exchange. -/
 private noncomputable def transverse (x y : ZMod L) : SpinOp (ZMod L) n :=
