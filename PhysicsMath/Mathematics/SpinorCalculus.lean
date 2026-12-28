@@ -118,10 +118,8 @@ theorem partialDeriv_star_dotProduct (hψ : DifferentiableAt ℝ ψ x)
 
 /-- `∂_i Re f = Re ∂_i f`. -/
 theorem partialDeriv_re {f : (Fin d → ℝ) → ℂ} (hf : DifferentiableAt ℝ f x) :
-    partialDeriv i (fun y => (f y).re) x = (partialDeriv i f x).re := by
-  have h : HasFDerivAt (fun y => (f y).re) (Complex.reCLM.comp (fderiv ℝ f x)) x :=
-    Complex.reCLM.hasFDerivAt.comp x hf.hasFDerivAt
-  rw [partialDeriv, h.fderiv, ContinuousLinearMap.comp_apply, Complex.reCLM_apply, partialDeriv]
+    partialDeriv i (fun y => (f y).re) x = (partialDeriv i f x).re :=
+  partialDeriv_clm_comp Complex.reCLM hf i
 
 /-- `(u† M v)* = v† M† u`. -/
 theorem star_star_dotProduct_mulVec (M : Matrix m m ℂ) (u v : m → ℂ) :

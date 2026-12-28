@@ -57,6 +57,14 @@ theorem partialDeriv_sub (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt 
     partialDeriv i (fun y => f y - g y) x = partialDeriv i f x - partialDeriv i g x := by
   simp only [partialDeriv, fderiv_fun_sub hf hg, _root_.sub_apply]
 
+/-- Partial derivatives commute with continuous linear maps. -/
+theorem partialDeriv_clm_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (L : E →L[ℝ] F)
+    (hf : DifferentiableAt ℝ f x) (i : Fin d) :
+    partialDeriv i (fun y => L (f y)) x = L (partialDeriv i f x) := by
+  have h : fderiv ℝ (fun y => L (f y)) x = L.comp (fderiv ℝ f x) :=
+    (L.hasFDerivAt.comp x hf.hasFDerivAt).fderiv
+  simp only [partialDeriv, h, ContinuousLinearMap.comp_apply]
+
 theorem partialDeriv_neg :
     partialDeriv i (fun y => -f y) x = -partialDeriv i f x := by
   simp only [partialDeriv, fderiv_fun_neg, _root_.neg_apply]

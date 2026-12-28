@@ -94,13 +94,6 @@ theorem SolvesInterface.partialDeriv_normal_D (h : SolvesInterface M₁ M₂ E�
   simp only [spatialCurl, Matrix.cons_val] at h1 h2
   rw [← h1, ← h2, smul_sub, smul_sub, ha, hb]
 
-theorem partialDeriv_clm_comp (L : V →L[ℝ] W) {f : FourVector → V}
-    (hf : DifferentiableAt ℝ f x) (μ : Fin 4) :
-    partialDeriv μ (fun y => L (f y)) x = L (partialDeriv μ f x) := by
-  have h : fderiv ℝ (fun y => L (f y)) x = L.comp (fderiv ℝ f x) :=
-    (L.hasFDerivAt.comp x hf.hasFDerivAt).fderiv
-  simp only [partialDeriv, h, ContinuousLinearMap.comp_apply]
-
 /-- Applying a real-linear map to every component of the fields. -/
 def mapField (L : V →L[ℝ] W) (F : VectorField V) : VectorField W :=
   fun x i => L (F x i)
