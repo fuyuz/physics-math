@@ -85,8 +85,7 @@ theorem SolvesHartree.hartreeEnergy_eq (hφ : SolvesHartree ħ h w φ) (hh : h.I
       intro a
       have := ((PiLp.proj (𝕜 := ℝ) 2 (fun _ : ι => ℂ) a).hasFDerivAt.comp_hasDerivAt t hφd).norm_sq
       refine this.congr_deriv ?_
-      change 2 * ⟪f a, f' a⟫_ℝ = 2 * (conj (f' a) * f a).re
-      rw [Complex.inner]
+      simp only [Function.comp_apply, PiLp.proj_apply, Complex.inner]
       congr 1
       simp only [Complex.mul_re, Complex.conj_re, Complex.conj_im]
       ring
@@ -94,10 +93,11 @@ theorem SolvesHartree.hartreeEnergy_eq (hφ : SolvesHartree ħ h w φ) (hh : h.I
       have h2 := hφd.inner ℂ ((H.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t hφd)
       have h3 := Complex.reCLM.hasFDerivAt.comp_hasDerivAt t h2
       refine h3.congr_deriv ?_
-      change (⟪f, H f'⟫_ℂ + ⟪f', H f⟫_ℂ).re = _
+      simp only [ContinuousLinearMap.coe_restrictScalars', Complex.reCLM_apply]
       have hs := hsa.isSymmetric f f'
       rw [ContinuousLinearMap.coe_coe] at hs
-      rw [← hs, Complex.add_re, two_mul, ← inner_conj_symm (H f) f', Complex.conj_re]
+      rw [Function.comp_apply, ← hs, Complex.add_re, two_mul, ← inner_conj_symm (H f) f',
+        Complex.conj_re]
     have h4 : HasDerivAt (fun s => (∑ a, ∑ b, w a b * ‖φ s a‖ ^ 2 * ‖φ s b‖ ^ 2) / 2)
         (∑ a, meanPotential w f a * m a) t := by
       have h5 : HasDerivAt (fun s => ∑ a, ∑ b, w a b * ‖φ s a‖ ^ 2 * ‖φ s b‖ ^ 2)

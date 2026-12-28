@@ -437,8 +437,6 @@ theorem depletion_le (hN : 2 ≤ N) {hh : h.IsHermitian} (hw : ∀ a b, w a b = 
       have h7 : -(2 / ħ) * z.im * ħ = 2 * -z.im := by
         field_simp
       linarith
-    change -(2 / ħ) * z.im * Real.exp (-(K * s)) + (α s + c) * (Real.exp (-(K * s)) * -(K * 1))
-      ≤ 0
     have := mul_le_mul_of_nonneg_right h4 (Real.exp_pos (-(K * s))).le
     linarith
   choose d hd1 hd2 using hd

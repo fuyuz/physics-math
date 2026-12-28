@@ -177,8 +177,7 @@ theorem residual_madelung (hħ : ħ ≠ 0) (hm : m ≠ 0) (hn : ContDiff ℝ 2 n
       rw [e, partialDeriv_const_mul _ (dn.fun_mul (d2 hS _ x)), partialDeriv,
         fderiv_fun_mul dn (d2 hS _ x)]
       simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul]
-      change m⁻¹ * (n x * partialDeriv i.succ (partialDeriv i.succ S) x
-        + partialDeriv i.succ S x * partialDeriv i.succ n x) = _
+      simp only [← partialDeriv.eq_1]
       rw [pn, pθ, hθθ, congrFun hnR x]
       field_simp
       ring
@@ -197,7 +196,6 @@ theorem residual_madelung (hħ : ħ ≠ 0) (hm : m ≠ 0) (hn : ContDiff ℝ 2 n
       rw [pθ]
       field_simp
     rw [madelungPhase, quantumPotential, hsum, h0]
-    change _ + -(ħ ^ 2 / (2 * m)) * spatialLaplacian R x / R x = _
     ring
   rw [norm_madelung_sq hpos, hlap, h1 0, hC, hPh,
     show √(n x) = R x from rfl,
