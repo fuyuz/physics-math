@@ -146,13 +146,11 @@ def IsQuantum (p : Behaviour A B X Y) : Prop :=
 end Quantum
 
 /-- **Noncontextual value assignment**: `val T` is the value that the observable `T` has in a run.
-It is one number for each observable, whatever is measured with it; a constant observable has that
-constant as value; and on commuting observables the value of the product is the product of the
-values. -/
+It is one number for each observable, whatever is measured with it; the constant observable `-1` has
+the value `-1`; and on commuting observables the value of the product is the product of the values.
+That the observable `1` has the value `1` follows (`IsNoncontextualValuation.map_one`). -/
 structure IsNoncontextualValuation {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     [CompleteSpace H] (val : (H →L[ℂ] H) → ℝ) : Prop where
-  /-- The constant observable `1` has the value `1`. -/
-  map_one : val 1 = 1
   /-- The constant observable `-1` has the value `-1`. -/
   map_neg_one : val (-1) = -1
   /-- Values respect products of commuting observables. -/

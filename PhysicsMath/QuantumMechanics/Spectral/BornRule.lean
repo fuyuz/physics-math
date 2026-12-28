@@ -16,6 +16,7 @@ bounded observables with finitely many values it is the distribution of the Born
 `Unbounded` and `Foundations`, which are therefore theorems.
 
 ## Main results
+- `IsSpectralBornDistribution.isProbabilityMeasure`: the total probability is one
 - `isSpectralBornDistribution_iff`: the distribution is the spectral measure `μ_ψ`
 - `existsUnique_isSpectralBornDistribution`
 - `isSpectralBornDistribution_iff_proj`: `P(B) = ⟪ψ, E(B) ψ⟫`
@@ -59,8 +60,16 @@ theorem charFun_measure (A : UnboundedObservable H) (v : H) {G : UnitaryGroup H}
 theorem isSpectralBornDistribution_measure (A : UnboundedObservable H)
     (ψ : Foundations.State H) :
     IsSpectralBornDistribution A ψ ((observableMeasure A).measure ψ.vec) :=
-  ⟨(observableMeasure A).isProbabilityMeasure_measure ψ.norm_vec,
-    fun _ hG t => charFun_measure A ψ.vec hG t⟩
+  ⟨fun _ hG t => charFun_measure A ψ.vec hG t⟩
+
+/-- **The probabilities add up to one**: this is the Born rule at `t = 0`. -/
+theorem IsSpectralBornDistribution.isProbabilityMeasure (h : IsSpectralBornDistribution A ψ P) :
+    IsProbabilityMeasure P := by
+  obtain ⟨G, hG⟩ := exists_unitaryGroup_generator_eq A.2
+  have h0 := h.born G hG 0
+  rw [charFun_zero, neg_zero, G.zero_apply, inner_self_eq_norm_sq_to_K, ψ.norm_vec,
+    RCLike.ofReal_one, one_pow, Complex.ofReal_eq_one] at h0
+  exact ⟨(ENNReal.toReal_eq_one_iff _).mp h0⟩
 
 /-- **The Born rule** holds exactly for the spectral measure `μ_ψ(B) = ⟪ψ, E(B) ψ⟫`. -/
 theorem isSpectralBornDistribution_iff :
@@ -83,18 +92,22 @@ theorem existsUnique_isSpectralBornDistribution (A : UnboundedObservable H)
 /-- **The equivalent form of the Born rule**: the probability of a value in `B` is
 `⟪ψ, E(B) ψ⟫`. -/
 theorem isSpectralBornDistribution_iff_proj :
-    IsSpectralBornDistribution A ψ P ↔ IsProbabilityMeasure P ∧
+    IsSpectralBornDistribution A ψ P ↔
       ∀ s, MeasurableSet s → (P.real s : ℂ) = ⟪ψ.vec, (observableMeasure A).proj s ψ.vec⟫_ℂ := by
   rw [isSpectralBornDistribution_iff]
   constructor
-  · rintro rfl
-    exact ⟨(observableMeasure A).isProbabilityMeasure_measure ψ.norm_vec, fun s hs =>
-      ((observableMeasure A).inner_proj_eq_measure ψ.vec hs).symm⟩
-  · rintro ⟨hP, h⟩
+  · rintro rfl s hs
+    exact ((observableMeasure A).inner_proj_eq_measure ψ.vec hs).symm
+  · intro h
+    have key : ∀ s, MeasurableSet s → P.real s = ((observableMeasure A).measure ψ.vec).real s := by
+      intro s hs
+      have := h s hs
+      rwa [(observableMeasure A).inner_proj_eq_measure ψ.vec hs, Complex.ofReal_inj] at this
+    have := (observableMeasure A).isProbabilityMeasure_measure ψ.norm_vec
+    have hP : IsProbabilityMeasure P := ⟨(ENNReal.toReal_eq_one_iff _).mp <| by
+      rw [← measureReal_def, key _ MeasurableSet.univ, probReal_univ]⟩
     refine Measure.ext fun s hs => ?_
-    have := h s hs
-    rw [(observableMeasure A).inner_proj_eq_measure ψ.vec hs, Complex.ofReal_inj] at this
-    rw [← ofReal_measureReal (μ := P), this, ofReal_measureReal]
+    rw [← ofReal_measureReal (μ := P), key s hs, ofReal_measureReal]
 
 namespace IsSpectralBornDistribution
 

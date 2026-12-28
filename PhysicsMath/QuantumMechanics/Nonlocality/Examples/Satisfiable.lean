@@ -45,7 +45,7 @@ theorem isTripartiteLocalModel_const :
 `T` on `ℂ` is the real part of `T 1`. -/
 theorem isNoncontextualValuation_complex :
     IsNoncontextualValuation (H := ℂ) fun T => (T 1).re := by
-  refine ⟨by simp, by simp, fun S T _ hT _ => ?_⟩
+  refine ⟨by simp, fun S T _ hT _ => ?_⟩
   have h : ∀ R : ℂ →L[ℂ] ℂ, ∀ z, R z = z * R 1 := fun R z => by
     rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
   have him : (T 1).im = 0 := by

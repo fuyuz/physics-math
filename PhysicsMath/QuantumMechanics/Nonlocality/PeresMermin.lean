@@ -159,6 +159,14 @@ theorem no_square_values (v : Fin 3 → Fin 3 → ℝ) (hrow : ∀ i, v i 0 * v 
       _ = -1 := by rw [h0, h1, h2, one_mul, one_mul]
   norm_num at h
 
+/-- The constant observable `1 = (-1)(-1)` has the value `1`. -/
+theorem IsNoncontextualValuation.map_one {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] {val : (H →L[ℂ] H) → ℝ}
+    (h : IsNoncontextualValuation val) : val 1 = 1 := by
+  have hs : IsSelfAdjoint (-1 : H →L[ℂ] H) := (IsSelfAdjoint.one _).neg
+  have h1 := h.map_mul _ _ hs hs (Commute.refl _)
+  rwa [neg_one_mul, neg_neg, h.map_neg_one, neg_one_mul, neg_neg] at h1
+
 /-- A noncontextual valuation is multiplicative on three commuting observables. -/
 theorem IsNoncontextualValuation.map_mul_three {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {val : (H →L[ℂ] H) → ℝ}
