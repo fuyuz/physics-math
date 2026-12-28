@@ -14,6 +14,7 @@ Integrals over `ℝ` of differences of `f((x - μ)/T)` with different `μ` and `
 - `integrable_mul_fermi_sub`, `integral_mul_fermi_sub`:
   `∫ (x - μ) (f((x-μ)/T) - f((x-μ)/T')) = π²/6 (T² - T'²)`
 - `integral_fermi_mul_one_sub`: `∫ f (1 - f) = T`
+- `fermi_sub_mul_sub_nonneg`, `tendsto_cosh_div_sinh_atTop`
 -/
 
 @[expose] public section
@@ -21,6 +22,7 @@ Integrals over `ℝ` of differences of `f((x - μ)/T)` with different `μ` and `
 namespace PhysicsMath.Mathematics
 
 open Real MeasureTheory Set Filter
+open scoped Topology
 
 /-- The Fermi function minus the step function that it becomes at zero temperature. -/
 noncomputable def fermiStepDefect (x : ℝ) : ℝ := fermi x - if x ≤ 0 then 1 else 0
@@ -231,5 +233,31 @@ theorem integral_fermi_mul_one_sub (μ : ℝ) {T : ℝ} (hT : 0 < T) :
     ∫ x, fermi ((x - μ) / T) * (1 - fermi ((x - μ) / T)) = T := by
   simp only [fermi_mul_one_sub]
   rw [integral_comp_affine _ _ hT, integral_fermiWeight, mul_one]
+
+/-- Fermi's function decreases. -/
+theorem fermi_sub_mul_sub_nonneg (x y : ℝ) : 0 ≤ (fermi x - fermi y) * (y - x) := by
+  have hanti : Antitone fermi := fun a b h =>
+    inv_anti₀ (add_pos (exp_pos a) one_pos) (add_le_add_left (exp_le_exp.2 h) 1)
+  rcases le_total x y with h | h
+  · exact mul_nonneg (sub_nonneg.2 (hanti h)) (sub_nonneg.2 h)
+  · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 (hanti h)) (sub_nonpos.2 h)
+
+/-- `coth y → 1` for `y → ∞`. -/
+theorem tendsto_cosh_div_sinh_atTop :
+    Tendsto (fun y : ℝ => cosh y / sinh y) atTop (𝓝 1) := by
+  have h : Tendsto (fun y : ℝ => exp (-(2 * y))) atTop (𝓝 0) :=
+    tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop two_pos)
+  have h' := (h.const_add 1).div (h.const_sub 1) (by norm_num)
+  rw [add_zero, sub_zero, div_one] at h'
+  refine h'.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with y hy
+  have h1 : exp (-(2 * y)) = exp (-y) / exp y := by
+    rw [← exp_sub]
+    congr 1
+    ring
+  have h2 : exp y - exp (-y) ≠ 0 := (sub_pos.2 (exp_lt_exp.2 (by linarith))).ne'
+  have h3 := (exp_pos y).ne'
+  rw [Pi.div_apply, h1, cosh_eq, sinh_eq]
+  field_simp
 
 end PhysicsMath.Mathematics

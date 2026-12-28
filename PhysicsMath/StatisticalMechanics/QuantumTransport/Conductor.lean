@@ -212,13 +212,6 @@ theorem tendsto_deriv_landauerCurrent (hm : Measurable 𝒯) (h0 : ∀ E, 0 ≤ 
 
 /-! ### The second law -/
 
-private theorem fermi_sub_mul_sub_nonneg (x y : ℝ) : 0 ≤ (fermi x - fermi y) * (y - x) := by
-  have hanti : Antitone fermi := fun a b h =>
-    inv_anti₀ (add_pos (exp_pos a) one_pos) (add_le_add_left (exp_le_exp.2 h) 1)
-  rcases le_total x y with h | h
-  · exact mul_nonneg (sub_nonneg.2 (hanti h)) (sub_nonneg.2 h)
-  · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 (hanti h)) (sub_nonpos.2 h)
-
 /-- At equal temperatures the current flows from the higher chemical potential to the lower one:
 `I V ≥ 0`. -/
 theorem landauerCurrent_mul_sub_nonneg (h0 : ∀ E, 0 ≤ 𝒯 E) (μL μR : ℝ) (hT : 0 < T) :
@@ -349,23 +342,6 @@ theorem contactNoise_equilibrium {ι : Type*} [Fintype ι] (τ : ι → ℝ) (μ
   rw [integral_const_mul, integral_fermi_mul_one_sub _ hT]
   ring
 
-private theorem tendsto_coth_atTop :
-    Tendsto (fun y : ℝ => cosh y / sinh y) atTop (𝓝 1) := by
-  have h : Tendsto (fun y : ℝ => exp (-(2 * y))) atTop (𝓝 0) :=
-    tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop two_pos)
-  have h' := (h.const_add 1).div (h.const_sub 1) (by norm_num)
-  rw [add_zero, sub_zero, div_one] at h'
-  refine h'.congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with y hy
-  have h1 : exp (-(2 * y)) = exp (-y) / exp y := by
-    rw [← exp_sub]
-    congr 1
-    ring
-  have h2 : exp y - exp (-y) ≠ 0 := (sub_pos.2 (exp_lt_exp.2 (by linarith))).ne'
-  have h3 := (exp_pos y).ne'
-  rw [Pi.div_apply, h1, cosh_eq, sinh_eq]
-  field_simp
-
 /-- **Shot noise**: at zero temperature the noise is `|V| ∑ τ (1 - τ) / (2π)`. For one channel it
 is smaller than Poisson's value `|I| = τ |V| / (2π)` by the factor `1 - τ`. -/
 theorem tendsto_contactNoise_zero_temperature {ι : Type*} [Fintype ι] (τ : ι → ℝ) (μL μR : ℝ) :
@@ -395,7 +371,7 @@ theorem tendsto_contactNoise_zero_temperature {ι : Type*} [Fintype ι] (τ : ι
         (half_pos (abs_pos.2 hV))
       refine h.congr fun T => ?_
       ring
-    have h := (tendsto_coth_atTop.comp hy).const_mul |μL - μR|
+    have h := (tendsto_cosh_div_sinh_atTop.comp hy).const_mul |μL - μR|
     rw [mul_one] at h
     exact h.congr fun T => (habs _ T).symm
   have h0 : Tendsto (fun T : ℝ => 2 * T * ∑ n, τ n ^ 2) (𝓝[>] 0) (𝓝 0) := by
