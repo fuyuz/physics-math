@@ -61,11 +61,13 @@ private theorem quarkDoublet_mulVec (y : ℝ) (X : GaugeLie N) (Q : Fin N × Fin
   funext c
   have h1 : ((colour X ⊗ₖ (1 : CMatrix 2)) *ᵥ Q) (c, a)
       = (colour X *ᵥ fun c => Q (c, a)) c := by
-    simp only [mulVec, dotProduct, Fintype.sum_prod_type, kroneckerMap_apply, Matrix.one_apply, mul_ite,
+    simp only [mulVec, dotProduct, Fintype.sum_prod_type, kroneckerMap_apply, Matrix.one_apply,
+      mul_ite,
       mul_one, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   have h2 : (((1 : CMatrix N) ⊗ₖ weak X) *ᵥ Q) (c, a)
       = weak X a 0 * Q (c, 0) + weak X a 1 * Q (c, 1) := by
-    simp only [mulVec, dotProduct, Fintype.sum_prod_type, kroneckerMap_apply, Matrix.one_apply, ite_mul,
+    simp only [mulVec, dotProduct, Fintype.sum_prod_type, kroneckerMap_apply, Matrix.one_apply,
+      ite_mul,
       one_mul, zero_mul, Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq,
       Finset.mem_univ, ite_true, Fin.sum_univ_two]
   rw [quarkDoubletRep_apply, add_mulVec, add_mulVec, smul_mulVec, one_mulVec, Pi.add_apply,

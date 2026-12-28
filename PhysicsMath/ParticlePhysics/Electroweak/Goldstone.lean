@@ -2,11 +2,10 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
-public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.InnerProductSpace.Basic
-public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import PhysicsMath.Mathematics.ExponentialOrbit
 
 /-!
 # Goldstone's theorem and the gauge boson masses
@@ -30,7 +29,7 @@ None. The potential is an input; the results are statements of calculus and line
 - `goldstone`: `T φ₀` is in the kernel of the Hessian at a critical point
 - `gaugeMassForm_self_eq_zero_iff`, `ker_gaugeMassForm`: massless gauge bosons are the unbroken
   generators
-- `exp_apply_eq_iff`: these are the generators that leave `φ₀` invariant
+- `Mathematics.exp_apply_eq_iff`: these are the generators that leave `φ₀` invariant
 - `finrank_range_gaugeMassForm`: the number of massive gauge bosons is the dimension of the orbit
 
 ## What is not covered
@@ -44,7 +43,7 @@ The quantum theory: Goldstone's theorem for a quantum field and the exact effect
 
 @[expose] public section
 
-open NormedSpace
+open NormedSpace PhysicsMath.Mathematics
 open scoped InnerProductSpace ContDiff
 
 namespace PhysicsMath.ParticlePhysics.Electroweak
@@ -57,12 +56,6 @@ section Exponential
 
 variable [CompleteSpace E]
 
-/-- The derivative of `t ↦ exp (t T) φ`. -/
-theorem hasDerivAt_exp_apply (T : E →L[ℝ] E) (φ : E) (t : ℝ) :
-    HasDerivAt (fun s : ℝ => exp (s • T) φ) (exp (t • T) (T φ)) t :=
-  ((ContinuousLinearMap.apply ℝ E φ).hasFDerivAt).comp_hasDerivAt t
-    (hasDerivAt_exp_smul_const T t)
-
 /-- **Invariance in infinitesimal form**: if `V (exp (t T) φ) = V φ`, the derivative of `V` in the
 direction `T φ` vanishes. -/
 theorem fderiv_apply_eq_zero_of_invariant {V : E → ℝ} (hV : Differentiable ℝ V) (T : E →L[ℝ] E)
@@ -74,23 +67,6 @@ theorem fderiv_apply_eq_zero_of_invariant {V : E → ℝ} (hV : Differentiable �
     simpa only [hinv] using hasDerivAt_const (0 : ℝ) (V φ)
   have h3 := h1.unique h2
   rwa [h0, one_apply_eq_self, one_apply_eq_self] at h3
-
-/-- A generator leaves `φ` invariant exactly if it annihilates it. -/
-theorem exp_apply_eq_iff (T : E →L[ℝ] E) (φ : E) :
-    (∀ t : ℝ, exp (t • T) φ = φ) ↔ T φ = 0 := by
-  constructor
-  · intro h
-    have h1 := hasDerivAt_exp_apply T φ 0
-    have h2 : HasDerivAt (fun s : ℝ => exp (s • T) φ) 0 0 := by
-      simpa only [h] using hasDerivAt_const (0 : ℝ) φ
-    have h3 := h1.unique h2
-    rwa [zero_smul, exp_zero, one_apply_eq_self] at h3
-  · intro h t
-    have hd : ∀ s : ℝ, HasDerivAt (fun s : ℝ => exp (s • T) φ) 0 s := fun s => by
-      simpa only [h, map_zero] using hasDerivAt_exp_apply T φ s
-    have hc := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt)
-      (fun s => (hd s).deriv) t 0
-    rwa [zero_smul, exp_zero, one_apply_eq_self] at hc
 
 end Exponential
 

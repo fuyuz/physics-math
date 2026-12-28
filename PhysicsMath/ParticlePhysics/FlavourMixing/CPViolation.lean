@@ -76,15 +76,16 @@ private theorem conj_exp_mul_I (x : ℝ) : conj (exp (x * I)) = (exp (x * I))⁻
 
 /-- Every unitary `2 × 2` matrix is a rotation up to the phases of the states. -/
 theorem exists_rephase_eq_rotation {U : Matrix (Fin 2) (Fin 2) ℂ}
-    (hU : U ∈ unitaryGroup (Fin 2) ℂ) : ∃ (a b : Fin 2 → ℝ) (θ : ℝ), rephase a b U = rotation θ := by
+    (hU : U ∈ unitaryGroup (Fin 2) ℂ) :
+    ∃ (a b : Fin 2 → ℝ) (θ : ℝ), rephase a b U = rotation θ := by
   have hU' : star U * U = 1 := mem_unitaryGroup_iff'.1 hU
   have hadj : U.adjugate = U.det • star U := by
     have h := congrArg (star U * ·) (mul_adjugate U)
     simpa only [← Matrix.mul_assoc, hU', Matrix.one_mul, Matrix.mul_smul, Matrix.mul_one] using h
   have hdet : ‖U.det‖ = 1 := by
     have h := congrArg det hU'
-    rw [det_mul, star_eq_conjTranspose, det_conjTranspose, det_one, star_def, ← normSq_eq_conj_mul_self,
-      ofReal_eq_one, normSq_eq_norm_sq] at h
+    rw [det_mul, star_eq_conjTranspose, det_conjTranspose, det_one, star_def,
+      ← normSq_eq_conj_mul_self, ofReal_eq_one, normSq_eq_norm_sq] at h
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
   rw [adjugate_fin_two] at hadj
   have h11 : U 1 1 = U.det * conj (U 0 0) := by

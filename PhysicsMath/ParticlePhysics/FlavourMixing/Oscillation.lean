@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.SqrtExpansion
 public import PhysicsMath.ParticlePhysics.FlavourMixing.Probability
 public import PhysicsMath.QuantumMechanics.Foundations.NormConservation
 public import PhysicsMath.QuantumMechanics.Information.Examples.OrthogonalStates
@@ -26,7 +27,7 @@ described.
 - `inner_massState_evolution`: each mass state only changes its phase
 - `born_eq_probability`: the oscillation probability
 - `isSchrodingerEvolution_flavour`: the solution exists
-- `abs_energy_sub_le`, `abs_phase_sub_le`: the ultrarelativistic limit with an error bound
+- `abs_phase_sub_le`: the ultrarelativistic limit with an error bound
 
 ## References
 - Z. Maki, M. Nakagawa, S. Sakata, *Remarks on the unified model of elementary particles*,
@@ -40,7 +41,8 @@ open scoped ComplexConjugate InnerProductSpace
 
 namespace PhysicsMath.ParticlePhysics.FlavourMixing
 
-open PhysicsMath.QuantumMechanics.Foundations PhysicsMath.QuantumMechanics.Information
+open PhysicsMath.Mathematics PhysicsMath.QuantumMechanics.Foundations
+  PhysicsMath.QuantumMechanics.Information
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {U : Matrix ι ι ℂ}
@@ -175,38 +177,14 @@ theorem isSchrodingerEvolution_flavour (hħ : 0 < ħ)
 
 /-! ### The ultrarelativistic limit -/
 
-/-- `√(p² + m²)` differs from `p + m²/(2p)` by at most `m⁴/(8p³)`, and is not larger. -/
-theorem energy_sub_bounds {p : ℝ} (hp : 0 < p) (mass : ℝ) :
-    -(mass ^ 4 / (8 * p ^ 3)) ≤ √(p ^ 2 + mass ^ 2) - (p + mass ^ 2 / (2 * p)) ∧
-      √(p ^ 2 + mass ^ 2) - (p + mass ^ 2 / (2 * p)) ≤ 0 := by
-  set e := √(p ^ 2 + mass ^ 2) with he
-  have hsq : e ^ 2 = p ^ 2 + mass ^ 2 := Real.sq_sqrt (by positivity)
-  have hpe : p ≤ e := Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sq_nonneg mass))
-  have hm : mass ^ 2 = (e - p) * (e + p) := by linear_combination -hsq
-  have key : e - (p + mass ^ 2 / (2 * p)) = -((e - p) ^ 2 / (2 * p)) := by
-    rw [hm]
-    field_simp
-    ring
-  have h4 : mass ^ 4 = (e - p) ^ 2 * (e + p) ^ 2 := by
-    rw [← mul_pow, ← hm, ← pow_mul]
-  rw [key]
-  refine ⟨?_, neg_nonpos.2 (by positivity)⟩
-  have h8 : (8 : ℝ) * p ^ 3 = 2 * p * (2 * p) ^ 2 := by ring
-  rw [neg_le_neg_iff, h4, h8, div_le_div_iff₀ (by positivity) (by positivity)]
-  have hsum : (2 * p) ^ 2 ≤ (e + p) ^ 2 := by
-    exact pow_le_pow_left₀ (by positivity) (by linarith) 2
-  have := mul_le_mul_of_nonneg_left hsum
-    (mul_nonneg (sq_nonneg (e - p)) (by positivity : (0 : ℝ) ≤ 2 * p))
-  linear_combination this
-
 /-- **The phase difference** of two mass states is `(m_i² - m_j²) t/(2 p ħ)` up to an error of
 at most `max(m_i⁴, m_j⁴) t/(8 p³ ħ)`. -/
 theorem abs_phase_sub_le {p t ħ : ℝ} (hp : 0 < p) (ht : 0 ≤ t) (hħ : 0 < ħ) (m₁ m₂ : ℝ) :
     |(√(p ^ 2 + m₁ ^ 2) * t / ħ - √(p ^ 2 + m₂ ^ 2) * t / ħ)
         - (m₁ ^ 2 - m₂ ^ 2) * t / (2 * p * ħ)|
       ≤ max (m₁ ^ 4) (m₂ ^ 4) * t / (8 * p ^ 3 * ħ) := by
-  have h1 := energy_sub_bounds hp m₁
-  have h2 := energy_sub_bounds hp m₂
+  have h1 := sqrt_sq_add_sq_sub_bounds hp m₁
+  have h2 := sqrt_sq_add_sq_sub_bounds hp m₂
   set d₁ := √(p ^ 2 + m₁ ^ 2) - (p + m₁ ^ 2 / (2 * p)) with hd₁
   set d₂ := √(p ^ 2 + m₂ ^ 2) - (p + m₂ ^ 2 / (2 * p)) with hd₂
   have key : (√(p ^ 2 + m₁ ^ 2) * t / ħ - √(p ^ 2 + m₂ ^ 2) * t / ħ)

@@ -21,7 +21,7 @@ put in by hand.
   `-1`, and the left- and right-handed parts have the same charge
 - `hydrogen_neutral`: with three colours a proton and an electron, and a neutron, are neutral
 - `baryon_charge`: the charge of `N` quarks
-- `neutrino_charge_of_dirac`, `neutron_charge_of_dirac`: with a right-handed neutrino without a
+- `charges_of_dirac`: with a right-handed neutrino without a
   Majorana mass the neutrino and the neutron may be charged, while hydrogen stays neutral
 
 ## References
