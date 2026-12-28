@@ -56,6 +56,10 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Ising model in two dimensions: formula for the spontaneous magnetization (Yang) | later | determinants of Toeplitz matrices |
 | Gibbs measures on the infinite lattice | later | |
 | Brownian motion on a line: Langevin equation, Einstein's relation, diffusion as the limit of random walks | done | |
+| Electrons in solids: Bloch's theorem, energy bands, graphene, the electron gas at low temperature | next | |
+| Quantum spins on a lattice: spin waves, absence of order in one and two dimensions (Mermin and Wagner), theorem of Lieb, Schultz and Mattis, gapped chains (AKLT) | later | |
+| Landau levels and the integer quantum Hall effect in a magnetic field | later | |
+| Relativistic electron: Dirac equation, its plane waves, the magnetic moment `g = 2` | in progress | |
 | Fokker–Planck equation from the Langevin equation, in a potential and in three dimensions; limit of strong friction | in progress | Itô's formula in the mean, for additive noise |
 | Linear response: Kubo formula, fluctuation–dissipation theorem, Onsager reciprocity (finite dimension) | done | |
 | Linear response of infinite systems, transport coefficients | later | infinite-volume limits, KMS states |
@@ -98,6 +102,9 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Quantum entropy | relative entropy, strong subadditivity, quantum Landauer principle | done |
 | Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; Chern numbers and the quantum Hall effect in two dimensions; then edge states in two dimensions, time-reversal symmetry | first two parts done |
 | Many-body systems | Lieb–Robinson bounds, decay of correlations in gapped systems; then degenerate ground states, area laws | first part done |
+| Particle physics | charges of the Standard Model and the cancellation of its anomalies, masses from the Higgs field, mixing of quarks and of neutrinos; then quark model, lattice gauge theory with confinement at strong coupling | next |
+| Systems far from equilibrium | symmetry of the current fluctuations (Gallavotti and Cohen), exclusion processes with their exact stationary states and hydrodynamic limit, quantum master equations; then pattern formation, synchronization | next |
+| Topological order | toric code: ground states that no local measurement distinguishes, anyons | later |
 | Quantum field theory | Osterwalder–Schrader and Wightman axioms as postulates, with a free field as the example that satisfies them | later |
 
 ### Beyond the present reach of the project

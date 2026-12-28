@@ -82,7 +82,8 @@ theorem relEntropy_nonneg {p q : ι → ℝ} (hp : IsDistribution p) (hq : IsDis
 /-- **H-theorem**: a Markov step does not increase the relative entropy to a stationary
 distribution `q` whose support contains that of `p`. -/
 theorem relEntropy_push_le {p q : ι → ℝ} {M : ι → ι → ℝ} (hp : ∀ i, 0 ≤ p i)
-    (hq : ∀ i, 0 ≤ q i) (hpq : ∀ i, q i = 0 → p i = 0) (hM : IsTransitionMatrix M) (hstat : push q M = q) :
+    (hq : ∀ i, 0 ≤ q i) (hpq : ∀ i, q i = 0 → p i = 0) (hM : IsTransitionMatrix M)
+    (hstat : push q M = q) :
     relEntropy (push p M) q ≤ relEntropy p q := by
   have hstep : ∀ y, push p M y * log (push p M y / q y)
       ≤ ∑ x, p x * M x y * log (p x / q x) := by

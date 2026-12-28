@@ -12,8 +12,8 @@ superposition of density operators, unlike that of state vectors, needs no assum
 dynamics: it follows from the meaning of probability.
 
 ## Main results
-- `respectsMixtures_of_extends`: that an operation can be performed on a part of a larger system
-  already implies that it respects mixtures
+- `IsPhysicalOperation.respectsMixtures`: that an operation can be performed on a part of a larger
+  system implies that it respects mixtures itself
 - `exists_unique_linearMap`: the unique linear extension
 - `isPositiveMap_of_extends`, `isTracePreserving_of_extends`: its properties
 - `respectsMixtures_iff`: maps that respect mixtures are exactly the positive trace-preserving
@@ -52,9 +52,8 @@ theorem RespectsMixtures.map_mix {f : DensityOperator H → DensityOperator K}
   exact e.sum_comp fun k => (w k : ℂ) • (f (ρ k)).op
 
 omit [CompleteSpace H] [CompleteSpace K] in
-/-- **The first field of `IsPhysicalOperation` follows from the second**: a map that can be performed
-on one part of a larger system, by a map that respects mixtures, respects mixtures itself. One
-ancilla is enough, here a one-dimensional one. -/
+/-- A map that can be performed on one part of a larger system, by a map that respects mixtures,
+respects mixtures itself. One ancilla is enough, here a one-dimensional one. -/
 theorem respectsMixtures_of_extends {f : DensityOperator H → DensityOperator K}
     (h : ∃ g : DensityOperator (H ⊗[ℂ] Anc 1) → DensityOperator (K ⊗[ℂ] Anc 1),
       RespectsMixtures g ∧ ∀ (ρ : DensityOperator H) (σ : DensityOperator (Anc 1)),
@@ -76,6 +75,12 @@ theorem respectsMixtures_of_extends {f : DensityOperator H → DensityOperator K
   have h3 := congrArg (fun τ => ⟪x ⊗ₜ[ℂ] e.vec, τ.op (y ⊗ₜ[ℂ] e.vec)⟫_ℂ) htmul
   simpa only [DensityOperator.tmul, TensorProduct.mapL_tmul, TensorProduct.inner_tmul, h1,
     mul_one] using h3
+
+omit [CompleteSpace H] [CompleteSpace K] in
+/-- **Physical operations respect mixtures.** -/
+theorem IsPhysicalOperation.respectsMixtures {f : DensityOperator H → DensityOperator K}
+    (hf : IsPhysicalOperation f) : RespectsMixtures f :=
+  respectsMixtures_of_extends (hf.extends_to_composite 1)
 
 /-- Splitting a real linear relation `x = ∑ aᵢ yᵢ` with `∑ aᵢ = 1` into its positive and
 negative parts gives an equality of two mixtures. -/

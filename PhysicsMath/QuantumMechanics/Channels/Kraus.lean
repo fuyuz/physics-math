@@ -253,22 +253,19 @@ theorem IsChannel.isTracePreserving_ampl {Φ : SuperOp H K} (h : IsChannel Φ) :
 /-- **A channel is a physical operation.** -/
 theorem IsChannel.isPhysicalOperation {Φ : SuperOp H K} (h : IsChannel Φ) :
     IsPhysicalOperation h.apply where
-  respectsMixtures := respectsMixtures_applyMap Φ h.completelyPositive.isPositiveMap
-    h.tracePreserving
   extends_to_composite n := by
     refine ⟨applyMap (ampl (Anc n) Φ) h.completelyPositive.isPositiveMap_ampl
       h.isTracePreserving_ampl, respectsMixtures_applyMap _ _ _, fun ρ σ => ?_⟩
     exact DensityOperator.ext (ampl_mapL _ _ _)
 
 omit [CompleteSpace H] in
-/-- Doing nothing is a physical operation, so the postulates can be satisfied. -/
+/-- Doing nothing is a physical operation, so the postulate can be satisfied. -/
 theorem isPhysicalOperation_id :
     IsPhysicalOperation (id : DensityOperator H → DensityOperator H) where
-  respectsMixtures _ _ _ _ _ := rfl
   extends_to_composite _ := ⟨id, fun _ _ _ _ _ => rfl, fun _ _ => rfl⟩
 
 /-- **The physical operations are exactly the channels**: a map of density operators satisfies the
-postulates if and only if it is given by a completely positive trace-preserving linear map. -/
+postulate if and only if it is given by a completely positive trace-preserving linear map. -/
 theorem isPhysicalOperation_iff (f : DensityOperator H → DensityOperator K) :
     IsPhysicalOperation f ↔
       ∃ Φ : SuperOp H K, IsChannel Φ ∧ ∀ ρ : DensityOperator H, (f ρ).op = Φ ρ.op := by

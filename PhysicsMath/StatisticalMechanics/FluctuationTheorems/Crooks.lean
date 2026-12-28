@@ -7,9 +7,9 @@ public import PhysicsMath.StatisticalMechanics.FluctuationTheorems.RelativeEntro
 # Crooks' theorem
 
 The *reverse process* runs the protocol backwards. It starts in the equilibrium of the final energy
-`E N`. Its jumps use the matrices in the reverse order, `M ∘ Fin.rev`, and the order of the two parts
-of a step is exchanged: first the jump, then the change of the energy function. Its trajectory
-corresponding to `x` is `x ∘ Fin.rev`.
+`E N`. Its jumps use the matrices in the reverse order, `M ∘ Fin.rev`, and the order of the two
+parts of a step is exchanged: first the jump, then the change of the energy function. Its
+trajectory corresponding to `x` is `x ∘ Fin.rev`.
 
 ## Physical assumptions
 - Markov property, `StartsInEquilibrium` for both processes, and `IsDetailedBalance` in every step.

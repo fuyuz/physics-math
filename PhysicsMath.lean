@@ -349,6 +349,7 @@ public import PhysicsMath.Mathematics.ShearVolume
 public import PhysicsMath.Mathematics.SignedPermutationTwirl
 public import PhysicsMath.Mathematics.SimultaneousDiagonalization
 public import PhysicsMath.Mathematics.Slices
+public import PhysicsMath.Mathematics.SmulVanishing
 public import PhysicsMath.Mathematics.SolidHarmonics
 public import PhysicsMath.Mathematics.SpectralGroup
 public import PhysicsMath.Mathematics.SpectralProjection

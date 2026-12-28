@@ -13,16 +13,17 @@ in `ρ`, and no law of motion is used.
 ## Physical assumptions
 - An operation maps density operators to density operators. This is made by the type
   `DensityOperator H → DensityOperator K`: it is deterministic, every input gives an output.
-- **Mixtures are respected** (`RespectsMixtures`): if the input `ρ k` is prepared with probability
-  `w k`, the output is `f (ρ k)` with probability `w k`.
 - **The operation can be applied to a part** (`IsPhysicalOperation.extends_to_composite`): for
   every finite-dimensional system `E` next to it, doing the operation on the first part and nothing
-  to `E` is again an operation on the composite system, so it maps all states, including entangled
-  ones, to states and respects mixtures. On product states it gives `f ρ ⊗ σ`.
+  to `E` is again an operation on the composite system. So it maps all states, including entangled
+  ones, to states, and it **respects mixtures** (`RespectsMixtures`): if the input `ρ k` is
+  prepared with probability `w k`, the output is the one of `ρ k` with probability `w k`. On
+  product states it gives `f ρ ⊗ σ`.
 
-The last assumption is complete positivity in its physical form; that it amounts to `Φ ⊗ id`
-being positive for the linear map `Φ` of `f` is proved in `Kraus`. It does not follow from the
-respect for mixtures (see `Examples.Transpose`). The assumptions can be satisfied: see
+That `f` itself respects mixtures follows (`IsPhysicalOperation.respectsMixtures` in `Linearity`).
+The assumption is complete positivity in its physical form; that it amounts to `Φ ⊗ id` being
+positive for the linear map `Φ` of `f` is proved in `Kraus`. It does not follow from the respect
+for mixtures of `f` alone (see `Examples.Transpose`). The assumption can be satisfied: see
 `isPhysicalOperation_id` and `IsChannel.isPhysicalOperation` in `Kraus`.
 
 ## Not covered
@@ -60,10 +61,8 @@ def RespectsMixtures (f : DensityOperator H → DensityOperator K) : Prop :=
 
 /-- **A physical operation** from the system `H` to the system `K`. -/
 structure IsPhysicalOperation (f : DensityOperator H → DensityOperator K) : Prop where
-  /-- Mixtures of inputs give mixtures of outputs. -/
-  respectsMixtures : RespectsMixtures f
   /-- The operation can be performed on one part of a larger system, leaving the other part, an
-  arbitrary `n`-dimensional system, alone. -/
+  arbitrary `n`-dimensional system, alone; this respects mixtures. -/
   extends_to_composite : ∀ n : ℕ,
     ∃ g : DensityOperator (H ⊗[ℂ] Anc n) → DensityOperator (K ⊗[ℂ] Anc n),
       RespectsMixtures g ∧ ∀ (ρ : DensityOperator H) (σ : DensityOperator (Anc n)),

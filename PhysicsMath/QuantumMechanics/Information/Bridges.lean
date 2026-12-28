@@ -7,8 +7,8 @@ public import PhysicsMath.QuantumMechanics.Entropy.StrongSubadditivity
 /-!
 # The theories of channels and of entropy describe the same objects
 
-`Channels` and `Entropy` name a few notions differently. This file states that the definitions agree,
-so that theorems of one theory can be applied in the other.
+`Channels` and `Entropy` name a few notions differently. This file states that the definitions
+agree, so that theorems of one theory can be applied in the other.
 
 No physical assumption is made here.
 

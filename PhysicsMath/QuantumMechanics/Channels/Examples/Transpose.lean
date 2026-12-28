@@ -4,12 +4,12 @@ public import PhysicsMath.QuantumMechanics.Channels.Kraus
 public import PhysicsMath.QuantumMechanics.Composite.Examples.BellState
 
 /-!
-# The transpose: complete positivity is an independent assumption
+# The transpose: a map that respects mixtures but is not a physical operation
 
 The transpose `X ↦ Xᵀ` in an orthonormal basis is positive and preserves the trace, so it maps
 density operators to density operators and respects mixtures. Applied to one half of an entangled
 pair it produces an operator with a negative expectation value. Hence it is not a physical
-operation: the second postulate does not follow from the first.
+operation: respect for mixtures alone is not enough.
 
 The same map detects entanglement (Peres criterion): for a mixture of product states the partial
 transpose is still positive, for the Bell state it is not.
@@ -19,7 +19,7 @@ transpose is still positive, for the Bell state it is not.
 - `IsSeparable ρ`: `ρ` is a mixture of product states
 
 ## Main results
-- `respectsMixtures_transpose`: the transpose satisfies the first postulate
+- `respectsMixtures_transpose`: the transpose respects mixtures
 - `not_isPhysicalOperation_transpose`: it is not a physical operation
 - `IsSeparable.isPositive_partialTranspose`: **Peres criterion**
 - `not_isSeparable_bell`: the Bell state is not a mixture of product states
@@ -190,7 +190,7 @@ theorem not_isPositive_partialTranspose_bell :
   norm_num at h1
 
 /-- **The transpose of a qubit is not a physical operation**, although it maps states to states and
-respects mixtures. So complete positivity does not follow from the first postulate. -/
+respects mixtures. So complete positivity does not follow from the respect for mixtures. -/
 theorem not_isPhysicalOperation_transpose :
     ¬ IsPhysicalOperation (applyMap (transposeMap (EuclideanSpace.basisFun (Fin 2) ℂ))
       (isPositiveMap_transpose _) (isTracePreserving_transpose _)) := by
