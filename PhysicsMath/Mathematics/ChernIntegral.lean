@@ -531,9 +531,10 @@ noncomputable def edgeValue (F : ProjectionFrame P U r) (p e : ℝ × ℝ) (L : 
   Complex.exp (-∫ t in (0 : ℝ)..L, F.connection e (p + t • e))
     * F.cornerDet (p + L • e) / F.cornerDet p
 
-theorem cornerDet_ne_zero [DecidableEq n] (F : ProjectionFrame P U r) {k : ℝ × ℝ} (hk : k ∈ U)
+theorem cornerDet_ne_zero (F : ProjectionFrame P U r) {k : ℝ × ℝ} (hk : k ∈ U)
     (hr : ∃ Ψ : Matrix (Fin r) n ℂ, ∃ Φ : Matrix n (Fin r) ℂ, Φ * Ψ = P k ∧ Ψ * Φ = 1) :
     F.cornerDet k ≠ 0 := by
+  classical
   have hc : coframe r (P k) = hr.choose := dite_eq_left hr
   obtain ⟨Φ, h1, _⟩ := hr.choose_spec
   have hPV : P k * F.V k = F.V k := by

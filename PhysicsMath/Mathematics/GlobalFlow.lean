@@ -175,7 +175,7 @@ theorem IsLipschitzField.growth (hB : IsLipschitzField B Λ) {Z : ℝ → P → 
     linarith [norm_nonneg w]
 
 omit [CompleteSpace P] in
-theorem IsLipschitzField.isTame_picardStep [ProperSpace P] (hB : IsLipschitzField B Λ)
+theorem IsLipschitzField.isTame_picardStep (hB : IsLipschitzField B Λ)
     {Z : ℝ → P → P} (hZ : IsTame Z) : IsTame (picardStep B Z) := by
   constructor
   · refine continuous_snd.add ?_

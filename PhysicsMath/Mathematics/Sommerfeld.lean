@@ -417,7 +417,7 @@ theorem IsCutoffGrowth.continuous_integral_Iic (hg : IsCutoffGrowth g) :
 
 /-- **The limit of zero temperature**: `∫ g f → ∫_{-∞}^μ g`, also if `μ` depends on `T`. -/
 theorem tendsto_fermiIntegral (hg : IsCutoffGrowth g) {α : Type*} {l : Filter α}
-    [l.IsCountablyGenerated] {μ T : α → ℝ} {μ₀ : ℝ} (hμ : Tendsto μ l (𝓝 μ₀))
+    {μ T : α → ℝ} {μ₀ : ℝ} (hμ : Tendsto μ l (𝓝 μ₀))
     (hT : Tendsto T l (𝓝 0)) (hTpos : ∀ᶠ a in l, 0 < T a) :
     Tendsto (fun a => fermiIntegral g (μ a) (T a)) l (𝓝 (∫ ε in Iic μ₀, g ε)) := by
   obtain ⟨C, p, h⟩ := hg.growth

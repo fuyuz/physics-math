@@ -331,7 +331,7 @@ omit [Fintype V] in
 omit [DecidableEq E] in
 /-- A path that leaves `S` does so through an edge that leaves `S`. -/
 private theorem exists_crossing_of_connected {S : Finset V} {m : E → ℕ} {a z : V} (ha : a ∈ S)
-    (hz : z ∉ S) (h : Connected ends univ m a z) [Fintype V] :
+    (hz : z ∉ S) (h : Connected ends univ m a z) :
     ∃ e, Crosses ends S e ∧ m e ≠ 0
       ∧ Connected ends (innerEdges ends S) m a (innerEnd ends S e) := by
   have key : ∀ v, Connected ends univ m a v →
