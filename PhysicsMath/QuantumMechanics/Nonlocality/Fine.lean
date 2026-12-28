@@ -123,7 +123,7 @@ theorem IsNoSignalling.eq_moments {p : Behaviour (Fin 2) (Fin 2) (Fin 2) (Fin 2)
   fin_cases a <;> fin_cases b <;> simp <;> linarith
 
 /-- A sum over the functions on `Fin 2` is a double sum over their two values. -/
-theorem sum_fin_two_arrow {α M : Type*} [Fintype α] [DecidableEq α] [AddCommMonoid M]
+theorem sum_fin_two_arrow {α M : Type*} [Fintype α] [AddCommMonoid M]
     (F : α → α → M) : ∑ f : Fin 2 → α, F (f 0) (f 1) = ∑ a₀, ∑ a₁, F a₀ a₁ := by
   rw [← Fintype.sum_prod_type fun k : α × α => F k.1 k.2]
   exact Fintype.sum_equiv (finTwoArrowEquiv α) _ _ fun _ => rfl

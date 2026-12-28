@@ -50,9 +50,10 @@ variable [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ
 /-- The partial trace over `E`, as a linear map: the state of the first part when the second part
 is ignored. -/
 noncomputable def partialTrace (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℂ E]
-    [FiniteDimensional ℂ E] [CompleteSpace E] : SuperOp (H ⊗[ℂ] E) H :=
+    [FiniteDimensional ℂ E] : SuperOp (H ⊗[ℂ] E) H :=
   krausMap fun k => (tmulRight (stdOrthonormalBasis ℂ E k)).adjoint
 
+omit [CompleteSpace E] in
 /-- The partial trace `partialTrace` is the one of the reduced density operator. -/
 theorem partialTrace_op (ρ : DensityOperator (H ⊗[ℂ] E)) :
     partialTrace E ρ.op = ρ.reducedFst.op := by
@@ -76,12 +77,14 @@ theorem krausMap_tmulRight_adjoint_mapL {ι : Type*} [Fintype ι] (b : Orthonorm
   rw [tr, LinearMap.trace_eq_sum_inner _ b]
   rfl
 
+omit [CompleteSpace E] in
 /-- The partial trace can be computed in any orthonormal basis of the environment. -/
 theorem partialTrace_eq {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℂ E) :
     partialTrace (H := H) E = krausMap fun k => (tmulRight (b k)).adjoint :=
   superOp_mapL_ext fun A B => by
     rw [partialTrace, krausMap_tmulRight_adjoint_mapL, krausMap_tmulRight_adjoint_mapL]
 
+omit [CompleteSpace E] in
 /-- **Ignoring a part of a system is a channel.** -/
 theorem isChannel_partialTrace : IsChannel (partialTrace (H := H) E) := by
   refine isChannel_krausMap _ ?_
@@ -154,6 +157,7 @@ is then ignored. The Kraus operators are `(1 ⊗ ⟨bₖ|) U (1 ⊗ |e⟩)`. -/
 noncomputable def dilationMap (U : Op (H ⊗[ℂ] E)) (e : E) : SuperOp H H :=
   krausMap fun k => (tmulRight (stdOrthonormalBasis ℂ E k)).adjoint ∘L U ∘L tmulRight e
 
+omit [CompleteSpace E] in
 /-- `dilationMap U e X = Tr_E (U (X ⊗ |e⟩⟨e|) U†)`. -/
 theorem dilationMap_apply (U : Op (H ⊗[ℂ] E)) (e : E) (X : Op H) :
     dilationMap U e X

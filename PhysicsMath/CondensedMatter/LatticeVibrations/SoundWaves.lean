@@ -107,7 +107,7 @@ theorem tendsto_dispersion_smul_div (c : ℝ) (θ : Fin d → ℝ) :
   field_simp
 
 /-- **Sound waves**: as the wave vector tends to zero, `ω(θ)/(2π|θ|)` tends to `c`. -/
-theorem tendsto_dispersion_div_radius [NeZero d] (c : ℝ) :
+theorem tendsto_dispersion_div_radius (c : ℝ) :
     Tendsto (fun θ : Fin d → ℝ => dispersion c θ / (2 * π * radius θ)) (𝓝[≠] 0) (𝓝 c) := by
   set g : (Fin d → ℝ) → ℝ := fun θ => radius fun i => sinc (π * θ i) * θ i with hg
   have key : Tendsto (fun θ => g θ / radius θ) (𝓝[≠] 0) (𝓝 1) := by

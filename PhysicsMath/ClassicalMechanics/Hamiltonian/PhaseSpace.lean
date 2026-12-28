@@ -173,7 +173,7 @@ theorem poissonBracket_momentum_momentum (v w : E) (x : Phase E) :
 
 /-- The bracket in the coordinates of a basis `b` of `E` and the dual basis of `E*`:
 `{F, G} = ∑ᵢ (∂F/∂qᵢ ∂G/∂pᵢ - ∂F/∂pᵢ ∂G/∂qᵢ)`. -/
-theorem poissonBracket_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι ℝ E)
+theorem poissonBracket_eq_sum {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ E)
     (F G : Phase E → ℝ) (x : Phase E) :
     poissonBracket F G x = ∑ i,
       (fderiv ℝ F x (b i, 0) * fderiv ℝ G x (0, LinearMap.toContinuousLinearMap (b.coord i))

@@ -211,7 +211,7 @@ theorem sum_mapL_block {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℂ E)
 is left alone. It is defined block by block in a basis of `E`; `ampl_mapL` shows that the result
 does not depend on the basis. -/
 noncomputable def ampl (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℂ E]
-    [FiniteDimensional ℂ E] [CompleteSpace E] (Φ : SuperOp H K) :
+    [FiniteDimensional ℂ E] (Φ : SuperOp H K) :
     SuperOp (H ⊗[ℂ] E) (K ⊗[ℂ] E) where
   toFun X := ∑ i, ∑ j, tmulRight (stdOrthonormalBasis ℂ E i) ∘L
     Φ ((tmulRight (stdOrthonormalBasis ℂ E i)).adjoint ∘L X ∘L
@@ -224,6 +224,7 @@ noncomputable def ampl (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℂ
     simp only [ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, map_smul,
       RingHom.id_apply, Finset.smul_sum]
 
+omit [CompleteSpace E] in
 /-- **`(Φ ⊗ id) (A ⊗ B) = Φ A ⊗ B`.** -/
 theorem ampl_mapL (Φ : SuperOp H K) (A : Op H) (B : Op E) :
     ampl E Φ (TensorProduct.mapL A B) = TensorProduct.mapL (Φ A) B := by

@@ -79,7 +79,7 @@ theorem expectation_sum (ρ : DensityOperator H) {ι : Type*} (s : Finset ι)
 
 omit [CompleteSpace H] [FiniteDimensional ℂ H] in
 /-- The expectation value of `1` is `1`. -/
-theorem expectation_one [FiniteDimensional ℂ H] (ρ : DensityOperator H) :
+theorem expectation_one (ρ : DensityOperator H) :
     ρ.expectation 1 = 1 := by
   simp [DensityOperator.expectation, ρ.tr_op]
 
