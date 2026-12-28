@@ -93,12 +93,7 @@ private theorem freeEnergy_antiperiodic (hJ : 0 < J) (hh : 0 ≤ h) {T : ℝ} :
           log (2 * cosh (isingDispersion J h ((2 * k + 1) * π / N) / (2 * T))) := by
   obtain ⟨b, hb, -⟩ := exists_fock_spectral_basis (N := N) hJ hh one_lt_two
   set e : Fin N → ℝ := fun k => isingDispersion J h ((2 * k + 1) * π / N) with he
-  have hmode : ∀ k, modeEnergy J h 1 N k = e k := fun k => by
-    have hq : closingMomentum 1 N k = (2 * k + 1) * π / N := by rw [closingMomentum, Nat.cast_one]
-    rw [modeEnergy, ite_eq_right, hq]
-    intro h1
-    refine cos_antiMomentum_ne_one k ?_
-    rw [antiMomentum_eq, ← Complex.exp_ofReal_mul_I_re, ← closingPhase, h1, Complex.one_re]
+  have hmode : ∀ k, modeEnergy J h 1 N k = e k := modeEnergy_one
   have hZ : Canonical.partitionFunction
         (isHermitian_fockHamiltonian (J := fun _ : Fin N => J) (h := fun _ => h) 1).eigenvalues
           T⁻¹ = ∏ k, 2 * cosh (e k / (2 * T)) := by

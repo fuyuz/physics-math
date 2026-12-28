@@ -86,7 +86,8 @@ theorem isingDispersion_zero (J h : ℝ) : isingDispersion J h 0 = 2 * |h - J| :
   ring
 
 omit [NeZero N] in
-private theorem modeEnergy_one (k : Fin N) :
+/-- The antiperiodic momenta `(2k+1)π/N` have the energy `ε`; none of them is zero. -/
+theorem modeEnergy_one (k : Fin N) :
     modeEnergy J h 1 N k = isingDispersion J h ((2 * k + 1) * π / N) := by
   have hq : closingMomentum 1 N k = (2 * k + 1) * π / N := by
     rw [closingMomentum, Nat.cast_one]
