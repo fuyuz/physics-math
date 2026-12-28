@@ -185,7 +185,7 @@ theorem isHarmonicOn_dipole (E : Space) {U : Set Space} (hU : (0 : Space) ∉ U)
     ← Finset.mul_sum]
   have hs := sum_sq_mul_rpow hx (-(5 / 2))
   rw [← Finset.sum_mul] at hs
-  have hE : ∑ i, E i * x i = E ⬝ᵥ x := rfl
+  have hE : ∑ i, E i * x i = E ⬝ᵥ x := by simp only [dotProduct]
   rw [hs, hE, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   push_cast
   ring
@@ -334,7 +334,7 @@ theorem isDielectricSphere_potential {a ε : ℝ} (ha : 0 < a) (hε : 0 < ε) (E
     ring
   · have hx0 := ne_zero_of_le_radius ha hx.ge
     have hsq : ∑ i, x i ^ 2 = a ^ 2 := by rw [← hx, radius_sq, radiusSq]
-    have hdot : E₀ ⬝ᵥ x = ∑ i, E₀ i * x i := rfl
+    have hdot : E₀ ⬝ᵥ x = ∑ i, E₀ i * x i := by simp only [dotProduct]
     simp only [fderiv_apply_eq_sum_partialDeriv, partialDeriv_potentialInside,
       partialDeriv_potentialOutside ε a E₀ hx0, (rpow_radiusSq_sphere ha hx).1,
       (rpow_radiusSq_sphere ha hx).2, hdot, Fin.sum_univ_three]

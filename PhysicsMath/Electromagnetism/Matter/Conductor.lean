@@ -103,9 +103,10 @@ theorem charge_relaxation {ε σ : ℝ} (hε : ε ≠ 0) {E H : Field} (hE : Con
     have h1 := (hρ (p t)).hasFDerivAt.comp_hasDerivAt t (hline t)
     have h2 := ((hasDerivAt_id t).const_mul (σ / ε)).exp
     refine (h1.mul h2).congr_deriv ?_
-    change partialDeriv 0 (spatialDiv (ε • E)) (p t) * Real.exp (σ / ε * t)
-      + spatialDiv (ε • E) (p t) * (Real.exp (σ / ε * t) * (σ / ε * 1)) = 0
-    rw [hcont]
+    have e : fderiv ℝ (spatialDiv (ε • E)) (p t) (Pi.single 0 1)
+        = -(σ / ε) * spatialDiv (ε • E) (p t) := by
+      rw [← hcont (p t), partialDeriv]
+    simp only [e, Function.comp_apply, id_eq]
     ring
   have hc := is_const_of_deriv_eq_zero (fun t => (hd t).differentiableAt) (fun t => (hd t).deriv)
     (x 0) 0
@@ -316,7 +317,7 @@ theorem eq_conductorWavenumber (hμ : 0 < μ) (hω : 0 < ω) (hσ : 0 < σ) {k :
   refine (sq_eq_sq_iff_eq_or_eq_neg.1 hk).resolve_right fun h => ?_
   have h' := waveNumberIm_pos (ε := ε) hμ hω hσ
   rw [h, neg_im] at him
-  change 0 < -waveNumberIm ε μ σ ω at him
+  simp only [conductorWavenumber] at him
   linarith
 
 /-- **The skin effect**: the amplitude decays as `exp(-z Im k)`, by a factor `e` over the skin
@@ -375,11 +376,11 @@ theorem averageFlux_eq (hω : ω ≠ 0) (k : ℂ) (E₀ H₀ : ℂ) (z : ℝ) :
   have hE : ∀ t : ℝ, waveE k ω E₀ ![t, 0, 0, z] 0
       = E₀ * exp (I * k * z) * exp (-(I * ω * t)) := fun t => by
     rw [← wave_at_depth]
-    rfl
+    simp [waveE, planeWave]
   have hH : ∀ t : ℝ, waveH k ω H₀ ![t, 0, 0, z] 1
       = H₀ * exp (I * k * z) * exp (-(I * ω * t)) := fun t => by
     rw [← wave_at_depth]
-    rfl
+    simp [waveH, planeWave]
   have h := timeAverage_re_mul_re hω (E₀ * exp (I * k * z)) (H₀ * exp (I * k * z))
   have hc : (E₀ * exp (I * k * z)) * conj (H₀ * exp (I * k * z))
       = (E₀ * conj H₀) * (Real.exp (-(2 * k.im * z)) : ℂ) := by
@@ -401,7 +402,7 @@ theorem averageHeat_eq (hω : ω ≠ 0) (σ : ℝ) (k : ℂ) (E₀ : ℂ) (z : �
     averageHeat σ k ω E₀ z = σ * ‖E₀‖ ^ 2 / 2 * Real.exp (-(2 * k.im * z)) := by
   have h := averageFlux_eq hω k E₀ E₀ z
   have hH : ∀ t : ℝ, waveH k ω E₀ ![t, 0, 0, z] 1 = waveE k ω E₀ ![t, 0, 0, z] 0 :=
-    fun t => rfl
+    fun t => by simp [waveH, waveE, planeWave]
   have hc : (E₀ * conj E₀).re = ‖E₀‖ ^ 2 := by
     rw [Complex.mul_conj, ofReal_re, Complex.normSq_eq_norm_sq]
   have e : averageHeat σ k ω E₀ z = σ * averageFlux k ω E₀ E₀ z := by

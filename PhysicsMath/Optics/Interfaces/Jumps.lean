@@ -200,7 +200,10 @@ theorem isWeakDivergenceEquation_iff {D₁ D₂ : VectorField V} {σ : FourVecto
       simp [divFlux]
     simp only [hx, surfacePoint]
   rw [e, h, forall_interface_iff]
-  simp only [fluxDivergence_divFlux]
-  rfl
+  have h3 : (3 : Fin 4) = Fin.succ (2 : Fin 3) := by decide
+  have hj : ∀ (D : VectorField V) (x : FourVector), divFlux D x 3 = D x 2 := fun D x => by
+    rw [h3]
+    simp only [divFlux, Fin.cons_succ]
+  simp only [fluxDivergence_divFlux, hj, surfacePoint]
 
 end PhysicsMath.Optics.Interfaces
