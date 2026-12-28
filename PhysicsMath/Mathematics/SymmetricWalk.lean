@@ -91,8 +91,8 @@ theorem iterate_walkStep_single (n : ℕ) (l : ℤ) :
         = ∑ k ∈ range (n + 1 + 1), ((n + 1).choose k : ℝ) * f k := by
       refine sum_congr rfl fun k _ => ?_
       rw [hf, mul_ite, mul_one_div, mul_zero]
-    rw [iterate_succ_apply', walkStep, ih, ih, hR, sum_choose_succ_mul (fun k _ => f k), ← sum_add_distrib,
-      ← sum_add_distrib, sum_div]
+    rw [iterate_succ_apply', walkStep, ih, ih, hR, sum_choose_succ_mul (fun k _ => f k),
+      ← sum_add_distrib, ← sum_add_distrib, sum_div]
     refine sum_congr rfl fun k _ => ?_
     have h3 : (2 * (k : ℤ) - n = l - 1) ↔ (2 * ((k + 1 : ℕ) : ℤ) - (n + 1 : ℕ) = l) := by
       push_cast
@@ -179,7 +179,8 @@ theorem entropy_le_entropy_walkStep {ν : ℤ → ℝ} (h : (support ν).Finite)
   linarith
 
 /-- The integral over the unit interval of a function glued from two compressed copies. -/
-theorem intervalIntegral_ite_halves {a b : ℝ → ℝ} (ha : IntervalIntegrable a MeasureTheory.volume 0 1)
+theorem intervalIntegral_ite_halves {a b : ℝ → ℝ}
+    (ha : IntervalIntegrable a MeasureTheory.volume 0 1)
     (hb : IntervalIntegrable b MeasureTheory.volume 0 1) :
     IntervalIntegrable (fun y => if y < 1 / 2 then a (2 * y) else b (2 * y - 1))
         MeasureTheory.volume 0 1

@@ -111,7 +111,9 @@ private theorem iterate_catMap_add_eigenvector {c : ℝ} {v : Fin 2 → ℝ}
     intro θ s
     have h : (catMatrix.map (Int.castRingHom ℝ)) *ᵥ (fun i => s * v i)
         = fun i => c * s * v i := by
-      have e : (fun i => s * v i) = s • v := rfl
+      have e : (fun i => s * v i) = s • v := by
+        funext i
+        rw [Pi.smul_apply, smul_eq_mul]
       rw [e, mulVec_smul, hv]
       funext i
       simp only [Pi.smul_apply, smul_eq_mul]

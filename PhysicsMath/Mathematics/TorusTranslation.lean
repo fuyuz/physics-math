@@ -36,8 +36,8 @@ theorem mFourier_apply_add (n : d → ℤ) (x y : UnitAddTorus d) :
 theorem mFourier_apply_coe (n : d → ℤ) (a : d → ℝ) :
     mFourier n (fun i => (a i : UnitAddCircle))
       = Complex.exp (2 * π * Complex.I * ∑ i, (n i : ℂ) * a i) := by
-  simp only [mFourier, ContinuousMap.coe_mk, AddCircle.fourier_coe_apply, Complex.ofReal_one, div_one,
-    Finset.mul_sum, Complex.exp_sum, mul_assoc]
+  simp only [mFourier, ContinuousMap.coe_mk, AddCircle.fourier_coe_apply, Complex.ofReal_one,
+    div_one, Finset.mul_sum, Complex.exp_sum, mul_assoc]
 
 /-- The torus has the total volume one. -/
 theorem volume_real_univ_unitAddTorus : volume.real (Set.univ : Set (UnitAddTorus d)) = 1 := by
@@ -170,7 +170,6 @@ theorem tendsto_average_torus_translation {ω : d → ℝ}
   rw [dist_eq_norm] at h1 ⊢
   have key : A f t - ∫ x, f x
       = (A f t - A g t) + (A g t - ∫ x, g x) - ((∫ x, f x) - ∫ x, g x) := by ring
-  change ‖A f t - ∫ x, f x‖ < ε
   rw [key]
   refine (norm_sub_le _ _).trans_lt ?_
   exact ((add_le_add (norm_add_le _ _) le_rfl).trans_lt (by linarith))
