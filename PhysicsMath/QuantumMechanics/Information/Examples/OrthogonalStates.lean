@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.QuantumMechanics.Foundations.BasisMeasurement
 public import PhysicsMath.QuantumMechanics.Information.HolevoBound
 
 /-!
@@ -14,7 +15,6 @@ attained.
 Information is measured with the natural logarithm (nats); one bit is `log 2`.
 
 ## Main definitions
-- `basisMeasurement b`: the projective measurement in the orthonormal basis `b`
 - `basisEnsemble b`: the states `|bᵢ⟩⟨bᵢ|`
 
 ## Main results
@@ -39,14 +39,6 @@ open Foundations MixedStates MixedStates.DensityOperator Channels Entropy
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDimensional ℂ H]
   [CompleteSpace H]
 variable {ι : Type*} [Fintype ι]
-
-/-- The projective measurement in the orthonormal basis `b`. -/
-noncomputable def basisMeasurement (b : OrthonormalBasis ι ℂ H) : ProjectiveMeasurement H ι where
-  proj i := rankOne ℂ (b i) (b i)
-  isStarProjection i := isStarProjection_rankOne_self (b.norm_eq_one i)
-  sum_proj := by
-    have h := sum_rankOne_apply b (1 : H →L[ℂ] H)
-    simpa only [one_apply_eq_self] using h
 
 /-- The pure states of the orthonormal basis `b`. -/
 noncomputable def basisEnsemble (b : OrthonormalBasis ι ℂ H) (i : ι) : DensityOperator H :=
@@ -73,7 +65,8 @@ omit [CompleteSpace H] [Nonempty ι] in
 /-- The state `bₓ` gives the outcome `x` with certainty. -/
 theorem prob_basisEnsemble [CompleteSpace H] [DecidableEq ι] (b : OrthonormalBasis ι ℂ H)
     (x y : ι) :
-    (basisMeasurement b).toEffects.prob (basisEnsemble b x) y = if x = y then 1 else 0 := by
+    (ProjectiveMeasurement.ofBasis b).toEffects.prob (basisEnsemble b x) y
+      = if x = y then 1 else 0 := by
   change (tr ((ofState _).op * rankOne ℂ (b y) (b y))).re = _
   rw [tr_ofState_mul, rankOne_apply, inner_smul_right, b.inner_eq_ite, b.inner_eq_ite]
   by_cases h : x = y
@@ -84,11 +77,12 @@ theorem prob_basisEnsemble [CompleteSpace H] [DecidableEq ι] (b : OrthonormalBa
 `I(X:Y) = log d` for equally probable letters. -/
 theorem classicalMutualInformation_basis (b : OrthonormalBasis ι ℂ H) :
     classicalMutualInformation
-        (jointDistribution (uniformLetters ι) (basisMeasurement b).toEffects (basisEnsemble b))
+        (jointDistribution (uniformLetters ι) (ProjectiveMeasurement.ofBasis b).toEffects
+          (basisEnsemble b))
       = log (Fintype.card ι) := by
   classical
-  set P := jointDistribution (uniformLetters ι) (basisMeasurement b).toEffects (basisEnsemble b)
-    with hPdef
+  set P := jointDistribution (uniformLetters ι) (ProjectiveMeasurement.ofBasis b).toEffects
+    (basisEnsemble b) with hPdef
   have hP : IsDistribution P :=
     isDistribution_jointDistribution _ isDistribution_uniformLetters _ _
   have hval : ∀ x y, P (x, y) = if x = y then uniformLetters ι x else 0 := fun x y => by
@@ -120,7 +114,7 @@ probable and measured in the same basis, give `I(X:Y) = n log 2`. -/
 theorem classicalMutualInformation_qubits (n : ℕ) :
     classicalMutualInformation
         (jointDistribution (uniformLetters (Fin n → Fin 2))
-          (basisMeasurement (EuclideanSpace.basisFun (Fin n → Fin 2) ℂ)).toEffects
+          (ProjectiveMeasurement.ofBasis (EuclideanSpace.basisFun (Fin n → Fin 2) ℂ)).toEffects
           (basisEnsemble (EuclideanSpace.basisFun (Fin n → Fin 2) ℂ)))
       = n * log 2 := by
   rw [classicalMutualInformation_basis, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin,

@@ -1,9 +1,11 @@
 module
 
+public import Mathlib.Analysis.Complex.RealDeriv
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import PhysicsMath.Mathematics.SqrtExpansion
 public import PhysicsMath.ParticlePhysics.FlavourMixing.Probability
+public import PhysicsMath.QuantumMechanics.Foundations.BasisMeasurement
 public import PhysicsMath.QuantumMechanics.Foundations.NormConservation
-public import PhysicsMath.QuantumMechanics.Information.Examples.OrthogonalStates
 
 /-!
 # Neutrino oscillations
@@ -42,7 +44,6 @@ open scoped ComplexConjugate InnerProductSpace
 namespace PhysicsMath.ParticlePhysics.FlavourMixing
 
 open PhysicsMath.Mathematics PhysicsMath.QuantumMechanics.Foundations
-  PhysicsMath.QuantumMechanics.Information
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {U : Matrix ι ι ℂ}
@@ -132,12 +133,10 @@ with the flavour `β` with the probability `|∑_i U*_αi U_βi e^{-i E_i t/ħ}|
 theorem born_eq_probability (h : IsSchrodingerEvolution ħ Ham ψ)
     (hE : ∀ i, (Ham : H →L[ℂ] H) (m i) = (E i : ℂ) • m i) (hU : U ∈ unitaryGroup ι ℂ) {α : ι}
     (h0 : ψ 0 = flavourState m U α) {t : ℝ} {χ : State H} (hχ : χ.vec = ψ t) {p : ι → ℝ}
-    (hp : IsBornDistribution (basisMeasurement (flavourBasis m hU)) χ p) (β : ι) :
+    (hp : IsBornDistribution (ProjectiveMeasurement.ofBasis (flavourBasis m hU)) χ p) (β : ι) :
     p β = probability U (fun i => E i * t / ħ) α β := by
-  rw [hp.born β, hχ]
-  change ‖InnerProductSpace.rankOne ℂ (flavourBasis m hU β) (flavourBasis m hU β) (ψ t)‖ ^ 2 = _
-  rw [InnerProductSpace.rankOne_apply, norm_smul, (flavourBasis m hU).norm_eq_one, mul_one,
-    flavourBasis_apply, inner_flavourState_evolution h hE h0, probability, normSq_eq_norm_sq]
+  rw [hp.born β, hχ, ProjectiveMeasurement.norm_sq_ofBasis_proj, flavourBasis_apply,
+    inner_flavourState_evolution h hE h0, probability, normSq_eq_norm_sq]
 
 omit [DecidableEq ι] [FiniteDimensional ℂ H] in
 /-- The Schrödinger equation has this solution: the hypotheses can be satisfied. -/

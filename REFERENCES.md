@@ -108,6 +108,15 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 |---|---|---|
 | P. A. M. Dirac, *The quantum theory of the electron*, [Proc. R. Soc. A 117, 610 (1928)](https://doi.org/10.1098/rspa.1928.0023) | The equation and its matrices: `ParticlePhysics/DiracEquation/` | bibliographic data only |
 | H. Weyl, *Elektron und Gravitation. I*, [Z. Phys. 56, 330 (1929)](https://doi.org/10.1007/BF01339504) | The equations for the two chiralities | bibliographic data only |
+| D. J. Gross, R. Jackiw, *Effect of anomalies on quasi-renormalizable theories*, [Phys. Rev. D 6, 477 (1972)](https://doi.org/10.1103/PhysRevD.6.477) | Why anomalies have to cancel: `ParticlePhysics/Anomalies/` | bibliographic data only |
+| C. Q. Geng, R. E. Marshak, *Uniqueness of quark and lepton representations in the standard model from the anomalies viewpoint*, [Phys. Rev. D 39, 693 (1989)](https://doi.org/10.1103/PhysRevD.39.693) | Hypercharges from the cancellation of anomalies | bibliographic data only |
+| J. A. Minahan, P. Ramond, R. C. Warner, *Comment on anomaly cancellation in the standard model*, [Phys. Rev. D 41, 715 (1990)](https://doi.org/10.1103/PhysRevD.41.715) | The same | bibliographic data only |
+| J. Goldstone, *Field theories with « superconductor » solutions*, [Nuovo Cimento 19, 154 (1961)](https://doi.org/10.1007/BF02812722) | Goldstone's theorem: `ParticlePhysics/Electroweak/` | bibliographic data only |
+| P. W. Higgs, *Broken symmetries and the masses of gauge bosons*, [Phys. Rev. Lett. 13, 508 (1964)](https://doi.org/10.1103/PhysRevLett.13.508) | Masses of gauge bosons | bibliographic data only |
+| S. Weinberg, *A model of leptons*, [Phys. Rev. Lett. 19, 1264 (1967)](https://doi.org/10.1103/PhysRevLett.19.1264) | The electroweak theory | bibliographic data only |
+| Z. Maki, M. Nakagawa, S. Sakata, *Remarks on the unified model of elementary particles*, [Prog. Theor. Phys. 28, 870 (1962)](https://doi.org/10.1143/PTP.28.870) | Mixing of neutrinos: `ParticlePhysics/FlavourMixing/` | bibliographic data only |
+| M. Kobayashi, T. Maskawa, *CP-violation in the renormalizable theory of weak interaction*, [Prog. Theor. Phys. 49, 652 (1973)](https://doi.org/10.1143/PTP.49.652) | CP violation needs three generations | bibliographic data only |
+| C. Jarlskog, *Commutator of the quark mass matrices in the standard electroweak model and a measure of maximal CP nonconservation*, [Phys. Rev. Lett. 55, 1039 (1985)](https://doi.org/10.1103/PhysRevLett.55.1039) | The invariant that measures CP violation | bibliographic data only |
 
 ### Gravitational waves
 

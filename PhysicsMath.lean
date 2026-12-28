@@ -253,6 +253,7 @@ public import PhysicsMath.GaugeTheory.YangMills.ThetaTerm
 public import PhysicsMath.GaugeTheory.YangMills.TraceForm
 public import PhysicsMath.Mathematics.AdjointComposition
 public import PhysicsMath.Mathematics.AlgebraicIntegrals
+public import PhysicsMath.Mathematics.AnomalyTraces
 public import PhysicsMath.Mathematics.Antiunitary
 public import PhysicsMath.Mathematics.ApproximateEigenvector
 public import PhysicsMath.Mathematics.BoseIntegrals
@@ -281,6 +282,7 @@ public import PhysicsMath.Mathematics.DrivenEquation
 public import PhysicsMath.Mathematics.DysonSeries
 public import PhysicsMath.Mathematics.EmpiricalMeasure
 public import PhysicsMath.Mathematics.EnergyEstimate
+public import PhysicsMath.Mathematics.ExponentialOrbit
 public import PhysicsMath.Mathematics.FermiIntegrals
 public import PhysicsMath.Mathematics.FermiMoments
 public import PhysicsMath.Mathematics.FermionModes
@@ -401,6 +403,7 @@ public import PhysicsMath.Mathematics.SphereMoments
 public import PhysicsMath.Mathematics.SphereThree
 public import PhysicsMath.Mathematics.SphericalWave
 public import PhysicsMath.Mathematics.SpinorCalculus
+public import PhysicsMath.Mathematics.SqrtExpansion
 public import PhysicsMath.Mathematics.SquareOfMin
 public import PhysicsMath.Mathematics.Stone
 public import PhysicsMath.Mathematics.SubsetProductSum
@@ -431,6 +434,14 @@ public import PhysicsMath.Optics.Interfaces.Postulates
 public import PhysicsMath.Optics.Interfaces.Refraction
 public import PhysicsMath.Optics.Interfaces.Vacuum
 public import PhysicsMath.Optics.Interfaces.Weak
+public import PhysicsMath.ParticlePhysics.Anomalies.Charge
+public import PhysicsMath.ParticlePhysics.Anomalies.Examples.Independence
+public import PhysicsMath.ParticlePhysics.Anomalies.Examples.StandardModel
+public import PhysicsMath.ParticlePhysics.Anomalies.Postulates
+public import PhysicsMath.ParticlePhysics.Anomalies.Representation
+public import PhysicsMath.ParticlePhysics.Anomalies.Solution
+public import PhysicsMath.ParticlePhysics.Anomalies.Symmetrized
+public import PhysicsMath.ParticlePhysics.Anomalies.Yukawa
 public import PhysicsMath.ParticlePhysics.DiracEquation.Algebra
 public import PhysicsMath.ParticlePhysics.DiracEquation.ChargeConjugation
 public import PhysicsMath.ParticlePhysics.DiracEquation.Chirality
@@ -445,6 +456,16 @@ public import PhysicsMath.ParticlePhysics.DiracEquation.PlaneWaves
 public import PhysicsMath.ParticlePhysics.DiracEquation.Postulates
 public import PhysicsMath.ParticlePhysics.DiracEquation.Representations
 public import PhysicsMath.ParticlePhysics.DiracEquation.StationaryAction
+public import PhysicsMath.ParticlePhysics.Electroweak.Doublet
+public import PhysicsMath.ParticlePhysics.Electroweak.Examples.ProcaAtRest
+public import PhysicsMath.ParticlePhysics.Electroweak.Goldstone
+public import PhysicsMath.ParticlePhysics.Electroweak.Masses
+public import PhysicsMath.ParticlePhysics.Electroweak.Postulates
+public import PhysicsMath.ParticlePhysics.Electroweak.Proca
+public import PhysicsMath.ParticlePhysics.FlavourMixing.CPViolation
+public import PhysicsMath.ParticlePhysics.FlavourMixing.KMMatrix
+public import PhysicsMath.ParticlePhysics.FlavourMixing.Oscillation
+public import PhysicsMath.ParticlePhysics.FlavourMixing.Probability
 public import PhysicsMath.QuantumMechanics.AngularMomentum.Addition
 public import PhysicsMath.QuantumMechanics.AngularMomentum.Basic
 public import PhysicsMath.QuantumMechanics.AngularMomentum.Examples.SpinHalf
@@ -485,6 +506,7 @@ public import PhysicsMath.QuantumMechanics.Entropy.Relative
 public import PhysicsMath.QuantumMechanics.Entropy.SecondLaw
 public import PhysicsMath.QuantumMechanics.Entropy.StrongSubadditivity
 public import PhysicsMath.QuantumMechanics.Foundations.Basic
+public import PhysicsMath.QuantumMechanics.Foundations.BasisMeasurement
 public import PhysicsMath.QuantumMechanics.Foundations.BornRule
 public import PhysicsMath.QuantumMechanics.Foundations.Ehrenfest
 public import PhysicsMath.QuantumMechanics.Foundations.Examples.SpinHalf
