@@ -4,7 +4,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-public import PhysicsMath.Elasticity.FromLattice.Lattice
+public import PhysicsMath.Elasticity.FromLattice.Convergence
 public import PhysicsMath.Mathematics.RiemannSum
 
 /-!

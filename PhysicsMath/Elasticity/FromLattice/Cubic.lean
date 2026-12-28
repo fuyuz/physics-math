@@ -23,7 +23,7 @@ Navier–Cauchy equation of `Elasticity/Linear/`.
 ## Main results
 - `elasticTensor_cubic`
 - `elasticOperator_cubic_isotropic`: the force per volume of Hooke's law with `lam = mu = κ`
-- `isContinuumSolution_of_solvesNavierCauchy`: the convergence theorems of `Lattice.lean` and
+- `isContinuumSolution_of_solvesNavierCauchy`: the convergence theorems of `Convergence.lean` and
   `EnergyLimit.lean` apply to periodic `C⁴` solutions of the Navier–Cauchy equation
 
 ## References
