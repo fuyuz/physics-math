@@ -521,14 +521,13 @@ theorem hasDerivAt_einstein_staticMetric (hy : Fin.tail y ∈ W) (a b : Fin 4) :
   refine (p.hasEntryDerivAt_einstein hmem a b).congr_deriv ?_
   have hric : linRicci p.background (secondDeriv p.toFun y)
       = (spatialLaplacian Φ (Fin.tail y) / c ^ 2) • 1 := linRicci_staticPerturbation hW hΦ hy
+  have hbg : p.background = Matrix.diagonal metricSign := by rw [hp]; rfl
   have hinv : p.background⁻¹ = Matrix.diagonal metricSign := by
     refine Matrix.inv_eq_right_inv ?_
-    change Matrix.diagonal metricSign * Matrix.diagonal metricSign = 1
-    rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+    rw [hbg, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
     congr 1
     funext a
     fin_cases a <;> norm_num [metricSign]
-  have hbg : p.background = Matrix.diagonal metricSign := by rw [hp]; rfl
   have hscalar : linScalar p.background (secondDeriv p.toFun y)
       = -2 * (spatialLaplacian Φ (Fin.tail y) / c ^ 2) := by
     rw [linScalar, hric, hinv, Matrix.mul_smul, Matrix.mul_one, Matrix.trace_smul,

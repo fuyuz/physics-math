@@ -93,8 +93,9 @@ theorem secondDeriv_planeWave (hA : A.IsSymm) (hf : ContDiff ℝ ∞ f) (x : Fin
     funext y
     rw [partialDeriv_profile h1]
     ring
-  change partialDeriv a (partialDeriv b fun y => f (k ⬝ᵥ y) * A c d) x = _
-  rw [h3, partialDeriv_profile h2]
+  have h4 : (fun y => (planeWave A hA k f hf).toFun y c d)
+      = fun y => f (k ⬝ᵥ y) * A c d := rfl
+  rw [secondDeriv_apply, h4, h3, partialDeriv_profile h2]
   simp only [waveTensor, Matrix.smul_apply, smul_eq_mul]
   ring
 
