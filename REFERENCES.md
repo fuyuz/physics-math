@@ -160,6 +160,12 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | T. Kato, *On the adiabatic theorem of quantum mechanics*, [J. Phys. Soc. Jpn. 5, 435 (1950)](https://doi.org/10.1143/JPSJ.5.435) | The proof with the reduced resolvent, for levels of any multiplicity | bibliographic data only |
 | M. V. Berry, *Quantal phase factors accompanying adiabatic changes*, [Proc. R. Soc. Lond. A 392, 45 (1984)](https://doi.org/10.1098/rspa.1984.0023) | Berry's phase, the spin in a rotating field | bibliographic data only |
 | B. Simon, *Holonomy, the quantum adiabatic theorem, and Berry's phase*, [Phys. Rev. Lett. 51, 2167 (1983)](https://doi.org/10.1103/PhysRevLett.51.2167) | Berry's phase as a property of the loop | bibliographic data only |
+| J. E. Avron, R. Seiler, L. G. Yaffe, *Adiabatic theorems and applications to the quantum Hall effect*, [Commun. Math. Phys. 110, 33 (1987)](https://doi.org/10.1007/BF01209015) | The adiabatic theorem for a group of levels: `QuantumMechanics/AdiabaticTheorem/Bands.lean` | bibliographic data only |
+| F. Wilczek, A. Zee, *Appearance of gauge structure in simple dynamical systems*, [Phys. Rev. Lett. 52, 2111 (1984)](https://doi.org/10.1103/PhysRevLett.52.2111) | Degenerate levels: `QuantumMechanics/AdiabaticTheorem/WilczekZee.lean` | bibliographic data only |
+| D. J. Thouless, *Quantization of particle transport*, [Phys. Rev. B 27, 6083 (1983)](https://doi.org/10.1103/PhysRevB.27.6083) | The quantized pump: `CondensedMatter/ChargePumps/` | bibliographic data only |
+| R. D. King-Smith, D. Vanderbilt, *Theory of polarization of crystalline solids*, [Phys. Rev. B 47, 1651 (1993)](https://doi.org/10.1103/PhysRevB.47.1651) | The transported charge as a change of the polarization | bibliographic data only |
+| J. Zak, *Berry's phase for energy bands in solids*, [Phys. Rev. Lett. 62, 2747 (1989)](https://doi.org/10.1103/PhysRevLett.62.2747) | The phase of a band behind the polarization | bibliographic data only |
+| M. J. Rice, E. J. Mele, *Elementary excitations of a linearly conjugated diatomic polymer*, [Phys. Rev. Lett. 49, 1455 (1982)](https://doi.org/10.1103/PhysRevLett.49.1455) | The model of the example `ChargePumps/Examples/RiceMele.lean` | bibliographic data only |
 
 ### Open quantum systems
 

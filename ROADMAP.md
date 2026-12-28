@@ -31,8 +31,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Heat conduction, second law in continuous media | done |
 | Finite-dimensional quantum mechanics | done |
 | Angular momentum, perturbation theory (finite dimension) | done |
-| Slowly changing Hamiltonians: adiabatic theorem, Berry's phase | done |
-| Berry's phase as a flux of the curvature, degenerate levels (Wilczek and Zee), errors of higher order, Thouless pump | later |
+| Slowly changing Hamiltonians: adiabatic theorem, Berry's phase as a flux of the curvature, degenerate levels (Wilczek and Zee) | done |
+| Slowly changing Hamiltonians: errors of higher order for smooth switching, transitions between levels (Landau and Zener), infinite-dimensional spaces | later |
 | Quantum harmonic oscillator | done |
 | Hydrogen atom: self-adjointness, stability, ground state, energy levels, virial theorem | done |
 | Hydrogen atom: completeness of the energy levels, continuous spectrum, Runge–Lenz vector | later |
@@ -116,7 +116,7 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | | general causal networks; trajectories for rates that depend on time; quantum jump processes | later |
 | Fluctuation theorems | Jarzynski, Crooks, Landauer, Maxwell's demon | done |
 | Quantum entropy | relative entropy, strong subadditivity, quantum Landauer principle | done |
-| Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; Chern numbers and the quantum Hall effect in two dimensions; then edge states in two dimensions, time-reversal symmetry | first two parts done |
+| Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; Chern numbers and the quantum Hall effect in two dimensions; Thouless's charge pump and the polarization; then edge states in two dimensions, time-reversal symmetry, pumps with interactions or disorder | first three parts done |
 | Disordered crystals | localization of electrons at strong disorder: fractional moments of the Green function, eigenfunctions, dynamics; Wegner's bound | done |
 | | extreme energies, one dimension at any disorder, the infinite lattice, statistics of the levels (Minami), unbounded potentials | later |
 | Many-body systems | Lieb–Robinson bounds, decay of correlations in gapped systems; then degenerate ground states, area laws | first part done |

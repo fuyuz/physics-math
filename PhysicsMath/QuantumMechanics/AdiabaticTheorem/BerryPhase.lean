@@ -32,9 +32,8 @@ energy `E` and the eigenvectors `n` describe the system (`IsGappedEigenvector`).
 - `berryPhase_comp`: it is independent of the parametrization
 - `IsGappedEigenvector.contDiff_energy`: the smoothness of `E` follows from that of `K` and `n`
 
-## Not covered
-Degenerate levels, where the phase is replaced by a unitary matrix (F. Wilczek, A. Zee), and the
-formula as a surface integral of the curvature.
+Degenerate levels, where the phase is replaced by a unitary matrix, are in `WilczekZee.lean`, the
+phase as the flux of a curvature in `BerryCurvature.lean`.
 
 ## References
 - M. V. Berry, *Quantal phase factors accompanying adiabatic changes*, Proc. R. Soc. Lond. A
