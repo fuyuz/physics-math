@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.Analysis.InnerProductSpace.Positive
 
 /-!
@@ -25,6 +26,7 @@ If `K`, `e` and `P` depend on a parameter, so does `S`, with the same smoothness
   `S P = P S = 0`
 - `IsGappedProjection.sub_mul_reducedResolvent`: `(K - e) S = S (K - e) = 1 - P`
 - `IsGappedProjection.norm_reducedResolvent_le`: `‖S‖ ≤ 1 / g`
+- `isGappedProjection_rankOne`: the hypotheses for a simple eigenvalue
 - `contDiff_reducedResolvent`: smooth dependence on a parameter
 - `IsGappedProjection.commutator_eq`: `[K, S D P - P D S] = D` if `D = D P + P D`
 
@@ -35,6 +37,7 @@ If `K`, `e` and `P` depend on a parameter, so does `S`, with the same smoothness
 @[expose] public section
 
 open scoped InnerProductSpace ContDiff
+open InnerProductSpace
 
 namespace PhysicsMath.Mathematics
 
@@ -204,6 +207,23 @@ theorem commutator_eq (h : IsGappedProjection K P e g) (hD : D = D * P + P * D) 
   abel
 
 end IsGappedProjection
+
+/-- The projection onto a simple eigenvalue: `u` is a unit eigenvector with the eigenvalue `e`, and
+the vectors orthogonal to `u` are eigenvectors with an eigenvalue `μ` at distance at least `g`. -/
+theorem isGappedProjection_rankOne {K : H →L[ℂ] H} (hK : IsSelfAdjoint K) {u : H} (hu : ‖u‖ = 1)
+    {e μ g : ℝ} (hKu : K u = (e : ℂ) • u) (hperp : ∀ x, ⟪u, x⟫_ℂ = 0 → K x = (μ : ℂ) • x)
+    (hg : 0 < g) (hgap : g ≤ |μ - e|) : IsGappedProjection K (rankOne ℂ u u) e g where
+  selfAdjoint := hK
+  proj := isStarProjection_rankOne_self hu
+  eigen := ContinuousLinearMap.ext fun x => by
+    rw [mul_apply_eq_comp, smul_apply, rankOne_apply, map_smul, hKu, smul_comm]
+  gap_pos := hg
+  gap x hx := by
+    rw [rankOne_apply, smul_eq_zero] at hx
+    have h0 : ⟪u, x⟫_ℂ = 0 := hx.resolve_right (norm_ne_zero_iff.mp (by rw [hu]; exact one_ne_zero))
+    rw [hperp x h0, ← sub_smul, norm_smul, ← Complex.ofReal_sub, Complex.norm_real,
+      Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_right hgap (norm_nonneg _)
 
 /-- **The reduced resolvent depends smoothly on a parameter.** -/
 theorem contDiff_reducedResolvent {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
