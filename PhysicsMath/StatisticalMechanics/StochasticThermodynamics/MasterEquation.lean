@@ -2,6 +2,8 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.ODE.ExistUnique
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import PhysicsMath.Mathematics.CooperativeSystem
 public import PhysicsMath.Mathematics.LinearODE
 public import PhysicsMath.StatisticalMechanics.Canonical.Basic
@@ -50,6 +52,44 @@ theorem masterRHS_sub (r : ι → ι → ℝ) (p q : ι → ℝ) (i : ι) :
     masterRHS r (fun k => p k - q k) i = masterRHS r p i - masterRHS r q i := by
   simp only [masterRHS, flux_sub, ← Finset.sum_sub_distrib]
   exact Finset.sum_congr rfl fun j _ => by ring
+
+/-- The right-hand side of the master equation as a continuous linear map of the distribution. -/
+noncomputable def masterOperator (r : ι → ι → ℝ) : (ι → ℝ) →L[ℝ] (ι → ℝ) :=
+  LinearMap.toContinuousLinearMap
+    { toFun := masterRHS r
+      map_add' := fun a b => by
+        funext i
+        simp only [Pi.add_apply, masterRHS, ← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        simp only [flux, Pi.add_apply]
+        split_ifs <;> ring
+      map_smul' := fun c a => by
+        funext i
+        simp only [RingHom.id_apply, Pi.smul_apply, smul_eq_mul, masterRHS, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        simp only [flux, Pi.smul_apply, smul_eq_mul]
+        split_ifs <;> ring }
+
+@[simp]
+theorem masterOperator_apply (r : ι → ι → ℝ) (p : ι → ℝ) : masterOperator r p = masterRHS r p :=
+  (rfl)
+
+/-- **A linear system `y' = K y + g(t)` with the matrix of the master equation has only one
+solution** for a given value at `0`, at all times. -/
+theorem eq_of_hasDerivAt_masterRHS_add {r : ι → ι → ℝ} {g y z : ℝ → ι → ℝ}
+    (hy : ∀ t i, HasDerivAt (fun u => y u i) (masterRHS r (y t) i + g t i) t)
+    (hz : ∀ t i, HasDerivAt (fun u => z u i) (masterRHS r (z t) i + g t i) t)
+    (h0 : y 0 = z 0) : y = z := by
+  have h : ∀ w : ℝ → ι → ℝ,
+      (∀ t i, HasDerivAt (fun u => w u i) (masterRHS r (w t) i + g t i) t) →
+      ∀ t, HasDerivAt w (masterOperator r (w t) + g t) t := fun w hw t =>
+    hasDerivAt_pi.mpr fun i => by simpa using hw t i
+  refine ODE_solution_unique_univ (v := fun t x => masterOperator r x + g t)
+    (s := fun _ => univ) (K := ‖masterOperator r‖₊) (t₀ := 0) (fun t => ?_)
+    (fun t => ⟨h y hy t, mem_univ _⟩) (fun t => ⟨h z hz t, mem_univ _⟩) h0
+  refine (LipschitzWith.of_dist_le_mul fun a b => ?_).lipschitzOnWith
+  rw [dist_add_right]
+  exact (masterOperator r).lipschitzWith.dist_le_mul a b
 
 /-- The matrix `K` of the master equation `p' i = ∑ j, K i j p j`. -/
 private def generator (r : ι → ι → ℝ) (i j : ι) : ℝ :=
