@@ -41,9 +41,16 @@ namespace PhysicsMath.FluidDynamics.Shocks
 
 /-- **The balance in integral form**: for `a < b` and `0 ≤ t₁ < t₂`, the content of `[a, b]`
 changes between `t₁` and `t₂` by the time integral of the current `j(u)` into the interval at `a`
-minus the current out of it at `b`. -/
-def IntegralBalance (j : ℝ → ℝ) (u : ℝ → ℝ → ℝ) : Prop :=
-  ∀ a b t₁ t₂ : ℝ, a < b → 0 ≤ t₁ → t₁ < t₂ →
+minus the current out of it at `b`. The density and the current have to be integrable, so that
+these integrals have a meaning. -/
+structure IntegralBalance (j : ℝ → ℝ) (u : ℝ → ℝ → ℝ) : Prop where
+  /-- Every interval has a finite content. -/
+  integrable_density : ∀ t, 0 ≤ t → ∀ a b, IntervalIntegrable (u t) volume a b
+  /-- In a finite time a finite amount passes every point. -/
+  integrable_current : ∀ x t₁ t₂, 0 ≤ t₁ → 0 ≤ t₂ →
+    IntervalIntegrable (fun t => j (u t x)) volume t₁ t₂
+  /-- The content changes by what flows in at `a` and out at `b`. -/
+  balance : ∀ a b t₁ t₂, a < b → 0 ≤ t₁ → t₁ < t₂ →
     (∫ x in a..b, u t₂ x) - ∫ x in a..b, u t₁ x = ∫ t in t₁..t₂, (j (u t a) - j (u t b))
 
 /-- **For a continuously differentiable density the integral form is equivalent to the
@@ -98,9 +105,12 @@ theorem integralBalance_iff {j : ℝ → ℝ} {u : ℝ → ℝ → ℝ} (hj : Co
   · intro h t x ht
     have hG0 : ∀ a b, a < b → G a b t = 0 := fun a b hab =>
       eq_zero_of_integral_eq_zero (hGc a b) fun s hs => by
-        rw [← key, h a b t s hab ht hs, sub_self]
+        rw [← key, h.balance a b t s hab ht hs, sub_self]
     exact eq_zero_of_integral_eq_zero (hgt t) fun b hb => hG0 x b hb
-  · intro h a b t₁ t₂ _ ht₁ ht
+  · intro h
+    refine ⟨fun t _ a b => (hslice t).intervalIntegrable a b, fun x t₁ t₂ _ _ =>
+      (hq.continuous.comp (Continuous.prodMk_left x)).intervalIntegrable t₁ t₂,
+      fun a b t₁ t₂ _ ht₁ ht => ?_⟩
     have hz : ∫ t in t₁..t₂, G a b t = 0 := by
       refine intervalIntegral.integral_zero_ae (ae_of_all _ fun t htm => ?_)
       rw [uIoc_of_le ht.le] at htm

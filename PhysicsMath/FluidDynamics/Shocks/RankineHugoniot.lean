@@ -56,6 +56,15 @@ private theorem intervalIntegrable_of_bounded {f : ℝ → ℝ} (hf : Measurable
     (h : ∀ x, ‖f x‖ ≤ C) (a b : ℝ) : IntervalIntegrable f volume a b :=
   (intervalIntegrable_const (c := C)).mono_fun' hf.aestronglyMeasurable (ae_of_all _ h)
 
+/-- A step between two values, as a function of the position of the step, is integrable. -/
+private theorem intervalIntegrable_ite {p : ℝ → Prop} [DecidablePred p]
+    (hp : MeasurableSet {x | p x}) (c d a b : ℝ) :
+    IntervalIntegrable (fun x => if p x then c else d) volume a b :=
+  intervalIntegrable_of_bounded (Measurable.ite hp measurable_const measurable_const)
+    (C := max ‖c‖ ‖d‖) (fun x => by
+      split_ifs
+      exacts [le_max_left _ _, le_max_right _ _]) a b
+
 /-- The content of `[a, b]` for a step at `p` is given by the position `p` cut off to `[a, b]`. -/
 private theorem integral_ite_lt {a b : ℝ} (hab : a ≤ b) (ul ur p : ℝ) :
     ∫ x in a..b, (if x < p then ul else ur)
@@ -64,10 +73,7 @@ private theorem integral_ite_lt {a b : ℝ} (hab : a ≤ b) (ul ur p : ℝ) :
   have ham : a ≤ m := le_max_left _ _
   have hmb : m ≤ b := max_le hab (min_le_left _ _)
   have hi : ∀ c d : ℝ, IntervalIntegrable (fun x => if x < p then ul else ur) volume c d :=
-    intervalIntegrable_of_bounded (Measurable.ite measurableSet_Iio measurable_const
-      measurable_const) (C := max ‖ul‖ ‖ur‖) fun x => by
-        split_ifs
-        exacts [le_max_left _ _, le_max_right _ _]
+    intervalIntegrable_ite measurableSet_Iio ul ur
   have h1 : ∫ x in a..m, (if x < p then ul else ur) = ∫ _ in a..m, ul := by
     refine intervalIntegral.integral_congr_ae ?_
     filter_upwards [Measure.ae_ne volume m] with x hx hxm
@@ -174,10 +180,14 @@ theorem integralBalance_shockStep_iff (j : ℝ → ℝ) (ul ur s : ℝ) :
       rw [intervalIntegral.integral_congr h1]
       simp
     have key := balance_shockStep j ul ur s (a := -1) (b := 1) (by norm_num) hτ0.le
-    rw [h (-1) 1 0 τ (by norm_num) le_rfl hτ0, sub_self, hI, eq_comm, mul_eq_zero,
+    rw [h.balance (-1) 1 0 τ (by norm_num) le_rfl hτ0, sub_self, hI, eq_comm, mul_eq_zero,
       sub_eq_zero] at key
     exact key.resolve_right hτ0.ne'
-  · intro h a b t₁ t₂ hab _ ht
+  · refine fun h => ⟨fun t _ => intervalIntegrable_ite measurableSet_Iio ul ur,
+      fun x t₁ t₂ _ _ => ?_, fun a b t₁ t₂ hab _ ht => ?_⟩
+    · simp only [shockStep, apply_ite j]
+      exact intervalIntegrable_ite (measurableSet_lt measurable_const
+        (measurable_const.mul measurable_id)) _ _ _ _
     rw [← sub_eq_zero, balance_shockStep j ul ur s hab ht.le, h, sub_self, zero_mul]
 
 /-! ### The fan -/
@@ -294,7 +304,22 @@ private theorem continuousOn_fanPrimitive_time (x : ℝ) :
 
 /-- **The fan satisfies the balance** for Burgers' current `u²/2`. -/
 theorem integralBalance_burgersFan : IntegralBalance (fun u => u ^ 2 / 2) burgersFan := by
-  intro a b t₁ t₂ _ ht₁ ht
+  have hdens : ∀ t, 0 ≤ t → ∀ a b, IntervalIntegrable (burgersFan t) volume a b :=
+    fun t ht0 => intervalIntegrable_of_bounded
+      (measurable_burgersFan.comp measurable_prodMk_left) (norm_burgersFan_le ht0)
+  have hflux : ∀ x t₁ t₂, 0 ≤ t₁ → 0 ≤ t₂ →
+      IntervalIntegrable (fun t => burgersFan t x ^ 2 / 2) volume t₁ t₂ := by
+    intro x t₁ t₂ ht₁ ht₂
+    refine (intervalIntegrable_const (c := (1 : ℝ))).mono_fun'
+      (((measurable_burgersFan.comp measurable_prodMk_right).pow_const 2).div_const
+        2).aestronglyMeasurable ((ae_restrict_iff' measurableSet_uIoc).2
+        (ae_of_all _ fun t htm => ?_))
+    have h := norm_burgersFan_le ((le_min ht₁ ht₂).trans htm.1.le) x
+    beta_reduce
+    rw [norm_div, norm_pow, Real.norm_ofNat]
+    have := pow_le_one₀ (n := 2) (norm_nonneg _) h
+    linarith
+  refine ⟨hdens, hflux, fun a b t₁ t₂ _ ht₁ ht => ?_⟩
   have ht₂ : 0 ≤ t₂ := ht₁.trans ht.le
   have hspace : ∀ t, 0 ≤ t → ∫ x in a..b, burgersFan t x
       = fanPrimitive t b - fanPrimitive t a := by
@@ -304,20 +329,7 @@ theorem integralBalance_burgersFan : IntegralBalance (fun u => u ^ 2 / 2) burger
       (fun x hx => ?_) ?_
     · simp only [Set.mem_sdiff, mem_insert_iff, mem_singleton_iff, not_or] at hx
       exact hasDerivAt_fanPrimitive_space ht0 hx.2.1 hx.2.2
-    · exact intervalIntegrable_of_bounded
-        (measurable_burgersFan.comp measurable_prodMk_left) (norm_burgersFan_le ht0) _ _
-  have hflux : ∀ x, IntervalIntegrable (fun t => burgersFan t x ^ 2 / 2) volume t₁ t₂ := by
-    intro x
-    refine (intervalIntegrable_const (c := (1 : ℝ))).mono_fun'
-      (((measurable_burgersFan.comp measurable_prodMk_right).pow_const 2).div_const
-        2).aestronglyMeasurable ((ae_restrict_iff' measurableSet_uIoc).2
-        (ae_of_all _ fun t htm => ?_))
-    rw [uIoc_of_le ht.le] at htm
-    have h := norm_burgersFan_le (ht₁.trans htm.1.le) x
-    beta_reduce
-    rw [norm_div, norm_pow, Real.norm_ofNat]
-    have := pow_le_one₀ (n := 2) (norm_nonneg _) h
-    linarith
+    · exact hdens t ht0 a b
   have htime : ∀ x, ∫ t in t₁..t₂, -(burgersFan t x ^ 2 / 2)
       = fanPrimitive t₂ x - fanPrimitive t₁ x := by
     intro x
@@ -325,12 +337,13 @@ theorem integralBalance_burgersFan : IntegralBalance (fun u => u ^ 2 / 2) burger
       (fun t => fanPrimitive t x) _ ht.le
       (s := {x}) (countable_singleton x)
       ((continuousOn_fanPrimitive_time x).mono fun t h => ht₁.trans h.1) (fun t h => ?_)
-      (hflux x).neg
+      (hflux x t₁ t₂ ht₁ ht₂).neg
     exact hasDerivAt_fanPrimitive_time (ht₁.trans_lt h.1.1) h.2
   have ha := htime a
   have hb := htime b
   rw [intervalIntegral.integral_neg] at ha hb
-  rw [hspace t₂ ht₂, hspace t₁ ht₁, intervalIntegral.integral_sub (hflux a) (hflux b)]
+  rw [hspace t₂ ht₂, hspace t₁ ht₁, intervalIntegral.integral_sub (hflux a t₁ t₂ ht₁ ht₂)
+    (hflux b t₁ t₂ ht₁ ht₂)]
   linarith
 
 /-! ### Two solutions, and the condition of Lax -/
