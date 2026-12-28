@@ -1,5 +1,18 @@
 module -- shake: keep-all -- deprecated_module: ignore
 
+public import PhysicsMath.Astrophysics.RelativisticStars.Buchdahl
+public import PhysicsMath.Astrophysics.RelativisticStars.Examples.ConstantDensity
+public import PhysicsMath.Astrophysics.RelativisticStars.FieldEquations
+public import PhysicsMath.Astrophysics.RelativisticStars.TOV
+public import PhysicsMath.Astrophysics.StellarStructure.Basic
+public import PhysicsMath.Astrophysics.StellarStructure.CentralPressure
+public import PhysicsMath.Astrophysics.StellarStructure.ElectronPressure
+public import PhysicsMath.Astrophysics.StellarStructure.Examples.PolytropeOne
+public import PhysicsMath.Astrophysics.StellarStructure.Hydrostatics
+public import PhysicsMath.Astrophysics.StellarStructure.LaneEmden
+public import PhysicsMath.Astrophysics.StellarStructure.MaximumMass
+public import PhysicsMath.Astrophysics.StellarStructure.Polytrope
+public import PhysicsMath.Astrophysics.StellarStructure.Virial
 public import PhysicsMath.ClassicalMechanics.Galilean.Examples.Independence
 public import PhysicsMath.ClassicalMechanics.Galilean.Examples.StationaryAction
 public import PhysicsMath.ClassicalMechanics.Galilean.FreeParticle
@@ -319,6 +332,7 @@ public import PhysicsMath.Mathematics.ChernIntegral
 public import PhysicsMath.Mathematics.ChernTwisted
 public import PhysicsMath.Mathematics.CliffordPairs
 public import PhysicsMath.Mathematics.ColourDecompositions
+public import PhysicsMath.Mathematics.CommutatorEquality
 public import PhysicsMath.Mathematics.CommutatorEquation
 public import PhysicsMath.Mathematics.CompactGroupHaar
 public import PhysicsMath.Mathematics.ComplexFields
@@ -327,6 +341,7 @@ public import PhysicsMath.Mathematics.CooperativeSource
 public import PhysicsMath.Mathematics.CooperativeSystem
 public import PhysicsMath.Mathematics.CoordinateLine
 public import PhysicsMath.Mathematics.CoulombSingularity
+public import PhysicsMath.Mathematics.CubicMean
 public import PhysicsMath.Mathematics.CurrentInequalities
 public import PhysicsMath.Mathematics.CurrentMaps
 public import PhysicsMath.Mathematics.CurveDerivatives
@@ -342,6 +357,7 @@ public import PhysicsMath.Mathematics.DysonSeries
 public import PhysicsMath.Mathematics.EmpiricalMeasure
 public import PhysicsMath.Mathematics.EnergyEstimate
 public import PhysicsMath.Mathematics.ExpExpansion
+public import PhysicsMath.Mathematics.ExponentialMoments
 public import PhysicsMath.Mathematics.ExponentialOrbit
 public import PhysicsMath.Mathematics.FermiIntegrals
 public import PhysicsMath.Mathematics.FermiMoments
@@ -354,9 +370,11 @@ public import PhysicsMath.Mathematics.FourPointInequality
 public import PhysicsMath.Mathematics.GaussianDecay
 public import PhysicsMath.Mathematics.GaussianMoment
 public import PhysicsMath.Mathematics.GaussianMomentsComplete
+public import PhysicsMath.Mathematics.GaussianMonomials
 public import PhysicsMath.Mathematics.GaussianProduct
 public import PhysicsMath.Mathematics.GaussianSchwartz
 public import PhysicsMath.Mathematics.GaussianSine
+public import PhysicsMath.Mathematics.GaussianWave
 public import PhysicsMath.Mathematics.GlobalFlow
 public import PhysicsMath.Mathematics.GriffithsInequalities
 public import PhysicsMath.Mathematics.HalfSpaceWeak
@@ -451,6 +469,7 @@ public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Perturbation
 public import PhysicsMath.Mathematics.QuadraticMeasures
 public import PhysicsMath.Mathematics.QuadraticRoots
 public import PhysicsMath.Mathematics.QuasiPeriodicEntire
+public import PhysicsMath.Mathematics.RadialDerivative
 public import PhysicsMath.Mathematics.RadialLaplacian
 public import PhysicsMath.Mathematics.Radius
 public import PhysicsMath.Mathematics.RadiusBounds
@@ -528,6 +547,18 @@ public import PhysicsMath.Optics.Interfaces.Postulates
 public import PhysicsMath.Optics.Interfaces.Refraction
 public import PhysicsMath.Optics.Interfaces.Vacuum
 public import PhysicsMath.Optics.Interfaces.Weak
+public import PhysicsMath.Optics.QuantumOptics.BeamSplitter
+public import PhysicsMath.Optics.QuantumOptics.ClassicalLight
+public import PhysicsMath.Optics.QuantumOptics.CoherentLight
+public import PhysicsMath.Optics.QuantumOptics.CoherentMotion
+public import PhysicsMath.Optics.QuantumOptics.CoherentStates
+public import PhysicsMath.Optics.QuantumOptics.Completeness
+public import PhysicsMath.Optics.QuantumOptics.JaynesCummings
+public import PhysicsMath.Optics.QuantumOptics.ManyPhotons
+public import PhysicsMath.Optics.QuantumOptics.PhotonStatistics
+public import PhysicsMath.Optics.QuantumOptics.RabiOscillations
+public import PhysicsMath.Optics.QuantumOptics.SqueezedStates
+public import PhysicsMath.Optics.QuantumOptics.StatePhotonStatistics
 public import PhysicsMath.ParticlePhysics.Anomalies.Charge
 public import PhysicsMath.ParticlePhysics.Anomalies.Examples.Independence
 public import PhysicsMath.ParticlePhysics.Anomalies.Examples.StandardModel
