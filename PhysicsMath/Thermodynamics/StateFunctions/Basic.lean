@@ -12,8 +12,9 @@ public import PhysicsMath.Mathematics.PlaneDerivatives
 The states of the system are the points of a set in `ℝ × ℝ`, in arbitrary coordinates, and every
 quantity (temperature, pressure, volume, ...) is a function of them. "The derivative of `f` with
 respect to `g` at constant `h`" then does not depend on the coordinates: it is the quotient
-`∂(f, h) / ∂(g, h)` of two Jacobian determinants. The partial derivatives with respect to the two coordinates are
-`Mathematics.fstDeriv` and `Mathematics.sndDeriv`. Pure analysis; no physical assumption is used.
+`∂(f, h) / ∂(g, h)` of two Jacobian determinants. The
+partial derivatives with respect to the two coordinates are `Mathematics.fstDeriv` and
+`Mathematics.sndDeriv`. Pure analysis; no physical assumption is used.
 
 ## Main definitions
 - `jacobian f g`: the Jacobian determinant `∂(f, g)`, the coefficient of `df ∧ dg`

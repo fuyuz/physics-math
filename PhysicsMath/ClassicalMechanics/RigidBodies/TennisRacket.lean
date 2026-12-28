@@ -37,6 +37,8 @@ open scoped InnerProductSpace Topology
 
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 
+open Mathematics
+
 open Kepler
 
 variable {I : Space →L[ℝ] Space} {J : Fin 3 → ℝ}
@@ -59,7 +61,7 @@ enough to the uniform rotation `w` about the axis `k` stays close to it. -/
 theorem stable_of_extremal_moment (hI : HasPrincipalMoments I J) (hJ : ∀ k, 0 < J k) (k : Fin 3)
     (hext : 0 < (J (k + 1) - J k) * (J (k + 2) - J k)) {w : ℝ} (hw : w ≠ 0) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∀ (s : Set ℝ) (Ω : ℝ → Space), IsOpen s → IsPreconnected s → IsFreeRotation I s Ω →
-      ∀ t₀ ∈ s, ‖Ω t₀ - w • unit k‖ < δ → ∀ t ∈ s, ‖Ω t - w • unit k‖ < ε := by
+      ∀ t₀ ∈ s, ‖Ω t₀ - w • unitVec k‖ < δ → ∀ t ∈ s, ‖Ω t - w • unitVec k‖ < ε := by
   set i := k + 1 with hi
   set j := k + 2 with hj
   have hik : i ≠ k := by
@@ -103,10 +105,10 @@ theorem stable_of_extremal_moment (hI : HasPrincipalMoments I J) (hJ : ∀ k, 0 
       (continuous_const.mul ((hcoord j).pow 2))
     exact ((((hTc.sub continuous_const).abs).div_const _).add
       (continuous_const.mul (hKc.div_const _))).add (hKc.div_const _)
-  have hg0 : g (w • unit k) = 0 := by
-    have h1 : (w • unit k : Space) k = w := by simp
-    have h2 : (w • unit k : Space) i = 0 := by simp [hik]
-    have h3 : (w • unit k : Space) j = 0 := by simp [hjk]
+  have hg0 : g (w • unitVec k) = 0 := by
+    have h1 : (w • unitVec k : Space) k = w := by simp
+    have h2 : (w • unitVec k : Space) i = 0 := by simp [hik]
+    have h3 : (w • unitVec k : Space) j = 0 := by simp [hjk]
     simp only [hg, hT, hK, h1, h2, h3]
     simp
   -- `g` bounds the distance from the uniform rotation
@@ -149,7 +151,7 @@ theorem stable_of_extremal_moment (hI : HasPrincipalMoments I J) (hJ : ∀ k, 0 
           rw [abs_div, abs_of_pos hJk]
           exact add_le_add le_rfl h4
       _ ≤ g a := le_add_of_nonneg_right hK0
-  have hnear : ∀ᶠ a in 𝓝 (w • unit k : Space), g a < η :=
+  have hnear : ∀ᶠ a in 𝓝 (w • unitVec k : Space), g a < η :=
     hgc.continuousAt.eventually_lt continuousAt_const (by rw [hg0]; exact hη0)
   obtain ⟨δ₁, hδ₁, hsub⟩ := Metric.eventually_nhds_iff.1 hnear
   refine ⟨min δ₁ |w|, lt_min hδ₁ (abs_pos.2 hw), fun s Ω hs hs' h t₀ h₀ hclose t ht => ?_⟩
@@ -190,7 +192,7 @@ theorem stable_of_extremal_moment (hI : HasPrincipalMoments I J) (hJ : ∀ k, 0 
   have hpos₀ : 0 < w * Ω t₀ k := by
     have h1 : |Ω t₀ k - w| < |w| := by
       refine lt_of_le_of_lt ?_ (hclose.trans_le (min_le_right _ _))
-      have := PiLp.norm_apply_le (Ω t₀ - w • unit k) k
+      have := PiLp.norm_apply_le (Ω t₀ - w • unitVec k) k
       simpa using this
     rcases lt_or_gt_of_ne hw with hneg | hposw
     · rw [abs_of_neg hneg, abs_lt] at h1
@@ -211,11 +213,11 @@ theorem stable_of_extremal_moment (hI : HasPrincipalMoments I J) (hJ : ∀ k, 0 
     refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
     rw [← sq_le_sq]
     nlinarith [sq_nonneg (Ω t k)]
-  have hnorm : ‖Ω t - w • unit k‖ ^ 2
+  have hnorm : ‖Ω t - w • unitVec k‖ ^ 2
       = (Ω t k - w) ^ 2 + (Ω t i ^ 2 + Ω t j ^ 2) := by
-    have h1 : (Ω t - w • unit k) k = Ω t k - w := by simp
-    have h2 : (Ω t - w • unit k) i = Ω t i := by simp [hik]
-    have h3 : (Ω t - w • unit k) j = Ω t j := by simp [hjk]
+    have h1 : (Ω t - w • unitVec k) k = Ω t k - w := by simp
+    have h2 : (Ω t - w • unitVec k) i = Ω t i := by simp [hik]
+    have h3 : (Ω t - w • unitVec k) j = Ω t j := by simp [hjk]
     rw [norm_sq_eq _ k, ← hi, ← hj, h1, h2, h3, add_assoc]
   have hgt := hsmall t ht
   have hg_nonneg : 0 ≤ g (Ω t) := (abs_nonneg _).trans (hbound (Ω t)).2
@@ -337,8 +339,8 @@ effect: for every `δ > 0` there is a free rotation that starts within `δ` of t
 `w` about the middle axis and later comes within `δ` of the rotation `-w`. -/
 theorem unstable_middle_axis (hI : HasPrincipalMoments I J) (h0 : 0 < J 0) (h01 : J 0 < J 1)
     (h12 : J 1 < J 2) {w : ℝ} (hw : w ≠ 0) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ Ω : ℝ → Space, IsFreeRotation I univ Ω ∧ ‖Ω 0 - w • unit 1‖ < δ
-      ∧ ∃ t, 0 < t ∧ ‖Ω t - (-w) • unit 1‖ < δ := by
+    ∃ Ω : ℝ → Space, IsFreeRotation I univ Ω ∧ ‖Ω 0 - w • unitVec 1‖ < δ
+      ∧ ∃ t, 0 < t ∧ ‖Ω t - (-w) • unitVec 1‖ < δ := by
   have h1 : 0 < J 1 := h0.trans h01
   have h2 : 0 < J 2 := h1.trans h12
   have d10 : 0 < J 1 - J 0 := sub_pos.2 h01

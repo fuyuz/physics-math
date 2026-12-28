@@ -49,6 +49,8 @@ open PhysicsMath.Mathematics
 
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 
+open Mathematics
+
 open Kepler
 
 /-- `Ω` and `Γ` solve the equations of the heavy top during the times `s`:
@@ -83,7 +85,7 @@ theorem weight_eq (B : Body ι) (g : ℝ) : weight B g = (B.totalMass * g) • c
 
 /-- The **direction of the vertical** `Γ = R⁻¹ e₃` in the body frame. -/
 noncomputable def vertical (R : ℝ → Space →L[ℝ] Space) (t : ℝ) : Space :=
-  adjoint (R t) (unit 2)
+  adjoint (R t) (unitVec 2)
 
 variable {B : Body ι} {R : ℝ → Space →L[ℝ] Space} {s : Set ℝ} {g : ℝ}
 
@@ -92,9 +94,9 @@ theorem hasDerivAt_vertical (hs : IsOpen s) (hR : ContDiffOn ℝ 2 R s)
     (hrot : ∀ r ∈ s, IsRotation (R r)) {t : ℝ} (ht : t ∈ s) :
     HasDerivAt (vertical R) (cross (vertical R t) (bodyAngularVelocity R t)) t := by
   have hRd := differentiableAt_of_contDiffOn hs hR ht
-  have h : HasDerivAt (vertical R) (adjoint (deriv R t) (unit 2)) t :=
+  have h : HasDerivAt (vertical R) (adjoint (deriv R t) (unitVec 2)) t :=
     ((adjointL.hasFDerivAt.comp_hasDerivAt t hRd.hasDerivAt).clm_apply
-      (hasDerivAt_const t (unit 2))).congr_deriv (by
+      (hasDerivAt_const t (unitVec 2))).congr_deriv (by
         simp only [Function.comp_apply, map_zero, add_zero]
         rfl)
   refine h.congr_deriv (ext_inner_right ℝ fun p => ?_)
@@ -103,7 +105,7 @@ theorem hasDerivAt_vertical (hs : IsOpen s) (hR : ContDiffOn ℝ 2 R s)
 
 /-- `Γ` is a unit vector. -/
 theorem norm_vertical {t : ℝ} (hR : IsRotation (R t)) : ‖vertical R t‖ = 1 := by
-  have h : ‖R t (adjoint (R t) (unit 2))‖ = 1 := by
+  have h : ‖R t (adjoint (R t) (unitVec 2))‖ = 1 := by
     rw [hR.apply_adjoint_apply]
     simp
   rwa [hR.norm_map] at h
@@ -119,12 +121,12 @@ theorem sum_cross_acceleration (hs : IsOpen s) (hR : ContDiffOn ℝ 2 R s)
 
 /-- The torque of the weight about the fixed point: `∑ x × (-m g e₃) = R (Γ × d)`. -/
 theorem sum_cross_weight {t : ℝ} (hR : IsRotation (R t)) :
-    ∑ i, cross (R t (B.pos i)) (-(B.mass i * g) • unit 2)
+    ∑ i, cross (R t (B.pos i)) (-(B.mass i * g) • unitVec 2)
       = R t (cross (vertical R t) (weight B g)) := by
   rw [hR.map_cross, vertical, hR.apply_adjoint_apply]
-  have h : ∀ i, cross (R t (B.pos i)) (-(B.mass i * g) • unit 2)
-      = cross (unit 2) (R t (g • B.mass i • B.pos i)) := fun i => by
-    rw [cross_anticomm (unit 2), map_smul, map_smul, cross_smul_left, cross_smul_left,
+  have h : ∀ i, cross (R t (B.pos i)) (-(B.mass i * g) • unitVec 2)
+      = cross (unitVec 2) (R t (g • B.mass i • B.pos i)) := fun i => by
+    rw [cross_anticomm (unitVec 2), map_smul, map_smul, cross_smul_left, cross_smul_left,
       cross_smul_right, smul_smul, neg_smul, mul_comm g]
   simp only [h, weight, Finset.smul_sum, map_sum, cross_sum_right]
 
@@ -140,7 +142,7 @@ theorem isHeavyTop_iff_newton (hs : IsOpen s) (hR : ContDiffOn ℝ 2 R s)
         ∧ (∀ t ∈ s, ∀ i j, cross (R t (B.pos i) - R t (B.pos j)) (f t i j) = 0)
         ∧ (∀ t ∈ s, ∑ i, cross (R t (B.pos i)) (S t i) = 0)
         ∧ ∀ t ∈ s, ∀ i, B.mass i • deriv (deriv fun r => R r (B.pos i)) t
-            = -(B.mass i * g) • unit 2 + S t i + ∑ j, f t i j := by
+            = -(B.mass i * g) • unitVec 2 + S t i + ∑ j, f t i j := by
   have hacc : ∀ t ∈ s, ∀ p : Space, deriv (deriv fun r => R r p) t = deriv (deriv R) t p := by
     intro t ht p
     have h : (deriv fun r => R r p) =ᶠ[nhds t] fun r => deriv R r p := by
@@ -152,14 +154,14 @@ theorem isHeavyTop_iff_newton (hs : IsOpen s) (hR : ContDiffOn ℝ 2 R s)
   constructor
   · intro h
     refine ⟨fun t i => B.mass i • deriv (deriv fun r => R r (B.pos i)) t
-      + (B.mass i * g) • unit 2, fun _ _ _ => 0, by simp, by simp, fun t ht => ?_,
+      + (B.mass i * g) • unitVec 2, fun _ _ _ => 0, by simp, by simp, fun t ht => ?_,
       fun t ht i => ?_⟩
     · obtain ⟨W, hWd, heq, -⟩ := h t ht
       rw [(hWd.unique (hW t ht) : W = deriv (bodyAngularVelocity R) t)] at heq
       have h1 : ∀ i, cross (R t (B.pos i))
-          (B.mass i • deriv (deriv fun r => R r (B.pos i)) t + (B.mass i * g) • unit 2)
+          (B.mass i • deriv (deriv fun r => R r (B.pos i)) t + (B.mass i * g) • unitVec 2)
           = B.mass i • cross (R t (B.pos i)) (deriv (deriv R) t (B.pos i))
-            - cross (R t (B.pos i)) (-(B.mass i * g) • unit 2) := fun i => by
+            - cross (R t (B.pos i)) (-(B.mass i * g) • unitVec 2) := fun i => by
         rw [hacc t ht, cross_add_right, cross_smul_right,
           cross_smul_right (-(B.mass i * g)), neg_smul, sub_neg_eq_add, cross_smul_right]
       simp only [h1, Finset.sum_sub_distrib]
@@ -195,9 +197,9 @@ theorem isHeavyTop_iff_newton (hs : IsOpen s) (hR : ContDiffOn ℝ 2 R s)
 
 /-- **The sleeping top**: the upright rotation `Ω = Ω₃ e₃`, `Γ = e₃` of a top whose centre of mass
 is on the third axis of the body, with `e₃` an axis of inertia. -/
-theorem isHeavyTop_sleeping {I : Space →L[ℝ] Space} {J : ℝ} (hI : I (unit 2) = J • unit 2)
+theorem isHeavyTop_sleeping {I : Space →L[ℝ] Space} {J : ℝ} (hI : I (unitVec 2) = J • unitVec 2)
     (lam W : ℝ) (s : Set ℝ) :
-    IsHeavyTop I (lam • unit 2) s (fun _ => W • unit 2) fun _ => unit 2 := by
+    IsHeavyTop I (lam • unitVec 2) s (fun _ => W • unitVec 2) fun _ => unitVec 2 := by
   intro t _
   refine ⟨0, hasDerivAt_const _ _, ?_, ?_⟩
   · simp only [map_zero, map_smul, hI, zero_add, cross_smul_left, cross_smul_right, cross_self,

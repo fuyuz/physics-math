@@ -40,6 +40,8 @@ open scoped InnerProductSpace Topology
 
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 
+open Mathematics
+
 open Kepler
 
 variable {I : Space →L[ℝ] Space} {J : Fin 3 → ℝ} {lam θ p W : ℝ} {s : Set ℝ} {Ω Γ : ℝ → Space}
@@ -65,7 +67,7 @@ theorem norm_steadyVertical (θ p W t : ℝ) : ‖steadyVertical θ p W t‖ = 1
 symmetric top exactly if `I₁ cos θ p² - I₃ Ω₃ p + λ = 0`. -/
 theorem isHeavyTop_steady_iff (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0)
     (hθ : sin θ ≠ 0) :
-    IsHeavyTop I (lam • unit 2) univ (steadyVelocity θ p W) (steadyVertical θ p W)
+    IsHeavyTop I (lam • unitVec 2) univ (steadyVelocity θ p W) (steadyVertical θ p W)
       ↔ J 0 * cos θ * p ^ 2 - J 2 * W * p + lam = 0 := by
   set q := W - p * cos θ with hq
   have hlin : ∀ t : ℝ, HasDerivAt (fun r => q * r) q t := fun t => by
@@ -98,7 +100,7 @@ theorem isHeavyTop_steady_iff (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0)
   have key : ∀ t : ℝ, I (WithLp.toLp 2
         ![p * (sin θ * (cos (q * t) * q)), p * (sin θ * (-sin (q * t) * q)), 0])
         + cross (steadyVelocity θ p W t) (I (steadyVelocity θ p W t))
-        - cross (steadyVertical θ p W t) (lam • unit 2)
+        - cross (steadyVertical θ p W t) (lam • unitVec 2)
       = (-(J 0 * cos θ * p ^ 2 - J 2 * W * p + lam) * sin θ) •
         WithLp.toLp 2 ![cos (q * t), -sin (q * t), 0] := by
     intro t
@@ -139,7 +141,7 @@ theorem isHeavyTop_steady_iff (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0)
 /-- Every motion of the symmetric top with constant nutation angle `θ` (`sin θ ≠ 0`), constant
 spin `Ω₃` and constant rate of precession `p` satisfies `I₁ cos θ p² - I₃ Ω₃ p + λ = 0`. The rate
 of precession is expressed by `Γ₁Ω₁ + Γ₂Ω₂ = p (1 - cos² θ)`, see `azimuth_rate`. -/
-theorem steady_condition_of_precession (h : IsHeavyTop I (lam • unit 2) s Ω Γ)
+theorem steady_condition_of_precession (h : IsHeavyTop I (lam • unitVec 2) s Ω Γ)
     (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0) (hs : IsOpen s) {t : ℝ} (ht : t ∈ s)
     (hθ : sin θ ≠ 0) (hΓ : ∀ r ∈ s, ‖Γ r‖ = 1) (hu : ∀ r ∈ s, Γ r 2 = cos θ)
     (hW : ∀ r ∈ s, Ω r 2 = W)

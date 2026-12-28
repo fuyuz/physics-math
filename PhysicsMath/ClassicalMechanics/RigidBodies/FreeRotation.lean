@@ -34,6 +34,8 @@ open PhysicsMath.Mathematics
 
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 
+open Mathematics
+
 open Kepler Lagrangian
 
 /-- `Ω` solves Euler's equations without torque, `I Ω̇ + Ω × I Ω = 0`, during the times `s`. -/
@@ -43,7 +45,7 @@ def IsFreeRotation (I : Space →L[ℝ] Space) (s : Set ℝ) (Ω : ℝ → Space
 /-- `I` is diagonal in the standard basis with the **principal moments of inertia** `J k`: the body
 coordinates are the principal axes. -/
 def HasPrincipalMoments (I : Space →L[ℝ] Space) (J : Fin 3 → ℝ) : Prop :=
-  ∀ k, I (unit k) = J k • unit k
+  ∀ k, I (unitVec k) = J k • unitVec k
 
 /-- **Without forces** the angular velocity in the body frame of a rigid body whose action is
 stationary solves Euler's equations without torque. -/
@@ -102,10 +104,10 @@ variable {I : Space →L[ℝ] Space} {J : Fin 3 → ℝ} {s : Set ℝ} {Ω : ℝ
 /-- In principal axes `I` multiplies each component by the principal moment. -/
 theorem HasPrincipalMoments.apply (h : HasPrincipalMoments I J) (a : Space) (k : Fin 3) :
     I a k = J k * a k := by
-  have ha : a = a 0 • unit 0 + a 1 • unit 1 + a 2 • unit 2 := by
+  have ha : a = a 0 • unitVec 0 + a 1 • unitVec 1 + a 2 • unitVec 2 := by
     ext i
     fin_cases i <;> simp
-  have hI : I a = a 0 • J 0 • unit 0 + a 1 • J 1 • unit 1 + a 2 • J 2 • unit 2 := by
+  have hI : I a = a 0 • J 0 • unitVec 0 + a 1 • J 1 • unitVec 1 + a 2 • J 2 • unitVec 2 := by
     conv_lhs => rw [ha]
     simp only [map_add, map_smul, h _]
   rw [hI]

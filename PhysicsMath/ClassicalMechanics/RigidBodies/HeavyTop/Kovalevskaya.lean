@@ -33,6 +33,8 @@ open PhysicsMath.Mathematics
 
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 
+open Mathematics
+
 open Kepler
 
 /-- **Kovalevskaya's integral**
@@ -43,14 +45,14 @@ noncomputable def kovalevskaya (k : ℝ) (a c : Space) : ℝ :=
 variable {I : Space →L[ℝ] Space} {J : Fin 3 → ℝ} {h : ℝ} {s : Set ℝ} {Ω Γ : ℝ → Space} {t₁ t₂ : ℝ}
 
 /-- **Conservation of Kovalevskaya's integral** for `I₁ = I₂ = 2 I₃` and `d = h e₁`. -/
-theorem IsHeavyTop.kovalevskaya_eq (ht : IsHeavyTop I (h • unit 0) s Ω Γ)
+theorem IsHeavyTop.kovalevskaya_eq (ht : IsHeavyTop I (h • unitVec 0) s Ω Γ)
     (hI : HasPrincipalMoments I J) (h0 : J 0 = 2 * J 2) (h1 : J 1 = 2 * J 2) (hJ : 0 < J 2)
     (hs : IsOpen s) (hs' : IsPreconnected s) (h₁ : t₁ ∈ s) (h₂ : t₂ ∈ s) :
     kovalevskaya (h / J 2) (Ω t₁) (Γ t₁) = kovalevskaya (h / J 2) (Ω t₂) (Γ t₂) := by
   refine eq_of_hasDerivAt_zero (f := fun t => kovalevskaya (h / J 2) (Ω t) (Γ t)) hs hs'
     (fun t hts => ?_) h₁ h₂
   obtain ⟨W, hW, heq, hΓ⟩ := ht t hts
-  have e : ∀ k : Fin 3, J k * W k + cross (Ω t) (I (Ω t)) k = cross (Γ t) (h • unit 0) k := by
+  have e : ∀ k : Fin 3, J k * W k + cross (Ω t) (I (Ω t)) k = cross (Γ t) (h • unitVec 0) k := by
     intro k
     have h := congrArg (fun y : Space => y k) heq
     simpa only [PiLp.add_apply, hI.apply] using h

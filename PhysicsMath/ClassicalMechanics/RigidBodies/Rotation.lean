@@ -7,6 +7,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Topology.Order.IntermediateValue
 public import PhysicsMath.ClassicalMechanics.Kepler.CentralForce
+public import PhysicsMath.Mathematics.CoordinateVectors
 
 /-!
 # Rotations of three-dimensional space
@@ -31,13 +32,10 @@ open scoped InnerProductSpace
 
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 
-open Kepler
+open Kepler Mathematics
 
 /-- Three-dimensional Euclidean space. -/
 abbrev Space : Type := EuclideanSpace ℝ (Fin 3)
-
-/-- The `k`-th vector of the standard orthonormal basis. -/
-noncomputable abbrev unit (k : Fin 3) : Space := EuclideanSpace.single k 1
 
 /-- The coordinates of a cross product. -/
 theorem cross_apply_zero (a b : Space) : cross a b 0 = a 1 * b 2 - a 2 * b 1 := by
@@ -188,7 +186,7 @@ end IsRotation
 
 /-- The vector `ω` of an operator `S`, such that `S a = ω × a` if `S` is antisymmetric. -/
 noncomputable def axial (S : Space →L[ℝ] Space) : Space :=
-  WithLp.toLp 2 ![S (unit 1) 2, S (unit 2) 0, S (unit 0) 1]
+  WithLp.toLp 2 ![S (unitVec 1) 2, S (unitVec 2) 0, S (unitVec 0) 1]
 
 /-- `axial` as a continuous linear map. -/
 noncomputable def axialL : (Space →L[ℝ] Space) →L[ℝ] Space :=
@@ -207,16 +205,16 @@ theorem axialL_apply (S : Space →L[ℝ] Space) : axialL S = axial S := rfl
 /-- **Every antisymmetric operator is a cross product**: `S a = (axial S) × a`. -/
 theorem cross_axial {S : Space →L[ℝ] Space} (hS : ∀ a b, ⟪S a, b⟫_ℝ = -⟪a, S b⟫_ℝ) (a : Space) :
     cross (axial S) a = S a := by
-  have h : ∀ i j : Fin 3, S (unit i) j = -S (unit j) i := by
+  have h : ∀ i j : Fin 3, S (unitVec i) j = -S (unitVec j) i := by
     intro i j
-    have h := hS (unit i) (unit j)
+    have h := hS (unitVec i) (unitVec j)
     rw [EuclideanSpace.inner_single_right, EuclideanSpace.inner_single_left] at h
     simpa using h
-  have hd : ∀ i : Fin 3, S (unit i) i = 0 := fun i => by linarith [h i i]
-  have ha : a = a 0 • unit 0 + a 1 • unit 1 + a 2 • unit 2 := by
+  have hd : ∀ i : Fin 3, S (unitVec i) i = 0 := fun i => by linarith [h i i]
+  have ha : a = a 0 • unitVec 0 + a 1 • unitVec 1 + a 2 • unitVec 2 := by
     ext i
     fin_cases i <;> simp
-  have hSa : S a = a 0 • S (unit 0) + a 1 • S (unit 1) + a 2 • S (unit 2) := by
+  have hSa : S a = a 0 • S (unitVec 0) + a 1 • S (unitVec 1) + a 2 • S (unitVec 2) := by
     conv_lhs => rw [ha]
     simp only [map_add, map_smul]
   rw [hSa]
@@ -234,9 +232,9 @@ theorem cross_axial {S : Space →L[ℝ] Space} (hS : ∀ a b, ⟪S a, b⟫_ℝ 
 
 /-- A vector is determined by the cross products with it. -/
 theorem eq_of_cross_eq {w w' : Space} (h : ∀ a, cross w a = cross w' a) : w = w' := by
-  have h0 := congrArg (fun y : Space => y 2) (h (unit 1))
-  have h1 := congrArg (fun y : Space => y 0) (h (unit 2))
-  have h2 := congrArg (fun y : Space => y 1) (h (unit 0))
+  have h0 := congrArg (fun y : Space => y 2) (h (unitVec 1))
+  have h1 := congrArg (fun y : Space => y 0) (h (unitVec 2))
+  have h2 := congrArg (fun y : Space => y 1) (h (unitVec 0))
   simp [cross_apply_zero, cross_apply_one, cross_apply_two] at h0 h1 h2
   ext i
   fin_cases i

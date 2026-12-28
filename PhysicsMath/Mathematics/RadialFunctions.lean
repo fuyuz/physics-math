@@ -8,6 +8,7 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 public import Mathlib.Topology.Algebra.MvPolynomial
 public import PhysicsMath.Mathematics.CoulombSingularity
+public import PhysicsMath.Mathematics.CoordinateVectors
 
 /-!
 # Radial functions and harmonic polynomials in `ℝ³`
@@ -34,13 +35,6 @@ namespace PhysicsMath.Mathematics
 
 /-- Three-dimensional Euclidean space. -/
 scoped notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
-
-/-- The unit vector of the `i`-th coordinate axis. -/
-noncomputable abbrev unitVec (i : Fin 3) : ℝ³ := EuclideanSpace.single i 1
-
-theorem norm_unitVec (i : Fin 3) : ‖unitVec i‖ = 1 := by
-  have h := (EuclideanSpace.basisFun (Fin 3) ℝ).orthonormal.1 i
-  rwa [EuclideanSpace.basisFun_apply] at h
 
 /-! ### Integrability of powers times an exponential -/
 
