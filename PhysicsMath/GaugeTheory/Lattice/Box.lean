@@ -106,14 +106,16 @@ theorem val_corner_right {i j : ℕ} (hj : (a ν : ℕ) + j ≤ L) :
   exact min_eq_left hj
 
 include hμν in
-private theorem shift_corner_left {i j : ℕ} (hi : (a μ : ℕ) + i < L) :
+/-- One step in the direction `μ` along the sides of a rectangle. -/
+theorem shift_corner_left {i j : ℕ} (hi : (a μ : ℕ) + i < L) :
     shift (corner a μ ν i j) μ = corner a μ ν (i + 1) j := by
   have h : clamp L (corner a μ ν i j μ + 1) = clamp L (a μ + (i + 1)) := by
     rw [val_corner_left a hμν hi.le, add_assoc]
   rw [shift, h, corner, corner, Function.update_comm hμν.symm, Function.update_idem,
     Function.update_comm hμν]
 
-private theorem shift_corner_right {i j : ℕ} (hj : (a ν : ℕ) + j < L) :
+/-- One step in the direction `ν`. -/
+theorem shift_corner_right {i j : ℕ} (hj : (a ν : ℕ) + j < L) :
     shift (corner a μ ν i j) ν = corner a μ ν i (j + 1) := by
   have h : clamp L (corner a μ ν i j ν + 1) = clamp L (a ν + (j + 1)) := by
     rw [val_corner_right a hj.le, add_assoc]

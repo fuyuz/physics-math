@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.Unique
 - `haarPi`: the product of copies of `haarProb`, one for every element of a finite set
 
 ## Main results
-- `haarProb` is invariant under left and right multiplication
+- `haarProb` is invariant under left and right multiplication and under inversion
 - `measurePreserving_leftRight`: `U ↦ a U b`, coordinate by coordinate, preserves `haarPi`
 - `integral_update`: one coordinate may be integrated out first
 - `integral_mul_of_dependsOn`: functions of disjoint sets of coordinates are independent
@@ -45,6 +45,15 @@ instance : IsMulRightInvariant (haarProb G) := by
     smul_apply, measure_univ, ENNReal.smul_def, smul_eq_mul, mul_one] at h1
   have hc : haarScalarFactor (map (· * g) (haarProb G)) (haarProb G) = 1 := by
     exact_mod_cast h1.symm
+  exact h.trans (by rw [hc, one_smul])
+
+instance : IsInvInvariant (haarProb G) := by
+  refine ⟨?_⟩
+  have h := isMulLeftInvariant_eq_smul (haarProb G).inv (haarProb G)
+  have h1 := congrArg (fun μ : Measure G => μ Set.univ) h
+  simp only [Measure.inv_apply, Set.inv_univ, smul_apply, measure_univ, ENNReal.smul_def, smul_eq_mul,
+    mul_one] at h1
+  have hc : haarScalarFactor (haarProb G).inv (haarProb G) = 1 := by exact_mod_cast h1.symm
   exact h.trans (by rw [hc, one_smul])
 
 /-- The product of Haar probability measures, one for every `i`. -/

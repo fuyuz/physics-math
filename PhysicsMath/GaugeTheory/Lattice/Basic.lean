@@ -149,6 +149,17 @@ theorem continuous_holonomy [TopologicalSpace G] [IsTopologicalGroup G]
   unfold stepValue
   split <;> fun_prop
 
+theorem holonomy_reversePath (U : E → G) (l : List (E × Bool)) :
+    holonomy U (reversePath l) = (holonomy U l)⁻¹ := by
+  induction l with
+  | nil => simp [reversePath]
+  | cons s l ih =>
+    have h : reversePath (s :: l) = reversePath l ++ [(s.1, !s.2)] := by simp [reversePath]
+    have hs : stepValue U (s.1, !s.2) = (stepValue U s)⁻¹ := by
+      rcases s with ⟨e, _ | _⟩ <;> simp [stepValue]
+    rw [h, holonomy_append, ih, holonomy_cons, holonomy_cons, holonomy_nil, mul_one, hs,
+      _root_.mul_inv_rev]
+
 /-- The gauge transformation `U_e ↦ g_x U_e g_y⁻¹`, for an edge `e` from `x` to `y`. -/
 def gauge (src tgt : E → V) (g : V → G) (U : E → G) (e : E) : G :=
   g (src e) * U e * (g (tgt e))⁻¹
