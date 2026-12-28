@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.BigOperators
+public import PhysicsMath.Mathematics.LetterCount
 public import PhysicsMath.Mathematics.SingletTensors
 
 /-!
@@ -16,7 +17,6 @@ antiquarks.
 ## Main definitions
 - `quarkCharge`, `isospin`, `hypercharge`, `strangeness`
 - `hadronSum σ q f`: the sum of the quantum number `q` over quarks and antiquarks
-- `letterCount a x`: how many constituents of the word `a` have the flavour `x`
 
 ## Main results
 - `hadronSum_charge`: **`Q = I₃ + Y/2`** for every hadron
@@ -79,28 +79,6 @@ theorem hadronSum_hypercharge (σ : ι → Bool) (f : ι → Fin 3) :
     hadronSum σ hypercharge f = baryonNumber σ + hadronSum σ strangeness f := by
   simp only [hadronSum, baryonNumber, hypercharge_eq, mul_add, Finset.sum_add_distrib,
     Int.cast_sum, Finset.sum_div, mul_one_div]
-
-/-! ### Contents of words of flavours -/
-
-/-- The number of constituents of the word `a` with the label `x`. -/
-def letterCount {α : Type*} [DecidableEq α] (a : ι → α) (x : α) : ℕ :=
-  (Finset.univ.filter fun i => a i = x).card
-
-theorem sum_letterCount {α : Type*} [Fintype α] [DecidableEq α] (a : ι → α) :
-    ∑ x, letterCount a x = Fintype.card ι :=
-  (Finset.card_eq_sum_card_fiberwise fun _ _ => Finset.mem_univ _).symm
-
-theorem letterCount_comp_perm {α : Type*} [DecidableEq α] (a : ι → α) (π : Equiv.Perm ι) :
-    letterCount (a ∘ π) = letterCount a := by
-  funext x
-  exact Finset.card_equiv π fun i => by simp
-
-theorem sum_comp_eq_sum_letterCount {α : Type*} [Fintype α] [DecidableEq α] (a : ι → α)
-    (q : α → ℝ) : ∑ i, q (a i) = ∑ x, letterCount a x * q x := by
-  rw [← Finset.sum_fiberwise Finset.univ a]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [letterCount, ← nsmul_eq_mul, ← Finset.sum_const]
-  exact Finset.sum_congr rfl fun i hi => by rw [(Finset.mem_filter.1 hi).2]
 
 /-- **The charge of a baryon** is the number of its up quarks minus one. -/
 theorem baryonCharge_eq (a : Fin 3 → Fin 3) :

@@ -48,12 +48,7 @@ theorem quarkMassOp_of_mem_flavourWeight (m : Fin 3 → ℂ) {c : Fin 3 → ℕ}
   funext a
   rw [quarkMassOp, Pi.smul_apply, smul_eq_mul]
   by_cases h : letterCount a = c
-  · have e : ∑ i, m (a i) = ∑ x, c x * m x := by
-      rw [← h, ← Finset.sum_fiberwise Finset.univ a]
-      refine Finset.sum_congr rfl fun x _ => ?_
-      rw [letterCount, ← nsmul_eq_mul, ← Finset.sum_const]
-      exact Finset.sum_congr rfl fun i hi => by rw [(Finset.mem_filter.1 hi).2]
-    rw [e]
+  · rw [sum_comp_eq_sum_letterCount, h]
   · rw [mem_flavourWeight.1 hT a h, mul_zero, mul_zero]
 
 /-- **The equal spacing rule.** Let `m_u = m_d` and let `T k` be a nonzero state of three quarks
