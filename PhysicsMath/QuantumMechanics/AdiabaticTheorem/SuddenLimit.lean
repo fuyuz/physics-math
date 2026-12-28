@@ -17,8 +17,7 @@ The von Neumann equation with a time-dependent Hamiltonian,
 - `norm_slowPropagator_apply_sub_le`: `‖U(T) ψ - ψ‖ ≤ (M T / ħ) ‖ψ‖` if `‖K s‖ ≤ M` for
   `0 ≤ s ≤ 1`
 
-## References
-- M. Born, V. Fock, *Beweis des Adiabatensatzes*, Z. Phys. **51**, 165 (1928)
+Both are the mean value inequality for the Schrödinger equation.
 -/
 
 @[expose] public section
