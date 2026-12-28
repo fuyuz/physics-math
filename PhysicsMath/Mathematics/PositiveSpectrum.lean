@@ -126,7 +126,6 @@ theorem isNonnegativeFrequency_inner_of_dense_span (G : UnitaryGroup H) {s : Set
       E.inner_integral_self (isBddMeasurable_phase _), charFun_apply_real,
       integral_map (by fun_prop) (by fun_prop)]
     refine integral_congr_ae (ae_of_all _ fun x => ?_)
-    change Complex.exp (t * ((-x : ℝ) : ℂ) * Complex.I) = phase t x
     rw [phase]
     push_cast
     ring_nf

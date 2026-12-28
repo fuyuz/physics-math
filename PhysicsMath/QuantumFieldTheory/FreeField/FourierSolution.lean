@@ -41,7 +41,8 @@ def waveCovector (m σ : ℝ) (ξ : Space d) : (ℝ × Space d) →L[ℝ] ℝ :=
     + (2 * π) • (innerSL ℝ ξ ∘L ContinuousLinearMap.snd ℝ ℝ (Space d))
 
 theorem waveCovector_apply (m σ : ℝ) (ξ : Space d) (p : ℝ × Space d) :
-    waveCovector m σ ξ p = σ * freq m ξ * p.1 + 2 * π * ⟪ξ, p.2⟫_ℝ := rfl
+    waveCovector m σ ξ p = σ * freq m ξ * p.1 + 2 * π * ⟪ξ, p.2⟫_ℝ := by
+  simp [waveCovector]
 
 /-- The amplitude `ĥ / ω`. -/
 def waveAmplitude (m : ℝ) (h : TestFunction d) (ξ : Space d) : ℂ :=
@@ -221,8 +222,8 @@ theorem solvesKleinGordon_kgSolution (hm : 0 < m) (h : TestFunction d) :
     linear_combination (-(Complex.exp (((waveCovector m σ ξ (t, x) : ℝ) : ℂ) * Complex.I)
       * (freq m ξ : ℂ) ^ 2 * waveAmplitude m h ξ)) * hσ'
   simp only [hd]
-  rw [key 1 abs_one, key (-1) (by rw [abs_neg, abs_one]), hu, ← map_sum, ← smul_eq_mul (m ^ 2), ← map_smul,
-    ← map_sub, Finset.sum_sub_distrib, smul_sub]
+  rw [key 1 abs_one, key (-1) (by rw [abs_neg, abs_one]), hu, ← map_sum, ← smul_eq_mul (m ^ 2),
+    ← map_smul, ← map_sub, Finset.sum_sub_distrib, smul_sub]
   congr 1
   abel
 

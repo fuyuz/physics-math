@@ -135,6 +135,10 @@ def kleinGordonTest (m : ℝ) (g : TestFunction d) : TestFunction d :=
     (hasCompactSupport_laplacian_test g).sub (g.hasCompactSupport.mul_left),
     Set.subset_univ _⟩
 
+theorem kleinGordonTest_apply (m : ℝ) (g : TestFunction d) (x : Space d) :
+    kleinGordonTest m g x = Δ (g : Space d → ℝ) x - m ^ 2 * g x := by
+  simp [kleinGordonTest]
+
 /-- `(Δg - m²g)^ = -ω² ĝ`. -/
 theorem testFourier_kleinGordonTest (g : TestFunction d) (ξ : Space d) :
     testFourier (kleinGordonTest m g) ξ = -((freq m ξ : ℂ) ^ 2) * testFourier g ξ := by
@@ -148,7 +152,7 @@ theorem testFourier_kleinGordonTest (g : TestFunction d) (ξ : Space d) :
       exact h3
     simp only [neg_smul, one_smul, neg_neg, _root_.sub_apply, _root_.smul_apply, smul_eq_mul, h2,
       toSchwartz_apply]
-    change (((Δ (g : Space d → ℝ) x - m ^ 2 * g x : ℝ)) : ℂ) = _
+    rw [kleinGordonTest_apply]
     push_cast
     ring
   have h4 : 𝓕 (toSchwartz (kleinGordonTest m g)) ξ

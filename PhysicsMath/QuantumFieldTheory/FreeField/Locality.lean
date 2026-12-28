@@ -133,8 +133,7 @@ theorem hasDerivAt_commutator (hm : 0 < m) (t : ℝ) (g h : TestFunction d) :
   have h5 := Complex.reCLM.hasFDerivAt.comp_hasDerivAt t h1
   simp only [Complex.reCLM_apply, Complex.ofReal_re] at h5
   refine h5.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s => ?_)
-  change _ = (∫ ξ, ((Real.sin (freq m ξ * (s - t)) / freq m ξ : ℝ) : ℂ) * pairing g h ξ).re
-  rw [← two_im_inner_oneParticle hm, Complex.ofReal_re]
+  rw [Function.comp_apply, ← two_im_inner_oneParticle hm, Complex.reCLM_apply, Complex.ofReal_re]
 
 /-- Every point of the support of `g` is spacelike to the whole support of `h`, at the times `t`
 and `s`. -/
