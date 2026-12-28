@@ -28,8 +28,7 @@ namespace PhysicsMath.Mathematics
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [StarRing A] [NormedStarGroup A]
   [StarModule ℝ A]
 
-/-- **A linear flow with a skew-adjoint generator stays unitary**: `V V⋆ = 1` for `t ≥ 0`. -/
-theorem mul_star_self_eq_one_of_hasDerivAt {G V : ℝ → A} (hG : Continuous G)
+private theorem mul_star_self_eq_one_of_nonneg {G V : ℝ → A} (hG : Continuous G)
     (hskew : ∀ t, star (G t) = -G t) (hV : ∀ t, HasDerivAt V (G t * V t) t) (h0 : V 0 = 1)
     {t : ℝ} (ht : 0 ≤ t) : V t * star (V t) = 1 := by
   set X : ℝ → A := fun s => V s * star (V s) - 1 with hX
@@ -53,6 +52,19 @@ theorem mul_star_self_eq_one_of_hasDerivAt {G V : ℝ → A} (hG : Continuous G)
     t (right_mem_Icc.mpr ht)
   rw [gronwallBound_ε0_δ0] at h
   exact sub_eq_zero.mp (norm_le_zero_iff.mp h)
+
+/-- **A linear flow with a skew-adjoint generator stays unitary**: `V V⋆ = 1` at all times. -/
+theorem mul_star_self_eq_one_of_hasDerivAt {G V : ℝ → A} (hG : Continuous G)
+    (hskew : ∀ t, star (G t) = -G t) (hV : ∀ t, HasDerivAt V (G t * V t) t) (h0 : V 0 = 1)
+    (t : ℝ) : V t * star (V t) = 1 := by
+  rcases le_total 0 t with ht | ht
+  · exact mul_star_self_eq_one_of_nonneg hG hskew hV h0 ht
+  · -- reverse the direction of time
+    have h := mul_star_self_eq_one_of_nonneg (G := fun s => -G (-s)) (V := fun s => V (-s))
+      (hG.comp continuous_neg).neg (fun s => by rw [star_neg, hskew])
+      (fun s => ((hV (-s)).scomp s (hasDerivAt_neg s)).congr_deriv (by
+        rw [neg_one_smul, neg_mul])) (by simpa using h0) (neg_nonneg.2 ht)
+    simpa using h
 
 /-- An operator with `V† V = 1` does not increase norms. -/
 theorem norm_le_one_of_star_mul_self {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
