@@ -24,7 +24,7 @@ Pure algebra; no physical assumption is used.
 
 ## Main results
 - `pairRotation_mem_unitary`
-- `mul_pairRotation`: the diagonalization
+- `mul_pairRotation`: the diagonalization; `mul_pairRotation_self`: `b` in the rotated basis
 - `pairRotation_mul_mode`, `pairRotation_mul_otherMode`: the transformation of the two modes
 -/
 
@@ -117,6 +117,24 @@ theorem mul_pairRotation {ξ E u : ℝ} {v Δ : ℂ} (h1' : (ξ : ℂ) * u + con
     | linear_combination h1'' | linear_combination -h1''
     | linear_combination h2' | linear_combination -h2'
     | linear_combination h2'' | linear_combination -h2''
+
+omit [StarModule ℂ A] in
+/-- The operator `b` in the rotated basis: `b U = U (u² b - v² b* + u v (b b* - b* b))`. -/
+theorem mul_pairRotation_self {u : ℝ} {v : ℂ} (h : u ^ 2 + Complex.normSq v = 1) :
+    b * pairRotation b u v = pairRotation b u v
+      * (((u : ℂ) ^ 2) • b - (v ^ 2) • star b + ((u : ℂ) * v) • (b * star b - star b * b)) := by
+  obtain ⟨hs, hbx, hsx, h1, h2, h3, h4⟩ := words hb hbsb
+  have h' : (u : ℂ) ^ 2 + v * conj v = 1 := by
+    rw [Complex.mul_conj]
+    exact_mod_cast h
+  simp only [pairRotation, mul_add, add_mul, mul_sub, sub_mul, one_mul, mul_one, smul_mul_assoc,
+    mul_smul_comm, smul_smul, mul_assoc, smul_add, smul_sub, hb, hs, hbx, hsx, h1, h2,
+    mul_zero, smul_zero, add_zero, zero_add, sub_zero]
+  match_scalars
+  · linear_combination -(u : ℂ) * h'
+  · linear_combination -v * h'
+  · ring
+  · ring
 
 end
 

@@ -186,21 +186,35 @@ theorem pairOp_commutator (j k : Fin n) :
 
 /-! ### The phase of the electrons -/
 
+/-- The number operator `c* c` of one state is diagonal in the occupation basis. -/
+theorem star_annihilate_mul_annihilate (m : Fin (n * 2)) :
+    star (annihilate m) * annihilate m
+      = (diagonal fun S => if m ∈ S then 1 else 0 : FockOp n) := by
+  refine Matrix.toLin'.injective (LinearMap.ext fun f => funext fun S => ?_)
+  rw [toLin'_apply', mulVecLin_apply, toLin'_apply', mulVecLin_apply, ← mulVec_mulVec,
+    star_eq_conjTranspose, conjTranspose_annihilate_mulVec, mulVec_diagonal]
+  split_ifs with h
+  · have h' : m ∉ flipSite m S := by simp [mem_flipSite, h]
+    have hs : jwSign m (flipSite m S) = jwSign m S := by
+      rw [jwSign_flipSite, ite_eq_right (lt_irrefl m), one_mul]
+    rw [annihilate_mulVec, ite_eq_right h', hs, flipSite_flipSite, ← mul_assoc, jwSign_mul_self]
+  · rw [zero_mul]
+
+/-- The number of electrons of the pair of states `k` in the basis state `S`. -/
+def pairNumber (S : Finset (Fin (n * 2))) (k : Fin n) : ℝ :=
+  (if mode k 0 ∈ S then 1 else 0) + (if mode k 1 ∈ S then 1 else 0)
+
+theorem occupation_eq_diagonal (k : Fin n) :
+    occupation k = diagonal fun S => (pairNumber S k : ℂ) := by
+  rw [occupation, upOp, downOp, star_annihilate_mul_annihilate, star_annihilate_mul_annihilate,
+    diagonal_add]
+  congr 1
+  funext S
+  simp only [pairNumber, ofReal_add, apply_ite ofReal, ofReal_one, ofReal_zero]
+
 /-- The number of particles is the number of occupied states of a basis state. -/
 theorem numberOp_eq_diagonal (n : ℕ) : numberOp n = diagonal fun S => (S.card : ℂ) := by
-  have hm : ∀ m : Fin (n * 2), star (annihilate m) * annihilate m
-      = (diagonal fun S => if m ∈ S then 1 else 0 : FockOp n) := by
-    intro m
-    refine Matrix.toLin'.injective (LinearMap.ext fun f => funext fun S => ?_)
-    rw [toLin'_apply', mulVecLin_apply, toLin'_apply', mulVecLin_apply, ← mulVec_mulVec, star_eq_conjTranspose,
-      conjTranspose_annihilate_mulVec, mulVec_diagonal]
-    split_ifs with h
-    · have h' : m ∉ flipSite m S := by simp [mem_flipSite, h]
-      have hs : jwSign m (flipSite m S) = jwSign m S := by
-        rw [jwSign_flipSite, ite_eq_right (lt_irrefl m), one_mul]
-      rw [annihilate_mulVec, ite_eq_right h', hs, flipSite_flipSite, ← mul_assoc,
-        jwSign_mul_self]
-    · rw [zero_mul]
+  have hm := star_annihilate_mul_annihilate (n := n)
   have hsum : numberOp n = ∑ m : Fin (n * 2), star (annihilate m) * annihilate m := by
     rw [sum_modes]
     rfl
