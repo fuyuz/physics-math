@@ -181,12 +181,18 @@ noncomputable def antiFiveRep : (specialUnitaryAlgebra 5).carrier →ₗ[ℝ] CM
   map_add' M N := by rw [Submodule.coe_add, transpose_add, neg_add]
   map_smul' c M := by rw [Submodule.coe_smul, transpose_smul, smul_neg, RingHom.id_apply]
 
+theorem antiFiveRep_apply (M : (specialUnitaryAlgebra 5).carrier) :
+    antiFiveRep M = -(M : CMatrix 5)ᵀ := rfl
+
 /-- The representation `10` on the antisymmetric part of `5 ⊗ 5`. -/
 noncomputable def tenRep :
     (specialUnitaryAlgebra 5).carrier →ₗ[ℝ] Matrix (OrderedPairs 5) (OrderedPairs 5) ℂ where
   toFun M := antisymmSquare (M : CMatrix 5)
   map_add' M N := by rw [Submodule.coe_add, antisymmSquare_add]
   map_smul' c M := by rw [Submodule.coe_smul, antisymmSquare_smul, RingHom.id_apply]
+
+theorem tenRep_apply (M : (specialUnitaryAlgebra 5).carrier) :
+    tenRep M = antisymmSquare (M : CMatrix 5) := rfl
 
 /-- The representation `5̄ ⊕ 10` of `su(5)`. -/
 noncomputable def su5Rep : (specialUnitaryAlgebra 5).carrier →ₗ[ℝ]
@@ -198,13 +204,11 @@ theorem su5Rep_commutator (M N P : (specialUnitaryAlgebra 5).carrier)
     (h : (P : CMatrix 5) = M * N - N * M) :
     su5Rep P = su5Rep M * su5Rep N - su5Rep N * su5Rep M := by
   have h1 : antiFiveRep P = antiFiveRep M * antiFiveRep N - antiFiveRep N * antiFiveRep M := by
-    change -(P : CMatrix 5)ᵀ = -(M : CMatrix 5)ᵀ * -(N : CMatrix 5)ᵀ
-      - -(N : CMatrix 5)ᵀ * -(M : CMatrix 5)ᵀ
+    simp only [antiFiveRep_apply]
     rw [h, transpose_sub, transpose_mul, transpose_mul, neg_mul_neg, neg_mul_neg, neg_sub]
   have h2 : tenRep P = tenRep M * tenRep N - tenRep N * tenRep M := by
-    change antisymmSquare (P : CMatrix 5) = _
+    simp only [tenRep_apply]
     rw [h, antisymmSquare_commutator]
-    rfl
   simp only [su5Rep, blockSum_apply, fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul,
     add_zero, zero_add, h1, h2]
   rw [sub_eq_add_neg (fromBlocks _ _ _ _), fromBlocks_neg, fromBlocks_add]
@@ -220,17 +224,14 @@ theorem isAnomalyFree_su5Rep : IsAnomalyFree su5Rep := by
   · have h5 : trace (antiFiveRep M ^ 3) = -trace ((M : CMatrix 5) ^ 3) :=
       trace_neg_transpose_pow_three _
     have h10 : trace (tenRep M ^ 3) = trace ((M : CMatrix 5) ^ 3) := by
-      change trace (antisymmSquare (M : CMatrix 5) ^ 3) = _
-      rw [trace_antisymmSquare_pow_three, htr]
+      rw [tenRep_apply, trace_antisymmSquare_pow_three, htr]
       push_cast
       ring
     rw [su5Rep, trace_blockSum_pow, h5, h10, neg_add_cancel]
   · have h5 : trace (antiFiveRep M) = 0 := by
-      change trace (-(M : CMatrix 5)ᵀ) = 0
-      rw [trace_neg, trace_transpose, htr, neg_zero]
+      rw [antiFiveRep_apply, trace_neg, trace_transpose, htr, neg_zero]
     have h10 : trace (tenRep M) = 0 := by
-      change trace (antisymmSquare (M : CMatrix 5)) = 0
-      rw [trace_antisymmSquare, htr, mul_zero]
+      rw [tenRep_apply, trace_antisymmSquare, htr, mul_zero]
     rw [su5Rep, trace_blockSum, h5, h10, add_zero]
 
 /-! ### One generation -/
@@ -295,14 +296,19 @@ theorem su5Rep_su5Embedding (X : GaugeLie 3) (x y : Generation 3) :
     rw [trace_fin_two] at h
     linear_combination h
   have h5 : ∀ i j, su5Rep (su5Embedding X) (.inl i) (.inl j)
-      = -(su5Embedding X : CMatrix 5) j i := fun _ _ => rfl
+      = -(su5Embedding X : CMatrix 5) j i := fun i j => by
+    simp only [su5Rep, blockSum_apply, fromBlocks_apply₁₁, antiFiveRep_apply, Matrix.neg_apply,
+      transpose_apply]
   have h10 : ∀ i j, su5Rep (su5Embedding X) (.inr i) (.inr j)
-      = antisymmSquare (su5Embedding X : CMatrix 5) i j := fun _ _ => rfl
-  have h0 : ∀ i j, su5Rep (su5Embedding X) (.inl i) (.inr j) = 0 := fun _ _ => rfl
-  have h0' : ∀ i j, su5Rep (su5Embedding X) (.inr i) (.inl j) = 0 := fun _ _ => rfl
+      = antisymmSquare (su5Embedding X : CMatrix 5) i j := fun i j => by
+    simp only [su5Rep, blockSum_apply, fromBlocks_apply₂₂, tenRep_apply]
+  have h0 : ∀ i j, su5Rep (su5Embedding X) (.inl i) (.inr j) = 0 := fun i j => by
+    simp only [su5Rep, blockSum_apply, fromBlocks_apply₁₂, Matrix.zero_apply]
+  have h0' : ∀ i j, su5Rep (su5Embedding X) (.inr i) (.inl j) = 0 := fun i j => by
+    simp only [su5Rep, blockSum_apply, fromBlocks_apply₂₁, Matrix.zero_apply]
   have hM := coe_su5Embedding X
   simp only at hM
-  change su5Rep (su5Embedding X) (generationMap x) (generationMap y) = _
+  rw [generationEquiv, Equiv.ofBijective_apply, Equiv.ofBijective_apply]
   rcases x with (⟨i, a⟩ | k) | (k | a | e) <;>
     rcases y with (⟨j, b⟩ | l) | (l | b | f) <;>
     simp only [generationMap, Sum.elim_inl, Sum.elim_inr, h5, h10, h0, h0',
@@ -412,12 +418,8 @@ noncomputable def hyperchargeGenerator : GaugeLie 3 := (0, 0, 1)
 /-- `Q = T₃ + Y` for the normalization in which the Higgs field has hypercharge `1/2`. -/
 theorem chargeGenerator_eq_add :
     chargeGenerator 3 (1 / 2) = isospinGenerator + hyperchargeGenerator := by
-  have h1 : (2 * (1 / 2 : ℝ))⁻¹ = 1 := by norm_num
-  refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · exact (add_zero 0).symm
-  · exact (add_zero _).symm
-  · change (2 * (1 / 2 : ℝ))⁻¹ = 0 + 1
-    rw [h1, zero_add]
+  refine Prod.ext ?_ (Prod.ext ?_ ?_) <;>
+    simp [chargeGenerator, isospinGenerator, hyperchargeGenerator]
 
 private theorem trace_weak_sq_isospin : trace (weak isospinGenerator ^ 2) = -(1 / 2) := by
   have hw : weak isospinGenerator = (I / 2) • pauliSigma 2 := rfl

@@ -270,7 +270,7 @@ theorem mixingProbability_zero_one (hM : M.IsHermitian)
   simp only [ofReal_neg, ofReal_one, neg_one_mul, ← sub_eq_add_neg] at h
   rw [mixingProbability, (mesonEvolution_eq hCPT h01 h10 hr ħ t).1, ← norm_sq_ratio h01 hr, ← h,
     ← normSq_mul]
-  rfl
+  simp only [cons_val_one, cons_val_fin_one]
 
 /-- **The transition `M̄ → M`**, with `|p/q|²`. -/
 theorem mixingProbability_one_zero (hM : M.IsHermitian)
@@ -288,7 +288,7 @@ theorem mixingProbability_one_zero (hM : M.IsHermitian)
   simp only [ofReal_neg, ofReal_one, neg_one_mul, ← sub_eq_add_neg] at h
   rw [mixingProbability, (mesonEvolution_eq hCPT h01 h10 hr ħ t).2, ← norm_sq_ratio h01 hr, ← h,
     ← map_inv₀, ← normSq_mul]
-  rfl
+  simp only [cons_val_zero]
 
 /-! ### CP violation in the mixing -/
 

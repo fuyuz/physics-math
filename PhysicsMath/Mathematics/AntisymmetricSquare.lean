@@ -95,7 +95,7 @@ private theorem antisymmSquare_eq (M : Matrix (Fin n) (Fin n) R) :
     antisymmSquare M = proj * (kron M * emb) := by
   ext x y
   rw [proj_mul, mul_emb]
-  rfl
+  simp only [antisymmSquare, of_apply, kron]
 
 private theorem emb_mul_antisymmSquare (M : Matrix (Fin n) (Fin n) R) :
     (emb * antisymmSquare M : Matrix _ (OrderedPairs n) R) = kron M * emb := by
@@ -118,7 +118,7 @@ private theorem emb_mul_antisymmSquare (M : Matrix (Fin n) (Fin n) R) :
         ((if a = x.1 then 1 else 0) - (if a = x.1.swap then 1 else 0)) * v x.1 := by
     simp only [Matrix.mul_apply, emb, of_apply, hw]
   rw [hsum]
-  change _ = v a
+  rw [← show v a = (kron M * emb : Matrix _ (OrderedPairs n) R) a y from congrFun hv a]
   rcases lt_trichotomy a.1 a.2 with h | h | h
   · rw [Finset.sum_eq_single ⟨a, h⟩]
     · rw [ite_eq_left rfl, ite_eq_right (swap_ne ⟨a, h⟩ ⟨a, h⟩), sub_zero, one_mul]

@@ -72,6 +72,11 @@ noncomputable def solarHamiltonian (Δ θ : ℝ) (A : ℝ → ℝ) (s : ℝ) :
     (show IsSelfAdjoint _ from isHermitian_matterHamiltonian _ _ _).map
       (toEuclideanCLM (n := Fin 2) (𝕜 := ℂ))⟩
 
+theorem coe_solarHamiltonian (Δ θ : ℝ) (A : ℝ → ℝ) (s : ℝ) :
+    (solarHamiltonian Δ θ A s : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2))
+      = toEuclideanCLM (𝕜 := ℂ) (matterHamiltonian (rotation θ) ![0, Δ] ![A s, 0]) :=
+  rfl
+
 /-- The probability that a neutrino produced as `ν_e` at `s = 0` is detected as `ν_e` at `s = 1`,
 after the time `T`. -/
 noncomputable def survivalProbability (ħ Δ θ : ℝ) (A : ℝ → ℝ) (T : ℝ) : ℝ :=
@@ -144,9 +149,7 @@ private theorem solarHamiltonian_apply (s : ℝ) :
     refine WithLp.ofLp_injective 2 (funext fun i => ?_)
     have e := congrFun (congrFun h i) j
     rw [mul_diagonal, Matrix.mul_apply] at e
-    change (toEuclideanCLM (𝕜 := ℂ) (matterHamiltonian (rotation θ) ![0, Δ] ![A s, 0])
-      (WithLp.toLp 2 fun i => rotation φ i j)).ofLp i = _
-    rw [ofLp_toEuclideanCLM, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
+    rw [coe_solarHamiltonian, ofLp_toEuclideanCLM, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
     exact e
   have h0 : lowerState φ = WithLp.toLp 2 fun i => rotation φ i 0 := by
     refine WithLp.ofLp_injective 2 (funext fun i => ?_)
@@ -168,8 +171,7 @@ private theorem contDiff_solarHamiltonian {n : WithTop ℕ∞} (hA : ContDiff �
       congr 2
       funext i
       fin_cases i <;> simp
-    change toEuclideanCLM (𝕜 := ℂ) (matterHamiltonian (rotation θ) ![0, Δ] ![A s, 0]) = _
-    rw [hm, map_add, map_smul]
+    rw [coe_solarHamiltonian, hm, map_add, map_smul]
     refine ContinuousLinearMap.ext fun v => ?_
     simp only [_root_.add_apply, _root_.smul_apply, Complex.coe_smul]
   simp only [e]
@@ -251,10 +253,7 @@ theorem born_eq_survivalProbability {ħ T : ℝ} {χ : State (EuclideanSpace ℂ
     (hp : IsBornDistribution (ProjectiveMeasurement.ofBasis (EuclideanSpace.basisFun (Fin 2) ℂ))
       χ p) :
     p 0 = survivalProbability ħ Δ θ A T := by
-  rw [hp.born, survivalProbability, ← hχ]
-  change ‖rankOne ℂ (EuclideanSpace.basisFun (Fin 2) ℂ 0) (EuclideanSpace.basisFun (Fin 2) ℂ 0)
-    χ.vec‖ ^ 2 = _
-  rw [rankOne_apply, norm_smul, (EuclideanSpace.basisFun (Fin 2) ℂ).norm_eq_one, mul_one,
+  rw [hp.born, survivalProbability, ← hχ, ProjectiveMeasurement.norm_sq_ofBasis_proj,
     EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_left, map_one, one_mul]
 
 /-! ### Parke's formula -/
@@ -468,7 +467,7 @@ theorem tendsto_norm_inner_upperState (Δ θ : ℝ) :
   rw [sub_neg_eq_add, one_add_one_eq_two, div_self two_ne_zero] at h
   refine h.congr fun a => ?_
   rw [EuclideanSpace.inner_single_left, map_one, one_mul]
-  change _ = ‖(Real.sin (matterAngle Δ θ a) : ℂ)‖ ^ 2
+  simp only [upperState, cons_val_zero]
   rw [norm_real, Real.norm_eq_abs, sq_abs, Real.sin_sq_eq_half_sub]
   ring
 
