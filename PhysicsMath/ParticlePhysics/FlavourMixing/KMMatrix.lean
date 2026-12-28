@@ -9,10 +9,8 @@ public import PhysicsMath.ParticlePhysics.FlavourMixing.CPViolation
 The mixing matrix of three generations in the standard parametrization: a rotation by `θ₁₂`, a
 rotation by `θ₁₃` with the phase `δ`, and a rotation by `θ₂₃`. Its Jarlskog invariant is
 `J = c₁₂ c₂₃ c₁₃² s₁₂ s₂₃ s₁₃ sin δ`, so there are unitary `3 × 3` matrices that cannot be made
-real: CP violation is possible with three generations.
-
-## What is not covered
-That every unitary `3 × 3` matrix is of this form up to the phases of the states.
+real: CP violation is possible with three generations. Every unitary `3 × 3` matrix is of this form
+up to the phases of the states (`StandardForm.lean`).
 
 ## References
 - M. Kobayashi, T. Maskawa, Prog. Theor. Phys. 49, 652 (1973)

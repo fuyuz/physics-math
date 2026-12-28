@@ -8,8 +8,8 @@ public import PhysicsMath.ParticlePhysics.FlavourMixing.Rephasing
 # The standard form of a unitary `3 × 3` matrix
 
 Every unitary `3 × 3` matrix is, up to the phases of the states, the matrix with three angles in
-`[0, π/2]` and one phase. Therefore three generations of quarks have exactly four parameters of
-mixing, and the Jarlskog invariant `J` vanishes exactly if the mixing matrix can be made real.
+`[0, π/2]` and one phase. So the mixing of three generations of quarks is described by at most four
+parameters, and the Jarlskog invariant `J` vanishes exactly if the mixing matrix can be made real.
 
 ## Physical assumptions
 None beyond the model: a unitary mixing matrix.

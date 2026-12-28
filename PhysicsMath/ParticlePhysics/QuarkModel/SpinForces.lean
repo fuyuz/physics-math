@@ -500,16 +500,23 @@ theorem mesonSpinOp_triplet (m₁ m₂ a : ℝ) {Φ : (Fin 2 → Fin 2) → ℂ}
   rw [mesonSpinOp, spinSpin_eq_swap (by decide), h, Pi.smul_apply, smul_eq_mul]
   ring
 
-/-- **`(K* - K)/(ρ - π) = m/m_s`**: the splittings of the mesons with and without a strange
-quark, from the eigenvalues of `mesonSpinOp_triplet` and `mesonSpinOp_singlet`. -/
-theorem vector_sub_pseudoscalar_ratio (mn ms : ℝ) {a : ℝ} (ha : a ≠ 0) :
-    ((mn + ms + 1 / 4 * a / (mn * ms)) - (mn + ms - 3 / 4 * a / (mn * ms)))
-        / ((mn + mn + 1 / 4 * a / (mn * mn)) - (mn + mn - 3 / 4 * a / (mn * mn)))
-      = mn / ms := by
-  have h : ∀ x y : ℝ, (x + y + 1 / 4 * a / (x * y)) - (x + y - 3 / 4 * a / (x * y))
+/-- **`(K* - K)/(ρ - π) = m/m_s`**: the splittings between the mesons with spin one (state `T`)
+and spin zero (state `P`), with a strange quark and without. -/
+theorem vector_sub_pseudoscalar_ratio (mn ms : ℝ) {a : ℝ} (ha : a ≠ 0)
+    {P T : (Fin 2 → Fin 2) → ℂ} (hP : ∀ s, P (s ∘ Equiv.swap 0 1) = -P s) (hP0 : P ≠ 0)
+    (hT : ∀ s, T (s ∘ Equiv.swap 0 1) = T s) (hT0 : T ≠ 0) {Kstar K ρ π : ℂ}
+    (hKs : mesonSpinOp mn ms a T = Kstar • T) (hK : mesonSpinOp mn ms a P = K • P)
+    (hρ : mesonSpinOp mn mn a T = ρ • T) (hπ : mesonSpinOp mn mn a P = π • P) :
+    (Kstar - K) / (ρ - π) = mn / ms := by
+  rw [smul_left_injective ℂ hT0 (hKs.symm.trans (mesonSpinOp_triplet mn ms a hT)),
+    smul_left_injective ℂ hP0 (hK.symm.trans (mesonSpinOp_singlet mn ms a hP)),
+    smul_left_injective ℂ hT0 (hρ.symm.trans (mesonSpinOp_triplet mn mn a hT)),
+    smul_left_injective ℂ hP0 (hπ.symm.trans (mesonSpinOp_singlet mn mn a hP))]
+  have h : ∀ x y : ℂ, (x + y + 1 / 4 * a / (x * y)) - (x + y - 3 / 4 * a / (x * y))
       = a / (x * y) := fun x y => by ring
+  have ha' : (a : ℂ) ≠ 0 := ofReal_ne_zero.2 ha
   rw [h, h]
-  rcases eq_or_ne mn 0 with hn | hn
+  rcases eq_or_ne (mn : ℂ) 0 with hn | hn
   · simp only [hn, zero_mul, div_zero, zero_div]
   field_simp
 
