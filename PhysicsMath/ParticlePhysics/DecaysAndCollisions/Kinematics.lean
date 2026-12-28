@@ -102,18 +102,6 @@ theorem spinSum_fourMomentum (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
   hu.spinSum_eq h hcard (by rw [minkowski_fourMomentum_self, hM])
     (fourMomentum_pos_or_eq_zero m p)
 
-omit [Fintype n] [DecidableEq n] in
-/-- A density that is measurable and bounded is integrable over the states below an energy, if
-the momentum is bounded there. -/
-theorem integrableOn_of_bounded {total density : Momentum → ℝ} (ht : ∀ p, ‖p‖ ≤ total p)
-    (hd : Measurable density) {C : ℝ} (hC : ∀ p, ‖density p‖ ≤ C) (E : ℝ) :
-    IntegrableOn density {p | total p ≤ E} := by
-  have hsub : {p | total p ≤ E} ⊆ closedBall (0 : Momentum) E := fun p hp =>
-    mem_closedBall_zero_iff.2 ((ht p).trans hp)
-  refine IntegrableOn.mono_set ?_ hsub
-  exact Measure.integrableOn_of_bounded measure_closedBall_lt_top.ne hd.aestronglyMeasurable
-    (ae_of_all _ hC)
-
 /-- **The rule for two particles**: if the states of total energy at most `E` form the ball of
 radius `R E`, and the integral of the density over a ball is that of the radial function `f`, then
 the rate is `4π R² f(R) R' / (F (2π)²)`. -/
@@ -125,9 +113,10 @@ theorem isGoldenRate_two_body {F E₀ R' C : ℝ} {total density : Momentum → 
       = 4 * π * ∫ s in (0 : ℝ)..r, s ^ 2 * f s) :
     IsGoldenRate 2 F E₀ total density
       (F⁻¹ * ((2 * π) ^ 2)⁻¹ * (4 * π * (R E₀ ^ 2 * f (R E₀) * R'))) := by
-  refine ⟨integrableOn_of_bounded ht hd hC, ?_⟩
+  refine ⟨integrableOn_sublevel_of_bounded ht hd hC, ?_⟩
+  rw [show 3 * 2 - 4 = 2 from rfl]
   refine ((hasDerivAt_integral_radius hf hR).const_mul
-    (F⁻¹ * ((2 * π) ^ (3 * 2 - 4))⁻¹)).congr_of_eventuallyEq ?_
+    (F⁻¹ * ((2 * π) ^ 2)⁻¹)).congr_of_eventuallyEq ?_
   have hpos : ∀ᶠ E in 𝓝 E₀, 0 < R E := hR.continuousAt.eventually_const_lt hR0
   filter_upwards [hstates, hpos] with E h1 h2
   rw [h1, hball _ h2.le]

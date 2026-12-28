@@ -55,6 +55,17 @@ theorem setIntegral_closedBall_norm (f : ℝ → ℝ) {R : ℝ} (hR : 0 ≤ R) :
   push_cast
   ring
 
+/-- A measurable and bounded function on `ℝ³` is integrable over the sublevel sets of a function
+that is at least `|p|`. -/
+theorem integrableOn_sublevel_of_bounded {total density : V → ℝ} (ht : ∀ p, ‖p‖ ≤ total p)
+    (hd : Measurable density) {C : ℝ} (hC : ∀ p, ‖density p‖ ≤ C) (E : ℝ) :
+    IntegrableOn density {p | total p ≤ E} := by
+  have hsub : {p | total p ≤ E} ⊆ closedBall (0 : V) E := fun p hp =>
+    mem_closedBall_zero_iff.2 ((ht p).trans hp)
+  refine IntegrableOn.mono_set ?_ hsub
+  exact Measure.integrableOn_of_bounded measure_closedBall_lt_top.ne hd.aestronglyMeasurable
+    (ae_of_all _ hC)
+
 /-- **The derivative of a radial integral over a ball of radius `R E`**: `4π R² f(R) R'`. -/
 theorem hasDerivAt_integral_radius {f R : ℝ → ℝ} (hf : Continuous fun r => r ^ 2 * f r)
     {E R' : ℝ} (hR : HasDerivAt R R' E) :
