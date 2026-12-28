@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Topology.Order.MonotoneConvergence
 public import PhysicsMath.GaugeTheory.Lattice.Box
+public import PhysicsMath.Mathematics.CompactMatrixGroups
 public import PhysicsMath.Mathematics.GriffithsInequalities
 
 /-!
@@ -41,15 +42,6 @@ Those of `Lattice/Basic.lean`.
 open Real MeasureTheory Matrix Finset Filter Topology PhysicsMath.Mathematics
 
 namespace PhysicsMath.GaugeTheory.Lattice
-
-/-- The group `ℤ₂` with its discrete σ-algebra is a Borel space. -/
-instance : BorelSpace ℤˣ := by
-  have : MeasurableSingletonClass ℤˣ :=
-    ⟨fun u => ⟨{(u : ℤ)}, MeasurableSet.singleton _, by
-      ext v
-      exact Units.val_inj⟩⟩
-  exact ⟨by rw [borel_eq_top_of_discrete]; exact (MeasurableSpace.ext fun s =>
-    ⟨fun _ => trivial, fun _ => (Set.toFinite s).measurableSet⟩)⟩
 
 /-- The representation of `ℤ₂` by the numbers `±1`. -/
 def signRep : ℤˣ →* unitaryGroup (Fin 1) ℂ where

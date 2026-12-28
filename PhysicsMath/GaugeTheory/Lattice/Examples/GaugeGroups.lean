@@ -1,12 +1,10 @@
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.MeasureTheory.Group.Circle
 public import Mathlib.RingTheory.RootsOfUnity.Complex
-public import Mathlib.Topology.Algebra.Star.Unitary
-public import Mathlib.Topology.Instances.Matrix
 public import PhysicsMath.GaugeTheory.Lattice.AreaLaw
 public import PhysicsMath.GaugeTheory.YangMills.GaugeGroups
+public import PhysicsMath.Mathematics.CompactMatrixGroups
 
 /-!
 # Confinement at strong coupling for `SU(n)` and `U(1)`
@@ -40,20 +38,8 @@ noncomputable instance : MeasurableSpace (specialUnitary n) := borel _
 
 instance : BorelSpace (specialUnitary n) := ⟨rfl⟩
 
-instance : SecondCountableTopology (Matrix (Fin n) (Fin n) ℂ) :=
-  inferInstanceAs (SecondCountableTopology (Fin n → Fin n → ℂ))
-
-instance : SecondCountableTopology (unitaryGroup (Fin n) ℂ) :=
-  Topology.IsEmbedding.subtypeVal.secondCountableTopology
-
 instance : SecondCountableTopology (specialUnitary n) :=
   Topology.IsEmbedding.subtypeVal.secondCountableTopology
-
-instance : CompactSpace (unitaryGroup (Fin n) ℂ) :=
-  isCompact_iff_compactSpace.mp Matrix.isCompact_unitary
-
-instance : IsTopologicalGroup (unitaryGroup (Fin n) ℂ) :=
-  inferInstanceAs (IsTopologicalGroup (unitary (Matrix (Fin n) (Fin n) ℂ)))
 
 instance : CompactSpace (specialUnitary n) := by
   have h : IsClosed (specialUnitary n : Set (unitaryGroup (Fin n) ℂ)) :=
