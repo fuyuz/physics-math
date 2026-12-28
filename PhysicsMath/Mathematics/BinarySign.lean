@@ -55,10 +55,6 @@ theorem star_binSign (x : ZMod 2) : star (binSign x) = binSign x := by
   rw [binSign_eq_ite]
   split_ifs <;> simp
 
-theorem binSign_ne_zero (x : ZMod 2) : binSign x ≠ 0 := by
-  rw [binSign_eq_ite]
-  split_ifs <;> norm_num
-
 theorem binSign_eq_one_iff (x : ZMod 2) : binSign x = 1 ↔ x = 0 := by
   rw [binSign_eq_ite]
   split_ifs with h
@@ -100,7 +96,8 @@ theorem sum_submodule_binSign (W : Submodule (ZMod 2) (n → ZMod 2)) [Fintype W
     rw [AddChar.eq_zero_iff]
     refine ⟨fun h g hg => (binSign_eq_one_iff _).1 (h ⟨g, hg⟩), fun h g => ?_⟩
     exact (binSign_eq_one_iff _).2 (h g g.2)
-  change ∑ g, binCharacter W s g = _
+  have happly : ∀ g : W, binSign (s ⬝ᵥ (g : n → ZMod 2)) = binCharacter W s g := fun _ => rfl
+  simp only [happly]
   rw [AddChar.sum_eq_ite]
   simp only [h]
 

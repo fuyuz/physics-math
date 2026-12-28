@@ -159,22 +159,26 @@ theorem xOp_mulVec_add_coboundary {ψ : (E → ZMod 2) → ℂ} {t : F → ZMod 
   rw [← xOp_mul, ← mulVec_mulVec, h.xOp_coboundary_mulVec, zero_dotProduct,
     AddChar.map_zero_eq_one, one_smul]
 
-/-- **Strings with the same ends** give the same state from every ground state exactly if they
-differ by a boundary. -/
-theorem forall_zOp_mulVec_eq_iff {b b' : E → ZMod 2} (hb : C.d1 *ᵥ b = C.d1 *ᵥ b') :
+/-- Two strings give the same state from every ground state exactly if they differ by a
+boundary; in particular they then have the same ends. -/
+theorem forall_zOp_mulVec_eq_iff (b b' : E → ZMod 2) :
     (∀ ψ, C.HasSyndrome ψ 0 0 → zOp b *ᵥ ψ = zOp b' *ᵥ ψ) ↔ b + b' ∈ C.boundaries := by
   constructor
   · intro h
+    have h1 : ∀ ψ, C.HasSyndrome ψ 0 0 → zOp (b + b') *ᵥ ψ = ψ := fun ψ hψ => by
+      rw [← zOp_mul, ← mulVec_mulVec, ← h ψ hψ, mulVec_mulVec, zOp_mul_self, one_mulVec]
+    have h0 := C.hasSyndrome_loopState (zero_vecMul C.d2)
+    have hc : C.d1 *ᵥ (b + b') = 0 := funext fun v => by
+      have h2 := (h0.zOp_mulVec C (b + b')).star v
+      rw [h1 _ h0, h0.star, Pi.zero_apply, AddChar.map_zero_eq_one, zero_add] at h2
+      exact (binSign_eq_one_iff _).1 (smul_left_injective ℂ (C.loopState_ne_zero 0) h2).symm
     by_contra hnb
-    have hc : C.d1 *ᵥ (b + b') = 0 := by rw [mulVec_add, hb, add_self_binary]
     refine C.groundProj_mul_zOp_ne_smul hc hnb 1 ?_
-    have h1 : zOp (b + b') * C.groundProj = C.groundProj := by
+    have h2 : zOp (b + b') * C.groundProj = C.groundProj := by
       refine ext_of_mulVec_single fun σ => ?_
-      have hg : C.HasSyndrome (C.groundProj *ᵥ Pi.single σ 1) 0 0 :=
-        C.hasSyndrome_sector_mulVec 0 0 _
-      rw [← mulVec_mulVec, ← zOp_mul, ← mulVec_mulVec, ← h _ hg, mulVec_mulVec, zOp_mul_self,
-        one_mulVec]
-    rw [one_smul, mul_assoc, h1, C.isStarProjection_groundProj.isIdempotentElem.eq]
+      rw [← mulVec_mulVec, h1 (C.groundProj *ᵥ Pi.single σ 1)
+        (C.hasSyndrome_sector_mulVec 0 0 _)]
+    rw [one_smul, mul_assoc, h2, C.isStarProjection_groundProj.isIdempotentElem.eq]
   · rintro ⟨f, hf⟩ ψ hψ
     rw [mulVecLin_apply] at hf
     have h : b = b' + C.d2 *ᵥ f := by

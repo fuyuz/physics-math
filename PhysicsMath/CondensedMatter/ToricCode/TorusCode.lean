@@ -18,6 +18,9 @@ None beyond the postulates of quantum mechanics.
 - `exists_cycle_decomposition`, `exists_cocycle_decomposition`: the loops around the two
   directions generate the homology and the cohomology
 - `torus_hasDistance`: the code distance is at least `min L₁ L₂`
+- `torus_groundProj_mul_mul_groundProj`, `torus_isCorrectable`: no local order parameter, and
+  error correction
+- `torus_basis_groundSpace`: the four ground states written out
 - `torus_exists_logical`: an operator of `min L₁ L₂` edges that is not a number on the ground
   space
 - `torus_exists_not_isCorrectable`: two errors of at most `(min L₁ L₂ + 1) / 2` edges that
@@ -41,9 +44,6 @@ open PhysicsMath.Mathematics PhysicsMath.QuantumMechanics.ManyBody
 variable {L₁ L₂ : ℕ} [NeZero L₁] [NeZero L₂]
 
 /-! ### Generators of homology and cohomology -/
-
-private theorem bit_eq_of_mul_one {x y : ZMod 2} (h : x * 1 + y * 0 = 0) : x = 0 := by
-  simpa using h
 
 /-- A boundary meets a closed dual loop in an even number of edges. -/
 private theorem dotProduct_eq_zero_of_mem_boundaries {V E F : Type*} [Fintype V] [Fintype E]
@@ -184,6 +184,60 @@ theorem torus_hasDistance : (torus L₁ L₂).HasDistance (min L₁ L₂) := by
     have h := dotProduct_eq_zero_of_mem_boundaries C ha hc
     rwa [dotProduct_add, dotProduct_add, dotProduct_smul, dotProduct_smul, hx, hy, smul_zero,
       smul_zero, add_zero, add_zero] at h
+
+/-- No operator of fewer than `min L₁ L₂` edges distinguishes the ground states. -/
+theorem torus_groundProj_mul_mul_groundProj {S : Finset (TorusEdge L₁ L₂)}
+    (hS : #S < min L₁ L₂) {O : QubitOp (TorusEdge L₁ L₂)} (hO : IsSupportedOn S O) :
+    ∃ c : ℂ, (torus L₁ L₂).groundProj * O * (torus L₁ L₂).groundProj
+      = c • (torus L₁ L₂).groundProj :=
+  (torus L₁ L₂).groundProj_mul_mul_groundProj (torus_hasDistance S hS) hO
+
+/-- Noise whose errors act on fewer than `min L₁ L₂ / 2` edges each can be undone on the ground
+space. -/
+theorem torus_isCorrectable {ι : Type*} [Fintype ι] (K : ι → QubitOp (TorusEdge L₁ L₂))
+    (S : ι → Finset (TorusEdge L₁ L₂)) (hK : ∀ i, IsSupportedOn (S i) (K i))
+    (hS : ∀ i, 2 * #(S i) < min L₁ L₂)
+    (htr : (torus L₁ L₂).groundProj * (∑ i, (K i)ᴴ * K i) * (torus L₁ L₂).groundProj
+      = (torus L₁ L₂).groundProj) :
+    IsCorrectable (Complex2.toHilbert (torus L₁ L₂).groundProj)
+      fun i => Complex2.toHilbert (K i) :=
+  (torus L₁ L₂).isCorrectable_of_hasDistance torus_hasDistance K S hK hS htr
+
+/-! ### The four ground states -/
+
+/-- **The four ground states**: the loop states of the empty set, of the two loops around the
+torus on the dual lattice, and of their sum, form a basis of the ground space. -/
+theorem torus_basis_groundSpace :
+    ∃ b : Module.Basis (ZMod 2 × ZMod 2) ℂ (torus L₁ L₂).groundSpace,
+      ∀ c, (b c : (TorusEdge L₁ L₂ → ZMod 2) → ℂ)
+        = (torus L₁ L₂).loopState (c.1 • dualLoopX 0 + c.2 • dualLoopY 0) := by
+  set C := torus L₁ L₂ with hC
+  have hmem : ∀ c : ZMod 2 × ZMod 2,
+      c.1 • dualLoopX 0 + c.2 • dualLoopY 0 ∈ C.dual.cycles := fun c =>
+    add_mem (C.dual.cycles.smul_mem _ (C.mem_dual_cycles_iff.2 (dualLoopX_vecMul_d2 0)))
+      (C.dual.cycles.smul_mem _ (C.mem_dual_cycles_iff.2 (dualLoopY_vecMul_d2 0)))
+  let e : ZMod 2 × ZMod 2 → C.dual.Homology := fun c => Submodule.Quotient.mk ⟨_, hmem c⟩
+  have hsurj : Function.Surjective e := by
+    intro h
+    obtain ⟨⟨a, ha⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ h
+    obtain ⟨c₁, c₂, hc⟩ := exists_cocycle_decomposition (C.mem_dual_cycles_iff.1 ha)
+    refine ⟨(c₁, c₂), (Submodule.Quotient.eq _).2 ?_⟩
+    rw [Submodule.mem_comap, map_sub, Submodule.subtype_apply, Submodule.subtype_apply,
+      sub_binary, C.dual_boundaries, add_comm]
+    exact hc
+  have : Finite C.dual.Homology := Quotient.finite _
+  have hbij : Function.Bijective e := by
+    refine (Nat.bijective_iff_surjective_and_card e).2 ⟨hsurj, ?_⟩
+    rw [C.natCard_homology_dual, torus_natCard_homology, Nat.card_prod, Nat.card_zmod]
+  obtain ⟨b, hb⟩ := C.basis_groundSpace
+  refine ⟨b.reindex (Equiv.ofBijective e hbij).symm, fun c => ?_⟩
+  rw [Module.Basis.reindex_apply, Equiv.symm_symm, Equiv.ofBijective_apply, hb,
+    C.loopState_eq_iff]
+  have hout : (Submodule.Quotient.mk (e c).out : C.dual.Homology) = e c := Quotient.out_eq _
+  have h := (Submodule.Quotient.eq _).1 hout
+  rw [Submodule.mem_comap, map_sub, Submodule.subtype_apply, Submodule.subtype_apply,
+    sub_binary] at h
+  exact C.dual_boundaries ▸ h
 
 /-! ### Sharpness -/
 

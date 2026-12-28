@@ -441,7 +441,8 @@ private theorem mem_of_step {n : ℕ} [NeZero n] {M : Type*} [AddCommGroup M] [M
 
 theorem dualLoopX_add_mem (k : ZMod L₁) :
     dualLoopX k + dualLoopX 0 ∈ (torus L₁ L₂).coboundaries := by
-  refine mem_of_step (torus L₁ L₂).coboundaries (dualLoopX (L₂ := L₂)) (fun k => ⟨fun v => if v.1 = k + 1 then 1 else 0, ?_⟩) k
+  refine mem_of_step (torus L₁ L₂).coboundaries (dualLoopX (L₂ := L₂))
+    (fun k => ⟨fun v => if v.1 = k + 1 then 1 else 0, ?_⟩) k
   funext ⟨v, i⟩
   obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
   · simp [torus_vecMul_d1, torusStep, dualLoopX]
@@ -450,7 +451,8 @@ theorem dualLoopX_add_mem (k : ZMod L₁) :
 
 theorem dualLoopY_add_mem (k : ZMod L₂) :
     dualLoopY k + dualLoopY 0 ∈ (torus L₁ L₂).coboundaries := by
-  refine mem_of_step (torus L₁ L₂).coboundaries (dualLoopY (L₁ := L₁)) (fun k => ⟨fun v => if v.2 = k + 1 then 1 else 0, ?_⟩) k
+  refine mem_of_step (torus L₁ L₂).coboundaries (dualLoopY (L₁ := L₁))
+    (fun k => ⟨fun v => if v.2 = k + 1 then 1 else 0, ?_⟩) k
   funext ⟨v, i⟩
   obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
   · have h : (v + (1, 0)).2 = v.2 := by simp
@@ -459,7 +461,8 @@ theorem dualLoopY_add_mem (k : ZMod L₂) :
 
 theorem latticeLoopX_add_mem (k : ZMod L₂) :
     latticeLoopX k + latticeLoopX 0 ∈ (torus L₁ L₂).boundaries := by
-  refine mem_of_step (torus L₁ L₂).boundaries (latticeLoopX (L₁ := L₁)) (fun k => ⟨fun p => if p.2 = k then 1 else 0, ?_⟩) k
+  refine mem_of_step (torus L₁ L₂).boundaries (latticeLoopX (L₁ := L₁))
+    (fun k => ⟨fun p => if p.2 = k then 1 else 0, ?_⟩) k
   funext ⟨v, i⟩
   rw [mulVecLin_apply]
   obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
@@ -469,7 +472,8 @@ theorem latticeLoopX_add_mem (k : ZMod L₂) :
 
 theorem latticeLoopY_add_mem (k : ZMod L₁) :
     latticeLoopY k + latticeLoopY 0 ∈ (torus L₁ L₂).boundaries := by
-  refine mem_of_step (torus L₁ L₂).boundaries (latticeLoopY (L₂ := L₂)) (fun k => ⟨fun p => if p.1 = k then 1 else 0, ?_⟩) k
+  refine mem_of_step (torus L₁ L₂).boundaries (latticeLoopY (L₂ := L₂))
+    (fun k => ⟨fun p => if p.1 = k then 1 else 0, ?_⟩) k
   funext ⟨v, i⟩
   rw [mulVecLin_apply]
   obtain rfl | rfl : i = 0 ∨ i = 1 := by omega

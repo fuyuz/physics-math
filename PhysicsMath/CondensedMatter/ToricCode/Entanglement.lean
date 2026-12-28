@@ -57,6 +57,18 @@ variable {E : Type*} [Fintype E] [DecidableEq E]
 
 /-! ### Reduced states -/
 
+omit [Fintype E] in
+private theorem splitConfig_symm_of_mem {A : Finset E}
+    (i : Inside (fun _ : E => ZMod 2) A) (p : Outside (fun _ : E => ZMod 2) A) {e : E}
+    (h : e ∈ A) : (splitConfig (Q := fun _ : E => ZMod 2) A).symm (i, p) e = i ⟨e, h⟩ :=
+  dite_eq_left h
+
+omit [Fintype E] in
+private theorem splitConfig_symm_of_notMem {A : Finset E}
+    (i : Inside (fun _ : E => ZMod 2) A) (p : Outside (fun _ : E => ZMod 2) A) {e : E}
+    (h : e ∉ A) : (splitConfig (Q := fun _ : E => ZMod 2) A).symm (i, p) e = p ⟨e, h⟩ :=
+  dite_eq_right h
+
 /-- The amplitudes of `ψ` as a matrix from the outside of `A` to the inside. -/
 noncomputable def amplitudes (ψ : (E → ZMod 2) → ℂ) (A : Finset E) :
     Matrix (Inside (fun _ : E => ZMod 2) A) (Outside (fun _ : E => ZMod 2) A) ℂ :=
@@ -81,12 +93,17 @@ theorem inner_onSites_eq_trace (ψ : (E → ZMod 2) → ℂ) (A : Finset E)
       ((splitConfig A).symm (i, p)) ((splitConfig A).symm (j, q))
       = if p = q then m i j else 0 := by
     intro i j p q
-    have h : ∀ (k : Inside (fun _ : E => ZMod 2) A) (r : Outside (fun _ : E => ZMod 2) A),
-        (splitConfig A ((splitConfig A).symm (k, r))) = (k, r) := fun k r =>
-      Equiv.apply_symm_apply _ _
-    change ((m.kronecker 1).submatrix (splitConfig A) (splitConfig A)) _ _ = _
-    rw [submatrix_apply, h, h]
-    simp [Matrix.one_apply]
+    have hc : (∀ x ∉ A, (splitConfig (Q := fun _ : E => ZMod 2) A).symm (i, p) x
+        = (splitConfig (Q := fun _ : E => ZMod 2) A).symm (j, q) x) ↔ p = q := by
+      refine ⟨fun h => funext fun x => ?_, fun h x hx => ?_⟩
+      · have := h x x.2
+        rwa [splitConfig_symm_of_notMem i p x.2, splitConfig_symm_of_notMem j q x.2] at this
+      · rw [splitConfig_symm_of_notMem i p hx, splitConfig_symm_of_notMem j q hx, h]
+    have hi : ∀ (k : Inside (fun _ : E => ZMod 2) A) (r : Outside (fun _ : E => ZMod 2) A),
+        (fun x : {x // x ∈ A} => (splitConfig (Q := fun _ : E => ZMod 2) A).symm (k, r) x) = k :=
+      fun k r => funext fun x => splitConfig_symm_of_mem k r x.2
+    rw [onSites_apply, hi, hi]
+    simp only [hc]
   have hmv : ∀ i p, (onSites (Q := fun _ : E => ZMod 2) A m *ᵥ ψ) ((splitConfig A).symm (i, p))
       = ∑ j, m i j * ψ ((splitConfig A).symm (j, p)) := by
     intro i p
@@ -217,6 +234,60 @@ theorem star_dotProduct_normalizedLoopState (γ : E → ZMod 2) :
   simp only [Pi.star_apply, hcard, star_inv₀, RCLike.star_def, Complex.conj_ofReal]
   rw [← mul_inv, hsq, inv_mul_cancel₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne')]
 
+/-- The configurations outside `A` that are compatible with one inside: none, or as many as
+there are products of stars outside `A`. -/
+private theorem sum_filter_coset (γ : E → ZMod 2) (A : Finset E)
+    (i : Inside (fun _ : E => ZMod 2) A) [DecidablePred (· ∈ C.coboundaries)] :
+    (∑ p, if (splitConfig (Q := fun _ : E => ZMod 2) A).symm (i, p) + γ ∈ C.coboundaries
+        then (1 : ℂ) else 0) = 0
+      ∨ (∑ p, if (splitConfig (Q := fun _ : E => ZMod 2) A).symm (i, p) + γ ∈ C.coboundaries
+        then (1 : ℂ) else 0) = Nat.card (C.coboundariesIn Aᶜ) := by
+  classical
+  set join := (splitConfig (Q := fun _ : E => ZMod 2) A).symm with hjoin
+  have hin : ∀ (i p) (e : E) (h : e ∈ A), join (i, p) e = i ⟨e, h⟩ :=
+    fun i p e h => splitConfig_symm_of_mem i p h
+  have hout : ∀ (i p) (e : E) (h : e ∉ A), join (i, p) e = p ⟨e, h⟩ :=
+    fun i p e h => splitConfig_symm_of_notMem i p h
+  by_cases h : ∃ p, join (i, p) + γ ∈ C.coboundaries
+  swap
+  · exact Or.inl (sum_eq_zero fun p _ => ite_eq_right fun hp => h ⟨p, hp⟩)
+  obtain ⟨p₀, hp₀⟩ := h
+  refine Or.inr ?_
+  have hiff : ∀ p, join (i, p) + γ ∈ C.coboundaries
+      ↔ join (i, p) + join (i, p₀) ∈ C.coboundariesIn Aᶜ := by
+    intro p
+    have hv : VanishesOn (join (i, p) + join (i, p₀)) Aᶜ := fun e he => by
+      have hA : e ∈ A := by simpa using he
+      rw [Pi.add_apply, hin _ _ e hA, hin _ _ e hA, CharTwo.add_self_eq_zero]
+    have he : join (i, p) + γ = (join (i, p₀) + γ) + (join (i, p) + join (i, p₀)) := by
+      have key : ∀ x y g : ZMod 2, x + g = y + g + (x + y) := by decide
+      exact funext fun e => key _ _ _
+    rw [he, C.coboundaries.add_mem_iff_right hp₀]
+    exact ⟨fun h => ⟨h, hv⟩, fun h => h.1⟩
+  have hvan : ∀ a ∈ C.coboundariesIn Aᶜ,
+      join (i, fun e => join (i, p₀) e + a e) = join (i, p₀) + a := by
+    intro a ha
+    funext e
+    by_cases hA : e ∈ A
+    · rw [Pi.add_apply, hin _ _ e hA, hin _ _ e hA, ha.2 e (by simpa using hA), add_zero]
+    · rw [Pi.add_apply, hout _ _ e hA]
+  have h2 : ∀ x y : E → ZMod 2, x + y + x = y := fun x y => by
+    rw [add_right_comm, add_self_binary, zero_add]
+  let f : {p // join (i, p) + join (i, p₀) ∈ C.coboundariesIn Aᶜ} ≃ C.coboundariesIn Aᶜ :=
+    { toFun := fun p => ⟨_, p.2⟩
+      invFun := fun a => ⟨fun e => join (i, p₀) e + a.1 e, by
+        rw [hvan a.1 a.2, h2]
+        exact a.2⟩
+      left_inv := fun p => Subtype.ext (funext fun e => by
+        have key : ∀ x y : ZMod 2, y + (x + y) = x := by decide
+        change join (i, p₀) e + (join (i, p.1) e + join (i, p₀) e) = p.1 e
+        rw [key, hout _ _ e e.2])
+      right_inv := fun a => Subtype.ext (by
+        change join (i, fun e => join (i, p₀) e + a.1 e) + join (i, p₀) = a.1
+        rw [hvan a.1 a.2, h2]) }
+  simp only [hiff, sum_boole, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
+    Nat.card_congr f]
+
 /-- The reduced matrix of a loop state satisfies `ρ² = (|G_A| |G_B| / |G|) ρ`. -/
 theorem reducedMatrix_loopState_mul_self (γ : E → ZMod 2) (A : Finset E) :
     reducedMatrix (C.loopState γ) A * reducedMatrix (C.loopState γ) A
@@ -224,12 +295,10 @@ theorem reducedMatrix_loopState_mul_self (γ : E → ZMod 2) (A : Finset E) :
         • reducedMatrix (C.loopState γ) A := by
   classical
   set join := (splitConfig (Q := fun _ : E => ZMod 2) A).symm with hjoin
-  have hin : ∀ (i p) (e : E) (h : e ∈ A), join (i, p) e = i ⟨e, h⟩ := fun i p e h => by
-    rw [hjoin]
-    exact dite_eq_left h
-  have hout : ∀ (i p) (e : E) (h : e ∉ A), join (i, p) e = p ⟨e, h⟩ := fun i p e h => by
-    rw [hjoin]
-    exact dite_eq_right h
+  have hin : ∀ (i p) (e : E) (h : e ∈ A), join (i, p) e = i ⟨e, h⟩ :=
+    fun i p e h => splitConfig_symm_of_mem i p h
+  have hout : ∀ (i p) (e : E) (h : e ∉ A), join (i, p) e = p ⟨e, h⟩ :=
+    fun i p e h => splitConfig_symm_of_notMem i p h
   have hfirst : ∀ i j p, (join (i, p) + γ ∈ C.coboundaries) →
       (join (j, p) + γ ∈ C.coboundaries ↔ extendInside A (i + j) ∈ C.coboundaries) := by
     intro i j p h
@@ -256,47 +325,8 @@ theorem reducedMatrix_loopState_mul_self (γ : E → ZMod 2) (A : Finset E) :
       · simp [h1]
     simp only [reducedMatrix, Matrix.mul_apply, amplitudes, of_apply, conjTranspose_apply,
       ← hjoin, h, hd, Finset.sum_ite_irrel, Finset.sum_const_zero]
-  have hdd : ∀ i, d i = 0 ∨ d i = Nat.card (C.coboundariesIn Aᶜ) := by
-    intro i
-    by_cases h : ∃ p, join (i, p) + γ ∈ C.coboundaries
-    swap
-    · exact Or.inl (sum_eq_zero fun p _ => ite_eq_right fun hp => h ⟨p, hp⟩)
-    obtain ⟨p₀, hp₀⟩ := h
-    refine Or.inr ?_
-    have hiff : ∀ p, join (i, p) + γ ∈ C.coboundaries
-        ↔ join (i, p) + join (i, p₀) ∈ C.coboundariesIn Aᶜ := by
-      intro p
-      have hv : VanishesOn (join (i, p) + join (i, p₀)) Aᶜ := fun e he => by
-        have hA : e ∈ A := by simpa using he
-        rw [Pi.add_apply, hin _ _ e hA, hin _ _ e hA, CharTwo.add_self_eq_zero]
-      have he : join (i, p) + γ = (join (i, p₀) + γ) + (join (i, p) + join (i, p₀)) := by
-        have key : ∀ x y g : ZMod 2, x + g = y + g + (x + y) := by decide
-        exact funext fun e => key _ _ _
-      rw [he, C.coboundaries.add_mem_iff_right hp₀]
-      exact ⟨fun h => ⟨h, hv⟩, fun h => h.1⟩
-    have hvan : ∀ a ∈ C.coboundariesIn Aᶜ,
-        join (i, fun e => join (i, p₀) e + a e) = join (i, p₀) + a := by
-      intro a ha
-      funext e
-      by_cases hA : e ∈ A
-      · rw [Pi.add_apply, hin _ _ e hA, hin _ _ e hA, ha.2 e (by simpa using hA), add_zero]
-      · rw [Pi.add_apply, hout _ _ e hA]
-    have h2 : ∀ x y : E → ZMod 2, x + y + x = y := fun x y => by
-      rw [add_right_comm, add_self_binary, zero_add]
-    let f : {p // join (i, p) + join (i, p₀) ∈ C.coboundariesIn Aᶜ} ≃ C.coboundariesIn Aᶜ :=
-      { toFun := fun p => ⟨_, p.2⟩
-        invFun := fun a => ⟨fun e => join (i, p₀) e + a.1 e, by
-          rw [hvan a.1 a.2, h2]
-          exact a.2⟩
-        left_inv := fun p => Subtype.ext (funext fun e => by
-          have key : ∀ x y : ZMod 2, y + (x + y) = x := by decide
-          change join (i, p₀) e + (join (i, p.1) e + join (i, p₀) e) = p.1 e
-          rw [key, hout _ _ e e.2])
-        right_inv := fun a => Subtype.ext (by
-          change join (i, fun e => join (i, p₀) e + a.1 e) + join (i, p₀) = a.1
-          rw [hvan a.1 a.2, h2]) }
-    simp only [hd, hiff, sum_boole, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
-      Nat.card_congr f]
+  have hdd : ∀ i, d i = 0 ∨ d i = Nat.card (C.coboundariesIn Aᶜ) :=
+    fun i => C.sum_filter_coset γ A i
   have hsame : ∀ i j, extendInside A (i + j) ∈ C.coboundaries → d j = d i := by
     intro i j h
     refine sum_congr rfl fun p _ => ite_congr (propext ?_) (fun _ => rfl) fun _ => rfl
@@ -352,7 +382,10 @@ theorem vonNeumannEntropy_reducedState_loopState (γ : E → ZMod 2) (A : Finset
     have hs : (√N : ℂ) * √N = N := by
       rw [← Complex.ofReal_mul, Real.mul_self_sqrt hN0.le]
     have hamp : amplitudes (C.normalizedLoopState γ) A
-        = (√N : ℂ)⁻¹ • amplitudes (C.loopState γ) A := rfl
+        = (√N : ℂ)⁻¹ • amplitudes (C.loopState γ) A := by
+      ext i p
+      simp only [amplitudes, normalizedLoopState, of_apply, Matrix.smul_apply, Pi.smul_apply,
+        hN]
     rw [reducedMatrix, hamp, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
       star_inv₀, RCLike.star_def, Complex.conj_ofReal, ← mul_inv, hs, reducedMatrix]
   rw [vonNeumannEntropy_of_mul_self _ (c := Nat.card (C.coboundariesIn A)
@@ -360,8 +393,7 @@ theorem vonNeumannEntropy_reducedState_loopState (γ : E → ZMod 2) (A : Finset
   · rw [Real.log_div (mul_ne_zero (hpos _).ne' (hpos _).ne') hN0.ne',
       Real.log_mul (hpos _).ne' (hpos _).ne']
     ring
-  · change toEuclideanCLM (𝕜 := ℂ) _ * toEuclideanCLM (𝕜 := ℂ) _
-      = _ • toEuclideanCLM (𝕜 := ℂ) _
+  · simp only [reducedState]
     rw [← map_mul, ← map_smul, hρ, Matrix.smul_mul, Matrix.mul_smul,
       C.reducedMatrix_loopState_mul_self, smul_smul, smul_smul, smul_smul]
     refine congrArg _ (congrArg (· • _) ?_)
@@ -374,7 +406,8 @@ variable [DecidableEq V]
 
 open Classical in
 /-- The vertices that are ends of edges in `A`. -/
-noncomputable def regionVertices (A : Finset E) : Finset V := univ.filter fun v => ∃ e ∈ A, C.d1 v e ≠ 0
+noncomputable def regionVertices (A : Finset E) : Finset V :=
+  univ.filter fun v => ∃ e ∈ A, C.d1 v e ≠ 0
 
 omit [DecidableEq E] [DecidableEq V] in
 theorem mem_regionVertices (A : Finset E) (v : V) :
@@ -458,7 +491,6 @@ of vertices on the boundary. -/
 theorem entropy_eq_card_boundary (γ : E → ZMod 2) (A : Finset E)
     (hends : (1 : V → ZMod 2) ᵥ* C.d1 = 0)
     (hker : ∀ g : V → ZMod 2, g ᵥ* C.d1 = 0 → ∀ v w, g v = g w)
-    (hcover : ∀ v, v ∈ C.regionVertices A ∨ v ∈ C.regionVertices Aᶜ)
     (hA : ∀ g : V → ZMod 2, VanishesOn (g ᵥ* C.d1) Aᶜ →
       ∀ v ∈ C.regionVertices A, ∀ w ∈ C.regionVertices A, g v = g w)
     (hB : ∀ g : V → ZMod 2, VanishesOn (g ᵥ* C.d1) A →
@@ -487,6 +519,22 @@ theorem entropy_eq_card_boundary (γ : E → ZMod 2) (A : Finset E)
     rw [hk, Nat.card_eq_fintype_card (α := V → ZMod 2), Fintype.card_fun, ZMod.card] at h
     rw [mul_comm]
     exact h
+  have hcover : ∀ v, v ∈ C.regionVertices A ∨ v ∈ C.regionVertices Aᶜ := by
+    intro v
+    by_contra hc
+    rw [not_or, C.mem_regionVertices, C.mem_regionVertices] at hc
+    obtain ⟨v₀, hv₀⟩ := hneA
+    have h0 : Pi.single v 1 ᵥ* C.d1 = 0 := by
+      rw [single_one_vecMul]
+      funext e
+      by_contra he
+      by_cases heA : e ∈ A
+      · exact hc.1 ⟨e, heA, he⟩
+      · exact hc.2 ⟨e, mem_compl.2 heA, he⟩
+    have h1 := hker _ h0 v v₀
+    have hne : v₀ ≠ v := fun h => hc.1 (h ▸ (C.mem_regionVertices _ _).1 hv₀)
+    rw [Pi.single_eq_same, Pi.single_eq_of_ne hne] at h1
+    exact one_ne_zero h1
   have h4 : #(C.regionVertices A) + #(C.regionVertices Aᶜ)
       = Fintype.card V + #(C.regionVertices A ∩ C.regionVertices Aᶜ) := by
     rw [← card_union_add_card_inter]

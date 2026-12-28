@@ -71,6 +71,13 @@ theorem energy_zero : C.energy 0 0 = C.groundEnergy := by
   simp [energy]
 
 omit [DecidableEq E] in
+/-- No syndrome has an energy below the ground energy. -/
+theorem groundEnergy_le_energy (s : V → ZMod 2) (t : F → ZMod 2) :
+    C.groundEnergy ≤ C.energy s t :=
+  le_add_of_nonneg_right (mul_nonneg zero_le_two (add_nonneg (Nat.cast_nonneg _)
+    (Nat.cast_nonneg _)))
+
+omit [DecidableEq E] in
 theorem energy_eq_groundEnergy_iff (s : V → ZMod 2) (t : F → ZMod 2) :
     C.energy s t = C.groundEnergy ↔ s = 0 ∧ t = 0 := by
   rw [energy, add_eq_left, mul_eq_zero, or_iff_right two_ne_zero, ← Nat.cast_add,
@@ -82,8 +89,7 @@ private theorem sum_binSign {ι : Type*} [Fintype ι] (s : ι → ZMod 2) :
     rw [binSign_eq_ite]
     split_ifs <;> first | ring1 | contradiction
   simp only [h, sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, mul_one, ← mul_sum,
-    sum_boole]
-  rfl
+    sum_boole, hammingNorm]
 
 theorem HasSyndrome.hamiltonian_mulVec {ψ : (E → ZMod 2) → ℂ} {s : V → ZMod 2}
     {t : F → ZMod 2} (h : C.HasSyndrome ψ s t) :
