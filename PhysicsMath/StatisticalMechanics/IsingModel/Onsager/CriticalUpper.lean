@@ -97,7 +97,7 @@ theorem criticalInverseTemperature_two_le :
   refine le_of_not_gt fun hlt => ?_
   obtain ⟨β₁, h1, h2⟩ := exists_between hlt
   have hKc := isingCriticalCoupling_pos
-  obtain ⟨C, hC⟩ := energyVariance_le_of_lt_critical le_rfl (hKc.trans h1).le h2
+  obtain ⟨C, hC⟩ := energyVariance_le_of_lt_critical le_rfl h2
   have hconv := convexOn_sub_onsagerFreeEntropy (C := C) (β₁ := β₁) fun L β hβ =>
     hC _ β (Ioo_subset_Icc_self hβ)
   have hderiv : ∀ K ∈ Ioo 0 β₁, HasDerivAt (fun K => C * K ^ 2 / 2 - onsagerFreeEntropy K K)

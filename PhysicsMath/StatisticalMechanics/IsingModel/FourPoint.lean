@@ -126,7 +126,7 @@ theorem fourPoint_le (hβ : 0 ≤ β) (Λ : Finset (Site d)) (x y z w : Site d) 
       simp only [not_and_or] at h
       rcases h with h | h | h | h <;> rw [spin_of_notMem h] <;> ring
     simp only [h0]
-    rw [show expectation Λ 0 (fun _ => β) (fun _ => 0) = 0 from characterExpect_const 0]
+    rw [expectation, characterExpect_const]
     have h2 : ∀ a b, 0 ≤ twoPoint Λ β a b := fun a b => twoPoint_nonneg hβ Λ a b
     exact add_nonneg (add_nonneg (mul_nonneg (h2 _ _) (h2 _ _)) (mul_nonneg (h2 _ _) (h2 _ _)))
       (mul_nonneg (h2 _ _) (h2 _ _))

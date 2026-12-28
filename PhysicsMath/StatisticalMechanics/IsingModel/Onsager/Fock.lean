@@ -187,6 +187,13 @@ theorem pairTerm_closing_mulVec [NeZero N] (s : ℕ) (j : Fin N) (f : Finset (Fi
         -(jwSign j S * jwSign j S * f (bondFlip j S)) * I_mul_I
           + f (bondFlip j S) * jwSign_mul_self j S
 
+theorem pairTerm_row_mulVec [NeZero N] (j : Fin N) (f : Finset (Fin N) → ℂ)
+    (S : Finset (Fin N)) :
+    (pairTerm majorana (rowPairs N) bondSign j *ᵥ f) S
+      = (if j + 1 = 0 then (-1) ^ S.card else 1) * f (bondFlip j S) := by
+  rw [bondSign, pairTerm_closing_mulVec]
+  simp only [add_assoc, one_add_one_eq_two, pow_add, neg_one_sq, mul_one]
+
 theorem rowChar_flipSite (j : Fin N) (S T : Finset (Fin N)) :
     rowChar (flipSite j S) T = rowSpin T j * rowChar S T := by
   unfold flipSite rowChar

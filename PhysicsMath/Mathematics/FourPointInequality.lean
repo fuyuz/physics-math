@@ -95,7 +95,8 @@ theorem currentCorr_four_le (J : E → ℝ≥0) (x y z w : V) :
   have key : ENNReal.ofReal (currentCorr ends J A) * Z
       ≤ (ENNReal.ofReal (currentCorr ends J ({x} ∆ {y}) * currentCorr ends J ({z} ∆ {w}))
         + ENNReal.ofReal (currentCorr ends J ({x} ∆ {z}) * currentCorr ends J ({y} ∆ {w}))
-        + ENNReal.ofReal (currentCorr ends J ({y} ∆ {z}) * currentCorr ends J ({x} ∆ {w}))) * Z := by
+        + ENNReal.ofReal (currentCorr ends J ({y} ∆ {z}) * currentCorr ends J ({x} ∆ {w}))) * Z
+        := by
     have h0 : currentCorr ends J (∅ : Finset V) = 1 := by
       have h := currentSum_eq_currentCorr ends J ∅
       have h1 : ENNReal.ofReal (currentCorr ends J ∅) = 1 :=

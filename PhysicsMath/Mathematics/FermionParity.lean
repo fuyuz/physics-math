@@ -62,8 +62,7 @@ private theorem eq_smul_of_annihilated (hψ : ∀ q, a q *ᵥ ψ = 0)
     rwa [ite_eq_left hq] at h0
   refine ⟨f ∅, ?_⟩
   rw [← hf, sum_eq_single ∅ (fun S _ hS => by rw [hzero S hS, zero_smul])
-    fun h => absurd (mem_univ _) h, toList_empty]
-  rfl
+    fun h => absurd (mem_univ _) h, toList_empty, ladderState]
 
 /-- The vacuum of `exists_vacuum_of_ladder`, and every eigenvector that is not a multiple of it
 lies at least one level below. -/

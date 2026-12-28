@@ -57,20 +57,6 @@ open scoped Topology
 
 variable {K J T : ℝ}
 
-/-- Below the critical coupling the dual coupling is larger than the coupling. -/
-theorem lt_dualCoupling_of_lt_isingCriticalCoupling (hK : 0 < K) (h : K < isingCriticalCoupling) :
-    K < dualCoupling K := by
-  have h1 : sinh (2 * K) < 1 := by
-    rw [← sinh_two_mul_isingCriticalCoupling, sinh_lt_sinh]
-    linarith
-  have h2 : isingCriticalCoupling < dualCoupling K := by
-    have h3 : 1 < sinh (2 * dualCoupling K) := by
-      rw [sinh_two_dualCoupling hK]
-      exact (one_lt_inv₀ (sinh_pos_iff.mpr (by positivity))).mpr h1
-    rw [← sinh_two_mul_isingCriticalCoupling, sinh_lt_sinh] at h3
-    linarith
-  exact h.trans h2
-
 /-- The exponential decay of the two-point function gives `φ_K(S) < 1` for a large box `S`. -/
 private theorem exists_phi_box_lt_one (hK : 0 < K) (h : K < isingCriticalCoupling) :
     ∃ L, phi K (box 2 L) < 1 := by

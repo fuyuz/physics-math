@@ -10,10 +10,10 @@ public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.Fock
 # Diagonalization of the transfer matrix
 
 The waves with the momenta `q_k = (2k+s)π/N` turn the linear map `R` of
-`fockTransferClosing` into `2×2` matrices with the eigenvalues `e^(±ε(q_k))`. Their eigenvectors give
-`N` fermion operators `a_k` with `W a_k = e^(ε(q_k)) a_k W`. Hence, for the antiperiodic momenta
-`s = 1` of the even sector, the largest eigenvalue of `W`,
-and with Perron's argument of the transfer matrix, is at most
+`fockTransferClosing` into `2×2` matrices with the eigenvalues `e^(±ε(q_k))`. Their eigenvectors
+give `N` fermion operators `a_k` with `W a_k = e^(ε(q_k)) a_k W`. Hence, for the antiperiodic
+momenta `s = 1` of the even sector, the largest eigenvalue of `W`, and with Perron's argument of
+the transfer matrix, is at most
 
 `λ = (2 sinh 2K₁)^(N/2) e^(∑_k ε(q_k) / 2)`,
 
@@ -393,8 +393,9 @@ theorem exists_fermionModes_closing [NeZero N] (hK₁ : 0 < K₁) (hK₂ : 0 ≤
       rw [hfac]
       split_ifs with hkl
       · subst hkl
-        have h1 : ∀ j : Fin N, closingPhase s N k ^ (j : ℕ) * conj (closingPhase s N k ^ (j : ℕ)) = 1 :=
-          fun j => by rw [map_pow, ← mul_pow, mul_comm, conj_closingPhase_mul_self, one_pow]
+        have h1 : ∀ j : Fin N,
+            closingPhase s N k ^ (j : ℕ) * conj (closingPhase s N k ^ (j : ℕ)) = 1 := fun j => by
+          rw [map_pow, ← mul_pow, mul_comm, conj_closingPhase_mul_self, one_pow]
         simp only [h1, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
         linear_combination hnorm k
       · rw [sum_closingPhase_pow_mul_conj hs hkl, mul_zero, mul_zero]

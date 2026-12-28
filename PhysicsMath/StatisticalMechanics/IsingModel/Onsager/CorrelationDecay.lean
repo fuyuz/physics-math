@@ -47,7 +47,6 @@ below the critical temperature.
 namespace PhysicsMath.StatisticalMechanics.IsingModel
 
 open Matrix Finset Filter Real PhysicsMath.Mathematics PhysicsMath.StatisticalMechanics.Canonical
-open PhysicsMath.CondensedMatter.TopologicalChains
 open scoped Topology NNReal symmDiff
 
 variable {N : ℕ} {K : ℝ}
@@ -147,6 +146,7 @@ private theorem twoPoint_le_pow_eigenvalues [NeZero N] (hK : 0 < K)
       transferMatrix N K K *ᵥ φ = (ν : ℂ) • φ → ν ≤ B := fun ν φ h0 hP h => by
     refine le_of_odd_eigenvector_transferMatrix hK hK.le hdual h0 (fun T => ?_) h
     rw [reversal_mulVec] at hP
+    rw [← Pi.neg_apply]
     exact congrFun hP T
   refine le_pow_of_mul_trace_le hpos isHermitian_reversal reversal_mul_self
     (commute_reversal_transferMatrix K K) (isHermitian_spinMatrix j) (spinMatrix_mul_self j)
@@ -252,7 +252,8 @@ theorem twoPoint_le_exp_dualCoupling (hK : 0 < K) (Λ : Finset (Site 2)) (x y : 
     · rw [← Int.norm_eq_abs, ← Pi.sub_apply]
       exact norm_le_pi_norm _ _
   have key : ∀ a ∈ box 2 L, ∀ b ∈ box 2 L, a κ ≤ b κ →
-      twoPoint (box 2 L) K a b ≤ Real.exp (-(2 * (dualCoupling K - K)) * |((b κ - a κ : ℤ) : ℝ)|) := by
+      twoPoint (box 2 L) K a b
+        ≤ Real.exp (-(2 * (dualCoupling K - K)) * |((b κ - a κ : ℤ) : ℝ)|) := by
     intro a ha b hb hab
     obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.mpr hab)
     have h := twoPoint_box_le_exp hK hdual κ ha hb hm

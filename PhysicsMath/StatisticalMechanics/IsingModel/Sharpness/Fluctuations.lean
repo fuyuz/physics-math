@@ -101,7 +101,7 @@ private theorem energyVariance_free_eq (Λ : Finset (Site d)) (β : ℝ) :
   rw [sum_comm]
   refine sum_congr rfl fun c _ => ?_
   rw [hcov, hmean, hmean, hmean]
-  rfl
+  simp only [hX, twoPoint]
 
 /-- The variance of the energy is bounded if the sums of the two-point functions are. -/
 private theorem energyVariance_free_le (hβ : 0 ≤ β) (hχ : ∀ x, ∑ z ∈ Λ, twoPoint Λ β x z ≤ χ) :
@@ -150,10 +150,12 @@ private theorem energyVariance_free_le (hβ : 0 ≤ β) (hχ : ∀ x, ∑ z ∈ 
 /-- **The specific heat is bounded below the critical temperature**: for `β₁ < β_c(d)` there is a
 `C` with `Var E ≤ C |Λ|` for every finite region `Λ` with free boundary conditions and every
 `β ∈ [0, β₁]`. -/
-theorem energyVariance_le_of_lt_critical (hd : 2 ≤ d) (hβ₁ : 0 ≤ β₁)
+theorem energyVariance_le_of_lt_critical (hd : 2 ≤ d)
     (h : β₁ < criticalInverseTemperature d) :
     ∃ C : ℝ, ∀ (Λ : Finset (Site d)), ∀ β ∈ Set.Icc 0 β₁,
       energyVariance (energy Λ 0 1) (canonical (energy Λ 0 1) β) ≤ C * Λ.card := by
+  rcases lt_or_ge β₁ 0 with hneg | hβ₁
+  · exact ⟨0, fun _ β hβ => absurd (hβ.1.trans hβ.2) hneg.not_ge⟩
   rw [criticalInverseTemperature_eq_sharpness hd] at h
   obtain ⟨S, h0, hφ⟩ := exists_phi_lt_one_of_lt_sharpness hβ₁ h
   refine ⟨4 * d ^ 2 * (S.card / (1 - phi β₁ S)), fun Λ β hβ => ?_⟩

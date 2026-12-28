@@ -108,7 +108,7 @@ private theorem re_form_pow_le {V P : Matrix n n ℂ} (hV : V.PosDef) (hP : P.Is
       rw [star_mulVec, conjTranspose_conjTranspose, ← dotProduct_mulVec, mulVec_mulVec _ U, hUU',
         one_mulVec]
     rw [h, hdiag]
-    rfl
+    simp only [dotProduct, Pi.star_apply]
   have hlen : ∀ x : n → ℂ, lengthSq (Uᴴ *ᵥ x) = lengthSq x := fun x =>
     lengthSq_mulVec_of_unitary (by rw [conjTranspose_conjTranspose, hUU']) x
   rw [hform, re_sum, ← hlen u, ← hlen w, lengthSq, lengthSq, ← sum_add_distrib, sum_div, mul_sum]
