@@ -92,22 +92,22 @@ theorem eq_polarizedWave {M : Medium} {k₀ k₂ : ℂ} {w : Wave} (h : w.IsIn M
   have h1 : w.e = (polarizedWave M k₀ k₂ w.ω (w.e 1) (w.b 1 / M.μ)).e := by
     funext j
     fin_cases j
-    · change w.e 0 = w.b 1 / M.μ * k₂ / (w.ω * M.ε)
+    · simp only [polarizedWave, Fin.zero_eta, Matrix.cons_val_zero]
       field_simp
       linear_combination -he0
     · rfl
-    · change w.e 2 = -(w.b 1 / M.μ * k₀) / (w.ω * M.ε)
+    · simp only [polarizedWave, Fin.reduceFinMk, Matrix.cons_val]
       field_simp
       linear_combination he2
   have h2 : w.b = (polarizedWave M k₀ k₂ w.ω (w.e 1) (w.b 1 / M.μ)).b := by
     funext j
     fin_cases j
-    · change w.b 0 = -(k₂ * w.e 1) / w.ω
+    · simp only [polarizedWave, Fin.zero_eta, Matrix.cons_val_zero]
       field_simp
       linear_combination -hb0
-    · change w.b 1 = M.μ * (w.b 1 / M.μ)
+    · simp only [polarizedWave, Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_zero]
       field_simp
-    · change w.b 2 = k₀ * w.e 1 / w.ω
+    · simp only [polarizedWave, Fin.reduceFinMk, Matrix.cons_val]
       field_simp
       linear_combination -hb2
   exact Wave.ext hk rfl h1 h2

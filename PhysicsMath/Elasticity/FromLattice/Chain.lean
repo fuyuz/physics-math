@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.Elasticity.FromLattice.Lattice
+public import PhysicsMath.Elasticity.FromLattice.Convergence
 
 /-!
 # A ring of masses and springs converges to the wave equation

@@ -52,11 +52,8 @@ theorem sq_norm_add_smul (p r : ℂ) (ε : ℝ) :
   ring
 
 theorem partialDeriv_conj {x : (Fin d → ℝ)} (hφ : DifferentiableAt ℝ φ x) (i : Fin d) :
-    partialDeriv i (fun y => conj (φ y)) x = conj (partialDeriv i φ x) := by
-  have h : HasFDerivAt (fun y => conj (φ y))
-      ((Complex.conjCLE : ℂ →L[ℝ] ℂ).comp (fderiv ℝ φ x)) x :=
-    (Complex.conjCLE : ℂ →L[ℝ] ℂ).hasFDerivAt.comp x hφ.hasFDerivAt
-  simp [partialDeriv, h.fderiv]
+    partialDeriv i (fun y => conj (φ y)) x = conj (partialDeriv i φ x) :=
+  partialDeriv_clm_comp (Complex.conjCLE : ℂ →L[ℝ] ℂ) hφ i
 
 /-- Integration by parts for complex functions, the first one with compact support. -/
 theorem integral_partialDeriv_mul_complex (hφ : ContDiff ℝ 1 φ) (hφs : HasCompactSupport φ)

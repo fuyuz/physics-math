@@ -35,9 +35,6 @@ open PhysicsMath.Mathematics PhysicsMath.ContinuumMechanics
 
 namespace PhysicsMath.FluidDynamics.Ideal
 
-/-- A uniform gravity: the acceleration `g` of free fall in the direction `-x₃`. -/
-def gravity (g : ℝ) : VectorField := fun _ => ![0, 0, -g]
-
 variable {p : ScalarField} {σ : TensorField} {ρ₀ g : ℝ}
 
 /-- The gradient of the pressure `p₀(t) - ρ₀ g x₃`. -/

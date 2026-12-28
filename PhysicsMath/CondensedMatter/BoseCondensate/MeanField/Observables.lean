@@ -176,9 +176,9 @@ variable {hh : h.IsHermitian} {ψ : (n : ℕ) → ℝ → PowerSpace ι (n + 2)}
 theorem tendsto_sqrt_depletion (hw : ∀ a b, w a b = w b a) (hM : ∀ a b, |w a b| ≤ M)
     (hφ : SolvesHartree ħ h w φ) (hφ1 : ‖φ 0‖ = 1)
     (hψ : ∀ n, IsSchrodingerEvolution ħ (nBodyHamiltonian (n + 2) hh w) (ψ n))
-    (h0 : ∀ n, ψ n 0 = productState (n + 2) (φ 0)) {t : ℝ} (ht : 0 ≤ t) (c : ℝ) :
+    (h0 : ∀ n, ψ n 0 = productState (n + 2) (φ 0)) (t : ℝ) (c : ℝ) :
     Tendsto (fun n => c * √(depletion (φ t) (ψ n t))) atTop (𝓝 0) := by
-  simpa using ((tendsto_depletion hw hM hφ hφ1 hψ h0 ht).sqrt).const_mul c
+  simpa using ((tendsto_depletion hw hM hφ hφ1 hψ h0 t).sqrt).const_mul c
 
 /-- The states of the `N` bosons stay symmetric and normalized. -/
 theorem isSymmetricVector_and_norm_of_productState (hw : ∀ a b, w a b = w b a)
@@ -196,12 +196,12 @@ equation of Hartree, as `N → ∞`. -/
 theorem tendsto_inner_atFactor (hw : ∀ a b, w a b = w b a) (hM : ∀ a b, |w a b| ≤ M)
     (hφ : SolvesHartree ħ h w φ) (hφ1 : ‖φ 0‖ = 1)
     (hψ : ∀ n, IsSchrodingerEvolution ħ (nBodyHamiltonian (n + 2) hh w) (ψ n))
-    (h0 : ∀ n, ψ n 0 = productState (n + 2) (φ 0)) {t : ℝ} (ht : 0 ≤ t) (B : Matrix ι ι ℂ) :
+    (h0 : ∀ n, ψ n 0 = productState (n + 2) (φ 0)) (t : ℝ) (B : Matrix ι ι ℂ) :
     Tendsto (fun n => ⟪ψ n t, atFactor 0 B (ψ n t)⟫_ℂ) atTop
       (𝓝 ⟪φ t, toEuclideanCLM (𝕜 := ℂ) B (φ t)⟫_ℂ) := by
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero (fun _ => norm_nonneg _) (fun n => ?_)
-    (tendsto_sqrt_depletion hw hM hφ hφ1 hψ h0 ht (3 * ‖toEuclideanCLM (𝕜 := ℂ) B‖))
+    (tendsto_sqrt_depletion hw hM hφ hφ1 hψ h0 t (3 * ‖toEuclideanCLM (𝕜 := ℂ) B‖))
   obtain ⟨hs, hn⟩ := isSymmetricVector_and_norm_of_productState hw hφ1 (hψ n) (h0 n) t
   exact norm_inner_atFactor_sub_le_sqrt_depletion ((hφ.norm_eq hh t 0).trans hφ1) hs hn 0 B
 
@@ -210,7 +210,7 @@ theorem tendsto_inner_atFactor (hw : ∀ a b, w a b = w b a) (hM : ∀ a b, |w a
 theorem tendsto_densityMatrix (hw : ∀ a b, w a b = w b a) (hM : ∀ a b, |w a b| ≤ M)
     (hφ : SolvesHartree ħ h w φ) (hφ1 : ‖φ 0‖ = 1)
     (hψ : ∀ n, IsSchrodingerEvolution ħ (nBodyHamiltonian (n + 2) hh w) (ψ n))
-    (h0 : ∀ n, ψ n 0 = productState (n + 2) (φ 0)) {t : ℝ} (ht : 0 ≤ t) (a b : ι) :
+    (h0 : ∀ n, ψ n 0 = productState (n + 2) (φ 0)) (t : ℝ) (a b : ι) :
     Tendsto (fun n => ⟪ψ n t, atFactor 0 (single b a 1) (ψ n t)⟫_ℂ) atTop
       (𝓝 (rankOneMatrix (φ t) a b)) := by
   have h1 : ⟪φ t, toEuclideanCLM (𝕜 := ℂ) (single b a 1) (φ t)⟫_ℂ = rankOneMatrix (φ t) a b := by
@@ -220,18 +220,18 @@ theorem tendsto_densityMatrix (hw : ∀ a b, w a b = w b a) (hM : ∀ a b, |w a 
     rw [EuclideanSpace.inner_eq_star_dotProduct, h2, single_dotProduct]
     rfl
   rw [← h1]
-  exact tendsto_inner_atFactor hw hM hφ hφ1 hψ h0 ht _
+  exact tendsto_inner_atFactor hw hM hφ hφ1 hψ h0 t _
 
 /-- **The fraction of particles at a site tends to `|φ t a|²`** as `N → ∞`. -/
 theorem tendsto_occupation_div (hw : ∀ a b, w a b = w b a) (hM : ∀ a b, |w a b| ≤ M)
     (hφ : SolvesHartree ħ h w φ) (hφ1 : ‖φ 0‖ = 1)
     (hψ : ∀ n, IsSchrodingerEvolution ħ (nBodyHamiltonian (n + 2) hh w) (ψ n))
-    (h0 : ∀ n, ψ n 0 = productState (n + 2) (φ 0)) {t : ℝ} (ht : 0 ≤ t) (a : ι) :
+    (h0 : ∀ n, ψ n 0 = productState (n + 2) (φ 0)) (t : ℝ) (a : ι) :
     Tendsto (fun n => expectation (occupation a) (ψ n t) / (n + 2 : ℕ)) atTop
       (𝓝 (‖φ t a‖ ^ 2)) := by
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero (fun _ => norm_nonneg _) (fun n => ?_)
-    (tendsto_sqrt_depletion hw hM hφ hφ1 hψ h0 ht 3)
+    (tendsto_sqrt_depletion hw hM hφ hφ1 hψ h0 t 3)
   obtain ⟨hs, hn⟩ := isSymmetricVector_and_norm_of_productState hw hφ1 (hψ n) (h0 n) t
   exact abs_occupation_div_sub_le ((hφ.norm_eq hh t 0).trans hφ1) (by lia) hs hn a
 

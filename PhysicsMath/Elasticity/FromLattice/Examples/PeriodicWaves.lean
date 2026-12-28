@@ -81,14 +81,16 @@ theorem isContinuumSolution_longitudinalWave {ρ κ : ℝ} (hρ : 0 < ρ) (hκ :
     congr 1
     ring
   have hsmooth : ContDiff ℝ 4 (longitudinalWave (√(3 * κ / ρ))) :=
-    contDiff_pi.2 fun _ => (hf.comp contDiff_phase).mul contDiff_const
+    contDiff_pi.2 fun _ => (hf.comp contDiff_wavePhase).mul contDiff_const
   refine isContinuumSolution_of_solvesNavierCauchy hsol hsmooth fun t y k => ?_
   funext i
-  have hphase : ∀ z : Fin 3 → ℝ, phase (Pi.single 0 1) (√(3 * κ / ρ)) (event t z)
+  have hphase : ∀ z : Fin 3 → ℝ, wavePhase (Pi.single 0 1) (√(3 * κ / ρ)) (event t z)
       = -√(3 * κ / ρ) * t + z 0 := by
     intro z
-    rw [phase, Fin.sum_univ_succ]
-    simp [event, Fin.sum_univ_three]
+    rw [wavePhase_apply, Fin.sum_univ_three]
+    simp only [event_zero, event_succ, Pi.single_eq_same, Pi.single_eq_of_ne one_ne_zero,
+      Pi.single_eq_of_ne (show (2 : Fin 3) ≠ 0 by decide), one_mul, zero_mul, add_zero]
+    ring
   simp only [longitudinalWave, planeWave, hphase, Pi.add_apply]
   congr 1
   rw [← add_assoc, mul_add, mul_comm (2 * Real.pi) (k 0 : ℝ), Real.sin_add_int_mul_two_pi]

@@ -30,9 +30,6 @@ def density : ScalarField := fun _ => ρ₀
 /-- The medium is at rest. -/
 def velocity : VectorField := fun _ => 0
 
-/-- The acceleration of free fall `(0, 0, -g)`. -/
-def bodyForce : VectorField := fun _ => ![0, 0, -g]
-
 /-- The stress `-(p₀ - ρ₀ g x₃) δ_ij` of the hydrostatic pressure. The height `x₃` is `x 3`, because
 `x 0` is the time. -/
 def stress : TensorField := fun x => (-(p₀ - ρ₀ * g * x 3)) • (1 : Matrix (Fin 3) (Fin 3) ℝ)
@@ -46,7 +43,7 @@ theorem contDiff_stress (i j : Fin 3) : ContDiff ℝ 1 fun x => stress ρ₀ g p
   exact ((contDiff_const.sub
     (contDiff_const.mul (contDiff_pi.1 (contDiff_id (E := Event)) 3))).neg).mul contDiff_const
 
-theorem continuous_bodyForce : Continuous (bodyForce g) := continuous_const
+theorem continuous_bodyForce : Continuous (gravity g) := continuous_const
 
 /-- The derivative of the stress: `∂_k σ_ij = ρ₀ g δ_k3 δ_ij`. -/
 theorem partialDeriv_stress (i j k : Fin 3) (x : Event) :
@@ -70,18 +67,18 @@ theorem isMassConserved : IsMassConserved (density ρ₀) velocity :=
       simp [hρ, velocity, spatialDiv]⟩
 
 theorem isMomentumBalanced :
-    IsMomentumBalanced (density ρ₀) velocity (stress ρ₀ g p₀) (bodyForce g) := by
+    IsMomentumBalanced (density ρ₀) velocity (stress ρ₀ g p₀) (gravity g) := by
   refine (isMomentumBalanced_iff (contDiff_density ρ₀) contDiff_velocity
     (contDiff_stress ρ₀ g p₀) (continuous_bodyForce g) (isMassConserved ρ₀)).2
     ⟨contDiff_velocity, contDiff_stress ρ₀ g p₀, fun x i => ?_⟩
   have h3 : (3 : Fin 4) = Fin.succ (2 : Fin 3) := rfl
   simp only [materialDeriv, tensorDivergence, partialDeriv_stress, h3]
   fin_cases i <;>
-    simp [density, velocity, bodyForce, Fin.sum_univ_three, Pi.single_apply, Fin.ext_iff,
+    simp [density, velocity, gravity, Fin.sum_univ_three, Pi.single_apply, Fin.ext_iff,
       Matrix.one_apply]
 
 theorem isAngularMomentumBalanced :
-    IsAngularMomentumBalanced (density ρ₀) velocity (stress ρ₀ g p₀) (bodyForce g) :=
+    IsAngularMomentumBalanced (density ρ₀) velocity (stress ρ₀ g p₀) (gravity g) :=
   (isAngularMomentumBalanced_iff_isSymm (contDiff_density ρ₀) contDiff_velocity
     (contDiff_stress ρ₀ g p₀) (continuous_bodyForce g) (isMomentumBalanced ρ₀ g p₀)).2
     fun _ => Matrix.isSymm_one.smul _

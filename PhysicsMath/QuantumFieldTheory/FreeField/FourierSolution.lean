@@ -106,15 +106,13 @@ def halfImag : ℂ →L[ℝ] ℝ := Complex.reCLM ∘L
   ((2 * Complex.I)⁻¹ • ContinuousLinearMap.id ℝ ℂ)
 
 theorem halfImag_apply (z : ℂ) : halfImag z = (z / (2 * Complex.I)).re := by
-  rw [div_eq_inv_mul]
-  rfl
+  simp [halfImag, div_eq_inv_mul]
 
 theorem kgSolution_eq (m : ℝ) (h : TestFunction d) :
     (fun p : ℝ × Space d => kgSolution m h p.1 p.2)
       = fun p => halfImag (planeWaves m 1 h p - planeWaves m (-1) h p) := by
   funext p
-  rw [halfImag_apply]
-  rfl
+  rw [halfImag_apply, kgSolution]
 
 theorem contDiff_kgSolution (hm : 0 < m) (h : TestFunction d) :
     ContDiff ℝ 2 fun p : ℝ × Space d => kgSolution m h p.1 p.2 := by
@@ -140,20 +138,12 @@ theorem dirDeriv_halfImag {c₁ c₂ : Space d → ℂ}
       - phaseIntegral volume (waveCovector m (-1)) c₂ p) := fun q =>
     halfImag.differentiableAt.comp q ((hasFDerivAt_phaseIntegral h1 q).differentiableAt.sub
       (hasFDerivAt_phaseIntegral h2 q).differentiableAt)
-  have hl : HasDerivAt (fun s : ℝ => p + s • v) v 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add p
   have h3 : HasDerivAt (fun s : ℝ => halfImag
       (phaseIntegral volume (waveCovector m 1) c₁ (p + s • v)
         - phaseIntegral volume (waveCovector m (-1)) c₂ (p + s • v)))
       (dirDeriv v (fun p => halfImag (phaseIntegral volume (waveCovector m 1) c₁ p
-        - phaseIntegral volume (waveCovector m (-1)) c₂ p)) p) 0 := by
-    have h4 : HasFDerivAt (fun p => halfImag (phaseIntegral volume (waveCovector m 1) c₁ p
-        - phaseIntegral volume (waveCovector m (-1)) c₂ p))
-        (fderiv ℝ (fun p => halfImag (phaseIntegral volume (waveCovector m 1) c₁ p
-          - phaseIntegral volume (waveCovector m (-1)) c₂ p)) p) (p + (0 : ℝ) • v) := by
-      rw [zero_smul, add_zero]
-      exact (hf p).hasFDerivAt
-    exact h4.comp_hasDerivAt 0 hl
+        - phaseIntegral volume (waveCovector m (-1)) c₂ p)) p) 0 :=
+    (hf p).hasFDerivAt.hasLineDerivAt v
   have h5 := halfImag.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
     ((hasDerivAt_phaseIntegral_line h1 p v 0).sub (hasDerivAt_phaseIntegral_line h2 p v 0))
   refine h3.unique (h5.congr_deriv ?_)

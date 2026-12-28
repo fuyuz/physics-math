@@ -132,7 +132,7 @@ theorem electricField_eq (A : Potential) (x : FourVector) (i : Fin 3) :
     electricField A x i = -partialDeriv i.succ (scalarPotential A) x
       - partialDeriv 0 (fun y => vectorPotential A y i) x := by
   simp only [electricField, fieldStrength, vectorPotential, partialDeriv_neg]
-  change _ = -partialDeriv i.succ (fun y => A y 0) x - _
+  unfold scalarPotential
   ring
 
 /-- `B = ∇ × A`. -/

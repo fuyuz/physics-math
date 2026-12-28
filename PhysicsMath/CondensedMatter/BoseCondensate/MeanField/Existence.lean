@@ -40,10 +40,10 @@ namespace PhysicsMath.CondensedMatter.BoseCondensate
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The right-hand side of the equation of Hartree depends smoothly on the wave function. -/
-theorem contDiff_hartree (h : Matrix ι ι ℂ) (w : ι → ι → ℝ) :
-    ContDiff ℝ 1 fun v : EuclideanSpace ℂ ι =>
+theorem contDiff_hartree (h : Matrix ι ι ℂ) (w : ι → ι → ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n fun v : EuclideanSpace ℂ ι =>
       toEuclideanCLM (𝕜 := ℂ) (hartreeMatrix h w v) v := by
-  have hc : ∀ a : ι, ContDiff ℝ 1 fun v : EuclideanSpace ℂ ι => v a := fun a =>
+  have hc : ∀ a : ι, ContDiff ℝ n fun v : EuclideanSpace ℂ ι => v a := fun a =>
     (PiLp.proj (𝕜 := ℝ) 2 (fun _ : ι => ℂ) a).contDiff
   refine (contDiff_piLp 2).2 fun a => ?_
   have e : (fun v : EuclideanSpace ℂ ι =>

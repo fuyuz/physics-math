@@ -2,9 +2,8 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import PhysicsMath.Electromagnetism.Electrostatics.Static
-public import PhysicsMath.Mathematics.MaximumPrinciple
-public import PhysicsMath.Mathematics.ProductRule
-public import PhysicsMath.Mathematics.Radius
+public import PhysicsMath.Mathematics.DipoleHarmonic
+public import PhysicsMath.Mathematics.NewtonPotential
 
 /-!
 # A dielectric sphere in a uniform field
@@ -71,7 +70,7 @@ noncomputable def potentialInside (ε : ℝ) (E₀ x : Space) : ℝ :=
 
 /-- The potential `-E₀·x + (ε-1)/(ε+2) a³ E₀·x/|x|³` outside the ball. -/
 noncomputable def potentialOutside (ε a : ℝ) (E₀ x : Space) : ℝ :=
-  -(E₀ ⬝ᵥ x) + (ε - 1) / (ε + 2) * a ^ 3 * ((E₀ ⬝ᵥ x) * (radiusSq x + 0) ^ (-(3 / 2) : ℝ))
+  -(E₀ ⬝ᵥ x) + (ε - 1) / (ε + 2) * a ^ 3 * ((E₀ ⬝ᵥ x) * radiusSq x ^ (-(3 / 2) : ℝ))
 
 theorem sq_rpow_neg_three_halves {r : ℝ} (hr : 0 ≤ r) :
     (r ^ 2) ^ (-(3 / 2) : ℝ) = (r ^ 3)⁻¹ := by
@@ -81,143 +80,12 @@ theorem sq_rpow_neg_three_halves {r : ℝ} (hr : 0 ≤ r) :
 theorem potentialOutside_eq_div (ε a : ℝ) (E₀ x : Space) :
     potentialOutside ε a E₀ x
       = -(E₀ ⬝ᵥ x) + (ε - 1) / (ε + 2) * a ^ 3 * (E₀ ⬝ᵥ x) / radius x ^ 3 := by
-  rw [potentialOutside, add_zero, ← radius_sq, sq_rpow_neg_three_halves (radius_nonneg x)]
+  rw [potentialOutside, ← radius_sq, sq_rpow_neg_three_halves (radius_nonneg x)]
   ring
 
 /-! ### Derivatives -/
 
-theorem hasFDerivAt_dot (E x : Space) :
-    HasFDerivAt (fun y : Space => E ⬝ᵥ y)
-      (∑ i, E i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i) x := by
-  have h : (fun y : Space => E ⬝ᵥ y)
-      = ⇑(∑ i, E i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i) := by
-    funext y
-    simp [dotProduct]
-  rw [h]
-  exact ContinuousLinearMap.hasFDerivAt _
-
-theorem differentiable_dot (E : Space) : Differentiable ℝ fun y : Space => E ⬝ᵥ y := fun x =>
-  (hasFDerivAt_dot E x).differentiableAt
-
-theorem contDiff_dot (E : Space) {n : ℕ∞ω} : ContDiff ℝ n fun y : Space => E ⬝ᵥ y :=
-  ContDiff.sum fun i _ => contDiff_const.mul (contDiff_pi.1 contDiff_id i)
-
-theorem partialDeriv_dot (E x : Space) (i : Fin 3) :
-    partialDeriv i (fun y => E ⬝ᵥ y) x = E i := by
-  rw [partialDeriv, (hasFDerivAt_dot E x).fderiv]
-  simp [Pi.single_apply]
-
 variable {x : Space}
-
-theorem radiusSq_add_zero_ne (hx : x ≠ 0) : radiusSq x + 0 ≠ 0 := by
-  rw [add_zero]
-  exact (radiusSq_pos hx).ne'
-
-theorem contDiffAt_rpow_radiusSq (hx : x ≠ 0) (p : ℝ) {n : ℕ∞ω} :
-    ContDiffAt ℝ n (fun y : Space => (radiusSq y + 0) ^ p) x :=
-  contDiffAt_radiusSq_add_rpow (radiusSq_add_zero_ne hx)
-
-theorem differentiableAt_rpow_radiusSq (hx : x ≠ 0) (p : ℝ) :
-    DifferentiableAt ℝ (fun y : Space => (radiusSq y + 0) ^ p) x :=
-  (contDiffAt_rpow_radiusSq hx p (n := 1)).differentiableAt one_ne_zero
-
-/-- The radial part: `|x|² ⋅ (|x|²)^(p-1) = (|x|²)^p`. -/
-theorem sum_sq_mul_rpow (hx : x ≠ 0) (p : ℝ) :
-    ∑ i, x i ^ 2 * (radiusSq x + 0) ^ (p - 1) = (radiusSq x + 0) ^ p := by
-  have h : radiusSq x + 0 ≠ 0 := radiusSq_add_zero_ne hx
-  have h' : ∑ i, x i ^ 2 = radiusSq x + 0 := by rw [add_zero, radiusSq]
-  rw [← Finset.sum_mul, h', mul_comm, ← Real.rpow_add_one h, sub_add_cancel]
-
-/-- The dipole potential `E·x/|x|³` has the gradient `E/|x|³ - 3 (E·x) x/|x|⁵`. -/
-theorem partialDeriv_dipole (E : Space) (hx : x ≠ 0) (i : Fin 3) :
-    partialDeriv i (fun y => (E ⬝ᵥ y) * (radiusSq y + 0) ^ (-(3 / 2) : ℝ)) x
-      = E i * (radiusSq x + 0) ^ (-(3 / 2) : ℝ)
-        - 3 * (E ⬝ᵥ x) * (x i * (radiusSq x + 0) ^ (-(5 / 2) : ℝ)) := by
-  have he : (-(3 / 2) : ℝ) - 1 = -(5 / 2) := by norm_num
-  rw [partialDeriv_mul (differentiable_dot E x) (differentiableAt_rpow_radiusSq hx _),
-    partialDeriv_dot, partialDeriv_radiusSq_add_rpow i (radiusSq_add_zero_ne hx), he]
-  ring
-
-theorem isHarmonicOn_dot (E : Space) (U : Set Space) : IsHarmonicOn (fun y => E ⬝ᵥ y) U := by
-  refine ⟨(contDiff_dot E).contDiffOn, fun x _ => ?_⟩
-  have h : ∀ i : Fin 3, partialDeriv i (fun y : Space => E ⬝ᵥ y) = fun _ => E i := fun i =>
-    funext fun y => partialDeriv_dot E y i
-  simp [laplacian, h]
-
-theorem isHarmonicOn_dipole (E : Space) {U : Set Space} (hU : (0 : Space) ∉ U) :
-    IsHarmonicOn (fun y => (E ⬝ᵥ y) * (radiusSq y + 0) ^ (-(3 / 2) : ℝ)) U := by
-  have hne : ∀ x ∈ U, x ≠ 0 := fun x hx h => hU (h ▸ hx)
-  refine ⟨fun x hx => ((contDiff_dot E).contDiffAt.mul
-    (contDiffAt_rpow_radiusSq (hne x hx) _)).contDiffWithinAt, fun x hxU => ?_⟩
-  have hx := hne x hxU
-  have h5 : (-(5 / 2) : ℝ) - 1 = -(7 / 2) := by norm_num
-  have h2 : ∀ i : Fin 3,
-      partialDeriv i (partialDeriv i fun y => (E ⬝ᵥ y) * (radiusSq y + 0) ^ (-(3 / 2) : ℝ)) x
-      = -6 * (E i * x i) * (radiusSq x + 0) ^ (-(5 / 2) : ℝ)
-        - 3 * (E ⬝ᵥ x) * (radiusSq x + 0) ^ (-(5 / 2) : ℝ)
-        + 15 * (E ⬝ᵥ x) * (x i ^ 2 * (radiusSq x + 0) ^ (-(5 / 2) - 1 : ℝ)) := by
-    intro i
-    have he : (partialDeriv i fun y => (E ⬝ᵥ y) * (radiusSq y + 0) ^ (-(3 / 2) : ℝ))
-        =ᶠ[𝓝 x] fun y => E i * (radiusSq y + 0) ^ (-(3 / 2) : ℝ)
-          - 3 * (E ⬝ᵥ y) * (y i * (radiusSq y + 0) ^ (-(5 / 2) : ℝ)) := by
-      filter_upwards [isOpen_ne.mem_nhds hx] with y hy
-      exact partialDeriv_dipole E hy i
-    have hA : DifferentiableAt ℝ (fun y : Space => E i * (radiusSq y + 0) ^ (-(3 / 2) : ℝ)) x :=
-      (differentiableAt_rpow_radiusSq hx _).const_mul _
-    have hB : DifferentiableAt ℝ (fun y : Space => 3 * (E ⬝ᵥ y)) x :=
-      (differentiable_dot E x).const_mul _
-    have hyi : DifferentiableAt ℝ (fun y : Space => y i) x := differentiableAt_apply i x
-    have hC : DifferentiableAt ℝ (fun y : Space => y i * (radiusSq y + 0) ^ (-(5 / 2) : ℝ)) x :=
-      hyi.mul (differentiableAt_rpow_radiusSq hx _)
-    have he3 : (-(3 / 2) : ℝ) - 1 = -(5 / 2) := by norm_num
-    have hBC : DifferentiableAt ℝ
-        (fun y : Space => 3 * (E ⬝ᵥ y) * (y i * (radiusSq y + 0) ^ (-(5 / 2) : ℝ))) x :=
-      hB.mul hC
-    rw [partialDeriv_congr_of_eventuallyEq he, partialDeriv_sub hA hBC,
-      partialDeriv_const_mul _ (differentiableAt_rpow_radiusSq hx _),
-      partialDeriv_mul hB hC, partialDeriv_const_mul _ (differentiable_dot E x),
-      partialDeriv_mul hyi (differentiableAt_rpow_radiusSq hx _), partialDeriv_dot,
-      partialDeriv_radiusSq_add_rpow i (radiusSq_add_zero_ne hx),
-      partialDeriv_radiusSq_add_rpow i (radiusSq_add_zero_ne hx), partialDeriv_coord, he3,
-      Pi.single_eq_same]
-    ring
-  simp only [laplacian, h2, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.sum_mul,
-    ← Finset.mul_sum]
-  have hs := sum_sq_mul_rpow hx (-(5 / 2))
-  rw [← Finset.sum_mul] at hs
-  have hE : ∑ i, E i * x i = E ⬝ᵥ x := by simp only [dotProduct]
-  rw [hs, hE, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  push_cast
-  ring
-
-/-- `1/|x|` is harmonic away from the origin. -/
-theorem isHarmonicOn_inv_radius {U : Set Space} (hU : (0 : Space) ∉ U) :
-    IsHarmonicOn (fun y => (radiusSq y + 0) ^ (-(1 / 2) : ℝ)) U := by
-  have hne : ∀ x ∈ U, x ≠ 0 := fun x hx h => hU (h ▸ hx)
-  refine ⟨fun x hx => (contDiffAt_rpow_radiusSq (hne x hx) _).contDiffWithinAt, fun x hxU => ?_⟩
-  have hx := hne x hxU
-  have h1 : (-(1 / 2) : ℝ) - 1 = -(3 / 2) := by norm_num
-  have h2 : ∀ i : Fin 3, partialDeriv i (partialDeriv i fun y : Space =>
-        (radiusSq y + 0) ^ (-(1 / 2) : ℝ)) x
-      = -(radiusSq x + 0) ^ (-(3 / 2) : ℝ)
-        + 3 * (x i ^ 2 * (radiusSq x + 0) ^ (-(3 / 2) - 1 : ℝ)) := by
-    intro i
-    have he : (partialDeriv i fun y : Space => (radiusSq y + 0) ^ (-(1 / 2) : ℝ))
-        =ᶠ[𝓝 x] fun y => -1 * (y i * (radiusSq y + 0) ^ (-(3 / 2) : ℝ)) := by
-      filter_upwards [isOpen_ne.mem_nhds hx] with y hy
-      rw [partialDeriv_radiusSq_add_rpow i (radiusSq_add_zero_ne hy), h1]
-      ring
-    have hyi : DifferentiableAt ℝ (fun y : Space => y i) x := differentiableAt_apply i x
-    have hC : DifferentiableAt ℝ (fun y : Space => y i * (radiusSq y + 0) ^ (-(3 / 2) : ℝ)) x :=
-      hyi.mul (differentiableAt_rpow_radiusSq hx _)
-    rw [partialDeriv_congr_of_eventuallyEq he, partialDeriv_const_mul _ hC,
-      partialDeriv_mul hyi (differentiableAt_rpow_radiusSq hx _), partialDeriv_coord,
-      partialDeriv_radiusSq_add_rpow i (radiusSq_add_zero_ne hx), Pi.single_eq_same]
-    ring
-  simp only [laplacian, h2, Finset.sum_add_distrib, ← Finset.mul_sum]
-  rw [sum_sq_mul_rpow hx, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  push_cast
-  ring
 
 /-! ### Existence -/
 
@@ -231,27 +99,31 @@ theorem partialDeriv_potentialInside (ε : ℝ) (E₀ x : Space) (i : Fin 3) :
   unfold potentialInside
   rw [partialDeriv_const_mul _ (differentiable_dot E₀ x), partialDeriv_dot]
 
+private theorem differentiableAt_radiusSq_rpow {x : Space} (hx : x ≠ 0) (p : ℝ) :
+    DifferentiableAt ℝ (fun y : Space => radiusSq y ^ p) x :=
+  (contDiffAt_radiusSq_rpow hx p (n := 1)).differentiableAt one_ne_zero
+
 theorem differentiableAt_potentialOutside (ε a : ℝ) (E₀ : Space) (hx : x ≠ 0) :
     DifferentiableAt ℝ (potentialOutside ε a E₀) x :=
   (differentiable_dot E₀ x).neg.add
-    (((differentiable_dot E₀ x).mul (differentiableAt_rpow_radiusSq hx _)).const_mul _)
+    (((differentiable_dot E₀ x).mul (differentiableAt_radiusSq_rpow hx _)).const_mul _)
 
 theorem partialDeriv_potentialOutside (ε a : ℝ) (E₀ : Space) (hx : x ≠ 0) (i : Fin 3) :
     partialDeriv i (potentialOutside ε a E₀) x
-      = -E₀ i + (ε - 1) / (ε + 2) * a ^ 3 * (E₀ i * (radiusSq x + 0) ^ (-(3 / 2) : ℝ)
-        - 3 * (E₀ ⬝ᵥ x) * (x i * (radiusSq x + 0) ^ (-(5 / 2) : ℝ))) := by
+      = -E₀ i + (ε - 1) / (ε + 2) * a ^ 3 * (E₀ i * radiusSq x ^ (-(3 / 2) : ℝ)
+        - 3 * (E₀ ⬝ᵥ x) * (x i * radiusSq x ^ (-(5 / 2) : ℝ))) := by
   have h1 : DifferentiableAt ℝ (fun y : Space => -(E₀ ⬝ᵥ y)) x := (differentiable_dot E₀ x).neg
   have h2 : DifferentiableAt ℝ
-      (fun y : Space => (E₀ ⬝ᵥ y) * (radiusSq y + 0) ^ (-(3 / 2) : ℝ)) x :=
-    (differentiable_dot E₀ x).mul (differentiableAt_rpow_radiusSq hx _)
+      (fun y : Space => (E₀ ⬝ᵥ y) * radiusSq y ^ (-(3 / 2) : ℝ)) x :=
+    (differentiable_dot E₀ x).mul (differentiableAt_radiusSq_rpow hx _)
   unfold potentialOutside
   rw [partialDeriv_add h1 (h2.const_mul _), partialDeriv_neg, partialDeriv_dot,
     partialDeriv_const_mul _ h2, partialDeriv_dipole E₀ hx]
 
 theorem rpow_radiusSq_sphere {a : ℝ} (ha : 0 < a) (hx : radius x = a) :
-    (radiusSq x + 0) ^ (-(3 / 2) : ℝ) = (a ^ 3)⁻¹
-      ∧ (radiusSq x + 0) ^ (-(5 / 2) : ℝ) = (a ^ 5)⁻¹ := by
-  have h : radiusSq x + 0 = a ^ 2 := by rw [add_zero, ← radius_sq, hx]
+    radiusSq x ^ (-(3 / 2) : ℝ) = (a ^ 3)⁻¹
+      ∧ radiusSq x ^ (-(5 / 2) : ℝ) = (a ^ 5)⁻¹ := by
+  have h : radiusSq x = a ^ 2 := by rw [← radius_sq, hx]
   refine ⟨by rw [h, sq_rpow_neg_three_halves ha.le], ?_⟩
   have h' : ((2 : ℕ) : ℝ) * (-(5 / 2)) = -((5 : ℕ) : ℝ) := by norm_num
   rw [h, ← Real.rpow_natCast a 2, ← Real.rpow_mul ha.le, h', Real.rpow_neg ha.le,
@@ -408,19 +280,17 @@ theorem IsDielectricSphere.nonpos {ε a : ℝ} (ha : 0 < a) (hε : 0 < ε) {u v 
       field_simp
     simp only [hV]
     linarith
-  have hradius : Tendsto (radius : Space → ℝ) (cocompact Space) atTop :=
-    tendsto_atTop_mono norm_le_radius tendsto_norm_cocompact_atTop
   have hVlim : Tendsto V (cocompact Space) (𝓝 0) := by
     have h1 : Tendsto v (cocompact Space) (𝓝 0) := by
       refine h.uniform.congr fun x => ?_
       rw [zero_dotProduct, add_zero]
     have h2 : Tendsto (fun x : Space => δ / max (radius x) a) (cocompact Space) (𝓝 0) :=
       tendsto_const_nhds.div_atTop
-        (tendsto_atTop_mono (fun x => le_max_left _ _) hradius)
+        (tendsto_atTop_mono (fun x => le_max_left _ _) tendsto_radius_cocompact)
     have h3 := h1.sub h2
     rw [sub_zero] at h3
     refine h3.congr' ?_
-    filter_upwards [hradius.eventually_ge_atTop a] with x hx
+    filter_upwards [tendsto_radius_cocompact.eventually_ge_atTop a] with x hx
     simp only [hV, hUout x hx]
   -- The maximum over the sphere.
   have hsphere : IsCompact {x : Space | radius x = a} := by
@@ -430,11 +300,8 @@ theorem IsDielectricSphere.nonpos {ε a : ℝ} (ha : 0 < a) (hε : 0 < ε) {u v 
     exact Metric.isCompact_of_isClosed_isBounded
       (isClosed_eq continuous_radius continuous_const) hb
   have hne : {x : Space | radius x = a}.Nonempty := by
-    refine ⟨Pi.single 0 a, ?_⟩
-    have h1 : radiusSq (Pi.single 0 a : Space) = a ^ 2 := by
-      simp [radiusSq, Fin.sum_univ_three]
-    change radius (Pi.single 0 a : Space) = a
-    rw [radius, h1, Real.sqrt_sq ha.le]
+    refine ⟨Pi.single 0 a, show radius (Pi.single 0 a : Space) = a from ?_⟩
+    simp [radius, radiusSq, Fin.sum_univ_three, Real.sqrt_sq ha.le]
   obtain ⟨z, hz, hzmax⟩ := hsphere.exists_isMaxOn hne hVc.continuousOn
   change radius z = a at hz
   set S := V z with hS
@@ -480,17 +347,15 @@ theorem IsDielectricSphere.nonpos {ε a : ℝ} (ha : 0 < a) (hε : 0 < ε) {u v 
     have hopen : IsOpen A := (isOpen_lt continuous_const continuous_radius).inter
       (isOpen_lt continuous_radius continuous_const)
     have h0 : (0 : Space) ∉ A := fun h0 => not_lt.2 ha.le (by simpa using h0.1)
-    have hharm : IsHarmonicOn (fun y => v y + (-δ) * (radiusSq y + 0) ^ (-(1 / 2) : ℝ)) A :=
-      (h.harmonic_out.mono inter_subset_left).add_const_mul (isHarmonicOn_inv_radius h0) hopen _
-    have hVeq : EqOn V (fun y => v y + (-δ) * (radiusSq y + 0) ^ (-(1 / 2) : ℝ)) A := by
+    have hharm : IsHarmonicOn (fun y => v y + (-(4 * π * δ)) * newtonKernel y) A :=
+      (h.harmonic_out.mono inter_subset_left).add_const_mul
+        (isHarmonicOn_newtonKernel.mono fun y hy => ne_of_mem_of_not_mem hy h0) hopen _
+    have hVeq : EqOn V (fun y => v y + (-(4 * π * δ)) * newtonKernel y) A := by
       intro y hy
       have hya : a ≤ radius y := le_of_lt hy.1
-      have hr : 0 < radius y := lt_of_lt_of_le ha hya
-      have hinv : (radiusSq y + 0) ^ (-(1 / 2) : ℝ) = (radius y)⁻¹ := by
-        have h' : ((2 : ℕ) : ℝ) * (-(1 / 2)) = -1 := by norm_num
-        rw [add_zero, ← radius_sq, ← Real.rpow_natCast (radius y) 2, ← Real.rpow_mul hr.le, h',
-          Real.rpow_neg_one]
-      simp only [hV, hUout y hya, max_eq_left hya, hinv]
+      have hr : radius y ≠ 0 := (lt_of_lt_of_le ha hya).ne'
+      simp only [hV, hUout y hya, max_eq_left hya, newtonKernel]
+      field_simp
       ring
     have hfr : frontier A ⊆ {y | radius y = a} ∪ {y | radius y = R} := by
       refine (frontier_inter_subset _ _).trans (union_subset_union ?_ ?_)

@@ -57,10 +57,8 @@ theorem partialDeriv_mul_exp_I {k : ℕ} {A : (Fin k → ℝ) → ℂ} {θ : (Fi
 
 theorem partialDeriv_ofReal {k : ℕ} {f : (Fin k → ℝ) → ℝ} {x : Fin k → ℝ}
     (hf : DifferentiableAt ℝ f x) (i : Fin k) :
-    partialDeriv i (fun y => (f y : ℂ)) x = ((partialDeriv i f x : ℝ) : ℂ) := by
-  have h := Complex.ofRealCLM.hasFDerivAt.comp x hf.hasFDerivAt
-  rw [partialDeriv, show (fun y => (f y : ℂ)) = Complex.ofRealCLM ∘ f from rfl, h.fderiv]
-  rfl
+    partialDeriv i (fun y => (f y : ℂ)) x = ((partialDeriv i f x : ℝ) : ℂ) :=
+  partialDeriv_clm_comp Complex.ofRealCLM hf i
 
 /-- The partial derivatives of a continuous linear function are its values on the basis. -/
 theorem partialDeriv_clm {n : ℕ} (L : (Fin n → ℝ) →L[ℝ] ℝ) (x : Fin n → ℝ) (i : Fin n) :

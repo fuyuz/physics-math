@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ProductRule
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -68,10 +69,10 @@ noncomputable def madelungPhase (ħ m g : ℝ) (V n S : (Fin (d + 1) → ℝ) �
   partialDeriv 0 S x + (∑ i : Fin d, partialDeriv i.succ S x ^ 2) / (2 * m) + V x + g * n x
     + quantumPotential ħ m n x
 
-theorem norm_madelung_sq (hn : ∀ x, 0 < n x) (x : Fin (d + 1) → ℝ) :
+theorem norm_madelung_sq {x : Fin (d + 1) → ℝ} (hn : 0 ≤ n x) :
     ‖madelung ħ n S x‖ ^ 2 = n x := by
   rw [madelung, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real,
-    Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt (hn x).le]
+    Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt hn]
 
 /-- **The equation of Gross and Pitaevskii in the variables of Madelung**: the residual of the
 equation is `e^{iS/ħ} (-√n (phase equation) + (iħ/(2√n)) (continuity equation))`. -/
@@ -126,15 +127,9 @@ theorem residual_madelung (hħ : ħ ≠ 0) (hm : m ≠ 0) (hn : ContDiff ℝ 2 n
     have hmul : partialDeriv i (fun y => Complex.I * ((partialDeriv i θ y : ℝ) : ℂ) * (R y : ℂ)) x
         = Complex.I * ((partialDeriv i (partialDeriv i θ) x : ℝ) : ℂ) * (R x : ℂ)
           + Complex.I * ((partialDeriv i θ x : ℝ) : ℂ) * ((partialDeriv i R x : ℝ) : ℂ) := by
-      have hb := Complex.ofRealCLM.hasFDerivAt.comp x (d2 hθ2 i x).hasFDerivAt
-      have hr := Complex.ofRealCLM.hasFDerivAt.comp x (dR x).hasFDerivAt
-      have h := (hb.const_mul Complex.I).mul hr
-      rw [partialDeriv, show (fun y => Complex.I * ((partialDeriv i θ y : ℝ) : ℂ) * (R y : ℂ))
-        = (fun y => Complex.I * (Complex.ofRealCLM ∘ partialDeriv i θ) y)
-          * (Complex.ofRealCLM ∘ R) from rfl, h.fderiv]
-      simp only [_root_.add_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply,
-        Complex.ofRealCLM_apply, Function.comp_apply, smul_eq_mul, partialDeriv]
-      ring
+      rw [partialDeriv_mul c (dRc x), partialDeriv_mul (differentiableAt_const _) b,
+        partialDeriv_const, zero_mul, zero_add, partialDeriv_ofReal (d2 hθ2 i x),
+        partialDeriv_ofReal (dR x)]
     rw [h1, partialDeriv_mul_exp_I (a.fun_add e) (dθ x), partialDeriv_add a e,
       partialDeriv_ofReal (d2 hR2 i x), hmul]
     push_cast
@@ -152,8 +147,7 @@ theorem residual_madelung (hħ : ħ ≠ 0) (hm : m ≠ 0) (hn : ContDiff ℝ 2 n
   have pn : ∀ i y, partialDeriv i n y = 2 * R y * partialDeriv i R y := by
     intro i y
     conv_lhs => rw [hnR]
-    rw [partialDeriv, fderiv_fun_mul (dR y) (dR y)]
-    simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul, partialDeriv]
+    rw [partialDeriv_mul (dR y) (dR y)]
     ring
   have hC : madelungContinuity m n S x
       = 2 * R x * partialDeriv 0 R x
@@ -197,7 +191,7 @@ theorem residual_madelung (hħ : ħ ≠ 0) (hm : m ≠ 0) (hn : ContDiff ℝ 2 n
       field_simp
     rw [madelungPhase, quantumPotential, hsum, h0]
     ring
-  rw [norm_madelung_sq hpos, hlap, h1 0, hC, hPh,
+  rw [norm_madelung_sq (hpos x).le, hlap, h1 0, hC, hPh,
     show √(n x) = R x from rfl,
     show Complex.exp ((S x / ħ : ℝ) * Complex.I) = Complex.exp ((θ x : ℂ) * Complex.I) from rfl,
     show madelung ħ n S x = (R x : ℂ) * Complex.exp ((θ x : ℂ) * Complex.I) from rfl]
@@ -242,18 +236,18 @@ theorem solvesGrossPitaevskii_madelung_iff (hħ : 0 < ħ) (hm : 0 < m) (hn : Con
     exact ⟨hħ, hm, contDiff_madelung hn hpos hS, fun x => (key x).2 ⟨h.1 x, h.2 x⟩⟩
 
 /-- The velocity of the particles, `j/n`, is `∇S/m`. -/
-theorem current_madelung (hħ : ħ ≠ 0) (hn : ContDiff ℝ 1 n) (hpos : ∀ x, 0 < n x)
-    (hS : ContDiff ℝ 1 S) (x : Fin (d + 1) → ℝ) (i : Fin d) :
+theorem current_madelung (hħ : ħ ≠ 0) (x : Fin (d + 1) → ℝ) (hn : DifferentiableAt ℝ n x)
+    (hpos : 0 < n x) (hS : DifferentiableAt ℝ S x) (i : Fin d) :
     current ħ m (madelung ħ n S) x i = n x * madelungVelocity m S x i := by
-  have dR : DifferentiableAt ℝ (fun y => √(n y)) x :=
-    (hn.differentiable one_ne_zero x).sqrt (hpos x).ne'
-  have dθ : DifferentiableAt ℝ (fun y => S y / ħ) x :=
-    ((hS.div_const ħ).differentiable one_ne_zero x)
+  have dR : DifferentiableAt ℝ (fun y => √(n y)) x := hn.sqrt hpos.ne'
+  have dθ : DifferentiableAt ℝ (fun y => S y / ħ) x := by
+    simp only [div_eq_mul_inv]
+    exact hS.mul_const _
   have dRc : DifferentiableAt ℝ (fun y => (√(n y) : ℂ)) x :=
     Complex.ofRealCLM.differentiableAt.comp x dR
   have pθ : partialDeriv i.succ (fun y => S y / ħ) x = partialDeriv i.succ S x / ħ := by
     have e : (fun y => S y / ħ) = fun y => ħ⁻¹ * S y := funext fun y => div_eq_inv_mul _ _
-    rw [e, partialDeriv_const_mul _ (hS.differentiable one_ne_zero x), inv_mul_eq_div]
+    rw [e, partialDeriv_const_mul _ hS, inv_mul_eq_div]
   set e := Complex.exp ((S x / ħ : ℝ) * Complex.I) with he
   have h1 : partialDeriv i.succ (madelung ħ n S) x
       = (((partialDeriv i.succ (fun y => √(n y)) x : ℝ) : ℂ)
@@ -268,7 +262,7 @@ theorem current_madelung (hħ : ħ ≠ 0) (hn : ContDiff ℝ 1 n) (hpos : ∀ x,
       = ((√(n x) * partialDeriv i.succ (fun y => √(n y)) x : ℝ) : ℂ)
         + Complex.I * ((n x * (partialDeriv i.succ S x / ħ) : ℝ) : ℂ) := by
     have hsq : (√(n x) : ℂ) * (√(n x) : ℂ) = (n x : ℂ) := by
-      rw [← Complex.ofReal_mul, Real.mul_self_sqrt (hpos x).le]
+      rw [← Complex.ofReal_mul, Real.mul_self_sqrt hpos.le]
     rw [h1, show madelung ħ n S x = (√(n x) : ℂ) * e from rfl, map_mul, Complex.conj_ofReal]
     simp only [Complex.ofReal_mul (n x), Complex.ofReal_mul (√(n x)), ← hsq]
     linear_combination (√(n x) : ℂ) * (((partialDeriv i.succ (fun y => √(n y)) x : ℝ) : ℂ)
@@ -402,8 +396,7 @@ theorem SolvesGrossPitaevskii.solvesEuler (hn : ContDiff ℝ 3 n) (hpos : ∀ x,
           (fun y => partialDeriv j.succ S y * partialDeriv j.succ S y) x
           = 2 * (partialDeriv j.succ S x * partialDeriv i.succ (partialDeriv j.succ S) x) := by
         intro j
-        rw [partialDeriv, fderiv_fun_mul (dS1 j x) (dS1 j x)]
-        simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul, partialDeriv]
+        rw [partialDeriv_mul (dS1 j x) (dS1 j x)]
         ring
       rw [e1, partialDeriv_const_mul _ (DifferentiableAt.fun_sum fun j _ => dP j),
         partialDeriv_sum fun j _ => dP j]
@@ -435,9 +428,7 @@ theorem SolvesGrossPitaevskii.solvesEuler (hn : ContDiff ℝ 3 n) (hpos : ∀ x,
   have hpr : partialDeriv i.succ (fun y => g * n y ^ 2 / 2) x
       = g * n x * partialDeriv i.succ n x := by
     have e : (fun y => g * n y ^ 2 / 2) = fun y => g / 2 * (n y * n y) := funext fun y => by ring
-    rw [e, partialDeriv_const_mul _ ((dn x).fun_mul (dn x)), partialDeriv,
-      fderiv_fun_mul (dn x) (dn x)]
-    simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul, partialDeriv]
+    rw [e, partialDeriv_const_mul _ ((dn x).fun_mul (dn x)), partialDeriv_mul (dn x) (dn x)]
     ring
   have hpot : partialDeriv i.succ (fun y => V y + quantumPotential ħ m n y) x
       = -(partialDeriv i.succ (partialDeriv 0 S) x

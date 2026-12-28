@@ -119,11 +119,7 @@ theorem solvesIdealMHD_const_density_iff_elsasser (hρ : 0 < ρ₀) (hv : ContDi
       simp only [convectiveDeriv, Finset.mul_sum, ← Finset.sum_add_distrib,
         ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun j _ => ?_
-      have h : partialDeriv j.succ (fun y => zp y i) x = partialDeriv j.succ (fun y => v y i) x
-          + c * partialDeriv j.succ (fun y => B y i) x := by
-        simp only [zp, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-        rw [partialDeriv_add (hvi i) ((hBi i).const_mul c), partialDeriv_const_mul _ (hBi i)]
-      rw [h]
+      rw [hzp]
       simp only [zm, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
       ring
     have hcc' : convectiveDeriv zp zm x i = convectiveDeriv v v x i - c * convectiveDeriv v B x i
@@ -132,11 +128,7 @@ theorem solvesIdealMHD_const_density_iff_elsasser (hρ : 0 < ρ₀) (hv : ContDi
       simp only [convectiveDeriv, Finset.mul_sum, ← Finset.sum_add_distrib,
         ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun j _ => ?_
-      have h : partialDeriv j.succ (fun y => zm y i) x = partialDeriv j.succ (fun y => v y i) x
-          - c * partialDeriv j.succ (fun y => B y i) x := by
-        simp only [zm, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-        rw [partialDeriv_sub (hvi i) ((hBi i).const_mul c), partialDeriv_const_mul _ (hBi i)]
-      rw [h]
+      rw [hzm]
       simp only [zp, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
       ring
     constructor

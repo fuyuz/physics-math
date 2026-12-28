@@ -73,12 +73,11 @@ theorem isAdmissible (hmu : 0 ≤ mu) (hbulk : 0 ≤ 3 * lam + 2 * mu) (hk : 0 �
     intro T ρ hT hρ
     have hρ0 := hρ.ne'
     refine (Fluid.gibbs_iff (isSmooth R c lam mu k) hT hρ).2 ⟨?_, ?_⟩
-    · change T * deriv (fun τ => c * Real.log τ - R * Real.log ρ) T = deriv (fun τ => c * τ) T
+    · dsimp only [idealGas]
       rw [(((Real.hasDerivAt_log hT.ne').const_mul c).sub_const _).deriv,
         ((hasDerivAt_id' T).const_mul c).deriv]
       field_simp
-    · change T * deriv (fun τ => c * Real.log T - R * Real.log τ) ρ
-        = deriv (fun _ => c * T) ρ - R * ρ * T / ρ ^ 2
+    · dsimp only [idealGas]
       rw [(((Real.hasDerivAt_log hρ0).const_mul R).const_sub _).deriv, deriv_const]
       field_simp
       ring
@@ -257,20 +256,24 @@ theorem rotation_secondLaw (hR : R ≠ 0) (hT₀ : 0 < T₀) (hρ₀ : 0 < ρ₀
   satisfiesSecondLaw R c lam mu k hmu hbulk hk _ _ _ _ _
     (rotation_isProcess R c lam mu k T₀ ρ₀ ω hR hT₀ hρ₀)
 
-/-- The rotating gas produces no entropy: it is in equilibrium. -/
-theorem rotation_entropyProduction (hR : R ≠ 0) (hT₀ : 0 < T₀) (hρ₀ : 0 < ρ₀) (hmu : 0 ≤ mu)
-    (hbulk : 0 ≤ 3 * lam + 2 * mu) (hk : 0 ≤ k) (x : Event) :
+/-- The rotating gas produces no entropy, whatever the coefficients: it is in equilibrium. -/
+theorem rotation_entropyProduction (hR : R ≠ 0) (hT₀ : 0 < T₀) (hρ₀ : 0 < ρ₀) (x : Event) :
     let ρ := density R T₀ ρ₀ ω
     let T : ScalarField := fun _ => T₀
     entropyProduction ρ ((idealGas R c lam mu k).entropyField ρ T) (velocity ω)
       ((idealGas R c lam mu k).heatFlux ρ T) T 0 x = 0 := by
   intro ρ T
-  rw [(isAdmissible R c lam mu k hmu hbulk hk).entropyProduction_eq (isSmooth R c lam mu k)
-    (rotation_isProcess R c lam mu k T₀ ρ₀ ω hR hT₀ hρ₀)]
-  have h : dissipation lam mu !![0, -ω, 0; ω, 0, 0; 0, 0, 0] = 0 := by
+  have h := (rotation_isProcess R c lam mu k T₀ ρ₀ ω hR hT₀ hρ₀).entropyProduction_eq
+    (isSmooth R c lam mu k) x
+  have hd : dissipation lam mu !![0, -ω, 0; ω, 0, 0; 0, 0, 0] = 0 := by
     simp [dissipation_eq, Matrix.trace_fin_three, Fin.sum_univ_three]
   have hg : ∀ j, spatialGradient (fun _ => T₀) x j = 0 := fun j => partialDeriv_const j.succ T₀ x
-  simp only [gradient_velocity, idealGas, h, hg]
-  simp
+  have hdiv : spatialDiv (velocity ω) x = 0 := by
+    rw [← trace_gradient, gradient_velocity]
+    simp [Matrix.trace_fin_three]
+  have ht : materialDeriv (velocity ω) (fun _ => T₀) x = 0 := by simp [materialDeriv]
+  simp only [gradient_velocity, idealGas, hd, hg, hdiv, ht] at h
+  refine (mul_eq_zero.1 ?_).resolve_left hT₀.ne'
+  simpa [ρ, T, idealGas] using h
 
 end PhysicsMath.FluidDynamics.HeatConducting.IdealGas

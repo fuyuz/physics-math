@@ -151,10 +151,10 @@ theorem isMaterialLoop (r z : ℝ) :
     refine hasDerivAt_pi.2 fun i => ?_
     fin_cases i
     · refine (hl.cos.const_mul r).congr_deriv ?_
-      change _ = -(ω * (r * Real.sin (s + ω * t)))
+      simp [velocity, circle, event]
       ring
     · refine (hl.sin.const_mul r).congr_deriv ?_
-      change _ = ω * (r * Real.cos (s + ω * t))
+      simp [velocity, circle, event]
       ring
     · exact hasDerivAt_const _ _
 

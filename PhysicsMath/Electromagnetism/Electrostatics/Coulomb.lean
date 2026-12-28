@@ -43,24 +43,6 @@ theorem coulombPotential_eq (q : ℝ) (x : Space) :
     coulombPotential q x = q / (4 * π * radius x) := by
   rw [coulombPotential, newtonKernel, mul_one_div]
 
-theorem contDiffAt_newtonKernel {x : Space} (hx : x ≠ 0) {n : ℕ∞ω} :
-    ContDiffAt ℝ n newtonKernel x := by
-  have hfun : newtonKernel = fun y => (4 * π)⁻¹ * (radiusSq y + 0) ^ (-(1 / 2) : ℝ) := by
-    funext y
-    rw [add_zero, newtonKernel_eq]
-  rw [hfun]
-  exact contDiffAt_const.mul
-    (contDiffAt_radiusSq_add_rpow (by simpa using (radiusSq_pos hx).ne'))
-
-/-- The Newton kernel is harmonic away from the origin. -/
-theorem isHarmonicOn_newtonKernel : IsHarmonicOn newtonKernel {0}ᶜ := by
-  refine ⟨fun x hx => (contDiffAt_newtonKernel hx).contDiffWithinAt, fun x hx => ?_⟩
-  have hfun : newtonKernel = fun y => (4 * π)⁻¹ * (radiusSq y + 0) ^ (-(1 / 2) : ℝ) := by
-    funext y
-    rw [add_zero, newtonKernel_eq]
-  rw [hfun, laplacian_inv_radius (by simpa using radiusSq_pos hx)]
-  simp
-
 /-- The Coulomb potential is harmonic away from the charge. -/
 theorem isHarmonicOn_coulombPotential (q : ℝ) : IsHarmonicOn (coulombPotential q) {0}ᶜ := by
   have h0 : IsHarmonicOn (fun _ : Space => (0 : ℝ)) {0}ᶜ :=

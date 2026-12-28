@@ -40,7 +40,7 @@ theorem divergence_const_heatFlux (k : ℝ) (hT : ContDiff ℝ 2 T) (x : Event) 
     intro j
     have hd : DifferentiableAt ℝ (partialDeriv j.succ T) x :=
       (contDiff_partialDeriv (n := 1) hT).differentiable one_ne_zero x
-    change partialDeriv j.succ (fun y => -(k * partialDeriv j.succ T y)) x = _
+    simp only [Pi.neg_apply, Pi.smul_apply, smul_eq_mul, spatialGradient]
     rw [partialDeriv_neg (f := fun y => k * partialDeriv j.succ T y),
       partialDeriv_const_mul k hd]
   simp only [spatialDiv, h, spatialLaplacian, Finset.sum_neg_distrib, Finset.mul_sum]

@@ -167,13 +167,13 @@ theorem isotropicStress_eq_uniaxial_iff (hmu : 0 < mu) (hbulk : 0 < 3 * lam + 2 
     by_cases hij : i = j
     · subst hij
       fin_cases i
-      · change strain G 0 0 = t * (lam + mu) / mu
+      · simp only [Fin.zero_eta, Matrix.diagonal_apply_eq, Matrix.cons_val_zero]
         rw [eq_div_iff h2]
         linear_combination (1 / 2 : ℝ) * e00
-      · change strain G 1 1 = -(lam * t) / (2 * mu)
+      · simp only [Fin.mk_one, Matrix.diagonal_apply_eq, Matrix.cons_val_one, Matrix.cons_val_zero]
         rw [eq_div_iff (mul_ne_zero two_ne_zero h2)]
         linear_combination e11
-      · change strain G 2 2 = -(lam * t) / (2 * mu)
+      · simp only [Fin.reduceFinMk, Matrix.diagonal_apply_eq, Matrix.cons_val]
         rw [eq_div_iff (mul_ne_zero two_ne_zero h2)]
         linear_combination e22
     · have := e i j
@@ -191,13 +191,16 @@ theorem isotropicStress_eq_uniaxial_iff (hmu : 0 < mu) (hbulk : 0 < 3 * lam + 2 
     by_cases hij : i = j
     · subst hij
       fin_cases i
-      · change lam * t * 1 + 2 * mu * (t * (lam + mu) / mu) = t * (3 * lam + 2 * mu)
+      · simp only [Fin.zero_eta, Matrix.one_apply_eq, Matrix.smul_apply, Matrix.add_apply,
+          Matrix.diagonal_apply_eq, Matrix.cons_val_zero, smul_eq_mul]
         field_simp
         ring
-      · change lam * t * 1 + 2 * mu * (-(lam * t) / (2 * mu)) = 0
+      · simp only [Fin.mk_one, Matrix.one_apply_eq, Matrix.smul_apply, Matrix.add_apply,
+          Matrix.diagonal_apply_eq, Matrix.cons_val_one, Matrix.cons_val_zero, smul_eq_mul]
         field_simp
         ring
-      · change lam * t * 1 + 2 * mu * (-(lam * t) / (2 * mu)) = 0
+      · simp only [Fin.reduceFinMk, Matrix.one_apply_eq, Matrix.smul_apply, Matrix.add_apply,
+          Matrix.diagonal_apply_eq, Matrix.cons_val, smul_eq_mul]
         field_simp
         ring
     · simp [hij]

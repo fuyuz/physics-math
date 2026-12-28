@@ -49,13 +49,10 @@ def intervalEnergy (ε a : ℝ) : ℝ :=
 private theorem hasSum_intervalEnergy (hε : 0 < ε) (ha : 0 < a) :
     HasSum (fun ω : dirichletFrequencies a => (ω : ℝ) / 2 * exp (-ε * ω))
       (π / (2 * a) * (1 / (2 * (cosh (ε * π / a) - 1)))) := by
-  have hinj : Function.Injective fun n : ℕ => π * (n + 1) / a := by
-    intro m n h
-    rw [div_left_inj₀ ha.ne', mul_right_inj' pi_ne_zero] at h
-    exact_mod_cast add_right_cancel h
   have h := (hasSum_mul_exp_neg (x := ε * π / a) (div_pos (mul_pos hε pi_pos) ha)).mul_left
     (π / (2 * a))
-  rw [dirichletFrequencies_eq ha, ← (Equiv.ofInjective _ hinj).hasSum_iff]
+  rw [dirichletFrequencies_eq ha,
+    ← (Equiv.ofInjective _ (injective_wavenumber_succ ha.ne')).hasSum_iff]
   refine h.congr_fun fun n => ?_
   have e : -ε * (π * (n + 1) / a) = -(((n : ℝ) + 1) * (ε * π / a)) := by ring
   rw [Function.comp_apply, Equiv.ofInjective_apply, e]
@@ -70,13 +67,8 @@ theorem summable_intervalEnergy (hε : 0 < ε) (ha : 0 < a) :
 theorem tendsto_intervalEnergy_sub (ha : 0 < a) :
     Tendsto (fun ε => intervalEnergy ε a - a / (2 * π * ε ^ 2)) (𝓝[>] 0)
       (𝓝 (-(π / (24 * a)))) := by
-  have hx : Tendsto (fun ε : ℝ => ε * π / a) (𝓝[>] 0) (𝓝[≠] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have h : Continuous fun ε : ℝ => ε * π / a := by fun_prop
-      simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with ε hε
-      exact (div_pos (mul_pos hε pi_pos) ha).ne'
-  have h := (tendsto_inv_two_cosh_sub_one.comp hx).const_mul (π / (2 * a))
+  have h := (tendsto_inv_two_cosh_sub_one.comp (tendsto_cutoff_mul_pi_div ha)).const_mul
+    (π / (2 * a))
   have e : π / (2 * a) * -(1 / 12) = -(π / (24 * a)) := by ring
   rw [e] at h
   refine h.congr' ?_

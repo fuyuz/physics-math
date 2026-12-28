@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ProductRule
 public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 public import PhysicsMath.Electromagnetism.Electrostatics.Poisson
@@ -195,11 +196,7 @@ theorem energy_charges_eq_energy_field (hρ : ContDiff ℝ 2 ρ) (hρs : HasComp
       intro x
       have h1 := (hgd n).differentiable one_ne_zero x
       have h2 := hφ.differentiable two_ne_zero x
-      have h3 : partialDeriv i (fun y => g n y * φ y) x
-          = g n x * partialDeriv i φ x + φ x * partialDeriv i (g n) x := by
-        simp only [partialDeriv, fderiv_fun_mul h1 h2, _root_.add_apply, _root_.smul_apply,
-          smul_eq_mul]
-      rw [h3]
+      rw [partialDeriv_mul h1 h2]
       ring
     rw [integral_congr_ae (ae_of_all _ hprod), integral_add (hi1 n i) (hi2 n i)] at h
     linarith

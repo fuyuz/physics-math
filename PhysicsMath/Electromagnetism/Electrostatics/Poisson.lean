@@ -68,9 +68,6 @@ theorem solvesMaxwell_coulombSolution (hρ : ContDiff ℝ 2 ρ) (hρs : HasCompa
   have h : (curl fun _ : Space => (0 : Space)) = fun _ => 0 := funext curl_zero
   rw [h, curl_zero]
 
-theorem tendsto_radius_cocompact : Tendsto (radius (d := 3)) (cocompact Space) atTop :=
-  tendsto_atTop_mono norm_le_radius tendsto_norm_cocompact_atTop
-
 /-- The potential of a compactly supported charge tends to zero at infinity. -/
 theorem tendsto_coulombSolution (hρ : Continuous ρ) (hρs : HasCompactSupport ρ) :
     Tendsto (newtonPotential ρ) (cocompact Space) (𝓝 0) := by

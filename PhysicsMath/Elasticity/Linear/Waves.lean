@@ -1,7 +1,7 @@
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import PhysicsMath.Elasticity.Linear.StationaryAction
+public import PhysicsMath.Mathematics.PlaneWaveDerivatives
 
 /-!
 # Elastic waves
@@ -34,66 +34,54 @@ namespace PhysicsMath.Elasticity.Linear
 
 variable {u : VectorField} {ρ lam mu c : ℝ} {f : ℝ → ℝ} {k a : Fin 3 → ℝ}
 
-/-- The phase `k · x - c t` of a plane wave with direction `k` and speed `c`. -/
-def phase (k : Fin 3 → ℝ) (c : ℝ) (x : Event) : ℝ :=
-  ∑ α, (Matrix.vecCons (-c) k : Fin 4 → ℝ) α * x α
-
 /-- The plane wave `u(t, x) = f (k · x - c t) a` with profile `f` and polarization `a`. -/
-def planeWave (f : ℝ → ℝ) (k : Fin 3 → ℝ) (c : ℝ) (a : Fin 3 → ℝ) : VectorField :=
-  fun x i => f (phase k c x) * a i
+noncomputable def planeWave (f : ℝ → ℝ) (k : Fin 3 → ℝ) (c : ℝ) (a : Fin 3 → ℝ) : VectorField :=
+  fun x i => f (wavePhase k c x) * a i
 
-theorem contDiff_phase {n : ℕ∞ω} : ContDiff ℝ n (phase k c) :=
-  ContDiff.sum fun α _ => contDiff_const.mul (contDiff_pi.1 contDiff_id α)
-
-theorem partialDeriv_comp_phase {g : ℝ → ℝ} (hg : Differentiable ℝ g) (α : Fin 4) (x : Event) :
-    partialDeriv α (fun y => g (phase k c y)) x
-      = (Matrix.vecCons (-c) k : Fin 4 → ℝ) α * deriv g (phase k c x) := by
-  set L : Event →L[ℝ] ℝ :=
-    ∑ β, (Matrix.vecCons (-c) k : Fin 4 → ℝ) β • ContinuousLinearMap.proj β with hL
-  have hphase : phase k c = L := by
-    funext y
-    simp [phase, hL]
-  have h : HasFDerivAt (fun y => g (L y)) (deriv g (L x) • L) x :=
-    (hg (L x)).hasDerivAt.comp_hasFDerivAt x L.hasFDerivAt
-  rw [hphase, partialDeriv, h.fderiv]
-  simp [hL, Pi.single_apply, mul_comm]
+/-- The chain rule for a profile of the phase `k · x - c t`. -/
+private theorem partialDeriv_profile {g : ℝ → ℝ} (hg : Differentiable ℝ g) (α : Fin 4)
+    (x : Event) :
+    partialDeriv α (fun y => g (wavePhase k c y)) x
+      = (Matrix.vecCons (-c) k : Fin 4 → ℝ) α * deriv g (wavePhase k c x) := by
+  simpa [wavePhase_single, mul_comm] using
+    partialDeriv_wave (k := k) (hg (wavePhase k c x)).hasDerivAt 1 α
 
 theorem partialDeriv_planeWave (hf : ContDiff ℝ 2 f) (α : Fin 4) (i : Fin 3) :
     partialDeriv α (fun y => planeWave f k c a y i)
-      = fun x => (a i * (Matrix.vecCons (-c) k : Fin 4 → ℝ) α) * deriv f (phase k c x) := by
+      = fun x => (a i * (Matrix.vecCons (-c) k : Fin 4 → ℝ) α) * deriv f (wavePhase k c x) := by
   funext x
   have hf1 : Differentiable ℝ f := hf.differentiable two_ne_zero
-  have hd : DifferentiableAt ℝ (fun y => f (phase k c y)) x :=
-    (hf1 _).comp x ((contDiff_phase (n := 1)).differentiable one_ne_zero x)
-  have hfun : (fun y => planeWave f k c a y i) = fun y => a i * f (phase k c y) := by
+  have hd : DifferentiableAt ℝ (fun y => f (wavePhase k c y)) x :=
+    (hf1 _).comp x ((contDiff_wavePhase (n := 1)).differentiable one_ne_zero x)
+  have hfun : (fun y => planeWave f k c a y i) = fun y => a i * f (wavePhase k c y) := by
     funext y
     exact mul_comm _ _
-  rw [hfun, partialDeriv_const_mul _ hd, partialDeriv_comp_phase hf1, mul_assoc]
+  rw [hfun, partialDeriv_const_mul _ hd, partialDeriv_profile hf1, mul_assoc]
 
 theorem partialDeriv_partialDeriv_planeWave (hf : ContDiff ℝ 2 f) (α β : Fin 4) (i : Fin 3)
     (x : Event) :
     partialDeriv β (partialDeriv α fun y => planeWave f k c a y i) x
       = a i * (Matrix.vecCons (-c) k : Fin 4 → ℝ) α * (Matrix.vecCons (-c) k : Fin 4 → ℝ) β
-        * deriv (deriv f) (phase k c x) := by
+        * deriv (deriv f) (wavePhase k c x) := by
   have hf' : Differentiable ℝ (deriv f) :=
     (hf.deriv' (n := 1)).differentiable one_ne_zero
-  have hd : DifferentiableAt ℝ (fun y => deriv f (phase k c y)) x :=
-    (hf' _).comp x ((contDiff_phase (n := 1)).differentiable one_ne_zero x)
-  rw [partialDeriv_planeWave hf, partialDeriv_const_mul _ hd, partialDeriv_comp_phase hf']
+  have hd : DifferentiableAt ℝ (fun y => deriv f (wavePhase k c y)) x :=
+    (hf' _).comp x ((contDiff_wavePhase (n := 1)).differentiable one_ne_zero x)
+  rw [partialDeriv_planeWave hf, partialDeriv_const_mul _ hd, partialDeriv_profile hf']
   ring
 
 theorem contDiff_planeWave (hf : ContDiff ℝ 2 f) : ContDiff ℝ 2 (planeWave f k c a) :=
-  contDiff_pi.2 fun _ => (hf.comp contDiff_phase).mul contDiff_const
+  contDiff_pi.2 fun _ => (hf.comp contDiff_wavePhase).mul contDiff_const
 
 /-- The two sides of the Navier–Cauchy equation for a plane wave. -/
 theorem navierCauchy_planeWave (hf : ContDiff ℝ 2 f) (hk : k ⬝ᵥ k = 1) (x : Event) (i : Fin 3) :
     ρ * partialDeriv 0 (partialDeriv 0 fun y => planeWave f k c a y i) x
         - ((lam + mu) * partialDeriv i.succ (spatialDiv (planeWave f k c a)) x
           + mu * spatialLaplacian (fun y => planeWave f k c a y i) x)
-      = deriv (deriv f) (phase k c x)
+      = deriv (deriv f) (wavePhase k c x)
         * ((ρ * c ^ 2) * a i - (mu * a i + (lam + mu) * (k ⬝ᵥ a) * k i)) := by
   have hdiv : partialDeriv i.succ (spatialDiv (planeWave f k c a)) x
-      = (k ⬝ᵥ a) * k i * deriv (deriv f) (phase k c x) := by
+      = (k ⬝ᵥ a) * k i * deriv (deriv f) (wavePhase k c x) := by
     have hu := contDiff_planeWave (k := k) (c := c) (a := a) hf
     have h : partialDeriv i.succ (spatialDiv (planeWave f k c a)) x
         = ∑ j : Fin 3, partialDeriv i.succ
@@ -104,24 +92,23 @@ theorem navierCauchy_planeWave (hf : ContDiff ℝ 2 f) (hk : k ⬝ᵥ k = 1) (x 
       Finset.sum_mul]
     exact Finset.sum_congr rfl fun j _ => by ring
   have hlap : spatialLaplacian (fun y => planeWave f k c a y i) x
-      = a i * deriv (deriv f) (phase k c x) := by
+      = a i * deriv (deriv f) (wavePhase k c x) := by
     have h1 : ∑ j : Fin 3, k j * k j = 1 := hk
     simp only [spatialLaplacian, partialDeriv_partialDeriv_planeWave hf, Matrix.cons_val_succ]
-    calc ∑ j, a i * k j * k j * deriv (deriv f) (phase k c x)
-        = a i * (∑ j, k j * k j) * deriv (deriv f) (phase k c x) := by
+    calc ∑ j, a i * k j * k j * deriv (deriv f) (wavePhase k c x)
+        = a i * (∑ j, k j * k j) * deriv (deriv f) (wavePhase k c x) := by
           rw [Finset.mul_sum, Finset.sum_mul]
           exact Finset.sum_congr rfl fun j _ => by ring
-      _ = a i * deriv (deriv f) (phase k c x) := by rw [h1, mul_one]
+      _ = a i * deriv (deriv f) (wavePhase k c x) := by rw [h1, mul_one]
   rw [hdiv, hlap, partialDeriv_partialDeriv_planeWave hf, Matrix.cons_val_zero]
   ring
 
 /-- For a unit vector `k` the phase takes every value. -/
-theorem exists_phase_eq (hk : k ⬝ᵥ k = 1) (s : ℝ) : ∃ x, phase k c x = s := by
+theorem exists_phase_eq (hk : k ⬝ᵥ k = 1) (s : ℝ) : ∃ x, wavePhase k c x = s := by
   refine ⟨event 0 (s • k), ?_⟩
-  have h : phase k c (event 0 (s • k)) = s * (k ⬝ᵥ k) := by
-    simp only [phase, Fin.sum_univ_succ (n := 3), Matrix.cons_val_zero, Matrix.cons_val_succ,
-      event_zero, event_succ, mul_zero, zero_add, Pi.smul_apply, smul_eq_mul, dotProduct,
-      Finset.mul_sum]
+  have h : wavePhase k c (event 0 (s • k)) = s * (k ⬝ᵥ k) := by
+    simp only [wavePhase_apply, event_zero, event_succ, mul_zero, sub_zero, Pi.smul_apply,
+      smul_eq_mul, dotProduct, Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ => by ring
   rw [h, hk, mul_one]
 

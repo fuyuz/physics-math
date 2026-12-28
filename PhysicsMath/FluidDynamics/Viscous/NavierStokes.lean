@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ProductRule
 public import PhysicsMath.ContinuumMechanics.Foundations.Equations
 public import PhysicsMath.FluidDynamics.Viscous.Postulates
 
@@ -168,8 +169,7 @@ theorem materialDeriv_density (h : SolvesContinuity ρ v) (x : Event) :
   have hprod : ∀ j : Fin 3, partialDeriv j.succ (fun y => ρ y * v y j) x
       = v x j * partialDeriv j.succ ρ x + ρ x * partialDeriv j.succ (fun y => v y j) x := by
     intro j
-    simp only [partialDeriv, fderiv_fun_mul hρ (hvj j), _root_.add_apply, _root_.smul_apply,
-      smul_eq_mul]
+    rw [partialDeriv_mul hρ (hvj j)]
     ring
   have he := h.eq x
   simp only [spatialDiv, hprod, Finset.sum_add_distrib, ← Finset.mul_sum] at he

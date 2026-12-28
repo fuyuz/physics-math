@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import PhysicsMath.ContinuumMechanics.Foundations.Equations
 public import PhysicsMath.Electromagnetism.Maxwell.ThreeVector
 public import PhysicsMath.Mathematics.CrossCurl
@@ -206,11 +205,7 @@ theorem SolvesInduction.spatialDiv_eq (h : SolvesInduction v B) (hv : ContDiff �
     (contDiff_spatialDiv (m := 1) hB).differentiable one_ne_zero
   have hder : ∀ s : ℝ, HasDerivAt (fun r => spatialDiv B (event r y)) 0 s := by
     intro s
-    have hc : HasDerivAt (fun r => event r y) (Pi.single 0 1) s := by
-      refine hasDerivAt_pi.2 fun κ => ?_
-      refine Fin.cases ?_ (fun i => ?_) κ
-      · simpa using hasDerivAt_id' s
-      · simpa [Fin.succ_ne_zero] using hasDerivAt_const s (y i)
+    have hc := hasDerivAt_event_time y s
     exact ((hd _).hasFDerivAt.comp_hasDerivAt s hc).congr_deriv (hzero _)
   exact is_const_of_deriv_eq_zero (fun s => (hder s).differentiableAt) (fun s => (hder s).deriv)
     t t'
