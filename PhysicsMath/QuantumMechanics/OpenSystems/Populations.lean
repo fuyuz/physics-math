@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ScalarLinearODE
 public import PhysicsMath.QuantumMechanics.Entropy.Gibbs
 public import PhysicsMath.QuantumMechanics.OpenSystems.LindbladForm
 public import PhysicsMath.QuantumMechanics.OpenSystems.MasterConvergence
@@ -188,22 +189,13 @@ theorem IsGenerator.coherence (h : IsGenerator f (levelGenerator b E c)) (ρ : D
     have h2 := inner_levelGenerator b E c (expMap (levelGenerator b E c) s ρ.op) a d
     rw [ite_eq_right had, add_zero] at h2
     exact h2
-  have hg : ∀ s : ℝ, HasDerivAt (fun s : ℝ => Complex.exp (-(s * z)) * u s) 0 s := fun s => by
-    have h1 : HasDerivAt (fun s : ℝ => Complex.exp (-(s * z)))
-        (Complex.exp (-(s * z)) * -z) s := by
-      have h := ((hasDerivAt_id (s : ℂ)).mul_const z).neg.cexp.comp_ofReal
-      simpa using h
-    exact (h1.mul (hud s)).congr_deriv (by ring)
-  have hc := is_const_of_deriv_eq_zero (fun s => (hg s).differentiableAt)
-    (fun s => (hg s).deriv) (t : ℝ) 0
   have h0 : u 0 = ⟪b a, ρ.op (b d)⟫_ℂ := by
     simp only [hu, expMap_zero]
     rfl
-  rw [Complex.ofReal_zero, zero_mul, neg_zero, Complex.exp_zero, one_mul, h0] at hc
   have h1 : ⟪b a, (f t ρ).op (b d)⟫_ℂ = u t := by
     rw [h]
     rfl
-  rw [h1, ← hc, ← mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, one_mul]
+  rw [h1, eq_cexp_mul_of_hasDerivAt hud, h0]
 
 /-- **A stationary distribution of the rates gives a stationary state**, diagonal in the basis of
 the levels. -/
