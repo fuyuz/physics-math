@@ -251,6 +251,15 @@ theorem continuousAt_offDiagonalSolution [FiniteDimensional ℂ A] {X : Type*}
     exact ContinuousAt.comp_continuousWithinAt (f := fun y => commutatorOp (K y) (P y)) hu' hL
   exact hOff.clm_apply (hinv.clm_apply hD)
 
+/-- A field `Z` that is the solution for `D = [P, K']` is continuous if `K`, `P` and `K'` are. -/
+theorem continuousOn_offDiagonalSolution [FiniteDimensional ℂ A] {X : Type*}
+    [TopologicalSpace X] {K P K' Z : X → A} {s : Set X} (h : ∀ x ∈ s, IsBlockSeparated (K x) (P x))
+    (hK : ContinuousOn K s) (hP : ContinuousOn P s) (hK' : ContinuousOn K' s)
+    (hZ : ∀ x ∈ s, Z x = offDiagonalSolution (K x) (P x) (P x * K' x - K' x * P x)) :
+    ContinuousOn Z s := fun x hx =>
+  (continuousAt_offDiagonalSolution (h x hx) (hK x hx) (hP x hx)
+    (((hP x hx).mul (hK' x hx)).sub ((hK' x hx).mul (hP x hx)))).congr hZ (hZ x hx)
+
 end Smooth
 
 end PhysicsMath.Mathematics
