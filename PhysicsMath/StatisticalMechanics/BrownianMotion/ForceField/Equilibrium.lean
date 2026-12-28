@@ -27,8 +27,9 @@ support.
 None beyond the equations derived in `FokkerPlanck.lean`. The force is `F = -∇U` with `U` of class
 `C¹`, Lipschitz continuity of `F` is not needed here.
 
-Not covered: uniqueness of stationary distributions and convergence to equilibrium, and Kramers'
-rate of escape over a barrier.
+Not covered: uniqueness of stationary distributions and convergence to equilibrium. For strong
+friction and a uniformly convex potential both are proved in `BrownianMotion/Relaxation/`; for the
+escape over a barrier see `EscapeRates/Kramers.lean`.
 
 ## Main results
 - `integral_smoluchowskiGenerator_boltzmann_eq_zero_iff`

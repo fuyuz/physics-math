@@ -443,6 +443,8 @@ public import PhysicsMath.Mathematics.L2Laplacian
 public import PhysicsMath.Mathematics.L2NormIntegral
 public import PhysicsMath.Mathematics.LadderSpectrum
 public import PhysicsMath.Mathematics.Laguerre
+public import PhysicsMath.Mathematics.LaplaceBarrier
+public import PhysicsMath.Mathematics.LaplaceMethod
 public import PhysicsMath.Mathematics.LaplacePrinciple
 public import PhysicsMath.Mathematics.LatticeSums
 public import PhysicsMath.Mathematics.LawLimit
@@ -455,6 +457,7 @@ public import PhysicsMath.Mathematics.LinearODEUnique
 public import PhysicsMath.Mathematics.LinearOscillator
 public import PhysicsMath.Mathematics.LogCosIntegral
 public import PhysicsMath.Mathematics.LogMeanInequality
+public import PhysicsMath.Mathematics.LogSumExp
 public import PhysicsMath.Mathematics.LorentzDecomposition
 public import PhysicsMath.Mathematics.LorentzianFourier
 public import PhysicsMath.Mathematics.LowerBound
@@ -530,6 +533,7 @@ public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Divergence
 public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Family
 public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.FirstVariation
 public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Perturbation
+public import PhysicsMath.Mathematics.QuadraticGrowth
 public import PhysicsMath.Mathematics.QuadraticMeasures
 public import PhysicsMath.Mathematics.QuadraticRoots
 public import PhysicsMath.Mathematics.QuasiPeriodicEntire
@@ -939,6 +943,11 @@ public import PhysicsMath.StatisticalMechanics.BrownianMotion.OnsagerMachlup
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.OnsagerMachlupDiscretization
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.Postulates
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.RandomWalk
+public import PhysicsMath.StatisticalMechanics.BrownianMotion.Relaxation.Contraction
+public import PhysicsMath.StatisticalMechanics.BrownianMotion.Relaxation.Exponential
+public import PhysicsMath.StatisticalMechanics.BrownianMotion.Relaxation.Fluctuations
+public import PhysicsMath.StatisticalMechanics.BrownianMotion.Relaxation.Harmonic
+public import PhysicsMath.StatisticalMechanics.BrownianMotion.Relaxation.Moments
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.Response
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.Solution
 public import PhysicsMath.StatisticalMechanics.Canonical.Basic
@@ -957,6 +966,12 @@ public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.GeneratingFun
 public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.Symmetry
 public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.TiltedGenerator
 public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.UpperBound
+public import PhysicsMath.StatisticalMechanics.EscapeRates.Arrhenius
+public import PhysicsMath.StatisticalMechanics.EscapeRates.Chain
+public import PhysicsMath.StatisticalMechanics.EscapeRates.Examples.DoubleWell
+public import PhysicsMath.StatisticalMechanics.EscapeRates.FirstPassage
+public import PhysicsMath.StatisticalMechanics.EscapeRates.Kramers
+public import PhysicsMath.StatisticalMechanics.EscapeRates.MeanPassageTime
 public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.BoundaryDriven
 public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.Correlations
 public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.Hydrodynamics

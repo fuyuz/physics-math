@@ -301,6 +301,10 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | A. B. Kolomeisky, G. M. Schütz, E. B. Kolomeisky, J. P. Straley, *Phase diagram of one-dimensional driven lattice gases with open boundaries*, [J. Phys. A 31, 6911 (1998)](https://doi.org/10.1088/0305-4470/31/33/003) | Phases and the coexistence line | bibliographic data only |
 | B. Derrida, *Non-equilibrium steady states: fluctuations and large deviations of the density and of the current*, [J. Stat. Mech. P07023 (2007)](https://doi.org/10.1088/1742-5468/2007/07/P07023) | The symmetric process between two reservoirs | bibliographic data only |
 | C. Kipnis, C. Landim, *Scaling Limits of Interacting Particle Systems*, [Springer (1999)](https://doi.org/10.1007/978-3-662-03752-2) | The diffusion equation as a limit | bibliographic data only |
+| H. A. Kramers, *Brownian motion in a field of force and the diffusion model of chemical reactions*, [Physica 7, 284 (1940)](https://doi.org/10.1016/S0031-8914(40)90098-2) | Escape over a barrier: `StatisticalMechanics/EscapeRates/`; motion in a force field: `BrownianMotion/ForceField/` | bibliographic data only |
+| S. Arrhenius, *Über die Reaktionsgeschwindigkeit bei der Inversion von Rohrzucker durch Säuren*, [Z. Phys. Chem. 4, 226 (1889)](https://doi.org/10.1515/zpch-1889-0416) | Rates at low temperature | bibliographic data only |
+| P. Hänggi, P. Talkner, M. Borkovec, *Reaction-rate theory: fifty years after Kramers*, [Rev. Mod. Phys. 62, 251 (1990)](https://doi.org/10.1103/RevModPhys.62.251) | Overview; the backward equation of the mean first passage time | bibliographic data only |
+| D. Bakry, M. Émery, *Diffusions hypercontractives*, [Lecture Notes in Mathematics 1123, 177 (1985)](https://doi.org/10.1007/BFb0075847) | Convex potentials: `BrownianMotion/Relaxation/`; the proof there compares two particles with the same noise instead | bibliographic data only |
 
 ### Plasmas
 

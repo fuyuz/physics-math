@@ -27,7 +27,8 @@ The Langevin equation and the isotropic random force (`Postulates.lean`), `F = -
 class `C¹` and `F` Lipschitz continuous, `T > 0`, `σ² = 2γT`, and `∫ e^{-U/T} < ∞`.
 
 Not covered: convergence to equilibrium from other initial distributions, and uniqueness of the
-stationary distribution.
+stationary distribution. For strong friction and a uniformly convex potential see
+`BrownianMotion/Relaxation/Exponential.lean`.
 
 ## Main definitions
 - `positionGibbs`, `velocityGibbs`, `phaseSpaceGibbs`: the Boltzmann distributions

@@ -71,7 +71,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Relativistic electron: Dirac equation, its plane waves, the magnetic moment `g = 2` | done | |
 | Dirac equation: fine structure of hydrogen, uniqueness of the gamma matrices (Pauli's theorem), quantized field | later | the unbounded Dirac operator; irreducible representations of the Clifford algebra |
 | Fokker–Planck equation from the Langevin equation, in a potential and in any dimension; limit of strong friction | done | |
-| Convergence to equilibrium, escape over barriers (Kramers' rate), noise that depends on the state | later | Itô's integral, spectral gaps |
+| Exponential relaxation to equilibrium in convex potentials (strong friction); mean first passage times of jump processes, Arrhenius' law; Kramers' formula from the backward equation | done | |
+| Relaxation with inertia and Kramers' turnover, the passage time of the diffusion itself, distribution of the escape time, several dimensions, forces that are not Lipschitz continuous, noise that depends on the state | later | Itô's integral, stopping times, spectral gaps |
 | Linear response: Kubo formula, fluctuation–dissipation theorem, Onsager reciprocity (finite dimension) | done | |
 | Linear response of infinite systems, transport coefficients | later | infinite-volume limits, KMS states |
 | Lattice vibrations and the heat capacity of solids, also without periodicity (one displacement component per site) | done | |
