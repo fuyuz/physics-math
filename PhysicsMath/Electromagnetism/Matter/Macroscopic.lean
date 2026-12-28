@@ -120,6 +120,32 @@ theorem isMaxwellSolution_bound_iff {ρ : FourVector → ℝ} {j P M E B : Field
     exact ⟨fun x => (hg x).2 (h.gauss x), fun x i => (ha x i).2 (h.ampere x i),
       h.gauss_magnetism, h.faraday⟩
 
+/-- `∇ · (∇ × M) = 0` for a `C²` field. -/
+theorem spatialDiv_spatialCurl {M : Field} (hM : ContDiff ℝ 2 M) (x : FourVector) :
+    spatialDiv (spatialCurl M) x = 0 := by
+  have hMc : ∀ i, ContDiff ℝ 2 fun y => M y i := contDiff_pi.1 hM
+  have hdM : ∀ (μ : Fin 4) (i : Fin 3), Differentiable ℝ (partialDeriv μ fun y => M y i) :=
+    fun μ i => (contDiff_partialDeriv (n := 1) (hMc i)).differentiable one_ne_zero
+  have e : ∀ (a b : Fin 4) (i k : Fin 3) (c : Fin 4),
+      partialDeriv c (fun y => partialDeriv a (fun z => M z i) y
+        - partialDeriv b (fun z => M z k) y) x
+      = partialDeriv c (partialDeriv a fun z => M z i) x
+        - partialDeriv c (partialDeriv b fun z => M z k) x := fun a b i k c =>
+    partialDeriv_sub (hdM a i x) (hdM b k x)
+  have h12 : partialDeriv 1 (partialDeriv 2 fun z => M z 2) x
+      = partialDeriv 2 (partialDeriv 1 fun z => M z 2) x := partialDeriv_comm (hMc 2) _ _ _
+  have h13 : partialDeriv 1 (partialDeriv 3 fun z => M z 1) x
+      = partialDeriv 3 (partialDeriv 1 fun z => M z 1) x := partialDeriv_comm (hMc 1) _ _ _
+  have h23 : partialDeriv 2 (partialDeriv 3 fun z => M z 0) x
+      = partialDeriv 3 (partialDeriv 2 fun z => M z 0) x := partialDeriv_comm (hMc 0) _ _ _
+  have s1 : (1 : Fin 4) = Fin.succ (0 : Fin 3) := by decide
+  have s2 : (2 : Fin 4) = Fin.succ (1 : Fin 3) := by decide
+  have s3 : (3 : Fin 4) = Fin.succ (2 : Fin 3) := by decide
+  unfold spatialDiv
+  simp only [Fin.sum_univ_three, spatialCurl, Matrix.cons_val, e, ← s1, ← s2, ← s3]
+  rw [h12, h13, h23]
+  ring
+
 /-- **Conservation of the bound charge**: `ρ_b = -∇·P` and `j_b = ∂_t P + ∇×M` satisfy the
 continuity equation, for all `C²` fields `P` and `M`. -/
 theorem boundCharge_conservation {P M : Field} (hP : ContDiff ℝ 2 P) (hM : ContDiff ℝ 2 M)
@@ -141,33 +167,14 @@ theorem boundCharge_conservation {P M : Field} (hP : ContDiff ℝ 2 P) (hM : Con
     exact congrArg _ (Finset.sum_congr rfl fun i _ => partialDeriv_comm (hPc i) _ _ _)
   have h1 : spatialDiv (fun y i => partialDeriv 0 (fun z => P z i) y + spatialCurl M y i) x
       = (∑ i : Fin 3, partialDeriv i.succ (partialDeriv 0 fun y => P y i) x)
-        + ∑ i : Fin 3, partialDeriv i.succ (fun y => spatialCurl M y i) x := by
+        + spatialDiv (spatialCurl M) x := by
     have hc : ∀ i : Fin 3, Differentiable ℝ fun y => spatialCurl M y i := by
       intro i
       fin_cases i <;> exact (hdM _ _).sub (hdM _ _)
     unfold spatialDiv
     rw [← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ => partialDeriv_add (hdP 0 i x) (hc i x)
-  have h2 : ∑ i : Fin 3, partialDeriv i.succ (fun y => spatialCurl M y i) x = 0 := by
-    have e : ∀ (a b : Fin 4) (i k : Fin 3) (c : Fin 4),
-        partialDeriv c (fun y => partialDeriv a (fun z => M z i) y
-          - partialDeriv b (fun z => M z k) y) x
-        = partialDeriv c (partialDeriv a fun z => M z i) x
-          - partialDeriv c (partialDeriv b fun z => M z k) x := fun a b i k c =>
-      partialDeriv_sub (hdM a i x) (hdM b k x)
-    have h12 : partialDeriv 1 (partialDeriv 2 fun z => M z 2) x
-        = partialDeriv 2 (partialDeriv 1 fun z => M z 2) x := partialDeriv_comm (hMc 2) _ _ _
-    have h13 : partialDeriv 1 (partialDeriv 3 fun z => M z 1) x
-        = partialDeriv 3 (partialDeriv 1 fun z => M z 1) x := partialDeriv_comm (hMc 1) _ _ _
-    have h23 : partialDeriv 2 (partialDeriv 3 fun z => M z 0) x
-        = partialDeriv 3 (partialDeriv 2 fun z => M z 0) x := partialDeriv_comm (hMc 0) _ _ _
-    have s1 : (1 : Fin 4) = Fin.succ (0 : Fin 3) := by decide
-    have s2 : (2 : Fin 4) = Fin.succ (1 : Fin 3) := by decide
-    have s3 : (3 : Fin 4) = Fin.succ (2 : Fin 3) := by decide
-    simp only [Fin.sum_univ_three, spatialCurl, Matrix.cons_val, e, ← s1, ← s2, ← s3]
-    rw [h12, h13, h23]
-    ring
-  rw [h0, h1, h2]
+  rw [h0, h1, spatialDiv_spatialCurl hM]
   ring
 
 /-! ### Free charges and molecules -/
