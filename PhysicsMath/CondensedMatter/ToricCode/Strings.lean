@@ -19,6 +19,7 @@ None beyond the postulates of quantum mechanics.
 
 ## Main results
 - `HasSyndrome.zOp_mulVec`, `HasSyndrome.xOp_mulVec`: what strings do to the syndrome
+- `HasSyndrome.hamiltonian_mulVec_zOp`: the energy of a string counts its ends only
 - `commute_hamiltonian_zOp`, `commute_hamiltonian_xOp`: closed strings commute with `H`
 - `zOp_mulVec_add_boundary`, `forall_zOp_mulVec_eq_iff`: a string can be deformed by boundaries,
   and only by boundaries
@@ -85,6 +86,23 @@ theorem HasSyndrome.xOp_mulVec {ψ : (E → ZMod 2) → ℂ} {s : V → ZMod 2} 
   plaq p := by
     rw [mulVec_mulVec, C.plaqOp_mul_xOp, smul_mulVec, ← mulVec_mulVec, h.plaq, mulVec_smul,
       smul_smul, ← AddChar.map_add_eq_mul, add_comm, Pi.add_apply]
+
+/-- **No confinement**: the energy of an open string counts its ends only, whatever its length
+and shape. -/
+theorem HasSyndrome.hamiltonian_mulVec_zOp {ψ : (E → ZMod 2) → ℂ} (h : C.HasSyndrome ψ 0 0)
+    (b : E → ZMod 2) :
+    C.hamiltonian *ᵥ (zOp b *ᵥ ψ)
+      = ((C.groundEnergy + 2 * hammingNorm (C.d1 *ᵥ b) : ℝ) : ℂ) • (zOp b *ᵥ ψ) := by
+  rw [(h.zOp_mulVec C b).hamiltonian_mulVec, zero_add, energy, hammingNorm_zero, Nat.cast_zero,
+    add_zero]
+
+/-- The energy of an open string of `X` on the dual lattice counts its ends only. -/
+theorem HasSyndrome.hamiltonian_mulVec_xOp {ψ : (E → ZMod 2) → ℂ} (h : C.HasSyndrome ψ 0 0)
+    (a : E → ZMod 2) :
+    C.hamiltonian *ᵥ (xOp a *ᵥ ψ)
+      = ((C.groundEnergy + 2 * hammingNorm (a ᵥ* C.d2) : ℝ) : ℂ) • (xOp a *ᵥ ψ) := by
+  rw [(h.xOp_mulVec C a).hamiltonian_mulVec, zero_add, energy, hammingNorm_zero, Nat.cast_zero,
+    zero_add]
 
 /-! ### Closed strings -/
 
