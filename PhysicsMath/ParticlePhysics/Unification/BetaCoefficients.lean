@@ -27,6 +27,7 @@ hypercharges and the number of generations and of Higgs doublets describe the sy
 
 ## Main results
 - `isColourIndex_smRep`, `isWeakIndex_smRep`, `hyperchargeSquareSum_smRep`: the indices
+- `IsColourIndex.unique`, `IsWeakIndex.unique`: a representation has one index
 - `qcd_coefficient`, `qcd_coefficient_neg_iff`: asymptotic freedom of quantum chromodynamics
 - `standardModel_coefficients`: `b₃ = -7`, `b₂ = -19/6`, `b₁ = 41/10`
 
@@ -172,10 +173,9 @@ theorem hyperchargeSquareSum_doubletRep (y : ℝ) :
     trace_zero, ofReal_one, mul_one, I_sq, zero_add, neg_one_mul, neg_re, neg_neg]
   norm_cast
 
-/-- The index is determined by the representation: `su(N)` has for `N ≥ 2` an element with
-`tr X² ≠ 0`. -/
-theorem IsColourIndex.unique {ρ : GaugeLie N →ₗ[ℝ] Matrix n n ℂ} {T T' : ℝ}
-    (h : IsColourIndex ρ T) (h' : IsColourIndex ρ T') (hN : 2 ≤ N) : T = T' := by
+/-- For `N ≥ 2` the algebra `su(N)` has an element with `tr X² = -2`. -/
+private theorem exists_trace_sq_eq (hN : 2 ≤ N) :
+    ∃ A : (specialUnitaryAlgebra N).carrier, trace ((A : CMatrix N) ^ 2) = -2 := by
   set i : Fin N := ⟨0, by lia⟩ with hi
   set j : Fin N := ⟨1, by lia⟩ with hj
   have hij : i ≠ j := by simp [hi, hj]
@@ -189,22 +189,39 @@ theorem IsColourIndex.unique {ρ : GaugeLie N →ₗ[ℝ] Matrix n n ℂ} {T T' 
       rw [star_eq_conjTranspose, diagonal_conjTranspose, hsd]
       exact (diagonal_neg d).symm
     · simp [trace_diagonal, hd, Finset.sum_sub_distrib]
-  set X : GaugeLie N := (⟨diagonal d, hmem⟩, 0, 0) with hX
-  have hc : colour X = diagonal d := rfl
-  have htr : trace (colour X ^ 2) = -2 := by
-    have hsq : ∀ k, d k ^ 2 = -((Pi.single i 1 : Fin N → ℂ) k + (Pi.single j 1 : Fin N → ℂ) k) :=
-        fun k => by
-      simp only [hd, Pi.sub_apply, Pi.single_apply]
-      split_ifs with h1 h2
-      · exact absurd (h1.symm.trans h2) hij
-      all_goals simp [I_sq]
-    rw [hc, diagonal_pow, trace_diagonal]
-    simp only [Pi.pow_apply, hsq, Finset.sum_neg_distrib, Finset.sum_add_distrib,
-      Finset.sum_pi_single', Finset.mem_univ, ite_true]
-    norm_num
-  have e := (h X rfl rfl).symm.trans (h' X rfl rfl)
-  rw [htr] at e
+  refine ⟨⟨diagonal d, hmem⟩, ?_⟩
+  have hsq : ∀ k, d k ^ 2 = -((Pi.single i 1 : Fin N → ℂ) k + (Pi.single j 1 : Fin N → ℂ) k) :=
+      fun k => by
+    simp only [hd, Pi.sub_apply, Pi.single_apply]
+    split_ifs with h1 h2
+    · exact absurd (h1.symm.trans h2) hij
+    all_goals simp [I_sq]
+  rw [diagonal_pow, trace_diagonal]
+  simp only [Pi.pow_apply, hsq, Finset.sum_neg_distrib, Finset.sum_add_distrib,
+    Finset.sum_pi_single', Finset.mem_univ, ite_true]
+  norm_num
+
+private theorem eq_of_two_mul_neg_two {T T' : ℝ} (e : (2 * T : ℂ) * -2 = 2 * T' * -2) :
+    T = T' := by
   exact_mod_cast mul_left_cancel₀ two_ne_zero (mul_right_cancel₀ (by norm_num) e)
+
+/-- The colour index is determined by the representation, for `N ≥ 2`. -/
+theorem IsColourIndex.unique {ρ : GaugeLie N →ₗ[ℝ] Matrix n n ℂ} {T T' : ℝ}
+    (h : IsColourIndex ρ T) (h' : IsColourIndex ρ T') (hN : 2 ≤ N) : T = T' := by
+  obtain ⟨A, hA⟩ := exists_trace_sq_eq hN
+  have hc : trace (colour ((A, 0, 0) : GaugeLie N) ^ 2) = -2 := hA
+  have e := (h (A, 0, 0) rfl rfl).symm.trans (h' (A, 0, 0) rfl rfl)
+  rw [hc] at e
+  exact eq_of_two_mul_neg_two e
+
+/-- The weak index is determined by the representation. -/
+theorem IsWeakIndex.unique {ρ : GaugeLie N →ₗ[ℝ] Matrix n n ℂ} {T T' : ℝ}
+    (h : IsWeakIndex ρ T) (h' : IsWeakIndex ρ T') : T = T' := by
+  obtain ⟨B, hB⟩ := exists_trace_sq_eq (N := 2) le_rfl
+  have hc : trace (weak ((0, B, 0) : GaugeLie N) ^ 2) = -2 := hB
+  have e := (h (0, B, 0) rfl rfl).symm.trans (h' (0, B, 0) rfl rfl)
+  rw [hc] at e
+  exact eq_of_two_mul_neg_two e
 
 /-! ### Quantum chromodynamics -/
 
@@ -218,38 +235,48 @@ theorem isColourIndex_quark (y : ℝ) :
     push_cast
     ring
 
-/-- **Quantum chromodynamics** with `nf` flavours, each with a field in `N` and one in `N̄`:
-`b = -(11 N - 2 nf)/3`. -/
-theorem qcd_coefficient (N nf : ℕ) :
-    runningCoefficient N (nf * (1 / 2 + 1 / 2)) 0 = -(11 * N - 2 * nf) / 3 := by
-  unfold runningCoefficient
+/-- **Quantum chromodynamics** with `nf` flavours, each with a field in `N` and one in `N̄`, whose
+indices are `T` and `T'`: `b = -(11 N - 2 nf)/3`. -/
+theorem qcd_coefficient {T T' y : ℝ} (hT : IsColourIndex (colour (N := N)) T)
+    (hT' : IsColourIndex (antiquarkRep N y) T') (hN : 2 ≤ N) (nf : ℕ) :
+    runningCoefficient N (nf * (T + T')) 0 = -(11 * N - 2 * nf) / 3 := by
+  rw [hT.unique (isColourIndex_quark y).1 hN, hT'.unique (isColourIndex_quark y).2 hN,
+    runningCoefficient]
   ring
 
 /-- **Asymptotic freedom** holds exactly for `2 nf < 11 N`. -/
-theorem qcd_coefficient_neg_iff (N nf : ℕ) :
-    runningCoefficient N (nf * (1 / 2 + 1 / 2)) 0 < 0 ↔ 2 * nf < 11 * N := by
-  rw [qcd_coefficient, div_lt_iff₀ three_pos, zero_mul, neg_lt_zero, sub_pos]
+theorem qcd_coefficient_neg_iff {T T' y : ℝ} (hT : IsColourIndex (colour (N := N)) T)
+    (hT' : IsColourIndex (antiquarkRep N y) T') (hN : 2 ≤ N) (nf : ℕ) :
+    runningCoefficient N (nf * (T + T')) 0 < 0 ↔ 2 * nf < 11 * N := by
+  rw [qcd_coefficient hT hT' hN, div_lt_iff₀ three_pos, zero_mul, neg_lt_zero, sub_pos]
   exact_mod_cast Iff.rfl
 
 /-- With three colours: asymptotic freedom for at most 16 flavours. -/
-theorem qcd_three_colours_neg_iff (nf : ℕ) :
-    runningCoefficient 3 (nf * (1 / 2 + 1 / 2)) 0 < 0 ↔ nf ≤ 16 := by
-  have h := qcd_coefficient_neg_iff 3 nf
+theorem qcd_three_colours_neg_iff {T T' y : ℝ} (hT : IsColourIndex (colour (N := 3)) T)
+    (hT' : IsColourIndex (antiquarkRep 3 y) T') (nf : ℕ) :
+    runningCoefficient 3 (nf * (T + T')) 0 < 0 ↔ nf ≤ 16 := by
+  have h := qcd_coefficient_neg_iff hT hT' (by norm_num) nf
   rw [Nat.cast_ofNat] at h
   rw [h]
   lia
 
 /-! ### The Standard Model -/
 
-/-- **The coefficients of the Standard Model** with three generations and one Higgs doublet, from
-the indices of the fields: `b₃ = -7`, `b₂ = -19/6`, `b₁ = 41/10`. The factor `3/5` is the
-normalization of the hypercharge in `SU(5)`. -/
-theorem standardModel_coefficients :
-    runningCoefficient 3 (3 * 2) 0 = -7 ∧
-      runningCoefficient 2 (3 * ((3 + 1) / 2)) (1 / 2) = -(19 / 6) ∧
+/-- **The coefficients of the Standard Model** with three generations and one Higgs doublet, for
+the indices `T₃`, `T₂` of a generation and `S₃`, `S₂` of the Higgs doublet: `b₃ = -7`,
+`b₂ = -19/6`, `b₁ = 41/10`. The factor `3/5` is the normalization of the hypercharge in
+`SU(5)`. -/
+theorem standardModel_coefficients {T₃ T₂ S₃ S₂ : ℝ}
+    (hT₃ : IsColourIndex (smRep 3 standardHypercharges) T₃)
+    (hT₂ : IsWeakIndex (smRep 3 standardHypercharges) T₂)
+    (hS₃ : IsColourIndex (doubletRep 3 (1 / 2)) S₃) (hS₂ : IsWeakIndex (doubletRep 3 (1 / 2)) S₂) :
+    runningCoefficient 3 (3 * T₃) S₃ = -7 ∧
+      runningCoefficient 2 (3 * T₂) S₂ = -(19 / 6) ∧
       runningCoefficient 0 (3 * (3 / 5 * hyperchargeSquareSum (smRep 3 standardHypercharges)))
         (3 / 5 * hyperchargeSquareSum (doubletRep 3 (1 / 2))) = 41 / 10 := by
-  rw [hyperchargeSquareSum_smRep, hyperchargeSquareSum_doubletRep]
+  rw [hT₃.unique (isColourIndex_smRep _) (by norm_num), hT₂.unique (isWeakIndex_smRep _),
+    hS₃.unique (isColourIndex_doubletRep _) (by norm_num), hS₂.unique (isWeakIndex_doubletRep _),
+    hyperchargeSquareSum_smRep, hyperchargeSquareSum_doubletRep]
   norm_num [runningCoefficient, standardHypercharges]
 
 end PhysicsMath.ParticlePhysics.Unification

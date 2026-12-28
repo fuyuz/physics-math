@@ -1,6 +1,5 @@
 module
 
-public import PhysicsMath.ParticlePhysics.Unification.BetaCoefficients
 public import PhysicsMath.ParticlePhysics.Unification.RunningCoupling
 
 /-!
@@ -22,7 +21,6 @@ couplings agree at one scale: the hypothesis of unification.
 
 ## Main results
 - `unification_ratio`: the ratio of the differences
-- `standardModel_ratio`: `(b₂ - b₃)/(b₁ - b₂) = 115/218`, from the indices of the fields
 - `standardModel_coupling_ratio`, `supersymmetric_coupling_ratio`: `115/218` and `5/7`
 
 ## Not covered
@@ -77,21 +75,9 @@ theorem unification_ratio {b₁ b₂ b₃ : ℝ} {g₁ g₂ g₃ : ℝ → ℝ} 
   rw [d12, d23]
   field_simp
 
-/-- **The Standard Model**: the ratio is `115/218`. -/
-theorem standardModel_ratio :
-    let b₃ := runningCoefficient 3 (3 * 2) 0
-    let b₂ := runningCoefficient 2 (3 * ((3 + 1) / 2)) (1 / 2)
-    let b₁ := runningCoefficient 0
-      (3 * (3 / 5 * hyperchargeSquareSum (Anomalies.smRep 3 standardHypercharges)))
-      (3 / 5 * hyperchargeSquareSum (Anomalies.doubletRep 3 (1 / 2)))
-    (b₂ - b₃) / (b₁ - b₂) = 115 / 218 := by
-  intro b₃ b₂ b₁
-  obtain ⟨h3, h2, h1⟩ := standardModel_coefficients
-  simp only [b₁, b₂, b₃, h1, h2, h3]
-  norm_num
-
 /-- **The couplings of the Standard Model**, if unified, obey
-`(1/α₂ - 1/α₃)/(1/α₁ - 1/α₂) = 115/218` at every scale. -/
+`(1/α₂ - 1/α₃)/(1/α₁ - 1/α₂) = 115/218` at every scale. The coefficients are those of
+`standardModel_coefficients`. -/
 theorem standardModel_coupling_ratio {g₁ g₂ g₃ : ℝ → ℝ} {s : Set ℝ} {M μ : ℝ}
     (h₁ : IsOneLoopRunning (41 / 10) g₁ s) (h₂ : IsOneLoopRunning (-(19 / 6)) g₂ s)
     (h₃ : IsOneLoopRunning (-7) g₃ s) (hs : IsOpen s) (hconv : Convex ℝ s) (hpos : s ⊆ Ioi 0)
