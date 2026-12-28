@@ -25,7 +25,7 @@ None beyond the postulates of quantum mechanics.
 
 ## Main definitions
 - `Complex2 V E F`: the boundary maps, and `Complex2.dual`
-- `Complex2.star v`, `Complex2.plaq p`, `Complex2.hamiltonian`
+- `Complex2.starOp v`, `Complex2.plaqOp p`, `Complex2.hamiltonian`
 - `Complex2.Homology`: closed chains of edges modulo boundaries
 - `Complex2.sector s t`: the projector onto the syndrome `(s, t)`
 - `Complex2.IsSyndrome s t`: `s` is a boundary and `t` a coboundary
@@ -139,21 +139,21 @@ theorem natCard_homology_dual : Nat.card C.dual.Homology = Nat.card C.Homology :
 /-! ### Stars, plaquettes and the Hamiltonian -/
 
 /-- The star operator `A_v`: flips the qubits of the edges at the vertex `v`. -/
-noncomputable def star (v : V) : QubitOp E := xOp (C.d1 v)
+noncomputable def starOp (v : V) : QubitOp E := xOp (C.d1 v)
 
 variable [DecidableEq E]
 
 /-- The plaquette operator `B_p`: the parity of the edges around the face `p`. -/
-noncomputable def plaq (p : F) : QubitOp E := zOp fun e => C.d2 e p
+noncomputable def plaqOp (p : F) : QubitOp E := zOp fun e => C.d2 e p
 
 /-- **Kitaev's Hamiltonian** `H = - ∑_v A_v - ∑_p B_p`. -/
-noncomputable def hamiltonian : QubitOp E := -(∑ v, C.star v) - ∑ p, C.plaq p
+noncomputable def hamiltonian : QubitOp E := -(∑ v, C.starOp v) - ∑ p, C.plaqOp p
 
 omit [Fintype V] [Fintype F] [DecidableEq E] in
-theorem isHermitian_star (v : V) : (C.star v).IsHermitian := conjTranspose_xOp _
+theorem isHermitian_star (v : V) : (C.starOp v).IsHermitian := conjTranspose_xOp _
 
 omit [Fintype V] [Fintype F] [DecidableEq E] in
-theorem isHermitian_plaq (p : F) : (C.plaq p).IsHermitian := conjTranspose_zOp _
+theorem isHermitian_plaq (p : F) : (C.plaqOp p).IsHermitian := conjTranspose_zOp _
 
 omit [DecidableEq E] in
 theorem isHermitian_hamiltonian : C.hamiltonian.IsHermitian :=
@@ -161,18 +161,18 @@ theorem isHermitian_hamiltonian : C.hamiltonian.IsHermitian :=
     (isSelfAdjoint_sum _ fun p _ => C.isHermitian_plaq p)
 
 omit [Fintype V] [Fintype F] in
-theorem star_mul_self (v : V) : C.star v * C.star v = 1 := xOp_mul_self _
+theorem star_mul_self (v : V) : C.starOp v * C.starOp v = 1 := xOp_mul_self _
 
 omit [Fintype V] [Fintype F] in
-theorem plaq_mul_self (p : F) : C.plaq p * C.plaq p = 1 := zOp_mul_self _
+theorem plaq_mul_self (p : F) : C.plaqOp p * C.plaqOp p = 1 := zOp_mul_self _
 
 omit [Fintype V] [Fintype F] in
-theorem star_commute_star (v w : V) : Commute (C.star v) (C.star w) := by
-  rw [commute_iff_eq, star, star, xOp_mul, xOp_mul, add_comm]
+theorem star_commute_star (v w : V) : Commute (C.starOp v) (C.starOp w) := by
+  rw [commute_iff_eq, starOp, starOp, xOp_mul, xOp_mul, add_comm]
 
 omit [Fintype V] [Fintype F] in
-theorem plaq_commute_plaq (p q : F) : Commute (C.plaq p) (C.plaq q) := by
-  rw [commute_iff_eq, plaq, plaq, zOp_mul, zOp_mul, add_comm]
+theorem plaq_commute_plaq (p q : F) : Commute (C.plaqOp p) (C.plaqOp q) := by
+  rw [commute_iff_eq, plaqOp, plaqOp, zOp_mul, zOp_mul, add_comm]
 
 /-- `X^(δg)` and `Z^(∂f)` commute. -/
 theorem xOp_commute_zOp (g : V → ZMod 2) (f : F → ZMod 2) :
@@ -180,17 +180,17 @@ theorem xOp_commute_zOp (g : V → ZMod 2) (f : F → ZMod 2) :
   rw [commute_iff_eq, zOp_mul_xOp, C.vecMul_d1_dotProduct_d2, AddChar.map_zero_eq_one, one_smul]
 
 omit [Fintype F] [DecidableEq E] in
-theorem star_eq_xOp [DecidableEq V] (v : V) : C.star v = xOp (Pi.single v 1 ᵥ* C.d1) := by
-  rw [star, single_one_vecMul]
+theorem star_eq_xOp [DecidableEq V] (v : V) : C.starOp v = xOp (Pi.single v 1 ᵥ* C.d1) := by
+  rw [starOp, single_one_vecMul]
   rfl
 
 omit [Fintype V] [DecidableEq E] in
-theorem plaq_eq_zOp [DecidableEq F] (p : F) : C.plaq p = zOp (C.d2 *ᵥ Pi.single p 1) := by
-  rw [plaq, mulVec_single_one]
+theorem plaq_eq_zOp [DecidableEq F] (p : F) : C.plaqOp p = zOp (C.d2 *ᵥ Pi.single p 1) := by
+  rw [plaqOp, mulVec_single_one]
   rfl
 
 /-- **Stars and plaquettes commute**, because `∂∂ = 0`. -/
-theorem star_commute_plaq (v : V) (p : F) : Commute (C.star v) (C.plaq p) := by
+theorem star_commute_plaq (v : V) (p : F) : Commute (C.starOp v) (C.plaqOp p) := by
   classical
   rw [C.star_eq_xOp, C.plaq_eq_zOp]
   exact C.xOp_commute_zOp _ _
@@ -309,12 +309,12 @@ theorem sum_sector : ∑ s, ∑ t, C.sector s t = 1 := by
   simp only [sector, ← Finset.mul_sum, C.sum_plaqProj, mul_one, C.sum_starProj]
 
 theorem star_mul_sector (v : V) (s : V → ZMod 2) (t : F → ZMod 2) :
-    C.star v * C.sector s t = binSign (s v) • C.sector s t := by
+    C.starOp v * C.sector s t = binSign (s v) • C.sector s t := by
   rw [C.star_eq_xOp, sector, ← mul_assoc, C.xOp_mul_starProj, dotProduct_single_one,
     smul_mul_assoc]
 
 theorem plaq_mul_sector (p : F) (s : V → ZMod 2) (t : F → ZMod 2) :
-    C.plaq p * C.sector s t = binSign (t p) • C.sector s t := by
+    C.plaqOp p * C.sector s t = binSign (t p) • C.sector s t := by
   rw [C.plaq_eq_zOp, sector, ← mul_assoc,
     ← show C.starProj s * zOp (C.d2 *ᵥ Pi.single p 1)
         = zOp (C.d2 *ᵥ Pi.single p 1) * C.starProj s from
