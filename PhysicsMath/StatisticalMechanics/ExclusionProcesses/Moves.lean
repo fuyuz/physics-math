@@ -68,18 +68,13 @@ private theorem sum_moveRates_mul_sub (η : S) :
 /-- **The master equation tested with an observable**: `∑ η, p' η g η = ⟨L g⟩`. -/
 theorem sum_masterRHS_mul (f : μ → S → S) (c : μ → S → ℝ) (p g : S → ℝ) :
     ∑ η, masterRHS (moveRates f c) p η * g η = meanOf p (generatorOn f c g) := by
-  have h1 : ∑ η, masterRHS (moveRates f c) p η * g η
-      = ∑ η, ∑ η', flux (moveRates f c) p η η' * (g η' - g η) := by
-    simp only [masterRHS, sum_mul, sub_mul, mul_sub, sum_sub_distrib]
-    congr 1
-    exact sum_comm
   have h2 : ∀ η η', flux (moveRates f c) p η η' * (g η' - g η)
       = p η * (moveRates f c η η' * (g η' - g η)) := fun η η' => by
     rw [flux]
     split_ifs with h
     · rw [h, sub_self, zero_mul, mul_zero, mul_zero]
     · rw [mul_assoc]
-  rw [h1, meanOf]
+  rw [sum_masterRHS_mul_eq, meanOf]
   exact sum_congr rfl fun η _ => by
     simp only [h2, ← mul_sum, sum_moveRates_mul_sub]
 

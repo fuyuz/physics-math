@@ -148,7 +148,7 @@ theorem uncertainty_relation_ring (ha : 0 < a) (hb : 0 < b) :
   have hpos : ∀ i, 0 < ringUniform i := fun _ => by norm_num [ringUniform]
   refine ⟨?_, ?_⟩
   · rw [← currentVariance_ring]
-    exact tendsto_variance_div (isRateMatrix_ringRates ha hb) (isIrreducible_ringRates ha)
+    exact tendsto_variance_div (isRateMatrix_ringRates ha hb)
       isDistribution_ringUniform (isStationaryDistribution_ringUniform a b) ringIncrement_swap
       (isPoissonSolution_ring a b)
       (isCurrentMoments_currentMoment (isStationaryDistribution_ringUniform a b) _)

@@ -580,10 +580,9 @@ theorem IsNearEquilibrium.uncertainty_relation_saturated [DecidableEq α] (a : �
   set V : (α → ℝ) → ℝ := fun F =>
     currentVariance (r F) (stationaryDistribution (r F)) (d a) (f F) with hV
   refine ⟨V, ?_, ?_⟩
-  · filter_upwards [h.rate, hf, eventually_isIrreducible (s := r)
-      (fun i j hij => (h.differentiable i j hij).continuousAt) h.irreducible] with F hr hfF hirr
+  · filter_upwards [h.rate, hf] with F hr hfF
     have hst := isStationaryDistribution_stationaryDistribution hr
-    exact tendsto_variance_div hr hirr (isDistribution_stationaryDistribution hr) hst
+    exact tendsto_variance_div hr (isDistribution_stationaryDistribution hr) hst
       (h.antisymm a) hfF (isCurrentMoments_currentMoment hst _)
   -- the variance rate is continuous and equals `2 L a a` without forces
   have hV0 : V 0 = 2 * onsagerCoefficient r d a a := by

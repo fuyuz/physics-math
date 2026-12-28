@@ -40,6 +40,14 @@ theorem sum_masterRHS (r : ι → ι → ℝ) (p : ι → ℝ) : ∑ i, masterRH
   simp only [masterRHS, Finset.sum_sub_distrib]
   rw [Finset.sum_comm, sub_self]
 
+/-- **The master equation tested with a function of the microstate**: `∑ i, (p' i) g i` is the sum
+of the increments `g j - g i` of all jumps, weighted with their fluxes. -/
+theorem sum_masterRHS_mul_eq (r : ι → ι → ℝ) (p g : ι → ℝ) :
+    ∑ i, masterRHS r p i * g i = ∑ i, ∑ j, flux r p i j * (g j - g i) := by
+  simp only [masterRHS, Finset.sum_mul, sub_mul, mul_sub, Finset.sum_sub_distrib]
+  congr 1
+  exact Finset.sum_comm
+
 omit [Fintype ι] in
 /-- The flux is additive in the distribution. -/
 theorem flux_sub (r : ι → ι → ℝ) (p q : ι → ℝ) (i j : ι) :
