@@ -61,7 +61,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Operations can be applied to a part of a larger system, and this respects mixtures | Linearity, complete positivity, the Kraus form, unitary evolution together with an environment, the data processing inequality, Holevo's bound |
 | An open system evolves by physical operations without memory, continuously from its initial state | The Lindblad equation; reversible evolutions are unitary and obey the Schrödinger equation; a stationary state exists, and the entropy production is not negative; for jumps between levels the classical master equation and the relaxation to equilibrium; the coherence of a two-level system decays at least half as fast as its populations relax |
 | Local hidden variables, or values that do not depend on the context | Bell's inequalities; a contradiction with the predictions of quantum mechanics (Bell, GHZ, Kochen–Specker) |
-| Maximum entropy | Canonical and grand canonical distributions, thermodynamic relations, Fermi–Dirac and Bose–Einstein statistics, Planck's law, the laws of the classical ideal gas, the heat capacity of solids (`T³` law, Dulong–Petit), the phase transition of the Ising model in two and more dimensions, with exponential decay of correlations up to the critical temperature; Onsager's free energy of the two-dimensional Ising model, its duality and the divergence of the specific heat, and the proof that its magnetization sets in at `½ log (1 + √2)`; for independent electrons with a given density of states, the linear heat capacity of metals and Pauli's paramagnetism |
+| Maximum entropy | Canonical and grand canonical distributions, thermodynamic relations, Fermi–Dirac and Bose–Einstein statistics, Bose–Einstein condensation of the ideal gas in a large box in three and more dimensions and its absence in one and two, Planck's law, the laws of the classical ideal gas, the heat capacity of solids (`T³` law, Dulong–Petit), the phase transition of the Ising model in two and more dimensions, with exponential decay of correlations up to the critical temperature; Onsager's free energy of the two-dimensional Ising model, its duality and the divergence of the specific heat, and the proof that its magnetization sets in at `½ log (1 + √2)`; for independent electrons with a given density of states, the linear heat capacity of metals and Pauli's paramagnetism |
 | The first law for cycles, Kelvin's statement and reversible engines | Absolute temperature, Carnot's theorem, Clausius' inequality, internal energy, entropy |
 | Which states can be reached adiabatically | Existence and uniqueness of entropy; that it is extensive and does not decrease when systems are joined |
 | Extensive entropy that does not decrease when systems are joined | Zeroth law, direction of heat flow, stability, Euler and Gibbs–Duhem relations |
@@ -78,6 +78,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | The free energy of Ginzburg and Landau is stationary | The Ginzburg–Landau equations, conservation of the supercurrent, London's equation; the exponential decay of a magnetic field that obeys it (Meissner effect), quantization of the magnetic flux, the upper critical field and the two types of superconductors, the Josephson current of a short link |
 | Maximum entropy for gauge fields on a lattice with Wilson's action (an input that describes the system) | A local symmetry is not broken spontaneously (Elitzur's theorem); the area law of Wilson loops at strong coupling for `SU(n)` and `U(1)`, the sign of confinement; the exact Wilson loop in two dimensions |
 | Maximum entropy for electrons with the pairing Hamiltonian of Bardeen, Cooper and Schrieffer (an input that describes the system) | The mean-field free energy as an upper bound of the exact one; for the mean-field theory the quasiparticles and the energy gap, the gap equation, the critical temperature, the ratio `2Δ₀/T_c → 2π/e^γ` at weak coupling, and the coefficients of Ginzburg and Landau for a homogeneous superconductor |
+| The canonical commutation relations and Bogoliubov's Hamiltonian for a pair of modes of a Bose gas (an input that describes the system); conservation of energy and momentum | Bogoliubov's transformation and the spectrum of the excitations; Landau's criterion: a body slower than sound moves through the gas without friction |
 
 1. **Postulates live in `Postulates.lean`.** Each theory states its physical assumptions there, and no other file adds new ones.
 2. **Derive, then demote.** Once an assumption follows from a more basic theory, prove it as a theorem that connects the two.
@@ -128,6 +129,7 @@ PhysicsMath/
 │   ├── QuantumSpins/                spin waves, Mermin–Wagner, Lieb–Schultz–Mattis, Lieb–Mattis, AKLT
 │   ├── Superconductivity/           Ginzburg–Landau, London, flux quantization, critical fields, Josephson
 │   │   └── BCS/                     pairing Hamiltonian, quasiparticles, gap equation, critical temperature
+│   ├── Superfluidity/               Bogoliubov's transformation and spectrum, Landau's criterion
 │   ├── TopologicalChains/           winding number, edge states, Majorana modes of free-fermion chains
 │   └── ToricCode/                   topological degeneracy, error correction, anyons, entanglement
 ├── ContinuumMechanics/
@@ -197,7 +199,7 @@ PhysicsMath/
 │   ├── FluctuationTheorems/         Jarzynski, Crooks, Landauer, entropy production, feedback
 │   ├── GrandCanonical/              particle exchange, maximum entropy for infinitely many microstates
 │   ├── HardSpheres/                 motion of many hard spheres, Alexander's and Liouville's theorems, BBGKY
-│   ├── IdealGases/                  Fermi and Bose gases, black-body radiation, classical ideal gas
+│   ├── IdealGases/                  Fermi and Bose gases, condensation, black-body radiation, classical ideal gas
 │   ├── InformationThermodynamics/   measurement, feedback and erasure, information flow, Szilard's engine
 │   ├── IsingModel/                  correlation inequalities, phase transition for d ≥ 2, Lee–Yang theorem, Onsager's solution
 │   │   └── Sharpness/               random currents, decay of correlations, behaviour at the critical point

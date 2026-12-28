@@ -95,7 +95,9 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Reciprocal relations for classical jump processes near equilibrium; Onsager and Machlup's weight of paths, from the discretized equation of motion | done | |
 | Reciprocal relations in a magnetic field (Casimir); a measure on the space of paths, small noise (Freidlin and Wentzell) | later | measures on path spaces |
 | Exact solution of the Ising model in two dimensions (Onsager): free energy, duality, divergence of the specific heat | done | |
-| Bose–Einstein condensation, other lattice models | later | infinite-volume limits |
+| Bose–Einstein condensation of the ideal gas in the limit of a large box, long-range order; Bogoliubov's spectrum, Landau's criterion for superfluidity | done | |
+| Interacting Bose gas: Bogoliubov's Hamiltonian from the gas, equation of Gross and Pitaevskii, vortices; condensation in traps | later | second quantization |
+| Other lattice models | later | infinite-volume limits |
 
 ## Current research
 

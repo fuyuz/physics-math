@@ -91,6 +91,16 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | J. L. Lebowitz, *GHS and other inequalities*, [Commun. Math. Phys. 35, 87 (1974)](https://doi.org/10.1007/BF01646608) | Bound for the four-point function of ferromagnets | bibliographic data only |
 | M. Aizenman, *Geometric analysis of φ⁴ fields and Ising models*, [Commun. Math. Phys. 86, 1 (1982)](https://doi.org/10.1007/BF01205659) | Its proof with random currents | bibliographic data only |
 
+### Bose gas and superfluidity
+
+| Source | Used for | Read |
+|---|---|---|
+| O. Penrose, L. Onsager, *Bose–Einstein condensation and liquid helium*, [Phys. Rev. 104, 576 (1956)](https://doi.org/10.1103/PhysRev.104.576) | Long-range order of the condensate: `StatisticalMechanics/IdealGases/BoseCondensation/` | bibliographic data only |
+| N. N. Bogoliubov, *On the theory of superfluidity*, J. Phys. (USSR) 11, 23 (1947) | Transformation and spectrum: `CondensedMatter/Superfluidity/` | bibliographic data only |
+| L. Landau, *Theory of the superfluidity of helium II*, [Phys. Rev. 60, 356 (1941)](https://doi.org/10.1103/PhysRev.60.356) | The criterion for superfluidity | bibliographic data only |
+| E. M. Lifshitz, L. P. Pitaevskii, *Statistical Physics*, Part 2 (1980) | §25, the almost ideal Bose gas | bibliographic data only |
+| E. H. Lieb, R. Seiringer, J. P. Solovej, J. Yngvason, *The Mathematics of the Bose Gas and its Condensation*, [Birkhäuser (2005)](https://doi.org/10.1007/b137508) | Overview; interacting gases, a later goal | bibliographic data only |
+
 ### Electrons in solids
 
 | Source | Used for | Read |
@@ -153,7 +163,7 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 |---|---|---|
 | H. Tasaki, *Physics and Mathematics of Quantum Many-Body Systems* (2020), [doi:10.1007/978-3-030-41265-4](https://doi.org/10.1007/978-3-030-41265-4) | `CondensedMatter/QuantumSpins/` | bibliographic data only |
 | N. D. Mermin, H. Wagner, *Absence of ferromagnetism or antiferromagnetism in one- or two-dimensional isotropic Heisenberg models*, [Phys. Rev. Lett. 17, 1133 (1966)](https://doi.org/10.1103/PhysRevLett.17.1133) | No order in one and two dimensions | bibliographic data only |
-| P. C. Hohenberg, *Existence of long-range order in one and two dimensions*, [Phys. Rev. 158, 383 (1967)](https://doi.org/10.1103/PhysRev.158.383) | The same for superfluids; Bogoliubov's inequality | bibliographic data only |
+| P. C. Hohenberg, *Existence of long-range order in one and two dimensions*, [Phys. Rev. 158, 383 (1967)](https://doi.org/10.1103/PhysRev.158.383) | The same for superfluids; Bogoliubov's inequality; cited for the absence of condensation in `StatisticalMechanics/IdealGases/BoseCondensation/` | bibliographic data only |
 | E. Lieb, T. Schultz, D. Mattis, *Two soluble models of an antiferromagnetic chain*, [Ann. Phys. 16, 407 (1961)](https://doi.org/10.1016/0003-4916(61)90115-4) | Low energies of the chain | bibliographic data only |
 | I. Affleck, E. H. Lieb, *A proof of part of Haldane's conjecture on spin chains*, [Lett. Math. Phys. 12, 57 (1986)](https://doi.org/10.1007/BF00400304) | The same for all half-odd-integer spins | bibliographic data only |
 | W. Marshall, *Antiferromagnetism*, [Proc. R. Soc. A 232, 48 (1955)](https://doi.org/10.1098/rspa.1955.0200) | Signs of the ground state | bibliographic data only |

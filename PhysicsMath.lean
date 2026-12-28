@@ -167,6 +167,9 @@ public import PhysicsMath.CondensedMatter.Superconductivity.London
 public import PhysicsMath.CondensedMatter.Superconductivity.OneDimensional
 public import PhysicsMath.CondensedMatter.Superconductivity.Postulates
 public import PhysicsMath.CondensedMatter.Superconductivity.VectorCalculus
+public import PhysicsMath.CondensedMatter.Superfluidity.Bogoliubov
+public import PhysicsMath.CondensedMatter.Superfluidity.Landau
+public import PhysicsMath.CondensedMatter.Superfluidity.Spectrum
 public import PhysicsMath.CondensedMatter.TopologicalChains.Chiral
 public import PhysicsMath.CondensedMatter.TopologicalChains.EdgeStates
 public import PhysicsMath.CondensedMatter.TopologicalChains.Fermions
@@ -326,6 +329,7 @@ public import PhysicsMath.Mathematics.BallotPolynomials
 public import PhysicsMath.Mathematics.BallotRatios
 public import PhysicsMath.Mathematics.BinarySign
 public import PhysicsMath.Mathematics.BirchPoint
+public import PhysicsMath.Mathematics.BoseFunction
 public import PhysicsMath.Mathematics.BoseIntegrals
 public import PhysicsMath.Mathematics.BoundedTransfer
 public import PhysicsMath.Mathematics.BoxIntegral
@@ -368,10 +372,12 @@ public import PhysicsMath.Mathematics.FermiMoments
 public import PhysicsMath.Mathematics.FermionModes
 public import PhysicsMath.Mathematics.FermionPair
 public import PhysicsMath.Mathematics.FermionParity
+public import PhysicsMath.Mathematics.FinsuppSeries
 public import PhysicsMath.Mathematics.FlowDerivative
 public import PhysicsMath.Mathematics.FormCounting
 public import PhysicsMath.Mathematics.FourPointInequality
 public import PhysicsMath.Mathematics.GaussianDecay
+public import PhysicsMath.Mathematics.GaussianLatticeSum
 public import PhysicsMath.Mathematics.GaussianMoment
 public import PhysicsMath.Mathematics.GaussianMomentsComplete
 public import PhysicsMath.Mathematics.GaussianMonomials
@@ -894,6 +900,12 @@ public import PhysicsMath.StatisticalMechanics.HardSpheres.TwoPairs
 public import PhysicsMath.StatisticalMechanics.HardSpheres.TwoSpheres
 public import PhysicsMath.StatisticalMechanics.HardSpheres.WeakLiouville
 public import PhysicsMath.StatisticalMechanics.IdealGases.BlackBody
+public import PhysicsMath.StatisticalMechanics.IdealGases.BoseCondensation.Box
+public import PhysicsMath.StatisticalMechanics.IdealGases.BoseCondensation.Condensation
+public import PhysicsMath.StatisticalMechanics.IdealGases.BoseCondensation.CountableStates
+public import PhysicsMath.StatisticalMechanics.IdealGases.BoseCondensation.CriticalTemperature
+public import PhysicsMath.StatisticalMechanics.IdealGases.BoseCondensation.ExcitedStates
+public import PhysicsMath.StatisticalMechanics.IdealGases.BoseCondensation.LongRangeOrder
 public import PhysicsMath.StatisticalMechanics.IdealGases.BoseEinsteinCondensation
 public import PhysicsMath.StatisticalMechanics.IdealGases.Bosons
 public import PhysicsMath.StatisticalMechanics.IdealGases.ClassicalGas

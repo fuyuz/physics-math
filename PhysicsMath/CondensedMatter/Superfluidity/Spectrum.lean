@@ -21,8 +21,8 @@ Those of `Bogoliubov.lean`.
 - `isGLB_bogoliubovEnergy_div`: `c` is the infimum of `E(p)/p`
 
 ## References
-- L. D. Landau, E. M. Lifshitz, *Statistical Physics* (part 2 of the Course), on the weakly
-  interacting Bose gas
+- N. N. Bogoliubov, *On the theory of superfluidity*, J. Phys. (USSR) **11**, 23 (1947)
+- E. M. Lifshitz, L. P. Pitaevskii, *Statistical Physics*, Part 2, §25
 - E. H. Lieb, R. Seiringer, J. P. Solovej, J. Yngvason, *The Mathematics of the Bose Gas and its
   Condensation*, Birkhäuser (2005)
 -/

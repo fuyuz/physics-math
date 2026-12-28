@@ -33,7 +33,7 @@ assumed.
 
 ## References
 - M. Tinkham, *Introduction to Superconductivity*, ch. 4
-- L. D. Landau, E. M. Lifshitz, *Statistical Physics*, Part 2, ch. V
+- E. M. Lifshitz, L. P. Pitaevskii, *Statistical Physics*, Part 2, ch. V
 -/
 
 @[expose] public section

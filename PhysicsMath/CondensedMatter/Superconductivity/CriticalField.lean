@@ -40,7 +40,7 @@ this file has the instability below it and the two types of superconductors.
 
 ## References
 - M. Tinkham, *Introduction to Superconductivity*, ch. 4 and 5
-- L. D. Landau, E. M. Lifshitz, *Statistical Physics*, Part 2, ch. V
+- E. M. Lifshitz, L. P. Pitaevskii, *Statistical Physics*, Part 2, ch. V
 -/
 
 @[expose] public section
