@@ -65,7 +65,8 @@ theorem arrhenius_detailedBalance (E B s : ℕ → ℝ) (T : ℝ) (y : ℕ) :
   ring
 
 /-- The pairs `(y, z)` with `x ≤ y < n` and `z ≤ y`: a barrier and a state before it. -/
-def barrierPairs (n x : ℕ) : Finset (Σ _ : ℕ, ℕ) := (Finset.Ico x n).sigma fun y => Finset.range (y + 1)
+def barrierPairs (n x : ℕ) : Finset (Σ _ : ℕ, ℕ) :=
+  (Finset.Ico x n).sigma fun y => Finset.range (y + 1)
 
 theorem barrierPairs_nonempty (hx : x < n) : (barrierPairs n x).Nonempty :=
   ⟨⟨x, 0⟩, by simp [barrierPairs, hx]⟩

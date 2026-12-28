@@ -182,7 +182,8 @@ theorem integral_sum_sq_sub_positionGibbs_le (hT : 0 < T) (hlam : 0 < lam)
     (hU : ContDiff ℝ 1 U) (hF : LipschitzWith K F)
     (hFU : ∀ x i, F x i = -fderiv ℝ U x (Pi.single i 1)) (hc : IsUniformlyConvexForce lam F)
     {xs : Fin d → ℝ} (hxs : F xs = 0) :
-    ∫ x, ∑ i, (x i - xs i) ^ 2 ∂positionGibbs T U ≤ d * T / lam := by
+    Integrable (fun x => ∑ i, (x i - xs i) ^ 2) (positionGibbs T U) ∧
+      ∫ x, ∑ i, (x i - xs i) ^ 2 ∂positionGibbs T U ≤ d * T / lam := by
   obtain ⟨hi, h⟩ := integral_sum_sub_mul_force_positionGibbs hT hlam hU hF hFU hc xs
   have hle : ∀ x, lam * ∑ i, (x i - xs i) ^ 2 ≤ ∑ i, (x i - xs i) * -F x i := by
     intro x
@@ -194,10 +195,16 @@ theorem integral_sum_sq_sub_positionGibbs_le (hT : 0 < T) (hlam : 0 < lam)
       ring
     rw [heq]
     linear_combination h
-  have hmono := integral_mono_of_nonneg
-    (f := fun x => lam * ∑ i, (x i - xs i) ^ 2) (μ := positionGibbs T U)
-    (ae_of_all _ fun x => mul_nonneg hlam.le (Finset.sum_nonneg fun _ _ => sq_nonneg _)) hi
-    (ae_of_all _ hle)
+  have h0 : ∀ x : Fin d → ℝ, 0 ≤ ∑ i, (x i - xs i) ^ 2 := fun x =>
+    Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hsq : Integrable (fun x => ∑ i, (x i - xs i) ^ 2) (positionGibbs T U) := by
+    refine Integrable.mono' (hi.const_mul lam⁻¹)
+      (by fun_prop : Continuous fun x : Fin d → ℝ => ∑ i, (x i - xs i) ^ 2).aestronglyMeasurable
+      (ae_of_all _ fun x => ?_)
+    rw [Real.norm_of_nonneg (h0 x), inv_mul_eq_div, le_div_iff₀ hlam, mul_comm]
+    exact hle x
+  refine ⟨hsq, ?_⟩
+  have hmono := integral_mono (hsq.const_mul lam) hi hle
   rw [integral_const_mul, h] at hmono
   rw [le_div_iff₀ hlam, mul_comm]
   exact hmono

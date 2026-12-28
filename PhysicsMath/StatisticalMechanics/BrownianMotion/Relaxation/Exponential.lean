@@ -53,7 +53,8 @@ variable {d : ℕ} {U : (Fin d → ℝ) → ℝ} {F : (Fin d → ℝ) → Fin d 
 
 /-- A function that is Lipschitz continuous for the Euclidean length changes by at most
 `L |x - y|`. -/
-private theorem abs_sub_le_of_lipschitz (hφ : LipschitzWith L fun x : EuclideanSpace ℝ (Fin d) => φ (ofLp x))
+private theorem abs_sub_le_of_lipschitz
+    (hφ : LipschitzWith L fun x : EuclideanSpace ℝ (Fin d) => φ (ofLp x))
     (x y : Fin d → ℝ) : |φ x - φ y| ≤ L * ‖toLp 2 (x - y)‖ := by
   have h := hφ.dist_le_mul (toLp 2 x) (toLp 2 y)
   rwa [Real.dist_eq, dist_eq_norm] at h
@@ -64,7 +65,8 @@ private theorem exists_norm_toLp_le : ∃ C : ℝ, ∀ x : Fin d → ℝ, ‖toL
 
 /-- A function that grows at most linearly is integrable if `‖X‖` is. -/
 private theorem integrable_comp_of_lipschitz {μ : Measure Ω} [IsFiniteMeasure μ]
-    (hφ : LipschitzWith L fun x : EuclideanSpace ℝ (Fin d) => φ (ofLp x)) {X : Ω → Fin d → ℝ} (hX : AEMeasurable X μ)
+    (hφ : LipschitzWith L fun x : EuclideanSpace ℝ (Fin d) => φ (ofLp x))
+    {X : Ω → Fin d → ℝ} (hX : AEMeasurable X μ)
     (hint : Integrable (fun ω => ‖X ω‖) μ) : Integrable (fun ω => φ (X ω)) μ := by
   have hφc : Continuous φ := hφ.continuous.comp (PiLp.continuous_toLp 2 _)
   obtain ⟨C, hC⟩ := exists_norm_toLp_le (d := d)
@@ -140,15 +142,16 @@ theorem abs_integral_sub_gibbs_le_of_coupling (E E' : VectorEnsemble P d)
     (h0 : HasLaw E'.initialPosition (positionGibbs T U) P)
     (hint : Integrable (fun ω => ‖toLp 2 (E.initialPosition ω - E'.initialPosition ω)‖) P)
     (hφ : LipschitzWith L fun x : EuclideanSpace ℝ (Fin d) => φ (ofLp x)) (ht : 0 ≤ t) :
-    |∫ ω, φ (E.overdampedPosition γ σ F t ω) ∂P - ∫ x, φ x ∂positionGibbs T U|
-      ≤ L * Real.exp (-(lam / γ) * t)
-        * ∫ ω, ‖toLp 2 (E.initialPosition ω - E'.initialPosition ω)‖ ∂P := by
+    Integrable (fun ω => φ (E.overdampedPosition γ σ F t ω)) P ∧
+      |∫ ω, φ (E.overdampedPosition γ σ F t ω) ∂P - ∫ x, φ x ∂positionGibbs T U|
+        ≤ L * Real.exp (-(lam / γ) * t)
+          * ∫ ω, ‖toLp 2 (E.initialPosition ω - E'.initialPosition ω)‖ ∂P := by
   have hnoise : E'.noisePath = E.noisePath := by
     unfold noisePath
     rw [hforce]
-  exact (E'.abs_integral_sub_le_aux hγ hT hσ hlam hU hF hFU hc h0
+  exact E'.abs_integral_sub_le_aux hγ hT hσ hlam hU hF hFU hc h0
     (X := E.overdampedPosition γ σ F t) (fun ω => by rw [hnoise]; rfl)
-    (E.aemeasurable_overdampedPosition γ σ hF ht) hint hφ ht).2
+    (E.aemeasurable_overdampedPosition γ σ hF ht) hint hφ ht
 
 /-- **Exponential relaxation to equilibrium**: if the initial position has a finite mean distance
 from the origin, then for every `φ` that is Lipschitz continuous for the Euclidean length
@@ -227,7 +230,8 @@ theorem tendsto_integral_overdampedPosition (E : VectorEnsemble P d) (hγ : 0 < 
   have hXm : ∀ t : ℝ, AEMeasurable (E.overdampedPosition γ σ F (max t 0)) P := fun t =>
     E.aemeasurable_overdampedPosition γ σ hF (le_max_right _ _)
   let μs : ℝ → ProbabilityMeasure (Fin d → ℝ) := fun t =>
-    ⟨P.map (E.overdampedPosition γ σ F (max t 0)), (Measure.isProbabilityMeasure_map_iff (hXm t)).2 inferInstance⟩
+    ⟨P.map (E.overdampedPosition γ σ F (max t 0)),
+      (Measure.isProbabilityMeasure_map_iff (hXm t)).2 inferInstance⟩
   have hlim : Tendsto μs atTop (𝓝 ⟨π, hπ⟩) := by
     refine tendsto_iff_forall_lipschitz_integral_tendsto.2 fun g ⟨M, hM⟩ ⟨Lg, hg⟩ => ?_
     have hgE : ∀ x y, |g x - g y| ≤ Lg * ‖toLp 2 (x - y)‖ := by
