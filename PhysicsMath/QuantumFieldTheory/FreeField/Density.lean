@@ -142,7 +142,7 @@ theorem eq_zero_of_re_inner_oneParticle (hm : 0 < m) {F : OneParticle d}
         Complex.conj_conj, Complex.conj_ofReal, ← Complex.exp_conj, Complex.conj_I]
       congr 3
       push_cast
-      ring
+      ring_nf
     have h3 : I + conj I = 0 := by
       rw [Complex.add_conj, ← h1, hF, mul_zero, Complex.ofReal_zero]
     simp only [mul_add]
