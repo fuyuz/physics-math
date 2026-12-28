@@ -63,6 +63,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Ising model in two dimensions: formula for the spontaneous magnetization (Yang) | later | determinants of Toeplitz matrices |
 | Gibbs measures on the infinite lattice | later | |
 | Brownian motion on a line: Langevin equation, Einstein's relation, diffusion as the limit of random walks | done | |
+| Langevin's equation from a particle coupled to a bath of oscillators; exponential decay and Fermi's golden rule from the Schrödinger equation | done | |
+| The same for forces that are not linear and for whole paths, quantum baths, a general system weakly coupled to a bath (Davies) | later | |
 | Electrons in solids: Bloch's theorem, energy bands, graphene, the electron gas at low temperature | done | |
 | Density of states of a crystal from its bands, for large crystals; spectrum of Hill's operator on `L²` | later | |
 | Quantum spins on a lattice: spin waves, absence of order in one and two dimensions (Mermin and Wagner), theorems of Marshall, of Lieb and Mattis, and of Lieb, Schultz and Mattis, the AKLT state and its correlations | done | |

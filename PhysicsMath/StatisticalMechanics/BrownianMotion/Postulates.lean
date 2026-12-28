@@ -27,8 +27,9 @@ For a sphere in a viscous fluid, Stokes' formula gives `γ`; it is not derived h
 The postulates are satisfiable: see `Examples/Langevin.lean`.
 
 Not covered: stochastic integrals (the equation is additive, so none is needed), noise whose
-strength depends on the position, friction with memory, the derivation of `γ` and of the random
-force from the motion of the molecules, and more than one dimension.
+strength depends on the position, the derivation of `γ` and of the random force from the motion of
+the molecules, and more than one dimension. For a bath of harmonic oscillators, friction with
+memory, the random force and this equation as a limit are derived in `HeatBaths/`.
 
 ## References
 - P. Langevin, *Sur la théorie du mouvement brownien*, C. R. Acad. Sci. Paris **146**, 530 (1908)

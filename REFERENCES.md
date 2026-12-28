@@ -181,6 +181,18 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | F. Bloch, *Nuclear induction*, [Phys. Rev. 70, 460 (1946)](https://doi.org/10.1103/PhysRev.70.460) | The two relaxation times | bibliographic data only |
 | H.-P. Breuer, F. Petruccione, *The Theory of Open Quantum Systems* (2002), [doi:10.1093/acprof:oso/9780199213900.001.0001](https://doi.org/10.1093/acprof:oso/9780199213900.001.0001) | Overview | bibliographic data only |
 
+### Friction, noise and decay from reversible motion
+
+| Source | Used for | Read |
+|---|---|---|
+| G. W. Ford, M. Kac, P. Mazur, *Statistical mechanics of assemblies of coupled oscillators*, [J. Math. Phys. 6, 504 (1965)](https://doi.org/10.1063/1.1704304) | A particle in a bath of oscillators: `StatisticalMechanics/HeatBaths/` | bibliographic data only |
+| R. Zwanzig, *Nonlinear generalized Langevin equations*, [J. Stat. Phys. 9, 215 (1973)](https://doi.org/10.1007/BF01008729) | The exact elimination of the bath | bibliographic data only |
+| R. Kubo, *The fluctuation-dissipation theorem*, [Rep. Prog. Phys. 29, 255 (1966)](https://doi.org/10.1088/0034-4885/29/1/306) | The relation between the random force and the friction | bibliographic data only |
+| P. A. M. Dirac, *The quantum theory of the emission and absorption of radiation*, [Proc. R. Soc. Lond. A 114, 243 (1927)](https://doi.org/10.1098/rspa.1927.0039) | The rate of transitions into a continuum: `QuantumMechanics/DecayingStates/` | bibliographic data only |
+| V. Weisskopf, E. Wigner, *Berechnung der natürlichen Linienbreite auf Grund der Diracschen Lichttheorie*, [Z. Phys. 63, 54 (1930)](https://doi.org/10.1007/BF01336768) | Exponential decay | bibliographic data only |
+| K. O. Friedrichs, *On the perturbation of continuous spectra*, [Commun. Pure Appl. Math. 1, 361 (1948)](https://doi.org/10.1002/cpa.3160010404) | The model of levels and a continuum | bibliographic data only |
+| L. van Hove, *Quantum-mechanical perturbations giving rise to a statistical transport equation*, [Physica 21, 517 (1954)](https://doi.org/10.1016/S0031-8914(54)92646-4) | The limit of weak coupling and long times | bibliographic data only |
+
 ### Quantum optics
 
 | Source | Used for | Read |

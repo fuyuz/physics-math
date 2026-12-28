@@ -34,7 +34,8 @@ states that have not decayed, from a Lindblad evolution.
   an eigenvector with the width `-2 Im λ`
 
 ## Not covered
-The exponential decay is not derived from a coupling to a continuum of final states.
+The exponential decay is an input here. For discrete levels that are weakly coupled to a continuum
+of final states it is derived in `QuantumMechanics/DecayingStates/WeakCoupling.lean`.
 
 ## References
 - V. Weisskopf, E. Wigner, *Berechnung der natürlichen Linienbreite auf Grund der Diracschen

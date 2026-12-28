@@ -431,6 +431,7 @@ public import PhysicsMath.Mathematics.FourPointInequality
 public import PhysicsMath.Mathematics.FractionalSingularity
 public import PhysicsMath.Mathematics.GaussianDecay
 public import PhysicsMath.Mathematics.GaussianLatticeSum
+public import PhysicsMath.Mathematics.GaussianLinearForms
 public import PhysicsMath.Mathematics.GaussianMoment
 public import PhysicsMath.Mathematics.GaussianMomentsComplete
 public import PhysicsMath.Mathematics.GaussianMonomials
@@ -452,6 +453,7 @@ public import PhysicsMath.Mathematics.ImplicitMonotone
 public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.IntervalMeasure
 public import PhysicsMath.Mathematics.InverseSquareSums
+public import PhysicsMath.Mathematics.IsometryRecurrence
 public import PhysicsMath.Mathematics.ItoMean
 public import PhysicsMath.Mathematics.ItoNoiseSize
 public import PhysicsMath.Mathematics.ItoStep
@@ -629,6 +631,7 @@ public import PhysicsMath.Mathematics.TorusWeights
 public import PhysicsMath.Mathematics.TracePower
 public import PhysicsMath.Mathematics.TraceProduct
 public import PhysicsMath.Mathematics.TransportDistance
+public import PhysicsMath.Mathematics.TriangleFourier
 public import PhysicsMath.Mathematics.TwoLevelHeat
 public import PhysicsMath.Mathematics.UniformAverage
 public import PhysicsMath.Mathematics.UnitTransfer
@@ -636,6 +639,7 @@ public import PhysicsMath.Mathematics.UnitVectorDerivative
 public import PhysicsMath.Mathematics.UnitaryDiagonalization
 public import PhysicsMath.Mathematics.VariationalLemma
 public import PhysicsMath.Mathematics.VectorBrownian
+public import PhysicsMath.Mathematics.VolterraLimit
 public import PhysicsMath.Mathematics.WeakFokkerPlanck
 public import PhysicsMath.Mathematics.WeaklyHarmonic
 public import PhysicsMath.Mathematics.WeightedCommutator
@@ -794,6 +798,12 @@ public import PhysicsMath.QuantumMechanics.Composite.Measurement
 public import PhysicsMath.QuantumMechanics.Composite.NoCloning
 public import PhysicsMath.QuantumMechanics.Composite.NoSignalling
 public import PhysicsMath.QuantumMechanics.Composite.Postulates
+public import PhysicsMath.QuantumMechanics.DecayingStates.Atom
+public import PhysicsMath.QuantumMechanics.DecayingStates.Basic
+public import PhysicsMath.QuantumMechanics.DecayingStates.Example
+public import PhysicsMath.QuantumMechanics.DecayingStates.GoldenRule
+public import PhysicsMath.QuantumMechanics.DecayingStates.ShortTimes
+public import PhysicsMath.QuantumMechanics.DecayingStates.WeakCoupling
 public import PhysicsMath.QuantumMechanics.Entropy.Basic
 public import PhysicsMath.QuantumMechanics.Entropy.Composite
 public import PhysicsMath.QuantumMechanics.Entropy.Examples.BellState
@@ -1071,6 +1081,14 @@ public import PhysicsMath.StatisticalMechanics.HardSpheres.Trajectory
 public import PhysicsMath.StatisticalMechanics.HardSpheres.TwoPairs
 public import PhysicsMath.StatisticalMechanics.HardSpheres.TwoSpheres
 public import PhysicsMath.StatisticalMechanics.HardSpheres.WeakLiouville
+public import PhysicsMath.StatisticalMechanics.HeatBaths.Basic
+public import PhysicsMath.StatisticalMechanics.HeatBaths.Equilibrium
+public import PhysicsMath.StatisticalMechanics.HeatBaths.FreeParticle
+public import PhysicsMath.StatisticalMechanics.HeatBaths.Hamiltonian
+public import PhysicsMath.StatisticalMechanics.HeatBaths.LangevinLimit
+public import PhysicsMath.StatisticalMechanics.HeatBaths.LargeBath
+public import PhysicsMath.StatisticalMechanics.HeatBaths.Noise
+public import PhysicsMath.StatisticalMechanics.HeatBaths.StationaryLangevin
 public import PhysicsMath.StatisticalMechanics.IdealGases.BlackBody
 public import PhysicsMath.StatisticalMechanics.IdealGases.BoseCondensation.Box
 public import PhysicsMath.StatisticalMechanics.IdealGases.BoseCondensation.Condensation

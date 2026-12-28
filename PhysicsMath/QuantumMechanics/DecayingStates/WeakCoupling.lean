@@ -29,7 +29,8 @@ kernel is a property of the model, see `Example.lean`.
 
 ## Main results
 - `FriedrichsModel.tendstoUniformlyOn_amplitude`: **the limit**
-- `FriedrichsModel.isPositive_widthOperator`, `FriedrichsModel.isDecayEvolution_limit`
+- `FriedrichsModel.isPositive_widthOperator`,
+  `FriedrichsModel.isDecayEvolution_limitAmplitude`
 
 ## Not covered
 Positive temperature, a general system coupled to a bath (Davies), and times longer than of order
