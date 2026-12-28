@@ -556,12 +556,14 @@ theorem entropy_eq_card_boundary (γ : E → ZMod 2) (A : Finset E)
 
 /-! ### Independence of the ground state -/
 
+omit [DecidableEq V] in
 /-- On a set without logical operators all normalized ground states have the same reduced
 state, hence the same entanglement entropy. -/
-theorem reducedMatrix_eq_of_noLogical {F : Type*} [Fintype F] [DecidableEq F]
+theorem reducedMatrix_eq_of_noLogical {F : Type*} [Fintype F]
     (C : Complex2 V E F) {A : Finset E} (hA : C.NoLogical A) {φ ψ : (E → ZMod 2) → ℂ}
     (hφ : C.HasSyndrome φ 0 0) (hψ : C.HasSyndrome ψ 0 0) (hφ1 : star φ ⬝ᵥ φ = 1)
     (hψ1 : star ψ ⬝ᵥ ψ = 1) : reducedMatrix φ A = reducedMatrix ψ A := by
+  classical
   refine ext_iff_trace_mul_right.2 fun m => ?_
   obtain ⟨c, hc⟩ := C.inner_mulVec_of_noLogical hA (isSupportedOn_onSites m)
   rw [← inner_onSites_eq_trace, ← inner_onSites_eq_trace, hc φ φ hφ hφ, hc ψ ψ hψ hψ, hφ1,

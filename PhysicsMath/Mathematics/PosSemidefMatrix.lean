@@ -23,9 +23,10 @@ namespace PhysicsMath.Mathematics
 variable {m : Type*} [Fintype m]
 
 /-- A Hermitian matrix is positive semidefinite if no eigenvalue is negative. -/
-theorem posSemidef_of_forall_eigenvalue_nonneg [DecidableEq m] {M : Matrix m m ℂ}
+theorem posSemidef_of_forall_eigenvalue_nonneg {M : Matrix m m ℂ}
     (hM : M.IsHermitian) (h : ∀ (μ : ℝ) (v : m → ℂ), v ≠ 0 → M *ᵥ v = (μ : ℂ) • v → 0 ≤ μ) :
     M.PosSemidef := by
+  classical
   refine hM.posSemidef_iff_eigenvalues_nonneg.2 fun i => h _ (hM.eigenvectorBasis i) ?_ ?_
   · intro h0
     refine hM.eigenvectorBasis.orthonormal.ne_zero i ?_

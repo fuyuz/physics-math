@@ -359,6 +359,7 @@ private theorem sum_far (hρ : Continuous ρ) (C : List (E × Bool)) (S₀ : Fin
     · exact hqC (mem_biUnion.mpr ⟨e, heC, mem_filter.mpr ⟨mem_univ _, he⟩⟩)
     · exact hadj p hp ⟨e, hep, he⟩
 
+omit [DecidableEq P] in
 /-- **The area law at strong coupling.** If every mod-`n` surface bounded by `C` has at least `A`
 plaquettes, the Wilson loop is exponentially small in `A`, uniformly in the size of the lattice. -/
 theorem norm_expectation_wilsonLoop_le (hρ : Continuous ρ) (hω : IsPrimitiveRoot ω n)
@@ -368,6 +369,7 @@ theorem norm_expectation_wilsonLoop_le (hρ : Continuous ρ) (hω : IsPrimitiveR
     (hA : ∀ s : P → ZMod n, IsSurface Λ n s C → A ≤ (univ.filter fun p => s p ≠ 0).card) :
     ‖expectation ρ Λ β (wilsonLoop ρ C)‖
       ≤ N * 2 ^ (Δ * C.length) * (2 ^ (ℓ * Δ) * (exp (2 * β) - 1)) ^ A := by
+  classical
   set u := exp (2 * β) - 1 with hu
   set t : ℝ := (2 ^ (ℓ * Δ))⁻¹ with ht
   have ht0 : 0 < t := by positivity

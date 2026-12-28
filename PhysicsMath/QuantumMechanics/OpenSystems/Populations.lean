@@ -173,6 +173,7 @@ theorem solvesMasterEquation_populations (h : IsGenerator f (levelGenerator b E 
   rw [neg_add_eq_sub, mul_comm (escapeRate c a)]
   exact congrArg (· - _) (Finset.sum_congr rfl fun i _ => mul_comm _ _)
 
+omit [DecidableEq ι] in
 /-- **The coherences**: every off-diagonal element evolves by itself, rotating with the energy
 difference and decaying at the mean of the two escape rates. -/
 theorem IsGenerator.coherence (h : IsGenerator f (levelGenerator b E c)) (ρ : DensityOperator H)
@@ -180,6 +181,7 @@ theorem IsGenerator.coherence (h : IsGenerator f (levelGenerator b E c)) (ρ : D
     ⟪b a, (f t ρ).op (b d)⟫_ℂ
       = Complex.exp (t * (-Complex.I * (E a - E d) - (escapeRate c a + escapeRate c d) / 2))
         * ⟪b a, ρ.op (b d)⟫_ℂ := by
+  classical
   set z : ℂ := -Complex.I * (E a - E d) - (escapeRate c a + escapeRate c d) / 2 with hz
   let φ : Op H →L[ℂ] ℂ := (innerSL ℂ (b a)).comp (ContinuousLinearMap.apply ℂ H (b d))
   set u : ℝ → ℂ := fun s => φ (expMap (levelGenerator b E c) s ρ.op) with hu
@@ -330,6 +332,7 @@ theorem isStationaryDistribution_canonical [DecidableEq ι] {r : ι → ι → �
   · rw [ite_eq_right h, ite_eq_right (Ne.symm h), div_mul_eq_mul_div, div_mul_eq_mul_div,
       hdb j i]
 
+omit [DecidableEq ι] in
 /-- **Detailed balance**: if the rates obey `e^{-βE i} r i j = e^{-βE j} r j i` and connect all
 levels, then every state converges to the Gibbs state. -/
 theorem tendsto_gibbsState [Nontrivial H]
@@ -338,16 +341,19 @@ theorem tendsto_gibbsState [Nontrivial H]
     (hdb : ∀ i j, Real.exp (-β * E i) * levelRates c i j
       = Real.exp (-β * E j) * levelRates c j i) (ρ : DensityOperator H) :
     Tendsto (fun t => (f t ρ).op) atTop (𝓝 (gibbsState (levelHamiltonian b E) β).op) := by
+  classical
   have := b.toBasis.index_nonempty
   rw [gibbsState_levelHamiltonian]
   exact tendsto_of_isIrreducible b E c h hirr (isDistribution_canonical E β)
     (isStationaryDistribution_canonical E hdb) ρ
 
+omit [DecidableEq ι] in
 /-- With detailed balance the Gibbs state is stationary. -/
 theorem apply_gibbsState [Nontrivial H] (h : IsGenerator f (levelGenerator b E c))
     {β : ℝ} (hdb : ∀ i j, Real.exp (-β * E i) * levelRates c i j
       = Real.exp (-β * E j) * levelRates c j i) (t : ℝ≥0) :
     f t (gibbsState (levelHamiltonian b E) β) = gibbsState (levelHamiltonian b E) β := by
+  classical
   have := b.toBasis.index_nonempty
   rw [gibbsState_levelHamiltonian]
   exact apply_diagonal_of_isStationaryDistribution b E c h (isDistribution_canonical E β)

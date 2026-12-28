@@ -133,9 +133,11 @@ theorem even_card_sources_cluster (n : E → ℕ) (u : V) [DecidablePred (Connec
     Even (sources ends n ∩ univ.filter (Connected ends univ n u)).card :=
   even_card_sources_inter (connected_of_adj_closed n u)
 
+omit [DecidableEq E] in
 /-- **A current with sources `{a} ∆ {b}` lies below `N` iff `a` and `b` are connected.** -/
 theorem sourced_iff_connected (F : Finset E) (N : E → ℕ) (a b : V) :
     Sourced ends F N ({a} ∆ {b}) ↔ Connected ends F N a b := by
+  classical
   classical
   constructor
   · rintro ⟨m, hm, hF, hs⟩

@@ -54,12 +54,14 @@ theorem pairSum_sourced (J J' : E → ℝ≥0) (A B : Finset V) (G : (E → ℕ)
   have hB : Sourced ends univ (p.1 + p.2) B := ⟨p.2, le_add_self, fun _ _ => mem_univ _, h.2⟩
   rw [ite_eq_left hB]
 
+omit [DecidableEq E] in
 /-- The switching lemma for two currents with the same couplings and two vertices. -/
 theorem switching_pair (J : E → ℝ≥0) (A : Finset V) (a b : V) (G : (E → ℕ) → ℝ≥0∞)
     [DecidablePred fun N => Connected ends univ N a b] :
     pairSum ends J J A ({a} ∆ {b}) G
       = pairSum ends J J (A ∆ ({a} ∆ {b})) ∅
           (fun N => if Connected ends univ N a b then G N else 0) := by
+  classical
   classical
   have h := switching ends univ J A ({a} ∆ {b}) G
   rw [restrictCoupling_univ] at h

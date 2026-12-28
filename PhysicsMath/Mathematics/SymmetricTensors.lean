@@ -75,10 +75,11 @@ theorem isTensorInvariant_symmetricTensors : IsTensorInvariant (symmetricTensors
 
 /-! ### Contents and orbits -/
 
-omit [DecidableEq ι] [Fintype α] in
+omit [DecidableEq ι] [Fintype α] [DecidableEq α] in
 /-- Two words with the same letters are permutations of each other. -/
 theorem exists_perm_of_map_univ_eq {a b : ι → α}
     (h : Finset.univ.val.map a = Finset.univ.val.map b) : ∃ π : Equiv.Perm ι, b = a ∘ π := by
+  classical
   have hc : ∀ x, Fintype.card {i // b i = x} = Fintype.card {i // a i = x} := by
     intro x
     have key : ∀ f : ι → α, Fintype.card {i // f i = x}
@@ -105,20 +106,22 @@ omit [DecidableEq ι] [Fintype α] in
 theorem orbitTensor_mem (a : ι → α) : orbitTensor a ∈ symmetricTensors ι α :=
   fun π b => by rw [orbitTensor, orbitTensor, map_univ_comp_perm]
 
-omit [DecidableEq ι] [Fintype α] in
+omit [DecidableEq ι] [Fintype α] [DecidableEq α] in
 /-- A symmetric tensor depends only on the letters of the word. -/
 theorem apply_eq_of_mem_symmetricTensors {T : (ι → α) → ℂ} (hT : T ∈ symmetricTensors ι α)
     {a b : ι → α} (h : Finset.univ.val.map a = Finset.univ.val.map b) : T b = T a := by
+  classical
   obtain ⟨π, rfl⟩ := exists_perm_of_map_univ_eq h
   exact hT π a
 
 /-! ### Irreducibility -/
 
-omit [DecidableEq ι] in
+omit [DecidableEq ι] [DecidableEq α] in
 /-- The torus tells words with different letters apart. -/
 theorem forall_isTorus_prod_eq_iff (a b : ι → α) :
     (∀ t : α → ℂ, IsTorus t → ∏ i, t (a i) = ∏ i, t (b i))
       ↔ Finset.univ.val.map a = Finset.univ.val.map b := by
+  classical
   have hmap : ∀ (t : α → ℂ) (c : ι → α), ∏ i, t (c i) = ((Finset.univ.val.map c).map t).prod := by
     intro t c
     rw [Multiset.map_map]

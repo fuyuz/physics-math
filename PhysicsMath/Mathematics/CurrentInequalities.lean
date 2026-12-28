@@ -85,9 +85,11 @@ omit [Fintype E] [DecidableEq E] in
 theorem mem_separating {g o : V} {C : Finset V} : C ∈ separating g o ↔ g ∈ C ∧ o ∉ C := by
   simp [separating]
 
+omit [DecidableEq E] in
 /-- The clusters of `g` that avoid `o` have total probability `1 - ⟨o g⟩²`. -/
 theorem sum_clusterProb (g o : V) :
     ∑ C ∈ separating g o, clusterProb ends J g C = 1 - currentCorr ends J ({o} ∆ {g}) ^ 2 := by
+  classical
   classical
   set c := currentCorr ends J ({o} ∆ {g}) with hc
   set W := currentSum ends J ∅ * currentSum ends J ∅ with hW
@@ -275,6 +277,7 @@ private theorem pairSum_oriented_le {g o x y : V} {c : ℝ}
   rw [← mul_sum]
   exact mul_le_mul_right h5 _
 
+omit [DecidableEq E] in
 /-- The truncated correlation of the two spins of the ghost `g` and `o` with the edge `e`: the sum
 over two currents in which the ends of `e` are not connected. -/
 private theorem pairSum_not_connected (g o : V) (e : E)

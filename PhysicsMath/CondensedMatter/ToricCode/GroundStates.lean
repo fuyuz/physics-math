@@ -151,15 +151,19 @@ theorem hasSyndrome_iff_sector_mulVec {ψ : (E → ZMod 2) → ℂ} {s : V → Z
   · exact fun s' _ hs => sum_eq_zero fun t' _ => h0 _ _ fun e => hs (Prod.ext_iff.1 e).1
   · exact fun hc => absurd (mem_univ _) hc
 
+omit [DecidableEq V] [DecidableEq F] in
 /-- A nonzero state can only have a syndrome that is a boundary and a coboundary. -/
 theorem HasSyndrome.isSyndrome {ψ : (E → ZMod 2) → ℂ} {s : V → ZMod 2} {t : F → ZMod 2}
     (h : C.HasSyndrome ψ s t) (hψ : ψ ≠ 0) : C.IsSyndrome s t := by
+  classical
   refine (C.sector_ne_zero_iff s t).1 fun h0 => hψ ?_
   rw [← C.hasSyndrome_iff_sector_mulVec.1 h, h0, zero_mulVec]
 
+omit [DecidableEq V] [DecidableEq F] in
 /-- Every syndrome occurs. -/
 theorem IsSyndrome.exists_hasSyndrome {s : V → ZMod 2} {t : F → ZMod 2} (h : C.IsSyndrome s t) :
     ∃ ψ, ψ ≠ 0 ∧ C.HasSyndrome ψ s t := by
+  classical
   obtain ⟨φ, hφ⟩ : ∃ φ, C.sector s t *ᵥ φ ≠ 0 := by
     by_contra hc
     push Not at hc
@@ -178,10 +182,12 @@ private theorem sector_mulVec_eq_zero_of_energy {s : V → ZMod 2} {t : F → ZM
   C.sector_mulVec_eq_zero_of_eigen C.isHermitian_hamiltonian (Complex.conj_ofReal _)
     (C.hamiltonian_mul_sector s t) hψ h
 
+omit [DecidableEq V] [DecidableEq F] in
 /-- **The spectrum**: the eigenvalues of `H` are the energies of the syndromes. -/
 theorem hasEigenvalue_iff (μ : ℂ) :
     (∃ ψ, ψ ≠ 0 ∧ C.hamiltonian *ᵥ ψ = μ • ψ)
       ↔ ∃ s t, C.IsSyndrome s t ∧ μ = C.energy s t := by
+  classical
   constructor
   · rintro ⟨ψ, hψ, h⟩
     by_contra hc
@@ -198,9 +204,11 @@ theorem hasEigenvalue_iff (μ : ℂ) :
 
 /-! ### Ground states -/
 
+omit [DecidableEq V] [DecidableEq F] in
 /-- **No frustration**: a state has the ground energy iff it satisfies every term. -/
 theorem hamiltonian_mulVec_eq_groundEnergy_iff (ψ : (E → ZMod 2) → ℂ) :
     C.hamiltonian *ᵥ ψ = (C.groundEnergy : ℂ) • ψ ↔ C.HasSyndrome ψ 0 0 := by
+  classical
   refine ⟨fun h => ?_, fun h => C.energy_zero ▸ h.hamiltonian_mulVec⟩
   rw [C.hasSyndrome_iff_sector_mulVec]
   have h0 : ∀ s t, (s, t) ≠ (0, 0) → C.sector s t *ᵥ ψ = 0 := fun s t hne =>
@@ -217,13 +225,17 @@ theorem hamiltonian_mulVec_eq_groundEnergy_iff (ψ : (E → ZMod 2) → ℂ) :
 noncomputable def groundSpace : Submodule ℂ ((E → ZMod 2) → ℂ) :=
   Module.End.eigenspace (C.hamiltonian.mulVecLin) (C.groundEnergy : ℂ)
 
+omit [DecidableEq V] [DecidableEq F] in
 theorem mem_groundSpace_iff {ψ : (E → ZMod 2) → ℂ} :
     ψ ∈ C.groundSpace ↔ C.HasSyndrome ψ 0 0 := by
+  classical
   rw [groundSpace, Module.End.mem_eigenspace_iff, mulVecLin_apply,
     C.hamiltonian_mulVec_eq_groundEnergy_iff]
 
+omit [DecidableEq V] [DecidableEq F] in
 /-- **The degeneracy of the ground state is the number of homology classes.** -/
 theorem finrank_groundSpace : Module.finrank ℂ C.groundSpace = Nat.card C.Homology := by
+  classical
   classical
   have hP : LinearMap.IsProj C.groundSpace ((C.sector 0 0).mulVecLin) := by
     refine ⟨fun x => ?_, fun x hx => ?_⟩
