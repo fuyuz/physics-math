@@ -10,7 +10,8 @@ Without arguments it checks only the files that have not passed yet in their pre
 result for a file depends only on the file and on what it imports, so each file gets a **key**: a
 hash of its compiled data, of the keys of the project files it imports, of the Lean version and of
 the versions of the packages. The keys of the files that passed are kept in `.lake/kernel-checked`.
-A change in a file therefore also leads to a new check of all files that depend on it.
+A change in a file therefore also leads to a new check of all files that depend on it. Keys are
+written while the check runs, so a check that was stopped continues where it was.
 
 With `--all` it runs `leanchecker`, the checker that comes with Lean, on the whole project, and
 records the keys if that succeeds.
@@ -70,12 +71,11 @@ def baseKey : IO UInt64 := do
 /-- The keys of all modules of the project. -/
 def computeKeys (modules : Array Name) : IO (Std.HashMap Name UInt64) := do
   let base ← baseKey
-  let tasks ← modules.mapM fun m => return (m, ← IO.asTask do
+  let mut own : Std.HashMap Name (UInt64 × Array Name) := {}
+  for m in modules do
     let mut h := mixHash base (hash m)
     for f in ← dataFiles m do h := mixHash h (hash (← IO.FS.readBinFile f))
-    return (h, ← sourceImports m))
-  let mut own : Std.HashMap Name (UInt64 × Array Name) := {}
-  for (m, t) in tasks do own := own.insert m (← IO.ofExcept t.get)
+    own := own.insert m (h, ← sourceImports m)
   let mut keys : Std.HashMap Name UInt64 := {}
   -- Depth first, without recursion: a module is finished after everything that it imports.
   for m in modules do
@@ -109,41 +109,81 @@ unsafe def replay (module : Name) : IO Nat := do
   env.freeRegions
   return lastPart.constNames.size
 
-unsafe def main (args : List String) : IO UInt32 := do
-  initSearchPath (← findSysroot)
-  let all := args == ["--all"]
-  unless all || args.isEmpty do throw <| IO.userError "usage: CheckKernel.lean [--all]"
-  let modules ← projectModules
-  let keys ← computeKeys modules
+/-- Checks the given modules and prints a line for each one that passes. -/
+unsafe def checkFiles (modules : List Name) : IO UInt32 := do
+  let mut code := 0
+  for m in modules do
+    try
+      let n ← replay m
+      IO.println s!"{m} {n}"
+    catch e =>
+      IO.eprintln s!"the kernel check of {m} failed: {e}"
+      code := 1
+  return code
+
+/-- Runs `checkFiles` in a process of its own and returns the modules that passed with their numbers
+of declarations. Several processes with one thread need less time than one process with several
+threads, which hinder each other when they map the imported files into memory. -/
+def runCheckFiles (modules : Array Name) : IO (Array (Name × Nat)) := do
+  let child ← IO.Process.spawn {
+    cmd := (← IO.appPath).toString
+    args := #["-j1", "--run", "scripts/CheckKernel.lean", "--files"] ++ modules.map (·.toString)
+    stdout := .piped }
+  let output ← child.stdout.readToEnd
+  discard child.wait
+  return output.splitOn "\n" |>.toArray.filterMap fun line =>
+    match line.splitOn " " with
+    | [m, n] => n.toNat?.map (m.toName, ·)
+    | _ => none
+
+/-- Writes the keys of modules that passed. What was checked must be what the keys describe, so the
+keys are computed again. -/
+def recordPassed (modules passed : Array Name) (keys : Std.HashMap Name UInt64) : IO Unit := do
+  let keysNow ← computeKeys modules
+  if passed.any fun m => keysNow[m]! != keys[m]! then
+    throw <| IO.userError "the compiled files changed during the check: run it again"
+  IO.FS.withFile record .append fun h => passed.forM fun m => h.putStrLn s!"{keys[m]!}"
+
+/-- Checks the files without a recorded key. Returns whether all of them passed. -/
+def checkChanged (modules : Array Name) (keys : Std.HashMap Name UInt64) : IO Bool := do
   let known ← if ← record.pathExists then IO.FS.lines record else pure #[]
   let known := Std.HashSet.ofArray known
-  let mut passed : Array Name := #[]
-  let mut failed : Nat := 0
-  if all then
-    let child ← IO.Process.spawn { cmd := "leanchecker", args := #[project.toString] }
-    if (← child.wait) == 0 then
-      for m in modules do checkImports m (← readModuleData (← dataFiles m)[0]!).1
-      passed := modules
-    else
-      failed := 1
-  else
-    let todo := modules.filter fun m => !known.contains s!"{keys[m]!}"
-    let tasks ← todo.mapM fun m => return (m, ← IO.asTask (replay m))
-    let mut declarations := 0
-    for (m, t) in tasks do
-      match t.get with
-      | .ok n => declarations := declarations + n; passed := passed.push m
-      | .error e => IO.eprintln s!"the kernel rejects {m}: {e}"; failed := failed + 1
-    IO.println s!"{todo.size} of {modules.size} files checked, {declarations} declarations; the \
-      other files passed before and have not changed"
-  -- What was checked must be what the keys describe.
-  let keysAfter ← computeKeys modules
-  if modules.any fun m => keysAfter[m]! != keys[m]! then
-    throw <| IO.userError "the compiled files changed during the check: run it again"
-  let new := passed.filterMap fun m =>
-    let k := s!"{keys[m]!}"
-    if known.contains k then none else some k
-  if new.size > 0 then
-    IO.FS.withFile record .append fun h => new.forM h.putStrLn
-  if all && failed == 0 then IO.println s!"all {modules.size} files checked"
-  return if failed == 0 then 0 else 1
+  let todo := modules.filter fun m => !known.contains s!"{keys[m]!}"
+  -- Small parts share the work evenly, but every part has to start a process.
+  let size := max 1 (min 16 (todo.size / 8))
+  let parts := (Array.range ((todo.size + size - 1) / size)).map fun i =>
+    todo.extract (i * size) ((i + 1) * size)
+  let tasks ← parts.mapM fun part => IO.asTask (runCheckFiles part)
+  let mut count := 0
+  let mut declarations := 0
+  let mut new : Array Name := #[]
+  for h : i in [0:tasks.size] do
+    for (m, n) in ← IO.ofExcept tasks[i].get do
+      new := new.push m
+      declarations := declarations + n
+    if new.size ≥ 100 || i + 1 == tasks.size then
+      recordPassed modules new keys
+      count := count + new.size
+      new := #[]
+  IO.println s!"{todo.size} of {modules.size} files checked, {count} passed with {declarations} \
+    declarations; the other files passed before and have not changed"
+  return count == todo.size
+
+/-- Runs `leanchecker` on the whole project. Returns whether all files passed. -/
+def checkAll (modules : Array Name) (keys : Std.HashMap Name UInt64) : IO Bool := do
+  let child ← IO.Process.spawn { cmd := "leanchecker", args := #[project.toString] }
+  unless (← child.wait) == 0 do return false
+  for m in modules do checkImports m (← readModuleData (← dataFiles m)[0]!).1
+  recordPassed modules modules keys
+  IO.println s!"all {modules.size} files checked"
+  return true
+
+unsafe def main (args : List String) : IO UInt32 := do
+  initSearchPath (← findSysroot)
+  if let "--files" :: files := args then return ← checkFiles (files.map String.toName)
+  unless args.isEmpty || args == ["--all"] do
+    throw <| IO.userError "usage: CheckKernel.lean [--all]"
+  let modules ← projectModules
+  let keys ← computeKeys modules
+  let passed ← if args.isEmpty then checkChanged modules keys else checkAll modules keys
+  return if passed then 0 else 1
