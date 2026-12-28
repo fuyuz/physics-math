@@ -24,7 +24,7 @@ open scoped Matrix
 
 namespace PhysicsMath.Electromagnetism.GaugeSymmetry
 
-open PhysicsMath.SpaceTime.Minkowski (metricSign)
+open PhysicsMath.SpaceTime.Minkowski
 
 /-- The field strength of the transformed derivatives is the transformed field strength. -/
 theorem fieldStrength_lorentz (Λ d : Matrix (Fin 4) (Fin 4) ℝ) :
@@ -37,27 +37,22 @@ theorem fieldStrength_transpose (d : Matrix (Fin 4) (Fin 4) ℝ) :
     (fieldStrength d)ᵀ = -fieldStrength d := by
   simp [fieldStrength]
 
-/-- `η² = 1`. -/
-theorem eta_mul_eta : eta * eta = 1 := by
-  rw [eta, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
-  congr 1
-  funext μ
-  fin_cases μ <;> simp [metricSign]
-
 /-- A Lorentz matrix also preserves the inverse metric: `Λ η Λᵀ = η`. -/
-theorem IsLorentz.mul_eta_mul_transpose {Λ : Matrix (Fin 4) (Fin 4) ℝ} (h : IsLorentz Λ) :
-    Λ * eta * Λᵀ = eta := by
-  have h1 : (eta * Λᵀ * eta) * Λ = 1 := by
-    rw [Matrix.mul_assoc eta, Matrix.mul_assoc eta, h, eta_mul_eta]
-  have h2 : Λ * (eta * Λᵀ * eta) = 1 := mul_eq_one_comm.mp h1
-  calc Λ * eta * Λᵀ = Λ * eta * Λᵀ * (eta * eta) := by rw [eta_mul_eta, Matrix.mul_one]
-    _ = Λ * (eta * Λᵀ * eta) * eta := by simp only [Matrix.mul_assoc]
-    _ = eta := by rw [h2, Matrix.one_mul]
+theorem IsLorentz.mul_minkowskiMatrix_mul_transpose {Λ : Matrix (Fin 4) (Fin 4) ℝ}
+    (h : IsLorentz Λ) : Λ * minkowskiMatrix * Λᵀ = minkowskiMatrix := by
+  set η := minkowskiMatrix with hη
+  have hsq : η * η = 1 := minkowskiMatrix_mul_self
+  have h1 : (η * Λᵀ * η) * Λ = 1 := by
+    rw [Matrix.mul_assoc η, Matrix.mul_assoc η, hη, h, ← hη, hsq]
+  have h2 : Λ * (η * Λᵀ * η) = 1 := mul_eq_one_comm.mp h1
+  calc Λ * η * Λᵀ = Λ * η * Λᵀ * (η * η) := by rw [hsq, Matrix.mul_one]
+    _ = Λ * (η * Λᵀ * η) * η := by simp only [Matrix.mul_assoc]
+    _ = η := by rw [h2, Matrix.one_mul]
 
 /-- `F_μν F^μν = tr (η F η Fᵀ)`. -/
 theorem scalarInvariant_eq_trace (F : Matrix (Fin 4) (Fin 4) ℝ) :
-    scalarInvariant F = (eta * F * eta * Fᵀ).trace := by
-  unfold scalarInvariant eta Matrix.trace
+    scalarInvariant F = (minkowskiMatrix * F * minkowskiMatrix * Fᵀ).trace := by
+  unfold scalarInvariant minkowskiMatrix Matrix.trace
   refine Finset.sum_congr rfl fun μ _ => ?_
   rw [Matrix.diag_apply, Matrix.mul_apply]
   refine Finset.sum_congr rfl fun ν _ => ?_
@@ -67,13 +62,14 @@ theorem scalarInvariant_eq_trace (F : Matrix (Fin 4) (Fin 4) ℝ) :
 /-- `F_μν F^μν` is a Lorentz scalar. -/
 theorem scalarInvariant_lorentz {Λ : Matrix (Fin 4) (Fin 4) ℝ} (h : IsLorentz Λ)
     (F : Matrix (Fin 4) (Fin 4) ℝ) : scalarInvariant (Λᵀ * F * Λ) = scalarInvariant F := by
-  have hΛ := h.mul_eta_mul_transpose
-  have e : eta * (Λᵀ * F * Λ) * eta * (Λᵀ * F * Λ)ᵀ = (eta * Λᵀ * F * eta * Fᵀ) * Λ := by
+  have hΛ := h.mul_minkowskiMatrix_mul_transpose
+  set η := minkowskiMatrix with hη
+  have e : η * (Λᵀ * F * Λ) * η * (Λᵀ * F * Λ)ᵀ = (η * Λᵀ * F * η * Fᵀ) * Λ := by
     simp only [Matrix.transpose_mul, Matrix.transpose_transpose]
-    calc _ = eta * Λᵀ * F * (Λ * eta * Λᵀ) * Fᵀ * Λ := by simp only [Matrix.mul_assoc]
+    calc _ = η * Λᵀ * F * (Λ * η * Λᵀ) * Fᵀ * Λ := by simp only [Matrix.mul_assoc]
       _ = _ := by rw [hΛ]
-  have e' : Λ * (eta * Λᵀ * F * eta * Fᵀ) = eta * F * eta * Fᵀ := by
-    calc _ = (Λ * eta * Λᵀ) * F * eta * Fᵀ := by simp only [Matrix.mul_assoc]
+  have e' : Λ * (η * Λᵀ * F * η * Fᵀ) = η * F * η * Fᵀ := by
+    calc _ = (Λ * η * Λᵀ) * F * η * Fᵀ := by simp only [Matrix.mul_assoc]
       _ = _ := by rw [hΛ]
   rw [scalarInvariant_eq_trace, scalarInvariant_eq_trace, e, Matrix.trace_mul_comm, e']
 

@@ -26,14 +26,9 @@ namespace PhysicsMath.Electromagnetism.GaugeSymmetry
 
 open PhysicsMath.SpaceTime.Minkowski
 
-/-- `u · v = uᵀ η v`. -/
-theorem minkowski_eq_dotProduct (u v : FourVector) : minkowski u v = u ⬝ᵥ (eta *ᵥ v) := by
-  simp only [minkowski_eq_sum, dotProduct, eta, Matrix.mulVec_diagonal]
-  exact Finset.sum_congr rfl fun _ _ => by ring
-
 /-- `(Λ u) · (Λ v) = uᵀ (Λᵀ η Λ) v`. -/
 theorem minkowski_mulVec (Λ : Matrix (Fin 4) (Fin 4) ℝ) (u v : FourVector) :
-    minkowski (Λ *ᵥ u) (Λ *ᵥ v) = u ⬝ᵥ ((Λᵀ * eta * Λ) *ᵥ v) := by
+    minkowski (Λ *ᵥ u) (Λ *ᵥ v) = u ⬝ᵥ ((Λᵀ * minkowskiMatrix * Λ) *ᵥ v) := by
   rw [minkowski_eq_dotProduct, ← Matrix.vecMul_transpose Λ u, ← Matrix.dotProduct_mulVec,
     Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
 

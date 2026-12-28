@@ -18,7 +18,6 @@ background, and `η` is the Minkowski matrix in their physical reading.
   (`General/Action/StationaryAction.lean`); here to first order in `ε`, with `Λ = 0`.
 
 ## Main definitions
-- `minkowskiMatrix`
 - `IsLinearizedVacuum p`: the Einstein tensor of `η + ε h` vanishes to first order
 
 ## Main results
@@ -45,23 +44,6 @@ open Filter PhysicsMath.Mathematics PhysicsMath.Mathematics.PseudoRiemannian
 open PhysicsMath.SpaceTime.Minkowski
 
 namespace PhysicsMath.Relativity.GravitationalWaves
-
-/-- The Minkowski matrix `η = diag(1, -1, -1, -1)`. -/
-def minkowskiMatrix : Matrix (Fin 4) (Fin 4) ℝ := Matrix.diagonal metricSign
-
-theorem minkowskiMatrix_isSymm : minkowskiMatrix.IsSymm := Matrix.diagonal_transpose _
-
-theorem minkowskiMatrix_mul_self : minkowskiMatrix * minkowskiMatrix = 1 := by
-  rw [minkowskiMatrix, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
-  congr 1
-  funext a
-  fin_cases a <;> norm_num [metricSign]
-
-theorem minkowskiMatrix_inv : minkowskiMatrix⁻¹ = minkowskiMatrix :=
-  Matrix.inv_eq_right_inv minkowskiMatrix_mul_self
-
-theorem minkowskiMatrix_det_ne_zero : minkowskiMatrix.det ≠ 0 :=
-  (Matrix.isUnit_det_of_right_inverse minkowskiMatrix_mul_self).ne_zero
 
 variable {p : FlatPerturbation 4} {x : Fin 4 → ℝ}
 

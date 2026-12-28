@@ -34,17 +34,15 @@ open scoped Matrix
 
 namespace PhysicsMath.Electromagnetism.GaugeSymmetry
 
-open PhysicsMath.SpaceTime.Minkowski (metricSign)
+open PhysicsMath.SpaceTime.Minkowski (metricSign minkowskiMatrix)
 
 /-- A Lagrangian density at one spacetime point, as a function of the potential `a μ = A_μ` and of
 its first derivatives `d μ ν = ∂_μ A_ν` at that point. -/
 abbrev LagrangianDensity := (Fin 4 → ℝ) → Matrix (Fin 4) (Fin 4) ℝ → ℝ
 
-/-- The Minkowski metric `η = diag(1, -1, -1, -1)` as a matrix. -/
-def eta : Matrix (Fin 4) (Fin 4) ℝ := Matrix.diagonal metricSign
-
 /-- A Lorentz matrix: `Λᵀ η Λ = η`. It preserves the Minkowski inner product. -/
-def IsLorentz (Λ : Matrix (Fin 4) (Fin 4) ℝ) : Prop := Λᵀ * eta * Λ = eta
+def IsLorentz (Λ : Matrix (Fin 4) (Fin 4) ℝ) : Prop :=
+  Λᵀ * minkowskiMatrix * Λ = minkowskiMatrix
 
 /-- A restricted (proper orthochronous) Lorentz matrix: one with `det Λ = 1` and `Λ⁰₀ > 0`. These
 are the rotations, the boosts and their products. -/

@@ -37,7 +37,7 @@ changes by `-Re tr (U J^μ U⁻¹ (∂_μ U) U⁻¹)`. The field equations are n
 @[expose] public section
 
 open Matrix PhysicsMath.Mathematics PhysicsMath.SpaceTime.Minkowski
-open PhysicsMath.Electromagnetism.GaugeSymmetry (IsLorentz eta)
+open PhysicsMath.Electromagnetism.GaugeSymmetry (IsLorentz)
 open scoped ContDiff Matrix.Norms.Operator
 
 namespace PhysicsMath.GaugeTheory.YangMills
@@ -170,8 +170,8 @@ theorem sum_metric_bilin_lorentz {Λ : Matrix (Fin 4) (Fin 4) ℝ} (hΛ : IsLore
       = ∑ α, metricSign α * B (X α) (Y α) := by
   have h : ∀ α β, ∑ μ, metricSign μ * (Λ α μ * Λ β μ) = if α = β then metricSign α else 0 := by
     intro α β
-    have := congrFun (congrFun hΛ.mul_eta_mul_transpose α) β
-    rw [eta, Matrix.mul_apply, diagonal_apply] at this
+    have := congrFun (congrFun hΛ.mul_minkowskiMatrix_mul_transpose α) β
+    rw [minkowskiMatrix, Matrix.mul_apply, diagonal_apply] at this
     rw [← this]
     exact Finset.sum_congr rfl fun μ _ => by rw [Matrix.mul_diagonal, Matrix.transpose_apply]; ring
   calc _ = ∑ α, ∑ β, (∑ μ, metricSign μ * (Λ α μ * Λ β μ)) * B (X α) (Y β) := by
