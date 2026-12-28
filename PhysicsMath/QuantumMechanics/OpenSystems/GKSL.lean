@@ -250,7 +250,9 @@ theorem IsMemorylessEvolution.exists_lindbladian (hf : IsMemorylessEvolution f) 
 
 /-! ### Uniqueness -/
 
-private theorem compression_choiOperator [Nontrivial H] {V : ι → Op H}
+/-- With jump operators of vanishing trace, the compression of the Choi operator of the generator
+is the Choi operator of `X ↦ ∑ L X L†`. -/
+theorem compression_choiOperator [Nontrivial H] {V : ι → Op H}
     (hV : ∀ k, tr (V k) = 0) (G : Op H) :
     complementProjection (choiVector H)
         * choiOperator (krausMap V + sandwich G 1 + sandwich 1 G)
