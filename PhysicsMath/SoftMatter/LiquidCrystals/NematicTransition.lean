@@ -212,7 +212,8 @@ theorem cubic_le_uniaxialMoment (a : ℝ) : 1 + a ^ 2 / 10 + a ^ 3 / 105 ≤ uni
 private theorem le_uniaxialMoment_two : (1787/1155 : ℝ) ≤ uniaxialMoment 2 := by
   refine le_trans (le_of_eq ?_) (integral_taylor_le_uniaxialMoment (n := 6) (by decide) 2)
   have h : ∀ z : ℝ, ∑ k ∈ range 6, (2 * legendreP2 z) ^ k / (k ! : ℝ)
-      = (11/30) + (9/8) * z ^ 2 + (3/2) * z ^ 4 + (9/4) * z ^ 6 + (0) * z ^ 8 + (81/40) * z ^ 10 := by
+      = (11/30) + (9/8) * z ^ 2 + (3/2) * z ^ 4 + (9/4) * z ^ 6 + (0) * z ^ 8
+        + (81/40) * z ^ 10 := by
     intro z
     simp only [sum_range_succ, sum_range_zero, legendreP2, Nat.factorial]
     push_cast
