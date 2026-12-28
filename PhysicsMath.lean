@@ -391,6 +391,7 @@ public import PhysicsMath.Mathematics.BirchPoint
 public import PhysicsMath.Mathematics.BlockCommutator
 public import PhysicsMath.Mathematics.BoseFunction
 public import PhysicsMath.Mathematics.BoseIntegrals
+public import PhysicsMath.Mathematics.BoundedDifference
 public import PhysicsMath.Mathematics.BoundedTransfer
 public import PhysicsMath.Mathematics.BoxIntegral
 public import PhysicsMath.Mathematics.BoxIntegralNonneg
