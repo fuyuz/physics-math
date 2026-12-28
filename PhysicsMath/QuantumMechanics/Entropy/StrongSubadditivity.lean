@@ -54,8 +54,7 @@ theorem log_unitaryTransform_apply (U : H ≃ₗᵢ[ℂ] K) (σ : DensityOperato
       = (U.toLinearEquiv : H →ₗ[ℂ] K) ∘ₗ (CFC.log σ.op).toLinearMap
         ∘ₗ (U.symm.toLinearEquiv : K →ₗ[ℂ] H) := by
     refine (σ.eigenvectorBasis.map U).toBasis.ext fun i => ?_
-    have h1 := diagonal_apply (σ.eigenvectorBasis.map U) σ.eigenvalues
-      (isDistribution_eigenvalues σ) i
+    have h1 := unitaryTransform_apply_eigenvectorBasis U σ i
     have h2 : CFC.log (unitaryTransform U σ).op (σ.eigenvectorBasis.map U i)
         = (Real.log (σ.eigenvalues i) : ℂ) • σ.eigenvectorBasis.map U i :=
       cfc_apply_eigenvector (unitaryTransform U σ).isPositive.isSelfAdjoint h1 _

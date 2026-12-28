@@ -83,7 +83,8 @@ theorem freeEnergy_le_nonequilibriumFreeEnergy (E : ι → ℝ) {β : ℝ} (hβ 
 theorem mul_meanEnergy_sub_entropy_push_le {E : ι → ℝ} {β : ℝ} {M : ι → ι → ℝ}
     (hM : IsTransitionMatrix M) (hstat : IsStationary E β M) {p : ι → ℝ} (hp : IsDistribution p) :
     β * meanEnergy E (push p M) - entropy (push p M) ≤ β * meanEnergy E p - entropy p := by
-  have h := relEntropy_push_le hp.nonneg (canonical_pos E β) hM (funext hstat)
+  have h := relEntropy_push_le hp.nonneg
+    (fun i => (canonical_pos E β i).le) (fun i h => absurd h (canonical_pos E β i).ne') hM (funext hstat)
   rw [relEntropy_canonical E β (hM.isDistribution_push hp), relEntropy_canonical E β hp] at h
   linarith
 

@@ -128,7 +128,7 @@ variable {r : ℝ → ι → ι → ℝ} {p : ℝ → ι → ℝ} {τ : ℝ}
 /-- **The speed limit** `L² ≤ 2 Σ A τ`, if every microstate has a positive probability at the start.
 The entropy production is assumed to be integrable; see
 `intervalIntegrable_entropyProductionRate`. -/
-theorem sq_sum_abs_sub_le (hτ : 0 < τ)
+theorem sq_sum_abs_sub_le (hτ : 0 ≤ τ)
     (hrc : ∀ i j, ContinuousOn (fun t => r t i j) (Icc 0 τ))
     (hrate : ∀ t ∈ Icc 0 τ, IsRateMatrix (r t)) (hrev : ∀ t ∈ Icc 0 τ, IsReversible (r t))
     (h : SolvesMasterEquation r p (Icc 0 τ)) (hp0 : ∀ i, 0 < p 0 i)
@@ -136,6 +136,8 @@ theorem sq_sum_abs_sub_le (hτ : 0 < τ)
     (∑ i, |p τ i - p 0 i|) ^ 2
       ≤ 2 * (∫ t in (0 : ℝ)..τ, entropyProductionRate (r t) (p t))
         * (meanActivity r p τ * τ) := by
+  rcases hτ.eq_or_lt with rfl | hτ
+  · simp
   have hp := pos_of_solves hrc hrate h hp0
   have hpc : ∀ i, ContinuousOn (fun t => p t i) (Icc 0 τ) := fun i t ht =>
     (h t ht i).continuousWithinAt

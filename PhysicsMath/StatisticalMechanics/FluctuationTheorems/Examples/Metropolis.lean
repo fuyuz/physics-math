@@ -70,11 +70,10 @@ theorem isBathStep {κ : Type*} [Fintype κ] {T : ι → ι → ℝ} (hT : IsTra
     (E : ι → ℝ) (β : κ → ℝ) {w : κ → ℝ} (hw : IsDistribution w) :
     IsBathStep fun r x y => w r * matrix T E (β r) x y := by
   have h := fun r => isTransitionMatrix hT E (β r)
-  refine ⟨fun r x y => mul_nonneg (hw.nonneg r) ((h r).nonneg x y), ⟨fun x y => ?_, fun x => ?_⟩⟩
-  · exact Finset.sum_nonneg fun r _ => mul_nonneg (hw.nonneg r) ((h r).nonneg x y)
-  · simp only [totalMatrix]
-    rw [Finset.sum_comm]
-    simp only [← Finset.mul_sum, (h _).sum_row, mul_one, hw.sum_eq_one]
+  refine ⟨fun r x y => mul_nonneg (hw.nonneg r) ((h r).nonneg x y), fun x => ?_⟩
+  simp only [totalMatrix]
+  rw [Finset.sum_comm]
+  simp only [← Finset.mul_sum, (h _).sum_row, mul_one, hw.sum_eq_one]
 
 /-- Each bath of `isBathStep` satisfies detailed balance at its own temperature. -/
 theorem isDetailedBalance_bath {κ : Type*} {T : ι → ι → ℝ} (hT : ∀ x y, T x y = T y x)

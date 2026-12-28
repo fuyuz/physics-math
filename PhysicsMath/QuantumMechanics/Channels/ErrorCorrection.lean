@@ -118,7 +118,7 @@ theorem knill_condition_of_isCorrectable {P : Op H} (hP : IsStarProjection P) {E
 
 /-- **Sufficiency**: if `P (E a)† (E b) P = α a b • P`, there is a recovery channel. -/
 theorem isCorrectable_of_knill_condition {P : Op H} (hP : IsStarProjection P) {E : ι → Op H}
-    (hE : ∑ a, (E a).adjoint ∘L E a = 1) {α : ι → ι → ℂ}
+    (hE : P * (∑ a, (E a).adjoint ∘L E a) * P = P) {α : ι → ι → ℂ}
     (hα : ∀ a b, P * (E a).adjoint * E b * P = α a b • P) : IsCorrectable P E := by
   classical
   have hPP : P * P = P := hP.isIdempotentElem.eq
@@ -336,7 +336,12 @@ theorem isCorrectable_of_knill_condition {P : Op H} (hP : IsStarProjection P) {E
         simp only [← mul_assoc, h4, zero_mul]
       rw [hsplit, mul_smul_comm, smul_mul_assoc, h3, smul_zero, ite_eq_right Sum.inr_ne_inl]
   have htot : ∑ k, (d k : ℂ) = 1 := by
-    have h := congrArg (fun S : Op H => ⟪ψ, S ψ⟫_ℂ) hE
+    have h : ⟪ψ, (∑ a, (E a).adjoint ∘L E a) ψ⟫_ℂ = ⟪ψ, ψ⟫_ℂ := by
+      have h' := congrArg (fun S : Op H => ⟪ψ, S ψ⟫_ℂ) hE
+      have hsymm := hP.isSelfAdjoint.isSymmetric ψ ((∑ a, (E a).adjoint ∘L E a) ψ)
+      simp only [ContinuousLinearMap.coe_coe] at hsymm
+      simp only [mul_apply_eq_comp, hψ] at h'
+      rwa [← hsymm, hψ] at h'
     have hF1 : ∑ k, (d k : ℂ) = ∑ a, ⟪E a ψ, E a ψ⟫_ℂ := by
       have htr : ∑ k, (d k : ℂ) = ∑ k, ⟪u k, (T.adjoint ∘L T) (u k)⟫_ℂ := by
         refine Finset.sum_congr rfl fun k _ => ?_
@@ -357,7 +362,7 @@ theorem isCorrectable_of_knill_condition {P : Op H} (hP : IsStarProjection P) {E
       rw [ContinuousLinearMap.adjoint_inner_right, hTa]
     rw [hF1]
     simp only [_root_.sum_apply, ContinuousLinearMap.comp_apply, inner_sum,
-      ContinuousLinearMap.adjoint_inner_right, one_apply_eq_self] at h
+      ContinuousLinearMap.adjoint_inner_right] at h
     rw [h, inner_self_eq_norm_sq_to_K, hψ1]
     simp
   have hsum : krausMap R (krausMap E ρ.op)
@@ -371,9 +376,10 @@ theorem isCorrectable_of_knill_condition {P : Op H} (hP : IsStarProjection P) {E
   rw [← Finset.sum_smul, htot, one_smul]
 
 /-- **Knill–Laflamme theorem**: the errors of a channel with Kraus operators `E a` can be corrected
-on the code with projection `P` if and only if `P (E a)† (E b) P = α a b • P`. -/
+on the code with projection `P` if and only if `P (E a)† (E b) P = α a b • P`. The errors only need
+to preserve the trace of code states, `P (∑ (E a)† (E a)) P = P`. -/
 theorem isCorrectable_iff {P : Op H} (hP : IsStarProjection P) {E : ι → Op H}
-    (hE : ∑ a, (E a).adjoint ∘L E a = 1) :
+    (hE : P * (∑ a, (E a).adjoint ∘L E a) * P = P) :
     IsCorrectable P E ↔ ∃ α : ι → ι → ℂ, ∀ a b, P * (E a).adjoint * E b * P = α a b • P :=
   ⟨knill_condition_of_isCorrectable hP, fun ⟨_, hα⟩ => isCorrectable_of_knill_condition hP hE hα⟩
 

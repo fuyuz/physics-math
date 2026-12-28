@@ -39,7 +39,8 @@ information at the end is with the whole history of `Y`, not only with its last 
 ## Main results
 - `marginalProb_step`: the jump probability of `Y` is its conditional probability
 - `expect_exp_neg_entropyProduction_add_le_one`: `⟨exp (-σ + Θ)⟩ ≤ 1`
-- `expect_exp_neg_entropyProduction_add`: `⟨exp (-σ + Θ)⟩ = 1` if everything is possible
+- `expect_exp_neg_entropyProduction_add`: `⟨exp (-σ + Θ)⟩ = 1` if all initial states and jumps of
+  `Y` are possible and the jumps of `X` can be reversed
 - `expect_informationBalance_le`: **`⟨Θ⟩ ≤ ⟨σ⟩`**
 
 ## References
@@ -515,17 +516,27 @@ theorem expect_exp_neg_entropyProduction_add_le_one (h : IsInteractingProcess p 
   · exact (jointPathProb_mul_exp h hrev hs).le
 
 /-- **Integral fluctuation theorem with information flow**: `⟨exp (-σ + Θ)⟩ = 1`, if every initial
-state and every jump is possible. -/
+state and every jump of `Y` is possible and every possible jump of `X` can be reversed. -/
 theorem expect_exp_neg_entropyProduction_add (h : IsInteractingProcess p P Q)
-    (hp : ∀ x y, 0 < p x y) (hP : ∀ k g x x', 0 < P k g x x') (hQ : ∀ k g x y, 0 < Q k g x y) :
+    (hp : ∀ x y, 0 < p x y) (hrev : ∀ k g x x', 0 < P k g x x' → 0 < P k g x' x)
+    (hQ : ∀ k g x y, 0 < Q k g x y) :
     expect (jointPathProb p P Q)
       (fun s => exp (-entropyProduction p P Q s + informationBalance p P Q s)) = 1 := by
   rw [← sum_backwardProb h, expect]
-  refine Finset.sum_congr rfl fun s _ => jointPathProb_mul_exp h (fun k g x x' _ => hP _ _ _ _) ?_
-  exact (mul_pos (hp _ _) (Finset.prod_pos fun k _ => mul_pos (hP _ _ _ _) (hQ _ _ _ _))).ne'
+  refine Finset.sum_congr rfl fun s _ => ?_
+  rcases eq_or_ne (jointPathProb p P Q s) 0 with hs | hs
+  · -- a trajectory that is impossible forward is also impossible backward
+    obtain ⟨k, -, hk⟩ := Finset.prod_eq_zero_iff.1
+      ((mul_eq_zero.1 hs).resolve_left (hp _ _).ne')
+    have hf := (mul_eq_zero.1 hk).resolve_right (hQ _ _ _ _).ne'
+    have hb : P k (history s.2 k) (s.1 k.succ) (s.1 k.castSucc) = 0 :=
+      (((h.system _ _).nonneg _ _).eq_or_lt.resolve_right fun h0 =>
+        (hrev _ _ _ _ h0).ne' hf).symm
+    rw [hs, zero_mul, backwardProb, Finset.prod_eq_zero (Finset.mem_univ k) hb, mul_zero]
+  · exact jointPathProb_mul_exp h hrev hs
 
 /-- **Second law with information flow** (Ito–Sagawa): `⟨Θ⟩ ≤ ⟨σ⟩`. -/
-theorem expect_informationBalance_le [Nonempty ι] [Nonempty κ] (h : IsInteractingProcess p P Q)
+theorem expect_informationBalance_le (h : IsInteractingProcess p P Q)
     (hrev : ∀ k g x x', 0 < P k g x x' → 0 < P k g x' x) :
     expect (jointPathProb p P Q) (informationBalance p P Q)
       ≤ expect (jointPathProb p P Q) (entropyProduction p P Q) := by

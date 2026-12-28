@@ -53,9 +53,12 @@ noncomputable def freeEnergyDiff (E : Fin (N + 1) → ι → ℝ) (β : ℝ) : �
 variable [Nonempty ι]
 
 /-- `exp (-β (F' - F)) = Z' / Z`. -/
-theorem exp_neg_mul_freeEnergy_sub (E E' : ι → ℝ) {β : ℝ} (hβ : β ≠ 0) :
+theorem exp_neg_mul_freeEnergy_sub (E E' : ι → ℝ) (β : ℝ) :
     exp (-β * (freeEnergy E' β⁻¹ - freeEnergy E β⁻¹))
       = partitionFunction E' β / partitionFunction E β := by
+  rcases eq_or_ne β 0 with rfl | hβ
+  · have h : partitionFunction E' 0 = partitionFunction E 0 := by simp [partitionFunction]
+    rw [h, div_self (partitionFunction_pos _ _).ne', neg_zero, zero_mul, exp_zero]
   have h : -β * (freeEnergy E' β⁻¹ - freeEnergy E β⁻¹)
       = log (partitionFunction E' β) - log (partitionFunction E β) := by
     rw [freeEnergy, freeEnergy, inv_inv]
@@ -64,16 +67,16 @@ theorem exp_neg_mul_freeEnergy_sub (E E' : ι → ℝ) {β : ℝ} (hβ : β ≠ 
   rw [h, exp_sub, exp_log (partitionFunction_pos _ _), exp_log (partitionFunction_pos _ _)]
 
 /-- `exp (-β ΔF) = Z N / Z 0`. -/
-theorem exp_neg_mul_freeEnergyDiff (E : Fin (N + 1) → ι → ℝ) {β : ℝ} (hβ : β ≠ 0) :
+theorem exp_neg_mul_freeEnergyDiff (E : Fin (N + 1) → ι → ℝ) (β : ℝ) :
     exp (-β * freeEnergyDiff E β)
       = partitionFunction (E (Fin.last N)) β / partitionFunction (E 0) β :=
-  exp_neg_mul_freeEnergy_sub _ _ hβ
+  exp_neg_mul_freeEnergy_sub _ _ _
 
 variable {E : Fin (N + 1) → ι → ℝ} {β : ℝ} {M : Fin N → ι → ι → ℝ} {p : ι → ℝ}
 
 /-- The **Hummer–Szabo identity**: weighting the trajectories with `exp (-β W)` turns the
 nonequilibrium distribution of the last microstate into the equilibrium one. -/
-theorem hummer_szabo (hβ : β ≠ 0) (h₀ : StartsInEquilibrium (E 0) β p)
+theorem hummer_szabo (h₀ : StartsInEquilibrium (E 0) β p)
     (hM : ∀ k, IsStationary (E k.succ) β (M k)) (g : ι → ℝ) :
     expect (pathProb p M) (fun x => g (x (Fin.last N)) * exp (-β * work E x))
       = exp (-β * freeEnergyDiff E β) * expect (canonical (E (Fin.last N)) β) g := by
@@ -108,26 +111,26 @@ theorem hummer_szabo (hβ : β ≠ 0) (h₀ : StartsInEquilibrium (E 0) β p)
   have h : expect (pathProb p M) (fun x => g (x (Fin.last N)) * exp (-β * work E x))
       = ∑ x, pathProb p K x * g (x (Fin.last N)) :=
     Finset.sum_congr rfl fun x _ => by rw [← hweight]; ring
-  rw [h, sum_pathProb_mul_last, exp_neg_mul_freeEnergyDiff E hβ, expect, Finset.mul_sum]
+  rw [h, sum_pathProb_mul_last, exp_neg_mul_freeEnergyDiff E β, expect, Finset.mul_sum]
   exact Finset.sum_congr rfl fun y _ => by rw [hevolve]; ring
 
 /-- **Jarzynski's equality**: `⟨exp (-β W)⟩ = exp (-β ΔF)`. -/
-theorem jarzynski (hβ : β ≠ 0) (h₀ : StartsInEquilibrium (E 0) β p)
+theorem jarzynski (h₀ : StartsInEquilibrium (E 0) β p)
     (hM : ∀ k, IsStationary (E k.succ) β (M k)) :
     expect (pathProb p M) (fun x => exp (-β * work E x)) = exp (-β * freeEnergyDiff E β) := by
-  have h := hummer_szabo hβ h₀ hM fun _ => 1
+  have h := hummer_szabo h₀ hM fun _ => 1
   have h₁ : expect (canonical (E (Fin.last N)) β) (fun _ => 1) = 1 := by
     simp only [expect, mul_one, sum_canonical]
   simpa only [one_mul, h₁, mul_one] using h
 
 /-- Jarzynski's equality for the dissipated work: `⟨exp (-β (W - ΔF))⟩ = 1`. -/
-theorem expect_exp_neg_dissipation (hβ : β ≠ 0) (h₀ : StartsInEquilibrium (E 0) β p)
+theorem expect_exp_neg_dissipation (h₀ : StartsInEquilibrium (E 0) β p)
     (hM : ∀ k, IsStationary (E k.succ) β (M k)) :
     expect (pathProb p M) (fun x => exp (-(β * (work E x - freeEnergyDiff E β)))) = 1 := by
   have h : ∀ x, pathProb p M x * exp (-(β * (work E x - freeEnergyDiff E β)))
       = pathProb p M x * exp (-β * work E x) * exp (β * freeEnergyDiff E β) := fun x => by
     rw [mul_assoc, ← exp_add]; congr 2; ring
-  have hj := jarzynski hβ h₀ hM
+  have hj := jarzynski h₀ hM
   rw [expect] at hj ⊢
   simp only [h, ← Finset.sum_mul, hj, ← exp_add]
   rw [neg_mul, neg_add_cancel, exp_zero]
@@ -149,7 +152,7 @@ theorem freeEnergyDiff_le_expect_work (hβ : 0 < β) (h₀ : StartsInEquilibrium
     freeEnergyDiff E β ≤ expect (pathProb p M) (work E) := by
   have hP := isDistribution_driven h₀ hstoch
   have h := expect_nonneg_of_expect_exp_neg_le_one hP
-    (expect_exp_neg_dissipation hβ.ne' h₀ hM).le
+    (expect_exp_neg_dissipation h₀ hM).le
   rw [expect_dissipation hP] at h
   exact sub_nonneg.mp (nonneg_of_mul_nonneg_right h hβ)
 
@@ -160,15 +163,20 @@ theorem expect_work_eq_freeEnergyDiff_iff (hβ : β ≠ 0) (h₀ : StartsInEquil
     expect (pathProb p M) (work E) = freeEnergyDiff E β
       ↔ ∀ x, pathProb p M x ≠ 0 → work E x = freeEnergyDiff E β := by
   have hP := isDistribution_driven h₀ hstoch
-  have h := expect_eq_zero_iff hP (expect_exp_neg_dissipation hβ h₀ hM).le
+  have h := expect_eq_zero_iff hP (expect_exp_neg_dissipation h₀ hM).le
   simpa only [expect_dissipation hP, mul_eq_zero, hβ, false_or, sub_eq_zero] using h
 
 /-- Violations of the second law are exponentially rare: `P (W ≤ ΔF - ζ) ≤ exp (-β ζ)`. -/
-theorem prob_work_le (hβ : 0 < β) (h₀ : StartsInEquilibrium (E 0) β p)
+theorem prob_work_le (hβ : 0 ≤ β) (h₀ : StartsInEquilibrium (E 0) β p)
     (hstoch : ∀ k, IsTransitionMatrix (M k)) (hM : ∀ k, IsStationary (E k.succ) β (M k)) (ζ : ℝ) :
     prob (pathProb p M) (fun x => work E x ≤ freeEnergyDiff E β - ζ) ≤ exp (-β * ζ) := by
+  rcases hβ.eq_or_lt with rfl | hβ
+  · have hP := isDistribution_driven h₀ hstoch
+    rw [neg_zero, zero_mul, exp_zero, ← hP.sum_eq_one, prob]
+    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+      fun x _ _ => hP.nonneg x
   have h := prob_le_exp_neg (isDistribution_driven h₀ hstoch)
-    (expect_exp_neg_dissipation hβ.ne' h₀ hM).le (β * ζ)
+    (expect_exp_neg_dissipation h₀ hM).le (β * ζ)
   have hiff : ∀ x, β * (work E x - freeEnergyDiff E β) ≤ -(β * ζ)
       ↔ work E x ≤ freeEnergyDiff E β - ζ := fun x => by
     rw [← mul_neg, mul_le_mul_iff_right₀ hβ]

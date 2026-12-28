@@ -83,8 +83,9 @@ theorem hasDerivAt_star_propagator (t : ℝ) :
       (-(star (propagator ħ Ham t) * generator ħ Ham t)) t :=
   (hasDerivAt_propagator h t).star.congr_deriv <| by rw [star_mul, star_generator, mul_neg]
 
+omit h in
 /-- `U 0 = 1`. -/
-theorem propagator_zero : propagator ħ Ham 0 = 1 := dysonSeries_zero (continuous_generator h)
+theorem propagator_zero : propagator ħ Ham 0 = 1 := dysonSeries_zero _
 
 /-- `U† U = 1`. -/
 theorem star_propagator_mul_self (t : ℝ) :
@@ -94,7 +95,7 @@ theorem star_propagator_mul_self (t : ℝ) :
     refine ((hasDerivAt_star_propagator h s).mul (hasDerivAt_propagator h s)).congr_deriv ?_
     rw [neg_mul, mul_assoc, neg_add_cancel]
   have := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv) t 0
-  simpa [propagator_zero h] using this
+  simpa [propagator_zero] using this
 
 /-- `U U† = 1`: the propagator is unitary. -/
 theorem propagator_mul_star_self [FiniteDimensional ℂ H] (t : ℝ) :
@@ -117,7 +118,7 @@ theorem eq_propagator [FiniteDimensional ℂ H] {Y : ℝ → H →L[ℂ] H} (h0 
     refine ((hasDerivAt_star_propagator h s).mul (hY s)).congr_deriv ?_
     rw [neg_mul, mul_assoc, neg_add_cancel]
   have := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv) t 0
-  simp only [h0, propagator_zero h, star_one, mul_one] at this
+  simp only [h0, propagator_zero, star_one, mul_one] at this
   calc Y t = (propagator ħ Ham t * star (propagator ħ Ham t)) * Y t := by
         rw [propagator_mul_star_self h, one_mul]
     _ = propagator ħ Ham t := by rw [mul_assoc, this, mul_one]
@@ -156,9 +157,9 @@ theorem isVonNeumannEvolution_evolve (hħ : 0 < ħ) (ρ₀ : H →L[ℂ] H) :
 
 omit h in
 /-- The initial state. -/
-theorem evolve_zero (h : Continuous fun t => (Ham t : H →L[ℂ] H)) (ρ₀ : H →L[ℂ] H) :
+theorem evolve_zero (ρ₀ : H →L[ℂ] H) :
     evolve ħ Ham ρ₀ 0 = ρ₀ := by
-  rw [evolve, propagator_zero h, star_one, one_mul, mul_one]
+  rw [evolve, propagator_zero, star_one, one_mul, mul_one]
 
 omit h in
 /-- **Uniqueness**: every solution of the von Neumann equation is `U (ρ 0) U†`. -/
@@ -174,7 +175,7 @@ theorem IsVonNeumannEvolution.eq_evolve [FiniteDimensional ℂ H] {ρ : ℝ → 
     noncomm_ring
   have hc := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv)
     t 0
-  simp only [propagator_zero h, star_one, mul_one, one_mul] at hc
+  simp only [propagator_zero, star_one, mul_one, one_mul] at hc
   calc ρ t = (propagator ħ Ham t * star (propagator ħ Ham t)) * ρ t
         * (propagator ħ Ham t * star (propagator ħ Ham t)) := by
         rw [propagator_mul_star_self h, one_mul, mul_one]

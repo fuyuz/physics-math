@@ -335,7 +335,7 @@ theorem hasDerivAt_current (hħ : 0 < ħ) (hT : 0 ≤ T) :
     simp only [AddSubgroup.coe_add]
     exact continuous_const.add (hVc 𝓔)
   have h0 : ∀ 𝓔, ρ 𝓔 0 = ρ₀.op := fun 𝓔 =>
-    evolve_zero (hsc.comp (continuous_const.mul hgc)) _
+    evolve_zero _
   -- bounds on the shift
   obtain ⟨G, hG⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
     hgc.continuousOn

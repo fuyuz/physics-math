@@ -141,11 +141,14 @@ theorem ext_densityOperator {M : Type*} [AddCommMonoid M] [Module ℂ M] {L L' :
 
 /-! ### Product states -/
 
+omit [CompleteSpace H] [CompleteSpace E] in
 /-- The product state `ρ ⊗ σ`: two independently prepared systems. -/
 noncomputable def _root_.PhysicsMath.QuantumMechanics.MixedStates.DensityOperator.tmul
     (ρ : DensityOperator H) (σ : DensityOperator E) : DensityOperator (H ⊗[ℂ] E) where
   op := TensorProduct.mapL ρ.op σ.op
   isPositive := by
+    have := FiniteDimensional.completeSpace ℂ H
+    have := FiniteDimensional.completeSpace ℂ E
     obtain ⟨m, u, hu⟩ := ContinuousLinearMap.isPositive_iff_eq_sum_rankOne.mp ρ.isPositive
     obtain ⟨n, v, hv⟩ := ContinuousLinearMap.isPositive_iff_eq_sum_rankOne.mp σ.isPositive
     have h : TensorProduct.mapL ρ.op σ.op
@@ -255,6 +258,16 @@ theorem superOp_mapL_ext {M : Type*} [AddCommMonoid M] [Module ℂ M]
   refine LinearMap.ext fun X => ?_
   rw [← sum_mapL_block (stdOrthonormalBasis ℂ E) X]
   simp only [map_sum, h]
+
+omit [CompleteSpace H] [CompleteSpace E] in
+/-- The product with a fixed state respects mixtures. -/
+theorem _root_.PhysicsMath.QuantumMechanics.MixedStates.DensityOperator.mix_tmul {κ : Type*}
+    [Fintype κ] (w : κ → ℝ) (hw : ∀ k, 0 ≤ w k) (hsum : ∑ k, w k = 1) (ρ : κ → DensityOperator H)
+    (σ : DensityOperator E) :
+    (mix w hw hsum ρ).tmul σ = mix w hw hsum fun k => (ρ k).tmul σ := by
+  refine DensityOperator.ext (ContinuousLinearMap.coe_inj.mp (TensorProduct.ext' fun x y => ?_))
+  simp only [DensityOperator.tmul, mix, ContinuousLinearMap.coe_coe, TensorProduct.mapL_tmul,
+    _root_.sum_apply, _root_.smul_apply, TensorProduct.sum_tmul, TensorProduct.smul_tmul']
 
 omit [CompleteSpace E] in
 /-- **A linear map on the operators on `H ⊗ E` is determined by its values on product states.** -/

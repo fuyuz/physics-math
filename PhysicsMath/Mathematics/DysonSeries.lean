@@ -108,9 +108,12 @@ theorem summable_dysonTerm (hA : Continuous A) (t : ℝ) : Summable fun n => dys
   exact Summable.of_norm_bounded (summable_bound (𝔸 := 𝔸) M |t|) fun n =>
     h n t (abs_le.1 le_rfl)
 
+omit [CompleteSpace 𝔸] in
 /-- The Dyson series equals `1` at time zero. -/
-theorem dysonSeries_zero (hA : Continuous A) : dysonSeries A 0 = 1 := by
-  rw [dysonSeries, (summable_dysonTerm hA 0).tsum_eq_zero_add]
+theorem dysonSeries_zero (A : ℝ → 𝔸) : dysonSeries A 0 = 1 := by
+  rw [dysonSeries, tsum_eq_single 0 fun n hn => ?_]
+  · simp [dysonTerm]
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   simp [dysonTerm]
 
 /-- **The Dyson series solves `Y' = A Y`.** -/

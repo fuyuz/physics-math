@@ -55,11 +55,8 @@ omit [FiniteDimensional ℂ H] in
 private theorem exp_neg_mul_exp (c : ℂ) :
     exp ((-c) • (H₀ : H →L[ℂ] H)) * exp (c • (H₀ : H →L[ℂ] H)) = 1 ∧
       exp (c • (H₀ : H →L[ℂ] H)) * exp ((-c) • (H₀ : H →L[ℂ] H)) = 1 := by
-  let +nondep : NormedAlgebra ℚ (H →L[ℂ] H) := .restrictScalars ℚ ℂ _
-  rw [← exp_add_of_commute (((Commute.refl _).smul_left _).smul_right _),
-    ← exp_add_of_commute (((Commute.refl _).smul_left _).smul_right _), ← add_smul, ← add_smul,
-    neg_add_cancel, add_neg_cancel, zero_smul, exp_zero]
-  exact ⟨rfl, rfl⟩
+  simp only [exp_smul_mul_exp_smul, neg_add_cancel, add_neg_cancel, zero_smul, exp_zero,
+    and_self]
 
 /-- **KMS condition**: `⟨A(z) B⟩ = ⟨B A(z + iħβ)⟩` in the Gibbs state, for every complex time `z`
 and all operators `A` and `B`. -/

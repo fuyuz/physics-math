@@ -12,6 +12,8 @@ superposition of density operators, unlike that of state vectors, needs no assum
 dynamics: it follows from the meaning of probability.
 
 ## Main results
+- `respectsMixtures_of_extends`: that an operation can be performed on a part of a larger system
+  already implies that it respects mixtures
 - `exists_unique_linearMap`: the unique linear extension
 - `isPositiveMap_of_extends`, `isTracePreserving_of_extends`: its properties
 - `respectsMixtures_iff`: maps that respect mixtures are exactly the positive trace-preserving
@@ -48,6 +50,32 @@ theorem RespectsMixtures.map_mix {f : DensityOperator H → DensityOperator K}
     DensityOperator.ext (e.sum_comp fun k => (w k : ℂ) • (ρ k).op).symm
   rw [h, hf _ (w ∘ e)]
   exact e.sum_comp fun k => (w k : ℂ) • (f (ρ k)).op
+
+omit [CompleteSpace H] [CompleteSpace K] in
+/-- **The first field of `IsPhysicalOperation` follows from the second**: a map that can be performed
+on one part of a larger system, by a map that respects mixtures, respects mixtures itself. One
+ancilla is enough, here a one-dimensional one. -/
+theorem respectsMixtures_of_extends {f : DensityOperator H → DensityOperator K}
+    (h : ∃ g : DensityOperator (H ⊗[ℂ] Anc 1) → DensityOperator (K ⊗[ℂ] Anc 1),
+      RespectsMixtures g ∧ ∀ (ρ : DensityOperator H) (σ : DensityOperator (Anc 1)),
+        g (ρ.tmul σ) = (f ρ).tmul σ) : RespectsMixtures f := by
+  intro n w hw hsum ρ
+  obtain ⟨g, hg, hgf⟩ := h
+  set e : State (Anc 1) := ⟨EuclideanSpace.single 0 1, by simp⟩ with he
+  set σ := ofState e with hσ
+  have htmul : (f (mix w hw hsum ρ)).tmul σ = (mix w hw hsum fun k => f (ρ k)).tmul σ := by
+    rw [← hgf, mix_tmul, hg, mix_tmul]
+    simp only [hgf]
+  -- the product with `σ` determines the state
+  refine DensityOperator.ext (ContinuousLinearMap.ext fun y => ext_inner_left ℂ fun x => ?_)
+  have h1 : ⟪e.vec, σ.op e.vec⟫_ℂ = 1 := by
+    have h2 : ⟪e.vec, e.vec⟫_ℂ = 1 := by
+      rw [inner_self_eq_norm_sq_to_K, e.norm_vec]
+      simp
+    rw [hσ, ofState, rankOne_apply, inner_smul_right, h2, mul_one]
+  have h3 := congrArg (fun τ => ⟪x ⊗ₜ[ℂ] e.vec, τ.op (y ⊗ₜ[ℂ] e.vec)⟫_ℂ) htmul
+  simpa only [DensityOperator.tmul, TensorProduct.mapL_tmul, TensorProduct.inner_tmul, h1,
+    mul_one] using h3
 
 /-- Splitting a real linear relation `x = ∑ aᵢ yᵢ` with `∑ aᵢ = 1` into its positive and
 negative parts gives an equality of two mixtures. -/

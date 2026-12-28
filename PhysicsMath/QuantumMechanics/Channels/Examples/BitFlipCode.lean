@@ -136,7 +136,8 @@ theorem knill_condition_bitFlip (p : Fin 4 → ℝ) (hp : ∀ a, 0 ≤ p a) (a b
 flips of the three qubits there is a recovery channel. -/
 theorem isCorrectable_bitFlip (p : Fin 4 → ℝ) (hp : ∀ a, 0 ≤ p a) (hsum : ∑ a, p a = 1) :
     IsCorrectable codeProj (noise p) :=
-  isCorrectable_of_knill_condition isStarProjection_codeProj (sum_noise p hp hsum)
+  isCorrectable_of_knill_condition isStarProjection_codeProj
+    (by rw [sum_noise p hp hsum, mul_one, isStarProjection_codeProj.isIdempotentElem.eq])
     (α := fun a b => if a = b then (p a : ℂ) else 0) (knill_condition_bitFlip p hp)
 
 end PhysicsMath.QuantumMechanics.Channels.BitFlipCode

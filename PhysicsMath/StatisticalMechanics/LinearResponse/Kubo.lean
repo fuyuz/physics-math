@@ -115,9 +115,9 @@ theorem interactionPropagator_mem_unitary (t : ℝ) :
   exact ⟨rfl, rfl⟩
 
 omit hV [FiniteDimensional ℂ H] in
-theorem interactionPropagator_zero (hV : Continuous fun t => (V t : H →L[ℂ] H)) :
-    interactionPropagator ħ H₀ V 0 = 1 := by
-  rw [interactionPropagator, propagator_zero (continuous_ham hV)]
+/-- `W 0 = 1`. -/
+theorem interactionPropagator_zero : interactionPropagator ħ H₀ V 0 = 1 := by
+  rw [interactionPropagator, propagator_zero]
   simp
 
 omit [FiniteDimensional ℂ H] in
@@ -171,7 +171,7 @@ theorem norm_conj_interaction_sub_le (hħ : 0 < ħ) (C : H →L[ℂ] H) {t : ℝ
   have hi : ∫ s in (0 : ℝ)..t, D s
       = star (interactionPropagator ħ H₀ V t) * C * interactionPropagator ħ H₀ V t - C := by
     rw [integral_eq_sub_of_hasDerivAt (fun s _ => hasDerivAt_conj_interaction hV C s)
-      (hDc.intervalIntegrable _ _), interactionPropagator_zero hV, star_one, one_mul, mul_one]
+      (hDc.intervalIntegrable _ _), interactionPropagator_zero, star_one, one_mul, mul_one]
   rw [← hi, ← intervalIntegral.integral_const_mul]
   refine norm_integral_le_of_norm_le ht (Filter.Eventually.of_forall fun s _ => ?_)
     ((continuous_const.mul (continuous_norm_perturbation hV)).intervalIntegrable _ _)
@@ -218,7 +218,7 @@ theorem norm_conj_interaction_sub_first_order_le (hħ : 0 < ħ) (C : H →L[ℂ]
   have hDc : Continuous fun s => star (W s) * Y s * W s := by fun_prop
   have hi : ∫ s in (0 : ℝ)..t, star (W s) * Y s * W s = star (W t) * C * W t - C := by
     rw [integral_eq_sub_of_hasDerivAt (fun s _ => hasDerivAt_conj_interaction hV C s)
-      (hDc.intervalIntegrable _ _), interactionPropagator_zero hV, star_one, one_mul, mul_one]
+      (hDc.intervalIntegrable _ _), interactionPropagator_zero, star_one, one_mul, mul_one]
   rw [← hi, ← integral_sub (hDc.intervalIntegrable _ _) (hYc.intervalIntegrable _ _)]
   set v := fun s => ‖(V s : H →L[ℂ] H)‖ with hv
   have hvc : Continuous v := continuous_norm_perturbation hV

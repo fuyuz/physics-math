@@ -79,18 +79,21 @@ theorem relEntropy_nonneg {p q : ι → ℝ} (hp : IsDistribution p) (hq : IsDis
   have h := sum_mul_log_div_le hp.nonneg hq.nonneg hpq
   rwa [hp.sum_eq_one, hq.sum_eq_one, div_one, log_one, mul_zero] at h
 
-/-- **H-theorem**: a Markov step does not increase the relative entropy to a positive stationary
-distribution `q`. -/
+/-- **H-theorem**: a Markov step does not increase the relative entropy to a stationary
+distribution `q` whose support contains that of `p`. -/
 theorem relEntropy_push_le {p q : ι → ℝ} {M : ι → ι → ℝ} (hp : ∀ i, 0 ≤ p i)
-    (hq : ∀ i, 0 < q i) (hM : IsTransitionMatrix M) (hstat : push q M = q) :
+    (hq : ∀ i, 0 ≤ q i) (hpq : ∀ i, q i = 0 → p i = 0) (hM : IsTransitionMatrix M) (hstat : push q M = q) :
     relEntropy (push p M) q ≤ relEntropy p q := by
   have hstep : ∀ y, push p M y * log (push p M y / q y)
       ≤ ∑ x, p x * M x y * log (p x / q x) := by
     intro y
     have h := sum_mul_log_div_le (a := fun x => p x * M x y) (b := fun x => q x * M x y)
       (fun x => mul_nonneg (hp x) (hM.nonneg x y))
-      (fun x => mul_nonneg (hq x).le (hM.nonneg x y))
-      (fun x hx => by rw [(mul_eq_zero.mp hx).resolve_left (hq x).ne', mul_zero])
+      (fun x => mul_nonneg (hq x) (hM.nonneg x y))
+      (fun x hx => by
+        rcases mul_eq_zero.mp hx with h | h
+        · rw [hpq x h, zero_mul]
+        · rw [h, mul_zero])
     have hy : ∑ x, q x * M x y = q y := congrFun hstat y
     rw [hy] at h
     refine h.trans_eq (Finset.sum_congr rfl fun x _ => ?_)

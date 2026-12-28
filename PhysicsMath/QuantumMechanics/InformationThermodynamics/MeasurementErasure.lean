@@ -192,16 +192,16 @@ theorem erasure_work_ge (hβ : 0 < β) (ρM : DensityOperator Y) (U : Y ⊗[ℂ]
 
 /-- **A complete cycle** of measurement (`U₁`), feedback (`U₂`) and erasure (`U₃`), each with a
 fresh bath. `σ₁` is the state of system and memory after the measurement and `σ₂` after the
-feedback. The feedback leaves the state of the memory unchanged, and at the end the system and the
-memory have their initial states and Hamiltonians again. Then the total work is at least
-`I(σ₂) / β`: the information terms of measurement and feedback cancel except for the unused
-correlation. -/
+feedback. At the end the system and the memory have their initial states and Hamiltonians again.
+Then the total work is at least `I(σ₂) / β`: the information terms of measurement and feedback cancel
+except for the unused correlation. The feedback may change the state of the memory: the erasure
+pays for that. -/
 theorem cycle_work_ge (hβ : 0 < β) (ρS : DensityOperator X) (ρM : DensityOperator Y)
     (HamB₁ HamB₂ HamB₃ : Observable B)
     (U₁ U₂ : (X ⊗[ℂ] Y) ⊗[ℂ] B ≃ₗᵢ[ℂ] (X ⊗[ℂ] Y) ⊗[ℂ] B) (U₃ : Y ⊗[ℂ] B ≃ₗᵢ[ℂ] Y ⊗[ℂ] B)
     (σ₁ σ₂ : DensityOperator (X ⊗[ℂ] Y))
     (h₁ : σ₁ = processState HamB₁ β (tprod ρS ρM) U₁)
-    (h₂ : σ₂ = processState HamB₂ β σ₁ U₂) (hM : σ₂.reducedSnd = σ₁.reducedSnd)
+    (h₂ : σ₂ = processState HamB₂ β σ₁ U₂)
     (hS : σ₂.reducedFst = ρS) (hE : processState HamB₃ β σ₂.reducedSnd U₃ = ρM) :
     mutualInformation σ₂ / β
       ≤ processWork (bareHamiltonian HamS HamM) (bareHamiltonian HamS' HamM') HamB₁ β
@@ -209,12 +209,12 @@ theorem cycle_work_ge (hβ : 0 < β) (ρS : DensityOperator X) (ρM : DensityOpe
         + processWork (bareHamiltonian HamS' HamM') (bareHamiltonian HamS HamM') HamB₂ β σ₁ U₂
         + processWork HamM' HamM HamB₃ β σ₂.reducedSnd U₃ := by
   have e₁ := measurement_work_ge HamS HamS' HamM HamM' HamB₁ β hβ ρS ρM U₁
-  have e₂ := feedback_work_ge HamS' HamS HamM' HamB₂ β hβ σ₁ U₂ (by rw [← h₂, hM])
+  have e₂ := freeEnergy_sub_le_processWork (bareHamiltonian HamS' HamM')
+    (bareHamiltonian HamS HamM') HamB₂ β σ₁ U₂ hβ
   have e₃ := erasure_work_ge HamM' HamM HamB₃ β hβ σ₂.reducedSnd U₃
   rw [← h₁] at e₁
-  rw [← h₂, hS, sub_div] at e₂
-  rw [hE, hM] at e₃
-  rw [hM]
+  rw [← h₂, freeEnergy_bareHamiltonian, freeEnergy_bareHamiltonian, hS] at e₂
+  rw [hE] at e₃
   linarith
 
 /-- **No net gain**: over a complete cycle of measurement, feedback and erasure the total work is
@@ -224,14 +224,14 @@ theorem cycle_work_nonneg (hβ : 0 < β) (ρS : DensityOperator X) (ρM : Densit
     (U₁ U₂ : (X ⊗[ℂ] Y) ⊗[ℂ] B ≃ₗᵢ[ℂ] (X ⊗[ℂ] Y) ⊗[ℂ] B) (U₃ : Y ⊗[ℂ] B ≃ₗᵢ[ℂ] Y ⊗[ℂ] B)
     (σ₁ σ₂ : DensityOperator (X ⊗[ℂ] Y))
     (h₁ : σ₁ = processState HamB₁ β (tprod ρS ρM) U₁)
-    (h₂ : σ₂ = processState HamB₂ β σ₁ U₂) (hM : σ₂.reducedSnd = σ₁.reducedSnd)
+    (h₂ : σ₂ = processState HamB₂ β σ₁ U₂)
     (hS : σ₂.reducedFst = ρS) (hE : processState HamB₃ β σ₂.reducedSnd U₃ = ρM) :
     0 ≤ processWork (bareHamiltonian HamS HamM) (bareHamiltonian HamS' HamM') HamB₁ β
             (tprod ρS ρM) U₁
         + processWork (bareHamiltonian HamS' HamM') (bareHamiltonian HamS HamM') HamB₂ β σ₁ U₂
         + processWork HamM' HamM HamB₃ β σ₂.reducedSnd U₃ :=
   le_trans (div_nonneg (mutualInformation_nonneg _) hβ.le)
-    (cycle_work_ge HamS HamS' HamM HamM' β hβ ρS ρM HamB₁ HamB₂ HamB₃ U₁ U₂ U₃ σ₁ σ₂ h₁ h₂ hM
+    (cycle_work_ge HamS HamS' HamM HamM' β hβ ρS ρM HamB₁ HamB₂ HamB₃ U₁ U₂ U₃ σ₁ σ₂ h₁ h₂
       hS hE)
 
 end Memory

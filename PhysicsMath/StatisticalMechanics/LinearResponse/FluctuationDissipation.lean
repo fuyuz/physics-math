@@ -237,9 +237,11 @@ theorem sinh_mul_gibbsWeight_add (m n : Fin (Module.finrank ℂ H)) :
 
 /-- **The fluctuation–dissipation theorem**, for every transition frequency and without division:
 `sinh(βħω/2) σ(ω) = ħ cosh(βħω/2) χ''(ω)`. -/
-theorem sinh_mul_correlationWeight [Nontrivial H] (hħ : ħ ≠ 0) (B A : H →L[ℂ] H) (ω : ℝ) :
+theorem sinh_mul_correlationWeight [Nontrivial H] (B A : H →L[ℂ] H) (ω : ℝ) :
     (Real.sinh (β * ħ * ω / 2) : ℂ) * correlationWeight ħ H₀ β B A ω
       = ħ * Real.cosh (β * ħ * ω / 2) * dissipativeWeight ħ H₀ β B A ω := by
+  rcases eq_or_ne ħ 0 with rfl | hħ
+  · simp
   have h0 : (Real.sinh (β * ħ * ω / 2) : ℂ)
       * (if ω = 0 then
         (((gibbsState H₀ β).expectation B * (gibbsState H₀ β).expectation A : ℝ) : ℂ)
@@ -263,15 +265,20 @@ theorem sinh_mul_correlationWeight [Nontrivial H] (hħ : ħ ≠ 0) (B A : H →L
 
 /-- **The fluctuation–dissipation theorem** (Callen–Welton):
 `σ(ω) = ħ coth(βħω/2) χ''(ω)` for `ω ≠ 0`. -/
-theorem fluctuation_dissipation [Nontrivial H] (hħ : ħ ≠ 0) (hβ : β ≠ 0) (B A : H →L[ℂ] H)
+theorem fluctuation_dissipation [Nontrivial H] (hβ : β ≠ 0) (B A : H →L[ℂ] H)
     {ω : ℝ} (hω : ω ≠ 0) :
     correlationWeight ħ H₀ β B A ω
       = ħ * (Real.cosh (β * ħ * ω / 2) / Real.sinh (β * ħ * ω / 2) : ℝ)
         * dissipativeWeight ħ H₀ β B A ω := by
+  rcases eq_or_ne ħ 0 with rfl | hħ
+  · -- all transition frequencies are zero
+    rw [correlationWeight, ite_eq_right hω, weightAt, Finset.filter_false_of_mem fun p _ => by
+      simp [transitionFrequency, Ne.symm hω]]
+    simp
   have hs : Real.sinh (β * ħ * ω / 2) ≠ 0 := by
     rw [Ne, Real.sinh_eq_zero]
     exact div_ne_zero (mul_ne_zero (mul_ne_zero hβ hħ) hω) two_ne_zero
-  have h := sinh_mul_correlationWeight ħ H₀ β hħ B A ω
+  have h := sinh_mul_correlationWeight ħ H₀ β B A ω
   have hs' : (Real.sinh (β * ħ * ω / 2) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hs
   rw [Complex.ofReal_div]
   field_simp
@@ -279,12 +286,12 @@ theorem fluctuation_dissipation [Nontrivial H] (hħ : ħ ≠ 0) (hβ : β ≠ 0)
 
 /-- The classical form of the theorem with its quantum correction factor `x coth x`,
 `x = βħω/2`: `σ(ω) = (x coth x) (2/(βω)) χ''(ω)`. -/
-theorem correlationWeight_eq_classical [Nontrivial H] (hħ : ħ ≠ 0) (hβ : β ≠ 0)
+theorem correlationWeight_eq_classical [Nontrivial H] (hβ : β ≠ 0)
     (B A : H →L[ℂ] H) {ω : ℝ} (hω : ω ≠ 0) :
     correlationWeight ħ H₀ β B A ω
       = ((β * ħ * ω / 2 * (Real.cosh (β * ħ * ω / 2) / Real.sinh (β * ħ * ω / 2)) : ℝ) : ℂ)
         * (2 / (β * ω) : ℝ) * dissipativeWeight ħ H₀ β B A ω := by
-  rw [fluctuation_dissipation ħ H₀ β hħ hβ B A hω]
+  rw [fluctuation_dissipation ħ H₀ β hβ B A hω]
   have : (β : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hβ
   have : (ω : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hω
   push_cast
@@ -386,7 +393,7 @@ theorem kuboCorrelation_freeEvolution [Nontrivial H] (A B : H →L[ℂ] H) (t : 
 /-- **The response function is the time derivative of Kubo's canonical correlation**,
 `χ_BA(t) = -β dK_AB(t)/dt`, where `K_AB(t)` is the canonical correlation of `A` and `B(t)`.
 It has the form of the classical theorem. -/
-theorem hasDerivAt_kuboCorrelation [Nontrivial H] (hħ : ħ ≠ 0) (A B : Observable H) (t : ℝ) :
+theorem hasDerivAt_kuboCorrelation [Nontrivial H] (A B : Observable H) (t : ℝ) :
     HasDerivAt
       (fun t : ℝ => β * kuboCorrelation H₀ β (A : H →L[ℂ] H)
         (freeEvolution ħ H₀ t (B : H →L[ℂ] H)))
@@ -416,6 +423,8 @@ theorem hasDerivAt_kuboCorrelation [Nontrivial H] (hħ : ħ ≠ 0) (A B : Observ
     refine Finset.sum_congr rfl fun n _ => ?_
     have h1 := congrArg (fun r : ℝ => (r : ℂ)) (mul_canonicalWeight H₀ β m n)
     simp only [Complex.ofReal_mul, Complex.ofReal_sub] at h1
+    rcases eq_or_ne ħ 0 with rfl | hħ
+    · simp [hc, hω, transitionFrequency]
     have hħ' : (ħ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hħ
     rw [hc, hω, transitionFrequency]
     push_cast
@@ -427,14 +436,14 @@ theorem hasDerivAt_kuboCorrelation [Nontrivial H] (hħ : ħ ≠ 0) (A B : Observ
 /-- `∫₀ᵀ χ_BA(t) dt = β (K_AB(0) - K_AB(T))`: the response of the isolated system to a force that
 is switched on at time zero and then held constant is the static response `β K_AB(0)` of
 `StaticResponse.lean` minus `β K_AB(T)`. -/
-theorem integral_responseFunction [Nontrivial H] (hħ : ħ ≠ 0) (A B : Observable H) (T : ℝ) :
+theorem integral_responseFunction [Nontrivial H] (A B : Observable H) (T : ℝ) :
     ∫ t in (0 : ℝ)..T,
         responseFunction ħ H₀ (gibbsState H₀ β) (B : H →L[ℂ] H) (A : H →L[ℂ] H) t
       = β * kuboCorrelation H₀ β (A : H →L[ℂ] H) (B : H →L[ℂ] H)
         - β * kuboCorrelation H₀ β (A : H →L[ℂ] H)
           (freeEvolution ħ H₀ T (B : H →L[ℂ] H)) := by
   have h := integral_eq_sub_of_hasDerivAt
-    (fun t (_ : t ∈ Set.uIcc 0 T) => hasDerivAt_kuboCorrelation ħ H₀ β hħ A B t)
+    (fun t (_ : t ∈ Set.uIcc 0 T) => hasDerivAt_kuboCorrelation ħ H₀ β A B t)
     ((continuous_responseFunction ħ H₀ _ _ _).neg.intervalIntegrable _ _)
   rw [intervalIntegral.integral_neg, Complex.ofReal_zero, freeEvolution_zero] at h
   linarith

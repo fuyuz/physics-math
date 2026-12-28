@@ -62,7 +62,7 @@ theorem freeEnergy_sub_le_expect_isolated (hβ : 0 < β) (h₀ : StartsInEquilib
         = p x * exp (-β * (E' (φ x) - E x)) * exp (β * ΔF) := fun x => by
       rw [mul_assoc, ← exp_add]; congr 2; ring
     have hj := jarzynski_isolated h₀ φ E'
-    rw [← exp_neg_mul_freeEnergy_sub E E' hβ.ne', ← hΔF, expect] at hj
+    rw [← exp_neg_mul_freeEnergy_sub E E' β, ← hΔF, expect] at hj
     simp only [expect, h, ← Finset.sum_mul, hj, ← exp_add]
     rw [neg_mul, neg_add_cancel, exp_zero]
   have h := expect_nonneg_of_expect_exp_neg_le_one hP h₁.le

@@ -76,13 +76,52 @@ theorem isExchangeEquilibrium_iff (hD₁ : IsOpen D₁) (hD₂ : IsOpen D₂) (h
     isExchangeEquilibrium_of_fderiv_eq h₁ h₂ hX hY hd₁ hd₂⟩
 
 /-- **Transitivity of equilibrium**: if the first system is in equilibrium with the second, and the
-second with the third, then the first is in equilibrium with the third. -/
+second with the third, then the first is in equilibrium with the third. Only the entropy of the
+middle system has to be differentiable. -/
 theorem IsExchangeEquilibrium.trans (h₁₂ : IsExchangeEquilibrium D₁ D₂ S₁ S₂ L X Y)
-    (h₂₃ : IsExchangeEquilibrium D₂ D₃ S₂ S₃ L Y Z) (hD₁ : IsOpen D₁) (hD₂ : IsOpen D₂)
-    (hD₃ : IsOpen D₃) (hc₁ : ConcaveOn ℝ D₁ S₁) (hc₃ : ConcaveOn ℝ D₃ S₃)
-    (hd₁ : DifferentiableAt ℝ S₁ X) (hd₂ : DifferentiableAt ℝ S₂ Y)
-    (hd₃ : DifferentiableAt ℝ S₃ Z) : IsExchangeEquilibrium D₁ D₃ S₁ S₃ L X Z :=
-  isExchangeEquilibrium_of_fderiv_eq hc₁ hc₃ h₁₂.mem_left h₂₃.mem_right hd₁ hd₃ fun _ hd =>
-    (h₁₂.fderiv_eq hD₁ hD₂ hd₁ hd₂ hd).trans (h₂₃.fderiv_eq hD₂ hD₃ hd₂ hd₃ hd)
+    (h₂₃ : IsExchangeEquilibrium D₂ D₃ S₂ S₃ L Y Z) (hD₂ : IsOpen D₂)
+    (hc₁ : ConcaveOn ℝ D₁ S₁) (hc₃ : ConcaveOn ℝ D₃ S₃) (hd₂ : DifferentiableAt ℝ S₂ Y) :
+    IsExchangeEquilibrium D₁ D₃ S₁ S₃ L X Z := by
+  refine ⟨h₁₂.mem_left, h₂₃.mem_right, fun d hd m₁ m₃ => ?_⟩
+  set g : ℝ → ℝ := fun t => S₂ (Y + t • -d) + S₂ (Y + t • d) with hg
+  have hg' : HasDerivAt g 0 0 := by
+    have a := hasDerivAt_comp_line (f := S₂) (X := Y) (d := -d) (s := 0) (by simpa using hd₂)
+    have b := hasDerivAt_comp_line (f := S₂) (X := Y) (d := d) (s := 0) (by simpa using hd₂)
+    exact (a.add b).congr_deriv (by rw [zero_smul, zero_smul, add_zero, map_neg, neg_add_cancel])
+  have hslope := hg'.tendsto_slope_zero_right.neg
+  rw [neg_zero] at hslope
+  have key : ∀ᶠ t : ℝ in 𝓝[>] 0,
+      S₁ (X + d) + S₃ (Z - d) - (S₁ X + S₃ Z) ≤ -(t⁻¹ • (g (0 + t) - g 0)) := by
+    have n₁ : ∀ᶠ t : ℝ in 𝓝 0, Y + t • -d ∈ D₂ :=
+      (hD₂.preimage (by fun_prop : Continuous fun t : ℝ => Y + t • -d)).mem_nhds
+        (by simpa using h₁₂.mem_right)
+    have n₂ : ∀ᶠ t : ℝ in 𝓝 0, Y + t • d ∈ D₂ :=
+      (hD₂.preimage (by fun_prop : Continuous fun t : ℝ => Y + t • d)).mem_nhds
+        (by simpa using h₁₂.mem_right)
+    filter_upwards [n₁.filter_mono nhdsWithin_le_nhds, n₂.filter_mono nhdsWithin_le_nhds,
+      Ioc_mem_nhdsGT (zero_lt_one' ℝ)] with t ht₁ ht₂ ht
+    have e₁ : (1 - t) • X + t • (X + d) = X + t • d := by module
+    have e₃ : (1 - t) • Z + t • (Z - d) = Z - t • d := by module
+    have e₂ : Y - t • d = Y + t • -d := by rw [smul_neg, sub_eq_add_neg]
+    have h0 : 0 ≤ 1 - t := sub_nonneg.mpr ht.2
+    have h1 : 1 - t + t = 1 := sub_add_cancel 1 t
+    have p₁ := hc₁.1 h₁₂.mem_left m₁ h0 ht.1.le h1
+    have p₃ := hc₃.1 h₂₃.mem_right m₃ h0 ht.1.le h1
+    have q₁ := hc₁.2 h₁₂.mem_left m₁ h0 ht.1.le h1
+    have q₃ := hc₃.2 h₂₃.mem_right m₃ h0 ht.1.le h1
+    rw [e₁] at p₁ q₁
+    rw [e₃] at p₃ q₃
+    simp only [smul_eq_mul] at q₁ q₃
+    have r₁ := h₁₂.entropy_le (t • d) (L.smul_mem t hd) p₁ (e₂ ▸ ht₁)
+    have r₃ := h₂₃.entropy_le (t • d) (L.smul_mem t hd) ht₂ p₃
+    rw [e₂] at r₁
+    have hg0 : g 0 = S₂ Y + S₂ Y := by simp only [hg, zero_smul, add_zero]
+    have hΔ : t * (S₁ (X + d) + S₃ (Z - d) - (S₁ X + S₃ Z)) ≤ g 0 - g t := by
+      rw [hg0]
+      simp only [hg]
+      linarith
+    rw [zero_add, smul_eq_mul, ← mul_neg, neg_sub, inv_mul_eq_div, le_div_iff₀' ht.1]
+    exact hΔ
+  linarith [ge_of_tendsto hslope key]
 
 end PhysicsMath.Thermodynamics.Equilibrium

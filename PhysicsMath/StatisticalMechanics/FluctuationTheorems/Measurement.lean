@@ -74,7 +74,7 @@ variable [Nonempty ι] {E₀ : ι → ℝ} {E : μ → Fin (N + 1) → ι → �
 
 omit [Fintype μ] in
 /-- The exponential average for one outcome, restricted to the microstates that can produce it. -/
-private theorem sum_outcome (hβ : β ≠ 0) (h₀ : StartsInEquilibrium E₀ β p)
+private theorem sum_outcome (h₀ : StartsInEquilibrium E₀ β p)
     (hE : ∀ m, E m 0 = E₀) (hc : ∀ x m, 0 ≤ c x m)
     (hstoch : ∀ m k, IsTransitionMatrix (M m k))
     (hM : ∀ m k, IsStationary (E m k.succ) β (M m k)) (m : μ) :
@@ -90,7 +90,7 @@ private theorem sum_outcome (hβ : β ≠ 0) (h₀ : StartsInEquilibrium E₀ β
   -- The same average without measurement is one, by Jarzynski's equality.
   have hj : ∑ x, pathProb p (M m) x
       * exp (-(β * (work (E m) x - freeEnergyDiff (E m) β))) = 1 :=
-    expect_exp_neg_dissipation hβ (show StartsInEquilibrium (E m 0) β p by rw [hE]; exact h₀)
+    expect_exp_neg_dissipation (show StartsInEquilibrium (E m 0) β p by rw [hE]; exact h₀)
       (hM m)
   have hrhs : outcomeProb p c m = ∑ x, outcomeProb p c m
       * (pathProb p (M m) x * exp (-(β * (work (E m) x - freeEnergyDiff (E m) β)))) := by
@@ -124,7 +124,7 @@ private theorem sum_outcomeProb (hp : ∑ x, p x = 1) (hc₁ : ∀ x, ∑ m, c x
 
 /-- **Sagawa–Ueda equality**: `⟨exp (-β (W - ΔF) - I)⟩ = 1`, if every outcome is possible in every
 microstate. -/
-theorem sagawa_ueda (hβ : β ≠ 0) (h₀ : StartsInEquilibrium E₀ β p) (hE : ∀ m, E m 0 = E₀)
+theorem sagawa_ueda (h₀ : StartsInEquilibrium E₀ β p) (hE : ∀ m, E m 0 = E₀)
     (hc : ∀ x m, 0 < c x m) (hc₁ : ∀ x, ∑ m, c x m = 1)
     (hstoch : ∀ m k, IsTransitionMatrix (M m k))
     (hM : ∀ m k, IsStationary (E m k.succ) β (M m k)) :
@@ -134,10 +134,10 @@ theorem sagawa_ueda (hβ : β ≠ 0) (h₀ : StartsInEquilibrium E₀ β p) (hE 
   rw [expect, Fintype.sum_prod_type,
     ← sum_outcomeProb (p := p) (c := c) (by rw [h₀, sum_canonical]) hc₁]
   exact Finset.sum_congr rfl fun m _ =>
-    (sum_outcome hβ h₀ hE (fun x m => (hc x m).le) hstoch hM m).2 fun x => hc x m
+    (sum_outcome h₀ hE (fun x m => (hc x m).le) hstoch hM m).2 fun x => hc x m
 
 /-- In general `⟨exp (-β (W - ΔF) - I)⟩ ≤ 1`. -/
-theorem sagawa_ueda_le (hβ : β ≠ 0) (h₀ : StartsInEquilibrium E₀ β p) (hE : ∀ m, E m 0 = E₀)
+theorem sagawa_ueda_le (h₀ : StartsInEquilibrium E₀ β p) (hE : ∀ m, E m 0 = E₀)
     (hc : ∀ x m, 0 ≤ c x m) (hc₁ : ∀ x, ∑ m, c x m = 1)
     (hstoch : ∀ m k, IsTransitionMatrix (M m k))
     (hM : ∀ m k, IsStationary (E m k.succ) β (M m k)) :
@@ -146,7 +146,7 @@ theorem sagawa_ueda_le (hβ : β ≠ 0) (h₀ : StartsInEquilibrium E₀ β p) (
       ≤ 1 := by
   rw [expect, Fintype.sum_prod_type,
     ← sum_outcomeProb (p := p) (c := c) (by rw [h₀, sum_canonical]) hc₁]
-  exact Finset.sum_le_sum fun m _ => (sum_outcome hβ h₀ hE hc hstoch hM m).1
+  exact Finset.sum_le_sum fun m _ => (sum_outcome h₀ hE hc hstoch hM m).1
 
 /-- **Second law with feedback**: `⟨W⟩ ≥ ⟨ΔF⟩ - ⟨I⟩ / β`. Information allows extracting work beyond
 the free energy difference, but no more than `⟨I⟩ / β`. -/
@@ -161,7 +161,7 @@ theorem expect_work_ge_of_feedback (hβ : 0 < β) (h₀ : StartsInEquilibrium E�
   have hP := isDistribution_feedbackProb hp hc hc₁ hstoch
   have h := expect_nonneg_of_expect_exp_neg_le_one hP
     (Y := fun s => β * (work (E s.1) s.2 - freeEnergyDiff (E s.1) β) + information p c (s.2 0) s.1)
-    (by simpa only [neg_add'] using sagawa_ueda_le hβ.ne' h₀ hE hc hc₁ hstoch hM)
+    (by simpa only [neg_add'] using sagawa_ueda_le h₀ hE hc hc₁ hstoch hM)
   have hsplit : ∀ s, feedbackProb p c M s
         * (β * (work (E s.1) s.2 - freeEnergyDiff (E s.1) β) + information p c (s.2 0) s.1)
       = β * (feedbackProb p c M s * work (E s.1) s.2)

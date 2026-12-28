@@ -328,7 +328,7 @@ private theorem abs_le_of_solves (hr : IsRateMatrix r) {w : ℝ → ι → ℝ}
     rw [ha0, hb0]
     exact (max_zero_sub_max_neg_zero_eq_self (w 0 k)).symm
   have htI : t ∈ Icc 0 t := right_mem_Icc.mpr ht
-  have heq := eq_of_solves hrc' (fun _ _ => hr) hw' hab h0 t htI
+  have heq := eq_of_solves hrc' hw' hab h0 t htI
   have hanon := nonneg_of_solves hrc' (fun _ _ => hr) ha'
     (fun k => by rw [ha0]; exact le_max_right _ _) t htI
   have hbnon := nonneg_of_solves hrc' (fun _ _ => hr) hb'

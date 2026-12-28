@@ -68,9 +68,16 @@ theorem freeEnergy_sub_le_meanWork (hβ : 0 < β) :
     (relativeEntropy_nonneg (supportedOn_gibbsState _ _ _)) hβ.le)
 
 /-- With an unchanged Hamiltonian, no work can be extracted from a Gibbs state: it is
-**passive**. -/
-theorem meanWork_nonneg_of_cycle (hβ : 0 < β) : 0 ≤ meanWork Ham Ham β U := by
-  have := freeEnergy_sub_le_meanWork Ham Ham β U hβ
-  rwa [sub_self] at this
+**passive**. This holds for every `β ≥ 0`. -/
+theorem meanWork_nonneg_of_cycle (hβ : 0 ≤ β) : 0 ≤ meanWork Ham Ham β U := by
+  rcases hβ.eq_or_lt with rfl | hβ
+  · -- at infinite temperature the Gibbs state is a multiple of the identity
+    have h : unitaryTransform U (gibbsState Ham 0) = gibbsState Ham 0 := by
+      refine DensityOperator.ext (ContinuousLinearMap.ext fun v => ?_)
+      rw [unitaryTransform_apply, gibbsState_op_eq_exp]
+      simp
+    rw [meanWork, h, sub_self]
+  · have := freeEnergy_sub_le_meanWork Ham Ham β U hβ
+    rwa [sub_self] at this
 
 end PhysicsMath.QuantumMechanics.Entropy

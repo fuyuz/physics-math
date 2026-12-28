@@ -34,7 +34,7 @@ theorem exists_hasDerivAt_linear {A : ℝ → E →L[ℝ] E} (hA : Continuous A)
   have hz' : ∀ t, HasDerivAt z (B t (z t)) t := fun t => by
     have h := (hasDerivAt_dysonSeries hBc t).clm_apply (hasDerivAt_const t ((y₀, 1) : E × ℝ))
     simpa [hz] using h
-  have h0 : z 0 = (y₀, 1) := by simp [hz, dysonSeries_zero hBc]
+  have h0 : z 0 = (y₀, 1) := by simp [hz, dysonSeries_zero]
   have h2 : ∀ t, (z t).2 = 1 := fun t => by
     have hd : ∀ s, HasDerivAt (fun s => (z s).2) 0 s := fun s => by
       have h := (ContinuousLinearMap.snd ℝ E ℝ).hasFDerivAt.comp_hasDerivAt s (hz' s)
