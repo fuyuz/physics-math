@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Basic
+public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Star
 public import Mathlib.Analysis.ODE.Gronwall
@@ -15,6 +16,7 @@ assumption is used.
 
 ## Main results
 - `mul_star_self_eq_one_of_hasDerivAt`
+- `norm_le_one_of_star_mul_self`
 -/
 
 @[expose] public section
@@ -51,5 +53,13 @@ theorem mul_star_self_eq_one_of_hasDerivAt {G V : ℝ → A} (hG : Continuous G)
     t (right_mem_Icc.mpr ht)
   rw [gronwallBound_ε0_δ0] at h
   exact sub_eq_zero.mp (norm_le_zero_iff.mp h)
+
+/-- An operator with `V† V = 1` does not increase norms. -/
+theorem norm_le_one_of_star_mul_self {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+    [CompleteSpace H] {V : H →L[ℂ] H} (hV : star V * V = 1) : ‖V‖ ≤ 1 := by
+  have h : ‖V‖ * ‖V‖ ≤ 1 := by
+    rw [← CStarRing.norm_star_mul_self, hV]
+    exact ContinuousLinearMap.norm_id_le
+  nlinarith [norm_nonneg V]
 
 end PhysicsMath.Mathematics

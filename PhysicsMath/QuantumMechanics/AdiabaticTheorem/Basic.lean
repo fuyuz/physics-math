@@ -91,13 +91,6 @@ theorem hasDerivAt_slowPropagator {K : ℝ → Observable H} (hK : Continuous fu
     ring
   rw [h2, ← Complex.coe_smul T, ← smul_mul_assoc, smul_smul, h3]
 
-/-- A unitary operator, as far as `V† V = 1` says, does not increase norms. -/
-theorem norm_le_one_of_star_mul_self {V : H →L[ℂ] H} (hV : star V * V = 1) : ‖V‖ ≤ 1 := by
-  have h : ‖V‖ * ‖V‖ ≤ 1 := by
-    rw [← CStarRing.norm_star_mul_self, hV]
-    exact ContinuousLinearMap.norm_id_le
-  nlinarith [norm_nonneg V]
-
 namespace IsGappedLevel
 
 variable {K : ℝ → Observable H} {E : ℝ → ℝ} {P : ℝ → H →L[ℂ] H} {g : ℝ}

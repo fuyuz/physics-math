@@ -44,11 +44,8 @@ theorem norm_propagator_apply_sub_le {ħ M t : ℝ} {Ham : ℝ → Observable H}
   have hmv := norm_image_sub_le_of_norm_deriv_le_segment' (a := 0) (b := t)
     (fun u _ => (hd u).hasDerivWithinAt) (C := M / ħ * ‖ψ‖) (fun u hu => by
       have hUψ : ‖propagator ħ Ham u ψ‖ = ‖ψ‖ :=
-        ContinuousLinearMap.norm_map_of_mem_unitary (𝕜 := ℂ) (u := propagator ħ Ham u)
-          (Unitary.mem_iff.mpr ⟨star_propagator_mul_self hcont u,
-            PhysicsMath.Mathematics.mul_star_self_eq_one_of_hasDerivAt
-              (continuous_generator hcont) (fun s => star_generator s)
-              (hasDerivAt_propagator hcont) propagator_zero hu.1⟩) ψ
+        (ContinuousLinearMap.norm_map_iff_adjoint_comp_self (propagator ħ Ham u)).mpr
+          (star_propagator_mul_self hcont u) ψ
       have hg : ‖generator ħ Ham u‖ ≤ M / ħ := by
         rw [generator, norm_smul, norm_neg, norm_div, Complex.norm_I, Complex.norm_real,
           Real.norm_of_nonneg hħ.le, one_div_mul_eq_div]

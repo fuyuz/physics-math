@@ -2,6 +2,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 public import PhysicsMath.Mathematics.RankOneSmooth
+public import PhysicsMath.Mathematics.UnitVectorDerivative
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Basic
 
 /-!
@@ -29,6 +30,7 @@ energy `E` and the eigenvectors `n` describe the system (`IsGappedEigenvector`).
 - `exp_berryPhase_mul_inner`: how `γ` changes with the choice of the eigenvectors
 - `exp_berryPhase_eq_of_loop`: around a loop `exp(iγ(1))` is independent of this choice
 - `berryPhase_comp`: it is independent of the parametrization
+- `IsGappedEigenvector.contDiff_energy`: the smoothness of `E` follows from that of `K` and `n`
 
 ## Not covered
 Degenerate levels, where the phase is replaced by a unitary matrix (F. Wilczek, A. Zee), and the
@@ -56,27 +58,6 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 /-- **Berry's phase** `γ(s) = i ∫₀ˢ ⟨n, n'⟩` of the unit vectors `n`, see `coe_berryPhase`. -/
 noncomputable def berryPhase (n : ℝ → H) (s : ℝ) : ℝ :=
   -∫ u in (0 : ℝ)..s, (⟪n u, deriv n u⟫_ℂ).im
-
-/-- `⟨n, n'⟩` is purely imaginary for unit vectors. -/
-theorem re_inner_deriv_eq_zero {n : ℝ → H} (hn : ∀ s, ‖n s‖ = 1) {s : ℝ}
-    (hd : DifferentiableAt ℝ n s) : (⟪n s, deriv n s⟫_ℂ).re = 0 := by
-  have h1 := hd.hasDerivAt.inner ℂ hd.hasDerivAt
-  have h2 : (fun u => ⟪n u, n u⟫_ℂ) = fun _ => 1 := funext fun u => by
-    rw [inner_self_eq_norm_sq_to_K, hn]
-    norm_num
-  rw [h2] at h1
-  have h3 := congrArg Complex.re (h1.unique (hasDerivAt_const s (1 : ℂ)))
-  rw [Complex.add_re, Complex.zero_re] at h3
-  have h4 : (⟪deriv n s, n s⟫_ℂ).re = (⟪n s, deriv n s⟫_ℂ).re :=
-    inner_re_symm (𝕜 := ℂ) _ _
-  linarith
-
-/-- `⟨n, n'⟩ = i Im ⟨n, n'⟩`. -/
-theorem inner_deriv_eq_mul_I {n : ℝ → H} (hn : ∀ s, ‖n s‖ = 1) {s : ℝ}
-    (hd : DifferentiableAt ℝ n s) :
-    ⟪n s, deriv n s⟫_ℂ = (⟪n s, deriv n s⟫_ℂ).im * Complex.I := by
-  conv_lhs => rw [← Complex.re_add_im ⟪n s, deriv n s⟫_ℂ]
-  rw [re_inner_deriv_eq_zero hn hd, Complex.ofReal_zero, zero_add]
 
 /-- Berry's phase is `i ∫ ⟨n, n'⟩`, and this is real. -/
 theorem coe_berryPhase {n : ℝ → H} (hn : ∀ s, ‖n s‖ = 1) (hd : Differentiable ℝ n) (s : ℝ) :
@@ -201,8 +182,6 @@ postulate. -/
 structure IsGappedEigenvector (K : ℝ → Observable H) (E : ℝ → ℝ) (n : ℝ → H) (g : ℝ) : Prop where
   /-- The Hamiltonian depends continuously differentiably on the parameter. -/
   contDiff_K : ContDiff ℝ 1 fun s => (K s : H →L[ℂ] H)
-  /-- The energy of the level is continuously differentiable. -/
-  contDiff_E : ContDiff ℝ 1 E
   /-- The eigenvector is twice continuously differentiable. -/
   contDiff_vec : ContDiff ℝ 2 n
   /-- The eigenvector is normalized. -/
@@ -211,11 +190,35 @@ structure IsGappedEigenvector (K : ℝ → Observable H) (E : ℝ → ℝ) (n : 
   spectrum has at least the distance `g` from `E s`. -/
   gapped : ∀ s, IsGappedProjection (K s : H →L[ℂ] H) (rankOne ℂ (n s) (n s)) (E s) g
 
+namespace IsGappedEigenvector
+
+variable {K : ℝ → Observable H} {E : ℝ → ℝ} {n : ℝ → H} {g : ℝ}
+
+/-- `n s` is an eigenvector of `K s` with the eigenvalue `E s`. -/
+theorem apply_vec (h : IsGappedEigenvector K E n g) (s : ℝ) :
+    (K s : H →L[ℂ] H) (n s) = (E s : ℂ) • n s := by
+  have h1 := DFunLike.congr_fun (h.gapped s).eigen (n s)
+  have h2 : rankOne ℂ (n s) (n s) (n s) = n s := by
+    rw [rankOne_apply, inner_self_eq_norm_sq_to_K, h.norm_vec]
+    simp
+  rwa [mul_apply_eq_comp, smul_apply, h2] at h1
+
+/-- The energy of the level is continuously differentiable: it is `⟨n, K n⟩`. -/
+theorem contDiff_energy (h : IsGappedEigenvector K E n g) : ContDiff ℝ 1 E := by
+  have hn : ContDiff ℝ 1 n := h.contDiff_vec.of_le one_le_two
+  have hE : E = fun s => (⟪n s, (K s : H →L[ℂ] H) (n s)⟫_ℂ).re := funext fun s => by
+    rw [h.apply_vec, inner_smul_right, inner_self_eq_norm_sq_to_K, h.norm_vec]
+    simp
+  rw [hE]
+  exact Complex.reCLM.contDiff.comp (hn.inner ℂ
+    (((ContinuousLinearMap.restrictScalarsL ℂ H H ℝ ℝ).contDiff.comp h.contDiff_K).clm_apply hn))
+
 /-- A non-degenerate level is a level in the sense of `IsGappedLevel`. -/
-theorem IsGappedEigenvector.isGappedLevel {K : ℝ → Observable H} {E : ℝ → ℝ} {n : ℝ → H} {g : ℝ}
-    (h : IsGappedEigenvector K E n g) :
+theorem isGappedLevel (h : IsGappedEigenvector K E n g) :
     IsGappedLevel K E (fun s => rankOne ℂ (n s) (n s)) g :=
-  ⟨h.contDiff_K, h.contDiff_E, contDiff_rankOne h.contDiff_vec h.contDiff_vec, h.gapped⟩
+  ⟨h.contDiff_K, h.contDiff_energy, contDiff_rankOne h.contDiff_vec h.contDiff_vec, h.gapped⟩
+
+end IsGappedEigenvector
 
 /-- The phase factor of a state that follows the eigenvector: the dynamical phase
 `exp(-(i/ħ) ∫₀ᵗ E(t'/T) dt')` times Berry's phase `exp(iγ(t/T))`. -/
@@ -267,7 +270,7 @@ theorem IsGappedEigenvector.exists_norm_sub_le {K : ℝ → Observable H} {E : �
       h.norm_vec, mul_one, mul_div_assoc] at h1
   set θ : ℝ → ℝ := fun s => (∫ u in (0 : ℝ)..s, E u) / ε - berryPhase n s with hθ
   have hθd : ∀ s, HasDerivAt θ (E s / ε + (⟪n s, deriv n s⟫_ℂ).im) s := fun s => by
-    have h1 := (h.contDiff_E.continuous.integral_hasStrictDerivAt 0 s).hasDerivAt
+    have h1 := (h.contDiff_energy.continuous.integral_hasStrictDerivAt 0 s).hasDerivAt
     exact ((h1.div_const ε).sub (hasDerivAt_berryPhase hn1 s)).congr_deriv (by ring)
   set c : ℝ → ℂ := fun s => ⟪n s, ψ s⟫_ℂ * Complex.exp (θ s * Complex.I) with hc
   have hcd : ∀ s, HasDerivAt c
@@ -276,16 +279,10 @@ theorem IsGappedEigenvector.exists_norm_sub_le {K : ℝ → Observable H} {E : �
     have hnd := ((hn1.differentiable one_ne_zero) s).hasDerivAt
     refine ((hnd.inner ℂ (hψd s)).mul
       (((hθd s).ofReal_comp.mul_const Complex.I).cexp)).congr_deriv ?_
-    have heigen : (K s : H →L[ℂ] H) (n s) = (E s : ℂ) • n s := by
-      have h1 := DFunLike.congr_fun (h.gapped s).eigen (n s)
-      have h2 : rankOne ℂ (n s) (n s) (n s) = n s := by
-        rw [rankOne_apply, inner_self_eq_norm_sq_to_K, h.norm_vec]
-        simp
-      rwa [mul_apply_eq_comp, smul_apply, h2] at h1
     have hsymm : ⟪n s, (K s : H →L[ℂ] H) (ψ s)⟫_ℂ = (E s : ℂ) * ⟪n s, ψ s⟫_ℂ := by
       have h1 : ⟪n s, (K s : H →L[ℂ] H) (ψ s)⟫_ℂ = ⟪(K s : H →L[ℂ] H) (n s), ψ s⟫_ℂ :=
         ((K s).2.isSymmetric (n s) (ψ s)).symm
-      rw [h1, heigen, inner_smul_left, Complex.conj_ofReal]
+      rw [h1, h.apply_vec, inner_smul_left, Complex.conj_ofReal]
     have hskew : ⟪deriv n s, n s⟫_ℂ = -⟪n s, deriv n s⟫_ℂ := by
       rw [← inner_conj_symm, inner_deriv_eq_mul_I h.norm_vec hnd.differentiableAt]
       simp

@@ -194,7 +194,6 @@ variable {g : ℝ}
 theorem isGappedEigenvector_upper (hg : 0 < g) (θ : ℝ) :
     IsGappedEigenvector (hamiltonian g θ) (fun _ => g / 2) (upper θ) g where
   contDiff_K := contDiff_hamiltonian g θ
-  contDiff_E := contDiff_const
   contDiff_vec := contDiff_upper θ
   norm_vec := norm_upper θ
   gapped s := by
@@ -208,7 +207,6 @@ theorem isGappedEigenvector_upper (hg : 0 < g) (θ : ℝ) :
 theorem isGappedEigenvector_lower (hg : 0 < g) (θ : ℝ) :
     IsGappedEigenvector (hamiltonian g θ) (fun _ => -(g / 2)) (lower θ) g where
   contDiff_K := contDiff_hamiltonian g θ
-  contDiff_E := contDiff_const
   contDiff_vec := contDiff_lower θ
   norm_vec := norm_lower θ
   gapped s := by

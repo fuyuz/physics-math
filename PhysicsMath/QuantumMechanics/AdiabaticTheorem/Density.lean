@@ -155,8 +155,6 @@ theorem exists_norm_coherence_sub_le {E₁ E₂ : ℝ → ℝ} {n₁ n₂ : ℝ 
   obtain ⟨C₂, hC₂0, hC₂⟩ := h₂.exists_norm_sub_le
   refine ⟨C₁ + C₂, add_nonneg hC₁0 hC₂0, fun ħ T hħ hT ρ hρ ρ₀ h0 t ht => ?_⟩
   set U := propagator ħ (slowHamiltonian K T) t with hU
-  have hUU : U * star U = 1 :=
-    propagator_mul_star_self (ħ := ħ) hρ.continuous_ham t
   have hUU' : star U * U = 1 := star_propagator_mul_self (ħ := ħ) hρ.continuous_ham t
   have hUn : ‖star U‖ ≤ 1 := by
     rw [norm_star]
