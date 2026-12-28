@@ -377,6 +377,7 @@ public import PhysicsMath.Mathematics.BallotPolynomials
 public import PhysicsMath.Mathematics.BallotRatios
 public import PhysicsMath.Mathematics.BidiagonalLimit
 public import PhysicsMath.Mathematics.BidiagonalPolar
+public import PhysicsMath.Mathematics.BinaryEntropyCoins
 public import PhysicsMath.Mathematics.BinarySign
 public import PhysicsMath.Mathematics.BirchPoint
 public import PhysicsMath.Mathematics.BlockCommutator
@@ -391,6 +392,7 @@ public import PhysicsMath.Mathematics.ChernGauge
 public import PhysicsMath.Mathematics.ChernIntegral
 public import PhysicsMath.Mathematics.ChernTwisted
 public import PhysicsMath.Mathematics.CliffordPairs
+public import PhysicsMath.Mathematics.CoinTosses
 public import PhysicsMath.Mathematics.ColourDecompositions
 public import PhysicsMath.Mathematics.CommutatorEquality
 public import PhysicsMath.Mathematics.CommutatorEquation
@@ -439,6 +441,8 @@ public import PhysicsMath.Mathematics.ExpGram
 public import PhysicsMath.Mathematics.ExponentialMoments
 public import PhysicsMath.Mathematics.ExponentialOrbit
 public import PhysicsMath.Mathematics.ExponentialSeriesAsymptotics
+public import PhysicsMath.Mathematics.ExteriorMatrix
+public import PhysicsMath.Mathematics.FermiDifferences
 public import PhysicsMath.Mathematics.FermiIntegrals
 public import PhysicsMath.Mathematics.FermiMoments
 public import PhysicsMath.Mathematics.FermionModes
@@ -654,6 +658,7 @@ public import PhysicsMath.Mathematics.SupportedBasis
 public import PhysicsMath.Mathematics.SweptSphere
 public import PhysicsMath.Mathematics.SwitchingLemma
 public import PhysicsMath.Mathematics.SymmetricTensors
+public import PhysicsMath.Mathematics.SzegoLimit
 public import PhysicsMath.Mathematics.TakagiFactorization
 public import PhysicsMath.Mathematics.TanhIntegral
 public import PhysicsMath.Mathematics.Tanhc
@@ -662,6 +667,7 @@ public import PhysicsMath.Mathematics.TensorPowerOperators
 public import PhysicsMath.Mathematics.ThreeMomentumPhaseSpace
 public import PhysicsMath.Mathematics.TimeAverage
 public import PhysicsMath.Mathematics.TimeSpaceSplit
+public import PhysicsMath.Mathematics.ToeplitzMatrices
 public import PhysicsMath.Mathematics.TorusWeights
 public import PhysicsMath.Mathematics.TracePower
 public import PhysicsMath.Mathematics.TraceProduct
@@ -1272,6 +1278,15 @@ public import PhysicsMath.StatisticalMechanics.MeanField.Examples.Harmonic
 public import PhysicsMath.StatisticalMechanics.MeanField.ExistenceUniqueness
 public import PhysicsMath.StatisticalMechanics.MeanField.MeanFieldLimit
 public import PhysicsMath.StatisticalMechanics.MeanField.Particles
+public import PhysicsMath.StatisticalMechanics.QuantumTransport.Chain
+public import PhysicsMath.StatisticalMechanics.QuantumTransport.Conductor
+public import PhysicsMath.StatisticalMechanics.QuantumTransport.CountingStatistics
+public import PhysicsMath.StatisticalMechanics.QuantumTransport.FluctuationRelation
+public import PhysicsMath.StatisticalMechanics.QuantumTransport.FreeFermions
+public import PhysicsMath.StatisticalMechanics.QuantumTransport.FullCounting
+public import PhysicsMath.StatisticalMechanics.QuantumTransport.Noise
+public import PhysicsMath.StatisticalMechanics.QuantumTransport.NumberStatistics
+public import PhysicsMath.StatisticalMechanics.QuantumTransport.WavePackets
 public import PhysicsMath.StatisticalMechanics.SelfOrganization.Patterns.Convection
 public import PhysicsMath.StatisticalMechanics.SelfOrganization.Patterns.Examples.Brusselator
 public import PhysicsMath.StatisticalMechanics.SelfOrganization.Patterns.Postulates

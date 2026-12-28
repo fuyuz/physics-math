@@ -135,6 +135,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Systems far from equilibrium | symmetry of the current fluctuations (Gallavotti and Cohen), exclusion processes with their exact stationary states and hydrodynamic limit, phase diagram of the asymmetric exclusion process with open ends | done |
 | | shocks of conservation laws, Burgers' equation, growing interfaces (equations of Kardar–Parisi–Zhang and Edwards–Wilkinson) | done |
 | | lower large deviation bound, large deviations of density profiles; Burgers' equation as the limit of the asymmetric exclusion process, entropy solutions and their uniqueness; growth with white noise, the exponent `z = 3/2` | later |
+| Quantum transport | independent electrons: current from the transmission, thermal and shot noise, distribution of the transferred charge, fluctuation relation, scattering matrix of a chain | done |
+| | resonant level (Breit and Wigner), thermoelectric effects and Onsager's symmetry, the steady state from separate leads, distribution of the net charge at long times, driven conductors, interactions (Kondo effect, Coulomb blockade) | later |
 | Self-organization | synchronization of oscillators (Adler, Kuramoto), reaction networks with complex balance, Turing's instability, the onset of convection | done |
 | | stability of the incoherent state, deficiency zero theorem, fluctuations in reaction networks, nonlinear patterns | later |
 | Topological order | toric code: ground states that no local measurement distinguishes, error correction, anyons, topological entanglement entropy | done |

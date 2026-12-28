@@ -371,6 +371,22 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | P. Hänggi, P. Talkner, M. Borkovec, *Reaction-rate theory: fifty years after Kramers*, [Rev. Mod. Phys. 62, 251 (1990)](https://doi.org/10.1103/RevModPhys.62.251) | Overview; the backward equation of the mean first passage time | bibliographic data only |
 | D. Bakry, M. Émery, *Diffusions hypercontractives*, [Lecture Notes in Mathematics 1123, 177 (1985)](https://doi.org/10.1007/BFb0075847) | Convex potentials: `BrownianMotion/Relaxation/`; the proof there compares two particles with the same noise instead | bibliographic data only |
 
+### Quantum transport
+
+| Source | Used for | Read |
+|---|---|---|
+| R. Landauer, *Spatial variation of currents and fields due to localized scatterers in metallic conduction*, [IBM J. Res. Dev. 1, 223 (1957)](https://doi.org/10.1147/rd.13.0223) | The current from the transmission: `StatisticalMechanics/QuantumTransport/` | bibliographic data only |
+| M. Büttiker, *Four-terminal phase-coherent conductance*, [Phys. Rev. Lett. 57, 1761 (1986)](https://doi.org/10.1103/PhysRevLett.57.1761) | Several leads | bibliographic data only |
+| M. Büttiker, *Scattering theory of current and intensity noise correlations in conductors and wave guides*, [Phys. Rev. B 46, 12485 (1992)](https://doi.org/10.1103/PhysRevB.46.12485) | The noise | bibliographic data only |
+| Th. Martin, R. Landauer, *Wave-packet approach to noise in multichannel mesoscopic systems*, [Phys. Rev. B 45, 1742 (1992)](https://doi.org/10.1103/PhysRevB.45.1742) | The basis of wave packets | bibliographic data only |
+| L. S. Levitov, H. Lee, G. B. Lesovik, *Electron counting statistics and coherent states of electric current*, [J. Math. Phys. 37, 4845 (1996)](https://doi.org/10.1063/1.531672) | The distribution of the transferred charge | bibliographic data only |
+| I. Klich, *An elementary derivation of Levitov's formula*, in [*Quantum Noise in Mesoscopic Physics*, p. 397 (2003)](https://doi.org/10.1007/978-94-010-0089-5_19) | The trace formula for independent fermions | bibliographic data only |
+| A. G. Abanov, D. A. Ivanov, *Allowed charge transfers between coherent conductors driven by a time-dependent scatterer*, [Phys. Rev. Lett. 100, 086602 (2008)](https://doi.org/10.1103/PhysRevLett.100.086602) | The transferred charge as a sum of independent coin tosses | bibliographic data only |
+| I. Klich, L. Levitov, *Quantum noise as an entanglement meter*, [Phys. Rev. Lett. 102, 100502 (2009)](https://doi.org/10.1103/PhysRevLett.102.100502) | Noise and entropy | bibliographic data only |
+| J. B. Johnson, *Thermal agitation of electricity in conductors*, [Phys. Rev. 32, 97 (1928)](https://doi.org/10.1103/PhysRev.32.97); H. Nyquist, *Thermal agitation of electric charge in conductors*, [Phys. Rev. 32, 110 (1928)](https://doi.org/10.1103/PhysRev.32.110) | Thermal noise | bibliographic data only |
+| B. J. van Wees et al., *Quantized conductance of point contacts in a two-dimensional electron gas*, [Phys. Rev. Lett. 60, 848 (1988)](https://doi.org/10.1103/PhysRevLett.60.848) | The observation of the quantum of conductance | bibliographic data only |
+| G. Szegő, *Ein Grenzwertsatz über die Toeplitzschen Determinanten einer reellen positiven Funktion*, [Math. Ann. 76, 490 (1915)](https://doi.org/10.1007/BF01458220) | `Mathematics/SzegoLimit.lean` | bibliographic data only |
+
 ### Plasmas
 
 | Source | Used for | Read |
