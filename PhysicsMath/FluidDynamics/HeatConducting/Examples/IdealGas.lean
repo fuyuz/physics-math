@@ -73,12 +73,11 @@ theorem isAdmissible (hmu : 0 ≤ mu) (hbulk : 0 ≤ 3 * lam + 2 * mu) (hk : 0 �
     intro T ρ hT hρ
     have hρ0 := hρ.ne'
     refine (Fluid.gibbs_iff (isSmooth R c lam mu k) hT hρ).2 ⟨?_, ?_⟩
-    · change T * deriv (fun τ => c * Real.log τ - R * Real.log ρ) T = deriv (fun τ => c * τ) T
+    · dsimp only [idealGas]
       rw [(((Real.hasDerivAt_log hT.ne').const_mul c).sub_const _).deriv,
         ((hasDerivAt_id' T).const_mul c).deriv]
       field_simp
-    · change T * deriv (fun τ => c * Real.log T - R * Real.log τ) ρ
-        = deriv (fun _ => c * T) ρ - R * ρ * T / ρ ^ 2
+    · dsimp only [idealGas]
       rw [(((Real.hasDerivAt_log hρ0).const_mul R).const_sub _).deriv, deriv_const]
       field_simp
       ring

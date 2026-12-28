@@ -57,7 +57,7 @@ theorem independent_rotationFree :
   · have hsq : R * G * Rᵀ * (R * G * Rᵀ)ᵀ = R * (G * Gᵀ) * Rᵀ := by
       simp only [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc]
       rw [← Matrix.mul_assoc Rᵀ R, hR, Matrix.one_mul]
-    change (R * G * Rᵀ * (R * G * Rᵀ)ᵀ).trace = (G * Gᵀ).trace
+    dsimp only
     rw [hsq, trace_conj hR]
   · have := h 0 !![0, 1, 0; -1, 0, 0; 0, 0, 0]
       (by
@@ -79,7 +79,7 @@ theorem independent_isotropy :
       simp only [strain, Matrix.transpose_add, Matrix.transpose_smul, Matrix.add_apply,
         Matrix.smul_apply, smul_eq_mul]
       ring
-  · change strain (G + A) 0 0 ^ 2 = strain G 0 0 ^ 2
+  · dsimp only
     rw [strain_add_antisymm G hA]
   · have := h !![0, 1, 0; 1, 0, 0; 0, 0, -1]
       (by

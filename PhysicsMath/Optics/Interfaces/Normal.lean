@@ -64,8 +64,7 @@ theorem SolvesInterface.partialDeriv_normal_B (h : SolvesInterface M₁ M₂ E�
   have hb : partialDeriv 2 (fun y => E₁ y 0) x = partialDeriv 2 (fun y => E₂ y 0) x :=
     partialDeriv_eq_of_eq_on_interface (hd₁ 0) (hd₂ 0) (fun y hy => (h.tangential_E y hy).1) hx
       (by decide)
-  change partialDeriv 1 (fun y => E₁ y 1) x - partialDeriv 2 (fun y => E₁ y 0) x = _ at h1
-  change partialDeriv 1 (fun y => E₂ y 1) x - partialDeriv 2 (fun y => E₂ y 0) x = _ at h2
+  simp only [spatialCurl, Matrix.cons_val] at h1 h2
   rw [ha, hb, h2] at h1
   exact (neg_injective h1).symm
 
@@ -92,10 +91,7 @@ theorem SolvesInterface.partialDeriv_normal_D (h : SolvesInterface M₁ M₂ E�
   have hb := hH 0 2 (by decide) fun y hy => (h.tangential_H y hy).1
   have h1 := (h.maxwell₁ x hx.le).ampere 2
   have h2 := (h.maxwell₂ x hx.ge).ampere 2
-  change M₁.μ⁻¹ • (partialDeriv 1 (fun y => B₁ y 1) x - partialDeriv 2 (fun y => B₁ y 0) x)
-    = _ at h1
-  change M₂.μ⁻¹ • (partialDeriv 1 (fun y => B₂ y 1) x - partialDeriv 2 (fun y => B₂ y 0) x)
-    = _ at h2
+  simp only [spatialCurl, Matrix.cons_val] at h1 h2
   rw [← h1, ← h2, smul_sub, smul_sub, ha, hb]
 
 theorem partialDeriv_clm_comp (L : V →L[ℝ] W) {f : FourVector → V}

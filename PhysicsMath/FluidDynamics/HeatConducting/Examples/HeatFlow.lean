@@ -70,10 +70,10 @@ theorem conductor_isAdmissible (hk : 0 ≤ k) : (conductor c k).IsAdmissible := 
         ∧ (conductor c k).pressure T ρ = ρ ^ 2 * deriv ((conductor c k).freeEnergy T) ρ := by
     intro T ρ hT hρ
     refine (Fluid.gibbs_iff (conductor_isSmooth c k) hT hρ).2 ⟨?_, ?_⟩
-    · change T * deriv (fun τ => c * Real.log τ) T = deriv (fun τ => c * τ) T
+    · dsimp only [conductor]
       rw [((Real.hasDerivAt_log hT.ne').const_mul c).deriv, ((hasDerivAt_id' T).const_mul c).deriv]
       field_simp
-    · change T * deriv (fun _ => c * Real.log T) ρ = deriv (fun _ => c * T) ρ - 0 / ρ ^ 2
+    · dsimp only [conductor]
       simp
   exact
     { entropy_eq := fun T ρ hT hρ => (key T ρ hT hρ).1
