@@ -151,18 +151,22 @@ theorem hasSyndrome_iff_sector_mulVec {ψ : (E → ZMod 2) → ℂ} {s : V → Z
   · exact fun s' _ hs => sum_eq_zero fun t' _ => h0 _ _ fun e => hs (Prod.ext_iff.1 e).1
   · exact fun hc => absurd (mem_univ _) hc
 
-omit [DecidableEq V] [DecidableEq F] in
+omit [Fintype V] [Fintype F] [DecidableEq V] [DecidableEq F] in
 /-- A nonzero state can only have a syndrome that is a boundary and a coboundary. -/
-theorem HasSyndrome.isSyndrome {ψ : (E → ZMod 2) → ℂ} {s : V → ZMod 2} {t : F → ZMod 2}
+theorem HasSyndrome.isSyndrome [Finite V] [Finite F] {ψ : (E → ZMod 2) → ℂ} {s : V → ZMod 2} {t : F → ZMod 2}
     (h : C.HasSyndrome ψ s t) (hψ : ψ ≠ 0) : C.IsSyndrome s t := by
+  have := Fintype.ofFinite V
+  have := Fintype.ofFinite F
   classical
   refine (C.sector_ne_zero_iff s t).1 fun h0 => hψ ?_
   rw [← C.hasSyndrome_iff_sector_mulVec.1 h, h0, zero_mulVec]
 
-omit [DecidableEq V] [DecidableEq F] in
+omit [Fintype V] [Fintype F] [DecidableEq V] [DecidableEq F] in
 /-- Every syndrome occurs. -/
-theorem IsSyndrome.exists_hasSyndrome {s : V → ZMod 2} {t : F → ZMod 2} (h : C.IsSyndrome s t) :
+theorem IsSyndrome.exists_hasSyndrome [Finite V] [Finite F] {s : V → ZMod 2} {t : F → ZMod 2} (h : C.IsSyndrome s t) :
     ∃ ψ, ψ ≠ 0 ∧ C.HasSyndrome ψ s t := by
+  have := Fintype.ofFinite V
+  have := Fintype.ofFinite F
   classical
   obtain ⟨φ, hφ⟩ : ∃ φ, C.sector s t *ᵥ φ ≠ 0 := by
     by_contra hc
@@ -249,12 +253,13 @@ theorem finrank_groundSpace : Module.finrank ℂ C.groundSpace = Nat.card C.Homo
 
 /-! ### The loop states -/
 
-omit [DecidableEq V] [DecidableEq F] in
+omit [Fintype F] [DecidableEq V] [DecidableEq F] in
 /-- The ground states as functions of the configuration: supported on closed loops of the dual
 lattice, and invariant under adding the edges flipped by stars. -/
-theorem hasSyndrome_zero_iff_apply (ψ : (E → ZMod 2) → ℂ) :
+theorem hasSyndrome_zero_iff_apply [Finite F] (ψ : (E → ZMod 2) → ℂ) :
     C.HasSyndrome ψ 0 0
       ↔ (∀ σ, σ ᵥ* C.d2 ≠ 0 → ψ σ = 0) ∧ ∀ σ g, ψ (σ + g ᵥ* C.d1) = ψ σ := by
+  have := Fintype.ofFinite F
   classical
   have hp : ∀ (p : F) (σ : E → ZMod 2),
       (C.plaqOp p *ᵥ ψ) σ = binSign ((σ ᵥ* C.d2) p) * ψ σ := fun p σ => by
@@ -298,9 +303,10 @@ omit [Fintype F] [DecidableEq E] [DecidableEq V] [DecidableEq F] in
 theorem loopState_ne_zero (γ : E → ZMod 2) : C.loopState γ ≠ 0 := fun h => by
   simpa [loopState_self] using congrFun h γ
 
-omit [DecidableEq V] [DecidableEq F] in
-theorem hasSyndrome_loopState {γ : E → ZMod 2} (hγ : γ ᵥ* C.d2 = 0) :
+omit [Fintype F] [DecidableEq V] [DecidableEq F] in
+theorem hasSyndrome_loopState [Finite F] {γ : E → ZMod 2} (hγ : γ ᵥ* C.d2 = 0) :
     C.HasSyndrome (C.loopState γ) 0 0 := by
+  have := Fintype.ofFinite F
   classical
   rw [C.hasSyndrome_zero_iff_apply]
   refine ⟨fun σ hσ => ?_, fun σ g => ?_⟩

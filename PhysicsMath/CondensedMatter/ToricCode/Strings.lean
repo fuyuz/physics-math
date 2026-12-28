@@ -124,12 +124,13 @@ theorem commute_hamiltonian_xOp {a : E → ZMod 2} (ha : a ᵥ* C.d2 = 0) :
 
 variable [DecidableEq V] [DecidableEq F]
 
-omit [DecidableEq V] [DecidableEq F] in
+omit [Fintype V] [DecidableEq V] [DecidableEq F] in
 /-- **Braiding** of `e` around `m`: a closed `Z` string that bounds the faces `f` acts by the sign
 `(-1)^(t · f)`, the parity of the number of `m` particles on these faces. -/
-theorem HasSyndrome.zOp_boundary_mulVec {ψ : (E → ZMod 2) → ℂ} {s : V → ZMod 2}
+theorem HasSyndrome.zOp_boundary_mulVec [Finite V] {ψ : (E → ZMod 2) → ℂ} {s : V → ZMod 2}
     {t : F → ZMod 2} (h : C.HasSyndrome ψ s t) (f : F → ZMod 2) :
     zOp (C.d2 *ᵥ f) *ᵥ ψ = binSign (t ⬝ᵥ f) • ψ := by
+  have := Fintype.ofFinite V
   classical
   have hc : Commute (zOp (C.d2 *ᵥ f)) (C.starProj s) :=
     (Commute.smul_left (.sum_left _ _ _ fun g _ =>
@@ -138,40 +139,44 @@ theorem HasSyndrome.zOp_boundary_mulVec {ψ : (E → ZMod 2) → ℂ} {s : V →
   rw [mulVec_mulVec, sector, ← mul_assoc, hc.eq, mul_assoc, C.zOp_mul_plaqProj, mul_smul_comm,
     smul_mulVec, ← sector, C.hasSyndrome_iff_sector_mulVec.1 h]
 
-omit [DecidableEq V] [DecidableEq F] in
+omit [Fintype F] [DecidableEq V] [DecidableEq F] in
 /-- **Braiding** of `m` around `e`: a closed `X` string around the vertices `g` acts by the parity
 of the number of `e` particles on these vertices. -/
-theorem HasSyndrome.xOp_coboundary_mulVec {ψ : (E → ZMod 2) → ℂ} {s : V → ZMod 2}
+theorem HasSyndrome.xOp_coboundary_mulVec [Finite F] {ψ : (E → ZMod 2) → ℂ} {s : V → ZMod 2}
     {t : F → ZMod 2} (h : C.HasSyndrome ψ s t) (g : V → ZMod 2) :
     xOp (g ᵥ* C.d1) *ᵥ ψ = binSign (s ⬝ᵥ g) • ψ := by
+  have := Fintype.ofFinite F
   classical
   conv_lhs => rw [← C.hasSyndrome_iff_sector_mulVec.1 h]
   rw [mulVec_mulVec, sector, ← mul_assoc, C.xOp_mul_starProj, smul_mul_assoc, smul_mulVec,
     ← sector, C.hasSyndrome_iff_sector_mulVec.1 h]
 
-omit [DecidableEq V] [DecidableEq F] in
+omit [Fintype V] [DecidableEq V] [DecidableEq F] in
 /-- Without `m` particles, a `Z` string can be deformed by the boundary of a set of faces. -/
-theorem zOp_mulVec_add_boundary {ψ : (E → ZMod 2) → ℂ} {s : V → ZMod 2}
+theorem zOp_mulVec_add_boundary [Finite V] {ψ : (E → ZMod 2) → ℂ} {s : V → ZMod 2}
     (h : C.HasSyndrome ψ s 0) (b : E → ZMod 2) (f : F → ZMod 2) :
     zOp (b + C.d2 *ᵥ f) *ᵥ ψ = zOp b *ᵥ ψ := by
+  have := Fintype.ofFinite V
   classical
   rw [← zOp_mul, ← mulVec_mulVec, h.zOp_boundary_mulVec, zero_dotProduct,
     AddChar.map_zero_eq_one, one_smul]
 
-omit [DecidableEq V] [DecidableEq F] in
+omit [Fintype F] [DecidableEq V] [DecidableEq F] in
 /-- Without `e` particles, an `X` string can be deformed by a coboundary. -/
-theorem xOp_mulVec_add_coboundary {ψ : (E → ZMod 2) → ℂ} {t : F → ZMod 2}
+theorem xOp_mulVec_add_coboundary [Finite F] {ψ : (E → ZMod 2) → ℂ} {t : F → ZMod 2}
     (h : C.HasSyndrome ψ 0 t) (a : E → ZMod 2) (g : V → ZMod 2) :
     xOp (a + g ᵥ* C.d1) *ᵥ ψ = xOp a *ᵥ ψ := by
+  have := Fintype.ofFinite F
   classical
   rw [← xOp_mul, ← mulVec_mulVec, h.xOp_coboundary_mulVec, zero_dotProduct,
     AddChar.map_zero_eq_one, one_smul]
 
-omit [DecidableEq V] [DecidableEq F] in
+omit [Fintype V] [DecidableEq V] [DecidableEq F] in
 /-- Two strings give the same state from every ground state exactly if they differ by a
 boundary; in particular they then have the same ends. -/
-theorem forall_zOp_mulVec_eq_iff (b b' : E → ZMod 2) :
+theorem forall_zOp_mulVec_eq_iff [Finite V] (b b' : E → ZMod 2) :
     (∀ ψ, C.HasSyndrome ψ 0 0 → zOp b *ᵥ ψ = zOp b' *ᵥ ψ) ↔ b + b' ∈ C.boundaries := by
+  have := Fintype.ofFinite V
   classical
   constructor
   · intro h
@@ -197,15 +202,17 @@ theorem forall_zOp_mulVec_eq_iff (b b' : E → ZMod 2) :
 
 /-! ### Local operators -/
 
-omit [DecidableEq V] [DecidableEq F] in
+omit [Fintype V] [Fintype F] [DecidableEq V] [DecidableEq F] in
 /-- **Anyons cannot be created at a distance or alone**: if an operator of the edges in `S`
 turns a ground state into a state with the syndrome `(s, t)`, then every violated star and
 plaquette touches `S`, and `(s, t)` is a boundary and a coboundary. -/
-theorem anyons_of_isSupportedOn {S : Finset E} {O : QubitOp E} (hO : IsSupportedOn S O)
+theorem anyons_of_isSupportedOn [Finite V] [Finite F] {S : Finset E} {O : QubitOp E} (hO : IsSupportedOn S O)
     {ψ : (E → ZMod 2) → ℂ} (hψ : C.HasSyndrome ψ 0 0) {s : V → ZMod 2} {t : F → ZMod 2}
     (h : C.HasSyndrome (O *ᵥ ψ) s t) (h0 : O *ᵥ ψ ≠ 0) :
     (∀ v, s v ≠ 0 → ∃ e ∈ S, C.d1 v e ≠ 0) ∧ (∀ p, t p ≠ 0 → ∃ e ∈ S, C.d2 e p ≠ 0)
       ∧ C.IsSyndrome s t := by
+  have := Fintype.ofFinite V
+  have := Fintype.ofFinite F
   classical
   have key : ∀ (A : QubitOp E) (T : Finset E) (x : ZMod 2), IsSupportedOn T A → Disjoint T S →
       A *ᵥ ψ = ψ → A *ᵥ (O *ᵥ ψ) = binSign x • (O *ᵥ ψ) → x = 0 := by
