@@ -23,8 +23,8 @@ fraction of particles at a site to `|φ t x|²` as `N → ∞`.
 Correlations of several particles and the fluctuations around the mean values.
 
 ## References
-- P. Pickl, *A simple derivation of mean field limits for quantum systems*, Lett. Math. Phys. **97**,
-  151 (2011)
+- P. Pickl, *A simple derivation of mean field limits for quantum systems*, Lett. Math. Phys.
+  **97**, 151 (2011)
 - A. Knowles, P. Pickl, *Mean-field dynamics: singular potentials and rate of convergence*, Commun.
   Math. Phys. **298**, 101 (2010)
 -/

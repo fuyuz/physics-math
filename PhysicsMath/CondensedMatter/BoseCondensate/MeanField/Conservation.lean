@@ -27,8 +27,8 @@ That the ground-state energy per particle converges to the minimum of `E` as `N 
 below).
 
 ## References
-- P. Pickl, *A simple derivation of mean field limits for quantum systems*, Lett. Math. Phys. **97**,
-  151 (2011)
+- P. Pickl, *A simple derivation of mean field limits for quantum systems*, Lett. Math. Phys.
+  **97**, 151 (2011)
 -/
 
 @[expose] public section

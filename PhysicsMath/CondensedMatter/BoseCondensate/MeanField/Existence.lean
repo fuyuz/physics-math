@@ -14,9 +14,9 @@ The equation of Hartree and the Schrödinger equation of `N` particles on finite
 solution for all times from every initial state, so the statements of `Depletion.lean` and
 `Observables.lean` are not empty.
 
-The right-hand side of the equation of Hartree is Lipschitz only on bounded sets. It is composed with
-the radial retraction onto a ball; the solution of the new equation keeps its norm, stays in the
-ball and therefore solves the equation of Hartree.
+The right-hand side of the equation of Hartree is Lipschitz only on bounded sets. It is composed
+with the radial retraction onto a ball; the solution of the new equation keeps its norm, stays in
+the ball and therefore solves the equation of Hartree.
 
 ## Physical assumptions
 - Those of `Basic.lean`.
@@ -26,8 +26,8 @@ ball and therefore solves the equation of Hartree.
 - `exists_isSchrodingerEvolution_nBody`: global solutions of the Schrödinger equation of `H_N`
 
 ## References
-- P. Pickl, *A simple derivation of mean field limits for quantum systems*, Lett. Math. Phys. **97**,
-  151 (2011)
+- P. Pickl, *A simple derivation of mean field limits for quantum systems*, Lett. Math. Phys.
+  **97**, 151 (2011)
 -/
 
 @[expose] public section

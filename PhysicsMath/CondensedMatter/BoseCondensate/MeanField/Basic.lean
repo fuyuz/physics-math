@@ -45,8 +45,8 @@ The equation of Hartree is a predicate (`SolvesHartree`); it is not assumed to d
 - Infinitely many sites, and unbounded `h` or `w`.
 
 ## References
-- P. Pickl, *A simple derivation of mean field limits for quantum systems*, Lett. Math. Phys. **97**,
-  151 (2011)
+- P. Pickl, *A simple derivation of mean field limits for quantum systems*, Lett. Math. Phys.
+  **97**, 151 (2011)
 - H. Spohn, *Kinetic equations from Hamiltonian dynamics: Markovian limits*, Rev. Mod. Phys. **52**,
   569 (1980)
 -/

@@ -37,8 +37,8 @@ are not in the state `φ`. It obeys `|α'| ≤ (M/ħ) (6 α + 1/(N-1))` with `M 
 - Positive temperature.
 
 ## References
-- P. Pickl, *A simple derivation of mean field limits for quantum systems*, Lett. Math. Phys. **97**,
-  151 (2011)
+- P. Pickl, *A simple derivation of mean field limits for quantum systems*, Lett. Math. Phys.
+  **97**, 151 (2011)
 - A. Knowles, P. Pickl, *Mean-field dynamics: singular potentials and rate of convergence*, Commun.
   Math. Phys. **298**, 101 (2010)
 - K. Hepp, *The classical limit for quantum mechanical correlation functions*, Commun. Math. Phys.

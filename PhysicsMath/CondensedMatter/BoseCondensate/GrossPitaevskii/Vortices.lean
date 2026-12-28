@@ -9,8 +9,8 @@ public import PhysicsMath.Mathematics.PhaseLift
 # Quantization of the circulation
 
 The velocity of the particles of a condensate is `v = j/|ψ|²`. Around a closed loop on which `ψ ≠ 0`
-the circulation `∮ v·dl` is `2πħ k/m` with an integer `k` (Onsager, Feynman): the phase of the single
-valued function `ψ` changes by a multiple of `2π`.
+the circulation `∮ v·dl` is `2πħ k/m` with an integer `k` (Onsager, Feynman): the phase of the
+single valued function `ψ` changes by a multiple of `2π`.
 
 ## Physical assumptions
 - None beyond the definition of the current: the equation of Gross and Pitaevskii is not used, only

@@ -273,7 +273,7 @@ theorem norm_brightSoliton (ħ m g a v t x : ℝ) :
     ‖brightSoliton ħ m g a v ![t, x]‖
       = |a| * (Real.cosh ((x - v * t) * (a * √(m * |g|) / ħ)))⁻¹ := by
   simp only [brightSoliton, travellingWave, Matrix.cons_val_one, Matrix.cons_val_zero, norm_mul,
-    Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_inv,
+    Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real, Real.norm_eq_abs, abs_inv,
     abs_of_pos (Real.cosh_pos _)]
 
 end PhysicsMath.CondensedMatter.BoseCondensate
