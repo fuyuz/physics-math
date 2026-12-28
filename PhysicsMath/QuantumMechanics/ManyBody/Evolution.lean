@@ -176,15 +176,9 @@ theorem eq_propagator_apply {ψ : ℝ → EuclideanSpace ℂ (Config Q)}
     ψ t = toEuclideanCLM (𝕜 := ℂ) (propagator H (-t) : Op Q) (ψ 0) := by
   set φ := fun s => toEuclideanCLM (𝕜 := ℂ) (propagator H (-s) : Op Q) (ψ 0) with hφ
   have hφS : IsSchrodingerEvolution 1 (toObservable H) φ := isSchrodingerEvolution_propagator H _
-  have hsub : IsSchrodingerEvolution 1 (toObservable H) (ψ - φ) := by
-    refine ⟨one_pos, h.differentiable.sub hφS.differentiable, fun s => ?_⟩
-    rw [deriv_sub (h.differentiable s) (hφS.differentiable s), smul_sub, h.schrodinger,
-      hφS.schrodinger, Pi.sub_apply, map_sub]
-  have h0 : φ 0 = ψ 0 := by
+  have h0 : ψ 0 = φ 0 := by
     simp only [hφ, neg_zero, propagator_zero, OneMemClass.coe_one, map_one, one_apply_eq_self]
-  have h1 := hsub.norm_eq t 0
-  rw [Pi.sub_apply, Pi.sub_apply, h0, sub_self, norm_zero, norm_eq_zero, sub_eq_zero] at h1
-  exact h1
+  exact congrFun (h.eq_of_apply_eq hφS h0) t
 
 /-- **Schrödinger and Heisenberg pictures agree**: the expectation value of `A` in the state at
 time `t` is the expectation value of `τ_t A` in the initial state. -/
