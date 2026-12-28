@@ -23,6 +23,9 @@ input of the files that use this one (`k_B = 1`).
 ## Main results
 - `thermalFreeEnergy_le_of_posSemidef`: a larger Hamiltonian has the larger free energy
 - `thermalFreeEnergy_conj_diagonal`, `thermalExpectation_conj_diagonal`: for `H = U D U*`
+
+## References
+- M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*, ch. 11
 -/
 
 @[expose] public section

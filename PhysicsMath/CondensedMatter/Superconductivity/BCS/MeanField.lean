@@ -27,7 +27,8 @@ electron.
 ## What is not proved
 Only an **upper bound** on the free energy is proved here. That the smallest mean-field free energy
 is exact in the limit of many pairs of states (Bogoliubov, Zubarev and Tserkovnikov; Mühlschlegel)
-is not proved. No spatial variation of `Δ`; the comparison with Ginzburg and Landau concerns
+is not proved; the one exception is the ground state for equal energies `ξ_k`
+(`EqualEnergies.lean`). No spatial variation of `Δ`; the comparison with Ginzburg and Landau concerns
 constant phases only.
 
 ## Main results
