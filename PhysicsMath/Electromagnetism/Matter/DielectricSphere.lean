@@ -302,11 +302,8 @@ theorem IsDielectricSphere.nonpos {ε a : ℝ} (ha : 0 < a) (hε : 0 < ε) {u v 
     exact Metric.isCompact_of_isClosed_isBounded
       (isClosed_eq continuous_radius continuous_const) hb
   have hne : {x : Space | radius x = a}.Nonempty := by
-    refine ⟨Pi.single 0 a, ?_⟩
-    have h1 : radiusSq (Pi.single 0 a : Space) = a ^ 2 := by
-      simp [radiusSq, Fin.sum_univ_three]
-    change radius (Pi.single 0 a : Space) = a
-    rw [radius, h1, Real.sqrt_sq ha.le]
+    refine ⟨Pi.single 0 a, show radius (Pi.single 0 a : Space) = a from ?_⟩
+    simp [radius, radiusSq, Fin.sum_univ_three, Real.sqrt_sq ha.le]
   obtain ⟨z, hz, hzmax⟩ := hsphere.exists_isMaxOn hne hVc.continuousOn
   change radius z = a at hz
   set S := V z with hS
