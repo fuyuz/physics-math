@@ -29,8 +29,11 @@ density `f₀` is symmetric under their exchange.
 ## What is assumed about the density
 `f₀` is measurable and integrable on the phase space, and the initial density carried by the
 collisions up to the time `t` is finite:
-`(r, y) ↦ f₀ (backState ε r y)` is integrable with respect to `dr × contactMeasure`. Integrability
-of `f₀` alone does not give this, since the number of collisions need not have a finite mean.
+`(r, y) ↦ f₀ (backState ε r y)` is integrable with respect to `dr × contactMeasure`. By Santaló's
+formula this says that the number of collisions, weighted with `|f₀|`, has a finite integral. By a
+theorem of Burago, Ferleger and Kononenko the number of collisions of `N` spheres in the whole
+space is bounded by a constant that depends only on `N`, so the integrability of `f₀` would be
+enough; that theorem is not proved in this library, and the condition is therefore assumed.
 It holds if `f₀` has Gaussian decay (`integrable_comp_backState_of_gaussian` in `Trace.lean`,
 where it is also shown that the values on the boundary do not depend on the version of `f₀`).
 
@@ -52,6 +55,8 @@ iteration of the hierarchy (the Boltzmann–Grad limit) is derived.
   1994
 - I. Gallagher, L. Saint-Raymond, B. Texier, *From Newton to Boltzmann: hard spheres and
   short-range potentials*, arXiv:1208.5753
+- D. Burago, S. Ferleger, A. Kononenko, *Uniform estimates on the number of collisions in
+  semi-dispersing billiards*, Ann. of Math. **147** (1998) 695
 -/
 
 @[expose] public section
