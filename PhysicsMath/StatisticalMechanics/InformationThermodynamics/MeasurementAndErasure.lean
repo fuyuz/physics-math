@@ -1,7 +1,7 @@
 module
 
 public import PhysicsMath.StatisticalMechanics.Canonical.Composite
-public import PhysicsMath.StatisticalMechanics.FluctuationTheorems.RelativeEntropy
+public import PhysicsMath.StatisticalMechanics.FluctuationTheorems.Relaxation
 
 /-!
 # The work needed to measure, to use the information and to erase it: classical systems
@@ -21,8 +21,9 @@ and does not interact with the system before and after the process.
 The quantum version, which also treats a whole cycle, is
 `QuantumMechanics/InformationThermodynamics/MeasurementErasure`.
 
+The free energy `nonequilibriumFreeEnergy` is that of `FluctuationTheorems/Relaxation`.
+
 ## Main definitions
-- `nonequilibriumFreeEnergy`: `⟨E⟩ - H(p) / β`
 - `marginalFst`, `marginalSnd`, `mutualInformation`
 - `processDistribution`, `processWork`
 
@@ -48,10 +49,6 @@ namespace PhysicsMath.StatisticalMechanics.InformationThermodynamics
 open Canonical FluctuationTheorems
 
 variable {ι κ X B : Type*} [Fintype ι] [Fintype κ] [Fintype X] [Fintype B]
-
-/-- The **nonequilibrium free energy** `F = ⟨E⟩ - H(p) / β` of the distribution `p`. -/
-noncomputable def nonequilibriumFreeEnergy (E : X → ℝ) (β : ℝ) (p : X → ℝ) : ℝ :=
-  meanEnergy E p - entropy p / β
 
 /-! ### Two systems -/
 
