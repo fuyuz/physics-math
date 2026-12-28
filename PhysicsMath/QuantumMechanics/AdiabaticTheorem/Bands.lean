@@ -125,7 +125,8 @@ theorem deriv_comm (h : IsSeparatedBands K P) (e q : ℝ × ℝ) :
 
 /-- **The adiabatic theorem for a group of levels**: the density matrix that is the projection
 `P (x, 0)` at the time `0` stays within `C ħ / T` of `P (x, t / T)`, uniformly in the parameter. -/
-theorem exists_norm_conj_sub_le [FiniteDimensional ℂ H] (h : IsSeparatedBands K P) {S : Set ℝ} (hS : IsCompact S) :
+theorem exists_norm_conj_sub_le [FiniteDimensional ℂ H] (h : IsSeparatedBands K P)
+    {S : Set ℝ} (hS : IsCompact S) :
     ∃ C, 0 ≤ C ∧ ∀ x ∈ S, ∀ ħ T : ℝ, 0 < ħ → 0 < T → ∀ t ∈ Icc 0 T,
       ‖propagator ħ (slowHamiltonian (fun s => K (x, s)) T) t * P (x, 0)
           * star (propagator ħ (slowHamiltonian (fun s => K (x, s)) T) t) - P (x, t / T)‖

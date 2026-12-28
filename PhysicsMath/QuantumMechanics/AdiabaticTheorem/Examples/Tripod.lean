@@ -134,7 +134,8 @@ private theorem isDarkFrame₁ : IsDarkFrame amplitude₁ frame₁ := by
   have h2 := cos_sq_add_sin_sq' (π / 4)
   fin_cases i <;> fin_cases j <;>
     simp only [Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, cons_val, cons_val_zero,
-      cons_val_one, excited, amplitude₁, frame₁, inner_four, map_zero, map_one, map_mul, map_neg, conj_ofReal,
+      cons_val_one, excited, amplitude₁, frame₁, inner_four, map_zero, map_one, map_mul, map_neg,
+      conj_ofReal,
       mul_zero, zero_mul, add_zero, zero_add, mul_one, Fin.reduceEq, ↓reduceIte]
   · linear_combination h2 + (Real.sin (π / 4) : ℂ) ^ 2 * h1
   · linear_combination (Real.sin (π / 4) : ℂ) * (Real.cos (π / 4) : ℂ) * h1
@@ -147,7 +148,8 @@ private theorem isDarkFrame₂ : IsDarkFrame amplitude₂ frame₂ := by
   have h2 := cos_sq_add_sin_sq' (π / 4)
   fin_cases i <;> fin_cases j <;>
     simp only [Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, cons_val, cons_val_zero,
-      cons_val_one, excited, amplitude₂, frame₂, inner_four, map_zero, map_one, map_mul, map_neg, conj_ofReal,
+      cons_val_one, excited, amplitude₂, frame₂, inner_four, map_zero, map_one, map_mul, map_neg,
+      conj_ofReal,
       mul_zero, zero_mul, add_zero, zero_add, mul_one, Fin.reduceEq, ↓reduceIte,
       ofReal_mul, ofReal_neg]
   · linear_combination h2 + (Real.cos (π / 4) : ℂ) ^ 2 * h1
@@ -304,8 +306,9 @@ theorem holonomy₁ :
           of_apply, hv0, hv1, inner_zero_right, Fin.zero_eta, Fin.mk_one, Fin.isValue,
           cons_val_zero, cons_val_one, cons_val', empty_val',
           cons_val_fin_one] <;>
-        simp only [Fin.isValue, cons_val_zero, cons_val_one, frame₁, inner_four, map_zero, map_one, map_mul, map_neg, conj_ofReal,
-          mul_zero, zero_mul, add_zero, zero_add, mul_one, neg_zero]
+        simp only [Fin.isValue, cons_val_zero, cons_val_one, frame₁, inner_four, map_zero,
+          map_one, map_mul, map_neg,
+          conj_ofReal, mul_zero, zero_mul, add_zero, zero_add, mul_one, neg_zero]
       · exact hasDerivAt_const _ _
       · exact hasDerivAt_const _ _
       · exact hasDerivAt_const _ _

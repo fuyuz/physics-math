@@ -92,7 +92,8 @@ theorem tr_toOp (M : Matrix n n ℂ) : tr (toOp M) = M.trace := by
       EuclideanSpace ℂ n →ₗ[ℂ] EuclideanSpace ℂ n)
       = Matrix.toLin (EuclideanSpace.basisFun n ℂ).toBasis
         (EuclideanSpace.basisFun n ℂ).toBasis M := by
-    rw [toOp, Matrix.coe_toEuclideanCLM_eq_toEuclideanLin, Matrix.toEuclideanLin_eq_toLin_orthonormal]
+    rw [toOp, Matrix.coe_toEuclideanCLM_eq_toEuclideanLin,
+      Matrix.toEuclideanLin_eq_toLin_orthonormal]
   rw [tr, h, LinearMap.trace_eq_matrix_trace ℂ (EuclideanSpace.basisFun n ℂ).toBasis,
     LinearMap.toMatrix_toLin]
 
