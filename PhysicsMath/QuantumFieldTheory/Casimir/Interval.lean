@@ -51,7 +51,8 @@ private theorem hasSum_intervalEnergy (hε : 0 < ε) (ha : 0 < a) :
       (π / (2 * a) * (1 / (2 * (cosh (ε * π / a) - 1)))) := by
   have h := (hasSum_mul_exp_neg (x := ε * π / a) (div_pos (mul_pos hε pi_pos) ha)).mul_left
     (π / (2 * a))
-  rw [dirichletFrequencies_eq ha, ← (Equiv.ofInjective _ (injective_wavenumber_succ ha.ne')).hasSum_iff]
+  rw [dirichletFrequencies_eq ha,
+    ← (Equiv.ofInjective _ (injective_wavenumber_succ ha.ne')).hasSum_iff]
   refine h.congr_fun fun n => ?_
   have e : -ε * (π * (n + 1) / a) = -(((n : ℝ) + 1) * (ε * π / a)) := by ring
   rw [Function.comp_apply, Equiv.ofInjective_apply, e]
@@ -66,7 +67,8 @@ theorem summable_intervalEnergy (hε : 0 < ε) (ha : 0 < a) :
 theorem tendsto_intervalEnergy_sub (ha : 0 < a) :
     Tendsto (fun ε => intervalEnergy ε a - a / (2 * π * ε ^ 2)) (𝓝[>] 0)
       (𝓝 (-(π / (24 * a)))) := by
-  have h := (tendsto_inv_two_cosh_sub_one.comp (tendsto_cutoff_mul_pi_div ha)).const_mul (π / (2 * a))
+  have h := (tendsto_inv_two_cosh_sub_one.comp (tendsto_cutoff_mul_pi_div ha)).const_mul
+    (π / (2 * a))
   have e : π / (2 * a) * -(1 / 12) = -(π / (24 * a)) := by ring
   rw [e] at h
   refine h.congr' ?_

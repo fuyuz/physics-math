@@ -267,7 +267,8 @@ private theorem plateEnergy_eq (hε : 0 < ε) (ha : 0 < a) :
 theorem tendsto_plateEnergy_sub (ha : 0 < a) :
     Tendsto (fun ε => plateEnergy ε a - 3 * a / (π ^ 2 * ε ^ 4)) (𝓝[>] 0)
       (𝓝 (-(π ^ 2 / (720 * a ^ 3)))) := by
-  have h := (tendsto_coth_combination.comp (tendsto_cutoff_mul_pi_div ha)).const_mul (π ^ 2 / (2 * a ^ 3))
+  have h := (tendsto_coth_combination.comp (tendsto_cutoff_mul_pi_div ha)).const_mul
+    (π ^ 2 / (2 * a ^ 3))
   have e : π ^ 2 / (2 * a ^ 3) * -(1 / 360) = -(π ^ 2 / (720 * a ^ 3)) := by ring
   rw [e] at h
   refine h.congr' ?_
