@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import PhysicsMath.Mathematics.TriangleFourier
 public import PhysicsMath.QuantumMechanics.DecayingStates.GoldenRule
 
 /-!
@@ -25,7 +26,7 @@ decays as `1/t²`. For `|ε₀| < Λ` the level decays with the positive rate `(
 
 @[expose] public section
 
-open MeasureTheory Complex ContinuousLinearMap Filter Set
+open MeasureTheory Complex ContinuousLinearMap Filter Set PhysicsMath.Mathematics
 open scoped Topology Real
 
 namespace PhysicsMath.QuantumMechanics.DecayingStates
@@ -82,53 +83,6 @@ theorem hasSpectralDensity_bandModel (hΛ : 0 ≤ Λ) :
     have hg : (bandModel Λ ε₀ hΛ).form () x = ((√(Λ - |x|) : ℝ) : ℂ) := hx
     rw [hE, hg, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), ← ofReal_pow,
       Real.sq_sqrt (sub_nonneg.2 (abs_le.2 hmem)), bandDensity_of_mem hmem]
-
-/-- The Fourier integral of the triangle. -/
-theorem integral_triangle_mul_exp (hΛ : 0 ≤ Λ) {k : ℝ} (hk : k ≠ 0) :
-    ∫ x in (-Λ)..Λ, ((Λ - |x| : ℝ) : ℂ) * cexp ((-(x * k) : ℝ) * I)
-      = ((2 * (1 - Real.cos (Λ * k)) / k ^ 2 : ℝ) : ℂ) := by
-  set F : ℝ → ℂ := fun x => ((Λ - |x| : ℝ) : ℂ) * cexp ((-(x * k) : ℝ) * I) with hF
-  have hFc : Continuous F := by fun_prop
-  have hcos : ∫ x in (0 : ℝ)..Λ, (Λ - x) * Real.cos (x * k)
-      = (1 - Real.cos (Λ * k)) / k ^ 2 := by
-    have hd : ∀ x, HasDerivAt
-        (fun x => (Λ - x) * Real.sin (x * k) / k - Real.cos (x * k) / k ^ 2)
-        ((Λ - x) * Real.cos (x * k)) x := by
-      intro x
-      have h1 : HasDerivAt (fun x => x * k) k x := by
-        simpa using (hasDerivAt_id x).mul_const k
-      refine (((((hasDerivAt_id x).const_sub Λ).mul h1.sin).div_const k).sub
-        (h1.cos.div_const (k ^ 2))).congr_deriv ?_
-      simp only [id]
-      field_simp
-      ring
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x)
-      (Continuous.intervalIntegrable (by fun_prop) _ _)]
-    rw [sub_self, zero_mul, zero_div, zero_mul, Real.sin_zero, Real.cos_zero, mul_zero,
-      zero_div]
-    ring
-  have hneg : ∫ x in (-Λ)..0, F x = ∫ x in (0 : ℝ)..Λ, F (-x) := by
-    rw [intervalIntegral.integral_comp_neg, neg_zero]
-  have hF' : Continuous fun x => F (-x) := hFc.comp continuous_neg
-  rw [← intervalIntegral.integral_add_adjacent_intervals (b := 0)
-      (hFc.intervalIntegrable _ _) (hFc.intervalIntegrable _ _), hneg,
-    ← intervalIntegral.integral_add (hF'.intervalIntegrable _ _) (hFc.intervalIntegrable _ _),
-    mul_div_assoc, ← hcos, ← intervalIntegral.integral_const_mul,
-    ← intervalIntegral.integral_ofReal]
-  refine intervalIntegral.integral_congr fun x hx => ?_
-  rw [uIcc_of_le hΛ] at hx
-  simp only [hF, abs_neg, abs_of_nonneg hx.1]
-  have h2 : cexp ((-(-x * k) : ℝ) * I) + cexp ((-(x * k) : ℝ) * I)
-      = 2 * ((Real.cos (x * k) : ℝ) : ℂ) := by
-    rw [ofReal_cos, two_cos]
-    congr 2
-    · push_cast
-      ring
-    · push_cast
-      ring
-  rw [← mul_add, h2]
-  push_cast
-  ring
 
 /-- The memory kernel of the band model decays as `1/t²`. -/
 theorem norm_kernelEntry_bandModel_le (hΛ : 0 ≤ Λ) (hħ : 0 < ħ) {u : ℝ} (hu : u ≠ 0) :
