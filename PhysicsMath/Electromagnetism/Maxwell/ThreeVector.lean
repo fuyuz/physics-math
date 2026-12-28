@@ -1,7 +1,9 @@
 module
 
+public import Mathlib.LinearAlgebra.CrossProduct
 public import PhysicsMath.Electromagnetism.Maxwell.Bianchi
 public import PhysicsMath.Electromagnetism.Maxwell.StationaryAction
+public import PhysicsMath.Mathematics.ProductRule
 
 /-!
 # Maxwell's equations for the electric and magnetic fields
@@ -24,6 +26,8 @@ Spatial vectors are functions `Fin 3 → ℝ`, the index `i` standing for the sp
 ## Main results
 - `electricField_eq`, `magneticField_eq_curl`: `E = -∇φ - ∂_t A` and `B = ∇ × A`
 - `IsStationary.gauss`, `IsStationary.ampere`, `gauss_magnetism`, `faraday`: the four equations
+- `spatialDiv_cross`, `poynting_of_ampere_faraday`: the divergence of `E × H` and the identity
+  behind Poynting's theorem
 - `lagrangianDensity_eq_fields`: `ℒ = (E² - B²)/2 - ρφ + j · A`
 
 ## References
@@ -35,6 +39,7 @@ Spatial vectors are functions `Fin 3 → ℝ`, the index `i` standing for the sp
 
 open PhysicsMath.Mathematics PhysicsMath.SpaceTime.Minkowski
 open scoped ContDiff
+open Matrix
 
 namespace PhysicsMath.Electromagnetism.Maxwell
 
@@ -65,6 +70,71 @@ noncomputable def spatialCurl (V : FourVector → Fin 3 → ℝ) (x : FourVector
     partialDeriv 1 (fun y => V y 1) x - partialDeriv 2 (fun y => V y 0) x]
 
 variable {A : Potential} {J : Current}
+
+/-! ### Energy -/
+
+/-- `∇ · (E × H) = H · (∇ × E) - E · (∇ × H)`. -/
+theorem spatialDiv_cross {E H : FourVector → Fin 3 → ℝ} {x : FourVector}
+    (hE : DifferentiableAt ℝ E x) (hH : DifferentiableAt ℝ H x) :
+    spatialDiv (fun y => E y ⨯₃ H y) x = H x ⬝ᵥ spatialCurl E x - E x ⬝ᵥ spatialCurl H x := by
+  have hE' := differentiableAt_pi.1 hE
+  have hH' := differentiableAt_pi.1 hH
+  have key : ∀ (μ : Fin 4) (a b c d : Fin 3),
+      partialDeriv μ (fun y => E y a * H y b - E y c * H y d) x
+        = partialDeriv μ (fun y => E y a) x * H x b + E x a * partialDeriv μ (fun y => H y b) x
+          - (partialDeriv μ (fun y => E y c) x * H x d
+            + E x c * partialDeriv μ (fun y => H y d) x) := by
+    intro μ a b c d
+    have h1 : DifferentiableAt ℝ (fun y => E y a * H y b) x := (hE' a).mul (hH' b)
+    have h2 : DifferentiableAt ℝ (fun y => E y c * H y d) x := (hE' c).mul (hH' d)
+    rw [partialDeriv_sub h1 h2, partialDeriv_mul (hE' a) (hH' b), partialDeriv_mul (hE' c) (hH' d)]
+  simp only [spatialDiv, Fin.sum_univ_three, cross_apply, Matrix.cons_val, key,
+    dotProduct, spatialCurl, Fin.succ_zero_eq_one, Fin.succ_one_eq_two,
+    show (2 : Fin 3).succ = (3 : Fin 4) from rfl]
+  ring
+
+/-- The identity behind **Poynting's theorem**, for fields that satisfy
+`∇ × H - ε ∂_t E = j` and `∇ × E + μ ∂_t H = 0` at a point:
+`∂_t (E·εE + H·μH)/2 + ∇ · (E × H) = -j · E`. -/
+theorem poynting_of_ampere_faraday {ε μ : ℝ} {E H j : FourVector → Fin 3 → ℝ}
+    {x : FourVector} (hE : DifferentiableAt ℝ E x)
+    (hH : DifferentiableAt ℝ H x)
+    (ampere : ∀ i, spatialCurl H x i - ε * partialDeriv 0 (fun y => E y i) x = j x i)
+    (faraday : ∀ i, spatialCurl E x i + μ * partialDeriv 0 (fun y => H y i) x = 0) :
+    partialDeriv 0 (fun y => (E y ⬝ᵥ (ε • E y) + H y ⬝ᵥ (μ • H y)) / 2) x
+      + spatialDiv (fun y => E y ⨯₃ H y) x
+      = -(j x ⬝ᵥ E x) := by
+  have hE' := differentiableAt_pi.1 hE
+  have hH' := differentiableAt_pi.1 hH
+  have hu : (fun y => (E y ⬝ᵥ (ε • E y) + H y ⬝ᵥ (μ • H y)) / 2) = fun y => (1 / 2) * ∑ i : Fin 3,
+      (ε * (E y i * E y i) + μ * (H y i * H y i)) := by
+    funext y
+    simp only [dotProduct, Pi.smul_apply, smul_eq_mul, Fin.sum_univ_three]
+    ring
+  have hterm : ∀ i : Fin 3, DifferentiableAt ℝ
+      (fun y => ε * (E y i * E y i) + μ * (H y i * H y i)) x := fun i =>
+    (((hE' i).mul (hE' i)).const_mul ε).add (((hH' i).mul (hH' i)).const_mul μ)
+  have h0 : partialDeriv 0 (fun y => (E y ⬝ᵥ (ε • E y) + H y ⬝ᵥ (μ • H y)) / 2) x = ∑ i : Fin 3,
+      (ε * E x i * partialDeriv 0 (fun y => E y i) x
+        + μ * H x i * partialDeriv 0 (fun y => H y i) x) := by
+    rw [hu, partialDeriv_const_mul _ (DifferentiableAt.fun_sum fun i _ => hterm i),
+      partialDeriv_sum fun i _ => hterm i, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    have h1 : DifferentiableAt ℝ (fun y => E y i * E y i) x := (hE' i).mul (hE' i)
+    have h2 : DifferentiableAt ℝ (fun y => H y i * H y i) x := (hH' i).mul (hH' i)
+    rw [partialDeriv_add (h1.const_mul ε) (h2.const_mul μ), partialDeriv_const_mul _ h1,
+      partialDeriv_const_mul _ h2, partialDeriv_mul (hE' i) (hE' i),
+      partialDeriv_mul (hH' i) (hH' i)]
+    ring
+  have ha : ∀ i, spatialCurl H x i = j x i + ε * partialDeriv 0 (fun y => E y i) x := fun i => by
+    linear_combination ampere i
+  have hf : ∀ i, spatialCurl E x i = -(μ * partialDeriv 0 (fun y => H y i) x) := fun i => by
+    linear_combination faraday i
+  rw [h0, spatialDiv_cross hE hH]
+  simp only [dotProduct, ha, hf, Fin.sum_univ_three]
+  ring
+
+/-! ### Maxwell's equations -/
 
 /-- `E = -∇φ - ∂_t A`. -/
 theorem electricField_eq (A : Potential) (x : FourVector) (i : Fin 3) :

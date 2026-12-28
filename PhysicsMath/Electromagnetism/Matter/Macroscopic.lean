@@ -315,8 +315,8 @@ theorem differentiable_spatialAverageField (hw : Continuous w) (hws : HasCompact
 theorem integrable_weight_mul (hw : Continuous w) (hws : HasCompactSupport w)
     {f : FourVector → ℝ} (hf : Continuous f) (p : FourVector) :
     Integrable fun y => w y * f (p - spaceEmbedding y) :=
-  (hw.mul (hf.comp (continuous_const.sub spaceEmbedding.continuous))).integrable_of_hasCompactSupport
-    hws.mul_right
+  (hw.mul (hf.comp (continuous_const.sub spaceEmbedding.continuous)))
+    |>.integrable_of_hasCompactSupport hws.mul_right
 
 /-- **Averaging commutes with Maxwell's equations**: the average of a `C¹` solution solves the
 equations with the averaged sources. -/

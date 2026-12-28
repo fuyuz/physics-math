@@ -31,8 +31,8 @@ variable {ι : Type*} [Fintype ι]
 private theorem sum_neg_mul_log_add_sub {p q : ι → ℝ} (hp : IsDistribution p)
     (hq : IsDistribution q) :
     ∑ i, (-(p i * log (q i)) + (q i - p i)) = -∑ i, p i * log (q i) := by
-  rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_neg_distrib, hp.sum_eq_one, hq.sum_eq_one,
-    sub_self, add_zero]
+  rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_neg_distrib,
+    hp.sum_eq_one, hq.sum_eq_one, sub_self, add_zero]
 
 /-- **Gibbs' inequality**: `-∑ pᵢ log pᵢ ≤ -∑ pᵢ log qᵢ` for probability distributions `p` and
 `q`. All `qᵢ` must be positive: in Lean `log 0 = 0`, whereas the right side is infinite in
