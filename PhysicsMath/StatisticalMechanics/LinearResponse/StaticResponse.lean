@@ -54,7 +54,7 @@ open PhysicsMath.Mathematics
 
 section Classical
 
-variable {ι : Type*} [Fintype ι] [Nonempty ι]
+variable {ι : Type*} [Fintype ι]
 
 /-- **Static response of the canonical distribution**: with the energies `E - εA`,
 `d⟨B⟩/dε = β (⟨AB⟩ - ⟨A⟩⟨B⟩)`, at every `ε`. -/
@@ -63,6 +63,8 @@ theorem hasDerivAt_canonical_response (E A B : ι → ℝ) (β ε : ℝ) :
       (β * ((∑ i, canonical (fun j => E j - ε * A j) β i * (A i * B i))
         - (∑ i, canonical (fun j => E j - ε * A j) β i * A i)
           * ∑ i, canonical (fun j => E j - ε * A j) β i * B i)) ε := by
+  rcases isEmpty_or_nonempty ι
+  · simpa using hasDerivAt_const ε (0 : ℝ)
   set w : ℝ → ι → ℝ := fun ε i => Real.exp (-β * (E i - ε * A i)) with hw
   have hdw : ∀ i, HasDerivAt (fun ε => w ε i) (w ε i * (β * A i)) ε := fun i => by
     refine ((((hasDerivAt_id ε).mul_const (A i)).const_sub (E i)).const_mul (-β)).exp.congr_deriv ?_

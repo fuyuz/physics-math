@@ -333,16 +333,16 @@ theorem responseTransform_damped (χ : ℝ → ℂ) (η : ℝ) (z : ℂ) :
   push_cast
   linear_combination -(η : ℂ) * (t : ℂ) * Complex.I_sq
 
-/-- A bounded measurable function becomes integrable when damped. -/
+/-- A measurable function that is bounded at positive times becomes integrable when damped. -/
 theorem integrableOn_damped {χ : ℝ → ℂ} {M η : ℝ} (hη : 0 < η)
-    (hm : AEStronglyMeasurable χ (volume.restrict (Ioi 0))) (hM : ∀ t, ‖χ t‖ ≤ M) :
+    (hm : AEStronglyMeasurable χ (volume.restrict (Ioi 0))) (hM : ∀ t, 0 < t → ‖χ t‖ ≤ M) :
     IntegrableOn (fun t => χ t * Real.exp (-(η * t))) (Ioi 0) := by
   have h : IntegrableOn (fun t => M * Real.exp (-η * t)) (Ioi 0) :=
     (integrableOn_exp_mul_Ioi (neg_lt_zero.2 hη) 0).const_mul M
   refine Integrable.mono' h (hm.mul (Continuous.aestronglyMeasurable (by fun_prop)))
-    (Eventually.of_forall fun t => ?_)
+    (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht => ?_)
   rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, neg_mul]
-  exact mul_le_mul_of_nonneg_right (hM t) (Real.exp_pos _).le
+  exact mul_le_mul_of_nonneg_right (hM t ht) (Real.exp_pos _).le
 
 /-! ### The response function of a finite system -/
 
@@ -363,7 +363,7 @@ theorem kramers_kronig_responseFunction (ħ : ℝ) (H₀ : Observable H) (ρ : D
   have hi : IntegrableOn
       (fun t => (responseFunction ħ H₀ ρ B A t : ℂ) * Real.exp (-(η * t))) (Ioi 0) := by
     refine integrableOn_damped (M := 2 * ‖A‖ * ‖B‖ / |ħ|) hη
-      (Continuous.aestronglyMeasurable ?_) fun t => ?_
+      (Continuous.aestronglyMeasurable ?_) fun t _ => ?_
     · exact Complex.continuous_ofReal.comp (continuous_responseFunction ħ H₀ ρ B A)
     · rw [Complex.norm_real]
       exact abs_responseFunction_le ħ H₀ ρ B A t

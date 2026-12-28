@@ -90,10 +90,17 @@ theorem hasDerivAt_energy {ε : ℝ} {ρ : ℝ → H →L[ℂ] H}
 
 /-! ### Passivity -/
 
-/-- **The Gibbs state is passive**: for `β > 0`, no unitary transformation lowers its energy. -/
-theorem gibbs_passive [Nontrivial H] (hβ : 0 < β) (U : H ≃ₗᵢ[ℂ] H) :
+/-- **The Gibbs state is passive**: for `β ≥ 0`, no unitary transformation lowers its energy. -/
+theorem gibbs_passive [Nontrivial H] (hβ : 0 ≤ β) (U : H ≃ₗᵢ[ℂ] H) :
     (gibbsState H₀ β).expectation (H₀ : H →L[ℂ] H)
       ≤ (unitaryTransform U (gibbsState H₀ β)).expectation (H₀ : H →L[ℂ] H) := by
+  rcases hβ.eq_or_lt with rfl | hβ
+  · -- at infinite temperature the Gibbs state is a multiple of the identity
+    have h : unitaryTransform U (gibbsState H₀ 0) = gibbsState H₀ 0 := by
+      refine DensityOperator.ext (ContinuousLinearMap.ext fun v => ?_)
+      rw [unitaryTransform_apply, gibbsState_op_eq_exp]
+      simp
+    rw [h]
   set ρ := unitaryTransform U (gibbsState H₀ β) with hρ
   have h := freeEnergy_sub_freeEnergy_gibbsState H₀ β hβ.ne' ρ
   have h0 : 0 ≤ relativeEntropy ρ (gibbsState H₀ β) / β :=
@@ -104,7 +111,7 @@ theorem gibbs_passive [Nontrivial H] (hβ : 0 < β) (U : H ≃ₗᵢ[ℂ] H) :
 /-- **The work done by the force on a system that starts in the Gibbs state is not negative**, if
 the force is switched off at the end, so that the energy at time `T` is `⟨H₀⟩`. No assumption on the
 strength or the shape of the pulse is needed. -/
-theorem work_nonneg [Nontrivial H] (hβ : 0 < β) {ε : ℝ} {ρ : ℝ → H →L[ℂ] H}
+theorem work_nonneg [Nontrivial H] (hβ : 0 ≤ β) {ε : ℝ} {ρ : ℝ → H →L[ℂ] H}
     (hρ : IsVonNeumannEvolution ħ (drivenHamiltonian H₀ A f ε) ρ)
     (h0 : ρ 0 = (gibbsState H₀ β).op) (T : ℝ) :
     0 ≤ (tr (ρ T * (H₀ : H →L[ℂ] H))).re - (tr (ρ 0 * (H₀ : H →L[ℂ] H))).re := by
@@ -191,12 +198,18 @@ theorem mul_dissipativeWeight_nonneg [Nontrivial H] (hβ : 0 ≤ β) (A : Observ
 
 /-- The coefficient of `ε²` in the work, as a sum over pairs of levels:
 `∑ pₘ (Eₙ - Eₘ) |Aₙₘ f̂(ωₘₙ) / ħ|² = ∑ω ω χ''_AA(ω) |f̂(ω)|²`. -/
-theorem sum_transition_eq [Nontrivial H] (hħ : ħ ≠ 0) (A : Observable H) (f : ℝ → ℝ) (T : ℝ) :
+theorem sum_transition_eq [Nontrivial H] (A : Observable H) (f : ℝ → ℝ) (T : ℝ) :
     ∑ m, ∑ n, gibbsWeight H₀ β m * (energies H₀ n - energies H₀ m)
         * (‖elem H₀ (A : H →L[ℂ] H) n m‖
           * ‖pulseTransform f T (transitionFrequency ħ H₀ m n)‖ / ħ) ^ 2
       = ∑ ω ∈ frequencies ħ H₀, ω * ‖pulseTransform f T ω‖ ^ 2
         * (dissipativeWeight ħ H₀ β (A : H →L[ℂ] H) (A : H →L[ℂ] H) ω).re := by
+  rcases eq_or_ne ħ 0 with rfl | hħ
+  · have h0 : ∀ ω ∈ frequencies 0 H₀, ω = 0 := fun ω hω => by
+      obtain ⟨p, -, rfl⟩ := Finset.mem_image.1 hω
+      simp [transitionFrequency]
+    rw [Finset.sum_eq_zero (s := frequencies 0 H₀) fun ω hω => by rw [h0 ω hω, zero_mul, zero_mul]]
+    simp
   set a := fun m n => ‖elem H₀ (A : H →L[ℂ] H) m n‖ with ha
   set g := fun ω => ‖pulseTransform f T ω‖ with hg
   set w := transitionFrequency ħ H₀ with hw
@@ -297,7 +310,7 @@ theorem abs_work_sub_le [Nontrivial H] (hf : Continuous f) {ε : ℝ} {ρ : ℝ 
   have hint : ∀ t, ∫ s in (0 : ℝ)..t, K s * W s = W t - 1 := fun t => by
     rw [integral_eq_sub_of_hasDerivAt (fun s _ => hWK s)
       ((by fun_prop : Continuous fun s => K s * W s).intervalIntegrable _ _), hW,
-      interactionPropagator_zero hVc]
+      interactionPropagator_zero]
   have hfc : Continuous fun s => |f s| := hf.abs
   -- `‖W t - 1‖ ≤ |ε| ‖A‖ F t / ħ`
   have hW1 : ∀ t, 0 ≤ t → ‖W t - 1‖ ≤ |ε| * ‖a‖ / ħ * F t := fun t ht => by
@@ -469,7 +482,7 @@ theorem abs_work_sub_le [Nontrivial H] (hf : Continuous f) {ε : ℝ} {ρ : ℝ 
   have hW2 : ε ^ 2 * ∑ ω ∈ frequencies ħ H₀, ω * ‖pulseTransform f T ω‖ ^ 2
         * (dissipativeWeight ħ H₀ β a a ω).re
       = ∑ m, ∑ n, gibbsWeight H₀ β m * (energies H₀ n - energies H₀ m) * ‖z n m‖ ^ 2 := by
-    rw [ha, ← sum_transition_eq hħ.ne' A f T, Finset.mul_sum]
+    rw [ha, ← sum_transition_eq A f T, Finset.mul_sum]
     refine Finset.sum_congr rfl fun m _ => ?_
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun n _ => ?_
