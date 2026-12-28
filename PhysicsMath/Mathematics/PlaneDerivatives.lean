@@ -1,0 +1,96 @@
+module
+
+public import Mathlib.Analysis.Calculus.ContDiff.Comp
+public import Mathlib.Analysis.Calculus.Deriv.Comp
+public import Mathlib.Analysis.Calculus.Deriv.Prod
+public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+
+/-!
+# Partial derivatives of a function of two real variables, and periodic integration by parts
+
+Pure analysis; no physical assumption is used.
+
+## Main results
+- `hasDerivAt_fstDeriv`, `hasDerivAt_sndDeriv`, `fstDeriv_sndDeriv_comm`
+- `iteratedDeriv_slice`
+- `integral_mul_deriv_deriv_periodic`: `∫ f g'' = ∫ f'' g` over a period
+-/
+
+@[expose] public section
+
+open MeasureTheory
+
+namespace PhysicsMath.Mathematics
+
+/-- The partial derivative with respect to the first variable. -/
+noncomputable def fstDeriv (f : ℝ × ℝ → ℝ) (p : ℝ × ℝ) : ℝ := fderiv ℝ f p (1, 0)
+
+/-- The partial derivative with respect to the second variable. -/
+noncomputable def sndDeriv (f : ℝ × ℝ → ℝ) (p : ℝ × ℝ) : ℝ := fderiv ℝ f p (0, 1)
+
+variable {f : ℝ × ℝ → ℝ} {n : ℕ}
+
+theorem contDiff_fstDeriv (hf : ContDiff ℝ (n + 1) f) : ContDiff ℝ n (fstDeriv f) :=
+  (hf.fderiv_right le_rfl).clm_apply contDiff_const
+
+theorem contDiff_sndDeriv (hf : ContDiff ℝ (n + 1) f) : ContDiff ℝ n (sndDeriv f) :=
+  (hf.fderiv_right le_rfl).clm_apply contDiff_const
+
+theorem hasDerivAt_fstDeriv {p : ℝ × ℝ} (hf : DifferentiableAt ℝ f p) :
+    HasDerivAt (fun s => f (s, p.2)) (fstDeriv f p) p.1 :=
+  hf.hasFDerivAt.comp_hasDerivAt (f := fun s => (s, p.2)) p.1
+    ((hasDerivAt_id p.1).prodMk (hasDerivAt_const p.1 p.2))
+
+theorem hasDerivAt_sndDeriv {p : ℝ × ℝ} (hf : DifferentiableAt ℝ f p) :
+    HasDerivAt (fun y => f (p.1, y)) (sndDeriv f p) p.2 :=
+  hf.hasFDerivAt.comp_hasDerivAt (f := fun y => (p.1, y)) p.2
+    ((hasDerivAt_const p.2 p.1).prodMk (hasDerivAt_id p.2))
+
+/-- Partial derivatives commute. -/
+theorem fstDeriv_sndDeriv_comm (hf : ContDiff ℝ 2 f) :
+    fstDeriv (sndDeriv f) = sndDeriv (fstDeriv f) := by
+  funext p
+  have hd : DifferentiableAt ℝ (fderiv ℝ f) p :=
+    ((hf.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero) p
+  have h : ∀ v w : ℝ × ℝ, fderiv ℝ (fun q => fderiv ℝ f q v) p w
+      = fderiv ℝ (fderiv ℝ f) p w v := fun v w => by
+    rw [fderiv_clm_apply hd (differentiableAt_const _)]
+    simp
+  change fderiv ℝ (fun q => fderiv ℝ f q (0, 1)) p (1, 0)
+    = fderiv ℝ (fun q => fderiv ℝ f q (1, 0)) p (0, 1)
+  rw [h, h]
+  exact (hf.contDiffAt.isSymmSndFDerivAt (by simp)).eq _ _
+
+/-- The derivatives of a slice are the partial derivatives. -/
+theorem iteratedDeriv_slice (hf : ContDiff ℝ n f) (t : ℝ) :
+    iteratedDeriv n (fun y => f (t, y)) = fun y => sndDeriv^[n] f (t, y) := by
+  induction n generalizing f with
+  | zero => simp
+  | succ n ih =>
+    have h1 : deriv (fun y => f (t, y)) = fun y => sndDeriv f (t, y) := funext fun y =>
+      (hasDerivAt_sndDeriv (p := (t, y)) (hf.differentiable (by simp) _)).deriv
+    rw [iteratedDeriv_succ', h1, ih (contDiff_sndDeriv hf)]
+    simp only [Function.iterate_succ_apply]
+
+/-- **Integration by parts twice over a period**: `∫ f g'' = ∫ f'' g`. -/
+theorem integral_mul_deriv_deriv_periodic {f f' f'' g g' g'' : ℝ → ℝ} {L : ℝ}
+    (hf : ∀ x, HasDerivAt f (f' x) x) (hf' : ∀ x, HasDerivAt f' (f'' x) x)
+    (hg : ∀ x, HasDerivAt g (g' x) x) (hg' : ∀ x, HasDerivAt g' (g'' x) x)
+    (hfc : Continuous f'') (hgc : Continuous g'')
+    (hpf : f L = f 0) (hpf' : f' L = f' 0) (hpg : g L = g 0) (hpg' : g' L = g' 0) :
+    ∫ x in (0 : ℝ)..L, f x * g'' x = ∫ x in (0 : ℝ)..L, f'' x * g x := by
+  have c : ∀ {h h' : ℝ → ℝ}, (∀ x, HasDerivAt h (h' x) x) → Continuous h := fun hh =>
+    continuous_iff_continuousAt.mpr fun x => (hh x).continuousAt
+  have h1 := intervalIntegral.integral_mul_deriv_eq_deriv_mul (a := 0) (b := L)
+    (fun x _ => hf x) (fun x _ => hg' x) ((c hf').intervalIntegrable _ _)
+    (hgc.intervalIntegrable _ _)
+  have h2 := intervalIntegral.integral_mul_deriv_eq_deriv_mul (a := 0) (b := L)
+    (fun x _ => hf' x) (fun x _ => hg x) (hfc.intervalIntegrable _ _)
+    ((c hg').intervalIntegrable _ _)
+  rw [hpf, hpg', sub_self, zero_sub] at h1
+  rw [hpf', hpg, sub_self, zero_sub] at h2
+  rw [h1, h2, neg_neg]
+
+end PhysicsMath.Mathematics

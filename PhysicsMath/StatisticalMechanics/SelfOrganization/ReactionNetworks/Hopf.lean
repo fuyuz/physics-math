@@ -10,9 +10,7 @@ system, chosen because it can be solved: for `μ ≤ 0` every solution comes to 
 every solution that does not start at rest approaches the periodic solution of amplitude `√μ`.
 
 No physical assumption is made. That a particular reaction network or fluid reduces to this equation
-near the onset of oscillations (centre manifold and normal form) is not proven. Its relation to
-`ComplexBalance.lean`: a network with a positive complex balanced state cannot behave like this for
-`μ > 0` in its concentrations.
+near the onset of oscillations (centre manifold and normal form) is not proven.
 
 ## Main definitions
 - `IsHopfSolution μ ω z`

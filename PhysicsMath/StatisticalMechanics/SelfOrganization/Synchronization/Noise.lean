@@ -201,13 +201,6 @@ theorem sineSquareMean_zero : sineSquareMean 0 = 1 / 2 := by
   simp only [sineSquareMean, zero_mul, exp_zero, mul_one, h1, h2]
   field_simp
 
-private theorem vonMisesNorm_eq (κ : ℝ) :
-    ∫ θ in -π..π, sin θ ^ 2 * exp (κ * cos θ) ≤ vonMisesNorm κ :=
-  intervalIntegral.integral_mono_on (by linarith [pi_pos])
-    (Continuous.intervalIntegrable (by fun_prop) _ _)
-    (Continuous.intervalIntegrable (by fun_prop) _ _) fun θ _ =>
-    mul_le_of_le_one_left (exp_pos _).le (sin_sq_le_one θ)
-
 /-- For `κ > 0` one has `q(κ) ≤ 1/κ`, since the mean of `cos θ` is at most `1`. -/
 theorem sineSquareMean_le_inv (hκ : 0 < κ) : sineSquareMean κ ≤ 1 / κ := by
   have h : ∫ θ in -π..π, cos θ * vonMisesDensity κ θ ≤ ∫ θ in -π..π, vonMisesDensity κ θ := by
