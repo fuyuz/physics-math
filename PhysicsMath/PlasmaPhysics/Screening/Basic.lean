@@ -272,7 +272,8 @@ theorem exists_eq_debyePotential_of_isRadial {φ : Space → ℝ} (hlam : 0 < la
     rw [h, radius_zero] at this
     exact hr.ne this
   have huC : ContDiffOn ℝ 2 u (Ioi 0) :=
-    hφ.comp (contDiff_single (𝕜 := ℝ) (F' := fun _ : Fin 3 => ℝ) 2 0).contDiffOn fun r hr => hsingle r hr
+    hφ.comp (contDiff_single (𝕜 := ℝ) (F' := fun _ : Fin 3 => ℝ) 2 0).contDiffOn
+      fun r hr => hsingle r hr
   have hu1 : ∀ r ∈ Ioi (0 : ℝ), HasDerivAt u (deriv u r) r := fun r hr =>
     ((huC.differentiableOn two_ne_zero).differentiableAt (isOpen_Ioi.mem_nhds hr)).hasDerivAt
   have hu2 : ∀ r ∈ Ioi (0 : ℝ), HasDerivAt (deriv u) (deriv (deriv u) r) r := fun r hr =>
@@ -312,8 +313,7 @@ theorem exists_eq_debyePotential_of_isRadial {φ : Space → ℝ} (hlam : 0 < la
       rw [dist_zero_right, Pi.norm_single, Real.norm_of_nonneg hr, id]
     refine (hlim.comp h1).congr' ?_
     filter_upwards [eventually_gt_atTop 0] with r hr
-    rw [mul_div_cancel_left₀ _ hr.ne']
-    rfl
+    rw [mul_div_cancel_left₀ _ hr.ne', Function.comp_apply]
   obtain ⟨A, hA⟩ := eq_mul_exp_of_deriv_deriv (one_div_pos.2 hlam) hw hw' hulim
   refine ⟨4 * π * A, fun x hx => ?_⟩
   have hr := radius_pos hx

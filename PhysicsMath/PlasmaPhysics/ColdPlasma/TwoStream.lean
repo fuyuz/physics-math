@@ -323,7 +323,6 @@ theorem growthRate_le {a : ℝ} (hp : 0 ≤ ωp) (h : twoStreamPolynomial ωp a 
   · exact hi.trans (div_nonneg hp (Real.sqrt_nonneg _))
   have hp0 : 0 < ωp := by
     refine hp.lt_of_ne fun h0 => ?_
-    have := (exists_growing_root_iff (ωp := ωp) (a := a))
     rw [eq_I_mul_im (re_eq_zero_of_twoStreamPolynomial h hi), twoStreamPolynomial_I_mul,
       ofReal_eq_zero, ← h0] at h
     have hg : 0 < (ω.im ^ 2) ^ 2 := pow_pos (pow_pos hi 2) 2

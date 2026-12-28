@@ -120,7 +120,9 @@ theorem volterra_linearKernel_iff (hG : Continuous G) (hH : Continuous H) :
     fun t => ((hK t).sub (hI t)).const_mul _
   have hD0 : S 0 - ω * Y 0 = 0 := by simp [hSdef, hYdef]
   have hE0 : (ω : ℂ) * (K 0 - I 0) = 0 := by simp [hK0, hIdef]
-  change (∀ t, G t = H t - (ω : ℂ) ^ 2 * Y t) ↔ ∀ t, G t = H t - ω * S t
+  have eY : ∀ t, ∫ s in (0)..t, ((t - s : ℝ) : ℂ) * G s = Y t := fun t => by rw [hYdef]
+  have eS : ∀ t, ∫ s in (0)..t, (Real.sin (ω * (t - s)) : ℂ) * H s = S t := fun t => by rw [hSdef]
+  simp only [eY, eS]
   constructor
   · intro h t
     have h0 := eq_zero_of_oscillator (c := ω ^ 2) hD (fun s => (hE s).congr_deriv (by

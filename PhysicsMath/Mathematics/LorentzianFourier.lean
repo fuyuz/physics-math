@@ -141,7 +141,7 @@ theorem integral_exp_mul_lorentzian (hw : 0 < w) (u : ℝ) :
         = fun ξ : ℝ => (2 * π : ℂ)
           * (cexp (-(I * u * (2 * π * ξ : ℝ))) * lorentzian w (2 * π * ξ)) := by
       funext ξ
-      rw [show inner ℝ ξ (-u) = -u * ξ from rfl, smul_eq_mul,
+      rw [RCLike.inner_apply, conj_trivial, smul_eq_mul,
         show (↑(2 * π * (-u * ξ)) : ℂ) * I = -(I * u * (2 * π * ξ : ℝ)) by push_cast; ring]
       push_cast
       ring

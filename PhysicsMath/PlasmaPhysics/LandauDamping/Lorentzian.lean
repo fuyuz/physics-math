@@ -11,8 +11,8 @@ public import PhysicsMath.PlasmaPhysics.LandauDamping.Volterra
 For `f₀(v) = (v₀/π)/(v² + v₀²)` the linearized Vlasov equation is solved exactly. With
 `A = |k| v₀` and `H(t) = e^{A|t|} S(t)`,
 `N(t) = e^{-A|t|} (H(t) - ω_p ∫₀ᵗ sin(ω_p (t - s)) H(s) ds)`.
-If the density `S` of free streaming decays faster than `e^{-A t}`, then the density `N`, and with it
-the field `E = i e n₀ N/k`, is **damped** like `e^{-A t}`, without any collisions.
+If the density `S` of free streaming decays faster than `e^{-A t}`, then the density `N`, and
+with it the field `E = i e n₀ N/k`, is **damped** like `e^{-A t}`, without any collisions.
 
 ## Physical assumptions
 - `SolvesLinearVlasov` (`Basic.lean`) with the Lorentzian velocity distribution `f₀`, which
