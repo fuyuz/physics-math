@@ -30,6 +30,8 @@ open scoped ContDiff InnerProductSpace
 
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 
+open Mathematics
+
 open Kepler
 
 /-- Six particles of unit mass on the coordinate axes, at the distances `3`, `2` and `1` from the
@@ -37,7 +39,7 @@ origin. -/
 noncomputable def sixParticles : Body (Fin 3 × Bool) where
   mass _ := 1
   mass_pos _ := one_pos
-  pos p := (if p.2 then 1 else -1 : ℝ) • (![3, 2, 1] p.1 : ℝ) • unit p.1
+  pos p := (if p.2 then 1 else -1 : ℝ) • (![3, 2, 1] p.1 : ℝ) • unitVec p.1
 
 /-- The origin is the centre of mass. -/
 theorem isCentered_sixParticles : sixParticles.IsCentered := by
@@ -50,7 +52,7 @@ theorem hasPrincipalMoments_sixParticles :
   intro k
   rw [Body.inertia_apply]
   change ∑ p : Fin 3 × Bool, (1 : ℝ) • cross (sixParticles.pos p)
-    (cross (unit k) (sixParticles.pos p)) = _
+    (cross (unitVec k) (sixParticles.pos p)) = _
   simp only [one_smul, sixParticles, Fintype.sum_prod_type, Fin.sum_univ_three, Fintype.sum_bool]
   ext i
   fin_cases k <;> fin_cases i <;>
@@ -79,14 +81,14 @@ the axis of the largest moment of inertia while the centre of mass moves uniform
 theorem isStationaryRigidOn_sixParticles (v : Space) (w : ℝ) :
     IsStationaryRigidOn sixParticles
       (particleLagrangian sixParticles (fun _ => 0) univ isOpen_univ contDiffOn_const) univ
-      (fun t => t • v) (fun t => axisRotation (unit 2) (w * t)) := by
-  have hn : ‖unit 2‖ = 1 := by simp
-  have hrot : ∀ t : ℝ, IsRotation (axisRotation (unit 2) (w * t)) := fun t =>
+      (fun t => t • v) (fun t => axisRotation (unitVec 2) (w * t)) := by
+  have hn : ‖unitVec 2‖ = 1 := by simp
+  have hrot : ∀ t : ℝ, IsRotation (axisRotation (unitVec 2) (w * t)) := fun t =>
     isRotation_axisRotation hn _
-  have hR : ContDiff ℝ 2 fun t => axisRotation (unit 2) (w * t) :=
-    (contDiff_axisRotation (unit 2)).comp (contDiff_const.mul contDiff_id)
-  have hΩ : ∀ t, bodyAngularVelocity (fun t => axisRotation (unit 2) (w * t)) t
-      = w • unit 2 := by
+  have hR : ContDiff ℝ 2 fun t => axisRotation (unitVec 2) (w * t) :=
+    (contDiff_axisRotation (unitVec 2)).comp (contDiff_const.mul contDiff_id)
+  have hΩ : ∀ t, bodyAngularVelocity (fun t => axisRotation (unitVec 2) (w * t)) t
+      = w • unitVec 2 := by
     intro t
     refine (bodyAngularVelocity_unique isOpen_univ (fun r _ => hrot r) (mem_univ t)
       ((hR.differentiable two_ne_zero) t) fun p => ?_).symm
@@ -97,7 +99,7 @@ theorem isStationaryRigidOn_sixParticles (v : Space) (w : ℝ) :
       fun t _ => hrot t, fun _ _ => mem_univ _, fun t _ => ?_⟩
   have hF : ∀ (x : Fin 3 × Bool → Space) i, particleForce (fun _ => 0) x i = 0 := fun x i => by
     simp [particleForce]
-  have hN : ∀ x, torque sixParticles (fun t => axisRotation (unit 2) (w * t))
+  have hN : ∀ x, torque sixParticles (fun t => axisRotation (unitVec 2) (w * t))
       (particleForce (fun _ => 0) x) t = 0 := fun x =>
     Finset.sum_eq_zero fun i _ => by rw [hF, cross_zero_right]
   have hc : deriv (fun t : ℝ => t • v) = fun _ => v := funext fun r => by
@@ -112,8 +114,8 @@ theorem isStationaryRigidOn_sixParticles (v : Space) (w : ℝ) :
 /-- **The tennis racket effect** for the six particles: the rotation about the middle axis is
 unstable. -/
 theorem unstable_sixParticles {w δ : ℝ} (hw : w ≠ 0) (hδ : 0 < δ) :
-    ∃ Ω : ℝ → Space, IsFreeRotation sixParticles.inertia univ Ω ∧ ‖Ω 0 - w • unit 1‖ < δ
-      ∧ ∃ t, 0 < t ∧ ‖Ω t - (-w) • unit 1‖ < δ :=
+    ∃ Ω : ℝ → Space, IsFreeRotation sixParticles.inertia univ Ω ∧ ‖Ω 0 - w • unitVec 1‖ < δ
+      ∧ ∃ t, 0 < t ∧ ‖Ω t - (-w) • unitVec 1‖ < δ :=
   unstable_middle_axis hasPrincipalMoments_sixParticles (by simp) (by simp; norm_num)
     (by simp; norm_num) hw hδ
 

@@ -39,6 +39,8 @@ open scoped Topology
 
 namespace PhysicsMath.StatisticalMechanics.IdealGases
 
+open Mathematics
+
 variable {N : ℕ} {M h β T V : ℝ} {Λ : Set (Fin 3 → ℝ)}
 
 /-- `log Z` of the gas of `N` particles in the volume `V` at temperature `T`. -/
@@ -175,7 +177,7 @@ theorem classicalGas_heatCapacity_sub (hN : N ≠ 0) (hM : 0 < M) (hh : 0 < h) {
         (fun y => gasPressure N M h y.1 y.2) x
       - heatCapacity Prod.fst (fun y => gasEntropy N M h y.1 y.2) Prod.snd x = N := by
   have hTV : jacobian Prod.fst Prod.snd x = 1 := by
-    simp [jacobian, partialFst, partialSnd, fderiv_fst, fderiv_snd]
+    simp [jacobian, fstDeriv, sndDeriv, fderiv_fst, fderiv_snd]
   have h := (isFundamentalRelation_classicalGas N hM hh).heatCapacity_sub_idealGas
     (classicalGas_equationOfState N hM hh) hx (by rw [hTV]; exact one_ne_zero)
     (by simpa using hN) (ne_of_gt hx.1)

@@ -123,81 +123,14 @@ theorem elasticOperator_cubic_isotropic (κ : ℝ) {f : (Fin 3 → ℝ) → Fin 
   simp only [elasticTensor_cubic, sub_self, zero_mul, add_zero, delta, Fin.sum_univ_three]
   fin_cases i <;> simp [comm _ _ 0, comm 2 _ 1] <;> ring
 
-/-- A periodic `C⁴` solution of the Navier–Cauchy equation with `lam = mu = κ` and without body
-force is a solution of the continuum equation of the cubic lattice with `κ₁ = κ₂ = κ`. -/
-theorem isContinuumSolution_of_solvesNavierCauchy {ρ κ : ℝ} {u : VectorField}
-    (h : SolvesNavierCauchy ρ κ κ 0 u) (hu : ContDiff ℝ 4 u)
-    (hp : ∀ t, IsPeriodic fun y => u (event t y)) :
-    IsContinuumSolution (cubicSprings κ κ) ρ fun t y => u (event t y) := by
-  have hev : ContDiff ℝ 4 fun p : ℝ × (Fin 3 → ℝ) => event p.1 p.2 := by
-    refine contDiff_pi.2 fun μ => ?_
-    refine Fin.cases ?_ (fun j => ?_) μ
-    · exact contDiff_fst
-    · exact (contDiff_pi.1 (contDiff_id (E := Fin 3 → ℝ)) j).comp contDiff_snd
-  have hslice : ContDiff ℝ 4 fun p : ℝ × (Fin 3 → ℝ) => u (event p.1 p.2) := hu.comp hev
-  refine ⟨hslice, hp, fun t x i => ?_⟩
-  have hui : ContDiff ℝ 2 fun p => u p i := (contDiff_pi.1 hu i).of_le (by norm_num)
-  have huk : ∀ k, ContDiff ℝ 2 fun p => u p k := fun k =>
-    (contDiff_pi.1 hu k).of_le (by norm_num)
+/-- At each time the force per volume of the isotropic cubic lattice on a field on spacetime is
+`∇·σ`, the force of the stress of Hooke's law with `lam = mu = κ`. -/
+theorem elasticOperator_cubic_eq_tensorDivergence (κ : ℝ) {u : VectorField} (hu : ContDiff ℝ 2 u)
+    (t : ℝ) (x : Fin 3 → ℝ) (i : Fin 3) :
+    (cubicSprings κ κ).elasticOperator (fun y => u (event t y)) x i
+      = tensorDivergence (stress κ κ u) (event t x) i := by
   have hf : ContDiff ℝ 2 fun y => u (event t y) :=
-    (hslice.comp (contDiff_const.prodMk contDiff_id)).of_le (by norm_num)
-  have hd1 : ∀ (k : Fin 3) (μ : Fin 4),
-      Differentiable ℝ (partialDeriv μ fun p => u p k) := fun k μ =>
-    (contDiff_partialDeriv (n := 1) (huk k)).differentiable one_ne_zero
-  -- time derivatives
-  have htime : iteratedDeriv 2 (fun s => u (event s x) i) t
-      = partialDeriv 0 (partialDeriv 0 fun p => u p i) (event t x) := by
-    have h1 : deriv (fun s => u (event s x) i)
-        = fun s => partialDeriv 0 (fun p => u p i) (event s x) :=
-      funext fun s => (partialDeriv_zero_eq_slice (G := fun p => u p i) (p := event s x)
-        (hui.differentiable two_ne_zero _)).symm
-    rw [iteratedDeriv_succ, iteratedDeriv_one, h1]
-    exact (partialDeriv_zero_eq_slice (p := event t x) (hd1 i 0 _)).symm
-  -- space derivatives
-  have hspace : ∀ (k : Fin 3) (j : Fin 3) (y : Fin 3 → ℝ),
-      partialDeriv j (fun z => u (event t z) k) y
-        = partialDeriv j.succ (fun p => u p k) (event t y) := fun k j y =>
-    (partialDeriv_succ_eq_slice (G := fun p => u p k) (p := event t y)
-      ((huk k).differentiable two_ne_zero _) j).symm
-  have hspace2 : ∀ (k : Fin 3) (μ : Fin 4) (j : Fin 3),
-      partialDeriv j (fun z => partialDeriv μ (fun p => u p k) (event t z)) x
-        = partialDeriv j.succ (partialDeriv μ fun p => u p k) (event t x) := fun k μ j =>
-    (partialDeriv_succ_eq_slice (p := event t x) (hd1 k μ _) j).symm
-  have hdiv : partialDeriv i (fun y => ∑ k, partialDeriv k (fun z => u (event t z) k) y) x
-      = partialDeriv i.succ (spatialDiv u) (event t x) := by
-    have e1 : (fun y => ∑ k, partialDeriv k (fun z => u (event t z) k) y)
-        = fun y => spatialDiv u (event t y) := by
-      funext y
-      exact Finset.sum_congr rfl fun k _ => hspace k k y
-    have hdd : Differentiable ℝ (spatialDiv u) := by
-      unfold spatialDiv
-      exact Differentiable.fun_sum fun k _ => hd1 k k.succ
-    rw [e1]
-    exact (partialDeriv_succ_eq_slice (p := event t x) (hdd _) i).symm
-  have hlap : ∑ j, partialDeriv j (partialDeriv j fun y => u (event t y) i) x
-      = spatialLaplacian (fun p => u p i) (event t x) := by
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [show (partialDeriv j fun y => u (event t y) i)
-        = fun y => partialDeriv j.succ (fun p => u p i) (event t y) from
-      funext fun y => hspace i j y]
-    exact hspace2 i j.succ j
-  rw [htime, elasticOperator_cubic_isotropic κ hf, hdiv, hlap]
-  have := h.eq (event t x) i
-  simpa using this
-
-/-- The force per volume of the isotropic cubic lattice tends to `∇·σ`, the force of the stress of
-Hooke's law with `lam = mu = κ`. -/
-theorem tendsto_latticeForceDensity_cubic (κ : ℝ) {u : VectorField} (hu : ContDiff ℝ 2 u) (t : ℝ)
-    (x : Fin 3 → ℝ) (i : Fin 3) :
-    Filter.Tendsto (fun a => (cubicSprings κ κ).latticeForceDensity a (fun y => u (event t y)) x i)
-      (nhdsWithin 0 {0}ᶜ) (nhds (tensorDivergence (stress κ κ u) (event t x) i)) := by
-  have hev : ContDiff ℝ 2 fun y : Fin 3 → ℝ => event t y := by
-    refine contDiff_pi.2 fun μ => ?_
-    refine Fin.cases ?_ (fun j => ?_) μ
-    · exact contDiff_const
-    · exact contDiff_pi.1 contDiff_id j
-  have hf : ContDiff ℝ 2 fun y => u (event t y) := hu.comp hev
-  have h := (cubicSprings κ κ).tendsto_latticeForceDensity hf x i
+    hu.comp (contDiff_event.comp (contDiff_const.prodMk contDiff_id))
   have huk : ∀ k, ContDiff ℝ 2 fun p => u p k := contDiff_pi.1 hu
   have hd1 : ∀ (k : Fin 3) (μ : Fin 4),
       Differentiable ℝ (partialDeriv μ fun p => u p k) := fun k μ =>
@@ -207,28 +140,56 @@ theorem tendsto_latticeForceDensity_cubic (κ : ℝ) {u : VectorField} (hu : Con
         = partialDeriv j.succ (fun p => u p k) (event t y) := fun k j y =>
     (partialDeriv_succ_eq_slice (G := fun p => u p k) (p := event t y)
       ((huk k).differentiable two_ne_zero _) j).symm
-  have e : (cubicSprings κ κ).elasticOperator (fun y => u (event t y)) x i
-      = tensorDivergence (stress κ κ u) (event t x) i := by
-    rw [elasticOperator_cubic_isotropic κ hf, tensorDivergence_stress hu]
-    have e1 : (fun y => ∑ k, partialDeriv k (fun z => u (event t z) k) y)
-        = fun y => spatialDiv u (event t y) := by
-      funext y
-      exact Finset.sum_congr rfl fun k _ => hspace k k y
-    have hdd : Differentiable ℝ (spatialDiv u) := by
-      unfold spatialDiv
-      exact Differentiable.fun_sum fun k _ => hd1 k k.succ
-    have hdiv : partialDeriv i (fun y => spatialDiv u (event t y)) x
-        = partialDeriv i.succ (spatialDiv u) (event t x) :=
-      (partialDeriv_succ_eq_slice (p := event t x) (hdd _) i).symm
-    have hlap : ∑ j, partialDeriv j (partialDeriv j fun y => u (event t y) i) x
-        = spatialLaplacian (fun p => u p i) (event t x) := by
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [show (partialDeriv j fun y => u (event t y) i)
-          = fun y => partialDeriv j.succ (fun p => u p i) (event t y) from
-        funext fun y => hspace i j y]
-      exact (partialDeriv_succ_eq_slice (p := event t x) (hd1 i j.succ _) j).symm
-    rw [e1, hdiv, hlap]
-  rwa [e] at h
+  have e1 : (fun y => ∑ k, partialDeriv k (fun z => u (event t z) k) y)
+      = fun y => spatialDiv u (event t y) := by
+    funext y
+    exact Finset.sum_congr rfl fun k _ => hspace k k y
+  have hdd : Differentiable ℝ (spatialDiv u) := by
+    unfold spatialDiv
+    exact Differentiable.fun_sum fun k _ => hd1 k k.succ
+  have hdiv : partialDeriv i (fun y => spatialDiv u (event t y)) x
+      = partialDeriv i.succ (spatialDiv u) (event t x) :=
+    (partialDeriv_succ_eq_slice (p := event t x) (hdd _) i).symm
+  have hlap : ∑ j, partialDeriv j (partialDeriv j fun y => u (event t y) i) x
+      = spatialLaplacian (fun p => u p i) (event t x) := by
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [show (partialDeriv j fun y => u (event t y) i)
+        = fun y => partialDeriv j.succ (fun p => u p i) (event t y) from
+      funext fun y => hspace i j y]
+    exact (partialDeriv_succ_eq_slice (p := event t x) (hd1 i j.succ _) j).symm
+  rw [elasticOperator_cubic_isotropic κ hf, tensorDivergence_stress hu, e1, hdiv, hlap]
+
+/-- A periodic `C⁴` solution of the Navier–Cauchy equation with `lam = mu = κ` and without body
+force is a solution of the continuum equation of the cubic lattice with `κ₁ = κ₂ = κ`. -/
+theorem isContinuumSolution_of_solvesNavierCauchy {ρ κ : ℝ} {u : VectorField}
+    (h : SolvesNavierCauchy ρ κ κ 0 u) (hu : ContDiff ℝ 4 u)
+    (hp : ∀ t, IsPeriodic fun y => u (event t y)) :
+    IsContinuumSolution (cubicSprings κ κ) ρ fun t y => u (event t y) := by
+  refine ⟨hu.comp contDiff_event, hp, fun t x i => ?_⟩
+  have hu2 : ContDiff ℝ 2 u := hu.of_le (by norm_num)
+  have hui : ContDiff ℝ 2 fun p => u p i := contDiff_pi.1 hu2 i
+  have hd1 : Differentiable ℝ (partialDeriv 0 fun p => u p i) :=
+    (contDiff_partialDeriv (n := 1) hui).differentiable one_ne_zero
+  have htime : iteratedDeriv 2 (fun s => u (event s x) i) t
+      = partialDeriv 0 (partialDeriv 0 fun p => u p i) (event t x) := by
+    have h1 : deriv (fun s => u (event s x) i)
+        = fun s => partialDeriv 0 (fun p => u p i) (event s x) :=
+      funext fun s => (partialDeriv_zero_eq_slice (G := fun p => u p i) (p := event s x)
+        (hui.differentiable two_ne_zero _)).symm
+    rw [iteratedDeriv_succ, iteratedDeriv_one, h1]
+    exact (partialDeriv_zero_eq_slice (p := event t x) (hd1 _)).symm
+  rw [htime, elasticOperator_cubic_eq_tensorDivergence κ hu2, tensorDivergence_stress hu2]
+  simpa using h.eq (event t x) i
+
+/-- The force per volume of the isotropic cubic lattice tends to `∇·σ`, the force of the stress of
+Hooke's law with `lam = mu = κ`. -/
+theorem tendsto_latticeForceDensity_cubic (κ : ℝ) {u : VectorField} (hu : ContDiff ℝ 2 u) (t : ℝ)
+    (x : Fin 3 → ℝ) (i : Fin 3) :
+    Filter.Tendsto (fun a => (cubicSprings κ κ).latticeForceDensity a (fun y => u (event t y)) x i)
+      (nhdsWithin 0 {0}ᶜ) (nhds (tensorDivergence (stress κ κ u) (event t x) i)) := by
+  rw [← elasticOperator_cubic_eq_tensorDivergence κ hu]
+  exact (cubicSprings κ κ).tendsto_latticeForceDensity
+    (hu.comp (contDiff_event.comp (contDiff_const.prodMk contDiff_id))) x i
 
 /-- **The cubic lattice converges to the isotropic elastic body** with second order in the spacing:
 for a periodic `C⁴` solution `u` of the Navier–Cauchy equation with `lam = mu = κ` there is a

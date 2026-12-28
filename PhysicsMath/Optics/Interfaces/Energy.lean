@@ -104,8 +104,8 @@ theorem normalFlux_polarizedWave (M : Medium) (k₀ k₂ : ℂ) (ω : ℝ) (A B 
   rw [normalFlux, h, add_re, re_mul_ofReal, re_mul_ofReal, conj_re]
   ring
 
-/-- `1 - |r|² = (Re b / a) |t|²` for real `a > 0`. -/
-theorem one_sub_normSq_reflectionRatio {a : ℝ} (ha : 0 < a) {b : ℂ} (hab : (a : ℂ) + b ≠ 0) :
+/-- `1 - |r|² = (Re b / a) |t|²` for real `a ≠ 0`. -/
+theorem one_sub_normSq_reflectionRatio {a : ℝ} (ha : a ≠ 0) {b : ℂ} (hab : (a : ℂ) + b ≠ 0) :
     1 - normSq (reflectionRatio a b) = b.re / a * normSq (transmissionRatio a b) := by
   have hn : normSq (a + b) ≠ 0 := by rwa [Ne, normSq_eq_zero]
   have h2 : normSq ((a : ℂ) + b) - normSq ((a : ℂ) - b) = 4 * a * b.re := by
@@ -116,7 +116,6 @@ theorem one_sub_normSq_reflectionRatio {a : ℝ} (ha : 0 < a) {b : ℂ} (hab : (
     norm_num
     ring
   rw [reflectionRatio, transmissionRatio, normSq_div, normSq_div, h3, one_sub_div hn, h2]
-  have := ha.ne'
   field_simp
 
 namespace Incidence
@@ -139,7 +138,7 @@ noncomputable def transmittanceP : ℝ :=
 
 /-- **Conservation of energy** `R + T = 1` for the `s` polarization. -/
 theorem reflectance_add_transmittance_s : g.reflectanceS + g.transmittanceS = 1 := by
-  have h := one_sub_normSq_reflectionRatio (div_pos g.p₁_pos M₁.μ_pos) (b := g.p₂ / M₂.μ)
+  have h := one_sub_normSq_reflectionRatio (div_pos g.p₁_pos M₁.μ_pos).ne' (b := g.p₂ / M₂.μ)
     (by rw [ofReal_div]; exact g.s_ne_zero)
   rw [ofReal_div, div_ofReal_re] at h
   simp only [reflectanceS, transmittanceS, rs, ts]
@@ -147,7 +146,7 @@ theorem reflectance_add_transmittance_s : g.reflectanceS + g.transmittanceS = 1 
 
 /-- **Conservation of energy** `R + T = 1` for the `p` polarization. -/
 theorem reflectance_add_transmittance_p : g.reflectanceP + g.transmittanceP = 1 := by
-  have h := one_sub_normSq_reflectionRatio (div_pos g.p₁_pos M₁.ε_pos) (b := g.p₂ / M₂.ε)
+  have h := one_sub_normSq_reflectionRatio (div_pos g.p₁_pos M₁.ε_pos).ne' (b := g.p₂ / M₂.ε)
     (by rw [ofReal_div]; exact g.p_ne_zero)
   rw [ofReal_div, div_ofReal_re] at h
   simp only [reflectanceP, transmittanceP, rp, tp]

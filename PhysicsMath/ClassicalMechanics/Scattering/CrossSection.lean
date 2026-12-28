@@ -174,7 +174,7 @@ theorem toSphere_eq_lintegral_outSphere (hn : ‖n‖ = 1) (hc : 0 < c) (hσ : �
       B.repr.symm.toHomeomorph.measurableEmbedding _).symm
   have hdir : ∀ b : Fin 2 → ℝ, outDirection n c σ (p b : Space)
       = B.repr.symm (stereoCoord c σ (b 0) (b 1)) := fun b => by
-    have hN := (stereo_denom_pos hc (b 0) (b 1)).ne'
+    have hN := (stereo_denom_pos hc.ne' (b 0) (b 1)).ne'
     rw [outDirection, hpn, ← B.sum_repr_symm, Fin.sum_univ_three, hB2, hpv]
     change _ = (2 * σ * c * b 0 / (b 0 ^ 2 + b 1 ^ 2 + c ^ 2)) • B 0
       + (2 * σ * c * b 1 / (b 0 ^ 2 + b 1 ^ 2 + c ^ 2)) • B 1
@@ -185,19 +185,19 @@ theorem toSphere_eq_lintegral_outSphere (hn : ‖n‖ = 1) (hc : 0 < c) (hσ : �
     ext b
     have h : outSphere n c σ hn hc.ne' hσ (p b)
         = j ⟨stereoCoord c σ (b 0) (b 1),
-            mem_sphere_zero_iff_norm.2 (norm_stereoCoord hc hσ _ _)⟩ :=
+            mem_sphere_zero_iff_norm.2 (norm_stereoCoord hc.ne' hσ _ _)⟩ :=
       Subtype.ext (hdir b)
     constructor
     · intro hb
       refine ⟨⟨stereoCoord c σ (b 0) (b 1), mem_sphere_zero_iff_norm.2
-        (norm_stereoCoord hc hσ _ _)⟩, ?_, rfl⟩
+        (norm_stereoCoord hc.ne' hσ _ _)⟩, ?_, rfl⟩
       change j _ ∈ A
       rwa [← h]
     · rintro ⟨w, hw, hwb⟩
       change outSphere n c σ hn hc.ne' hσ (p b) ∈ A
       rw [h]
       have : w = ⟨stereoCoord c σ (b 0) (b 1), mem_sphere_zero_iff_norm.2
-          (norm_stereoCoord hc hσ _ _)⟩ := Subtype.ext hwb
+          (norm_stereoCoord hc.ne' hσ _ _)⟩ := Subtype.ext hwb
       rwa [← this]
   rw [hrot, toSphere_eq_lintegral_stereo hc hσ (hjm hA), ← hA', ← hset,
     ← hpmp.setLIntegral_comp_preimage_emb hpemb]

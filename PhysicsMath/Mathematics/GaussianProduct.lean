@@ -6,12 +6,13 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 /-!
 # Products of centred Gaussian measures
 
-The product of `d` centred Gaussian measures has the density `∏ᵢ` of the one-dimensional densities,
+A product of finitely many Gaussian measures has the density `∏ᵢ` of the one-dimensional densities,
 and mixing two independent Gaussian vectors, `a v + c ξ`, gives again a Gaussian vector. Pure
 probability theory; no physical assumption is used.
 
 ## Main results
-- `pi_gaussianReal_eq_withDensity`
+- `pi_gaussianReal_eq_withDensity_prod`, `pi_gaussianReal_eq_withDensity`: arbitrary means and
+  variances, and centred vectors with equal variances
 - `measurePreserving_gaussian_mix`: `a v + c ξ` has variance `s` if `a² s + c² h = s`
 -/
 
@@ -22,26 +23,32 @@ open scoped NNReal ENNReal
 
 namespace PhysicsMath.Mathematics
 
-variable {d : ℕ}
+variable {κ : Type*} [Fintype κ] {v : κ → ℝ≥0} {d : ℕ}
+
+/-- The density of a product of Gaussian measures with the means `m k` and variances `v k`. -/
+theorem pi_gaussianReal_eq_withDensity_prod (m : κ → ℝ) (hv : ∀ k, v k ≠ 0) :
+    Measure.pi (fun k => gaussianReal (m k) (v k))
+      = volume.withDensity fun x => ENNReal.ofReal (∏ k, gaussianPDFReal (m k) (v k) (x k)) := by
+  refine Measure.pi_eq fun s hs => ?_
+  have hint : Integrable (fun x : κ → ℝ => ∏ k, gaussianPDFReal (m k) (v k) (x k)) :=
+    Integrable.fintype_prod fun k => integrable_gaussianPDFReal (m k) (v k)
+  have h1 : ∫ x in Set.univ.pi s, ∏ k, gaussianPDFReal (m k) (v k) (x k)
+      = ∏ k, ∫ y in s k, gaussianPDFReal (m k) (v k) y := by
+    rw [volume_pi, Measure.restrict_pi_pi]
+    exact integral_fintype_prod_eq_prod (𝕜 := ℝ) (μ := fun k => volume.restrict (s k))
+      (fun k => gaussianPDFReal (m k) (v k))
+  rw [withDensity_apply _ (MeasurableSet.univ_pi hs),
+    ← ofReal_integral_eq_lintegral_ofReal hint.integrableOn
+      (ae_of_all _ fun x => Finset.prod_nonneg fun k _ => gaussianPDFReal_nonneg _ _ _), h1,
+    ENNReal.ofReal_prod_of_nonneg fun k _ =>
+      integral_nonneg fun y => gaussianPDFReal_nonneg _ _ _]
+  exact Finset.prod_congr rfl fun k _ => (gaussianReal_apply_eq_integral (m k) (hv k) (s k)).symm
 
 /-- The density of a product of centred Gaussian measures. -/
 theorem pi_gaussianReal_eq_withDensity {v : ℝ≥0} (hv : v ≠ 0) :
     Measure.pi (fun _ : Fin d => gaussianReal 0 v)
-      = volume.withDensity fun x => ENNReal.ofReal (∏ i, gaussianPDFReal 0 v (x i)) := by
-  refine Measure.pi_eq fun s hs => ?_
-  have hint : Integrable (fun x : Fin d → ℝ => ∏ i, gaussianPDFReal 0 v (x i)) :=
-    Integrable.fintype_prod fun _ => integrable_gaussianPDFReal 0 v
-  have h1 : ∫ x in Set.univ.pi s, ∏ i, gaussianPDFReal 0 v (x i)
-      = ∏ i, ∫ y in s i, gaussianPDFReal 0 v y := by
-    rw [volume_pi, Measure.restrict_pi_pi]
-    exact integral_fintype_prod_eq_prod (𝕜 := ℝ) (μ := fun i => volume.restrict (s i))
-      (fun _ => gaussianPDFReal 0 v)
-  rw [withDensity_apply _ (MeasurableSet.univ_pi hs),
-    ← ofReal_integral_eq_lintegral_ofReal hint.integrableOn
-      (ae_of_all _ fun x => Finset.prod_nonneg fun i _ => gaussianPDFReal_nonneg _ _ _), h1,
-    ENNReal.ofReal_prod_of_nonneg fun i _ =>
-      integral_nonneg fun y => gaussianPDFReal_nonneg _ _ _]
-  exact Finset.prod_congr rfl fun i _ => (gaussianReal_apply_eq_integral 0 hv (s i)).symm
+      = volume.withDensity fun x => ENNReal.ofReal (∏ i, gaussianPDFReal 0 v (x i)) :=
+  pi_gaussianReal_eq_withDensity_prod (fun _ => 0) fun _ => hv
 
 /-- **Mixing Gaussian vectors**: if `v` and `ξ` are independent centred Gaussian vectors with
 variances `s` and `h` per component and `a² s + c² h = s`, then `a v + c ξ` has variance `s`. -/

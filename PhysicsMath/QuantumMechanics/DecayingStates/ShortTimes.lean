@@ -9,9 +9,10 @@ public import PhysicsMath.QuantumMechanics.OpenSystems.Zeno
 # No decay is exactly exponential at short times
 
 For a bounded Hamiltonian `H` every solution of the Schrödinger equation is
-`ψ(t) = e^{-itH/ħ} ψ(0)`, and the probability to find the initial state again is
-`|⟨ψ(0), ψ(t)⟩|² ≥ 1 - (‖H‖ t/ħ)²`. It starts with the slope `0`, so it is not `e^{-γt}` with
-`γ > 0` on any interval `[0, τ]`: exponential decay, as in `WeakCoupling.lean`, is a limit.
+`ψ(t) = e^{-itH/ħ} ψ(0)` (`OpenSystems.eq_propagator`), and the probability to find the initial
+state again is `|⟨ψ(0), ψ(t)⟩|² ≥ 1 - (‖H‖ t/ħ)²`. It starts with the slope `0`, so it is not
+`e^{-γt}` with `γ > 0` on any interval `[0, τ]`: exponential decay, as in `WeakCoupling.lean`,
+is a limit.
 
 The probability is the one of `OpenSystems/Zeno.lean`, `survivalProbability`, for `K = H/ħ`.
 
@@ -19,7 +20,6 @@ The probability is the one of `OpenSystems/Zeno.lean`, `survivalProbability`, fo
 The Schrödinger equation.
 
 ## Main results
-- `exists_isSchrodingerEvolution`, `eq_propagator`: existence and the form of all solutions
 - `one_sub_sq_le_norm_inner_sq`: **`1 - (‖H‖ t/ħ)² ≤ |⟨ψ(0), ψ(t)⟩|²`**
 - `norm_inner_sq_eq_survivalProbability`
 - `not_exponential_decay`
@@ -39,44 +39,6 @@ open Foundations OpenSystems
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 variable {ħ : ℝ} {Ham : Observable H} {ψ : ℝ → H}
-
-/-- **Solutions of the Schrödinger equation exist**: `e^{-itH/ħ} ψ₀`. -/
-theorem isSchrodingerEvolution_propagator (hħ : 0 < ħ) (Ham : Observable H) (ψ₀ : H) :
-    IsSchrodingerEvolution ħ Ham
-      (fun t => (propagator (ħ⁻¹ • Ham) t : H →L[ℂ] H) ψ₀) := by
-  have hd : ∀ t, HasDerivAt (fun t => (propagator (ħ⁻¹ • Ham) t : H →L[ℂ] H) ψ₀)
-      ((-Complex.I • ((ħ⁻¹ • Ham : Observable H) : H →L[ℂ] H))
-        ((propagator (ħ⁻¹ • Ham) t : H →L[ℂ] H) ψ₀)) t := fun t =>
-    ((ContinuousLinearMap.apply ℂ H ψ₀).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
-      (hasDerivAt_propagator (ħ⁻¹ • Ham) t)
-  refine ⟨hħ, fun t => (hd t).differentiableAt, fun t => ?_⟩
-  have hħ' : (ħ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hħ.ne'
-  rw [(hd t).deriv, _root_.smul_apply, selfAdjoint.val_smul, _root_.smul_apply,
-    ← Complex.coe_smul, smul_smul, smul_smul]
-  have hc : Complex.I * ħ * -Complex.I * (ħ⁻¹ : ℝ) = 1 := by
-    rw [Complex.ofReal_inv]
-    field_simp
-    rw [Complex.I_sq, neg_neg]
-  rw [hc, one_smul]
-
-theorem exists_isSchrodingerEvolution (hħ : 0 < ħ) (Ham : Observable H) (ψ₀ : H) :
-    ∃ ψ : ℝ → H, IsSchrodingerEvolution ħ Ham ψ ∧ ψ 0 = ψ₀ := by
-  refine ⟨_, isSchrodingerEvolution_propagator hħ Ham ψ₀, ?_⟩
-  rw [coe_propagator, Complex.ofReal_zero, zero_smul, NormedSpace.exp_zero, one_apply_eq_self]
-
-/-- **Every solution is `e^{-itH/ħ} ψ(0)`.** -/
-theorem eq_propagator (h : IsSchrodingerEvolution ħ Ham ψ) (t : ℝ) :
-    ψ t = (propagator (ħ⁻¹ • Ham) t : H →L[ℂ] H) (ψ 0) := by
-  have h' := isSchrodingerEvolution_propagator h.hbar_pos Ham (ψ 0)
-  have hsub : IsSchrodingerEvolution ħ Ham
-      (fun t => ψ t - (propagator (ħ⁻¹ • Ham) t : H →L[ℂ] H) (ψ 0)) := by
-    refine ⟨h.hbar_pos, h.differentiable.sub h'.differentiable, fun s => ?_⟩
-    rw [deriv_fun_sub (h.differentiable s) (h'.differentiable s), smul_sub, h.schrodinger,
-      h'.schrodinger, map_sub]
-  have h0 : (propagator (ħ⁻¹ • Ham) 0 : H →L[ℂ] H) = 1 := by
-    rw [coe_propagator, Complex.ofReal_zero, zero_smul, NormedSpace.exp_zero]
-  have := hsub.norm_eq t 0
-  rwa [h0, one_apply_eq_self, sub_self, norm_zero, norm_eq_zero, sub_eq_zero] at this
 
 /-- The state moves away from the initial one at most with the speed `‖H‖ ‖ψ‖ / ħ`. -/
 theorem norm_sub_initial_le (h : IsSchrodingerEvolution ħ Ham ψ) (t : ℝ) :

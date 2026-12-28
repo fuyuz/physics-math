@@ -37,6 +37,8 @@ open PhysicsMath.Mathematics
 
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 
+open Mathematics
+
 open Kepler Lagrangian
 
 variable {ι : Type*} [Fintype ι] {B : Body ι} {c : ℝ → Space} {R : ℝ → Space →L[ℝ] Space}
@@ -229,8 +231,8 @@ theorem isStationaryRigidOn_iff [DecidableEq ι] (hB : B.IsCentered) :
     have hR1 : ContDiffOn ℝ 1 (deriv R) s := hR.deriv_of_isOpen hs (by norm_num)
     -- translations: `d/dt (M ċ) = F`
     have htr : ∀ k : Fin 3, ∀ t ∈ s,
-        HasDerivAt (fun t => B.totalMass * ⟪unit k, deriv c t⟫_ℝ)
-          (⟪unit k, ∑ i, particleForce U (rigidPath B c R t) i⟫_ℝ) t := by
+        HasDerivAt (fun t => B.totalMass * ⟪unitVec k, deriv c t⟫_ℝ)
+          (⟪unitVec k, ∑ i, particleForce U (rigidPath B c R t) i⟫_ℝ) t := by
       intro k
       refine hasDerivAt_of_integral_eq_zero hs
         (contDiffOn_const.mul (contDiffOn_const.inner ℝ hc1))
@@ -238,31 +240,32 @@ theorem isStationaryRigidOn_iff [DecidableEq ι] (hB : B.IsCentered) :
         fun a b hab hsub φ hφ ha hb => ?_
       have hu : uIcc a b ⊆ s := by rwa [uIcc_of_le hab.le]
       have hfirst := hasDerivAt_action_rigid (B := B) (U := U) (hD := hD) (hU := hU) hs hc hR hu
-        hmem (η := fun t => φ t • unit k) (hφ.smul contDiff_const)
+        hmem (η := fun t => φ t • unitVec k) (hφ.smul contDiff_const)
         (Q := fun _ _ => ContinuousLinearMap.id ℝ Space) contDiff_const fun _ => rfl
-      have h0 := h.stationary a b hab hsub (fun t => φ t • unit k) (hφ.smul contDiff_const)
+      have h0 := h.stationary a b hab hsub (fun t => φ t • unitVec k) (hφ.smul contDiff_const)
         (by simp [ha]) (by simp [hb]) (fun _ _ => ContinuousLinearMap.id ℝ Space) contDiff_const
         (fun _ _ => ⟨fun _ _ => rfl, by simp⟩) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
       rw [h0.unique hfirst]
       refine intervalIntegral.integral_congr fun t _ => ?_
       have hφd : HasDerivAt φ (deriv φ t) t :=
         ((hφ.differentiable (by simp)) t).hasDerivAt
-      have hd : deriv (fun r => φ r • unit k) t = deriv φ t • unit k :=
-        (hφd.smul_const (unit k)).deriv
-      have hsum : ∑ i, B.mass i * ⟪deriv c t + deriv R t (B.pos i), unit k⟫_ℝ
-          = B.totalMass * ⟪unit k, deriv c t⟫_ℝ := by
+      have hd : deriv (fun r => φ r • unitVec k) t = deriv φ t • unitVec k :=
+        (hφd.smul_const (unitVec k)).deriv
+      have hsum : ∑ i, B.mass i * ⟪deriv c t + deriv R t (B.pos i), unitVec k⟫_ℝ
+          = B.totalMass * ⟪unitVec k, deriv c t⟫_ℝ := by
         conv_lhs => simp only [← real_inner_smul_left]
-        rw [← sum_inner, htrans hs hc hR t (hu ‹_›), real_inner_smul_left, real_inner_comm (unit k)]
+        rw [← sum_inner, htrans hs hc hR t (hu ‹_›), real_inner_smul_left,
+          real_inner_comm (unitVec k)]
       simp only [deriv_const, FunLike.coe_zero, Pi.zero_apply, add_zero, hd,
         real_inner_smul_right]
       rw [← hsum, inner_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun i _ => ?_
-      rw [real_inner_comm (particleForce U (rigidPath B c R t) i) (unit k)]
+      rw [real_inner_comm (particleForce U (rigidPath B c R t) i) (unitVec k)]
       ring
     -- rotations: `dL/dt = N`
     have hrot : ∀ k : Fin 3, ∀ t ∈ s,
-        HasDerivAt (fun t => ⟪unit k, spin B R t⟫_ℝ)
-          (⟪unit k, torque B R (particleForce U (rigidPath B c R t)) t⟫_ℝ) t := by
+        HasDerivAt (fun t => ⟪unitVec k, spin B R t⟫_ℝ)
+          (⟪unitVec k, torque B R (particleForce U (rigidPath B c R t)) t⟫_ℝ) t := by
       intro k
       have hRc : ContinuousOn R s := hR.continuousOn
       refine hasDerivAt_of_integral_eq_zero hs
@@ -272,13 +275,13 @@ theorem isStationaryRigidOn_iff [DecidableEq ι] (hB : B.IsCentered) :
             (hforce hc hR hs hmem i)))
         fun a b hab hsub φ hφ ha hb => ?_
       have hu : uIcc a b ⊆ s := by rwa [uIcc_of_le hab.le]
-      set Q : ℝ → ℝ → Space →L[ℝ] Space := fun ε t => axisRotation (unit k) (ε * φ t) with hQ
-      have hn : ‖unit k‖ = 1 := by simp
+      set Q : ℝ → ℝ → Space →L[ℝ] Space := fun ε t => axisRotation (unitVec k) (ε * φ t) with hQ
+      have hn : ‖unitVec k‖ = 1 := by simp
       have hQs : ContDiff ℝ ∞ (Function.uncurry Q) :=
-        (contDiff_axisRotation (unit k)).comp (contDiff_fst.mul (hφ.comp contDiff_snd))
+        (contDiff_axisRotation (unitVec k)).comp (contDiff_fst.mul (hφ.comp contDiff_snd))
       have hQ0 : ∀ t, Q 0 t = ContinuousLinearMap.id ℝ Space := fun t => by simp [hQ]
-      have hQ' : ∀ t, deriv (fun ε => Q ε t) 0 = φ t • crossL (unit k) := fun t => by
-        have h1 := (hasDerivAt_axisRotation (unit k) (0 * φ t)).scomp (0 : ℝ)
+      have hQ' : ∀ t, deriv (fun ε => Q ε t) 0 = φ t • crossL (unitVec k) := fun t => by
+        have h1 := (hasDerivAt_axisRotation (unitVec k) (0 * φ t)).scomp (0 : ℝ)
           ((hasDerivAt_id (0 : ℝ)).mul_const (φ t))
         refine h1.deriv.trans ?_
         simp
@@ -294,13 +297,13 @@ theorem isStationaryRigidOn_iff [DecidableEq ι] (hB : B.IsCentered) :
       have hφd : HasDerivAt φ (deriv φ t) t :=
         ((hφ.differentiable (by simp)) t).hasDerivAt
       have hd : ∀ i, deriv (fun r => (0 : Space) + deriv (fun ε => Q ε r) 0 (R r (B.pos i))) t
-          = deriv φ t • cross (unit k) (R t (B.pos i))
-            + φ t • cross (unit k) (deriv R t (B.pos i)) := fun i => by
+          = deriv φ t • cross (unitVec k) (R t (B.pos i))
+            + φ t • cross (unitVec k) (deriv R t (B.pos i)) := fun i => by
         have h1 : (fun r => (0 : Space) + deriv (fun ε => Q ε r) 0 (R r (B.pos i)))
-            = fun r => φ r • crossL (unit k) (R r (B.pos i)) := funext fun r => by
+            = fun r => φ r • crossL (unitVec k) (R r (B.pos i)) := funext fun r => by
           simp [hQ']
         rw [h1]
-        have h2 := hφd.smul ((crossL (unit k)).hasFDerivAt.comp_hasDerivAt t
+        have h2 := hφd.smul ((crossL (unitVec k)).hasFDerivAt.comp_hasDerivAt t
           (hasDerivAt_arm hs hR hts (B.pos i)))
         rw [add_comm] at h2
         exact h2.deriv
@@ -316,17 +319,17 @@ theorem isStationaryRigidOn_iff [DecidableEq ι] (hB : B.IsCentered) :
             (0 : Space) + deriv (fun ε => Q ε t) 0 (R t (B.pos i))⟫_ℝ
           + B.mass i * ⟪deriv c t + deriv R t (B.pos i),
             deriv (fun r => (0 : Space) + deriv (fun ε => Q ε r) 0 (R r (B.pos i))) t⟫_ℝ)
-          = φ t * (⟪unit k, cross (R t (B.pos i)) (particleForce U (rigidPath B c R t) i)⟫_ℝ
-              + ⟪unit k, B.mass i
+          = φ t * (⟪unitVec k, cross (R t (B.pos i)) (particleForce U (rigidPath B c R t) i)⟫_ℝ
+              + ⟪unitVec k, B.mass i
                 • cross (deriv R t (B.pos i)) (deriv c t + deriv R t (B.pos i))⟫_ℝ)
-            + deriv φ t * ⟪unit k, B.mass i
+            + deriv φ t * ⟪unitVec k, B.mass i
                 • cross (R t (B.pos i)) (deriv c t + deriv R t (B.pos i))⟫_ℝ := fun i => by
         rw [hd i, hQ', zero_add, FunLike.coe_smul, Pi.smul_apply, crossL_apply, inner_add_right,
           real_inner_smul_right, real_inner_smul_right, real_inner_smul_right,
           real_inner_smul_right, real_inner_smul_right,
           inner_cross_cycle (particleForce U (rigidPath B c R t) i),
-          inner_cross_cycle (deriv c t + deriv R t (B.pos i)) (unit k) (deriv R t (B.pos i)),
-          inner_cross_cycle (deriv c t + deriv R t (B.pos i)) (unit k) (R t (B.pos i))]
+          inner_cross_cycle (deriv c t + deriv R t (B.pos i)) (unitVec k) (deriv R t (B.pos i)),
+          inner_cross_cycle (deriv c t + deriv R t (B.pos i)) (unitVec k) (R t (B.pos i))]
         ring
       simp only [hterm, Finset.sum_add_distrib, ← Finset.mul_sum, ← inner_sum]
       rw [h1, h2, inner_zero_right, add_zero]
@@ -334,9 +337,9 @@ theorem isStationaryRigidOn_iff [DecidableEq ι] (hB : B.IsCentered) :
     refine ⟨hs, hc, hR, h.isRotation, hmem, fun t ht => ⟨?_, ?_⟩⟩
     · ext k
       have h1 := htr k t ht
-      have h2 : HasDerivAt (fun t => B.totalMass * ⟪unit k, deriv c t⟫_ℝ)
-          (B.totalMass * ⟪unit k, deriv (deriv c) t⟫_ℝ) t := by
-        have := ((hasDerivAt_const t (unit k)).inner ℝ
+      have h2 : HasDerivAt (fun t => B.totalMass * ⟪unitVec k, deriv c t⟫_ℝ)
+          (B.totalMass * ⟪unitVec k, deriv (deriv c) t⟫_ℝ) t := by
+        have := ((hasDerivAt_const t (unitVec k)).inner ℝ
           (differentiableAt_deriv_of_contDiffOn hs hc ht).hasDerivAt).const_mul B.totalMass
         simpa using this
       have h3 := h2.unique h1
@@ -345,7 +348,7 @@ theorem isStationaryRigidOn_iff [DecidableEq ι] (hB : B.IsCentered) :
       have h2 : ∑ i, B.mass i • cross (R t (B.pos i)) (deriv (deriv R) t (B.pos i))
           = torque B R (particleForce U (rigidPath B c R t)) t := by
         ext k
-        have h3 := ((hasDerivAt_const t (unit k)).inner ℝ h1).unique (by
+        have h3 := ((hasDerivAt_const t (unitVec k)).inner ℝ h1).unique (by
           simpa using hrot k t ht)
         simpa [EuclideanSpace.inner_single_left] using h3
       rwa [h2] at h1

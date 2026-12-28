@@ -10,6 +10,7 @@ vector and the Born rule gives probabilities at every time.
 
 ## Main results
 - `IsSchrodingerEvolution.norm_eq`: `‖ψ t‖` is the same at any two times
+- `IsSchrodingerEvolution.eq_of_apply_eq`: solutions are determined by their value at one time
 - `IsSchrodingerEvolution.state`: the state at time `t` of a solution that starts normalized
 - `IsSchrodingerEvolution.variance_eq_of_commute`: an observable commuting with `H` has a
   constant variance
@@ -32,6 +33,20 @@ theorem norm_eq (h : IsSchrodingerEvolution ħ Ham ψ) (t₁ t₂ : ℝ) : ‖ψ
   have h1 := h.inner_eq_of_commute (Commute.one_right (Ham : H →L[ℂ] H)) t₁ t₂
   rw [one_apply_eq_self, one_apply_eq_self] at h1
   rw [@norm_eq_sqrt_re_inner ℂ, @norm_eq_sqrt_re_inner ℂ, h1]
+
+/-- The difference of two solutions is a solution. -/
+theorem sub {φ : ℝ → H} (h : IsSchrodingerEvolution ħ Ham ψ)
+    (h' : IsSchrodingerEvolution ħ Ham φ) : IsSchrodingerEvolution ħ Ham (ψ - φ) := by
+  refine ⟨h.hbar_pos, h.differentiable.sub h'.differentiable, fun s => ?_⟩
+  rw [deriv_sub (h.differentiable s) (h'.differentiable s), smul_sub, h.schrodinger,
+    h'.schrodinger, Pi.sub_apply, map_sub]
+
+/-- **Uniqueness**: two solutions of the Schrödinger equation that agree at one time are equal. -/
+theorem eq_of_apply_eq {φ : ℝ → H} (h : IsSchrodingerEvolution ħ Ham ψ)
+    (h' : IsSchrodingerEvolution ħ Ham φ) {t₀ : ℝ} (h0 : ψ t₀ = φ t₀) : ψ = φ := by
+  funext t
+  have := (h.sub h').norm_eq t t₀
+  rwa [Pi.sub_apply, Pi.sub_apply, h0, sub_self, norm_zero, norm_eq_zero, sub_eq_zero] at this
 
 /-- The state at time `t` of a solution of the Schrödinger equation that is normalized at time
 `0`. -/

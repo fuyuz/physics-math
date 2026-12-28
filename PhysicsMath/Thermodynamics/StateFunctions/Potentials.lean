@@ -31,6 +31,8 @@ satisfy the fundamental relation, so one function determines all others.
 
 namespace PhysicsMath.Thermodynamics.StateFunctions
 
+open Mathematics
+
 variable {Ω : Set (ℝ × ℝ)} {T p V S U F : ℝ × ℝ → ℝ} {x : ℝ × ℝ}
 
 /-- The enthalpy `H = U + p V`. -/
@@ -68,36 +70,36 @@ theorem hasFDerivAt_gibbsEnergy (h : IsFundamentalRelation Ω T p V S U) (hx : x
 /-- In coordinates `(S, V)`: `T = ∂U/∂S` and `p = -∂U/∂V`. -/
 theorem of_coords_SV_energy (h : IsFundamentalRelation Ω T p V S U)
     (hS : Set.EqOn S Prod.fst Ω) (hV : Set.EqOn V Prod.snd Ω) (hx : x ∈ Ω) :
-    T x = partialFst U x ∧ p x = -partialSnd U x := by
-  simp [h.partialFst_energy hx, h.partialSnd_energy hx, partial_of_eqOn_fst h.isOpen hS hx,
+    T x = fstDeriv U x ∧ p x = -sndDeriv U x := by
+  simp [h.fstDeriv_energy hx, h.sndDeriv_energy hx, partial_of_eqOn_fst h.isOpen hS hx,
     partial_of_eqOn_snd h.isOpen hV hx]
 
 /-- In coordinates `(S, p)`: `T = ∂H/∂S` and `V = ∂H/∂p`. -/
 theorem of_coords_Sp_enthalpy (h : IsFundamentalRelation Ω T p V S U)
     (hS : Set.EqOn S Prod.fst Ω) (hp : Set.EqOn p Prod.snd Ω) (hx : x ∈ Ω) :
-    T x = partialFst (enthalpy U p V) x ∧ V x = partialSnd (enthalpy U p V) x := by
+    T x = fstDeriv (enthalpy U p V) x ∧ V x = sndDeriv (enthalpy U p V) x := by
   have hS' := partial_of_eqOn_fst h.isOpen hS hx
   have hp' := partial_of_eqOn_snd h.isOpen hp hx
-  simp only [partialFst, partialSnd] at hS' hp'
-  simp [partialFst, partialSnd, (h.hasFDerivAt_enthalpy hx).fderiv, hS', hp']
+  simp only [fstDeriv, sndDeriv] at hS' hp'
+  simp [fstDeriv, sndDeriv, (h.hasFDerivAt_enthalpy hx).fderiv, hS', hp']
 
 /-- In coordinates `(T, V)`: `S = -∂F/∂T` and `p = -∂F/∂V`. -/
 theorem of_coords_TV_freeEnergy (h : IsFundamentalRelation Ω T p V S U)
     (hT : Set.EqOn T Prod.fst Ω) (hV : Set.EqOn V Prod.snd Ω) (hx : x ∈ Ω) :
-    S x = -partialFst (freeEnergy U T S) x ∧ p x = -partialSnd (freeEnergy U T S) x := by
+    S x = -fstDeriv (freeEnergy U T S) x ∧ p x = -sndDeriv (freeEnergy U T S) x := by
   have hT' := partial_of_eqOn_fst h.isOpen hT hx
   have hV' := partial_of_eqOn_snd h.isOpen hV hx
-  simp only [partialFst, partialSnd] at hT' hV'
-  simp [partialFst, partialSnd, (h.hasFDerivAt_freeEnergy hx).fderiv, hT', hV']
+  simp only [fstDeriv, sndDeriv] at hT' hV'
+  simp [fstDeriv, sndDeriv, (h.hasFDerivAt_freeEnergy hx).fderiv, hT', hV']
 
 /-- In coordinates `(T, p)`: `S = -∂G/∂T` and `V = ∂G/∂p`. -/
 theorem of_coords_Tp_gibbsEnergy (h : IsFundamentalRelation Ω T p V S U)
     (hT : Set.EqOn T Prod.fst Ω) (hp : Set.EqOn p Prod.snd Ω) (hx : x ∈ Ω) :
-    S x = -partialFst (gibbsEnergy U p V T S) x ∧ V x = partialSnd (gibbsEnergy U p V T S) x := by
+    S x = -fstDeriv (gibbsEnergy U p V T S) x ∧ V x = sndDeriv (gibbsEnergy U p V T S) x := by
   have hT' := partial_of_eqOn_fst h.isOpen hT hx
   have hp' := partial_of_eqOn_snd h.isOpen hp hx
-  simp only [partialFst, partialSnd] at hT' hp'
-  simp [partialFst, partialSnd, (h.hasFDerivAt_gibbsEnergy hx).fderiv, hT', hp']
+  simp only [fstDeriv, sndDeriv] at hT' hp'
+  simp [fstDeriv, sndDeriv, (h.hasFDerivAt_gibbsEnergy hx).fderiv, hT', hp']
 
 end IsFundamentalRelation
 
@@ -105,8 +107,8 @@ end IsFundamentalRelation
 function of `(T, V)`, and define `S = -∂F/∂T`, `p = -∂F/∂V` and `U = F + T S`. Then these satisfy
 the fundamental relation. -/
 theorem isFundamentalRelation_of_freeEnergy (hΩ : IsOpen Ω) (hF : ContDiffOn ℝ 2 F Ω)
-    (hS : Set.EqOn S (fun x => -partialFst F x) Ω)
-    (hp : Set.EqOn p (fun x => -partialSnd F x) Ω)
+    (hS : Set.EqOn S (fun x => -fstDeriv F x) Ω)
+    (hp : Set.EqOn p (fun x => -sndDeriv F x) Ω)
     (hU : Set.EqOn U (fun x => F x + x.1 * S x) Ω) :
     IsFundamentalRelation Ω Prod.fst p Prod.snd S U := by
   have hdF : ContDiffOn ℝ 1 (fderiv ℝ F) Ω := hF.fderiv_of_isOpen hΩ (by norm_num)

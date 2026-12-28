@@ -196,7 +196,7 @@ theorem exists_ellipse_state {m k : ℝ} (hm : 0 < m) (hk : 0 < k) {x v : E} (hx
   have hb0 : 0 < b := hdata.sqrt_one_sub_pos
   -- the semi-latus rectum is `a (1 - e²)`
   have hp : m * D / k = a * b ^ 2 := by
-    have h := norm_eccentricityVector_sq (v := v) hm hk.ne' hx
+    have h := norm_eccentricityVector_sq (m := m) (v := v) hk.ne' hx
     rw [← hev, ← he, angularMomentumNorm_sq, ← hDdef] at h
     rw [hb2, h, ha]
     have hm' := hm.ne'
@@ -205,7 +205,7 @@ theorem exists_ellipse_state {m k : ℝ} (hm : 0 < m) (hk : 0 < k) {x v : E} (hx
     field_simp
     ring
   have horb : ‖x‖ + e * α = a * b ^ 2 := by
-    have h := orbit_eq (v := v) hm hk.ne' hx
+    have h := orbit_eq (m := m) (v := v) hk.ne' hx
     rw [← hev, hevP, real_inner_smul_left, real_inner_comm x P, ← hα, angularMomentumNorm_sq,
       ← hDdef] at h
     rw [h, ← hp]

@@ -46,8 +46,7 @@ theorem isCompact_densityOperators :
       ext X
       exact ⟨fun ⟨ρ, hρ⟩ => hρ ▸ ⟨ρ.isPositive, ρ.tr_op⟩, fun h => ⟨⟨X, h.1, h.2⟩, rfl⟩⟩
     rw [h]
-    exact isClosed_isPositive.inter (isClosed_eq (LinearMap.continuous_of_finiteDimensional
-      (LinearMap.trace ℂ H ∘ₗ ContinuousLinearMap.coeLM ℂ)) continuous_const)
+    exact isClosed_isPositive.inter (isClosed_eq traceCLM.continuous continuous_const)
   · refine isBounded_iff_forall_norm_le.mpr ⟨1, ?_⟩
     rintro _ ⟨ρ, rfl⟩
     exact norm_op_le_one ρ

@@ -34,6 +34,8 @@ open PhysicsMath.Mathematics
 
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 
+open Mathematics
+
 open Kepler Lagrangian
 
 /-- `Ω` solves Euler's equations without torque, `I Ω̇ + Ω × I Ω = 0`, during the times `s`. -/
@@ -43,7 +45,7 @@ def IsFreeRotation (I : Space →L[ℝ] Space) (s : Set ℝ) (Ω : ℝ → Space
 /-- `I` is diagonal in the standard basis with the **principal moments of inertia** `J k`: the body
 coordinates are the principal axes. -/
 def HasPrincipalMoments (I : Space →L[ℝ] Space) (J : Fin 3 → ℝ) : Prop :=
-  ∀ k, I (unit k) = J k • unit k
+  ∀ k, I (unitVec k) = J k • unitVec k
 
 /-- **Without forces** the angular velocity in the body frame of a rigid body whose action is
 stationary solves Euler's equations without torque. -/
@@ -102,10 +104,10 @@ variable {I : Space →L[ℝ] Space} {J : Fin 3 → ℝ} {s : Set ℝ} {Ω : ℝ
 /-- In principal axes `I` multiplies each component by the principal moment. -/
 theorem HasPrincipalMoments.apply (h : HasPrincipalMoments I J) (a : Space) (k : Fin 3) :
     I a k = J k * a k := by
-  have ha : a = a 0 • unit 0 + a 1 • unit 1 + a 2 • unit 2 := by
+  have ha : a = a 0 • unitVec 0 + a 1 • unitVec 1 + a 2 • unitVec 2 := by
     ext i
     fin_cases i <;> simp
-  have hI : I a = a 0 • J 0 • unit 0 + a 1 • J 1 • unit 1 + a 2 • J 2 • unit 2 := by
+  have hI : I a = a 0 • J 0 • unitVec 0 + a 1 • J 1 • unitVec 1 + a 2 • J 2 • unitVec 2 := by
     conv_lhs => rw [ha]
     simp only [map_add, map_smul, h _]
   rw [hI]
@@ -156,7 +158,7 @@ theorem hasDerivAt_component {W : Space} {t : ℝ} (hW : HasDerivAt Ω W t) (k :
 /-- **The symmetric top**: for `J 0 = J 1` the component `Ω 2` is constant and `(Ω 0, Ω 1)` turns
 with the frequency `(J 2 - J 0) Ω 2 / J 0` in the body frame. -/
 theorem IsFreeRotation.symmetricTop (h : IsFreeRotation I s Ω) (hI : HasPrincipalMoments I J)
-    (hJ0 : 0 < J 0) (hJ2 : 0 < J 2) (hsym : J 1 = J 0) (hs : IsOpen s) (hs' : IsPreconnected s)
+    (hJ0 : J 0 ≠ 0) (hJ2 : J 2 ≠ 0) (hsym : J 1 = J 0) (hs : IsOpen s) (hs' : IsPreconnected s)
     {t₀ t : ℝ} (h₀ : t₀ ∈ s) (ht : t ∈ s) :
     Ω t 2 = Ω t₀ 2
       ∧ Ω t 0 = Ω t₀ 0 * cos ((J 2 - J 0) * Ω t₀ 2 / J 0 * (t - t₀))
@@ -171,7 +173,7 @@ theorem IsFreeRotation.symmetricTop (h : IsFreeRotation I s Ω) (hI : HasPrincip
     have h := heq 2
     simp only [Fin.reduceAdd] at h
     rw [hsym, sub_self, zero_mul, zero_mul] at h
-    have h0 : W 2 = 0 := (mul_eq_zero.1 h).resolve_left hJ2.ne'
+    have h0 : W 2 = 0 := (mul_eq_zero.1 h).resolve_left hJ2
     exact h0 ▸ hasDerivAt_component hW 2
   set f := (J 2 - J 0) * Ω t₀ 2 / J 0 with hf
   have hd : ∀ u ∈ s, HasDerivAt (fun r => Ω r 0) (-f * Ω u 1) u
@@ -182,13 +184,12 @@ theorem IsFreeRotation.symmetricTop (h : IsFreeRotation I s Ω) (hI : HasPrincip
     have e1 := heq 1
     simp only [Fin.reduceAdd] at e0 e1
     rw [h2 u hu, hsym] at e0 e1
-    have hJ := hJ0.ne'
     constructor
-    · refine (hasDerivAt_component hW 0).congr_deriv (mul_left_cancel₀ hJ ?_)
+    · refine (hasDerivAt_component hW 0).congr_deriv (mul_left_cancel₀ hJ0 ?_)
       rw [e0, hf]
       field_simp
       ring
-    · refine (hasDerivAt_component hW 1).congr_deriv (mul_left_cancel₀ hJ ?_)
+    · refine (hasDerivAt_component hW 1).congr_deriv (mul_left_cancel₀ hJ0 ?_)
       rw [e1, hf]
       field_simp
   -- the components in the turning frame are constant

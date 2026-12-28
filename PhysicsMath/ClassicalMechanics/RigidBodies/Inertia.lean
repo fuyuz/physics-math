@@ -35,6 +35,8 @@ open scoped InnerProductSpace
 
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 
+open Mathematics
+
 open Kepler
 
 /-- A body of finitely many particles that keep fixed positions relative to each other. -/
@@ -115,7 +117,7 @@ theorem inertia_posDef_iff :
   · rintro h ⟨u, hu⟩
     obtain ⟨a, ha, hcross⟩ : ∃ a : Space, a ≠ 0 ∧ ∀ i, cross a (B.pos i) = 0 := by
       by_cases hu0 : u = 0
-      · refine ⟨unit 0, fun h0 => ?_, fun i => ?_⟩
+      · refine ⟨unitVec 0, fun h0 => ?_, fun i => ?_⟩
         · simpa using congrArg (fun y : Space => y 0) h0
         · have h0 : B.pos i = 0 := by simpa [hu0] using hu i
           rw [h0, cross_zero_right]

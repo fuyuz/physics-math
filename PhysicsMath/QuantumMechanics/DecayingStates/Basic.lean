@@ -97,14 +97,6 @@ theorem isBddMeasurable_energy : IsBddMeasurable fun x => (M.energy x : ℂ) := 
 noncomputable def continuumEnergy : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ :=
   mulCLM fun x => (M.energy x : ℂ)
 
-theorem inner_mulCLM_real {h : X → ℂ} (hh : IsBddMeasurable h) (hr : ∀ x, conj (h x) = h x)
-    (φ ψ : Lp ℂ 2 μ) : ⟪mulCLM h φ, ψ⟫_ℂ = ⟪φ, mulCLM h ψ⟫_ℂ := by
-  rw [L2.inner_def, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [mulCLM_ae hh φ, mulCLM_ae hh ψ] with x h1 h2
-  rw [h1, h2, RCLike.inner_apply, RCLike.inner_apply, map_mul, hr]
-  ring
-
 /-- The coupling `a ↦ ∑ i, a i g i` from the discrete levels to the continuum. -/
 noncomputable def coupling : EuclideanSpace ℂ ι →L[ℂ] Lp ℂ 2 μ :=
   ∑ i, (EuclideanSpace.proj i).smulRight (M.form i)

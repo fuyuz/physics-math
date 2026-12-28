@@ -34,6 +34,6 @@ theorem isStationary_sineWave :
   have hak : (![1, 0, 0] : Fin 3 → ℝ) ⬝ᵥ ![0, 1, 0] = 0 := by
     simp [dotProduct, Fin.sum_univ_three]
   exact (isStationary_iff_solvesNavierCauchy continuous_const).2
-    ((transverse_iff one_pos hf hf'' hk ha hak).2 (by norm_num))
+    ((transverse_iff one_ne_zero hf hf'' hk ha hak).2 (by norm_num))
 
 end PhysicsMath.Elasticity.Linear

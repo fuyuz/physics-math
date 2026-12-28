@@ -31,6 +31,8 @@ open scoped Topology
 
 namespace PhysicsMath.Thermodynamics.StateFunctions
 
+open Mathematics
+
 variable {Ω : Set (ℝ × ℝ)} {T p V S U h : ℝ × ℝ → ℝ} {x : ℝ × ℝ}
 
 /-- The heat capacity `C_h = T (∂S/∂T)_h` at constant `h`: `C_V` for `h = V`, `C_p` for
@@ -117,21 +119,21 @@ namespace IsFundamentalRelation
 /-- In coordinates `(T, V)`: `C_V = T ∂S/∂T = ∂U/∂T`. -/
 theorem heatCapacity_of_coords_TV (hF : IsFundamentalRelation Ω T p V S U)
     (hT : Set.EqOn T Prod.fst Ω) (hV : Set.EqOn V Prod.snd Ω) (hx : x ∈ Ω) :
-    heatCapacity T S V x = x.1 * partialFst S x ∧ heatCapacity T S V x = partialFst U x := by
-  have h1 : heatCapacity T S V x = x.1 * partialFst S x := by
+    heatCapacity T S V x = x.1 * fstDeriv S x ∧ heatCapacity T S V x = fstDeriv U x := by
+  have h1 : heatCapacity T S V x = x.1 * fstDeriv S x := by
     rw [heatCapacity, derivAtConst_fst hF.isOpen hT hV hx, hT hx]
-  exact ⟨h1, h1.trans (hF.partialFst_energy_of_coords_TV hT hV hx).symm⟩
+  exact ⟨h1, h1.trans (hF.fstDeriv_energy_of_coords_TV hT hV hx).symm⟩
 
 /-- In coordinates `(T, V)`, where `∂p/∂V ≠ 0`: `C_p - C_V = -T (∂p/∂T)² / (∂p/∂V)`. -/
 theorem heatCapacity_sub_of_coords_TV (hF : IsFundamentalRelation Ω T p V S U)
     (hT : Set.EqOn T Prod.fst Ω) (hV : Set.EqOn V Prod.snd Ω) (hx : x ∈ Ω)
-    (hp : partialSnd p x ≠ 0) :
+    (hp : sndDeriv p x ≠ 0) :
     heatCapacity T S p x - heatCapacity T S V x
-      = -x.1 * partialFst p x ^ 2 / partialSnd p x := by
+      = -x.1 * fstDeriv p x ^ 2 / sndDeriv p x := by
   have hT' := partial_of_eqOn_fst hF.isOpen hT hx
   have hV' := partial_of_eqOn_snd hF.isOpen hV hx
   have hTV : jacobian T V x = 1 := by simp [jacobian, hT', hV']
-  have hTp : jacobian T p x = partialSnd p x := by simp [jacobian, hT']
+  have hTp : jacobian T p x = sndDeriv p x := by simp [jacobian, hT']
   rw [hF.heatCapacity_sub hx (by simp [hTV]) (by rwa [hTp]),
     derivAtConst_fst hF.isOpen hT hV hx, derivAtConst_snd hF.isOpen hV hT hx, hT hx]
 

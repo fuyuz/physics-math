@@ -94,28 +94,28 @@ theorem maxwell_Tp (h : IsFundamentalRelation Ω T p V S U) (hx : x ∈ Ω) :
 /-- In coordinates `(S, V)`: `∂T/∂V = -∂p/∂S`. -/
 theorem maxwell_of_coords_SV (h : IsFundamentalRelation Ω T p V S U)
     (hS : Set.EqOn S Prod.fst Ω) (hV : Set.EqOn V Prod.snd Ω) (hx : x ∈ Ω) :
-    partialSnd T x = -partialFst p x := by
+    sndDeriv T x = -fstDeriv p x := by
   rw [← derivAtConst_snd h.isOpen hV hS hx, ← derivAtConst_fst h.isOpen hS hV hx,
     h.maxwell_SV hx]
 
 /-- In coordinates `(S, p)`: `∂T/∂p = ∂V/∂S`. -/
 theorem maxwell_of_coords_Sp (h : IsFundamentalRelation Ω T p V S U)
     (hS : Set.EqOn S Prod.fst Ω) (hp : Set.EqOn p Prod.snd Ω) (hx : x ∈ Ω) :
-    partialSnd T x = partialFst V x := by
+    sndDeriv T x = fstDeriv V x := by
   rw [← derivAtConst_snd h.isOpen hp hS hx, ← derivAtConst_fst h.isOpen hS hp hx,
     h.maxwell_Sp hx]
 
 /-- In coordinates `(T, V)`: `∂S/∂V = ∂p/∂T`. -/
 theorem maxwell_of_coords_TV (h : IsFundamentalRelation Ω T p V S U)
     (hT : Set.EqOn T Prod.fst Ω) (hV : Set.EqOn V Prod.snd Ω) (hx : x ∈ Ω) :
-    partialSnd S x = partialFst p x := by
+    sndDeriv S x = fstDeriv p x := by
   rw [← derivAtConst_snd h.isOpen hV hT hx, ← derivAtConst_fst h.isOpen hT hV hx,
     h.maxwell_TV hx]
 
 /-- In coordinates `(T, p)`: `∂S/∂p = -∂V/∂T`. -/
 theorem maxwell_of_coords_Tp (h : IsFundamentalRelation Ω T p V S U)
     (hT : Set.EqOn T Prod.fst Ω) (hp : Set.EqOn p Prod.snd Ω) (hx : x ∈ Ω) :
-    partialSnd S x = -partialFst V x := by
+    sndDeriv S x = -fstDeriv V x := by
   rw [← derivAtConst_snd h.isOpen hp hT hx, ← derivAtConst_fst h.isOpen hT hp hx,
     h.maxwell_Tp hx]
 

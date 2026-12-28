@@ -53,7 +53,7 @@ open scoped InnerProductSpace ComplexConjugate Topology
 
 namespace PhysicsMath.QuantumMechanics.DecayingStates
 
-open Foundations
+open Foundations OpenSystems
 
 variable {ι X : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace X] {μ : Measure X}
 

@@ -189,18 +189,29 @@ theorem contDiff_momentumDensity (hw : ContDiff ℝ 1 w) (hX : ∀ k, ContDiff �
     (fun k => (hX k).of_le one_le_two)
     fun k => contDiff_const.mul (contDiff_deriv_position hX k i)
 
-theorem contDiff_velocityField (hw : ContDiff ℝ 1 w) (hw0 : ∀ r, 0 < w r) (hm : ∀ k, 0 < m k)
-    (hX : ∀ k, ContDiff ℝ 2 (X k)) : ContDiff ℝ 1 (velocityField w m X) := by
+/-- An average `∑ c_k w(x - x_k) / ρ` over the particles of smooth quantities is smooth. Without
+particles it vanishes. -/
+theorem contDiff_average (hw : ContDiff ℝ 1 w) (hw0 : ∀ r, 0 < w r) (hm : ∀ k, 0 < m k)
+    (hX : ∀ k, ContDiff ℝ 1 (X k)) {c : ι → ScalarField} (hc : ∀ k, ContDiff ℝ 1 (c k)) :
+    ContDiff ℝ 1 fun p => (∑ k, c k p * kernel w X k p) / density w m X p := by
   rcases isEmpty_or_nonempty ι with h | h
-  · have : velocityField w m X = fun _ _ => 0 := by
-      funext p i
-      simp [velocityField, momentumDensity]
-    rw [this]
-    exact contDiff_const
-  · exact contDiff_pi.2 fun i =>
-      (contDiff_pi.1 (contDiff_momentumDensity hw hX) i).div
-        (contDiff_density hw fun k => (hX k).of_le one_le_two)
-        fun p => (density_pos hw0 hm p).ne'
+  · simpa using contDiff_const
+  · exact (ContDiff.sum fun k _ => (hc k).mul (contDiff_kernel hw hX k)).div
+      (contDiff_density hw hX) fun p => (density_pos hw0 hm p).ne'
+
+/-- An average over the particles of continuous quantities is continuous. -/
+theorem continuous_average (hw : ContDiff ℝ 1 w) (hw0 : ∀ r, 0 < w r) (hm : ∀ k, 0 < m k)
+    (hX : ∀ k, ContDiff ℝ 1 (X k)) {c : ι → ScalarField} (hc : ∀ k, Continuous (c k)) :
+    Continuous fun p => (∑ k, c k p * kernel w X k p) / density w m X p := by
+  rcases isEmpty_or_nonempty ι with h | h
+  · simpa using continuous_const
+  · exact (continuous_finsetSum _ fun k _ => (hc k).mul (contDiff_kernel hw hX k).continuous).div
+      (contDiff_density hw hX).continuous fun p => (density_pos hw0 hm p).ne'
+
+theorem contDiff_velocityField (hw : ContDiff ℝ 1 w) (hw0 : ∀ r, 0 < w r) (hm : ∀ k, 0 < m k)
+    (hX : ∀ k, ContDiff ℝ 2 (X k)) : ContDiff ℝ 1 (velocityField w m X) :=
+  contDiff_pi.2 fun i => contDiff_average hw hw0 hm (fun k => (hX k).of_le one_le_two)
+    fun k => contDiff_const.mul ((contDiff_deriv_position hX k i).comp contDiff_time)
 
 /-! ### Conservation of mass -/
 
@@ -262,6 +273,63 @@ theorem contDiff_interactionStress (hw : ContDiff ℝ 1 w) (hX : ∀ k, ContDiff
   · exact (contDiff_pi.1 (contDiff_position_time hX k) j).sub
       (contDiff_pi.1 (contDiff_position_time hX l) j)
 
+/-- The divergence of a flux `∑ c_kl (x_k - x_l) B_kl` along the bonds between the particles,
+with antisymmetric rates `c_kl = -c_lk`, is `-2 ∑ c_kl w(x - x_k)`. -/
+theorem spatialDiv_bondFlux (hw : ContDiff ℝ 1 w) (hX : ∀ k, ContDiff ℝ 1 (X k))
+    {c : ι → ι → ℝ → ℝ} (hc : ∀ k l, ContDiff ℝ 1 (c k l)) (hanti : ∀ k l t, c k l t = -c l k t)
+    (p : Event) :
+    spatialDiv (fun q j => ∑ k, ∑ l, c k l (q 0) * (X k (q 0) j - X l (q 0) j)
+        * bondWeight w X k l q) p
+      = -2 * ∑ k, (∑ l, c k l (p 0)) * kernel w X k p := by
+  have hB : ∀ k l : ι, DifferentiableAt ℝ (bondWeight w X k l) p := fun k l =>
+    (contDiff_bondWeight hw hX k l).differentiable one_ne_zero p
+  have hcd : ∀ k l j, ContDiff ℝ 1 fun q : Event => c k l (q 0) * (X k (q 0) j - X l (q 0) j) :=
+    fun k l j => ((hc k l).comp contDiff_time).mul
+      ((contDiff_pi.1 (contDiff_position_time hX k) j).sub
+        (contDiff_pi.1 (contDiff_position_time hX l) j))
+  have hj : ∀ j : Fin 3, partialDeriv j.succ (fun q : Event =>
+        ∑ k, ∑ l, c k l (q 0) * (X k (q 0) j - X l (q 0) j) * bondWeight w X k l q) p
+      = ∑ k, ∑ l, c k l (p 0) * (X k (p 0) j - X l (p 0) j)
+          * partialDeriv j (segmentAverage w (X k (p 0)) (X l (p 0))) (space p) := by
+    intro j
+    have hterm : ∀ k l : ι, DifferentiableAt ℝ (fun q : Event =>
+        c k l (q 0) * (X k (q 0) j - X l (q 0) j) * bondWeight w X k l q) p := fun k l =>
+      ((hcd k l j).differentiable one_ne_zero p).mul (hB k l)
+    rw [partialDeriv_sum fun k _ => DifferentiableAt.fun_sum fun l _ => hterm k l]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [partialDeriv_sum fun l _ => hterm k l]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    have h0 : partialDeriv j.succ (fun q : Event => c k l (q 0) * (X k (q 0) j - X l (q 0) j)) p
+        = 0 := by
+      rw [partialDeriv_succ_eq_slice ((hcd k l j).differentiable one_ne_zero p)]
+      exact partialDeriv_const j (c k l (p 0) * (X k (p 0) j - X l (p 0) j)) (space p)
+    rw [partialDeriv_mul ((hcd k l j).differentiable one_ne_zero p) (hB k l), h0,
+      partialDeriv_succ_eq_slice (hB k l), zero_mul, zero_add]
+    rfl
+  have hbond : ∀ k l : ι, ∑ j, c k l (p 0) * (X k (p 0) j - X l (p 0) j)
+        * partialDeriv j (segmentAverage w (X k (p 0)) (X l (p 0))) (space p)
+      = c k l (p 0) * (kernel w X l p - kernel w X k p) := by
+    intro k l
+    have h := sum_mul_partialDeriv_segmentAverage hw (X k (p 0)) (X l (p 0)) (space p)
+    simp only [kernel, ← h, Finset.mul_sum, mul_assoc, Pi.sub_apply]
+  have hswap : ∑ k, ∑ l, c k l (p 0) * kernel w X l p
+      = -∑ k, ∑ l, c k l (p 0) * kernel w X k p := by
+    rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun l _ => by rw [hanti l k, neg_mul]
+  have hsum : ∑ j : Fin 3, ∑ k, ∑ l, c k l (p 0) * (X k (p 0) j - X l (p 0) j)
+        * partialDeriv j (segmentAverage w (X k (p 0)) (X l (p 0))) (space p)
+      = ∑ k, ∑ l, c k l (p 0) * (kernel w X l p - kernel w X k p) := by
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun l _ => hbond k l
+  simp only [spatialDiv, hj]
+  rw [hsum]
+  simp only [mul_sub, Finset.sum_sub_distrib, hswap, Finset.sum_mul]
+  ring
+
 /-- The divergence of the interaction stress is the sum of the internal forces, each at the place of
 the particle on which it acts. This uses only Newton's third law. -/
 theorem tensorDivergence_interactionStress (hw : ContDiff ℝ 1 w) (hX : ∀ k, ContDiff ℝ 1 (X k))
@@ -269,59 +337,22 @@ theorem tensorDivergence_interactionStress (hw : ContDiff ℝ 1 w) (hX : ∀ k, 
     (i : Fin 3) :
     tensorDivergence (interactionStress w X F) p i
       = ∑ k, (∑ l, F k l (p 0) i) * kernel w X k p := by
-  have hB : ∀ k l : ι, DifferentiableAt ℝ (bondWeight w X k l) p := fun k l =>
-    (contDiff_bondWeight hw hX k l).differentiable one_ne_zero p
-  set c : ι → ι → Fin 3 → ℝ → ℝ := fun k l j t => F k l t i * (X k t j - X l t j) with hc
-  have hcd : ∀ k l j, ContDiff ℝ 1 fun q : Event => c k l j (q 0) := fun k l j =>
-    ((contDiff_pi.1 (hF k l) i).comp contDiff_time).mul
-      ((contDiff_pi.1 (contDiff_position_time hX k) j).sub
-        (contDiff_pi.1 (contDiff_position_time hX l) j))
-  have hj : ∀ j : Fin 3, partialDeriv j.succ (fun q => interactionStress w X F q i j) p
-      = -(1 / 2) * ∑ k, ∑ l, c k l j (p 0)
-          * partialDeriv j (segmentAverage w (X k (p 0)) (X l (p 0))) (space p) := by
+  have h := spatialDiv_bondFlux (w := w) (X := X) (c := fun k l t => F k l t i) hw hX
+    (fun k l => contDiff_pi.1 (hF k l) i) (fun k l t => by rw [h3 k l, Pi.neg_apply]) p
+  have hd : ∀ j : Fin 3, DifferentiableAt ℝ (fun q : Event =>
+      ∑ k, ∑ l, F k l (q 0) i * (X k (q 0) j - X l (q 0) j) * bondWeight w X k l q) p := by
     intro j
-    have hterm : ∀ k l : ι, DifferentiableAt ℝ
-        (fun q : Event => c k l j (q 0) * bondWeight w X k l q) p := fun k l =>
-      ((hcd k l j).differentiable one_ne_zero p).mul (hB k l)
-    have hsum : ∀ k : ι, DifferentiableAt ℝ
-        (fun q : Event => ∑ l, c k l j (q 0) * bondWeight w X k l q) p := fun k =>
-      DifferentiableAt.fun_sum fun l _ => hterm k l
-    change partialDeriv j.succ
-      (fun q => -(1 / 2) * ∑ k, ∑ l, c k l j (q 0) * bondWeight w X k l q) p = _
-    rw [partialDeriv_const_mul _ (DifferentiableAt.fun_sum fun k _ => hsum k),
-      partialDeriv_sum fun k _ => hsum k]
-    congr 1
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [partialDeriv_sum fun l _ => hterm k l]
-    refine Finset.sum_congr rfl fun l _ => ?_
-    have h0 : partialDeriv j.succ (fun q : Event => c k l j (q 0)) p = 0 := by
-      rw [partialDeriv_succ_eq_slice ((hcd k l j).differentiable one_ne_zero p)]
-      exact partialDeriv_const j (c k l j (p 0)) (space p)
-    rw [partialDeriv_mul ((hcd k l j).differentiable one_ne_zero p) (hB k l), h0,
-      partialDeriv_succ_eq_slice (hB k l), zero_mul, zero_add]
-    rfl
-  have hbond : ∀ k l : ι, ∑ j, c k l j (p 0)
-        * partialDeriv j (segmentAverage w (X k (p 0)) (X l (p 0))) (space p)
-      = F k l (p 0) i * (kernel w X l p - kernel w X k p) := by
-    intro k l
-    have h := sum_mul_partialDeriv_segmentAverage hw (X k (p 0)) (X l (p 0)) (space p)
-    simp only [kernel, ← h, Finset.mul_sum, hc, mul_assoc, Pi.sub_apply]
-  have hswap : ∑ k, ∑ l, F k l (p 0) i * kernel w X l p
-      = -∑ k, ∑ l, F k l (p 0) i * kernel w X k p := by
-    rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun l _ => ?_
-    rw [h3 l k, Pi.neg_apply, neg_mul]
-  simp only [tensorDivergence, hj, ← Finset.mul_sum]
-  rw [Finset.sum_comm]
-  have : ∀ k : ι, ∑ j : Fin 3, ∑ l, c k l j (p 0)
-        * partialDeriv j (segmentAverage w (X k (p 0)) (X l (p 0))) (space p)
-      = ∑ l, F k l (p 0) i * (kernel w X l p - kernel w X k p) := by
-    intro k
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun l _ => hbond k l
-  simp only [this, mul_sub, Finset.sum_sub_distrib, hswap, Finset.sum_mul]
+    refine (ContDiff.sum fun k _ => ContDiff.sum fun l _ => ?_ : ContDiff ℝ 1 _).differentiable
+      one_ne_zero p
+    exact (((contDiff_pi.1 (hF k l) i).comp contDiff_time).mul
+      ((contDiff_pi.1 (contDiff_position_time hX k) j).sub
+        (contDiff_pi.1 (contDiff_position_time hX l) j))).mul (contDiff_bondWeight hw hX k l)
+  have e : tensorDivergence (interactionStress w X F) p i
+      = -(1 / 2) * spatialDiv (fun q j => ∑ k, ∑ l, F k l (q 0) i * (X k (q 0) j - X l (q 0) j)
+          * bondWeight w X k l q) p := by
+    rw [spatialDiv, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => partialDeriv_const_mul _ (hd j)
+  rw [e, h]
   ring
 
 /-! ### Balance of momentum -/
@@ -360,23 +391,16 @@ theorem continuous_forceDensity (hw : Continuous w) (hX : ∀ k, Continuous (X k
     (hb : Continuous b) : Continuous (forceDensity w m X b) := by
   refine continuous_pi fun i => continuous_finsetSum _ fun k _ => ?_
   have ht : Continuous fun p : Event => p 0 := continuous_apply 0
-  have hk : Continuous fun p : Event => event (p 0) (X k (p 0)) :=
-    continuous_pi fun μ => Fin.cases (motive := fun μ => Continuous fun p : Event =>
-      event (p 0) (X k (p 0)) μ) ht (fun j => (continuous_apply j).comp ((hX k).comp ht)) μ
-  refine (continuous_const.mul ((continuous_apply i).comp (hb.comp hk))).mul ?_
+  refine (continuous_const.mul ((continuous_apply i).comp
+    (hb.comp (ht.event ((hX k).comp ht))))).mul ?_
   exact hw.comp (contDiff_space.continuous (n := 0) |>.sub ((hX k).comp ht))
 
 theorem continuous_meanBodyForce (hm : ∀ k, 0 < m k) (hX : ∀ k, ContDiff ℝ 1 (X k))
     (hb : Continuous b) : Continuous (meanBodyForce A.weight m X b) := by
-  have hf := continuous_forceDensity (m := m) A.contDiff.continuous (fun k => (hX k).continuous) hb
-  rcases isEmpty_or_nonempty ι with h | h
-  · have : meanBodyForce A.weight m X b = fun _ _ => 0 := by
-      funext p i
-      simp [meanBodyForce, forceDensity]
-    rw [this]
-    exact continuous_const
-  · exact continuous_pi fun i => ((continuous_apply i).comp hf).div
-      (contDiff_density (contDiff_weight A) hX).continuous fun p => (density_pos A.pos hm p).ne'
+  have ht : Continuous fun p : Event => p 0 := continuous_apply 0
+  exact continuous_pi fun i => continuous_average (contDiff_weight A) A.pos hm hX fun k =>
+    continuous_const.mul ((continuous_apply i).comp
+      (hb.comp (ht.event ((hX k).continuous.comp ht))))
 
 /-- **Balance of momentum** for the averaged fields, with the stress of the particles and the body
 force `f / ρ` per mass. -/

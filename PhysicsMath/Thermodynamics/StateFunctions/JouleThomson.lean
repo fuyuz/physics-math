@@ -25,13 +25,15 @@ coefficient `μ = (∂T/∂p)_H` says how the temperature changes with the press
 
 namespace PhysicsMath.Thermodynamics.StateFunctions.IsFundamentalRelation
 
+open Mathematics
+
 variable {Ω : Set (ℝ × ℝ)} {T p V S U : ℝ × ℝ → ℝ} {x : ℝ × ℝ}
 
 /-- `∂(f, H) = T ∂(f, S) + V ∂(f, p)`. -/
 theorem jacobian_enthalpy (h : IsFundamentalRelation Ω T p V S U) (hx : x ∈ Ω)
     (f : ℝ × ℝ → ℝ) :
     jacobian f (enthalpy U p V) x = T x * jacobian f S x + V x * jacobian f p x := by
-  simp only [jacobian, partialFst, partialSnd, (h.hasFDerivAt_enthalpy hx).fderiv,
+  simp only [jacobian, fstDeriv, sndDeriv, (h.hasFDerivAt_enthalpy hx).fderiv,
     _root_.add_apply, _root_.smul_apply, smul_eq_mul]
   ring
 
@@ -54,7 +56,7 @@ theorem jouleThomson (h : IsFundamentalRelation Ω T p V S U) (hx : x ∈ Ω)
 theorem jouleThomson_of_coords_Tp (h : IsFundamentalRelation Ω T p V S U)
     (hT : Set.EqOn T Prod.fst Ω) (hp : Set.EqOn p Prod.snd Ω) (hx : x ∈ Ω) :
     derivAtConst T p (enthalpy U p V) x
-      = (x.1 * partialFst V x - V x) / heatCapacity T S p x := by
+      = (x.1 * fstDeriv V x - V x) / heatCapacity T S p x := by
   have hTp : jacobian T p x = 1 := by
     simp [jacobian, partial_of_eqOn_fst h.isOpen hT hx, partial_of_eqOn_snd h.isOpen hp hx]
   rw [h.jouleThomson hx (by simp [hTp]), derivAtConst_fst h.isOpen hT hp hx, hT hx]

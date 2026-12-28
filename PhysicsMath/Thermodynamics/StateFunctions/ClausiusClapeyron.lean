@@ -25,13 +25,15 @@ molar Gibbs energy `g(T, p)`, with molar entropy `s = -∂g/∂T` and molar volu
 
 namespace PhysicsMath.Thermodynamics.StateFunctions
 
+open Mathematics
+
 variable {g₁ g₂ : ℝ × ℝ → ℝ} {pc : ℝ → ℝ} {T₀ p' : ℝ}
 
 /-- The molar entropy `s = -∂g/∂T` of a phase with molar Gibbs energy `g(T, p)`. -/
-noncomputable def molarEntropy (g : ℝ × ℝ → ℝ) (x : ℝ × ℝ) : ℝ := -partialFst g x
+noncomputable def molarEntropy (g : ℝ × ℝ → ℝ) (x : ℝ × ℝ) : ℝ := -fstDeriv g x
 
 /-- The molar volume `v = ∂g/∂p` of a phase with molar Gibbs energy `g(T, p)`. -/
-noncomputable def molarVolume (g : ℝ × ℝ → ℝ) (x : ℝ × ℝ) : ℝ := partialSnd g x
+noncomputable def molarVolume (g : ℝ × ℝ → ℝ) (x : ℝ × ℝ) : ℝ := sndDeriv g x
 
 /-- The derivative of `g` along the curve `p = pc T`. -/
 theorem hasDerivAt_along_curve {g : ℝ × ℝ → ℝ} (hg : DifferentiableAt ℝ g (T₀, pc T₀))

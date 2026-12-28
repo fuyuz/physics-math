@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.MeanValue
+public import PhysicsMath.Mathematics.ConjugationFlow
 public import PhysicsMath.Mathematics.ReducedResolvent
 public import PhysicsMath.StatisticalMechanics.LinearResponse.Evolution
 
@@ -133,73 +134,11 @@ theorem exists_norm_conj_sub_le (h : IsGappedLevel K E P g) :
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 h00)
   have hM'0 : 0 ≤ M' := (norm_nonneg _).trans (hM' 0 h00)
   refine ⟨2 * M + M', by positivity, fun ε V hε h0 hV hunit s hs => ?_⟩
-  set c : ℂ := Complex.I * ε with hc
-  have hcn : ‖c‖ = ε := by
-    rw [hc, norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_of_nonneg hε.le]
-  have hcc : c * -(Complex.I / ε) = 1 := by
-    have : (ε : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hε.ne'
-    rw [hc]
-    field_simp
-    rw [Complex.I_sq, neg_neg]
-  -- the derivative of `V† A V` for an operator family `A`
-  have hconj : ∀ (A : ℝ → H →L[ℂ] H) (A' : H →L[ℂ] H), ∀ u ∈ Icc (0 : ℝ) 1, HasDerivAt A A' u →
-      HasDerivAt (fun u => star (V u) * A u * V u)
-        (star (V u) * (A' - (-(Complex.I / ε)) •
-          ((K u : H →L[ℂ] H) * A u - A u * (K u : H →L[ℂ] H))) * V u) u := by
-    intro A A' u hu hA
-    have hstar : star ((-(Complex.I / ε)) • (K u : H →L[ℂ] H))
-        = -((-(Complex.I / ε)) • (K u : H →L[ℂ] H)) := by
-      rw [star_smul, selfAdjoint.star_val_eq, star_neg, Complex.star_def, map_div₀,
-        Complex.conj_I, Complex.conj_ofReal, neg_div, neg_neg, neg_smul, neg_neg]
-    refine (((hV u hu).star.mul hA).mul (hV u hu)).congr_deriv ?_
-    rw [star_mul, hstar, smul_sub, ← smul_mul_assoc, ← mul_smul_comm]
-    simp only [Pi.mul_apply]
-    noncomm_ring
-  set Z : ℝ → H →L[ℂ] H := fun u => star (V u) * P u * V u with hZ
-  set W : ℝ → H →L[ℂ] H := fun u => star (V u) * Y u * V u with hW
-  have hsand : ∀ (A : H →L[ℂ] H), ∀ u ∈ Icc (0 : ℝ) 1, ‖star (V u) * A * V u‖ ≤ ‖A‖ := by
-    intro A u hu
-    have h1 := norm_le_one_of_star_mul_self (hunit u hu)
-    calc ‖star (V u) * A * V u‖ ≤ ‖star (V u)‖ * ‖A‖ * ‖V u‖ := norm_mul₃_le
-      _ ≤ 1 * ‖A‖ * 1 := by
-          rw [norm_star]
-          gcongr
-      _ = ‖A‖ := by ring
-  have hF : ∀ u ∈ Icc (0 : ℝ) 1, HasDerivWithinAt (fun u => Z u + c • W u)
-      (c • (star (V u) * deriv Y u * V u)) (Icc 0 1) u := by
-    intro u hu
-    have hZd := hconj P (D u) u hu (hPd u)
-    have hWd := hconj Y (deriv Y u) u hu ((hY.differentiable one_ne_zero) u).hasDerivAt
-    have hKP : (K u : H →L[ℂ] H) * P u - P u * (K u : H →L[ℂ] H) = 0 := by
-      rw [(h.gapped u).eigen, (h.gapped u).eigen', sub_self]
-    rw [hKP, smul_zero, sub_zero] at hZd
-    rw [hcomm u] at hWd
-    refine (hZd.add (hWd.const_smul c)).hasDerivWithinAt.congr_deriv ?_
-    rw [mul_sub, sub_mul, smul_sub, mul_smul_comm, smul_mul_assoc, smul_smul, hcc, one_smul]
-    abel
-  have hmv := norm_image_sub_le_of_norm_deriv_le_segment' hF (C := ε * M')
-    (fun u hu => by
-      have hu' := Ico_subset_Icc_self hu
-      rw [norm_smul, hcn]
-      exact mul_le_mul_of_nonneg_left ((hsand _ u hu').trans (hM' u hu')) hε.le) s hs
-  have hZ0 : Z 0 = P 0 := by simp [hZ, h0]
-  have hsplit : star (V s) * P s * V s - P 0
-      = ((Z s + c • W s) - (Z 0 + c • W 0)) - c • (W s - W 0) := by
-    rw [hZ0, smul_sub]
-    simp only [hZ]
-    abel
-  have hWn : ‖W s - W 0‖ ≤ 2 * M := by
-    refine (norm_sub_le _ _).trans ?_
-    rw [two_mul]
-    exact add_le_add ((hsand _ s hs).trans (hM s hs)) ((hsand _ 0 h00).trans (hM 0 h00))
-  rw [hsplit]
-  refine (norm_sub_le _ _).trans ?_
-  rw [norm_smul, hcn]
-  have h1 : ε * M' * (s - 0) ≤ ε * M' := by
-    rw [sub_zero]
-    exact mul_le_of_le_one_right (mul_nonneg hε.le hM'0) hs.2
-  have h2 := mul_le_mul_of_nonneg_left hWn hε.le
-  linarith
+  exact norm_conj_sub_le_of_commutator_eq (K := fun u => (K u : H →L[ℂ] H)) (P' := D) (Y := Y)
+    (Y' := deriv Y) (fun u => (K u).2) hε h0 hV hunit (fun u _ => hPd u)
+    (fun u _ => ((hY.differentiable one_ne_zero) u).hasDerivAt)
+    (fun u _ => by rw [(h.gapped u).eigen, (h.gapped u).eigen', sub_self])
+    (fun u _ => hcomm u) hM hM' hs
 
 /-- **The level is carried along**: `P(t/T) U(t)` and `U(t) P(0)` differ by at most `C ħ / T`. -/
 theorem exists_norm_intertwining_le (h : IsGappedLevel K E P g) :

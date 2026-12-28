@@ -17,6 +17,8 @@ the coexistence condition can be satisfied, with different entropies and volumes
 
 namespace PhysicsMath.Thermodynamics.StateFunctions
 
+open Mathematics
+
 /-- **Consistency** of the coexistence condition. -/
 theorem coexistence_example (T₀ : ℝ) :
     IsCoexistence (fun _ => 0) (fun x => x.2 - x.1) id T₀ ∧
@@ -26,7 +28,7 @@ theorem coexistence_example (T₀ : ℝ) :
       (ContinuousLinearMap.snd ℝ ℝ ℝ - ContinuousLinearMap.fst ℝ ℝ ℝ) (T₀, T₀) :=
     hasFDerivAt_snd.sub hasFDerivAt_fst
   refine ⟨Filter.Eventually.of_forall fun τ => by simp, ?_, ?_⟩
-  · simp [molarEntropy, partialFst, h.fderiv]
-  · simp [molarVolume, partialSnd, h.fderiv]
+  · simp [molarEntropy, fstDeriv, h.fderiv]
+  · simp [molarVolume, sndDeriv, h.fderiv]
 
 end PhysicsMath.Thermodynamics.StateFunctions

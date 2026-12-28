@@ -32,6 +32,8 @@ open scoped Topology
 
 namespace PhysicsMath.Thermodynamics.StateFunctions.IsFundamentalRelation
 
+open Mathematics
+
 variable {Ω : Set (ℝ × ℝ)} {T p V S U : ℝ × ℝ → ℝ} {x : ℝ × ℝ} {n R : ℝ}
 
 /-- The equation of state of an ideal gas, differentiated: `V dp + p dV = n R dT`, wedged with
@@ -47,7 +49,7 @@ theorem jacobian_idealGas (h : IsFundamentalRelation Ω T p V S U)
       (Filter.eventuallyEq_of_mem (h.isOpen.mem_nhds hx) hgas)
   have key : ∀ v, p x * fderiv ℝ V x v + V x * fderiv ℝ p x v = n * R * fderiv ℝ T x v :=
     fun v => by simpa using DFunLike.congr_fun (h1.unique h2) v
-  simp only [jacobian, partialFst, partialSnd]
+  simp only [jacobian, fstDeriv, sndDeriv]
   linear_combination fderiv ℝ f x (0, 1) * key (1, 0) - fderiv ℝ f x (1, 0) * key (0, 1)
 
 /-- The internal energy of an ideal gas does not change at constant temperature:
@@ -56,8 +58,8 @@ theorem jacobian_energy_temperature (h : IsFundamentalRelation Ω T p V S U)
     (hgas : ∀ y ∈ Ω, p y * V y = n * R * T y) (hx : x ∈ Ω) :
     jacobian U T x = 0 := by
   have hUT : jacobian U T x = -(T x * jacobian p V x) - p x * jacobian V T x := by
-    have h1 := h.partialFst_energy hx
-    have h2 := h.partialSnd_energy hx
+    have h1 := h.fstDeriv_energy hx
+    have h2 := h.sndDeriv_energy hx
     have h3 := h.jacobian_temperature_entropy hx
     simp only [jacobian] at h3 ⊢
     rw [h1, h2]
@@ -73,7 +75,7 @@ theorem jacobian_energy_temperature (h : IsFundamentalRelation Ω T p V S U)
         filter_upwards [(h.differentiableAt_pressure hx).continuousAt.eventually_ne hp,
           h.isOpen.mem_nhds hx] with y hy hyΩ
         exact (mul_eq_zero.1 (h0 y hyΩ)).resolve_left hy
-      simp [jacobian, partialFst, partialSnd, hV0.fderiv_eq]
+      simp [jacobian, fstDeriv, sndDeriv, hV0.fderiv_eq]
     rw [hUT, hpV, hVT, mul_zero, neg_zero, sub_zero]
   · have h1 := h.jacobian_idealGas hgas hx V
     rw [jacobian_self, mul_zero, add_zero] at h1
@@ -133,7 +135,7 @@ theorem jouleThomson_idealGas (h : IsFundamentalRelation Ω T p V S U)
     filter_upwards [h.isOpen.mem_nhds hx] with y hy
     simp only [enthalpy, Pi.add_apply, hgas y hy]
   have h2 : jacobian T (enthalpy U p V) x = -jacobian U T x := by
-    simp only [jacobian, partialFst, partialSnd, hH.fderiv, _root_.add_apply, _root_.smul_apply,
+    simp only [jacobian, fstDeriv, sndDeriv, hH.fderiv, _root_.add_apply, _root_.smul_apply,
       smul_eq_mul]
     ring
   rw [derivAtConst, h2, h.jacobian_energy_temperature hgas hx, neg_zero, zero_div]
@@ -176,7 +178,7 @@ theorem exists_energy_eq_of_idealGas {I J : Set ℝ} (hJ : IsOpen J)
       (h.differentiableAt_energy hy).comp x.1
         (differentiableAt_id.prodMk (differentiableAt_const v₀))
     have hcomp := (hu.hasDerivAt.comp_hasFDerivAt x (hasFDerivAt_fst (𝕜 := ℝ) (p := x)))
-    rw [(h.heatCapacity_of_coords_TV hT hV hx).2, partialFst,
+    rw [(h.heatCapacity_of_coords_TV hT hV hx).2, fstDeriv,
       (hcomp.congr_of_eventuallyEq hU).fderiv]
     simp
   refine ⟨hslice _ hx.1 _ hx.2, hCV, ?_⟩

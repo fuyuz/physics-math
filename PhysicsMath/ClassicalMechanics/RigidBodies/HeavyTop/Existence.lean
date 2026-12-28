@@ -29,13 +29,15 @@ open scoped InnerProductSpace Topology NNReal
 
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 
+open Mathematics
+
 open Kepler
 
 /-- A positive definite operator of `ℝ³` is bounded from below. -/
 private theorem exists_coercive {I : Space →L[ℝ] Space} (hpos : ∀ a ≠ 0, 0 < ⟪a, I a⟫_ℝ) :
     ∃ c > 0, ∀ a : Space, c * ‖a‖ ^ 2 ≤ ⟪a, I a⟫_ℝ := by
   have hcont : Continuous fun a : Space => ⟪a, I a⟫_ℝ := continuous_id.inner I.continuous
-  have hne : (sphere (0 : Space) 1).Nonempty := ⟨unit 0, by simp⟩
+  have hne : (sphere (0 : Space) 1).Nonempty := ⟨unitVec 0, by simp⟩
   obtain ⟨u, hu, hmin⟩ := (isCompact_sphere (0 : Space) 1).exists_isMinOn hne hcont.continuousOn
   have hu0 : u ≠ 0 := by
     rintro rfl

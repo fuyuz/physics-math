@@ -17,6 +17,8 @@ evolution without memory in which no information is lost.
 ## Main results
 - `exists_unitary_of_recovery`: a physical operation that some physical operation undoes is unitary
 - `reversible_iff`: **reversible evolutions are exactly the unitary ones**
+- `isSchrodingerEvolution_propagator`, `eq_propagator`: for a bounded Hamiltonian the solutions of
+  the Schrödinger equation are exactly `e^{-itH/ħ} ψ(0)`, in any dimension
 - `IsGenerator.schrodinger`: the link with the Schrödinger equation
 
 ## References
@@ -194,6 +196,48 @@ theorem hasDerivAt_propagator (K : Observable H) (t : ℝ) :
     Complex.ofRealCLM.hasDerivAt).congr_deriv ?_
   simp
 
+/-! ### The Schrödinger equation with a bounded Hamiltonian -/
+
+section Schrodinger
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+variable {ħ : ℝ} {Ham : Observable H} {ψ : ℝ → H}
+
+/-- **Solutions of the Schrödinger equation exist**: `e^{-itH/ħ} ψ₀`. -/
+theorem isSchrodingerEvolution_propagator (hħ : 0 < ħ) (Ham : Observable H) (ψ₀ : H) :
+    IsSchrodingerEvolution ħ Ham
+      (fun t => (propagator (ħ⁻¹ • Ham) t : H →L[ℂ] H) ψ₀) := by
+  have hd : ∀ t, HasDerivAt (fun t => (propagator (ħ⁻¹ • Ham) t : H →L[ℂ] H) ψ₀)
+      ((-Complex.I • ((ħ⁻¹ • Ham : Observable H) : H →L[ℂ] H))
+        ((propagator (ħ⁻¹ • Ham) t : H →L[ℂ] H) ψ₀)) t := fun t =>
+    ((ContinuousLinearMap.apply ℂ H ψ₀).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
+      (hasDerivAt_propagator (ħ⁻¹ • Ham) t)
+  refine ⟨hħ, fun t => (hd t).differentiableAt, fun t => ?_⟩
+  have hħ' : (ħ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hħ.ne'
+  rw [(hd t).deriv, _root_.smul_apply, selfAdjoint.val_smul, _root_.smul_apply,
+    ← Complex.coe_smul, smul_smul, smul_smul]
+  have hc : Complex.I * ħ * -Complex.I * (ħ⁻¹ : ℝ) = 1 := by
+    rw [Complex.ofReal_inv]
+    field_simp
+    rw [Complex.I_sq, neg_neg]
+  rw [hc, one_smul]
+
+theorem exists_isSchrodingerEvolution (hħ : 0 < ħ) (Ham : Observable H) (ψ₀ : H) :
+    ∃ ψ : ℝ → H, IsSchrodingerEvolution ħ Ham ψ ∧ ψ 0 = ψ₀ := by
+  refine ⟨_, isSchrodingerEvolution_propagator hħ Ham ψ₀, ?_⟩
+  rw [coe_propagator, Complex.ofReal_zero, zero_smul, NormedSpace.exp_zero, one_apply_eq_self]
+
+/-- **Every solution is `e^{-itH/ħ} ψ(0)`.** -/
+theorem eq_propagator (h : IsSchrodingerEvolution ħ Ham ψ) (t : ℝ) :
+    ψ t = (propagator (ħ⁻¹ • Ham) t : H →L[ℂ] H) (ψ 0) := by
+  have h0 : (propagator (ħ⁻¹ • Ham) 0 : H →L[ℂ] H) = 1 := by
+    rw [coe_propagator, Complex.ofReal_zero, zero_smul, NormedSpace.exp_zero]
+  refine congrFun (h.eq_of_apply_eq
+    (isSchrodingerEvolution_propagator h.hbar_pos Ham (ψ 0)) (t₀ := 0) ?_) t
+  rw [h0, one_apply_eq_self]
+
+end Schrodinger
+
 /-- With the generator `-i [K, ·]`, the evolution is `exp (-itK) X exp (itK)`. -/
 theorem expMap_hamiltonianGenerator (K : Observable H) (t : ℝ) (X : Op H) :
     expMap (hamiltonianGenerator (K : Op H)) t X
@@ -337,12 +381,11 @@ theorem IsGenerator.schrodinger {K : Observable H}
     ∃ φ : ℝ → H, IsSchrodingerEvolution 1 K φ ∧ φ 0 = ψ.vec ∧
       ∀ t : ℝ≥0, (f t (ofState ψ)).op = rankOne ℂ (φ t) (φ t) := by
   set φ := fun t => (propagator K t : Op H) ψ.vec with hφ
-  have hd : ∀ t, HasDerivAt φ ((-Complex.I • (K : Op H) * (propagator K t : Op H)) ψ.vec) t :=
-    fun t => (((ContinuousLinearMap.apply ℂ H ψ.vec).restrictScalars
-      ℝ).hasFDerivAt.comp_hasDerivAt t (hasDerivAt_propagator K t))
-  refine ⟨φ, ⟨one_pos, fun t => (hd t).differentiableAt, fun t => ?_⟩, ?_, fun t => ?_⟩
-  · rw [(hd t).deriv, mul_apply_eq_comp, smul_apply, smul_smul, Complex.ofReal_one, mul_one,
-      mul_neg, Complex.I_mul_I, neg_neg, one_smul]
+  have hφS : IsSchrodingerEvolution 1 K φ := by
+    have h1 := isSchrodingerEvolution_propagator one_pos K ψ.vec
+    have e : (1 : ℝ)⁻¹ • K = K := Subtype.ext (by rw [selfAdjoint.val_smul, inv_one, one_smul])
+    rwa [e] at h1
+  refine ⟨φ, hφS, ?_, fun t => ?_⟩
   · simp [hφ, coe_propagator]
   · rw [h, expMap_hamiltonianGenerator]
     change (propagator K t : Op H) * rankOne ℂ ψ.vec ψ.vec * star (propagator K t : Op H) = _

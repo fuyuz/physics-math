@@ -263,67 +263,30 @@ theorem divergence_pairFlux (hw : ContDiff ℝ 1 w) (hX : ∀ k, ContDiff ℝ 2 
         * (X k (q 0) j - X l (q 0) j) * bondWeight w X k l q) p
       = -∑ k, (∑ l, pairPower X F k l (p 0)) * kernel w X k p := by
   have hX1 : ∀ k, ContDiff ℝ 1 (X k) := fun k => (hX k).of_le one_le_two
-  have hB : ∀ k l : ι, DifferentiableAt ℝ (bondWeight w X k l) p := fun k l =>
-    (contDiff_bondWeight hw hX1 k l).differentiable one_ne_zero p
-  set c : ι → ι → Fin 3 → ℝ → ℝ := fun k l j t => pairPower X F k l t * (X k t j - X l t j)
-    with hc
-  have hcd : ∀ k l j, ContDiff ℝ 1 fun q : Event => c k l j (q 0) := fun k l j =>
-    ((contDiff_pairPower hX hF k l).comp contDiff_time).mul
-      ((contDiff_pi.1 (contDiff_position_time hX1 k) j).sub
-        (contDiff_pi.1 (contDiff_position_time hX1 l) j))
-  have hj : ∀ j : Fin 3, partialDeriv j.succ
-        (fun q : Event => 1 / 2 * ∑ k, ∑ l, c k l j (q 0) * bondWeight w X k l q) p
-      = 1 / 2 * ∑ k, ∑ l, c k l j (p 0)
-          * partialDeriv j (segmentAverage w (X k (p 0)) (X l (p 0))) (space p) := by
-    intro j
-    have hterm : ∀ k l : ι, DifferentiableAt ℝ
-        (fun q : Event => c k l j (q 0) * bondWeight w X k l q) p := fun k l =>
-      ((hcd k l j).differentiable one_ne_zero p).mul (hB k l)
-    have hsum : ∀ k : ι, DifferentiableAt ℝ
-        (fun q : Event => ∑ l, c k l j (q 0) * bondWeight w X k l q) p := fun k =>
-      DifferentiableAt.fun_sum fun l _ => hterm k l
-    rw [partialDeriv_const_mul _ (DifferentiableAt.fun_sum fun k _ => hsum k),
-      partialDeriv_sum fun k _ => hsum k]
-    congr 1
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [partialDeriv_sum fun l _ => hterm k l]
-    refine Finset.sum_congr rfl fun l _ => ?_
-    have h0 : partialDeriv j.succ (fun q : Event => c k l j (q 0)) p = 0 := by
-      rw [partialDeriv_succ_eq_slice ((hcd k l j).differentiable one_ne_zero p)]
-      exact partialDeriv_const j (c k l j (p 0)) (space p)
-    rw [partialDeriv_mul ((hcd k l j).differentiable one_ne_zero p) (hB k l), h0,
-      partialDeriv_succ_eq_slice (hB k l), zero_mul, zero_add]
-    rfl
-  have hbond : ∀ k l : ι, ∑ j, c k l j (p 0)
-        * partialDeriv j (segmentAverage w (X k (p 0)) (X l (p 0))) (space p)
-      = pairPower X F k l (p 0) * (kernel w X l p - kernel w X k p) := by
-    intro k l
-    have h := sum_mul_partialDeriv_segmentAverage hw (X k (p 0)) (X l (p 0)) (space p)
-    simp only [kernel, ← h, Finset.mul_sum, hc, mul_assoc, Pi.sub_apply]
-  have hanti : ∀ k l, pairPower X F k l (p 0) = -pairPower X F l k (p 0) := by
-    intro k l
+  have hanti : ∀ k l t, pairPower X F k l t = -pairPower X F l k t := by
+    intro k l t
     rw [pairPower, pairPower, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [h3 k l, Pi.neg_apply]
     ring
-  have hswap : ∑ k, ∑ l, pairPower X F k l (p 0) * kernel w X l p
-      = -∑ k, ∑ l, pairPower X F k l (p 0) * kernel w X k p := by
-    rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun l _ => by rw [hanti l k, neg_mul]
-  have hfun : ∀ j : Fin 3, (fun q : Event => 1 / 2 * ∑ k, ∑ l, pairPower X F k l (q 0)
-        * (X k (q 0) j - X l (q 0) j) * bondWeight w X k l q)
-      = fun q => 1 / 2 * ∑ k, ∑ l, c k l j (q 0) * bondWeight w X k l q := fun _ => rfl
-  simp only [spatialDiv, hfun, hj, ← Finset.mul_sum]
-  rw [Finset.sum_comm]
-  have : ∀ k : ι, ∑ j : Fin 3, ∑ l, c k l j (p 0)
-        * partialDeriv j (segmentAverage w (X k (p 0)) (X l (p 0))) (space p)
-      = ∑ l, pairPower X F k l (p 0) * (kernel w X l p - kernel w X k p) := by
-    intro k
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun l _ => hbond k l
-  simp only [this, mul_sub, Finset.sum_sub_distrib, hswap, Finset.sum_mul]
+  have h := spatialDiv_bondFlux (w := w) (X := X) (c := pairPower X F) hw hX1
+    (contDiff_pairPower hX hF) hanti p
+  have hd : ∀ j : Fin 3, DifferentiableAt ℝ (fun q : Event =>
+      ∑ k, ∑ l, pairPower X F k l (q 0) * (X k (q 0) j - X l (q 0) j)
+        * bondWeight w X k l q) p := by
+    intro j
+    refine (ContDiff.sum fun k _ => ContDiff.sum fun l _ => ?_ : ContDiff ℝ 1 _).differentiable
+      one_ne_zero p
+    exact (((contDiff_pairPower hX hF k l).comp contDiff_time).mul
+      ((contDiff_pi.1 (contDiff_position_time hX1 k) j).sub
+        (contDiff_pi.1 (contDiff_position_time hX1 l) j))).mul (contDiff_bondWeight hw hX1 k l)
+  have e : spatialDiv (fun q j => 1 / 2 * ∑ k, ∑ l, pairPower X F k l (q 0)
+        * (X k (q 0) j - X l (q 0) j) * bondWeight w X k l q) p
+      = 1 / 2 * spatialDiv (fun q j => ∑ k, ∑ l, pairPower X F k l (q 0)
+          * (X k (q 0) j - X l (q 0) j) * bondWeight w X k l q) p := by
+    rw [spatialDiv, spatialDiv, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => partialDeriv_const_mul _ (hd j)
+  rw [e, h]
   ring
 
 /-! ### The balance of energy -/
@@ -363,14 +326,11 @@ theorem isBalanced_energy (h : IsParticleMotion m X F b) (hV : IsPairPotential X
         * kernel A.weight X k p := by
     refine continuous_finsetSum _ fun k _ => ?_
     have ht : Continuous fun p : Event => p 0 := continuous_apply 0
-    have hk : Continuous fun p : Event => event (p 0) (X k (p 0)) :=
-      continuous_pi fun μ => Fin.cases (motive := fun μ => Continuous fun p : Event =>
-        event (p 0) (X k (p 0)) μ) ht
-        (fun j => (continuous_apply j).comp ((hX k).continuous.comp ht)) μ
     refine (continuous_const.mul (continuous_finsetSum _ fun i _ => ?_)).mul
       (contDiff_kernel hw hX1 k).continuous
     exact ((contDiff_deriv_position hX k i).continuous.comp ht).mul
-      ((continuous_apply i).comp (h.continuous_bodyForce.comp hk))
+      ((continuous_apply i).comp
+        (h.continuous_bodyForce.comp (ht.event ((hX k).continuous.comp ht))))
   rw [isBalanced_iff (contDiff_energyDensity h hV)
     (contDiff_pi.2 fun j => contDiff_energyFlux h hV j) hsource]
   intro p
@@ -494,36 +454,20 @@ theorem energyEquation (h : IsParticleMotion m X F b) (hV : IsPairPotential X F 
   have hσ := contDiff_stress (A := A) h
   have hed := contDiff_energyDensity (A := A) h hV
   have hb := continuous_meanBodyForce (A := A) (m := m) hm hX1 h.continuous_bodyForce
-  have he : ContDiff ℝ 1 (internalEnergy A.weight m X V) := by
-    refine ContDiff.sub ?_ (contDiff_const.mul (ContDiff.sum fun i _ => (hvi i).pow 2))
-    rcases isEmpty_or_nonempty ι with hi | hi
-    · have : (fun p => energyDensity A.weight m X V p / density A.weight m X p) = fun _ => 0 := by
-        funext p
-        simp [energyDensity]
-      rw [this]
-      exact contDiff_const
-    · exact hed.div hρ fun p => (density_pos A.pos hm p).ne'
+  have he : ContDiff ℝ 1 (internalEnergy A.weight m X V) :=
+    (contDiff_average hw A.pos hm hX1 fun k =>
+      (contDiff_particleEnergy hX hV.contDiff k).comp contDiff_time).sub
+      (contDiff_const.mul (ContDiff.sum fun i _ => (hvi i).pow 2))
   have hq : ContDiff ℝ 1 (heatFlux A.weight m X F V) :=
     contDiff_pi.2 fun j => ((contDiff_energyFlux h hV j).sub (hed.mul (hvi j))).add
       (ContDiff.sum fun i _ => (hvi i).mul (hσ i j))
   have hr : Continuous (heatSupply A.weight m X b) := by
-    rcases isEmpty_or_nonempty ι with hi | hi
-    · have : heatSupply A.weight m X b = fun _ => 0 := by
-        funext p
-        simp [heatSupply]
-      rw [this]
-      exact continuous_const
-    refine Continuous.div (continuous_finsetSum _ fun k _ => ?_) hρ.continuous
-      fun p => (density_pos A.pos hm p).ne'
     have ht : Continuous fun p : Event => p 0 := continuous_apply 0
-    have hk : Continuous fun p : Event => event (p 0) (X k (p 0)) :=
-      continuous_pi fun μ => Fin.cases (motive := fun μ => Continuous fun p : Event =>
-        event (p 0) (X k (p 0)) μ) ht
-        (fun j => (continuous_apply j).comp ((hX k).continuous.comp ht)) μ
-    refine (continuous_const.mul (continuous_finsetSum _ fun i _ => ?_)).mul
-      (contDiff_kernel hw hX1 k).continuous
+    refine continuous_average hw A.pos hm hX1 fun k =>
+      continuous_const.mul (continuous_finsetSum _ fun i _ => ?_)
     exact (((contDiff_deriv_position hX k i).continuous.comp ht).sub (hvi i).continuous).mul
-      (((continuous_apply i).comp (h.continuous_bodyForce.comp hk)).sub
+      (((continuous_apply i).comp
+        (h.continuous_bodyForce.comp (ht.event ((hX k).continuous.comp ht)))).sub
         ((continuous_apply i).comp hb))
   exact (isEnergyBalanced_iff hρ he hv hσ hq hb hr (isMassConserved hm hX)
     (isMomentumBalanced h)).1 (isEnergyBalanced h hV) x

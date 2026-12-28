@@ -128,17 +128,14 @@ theorem poissonRatio_lt_half (hmu : 0 < mu) (hbulk : 0 < 3 * lam + 2 * mu) :
   linarith
 
 /-- **Uniaxial stress**: the stress has the single component `σ₁₁ = T` if and only if the strain is
-`ε₁₁ = T / E`, `ε₂₂ = ε₃₃ = -ν T / E` with all other components zero. -/
-theorem isotropicStress_eq_uniaxial_iff (hmu : 0 < mu) (hbulk : 0 < 3 * lam + 2 * mu)
-    (G : Matrix (Fin 3) (Fin 3) ℝ) :
+`ε₁₁ = T / E`, `ε₂₂ = ε₃₃ = -ν T / E` with all other components zero. It is enough that the three
+combinations of the Lamé coefficients do not vanish, as they do not for a stable body. -/
+theorem isotropicStress_eq_uniaxial_iff (hmu : mu ≠ 0) (hlm : lam + mu ≠ 0)
+    (hbulk : 3 * lam + 2 * mu ≠ 0) (G : Matrix (Fin 3) (Fin 3) ℝ) :
     isotropicStress lam mu G = Matrix.diagonal ![T, 0, 0] ↔
       strain G = Matrix.diagonal ![T / youngModulus lam mu,
         -poissonRatio lam mu * (T / youngModulus lam mu),
         -poissonRatio lam mu * (T / youngModulus lam mu)] := by
-  have hlm := lam_add_mu_pos hmu hbulk
-  have h1 : lam + mu ≠ 0 := hlm.ne'
-  have h2 : mu ≠ 0 := hmu.ne'
-  have h3 : 3 * lam + 2 * mu ≠ 0 := hbulk.ne'
   obtain ⟨t, rfl⟩ : ∃ t, T = t * (3 * lam + 2 * mu) := ⟨T / (3 * lam + 2 * mu), by field_simp⟩
   have hE : t * (3 * lam + 2 * mu) / youngModulus lam mu = t * (lam + mu) / mu := by
     rw [youngModulus]
@@ -160,7 +157,7 @@ theorem isotropicStress_eq_uniaxial_iff (hmu : 0 < mu) (hbulk : 0 < 3 * lam + 2 
     have htr : (strain G).trace = t := by
       have : (strain G).trace = strain G 0 0 + strain G 1 1 + strain G 2 2 :=
         Matrix.trace_fin_three _
-      refine mul_right_cancel₀ h3 ?_
+      refine mul_right_cancel₀ hbulk ?_
       linear_combination e00 + e11 + e22 + (2 * mu) * this
     rw [htr] at e00 e11 e22
     ext i j
@@ -168,18 +165,18 @@ theorem isotropicStress_eq_uniaxial_iff (hmu : 0 < mu) (hbulk : 0 < 3 * lam + 2 
     · subst hij
       fin_cases i
       · simp only [Fin.zero_eta, Matrix.diagonal_apply_eq, Matrix.cons_val_zero]
-        rw [eq_div_iff h2]
+        rw [eq_div_iff hmu]
         linear_combination (1 / 2 : ℝ) * e00
       · simp only [Fin.mk_one, Matrix.diagonal_apply_eq, Matrix.cons_val_one, Matrix.cons_val_zero]
-        rw [eq_div_iff (mul_ne_zero two_ne_zero h2)]
+        rw [eq_div_iff (mul_ne_zero two_ne_zero hmu)]
         linear_combination e11
       · simp only [Fin.reduceFinMk, Matrix.diagonal_apply_eq, Matrix.cons_val]
-        rw [eq_div_iff (mul_ne_zero two_ne_zero h2)]
+        rw [eq_div_iff (mul_ne_zero two_ne_zero hmu)]
         linear_combination e22
     · have := e i j
       rw [Matrix.one_apply_ne hij, Matrix.diagonal_apply_ne _ hij, mul_zero, zero_add] at this
       rw [Matrix.diagonal_apply_ne _ hij]
-      exact (mul_eq_zero.1 this).resolve_left (mul_ne_zero two_ne_zero h2)
+      exact (mul_eq_zero.1 this).resolve_left (mul_ne_zero two_ne_zero hmu)
   · intro h
     have htr : (strain G).trace = t := by
       rw [h, Matrix.trace_diagonal, Fin.sum_univ_three]

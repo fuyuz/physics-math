@@ -214,29 +214,33 @@ theorem ellipsePosition_eq_iff (h : IsEllipseData a e ω P Q) (t₀ τ : ℝ) :
   · rintro ⟨n, rfl⟩
     exact ((periodic_ellipsePosition h t₀).int_mul n) t₀
 
+/-- A mass for which the frequency of an ellipse satisfies Kepler's relation is not zero. -/
+theorem IsEllipseData.mass_ne_zero (h : IsEllipseData a e ω P Q) (h3 : ω ^ 2 * a ^ 3 = k / m) :
+    m ≠ 0 := by
+  rintro rfl
+  rw [div_zero] at h3
+  exact (mul_pos (pow_pos h.ω_pos 2) (pow_pos h.a_pos 3)).ne' h3
+
 /-- **Kepler's third law**: the square of the period `T = 2π/ω` is proportional to the cube of the
 semi-major axis, `T² = 4π² m a³/k`. -/
-theorem third_law (h : IsEllipseData a e ω P Q) (hm : 0 < m) (h3 : ω ^ 2 * a ^ 3 = k / m) :
+theorem third_law (h : IsEllipseData a e ω P Q) (h3 : ω ^ 2 * a ^ 3 = k / m) :
     (2 * π / ω) ^ 2 = 4 * π ^ 2 * m * a ^ 3 / k := by
   have hω := h.ω_pos.ne'
-  have hm' := hm.ne'
-  have ha := h.a_pos
-  have hk : 0 < k := by
-    have : 0 < k / m := h3 ▸ mul_pos (pow_pos h.ω_pos 2) (pow_pos ha 3)
-    exact (div_pos_iff_of_pos_right hm).1 this
+  have hm' := h.mass_ne_zero h3
+  have ha' := h.a_pos.ne'
   have hk' : k = ω ^ 2 * a ^ 3 * m := by
     rw [h3]
     field_simp
-  have ha' := ha.ne'
   rw [hk']
   field_simp
   ring
 
 /-- The energy of the elliptic motion is `-k/(2a)`. -/
-theorem energy_ellipticMotion (h : IsEllipseData a e ω P Q) (hm : 0 < m)
+theorem energy_ellipticMotion (h : IsEllipseData a e ω P Q)
     (h3 : ω ^ 2 * a ^ 3 = k / m) (t₀ t : ℝ) :
     energy m k (ellipsePosition a e ω t₀ P Q t) (ellipseVelocity a e ω t₀ P Q t)
       = -k / (2 * a) := by
+  have hm' := h.mass_ne_zero h3
   have hk : k = m * (ω ^ 2 * a ^ 3) := by
     rw [h3]
     field_simp
@@ -250,17 +254,17 @@ theorem energy_ellipticMotion (h : IsEllipseData a e ω P Q) (hm : 0 < m)
   linear_combination ω ^ 2 * hs + ω ^ 2 * cos u ^ 2 * h.sq_sqrt_one_sub
 
 /-- The eccentricity vector of the elliptic motion is `e P`, so it points to the periapsis. -/
-theorem eccentricityVector_ellipticMotion (h : IsEllipseData a e ω P Q) (hm : 0 < m)
+theorem eccentricityVector_ellipticMotion (h : IsEllipseData a e ω P Q)
     (h3 : ω ^ 2 * a ^ 3 = k / m) (t₀ t : ℝ) :
     eccentricityVector m k (ellipsePosition a e ω t₀ P Q t) (ellipseVelocity a e ω t₀ P Q t)
       = e • P := by
+  have hm' := h.mass_ne_zero h3
   have hk : k = m * (ω ^ 2 * a ^ 3) := by
     rw [h3]
     field_simp
   have hD := (one_sub_mul_cos_pos h.abs_e_lt_one (eccentricAnomaly e (ω * (t - t₀)))).ne'
   have ha := h.a_pos.ne'
   have hω := h.ω_pos.ne'
-  have hm' := hm.ne'
   rw [eccentricityVector, ← real_inner_self_eq_norm_sq, h.norm_ellipsePosition, ellipsePosition,
     ellipseVelocity]
   simp only [real_inner_smul_left, real_inner_smul_right, h.inner_comb]

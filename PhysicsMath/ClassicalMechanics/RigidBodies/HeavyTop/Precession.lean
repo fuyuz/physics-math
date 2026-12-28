@@ -14,7 +14,7 @@ body frame
 `Γ = (sin θ sin ψ̇t, sin θ cos ψ̇t, cos θ)`, `Ω = p Γ + ψ̇ e₃`, `ψ̇ = Ω₃ - p cos θ`.
 
 This is a solution exactly if `I₁ cos θ p² - I₃ Ω₃ p + λ = 0` (for `sin θ ≠ 0`). Hence for
-`cos θ > 0` such a precession exists exactly if `(I₃ Ω₃)² ≥ 4 I₁ λ cos θ`, and for fast spin the
+`cos θ ≠ 0` such a precession exists exactly if `(I₃ Ω₃)² ≥ 4 I₁ λ cos θ`, and for fast spin the
 slower of the two rates tends to `λ/(I₃ Ω₃)`.
 
 ## Physical assumptions
@@ -39,6 +39,8 @@ open Real Set Filter
 open scoped InnerProductSpace Topology
 
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
+
+open Mathematics
 
 open Kepler
 
@@ -65,7 +67,7 @@ theorem norm_steadyVertical (θ p W t : ℝ) : ‖steadyVertical θ p W t‖ = 1
 symmetric top exactly if `I₁ cos θ p² - I₃ Ω₃ p + λ = 0`. -/
 theorem isHeavyTop_steady_iff (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0)
     (hθ : sin θ ≠ 0) :
-    IsHeavyTop I (lam • unit 2) univ (steadyVelocity θ p W) (steadyVertical θ p W)
+    IsHeavyTop I (lam • unitVec 2) univ (steadyVelocity θ p W) (steadyVertical θ p W)
       ↔ J 0 * cos θ * p ^ 2 - J 2 * W * p + lam = 0 := by
   set q := W - p * cos θ with hq
   have hlin : ∀ t : ℝ, HasDerivAt (fun r => q * r) q t := fun t => by
@@ -98,7 +100,7 @@ theorem isHeavyTop_steady_iff (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0)
   have key : ∀ t : ℝ, I (WithLp.toLp 2
         ![p * (sin θ * (cos (q * t) * q)), p * (sin θ * (-sin (q * t) * q)), 0])
         + cross (steadyVelocity θ p W t) (I (steadyVelocity θ p W t))
-        - cross (steadyVertical θ p W t) (lam • unit 2)
+        - cross (steadyVertical θ p W t) (lam • unitVec 2)
       = (-(J 0 * cos θ * p ^ 2 - J 2 * W * p + lam) * sin θ) •
         WithLp.toLp 2 ![cos (q * t), -sin (q * t), 0] := by
     intro t
@@ -139,7 +141,7 @@ theorem isHeavyTop_steady_iff (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0)
 /-- Every motion of the symmetric top with constant nutation angle `θ` (`sin θ ≠ 0`), constant
 spin `Ω₃` and constant rate of precession `p` satisfies `I₁ cos θ p² - I₃ Ω₃ p + λ = 0`. The rate
 of precession is expressed by `Γ₁Ω₁ + Γ₂Ω₂ = p (1 - cos² θ)`, see `azimuth_rate`. -/
-theorem steady_condition_of_precession (h : IsHeavyTop I (lam • unit 2) s Ω Γ)
+theorem steady_condition_of_precession (h : IsHeavyTop I (lam • unitVec 2) s Ω Γ)
     (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0) (hs : IsOpen s) {t : ℝ} (ht : t ∈ s)
     (hθ : sin θ ≠ 0) (hΓ : ∀ r ∈ s, ‖Γ r‖ = 1) (hu : ∀ r ∈ s, Γ r 2 = cos θ)
     (hW : ∀ r ∈ s, Ω r 2 = W)
@@ -189,12 +191,12 @@ theorem steady_condition_of_precession (h : IsHeavyTop I (lam • unit 2) s Ω �
     linear_combination (Γ t 0) * h1 + (Γ t 1) * h0
   exact (mul_eq_zero.1 h2).resolve_right hne
 
-/-- For `cos θ > 0` there is a rate of steady precession exactly if
+/-- For `cos θ ≠ 0` there is a rate of steady precession exactly if
 `(I₃ Ω₃)² ≥ 4 I₁ λ cos θ`. -/
-theorem exists_steady_rate_iff {J₁ J₃ : ℝ} (hJ : 0 < J₁) (hc : 0 < cos θ) :
+theorem exists_steady_rate_iff {J₁ J₃ : ℝ} (hJ : J₁ ≠ 0) (hc : cos θ ≠ 0) :
     (∃ p, J₁ * cos θ * p ^ 2 - J₃ * W * p + lam = 0)
       ↔ 4 * J₁ * lam * cos θ ≤ (J₃ * W) ^ 2 := by
-  have hA : 0 < J₁ * cos θ := mul_pos hJ hc
+  have hA : J₁ * cos θ ≠ 0 := mul_ne_zero hJ hc
   constructor
   · rintro ⟨p, hp⟩
     have h : (J₃ * W) ^ 2 - 4 * J₁ * lam * cos θ = (2 * (J₁ * cos θ) * p - J₃ * W) ^ 2 := by
@@ -205,9 +207,6 @@ theorem exists_steady_rate_iff {J₁ J₃ : ℝ} (hJ : 0 < J₁) (hc : 0 < cos �
     refine ⟨(J₃ * W + √((J₃ * W) ^ 2 - 4 * J₁ * lam * cos θ)) / (2 * (J₁ * cos θ)), ?_⟩
     have hs := sq_sqrt hD
     set D := √((J₃ * W) ^ 2 - 4 * J₁ * lam * cos θ)
-    have := hA.ne'
-    have := hJ.ne'
-    have := hc.ne'
     field_simp
     linear_combination hs
 
@@ -216,15 +215,13 @@ theorem exists_steady_rate_iff {J₁ J₃ : ℝ} (hJ : 0 < J₁) (hc : 0 < cos �
 noncomputable def slowRate (J₁ J₃ lam θ W : ℝ) : ℝ :=
   (J₃ * W - √((J₃ * W) ^ 2 - 4 * J₁ * lam * cos θ)) / (2 * (J₁ * cos θ))
 
-theorem isRoot_slowRate {J₁ J₃ : ℝ} (hJ : 0 < J₁) (hc : 0 < cos θ)
+theorem isRoot_slowRate {J₁ J₃ : ℝ} (hJ : J₁ ≠ 0) (hc : cos θ ≠ 0)
     (h : 4 * J₁ * lam * cos θ ≤ (J₃ * W) ^ 2) :
     J₁ * cos θ * slowRate J₁ J₃ lam θ W ^ 2 - J₃ * W * slowRate J₁ J₃ lam θ W + lam = 0 := by
   have hD : 0 ≤ (J₃ * W) ^ 2 - 4 * J₁ * lam * cos θ := by linarith
   have hs := sq_sqrt hD
   unfold slowRate
   set D := √((J₃ * W) ^ 2 - 4 * J₁ * lam * cos θ)
-  have := hJ.ne'
-  have := hc.ne'
   field_simp
   linear_combination hs
 
