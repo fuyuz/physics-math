@@ -32,7 +32,7 @@ not derived from the weak interaction. The density of the matter is constant.
 - `jarlskog_mul_eq_of_matter`: `J_m ∏ ΔE_m = J ∏ ΔE` (Naumov; Harrison and Scott)
 
 ## Not covered
-Densities that vary along the path (adiabatic conversion).
+Densities that vary along the path: see `SolarNeutrinos.lean`.
 
 ## References
 - L. Wolfenstein, *Neutrino oscillations in matter*, Phys. Rev. D 17, 2369 (1978)

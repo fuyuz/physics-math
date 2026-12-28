@@ -248,6 +248,17 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | M. Y. Han, Y. Nambu, *Three-triplet model with double SU(3) symmetry*, [Phys. Rev. 139, B1006 (1965)](https://doi.org/10.1103/PhysRev.139.B1006) | Colour | bibliographic data only |
 | F. Gürsey, L. A. Radicati, *Spin and unitary spin independence of strong interactions*, [Phys. Rev. Lett. 13, 173 (1964)](https://doi.org/10.1103/PhysRevLett.13.173) | The 56 states of the ground state baryons | bibliographic data only |
 | M. A. B. Bég, B. W. Lee, A. Pais, *SU(6) and electromagnetic interactions*, [Phys. Rev. Lett. 13, 514 (1964)](https://doi.org/10.1103/PhysRevLett.13.514) | Magnetic moments | bibliographic data only |
+| S. J. Parke, *Nonadiabatic level crossing in resonant neutrino oscillations*, [Phys. Rev. Lett. 57, 1275 (1986)](https://doi.org/10.1103/PhysRevLett.57.1275) | Solar neutrinos: `ParticlePhysics/FlavourMixing/SolarNeutrinos.lean` | bibliographic data only |
+| H. A. Bethe, *Possible explanation of the solar-neutrino puzzle*, [Phys. Rev. Lett. 56, 1305 (1986)](https://doi.org/10.1103/PhysRevLett.56.1305) | The same | bibliographic data only |
+| V. Weisskopf, E. Wigner, *Berechnung der natürlichen Linienbreite auf Grund der Diracschen Lichttheorie*, [Z. Phys. 63, 54 (1930)](https://doi.org/10.1007/BF01336768) | Exponential decay: `ParticlePhysics/NeutralMesons/` | bibliographic data only |
+| M. Gell-Mann, A. Pais, *Behavior of neutral particles under charge conjugation*, [Phys. Rev. 97, 1387 (1955)](https://doi.org/10.1103/PhysRev.97.1387) | Mixing of neutral mesons | bibliographic data only |
+| T. D. Lee, R. Oehme, C. N. Yang, *Remarks on possible noninvariance under time reversal and charge conjugation*, [Phys. Rev. 106, 340 (1957)](https://doi.org/10.1103/PhysRev.106.340) | CP violation in the mixing | bibliographic data only |
+| T. D. Lee, L. Wolfenstein, *Analysis of CP-noninvariant interactions and the K₁⁰, K₂⁰ system*, [Phys. Rev. 138, B1490 (1965)](https://doi.org/10.1103/PhysRev.138.B1490) | Overlap of the decaying states | bibliographic data only |
+| D. J. Gross, F. Wilczek, *Ultraviolet behavior of non-Abelian gauge theories*, [Phys. Rev. Lett. 30, 1343 (1973)](https://doi.org/10.1103/PhysRevLett.30.1343) | Running couplings: `ParticlePhysics/Unification/`; the beta function is an input | bibliographic data only |
+| H. D. Politzer, *Reliable perturbative results for strong interactions?*, [Phys. Rev. Lett. 30, 1346 (1973)](https://doi.org/10.1103/PhysRevLett.30.1346) | The same | bibliographic data only |
+| H. Georgi, S. L. Glashow, *Unity of all elementary-particle forces*, [Phys. Rev. Lett. 32, 438 (1974)](https://doi.org/10.1103/PhysRevLett.32.438) | The group SU(5) | bibliographic data only |
+| H. Georgi, H. R. Quinn, S. Weinberg, *Hierarchy of interactions in unified gauge theories*, [Phys. Rev. Lett. 33, 451 (1974)](https://doi.org/10.1103/PhysRevLett.33.451) | `sin² θ_W = 3/8`, test of unification | bibliographic data only |
+| S. Dimopoulos, S. Raby, F. Wilczek, *Supersymmetry and the scale of unification*, [Phys. Rev. D 24, 1681 (1981)](https://doi.org/10.1103/PhysRevD.24.1681) | Coefficients of the supersymmetric extension, quoted only | bibliographic data only |
 
 ### Gravitational waves
 

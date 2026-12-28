@@ -333,6 +333,7 @@ public import PhysicsMath.Mathematics.AlgebraicIntegrals
 public import PhysicsMath.Mathematics.AnchoredSets
 public import PhysicsMath.Mathematics.AnomalyTraces
 public import PhysicsMath.Mathematics.AnticommutingPairs
+public import PhysicsMath.Mathematics.AntisymmetricSquare
 public import PhysicsMath.Mathematics.Antiunitary
 public import PhysicsMath.Mathematics.ApproximateEigenvector
 public import PhysicsMath.Mathematics.BallotBulk
@@ -432,6 +433,7 @@ public import PhysicsMath.Mathematics.LeeYang
 public import PhysicsMath.Mathematics.LegendreTransform
 public import PhysicsMath.Mathematics.LetterCount
 public import PhysicsMath.Mathematics.LinearODE
+public import PhysicsMath.Mathematics.LinearODENonvanishing
 public import PhysicsMath.Mathematics.LinearOscillator
 public import PhysicsMath.Mathematics.LogCosIntegral
 public import PhysicsMath.Mathematics.LogMeanInequality
@@ -480,6 +482,7 @@ public import PhysicsMath.Mathematics.PoissonConfigurations
 public import PhysicsMath.Mathematics.PoissonKernelIntegral
 public import PhysicsMath.Mathematics.PoissonMeasureBound
 public import PhysicsMath.Mathematics.PosSemidefMatrix
+public import PhysicsMath.Mathematics.PositiveCauchySchwarz
 public import PhysicsMath.Mathematics.PositiveInvariance
 public import PhysicsMath.Mathematics.PositiveOperators
 public import PhysicsMath.Mathematics.ProductIntegral
@@ -650,7 +653,13 @@ public import PhysicsMath.ParticlePhysics.FlavourMixing.Oscillation
 public import PhysicsMath.ParticlePhysics.FlavourMixing.Probability
 public import PhysicsMath.ParticlePhysics.FlavourMixing.Rephasing
 public import PhysicsMath.ParticlePhysics.FlavourMixing.Seesaw
+public import PhysicsMath.ParticlePhysics.FlavourMixing.SolarNeutrinos
+public import PhysicsMath.ParticlePhysics.FlavourMixing.SolarNeutrinosDense
 public import PhysicsMath.ParticlePhysics.FlavourMixing.StandardForm
+public import PhysicsMath.ParticlePhysics.NeutralMesons.Basic
+public import PhysicsMath.ParticlePhysics.NeutralMesons.Lindblad
+public import PhysicsMath.ParticlePhysics.NeutralMesons.Mixing
+public import PhysicsMath.ParticlePhysics.NeutralMesons.Overlap
 public import PhysicsMath.ParticlePhysics.QuarkModel.Baryons
 public import PhysicsMath.ParticlePhysics.QuarkModel.Colour
 public import PhysicsMath.ParticlePhysics.QuarkModel.Examples.States
@@ -660,6 +669,10 @@ public import PhysicsMath.ParticlePhysics.QuarkModel.Multiplets
 public import PhysicsMath.ParticlePhysics.QuarkModel.Postulates
 public import PhysicsMath.ParticlePhysics.QuarkModel.Quarks
 public import PhysicsMath.ParticlePhysics.QuarkModel.SpinForces
+public import PhysicsMath.ParticlePhysics.Unification.BetaCoefficients
+public import PhysicsMath.ParticlePhysics.Unification.CouplingTest
+public import PhysicsMath.ParticlePhysics.Unification.RunningCoupling
+public import PhysicsMath.ParticlePhysics.Unification.SU5
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Basic
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.BerryPhase
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Density

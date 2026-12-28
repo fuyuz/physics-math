@@ -117,8 +117,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Disordered crystals | localization of electrons at strong disorder: fractional moments of the Green function, eigenfunctions, dynamics; Wegner's bound | done |
 | | extreme energies, one dimension at any disorder, the infinite lattice, statistics of the levels (Minami), unbounded potentials | later |
 | Many-body systems | Lieb–Robinson bounds, decay of correlations in gapped systems; then degenerate ground states, area laws | first part done |
-| Particle physics | charges of the Standard Model and the cancellation of its anomalies, masses from the Higgs field, mixing of quarks from their mass matrices and of neutrinos, CP violation, oscillations in matter, light neutrinos; quark model of hadrons, spin forces between quarks | done |
-| | neutrinos in matter of varying density; mixing and decay of neutral mesons; running couplings and asymptotic freedom from the beta function; unification of the gauge groups | next |
+| Particle physics | charges of the Standard Model and the cancellation of its anomalies, masses from the Higgs field, mixing of quarks from their mass matrices and of neutrinos, CP violation, oscillations in matter, solar neutrinos, light neutrinos; quark model of hadrons, spin forces between quarks; mixing and decay of neutral mesons; running couplings at one loop, SU(5) | done |
+| | crossing of the levels of neutrinos (Landau–Zener), CP violation in decays, two loops and thresholds, breaking of SU(5) and the decay of the proton; the beta function itself needs quantum field theory | later |
 | Open quantum systems | Lindblad equation from evolutions without memory, stationary states, entropy production, relaxation to equilibrium, repeated collisions | done |
 | | weak coupling to a heat bath (Davies), memory, unique stationary states for general jumps | later |
 | Systems far from equilibrium | symmetry of the current fluctuations (Gallavotti and Cohen), exclusion processes with their exact stationary states and hydrodynamic limit, phase diagram of the asymmetric exclusion process with open ends | done |
