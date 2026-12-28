@@ -86,6 +86,20 @@ theorem HasNondegenerateGaps.gapMultiplicityLE (h : HasNondegenerateGaps Ham) :
   obtain ⟨ha, hb⟩ := h _ h1 _ h2 _ h5 _ h6 h3 (h4.trans h7.symm)
   exact Prod.ext ha hb
 
+/-- The gaps are not degenerate if neither the energies nor their differences are, as a list
+with one entry for each eigenvector. This holds for almost all lists of energies, see
+`Mathematics.ae_injective_and_sub_ne_sub`. -/
+theorem hasNondegenerateGaps_of_energy
+    (h : ∀ a b c e, a ≠ b → energy Ham a - energy Ham b = energy Ham c - energy Ham e →
+      a = c ∧ b = e) : HasNondegenerateGaps Ham := by
+  intro E hE E' hE' F hF F' hF' hne hgap
+  obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hE
+  obtain ⟨b, _, rfl⟩ := Finset.mem_image.mp hE'
+  obtain ⟨c, _, rfl⟩ := Finset.mem_image.mp hF
+  obtain ⟨e, _, rfl⟩ := Finset.mem_image.mp hF'
+  obtain ⟨h1, h2⟩ := h a b c e (fun hab => hne (by rw [hab])) hgap
+  exact ⟨by rw [h1], by rw [h2]⟩
+
 /-! ### The matrix elements between different energies -/
 
 section
