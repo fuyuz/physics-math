@@ -27,6 +27,7 @@ fermions of `TopologicalChains/Fermions.lean`; the basis states are the sets of 
 - `kinetic t`, `interaction N`, `hubbard t U`
 - `spinSet S σ`: the sites of the spin-`σ` electrons in the basis state `S`
 - `doubleCount S`: the number of doubly occupied sites
+- `pairedSet A`: the basis state with the sites of `A` doubly occupied and the others empty
 
 ## Main results
 - `isAnticommuting_electron`: the canonical anticommutation relations
@@ -195,6 +196,24 @@ theorem card_eq_card_spinSet (S : ModeSet N) :
     S.card = (spinSet S 0).card + (spinSet S 1).card := by
   simp only [card_eq_sum_ones]
   rw [sum_modeSet S, Fin.sum_univ_two]
+
+/-! ### Doubly occupied basis states -/
+
+/-- The basis state in which the sites of `A` are doubly occupied and the others empty. -/
+def pairedSet (A : Finset (Fin N)) : ModeSet N :=
+  univ.filter fun j => (finProdFinEquiv.symm j).1 ∈ A
+
+@[simp] theorem mode_mem_pairedSet (p : Fin N × Fin 2) (A : Finset (Fin N)) :
+    mode p ∈ pairedSet A ↔ p.1 ∈ A := by
+  rw [pairedSet, mem_filter, mode, Equiv.symm_apply_apply]
+  exact and_iff_right (mem_univ _)
+
+theorem spinSet_pairedSet (A : Finset (Fin N)) (σ : Fin 2) : spinSet (pairedSet A) σ = A := by
+  ext x
+  rw [mem_spinSet, mode_mem_pairedSet]
+
+theorem pairedSet_injective : Function.Injective (pairedSet (N := N)) := fun A B h => by
+  rw [← spinSet_pairedSet A 0, h, spinSet_pairedSet]
 
 /-! ### The Hamiltonian -/
 
