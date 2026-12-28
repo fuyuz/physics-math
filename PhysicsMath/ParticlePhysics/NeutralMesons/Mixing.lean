@@ -29,7 +29,8 @@ form `𝓗₀₀ = 𝓗₁₁` (a hypothesis of the theorems), and the Born rule
 - `mixingProbability_self`, `mixingProbability_zero_one`, `mixingProbability_one_zero`
 - `norm_sq_sub_norm_sq`, `mixingRatio_eq_one_iff`: CP violation in the mixing
 - `mixing_asymmetry`: the asymmetry does not depend on the time
-- `inner_eigenvectors_div`: `⟨a, b⟩ = (|p|² - |q|²)/(|p|² + |q|²)`
+- `inner_eigenvectors_div`, `inner_mesonEigenvectors`: the overlap
+  `⟨a, b⟩ = (|p|² - |q|²)/(|p|² + |q|²) = (1 - |q/p|²)/(1 + |q/p|²)`
 
 ## Not covered
 The values of `M` and `Γ` (calculated from the weak interaction), a violation of CPT symmetry, the
@@ -356,5 +357,17 @@ theorem inner_eigenvectors_div (p q : ℂ) :
     rw [h, ← sq, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
     simp only [cons_val_zero, cons_val_one, cons_val_fin_one]
   rw [h1, h2, ← ofReal_div]
+
+/-- **The two states overlap exactly if CP is violated in the mixing**: for the eigenvectors of
+`eigenvector_add` and `eigenvector_sub`, `⟨a, b⟩ = (1 - |q/p|²)/(1 + |q/p|²)`. -/
+theorem inner_mesonEigenvectors (h01 : effectiveMatrix M Γ 0 1 ≠ 0)
+    (hr : r ^ 2 = effectiveMatrix M Γ 0 1 * effectiveMatrix M Γ 1 0) (hp : p ≠ 0)
+    (hq : q = r / effectiveMatrix M Γ 0 1 * p) :
+    ⟪!₂[p, q], !₂[p, -q]⟫_ℂ / (‖!₂[p, q]‖ * ‖!₂[p, -q]‖ : ℝ)
+      = ((1 - mixingRatio M Γ) / (1 + mixingRatio M Γ) : ℝ) := by
+  have h : ‖q‖ ^ 2 = mixingRatio M Γ * ‖p‖ ^ 2 := by
+    rw [hq, norm_mul, mul_pow, ← normSq_eq_norm_sq, norm_sq_ratio h01 hr]
+  have hp' : ‖p‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 hp)
+  rw [inner_eigenvectors_div, h, ← one_sub_mul, ← one_add_mul, mul_div_mul_right _ _ hp']
 
 end PhysicsMath.ParticlePhysics.NeutralMesons

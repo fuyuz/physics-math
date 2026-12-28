@@ -22,8 +22,8 @@ couplings agree at one scale: the hypothesis of unification.
 
 ## Main results
 - `unification_ratio`: the ratio of the differences
-- `standardModel_ratio`: `(b₂ - b₃)/(b₁ - b₂) = 115/218`
-- `supersymmetric_ratio`: `5/7`
+- `standardModel_ratio`: `(b₂ - b₃)/(b₁ - b₂) = 115/218`, from the indices of the fields
+- `standardModel_coupling_ratio`, `supersymmetric_coupling_ratio`: `115/218` and `5/7`
 
 ## Not covered
 The beta function itself (in particular the coefficients of the supersymmetric extension are only
@@ -90,8 +90,27 @@ theorem standardModel_ratio :
   simp only [b₁, b₂, b₃, h1, h2, h3]
   norm_num
 
+/-- **The couplings of the Standard Model**, if unified, obey
+`(1/α₂ - 1/α₃)/(1/α₁ - 1/α₂) = 115/218` at every scale. -/
+theorem standardModel_coupling_ratio {g₁ g₂ g₃ : ℝ → ℝ} {s : Set ℝ} {M μ : ℝ}
+    (h₁ : IsOneLoopRunning (41 / 10) g₁ s) (h₂ : IsOneLoopRunning (-(19 / 6)) g₂ s)
+    (h₃ : IsOneLoopRunning (-7) g₃ s) (hs : IsOpen s) (hconv : Convex ℝ s) (hpos : s ⊆ Ioi 0)
+    (hM : M ∈ s) (hμ : μ ∈ s) (hg : g₁ M ≠ 0) (h12 : alpha (g₁ M) = alpha (g₂ M))
+    (h13 : alpha (g₁ M) = alpha (g₃ M)) (hne : alpha (g₁ μ) ≠ alpha (g₂ μ)) :
+    ((alpha (g₂ μ))⁻¹ - (alpha (g₃ μ))⁻¹) / ((alpha (g₁ μ))⁻¹ - (alpha (g₂ μ))⁻¹)
+      = 115 / 218 := by
+  rw [unification_ratio h₁ h₂ h₃ hs hconv hpos hM hμ hg h12 h13 hne]
+  norm_num
+
 /-- With the coefficients `33/5, 1, -3` of the supersymmetric extension the ratio is `5/7`. -/
-theorem supersymmetric_ratio : ((1 : ℝ) - (-3)) / (33 / 5 - 1) = 5 / 7 := by
+theorem supersymmetric_coupling_ratio {g₁ g₂ g₃ : ℝ → ℝ} {s : Set ℝ} {M μ : ℝ}
+    (h₁ : IsOneLoopRunning (33 / 5) g₁ s) (h₂ : IsOneLoopRunning 1 g₂ s)
+    (h₃ : IsOneLoopRunning (-3) g₃ s) (hs : IsOpen s) (hconv : Convex ℝ s) (hpos : s ⊆ Ioi 0)
+    (hM : M ∈ s) (hμ : μ ∈ s) (hg : g₁ M ≠ 0) (h12 : alpha (g₁ M) = alpha (g₂ M))
+    (h13 : alpha (g₁ M) = alpha (g₃ M)) (hne : alpha (g₁ μ) ≠ alpha (g₂ μ)) :
+    ((alpha (g₂ μ))⁻¹ - (alpha (g₃ μ))⁻¹) / ((alpha (g₁ μ))⁻¹ - (alpha (g₂ μ))⁻¹)
+      = 5 / 7 := by
+  rw [unification_ratio h₁ h₂ h₃ hs hconv hpos hM hμ hg h12 h13 hne]
   norm_num
 
 end PhysicsMath.ParticlePhysics.Unification
