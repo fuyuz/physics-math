@@ -37,6 +37,23 @@ open Matrix Finset Complex Filter PhysicsMath.Mathematics
 open PhysicsMath.CondensedMatter.TopologicalChains PhysicsMath.StatisticalMechanics.IsingModel
 open scoped Topology
 
+/-- A real linear part of a complex eigenvector, such as its real or imaginary part, is a real
+eigenvector. -/
+theorem chainHamiltonian_mulVec_comp_linearMap {N : ℕ} [NeZero N] {J h : Fin N → ℝ} {E : ℝ}
+    {g : Finset (Fin N) → ℂ}
+    (hg : (chainHamiltonian J h).map Complex.ofRealHom *ᵥ g = (E : ℂ) • g) (f : ℂ →ₗ[ℝ] ℝ) :
+    chainHamiltonian J h *ᵥ (fun T => f (g T)) = E • fun T => f (g T) := by
+  funext T
+  have h1 := congrFun hg T
+  have h2 : ((chainHamiltonian J h).map Complex.ofRealHom *ᵥ g) T
+      = ∑ U, chainHamiltonian J h T U • g U := by
+    simp only [mulVec, dotProduct, Matrix.map_apply, Complex.real_smul, ofRealHom_eq_coe]
+  have h3 : (E : ℂ) * g T = E • g T := Complex.real_smul.symm
+  rw [h2, Pi.smul_apply, smul_eq_mul, h3] at h1
+  have h4 := congrArg f h1
+  simp only [map_sum, map_smul, smul_eq_mul] at h4
+  exact h4
+
 /-- A complex eigenvector of the Hamiltonian cannot lie below the ground-state energy. -/
 theorem eq_zero_of_lt_chainGroundEnergy {N : ℕ} [NeZero N] {J h : Fin N → ℝ} {E : ℝ}
     {g : Finset (Fin N) → ℂ} (hE : E < chainGroundEnergy J h)
@@ -44,17 +61,8 @@ theorem eq_zero_of_lt_chainGroundEnergy {N : ℕ} [NeZero N] {J h : Fin N → �
   have key : ∀ f : ℂ →ₗ[ℝ] ℝ, (fun T => f (g T)) = 0 := by
     intro f
     by_contra h0
-    refine hE.not_ge (lowestEigenvalue_le_of_mulVec isSymm_chainHamiltonian h0 ?_)
-    funext T
-    have h1 := congrFun hg T
-    have h2 : ((chainHamiltonian J h).map Complex.ofRealHom *ᵥ g) T
-        = ∑ U, chainHamiltonian J h T U • g U := by
-      simp only [mulVec, dotProduct, Matrix.map_apply, Complex.real_smul, ofRealHom_eq_coe]
-    have h3 : (E : ℂ) * g T = E • g T := Complex.real_smul.symm
-    rw [h2, Pi.smul_apply, smul_eq_mul, h3] at h1
-    have h4 := congrArg f h1
-    simp only [map_sum, map_smul, smul_eq_mul] at h4
-    exact h4
+    exact hE.not_ge (lowestEigenvalue_le_of_mulVec isSymm_chainHamiltonian h0
+      (chainHamiltonian_mulVec_comp_linearMap hg f))
   funext T
   exact Complex.ext (congrFun (key Complex.reLm) T) (congrFun (key Complex.imLm) T)
 
