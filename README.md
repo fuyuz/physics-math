@@ -45,7 +45,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Balance of mass, momentum and angular momentum, with a linear isotropic material | Euler's equation and the Navier–Stokes equations |
 | Balance of energy and the second law in every process of a fluid | The Gibbs relation, signs of the viscosities and of the heat conductivity, the heat equation, entropy production |
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
-| Stationary action for freely falling bodies and for the metric | Geodesics, Einstein's equation, conservation of energy and momentum, Newton's law of gravitation as a limit, the constant `8πG/c⁴`, the Schwarzschild and de Sitter solutions, the Friedmann equations, orbits and redshift |
+| Stationary action for freely falling bodies and for the metric | Geodesics, Einstein's equation, conservation of energy and momentum, Newton's law of gravitation as a limit, the constant `8πG/c⁴`, the Schwarzschild and de Sitter solutions, Birkhoff's theorem, the Friedmann equations, orbits and redshift, gravitational waves: their speed, their two polarizations, exact solutions |
 | The postulates of quantum mechanics | Uncertainty relations, spectra, the probability densities of position and momentum, the harmonic oscillator, the hydrogen atom (stability, ground state, energy levels), existence and uniqueness of the time evolution, perturbation theory, conservation and precession of angular momentum, no-signalling, no-cloning, reduced states, Tsirelson's bound |
 | Operations can be applied to a part of a larger system, and this respects mixtures | Linearity, complete positivity, the Kraus form, unitary evolution together with an environment, the data processing inequality, Holevo's bound |
 | Local hidden variables, or values that do not depend on the context | Bell's inequalities; a contradiction with the predictions of quantum mechanics (Bell, GHZ, Kochen–Specker) |
@@ -146,11 +146,12 @@ PhysicsMath/
 │   ├── Unbounded/                   self-adjoint operators with a domain, time evolution, Stone's theorem
 │   └── Nonlocality/                 Bell's theorem, Tsirelson's bound, Fine's theorem, contextuality
 ├── Relativity/
-│   ├── BlackHoles/                  orbits, redshift and mass of the Schwarzschild spacetime
+│   ├── BlackHoles/                  orbits, redshift and mass of the Schwarzschild spacetime, Birkhoff's theorem
 │   ├── Cosmology/                   Friedmann equations, age of an expanding universe, redshift
 │   ├── Dynamics/                    relativistic particle, energy and momentum, Newtonian limit
 │   ├── General/                     free fall, Newtonian limit, exact solutions
 │   │   └── Action/                  Einstein's equation from stationary action
+│   ├── GravitationalWaves/          linearized gravity, plane waves and their polarizations, exact waves
 │   └── Special/                     Poincaré transformations, time dilation, twin paradox
 ├── SpaceTime/
 │   └── Minkowski/                   four-vectors, causal structure, Lorentz group
@@ -200,7 +201,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `Optics/` | Optics |
 | `Thermodynamics/` | Thermodynamics |
 | `StatisticalMechanics/` | Statistical mechanics |
-| `Relativity/` | `Special/`, `Dynamics/`, `General/`, `BlackHoles/`, `Cosmology/` |
+| `Relativity/` | `Special/`, `Dynamics/`, `General/`, `BlackHoles/`, `GravitationalWaves/`, `Cosmology/` |
 | `QuantumMechanics/` | Quantum mechanics |
 | `GaugeTheory/` | Classical gauge theories |
 | `QuantumFieldTheory/` | Quantum field theory |

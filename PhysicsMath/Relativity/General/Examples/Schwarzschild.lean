@@ -18,8 +18,8 @@ solves the vacuum Einstein equation on `r > r_s ≥ 0`, `0 < θ < π`. For `r_s 
 spherical coordinates.
 
 Only this exterior region of one chart is described. The horizon `r = r_s`, the interior, the axis
-`sin θ = 0`, the singularity and the maximal extension are not covered. No uniqueness (Birkhoff's
-theorem) is claimed, and `r_s` is not related to a mass here.
+`sin θ = 0`, the singularity and the maximal extension are not covered. For the uniqueness see
+`BlackHoles/Birkhoff.lean`, for the relation of `r_s` to a mass `BlackHoles/Mass.lean`.
 
 ## Physical assumptions
 - Einstein's equation, `SatisfiesEinsteinEquation`, which follows from stationary action

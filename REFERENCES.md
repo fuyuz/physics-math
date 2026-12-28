@@ -90,6 +90,20 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | J. L. Lebowitz, *GHS and other inequalities*, [Commun. Math. Phys. 35, 87 (1974)](https://doi.org/10.1007/BF01646608) | Bound for the four-point function of ferromagnets | bibliographic data only |
 | M. Aizenman, *Geometric analysis of φ⁴ fields and Ising models*, [Commun. Math. Phys. 86, 1 (1982)](https://doi.org/10.1007/BF01205659) | Its proof with random currents | bibliographic data only |
 
+### Gravitational waves
+
+| Source | Used for | Read |
+|---|---|---|
+| H. W. Brinkmann, *Einstein spaces which are mapped conformally on each other*, [Math. Ann. 94, 119 (1925)](https://doi.org/10.1007/bf01208647) | Exact plane-fronted waves: `Relativity/GravitationalWaves/ExactWaves.lean` | bibliographic data only |
+
+### Systems far from equilibrium
+
+| Source | Used for | Read |
+|---|---|---|
+| G. Gallavotti, E. G. D. Cohen, *Dynamical ensembles in nonequilibrium statistical mechanics*, [Phys. Rev. Lett. 74, 2694 (1995)](https://doi.org/10.1103/PhysRevLett.74.2694) | Goal: symmetry of the fluctuations of currents | bibliographic data only |
+| J. L. Lebowitz, H. Spohn, *A Gallavotti–Cohen-type symmetry in the large deviation functional for stochastic dynamics*, [J. Stat. Phys. 95, 333 (1999)](https://doi.org/10.1023/A:1004589714161) | The same for jump processes | bibliographic data only |
+| B. Derrida, M. R. Evans, V. Hakim, V. Pasquier, *Exact solution of a 1D asymmetric exclusion model using a matrix formulation*, [J. Phys. A 26, 1493 (1993)](https://doi.org/10.1088/0305-4470/26/7/011) | Goal: stationary state of the asymmetric exclusion process | bibliographic data only |
+
 ### Problems beyond the present reach
 
 The sources on Yang–Mills theory and the Navier–Stokes equations are linked where they are discussed, in [`ROADMAP.md`](ROADMAP.md).

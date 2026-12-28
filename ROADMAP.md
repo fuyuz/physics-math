@@ -43,7 +43,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Cosmology and orbits around black holes | done | |
 | Einstein's equation from the Einstein–Hilbert action | done | |
 | That this action is the only possible one (Lovelock's theorem) | later | |
-| Birkhoff's theorem, rotating and charged black holes, gravitational waves | later | |
+| Birkhoff's theorem; gravitational waves: linearized gravity, plane waves, polarizations, effect on matter, exact waves | done | |
+| Rotating and charged black holes; emission of gravitational waves (quadrupole formula) and their energy | later | |
 | Classical Yang–Mills theory with matrix gauge groups | done | |
 | Unbounded observables, existence of the time evolution (Stone's theorem) | done | |
 | Continuous spectra, measurement of position and momentum, free particle on a line | done | |
@@ -104,7 +105,7 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; Chern numbers and the quantum Hall effect in two dimensions; then edge states in two dimensions, time-reversal symmetry | first two parts done |
 | Many-body systems | Lieb–Robinson bounds, decay of correlations in gapped systems; then degenerate ground states, area laws | first part done |
 | Particle physics | charges of the Standard Model and the cancellation of its anomalies, masses from the Higgs field, mixing of quarks and of neutrinos; then quark model, lattice gauge theory with confinement at strong coupling | next |
-| Systems far from equilibrium | symmetry of the current fluctuations (Gallavotti and Cohen), exclusion processes with their exact stationary states and hydrodynamic limit, quantum master equations; then pattern formation, synchronization | next |
+| Systems far from equilibrium | symmetry of the current fluctuations (Gallavotti and Cohen), exclusion processes with their exact stationary states and hydrodynamic limit, quantum master equations; then pattern formation, synchronization | in progress |
 | Topological order | toric code: ground states that no local measurement distinguishes, anyons | later |
 | Quantum field theory | Osterwalder–Schrader and Wightman axioms as postulates, with a free field as the example that satisfies them | later |
 

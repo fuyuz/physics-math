@@ -255,6 +255,7 @@ public import PhysicsMath.Mathematics.CommutatorEquation
 public import PhysicsMath.Mathematics.ComplexFields
 public import PhysicsMath.Mathematics.ConstantOfDerivZero
 public import PhysicsMath.Mathematics.CooperativeSystem
+public import PhysicsMath.Mathematics.CoordinateLine
 public import PhysicsMath.Mathematics.CoulombSingularity
 public import PhysicsMath.Mathematics.CurrentInequalities
 public import PhysicsMath.Mathematics.CurrentMaps
@@ -334,6 +335,9 @@ public import PhysicsMath.Mathematics.PseudoRiemannian.Coordinates
 public import PhysicsMath.Mathematics.PseudoRiemannian.CovariantDerivative
 public import PhysicsMath.Mathematics.PseudoRiemannian.Curvature
 public import PhysicsMath.Mathematics.PseudoRiemannian.Diagonal
+public import PhysicsMath.Mathematics.PseudoRiemannian.Linearized
+public import PhysicsMath.Mathematics.PseudoRiemannian.LinearizedGauge
+public import PhysicsMath.Mathematics.PseudoRiemannian.LinearizedPlaneWave
 public import PhysicsMath.Mathematics.PseudoRiemannian.Metric
 public import PhysicsMath.Mathematics.PseudoRiemannian.Ricci
 public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Covariance
@@ -527,10 +531,13 @@ public import PhysicsMath.QuantumMechanics.Unbounded.Necessity
 public import PhysicsMath.QuantumMechanics.Unbounded.Postulates
 public import PhysicsMath.QuantumMechanics.Unbounded.Stone
 public import PhysicsMath.QuantumMechanics.Unbounded.Uncertainty
+public import PhysicsMath.Relativity.BlackHoles.Birkhoff
 public import PhysicsMath.Relativity.BlackHoles.CircularOrbits
+public import PhysicsMath.Relativity.BlackHoles.Examples.SphericalSchwarzschild
 public import PhysicsMath.Relativity.BlackHoles.Geodesics
 public import PhysicsMath.Relativity.BlackHoles.Mass
 public import PhysicsMath.Relativity.BlackHoles.Redshift
+public import PhysicsMath.Relativity.BlackHoles.SphericalMetric
 public import PhysicsMath.Relativity.Cosmology.Age
 public import PhysicsMath.Relativity.Cosmology.Examples.Flat
 public import PhysicsMath.Relativity.Cosmology.Examples.Static
@@ -559,6 +566,11 @@ public import PhysicsMath.Relativity.General.FreeFall
 public import PhysicsMath.Relativity.General.LocalGeodesic
 public import PhysicsMath.Relativity.General.NewtonianLimit
 public import PhysicsMath.Relativity.General.Postulates
+public import PhysicsMath.Relativity.GravitationalWaves.Detection
+public import PhysicsMath.Relativity.GravitationalWaves.ExactWaves
+public import PhysicsMath.Relativity.GravitationalWaves.Linearized
+public import PhysicsMath.Relativity.GravitationalWaves.PlaneWaves
+public import PhysicsMath.Relativity.GravitationalWaves.Polarizations
 public import PhysicsMath.Relativity.Special.Boost
 public import PhysicsMath.Relativity.Special.Examples.Boost
 public import PhysicsMath.Relativity.Special.LengthContraction
