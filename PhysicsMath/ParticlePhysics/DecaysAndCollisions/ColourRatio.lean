@@ -30,8 +30,6 @@ The masses of the quarks, the formation of hadrons, the corrections of the stron
 (a factor `1 + α_s/π`), resonances and the Z boson.
 
 ## References
-- M. Y. Han, Y. Nambu, *Three-triplet model with double SU(3) symmetry*, Phys. Rev. 139, B1006
-  (1965)
 - M. E. Peskin, D. V. Schroeder, *An Introduction to Quantum Field Theory*, §5.1
 -/
 

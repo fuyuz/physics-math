@@ -32,8 +32,9 @@ The golden rule (`Postulates.lean`), the free Dirac equation and Fermi's `V - A`
 - `universality_ratio`: `Γ(τ)/Γ(μ) = (m_τ/m_μ)⁵`
 
 ## Not covered
-The mass of the electron, radiative corrections (they lengthen the lifetime by about half a
-percent), polarized muons.
+The mass of the electron in the rate and the spectrum (the rate is in `MuonElectronMass.lean`),
+radiative corrections (they lengthen the lifetime by about half a percent), polarized muons, the
+exchange of the W boson.
 
 ## References
 - E. Fermi, *Versuch einer Theorie der β-Strahlen. I*, Z. Phys. **88**, 161 (1934)

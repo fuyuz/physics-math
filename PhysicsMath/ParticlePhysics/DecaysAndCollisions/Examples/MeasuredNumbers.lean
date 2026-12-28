@@ -95,13 +95,16 @@ the golden rule holds for the rate `G² m⁵/(192π³)`. -/
 theorem exists_muon_decayRate (G : ℝ) {M : ℝ} (hM : 0 < M) :
     ∃ (uμ : Fin 2 → SpinorIndex → ℂ) (uν ue v : Momentum → Fin 2 → SpinorIndex → ℂ),
       IsSpinorPair diracGamma M (fourMomentum M 0) uμ ∧
+      (∀ k, IsSpinorPair diracGamma 0 (fourMomentum 0 k) (uν k)) ∧
+      (∀ q, IsSpinorPair diracGamma 0 (fourMomentum 0 q) (ue q)) ∧
+      (∀ k, IsSpinorPair diracGamma 0 (fourMomentum 0 k) (v k)) ∧
       IsDecayRate₃ M 0 0 0 (muonSquare diracGamma G uμ uν ue v)
         (G ^ 2 * M ^ 5 / (192 * π ^ 3)) := by
   have hcard : Fintype.card SpinorIndex = 4 := by simp
   have hcl := isGammaFamily_diracGamma.toIsClifford
   obtain ⟨uμ, hμ⟩ := exists_spinorFamily hcl hcard (m := M) (M := M) rfl
   obtain ⟨u0, h0⟩ := exists_spinorFamily hcl hcard (m := 0) (M := 0) rfl
-  exact ⟨uμ 0, u0, u0, u0, hμ 0,
+  exact ⟨uμ 0, u0, u0, u0, hμ 0, h0, h0, h0,
     (isDecayRate_muon_iff isGammaFamily_diracGamma hcard G hM (hμ 0) h0 h0 h0).2 rfl⟩
 
 end PhysicsMath.ParticlePhysics.DecaysAndCollisions.Examples

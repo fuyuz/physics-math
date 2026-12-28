@@ -13,7 +13,6 @@ used.
 - `lintegral_total_energy`: the total of the three energies as a variable
 - `setLIntegral_energyTriangle_zero`: without masses the region is Dalitz's triangle `eᵢ ≤ T/2`
 - `mem_energyTriangle_one_mass_iff`: the bounds with one mass
-
 -/
 
 @[expose] public section
