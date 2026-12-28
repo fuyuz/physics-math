@@ -27,6 +27,7 @@ along the first axis shrinks by as much as one along the second axis grows.
   derived here.
 
 ## Main results
+- `waveAlongZ_isLinearizedVacuum`: the wave solves the linearized vacuum equation
 - `isGeodesicOn_restingBody`, `isFreeFallOn_restingBody`, `restingBody_properTime`
 - `segmentLength_waveAlongZ`, `hasDerivAt_segmentLength_waveAlongZ`
 - `hasDerivAt_length_first_axis`, `hasDerivAt_length_second_axis`: one arm stretches while the
@@ -157,6 +158,23 @@ theorem waveAlongZ_toFun (y : Fin 4 → ℝ) :
 theorem waveAlongZ_time (y : Fin 4 → ℝ) (μ : Fin 4) : (waveAlongZ a b f hf).toFun y 0 μ = 0 := by
   rw [waveAlongZ_toFun]
   fin_cases μ <;> simp [plusPolarization, crossPolarization]
+
+/-- **The wave is a solution**: it solves the linearized vacuum equation, for all amplitudes and
+every smooth profile. -/
+theorem waveAlongZ_isLinearizedVacuum : IsLinearizedVacuum (waveAlongZ a b f hf) := by
+  have hnull : waveVectorZ ⬝ᵥ (minkowskiMatrix *ᵥ waveVectorZ) = 0 := by
+    rw [← minkowskiMatrix_inv, minkowskiSquare_covector]
+    simp [waveVectorZ]
+  have hk : waveVectorZ ≠ 0 := fun h => by
+    simpa [waveVectorZ] using congrFun h 0
+  have hTT : IsTransverseTraceless waveVectorZ
+      (a • plusPolarization + b • crossPolarization) := by
+    rw [isTransverseTraceless_third_axis_iff hk hnull (by simp [waveVectorZ])
+      (by simp [waveVectorZ])]
+    simp [plusPolarization, crossPolarization]
+  refine planeWave_isLinearizedVacuum _ hf (by rwa [minkowskiMatrix_inv]) ?_
+  rw [minkowskiMatrix_inv]
+  exact hTT.mem_admissible.2
 
 /-- The distance of two bodies whose separation `d` is in the first two directions. -/
 theorem segmentLength_waveAlongZ (ε : ℝ) (hd0 : d 0 = 0) (hd3 : d 3 = 0) :

@@ -141,13 +141,12 @@ theorem linRicci_eq_divergence {η : Matrix (Fin n) (Fin n) ℝ} (hη : η.IsSym
   have h4 : ∑ a, ∑ e, η⁻¹ a e * H b d e a = T b d := by
     simp only [hT, Matrix.of_apply, Matrix.trace, Matrix.diag, Matrix.mul_apply]
   have h5 : linRicci η H b d = (P b d + P d b - B b d - T b d) / 2 := by
-    have h6 : P b d = ∑ a, ∑ e, η⁻¹ a e * H b a e d := rfl
+    have h6 : P b d = ∑ a, ∑ e, η⁻¹ a e * H b a e d := by simp only [hP, Matrix.of_apply]
     rw [h1, h6, ← h2, ← h3, ← h4]
     simp only [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib, Finset.sum_div]
     exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun e _ => by ring
   have hT' : T d b = T b d := by
-    conv_rhs => rw [← hTsymm]
-    rfl
+    rw [← Matrix.transpose_apply T, hTsymm]
   rw [h5, hDP]
   simp only [Matrix.smul_apply, Matrix.sub_apply, Matrix.add_apply, Matrix.transpose_apply,
     smul_eq_mul, hT']
@@ -175,9 +174,7 @@ theorem linEinstein_eq_divergence {η : Matrix (Fin n) (Fin n) ℝ} (hη : η.Is
     have h2 : (η⁻¹ * T).trace = ∑ c, ∑ d, η⁻¹ c d * T c d := by
       simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply]
       refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun d _ => ?_
-      have h3 : T d c = T c d := by
-        conv_rhs => rw [← hTsymm]
-        rfl
+      have h3 : T d c = T c d := by rw [← Matrix.transpose_apply T, hTsymm]
       rw [h3]
     rw [h1, h2]
   have htrD : (η⁻¹ * Dᵀ).trace = (η⁻¹ * D).trace := by
@@ -275,7 +272,7 @@ theorem linRiemannLower_add_gauge {ξ : (Fin n → ℝ) → Fin n → ℝ}
     rw [secondDeriv, matrixDeriv_congr (Filter.eventually_of_mem
       (p.isOpen_domain.mem_nhds hx) h1), matrixDeriv_add (p.smooth x hx).matrixDeriv
       (hg x hx).matrixDeriv]
-    rfl
+    simp only [secondDeriv]
   have h0 := linRiemannLower_gauge p.isOpen_domain hξ hx a b c d
   simp only [linRiemannLower, hsum, Matrix.add_apply] at h0 ⊢
   linear_combination h0
@@ -283,14 +280,12 @@ theorem linRiemannLower_add_gauge {ξ : (Fin n → ℝ) → Fin n → ℝ}
 /-- **Gauge transformations are infinitesimal changes of coordinates**: under
 `x ↦ x + ε ζ(x)` the metric `η + ε h` is pulled back to `η + ε (h + ∂_a ξ_b + ∂_b ξ_a)` to first
 order, with `ξ = η ζ`. -/
-theorem hasEntryDerivAt_pullback {ζ : (Fin n → ℝ) → Fin n → ℝ} (hζ : SmoothVecAt ζ x)
-    (hx : x ∈ p.domain) :
+theorem hasEntryDerivAt_pullback {ζ : (Fin n → ℝ) → Fin n → ℝ}
+    (hd : ∀ a, DifferentiableAt ℝ (fun y => ζ y a) x) (hx : x ∈ p.domain) :
     HasEntryDerivAt
       (fun ε => (jacobian (fun z => z + ε • ζ z) x)ᵀ
         * (p.background + ε • p.toFun (x + ε • ζ x)) * jacobian (fun z => z + ε • ζ z) x)
       (p.toFun x + gaugePerturbation (fun y => p.background *ᵥ ζ y) x) 0 := by
-  have hd : ∀ a, DifferentiableAt ℝ (fun y => ζ y a) x :=
-    fun a => differentiableAt_of_smooth (hζ a)
   have hjac : ∀ ε : ℝ, jacobian (fun z => z + ε • ζ z) x = 1 + ε • jacobian ζ x := fun ε => by
     ext a b
     have h1 : DifferentiableAt ℝ (fun z : Fin n → ℝ => z a) x := by fun_prop

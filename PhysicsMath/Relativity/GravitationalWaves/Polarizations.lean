@@ -97,22 +97,30 @@ private theorem raise_ne_zero (hk : k ≠ 0) : minkowskiMatrix *ᵥ k ≠ 0 := f
 theorem pureGauge_le_admissible (hnull : k ⬝ᵥ (minkowskiMatrix *ᵥ k) = 0) :
     pureGaugeAmplitudes k ≤ admissibleAmplitudes k := by
   rintro _ ⟨ξ, rfl⟩
-  have hsymm := gaugeAmplitude_isSymm k ξ
-  refine ⟨hsymm, ?_⟩
-  have h0 := linRiemannLower_waveTensor_eq_zero_iff (A := gaugeAmplitude k ξ) (k := k)
-  by_cases hk : k = 0
-  · simp [hk, Matrix.mulVec_zero]
-  have hR := (h0 hk hsymm).2 ⟨ξ, rfl⟩
-  have hE : linEinstein minkowskiMatrix (waveTensor k (gaugeAmplitude k ξ)) = 0 := by
-    have hz : (Matrix.of fun a b : Fin 4 => (0 : ℝ)) = 0 := rfl
-    have hric : linRicci minkowskiMatrix (waveTensor k (gaugeAmplitude k ξ)) = 0 := by
-      ext b d
-      simp [linRicci, linRiemann, hR, hz]
-    exact (linEinstein_eq_zero_iff_linRicci_eq_zero minkowskiMatrix_det_ne_zero
-      (by norm_num) _).2 hric
-  have h := (linEinstein_waveTensor_null minkowskiMatrix_isSymm minkowskiMatrix_det_ne_zero
-    hsymm (by norm_num) hk (by rwa [minkowskiMatrix_inv])).1 hE
-  rwa [minkowskiMatrix_inv] at h
+  refine ⟨gaugeAmplitude_isSymm k ξ, ?_⟩
+  set q := minkowskiMatrix *ᵥ k with hq
+  have htr : (minkowskiMatrix * gaugeAmplitude k ξ).trace = 2 * (ξ ⬝ᵥ q) := by
+    have h : (minkowskiMatrix *ᵥ k) ⬝ᵥ ξ = (minkowskiMatrix *ᵥ ξ) ⬝ᵥ k := by
+      rw [dotProduct_comm, Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose,
+        minkowskiMatrix_isSymm.eq]
+    rw [gaugeAmplitude, Matrix.mul_add, Matrix.mul_vecMulVec, Matrix.mul_vecMulVec,
+      Matrix.trace_add, Matrix.trace_vecMulVec, Matrix.trace_vecMulVec, ← h, ← hq,
+      dotProduct_comm q]
+    ring
+  have hA : gaugeAmplitude k ξ *ᵥ q = (ξ ⬝ᵥ q) • k := by
+    funext a
+    have h : ∀ b, gaugeAmplitude k ξ a b * q b = k a * (ξ b * q b) + ξ a * (k b * q b) :=
+      fun b => by
+        rw [gaugeAmplitude_apply]
+        ring
+    have h0 : ∑ b, k b * q b = 0 := by simpa only [dotProduct] using hnull
+    simp only [Matrix.mulVec, dotProduct, h, Finset.sum_add_distrib, ← Finset.mul_sum, h0,
+      Pi.smul_apply, smul_eq_mul]
+    ring
+  have hηq : minkowskiMatrix *ᵥ q = k := by
+    rw [hq, Matrix.mulVec_mulVec, minkowskiMatrix_mul_self, Matrix.one_mulVec]
+  rw [gaugeMap_apply, traceReverse, minkowskiMatrix_inv, htr, Matrix.sub_mulVec,
+    Matrix.smul_mulVec, hA, hηq, mul_div_cancel_left₀ _ two_ne_zero, sub_self]
 
 private theorem gaugeMap_injective (hk : k ≠ 0) : Function.Injective (gaugeMap k) := by
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
@@ -200,7 +208,7 @@ private theorem constraintMap_surjective (hk : k ≠ 0) :
       simp only [hB, Matrix.sub_apply, Matrix.smul_apply, gaugeAmplitude_apply,
         Matrix.vecMulVec_apply, smul_eq_mul]
       ring
-    have h1 : ∑ b, w b * q b = w ⬝ᵥ q := rfl
+    have h1 : ∑ b, w b * q b = w ⬝ᵥ q := by simp only [dotProduct]
     have h2 : ∑ b, κ b * q b = 1 := hκq
     simp only [Matrix.mulVec, dotProduct.eq_def (fun b => B a b), h, Finset.sum_sub_distrib,
       Finset.sum_add_distrib, ← Finset.mul_sum, h1, h2]

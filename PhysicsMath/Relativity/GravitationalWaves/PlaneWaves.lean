@@ -20,6 +20,7 @@ For `k ≠ 0` and a profile with `f'' ≠ 0` somewhere:
   `k^μ Ā_μν = 0`
 - `planeWave_isLinearizedVacuum_iff_nonnull`: if `k` is not null, it solves the equation exactly if
   `A` is pure gauge, `A = k ⊗ ξ + ξ ⊗ k`
+- `planeWave_isLinearizedVacuum`, `planeWave_lorenzVector`: such waves exist for every profile
 - `planeWave_null_of_curvature`: **gravitational waves travel with the speed of light**: a plane
   wave that solves the equation and has curvature has a null wave vector
 
@@ -94,7 +95,9 @@ theorem secondDeriv_planeWave (hA : A.IsSymm) (hf : ContDiff ℝ ∞ f) (x : Fin
     rw [partialDeriv_profile h1]
     ring
   have h4 : (fun y => (planeWave A hA k f hf).toFun y c d)
-      = fun y => f (k ⬝ᵥ y) * A c d := rfl
+      = fun y => f (k ⬝ᵥ y) * A c d := by
+    funext y
+    simp only [planeWave, Matrix.smul_apply, smul_eq_mul]
   rw [secondDeriv_apply, h4, h3, partialDeriv_profile h2]
   simp only [waveTensor, Matrix.smul_apply, smul_eq_mul]
   ring
@@ -124,6 +127,55 @@ theorem planeWave_isLinearizedVacuum_iff (hA : A.IsSymm) (hf : ContDiff ℝ ∞ 
     exact (smul_eq_zero.1 h1).resolve_left hs
   · intro h0 x _
     exact (h x).trans (by rw [h0, smul_zero])
+
+/-- A plane wave with `k` null and `k^μ Ā_μν = 0` solves the linearized vacuum equation, for every
+smooth profile. -/
+theorem planeWave_isLinearizedVacuum (hA : A.IsSymm) (hf : ContDiff ℝ ∞ f)
+    (hnull : k ⬝ᵥ (minkowskiMatrix⁻¹ *ᵥ k) = 0)
+    (hA' : traceReverse minkowskiMatrix A *ᵥ (minkowskiMatrix⁻¹ *ᵥ k) = 0) :
+    IsLinearizedVacuum (planeWave A hA k f hf) := by
+  have h : linEinstein minkowskiMatrix (waveTensor k A) = 0 := by
+    by_cases hk : k = 0
+    · have h0 : waveTensor k A = fun a b => (0 : ℝ) • waveTensor k A a b := by
+        funext a b
+        simp [waveTensor, hk]
+      rw [h0, linEinstein_smul, zero_smul]
+    · exact (linEinstein_waveTensor_null minkowskiMatrix_isSymm minkowskiMatrix_det_ne_zero hA
+        (by norm_num) hk hnull).2 hA'
+  rw [isLinearizedVacuum_iff]
+  intro x _
+  change linEinstein minkowskiMatrix (secondDeriv (planeWave A hA k f hf).toFun x) = 0
+  rw [secondDeriv_planeWave, linEinstein_smul, h, smul_zero]
+
+/-- Such a wave is in the Lorenz gauge `∂^μ h̄_μν = 0`. -/
+theorem planeWave_lorenzVector (hA : A.IsSymm) (hf : ContDiff ℝ ∞ f)
+    (hA' : traceReverse minkowskiMatrix A *ᵥ (minkowskiMatrix⁻¹ *ᵥ k) = 0)
+    (x : Fin 4 → ℝ) (b : Fin 4) : (planeWave A hA k f hf).lorenzVector x b = 0 := by
+  have h1 : Differentiable ℝ f := hf.differentiable (by simp)
+  have hs : (traceReverse minkowskiMatrix A).IsSymm :=
+    hA.sub (minkowskiMatrix_isSymm.smul _)
+  have h : ∀ c d, partialDeriv d (fun y => traceReverse (planeWave A hA k f hf).background
+        ((planeWave A hA k f hf).toFun y) c b) x
+      = k d * (deriv f (k ⬝ᵥ x) * traceReverse minkowskiMatrix A c b) := fun c d => by
+    have h2 : (fun y => traceReverse (planeWave A hA k f hf).background
+          ((planeWave A hA k f hf).toFun y) c b)
+        = fun y => f (k ⬝ᵥ y) * traceReverse minkowskiMatrix A c b := by
+      funext y
+      simp only [planeWave, traceReverse, Matrix.mul_smul, Matrix.trace_smul, Matrix.sub_apply,
+        Matrix.smul_apply, smul_eq_mul]
+      ring
+    rw [h2, partialDeriv_profile h1]
+  have h0 := congrFun hA' b
+  have hsum : (planeWave A hA k f hf).lorenzVector x b
+      = deriv f (k ⬝ᵥ x)
+        * (traceReverse minkowskiMatrix A *ᵥ (minkowskiMatrix⁻¹ *ᵥ k)) b := by
+    have hbg : (planeWave A hA k f hf).background = minkowskiMatrix := rfl
+    simp only [FlatPerturbation.lorenzVector, h]
+    simp only [hbg, Matrix.mulVec, dotProduct, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun d _ => ?_
+    rw [hs.apply c b]
+    ring
+  rw [hsum, h0, Pi.zero_apply, mul_zero]
 
 /-- **A plane wave with a null wave vector** solves the linearized vacuum equation exactly if
 `k^μ Ā_μν = 0`, where `k^μ = η^μν k_ν` and `Ā` is the trace reversal of `A`. -/
@@ -171,7 +223,7 @@ theorem planeWave_curvature_eq_zero_iff (hA : A.IsSymm) (hf : ContDiff ℝ ∞ f
 
 /-- **Gravitational waves travel with the speed of light**: a plane wave that solves the linearized
 vacuum equation and has curvature somewhere has a null wave vector. -/
-theorem planeWave_null_of_curvature (hA : A.IsSymm) (hf : ContDiff ℝ ∞ f) (hk : k ≠ 0)
+theorem planeWave_null_of_curvature (hA : A.IsSymm) (hf : ContDiff ℝ ∞ f)
     (hf'' : ∃ s, deriv (deriv f) s ≠ 0)
     (hsol : IsLinearizedVacuum (planeWave A hA k f hf)) {x : Fin 4 → ℝ} {a b c d : Fin 4}
     (hcurv : linRiemannLower (secondDeriv (planeWave A hA k f hf).toFun x) a b c d ≠ 0) :
@@ -181,6 +233,9 @@ theorem planeWave_null_of_curvature (hA : A.IsSymm) (hf : ContDiff ℝ ∞ f) (h
     rw [minkowskiSquare_covector]
     intro h
     exact hne (by linear_combination h)
+  have hk : k ≠ 0 := by
+    rintro rfl
+    simp at hnull
   exact hcurv ((planeWave_curvature_eq_zero_iff hA hf hk hf'').2
     ((planeWave_isLinearizedVacuum_iff_nonnull hA hf hf'' hnull).1 hsol) x a b c d)
 

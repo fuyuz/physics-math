@@ -28,6 +28,9 @@ The smallness of the potential is made precise by replacing `Φ` with `ε Φ` an
   equation holds to first order in `ε` if and only if `ΔΦ = κ c⁴ ρ / 2`. This is Poisson's equation
   `ΔΦ = 4 π G ρ` exactly when `κ = 8 π G / c⁴`.
 
+The linearized Einstein tensor is the case `h_ab = (2 Φ/c²) δ_ab` of the linearization around a
+constant metric (`Mathematics/PseudoRiemannian/Linearized.lean`).
+
 The metric is an input. That it solves the field equation beyond first order is not claimed, and it
 does not.
 

@@ -327,14 +327,14 @@ private theorem hessian_quadraticProfile (y : Fin 4 → ℝ) :
       rw [h, ite_eq_right hc, zero_mul, zero_add]
   refine ⟨?_, ?_, ?_⟩
   · rw [hessian, hx, partialDeriv_add (da.fun_mul (d 2)) (db.fun_mul (d 3)),
-      t _ _ ha' 2 2 (by decide), t _ _ hb' 3 2 (by decide), ite_eq_left rfl, ite_eq_right (by decide),
-      mul_one, mul_zero, add_zero]
+      t _ _ ha' 2 2 (by decide), t _ _ hb' 3 2 (by decide), ite_eq_left rfl,
+      ite_eq_right (by decide), mul_one, mul_zero, add_zero]
   · rw [hessian, hy, partialDeriv_sub (db.fun_mul (d 2)) (da.fun_mul (d 3)),
-      t _ _ hb' 2 2 (by decide), t _ _ ha' 3 2 (by decide), ite_eq_left rfl, ite_eq_right (by decide),
-      mul_one, mul_zero, sub_zero]
+      t _ _ hb' 2 2 (by decide), t _ _ ha' 3 2 (by decide), ite_eq_left rfl,
+      ite_eq_right (by decide), mul_one, mul_zero, sub_zero]
   · rw [hessian, hy, partialDeriv_sub (db.fun_mul (d 2)) (da.fun_mul (d 3)),
-      t _ _ hb' 2 3 (by decide), t _ _ ha' 3 3 (by decide), ite_eq_right (by decide), ite_eq_left rfl,
-      mul_one, mul_zero, zero_sub]
+      t _ _ hb' 2 3 (by decide), t _ _ ha' 3 3 (by decide), ite_eq_right (by decide),
+      ite_eq_left rfl, mul_one, mul_zero, zero_sub]
 
 /-- **An exact gravitational wave of any shape**: `H = a(u) (x² - y²) + 2 b(u) x y` solves the
 full vacuum equation. -/

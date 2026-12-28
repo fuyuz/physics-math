@@ -198,17 +198,24 @@ private theorem partialDeriv_diagonal (hy : y ∈ P.domain) (c a : Fin 4) :
   have hN3 := partialDeriv_timeExponent_angle P hy (c := 3) (by decide) (by decide)
   have hΛ2 := partialDeriv_radialExponent_angle P hy (c := 2) (by decide) (by decide)
   have hΛ3 := partialDeriv_radialExponent_angle P hy (c := 3) (by decide) (by decide)
+  have e0 : sphericalDiagonal P 0 = fun z => Real.exp (P.timeExponent z) := by
+    simp [sphericalDiagonal]
+  have e1 : sphericalDiagonal P 1 = fun z => -Real.exp (P.radialExponent z) := by
+    simp [sphericalDiagonal]
+  have e2 : sphericalDiagonal P 2 = fun z => -(z 1) ^ 2 := by simp [sphericalDiagonal]
+  have e3 : sphericalDiagonal P 3 = fun z => -(z 1) ^ 2 * Real.sin (z 2) ^ 2 := by
+    simp [sphericalDiagonal]
   fin_cases a
-  · change partialDeriv c (fun z => Real.exp (P.timeExponent z)) y = _
+  · simp only [Fin.zero_eta, e0]
     rw [partialDeriv_exp hN]
     fin_cases c <;> simp [diagonalDeriv, hN2, hN3]
-  · change partialDeriv c (fun z => -Real.exp (P.radialExponent z)) y = _
+  · simp only [Fin.mk_one, e1]
     rw [partialDeriv_neg, partialDeriv_exp hΛ]
     fin_cases c <;> simp [diagonalDeriv, hΛ2, hΛ3]
-  · change partialDeriv c (fun z => -(z 1) ^ 2) y = _
+  · simp only [Fin.reduceFinMk, e2]
     rw [partialDeriv_coord (F := fun r => -r ^ 2) hr]
     fin_cases c <;> simp [diagonalDeriv]
-  · change partialDeriv c (fun z => -(z 1) ^ 2 * Real.sin (z 2) ^ 2) y = _
+  · simp only [Fin.reduceFinMk, e3]
     rw [partialDeriv_coord_mul (F := fun r => -r ^ 2) (G := fun θ => Real.sin θ ^ 2) hr hs]
     fin_cases c <;> simp [diagonalDeriv]
 

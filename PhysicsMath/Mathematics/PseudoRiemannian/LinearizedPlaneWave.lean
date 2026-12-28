@@ -220,7 +220,9 @@ theorem linEinstein_waveTensor_nonnull (hn : n ≠ 2) (hnull : k ⬝ᵥ (η⁻¹
     rw [h2, h', inv_smul_smul₀ hnull]
   · intro h
     have h0 := (linRiemannLower_waveTensor_eq_zero_iff hk hA).2 h
-    have h1 : (Matrix.of fun a b : Fin n => (0 : ℝ)) = 0 := rfl
+    have h1 : (Matrix.of fun a b : Fin n => (0 : ℝ)) = 0 := by
+      ext a b
+      simp
     ext b d
     simp [linRicci, linRiemann, h0, h1]
 
