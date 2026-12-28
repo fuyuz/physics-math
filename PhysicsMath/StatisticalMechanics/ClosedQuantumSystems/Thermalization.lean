@@ -104,13 +104,8 @@ noncomputable def windowState (E₀ Δ : ℝ) (h : (windowEnergies Ham E₀ Δ).
 
 theorem commute_windowState (E₀ Δ : ℝ) (h : (windowEnergies Ham E₀ Δ).Nonempty) :
     Commute (windowState Ham E₀ Δ h).op (Ham : H →L[ℂ] H) := by
-  refine (Commute.sum_left _ _ _ fun E _ => ?_).smul_left _
-  have h1 := ham_mul_eigenProj Ham E
-  have h2 : eigenProj Ham E * (Ham : H →L[ℂ] H) = (E : ℂ) • eigenProj Ham E := by
-    have h := congrArg star h1
-    rwa [star_mul, star_smul, selfAdjoint.star_val_eq, (isSelfAdjoint_eigenProj Ham E).star_eq,
-      Complex.star_def, Complex.conj_ofReal] at h
-  rw [commute_iff_eq, h1, h2]
+  exact (Commute.sum_left _ _ _ fun E _ =>
+    (commute_eigenProj Ham (Commute.refl _) E).symm).smul_left _
 
 /-- The populations of the microcanonical state outside the window vanish. -/
 theorem population_windowState_of_notMem (E₀ Δ : ℝ) (h : (windowEnergies Ham E₀ Δ).Nonempty)
@@ -138,10 +133,7 @@ theorem norm_tr_block_sub_le (ρ : DensityOperator H) (A : H →L[ℂ] H) {a δ 
     ‖tr (eigenProj Ham E * ρ.op * eigenProj Ham E * A) - population Ham ρ E * a‖
       ≤ δ * population Ham ρ E := by
   set B := eigenProj Ham E * ρ.op * eigenProj Ham E with hB
-  have hBpos : (B : H →ₗ[ℂ] H).IsPositive := by
-    have h := ρ.isPositive.conj_adjoint (eigenProj Ham E)
-    rw [adjoint_eigenProj] at h
-    exact h.toLinearMap
+  have hBpos : (B : H →ₗ[ℂ] H).IsPositive := (isPositive_eigenProj_conj Ham ρ E).toLinearMap
   set b := hBpos.isSymmetric.eigenvectorBasis rfl with hb
   set l := hBpos.isSymmetric.eigenvalues rfl with hl
   have hBb : ∀ i, B (b i) = (l i : ℂ) • b i := fun i =>
@@ -160,8 +152,7 @@ theorem norm_tr_block_sub_le (ρ : DensityOperator H) (A : H →L[ℂ] H) {a δ 
     rw [ContinuousLinearMap.adjoint_inner_right, hBb, inner_smul_left, Complex.conj_ofReal]
   have hp : ∑ i, l i = population Ham ρ E := by
     refine Complex.ofReal_injective ?_
-    have h1 : tr B = population Ham ρ E := by
-      rw [hB, ← tr_mul_eigenProj, tr_mul_comm, ← mul_assoc, eigenProj_mul_self, tr_mul_comm]
+    have h1 : tr B = population Ham ρ E := tr_eigenProj_conj Ham ρ E
     have h2 := htrA 1
     rw [mul_one] at h2
     rw [← h1, h2, Complex.ofReal_sum]

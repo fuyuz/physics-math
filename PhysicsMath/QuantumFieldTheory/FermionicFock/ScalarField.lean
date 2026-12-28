@@ -77,20 +77,9 @@ theorem majorana_fockVacuum (x : L) : majorana x (fockVacuum L) = create x (fock
 
 /-- The one-particle states `a(x)† Ω` have the norm of `x`. -/
 theorem norm_create_fockVacuum (x : L) : ‖create x (fockVacuum L)‖ = ‖x‖ := by
-  rw [← star_annihilate]
-  have h0 : ‖fockVacuum L‖ = 1 := norm_fockVacuum
-  have h1 : ⟪star (annihilate x) (fockVacuum L), star (annihilate x) (fockVacuum L)⟫_ℂ
-      = ⟪x, x⟫_ℂ := by
-    have h2 := congrArg (fun A => ⟪fockVacuum L, A (fockVacuum L)⟫_ℂ)
-      ((isCAR_annihilate (L := L)).anticomm_star x x)
-    simp only [_root_.add_apply, mul_apply_eq_comp, annihilate_fockVacuum, map_zero, add_zero,
-      _root_.smul_apply, one_apply_eq_self, inner_smul_right, inner_self_eq_norm_sq_to_K (𝕜 := ℂ)
-      (fockVacuum L), h0] at h2
-    rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left]
-    rw [ContinuousLinearMap.star_eq_adjoint] at h2
-    simpa using h2
-  rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at h1
-  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (by exact_mod_cast h1)
+  rw [fockVacuum, create_kerState, @norm_eq_sqrt_re_inner ℂ, @norm_eq_sqrt_re_inner ℂ _ _ _ _ x,
+    inner_kerState, Config.cons, slater_mk, Matrix.det_fin_one]
+  rfl
 
 /-- If `a(x) + a(x)†` and `a(y) + a(y)†` commute, then `‖x‖² y = Re⟪x, y⟫ x`: the two
 single-particle states are linearly dependent with a real factor. -/
@@ -112,18 +101,8 @@ theorem smul_eq_of_commute_majorana {x y : L} (h : Commute (majorana x) (majoran
   have h4 := congrArg (fun A => A (fockVacuum L)) h2
   simp only [_root_.smul_apply, majorana_fockVacuum] at h4
   have h5 : create (((‖x‖ : ℂ) ^ 2) • y - ((⟪x, y⟫_ℂ).re : ℂ) • x) (fockVacuum L) = 0 := by
-    have hc := isCAR_annihilate (L := L)
-    have e : ∀ (c d : ℝ), create ((c : ℂ) • y - (d : ℂ) • x)
-        = (c : ℂ) • create y - (d : ℂ) • create x := by
-      intro c d
-      have e1 : (c : ℂ) • y - (d : ℂ) • x = (c : ℂ) • y + ((-d : ℝ) : ℂ) • x := by
-        rw [Complex.ofReal_neg, neg_smul, sub_eq_add_neg]
-      rw [← star_annihilate, ← star_annihilate, ← star_annihilate, e1, hc.map_add, hc.map_smul,
-        hc.map_smul, star_add, star_smul, star_smul]
-      simp only [starRingEnd_apply, star_star, sub_eq_add_neg]
-      rw [Complex.ofReal_neg, neg_smul]
-    rw [← Complex.ofReal_pow, e, _root_.sub_apply, _root_.smul_apply, _root_.smul_apply,
-      Complex.ofReal_pow, h4, sub_self]
+    rw [sub_eq_add_neg, create_add, ← neg_smul, create_smul, create_smul, neg_smul,
+      ← sub_eq_add_neg, _root_.sub_apply, _root_.smul_apply, _root_.smul_apply, h4, sub_self]
   have h6 := norm_create_fockVacuum (((‖x‖ : ℂ) ^ 2) • y - ((⟪x, y⟫_ℂ).re : ℂ) • x)
   rw [h5, norm_zero, eq_comm, norm_eq_zero, sub_eq_zero] at h6
   exact h6

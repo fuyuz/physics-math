@@ -302,10 +302,7 @@ theorem openChain_endCorrelation (hh : 0 < h) {φ : Finset (Fin (n + 1)) → ℝ
     rw [hg, hWW]
     congr 1
     exact sum_congr rfl fun T _ => (sq _).symm
-  have hpos : 0 < ∑ T, φ T ^ 2 := by
-    obtain ⟨T, hT⟩ := Function.ne_iff.mp hφ.ne_zero
-    exact lt_of_lt_of_le (sq_pos_of_ne_zero hT)
-      (single_le_sum (f := fun T => φ T ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ T))
+  have hpos := hφ.sum_sq_pos
   rw [hnum, hden, mul_left_comm] at hleft
   rw [diagonalExpect, div_eq_iff hpos.ne']
   exact mul_left_cancel₀ (pow_ne_zero _ two_ne_zero) hleft

@@ -89,13 +89,8 @@ theorem dephase_of_commute {Q : H →L[ℂ] H} (hQ : Commute Q (Ham : H →L[ℂ
 /-- The diagonal part is conserved. -/
 theorem commute_dephase (X : H →L[ℂ] H) : Commute (dephase Ham X) (Ham : H →L[ℂ] H) := by
   refine Commute.sum_left _ _ _ fun E _ => ?_
-  have h1 := ham_mul_eigenProj Ham E
-  have h2 : eigenProj Ham E * (Ham : H →L[ℂ] H) = (E : ℂ) • eigenProj Ham E := by
-    have h := congrArg star h1
-    rwa [star_mul, star_smul, selfAdjoint.star_val_eq, (isSelfAdjoint_eigenProj Ham E).star_eq,
-      Complex.star_def, Complex.conj_ofReal] at h
-  rw [commute_iff_eq, mul_assoc, h2, ← mul_assoc (Ham : H →L[ℂ] H), ← mul_assoc
-    (Ham : H →L[ℂ] H), h1]
+  rw [commute_iff_eq, mul_assoc, eigenProj_mul_ham, ← mul_assoc (Ham : H →L[ℂ] H), ← mul_assoc
+    (Ham : H →L[ℂ] H), ham_mul_eigenProj]
   simp only [mul_smul_comm, smul_mul_assoc]
 
 /-- The **equilibrium state** `ω = ∑_E P_E ρ P_E`. -/
@@ -103,8 +98,7 @@ noncomputable def equilibriumState (ρ : DensityOperator H) : DensityOperator H 
   op := dephase Ham ρ.op
   isPositive := ContinuousLinearMap.isPositive_sum _ fun E _ => by
     have h := ρ.isPositive.conj_adjoint (eigenProj Ham E)
-    rw [adjoint_eigenProj] at h
-    exact h
+    rwa [adjoint_eigenProj] at h
   tr_op := by
     have h := tr_dephase_mul Ham ρ.op 1
     rw [mul_one, dephase_of_commute Ham (Commute.one_left _), mul_one] at h
@@ -158,6 +152,18 @@ noncomputable def population (ρ : DensityOperator H) (E : ℝ) : ℝ :=
 theorem tr_mul_eigenProj (ρ : DensityOperator H) (E : ℝ) :
     tr (ρ.op * eigenProj Ham E) = population Ham ρ E :=
   ρ.tr_mul_observable ⟨_, isSelfAdjoint_eigenProj Ham E⟩
+
+/-- The block `ρ_E = P_E ρ P_E` is a positive operator. -/
+theorem isPositive_eigenProj_conj (ρ : DensityOperator H) (E : ℝ) :
+    (eigenProj Ham E * ρ.op * eigenProj Ham E).IsPositive := by
+  have h := ρ.isPositive.conj_adjoint (eigenProj Ham E)
+  rw [adjoint_eigenProj] at h
+  exact h
+
+/-- The trace of the block `ρ_E` is the population of the energy `E`. -/
+theorem tr_eigenProj_conj (ρ : DensityOperator H) (E : ℝ) :
+    tr (eigenProj Ham E * ρ.op * eigenProj Ham E) = population Ham ρ E := by
+  rw [← tr_mul_eigenProj, tr_mul_comm, ← mul_assoc, eigenProj_mul_self, tr_mul_comm]
 
 theorem sum_population (ρ : DensityOperator H) : ∑ E ∈ energies Ham, population Ham ρ E = 1 := by
   simp only [population]
@@ -264,10 +270,7 @@ theorem purity_equilibriumState_le_sum_sq (ρ : DensityOperator H) :
   rw [purity, tr_equilibriumState_sq, Complex.re_sum]
   refine Finset.sum_le_sum fun E _ => ?_
   set B := eigenProj Ham E * ρ.op * eigenProj Ham E with hB
-  have hBpos : (B : H →ₗ[ℂ] H).IsPositive := by
-    have h := ρ.isPositive.conj_adjoint (eigenProj Ham E)
-    rw [adjoint_eigenProj] at h
-    exact h.toLinearMap
+  have hBpos : (B : H →ₗ[ℂ] H).IsPositive := (isPositive_eigenProj_conj Ham ρ E).toLinearMap
   set b := hBpos.isSymmetric.eigenvectorBasis rfl with hb
   set l := hBpos.isSymmetric.eigenvalues rfl with hl
   have hBb : ∀ i, B (b i) = (l i : ℂ) • b i :=
@@ -284,8 +287,7 @@ theorem purity_equilibriumState_le_sum_sq (ρ : DensityOperator H) :
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [mul_apply_eq_comp, hBb, map_smul, hBb, inner_smul_right, inner_smul_right, hinner,
       mul_one, Complex.ofReal_pow, sq]
-  have hp : tr B = population Ham ρ E := by
-    rw [hB, ← tr_mul_eigenProj, tr_mul_comm, ← mul_assoc, eigenProj_mul_self, tr_mul_comm]
+  have hp : tr B = population Ham ρ E := tr_eigenProj_conj Ham ρ E
   have hp' : population Ham ρ E = ∑ i, l i := by
     refine Complex.ofReal_injective ?_
     rw [← hp, htr, Complex.ofReal_sum]
@@ -320,13 +322,8 @@ theorem purity_equilibriumState_of_injective (ρ : DensityOperator H)
   rw [purity, tr_equilibriumState_sq, Complex.re_sum]
   refine Finset.sum_congr rfl fun E hE => ?_
   obtain ⟨n, _, rfl⟩ := Finset.mem_image.mp hE
-  have hP : eigenProj Ham (energy Ham n)
-      = rankOne ℂ (energyBasis Ham n) (energyBasis Ham n) := by
-    have h : Finset.univ.filter (fun m => energy Ham m = energy Ham n) = {n} := by
-      ext m
-      simp [hinj.eq_iff]
-    rw [eigenProj, h, Finset.sum_singleton]
-  rw [tr_block_sq_of_rankOne Ham ρ _ ((energyBasis Ham).norm_eq_one n) hP, ← Complex.ofReal_pow,
+  rw [tr_block_sq_of_rankOne Ham ρ _ ((energyBasis Ham).norm_eq_one n)
+      (eigenProj_energy_of_injective Ham hinj n), ← Complex.ofReal_pow,
     Complex.ofReal_re]
 
 /-- For a pure state `Tr ω² = 1/d_eff`. -/

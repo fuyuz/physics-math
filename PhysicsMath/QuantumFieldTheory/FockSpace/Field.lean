@@ -138,13 +138,15 @@ theorem inner_expVec_creationExp (f g h : 𝓗) :
   refine h1.unique (h2.congr_of_eventuallyEq (Eventually.of_forall fun s => ?_))
   simp [inner_add_right, inner_smul_right]
 
+/-- `⟪a†(f) e(g), e(h)⟫ = ⟪f, h⟫ e^{⟪g, h⟫}`. -/
+theorem inner_creationExp_expVec (f g h : 𝓗) :
+    ⟪creationExp f g, expVec h⟫_ℂ = ⟪f, h⟫_ℂ * Complex.exp ⟪g, h⟫_ℂ := by
+  rw [← inner_conj_symm, inner_expVec_creationExp, map_mul, ← Complex.exp_conj,
+    inner_conj_symm, inner_conj_symm]
+
 theorem inner_creationExp_creationExp (f g h k : 𝓗) :
     ⟪creationExp f h, creationExp g k⟫_ℂ
       = (⟪f, g⟫_ℂ + ⟪f, k⟫_ℂ * ⟪h, g⟫_ℂ) * Complex.exp ⟪h, k⟫_ℂ := by
-  have h0 : ∀ x : 𝓗, ⟪creationExp f h, expVec x⟫_ℂ = ⟪f, x⟫_ℂ * Complex.exp ⟪h, x⟫_ℂ := by
-    intro x
-    rw [← inner_conj_symm, inner_expVec_creationExp, map_mul, ← Complex.exp_conj,
-      inner_conj_symm, inner_conj_symm]
   have h1 := (innerSL ℂ (creationExp f h)).hasFDerivAt.comp_hasDerivAt 0 (hasDerivAt_expVec g k)
   have h2 : HasDerivAt
       (fun s : ℂ => (⟪f, k⟫_ℂ + s * ⟪f, g⟫_ℂ) * Complex.exp (⟪h, k⟫_ℂ + s * ⟪h, g⟫_ℂ))
@@ -155,7 +157,7 @@ theorem inner_creationExp_creationExp (f g h k : 𝓗) :
     rw [zero_mul, zero_mul, add_zero, add_zero]
     ring
   refine h1.unique (h2.congr_of_eventuallyEq (Eventually.of_forall fun s => ?_))
-  simp [h0, inner_add_right, inner_smul_right]
+  simp [inner_creationExp_expVec, inner_add_right, inner_smul_right]
 
 /-- **The canonical commutation relation** `[a(f), a†(g)] = ⟪f, g⟫`, as an identity of matrix
 elements between exponential vectors:

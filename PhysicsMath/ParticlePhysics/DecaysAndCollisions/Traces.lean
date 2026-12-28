@@ -65,13 +65,6 @@ theorem gamma_eq_smul_slash (μ : Fin 4) :
   have h : metricSign μ * metricSign μ = 1 := by fin_cases μ <;> simp [metricSign]
   rw [h, ofReal_one, one_smul]
 
-/-- `a̸ γ⁵ = -γ⁵ a̸`. -/
-theorem slash_mul_gamma5 (h : IsClifford γ) (a : FourVector) :
-    slash γ a * gamma5 γ = -(gamma5 γ * slash γ a) := by
-  rw [slash, Matrix.sum_mul, Matrix.mul_sum, ← Finset.sum_neg_distrib]
-  exact Finset.sum_congr rfl fun μ _ => by
-    rw [Matrix.smul_mul, Matrix.mul_smul, h.gamma_mul_gamma5, smul_neg]
-
 private theorem prod_mul_gamma5 (h : IsClifford γ) (l : List FourVector) :
     (l.map (slash γ)).prod * gamma5 γ
       = (-1 : ℂ) ^ l.length • (gamma5 γ * (l.map (slash γ)).prod) := by
@@ -79,7 +72,7 @@ private theorem prod_mul_gamma5 (h : IsClifford γ) (l : List FourVector) :
   | nil => simp
   | cons a l ih =>
     rw [List.map_cons, List.prod_cons, Matrix.mul_assoc, ih, Matrix.mul_smul, ← Matrix.mul_assoc,
-      slash_mul_gamma5 h, List.length_cons, pow_succ, Matrix.neg_mul, Matrix.mul_assoc,
+      h.slash_mul_gamma5, List.length_cons, pow_succ, Matrix.neg_mul, Matrix.mul_assoc,
       mul_neg_one, neg_smul, smul_neg]
 
 /-- **The trace of a product of an odd number of slashes vanishes**, also with `γ⁵`. -/
@@ -238,7 +231,7 @@ private theorem gamma5Form_eq_zero (h : IsClifford γ) (v : Fin 4 → FourVector
   have H6 : ∀ a b c : FourVector,
       (gamma5 γ * (slash γ a * slash γ b * slash γ c * slash γ a)).trace = 0 := by
     intro a b c
-    have h1 : slash γ a * gamma5 γ = -(gamma5 γ * slash γ a) := slash_mul_gamma5 h a
+    have h1 : slash γ a * gamma5 γ = -(gamma5 γ * slash γ a) := h.slash_mul_gamma5 a
     rw [← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc, h1, Matrix.neg_mul, trace_neg,
       neg_eq_zero]
     simp only [Matrix.mul_assoc]
@@ -323,11 +316,11 @@ theorem trace_chiral_current (h : IsClifford γ) (hcard : Fintype.card m = 4)
   have hGG : G * G = 1 := h.gamma5_mul_self
   have hPS : ∀ x, (1 - G) * slash γ x = slash γ x * (1 + G) := by
     intro x
-    rw [Matrix.sub_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, slash_mul_gamma5 h,
+    rw [Matrix.sub_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, h.slash_mul_gamma5,
       sub_eq_add_neg]
   have hQS : ∀ x, (1 + G) * slash γ x = slash γ x * (1 - G) := by
     intro x
-    rw [Matrix.add_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, slash_mul_gamma5 h,
+    rw [Matrix.add_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, h.slash_mul_gamma5,
       sub_neg_eq_add]
   have hPS' : ∀ x (X : Matrix m m ℂ), (1 - G) * (slash γ x * X) = slash γ x * ((1 + G) * X) := by
     intro x X

@@ -142,6 +142,13 @@ theorem isRegularCoefficient_coefficient :
     IsRegularCoefficient (waveCoefficient S.mass ħ S.potential E) :=
   isRegularCoefficient_waveCoefficient S.isRegularCoefficient_potential _ _ _
 
+/-- Inside a range on which the potential is the constant `V`, the coefficient of the wave
+equation is the constant `2m(V - E)/ħ²`. -/
+theorem waveCoefficient_of_inner_eq {V c : ℝ} (hV : ∀ x, S.inner x = V)
+    (hc : c = 2 * S.mass / ħ ^ 2 * (V - E)) :
+    ∀ x ∈ Ioo S.left S.right, waveCoefficient S.mass ħ S.potential E x = c := fun x hx => by
+  rw [hc, waveCoefficient, potential, indicator_of_mem (Ioo_subset_Icc_self hx), hV]
+
 /-- There is a stationary state with given value and derivative at any point. -/
 theorem exists_isState (x₀ : ℝ) (y z : ℂ) :
     ∃ ψ φ, S.IsState ħ E ψ φ ∧ ψ x₀ = y ∧ φ x₀ = z := by

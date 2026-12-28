@@ -19,6 +19,7 @@ operators and to prove their continuity. Pure mathematics; no physical assumptio
 - `tendsto_apply_of_dense_span`: bounded operators that converge on a total set converge
   everywhere
 - `continuous_apply_of_dense_span`: strong continuity on a total set
+- `tendsto_inner_apply_of_dense_span`: weak limits of bounded operators on a total set
 -/
 
 @[expose] public section
@@ -100,5 +101,28 @@ theorem continuous_apply_of_dense_span {T : Type*} [TopologicalSpace T] {A : T �
     (hc : ∀ x ∈ s, Continuous fun t => A t x) (x : E) : Continuous fun t => A t x :=
   continuous_iff_continuousAt.2 fun t₀ =>
     tendsto_apply_of_dense_span hA hs (fun y hy => (hc y hy).tendsto t₀) x
+
+omit [CompleteSpace E] [CompleteSpace F] in
+/-- If the matrix elements of operators with a common bound converge to those of a bounded
+operator between the vectors of a set with dense span, then they converge for all vectors. -/
+theorem tendsto_inner_apply_of_dense_span {T : Type*} {l : Filter T} {A : T → E →L[ℂ] E}
+    {L : E →L[ℂ] E} {C : ℝ} (hA : ∀ t, ‖A t‖ ≤ C) {s : Set E} (hs : Dense (span ℂ s : Set E))
+    (hc : ∀ x ∈ s, ∀ y ∈ s, Tendsto (fun t => ⟪x, A t y⟫_ℂ) l (𝓝 ⟪x, L y⟫_ℂ)) (x y : E) :
+    Tendsto (fun t => ⟪x, A t y⟫_ℂ) l (𝓝 ⟪x, L y⟫_ℂ) := by
+  have h1 : ∀ y ∈ s, ∀ x, Tendsto (fun t => ⟪x, A t y⟫_ℂ) l (𝓝 ⟪x, L y⟫_ℂ) := by
+    intro y hy x
+    have h : Tendsto (fun t => innerSL ℂ (A t y) x) l (𝓝 (innerSL ℂ (L y) x)) := by
+      refine tendsto_apply_of_dense_span (C := C * ‖y‖) (fun t => ?_) hs (fun z hz => ?_) x
+      · rw [innerSL_apply_norm]
+        exact (A t).le_of_opNorm_le (hA t) y
+      · simpa only [Function.comp_def, innerSL_apply_apply, inner_conj_symm] using
+          (Complex.continuous_conj.tendsto _).comp (hc z hz y hy)
+    simpa only [Function.comp_def, innerSL_apply_apply, inner_conj_symm] using
+      (Complex.continuous_conj.tendsto _).comp h
+  refine tendsto_apply_of_dense_span (A := fun t => innerSL ℂ x ∘L A t) (L := innerSL ℂ x ∘L L)
+    (C := ‖x‖ * C) (fun t => ?_) hs (fun z hz => h1 z hz x) y
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+  rw [innerSL_apply_norm]
+  exact mul_le_mul_of_nonneg_left (hA t) (norm_nonneg _)
 
 end PhysicsMath.Mathematics

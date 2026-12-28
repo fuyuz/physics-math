@@ -54,13 +54,10 @@ private theorem data_right {ψ φ η ξ : ℝ → ℂ} {c : ℝ}
     (h : (finiteWell m hm V₀ a ha).IsState ħ E ψ φ) (h' : IsSecondOrderSolution (fun _ => c) η ξ)
     (hc : c = 2 * m / ħ ^ 2 * (-V₀ - E)) (h0 : ψ (-a) = η (-a)) (h1 : φ (-a) = ξ (-a)) :
     ψ a = η a ∧ φ a = ξ a := by
-  refine IsSecondOrderSolution.eqOn_Icc_of_eq_left h h'
+  exact IsSecondOrderSolution.eqOn_Icc_of_eq_left h h'
     ((finiteWell m hm V₀ a ha).isRegularCoefficient_coefficient ħ E) (b := -a) (c := a)
-    (fun x hx => ?_) h0 h1 a ⟨by linarith, le_rfl⟩
-  have m' : x ∈ Icc (finiteWell m hm V₀ a ha).left (finiteWell m hm V₀ a ha).right :=
-    Ioo_subset_Icc_self hx
-  rw [hc, waveCoefficient, Scatterer.potential, indicator_of_mem m']
-  simp only [finiteWell]
+    ((finiteWell m hm V₀ a ha).waveCoefficient_of_inner_eq ħ E (fun _ => rfl) hc)
+    h0 h1 a ⟨by linarith, le_rfl⟩
 
 /-- A bound state of energy `E < 0` is a nonzero state with the two conditions at the ends. -/
 private theorem isBoundEnergy_iff_ends (hħ : 0 < ħ) (hE : E < 0) :

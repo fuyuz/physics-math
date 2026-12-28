@@ -197,15 +197,12 @@ theorem polarCorner_le_ringCorrelation (hh : 0 < h) (hJ : 0 ≤ J) {φ : Finset 
     simp
   rw [← hexp]
   by_cases hij : i = j
-  · have h1 : ∀ ψ : Finset (Fin N) → ℝ, ψ ≠ 0 →
-        diagonalExpect ψ (fun T => rowSpin T i * rowSpin T j) = 1 := by
-      intro ψ hψ
-      have hpos : 0 < ∑ T, ψ T ^ 2 := by
-        obtain ⟨T, hT⟩ := Function.ne_iff.mp hψ
-        exact lt_of_lt_of_le (sq_pos_of_ne_zero hT)
-          (single_le_sum (f := fun T => ψ T ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ T))
-      simp only [diagonalExpect, ← hij, rowSpin_mul_self, one_mul, div_self hpos.ne']
-    rw [h1 _ hφsg.ne_zero, h1 _ hφ.ne_zero]
+  · have h1 : ∀ (J' : Fin N → ℝ) (ψ : Finset (Fin N) → ℝ),
+        IsChainGroundState J' (fun _ => h) ψ →
+          diagonalExpect ψ (fun T => rowSpin T i * rowSpin T j) = 1 := by
+      intro J' ψ hψ
+      simp only [diagonalExpect, ← hij, rowSpin_mul_self, one_mul, div_self hψ.sum_sq_pos.ne']
+    rw [h1 _ _ hφsg, h1 _ _ hφ]
   · have hpair : (fun T => rowSpin T i * rowSpin T j)
         = fun T => ∏ k ∈ ({i, j} : Finset (Fin N)), rowSpin T k := by
       funext T

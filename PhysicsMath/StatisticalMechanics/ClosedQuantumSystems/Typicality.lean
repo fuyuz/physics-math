@@ -238,14 +238,10 @@ theorem integral_hilbertSchmidt_reducedState_le (hμ : IsInvariantSphereMeasure 
   have : CompleteSpace B := FiniteDimensional.completeSpace ℂ B
   intro Ω
   have hd : (0 : ℝ) < Module.finrank ℂ K := Nat.cast_pos.mpr hμ.finrank_pos
-  have htr : Continuous fun T : S →L[ℂ] S => tr T := by
-    have b := stdOrthonormalBasis ℂ S
-    simp only [tr_eq_sum_inner b]
-    fun_prop
   have hc : Continuous fun ψ =>
       (tr ((pureReducedOp (V ψ) - Ω) * (pureReducedOp (V ψ) - Ω))).re := by
     have h := (continuous_pureReducedOp V.continuous).sub (continuous_const (y := Ω))
-    exact Complex.continuous_re.comp (htr.comp (h.mul h))
+    exact Complex.continuous_re.comp (continuous_tr.comp (h.mul h))
   refine ⟨hμ.integrable hc, ?_⟩
   have hae : (fun ψ => (tr ((pureReducedOp (V ψ) - Ω) * (pureReducedOp (V ψ) - Ω))).re)
       =ᵐ[μ] fun ψ => ∑ q, ‖⟪ψ, (V.toContinuousLinearMap.adjoint ∘L matrixUnit B q

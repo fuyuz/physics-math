@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ConeEnergy
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import PhysicsMath.QuantumFieldTheory.FreeField.FourierSolution
 
@@ -86,7 +87,7 @@ theorem two_im_inner_oneParticle_eq_integral (hm : 0 < m) (t s : ℝ) (g h : Tes
 theorem two_im_inner_oneParticle_self (hm : 0 < m) (t : ℝ) (g h : TestFunction d) :
     (⟪oneParticle hm t g, oneParticle hm t h⟫_ℂ).im = 0 := by
   have h1 := two_im_inner_oneParticle_eq_integral hm t t g h
-  simp only [sub_self, kgSolution_zero hm, mul_zero, integral_zero] at h1
+  simp only [sub_self, kgSolution_zero, mul_zero, integral_zero] at h1
   exact (mul_eq_zero.1 h1).resolve_left two_ne_zero
 
 /-- **The canonical commutation relation**: at equal times the time derivative of the commutator
@@ -150,19 +151,10 @@ theorem im_inner_oneParticle_of_spacelike (hm : 0 < m) {t s : ℝ} {g h : TestFu
     rcases eq_or_ne (g x) 0 with hx | hx
     · rw [hx, zero_mul]
     have hxs : x ∈ tsupport g := subset_tsupport _ hx
-    obtain ⟨R, hR, hR0⟩ : ∃ R, |s - t| < R ∧ ∀ y, ‖y - x‖ < R → h y = 0 := by
-      rcases (tsupport h).eq_empty_or_nonempty with he | hne
-      · refine ⟨|s - t| + 1, lt_add_one _, fun y _ => image_eq_zero_of_notMem_tsupport ?_⟩
-        rw [he]
-        exact notMem_empty y
-      · obtain ⟨z, hz, hzd⟩ := h.hasCompactSupport.isCompact.exists_infDist_eq_dist hne x
-        refine ⟨‖x - z‖, by rw [abs_sub_comm]; exact hs x hxs z hz,
-          fun y hy => image_eq_zero_of_notMem_tsupport fun hys => ?_⟩
-        have h1 := infDist_le_dist_of_mem (x := x) hys
-        rw [hzd, dist_eq_norm, dist_eq_norm, norm_sub_rev x y] at h1
-        exact absurd hy (not_lt.2 h1)
+    obtain ⟨R, hR, hR0⟩ := exists_lt_forall_ball_eq_zero h.hasCompactSupport (x := x)
+      (r := |s - t|) fun y hy => by rw [abs_sub_comm]; exact hs x hxs y hy
     have h1 := (solvesKleinGordon_kgSolution hm h).eq_zero_of_cone (x₀ := x) (x := x)
-      (R := R) (t := s - t) (fun y hy => ⟨kgSolution_zero hm h y, by
+      (R := R) (t := s - t) (fun y hy => ⟨kgSolution_zero m h y, by
         rw [deriv_kgSolution_zero hm, hR0 y hy]⟩) (by rwa [sub_self, norm_zero, add_zero])
     rw [h1, mul_zero]
   have h1 := two_im_inner_oneParticle_eq_integral hm t s g h

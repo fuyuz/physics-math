@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.L2NormIntegral
 public import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 public import PhysicsMath.Mathematics.MultiplicationOperator
 public import PhysicsMath.Mathematics.PositiveSpectrum
@@ -134,12 +135,10 @@ theorem continuous_spacetimeShift (m : ℝ) (ψ : OneParticle d) :
       - Complex.exp ((shiftPhase m b ξ : ℂ) * Complex.I)) * ψ ξ with hF
   have hnorm : ∀ a, ‖spacetimeShift m a ψ - spacetimeShift m b ψ‖ = √(∫ ξ, ‖F a ξ‖ ^ 2) := by
     intro a
-    rw [@norm_eq_sqrt_re_inner ℂ, L2.inner_def, ← integral_re (L2.integrable_inner _ _)]
-    congr 1
-    refine integral_congr_ae ?_
+    rw [← Real.sqrt_sq (norm_nonneg (_ - _)), norm_sq_eq_integral_norm_sq _ (u := F a)]
     filter_upwards [Lp.coeFn_sub (spacetimeShift m a ψ) (spacetimeShift m b ψ),
       spacetimeShift_ae m a ψ, spacetimeShift_ae m b ψ] with ξ h1 h2 h3
-    rw [← norm_sq_eq_re_inner, h1, Pi.sub_apply, h2, h3]
+    rw [h1, Pi.sub_apply, h2, h3]
     simp only [hF, sub_mul]
   simp only [hnorm]
   suffices Tendsto (fun a => ∫ ξ, ‖F a ξ‖ ^ 2) (𝓝 b) (𝓝 (∫ _ : Space d, (0 : ℝ))) by

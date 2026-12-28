@@ -112,6 +112,12 @@ variable {X Y : Finset Λ} {A B : Op Q}
 theorem isSupportedOn_onSites (a : Matrix (Inside Q X) (Inside Q X) ℂ) :
     IsSupportedOn X (onSites X a) := ⟨a, rfl⟩
 
+/-- Every operator is supported on the set of all sites. -/
+theorem isSupportedOn_univ (A : Op Q) : IsSupportedOn univ A := by
+  refine ⟨A.submatrix (fun i x => i ⟨x, mem_univ x⟩) (fun i x => i ⟨x, mem_univ x⟩), ?_⟩
+  ext σ τ
+  simp [onSites_apply]
+
 /-- Zero is supported on every set. -/
 theorem IsSupportedOn.zero : IsSupportedOn X (0 : Op Q) := ⟨0, (map_zero _).symm⟩
 
@@ -288,11 +294,9 @@ noncomputable def partialTrace (X : Finset Λ) (A : Op Q) : Op Q :=
 /-- The partial trace over the outside of `X` is supported on `X`. -/
 theorem isSupportedOn_partialTrace (A : Op Q) : IsSupportedOn X (partialTrace X A) := ⟨_, rfl⟩
 
-variable [∀ x, Nonempty (Q x)]
-
 /-- The partial trace is the average of `V A V†` over a finite family of unitaries `V` supported
 outside `X`. -/
-theorem sum_conj_onOutside_eq (X : Finset Λ) (A : Op Q) :
+theorem sum_conj_onOutside_eq [∀ x, Nonempty (Q x)] (X : Finset Λ) (A : Op Q) :
     ∑ g : (Outside Q X → Bool) × Equiv.Perm (Outside Q X),
         onOutside X (Mathematics.signedPerm g) * A * star (onOutside X (Mathematics.signedPerm g))
       = (Fintype.card ((Outside Q X → Bool) × Equiv.Perm (Outside Q X)) : ℂ)
@@ -338,6 +342,10 @@ outside `X`, then `A` is within `c` of an operator supported on `X`, namely its 
 theorem norm_sub_partialTrace_le {c : ℝ}
     (h : ∀ V ∈ unitary (Op Q), IsSupportedOn Xᶜ V → ‖A * V - V * A‖ ≤ c) :
     ‖A - partialTrace X A‖ ≤ c := by
+  rcases isEmpty_or_nonempty (Config Q) with _ | ⟨⟨σ⟩⟩
+  · rw [Subsingleton.elim (A - partialTrace X A) 0, norm_zero]
+    simpa using h 1 (one_mem _) .one
+  have : ∀ x, Nonempty (Q x) := fun x => ⟨σ x⟩
   set V : (Outside Q X → Bool) × Equiv.Perm (Outside Q X) → Op Q :=
     fun g => onOutside X (Mathematics.signedPerm g) with hV
   have hunit : ∀ g, V g ∈ unitary (Op Q) := by

@@ -214,10 +214,7 @@ theorem isNonnegativeFrequency_translation_time (h : IsHermitianDirac α β) (hM
     (ψ : States κ α β M) :
     IsNonnegativeFrequency fun t => ⟪ψ, translation κ h hM (t, 0) ψ⟫_ℂ := by
   have hP := isBddContinuous_energyProj h hM
-  have hbdd : IsBddContinuous fun ξ => 1 - energyProj α β M ξ := by
-    obtain ⟨C, hC⟩ := hP.bounded
-    exact ⟨continuous_const.sub hP.continuous, 1 + C, fun ξ => (norm_sub_le _ _).trans
-      (add_le_add ContinuousLinearMap.norm_id_le (hC ξ))⟩
+  have hbdd := isBddContinuous_one_sub_energyProj h hM
   refine isNonnegativeFrequency_secondQuant_singleGroup κ (evolutionGroup h hM)
     (fun t => shiftEquiv_commute h hM (t, 0)) (fun f hf => ?_) (fun g hg => ?_) ψ
   · have e : ∀ t, (evolutionGroup h hM).U t f = mulFamily (evolution α β M t) f := fun t =>

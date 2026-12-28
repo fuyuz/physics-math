@@ -44,14 +44,14 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The Lagrangian `L = -m c² √(1 - ‖v‖²/c²) - V(x)` of a relativistic particle in the potential of
 the system `S`. -/
-noncomputable def inPotential (S : ConservativeSystem E) (c : ℝ) (hc : 0 < c)
+noncomputable def inPotential (S : ConservativeSystem E) (c : ℝ) (_hc : 0 < c)
     (hV : ContDiffOn ℝ 2 S.potential S.domain) : Lagrangian E where
   toFun := fun _ x v => kineticLagrangian S.mass c v - S.potential x
   domain := {p | p.2.1 ∈ S.domain ∧ ‖p.2.2‖ < c}
   isOpen_domain := (S.isOpen_domain.preimage (continuous_fst.comp continuous_snd)).inter
     (isOpen_lt (continuous_norm.comp (continuous_snd.comp continuous_snd)) continuous_const)
   contDiffOn :=
-    ((contDiffOn_kineticLagrangian S.mass hc).comp
+    ((contDiffOn_kineticLagrangian S.mass).comp
         (contDiff_snd.snd.contDiffOn
           (s := {p : ℝ × E × E | p.2.1 ∈ S.domain ∧ ‖p.2.2‖ < c}))
         fun _ hp => hp.2).sub
@@ -63,13 +63,13 @@ variable {S : ConservativeSystem E} {c : ℝ} {hc : 0 < c}
 /-- The momentum is `γ m v`, seen as a covector. The potential does not contribute. -/
 theorem momentum_inPotential (t : ℝ) (y : E) (hv : ‖v‖ < c) :
     (inPotential S c hc hV).momentum t y v = innerSL ℝ (relativisticMomentum S.mass c v) :=
-  ((hasFDerivAt_kineticLagrangian S.mass hc hv).sub_const (S.potential y)).fderiv
+  ((hasFDerivAt_kineticLagrangian S.mass hv).sub_const (S.potential y)).fderiv
 
 /-- **The energy** is `γ m c² + V(x)`. -/
 theorem energyFunction_inPotential (t : ℝ) (y : E) (hv : ‖v‖ < c) :
     (inPotential S c hc hV).energyFunction t y v
       = gamma c v * S.mass * c ^ 2 + S.potential y := by
-  have h := one_sub_sq_div_pos hc hv
+  have h := one_sub_sq_div_pos hv
   have hr : √(1 - ‖v‖ ^ 2 / c ^ 2) ≠ 0 := (Real.sqrt_pos.2 h).ne'
   rw [Lagrangian.energyFunction, momentum_inPotential t y hv, innerSL_apply_apply,
     relativisticMomentum, real_inner_smul_left, real_inner_self_eq_norm_sq]
@@ -132,7 +132,7 @@ theorem isStationary_inPotential_iff :
   · intro h
     have hlt : ∀ t, ‖deriv x t‖ < c := fun t => (h.mem_domain t).2
     refine ⟨h.contDiff, fun t => (h.mem_domain t).1, hlt, fun t => ?_⟩
-    have hp := (differentiable_relativisticMomentum_comp S.mass hc
+    have hp := (differentiable_relativisticMomentum_comp S.mass
       h.contDiff.differentiable_deriv_two hlt t).hasDerivAt
     have h1 := (innerSL ℝ (E := E)).hasFDerivAt.comp_hasDerivAt t hp
     have h2 := h.equation t

@@ -49,7 +49,7 @@ theorem diracAdjoint_slash_chiral (h : IsGammaFamily γ) (a : FourVector) :
     rw [Matrix.mul_sub, Matrix.add_mul, Matrix.mul_one, Matrix.one_mul, h0, sub_neg_eq_add]
   have h2 : (1 + gamma5 γ) * slash γ a = slash γ a * (1 - gamma5 γ) := by
     rw [Matrix.add_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one,
-      slash_mul_gamma5 h.toIsClifford, sub_neg_eq_add]
+      h.toIsClifford.slash_mul_gamma5, sub_neg_eq_add]
   have h3 := diracAdjoint_slash h a
   rw [diracAdjoint] at h3 ⊢
   rw [conjTranspose_mul, conjTranspose_sub, conjTranspose_one, h.conjTranspose_gamma5,

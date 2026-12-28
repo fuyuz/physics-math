@@ -105,6 +105,13 @@ theorem traceDistance_triangle (ρ σ τ : DensityOperator H) :
   rw [e, e']
   exact add_le_add (le_csSup h2.bddAbove ⟨Q, hQ, rfl⟩) (le_csSup h3.bddAbove ⟨Q, hQ, rfl⟩)
 
+/-- The trace is continuous. -/
+theorem continuous_tr : Continuous fun T : H →L[ℂ] H => tr T := by
+  have : CompleteSpace H := FiniteDimensional.completeSpace ℂ H
+  have b := stdOrthonormalBasis ℂ H
+  simp only [tr_eq_sum_inner b]
+  fun_prop
+
 /-- The trace distance to a fixed state depends continuously on the state. -/
 theorem continuous_traceDistance {X : Type*} [TopologicalSpace X]
     {ρ : X → DensityOperator H} (hρ : Continuous fun x => (ρ x).op) (σ : DensityOperator H) :
@@ -114,11 +121,7 @@ theorem continuous_traceDistance {X : Type*} [TopologicalSpace X]
   set g : X → ℝ := fun y => Real.sqrt (Module.finrank ℂ H *
     (tr (((ρ y).op - (ρ x).op) * ((ρ y).op - (ρ x).op))).re) / 2 with hg
   have hcont : Continuous g := by
-    have htr : Continuous fun T : H →L[ℂ] H => tr T := by
-      have b := stdOrthonormalBasis ℂ H
-      simp only [tr_eq_sum_inner b]
-      fun_prop
-    exact (((Complex.continuous_re.comp (htr.comp ((hρ.sub continuous_const).mul
+    exact (((Complex.continuous_re.comp (continuous_tr.comp ((hρ.sub continuous_const).mul
       (hρ.sub continuous_const)))).const_mul _).sqrt).div_const _
   have hg0 : Tendsto g (𝓝 x) (𝓝 0) := by
     have h := hcont.tendsto x

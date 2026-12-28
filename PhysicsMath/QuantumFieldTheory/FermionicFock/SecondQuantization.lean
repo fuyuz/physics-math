@@ -155,10 +155,18 @@ theorem tendsto_inner_secondQuant (hU : ∀ f g, Tendsto (fun t => ⟪f, U t g�
     (ψ χ : FermionFock L) :
     Tendsto (fun t => ⟪ψ, secondQuant (U t) χ⟫_ℂ) l
       (𝓝 (⟪ψ, fockVacuum L⟫_ℂ * ⟪fockVacuum L, χ⟫_ℂ)) := by
-  set A : T → FermionFock L →L[ℂ] FermionFock L := fun t =>
-    (secondQuant (U t)).toLinearIsometry.toContinuousLinearMap with hA
-  have hAn : ∀ t, ‖A t‖ ≤ 1 := fun t =>
-    (secondQuant (U t)).toLinearIsometry.norm_toContinuousLinearMap_le
+  have key := tendsto_inner_apply_of_dense_span (l := l)
+    (A := fun t => (secondQuant (U t)).toLinearIsometry.toContinuousLinearMap)
+    (L := (innerSL ℂ (fockVacuum L)).smulRight (fockVacuum L))
+    (fun t => (secondQuant (U t)).toLinearIsometry.norm_toContinuousLinearMap_le)
+    (dense_span_kerState L) ?_ ψ χ
+  · simp only [ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, inner_smul_right] at key
+    rw [mul_comm]
+    exact key
+  rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
+  simp only [ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, inner_smul_right]
+  rw [mul_comm]
+  change Tendsto (fun t => ⟪kerState x, secondQuant (U t) (kerState y)⟫_ℂ) l _
   -- the limit on two states of lists
   have hk : ∀ x y : Config L, Tendsto (fun t => ⟪kerState x, secondQuant (U t) (kerState y)⟫_ℂ) l
       (𝓝 (⟪kerState x, fockVacuum L⟫_ℂ * ⟪fockVacuum L, kerState y⟫_ℂ)) := by
@@ -179,35 +187,7 @@ theorem tendsto_inner_secondQuant (hU : ∀ f g, Tendsto (fun t => ⟪f, U t g�
         have := ((continuous_id.matrix_det (R := ℂ) (n := Fin (m + 1))).tendsto 0).comp hm
         rwa [id, Matrix.det_zero] at this
       · simp only [slater_of_ne (x := ⟨n, F⟩) (y := ⟨m + 1, U _ ∘ G⟩) h, tendsto_const_nhds]
-  have h1 : ∀ y : Config L, ∀ ψ : FermionFock L,
-      Tendsto (fun t => ⟪ψ, secondQuant (U t) (kerState y)⟫_ℂ) l
-        (𝓝 (⟪ψ, fockVacuum L⟫_ℂ * ⟪fockVacuum L, kerState y⟫_ℂ)) := by
-    intro y ψ
-    have h : Tendsto (fun t => innerSL ℂ (A t (kerState y)) ψ) l
-        (𝓝 ((conj ⟪fockVacuum L, kerState y⟫_ℂ • innerSL ℂ (fockVacuum L)) ψ)) := by
-      refine tendsto_apply_of_dense_span (C := ‖kerState y‖) (fun t => ?_)
-        (dense_span_kerState L) ?_ ψ
-      · rw [innerSL_apply_norm]
-        exact ((secondQuant (U t)).norm_map _).le
-      · rintro _ ⟨x, rfl⟩
-        have h2 := (Complex.continuous_conj.tendsto _).comp (hk x y)
-        simp only [Function.comp_def, map_mul, inner_conj_symm] at h2
-        rw [_root_.smul_apply, innerSL_apply_apply, smul_eq_mul, inner_conj_symm, mul_comm]
-        exact h2
-    have h' := (Complex.continuous_conj.tendsto _).comp h
-    simp only [Function.comp_def, _root_.smul_apply, innerSL_apply_apply, smul_eq_mul, map_mul,
-      inner_conj_symm] at h'
-    rw [mul_comm]
-    exact h'
-  have h : Tendsto (fun t => (innerSL ℂ ψ ∘L A t) χ) l
-      (𝓝 ((⟪ψ, fockVacuum L⟫_ℂ • innerSL ℂ (fockVacuum L)) χ)) := by
-    refine tendsto_apply_of_dense_span (C := ‖ψ‖ * 1) (fun t => ?_) (dense_span_kerState L) ?_ χ
-    · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-      rw [innerSL_apply_norm]
-      exact mul_le_mul_of_nonneg_left (hAn t) (norm_nonneg _)
-    · rintro _ ⟨y, rfl⟩
-      exact h1 y ψ
-  exact h
+  exact hk x y
 
 /-- **The vacuum is the only invariant state**: if `⟪f, U_t g⟫ → 0` for all `f`, `g`, then a
 vector that is invariant under all `Γ(U_t)` is a multiple of the vacuum. -/

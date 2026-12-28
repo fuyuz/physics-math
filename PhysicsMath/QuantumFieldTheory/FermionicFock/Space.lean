@@ -233,7 +233,8 @@ private theorem ext_kerState {A B : FermionFock L →L[ℂ] FermionFock L}
     rintro _ ⟨x, rfl⟩
     exact h x)
 
-private theorem create_add (f g : L) : create (f + g) = create f + create g := by
+/-- `a(f + g)† = a(f)† + a(g)†`. -/
+theorem create_add (f g : L) : create (f + g) = create f + create g := by
   refine ext_kerState fun x => ext_inner_kerState fun z => ?_
   rw [_root_.add_apply, inner_add_right, create_kerState, create_kerState, create_kerState,
     ← inner_conj_symm, ← inner_conj_symm (kerState z) (kerState (x.cons f)),
@@ -248,7 +249,8 @@ private theorem create_add (f g : L) : create (f + g) = create f + create g := b
     simp only [slater_cons_left, ← Finset.sum_add_distrib, inner_add_left]
     exact Finset.sum_congr rfl fun j _ => by ring
 
-private theorem create_smul (c : ℂ) (f : L) : create (c • f) = c • create f := by
+/-- `a(c f)† = c a(f)†`. -/
+theorem create_smul (c : ℂ) (f : L) : create (c • f) = c • create f := by
   refine ext_kerState fun x => ext_inner_kerState fun z => ?_
   rw [_root_.smul_apply, inner_smul_right, create_kerState, create_kerState,
     ← inner_conj_symm, ← inner_conj_symm (kerState z) (kerState (x.cons f))]

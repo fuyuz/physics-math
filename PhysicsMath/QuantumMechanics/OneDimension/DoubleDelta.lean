@@ -287,7 +287,7 @@ private theorem isMoleculeLevel_of_mode {g d κ σ : ℝ} (hd : 0 < d) (hκ : 0 
     simp only [hf]
     unfold moleculeMode
     fun_prop
-  refine ⟨fun x => (f x : ℂ), ⟨continuous_ofReal.comp cont, ?_, ?_⟩, ?_, ?_, ?_⟩
+  refine ⟨fun x => (f x : ℂ), ⟨?_, ?_⟩, ?_, ?_, ?_⟩
   · set f' : ℝ → ℝ := deriv f with hf'
     refine ⟨fun x => (f' x : ℂ), fun x hx => ?_⟩
     rw [Finset.mem_insert, Finset.mem_singleton, not_or] at hx

@@ -65,6 +65,11 @@ theorem rowSpin_mul_self (T : Finset (Fin N)) (j : Fin N) : rowSpin T j * rowSpi
   unfold rowSpin
   split_ifs <;> norm_num
 
+/-- A spin has the absolute value `1`. -/
+theorem abs_rowSpin (T : Finset (Fin N)) (j : Fin N) : |rowSpin T j| = 1 := by
+  unfold rowSpin
+  split_ifs <;> norm_num
+
 /-- Reversing all spins of a row. -/
 theorem rowSpin_compl (T : Finset (Fin N)) (j : Fin N) : rowSpin Tᶜ j = -rowSpin T j := by
   unfold rowSpin

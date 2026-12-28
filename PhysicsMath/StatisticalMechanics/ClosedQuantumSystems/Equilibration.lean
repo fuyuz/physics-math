@@ -166,9 +166,7 @@ theorem sum_sq_norm_tr_block_le (ρ : DensityOperator H) {κ : Type*} [Fintype �
     have h1 : componentwise (ι := Fin (Module.finrank ℂ H)) (1 : H →L[ℂ] H) (X E) = X E := by
       ext i
       rfl
-    have h2 : tr (eigenProj Ham E * ρ.op * eigenProj Ham E) = population Ham ρ E := by
-      rw [← tr_mul_eigenProj, tr_mul_comm, ← mul_assoc, eigenProj_mul_self, tr_mul_comm]
-    rw [h1, mul_one, h2, inner_self_eq_norm_sq_to_K] at h
+    rw [h1, mul_one, tr_eigenProj_conj, inner_self_eq_norm_sq_to_K] at h
     refine Complex.ofReal_injective ?_
     rw [Complex.ofReal_pow]
     exact h
@@ -308,12 +306,6 @@ theorem meanSquare_deviation_eq_sum (hħ : ħ ≠ 0) (hgap : HasNondegenerateGap
     obtain ⟨ha, hb⟩ := hgap _ hp.1 _ hp.2.1 _ hq.1 _ hq.2.1 hp.2.2 (by linarith)
     exact Prod.ext ha hb
   rw [meanSquare_of_injOn _ _ _ hinjOn] at h
-  have hP : ∀ n, eigenProj Ham (energy Ham n)
-      = rankOne ℂ (energyBasis Ham n) (energyBasis Ham n) := fun n => by
-    have h : Finset.univ.filter (fun m => energy Ham m = energy Ham n) = {n} := by
-      ext m
-      simp [hinj.eq_iff]
-    rw [eigenProj, h, Finset.sum_singleton]
   have himg : (energies Ham).offDiag
       = Finset.univ.offDiag.image (Prod.map (energy Ham) (energy Ham)) := by
     ext ⟨E, F⟩
@@ -337,7 +329,8 @@ theorem meanSquare_deviation_eq_sum (hħ : ħ ≠ 0) (hgap : HasNondegenerateGap
       refine ContinuousLinearMap.ext fun x => ?_
       simp only [mul_apply_eq_comp, rankOne_apply, smul_apply, map_smul,
         smul_smul, mul_comm]
-    rw [hP, hP, h1, smul_mul_assoc, tr_smul, tr_mul_comm, tr_mul_rankOne]
+    simp only [eigenProj_energy_of_injective Ham hinj]
+    rw [h1, smul_mul_assoc, tr_smul, tr_mul_comm, tr_mul_rankOne]
   rw [Prod.map_fst, Prod.map_snd, htr, norm_mul, mul_pow]
 
 /-! ### Most times -/

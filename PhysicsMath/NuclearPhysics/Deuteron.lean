@@ -77,13 +77,10 @@ private theorem data_right {u du η ξ : ℝ → ℂ} {c : ℝ}
     (h : (sphericalWell m hm V₀ R hR).IsState ħ E u du)
     (h' : IsSecondOrderSolution (fun _ => c) η ξ) (hc : c = 2 * m / ħ ^ 2 * (-V₀ - E))
     (h0 : u 0 = η 0) (h1 : du 0 = ξ 0) : u R = η R ∧ du R = ξ R := by
-  refine IsSecondOrderSolution.eqOn_Icc_of_eq_left h h'
+  exact IsSecondOrderSolution.eqOn_Icc_of_eq_left h h'
     ((sphericalWell m hm V₀ R hR).isRegularCoefficient_coefficient ħ E) (b := 0) (c := R)
-    (fun x hx => ?_) h0 h1 R ⟨hR.le, le_rfl⟩
-  have m' : x ∈ Icc (sphericalWell m hm V₀ R hR).left (sphericalWell m hm V₀ R hR).right :=
-    Ioo_subset_Icc_self hx
-  rw [hc, waveCoefficient, Scatterer.potential, indicator_of_mem m']
-  simp only [sphericalWell]
+    ((sphericalWell m hm V₀ R hR).waveCoefficient_of_inner_eq ħ E (fun _ => rfl) hc)
+    h0 h1 R ⟨hR.le, le_rfl⟩
 
 /-- The derivative at `0` of a bound state is not zero. -/
 private theorem deriv_zero_ne {u du : ℝ → ℂ} (h : (sphericalWell m hm V₀ R hR).IsState ħ E u du)

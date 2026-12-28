@@ -68,6 +68,11 @@ theorem norm_commutator_le (A B : Op Q) : ‖A * B - B * A‖ ≤ 2 * ‖A‖ * 
 noncomputable def decaySum (μ : ℝ) (X Y : Finset Λ) : ℝ :=
   ∑ x ∈ X, Real.exp (-μ * Metric.infDist x (Y : Set Λ))
 
+omit [Fintype Λ] [DecidableEq Λ] in
+/-- The decay sum is not negative. -/
+theorem decaySum_nonneg (μ : ℝ) (X Y : Finset Λ) : 0 ≤ decaySum μ X Y :=
+  sum_nonneg fun _ _ => (Real.exp_pos _).le
+
 section
 
 variable (Φ : Interaction Q) {μ s : ℝ}
@@ -112,14 +117,8 @@ theorem norm_commutator_heisenberg_le_integral {X : Finset Λ} {A B : Op Q}
   have hτ : ∀ u, (H : Op Q) * heisenberg H u A - heisenberg H u A * H
       = L u * heisenberg H u A - heisenberg H u A * L u := by
     intro u
-    have hfix : heisenberg H u (H : Op Q) = H := by
-      have hc : Commute (propagator H u : Op Q) (H : Op Q) := by
-        rw [coe_propagator]
-        exact (((Commute.refl (H : Op Q)).smul_left Complex.I).smul_left u).exp_left
-      rw [heisenberg_apply, hc.eq, mul_assoc, Unitary.mul_star_self_of_mem (propagator H u).2,
-        mul_one]
     have h := congrArg (heisenberg H u) (commutator_hamiltonian Φ hA)
-    rwa [map_sub, map_sub, map_mul, map_mul, map_mul, map_mul, ← hH, hfix] at h
+    rwa [map_sub, map_sub, map_mul, map_mul, map_mul, map_mul, ← hH, heisenberg_hamiltonian] at h
   have hdf : ∀ u, HasDerivAt f (Complex.I • (L u * f u - f u * L u) + R u) u := by
     intro u
     have h := hasDerivAt_heisenberg H A u
@@ -209,7 +208,7 @@ theorem norm_commutator_heisenberg_le_iterate (hΦ : Φ.IsLocal μ s) (hμ : 0 �
           + ((∑ Z, 2 * ‖Φ.term Z‖) * t) ^ n / n.factorial) := by
   set K := ∑ Z, 2 * ‖Φ.term Z‖ with hK
   have hK0 : 0 ≤ K := sum_nonneg fun _ _ => by positivity
-  have hg : ∀ Z, 0 ≤ decaySum μ Z Y := fun _ => sum_nonneg fun _ _ => (Real.exp_pos _).le
+  have hg : ∀ Z, 0 ≤ decaySum μ Z Y := fun Z => decaySum_nonneg μ Z Y
   have hδ : ∀ Z, (if Disjoint Z Y then (0 : ℝ) else 1) ≤ decaySum μ Z Y := by
     intro Z
     split_ifs with h
@@ -358,12 +357,7 @@ theorem lieb_robinson (hΦ : Φ.IsLocal μ s) (hμ : 0 ≤ μ) {X Y : Finset Λ}
   rcases Y.eq_empty_or_nonempty with rfl | hY
   · -- an operator supported on no site commutes with everything
     have hc : Commute (heisenberg Φ.hamiltonian t A) B :=
-      IsSupportedOn.commute (X := univ) (Y := ∅)
-        (by
-          refine ⟨(heisenberg Φ.hamiltonian t A).submatrix
-            (fun i x => i ⟨x, mem_univ x⟩) (fun i x => i ⟨x, mem_univ x⟩), ?_⟩
-          ext σ τ
-          simp [onSites_apply]) hB (disjoint_empty_right _)
+      (isSupportedOn_univ _).commute hB (disjoint_empty_right _)
     rw [hc.eq, sub_self, norm_zero]
     positivity
   refine (norm_commutator_heisenberg_le_sum Φ hΦ hμ hA hB t).trans ?_
@@ -412,11 +406,7 @@ theorem no_signalling_faster_than_lightCone (hΦ : Φ.IsLocal μ s) (hμ : 0 ≤
       ≤ 2 * ‖A‖ * X.card * (Real.exp (2 * s * |t|) - 1) * Real.exp (-μ * r) := by
   set τA := heisenberg Φ.hamiltonian t A with hτ
   set v := ψ₁ 0 with hv
-  have hWn : ‖W‖ ≤ 1 := by
-    rcases subsingleton_or_nontrivial (Op Q) with _ | _
-    · rw [Subsingleton.elim W 0, norm_zero]
-      exact zero_le_one
-    · exact (CStarRing.norm_of_mem_unitary hWu).le
+  have hWn : ‖W‖ ≤ 1 := CStarRing.norm_le_one_of_mem_unitary hWu
   have key : ⟪ψ₂ 0, toEuclideanCLM (𝕜 := ℂ) τA (ψ₂ 0)⟫_ℂ - ⟪v, toEuclideanCLM (𝕜 := ℂ) τA v⟫_ℂ
       = ⟪v, toEuclideanCLM (𝕜 := ℂ) (star W * (τA * W - W * τA)) v⟫_ℂ := by
     have h : star W * (τA * W - W * τA) = star W * τA * W - τA := by

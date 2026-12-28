@@ -113,10 +113,7 @@ theorem fourier_diracOp (f : SpinorTest m) (ξ : Space 3) :
   rw [Finset.sum_congr rfl fun i _ =>
     (toEuclideanCLM (𝕜 := ℂ) (α i)).integral_comp_comm (hdi i)]
   simp only [hd, map_smul]
-  have h5 : hamil α β M ξ = (∑ i, ((2 * π * ξ i : ℝ) : ℂ) • toEuclideanCLM (𝕜 := ℂ) (α i))
-      + (M : ℂ) • toEuclideanCLM (𝕜 := ℂ) β := by
-    simp only [hamil, diracMatrix, map_add, map_sum, map_smul]
-  rw [h5, _root_.add_apply, _root_.sum_apply, Finset.smul_sum]
+  rw [hamil_eq_sum, _root_.add_apply, _root_.sum_apply, Finset.smul_sum]
   congr 1
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [_root_.smul_apply, smul_smul]
@@ -137,10 +134,7 @@ theorem hasDerivAt_evolution_testState (h : IsHermitianDirac α β) (hM : 0 < M)
     HasDerivAt (fun s => mulFamily (evolution α β M s) (testState f))
       (mulFamily (evolution α β M t) (Complex.I • testState (diracOp α β M f))) t := by
   have hP := isBddContinuous_energyProj h hM
-  have hQ : IsBddContinuous fun ξ => 1 - energyProj α β M ξ := by
-    obtain ⟨C, hC⟩ := hP.bounded
-    exact ⟨continuous_const.sub hP.continuous, 1 + C, fun ξ => (norm_sub_le _ _).trans
-      (add_le_add ContinuousLinearMap.norm_id_le (hC ξ))⟩
+  have hQ := isBddContinuous_one_sub_energyProj h hM
   have hω := continuous_freq (d := 3) M
   have hω' : Continuous fun ξ : Space 3 => -freq M ξ := hω.neg
   have hsplit : ∀ (s : ℝ) (u : Solutions m), mulFamily (evolution α β M s) u
@@ -157,25 +151,6 @@ theorem hasDerivAt_evolution_testState (h : IsHermitianDirac α β) (hM : 0 < M)
     rw [e, mulFamily_add (h1.mul hP) (h2.mul hQ), mulFamily_mul h1 hP, mulFamily_mul h2 hQ]
     rfl
   set w := Complex.I • testState (diracOp α β M f) with hw
-  have hPh : ∀ ξ, energyProj α β M ξ * hamil α β M ξ = (freq M ξ : ℂ) • energyProj α β M ξ
-      ∧ (1 - energyProj α β M ξ) * hamil α β M ξ
-        = (-(freq M ξ : ℂ)) • (1 - energyProj α β M ξ) := by
-    intro ξ
-    have h0 : (freq M ξ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (freq_pos hM ξ).ne'
-    have hh : hamil α β M ξ = (freq M ξ : ℂ) • energySign α β M ξ := by
-      rw [energySign, smul_smul, mul_inv_cancel₀ h0, one_smul]
-    have hc : energyProj α β M ξ * energySign α β M ξ
-        = energySign α β M ξ * energyProj α β M ξ := by
-      simp only [energyProj, smul_mul_assoc, mul_smul_comm, add_mul, mul_add, one_mul, mul_one]
-    have h1 : energyProj α β M ξ * energySign α β M ξ = energyProj α β M ξ :=
-      hc.trans (energySign_mul_energyProj h hM ξ)
-    have h2 : (1 - energyProj α β M ξ) * energySign α β M ξ = -(1 - energyProj α β M ξ) := by
-      rw [sub_mul, one_mul, h1, energyProj]
-      module
-    constructor
-    · rw [hh, mul_smul_comm, h1]
-    · rw [hh, mul_smul_comm, h2, smul_neg]
-      exact (neg_smul _ _).symm
   have hv : ∀ (A : Space 3 → Spinor m →L[ℂ] Spinor m), IsBddContinuous A → ∀ θ : Space 3 → ℝ,
       (∀ ξ, A ξ * hamil α β M ξ = (θ ξ : ℂ) • A ξ) →
       mulFamily A w =ᵐ[volume] fun ξ => ((θ ξ : ℂ) * Complex.I) • mulFamily A (testState f) ξ := by
@@ -185,9 +160,10 @@ theorem hasDerivAt_evolution_testState (h : IsHermitianDirac α β) (hM : 0 < M)
       testState_diracOp_ae (α := α) (β := β) (M := M) f] with ξ h1 h2 h3 h4
     rw [h1, h2, hw, h3, Pi.smul_apply, h4, map_smul, ← mul_apply_eq_comp, hθ, _root_.smul_apply,
       smul_smul, mul_comm]
-  have h1 := hasDerivAt_mulFamily_phaseFamily hω (hv _ hP _ fun ξ => (hPh ξ).1) t
+  have h1 := hasDerivAt_mulFamily_phaseFamily hω (hv _ hP _ (energyProj_mul_hamil h hM)) t
   have h2 := hasDerivAt_mulFamily_phaseFamily hω'
-    (hv _ hQ (fun ξ => -freq M ξ) fun ξ => by rw [(hPh ξ).2, Complex.ofReal_neg]) t
+    (hv _ hQ (fun ξ => -freq M ξ) fun ξ => by
+      rw [one_sub_energyProj_mul_hamil h hM, Complex.ofReal_neg]) t
   rw [hsplit t w, funext fun s => hsplit s (testState f)]
   exact h1.add h2
 

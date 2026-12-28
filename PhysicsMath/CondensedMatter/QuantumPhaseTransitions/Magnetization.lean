@@ -45,10 +45,7 @@ theorem chainGroundEnergy_le_of_field {φ : Finset (Fin N) → ℝ}
     chainGroundEnergy (N := N) (fun _ => J) (fun _ => h')
       ≤ chainGroundEnergy (N := N) (fun _ => J) (fun _ => h)
         - (h' - h) * (N * transverseMagnetization φ) := by
-  have hpos : 0 < ∑ T, φ T ^ 2 := by
-    obtain ⟨T, hT⟩ := Function.ne_iff.mp hφ.ne_zero
-    exact lt_of_lt_of_le (sq_pos_of_ne_zero hT)
-      (single_le_sum (f := fun T => φ T ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ T))
+  have hpos := hφ.sum_sq_pos
   have hnorm : φ ⬝ᵥ φ = ∑ T, φ T ^ 2 := by
     simp only [dotProduct, sq]
   set X := ∑ T, φ T * ∑ j, φ (flipSite j T) with hX

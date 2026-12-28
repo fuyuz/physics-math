@@ -46,8 +46,8 @@ theorem isStationary_freeParticle_iff :
   constructor
   · intro h
     have hlt : ∀ t, ‖deriv x t‖ < c := h.mem_domain
-    refine ⟨h.contDiff, hlt, fun s t => relativisticMomentum_inj hm hc (hlt s) (hlt t) ?_⟩
-    have hp := differentiable_relativisticMomentum_comp m hc h.contDiff.differentiable_deriv_two
+    refine ⟨h.contDiff, hlt, fun s t => relativisticMomentum_inj hm.ne' (hlt s) (hlt t) ?_⟩
+    have hp := differentiable_relativisticMomentum_comp m h.contDiff.differentiable_deriv_two
       hlt
     have hzero (t : ℝ) : deriv (fun s => relativisticMomentum m c (deriv x s)) t = 0 := by
       have h1 := (innerSL ℝ (E := E)).hasFDerivAt.comp_hasDerivAt t (hp t).hasDerivAt

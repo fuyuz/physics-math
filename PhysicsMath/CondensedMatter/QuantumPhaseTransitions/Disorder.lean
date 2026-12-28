@@ -272,19 +272,13 @@ private theorem norm_ringSigmaZ_mul_le (i j : RingSite n) :
   rw [ringSigmaZ_eq_diagonal, ringSigmaZ_eq_diagonal, diagonal_mul_diagonal,
     l2_opNorm_diagonal]
   refine (pi_norm_le_iff_of_nonneg zero_le_one).mpr fun c => ?_
-  have h1 : ∀ k, |rowSpin (downSpins c) k| = 1 := fun k => by
-    unfold rowSpin
-    split_ifs <;> norm_num
-  rw [norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs, h1, h1,
-    one_mul]
+  rw [norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
+    abs_rowSpin, abs_rowSpin, one_mul]
 
 private theorem norm_ringSigmaZ_le (i : RingSite n) : ‖ringSigmaZ i‖ ≤ 1 := by
   rw [ringSigmaZ_eq_diagonal, l2_opNorm_diagonal]
   refine (pi_norm_le_iff_of_nonneg zero_le_one).mpr fun c => ?_
-  have h1 : |rowSpin (downSpins c) (ofSite i)| = 1 := by
-    unfold rowSpin
-    split_ifs <;> norm_num
-  rw [Complex.norm_real, Real.norm_eq_abs, h1]
+  rw [Complex.norm_real, Real.norm_eq_abs, abs_rowSpin]
 
 private theorem norm_ringSigmaX_le (i : RingSite n) : ‖ringSigmaX i‖ ≤ 1 := by
   have h : ringSigmaX i ∈ unitary (Op (RingSpins n)) := by
@@ -293,7 +287,7 @@ private theorem norm_ringSigmaX_le (i : RingSite n) : ‖ringSigmaX i‖ ≤ 1 :
       fin_cases a <;> fin_cases b <;> simp
     rw [Unitary.mem_iff, (isSelfAdjoint_ringSigmaX i).star_eq, ringSigmaX, ← map_mul, h2, map_one]
     exact ⟨rfl, rfl⟩
-  exact (CStarRing.norm_of_mem_unitary h).le
+  exact CStarRing.norm_le_one_of_mem_unitary h
 
 /-- The interaction of the ring is local, uniformly in its length. -/
 theorem isLocal_ringInteraction (n : ℕ) {J h : ℝ} (hJ : 0 ≤ J) (hh : 0 ≤ h) :
@@ -446,10 +440,7 @@ theorem abs_ringCorrelation_le_exp (hJ : 0 < J) (hJh : J < h) {φ : Finset (Fin 
           / (1 + 2 * (4 * J * exp 1 + h) / (h - J))) := by
   have hh : 0 < h := hJ.trans hJh
   -- normalize the ground state
-  have hpos : 0 < ∑ T, φ T ^ 2 := by
-    obtain ⟨T, hT⟩ := Function.ne_iff.mp hφ.ne_zero
-    exact lt_of_lt_of_le (sq_pos_of_ne_zero hT)
-      (single_le_sum (f := fun T => φ T ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ T))
+  have hpos := hφ.sum_sq_pos
   set a := (√(∑ T, φ T ^ 2))⁻¹ with ha
   have ha0 : a ≠ 0 := inv_ne_zero (sqrt_pos.mpr hpos).ne'
   set ψ := a • φ with hψd
