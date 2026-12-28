@@ -23,7 +23,8 @@ public import PhysicsMath.Mathematics.SphereThree
 - At every time the total momentum and the total kinetic energy are conserved, and two spheres in
   contact do not approach each other afterwards. At a contact of **three or more** spheres nothing
   else is required: such a motion need not be unique. Several separate pairs may collide at the
-  same time.
+  same time. As long as all contacts are contacts of two, the conservation of the totals follows
+  from the other postulates; it is assumed for the contacts of three or more.
 
 The law of the collision `v_i' = v_i - ((v_i - v_j)·n) n` is a theorem
 (`IsHardSphereMotion.collision`), and so is the fact that almost every initial state has a unique

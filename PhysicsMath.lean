@@ -226,6 +226,7 @@ public import PhysicsMath.Mathematics.BoxIntegralNonneg
 public import PhysicsMath.Mathematics.BrownianMotionExistence
 public import PhysicsMath.Mathematics.ChernIntegral
 public import PhysicsMath.Mathematics.CommutatorEquation
+public import PhysicsMath.Mathematics.ConstantOfDerivZero
 public import PhysicsMath.Mathematics.CooperativeSystem
 public import PhysicsMath.Mathematics.CoulombSingularity
 public import PhysicsMath.Mathematics.CurrentInequalities
@@ -251,6 +252,7 @@ public import PhysicsMath.Mathematics.HeatKernel
 public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.KatoRellich
 public import PhysicsMath.Mathematics.L2Laplacian
+public import PhysicsMath.Mathematics.L2NormIntegral
 public import PhysicsMath.Mathematics.Laguerre
 public import PhysicsMath.Mathematics.LatticeSums
 public import PhysicsMath.Mathematics.LeeYang
@@ -262,6 +264,7 @@ public import PhysicsMath.Mathematics.MatrixCalculus
 public import PhysicsMath.Mathematics.MatrixFieldCalculus
 public import PhysicsMath.Mathematics.MaximumPrinciple
 public import PhysicsMath.Mathematics.MultiplicationOperator
+public import PhysicsMath.Mathematics.NegMulLog
 public import PhysicsMath.Mathematics.NewtonPotential
 public import PhysicsMath.Mathematics.OperatorExponential
 public import PhysicsMath.Mathematics.OrderedFunctional
@@ -315,6 +318,7 @@ public import PhysicsMath.Mathematics.SphereThree
 public import PhysicsMath.Mathematics.SphericalWave
 public import PhysicsMath.Mathematics.Stone
 public import PhysicsMath.Mathematics.SweptSphere
+public import PhysicsMath.Mathematics.TimeSpaceSplit
 public import PhysicsMath.Mathematics.TransportDistance
 public import PhysicsMath.Mathematics.TwoLevelHeat
 public import PhysicsMath.Mathematics.UniformAverage
