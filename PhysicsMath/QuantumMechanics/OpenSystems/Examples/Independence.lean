@@ -81,7 +81,8 @@ theorem exists_discontinuous_evolution :
     have hnorm : ‖ψ‖ = 1 := by
       have h01 : ‖b 0 + b 1‖ = Real.sqrt 2 := by
         rw [← Real.sqrt_sq (norm_nonneg _), pow_two,
-          norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ (b.inner_eq_zero zero_ne_one), b.norm_eq_one, b.norm_eq_one]
+          norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ (b.inner_eq_zero zero_ne_one),
+          b.norm_eq_one, b.norm_eq_one]
         norm_num
       rw [hψ, norm_smul, h01, norm_inv, Complex.norm_real,
         Real.norm_of_nonneg (Real.sqrt_nonneg _), inv_mul_cancel₀ (by positivity)]

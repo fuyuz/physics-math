@@ -189,23 +189,27 @@ private theorem partialTrace_second_order {ι : Type*} [Fintype ι] (b : Orthono
       ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.adjoint_adjoint,
       ContinuousLinearMap.isSelfAdjoint_iff'.mp V.2]
     rfl
-  have hleft : ∀ A : Op (H ⊗[ℂ] E), partialTrace E (A * Z) = (t.adjoint ∘L A ∘L t) * X := fun A => by
+  have hleft : ∀ A : Op (H ⊗[ℂ] E), partialTrace E (A * Z) = (t.adjoint ∘L A ∘L t) * X := fun A =>
+    by
     have h : A * Z = (A ∘L t ∘L X) ∘L t.adjoint := rfl
     rw [h, hPapply, sum_adjoint_comp_left]
     rfl
-  have hright : ∀ A : Op (H ⊗[ℂ] E), partialTrace E (Z * A) = X * (t.adjoint ∘L A ∘L t) := fun A => by
+  have hright : ∀ A : Op (H ⊗[ℂ] E), partialTrace E (Z * A) = X * (t.adjoint ∘L A ∘L t) := fun A =>
+    by
     have h : Z * A = t ∘L (X ∘L t.adjoint ∘L A) := rfl
     rw [h, hPapply, sum_adjoint_comp_right]
     rfl
   have hW2' : W2 = (-Complex.I) • (H₀ : Op (H ⊗[ℂ] E)) - (2 : ℂ)⁻¹ • (v * v) := by
     rw [show W2 = (-Complex.I) • (H₀ : Op (H ⊗[ℂ] E)) + (2 : ℂ)⁻¹ • W1 ^ 2 from rfl,
-      show W1 = (-Complex.I) • v from rfl, pow_two, smul_mul_smul_comm, neg_mul_neg, Complex.I_mul_I,
+      show W1 = (-Complex.I) • v from rfl, pow_two, smul_mul_smul_comm, neg_mul_neg,
+        Complex.I_mul_I,
       neg_one_smul, smul_neg, ← sub_eq_add_neg]
   have hstarW2 : star W2 = Complex.I • (H₀ : Op (H ⊗[ℂ] E)) - (2 : ℂ)⁻¹ • (v * v) := by
     have hvs : star v = v := V.2.star_eq
     rw [hW2', star_sub, hstarY, star_smul, star_mul, hvs, star_inv₀, star_ofNat]
   have hW1Z : W1 * Z * star W1 = v * Z * v := by
-    rw [hstarV, show W1 = (-Complex.I) • v from rfl, smul_mul_assoc, smul_mul_assoc, mul_smul_comm, smul_smul, neg_mul,
+    rw [hstarV, show W1 = (-Complex.I) • v from rfl, smul_mul_assoc, smul_mul_assoc, mul_smul_comm,
+      smul_smul, neg_mul,
       Complex.I_mul_I, neg_neg, one_smul]
   rw [hW1Z, hstarW2, hW2', map_add, map_add, hjump, sub_mul, mul_sub, map_sub, map_sub,
     smul_mul_assoc, smul_mul_assoc, mul_smul_comm, mul_smul_comm, map_smul, map_smul, map_smul,
@@ -240,7 +244,8 @@ private theorem partialTrace_first_order (X : Op H) :
     have h : Z * (V : Op (H ⊗[ℂ] E)) = t ∘L (X ∘L t.adjoint ∘L (V : Op (H ⊗[ℂ] E))) := rfl
     rw [h, hPapply, sum_adjoint_comp_right, ContinuousLinearMap.comp_assoc,
       ContinuousLinearMap.comp_assoc, hV, ContinuousLinearMap.comp_zero]
-  rw [hstarV, show W1 = (-Complex.I) • (V : Op (H ⊗[ℂ] E)) from rfl, smul_mul_assoc, mul_smul_comm, map_add, map_smul, map_smul, hl, hr,
+  rw [hstarV, show W1 = (-Complex.I) • (V : Op (H ⊗[ℂ] E)) from rfl, smul_mul_assoc, mul_smul_comm,
+    map_add, map_smul, map_smul, hl, hr,
     smul_zero, smul_zero, add_zero]
 
 /-! ### The limit -/
