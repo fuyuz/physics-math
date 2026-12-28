@@ -291,6 +291,20 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | B. Derrida, *Non-equilibrium steady states: fluctuations and large deviations of the density and of the current*, [J. Stat. Mech. P07023 (2007)](https://doi.org/10.1088/1742-5468/2007/07/P07023) | The symmetric process between two reservoirs | bibliographic data only |
 | C. Kipnis, C. Landim, *Scaling Limits of Interacting Particle Systems*, [Springer (1999)](https://doi.org/10.1007/978-3-662-03752-2) | The diffusion equation as a limit | bibliographic data only |
 
+### Plasmas
+
+| Source | Used for | Read |
+|---|---|---|
+| P. Debye, E. Hückel, *Zur Theorie der Elektrolyte. I*, Phys. Z. 24, 185 (1923) | Screening: `PlasmaPhysics/Screening/` | bibliographic data only |
+| L. Tonks, I. Langmuir, *Oscillations in ionized gases*, [Phys. Rev. 33, 195 (1929)](https://doi.org/10.1103/PhysRev.33.195) | Plasma oscillations: `PlasmaPhysics/ColdPlasma/` | bibliographic data only |
+| D. Bohm, E. P. Gross, *Theory of plasma oscillations. B. Excitation and damping of oscillations*, [Phys. Rev. 75, 1864 (1949)](https://doi.org/10.1103/PhysRev.75.1864) | Two beams | bibliographic data only |
+| L. D. Landau, *On the vibrations of the electronic plasma*, J. Phys. USSR 10, 25 (1946) | Damping without collisions: `PlasmaPhysics/LandauDamping/` | bibliographic data only |
+| O. Penrose, *Electrostatic instabilities of a uniform non-Maxwellian plasma*, [Phys. Fluids 3, 258 (1960)](https://doi.org/10.1063/1.1706024) | The criterion for growing modes; one half is proved | bibliographic data only |
+| C. Mouhot, C. Villani, *On Landau damping*, [Acta Math. 207, 29 (2011)](https://doi.org/10.1007/s11511-011-0068-9) | The nonlinear case, which is not covered | bibliographic data only |
+| H. Alfvén, *Existence of electromagnetic-hydrodynamic waves*, [Nature 150, 405 (1942)](https://doi.org/10.1038/150405d0) | Magnetohydrodynamics: `PlasmaPhysics/Magnetohydrodynamics/` | bibliographic data only |
+| W. M. Elsasser, *The hydromagnetic equations*, [Phys. Rev. 79, 183 (1950)](https://doi.org/10.1103/PhysRev.79.183) | The symmetric form of the equations | bibliographic data only |
+| L. Woltjer, *A theorem on force-free magnetic fields*, [Proc. Natl. Acad. Sci. USA 44, 489 (1958)](https://doi.org/10.1073/pnas.44.6.489) | Helicity | bibliographic data only |
+
 ### Shocks and growing interfaces
 
 | Source | Used for | Read |

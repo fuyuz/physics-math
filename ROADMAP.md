@@ -80,7 +80,7 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Linear elasticity as the continuum limit of a lattice of masses and springs | done | |
 | Nonlinear elasticity from a lattice (Cauchy–Born rule), several atoms in a cell | later | stability of lattices |
 | Vlasov equation as the mean-field limit of Newton's equations, for smooth forces | done | |
-| The same for the forces of Coulomb and Newton; Vlasov–Poisson equation, Landau damping | later | estimates for singular forces |
+| The same for the forces of Coulomb and Newton; the nonlinear Vlasov–Poisson equation | later | estimates for singular forces |
 | Boltzmann equation as a postulate: collision invariants, H-theorem, Euler's equations for its moments, viscosity to first order | done | |
 | Linear Boltzmann equation from Newton's equations for a particle among randomly placed fixed spheres (Lorentz gas, Gallavotti's theorem) | done | |
 | Lorentz gas: convergence for almost every configuration, growth of the mean square displacement | later | |
@@ -119,6 +119,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Many-body systems | Lieb–Robinson bounds, decay of correlations in gapped systems; then degenerate ground states, area laws | first part done |
 | Particle physics | charges of the Standard Model and the cancellation of its anomalies, masses from the Higgs field, mixing of quarks from their mass matrices and of neutrinos, CP violation, oscillations in matter, solar neutrinos, light neutrinos; quark model of hadrons, spin forces between quarks; mixing and decay of neutral mesons; running couplings at one loop, SU(5) | done |
 | | crossing of the levels of neutrinos (Landau–Zener), CP violation in decays, two loops and thresholds, breaking of SU(5) and the decay of the proton; the beta function itself needs quantum field theory | later |
+| Plasmas | Debye screening, oscillations and waves of a cold plasma, two-stream instability, Landau damping for a Lorentzian distribution, stability of distributions with one maximum; ideal magnetohydrodynamics: frozen-in field, helicity, Alfvén waves | done |
+| | damping rate for Maxwell's distribution, the converse of Penrose's criterion, nonlinear Landau damping, resistance and reconnection, stability of confined plasmas (energy principle) | later |
 | Open quantum systems | Lindblad equation from evolutions without memory, stationary states, entropy production, relaxation to equilibrium, repeated collisions | done |
 | | weak coupling to a heat bath (Davies), memory, unique stationary states for general jumps | later |
 | Systems far from equilibrium | symmetry of the current fluctuations (Gallavotti and Cohen), exclusion processes with their exact stationary states and hydrodynamic limit, phase diagram of the asymmetric exclusion process with open ends | done |

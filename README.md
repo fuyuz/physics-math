@@ -45,6 +45,9 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Stationary action, with a quadratic isotropic strain energy | Hooke's law, the equations of motion of an elastic body, two kinds of waves and their speeds |
 | Newton's laws for particles with central forces | The balance of mass, momentum, angular momentum and energy for averaged fields, with the stress given by the motion and the forces of the particles |
 | Newton's laws for many particles with a weak, smooth pair force | The Vlasov equation as the limit of infinitely many particles, with a rate; conservation of energy, momentum and entropy |
+| The Vlasov equation with Gauss's law for electrons in a neutralizing background, linearized about a uniform state (an input that describes the system) | Phase mixing; the exact density for a Lorentzian distribution of the velocities, damped without collisions (Landau); no growing modes for a distribution with one maximum, such as Maxwell's (one half of Penrose's criterion) |
+| Mobile charges with Boltzmann's distribution in the mean potential, linearized (an input that describes the system) | The screened potential of a point charge, the only radial one that vanishes at infinity; complete screening |
+| Maxwell's equations with cold electrons, or two cold beams, linearized (inputs that describe the system) | Oscillations with the plasma frequency, `ω² = ω_p² + k²` for light in a plasma and no propagation below `ω_p`; the two-stream instability and its largest growth rate |
 | Newton's second law for a lattice of masses and springs | The equations of linear elasticity as the limit of small spacing, with the elastic constants; Cauchy's relations between them |
 | Newton's laws for a particle among fixed, randomly placed hard spheres | The linear Boltzmann equation as the limit of small spheres, without assuming molecular chaos; its irreversibility, the diffusion coefficient |
 | Newton's laws for hard spheres that collide elastically | The law of the collision; a unique motion for all times from almost every initial state (Alexander), conservation of phase space volume and of the entropy of the full distribution; how often spheres collide (Santaló's formula), and the hierarchy of equations for the densities of one, two, … spheres (BBGKY), whose collision term becomes that of the Boltzmann equation if the density of two spheres factorizes |
@@ -53,6 +56,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Balance of mass, momentum and angular momentum, with a linear isotropic material | Euler's equation and the Navier–Stokes equations |
 | Balance of energy and the second law in every process of a fluid | The Gibbs relation, signs of the viscosities and of the heat conductivity, the heat equation, entropy production |
 | The balance of a conserved density in one dimension, with a current that depends on the density (an input that describes the system) | Smooth solutions end in finite time, the condition of Rankine and Hugoniot for shocks, two solutions with the same initial data; for Burgers' equation, the solution of Cole and Hopf and a dissipation in shocks that does not depend on the viscosity |
+| Maxwell's equations without the displacement current, a fluid without resistance, and the balance of its mass and momentum (inputs that describe the system) | The magnetic field moves with the fluid (Alfvén), conservation of helicity, exact Alfvén waves of any amplitude, slow and fast magnetosonic waves, stability of the uniform state |
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
 | Stationary action for freely falling bodies and for the metric | Geodesics, Einstein's equation, conservation of energy and momentum, Newton's law of gravitation as a limit, the constant `8πG/c⁴`, the Schwarzschild and de Sitter solutions, Birkhoff's theorem, the Friedmann equations, orbits and redshift, gravitational waves: their speed, their two polarizations, exact solutions |
 | Einstein's equation for a static sphere of a perfect fluid (an input that describes the system) | The equation of Tolman, Oppenheimer and Volkoff, Schwarzschild's interior solution; no star with `2GM/(c²R) ≥ 8/9` (Buchdahl) |
@@ -175,6 +179,11 @@ PhysicsMath/
 │   ├── NeutralMesons/               states that decay, mixing of a meson with its antiparticle, overlap of the states
 │   ├── QuarkModel/                  colour singlets, flavour multiplets, magnetic moments, mass formulas
 │   └── Unification/                 running couplings, coefficients of the Standard Model, SU(5)
+├── PlasmaPhysics/
+│   ├── ColdPlasma/                  plasma oscillations, light in a plasma, two-stream instability
+│   ├── LandauDamping/               linearized Vlasov equation, phase mixing, damping, Penrose's criterion
+│   ├── Magnetohydrodynamics/        frozen-in field, helicity, Alfvén and magnetosonic waves
+│   └── Screening/                   Debye length, the screened potential
 ├── QuantumMechanics/
 │   ├── AdiabaticTheorem/            slowly changing Hamiltonians, Berry's phase
 │   ├── AngularMomentum/             spectrum, multiplets, rotations, addition, spin precession
@@ -260,3 +269,4 @@ Planned fields are included. A directory is created when its first file is writt
 | `QuantumFieldTheory/` | Quantum field theory |
 | `ParticlePhysics/` | `DiracEquation/`, `Anomalies/`, `Electroweak/`, `FlavourMixing/`, `NeutralMesons/`, `QuarkModel/`, `Unification/` |
 | `CondensedMatter/` | Condensed matter |
+| `PlasmaPhysics/` | `Screening/`, `ColdPlasma/`, `LandauDamping/`, `Magnetohydrodynamics/` |

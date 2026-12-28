@@ -367,6 +367,7 @@ public import PhysicsMath.Mathematics.CooperativeSource
 public import PhysicsMath.Mathematics.CooperativeSystem
 public import PhysicsMath.Mathematics.CoordinateLine
 public import PhysicsMath.Mathematics.CoulombSingularity
+public import PhysicsMath.Mathematics.CrossCurl
 public import PhysicsMath.Mathematics.CubeDistanceSum
 public import PhysicsMath.Mathematics.CubicMean
 public import PhysicsMath.Mathematics.CurrentInequalities
@@ -437,10 +438,12 @@ public import PhysicsMath.Mathematics.LegendreTransform
 public import PhysicsMath.Mathematics.LetterCount
 public import PhysicsMath.Mathematics.LinearODE
 public import PhysicsMath.Mathematics.LinearODENonvanishing
+public import PhysicsMath.Mathematics.LinearODEUnique
 public import PhysicsMath.Mathematics.LinearOscillator
 public import PhysicsMath.Mathematics.LogCosIntegral
 public import PhysicsMath.Mathematics.LogMeanInequality
 public import PhysicsMath.Mathematics.LorentzDecomposition
+public import PhysicsMath.Mathematics.LorentzianFourier
 public import PhysicsMath.Mathematics.LowerBound
 public import PhysicsMath.Mathematics.MatrixCalculus
 public import PhysicsMath.Mathematics.MatrixElements
@@ -464,6 +467,7 @@ public import PhysicsMath.Mathematics.OrthonormalFrame
 public import PhysicsMath.Mathematics.OrthonormalPair
 public import PhysicsMath.Mathematics.OscillatorHeat
 public import PhysicsMath.Mathematics.OscillatorTrial
+public import PhysicsMath.Mathematics.OscillatorVolterra
 public import PhysicsMath.Mathematics.OtherPair
 public import PhysicsMath.Mathematics.ParametricPartialDeriv
 public import PhysicsMath.Mathematics.PartialDeriv
@@ -480,6 +484,7 @@ public import PhysicsMath.Mathematics.PiecewiseAffinePath
 public import PhysicsMath.Mathematics.PlanarContours
 public import PhysicsMath.Mathematics.PlaneDerivatives
 public import PhysicsMath.Mathematics.PlaneDerivativesAt
+public import PhysicsMath.Mathematics.PlaneWaveDerivatives
 public import PhysicsMath.Mathematics.PoissonAverage
 public import PhysicsMath.Mathematics.PoissonBracket
 public import PhysicsMath.Mathematics.PoissonConfigurations
@@ -517,6 +522,7 @@ public import PhysicsMath.Mathematics.QuasiPeriodicEntire
 public import PhysicsMath.Mathematics.RadialDerivative
 public import PhysicsMath.Mathematics.RadialFunctions
 public import PhysicsMath.Mathematics.RadialLaplacian
+public import PhysicsMath.Mathematics.RadialLaplacianPointwise
 public import PhysicsMath.Mathematics.Radius
 public import PhysicsMath.Mathematics.RadiusBounds
 public import PhysicsMath.Mathematics.RandomCurrents
@@ -677,6 +683,19 @@ public import PhysicsMath.ParticlePhysics.Unification.BetaCoefficients
 public import PhysicsMath.ParticlePhysics.Unification.CouplingTest
 public import PhysicsMath.ParticlePhysics.Unification.RunningCoupling
 public import PhysicsMath.ParticlePhysics.Unification.SU5
+public import PhysicsMath.PlasmaPhysics.ColdPlasma.Basic
+public import PhysicsMath.PlasmaPhysics.ColdPlasma.TwoStream
+public import PhysicsMath.PlasmaPhysics.ColdPlasma.Waves
+public import PhysicsMath.PlasmaPhysics.LandauDamping.Basic
+public import PhysicsMath.PlasmaPhysics.LandauDamping.Lorentzian
+public import PhysicsMath.PlasmaPhysics.LandauDamping.Penrose
+public import PhysicsMath.PlasmaPhysics.LandauDamping.Volterra
+public import PhysicsMath.PlasmaPhysics.Magnetohydrodynamics.AlfvenWaves
+public import PhysicsMath.PlasmaPhysics.Magnetohydrodynamics.Basic
+public import PhysicsMath.PlasmaPhysics.Magnetohydrodynamics.FrozenIn
+public import PhysicsMath.PlasmaPhysics.Magnetohydrodynamics.Helicity
+public import PhysicsMath.PlasmaPhysics.Magnetohydrodynamics.LinearWaves
+public import PhysicsMath.PlasmaPhysics.Screening.Basic
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Basic
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.BerryPhase
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Density
