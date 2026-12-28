@@ -163,7 +163,8 @@ theorem mesonBlock_expMap (hK : IsSelfAdjoint K) (hP : IsStarProjection P)
     rw [hFapp, star_mul]
     simp only [mul_assoc]
   have h0 : P * expMap (lindbladian K L) 0 X * P = V 0 * (P * X * P) * star (V 0) := by
-    simp only [expMap_zero, hV, ofReal_zero, zero_smul ℂ A, NormedSpace.exp_zero, star_one, one_mul, mul_one]
+    simp only [expMap_zero, hV, ofReal_zero, zero_smul ℂ A, NormedSpace.exp_zero, star_one,
+      one_mul, mul_one]
   have h := ODE_solution_unique_univ (v := fun _ Y => F Y) (s := fun _ => Set.univ) (t₀ := 0)
     (K := ‖F‖₊) (fun _ => F.lipschitzWith.lipschitzOnWith) (fun s => ⟨h1 s, trivial⟩)
     (fun s => ⟨h2 s, trivial⟩) h0

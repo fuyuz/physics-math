@@ -129,7 +129,8 @@ omit [CompleteSpace H] in
 @[simp]
 theorem decayEvolution_zero (ħ : ℝ) (M Γ : H →L[ℂ] H) (ψ₀ : H) :
     decayEvolution ħ M Γ ψ₀ 0 = ψ₀ := by
-  rw [decayEvolution, ofReal_zero, zero_smul ℂ ((-(I / ħ)) • effectiveHamiltonian M Γ), NormedSpace.exp_zero,
+  rw [decayEvolution, ofReal_zero, zero_smul ℂ ((-(I / ħ)) • effectiveHamiltonian M Γ),
+    NormedSpace.exp_zero,
     one_apply_eq_self]
 
 omit [CompleteSpace H] in

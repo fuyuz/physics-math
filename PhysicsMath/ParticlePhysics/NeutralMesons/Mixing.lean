@@ -209,7 +209,8 @@ private theorem mixing_terms (hM : M.IsHermitian) (ħ t : ℝ) (s : ℝ) (hs : s
     linarith
   have h0 : (effectiveMatrix M Γ 0 0).im = -((Γ 0 0).re / 2) := by
     have e : I / 2 * Γ 0 0 = I * (Γ 0 0 / 2) := by ring
-    rw [effectiveMatrix, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, e, sub_im, I_mul_im, div_ofNat_re,
+    rw [effectiveMatrix, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, e, sub_im, I_mul_im,
+      div_ofNat_re,
       hM0, zero_sub]
   have hG : 2 * ((effectiveMatrix M Γ 0 0).im * t / ħ) = -((Γ 0 0).re * t / ħ) := by
     rw [h0]
@@ -298,7 +299,8 @@ theorem norm_sq_sub_norm_sq (hM : M.IsHermitian) (hΓ : Γ.IsHermitian) :
       = 2 * (conj (M 0 1) * Γ 0 1).im := by
   have hM' : M 1 0 = conj (M 0 1) := (hM.apply 1 0).symm
   have hΓ' : Γ 1 0 = conj (Γ 0 1) := (hΓ.apply 1 0).symm
-  simp only [effectiveMatrix, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, hM', hΓ', Complex.sq_norm,
+  simp only [effectiveMatrix, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, hM', hΓ',
+    Complex.sq_norm,
     normSq_apply, sub_re, sub_im, mul_re, mul_im, conj_re, conj_im, div_ofNat_re, div_ofNat_im,
     I_re, I_im]
   ring

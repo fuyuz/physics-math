@@ -192,7 +192,8 @@ theorem IsColourIndex.unique {ρ : GaugeLie N →ₗ[ℝ] Matrix n n ℂ} {T T' 
   set X : GaugeLie N := (⟨diagonal d, hmem⟩, 0, 0) with hX
   have hc : colour X = diagonal d := rfl
   have htr : trace (colour X ^ 2) = -2 := by
-    have hsq : ∀ k, d k ^ 2 = -((Pi.single i 1 : Fin N → ℂ) k + (Pi.single j 1 : Fin N → ℂ) k) := fun k => by
+    have hsq : ∀ k, d k ^ 2 = -((Pi.single i 1 : Fin N → ℂ) k + (Pi.single j 1 : Fin N → ℂ) k) :=
+        fun k => by
       simp only [hd, Pi.sub_apply, Pi.single_apply]
       split_ifs with h1 h2
       · exact absurd (h1.symm.trans h2) hij
