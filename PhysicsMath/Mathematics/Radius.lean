@@ -108,6 +108,11 @@ theorem continuous_radiusSq : Continuous (radiusSq (d := d)) :=
 theorem continuous_radius : Continuous (radius (d := d)) :=
   continuous_radiusSq.sqrt
 
+/-- The radius grows without bound at infinity. -/
+theorem tendsto_radius_cocompact :
+    Filter.Tendsto (radius (d := d)) (Filter.cocompact (Fin d → ℝ)) Filter.atTop :=
+  Filter.tendsto_atTop_mono norm_le_radius tendsto_norm_cocompact_atTop
+
 /-- The derivative of `|x|²` along the `i`-th coordinate line. -/
 theorem hasDerivAt_radiusSq_line (x : Fin d → ℝ) (i : Fin d) (t : ℝ) :
     HasDerivAt (fun s : ℝ => radiusSq (x + s • Pi.single i 1)) (2 * (x i + t)) t := by

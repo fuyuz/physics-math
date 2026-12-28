@@ -154,7 +154,7 @@ theorem potential_outside (hρ : ContDiff ℝ 2 ρ) (hρs : HasCompactSupport ρ
     ring
   have hlim : Tendsto (fun y => φ y + (-c) * newtonKernel y) (cocompact Space) (𝓝 0) := by
     have h1 : Tendsto newtonKernel (cocompact Space) (𝓝 0) := by
-      have h2 := (tendsto_radius_cocompact.const_mul_atTop
+      have h2 := ((tendsto_radius_cocompact (d := 3)).const_mul_atTop
         (by positivity : (0 : ℝ) < 4 * π)).inv_tendsto_atTop
       exact h2.congr fun y => by simp [newtonKernel]
     simpa using (tendsto_coulombSolution hρ.continuous hρs).add (h1.const_mul (-c))

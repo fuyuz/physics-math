@@ -280,19 +280,17 @@ theorem IsDielectricSphere.nonpos {ε a : ℝ} (ha : 0 < a) (hε : 0 < ε) {u v 
       field_simp
     simp only [hV]
     linarith
-  have hradius : Tendsto (radius : Space → ℝ) (cocompact Space) atTop :=
-    tendsto_atTop_mono norm_le_radius tendsto_norm_cocompact_atTop
   have hVlim : Tendsto V (cocompact Space) (𝓝 0) := by
     have h1 : Tendsto v (cocompact Space) (𝓝 0) := by
       refine h.uniform.congr fun x => ?_
       rw [zero_dotProduct, add_zero]
     have h2 : Tendsto (fun x : Space => δ / max (radius x) a) (cocompact Space) (𝓝 0) :=
       tendsto_const_nhds.div_atTop
-        (tendsto_atTop_mono (fun x => le_max_left _ _) hradius)
+        (tendsto_atTop_mono (fun x => le_max_left _ _) tendsto_radius_cocompact)
     have h3 := h1.sub h2
     rw [sub_zero] at h3
     refine h3.congr' ?_
-    filter_upwards [hradius.eventually_ge_atTop a] with x hx
+    filter_upwards [tendsto_radius_cocompact.eventually_ge_atTop a] with x hx
     simp only [hV, hUout x hx]
   -- The maximum over the sphere.
   have hsphere : IsCompact {x : Space | radius x = a} := by
