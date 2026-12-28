@@ -1,7 +1,7 @@
 module
 
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.Diffusion
-public import PhysicsMath.StatisticalMechanics.BrownianMotion.ForceField.Invariance
+public import PhysicsMath.StatisticalMechanics.BrownianMotion.ForceField.InvarianceStrongFriction
 
 /-!
 # The overdamped harmonic oscillator

@@ -1,12 +1,11 @@
 module
 
-public import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import PhysicsMath.Mathematics.GaussianProduct
 public import PhysicsMath.Mathematics.HamiltonianFlow
+public import PhysicsMath.Mathematics.LawLimit
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.FluctuationDissipation
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.ForceField.Equilibrium
-public import PhysicsMath.StatisticalMechanics.BrownianMotion.ForceField.StrongFriction
 
 /-!
 # A particle in equilibrium stays in equilibrium
@@ -21,7 +20,7 @@ addition of an independent Gaussian velocity (together: the Ornstein–Uhlenbeck
 step). With `N` steps of length `t/N` the law is exactly the Boltzmann distribution, and the scheme
 converges to the solution for every path of the noise.
 
-The statement for strong friction follows from the limit of small mass (`StrongFriction.lean`).
+The statement for strong friction follows in `InvarianceStrongFriction`.
 
 ## Physical assumptions
 The Langevin equation and the isotropic random force (`Postulates.lean`), `F = -∇U` with `U` of
@@ -35,7 +34,6 @@ stationary distribution.
 
 ## Main results
 - `VectorEnsemble.hasLaw_state_of_hasLaw_gibbs`
-- `VectorEnsemble.hasLaw_overdampedPosition_of_hasLaw_gibbs`
 
 ## References
 - H. A. Kramers, *Brownian motion in a field of force and the diffusion model of chemical
@@ -542,166 +540,7 @@ theorem hasLaw_state_of_hasLaw_gibbs (E : VectorEnsemble P d) (S : Particle) (hT
       refine Prod.ext ?_ rfl
       simp [hkick]
   -- pass to the limit in the law
-  have hXm : AEMeasurable (fun ω => (E.position S F t ω, E.velocity S F t ω)) P :=
-    E.aemeasurable_state S hF ht
-  refine ⟨hXm, ?_⟩
-  have := Measure.isFiniteMeasure_map P fun ω => (E.position S F t ω, E.velocity S F t ω)
-  refine Measure.ext_of_integral_eq_on_compactlySupported fun f => ?_
-  have hf : Continuous f := f.continuous
-  obtain ⟨M, hM⟩ := hf.bounded_above_of_compact_support f.hasCompactSupport
-  rw [integral_map hXm hf.aestronglyMeasurable]
-  have hlim : Tendsto (fun N => ∫ ω, f (Z N N ω) ∂P) atTop
-      (𝓝 (∫ ω, f (E.position S F t ω, E.velocity S F t ω) ∂P)) :=
-    tendsto_integral_of_dominated_convergence (fun _ => M)
-      (fun N => (hf.measurable.comp_aemeasurable (hlaw N N).aemeasurable).aestronglyMeasurable)
-      (integrable_const M) (fun N => ae_of_all _ fun ω => hM _)
-      (ae_of_all _ fun ω => (hf.tendsto _).comp (hconv ω))
-  refine tendsto_nhds_unique hlim (tendsto_const_nhds.congr fun N => ?_)
-  rw [← (hlaw N N).map_eq]
-  exact integral_map (hlaw N N).aemeasurable hf.aestronglyMeasurable
-
-/-- **For strong friction** too the Boltzmann distribution of the position is preserved: if
-`σ² = 2γT` and `X_0` has the distribution `∝ e^{-U/T}`, then so has `X_t` for every `t ≥ 0`. -/
-theorem hasLaw_overdampedPosition_of_hasLaw_gibbs (E : VectorEnsemble P d) {γ σ : ℝ}
-    (hγ : 0 < γ) (hT : 0 < T) (hσ : σ ^ 2 = 2 * γ * T) (hU : ContDiff ℝ 1 U)
-    (hF : LipschitzWith K F) (hFU : ∀ x i, F x i = -fderiv ℝ U x (Pi.single i 1))
-    (hint : Integrable (boltzmannWeight T U))
-    (h0 : HasLaw E.initialPosition (positionGibbs T U) P) {t : ℝ} (ht : 0 ≤ t) :
-    HasLaw (E.overdampedPosition γ σ F t) (positionGibbs T U) P := by
-  have hP := E.isProbabilityMeasure
-  have := isProbabilityMeasure_positionGibbs hint
-  have hW := E.isRandomForce.isVectorBrownian
-  set μ := positionGibbs T U with hμ
-  set γd : Measure (Fin d → ℝ) := Measure.pi fun _ => gaussianReal 0 1 with hγd
-  set Q := μ.prod γd with hQ
-  -- an ensemble with the same noise, initial position of the same law and Gaussian velocities
-  set P' := Q.prod P with hP'
-  have hsnd : MeasurePreserving Prod.snd P' P := measurePreserving_snd
-  have hfst : MeasurePreserving Prod.fst P' Q := measurePreserving_fst
-  set W' : ℝ≥0 → ((Fin d → ℝ) × (Fin d → ℝ)) × Ω → Fin d → ℝ := fun t ω => E.force t ω.2 with hW'
-  have hF' : IsVectorRandomForce W' P' := E.isRandomForce.comp_measurePreserving hsnd
-  have hpath : Measurable fun ω (s : ℝ≥0) => E.force s ω := Measurable.of_eval hW.measurable
-  have hind : IndepFun (fun ω : ((Fin d → ℝ) × (Fin d → ℝ)) × Ω => ω.1)
-      (fun ω t => W' t ω) P' :=
-    indepFun_prod (μ := Q) (ν := P) (X := id) (Y := fun ω s => E.force s ω) measurable_id hpath
-  -- the particle of mass `m` with velocities of the Maxwell distribution
-  have hm : ∀ k : ℕ, (0 : ℝ) < 1 / (k + 1) := fun k => by positivity
-  set S : ℕ → Particle := fun k => ⟨1 / (k + 1), γ, σ, hm k, hγ⟩ with hS
-  set r : ℕ → ℝ := fun k => √(T / (S k).mass) with hr
-  set E' : ℕ → VectorEnsemble P' d := fun k =>
-    { force := W'
-      initialPosition := fun ω => ω.1.1
-      initialVelocity := fun ω => r k • ω.1.2
-      isRandomForce := hF'
-      aemeasurable_initialPosition := (measurable_fst.comp measurable_fst).aemeasurable
-      aemeasurable_initialVelocity :=
-        ((measurable_snd.comp measurable_fst).const_smul (r k)).aemeasurable
-      independent := hind.comp (measurable_fst.prodMk (measurable_snd.const_smul (r k)))
-        measurable_id } with hE'
-  have hlaw0 : ∀ k, HasLaw (fun ω => ((E' k).initialPosition ω, (E' k).initialVelocity ω))
-      (phaseSpaceGibbs (S k) T U) P' := by
-    intro k
-    have : IsProbabilityMeasure (maxwell T (S k).mass) := by
-      unfold maxwell
-      infer_instance
-    have hscale : MeasurePreserving (fun v : Fin d → ℝ => r k • v) γd
-        (velocityGibbs (S k) T d) := by
-      refine measurePreserving_pi (fun _ => gaussianReal 0 1) (fun _ => maxwell T (S k).mass)
-        (f := fun _ x => r k * x) fun _ => ⟨by fun_prop, ?_⟩
-      rw [gaussianReal_map_const_mul, mul_zero, mul_one, maxwell]
-      congr 1
-      refine NNReal.eq ?_
-      have h0 : 0 ≤ T / (S k).mass := div_nonneg hT.le (S k).mass_pos.le
-      rw [NNReal.coe_mk, Real.coe_toNNReal _ h0, hr, Real.sq_sqrt h0]
-    exact (((MeasurePreserving.id μ).prod hscale).comp hfst).hasLaw
-  have hx : ∀ k, HasLaw (fun ω => (E' k).position (S k) F t ω) μ P' := by
-    intro k
-    have h1 := (E' k).hasLaw_state_of_hasLaw_gibbs (S k) hT hσ hU hF hFU hint (hlaw0 k) ht
-    have h2 : MeasurePreserving Prod.fst (phaseSpaceGibbs (S k) T U) μ := measurePreserving_fst
-    exact h2.hasLaw.comp h1
-  -- the limit of small mass
-  set X' : ((Fin d → ℝ) × (Fin d → ℝ)) × Ω → Fin d → ℝ := (E' 0).overdampedPosition γ σ F t
-    with hX'
-  have hconv : ∀ ω, Tendsto (fun k => (E' k).position (S k) F t ω) atTop (𝓝 (X' ω)) := by
-    intro ω
-    have hw := (E' 0).continuous_noisePath ω
-    have hw0 := (E' 0).noisePath_zero ω
-    have hX := isOverdampedMotion_solution (γ := γ) (σ := σ) hF hw ω.1.1
-    refine Metric.tendsto_nhds.2 fun ε hε => ?_
-    obtain ⟨η, hη, h⟩ := exists_norm_sub_le_of_mass_le hF hγ hw hw0 hX t (half_pos hε)
-    have hmass : Tendsto (fun k => (S k).mass) atTop (𝓝 0) :=
-      tendsto_one_div_add_atTop_nhds_zero_nat
-    have hmom : Tendsto (fun k => √(T * (S k).mass)) atTop (𝓝 0) := by
-      simpa using (hmass.const_mul T).sqrt
-    have hmom' : ∀ i, Tendsto (fun k => √(T * (S k).mass) * |ω.1.2 i|) atTop (𝓝 0) := fun i => by
-      simpa using hmom.mul_const |ω.1.2 i|
-    filter_upwards [hmass.eventually_le_const hη,
-      eventually_all.2 fun i => (hmom' i).eventually_le_const hη] with k hk hv
-    have hsol := (E' k).isForceFieldMotion (S k) hF ω
-    have h0x := forcePosition_zero (S k) hF hw hw0 ω.1.1 (r k • ω.1.2)
-    have h0v := forceVelocity_zero (S k) hF hw hw0 ω.1.1 (r k • ω.1.2)
-    have h1 := h (S k) (fun t => (E' k).position (S k) F t ω)
-      (fun t => (E' k).velocity (S k) F t ω) rfl rfl hk (fun i => by
-        have h2 : (E' k).velocity (S k) F 0 ω i = r k * ω.1.2 i := congrFun h0v i
-        have h3 : (S k).mass * r k = √(T * (S k).mass) := by
-          have hmk := (S k).mass_pos
-          have h4 : T * (S k).mass = (S k).mass ^ 2 * (T / (S k).mass) := by
-            field_simp
-          rw [h4, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hmk.le]
-        rw [h2, ← mul_assoc, h3, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-        exact hv i) hsol h0x t ⟨ht, le_rfl⟩
-    rw [dist_eq_norm]
-    exact h1.trans_lt (half_lt_self hε)
-  have hXm : AEMeasurable X' P' := (E' 0).aemeasurable_overdampedPosition γ σ hF ht
-  have hX'law : HasLaw X' μ P' := by
-    have hPP : IsProbabilityMeasure P' := (E' 0).isProbabilityMeasure
-    refine ⟨hXm, ?_⟩
-    have := Measure.isFiniteMeasure_map P' X'
-    refine Measure.ext_of_integral_eq_on_compactlySupported fun f => ?_
-    have hf : Continuous f := f.continuous
-    obtain ⟨M, hM⟩ := hf.bounded_above_of_compact_support f.hasCompactSupport
-    rw [integral_map hXm hf.aestronglyMeasurable]
-    have hlim : Tendsto (fun k => ∫ ω, f ((E' k).position (S k) F t ω) ∂P') atTop
-        (𝓝 (∫ ω, f (X' ω) ∂P')) :=
-      tendsto_integral_of_dominated_convergence (fun _ => M)
-        (fun k => (hf.measurable.comp_aemeasurable (hx k).aemeasurable).aestronglyMeasurable)
-        (integrable_const M) (fun k => ae_of_all _ fun ω => hM _)
-        (ae_of_all _ fun ω => (hf.tendsto _).comp (hconv ω))
-    refine tendsto_nhds_unique hlim (tendsto_const_nhds.congr fun k => ?_)
-    rw [← (hx k).map_eq]
-    exact integral_map (hx k).aemeasurable hf.aestronglyMeasurable
-  -- the law depends only on the laws of the initial position and of the path
-  obtain ⟨K', hK'⟩ := exists_lipschitzWith_overdampedDrift γ hF
-  set τ : ℝ≥0 := t.toNNReal with hτ
-  have hτt : (τ : ℝ) = t := Real.coe_toNNReal t ht
-  obtain ⟨Φ, hΦ, hrep⟩ := hW.exists_measurable_sdeSolution (E := Fin d → ℝ) hK'
-    ((σ / γ) • ContinuousLinearMap.id ℝ (Fin d → ℝ)) τ
-  have hpm : Measurable fun ω (s : Iic τ) => E.force s ω :=
-    Measurable.of_eval fun s => hW.measurable s
-  have hrepE : E.overdampedPosition γ σ F t
-      = Φ ∘ fun ω => (E.initialPosition ω, fun s : Iic τ => E.force s ω) := by
-    funext ω
-    rw [← hτt]
-    exact hrep E.initialPosition ω
-  have hrepE' : X' = Φ ∘ Prod.map Prod.fst (fun ω (s : Iic τ) => E.force s ω) := by
-    have hW2 := hF'.isVectorBrownian
-    funext ω
-    have h1 := hrep (fun _ => ω.1.1) ω.2
-    rw [hτt] at h1
-    exact h1
-  have hjoint : P.map (fun ω => (E.initialPosition ω, fun s : Iic τ => E.force s ω))
-      = P'.map (Prod.map Prod.fst (fun ω (s : Iic τ) => E.force s ω)) := by
-    have h1 : IndepFun E.initialPosition (fun ω (s : Iic τ) => E.force s ω) P :=
-      E.indepFun_initialPosition.comp measurable_id
-        (Measurable.of_eval fun s : Iic τ => measurable_pi_apply (s : ℝ≥0))
-    rw [(indepFun_iff_map_prod_eq_prod_map_map h0.aemeasurable hpm.aemeasurable).1 h1, h0.map_eq,
-      hP', ← Measure.map_prod_map _ _ measurable_fst hpm, hQ, Measure.map_fst_prod,
-      measure_univ, one_smul]
-  refine ⟨E.aemeasurable_overdampedPosition γ σ hF ht, ?_⟩
-  rw [hrepE, ← AEMeasurable.map_map_of_aemeasurable hΦ.aemeasurable
-    (h0.aemeasurable.prodMk hpm.aemeasurable), hjoint,
-    Measure.map_map hΦ (measurable_fst.prodMap hpm), ← hrepE']
-  exact hX'law.map_eq
+  exact hasLaw_of_tendsto (fun N => hlaw N N) (E.aemeasurable_state S hF ht) hconv
 
 end VectorEnsemble
 
