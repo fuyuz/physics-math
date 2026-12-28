@@ -396,13 +396,13 @@ theorem abs_interaction_term_le (hN : 2 ≤ N) (hM : ∀ a b, |w a b| ≤ M)
 /-- **The condensate stays a condensate and follows the equation of Hartree.** Let `ψ` solve the
 Schrödinger equation of `N ≥ 2` bosons with `H_N`, symmetric and normalized at time `0`, and let
 `φ` solve the equation of Hartree with `‖φ 0‖ = 1`. If `|w| ≤ M`, the fraction `α` of the particles
-outside the state `φ` obeys `α t ≤ e^{6Mt/ħ} α 0 + (e^{6Mt/ħ} - 1)/(6(N-1))` for `t ≥ 0`. -/
+outside the state `φ` obeys `α t ≤ e^{6M|t|/ħ} α 0 + (e^{6M|t|/ħ} - 1)/(6(N-1))`. -/
 theorem depletion_le (hN : 2 ≤ N) {hh : h.IsHermitian} (hw : ∀ a b, w a b = w b a)
     (hM : ∀ a b, |w a b| ≤ M) {ψ : ℝ → PowerSpace ι N}
     (hψ : IsSchrodingerEvolution ħ (nBodyHamiltonian N hh w) ψ) (hsym : IsSymmetricVector (ψ 0))
-    (hψ1 : ‖ψ 0‖ = 1) (hφ : SolvesHartree ħ h w φ) (hφ1 : ‖φ 0‖ = 1) {t : ℝ} (ht : 0 ≤ t) :
-    depletion (φ t) (ψ t) ≤ Real.exp (6 * M * t / ħ) * depletion (φ 0) (ψ 0)
-      + (Real.exp (6 * M * t / ħ) - 1) / (6 * ((N : ℝ) - 1)) := by
+    (hψ1 : ‖ψ 0‖ = 1) (hφ : SolvesHartree ħ h w φ) (hφ1 : ‖φ 0‖ = 1) (t : ℝ) :
+    depletion (φ t) (ψ t) ≤ Real.exp (6 * M * |t| / ħ) * depletion (φ 0) (ψ 0)
+      + (Real.exp (6 * M * |t| / ħ) - 1) / (6 * ((N : ℝ) - 1)) := by
   set j : Fin N := ⟨0, by lia⟩ with hj
   have hħ := hψ.hbar_pos
   have hN1 : (0 : ℝ) < (N : ℝ) - 1 := by
@@ -416,51 +416,48 @@ theorem depletion_le (hN : 2 ≤ N) {hh : h.IsHermitian} (hw : ∀ a b, w a b = 
     depletion_eq_of_isSymmetricVector (hs s) _ j
   set K : ℝ := 6 * M / ħ with hK
   set c : ℝ := 1 / (6 * ((N : ℝ) - 1)) with hc
-  set F : ℝ → ℝ := fun s => (α s + c) * Real.exp (-(K * s)) with hF
-  have hd : ∀ s, ∃ d, HasDerivAt F d s ∧ d ≤ 0 := by
+  have hder : ∀ s, ∃ a, HasDerivAt α a s ∧ |a| ≤ K * (α s + c) := by
     intro s
-    have h2 := hasDerivAt_norm_sq_orthogonal hN hw hψ hφ h1 j s
+    refine ⟨_, hasDerivAt_norm_sq_orthogonal hN hw hψ hφ h1 j s, ?_⟩
     set z := ⟪atFactor j (rankOneMatrix (φ s)) (ψ s),
       coordMul (fluctuation w (φ s) j) (atFactor j (1 - rankOneMatrix (φ s)) (ψ s))⟫_ℂ with hz
     have h3 : 2 * ‖z‖ ≤ M * (6 * α s + 1 / ((N : ℝ) - 1)) :=
       abs_interaction_term_le hN hM (h1 s) (hs s) (hn s) j
-    have he : HasDerivAt (fun s => Real.exp (-(K * s))) (Real.exp (-(K * s)) * -(K * 1)) s :=
-      (((hasDerivAt_id s).const_mul K).neg).exp
-    refine ⟨_, (h2.add_const c).mul he, ?_⟩
-    have h4 : -(2 / ħ) * z.im ≤ K * (α s + c) := by
-      have h5 : -z.im ≤ ‖z‖ := (neg_le_abs _).trans (Complex.abs_im_le_norm z)
-      have h6 : K * (α s + c) = (M * (6 * α s + 1 / ((N : ℝ) - 1))) / ħ := by
-        have := hN1.ne'
-        rw [hK, hc]
-        field_simp
-      rw [h6, le_div_iff₀ hħ]
-      have h7 : -(2 / ħ) * z.im * ħ = 2 * -z.im := by
-        field_simp
-      linarith
-    have := mul_le_mul_of_nonneg_right h4 (Real.exp_pos (-(K * s))).le
-    linarith
-  choose d hd1 hd2 using hd
-  have hanti : Antitone F := antitone_of_hasDerivAt_nonpos hd1 hd2
-  have h8 := hanti ht
-  have h9 : F 0 = α 0 + c := by simp [hF]
-  rw [h9] at h8
-  have h10 := mul_le_mul_of_nonneg_right h8 (Real.exp_pos (K * t)).le
-  have h11 : F t * Real.exp (K * t) = α t + c := by
-    simp only [hF]
-    rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
-  have h12 : 6 * M * t / ħ = K * t := by rw [hK]; ring
-  have h13 : (Real.exp (K * t) - 1) / (6 * ((N : ℝ) - 1)) = (Real.exp (K * t) - 1) * c := by
+    have h6 : K * (α s + c) = (M * (6 * α s + 1 / ((N : ℝ) - 1))) / ħ := by
+      have := hN1.ne'
+      rw [hK, hc]
+      field_simp
+    rw [h6, abs_mul, abs_neg, abs_of_pos (div_pos two_pos hħ), div_mul_eq_mul_div]
+    exact div_le_div_of_nonneg_right
+      ((mul_le_mul_of_nonneg_left (Complex.abs_im_le_norm z) zero_le_two).trans h3) hħ.le
+  choose a ha hab using hder
+  have hF : ∀ L s : ℝ, HasDerivAt (fun s => (α s + c) * Real.exp (-(L * s)))
+      ((a s - L * (α s + c)) * Real.exp (-(L * s))) s := fun L s => by
+    refine (((ha s).add_const c).mul (((hasDerivAt_id' s).const_mul L).fun_neg).exp).congr_deriv ?_
+    ring
+  -- Gronwall's inequality, forwards and backwards in time
+  have h8 : (α t + c) * Real.exp (-(K * |t|)) ≤ α 0 + c := by
+    rcases le_total 0 t with ht | ht
+    · have h := antitone_of_hasDerivAt_nonpos (hF K) (fun s => mul_nonpos_of_nonpos_of_nonneg
+        (sub_nonpos.2 ((le_abs_self _).trans (hab s))) (Real.exp_pos _).le) ht
+      simpa [abs_of_nonneg ht] using h
+    · have h := monotone_of_hasDerivAt_nonneg (hF (-K)) (fun s => mul_nonneg
+        (by linarith [(neg_le_abs _).trans (hab s)]) (Real.exp_pos _).le) ht
+      simpa [abs_of_nonpos ht] using h
+  have h10 := mul_le_mul_of_nonneg_right h8 (Real.exp_pos (K * |t|)).le
+  rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one] at h10
+  have h12 : 6 * M * |t| / ħ = K * |t| := by rw [hK]; ring
+  have h13 : (Real.exp (K * |t|) - 1) / (6 * ((N : ℝ) - 1)) = (Real.exp (K * |t|) - 1) * c := by
     rw [hc, mul_one_div]
   rw [hαd, hαd, h12, h13]
   linarith
-
 /-- If all particles start in the state `φ 0`, then `α t ≤ (e^{6Mt/ħ} - 1)/(6(N-1))`: the depletion
 is of order `1/N` at every fixed time. -/
 theorem depletion_le_of_productState (hN : 2 ≤ N) {hh : h.IsHermitian}
     (hw : ∀ a b, w a b = w b a) (hM : ∀ a b, |w a b| ≤ M) {ψ : ℝ → PowerSpace ι N}
     (hψ : IsSchrodingerEvolution ħ (nBodyHamiltonian N hh w) ψ) (hφ : SolvesHartree ħ h w φ)
-    (hφ1 : ‖φ 0‖ = 1) (h0 : ψ 0 = productState N (φ 0)) {t : ℝ} (ht : 0 ≤ t) :
-    depletion (φ t) (ψ t) ≤ (Real.exp (6 * M * t / ħ) - 1) / (6 * ((N : ℝ) - 1)) := by
+    (hφ1 : ‖φ 0‖ = 1) (h0 : ψ 0 = productState N (φ 0)) (t : ℝ) :
+    depletion (φ t) (ψ t) ≤ (Real.exp (6 * M * |t| / ħ) - 1) / (6 * ((N : ℝ) - 1)) := by
   have hsym : IsSymmetricVector (ψ 0) := by
     rw [h0]
     exact isSymmetricVector_productState _
@@ -470,7 +467,7 @@ theorem depletion_le_of_productState (hN : 2 ≤ N) {hh : h.IsHermitian}
   have hzero : depletion (φ 0) (ψ 0) = 0 := by
     rw [h0]
     exact depletion_productState hφ1
-  have h1 := depletion_le hN hw hM hψ hsym hnorm hφ hφ1 ht
+  have h1 := depletion_le hN hw hM hψ hsym hnorm hφ hφ1 t
   rwa [hzero, mul_zero, zero_add] at h1
 
 /-- **The limit of many particles**: if the particles start in the state `φ 0`, the fraction
@@ -479,14 +476,14 @@ theorem tendsto_depletion {hh : h.IsHermitian} (hw : ∀ a b, w a b = w b a)
     (hM : ∀ a b, |w a b| ≤ M) (hφ : SolvesHartree ħ h w φ) (hφ1 : ‖φ 0‖ = 1)
     {ψ : (n : ℕ) → ℝ → PowerSpace ι (n + 2)}
     (hψ : ∀ n, IsSchrodingerEvolution ħ (nBodyHamiltonian (n + 2) hh w) (ψ n))
-    (h0 : ∀ n, ψ n 0 = productState (n + 2) (φ 0)) {t : ℝ} (ht : 0 ≤ t) :
+    (h0 : ∀ n, ψ n 0 = productState (n + 2) (φ 0)) (t : ℝ) :
     Tendsto (fun n => depletion (φ t) (ψ n t)) atTop (𝓝 0) := by
-  have hlim : Tendsto (fun n : ℕ => (Real.exp (6 * M * t / ħ) - 1) / 6 * (1 / ((n : ℝ) + 1)))
+  have hlim : Tendsto (fun n : ℕ => (Real.exp (6 * M * |t| / ħ) - 1) / 6 * (1 / ((n : ℝ) + 1)))
       atTop (𝓝 0) := by
     simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul
-      ((Real.exp (6 * M * t / ħ) - 1) / 6)
+      ((Real.exp (6 * M * |t| / ħ) - 1) / 6)
   refine squeeze_zero (fun n => depletion_nonneg _ _) (fun n => ?_) hlim
-  refine (depletion_le_of_productState (by lia) hw hM (hψ n) hφ hφ1 (h0 n) ht).trans_eq ?_
+  refine (depletion_le_of_productState (by lia) hw hM (hψ n) hφ hφ1 (h0 n) t).trans_eq ?_
   have h1 : ((n + 2 : ℕ) : ℝ) - 1 = n + 1 := by push_cast; ring
   rw [h1]
   field_simp

@@ -192,6 +192,13 @@ theorem le_imbalance_of_all_in_one_well (hφ : SolvesHartree ħ (tunneling K) (c
 
 /-! ### Without interaction -/
 
+/-- Without interaction the equation of Hartree is the linear one. -/
+private theorem hartreeMatrix_contact_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (h : Matrix ι ι ℂ) (f : EuclideanSpace ℂ ι) : hartreeMatrix h (contact 0) f = h := by
+  have h0 : (fun a => (meanPotential (contact 0) f a : ℂ)) = 0 := by
+    funext a
+    simp [meanPotential, contact]
+  rw [hartreeMatrix, h0, diagonal_zero', add_zero]
 /-- The solution without interaction that starts in the first well. -/
 noncomputable def rabiSolution (ħ K : ℝ) (t : ℝ) : EuclideanSpace ℂ (Fin 2) :=
   !₂[(Real.cos (K * t / ħ) : ℂ), Complex.I * Real.sin (K * t / ħ)]
@@ -216,12 +223,7 @@ theorem solvesHartree_rabiSolution (hħ : 0 < ħ) (K : ℝ) :
       |>.hasFDerivAt.comp_hasDerivAt t h
   refine ⟨hħ, fun t => (hd t).differentiableAt, fun t => ?_⟩
   have hħ' : (ħ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hħ.ne'
-  have hM : hartreeMatrix (tunneling K) (contact 0) (rabiSolution ħ K t) = tunneling K := by
-    have h : (fun a => (meanPotential (contact 0) (rabiSolution ħ K t) a : ℂ)) = 0 := by
-      funext a
-      simp [meanPotential, contact]
-    rw [hartreeMatrix, h, diagonal_zero', add_zero]
-  rw [(hd t).deriv, hM]
+  rw [(hd t).deriv, hartreeMatrix_contact_zero]
   refine PiLp.ext fun i => ?_
   rw [ofLp_toEuclideanCLM]
   fin_cases i
@@ -246,10 +248,7 @@ theorem imbalance_eq_cos (hφ : SolvesHartree ħ (tunneling K) (contact 0) φ)
       SolvesHartree ħ (tunneling K) (contact 0) χ → ∀ s,
       (Complex.I * ħ) • deriv χ s = toEuclideanCLM (𝕜 := ℂ) (tunneling K) (χ s) := by
     intro χ hχ s
-    have h : (fun a => (meanPotential (contact 0) (χ s) a : ℂ)) = 0 := by
-      funext a
-      simp [meanPotential, contact]
-    rw [hχ.eq s, hartreeMatrix, h, diagonal_zero', add_zero]
+    rw [hχ.eq s, hartreeMatrix_contact_zero]
   have hd : IsSchrodingerEvolution ħ
       (⟨toEuclideanCLM (𝕜 := ℂ) (tunneling K), hsa⟩ : Observable (EuclideanSpace ℂ (Fin 2)))
       fun s => φ s - rabiSolution ħ K s := by
@@ -269,15 +268,15 @@ theorem imbalance_eq_cos (hφ : SolvesHartree ħ (tunneling K) (contact 0) φ)
 
 /-- **The imbalance in the system of `N` bosons** follows that of the equation of Hartree: if all
 particles start in the state `φ 0`, `⟨n₀ - n₁⟩/N` differs from `z t` by at most
-`6 √((e^{6|U|t/ħ} - 1)/(6(N-1)))`. -/
+`6 √((e^{6|U||t|/ħ} - 1)/(6(N-1)))`. -/
 theorem abs_occupation_sub_imbalance_le {N : ℕ} (hN : 2 ≤ N)
     (hφ : SolvesHartree ħ (tunneling K) (contact U) φ) (hφ1 : ‖φ 0‖ = 1)
     {ψ : ℝ → PowerSpace (Fin 2) N}
     (hψ : IsSchrodingerEvolution ħ
       (nBodyHamiltonian N (isHermitian_tunneling K) (contact U)) ψ)
-    (h0 : ψ 0 = productState N (φ 0)) {t : ℝ} (ht : 0 ≤ t) :
+    (h0 : ψ 0 = productState N (φ 0)) (t : ℝ) :
     |expectation (occupation 0 - occupation 1) (ψ t) / N - imbalance (φ t)|
-      ≤ 6 * √((Real.exp (6 * |U| * t / ħ) - 1) / (6 * ((N : ℝ) - 1))) := by
+      ≤ 6 * √((Real.exp (6 * |U| * |t| / ħ) - 1) / (6 * ((N : ℝ) - 1))) := by
   have hM : ∀ a b : Fin 2, |contact U a b| ≤ |U| := fun a b => by
     rw [contact]
     split_ifs
@@ -286,7 +285,7 @@ theorem abs_occupation_sub_imbalance_le {N : ℕ} (hN : 2 ≤ N)
   have hn : ‖φ t‖ = 1 := (hφ.norm_eq (isHermitian_tunneling K) t 0).trans hφ1
   obtain ⟨hs, hψ1⟩ := isSymmetricVector_and_norm_of_productState (contact_comm U) hφ1 hψ h0 t
   have hα := Real.sqrt_le_sqrt
-    (depletion_le_of_productState hN (contact_comm U) hM hψ hφ hφ1 h0 ht)
+    (depletion_le_of_productState hN (contact_comm U) hM hψ hφ hφ1 h0 t)
   have hocc : ∀ a : Fin 2, |expectation (occupation a) (ψ t) / N - ‖φ t a‖ ^ 2|
       ≤ 3 * √(depletion (φ t) (ψ t)) := fun a =>
     abs_occupation_div_sub_le hn (by lia) hs hψ1 a
