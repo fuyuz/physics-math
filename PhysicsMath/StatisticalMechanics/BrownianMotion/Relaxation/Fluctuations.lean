@@ -137,7 +137,7 @@ theorem integral_sum_sub_mul_force_positionGibbs (hT : 0 < T) (hlam : 0 < lam)
 theorem exists_min_of_uniformlyConvex (hlam : 0 < lam) (hU : ContDiff ℝ 1 U)
     (hFU : ∀ x i, F x i = -fderiv ℝ U x (Pi.single i 1)) (hc : IsUniformlyConvexForce lam F) :
     ∃ xs, (∀ x, U xs ≤ U x) ∧ F xs = 0 := by
-  have hlow : ∀ x, U 0 - ∑ i, F 0 i ^ 2 / lam + lam / 4 * ‖x‖ ^ 2 - lam / 4 ≤ U x := by
+  have hlow : ∀ x, U 0 - ∑ i, F 0 i ^ 2 / lam + lam / 4 * ‖x‖ ^ 2 ≤ U x := by
     intro x
     have h := le_potential_of_uniformlyConvex (hU.differentiable one_ne_zero) hFU hc x
     have h1 : -∑ i, F 0 i ^ 2 / lam - lam / 4 * ∑ i, x i ^ 2 ≤ ∑ i, -F 0 i * x i := by
@@ -150,25 +150,11 @@ theorem exists_min_of_uniformlyConvex (hlam : 0 < lam) (hU : ContDiff ℝ 1 U)
         ring
       have h3 : 0 ≤ (F 0 i - lam / 2 * x i) ^ 2 / lam := by positivity
       linarith
-    have h4 := norm_pow_le_one_add_sum_sq_pow x 2
-    have h5 : ‖x‖ ^ 2 - 1 ≤ ∑ i, x i ^ 2 := by
-      have hR : 0 ≤ ∑ i, x i ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
-      have : (‖x‖ ^ 2) ≤ (1 + ∑ i, x i ^ 2) ^ 1 := by
-        rw [pow_one]
-        have hn : ‖x‖ ≤ √(∑ i, x i ^ 2) :=
-          (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i => by
-            rw [Real.norm_eq_abs]
-            exact Real.abs_le_sqrt (Finset.single_le_sum (f := fun i => x i ^ 2)
-              (fun _ _ => sq_nonneg _) (Finset.mem_univ i))
-        exact ((pow_le_pow_left₀ (norm_nonneg _) hn 2).trans (Real.sq_sqrt hR).le).trans
-          (le_add_of_nonneg_left zero_le_one)
-      rw [pow_one] at this
-      linarith
-    have h6 := mul_le_mul_of_nonneg_left h5 (show 0 ≤ lam / 4 by positivity)
+    have h5 := mul_le_mul_of_nonneg_left (sq_norm_le_sum_sq x) (show 0 ≤ lam / 4 by positivity)
     linarith
   have htop : Tendsto U (cocompact _) atTop := by
-    refine tendsto_atTop_mono hlow (tendsto_atTop_add_const_right _ _
-      (tendsto_atTop_add_const_left _ _ (Tendsto.const_mul_atTop (by positivity) ?_)))
+    refine tendsto_atTop_mono hlow
+      (tendsto_atTop_add_const_left _ _ (Tendsto.const_mul_atTop (by positivity) ?_))
     exact (tendsto_pow_atTop two_ne_zero).comp (tendsto_norm_cocompact_atTop)
   obtain ⟨xs, hxs⟩ := hU.continuous.exists_forall_le htop
   refine ⟨xs, hxs, funext fun i => ?_⟩

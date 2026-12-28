@@ -73,23 +73,26 @@ theorem integrable_exp_neg_mul_sum_sq {a : ℝ} (ha : 0 < a) :
   refine h.congr (ae_of_all _ fun x => ?_)
   simp only [Finset.mul_sum, Real.exp_sum]
 
+/-- The square of the supremum norm is at most `∑ xᵢ²`. -/
+theorem sq_norm_le_sum_sq (x : Fin d → ℝ) : ‖x‖ ^ 2 ≤ ∑ i, x i ^ 2 := by
+  have hR : 0 ≤ ∑ i, x i ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have h : ‖x‖ ≤ √(∑ i, x i ^ 2) :=
+    (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i => by
+      rw [Real.norm_eq_abs]
+      exact Real.abs_le_sqrt (Finset.single_le_sum (f := fun i => x i ^ 2)
+        (fun _ _ => sq_nonneg _) (Finset.mem_univ i))
+  exact (pow_le_pow_left₀ (norm_nonneg _) h 2).trans (Real.sq_sqrt hR).le
+
 /-- The supremum norm of `x` to the power `n` is at most `1 + (∑ xᵢ²)ⁿ`. -/
 theorem norm_pow_le_one_add_sum_sq_pow (x : Fin d → ℝ) (n : ℕ) :
     ‖x‖ ^ n ≤ 1 + (∑ i, x i ^ 2) ^ n := by
   have hR : 0 ≤ ∑ i, x i ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
-  have h2 : ‖x‖ ^ 2 ≤ ∑ i, x i ^ 2 := by
-    have h : ‖x‖ ≤ √(∑ i, x i ^ 2) :=
-      (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i => by
-        rw [Real.norm_eq_abs]
-        exact Real.abs_le_sqrt (Finset.single_le_sum (f := fun i => x i ^ 2)
-          (fun _ _ => sq_nonneg _) (Finset.mem_univ i))
-    exact (pow_le_pow_left₀ (norm_nonneg _) h 2).trans (Real.sq_sqrt hR).le
   rcases le_total ‖x‖ 1 with h | h
   · exact (pow_le_one₀ (norm_nonneg _) h).trans (le_add_of_nonneg_right (pow_nonneg hR n))
   · calc ‖x‖ ^ n ≤ (‖x‖ ^ 2) ^ n := by
           rw [← pow_mul]
           exact pow_le_pow_right₀ h (by omega)
-      _ ≤ (∑ i, x i ^ 2) ^ n := pow_le_pow_left₀ (sq_nonneg _) h2 n
+      _ ≤ (∑ i, x i ^ 2) ^ n := pow_le_pow_left₀ (sq_nonneg _) (sq_norm_le_sum_sq x) n
       _ ≤ 1 + (∑ i, x i ^ 2) ^ n := le_add_of_nonneg_left zero_le_one
 
 /-- **All moments of `e^{-V}` are finite** if `V` is at least quadratic:
