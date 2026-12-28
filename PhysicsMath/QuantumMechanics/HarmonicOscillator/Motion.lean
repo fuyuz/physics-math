@@ -18,7 +18,8 @@ The oscillator of `HarmonicOscillator/Basic.lean` and the Schrödinger equation.
 - `ladder_mean_eq`, `position_mean_eq`, `momentum_mean_eq`
 
 ## Not covered
-The same for general states of the domain, and coherent states.
+The same for general states of the domain. Coherent states are treated in
+`Optics/QuantumOptics/CoherentMotion.lean`.
 
 ## References
 - J. J. Sakurai, *Modern Quantum Mechanics*, §2.3

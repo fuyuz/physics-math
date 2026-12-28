@@ -14,8 +14,8 @@ balanced splitter does not stay a product.
 
 ## Physical input
 The action `F(z) ↦ F(Uᵀ z)` of a lossless splitter on the states of several modes is an input that
-describes the splitter. For one and two photons it is the action of `BeamSplitter.lean`. No new
-postulate.
+describes the splitter. For one and two photons it is the action of `BeamSplitter.lean`
+(`splitWave_onePhoton`, `splitWave_twoPhotons`). No new postulate.
 
 ## Main definitions
 - `coherentWave α`: the function of the product of coherent states
@@ -23,6 +23,7 @@ postulate.
 
 ## Main results
 - `hasSum_coherentWave_single`: its coefficients are the amplitudes `⟨n|α⟩`
+- `splitWave_onePhoton`, `splitWave_twoPhotons`: each photon is transformed by `U`
 - `splitWave_coherentWave`: coherent states stay coherent states, with the amplitudes `U α`
 - `isProductWave_splitWave_coherentWave`: and hence products
 - `not_isProductWave_splitWave_onePhotonEach`: `|1,1⟩` becomes entangled
@@ -72,6 +73,31 @@ theorem hasSum_coherentWave_single (o : Oscillator) (α z : ℂ) :
 /-- The action of a linear splitter `U` on a state of several modes. -/
 def splitWave (U : Matrix.unitaryGroup κ ℂ) (F : (κ → ℂ) → ℂ) (z : κ → ℂ) : ℂ :=
   F (U.1ᵀ *ᵥ z)
+
+/-- One photon with the amplitudes `v` of the modes leaves with the amplitudes `U v`. -/
+theorem splitWave_onePhoton (U : Matrix.unitaryGroup κ ℂ) (v : κ → ℂ) :
+    splitWave U (fun z => v ⬝ᵥ z) = fun z => (U.1 *ᵥ v) ⬝ᵥ z := by
+  funext z
+  rw [splitWave, Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
+
+/-- Two photons with the amplitudes `A k l` of the modes: the splitter acts on each of them, as
+`splitPair` does. -/
+theorem splitWave_twoPhotons (U : Matrix.unitaryGroup κ ℂ) (A : Matrix κ κ ℂ) :
+    splitWave U (fun z => ∑ k, ∑ l, A k l * (z k * z l))
+      = fun z => ∑ x, ∑ y, (∑ k, ∑ l, U.1 x k * U.1 y l * A k l) * (z x * z y) := by
+  funext z
+  have h : ∀ (M : Matrix κ κ ℂ) (w : κ → ℂ),
+      ∑ k, ∑ l, M k l * (w k * w l) = w ⬝ᵥ (M *ᵥ w) := fun M w => by
+    simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
+  have h' : ∀ x y, ∑ k, ∑ l, U.1 x k * U.1 y l * A k l
+      = (U.1 * A * U.1ᵀ) x y := fun x y => by
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, Finset.sum_mul]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun k _ => by ring
+  simp only [h']
+  rw [h, splitWave, h, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+    Matrix.dotProduct_mulVec z, Matrix.mulVec_transpose]
 
 private theorem sum_norm_sq_mulVec (U : Matrix.unitaryGroup κ ℂ) (α : κ → ℂ) :
     ∑ k, ‖(U.1 *ᵥ α) k‖ ^ 2 = ∑ k, ‖α k‖ ^ 2 := by
