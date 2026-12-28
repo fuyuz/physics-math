@@ -237,9 +237,8 @@ theorem tendsto_coth_combination :
       + x ^ 2 * sinh x / (2 * (cosh x - 1) ^ 2) - 6 / x) / x ^ 3) (𝓝[≠] 0)
       (𝓝 (-(1 / 360))) := by
   obtain ⟨hc, hs⟩ := isBoundedUnder_remainders
-  obtain ⟨hA, hB⟩ := tendsto_parts
+  obtain ⟨hA, _⟩ := tendsto_parts
   have h2 := tendsto_pow_zero (n := 2) two_ne_zero
-  have h6 := tendsto_pow_zero (n := 6) (by norm_num)
   set P : ℝ → ℝ := fun x => 1 / 2 + x ^ 2 / 24 + x ^ 4 / 720 with hP
   set Q : ℝ → ℝ := fun x => 1 + x ^ 2 / 6 + x ^ 4 / 120 with hQ
   have hPt : Tendsto P (𝓝[≠] 0) (𝓝 (1 / 2)) := by

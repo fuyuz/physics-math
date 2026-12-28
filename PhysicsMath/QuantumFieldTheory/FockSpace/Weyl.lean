@@ -177,6 +177,13 @@ theorem weyl_commute_iff (f g : 𝓗) :
     push_cast
     ring
 
+/-- If `W(f)` commutes with `W(g)`, so does `W(-f) = W(f)*`. -/
+theorem commute_weylOp_neg {f g : 𝓗} (h : Commute (weylOp f) (weylOp g)) :
+    Commute (weylOp (-f)) (weylOp g) := by
+  obtain ⟨n, hn⟩ := (weyl_commute_iff f g).1 h
+  refine (weyl_commute_iff _ _).2 ⟨-n, ?_⟩
+  rw [inner_neg_left, Complex.neg_im, hn, Int.cast_neg, neg_mul]
+
 /-- `f ↦ W(f) ψ` is continuous: the Weyl operators are **strongly continuous**. -/
 theorem continuous_weyl (ψ : Fock 𝓗) : Continuous fun f : 𝓗 => weyl f ψ := by
   refine continuous_apply_of_dense_span (A := weylOp) norm_weylOp_le (dense_span_expVec 𝓗) ?_ ψ

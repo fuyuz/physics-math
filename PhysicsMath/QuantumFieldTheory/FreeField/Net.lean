@@ -68,14 +68,6 @@ theorem mem_freeGenerators_union_star (hm : 0 < m) {O : Set (ℝ × Space d)}
   · refine ⟨t, g, h, Or.inr ?_⟩
     rw [← star_star A, e, star_weylOp]
 
-theorem commute_weylOp_neg {𝓗 : Type*} [NormedAddCommGroup 𝓗] [InnerProductSpace ℂ 𝓗]
-    {f g : 𝓗} (h : Commute (weylOp f) (weylOp g)) : Commute (weylOp (-f)) (weylOp g) := by
-  rw [← star_weylOp]
-  obtain ⟨n, hn⟩ := (weyl_commute_iff f g).1 h
-  rw [star_weylOp]
-  refine (weyl_commute_iff _ _).2 ⟨-n, ?_⟩
-  rw [inner_neg_left, Complex.neg_im, hn, Int.cast_neg, neg_mul]
-
 /-- Locality of the net. -/
 theorem commute_of_mem_freeNet (hm : 0 < m) {O₁ O₂ : Set (ℝ × Space d)}
     (hs : SpacelikeSeparated O₁ O₂) {A B : Fock (OneParticle d) →L[ℂ] Fock (OneParticle d)}

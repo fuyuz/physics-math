@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
-public import PhysicsMath.QuantumFieldTheory.FreeField.KleinGordon
+public import PhysicsMath.QuantumFieldTheory.FreeField.FourierSolution
 
 /-!
 # Commutators and locality of the free field
