@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 
 /-!
 # Partial derivatives
@@ -20,6 +21,7 @@ theories use. Pure analysis; no physical assumption is used.
   commute
 - `fderiv_apply_eq_sum`: a derivative in terms of the partial derivatives
 - `partialDeriv_clm_comp`: partial derivatives commute with continuous linear maps
+- `partialDeriv_eq_of_eq_on_hyperplane`: derivatives along a hyperplane only need the values on it
 -/
 
 @[expose] public section
@@ -57,6 +59,20 @@ theorem partialDeriv_add (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt 
 theorem partialDeriv_sub (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x) :
     partialDeriv i (fun y => f y - g y) x = partialDeriv i f x - partialDeriv i g x := by
   simp only [partialDeriv, fderiv_fun_sub hf hg, _root_.sub_apply]
+
+/-- Functions that agree on the hyperplane `y j = 0` have the same derivatives along it. -/
+theorem partialDeriv_eq_of_eq_on_hyperplane {j : Fin d} (hf : DifferentiableAt ℝ f x)
+    (hg : DifferentiableAt ℝ g x) (h : ∀ y : Fin d → ℝ, y j = 0 → f y = g y) (hx : x j = 0)
+    (hi : i ≠ j) : partialDeriv i f x = partialDeriv i g x := by
+  have hline : ∀ {f : (Fin d → ℝ) → E}, DifferentiableAt ℝ f x →
+      HasDerivAt (fun s : ℝ => f (x + s • Pi.single i 1)) (partialDeriv i f x) 0 := by
+    intro f hf
+    exact hf.hasFDerivAt.hasLineDerivAt (Pi.single i 1)
+  have heq : (fun s : ℝ => f (x + s • Pi.single i 1)) = fun s => g (x + s • Pi.single i 1) := by
+    funext s
+    refine h _ ?_
+    simp [hx, hi.symm]
+  exact (heq ▸ hline hf).unique (hline hg)
 
 /-- Partial derivatives commute with continuous linear maps. -/
 theorem partialDeriv_clm_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (L : E →L[ℝ] F)

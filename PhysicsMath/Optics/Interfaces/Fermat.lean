@@ -23,7 +23,7 @@ Snell's law.
 ## Main results
 - `exists_forall_travelTime_lt`: there is exactly one fastest crossing point
 - `travelTime_lt_iff_snell`: it is the point where `n₁ sin θ₁ = n₂ sin θ₂`
-- `travelTime_le_space`: a crossing point outside the plane of incidence takes longer
+- `travelTime_lt_space`: a crossing point outside the plane of incidence takes longer
 
 ## References
 - M. Born, E. Wolf, *Principles of Optics*, §3.3.2
@@ -42,7 +42,7 @@ noncomputable def travelTime (M₁ M₂ : Medium) (h₁ h₂ d s w : ℝ) : ℝ 
 variable {M₁ M₂ : Medium} {h₁ h₂ d s w : ℝ}
 
 /-- Leaving the plane of incidence costs time. -/
-theorem travelTime_le_space (h : w ≠ 0) :
+theorem travelTime_lt_space (h : w ≠ 0) :
     travelTime M₁ M₂ h₁ h₂ d s 0 < travelTime M₁ M₂ h₁ h₂ d s w := by
   have hw : 0 < w ^ 2 := lt_of_le_of_ne (sq_nonneg w) (pow_ne_zero 2 h).symm
   refine add_lt_add (mul_lt_mul_of_pos_left ?_ M₁.index_pos)
