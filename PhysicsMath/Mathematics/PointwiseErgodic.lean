@@ -119,7 +119,8 @@ private theorem measure_frequentlyAbove (hT : Ergodic T μ) (hf : Measurable f)
     exact (mul_lt_mul_of_pos_right hb hn0).trans hn
   have key := setIntegral_birkhoffSumSup_nonneg μ hT.toMeasurePreserving
     (g := f - fun _ => a) (hfi.sub (integrable_const a))
-  rw [Measure.restrict_eq_self_of_ae_mem hpos, integral_sub' hfi (integrable_const a), integral_const, probReal_univ,
+  rw [Measure.restrict_eq_self_of_ae_mem hpos, integral_sub' hfi (integrable_const a),
+    integral_const, probReal_univ,
     one_smul] at key
   linarith
 
