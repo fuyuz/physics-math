@@ -166,6 +166,21 @@ configurations without overlap. -/
 noncomputable def contactMeasure (ε : ℝ) (i j : Fin N) : Measure (State N) :=
   (contactMeasureAll ε i j).restrict (phaseSpace ε N)
 
+instance (ε : ℝ) (i j : Fin N) : SFinite (contactMeasureAll ε i j) := by
+  have h1 : SFinite ((volume : Measure (Others i)).prod (volume : Measure Space3)) := by
+    apply Measure.prod.instSFinite
+  have h2 : SFinite (paramMeasure i) := by
+    unfold paramMeasure
+    apply Measure.prod.instSFinite
+  unfold contactMeasureAll
+  split
+  · infer_instance
+  · infer_instance
+
+instance (ε : ℝ) (i j : Fin N) : SFinite (contactMeasure ε i j) := by
+  unfold contactMeasure
+  infer_instance
+
 /-- The integral against the flux as an integral over the parameters. -/
 theorem lintegral_contactMeasureAll (hij : j ≠ i) {g : State N → ℝ≥0∞} (hg : Measurable g) :
     ∫⁻ y, g y ∂contactMeasureAll ε i j
