@@ -255,7 +255,8 @@ theorem dalembertian_partialDeriv_dipoleWave (hp : ContDiff ℝ 3 p)
 
 /-- **The dipole potential solves Maxwell's equations without sources** away from the dipole. -/
 theorem maxwell_dipolePotential (hp : ContDiff ℝ 3 p) (hx : (Fin.tail x : Fin 3 → ℝ) ≠ 0)
-    (ν : Fin 4) : ∑ μ, partialDeriv μ (fun y => fieldStrengthUp (dipolePotential p) y μ ν) x = 0 := by
+    (ν : Fin 4) :
+    ∑ μ, partialDeriv μ (fun y => fieldStrengthUp (dipolePotential p) y μ ν) x = 0 := by
   have hp2 : ContDiff ℝ 2 p := hp.of_le (by norm_num)
   rw [sum_partialDeriv_fieldStrengthUp_of_lorenz (contDiffAt_dipolePotential hp hx)
     ((eventually_tail_ne_zero hx).mono fun y hy => lorenzDivergence_dipolePotential hp hy)]
@@ -269,7 +270,8 @@ theorem maxwell_dipolePotential (hp : ContDiff ℝ 3 p) (hx : (Fin.tail x : Fin 
     exact differentiableAt_partialDeriv_of_contDiffAt h1 μ
   refine Fin.cases ?_ (fun i => ?_) ν
   · have h1 : ∀ μ : Fin 4, partialDeriv μ (partialDeriv μ fun y => dipolePotential p y 0) x
-        = -∑ i : Fin 3, partialDeriv μ (partialDeriv μ (partialDeriv i.succ (dipoleWave p i))) x := by
+        = -∑ i : Fin 3,
+          partialDeriv μ (partialDeriv μ (partialDeriv i.succ (dipoleWave p i))) x := by
       intro μ
       have he : (partialDeriv μ fun y => dipolePotential p y 0) =ᶠ[𝓝 x]
           fun y => -∑ i : Fin 3, partialDeriv μ (partialDeriv i.succ (dipoleWave p i)) y := by

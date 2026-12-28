@@ -51,7 +51,8 @@ theorem contDiffAt_sphericalWave {n : ℕ∞ω} (hf : ContDiff ℝ n f)
 
 /-! ### Derivatives along the coordinate lines -/
 
-theorem line_zero_apply_zero (x : Fin 4 → ℝ) (s : ℝ) : (x + s • (Pi.single 0 1 : Fin 4 → ℝ)) 0 = x 0 + s := by
+theorem line_zero_apply_zero (x : Fin 4 → ℝ) (s : ℝ) :
+    (x + s • (Pi.single 0 1 : Fin 4 → ℝ)) 0 = x 0 + s := by
   simp
 
 theorem tail_line_zero (x : Fin 4 → ℝ) (s : ℝ) :
