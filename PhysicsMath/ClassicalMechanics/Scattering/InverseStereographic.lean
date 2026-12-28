@@ -46,10 +46,10 @@ noncomputable def stereoCoord (c σ b₀ b₁ : ℝ) : EuclideanSpace ℝ (Fin 3
     2 * σ * c * b₁ / (b₀ ^ 2 + b₁ ^ 2 + c ^ 2),
     (b₀ ^ 2 + b₁ ^ 2 - c ^ 2) / (b₀ ^ 2 + b₁ ^ 2 + c ^ 2)]
 
-theorem stereo_denom_pos (hc : 0 < c) (b₀ b₁ : ℝ) : 0 < b₀ ^ 2 + b₁ ^ 2 + c ^ 2 :=
-  add_pos_of_nonneg_of_pos (add_nonneg (sq_nonneg _) (sq_nonneg _)) (pow_pos hc 2)
+theorem stereo_denom_pos (hc : c ≠ 0) (b₀ b₁ : ℝ) : 0 < b₀ ^ 2 + b₁ ^ 2 + c ^ 2 :=
+  add_pos_of_nonneg_of_pos (add_nonneg (sq_nonneg _) (sq_nonneg _)) (sq_pos_of_ne_zero hc)
 
-theorem norm_stereoCoord (hc : 0 < c) (hσ : σ ^ 2 = 1) (b₀ b₁ : ℝ) :
+theorem norm_stereoCoord (hc : c ≠ 0) (hσ : σ ^ 2 = 1) (b₀ b₁ : ℝ) :
     ‖stereoCoord c σ b₀ b₁‖ = 1 := by
   have hN := (stereo_denom_pos hc b₀ b₁).ne'
   have h : ‖stereoCoord c σ b₀ b₁‖ ^ 2 = 1 := by
@@ -60,17 +60,16 @@ theorem norm_stereoCoord (hc : 0 < c) (hσ : σ ^ 2 = 1) (b₀ b₁ : ℝ) :
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
 
 /-- The third coordinate is smaller than `1`: the north pole is not reached. -/
-theorem stereoCoord_two_lt_one (hc : 0 < c) (b₀ b₁ : ℝ) : stereoCoord c σ b₀ b₁ 2 < 1 := by
+theorem stereoCoord_two_lt_one (hc : c ≠ 0) (b₀ b₁ : ℝ) : stereoCoord c σ b₀ b₁ 2 < 1 := by
   simp only [stereoCoord, Matrix.cons_val]
   rw [div_lt_one (stereo_denom_pos hc b₀ b₁)]
-  linarith [pow_pos hc 2]
+  linarith [sq_pos_of_ne_zero hc]
 
 /-- The inverse map: `b = σ c (w₀, w₁)/(1 - w₂)`. -/
-theorem stereoCoord_inverse (hc : 0 < c) (hσ : σ ^ 2 = 1) (b₀ b₁ : ℝ) :
+theorem stereoCoord_inverse (hc : c ≠ 0) (hσ : σ ^ 2 = 1) (b₀ b₁ : ℝ) :
     σ * c * stereoCoord c σ b₀ b₁ 0 / (1 - stereoCoord c σ b₀ b₁ 2) = b₀
       ∧ σ * c * stereoCoord c σ b₀ b₁ 1 / (1 - stereoCoord c σ b₀ b₁ 2) = b₁ := by
   have hN := (stereo_denom_pos hc b₀ b₁).ne'
-  have hc' := hc.ne'
   have h2 : 1 - stereoCoord c σ b₀ b₁ 2 = 2 * c ^ 2 / (b₀ ^ 2 + b₁ ^ 2 + c ^ 2) := by
     simp only [stereoCoord, Matrix.cons_val]
     field_simp
@@ -85,13 +84,12 @@ theorem stereoCoord_inverse (hc : 0 < c) (hσ : σ ^ 2 = 1) (b₀ b₁ : ℝ) :
     linear_combination b₁ * hσ
 
 /-- Every unit vector but the north pole is a value of the map. -/
-theorem exists_stereoCoord_eq (hc : 0 < c) (hσ : σ ^ 2 = 1) {w : EuclideanSpace ℝ (Fin 3)}
+theorem exists_stereoCoord_eq (hc : c ≠ 0) (hσ : σ ^ 2 = 1) {w : EuclideanSpace ℝ (Fin 3)}
     (hw : ‖w‖ = 1) (h2 : w 2 ≠ 1) : ∃ b₀ b₁ : ℝ, stereoCoord c σ b₀ b₁ = w := by
   have hsum : w 0 ^ 2 + w 1 ^ 2 + w 2 ^ 2 = 1 := by
     have h := EuclideanSpace.real_norm_sq_eq w
     rwa [hw, one_pow, Fin.sum_univ_three, eq_comm] at h
   have hd : 1 - w 2 ≠ 0 := sub_ne_zero.2 (Ne.symm h2)
-  have hc' := hc.ne'
   refine ⟨σ * c * w 0 / (1 - w 2), σ * c * w 1 / (1 - w 2), ?_⟩
   have hN : (σ * c * w 0 / (1 - w 2)) ^ 2 + (σ * c * w 1 / (1 - w 2)) ^ 2 + c ^ 2
       = 2 * c ^ 2 / (1 - w 2) := by
@@ -147,7 +145,7 @@ private theorem coneDeriv_apply (y v : EuclideanSpace ℝ (Fin 3)) (i : Fin 3) :
 private theorem det_coneDeriv (hc : 0 < c) (hσ : σ ^ 2 = 1) (y : EuclideanSpace ℝ (Fin 3)) :
     (coneDeriv c σ y).det
       = -(4 * c ^ 2 * y 2 ^ 2 / (y 0 ^ 2 + y 1 ^ 2 + c ^ 2) ^ 2) := by
-  have hN := (stereo_denom_pos hc (y 0) (y 1)).ne'
+  have hN := (stereo_denom_pos hc.ne' (y 0) (y 1)).ne'
   have h : (coneDeriv c σ y).det = (coneMatrix c σ y).det := by
     change LinearMap.det (Matrix.toLin _ _ (coneMatrix c σ y)) = _
     exact LinearMap.det_toLin _ _
@@ -161,7 +159,7 @@ private theorem det_coneDeriv (hc : 0 < c) (hσ : σ ^ 2 = 1) (y : EuclideanSpac
 
 private theorem hasFDerivAt_cone (hc : 0 < c) (y : EuclideanSpace ℝ (Fin 3)) :
     HasFDerivAt (cone c σ) (coneDeriv c σ y) y := by
-  have hN := (stereo_denom_pos hc (y 0) (y 1)).ne'
+  have hN := (stereo_denom_pos hc.ne' (y 0) (y 1)).ne'
   have hp : ∀ i : Fin 3, HasFDerivAt (fun z : EuclideanSpace ℝ (Fin 3) => z i)
       (EuclideanSpace.proj (𝕜 := ℝ) i) y := fun i => (EuclideanSpace.proj (𝕜 := ℝ) i).hasFDerivAt
   have hNd := (((hp 0).pow 2).add ((hp 1).pow 2)).add_const (c ^ 2)
@@ -221,7 +219,7 @@ theorem toSphere_eq_lintegral_stereo (hc : 0 < c) (hσ : σ ^ 2 = 1)
     fin_cases i
     all_goals
       exact Continuous.div (by fun_prop) (by fun_prop)
-        fun b => (stereo_denom_pos hc (b 0) (b 1)).ne'
+        fun b => (stereo_denom_pos hc.ne' (b 0) (b 1)).ne'
   have hSm : MeasurableSet S := hw hA'm
   set D : Set (EuclideanSpace ℝ (Fin 3)) :=
     {y | y 2 ∈ Ioo (0 : ℝ) 1 ∧ stereoCoord c σ (y 0) (y 1) ∈ A'} with hD
@@ -241,13 +239,13 @@ theorem toSphere_eq_lintegral_stereo (hc : 0 < c) (hσ : σ ^ 2 = 1)
   have hinj : InjOn (cone c σ) D := by
     intro y hy z hz h
     have hn : ∀ y ∈ D, ‖cone c σ y‖ = y 2 := fun y hy => by
-      rw [cone, norm_smul, norm_stereoCoord hc hσ, mul_one, Real.norm_of_nonneg hy.1.1.le]
+      rw [cone, norm_smul, norm_stereoCoord hc.ne' hσ, mul_one, Real.norm_of_nonneg hy.1.1.le]
     have h2 : y 2 = z 2 := by rw [← hn y hy, ← hn z hz, h]
     have hw' : stereoCoord c σ (y 0) (y 1) = stereoCoord c σ (z 0) (z 1) := by
       rw [cone, cone, ← h2] at h
       exact smul_right_injective _ hy.1.1.ne' h
-    have e1 := stereoCoord_inverse hc hσ (y 0) (y 1)
-    have e2 := stereoCoord_inverse hc hσ (z 0) (z 1)
+    have e1 := stereoCoord_inverse hc.ne' hσ (y 0) (y 1)
+    have e2 := stereoCoord_inverse hc.ne' hσ (z 0) (z 1)
     rw [hw'] at e1
     ext i
     fin_cases i
@@ -279,7 +277,7 @@ theorem toSphere_eq_lintegral_stereo (hc : 0 < c) (hσ : σ ^ 2 = 1)
       refine Submodule.smul_mem _ r ?_
       rw [hwe]
       exact Submodule.mem_span_singleton_self _
-    · obtain ⟨b₀, b₁, hb⟩ := exists_stereoCoord_eq hc hσ hw1 h2
+    · obtain ⟨b₀, b₁, hb⟩ := exists_stereoCoord_eq hc.ne' hσ hw1 h2
       refine (hnx ⟨WithLp.toLp 2 ![b₀, b₁, r], ⟨hr, ?_⟩, ?_⟩).elim
       · change stereoCoord c σ b₀ b₁ ∈ A'
         rw [hb]
