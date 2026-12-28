@@ -88,7 +88,8 @@ theorem convexOn_relEntropyTerm (a : ℝ) : ConvexOn ℝ (Ici 0) (relEntropyTerm
 
 theorem hasDerivAt_relEntropyTerm (a : ℝ) {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (relEntropyTerm a) (log x - log a) x := by
-  have h := ((hasDerivAt_id x).mul (((hasDerivAt_log hx).sub_const (log a)).sub_const 1)).add_const a
+  have h := ((hasDerivAt_id x).mul
+    (((hasDerivAt_log hx).sub_const (log a)).sub_const 1)).add_const a
   refine h.congr_deriv ?_
   simp only [id_eq]
   field_simp

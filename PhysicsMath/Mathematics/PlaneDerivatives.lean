@@ -3,8 +3,10 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Prod
+public import Mathlib.Analysis.Calculus.Deriv.Shift
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 
 /-!
@@ -15,6 +17,7 @@ Pure analysis; no physical assumption is used.
 ## Main results
 - `hasDerivAt_fstDeriv`, `hasDerivAt_sndDeriv`, `fstDeriv_sndDeriv_comm`
 - `iteratedDeriv_slice`
+- `hasDerivAt_intervalIntegral_of_continuous`, `periodic_of_hasDerivAt`
 - `integral_mul_deriv_deriv_periodic`: `∫ f g'' = ∫ f'' g` over a period
 -/
 
@@ -73,6 +76,32 @@ theorem iteratedDeriv_slice (hf : ContDiff ℝ n f) (t : ℝ) :
       (hasDerivAt_sndDeriv (p := (t, y)) (hf.differentiable (by simp) _)).deriv
     rw [iteratedDeriv_succ', h1, ih (contDiff_sndDeriv hf)]
     simp only [Function.iterate_succ_apply]
+
+/-- Differentiation under the integral sign for a jointly continuous derivative. -/
+theorem hasDerivAt_intervalIntegral_of_continuous {F F' : ℝ → ℝ → ℝ} {a b : ℝ}
+    (hF : ∀ s, Continuous (F s)) (hF' : Continuous (Function.uncurry F'))
+    (hd : ∀ s x, HasDerivAt (fun s => F s x) (F' s x) s) (t : ℝ) :
+    HasDerivAt (fun s => ∫ x in a..b, F s x) (∫ x in a..b, F' t x) t := by
+  obtain ⟨C, hC⟩ := ((isCompact_closedBall t 1).prod
+    (isCompact_uIcc (a := a) (b := b))).exists_bound_of_continuousOn hF'.continuousOn
+  exact (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (F := F) (F' := F') (x₀ := t) (a := a) (b := b) (bound := fun _ => C)
+    (Metric.ball_mem_nhds t one_pos)
+    (Filter.Eventually.of_forall fun s => (hF s).aestronglyMeasurable)
+    ((hF t).intervalIntegrable _ _)
+    (hF'.comp (Continuous.prodMk_right t)).aestronglyMeasurable
+    (Filter.Eventually.of_forall fun x hx s hs => hC (s, x)
+      ⟨Metric.ball_subset_closedBall hs, Set.uIoc_subset_uIcc hx⟩)
+    (intervalIntegrable_const (μ := volume))
+    (Filter.Eventually.of_forall fun x _ s _ => hd s x)).2
+
+/-- The derivative of a periodic function is periodic. -/
+theorem periodic_of_hasDerivAt {g g' : ℝ → ℝ} {L : ℝ} (hg : ∀ x, HasDerivAt g (g' x) x)
+    (hp : Function.Periodic g L) : Function.Periodic g' L := fun x => by
+  have h1 := (hg (x + L)).comp_add_const x L
+  have h2 : (fun y => g (y + L)) = g := funext hp
+  rw [h2] at h1
+  exact h1.unique (hg x)
 
 /-- **Integration by parts twice over a period**: `∫ f g'' = ∫ f'' g`. -/
 theorem integral_mul_deriv_deriv_periodic {f f' f'' g g' g'' : ℝ → ℝ} {L : ℝ}

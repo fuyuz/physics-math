@@ -3,7 +3,6 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Pow
-public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -57,6 +56,104 @@ noncomputable def swiftHohenbergFunctional (ε k₀ L : ℝ) (v : ℝ → ℝ) :
   ∫ x in (0 : ℝ)..L, (-(ε / 2) * v x ^ 2 + v x ^ 4 / 4
     + (k₀ ^ 2 * v x + iteratedDeriv 2 v x) ^ 2 / 2)
 
+/-- The first variation of the functional at a solution is `-∫ (∂ₜu)²`. -/
+private theorem integral_variation {f : ℝ × ℝ → ℝ} (hu : ContDiff ℝ 4 f)
+    (hper : ∀ t, Function.Periodic (fun x => f (t, x)) L) (t : ℝ)
+    (heq : ∀ x, fstDeriv f (t, x) = ε * f (t, x) - (k₀ ^ 4 * f (t, x)
+      + 2 * k₀ ^ 2 * sndDeriv (sndDeriv f) (t, x)
+      + sndDeriv (sndDeriv (sndDeriv (sndDeriv f))) (t, x)) - f (t, x) ^ 3) :
+    ∫ x in (0 : ℝ)..L, ((-(ε * f (t, x)) + f (t, x) ^ 3) * fstDeriv f (t, x)
+      + (k₀ ^ 2 * f (t, x) + sndDeriv (sndDeriv f) (t, x))
+        * (k₀ ^ 2 * fstDeriv f (t, x) + sndDeriv (sndDeriv (fstDeriv f)) (t, x)))
+      = -∫ x in (0 : ℝ)..L, fstDeriv f (t, x) ^ 2 := by
+  have h1 : ContDiff ℝ 3 (sndDeriv f) := contDiff_sndDeriv hu
+  have h2 : ContDiff ℝ 2 (sndDeriv (sndDeriv f)) := contDiff_sndDeriv h1
+  have h3 : ContDiff ℝ 1 (sndDeriv (sndDeriv (sndDeriv f))) := contDiff_sndDeriv h2
+  have h4 : ContDiff ℝ 0 (sndDeriv (sndDeriv (sndDeriv (sndDeriv f)))) := contDiff_sndDeriv h3
+  have g0 : ContDiff ℝ 3 (fstDeriv f) := contDiff_fstDeriv hu
+  have g1 : ContDiff ℝ 2 (sndDeriv (fstDeriv f)) := contDiff_sndDeriv g0
+  have g2 : ContDiff ℝ 1 (sndDeriv (sndDeriv (fstDeriv f))) := contDiff_sndDeriv g1
+  have ht : ∀ s x, HasDerivAt (fun s => f (s, x)) (fstDeriv f (s, x)) s := fun s x =>
+    hasDerivAt_fstDeriv (p := (s, x)) (hu.differentiable (by norm_num) _)
+  have hfc : Continuous f := hu.continuous
+  -- integration by parts
+  have hsx : ∀ {g : ℝ × ℝ → ℝ}, Differentiable ℝ g → ∀ x,
+      HasDerivAt (fun y => g (t, y)) (sndDeriv g (t, x)) x := fun hg x =>
+    hasDerivAt_sndDeriv (p := (t, x)) (hg _)
+  set w : ℝ → ℝ := fun x => k₀ ^ 2 * f (t, x) + sndDeriv (sndDeriv f) (t, x) with hw
+  set w' : ℝ → ℝ := fun x => k₀ ^ 2 * sndDeriv f (t, x)
+    + sndDeriv (sndDeriv (sndDeriv f)) (t, x) with hw'
+  set w'' : ℝ → ℝ := fun x => k₀ ^ 2 * sndDeriv (sndDeriv f) (t, x)
+    + sndDeriv (sndDeriv (sndDeriv (sndDeriv f))) (t, x) with hw''
+  have hw1 : ∀ x, HasDerivAt w (w' x) x := fun x =>
+    ((hsx (hu.differentiable (by norm_num)) x).const_mul _).fun_add
+      (hsx (h2.differentiable two_ne_zero) x)
+  have hw2 : ∀ x, HasDerivAt w' (w'' x) x := fun x =>
+    ((hsx (h1.differentiable (by norm_num)) x).const_mul _).fun_add
+      (hsx (h3.differentiable one_ne_zero) x)
+  have hc : ∀ {g : ℝ × ℝ → ℝ}, Continuous g → Continuous fun x => g (t, x) := fun hg =>
+    hg.comp (Continuous.prodMk_right t)
+  have q0 : Function.Periodic (fun x => f (t, x)) L := hper t
+  have q1 := periodic_of_hasDerivAt (hsx (hu.differentiable (by norm_num))) q0
+  have q2 := periodic_of_hasDerivAt (hsx (h1.differentiable (by norm_num))) q1
+  have q3 := periodic_of_hasDerivAt (hsx (h2.differentiable two_ne_zero)) q2
+  have p0 : Function.Periodic (fun x => fstDeriv f (t, x)) L := fun x => by
+    have h1 := ht t (x + L)
+    have h2 : (fun s => f (s, x + L)) = fun s => f (s, x) := funext fun s => hper s x
+    rw [h2] at h1
+    exact h1.unique (ht t x)
+  have p1 := periodic_of_hasDerivAt (hsx (g0.differentiable (by norm_num))) p0
+  have per : ∀ {g : ℝ → ℝ}, Function.Periodic g L → g L = g 0 := fun hg => by
+    simpa using hg 0
+  have hibp := integral_mul_deriv_deriv_periodic (f := w) (f' := w') (f'' := w'')
+    (g := fun x => fstDeriv f (t, x)) (L := L) hw1 hw2
+    (hsx (g0.differentiable (by norm_num))) (hsx (g1.differentiable two_ne_zero))
+    (by
+      have := hc h2.continuous
+      have := hc h4.continuous
+      simp only [hw'']
+      fun_prop)
+    (hc g2.continuous)
+    (by simp only [hw, per q0, per q2]) (by simp only [hw', per q1, per q3])
+    (per p0) (per p1)
+  have c0 := hc hfc
+  have c2 := hc h2.continuous
+  have c4 := hc h4.continuous
+  have d0 := hc g0.continuous
+  have d2 := hc g2.continuous
+  have cw : Continuous w := by
+    simp only [hw]
+    fun_prop
+  have cw'' : Continuous w'' := by
+    simp only [hw'']
+    fun_prop
+  set A : ℝ → ℝ := fun x => (-(ε * f (t, x)) + f (t, x) ^ 3 + k₀ ^ 2 * w x)
+    * fstDeriv f (t, x) with hA
+  have cA : Continuous A := by
+    simp only [hA]
+    fun_prop
+  have cB : Continuous fun x => w x * sndDeriv (sndDeriv (fstDeriv f)) (t, x) := by fun_prop
+  have cE : Continuous fun x => w'' x * fstDeriv f (t, x) := by fun_prop
+  have hsplit : ∫ x in (0 : ℝ)..L, ((-(ε * f (t, x)) + f (t, x) ^ 3) * fstDeriv f (t, x)
+        + w x * (k₀ ^ 2 * fstDeriv f (t, x) + sndDeriv (sndDeriv (fstDeriv f)) (t, x))) = (∫ x in (0 : ℝ)..L, A x)
+      + ∫ x in (0 : ℝ)..L, w x * sndDeriv (sndDeriv (fstDeriv f)) (t, x) := by
+    rw [← intervalIntegral.integral_add (cA.intervalIntegrable _ _)
+      (cB.intervalIntegrable _ _)]
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    simp only [hA, hw]
+    ring
+  have hgoal : (fun x => (-(ε * f (t, x)) + f (t, x) ^ 3) * fstDeriv f (t, x)
+      + (k₀ ^ 2 * f (t, x) + sndDeriv (sndDeriv f) (t, x))
+        * (k₀ ^ 2 * fstDeriv f (t, x) + sndDeriv (sndDeriv (fstDeriv f)) (t, x)))
+      = fun x => (-(ε * f (t, x)) + f (t, x) ^ 3) * fstDeriv f (t, x)
+        + w x * (k₀ ^ 2 * fstDeriv f (t, x) + sndDeriv (sndDeriv (fstDeriv f)) (t, x)) := rfl
+  rw [hgoal, hsplit, hibp, ← intervalIntegral.integral_add (cA.intervalIntegrable _ _)
+    (cE.intervalIntegrable _ _),
+    ← intervalIntegral.integral_neg]
+  refine intervalIntegral.integral_congr fun x _ => ?_
+  simp only [hA, hw, hw'']
+  linear_combination (fstDeriv f (t, x)) * heq x
+
 /-- **The functional decreases at the rate `∫ (∂ₜu)²`** along solutions that are four times
 continuously differentiable and periodic in `x` with the period `L`. -/
 theorem IsSwiftHohenbergSolution.hasDerivAt_functional (h : IsSwiftHohenbergSolution ε k₀ u)
@@ -66,11 +163,9 @@ theorem IsSwiftHohenbergSolution.hasDerivAt_functional (h : IsSwiftHohenbergSolu
   set f := Function.uncurry u with hf
   have h1 : ContDiff ℝ 3 (sndDeriv f) := contDiff_sndDeriv hu
   have h2 : ContDiff ℝ 2 (sndDeriv (sndDeriv f)) := contDiff_sndDeriv h1
-  have h3 : ContDiff ℝ 1 (sndDeriv (sndDeriv (sndDeriv f))) := contDiff_sndDeriv h2
-  have h4 : ContDiff ℝ 0 (sndDeriv (sndDeriv (sndDeriv (sndDeriv f)))) := contDiff_sndDeriv h3
   have g0 : ContDiff ℝ 3 (fstDeriv f) := contDiff_fstDeriv hu
-  have g1 : ContDiff ℝ 2 (sndDeriv (fstDeriv f)) := contDiff_sndDeriv g0
-  have g2 : ContDiff ℝ 1 (sndDeriv (sndDeriv (fstDeriv f))) := contDiff_sndDeriv g1
+  have g2 : ContDiff ℝ 1 (sndDeriv (sndDeriv (fstDeriv f))) :=
+    contDiff_sndDeriv (contDiff_sndDeriv g0)
   -- the derivatives with respect to `x` as partial derivatives
   have e2 : ∀ s x, iteratedDeriv 2 (u s) x = sndDeriv (sndDeriv f) (s, x) := fun s x =>
     congrFun (iteratedDeriv_slice (n := 2) (hu.of_le (by norm_num)) s) x
@@ -117,103 +212,13 @@ theorem IsSwiftHohenbergSolution.hasDerivAt_functional (h : IsSwiftHohenbergSolu
     refine intervalIntegral.integral_congr fun x _ => ?_
     simp only [hF, e2]
     simp only [hf, Function.uncurry_apply_pair]
-  obtain ⟨C, hC⟩ := ((isCompact_closedBall t 1).prod (isCompact_uIcc (a := 0)
-    (b := L))).exists_bound_of_continuousOn hF'c.continuousOn
-  have hd := (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (F := F) (F' := F') (x₀ := t) (a := 0) (b := L) (bound := fun _ => C)
-    (Metric.ball_mem_nhds t one_pos)
-    (Filter.Eventually.of_forall fun s => (hFc s).aestronglyMeasurable)
-    ((hFc t).intervalIntegrable _ _)
-    (hF'c.comp (Continuous.prodMk_right t)).aestronglyMeasurable
-    (Filter.Eventually.of_forall fun x hx s hs => hC (s, x)
-      ⟨Metric.ball_subset_closedBall hs, uIoc_subset_uIcc hx⟩)
-    (intervalIntegrable_const (μ := volume))
-    (Filter.Eventually.of_forall fun x _ s _ => hFd s x)).2
   rw [hfun]
-  refine hd.congr_deriv ?_
-  -- integration by parts
-  have hsx : ∀ {g : ℝ × ℝ → ℝ}, Differentiable ℝ g → ∀ x,
-      HasDerivAt (fun y => g (t, y)) (sndDeriv g (t, x)) x := fun hg x =>
-    hasDerivAt_sndDeriv (p := (t, x)) (hg _)
-  set w : ℝ → ℝ := fun x => k₀ ^ 2 * f (t, x) + sndDeriv (sndDeriv f) (t, x) with hw
-  set w' : ℝ → ℝ := fun x => k₀ ^ 2 * sndDeriv f (t, x)
-    + sndDeriv (sndDeriv (sndDeriv f)) (t, x) with hw'
-  set w'' : ℝ → ℝ := fun x => k₀ ^ 2 * sndDeriv (sndDeriv f) (t, x)
-    + sndDeriv (sndDeriv (sndDeriv (sndDeriv f))) (t, x) with hw''
-  have hw1 : ∀ x, HasDerivAt w (w' x) x := fun x =>
-    ((hsx (hu.differentiable (by norm_num)) x).const_mul _).fun_add
-      (hsx (h2.differentiable two_ne_zero) x)
-  have hw2 : ∀ x, HasDerivAt w' (w'' x) x := fun x =>
-    ((hsx (h1.differentiable (by norm_num)) x).const_mul _).fun_add
-      (hsx (h3.differentiable one_ne_zero) x)
-  have hc : ∀ {g : ℝ × ℝ → ℝ}, Continuous g → Continuous fun x => g (t, x) := fun hg =>
-    hg.comp (Continuous.prodMk_right t)
-  -- periodicity of all derivatives
-  have hp : ∀ (g g' : ℝ → ℝ), (∀ x, HasDerivAt g (g' x) x) → Function.Periodic g L →
-      Function.Periodic g' L := fun g g' hg hp x => by
-    have h1 := (hg (x + L)).comp_add_const x L
-    have h2 : (fun y => g (y + L)) = g := funext hp
-    rw [h2] at h1
-    exact h1.unique (hg x)
-  have q0 : Function.Periodic (fun x => f (t, x)) L := hper t
-  have q1 := hp _ _ (hsx (hu.differentiable (by norm_num))) q0
-  have q2 := hp _ _ (hsx (h1.differentiable (by norm_num))) q1
-  have q3 := hp _ _ (hsx (h2.differentiable two_ne_zero)) q2
-  have p0 : Function.Periodic (fun x => fstDeriv f (t, x)) L := fun x => by
-    have h1 := ht t (x + L)
-    have h2 : (fun s => u s (x + L)) = fun s => u s x := funext fun s => hper s x
-    rw [h2] at h1
-    exact h1.unique (ht t x)
-  have p1 := hp _ _ (hsx (g0.differentiable (by norm_num))) p0
-  have per : ∀ {g : ℝ → ℝ}, Function.Periodic g L → g L = g 0 := fun hg => by
-    simpa using hg 0
-  have hibp := integral_mul_deriv_deriv_periodic (f := w) (f' := w') (f'' := w'')
-    (g := fun x => fstDeriv f (t, x)) (L := L) hw1 hw2
-    (hsx (g0.differentiable (by norm_num))) (hsx (g1.differentiable two_ne_zero))
-    (by
-      have := hc h2.continuous
-      have := hc h4.continuous
-      simp only [hw'']
-      fun_prop)
-    (hc g2.continuous)
-    (by simp only [hw, per q0, per q2]) (by simp only [hw', per q1, per q3])
-    (per p0) (per p1)
-  have c0 := hc hfc
-  have c2 := hc h2.continuous
-  have c4 := hc h4.continuous
-  have d0 := hc g0.continuous
-  have d2 := hc g2.continuous
-  have cw : Continuous w := by
-    simp only [hw]
-    fun_prop
-  have cw'' : Continuous w'' := by
-    simp only [hw'']
-    fun_prop
-  set A : ℝ → ℝ := fun x => (-(ε * f (t, x)) + f (t, x) ^ 3 + k₀ ^ 2 * w x)
-    * fstDeriv f (t, x) with hA
-  have cA : Continuous A := by
-    simp only [hA]
-    fun_prop
-  have cB : Continuous fun x => w x * sndDeriv (sndDeriv (fstDeriv f)) (t, x) := by fun_prop
-  have cE : Continuous fun x => w'' x * fstDeriv f (t, x) := by fun_prop
-  have hsplit : ∫ x in (0 : ℝ)..L, F' t x = (∫ x in (0 : ℝ)..L, A x)
-      + ∫ x in (0 : ℝ)..L, w x * sndDeriv (sndDeriv (fstDeriv f)) (t, x) := by
-    rw [← intervalIntegral.integral_add (cA.intervalIntegrable _ _)
-      (cB.intervalIntegrable _ _)]
-    refine intervalIntegral.integral_congr fun x _ => ?_
-    simp only [hF', hA, hw]
-    ring
-  rw [hsplit, hibp, ← intervalIntegral.integral_add (cA.intervalIntegrable _ _)
-    (cE.intervalIntegrable _ _),
-    ← intervalIntegral.integral_neg]
-  refine intervalIntegral.integral_congr fun x _ => ?_
-  have heq : fstDeriv f (t, x) = ε * f (t, x) - (k₀ ^ 4 * f (t, x)
-      + 2 * k₀ ^ 2 * sndDeriv (sndDeriv f) (t, x)
-      + sndDeriv (sndDeriv (sndDeriv (sndDeriv f))) (t, x)) - f (t, x) ^ 3 := by
-    rw [← e2, ← e4]
-    exact (ht t x).unique (h t x)
-  simp only [hA, hw, hw'', (ht t x).deriv]
-  linear_combination (fstDeriv f (t, x)) * heq
+  refine (hasDerivAt_intervalIntegral_of_continuous hFc hF'c hFd t).congr_deriv ?_
+  have hd : ∀ x, deriv (fun s => u s x) t = fstDeriv f (t, x) := fun x => (ht t x).deriv
+  simp only [hF', hd]
+  refine integral_variation hu hper t fun x => ?_
+  rw [← e2, ← e4]
+  exact (ht t x).unique (h t x)
 
 /-- **The functional does not increase** along periodic solutions. -/
 theorem IsSwiftHohenbergSolution.antitone_functional (h : IsSwiftHohenbergSolution ε k₀ u)

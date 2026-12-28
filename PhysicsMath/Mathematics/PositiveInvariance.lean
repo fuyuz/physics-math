@@ -120,7 +120,8 @@ theorem nonneg_of_quasipositive (hF : LocallyLipschitz F) (hq : IsQuasipositive 
       have h5 := (abs_le.mp h2).1
       have h6 : 0 ≤ (L : ℝ) * ‖n‖ := by positivity
       nlinarith [mul_le_mul h3 (le_refl ((L : ℝ) * ‖n‖)) h6 (norm_nonneg n)]
-    calc ∑ s, 2 * n s * F (c t) s ≤ ∑ _s : σ, 2 * L * ‖n‖ ^ 2 := Finset.sum_le_sum fun s _ => hterm s
+    calc ∑ s, 2 * n s * F (c t) s ≤ ∑ _s : σ, 2 * L * ‖n‖ ^ 2 :=
+          Finset.sum_le_sum fun s _ => hterm s
       _ = C * ‖n‖ ^ 2 := by
         rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hC]
         ring

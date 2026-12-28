@@ -192,9 +192,9 @@ theorem mode_boundary (n : ℕ) (σ U W Θ : ℂ) (k t x : ℝ) {z : ℝ} (hz : 
   dsimp only
   rw [h, ofReal_zero, mul_zero]
 
-/-- **The dispersion relation**: for `k ≠ 0` and `Ra ≠ 0` there is a mode that is not zero with the
+/-- **The dispersion relation**: for `k ≠ 0` there is a mode that is not zero with the
 growth rate `σ` exactly if `(σ/Pr + a)(σ + a) a = Ra k²`, `a = k² + m²`. -/
-theorem exists_isModeAmplitude_iff (hk : k ≠ 0) (hRa : Ra ≠ 0) :
+theorem exists_isModeAmplitude_iff (hk : k ≠ 0) :
     (∃ U W Θ P : ℂ, (U, W, Θ, P) ≠ 0 ∧ IsModeAmplitude Pr Ra k m σ U W Θ P)
       ↔ (σ / Pr + (k ^ 2 + m ^ 2 : ℝ)) * (σ + (k ^ 2 + m ^ 2 : ℝ)) * (k ^ 2 + m ^ 2 : ℝ)
         = Ra * k ^ 2 := by
@@ -209,18 +209,23 @@ theorem exists_isModeAmplitude_iff (hk : k ≠ 0) (hRa : Ra ≠ 0) :
     have hU : U = -(W * m / k) := by
       field_simp
       linear_combination h.incompressible
-    have hW : W ≠ 0 := by
-      intro hW
-      have hU0 : U = 0 := by rw [hU, hW, zero_mul, zero_div, neg_zero]
+    by_cases hW : W = 0
+    · have hU0 : U = 0 := by rw [hU, hW, zero_mul, zero_div, neg_zero]
       have hP : P = 0 := by
         have h1 := h.momentum_x
         rw [hU0, mul_zero, zero_div, mul_zero, sub_zero] at h1
         exact (mul_eq_zero.mp h1.symm).resolve_left hkc
-      have hΘ : Θ = 0 := by
+      have hΘ : Θ ≠ 0 := fun hΘ => hne (by rw [hU0, hW, hΘ, hP]; rfl)
+      have hRa : (Ra : ℂ) = 0 := by
         have h1 := h.momentum_z
         rw [hW, hP, mul_zero, zero_div, mul_zero, mul_zero, zero_add, sub_zero] at h1
-        exact (mul_eq_zero.mp h1.symm).resolve_left (ofReal_ne_zero.mpr hRa)
-      exact hne (by rw [hU0, hW, hΘ, hP]; rfl)
+        exact (mul_eq_zero.mp h1.symm).resolve_right hΘ
+      have hσ : σ + a = 0 := by
+        have h1 := h.heat
+        rw [← ha, hW] at h1
+        have h2 : (σ + a) * Θ = 0 := by linear_combination h1
+        exact (mul_eq_zero.mp h2).resolve_right hΘ
+      rw [hσ, hRa, mul_zero, zero_mul, zero_mul]
     have h1 : (k : ℂ) ^ 2 * P = -((σ / Pr + a) * W * m) := by
       have h2 := h.momentum_x
       rw [hU, ← ha] at h2
@@ -235,9 +240,19 @@ theorem exists_isModeAmplitude_iff (hk : k ≠ 0) (hRa : Ra ≠ 0) :
     rw [← ha] at h5
     linear_combination (σ + a) * h3 + Ra * k ^ 2 * h5
   · intro h
-    have hs : σ + a ≠ 0 := fun h0 => by
-      rw [h0, mul_zero, zero_mul] at h
-      exact mul_ne_zero (ofReal_ne_zero.mpr hRa) (pow_ne_zero 2 hkc) h.symm
+    by_cases hs : σ + a = 0
+    · -- a temperature mode without buoyancy
+      have hRa : (Ra : ℂ) = 0 := by
+        rw [hs, mul_zero, zero_mul] at h
+        exact (mul_eq_zero.mp h.symm).resolve_right (pow_ne_zero 2 hkc)
+      refine ⟨0, 0, 1, 0, fun h0 => ?_, ⟨?_, ?_, ?_, ?_⟩⟩
+      · exact one_ne_zero (congrArg (fun v : ℂ × ℂ × ℂ × ℂ => v.2.2.1) h0)
+      · ring
+      · rw [hRa]
+        ring
+      · rw [← ha]
+        linear_combination hs
+      · ring
     have hq : ∀ A : ℂ, σ * A / Pr = σ / Pr * A := fun A => mul_div_right_comm _ _ _
     set q : ℂ := σ / Pr with hq'
     set W : ℂ := (σ + a) * k ^ 2 with hW
@@ -315,50 +330,9 @@ theorem exists_growing_amplitude_iff (hPr : 0 < Pr) (hk : k ≠ 0) :
     rw [exists_root_re_pos_iff, or_iff_right (by
       have := mul_pos ha0 (show 0 < 1 + Pr by linarith)
       linarith), hiff]
-  rcases eq_or_ne Ra 0 with hRa | hRa
-  swap
-  · rw [← hroot]
-    refine exists_congr fun σ => ?_
-    rw [exists_isModeAmplitude_iff hk hRa, ← ha, and_comm]
-  -- without buoyancy there is no growing mode
-  refine iff_of_false ?_ (by
-    rw [hRa]
-    exact not_lt.mpr (by positivity))
-  rintro ⟨σ, hσ, U, W, Θ, P, hne, h⟩
-  have hsa : σ + a ≠ 0 := fun h0 => by
-    have := congrArg Complex.re h0
-    rw [add_re, ofReal_re, zero_re] at this
-    linarith
-  have hsb : σ / Pr + a ≠ 0 := fun h0 => by
-    have := congrArg Complex.re h0
-    rw [add_re, ofReal_re, zero_re, div_ofReal_re] at this
-    linarith [div_pos hσ hPr]
-  have hkc : (k : ℂ) ≠ 0 := ofReal_ne_zero.mpr hk
-  have hac : (a : ℂ) = (k : ℂ) ^ 2 + (m : ℂ) ^ 2 := by
-    rw [ha]
-    push_cast
-    ring
-  have h1 := h.momentum_x
-  have h2 := h.momentum_z
-  have h3 := h.heat
-  have h4 := h.incompressible
-  rw [← ha] at h1 h2 h3
-  rw [hRa, ofReal_zero, zero_mul, add_zero] at h2
-  have hW : W = 0 := by
-    have h5 : (σ / Pr + a) * a * W = 0 := by
-      linear_combination (k : ℂ) ^ 2 * h2 - (m : ℂ) * k * h1 + (σ / Pr + a) * m * h4
-        + (σ / Pr + a) * W * hac
-    exact (mul_eq_zero.mp h5).resolve_left (mul_ne_zero hsb (ofReal_ne_zero.mpr ha0.ne'))
-  have hU : U = 0 := by
-    rw [hW, zero_mul, add_zero] at h4
-    exact (mul_eq_zero.mp h4).resolve_right hkc
-  have hP : P = 0 := by
-    rw [hU, mul_zero, zero_div, mul_zero, sub_zero] at h1
-    exact (mul_eq_zero.mp h1.symm).resolve_left hkc
-  have hΘ : Θ = 0 := by
-    have h5 : (σ + a) * Θ = 0 := by linear_combination h3 + hW
-    exact (mul_eq_zero.mp h5).resolve_left hsa
-  exact hne (by rw [hU, hW, hΘ, hP]; rfl)
+  rw [← hroot]
+  refine exists_congr fun σ => ?_
+  rw [exists_isModeAmplitude_iff hk, ← ha, and_comm]
 
 /-! ### The critical Rayleigh number -/
 
