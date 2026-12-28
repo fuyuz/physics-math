@@ -130,13 +130,13 @@ theorem rs_eq_zero_iff (hμ : M₁.μ = M₂.μ) : g.rs = 0 ↔ M₁.ε = M₂.�
     rw [← h] at hd₂
     exact (g.p₂_eq_of_sq g.p₁_pos (by linear_combination hd₂ - hd₁)).symm
 
-theorem normSq_reflectionRatio_of_re_eq_zero {a : ℝ} (ha : 0 < a) {b : ℂ} (hb : b.re = 0) :
+theorem normSq_reflectionRatio_of_re_eq_zero {a : ℝ} (ha : a ≠ 0) {b : ℂ} (hb : b.re = 0) :
     normSq (reflectionRatio a b) = 1 := by
   have hab : (a : ℂ) + b ≠ 0 := by
     intro h
     have := congrArg Complex.re h
     rw [add_re, ofReal_re, hb, add_zero, zero_re] at this
-    exact ha.ne' this
+    exact ha this
   have h := one_sub_normSq_reflectionRatio ha hab
   rw [hb, zero_div, zero_mul, sub_eq_zero] at h
   exact h.symm
@@ -164,10 +164,10 @@ theorem total_reflection (h : M₂.ε * M₂.μ * g.ω ^ 2 < g.q ^ 2) :
     rw [Complex.norm_def, hz, Real.sqrt_one]
   refine ⟨hp, hn _ ?_, hn _ ?_, fun A B => ?_⟩
   · rw [rs, ← ofReal_div]
-    exact normSq_reflectionRatio_of_re_eq_zero (div_pos g.p₁_pos M₁.μ_pos)
+    exact normSq_reflectionRatio_of_re_eq_zero (div_pos g.p₁_pos M₁.μ_pos).ne'
       (by rw [div_ofReal_re, hre, zero_div])
   · rw [rp, ← ofReal_div]
-    exact normSq_reflectionRatio_of_re_eq_zero (div_pos g.p₁_pos M₁.ε_pos)
+    exact normSq_reflectionRatio_of_re_eq_zero (div_pos g.p₁_pos M₁.ε_pos).ne'
       (by rw [div_ofReal_re, hre, zero_div])
   · rw [transmitted, normalFlux_polarizedWave, hre]
     simp
