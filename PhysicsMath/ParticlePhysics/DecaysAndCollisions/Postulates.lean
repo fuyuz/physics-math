@@ -34,9 +34,10 @@ used. The normalization `u† u = 2E` of the spinors (`SpinSums.lean`) belongs t
 - `IsCrossSection`: a collision of two particles without mass into two particles
 
 ## Not covered
-The derivation of the rule and of the amplitudes from quantum field theory; higher orders of the
-perturbation theory. That the rule has a solution for the amplitudes of this theory is shown by
-the theorems that compute the rates.
+The derivation of the rule and of the amplitudes from quantum field theory (for a level coupled to
+a continuum of states, `QuantumMechanics/DecayingStates/` derives the golden rule from the
+Schrödinger equation); higher orders of the perturbation theory. That the rule has a solution
+for the amplitudes of this theory is shown by the theorems that compute the rates.
 
 ## References
 - E. Fermi, *Versuch einer Theorie der β-Strahlen. I*, Z. Phys. **88**, 161 (1934)

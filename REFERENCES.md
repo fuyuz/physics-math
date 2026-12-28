@@ -315,6 +315,9 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | H. Georgi, S. L. Glashow, *Unity of all elementary-particle forces*, [Phys. Rev. Lett. 32, 438 (1974)](https://doi.org/10.1103/PhysRevLett.32.438) | The group SU(5) | bibliographic data only |
 | H. Georgi, H. R. Quinn, S. Weinberg, *Hierarchy of interactions in unified gauge theories*, [Phys. Rev. Lett. 33, 451 (1974)](https://doi.org/10.1103/PhysRevLett.33.451) | `sin² θ_W = 3/8`, test of unification | bibliographic data only |
 | S. Dimopoulos, S. Raby, F. Wilczek, *Supersymmetry and the scale of unification*, [Phys. Rev. D 24, 1681 (1981)](https://doi.org/10.1103/PhysRevD.24.1681) | Coefficients of the supersymmetric extension, quoted only | bibliographic data only |
+| E. Fermi, *Versuch einer Theorie der β-Strahlen. I*, [Z. Phys. 88, 161 (1934)](https://doi.org/10.1007/BF01351864) | The coupling of four fermions and the rule for the rate: `ParticlePhysics/DecaysAndCollisions/` | bibliographic data only |
+| R. P. Feynman, M. Gell-Mann, *Theory of the Fermi interaction*, [Phys. Rev. 109, 193 (1958)](https://doi.org/10.1103/PhysRev.109.193) | The `V − A` coupling | bibliographic data only |
+| L. Michel, *Interaction between four half-spin particles and the decay of the μ-meson*, [Proc. Phys. Soc. A 63, 514 (1950)](https://doi.org/10.1088/0370-1298/63/5/311) | The spectrum of the electron | bibliographic data only |
 
 ### Quantum field theory
 

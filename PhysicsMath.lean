@@ -417,6 +417,7 @@ public import PhysicsMath.Mathematics.CubicMean
 public import PhysicsMath.Mathematics.CurrentInequalities
 public import PhysicsMath.Mathematics.CurrentMaps
 public import PhysicsMath.Mathematics.CurveDerivatives
+public import PhysicsMath.Mathematics.DalitzTriangle
 public import PhysicsMath.Mathematics.DampedIntegralEquation
 public import PhysicsMath.Mathematics.DampedIntegralLimit
 public import PhysicsMath.Mathematics.DampedSquareSeries
@@ -588,6 +589,7 @@ public import PhysicsMath.Mathematics.QuadraticGrowth
 public import PhysicsMath.Mathematics.QuadraticMeasures
 public import PhysicsMath.Mathematics.QuadraticRoots
 public import PhysicsMath.Mathematics.QuasiPeriodicEntire
+public import PhysicsMath.Mathematics.RadialBallIntegrals
 public import PhysicsMath.Mathematics.RadialDerivative
 public import PhysicsMath.Mathematics.RadialFunctions
 public import PhysicsMath.Mathematics.RadialLaplacian
@@ -657,6 +659,7 @@ public import PhysicsMath.Mathematics.TanhIntegral
 public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.Mathematics.TensorMatrix
 public import PhysicsMath.Mathematics.TensorPowerOperators
+public import PhysicsMath.Mathematics.ThreeMomentumPhaseSpace
 public import PhysicsMath.Mathematics.TimeAverage
 public import PhysicsMath.Mathematics.TimeSpaceSplit
 public import PhysicsMath.Mathematics.TorusWeights
@@ -710,6 +713,18 @@ public import PhysicsMath.ParticlePhysics.Anomalies.Representation
 public import PhysicsMath.ParticlePhysics.Anomalies.Solution
 public import PhysicsMath.ParticlePhysics.Anomalies.Symmetrized
 public import PhysicsMath.ParticlePhysics.Anomalies.Yukawa
+public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.ColourRatio
+public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.Examples.MeasuredNumbers
+public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.Kinematics
+public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.MuonDecay
+public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.MuonElectronMass
+public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.MuonLifetime
+public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.MuonPairs
+public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.PionDecay
+public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.Postulates
+public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.SpinSums
+public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.Traces
+public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.VMinusA
 public import PhysicsMath.ParticlePhysics.DiracEquation.Algebra
 public import PhysicsMath.ParticlePhysics.DiracEquation.ChargeConjugation
 public import PhysicsMath.ParticlePhysics.DiracEquation.Chirality
