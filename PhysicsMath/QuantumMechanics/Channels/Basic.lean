@@ -141,11 +141,14 @@ theorem ext_densityOperator {M : Type*} [AddCommMonoid M] [Module ℂ M] {L L' :
 
 /-! ### Product states -/
 
+omit [CompleteSpace H] [CompleteSpace E] in
 /-- The product state `ρ ⊗ σ`: two independently prepared systems. -/
 noncomputable def _root_.PhysicsMath.QuantumMechanics.MixedStates.DensityOperator.tmul
     (ρ : DensityOperator H) (σ : DensityOperator E) : DensityOperator (H ⊗[ℂ] E) where
   op := TensorProduct.mapL ρ.op σ.op
   isPositive := by
+    have := FiniteDimensional.completeSpace ℂ H
+    have := FiniteDimensional.completeSpace ℂ E
     obtain ⟨m, u, hu⟩ := ContinuousLinearMap.isPositive_iff_eq_sum_rankOne.mp ρ.isPositive
     obtain ⟨n, v, hv⟩ := ContinuousLinearMap.isPositive_iff_eq_sum_rankOne.mp σ.isPositive
     have h : TensorProduct.mapL ρ.op σ.op

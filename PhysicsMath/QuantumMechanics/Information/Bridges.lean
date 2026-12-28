@@ -7,8 +7,8 @@ public import PhysicsMath.QuantumMechanics.Entropy.StrongSubadditivity
 /-!
 # The theories of channels and of entropy describe the same objects
 
-`Channels` and `Entropy` were developed separately and define a few notions twice. This file proves
-that the definitions agree, so that theorems of one theory can be applied in the other.
+`Channels` and `Entropy` name a few notions differently. This file states that the definitions agree,
+so that theorems of one theory can be applied in the other.
 
 No physical assumption is made here.
 
@@ -41,15 +41,13 @@ omit [CompleteSpace H] [CompleteSpace E] in
 /-- The two definitions of the product state `ρ ⊗ σ` agree. -/
 theorem tmul_eq_tprod (ρ : DensityOperator H) (σ : DensityOperator E) :
     ρ.tmul σ = tprod ρ σ :=
-  DensityOperator.ext (tprod_op ρ σ).symm
+  (rfl)
 
 /-- The two definitions of the unitary evolution `U ρ U†` agree. Here `U` is a unitary operator, and
 `Unitary.linearIsometryEquiv U` is the same map as a linear isometry. -/
 theorem conjUnitary_eq_unitaryTransform (ρ : DensityOperator H) (U : unitary (Op H)) :
-    ρ.conjUnitary U = unitaryTransform (Unitary.linearIsometryEquiv U) ρ := by
-  refine DensityOperator.ext (ContinuousLinearMap.ext fun v => ?_)
-  rw [unitaryTransform_apply]
-  rfl
+    ρ.conjUnitary U = unitaryTransform (Unitary.linearIsometryEquiv U) ρ :=
+  (rfl)
 
 omit [FiniteDimensional ℂ H] in
 /-- The channel `dephasing M` and the state `ignoreOutcome M ρ` of a projective measurement whose

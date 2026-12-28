@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.QuantumMechanics.Channels.Kraus
+public import PhysicsMath.QuantumMechanics.Entropy.Basic
 
 /-!
 # Unitary dilation: a channel is a unitary evolution of a larger system
@@ -280,13 +281,8 @@ theorem isChannel_iff_unitary (Φ : SuperOp H H) :
 
 /-- The density operator `U ρ U†` after the unitary evolution `U`. -/
 noncomputable def _root_.PhysicsMath.QuantumMechanics.MixedStates.DensityOperator.conjUnitary
-    (ρ : DensityOperator H) (U : unitary (Op H)) : DensityOperator H where
-  op := (U : Op H) * ρ.op * star (U : Op H)
-  isPositive := by
-    rw [ContinuousLinearMap.star_eq_adjoint]
-    exact ρ.isPositive.conj_adjoint (U : Op H)
-  tr_op := by
-    rw [tr_mul_comm, ← mul_assoc, Unitary.coe_star_mul_self, one_mul, ρ.tr_op]
+    (ρ : DensityOperator H) (U : unitary (Op H)) : DensityOperator H :=
+  Entropy.unitaryTransform (Unitary.linearIsometryEquiv U) ρ
 
 /-- **Every physical operation on a system is a unitary evolution of the system and a fresh
 environment**, `ρ ↦ Tr_E (U (ρ ⊗ |e⟩⟨e|) U†)`, and every such process is a physical operation. -/

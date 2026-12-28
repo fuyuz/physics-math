@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.QuantumMechanics.Channels.Basic
 public import PhysicsMath.QuantumMechanics.Entropy.Measurement
 public import PhysicsMath.QuantumMechanics.MixedStates.PartialTrace
 public import PhysicsMath.StatisticalMechanics.Canonical.Composite
@@ -54,27 +55,23 @@ noncomputable def productEigenbasis (ρ₁ : DensityOperator H₁) (ρ₂ : Dens
     OrthonormalBasis (Fin (Module.finrank ℂ H₁) × Fin (Module.finrank ℂ H₂)) ℂ (H₁ ⊗[ℂ] H₂) :=
   ρ₁.eigenvectorBasis.tensorProduct ρ₂.eigenvectorBasis
 
-/-- The product state `ρ₁ ⊗ ρ₂`. -/
+/-- The product state `ρ₁ ⊗ ρ₂`. It is `DensityOperator.tmul` of `Channels`. -/
 noncomputable def tprod (ρ₁ : DensityOperator H₁) (ρ₂ : DensityOperator H₂) :
     DensityOperator (H₁ ⊗[ℂ] H₂) :=
-  diagonal (productEigenbasis ρ₁ ρ₂) (productDistribution ρ₁.eigenvalues ρ₂.eigenvalues)
-    (isDistribution_productDistribution (isDistribution_eigenvalues ρ₁)
-      (isDistribution_eigenvalues ρ₂))
+  ρ₁.tmul ρ₂
 
 variable (ρ₁ : DensityOperator H₁) (ρ₂ : DensityOperator H₂)
+
+omit [CompleteSpace H₁] [CompleteSpace H₂] in
+/-- The operator of the product state is `ρ₁ ⊗ ρ₂`. -/
+theorem tprod_op : (tprod ρ₁ ρ₂).op = TensorProduct.mapL ρ₁.op ρ₂.op := (rfl)
 
 omit [CompleteSpace H₁] [CompleteSpace H₂] in
 /-- `eᵢ ⊗ fⱼ` is an eigenvector of `ρ₁ ⊗ ρ₂` with eigenvalue `λᵢ μⱼ`. -/
 theorem tprod_apply (k : Fin (Module.finrank ℂ H₁) × Fin (Module.finrank ℂ H₂)) :
     (tprod ρ₁ ρ₂).op (productEigenbasis ρ₁ ρ₂ k)
-      = ((ρ₁.eigenvalues k.1 * ρ₂.eigenvalues k.2 : ℝ) : ℂ) • productEigenbasis ρ₁ ρ₂ k :=
-  diagonal_apply _ _ _ _
-
-omit [CompleteSpace H₁] [CompleteSpace H₂] in
-/-- The operator of the product state is `ρ₁ ⊗ ρ₂`. -/
-theorem tprod_op : (tprod ρ₁ ρ₂).op = TensorProduct.mapL ρ₁.op ρ₂.op := by
-  refine op_eq_of_apply (productEigenbasis ρ₁ ρ₂) fun k => ?_
-  rw [tprod_apply, productEigenbasis, OrthonormalBasis.tensorProduct_apply',
+      = ((ρ₁.eigenvalues k.1 * ρ₂.eigenvalues k.2 : ℝ) : ℂ) • productEigenbasis ρ₁ ρ₂ k := by
+  rw [tprod_op, productEigenbasis, OrthonormalBasis.tensorProduct_apply',
     TensorProduct.mapL_tmul, ρ₁.op_apply_eigenvectorBasis, ρ₂.op_apply_eigenvectorBasis,
     TensorProduct.tmul_smul, ← TensorProduct.smul_tmul', smul_smul, ← Complex.ofReal_mul,
     mul_comm]
@@ -83,7 +80,8 @@ omit [CompleteSpace H₁] [CompleteSpace H₂] in
 /-- The entropies of independent systems add: `S(ρ₁ ⊗ ρ₂) = S(ρ₁) + S(ρ₂)`. -/
 theorem vonNeumannEntropy_tprod :
     vonNeumannEntropy (tprod ρ₁ ρ₂) = vonNeumannEntropy ρ₁ + vonNeumannEntropy ρ₂ := by
-  rw [tprod, vonNeumannEntropy_diagonal]
+  rw [vonNeumannEntropy_of_apply (tprod ρ₁ ρ₂) (productEigenbasis ρ₁ ρ₂)
+    (productDistribution ρ₁.eigenvalues ρ₂.eigenvalues) (tprod_apply ρ₁ ρ₂)]
   exact entropy_productDistribution (isDistribution_eigenvalues ρ₁)
     (isDistribution_eigenvalues ρ₂)
 

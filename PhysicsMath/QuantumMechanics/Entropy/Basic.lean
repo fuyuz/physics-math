@@ -318,28 +318,40 @@ variable [CompleteSpace K]
 
 /-- The density operator `U ρ U†` for a unitary `U`, possibly onto another space. Unitary time
 evolution has this form. -/
-noncomputable def unitaryTransform (U : H ≃ₗᵢ[ℂ] K) (ρ : DensityOperator H) : DensityOperator K :=
-  diagonal (ρ.eigenvectorBasis.map U) ρ.eigenvalues (isDistribution_eigenvalues ρ)
+noncomputable def unitaryTransform (U : H ≃ₗᵢ[ℂ] K) (ρ : DensityOperator H) :
+    DensityOperator K where
+  op := (U.toContinuousLinearEquiv : H →L[ℂ] K) ∘L ρ.op
+    ∘L (U.symm.toContinuousLinearEquiv : K →L[ℂ] H)
+  isPositive := by
+    have := FiniteDimensional.completeSpace ℂ H
+    have := FiniteDimensional.completeSpace ℂ K
+    have h := ρ.isPositive.conj_adjoint (U.toContinuousLinearEquiv : H →L[ℂ] K)
+    rwa [LinearIsometryEquiv.adjoint_eq_symm] at h
+  tr_op := by
+    rw [← ρ.tr_op]
+    exact LinearMap.trace_conj' (ρ.op : H →ₗ[ℂ] H) U.toLinearEquiv
 
 omit [CompleteSpace H] [CompleteSpace K] in
 /-- `(U ρ U†) v = U (ρ (U† v))`. -/
 theorem unitaryTransform_apply (U : H ≃ₗᵢ[ℂ] K) (ρ : DensityOperator H) (v : K) :
-    (unitaryTransform U ρ).op v = U (ρ.op (U.symm v)) := by
-  have h : ((unitaryTransform U ρ).op : K →ₗ[ℂ] K)
-      = (U.toLinearEquiv : H →ₗ[ℂ] K) ∘ₗ (ρ.op : H →ₗ[ℂ] H)
-        ∘ₗ (U.symm.toLinearEquiv : K →ₗ[ℂ] H) := by
-    refine (ρ.eigenvectorBasis.map U).toBasis.ext fun i => ?_
-    have h1 := diagonal_apply (ρ.eigenvectorBasis.map U) ρ.eigenvalues
-      (isDistribution_eigenvalues ρ) i
-    simp only [OrthonormalBasis.map_apply] at h1
-    simp [unitaryTransform, h1, ρ.op_apply_eigenvectorBasis, -Complex.coe_smul]
-  exact congrArg (fun T : K →ₗ[ℂ] K => T v) h
+    (unitaryTransform U ρ).op v = U (ρ.op (U.symm v)) :=
+  (rfl)
+
+omit [CompleteSpace H] [CompleteSpace K] in
+/-- `U` maps the eigenvectors of `ρ` to eigenvectors of `U ρ U†` with the same eigenvalues. -/
+theorem unitaryTransform_apply_eigenvectorBasis (U : H ≃ₗᵢ[ℂ] K) (ρ : DensityOperator H)
+    (i : Fin (Module.finrank ℂ H)) :
+    (unitaryTransform U ρ).op (ρ.eigenvectorBasis.map U i)
+      = (ρ.eigenvalues i : ℂ) • ρ.eigenvectorBasis.map U i := by
+  rw [OrthonormalBasis.map_apply, unitaryTransform_apply, U.symm_apply_apply,
+    ρ.op_apply_eigenvectorBasis, map_smul]
 
 omit [CompleteSpace H] in
 /-- **The entropy is invariant under unitary transformations.** -/
 theorem vonNeumannEntropy_unitaryTransform (U : H ≃ₗᵢ[ℂ] K) (ρ : DensityOperator H) :
     vonNeumannEntropy (unitaryTransform U ρ) = vonNeumannEntropy ρ :=
-  vonNeumannEntropy_diagonal _ _ _
+  vonNeumannEntropy_of_apply _ (ρ.eigenvectorBasis.map U) ρ.eigenvalues
+    (unitaryTransform_apply_eigenvectorBasis U ρ)
 
 omit [CompleteSpace H] [CompleteSpace K] in
 /-- A unitary transformation maps the pure state `ψ` to the pure state `U ψ`. -/
