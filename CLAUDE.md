@@ -19,6 +19,15 @@ Follow `PhysicsMath/ClassicalMechanics/Newtonian/Energy.lean`: `module`, then `p
 
 Import the Mathlib files you use directly. "The environment does not contain `HasFDerivAtFilter.foo`" for a call like `h.foo` with `h : HasDerivAt ..` usually means that the file defining `HasDerivAt.foo` is not imported.
 
+## Proofs
+
+- Do not close a goal by unfolding arithmetic: no `rfl`, `exact`, `change` or `show` between terms in `ℝ`, `ℝ≥0`, `ℝ≥0∞` or `ℂ` that look different. Use `push_cast`, `ring` or named lemmas. Such steps can pass the build quickly and still be very expensive for the independent kernel check.
+- Before you report, go through your theorems once more: remove hypotheses that are unused or follow from the others, look for shorter proofs, and move lemmas without physical content to `Mathematics/`.
+
+## Refactoring
+
+After about every three merged topics, one pass goes over a part of the library, rotating through the fields: superfluous hypotheses, postulates that follow from others, shared mathematics and duplicates, shorter proofs. It never weakens a statement, and it does not change a postulate without review.
+
 ## Working in a worktree
 
 `.lake` is not tracked, so a new worktree has no Mathlib build. Clone it from the main checkout instead of downloading it again. Use `/bin/cp`, because a GNU `cp` on the `PATH` does not support `-c` (copy-on-write):

@@ -50,6 +50,8 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | H. Spohn, *The Lorentz process converges to a random flight process*, [Commun. Math. Phys. 60, 277 (1978)](https://doi.org/10.1007/BF01612893) | The same | bibliographic data only |
 | C. Boldrighini, L. A. Bunimovich, Y. G. Sinai, *On the Boltzmann equation for the Lorentz gas*, [J. Stat. Phys. 32, 477 (1983)](https://doi.org/10.1007/BF01008951) | The same for almost every configuration of the scatterers | bibliographic data only |
 | J. Marklof, A. Strömbergsson, *The Boltzmann–Grad limit of the periodic Lorentz gas*, [Ann. of Math. 174, 225 (2011)](https://doi.org/10.4007/annals.2011.174.1.7) | For periodically placed scatterers the limit is not the linear Boltzmann equation | bibliographic data only |
+| R. K. Alexander, *Time evolution for infinitely many hard spheres*, [Commun. Math. Phys. 49, 217 (1976)](https://doi.org/10.1007/BF01608728) | Theorem proved in `StatisticalMechanics/HardSpheres/`, for finitely many spheres: the motion exists for almost all initial states | bibliographic data only |
+| D. Burago, S. Ferleger, A. Kononenko, *Uniform estimates on the number of collisions in semi-dispersing billiards*, [Ann. of Math. 147, 695 (1998)](https://doi.org/10.2307/120962) | Bounds for the number of collisions, not formalized | bibliographic data only |
 | I. Gallagher, L. Saint-Raymond, B. Texier, *From Newton to Boltzmann: hard spheres and short-range potentials*, [arXiv:1208.5753](https://arxiv.org/abs/1208.5753) | Lanford's theorem: the Boltzmann equation for short times | summary |
 | Y. Deng, Z. Hani, X. Ma, *Long time derivation of the Boltzmann equation from hard sphere dynamics*, [arXiv:2408.07818](https://arxiv.org/abs/2408.07818) | The same for as long as the Boltzmann equation has a regular solution. According to its acknowledgements, refereed and accepted in October 2025, and Theorem 1 formalized in Lean 4 | in part (version 4), 28 Dec 2026 |
 | Lean 4 formalization of Theorem 1 of that paper, [sairmath/boltzmann-derivation](https://github.com/sairmath/boltzmann-derivation) | Status only. Its description claims no `sorry` and only the standard axioms; not built or read by us, and none of its code is used here | description only |
@@ -58,6 +60,29 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | S. Gao, *Comment on "Hilbert's Sixth Problem: Derivation of Fluid Equations via Boltzmann's Kinetic Theory" by Deng, Hani, and Ma*, [arXiv:2504.06297](https://arxiv.org/abs/2504.06297) | Objection: the dilute limit does not describe dense fluids | summary |
 | W. E, P. Ming, *Cauchy–Born rule and the stability of crystalline solids: dynamic problems*, [Acta Math. Appl. Sin. 23 (2007)](https://doi.org/10.1007/s10255-007-0393) | Nonlinear elastic waves from the dynamics of a lattice | summary |
 | J. Braun, *Connecting atomistic and continuous models of elastodynamics*, [arXiv:1606.01723](https://arxiv.org/abs/1606.01723) | The same with boundary values and for long times | summary |
+
+### Information thermodynamics
+
+| Source | Used for | Read |
+|---|---|---|
+| T. Sagawa, M. Ueda, *Second law of thermodynamics with discrete quantum feedback control*, [Phys. Rev. Lett. 100, 080403 (2008)](https://doi.org/10.1103/PhysRevLett.100.080403) | Goal: the second law with quantum feedback | bibliographic data only |
+| T. Sagawa, M. Ueda, *Minimal energy cost for thermodynamic information processing: measurement and information erasure*, [Phys. Rev. Lett. 102, 250602 (2009)](https://doi.org/10.1103/PhysRevLett.102.250602) | Goal: bounds for measurement and erasure | bibliographic data only |
+| J. M. R. Parrondo, J. M. Horowitz, T. Sagawa, *Thermodynamics of information*, [Nature Phys. 11, 131 (2015)](https://doi.org/10.1038/nphys3230) | The same with the nonequilibrium free energy | bibliographic data only |
+| S. Ito, T. Sagawa, *Information thermodynamics on causal networks*, [Phys. Rev. Lett. 111, 180603 (2013)](https://doi.org/10.1103/PhysRevLett.111.180603) | Goal: information flow between systems | bibliographic data only |
+| A. C. Barato, U. Seifert, *Thermodynamic uncertainty relation for biomolecular processes*, [Phys. Rev. Lett. 114, 158101 (2015)](https://doi.org/10.1103/PhysRevLett.114.158101) | Goal: thermodynamic uncertainty relation | bibliographic data only |
+| T. R. Gingrich, J. M. Horowitz, N. Perunov, J. L. England, *Dissipation bounds all steady-state current fluctuations*, [Phys. Rev. Lett. 116, 120601 (2016)](https://doi.org/10.1103/PhysRevLett.116.120601) | The same in general | bibliographic data only |
+| N. Shiraishi, K. Funo, K. Saito, *Speed limit for classical stochastic processes*, [Phys. Rev. Lett. 121, 070601 (2018)](https://doi.org/10.1103/PhysRevLett.121.070601) | Goal: speed limit | bibliographic data only |
+
+### Superconductivity and Onsager's work
+
+| Source | Used for | Read |
+|---|---|---|
+| J. Bardeen, L. N. Cooper, J. R. Schrieffer, *Theory of superconductivity*, [Phys. Rev. 108, 1175 (1957)](https://doi.org/10.1103/PhysRev.108.1175) | Later goal: gap equation, critical temperature | bibliographic data only |
+| R. L. Frank, C. Hainzl, R. Seiringer, J. P. Solovej, *Microscopic derivation of Ginzburg–Landau theory*, [J. Amer. Math. Soc. 25, 667 (2012)](https://doi.org/10.1090/S0894-0347-2012-00735-8) | Ginzburg–Landau theory as a limit of BCS theory | bibliographic data only |
+| C. N. Yang, *Concept of off-diagonal long-range order and the quantum phases of liquid He and of superconductors*, [Rev. Mod. Phys. 34, 694 (1962)](https://doi.org/10.1103/RevModPhys.34.694) | Later goal | bibliographic data only |
+| C. N. Yang, *η pairing and off-diagonal long-range order in a Hubbard model*, [Phys. Rev. Lett. 63, 2144 (1989)](https://doi.org/10.1103/PhysRevLett.63.2144) | Later goal: exact eigenstates | bibliographic data only |
+| L. Onsager, S. Machlup, *Fluctuations and irreversible processes*, [Phys. Rev. 91, 1505 (1953)](https://doi.org/10.1103/PhysRev.91.1505) | Later goal: probability of paths | bibliographic data only |
+| L. Onsager, *Crystal statistics. I. A two-dimensional model with an order-disorder transition*, [Phys. Rev. 65, 117 (1944)](https://doi.org/10.1103/PhysRev.65.117) | Later goal: exact solution of the Ising model | bibliographic data only |
 
 ### Problems beyond the present reach
 
