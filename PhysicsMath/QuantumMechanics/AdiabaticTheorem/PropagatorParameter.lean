@@ -21,7 +21,7 @@ The von Neumann equation with a time-dependent Hamiltonian,
 
 ## Main results
 - `norm_propagator_sub_le`: `‖U₁(t) - U₂(t)‖ ≤ δ t / ħ` if `‖H₁ - H₂‖ ≤ δ` on `[0, t]`
-- `continuous_propagator_param`: `(x, t) ↦ U_x(t)` is continuous for `t ≥ 0`
+- `continuousOn_propagator_param`: `(x, t) ↦ U_x(t)` is continuous for `t ≥ 0`
 - `hasDerivAt_propagator_param`: the derivative with respect to the parameter
 
 ## References
