@@ -149,10 +149,7 @@ theorem z2Invariant_eq_fuKane (hP : IsKramersFamily W P) (hI : IsInversionSymmet
     rw [e, hVv x y hy, (hframe x y hy).isometry]
   have hvc : Continuous v := (hV.continuous.matrix_conjTranspose.matrix_mul
     continuous_const).matrix_mul (hV.continuous.matrix_map continuous_conj)
-  have hPfc : Continuous fun k => pfaffian (v k) := by
-    unfold pfaffian
-    exact continuous_const.mul (continuous_finsetSum _ fun σ _ => continuous_const.mul
-      (continuous_finsetProd _ fun i _ => hvc.matrix_elem _ _))
+  have hPfc : Continuous fun k => pfaffian (v k) := hvc.matrix_pfaffian
   -- the matrix `V(-k)† Π V(k)`, continuous on the whole strip
   set F : ℝ × ℝ → Matrix (Fin r × Fin 2) (Fin r × Fin 2) ℂ :=
     fun k => (V (-k))ᴴ * Par * V k with hF

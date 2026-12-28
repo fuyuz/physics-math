@@ -31,6 +31,14 @@ namespace PhysicsMath.Mathematics
 
 variable {r : ℕ}
 
+/-- The Pfaffian of a matrix that depends continuously on a parameter is continuous. -/
+theorem _root_.Continuous.matrix_pfaffian {X : Type*} [TopologicalSpace X]
+    {A : X → Matrix (Fin r × Fin 2) (Fin r × Fin 2) ℂ} (hA : Continuous A) :
+    Continuous fun x => pfaffian (A x) := by
+  unfold pfaffian
+  exact continuous_const.mul (continuous_finsetSum _ fun σ _ => continuous_const.mul
+    (continuous_finsetProd _ fun i _ => hA.matrix_elem _ _))
+
 /-- A loop of unitary matrices with `w(-x) = -w(x)ᵀ`. -/
 structure IsSewing (w : ℝ → Matrix (Fin r × Fin 2) (Fin r × Fin 2) ℂ) : Prop where
   /-- The loop is continuous. -/
