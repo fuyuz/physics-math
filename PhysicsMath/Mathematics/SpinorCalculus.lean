@@ -154,8 +154,9 @@ theorem trace_eq_zero_of_anticomm [DecidableEq m] {U M : Matrix m m ℂ} {c : �
   exact (mul_eq_zero.1 h3).resolve_left hc
 
 /-- The trace of an idempotent matrix is the dimension of its range. -/
-theorem trace_eq_finrank_range_of_mul_self [DecidableEq m] {P : Matrix m m ℂ} (hP : P * P = P) :
+theorem trace_eq_finrank_range_of_mul_self {P : Matrix m m ℂ} (hP : P * P = P) :
     P.trace = Module.finrank ℂ (LinearMap.range P.mulVecLin) := by
+  classical
   have h : LinearMap.IsProj (LinearMap.range P.mulVecLin) P.mulVecLin := by
     refine ⟨fun v => LinearMap.mem_range_self _ v, ?_⟩
     rintro _ ⟨v, rfl⟩

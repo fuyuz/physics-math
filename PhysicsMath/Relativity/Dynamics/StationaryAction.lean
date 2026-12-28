@@ -37,8 +37,8 @@ namespace PhysicsMath.Relativity.Dynamics
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 variable {m c : ℝ} {hm : 0 < m} {hc : 0 < c} {x : ℝ → E}
 
-/-- **The free relativistic particle moves with constant velocity**: a path is stationary if and only
-if it is `C²`, stays below the speed of light and has the same velocity at all times. -/
+/-- **The free relativistic particle moves with constant velocity**: a path is stationary if and
+only if it is `C²`, stays below the speed of light and has the same velocity at all times. -/
 theorem isStationary_freeParticle_iff :
     IsStationary (freeParticle m c hm hc) x ↔
       ContDiff ℝ 2 x ∧ (∀ t, ‖deriv x t‖ < c) ∧ ∀ s t, deriv x s = deriv x t := by

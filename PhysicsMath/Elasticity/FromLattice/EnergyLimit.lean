@@ -58,8 +58,8 @@ theorem strainEnergyDensity_eq {f : (Fin d → ℝ) → Fin d → ℝ} (hf : Con
     intro b
     rw [fderiv_fun_sum fun i _ => (hfi i).const_mul (S.bond b i), _root_.sum_apply]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [fderiv_const_mul (hfi i), _root_.smul_apply, smul_eq_mul, fderiv_apply_eq_sum,
-      Finset.mul_sum]
+    rw [fderiv_const_mul (hfi i), _root_.smul_apply, fderiv_apply_eq_sum]
+    simp only [smul_eq_mul, Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ => by ring
   have sq : ∀ b, S.coefficient b
         * fderiv ℝ (fun z => ∑ j, S.bond b j * f z j) y (S.bond b) ^ 2

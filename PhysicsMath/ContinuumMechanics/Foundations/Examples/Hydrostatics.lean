@@ -67,7 +67,7 @@ theorem isMassConserved : IsMassConserved (density ρ₀) velocity :=
   (isMassConserved_iff (contDiff_density ρ₀) contDiff_velocity).2
     ⟨contDiff_density ρ₀, contDiff_velocity, fun x => by
       have hρ : density ρ₀ = fun _ => ρ₀ := rfl
-      simp [hρ, velocity, divergence]⟩
+      simp [hρ, velocity, spatialDiv]⟩
 
 theorem isMomentumBalanced :
     IsMomentumBalanced (density ρ₀) velocity (stress ρ₀ g p₀) (bodyForce g) := by
@@ -77,7 +77,8 @@ theorem isMomentumBalanced :
   have h3 : (3 : Fin 4) = Fin.succ (2 : Fin 3) := rfl
   simp only [materialDeriv, tensorDivergence, partialDeriv_stress, h3]
   fin_cases i <;>
-    simp [density, velocity, bodyForce, Fin.sum_univ_three, Pi.single_apply, Fin.ext_iff, Matrix.one_apply]
+    simp [density, velocity, bodyForce, Fin.sum_univ_three, Pi.single_apply, Fin.ext_iff,
+      Matrix.one_apply]
 
 theorem isAngularMomentumBalanced :
     IsAngularMomentumBalanced (density ρ₀) velocity (stress ρ₀ g p₀) (bodyForce g) :=

@@ -34,7 +34,7 @@ variable {T r : ScalarField} {b : VectorField} {σ : TensorField} {ρ₀ c k : �
 
 /-- The divergence of the heat flux `-k ∇T` with a constant `k` is `-k ΔT`. -/
 theorem divergence_const_heatFlux (k : ℝ) (hT : ContDiff ℝ 2 T) (x : Event) :
-    divergence (fun y => -(k • spatialGradient T y)) x = -(k * laplacian T x) := by
+    spatialDiv (fun y => -(k • spatialGradient T y)) x = -(k * spatialLaplacian T x) := by
   have h : ∀ j : Fin 3, partialDeriv j.succ (fun y => (-(k • spatialGradient T y)) j) x
       = -(k * partialDeriv j.succ (partialDeriv j.succ T) x) := by
     intro j
@@ -43,7 +43,7 @@ theorem divergence_const_heatFlux (k : ℝ) (hT : ContDiff ℝ 2 T) (x : Event) 
     change partialDeriv j.succ (fun y => -(k * partialDeriv j.succ T y)) x = _
     rw [partialDeriv_neg (f := fun y => k * partialDeriv j.succ T y),
       partialDeriv_const_mul k hd]
-  simp only [divergence, h, laplacian, Finset.sum_neg_distrib, Finset.mul_sum]
+  simp only [spatialDiv, h, spatialLaplacian, Finset.sum_neg_distrib, Finset.mul_sum]
 
 theorem contDiff_const_heatFlux (k : ℝ) (hT : ContDiff ℝ 2 T) :
     ContDiff ℝ 1 fun y => -(k • spatialGradient T y) := by
@@ -55,7 +55,7 @@ theorem contDiff_const_heatFlux (k : ℝ) (hT : ContDiff ℝ 2 T) :
 `k`, the balance of energy in every box is `ρ₀ c ∂_t T = k ΔT + ρ₀ r`. -/
 theorem isEnergyBalanced_at_rest_iff (hT : ContDiff ℝ 2 T) (hr : Continuous r) :
     IsEnergyBalanced (fun _ => ρ₀) (fun x => c * T x) 0 σ (fun x => -(k • spatialGradient T x)) b r
-      ↔ ∀ x, ρ₀ * c * partialDeriv 0 T x = k * laplacian T x + ρ₀ * r x := by
+      ↔ ∀ x, ρ₀ * c * partialDeriv 0 T x = k * spatialLaplacian T x + ρ₀ * r x := by
   have hT1 : ContDiff ℝ 1 T := hT.of_le one_le_two
   have h : IsEnergyBalanced (fun _ => ρ₀) (fun x => c * T x) 0 σ
         (fun x => -(k • spatialGradient T x)) b r
@@ -72,9 +72,9 @@ theorem isEnergyBalanced_at_rest_iff (hT : ContDiff ℝ 2 T) (hr : Continuous r)
 /-- For a solution of the heat equation without supply, at an event where `T > 0`:
 `∂_t (ρ₀ c log T) + ∂_j (q_j / T) = k |∇T|² / T²` with `q = -k ∇T`. -/
 theorem entropy_rate_at_rest (hT : ContDiff ℝ 2 T) (x : Event) (hT0 : 0 < T x)
-    (heat : ρ₀ * c * partialDeriv 0 T x = k * laplacian T x) :
+    (heat : ρ₀ * c * partialDeriv 0 T x = k * spatialLaplacian T x) :
     partialDeriv 0 (fun y => ρ₀ * (c * Real.log (T y))) x
-        + divergence (fun y j => (-(k • spatialGradient T y)) j / T y) x
+        + spatialDiv (fun y j => (-(k • spatialGradient T y)) j / T y) x
       = k * (∑ j, spatialGradient T x j ^ 2) / T x ^ 2 := by
   have hT1 : ContDiff ℝ 1 T := hT.of_le one_le_two
   have ht : partialDeriv 0 (fun y => ρ₀ * (c * Real.log (T y))) x

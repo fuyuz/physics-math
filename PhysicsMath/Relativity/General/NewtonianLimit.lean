@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.MaximumPrinciple
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -358,10 +359,6 @@ theorem hasDerivAt_coordinateAcceleration (hc : c ≠ 0) (hy : Fin.tail y ∈ W)
 
 /-! ### Einstein's equation -/
 
-/-- The Laplacian `ΔΦ = ∑_i ∂_i ∂_i Φ` in space. -/
-noncomputable def spatialLaplacian (Φ : (Fin 3 → ℝ) → ℝ) (z : Fin 3 → ℝ) : ℝ :=
-  ∑ i, partialDeriv i (partialDeriv i Φ) z
-
 /-- The static potential as a perturbation `h_ab = (2 Φ/c²) δ_ab` of the Minkowski metric. -/
 private noncomputable def staticPerturbation (hW : IsOpen W) (hΦ : ContDiffOn ℝ ∞ Φ W)
     (c : ℝ) : FlatPerturbation 4 where
@@ -419,7 +416,7 @@ private theorem secondDeriv_staticPerturbation (hW : IsOpen W) (hΦ : ContDiffOn
 private theorem linRicci_staticPerturbation (hW : IsOpen W) (hΦ : ContDiffOn ℝ ∞ Φ W)
     (hy : Fin.tail y ∈ W) :
     linRicci (Matrix.diagonal metricSign) (secondDeriv (staticPerturbation hW hΦ c).toFun y)
-      = (spatialLaplacian Φ (Fin.tail y) / c ^ 2) • 1 := by
+      = (laplacian Φ (Fin.tail y) / c ^ 2) • 1 := by
   set ψ : (Fin 4 → ℝ) → ℝ := fun z => Φ (Fin.tail z) / c ^ 2 with hψ
   set s : Fin 4 → Fin 4 → ℝ := fun a b => partialDeriv a (partialDeriv b ψ) y with hs
   have hsec : ∀ a b, secondDeriv (staticPerturbation hW hΦ c).toFun y a b
@@ -453,8 +450,8 @@ private theorem linRicci_staticPerturbation (hW : IsOpen W) (hΦ : ContDiffOn �
   have hzero : ∀ e, s 0 e = 0 := fun e => by
     refine Fin.cases (htime 0) (fun i => ?_) e
     rw [hsecond, Fin.cases_zero]
-  have hlap : ∑ a, metricSign a * s a a = -(spatialLaplacian Φ (Fin.tail y) / c ^ 2) := by
-    rw [Fin.sum_univ_succ, htime, mul_zero, zero_add, spatialLaplacian, Finset.sum_div,
+  have hlap : ∑ a, metricSign a * s a a = -(laplacian Φ (Fin.tail y) / c ^ 2) := by
+    rw [Fin.sum_univ_succ, htime, mul_zero, zero_add, laplacian, Finset.sum_div,
       ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun i _ => ?_
     have h1 : metricSign i.succ = -1 := by fin_cases i <;> rfl
@@ -510,7 +507,7 @@ the linearized Einstein tensor around a constant metric. -/
 theorem hasDerivAt_einstein_staticMetric (hy : Fin.tail y ∈ W) (a b : Fin 4) :
     (staticMetric W hW Φ hΦ c 0).einstein y a b = 0 ∧
       HasDerivAt (fun ε => (staticMetric W hW Φ hΦ c ε).einstein y a b)
-        (Matrix.single 0 0 (2 * spatialLaplacian Φ (Fin.tail y) / c ^ 2) a b) 0 := by
+        (Matrix.single 0 0 (2 * laplacian Φ (Fin.tail y) / c ^ 2) a b) 0 := by
   set p := staticPerturbation hW hΦ c with hp
   have hmem : y ∈ p.domain := hy
   have htoFun : ∀ ε, (p.metric ε).toFun = (staticMetric W hW Φ hΦ c ε).toFun :=
@@ -523,7 +520,7 @@ theorem hasDerivAt_einstein_staticMetric (hy : Fin.tail y ∈ W) (a b : Fin 4) :
   refine ⟨by rw [p.einstein_metric_zero, Matrix.zero_apply], ?_⟩
   refine (p.hasEntryDerivAt_einstein hmem a b).congr_deriv ?_
   have hric : linRicci p.background (secondDeriv p.toFun y)
-      = (spatialLaplacian Φ (Fin.tail y) / c ^ 2) • 1 := linRicci_staticPerturbation hW hΦ hy
+      = (laplacian Φ (Fin.tail y) / c ^ 2) • 1 := linRicci_staticPerturbation hW hΦ hy
   have hbg : p.background = Matrix.diagonal metricSign := by rw [hp]; rfl
   have hinv : p.background⁻¹ = Matrix.diagonal metricSign := by
     refine Matrix.inv_eq_right_inv ?_
@@ -532,7 +529,7 @@ theorem hasDerivAt_einstein_staticMetric (hy : Fin.tail y ∈ W) (a b : Fin 4) :
     funext a
     fin_cases a <;> norm_num [metricSign]
   have hscalar : linScalar p.background (secondDeriv p.toFun y)
-      = -2 * (spatialLaplacian Φ (Fin.tail y) / c ^ 2) := by
+      = -2 * (laplacian Φ (Fin.tail y) / c ^ 2) := by
     rw [linScalar, hric, hinv, Matrix.mul_smul, Matrix.mul_one, Matrix.trace_smul,
       Matrix.trace_diagonal]
     simp [Fin.sum_univ_four, metricSign]
@@ -552,10 +549,10 @@ theorem firstOrder_einsteinEquation_iff (hc : c ≠ 0) (hy : Fin.tail y ∈ W)
     (ρ : (Fin 3 → ℝ) → ℝ) (κ : ℝ) :
     (∀ a b, HasDerivAt (fun ε => (staticMetric W hW Φ hΦ c ε).einstein y a b
         - κ * restingDust (fun z => ε * ρ z) c y a b) 0 0)
-      ↔ spatialLaplacian Φ (Fin.tail y) = κ * c ^ 4 * ρ (Fin.tail y) / 2 := by
+      ↔ laplacian Φ (Fin.tail y) = κ * c ^ 4 * ρ (Fin.tail y) / 2 := by
   have h : ∀ a b, HasDerivAt (fun ε => (staticMetric W hW Φ hΦ c ε).einstein y a b
       - κ * restingDust (fun z => ε * ρ z) c y a b)
-      (Matrix.single 0 0 (2 * spatialLaplacian Φ (Fin.tail y) / c ^ 2
+      (Matrix.single 0 0 (2 * laplacian Φ (Fin.tail y) / c ^ 2
         - κ * (ρ (Fin.tail y) * c ^ 2)) a b) 0 := by
     intro a b
     have hT : HasDerivAt (fun ε => κ * restingDust (fun z => ε * ρ z) c y a b)
@@ -568,8 +565,8 @@ theorem firstOrder_einsteinEquation_iff (hc : c ≠ 0) (hy : Fin.tail y ∈ W)
     refine ((hasDerivAt_einstein_staticMetric hy a b).2.fun_sub hT).congr_deriv ?_
     simp only [Matrix.single_apply]
     split <;> ring
-  have hiff : 2 * spatialLaplacian Φ (Fin.tail y) / c ^ 2 - κ * (ρ (Fin.tail y) * c ^ 2) = 0
-      ↔ spatialLaplacian Φ (Fin.tail y) = κ * c ^ 4 * ρ (Fin.tail y) / 2 := by
+  have hiff : 2 * laplacian Φ (Fin.tail y) / c ^ 2 - κ * (ρ (Fin.tail y) * c ^ 2) = 0
+      ↔ laplacian Φ (Fin.tail y) = κ * c ^ 4 * ρ (Fin.tail y) / 2 := by
     rw [sub_eq_zero, div_eq_iff (pow_ne_zero 2 hc)]
     constructor
     · intro e
@@ -590,7 +587,7 @@ theorem firstOrder_einsteinEquation_iff_poisson (hc : c ≠ 0) (hy : Fin.tail y 
     (ρ : (Fin 3 → ℝ) → ℝ) (G : ℝ) :
     (∀ a b, HasDerivAt (fun ε => (staticMetric W hW Φ hΦ c ε).einstein y a b
         - 8 * Real.pi * G / c ^ 4 * restingDust (fun z => ε * ρ z) c y a b) 0 0)
-      ↔ spatialLaplacian Φ (Fin.tail y) = 4 * Real.pi * G * ρ (Fin.tail y) := by
+      ↔ laplacian Φ (Fin.tail y) = 4 * Real.pi * G * ρ (Fin.tail y) := by
   rw [firstOrder_einsteinEquation_iff hc hy]
   have h : 8 * Real.pi * G / c ^ 4 * c ^ 4 * ρ (Fin.tail y) / 2
       = 4 * Real.pi * G * ρ (Fin.tail y) := by
@@ -602,7 +599,7 @@ theorem firstOrder_einsteinEquation_iff_poisson (hc : c ≠ 0) (hy : Fin.tail y 
 Einstein's equation at first order, at a point with matter, then `κ = 8 π G / c⁴`. -/
 theorem coupling_eq_of_poisson (hc : c ≠ 0) (hy : Fin.tail y ∈ W) {ρ : (Fin 3 → ℝ) → ℝ}
     {κ G : ℝ} (hρ : ρ (Fin.tail y) ≠ 0)
-    (hP : spatialLaplacian Φ (Fin.tail y) = 4 * Real.pi * G * ρ (Fin.tail y))
+    (hP : laplacian Φ (Fin.tail y) = 4 * Real.pi * G * ρ (Fin.tail y))
     (hE : ∀ a b, HasDerivAt (fun ε => (staticMetric W hW Φ hΦ c ε).einstein y a b
       - κ * restingDust (fun z => ε * ρ z) c y a b) 0 0) :
     κ = 8 * Real.pi * G / c ^ 4 := by

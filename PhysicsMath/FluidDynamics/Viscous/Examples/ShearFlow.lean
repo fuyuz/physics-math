@@ -75,8 +75,8 @@ theorem partialDeriv_velocity_two (κ : Fin 4) (x : Event) :
     partialDeriv κ (fun y => velocity a k c y 2) x = 0 :=
   partialDeriv_const κ (0 : ℝ) x
 
-theorem divergence_velocity (x : Event) : divergence (velocity a k c) x = 0 := by
-  simp [divergence, Fin.sum_univ_three, partialDeriv_velocity_zero,
+theorem divergence_velocity (x : Event) : spatialDiv (velocity a k c) x = 0 := by
+  simp [spatialDiv, Fin.sum_univ_three, partialDeriv_velocity_zero,
     partialDeriv_velocity_one, partialDeriv_velocity_two]
 
 theorem solvesContinuity : SolvesContinuity (fun _ => ρ₀) (velocity a k c) := by
@@ -85,12 +85,12 @@ theorem solvesContinuity : SolvesContinuity (fun _ => ρ₀) (velocity a k c) :=
   have hd : ∀ i, DifferentiableAt ℝ (fun y => velocity a k c y i) x := fun i =>
     (contDiff_pi.1 hv i).differentiable one_ne_zero x
   have h := divergence_velocity a k c x
-  simp only [divergence] at h
-  simp only [partialDeriv_const, divergence, zero_add, partialDeriv_const_mul ρ₀ (hd _),
+  simp only [spatialDiv] at h
+  simp only [partialDeriv_const, spatialDiv, zero_add, partialDeriv_const_mul ρ₀ (hd _),
     ← Finset.mul_sum, h, mul_zero]
 
 theorem laplacian_velocity_zero (x : Event) :
-    laplacian (fun y => velocity a k c y 0) x = 2 * c := by
+    spatialLaplacian (fun y => velocity a k c y 0) x = 2 * c := by
   have h : ∀ j : Fin 3, partialDeriv j.succ (fun y => velocity a k c y 0)
       = fun y => (k + 2 * c * y 2) * (Pi.single j.succ 1 : Event) 2 := fun j =>
     funext fun y => partialDeriv_velocity_zero a k c j.succ y
@@ -102,7 +102,7 @@ theorem laplacian_velocity_zero (x : Event) :
     erw [hl.fderiv]
     simp
   have e : (1 : Fin 3).succ = (2 : Fin 4) := rfl
-  simp only [laplacian, h, Fin.sum_univ_three]
+  simp only [spatialLaplacian, h, Fin.sum_univ_three]
   simp [e, h2]
 
 /-- The shear flow solves the Navier–Stokes equation if the pressure gradient balances the viscous
@@ -117,15 +117,15 @@ theorem solvesNavierStokes (hq : q = 2 * mu * c) :
     unfold partialDeriv pressure
     erw [h.fderiv]
     simp
-  have hdiv : divergence (velocity a k c) = fun _ => 0 := funext (divergence_velocity a k c)
+  have hdiv : spatialDiv (velocity a k c) = fun _ => 0 := funext (divergence_velocity a k c)
   have h1 : (fun y => velocity a k c y 1) = fun _ => 0 := rfl
   have h2 : (fun y => velocity a k c y 2) = fun _ => 0 := rfl
   have hv1 : ∀ y, velocity a k c y 1 = 0 := fun _ => rfl
   have hv2 : ∀ y, velocity a k c y 2 = 0 := fun _ => rfl
-  have hl0 : laplacian (fun _ => 0) x = 0 := by
+  have hl0 : spatialLaplacian (fun _ : Event => (0 : ℝ)) x = 0 := by
     have : ∀ κ : Fin 4, partialDeriv κ (fun _ : Event => (0 : ℝ)) = fun _ => 0 := fun κ =>
       funext fun y => partialDeriv_const κ (0 : ℝ) y
-    simp only [laplacian, this, partialDeriv_const, Finset.sum_const_zero]
+    simp only [spatialLaplacian, this, partialDeriv_const, Finset.sum_const_zero]
   have e : (0 : Fin 3).succ = (1 : Fin 4) := rfl
   rw [hp, hdiv, partialDeriv_const]
   fin_cases i

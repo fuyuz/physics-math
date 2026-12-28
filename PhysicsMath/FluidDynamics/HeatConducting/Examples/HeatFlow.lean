@@ -97,7 +97,7 @@ theorem conductor_stress (ρ T : ScalarField) : (conductor c k).stress ρ 0 T = 
 /-- A conductor at rest with the density `ρ₀`, whose temperature solves the heat equation, balances
 mass, momentum and energy. -/
 theorem balances_at_rest (ρ₀ : ℝ) {T : ScalarField} (hT : ContDiff ℝ 2 T)
-    (heat : ∀ x, ρ₀ * c * partialDeriv 0 T x = k * laplacian T x) :
+    (heat : ∀ x, ρ₀ * c * partialDeriv 0 T x = k * spatialLaplacian T x) :
     IsMassConserved (fun _ => ρ₀) 0
       ∧ IsMomentumBalanced (fun _ => ρ₀) 0 ((conductor c k).stress (fun _ => ρ₀) 0 T) 0
       ∧ IsEnergyBalanced (fun _ => ρ₀) ((conductor c k).energyField (fun _ => ρ₀) T) 0
@@ -144,7 +144,7 @@ theorem partialDeriv_decayingMode (x : Event) (i : Fin 4) :
   ring
 
 theorem laplacian_decayingMode (x : Event) :
-    laplacian (decayingMode T₀ A κ m) x
+    spatialLaplacian (decayingMode T₀ A κ m) x
       = -(m ^ 2 * (A * Real.exp (-κ * m ^ 2 * x 0) * Real.sin (m * x 1))) := by
   have h1 : partialDeriv (1 : Fin 4) (decayingMode T₀ A κ m)
       = fun y => m * (A * Real.exp (-κ * m ^ 2 * y 0) * Real.cos (m * y 1)) := by
@@ -165,14 +165,14 @@ theorem laplacian_decayingMode (x : Event) :
   have e1 : (0 : Fin 3).succ = (1 : Fin 4) := rfl
   have e2 : (1 : Fin 3).succ = (2 : Fin 4) := rfl
   have e3 : (2 : Fin 3).succ = (3 : Fin 4) := rfl
-  simp only [laplacian, Fin.sum_univ_three, e1, e2, e3]
+  simp only [spatialLaplacian, Fin.sum_univ_three, e1, e2, e3]
   rw [h1, h0 2 (Or.inl rfl), h0 3 (Or.inr rfl), h11, partialDeriv_const, partialDeriv_const]
   ring
 
 /-- The mode solves the heat equation if `k = κ ρ₀ c`. -/
 theorem decayingMode_heat (hκ : k = κ * (ρ₀ * c)) (x : Event) :
     ρ₀ * c * partialDeriv 0 (decayingMode T₀ A κ m) x
-      = k * laplacian (decayingMode T₀ A κ m) x := by
+      = k * spatialLaplacian (decayingMode T₀ A κ m) x := by
   rw [partialDeriv_decayingMode, laplacian_decayingMode, hκ]
   simp
   ring
@@ -248,9 +248,9 @@ theorem contDiffAt_entropy {T : ScalarField} (hT : ContDiff ℝ 2 T) {y : Event}
 
 /-- The rate of the entropy balance of a conductor at rest is `k |∇T|² / T²`. -/
 theorem conductor_entropy_rate {T : ScalarField} (hT : ContDiff ℝ 2 T) {x : Event} (hx : 0 < T x)
-    (heat : ρ₀ * c * partialDeriv 0 T x = k * laplacian T x) :
+    (heat : ρ₀ * c * partialDeriv 0 T x = k * spatialLaplacian T x) :
     partialDeriv 0 (fun y => ρ₀ * (conductor c k).entropyField (fun _ => ρ₀) T y) x
-        + divergence (fun y j => ρ₀ * (conductor c k).entropyField (fun _ => ρ₀) T y
+        + spatialDiv (fun y j => ρ₀ * (conductor c k).entropyField (fun _ => ρ₀) T y
           * (0 : VectorField) y j + (conductor c k).heatFlux (fun _ => ρ₀) T y j / T y) x
       = k * (∑ j, spatialGradient T x j ^ 2) / T x ^ 2 := by
   have h : (fun y j => ρ₀ * (conductor c k).entropyField (fun _ => ρ₀) T y
@@ -386,7 +386,7 @@ theorem partialDeriv_growingSolution (x : Event) (i : Fin 4) :
 
 theorem growingSolution_heat (hκ : k = κ * (ρ₀ * c)) (x : Event) :
     ρ₀ * c * partialDeriv 0 (growingSolution T₀ A κ m) x
-      = k * laplacian (growingSolution T₀ A κ m) x := by
+      = k * spatialLaplacian (growingSolution T₀ A κ m) x := by
   have h1 : partialDeriv (1 : Fin 4) (growingSolution T₀ A κ m)
       = fun y => m * (growingSolution T₀ A κ m y - T₀) := by
     funext y
@@ -407,7 +407,7 @@ theorem growingSolution_heat (hκ : k = κ * (ρ₀ * c)) (x : Event) :
   have e1 : (0 : Fin 3).succ = (1 : Fin 4) := rfl
   have e2 : (1 : Fin 3).succ = (2 : Fin 4) := rfl
   have e3 : (2 : Fin 3).succ = (3 : Fin 4) := rfl
-  simp only [laplacian, Fin.sum_univ_three, e1, e2, e3]
+  simp only [spatialLaplacian, Fin.sum_univ_three, e1, e2, e3]
   rw [h1, h0 2 (Or.inl rfl), h0 3 (Or.inr rfl), h11, partialDeriv_const, partialDeriv_const,
     partialDeriv_growingSolution, hκ]
   simp

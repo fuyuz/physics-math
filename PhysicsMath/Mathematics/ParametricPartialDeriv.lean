@@ -74,7 +74,7 @@ theorem partialDeriv_intervalIntegral {f : (Fin d → ℝ) × ℝ → ℝ} (hf :
 /-- **Differentiation under the integral sign** for a convolution: the weight `w` is continuous with
 compact support, the function `F` is `C¹`. -/
 theorem hasFDerivAt_integral_weight {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    [MeasurableSpace Y] [BorelSpace Y] [SecondCountableTopology Y] {μ : Measure Y}
+    [MeasurableSpace Y] [BorelSpace Y] {μ : Measure Y}
     [IsFiniteMeasureOnCompacts μ] {w : Y → ℝ} (hw : Continuous w) (hws : HasCompactSupport w)
     {F : (Fin d → ℝ) → ℝ} (hF : ContDiff ℝ 1 F) (L : Y →L[ℝ] (Fin d → ℝ)) (p : Fin d → ℝ) :
     HasFDerivAt (fun q => ∫ y, w y * F (q - L y) ∂μ)

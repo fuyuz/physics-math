@@ -33,7 +33,7 @@ with the matter, by the work of the stress on the surface, by the work of the bo
 work `σ_ij ∂_j v_i` of the stress inside the medium. -/
 theorem energy_balance (hc : SolvesContinuity ρ v) (hm : SolvesMomentum ρ v σ b) (x : Event) :
     partialDeriv 0 (fun y => 1 / 2 * ρ y * ∑ i, v y i ^ 2) x
-      + divergence (fun y j => 1 / 2 * ρ y * (∑ i, v y i ^ 2) * v y j - ∑ i, v y i * σ y i j) x
+      + spatialDiv (fun y j => 1 / 2 * ρ y * (∑ i, v y i ^ 2) * v y j - ∑ i, v y i * σ y i j) x
       = ρ x * ∑ i, b x i * v x i - ∑ i, ∑ j, σ x i j * gradient v x i j := by
   have hρ := (hc.contDiff_density.differentiable one_ne_zero x).hasFDerivAt
   have hv : ∀ i, HasFDerivAt (fun y => v y i) (fderiv ℝ (fun y => v y i) x) x := fun i =>
@@ -74,9 +74,9 @@ theorem energy_balance (hc : SolvesContinuity ρ v) (hm : SolvesMomentum ρ v σ
   have hm0 := hm.eq x 0
   have hm1 := hm.eq x 1
   have hm2 := hm.eq x 2
-  simp only [divergence, materialDeriv, tensorDivergence, hprod, Fin.sum_univ_three]
+  simp only [spatialDiv, materialDeriv, tensorDivergence, hprod, Fin.sum_univ_three]
     at hcx hm0 hm1 hm2
-  rw [ht, divergence]
+  rw [ht, spatialDiv]
   simp only [hs]
   simp only [gradient, Matrix.of_apply, Fin.sum_univ_three]
   linear_combination (1 / 2 * (v x 0 ^ 2 + v x 1 ^ 2 + v x 2 ^ 2)) * hcx + v x 0 * hm0

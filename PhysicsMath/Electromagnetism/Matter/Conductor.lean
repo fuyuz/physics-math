@@ -55,44 +55,26 @@ theorem charge_relaxation {ε σ : ℝ} (hε : ε ≠ 0) {E H : Field} (hE : Con
     spatialDiv (ε • E) x
       = spatialDiv (ε • E) (Function.update x 0 0) * Real.exp (-(σ / ε) * x 0) := by
   have hD : ContDiff ℝ 2 (ε • E) := hE.const_smul ε
-  have hDc : ∀ i, ContDiff ℝ 2 fun y => (ε • E) y i := contDiff_pi.1 hD
-  have hHc : ∀ i, ContDiff ℝ 2 fun y => H y i := contDiff_pi.1 hH
-  have hdD : ∀ (μ : Fin 4) (i : Fin 3), Differentiable ℝ (partialDeriv μ fun y => (ε • E) y i) :=
-    fun μ i => (contDiff_partialDeriv (n := 1) (hDc i)).differentiable one_ne_zero
-  have hdH : ∀ (μ : Fin 4) (i : Fin 3), Differentiable ℝ (partialDeriv μ fun y => H y i) :=
-    fun μ i => (contDiff_partialDeriv (n := 1) (hHc i)).differentiable one_ne_zero
   have hρ : Differentiable ℝ (spatialDiv (ε • E)) :=
-    Differentiable.fun_sum fun i _ => hdD i.succ i
+    (contDiff_spatialDiv (m := 1) hD).differentiable one_ne_zero
   -- The continuity equation.
   have hcont : ∀ y, partialDeriv 0 (spatialDiv (ε • E)) y = -(σ / ε) * spatialDiv (ε • E) y := by
     intro y
-    have h1 : partialDeriv 0 (spatialDiv (ε • E)) y
-        = spatialDiv (fun z i => partialDeriv 0 (fun w => (ε • E) w i) z) y := by
-      unfold spatialDiv
-      rw [partialDeriv_sum (f := fun (i : Fin 3) z => partialDeriv i.succ (fun w => (ε • E) w i) z)
-        fun i _ => hdD i.succ i y]
-      exact Finset.sum_congr rfl fun i _ => partialDeriv_comm (hDc i) _ _ _
-    have hcurl : ∀ i : Fin 3, Differentiable ℝ fun z => spatialCurl H z i := by
-      intro i
-      fin_cases i <;> exact (hdH _ _).sub (hdH _ _)
     have h2 : (fun z i => partialDeriv 0 (fun w => (ε • E) w i) z)
-        = fun z i => spatialCurl H z i - (σ / ε) * (ε • E) z i := by
+        = spatialCurl H - (σ / ε) • (ε • E) := by
       funext z i
       have := ampere z i
       have he : σ / ε * (ε • E) z i = σ * E z i := by
         simp only [Pi.smul_apply, smul_eq_mul]
         field_simp
-      rw [he]
+      rw [Pi.sub_apply, Pi.sub_apply, Pi.smul_apply (σ / ε), Pi.smul_apply (σ / ε),
+        smul_eq_mul, he]
       linear_combination -this
-    have h3 : spatialDiv (fun z i => spatialCurl H z i - (σ / ε) * (ε • E) z i) y
-        = spatialDiv (spatialCurl H) y - (σ / ε) * spatialDiv (ε • E) y := by
-      have hdi : ∀ i, DifferentiableAt ℝ (fun z => (ε • E) z i) y := fun i =>
-        (hDc i).differentiable two_ne_zero y
-      unfold spatialDiv
-      rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [partialDeriv_sub (hcurl i y) ((hdi i).const_mul _), partialDeriv_const_mul _ (hdi i)]
-    rw [h1, h2, h3, spatialDiv_spatialCurl hH]
+    have hC : Differentiable ℝ (spatialCurl H) :=
+      (contDiff_spatialCurl (m := 1) hH).differentiable one_ne_zero
+    have hD' : Differentiable ℝ (ε • E) := hD.differentiable two_ne_zero
+    rw [partialDeriv_spatialDiv hD, h2, spatialDiv_sub (hC y) ((hD'.const_smul _) y),
+      spatialDiv_const_smul (hD' y), spatialDiv_spatialCurl hH, smul_eq_mul]
     ring
   -- Integrate along the time line through `x`.
   set p : ℝ → FourVector := fun t => Function.update x 0 t with hp
@@ -123,10 +105,10 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 /-- Maxwell's equations in a homogeneous conductor without free charge density:
 `∇·(εE) = 0`, `∇×H - ∂_t(εE) = σE`, `∇·(μH) = 0`, `∇×E + ∂_t(μH) = 0`. -/
 structure IsConductorSolution (ε μ σ : ℝ) (E H : VectorField V) : Prop where
-  gauss : ∀ x, ε • divergence E x = 0
-  ampere : ∀ x i, curl H x i - ε • partialDeriv 0 (fun y => E y i) x = σ • E x i
-  gauss_magnetism : ∀ x, μ • divergence H x = 0
-  faraday : ∀ x i, curl E x i + μ • partialDeriv 0 (fun y => H y i) x = 0
+  gauss : ∀ x, ε • spatialDiv E x = 0
+  ampere : ∀ x i, spatialCurl H x i - ε • partialDeriv 0 (fun y => E y i) x = σ • E x i
+  gauss_magnetism : ∀ x, μ • spatialDiv H x = 0
+  faraday : ∀ x i, spatialCurl E x i + μ • partialDeriv 0 (fun y => H y i) x = 0
 
 /-- The equations are real-linear: the real part of a complex solution is a solution. -/
 theorem IsConductorSolution.map {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
@@ -139,18 +121,18 @@ theorem IsConductorSolution.map {W : Type*} [NormedAddCommGroup W] [NormedSpace 
   have hdH : ∀ (i : Fin 3) (ν : Fin 4) (x : FourVector),
       partialDeriv ν (fun y => mapField L H y i) x = L (partialDeriv ν (fun y => H y i) x) :=
     fun i ν x => partialDeriv_clm_comp L (differentiable_pi.1 hH i x) ν
-  have hcE : ∀ x i, curl (mapField L E) x i = L (curl E x i) := fun x i => by
-    fin_cases i <;> simp [curl, hdE]
-  have hcH : ∀ x i, curl (mapField L H) x i = L (curl H x i) := fun x i => by
-    fin_cases i <;> simp [curl, hdH]
+  have hcE : ∀ x i, spatialCurl (mapField L E) x i = L (spatialCurl E x i) := fun x i => by
+    fin_cases i <;> simp [spatialCurl, hdE]
+  have hcH : ∀ x i, spatialCurl (mapField L H) x i = L (spatialCurl H x i) := fun x i => by
+    fin_cases i <;> simp [spatialCurl, hdH]
   refine ⟨fun x => ?_, fun x i => ?_, fun x => ?_, fun x i => ?_⟩
-  · have hv : divergence (mapField L E) x = L (divergence E x) := by
-      simp only [divergence, hdE, map_sum]
+  · have hv : spatialDiv (mapField L E) x = L (spatialDiv E x) := by
+      simp only [spatialDiv, hdE, map_sum]
     rw [hv, ← map_smul, h.gauss, map_zero]
   · rw [hcH, hdE, ← map_smul, ← map_sub, h.ampere, map_smul]
     rfl
-  · have hv : divergence (mapField L H) x = L (divergence H x) := by
-      simp only [divergence, hdH, map_sum]
+  · have hv : spatialDiv (mapField L H) x = L (spatialDiv H x) := by
+      simp only [spatialDiv, hdH, map_sum]
     rw [hv, ← map_smul, h.gauss_magnetism, map_zero]
   · rw [hcE, hdH, ← map_smul, ← map_add, h.faraday, map_zero]
 
@@ -172,11 +154,12 @@ theorem isConductorSolution_planeWave_iff {ε μ σ ω : ℝ} (hμ : μ ≠ 0) (
   have hω' : (ω : ℂ) ≠ 0 := ofReal_ne_zero.2 hω
   set φ := phase ![0, 0, k] ω with hφ
   have hφ0 : ∀ x, φ x ≠ 0 := fun x => phase_ne_zero _ _ _
-  have hcE : ∀ x i, curl (waveE k ω E₀) x i = I * φ x * (![0, k * E₀, 0] : Fin 3 → ℂ) i := by
+  have hcE : ∀ x i, spatialCurl (waveE k ω E₀) x i = I * φ x * (![0, k * E₀, 0] : Fin 3 → ℂ) i := by
     intro x i
     rw [waveE, curl_planeWave]
     fin_cases i <;> simp [cross_apply, hφ]
-  have hcH : ∀ x i, curl (waveH k ω H₀) x i = I * φ x * (![-(k * H₀), 0, 0] : Fin 3 → ℂ) i := by
+  have hcH : ∀ x i, spatialCurl (waveH k ω H₀) x i
+      = I * φ x * (![-(k * H₀), 0, 0] : Fin 3 → ℂ) i := by
     intro x i
     rw [waveH, curl_planeWave]
     fin_cases i <;> simp [cross_apply, hφ]
@@ -188,19 +171,19 @@ theorem isConductorSolution_planeWave_iff {ε μ σ ω : ℝ} (hμ : μ ≠ 0) (
       = (![0, H₀, 0] : Fin 3 → ℂ) i * φ x * -(I * ω) := by
     intro x i
     rw [waveH, partialDeriv_planeWave, phaseExponent_single_zero]
-  have hgE : ∀ x, divergence (waveE k ω E₀) x = 0 := fun x => by
+  have hgE : ∀ x, spatialDiv (waveE k ω E₀) x = 0 := fun x => by
     rw [waveE, divergence_planeWave]
     simp [dotProduct, Fin.sum_univ_three]
-  have hgH : ∀ x, divergence (waveH k ω H₀) x = 0 := fun x => by
+  have hgH : ∀ x, spatialDiv (waveH k ω H₀) x = 0 := fun x => by
     rw [waveH, divergence_planeWave]
     simp [dotProduct, Fin.sum_univ_three]
-  have hF : ∀ x, curl (waveE k ω E₀) x 1 + μ • partialDeriv 0 (fun y => waveH k ω H₀ y 1) x
+  have hF : ∀ x, spatialCurl (waveE k ω E₀) x 1 + μ • partialDeriv 0 (fun y => waveH k ω H₀ y 1) x
       = I * φ x * (k * E₀ - μ * ω * H₀) := by
     intro x
     rw [hcE, hdH]
     simp only [Matrix.cons_val, real_smul]
     ring
-  have hA : ∀ x, curl (waveH k ω H₀) x 0 - ε • partialDeriv 0 (fun y => waveE k ω E₀ y 0) x
+  have hA : ∀ x, spatialCurl (waveH k ω H₀) x 0 - ε • partialDeriv 0 (fun y => waveE k ω E₀ y 0) x
       - σ • waveE k ω E₀ x 0 = φ x * (-(I * k * H₀) + I * ω * ε * E₀ - σ * E₀) := by
     intro x
     rw [hcH, hdE]

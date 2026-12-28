@@ -96,7 +96,7 @@ theorem IsDrivenSolution.intervalIntegrable_comp (h : IsDrivenSolution b n y Y)
 /-- **Continuous dependence**: two solutions whose paths differ by at most `δ` on `[0, T]` differ
 by at most `(‖y - y'‖ + δ) e^{Kt}`. The equation of the second one is only used on `[0, T]`, so its
 path need not be continuous. -/
-theorem IsDrivenSolution.norm_sub_le [CompleteSpace E] (h : IsDrivenSolution b n y Y)
+theorem IsDrivenSolution.norm_sub_le (h : IsDrivenSolution b n y Y)
     (h' : IsDrivenSolution b n' y' Y') (hb : LipschitzWith K b) {T δ : ℝ}
     (hn : ∀ s ∈ Icc 0 T, ‖n s - n' s‖ ≤ δ) {t : ℝ} (ht : t ∈ Icc 0 T) :
     ‖Y t - Y' t‖ ≤ (‖y - y'‖ + δ) * Real.exp (K * t) := by

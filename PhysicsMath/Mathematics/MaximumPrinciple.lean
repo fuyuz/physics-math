@@ -50,11 +50,6 @@ theorem laplacian_congr_of_eventuallyEq {f g : (Fin d → ℝ) → ℝ} (h : f =
   Finset.sum_congr rfl fun i _ =>
     partialDeriv_congr_of_eventuallyEq (partialDeriv_eventuallyEq h i) i
 
-theorem differentiableAt_partialDeriv_of_contDiffAt {f : (Fin d → ℝ) → ℝ}
-    (hf : ContDiffAt ℝ 2 f x) (i : Fin d) : DifferentiableAt ℝ (partialDeriv i f) x :=
-  ((hf.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).clm_apply
-    (differentiableAt_const _)
-
 /-- `Δ(f + c g) = Δf + c Δg` at a point where both are `C²`. -/
 theorem laplacian_add_const_mul {f g : (Fin d → ℝ) → ℝ} (hf : ContDiffAt ℝ 2 f x)
     (hg : ContDiffAt ℝ 2 g x) (c : ℝ) :

@@ -82,7 +82,7 @@ theorem force_freeFall (hy : y ∈ g.domain) (t : ℝ) :
     exact (HasFDerivAt.fun_sum fun a _ => (HasFDerivAt.fun_sum fun b _ =>
       (hg a b).hasFDerivAt.mul_const (v b)).const_mul (v a)).const_mul (1 / 2 : ℝ)
   rw [Lagrangian.force, h.fderiv]
-  simp only [_root_.smul_apply, _root_.sum_apply, smul_eq_mul, fderiv_apply_eq_sum, dotProduct,
+  simp only [_root_.smul_apply, _root_.sum_apply, fderiv_apply_eq_sum, smul_eq_mul, dotProduct,
     Matrix.mulVec, matrixDeriv_apply, Finset.mul_sum]
   conv_rhs => rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun a _ => ?_
@@ -96,7 +96,7 @@ private theorem hasDerivAt_metric_comp {l : ℝ} (hx : DifferentiableAt ℝ x l)
       ((∑ c, deriv x l c • matrixDeriv c g.toFun (x l)) a b) l := by
   have h := (differentiableAt_of_smooth (g.smooth _ hl a b)).hasFDerivAt.comp_hasDerivAt l
     hx.hasDerivAt
-  rw [fderiv_apply_eq_sum] at h
+  simp only [fderiv_apply_eq_sum, smul_eq_mul] at h
   simpa only [Function.comp_def, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
     matrixDeriv_apply] using h
 

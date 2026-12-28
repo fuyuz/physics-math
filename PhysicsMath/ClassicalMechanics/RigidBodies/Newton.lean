@@ -30,6 +30,7 @@ the equations that the principle of stationary action for a rigid body gives
 @[expose] public section
 
 open ContinuousLinearMap Set
+open PhysicsMath.Mathematics
 
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 

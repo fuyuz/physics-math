@@ -155,52 +155,17 @@ theorem isStationary_iff (hb : Continuous b) :
 `∂_j σ_ij = (lam + mu) ∂_i (div u) + mu Δu_i`. -/
 theorem tensorDivergence_stress (hu : ContDiff ℝ 2 u) (x : Event) (i : Fin 3) :
     tensorDivergence (stress lam mu u) x i
-      = (lam + mu) * partialDeriv i.succ (divergence u) x + mu * laplacian (fun y => u y i) x := by
-  have hg : ∀ k l : Fin 3, DifferentiableAt ℝ (fun y => gradient u y k l) x := fun k l =>
-    (contDiff_gradient_apply (n := 1) hu k l).differentiable one_ne_zero x
-  have htr : DifferentiableAt ℝ (divergence u) x :=
-    DifferentiableAt.fun_sum fun k _ => hg k k
-  have hterm : ∀ j : Fin 3, partialDeriv j.succ (fun y => stress lam mu u y i j) x
-      = lam * (if i = j then partialDeriv j.succ (divergence u) x else 0)
-        + mu * (partialDeriv j.succ (partialDeriv j.succ fun y => u y i) x
-          + partialDeriv i.succ (partialDeriv j.succ fun y => u y j) x) := by
-    intro j
-    have hfun : (fun y => stress lam mu u y i j)
-        = fun y => lam * (if i = j then divergence u y else 0)
-          + mu * (gradient u y i j + gradient u y j i) := by
-      funext y
-      simp only [stress, isotropicStress, Matrix.add_apply, Matrix.smul_apply,
-        Matrix.transpose_apply, Matrix.one_apply, smul_eq_mul, trace_gradient]
-      split <;> ring
-    have hif : DifferentiableAt ℝ (fun y => if i = j then divergence u y else 0) x := by
-      split
-      · exact htr
-      · exact differentiableAt_const _
-    have hd : partialDeriv j.succ (fun y => if i = j then divergence u y else 0) x
-        = if i = j then partialDeriv j.succ (divergence u) x else 0 := by
-      split
-      · rfl
-      · exact partialDeriv_const _ _ _
-    have hs : DifferentiableAt ℝ (fun y => gradient u y i j + gradient u y j i) x :=
-      (hg i j).add (hg j i)
-    rw [hfun, partialDeriv_add (hif.const_mul lam) (hs.const_mul mu),
-      partialDeriv_const_mul lam hif, partialDeriv_const_mul mu hs,
-      partialDeriv_add (hg i j) (hg j i), hd]
-    congr 3
-    exact partialDeriv_comm (contDiff_component hu j) _ _ x
-  have hdiv : partialDeriv i.succ (divergence u) x
-      = ∑ j : Fin 3, partialDeriv i.succ (partialDeriv j.succ fun y => u y j) x :=
-    partialDeriv_sum fun k _ => hg k k
-  simp only [tensorDivergence, hterm, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_ite_eq,
-    Finset.mem_univ, ite_true, ← hdiv, laplacian]
-  ring
+      = (lam + mu) * partialDeriv i.succ (spatialDiv u) x
+          + mu * spatialLaplacian (fun y => u y i) x :=
+  tensorDivergence_isotropicStress hu x i
 
 /-- The **Navier–Cauchy equation**: `u` makes the action of an isotropic elastic body stationary if
 and only if it is `C²` and `ρ ∂_t² u_i = (lam + mu) ∂_i (div u) + mu Δu_i + ρ b_i`. -/
 theorem isStationary_iff_navierCauchy (hb : Continuous b) :
     IsStationary ρ (hookeEnergy lam mu) b u ↔
       ContDiff ℝ 2 u ∧ ∀ x i, ρ * partialDeriv 0 (partialDeriv 0 fun y => u y i) x
-        = (lam + mu) * partialDeriv i.succ (divergence u) x + mu * laplacian (fun y => u y i) x
+        = (lam + mu) * partialDeriv i.succ (spatialDiv u) x
+          + mu * spatialLaplacian (fun y => u y i) x
           + ρ * b x i := by
   rw [isStationary_iff hb]
   refine and_congr_right fun hu => forall_congr' fun x => forall_congr' fun i => ?_
@@ -213,7 +178,8 @@ structure SolvesNavierCauchy (ρ lam mu : ℝ) (b u : VectorField) : Prop where
   contDiff : ContDiff ℝ 2 u
   /-- Mass times acceleration is the force, per volume, at every event. -/
   eq : ∀ x i, ρ * partialDeriv 0 (partialDeriv 0 fun y => u y i) x
-    = (lam + mu) * partialDeriv i.succ (divergence u) x + mu * laplacian (fun y => u y i) x
+    = (lam + mu) * partialDeriv i.succ (spatialDiv u) x
+          + mu * spatialLaplacian (fun y => u y i) x
       + ρ * b x i
 
 /-- The action is stationary at `u` if and only if `u` solves the Navier–Cauchy equation. -/
@@ -230,7 +196,8 @@ theorem exists_isStationary_iff {W : Matrix (Fin 3) (Fin 3) ℝ → ℝ} (hq : I
     ∃ lam mu : ℝ, (∀ G, W G = hookeEnergy lam mu G) ∧ ∀ u : VectorField,
       IsStationary ρ W b u ↔
         ContDiff ℝ 2 u ∧ ∀ x i, ρ * partialDeriv 0 (partialDeriv 0 fun y => u y i) x
-          = (lam + mu) * partialDeriv i.succ (divergence u) x + mu * laplacian (fun y => u y i) x
+          = (lam + mu) * partialDeriv i.succ (spatialDiv u) x
+          + mu * spatialLaplacian (fun y => u y i) x
             + ρ * b x i := by
   obtain ⟨lam, mu, h⟩ := exists_hookeEnergy hq hr hi
   refine ⟨lam, mu, h, fun u => ?_⟩

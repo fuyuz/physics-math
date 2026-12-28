@@ -221,7 +221,7 @@ theorem deriv_particleEnergy (h : IsParticleMotion m X F b) (hV : IsPairPotentia
     have h3 := h1.comp_hasDerivAt t h2
     have e : fderiv ℝ (V k l) (X k t - X l t) (deriv (X k) t - deriv (X l) t)
         = -∑ i, F k l t i * (deriv (X k) t i - deriv (X l) t i) := by
-      rw [fderiv_apply_eq_sum, ← Finset.sum_neg_distrib]
+      simp only [fderiv_apply_eq_sum, smul_eq_mul, ← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun i _ => ?_
       rw [hV.force_eq, Pi.sub_apply]
       ring
@@ -259,7 +259,7 @@ theorem contDiff_pairPower (hX : ∀ k, ContDiff ℝ 2 (X k)) (hF : ∀ k l, Con
 particles receive, each at its own place. -/
 theorem divergence_pairFlux (hw : ContDiff ℝ 1 w) (hX : ∀ k, ContDiff ℝ 2 (X k))
     (hF : ∀ k l, ContDiff ℝ 1 (F k l)) (h3 : ∀ k l t, F k l t = -F l k t) (p : Event) :
-    divergence (fun q j => 1 / 2 * ∑ k, ∑ l, pairPower X F k l (q 0)
+    spatialDiv (fun q j => 1 / 2 * ∑ k, ∑ l, pairPower X F k l (q 0)
         * (X k (q 0) j - X l (q 0) j) * bondWeight w X k l q) p
       = -∑ k, (∑ l, pairPower X F k l (p 0)) * kernel w X k p := by
   have hX1 : ∀ k, ContDiff ℝ 1 (X k) := fun k => (hX k).of_le one_le_two
@@ -315,7 +315,7 @@ theorem divergence_pairFlux (hw : ContDiff ℝ 1 w) (hX : ∀ k, ContDiff ℝ 2 
   have hfun : ∀ j : Fin 3, (fun q : Event => 1 / 2 * ∑ k, ∑ l, pairPower X F k l (q 0)
         * (X k (q 0) j - X l (q 0) j) * bondWeight w X k l q)
       = fun q => 1 / 2 * ∑ k, ∑ l, c k l j (q 0) * bondWeight w X k l q := fun _ => rfl
-  simp only [divergence, hfun, hj, ← Finset.mul_sum]
+  simp only [spatialDiv, hfun, hj, ← Finset.mul_sum]
   rw [Finset.sum_comm]
   have : ∀ k : ι, ∑ j : Fin 3, ∑ l, c k l j (p 0)
         * partialDeriv j (segmentAverage w (X k (p 0)) (X l (p 0))) (space p)
@@ -395,16 +395,16 @@ theorem isBalanced_energy (h : IsParticleMotion m X F b) (hV : IsPairPotential X
       (contDiff_bondWeight hw hX1 k l)
     exact (contDiff_pi.1 (contDiff_position_time hX1 k) j).sub
       (contDiff_pi.1 (contDiff_position_time hX1 l) j)
-  have hflux : divergence (energyFlux A.weight m X F V) p
+  have hflux : spatialDiv (energyFlux A.weight m X F V) p
       = (∑ k, particleEnergy m X V k (p 0) * ∑ j, deriv (X k) (p 0) j
           * partialDeriv j A.weight (space p - X k (p 0)))
         - ∑ k, (∑ l, pairPower X F k l (p 0)) * kernel A.weight X k p := by
-    have hsplit : divergence (energyFlux A.weight m X F V) p
+    have hsplit : spatialDiv (energyFlux A.weight m X F V) p
         = (∑ j : Fin 3, partialDeriv j.succ (fun q : Event => ∑ k, particleEnergy m X V k (q 0)
               * deriv (X k) (q 0) j * kernel A.weight X k q) p)
-          + divergence (fun q j => 1 / 2 * ∑ k, ∑ l, pairPower X F k l (q 0)
+          + spatialDiv (fun q j => 1 / 2 * ∑ k, ∑ l, pairPower X F k l (q 0)
               * (X k (q 0) j - X l (q 0) j) * bondWeight A.weight X k l q) p := by
-      rw [divergence, divergence, ← Finset.sum_add_distrib]
+      rw [spatialDiv, spatialDiv, ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun j _ => partialDeriv_add
         ((hC j).differentiable one_ne_zero p) ((hP j).differentiable one_ne_zero p)
     have hcar : ∀ j : Fin 3, partialDeriv j.succ (fun q : Event => ∑ k,
@@ -482,7 +482,7 @@ theorem energyEquation (h : IsParticleMotion m X F b) (hV : IsPairPotential X F 
     density A.weight m X x * materialDeriv (velocityField A.weight m X)
         (internalEnergy A.weight m X V) x
       = stressPower (stress A.weight m X F) (velocityField A.weight m X) x
-        - divergence (heatFlux A.weight m X F V) x
+        - spatialDiv (heatFlux A.weight m X F V) x
         + density A.weight m X x * heatSupply A.weight m X b x := by
   have hw := contDiff_weight A
   have hm := h.mass_pos

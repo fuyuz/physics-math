@@ -25,6 +25,7 @@ Pure analysis; no physical assumption is used.
 - `strictAntiOn_tanhc`, `continuous_tanhc`, `abs_mul_tanhc_lt_one`
 - `hasDerivAt_logCoshSqrt`, `analyticAt_logCoshSqrt`
 - `deriv_deriv_logCoshSqrt_neg`, `deriv_deriv_logCoshSqrt_zero`
+- the limits of `tanh`, `cosh` and `1 / cosh` at infinity
 -/
 
 @[expose] public section
@@ -254,5 +255,24 @@ theorem deriv_deriv_logCoshSqrt_neg {y : ℝ} (hy : 0 ≤ y) : deriv (deriv logC
   rw [he.deriv_eq, h.deriv]
   exact div_neg_of_neg_of_pos
     (mul_neg_of_neg_of_pos (deriv_tanhc_neg hs) (by positivity)) two_pos
+
+/-! ### Limits at infinity -/
+
+theorem tendsto_cosh_atTop : Tendsto cosh atTop atTop := by
+  refine tendsto_atTop_mono (fun x => ?_) (tendsto_exp_atTop.atTop_div_const two_pos)
+  rw [cosh_eq]
+  have := (exp_pos (-x)).le
+  linarith
+
+theorem tendsto_inv_cosh_atTop : Tendsto (fun x => (cosh x)⁻¹) atTop (𝓝 0) :=
+  tendsto_cosh_atTop.inv_tendsto_atTop
+
+theorem tendsto_inv_cosh_atBot : Tendsto (fun x => (cosh x)⁻¹) atBot (𝓝 0) := by
+  have h := tendsto_inv_cosh_atTop.comp tendsto_neg_atBot_atTop
+  simpa only [Function.comp_def, cosh_neg] using h
+
+theorem tendsto_tanh_atBot : Tendsto tanh atBot (𝓝 (-1)) := by
+  have h := (tendsto_tanh_atTop.comp tendsto_neg_atBot_atTop).neg
+  simpa only [Function.comp_def, tanh_neg, neg_neg] using h
 
 end PhysicsMath.Mathematics

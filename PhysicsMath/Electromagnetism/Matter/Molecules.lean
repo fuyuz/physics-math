@@ -111,7 +111,7 @@ theorem partialDeriv_zero_movingWeight (hw : ContDiff ℝ 1 w) {Y : ℝ → Spac
     simp [Fin.succ_ne_zero]
   have h2 : fderiv ℝ Y (p 0) 1 = deriv Y (p 0) := fderiv_apply_one_eq_deriv
   rw [partialDeriv, h.fderiv]
-  simp [h1, h2, fderiv_apply_eq_sum w]
+  simp [h1, h2, fderiv_apply_eq_sum]
 
 namespace Molecule
 
@@ -248,7 +248,7 @@ theorem hasDerivAt_weight_point (hw : ContDiff ℝ 1 w) (a : Fin m.size) (s : �
     simpa only [point, id_eq, one_smul] using h
   have h := (hw.differentiable one_ne_zero
     (spatial p - m.point a s (p 0))).hasFDerivAt.comp_hasDerivAt s h1
-  rw [map_neg, fderiv_apply_eq_sum] at h
+  simp only [map_neg, fderiv_apply_eq_sum, smul_eq_mul] at h
   exact h
 
 theorem continuous_partialDeriv_point (hw : ContDiff ℝ 1 w) (a : Fin m.size) (j : Fin 3)

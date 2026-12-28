@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.SpacetimeOperators
 public import Mathlib.LinearAlgebra.CrossProduct
 public import PhysicsMath.Electromagnetism.Maxwell.Bianchi
 public import PhysicsMath.Electromagnetism.Maxwell.StationaryAction
@@ -58,16 +59,6 @@ def chargeDensity (J : Current) (x : FourVector) : ℝ :=
 /-- The current density `j^i = J^i`. -/
 def currentDensity (J : Current) (x : FourVector) : Fin 3 → ℝ :=
   fun i => J x i.succ
-
-/-- The divergence `∇ · V` of a spatial vector field. -/
-noncomputable def spatialDiv (V : FourVector → Fin 3 → ℝ) (x : FourVector) : ℝ :=
-  ∑ i : Fin 3, partialDeriv i.succ (fun y => V y i) x
-
-/-- The curl `∇ × V` of a spatial vector field. -/
-noncomputable def spatialCurl (V : FourVector → Fin 3 → ℝ) (x : FourVector) : Fin 3 → ℝ :=
-  ![partialDeriv 2 (fun y => V y 2) x - partialDeriv 3 (fun y => V y 1) x,
-    partialDeriv 3 (fun y => V y 0) x - partialDeriv 1 (fun y => V y 2) x,
-    partialDeriv 1 (fun y => V y 1) x - partialDeriv 2 (fun y => V y 0) x]
 
 variable {A : Potential} {J : Current}
 

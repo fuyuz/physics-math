@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ConstantOfDerivZero
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -77,15 +78,6 @@ theorem geodesicTerm_ofDiagonal {n : ℕ} {U : Set (Fin n → ℝ)} {hU : IsOpen
   ring
 
 variable {rs : ℝ} {hrs : 0 ≤ rs} {y : Fin 4 → ℝ} {x : ℝ → Fin 4 → ℝ} {s : Set ℝ} {l l₀ l₁ l₂ : ℝ}
-
-/-- In the exterior region `r`, `r - r_s`, `1 - r_s/r` and `sin θ` do not vanish. -/
-theorem ne_zero_of_mem (hrs : 0 ≤ rs) (hy : y ∈ schwarzschildDomain rs) :
-    y 1 ≠ 0 ∧ y 1 - rs ≠ 0 ∧ 1 - rs / y 1 ≠ 0 ∧ Real.sin (y 2) ≠ 0 := by
-  have h1 : 0 < y 1 := lt_of_le_of_lt hrs hy.1
-  have h2 : y 1 - rs ≠ 0 := (sub_pos.2 hy.1).ne'
-  refine ⟨h1.ne', h2, ?_, (Real.sin_pos_of_pos_of_lt_pi hy.2.1 hy.2.2).ne'⟩
-  rw [one_sub_div h1.ne']
-  exact div_ne_zero h2 h1.ne'
 
 /-- `d/dr (1 - r_s/r) = r_s/r²`. -/
 theorem hasDerivAt_lapse (rs : ℝ) {r : ℝ} (hr : r ≠ 0) :
@@ -169,15 +161,10 @@ theorem hasDerivAt_velocity (hx : IsGeodesicOn (schwarzschildMetric rs hrs) x s)
       (-geodesicTerm (schwarzschildMetric rs hrs) (x l) (deriv x l) a) l :=
   hasDerivAt_pi.1 (hx.equation l hl) a
 
-private theorem constant_of_hasDerivAt_zero {f : ℝ → ℝ} (hs : IsOpen s) (hs' : IsPreconnected s)
-    (h : ∀ l ∈ s, HasDerivAt f 0 l) (h₁ : l₁ ∈ s) (h₂ : l₂ ∈ s) : f l₁ = f l₂ :=
-  hs.is_const_of_deriv_eq_zero hs' (fun l hl => (h l hl).differentiableAt.differentiableWithinAt)
-    (fun l hl => (h l hl).deriv) h₁ h₂
-
 /-- **Conservation of energy**. -/
 theorem energy_eq (hx : IsGeodesicOn (schwarzschildMetric rs hrs) x s) (hs : IsOpen s)
     (hs' : IsPreconnected s) (h₁ : l₁ ∈ s) (h₂ : l₂ ∈ s) : energy rs x l₁ = energy rs x l₂ := by
-  refine constant_of_hasDerivAt_zero hs hs' (fun l hl => ?_) h₁ h₂
+  refine eq_of_hasDerivAt_zero hs hs' (fun l hl => ?_) h₁ h₂
   have hy := hx.mem_domain l hl
   obtain ⟨hr, hrr, -, -⟩ := ne_zero_of_mem hrs hy
   have hf := (hasDerivAt_lapse rs hr).comp l (hasDerivAt_coordinate hx hl 1)
@@ -191,7 +178,7 @@ theorem energy_eq (hx : IsGeodesicOn (schwarzschildMetric rs hrs) x s) (hs : IsO
 theorem angularMomentum_eq (hx : IsGeodesicOn (schwarzschildMetric rs hrs) x s) (hs : IsOpen s)
     (hs' : IsPreconnected s) (h₁ : l₁ ∈ s) (h₂ : l₂ ∈ s) :
     angularMomentum x l₁ = angularMomentum x l₂ := by
-  refine constant_of_hasDerivAt_zero hs hs' (fun l hl => ?_) h₁ h₂
+  refine eq_of_hasDerivAt_zero hs hs' (fun l hl => ?_) h₁ h₂
   have hy := hx.mem_domain l hl
   obtain ⟨hr, -, -, hsin⟩ := ne_zero_of_mem hrs hy
   have h := (((hasDerivAt_coordinate hx hl 1).fun_pow 2).fun_mul
@@ -230,7 +217,7 @@ theorem equatorial (hx : IsGeodesicOn (schwarzschildMetric rs hrs) x s) (hs : Is
   have hzero : ∀ l ∈ s, deriv x l 2 = 0 := fun l hl => by
     have hy := hx.mem_domain l hl
     obtain ⟨hr, -, -, hsin⟩ := ne_zero_of_mem hrs hy
-    have h : Q l = L ^ 2 := (constant_of_hasDerivAt_zero hs hs' hQ' hl h₀).trans hQ0
+    have h : Q l = L ^ 2 := (eq_of_hasDerivAt_zero hs hs' hQ' hl h₀).trans hQ0
     have hle : L ^ 2 ≤ L ^ 2 / Real.sin (x l 2) ^ 2 := by
       rw [le_div_iff₀ (by positivity)]
       exact mul_le_of_le_one_right (sq_nonneg L) (Real.sin_sq_le_one _)
@@ -238,7 +225,7 @@ theorem equatorial (hx : IsGeodesicOn (schwarzschildMetric rs hrs) x s) (hs : Is
     have h5 : x l 1 ^ 4 * deriv x l 2 ^ 2 = 0 := le_antisymm (by simp only [hQ] at h; linarith) h4
     exact pow_eq_zero_iff two_ne_zero |>.1
       ((mul_eq_zero.1 h5).resolve_left (pow_ne_zero 4 hr))
-  have h := constant_of_hasDerivAt_zero (f := fun l => x l 2) hs hs'
+  have h := eq_of_hasDerivAt_zero (f := fun l => x l 2) hs hs'
     (fun l hl => hzero l hl ▸ hasDerivAt_coordinate hx hl 2) hl h₀
   exact h.trans hθ
 

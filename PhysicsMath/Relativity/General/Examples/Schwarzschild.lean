@@ -57,7 +57,8 @@ noncomputable def schwarzschildDiagonal (rs : ℝ) : Fin 4 → (Fin 4 → ℝ) �
 
 variable {rs : ℝ} {y : Fin 4 → ℝ}
 
-private theorem facts (hrs : 0 ≤ rs) (hy : y ∈ schwarzschildDomain rs) :
+/-- In the exterior region `r`, `r - r_s`, `1 - r_s/r` and `sin θ` do not vanish. -/
+theorem ne_zero_of_mem (hrs : 0 ≤ rs) (hy : y ∈ schwarzschildDomain rs) :
     y 1 ≠ 0 ∧ y 1 - rs ≠ 0 ∧ 1 - rs / y 1 ≠ 0 ∧ Real.sin (y 2) ≠ 0 := by
   have h1 : 0 < y 1 := lt_of_le_of_lt hrs hy.1
   have h2 : y 1 - rs ≠ 0 := (sub_pos.2 hy.1).ne'
@@ -68,7 +69,7 @@ private theorem facts (hrs : 0 ≤ rs) (hy : y ∈ schwarzschildDomain rs) :
 theorem contDiffOn_schwarzschildDiagonal (hrs : 0 ≤ rs) (a : Fin 4) :
     ContDiffOn ℝ ∞ (schwarzschildDiagonal rs a) (schwarzschildDomain rs) := by
   intro y hy
-  obtain ⟨h1, -, h3, -⟩ := facts hrs hy
+  obtain ⟨h1, -, h3, -⟩ := ne_zero_of_mem hrs hy
   have hr : ContDiffAt ℝ ∞ (fun z : Fin 4 → ℝ => z 1) y :=
     (contDiff_apply ℝ (fun _ : Fin 4 => ℝ) 1).contDiffAt
   have hθ : ContDiffAt ℝ ∞ (fun z : Fin 4 → ℝ => z 2) y :=
@@ -84,7 +85,7 @@ theorem contDiffOn_schwarzschildDiagonal (hrs : 0 ≤ rs) (a : Fin 4) :
 
 theorem schwarzschildDiagonal_ne_zero (hrs : 0 ≤ rs) (hy : y ∈ schwarzschildDomain rs) (a : Fin 4) :
     schwarzschildDiagonal rs a y ≠ 0 := by
-  obtain ⟨h1, -, h3, h4⟩ := facts hrs hy
+  obtain ⟨h1, -, h3, h4⟩ := ne_zero_of_mem hrs hy
   fin_cases a
   · exact h3
   · exact neg_ne_zero.2 (inv_ne_zero h3)
@@ -117,7 +118,7 @@ private noncomputable def diagonalDeriv (rs : ℝ) (y : Fin 4 → ℝ) : Matrix 
 private theorem partialDeriv_diagonal (hrs : 0 ≤ rs) (hy : y ∈ schwarzschildDomain rs)
     (c a : Fin 4) :
     partialDeriv c (schwarzschildDiagonal rs a) y = diagonalDeriv rs y c a := by
-  obtain ⟨h1, h2, h3, -⟩ := facts hrs hy
+  obtain ⟨h1, h2, h3, -⟩ := ne_zero_of_mem hrs hy
   have hf : HasDerivAt (fun r : ℝ => 1 - rs / r) (rs / y 1 ^ 2) (y 1) := by
     refine (((hasDerivAt_inv h1).const_mul rs).const_sub 1).congr_deriv ?_
     field_simp
@@ -173,7 +174,7 @@ private noncomputable def symbols (rs : ℝ) (y : Fin 4 → ℝ) : Fin 4 → Mat
 
 private theorem christoffel_schwarzschild (hrs : 0 ≤ rs) (hy : y ∈ schwarzschildDomain rs)
     (c : Fin 4) : (schwarzschildMetric rs hrs).christoffel y c = symbols rs y c := by
-  obtain ⟨h1, h2, h3, h4⟩ := facts hrs hy
+  obtain ⟨h1, h2, h3, h4⟩ := ne_zero_of_mem hrs hy
   ext a b
   rw [schwarzschildMetric, ChartMetric.christoffel_ofDiagonal hy]
   simp only [partialDeriv_diagonal hrs hy]
@@ -202,7 +203,7 @@ private noncomputable def symbolsDeriv (rs : ℝ) (y : Fin 4 → ℝ) (c d : Fin
 private theorem matrixDeriv_symbols (hrs : 0 ≤ rs) (hy : y ∈ schwarzschildDomain rs)
     (c d : Fin 4) :
     matrixDeriv c (fun z => symbols rs z d) y = symbolsDeriv rs y c d := by
-  obtain ⟨h1, h2, h3, h4⟩ := facts hrs hy
+  obtain ⟨h1, h2, h3, h4⟩ := ne_zero_of_mem hrs hy
   have coordR : ∀ {F : ℝ → ℝ} {F' : ℝ}, HasDerivAt F F' (y 1) →
       partialDeriv c (fun z => F (z 1)) y = if c = 1 then F' else 0 :=
     fun h => partialDeriv_comp_coord h c
@@ -280,7 +281,7 @@ private theorem riemann_schwarzschild (hrs : 0 ≤ rs) (hy : y ∈ schwarzschild
 /-- The Ricci tensor of the Schwarzschild metric vanishes. -/
 theorem ricci_schwarzschildMetric (hrs : 0 ≤ rs) (hy : y ∈ schwarzschildDomain rs) :
     (schwarzschildMetric rs hrs).ricci y = 0 := by
-  obtain ⟨h1, h2, h3, h4⟩ := facts hrs hy
+  obtain ⟨h1, h2, h3, h4⟩ := ne_zero_of_mem hrs hy
   have hpyth := Real.sin_sq_add_cos_sq (y 2)
   ext b d
   simp only [ChartMetric.ricci, Matrix.of_apply, riemann_schwarzschild hrs hy,

@@ -192,7 +192,7 @@ theorem contDiff_retardedPotential (n : ℕ) (hf : ContDiff ℝ n f) (hs : Spati
     exact ih (hf.fderiv_right le_rfl) hs.fderiv
 
 theorem partialDeriv_retardedPotential (hf : ContDiff ℝ 1 f) (hs : SpatiallySupported f R)
-    [CompleteSpace E] (μ : Fin 4) :
+    (μ : Fin 4) :
     partialDeriv μ (retardedPotential f) = retardedPotential (partialDeriv μ f) := by
   funext x
   rw [partialDeriv, (hasFDerivAt_retardedPotential hf hs x).fderiv, retardedPotential,
