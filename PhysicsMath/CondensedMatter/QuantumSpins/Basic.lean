@@ -247,7 +247,7 @@ theorem totalSpin_commute_spinDot (a : Fin 3) (x y : Λ) :
 
 /-! ### Bounds for products of spins -/
 
-/-- The square of one component of a spin is at most `s (s + 1)`. -/
+/-- The sum of the squares of two components of a spin is at most `s (s + 1)`. -/
 theorem posSemidef_spin_sq_add (x : Λ) {a b c : Fin 3}
     (habc : ∀ F : Fin 3 → SpinOp Λ n, ∑ i, F i = F a + F b + F c) :
     (((n / 2 * (n / 2 + 1) : ℝ) : ℂ) • 1

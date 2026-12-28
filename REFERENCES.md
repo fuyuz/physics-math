@@ -102,6 +102,32 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | G. W. Semenoff, *Condensed-matter simulation of a three-dimensional anomaly*, [Phys. Rev. Lett. 53, 2449 (1984)](https://doi.org/10.1103/PhysRevLett.53.2449) | Massless Dirac fermions in graphene | bibliographic data only |
 | W. P. Su, J. R. Schrieffer, A. J. Heeger, *Solitons in polyacetylene*, [Phys. Rev. Lett. 42, 1698 (1979)](https://doi.org/10.1103/PhysRevLett.42.1698) | The chain with alternating hoppings | bibliographic data only |
 
+### Quantum spins
+
+| Source | Used for | Read |
+|---|---|---|
+| H. Tasaki, *Physics and Mathematics of Quantum Many-Body Systems* (2020), [doi:10.1007/978-3-030-41265-4](https://doi.org/10.1007/978-3-030-41265-4) | `CondensedMatter/QuantumSpins/` | bibliographic data only |
+| N. D. Mermin, H. Wagner, *Absence of ferromagnetism or antiferromagnetism in one- or two-dimensional isotropic Heisenberg models*, [Phys. Rev. Lett. 17, 1133 (1966)](https://doi.org/10.1103/PhysRevLett.17.1133) | No order in one and two dimensions | bibliographic data only |
+| P. C. Hohenberg, *Existence of long-range order in one and two dimensions*, [Phys. Rev. 158, 383 (1967)](https://doi.org/10.1103/PhysRev.158.383) | The same for superfluids; Bogoliubov's inequality | bibliographic data only |
+| E. Lieb, T. Schultz, D. Mattis, *Two soluble models of an antiferromagnetic chain*, [Ann. Phys. 16, 407 (1961)](https://doi.org/10.1016/0003-4916(61)90115-4) | Low energies of the chain | bibliographic data only |
+| I. Affleck, E. H. Lieb, *A proof of part of Haldane's conjecture on spin chains*, [Lett. Math. Phys. 12, 57 (1986)](https://doi.org/10.1007/BF00400304) | The same for all half-odd-integer spins | bibliographic data only |
+| W. Marshall, *Antiferromagnetism*, [Proc. R. Soc. A 232, 48 (1955)](https://doi.org/10.1098/rspa.1955.0200) | Signs of the ground state | bibliographic data only |
+| E. Lieb, D. Mattis, *Ordering energy levels of interacting spin systems*, [J. Math. Phys. 3, 749 (1962)](https://doi.org/10.1063/1.1724276) | The ground state is a unique singlet | bibliographic data only |
+| I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, *Rigorous results on valence-bond ground states in antiferromagnets*, [Phys. Rev. Lett. 59, 799 (1987)](https://doi.org/10.1103/PhysRevLett.59.799); *Valence bond ground states in isotropic quantum antiferromagnets*, [Commun. Math. Phys. 115, 477 (1988)](https://doi.org/10.1007/BF01218021) | The AKLT model | bibliographic data only |
+| E. Seneta, *Non-negative Matrices and Markov Chains*, 2nd ed. (1981), [doi:10.1007/0-387-32792-4](https://doi.org/10.1007/0-387-32792-4) | Matrices with nonnegative entries: `Mathematics/PerronGroundState.lean` | bibliographic data only |
+
+### Lattice gauge theory
+
+| Source | Used for | Read |
+|---|---|---|
+| K. G. Wilson, *Confinement of quarks*, [Phys. Rev. D 10, 2445 (1974)](https://doi.org/10.1103/PhysRevD.10.2445) | The model and the area law: `GaugeTheory/Lattice/` | bibliographic data only |
+| F. J. Wegner, *Duality in generalized Ising models and phase transitions without local order parameters*, [J. Math. Phys. 12, 2259 (1971)](https://doi.org/10.1063/1.1665530) | The gauge theory of Ising spins | bibliographic data only |
+| S. Elitzur, *Impossibility of spontaneously breaking local symmetries*, [Phys. Rev. D 12, 3978 (1975)](https://doi.org/10.1103/PhysRevD.12.3978) | Elitzur's theorem | bibliographic data only |
+| K. Osterwalder, E. Seiler, *Gauge field theories on a lattice*, [Ann. Phys. 110, 440 (1978)](https://doi.org/10.1016/0003-4916(78)90039-8) | Expansion at strong coupling | bibliographic data only |
+| E. Seiler, *Gauge Theories as a Problem of Constructive Quantum Field Theory and Statistical Mechanics*, Lecture Notes in Physics 159 (1982), [doi:10.1007/3-540-11559-5](https://doi.org/10.1007/3-540-11559-5) | The same | bibliographic data only |
+| J. B. Kogut, *An introduction to lattice gauge theory and spin systems*, [Rev. Mod. Phys. 51, 659 (1979)](https://doi.org/10.1103/RevModPhys.51.659) | Overview | bibliographic data only |
+| R. Balian, J. M. Drouffe, C. Itzykson, *Gauge fields on a lattice. II. Gauge-invariant Ising model*, [Phys. Rev. D 11, 2098 (1975)](https://doi.org/10.1103/PhysRevD.11.2098) | Two dimensions, Ising spins | bibliographic data only |
+
 ### Particle physics
 
 | Source | Used for | Read |

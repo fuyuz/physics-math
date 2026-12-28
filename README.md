@@ -50,6 +50,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
 | Stationary action for freely falling bodies and for the metric | Geodesics, Einstein's equation, conservation of energy and momentum, Newton's law of gravitation as a limit, the constant `8πG/c⁴`, the Schwarzschild and de Sitter solutions, Birkhoff's theorem, the Friedmann equations, orbits and redshift, gravitational waves: their speed, their two polarizations, exact solutions |
 | Independent electrons in a periodic Hamiltonian (an input that describes the system) | Bloch's theorem, energy bands and gaps, the Dirac points of graphene; with the semiclassical equations of motion, Bloch oscillations |
+| The postulates of quantum mechanics, with the Hamiltonian of Heisenberg or of Affleck, Kennedy, Lieb and Tasaki (an input that describes the system) | Ground states of the ferromagnet and its spin waves; no magnetic order at positive temperature in one and two dimensions (Mermin and Wagner); the antiferromagnet has a unique ground state, a singlet (Marshall, Lieb and Mattis), and no gap for a long chain of half-odd-integer spins (Lieb, Schultz and Mattis); the correlations of the AKLT state |
 | The postulates of quantum mechanics | Uncertainty relations, spectra, the probability densities of position and momentum, the harmonic oscillator, the hydrogen atom (stability, ground state, energy levels), existence and uniqueness of the time evolution, perturbation theory, conservation and precession of angular momentum, no-signalling, no-cloning, reduced states, Tsirelson's bound |
 | Operations can be applied to a part of a larger system, and this respects mixtures | Linearity, complete positivity, the Kraus form, unitary evolution together with an environment, the data processing inequality, Holevo's bound |
 | Local hidden variables, or values that do not depend on the context | Bell's inequalities; a contradiction with the predictions of quantum mechanics (Bell, GHZ, Kochen–Specker) |
@@ -65,6 +66,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Jumps in continuous time without memory, for particles that exclude each other on a lattice (an input that describes the system) | Exact stationary states with a current, Fick's law, long-range correlations out of equilibrium, the diffusion equation as the limit of many particles |
 | Unitary evolution with a heat bath in its Gibbs state, and measurements given by Kraus operators | The second law with quantum feedback (Sagawa and Ueda), the least work for measurement and erasure, no gain in a full cycle |
 | The free energy of Ginzburg and Landau is stationary | The Ginzburg–Landau equations, conservation of the supercurrent, London's equation; the exponential decay of a magnetic field that obeys it (Meissner effect), quantization of the magnetic flux, the upper critical field and the two types of superconductors, the Josephson current of a short link |
+| Maximum entropy for gauge fields on a lattice with Wilson's action (an input that describes the system) | A local symmetry is not broken spontaneously (Elitzur's theorem); the area law of Wilson loops at strong coupling for `SU(n)` and `U(1)`, the sign of confinement; the exact Wilson loop in two dimensions |
 | Maximum entropy for electrons with the pairing Hamiltonian of Bardeen, Cooper and Schrieffer (an input that describes the system) | The mean-field free energy as an upper bound of the exact one; for the mean-field theory the quasiparticles and the energy gap, the gap equation, the critical temperature, the ratio `2Δ₀/T_c → 2π/e^γ` at weak coupling, and the coefficients of Ginzburg and Landau for a homogeneous superconductor |
 
 1. **Postulates live in `Postulates.lean`.** Each theory states its physical assumptions there, and no other file adds new ones.
@@ -109,6 +111,7 @@ PhysicsMath/
 │   ├── ChernInsulators/             Chern numbers, the quantized Hall conductance, Qi–Wu–Zhang model
 │   ├── Electrons/                   Bloch's theorem, bands, graphene, the electron gas at low temperature
 │   ├── LatticeVibrations/           sound, density of modes, heat capacity of solids, Fibonacci chain
+│   ├── QuantumSpins/                spin waves, Mermin–Wagner, Lieb–Schultz–Mattis, Lieb–Mattis, AKLT
 │   ├── Superconductivity/           Ginzburg–Landau, London, flux quantization, critical fields, Josephson
 │   │   └── BCS/                     pairing Hamiltonian, quasiparticles, gap equation, critical temperature
 │   └── TopologicalChains/           winding number, edge states, Majorana modes of free-fermion chains
@@ -130,6 +133,7 @@ PhysicsMath/
 │   ├── Ideal/                       Euler's equation, Bernoulli's and Kelvin's theorems, hydrostatics
 │   └── Viscous/                     Navier–Stokes equations, viscous dissipation
 ├── GaugeTheory/
+│   ├── Lattice/                     Wilson's model, Elitzur's theorem, area law, two dimensions, Ising spins
 │   └── YangMills/                   gauge fields, the Yang–Mills equations from stationary action
 ├── Mathematics/                     partial derivatives, integration by parts, integrals over boxes
 │   └── PseudoRiemannian/            metrics of any signature, covariant derivative, curvature
@@ -216,7 +220,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `StatisticalMechanics/` | Statistical mechanics |
 | `Relativity/` | `Special/`, `Dynamics/`, `General/`, `BlackHoles/`, `GravitationalWaves/`, `Cosmology/` |
 | `QuantumMechanics/` | Quantum mechanics |
-| `GaugeTheory/` | Classical gauge theories |
+| `GaugeTheory/` | Gauge theories, classical and on a lattice |
 | `QuantumFieldTheory/` | Quantum field theory |
 | `ParticlePhysics/` | `DiracEquation/`, `Anomalies/`, `Electroweak/`, `FlavourMixing/` |
 | `CondensedMatter/` | Condensed matter |
