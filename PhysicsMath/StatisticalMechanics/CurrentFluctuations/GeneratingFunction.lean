@@ -160,9 +160,9 @@ theorem sum_tiltedExpectation_mul_eigenvector {e : ℝ} {v : ι → ℝ}
       (hasDerivAt_tiltedExpectation r h p s i).mul_const (v i)
     have h2 : ∑ i, (tiltedExpectation r h p s ᵥ* tiltedGenerator r h) i * v i
         = e * ∑ i, tiltedExpectation r h p s i * v i := by
-      change (tiltedExpectation r h p s ᵥ* tiltedGenerator r h) ⬝ᵥ v
-        = e * (tiltedExpectation r h p s ⬝ᵥ v)
-      rw [← dotProduct_mulVec, hv, dotProduct_smul, smul_eq_mul]
+      have h := dotProduct_mulVec (tiltedExpectation r h p s) (tiltedGenerator r h) v
+      rw [hv, dotProduct_smul, smul_eq_mul] at h
+      simpa only [dotProduct] using h.symm
     rw [h2] at h1
     have h3 := (((hasDerivAt_id s).const_mul e).neg.exp).mul h1
     refine h3.congr_deriv ?_

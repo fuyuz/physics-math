@@ -86,7 +86,8 @@ theorem tiltedGenerator_mulVec_exp (r h : ι → ι → ℝ) (u : ι → ℝ) (i
     rcases eq_or_ne i j with rfl | hij
     · rw [tiltedGenerator_self, ite_eq_left rfl, ite_eq_left rfl]
       ring
-    · rw [tiltedGenerator_of_ne hij, ite_eq_right hij, ite_eq_right hij, sub_zero, mul_assoc, mul_assoc,
+    · rw [tiltedGenerator_of_ne hij, ite_eq_right hij, ite_eq_right hij, sub_zero, mul_assoc,
+      mul_assoc,
         ← exp_add, ← exp_add, sub_add_cancel]
   simp only [mulVec, dotProduct, hentry, sum_sub_distrib, sum_ite_eq, mem_univ, ite_true,
     mul_sub, mul_one, sum_mul, sub_mul]

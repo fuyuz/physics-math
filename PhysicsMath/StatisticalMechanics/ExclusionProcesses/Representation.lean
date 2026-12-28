@@ -72,11 +72,11 @@ noncomputable def bidiagonalAnsatz (α β : ℝ) : MatrixAnsatz α β (ℕ →�
       abel
     | succ m =>
       simp only [bidiagonalE, map_add, linearCombination_single, one_smul]
-      rw [show bidiagonalD α β (m + 2) = single (m + 2) 1 + single (m + 1) 1 from rfl]
+      simp only [bidiagonalD]
       abel
   right_eq := by
-    rw [linearCombination_single, one_smul, smul_single, smul_eq_mul, mul_one]
-    rfl
+    simp only [linearCombination_single, one_smul, smul_single, smul_eq_mul, mul_one,
+      bidiagonalD]
   left_eq x := by
     have h : FunLike.evalLinearMap ℝ (ℕ →₀ ℝ) 0 ∘ₗ linearCombination ℝ (bidiagonalE α)
         = α⁻¹ • FunLike.evalLinearMap ℝ (ℕ →₀ ℝ) 0 := by

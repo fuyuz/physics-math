@@ -79,7 +79,8 @@ private theorem sum_update (w : Fin (n + 1) → ℕ) (a : Fin (n + 1) → Bool) 
 /-- Every configuration can be emptied: the rightmost particle moves on or leaves. -/
 private theorem reach_empty (hβ : 0 < β) (α : ℝ) (a : Fin (n + 1) → Bool) :
     Relation.ReflTransGen (Step α β) a (fun _ => false) := by
-  induction hk : ∑ i, (if a i then n + 1 - (i : ℕ) else 0) using Nat.strong_induction_on generalizing a with
+  induction hk : ∑ i, (if a i then n + 1 - (i : ℕ) else 0) using Nat.strong_induction_on
+    generalizing a with
   | _ k ih =>
     by_cases h0 : a = fun _ => false
     · rw [h0]
@@ -117,7 +118,8 @@ private theorem reach_empty (hβ : 0 < β) (α : ℝ) (a : Fin (n + 1) → Bool)
 site it was to its left, or outside. -/
 private theorem reach_of_empty (hα : 0 < α) (β : ℝ) (a : Fin (n + 1) → Bool) :
     Relation.ReflTransGen (Step α β) (fun _ => false) a := by
-  induction hk : ∑ i, (if a i then (i : ℕ) + 1 else 0) using Nat.strong_induction_on generalizing a with
+  induction hk : ∑ i, (if a i then (i : ℕ) + 1 else 0) using Nat.strong_induction_on generalizing
+    a with
   | _ k ih =>
     by_cases h0 : a = fun _ => false
     · rw [h0]

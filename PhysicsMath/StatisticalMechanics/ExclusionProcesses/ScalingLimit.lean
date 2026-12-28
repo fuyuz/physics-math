@@ -72,6 +72,49 @@ private theorem apply_neighbours {g : ℝ → ℝ} (hg : Periodic g 1) (x : ZMod
   rw [sub_add_cancel] at h
   rw [h, add_sub_cancel_right]
 
+/-- **The maximum principle for the discrete diffusion equation** with a bounded error. -/
+private theorem abs_le_of_discrete_diffusion {e err : ℝ → ZMod L → ℝ} {C ε T : ℝ} (hT : 0 ≤ T)
+    (hcont : ∀ x, ContinuousOn (fun s => err s x) (Set.Icc 0 T))
+    (herr : ∀ s, 0 ≤ s → ∀ x, |err s x| ≤ C)
+    (hde : ∀ s ∈ Set.Icc 0 T, ∀ x, HasDerivWithinAt (fun r => e r x)
+      (e s (x + 1) + e s (x - 1) - 2 * e s x + err s x) (Set.Icc 0 T) s)
+    (h0 : ∀ x, |e 0 x| ≤ ε) (x : ZMod L) : |e T x| ≤ ε + C * T := by
+  have key : ∀ σ : ℝ, |σ| ≤ 1 → 0 ≤ ε + C * T - σ * e T x := by
+    intro σ hσ
+    set K : ZMod L → ZMod L → ℝ := fun a b =>
+      (if a + 1 = b then 1 else 0) + (if a - 1 = b then 1 else 0) - 2 * if a = b then 1 else 0
+      with hK
+    have hKq : ∀ (a : ZMod L) (q : ZMod L → ℝ),
+        ∑ b, K a b * q b = q (a + 1) + q (a - 1) - 2 * q a := by
+      intro a q
+      simp only [hK, sub_mul, add_mul, mul_assoc, ite_mul, one_mul, zero_mul, sum_sub_distrib,
+        sum_add_distrib, ← mul_sum, sum_ite_eq, mem_univ, ite_true]
+    have hsig : ∀ s ∈ Set.Icc 0 T, ∀ a, σ * err s a ≤ C := fun s hs a => by
+      refine (le_abs_self _).trans ?_
+      rw [abs_mul]
+      exact (mul_le_of_le_one_left (abs_nonneg _) hσ).trans (herr s hs.1 a)
+    refine nonneg_of_cooperative_source (K := K) (s := fun s a => C - σ * err s a)
+      (q := fun s a => ε + C * s - σ * e s a) (τ := T) (fun a b hab => ?_)
+      (fun a => continuousOn_const.sub (continuousOn_const.mul (hcont a)))
+      (fun s hs a => sub_nonneg.2 (hsig s hs a)) (fun s hs a => ?_) (fun a => ?_)
+      T ⟨hT, le_rfl⟩ x
+    · simp only [hK, ite_eq_right hab, mul_zero, sub_zero]
+      split_ifs <;> norm_num
+    · have h1 := ((hasDerivWithinAt_id s (Set.Icc 0 T)).const_mul C).const_add ε
+      refine (h1.sub ((hde s hs a).const_mul σ)).congr_deriv ?_
+      rw [hKq a fun a => ε + C * s - σ * e s a]
+      ring
+    · have h1 : σ * e 0 a ≤ ε := by
+        refine (le_abs_self _).trans ?_
+        rw [abs_mul]
+        refine (mul_le_of_le_one_left (abs_nonneg _) hσ).trans ?_
+        exact h0 a
+      simpa only [mul_zero, add_zero, sub_nonneg] using h1
+  have h1 := key 1 (by rw [abs_one])
+  have h2 := key (-1) (by rw [abs_neg, abs_one])
+  rw [abs_le]
+  constructor <;> linarith
+
 /-- **The densities are close to the solution of the heat equation**: under diffusive scaling the
 initial error `ε` grows at most by `M t / (12 L²)`. -/
 theorem abs_density_sub_le (hu : IsPeriodicHeatSolution u u₂ M)
@@ -129,48 +172,15 @@ theorem abs_density_sub_le (hu : IsPeriodicHeatSolution u u₂ M)
     refine (h1.sub h2).congr_deriv ?_
     simp only [he, herr]
     ring
-  -- the maximum principle for the discrete diffusion equation
-  have key : ∀ σ : ℝ, |σ| ≤ 1 → 0 ≤ ε + C * T - σ * e T x := by
-    intro σ hσ
-    set K : ZMod L → ZMod L → ℝ := fun a b =>
-      (if a + 1 = b then 1 else 0) + (if a - 1 = b then 1 else 0) - 2 * if a = b then 1 else 0
-      with hK
-    have hKq : ∀ (a : ZMod L) (q : ZMod L → ℝ),
-        ∑ b, K a b * q b = q (a + 1) + q (a - 1) - 2 * q a := by
-      intro a q
-      simp only [hK, sub_mul, add_mul, mul_assoc, ite_mul, one_mul, zero_mul, sum_sub_distrib,
-        sum_add_distrib, ← mul_sum, sum_ite_eq, mem_univ, ite_true]
-    have hsig : ∀ s ∈ Set.Icc 0 T, ∀ a, σ * err s a ≤ C := fun s hs a => by
-      refine (le_abs_self _).trans ?_
-      rw [abs_mul]
-      exact (mul_le_of_le_one_left (abs_nonneg _) hσ).trans (herr_le s hs.1 a)
-    refine nonneg_of_cooperative_source (K := K) (s := fun s a => C - σ * err s a)
-      (q := fun s a => ε + C * s - σ * e s a) (τ := T) (fun a b hab => ?_)
-      (fun a => continuousOn_const.sub (continuousOn_const.mul (hcont a)))
-      (fun s hs a => sub_nonneg.2 (hsig s hs a)) (fun s hs a => ?_) (fun a => ?_)
-      T ⟨hT0, le_rfl⟩ x
-    · simp only [hK, ite_eq_right hab, mul_zero, sub_zero]
-      split_ifs <;> norm_num
-    · have h1 := ((hasDerivWithinAt_id s (Set.Icc 0 T)).const_mul C).const_add ε
-      refine (h1.sub ((hde s hs a).const_mul σ)).congr_deriv ?_
-      rw [hKq a fun a => ε + C * s - σ * e s a]
-      ring
-    · have h1 : σ * e 0 a ≤ ε := by
-        refine (le_abs_self _).trans ?_
-        rw [abs_mul]
-        refine (mul_le_of_le_one_left (abs_nonneg _) hσ).trans ?_
-        simpa only [he, zero_div] using h0 a
-      simpa only [mul_zero, add_zero, sub_nonneg] using h1
-  have h1 := key 1 (by rw [abs_one])
-  have h2 := key (-1) (by rw [abs_neg, abs_one])
+  have key : |e T x| ≤ ε + C * T :=
+    abs_le_of_discrete_diffusion hT0 hcont herr_le hde (fun a => by
+      simpa only [he, zero_div] using h0 a) x
   have hTt : T / (L : ℝ) ^ 2 = t := mul_div_cancel_right₀ _ hL2.ne'
   have hCT : C * T = M * t / (12 * L ^ 2) := by
     rw [hC, hT]
     field_simp
   have heT : e T x = density (p T) x - u t (x.val / L) := by simp only [he, hy, hTt]
-  rw [hCT, heT] at h1 h2
-  rw [abs_le]
-  constructor <;> linarith
+  rwa [hCT, heT] at key
 
 /-! ### The limit of many sites -/
 
@@ -214,31 +224,29 @@ noncomputable def empiricalDensity (φ : ℝ → ℝ) (η : ZMod L → Bool) : �
 
 variable {p : (n : ℕ) → ℝ → (ZMod (n + 1) → Bool) → ℝ} {ε : ℕ → ℝ} {t : ℝ}
 
-/-- **The empirical density converges in mean square** to the solution of the heat equation. -/
-theorem tendsto_sq_empiricalDensity (hu : IsPeriodicHeatSolution u u₂ M) (ht : 0 ≤ t)
+private theorem val_div_mem {n : ℕ} (x : ZMod (n + 1)) :
+    (x.val : ℝ) / (n + 1 : ℕ) ∈ Set.Icc (0 : ℝ) 1 := by
+  refine ⟨by positivity, (div_le_one (by positivity)).2 ?_⟩
+  exact_mod_cast (ZMod.val_lt x).le
+
+/-- The mean of the empirical density tends to the integral of the solution. -/
+private theorem tendsto_mean_empirical (hu : IsPeriodicHeatSolution u u₂ M) (ht : 0 ≤ t)
     (h : ∀ n, SolvesMasterEquation (fun _ => stirringRates (n + 1)) (p n) (Set.Ici 0))
-    (hp : ∀ n, IsDistribution (p n 0))
     (h0 : ∀ n, ∀ x : ZMod (n + 1),
       |density (p n 0) x - u 0 (x.val / (n + 1 : ℕ))| ≤ ε n)
-    (hε : Tendsto ε atTop (𝓝 0))
-    (hc : ∀ n x y, x ≠ y → correlation (p n 0) x y ≤ 0) {φ : ℝ → ℝ} (hφ : Continuous φ) :
-    Tendsto (fun n : ℕ => meanOf (p n (t * (n + 1 : ℕ) ^ 2))
-        (fun η => (empiricalDensity φ η - ∫ y in (0 : ℝ)..1, φ y * u t y) ^ 2))
-      atTop (𝓝 0) := by
+    (hε : Tendsto ε atTop (𝓝 0)) {φ : ℝ → ℝ} (hφ : Continuous φ) :
+    Tendsto (fun n : ℕ => (∑ x : ZMod (n + 1),
+        φ (x.val / (n + 1 : ℕ)) * density (p n (t * (n + 1 : ℕ) ^ 2)) x) / (n + 1 : ℕ))
+      atTop (𝓝 (∫ y in (0 : ℝ)..1, φ y * u t y)) := by
   set I := ∫ y in (0 : ℝ)..1, φ y * u t y with hI
   obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
     hφ.continuousOn
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0 ⟨le_rfl, zero_le_one⟩)
   have hut : Continuous (u t) := by
     obtain ⟨u₁, _, _, h₁, -⟩ := hu.derivatives t ht
     exact continuous_iff_continuousAt.2 fun x => (h₁ x).continuousAt
-  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0 ⟨le_rfl, zero_le_one⟩)
-  -- the mean of the empirical density
   set m : ℕ → ℝ := fun n => (∑ x : ZMod (n + 1),
     φ (x.val / (n + 1 : ℕ)) * density (p n (t * (n + 1 : ℕ) ^ 2)) x) / (n + 1 : ℕ) with hm
-  have hmem : ∀ (n : ℕ) (x : ZMod (n + 1)), (x.val : ℝ) / (n + 1 : ℕ) ∈ Set.Icc (0 : ℝ) 1 := by
-    intro n x
-    refine ⟨by positivity, (div_le_one (by positivity)).2 ?_⟩
-    exact_mod_cast (ZMod.val_lt x).le
   have hmean : Tendsto m atTop (𝓝 I) := by
     set R : ℕ → ℝ := fun n => (∑ x : ZMod (n + 1),
       φ (x.val / (n + 1 : ℕ)) * u t (x.val / (n + 1 : ℕ))) / (n + 1 : ℕ) with hR
@@ -258,56 +266,87 @@ theorem tendsto_sq_empiricalDensity (hu : IsPeriodicHeatSolution u u₂ M) (ht :
       refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun x _ => ?_).trans_eq
         (b := ∑ _x : ZMod (n + 1), B * (ε n + M * t / (12 * (n + 1 : ℕ) ^ 2))) ?_)
       · rw [← mul_sub, abs_mul]
-        exact mul_le_mul (hB _ (hmem n x)) (abs_density_sub_le hu (h n) (h0 n) ht x)
+        exact mul_le_mul (hB _ (val_div_mem x)) (abs_density_sub_le hu (h n) (h0 n) ht x)
           (abs_nonneg _) hB0
       · rw [sum_const, card_univ, ZMod.card, nsmul_eq_mul, mul_comm]
     simpa using hdiff.add hR'
-  -- the fluctuations
+  exact hmean
+
+/-- The mean square of the empirical density is the fluctuation plus the square of the error of
+the mean. -/
+private theorem meanOf_sq_empirical_le {n : ℕ} {q : (ZMod (n + 1) → Bool) → ℝ}
+    (hdist : IsDistribution q) (hcorr : ∀ x y, x ≠ y → correlation q x y ≤ 0) {φ : ℝ → ℝ}
+    {B : ℝ} (hB : ∀ y ∈ Set.Icc (0 : ℝ) 1, ‖φ y‖ ≤ B) (I : ℝ) :
+    0 ≤ meanOf q (fun η => (empiricalDensity φ η - I) ^ 2) ∧
+      meanOf q (fun η => (empiricalDensity φ η - I) ^ 2) ≤ B ^ 2 / 2 / (n + 1 : ℕ)
+        + ((∑ x : ZMod (n + 1), φ (x.val / (n + 1 : ℕ)) * density q x) / (n + 1 : ℕ) - I) ^ 2 := by
+  set m := (∑ x : ZMod (n + 1), φ (x.val / (n + 1 : ℕ)) * density q x) / (n + 1 : ℕ) with hm
+  refine ⟨sum_nonneg fun η _ => mul_nonneg (hdist.nonneg η) (sq_nonneg _), ?_⟩
+  have hvar := variance_le hdist hcorr (φ := fun x => φ (x.val / (n + 1 : ℕ))) (B := B)
+    fun x => hB _ (val_div_mem x)
+  rw [ZMod.card] at hvar
+  set X : (ZMod (n + 1) → Bool) → ℝ := fun η => ∑ x, φ (x.val / (n + 1 : ℕ))
+    * (occupation η x - density (q) x) with hX
+  have hN : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
+  have hsplit : ∀ η, empiricalDensity φ η - I = X η / (n + 1 : ℕ) + (m - I) := by
+    intro η
+    simp only [empiricalDensity, hX, hm, mul_sub, sum_sub_distrib]
+    ring
+  have hX0 : ∑ η, q η * X η = 0 := by
+    simp only [hX, mul_sum]
+    rw [sum_comm]
+    refine sum_eq_zero fun x _ => ?_
+    have h1 : ∀ η, q η * (φ (x.val / (n + 1 : ℕ)) * (occupation η x - density (q) x))
+        = φ (x.val / (n + 1 : ℕ)) * (q η * occupation η x)
+          - φ (x.val / (n + 1 : ℕ)) * density (q) x * q η := fun η => by ring
+    rw [sum_congr rfl fun η _ => h1 η, sum_sub_distrib, ← mul_sum, ← mul_sum,
+      hdist.sum_eq_one, mul_one, density, meanOf, sub_self]
+  have hexp : meanOf (q) (fun η => (empiricalDensity φ η - I) ^ 2)
+      = meanOf (q) (fun η => X η ^ 2) / (n + 1 : ℕ) ^ 2 + (m - I) ^ 2 := by
+    have h1 : ∀ η, q η * (empiricalDensity φ η - I) ^ 2
+        = q η * X η ^ 2 / (n + 1 : ℕ) ^ 2
+          + 2 * (m - I) / (n + 1 : ℕ) * (q η * X η) + (m - I) ^ 2 * q η :=
+      fun η => by
+        rw [hsplit]
+        ring
+    rw [meanOf, meanOf, sum_congr rfl fun η _ => h1 η, sum_add_distrib, sum_add_distrib,
+      ← sum_div, ← mul_sum, ← mul_sum, hX0, hdist.sum_eq_one, mul_zero, add_zero, mul_one]
+  rw [hexp]
+  refine add_le_add ((div_le_iff₀ (by positivity)).2 (hvar.trans_eq ?_)) le_rfl
+  field_simp
+
+/-- **The empirical density converges in mean square** to the solution of the heat equation. -/
+theorem tendsto_sq_empiricalDensity (hu : IsPeriodicHeatSolution u u₂ M) (ht : 0 ≤ t)
+    (h : ∀ n, SolvesMasterEquation (fun _ => stirringRates (n + 1)) (p n) (Set.Ici 0))
+    (hp : ∀ n, IsDistribution (p n 0))
+    (h0 : ∀ n, ∀ x : ZMod (n + 1),
+      |density (p n 0) x - u 0 (x.val / (n + 1 : ℕ))| ≤ ε n)
+    (hε : Tendsto ε atTop (𝓝 0))
+    (hc : ∀ n x y, x ≠ y → correlation (p n 0) x y ≤ 0) {φ : ℝ → ℝ} (hφ : Continuous φ) :
+    Tendsto (fun n : ℕ => meanOf (p n (t * (n + 1 : ℕ) ^ 2))
+        (fun η => (empiricalDensity φ η - ∫ y in (0 : ℝ)..1, φ y * u t y) ^ 2))
+      atTop (𝓝 0) := by
+  set I := ∫ y in (0 : ℝ)..1, φ y * u t y with hI
+  obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
+    hφ.continuousOn
+  have hut : Continuous (u t) := by
+    obtain ⟨u₁, _, _, h₁, -⟩ := hu.derivatives t ht
+    exact continuous_iff_continuousAt.2 fun x => (h₁ x).continuousAt
+  set m : ℕ → ℝ := fun n => (∑ x : ZMod (n + 1),
+    φ (x.val / (n + 1 : ℕ)) * density (p n (t * (n + 1 : ℕ) ^ 2)) x) / (n + 1 : ℕ) with hm
+  have hmean : Tendsto m atTop (𝓝 I) := tendsto_mean_empirical hu ht h h0 hε hφ
   have hbound : ∀ n : ℕ, 0 ≤ meanOf (p n (t * (n + 1 : ℕ) ^ 2))
         (fun η => (empiricalDensity φ η - I) ^ 2) ∧
       meanOf (p n (t * (n + 1 : ℕ) ^ 2)) (fun η => (empiricalDensity φ η - I) ^ 2)
         ≤ B ^ 2 / 2 / (n + 1 : ℕ) + (m n - I) ^ 2 := by
     intro n
-    set T := t * ((n + 1 : ℕ) : ℝ) ^ 2 with hT
-    have hT0 : 0 ≤ T := by positivity
-    have hsol : SolvesMasterEquation (fun _ => stirringRates (n + 1)) (p n) (Set.Icc 0 T) :=
-      fun s hs i => (h n s hs.1 i).mono (Set.Icc_subset_Ici_self : Set.Icc 0 T ⊆ Set.Ici 0)
-    have hdist : IsDistribution (p n T) := isDistribution_stirring (h n) (hp n) hT0
-    refine ⟨sum_nonneg fun η _ => mul_nonneg (hdist.nonneg η) (sq_nonneg _), ?_⟩
-    have hcorr : ∀ x y : ZMod (n + 1), x ≠ y → correlation (p n T) x y ≤ 0 := fun x y hxy =>
-      correlation_nonpos hsol (hc n) ⟨hT0, le_rfl⟩ hxy
-    have hvar := variance_le hdist hcorr (φ := fun x => φ (x.val / (n + 1 : ℕ))) (B := B)
-      fun x => hB _ (hmem n x)
-    rw [ZMod.card] at hvar
-    set X : (ZMod (n + 1) → Bool) → ℝ := fun η => ∑ x, φ (x.val / (n + 1 : ℕ))
-      * (occupation η x - density (p n T) x) with hX
-    have hN : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-    have hsplit : ∀ η, empiricalDensity φ η - I = X η / (n + 1 : ℕ) + (m n - I) := by
-      intro η
-      simp only [empiricalDensity, hX, hm, ← hT, mul_sub, sum_sub_distrib]
-      ring
-    have hX0 : ∑ η, p n T η * X η = 0 := by
-      simp only [hX, mul_sum]
-      rw [sum_comm]
-      refine sum_eq_zero fun x _ => ?_
-      have h1 : ∀ η, p n T η * (φ (x.val / (n + 1 : ℕ)) * (occupation η x - density (p n T) x))
-          = φ (x.val / (n + 1 : ℕ)) * (p n T η * occupation η x)
-            - φ (x.val / (n + 1 : ℕ)) * density (p n T) x * p n T η := fun η => by ring
-      rw [sum_congr rfl fun η _ => h1 η, sum_sub_distrib, ← mul_sum, ← mul_sum,
-        hdist.sum_eq_one, mul_one, density, meanOf, sub_self]
-    have hexp : meanOf (p n T) (fun η => (empiricalDensity φ η - I) ^ 2)
-        = meanOf (p n T) (fun η => X η ^ 2) / (n + 1 : ℕ) ^ 2 + (m n - I) ^ 2 := by
-      have h1 : ∀ η, p n T η * (empiricalDensity φ η - I) ^ 2
-          = p n T η * X η ^ 2 / (n + 1 : ℕ) ^ 2
-            + 2 * (m n - I) / (n + 1 : ℕ) * (p n T η * X η) + (m n - I) ^ 2 * p n T η :=
-        fun η => by
-          rw [hsplit]
-          ring
-      rw [meanOf, meanOf, sum_congr rfl fun η _ => h1 η, sum_add_distrib, sum_add_distrib,
-        ← sum_div, ← mul_sum, ← mul_sum, hX0, hdist.sum_eq_one, mul_zero, add_zero, mul_one]
-    rw [hexp]
-    refine add_le_add ((div_le_iff₀ (by positivity)).2 (hvar.trans_eq ?_)) le_rfl
-    field_simp
+    have hT0 : (0 : ℝ) ≤ t * (n + 1 : ℕ) ^ 2 := mul_nonneg ht (sq_nonneg _)
+    have hsol : SolvesMasterEquation (fun _ => stirringRates (n + 1)) (p n)
+        (Set.Icc 0 (t * (n + 1 : ℕ) ^ 2)) := fun s hs i =>
+      (h n s hs.1 i).mono
+        (Set.Icc_subset_Ici_self : Set.Icc 0 (t * (n + 1 : ℕ) ^ 2) ⊆ Set.Ici 0)
+    exact meanOf_sq_empirical_le (isDistribution_stirring (h n) (hp n) hT0)
+      (fun x y hxy => correlation_nonpos hsol (hc n) ⟨hT0, le_rfl⟩ hxy) hB I
   have hlim : Tendsto (fun n : ℕ => B ^ 2 / 2 / (n + 1 : ℕ) + (m n - I) ^ 2) atTop (𝓝 0) := by
     have h1 : Tendsto (fun n : ℕ => B ^ 2 / 2 / ((n + 1 : ℕ) : ℝ)) atTop (𝓝 0) :=
       tendsto_const_nhds.div_atTop

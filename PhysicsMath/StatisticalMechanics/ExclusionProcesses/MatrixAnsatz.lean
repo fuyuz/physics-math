@@ -210,7 +210,8 @@ private theorem siteTerm_sub (a v : List Bool) (s t : Bool) :
       List.tail_cons]
   have h2 : (a ++ s :: t :: v).eraseIdx (a.length + 1) = a ++ s :: v := by
     rw [List.eraseIdx_append_of_length_le (Nat.le_succ _),
-      show a.length.succ - a.length = 1 by omega, List.eraseIdx_cons_succ, List.eraseIdx_zero, List.tail_cons]
+      show a.length.succ - a.length = 1 by omega, List.eraseIdx_cons_succ, List.eraseIdx_zero,
+        List.tail_cons]
   have h3 : (a ++ s :: t :: v).getD a.length false = s := by
     rw [List.getD_append_right _ _ _ _ le_rfl, Nat.sub_self, List.getD_cons_zero]
   have h4 : (a ++ s :: t :: v).getD (a.length + 1) false = t := by
@@ -343,12 +344,94 @@ theorem isStationary_distribution (hα : α ≠ 0) (hβ : β ≠ 0) (n : ℕ) :
       - A.weight (List.ofFn η) * tasepRate α β m η) = 0 := by
     rw [Fintype.sum_sum_type, Fintype.sum_bool, A.left_term hα, A.right_term hβ,
       sum_congr rfl fun x _ => A.bond_term (α := α) (β := β) η x,
-      Fin.sum_univ_eq_sum_range fun k => A.siteTerm (List.ofFn η) k - A.siteTerm (List.ofFn η) (k + 1),
+      Fin.sum_univ_eq_sum_range fun k => A.siteTerm (List.ofFn η) k - A.siteTerm (List.ofFn η) (k
+        + 1),
       sum_range_sub' fun k => A.siteTerm (List.ofFn η) k]
     ring
   simp only [distribution, div_mul_eq_mul_div, ← sub_div, ← sum_div, h, zero_div]
 
 /-! ### The current -/
+
+/-- The equation of the occupation of a site: it gains what flows in and loses what flows out. -/
+private theorem generator_occupation_tasep (α β : ℝ) (i : Fin (n + 1))
+    (η : Fin (n + 1) → Bool) :
+    generatorOn chainMove (tasepRate α β) (fun η => occupation η i) η
+      = ∑ x : Fin n, ((if x.succ = i then 1 else 0) - (if x.castSucc = i then 1 else 0))
+            * (occupation η x.castSucc * (1 - occupation η x.succ))
+        + (if i = 0 then α * (1 - occupation η 0) else 0)
+        - if i = Fin.last n then β * occupation η (Fin.last n) else 0 := by
+  have hbond : ∀ x : Fin n, tasepRate α β (.inl x) η
+        * (occupation (chainMove (.inl x) η) i - occupation η i)
+      = ((if x.succ = i then 1 else 0) - (if x.castSucc = i then 1 else 0))
+          * (occupation η x.castSucc * (1 - occupation η x.succ)) := by
+    intro x
+    have hne : x.castSucc ≠ x.succ := Fin.castSucc_lt_succ.ne
+    have hval : occupation (chainMove (.inl x) η) i
+        = occupation η (Equiv.swap x.castSucc x.succ i) := by
+      simp only [occupation, chainMove, Sum.elim_inl, Function.comp_apply]
+      congr
+    simp only [tasepRate, Sum.elim_inl, hval]
+    by_cases h1 : x.castSucc = i
+    · rw [← h1, Equiv.swap_apply_left, ite_eq_right hne.symm, ite_eq_left rfl]
+      unfold occupation
+      cases η x.castSucc <;> cases η x.succ <;> norm_num
+    by_cases h2 : x.succ = i
+    · rw [← h2, Equiv.swap_apply_right, ite_eq_left rfl, ite_eq_right hne]
+      unfold occupation
+      cases η x.castSucc <;> cases η x.succ <;> norm_num
+    rw [Equiv.swap_apply_of_ne_of_ne (Ne.symm h1) (Ne.symm h2), ite_eq_right h1,
+      ite_eq_right h2, sub_self, sub_self, mul_zero, zero_mul]
+  have hend : ∀ b : Bool, tasepRate α β (.inr b) η
+        * (occupation (chainMove (.inr b) η) i - occupation η i)
+      = if i = endSite n b then
+          (if b then -(β * occupation η (Fin.last n)) else α * (1 - occupation η 0))
+        else 0 := by
+    intro b
+    split_ifs with h hb
+    · subst h hb
+      simp only [tasepRate, chainMove, endSite, Sum.elim_inr, ite_true, occupation,
+        Function.update_self]
+      cases η (Fin.last n) <;> norm_num
+    · rw [Bool.not_eq_true] at hb
+      subst h hb
+      simp only [tasepRate, chainMove, endSite, Sum.elim_inr, Bool.false_eq_true, ite_false,
+        occupation, Function.update_self]
+      cases η 0 <;> norm_num
+    · simp only [occupation, chainMove, Sum.elim_inr, Function.update_of_ne h, sub_self,
+        mul_zero]
+  rw [generatorOn, Fintype.sum_sum_type, Fintype.sum_bool, sum_congr rfl fun x _ => hbond x,
+    hend, hend]
+  simp only [endSite, ite_true, Bool.false_eq_true, ite_false]
+  split_ifs <;> ring
+
+/-- The current that enters from the left is `Z_{L-1}/Z_L`. -/
+private theorem left_current (hα : 0 < α) (hβ : 0 < β) (n : ℕ) :
+    α * (1 - density (A.distribution n) 0) = A.partition n / A.partition (n + 1) := by
+  set p := A.distribution n with hp
+  have hdist := A.isDistribution_distribution hα hβ n
+  have h1 : α * (1 - density p 0) = ∑ η, p η * (α * (1 - occupation η 0)) := by
+    have h : ∀ η, p η * (α * (1 - occupation η 0))
+        = α * p η - α * (p η * occupation η 0) := fun η => by ring
+    rw [sum_congr rfl fun η _ => h η, sum_sub_distrib, ← mul_sum, ← mul_sum, hdist.sum_eq_one,
+      density, meanOf]
+    ring
+  have h2 : ∑ η : Fin (n + 1) → Bool, A.weight (List.ofFn η) * (α * (1 - occupation η 0))
+      = A.partition n := by
+    have h3 : ∀ y : Fin n → Bool, A.weight (List.ofFn (Fin.cons false y : Fin (n + 1) → Bool))
+        * (α * (1 - occupation (Fin.cons false y : Fin (n + 1) → Bool) 0))
+          = A.weight (List.ofFn y) := fun y => by
+      rw [List.ofFn_cons, weight_cons_false, occupation, Fin.cons_zero,
+        ite_eq_right Bool.false_ne_true]
+      field_simp
+      ring
+    have h4 : ∀ y : Fin n → Bool, A.weight (List.ofFn (Fin.cons true y : Fin (n + 1) → Bool))
+        * (α * (1 - occupation (Fin.cons true y : Fin (n + 1) → Bool) 0)) = 0 := fun y => by
+      rw [occupation, Fin.cons_zero, ite_eq_left rfl, sub_self, mul_zero, mul_zero]
+    rw [← (Fin.consEquiv fun _ : Fin (n + 1) => Bool).sum_comp, Fintype.sum_prod_type,
+      Fintype.sum_bool, ← sum_weight]
+    simp only [Fin.consEquiv_apply, h3, h4, sum_const_zero, zero_add]
+  rw [h1, ← h2, sum_div]
+  exact sum_congr rfl fun η _ => by rw [hp, distribution, div_mul_eq_mul_div]
 
 /-- **The stationary current is `Z_{L-1}/Z_L`**, `L = n + 1`: it enters from the left, passes every
 bond and leaves at the right end. -/
@@ -358,84 +441,11 @@ theorem current_eq (hα : 0 < α) (hβ : 0 < β) (n : ℕ) :
           (fun η => occupation η x.castSucc * (1 - occupation η x.succ))
         = A.partition n / A.partition (n + 1)) ∧
       β * density (A.distribution n) (Fin.last n) = A.partition n / A.partition (n + 1) := by
+  have hleft := A.left_current hα hβ n
   set p := A.distribution n with hp
   have hdist := A.isDistribution_distribution hα hβ n
   have hstat := A.isStationary_distribution hα.ne' hβ.ne' n
-  have hleft : α * (1 - density p 0) = A.partition n / A.partition (n + 1) := by
-    have h1 : α * (1 - density p 0) = ∑ η, p η * (α * (1 - occupation η 0)) := by
-      have h : ∀ η, p η * (α * (1 - occupation η 0))
-          = α * p η - α * (p η * occupation η 0) := fun η => by ring
-      rw [sum_congr rfl fun η _ => h η, sum_sub_distrib, ← mul_sum, ← mul_sum, hdist.sum_eq_one,
-        density, meanOf]
-      ring
-    have h2 : ∑ η : Fin (n + 1) → Bool, A.weight (List.ofFn η) * (α * (1 - occupation η 0))
-        = A.partition n := by
-      have h3 : ∀ y : Fin n → Bool, A.weight (List.ofFn (Fin.cons false y : Fin (n + 1) → Bool))
-          * (α * (1 - occupation (Fin.cons false y : Fin (n + 1) → Bool) 0))
-            = A.weight (List.ofFn y) := fun y => by
-        rw [List.ofFn_cons, weight_cons_false, occupation, Fin.cons_zero,
-          ite_eq_right Bool.false_ne_true]
-        field_simp
-        ring
-      have h4 : ∀ y : Fin n → Bool, A.weight (List.ofFn (Fin.cons true y : Fin (n + 1) → Bool))
-          * (α * (1 - occupation (Fin.cons true y : Fin (n + 1) → Bool) 0)) = 0 := fun y => by
-        rw [occupation, Fin.cons_zero, ite_eq_left rfl, sub_self, mul_zero, mul_zero]
-      rw [← (Fin.consEquiv fun _ : Fin (n + 1) => Bool).sum_comp, Fintype.sum_prod_type,
-        Fintype.sum_bool, ← sum_weight]
-      simp only [Fin.consEquiv_apply, h3, h4, sum_const_zero, zero_add]
-    rw [h1, ← h2, sum_div]
-    exact sum_congr rfl fun η _ => by rw [hp, distribution, div_mul_eq_mul_div]
   have hg := fun i => isStationary_iff.1 hstat fun η => occupation η i
-  have hgen : ∀ (i : Fin (n + 1)) (η : Fin (n + 1) → Bool),
-      generatorOn chainMove (tasepRate α β) (fun η => occupation η i) η
-        = ∑ x : Fin n, ((if x.succ = i then 1 else 0) - (if x.castSucc = i then 1 else 0))
-              * (occupation η x.castSucc * (1 - occupation η x.succ))
-          + (if i = 0 then α * (1 - occupation η 0) else 0)
-          - if i = Fin.last n then β * occupation η (Fin.last n) else 0 := by
-    intro i η
-    have hbond : ∀ x : Fin n, tasepRate α β (.inl x) η
-          * (occupation (chainMove (.inl x) η) i - occupation η i)
-        = ((if x.succ = i then 1 else 0) - (if x.castSucc = i then 1 else 0))
-            * (occupation η x.castSucc * (1 - occupation η x.succ)) := by
-      intro x
-      have hne : x.castSucc ≠ x.succ := Fin.castSucc_lt_succ.ne
-      have hval : occupation (chainMove (.inl x) η) i
-          = occupation η (Equiv.swap x.castSucc x.succ i) := by
-        simp only [occupation, chainMove, Sum.elim_inl, Function.comp_apply]
-        congr
-      simp only [tasepRate, Sum.elim_inl, hval]
-      by_cases h1 : x.castSucc = i
-      · rw [← h1, Equiv.swap_apply_left, ite_eq_right hne.symm, ite_eq_left rfl]
-        unfold occupation
-        cases η x.castSucc <;> cases η x.succ <;> norm_num
-      by_cases h2 : x.succ = i
-      · rw [← h2, Equiv.swap_apply_right, ite_eq_left rfl, ite_eq_right hne]
-        unfold occupation
-        cases η x.castSucc <;> cases η x.succ <;> norm_num
-      rw [Equiv.swap_apply_of_ne_of_ne (Ne.symm h1) (Ne.symm h2), ite_eq_right h1,
-        ite_eq_right h2, sub_self, sub_self, mul_zero, zero_mul]
-    have hend : ∀ b : Bool, tasepRate α β (.inr b) η
-          * (occupation (chainMove (.inr b) η) i - occupation η i)
-        = if i = endSite n b then
-            (if b then -(β * occupation η (Fin.last n)) else α * (1 - occupation η 0))
-          else 0 := by
-      intro b
-      split_ifs with h hb
-      · subst h hb
-        simp only [tasepRate, chainMove, endSite, Sum.elim_inr, ite_true, occupation,
-          Function.update_self]
-        cases η (Fin.last n) <;> norm_num
-      · rw [Bool.not_eq_true] at hb
-        subst h hb
-        simp only [tasepRate, chainMove, endSite, Sum.elim_inr, Bool.false_eq_true, ite_false,
-          occupation, Function.update_self]
-        cases η 0 <;> norm_num
-      · simp only [occupation, chainMove, Sum.elim_inr, Function.update_of_ne h, sub_self,
-          mul_zero]
-    rw [generatorOn, Fintype.sum_sum_type, Fintype.sum_bool, sum_congr rfl fun x _ => hbond x,
-      hend, hend]
-    simp only [endSite, ite_true, Bool.false_eq_true, ite_false]
-    split_ifs <;> ring
   -- the mean current through the bond `x`
   set J : Fin n → ℝ := fun x => meanOf p fun η =>
     occupation η x.castSucc * (1 - occupation η x.succ) with hJ
@@ -474,7 +484,7 @@ theorem current_eq (hα : 0 < α) (hβ : 0 < β) (n : ℕ) :
                 * (occupation η x.castSucc * (1 - occupation η x.succ))
             + p η * (if i = 0 then α * (1 - occupation η 0) else 0)
             - p η * (if i = Fin.last n then β * occupation η (Fin.last n) else 0)) :=
-      sum_congr rfl fun η _ => by rw [hgen, mul_sub, mul_add]
+      sum_congr rfl fun η _ => by rw [generator_occupation_tasep, mul_sub, mul_add]
     rw [hsum, sum_sub_distrib, sum_add_distrib, hb, hite, hite, hl, hr]
   -- summing the balance of the first `k + 1` sites
   have hcur : ∀ x : Fin n, J x = α * (1 - density p 0) := by
@@ -499,7 +509,8 @@ theorem current_eq (hα : 0 < α) (hβ : 0 < β) (n : ℕ) :
         simp only [mem_Iic, Fin.succ_le_castSucc_iff, Fin.castSucc_le_castSucc_iff]
         rcases lt_trichotomy y x with h | rfl | h
         · rw [ite_eq_left h, ite_eq_left h.le, ite_eq_right h.ne, sub_self, zero_mul]
-        · rw [ite_eq_right (lt_irrefl _), ite_eq_left le_rfl, ite_eq_left rfl, zero_sub, neg_one_mul]
+        · rw [ite_eq_right (lt_irrefl _), ite_eq_left le_rfl, ite_eq_left rfl, zero_sub,
+          neg_one_mul]
         · rw [ite_eq_right h.not_gt, ite_eq_right h.not_ge, ite_eq_right h.ne', sub_self, zero_mul]
       rw [sum_congr rfl fun y _ => hy y, sum_ite_eq' univ x, ite_eq_left (mem_univ x)]
     rw [sum_sub_distrib, sum_add_distrib, h0, hlast, hflow] at hsum

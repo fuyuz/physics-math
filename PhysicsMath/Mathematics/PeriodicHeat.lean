@@ -325,7 +325,8 @@ theorem exists_isPeriodicHeatSolution {g : ℝ → ℝ} (hg : ContDiff ℝ 4 g) 
     refine (hw.comp t hr).congr_deriv ?_
     rw [periodicHeat, mul_right_comm, mul_inv_cancel₀ hs.ne', one_mul]
   refine ⟨periodicHeat (d 2), C4, ⟨fun t _ => periodic_gaussianAverage hp _, fun t _ => ?_,
-    fun x => (hcontt 2 C2 (by omega) h2 x).continuousOn, fun x t ht => ?_⟩, hzero, fun x => hg0 ▸ hcontt 0 C0 (by omega) h0 x⟩
+    fun x => (hcontt 2 C2 (by omega) h2 x).continuousOn, fun x t ht => ?_⟩, hzero, fun x => hg0 ▸
+      hcontt 0 C0 (by omega) h0 x⟩
   · set s := √(2 * t)
     exact ⟨gaussianAverage (d 1) s, gaussianAverage (d 3) s, gaussianAverage (d 4) s,
       space 0 s C0 C1 (by omega) h0 h1, space 1 s C1 C2 (by omega) h1 h2,

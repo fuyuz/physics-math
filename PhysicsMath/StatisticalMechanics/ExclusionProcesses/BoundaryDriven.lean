@@ -147,7 +147,8 @@ theorem sum_exchange_occupation (η : Fin (n + 1) → Bool) (i : Fin (n + 1)) :
     · rw [ite_eq_left h1, ite_eq_right (h1 ▸ hne.symm), add_zero, ← h1, Equiv.swap_apply_left]
     by_cases h2 : x.succ = i
     · rw [ite_eq_right h1, ite_eq_left h2, zero_add, ← h2, Equiv.swap_apply_right]
-    rw [ite_eq_right h1, ite_eq_right h2, Equiv.swap_apply_of_ne_of_ne (Ne.symm h1) (Ne.symm h2), sub_self,
+    rw [ite_eq_right h1, ite_eq_right h2, Equiv.swap_apply_of_ne_of_ne (Ne.symm h1) (Ne.symm h2),
+      sub_self,
       add_zero]
   rw [sum_congr rfl fun x _ => hterm x, sum_add_distrib]
   congr 1
