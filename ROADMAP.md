@@ -122,7 +122,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Open quantum systems | Lindblad equation from evolutions without memory, stationary states, entropy production, relaxation to equilibrium, repeated collisions | done |
 | | weak coupling to a heat bath (Davies), memory, unique stationary states for general jumps | later |
 | Systems far from equilibrium | symmetry of the current fluctuations (Gallavotti and Cohen), exclusion processes with their exact stationary states and hydrodynamic limit, phase diagram of the asymmetric exclusion process with open ends | done |
-| | lower large deviation bound, large deviations of density profiles, shocks and the Burgers equation as the limit of the asymmetric exclusion process | next |
+| | shocks of conservation laws, Burgers' equation, growing interfaces (equations of Kardar–Parisi–Zhang and Edwards–Wilkinson) | done |
+| | lower large deviation bound, large deviations of density profiles; Burgers' equation as the limit of the asymmetric exclusion process, entropy solutions and their uniqueness; growth with white noise, the exponent `z = 3/2` | later |
 | Self-organization | synchronization of oscillators (Adler, Kuramoto), reaction networks with complex balance, Turing's instability, the onset of convection | done |
 | | stability of the incoherent state, deficiency zero theorem, fluctuations in reaction networks, nonlinear patterns | later |
 | Topological order | toric code: ground states that no local measurement distinguishes, error correction, anyons, topological entanglement entropy | done |

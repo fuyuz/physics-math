@@ -50,6 +50,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Relaxation of a gas to the local Maxwell distribution within a given time (Bhatnagar, Gross and Krook) | The same laws; to first order in that time, the Newtonian viscous stress with `μ = pτ` and Fourier's law |
 | Balance of mass, momentum and angular momentum, with a linear isotropic material | Euler's equation and the Navier–Stokes equations |
 | Balance of energy and the second law in every process of a fluid | The Gibbs relation, signs of the viscosities and of the heat conductivity, the heat equation, entropy production |
+| The balance of a conserved density in one dimension, with a current that depends on the density (an input that describes the system) | Smooth solutions end in finite time, the condition of Rankine and Hugoniot for shocks, two solutions with the same initial data; for Burgers' equation, the solution of Cole and Hopf and a dissipation in shocks that does not depend on the viscosity |
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
 | Stationary action for freely falling bodies and for the metric | Geodesics, Einstein's equation, conservation of energy and momentum, Newton's law of gravitation as a limit, the constant `8πG/c⁴`, the Schwarzschild and de Sitter solutions, Birkhoff's theorem, the Friedmann equations, orbits and redshift, gravitational waves: their speed, their two polarizations, exact solutions |
 | Einstein's equation for a static sphere of a perfect fluid (an input that describes the system) | The equation of Tolman, Oppenheimer and Volkoff, Schwarzschild's interior solution; no star with `2GM/(c²R) ≥ 8/9` (Buchdahl) |
@@ -72,6 +73,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Von Neumann's equation for a system in thermal equilibrium that is driven by a force | Kubo's formula, the fluctuation–dissipation theorem, no energy gain from equilibrium by a pulse, Onsager's reciprocal relations, the Hall conductance of filled bands |
 | Von Neumann's equation with a slowly changing Hamiltonian that has a gap (an input that describes the system) | The adiabatic theorem with an error of order `ħ/T`; Berry's phase, which depends only on the loop; a spin that follows a field once around a plane returns with the opposite sign |
 | Friction proportional to the velocity and a random force without memory (Langevin's equation) | Relaxation to equilibrium, the strength `σ² = 2γT` of the random force if the Maxwell distribution is stationary, diffusion, Einstein's relation, the response to a force from the correlations in equilibrium; in a force field, the Fokker–Planck equations, the limit of strong friction, and that the Boltzmann distribution is preserved |
+| The equations of Kardar, Parisi and Zhang and of Edwards and Wilkinson for a growing surface (inputs that describe the system), Langevin's equation for each mode | Relation to Burgers' equation, invariance under tilting, `α + z = 2`; without the nonlinear term, a width that grows like `t^{1/4}` and saturates like `L^{1/2}` |
 | Jumps that leave thermal equilibrium unchanged | Jarzynski's equality, the second law, Landauer's principle; with detailed balance, Crooks' theorem; with a second system, the second law with information flow (Ito and Sagawa) |
 | Jumps in continuous time without memory (for rates that depend on time: the master equation) | The master equation and the equations for the moments of a counted current; positive, unique solutions; entropy production, the speed limit, the thermodynamic uncertainty relation; near equilibrium, Onsager's reciprocal relations and the link between response and fluctuations; far from equilibrium, the symmetry of the current fluctuations found by Gallavotti and Cohen |
 | Jumps in continuous time without memory, for particles that exclude each other on a lattice (an input that describes the system) | Exact stationary states with a current, Fick's law, long-range correlations out of equilibrium, the diffusion equation as the limit of many particles; for jumps in one direction, the phase diagram that the two ends of a long chain bring about |
@@ -153,6 +155,7 @@ PhysicsMath/
 ├── FluidDynamics/
 │   ├── HeatConducting/              what the second law implies for a fluid, heat equation, ideal gas
 │   ├── Ideal/                       Euler's equation, Bernoulli's and Kelvin's theorems, hydrostatics
+│   ├── Shocks/                      conservation laws, Rankine–Hugoniot, Burgers' equation
 │   └── Viscous/                     Navier–Stokes equations, viscous dissipation
 ├── GaugeTheory/
 │   ├── Lattice/                     Wilson's model, Elitzur's theorem, area law, two dimensions, Ising spins
@@ -207,6 +210,7 @@ PhysicsMath/
 │   ├── HardSpheres/                 motion of many hard spheres, Alexander's and Liouville's theorems, BBGKY
 │   ├── IdealGases/                  Fermi and Bose gases, condensation, black-body radiation, classical ideal gas
 │   ├── InformationThermodynamics/   measurement, feedback and erasure, information flow, Szilard's engine
+│   ├── InterfaceGrowth/             equations of Kardar–Parisi–Zhang and Edwards–Wilkinson, roughness
 │   ├── IsingModel/                  correlation inequalities, phase transition for d ≥ 2, Lee–Yang theorem, Onsager's solution
 │   │   └── Sharpness/               random currents, decay of correlations, behaviour at the critical point
 │   ├── KineticTheory/               Boltzmann equation, H-theorem, Euler equations, viscosity of a gas

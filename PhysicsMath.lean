@@ -290,6 +290,12 @@ public import PhysicsMath.FluidDynamics.Ideal.Examples.RigidRotation
 public import PhysicsMath.FluidDynamics.Ideal.Hydrostatics
 public import PhysicsMath.FluidDynamics.Ideal.Kelvin
 public import PhysicsMath.FluidDynamics.Ideal.Postulates
+public import PhysicsMath.FluidDynamics.Shocks.Burgers
+public import PhysicsMath.FluidDynamics.Shocks.Characteristics
+public import PhysicsMath.FluidDynamics.Shocks.ConservationLaw
+public import PhysicsMath.FluidDynamics.Shocks.RankineHugoniot
+public import PhysicsMath.FluidDynamics.Shocks.ShockProfile
+public import PhysicsMath.FluidDynamics.Shocks.SmallViscosity
 public import PhysicsMath.FluidDynamics.Viscous.BalanceLaws
 public import PhysicsMath.FluidDynamics.Viscous.Energy
 public import PhysicsMath.FluidDynamics.Viscous.Examples.ShearFlow
@@ -365,6 +371,7 @@ public import PhysicsMath.Mathematics.CurrentMaps
 public import PhysicsMath.Mathematics.CurveDerivatives
 public import PhysicsMath.Mathematics.DampedIntegralEquation
 public import PhysicsMath.Mathematics.DampedIntegralLimit
+public import PhysicsMath.Mathematics.DampedSquareSeries
 public import PhysicsMath.Mathematics.DefiningSU
 public import PhysicsMath.Mathematics.DetDerivative
 public import PhysicsMath.Mathematics.DifferentiableLinearSystem
@@ -373,6 +380,7 @@ public import PhysicsMath.Mathematics.DirichletIntegral
 public import PhysicsMath.Mathematics.DrivenEquation
 public import PhysicsMath.Mathematics.DysonSeries
 public import PhysicsMath.Mathematics.EigenprojectionFamily
+public import PhysicsMath.Mathematics.ElementaryIntegrals
 public import PhysicsMath.Mathematics.EmpiricalMeasure
 public import PhysicsMath.Mathematics.EnergyEstimate
 public import PhysicsMath.Mathematics.ExpExpansion
@@ -403,6 +411,7 @@ public import PhysicsMath.Mathematics.GriffithsInequalities
 public import PhysicsMath.Mathematics.HalfSpaceWeak
 public import PhysicsMath.Mathematics.HamiltonianFlow
 public import PhysicsMath.Mathematics.HeatKernel
+public import PhysicsMath.Mathematics.HeatKernelBounded
 public import PhysicsMath.Mathematics.ImplicitMonotone
 public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.IntervalMeasure
@@ -416,6 +425,7 @@ public import PhysicsMath.Mathematics.L2Laplacian
 public import PhysicsMath.Mathematics.L2NormIntegral
 public import PhysicsMath.Mathematics.LadderSpectrum
 public import PhysicsMath.Mathematics.Laguerre
+public import PhysicsMath.Mathematics.LaplacePrinciple
 public import PhysicsMath.Mathematics.LatticeSums
 public import PhysicsMath.Mathematics.LawLimit
 public import PhysicsMath.Mathematics.LeeYang
@@ -463,6 +473,7 @@ public import PhysicsMath.Mathematics.PiSeries
 public import PhysicsMath.Mathematics.PiecewiseAffinePath
 public import PhysicsMath.Mathematics.PlanarContours
 public import PhysicsMath.Mathematics.PlaneDerivatives
+public import PhysicsMath.Mathematics.PlaneDerivativesAt
 public import PhysicsMath.Mathematics.PoissonAverage
 public import PhysicsMath.Mathematics.PoissonBracket
 public import PhysicsMath.Mathematics.PoissonConfigurations
@@ -969,6 +980,10 @@ public import PhysicsMath.StatisticalMechanics.InformationThermodynamics.Example
 public import PhysicsMath.StatisticalMechanics.InformationThermodynamics.InformationFlow
 public import PhysicsMath.StatisticalMechanics.InformationThermodynamics.MeasurementAndErasure
 public import PhysicsMath.StatisticalMechanics.InformationThermodynamics.MutualInformation
+public import PhysicsMath.StatisticalMechanics.InterfaceGrowth.EdwardsWilkinson
+public import PhysicsMath.StatisticalMechanics.InterfaceGrowth.ExclusionHeight
+public import PhysicsMath.StatisticalMechanics.InterfaceGrowth.KardarParisiZhang
+public import PhysicsMath.StatisticalMechanics.InterfaceGrowth.Roughness
 public import PhysicsMath.StatisticalMechanics.IsingModel.Basic
 public import PhysicsMath.StatisticalMechanics.IsingModel.Dimension
 public import PhysicsMath.StatisticalMechanics.IsingModel.Examples.Chain

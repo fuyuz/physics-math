@@ -280,6 +280,19 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | B. Derrida, *Non-equilibrium steady states: fluctuations and large deviations of the density and of the current*, [J. Stat. Mech. P07023 (2007)](https://doi.org/10.1088/1742-5468/2007/07/P07023) | The symmetric process between two reservoirs | bibliographic data only |
 | C. Kipnis, C. Landim, *Scaling Limits of Interacting Particle Systems*, [Springer (1999)](https://doi.org/10.1007/978-3-662-03752-2) | The diffusion equation as a limit | bibliographic data only |
 
+### Shocks and growing interfaces
+
+| Source | Used for | Read |
+|---|---|---|
+| J. M. Burgers, *A mathematical model illustrating the theory of turbulence*, [Adv. Appl. Mech. 1, 171 (1948)](https://doi.org/10.1016/S0065-2156%2808%2970100-5) | Burgers' equation: `FluidDynamics/Shocks/` | bibliographic data only |
+| E. Hopf, *The partial differential equation uₜ + uuₓ = μuₓₓ*, [Commun. Pure Appl. Math. 3, 201 (1950)](https://doi.org/10.1002/cpa.3160030302) | Its solution, and the limit of small viscosity | bibliographic data only |
+| J. D. Cole, *On a quasi-linear parabolic equation occurring in aerodynamics*, [Q. Appl. Math. 9, 225 (1951)](https://doi.org/10.1090/qam/42889) | The same solution | bibliographic data only |
+| P. D. Lax, *Hyperbolic systems of conservation laws II*, [Commun. Pure Appl. Math. 10, 537 (1957)](https://doi.org/10.1002/cpa.3160100406) | Shocks and the entropy condition | bibliographic data only |
+| M. Kardar, G. Parisi, Y.-C. Zhang, *Dynamic scaling of growing interfaces*, [Phys. Rev. Lett. 56, 889 (1986)](https://doi.org/10.1103/PhysRevLett.56.889) | The equation and its symmetries: `StatisticalMechanics/InterfaceGrowth/` | bibliographic data only |
+| D. Forster, D. R. Nelson, M. J. Stephen, *Large-distance and long-time properties of a randomly stirred fluid*, [Phys. Rev. A 16, 732 (1977)](https://doi.org/10.1103/PhysRevA.16.732) | Invariance and exponents | bibliographic data only |
+| S. F. Edwards, D. R. Wilkinson, *The surface statistics of a granular aggregate*, [Proc. R. Soc. Lond. A 381, 17 (1982)](https://doi.org/10.1098/rspa.1982.0056) | The linear equation | bibliographic data only |
+| F. Family, T. Vicsek, *Scaling of the active zone in the Eden process on percolation networks and the ballistic deposition model*, [J. Phys. A 18, L75 (1985)](https://doi.org/10.1088/0305-4470/18/2/005) | The scaling form of the width | bibliographic data only |
+
 ### Synchronization, reactions and patterns
 
 | Source | Used for | Read |
