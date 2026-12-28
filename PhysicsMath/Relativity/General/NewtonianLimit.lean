@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import PhysicsMath.Mathematics.PseudoRiemannian.Diagonal
+public import PhysicsMath.Mathematics.PseudoRiemannian.Linearized
 public import PhysicsMath.Mathematics.TimeSpaceSplit
 public import PhysicsMath.Relativity.General.EinsteinEquation
 public import PhysicsMath.Relativity.General.FreeFall
@@ -358,163 +359,79 @@ theorem hasDerivAt_coordinateAcceleration (hc : c ≠ 0) (hy : Fin.tail y ∈ W)
 noncomputable def spatialLaplacian (Φ : (Fin 3 → ℝ) → ℝ) (z : Fin 3 → ℝ) : ℝ :=
   ∑ i, partialDeriv i (partialDeriv i Φ) z
 
-/-- A function `ε q(ε)` has the derivative `q(0)` at `0`. -/
-private theorem hasDerivAt_eps_mul {q : ℝ → ℝ} (hq : DifferentiableAt ℝ q 0) :
-    HasDerivAt (fun ε => ε * q ε) (q 0) 0 := by
-  simpa using (hasDerivAt_id (0 : ℝ)).fun_mul hq.hasDerivAt
-
-private theorem partialDeriv_div {n : ℕ} {f g : (Fin n → ℝ) → ℝ} {x : Fin n → ℝ} {i : Fin n}
-    (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x) (h : g x ≠ 0) :
-    partialDeriv i (fun y => f y / g y) x
-      = (partialDeriv i f x * g x - f x * partialDeriv i g x) / g x ^ 2 := by
-  have hq : DifferentiableAt ℝ (fun y => f y / g y) x := by
-    simpa only [div_eq_mul_inv] using hf.fun_mul (hg.fun_inv h)
-  have h1 : partialDeriv i (fun y => f y / g y * g y) x = partialDeriv i f x :=
-    partialDeriv_congr ((hg.continuousAt.eventually_ne h).mono fun y hy => div_mul_cancel₀ _ hy)
-  rw [partialDeriv_mul hq hg] at h1
-  field_simp at h1 ⊢
-  linear_combination h1
-
-/-- The linearized Riemann tensor, `σ_a (∂_c N^a_{db} - ∂_d N^a_{cb})`. -/
-private theorem hasDerivAt_riemann_staticMetric (hW : IsOpen W) (hΦ : ContDiffOn ℝ ∞ Φ W)
-    (hy : Fin.tail y ∈ W) (a b i j : Fin 4) :
-    (staticMetric W hW Φ hΦ c 0).riemann y i j a b = 0 ∧
-      HasDerivAt (fun ε => (staticMetric W hW Φ hΦ c ε).riemann y i j a b)
-        (metricSign a *
-          (weakFieldNumerator (fun e => partialDeriv i
-              (partialDeriv e fun z => Φ (Fin.tail z) / c ^ 2) y) a j b
-            - weakFieldNumerator (fun e => partialDeriv j
-              (partialDeriv e fun z => Φ (Fin.tail z) / c ^ 2) y) a i b)) 0 := by
-  set ψ : (Fin 4 → ℝ) → ℝ := fun z => Φ (Fin.tail z) / c ^ 2 with hψ
-  have hψs : ContDiffAt ℝ ∞ ψ y :=
-    ((hΦ.contDiffAt (hW.mem_nhds hy)).comp y contDiff_tail.contDiffAt).div_const _
-  have hψd : DifferentiableAt ℝ ψ y := differentiableAt_of_smooth hψs
-  have hψdd : ∀ e, DifferentiableAt ℝ (partialDeriv e ψ) y := fun e =>
-    differentiableAt_of_smooth (contDiffAt_partialDeriv hψs)
-  have hσ : ∀ a : Fin 4, metricSign a ≠ 0 ∧ (metricSign a)⁻¹ = metricSign a := fun a => by
+/-- The static potential as a perturbation `h_ab = (2 Φ/c²) δ_ab` of the Minkowski metric. -/
+private noncomputable def staticPerturbation (hW : IsOpen W) (hΦ : ContDiffOn ℝ ∞ Φ W)
+    (c : ℝ) : FlatPerturbation 4 where
+  background := Matrix.diagonal metricSign
+  background_isSymm := Matrix.diagonal_transpose _
+  background_det_ne_zero := by
+    rw [Matrix.det_diagonal, Finset.prod_ne_zero_iff]
+    intro a _
     fin_cases a <;> norm_num [metricSign]
-  have hmem : ∀ᶠ ε in 𝓝 (0 : ℝ), y ∈ (staticMetric W hW Φ hΦ c ε).domain := by
-    have h : ∀ a : Fin 4, ∀ᶠ ε in 𝓝 (0 : ℝ), metricSign a + 2 * (ε * ψ y) ≠ 0 := fun a =>
-      ContinuousAt.eventually_ne (by fun_prop) (by simpa using (hσ a).1)
-    filter_upwards [eventually_all.2 h] with ε hε
-    exact ⟨hy, hε⟩
-  -- the numerator and its derivative
-  set N : Fin 4 → Fin 4 → Fin 4 → (Fin 4 → ℝ) → ℝ :=
-    fun a c b z => weakFieldNumerator (fun e => partialDeriv e ψ z) a c b with hN
-  have hNd : ∀ a i b, DifferentiableAt ℝ (N a i b) y := fun a i b => by
-    simp only [hN, weakFieldNumerator]
-    split_ifs <;> fun_prop
-  have hNp : ∀ a i b e, partialDeriv e (N a i b) y
-      = weakFieldNumerator (fun f => partialDeriv e (partialDeriv f ψ) y) a i b := by
-    intro a i b e
-    have h : ∀ (p : Prop) [Decidable p] (f : Fin 4),
-        DifferentiableAt ℝ (fun z => if p then partialDeriv f ψ z else 0) y ∧
-          partialDeriv e (fun z => if p then partialDeriv f ψ z else 0) y
-            = if p then partialDeriv e (partialDeriv f ψ) y else 0 := by
-      intro p _ f
-      by_cases hp : p
-      · simp only [hp, ite_true]; exact ⟨hψdd f, trivial⟩
-      · simp only [hp, ite_false, partialDeriv_const, and_true]; exact differentiableAt_const _
-    simp only [hN, weakFieldNumerator]
-    rw [partialDeriv_sub ((h _ _).1.fun_add (h _ _).1) (h _ _).1,
-      partialDeriv_add (h _ _).1 (h _ _).1, (h _ _).2, (h _ _).2, (h _ _).2]
-  have hΓ : ∀ ε, y ∈ (staticMetric W hW Φ hΦ c ε).domain → ∀ j,
-      ∀ᶠ z in 𝓝 y, ∀ a b, (staticMetric W hW Φ hΦ c ε).christoffel z j a b
-        = ε * N a j b z / (metricSign a + 2 * (ε * ψ z)) := by
-    intro ε hε j
-    filter_upwards [(staticMetric W hW Φ hΦ c ε).eventually_mem hε] with z hz a b
-    unfold staticMetric at hz ⊢
-    rw [christoffel_weakFieldMetric hz]
-    have he : (fun e => partialDeriv e (fun w => ε * (Φ (Fin.tail w) / c ^ 2)) z)
-        = fun e => ε * partialDeriv e ψ z :=
-      funext fun e => partialDeriv_eps_potential hW hΦ hz.1 e
-    rw [he]
-    congr 1
-    simp only [hN, weakFieldNumerator]
-    split_ifs <;> ring
-  -- the values of the symbols and of their derivatives
-  set G : ℝ → Fin 4 → Matrix (Fin 4) (Fin 4) ℝ := fun ε j =>
-    Matrix.of fun a b => ε * (N a j b y / (metricSign a + 2 * (ε * ψ y))) with hG
-  set DG : ℝ → Fin 4 → Fin 4 → Matrix (Fin 4) (Fin 4) ℝ := fun ε i j =>
-    Matrix.of fun a b => ε * ((partialDeriv i (N a j b) y * (metricSign a + 2 * (ε * ψ y))
-      - N a j b y * (2 * (ε * partialDeriv i ψ y)))
-        / (metricSign a + 2 * (ε * ψ y)) ^ 2) with hDG
-  have hval : ∀ ε, y ∈ (staticMetric W hW Φ hΦ c ε).domain → ∀ j,
-      (staticMetric W hW Φ hΦ c ε).christoffel y j = G ε j := fun ε hε j => by
-    ext a b
-    rw [(hΓ ε hε j).self_of_nhds a b]
-    exact mul_div_assoc _ _ _
-  have hder : ∀ ε, y ∈ (staticMetric W hW Φ hΦ c ε).domain → ∀ i j,
-      matrixDeriv i (fun z => (staticMetric W hW Φ hΦ c ε).christoffel z j) y = DG ε i j := by
-    intro ε hε i j
-    ext a b
-    have h2 : metricSign a + 2 * (ε * ψ y) ≠ 0 := hε.2 a
-    have hD : DifferentiableAt ℝ (fun z => metricSign a + 2 * (ε * ψ z)) y :=
-      ((hψd.const_mul ε).const_mul 2).const_add _
-    have hDp : partialDeriv i (fun z => metricSign a + 2 * (ε * ψ z)) y
-        = 2 * (ε * partialDeriv i ψ y) := by
-      rw [partialDeriv_add (differentiableAt_const _) ((hψd.const_mul ε).const_mul 2),
-        partialDeriv_const, zero_add, partialDeriv_const_mul 2 (hψd.const_mul ε),
-        partialDeriv_const_mul ε hψd]
-    rw [matrixDeriv_apply, partialDeriv_congr ((hΓ ε hε j).mono fun z hz => hz a b),
-      partialDeriv_div ((hNd a j b).const_mul ε) hD h2, partialDeriv_const_mul ε (hNd a j b),
-      hDp]
-    change _ = ε * (_ / _)
+  domain := (Fin.tail : (Fin 4 → ℝ) → Fin 3 → ℝ) ⁻¹' W
+  isOpen_domain := isOpen_preimage_tail hW
+  toFun z := (2 * (Φ (Fin.tail z) / c ^ 2)) • 1
+  smooth z hz a b := by
+    have h : ContDiffAt ℝ ∞ (fun z : Fin 4 → ℝ => Φ (Fin.tail z) / c ^ 2) z :=
+      ((hΦ.contDiffAt (hW.mem_nhds hz)).comp z contDiff_tail.contDiffAt).div_const _
+    exact (contDiffAt_const.mul h).mul contDiffAt_const
+  isSymm _ _ := Matrix.isSymm_one.smul _
+
+private theorem staticPerturbation_toFun (ε : ℝ) (z : Fin 4 → ℝ) :
+    ((staticPerturbation hW hΦ c).metric ε).toFun z = (staticMetric W hW Φ hΦ c ε).toFun z := by
+  rw [staticMetric_apply, FlatPerturbation.metric_toFun]
+  ext a b
+  by_cases h : a = b
+  · subst h
+    simp only [staticPerturbation, Matrix.add_apply, Matrix.smul_apply, Matrix.diagonal_apply_eq,
+      Matrix.one_apply_eq, smul_eq_mul]
     ring
-  have h0 : ∀ a : Fin 4, metricSign a + 2 * (0 * ψ y) = metricSign a := fun a => by ring
-  have hGd : ∀ j a b, HasDerivAt (fun ε => G ε j a b) (metricSign a * N a j b y) 0 := by
-    intro j a b
-    refine (hasDerivAt_eps_mul (q := fun ε => N a j b y / (metricSign a + 2 * (ε * ψ y)))
-      (by fun_prop (disch := simpa using (hσ a).1))).congr_deriv ?_
-    rw [h0, div_eq_inv_mul, (hσ a).2]
-  have hDGd : ∀ i j a b,
-      HasDerivAt (fun ε => DG ε i j a b) (metricSign a * partialDeriv i (N a j b) y) 0 := by
-    intro i j a b
-    refine (hasDerivAt_eps_mul (q := fun ε =>
-      (partialDeriv i (N a j b) y * (metricSign a + 2 * (ε * ψ y))
-        - N a j b y * (2 * (ε * partialDeriv i ψ y))) / (metricSign a + 2 * (ε * ψ y)) ^ 2)
-      (by fun_prop (disch := simpa using (hσ a).1))).congr_deriv ?_
-    rw [h0, zero_mul, mul_zero, mul_zero, sub_zero, sq, mul_div_mul_right _ _ (hσ a).1,
-      div_eq_inv_mul, (hσ a).2]
-  have hG0 : ∀ j, G 0 j = 0 := fun j => by ext a b; simp [hG]
-  have hDG0 : ∀ i j, DG 0 i j = 0 := fun i j => by ext a b; simp [hDG]
-  have hprod : ∀ i j, HasDerivAt (fun ε => (G ε i * G ε j) a b) 0 0 := fun i j => by
-    simp only [Matrix.mul_apply]
-    have h := HasDerivAt.fun_sum (u := Finset.univ) fun e _ => (hGd i a e).fun_mul (hGd j e b)
-    simpa [hG0] using h
-  have heq : (fun ε => (staticMetric W hW Φ hΦ c ε).riemann y i j a b)
-      =ᶠ[𝓝 0] fun ε => DG ε i j a b - DG ε j i a b + (G ε i * G ε j) a b
-        - (G ε j * G ε i) a b := by
-    filter_upwards [hmem] with ε hε
-    simp only [ChartMetric.riemann, hder ε hε, hval ε hε, Matrix.sub_apply, Matrix.add_apply]
-  constructor
-  · rw [heq.eq_of_nhds]
-    simp [hDG0, hG0]
-  · have h := (((hDGd i j a b).fun_sub (hDGd j i a b)).fun_add (hprod i j)).fun_sub (hprod j i)
-    refine (h.congr_of_eventuallyEq heq).congr_deriv ?_
-    rw [hNp, hNp]
+  · simp [staticPerturbation, h]
+
+/-- The second derivatives of the perturbation: only the spatial ones survive. -/
+private theorem secondDeriv_staticPerturbation (hW : IsOpen W) (hΦ : ContDiffOn ℝ ∞ Φ W)
+    (hy : Fin.tail y ∈ W) (a b : Fin 4) :
+    secondDeriv (staticPerturbation hW hΦ c).toFun y a b
+      = (2 * partialDeriv a (partialDeriv b fun z => Φ (Fin.tail z) / c ^ 2) y) • 1 := by
+  set ψ : (Fin 4 → ℝ) → ℝ := fun z => Φ (Fin.tail z) / c ^ 2 with hψ
+  have hψs : ∀ z : Fin 4 → ℝ, Fin.tail z ∈ W → ContDiffAt ℝ ∞ ψ z := fun z hz =>
+    ((hΦ.contDiffAt (hW.mem_nhds hz)).comp z contDiff_tail.contDiffAt).div_const _
+  ext i j
+  have h : (fun z => (staticPerturbation hW hΦ c).toFun z i j)
+      = fun z => 2 * (1 : Matrix (Fin 4) (Fin 4) ℝ) i j * ψ z := by
+    funext z
+    simp only [staticPerturbation, Matrix.smul_apply, smul_eq_mul, hψ]
     ring
+  have h1 : ∀ z ∈ (Fin.tail : (Fin 4 → ℝ) → Fin 3 → ℝ) ⁻¹' W,
+      partialDeriv b (fun w => 2 * (1 : Matrix (Fin 4) (Fin 4) ℝ) i j * ψ w) z
+        = 2 * (1 : Matrix (Fin 4) (Fin 4) ℝ) i j * partialDeriv b ψ z := fun z hz =>
+    partialDeriv_const_mul _ (differentiableAt_of_smooth (hψs z hz))
+  rw [secondDeriv_apply, h, partialDeriv_congr (Filter.eventually_of_mem
+      ((isOpen_preimage_tail hW).mem_nhds hy) h1),
+    partialDeriv_const_mul _ (differentiableAt_of_smooth
+      (contDiffAt_partialDeriv (hψs y hy))), Matrix.smul_apply, smul_eq_mul]
+  ring
 
 /-- The linearized Ricci tensor of a static potential is `δ_bd ΔΦ/c²`. -/
-private theorem hasDerivAt_ricci_staticMetric (hW : IsOpen W) (hΦ : ContDiffOn ℝ ∞ Φ W)
-    (hy : Fin.tail y ∈ W) (b d : Fin 4) :
-    (staticMetric W hW Φ hΦ c 0).ricci y b d = 0 ∧
-      HasDerivAt (fun ε => (staticMetric W hW Φ hΦ c ε).ricci y b d)
-        (if b = d then spatialLaplacian Φ (Fin.tail y) / c ^ 2 else 0) 0 := by
-  have hR := fun a => hasDerivAt_riemann_staticMetric (c := c) (y := y) hW hΦ hy a b a d
-  simp only [ChartMetric.ricci, Matrix.of_apply]
-  refine ⟨Finset.sum_eq_zero fun a _ => (hR a).1, ?_⟩
-  refine (HasDerivAt.fun_sum (u := Finset.univ) fun a _ => (hR a).2).congr_deriv ?_
+private theorem linRicci_staticPerturbation (hW : IsOpen W) (hΦ : ContDiffOn ℝ ∞ Φ W)
+    (hy : Fin.tail y ∈ W) :
+    linRicci (Matrix.diagonal metricSign) (secondDeriv (staticPerturbation hW hΦ c).toFun y)
+      = (spatialLaplacian Φ (Fin.tail y) / c ^ 2) • 1 := by
   set ψ : (Fin 4 → ℝ) → ℝ := fun z => Φ (Fin.tail z) / c ^ 2 with hψ
-  -- the second derivatives: only the spatial ones survive
+  set s : Fin 4 → Fin 4 → ℝ := fun a b => partialDeriv a (partialDeriv b ψ) y with hs
+  have hsec : ∀ a b, secondDeriv (staticPerturbation hW hΦ c).toFun y a b
+      = (2 * s a b) • (1 : Matrix (Fin 4) (Fin 4) ℝ) :=
+    fun a b => secondDeriv_staticPerturbation hW hΦ hy a b
+  -- the second derivatives of the potential
   have hfirst : ∀ f, partialDeriv f ψ =ᶠ[𝓝 y] fun z => Fin.cases (motive := fun _ => ℝ) 0
       (fun i => partialDeriv i Φ (Fin.tail z) / c ^ 2) f := fun f =>
     Filter.eventually_of_mem ((isOpen_preimage_tail hW).mem_nhds hy)
       fun z hz => partialDeriv_potential hW hΦ hz f
-  have htime : ∀ e, partialDeriv e (partialDeriv 0 ψ) y = 0 := fun e => by
+  have htime : ∀ e, s e 0 = 0 := fun e => by
+    simp only [hs]
     rw [partialDeriv_congr (hfirst 0)]
     simp
-  have hsecond : ∀ (e : Fin 4) (i : Fin 3), partialDeriv e (partialDeriv i.succ ψ) y
+  have hsecond : ∀ (e : Fin 4) (i : Fin 3), s e i.succ
       = Fin.cases (motive := fun _ => ℝ) 0
           (fun j => partialDeriv j (partialDeriv i Φ) (Fin.tail y) / c ^ 2) e := fun e i => by
     have hd : DifferentiableAt ℝ (partialDeriv i Φ) (Fin.tail y) :=
@@ -522,6 +439,7 @@ private theorem hasDerivAt_ricci_staticMetric (hW : IsOpen W) (hΦ : ContDiffOn 
     have h : (fun w => partialDeriv i Φ w / c ^ 2)
         = fun w => (c ^ 2)⁻¹ * partialDeriv i Φ w := by
       funext w; rw [div_eq_inv_mul]
+    simp only [hs]
     rw [partialDeriv_congr (hfirst i.succ)]
     simp only [Fin.cases_succ]
     rw [partialDeriv_comp_tail (f := fun w => partialDeriv i Φ w / c ^ 2)
@@ -529,109 +447,96 @@ private theorem hasDerivAt_ricci_staticMetric (hW : IsOpen W) (hΦ : ContDiffOn 
     refine Fin.cases rfl (fun j => ?_) e
     simp only [Fin.cases_succ]
     rw [h, partialDeriv_const_mul _ hd, div_eq_inv_mul]
-  have h0 : ∀ e, partialDeriv 0 (partialDeriv e ψ) y = 0 := fun e => by
+  have hzero : ∀ e, s 0 e = 0 := fun e => by
     refine Fin.cases (htime 0) (fun i => ?_) e
-    rw [hsecond]
-    rfl
-  have hcomm : ∀ i j : Fin 3, partialDeriv i (partialDeriv j Φ) (Fin.tail y)
-      = partialDeriv j (partialDeriv i Φ) (Fin.tail y) := fun i j =>
-    partialDeriv_comm_of_contDiffAt (hΦ.contDiffAt (hW.mem_nhds hy)) i j
-  have s1 : (1 : Fin 4) = Fin.succ 0 := rfl
-  have s2 : (2 : Fin 4) = Fin.succ 1 := rfl
-  have s3 : (3 : Fin 4) = Fin.succ 2 := rfl
-  have m0 : metricSign 0 = 1 := rfl
-  have m1 : metricSign 1 = -1 := rfl
-  have m2 : metricSign 2 = -1 := rfl
-  have m3 : metricSign 3 = -1 := rfl
-  have key : ∀ i : Fin 3,
-      partialDeriv 1 (partialDeriv i.succ ψ) y
-          = partialDeriv 0 (partialDeriv i Φ) (Fin.tail y) / c ^ 2 ∧
-        partialDeriv 2 (partialDeriv i.succ ψ) y
-          = partialDeriv 1 (partialDeriv i Φ) (Fin.tail y) / c ^ 2 ∧
-        partialDeriv 3 (partialDeriv i.succ ψ) y
-          = partialDeriv 2 (partialDeriv i Φ) (Fin.tail y) / c ^ 2 := fun i =>
-    ⟨hsecond (Fin.succ 0) i, hsecond (Fin.succ 1) i, hsecond (Fin.succ 2) i⟩
-  have k1 : ∀ e, partialDeriv e (partialDeriv 1 ψ) y = _ := fun e => hsecond e 0
-  have k2 : ∀ e, partialDeriv e (partialDeriv 2 ψ) y = _ := fun e => hsecond e 1
-  have k3 : ∀ e, partialDeriv e (partialDeriv 3 ψ) y = _ := fun e => hsecond e 2
-  have c1 : ∀ i : Fin 3, partialDeriv 1 (partialDeriv i.succ ψ) y = _ := fun i => (key i).1
-  simp only [Fin.sum_univ_four, spatialLaplacian, Fin.sum_univ_three, m0, m1, m2, m3]
-  have e11 := (key 0).1
-  have e12 := (key 1).1
-  have e13 := (key 2).1
-  have e21 := (key 0).2.1
-  have e22 := (key 1).2.1
-  have e23 := (key 2).2.1
-  have e31 := (key 0).2.2
-  have e32 := (key 1).2.2
-  have e33 := (key 2).2.2
-  simp only [show Fin.succ (0 : Fin 3) = 1 from rfl, show Fin.succ (1 : Fin 3) = 2 from rfl,
-    show Fin.succ (2 : Fin 3) = 3 from rfl] at e11 e12 e13 e21 e22 e23 e31 e32 e33
-  fin_cases b <;> fin_cases d <;>
-    simp [weakFieldNumerator, h0, htime, e11, e12, e13, e21, e22, e23, e31, e32, e33,
-      hcomm 1 0, hcomm 2 0, hcomm 2 1]
-  all_goals ring
+    rw [hsecond, Fin.cases_zero]
+  have hlap : ∑ a, metricSign a * s a a = -(spatialLaplacian Φ (Fin.tail y) / c ^ 2) := by
+    rw [Fin.sum_univ_succ, htime, mul_zero, zero_add, spatialLaplacian, Finset.sum_div,
+      ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    have h1 : metricSign i.succ = -1 := by fin_cases i <;> rfl
+    rw [hsecond, Fin.cases_succ, h1, neg_one_mul]
+  have hinv : (Matrix.diagonal metricSign)⁻¹ = Matrix.diagonal metricSign := by
+    refine Matrix.inv_eq_right_inv ?_
+    rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+    congr 1
+    funext a
+    fin_cases a <;> norm_num [metricSign]
+  have hsum : ∑ a, metricSign a = -2 := by
+    simp [Fin.sum_univ_four, metricSign]
+    norm_num
+  have hsign : ∀ a b : Fin 4, s a b * (metricSign a + metricSign b + 2) = 0 := fun a b => by
+    refine Fin.cases ?_ (fun i => ?_) a
+    · rw [hzero, zero_mul]
+    refine Fin.cases ?_ (fun j => ?_) b
+    · rw [htime, zero_mul]
+    have h1 : ∀ k : Fin 3, metricSign k.succ = -1 := fun k => by fin_cases k <;> rfl
+    rw [h1, h1]
+    ring
+  ext b d
+  have h : linRicci (Matrix.diagonal metricSign)
+        (secondDeriv (staticPerturbation hW hΦ c).toFun y) b d
+      = ∑ a, metricSign a * (s b a * (1 : Matrix (Fin 4) (Fin 4) ℝ) a d
+          + s a d * (1 : Matrix (Fin 4) (Fin 4) ℝ) b a
+          - s a a * (1 : Matrix (Fin 4) (Fin 4) ℝ) b d
+          - s b d * (1 : Matrix (Fin 4) (Fin 4) ℝ) a a) := by
+    simp only [linRicci, linRiemann, hinv, Matrix.of_apply, Matrix.diagonal_mul, linRiemannLower,
+      hsec, Matrix.smul_apply, smul_eq_mul]
+    exact Finset.sum_congr rfl fun a _ => by ring
+  have h2 : ∑ a, metricSign a * (s b a * (1 : Matrix (Fin 4) (Fin 4) ℝ) a d
+          + s a d * (1 : Matrix (Fin 4) (Fin 4) ℝ) b a
+          - s a a * (1 : Matrix (Fin 4) (Fin 4) ℝ) b d
+          - s b d * (1 : Matrix (Fin 4) (Fin 4) ℝ) a a)
+      = s b d * (metricSign b + metricSign d) - (∑ a, metricSign a * s a a)
+          * (1 : Matrix (Fin 4) (Fin 4) ℝ) b d - (∑ a, metricSign a) * s b d := by
+    simp only [mul_sub, mul_add, Finset.sum_sub_distrib, Finset.sum_add_distrib]
+    congr 1
+    · congr 1
+      · simp [Matrix.one_apply]
+        ring
+      · rw [Finset.sum_mul]
+        exact Finset.sum_congr rfl fun a _ => by ring
+    · rw [Finset.sum_mul]
+      exact Finset.sum_congr rfl fun a _ => by rw [Matrix.one_apply_eq, mul_one]
+  rw [h, h2, hlap, hsum, Matrix.smul_apply, smul_eq_mul]
+  linear_combination hsign b d
 
 /-- **The linearized Einstein tensor** of a static potential: at `ε = 0` it vanishes, and its
-derivative has the single component `G_00 = 2 ΔΦ/c²`. -/
+derivative has the single component `G_00 = 2 ΔΦ/c²`. It is the case `h_ab = (2 Φ/c²) δ_ab` of
+the linearized Einstein tensor around a constant metric. -/
 theorem hasDerivAt_einstein_staticMetric (hy : Fin.tail y ∈ W) (a b : Fin 4) :
     (staticMetric W hW Φ hΦ c 0).einstein y a b = 0 ∧
       HasDerivAt (fun ε => (staticMetric W hW Φ hΦ c ε).einstein y a b)
         (Matrix.single 0 0 (2 * spatialLaplacian Φ (Fin.tail y) / c ^ 2) a b) 0 := by
-  set ψ := Φ (Fin.tail y) / c ^ 2 with hψ
-  set Δ := spatialLaplacian Φ (Fin.tail y) / c ^ 2 with hΔ
-  have hR := fun a b => hasDerivAt_ricci_staticMetric (c := c) (y := y) hW hΦ hy a b
-  have hσ : ∀ a : Fin 4, metricSign a ≠ 0 ∧ (metricSign a)⁻¹ = metricSign a := fun a => by
+  set p := staticPerturbation hW hΦ c with hp
+  have hmem : y ∈ p.domain := hy
+  have htoFun : ∀ ε, (p.metric ε).toFun = (staticMetric W hW Φ hΦ c ε).toFun :=
+    fun ε => funext fun z => staticPerturbation_toFun ε z
+  have heq : ∀ ε, (staticMetric W hW Φ hΦ c ε).einstein y = (p.metric ε).einstein y := fun ε => by
+    have h : (staticMetric W hW Φ hΦ c ε).toFun =ᶠ[𝓝 y] (p.metric ε).toFun := by rw [htoFun]
+    rw [ChartMetric.einstein, ChartMetric.einstein, ChartMetric.ricci_congr h,
+      ChartMetric.scalarCurvature_congr h, htoFun]
+  simp only [heq]
+  refine ⟨by rw [p.einstein_metric_zero, Matrix.zero_apply], ?_⟩
+  refine (p.hasEntryDerivAt_einstein hmem a b).congr_deriv ?_
+  have hric : linRicci p.background (secondDeriv p.toFun y)
+      = (spatialLaplacian Φ (Fin.tail y) / c ^ 2) • 1 := linRicci_staticPerturbation hW hΦ hy
+  have hinv : p.background⁻¹ = Matrix.diagonal metricSign := by
+    refine Matrix.inv_eq_right_inv ?_
+    change Matrix.diagonal metricSign * Matrix.diagonal metricSign = 1
+    rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+    congr 1
+    funext a
     fin_cases a <;> norm_num [metricSign]
-  have hmem : ∀ᶠ ε in 𝓝 (0 : ℝ), y ∈ (staticMetric W hW Φ hΦ c ε).domain := by
-    have h : ∀ a : Fin 4, ∀ᶠ ε in 𝓝 (0 : ℝ), metricSign a + 2 * (ε * ψ) ≠ 0 := fun a =>
-      ContinuousAt.eventually_ne (by fun_prop) (by simpa using (hσ a).1)
-    filter_upwards [eventually_all.2 h] with ε hε
-    exact ⟨hy, hε⟩
-  set S : ℝ → ℝ := fun ε => ∑ e, (metricSign e + 2 * (ε * ψ))⁻¹
-    * (staticMetric W hW Φ hΦ c ε).ricci y e e with hS
-  have hscalar : ∀ ε, y ∈ (staticMetric W hW Φ hΦ c ε).domain →
-      (staticMetric W hW Φ hΦ c ε).scalarCurvature y = S ε := fun ε hε => by
-    have hi : (staticMetric W hW Φ hΦ c ε).inverse y
-        = Matrix.diagonal fun e => (metricSign e + 2 * (ε * ψ))⁻¹ := by
-      unfold staticMetric weakFieldMetric
-      exact ChartMetric.inverse_ofDiagonal hε
-    rw [ChartMetric.scalarCurvature, hi]
-    simp only [Matrix.trace, Matrix.diag, Matrix.diagonal_mul, hS]
-  have hS0 : S 0 = 0 := Finset.sum_eq_zero fun e _ => by rw [(hR e e).1, mul_zero]
-  have hSd : HasDerivAt S (-2 * Δ) 0 := by
-    have hinv : ∀ e : Fin 4, DifferentiableAt ℝ (fun ε : ℝ => (metricSign e + 2 * (ε * ψ))⁻¹)
-        0 := fun e => by fun_prop (disch := simpa using (hσ e).1)
-    have h := HasDerivAt.fun_sum (u := Finset.univ) fun e _ =>
-      (hinv e).hasDerivAt.fun_mul (hR e e).2
-    refine h.congr_deriv ?_
-    have hterm : ∀ e : Fin 4, deriv (fun ε : ℝ => (metricSign e + 2 * (ε * ψ))⁻¹) 0
-          * (staticMetric W hW Φ hΦ c 0).ricci y e e
-          + (metricSign e + 2 * (0 * ψ))⁻¹ * (if e = e then Δ else 0)
-        = metricSign e * Δ := fun e => by
-      rw [(hR e e).1, mul_zero, zero_add, zero_mul, mul_zero, add_zero, (hσ e).2, ite_eq_left_iff.2
-        fun h => absurd rfl h]
-    rw [Finset.sum_congr rfl fun e _ => hterm e]
+  have hbg : p.background = Matrix.diagonal metricSign := by rw [hp]; rfl
+  have hscalar : linScalar p.background (secondDeriv p.toFun y)
+      = -2 * (spatialLaplacian Φ (Fin.tail y) / c ^ 2) := by
+    rw [linScalar, hric, hinv, Matrix.mul_smul, Matrix.mul_one, Matrix.trace_smul,
+      Matrix.trace_diagonal]
     simp [Fin.sum_univ_four, metricSign]
     ring
-  have heq : (fun ε => (staticMetric W hW Φ hΦ c ε).einstein y a b)
-      =ᶠ[𝓝 0] fun ε => (staticMetric W hW Φ hΦ c ε).ricci y a b
-        - S ε / 2 * (Matrix.diagonal (fun e => metricSign e + 2 * (ε * ψ))) a b := by
-    filter_upwards [hmem] with ε hε
-    rw [ChartMetric.einstein, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, hscalar ε hε]
-    rfl
-  have hg : DifferentiableAt ℝ
-      (fun ε => (Matrix.diagonal (fun e => metricSign e + 2 * (ε * ψ))) a b) 0 := by
-    simp only [Matrix.diagonal_apply]
-    split <;> fun_prop
-  constructor
-  · rw [heq.eq_of_nhds, (hR a b).1, hS0]
-    ring
-  · have h := (hR a b).2.fun_sub ((hSd.div_const 2).fun_mul hg.hasDerivAt)
-    refine (h.congr_of_eventuallyEq heq).congr_deriv ?_
-    have h2 : 2 * spatialLaplacian Φ (Fin.tail y) / c ^ 2 = 2 * Δ := by rw [hΔ]; ring
-    rw [hS0, h2, ← hΔ]
-    fin_cases a <;> fin_cases b <;> simp [Matrix.single, metricSign] <;> ring
+  rw [linEinstein, hric, hscalar, hbg]
+  fin_cases a <;> fin_cases b <;> simp [Matrix.single, metricSign] <;> ring
 
 /-- The stress-energy tensor `T_00 = ρ c²` of matter at rest with the mass density `ρ`, to first
 order in the density. -/
