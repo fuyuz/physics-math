@@ -56,18 +56,20 @@ open scoped ComplexConjugate InnerProductSpace Topology
 
 namespace PhysicsMath.ParticlePhysics.FlavourMixing
 
+local notation "ℂ²" => EuclideanSpace ℂ (Fin 2)
+
 variable {Δ θ : ℝ} {A : ℝ → ℝ}
 
 /-- The Hamiltonian of two flavours at the position `s` of the path, in matter with the potential
 `A s` for the electron neutrino. -/
 noncomputable def solarHamiltonian (Δ θ : ℝ) (A : ℝ → ℝ) (s : ℝ) :
-    Observable (EuclideanSpace ℂ (Fin 2)) :=
+    Observable (ℂ²) :=
   ⟨toEuclideanCLM (𝕜 := ℂ) (matterHamiltonian (rotation θ) ![0, Δ] ![A s, 0]),
     (show IsSelfAdjoint _ from isHermitian_matterHamiltonian _ _ _).map
       (toEuclideanCLM (n := Fin 2) (𝕜 := ℂ))⟩
 
 theorem coe_solarHamiltonian (Δ θ : ℝ) (A : ℝ → ℝ) (s : ℝ) :
-    (solarHamiltonian Δ θ A s : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2))
+    (solarHamiltonian Δ θ A s : ℂ² →L[ℂ] ℂ²)
       = toEuclideanCLM (𝕜 := ℂ) (matterHamiltonian (rotation θ) ![0, Δ] ![A s, 0]) :=
   rfl
 
@@ -88,11 +90,11 @@ noncomputable def interferenceBound (θ₀ θ₁ : ℝ) : ℝ :=
 /-! ### The two levels -/
 
 /-- The state of the lower level in matter with the mixing angle `φ`. -/
-noncomputable def lowerState (φ : ℝ) : EuclideanSpace ℂ (Fin 2) :=
+noncomputable def lowerState (φ : ℝ) : ℂ² :=
   !₂[(Real.cos φ : ℂ), -(Real.sin φ : ℂ)]
 
 /-- The state of the upper level in matter with the mixing angle `φ`. -/
-noncomputable def upperState (φ : ℝ) : EuclideanSpace ℂ (Fin 2) :=
+noncomputable def upperState (φ : ℝ) : ℂ² :=
   !₂[(Real.sin φ : ℂ), (Real.cos φ : ℂ)]
 
 private theorem cos_sq_add_sin_sq_ofReal (φ : ℝ) :
@@ -105,7 +107,7 @@ theorem norm_lowerState (φ : ℝ) : ‖lowerState φ‖ = 1 := by
 theorem norm_upperState (φ : ℝ) : ‖upperState φ‖ = 1 := by
   simp [upperState, EuclideanSpace.norm_eq, Fin.sum_univ_two, -ofReal_cos, -ofReal_sin]
 
-private theorem eq_lower_add_upper (φ : ℝ) (x : EuclideanSpace ℂ (Fin 2)) :
+private theorem eq_lower_add_upper (φ : ℝ) (x : ℂ²) :
     x = ⟪lowerState φ, x⟫_ℂ • lowerState φ + ⟪upperState φ, x⟫_ℂ • upperState φ := by
   have h := cos_sq_add_sin_sq_ofReal φ
   refine WithLp.ofLp_injective 2 (funext fun i => ?_)
@@ -115,7 +117,7 @@ private theorem eq_lower_add_upper (φ : ℝ) (x : EuclideanSpace ℂ (Fin 2)) :
   · linear_combination (-(x 1)) * h
 
 /-- The electron neutrino is `cos φ` times the lower plus `sin φ` times the upper state. -/
-theorem single_zero_eq (φ : ℝ) : (EuclideanSpace.single 0 1 : EuclideanSpace ℂ (Fin 2))
+theorem single_zero_eq (φ : ℝ) : (EuclideanSpace.single 0 1 : ℂ²)
     = (Real.cos φ : ℂ) • lowerState φ + (Real.sin φ : ℂ) • upperState φ := by
   have h := eq_lower_add_upper φ (EuclideanSpace.single 0 1)
   simpa [lowerState, upperState, PiLp.inner_apply, Fin.sum_univ_two, -ofReal_cos,
@@ -125,9 +127,9 @@ theorem single_zero_eq (φ : ℝ) : (EuclideanSpace.single 0 1 : EuclideanSpace 
 private theorem solarHamiltonian_apply (s : ℝ) :
     let φ := matterAngle Δ θ (A s)
     let W := matterSplitting Δ θ (A s)
-    (solarHamiltonian Δ θ A s : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) (lowerState φ)
+    (solarHamiltonian Δ θ A s : ℂ² →L[ℂ] ℂ²) (lowerState φ)
         = (((A s + Δ - W) / 2 : ℝ) : ℂ) • lowerState φ ∧
-      (solarHamiltonian Δ θ A s : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) (upperState φ)
+      (solarHamiltonian Δ θ A s : ℂ² →L[ℂ] ℂ²) (upperState φ)
         = (((A s + Δ + W) / 2 : ℝ) : ℂ) • upperState φ := by
   intro φ W
   have hU : (rotation φ)ᴴ * rotation φ = 1 := by
@@ -137,7 +139,8 @@ private theorem solarHamiltonian_apply (s : ℝ) :
       = rotation φ * diagonal (fun i => ((![(A s + Δ - W) / 2, (A s + Δ + W) / 2] i : ℝ) : ℂ)) := by
     rw [matterHamiltonian_two, Matrix.mul_assoc, hU, Matrix.mul_one]
   have col : ∀ j : Fin 2,
-      (solarHamiltonian Δ θ A s : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) (WithLp.toLp 2 fun i => rotation φ i j)
+      (solarHamiltonian Δ θ A s : ℂ² →L[ℂ] ℂ²)
+          (WithLp.toLp 2 fun i => rotation φ i j)
         = ((![(A s + Δ - W) / 2, (A s + Δ + W) / 2] j : ℝ) : ℂ)
           • WithLp.toLp 2 fun i => rotation φ i j := fun j => by
     refine WithLp.ofLp_injective 2 (funext fun i => ?_)
@@ -156,8 +159,8 @@ private theorem solarHamiltonian_apply (s : ℝ) :
   exact ⟨col 0, col 1⟩
 
 private theorem contDiff_solarHamiltonian {n : WithTop ℕ∞} (hA : ContDiff ℝ n A) :
-    ContDiff ℝ n fun s => (solarHamiltonian Δ θ A s : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) := by
-  have e : ∀ s, (solarHamiltonian Δ θ A s : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2))
+    ContDiff ℝ n fun s => (solarHamiltonian Δ θ A s : ℂ² →L[ℂ] ℂ²) := by
+  have e : ∀ s, (solarHamiltonian Δ θ A s : ℂ² →L[ℂ] ℂ²)
       = toEuclideanCLM (𝕜 := ℂ) (matterHamiltonian (rotation θ) ![0, Δ] ![0, 0])
         + A s • toEuclideanCLM (𝕜 := ℂ) (diagonal ![1, 0]) := fun s => by
     have hm : matterHamiltonian (rotation θ) ![0, Δ] ![A s, 0]
@@ -242,7 +245,7 @@ theorem isGappedEigenvector_upperState (hΔ : Δ * Real.sin (2 * θ) ≠ 0) (hA 
 
 /-- **The survival probability is the one of the Born rule** for the state that evolves from
 `ν_e`, measured in the basis of the flavours at the time `T`. -/
-theorem born_eq_survivalProbability {ħ T : ℝ} {χ : State (EuclideanSpace ℂ (Fin 2))}
+theorem born_eq_survivalProbability {ħ T : ℝ} {χ : State (ℂ²)}
     (hχ : χ.vec = propagator ħ (slowHamiltonian (solarHamiltonian Δ θ A) T) T
       (EuclideanSpace.single 0 1)) {p : Fin 2 → ℝ}
     (hp : IsBornDistribution (ProjectiveMeasurement.ofBasis (EuclideanSpace.basisFun (Fin 2) ℂ))
@@ -334,12 +337,12 @@ theorem exists_abs_survivalProbability_sub_le (hΔ : Δ * Real.sin (2 * θ) ≠ 
   set φ₁ := adiabaticPhase (fun s => (A s + Δ + matterSplitting Δ θ (A s)) / 2)
     (fun s => upperState (matterAngle Δ θ (A s))) ħ T T with hφ₁
   have hunit : ‖U (EuclideanSpace.single 0 1)‖ = 1 := by
-    have hcont : Continuous fun t => (Ham t : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) :=
+    have hcont : Continuous fun t => (Ham t : ℂ² →L[ℂ] ℂ²) :=
       (contDiff_solarHamiltonian (hA.of_le one_le_two)).continuous.comp
         (continuous_id.div_const T)
     rw [ContinuousLinearMap.norm_map_of_mem_unitary (propagator_mem_unitary hcont T),
       PiLp.norm_single, norm_one]
-  have hcomp : ∀ w : EuclideanSpace ℂ (Fin 2), ‖w 0‖ ≤ ‖w‖ := fun w => PiLp.norm_apply_le w 0
+  have hcomp : ∀ w : ℂ², ‖w 0‖ ≤ ‖w‖ := fun w => PiLp.norm_apply_le w 0
   have key : ‖U (EuclideanSpace.single 0 1) 0 - (((Real.cos θ₀ * Real.cos θ₁ : ℝ) : ℂ) * φ₀
       + ((Real.sin θ₀ * Real.sin θ₁ : ℝ) : ℂ) * φ₁)‖ ≤ (C₀ + C₁) * ħ / T := by
     have hw : U (EuclideanSpace.single 0 1)
@@ -357,7 +360,7 @@ theorem exists_abs_survivalProbability_sub_le (hΔ : Δ * Real.sin (2 * θ) ≠ 
       ring
     rw [← h0, hw]
     refine (hcomp _).trans ((norm_add_le _ _).trans ?_)
-    have hn : ∀ r : ℝ, |r| ≤ 1 → ∀ w : EuclideanSpace ℂ (Fin 2), ‖(r : ℂ) • w‖ ≤ ‖w‖ :=
+    have hn : ∀ r : ℝ, |r| ≤ 1 → ∀ w : ℂ², ‖(r : ℂ) • w‖ ≤ ‖w‖ :=
       fun r hr w => by
         rw [norm_smul, norm_real, Real.norm_eq_abs]
         exact mul_le_of_le_one_left (norm_nonneg _) hr
