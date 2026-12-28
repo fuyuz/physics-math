@@ -129,6 +129,15 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | S. A. Trugman, S. Kivelson, *Exact results for the fractional quantum Hall effect with general interactions*, [Phys. Rev. B 31, 5280 (1985)](https://doi.org/10.1103/PhysRevB.31.5280) | The same | bibliographic data only |
 | J. Ginibre, *Statistical ensembles of complex, quaternion, and real matrices*, [J. Math. Phys. 6, 440 (1965)](https://doi.org/10.1063/1.1704292) | The density of the filled level | bibliographic data only |
 
+### Slowly changing Hamiltonians
+
+| Source | Used for | Read |
+|---|---|---|
+| M. Born, V. Fock, *Beweis des Adiabatensatzes*, [Z. Phys. 51, 165 (1928)](https://doi.org/10.1007/BF01343193) | The adiabatic theorem: `QuantumMechanics/AdiabaticTheorem/` | bibliographic data only |
+| T. Kato, *On the adiabatic theorem of quantum mechanics*, [J. Phys. Soc. Jpn. 5, 435 (1950)](https://doi.org/10.1143/JPSJ.5.435) | The proof with the reduced resolvent, for levels of any multiplicity | bibliographic data only |
+| M. V. Berry, *Quantal phase factors accompanying adiabatic changes*, [Proc. R. Soc. Lond. A 392, 45 (1984)](https://doi.org/10.1098/rspa.1984.0023) | Berry's phase, the spin in a rotating field | bibliographic data only |
+| B. Simon, *Holonomy, the quantum adiabatic theorem, and Berry's phase*, [Phys. Rev. Lett. 51, 2167 (1983)](https://doi.org/10.1103/PhysRevLett.51.2167) | Berry's phase as a property of the loop | bibliographic data only |
+
 ### Open quantum systems
 
 | Source | Used for | Read |

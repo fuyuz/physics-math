@@ -31,6 +31,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Heat conduction, second law in continuous media | done |
 | Finite-dimensional quantum mechanics | done |
 | Angular momentum, perturbation theory (finite dimension) | done |
+| Slowly changing Hamiltonians: adiabatic theorem, Berry's phase | done |
+| Berry's phase as a flux of the curvature, degenerate levels (Wilczek and Zee), errors of higher order, Thouless pump | later |
 | Quantum harmonic oscillator | done |
 | Hydrogen atom: self-adjointness, stability, ground state, energy levels, virial theorem | done |
 | Hydrogen atom: completeness of the energy levels, continuous spectrum, Runge–Lenz vector | later |

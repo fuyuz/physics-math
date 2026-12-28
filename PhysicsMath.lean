@@ -346,6 +346,7 @@ public import PhysicsMath.Mathematics.CommutatorEquation
 public import PhysicsMath.Mathematics.CompactGroupHaar
 public import PhysicsMath.Mathematics.CompactMatrixGroups
 public import PhysicsMath.Mathematics.ComplexFields
+public import PhysicsMath.Mathematics.ConjugationFlow
 public import PhysicsMath.Mathematics.ConstantOfDerivZero
 public import PhysicsMath.Mathematics.CooperativeSource
 public import PhysicsMath.Mathematics.CooperativeSystem
@@ -364,6 +365,7 @@ public import PhysicsMath.Mathematics.Dilation
 public import PhysicsMath.Mathematics.DirichletIntegral
 public import PhysicsMath.Mathematics.DrivenEquation
 public import PhysicsMath.Mathematics.DysonSeries
+public import PhysicsMath.Mathematics.EigenprojectionFamily
 public import PhysicsMath.Mathematics.EmpiricalMeasure
 public import PhysicsMath.Mathematics.EnergyEstimate
 public import PhysicsMath.Mathematics.ExpExpansion
@@ -490,6 +492,8 @@ public import PhysicsMath.Mathematics.Radius
 public import PhysicsMath.Mathematics.RadiusBounds
 public import PhysicsMath.Mathematics.RandomCurrents
 public import PhysicsMath.Mathematics.RandomTimes
+public import PhysicsMath.Mathematics.RankOneSmooth
+public import PhysicsMath.Mathematics.ReducedResolvent
 public import PhysicsMath.Mathematics.RetardedPotential
 public import PhysicsMath.Mathematics.RetardedPotentialSmooth
 public import PhysicsMath.Mathematics.ReweightedAverage
@@ -551,6 +555,7 @@ public import PhysicsMath.Mathematics.TransportDistance
 public import PhysicsMath.Mathematics.TwoLevelHeat
 public import PhysicsMath.Mathematics.UniformAverage
 public import PhysicsMath.Mathematics.UnitTransfer
+public import PhysicsMath.Mathematics.UnitVectorDerivative
 public import PhysicsMath.Mathematics.UnitaryDiagonalization
 public import PhysicsMath.Mathematics.VariationalLemma
 public import PhysicsMath.Mathematics.VectorBrownian
@@ -632,6 +637,12 @@ public import PhysicsMath.ParticlePhysics.QuarkModel.Multiplets
 public import PhysicsMath.ParticlePhysics.QuarkModel.Postulates
 public import PhysicsMath.ParticlePhysics.QuarkModel.Quarks
 public import PhysicsMath.ParticlePhysics.QuarkModel.SpinForces
+public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Basic
+public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.BerryPhase
+public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Density
+public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Eigenspace
+public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Examples.RotatingField
+public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.SuddenLimit
 public import PhysicsMath.QuantumMechanics.AngularMomentum.Addition
 public import PhysicsMath.QuantumMechanics.AngularMomentum.Basic
 public import PhysicsMath.QuantumMechanics.AngularMomentum.Examples.SpinHalf

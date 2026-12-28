@@ -69,6 +69,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Extensive entropy that does not decrease when systems are joined | Zeroth law, direction of heat flow, stability, Euler and Gibbs–Duhem relations |
 | `dU = T dS - p dV` | Maxwell relations, heat capacities, the Stefan–Boltzmann law |
 | Von Neumann's equation for a system in thermal equilibrium that is driven by a force | Kubo's formula, the fluctuation–dissipation theorem, no energy gain from equilibrium by a pulse, Onsager's reciprocal relations, the Hall conductance of filled bands |
+| Von Neumann's equation with a slowly changing Hamiltonian that has a gap (an input that describes the system) | The adiabatic theorem with an error of order `ħ/T`; Berry's phase, which depends only on the loop; a spin that follows a field once around a plane returns with the opposite sign |
 | Friction proportional to the velocity and a random force without memory (Langevin's equation) | Relaxation to equilibrium, the strength `σ² = 2γT` of the random force if the Maxwell distribution is stationary, diffusion, Einstein's relation, the response to a force from the correlations in equilibrium; in a force field, the Fokker–Planck equations, the limit of strong friction, and that the Boltzmann distribution is preserved |
 | Jumps that leave thermal equilibrium unchanged | Jarzynski's equality, the second law, Landauer's principle; with detailed balance, Crooks' theorem; with a second system, the second law with information flow (Ito and Sagawa) |
 | Jumps in continuous time without memory (for rates that depend on time: the master equation) | The master equation and the equations for the moments of a counted current; positive, unique solutions; entropy production, the speed limit, the thermodynamic uncertainty relation; near equilibrium, Onsager's reciprocal relations and the link between response and fluctuations; far from equilibrium, the symmetry of the current fluctuations found by Gallavotti and Cohen |
@@ -166,6 +167,7 @@ PhysicsMath/
 │   ├── FlavourMixing/               neutrino oscillations in vacuum and matter, mixing from mass matrices, CP violation
 │   └── QuarkModel/                  colour singlets, flavour multiplets, magnetic moments, mass formulas
 ├── QuantumMechanics/
+│   ├── AdiabaticTheorem/            slowly changing Hamiltonians, Berry's phase
 │   ├── AngularMomentum/             spectrum, multiplets, rotations, addition, spin precession
 │   ├── Foundations/                 states, Born rule, Schrödinger equation, uncertainty relations
 │   ├── HarmonicOscillator/          ladder operators, Hermite functions, spectrum, motion of the means
