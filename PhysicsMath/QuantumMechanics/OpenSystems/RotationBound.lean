@@ -319,8 +319,8 @@ theorem IsMemorylessEvolution.coherence_decay_bound (hf : IsMemorylessEvolution 
     norm_num at this
   set E := fun i j : Fin 2 => rankOne ℂ (b i) (b j) with hE
   have htr : ∀ X : Op H, ⟪b 0, L X (b 0)⟫_ℂ + ⟪b 1, L X (b 1)⟫_ℂ = 0 := fun X => by
-    have h1 := (LinearMap.toContinuousLinearMap
-      (LinearMap.trace ℂ H ∘ₗ ContinuousLinearMap.coeLM ℂ)).restrictScalars ℝ
+    have h1 := (traceCLM.restrictScalars ℝ :
+      Op H →L[ℝ] ℂ)
       |>.hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hasDerivAt_expMap L X 0)
     rw [expMap_zero] at h1
     have h2 : tr (L X) = 0 := (uniqueDiffWithinAt_Ici (0 : ℝ)).eq_deriv _ h1.hasDerivWithinAt

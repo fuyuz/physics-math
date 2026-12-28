@@ -200,8 +200,8 @@ theorem exists_lindbladian_of_isChannel (h : ∀ t : ℝ, 0 ≤ t → IsChannel 
     simpa only [choiVectorOf_operatorOfVector] using horth k
   -- the trace is preserved
   have htr : ∀ X, tr (L X) = 0 := fun X => by
-    have h1 := (LinearMap.toContinuousLinearMap
-      (LinearMap.trace ℂ H ∘ₗ ContinuousLinearMap.coeLM ℂ)).restrictScalars ℝ
+    have h1 := (traceCLM.restrictScalars ℝ :
+      Op H →L[ℝ] ℂ)
       |>.hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hasDerivAt_expMap L X 0)
     rw [expMap_zero] at h1
     exact (uniqueDiffWithinAt_Ici (0 : ℝ)).eq_deriv _ h1.hasDerivWithinAt

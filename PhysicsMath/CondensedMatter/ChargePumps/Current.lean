@@ -61,17 +61,4 @@ noncomputable def operatorCurvature (P : ℝ × ℝ → H →L[ℂ] H) (q : ℝ 
   tr (P q * (fderiv ℝ P q (1, 0) * fderiv ℝ P q (0, 1)
     - fderiv ℝ P q (0, 1) * fderiv ℝ P q (1, 0)))
 
-section Trace
-
-variable [FiniteDimensional ℂ H]
-
-/-- The trace as a continuous linear map. -/
-noncomputable def traceCLM : (H →L[ℂ] H) →L[ℂ] ℂ :=
-  LinearMap.toContinuousLinearMap (LinearMap.trace ℂ H ∘ₗ ContinuousLinearMap.coeLM ℂ)
-
-omit [CompleteSpace H] in
-theorem traceCLM_apply (A : H →L[ℂ] H) : traceCLM A = tr A := rfl
-
-end Trace
-
 end PhysicsMath.CondensedMatter.ChargePumps

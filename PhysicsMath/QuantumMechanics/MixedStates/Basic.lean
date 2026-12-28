@@ -20,7 +20,7 @@ The Hilbert space is finite-dimensional, so every operator has a trace. In infin
 density operator has to be trace class, which is **not covered**.
 
 ## Main definitions
-- `tr T`: the trace of an operator
+- `tr T`: the trace of an operator; `traceCLM` is the same as a continuous linear map
 - `DensityOperator H`: a positive operator with trace `1`
 - `DensityOperator.ofState ψ`: the density operator `|ψ⟩⟨ψ|` of a pure state
 - `DensityOperator.mix`: a convex combination of density operators
@@ -65,6 +65,12 @@ theorem tr_smul (c : ℂ) (T : H →L[ℂ] H) : tr (c • T) = c * tr T := by
   simp [tr]
 
 variable [FiniteDimensional ℂ H]
+
+/-- The trace as a continuous linear map. -/
+noncomputable def traceCLM : (H →L[ℂ] H) →L[ℂ] ℂ :=
+  LinearMap.toContinuousLinearMap (LinearMap.trace ℂ H ∘ₗ ContinuousLinearMap.coeLM ℂ)
+
+theorem traceCLM_apply (A : H →L[ℂ] H) : traceCLM A = tr A := rfl
 
 /-- `Tr (|x⟩⟨y|) = ⟨y, x⟩`. -/
 theorem tr_rankOne (x y : H) : tr (rankOne ℂ x y) = ⟪y, x⟫_ℂ :=
