@@ -153,139 +153,145 @@ theorem flux_le (h : IsHermitianDirac α β) (v : Spinor m) (n : Fin 3 → ℝ)
   have h6 := (abs_le.1 ((Complex.abs_re_le_norm _).trans h4)).1
   linarith
 
+/-- Hermitian Dirac matrices stay Hermitian Dirac matrices if their signs are changed. -/
+theorem IsHermitianDirac.neg (h : IsHermitianDirac α β) : IsHermitianDirac (-α) (-β) where
+  alpha_mul_self i := by rw [Pi.neg_apply, neg_mul_neg, h.alpha_mul_self]
+  beta_mul_self := by rw [neg_mul_neg, h.beta_mul_self]
+  alpha_anticomm i j hij := by
+    simp only [Pi.neg_apply, neg_mul_neg, h.alpha_anticomm i j hij]
+  alpha_beta_anticomm i := by
+    simp only [Pi.neg_apply, neg_mul_neg, h.alpha_beta_anticomm i]
+  alpha_hermitian i := (h.alpha_hermitian i).neg
+  beta_hermitian := h.beta_hermitian.neg
+
+/-- **Time reversal**: `u(-t, x)` solves the equation with the matrices `-αᵢ`, `-β`. -/
+theorem SolvesDiracSpace.neg_time {u : ℝ → Space 3 → Spinor m}
+    (hu : SolvesDiracSpace α β M u) : SolvesDiracSpace (-α) (-β) M fun t x => u (-t) x := by
+  set L : ℝ × Space 3 →L[ℝ] ℝ × Space 3 :=
+    (-ContinuousLinearMap.fst ℝ ℝ (Space 3)).prod (ContinuousLinearMap.snd ℝ ℝ (Space 3))
+    with hL
+  have hD : ∀ (p v : ℝ × Space 3),
+      fderiv ℝ (fun p : ℝ × Space 3 => u (-p.1) p.2) p v
+        = fderiv ℝ (fun p : ℝ × Space 3 => u p.1 p.2) (L p) (L v) := fun p v =>
+    DFunLike.congr_fun ((hu.contDiff.differentiable one_ne_zero (L p)).hasFDerivAt.comp p
+      L.hasFDerivAt).fderiv v
+  refine ⟨hu.contDiff.comp L.contDiff, fun t x => ?_⟩
+  have hLt : L (1, 0) = -(1, 0) := by
+    refine Prod.ext ?_ ?_ <;> simp [hL]
+  have hLx : ∀ i : Fin 3, L (0, unitVec i) = (0, unitVec i) := by
+    intro i
+    refine Prod.ext ?_ ?_ <;> simp [hL]
+  have h1 := hu.equation (-t) x
+  have hLp : L (t, x) = (-t, x) := rfl
+  simp only [hD, hLp, hLt, hLx, map_neg, Pi.neg_apply, _root_.neg_apply, Finset.sum_neg_distrib,
+    smul_neg]
+  change -(Complex.I • fderiv ℝ (fun p : ℝ × Space 3 => u p.1 p.2) (-t, x) (1, 0)) = _
+  rw [h1, neg_add, neg_smul, neg_neg]
+
+/-- Finite speed of propagation, forward in time. -/
+private theorem SolvesDiracSpace.eq_zero_of_cone_of_nonneg (h : IsHermitianDirac α β)
+    {u : ℝ → Space 3 → Spinor m} (hu : SolvesDiracSpace α β M u) {x₀ x : Space 3} {R s : ℝ}
+    (h0 : ∀ y, ‖y - x₀‖ < R → u 0 y = 0) (hs : 0 ≤ s) (hsx : s + ‖x - x₀‖ < R) : u s x = 0 := by
+  set V : ℝ × Space 3 → Spinor m := fun p => u p.1 p.2 with hV
+  have hVc : ContDiff ℝ 1 V := hu.contDiff
+  set A : Fin 3 → Spinor m →L[ℂ] Spinor m := fun i => toEuclideanCLM (𝕜 := ℂ) (α i) with hA
+  have hAsym : ∀ i (v w : Spinor m), ⟪A i v, w⟫_ℂ = ⟪v, A i w⟫_ℂ := by
+    intro i v w
+    have hs : star (A i) = A i := by
+      rw [hA, ← map_star, star_eq_conjTranspose, (h.alpha_hermitian i).eq]
+    rw [← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.star_eq_adjoint, hs]
+  set e : ℝ × Space 3 → ℝ := fun p => (⟪V p, V p⟫_ℂ).re with he
+  set S : Fin 3 → ℝ × Space 3 → ℝ := fun i p => (⟪V p, A i (V p)⟫_ℂ).re with hS
+  have hec : ContDiff ℝ 1 e :=
+    Complex.reCLM.contDiff.comp (hVc.inner ℂ hVc)
+  have hSc : ∀ i, ContDiff ℝ 1 (S i) := fun i =>
+    Complex.reCLM.contDiff.comp (hVc.inner ℂ (((A i).restrictScalars ℝ).contDiff.comp hVc))
+  have h1 : e (s, x) = 0 := by
+    refine eq_zero_of_cone_of_conservation (EuclideanSpace.basisFun (Fin 3) ℝ) hec hSc
+      (fun p n hn => ?_) (x₀ := x₀) (x := x) (R := R) (t := s) (fun q y _ _ => ?_)
+      (fun y hy => ?_) hs hsx
+    · exact flux_le h (V p) n hn
+    · -- the continuity equation
+      set D := fderiv ℝ V (q, y) with hD
+      have hline : ∀ v : ℝ × Space 3,
+          HasDerivAt (fun r : ℝ => V ((q, y) + r • v)) (D v) 0 := fun v =>
+        (hVc.differentiable one_ne_zero (q, y)).hasFDerivAt.hasLineDerivAt v
+      have hfd : ∀ (f : ℝ × Space 3 → ℝ), ContDiff ℝ 1 f → ∀ v d,
+          HasDerivAt (fun r : ℝ => f ((q, y) + r • v)) d 0 → fderiv ℝ f (q, y) v = d :=
+        fun f hf v d hd =>
+          ((hf.differentiable one_ne_zero (q, y)).hasFDerivAt.hasLineDerivAt v).unique hd
+      have h0' : (q, y) + (0 : ℝ) • (0 : ℝ × Space 3) = (q, y) := by simp
+      have hde : ∀ v, fderiv ℝ e (q, y) v = 2 * (⟪V (q, y), D v⟫_ℂ).re := by
+        intro v
+        refine hfd e hec v _ ?_
+        have h2 := Complex.reCLM.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
+          ((hline v).inner ℂ (hline v))
+        refine h2.congr_deriv ?_
+        rw [zero_smul, add_zero, Complex.reCLM_apply, Complex.add_re,
+          ← inner_conj_symm (D v), Complex.conj_re, two_mul]
+      have hdS : ∀ i v, fderiv ℝ (S i) (q, y) v
+          = 2 * (⟪V (q, y), A i (D v)⟫_ℂ).re := by
+        intro i v
+        refine hfd (S i) (hSc i) v _ ?_
+        set w := V (q, y) with hw
+        have h2 := Complex.reCLM.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
+          ((hline v).inner ℂ
+            (((A i).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hline v)))
+        refine h2.congr_deriv ?_
+        simp only [Function.comp_apply, ContinuousLinearMap.coe_restrictScalars', zero_smul,
+          add_zero, Complex.reCLM_apply, Complex.add_re]
+        have e1 : (⟪D v, A i w⟫_ℂ).re = (⟪w, A i (D v)⟫_ℂ).re := by
+          rw [← inner_conj_symm (D v), Complex.conj_re, hAsym]
+        rw [two_mul]
+        exact congrArg _ e1
+      set w := V (q, y) with hw
+      set dt := D (1, 0) with hdt
+      set dx := fun i => D (0, unitVec i) with hdx
+      have heq : dt = -∑ i, A i (dx i) - (Complex.I * M) • toEuclideanCLM (𝕜 := ℂ) β w := by
+        have h2 := congrArg (fun z : Spinor m => -Complex.I • z) (hu.equation q y)
+        have h3 : -Complex.I * Complex.I = 1 := by
+          rw [neg_mul, Complex.I_mul_I, neg_neg]
+        have h4 : -Complex.I * -Complex.I = -1 := by
+          rw [neg_mul_neg, Complex.I_mul_I]
+        simp only [smul_add, smul_smul, h3, h4, one_smul, neg_one_smul] at h2
+        rw [neg_mul, neg_smul, ← sub_eq_add_neg] at h2
+        exact h2
+      have hβ : (⟪w, (Complex.I * M) • toEuclideanCLM (𝕜 := ℂ) β w⟫_ℂ).re = 0 := by
+        set B := toEuclideanCLM (𝕜 := ℂ) β with hB
+        have hs : star B = B := by
+          rw [hB, ← map_star, star_eq_conjTranspose, h.beta_hermitian.eq]
+        have h2 : conj ⟪w, B w⟫_ℂ = ⟪w, B w⟫_ℂ := by
+          rw [inner_conj_symm, ← ContinuousLinearMap.adjoint_inner_right,
+            ← ContinuousLinearMap.star_eq_adjoint, hs]
+        have h3 : (⟪w, B w⟫_ℂ).im = 0 := Complex.conj_eq_iff_im.1 h2
+        rw [inner_smul_right, mul_assoc, Complex.I_mul_re, Complex.im_ofReal_mul, h3, mul_zero,
+          neg_zero]
+      have hsum : ∑ i, fderiv ℝ (S i) (q, y) (0, EuclideanSpace.basisFun (Fin 3) ℝ i)
+          = 2 * (⟪w, ∑ i, A i (dx i)⟫_ℂ).re := by
+        rw [inner_sum, Complex.re_sum, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [EuclideanSpace.basisFun_apply, hdS]
+      rw [hde, hsum, ← hdt, heq, inner_sub_right, inner_neg_right, Complex.sub_re,
+        Complex.neg_re, hβ]
+      ring
+    · have h2 : V (0, y) = 0 := h0 y hy
+      simp only [he, h2, inner_zero_left, Complex.zero_re]
+  have h3 : ‖V (s, x)‖ ^ 2 = 0 := by
+    rw [@norm_sq_eq_re_inner ℂ]
+    exact h1
+  exact norm_eq_zero.1 ((pow_eq_zero_iff two_ne_zero).1 h3)
+
 /-- **Finite speed of propagation**: a solution whose initial data vanish on the ball of radius
 `R` around `x₀` vanishes at `(t, x)` if `|t| + |x - x₀| < R`. -/
 theorem SolvesDiracSpace.eq_zero_of_cone (h : IsHermitianDirac α β)
     {u : ℝ → Space 3 → Spinor m} (hu : SolvesDiracSpace α β M u) {x₀ x : Space 3} {R t : ℝ}
     (h0 : ∀ y, ‖y - x₀‖ < R → u 0 y = 0) (hx : |t| + ‖x - x₀‖ < R) : u t x = 0 := by
-  -- the statement for `t ≥ 0` and the time direction `σ = ±1`
-  have key : ∀ σ : ℝ, σ = 1 ∨ σ = -1 → ∀ s, 0 ≤ s → s + ‖x - x₀‖ < R → u (σ * s) x = 0 := by
-    intro σ hσ s hs hsx
-    set U : ℝ × Space 3 → Spinor m := fun p => u p.1 p.2 with hU
-    set L : ℝ × Space 3 →L[ℝ] ℝ × Space 3 :=
-      (σ • ContinuousLinearMap.fst ℝ ℝ (Space 3)).prod (ContinuousLinearMap.snd ℝ ℝ (Space 3))
-      with hL
-    set V : ℝ × Space 3 → Spinor m := fun p => U (L p) with hV
-    have hVc : ContDiff ℝ 1 V := hu.contDiff.comp L.contDiff
-    set A : Fin 3 → Spinor m →L[ℂ] Spinor m := fun i => toEuclideanCLM (𝕜 := ℂ) (α i) with hA
-    have hAsym : ∀ i (v w : Spinor m), ⟪A i v, w⟫_ℂ = ⟪v, A i w⟫_ℂ := by
-      intro i v w
-      have hs : star (A i) = A i := by
-        rw [hA, ← map_star, star_eq_conjTranspose, (h.alpha_hermitian i).eq]
-      rw [← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.star_eq_adjoint, hs]
-    set e : ℝ × Space 3 → ℝ := fun p => (⟪V p, V p⟫_ℂ).re with he
-    set S : Fin 3 → ℝ × Space 3 → ℝ := fun i p => σ * (⟪V p, A i (V p)⟫_ℂ).re with hS
-    have hec : ContDiff ℝ 1 e :=
-      Complex.reCLM.contDiff.comp (hVc.inner ℂ hVc)
-    have hSc : ∀ i, ContDiff ℝ 1 (S i) := fun i => contDiff_const.mul
-      (Complex.reCLM.contDiff.comp
-        (hVc.inner ℂ (((A i).restrictScalars ℝ).contDiff.comp hVc)))
-    have h1 : e (s, x) = 0 := by
-      refine eq_zero_of_cone_of_conservation (EuclideanSpace.basisFun (Fin 3) ℝ) hec hSc
-        (fun p n hn => ?_) (x₀ := x₀) (x := x) (R := R) (t := s) (fun q y _ _ => ?_)
-        (fun y hy => ?_) hs hsx
-      · have hσ2 : ∑ i, (σ * n i) ^ 2 ≤ 1 := by
-          have : σ ^ 2 = 1 := by rcases hσ with rfl | rfl <;> norm_num
-          simpa only [mul_pow, this, one_mul] using hn
-        have := flux_le h (V p) (fun i => σ * n i) hσ2
-        refine this.trans_eq (congrArg _ (Finset.sum_congr rfl fun i _ => ?_))
-        simp only [hS, hA]
-        ring
-      · -- the continuity equation
-        set D := fderiv ℝ V (q, y) with hD
-        have hline : ∀ v : ℝ × Space 3,
-            HasDerivAt (fun r : ℝ => V ((q, y) + r • v)) (D v) 0 := fun v =>
-          (hVc.differentiable one_ne_zero (q, y)).hasFDerivAt.hasLineDerivAt v
-        have hfd : ∀ (f : ℝ × Space 3 → ℝ), ContDiff ℝ 1 f → ∀ v d,
-            HasDerivAt (fun r : ℝ => f ((q, y) + r • v)) d 0 → fderiv ℝ f (q, y) v = d :=
-          fun f hf v d hd =>
-            ((hf.differentiable one_ne_zero (q, y)).hasFDerivAt.hasLineDerivAt v).unique hd
-        have h0' : (q, y) + (0 : ℝ) • (0 : ℝ × Space 3) = (q, y) := by simp
-        have hde : ∀ v, fderiv ℝ e (q, y) v = 2 * (⟪V (q, y), D v⟫_ℂ).re := by
-          intro v
-          refine hfd e hec v _ ?_
-          have h2 := Complex.reCLM.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
-            ((hline v).inner ℂ (hline v))
-          refine h2.congr_deriv ?_
-          rw [zero_smul, add_zero, Complex.reCLM_apply, Complex.add_re,
-            ← inner_conj_symm (D v), Complex.conj_re, two_mul]
-        have hdS : ∀ i v, fderiv ℝ (S i) (q, y) v
-            = σ * (2 * (⟪V (q, y), A i (D v)⟫_ℂ).re) := by
-          intro i v
-          refine hfd (S i) (hSc i) v _ ?_
-          set w := V (q, y) with hw
-          have h2 := Complex.reCLM.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
-            ((hline v).inner ℂ
-              (((A i).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hline v)))
-          refine (h2.const_mul σ).congr_deriv ?_
-          simp only [Function.comp_apply, ContinuousLinearMap.coe_restrictScalars', zero_smul,
-            add_zero, Complex.reCLM_apply, Complex.add_re]
-          have e1 : (⟪D v, A i w⟫_ℂ).re = (⟪w, A i (D v)⟫_ℂ).re := by
-            rw [← inner_conj_symm (D v), Complex.conj_re, hAsym]
-          rw [two_mul]
-          exact congrArg _ (congrArg _ e1)
-        have hDU : ∀ v, D v = fderiv ℝ U (L (q, y)) (L v) := by
-          intro v
-          rw [hD, hV]
-          exact DFunLike.congr_fun ((hu.contDiff.differentiable one_ne_zero
-            (L (q, y))).hasFDerivAt.comp (q, y) L.hasFDerivAt).fderiv v
-        have hLt : L (1, 0) = σ • (1, 0) := by
-          refine Prod.ext ?_ ?_ <;> simp [hL]
-        have hLx : ∀ i : Fin 3, L (0, unitVec i) = (0, unitVec i) := by
-          intro i
-          refine Prod.ext ?_ ?_ <;> simp [hL]
-        set w := V (q, y) with hw
-        set dt := fderiv ℝ U (L (q, y)) (1, 0) with hdt
-        set dx := fun i => fderiv ℝ U (L (q, y)) (0, unitVec i) with hdx
-        have heq : dt = -∑ i, A i (dx i) - (Complex.I * M) • toEuclideanCLM (𝕜 := ℂ) β w := by
-          have h2 := congrArg (fun z : Spinor m => -Complex.I • z)
-            (hu.equation (L (q, y)).1 (L (q, y)).2)
-          have h3 : -Complex.I * Complex.I = 1 := by
-            rw [neg_mul, Complex.I_mul_I, neg_neg]
-          have h4 : -Complex.I * -Complex.I = -1 := by
-            rw [neg_mul_neg, Complex.I_mul_I]
-          simp only [smul_add, smul_smul, h3, h4, one_smul, neg_one_smul] at h2
-          rw [neg_mul, neg_smul, ← sub_eq_add_neg] at h2
-          exact h2
-        have hβ : (⟪w, (Complex.I * M) • toEuclideanCLM (𝕜 := ℂ) β w⟫_ℂ).re = 0 := by
-          set B := toEuclideanCLM (𝕜 := ℂ) β with hB
-          have hs : star B = B := by
-            rw [hB, ← map_star, star_eq_conjTranspose, h.beta_hermitian.eq]
-          have h2 : conj ⟪w, B w⟫_ℂ = ⟪w, B w⟫_ℂ := by
-            rw [inner_conj_symm, ← ContinuousLinearMap.adjoint_inner_right,
-              ← ContinuousLinearMap.star_eq_adjoint, hs]
-          have h3 : (⟪w, B w⟫_ℂ).im = 0 := Complex.conj_eq_iff_im.1 h2
-          rw [inner_smul_right, mul_assoc, Complex.I_mul_re, Complex.im_ofReal_mul, h3, mul_zero,
-            neg_zero]
-        have hsum : ∑ i, fderiv ℝ (S i) (q, y) (0, EuclideanSpace.basisFun (Fin 3) ℝ i)
-            = σ * (2 * (⟪w, ∑ i, A i (dx i)⟫_ℂ).re) := by
-          rw [inner_sum, Complex.re_sum, Finset.mul_sum, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [EuclideanSpace.basisFun_apply, hdS, hDU, hLx]
-        have ht : (⟪w, D (1, 0)⟫_ℂ).re = σ * (⟪w, dt⟫_ℂ).re := by
-          rw [hDU, hLt, map_smul, RCLike.real_smul_eq_coe_smul (K := ℂ), inner_smul_right]
-          exact Complex.re_ofReal_mul _ _
-        rw [hde, hsum, ht, heq, inner_sub_right, inner_neg_right, Complex.sub_re,
-          Complex.neg_re, hβ]
-        ring
-      · have h2 : V (0, y) = 0 := by
-          have : L (0, y) = (0, y) := by
-            refine Prod.ext ?_ ?_ <;> simp [hL]
-          rw [hV]
-          simp only [this]
-          exact h0 y hy
-        simp only [he, h2, inner_zero_left, Complex.zero_re]
-    have h2 : V (s, x) = 0 := by
-      have h3 : ‖V (s, x)‖ ^ 2 = 0 := by
-        rw [@norm_sq_eq_re_inner ℂ]
-        exact h1
-      exact norm_eq_zero.1 ((pow_eq_zero_iff two_ne_zero).1 h3)
-    exact h2
   rcases le_total 0 t with ht | ht
   · rw [abs_of_nonneg ht] at hx
-    simpa using key 1 (Or.inl rfl) t ht hx
+    exact hu.eq_zero_of_cone_of_nonneg h h0 ht hx
   · rw [abs_of_nonpos ht] at hx
-    simpa using key (-1) (Or.inr rfl) (-t) (neg_nonneg.2 ht) hx
+    simpa using hu.neg_time.eq_zero_of_cone_of_nonneg h.neg (x := x) (x₀ := x₀) (R := R)
+      (fun y hy => by simpa using h0 y hy) (neg_nonneg.2 ht) hx
 
 /-! ### The solution with given initial data -/
 
@@ -301,53 +307,15 @@ theorem hasIntegrableMoments_dirac (hM : 0 < M) {σ : ℝ} (hσ : |σ| = 1) (g :
     HasIntegrableMoments volume (waveCovector M σ)
       fun ξ => A ξ (𝓕 (spinorSchwartz g) ξ) := by
   obtain ⟨C, hC⟩ := hA.bounded
-  set G := 𝓕 (spinorSchwartz g) with hG
-  have hk : Continuous (waveCovector (d := 3) M σ) := by
-    have h1 : Continuous fun ξ : Space 3 =>
-        innerSL ℝ ξ ∘L ContinuousLinearMap.snd ℝ ℝ (Space 3) :=
-      (innerSL ℝ).continuous.clm_comp continuous_const
-    have := continuous_freq (d := 3) M
-    unfold waveCovector
-    fun_prop
-  have ha : Continuous fun ξ => A ξ (G ξ) := hA.continuous.clm_apply G.continuous
-  refine ⟨hk.aestronglyMeasurable, ha.aestronglyMeasurable, fun n => ?_⟩
-  have hkb : ∀ ξ : Space 3, ‖waveCovector M σ ξ‖ ≤ M + 4 * π * ‖ξ‖ := by
-    intro ξ
-    have h1 : ‖waveCovector M σ ξ‖ ≤ freq M ξ + 2 * π * ‖ξ‖ := by
-      refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-      · rw [norm_smul, Real.norm_eq_abs, abs_mul, hσ, one_mul, abs_of_pos (freq_pos hM ξ)]
-        exact mul_le_of_le_one_right (freq_pos hM ξ).le (ContinuousLinearMap.norm_fst_le _ _ _)
-      · rw [norm_smul, Real.norm_of_nonneg Real.two_pi_pos.le]
-        refine mul_le_mul_of_nonneg_left ?_ Real.two_pi_pos.le
-        refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-        rw [innerSL_apply_norm]
-        exact mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_snd_le _ _ _)
-    have h2 := freq_le M ξ
-    rw [abs_of_pos hM] at h2
-    linarith
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0)
-  have hint : Integrable fun ξ : Space 3 => 2 ^ (n - 1) * C
-      * (M ^ n * (‖ξ‖ ^ 0 * ‖G ξ‖) + (4 * π) ^ n * (‖ξ‖ ^ n * ‖G ξ‖)) :=
-    (((G.integrable_pow_mul volume 0).const_mul _).add
-      ((G.integrable_pow_mul volume n).const_mul _)).const_mul _
-  refine hint.mono' ((hk.norm.pow n).mul ha.norm).aestronglyMeasurable (ae_of_all _ fun ξ => ?_)
-  have h4π : 0 ≤ 4 * π * ‖ξ‖ := by positivity
-  rw [Real.norm_of_nonneg (mul_nonneg (pow_nonneg (norm_nonneg _) _) (norm_nonneg _))]
-  have h1 : ‖waveCovector M σ ξ‖ ^ n ≤ 2 ^ (n - 1) * (M ^ n + (4 * π * ‖ξ‖) ^ n) :=
-    (pow_le_pow_left₀ (norm_nonneg _) (hkb ξ) n).trans (add_pow_le hM.le h4π n)
-  refine (mul_le_mul h1 ((A ξ).le_of_opNorm_le (hC ξ) _) (norm_nonneg _)
-    (by positivity)).trans_eq ?_
-  rw [mul_pow (4 * π)]
-  ring
+  exact hasIntegrableMoments_waveCovector hM hσ
+    (hA.continuous.clm_apply (𝓕 (spinorSchwartz g)).continuous) (𝓕 (spinorSchwartz g))
+    fun ξ => (A ξ).le_of_opNorm_le (hC ξ) _
 
 /-- **The solution solves the Dirac equation.** -/
 theorem solvesDiracSpace_diracSolution (h : IsHermitianDirac α β) (hM : 0 < M)
     (g : SpinorTest m) : SolvesDiracSpace α β M (diracSolution α β M g) := by
   have hP := isBddContinuous_energyProj h hM
-  have hQ : IsBddContinuous fun ξ => 1 - energyProj α β M ξ := by
-    obtain ⟨C, hC⟩ := hP.bounded
-    exact ⟨continuous_const.sub hP.continuous, 1 + C, fun ξ => (norm_sub_le _ _).trans
-      (add_le_add ContinuousLinearMap.norm_id_le (hC ξ))⟩
+  have hQ := isBddContinuous_one_sub_energyProj h hM
   set G := 𝓕 (spinorSchwartz g) with hG
   set c₁ : Space 3 → Spinor m := fun ξ => energyProj α β M ξ (G ξ) with hc₁
   set c₂ : Space 3 → Spinor m := fun ξ => (1 - energyProj α β M ξ) (G ξ) with hc₂
@@ -425,11 +393,8 @@ theorem solvesDiracSpace_diracSolution (h : IsHermitianDirac α β) (hM : 0 < M)
       ← integral_smul, ← integral_add hs hb]
     refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
     beta_reduce
-    have h5 : hamil α β M ξ = (∑ i, ((2 * π * ξ i : ℝ) : ℂ) • toEuclideanCLM (𝕜 := ℂ) (α i))
-        + (M : ℂ) • toEuclideanCLM (𝕜 := ℂ) β := by
-      simp only [hamil, diracMatrix, map_add, map_sum, map_smul]
     have h6 := hh ξ
-    rw [h5, _root_.add_apply, _root_.sum_apply, _root_.smul_apply] at h6
+    rw [hamil_eq_sum, _root_.add_apply, _root_.sum_apply, _root_.smul_apply] at h6
     simp only [_root_.smul_apply] at h6
     have ht : waveCovector M σ ξ (1, 0) = σ * freq M ξ := by
       rw [waveCovector_apply, inner_zero_right, mul_zero, add_zero, mul_one]
@@ -456,19 +421,11 @@ theorem solvesDiracSpace_diracSolution (h : IsHermitianDirac α β) (hM : 0 < M)
     rw [h7, smul_smul (-Complex.I), h8, map_smul, smul_comm (M : ℂ) z, ← smul_add, h6, ht,
       smul_smul, smul_smul, smul_smul, h9]
   have hk1 := key (-1) c₁ h1 fun ξ => by
-    have h0 : (freq M ξ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (freq_pos hM ξ).ne'
-    have hh : hamil α β M ξ = (freq M ξ : ℂ) • energySign α β M ξ := by
-      rw [energySign, smul_smul, mul_inv_cancel₀ h0, one_smul]
-    rw [hc₁, hh, _root_.smul_apply, ← mul_apply_eq_comp, energySign_mul_energyProj h hM,
+    rw [hc₁, ← mul_apply_eq_comp, hamil_mul_energyProj h hM, _root_.smul_apply,
       Complex.ofReal_neg, Complex.ofReal_one, neg_one_mul, neg_neg]
   have hk2 := key 1 c₂ h2 fun ξ => by
-    have h0 : (freq M ξ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (freq_pos hM ξ).ne'
-    have hh : hamil α β M ξ = (freq M ξ : ℂ) • energySign α β M ξ := by
-      rw [energySign, smul_smul, mul_inv_cancel₀ h0, one_smul]
-    rw [hc₂, hh, _root_.smul_apply, ← mul_apply_eq_comp,
-      energySign_mul_one_sub_energyProj h hM, Complex.ofReal_one, one_mul, _root_.neg_apply,
-      smul_neg]
-    exact (neg_smul _ _).symm
+    rw [hc₂, ← mul_apply_eq_comp, hamil_mul_one_sub_energyProj h hM, _root_.smul_apply,
+      Complex.ofReal_one, one_mul]
   simp only [hd, hu, map_add, smul_add, Finset.sum_add_distrib]
   rw [hk1, hk2]
   abel
@@ -487,17 +444,7 @@ theorem diracSolution_zero (g : SpinorTest m) (x : Space 3) : diracSolution α �
 theorem diracSolution_eq_zero_of_spacelike (h : IsHermitianDirac α β) (hM : 0 < M)
     (g : SpinorTest m) {t : ℝ} {x : Space 3} (hs : ∀ y ∈ tsupport g, |t| < ‖x - y‖) :
     diracSolution α β M g t x = 0 := by
-  obtain ⟨R, hR, hR0⟩ : ∃ R, |t| < R ∧ ∀ y, ‖y - x‖ < R → g y = 0 := by
-    rcases (tsupport g).eq_empty_or_nonempty with he | hne
-    · refine ⟨|t| + 1, lt_add_one _, fun y _ => image_eq_zero_of_notMem_tsupport ?_⟩
-      rw [he]
-      exact notMem_empty y
-    · obtain ⟨z, hz, hzd⟩ := g.hasCompactSupport.isCompact.exists_infDist_eq_dist hne x
-      refine ⟨‖x - z‖, hs z hz,
-        fun y hy => image_eq_zero_of_notMem_tsupport fun hys => ?_⟩
-      have h1 := infDist_le_dist_of_mem (x := x) hys
-      rw [hzd, dist_eq_norm, dist_eq_norm, norm_sub_rev x y] at h1
-      exact absurd hy (not_lt.2 h1)
+  obtain ⟨R, hR, hR0⟩ := exists_lt_forall_ball_eq_zero g.hasCompactSupport hs
   exact (solvesDiracSpace_diracSolution h hM g).eq_zero_of_cone h (x₀ := x) (R := R)
     (fun y hy => by rw [diracSolution_zero, hR0 y hy]) (by rwa [sub_self, norm_zero, add_zero])
 

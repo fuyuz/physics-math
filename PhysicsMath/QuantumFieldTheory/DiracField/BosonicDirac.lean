@@ -74,13 +74,9 @@ omit [CompleteSpace L] in
 /-- `Ψ(f)†` is the adjoint of `Ψ(f)` on the exponential vectors. -/
 theorem inner_expVec_chargedExp (f : L) (k₁ k₂ : ParticleSpace κ N) :
     ⟪expVec k₁, chargedExp κ N f k₂⟫_ℂ = ⟪chargedStarExp κ N f k₁, expVec k₂⟫_ℂ := by
-  have h : ⟪creationExp (particlePart κ N f) k₁, expVec k₂⟫_ℂ
-      = ⟪particlePart κ N f, k₂⟫_ℂ * Complex.exp ⟪k₁, k₂⟫_ℂ := by
-    rw [← inner_conj_symm, inner_expVec_creationExp, map_mul, ← Complex.exp_conj,
-      inner_conj_symm, inner_conj_symm]
   simp only [chargedExp, chargedStarExp, annihilationExp, inner_add_left, inner_add_right,
-    inner_smul_left, inner_smul_right, inner_expVec, inner_expVec_creationExp, h,
-    inner_conj_symm]
+    inner_smul_left, inner_smul_right, inner_expVec, inner_expVec_creationExp,
+    inner_creationExp_expVec, inner_conj_symm]
 
 omit [CompleteSpace L] in
 /-- **The commutator** `[Ψ(f), Ψ(g)†] = ⟪f, P g⟫ - ⟪f, (1 - P) g⟫`. -/
@@ -89,15 +85,10 @@ theorem commutator_charged (f g : L) (k₁ k₂ : ParticleSpace κ N) :
         - ⟪chargedExp κ N g k₁, chargedExp κ N f k₂⟫_ℂ
       = (⟪f, N.starProjection g⟫_ℂ - ⟪f, Nᗮ.starProjection g⟫_ℂ)
         * ⟪expVec k₁, expVec k₂⟫_ℂ := by
-  have hc : ∀ x h k : ParticleSpace κ N,
-      ⟪creationExp x h, expVec k⟫_ℂ = ⟪x, k⟫_ℂ * Complex.exp ⟪h, k⟫_ℂ := by
-    intro x h k
-    rw [← inner_conj_symm, inner_expVec_creationExp, map_mul, ← Complex.exp_conj,
-      inner_conj_symm, inner_conj_symm]
   rw [← inner_particlePart κ N, ← inner_antiPart κ N g f]
   simp only [chargedExp, chargedStarExp, annihilationExp, inner_add_left, inner_add_right,
-    inner_smul_left, inner_smul_right, inner_expVec, inner_expVec_creationExp, hc,
-    inner_creationExp_creationExp, inner_conj_symm]
+    inner_smul_left, inner_smul_right, inner_expVec, inner_expVec_creationExp,
+    inner_creationExp_expVec, inner_creationExp_creationExp, inner_conj_symm]
   ring
 
 end Charged
@@ -198,10 +189,8 @@ theorem inner_hamil_of_beta_eq (h : IsHermitianDirac α β) {u : Spinor m}
       rw [← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.star_eq_adjoint, hs,
         hu, h1, inner_neg_right]
     exact self_eq_neg.1 h3
-  have h5 : hamil α β M ξ = (∑ i, ((2 * π * ξ i : ℝ) : ℂ) • toEuclideanCLM (𝕜 := ℂ) (α i))
-      + (M : ℂ) • B := by
-    simp only [hB, hamil, diracMatrix, map_add, map_sum, map_smul]
-  rw [h5, _root_.add_apply, _root_.sum_apply, _root_.smul_apply, hu, inner_add_right, inner_sum,
+  rw [hamil_eq_sum, _root_.add_apply, _root_.sum_apply, _root_.smul_apply, ← hB, hu,
+    inner_add_right, inner_sum,
     inner_smul_right, Finset.sum_eq_zero fun i _ => by
       rw [_root_.smul_apply, inner_smul_right, h0, mul_zero], zero_add]
 

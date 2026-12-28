@@ -65,12 +65,14 @@ def hamil (α : Fin 3 → Matrix m m ℂ) (β : Matrix m m ℂ) (M : ℝ) (ξ : 
     Spinor m →L[ℂ] Spinor m :=
   toEuclideanCLM (𝕜 := ℂ) (diracMatrix α β M fun i => 2 * π * ξ i)
 
-theorem continuous_hamil : Continuous (hamil α β M) := by
-  have h : hamil α β M = fun ξ => (∑ i, ((2 * π * ξ i : ℝ) : ℂ) • toEuclideanCLM (𝕜 := ℂ) (α i))
+/-- `h(ξ) = ∑ᵢ 2π ξᵢ αᵢ + M β`, as operators. -/
+theorem hamil_eq_sum (α : Fin 3 → Matrix m m ℂ) (β : Matrix m m ℂ) (M : ℝ) (ξ : Space 3) :
+    hamil α β M ξ = (∑ i, ((2 * π * ξ i : ℝ) : ℂ) • toEuclideanCLM (𝕜 := ℂ) (α i))
       + (M : ℂ) • toEuclideanCLM (𝕜 := ℂ) β := by
-    funext ξ
-    simp only [hamil, diracMatrix, map_add, map_sum, map_smul]
-  rw [h]
+  simp only [hamil, diracMatrix, map_add, map_sum, map_smul]
+
+theorem continuous_hamil : Continuous (hamil α β M) := by
+  rw [funext (hamil_eq_sum α β M)]
   fun_prop
 
 /-- `h(ξ)² = ω(ξ)²`. -/
@@ -124,17 +126,28 @@ def energyProj (α : Fin 3 → Matrix m m ℂ) (β : Matrix m m ℂ) (M : ℝ) (
     Spinor m →L[ℂ] Spinor m :=
   (2 : ℂ)⁻¹ • (1 + energySign α β M ξ)
 
-theorem isBddContinuous_energyProj (h : IsHermitianDirac α β) (hM : 0 < M) :
-    IsBddContinuous (energyProj α β M) := by
-  have hc : Continuous (energyProj α β M) :=
-    ((continuous_const.add (continuous_energySign (α := α) (β := β) hM)).const_smul
-      (2 : ℂ)⁻¹ :)
-  refine ⟨hc, 1, fun ξ => ?_⟩
+theorem norm_energyProj_le (h : IsHermitianDirac α β) (hM : 0 < M) (ξ : Space 3) :
+    ‖energyProj α β M ξ‖ ≤ 1 := by
   have h1 : ‖(1 : Spinor m →L[ℂ] Spinor m) + energySign α β M ξ‖ ≤ 2 :=
     (norm_add_le _ _).trans ((add_le_add ContinuousLinearMap.norm_id_le
       (norm_energySign_le h hM ξ)).trans_eq one_add_one_eq_two)
   rw [energyProj, norm_smul, norm_inv, Complex.norm_two, inv_mul_le_iff₀ two_pos, mul_one]
   exact h1
+
+theorem norm_one_sub_energyProj_le (h : IsHermitianDirac α β) (hM : 0 < M) (ξ : Space 3) :
+    ‖1 - energyProj α β M ξ‖ ≤ 2 :=
+  (norm_sub_le _ _).trans ((add_le_add ContinuousLinearMap.norm_id_le
+    (norm_energyProj_le h hM ξ)).trans_eq one_add_one_eq_two)
+
+theorem isBddContinuous_energyProj (h : IsHermitianDirac α β) (hM : 0 < M) :
+    IsBddContinuous (energyProj α β M) :=
+  ⟨((continuous_const.add (continuous_energySign (α := α) (β := β) hM)).const_smul
+    (2 : ℂ)⁻¹ :), 1, norm_energyProj_le h hM⟩
+
+theorem isBddContinuous_one_sub_energyProj (h : IsHermitianDirac α β) (hM : 0 < M) :
+    IsBddContinuous fun ξ => 1 - energyProj α β M ξ :=
+  ⟨continuous_const.sub (isBddContinuous_energyProj h hM).continuous, 2,
+    norm_one_sub_energyProj_le h hM⟩
 
 theorem energyProj_mul_self (h : IsHermitianDirac α β) (hM : 0 < M) (ξ : Space 3) :
     energyProj α β M ξ * energyProj α β M ξ = energyProj α β M ξ := by
@@ -158,6 +171,44 @@ theorem energySign_mul_one_sub_energyProj (h : IsHermitianDirac α β) (hM : 0 <
     energySign α β M ξ * (1 - energyProj α β M ξ) = -(1 - energyProj α β M ξ) := by
   rw [mul_sub, mul_one, energySign_mul_energyProj h hM, energyProj]
   module
+
+theorem energyProj_mul_energySign (h : IsHermitianDirac α β) (hM : 0 < M) (ξ : Space 3) :
+    energyProj α β M ξ * energySign α β M ξ = energyProj α β M ξ := by
+  refine Eq.trans ?_ (energySign_mul_energyProj h hM ξ)
+  simp only [energyProj, smul_mul_assoc, mul_smul_comm, add_mul, mul_add, one_mul, mul_one]
+
+theorem hamil_eq_freq_smul_energySign (hM : 0 < M) (ξ : Space 3) :
+    hamil α β M ξ = (freq M ξ : ℂ) • energySign α β M ξ := by
+  rw [energySign, smul_smul,
+    mul_inv_cancel₀ (Complex.ofReal_ne_zero.2 (freq_pos hM ξ).ne'), one_smul]
+
+/-- `h P = ω P`. -/
+theorem hamil_mul_energyProj (h : IsHermitianDirac α β) (hM : 0 < M) (ξ : Space 3) :
+    hamil α β M ξ * energyProj α β M ξ = (freq M ξ : ℂ) • energyProj α β M ξ := by
+  rw [hamil_eq_freq_smul_energySign hM, smul_mul_assoc, energySign_mul_energyProj h hM]
+
+/-- `h (1 - P) = -ω (1 - P)`. -/
+theorem hamil_mul_one_sub_energyProj (h : IsHermitianDirac α β) (hM : 0 < M) (ξ : Space 3) :
+    hamil α β M ξ * (1 - energyProj α β M ξ)
+      = (-(freq M ξ : ℂ)) • (1 - energyProj α β M ξ) := by
+  rw [hamil_eq_freq_smul_energySign hM, smul_mul_assoc, energySign_mul_one_sub_energyProj h hM,
+    smul_neg]
+  exact (neg_smul _ _).symm
+
+/-- `P h = ω P`. -/
+theorem energyProj_mul_hamil (h : IsHermitianDirac α β) (hM : 0 < M) (ξ : Space 3) :
+    energyProj α β M ξ * hamil α β M ξ = (freq M ξ : ℂ) • energyProj α β M ξ := by
+  rw [hamil_eq_freq_smul_energySign hM, mul_smul_comm, energyProj_mul_energySign h hM]
+
+/-- `(1 - P) h = -ω (1 - P)`. -/
+theorem one_sub_energyProj_mul_hamil (h : IsHermitianDirac α β) (hM : 0 < M) (ξ : Space 3) :
+    (1 - energyProj α β M ξ) * hamil α β M ξ
+      = (-(freq M ξ : ℂ)) • (1 - energyProj α β M ξ) := by
+  have h1 : (1 - energyProj α β M ξ) * energySign α β M ξ = -(1 - energyProj α β M ξ) := by
+    rw [sub_mul, one_mul, energyProj_mul_energySign h hM, energyProj]
+    module
+  rw [hamil_eq_freq_smul_energySign hM, mul_smul_comm, h1, smul_neg]
+  exact (neg_smul _ _).symm
 
 /-! ### The time evolution in momentum space -/
 
@@ -194,15 +245,8 @@ def evolution (α : Fin 3 → Matrix m m ℂ) (β : Matrix m m ℂ) (M t : ℝ) 
 
 theorem norm_evolution_le (h : IsHermitianDirac α β) (hM : 0 < M) (t : ℝ) (ξ : Space 3) :
     ‖evolution α β M t ξ‖ ≤ 3 := by
-  have h1 : ‖energyProj α β M ξ‖ ≤ 1 := by
-    have h1 : ‖(1 : Spinor m →L[ℂ] Spinor m) + energySign α β M ξ‖ ≤ 2 :=
-      (norm_add_le _ _).trans ((add_le_add ContinuousLinearMap.norm_id_le
-        (norm_energySign_le h hM ξ)).trans_eq one_add_one_eq_two)
-    rw [energyProj, norm_smul, norm_inv, Complex.norm_two, inv_mul_le_iff₀ two_pos, mul_one]
-    exact h1
-  have h2 : ‖1 - energyProj α β M ξ‖ ≤ 2 :=
-    (norm_sub_le _ _).trans ((add_le_add ContinuousLinearMap.norm_id_le h1).trans_eq
-      one_add_one_eq_two)
+  have h1 := norm_energyProj_le h hM ξ
+  have h2 := norm_one_sub_energyProj_le h hM ξ
   refine (norm_add_le _ _).trans ?_
   rw [norm_smul, norm_smul, norm_freqPhase, norm_freqPhase, one_mul, one_mul]
   exact (add_le_add h1 h2).trans_eq (by norm_num)

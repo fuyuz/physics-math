@@ -53,49 +53,61 @@ frequency. -/
 def planeWaves (m σ : ℝ) (h : TestFunction d) : ℝ × Space d → ℂ :=
   phaseIntegral volume (waveCovector m σ) (waveAmplitude m h)
 
-theorem hasIntegrableMoments_wave (hm : 0 < m) {σ : ℝ} (hσ : |σ| = 1) (h : TestFunction d) :
-    HasIntegrableMoments volume (waveCovector m σ) (waveAmplitude (d := d) m h) := by
+theorem norm_waveCovector_le (hm : 0 < m) {σ : ℝ} (hσ : |σ| = 1) (ξ : Space d) :
+    ‖waveCovector m σ ξ‖ ≤ m + 4 * π * ‖ξ‖ := by
+  have h1 : ‖waveCovector m σ ξ‖ ≤ freq m ξ + 2 * π * ‖ξ‖ := by
+    refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+    · rw [norm_smul, Real.norm_eq_abs, abs_mul, hσ, one_mul, abs_of_pos (freq_pos hm ξ)]
+      exact mul_le_of_le_one_right (freq_pos hm ξ).le (ContinuousLinearMap.norm_fst_le _ _ _)
+    · rw [norm_smul, Real.norm_of_nonneg Real.two_pi_pos.le]
+      refine mul_le_mul_of_nonneg_left ?_ Real.two_pi_pos.le
+      refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+      rw [innerSL_apply_norm]
+      exact mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_snd_le _ _ _)
+  have h2 := freq_le m ξ
+  rw [abs_of_pos hm] at h2
+  linarith
+
+theorem continuous_waveCovector (m σ : ℝ) : Continuous (waveCovector (d := d) m σ) := by
+  have h1 : Continuous fun ξ : Space d => innerSL ℝ ξ ∘L ContinuousLinearMap.snd ℝ ℝ (Space d) :=
+    (innerSL ℝ).continuous.clm_comp continuous_const
   have hc := continuous_freq (d := d) m
-  have hk : Continuous (waveCovector (d := d) m σ) := by
-    have h1 : Continuous fun ξ : Space d => innerSL ℝ ξ ∘L ContinuousLinearMap.snd ℝ ℝ (Space d) :=
-      (innerSL ℝ).continuous.clm_comp continuous_const
-    unfold waveCovector
-    fun_prop
-  have ha : Continuous (waveAmplitude (d := d) m h) :=
-    (testFourier h).continuous.div (Complex.continuous_ofReal.comp hc) fun ξ =>
-      Complex.ofReal_ne_zero.2 (freq_pos hm ξ).ne'
+  unfold waveCovector
+  fun_prop
+
+/-- An amplitude that is bounded by a multiple of a Schwartz function has integrable moments with
+respect to the wave covectors. -/
+theorem hasIntegrableMoments_waveCovector (hm : 0 < m) {σ : ℝ} (hσ : |σ| = 1) {E F : Type}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {a : Space d → E} (ha : Continuous a) (G : 𝓢(Space d, F)) {C : ℝ}
+    (hab : ∀ ξ, ‖a ξ‖ ≤ C * ‖G ξ‖) :
+    HasIntegrableMoments volume (waveCovector m σ) a := by
+  have hk := continuous_waveCovector (d := d) m σ
   refine ⟨hk.aestronglyMeasurable, ha.aestronglyMeasurable, fun n => ?_⟩
-  have hkb : ∀ ξ : Space d, ‖waveCovector m σ ξ‖ ≤ m + 4 * π * ‖ξ‖ := by
-    intro ξ
-    have h1 : ‖waveCovector m σ ξ‖ ≤ freq m ξ + 2 * π * ‖ξ‖ := by
-      refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-      · rw [norm_smul, Real.norm_eq_abs, abs_mul, hσ, one_mul, abs_of_pos (freq_pos hm ξ)]
-        exact mul_le_of_le_one_right (freq_pos hm ξ).le (ContinuousLinearMap.norm_fst_le _ _ _)
-      · rw [norm_smul, Real.norm_of_nonneg Real.two_pi_pos.le]
-        refine mul_le_mul_of_nonneg_left ?_ Real.two_pi_pos.le
-        refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-        rw [innerSL_apply_norm]
-        exact mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_snd_le _ _ _)
-    have h2 := freq_le m ξ
-    rw [abs_of_pos hm] at h2
-    linarith
-  have hab : ∀ ξ : Space d, ‖waveAmplitude m h ξ‖ ≤ ‖testFourier h ξ‖ / m := by
-    intro ξ
-    rw [waveAmplitude, norm_div, Complex.norm_real, Real.norm_of_nonneg (freq_pos hm ξ).le]
-    exact div_le_div_of_nonneg_left (norm_nonneg _) hm (le_freq m ξ)
-  have hint : Integrable fun ξ : Space d => 2 ^ (n - 1) / m
-      * (m ^ n * (‖ξ‖ ^ 0 * ‖testFourier h ξ‖)
-        + (4 * π) ^ n * (‖ξ‖ ^ n * ‖testFourier h ξ‖)) :=
-    ((((testFourier h).integrable_pow_mul volume 0).const_mul _).add
-      (((testFourier h).integrable_pow_mul volume n).const_mul _)).const_mul _
+  have hint : Integrable fun ξ : Space d => 2 ^ (n - 1) * |C|
+      * (m ^ n * (‖ξ‖ ^ 0 * ‖G ξ‖) + (4 * π) ^ n * (‖ξ‖ ^ n * ‖G ξ‖)) :=
+    (((G.integrable_pow_mul volume 0).const_mul _).add
+      ((G.integrable_pow_mul volume n).const_mul _)).const_mul _
   refine hint.mono' ((hk.norm.pow n).mul ha.norm).aestronglyMeasurable (ae_of_all _ fun ξ => ?_)
   have h4π : 0 ≤ 4 * π * ‖ξ‖ := by positivity
   rw [Real.norm_of_nonneg (mul_nonneg (pow_nonneg (norm_nonneg _) _) (norm_nonneg _))]
   have h1 : ‖waveCovector m σ ξ‖ ^ n ≤ 2 ^ (n - 1) * (m ^ n + (4 * π * ‖ξ‖) ^ n) :=
-    (pow_le_pow_left₀ (norm_nonneg _) (hkb ξ) n).trans (add_pow_le hm.le h4π n)
-  refine (mul_le_mul h1 (hab ξ) (norm_nonneg _) (by positivity)).trans_eq ?_
+    (pow_le_pow_left₀ (norm_nonneg _) (norm_waveCovector_le hm hσ ξ) n).trans
+      (add_pow_le hm.le h4π n)
+  refine (mul_le_mul h1 ((hab ξ).trans (mul_le_mul_of_nonneg_right (le_abs_self C)
+    (norm_nonneg _))) (norm_nonneg _) (by positivity)).trans_eq ?_
   rw [mul_pow (4 * π)]
   ring
+
+theorem hasIntegrableMoments_wave (hm : 0 < m) {σ : ℝ} (hσ : |σ| = 1) (h : TestFunction d) :
+    HasIntegrableMoments volume (waveCovector m σ) (waveAmplitude (d := d) m h) := by
+  have ha : Continuous (waveAmplitude (d := d) m h) :=
+    (testFourier h).continuous.div (Complex.continuous_ofReal.comp (continuous_freq m)) fun ξ =>
+      Complex.ofReal_ne_zero.2 (freq_pos hm ξ).ne'
+  refine hasIntegrableMoments_waveCovector hm hσ ha (testFourier h) (C := m⁻¹) fun ξ => ?_
+  rw [waveAmplitude, norm_div, Complex.norm_real, Real.norm_of_nonneg (freq_pos hm ξ).le,
+    inv_mul_eq_div]
+  exact div_le_div_of_nonneg_left (norm_nonneg _) hm (le_freq m ξ)
 
 /-- The **solution** of the Klein–Gordon equation with `u = 0`, `∂ₜu = h` at `t = 0`. -/
 def kgSolution (m : ℝ) (h : TestFunction d) (t : ℝ) (x : Space d) : ℝ :=
@@ -256,12 +268,10 @@ theorem ofReal_kgSolution (hm : 0 < m) (h : TestFunction d) (t : ℝ) (x : Space
   exact Complex.conj_eq_iff_re.1 hr
 
 /-- The solution vanishes at `t = 0`. -/
-theorem kgSolution_zero (hm : 0 < m) (h : TestFunction d) (x : Space d) :
-    kgSolution m h 0 x = 0 := by
-  have h1 := ofReal_kgSolution hm h 0 x
-  simp only [mul_zero, Real.sin_zero, zero_div, Complex.ofReal_zero, zero_mul,
-    integral_zero] at h1
-  exact_mod_cast h1
+theorem kgSolution_zero (m : ℝ) (h : TestFunction d) (x : Space d) : kgSolution m h 0 x = 0 := by
+  have e : planeWaves m 1 h (0, x) = planeWaves m (-1) h (0, x) := by
+    simp only [planeWaves, phaseIntegral, waveCovector_apply, mul_zero]
+  rw [kgSolution, e, sub_self, zero_div, Complex.zero_re]
 
 /-- The time derivative of the solution at `t = 0` is `h`. -/
 theorem deriv_kgSolution_zero (hm : 0 < m) (h : TestFunction d) (x : Space d) :

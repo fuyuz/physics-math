@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.L2NormIntegral
 public import PhysicsMath.QuantumFieldTheory.FreeField.OneParticle
 
 /-!
@@ -48,16 +49,14 @@ theorem hasDerivAt_oneParticleDeriv (hm : 0 < m) (n : ℕ) (t : ℝ) (g : TestFu
   have hnorm : ∀ h : ℝ, ‖h⁻¹ • (oneParticleDeriv hm n (t + h) g - oneParticleDeriv hm n t g)
       - oneParticleDeriv hm (n + 1) t g‖ = √(∫ ξ, ‖F h ξ‖ ^ 2) := by
     intro h
-    rw [@norm_eq_sqrt_re_inner ℂ, L2.inner_def, ← integral_re (L2.integrable_inner _ _)]
-    congr 1
-    refine integral_congr_ae ?_
+    rw [← Real.sqrt_sq (norm_nonneg (_ - _)), norm_sq_eq_integral_norm_sq _ (u := F h)]
     set A := oneParticleDeriv hm n (t + h) g
     set B := oneParticleDeriv hm n t g
     set C := oneParticleDeriv hm (n + 1) t g
     filter_upwards [Lp.coeFn_sub (h⁻¹ • (A - B)) C, Lp.coeFn_smul h⁻¹ (A - B),
       Lp.coeFn_sub A B, oneParticleDeriv_ae hm n (t + h) g, oneParticleDeriv_ae hm n t g,
       oneParticleDeriv_ae hm (n + 1) t g] with ξ h1 h2 h3 h4 h5 h6
-    rw [← norm_sq_eq_re_inner, h1, Pi.sub_apply, h2, Pi.smul_apply, h3, Pi.sub_apply, h4, h5, h6,
+    rw [h1, Pi.sub_apply, h2, Pi.smul_apply, h3, Pi.sub_apply, h4, h5, h6,
       hF, Complex.real_smul, Complex.ofReal_inv]
   simp only [hnorm]
   suffices Tendsto (fun h => ∫ ξ, ‖F h ξ‖ ^ 2) (𝓝[≠] 0) (𝓝 0) by

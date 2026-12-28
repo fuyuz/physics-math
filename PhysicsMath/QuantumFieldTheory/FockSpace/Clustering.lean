@@ -37,39 +37,22 @@ theorem tendsto_inner_secondQuant (hU : ∀ f g, Tendsto (fun t => ⟪f, U t g�
     (ψ χ : Fock 𝓗) :
     Tendsto (fun t => ⟪ψ, secondQuant (U t) χ⟫_ℂ) l
       (𝓝 (⟪ψ, vacuum 𝓗⟫_ℂ * ⟪vacuum 𝓗, χ⟫_ℂ)) := by
-  have hg : ∀ (g : 𝓗) (ψ : Fock 𝓗),
-      Tendsto (fun t => ⟪ψ, expVec (U t g)⟫_ℂ) l (𝓝 ⟪ψ, vacuum 𝓗⟫_ℂ) := by
-    intro g ψ
-    have h : Tendsto (fun t => innerSL ℂ (expVec (U t g)) ψ) l
-        (𝓝 (innerSL ℂ (vacuum 𝓗) ψ)) := by
-      refine tendsto_apply_of_dense_span (C := √(Real.exp (‖g‖ ^ 2))) (fun t => ?_)
-        (dense_span_expVec 𝓗) ?_ ψ
-      · rw [innerSL_apply_norm, ← Real.sqrt_sq (norm_nonneg (expVec (U t g))), norm_sq_expVec,
-          (U t).norm_map]
-      · rintro _ ⟨f, rfl⟩
-        have h1 := (Complex.continuous_conj.tendsto _).comp
-          ((Complex.continuous_exp.tendsto 0).comp (hU f g))
-        rw [Complex.exp_zero, map_one] at h1
-        simp only [innerSL_apply_apply, inner_vacuum_expVec]
-        refine h1.congr fun t => ?_
-        rw [Function.comp_apply, Function.comp_apply, ← inner_expVec, inner_conj_symm]
-    have h' := (Complex.continuous_conj.tendsto _).comp h
-    simp only [Function.comp_def, innerSL_apply_apply, inner_conj_symm] at h'
-    exact h'
-  have h : Tendsto (fun t => (innerSL ℂ ψ ∘L
-        (secondQuant (U t)).toLinearIsometry.toContinuousLinearMap) χ) l
-      (𝓝 ((⟪ψ, vacuum 𝓗⟫_ℂ • innerSL ℂ (vacuum 𝓗)) χ)) := by
-    refine tendsto_apply_of_dense_span (C := ‖ψ‖ * 1) (fun t => ?_) (dense_span_expVec 𝓗) ?_ χ
-    · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-      rw [innerSL_apply_norm]
-      exact mul_le_mul_of_nonneg_left
-        (secondQuant (U t)).toLinearIsometry.norm_toContinuousLinearMap_le (norm_nonneg _)
-    · rintro _ ⟨g, rfl⟩
-      rw [_root_.smul_apply, innerSL_apply_apply, inner_vacuum_expVec, smul_eq_mul, mul_one]
-      refine (hg g ψ).congr fun t => ?_
-      change _ = ⟪ψ, secondQuant (U t) (expVec g)⟫_ℂ
-      rw [secondQuant_expVec]
-  exact h
+  have h := tendsto_inner_apply_of_dense_span (l := l)
+    (A := fun t => (secondQuant (U t)).toLinearIsometry.toContinuousLinearMap)
+    (L := (innerSL ℂ (vacuum 𝓗)).smulRight (vacuum 𝓗))
+    (fun t => (secondQuant (U t)).toLinearIsometry.norm_toContinuousLinearMap_le)
+    (dense_span_expVec 𝓗) ?_ ψ χ
+  · simp only [ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, inner_smul_right] at h
+    rw [mul_comm]
+    exact h
+  · rintro _ ⟨f, rfl⟩ _ ⟨g, rfl⟩
+    simp only [ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, inner_vacuum_expVec,
+      one_smul, inner_expVec_vacuum]
+    have h1 := (Complex.continuous_exp.tendsto 0).comp (hU f g)
+    rw [Complex.exp_zero] at h1
+    refine h1.congr fun t => ?_
+    change _ = ⟪expVec f, secondQuant (U t) (expVec g)⟫_ℂ
+    rw [secondQuant_expVec, inner_expVec, Function.comp_apply]
 
 /-- **The vacuum is the only invariant state**: if `⟪f, U_t g⟫ → 0` for all `f`, `g`, then a
 vector that is invariant under all `Γ(U_t)` is a multiple of the vacuum. -/

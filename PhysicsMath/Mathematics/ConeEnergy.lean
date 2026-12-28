@@ -19,6 +19,7 @@ analysis; no physical assumption is used.
 
 ## Main results
 - `eq_zero_of_cone_of_conservation`
+- `exists_lt_forall_ball_eq_zero`: a ball on which a function of compact support vanishes
 -/
 
 @[expose] public section
@@ -231,5 +232,20 @@ theorem eq_zero_of_cone_of_conservation (b : OrthonormalBasis ι ℝ E) {e : ℝ
     exact congrFun h1 x
   have hwx : 0 < w (t, x) := expNegInvGlue.pos_of_pos (by linarith)
   exact (mul_eq_zero.1 hFt).resolve_left hwx.ne'
+
+/-- If all points of the support of a function `f` of compact support are further than `r` from
+`x`, then `f` vanishes on a ball around `x` with a radius larger than `r`. -/
+theorem exists_lt_forall_ball_eq_zero {G F : Type*} [NormedAddCommGroup G] [Zero F] {f : G → F}
+    (hf : HasCompactSupport f) {x : G} {r : ℝ} (h : ∀ y ∈ tsupport f, r < ‖x - y‖) :
+    ∃ R, r < R ∧ ∀ y, ‖y - x‖ < R → f y = 0 := by
+  rcases (tsupport f).eq_empty_or_nonempty with he | hne
+  · refine ⟨r + 1, lt_add_one _, fun y _ => image_eq_zero_of_notMem_tsupport ?_⟩
+    rw [he]
+    exact notMem_empty y
+  · obtain ⟨z, hz, hzd⟩ := hf.isCompact.exists_infDist_eq_dist hne x
+    refine ⟨‖x - z‖, h z hz, fun y hy => image_eq_zero_of_notMem_tsupport fun hys => ?_⟩
+    have h1 := infDist_le_dist_of_mem (x := x) hys
+    rw [hzd, dist_eq_norm, dist_eq_norm, norm_sub_rev x y] at h1
+    exact absurd hy (not_lt.2 h1)
 
 end PhysicsMath.Mathematics
