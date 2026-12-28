@@ -229,7 +229,8 @@ private theorem letterCount_of_spinUpBaryon_ne_zero (B : OctetBaryon) (f : Fin 3
   rw [spinUpBaryon, eq_vec f, eq_vec s, doubletMap_vec] at h
   rw [eq_vec f]
   by_contra hne
-  have z : ∀ (w : Fin 2) (x y z : Fin 3), letterCount ![x, y, z] 2 = letterCount ![f 0, f 1, f 2] 2 →
+  have z : ∀ (w : Fin 2) (x y z : Fin 3),
+      letterCount ![x, y, z] 2 = letterCount ![f 0, f 1, f 2] 2 →
       octetTensor ((Pi.single 0 (octetMatrix B) : Fin 2 → Matrix (Fin 3) (Fin 3) ℂ) w) ![x, y, z]
         = 0 := by
     intro w x y z hc

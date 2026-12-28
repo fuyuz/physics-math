@@ -95,15 +95,6 @@ private theorem conjTranspose_transpose_eq_map (X : Matrix ι ι ℂ) : Xᵀᴴ 
   ext i j
   rfl
 
-private theorem transpose_mem (hU : U ∈ unitaryGroup ι ℂ) : Uᵀ ∈ unitaryGroup ι ℂ := by
-  rw [mem_unitaryGroup_iff, star_eq_conjTranspose, conjTranspose_transpose_eq_map]
-  have h := congrArg transpose (mem_unitaryGroup_iff'.1 hU)
-  rw [transpose_mul, transpose_one] at h
-  have e : (star U)ᵀ = U.map conj := by
-    ext i j
-    rfl
-  rwa [e] at h
-
 /-- The symmetry transformation that a diagonalization with a real mixing matrix gives: with
 `W = X Xᵀ` and `W' = K Kᵀ` the mass matrix `X diag(m) Kᴴ` turns into its complex conjugate. -/
 private theorem MassDiagonalization.conj_eq (D : MassDiagonalization M) :
@@ -150,9 +141,9 @@ theorem cpConserved_of_canBeMadeReal (Du : MassDiagonalization Mu)
       mem_unitaryGroup_iff.1 Du'.left_mem, Matrix.one_mul]
   have hW : Dd'.left * Dd'.leftᵀ = Du'.left * Du'.leftᵀ := by
     rw [hX, transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc R, hRR, Matrix.one_mul]
-  refine ⟨_, mul_mem Du'.left_mem (transpose_mem Du'.left_mem),
-    _, mul_mem Du'.right_mem (transpose_mem Du'.right_mem),
-    _, mul_mem Dd'.right_mem (transpose_mem Dd'.right_mem), Du'.conj_eq, ?_⟩
+  refine ⟨_, mul_mem Du'.left_mem (transpose_mem_unitaryGroup_iff.2 Du'.left_mem),
+    _, mul_mem Du'.right_mem (transpose_mem_unitaryGroup_iff.2 Du'.right_mem),
+    _, mul_mem Dd'.right_mem (transpose_mem_unitaryGroup_iff.2 Dd'.right_mem), Du'.conj_eq, ?_⟩
   rw [← hW]
   exact Dd'.conj_eq
 
@@ -175,7 +166,7 @@ private theorem exists_conj_left_eq (D : MassDiagonalization M)
     ∃ φ : ι → ℝ, Wᴴ * D.left = D.left.map conj * diagonal (fun i => exp (I * φ i)) := by
   have hX : D.left.map conj ∈ unitaryGroup ι ℂ := by
     rw [← conjTranspose_transpose_eq_map, ← star_eq_conjTranspose]
-    exact Unitary.star_mem (transpose_mem D.left_mem)
+    exact Unitary.star_mem (transpose_mem_unitaryGroup_iff.2 D.left_mem)
   have hWX : Wᴴ * D.left ∈ unitaryGroup ι ℂ := by
     rw [← star_eq_conjTranspose]
     exact mul_mem (Unitary.star_mem hW) D.left_mem
