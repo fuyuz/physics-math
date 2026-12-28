@@ -47,8 +47,9 @@ theorem stiffness_self (q : E) :
   ring
 
 /-- `K` is positive definite if and only if all eigenvalues are positive. -/
-theorem posDef_iff_eigenvalue_pos :
+theorem posDef_iff_eigenvalue_pos {ι : Type*} [DecidableEq ι] [Finite ι] (N : NormalModes S ι) :
     (∀ q, q ≠ 0 → 0 < S.stiffness q q) ↔ ∀ i, 0 < N.eigenvalue i := by
+  have := Fintype.ofFinite ι
   constructor
   · intro h i
     have := h (N.basis i) (N.basis.ne_zero i)

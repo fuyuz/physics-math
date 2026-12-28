@@ -88,10 +88,12 @@ variable [Fintype ι]
 
 /-- **The equations decouple**: `q` solves `M q̈ + K q = 0` if and only if every normal coordinate
 `yᵢ` is `C²` and solves `ÿᵢ + μᵢ yᵢ = 0`. -/
-theorem isSolution_iff_coordinates (q : ℝ → E) :
+theorem isSolution_iff_coordinates {ι : Type*} [DecidableEq ι] [Finite ι] (N : NormalModes S ι)
+    (q : ℝ → E) :
     S.IsSolution q ↔ ∀ i, ContDiff ℝ 2 (fun t => S.mass (N.basis i) (q t)) ∧
       ∀ t, deriv (deriv fun t => S.mass (N.basis i) (q t)) t
         + N.eigenvalue i * S.mass (N.basis i) (q t) = 0 := by
+  have := Fintype.ofFinite ι
   have expand : ∀ x : E, x = ∑ i, S.mass (N.basis i) x • N.basis i := fun x => by
     simp only [N.mass_apply_eq_repr]
     exact (N.basis.sum_repr x).symm
