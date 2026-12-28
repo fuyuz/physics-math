@@ -201,6 +201,18 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 |---|---|---|
 | H. W. Brinkmann, *Einstein spaces which are mapped conformally on each other*, [Math. Ann. 94, 119 (1925)](https://doi.org/10.1007/bf01208647) | Exact plane-fronted waves: `Relativity/GravitationalWaves/ExactWaves.lean` | bibliographic data only |
 
+### Stars
+
+| Source | Used for | Read |
+|---|---|---|
+| S. Chandrasekhar, *The maximum mass of ideal white dwarfs*, [Astrophys. J. 74, 81 (1931)](https://doi.org/10.1086/143324) | The maximum mass; an elementary bound with a larger constant is proved in `Astrophysics/StellarStructure/` | bibliographic data only |
+| E. H. Lieb, H.-T. Yau, *The Chandrasekhar theory of stellar collapse as the limit of quantum mechanics*, [Commun. Math. Phys. 112, 147 (1987)](https://doi.org/10.1007/BF01217684) | The same from quantum mechanics of many particles, not proved here | bibliographic data only |
+| J. H. Lane, *On the theoretical temperature of the Sun*, [Am. J. Sci. s2-50, 57 (1870)](https://doi.org/10.2475/ajs.s2-50.148.57) | The equation of polytropes | bibliographic data only |
+| R. C. Tolman, *Static solutions of Einstein's field equations for spheres of fluid*, [Phys. Rev. 55, 364 (1939)](https://doi.org/10.1103/PhysRev.55.364) | The field equations of a static star: `Astrophysics/RelativisticStars/` | bibliographic data only |
+| J. R. Oppenheimer, G. M. Volkoff, *On massive neutron cores*, [Phys. Rev. 55, 374 (1939)](https://doi.org/10.1103/PhysRev.55.374) | The equation of relativistic hydrostatic equilibrium | bibliographic data only |
+| H. A. Buchdahl, *General relativistic fluid spheres*, [Phys. Rev. 116, 1027 (1959)](https://doi.org/10.1103/PhysRev.116.1027) | The bound `2GM/(c²R) < 8/9` | bibliographic data only |
+| K. Schwarzschild, *Über das Gravitationsfeld einer Kugel aus inkompressibler Flüssigkeit nach der Einsteinschen Theorie*, Sitzungsber. Preuss. Akad. Wiss. (1916), 424 | The interior solution | bibliographic data only |
+
 ### Systems far from equilibrium
 
 | Source | Used for | Read |

@@ -50,6 +50,8 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Balance of energy and the second law in every process of a fluid | The Gibbs relation, signs of the viscosities and of the heat conductivity, the heat equation, entropy production |
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
 | Stationary action for freely falling bodies and for the metric | Geodesics, Einstein's equation, conservation of energy and momentum, Newton's law of gravitation as a limit, the constant `8πG/c⁴`, the Schwarzschild and de Sitter solutions, Birkhoff's theorem, the Friedmann equations, orbits and redshift, gravitational waves: their speed, their two polarizations, exact solutions |
+| Einstein's equation for a static sphere of a perfect fluid (an input that describes the system) | The equation of Tolman, Oppenheimer and Volkoff, Schwarzschild's interior solution; no star with `2GM/(c²R) ≥ 8/9` (Buchdahl) |
+| Balance of momentum of an ideal fluid in the Newtonian gravity of its own mass, with an equation of state (an input that describes the system) | Hydrostatic equilibrium of stars, bounds on the central pressure, the virial theorem, polytropes; from the pressure of cold electrons, a maximum mass of white dwarfs |
 | Independent electrons in a periodic Hamiltonian (an input that describes the system) | Bloch's theorem, energy bands and gaps, the Dirac points of graphene; with the semiclassical equations of motion, Bloch oscillations |
 | The Hamiltonian of a charged particle in a magnetic field, and independent electrons (inputs that describe the system) | Landau levels with one state per flux quantum, the Hall current `ν (q²/h) F` of filled levels; for electrons on a lattice, the equation of Thouless, Kohmoto, Nightingale and den Nijs; Laughlin's states as the densest ones with zeros of order `m` |
 | The postulates of quantum mechanics, with the Hamiltonian of Heisenberg or of Affleck, Kennedy, Lieb and Tasaki (an input that describes the system) | Ground states of the ferromagnet and its spin waves; no magnetic order at positive temperature in one and two dimensions (Mermin and Wagner); the antiferromagnet has a unique ground state, a singlet (Marshall, Lieb and Mattis), and no gap for a long chain of half-odd-integer spins (Lieb, Schultz and Mattis); the correlations of the AKLT state |
@@ -91,7 +93,10 @@ Files are organized as `Field/Theory/Topic.lean`:
 
 ```
 PhysicsMath/
-├── ClassicalMechanics/              field
+├── Astrophysics/                    field
+│   ├── RelativisticStars/           theory: equation of Tolman, Oppenheimer and Volkoff, Buchdahl's bound
+│   └── StellarStructure/            hydrostatic equilibrium, polytropes, maximum mass of white dwarfs
+├── ClassicalMechanics/
 │   ├── Galilean/                    theory: L = a‖v‖² + b from Galilean symmetry
 │   ├── Hamiltonian/                 theory: Hamilton's equations, Poisson brackets, phase space
 │   ├── Kepler/                      two-body problem, central forces, Kepler's three laws
@@ -231,6 +236,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `Thermodynamics/` | Thermodynamics |
 | `StatisticalMechanics/` | Statistical mechanics |
 | `Relativity/` | `Special/`, `Dynamics/`, `General/`, `BlackHoles/`, `GravitationalWaves/`, `Cosmology/` |
+| `Astrophysics/` | `StellarStructure/`, `RelativisticStars/` |
 | `QuantumMechanics/` | Quantum mechanics |
 | `GaugeTheory/` | Gauge theories, classical and on a lattice |
 | `QuantumFieldTheory/` | Quantum field theory |
