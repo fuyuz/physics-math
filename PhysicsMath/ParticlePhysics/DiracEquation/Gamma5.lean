@@ -15,6 +15,7 @@ matrices cannot be `2 × 2` or `3 × 3`. Pure algebra; nothing is assumed about 
 
 ## Main results
 - `IsClifford.gamma5_mul_self`, `gamma5_mul_gamma`, `IsGammaFamily.conjTranspose_gamma5`
+- `IsClifford.slash_mul_gamma5`: `p̸ γ⁵ = -γ⁵ p̸`
 - `IsClifford.four_dvd_card`: the dimension is a multiple of `4`
 - `IsDiracFamily.four_dvd_card`: the same for Dirac's matrices `α`, `β`
 
@@ -180,6 +181,13 @@ theorem four_dvd_card (h : IsClifford γ) : 4 ∣ Fintype.card m := by
   have h4 : (Fintype.card m : ℂ) = 4 * Module.finrank ℂ (LinearMap.range P.mulVecLin) := by
     rw [htr, mul_inv_cancel_left₀ ((by norm_num : (4 : ℂ) ≠ 0))]
   exact_mod_cast h4
+
+/-- `p̸ γ⁵ = -γ⁵ p̸`. -/
+theorem slash_mul_gamma5 (h : IsClifford γ) (p : FourVector) :
+    slash γ p * gamma5 γ = -(gamma5 γ * slash γ p) := by
+  rw [slash, Matrix.sum_mul, Matrix.mul_sum, ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun μ _ => by
+    rw [Matrix.smul_mul, Matrix.mul_smul, h.gamma_mul_gamma5, smul_neg]
 
 end IsClifford
 

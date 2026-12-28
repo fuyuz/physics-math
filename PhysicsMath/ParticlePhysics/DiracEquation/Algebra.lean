@@ -34,6 +34,9 @@ by its contravariant components.
   are `±1`
 - `IsClifford.slash_mul_slash_add`: `p̸ q̸ + q̸ p̸ = 2 (p · q)`
 
+Traces of products of gamma matrices are in
+`ParticlePhysics/DecaysAndCollisions/Traces.lean`.
+
 ## What is not covered
 Pauli's fundamental theorem (that all irreducible representations of the relations are
 equivalent). That the dimension is a multiple of four is shown in `Gamma5.lean`.

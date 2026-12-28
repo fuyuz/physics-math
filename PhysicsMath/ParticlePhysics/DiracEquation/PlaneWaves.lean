@@ -187,10 +187,6 @@ theorem two_mul_finrank_amplitudes (h : IsClifford γ) (hp : p ≠ 0)
     2 * Module.finrank ℂ (amplitudes γ M p) = Fintype.card m := by
   set K := amplitudes γ M p with hK
   set K' := LinearMap.ker (slash γ p + (M : ℂ) • 1).mulVecLin with hK'
-  have hanti : slash γ p * gamma5 γ = -(gamma5 γ * slash γ p) := by
-    rw [slash, Matrix.sum_mul, Matrix.mul_sum, ← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun μ _ => by
-      rw [Matrix.smul_mul, Matrix.mul_smul, h.gamma_mul_gamma5, smul_neg]
   -- `γ⁵` exchanges the solutions for `M` and `-M`
   have hinj : Function.Injective (gamma5 γ).mulVecLin := by
     intro a b hab
@@ -199,7 +195,7 @@ theorem two_mul_finrank_amplitudes (h : IsClifford γ) (hp : p ≠ 0)
   have hmap : K.map (gamma5 γ).mulVecLin = K' := by
     have hflip : ∀ v, slash γ p *ᵥ (gamma5 γ *ᵥ v) = -(gamma5 γ *ᵥ (slash γ p *ᵥ v)) := by
       intro v
-      rw [mulVec_mulVec, hanti, neg_mulVec, mulVec_mulVec]
+      rw [mulVec_mulVec, h.slash_mul_gamma5, neg_mulVec, mulVec_mulVec]
     have hmem : ∀ v, v ∈ K' ↔ slash γ p *ᵥ v = -((M : ℂ) • v) := by
       intro v
       rw [hK', LinearMap.mem_ker, mulVecLin_apply, add_mulVec, smul_mulVec, one_mulVec,
