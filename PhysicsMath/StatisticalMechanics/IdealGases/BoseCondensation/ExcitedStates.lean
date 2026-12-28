@@ -52,6 +52,58 @@ theorem summable_boseOccupation_excited (hM : 0 < M) (hh : 0 < h) (hβ : 0 < β)
     (fun k => hμ.trans_lt (boxEnergy_pos hM hh.ne' hL k.2))
     ((summable_exp_box hM hh hβ hL μ).subtype _)
 
+/-- The expansion of a sum over the excited states, weighted with `|w k| ≤ 1`, in the number `j` of
+times a state is occupied. `A j` is the sum over all states of `e^{-jπλ²|k|²/L²} w k`. -/
+theorem hasSum_boseOccupation_excited_mul (hM : 0 < M) (hh : 0 < h) (hβ : 0 < β) (hL : L ≠ 0)
+    (hμ : μ ≤ 0) {w : (Fin d → ℤ) → ℝ} (hw : ∀ k, |w k| ≤ 1) {A : ℕ → ℝ}
+    (hA : ∀ j : ℕ, HasSum (fun k : Fin d → ℤ =>
+      exp (-((j + 1) * (π * thermalWavelength M h β ^ 2 / L ^ 2)) * ∑ i, (k i : ℝ) ^ 2) * w k)
+      (A j)) :
+    HasSum (fun j : ℕ => exp (β * μ) ^ (j + 1) * (A j - w 0))
+      (∑' k : {k : Fin d → ℤ // k ≠ 0}, boseOccupation (boxEnergy M h L) β μ k.1 * w k.1) := by
+  set t := π * thermalWavelength M h β ^ 2 / L ^ 2 with htdef
+  set F : ℕ × {k : Fin d → ℤ // k ≠ 0} → ℝ := fun p =>
+    exp (-(((p.1 : ℝ) + 1) * (β * (boxEnergy M h L p.2.1 - μ)))) with hF
+  have hk : ∀ k : {k : Fin d → ℤ // k ≠ 0},
+      HasSum (fun j => F (j, k)) (boseOccupation (boxEnergy M h L) β μ k.1) := fun k =>
+    hasSum_exp_neg_nat_mul
+      (mul_pos hβ (sub_pos.mpr (hμ.trans_lt (boxEnergy_pos hM hh.ne' hL k.2))))
+  have hF0 : ∀ p, 0 ≤ F p := fun p => by
+    rw [hF]
+    exact (exp_pos _).le
+  have hF1 : ∀ (j : ℕ) (k : {k : Fin d → ℤ // k ≠ 0}), F (j, k)
+      = exp (-(((j : ℝ) + 1) * (β * (boxEnergy M h L k.1 - μ)))) := fun j k => by rw [hF]
+  clear_value F
+  have h0 : Summable fun p : {k : Fin d → ℤ // k ≠ 0} × ℕ => F p.swap :=
+    (summable_prod_of_nonneg fun p => hF0 p.swap).mpr
+      ⟨fun k => (hk k).summable, (summable_boseOccupation_excited hM hh hβ hL hμ).congr
+        fun k => (hk k).tsum_eq.symm⟩
+  have hs : Summable fun p : ℕ × {k : Fin d → ℤ // k ≠ 0} => F p * w p.2.1 :=
+    Summable.of_norm_bounded h0.prod_symm fun p => by
+      rw [norm_mul, norm_of_nonneg (hF0 p)]
+      exact mul_le_of_le_one_right (hF0 p) (hw _)
+  have hk' : ∑' p : ℕ × {k : Fin d → ℤ // k ≠ 0}, F p * w p.2.1
+      = ∑' k : {k : Fin d → ℤ // k ≠ 0}, boseOccupation (boxEnergy M h L) β μ k.1 * w k.1 := by
+    have h1 := hs.prod_symm.hasSum
+    refine ((Equiv.prodComm {k : Fin d → ℤ // k ≠ 0} ℕ).tsum_eq
+      fun p => F p * w p.2.1).symm.trans ?_
+    exact (h1.prod_fiberwise fun k => (hk k).mul_right (w k.1)).tsum_eq.symm
+  refine HasSum.prod_fiberwise (hk' ▸ hs.hasSum) fun j => ?_
+  have h1 := ((hA j).sub (hasSum_ite_eq (0 : Fin d → ℤ) (w 0))).mul_left (exp (β * μ) ^ (j + 1))
+  have h2 := (Subtype.val_injective.hasSum_iff (f := fun k : Fin d → ℤ => exp (β * μ) ^ (j + 1)
+      * (exp (-(((j : ℝ) + 1) * t) * ∑ i, (k i : ℝ) ^ 2) * w k - if k = 0 then w 0 else 0))
+    (g := fun k : {k : Fin d → ℤ // k ≠ 0} => k.1) fun k hk => by
+      have h0 : k = 0 := by
+        by_contra hc
+        exact hk ⟨⟨k, hc⟩, rfl⟩
+      simp [h0]).mpr h1
+  refine h2.congr_fun fun k => ?_
+  simp only [hF1, Function.comp_apply, k.2, ite_false, sub_zero]
+  rw [mul_sub β, beta_mul_boxEnergy hM hβ, ← htdef, ← mul_assoc, ← exp_natCast_mul, ← exp_add]
+  congr 2
+  push_cast
+  ring
+
 /-- **The excited states, summed over the number of times a state is occupied**:
 `∑_{k ≠ 0} n k = ∑_{j ≥ 1} e^{jβμ} (θ(jπλ²/L²)^d - 1)`. -/
 theorem hasSum_boseOccupation_excited (hM : 0 < M) (hh : 0 < h) (hβ : 0 < β) (hL : L ≠ 0)
@@ -59,44 +111,19 @@ theorem hasSum_boseOccupation_excited (hM : 0 < M) (hh : 0 < h) (hβ : 0 < β) (
     HasSum (fun j : ℕ => exp (β * μ) ^ (j + 1)
         * (latticeTheta ((j + 1) * (π * thermalWavelength M h β ^ 2 / L ^ 2)) ^ d - 1))
       (∑' k : {k : Fin d → ℤ // k ≠ 0}, boseOccupation (boxEnergy M h L) β μ k.1) := by
-  set t := π * thermalWavelength M h β ^ 2 / L ^ 2 with htdef
-  have ht : 0 < t := by
+  have ht : 0 < π * thermalWavelength M h β ^ 2 / L ^ 2 := by
     have := thermalWavelength_pos hM hh hβ
     have := pi_pos
     positivity
-  set F : ℕ × {k : Fin d → ℤ // k ≠ 0} → ℝ := fun p =>
-    exp (-(((p.1 : ℝ) + 1) * (β * (boxEnergy M h L p.2.1 - μ)))) with hF
-  have hk : ∀ k : {k : Fin d → ℤ // k ≠ 0},
-      HasSum (fun j => F (j, k)) (boseOccupation (boxEnergy M h L) β μ k.1) := fun k =>
-    hasSum_exp_neg_nat_mul
-      (mul_pos hβ (sub_pos.mpr (hμ.trans_lt (boxEnergy_pos hM hh.ne' hL k.2))))
-  have hF' : HasSum (fun p : {k : Fin d → ℤ // k ≠ 0} × ℕ => F p.swap)
-      (∑' k : {k : Fin d → ℤ // k ≠ 0}, boseOccupation (boxEnergy M h L) β μ k.1) := by
-    have hs : Summable fun p : {k : Fin d → ℤ // k ≠ 0} × ℕ => F p.swap :=
-      (summable_prod_of_nonneg fun _ => (exp_pos _).le).mpr
-        ⟨fun k => (hk k).summable, (summable_boseOccupation_excited hM hh hβ hL hμ).congr
-          fun k => (hk k).tsum_eq.symm⟩
-    have h1 := hs.hasSum
-    rwa [(h1.prod_fiberwise hk).tsum_eq.symm] at h1
-  refine HasSum.prod_fiberwise (((Equiv.prodComm _ _).hasSum_iff (f := F)).mp hF') fun j => ?_
-  have hjt : 0 < ((j : ℝ) + 1) * t := mul_pos (by positivity) ht
-  have h1 := ((hasSum_latticeGaussian d hjt).sub
-    (hasSum_ite_eq (0 : Fin d → ℤ) (1 : ℝ))).mul_left (exp (β * μ) ^ (j + 1))
-  have h2 := (Subtype.val_injective.hasSum_iff (f := fun k : Fin d → ℤ => exp (β * μ) ^ (j + 1)
-      * (exp (-(((j : ℝ) + 1) * t) * ∑ i, (k i : ℝ) ^ 2) - if k = 0 then 1 else 0))
-    (g := fun k : {k : Fin d → ℤ // k ≠ 0} => k.1) fun k hk => by
-      have h0 : k = 0 := by
-        by_contra hc
-        exact hk ⟨⟨k, hc⟩, rfl⟩
-      simp [h0]).mpr h1
-  refine h2.congr_fun fun k => ?_
-  simp only [hF, Function.comp_apply, k.2, ite_false, sub_zero]
-  rw [mul_sub β, beta_mul_boxEnergy hM hβ, ← htdef, ← exp_natCast_mul, ← exp_add]
-  congr 1
-  push_cast
-  ring
+  have h1 := hasSum_boseOccupation_excited_mul (d := d) hM hh hβ hL hμ (w := fun _ => 1)
+    (fun _ => abs_one.le) (A := fun j => latticeTheta ((j + 1)
+      * (π * thermalWavelength M h β ^ 2 / L ^ 2)) ^ d) fun j => by
+      simp only [mul_one]
+      exact hasSum_latticeGaussian d (mul_pos (by positivity) ht)
+  simpa only [mul_one] using h1
 
-private theorem sqrt_pow_eq_rpow_half {x : ℝ} (hx : 0 ≤ x) (d : ℕ) : √x ^ d = x ^ ((d : ℝ) / 2) := by
+private theorem sqrt_pow_eq_rpow_half {x : ℝ} (hx : 0 ≤ x) (d : ℕ) :
+    √x ^ d = x ^ ((d : ℝ) / 2) := by
   rw [sqrt_eq_rpow, ← rpow_natCast, ← rpow_mul hx]
   congr 1
   ring
@@ -128,18 +155,18 @@ private theorem tendsto_excitedTerm (hd : d ≠ 0) {a x : ℝ} (ha : 0 < a) (hx 
   rw [mul_pow, div_pow, div_mul_eq_mul_div, div_div, mul_comm (L ^ d),
     mul_div_mul_left _ _ hxa]
 
-/-- **The density of the excited particles for `L → ∞`** is `λ^{-d} g_{d/2}(e^{βμ})`. The chemical
-potential may depend on the side of the box. In dimensions `d ≥ 3` the limit `μ = 0` is included. -/
-theorem tendsto_excitedBoxDensity {ι : Type*} {l : Filter ι} {Ls μs : ι → ℝ} (hd : d ≠ 0)
+/-- The terms of the expansion of the density have a summable bound, uniform in the side of the box
+and in the chemical potential, if `d ≥ 3` or `μ < 0`. -/
+theorem exists_summable_bound_excitedTerm {ι : Type*} {l : Filter ι} {Ls μs : ι → ℝ}
     (hM : 0 < M) (hh : 0 < h) (hβ : 0 < β) (hL : Tendsto Ls l atTop) (hμs : ∀ᶠ i in l, μs i ≤ 0)
     (hμ : Tendsto μs l (𝓝 μ)) (hcase : 2 < d ∨ μ < 0) :
-    Tendsto (fun i => excitedBoxDensity d M h β (μs i) (Ls i)) l
-      (𝓝 (boseFunction (d / 2) (exp (β * μ)) / thermalWavelength M h β ^ d)) := by
+    ∃ B : ℕ → ℝ, Summable B ∧ ∀ᶠ i in l, ∀ j : ℕ,
+      exp (β * μs i) ^ (j + 1) * ((latticeTheta
+        ((j + 1) * (π * thermalWavelength M h β ^ 2 / Ls i ^ 2)) ^ d - 1) / Ls i ^ d) ≤ B j := by
   have hw : 0 < thermalWavelength M h β := thermalWavelength_pos hM hh hβ
   set a := thermalWavelength M h β
   have hπ := pi_pos
   obtain ⟨C, hC, hbound⟩ := exists_latticeTheta_pow_sub_one_le d
-  -- a summable bound for the terms
   obtain ⟨r, hr, hr'⟩ : ∃ r : ℝ, (Summable fun j : ℕ => r ^ (j + 1) / ((j : ℝ) + 1) ^ ((d : ℝ) / 2))
       ∧ ∀ᶠ i in l, exp (β * μs i) ≤ r := by
     rcases hcase with hd3 | hμ0
@@ -153,46 +180,66 @@ theorem tendsto_excitedBoxDensity {ι : Type*} {l : Filter ι} {Ls μs : ι → 
         (exp_lt_one_iff.mpr (mul_neg_of_pos_of_neg hβ (by linarith))), ?_⟩
       filter_upwards [hμ.eventually_le_const (by linarith : μ < μ / 2)] with i hi
       exact exp_le_exp.mpr (mul_le_mul_of_nonneg_left hi hβ.le)
+  refine ⟨fun j => r ^ (j + 1) / ((j : ℝ) + 1) ^ ((d : ℝ) / 2) * (C / a ^ d), hr.mul_right _, ?_⟩
+  filter_upwards [hr', hL.eventually_gt_atTop 0] with i hi hLi j
+  have hj : (0 : ℝ) < j + 1 := by positivity
+  set t := ((j : ℝ) + 1) * (π * a ^ 2 / Ls i ^ 2) with ht
+  have ht0 : 0 < t := mul_pos hj (div_pos (by positivity) (by positivity))
+  have hθ : 0 ≤ latticeTheta t ^ d - 1 :=
+    sub_nonneg.mpr (one_le_pow₀ (one_le_latticeTheta ht0))
+  have hst : √((j : ℝ) + 1) * a ≤ √t * Ls i := by
+    have e : √t * Ls i = √((j : ℝ) + 1) * √π * a := by
+      have e' : t = ((j : ℝ) + 1) * π * (a / Ls i) ^ 2 := by rw [ht]; ring
+      rw [e', sqrt_mul (by positivity), sqrt_mul hj.le,
+        sqrt_sq (div_nonneg hw.le hLi.le)]
+      field_simp
+    rw [e]
+    refine mul_le_mul_of_nonneg_right ?_ hw.le
+    exact le_mul_of_one_le_right (sqrt_nonneg _)
+      (one_le_sqrt.mpr (one_le_two.trans two_le_pi))
+  have hterm : (latticeTheta t ^ d - 1) / Ls i ^ d
+      ≤ C / a ^ d / ((j : ℝ) + 1) ^ ((d : ℝ) / 2) := by
+    refine (div_le_div_of_nonneg_right (hbound t ht0) (pow_nonneg hLi.le d)).trans ?_
+    rw [div_div, div_div, ← mul_pow, ← sqrt_pow_eq_rpow_half hj.le, mul_comm (a ^ d),
+      ← mul_pow]
+    exact div_le_div_of_nonneg_left hC
+      (pow_pos (mul_pos (sqrt_pos.mpr hj) hw) d)
+      (pow_le_pow_left₀ (mul_nonneg (sqrt_nonneg _) hw.le) hst d)
+  have h0 : 0 ≤ (latticeTheta t ^ d - 1) / Ls i ^ d := div_nonneg hθ (pow_nonneg hLi.le d)
+  refine (mul_le_mul (pow_le_pow_left₀ (exp_pos _).le hi _) hterm h0
+    (pow_nonneg ((exp_pos _).le.trans hi) _)).trans_eq ?_
+  ring
+
+/-- **The density of the excited particles for `L → ∞`** is `λ^{-d} g_{d/2}(e^{βμ})`. The chemical
+potential may depend on the side of the box. In dimensions `d ≥ 3` the limit `μ = 0` is included. -/
+theorem tendsto_excitedBoxDensity {ι : Type*} {l : Filter ι} {Ls μs : ι → ℝ} (hd : d ≠ 0)
+    (hM : 0 < M) (hh : 0 < h) (hβ : 0 < β) (hL : Tendsto Ls l atTop) (hμs : ∀ᶠ i in l, μs i ≤ 0)
+    (hμ : Tendsto μs l (𝓝 μ)) (hcase : 2 < d ∨ μ < 0) :
+    Tendsto (fun i => excitedBoxDensity d M h β (μs i) (Ls i)) l
+      (𝓝 (boseFunction (d / 2) (exp (β * μ)) / thermalWavelength M h β ^ d)) := by
+  have hw : 0 < thermalWavelength M h β := thermalWavelength_pos hM hh hβ
+  obtain ⟨B, hB, hbound⟩ : ∃ B : ℕ → ℝ, Summable B ∧ ∀ᶠ i in l, ∀ j : ℕ,
+      exp (β * μs i) ^ (j + 1) * ((latticeTheta
+        ((j + 1) * (π * thermalWavelength M h β ^ 2 / Ls i ^ 2)) ^ d - 1) / Ls i ^ d) ≤ B j :=
+    exists_summable_bound_excitedTerm hM hh hβ hL hμs hμ hcase
+  set a := thermalWavelength M h β
+  have hπ := pi_pos
   set T : ι → ℕ → ℝ := fun i j => exp (β * μs i) ^ (j + 1)
     * ((latticeTheta ((j + 1) * (π * a ^ 2 / Ls i ^ 2)) ^ d - 1) / Ls i ^ d) with hT
   have hlim : Tendsto (fun i => ∑' j, T i j) l
       (𝓝 (∑' j : ℕ, exp (β * μ) ^ (j + 1) / ((j : ℝ) + 1) ^ ((d : ℝ) / 2) / a ^ d)) := by
-    refine tendsto_tsum_of_dominated_convergence
-      (bound := fun j : ℕ => r ^ (j + 1) / ((j : ℝ) + 1) ^ ((d : ℝ) / 2) * (C / a ^ d))
-      (hr.mul_right _) (fun j => ?_) ?_
+    refine tendsto_tsum_of_dominated_convergence (bound := B) hB (fun j => ?_) ?_
     · have h1 := ((continuous_exp.tendsto _).comp (hμ.const_mul β)).pow (j + 1)
       have h2 := (tendsto_excitedTerm hd hw (by positivity : (0 : ℝ) < j + 1)).comp hL
       have h3 := h1.mul h2
       rwa [mul_one_div, ← div_div] at h3
-    · filter_upwards [hr', hL.eventually_gt_atTop 0] with i hi hLi j
-      have hj : (0 : ℝ) < j + 1 := by positivity
-      set t := ((j : ℝ) + 1) * (π * a ^ 2 / Ls i ^ 2) with ht
-      have ht0 : 0 < t := mul_pos hj (div_pos (by positivity) (by positivity))
-      have hθ : 0 ≤ latticeTheta t ^ d - 1 :=
-        sub_nonneg.mpr (one_le_pow₀ (one_le_latticeTheta ht0))
-      have hst : √((j : ℝ) + 1) * a ≤ √t * Ls i := by
-        have e : √t * Ls i = √((j : ℝ) + 1) * √π * a := by
-          have e' : t = ((j : ℝ) + 1) * π * (a / Ls i) ^ 2 := by rw [ht]; ring
-          rw [e', sqrt_mul (by positivity), sqrt_mul hj.le,
-            sqrt_sq (div_nonneg hw.le hLi.le)]
-          field_simp
-        rw [e]
-        refine mul_le_mul_of_nonneg_right ?_ hw.le
-        exact le_mul_of_one_le_right (sqrt_nonneg _)
-          (one_le_sqrt.mpr (one_le_two.trans two_le_pi))
-      have hterm : (latticeTheta t ^ d - 1) / Ls i ^ d
-          ≤ C / a ^ d / ((j : ℝ) + 1) ^ ((d : ℝ) / 2) := by
-        refine (div_le_div_of_nonneg_right (hbound t ht0) (pow_nonneg hLi.le d)).trans ?_
-        rw [div_div, div_div, ← mul_pow, ← sqrt_pow_eq_rpow_half hj.le, mul_comm (a ^ d),
-          ← mul_pow]
-        exact div_le_div_of_nonneg_left hC
-          (pow_pos (mul_pos (sqrt_pos.mpr hj) hw) d)
-          (pow_le_pow_left₀ (mul_nonneg (sqrt_nonneg _) hw.le) hst d)
-      have h0 : 0 ≤ (latticeTheta t ^ d - 1) / Ls i ^ d := div_nonneg hθ (pow_nonneg hLi.le d)
+    · filter_upwards [hbound, hL.eventually_gt_atTop 0] with i hi hLi j
+      have ht0 : 0 < ((j : ℝ) + 1) * (π * a ^ 2 / Ls i ^ 2) := by positivity
+      have h0 : 0 ≤ (latticeTheta ((j + 1) * (π * a ^ 2 / Ls i ^ 2)) ^ d - 1) / Ls i ^ d :=
+        div_nonneg (sub_nonneg.mpr (one_le_pow₀ (one_le_latticeTheta ht0)))
+          (pow_nonneg hLi.le d)
       rw [norm_of_nonneg (mul_nonneg (pow_nonneg (exp_pos _).le _) h0)]
-      refine (mul_le_mul (pow_le_pow_left₀ (exp_pos _).le hi _) hterm h0
-        (pow_nonneg ((exp_pos _).le.trans hi) _)).trans_eq ?_
-      ring
+      exact hi j
   rw [tsum_div_const] at hlim
   refine hlim.congr' ?_
   filter_upwards [hμs, hL.eventually_gt_atTop 0] with i hμi hLi

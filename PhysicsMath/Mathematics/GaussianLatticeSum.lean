@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.Normed.Group.Tannery
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import PhysicsMath.Mathematics.PiSeries
 
 /-!
@@ -16,6 +17,9 @@ public import PhysicsMath.Mathematics.PiSeries
 - `latticeTheta_eq_poisson`: `θ(t) = √(π/t) θ(π²/t)`
 - `tendsto_sqrt_mul_latticeTheta`: `√(t/π) θ(t) → 1` as `t → 0`
 - `exists_latticeTheta_pow_sub_one_le`: `θ(t)^d - 1 ≤ C t^{-d/2}` for all `t > 0`
+- `hasSum_latticeGaussian_cos`: `∑_{k ∈ ℤ^d} exp (-t |k|²) cos (2π k·y) = ∏ᵢ θ(t, yᵢ)`
+- `cosTheta_eq_poisson`: `θ(t, y) = √(π/t) ∑_{n ∈ ℤ} exp (-π² (n - y)²/t)`
+- `tendsto_shifted_gaussian_sum`: `∑_{n ∈ ℤ} exp (-a L² (n - y/L)²) → exp (-a y²)` as `L → ∞`
 -/
 
 @[expose] public section
@@ -171,5 +175,180 @@ theorem exists_latticeTheta_pow_sub_one_le (d : ℕ) :
     refine h8.trans (le_add_of_nonneg_of_le hA (le_of_eq ?_))
     rw [hB, ← h6]
     ring
+
+/-! ### With an oscillating factor -/
+
+/-- The sum `θ(t, y) = ∑_{n ∈ ℤ} exp (-t n²) cos (2π n y)`. -/
+noncomputable def cosTheta (t y : ℝ) : ℝ :=
+  ∑' n : ℤ, exp (-t * (n : ℝ) ^ 2) * cos (2 * π * (n * y))
+
+private theorem re_exp_mul_exp_I (a x : ℝ) :
+    (Complex.exp ((a : ℂ) + (x : ℂ) * Complex.I)).re = exp a * cos x := by
+  rw [Complex.exp_add, ← Complex.ofReal_exp, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re]
+
+private theorem norm_exp_mul_exp_I (a x : ℝ) :
+    ‖Complex.exp ((a : ℂ) + (x : ℂ) * Complex.I)‖ = exp a := by
+  rw [Complex.norm_exp]
+  simp
+
+/-- **Poisson's summation formula** with an oscillating factor:
+`θ(t, y) = √(π/t) ∑ exp (-π² (n - y)²/t)`. -/
+private theorem hasSum_cexp_cosTheta (ht : 0 < t) (y : ℝ) :
+    HasSum (fun n : ℤ => Complex.exp (((-t * (n : ℝ) ^ 2 : ℝ) : ℂ)
+        + ((2 * π * (n * y) : ℝ) : ℂ) * Complex.I))
+      ((√(π / t) * ∑' n : ℤ, exp (-(π ^ 2 / t) * ((n : ℝ) - y) ^ 2) : ℝ) : ℂ) := by
+  set f : ℤ → ℂ := fun n => Complex.exp (((-t * (n : ℝ) ^ 2 : ℝ) : ℂ)
+    + ((2 * π * (n * y) : ℝ) : ℂ) * Complex.I) with hf
+  have hs : Summable f := by
+    refine Summable.of_norm ((summable_latticeTheta ht).congr fun n => ?_)
+    rw [hf, norm_exp_mul_exp_I]
+  have hr : 0 < ((t / π : ℝ) : ℂ).re := by
+    rw [Complex.ofReal_re]
+    exact div_pos ht pi_pos
+  have h := Complex.tsum_exp_neg_quadratic hr ((y : ℂ) * Complex.I)
+  have h1 : ∀ n : ℤ, -(π : ℂ) * ((t / π : ℝ) : ℂ) * (n : ℂ) ^ 2
+      + 2 * π * ((y : ℂ) * Complex.I) * n
+      = ((-t * (n : ℝ) ^ 2 : ℝ) : ℂ) + ((2 * π * (n * y) : ℝ) : ℂ) * Complex.I := fun n => by
+    have : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr pi_ne_zero
+    push_cast
+    field_simp
+  have h2 : ∀ n : ℤ, -(π : ℂ) / ((t / π : ℝ) : ℂ)
+      * ((n : ℂ) + Complex.I * ((y : ℂ) * Complex.I)) ^ 2
+      = ((-(π ^ 2 / t) * ((n : ℝ) - y) ^ 2 : ℝ) : ℂ) := fun n => by
+    have : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr pi_ne_zero
+    have : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
+    have e : (n : ℂ) + Complex.I * ((y : ℂ) * Complex.I) = n - y := by
+      rw [mul_left_comm, Complex.I_mul_I, mul_neg_one, ← sub_eq_add_neg]
+    rw [e]
+    push_cast
+    field_simp
+  have h3 : 1 / ((t / π : ℝ) : ℂ) ^ (1 / 2 : ℂ) = (√(π / t) : ℂ) := by
+    have e : (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) := by norm_num
+    rw [e, ← Complex.ofReal_cpow (div_pos ht pi_pos).le, ← sqrt_eq_rpow, one_div,
+      ← Complex.ofReal_inv, ← sqrt_inv, inv_div]
+  simp only [h1, h2, h3, ← Complex.ofReal_exp, ← Complex.ofReal_tsum] at h
+  rw [Complex.ofReal_mul, ← h]
+  exact hs.hasSum
+
+theorem cosTheta_eq_poisson (ht : 0 < t) (y : ℝ) :
+    cosTheta t y = √(π / t) * ∑' n : ℤ, exp (-(π ^ 2 / t) * ((n : ℝ) - y) ^ 2) := by
+  have h := Complex.hasSum_re (hasSum_cexp_cosTheta ht y)
+  simp only [re_exp_mul_exp_I, Complex.ofReal_re] at h
+  exact h.tsum_eq
+
+/-- The imaginary parts cancel: the series of `exp (-t n² + 2π i n y)` is `θ(t, y)`. -/
+private theorem hasSum_cexp (ht : 0 < t) (y : ℝ) :
+    HasSum (fun n : ℤ => Complex.exp (((-t * (n : ℝ) ^ 2 : ℝ) : ℂ)
+        + ((2 * π * (n * y) : ℝ) : ℂ) * Complex.I)) (cosTheta t y : ℂ) := by
+  rw [cosTheta_eq_poisson ht]
+  exact hasSum_cexp_cosTheta ht y
+
+private theorem hasSum_fin_prod_complex {α : Type*} {d : ℕ} {f : Fin d → α → ℂ} {a : Fin d → ℂ}
+    (hf : ∀ i, HasSum (f i) (a i)) (hn : ∀ i, Summable fun x => ‖f i x‖) :
+    HasSum (fun n : Fin d → α => ∏ i, f i (n i)) (∏ i, a i) := by
+  induction d with
+  | zero =>
+    simp only [Finset.univ_eq_empty, Finset.prod_empty]
+    exact hasSum_unique _
+  | succ d ih =>
+    have h : HasSum (fun n : Fin d → α => ∏ i : Fin d, f i.succ (n i)) (∏ i : Fin d, a i.succ) :=
+      ih (fun i => hf i.succ) fun i => hn i.succ
+    have hp : Summable fun n : Fin d → α => ∏ i : Fin d, ‖f i.succ (n i)‖ :=
+      (hasSum_pi_prod (κ := Fin d) (f := fun i x => ‖f i.succ x‖) (fun i => hn i.succ)
+        fun _ _ => norm_nonneg _).summable
+    have hs : Summable fun n : Fin d → α => ‖∏ i : Fin d, f i.succ (n i)‖ :=
+      hp.congr fun n => (norm_prod _ _).symm
+    have hmul := (hf 0).mul h (summable_mul_of_summable_norm (hn 0) hs)
+    rw [Fin.prod_univ_succ, ← (Fin.consEquiv fun _ : Fin (d + 1) => α).hasSum_iff]
+    refine hmul.congr_fun fun x => ?_
+    simp [Fin.consEquiv, Fin.prod_univ_succ]
+
+/-- **The sum of an oscillating Gaussian over `ℤ^d`** is a product. -/
+theorem hasSum_latticeGaussian_cos {d : ℕ} (ht : 0 < t) (y : Fin d → ℝ) :
+    HasSum (fun k : Fin d → ℤ => exp (-t * ∑ i, (k i : ℝ) ^ 2)
+      * cos (2 * π * ∑ i, k i * y i)) (∏ i, cosTheta t (y i)) := by
+  have h := hasSum_fin_prod_complex (fun i => hasSum_cexp ht (y i)) fun _ =>
+    (summable_latticeTheta ht).congr fun n => (norm_exp_mul_exp_I _ _).symm
+  have h' := Complex.hasSum_re h
+  rw [← Complex.ofReal_prod, Complex.ofReal_re] at h'
+  refine h'.congr_fun fun k => ?_
+  rw [← Complex.exp_sum, Finset.sum_add_distrib, ← Finset.sum_mul, ← Complex.ofReal_sum,
+    ← Complex.ofReal_sum, re_exp_mul_exp_I, Finset.mul_sum, Finset.mul_sum]
+
+/-- The oscillating sum without the term `k = 0` is bounded by the one without oscillation. -/
+theorem norm_prod_cosTheta_sub_one_le {d : ℕ} (ht : 0 < t) (y : Fin d → ℝ) :
+    ‖∏ i, cosTheta t (y i) - 1‖ ≤ latticeTheta t ^ d - 1 := by
+  have h1 := (hasSum_latticeGaussian_cos ht y).sub (hasSum_ite_eq (0 : Fin d → ℤ) (1 : ℝ))
+  have h2 := (hasSum_latticeGaussian d ht).sub (hasSum_ite_eq (0 : Fin d → ℤ) (1 : ℝ))
+  rw [← h1.tsum_eq]
+  refine tsum_of_norm_bounded h2 fun k => ?_
+  split_ifs with hk
+  · simp [hk]
+  · rw [sub_zero, sub_zero, norm_mul, norm_of_nonneg (exp_pos _).le]
+    exact mul_le_of_le_one_right (exp_pos _).le (abs_cos_le_one _)
+
+/-- **A narrowing Gaussian around a shifted lattice**: only the term `n = 0` survives. -/
+theorem tendsto_shifted_gaussian_sum {a y : ℝ} (ha : 0 < a) :
+    Tendsto (fun L : ℝ => ∑' n : ℤ, exp (-(a * L ^ 2) * ((n : ℝ) - y / L) ^ 2)) atTop
+      (𝓝 (exp (-a * y ^ 2))) := by
+  have h : Tendsto (fun L : ℝ => ∑' n : ℤ, exp (-(a * L ^ 2) * ((n : ℝ) - y / L) ^ 2)) atTop
+      (𝓝 (∑' n : ℤ, if n = 0 then exp (-a * y ^ 2) else 0)) := by
+    refine tendsto_tsum_of_dominated_convergence
+      (bound := fun n : ℤ => exp (-(a / 4) * (n : ℝ) ^ 2) + if n = 0 then 1 else 0)
+      ((summable_latticeTheta (by positivity)).add (hasSum_ite_eq 0 1).summable) (fun n => ?_) ?_
+    · split_ifs with hn
+      · refine tendsto_const_nhds.congr' ?_
+        filter_upwards [eventually_gt_atTop 0] with L hL
+        rw [hn, Int.cast_zero, zero_sub, neg_sq, div_pow]
+        congr 1
+        field_simp
+      · have hn1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
+        refine tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp ?_ |>.congr
+          fun L => (neg_mul _ _).symm)
+        have h1 : Tendsto (fun L : ℝ => a * (L * (n : ℝ) - y) ^ 2) atTop atTop := by
+          refine Tendsto.const_mul_atTop ha ?_
+          have h2 : Tendsto (fun L : ℝ => |L * (n : ℝ) - y|) atTop atTop := by
+            refine tendsto_atTop_mono' atTop ?_ (tendsto_atTop_add_const_right atTop (-|y|)
+              tendsto_id)
+            filter_upwards [eventually_ge_atTop 0] with L hL
+            have h3 := abs_sub_abs_le_abs_sub (L * (n : ℝ)) y
+            rw [abs_mul, abs_of_nonneg hL] at h3
+            have h4 := le_mul_of_one_le_right hL hn1
+            simp only [id_eq]
+            linarith
+          exact ((tendsto_pow_atTop two_ne_zero).comp h2).congr fun L => sq_abs _
+        refine h1.congr' ?_
+        filter_upwards [eventually_gt_atTop 0] with L hL
+        field_simp
+    · filter_upwards [eventually_ge_atTop (max 1 (2 * |y|))] with L hL n
+      have hL1 : 1 ≤ L := (le_max_left _ _).trans hL
+      have hL0 : 0 < L := one_pos.trans_le hL1
+      rw [norm_of_nonneg (exp_pos _).le]
+      split_ifs with hn
+      · refine le_add_of_nonneg_of_le (exp_pos _).le (exp_le_one_iff.mpr ?_)
+        exact mul_nonpos_of_nonpos_of_nonneg
+          (neg_nonpos.mpr (mul_nonneg ha.le (sq_nonneg _))) (sq_nonneg _)
+      · rw [add_zero]
+        refine exp_le_exp.mpr ?_
+        have hn1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
+        have h1 : |(n : ℝ)| / 2 ≤ L * |(n : ℝ) - y / L| := by
+          have e : L * |(n : ℝ) - y / L| = |L * (n : ℝ) - y| := by
+            rw [← abs_of_pos hL0, ← abs_mul, abs_of_pos hL0, mul_sub,
+              mul_div_cancel₀ _ hL0.ne']
+          have h3 := abs_sub_abs_le_abs_sub (L * (n : ℝ)) y
+          rw [abs_mul, abs_of_pos hL0] at h3
+          have h4 := mul_le_mul_of_nonneg_right hL1 (abs_nonneg (n : ℝ))
+          have h5 := mul_le_mul_of_nonneg_left hn1 hL0.le
+          have h6 : 2 * |y| ≤ L := (le_max_right _ _).trans hL
+          have h7 : |(n : ℝ)| * (2 * |y|) ≤ |(n : ℝ)| * L :=
+            mul_le_mul_of_nonneg_left h6 (abs_nonneg _)
+          have h8 := mul_le_mul_of_nonneg_right hn1 (abs_nonneg y)
+          rw [e]
+          nlinarith
+        have h2 := pow_le_pow_left₀ (div_nonneg (abs_nonneg _) zero_le_two) h1 2
+        rw [div_pow, mul_pow, sq_abs, sq_abs] at h2
+        have h3 := mul_le_mul_of_nonneg_left h2 ha.le
+        linear_combination h3
+  rwa [tsum_ite_eq] at h
 
 end PhysicsMath.Mathematics

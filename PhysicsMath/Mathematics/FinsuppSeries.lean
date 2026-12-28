@@ -44,7 +44,8 @@ theorem hasSum_finsupp_prod (h0 : ∀ k a, 0 ≤ f k a) (h1 : ∀ k, f k 0 = 1)
     (hf : ∀ k, Summable (f k)) (hs : Summable fun k => ∑' a, f k a - 1) :
     HasSum (fun n : κ →₀ α => n.prod f) (∏' k, ∑' a, f k a) := by
   classical
-  have hF : ∀ k, 1 ≤ ∑' a, f k a := fun k => (h1 k).symm.le.trans ((hf k).le_tsum 0 fun a _ => h0 k a)
+  have hF : ∀ k, 1 ≤ ∑' a, f k a := fun k =>
+    (h1 k).symm.le.trans ((hf k).le_tsum 0 fun a _ => h0 k a)
   have hm : Multipliable fun k => ∑' a, f k a := by
     refine (Real.multipliable_one_add_of_summable hs).congr fun k => ?_
     ring

@@ -38,7 +38,8 @@ The σ-algebra on the microstates is any one that contains every point; it is a 
 
 @[expose] public section
 
-open Real MeasureTheory Filter PhysicsMath.Mathematics PhysicsMath.StatisticalMechanics.GrandCanonical
+open Real MeasureTheory Filter PhysicsMath.Mathematics
+open PhysicsMath.StatisticalMechanics.GrandCanonical
 open scoped Topology
 
 namespace PhysicsMath.StatisticalMechanics.IdealGases
@@ -287,7 +288,8 @@ theorem isGibbsIntegrable_fock (hβ : 0 < β) (hμ : ∀ k, μ < ε k)
   have h := (hasSum_distribution_mul_sum_fock hβ hμ hs (c := fun k => ε k - μ)
     (fun k => (sub_pos.mpr (hμ k)).le) hocc).summable.mul_left
     (statePartitionFunction Measure.count (grandEnergy (fockEnergy ε) fockNumber μ) β)
-  have hZ : statePartitionFunction Measure.count (grandEnergy (fockEnergy ε) fockNumber μ) β ≠ 0 := by
+  have hZ :
+      statePartitionFunction Measure.count (grandEnergy (fockEnergy ε) fockNumber μ) β ≠ 0 := by
     rw [statePartitionFunction, integral_count_eq_tsum]
     exact (hw.tsum_pos (fun _ => (exp_pos _).le) 0 (exp_pos _)).ne'
   refine h.congr fun n => ?_

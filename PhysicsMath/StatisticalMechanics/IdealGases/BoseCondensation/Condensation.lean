@@ -390,7 +390,8 @@ theorem tendsto_excitedMode (hd : d ≠ 0) (hM : 0 < M) (hh : 0 < h) (hβ : 0 < 
     have hx : 0 < β * (boxEnergy M h (Ls i) (0 : Fin d → ℤ) - μs i) :=
       mul_pos hβ (sub_pos.mpr (lt_boxEnergy hM.le hi.1 0))
     refine one_div_le_one_div_of_le (sub_pos.mpr (one_lt_exp_iff.mpr hx))
-      (sub_le_sub_right (exp_le_exp.mpr (mul_le_mul_of_nonneg_left (sub_le_sub_right ?_ _) hβ.le)) 1)
+      (sub_le_sub_right (exp_le_exp.mpr
+        (mul_le_mul_of_nonneg_left (sub_le_sub_right ?_ _) hβ.le)) 1)
     rw [boxEnergy_zero]
     exact boxEnergy_nonneg hM.le k
 
