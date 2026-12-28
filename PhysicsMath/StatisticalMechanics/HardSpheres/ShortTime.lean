@@ -307,11 +307,11 @@ theorem exists_motion_of_goodSteps (hε : 0 < ε) (hR : 0 ≤ R) (hδ : 0 < δ)
     refine ⟨fun t i => (z i).1 + t • (z i).2, fun _ i => (z i).2, ?_, fun i => by simp,
       fun i => by simp, hz, ?_, ?_⟩
     · rw [h00]
-      refine ⟨(by fun_prop : Continuous fun t : ℝ => fun i => (z i).1 + t • (z i).2).continuousOn,
-        fun t ht i j hij => ?_, fun t ht => absurd ht (by simp), fun t ht => absurd ht (by simp),
+      refine ⟨fun t ht i j hij => ?_, fun t ht => absurd ht (by simp),
         fun t ht => absurd ht (by simp), fun t ht => absurd ht (by simp),
         fun t ht => absurd ht (by simp), fun t ht => absurd ht (by simp),
-        fun t ht => absurd ht (by simp), fun t ht => absurd ht (by simp)⟩
+        fun t ht => absurd ht (by simp), fun t ht => absurd ht (by simp),
+        fun t ht => absurd ht (by simp)⟩
       obtain rfl : t = 0 := le_antisymm ht.2 ht.1
       simpa using (hz i j hij).le
     · rw [h00]
@@ -333,7 +333,7 @@ theorem exists_motion_of_goodSteps (hε : 0 < ε) (hR : 0 ≤ R) (hδ : 0 < δ)
     have hsucc : ((n + 1 : ℕ) : ℝ) * δ = n * δ + δ := by push_cast; ring
     have hg := hm.glue hm' (funext fun i => by
         rw [hw0]; exact (congrArg Prod.fst (hend i)).symm) (funext fun i => by
-        rw [hw0]; exact (congrArg Prod.snd (hend i)).symm) hnδ hδ.le
+        rw [hw0]; exact (congrArg Prod.snd (hend i)).symm)
     rw [← hsucc] at hg
     have hiter : (stepFlow ε R δ)^[n + 1] z = stepFlow ε R δ w := by
       rw [Function.iterate_succ_apply', hw]

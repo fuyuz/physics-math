@@ -163,7 +163,7 @@ theorem isBilliardMotion_inter_iff {C : Set Space3} {x v : ℝ → Space3} (hε 
   have hIoc : ∀ τ ∈ Ioc 0 t, τ ∈ Icc 0 t := fun τ hτ => Ioc_subset_Icc_self hτ
   constructor
   · intro h
-    refine ⟨h.continuousOn, fun τ hτ c hc => ?_, h.free_after, h.free_before,
+    refine ⟨fun τ hτ c hc => ?_, h.free_after, h.free_before,
       fun τ hτ u hu hfree => ?_, fun τ hτ u hu c hc hct hone => ?_, h.energy,
       fun τ hτ c hc hct => ?_⟩
     · by_cases hcB : c ∈ B
@@ -174,7 +174,7 @@ theorem isBilliardMotion_inter_iff {C : Set Space3} {x v : ℝ → Space3} (hε 
         fun c' hc' => hone c' hc'.1
     · exact h.leaves τ hτ c (hmem h τ (hIoc τ hτ) c hc hct) hct
   · intro h
-    refine ⟨h.continuousOn, fun τ hτ c hc => h.outside τ hτ c hc.1, h.free_after, h.free_before,
+    refine ⟨fun τ hτ c hc => h.outside τ hτ c hc.1, h.free_after, h.free_before,
       fun τ hτ u hu hfree => ?_, fun τ hτ u hu c hc hct hone => ?_, h.energy,
       fun τ hτ c hc hct => h.leaves τ hτ c hc.1 hct⟩
     · refine h.velocity_of_no_contact τ hτ u hu fun c hc hct => ?_

@@ -230,10 +230,9 @@ theorem isHardSphereMotion_matchedFlow {T : ℝ} (hε : 0 < ε) (hG : IsMatching
       · intro h'
         rw [h', hG.irrefl] at h
         exact Bool.false_ne_true h
-  refine ⟨?_, fun t ht i j hij => ?_, fun t _ => ?_, fun t _ => ⟨_, hin t⟩,
+  refine ⟨fun t ht i j hij => ?_, fun t _ => ?_, fun t _ => ⟨_, hin t⟩,
     fun t ht w hw i hi => ?_, fun t ht w hw i j hc => ?_, fun t _ w hw i j hc => ?_,
     fun t _ w hw => ?_, fun t _ w hw => ?_, fun t ht i j hc => ?_⟩
-  · exact (continuous_pi fun i => continuous_matchedFlow_fst ε G z i).continuousOn
   · by_cases h : G i j = true
     · rw [(hsub t i j h).1, radiusSq_eq_dotProduct_self]
       exact billiard_dotProduct_self_ge hε (hA i j h) ht.1

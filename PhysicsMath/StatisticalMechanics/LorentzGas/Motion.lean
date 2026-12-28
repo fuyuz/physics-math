@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.PiecewiseAffinePath
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Postulates
 
 /-!
@@ -9,6 +10,7 @@ public import PhysicsMath.StatisticalMechanics.LorentzGas.Postulates
 Those of `Postulates.lean`: a particle among fixed hard spheres (`IsBilliardMotion`).
 
 ## Main results
+- `IsBilliardMotion.continuousOn`: the particle does not jump
 - `IsBilliardMotion.reflection`: the law of reflection `v' = v - 2 (v·n) n`
 - `IsBilliardMotion.radiusSq_velocity`: the speed is conserved
 - `IsBilliardMotion.reverse`: **the motion is reversible**
@@ -27,6 +29,13 @@ open scoped Topology
 namespace PhysicsMath.StatisticalMechanics.LorentzGas
 
 variable {ε T : ℝ} {C : Set Space3} {x v : ℝ → Space3} {t : ℝ} {w w' : Space3}
+
+/-- **The particle does not jump**: it moves on straight lines before and after every time. -/
+theorem IsBilliardMotion.continuousOn (h : IsBilliardMotion ε C T x v) :
+    ContinuousOn x (Icc 0 T) :=
+  continuousOn_of_affine_sides
+    (fun t ht => ⟨v t, (h.free_after t ht).mono fun _ hs => hs.2⟩) fun t ht =>
+      (h.free_before t ht).imp fun _ hw => hw.mono fun _ hs => hs.2
 
 theorem IsIncomingVelocity.unique (h : IsIncomingVelocity x v t w)
     (h' : IsIncomingVelocity x v t w') : w = w' := by
@@ -137,7 +146,7 @@ theorem IsBilliardMotion.shift (h : IsBilliardMotion ε C T x v) {s : ℝ} (hs :
     ring
   have hIoc : ∀ t ∈ Ioc 0 (T - s), s + t ∈ Ioc 0 T := fun t ht =>
     ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  refine ⟨h.continuousOn.comp (by fun_prop) hmaps, fun t ht => h.outside _ (hmaps ht),
+  refine ⟨fun t ht => h.outside _ (hmaps ht),
     fun t ht => ?_, fun t ht => ?_, fun t ht w hw => h.velocity_of_no_contact _ (hIoc t ht) w
       (hin t w hw), fun t ht w hw => h.momentum_transfer _ (hIoc t ht) w (hin t w hw),
     fun t ht w hw => h.energy _ (hIoc t ht) w (hin t w hw), fun t ht => h.leaves _ (hIoc t ht)⟩
@@ -274,7 +283,7 @@ theorem IsBilliardMotion.reverse (h : IsBilliardMotion ε C T x v)
     rcases (show 0 ≤ T - t by linarith [ht.2]).eq_or_lt with h | h
     · exact Or.inl h.symm
     · exact Or.inr ⟨h, by linarith [ht.1]⟩
-  refine ⟨h.continuousOn.comp (by fun_prop) hmaps, fun t ht => h.outside _ (hmaps ht),
+  refine ⟨fun t ht => h.outside _ (hmaps ht),
     fun t ht => ?_, fun t ht => ⟨_, hin t ht⟩, fun t ht w hw hfree => ?_,
     fun t ht w hw c hc hct hone => ?_, fun t ht w hw => ?_, fun t ht c hc hct => ?_⟩
   · have ht' : T - t ∈ Ioc 0 T := ⟨by linarith [ht.2], by linarith [ht.1]⟩

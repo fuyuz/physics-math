@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.LinearAlgebra.CrossProduct
+public import PhysicsMath.Mathematics.PiecewiseAffinePath
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Postulates
 public import PhysicsMath.StatisticalMechanics.KineticTheory.Collision
 
@@ -15,6 +16,7 @@ Those of `Postulates.lean` (`IsHardSphereMotion`).
 - `HasBinaryContacts`: every sphere touches at most one other sphere
 
 ## Main results
+- `IsHardSphereMotion.continuousOn`: the spheres do not jump
 - `IsHardSphereMotion.collision`: **the law of the collision** `(v_i', v_j') = collide n v_i v_j`
   with `n = (x_i - x_j)/ε`
 - `IsHardSphereMotion.sum_velocity`, `IsHardSphereMotion.sum_radiusSq_velocity`: conservation of
@@ -40,6 +42,13 @@ namespace PhysicsMath.StatisticalMechanics.HardSpheres
 
 variable {N : ℕ} {ε T t : ℝ} {x v x' v' : ℝ → Fin N → Space3} {w w' y : Fin N → Space3}
   {i j k : Fin N}
+
+/-- **The spheres do not jump**: they move on straight lines before and after every time. -/
+theorem IsHardSphereMotion.continuousOn (h : IsHardSphereMotion ε T x v) :
+    ContinuousOn x (Icc 0 T) :=
+  continuousOn_of_affine_sides
+    (fun t ht => ⟨v t, (h.free_after t ht).mono fun _ hs => hs.2⟩) fun t ht =>
+      (h.free_before t ht).imp fun _ hw => hw.mono fun _ hs => hs.2
 
 /-- Every sphere touches at most one other sphere. -/
 def HasBinaryContacts (ε : ℝ) (y : Fin N → Space3) : Prop :=
@@ -381,11 +390,10 @@ theorem IsHardSphereMotion.comp_perm (h : IsHardSphereMotion ε T x v) (σ : Equ
   have hsum : ∀ f : Fin N → Space3, ∑ i, f (σ i) = ∑ i, f i := fun f => Equiv.sum_comp σ f
   have hsum' : ∀ f : Fin N → ℝ, ∑ i, f (σ i) = ∑ i, f i := fun f => Equiv.sum_comp σ f
   have hw' : ∀ (w : Fin N → Space3) i, (w ∘ σ.symm) (σ i) = w i := fun w i => by simp
-  refine ⟨?_, fun t ht i j hij => h.outside t ht _ _ (σ.injective.ne hij), fun t ht => ?_,
+  refine ⟨fun t ht i j hij => h.outside t ht _ _ (σ.injective.ne hij), fun t ht => ?_,
     fun t ht => ?_, fun t ht w hw i hi => ?_, fun t ht w hw i j hb => ?_,
     fun t ht w hw i j hb => ?_, fun t ht w hw => ?_, fun t ht w hw => ?_,
     fun t ht i j hb => h.leaves t ht _ _ ((hc _ i j).1 hb)⟩
-  · exact (continuous_pi fun i => continuous_apply (σ i)).comp_continuousOn h.continuousOn
   · exact (h.free_after t ht).mono fun s hs =>
       ⟨congrArg (fun f => f ∘ σ) hs.1, congrArg (fun f => f ∘ σ) hs.2⟩
   · obtain ⟨w, hw⟩ := h.free_before t ht
@@ -440,7 +448,7 @@ theorem IsHardSphereMotion.shift (h : IsHardSphereMotion ε T x v) {s S : ℝ} (
     ring
   have hIoc : ∀ t ∈ Ioc 0 S, s + t ∈ Ioc 0 T := fun t ht =>
     ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  refine ⟨h.continuousOn.comp (by fun_prop) hmaps, fun t ht => h.outside _ (hmaps ht),
+  refine ⟨fun t ht => h.outside _ (hmaps ht),
     fun t ht => ?_, fun t ht => ?_,
     fun t ht w hw => h.velocity_of_no_contact _ (hIoc t ht) w (hin t w hw),
     fun t ht w hw => h.momentum_transfer _ (hIoc t ht) w (hin t w hw),
@@ -459,7 +467,7 @@ theorem IsHardSphereMotion.shift (h : IsHardSphereMotion ε T x v) {s S : ℝ} (
 /-- **Two motions that follow one another** make one motion. -/
 theorem IsHardSphereMotion.glue {a b : ℝ} {x₁ v₁ x₂ v₂ : ℝ → Fin N → Space3}
     (h₁ : IsHardSphereMotion ε a x₁ v₁) (h₂ : IsHardSphereMotion ε b x₂ v₂)
-    (hx : x₂ 0 = x₁ a) (hv : v₂ 0 = v₁ a) (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    (hx : x₂ 0 = x₁ a) (hv : v₂ 0 = v₁ a) :
     IsHardSphereMotion ε (a + b) (fun t => if t ≤ a then x₁ t else x₂ (t - a))
       (fun t => if t ≤ a then v₁ t else v₂ (t - a)) := by
   set x : ℝ → Fin N → Space3 := fun t => if t ≤ a then x₁ t else x₂ (t - a) with hxdef
@@ -526,7 +534,7 @@ theorem IsHardSphereMotion.glue {a b : ℝ} {x₁ v₁ x₂ v₂ : ℝ → Fin N
     · have hta' := not_le.1 hta
       rw [hxr t hta'.le, hvr t hta'.le]
       exact hP₂ _ (hIocr t ht hta') w (hinr t hta' w hw)
-  refine ⟨?_, fun t ht i j hij => ?_, fun t ht => ?_, fun t ht => ?_,
+  refine ⟨fun t ht i j hij => ?_, fun t ht => ?_, fun t ht => ?_,
     hat (fun y u w => ∀ i, (∀ j, ¬InContact ε y i j) → u i = w i)
       h₁.velocity_of_no_contact h₂.velocity_of_no_contact,
     hat (fun y u w => ∀ i j, IsBinaryContact ε y i j →
@@ -538,14 +546,6 @@ theorem IsHardSphereMotion.glue {a b : ℝ} {x₁ v₁ x₂ v₂ : ℝ → Fin N
     hat (fun _ u w => ∑ i, u i = ∑ i, w i) h₁.momentum h₂.momentum,
     hat (fun _ u w => ∑ i, radiusSq (u i) = ∑ i, radiusSq (w i)) h₁.energy h₂.energy,
     fun t ht i j hc => ?_⟩
-  · have hu : Icc 0 (a + b) = Icc 0 a ∪ Icc a (a + b) :=
-      (Icc_union_Icc_eq_Icc ha (le_add_of_nonneg_right hb)).symm
-    rw [hu]
-    refine ContinuousOn.union_of_isClosed ?_ ?_ isClosed_Icc isClosed_Icc
-    · exact h₁.continuousOn.congr fun t ht => hxl t ht.2
-    · refine (h₂.continuousOn.comp (by fun_prop : Continuous fun t : ℝ => t - a).continuousOn
-        fun t ht => ?_).congr fun t ht => hxr t ht.1
-      exact ⟨sub_nonneg.2 ht.1, by linarith [ht.2]⟩
   · by_cases hta : t ≤ a
     · rw [hxl t hta]
       exact h₁.outside t ⟨ht.1, hta⟩ i j hij
@@ -681,7 +681,7 @@ theorem IsHardSphereMotion.reverse (h : IsHardSphereMotion ε T x v) {S : ℝ} (
     · exact Or.inr ⟨h, by linarith [ht.1]⟩
   have hneg : ∀ u : Space3, radiusSq (-u) = radiusSq u := fun u => by
     simp only [radiusSq_eq_dotProduct_self, neg_dotProduct_neg]
-  refine ⟨h.continuousOn.comp (by fun_prop) hmaps, fun t ht => h.outside _ (hmaps ht),
+  refine ⟨fun t ht => h.outside _ (hmaps ht),
     fun t ht => ?_, fun t ht => ⟨_, hin t ht⟩, fun t ht w hw i hfree => ?_,
     fun t ht w hw i j hc => ?_, fun t ht w hw i j hc => ?_, fun t ht w hw => ?_,
     fun t ht w hw => ?_, fun t ht i j hc => ?_⟩

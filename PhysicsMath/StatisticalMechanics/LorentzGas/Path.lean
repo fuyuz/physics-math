@@ -99,11 +99,9 @@ theorem IsClearPath.isBilliardMotion (hε : 0 < ε) (hT : 0 ≤ T)
       rw [add_assoc, ← add_smul, add_sub_cancel]
     have hstrict : ∀ t ∈ Ioc 0 T, ∀ c ∈ C, radiusSq (y + t • w - c) ≠ ε ^ 2 :=
       fun t ht c hc => (h t ht c hc).ne'
-    refine ⟨?_, fun t ht c hc => ?_, fun t _ => ?_, fun t _ => ⟨w, hline t⟩,
+    refine ⟨fun t ht c hc => ?_, fun t _ => ?_, fun t _ => ⟨w, hline t⟩,
       fun t _ w' hw' _ => ?_, fun t ht w' _ c hc hct => ?_, fun t _ w' hw' => ?_,
       fun t ht c hc hct => ?_⟩
-    · simp only [pathState]
-      fun_prop
     · rcases ht.1.eq_or_lt with h0 | h0
       · simpa [pathState, ← h0] using hy c hc
       · exact (h t ⟨h0, ht.2⟩ c hc).le
@@ -189,19 +187,9 @@ theorem IsClearPath.isBilliardMotion (hε : 0 < ε) (hT : 0 ≤ T)
       by_contra hne
       rw [hXs] at h
       exact (hat c hc hne).ne' h
-    refine ⟨?_, fun t ht c hc => ?_, fun t ht => ?_, fun t ht => ?_,
+    refine ⟨fun t ht c hc => ?_, fun t ht => ?_, fun t ht => ?_,
       fun t ht u hu hfree => ?_, fun t ht u hu c hc hct hone => ?_, fun t ht u hu => ?_,
       fun t ht c hc hct => ?_⟩
-    · have h1 : ContinuousOn X (Icc 0 s) :=
-        ContinuousOn.congr (by fun_prop : Continuous fun t : ℝ => y + t • w).continuousOn
-          fun t ht => hXle t ht.2
-      have h2 : ContinuousOn X (Icc s T) := by
-        refine ContinuousOn.congr (hrec.continuousOn.comp
-          (by fun_prop : Continuous fun t : ℝ => t - s).continuousOn
-          fun t (ht : t ∈ Icc s T) => ⟨by linarith [ht.1], by linarith [ht.2]⟩)
-          fun t ht => (hge t ht.1).1
-      have := h1.union_of_isClosed h2 isClosed_Icc isClosed_Icc
-      rwa [Icc_union_Icc_eq_Icc hs.le hsT.le] at this
     · rcases lt_or_ge t s with hts | hts
       · rw [(hlt t hts).1]
         rcases ht.1.eq_or_lt with h0' | h0'

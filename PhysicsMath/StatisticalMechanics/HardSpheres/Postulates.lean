@@ -11,7 +11,7 @@ public import PhysicsMath.Mathematics.SphereThree
 `N` equal spheres of diameter `ε` and mass `1` move in the whole three-dimensional space
 (`IsHardSphereMotion`). The position `x t i` is the centre of the sphere `i`.
 
-- The centres move continuously and two spheres never overlap: `|x_i - x_j| ≥ ε`.
+- Two spheres never overlap: `|x_i - x_j| ≥ ε`.
 - The velocities are constant between contacts: before and after every time all spheres move on
   straight lines for a while. A sphere without contact keeps its velocity. This **excludes motions
   whose collisions accumulate** at some time; that almost every initial state has a motion without
@@ -26,9 +26,10 @@ public import PhysicsMath.Mathematics.SphereThree
   same time. As long as all contacts are contacts of two, the conservation of the totals follows
   from the other postulates; it is assumed for the contacts of three or more.
 
-The law of the collision `v_i' = v_i - ((v_i - v_j)·n) n` is a theorem
-(`IsHardSphereMotion.collision`), and so is the fact that almost every initial state has a unique
-motion (`Alexander.lean`).
+That the centres move continuously is a theorem (`IsHardSphereMotion.continuousOn`), because they
+move on straight lines before and after every time. The law of the collision
+`v_i' = v_i - ((v_i - v_j)·n) n` is a theorem (`IsHardSphereMotion.collision`), and so is the fact
+that almost every initial state has a unique motion (`Alexander.lean`).
 
 ## Not covered
 - Unequal masses or diameters.
@@ -75,8 +76,6 @@ def IsIncomingVelocity (x v : ℝ → Fin N → Space3) (t : ℝ) (w : Fin N →
 /-- **The motion of `N` hard spheres** of diameter `ε` and mass `1` during the times
 `0 ≤ t ≤ T`. The velocities `v t` at a collision are those after it. -/
 structure IsHardSphereMotion (ε T : ℝ) (x v : ℝ → Fin N → Space3) : Prop where
-  /-- The spheres do not jump. -/
-  continuousOn : ContinuousOn x (Icc 0 T)
   /-- The spheres do not overlap. -/
   outside : ∀ t ∈ Icc 0 T, ∀ i j, i ≠ j → ε ^ 2 ≤ radiusSq (x t i - x t j)
   /-- After every time all spheres move freely for a while. -/

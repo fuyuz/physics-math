@@ -11,7 +11,7 @@ public import PhysicsMath.Mathematics.SphereThree
 A point particle moves in three-dimensional space among **fixed hard spheres** of radius `ε`,
 whose centres form the set `C` (`IsBilliardMotion`). The spheres may overlap.
 
-- The trajectory is continuous and the particle never enters the open ball around a centre.
+- The particle never enters the open ball around a centre.
 - The velocity is constant between collisions: before and after every time the particle moves on
   a straight line for a while. At a time without contact the velocity does not change.
 - At a collision with one sphere the momentum transfer is along the normal of the sphere (the
@@ -21,7 +21,9 @@ whose centres form the set `C` (`IsBilliardMotion`). The spheres may overlap.
   outward motion are required. Such a motion need not be unique. In the limit that is studied here
   these events have probability tending to zero.
 
-The law of reflection `v' = v - 2 (v·n) n` is a theorem (`IsBilliardMotion.reflection`).
+That the trajectory is continuous is a theorem (`IsBilliardMotion.continuousOn`), because the
+particle moves on straight lines before and after every time. The law of reflection
+`v' = v - 2 (v·n) n` is a theorem too (`IsBilliardMotion.reflection`).
 
 The positions of the centres are not a postulate: they are the input that describes the system.
 No assumption of molecular chaos is made anywhere.
@@ -61,8 +63,6 @@ def IsIncomingVelocity (x v : ℝ → Space3) (t : ℝ) (w : Space3) : Prop :=
 /-- **The motion of a point particle among fixed hard spheres** of radius `ε` with the centres
 `C`, during the times `0 ≤ t ≤ T`. The velocity `v t` at a collision is the velocity after it. -/
 structure IsBilliardMotion (ε : ℝ) (C : Set Space3) (T : ℝ) (x v : ℝ → Space3) : Prop where
-  /-- The particle does not jump. -/
-  continuousOn : ContinuousOn x (Icc 0 T)
   /-- The particle stays outside the open balls. -/
   outside : ∀ t ∈ Icc 0 T, ∀ c ∈ C, ε ^ 2 ≤ radiusSq (x t - c)
   /-- After every time the particle moves freely for a while. -/

@@ -65,7 +65,7 @@ theorem IsHardSphereMotion.congr (h : IsHardSphereMotion ε T x v) (hx : EqOn x'
     exact hs.1
   have hx1 : ∀ t ∈ Ioc 0 T, x' t = x t := fun t ht => hx (Ioc_subset_Icc_self ht)
   have hv1 : ∀ t ∈ Ioc 0 T, v' t = v t := fun t ht => hv (Ioc_subset_Icc_self ht)
-  refine ⟨h.continuousOn.congr hx, fun t ht i j hij => ?_, fun t ht => ?_, fun t ht => ?_,
+  refine ⟨fun t ht i j hij => ?_, fun t ht => ?_, fun t ht => ?_,
     fun t ht w hw i hi => ?_, fun t ht w hw i j hc => ?_, fun t ht w hw i j hc => ?_,
     fun t ht w hw => ?_, fun t ht w hw => ?_, fun t ht i j hc => ?_⟩
   · rw [hx ht]
@@ -452,7 +452,7 @@ theorem isEternalMotion_join {x₁ v₁ x₂ v₂ : ℝ → Fin N → Space3} (h
   have hr := (h₂ p).reverse (S := p) le_rfl (Or.inr hno)
   have hg := hr.glue (h₁ q) (funext fun i => by
       simp only [sub_self, hx2, hx1]) (funext fun i => by
-      simp only [sub_self, incomingVelocity_zero, Pi.neg_apply, hv2, neg_neg, hv1]) hp0 hq0
+      simp only [sub_self, incomingVelocity_zero, Pi.neg_apply, hv2, neg_neg, hv1])
   have hwin : IsHardSphereMotion ε (p + q) (fun t => x (-p + t)) (fun t => v (-p + t)) := by
     refine hg.congr (fun t _ => ?_) (fun t _ => ?_)
     all_goals
