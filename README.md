@@ -91,6 +91,8 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Maximum entropy for gauge fields on a lattice with Wilson's action (an input that describes the system) | A local symmetry is not broken spontaneously (Elitzur's theorem); the area law of Wilson loops at strong coupling for `SU(n)` and `U(1)`, the sign of confinement; the exact Wilson loop in two dimensions |
 | Maximum entropy for electrons with the pairing Hamiltonian of Bardeen, Cooper and Schrieffer (an input that describes the system) | The mean-field free energy as an upper bound of the exact one; for the mean-field theory the quasiparticles and the energy gap, the gap equation, the critical temperature, the ratio `2Δ₀/T_c → 2π/e^γ` at weak coupling, and the coefficients of Ginzburg and Landau for a homogeneous superconductor |
 | The canonical commutation relations and Bogoliubov's Hamiltonian for a pair of modes of a Bose gas (an input that describes the system); conservation of energy and momentum | Bogoliubov's transformation and the spectrum of the excitations; Landau's criterion: a body slower than sound moves through the gas without friction |
+| The Schrödinger equation of `N` bosons on finitely many sites with a weak pair interaction of strength `1/(N-1)` (an input that describes the system) | The nonlinear equation of Hartree (discrete Gross–Pitaevskii equation) for `N → ∞`: the fraction of particles outside the condensate is of order `1/N` at every fixed time; two wells: oscillations and self-trapping |
+| The equation of Gross and Pitaevskii in the continuum (an input that describes the system) | The condensate as an ideal fluid without vorticity and with a quantum potential (Madelung), quantized circulation, dark and bright solitons, Bogoliubov's spectrum from the classical field, the instability for an attraction |
 
 1. **Postulates live in `Postulates.lean`.** Each theory states its physical assumptions there, and no other file adds new ones.
 2. **Derive, then demote.** Once an assumption follows from a more basic theory, prove it as a theorem that connects the two.
@@ -134,6 +136,7 @@ PhysicsMath/
 │   │   └── HeavyTop/                precession, the sleeping top, Kovalevskaya's integral
 │   └── Scattering/                  hyperbolic motions, Rutherford's formula, two bodies
 ├── CondensedMatter/
+│   ├── BoseCondensate/              mean-field limit of N bosons, self-trapping, Gross–Pitaevskii equation, solitons
 │   ├── AndersonLocalization/        random potentials, decay of the Green function, absence of diffusion
 │   ├── ChernInsulators/             Chern numbers, the quantized Hall conductance, Qi–Wu–Zhang model
 │   ├── Electrons/                   Bloch's theorem, bands, graphene, the electron gas at low temperature

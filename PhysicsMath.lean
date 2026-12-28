@@ -94,6 +94,17 @@ public import PhysicsMath.CondensedMatter.AndersonLocalization.Dynamics
 public import PhysicsMath.CondensedMatter.AndersonLocalization.Eigenfunctions
 public import PhysicsMath.CondensedMatter.AndersonLocalization.FractionalMoments
 public import PhysicsMath.CondensedMatter.AndersonLocalization.SpectralAveraging
+public import PhysicsMath.CondensedMatter.BoseCondensate.GrossPitaevskii.Basic
+public import PhysicsMath.CondensedMatter.BoseCondensate.GrossPitaevskii.Madelung
+public import PhysicsMath.CondensedMatter.BoseCondensate.GrossPitaevskii.Oscillations
+public import PhysicsMath.CondensedMatter.BoseCondensate.GrossPitaevskii.Solitons
+public import PhysicsMath.CondensedMatter.BoseCondensate.GrossPitaevskii.Vortices
+public import PhysicsMath.CondensedMatter.BoseCondensate.MeanField.Basic
+public import PhysicsMath.CondensedMatter.BoseCondensate.MeanField.Conservation
+public import PhysicsMath.CondensedMatter.BoseCondensate.MeanField.Depletion
+public import PhysicsMath.CondensedMatter.BoseCondensate.MeanField.Existence
+public import PhysicsMath.CondensedMatter.BoseCondensate.MeanField.Observables
+public import PhysicsMath.CondensedMatter.BoseCondensate.TwoSites.SelfTrapping
 public import PhysicsMath.CondensedMatter.ChernInsulators.Basic
 public import PhysicsMath.CondensedMatter.ChernInsulators.Examples.QiWuZhang
 public import PhysicsMath.CondensedMatter.ChernInsulators.Examples.QiWuZhang.Basic
@@ -358,9 +369,11 @@ public import PhysicsMath.Mathematics.CliffordPairs
 public import PhysicsMath.Mathematics.ColourDecompositions
 public import PhysicsMath.Mathematics.CommutatorEquality
 public import PhysicsMath.Mathematics.CommutatorEquation
+public import PhysicsMath.Mathematics.CommutingProjections
 public import PhysicsMath.Mathematics.CompactGroupHaar
 public import PhysicsMath.Mathematics.CompactMatrixGroups
 public import PhysicsMath.Mathematics.ComplexFields
+public import PhysicsMath.Mathematics.ComplexPartialDeriv
 public import PhysicsMath.Mathematics.ConjugationFlow
 public import PhysicsMath.Mathematics.ConstantOfDerivZero
 public import PhysicsMath.Mathematics.CooperativeSource
@@ -469,6 +482,7 @@ public import PhysicsMath.Mathematics.OscillatorHeat
 public import PhysicsMath.Mathematics.OscillatorTrial
 public import PhysicsMath.Mathematics.OscillatorVolterra
 public import PhysicsMath.Mathematics.OtherPair
+public import PhysicsMath.Mathematics.PairSums
 public import PhysicsMath.Mathematics.ParametricPartialDeriv
 public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.Mathematics.PauliExchange
@@ -523,6 +537,7 @@ public import PhysicsMath.Mathematics.RadialDerivative
 public import PhysicsMath.Mathematics.RadialFunctions
 public import PhysicsMath.Mathematics.RadialLaplacian
 public import PhysicsMath.Mathematics.RadialLaplacianPointwise
+public import PhysicsMath.Mathematics.RadialRetraction
 public import PhysicsMath.Mathematics.Radius
 public import PhysicsMath.Mathematics.RadiusBounds
 public import PhysicsMath.Mathematics.RandomCurrents
@@ -583,6 +598,7 @@ public import PhysicsMath.Mathematics.TakagiFactorization
 public import PhysicsMath.Mathematics.TanhIntegral
 public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.Mathematics.TensorMatrix
+public import PhysicsMath.Mathematics.TensorPowerOperators
 public import PhysicsMath.Mathematics.TimeSpaceSplit
 public import PhysicsMath.Mathematics.TorusWeights
 public import PhysicsMath.Mathematics.TracePower

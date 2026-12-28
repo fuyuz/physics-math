@@ -100,6 +100,17 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | L. Landau, *Theory of the superfluidity of helium II*, [Phys. Rev. 60, 356 (1941)](https://doi.org/10.1103/PhysRev.60.356) | The criterion for superfluidity | bibliographic data only |
 | E. M. Lifshitz, L. P. Pitaevskii, *Statistical Physics*, Part 2 (1980) | §25, the almost ideal Bose gas | bibliographic data only |
 | E. H. Lieb, R. Seiringer, J. P. Solovej, J. Yngvason, *The Mathematics of the Bose Gas and its Condensation*, [Birkhäuser (2005)](https://doi.org/10.1007/b137508) | Overview; interacting gases, a later goal | bibliographic data only |
+| P. Pickl, *A simple derivation of mean field limits for quantum systems*, [Lett. Math. Phys. 97, 151 (2011)](https://doi.org/10.1007/s11005-011-0470-4) | The method of the proof of the mean-field limit: `CondensedMatter/BoseCondensate/MeanField/` | bibliographic data only |
+| A. Knowles, P. Pickl, *Mean-field dynamics: singular potentials and rate of convergence*, [Commun. Math. Phys. 298, 101 (2010)](https://doi.org/10.1007/s00220-010-1010-2) | The same with rates | bibliographic data only |
+| K. Hepp, *The classical limit for quantum mechanical correlation functions*, [Commun. Math. Phys. 35, 265 (1974)](https://doi.org/10.1007/BF01646348) | Earlier derivation of the mean-field limit | bibliographic data only |
+| H. Spohn, *Kinetic equations from Hamiltonian dynamics: Markovian limits*, [Rev. Mod. Phys. 52, 569 (1980)](https://doi.org/10.1103/RevModPhys.52.569) | Overview; the mean-field limit of quantum particles | bibliographic data only |
+| L. Erdős, B. Schlein, H.-T. Yau, *Derivation of the Gross–Pitaevskii equation for the dynamics of Bose–Einstein condensate*, [Ann. Math. 172, 291 (2010)](https://doi.org/10.4007/annals.2010.172.291) | The limit in the continuum, which is not covered | bibliographic data only |
+| E. P. Gross, *Structure of a quantized vortex in boson systems*, [Nuovo Cimento 20, 454 (1961)](https://doi.org/10.1007/BF02731494) | The equation: `CondensedMatter/BoseCondensate/GrossPitaevskii/` | bibliographic data only |
+| E. Madelung, *Quantentheorie in hydrodynamischer Form*, [Z. Phys. 40, 322 (1927)](https://doi.org/10.1007/BF01400372) | The wave function as a fluid | bibliographic data only |
+| L. Onsager, *Statistical hydrodynamics*, [Nuovo Cimento 6 (Suppl. 2), 279 (1949)](https://doi.org/10.1007/BF02780991) | Quantized circulation | bibliographic data only |
+| T. Tsuzuki, *Nonlinear waves in the Pitaevskii–Gross equation*, [J. Low Temp. Phys. 4, 441 (1971)](https://doi.org/10.1007/BF00628744) | Solitons | bibliographic data only |
+| A. Smerzi, S. Fantoni, S. Giovanazzi, S. R. Shenoy, *Quantum coherent atomic tunneling between two trapped Bose–Einstein condensates*, [Phys. Rev. Lett. 79, 4950 (1997)](https://doi.org/10.1103/PhysRevLett.79.4950) | Self-trapping: `CondensedMatter/BoseCondensate/TwoSites/` | bibliographic data only |
+| G. J. Milburn, J. Corney, E. M. Wright, D. F. Walls, *Quantum dynamics of an atomic Bose–Einstein condensate in a double-well potential*, [Phys. Rev. A 55, 4318 (1997)](https://doi.org/10.1103/PhysRevA.55.4318) | The same for the system of `N` bosons | bibliographic data only |
 
 ### Electrons in solids
 

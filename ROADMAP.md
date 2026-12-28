@@ -98,7 +98,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Reciprocal relations in a magnetic field (Casimir); a measure on the space of paths, small noise (Freidlin and Wentzell) | later | measures on path spaces |
 | Exact solution of the Ising model in two dimensions (Onsager): free energy, duality, divergence of the specific heat | done | |
 | Bose–Einstein condensation of the ideal gas in the limit of a large box, long-range order; Bogoliubov's spectrum, Landau's criterion for superfluidity | done | |
-| Interacting Bose gas: Bogoliubov's Hamiltonian from the gas, equation of Gross and Pitaevskii, vortices; condensation in traps | later | second quantization |
+| Interacting Bose gas: the equation of Hartree from the Schrödinger equation of `N` bosons on finitely many sites, self-trapping; equation of Gross and Pitaevskii: ideal fluid, quantized circulation, solitons, small oscillations | done | |
+| Interacting Bose gas: Bogoliubov's Hamiltonian from the gas, the equation of Gross and Pitaevskii from the gas in the continuum (scattering length), density in the core of a vortex, condensation in traps | later | second quantization |
 | Other lattice models | later | infinite-volume limits |
 
 ## Current research
