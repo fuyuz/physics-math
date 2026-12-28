@@ -140,7 +140,8 @@ theorem entropyProductionRate_nonneg (hr : IsRateMatrix r) (hrev : IsReversible 
 noncomputable def heatRate (E : ι → ℝ) (w r : ι → ι → ℝ) (p : ι → ℝ) : ℝ :=
   (∑ i, ∑ j, current r p i j * (E i - E j + w i j)) / 2
 
-private theorem sum_current_mul_sub (r : ι → ι → ℝ) (p f : ι → ℝ) :
+/-- The currents weighted with differences of a function measure how its mean changes. -/
+theorem sum_current_mul_sub (r : ι → ι → ℝ) (p f : ι → ℝ) :
     ∑ i, ∑ j, current r p i j * (f i - f j) = -2 * ∑ i, masterRHS r p i * f i := by
   have h1 : ∑ i, ∑ j, current r p i j * f j = ∑ i, masterRHS r p i * f i := by
     rw [Finset.sum_comm]
