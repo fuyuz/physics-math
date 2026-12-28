@@ -109,7 +109,8 @@ private theorem integral_speed_inside {a b s t₁ t₂ : ℝ} (hab : a < b) (ht 
       = max a (min b (s * t₂)) - max a (min b (s * t₁)) := by
   rcases eq_or_ne s 0 with rfl | hs
   · simp
-  refine MeasureTheory.integral_eq_of_hasDerivAt_off_countable_of_le (fun t => max a (min b (s * t))) _ ht
+  refine MeasureTheory.integral_eq_of_hasDerivAt_off_countable_of_le
+    (fun t => max a (min b (s * t))) _ ht
     (s := {a / s, b / s}) ((countable_singleton _).insert _) (by fun_prop) (fun t ht' => ?_)
     ((intervalIntegrable_inside s a b _ _).const_mul s)
   have hne : ∀ e : ℝ, t ≠ e / s → s * t ≠ e := fun e h h' =>
@@ -299,7 +300,8 @@ theorem integralBalance_burgersFan : IntegralBalance (fun u => u ^ 2 / 2) burger
       = fanPrimitive t b - fanPrimitive t a := by
     intro t ht0
     refine MeasureTheory.integral_eq_of_hasDerivAt_off_countable (fanPrimitive t) _
-      (s := {0, t}) ((countable_singleton _).insert _) (by unfold fanPrimitive; fun_prop) (fun x hx => ?_) ?_
+      (s := {0, t}) ((countable_singleton _).insert _) (by unfold fanPrimitive; fun_prop)
+      (fun x hx => ?_) ?_
     · simp only [Set.mem_sdiff, mem_insert_iff, mem_singleton_iff, not_or] at hx
       exact hasDerivAt_fanPrimitive_space ht0 hx.2.1 hx.2.2
     · exact intervalIntegrable_of_bounded
@@ -308,7 +310,8 @@ theorem integralBalance_burgersFan : IntegralBalance (fun u => u ^ 2 / 2) burger
     intro x
     refine (intervalIntegrable_const (c := (1 : ℝ))).mono_fun'
       (((measurable_burgersFan.comp measurable_prodMk_right).pow_const 2).div_const
-        2).aestronglyMeasurable ((ae_restrict_iff' measurableSet_uIoc).2 (ae_of_all _ fun t htm => ?_))
+        2).aestronglyMeasurable ((ae_restrict_iff' measurableSet_uIoc).2
+        (ae_of_all _ fun t htm => ?_))
     rw [uIoc_of_le ht.le] at htm
     have h := norm_burgersFan_le (ht₁.trans htm.1.le) x
     beta_reduce
@@ -318,7 +321,8 @@ theorem integralBalance_burgersFan : IntegralBalance (fun u => u ^ 2 / 2) burger
   have htime : ∀ x, ∫ t in t₁..t₂, -(burgersFan t x ^ 2 / 2)
       = fanPrimitive t₂ x - fanPrimitive t₁ x := by
     intro x
-    refine MeasureTheory.integral_eq_of_hasDerivAt_off_countable_of_le (fun t => fanPrimitive t x) _ ht.le
+    refine MeasureTheory.integral_eq_of_hasDerivAt_off_countable_of_le
+      (fun t => fanPrimitive t x) _ ht.le
       (s := {x}) (countable_singleton x)
       ((continuousOn_fanPrimitive_time x).mono fun t h => ht₁.trans h.1) (fun t h => ?_)
       (hflux x).neg

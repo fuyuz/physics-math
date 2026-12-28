@@ -2,6 +2,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import PhysicsMath.Mathematics.ElementaryIntegrals
 public import PhysicsMath.Mathematics.PlaneDerivatives
 
 /-!
@@ -44,17 +45,6 @@ minus the current out of it at `b`. -/
 def IntegralBalance (j : ℝ → ℝ) (u : ℝ → ℝ → ℝ) : Prop :=
   ∀ a b t₁ t₂ : ℝ, a < b → 0 ≤ t₁ → t₁ < t₂ →
     (∫ x in a..b, u t₂ x) - ∫ x in a..b, u t₁ x = ∫ t in t₁..t₂, (j (u t a) - j (u t b))
-
-/-- A continuous function whose integrals from `c` to all `s > c` vanish is zero at `c`. -/
-private theorem eq_zero_of_integral_eq_zero {f : ℝ → ℝ} (hf : Continuous f) {c : ℝ}
-    (h : ∀ s, c < s → ∫ x in c..s, f x = 0) : f c = 0 := by
-  have h1 := ((hf.integral_hasStrictDerivAt c c).hasDerivAt).hasDerivWithinAt (s := Ici c)
-  have h2 : HasDerivWithinAt (fun s => ∫ x in c..s, f x) 0 (Ici c) c := by
-    refine (hasDerivWithinAt_const c (Ici c) (0 : ℝ)).congr (fun s (hs : c ≤ s) => ?_)
-      intervalIntegral.integral_same
-    rcases hs.eq_or_lt with rfl | hs
-    exacts [intervalIntegral.integral_same, h s hs]
-  exact (uniqueDiffWithinAt_Ici c).eq_deriv _ h1 h2
 
 /-- **For a continuously differentiable density the integral form is equivalent to the
 differential equation** `∂ₜu + ∂ₓ j(u) = 0`. -/

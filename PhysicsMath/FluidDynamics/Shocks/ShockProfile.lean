@@ -100,7 +100,8 @@ theorem burgersAt_shockProfile (hν : ν ≠ 0) (c A t x : ℝ) :
     1).mul_const (A / (2 * ν))).const_mul A |>.fun_neg
   simp only [Function.comp_apply] at hsecond
   rw [BurgersAt, htime.deriv, hfirst, hsecond.deriv, Pi.zero_apply, Pi.zero_apply, add_zero]
-  have hu : shockProfile ν c A t x = c - A * tanh (phase ν c A t x) := rfl
+  have hu : shockProfile ν c A t x = c - A * tanh (phase ν c A t x) := by
+    rw [shockProfile, phase]
   rw [hu]
   norm_num
   field_simp
