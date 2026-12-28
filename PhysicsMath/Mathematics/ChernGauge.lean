@@ -248,9 +248,10 @@ theorem form_eq (k : ℝ × ℝ) :
     form P U k = ((U k.1)ᴴ * matrixDeriv (1, 0) (fun k => U k.1) k * P k).trace := rfl
 
 /-- The two edges of the strip match after the homotopy. -/
-theorem IsTwisted.torus_add (h : IsTwisted P U T) (hT0 : 0 < T) (x y : ℝ) (h1 : -(T / 3) < y)
+theorem IsTwisted.torus_add (h : IsTwisted P U T) (x y : ℝ) (h1 : -(T / 3) < y)
     (h2 : y < T / 3) :
     torus P U T (x, y + T) = torus P U T (x, y) := by
+  have hT0 : 0 < T := by linarith
   have hUU := h.unitary
   have hshift := h.shift
   set g := isometry U T with hg
@@ -274,7 +275,7 @@ theorem IsTwisted.torus_fract {q : ℕ} (hq : 0 < q) (h : IsTwisted P U (2 * π 
   have hq0 : (q : ℝ) ≠ 0 := by positivity
   have hT0 : 0 < T := div_pos Real.two_pi_pos (by positivity)
   have hglue : ∀ x y : ℝ, -(T / 3) < y → y < T / 3 →
-      torus P U T (x, y + T) = torus P U T (x, y) := h.torus_add hT0
+      torus P U T (x, y + T) = torus P U T (x, y) := h.torus_add
   set Q := torus P U T with hQ
   have hπ := Real.pi_pos
   have hy : y / q = y / (2 * π) * T := by rw [hT]; field_simp

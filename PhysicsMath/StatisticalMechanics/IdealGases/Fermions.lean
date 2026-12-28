@@ -184,29 +184,35 @@ private theorem meanEnergy_sum_states [DecidableEq κ] (p : Finset κ → ℝ) (
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun s _ => by ring
 
+omit [DecidableEq κ] in
 /-- The mean energy of the Fermi gas is `∑ ε k n k`. -/
 theorem meanEnergy_fermion (ε : κ → ℝ) (β μ : ℝ) :
     meanEnergy (fermionEnergy ε) (grandCanonical (fermionEnergy ε) fermionNumber β μ)
       = ∑ k, ε k * fermiOccupation ε β μ k := by
+  classical
   rw [show fermionEnergy ε = fun s => ∑ k ∈ s, ε k from rfl, meanEnergy_sum_states]
   exact Finset.sum_congr rfl fun k _ => by
     rw [← meanOccupation_fermion ε β μ k]; rfl
 
+omit [DecidableEq κ] in
 /-- The mean particle number of the Fermi gas is `∑ n k`. -/
 theorem meanNumber_fermion (ε : κ → ℝ) (β μ : ℝ) :
     meanEnergy fermionNumber (grandCanonical (fermionEnergy ε) fermionNumber β μ)
       = ∑ k, fermiOccupation ε β μ k := by
+  classical
   have h : (fermionNumber : Finset κ → ℝ) = fun s => ∑ _k ∈ s, (1 : ℝ) := by
     funext s; simp [fermionNumber]
   conv_lhs => arg 1; rw [h]
   rw [meanEnergy_sum_states]
   exact Finset.sum_congr rfl fun k _ => by rw [one_mul, meanOccupation_fermion]
 
+omit [DecidableEq κ] in
 /-- **The variance of the particle number** of the Fermi gas is `∑ n k (1 - n k)`: it is smaller
 than the mean particle number. -/
 theorem numberVariance_fermion (ε : κ → ℝ) (β μ : ℝ) :
     numberVariance fermionNumber (grandCanonical (fermionEnergy ε) fermionNumber β μ)
       = ∑ k, fermiOccupation ε β μ k * (1 - fermiOccupation ε β μ k) := by
+  classical
   set p := grandCanonical (fermionEnergy ε) fermionNumber β μ with hp
   set n := fermiOccupation ε β μ with hn
   have hd : IsDistribution p := isDistribution_grandCanonical _ _ _ _
@@ -249,11 +255,13 @@ theorem numberVariance_fermion (ε : κ → ℝ) (β μ : ℝ) :
   rw [sq, Finset.sum_mul_sum]
   ring
 
+omit [DecidableEq κ] in
 /-- **The entropy of the ideal Fermi gas** is `S = -∑ (n log n + (1 - n) log (1 - n))`. -/
 theorem entropy_fermion (ε : κ → ℝ) (β μ : ℝ) :
     entropy (grandCanonical (fermionEnergy ε) fermionNumber β μ)
       = -∑ k, (fermiOccupation ε β μ k * log (fermiOccupation ε β μ k)
           + (1 - fermiOccupation ε β μ k) * log (1 - fermiOccupation ε β μ k)) := by
+  classical
   rw [entropy_grandCanonical, meanEnergy_fermion, meanNumber_fermion,
     log_grandPartitionFunction_fermion, Finset.mul_sum, ← Finset.sum_sub_distrib, Finset.mul_sum,
     ← Finset.sum_add_distrib, ← Finset.sum_neg_distrib]

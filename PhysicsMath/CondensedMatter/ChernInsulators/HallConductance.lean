@@ -316,6 +316,14 @@ theorem exists_hallConductivity_eq (hH : IsGappedHamiltonian H μ) (e ħ : ℝ) 
 
 end IsGappedHamiltonian
 
+/-- The number of filled states at `k` is the trace of the projection on them. -/
+theorem trace_filledBand {m : Type*} [Fintype m] [DecidableEq m] {H : ℝ × ℝ → Matrix m m ℂ}
+    {μ : ℝ} (hH : IsGappedHamiltonian H μ) (k : ℝ × ℝ) :
+    (hH.filledBand k).trace = (hH.filled k).card := by
+  have h := hH.isEigenbasis k
+  rw [h.proj, Matrix.trace_mul_comm, ← Matrix.mul_assoc, h.unitary, Matrix.one_mul,
+    trace_diagonal, Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.univ_inter]
+
 /-! ### Two-band Hamiltonians -/
 
 namespace IsGappedTwoBand

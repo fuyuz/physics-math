@@ -200,7 +200,7 @@ theorem IsLipschitzField.isTame_picardStep (hB : IsLipschitzField B Λ)
 
 /-- **Global existence**: there is a tame solution of `Z' = B t Z_t z`, `Z_0 z = z`, for all
 initial points and all times. -/
-theorem exists_isTame_solution [ProperSpace P] (hB : IsLipschitzField B Λ) :
+theorem exists_isTame_solution (hB : IsLipschitzField B Λ) :
     ∃ Z : ℝ → P → P, IsTame Z ∧ (∀ z, Z 0 z = z) ∧
       ∀ z t, HasDerivAt (fun s => Z s z) (B t (Z t) z) t := by
   set W : ℕ → ℝ → P → P := fun n => (picardStep B)^[n] fun _ => id with hW

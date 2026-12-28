@@ -275,10 +275,11 @@ theorem integratedDensity_one {c : ℝ} (hc : 0 < c) {w : ℝ} (hw : 0 ≤ w) (h
   ring
 
 /-- **The density of modes of the chain**, `dn/dω = (2/π)/√(ω_max² - ω²)` with `ω_max = 2c`. -/
-theorem hasDerivAt_integratedDensity_one {c : ℝ} (hc : 0 < c) {w : ℝ} (hw : 0 < w)
+theorem hasDerivAt_integratedDensity_one {c w : ℝ} (hw : 0 < w)
     (hw2 : w < 2 * c) :
     HasDerivAt (integratedDensity 1 c) (2 / π / √((2 * c) ^ 2 - w ^ 2)) w := by
-  have h2c : 0 < 2 * c := by positivity
+  have h2c : 0 < 2 * c := hw.trans hw2
+  have hc : 0 < c := by linarith
   have h1 : w / (2 * c) ≠ 1 := ((div_lt_one h2c).2 hw2).ne
   have h2 : w / (2 * c) ≠ -1 :=
     ((by norm_num : (-1 : ℝ) < 0).trans (div_pos hw h2c)).ne'

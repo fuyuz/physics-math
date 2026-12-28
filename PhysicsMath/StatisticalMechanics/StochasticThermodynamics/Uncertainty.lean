@@ -3,6 +3,7 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CurrentMoments
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.EntropyProduction
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Uncertainty.Poisson
 
 /-!
 # The thermodynamic uncertainty relation
@@ -25,7 +26,8 @@ current, by Gingrich et al. The proof here is different: it uses the solution `f
 
 ## Physical assumptions
 Those of `Postulates`: a Markov jump process with rates that do not depend on time, and
-reversibility of the jumps. The rates are irreducible and the system is in a stationary state.
+reversibility of the jumps. The system is in a stationary state; for the inequality and for the
+existence of `f` the rates are irreducible.
 
 ## Main definitions
 - `meanCurrent`: `c`
@@ -41,6 +43,9 @@ reversibility of the jumps. The rates are irreducible and the system is in a sta
 - `tendsto_variance_div`: **`Var(J_t) / t → V`**
 - `uncertainty_relation`: the variance of the counter of the jump process grows like `V t`, and
   `V σ ≥ 2 c²`
+
+## Files
+The mean current and the Poisson equation are in `Uncertainty/Poisson.lean`.
 
 ## References
 - A. C. Barato, U. Seifert, *Thermodynamic uncertainty relation for biomolecular processes*,
@@ -60,186 +65,6 @@ open Canonical Mathematics
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {r d : ι → ι → ℝ} {π f : ι → ℝ}
-
-/-! ### Currents -/
-
-/-- The mean current `c = ∑_{i<j} J i j d i j` of the counter with the increments `d`. -/
-noncomputable def meanCurrent (r : ι → ι → ℝ) (π : ι → ℝ) (d : ι → ι → ℝ) : ℝ :=
-  (∑ i, ∑ j, current r π i j * d i j) / 2
-
-/-- For antisymmetric increments the mean current is the mean increment per unit time,
-`∑ i j, π i r i j d i j`. -/
-theorem meanCurrent_eq (hd : ∀ i j, d j i = -d i j) :
-    meanCurrent r π d = ∑ i, ∑ j, flux r π i j * d i j := by
-  have h : ∑ i, ∑ j, flux r π j i * d i j = -∑ i, ∑ j, flux r π i j * d i j := by
-    rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun j _ => by rw [hd i j]; ring
-  simp only [meanCurrent, current, sub_mul, Finset.sum_sub_distrib, h]
-  ring
-
-/-- The **Poisson equation** `∑ j, r i j (d i j + f j - f i) = c`: from every microstate the mean
-increment per unit time of `J + f(X)` is `c`. -/
-def IsPoissonSolution (r d : ι → ι → ℝ) (π f : ι → ℝ) : Prop :=
-  ∀ i, ∑ j, (if i = j then 0 else r i j) * (d i j + f j - f i) = meanCurrent r π d
-
-/-- The variance per unit time of the counter in terms of the solution `f` of the Poisson
-equation. -/
-def currentVariance (r : ι → ι → ℝ) (π : ι → ℝ) (d : ι → ι → ℝ) (f : ι → ℝ) : ℝ :=
-  ∑ i, ∑ j, flux r π i j * (d i j + f j - f i) ^ 2
-
-/-! ### Stationary states of irreducible rates -/
-
-omit [DecidableEq ι] in
-/-- In the stationary state the increments of a function of the microstate vanish on average. -/
-private theorem sum_flux_mul_sub [DecidableEq ι] (hπ : IsStationaryDistribution r π)
-    (g : ι → ℝ) : ∑ i, ∑ j, flux r π i j * (g j - g i) = 0 := by
-  have h : ∑ i, ∑ j, flux r π i j * (g j - g i) = ∑ i, masterRHS r π i * g i := by
-    simp only [masterRHS, Finset.sum_mul, sub_mul, mul_sub, Finset.sum_sub_distrib]
-    congr 1
-    exact Finset.sum_comm
-  rw [h]
-  exact Finset.sum_eq_zero fun i _ => by rw [hπ i, zero_mul]
-
-/-- **The stationary distribution of irreducible rates is positive.** -/
-theorem pos_of_stationary (hr : IsRateMatrix r) (hirr : IsIrreducible r)
-    (hd : IsDistribution π) (hπ : IsStationaryDistribution r π) : ∀ i, 0 < π i := by
-  have step : ∀ a b, a ≠ b → 0 < r a b → π b = 0 → π a = 0 := by
-    intro a b hab hrab hb
-    have h := hπ b
-    have h0 : ∀ j, flux r π b j = 0 := fun j => by simp [flux, hb]
-    simp only [masterRHS, h0, sub_zero] at h
-    have hnn : ∀ j ∈ Finset.univ, 0 ≤ flux r π j b := fun j _ =>
-      flux_nonneg hr hd.nonneg j b
-    have := (Finset.sum_eq_zero_iff_of_nonneg hnn).mp h a (Finset.mem_univ a)
-    rw [flux, ite_eq_right hab] at this
-    exact (mul_eq_zero.mp this).resolve_right hrab.ne'
-  intro i
-  refine (hd.nonneg i).lt_of_ne' fun hi => ?_
-  have hall : ∀ j, π j = 0 := fun j => by
-    refine Relation.ReflTransGen.head_induction_on (motive := fun a _ => π a = 0) (hirr j i) hi ?_
-    intro a b hab _ hb
-    exact step a b hab.1 hab.2 hb
-  have := hd.sum_eq_one
-  simp [hall] at this
-
-/-- A function without mean change under the jumps is constant. -/
-theorem eq_of_generator_eq_zero (hr : IsRateMatrix r) (hirr : IsIrreducible r)
-    (g : ι → ℝ) (h : ∀ i, ∑ j, (if i = j then 0 else r i j) * (g j - g i) = 0) (i j : ι) :
-    g i = g j := by
-  have : Nonempty ι := ⟨i⟩
-  obtain ⟨m, -, hm⟩ := Finset.exists_max_image Finset.univ g Finset.univ_nonempty
-  have step : ∀ a b, a ≠ b → 0 < r a b → g a = g m → g b = g m := by
-    intro a b hab hrab ha
-    have hle : ∀ k ∈ Finset.univ, (if a = k then 0 else r a k) * (g k - g a) ≤ 0 := fun k _ => by
-      split_ifs with hk
-      · rw [zero_mul]
-      · exact mul_nonpos_of_nonneg_of_nonpos (hr a k hk)
-          (sub_nonpos.mpr (ha ▸ hm k (Finset.mem_univ k)))
-    have := (Finset.sum_eq_zero_iff_of_nonpos hle).mp (h a) b (Finset.mem_univ b)
-    rw [ite_eq_right hab, mul_eq_zero] at this
-    rcases this with h0 | h0
-    · exact absurd h0 hrab.ne'
-    · rw [sub_eq_zero.mp h0, ha]
-  have hall : ∀ k, g k = g m := fun k => by
-    have := hirr m k
-    induction this with
-    | refl => rfl
-    | tail _ hbc ih => exact step _ _ hbc.1 hbc.2 ih
-  rw [hall i, hall j]
-
-/-- **The Poisson equation `L h = g` of irreducible rates** has a solution for every `g` of
-stationary mean zero. -/
-theorem exists_generator_eq (hr : IsRateMatrix r) (hirr : IsIrreducible r)
-    (hd : IsDistribution π) (hπ : IsStationaryDistribution r π) (g : ι → ℝ)
-    (hg : ∑ i, π i * g i = 0) :
-    ∃ h : ι → ℝ, ∀ i, ∑ j, (if i = j then 0 else r i j) * (h j - h i) = g i := by
-  classical
-  have hne : Nonempty ι := by
-    by_contra h
-    rw [not_nonempty_iff] at h
-    simpa using hd.sum_eq_one
-  let L : (ι → ℝ) →ₗ[ℝ] (ι → ℝ) :=
-    { toFun := fun h i => ∑ j, (if i = j then 0 else r i j) * (h j - h i)
-      map_add' := fun a b => by
-        funext i
-        simp only [Pi.add_apply, ← Finset.sum_add_distrib]
-        exact Finset.sum_congr rfl fun j _ => by ring
-      map_smul' := fun c a => by
-        funext i
-        simp only [RingHom.id_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-        exact Finset.sum_congr rfl fun j _ => by ring }
-  let ψ : (ι → ℝ) →ₗ[ℝ] ℝ :=
-    { toFun := fun h => ∑ i, π i * h i
-      map_add' := fun a b => by
-        simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
-      map_smul' := fun c a => by
-        rw [RingHom.id_apply, smul_eq_mul, Finset.mul_sum]
-        exact Finset.sum_congr rfl fun i _ => by simp only [Pi.smul_apply, smul_eq_mul]; ring }
-  have hL : ∀ h i, L h i = ∑ j, (if i = j then 0 else r i j) * (h j - h i) := fun _ _ => rfl
-  have hψ : ∀ h, ψ h = ∑ i, π i * h i := fun _ => rfl
-  have hker : L.ker = Submodule.span ℝ {fun _ : ι => (1 : ℝ)} := by
-    refine le_antisymm (fun h hh => ?_) ?_
-    · obtain ⟨i₀⟩ := hne
-      refine Submodule.mem_span_singleton.mpr ⟨h i₀, funext fun i => ?_⟩
-      rw [Pi.smul_apply, smul_eq_mul, mul_one]
-      refine eq_of_generator_eq_zero hr hirr h (fun k => ?_) i₀ i
-      rw [← hL, LinearMap.mem_ker.mp hh, Pi.zero_apply]
-    · rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
-      funext i
-      rw [hL, Pi.zero_apply]
-      simp
-  have hrange : L.range ≤ ψ.ker := by
-    rintro _ ⟨h, rfl⟩
-    rw [LinearMap.mem_ker, hψ]
-    rw [← sum_flux_mul_sub hπ h]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [hL, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    unfold flux
-    split_ifs <;> ring
-  have hsurj : ψ.range = ⊤ := by
-    rw [LinearMap.range_eq_top]
-    intro a
-    refine ⟨fun _ => a, ?_⟩
-    rw [hψ, ← Finset.sum_mul, hd.sum_eq_one, one_mul]
-  have h1 := L.finrank_range_add_finrank_ker
-  have h2 := ψ.finrank_range_add_finrank_ker
-  have hc : (fun _ : ι => (1 : ℝ)) ≠ 0 := fun h => by
-    obtain ⟨i₀⟩ := hne
-    exact one_ne_zero (congrFun h i₀)
-  rw [hker, finrank_span_singleton hc] at h1
-  rw [hsurj, finrank_top, Module.finrank_self] at h2
-  have heq : L.range = ψ.ker := Submodule.eq_of_le_of_finrank_eq hrange (by omega)
-  have hmem : g ∈ L.range := by
-    rw [heq, LinearMap.mem_ker, hψ]
-    exact hg
-  obtain ⟨h, hh⟩ := hmem
-  exact ⟨h, fun i => by rw [← hL, hh]⟩
-
-/-- **The Poisson equation of the current has a solution.** -/
-theorem exists_isPoissonSolution (hr : IsRateMatrix r) (hirr : IsIrreducible r)
-    (hd : IsDistribution π) (hπ : IsStationaryDistribution r π) (hanti : ∀ i j, d j i = -d i j) :
-    ∃ f, IsPoissonSolution r d π f := by
-  set b : ι → ℝ := fun i => ∑ j, (if i = j then 0 else r i j) * d i j with hb
-  have hmean : ∑ i, π i * b i = meanCurrent r π d := by
-    rw [meanCurrent_eq hanti]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [hb, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    unfold flux
-    split_ifs <;> ring
-  obtain ⟨f, hf⟩ := exists_generator_eq hr hirr hd hπ (fun i => meanCurrent r π d - b i) (by
-    simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hd.sum_eq_one, one_mul, hmean,
-      sub_self])
-  refine ⟨f, fun i => ?_⟩
-  have h : ∑ j, (if i = j then 0 else r i j) * (d i j + f j - f i)
-      = b i + ∑ j, (if i = j then 0 else r i j) * (f j - f i) := by
-    rw [hb, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun j _ => by ring
-  rw [h, hf]
-  ring
 
 /-! ### The inequality -/
 
@@ -353,61 +178,58 @@ private theorem abs_le_of_solves (hr : IsRateMatrix r) {w : ℝ → ι → ℝ}
     have h2 : 0 ≤ ∑ j, max (-w 0 j) 0 := Finset.sum_nonneg fun _ _ => le_max_right _ _
     linarith
 
-/-- The stationary solution of `R e = -g`, where `R` is the master operator. -/
-private theorem exists_masterRHS_eq (hr : IsRateMatrix r) (hirr : IsIrreducible r)
-    (hd : IsDistribution π) (hπ : IsStationaryDistribution r π) (g : ι → ℝ)
-    (hg : ∑ i, g i = 0) : ∃ e : ι → ℝ, ∀ i, masterRHS r e i = g i := by
-  have hpos := pos_of_stationary hr hirr hd hπ
-  -- the time-reversed rates
-  set q : ι → ι → ℝ := fun i j => π j * r j i / π i with hq
-  have hqr : IsRateMatrix q := fun i j hij =>
-    div_nonneg (mul_nonneg (hpos j).le (hr j i hij.symm)) (hpos i).le
-  have hqirr : IsIrreducible q := fun i j => by
-    have h := Relation.ReflTransGen.swap _ _ (hirr j i)
-    induction h with
-    | refl => exact Relation.ReflTransGen.refl
-    | tail _ hab ih =>
-      exact ih.tail ⟨hab.1.symm, div_pos (mul_pos (hpos _) hab.2) (hpos _)⟩
-  have hbal : ∀ i, ∑ j, flux r π j i = ∑ j, flux r π i j := fun i => by
-    have h := hπ i
-    rw [masterRHS, Finset.sum_sub_distrib, sub_eq_zero] at h
-    exact h
-  have hqflux : ∀ i j, flux q π i j = flux r π j i := fun i j => by
-    unfold flux
-    by_cases h : i = j
-    · rw [ite_eq_left h, ite_eq_left h.symm]
-    · rw [ite_eq_right h, ite_eq_right (Ne.symm h), hq]
-      have := (hpos i).ne'
-      field_simp
-  have hqπ : IsStationaryDistribution q π := fun i => by
-    simp only [masterRHS, hqflux, Finset.sum_sub_distrib, hbal, sub_self]
-  obtain ⟨h, hh⟩ := exists_generator_eq hqr hqirr hd hqπ (fun i => g i / π i) (by
-    rw [← hg]
-    exact Finset.sum_congr rfl fun i _ => mul_div_cancel₀ _ (hpos i).ne')
-  refine ⟨fun i => π i * h i, fun i => ?_⟩
-  have hi := hpos i
-  have h1 : π i * ∑ j, (if i = j then 0 else q i j) * (h j - h i) = g i := by
-    rw [hh, mul_div_cancel₀ _ hi.ne']
-  have h2 : π i * ∑ j, (if i = j then 0 else q i j) * (h j - h i)
-      = (∑ j, flux r π j i * h j) - (∑ j, flux r π j i) * h i := by
-    rw [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    have e : π i * (if i = j then 0 else q i j) = flux r π j i := by
-      rw [← hqflux]
-      unfold flux
-      split_ifs <;> ring
-    rw [← mul_assoc, e, mul_sub]
-  have h3 : masterRHS r (fun i => π i * h i) i
-      = (∑ j, flux r π j i * h j) - (∑ j, flux r π i j) * h i := by
-    rw [masterRHS, Finset.sum_sub_distrib, Finset.sum_mul]
-    congr 1
-    · refine Finset.sum_congr rfl fun j _ => ?_
-      unfold flux
-      split_ifs <;> ring
-    · refine Finset.sum_congr rfl fun j _ => ?_
-      unfold flux
-      split_ifs <;> ring
-  rw [h3, ← hbal, ← h2, h1]
+/-- **The equation `∑ j, (e j r j i - e i r i j) = g i`** has a solution if `g` is orthogonal to
+every function that the generator of the jumps maps to `0`. -/
+private theorem exists_masterRHS_eq {g : ι → ℝ}
+    (hg : ∀ h : ι → ℝ, (∀ i, ∑ j, (if i = j then 0 else r i j) * (h j - h i) = 0) →
+      ∑ i, h i * g i = 0) : ∃ e : ι → ℝ, ∀ i, masterRHS r e i = g i := by
+  have hmem : g ∈ (masterOperator r).toLinearMap.range := by
+    rw [← Subspace.dualAnnihilator_dualCoannihilator_eq (W := (masterOperator r).toLinearMap.range),
+      Submodule.mem_dualCoannihilator]
+    intro φ hφ
+    set h : ι → ℝ := fun i => φ (Pi.single i 1) with hh
+    have hφv : ∀ v, φ v = ∑ i, v i * h i := fun v => by
+      conv_lhs => rw [pi_eq_sum_univ' v]
+      simp [hh]
+    have h0 := hg h fun a => by
+      have h1 := (Submodule.mem_dualAnnihilator φ).mp hφ _ ⟨Pi.single a 1, rfl⟩
+      rw [ContinuousLinearMap.coe_coe, masterOperator_apply, hφv, sum_masterRHS_mul_eq,
+        Finset.sum_eq_single a (fun i _ hi => Finset.sum_eq_zero fun j _ => by
+          simp [flux, hi]) (fun ha => absurd (Finset.mem_univ a) ha)] at h1
+      refine Eq.trans (Finset.sum_congr rfl fun j _ => ?_) h1
+      simp only [flux, Pi.single_eq_same, one_mul]
+    rw [hφv]
+    simpa only [mul_comm] using h0
+  obtain ⟨e, he⟩ := hmem
+  exact ⟨e, fun i => by rw [← masterOperator_apply, ← ContinuousLinearMap.coe_coe, he]⟩
+
+/-- A function that the generator maps to `0` does not change in the jumps that happen in a
+stationary state. -/
+private theorem flux_mul_sub_eq_zero (hr : IsRateMatrix r) (hπ0 : ∀ i, 0 ≤ π i)
+    (hπ : IsStationaryDistribution r π) {h : ι → ℝ}
+    (hh : ∀ i, ∑ j, (if i = j then 0 else r i j) * (h j - h i) = 0) (i j : ι) :
+    flux r π i j * (h j - h i) = 0 := by
+  have hcross : ∑ a, ∑ b, flux r π a b * (h a * (h b - h a)) = 0 :=
+    Finset.sum_eq_zero fun a _ => by
+      have e : ∀ b, flux r π a b * (h a * (h b - h a))
+          = π a * h a * ((if a = b then 0 else r a b) * (h b - h a)) := fun b => by
+        unfold flux
+        split_ifs <;> ring
+      simp only [e, ← Finset.mul_sum, hh, mul_zero]
+  have hsq : ∑ a, ∑ b, flux r π a b * (h b - h a) ^ 2 = 0 := by
+    have e : ∀ a b, flux r π a b * (h b - h a) ^ 2
+        = flux r π a b * (h b ^ 2 - h a ^ 2) - 2 * (flux r π a b * (h a * (h b - h a))) :=
+      fun a b => by ring
+    simp only [e, Finset.sum_sub_distrib (s := Finset.univ), ← Finset.mul_sum]
+    rw [sum_flux_mul_sub hπ fun a => h a ^ 2, hcross, mul_zero, sub_zero]
+  have hnn : ∀ a b, 0 ≤ flux r π a b * (h b - h a) ^ 2 := fun a b =>
+    mul_nonneg (flux_nonneg hr hπ0 a b) (sq_nonneg _)
+  have h1 := (Finset.sum_eq_zero_iff_of_nonneg fun a _ =>
+    Finset.sum_nonneg fun b _ => hnn a b).mp hsq i (Finset.mem_univ i)
+  have h2 := (Finset.sum_eq_zero_iff_of_nonneg fun b _ => hnn i b).mp h1 j (Finset.mem_univ j)
+  rcases mul_eq_zero.mp h2 with h3 | h3
+  · rw [h3, zero_mul]
+  · rw [pow_eq_zero_iff two_ne_zero |>.mp h3, mul_zero]
 
 /-- The mean of the counter is `c t`. -/
 private theorem sum_first_moment (hanti : ∀ i j, d j i = -d i j) {m1 m2 : ℝ → ι → ℝ}
@@ -424,9 +246,10 @@ private theorem sum_first_moment (hanti : ∀ i j, d j i = -d i j) {m1 m2 : ℝ 
   simp only [hm.initial_first, Finset.sum_const_zero, mul_zero, sub_self] at h
   exact sub_eq_zero.mp h
 
-/-- **The variance of the accumulated current grows like `V t`**: `Var(J_t) / t → V`. -/
-theorem tendsto_variance_div (hr : IsRateMatrix r) (hirr : IsIrreducible r)
-    (hd : IsDistribution π) (hπ : IsStationaryDistribution r π) (hanti : ∀ i j, d j i = -d i j)
+/-- **The variance of the accumulated current grows like `V t`**: `Var(J_t) / t → V`. The rates
+need not be irreducible: it is enough that the Poisson equation has a solution. -/
+theorem tendsto_variance_div (hr : IsRateMatrix r) (hd : IsDistribution π)
+    (hπ : IsStationaryDistribution r π) (hanti : ∀ i j, d j i = -d i j)
     {f : ι → ℝ} (hf : IsPoissonSolution r d π f) {m1 m2 : ℝ → ι → ℝ}
     (hm : IsCurrentMoments r d π m1 m2) :
     Tendsto (fun t => accumulatedVariance m1 m2 t / t) atTop
@@ -465,11 +288,7 @@ theorem tendsto_variance_div (hr : IsRateMatrix r) (hirr : IsIrreducible r)
   -- the derivative of `∑ F m1`
   have hLF : ∀ v : ι → ℝ, ∑ i, F i * masterRHS r v i = ∑ j, v j * (c - b j) := fun v => by
     have h1 : ∑ i, F i * masterRHS r v i = ∑ i, ∑ j, flux r v i j * (F j - F i) := by
-      simp only [masterRHS, Finset.mul_sum, mul_sub, Finset.sum_sub_distrib]
-      congr 1
-      · rw [Finset.sum_comm]
-        exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => mul_comm _ _
-      · exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => mul_comm _ _
+      simp only [mul_comm (F _), sum_masterRHS_mul_eq]
     rw [h1]
     refine Finset.sum_congr rfl fun i _ => ?_
     have h2 : c - b i = ∑ j, (if i = j then 0 else r i j) * (F j - F i) := by
@@ -558,8 +377,41 @@ theorem tendsto_variance_div (hr : IsRateMatrix r) (hirr : IsIrreducible r)
     rw [h1, h2, h3, h4]
     ring
   -- `∑ F m1` stays bounded
-  obtain ⟨estar, hestar⟩ := exists_masterRHS_eq hr hirr hd hπ (fun i => c * π i - gain i) (by
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, hd.sum_eq_one, mul_one, hgsum, sub_self])
+  -- the equation for `e` has a solution although the chain need not be irreducible: a function
+  -- that the generator maps to `0` is constant along the jumps, so that `f` gives it the same
+  -- current as to the whole system
+  have horth : ∀ h : ι → ℝ, (∀ i, ∑ j, (if i = j then 0 else r i j) * (h j - h i) = 0) →
+      ∑ i, h i * (c * π i - gain i) = 0 := by
+    intro h hh
+    have h0 := flux_mul_sub_eq_zero hr hd.nonneg hπ hh
+    have h1 : ∑ i, h i * gain i = ∑ j, π j * h j * b j := by
+      simp only [hgain, Finset.mul_sum]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [hb, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      have e : flux r π j i = π j * (if j = i then 0 else r j i) := by
+        unfold flux
+        split_ifs <;> ring
+      linear_combination d j i * h0 j i + h j * d j i * e
+    have h2 : ∑ j, π j * h j * (c - b j) = 0 := by
+      rw [← sum_flux_mul_sub hπ fun i => h i * F i]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      have e : c - b j = ∑ i, (if j = i then 0 else r j i) * (F i - F j) := by
+        rw [← hFP j, hb, ← Finset.sum_sub_distrib]
+        exact Finset.sum_congr rfl fun i _ => by ring
+      rw [e, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      have e' : flux r π j i = π j * (if j = i then 0 else r j i) := by
+        unfold flux
+        split_ifs <;> ring
+      linear_combination (-F i) * h0 j i - h j * (F i - F j) * e'
+    have h3 : ∑ i, h i * (c * π i - gain i) = ∑ j, π j * h j * (c - b j) := by
+      simp only [mul_sub, Finset.sum_sub_distrib, h1]
+      congr 1
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [h3, h2]
+  obtain ⟨estar, hestar⟩ := exists_masterRHS_eq horth
   set w : ℝ → ι → ℝ := fun t i => m1 t i - c * t * π i - estar i with hw
   have hwd : ∀ t i, HasDerivAt (fun u => w u i) (masterRHS r (w t) i) t := fun t i => by
     have h := ((hm.first t i).sub (((hasDerivAt_id t).const_mul c).mul_const (π i))).sub_const
@@ -613,7 +465,7 @@ theorem uncertainty_relation_of_isCurrentMoments (hr : IsRateMatrix r) (hrev : I
     ∃ V, Tendsto (fun t => accumulatedVariance m1 m2 t / t) atTop (𝓝 V) ∧
       2 * meanCurrent r π d ^ 2 ≤ V * entropyProductionRate r π := by
   obtain ⟨f, hf⟩ := exists_isPoissonSolution hr hirr hd hπ hanti
-  exact ⟨currentVariance r π d f, tendsto_variance_div hr hirr hd hπ hanti hf hm,
+  exact ⟨currentVariance r π d f, tendsto_variance_div hr hd hπ hanti hf hm,
     two_mul_sq_le_currentVariance_mul hr hrev (pos_of_stationary hr hirr hd hπ) hπ hanti f⟩
 
 /-- **The mean of the counter of the jump process** in a stationary state is `E[J_t] = c t`. -/

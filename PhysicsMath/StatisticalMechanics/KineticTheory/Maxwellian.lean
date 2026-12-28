@@ -22,7 +22,8 @@ particle. Definitions and integrals only; no physical assumption is used.
 ## Main results
 - `maxwellian_eq_prod_gaussianPDFReal`: it is the product of three normal densities
 - `integral_prod_pow_mul_maxwellian`: all moments about `u`
-- `integral_maxwellian`, ..., `integral_sq_sq_maxwellian`: the moments up to the sixth order
+- `integral_maxwellian`, ..., `integral_sub_mul_sub_mul_sq_sq_maxwellian`:
+  the moments up to the sixth order
 - `hasGaussianDecay_maxwellian`: with `C¹` fields `n`, `u`, `θ > 0` it has Gaussian decay
 
 ## References

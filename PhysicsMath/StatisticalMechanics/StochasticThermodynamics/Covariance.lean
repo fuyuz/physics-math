@@ -178,7 +178,7 @@ theorem IsNearEquilibrium.tendsto_counterCovariance_div [Nonempty ι] [Decidable
       Tendsto (fun t => accumulatedVariance (currentMoment (s 0) c (canonical E β) 1)
         (currentMoment (s 0) c (canonical E β) 2) t / t) atTop
         (𝓝 (currentVariance (s 0) (canonical E β) c g)) := fun c g hc hg =>
-    tendsto_variance_div hr h.irreducible hπ hst hc hg (isCurrentMoments_currentMoment hst _)
+    tendsto_variance_div hr hπ hst hc hg (isCurrentMoments_currentMoment hst _)
   have hab : IsPoissonSolution (s 0) (fun i j => d a i j + d b i j) (canonical E β)
       (fun i => f a i + f b i) := fun i => by
     have hm : meanCurrent (s 0) (canonical E β) (fun i j => d a i j + d b i j)

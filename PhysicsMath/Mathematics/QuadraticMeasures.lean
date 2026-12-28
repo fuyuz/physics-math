@@ -166,7 +166,7 @@ theorem norm_quad_le {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) (ψ : H) : ‖μ.qu
   rwa [μ.real_univ] at this
 
 /-- The bound of the polarized form. -/
-theorem norm_polar_le (hf : IsBddMeasurable f) {C : ℝ} (_hC0 : 0 ≤ C) (hC : ∀ x, ‖f x‖ ≤ C)
+theorem norm_polar_le (hf : IsBddMeasurable f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C)
     (φ ψ : H) : ‖μ.polar f φ ψ‖ ≤ 2 * C * ‖φ‖ * ‖ψ‖ := by
   have h1 : ∀ φ ψ : H, ‖μ.polar f φ ψ‖ ≤ C * (‖φ‖ ^ 2 + ‖ψ‖ ^ 2) := by
     intro φ ψ
@@ -211,7 +211,7 @@ noncomputable def sesq (hf : IsBddMeasurable f) : H →L⋆[ℂ] H →L[ℂ] ℂ
     (LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ) (μ.polar f) (μ.polar_add_left hf)
       (μ.polar_smul_left hf) (μ.polar_add_right hf) (μ.polar_smul_right hf))
     (2 * hf.exists_nonneg_bound.choose) (fun φ ψ =>
-      μ.norm_polar_le hf hf.exists_nonneg_bound.choose_spec.1
+      μ.norm_polar_le hf
         hf.exists_nonneg_bound.choose_spec.2 φ ψ)
 
 open Classical in

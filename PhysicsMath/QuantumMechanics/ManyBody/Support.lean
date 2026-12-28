@@ -22,10 +22,12 @@ and `1` on all other sites.
 - `onSites X a`: the operator `a ⊗ 1`
 - `IsSupportedOn X A`: `A = a ⊗ 1` for some `a`
 - `onSite x a`: an operator of a single site
+- `ket σ`: the basis state of the configuration `σ`
 - `partialTrace X A`: the normalized partial trace over the sites outside `X`, times `1`
 
 ## Main results
 - `IsSupportedOn.add`, `.mul`, `.star`, `.smul`, `.sum`, `.mono`: closure properties
+- `onSite_apply`, `onSite_mulVec_ket`: an operator of one site in the basis of configurations
 - `IsSupportedOn.commute`: operators with disjoint supports commute
 - `isSupportedOn_iff_commute`: `A` is supported on `X` exactly if it commutes with every operator
   supported outside `X`
@@ -242,6 +244,37 @@ noncomputable def onSite (x : Λ) : Matrix (Q x) (Q x) ℂ →⋆ₐ[ℂ] Op Q :
 /-- An operator of the site `x` is supported on `{x}`. -/
 theorem isSupportedOn_onSite (x : Λ) (a : Matrix (Q x) (Q x) ℂ) :
     IsSupportedOn {x} (onSite x a) := ⟨_, rfl⟩
+
+/-- The matrix elements of an operator of one site. -/
+theorem onSite_apply (x : Λ) (a : Matrix (Q x) (Q x) ℂ) (σ τ : Config Q) :
+    onSite x a σ τ = if (∀ y, y ≠ x → σ y = τ y) then a (σ x) (τ x) else 0 := by
+  have h : (∀ y, y ∉ ({x} : Finset Λ) → σ y = τ y) ↔ ∀ y, y ≠ x → σ y = τ y := by
+    simp only [mem_singleton]
+  refine (onSites_apply {x} _ σ τ).trans ?_
+  simp only [h]
+  rfl
+
+/-! ### Basis states -/
+
+/-- The basis state of the configuration `σ`. -/
+def ket {ι : Type*} [DecidableEq ι] (σ : ι) : ι → ℂ := Pi.single σ 1
+
+/-- A basis state is not zero. -/
+theorem ket_ne_zero {ι : Type*} [DecidableEq ι] (σ : ι) : ket σ ≠ 0 :=
+  fun h => by simpa [ket] using congrFun h σ
+
+/-- The action of an operator of one site on a basis state. -/
+theorem onSite_mulVec_ket {m : ℕ} (x : Λ) (a : Matrix (Fin m) (Fin m) ℂ) (σ : Λ → Fin m) :
+    onSite (Q := fun _ : Λ => Fin m) x a *ᵥ ket σ
+      = ∑ q, a q (σ x) • ket (Function.update σ x q) := by
+  funext τ
+  rw [ket, mulVec_single_one, Finset.sum_apply]
+  simp only [col_apply, onSite_apply, ket, Pi.smul_apply, smul_eq_mul]
+  have h : ∀ q, τ = Function.update σ x q ↔ q = τ x ∧ ∀ y, y ≠ x → τ y = σ y := by
+    intro q
+    rw [Function.eq_update_iff, eq_comm]
+  simp only [Pi.single_apply, h, ite_and, mul_ite, mul_one, mul_zero]
+  rw [sum_ite_eq' univ (τ x), ite_eq_left (mem_univ _)]
 
 /-! ### The partial trace -/
 

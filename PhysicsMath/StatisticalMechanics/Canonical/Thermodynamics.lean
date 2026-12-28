@@ -66,9 +66,10 @@ theorem hasDerivAt_entropy_canonical (E : ι → ℝ) (β : ℝ) :
   simp only [id_eq]
   ring
 
-/-- **`dS/dU = 1/T`**. Let `p u` be an equilibrium state at mean energy `u` for all `u` near the mean
-energy of the canonical distribution at `β`. Then the derivative of the entropy of `p u` with respect
-to `u` is `β`. The energy must not be constant: otherwise only one mean energy is possible. -/
+/-- **`dS/dU = 1/T`**. Let `p u` be an equilibrium state at mean energy `u` for all `u` near the
+mean energy of the canonical distribution at `β`. Then the derivative of the entropy of `p u` with
+respect to `u` is `β`. The energy must not be constant: otherwise only one mean energy is
+possible. -/
 theorem hasDerivAt_entropy_of_isEquilibrium {E : ι → ℝ} (hE : ∃ i j, E i ≠ E j) (β : ℝ)
     {p : ℝ → ι → ℝ}
     (hp : ∀ᶠ u in 𝓝 (meanEnergy E (canonical E β)), IsEquilibrium E u (p u)) :
