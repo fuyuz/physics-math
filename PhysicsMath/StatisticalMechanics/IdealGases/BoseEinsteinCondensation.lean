@@ -9,18 +9,20 @@ public import PhysicsMath.StatisticalMechanics.IdealGases.ClassicalGas
 
 A gas of bosons of mass `M` without spin in a large three-dimensional volume, at inverse temperature
 `β > 0` and chemical potential `μ ≤ 0`. In the limit of a large volume the number of one-particle
-states per volume with energy between `ε` and `ε + dε` is `2π (2M)^{3/2} √ε/h³ dε`. This
-**density of states is an input**; the limit of a large box is not derived. It gives weight zero to
-the ground state `ε = 0`, so the integral of the Bose–Einstein occupation counts the particles in
-excited states only.
+states per volume with energy between `ε` and `ε + dε` is `2π (2M)^{3/2} √ε/h³ dε`. Here this
+**density of states is an input**. It gives weight zero to the ground state `ε = 0`, so the integral
+of the Bose–Einstein occupation counts the particles in excited states only.
 
 Their density is bounded by `ζ(3/2)/λ³`, where `λ = h/√(2πMT)`. If the density of particles is
-larger, the excess cannot be in excited states: it has to occupy the ground state. That this is what
-happens, and the phase transition as a property of the limit, are not proved here.
+larger, the excess cannot be in excited states. The limit of a large periodic box, which shows that
+the integral is the right density of excited particles and that the excess occupies the ground
+state, is in `IdealGases/BoseCondensation/`.
 
 ## Physical assumptions
-- The Bose–Einstein distribution (derived in `Bosons.lean` for finitely many one-particle states).
-- The density of one-particle states.
+- The Bose–Einstein distribution (derived in `Bosons.lean` for finitely many one-particle states,
+  and in `BoseCondensation/CountableStates.lean` for countably many).
+- The density of one-particle states (`BoseCondensation/ExcitedStates.lean` shows that a box gives
+  the same density of excited particles).
 
 ## Main results
 - `excitedDensity_zero`: at `μ = 0` the density of excited particles is `ζ(3/2)/λ³`
