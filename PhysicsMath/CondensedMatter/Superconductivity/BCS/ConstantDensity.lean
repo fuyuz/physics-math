@@ -269,7 +269,7 @@ coupling `G = 2ωλ/n`, `(G/2) ∑ tanh (E_j/2T)/E_j → λ ∫₀^ω tanh (E/2T
 theorem tendsto_pairSum_equallySpaced (hω : 0 < ω) (coupling T x : ℝ) :
     Tendsto (fun n : ℕ => 2 * ω * coupling / n / 2 * pairSum (equallySpaced ω n) T x) atTop
       (𝓝 (coupling * dosIntegral ω T x)) := by
-  have h := (tendsto_midpoint_sum (continuous_integrand T x) hω.ne').const_mul (ω * coupling)
+  have h := (tendsto_sum_midpoints (continuous_integrand T x) hω.ne').const_mul (ω * coupling)
   have heven : ∫ ξ in -ω..ω, pairKernel T √(ξ ^ 2 + x) = 2 * dosIntegral ω T x := by
     have hi : ∀ a b : ℝ, IntervalIntegrable (fun ξ => pairKernel T √(ξ ^ 2 + x)) volume a b :=
       fun a b => (continuous_integrand T x).intervalIntegrable a b
