@@ -279,8 +279,8 @@ theorem coordinateAcceleration_staticMetric (hc : c ≠ 0)
   have hdε : ∀ j, partialDeriv j (fun z => ε * Φ z) (Fin.tail y)
       = ε * partialDeriv j Φ (Fin.tail y) := fun j => partialDeriv_const_mul _ hd
   simp only [coordinateAcceleration, weakFieldAcceleration, hG, hdε]
-  have h1 : metricSign i.succ = -1 := by fin_cases i <;> rfl
-  have h0 : metricSign 0 = 1 := rfl
+  have h1 : metricSign i.succ = -1 := by fin_cases i <;> simp [metricSign]
+  have h0 : metricSign 0 = 1 := by simp [metricSign]
   have e1 : (-1 : ℝ) + 2 * (ε * (Φ (Fin.tail y) / c ^ 2))
       = -((c ^ 2 - 2 * (ε * Φ (Fin.tail y))) / c ^ 2) := by
     field_simp
@@ -289,16 +289,21 @@ theorem coordinateAcceleration_staticMetric (hc : c ≠ 0)
       = (c ^ 2 + 2 * (ε * Φ (Fin.tail y))) / c ^ 2 := by
     field_simp
   rw [h1, h0, e1, e0]
-  have u0 : (Fin.cons c v : Fin 4 → ℝ) 0 = c := rfl
-  have u1 : (Fin.cons c v : Fin 4 → ℝ) 1 = v 0 := rfl
-  have u2 : (Fin.cons c v : Fin 4 → ℝ) 2 = v 1 := rfl
-  have u3 : (Fin.cons c v : Fin 4 → ℝ) 3 = v 2 := rfl
+  have u0 : (Fin.cons c v : Fin 4 → ℝ) 0 = c := Fin.cons_zero ..
+  have u1 : (Fin.cons c v : Fin 4 → ℝ) 1 = v 0 :=
+    Fin.cons_succ (α := fun _ => ℝ) c v 0
+  have u2 : (Fin.cons c v : Fin 4 → ℝ) 2 = v 1 :=
+    Fin.cons_succ (α := fun _ => ℝ) c v 1
+  have u3 : (Fin.cons c v : Fin 4 → ℝ) 3 = v 2 :=
+    Fin.cons_succ (α := fun _ => ℝ) c v 2
   set D : Fin 4 → ℝ := fun e => ε * Fin.cases (motive := fun _ => ℝ) 0
     (fun i => partialDeriv i Φ (Fin.tail y) / c ^ 2) e with hD
   have D0 : D 0 = 0 := mul_zero ε
-  have D1 : D 1 = ε * (partialDeriv 0 Φ (Fin.tail y) / c ^ 2) := rfl
-  have D2 : D 2 = ε * (partialDeriv 1 Φ (Fin.tail y) / c ^ 2) := rfl
-  have D3 : D 3 = ε * (partialDeriv 2 Φ (Fin.tail y) / c ^ 2) := rfl
+  have Ds : ∀ j : Fin 3, D j.succ = ε * (partialDeriv j Φ (Fin.tail y) / c ^ 2) := fun j => by
+    simp only [hD, Fin.cases_succ]
+  have D1 : D 1 = ε * (partialDeriv 0 Φ (Fin.tail y) / c ^ 2) := Ds 0
+  have D2 : D 2 = ε * (partialDeriv 1 Φ (Fin.tail y) / c ^ 2) := Ds 1
+  have D3 : D 3 = ε * (partialDeriv 2 Φ (Fin.tail y) / c ^ 2) := Ds 2
   have s0 : Fin.succ (0 : Fin 3) = (1 : Fin 4) := rfl
   have s1 : Fin.succ (1 : Fin 3) = (2 : Fin 4) := rfl
   have s2 : Fin.succ (2 : Fin 3) = (3 : Fin 4) := rfl
@@ -362,12 +367,9 @@ theorem hasDerivAt_coordinateAcceleration (hc : c ≠ 0) (hy : Fin.tail y ∈ W)
 /-- The static potential as a perturbation `h_ab = (2 Φ/c²) δ_ab` of the Minkowski metric. -/
 private noncomputable def staticPerturbation (hW : IsOpen W) (hΦ : ContDiffOn ℝ ∞ Φ W)
     (c : ℝ) : FlatPerturbation 4 where
-  background := Matrix.diagonal metricSign
-  background_isSymm := Matrix.diagonal_transpose _
-  background_det_ne_zero := by
-    rw [Matrix.det_diagonal, Finset.prod_ne_zero_iff]
-    intro a _
-    fin_cases a <;> norm_num [metricSign]
+  background := minkowskiMatrix
+  background_isSymm := minkowskiMatrix_isSymm
+  background_det_ne_zero := minkowskiMatrix_det_ne_zero
   domain := (Fin.tail : (Fin 4 → ℝ) → Fin 3 → ℝ) ⁻¹' W
   isOpen_domain := isOpen_preimage_tail hW
   toFun z := (2 * (Φ (Fin.tail z) / c ^ 2)) • 1
@@ -383,10 +385,10 @@ private theorem staticPerturbation_toFun (ε : ℝ) (z : Fin 4 → ℝ) :
   ext a b
   by_cases h : a = b
   · subst h
-    simp only [staticPerturbation, Matrix.add_apply, Matrix.smul_apply, Matrix.diagonal_apply_eq,
-      Matrix.one_apply_eq, smul_eq_mul]
+    simp only [staticPerturbation, minkowskiMatrix, Matrix.add_apply, Matrix.smul_apply,
+      Matrix.diagonal_apply_eq, Matrix.one_apply_eq, smul_eq_mul]
     ring
-  · simp [staticPerturbation, h]
+  · simp [staticPerturbation, minkowskiMatrix, h]
 
 /-- The second derivatives of the perturbation: only the spatial ones survive. -/
 private theorem secondDeriv_staticPerturbation (hW : IsOpen W) (hΦ : ContDiffOn ℝ ∞ Φ W)
@@ -415,7 +417,7 @@ private theorem secondDeriv_staticPerturbation (hW : IsOpen W) (hΦ : ContDiffOn
 /-- The linearized Ricci tensor of a static potential is `δ_bd ΔΦ/c²`. -/
 private theorem linRicci_staticPerturbation (hW : IsOpen W) (hΦ : ContDiffOn ℝ ∞ Φ W)
     (hy : Fin.tail y ∈ W) :
-    linRicci (Matrix.diagonal metricSign) (secondDeriv (staticPerturbation hW hΦ c).toFun y)
+    linRicci minkowskiMatrix (secondDeriv (staticPerturbation hW hΦ c).toFun y)
       = (laplacian Φ (Fin.tail y) / c ^ 2) • 1 := by
   set ψ : (Fin 4 → ℝ) → ℝ := fun z => Φ (Fin.tail z) / c ^ 2 with hψ
   set s : Fin 4 → Fin 4 → ℝ := fun a b => partialDeriv a (partialDeriv b ψ) y with hs
@@ -454,14 +456,8 @@ private theorem linRicci_staticPerturbation (hW : IsOpen W) (hΦ : ContDiffOn �
     rw [Fin.sum_univ_succ, htime, mul_zero, zero_add, laplacian, Finset.sum_div,
       ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun i _ => ?_
-    have h1 : metricSign i.succ = -1 := by fin_cases i <;> rfl
+    have h1 : metricSign i.succ = -1 := by fin_cases i <;> simp [metricSign]
     rw [hsecond, Fin.cases_succ, h1, neg_one_mul]
-  have hinv : (Matrix.diagonal metricSign)⁻¹ = Matrix.diagonal metricSign := by
-    refine Matrix.inv_eq_right_inv ?_
-    rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
-    congr 1
-    funext a
-    fin_cases a <;> norm_num [metricSign]
   have hsum : ∑ a, metricSign a = -2 := by
     simp [Fin.sum_univ_four, metricSign]
     norm_num
@@ -470,18 +466,19 @@ private theorem linRicci_staticPerturbation (hW : IsOpen W) (hΦ : ContDiffOn �
     · rw [hzero, zero_mul]
     refine Fin.cases ?_ (fun j => ?_) b
     · rw [htime, zero_mul]
-    have h1 : ∀ k : Fin 3, metricSign k.succ = -1 := fun k => by fin_cases k <;> rfl
+    have h1 : ∀ k : Fin 3, metricSign k.succ = -1 := fun k => by fin_cases k <;> simp [metricSign]
     rw [h1, h1]
     ring
   ext b d
-  have h : linRicci (Matrix.diagonal metricSign)
+  have h : linRicci minkowskiMatrix
         (secondDeriv (staticPerturbation hW hΦ c).toFun y) b d
       = ∑ a, metricSign a * (s b a * (1 : Matrix (Fin 4) (Fin 4) ℝ) a d
           + s a d * (1 : Matrix (Fin 4) (Fin 4) ℝ) b a
           - s a a * (1 : Matrix (Fin 4) (Fin 4) ℝ) b d
           - s b d * (1 : Matrix (Fin 4) (Fin 4) ℝ) a a) := by
-    simp only [linRicci, linRiemann, hinv, Matrix.of_apply, Matrix.diagonal_mul, linRiemannLower,
-      hsec, Matrix.smul_apply, smul_eq_mul]
+    simp only [linRicci, linRiemann, minkowskiMatrix_inv, Matrix.of_apply]
+    simp only [minkowskiMatrix, Matrix.diagonal_mul, Matrix.of_apply, linRiemannLower, hsec,
+      Matrix.smul_apply, smul_eq_mul]
     exact Finset.sum_congr rfl fun a _ => by ring
   have h2 : ∑ a, metricSign a * (s b a * (1 : Matrix (Fin 4) (Fin 4) ℝ) a d
           + s a d * (1 : Matrix (Fin 4) (Fin 4) ℝ) b a
@@ -521,21 +518,15 @@ theorem hasDerivAt_einstein_staticMetric (hy : Fin.tail y ∈ W) (a b : Fin 4) :
   refine (p.hasEntryDerivAt_einstein hmem a b).congr_deriv ?_
   have hric : linRicci p.background (secondDeriv p.toFun y)
       = (laplacian Φ (Fin.tail y) / c ^ 2) • 1 := linRicci_staticPerturbation hW hΦ hy
-  have hbg : p.background = Matrix.diagonal metricSign := by rw [hp]; rfl
-  have hinv : p.background⁻¹ = Matrix.diagonal metricSign := by
-    refine Matrix.inv_eq_right_inv ?_
-    rw [hbg, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
-    congr 1
-    funext a
-    fin_cases a <;> norm_num [metricSign]
+  have hbg : p.background = minkowskiMatrix := by simp only [hp, staticPerturbation]
   have hscalar : linScalar p.background (secondDeriv p.toFun y)
       = -2 * (laplacian Φ (Fin.tail y) / c ^ 2) := by
-    rw [linScalar, hric, hinv, Matrix.mul_smul, Matrix.mul_one, Matrix.trace_smul,
-      Matrix.trace_diagonal]
+    rw [linScalar, hric, hbg, minkowskiMatrix_inv, Matrix.mul_smul, Matrix.mul_one,
+      Matrix.trace_smul, minkowskiMatrix, Matrix.trace_diagonal]
     simp [Fin.sum_univ_four, metricSign]
     ring
   rw [linEinstein, hric, hscalar, hbg]
-  fin_cases a <;> fin_cases b <;> simp [Matrix.single, metricSign] <;> ring
+  fin_cases a <;> fin_cases b <;> simp [Matrix.single, minkowskiMatrix, metricSign] <;> ring
 
 /-- The stress-energy tensor `T_00 = ρ c²` of matter at rest with the mass density `ρ`, to first
 order in the density. -/

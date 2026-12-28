@@ -133,12 +133,6 @@ private theorem waveTensor_symm :
     (∀ a b, waveTensor k A a b = waveTensor k A b a) ∧ ∀ a b, (waveTensor k A a b).IsSymm :=
   ⟨fun a b => by rw [waveTensor, waveTensor, mul_comm], fun _ _ => hA.smul _⟩
 
-omit hη hdet hA in
-private theorem traceReverse_smul (s : ℝ) (B : Matrix (Fin n) (Fin n) ℝ) :
-    traceReverse η (s • B) = s • traceReverse η B := by
-  rw [traceReverse, traceReverse, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul]
-  module
-
 omit hA hdet in
 private theorem traceReverse_isSymm (hA : A.IsSymm) : (traceReverse η A).IsSymm :=
   hA.sub (hη.smul _)

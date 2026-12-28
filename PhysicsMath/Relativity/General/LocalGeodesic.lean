@@ -135,12 +135,8 @@ theorem IsGeodesicOn.hasDerivAt_metric_velocity (hx : IsGeodesicOn g x s) {l : �
   set D := ∑ c, v c • matrixDeriv c g.toFun (x l) with hD
   have hvel : ∀ a, HasDerivAt (fun t => deriv x t a) (-G a) l := fun a =>
     hasDerivAt_pi.1 (hx.equation l hl) a
-  have hmet : ∀ a b, HasDerivAt (fun t => g.toFun (x t) a b) (D a b) l := fun a b => by
-    have h := (differentiableAt_of_smooth (g.smooth _ hmem a b)).hasFDerivAt.comp_hasDerivAt l
-      (hx.differentiableAt l hl).hasDerivAt
-    simp only [fderiv_apply_eq_sum, smul_eq_mul] at h
-    simpa only [hD, hv, Function.comp_def, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
-      matrixDeriv_apply] using h
+  have hmet : ∀ a b, HasDerivAt (fun t => g.toFun (x t) a b) (D a b) l := fun a b =>
+    hasDerivAt_metric_comp (hx.differentiableAt l hl) hmem a b
   have h : HasDerivAt (fun t => deriv x t ⬝ᵥ (g.toFun (x t) *ᵥ deriv x t))
       ((-G) ⬝ᵥ (g.toFun (x l) *ᵥ v) + v ⬝ᵥ (D *ᵥ v + g.toFun (x l) *ᵥ (-G))) l := by
     have h1 : ∀ a, HasDerivAt (fun t => (g.toFun (x t) *ᵥ deriv x t) a)

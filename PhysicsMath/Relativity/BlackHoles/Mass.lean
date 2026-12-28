@@ -82,7 +82,7 @@ theorem exists_released_at_rest (hrs : 0 ≤ rs) (hr : rs < r) :
   obtain ⟨x, ε, hε, hx, h0, h1⟩ := exists_isGeodesicOn (schwarzschildMetric rs hrs) hy
     (Pi.single 0 (Real.sqrt (1 - rs / r))⁻¹) 0
   rw [zero_sub, zero_add] at hx
-  have hr1 : (![0, r, Real.pi / 2, 0] : Fin 4 → ℝ) 1 = r := rfl
+  have hr1 : (![0, r, Real.pi / 2, 0] : Fin 4 → ℝ) 1 = r := by simp
   refine ⟨x, ε, hε, hx, by rw [h0, hr1], by simp [h1], by simp [h1], by simp [h1], ?_⟩
   rw [h0, h1, metric_schwarzschildMetric, hr1]
   simp only [Pi.single_eq_same, Fin.reduceEq, ne_eq, not_false_eq_true, Pi.single_eq_of_ne]
