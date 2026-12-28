@@ -128,10 +128,10 @@ theorem exists_motion_of_followable (hε : 0 < ε) (hT : 0 < T) (hz : z ∈ sepa
   rwa [steps_time] at h
 
 /-- The states with separated spheres, positions and kinetic energy bounded by `L`. -/
-private def region (ε L : ℝ) : Set (State N) :=
+def region (ε L : ℝ) : Set (State N) :=
   {z | z ∈ separated ε N ∧ (∀ i, radius (z i).1 ≤ L) ∧ ∑ i, radiusSq (z i).2 ≤ L ^ 2}
 
-private theorem radius_le_of_sum {u : Fin N → Space3} {L : ℝ} (hL : 0 ≤ L)
+theorem radius_le_of_sum {u : Fin N → Space3} {L : ℝ} (hL : 0 ≤ L)
     (h : ∑ i, radiusSq (u i) ≤ L ^ 2) (i : Fin N) : radius (u i) ≤ L := by
   refine le_of_pow_le_pow_left₀ two_ne_zero hL ?_
   rw [radius_sq]
@@ -139,7 +139,7 @@ private theorem radius_le_of_sum {u : Fin N → Space3} {L : ℝ} (hL : 0 ≤ L)
     (Finset.mem_univ i)).trans h
 
 /-- The states of the region that cannot be followed have a small volume. -/
-private theorem volume_region_diff_le (hε : 0 < ε) {L : ℝ} (hL : 0 ≤ L) (hT : 0 < T) {C : ℝ≥0∞}
+theorem volume_region_diff_le (hε : 0 < ε) {L : ℝ} (hL : 0 ≤ L) (hT : 0 < T) {C : ℝ≥0∞}
     (hC : ∀ h : ℝ, 0 ≤ h → h ≤ 1 →
       volume (nearTriples (N := N) ε (L * (1 + T)) h) ≤ C * ENNReal.ofReal h ^ 2)
     (m : ℕ) (hm : L ≤ m) (hsmall : 2 * m * (T / 2 ^ m) ≤ 1) :
