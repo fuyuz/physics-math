@@ -53,7 +53,7 @@ theorem jacobian_idealGas (h : IsFundamentalRelation Ω T p V S U)
 /-- The internal energy of an ideal gas does not change at constant temperature:
 `∂(U, T) = 0`. -/
 theorem jacobian_energy_temperature (h : IsFundamentalRelation Ω T p V S U)
-    (hgas : ∀ y ∈ Ω, p y * V y = n * R * T y) (hx : x ∈ Ω) (hV : V x ≠ 0) :
+    (hgas : ∀ y ∈ Ω, p y * V y = n * R * T y) (hx : x ∈ Ω) :
     jacobian U T x = 0 := by
   have hUT : jacobian U T x = -(T x * jacobian p V x) - p x * jacobian V T x := by
     have h1 := h.partialFst_energy hx
@@ -62,17 +62,30 @@ theorem jacobian_energy_temperature (h : IsFundamentalRelation Ω T p V S U)
     simp only [jacobian] at h3 ⊢
     rw [h1, h2]
     linear_combination (-(T x)) * h3
-  have h1 := h.jacobian_idealGas hgas hx V
-  rw [jacobian_self, mul_zero, add_zero] at h1
-  refine (mul_eq_zero.1 (?_ : V x * jacobian U T x = 0)).resolve_left hV
-  rw [hUT, jacobian_swap T V]
-  linear_combination (-(T x)) * h1 + jacobian T V x * hgas x hx
+  by_cases hnR : n * R = 0
+  · -- the equation of state is `p V = 0`
+    have h0 : ∀ y ∈ Ω, p y * V y = 0 := fun y hy => by rw [hgas y hy, hnR, zero_mul]
+    have hpV : jacobian p V x = 0 := jacobian_eq_zero_of_mul_eq_zero h.isOpen
+      h.contDiffOn_pressure h.contDiffOn_volume h0 hx
+    have hVT : p x * jacobian V T x = 0 := by
+      refine or_iff_not_imp_left.2 (fun hp => ?_) |> mul_eq_zero.2
+      have hV0 : V =ᶠ[𝓝 x] fun _ => 0 := by
+        filter_upwards [(h.differentiableAt_pressure hx).continuousAt.eventually_ne hp,
+          h.isOpen.mem_nhds hx] with y hy hyΩ
+        exact (mul_eq_zero.1 (h0 y hyΩ)).resolve_left hy
+      simp [jacobian, partialFst, partialSnd, hV0.fderiv_eq]
+    rw [hUT, hpV, hVT, mul_zero, neg_zero, sub_zero]
+  · have h1 := h.jacobian_idealGas hgas hx V
+    rw [jacobian_self, mul_zero, add_zero] at h1
+    refine (mul_eq_zero.1 (?_ : n * R * jacobian U T x = 0)).resolve_left hnR
+    rw [hUT, jacobian_swap T V]
+    linear_combination (-(p x)) * h1 + jacobian p V x * hgas x hx
 
 /-- **The internal energy of an ideal gas does not depend on the volume**: `(∂U/∂V)_T = 0`. -/
 theorem derivAtConst_energy_volume (h : IsFundamentalRelation Ω T p V S U)
-    (hgas : ∀ y ∈ Ω, p y * V y = n * R * T y) (hx : x ∈ Ω) (hV : V x ≠ 0) :
+    (hgas : ∀ y ∈ Ω, p y * V y = n * R * T y) (hx : x ∈ Ω) :
     derivAtConst U V T x = 0 := by
-  rw [derivAtConst, h.jacobian_energy_temperature hgas hx hV, zero_div]
+  rw [derivAtConst, h.jacobian_energy_temperature hgas hx, zero_div]
 
 /-- For an ideal gas, `C_p - C_V = n R`. -/
 theorem heatCapacity_sub_idealGas (h : IsFundamentalRelation Ω T p V S U)
@@ -109,17 +122,21 @@ theorem heatCapacity_sub_idealGas (h : IsFundamentalRelation Ω T p V S U)
   field_simp
   linear_combination (-(n * R)) * hgx
 
-/-- The Joule–Thomson coefficient of an ideal gas is zero. -/
+/-- The Joule–Thomson coefficient of an ideal gas is zero: its enthalpy `U + n R T` depends on the
+temperature only. -/
 theorem jouleThomson_idealGas (h : IsFundamentalRelation Ω T p V S U)
-    (hgas : ∀ y ∈ Ω, p y * V y = n * R * T y) (hx : x ∈ Ω) (hp : p x ≠ 0) :
+    (hgas : ∀ y ∈ Ω, p y * V y = n * R * T y) (hx : x ∈ Ω) :
     derivAtConst T p (enthalpy U p V) x = 0 := by
-  have h1 := h.jacobian_idealGas hgas hx p
-  rw [jacobian_self, mul_zero, zero_add, jacobian_swap p V] at h1
-  have h2 : jacobian T (enthalpy U p V) x = 0 := by
-    refine (mul_eq_zero.1 (?_ : p x * jacobian T (enthalpy U p V) x = 0)).resolve_left hp
-    rw [h.jacobian_enthalpy hx, h.jacobian_temperature_entropy hx]
-    linear_combination (-(T x)) * h1 + (-(jacobian T p x)) * (-(hgas x hx))
-  rw [derivAtConst, h2, zero_div]
+  have hH : HasFDerivAt (enthalpy U p V) (fderiv ℝ U x + (n * R) • fderiv ℝ T x) x := by
+    refine ((h.differentiableAt_energy hx).hasFDerivAt.add
+      ((h.differentiableAt_temperature hx).hasFDerivAt.const_mul (n * R))).congr_of_eventuallyEq ?_
+    filter_upwards [h.isOpen.mem_nhds hx] with y hy
+    simp only [enthalpy, Pi.add_apply, hgas y hy]
+  have h2 : jacobian T (enthalpy U p V) x = -jacobian U T x := by
+    simp only [jacobian, partialFst, partialSnd, hH.fderiv, _root_.add_apply, _root_.smul_apply,
+      smul_eq_mul]
+    ring
+  rw [derivAtConst, h2, h.jacobian_energy_temperature hgas hx, neg_zero, zero_div]
 
 /-- On a rectangle `I × J` of coordinates `(T, V)`, the internal energy of an ideal gas is a
 function `u` of the temperature alone, and so are its heat capacities: `C_V = c(T)` and
@@ -128,7 +145,7 @@ theorem exists_energy_eq_of_idealGas {I J : Set ℝ} (hJ : IsOpen J)
     (hJc : IsPreconnected J) (h : IsFundamentalRelation (I ×ˢ J) T p V S U)
     (hT : Set.EqOn T Prod.fst (I ×ˢ J)) (hV : Set.EqOn V Prod.snd (I ×ˢ J))
     (hgas : ∀ y ∈ I ×ˢ J, p y * V y = n * R * T y)
-    (hI0 : (0 : ℝ) ∉ I) (hJ0 : (0 : ℝ) ∉ J) (hnR : n * R ≠ 0) :
+    (hI0 : (0 : ℝ) ∉ I) (hnR : n * R ≠ 0) :
     ∃ u c : ℝ → ℝ, ∀ x ∈ I ×ˢ J, U x = u x.1 ∧ heatCapacity T S V x = c x.1 ∧
       heatCapacity T S p x = c x.1 + n * R := by
   rcases J.eq_empty_or_nonempty with rfl | ⟨v₀, hv₀⟩
@@ -140,9 +157,7 @@ theorem exists_energy_eq_of_idealGas {I J : Set ℝ} (hJ : IsOpen J)
     have hd : ∀ w ∈ J, HasDerivAt (fun w => U (t, w)) 0 w := by
       intro w hw
       have hy : (t, w) ∈ I ×ˢ J := ⟨ht, hw⟩
-      have hVy : V (t, w) ≠ 0 := by
-        rw [hV hy]; exact fun h0 => hJ0 (h0 ▸ hw)
-      have h0 := h.jacobian_energy_temperature hgas hy hVy
+      have h0 := h.jacobian_energy_temperature hgas hy
       simp only [jacobian, (partial_of_eqOn_fst h.isOpen hT hy), mul_zero, mul_one,
         zero_sub, neg_eq_zero] at h0
       have := (h.differentiableAt_energy hy).hasFDerivAt.comp_hasDerivAt w

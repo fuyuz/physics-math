@@ -50,25 +50,23 @@ theorem partialSnd_energy_of_coords_TV (h : IsFundamentalRelation Ω T p V S U)
 /-- If `S` is twice continuously differentiable, then `∂p/∂T` is differentiable, because it equals
 `∂S/∂V`. -/
 theorem differentiableAt_partialFst_pressure (h : IsFundamentalRelation Ω T p V S U)
-    (hT : Set.EqOn T Prod.fst Ω) (hV : Set.EqOn V Prod.snd Ω) (hS : ContDiffOn ℝ 2 S Ω)
+    (hT : Set.EqOn T Prod.fst Ω) (hV : Set.EqOn V Prod.snd Ω) (hS : ContDiffAt ℝ 2 S x)
     (hx : x ∈ Ω) : DifferentiableAt ℝ (partialFst p) x := by
   have hn := h.isOpen.mem_nhds hx
   have hd : DifferentiableAt ℝ (fderiv ℝ S) x :=
-    ((hS.fderiv_of_isOpen h.isOpen (m := 1) (by norm_num)).differentiableOn
-      one_ne_zero).differentiableAt hn
+    (hS.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
   refine (hd.clm_apply (differentiableAt_const ((0, 1) : ℝ × ℝ))).congr_of_eventuallyEq ?_
   filter_upwards [hn] with y hy
   exact (h.maxwell_of_coords_TV hT hV hy).symm
 
 /-- In coordinates `(T, V)`: `∂C_V/∂V = T ∂²p/∂T²`, where `C_V = ∂U/∂T`. -/
 theorem partialSnd_partialFst_energy (h : IsFundamentalRelation Ω T p V S U)
-    (hT : Set.EqOn T Prod.fst Ω) (hV : Set.EqOn V Prod.snd Ω) (hS : ContDiffOn ℝ 2 S Ω)
+    (hT : Set.EqOn T Prod.fst Ω) (hV : Set.EqOn V Prod.snd Ω) (hS : ContDiffAt ℝ 2 S x)
     (hx : x ∈ Ω) :
     partialSnd (partialFst U) x = x.1 * partialFst (partialFst p) x := by
   have hn := h.isOpen.mem_nhds hx
   have hd : DifferentiableAt ℝ (fderiv ℝ S) x :=
-    ((hS.fderiv_of_isOpen h.isOpen (m := 1) (by norm_num)).differentiableOn
-      one_ne_zero).differentiableAt hn
+    (hS.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
   have h1 : partialFst U =ᶠ[𝓝 x] fun y => y.1 * fderiv ℝ S y (1, 0) := by
     filter_upwards [hn] with y hy
     exact h.partialFst_energy_of_coords_TV hT hV hy
@@ -76,7 +74,7 @@ theorem partialSnd_partialFst_energy (h : IsFundamentalRelation Ω T p V S U)
     filter_upwards [hn] with y hy
     exact h.maxwell_of_coords_TV hT hV hy
   have hsym : fderiv ℝ (fderiv ℝ S) x (0, 1) (1, 0) = fderiv ℝ (fderiv ℝ S) x (1, 0) (0, 1) :=
-    (hS.contDiffAt hn).isSymmSndFDerivAt (by simp) _ _
+    hS.isSymmSndFDerivAt (by simp) _ _
   have h3 : fderiv ℝ (fun y => fderiv ℝ S y (1, 0)) x (0, 1) = partialFst (partialFst p) x := by
     rw [fderiv_clm_apply hd (differentiableAt_const _), partialFst, ← h2.fderiv_eq,
       fderiv_clm_apply hd (differentiableAt_const _)]

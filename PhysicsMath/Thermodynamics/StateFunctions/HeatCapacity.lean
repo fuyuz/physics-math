@@ -16,7 +16,7 @@ any coordinates.
 - `heatCapacity_along`: `C_h` is `T dS/dT` along a curve on which `h` is constant
 - `heatCapacity_sub`: `C_p - C_V = -T (∂p/∂T)_V² / (∂p/∂V)_T`
 - `heatCapacity_sub_eq_expansion`: `C_p - C_V = T V α² / κ_T`
-- `heatCapacity_volume_le_pressure`: `C_V ≤ C_p` where `(∂p/∂V)_T < 0` and `T > 0`
+- `heatCapacity_volume_le_pressure`: `C_V ≤ C_p` where `(∂p/∂V)_T < 0` and `T ≥ 0`
 - `heatCapacity_ratio`: `C_p / C_V = κ_T / κ_S`
 - `heatCapacity_of_coords_TV`, `heatCapacity_sub_of_coords_TV`: the same in coordinates `(T, V)`
 
@@ -53,12 +53,12 @@ namespace IsFundamentalRelation
 `T dS/dt = C_h dT/dt`. -/
 theorem heatCapacity_along (hF : IsFundamentalRelation Ω T p V S U) {γ : ℝ → ℝ × ℝ}
     {γ' : ℝ × ℝ} {t s' τ' : ℝ} (hγ : HasDerivAt γ γ' t) (hx : γ t ∈ Ω)
-    (hh : DifferentiableAt ℝ h (γ t)) (hconst : ∀ᶠ τ in 𝓝 t, h (γ τ) = h (γ t))
+    (hconst : ∀ᶠ τ in 𝓝 t, h (γ τ) = h (γ t))
     (hJ : jacobian T h (γ t) ≠ 0) (hs : HasDerivAt (fun τ => S (γ τ)) s' t)
     (hτ : HasDerivAt (fun τ => T (γ τ)) τ' t) :
     T (γ t) * s' = heatCapacity T S h (γ t) * τ' := by
   have h1 := hs.unique (hasDerivAt_comp_of_const (g := T) hγ
-    (hF.differentiableAt_entropy hx) hh hconst hJ)
+    (hF.differentiableAt_entropy hx) hconst hJ)
   have h2 := hτ.unique ((hF.differentiableAt_temperature hx).hasFDerivAt.comp_hasDerivAt t hγ)
   rw [h1, ← h2, heatCapacity, mul_assoc]
 
@@ -90,16 +90,16 @@ theorem heatCapacity_sub_eq_expansion (hF : IsFundamentalRelation Ω T p V S U) 
   · simp [h0]
   · field_simp
 
-/-- Mechanical stability `(∂p/∂V)_T < 0` and `T > 0` give `C_V ≤ C_p`. -/
+/-- Mechanical stability `(∂p/∂V)_T < 0` and `T ≥ 0` give `C_V ≤ C_p`. -/
 theorem heatCapacity_volume_le_pressure (hF : IsFundamentalRelation Ω T p V S U) (hx : x ∈ Ω)
-    (hT : 0 < T x) (hstab : derivAtConst p V T x < 0) :
+    (hT : 0 ≤ T x) (hstab : derivAtConst p V T x < 0) :
     heatCapacity T S V x ≤ heatCapacity T S p x := by
   have h0 := hstab.ne
   rw [derivAtConst, div_ne_zero_iff, jacobian_swap T p, jacobian_swap T V, neg_ne_zero,
     neg_ne_zero] at h0
   rw [← sub_nonneg, hF.heatCapacity_sub hx h0.2 h0.1]
   exact div_nonneg_of_nonpos
-    (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hT.le) (sq_nonneg _)) hstab.le
+    (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hT) (sq_nonneg _)) hstab.le
 
 end IsFundamentalRelation
 

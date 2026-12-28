@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Prod
+public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Prod
 
 /-!
@@ -106,13 +107,45 @@ theorem derivAtConst_snd (hΩ : IsOpen Ω) (hg : Set.EqOn g Prod.snd Ω)
     (hh : Set.EqOn h Prod.fst Ω) (hx : x ∈ Ω) : derivAtConst f g h x = partialSnd f x := by
   simp [derivAtConst, jacobian, partial_of_eqOn_snd hΩ hg hx, partial_of_eqOn_fst hΩ hh hx]
 
+/-- A nonzero Jacobian implies that its second function is differentiable. -/
+theorem differentiableAt_of_jacobian_ne_zero (hJ : jacobian g h x ≠ 0) :
+    DifferentiableAt ℝ h x := by
+  by_contra hn
+  exact hJ (by simp [jacobian, partialFst, partialSnd, fderiv_zero_of_not_differentiableAt hn])
+
+/-- Two continuously differentiable functions whose product vanishes on an open set are dependent
+there: their Jacobian is zero. -/
+theorem jacobian_eq_zero_of_mul_eq_zero (hΩ : IsOpen Ω) (hf : ContDiffOn ℝ 1 f Ω)
+    (hg : ContDiffOn ℝ 1 g Ω) (h : ∀ y ∈ Ω, f y * g y = 0) (hx : x ∈ Ω) :
+    jacobian f g x = 0 := by
+  by_contra hJ
+  have cf : ContinuousAt (fderiv ℝ f) x :=
+    (hf.continuousOn_fderiv_of_isOpen hΩ le_rfl).continuousAt (hΩ.mem_nhds hx)
+  have cg : ContinuousAt (fderiv ℝ g) x :=
+    (hg.continuousOn_fderiv_of_isOpen hΩ le_rfl).continuousAt (hΩ.mem_nhds hx)
+  have hc : ContinuousAt (jacobian f g) x :=
+    ((cf.clm_apply continuousAt_const).mul (cg.clm_apply continuousAt_const)).sub
+      ((cf.clm_apply continuousAt_const).mul (cg.clm_apply continuousAt_const))
+  have hg0 : ∀ y ∈ Ω, jacobian f g y ≠ 0 → g y = 0 := by
+    intro y hy hJy
+    by_contra hgy
+    have hf0 : f =ᶠ[𝓝 y] fun _ => 0 := by
+      filter_upwards [(hg.continuousOn.continuousAt (hΩ.mem_nhds hy)).eventually_ne hgy,
+        hΩ.mem_nhds hy] with z hz hzΩ
+      exact (mul_eq_zero.1 (h z hzΩ)).resolve_right hz
+    exact hJy (by simp [jacobian, partialFst, partialSnd, hf0.fderiv_eq])
+  have hg' : g =ᶠ[𝓝 x] fun _ => 0 := by
+    filter_upwards [hc.eventually_ne hJ, hΩ.mem_nhds hx] with y hy hyΩ
+    exact hg0 y hyΩ hy
+  exact hJ (by simp [jacobian, partialFst, partialSnd, hg'.fderiv_eq])
+
 /-- The meaning of `derivAtConst`: along a curve `γ` of states on which `h` is constant, and where
 `g` and `h` are independent, `d(f ∘ γ)/dt = (∂f/∂g)_h d(g ∘ γ)/dt`. -/
 theorem hasDerivAt_comp_of_const {γ : ℝ → ℝ × ℝ} {γ' : ℝ × ℝ} {t : ℝ}
     (hγ : HasDerivAt γ γ' t) (hf : DifferentiableAt ℝ f (γ t))
-    (hh : DifferentiableAt ℝ h (γ t)) (hconst : ∀ᶠ τ in 𝓝 t, h (γ τ) = h (γ t))
-    (hJ : jacobian g h (γ t) ≠ 0) :
+    (hconst : ∀ᶠ τ in 𝓝 t, h (γ τ) = h (γ t)) (hJ : jacobian g h (γ t) ≠ 0) :
     HasDerivAt (fun τ => f (γ τ)) (derivAtConst f g h (γ t) * fderiv ℝ g (γ t) γ') t := by
+  have hh := differentiableAt_of_jacobian_ne_zero hJ
   have hh0 : fderiv ℝ h (γ t) γ' = 0 :=
     (hh.hasFDerivAt.comp_hasDerivAt t hγ).unique
       ((hasDerivAt_const t (h (γ t))).congr_of_eventuallyEq hconst)
