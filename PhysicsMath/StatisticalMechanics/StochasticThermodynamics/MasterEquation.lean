@@ -1,0 +1,167 @@
+module
+
+public import Mathlib.Analysis.Calculus.Deriv.Prod
+public import Mathlib.Analysis.Calculus.MeanValue
+public import PhysicsMath.Mathematics.CooperativeSystem
+public import PhysicsMath.Mathematics.LinearODE
+public import PhysicsMath.StatisticalMechanics.Canonical.Basic
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Postulates
+
+/-!
+# Solutions of the master equation
+
+For continuous rates the master equation has a solution for every initial distribution. The total
+probability is conserved, nonnegative probabilities stay nonnegative and positive ones stay
+positive, and the solution is unique.
+
+## Main results
+- `exists_solution`: existence for all times
+- `sum_eq_of_solves`: conservation of probability
+- `nonneg_of_solves`, `pos_of_solves`: positivity
+- `eq_of_solves`: uniqueness
+- `isDistribution_of_solves`: a probability distribution stays one
+-/
+
+@[expose] public section
+
+open Set
+
+namespace PhysicsMath.StatisticalMechanics.StochasticThermodynamics
+
+open Canonical Mathematics
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {r : ℝ → ι → ι → ℝ} {p q : ℝ → ι → ℝ} {τ : ℝ}
+
+/-- Probability only moves between microstates: the gains and losses add up to zero. -/
+theorem sum_masterRHS (r : ι → ι → ℝ) (p : ι → ℝ) : ∑ i, masterRHS r p i = 0 := by
+  simp only [masterRHS, Finset.sum_sub_distrib]
+  rw [Finset.sum_comm, sub_self]
+
+omit [Fintype ι] in
+/-- The flux is additive in the distribution. -/
+theorem flux_sub (r : ι → ι → ℝ) (p q : ι → ℝ) (i j : ι) :
+    flux r (fun k => p k - q k) i j = flux r p i j - flux r q i j := by
+  unfold flux
+  split_ifs <;> ring
+
+/-- The master equation is linear. -/
+theorem masterRHS_sub (r : ι → ι → ℝ) (p q : ι → ℝ) (i : ι) :
+    masterRHS r (fun k => p k - q k) i = masterRHS r p i - masterRHS r q i := by
+  simp only [masterRHS, flux_sub, ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun j _ => by ring
+
+/-- The matrix `K` of the master equation `p' i = ∑ j, K i j p j`. -/
+private def generator (r : ι → ι → ℝ) (i j : ι) : ℝ :=
+  (if j = i then 0 else r j i) - if j = i then ∑ k, (if i = k then 0 else r i k) else 0
+
+private theorem sum_generator (r : ι → ι → ℝ) (p : ι → ℝ) (i : ι) :
+    ∑ j, generator r i j * p j = masterRHS r p i := by
+  simp only [generator, masterRHS, sub_mul, Finset.sum_sub_distrib]
+  congr 1
+  · refine Finset.sum_congr rfl fun j _ => ?_
+    unfold flux
+    split_ifs <;> ring
+  · simp only [ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    unfold flux
+    split_ifs <;> ring
+
+private theorem continuousOn_generator {s : Set ℝ}
+    (hr : ∀ i j, ContinuousOn (fun t => r t i j) s) (i j : ι) :
+    ContinuousOn (fun t => generator (r t) i j) s := by
+  unfold generator
+  refine ContinuousOn.sub ?_ ?_
+  · split_ifs
+    exacts [continuousOn_const, hr j i]
+  · split_ifs
+    · refine continuousOn_finsetSum _ fun k _ => ?_
+      split_ifs
+      exacts [continuousOn_const, hr i k]
+    · exact continuousOn_const
+
+/-- **The master equation has a solution** for every initial vector, if the rates are
+continuous. -/
+theorem exists_solution (hr : ∀ i j, Continuous fun t => r t i j) (p₀ : ι → ℝ) :
+    ∃ p : ℝ → ι → ℝ, p 0 = p₀ ∧ SolvesMasterEquation r p univ := by
+  set A : ℝ → (ι → ℝ) →L[ℝ] (ι → ℝ) := fun t =>
+    ∑ i, ∑ j, generator (r t) i j
+      • (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) j).smulRight
+          (Pi.single i 1 : ι → ℝ) with hA
+  have hAc : Continuous A := by
+    refine continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ => ?_
+    have h : Continuous fun t => generator (r t) i j := by
+      rw [← continuousOn_univ]
+      exact continuousOn_generator (fun i j => (hr i j).continuousOn) i j
+    exact h.fun_smul continuous_const
+  have hAv : ∀ t v i, A t v i = masterRHS (r t) v i := fun t v i => by
+    rw [← sum_generator]
+    simp only [hA, _root_.sum_apply, Finset.sum_apply, smul_apply,
+      ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.proj_apply, Pi.smul_apply,
+      smul_eq_mul, Pi.single_apply, mul_ite, mul_one, mul_zero]
+    rw [Finset.sum_comm]
+    simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  obtain ⟨y, hy0, hy⟩ := exists_hasDerivAt_linear hAc (g := fun _ => 0) continuous_const p₀
+  refine ⟨y, hy0, fun t _ i => ?_⟩
+  have h := hasDerivAt_pi.mp (hy t) i
+  rw [add_zero, hAv] at h
+  exact h.hasDerivWithinAt
+
+/-- **Conservation of probability.** -/
+theorem sum_eq_of_solves (h : SolvesMasterEquation r p (Icc 0 τ)) :
+    ∀ t ∈ Icc 0 τ, ∑ i, p t i = ∑ i, p 0 i := by
+  have hd : ∀ t ∈ Icc 0 τ, HasDerivWithinAt (fun u => ∑ i, p u i) 0 (Icc 0 τ) t := fun t ht => by
+    have := HasDerivWithinAt.fun_sum (u := Finset.univ) fun i _ => h t ht i
+    rwa [sum_masterRHS] at this
+  refine constant_of_has_deriv_right_zero (fun t ht => (hd t ht).continuousWithinAt) fun t ht => ?_
+  exact (hd t (Ico_subset_Icc_self ht)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht)
+
+private theorem hyps (hr : ∀ i j, ContinuousOn (fun t => r t i j) (Icc 0 τ))
+    (hrate : ∀ t ∈ Icc 0 τ, IsRateMatrix (r t)) (h : SolvesMasterEquation r p (Icc 0 τ)) :
+    (∀ i j, ContinuousOn (fun t => generator (r t) i j) (Icc 0 τ)) ∧
+      (∀ t ∈ Icc 0 τ, ∀ i j, i ≠ j → 0 ≤ generator (r t) i j) ∧
+      ∀ t ∈ Icc 0 τ, ∀ i,
+        HasDerivWithinAt (fun s => p s i) (∑ j, generator (r t) i j * p t j) (Icc 0 τ) t := by
+  refine ⟨continuousOn_generator hr, fun t ht i j hij => ?_, fun t ht i => ?_⟩
+  · rw [generator, ite_eq_right hij.symm, ite_eq_right hij.symm, sub_zero]
+    exact hrate t ht j i hij.symm
+  · rw [sum_generator]
+    exact h t ht i
+
+/-- **Nonnegative probabilities stay nonnegative.** -/
+theorem nonneg_of_solves (hr : ∀ i j, ContinuousOn (fun t => r t i j) (Icc 0 τ))
+    (hrate : ∀ t ∈ Icc 0 τ, IsRateMatrix (r t)) (h : SolvesMasterEquation r p (Icc 0 τ))
+    (h0 : ∀ i, 0 ≤ p 0 i) : ∀ t ∈ Icc 0 τ, ∀ i, 0 ≤ p t i :=
+  nonneg_of_cooperative (hyps hr hrate h).1 (hyps hr hrate h).2.1 (hyps hr hrate h).2.2 h0
+
+/-- **Positive probabilities stay positive.** -/
+theorem pos_of_solves (hr : ∀ i j, ContinuousOn (fun t => r t i j) (Icc 0 τ))
+    (hrate : ∀ t ∈ Icc 0 τ, IsRateMatrix (r t)) (h : SolvesMasterEquation r p (Icc 0 τ))
+    (h0 : ∀ i, 0 < p 0 i) : ∀ t ∈ Icc 0 τ, ∀ i, 0 < p t i :=
+  pos_of_cooperative (hyps hr hrate h).1 (hyps hr hrate h).2.1 (hyps hr hrate h).2.2 h0
+
+/-- A probability distribution stays a probability distribution. -/
+theorem isDistribution_of_solves (hr : ∀ i j, ContinuousOn (fun t => r t i j) (Icc 0 τ))
+    (hrate : ∀ t ∈ Icc 0 τ, IsRateMatrix (r t)) (h : SolvesMasterEquation r p (Icc 0 τ))
+    (h0 : IsDistribution (p 0)) : ∀ t ∈ Icc 0 τ, IsDistribution (p t) := fun t ht =>
+  ⟨nonneg_of_solves hr hrate h h0.nonneg t ht,
+    (sum_eq_of_solves h t ht).trans h0.sum_eq_one⟩
+
+/-- **The solution is unique.** -/
+theorem eq_of_solves (hr : ∀ i j, ContinuousOn (fun t => r t i j) (Icc 0 τ))
+    (hrate : ∀ t ∈ Icc 0 τ, IsRateMatrix (r t)) (hp : SolvesMasterEquation r p (Icc 0 τ))
+    (hq : SolvesMasterEquation r q (Icc 0 τ)) (h0 : p 0 = q 0) :
+    ∀ t ∈ Icc 0 τ, p t = q t := by
+  have hsub : ∀ {a b : ℝ → ι → ℝ}, SolvesMasterEquation r a (Icc 0 τ) →
+      SolvesMasterEquation r b (Icc 0 τ) → a 0 = b 0 → ∀ t ∈ Icc 0 τ, ∀ i, b t i ≤ a t i := by
+    intro a b ha hb hab t ht i
+    have h : SolvesMasterEquation r (fun t k => a t k - b t k) (Icc 0 τ) := fun s hs k => by
+      rw [masterRHS_sub]
+      exact (ha s hs k).sub (hb s hs k)
+    have := nonneg_of_solves hr hrate h (fun k => by simp [hab]) t ht i
+    exact sub_nonneg.mp this
+  intro t ht
+  funext i
+  exact le_antisymm (hsub hq hp h0.symm t ht i) (hsub hp hq h0 t ht i)
+
+end PhysicsMath.StatisticalMechanics.StochasticThermodynamics
