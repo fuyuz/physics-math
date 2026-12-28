@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import PhysicsMath.Mathematics.SquareOfMin
 
 /-!
 # Differential equations that keep the positive orthant
@@ -21,7 +22,7 @@ stay there, and positive components stay positive. Pure analysis; no physical as
 
 @[expose] public section
 
-open Set Filter Asymptotics Metric
+open Set Filter Metric
 open scoped Topology
 
 namespace PhysicsMath.Mathematics
@@ -31,31 +32,6 @@ variable {σ : Type*} [Fintype σ]
 /-- `F` does not push a point of the nonnegative orthant out through a face. -/
 def IsQuasipositive (F : (σ → ℝ) → σ → ℝ) : Prop :=
   ∀ x : σ → ℝ, (∀ s, 0 ≤ x s) → ∀ s, x s = 0 → 0 ≤ F x s
-
-/-- The square of the negative part is differentiable. -/
-theorem hasDerivAt_min_zero_sq (y : ℝ) :
-    HasDerivAt (fun y : ℝ => min y 0 ^ 2) (2 * min y 0) y := by
-  rcases lt_trichotomy y 0 with h | h | h
-  · have he : (fun y : ℝ => min y 0 ^ 2) =ᶠ[𝓝 y] fun y => y ^ 2 := by
-      filter_upwards [eventually_lt_nhds h] with z hz
-      rw [min_eq_left hz.le]
-    rw [min_eq_left h.le]
-    exact (by simpa using hasDerivAt_pow 2 y : HasDerivAt (fun y : ℝ => y ^ 2) (2 * y) y)
-      |>.congr_of_eventuallyEq he
-  · subst h
-    rw [min_self, mul_zero, hasDerivAt_iff_isLittleO_nhds_zero]
-    have h1 : (fun h : ℝ => min h 0 ^ 2) =O[𝓝 0] fun h => h ^ 2 := by
-      refine IsBigO.of_bound 1 (Eventually.of_forall fun h => ?_)
-      rw [one_mul, Real.norm_of_nonneg (sq_nonneg _), Real.norm_of_nonneg (sq_nonneg _), sq_le_sq]
-      rcases le_total h 0 with h' | h'
-      · rw [min_eq_left h']
-      · simp [min_eq_right h']
-    simpa using h1.trans_isLittleO (isLittleO_pow_id one_lt_two)
-  · have he : (fun y : ℝ => min y 0 ^ 2) =ᶠ[𝓝 y] fun _ => 0 := by
-      filter_upwards [eventually_gt_nhds h] with z hz
-      rw [min_eq_right hz.le, zero_pow two_ne_zero]
-    rw [min_eq_right h.le, mul_zero]
-    exact (hasDerivAt_const y (0 : ℝ)).congr_of_eventuallyEq he
 
 private theorem exists_lipschitz_of_bounded {F : (σ → ℝ) → σ → ℝ} (hF : LocallyLipschitz F)
     {c : ℝ → σ → ℝ} {T : ℝ} (hc : ContinuousOn c (Icc 0 T)) :

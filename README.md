@@ -50,6 +50,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
 | Stationary action for freely falling bodies and for the metric | Geodesics, Einstein's equation, conservation of energy and momentum, Newton's law of gravitation as a limit, the constant `8πG/c⁴`, the Schwarzschild and de Sitter solutions, Birkhoff's theorem, the Friedmann equations, orbits and redshift, gravitational waves: their speed, their two polarizations, exact solutions |
 | Independent electrons in a periodic Hamiltonian (an input that describes the system) | Bloch's theorem, energy bands and gaps, the Dirac points of graphene; with the semiclassical equations of motion, Bloch oscillations |
+| The Hamiltonian of a charged particle in a magnetic field, and independent electrons (inputs that describe the system) | Landau levels with one state per flux quantum, the Hall current `ν (q²/h) F` of filled levels; for electrons on a lattice, the equation of Thouless, Kohmoto, Nightingale and den Nijs; Laughlin's states as the densest ones with zeros of order `m` |
 | The postulates of quantum mechanics, with the Hamiltonian of Heisenberg or of Affleck, Kennedy, Lieb and Tasaki (an input that describes the system) | Ground states of the ferromagnet and its spin waves; no magnetic order at positive temperature in one and two dimensions (Mermin and Wagner); the antiferromagnet has a unique ground state, a singlet (Marshall, Lieb and Mattis), and no gap for a long chain of half-odd-integer spins (Lieb, Schultz and Mattis); the correlations of the AKLT state |
 | The postulates of quantum mechanics | Uncertainty relations, spectra, the probability densities of position and momentum, the harmonic oscillator, the hydrogen atom (stability, ground state, energy levels), existence and uniqueness of the time evolution, perturbation theory, conservation and precession of angular momentum, no-signalling, no-cloning, reduced states, Tsirelson's bound |
 | Operations can be applied to a part of a larger system, and this respects mixtures | Linearity, complete positivity, the Kraus form, unitary evolution together with an environment, the data processing inequality, Holevo's bound |
@@ -65,6 +66,9 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Jumps that leave thermal equilibrium unchanged | Jarzynski's equality, the second law, Landauer's principle; with detailed balance, Crooks' theorem; with a second system, the second law with information flow (Ito and Sagawa) |
 | Jumps in continuous time without memory (for rates that depend on time: the master equation) | The master equation and the equations for the moments of a counted current; positive, unique solutions; entropy production, the speed limit, the thermodynamic uncertainty relation; near equilibrium, Onsager's reciprocal relations and the link between response and fluctuations; far from equilibrium, the symmetry of the current fluctuations found by Gallavotti and Cohen |
 | Jumps in continuous time without memory, for particles that exclude each other on a lattice (an input that describes the system) | Exact stationary states with a current, Fick's law, long-range correlations out of equilibrium, the diffusion equation as the limit of many particles |
+| Chemical reactions run at rates proportional to the concentrations of their reactants (mass action) | Conservation laws; if a complex balanced state exists, a free energy that does not increase, one equilibrium for given conserved quantities, and no rhythms (Horn and Jackson) |
+| Balance of substances that react, and Fick's law of diffusion | The reaction–diffusion equation, Turing's condition for an instability through diffusion |
+| Coupled oscillators, or a fluid layer heated from below (inputs that describe the system) | Kuramoto's synchronization and its critical coupling; the critical Rayleigh number `27π⁴/4` for free boundaries |
 | Unitary evolution with a heat bath in its Gibbs state, and measurements given by Kraus operators | The second law with quantum feedback (Sagawa and Ueda), the least work for measurement and erasure, no gain in a full cycle |
 | The free energy of Ginzburg and Landau is stationary | The Ginzburg–Landau equations, conservation of the supercurrent, London's equation; the exponential decay of a magnetic field that obeys it (Meissner effect), quantization of the magnetic flux, the upper critical field and the two types of superconductors, the Josephson current of a short link |
 | Maximum entropy for gauge fields on a lattice with Wilson's action (an input that describes the system) | A local symmetry is not broken spontaneously (Elitzur's theorem); the area law of Wilson loops at strong coupling for `SU(n)` and `U(1)`, the sign of confinement; the exact Wilson loop in two dimensions |
@@ -112,6 +116,7 @@ PhysicsMath/
 │   ├── ChernInsulators/             Chern numbers, the quantized Hall conductance, Qi–Wu–Zhang model
 │   ├── Electrons/                   Bloch's theorem, bands, graphene, the electron gas at low temperature
 │   ├── LatticeVibrations/           sound, density of modes, heat capacity of solids, Fibonacci chain
+│   ├── QuantumHall/                 Landau levels, Hall current, Hofstadter's model, Laughlin's states
 │   ├── QuantumSpins/                spin waves, Mermin–Wagner, Lieb–Schultz–Mattis, Lieb–Mattis, AKLT
 │   ├── Superconductivity/           Ginzburg–Landau, London, flux quantization, critical fields, Josephson
 │   │   └── BCS/                     pairing Hamiltonian, quasiparticles, gap equation, critical temperature
@@ -189,6 +194,7 @@ PhysicsMath/
 │   ├── LinearResponse/              Kubo's formula, fluctuation–dissipation theorem, Onsager, Kramers–Kronig
 │   ├── LorentzGas/                  the linear Boltzmann equation from Newton's equations (Gallavotti)
 │   ├── MeanField/                   the Vlasov equation as the limit of Newton's equations for many particles
+│   ├── SelfOrganization/            synchronization, reaction networks, Turing patterns, convection
 │   └── StochasticThermodynamics/    master equation, speed limit, uncertainty relation, Onsager's relations
 └── Thermodynamics/
     ├── AdiabaticAccessibility/      entropy from the order of states (Lieb and Yngvason)

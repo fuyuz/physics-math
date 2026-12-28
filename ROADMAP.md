@@ -61,7 +61,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Density of states of a crystal from its bands, for large crystals; spectrum of Hill's operator on `L²` | later | |
 | Quantum spins on a lattice: spin waves, absence of order in one and two dimensions (Mermin and Wagner), theorems of Marshall, of Lieb and Mattis, and of Lieb, Schultz and Mattis, the AKLT state and its correlations | done | |
 | Quantum spins on a lattice: gap and unique ground state of the AKLT chain, sublattices of different size, order in three dimensions (Dyson, Lieb and Simon) | later | reflection positivity |
-| Landau levels and the integer quantum Hall effect in a magnetic field | later | |
+| Landau levels, their number of states and Hall current, electrons on a lattice in a magnetic field (Hofstadter), the filled level and Laughlin's states | done | |
+| Landau levels: completeness in `L²`, their Chern number, disorder and edges, model interactions for Laughlin's states | later | |
 | Relativistic electron: Dirac equation, its plane waves, the magnetic moment `g = 2` | done | |
 | Dirac equation: fine structure of hydrogen, uniqueness of the gamma matrices (Pauli's theorem), quantized field | later | the unbounded Dirac operator; irreducible representations of the Clifford algebra |
 | Fokker–Planck equation from the Langevin equation, in a potential and in any dimension; limit of strong friction | done | |
@@ -112,7 +113,9 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Open quantum systems | Lindblad equation from evolutions without memory, stationary states, entropy production, relaxation to equilibrium, repeated collisions | done |
 | | weak coupling to a heat bath (Davies), memory, unique stationary states for general jumps | later |
 | Systems far from equilibrium | symmetry of the current fluctuations (Gallavotti and Cohen), exclusion processes with their exact stationary states and hydrodynamic limit | done |
-| | lower large deviation bound, phase diagram of the asymmetric exclusion process, large deviations of density profiles; pattern formation, synchronization | next |
+| | lower large deviation bound, phase diagram of the asymmetric exclusion process, large deviations of density profiles | next |
+| Self-organization | synchronization of oscillators (Adler, Kuramoto), reaction networks with complex balance, Turing's instability, the onset of convection | done |
+| | stability of the incoherent state, deficiency zero theorem, fluctuations in reaction networks, nonlinear patterns | later |
 | Topological order | toric code: ground states that no local measurement distinguishes, anyons | later |
 | Lattice gauge theory | gauge invariance, Elitzur's theorem, area law at strong coupling, exact solution in two dimensions, infinite-volume limit for Ising spins | done |
 | | perimeter law at weak coupling and the transition without a local order parameter for Ising spins, duality in three dimensions, transfer matrix and the potential between static charges | later |

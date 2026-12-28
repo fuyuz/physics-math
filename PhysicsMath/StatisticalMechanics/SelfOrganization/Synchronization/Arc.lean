@@ -63,7 +63,7 @@ private theorem kuramotoField_sub_lt (hK : 0 ≤ K) (hD : D ≤ π) {x : ι → 
   linarith
 
 /-- **An arc is invariant**: if `ω i - ω k < K sin D` for all pairs, phases whose differences are
-smaller than `D < π` at time `0` keep this property. -/
+smaller than `D ≤ π` at time `0` keep this property. -/
 theorem IsKuramotoSolution.sub_lt_of_sub_lt (h : IsKuramotoSolution ω K θ) (hK : 0 ≤ K)
     (hD : D ≤ π) (hω : ∀ i k, ω i - ω k < K * sin D) (h0 : ∀ i k, θ 0 i - θ 0 k < D) {t : ℝ}
     (ht : 0 ≤ t) (i k : ι) : θ t i - θ t k < D := by

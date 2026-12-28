@@ -102,6 +102,23 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | G. W. Semenoff, *Condensed-matter simulation of a three-dimensional anomaly*, [Phys. Rev. Lett. 53, 2449 (1984)](https://doi.org/10.1103/PhysRevLett.53.2449) | Massless Dirac fermions in graphene | bibliographic data only |
 | W. P. Su, J. R. Schrieffer, A. J. Heeger, *Solitons in polyacetylene*, [Phys. Rev. Lett. 42, 1698 (1979)](https://doi.org/10.1103/PhysRevLett.42.1698) | The chain with alternating hoppings | bibliographic data only |
 
+### Quantum Hall effect
+
+| Source | Used for | Read |
+|---|---|---|
+| L. Landau, *Diamagnetismus der Metalle*, [Z. Phys. 64, 629 (1930)](https://doi.org/10.1007/BF01397213) | Landau levels: `CondensedMatter/QuantumHall/` | bibliographic data only |
+| K. v. Klitzing, G. Dorda, M. Pepper, *New method for high-accuracy determination of the fine-structure constant based on quantized Hall resistance*, [Phys. Rev. Lett. 45, 494 (1980)](https://doi.org/10.1103/PhysRevLett.45.494) | The quantized Hall conductance | bibliographic data only |
+| R. B. Laughlin, *Quantized Hall conductivity in two dimensions*, [Phys. Rev. B 23, 5632 (1981)](https://doi.org/10.1103/PhysRevB.23.5632) | The argument with a flux through a cylinder | bibliographic data only |
+| D. J. Thouless, M. Kohmoto, M. P. Nightingale, M. den Nijs, *Quantized Hall conductance in a two-dimensional periodic potential*, [Phys. Rev. Lett. 49, 405 (1982)](https://doi.org/10.1103/PhysRevLett.49.405) | The Diophantine equation for the gaps | bibliographic data only |
+| I. Dana, J. E. Avron, J. Zak, *Quantised Hall conductance in a perfect crystal*, [J. Phys. C 18, L679 (1985)](https://doi.org/10.1088/0022-3719/18/22/004) | The same from magnetic translations | bibliographic data only |
+| D. R. Hofstadter, *Energy levels and wave functions of Bloch electrons in rational and irrational magnetic fields*, [Phys. Rev. B 14, 2239 (1976)](https://doi.org/10.1103/PhysRevB.14.2239) | Electrons on a lattice in a magnetic field | bibliographic data only |
+| J. Zak, *Magnetic translation group*, [Phys. Rev. 134, A1602 (1964)](https://doi.org/10.1103/PhysRev.134.A1602) | Magnetic translations | bibliographic data only |
+| F. D. M. Haldane, E. H. Rezayi, *Periodic Laughlin–Jastrow wave functions for the fractional quantized Hall effect*, [Phys. Rev. B 31, 2529 (1985)](https://doi.org/10.1103/PhysRevB.31.2529) | The states on a torus | bibliographic data only |
+| R. B. Laughlin, *Anomalous quantum Hall effect: An incompressible quantum fluid with fractionally charged excitations*, [Phys. Rev. Lett. 50, 1395 (1983)](https://doi.org/10.1103/PhysRevLett.50.1395) | Laughlin's states | bibliographic data only |
+| F. D. M. Haldane, *Fractional quantization of the Hall effect: A hierarchy of incompressible quantum fluid states*, [Phys. Rev. Lett. 51, 605 (1983)](https://doi.org/10.1103/PhysRevLett.51.605) | Model interactions for these states | bibliographic data only |
+| S. A. Trugman, S. Kivelson, *Exact results for the fractional quantum Hall effect with general interactions*, [Phys. Rev. B 31, 5280 (1985)](https://doi.org/10.1103/PhysRevB.31.5280) | The same | bibliographic data only |
+| J. Ginibre, *Statistical ensembles of complex, quaternion, and real matrices*, [J. Math. Phys. 6, 440 (1965)](https://doi.org/10.1063/1.1704292) | The density of the filled level | bibliographic data only |
+
 ### Open quantum systems
 
 | Source | Used for | Read |
@@ -173,6 +190,27 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | B. Derrida, M. R. Evans, V. Hakim, V. Pasquier, *Exact solution of a 1D asymmetric exclusion model using a matrix formulation*, [J. Phys. A 26, 1493 (1993)](https://doi.org/10.1088/0305-4470/26/7/011) | Stationary state of the asymmetric exclusion process: `StatisticalMechanics/ExclusionProcesses/` | bibliographic data only |
 | B. Derrida, *Non-equilibrium steady states: fluctuations and large deviations of the density and of the current*, [J. Stat. Mech. P07023 (2007)](https://doi.org/10.1088/1742-5468/2007/07/P07023) | The symmetric process between two reservoirs | bibliographic data only |
 | C. Kipnis, C. Landim, *Scaling Limits of Interacting Particle Systems*, [Springer (1999)](https://doi.org/10.1007/978-3-662-03752-2) | The diffusion equation as a limit | bibliographic data only |
+
+### Synchronization, reactions and patterns
+
+| Source | Used for | Read |
+|---|---|---|
+| Y. Kuramoto, *Self-entrainment of a population of coupled non-linear oscillators*, [Lecture Notes in Physics 39, 420 (1975)](https://doi.org/10.1007/BFb0013365) | Kuramoto's model: `StatisticalMechanics/SelfOrganization/Synchronization/` | bibliographic data only |
+| S. H. Strogatz, *From Kuramoto to Crawford: exploring the onset of synchronization in populations of coupled oscillators*, [Physica D 143, 1 (2000)](https://doi.org/10.1016/S0167-2789(00)00094-4) | The critical coupling | bibliographic data only |
+| F. Dörfler, F. Bullo, *On the critical coupling for Kuramoto oscillators*, [SIAM J. Appl. Dyn. Syst. 10, 1070 (2011)](https://doi.org/10.1137/10081530X) | Locking of finitely many oscillators | bibliographic data only |
+| E. Ott, T. M. Antonsen, *Low dimensional behavior of large systems of globally coupled oscillators*, [Chaos 18, 037113 (2008)](https://doi.org/10.1063/1.2930766) | An exact family of solutions | bibliographic data only |
+| H. Sakaguchi, *Cooperative phenomena in coupled oscillator systems under external fields*, [Prog. Theor. Phys. 79, 39 (1988)](https://doi.org/10.1143/PTP.79.39) | Oscillators with noise | bibliographic data only |
+| R. Adler, *A study of locking phenomena in oscillators*, [Proc. IRE 34, 351 (1946)](https://doi.org/10.1109/JRPROC.1946.229930) | Two oscillators | bibliographic data only |
+| F. Horn, R. Jackson, *General mass action kinetics*, [Arch. Ration. Mech. Anal. 47, 81 (1972)](https://doi.org/10.1007/BF00251225) | Complex balance: `StatisticalMechanics/SelfOrganization/ReactionNetworks/` | bibliographic data only |
+| F. Horn, *Necessary and sufficient conditions for complex balancing in chemical kinetics*, [Arch. Ration. Mech. Anal. 49, 172 (1972)](https://doi.org/10.1007/BF00255664) | The same | bibliographic data only |
+| M. Feinberg, *Foundations of Chemical Reaction Network Theory*, [Springer (2019)](https://doi.org/10.1007/978-3-030-03858-8) | Overview | bibliographic data only |
+| B. J. Birch, *Maximum likelihood in three-way contingency tables*, [J. R. Stat. Soc. B 25, 220 (1963)](https://doi.org/10.1111/j.2517-6161.1963.tb00504.x) | The unique equilibrium in a class | bibliographic data only |
+| I. Prigogine, R. Lefever, *Symmetry breaking instabilities in dissipative systems. II*, [J. Chem. Phys. 48, 1695 (1968)](https://doi.org/10.1063/1.1668896) | The Brusselator | bibliographic data only |
+| A. Fick, *Ueber Diffusion*, [Ann. Phys. Chem. 170, 59 (1855)](https://doi.org/10.1002/andp.18551700105) | The law of diffusion | bibliographic data only |
+| A. M. Turing, *The chemical basis of morphogenesis*, [Philos. Trans. R. Soc. B 237, 37 (1952)](https://doi.org/10.1098/rstb.1952.0012) | Instability through diffusion: `StatisticalMechanics/SelfOrganization/Patterns/` | bibliographic data only |
+| M. C. Cross, P. C. Hohenberg, *Pattern formation outside of equilibrium*, [Rev. Mod. Phys. 65, 851 (1993)](https://doi.org/10.1103/RevModPhys.65.851) | Overview | bibliographic data only |
+| J. Swift, P. C. Hohenberg, *Hydrodynamic fluctuations at the convective instability*, [Phys. Rev. A 15, 319 (1977)](https://doi.org/10.1103/PhysRevA.15.319) | A model equation for patterns | bibliographic data only |
+| Lord Rayleigh, *On convection currents in a horizontal layer of fluid, when the higher temperature is on the under side*, [Philos. Mag. 32, 529 (1916)](https://doi.org/10.1080/14786441608635602) | The onset of convection | bibliographic data only |
 
 ### Problems beyond the present reach
 

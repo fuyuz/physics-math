@@ -23,8 +23,9 @@ None.
 ## Main results
 - `IsSwiftHohenbergSolution.hasDerivAt_functional`: `dF/dt = -∫ (∂ₜu)²` for periodic solutions
 - `IsSwiftHohenbergSolution.antitone_functional`
-- `linearSwiftHohenberg_mode_iff`, `exists_growing_mode_iff`: the state `u = 0` is linearly
-  unstable exactly if `ε > 0`, fastest at the wave number `k₀`
+- `linearSwiftHohenberg_mode_iff`, `exists_growing_mode_iff`: the mode of the wave
+  number `k` grows at the rate `ε - (k₀² - k²)²`, so `u = 0` is linearly unstable exactly if
+  `ε > 0`
 
 ## Not covered
 Existence of solutions, and the patterns that form.
@@ -283,8 +284,7 @@ theorem linearSwiftHohenberg_mode_iff :
     rw [← h]
     exact hd t x
 
-/-- **The state `u = 0` is linearly unstable exactly if `ε > 0`**; the largest growth rate `ε`
-belongs to the wave number `k₀`. -/
+/-- **The state `u = 0` is linearly unstable exactly if `ε > 0`.** -/
 theorem exists_growing_mode_iff : (∃ k : ℝ, 0 < ε - (k₀ ^ 2 - k ^ 2) ^ 2) ↔ 0 < ε := by
   refine ⟨fun ⟨k, h⟩ => ?_, fun h => ⟨k₀, ?_⟩⟩
   · linarith [sq_nonneg (k₀ ^ 2 - k ^ 2)]
