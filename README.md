@@ -46,10 +46,11 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Balance of energy and the second law in every process of a fluid | The Gibbs relation, signs of the viscosities and of the heat conductivity, the heat equation, entropy production |
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
 | Stationary action for freely falling bodies and for the metric | Geodesics, Einstein's equation, conservation of energy and momentum, Newton's law of gravitation as a limit, the constant `8πG/c⁴`, the Schwarzschild and de Sitter solutions, Birkhoff's theorem, the Friedmann equations, orbits and redshift, gravitational waves: their speed, their two polarizations, exact solutions |
+| Independent electrons in a periodic Hamiltonian (an input that describes the system) | Bloch's theorem, energy bands and gaps, the Dirac points of graphene; with the semiclassical equations of motion, Bloch oscillations |
 | The postulates of quantum mechanics | Uncertainty relations, spectra, the probability densities of position and momentum, the harmonic oscillator, the hydrogen atom (stability, ground state, energy levels), existence and uniqueness of the time evolution, perturbation theory, conservation and precession of angular momentum, no-signalling, no-cloning, reduced states, Tsirelson's bound |
 | Operations can be applied to a part of a larger system, and this respects mixtures | Linearity, complete positivity, the Kraus form, unitary evolution together with an environment, the data processing inequality, Holevo's bound |
 | Local hidden variables, or values that do not depend on the context | Bell's inequalities; a contradiction with the predictions of quantum mechanics (Bell, GHZ, Kochen–Specker) |
-| Maximum entropy | Canonical and grand canonical distributions, thermodynamic relations, Fermi–Dirac and Bose–Einstein statistics, Planck's law, the laws of the classical ideal gas, the heat capacity of solids (`T³` law, Dulong–Petit), the phase transition of the Ising model in two and more dimensions, with exponential decay of correlations up to the critical temperature; Onsager's free energy of the two-dimensional Ising model, its duality and the divergence of the specific heat, and the proof that its magnetization sets in at `½ log (1 + √2)` |
+| Maximum entropy | Canonical and grand canonical distributions, thermodynamic relations, Fermi–Dirac and Bose–Einstein statistics, Planck's law, the laws of the classical ideal gas, the heat capacity of solids (`T³` law, Dulong–Petit), the phase transition of the Ising model in two and more dimensions, with exponential decay of correlations up to the critical temperature; Onsager's free energy of the two-dimensional Ising model, its duality and the divergence of the specific heat, and the proof that its magnetization sets in at `½ log (1 + √2)`; for independent electrons with a given density of states, the linear heat capacity of metals and Pauli's paramagnetism |
 | The first law for cycles, Kelvin's statement and reversible engines | Absolute temperature, Carnot's theorem, Clausius' inequality, internal energy, entropy |
 | Which states can be reached adiabatically | Existence and uniqueness of entropy; that it is extensive and does not decrease when systems are joined |
 | Extensive entropy that does not decrease when systems are joined | Zeroth law, direction of heat flow, stability, Euler and Gibbs–Duhem relations |
@@ -102,6 +103,7 @@ PhysicsMath/
 │   └── Scattering/                  hyperbolic motions, Rutherford's formula, two bodies
 ├── CondensedMatter/
 │   ├── ChernInsulators/             Chern numbers, the quantized Hall conductance, Qi–Wu–Zhang model
+│   ├── Electrons/                   Bloch's theorem, bands, graphene, the electron gas at low temperature
 │   ├── LatticeVibrations/           sound, density of modes, heat capacity of solids, Fibonacci chain
 │   ├── Superconductivity/           Ginzburg–Landau, London, flux quantization, critical fields, Josephson
 │   │   └── BCS/                     pairing Hamiltonian, quasiparticles, gap equation, critical temperature

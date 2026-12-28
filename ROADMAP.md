@@ -57,7 +57,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Ising model in two dimensions: formula for the spontaneous magnetization (Yang) | later | determinants of Toeplitz matrices |
 | Gibbs measures on the infinite lattice | later | |
 | Brownian motion on a line: Langevin equation, Einstein's relation, diffusion as the limit of random walks | done | |
-| Electrons in solids: Bloch's theorem, energy bands, graphene, the electron gas at low temperature | in progress | |
+| Electrons in solids: Bloch's theorem, energy bands, graphene, the electron gas at low temperature | done | |
+| Density of states of a crystal from its bands, for large crystals; spectrum of Hill's operator on `L²` | later | |
 | Quantum spins on a lattice: spin waves, absence of order in one and two dimensions (Mermin and Wagner), theorem of Lieb, Schultz and Mattis, gapped chains (AKLT) | later | |
 | Landau levels and the integer quantum Hall effect in a magnetic field | later | |
 | Relativistic electron: Dirac equation, its plane waves, the magnetic moment `g = 2` | in progress | |

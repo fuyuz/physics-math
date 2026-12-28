@@ -90,6 +90,17 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | J. L. Lebowitz, *GHS and other inequalities*, [Commun. Math. Phys. 35, 87 (1974)](https://doi.org/10.1007/BF01646608) | Bound for the four-point function of ferromagnets | bibliographic data only |
 | M. Aizenman, *Geometric analysis of φ⁴ fields and Ising models*, [Commun. Math. Phys. 86, 1 (1982)](https://doi.org/10.1007/BF01205659) | Its proof with random currents | bibliographic data only |
 
+### Electrons in solids
+
+| Source | Used for | Read |
+|---|---|---|
+| F. Bloch, *Über die Quantenmechanik der Elektronen in Kristallgittern*, [Z. Phys. 52, 555 (1929)](https://doi.org/10.1007/BF01339455) | Bloch's theorem, Bloch oscillations: `CondensedMatter/Electrons/` | bibliographic data only |
+| A. Sommerfeld, *Zur Elektronentheorie der Metalle auf Grund der Fermischen Statistik*, [Z. Phys. 47, 1 (1928)](https://doi.org/10.1007/BF01391052) | The electron gas at low temperature | bibliographic data only |
+| W. Pauli, *Über Gasentartung und Paramagnetismus*, [Z. Phys. 41, 81 (1927)](https://doi.org/10.1007/BF01391920) | Paramagnetism of the electron gas | bibliographic data only |
+| P. R. Wallace, *The band theory of graphite*, [Phys. Rev. 71, 622 (1947)](https://doi.org/10.1103/PhysRev.71.622) | Bands of graphene | bibliographic data only |
+| G. W. Semenoff, *Condensed-matter simulation of a three-dimensional anomaly*, [Phys. Rev. Lett. 53, 2449 (1984)](https://doi.org/10.1103/PhysRevLett.53.2449) | Massless Dirac fermions in graphene | bibliographic data only |
+| W. P. Su, J. R. Schrieffer, A. J. Heeger, *Solitons in polyacetylene*, [Phys. Rev. Lett. 42, 1698 (1979)](https://doi.org/10.1103/PhysRevLett.42.1698) | The chain with alternating hoppings | bibliographic data only |
+
 ### Gravitational waves
 
 | Source | Used for | Read |

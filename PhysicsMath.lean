@@ -78,6 +78,17 @@ public import PhysicsMath.CondensedMatter.ChernInsulators.Basic
 public import PhysicsMath.CondensedMatter.ChernInsulators.Examples.QiWuZhang
 public import PhysicsMath.CondensedMatter.ChernInsulators.HallConductance
 public import PhysicsMath.CondensedMatter.ChernInsulators.TwoBand
+public import PhysicsMath.CondensedMatter.Electrons.AlternatingChain
+public import PhysicsMath.CondensedMatter.Electrons.Bloch
+public import PhysicsMath.CondensedMatter.Electrons.BlochOscillations
+public import PhysicsMath.CondensedMatter.Electrons.ElectronGas
+public import PhysicsMath.CondensedMatter.Electrons.FreeElectronGas
+public import PhysicsMath.CondensedMatter.Electrons.Graphene
+public import PhysicsMath.CondensedMatter.Electrons.Hill
+public import PhysicsMath.CondensedMatter.Electrons.HillFree
+public import PhysicsMath.CondensedMatter.Electrons.Paramagnetism
+public import PhysicsMath.CondensedMatter.Electrons.TightBinding
+public import PhysicsMath.CondensedMatter.Electrons.TwoOrbital
 public import PhysicsMath.CondensedMatter.LatticeVibrations.Basic
 public import PhysicsMath.CondensedMatter.LatticeVibrations.CantorSpectrum
 public import PhysicsMath.CondensedMatter.LatticeVibrations.Chain
@@ -269,6 +280,8 @@ public import PhysicsMath.Mathematics.DrivenEquation
 public import PhysicsMath.Mathematics.DysonSeries
 public import PhysicsMath.Mathematics.EmpiricalMeasure
 public import PhysicsMath.Mathematics.EnergyEstimate
+public import PhysicsMath.Mathematics.FermiIntegrals
+public import PhysicsMath.Mathematics.FermiMoments
 public import PhysicsMath.Mathematics.FermionModes
 public import PhysicsMath.Mathematics.FermionPair
 public import PhysicsMath.Mathematics.FermionParity
@@ -286,6 +299,7 @@ public import PhysicsMath.Mathematics.GriffithsInequalities
 public import PhysicsMath.Mathematics.HalfSpaceWeak
 public import PhysicsMath.Mathematics.HamiltonianFlow
 public import PhysicsMath.Mathematics.HeatKernel
+public import PhysicsMath.Mathematics.ImplicitMonotone
 public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.ItoMean
 public import PhysicsMath.Mathematics.JumpFunction
@@ -365,6 +379,7 @@ public import PhysicsMath.Mathematics.SimultaneousDiagonalization
 public import PhysicsMath.Mathematics.Slices
 public import PhysicsMath.Mathematics.SmulVanishing
 public import PhysicsMath.Mathematics.SolidHarmonics
+public import PhysicsMath.Mathematics.Sommerfeld
 public import PhysicsMath.Mathematics.SpectralGroup
 public import PhysicsMath.Mathematics.SpectralProjection
 public import PhysicsMath.Mathematics.SpectralTheorem
