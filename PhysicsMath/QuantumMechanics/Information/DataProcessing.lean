@@ -14,8 +14,8 @@ output may be different systems. Physical operations are those of `Channels/Post
 
 The proof uses Stinespring's theorem: `f` is an isometry `W` into the output system together with an
 environment, followed by ignoring the environment. An isometry does not change the relative entropy,
-because it can be realised by a unitary operator after adding a system in a fixed state, and
-ignoring a part cannot increase it (`Entropy/Monotonicity`).
+because `log (W σ W†) = W (log σ) W†`, and ignoring a part cannot increase it
+(`Entropy/Monotonicity`).
 
 Entropies are measured with the natural logarithm, in units of `k_B` (nats).
 
