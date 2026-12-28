@@ -24,8 +24,8 @@ variance of `J a` grows in equilibrium.
 **Prigogine's principle of minimal entropy production** holds near equilibrium to leading order
 only: among the distributions `π (1 - ε g)` at the forces `ε F`, the entropy production is
 `ε² ½ ∑ w (∑ a, F a d a + g j - g i)² + o(ε²)`, and this quadratic function is minimal exactly
-for the stationary distribution (to first order in `ε`). The entropy production itself need not be
-minimal in the stationary state.
+for the stationary distribution (to first order in `ε`). Nothing is claimed here about the minimum
+of the entropy production beyond this order.
 
 ## Physical assumptions
 Those of `Postulates`: a Markov jump process, reversibility of the jumps and local detailed balance
