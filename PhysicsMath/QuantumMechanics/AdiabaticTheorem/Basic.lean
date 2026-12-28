@@ -73,8 +73,8 @@ noncomputable def slowHamiltonian (K : ℝ → Observable H) (T : ℝ) : ℝ →
   fun t => K (t / T)
 
 /-- In the rescaled time `s = t / T` the propagator solves `iε V' = K V` with `ε = ħ / T`. -/
-theorem hasDerivAt_slowPropagator {K : ℝ → Observable H} (hK : Continuous fun s => (K s : H →L[ℂ] H))
-    (ħ : ℝ) {T : ℝ} (hT : T ≠ 0) (s : ℝ) :
+theorem hasDerivAt_slowPropagator {K : ℝ → Observable H}
+    (hK : Continuous fun s => (K s : H →L[ℂ] H)) (ħ : ℝ) {T : ℝ} (hT : T ≠ 0) (s : ℝ) :
     HasDerivAt (fun s => propagator ħ (slowHamiltonian K T) (s * T))
       (((-(Complex.I / (ħ / T : ℝ))) • (K s : H →L[ℂ] H))
         * propagator ħ (slowHamiltonian K T) (s * T)) s := by
