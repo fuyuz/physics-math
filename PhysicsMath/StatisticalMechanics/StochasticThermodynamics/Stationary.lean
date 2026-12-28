@@ -3,8 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Add
-public import Mathlib.Analysis.Calculus.FDeriv.Analytic
-public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import PhysicsMath.Mathematics.DifferentiableLinearSystem
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Uncertainty
 
 /-!
@@ -38,7 +37,7 @@ open scoped Topology
 
 namespace PhysicsMath.StatisticalMechanics.StochasticThermodynamics
 
-open Canonical
+open Canonical Mathematics
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {r : ι → ι → ℝ}
 
@@ -177,23 +176,6 @@ private theorem differentiableAt_sum_smul {c : E → ι → ι → ℝ}
     DifferentiableAt ℝ (fun y => ∑ i, ∑ j, c y i j • T i j) x :=
   DifferentiableAt.fun_sum fun i _ => DifferentiableAt.fun_sum fun j _ =>
     (hc i j).smul_const (T i j)
-
-omit [DecidableEq ι] in
-/-- The solution of `A y · v y = b y` with invertible differentiable operators is
-differentiable. -/
-private theorem differentiableAt_of_apply_eq {A : E → (ι → ℝ) →L[ℝ] (ι → ℝ)}
-    {v b : E → ι → ℝ} (hA : DifferentiableAt ℝ A x) (hb : DifferentiableAt ℝ b x)
-    (hinj : ∀ᶠ y in 𝓝 x, Function.Injective (A y)) (h : ∀ᶠ y in 𝓝 x, A y (v y) = b y) :
-    DifferentiableAt ℝ v x := by
-  have hunit : ∀ᶠ y in 𝓝 x, IsUnit (A y) := hinj.mono fun y hy =>
-    ContinuousLinearMap.isUnit_iff_bijective.mpr
-      ⟨hy, LinearMap.surjective_of_injective (f := (A y).toLinearMap) hy⟩
-  have hd := ((differentiableAt_inverse (𝕜 := ℝ) hunit.self_of_nhds).comp x hA).clm_apply hb
-  refine hd.congr_of_eventuallyEq ?_
-  filter_upwards [hunit, h] with y hy hy'
-  have e : Ring.inverse (A y) (A y (v y)) = v y := by
-    rw [← mul_apply_eq_comp, Ring.inverse_mul_cancel _ hy, one_apply_eq_self]
-  rw [Function.comp_apply, ← hy', e]
 
 omit [Fintype ι] [DecidableEq ι] [NormedSpace ℝ E] in
 /-- A positive rate stays positive near by, so irreducible rates stay irreducible. -/

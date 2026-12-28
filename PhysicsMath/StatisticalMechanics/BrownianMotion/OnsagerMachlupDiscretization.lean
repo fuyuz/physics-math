@@ -2,8 +2,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.MeanValue
-public import Mathlib.MeasureTheory.Constructions.Pi
-public import Mathlib.Probability.Distributions.Gaussian.Real
+public import PhysicsMath.Mathematics.NoiseChain
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.OnsagerMachlup
 
 /-!
@@ -26,7 +25,8 @@ A density for paths themselves does not exist: there is no translation invariant
 of paths, and the paths of the motion with noise are nowhere differentiable.
 
 ## Physical assumptions
-The discretized equation of motion (`eulerSteps`) with independent Gaussian increments of the stated
+The discretized equation of motion (`noiseChain` with
+`m y = y - (h / γ) V'(y)`) with independent Gaussian increments of the stated
 variance is the model. It is not derived here from the Langevin equation with a mass
 (`Postulates.lean`): neither the limit of strong friction nor the convergence of Euler's method.
 
@@ -34,12 +34,12 @@ Not covered: other discretizations (evaluating `V'` in the middle of a step chan
 the factor `exp (∫ V'' / 2γ)`), and the limit of the path measure.
 
 ## Main definitions
-- `eulerSteps m n x₀ Δ`: the positions of the scheme `x_{k+1} = m (x_k) + Δ_k`
+- `noiseChain` (`Mathematics/NoiseChain.lean`): the positions of the scheme
+  `x_{k+1} = m (x_k) + Δ_k`
 - `discreteAction γ T V h y`: the sum in the exponent
 
 ## Main results
-- `map_eulerSteps`: the positions have the product of the transition densities
-- `map_eulerSteps_langevin`: **the density is a constant times `exp (-discreteAction)`**
+- `map_noiseChain_langevin`: **the density is a constant times `exp (-discreteAction)`**
 - `tendsto_discreteAction`: **the discrete action of a `C¹` path tends to `S[x]`**
 
 ## References
@@ -48,160 +48,12 @@ the factor `exp (∫ V'' / 2γ)`), and the limit of the path measure.
 
 @[expose] public section
 
-open Real Set MeasureTheory ProbabilityTheory Filter
+open Real Set MeasureTheory ProbabilityTheory Filter PhysicsMath.Mathematics
 open scoped Topology NNReal ENNReal
 
 namespace PhysicsMath.StatisticalMechanics.BrownianMotion
 
-/-! ### The density of the discretized motion -/
-
-/-- The positions `x_1, …, x_n` of the scheme `x_{k+1} = m (x_k) + Δ_k` that starts at `x₀`. -/
-def eulerSteps (m : ℝ → ℝ) : (n : ℕ) → ℝ → (Fin n → ℝ) → Fin n → ℝ
-  | 0, _, _ => Fin.elim0
-  | n + 1, x₀, Δ =>
-      Fin.cons (m x₀ + Δ 0) (eulerSteps m n (m x₀ + Δ 0) (Fin.tail Δ))
-
-/-- The positions satisfy `x_{k+1} = m (x_k) + Δ_k`. -/
-theorem eulerSteps_apply (m : ℝ → ℝ) (n : ℕ) (x₀ : ℝ) (Δ : Fin n → ℝ) (k : Fin n) :
-    eulerSteps m n x₀ Δ k
-      = m (Fin.cons (α := fun _ => ℝ) x₀ (eulerSteps m n x₀ Δ) k.castSucc) + Δ k := by
-  induction n generalizing x₀ with
-  | zero => exact k.elim0
-  | succ n ih =>
-    cases k using Fin.cases with
-    | zero => simp [eulerSteps]
-    | succ j =>
-      have h := ih (m x₀ + Δ 0) (Fin.tail Δ) j
-      simp only [eulerSteps, Fin.cons_succ, ← Fin.succ_castSucc]
-      exact h
-
-private theorem measurable_eulerSteps {m : ℝ → ℝ} (hm : Measurable m) (n : ℕ) :
-    Measurable fun z : ℝ × (Fin n → ℝ) => eulerSteps m n z.1 z.2 := by
-  induction n with
-  | zero => exact measurable_of_subsingleton_codomain _
-  | succ n ih =>
-    have h1 : Measurable fun z : ℝ × (Fin (n + 1) → ℝ) => m z.1 + z.2 0 :=
-      (hm.comp measurable_fst).add ((measurable_pi_apply 0).comp measurable_snd)
-    have h2 : Measurable fun z : ℝ × (Fin (n + 1) → ℝ) => Fin.tail z.2 :=
-      Measurable.of_eval fun k => (measurable_pi_apply k.succ).comp measurable_snd
-    have h3 := ih.comp (h1.prodMk h2)
-    refine Measurable.of_eval fun k => ?_
-    cases k using Fin.cases with
-    | zero => simpa only [eulerSteps, Fin.cons_zero] using h1
-    | succ j =>
-      simp only [eulerSteps, Fin.cons_succ]
-      exact (measurable_pi_apply j).comp h3
-
-private theorem measurable_transitionDensity {β : Type*} [MeasurableSpace β] {m : ℝ → ℝ}
-    (hm : Measurable m) (v : ℝ≥0) {n : ℕ} {a : β → ℝ} (ha : Measurable a) {b : β → Fin n → ℝ}
-    (hb : Measurable b) :
-    Measurable fun z =>
-      ∏ k : Fin n, gaussianPDF (m (Fin.cons (α := fun _ => ℝ) (a z) (b z) k.castSucc)) v
-        (b z k) := by
-  refine Finset.measurable_prod _ fun k _ => ?_
-  have h1 : Measurable fun z => Fin.cons (α := fun _ => ℝ) (a z) (b z) k.castSucc := by
-    generalize k.castSucc = i
-    cases i using Fin.cases with
-    | zero => simpa only [Fin.cons_zero] using ha
-    | succ j =>
-      simp only [Fin.cons_succ]
-      exact (measurable_pi_apply j).comp hb
-  have h2 : Measurable fun z => m (Fin.cons (α := fun _ => ℝ) (a z) (b z) k.castSucc) :=
-    hm.comp h1
-  have h3 : Measurable fun z => b z k := (measurable_pi_apply k).comp hb
-  unfold gaussianPDF gaussianPDFReal
-  fun_prop
-
-private theorem lintegral_pi_succ (μ : Measure ℝ) [SigmaFinite μ] (n : ℕ)
-    {F : (Fin (n + 1) → ℝ) → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ y, F y ∂Measure.pi (fun _ : Fin (n + 1) => μ)
-      = ∫⁻ a, ∫⁻ y, F (Fin.cons a y) ∂Measure.pi (fun _ : Fin n => μ) ∂μ := by
-  have h := (measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) => μ) 0).symm
-  rw [← h.lintegral_comp hF, lintegral_prod]
-  · simp only [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv_apply,
-      Fin.insertNth_zero']
-  · exact (hF.comp (MeasurableEquiv.measurable _)).aemeasurable
-
-private theorem lintegral_eulerSteps {m : ℝ → ℝ} (hm : Measurable m) {v : ℝ≥0} (hv : v ≠ 0)
-    (n : ℕ) : ∀ (x₀ : ℝ) (F : (Fin n → ℝ) → ℝ≥0∞), Measurable F →
-      ∫⁻ Δ, F (eulerSteps m n x₀ Δ) ∂Measure.pi (fun _ : Fin n => gaussianReal 0 v)
-        = ∫⁻ y, (∏ k : Fin n,
-            gaussianPDF (m (Fin.cons (α := fun _ => ℝ) x₀ y k.castSucc)) v (y k)) * F y := by
-  induction n with
-  | zero =>
-    intro x₀ F _
-    have h : ∀ y : Fin 0 → ℝ, F y = F Fin.elim0 := fun y => congrArg F (Subsingleton.elim _ _)
-    simp [h, volume_pi]
-  | succ n ih =>
-    intro x₀ F hF
-    have hE : Measurable fun Δ => F (eulerSteps m (n + 1) x₀ Δ) :=
-      hF.comp ((measurable_eulerSteps hm (n + 1)).comp (measurable_prodMk_left (x := x₀)))
-    have hρ : Measurable fun y : Fin (n + 1) → ℝ =>
-        (∏ k : Fin (n + 1),
-          gaussianPDF (m (Fin.cons (α := fun _ => ℝ) x₀ y k.castSucc)) v (y k)) * F y :=
-      (measurable_transitionDensity hm v measurable_const measurable_id).mul hF
-    have hρn : Measurable fun z : ℝ × (Fin n → ℝ) => ∏ k : Fin n,
-        gaussianPDF (m (Fin.cons (α := fun _ => ℝ) z.1 z.2 k.castSucc)) v (z.2 k) :=
-      measurable_transitionDensity hm v measurable_fst measurable_snd
-    set G : ℝ → ℝ≥0∞ := fun a => ∫⁻ y, (∏ k : Fin n,
-      gaussianPDF (m (Fin.cons (α := fun _ => ℝ) a y k.castSucc)) v (y k))
-        * F (Fin.cons a y) with hG
-    have hcons : Measurable fun z : ℝ × (Fin n → ℝ) => F (Fin.cons z.1 z.2) := by
-      refine hF.comp (Measurable.of_eval fun k => ?_)
-      cases k using Fin.cases with
-      | zero => simpa using measurable_fst
-      | succ j =>
-        simp only [Fin.cons_succ]
-        exact (measurable_pi_apply j).comp measurable_snd
-    have hGm : Measurable G := (hρn.mul hcons).lintegral_prod_right'
-    -- the left side: one increment, then the others
-    have hL : ∫⁻ Δ, F (eulerSteps m (n + 1) x₀ Δ)
-          ∂Measure.pi (fun _ : Fin (n + 1) => gaussianReal 0 v)
-        = ∫⁻ d, G (m x₀ + d) ∂gaussianReal 0 v := by
-      rw [lintegral_pi_succ _ n hE]
-      refine lintegral_congr fun d => ?_
-      simp only [eulerSteps, Fin.cons_zero, Fin.tail_cons]
-      exact ih (m x₀ + d) (fun y => F (Fin.cons (m x₀ + d) y))
-        (hcons.comp (measurable_prodMk_left (x := m x₀ + d)))
-    have hshift : ∫⁻ d, G (m x₀ + d) ∂gaussianReal 0 v
-        = ∫⁻ a, gaussianPDF (m x₀) v a * G a := by
-      rw [← lintegral_map hGm (measurable_const_add (m x₀)), gaussianReal_map_const_add,
-        zero_add, gaussianReal_of_var_ne_zero _ hv,
-        lintegral_withDensity_eq_lintegral_mul _ (measurable_gaussianPDF _ _) hGm]
-      simp only [Pi.mul_apply]
-    -- the right side: the first position, then the others
-    rw [hL, hshift, volume_pi, lintegral_pi_succ _ n hρ]
-    refine lintegral_congr fun a => ?_
-    have h1 : Measurable fun y : Fin n → ℝ => (∏ k : Fin n,
-        gaussianPDF (m (Fin.cons (α := fun _ => ℝ) a y k.castSucc)) v (y k))
-          * F (Fin.cons a y) :=
-      (measurable_transitionDensity hm v measurable_const measurable_id).mul
-        (hcons.comp (measurable_prodMk_left (x := a)))
-    rw [hG, ← volume_pi]
-    dsimp only
-    rw [← lintegral_const_mul _ h1]
-    refine lintegral_congr fun y => ?_
-    simp only [Fin.prod_univ_succ (n := n), Fin.castSucc_zero, Fin.cons_zero, Fin.cons_succ,
-      ← Fin.succ_castSucc, mul_assoc]
-
-/-- **The density of the positions** of the scheme with independent Gaussian increments of variance
-`v` is the product of the Gaussian transition densities. -/
-theorem map_eulerSteps {m : ℝ → ℝ} (hm : Measurable m) {v : ℝ≥0} (hv : v ≠ 0) (n : ℕ)
-    (x₀ : ℝ) :
-    (Measure.pi fun _ : Fin n => gaussianReal 0 v).map (eulerSteps m n x₀)
-      = volume.withDensity fun y => ∏ k : Fin n,
-          gaussianPDF (m (Fin.cons (α := fun _ => ℝ) x₀ y k.castSucc)) v (y k) := by
-  have hE : Measurable (eulerSteps m n x₀) :=
-    (measurable_eulerSteps hm n).comp (measurable_prodMk_left (x := x₀))
-  have hρ : Measurable fun y : Fin n → ℝ => ∏ k : Fin n,
-      gaussianPDF (m (Fin.cons (α := fun _ => ℝ) x₀ y k.castSucc)) v (y k) :=
-    measurable_transitionDensity hm v measurable_const measurable_id
-  refine Measure.ext_of_lintegral _ fun F hF => ?_
-  rw [lintegral_map hF hE, lintegral_withDensity_eq_lintegral_mul _ hρ hF,
-    lintegral_eulerSteps hm hv n x₀ F hF]
-  simp only [Pi.mul_apply]
-
-/-! ### The action of the discretized motion -/
+/-! ### The density and the action of the discretized motion -/
 
 section Action
 
@@ -234,10 +86,10 @@ private theorem gaussianPDFReal_step {γ T h : ℝ} (hγ : 0 < γ) (hT : 0 < T) 
 
 /-- **The joint density of the discretized Langevin motion** with strong friction is
 `(4 π T h / γ)^(-n/2) exp (-discreteAction)`. -/
-theorem map_eulerSteps_langevin {γ T h : ℝ} (hγ : 0 < γ) (hT : 0 < T) (hh : 0 < h)
+theorem map_noiseChain_langevin {γ T h : ℝ} (hγ : 0 < γ) (hT : 0 < T) (hh : 0 < h)
     (V : ℝ → ℝ) (n : ℕ) (x₀ : ℝ) :
     (Measure.pi fun _ : Fin n => gaussianReal 0 (2 * T * h / γ).toNNReal).map
-        (eulerSteps (fun y => y - h / γ * deriv V y) n x₀)
+        (noiseChain (fun y => y - h / γ * deriv V y) n x₀)
       = volume.withDensity fun y => ENNReal.ofReal
           ((√(4 * π * T * h / γ))⁻¹ ^ n
             * exp (-discreteAction γ T V h (Fin.cons (α := fun _ => ℝ) x₀ y))) := by
@@ -245,7 +97,7 @@ theorem map_eulerSteps_langevin {γ T h : ℝ} (hγ : 0 < γ) (hT : 0 < T) (hh :
     measurable_id.sub ((measurable_deriv V).const_mul _)
   have hv : (2 * T * h / γ).toNNReal ≠ 0 :=
     (Real.toNNReal_pos.mpr (by positivity)).ne'
-  rw [map_eulerSteps hm hv]
+  rw [map_noiseChain hm hv]
   congr 1
   funext y
   simp only [gaussianPDF]
@@ -328,13 +180,14 @@ theorem tendsto_discreteAction {γ T τ : ℝ} (hγ : 0 < γ) (hT : 0 < T) (hτ 
       = ∑ k ∈ Finset.range n, ∫ t in (k : ℝ) * h..(k + 1 : ℕ) * h, g t := by
     rw [intervalIntegral.sum_integral_adjacent_intervals (a := fun k : ℕ => (k : ℝ) * h) hint,
       Nat.cast_zero, zero_mul, hnh]
-    rfl
+    simp only [omAction, hg, hG, hF]
   set q : ℕ → H := fun k =>
     γ • (x ((k + 1 : ℕ) * h) - x (k * h)) + h • F (k * h) with hq
   have hdisc : discreteAction γ T V h (fun k : Fin (n + 1) => x (k * h))
       = ∑ k ∈ Finset.range n, ‖q k‖ ^ 2 / (4 * γ * T * h) := by
     rw [← Fin.sum_univ_eq_sum_range (fun k => ‖q k‖ ^ 2 / (4 * γ * T * h))]
-    rfl
+    refine Finset.sum_congr rfl fun k _ => ?_
+    simp only [hq, hF, Fin.val_succ, Fin.val_castSucc]
   -- the error of one step
   have herr : ∀ k < n, dist (‖q k‖ ^ 2 / (4 * γ * T * h))
       (∫ t in (k : ℝ) * h..(k + 1 : ℕ) * h, g t)

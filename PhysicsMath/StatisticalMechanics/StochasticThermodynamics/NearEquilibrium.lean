@@ -350,9 +350,10 @@ private theorem sum_flux_mul_sub_mul {c : ι → ι → ℝ} (hc : ∀ i j, c j 
       ring
     rw [e1, e2]
     ring
-  have e : ∀ i j, w i j * ((g j - g i) * x i j)
-      = w i j * (g j * x i j) - w i j * (g i * x i j) := fun i j => by ring
-  change ∑ i, ∑ j, w i j * ((g j - g i) * x i j) = 0
+  have e : ∀ i j, w i j * ((g j - g i) * (c i j + f j - f i))
+      = w i j * (g j * x i j) - w i j * (g i * x i j) := fun i j => by
+    simp only [hx]
+    ring
   simp only [e, Finset.sum_sub_distrib]
   rw [h2, h1, neg_zero, sub_zero]
 
