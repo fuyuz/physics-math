@@ -1,0 +1,504 @@
+module
+
+public import Mathlib.Analysis.SpecificLimits.Basic
+public import PhysicsMath.CondensedMatter.QuantumSpins.Heisenberg
+public import PhysicsMath.Mathematics.OrderedProductSum
+
+/-!
+# The model of Affleck, Kennedy, Lieb and Tasaki
+
+On a ring of spins `1` the Hamiltonian `∑_x P₂(x, x+1)`, where `P₂` projects two neighbouring
+spins onto total spin `2`, is nonnegative. The matrix product state with the `2 × 2` matrices
+`akltMatrix` is annihilated by every term, so it is a ground state. Its norm and its spin
+correlations are computed exactly from the transfer matrix; on the infinite ring
+`⟨S_0^z S_r^z⟩ = (4/3) (-1/3)^r`.
+
+## Physical assumptions
+None beyond the postulates of quantum mechanics; the Hamiltonian describes the system.
+
+## Main definitions
+- `akltBond x y`: `P₂(x, y) = (S_x·S_y + 1) (S_x·S_y + 2) / 6`
+- `akltHamiltonian`
+- `akltState`: the matrix product state
+
+## Main results
+- `akltBond_mul_self`, `posSemidef_akltHamiltonian`
+- `akltHamiltonian_mulVec_akltState`: the state has the energy `0`
+- `akltState_dotProduct_self`, `akltState_ne_zero`
+- `akltState_correlation`, `tendsto_akltState_correlation`
+
+## Not covered
+The uniqueness of the ground state and the gap above it.
+
+## References
+- I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, Phys. Rev. Lett. 59, 799 (1987)
+- I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, Commun. Math. Phys. 115, 477 (1988)
+-/
+
+@[expose] public section
+
+open Matrix Finset Filter
+open scoped ComplexOrder Kronecker Topology
+
+namespace PhysicsMath.CondensedMatter.QuantumSpins
+
+open PhysicsMath.QuantumMechanics.ManyBody PhysicsMath.QuantumMechanics.AngularMomentum
+  PhysicsMath.Mathematics
+
+/-! ### Two spins one -/
+
+/-- The matrix elements of `S·S` for two spins `1`, in the basis `k = 0, 1, 2` of `S^z = 1 - k`. -/
+def pairEntry (a b k l : Fin 3) : ℂ :=
+  (if k = a ∧ l = b then (1 - ((a : ℕ) : ℂ)) * (1 - ((b : ℕ) : ℂ)) else 0)
+    + (if (k : ℕ) = a + 1 ∧ (l : ℕ) + 1 = b then 1 else 0)
+    + (if (k : ℕ) + 1 = a ∧ (l : ℕ) = b + 1 then 1 else 0)
+
+/-- `S·S` acting on a function of the two states. -/
+def pairAction {M : Type*} [AddCommGroup M] [Module ℂ M] (g : Fin 3 → Fin 3 → M)
+    (a b : Fin 3) : M :=
+  ∑ k, ∑ l, pairEntry a b k l • g k l
+
+private theorem sum_spinMatrix_two_mul (a b k l : Fin 3) :
+    ∑ c, spinMatrix 2 c a k * spinMatrix 2 c b l = pairEntry a b k l := by
+  have hz := spinMatrix_two 2
+  have hu := spinMatrix_raise 2
+  have hd := spinMatrix_lower 2
+  have h : ∑ c, spinMatrix 2 c a k * spinMatrix 2 c b l
+      = spinMatrix 2 2 a k * spinMatrix 2 2 b l
+        + (2⁻¹ : ℂ) * (raiseMatrix 1 2 a k * (raiseMatrix 1 2)ᴴ b l
+          + (raiseMatrix 1 2)ᴴ a k * raiseMatrix 1 2 b l) := by
+    rw [← hd, ← hu, Fin.sum_univ_three]
+    simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
+    linear_combination (spinMatrix 2 1 a k * spinMatrix 2 1 b l) * Complex.I_sq
+  have h2 : ((√2 : ℝ) : ℂ) * ((√2 : ℝ) : ℂ) = 2 := by
+    rw [← Complex.ofReal_mul, Real.mul_self_sqrt zero_le_two, Complex.ofReal_ofNat]
+  have h3 : ∀ i j : Fin 3, raiseMatrix 1 2 i j
+      = if (i : ℕ) + 1 = j then ((√2 : ℝ) : ℂ) else 0 := by
+    intro i j
+    unfold raiseMatrix
+    refine ite_congr rfl (fun hij => ?_) fun _ => rfl
+    have : (j : ℕ) = 1 ∨ (j : ℕ) = 2 := by omega
+    rcases this with h | h <;> rw [h] <;> norm_num
+  rw [h, hz]
+  simp only [conjTranspose_apply, h3, pairEntry]
+  fin_cases a <;> fin_cases b <;> fin_cases k <;> fin_cases l <;>
+    simp [h2]
+
+/-- `(S·S - 1)(S·S + 1)(S·S + 2) = 0` for two spins `1`. -/
+private theorem pairAction_cubic {M : Type*} [AddCommGroup M] [Module ℂ M]
+    (g : Fin 3 → Fin 3 → M) (a b : Fin 3) :
+    pairAction (pairAction (pairAction g)) a b + (2 : ℂ) • pairAction (pairAction g) a b
+      - pairAction g a b - (2 : ℂ) • g a b = 0 := by
+  fin_cases a <;> fin_cases b <;> simp [pairAction, pairEntry, Fin.sum_univ_three] <;>
+    norm_num <;> module
+
+/-! ### The operators on the lattice -/
+
+variable {Λ : Type*} [Fintype Λ] [DecidableEq Λ]
+
+private theorem onSite_mulVec {m : ℕ} (x : Λ) (a : Matrix (Fin m) (Fin m) ℂ)
+    (v : (Λ → Fin m) → ℂ) (σ : Λ → Fin m) :
+    (onSite (Q := fun _ : Λ => Fin m) x a *ᵥ v) σ
+      = ∑ k, a (σ x) k * v (Function.update σ x k) := by
+  have himg : ∀ τ : Λ → Fin m, (∀ y, y ≠ x → σ y = τ y) → τ = Function.update σ x (τ x) := by
+    intro τ h
+    funext y
+    rcases eq_or_ne y x with rfl | hy
+    · rw [Function.update_self]
+    · rw [Function.update_of_ne hy, h y hy]
+  rw [mulVec, dotProduct]
+  refine (sum_of_injOn (fun k => Function.update σ x k) (fun k _ l _ h => ?_)
+    (fun _ _ => mem_univ _) (fun τ _ hτ => ?_) fun k _ => ?_).symm
+  · have := congrFun h x
+    simpa using this
+  · rw [onSite_apply, ite_eq_right, zero_mul]
+    intro h
+    exact hτ ⟨τ x, mem_univ _, (himg τ h).symm⟩
+  · rw [onSite_apply, ite_eq_left, Function.update_self]
+    exact fun y hy => (Function.update_of_ne hy _ _).symm
+
+/-- `S_x · S_y` acts on the states of the two sites by `pairAction`. -/
+theorem spinDot_two_mulVec {x y : Λ} (hxy : x ≠ y)
+    (v : Config (fun _ : Λ => Fin (2 + 1)) → ℂ) (σ : Λ → Fin 3) (a b : Fin 3) :
+    (spinDot 2 x y *ᵥ v) (Function.update (Function.update σ x a) y b)
+      = pairAction (fun k l => v (Function.update (Function.update σ x k) y l)) a b := by
+  have hupd : ∀ k l : Fin 3, Function.update
+      (Function.update (Function.update (Function.update σ x a) y b) x k) y l
+        = Function.update (Function.update σ x k) y l := by
+    intro k l
+    funext z
+    simp only [Function.update_apply]
+    split_ifs <;> rfl
+  have h : ∀ c, ((spin 2 x c * spin 2 y c) *ᵥ v)
+        (Function.update (Function.update σ x a) y b)
+      = ∑ k, ∑ l, spinMatrix 2 c a k * spinMatrix 2 c b l
+          * v (Function.update (Function.update σ x k) y l) := by
+    intro c
+    rw [← mulVec_mulVec]
+    refine (onSite_mulVec x _ _ _).trans (sum_congr rfl fun k _ => ?_)
+    refine (congrArg _ (onSite_mulVec y _ _ _)).trans ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun l _ => ?_
+    rw [Function.update_of_ne hxy, Function.update_of_ne hxy.symm, Function.update_self,
+      Function.update_self, hupd, mul_assoc]
+  rw [spinDot, sum_mulVec, Finset.sum_apply]
+  simp only [h]
+  rw [sum_comm, pairAction]
+  refine sum_congr rfl fun k _ => ?_
+  rw [sum_comm]
+  refine sum_congr rfl fun l _ => ?_
+  rw [← sum_mul, sum_spinMatrix_two_mul, smul_eq_mul]
+
+/-- The projection of two spins `1` onto total spin `2`. -/
+noncomputable def akltBond (x y : Λ) : SpinOp Λ 2 :=
+  (6⁻¹ : ℂ) • ((spinDot 2 x y + 1) * (spinDot 2 x y + 2))
+
+private theorem akltBond_eq (x y : Λ) : akltBond x y
+    = (6⁻¹ : ℂ) • (spinDot 2 x y * spinDot 2 x y + (3 : ℂ) • spinDot 2 x y + (2 : ℂ) • 1) := by
+  have h2 : (2 : SpinOp Λ 2) = (2 : ℂ) • 1 := by
+    rw [← Algebra.algebraMap_eq_smul_one, map_ofNat]
+  rw [akltBond, h2]
+  simp only [add_mul, mul_add, mul_smul_comm, one_mul, mul_one]
+  module
+
+/-- The bond term is Hermitian. -/
+theorem isHermitian_akltBond (x y : Λ) : (akltBond x y).IsHermitian := by
+  have hX := (isHermitian_spinDot 2 x y).eq
+  rw [Matrix.IsHermitian, akltBond_eq]
+  simp only [conjTranspose_smul, conjTranspose_add, conjTranspose_mul, hX, conjTranspose_one,
+    star_inv₀, star_ofNat]
+
+/-- The bond term is a projection. -/
+theorem akltBond_mul_self {x y : Λ} (hxy : x ≠ y) : akltBond x y * akltBond x y = akltBond x y := by
+  set X := spinDot 2 x y with hX
+  have hcubic : X * X * X + (2 : ℂ) • (X * X) - X - (2 : ℂ) • 1 = 0 := by
+    refine ext_of_mulVec_single fun τ => ?_
+    funext σ
+    set v : Config (fun _ : Λ => Fin (2 + 1)) → ℂ := Pi.single τ 1 with hv
+    have hσ : Function.update (Function.update σ x (σ x)) y (σ y) = σ := by
+      rw [Function.update_eq_self, Function.update_eq_self]
+    have h1 : ∀ w : Config (fun _ : Λ => Fin (2 + 1)) → ℂ,
+        (fun k l => (X *ᵥ w) (Function.update (Function.update σ x k) y l))
+          = pairAction fun k l => w (Function.update (Function.update σ x k) y l) := fun w => by
+      funext k l
+      exact spinDot_two_mulVec hxy w σ k l
+    have h := pairAction_cubic (fun k l => v (Function.update (Function.update σ x k) y l))
+      (σ x) (σ y)
+    rw [← h1, ← h1, ← h1] at h
+    simp only [hσ] at h
+    simpa only [sub_mulVec, add_mulVec, smul_mulVec, one_mulVec, ← mulVec_mulVec, zero_mulVec,
+      Pi.sub_apply, Pi.add_apply, Pi.smul_apply, Pi.zero_apply] using h
+  have h : akltBond x y * akltBond x y - akltBond x y
+      = (36⁻¹ : ℂ) • ((X * X * X + (2 : ℂ) • (X * X) - X - (2 : ℂ) • 1) * (X + (4 : ℂ) • 1)) := by
+    rw [akltBond_eq, ← hX]
+    simp only [smul_mul_assoc, mul_smul_comm, add_mul, mul_add, sub_mul, mul_one, one_mul,
+      smul_add, smul_sub, smul_smul, mul_assoc]
+    module
+  rw [hcubic, zero_mul, smul_zero, sub_eq_zero] at h
+  exact h
+
+/-- The bond term is nonnegative. -/
+theorem posSemidef_akltBond {x y : Λ} (hxy : x ≠ y) : (akltBond x y).PosSemidef := by
+  have h := posSemidef_conjTranspose_mul_self (akltBond x y)
+  rwa [(isHermitian_akltBond x y).eq, akltBond_mul_self hxy] at h
+
+/-! ### The matrix product state -/
+
+/-- The matrices of the matrix product state for `S^z = 1, 0, -1`. -/
+def akltMatrix : Fin 3 → Matrix (Fin 2) (Fin 2) ℂ :=
+  ![!![0, -2; 0, 0], !![1, 0; 0, -1], !![0, 0; 1, 0]]
+
+/-- The **AKLT state** on the ring of `L` sites: the trace of the ordered product of the matrices
+of the sites. -/
+def akltState (L : ℕ) : Config (fun _ : Fin L => Fin (2 + 1)) → ℂ :=
+  fun σ => trace (List.ofFn fun i => akltMatrix (σ i)).prod
+
+/-- The Hamiltonian `∑_x P₂(x, x+1)` on the ring. -/
+noncomputable def akltHamiltonian (L : ℕ) [NeZero L] : SpinOp (Fin L) 2 :=
+  ∑ x, akltBond x (x + 1)
+
+/-- The two matrices of a bond are annihilated by the bond term. -/
+private theorem pairAction_akltMatrix (R : Matrix (Fin 2) (Fin 2) ℂ) (a b : Fin 3) :
+    pairAction (pairAction fun k l => trace (akltMatrix k * akltMatrix l * R)) a b
+      + (3 : ℂ) • pairAction (fun k l => trace (akltMatrix k * akltMatrix l * R)) a b
+      + (2 : ℂ) • trace (akltMatrix a * akltMatrix b * R) = 0 := by
+  fin_cases a <;> fin_cases b <;>
+    simp [pairAction, pairEntry, Fin.sum_univ_three, akltMatrix, trace_fin_two,
+      Fin.sum_univ_two, vecMul, dotProduct] <;> ring
+
+private theorem trace_prod_ofFn_rotate {L : ℕ} [NeZero L] (f : Fin L → Matrix (Fin 2) (Fin 2) ℂ)
+    (x : Fin L) : trace (List.ofFn fun i => f (i + x)).prod = trace (List.ofFn f).prod := by
+  obtain ⟨M, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne L)
+  have h1 : ∀ g : Fin (M + 1) → Matrix (Fin 2) (Fin 2) ℂ,
+      trace (List.ofFn fun i => g (i + 1)).prod = trace (List.ofFn g).prod := by
+    intro g
+    rw [List.ofFn_succ', List.ofFn_succ (f := g), List.concat_eq_append, List.prod_append,
+      List.prod_singleton, List.prod_cons, Fin.last_add_one, trace_mul_comm]
+    simp only [Fin.coeSucc_eq_succ]
+  induction x using Fin.induction with
+  | zero => simp only [add_zero]
+  | succ x ih =>
+    refine Eq.trans ?_ ((h1 fun i => f (i + x.castSucc)).trans ih)
+    simp only [add_assoc, add_comm (1 : Fin (M + 1)), Fin.coeSucc_eq_succ]
+
+private theorem akltBond_mulVec_akltState {N : ℕ} (x : Fin (N + 2)) :
+    akltBond x (x + 1) *ᵥ akltState (N + 2) = 0 := by
+  have hxy : x ≠ x + 1 := fun h => one_ne_zero (add_left_cancel (h.symm.trans (add_zero x).symm))
+  set X := spinDot 2 x (x + 1) with hX
+  funext σ
+  set R := (List.ofFn fun i : Fin N => akltMatrix (σ (i.succ.succ + x))).prod with hR
+  have hne : ∀ i : Fin N, i.succ.succ + x ≠ x ∧ i.succ.succ + x ≠ x + 1 := by
+    intro i
+    refine ⟨fun h => ?_, fun h => ?_⟩
+    · exact Fin.succ_ne_zero _ (add_right_cancel (h.trans (zero_add x).symm))
+    · rw [add_comm x] at h
+      have := add_right_cancel h
+      rw [← Fin.succ_zero_eq_one, Fin.succ_inj] at this
+      exact Fin.succ_ne_zero _ this
+  have hstate : (fun k l => akltState (N + 2)
+        (Function.update (Function.update σ x k) (x + 1) l))
+      = fun k l => trace (akltMatrix k * akltMatrix l * R) := by
+    funext k l
+    rw [akltState, ← trace_prod_ofFn_rotate _ x, List.ofFn_succ, List.ofFn_succ, List.prod_cons,
+      List.prod_cons, ← mul_assoc, hR]
+    congr 4
+    · rw [zero_add, Function.update_of_ne hxy, Function.update_self]
+    · rw [Fin.succ_zero_eq_one, add_comm (1 : Fin (N + 2)), Function.update_self]
+    · funext i
+      rw [Function.update_of_ne (hne i).2, Function.update_of_ne (hne i).1]
+  have hσ : Function.update (Function.update σ x (σ x)) (x + 1) (σ (x + 1)) = σ := by
+    rw [Function.update_eq_self, Function.update_eq_self]
+  have h1 : ∀ w : Config (fun _ : Fin (N + 2) => Fin (2 + 1)) → ℂ,
+      (fun k l => (X *ᵥ w) (Function.update (Function.update σ x k) (x + 1) l))
+        = pairAction fun k l => w (Function.update (Function.update σ x k) (x + 1) l) := fun w => by
+    funext k l
+    exact spinDot_two_mulVec hxy w σ k l
+  have h := pairAction_akltMatrix R (σ x) (σ (x + 1))
+  have h2 := congrFun (congrFun hstate (σ x)) (σ (x + 1))
+  rw [← h2, ← hstate, ← h1, ← h1] at h
+  simp only [hσ] at h
+  rw [akltBond_eq, ← hX, smul_mulVec, add_mulVec, add_mulVec, smul_mulVec, smul_mulVec, one_mulVec,
+    ← mulVec_mulVec, Pi.smul_apply, Pi.add_apply, Pi.add_apply, Pi.smul_apply, Pi.smul_apply,
+    h, smul_zero, Pi.zero_apply]
+
+/-- The Hamiltonian is nonnegative. -/
+theorem posSemidef_akltHamiltonian (N : ℕ) : (akltHamiltonian (N + 2)).PosSemidef :=
+  posSemidef_sum univ fun x _ => posSemidef_akltBond fun h =>
+    one_ne_zero (add_left_cancel (h.symm.trans (add_zero x).symm))
+
+/-- **The AKLT state has the energy zero**, so it is a ground state. -/
+theorem akltHamiltonian_mulVec_akltState (N : ℕ) :
+    akltHamiltonian (N + 2) *ᵥ akltState (N + 2) = 0 := by
+  rw [akltHamiltonian, sum_mulVec]
+  exact sum_eq_zero fun x _ => akltBond_mulVec_akltState x
+
+/-! ### The transfer matrix -/
+
+/-- The transfer matrix `∑_a A_a ⊗ A_a`. -/
+private def transfer : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=
+  ∑ a, akltMatrix a ⊗ₖ akltMatrix a
+
+/-- The transfer matrix with `S^z` inserted. -/
+private def transferZ : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=
+  ∑ a : Fin 3, (1 - ((a : ℕ) : ℂ)) • (akltMatrix a ⊗ₖ akltMatrix a)
+
+/-- The projection onto the eigenvalue `3` of the transfer matrix. -/
+private noncomputable def transferP : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=
+  (4⁻¹ : ℂ) • (transfer + 1)
+
+private theorem transfer_mul_self : transfer * transfer = (2 : ℂ) • transfer + (3 : ℂ) • 1 := by
+  ext ⟨i, j⟩ ⟨k, l⟩
+  fin_cases i <;> fin_cases j <;> fin_cases k <;> fin_cases l <;>
+    simp [transfer, akltMatrix, Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_three,
+      Fin.sum_univ_two, Matrix.add_apply, kroneckerMap_apply]
+    <;> norm_num
+
+private theorem transfer_pow (k : ℕ) :
+    transfer ^ k = (3 : ℂ) ^ k • transferP + (-1 : ℂ) ^ k • (1 - transferP) := by
+  induction k with
+  | zero => rw [pow_zero, pow_zero, pow_zero, one_smul, one_smul, add_sub_cancel]
+  | succ k ih =>
+    have h1 : transferP * transfer = (3 : ℂ) • transferP := by
+      rw [transferP, smul_mul_assoc, add_mul, one_mul, transfer_mul_self]
+      module
+    have h2 : (1 - transferP) * transfer = (-1 : ℂ) • (1 - transferP) := by
+      rw [sub_mul, one_mul, h1, transferP]
+      module
+    rw [pow_succ, ih, add_mul, smul_mul_assoc, smul_mul_assoc, h1, h2, smul_smul, smul_smul,
+      ← pow_succ, ← pow_succ]
+
+private theorem trace_transferP : trace transferP = 1 ∧ trace (1 - transferP) = 3 := by
+  have h : trace transfer = 0 := by
+    simp [transfer, akltMatrix, Matrix.trace, Matrix.diag, Fintype.sum_prod_type,
+      Fin.sum_univ_three,
+      Fin.sum_univ_two, Matrix.sum_apply, kroneckerMap_apply]
+  have h1 : trace transferP = 1 := by
+    rw [transferP, trace_smul, trace_add, h, trace_one, Fintype.card_prod, Fintype.card_fin,
+      smul_eq_mul]
+    norm_num
+  refine ⟨h1, ?_⟩
+  rw [trace_sub, h1, trace_one, Fintype.card_prod, Fintype.card_fin]
+  norm_num
+
+private theorem trace_transferZ :
+    trace (transferZ * transferP * transferZ * transferP) = 0
+      ∧ trace (transferZ * transferP * transferZ * (1 - transferP)) = -4
+      ∧ trace (transferZ * (1 - transferP) * transferZ * transferP) = -4
+      ∧ trace (transferZ * (1 - transferP) * transferZ * (1 - transferP)) = 0 := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  all_goals
+    simp [transferZ, transferP, transfer, akltMatrix, Matrix.trace, Matrix.diag,
+      Matrix.mul_apply, Fintype.sum_prod_type,
+      Fin.sum_univ_three, Fin.sum_univ_two, Matrix.add_apply, kroneckerMap_apply,
+      Matrix.sub_apply, Matrix.smul_apply]
+    norm_num
+
+/-- The square of the state, with weights at the sites, as a trace of transfer matrices. -/
+private theorem sum_weight_akltState_sq {L : ℕ} (w : Fin L → Fin 3 → ℂ) :
+    ∑ σ : Fin L → Fin 3, (∏ i, w i (σ i)) * (akltState L σ * akltState L σ)
+      = trace (List.ofFn fun i => ∑ a, w i a • (akltMatrix a ⊗ₖ akltMatrix a)).prod := by
+  have h : ∀ {M : ℕ} (c : Fin M → ℂ) (B : Fin M → Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ),
+      (List.ofFn fun i => c i • B i).prod = (∏ i, c i) • (List.ofFn B).prod := by
+    intro M c B
+    induction M with
+    | zero => simp
+    | succ M ih =>
+      rw [List.ofFn_succ, List.prod_cons, ih, List.ofFn_succ, List.prod_cons, Fin.prod_univ_succ,
+        smul_mul_smul_comm]
+  rw [← sum_prod_ofFn, trace_sum]
+  refine sum_congr rfl fun σ _ => ?_
+  rw [h, trace_smul, smul_eq_mul, prod_ofFn_kronecker, trace_kronecker]
+  rfl
+
+private theorem star_akltState (L : ℕ) : star (akltState L) = akltState L := by
+  funext σ
+  have h : ∀ a, (akltMatrix a).map (starRingEnd ℂ) = akltMatrix a := by
+    intro a
+    ext i j
+    fin_cases a <;> fin_cases i <;> fin_cases j <;> simp [akltMatrix, map_ofNat]
+  have h' : (starRingEnd ℂ).mapMatrix (List.ofFn fun i => akltMatrix (σ i)).prod
+      = (List.ofFn fun i => akltMatrix (σ i)).prod := by
+    rw [map_list_prod, List.map_ofFn]
+    simp only [Function.comp_def, RingHom.mapMatrix_apply, h]
+  rw [Pi.star_apply, akltState, ← starRingEnd_apply, AddMonoidHom.map_trace]
+  exact congrArg trace h'
+
+/-- The square of the norm of the AKLT state. -/
+theorem akltState_dotProduct_self (L : ℕ) :
+    star (akltState L) ⬝ᵥ akltState L = 3 ^ L + 3 * (-1) ^ L := by
+  have h := sum_weight_akltState_sq (L := L) fun _ _ => 1
+  simp only [prod_const_one, one_mul, one_smul, List.ofFn_const, List.prod_replicate] at h
+  rw [star_akltState]
+  refine h.trans ?_
+  rw [← transfer, transfer_pow, trace_add, trace_smul, trace_smul, trace_transferP.1,
+    trace_transferP.2, smul_eq_mul, smul_eq_mul, mul_one, mul_comm]
+
+/-- The AKLT state on a ring of at least two sites is not zero. -/
+theorem akltState_ne_zero (N : ℕ) : akltState (N + 2) ≠ 0 := by
+  intro h
+  have h0 := akltState_dotProduct_self (N + 2)
+  rw [h, dotProduct_zero] at h0
+  have h1 : (3 : ℝ) < 3 ^ (N + 2) := by
+    calc (3 : ℝ) = 3 ^ 1 := (pow_one 3).symm
+      _ < 3 ^ (N + 2) := pow_lt_pow_right₀ (by norm_num) (by omega)
+  have h2 : (-3 : ℝ) ≤ 3 * (-1) ^ (N + 2) := by
+    rcases neg_one_pow_eq_or ℝ (N + 2) with h | h <;> rw [h] <;> norm_num
+  have h3 : ((3 ^ (N + 2) + 3 * (-1) ^ (N + 2) : ℝ) : ℂ) = 0 := by
+    push_cast
+    exact h0.symm
+  rw [Complex.ofReal_eq_zero] at h3
+  linarith
+
+/-- **The spin correlations of the AKLT state** on the ring of `α + β + 2` sites, between sites at
+the distance `r = α + 1`. -/
+theorem akltState_correlation (α β : ℕ) :
+    star (akltState (α + β + 2)) ⬝ᵥ ((spin 2 (0 : Fin (α + β + 2)) 2
+        * spin 2 (⟨α + 1, by omega⟩ : Fin (α + β + 2)) 2) *ᵥ akltState (α + β + 2))
+      = 4 / 3 * (-1) ^ (α + 1) * (3 ^ (β + 1) + (-1) ^ (α + β + 2) * 3 ^ (α + 1)) := by
+  set r : Fin (α + β + 2) := ⟨α + 1, by omega⟩ with hr
+  have hr0 : (0 : Fin (α + β + 2)) ≠ r := fun h => by
+    have := congrArg Fin.val h
+    simp [hr] at this
+  set w : Fin (α + β + 2) → Fin 3 → ℂ :=
+    fun i a => if i = 0 ∨ i = r then 1 - ((a : ℕ) : ℂ) else 1 with hw
+  have h1 : star (akltState (α + β + 2)) ⬝ᵥ ((spin 2 0 2 * spin 2 r 2) *ᵥ akltState (α + β + 2))
+      = ∑ σ : Fin (α + β + 2) → Fin 3,
+        (∏ i, w i (σ i)) * (akltState _ σ * akltState _ σ) := by
+    rw [star_akltState, spin_two_eq_diagonal, spin_two_eq_diagonal, diagonal_mul_diagonal,
+      dotProduct]
+    refine sum_congr rfl fun σ _ => ?_
+    have hprod : ∏ i, w i (σ i) = (1 - ((σ 0 : ℕ) : ℂ)) * (1 - ((σ r : ℕ) : ℂ)) := by
+      rw [← prod_subset (subset_univ {0, r}) fun i _ hi => ?_, prod_pair hr0]
+      · simp [hw]
+      · rw [mem_insert, mem_singleton] at hi
+        exact ite_eq_right hi
+    rw [mulVec_diagonal, hprod]
+    push_cast
+    ring
+  have h2 : (List.ofFn fun i => ∑ a, w i a • (akltMatrix a ⊗ₖ akltMatrix a))
+      = transferZ :: List.replicate α transfer ++ transferZ :: List.replicate β transfer := by
+    have hentry : ∀ i, ∑ a, w i a • (akltMatrix a ⊗ₖ akltMatrix a)
+        = if i = 0 ∨ i = r then transferZ else transfer := by
+      intro i
+      simp only [hw, transferZ, transfer]
+      split_ifs
+      · rfl
+      · simp only [one_smul]
+    refine List.ext_getElem (by simp; omega) fun j h _ => ?_
+    rw [List.length_ofFn] at h
+    simp only [List.getElem_ofFn, hentry, List.getElem_append, List.getElem_cons,
+      List.getElem_replicate, List.length_cons, List.length_replicate, Fin.ext_iff, Fin.val_zero,
+      hr]
+    split_ifs <;> first | rfl | omega
+  rw [h1, sum_weight_akltState_sq, h2, List.prod_append, List.prod_cons, List.prod_cons,
+    List.prod_replicate, List.prod_replicate, transfer_pow, transfer_pow, ← mul_assoc]
+  obtain ⟨t1, t2, t3, t4⟩ := trace_transferZ
+  simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc, trace_add, trace_smul, t1, t2, t3,
+    t4, smul_eq_mul]
+  have h1 : (-1 : ℂ) ^ (α * 2) = 1 := by rw [mul_comm, pow_mul, neg_one_sq, one_pow]
+  ring_nf
+  rw [h1]
+  ring
+
+/-- **Exponential decay of the correlations**: on the infinite ring
+`⟨S_0^z S_r^z⟩ = (4/3) (-1/3)^r`. -/
+theorem tendsto_akltState_correlation (α : ℕ) :
+    Tendsto (fun β : ℕ => star (akltState (α + β + 2)) ⬝ᵥ ((spin 2 (0 : Fin (α + β + 2)) 2
+          * spin 2 (⟨α + 1, by omega⟩ : Fin (α + β + 2)) 2) *ᵥ akltState (α + β + 2))
+        / (star (akltState (α + β + 2)) ⬝ᵥ akltState (α + β + 2)))
+      atTop (𝓝 (4 / 3 * (-1 / 3) ^ (α + 1))) := by
+  have hq : Tendsto (fun β : ℕ => (-1 / 3 : ℂ) ^ β) atTop (𝓝 0) := by
+    refine tendsto_pow_atTop_nhds_zero_of_norm_lt_one ?_
+    rw [norm_div, norm_neg, norm_one, RCLike.norm_ofNat]
+    norm_num
+  set a : ℂ := 4 / 3 * (-1) ^ (α + 1) with ha
+  set b : ℂ := (1 / 3) ^ (α + 1) with hb
+  set d : ℂ := (-1) ^ (α + 2) * 3 ^ (α + 1) * (1 / 3) ^ (α + 2) with hd
+  set e : ℂ := 3 * (1 / 3) ^ (α + 2) * (-1) ^ (α + 2) with he
+  have h : Tendsto (fun β : ℕ => a * (b + d * (-1 / 3) ^ β) / (1 + e * (-1 / 3) ^ β)) atTop
+      (𝓝 (a * (b + d * 0) / (1 + e * 0))) :=
+    (((hq.const_mul d).const_add b).const_mul a).div ((hq.const_mul e).const_add 1)
+      (by rw [mul_zero, add_zero]; exact one_ne_zero)
+  have hlim : a * (b + d * 0) / (1 + e * 0) = 4 / 3 * (-1 / 3) ^ (α + 1) := by
+    rw [mul_zero, add_zero, mul_zero, add_zero, div_one, ha, hb, mul_assoc, ← mul_pow]
+    congr 2
+    ring
+  rw [hlim] at h
+  refine h.congr fun β => ?_
+  rw [akltState_correlation, akltState_dotProduct_self]
+  have h3 : (3 : ℂ) ^ (α + β + 2) ≠ 0 := pow_ne_zero _ three_ne_zero
+  have hβ : (-1 / 3 : ℂ) ^ β = (-1) ^ β * (1 / 3) ^ β := by rw [← mul_pow]; ring
+  have e : ∀ k : ℕ, (1 / 3 : ℂ) ^ k = (3 ^ k)⁻¹ := fun k => by rw [one_div, inv_pow]
+  have hden : (3 : ℂ) ^ (α + β + 2) + 3 * (-1) ^ (α + β + 2)
+      = 3 ^ (α + β + 2) * (1 + 3 * (1 / 3) ^ (α + 2) * (-1) ^ (α + 2) * (-1 / 3) ^ β) := by
+    rw [hβ, e, e, show α + β + 2 = α + 2 + β by omega, pow_add (3 : ℂ), pow_add (-1 : ℂ)]
+    field_simp
+  have hnum : (3 : ℂ) ^ (β + 1) + (-1) ^ (α + β + 2) * 3 ^ (α + 1)
+      = 3 ^ (α + β + 2) * ((1 / 3) ^ (α + 1)
+        + (-1) ^ (α + 2) * 3 ^ (α + 1) * (1 / 3) ^ (α + 2) * (-1 / 3) ^ β) := by
+    rw [hβ, e, e, e, show α + β + 2 = α + 2 + β by omega, pow_add (-1 : ℂ),
+      pow_add (3 : ℂ) (α + 2), pow_succ (3 : ℂ) β, pow_succ (3 : ℂ) (α + 1)]
+    field_simp
+  rw [hden, hnum, mul_left_comm _ (3 ^ (α + β + 2) : ℂ), mul_div_mul_left _ _ h3]
+
+end PhysicsMath.CondensedMatter.QuantumSpins
