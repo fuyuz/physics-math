@@ -47,11 +47,6 @@ namespace PhysicsMath.CondensedMatter.Superconductivity
 
 variable {M : Material} {ψ : Space → ℂ} {A : Space → Space} {B : Space}
 
-private theorem integrable_norm_pow {f : Space → ℂ} (hf : Continuous f) (hs : HasCompactSupport f)
-    {n : ℕ} (hn : n ≠ 0) : Integrable fun x => ‖f x‖ ^ n :=
-  Continuous.integrable_of_hasCompactSupport (f := fun x => ‖f x‖ ^ n) (by fun_prop)
-    (hs.comp_left (g := fun z : ℂ => ‖z‖ ^ n) (by rw [norm_zero, zero_pow hn]))
-
 /-- The part of the free energy that depends on the order parameter. -/
 noncomputable def orderEnergy (M : Material) (ψ : Space → ℂ) (A : Space → Space) : ℝ :=
   ∫ x, (bulkFreeEnergy M.α M.β (ψ x) + (∑ i, ‖kineticMomentum M A ψ i x‖ ^ 2) / (2 * M.m))
@@ -106,46 +101,6 @@ theorem kineticMomentum_comm (hψ : ContDiff ℝ 2 ψ) (hA : ContDiff ℝ 1 A) (
   simp only [kineticMomentum]
   push_cast
   ring
-
-/-- `2 |n·(a × b)| ≤ |a|² + |b|²` for a unit vector `n`, in the form used for `v = a + ib`. -/
-theorem abs_sum_im_le (n : Space) (hn : ∑ i, n i ^ 2 = 1) (v : Fin 3 → ℂ) :
-    2 * |n 0 * (conj (v 1) * v 2).im + n 1 * (conj (v 2) * v 0).im
-        + n 2 * (conj (v 0) * v 1).im| ≤ ∑ i, ‖v i‖ ^ 2 := by
-  simp only [Fin.sum_univ_three] at hn ⊢
-  simp only [Complex.sq_norm, Complex.normSq_apply, Complex.mul_im, Complex.conj_re,
-    Complex.conj_im, neg_mul]
-  set a0 := (v 0).re
-  set a1 := (v 1).re
-  set a2 := (v 2).re
-  set b0 := (v 0).im
-  set b1 := (v 1).im
-  set b2 := (v 2).im
-  set c0 := a1 * b2 + -(b1 * a2) with hc0
-  set c1 := a2 * b0 + -(b2 * a0) with hc1
-  set c2 := a0 * b1 + -(b0 * a1) with hc2
-  have hcs : (n 0 * c0 + n 1 * c1 + n 2 * c2) ^ 2 ≤ c0 ^ 2 + c1 ^ 2 + c2 ^ 2 := by
-    have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun i => n i) (![c0, c1, c2])
-    simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons] at h
-    rwa [hn, one_mul] at h
-  have hlag : c0 ^ 2 + c1 ^ 2 + c2 ^ 2
-      ≤ (a0 ^ 2 + a1 ^ 2 + a2 ^ 2) * (b0 ^ 2 + b1 ^ 2 + b2 ^ 2) := by
-    have h : (a0 ^ 2 + a1 ^ 2 + a2 ^ 2) * (b0 ^ 2 + b1 ^ 2 + b2 ^ 2)
-        = c0 ^ 2 + c1 ^ 2 + c2 ^ 2 + (a0 * b0 + a1 * b1 + a2 * b2) ^ 2 := by
-      simp only [hc0, hc1, hc2]
-      ring
-    rw [h]
-    exact le_add_of_nonneg_right (sq_nonneg _)
-  set P := a0 ^ 2 + a1 ^ 2 + a2 ^ 2 with hP
-  set Q := b0 ^ 2 + b1 ^ 2 + b2 ^ 2 with hQ
-  have hsum : a0 * a0 + b0 * b0 + (a1 * a1 + b1 * b1) + (a2 * a2 + b2 * b2) = P + Q := by
-    simp only [hP, hQ]
-    ring
-  have hPQ : 0 ≤ P + Q := by positivity
-  have h4 : (2 * (n 0 * c0 + n 1 * c1 + n 2 * c2)) ^ 2 ≤ (P + Q) ^ 2 := by
-    nlinarith [sq_nonneg (P - Q)]
-  rw [hsum, ← abs_two, ← abs_mul]
-  exact abs_le_of_sq_le_sq h4 hPQ
 
 /-- **The lowest Landau level**: in a uniform field `B = ∇×A`, a compactly supported `C²` order
 parameter has `ħ|q||B| ∫|ψ|² ≤ ∫ |(-iħ∇ - qA)ψ|²`, where `|B|` is the Euclidean length. -/

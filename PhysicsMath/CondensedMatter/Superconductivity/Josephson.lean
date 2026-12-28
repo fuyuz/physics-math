@@ -202,6 +202,17 @@ structure IsLinkSolution (L : ℝ) (ψ ψ' ψ'' : ℝ → ℂ) : Prop where
 
 variable {M}
 
+/-- The equation has solutions: the homogeneous condensate `√(-α/β)`. -/
+theorem isLinkSolution_const (hα : M.α ≤ 0) (L : ℝ) :
+    IsLinkSolution M L (fun _ => (√(-M.α / M.β) : ℝ)) (fun _ => 0) (fun _ => 0) := by
+  refine ⟨fun x _ => hasDerivAt_const _ _, fun x _ => hasDerivAt_const _ _, fun x _ => ?_⟩
+  have h : M.β * ‖((√(-M.α / M.β) : ℝ) : ℂ)‖ ^ 2 = -M.α := by
+    rw [Complex.norm_real, Real.norm_eq_abs, sq_abs,
+      Real.sq_sqrt (div_nonneg (neg_nonneg.2 hα) M.β_pos.le), mul_div_cancel₀ _ M.β_pos.ne']
+  rw [h]
+  push_cast
+  ring
+
 theorem IsLinkSolution.second_eq (h : IsLinkSolution M L ψ ψ' ψ'') {x : ℝ} (hx : x ∈ Icc 0 L) :
     ψ'' x = (2 * M.m / M.ħ ^ 2 * (M.α + M.β * ‖ψ x‖ ^ 2) : ℝ) * ψ x := by
   have hm : (M.m : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 M.m_pos.ne'

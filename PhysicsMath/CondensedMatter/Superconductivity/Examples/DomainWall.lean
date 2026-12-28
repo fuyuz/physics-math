@@ -1,7 +1,7 @@
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import PhysicsMath.CondensedMatter.Superconductivity.CriticalField
+public import PhysicsMath.Mathematics.ComplexFields
 
 /-!
 # Example: the order parameter recovers over the coherence length
@@ -33,36 +33,6 @@ variable (M : Material)
 /-- The order parameter `√(-α/β) tanh(x₀/(√2 ξ))`. -/
 noncomputable def domainWall (x : Space) : ℂ :=
   (√(-M.α / M.β) * Real.tanh (x 0 / (√2 * coherenceLength M)) : ℝ)
-
-theorem hasDerivAt_tanh_mul (a k t : ℝ) :
-    HasDerivAt (fun s => a * Real.tanh (s * k))
-      (a * k * (1 - Real.tanh (t * k) ^ 2)) t := by
-  have hc : Real.cosh (t * k) ≠ 0 := (Real.cosh_pos _).ne'
-  have hu : HasDerivAt (fun s : ℝ => s * k) k t := by
-    simpa using (hasDerivAt_id t).mul_const k
-  have h := (hu.sinh.div hu.cosh hc).const_mul a
-  have he : (fun s => a * Real.tanh (s * k))
-      = fun s => a * ((fun s => Real.sinh (s * k)) / fun s => Real.cosh (s * k)) s := by
-    funext s
-    rw [Pi.div_apply, Real.tanh_eq_sinh_div_cosh]
-  rw [he]
-  refine h.congr_deriv ?_
-  rw [Real.tanh_eq_sinh_div_cosh]
-  field_simp
-
-/-- The derivative of a function of the first coordinate only. -/
-theorem partialDeriv_comp_first {f : ℝ → ℂ} {x : Space} {f' : ℂ} (hf : HasDerivAt f f' (x 0))
-    (i : Fin 3) : partialDeriv i (fun y : Space => f (y 0)) x = if i = 0 then f' else 0 := by
-  have h := hf.hasFDerivAt.comp x
-    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0).hasFDerivAt
-  have he : (fun y : Space => f (y 0))
-      = f ∘ ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0 := by
-    funext y
-    rw [Function.comp_apply, ContinuousLinearMap.proj_apply]
-  rw [partialDeriv, he, h.fderiv]
-  rcases eq_or_ne i 0 with rfl | hi
-  · simp
-  · simp [hi, hi.symm]
 
 /-- **The domain wall is a stationary state.** -/
 theorem isStationary_domainWall (hα : M.α < 0) : IsStationary M (domainWall M) 0 := by

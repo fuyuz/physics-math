@@ -32,7 +32,8 @@ solutions of London's equation `ΔB = B/λ²`. The approximation itself is not e
 - `field_eq_zero_of_norm_sq_eq`
 - `eq_zero_of_screened_of_bounded`: the Meissner effect on the whole space
 - `sum_sq_le_of_screened_halfSpace`, `eq_of_screened_halfSpace`: the half-space
-- `curl_curl_londonPotential`: the screening solution exists
+- `curl_curl_londonPotential`, `isScreenedInHalfSpace_exp`: the screening solution exists
+- `apply_two_eq_zero_of_divergence_eq_zero`: the screened field is parallel to the surface
 
 ## References
 - F. London, H. London, Proc. R. Soc. A 149 (1935) 71
@@ -372,8 +373,7 @@ structure IsScreenedInHalfSpace (lam : ℝ) (B : Space → Space) : Prop where
 most `exp(-x₂/λ)` times a bound `M` for its length on the surface. -/
 theorem sum_sq_le_of_screened_halfSpace {lam M : ℝ} (hlam : 0 < lam)
     (hB : IsScreenedInHalfSpace lam B) (hM : ∀ y, y 2 = 0 → ∑ i, B y i ^ 2 ≤ M ^ 2)
-    (hM0 : 0 ≤ M) (hx : 0 ≤ x 2) :
-    ∑ i, B x i ^ 2 ≤ (M * Real.exp (-x 2 / lam)) ^ 2 := by
+    (hx : 0 ≤ x 2) : ∑ i, B x i ^ 2 ≤ (M * Real.exp (-x 2 / lam)) ^ 2 := by
   obtain ⟨C, hC⟩ := hB.bounded
   -- apply the scalar estimate to the component along `e = B x`
   set e : Space := B x with he
@@ -421,10 +421,10 @@ theorem sum_sq_le_of_screened_halfSpace {lam M : ℝ} (hlam : 0 < lam)
     refine Finset.sum_le_sum fun i _ => ?_
     rw [← sq_abs]
     exact pow_le_pow_left₀ (abs_nonneg _) (hC y hy i) 2
-  have hsurf : ∀ y : Space, y 2 = 0 → |u y| ≤ r * M := by
+  have hsurf : ∀ y : Space, y 2 = 0 → |u y| ≤ r * |M| := by
     intro y hy
     refine (hcs y).trans (mul_le_mul_of_nonneg_left ?_ hr0)
-    exact (Real.sqrt_le_sqrt (hM y hy)).trans_eq (Real.sqrt_sq hM0)
+    exact (Real.sqrt_le_sqrt (hM y hy)).trans_eq (Real.sqrt_sq_eq_abs M)
   have h := abs_le_mul_exp_of_halfSpace 2 (inv_pos.2 hlam) huc hud huΔ hbound hsurf hx
   have hux : u x = r ^ 2 := by
     rw [hr2, Fin.sum_univ_three]
@@ -433,11 +433,13 @@ theorem sum_sq_le_of_screened_halfSpace {lam M : ℝ} (hlam : 0 < lam)
   rw [hux, abs_of_nonneg (sq_nonneg r)] at h
   have hexp : -lam⁻¹ * x 2 = -x 2 / lam := by ring
   rw [hexp] at h
-  rw [← hr2]
+  have habs : (M * Real.exp (-x 2 / lam)) ^ 2 = (|M| * Real.exp (-x 2 / lam)) ^ 2 := by
+    rw [mul_pow, mul_pow, sq_abs]
+  rw [← hr2, habs]
   refine pow_le_pow_left₀ hr0 ?_ 2
   rcases hr0.eq_or_lt with h0 | h0
   · rw [← h0]
-    exact mul_nonneg hM0 (Real.exp_pos _).le
+    exact mul_nonneg (abs_nonneg M) (Real.exp_pos _).le
   · refine le_of_mul_le_mul_left ?_ h0
     rw [← sq, ← mul_assoc]
     exact h
@@ -482,6 +484,37 @@ theorem eq_of_screened_halfSpace {lam : ℝ} {B₀ : Space} (hlam : 0 < lam)
   simp only [hu, he] at h'
   rw [Pi.smul_apply, smul_eq_mul]
   linear_combination h'
+
+/-- The screening field satisfies the hypotheses, so they can be met. -/
+theorem isScreenedInHalfSpace_exp {lam : ℝ} (hlam : 0 < lam) (B₀ : Space) :
+    IsScreenedInHalfSpace lam fun x => Real.exp (-lam⁻¹ * x 2) • B₀ := by
+  have hc : ∀ i, (fun z : Space => (Real.exp (-lam⁻¹ * z 2) • B₀) i)
+      = fun z => B₀ i * Real.exp (-lam⁻¹ * z 2) := fun i => by
+    funext z
+    rw [Pi.smul_apply, smul_eq_mul, mul_comm]
+  have hs : ContDiff ℝ 2 fun x : Space => Real.exp (-lam⁻¹ * x 2) • B₀ :=
+    contDiff_pi.2 fun i => by
+      rw [hc]
+      exact contDiff_const_mul_exp_neg_mul _ _ _
+  refine ⟨hs.continuous.continuousOn, hs.contDiffOn, fun y _ i => ?_, ∑ i, |B₀ i|,
+    fun y hy i => ?_⟩
+  · rw [hc, laplacian_exp_neg_mul, Pi.smul_apply, smul_eq_mul, mul_comm (B₀ i)]
+  · rw [Pi.smul_apply, smul_eq_mul, abs_mul, Real.abs_exp]
+    refine (mul_le_of_le_one_left (abs_nonneg _) (Real.exp_le_one_iff.2 ?_)).trans
+      (Finset.single_le_sum (fun j _ => abs_nonneg (B₀ j)) (Finset.mem_univ i))
+    exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (inv_nonneg.2 hlam.le)) hy
+
+/-- A screening field `exp(-x₂/λ) B₀` without sources, `∇·B = 0`, is parallel to the surface. -/
+theorem apply_two_eq_zero_of_divergence_eq_zero {lam : ℝ} (hlam : lam ≠ 0) {B₀ x : Space}
+    (h : divergence (fun y => Real.exp (-lam⁻¹ * y 2) • B₀) x = 0) : B₀ 2 = 0 := by
+  have hc : ∀ i, (fun z : Space => (Real.exp (-lam⁻¹ * z 2) • B₀) i)
+      = fun z => B₀ i * Real.exp (-lam⁻¹ * z 2) := fun i => by
+    funext z
+    rw [Pi.smul_apply, smul_eq_mul, mul_comm]
+  simp only [divergence, Fin.sum_univ_three, hc, partialDeriv_exp_neg_mul, Fin.reduceEq,
+    ↓reduceIte, zero_mul, zero_add] at h
+  have h1 := (mul_eq_zero.1 h).resolve_left (neg_ne_zero.2 (inv_ne_zero hlam))
+  exact (mul_eq_zero.1 h1).resolve_right (Real.exp_pos _).ne'
 
 /-- London's vector potential `λ exp(-x₂/λ) (-B₀₁, B₀₀, 0)` for a field parallel to the surface. -/
 noncomputable def londonPotential (lam : ℝ) (B₀ : Space) (x : Space) : Space :=

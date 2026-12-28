@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import PhysicsMath.CondensedMatter.Superconductivity.Postulates
 public import PhysicsMath.CondensedMatter.Superconductivity.VectorCalculus
+public import PhysicsMath.Mathematics.ComplexFields
 
 /-!
 # The first variation of the Ginzburg–Landau free energy
@@ -30,54 +31,6 @@ open scoped ContDiff ComplexConjugate
 namespace PhysicsMath.CondensedMatter.Superconductivity
 
 variable {M : Material} {ψ : Space → ℂ} {A : Space → Space} {η φ χ : Space → ℂ} {a : Space → Space}
-
-/-- The real inner product `Re(z̄ w)` of two complex numbers. -/
-def reInner (z w : ℂ) : ℝ :=
-  (conj z * w).re
-
-theorem reInner_eq (z w : ℂ) : reInner z w = z.re * w.re + z.im * w.im := by
-  simp [reInner, Complex.mul_re]
-
-theorem reInner_comm (z w : ℂ) : reInner z w = reInner w z := by
-  rw [reInner_eq, reInner_eq]
-  ring
-
-theorem sq_norm_add_smul_add_smul (p r s : ℂ) (ε : ℝ) :
-    ‖p + ε • r + ε ^ 2 • s‖ ^ 2 = ‖p‖ ^ 2 + ε * (2 * reInner p r)
-      + ε ^ 2 * (‖r‖ ^ 2 + 2 * reInner p s) + ε ^ 3 * (2 * reInner r s) + ε ^ 4 * ‖s‖ ^ 2 := by
-  simp only [Complex.sq_norm, Complex.normSq_apply, reInner_eq, Complex.add_re, Complex.add_im,
-    Complex.smul_re, Complex.smul_im, smul_eq_mul]
-  ring
-
-theorem sq_norm_add_smul (p r : ℂ) (ε : ℝ) :
-    ‖p + ε • r‖ ^ 2 = ‖p‖ ^ 2 + ε * (2 * reInner p r) + ε ^ 2 * ‖r‖ ^ 2 := by
-  simp only [Complex.sq_norm, Complex.normSq_apply, reInner_eq, Complex.add_re, Complex.add_im,
-    Complex.smul_re, Complex.smul_im, smul_eq_mul]
-  ring
-
-theorem partialDeriv_conj {x : Space} (hφ : DifferentiableAt ℝ φ x) (i : Fin 3) :
-    partialDeriv i (fun y => conj (φ y)) x = conj (partialDeriv i φ x) := by
-  have h : HasFDerivAt (fun y => conj (φ y))
-      ((Complex.conjCLE : ℂ →L[ℝ] ℂ).comp (fderiv ℝ φ x)) x :=
-    (Complex.conjCLE : ℂ →L[ℝ] ℂ).hasFDerivAt.comp x hφ.hasFDerivAt
-  simp [partialDeriv, h.fderiv]
-
-/-- Integration by parts for complex functions, the first one with compact support. -/
-theorem integral_partialDeriv_mul_complex (hφ : ContDiff ℝ 1 φ) (hφs : HasCompactSupport φ)
-    (hχ : ContDiff ℝ 1 χ) (i : Fin 3) :
-    ∫ x, φ x * partialDeriv i χ x = -∫ x, partialDeriv i φ x * χ x :=
-  integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (μ := volume) (v := Pi.single i 1)
-    (f := φ) (g := χ)
-    (((continuous_partialDeriv hφ).mul hχ.continuous).integrable_of_hasCompactSupport
-      (hasCompactSupport_partialDeriv hφs).mul_right)
-    ((hφ.continuous.mul (continuous_partialDeriv hχ)).integrable_of_hasCompactSupport
-      hφs.mul_right)
-    ((hφ.continuous.mul hχ.continuous).integrable_of_hasCompactSupport hφs.mul_right)
-    (fun x _ => hφ.differentiable one_ne_zero x) (fun x _ => hχ.differentiable one_ne_zero x)
-
-theorem hasCompactSupport_conj (hφ : HasCompactSupport φ) :
-    HasCompactSupport fun x => conj (φ x) :=
-  hφ.comp_left (g := fun z => conj z) (map_zero _)
 
 theorem hasCompactSupport_kineticMomentum (hφ : HasCompactSupport φ) (i : Fin 3) :
     HasCompactSupport (kineticMomentum M A φ i) :=
