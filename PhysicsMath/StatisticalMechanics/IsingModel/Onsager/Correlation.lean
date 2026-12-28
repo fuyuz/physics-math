@@ -48,15 +48,16 @@ def torusEnds (M N : ℕ) [NeZero M] [NeZero N] (e : (Fin M × Fin N) × Fin 2) 
     (Fin M × Fin N) × (Fin M × Fin N) :=
   (e.1, if e.2 = 0 then (e.1.1 + 1, e.1.2) else (e.1.1, e.1.2 + 1))
 
-open Fin.CommRing in
 /-- The box embeds in every torus of side at least `2L+1`, with either lattice direction `κ` as
-the one between rows: its free correlations are at most those of the torus. -/
-theorem twoPoint_box_le_torus (hK : 0 ≤ K) (κ : Fin 2) (hM : 2 * L + 1 ≤ M)
-    (hN : 2 * L + 1 ≤ N) {x y : Site 2} (hx : x ∈ box 2 L) (hy : y ∈ box 2 L) (r : Fin M)
-    (hr : (r.val : ℤ) = y κ - x κ) :
-    ∃ j j' : Fin N, twoPoint (box 2 L) K x y
-      ≤ currentCorr (torusEnds M N) (fun _ => K.toNNReal) ({(0, j)} ∆ {(r, j')}) := by
-  refine ⟨((x (κ + 1) : ℤ) : Fin N), ((y (κ + 1) : ℤ) : Fin N), ?_⟩
+the one between rows: its free correlations are at most those of the torus. The two columns do not
+depend on the number `M` of rows. -/
+theorem twoPoint_box_le_torus (hK : 0 ≤ K) (κ : Fin 2) (hN : 2 * L + 1 ≤ N) {x y : Site 2}
+    (hx : x ∈ box 2 L) (hy : y ∈ box 2 L) :
+    ∃ j j' : Fin N, ∀ (M : ℕ) [NeZero M], 2 * L + 1 ≤ M → ∀ r : Fin M, (r.val : ℤ) = y κ - x κ →
+      twoPoint (box 2 L) K x y
+        ≤ currentCorr (torusEnds M N) (fun _ => K.toNNReal) ({(0, j)} ∆ {(r, j')}) := by
+  open Fin.CommRing in
+  refine ⟨((x (κ + 1) : ℤ) : Fin N), ((y (κ + 1) : ℤ) : Fin N), fun M _ hM r hr => ?_⟩
   open Fin.CommRing in
   set φ : box 2 L → Fin M × Fin N := fun z =>
     (((z.1 κ - x κ : ℤ) : Fin M), ((z.1 (κ + 1) : ℤ) : Fin N)) with hφdef
