@@ -88,6 +88,12 @@ theorem intervalIntegrable (hf : IsBoundedSymbol f) (a b : ℝ) :
   exact (intervalIntegrable_const (c := C)).mono_fun' hf.measurable.aestronglyMeasurable
     (Eventually.of_forall hC)
 
+theorem intervalIntegrable_real {r : ℝ → ℝ} (hr : IsBoundedSymbol r) (a b : ℝ) :
+    IntervalIntegrable r volume a b := by
+  obtain ⟨C, hC⟩ := hr.exists_bound
+  exact (intervalIntegrable_const (c := C)).mono_fun' hr.measurable.aestronglyMeasurable
+    (Eventually.of_forall hC)
+
 theorem memLp (hf : IsBoundedSymbol f) (a b : ℝ) :
     MemLp f 2 (volume.restrict (Set.Ioc a b)) := by
   obtain ⟨C, hC⟩ := hf.exists_bound
