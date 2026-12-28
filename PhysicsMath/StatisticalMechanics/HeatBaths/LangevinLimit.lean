@@ -49,12 +49,41 @@ theorem tendsto_response (hM : 0 < M)
     (hbound : ∀ t₁, ∃ C, ∀ n, ∀ t ∈ Icc 0 t₁, |∫ s in 0..t, memory (B n) s| ≤ C) (t : ℝ) :
     Tendsto (fun n => response (B n) M t) atTop (𝓝 (exp (-(γ / M) * |t|))) := by
   simp only [← frictionIntegral_eq_integral] at hlim hbound
-  have h := tendsto_exp_of_volterra (G := fun n => frictionIntegral (B n))
-    (R := fun n => response (B n) M) (κ := M⁻¹) (γ := γ) (fun n => continuous_frictionIntegral _)
-    (fun n => continuous_response _ _) (fun n s => abs_response_le _ _ s)
-    (fun n s _ => response_eq_sub_integral (B n) hM s) hlim hbound (abs_nonneg t)
-  rw [inv_mul_eq_div] at h
-  refine h.congr fun n => ?_
+  -- the integrated equation of `R` is a Volterra equation with the kernel `-G/M`
+  set k : ℕ → ℝ → ℝ →L[ℝ] ℝ := fun n s =>
+    (-(M⁻¹ * frictionIntegral (B n) s)) • ContinuousLinearMap.id ℝ ℝ with hk
+  set k₀ : ℝ →L[ℝ] ℝ := (-(M⁻¹ * γ)) • ContinuousLinearMap.id ℝ ℝ with hk₀
+  set ρ : ℝ → ℝ := fun s => exp (-(γ / M) * s) with hρ
+  have hρeq : ∀ s, ρ s = 1 + ∫ r in 0..s, (0 + k₀) (ρ r) := by
+    intro s
+    have hd : ∀ r, HasDerivAt ρ ((0 + k₀) (ρ r)) r := fun r => by
+      refine (((hasDerivAt_id r).const_mul (-(γ / M))).exp).congr_deriv ?_
+      simp only [hρ, hk₀, id, zero_add, _root_.smul_apply, ContinuousLinearMap.id_apply,
+        smul_eq_mul]
+      ring
+    have hc : Continuous fun r => (0 + k₀) (ρ r) := by fun_prop
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => hd r) (hc.intervalIntegrable _ _)]
+    simp [hρ]
+  obtain ⟨C, hC⟩ := hbound |t|
+  have hkc : ∀ n, Continuous (k n) := fun n =>
+    ((continuous_frictionIntegral (B n)).const_mul M⁻¹).neg.smul continuous_const
+  have h := tendstoUniformlyOn_of_volterra (l := atTop) (A := 0) (G₀ := k₀) (G := k)
+    (β := fun n => response (B n) M) (c := ρ) (b := 1) (T := |t|) (C := M⁻¹ * C) (Cβ := 1) hkc
+    (fun n => continuous_response _ _) (by fun_prop)
+    (Eventually.of_forall fun n s _ => by
+      rw [response_eq_sub_integral (B n) hM s]
+      simp only [hk, _root_.zero_apply, intervalIntegral.integral_zero, add_zero,
+        _root_.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, neg_mul,
+        intervalIntegral.integral_neg, mul_assoc, intervalIntegral.integral_const_mul,
+        sub_eq_add_neg])
+    (fun s _ => hρeq s)
+    (fun s hs => ((hlim s hs.1).const_mul M⁻¹).neg.smul_const _)
+    (Eventually.of_forall fun n s hs => by
+      simp only [hk, norm_smul, norm_neg, norm_mul, ContinuousLinearMap.norm_id, mul_one,
+        Real.norm_of_nonneg (inv_nonneg.2 hM.le), Real.norm_eq_abs]
+      exact mul_le_mul_of_nonneg_left (hC n s hs) (inv_nonneg.2 hM.le))
+    (Eventually.of_forall fun n s _ => abs_response_le _ _ s)
+  refine (h.tendsto_at ⟨abs_nonneg t, le_rfl⟩).congr fun n => ?_
   rcases abs_choice t with h | h <;> rw [h]
   exact response_neg _ _ _
 

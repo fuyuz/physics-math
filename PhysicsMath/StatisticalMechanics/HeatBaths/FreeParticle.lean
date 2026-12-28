@@ -92,58 +92,58 @@ theorem inner_generator_self (u : Phase ι) : ⟪u, generator B M u⟫_ℝ = 0 :
   exact Finset.sum_eq_zero fun j _ => by ring
 
 /-- The solution operator `e^{tA}` of `u' = A u`, as a bounded operator. -/
-noncomputable def propagator (t : ℝ) : Phase ι →L[ℝ] Phase ι := exp (t • generator B M)
+noncomputable def rotationCLM (t : ℝ) : Phase ι →L[ℝ] Phase ι := exp (t • generator B M)
 
-theorem hasDerivAt_propagator (u : Phase ι) (t : ℝ) :
-    HasDerivAt (fun s => propagator B M s u) (generator B M (propagator B M t u)) t := by
+theorem hasDerivAt_rotationCLM (u : Phase ι) (t : ℝ) :
+    HasDerivAt (fun s => rotationCLM B M s u) (generator B M (rotationCLM B M t u)) t := by
   have h := (hasDerivAt_exp_smul_const' (𝕂 := ℝ) (generator B M) t).clm_apply
     (hasDerivAt_const t u)
-  simpa [propagator] using h
+  simpa [rotationCLM] using h
 
-theorem propagator_add (s t : ℝ) (u : Phase ι) :
-    propagator B M (s + t) u = propagator B M s (propagator B M t u) := by
+theorem rotationCLM_add (s t : ℝ) (u : Phase ι) :
+    rotationCLM B M (s + t) u = rotationCLM B M s (rotationCLM B M t u) := by
   have h : Commute (s • generator B M) (t • generator B M) :=
     ContinuousLinearMap.ext fun w => by
       simp only [mul_apply_eq_comp, _root_.smul_apply, map_smul]
       rw [smul_comm]
   have : NormedAlgebra ℚ (Phase ι →L[ℝ] Phase ι) := .restrictScalars ℚ ℝ _
-  rw [propagator, add_smul s t (generator B M), exp_add_of_commute h]
+  rw [rotationCLM, add_smul s t (generator B M), exp_add_of_commute h]
   rfl
 
-theorem propagator_zero (u : Phase ι) : propagator B M 0 u = u := by
-  rw [propagator, zero_smul ℝ (generator B M), NormedSpace.exp_zero, one_apply_eq_self]
+theorem rotationCLM_zero (u : Phase ι) : rotationCLM B M 0 u = u := by
+  rw [rotationCLM, zero_smul ℝ (generator B M), NormedSpace.exp_zero, one_apply_eq_self]
 
-theorem norm_propagator (t : ℝ) (u : Phase ι) : ‖propagator B M t u‖ = ‖u‖ := by
-  have hd : ∀ s, HasDerivAt (fun s => ‖propagator B M s u‖ ^ 2) 0 s := fun s => by
-    refine (hasDerivAt_propagator B M u s).norm_sq.congr_deriv ?_
+theorem norm_rotationCLM (t : ℝ) (u : Phase ι) : ‖rotationCLM B M t u‖ = ‖u‖ := by
+  have hd : ∀ s, HasDerivAt (fun s => ‖rotationCLM B M s u‖ ^ 2) 0 s := fun s => by
+    refine (hasDerivAt_rotationCLM B M u s).norm_sq.congr_deriv ?_
     rw [inner_generator_self, mul_zero]
   have h := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv) t 0
-  rw [propagator_zero] at h
+  rw [rotationCLM_zero] at h
   exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
 
 /-- **The solution operator** of the free motion, a rotation of the phase space. -/
 noncomputable def rotation (t : ℝ) : Phase ι ≃ₗᵢ[ℝ] Phase ι where
-  toFun := propagator B M t
-  invFun := propagator B M (-t)
+  toFun := rotationCLM B M t
+  invFun := rotationCLM B M (-t)
   map_add' := map_add _
   map_smul' := map_smul _
   left_inv u := by
-    rw [← propagator_add, neg_add_cancel, propagator_zero]
+    rw [← rotationCLM_add, neg_add_cancel, rotationCLM_zero]
   right_inv u := by
-    rw [← propagator_add, add_neg_cancel, propagator_zero]
-  norm_map' := norm_propagator B M t
+    rw [← rotationCLM_add, add_neg_cancel, rotationCLM_zero]
+  norm_map' := norm_rotationCLM B M t
 
 theorem hasDerivAt_rotation (u : Phase ι) (t : ℝ) :
     HasDerivAt (fun s => rotation B M s u) (generator B M (rotation B M t u)) t :=
-  hasDerivAt_propagator B M u t
+  hasDerivAt_rotationCLM B M u t
 
 theorem rotation_add (s t : ℝ) (u : Phase ι) :
     rotation B M (s + t) u = rotation B M s (rotation B M t u) :=
-  propagator_add B M s t u
+  rotationCLM_add B M s t u
 
 @[simp]
 theorem rotation_zero (u : Phase ι) : rotation B M 0 u = u :=
-  propagator_zero B M u
+  rotationCLM_zero B M u
 
 theorem continuous_rotation (u : Phase ι) : Continuous fun t => rotation B M t u :=
   continuous_iff_continuousAt.2 fun t => (hasDerivAt_rotation B M u t).continuousAt
