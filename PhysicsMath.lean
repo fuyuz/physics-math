@@ -237,6 +237,7 @@ public import PhysicsMath.ContinuumMechanics.Thermodynamics.FourierLaw
 public import PhysicsMath.ContinuumMechanics.Thermodynamics.Postulates
 public import PhysicsMath.Elasticity.FromLattice.Basic
 public import PhysicsMath.Elasticity.FromLattice.Chain
+public import PhysicsMath.Elasticity.FromLattice.Convergence
 public import PhysicsMath.Elasticity.FromLattice.Cubic
 public import PhysicsMath.Elasticity.FromLattice.EnergyLimit
 public import PhysicsMath.Elasticity.FromLattice.Examples.PeriodicWaves
@@ -384,6 +385,7 @@ public import PhysicsMath.Mathematics.CompactMatrixGroups
 public import PhysicsMath.Mathematics.CompactParametricDeriv
 public import PhysicsMath.Mathematics.ComplexFields
 public import PhysicsMath.Mathematics.ComplexPartialDeriv
+public import PhysicsMath.Mathematics.ConeEnergy
 public import PhysicsMath.Mathematics.ConjugationFlow
 public import PhysicsMath.Mathematics.ConstantOfDerivZero
 public import PhysicsMath.Mathematics.CooperativeSource
@@ -403,6 +405,7 @@ public import PhysicsMath.Mathematics.DefiningSU
 public import PhysicsMath.Mathematics.DetDerivative
 public import PhysicsMath.Mathematics.DifferentiableLinearSystem
 public import PhysicsMath.Mathematics.Dilation
+public import PhysicsMath.Mathematics.DipoleHarmonic
 public import PhysicsMath.Mathematics.DirichletIntegral
 public import PhysicsMath.Mathematics.DrivenEquation
 public import PhysicsMath.Mathematics.DysonSeries
@@ -599,6 +602,7 @@ public import PhysicsMath.Mathematics.SpectralTheorem
 public import PhysicsMath.Mathematics.SphereArchimedes
 public import PhysicsMath.Mathematics.SphereBilliard
 public import PhysicsMath.Mathematics.SphereBilliardMeasure
+public import PhysicsMath.Mathematics.SphereBilliardShadow
 public import PhysicsMath.Mathematics.SphereMeasure
 public import PhysicsMath.Mathematics.SphereMoments
 public import PhysicsMath.Mathematics.SphereThree
