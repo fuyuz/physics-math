@@ -329,7 +329,8 @@ theorem meanSquare_deviation_eq_sum (hħ : ħ ≠ 0) (hgap : HasNondegenerateGap
       refine ContinuousLinearMap.ext fun x => ?_
       simp only [mul_apply_eq_comp, rankOne_apply, smul_apply, map_smul,
         smul_smul, mul_comm]
-    rw [eigenProj_energy_of_injective Ham hinj, eigenProj_energy_of_injective Ham hinj, h1, smul_mul_assoc, tr_smul, tr_mul_comm, tr_mul_rankOne]
+    simp only [eigenProj_energy_of_injective Ham hinj]
+    rw [h1, smul_mul_assoc, tr_smul, tr_mul_comm, tr_mul_rankOne]
   rw [Prod.map_fst, Prod.map_snd, htr, norm_mul, mul_pow]
 
 /-! ### Most times -/
