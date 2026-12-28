@@ -109,7 +109,8 @@ theorem weakLink_current (hL : 0 < L) (hn : 0 ≤ n₁)
   have h0L : L * (conj (ψ 0) * ψ' 0).im = (conj (ψ 0) * ψ L).im := by
     have h00 : (conj (ψ 0) * ψ 0).im = 0 := by
       rw [mul_comm, Complex.mul_conj, Complex.ofReal_im]
-    rw [hlin L (right_mem_Icc.2 hL.le), mul_add, Complex.add_im, h00, zero_add, mul_left_comm, Complex.im_ofReal_mul]
+    rw [hlin L (right_mem_Icc.2 hL.le), mul_add, Complex.add_im, h00, zero_add, mul_left_comm,
+      Complex.im_ofReal_mul]
   have hval : (conj (ψ x) * ψ' x).im = √(n₁ * n₂) * Real.sin (θ₂ - θ₁) / L := by
     rw [him x hx, eq_div_iff hL.ne', mul_comm, h0L, h0, hL', im_conj_electrodeValue_mul hn]
   have hm := M.m_pos.ne'

@@ -71,8 +71,9 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Motion of many hard spheres: existence for almost every initial state (Alexander's theorem), Liouville's theorem | done | |
 | Boltzmann equation from the dynamics of hard spheres for short times (Lanford's theorem) | later | hierarchy of correlation functions |
 | Electrons in quasicrystals: the Cantor spectrum of the Fibonacci Hamiltonian | later | spectral theory of infinite systems |
-| Superconductivity: Ginzburg–Landau theory, London's equation and the Meissner effect, flux quantization, Josephson effect | in progress | |
-| BCS theory: gap equation, critical temperature; off-diagonal long-range order | later | second quantization |
+| Superconductivity: Ginzburg–Landau theory, London's equation and the Meissner effect, flux quantization, upper critical field, Josephson effect | done | |
+| Superconductivity: vortex lattice and lower critical field, error of the London limit, smoothness of stationary states, stability when the field varies too | later | elliptic regularity |
+| BCS theory: gap equation, critical temperature, Ginzburg–Landau theory as its limit; off-diagonal long-range order | later | second quantization |
 | Reciprocal relations for classical jump processes; probability of paths near equilibrium (Onsager and Machlup) | later | |
 | Exact solution of the Ising model in two dimensions (Onsager) | later | transfer matrices, free fermions |
 | Bose–Einstein condensation, other lattice models | later | infinite-volume limits |

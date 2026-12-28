@@ -59,6 +59,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Jumps that leave thermal equilibrium unchanged | Jarzynski's equality, the second law, Landauer's principle; with detailed balance, Crooks' theorem; with a second system, the second law with information flow (Ito and Sagawa) |
 | The master equation: jumps in continuous time without memory, and the same for the moments of a counted current | Positive, unique solutions; entropy production, the speed limit, the thermodynamic uncertainty relation |
 | Unitary evolution with a heat bath in its Gibbs state, and measurements given by Kraus operators | The second law with quantum feedback (Sagawa and Ueda), the least work for measurement and erasure, no gain in a full cycle |
+| The free energy of Ginzburg and Landau is stationary | The Ginzburg–Landau equations, conservation of the supercurrent, London's equation; the exponential decay of a magnetic field that obeys it (Meissner effect), quantization of the magnetic flux, the upper critical field and the two types of superconductors, the Josephson current of a short link |
 
 1. **Postulates live in `Postulates.lean`.** Each theory states its physical assumptions there, and no other file adds new ones.
 2. **Derive, then demote.** Once an assumption follows from a more basic theory, prove it as a theorem that connects the two.
@@ -101,6 +102,7 @@ PhysicsMath/
 ├── CondensedMatter/
 │   ├── ChernInsulators/             Chern numbers, the quantized Hall conductance, Qi–Wu–Zhang model
 │   ├── LatticeVibrations/           sound, density of modes, heat capacity of solids, Fibonacci chain
+│   ├── Superconductivity/           Ginzburg–Landau, London, flux quantization, critical fields, Josephson
 │   └── TopologicalChains/           winding number, edge states, Majorana modes of free-fermion chains
 ├── ContinuumMechanics/
 │   ├── Foundations/                 fields, balance laws, stress of isotropic materials

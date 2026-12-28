@@ -91,6 +91,20 @@ public import PhysicsMath.CondensedMatter.LatticeVibrations.LowFrequency
 public import PhysicsMath.CondensedMatter.LatticeVibrations.MinMax
 public import PhysicsMath.CondensedMatter.LatticeVibrations.ModeCounting
 public import PhysicsMath.CondensedMatter.LatticeVibrations.SoundWaves
+public import PhysicsMath.CondensedMatter.Superconductivity.Basic
+public import PhysicsMath.CondensedMatter.Superconductivity.CriticalField
+public import PhysicsMath.CondensedMatter.Superconductivity.Examples.DomainWall
+public import PhysicsMath.CondensedMatter.Superconductivity.Examples.Homogeneous
+public import PhysicsMath.CondensedMatter.Superconductivity.FirstVariation
+public import PhysicsMath.CondensedMatter.Superconductivity.FluxQuantization
+public import PhysicsMath.CondensedMatter.Superconductivity.GaugeInvariance
+public import PhysicsMath.CondensedMatter.Superconductivity.GinzburgLandau
+public import PhysicsMath.CondensedMatter.Superconductivity.Homogeneous
+public import PhysicsMath.CondensedMatter.Superconductivity.Josephson
+public import PhysicsMath.CondensedMatter.Superconductivity.London
+public import PhysicsMath.CondensedMatter.Superconductivity.OneDimensional
+public import PhysicsMath.CondensedMatter.Superconductivity.Postulates
+public import PhysicsMath.CondensedMatter.Superconductivity.VectorCalculus
 public import PhysicsMath.CondensedMatter.TopologicalChains.Chiral
 public import PhysicsMath.CondensedMatter.TopologicalChains.EdgeStates
 public import PhysicsMath.CondensedMatter.TopologicalChains.Fermions
@@ -226,6 +240,7 @@ public import PhysicsMath.Mathematics.BoxIntegralNonneg
 public import PhysicsMath.Mathematics.BrownianMotionExistence
 public import PhysicsMath.Mathematics.ChernIntegral
 public import PhysicsMath.Mathematics.CommutatorEquation
+public import PhysicsMath.Mathematics.ComplexFields
 public import PhysicsMath.Mathematics.ConstantOfDerivZero
 public import PhysicsMath.Mathematics.CooperativeSystem
 public import PhysicsMath.Mathematics.CoulombSingularity
@@ -271,8 +286,10 @@ public import PhysicsMath.Mathematics.OrderedFunctional
 public import PhysicsMath.Mathematics.OrthogonallyAdditive
 public import PhysicsMath.Mathematics.OrthonormalFrame
 public import PhysicsMath.Mathematics.OscillatorHeat
+public import PhysicsMath.Mathematics.OscillatorTrial
 public import PhysicsMath.Mathematics.ParametricPartialDeriv
 public import PhysicsMath.Mathematics.PartialDeriv
+public import PhysicsMath.Mathematics.PhaseLift
 public import PhysicsMath.Mathematics.PiSeries
 public import PhysicsMath.Mathematics.PlanarContours
 public import PhysicsMath.Mathematics.PoissonBracket
@@ -300,6 +317,8 @@ public import PhysicsMath.Mathematics.Radius
 public import PhysicsMath.Mathematics.RandomCurrents
 public import PhysicsMath.Mathematics.RetardedPotential
 public import PhysicsMath.Mathematics.RiemannSum
+public import PhysicsMath.Mathematics.ScreenedPoisson
+public import PhysicsMath.Mathematics.SecondDerivativeBound
 public import PhysicsMath.Mathematics.SecondDifference
 public import PhysicsMath.Mathematics.SegmentAverage
 public import PhysicsMath.Mathematics.ShearVolume
@@ -316,6 +335,7 @@ public import PhysicsMath.Mathematics.SphereMeasure
 public import PhysicsMath.Mathematics.SphereMoments
 public import PhysicsMath.Mathematics.SphereThree
 public import PhysicsMath.Mathematics.SphericalWave
+public import PhysicsMath.Mathematics.SquareOfMin
 public import PhysicsMath.Mathematics.Stone
 public import PhysicsMath.Mathematics.SweptSphere
 public import PhysicsMath.Mathematics.TimeSpaceSplit
