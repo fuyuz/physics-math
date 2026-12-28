@@ -250,7 +250,8 @@ theorem hasDerivAt_mulFamily_phaseFamily {θ : α → ℝ} (hθ : Continuous θ)
     exact (pow_le_pow_left₀ (norm_nonneg _) hx 2).trans_eq (by ring)
   have hdiff : ∀ (h : ℝ) (x : α), ‖e (s + h) x - e s x‖ ≤ |h| * |θ x| := by
     intro h x
-    have h1 : e (s + h) x - e s x = e s x * (Complex.exp (Complex.I * ((h * θ x : ℝ) : ℂ)) - 1) := by
+    have h1 : e (s + h) x - e s x
+        = e s x * (Complex.exp (Complex.I * ((h * θ x : ℝ) : ℂ)) - 1) := by
       simp only [he]
       rw [mul_sub, mul_one, ← Complex.exp_add]
       congr 2

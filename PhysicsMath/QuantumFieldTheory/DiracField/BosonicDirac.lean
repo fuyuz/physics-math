@@ -138,8 +138,8 @@ theorem inner_sub_projections_eq (h : IsHermitianDirac α β) (hM : 0 < M) (t : 
     congr 2
     funext ξ
     rw [energyProj_mul_evolution h hM, evolution_mul_energyProj h hM]
-  rw [Submodule.starProjection_orthogonal_val, starProjection_positiveSubspace h hM, inner_sub_right,
-    hcomm, hx, ← evolutionEquiv_apply h hM, ← evolutionEquiv_apply h hM,
+  rw [Submodule.starProjection_orthogonal_val, starProjection_positiveSubspace h hM,
+    inner_sub_right, hcomm, hx, ← evolutionEquiv_apply h hM, ← evolutionEquiv_apply h hM,
     ← evolutionEquiv_apply h hM, LinearIsometryEquiv.inner_map_map,
     LinearIsometryEquiv.inner_map_map]
   set p := mulFamily (ν := volume) (energyProj α β M) (testState g) with hp

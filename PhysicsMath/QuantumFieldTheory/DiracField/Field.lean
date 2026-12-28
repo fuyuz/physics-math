@@ -8,10 +8,10 @@ public import PhysicsMath.QuantumFieldTheory.FermionicFock.ParticleAntiparticle
 /-!
 # The free Dirac field
 
-The quantized Dirac field of mass `M > 0` in three space dimensions, with `ħ = c = 1`. The
-solutions of the Dirac equation `i ∂ₜψ = (-i α·∇ + β M) ψ` of positive and of negative energy
-(`Solutions.lean`) give particles and antiparticles. The field smeared with a spinor-valued test function `f` is
-`ψ(t, f) = Ψ(e^{iht} f̂)`, with the field `Ψ` of particles and antiparticles. It is
+The quantized Dirac field of mass `M > 0` in three space dimensions, with `ħ = c = 1`. The solutions
+of the Dirac equation `i ∂ₜψ = (-i α·∇ + β M) ψ` of positive and of negative energy
+(`Solutions.lean`) give particles and antiparticles. The field smeared with a spinor-valued test
+function `f` is `ψ(t, f) = Ψ(e^{iht} f̂)`, with the field `Ψ` of particles and antiparticles. It is
 conjugate-linear in `f`: formally `ψ(t, f) = ∫ f(x)† ψ(t, x) dx`.
 
 ## Physical assumptions
