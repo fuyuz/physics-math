@@ -34,7 +34,6 @@ The equivalence is local in time: it holds on every open set of times.
 
 open MeasureTheory Set
 open scoped ContDiff Topology
-
 open PhysicsMath.Mathematics
 
 namespace PhysicsMath.ClassicalMechanics.Lagrangian

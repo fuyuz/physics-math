@@ -29,7 +29,6 @@ No physics is used in this file.
 
 open Real Filter
 open scoped Topology
-
 open PhysicsMath.Mathematics
 
 namespace PhysicsMath.ClassicalMechanics.Scattering

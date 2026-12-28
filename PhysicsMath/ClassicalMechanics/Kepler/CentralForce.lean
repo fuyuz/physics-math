@@ -46,7 +46,6 @@ The system itself is an input: a particle described by `L = m‖v‖²/2 - V(x)`
 
 open Set
 open scoped InnerProductSpace
-
 open PhysicsMath.Mathematics
 
 namespace PhysicsMath.ClassicalMechanics.Kepler

@@ -33,7 +33,6 @@ and `F i = -∇_i U` the force on the particle `i`.
 
 open ContinuousLinearMap MeasureTheory Set
 open scoped ContDiff InnerProductSpace Topology
-
 open PhysicsMath.Mathematics
 
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
