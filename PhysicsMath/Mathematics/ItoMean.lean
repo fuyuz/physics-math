@@ -124,15 +124,9 @@ theorem integral_comp_sdeSolution_step (hb : LipschitzWith K b) (hy : AEMeasurab
   have hGc : ∀ i, Continuous (G i) := fun i => hDc.continuous.clm_apply continuous_const
   have hHcc : ∀ i j, Continuous (H i j) := fun i j =>
     (hHc.clm_apply continuous_const).clm_apply continuous_const
-  have hGs : ∀ i, HasCompactSupport (G i) := fun i => by
-    refine HasCompactSupport.intro hφc.isCompact fun x hx => ?_
-    have h1 : D x = 0 := fderiv_of_notMem_tsupport ℝ hx
-    simp [hG, h1]
-  have hHs : ∀ i j, HasCompactSupport (H i j) := fun i j => by
-    refine HasCompactSupport.intro hφc.isCompact fun x hx => ?_
-    have h1 : fderiv ℝ D x = 0 :=
-      fderiv_of_notMem_tsupport ℝ fun hmem => hx (tsupport_fderiv_subset ℝ hmem)
-    simp [hH, h1]
+  have hGs : ∀ i, HasCompactSupport (G i) := fun i => hφc.fderiv_apply ℝ (c i)
+  have hHs : ∀ i j, HasCompactSupport (H i j) := fun i j =>
+    ((hφc.fderiv ℝ).fderiv_apply ℝ (c i)).comp_left (g := fun A : E →L[ℝ] ℝ => A (c j)) rfl
   have hL : ∀ v : Fin k → ℝ, L v = ∑ i, v i • c i := by
     intro v
     conv_lhs => rw [pi_eq_sum_univ' v]
@@ -256,15 +250,16 @@ theorem integral_comp_sdeSolution_step (hb : LipschitzWith K b) (hy : AEMeasurab
       simp only [hY', hY, hN, hR]
       rw [e1, e0, n1, n0, NNReal.coe_add, ← e2, map_sub]
       abel
+    have hLsum : ∀ v : Fin k → ℝ, ‖L v‖ ≤ ‖L‖ * ∑ i, |v i| := fun v =>
+      (L.le_opNorm v).trans (mul_le_mul_of_nonneg_left
+        ((pi_norm_le_iff_of_nonneg (Finset.sum_nonneg fun _ _ => abs_nonneg _)).2 fun i =>
+          Finset.single_le_sum (f := fun i => |v i|) (fun _ _ => abs_nonneg _)
+            (Finset.mem_univ i)) (norm_nonneg _))
     have hng : ∀ s ∈ Icc (t : ℝ) (t + h), ‖noisePath L W ω s - noisePath L W ω t‖
         ≤ ‖L‖ * ∑ i, |W s.toNNReal ω i - W t ω i| := by
       intro s _
       rw [noisePath, noisePath, Real.toNNReal_coe, ← map_sub]
-      refine (L.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-      refine (pi_norm_le_iff_of_nonneg
-        (Finset.sum_nonneg fun _ _ => abs_nonneg _)).2 fun i => ?_
-      exact Finset.single_le_sum (f := fun i => |W s.toNNReal ω i - W t ω i|)
-        (fun _ _ => abs_nonneg _) (Finset.mem_univ i)
+      exact hLsum _
     have hgc : Continuous fun s : ℝ => ∑ i, |W s.toNNReal ω i - W t ω i| :=
       continuous_finsetSum _ fun i _ => ((((continuous_apply i).comp
         ((hW.continuous ω).comp continuous_real_toNNReal))).sub continuous_const).abs
@@ -288,12 +283,7 @@ theorem integral_comp_sdeSolution_step (hb : LipschitzWith K b) (hy : AEMeasurab
         K.coe_nonneg).trans_eq ?_
       simp only [hY]
       ring
-    have hNb : ‖N ω‖ ≤ ‖L‖ * IsVectorBrownian.incrementSize W t h ω := by
-      refine (L.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-      refine (pi_norm_le_iff_of_nonneg
-        (Finset.sum_nonneg fun _ _ => abs_nonneg _)).2 fun i => ?_
-      exact Finset.single_le_sum (f := fun i => |W (t + h) ω i - W t ω i|)
-        (fun _ _ => abs_nonneg _) (Finset.mem_univ i)
+    have hNb : ‖N ω‖ ≤ ‖L‖ * IsVectorBrownian.incrementSize W t h ω := hLsum _
     have := hstep (Y ω) R (N ω) h (meanIncrementSize W t h ω)
       (IsVectorBrownian.incrementSize W t h ω) h.coe_nonneg hhh₀ (meanIncrementSize_nonneg t h ω)
       (IsVectorBrownian.incrementSize_nonneg t h ω) hNb hRb
