@@ -125,6 +125,18 @@ theorem ext_inner_kerState {ψ φ : FermionFock L}
       rw [← inner_conj_symm, h, inner_conj_symm])
   exact ext_inner_right ℂ fun v => DFunLike.congr_fun this v
 
+/-- The state of a list is linear in each of its members. -/
+theorem kerState_smul {n : ℕ} (c : Fin n → ℂ) (F : Fin n → L) :
+    kerState ⟨n, fun i => c i • F i⟩ = (∏ i, c i) • kerState ⟨n, F⟩ := by
+  refine ext_inner_kerState fun ⟨m, G⟩ => ?_
+  rw [inner_smul_right, inner_kerState, inner_kerState]
+  rcases eq_or_ne m n with rfl | h
+  · rw [slater_mk, slater_mk, ← Matrix.det_mul_row c]
+    congr 1
+    ext i j
+    rw [of_apply, of_apply, inner_smul_right, of_apply]
+  · rw [slater_of_ne h, slater_of_ne (y := ⟨n, F⟩) h, mul_zero]
+
 /-! ### Annihilation and creation -/
 
 /-- `a(f)` on the state of a list: the alternating sum over the particle that is removed. -/
