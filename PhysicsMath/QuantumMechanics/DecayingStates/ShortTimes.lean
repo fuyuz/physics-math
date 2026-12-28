@@ -21,6 +21,7 @@ The Schrödinger equation.
 ## Main results
 - `exists_isSchrodingerEvolution`, `eq_propagator`: existence and the form of all solutions
 - `one_sub_sq_le_norm_inner_sq`: **`1 - (‖H‖ t/ħ)² ≤ |⟨ψ(0), ψ(t)⟩|²`**
+- `norm_inner_sq_eq_survivalProbability`
 - `not_exponential_decay`
 
 ## References
@@ -120,6 +121,13 @@ theorem one_sub_sq_le_norm_inner_sq (h : IsSchrodingerEvolution ħ Ham ψ) (h0 :
     exact pow_le_pow_left₀ (abs_nonneg _) (Complex.abs_re_le_norm _) 2
   rw [hre] at h2
   nlinarith [sq_nonneg (d ^ 2)]
+
+/-- The probability is the survival probability of `OpenSystems/Zeno.lean` for `K = H/ħ`. -/
+theorem norm_inner_sq_eq_survivalProbability (h : IsSchrodingerEvolution ħ Ham ψ)
+    (h0 : ‖ψ 0‖ = 1) (t : ℝ) :
+    ‖⟪ψ 0, ψ t⟫_ℂ‖ ^ 2 = survivalProbability (ħ⁻¹ • Ham) (h.state h0 0) t := by
+  rw [eq_propagator h t]
+  rfl
 
 /-- **No decay is exactly exponential**: the survival probability is not `e^{-γt}` with `γ > 0` on
 any interval `[0, τ]`. -/

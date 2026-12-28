@@ -115,7 +115,8 @@ theorem coupling_apply (a : EuclideanSpace ℂ ι) : M.coupling a = ∑ i, a i �
 
 /-- The energies `(ε₀ + λ² δ i) a i` of the discrete levels. -/
 noncomputable def discreteEnergy (lam : ℝ) : EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι :=
-  Matrix.toEuclideanCLM (𝕜 := ℂ) (Matrix.diagonal fun i => ((M.level + lam ^ 2 * M.shift i : ℝ) : ℂ))
+  Matrix.toEuclideanCLM (𝕜 := ℂ)
+    (Matrix.diagonal fun i => ((M.level + lam ^ 2 * M.shift i : ℝ) : ℂ))
 
 theorem discreteEnergy_apply (lam : ℝ) (a : EuclideanSpace ℂ ι) (i : ι) :
     M.discreteEnergy lam a i = ((M.level + lam ^ 2 * M.shift i : ℝ) : ℂ) * a i := by

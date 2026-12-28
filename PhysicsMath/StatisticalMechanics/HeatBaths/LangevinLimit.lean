@@ -62,7 +62,8 @@ theorem tendsto_response (hM : 0 < M)
         smul_eq_mul]
       ring
     have hc : Continuous fun r => (0 + k₀) (ρ r) := by fun_prop
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => hd r) (hc.intervalIntegrable _ _)]
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (fun r _ => hd r) (hc.intervalIntegrable _ _)]
     simp [hρ]
   obtain ⟨C, hC⟩ := hbound |t|
   have hkc : ∀ n, Continuous (k n) := fun n =>
