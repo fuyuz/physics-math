@@ -24,8 +24,8 @@ detailed balance.
 - `masterRHS_eq_sum_current`: `p' i = ∑ j, J j i`
 - `sum_current_sq_div_activity_le`: `∑ i j, J² / a ≤ σ`
 - `entropyProductionRate_nonneg`: **the second law** `σ ≥ 0`
-- `hasDerivWithinAt_entropy`: **`dS/dt = σ - β q`**, where `q` is the heat given to the bath per unit
-  time
+- `hasDerivWithinAt_entropy`: **`dS/dt = σ - β q`**, where `q` is the heat given to the bath per
+  unit time
 
 ## References
 - J. Schnakenberg, *Network theory of microscopic and macroscopic behavior of master equation

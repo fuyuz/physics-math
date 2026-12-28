@@ -10,8 +10,9 @@ The setting of `sagawa_ueda` is the special case of two interacting systems in w
 memory: in the first step `X` waits while `Y` measures it, and afterwards `Y` keeps the outcome
 while `X` evolves with jump probabilities that depend on it. The total transfer entropy along a
 trajectory is then the pointwise information `log (c x m / p m)` of `sagawa_ueda`, and the initial
-mutual information vanishes. So `Θ` is the final mutual information minus that information, and the
-bound of Ito and Sagawa sharpens the one of Sagawa and Ueda by the information that remains.
+mutual information vanishes. So `Θ` is the final mutual information minus that information: the
+bound of Ito and Sagawa has the information term of Sagawa and Ueda, and in addition the information
+that remains. The comparison of `σ` with `β (W - ΔF)` is not carried out here.
 
 ## Main results
 - `isInteractingProcess_feedback`: this is an interacting process

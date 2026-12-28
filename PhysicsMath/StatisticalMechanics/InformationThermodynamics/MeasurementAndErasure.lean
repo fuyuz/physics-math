@@ -93,7 +93,8 @@ theorem mutualInformation_eq_relEntropy (hp : IsDistribution p) :
     fun z => by
       rcases eq_or_ne (p z) 0 with hz | hz
       · simp [hz]
-      have hm : marginalFst p z.1 * marginalSnd p z.2 ≠ 0 := fun h => hz (eq_zero_of_marginal hp z h)
+      have hm : marginalFst p z.1 * marginalSnd p z.2 ≠ 0 :=
+        fun h => hz (eq_zero_of_marginal hp z h)
       rw [log_div hz hm, log_mul (left_ne_zero_of_mul hm) (right_ne_zero_of_mul hm), negMulLog]
       ring
   have h1 : ∑ z : ι × κ, p z * log (marginalFst p z.1) = -entropy (marginalFst p) := by
