@@ -18,7 +18,7 @@ The Dirac equation `SolvesDirac`.
 - `SolvesDirac.residual_chiralMinus`, `residual_chiralPlus`: the mass couples the chiralities
 - `solvesDirac_zero_iff_chiral`: the massless equation splits
 - `solvesDirac_weylGamma_iff`: in the chiral representation,
-  `i (∂_0 + iqA_0 - σ·D) ψ_L = M ψ_R` and `i (D_0 + σ·D) ψ_R = M ψ_L`
+  `i (D_0 - σ·D) ψ_L = M ψ_R` and `i (D_0 + σ·D) ψ_R = M ψ_L`
 - `SolvesDirac.axialCurrent_divergence`: `∂_μ (ψ̄ γ^μ γ⁵ ψ) = 2 i M ψ̄ γ⁵ ψ`
 
 ## What is not covered
@@ -189,16 +189,12 @@ theorem SolvesDirac.axialCurrent_divergence (h : SolvesDirac γ M q A ψ) (hγ :
   have h1 : ∀ μ, partialDeriv μ (fun y => axialCurrent γ ψ y μ) x
       = 2 * (star (ψ x) ⬝ᵥ ((γ 0 * γ μ * gamma5 γ) *ᵥ partialDeriv μ ψ x)).re := fun μ =>
     partialDeriv_re_bilinear (conjTranspose_zero_mul_gamma5 hγ μ) (h.differentiable x) μ
-  have h2 : ∑ μ, γ μ *ᵥ partialDeriv μ ψ x
-      = (-(I * M)) • ψ x - ∑ μ, (I * (q * A x μ : ℝ)) • (γ μ *ᵥ ψ x) := by
-    rw [eq_sub_iff_add_eq, ← h.sum_gamma_covD x, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun μ _ => by rw [covD, mulVec_add, mulVec_smul]
   have hanti : ∀ μ, γ 0 * γ μ * gamma5 γ = -(γ 0 * gamma5 γ * γ μ) := fun μ => by
     rw [Matrix.mul_assoc, hγ.gamma_mul_gamma5, Matrix.mul_neg, Matrix.mul_assoc]
   have h3 : ∑ μ, (γ 0 * γ μ * gamma5 γ) *ᵥ partialDeriv μ ψ x
       = (I * M) • ((γ 0 * gamma5 γ) *ᵥ ψ x)
         - ∑ μ, (I * (q * A x μ : ℝ)) • ((γ 0 * γ μ * gamma5 γ) *ᵥ ψ x) := by
-    have := congrArg (fun v => -((γ 0 * gamma5 γ) *ᵥ v)) h2
+    have := congrArg (fun v => -((γ 0 * gamma5 γ) *ᵥ v)) (h.sum_gamma_partialDeriv x)
     simp only [mulVec_sum, mulVec_sub, mulVec_smul, mulVec_mulVec] at this
     simp only [hanti, neg_mulVec, smul_neg, Finset.sum_neg_distrib]
     rw [this, neg_smul]

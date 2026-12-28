@@ -97,13 +97,9 @@ theorem SolvesDirac.current_conservation (h : SolvesDirac γ M q A ψ) (hγ : Is
   have h1 : ∀ μ, partialDeriv μ (fun y => current γ ψ y μ) x
       = 2 * (star (ψ x) ⬝ᵥ ((γ 0 * γ μ) *ᵥ partialDeriv μ ψ x)).re := fun μ =>
     partialDeriv_re_bilinear (hγ.conjTranspose_zero_mul μ) (h.differentiable x) μ
-  have h2 : ∑ μ, γ μ *ᵥ partialDeriv μ ψ x
-      = (-(I * M)) • ψ x - ∑ μ, (I * (q * A x μ : ℝ)) • (γ μ *ᵥ ψ x) := by
-    rw [eq_sub_iff_add_eq, ← h.sum_gamma_covD x, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun μ _ => by rw [covD, mulVec_add, mulVec_smul]
   have h3 : ∑ μ, (γ 0 * γ μ) *ᵥ partialDeriv μ ψ x
       = (-(I * M)) • (γ 0 *ᵥ ψ x) - ∑ μ, (I * (q * A x μ : ℝ)) • ((γ 0 * γ μ) *ᵥ ψ x) := by
-    have := congrArg (fun v => γ 0 *ᵥ v) h2
+    have := congrArg (fun v => γ 0 *ᵥ v) (h.sum_gamma_partialDeriv x)
     simpa only [mulVec_sum, mulVec_sub, mulVec_smul, mulVec_mulVec] using this
   have hreal : ∀ N : Matrix m m ℂ, Nᴴ = N → ∀ r : ℝ,
       ((I * r) * (star (ψ x) ⬝ᵥ (N *ᵥ ψ x))).re = 0 := by
@@ -144,10 +140,11 @@ theorem sum_mul_current_le (hγ : IsGammaFamily γ) (n : Fin 3 → ℝ) (hn : �
   have hvv : minkowski v v = -1 := by
     rw [minkowski_apply]
     rw [Fin.sum_univ_three] at hn
-    have h1 : v 1 = n 0 := rfl
-    have h2 : v 2 = n 1 := rfl
-    have h3 : v 3 = n 2 := rfl
-    have h0 : v 0 = 0 := rfl
+    have h1 : v 1 = n 0 := by rw [hv, ← Fin.succ_zero_eq_one, Fin.cons_succ]
+    have h2 : v 2 = n 1 := by rw [hv, ← Fin.succ_one_eq_two, Fin.cons_succ]
+    have h3 : v 3 = n 2 := by
+      rw [hv, show (3 : Fin 4) = (2 : Fin 3).succ by decide, Fin.cons_succ]
+    have h0 : v 0 = 0 := by rw [hv, Fin.cons_zero]
     rw [h0, h1, h2, h3]
     linear_combination -hn
   have hNN : N * N = 1 := by

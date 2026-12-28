@@ -55,7 +55,8 @@ theorem continuous_diracResidual (hψ : ContDiff ℝ 1 ψ) (hA : Continuous A) :
       ((continuous_const.mul (Complex.continuous_ofReal.comp (continuous_const.mul hAμ))).smul
         hψ.continuous)
   exact ((continuous_finsetSum _ fun μ _ =>
-    continuous_const.matrix_mulVec (hD μ)).const_smul I).sub ((continuous_const_smul (M : ℂ)).comp hψ.continuous)
+    continuous_const.matrix_mulVec (hD μ)).const_smul I).sub
+    ((continuous_const_smul (M : ℂ)).comp hψ.continuous)
 
 private theorem hasCompactSupport_diracResidual (hη : HasCompactSupport η) :
     HasCompactSupport fun x => diracResidual γ M q A η x := by

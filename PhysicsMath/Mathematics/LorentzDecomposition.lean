@@ -26,7 +26,7 @@ Lorentz group. Pure mathematics; nothing is assumed about nature.
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*, §4
-- R. U. Sexl, H. K. Urbantke, *Relativity, Groups, Particles*, §1.3
+- R. U. Sexl, H. K. Urbantke, *Relativity, Groups, Particles*, Ch. 1
 -/
 
 @[expose] public section
@@ -107,6 +107,19 @@ noncomputable def spaceInversion : lorentzGroup :=
 /-- The inversion of space and time, `x ↦ -x`. -/
 noncomputable def totalInversion : lorentzGroup :=
   lorentzGroup.ofLinearMap (-LinearMap.id) (fun u v => by simp)
+
+theorem lorentzGroup_mul_apply (Λ Λ' : lorentzGroup) (x : FourVector) :
+    (Λ * Λ').1 x = Λ.1 (Λ'.1 x) := by
+  rw [Subgroup.coe_mul, mul_apply_eq_comp]
+
+theorem rotation1_apply (θ : ℝ) (x : FourVector) : (rotation1 θ).1 x = rotationMap1 θ x :=
+  lorentzGroup.ofLinearMap_apply ..
+
+theorem rotation2_apply (θ : ℝ) (x : FourVector) : (rotation2 θ).1 x = rotationMap2 θ x :=
+  lorentzGroup.ofLinearMap_apply ..
+
+theorem rotation3_apply (θ : ℝ) (x : FourVector) : (rotation3 θ).1 x = rotationMap3 θ x :=
+  lorentzGroup.ofLinearMap_apply ..
 
 /-- The matrix `Λ^μ_ν` of a Lorentz transformation: `(Λx)^μ = Λ^μ_ν x^ν`. -/
 noncomputable def lorentzMatrix (Λ : lorentzGroup) : Matrix (Fin 4) (Fin 4) ℝ :=
@@ -220,7 +233,7 @@ private theorem exists_rotation_apply (t x y z : ℝ) :
   obtain ⟨b, hbx, hby⟩ := exists_polar ρ (-z)
   rw [hρ2, neg_sq] at hbx hby
   refine ⟨a, b, ?_⟩
-  change rotationMap3 a (rotationMap2 b _) = _
+  rw [lorentzGroup_mul_apply, rotation3_apply, rotation2_apply]
   funext μ
   fin_cases μ <;> simp [rotationMap3, rotationMap2]
   · linear_combination cos a * hbx + hax
@@ -236,16 +249,12 @@ private theorem apply_eq_of_fixes {Λ : lorentzGroup} {ν : Fin 4}
 
 private theorem self_inv_mul_apply {Λ Λ' : lorentzGroup} {x y : FourVector}
     (h : Λ.1 x = Λ'.1 y) : (Λ'⁻¹ * Λ).1 x = y := by
-  change Λ'.1.symm (Λ.1 x) = y
-  rw [h, LinearEquiv.symm_apply_apply]
+  rw [lorentzGroup_mul_apply, h, ← lorentzGroup_mul_apply, inv_mul_cancel, Subgroup.coe_one,
+    FunLike.coe_one_eq_id, id_eq]
 
-/-- **Every proper orthochronous Lorentz transformation is a product of rotations and a boost**:
-`Λ = R₃(a) R₂(b) B(φ) R₃(c) R₂(d) R₁(e)`. -/
-theorem exists_rotation_boost_rotation (Λ : lorentzGroup) (hdet : (lorentzMatrix Λ).det = 1)
-    (htime : 0 < lorentzMatrix Λ 0 0) :
-    ∃ a b φ c d e, Λ = rotation3 a * rotation2 b * boost φ * rotation3 c * rotation2 d
-      * rotation1 e := by
-  -- the boost and the first two rotations take `e₀` to `Λ e₀`
+/-- The first two rotations and the boost take `e₀` to `Λ e₀`. -/
+private theorem exists_boost_apply_time (Λ : lorentzGroup) (htime : 0 < lorentzMatrix Λ 0 0) :
+    ∃ a b φ, Λ.1 (Pi.single 0 1) = (rotation3 a * rotation2 b * boost φ).1 (Pi.single 0 1) := by
   set u := Λ.1 (Pi.single 0 1) with hu
   rw [lorentzMatrix_apply, ← hu] at htime
   have huu : u 0 ^ 2 = 1 + (u 1 ^ 2 + u 2 ^ 2 + u 3 ^ 2) := by
@@ -257,20 +266,20 @@ theorem exists_rotation_boost_rotation (Λ : lorentzGroup) (hdet : (lorentzMatri
   have hu0 : √(1 + r ^ 2) = u 0 := by
     rw [hr, Real.sq_sqrt (by positivity), ← huu, Real.sqrt_sq htime.le]
   obtain ⟨a, b, hab⟩ := exists_rotation_apply (u 0) (u 1) (u 2) (u 3)
-  set φ := -arsinh r with hφ
-  set L := rotation3 a * rotation2 b * boost φ with hL
-  have hLe : Λ.1 (Pi.single 0 1) = L.1 (Pi.single 0 1) := by
-    have hb : (boost φ).1 (Pi.single 0 1) = ![u 0, r, 0, 0] := by
-      rw [boost_apply]
-      funext μ
-      fin_cases μ <;> simp [hφ, cosh_arsinh, sinh_arsinh, hu0]
-    change u = (rotation3 a * rotation2 b).1 ((boost φ).1 (Pi.single 0 1))
-    rw [hb, hab]
+  refine ⟨a, b, -arsinh r, ?_⟩
+  have hb : (boost (-arsinh r)).1 (Pi.single 0 1) = ![u 0, r, 0, 0] := by
+    rw [boost_apply]
     funext μ
-    fin_cases μ <;> rfl
-  set N := L⁻¹ * Λ with hN
-  have hN0 : N.1 (Pi.single 0 1) = Pi.single 0 1 := self_inv_mul_apply hLe
-  -- two more rotations take `e₁` to `N e₁`
+    fin_cases μ <;> simp [cosh_arsinh, sinh_arsinh, hu0]
+  rw [lorentzGroup_mul_apply _ (boost _), hb, hab]
+  funext μ
+  fin_cases μ <;> simp
+
+/-- If `N` fixes `e₀`, two rotations agree with it on `e₀` and `e₁`. -/
+private theorem exists_rotation_agree {N : lorentzGroup}
+    (hN0 : N.1 (Pi.single 0 1) = Pi.single 0 1) :
+    ∃ c d, N.1 (Pi.single 0 1) = (rotation3 c * rotation2 d).1 (Pi.single 0 1)
+      ∧ N.1 (Pi.single 1 1) = (rotation3 c * rotation2 d).1 (Pi.single 1 1) := by
   set v := N.1 (Pi.single 1 1) with hv
   have hv0 : v 0 = 0 := by
     rw [hv, apply_eq_of_fixes hN0, Pi.single_eq_of_ne (by decide)]
@@ -281,23 +290,22 @@ theorem exists_rotation_boost_rotation (Λ : lorentzGroup) (hdet : (lorentzMatri
     linear_combination -h1
   obtain ⟨c, d, hcd⟩ := exists_rotation_apply 0 (v 1) (v 2) (v 3)
   rw [hvv, Real.sqrt_one] at hcd
-  set R := rotation3 c * rotation2 d with hR
-  have hR0 : N.1 (Pi.single 0 1) = R.1 (Pi.single 0 1) := by
-    rw [hN0]
-    change _ = rotationMap3 c (rotationMap2 d (Pi.single 0 1))
+  refine ⟨c, d, ?_, ?_⟩
+  · rw [hN0, lorentzGroup_mul_apply, rotation3_apply, rotation2_apply]
     funext μ
     fin_cases μ <;> simp [rotationMap3, rotationMap2]
-  have hR1 : N.1 (Pi.single 1 1) = R.1 (Pi.single 1 1) := by
-    have he : (Pi.single 1 1 : FourVector) = ![0, 1, 0, 0] := by
+  · have he : (Pi.single 1 1 : FourVector) = ![0, 1, 0, 0] := by
       funext μ
       fin_cases μ <;> simp
-    rw [← hv, he, hcd]
+    rw [he, hcd]
     funext μ
     fin_cases μ <;> simp [hv0]
-  set K := R⁻¹ * N with hK
-  have hK0 : K.1 (Pi.single 0 1) = Pi.single 0 1 := self_inv_mul_apply hR0
-  have hK1 : K.1 (Pi.single 1 1) = Pi.single 1 1 := self_inv_mul_apply hR1
-  -- one rotation about the first axis takes `e₂` to `K e₂`
+
+/-- If `K` fixes `e₀` and `e₁`, a rotation about the first axis agrees with it on `e₀`, `e₁` and
+`e₂`. -/
+private theorem exists_rotation1_agree {K : lorentzGroup}
+    (hK0 : K.1 (Pi.single 0 1) = Pi.single 0 1) (hK1 : K.1 (Pi.single 1 1) = Pi.single 1 1) :
+    ∃ e, ∀ μ : Fin 4, μ ≠ 3 → K.1 (Pi.single μ 1) = (rotation1 e).1 (Pi.single μ 1) := by
   set w := K.1 (Pi.single 2 1) with hw
   have hw0 : w 0 = 0 := by
     rw [hw, apply_eq_of_fixes hK0, Pi.single_eq_of_ne (by decide)]
@@ -310,64 +318,78 @@ theorem exists_rotation_boost_rotation (Λ : lorentzGroup) (hdet : (lorentzMatri
     linear_combination -h1
   obtain ⟨e, he1, he2⟩ := exists_polar (w 2) (w 3)
   rw [hww, Real.sqrt_one, one_mul] at he1 he2
-  have hfix : ∀ μ : Fin 4, μ = 0 ∨ μ = 1 ∨ μ = 2 →
-      K.1 (Pi.single μ 1) = (rotation1 e).1 (Pi.single μ 1) := by
-    rintro μ (rfl | rfl | rfl)
-    · rw [hK0]
-      change _ = rotationMap1 e (Pi.single 0 1)
-      funext ν
-      fin_cases ν <;> simp [rotationMap1]
-    · rw [hK1]
-      change _ = rotationMap1 e (Pi.single 1 1)
-      funext ν
-      fin_cases ν <;> simp [rotationMap1]
-    · change _ = rotationMap1 e (Pi.single 2 1)
-      rw [← hw]
-      funext ν
-      fin_cases ν <;> simp [rotationMap1, hw0, hw1, he1, he2]
-  set J := (rotation1 e)⁻¹ * K with hJ
-  have hJfix : ∀ μ : Fin 4, μ = 0 ∨ μ = 1 ∨ μ = 2 → J.1 (Pi.single μ 1) = Pi.single μ 1 :=
-    fun μ hμ => self_inv_mul_apply (hfix μ hμ)
-  -- what is left fixes three axes, and its determinant is one
+  have h4 : ∀ ν : Fin 4, ν ≠ 3 → ν = 0 ∨ ν = 1 ∨ ν = 2 := by decide
+  refine ⟨e, fun μ hμ => ?_⟩
+  rcases h4 μ hμ with rfl | rfl | rfl
+  · rw [hK0, rotation1_apply]
+    funext ν
+    fin_cases ν <;> simp [rotationMap1]
+  · rw [hK1, rotation1_apply]
+    funext ν
+    fin_cases ν <;> simp [rotationMap1]
+  · rw [← hw, rotation1_apply]
+    funext ν
+    fin_cases ν <;> simp [rotationMap1, hw0, hw1, he1, he2]
+
+/-- A Lorentz transformation of determinant one that fixes three of the four axes is the
+identity. -/
+private theorem eq_one_of_fixes {J : lorentzGroup}
+    (hJ : ∀ μ : Fin 4, μ ≠ 3 → J.1 (Pi.single μ 1) = Pi.single μ 1)
+    (hdet : (lorentzMatrix J).det = 1) : J = 1 := by
+  have e0 := hJ 0 (by decide)
+  have e1 := hJ 1 (by decide)
+  have e2 := hJ 2 (by decide)
+  have z0 : J.1 (Pi.single 3 1) 0 = 0 := by
+    rw [apply_eq_of_fixes e0, Pi.single_eq_of_ne (by decide)]
+  have z1 : J.1 (Pi.single 3 1) 1 = 0 := by
+    rw [apply_eq_of_fixes e1, Pi.single_eq_of_ne (by decide)]
+  have z2 : J.1 (Pi.single 3 1) 2 = 0 := by
+    rw [apply_eq_of_fixes e2, Pi.single_eq_of_ne (by decide)]
+  have h33 : J.1 (Pi.single 3 1) 3 = 1 := by
+    rw [det_fin4, det_fin_three] at hdet
+    · simpa [lorentzMatrix_apply, e0, e1, e2, z1, z2] using hdet
+    all_goals simp [lorentzMatrix_apply, e1, e2, z0]
+  refine Subtype.ext (LinearEquiv.toLinearMap_injective
+    ((Pi.basisFun ℝ (Fin 4)).ext fun μ => ?_))
+  rw [Pi.basisFun_apply]
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, Subgroup.coe_one,
+    FunLike.coe_one_eq_id, id_eq]
+  by_cases hμ : μ = 3
+  · subst hμ
+    funext ν
+    fin_cases ν
+    · simpa using z0
+    · simpa using z1
+    · simpa using z2
+    · simpa using h33
+  · exact hJ μ hμ
+
+/-- **Every proper orthochronous Lorentz transformation is a product of rotations and a boost**:
+`Λ = R₃(a) R₂(b) B(φ) R₃(c) R₂(d) R₁(e)`. -/
+theorem exists_rotation_boost_rotation (Λ : lorentzGroup) (hdet : (lorentzMatrix Λ).det = 1)
+    (htime : 0 < lorentzMatrix Λ 0 0) :
+    ∃ a b φ c d e, Λ = rotation3 a * rotation2 b * boost φ * rotation3 c * rotation2 d
+      * rotation1 e := by
+  obtain ⟨a, b, φ, hL⟩ := exists_boost_apply_time Λ htime
+  set L := rotation3 a * rotation2 b * boost φ with hLd
+  have hN0 : (L⁻¹ * Λ).1 (Pi.single 0 1) = Pi.single 0 1 := self_inv_mul_apply hL
+  obtain ⟨c, d, hR0, hR1⟩ := exists_rotation_agree hN0
+  set R := rotation3 c * rotation2 d with hRd
+  have hK0 : (R⁻¹ * (L⁻¹ * Λ)).1 (Pi.single 0 1) = Pi.single 0 1 := self_inv_mul_apply hR0
+  have hK1 : (R⁻¹ * (L⁻¹ * Λ)).1 (Pi.single 1 1) = Pi.single 1 1 := self_inv_mul_apply hR1
+  obtain ⟨e, hfix⟩ := exists_rotation1_agree hK0 hK1
+  set J := (rotation1 e)⁻¹ * (R⁻¹ * (L⁻¹ * Λ)) with hJ
   have hΛ : Λ = L * R * rotation1 e * J := by
-    rw [hJ, hK, hN]
+    rw [hJ]
     group
   have hJdet : (lorentzMatrix J).det = 1 := by
     have h := hdet
-    rw [hΛ, hL, hR] at h
+    rw [hΛ, hLd, hRd] at h
     simpa only [lorentzMatrix_mul, det_mul, det_rotation1, det_rotation2, det_rotation3,
       det_boost, one_mul] using h
-  have h3 : ∀ μ : Fin 4, μ = 0 ∨ μ = 1 ∨ μ = 2 → J.1 (Pi.single 3 1) μ = 0 := by
-    intro μ hμ
-    rw [apply_eq_of_fixes (hJfix μ hμ), Pi.single_eq_of_ne]
-    rcases hμ with rfl | rfl | rfl <;> decide
-  have h33 : J.1 (Pi.single 3 1) 3 = 1 := by
-    have e0 := hJfix 0 (Or.inl rfl)
-    have e1 := hJfix 1 (Or.inr (Or.inl rfl))
-    have e2 := hJfix 2 (Or.inr (Or.inr rfl))
-    have z0 := h3 0 (Or.inl rfl)
-    have z1 := h3 1 (Or.inr (Or.inl rfl))
-    have z2 := h3 2 (Or.inr (Or.inr rfl))
-    rw [det_fin4, det_fin_three] at hJdet
-    · simpa [lorentzMatrix_apply, e0, e1, e2, z1, z2] using hJdet
-    all_goals simp [lorentzMatrix_apply, e1, e2, z0]
-  have hJ1 : J = 1 := by
-    refine Subtype.ext (LinearEquiv.toLinearMap_injective
-      ((Pi.basisFun ℝ (Fin 4)).ext fun μ => ?_))
-    rw [Pi.basisFun_apply]
-    change J.1 (Pi.single μ 1) = Pi.single μ 1
-    by_cases hμ : μ = 3
-    · subst hμ
-      funext ν
-      fin_cases ν
-      · simpa using h3 0 (Or.inl rfl)
-      · simpa using h3 1 (Or.inr (Or.inl rfl))
-      · simpa using h3 2 (Or.inr (Or.inr rfl))
-      · simpa using h33
-    · have h4 : ∀ ν : Fin 4, ν ≠ 3 → ν = 0 ∨ ν = 1 ∨ ν = 2 := by decide
-      exact hJfix μ (h4 μ hμ)
+  have hJ1 : J = 1 := eq_one_of_fixes (fun μ hμ => self_inv_mul_apply (hfix μ hμ)) hJdet
   refine ⟨a, b, φ, c, d, e, ?_⟩
-  rw [hΛ, hJ1, mul_one, hL, hR]
+  rw [hΛ, hJ1, mul_one, hLd, hRd]
   group
 
 end PhysicsMath.Mathematics

@@ -23,7 +23,8 @@ by its contravariant components.
 - `IsDiracFamily α β`: the four matrices square to `1` and anticommute pairwise
 - `IsClifford γ`: `γ^μ γ^ν + γ^ν γ^μ = 2 η^μν`
 - `IsGammaFamily γ`: in addition `(γ^μ)† = η^μμ γ^μ`, that is, `α` and `β` are Hermitian
-- `slash`, `gamma5 = i γ⁰γ¹γ²γ³`
+- `gammaOf`: `γ⁰ = β`, `γⁱ = β αᵢ`
+- `slash γ p`: `p̸ = γ^μ p_μ`
 
 ## Main results
 - `forall_sq_dirac_iff`: for `m ≠ 0`, `(α·p + β m)² = (|p|² + m²) 1` for all `p` holds exactly if
@@ -31,12 +32,11 @@ by its contravariant components.
 - `isDiracFamily_iff_isClifford`: the same in terms of the gamma matrices
 - `IsDiracFamily.trace_alpha`, `trace_beta`, `eigenvalue_of_mul_self`: traces vanish, eigenvalues
   are `±1`
-- `IsClifford.four_dvd_card`: the dimension is a multiple of `4`
 - `IsClifford.slash_mul_slash_add`: `p̸ q̸ + q̸ p̸ = 2 (p · q)`
 
 ## What is not covered
 Pauli's fundamental theorem (that all irreducible representations of the relations are
-equivalent).
+equivalent). That the dimension is a multiple of four is shown in `Gamma5.lean`.
 
 ## References
 - P. A. M. Dirac, *The quantum theory of the electron*, Proc. R. Soc. A 117, 610 (1928)
@@ -359,7 +359,8 @@ theorem IsClifford.slash_mul_slash_add {γ : Fin 4 → Matrix m m ℂ} (h : IsCl
       • (γ μ * γ ν + γ ν * γ μ) = ((2 * (metricSign μ * p μ * q μ) : ℝ) : ℂ) • 1 := by
     intro μ
     rw [Finset.sum_eq_single μ (fun ν _ hν => by
-      rw [h.anticomm, ite_eq_right (Ne.symm hν), mul_zero, ofReal_zero, zero_smul, smul_zero]) (by simp),
+      rw [h.anticomm, ite_eq_right (Ne.symm hν), mul_zero, ofReal_zero, zero_smul, smul_zero])
+      (by simp),
       h.anticomm, ite_eq_left rfl, smul_smul]
     congr 1
     have hm : metricSign μ * metricSign μ = 1 := by fin_cases μ <;> simp [metricSign]
@@ -368,8 +369,7 @@ theorem IsClifford.slash_mul_slash_add {γ : Fin 4 → Matrix m m ℂ} (h : IsCl
     linear_combination (2 * metricSign μ * p μ * q μ : ℂ) * hm'
   rw [hA, Finset.sum_congr rfl fun μ _ => hB μ, ← Finset.sum_smul, minkowski_eq_sum,
     Finset.mul_sum]
-  push_cast
-  rfl
+  simp only [ofReal_sum, Finset.sum_smul]
 
 /-- **`p̸ p̸ = p · p`.** -/
 theorem IsClifford.slash_mul_self {γ : Fin 4 → Matrix m m ℂ} (h : IsClifford γ)

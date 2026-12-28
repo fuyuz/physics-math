@@ -134,7 +134,7 @@ private theorem exists_isSpinLift_plane (h : IsClifford γ) {a b : Fin 4} (hab :
     rw [hprod, show c * c + -s * s * κ = 1 by rw [hκ]; linear_combination hinv,
       show c * s + -s * c = 0 by ring, one_smul, zero_smul, add_zero]
   refine ⟨⟨_, _, h1, h2⟩, rfl, fun μ => ?_⟩
-  change (c • 1 + (-s) • B) * γ μ * (c • 1 + s • B) = _
+  rw [Units.inv_mk, Units.val_mk]
   -- on the plane `γ^μ` anticommutes with `B`, elsewhere it commutes
   have hflip : γ μ * B = -(B * γ μ) →
       (c • 1 + (-s) • B) * γ μ * (c • 1 + s • B) = C • γ μ + D • (γ μ * B) := by
@@ -152,7 +152,8 @@ private theorem exists_isSpinLift_plane (h : IsClifford γ) {a b : Fin 4} (hab :
     have hm : γ μ * B = (metricSign μ : ℂ) • γ b := by
       rw [hB, ← Matrix.mul_assoc, h.mul_self, Matrix.smul_mul, Matrix.one_mul]
     have hm' : B * γ μ = -((metricSign μ : ℂ) • γ b) := by
-      rw [hB, Matrix.mul_assoc, h.mul_eq_neg hab.symm, Matrix.mul_neg, ← Matrix.mul_assoc,
+      rw [hB, Matrix.mul_assoc, h.mul_eq_neg hab.symm, Matrix.mul_neg,
+    ← Matrix.mul_assoc,
         h.mul_self, Matrix.smul_mul, Matrix.one_mul]
     rw [hflip (by rw [hm, hm', neg_neg]), hm, smul_smul, ha]
   by_cases hμb : μ = b
@@ -295,7 +296,7 @@ theorem exists_isSpinLift_boost (h : IsClifford γ) (φ : ℝ) :
 theorem exists_isSpinLift_spaceInversion (h : IsClifford γ) :
     ∃ S : (Matrix m m ℂ)ˣ, (S : Matrix m m ℂ) = γ 0 ∧ IsSpinLift γ spaceInversion S := by
   refine ⟨⟨γ 0, γ 0, h.gamma_zero_mul_self, h.gamma_zero_mul_self⟩, rfl, fun μ => ?_⟩
-  change γ 0 * γ μ * γ 0 = _
+  rw [Units.inv_mk, Units.val_mk]
   have hflip : ∀ ν : Fin 4, ν ≠ 0 → γ 0 * γ ν * γ 0 = -γ ν := fun ν hν => by
     rw [h.mul_eq_neg hν.symm, Matrix.neg_mul, Matrix.mul_assoc, h.gamma_zero_mul_self,
       Matrix.mul_one]
@@ -307,8 +308,7 @@ theorem exists_isSpinLift_totalInversion (h : IsClifford γ) :
     ∃ S : (Matrix m m ℂ)ˣ, (S : Matrix m m ℂ) = gamma5 γ
       ∧ IsSpinLift γ totalInversion S := by
   refine ⟨⟨gamma5 γ, gamma5 γ, h.gamma5_mul_self, h.gamma5_mul_self⟩, rfl, fun μ => ?_⟩
-  change gamma5 γ * γ μ * gamma5 γ = _
-  rw [Matrix.mul_assoc, h.gamma_mul_gamma5, Matrix.mul_neg, ← Matrix.mul_assoc,
+  rw [Units.inv_mk, Units.val_mk, Matrix.mul_assoc, h.gamma_mul_gamma5, Matrix.mul_neg, ← Matrix.mul_assoc,
     h.gamma5_mul_self, Matrix.one_mul, lorentzMatrix_totalInversion]
   simp [Matrix.one_apply, ite_smul]
 
@@ -365,7 +365,7 @@ theorem rotationSpinor3_two_pi (γ : Fin 4 → Matrix m m ℂ) :
   have h : ∀ θ, Real.cos θ = 1 → Real.sin θ = 0 → rotation3 θ = 1 := by
     intro θ hc hs
     refine Subtype.ext (LinearEquiv.ext fun x => ?_)
-    change rotationMap3 θ x = x
+    rw [rotation3_apply, Subgroup.coe_one, FunLike.coe_one_eq_id, id_eq]
     funext μ
     fin_cases μ <;> simp [rotationMap3, hc, hs]
   refine ⟨h _ Real.cos_two_pi Real.sin_two_pi, ?_, h _ Real.cos_zero Real.sin_zero, ?_⟩

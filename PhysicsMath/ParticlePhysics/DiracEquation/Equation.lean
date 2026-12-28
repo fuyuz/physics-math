@@ -91,6 +91,13 @@ theorem SolvesDirac.sum_gamma_covD (h : SolvesDirac γ M q A ψ) (x : FourVector
   rw [neg_mul, I_mul_I, neg_neg, one_smul] at h2
   rw [h2, neg_mul]
 
+/-- The equation solved for the ordinary derivatives. -/
+theorem SolvesDirac.sum_gamma_partialDeriv (h : SolvesDirac γ M q A ψ) (x : FourVector) :
+    ∑ μ, γ μ *ᵥ partialDeriv μ ψ x
+      = (-(I * M)) • ψ x - ∑ μ, (I * (q * A x μ : ℝ)) • (γ μ *ᵥ ψ x) := by
+  rw [eq_sub_iff_add_eq, ← h.sum_gamma_covD x, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun μ _ => by rw [covD, mulVec_add, mulVec_smul]
+
 /-! ### Gauge covariance -/
 
 /-- The phase `e^{-i q χ}` of a gauge transformation. -/
