@@ -3,6 +3,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Trace
 public import PhysicsMath.Mathematics.Antiunitary
 
 /-!
@@ -20,6 +22,7 @@ unitary matrix `W`. Pure mathematics; no physical assumption is used.
 - `even_finrank_of_antiunitary_mem`: invariant subspaces have even dimension
 - `matrixAntiunitary_sq_neg`: `Θ² = -1` if `W W̄ = -1`
 - `matrixAntiunitary_commute_iff`: `Θ` commutes with `A` iff `W Ā = A W`
+- `exists_trace_eq_two_mul_of_idempotent`: an idempotent commuting with `Θ` has an even trace
 -/
 
 @[expose] public section
@@ -172,5 +175,26 @@ theorem matrixAntiunitary_commute_iff (A : Matrix n n ℂ) :
   · intro h x
     ext1
     rw [(key x).1, (key x).2, h]
+
+/-- **An idempotent that commutes with `Θ`** has an even trace: its range consists of pairs. -/
+theorem exists_trace_eq_two_mul_of_idempotent {E : Matrix n n ℂ} (hW : Wᴴ * W = 1)
+    (hsq : W * W.map (starRingEnd ℂ) = -1) (hE : E * E = E)
+    (hc : W * E.map (starRingEnd ℂ) = E * W) : ∃ m : ℕ, E.trace = (2 * m : ℕ) := by
+  set Θ := matrixAntiunitary W hW
+  have hcomm := (matrixAntiunitary_commute_iff hW E).2 hc
+  set f := toEuclideanLin E with hf
+  have heven : Even (finrank ℂ (LinearMap.range f)) := by
+    refine even_finrank_of_antiunitary_mem Θ (matrixAntiunitary_sq_neg hW hsq) _ fun x hx => ?_
+    obtain ⟨y, rfl⟩ := hx
+    exact ⟨Θ y, (hcomm y).symm⟩
+  have hproj : LinearMap.IsProj (LinearMap.range f) f := by
+    refine ⟨fun x => LinearMap.mem_range_self f x, fun x hx => ?_⟩
+    obtain ⟨y, rfl⟩ := hx
+    ext1
+    rw [hf, toLpLin_apply, toLpLin_apply, mulVec_mulVec, hE]
+  have htr : E.trace = finrank ℂ (LinearMap.range f) := by
+    rw [← hproj.trace, hf, toEuclideanLin_eq_toLin_orthonormal, trace_toLin_eq]
+  obtain ⟨m, hm⟩ := heven
+  exact ⟨m, by rw [htr, hm, two_mul]⟩
 
 end PhysicsMath.Mathematics

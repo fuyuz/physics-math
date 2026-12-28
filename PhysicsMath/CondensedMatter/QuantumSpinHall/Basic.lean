@@ -276,26 +276,11 @@ theorem trace_eq (hP : IsKramersFamily W P) (k k' : ℝ × ℝ) : (P k).trace = 
 /-- **The number of bands is even**: at `k = 0` the states form Kramers pairs. -/
 theorem exists_rank_eq_two_mul (hP : IsKramersFamily W P) :
     ∃ r : ℕ, ∀ k, (P k).trace = (2 * r : ℕ) := by
-  set Θ := matrixAntiunitary W hP.unitary
   have hsymm : W * (P 0).map (starRingEnd ℂ) = P 0 * W := by
     have h := congrArg (· * W) (hP.symm 0)
     simpa only [Matrix.mul_assoc, hP.unitary, Matrix.mul_one, neg_zero] using h
-  have hc := (matrixAntiunitary_commute_iff hP.unitary (P 0)).2 hsymm
-  set f := toEuclideanLin (P 0) with hf
-  have heven : Even (Module.finrank ℂ (LinearMap.range f)) := by
-    refine even_finrank_of_antiunitary_mem Θ (matrixAntiunitary_sq_neg hP.unitary hP.sq_neg) _
-      fun x hx => ?_
-    obtain ⟨y, rfl⟩ := hx
-    exact ⟨Θ y, (hc y).symm⟩
-  have hproj : LinearMap.IsProj (LinearMap.range f) f := by
-    refine ⟨fun x => LinearMap.mem_range_self f x, fun x hx => ?_⟩
-    obtain ⟨y, rfl⟩ := hx
-    ext1
-    rw [hf, toLpLin_apply, toLpLin_apply, mulVec_mulVec, hP.idem]
-  have htr : (P 0).trace = Module.finrank ℂ (LinearMap.range f) := by
-    rw [← hproj.trace, hf, toEuclideanLin_eq_toLin_orthonormal, trace_toLin_eq]
-  obtain ⟨r, hr⟩ := heven
-  exact ⟨r, fun k => by rw [hP.trace_eq k 0, htr, hr, two_mul]⟩
+  obtain ⟨r, hr⟩ := exists_trace_eq_two_mul_of_idempotent hP.unitary hP.sq_neg (hP.idem 0) hsymm
+  exact ⟨r, fun k => by rw [hP.trace_eq k 0, hr]⟩
 
 end IsKramersFamily
 
