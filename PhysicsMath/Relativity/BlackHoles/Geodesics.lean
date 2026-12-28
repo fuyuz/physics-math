@@ -120,10 +120,11 @@ theorem geodesicTerm_schwarzschildMetric (hrs : 0 ≤ rs) (hy : y ∈ schwarzsch
         + -y 1 ^ 2 * (if c = 2 then 2 * Real.sin (y 2) * Real.cos (y 2) else 0) :=
     fun c => partialDeriv_coord_mul (F := fun r => -r ^ 2) (G := fun θ => Real.sin θ ^ 2)
       (i := 1) (j := 2) hr hsin c
-  have e0 : schwarzschildDiagonal rs 0 y = 1 - rs / y 1 := rfl
-  have e1 : schwarzschildDiagonal rs 1 y = -(1 - rs / y 1)⁻¹ := rfl
-  have e2 : schwarzschildDiagonal rs 2 y = -y 1 ^ 2 := rfl
-  have e3 : schwarzschildDiagonal rs 3 y = -y 1 ^ 2 * Real.sin (y 2) ^ 2 := rfl
+  have e0 : schwarzschildDiagonal rs 0 y = 1 - rs / y 1 := by simp [schwarzschildDiagonal]
+  have e1 : schwarzschildDiagonal rs 1 y = -(1 - rs / y 1)⁻¹ := by simp [schwarzschildDiagonal]
+  have e2 : schwarzschildDiagonal rs 2 y = -y 1 ^ 2 := by simp [schwarzschildDiagonal]
+  have e3 : schwarzschildDiagonal rs 3 y = -y 1 ^ 2 * Real.sin (y 2) ^ 2 := by
+    simp [schwarzschildDiagonal]
   ext a
   rw [schwarzschildMetric, geodesicTerm_ofDiagonal hy]
   fin_cases a <;>

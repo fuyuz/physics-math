@@ -189,8 +189,12 @@ theorem plaq_eq_zOp [DecidableEq F] (p : F) : C.plaqOp p = zOp (C.d2 *ᵥ Pi.sin
   rw [plaqOp, mulVec_single_one]
   rfl
 
+omit [Fintype V] [Fintype F] in
 /-- **Stars and plaquettes commute**, because `∂∂ = 0`. -/
-theorem star_commute_plaq (v : V) (p : F) : Commute (C.starOp v) (C.plaqOp p) := by
+theorem star_commute_plaq [Finite V] [Finite F] (v : V) (p : F) :
+    Commute (C.starOp v) (C.plaqOp p) := by
+  have := Fintype.ofFinite V
+  have := Fintype.ofFinite F
   classical
   rw [C.star_eq_xOp, C.plaq_eq_zOp]
   exact C.xOp_commute_zOp _ _

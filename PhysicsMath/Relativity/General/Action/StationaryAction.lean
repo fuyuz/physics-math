@@ -110,7 +110,7 @@ theorem SatisfiesEinsteinEquation.isStationaryAction (he : SatisfiesEinsteinEqua
   intro h
   refine (hasDerivAt_totalAction (Λ := Λ) hT hκ h).congr_deriv ?_
   refine mul_eq_zero_of_right _ (integral_eq_zero_of_ae (Filter.Eventually.of_forall fun x => ?_))
-  change g.volumeDensity x * _ = 0
+  simp only [Pi.zero_apply]
   by_cases hx : x ∈ g.domain
   · rw [raise_einsteinEquation hx, he x hx, sub_self, Matrix.mul_zero, Matrix.zero_mul,
       Matrix.zero_mul, Matrix.trace_zero, mul_zero]

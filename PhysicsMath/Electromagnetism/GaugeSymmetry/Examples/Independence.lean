@@ -23,7 +23,7 @@ open scoped Matrix
 
 namespace PhysicsMath.Electromagnetism.GaugeSymmetry
 
-open PhysicsMath.SpaceTime.Minkowski (metricSign)
+open PhysicsMath.SpaceTime.Minkowski (metricSign minkowskiMatrix)
 
 /-! ### Without the superposition principle -/
 
@@ -55,26 +55,28 @@ theorem not_superposition_squaredDensity : ¬Superposition squaredDensity := fun
 /-! ### Without gauge symmetry -/
 
 /-- The mass term `A_μ A^μ`. -/
-def massDensity : LagrangianDensity := fun a _ => a ⬝ᵥ (eta *ᵥ a)
+def massDensity : LagrangianDensity := fun a _ => a ⬝ᵥ (minkowskiMatrix *ᵥ a)
 
 theorem lorentzSymmetry_massDensity : LorentzSymmetry massDensity := fun Λ hΛ a d => by
   simp only [massDensity]
   rw [Matrix.mulVec_mulVec, Matrix.mulVec_transpose, ← Matrix.dotProduct_mulVec,
-    Matrix.mulVec_mulVec, ← Matrix.mul_assoc, hΛ.mul_eta_mul_transpose]
+    Matrix.mulVec_mulVec, ← Matrix.mul_assoc, hΛ.mul_minkowskiMatrix_mul_transpose]
 
 theorem superposition_massDensity : Superposition massDensity := by
   refine ⟨∑ μ, metricSign μ • QuadraticMap.linMulLin
     (LinearMap.proj μ ∘ₗ LinearMap.fst ℝ (Fin 4 → ℝ) (Matrix (Fin 4) (Fin 4) ℝ))
     (LinearMap.proj μ ∘ₗ LinearMap.fst ℝ (Fin 4 → ℝ) (Matrix (Fin 4) (Fin 4) ℝ)),
     fun a d => ?_⟩
-  simp only [massDensity, eta, dotProduct, Matrix.mulVec_diagonal, sum_apply, smul_apply,
+  simp only [massDensity, minkowskiMatrix, dotProduct, Matrix.mulVec_diagonal, sum_apply,
+    smul_apply,
     QuadraticMap.linMulLin_apply, LinearMap.comp_apply, LinearMap.fst_apply,
     LinearMap.proj_apply, smul_eq_mul]
   exact Finset.sum_congr rfl fun _ _ => by ring
 
 theorem not_gaugeInvariance_massDensity : ¬GaugeInvariance massDensity := fun h => by
   have key := h 0 (Pi.single 0 1) 0 0 Matrix.isSymm_zero
-  simp [massDensity, eta, metricSign, dotProduct, Matrix.mulVec_diagonal, Fin.sum_univ_four] at key
+  simp [massDensity, minkowskiMatrix, metricSign, dotProduct, Matrix.mulVec_diagonal,
+    Fin.sum_univ_four] at key
 
 /-! ### Without Lorentz symmetry -/
 

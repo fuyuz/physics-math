@@ -112,8 +112,9 @@ theorem number_ladderState (q : ι) : ∀ {l : List ι}, l.Nodup →
 
 include haa in
 /-- The occupation states of different sets of modes are linearly independent. -/
-theorem linearIndependent_ladderState (h0 : ψ ≠ 0) [Fintype ι] :
+theorem linearIndependent_ladderState (h0 : ψ ≠ 0) [Finite ι] :
     LinearIndependent ℂ fun S : Finset ι => ladderState a ψ S.toList := by
+  have := Fintype.ofFinite ι
   set w := fun S : Finset ι => ladderState a ψ S.toList with hw
   have hn : ∀ q S, ((a q)ᴴ * a q) *ᵥ w S = if q ∈ S then w S else 0 := by
     intro q S

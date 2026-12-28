@@ -51,6 +51,7 @@ open PhysicsMath.QuantumMechanics.Foundations PhysicsMath.QuantumMechanics.Mixed
 open PhysicsMath.QuantumMechanics.MixedStates.DensityOperator
 open PhysicsMath.QuantumMechanics.Entropy
 open PhysicsMath.StatisticalMechanics.LinearResponse PhysicsMath.Mathematics
+open PhysicsMath.QuantumMechanics.Entropy (energyBasis apply_energyBasis)
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDimensional ℂ H]
   [CompleteSpace H]

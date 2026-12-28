@@ -30,24 +30,6 @@ variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddComm
   [NormedSpace ℝ W]
 variable {M₁ M₂ : Medium} {E₁ B₁ E₂ B₂ : VectorField V} {x : FourVector}
 
-/-- Functions that agree on the interface have the same derivatives along it. -/
-theorem partialDeriv_eq_of_eq_on_interface {f g : FourVector → V} (hf : Differentiable ℝ f)
-    (hg : Differentiable ℝ g) (h : ∀ y : FourVector, y 3 = 0 → f y = g y) (hx : x 3 = 0)
-    {μ : Fin 4} (hμ : μ ≠ 3) : partialDeriv μ f x = partialDeriv μ g x := by
-  have hline : ∀ {f : FourVector → V}, Differentiable ℝ f →
-      HasDerivAt (fun s : ℝ => f (x + s • Pi.single μ 1)) (partialDeriv μ f x) 0 := by
-    intro f hf
-    have h1 : HasDerivAt (fun s : ℝ => x + s • (Pi.single μ 1 : FourVector)) (Pi.single μ 1) 0 := by
-      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (Pi.single μ 1 : FourVector)).const_add x
-    have h2 := (hf (x + (0 : ℝ) • Pi.single μ 1)).hasFDerivAt.comp_hasDerivAt 0 h1
-    simp only [zero_smul, add_zero] at h2
-    exact h2
-  have heq : (fun s : ℝ => f (x + s • Pi.single μ 1)) = fun s => g (x + s • Pi.single μ 1) := by
-    funext s
-    refine h _ ?_
-    simp [hx, hμ.symm]
-  exact (heq ▸ hline hf).unique (hline hg)
-
 /-- The time derivative of the normal component of `B` is continuous at the interface. -/
 theorem SolvesInterface.partialDeriv_normal_B (h : SolvesInterface M₁ M₂ E₁ B₁ E₂ B₂)
     (hx : x 3 = 0) :
@@ -59,10 +41,10 @@ theorem SolvesInterface.partialDeriv_normal_B (h : SolvesInterface M₁ M₂ E�
   have h1 := (h.maxwell₁ x hx.le).faraday 2
   have h2 := (h.maxwell₂ x hx.ge).faraday 2
   have ha : partialDeriv 1 (fun y => E₁ y 1) x = partialDeriv 1 (fun y => E₂ y 1) x :=
-    partialDeriv_eq_of_eq_on_interface (hd₁ 1) (hd₂ 1) (fun y hy => (h.tangential_E y hy).2) hx
+    partialDeriv_eq_of_eq_on_hyperplane (hd₁ 1 x) (hd₂ 1 x) (fun y hy => (h.tangential_E y hy).2) hx
       (by decide)
   have hb : partialDeriv 2 (fun y => E₁ y 0) x = partialDeriv 2 (fun y => E₂ y 0) x :=
-    partialDeriv_eq_of_eq_on_interface (hd₁ 0) (hd₂ 0) (fun y hy => (h.tangential_E y hy).1) hx
+    partialDeriv_eq_of_eq_on_hyperplane (hd₁ 0 x) (hd₂ 0 x) (fun y hy => (h.tangential_E y hy).1) hx
       (by decide)
   simp only [spatialCurl, Matrix.cons_val] at h1 h2
   rw [ha, hb, h2] at h1
@@ -86,7 +68,8 @@ theorem SolvesInterface.partialDeriv_normal_D (h : SolvesInterface M₁ M₂ E�
       intro f hf c
       simp only [partialDeriv, fderiv_fun_const_smul (hf x), _root_.smul_apply]
     rw [← hs (hd₁ i), ← hs (hd₂ i)]
-    exact partialDeriv_eq_of_eq_on_interface ((hd₁ i).const_smul _) ((hd₂ i).const_smul _) hc hx hν
+    exact partialDeriv_eq_of_eq_on_hyperplane ((hd₁ i x).const_smul _) ((hd₂ i x).const_smul _)
+      hc hx hν
   have ha := hH 1 1 (by decide) fun y hy => (h.tangential_H y hy).2
   have hb := hH 0 2 (by decide) fun y hy => (h.tangential_H y hy).1
   have h1 := (h.maxwell₁ x hx.le).ampere 2

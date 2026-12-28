@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
 public import PhysicsMath.Mathematics.TimeAverage
+public import PhysicsMath.QuantumMechanics.Entropy.Gibbs
 public import PhysicsMath.StatisticalMechanics.LinearResponse.Basic
 public import PhysicsMath.StatisticalMechanics.LinearResponse.Evolution
 
@@ -19,7 +20,7 @@ constant Hamiltonian it holds for every mixture of solutions of the Schrödinger
 `MixedStates.vonNeumann_mix`). No new postulate.
 
 ## Main definitions
-- `energy Ham n`, `energyBasis Ham`: the eigenvalues and eigenvectors of `H`
+- `energy Ham n`: the eigenvalues of `H`, with the eigenvectors `Entropy.energyBasis Ham`
 - `energies Ham`: the set of the energies
 - `eigenProj Ham E`: the projection `P_E`
 - `closedState ħ Ham ρ t`: the density operator at the time `t`
@@ -46,6 +47,7 @@ namespace PhysicsMath.StatisticalMechanics.ClosedQuantumSystems
 
 open PhysicsMath.QuantumMechanics.Foundations PhysicsMath.QuantumMechanics.MixedStates
 open PhysicsMath.StatisticalMechanics.LinearResponse PhysicsMath.Mathematics
+open PhysicsMath.QuantumMechanics.Entropy (energyBasis apply_energyBasis)
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDimensional ℂ H]
   [CompleteSpace H]
@@ -57,10 +59,6 @@ variable (ħ : ℝ) (Ham : Observable H)
 noncomputable def energy (n : Fin (Module.finrank ℂ H)) : ℝ :=
   Ham.2.isSymmetric.eigenvalues rfl n
 
-/-- An orthonormal basis of eigenvectors of the Hamiltonian. -/
-noncomputable def energyBasis : OrthonormalBasis (Fin (Module.finrank ℂ H)) ℂ H :=
-  Ham.2.isSymmetric.eigenvectorBasis rfl
-
 /-- The set of the energies, each one once. -/
 noncomputable def energies : Finset ℝ := Finset.univ.image (energy Ham)
 
@@ -70,7 +68,7 @@ noncomputable def eigenProj (E : ℝ) : H →L[ℂ] H :=
 
 theorem ham_apply_energyBasis (n : Fin (Module.finrank ℂ H)) :
     (Ham : H →L[ℂ] H) (energyBasis Ham n) = (energy Ham n : ℂ) • energyBasis Ham n :=
-  Ham.2.isSymmetric.apply_eigenvectorBasis rfl n
+  apply_energyBasis Ham n
 
 theorem eigenProj_apply (E : ℝ) (v : H) :
     eigenProj Ham E v

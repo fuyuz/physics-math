@@ -90,7 +90,7 @@ theorem force_freeFall (hy : y ∈ g.domain) (t : ℝ) :
   exact Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun c _ => by ring
 
 /-- `d/dλ g_μν(x(λ)) = x'^c ∂_c g_μν`. -/
-private theorem hasDerivAt_metric_comp {l : ℝ} (hx : DifferentiableAt ℝ x l)
+theorem hasDerivAt_metric_comp {l : ℝ} (hx : DifferentiableAt ℝ x l)
     (hl : x l ∈ g.domain) (a b : Fin n) :
     HasDerivAt (fun s => g.toFun (x s) a b)
       ((∑ c, deriv x l c • matrixDeriv c g.toFun (x l)) a b) l := by
@@ -252,10 +252,7 @@ theorem IsGeodesic.momentum_eq (hx : IsGeodesic g x) (k : Fin n)
     (g.toFun (x l₁) *ᵥ deriv x l₁) k = (g.toFun (x l₂) *ᵥ deriv x l₂) k := by
   have h := momentum_apply_eq_of_translation_invariant (L := freeFallLagrangian g)
     (e := Pi.single k 1)
-    (fun s _ y v h1 h2 => by
-      change 1 / 2 * (v ⬝ᵥ (g.toFun (y + s • Pi.single k 1) *ᵥ v)) = _
-      rw [hg s y h1 h2]
-      rfl)
+    (fun s _ y v h1 h2 => by simp only [freeFallLagrangian, hg s y h1 h2])
     (solvesEulerLagrange_freeFall_iff.2 hx) l₁ l₂
   simpa only [momentum_freeFall (hx.mem_domain _), dotProduct_single, mul_one] using h
 

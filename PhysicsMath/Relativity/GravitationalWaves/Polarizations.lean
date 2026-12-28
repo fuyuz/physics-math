@@ -51,17 +51,10 @@ def admissibleAmplitudes (k : Fin 4 → ℝ) : Submodule ℝ (Matrix (Fin 4) (Fi
   zero_mem' := ⟨Matrix.isSymm_zero, by simp [traceReverse]⟩
   add_mem' {A B} hA hB := by
     refine ⟨hA.1.add hB.1, ?_⟩
-    have h : traceReverse minkowskiMatrix (A + B)
-        = traceReverse minkowskiMatrix A + traceReverse minkowskiMatrix B := by
-      simp only [traceReverse, Matrix.mul_add, Matrix.trace_add]
-      module
-    rw [h, Matrix.add_mulVec, hA.2, hB.2, add_zero]
+    rw [traceReverse_add, Matrix.add_mulVec, hA.2, hB.2, add_zero]
   smul_mem' c A hA := by
     refine ⟨hA.1.smul c, ?_⟩
-    have h : traceReverse minkowskiMatrix (c • A) = c • traceReverse minkowskiMatrix A := by
-      rw [traceReverse, traceReverse, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul]
-      module
-    rw [h, Matrix.smul_mulVec, hA.2, smul_zero]
+    rw [traceReverse_smul, Matrix.smul_mulVec, hA.2, smul_zero]
 
 /-- The map `ξ ↦ k ⊗ ξ + ξ ⊗ k`. -/
 def gaugeMap (k : Fin 4 → ℝ) : (Fin 4 → ℝ) →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℝ where
@@ -175,17 +168,9 @@ private theorem finrank_symmetricMatrices : finrank ℝ symmetricMatrices = 10 :
 private noncomputable def constraintMap (k : Fin 4 → ℝ) :
     symmetricMatrices →ₗ[ℝ] (Fin 4 → ℝ) where
   toFun A := traceReverse minkowskiMatrix A.1 *ᵥ (minkowskiMatrix *ᵥ k)
-  map_add' A B := by
-    have h : traceReverse minkowskiMatrix (A.1 + B.1)
-        = traceReverse minkowskiMatrix A.1 + traceReverse minkowskiMatrix B.1 := by
-      simp only [traceReverse, Matrix.mul_add, Matrix.trace_add]
-      module
-    rw [Submodule.coe_add, h, Matrix.add_mulVec]
+  map_add' A B := by rw [Submodule.coe_add, traceReverse_add, Matrix.add_mulVec]
   map_smul' c A := by
-    have h : traceReverse minkowskiMatrix (c • A.1) = c • traceReverse minkowskiMatrix A.1 := by
-      rw [traceReverse, traceReverse, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul]
-      module
-    rw [Submodule.coe_smul, h, Matrix.smul_mulVec, RingHom.id_apply]
+    rw [Submodule.coe_smul, traceReverse_smul, Matrix.smul_mulVec, RingHom.id_apply]
 
 private theorem constraintMap_apply (k : Fin 4 → ℝ) (A : symmetricMatrices) :
     constraintMap k A = traceReverse minkowskiMatrix A.1 *ᵥ (minkowskiMatrix *ᵥ k) := rfl

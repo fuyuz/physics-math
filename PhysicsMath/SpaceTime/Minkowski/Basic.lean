@@ -3,6 +3,8 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Basic
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Minkowski space
@@ -22,12 +24,15 @@ define limits and derivatives and has no physical meaning.
 - `FourVector`: events and four-vectors
 - `metricSign`: the diagonal entries `η_μμ` of the metric
 - `minkowski`: the Minkowski inner product
+- `minkowskiMatrix`: the matrix `η` of the metric
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*, §2, §6
 -/
 
 @[expose] public section
+
+open scoped Matrix
 
 namespace PhysicsMath.SpaceTime.Minkowski
 
@@ -64,5 +69,32 @@ theorem minkowski_apply (u v : FourVector) :
 theorem minkowski_comm (u v : FourVector) : minkowski u v = minkowski v u := by
   rw [minkowski_apply, minkowski_apply]
   ring
+
+/-- The Minkowski matrix `η = diag(1, -1, -1, -1)`. -/
+def minkowskiMatrix : Matrix (Fin 4) (Fin 4) ℝ := Matrix.diagonal metricSign
+
+/-- `η` is symmetric. -/
+theorem minkowskiMatrix_isSymm : minkowskiMatrix.IsSymm := Matrix.diagonal_transpose _
+
+/-- `η² = 1`. -/
+theorem minkowskiMatrix_mul_self : minkowskiMatrix * minkowskiMatrix = 1 := by
+  rw [minkowskiMatrix, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  congr 1
+  funext μ
+  fin_cases μ <;> simp [metricSign]
+
+/-- `η` is its own inverse. -/
+theorem minkowskiMatrix_inv : minkowskiMatrix⁻¹ = minkowskiMatrix :=
+  Matrix.inv_eq_right_inv minkowskiMatrix_mul_self
+
+/-- The determinant of `η` does not vanish. -/
+theorem minkowskiMatrix_det_ne_zero : minkowskiMatrix.det ≠ 0 :=
+  (Matrix.isUnit_det_of_right_inverse minkowskiMatrix_mul_self).ne_zero
+
+/-- `u · v = uᵀ η v`. -/
+theorem minkowski_eq_dotProduct (u v : FourVector) :
+    minkowski u v = u ⬝ᵥ (minkowskiMatrix *ᵥ v) := by
+  simp only [minkowski_eq_sum, dotProduct, minkowskiMatrix, Matrix.mulVec_diagonal]
+  exact Finset.sum_congr rfl fun _ _ => by ring
 
 end PhysicsMath.SpaceTime.Minkowski

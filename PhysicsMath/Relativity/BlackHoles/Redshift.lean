@@ -119,8 +119,8 @@ theorem isGeodesicOn_outgoingLight (hrs : 0 ≤ rs) :
   have hl0 : l ≠ 0 := (lt_of_le_of_lt hrs hl).ne'
   have heq : deriv (outgoingLight rs) =ᶠ[𝓝 l] fun l => ![l / (l - rs), 1, 0, 0] :=
     Filter.eventuallyEq_of_mem (isOpen_Ioi.mem_nhds hl) hd
-  have h1 : outgoingLight rs l 1 = l := rfl
-  have h2 : outgoingLight rs l 2 = Real.pi / 2 := rfl
+  have h1 : outgoingLight rs l 1 = l := by simp [outgoingLight]
+  have h2 : outgoingLight rs l 2 = Real.pi / 2 := by simp [outgoingLight]
   have hacc : HasDerivAt (fun l => ![l / (l - rs), 1, 0, 0])
       ![-(rs / (l - rs) ^ 2), 0, 0, 0] l := by
     refine hasDerivAt_pi.2 fun a => ?_
@@ -155,7 +155,7 @@ theorem metric_outgoingLight (hrs : 0 ≤ rs) {l : ℝ} (hl : rs < l) :
       = 0 := by
   have h : l - rs ≠ 0 := (sub_pos.2 hl).ne'
   have hl0 : l ≠ 0 := (lt_of_le_of_lt hrs hl).ne'
-  have h1 : outgoingLight rs l 1 = l := rfl
+  have h1 : outgoingLight rs l 1 = l := by simp [outgoingLight]
   rw [(hasDerivAt_outgoingLight hl).deriv, metric_schwarzschildMetric, h1]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
   field_simp

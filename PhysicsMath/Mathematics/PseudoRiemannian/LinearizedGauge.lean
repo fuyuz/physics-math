@@ -51,6 +51,18 @@ variable {n : ℕ}
 noncomputable def traceReverse (η A : Matrix (Fin n) (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ :=
   A - ((η⁻¹ * A).trace / 2) • η
 
+/-- Trace reversal is additive in `A`. -/
+theorem traceReverse_add (η A B : Matrix (Fin n) (Fin n) ℝ) :
+    traceReverse η (A + B) = traceReverse η A + traceReverse η B := by
+  simp only [traceReverse, Matrix.mul_add, Matrix.trace_add]
+  module
+
+/-- Trace reversal commutes with multiplication by numbers. -/
+theorem traceReverse_smul (η : Matrix (Fin n) (Fin n) ℝ) (c : ℝ) (A : Matrix (Fin n) (Fin n) ℝ) :
+    traceReverse η (c • A) = c • traceReverse η A := by
+  rw [traceReverse, traceReverse, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul]
+  module
+
 /-- In four dimensions trace reversal is its own inverse. -/
 theorem traceReverse_traceReverse {η : Matrix (Fin 4) (Fin 4) ℝ} (hdet : η.det ≠ 0)
     (A : Matrix (Fin 4) (Fin 4) ℝ) : traceReverse η (traceReverse η A) = A := by

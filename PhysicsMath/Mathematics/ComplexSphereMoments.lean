@@ -400,9 +400,11 @@ private theorem moments_of_isSelfAdjoint {A : K →L[ℂ] K} (hA : IsSelfAdjoint
   · exact i2.sub (i1.const_mul _)
   · exact integrable_const _
 
+omit [CompleteSpace K] in
 /-- **First moment**: `E ⟪ψ, A ψ⟫ = Tr A / d`. -/
 theorem integral_inner_apply (A : K →L[ℂ] K) :
     ∫ ψ, ⟪ψ, A ψ⟫_ℂ ∂μ = LinearMap.trace ℂ K A / Module.finrank ℂ K := by
+  have : CompleteSpace K := FiniteDimensional.completeSpace ℂ K
   obtain ⟨B, C, hB, hC, hA, _⟩ := exists_selfAdjoint_add_I_smul A
   obtain ⟨tB, _, htB, _, hBr, hB1, _⟩ := hμ.moments_of_isSelfAdjoint hB
   obtain ⟨tC, _, htC, _, hCr, hC1, _⟩ := hμ.moments_of_isSelfAdjoint hC
@@ -468,11 +470,13 @@ theorem integral_sq_norm_inner_apply_sub_le (A : K →L[ℂ] K) :
   gcongr
   exact sub_le_self _ (by positivity)
 
+omit [CompleteSpace K] in
 /-- **Concentration**: `P (|⟪ψ, A ψ⟫ - Tr A / d| ≥ ε) ≤ ‖A‖² / ((d + 1) ε²)`. -/
 theorem measureReal_le_norm_inner_apply_sub (A : K →L[ℂ] K) {ε : ℝ}
     (hε : 0 < ε) :
     μ.real {ψ | ε ≤ ‖⟪ψ, A ψ⟫_ℂ - LinearMap.trace ℂ K A / Module.finrank ℂ K‖}
       ≤ ‖A‖ ^ 2 / ((Module.finrank ℂ K + 1) * ε ^ 2) := by
+  have : CompleteSpace K := FiniteDimensional.completeSpace ℂ K
   have := hμ.isProbabilityMeasure
   set d := Module.finrank ℂ K with hd
   have hd0 : (0 : ℝ) < d := Nat.cast_pos.mpr hμ.finrank_pos

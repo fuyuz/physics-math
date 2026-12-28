@@ -171,8 +171,8 @@ theorem isGeodesic_circle (hrs : 0 ≤ rs) (hR : rs < R) {T Φ : ℝ}
     fun l _ => ?_⟩
   have h0 : geodesicTerm (schwarzschildMetric rs hrs) (circle R T Φ l) ![T, 0, 0, Φ] = 0 := by
     have hR0 : R ≠ 0 := (lt_of_le_of_lt hrs hR).ne'
-    have h1 : circle R T Φ l 1 = R := rfl
-    have h2 : circle R T Φ l 2 = Real.pi / 2 := rfl
+    have h1 : circle R T Φ l 1 = R := by simp [circle]
+    have h2 : circle R T Φ l 2 = Real.pi / 2 := by simp [circle]
     rw [geodesicTerm_schwarzschildMetric hrs (hmem l)]
     ext a
     fin_cases a <;> simp [h1, h2]

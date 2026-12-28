@@ -42,7 +42,7 @@ open scoped Matrix
 
 namespace PhysicsMath.Electromagnetism.GaugeSymmetry
 
-open PhysicsMath.SpaceTime.Minkowski (metricSign)
+open PhysicsMath.SpaceTime.Minkowski (metricSign minkowskiMatrix)
 
 /-- The field strength with components `v = (E_x, E_y, E_z, B_x, B_y, B_z)`. -/
 def fieldMatrix (v : Fin 6 → ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
@@ -113,7 +113,7 @@ noncomputable def boostX : Matrix (Fin 4) (Fin 4) ℝ :=
 local macro "restricted_lorentz" m:ident : tactic =>
   `(tactic| (
     refine ⟨?_, ?_, by norm_num [$m:ident]⟩
-    · unfold IsLorentz eta
+    · unfold IsLorentz minkowskiMatrix
       ext μ ν
       fin_cases μ <;> fin_cases ν <;>
         norm_num [$m:ident, Matrix.mul_apply, Fin.sum_univ_four, Matrix.diagonal, metricSign]
@@ -135,7 +135,7 @@ theorem isRestrictedLorentz_boostX : IsRestrictedLorentz boostX := by restricted
 
 /-- Space inversion is a Lorentz matrix (but not a restricted one). -/
 theorem isLorentz_parityMatrix : IsLorentz parityMatrix := by
-  unfold IsLorentz eta parityMatrix
+  unfold IsLorentz minkowskiMatrix parityMatrix
   rw [Matrix.diagonal_transpose, Matrix.diagonal_mul_diagonal, Matrix.diagonal_mul_diagonal]
   congr 1
   funext μ
