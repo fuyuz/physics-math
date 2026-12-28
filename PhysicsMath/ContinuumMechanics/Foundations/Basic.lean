@@ -66,6 +66,9 @@ abbrev VectorField := Event → Fin 3 → ℝ
 /-- A field of matrices, such as the stress: Cartesian components at every event. -/
 abbrev TensorField := Event → Matrix (Fin 3) (Fin 3) ℝ
 
+/-- A uniform gravity: the acceleration `g` of free fall in the direction `-x₃`. -/
+def gravity (g : ℝ) : VectorField := fun _ => ![0, 0, -g]
+
 /-- The spatial gradient of a vector field, `G_ij = ∂_j u_i`. -/
 noncomputable def gradient (u : VectorField) (x : Event) : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun i j => partialDeriv j.succ (fun y => u y i) x
