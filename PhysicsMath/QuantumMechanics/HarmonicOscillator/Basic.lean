@@ -122,7 +122,8 @@ private theorem ofReal_sqrt_two_sq : ((Real.sqrt 2 : ℂ)) ^ 2 = 2 := by
 private theorem ofReal_sqrt_two_ne_zero : ((Real.sqrt 2 : ℂ)) ≠ 0 :=
   Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr zero_lt_two)
 
-private theorem ofReal_length_ne_zero : ((o.length : ℂ)) ≠ 0 :=
+/-- The characteristic length, as a complex number, is not zero. -/
+theorem ofReal_length_ne_zero : ((o.length : ℂ)) ≠ 0 :=
   Complex.ofReal_ne_zero.mpr o.length_pos.ne'
 
 /-- **The ladder operators** satisfy `[a, a†] = 1`. -/

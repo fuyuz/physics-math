@@ -2,6 +2,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.MeasureTheory.Measure.Count
+public import PhysicsMath.Mathematics.NegMulLog
 public import PhysicsMath.StatisticalMechanics.Canonical.Gibbs
 public import PhysicsMath.StatisticalMechanics.GrandCanonical.Basic
 public import PhysicsMath.StatisticalMechanics.GrandCanonical.Postulates
@@ -28,7 +29,7 @@ reference measure must not vanish.
 
 @[expose] public section
 
-open Real MeasureTheory
+open Real MeasureTheory PhysicsMath.Mathematics
 
 namespace PhysicsMath.StatisticalMechanics.GrandCanonical
 
@@ -86,26 +87,6 @@ theorem stateEntropy_gibbsDensity (h : IsGibbsIntegrable m H β) :
       = β * expectation m (gibbsDensity m H β) H + log (statePartitionFunction m H β) := by
   rw [← (integral_neg_mul_log h (isState_gibbsDensity h)).2]
   exact integral_congr_ae (ae_of_all _ fun x => by simp only [negMulLog, neg_mul])
-
-private theorem negMulLog_le_sub {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) :
-    negMulLog a ≤ -(a * log b) + (b - a) := by
-  rcases ha.eq_or_lt with rfl | ha
-  · simpa using hb.le
-  have h := mul_le_mul_of_nonneg_left (log_le_sub_one_of_pos (div_pos hb ha)) ha.le
-  rw [log_div hb.ne' ha.ne', mul_sub, mul_sub, mul_div_cancel₀ _ ha.ne'] at h
-  rw [negMulLog, neg_mul]
-  linarith
-
-private theorem eq_of_negMulLog_eq {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b)
-    (hab : negMulLog a = -(a * log b) + (b - a)) : a = b := by
-  rcases ha.eq_or_lt with rfl | ha
-  · simp at hab; linarith
-  by_contra hne
-  have hne' : b / a ≠ 1 := fun h => hne ((div_eq_one_iff_eq ha.ne').mp h).symm
-  have h := mul_lt_mul_of_pos_left (log_lt_sub_one_of_pos (div_pos hb ha) hne') ha
-  rw [log_div hb.ne' ha.ne', mul_sub, mul_sub, mul_div_cancel₀ _ ha.ne'] at h
-  rw [negMulLog, neg_mul] at hab
-  linarith
 
 /-- The difference of the two sides of Gibbs' inequality, and its integral. -/
 private theorem integral_gap (h : IsGibbsIntegrable m H β) (hσ : IsState m H σ)

@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.NegMulLog
 public import PhysicsMath.StatisticalMechanics.Canonical.Distribution
 public import PhysicsMath.StatisticalMechanics.Canonical.Postulates
 
@@ -21,32 +22,11 @@ These results hold for every real `β`.
 
 @[expose] public section
 
-open Real
+open Real PhysicsMath.Mathematics
 
 namespace PhysicsMath.StatisticalMechanics.Canonical
 
 variable {ι : Type*} [Fintype ι]
-
-/-- The termwise form of Gibbs' inequality. -/
-private theorem negMulLog_le_sub {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) :
-    negMulLog a ≤ -(a * log b) + (b - a) := by
-  rcases ha.eq_or_lt with rfl | ha
-  · simpa using hb.le
-  have h := mul_le_mul_of_nonneg_left (log_le_sub_one_of_pos (div_pos hb ha)) ha.le
-  rw [log_div hb.ne' ha.ne', mul_sub, mul_sub, mul_div_cancel₀ _ ha.ne'] at h
-  rw [negMulLog, neg_mul]
-  linarith
-
-/-- The termwise Gibbs inequality is strict unless the two numbers are equal. -/
-private theorem negMulLog_lt_sub {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) (hab : a ≠ b) :
-    negMulLog a < -(a * log b) + (b - a) := by
-  rcases ha.eq_or_lt with rfl | ha
-  · simpa using hb
-  have hne : b / a ≠ 1 := fun h => hab ((div_eq_one_iff_eq ha.ne').mp h).symm
-  have h := mul_lt_mul_of_pos_left (log_lt_sub_one_of_pos (div_pos hb ha) hne) ha
-  rw [log_div hb.ne' ha.ne', mul_sub, mul_sub, mul_div_cancel₀ _ ha.ne'] at h
-  rw [negMulLog, neg_mul]
-  linarith
 
 private theorem sum_neg_mul_log_add_sub {p q : ι → ℝ} (hp : IsDistribution p)
     (hq : IsDistribution q) :

@@ -249,19 +249,6 @@ private theorem fallRate_sq {J₁ J₃ : ℝ} (hJ : 0 < J₁) (hW : (J₃ * W) ^
     exact div_pos (by linarith) (pow_pos hJ 2)
   exact ⟨sqrt_pos.2 h, sq_sqrt h.le⟩
 
-private theorem hasDerivAt_vec {f g h : ℝ → ℝ} {f' g' h' t : ℝ} (hf : HasDerivAt f f' t)
-    (hg : HasDerivAt g g' t) (hh : HasDerivAt h h' t) :
-    HasDerivAt (fun r => (WithLp.toLp 2 ![f r, g r, h r] : Space))
-      (WithLp.toLp 2 ![f', g', h']) t := by
-  have h1 : HasDerivAt (fun r i => ![f r, g r, h r] i) (fun i => ![f', g', h'] i) t := by
-    refine hasDerivAt_pi.2 fun i => ?_
-    fin_cases i
-    · exact hf
-    · exact hg
-    · exact hh
-  exact (PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 3 => ℝ).symm.toContinuousLinearMap
-    |>.hasFDerivAt.comp_hasDerivAt t h1
-
 /-- **The solution that is asymptotic to the upright rotation**, for `(I₃ Ω₃)² < 4 I₁ λ`. -/
 theorem isHeavyTop_fall (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0) (hJ0 : 0 < J 0)
     (hW : (J 2 * W) ^ 2 < 4 * J 0 * lam) :
@@ -308,8 +295,8 @@ theorem isHeavyTop_fall (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0) (hJ0 :
   have hΩ1 := (hsech μ).mul hθ.sin
   have hΓ0 := (hsech (μ / β)).mul ((hθ.cos.const_mul a).add ((htanh.const_mul μ).mul hθ.sin))
   have hΓ1 := (hsech (μ / β)).mul ((hθ.sin.const_mul a).sub ((htanh.const_mul μ).mul hθ.cos))
-  have hΩ := hasDerivAt_vec hΩ0 hΩ1 (hasDerivAt_const t W)
-  have hΓ := hasDerivAt_vec hΓ0 hΓ1 hsech2
+  have hΩ := hasDerivAt_toLp hΩ0 hΩ1 (hasDerivAt_const t W)
+  have hΓ := hasDerivAt_toLp hΓ0 hΓ1 hsech2
   have hJa : J 2 * W = J 0 * a := by
     rw [ha]
     field_simp
