@@ -22,6 +22,8 @@ proved in `DipoleSource.lean`.
 For a point charge `q` moving on the path `x(t)` near the origin the dipole moment is `p = q x`.
 This is the leading term for a slowly moving charge; the relativistic corrections for a fast charge
 (the Liénard–Wiechert potentials) are not covered.
+The dipole potential does not include the Coulomb field of the total charge `q`; that field is
+radial, so it would not change the flux through a sphere around the origin.
 
 ## Physical assumptions
 - None beyond the Maxwell theory. The moment `p` describes the system; it is assumed `C³`.
