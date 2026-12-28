@@ -13,6 +13,15 @@ public import PhysicsMath.Astrophysics.StellarStructure.LaneEmden
 public import PhysicsMath.Astrophysics.StellarStructure.MaximumMass
 public import PhysicsMath.Astrophysics.StellarStructure.Polytrope
 public import PhysicsMath.Astrophysics.StellarStructure.Virial
+public import PhysicsMath.ClassicalMechanics.Chaos.CatMap
+public import PhysicsMath.ClassicalMechanics.Chaos.CatMapMixing
+public import PhysicsMath.ClassicalMechanics.Chaos.Doubling
+public import PhysicsMath.ClassicalMechanics.Chaos.KickedRotor
+public import PhysicsMath.ClassicalMechanics.Chaos.Logistic
+public import PhysicsMath.ClassicalMechanics.Chaos.LogisticFour
+public import PhysicsMath.ClassicalMechanics.Chaos.LogisticPeriodTwo
+public import PhysicsMath.ClassicalMechanics.Chaos.Lorenz
+public import PhysicsMath.ClassicalMechanics.Chaos.LorenzEquilibria
 public import PhysicsMath.ClassicalMechanics.Galilean.Examples.Independence
 public import PhysicsMath.ClassicalMechanics.Galilean.Examples.StationaryAction
 public import PhysicsMath.ClassicalMechanics.Galilean.FreeParticle
@@ -402,6 +411,7 @@ public import PhysicsMath.Mathematics.ChernGauge
 public import PhysicsMath.Mathematics.ChernIntegral
 public import PhysicsMath.Mathematics.ChernTwisted
 public import PhysicsMath.Mathematics.CliffordPairs
+public import PhysicsMath.Mathematics.CoinParity
 public import PhysicsMath.Mathematics.CoinTosses
 public import PhysicsMath.Mathematics.ColourDecompositions
 public import PhysicsMath.Mathematics.CommonTangent
@@ -438,6 +448,7 @@ public import PhysicsMath.Mathematics.DampedIntegralLimit
 public import PhysicsMath.Mathematics.DampedSquareSeries
 public import PhysicsMath.Mathematics.DefiningSU
 public import PhysicsMath.Mathematics.DegenerateGaps
+public import PhysicsMath.Mathematics.DenseSpanLimit
 public import PhysicsMath.Mathematics.DetDerivative
 public import PhysicsMath.Mathematics.DifferentiableLinearSystem
 public import PhysicsMath.Mathematics.Dilation
@@ -465,7 +476,9 @@ public import PhysicsMath.Mathematics.FermionParity
 public import PhysicsMath.Mathematics.FermionSpectrum
 public import PhysicsMath.Mathematics.FiniteSteps
 public import PhysicsMath.Mathematics.FinsuppSeries
+public import PhysicsMath.Mathematics.FixedPointStability
 public import PhysicsMath.Mathematics.FlowDerivative
+public import PhysicsMath.Mathematics.FlowVariation
 public import PhysicsMath.Mathematics.FormCounting
 public import PhysicsMath.Mathematics.FourPointInequality
 public import PhysicsMath.Mathematics.FractionalSingularity
@@ -577,6 +590,7 @@ public import PhysicsMath.Mathematics.PlanarContours
 public import PhysicsMath.Mathematics.PlaneDerivatives
 public import PhysicsMath.Mathematics.PlaneDerivativesAt
 public import PhysicsMath.Mathematics.PlaneWaveDerivatives
+public import PhysicsMath.Mathematics.PointwiseErgodic
 public import PhysicsMath.Mathematics.PoissonAverage
 public import PhysicsMath.Mathematics.PoissonBracket
 public import PhysicsMath.Mathematics.PoissonConfigurations
@@ -637,6 +651,7 @@ public import PhysicsMath.Mathematics.RetardedPotentialSmooth
 public import PhysicsMath.Mathematics.ReweightedAverage
 public import PhysicsMath.Mathematics.RiemannSum
 public import PhysicsMath.Mathematics.RotationDiagonal
+public import PhysicsMath.Mathematics.RouthHurwitzCubic
 public import PhysicsMath.Mathematics.ScalarAutonomousODE
 public import PhysicsMath.Mathematics.ScalarLinearODE
 public import PhysicsMath.Mathematics.SchwartzTensor
@@ -691,6 +706,7 @@ public import PhysicsMath.Mathematics.SupportedBasis
 public import PhysicsMath.Mathematics.SweptSphere
 public import PhysicsMath.Mathematics.SwitchingLemma
 public import PhysicsMath.Mathematics.SymmetricTensors
+public import PhysicsMath.Mathematics.SymmetricWalk
 public import PhysicsMath.Mathematics.SzegoLimit
 public import PhysicsMath.Mathematics.TakagiFactorization
 public import PhysicsMath.Mathematics.TanhIntegral
@@ -701,6 +717,9 @@ public import PhysicsMath.Mathematics.ThreeMomentumPhaseSpace
 public import PhysicsMath.Mathematics.TimeAverage
 public import PhysicsMath.Mathematics.TimeSpaceSplit
 public import PhysicsMath.Mathematics.ToeplitzMatrices
+public import PhysicsMath.Mathematics.TorusCharacters
+public import PhysicsMath.Mathematics.TorusMatrix
+public import PhysicsMath.Mathematics.TorusTranslation
 public import PhysicsMath.Mathematics.TorusWeights
 public import PhysicsMath.Mathematics.TracePower
 public import PhysicsMath.Mathematics.TraceProduct
@@ -1264,6 +1283,13 @@ public import PhysicsMath.StatisticalMechanics.InterfaceGrowth.EdwardsWilkinson
 public import PhysicsMath.StatisticalMechanics.InterfaceGrowth.ExclusionHeight
 public import PhysicsMath.StatisticalMechanics.InterfaceGrowth.KardarParisiZhang
 public import PhysicsMath.StatisticalMechanics.InterfaceGrowth.Roughness
+public import PhysicsMath.StatisticalMechanics.Irreversibility.Ergodicity
+public import PhysicsMath.StatisticalMechanics.Irreversibility.KacRing
+public import PhysicsMath.StatisticalMechanics.Irreversibility.KacRingAverage
+public import PhysicsMath.StatisticalMechanics.Irreversibility.Multibaker
+public import PhysicsMath.StatisticalMechanics.Irreversibility.MultibakerDiffusion
+public import PhysicsMath.StatisticalMechanics.Irreversibility.Oscillators
+public import PhysicsMath.StatisticalMechanics.Irreversibility.Zermelo
 public import PhysicsMath.StatisticalMechanics.IsingModel.Basic
 public import PhysicsMath.StatisticalMechanics.IsingModel.Dimension
 public import PhysicsMath.StatisticalMechanics.IsingModel.Examples.Chain

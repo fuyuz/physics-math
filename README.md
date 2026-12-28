@@ -88,6 +88,9 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | `dU = T dS - p dV` | Maxwell relations, heat capacities, the Stefan–Boltzmann law |
 | Von Neumann's equation for a system in thermal equilibrium that is driven by a force | Kubo's formula, the fluctuation–dissipation theorem, no energy gain from equilibrium by a pulse, Onsager's reciprocal relations, the Hall conductance of filled bands |
 | Von Neumann's equation for an isolated finite system | At almost all times every observable (Reimann) and every small subsystem (Linden, Popescu, Short and Winter) is close to equilibrium if many energies are occupied and few differences of energies coincide; nevertheless the initial state recurs; almost all pure states of a large space look like the microcanonical ensemble in a small part; what must hold for the energy eigenstates if the equilibrium is to be thermal; Mazur's bound for conserved quantities |
+| Reversible maps as models of motion: the ring of Kac, a chain of baker's maps, Arnold's cat map (inputs that describe a model) | Relaxation of averages and of typical large systems although every state returns (Kac); the diffusion equation and growth of the entropy of the cells while the entropy of the density stays constant; mean values that relax because the map is mixing |
+| A motion that preserves a finite volume of states, e.g. Hamilton's equations in a bounded region | No function of the state can increase, and almost every state returns (Zermelo's objection); the fraction of time spent in a set is its measure if the motion is ergodic (Birkhoff); uncoupled oscillators do not explore the energy surface |
+| The logistic map, the equations of Lorenz, a rotor that is kicked periodically (inputs that describe a model) | The first period doubling, the Lyapunov exponent `log 2` for `r = 4`; a ball that every solution enters, volumes that shrink to zero, the stability of rest and the linear stability of steady convection up to `r = 470/19`; the standard map with its elliptic and hyperbolic fixed points |
 | Von Neumann's equation with a slowly changing Hamiltonian that has a gap (an input that describes the system) | The adiabatic theorem with an error of order `ħ/T`; Berry's phase, which depends only on the loop; a spin that follows a field once around a plane returns with the opposite sign; Berry's phase as the flux of a curvature, which is a magnetic monopole at a crossing of two levels; for degenerate levels, Kato's parallel transport and the matrix of Wilczek and Zee, with two loops whose matrices do not commute |
 | Von Neumann's equation for the electrons of a crystal whose Bloch Hamiltonian runs slowly through a cycle with an open gap, and the current of each momentum (inputs that describe the system) | Thouless's pump: the charge transported in one cycle is an integer, the Chern number, up to an error of order `ħ/T`, and does not change while the gap stays open; the transported charge is the change of the polarization (King-Smith and Vanderbilt); the pump of Rice and Mele |
 | Time reversal symmetry with `Θ² = −1` for electrons that do not interact (inputs that describe the system) | Pairs of states of equal energy (Kramers); a conductor with an odd number of channels has at least the conductance `e²/h`, however disordered; no Hall effect, but an invariant with two values that does not change while the gap stays open (Kane and Mele), its formula for crystals with inversion symmetry (Fu and Kane), and its values for the model of Bernevig, Hughes and Zhang; the edge states of a half plane and their relation to the Chern number for the model of Qi, Wu and Zhang |
@@ -129,6 +132,7 @@ PhysicsMath/
 │   ├── RelativisticStars/           theory: equation of Tolman, Oppenheimer and Volkoff, Buchdahl's bound
 │   └── StellarStructure/            hydrostatic equilibrium, polytropes, maximum mass of white dwarfs
 ├── ClassicalMechanics/
+│   ├── Chaos/                       doubling, cat map, logistic map, equations of Lorenz, kicked rotor
 │   ├── Galilean/                    theory: L = a‖v‖² + b from Galilean symmetry
 │   ├── Hamiltonian/                 theory: Hamilton's equations, Poisson brackets, phase space
 │   ├── Kepler/                      two-body problem, central forces, Kepler's three laws
@@ -265,6 +269,7 @@ PhysicsMath/
 │   ├── IdealGases/                  Fermi and Bose gases, condensation, black-body radiation, classical ideal gas
 │   ├── InformationThermodynamics/   measurement, feedback and erasure, information flow, Szilard's engine
 │   ├── InterfaceGrowth/             equations of Kardar–Parisi–Zhang and Edwards–Wilkinson, roughness
+│   ├── Irreversibility/             ring of Kac, baker's maps, ergodicity, Zermelo's objection
 │   ├── IsingModel/                  correlation inequalities, phase transition for d ≥ 2, Lee–Yang theorem, Onsager's solution
 │   │   └── Sharpness/               random currents, decay of correlations, behaviour at the critical point
 │   ├── KineticTheory/               Boltzmann equation, H-theorem, Euler equations, viscosity of a gas
@@ -296,7 +301,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `Mathematics/` | Mathematical lemmas missing from Mathlib |
 | `Units/` | Units and dimensions |
 | `SpaceTime/` | Space and time |
-| `ClassicalMechanics/` | `Newtonian/`, `Lagrangian/`, `Hamiltonian/`, `Kepler/`, `Scattering/`, `Oscillations/`, `RigidBodies/` |
+| `ClassicalMechanics/` | `Newtonian/`, `Lagrangian/`, `Hamiltonian/`, `Kepler/`, `Scattering/`, `Oscillations/`, `RigidBodies/`, `Chaos/` |
 | `ContinuumMechanics/` | What elastic bodies and fluids share |
 | `Elasticity/` | Elastic bodies |
 | `FluidDynamics/` | Fluid dynamics |

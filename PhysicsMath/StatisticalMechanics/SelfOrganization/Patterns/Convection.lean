@@ -37,6 +37,8 @@ None beyond this description.
 
 ## Not covered
 Rigid boundaries, the nonlinear rolls, and that every disturbance is a superposition of these modes.
+The three nonlinear equations of Lorenz, which describe rolls near the onset, are studied in
+`ClassicalMechanics/Chaos/Lorenz.lean`; that they follow from the equations here is not proved.
 
 ## References
 - Lord Rayleigh, *On convection currents in a horizontal layer of fluid, when the higher

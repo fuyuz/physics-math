@@ -383,6 +383,23 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | H. A. Buchdahl, *General relativistic fluid spheres*, [Phys. Rev. 116, 1027 (1959)](https://doi.org/10.1103/PhysRev.116.1027) | The bound `2GM/(c²R) < 8/9` | bibliographic data only |
 | K. Schwarzschild, *Über das Gravitationsfeld einer Kugel aus inkompressibler Flüssigkeit nach der Einsteinschen Theorie*, Sitzungsber. Preuss. Akad. Wiss. (1916), 424 | The interior solution | bibliographic data only |
 
+### Chaos and the origin of irreversibility
+
+| Source | Used for | Read |
+|---|---|---|
+| G. D. Birkhoff, *Proof of the ergodic theorem*, [Proc. Natl. Acad. Sci. 17, 656 (1931)](https://doi.org/10.1073/pnas.17.2.656) | `Mathematics/PointwiseErgodic.lean`, `StatisticalMechanics/Irreversibility/` | bibliographic data only |
+| J. v. Neumann, *Proof of the quasi-ergodic hypothesis*, [Proc. Natl. Acad. Sci. 18, 70 (1932)](https://doi.org/10.1073/pnas.18.1.70) | Averages over time | bibliographic data only |
+| E. Zermelo, *Ueber einen Satz der Dynamik und die mechanische Wärmetheorie*, [Ann. Phys. 293, 485 (1896)](https://doi.org/10.1002/andp.18962930314) | The objection from recurrence | bibliographic data only |
+| G. A. Gottwald, M. Oliver, *Boltzmann's dilemma: an introduction to statistical mechanics via the Kac ring*, [SIAM Rev. 51, 613 (2009)](https://doi.org/10.1137/070705799) | The ring of Kac | bibliographic data only |
+| P. Gaspard, *Diffusion, effusion, and chaotic scattering: an exactly solvable Liouvillian dynamics*, [J. Stat. Phys. 68, 673 (1992)](https://doi.org/10.1007/BF01048873) | The chain of baker's maps | bibliographic data only |
+| S. Tasaki, P. Gaspard, *Fick's law and fractality of nonequilibrium stationary states in a reversible multibaker map*, [J. Stat. Phys. 81, 935 (1995)](https://doi.org/10.1007/BF02179299) | The same | bibliographic data only |
+| R. M. May, *Simple mathematical models with very complicated dynamics*, [Nature 261, 459 (1976)](https://doi.org/10.1038/261459a0) | The logistic map: `ClassicalMechanics/Chaos/` | bibliographic data only |
+| M. J. Feigenbaum, *Quantitative universality for a class of nonlinear transformations*, [J. Stat. Phys. 19, 25 (1978)](https://doi.org/10.1007/BF01020332) | Further period doublings, which are not proved here | bibliographic data only |
+| T.-Y. Li, J. A. Yorke, *Period three implies chaos*, [Am. Math. Mon. 82, 985 (1975)](https://doi.org/10.2307/2318254) | Not proved here | bibliographic data only |
+| J. Banks, J. Brooks, G. Cairns, G. Davis, P. Stacey, *On Devaney's definition of chaos*, [Am. Math. Mon. 99, 332 (1992)](https://doi.org/10.2307/2324899) | Dense periodic points of the cat map | bibliographic data only |
+| E. N. Lorenz, *Deterministic nonperiodic flow*, [J. Atmos. Sci. 20, 130 (1963)](https://doi.org/10.1175/1520-0469%281963%29020%3C0130:DNF%3E2.0.CO;2) | The equations of Lorenz | bibliographic data only |
+| B. V. Chirikov, *A universal instability of many-dimensional oscillator systems*, [Phys. Rep. 52, 263 (1979)](https://doi.org/10.1016/0370-1573%2879%2990023-1) | The standard map | bibliographic data only |
+
 ### Systems far from equilibrium
 
 | Source | Used for | Read |
