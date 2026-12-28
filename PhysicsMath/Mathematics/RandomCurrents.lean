@@ -61,24 +61,16 @@ variable (ends : E → V × V)
 
 /-! ### Products of spins -/
 
-/-- The product `σ_A` of the spins in `A`, as a character of the spin configurations. -/
-def setChar (A : Finset V) : (V → ℤˣ) →* ℤˣ :=
-  ∏ v ∈ A, Pi.evalMonoidHom (fun _ : V => ℤˣ) v
-
-omit [Fintype V] [DecidableEq V] in
-theorem setChar_apply (A : Finset V) (σ : V → ℤˣ) : setChar A σ = ∏ v ∈ A, σ v := by
-  simp [setChar, MonoidHom.finsetProd_apply]
-
-omit [Fintype V] in
-theorem setChar_eq_prod_ite [Fintype V] (A : Finset V) (σ : V → ℤˣ) :
+theorem setChar_eq_prod_ite (A : Finset V) (σ : V → ℤˣ) :
     setChar A σ = ∏ v, if v ∈ A then σ v else 1 := by
   rw [setChar_apply, prod_ite_mem, univ_inter]
 
+omit [Fintype V] in
 theorem setChar_mul (A B : Finset V) : setChar A * setChar B = setChar (A ∆ B) := by
   refine MonoidHom.ext fun σ => ?_
-  simp only [MonoidHom.mul_apply, setChar_eq_prod_ite, ← prod_mul_distrib]
-  refine prod_congr rfl fun v _ => ?_
-  by_cases hA : v ∈ A <;> by_cases hB : v ∈ B <;> simp [mem_symmDiff, hA, hB, Int.units_mul_self]
+  rw [MonoidHom.mul_apply, setChar_apply, setChar_apply, setChar_apply, ← prod_union_inter,
+    ← prod_sdiff inter_subset_union, mul_assoc, Int.units_mul_self, mul_one,
+    symmDiff_eq_sup_sdiff_inf]
 
 /-- The sum of a product of spins over all configurations vanishes unless the product is empty. -/
 theorem sum_signValue_setChar (A : Finset V) :

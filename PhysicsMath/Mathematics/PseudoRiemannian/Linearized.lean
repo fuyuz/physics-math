@@ -160,8 +160,6 @@ theorem einstein_metric_zero (x : Fin n → ℝ) : (p.metric 0).einstein x = 0 :
 
 /-! ### Derivatives of the second derivatives -/
 
-theorem smooth_at (hx : x ∈ p.domain) : SmoothMatrixAt p.toFun x := p.smooth x hx
-
 private theorem differentiableAt_matrixDeriv (hx : x ∈ p.domain) (a c d : Fin n) :
     DifferentiableAt ℝ (partialDeriv a fun y => p.toFun y c d) x :=
   differentiableAt_of_smooth (contDiffAt_partialDeriv (p.smooth x hx c d))
