@@ -231,8 +231,7 @@ theorem exists_ellipse_state {m k : ℝ} (hm : 0 < m) (hk : 0 < k) {x v : E} (hx
   obtain ⟨u, hcu, hsu⟩ : ∃ u : ℝ, cos u = cs ∧ sin u = sn := by
     set z : ℂ := ⟨cs, sn⟩ with hz
     have hz1 : ‖z‖ = 1 := by
-      rw [Complex.norm_def, Complex.normSq_apply]
-      change √(cs * cs + sn * sn) = 1
+      rw [Complex.norm_def, hz, Complex.normSq_mk]
       rw [← sq, ← sq, hcirc, sqrt_one]
     have hz0 : z ≠ 0 := by
       rw [← norm_ne_zero_iff, hz1]

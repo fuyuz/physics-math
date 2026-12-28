@@ -93,7 +93,7 @@ theorem solvesContinuity : SolvesContinuity (fun _ => ρ₀) (velocity ω) := by
   have hd : ∀ i, DifferentiableAt ℝ (fun y => velocity ω y i) x := fun i =>
     (contDiff_pi.1 (contDiff_velocity ω) i).differentiable one_ne_zero x
   have h := fun i : Fin 3 => congrFun (partialDeriv_velocity ω i.succ x) i
-  simp only [partialDeriv_const, divergence, zero_add, partialDeriv_const_mul ρ₀ (hd _), h]
+  simp only [partialDeriv_const, spatialDiv, zero_add, partialDeriv_const_mul ρ₀ (hd _), h]
   simp [Fin.sum_univ_three]
 
 /-- The rigid rotation solves Euler's equation. -/

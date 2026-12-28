@@ -154,7 +154,7 @@ theorem solvesContinuity : SolvesContinuity (density R T₀ ρ₀ ω) (velocity 
   have e2 : (1 : Fin 3).succ = (2 : Fin 4) := rfl
   have e3 : (2 : Fin 3).succ = (3 : Fin 4) := rfl
   obtain ⟨v0, v1, v2⟩ := velocity_apply ω x
-  simp only [divergence, partialDeriv_mul dρ (dv _), hdiv, mul_zero, add_zero, Fin.sum_univ_three,
+  simp only [spatialDiv, partialDeriv_mul dρ (dv _), hdiv, mul_zero, add_zero, Fin.sum_univ_three,
     v0, v1, v2, e1, e2, e3]
   simp [partialDeriv_density]
   ring
@@ -242,8 +242,8 @@ theorem rotation_isProcess (hR : R ≠ 0) (hT₀ : 0 < T₀) (hρ₀ : 0 < ρ₀
         ((idealGas R c lam mu k).stress (density R T₀ ρ₀ ω) (velocity ω) fun _ => T₀)
         (velocity ω) x = 0 := by
       simp [stressPower, stress_rotation, gradient_velocity, Fin.sum_univ_three]
-    have hd : divergence (0 : VectorField) x = 0 := by
-      simp [divergence]
+    have hd : spatialDiv (0 : VectorField) x = 0 := by
+      simp [spatialDiv]
     simp [Fluid.heatSupply, he, hq, hw, hd, materialDeriv]
   rwa [hb, hr] at hp
 

@@ -223,7 +223,7 @@ theorem SolvesBoltzmann.solvesEuler_of_maxwellian (m : ℝ) (hg : Continuous g) 
 /-- **The balance of internal energy** `ρ De/Dt = -p ∇·u` with `e = (3/2) θ = (3/2) T/m`. -/
 theorem SolvesBoltzmann.energy_of_maxwellian (m : ℝ) (hg : Continuous g) (y : Event) :
     m * n y * materialDeriv u (fun z => 3 / 2 * θ z) y
-      = -(m * n y * θ y) * divergence u y := by
+      = -(m * n y * θ y) * spatialDiv u y := by
   obtain ⟨hn, hu, hθ⟩ := h.contDiff hd
   have hρ : ContDiff ℝ 1 fun z => m * n z := contDiff_const.mul hn
   have hσ : ∀ i j, ContDiff ℝ 1 fun x => kineticStress m f x i j := fun i j =>
@@ -238,17 +238,17 @@ theorem SolvesBoltzmann.energy_of_maxwellian (m : ℝ) (hg : Continuous g) (y : 
     continuous_const
     ((isMassConserved_iff hρ hu).2 (hf.solvesContinuity_of_maxwellian h hd m))
     (momentum_balanced_of_maxwellian hf h hd m hg)).1 hen y
-  have hsp : stressPower (kineticStress m f) u y = -(m * n y * θ y) * divergence u y := by
+  have hsp : stressPower (kineticStress m f) u y = -(m * n y * θ y) * spatialDiv u y := by
     rw [← trace_gradient, stressPower, h.isIdealStress m y, Matrix.trace, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     simp [Matrix.one_apply, Matrix.diag]
-  have hdiv : divergence (0 : VectorField) y = 0 := by
-    simp [divergence]
+  have hdiv : spatialDiv (0 : VectorField) y = 0 := by
+    simp [spatialDiv]
   rw [key, hsp, hdiv, Pi.zero_apply, mul_zero, sub_zero, add_zero]
 
 /-- The temperature follows `Dθ/Dt = -(2/3) θ ∇·u`. -/
 theorem SolvesBoltzmann.variance_of_maxwellian (hg : Continuous g) (y : Event) :
-    materialDeriv u θ y = -(2 / 3) * θ y * divergence u y := by
+    materialDeriv u θ y = -(2 / 3) * θ y * spatialDiv u y := by
   obtain ⟨_, _, hθ⟩ := h.contDiff hd
   have key := hf.energy_of_maxwellian h hd 1 hg y
   have e : materialDeriv u (fun z => 3 / 2 * θ z) y = 3 / 2 * materialDeriv u θ y := by
@@ -271,7 +271,7 @@ theorem SolvesBoltzmann.isentropic_of_maxwellian (hm : 0 < m) (hg : Continuous g
       rw [show (-(2 / 3) : ℝ) = 1 + -(5 / 3) by norm_num, rpow_add (hρ0 z), rpow_one]
     rw [h1]; ring
   -- the continuity equation as `Dρ/Dt = -ρ ∇·u`
-  have hc : materialDeriv u (fun z => m * n z) y = -(m * n y) * divergence u y := by
+  have hc : materialDeriv u (fun z => m * n z) y = -(m * n y) * spatialDiv u y := by
     have h1 := (hf.solvesContinuity_of_maxwellian h hd m).eq y
     have h2 := transport (hf.solvesContinuity_of_maxwellian h hd m)
       (f := fun _ => 1) contDiff_const y
@@ -279,10 +279,10 @@ theorem SolvesBoltzmann.isentropic_of_maxwellian (hm : 0 < m) (hg : Continuous g
     have h3 : materialDeriv u (fun _ => (1 : ℝ)) y = 0 := by
       simp [materialDeriv]
     rw [h3, mul_zero, h1] at h2
-    have h4 : divergence (fun z j => m * n z * u z j) y
+    have h4 : spatialDiv (fun z j => m * n z * u z j) y
         = (∑ j, u y j * partialDeriv j.succ (fun z => m * n z) y)
-          + m * n y * divergence u y := by
-      rw [divergence, divergence, Finset.mul_sum, ← Finset.sum_add_distrib]
+          + m * n y * spatialDiv u y := by
+      rw [spatialDiv, spatialDiv, Finset.mul_sum, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun j _ => ?_
       rw [partialDeriv_mul (hρ.differentiable one_ne_zero y)
         ((contDiff_pi.1 hu j).differentiable one_ne_zero y)]

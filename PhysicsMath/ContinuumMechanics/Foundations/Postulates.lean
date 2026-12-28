@@ -10,16 +10,16 @@ The assumptions that elastic bodies and fluids share, as separate predicates. No
 `axiom`; each theorem lists the ones it uses.
 
 ## Physical assumptions
-- **Continuum**: matter is described by fields (`ScalarField`, `VectorField`, `TensorField`), and the
-  forces between neighbouring parts by a stress tensor `σ`. Both are built into the types. That the
-  force on a surface depends linearly on its normal, and so is given by a tensor, can itself be
+- **Continuum**: matter is described by fields (`ScalarField`, `VectorField`, `TensorField`), and
+  the forces between neighbouring parts by a stress tensor `σ`. Both are built into the types. That
+  the force on a surface depends linearly on its normal, and so is given by a tensor, can itself be
   derived from the balance of momentum (Cauchy's theorem); this is **not** done here.
 - **Conservation of mass** (`IsMassConserved`).
 - **Balance of momentum** (`IsMomentumBalanced`): Newton's second law for the matter in every box.
   Momentum changes by the flow of matter, by the stress on the surface and by the body force.
-- **Balance of angular momentum** (`IsAngularMomentumBalanced`): the same for the moment of momentum.
-  It is assumed that matter has no internal angular momentum and that no torques act other than
-  those of the stress and of the body force.
+- **Balance of angular momentum** (`IsAngularMomentumBalanced`): the same for the moment of
+  momentum. It is assumed that matter has no internal angular momentum and that no torques act other
+  than those of the stress and of the body force.
 - **Isotropy** (`IsIsotropicResponse`): a material without a preferred direction. This is an
   assumption about particular materials: it holds for water and glass, not for wood or crystals.
 

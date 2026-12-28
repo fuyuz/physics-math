@@ -54,8 +54,8 @@ equation of motion. This is an identity of smooth fields. -/
 theorem momentum_identity (hρ : ContDiff ℝ 1 ρ) (hv : ContDiff ℝ 1 v)
     (hσ : ∀ i j, ContDiff ℝ 1 fun x => σ x i j) (x : Event) (i : Fin 3) :
     partialDeriv 0 (fun y => ρ y * v y i) x
-        + divergence (fun y j => ρ y * v y i * v y j - σ y i j) x
-      = v x i * (partialDeriv 0 ρ x + divergence (fun y j => ρ y * v y j) x)
+        + spatialDiv (fun y j => ρ y * v y i * v y j - σ y i j) x
+      = v x i * (partialDeriv 0 ρ x + spatialDiv (fun y j => ρ y * v y j) x)
         + (ρ x * materialDeriv v (fun y => v y i) x - tensorDivergence σ x i) := by
   have dρ : DifferentiableAt ℝ ρ x := hρ.differentiable one_ne_zero x
   have dv : ∀ k, DifferentiableAt ℝ (fun y => v y k) x := fun k =>
@@ -71,12 +71,12 @@ theorem momentum_identity (hρ : ContDiff ℝ 1 ρ) (hv : ContDiff ℝ 1 v)
     rw [partialDeriv_sub ((dρv i).fun_mul (dv j)) (dσ i j), partialDeriv_mul (dρv i) (dv j),
       partialDeriv_mul dρ (dv i), partialDeriv_mul dρ (dv j)]
     ring
-  simp only [divergence, tensorDivergence, materialDeriv, flux, partialDeriv_mul dρ (dv i),
+  simp only [spatialDiv, tensorDivergence, materialDeriv, flux, partialDeriv_mul dρ (dv i),
     Fin.sum_univ_three]
   ring
 
-/-- **The balance of momentum is Cauchy's equation of motion** for continuously differentiable fields
-that conserve mass, with a continuous body force. -/
+/-- **The balance of momentum is Cauchy's equation of motion** for continuously differentiable
+fields that conserve mass, with a continuous body force. -/
 theorem isMomentumBalanced_iff (hρ : ContDiff ℝ 1 ρ) (hv : ContDiff ℝ 1 v)
     (hσ : ∀ i j, ContDiff ℝ 1 fun x => σ x i j) (hb : Continuous b)
     (hmass : IsMassConserved ρ v) :

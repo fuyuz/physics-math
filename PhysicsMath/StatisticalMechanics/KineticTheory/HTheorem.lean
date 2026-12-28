@@ -431,7 +431,7 @@ noncomputable def entropyFluxH (F : PhaseDensity) : VectorField :=
 theorem entropy_balance_eq (hT : SatisfiesTransport g F C) (hd : HasGaussianDecay F)
     (hl : HasGaussianLowerBound F) (y : Event) :
     Integrable (fun v => (log (F y v) + 1) * C y v) ∧
-      partialDeriv 0 (entropyDensityH F) y + divergence (entropyFluxH F) y
+      partialDeriv 0 (entropyDensityH F) y + spatialDiv (entropyFluxH F) y
         = ∫ v, (log (F y v) + 1) * C y v := by
   have hT' : SatisfiesTransport g (fun y v => F y v * log (F y v))
       (fun y v => (log (F y v) + 1) * C y v) := fun y v => by
@@ -461,7 +461,7 @@ theorem entropy_balance_eq (hT : SatisfiesTransport g F C) (hd : HasGaussianDeca
 theorem entropy_balance_nonpos (hB : IsCollisionKernel B) (hBg : HasModerateGrowth B)
     (hF : SolvesBoltzmann B g F) (hd : HasGaussianDecay F) (hl : HasGaussianLowerBound F)
     (y : Event) :
-    partialDeriv 0 (entropyDensityH F) y + divergence (entropyFluxH F) y ≤ 0 := by
+    partialDeriv 0 (entropyDensityH F) y + spatialDiv (entropyFluxH F) y ≤ 0 := by
   obtain ⟨_, h⟩ := entropy_balance_eq hF.eq hd hl y
   have hm := (hd.continuous_right y).measurable
   have hlog := hl.isPolyBounded_log hd y
@@ -496,7 +496,7 @@ theorem entropy_balance_nonpos (hB : IsCollisionKernel B) (hBg : HasModerateGrow
 `∂_t H + ∇·J ≤ 0` means that `H(t)` does not increase. -/
 theorem antitone_of_entropy_balance_nonpos (hd : HasGaussianDecay F)
     (hl : HasGaussianLowerBound F) (hhom : ∀ y z : Event, y 0 = z 0 → F y = F z)
-    (h : ∀ y, partialDeriv 0 (entropyDensityH F) y + divergence (entropyFluxH F) y ≤ 0) :
+    (h : ∀ y, partialDeriv 0 (entropyDensityH F) y + spatialDiv (entropyFluxH F) y ≤ 0) :
     Antitone fun t => entropyDensityH F (event t 0) := by
   have hc : ContDiff ℝ 1 (entropyDensityH F) := by
     have h := contDiff_moment (hl.hasGaussianDecay_mul_log hd) (isPolyTest_const (d := 3) 1)
@@ -513,7 +513,7 @@ theorem antitone_of_entropy_balance_nonpos (hd : HasGaussianDecay F)
       · simpa [event] using hasDerivAt_const t (0 : ℝ)
     exact ((hc.differentiable one_ne_zero _).hasFDerivAt).comp_hasDerivAt t hline
   refine antitone_of_hasDerivAt_nonpos hH fun t => ?_
-  have hflux : divergence (entropyFluxH F) (event t 0) = 0 := by
+  have hflux : spatialDiv (entropyFluxH F) (event t 0) = 0 := by
     refine Finset.sum_eq_zero fun j _ => ?_
     have hconst : ∀ s : ℝ, entropyFluxH F (event t 0 + s • Pi.single j.succ 1) j
         = entropyFluxH F (event t 0) j := by

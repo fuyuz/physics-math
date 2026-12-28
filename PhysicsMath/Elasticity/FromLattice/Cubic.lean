@@ -164,18 +164,18 @@ theorem isContinuumSolution_of_solvesNavierCauchy {ρ κ : ℝ} {u : VectorField
         = partialDeriv j.succ (partialDeriv μ fun p => u p k) (event t x) := fun k μ j =>
     (partialDeriv_succ_eq_slice (p := event t x) (hd1 k μ _) j).symm
   have hdiv : partialDeriv i (fun y => ∑ k, partialDeriv k (fun z => u (event t z) k) y) x
-      = partialDeriv i.succ (divergence u) (event t x) := by
+      = partialDeriv i.succ (spatialDiv u) (event t x) := by
     have e1 : (fun y => ∑ k, partialDeriv k (fun z => u (event t z) k) y)
-        = fun y => divergence u (event t y) := by
+        = fun y => spatialDiv u (event t y) := by
       funext y
       exact Finset.sum_congr rfl fun k _ => hspace k k y
-    have hdd : Differentiable ℝ (divergence u) := by
-      unfold divergence
+    have hdd : Differentiable ℝ (spatialDiv u) := by
+      unfold spatialDiv
       exact Differentiable.fun_sum fun k _ => hd1 k k.succ
     rw [e1]
     exact (partialDeriv_succ_eq_slice (p := event t x) (hdd _) i).symm
   have hlap : ∑ j, partialDeriv j (partialDeriv j fun y => u (event t y) i) x
-      = laplacian (fun p => u p i) (event t x) := by
+      = spatialLaplacian (fun p => u p i) (event t x) := by
     refine Finset.sum_congr rfl fun j _ => ?_
     rw [show (partialDeriv j fun y => u (event t y) i)
         = fun y => partialDeriv j.succ (fun p => u p i) (event t y) from
@@ -211,17 +211,17 @@ theorem tendsto_latticeForceDensity_cubic (κ : ℝ) {u : VectorField} (hu : Con
       = tensorDivergence (stress κ κ u) (event t x) i := by
     rw [elasticOperator_cubic_isotropic κ hf, tensorDivergence_stress hu]
     have e1 : (fun y => ∑ k, partialDeriv k (fun z => u (event t z) k) y)
-        = fun y => divergence u (event t y) := by
+        = fun y => spatialDiv u (event t y) := by
       funext y
       exact Finset.sum_congr rfl fun k _ => hspace k k y
-    have hdd : Differentiable ℝ (divergence u) := by
-      unfold divergence
+    have hdd : Differentiable ℝ (spatialDiv u) := by
+      unfold spatialDiv
       exact Differentiable.fun_sum fun k _ => hd1 k k.succ
-    have hdiv : partialDeriv i (fun y => divergence u (event t y)) x
-        = partialDeriv i.succ (divergence u) (event t x) :=
+    have hdiv : partialDeriv i (fun y => spatialDiv u (event t y)) x
+        = partialDeriv i.succ (spatialDiv u) (event t x) :=
       (partialDeriv_succ_eq_slice (p := event t x) (hdd _) i).symm
     have hlap : ∑ j, partialDeriv j (partialDeriv j fun y => u (event t y) i) x
-        = laplacian (fun p => u p i) (event t x) := by
+        = spatialLaplacian (fun p => u p i) (event t x) := by
       refine Finset.sum_congr rfl fun j _ => ?_
       rw [show (partialDeriv j fun y => u (event t y) i)
           = fun y => partialDeriv j.succ (fun p => u p i) (event t y) from

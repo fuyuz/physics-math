@@ -137,7 +137,7 @@ private theorem smooth_partialDeriv (e : Fin 4) :
   contDiffAt_partialDeriv H.smooth.contDiffAt
 
 private theorem hessian_v (c : Fin 4) : hessian H y 1 c = 0 := by
-  rw [hessian, partialDeriv_comm_of_contDiffAt H.smooth.contDiffAt]
+  rw [hessian, partialDeriv_comm_of_contDiffAt (contDiffAt_infty.1 H.smooth.contDiffAt 2)]
   have h : partialDeriv 1 H.toFun = fun _ => 0 := funext H.independent_v
   rw [h, partialDeriv_const]
 

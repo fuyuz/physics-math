@@ -241,10 +241,11 @@ private theorem linRiemannLower_gauge {ξ : (Fin n → ℝ) → Fin n → ℝ} {
       (differentiableAt_of_smooth (contDiffAt_partialDeriv
         (contDiffAt_partialDeriv (hξ x hx r))))]
   have h12 : ∀ p q r s, T p q r s = T q p r s := fun p q r s =>
-    partialDeriv_comm_of_contDiffAt (contDiffAt_partialDeriv (hξ x hx s)) p q
+    partialDeriv_comm_of_contDiffAt
+      (contDiffAt_infty.1 (contDiffAt_partialDeriv (hξ x hx s)) 2) p q
   have h23 : ∀ p q r s, T p q r s = T p r q s := fun p q r s =>
     partialDeriv_congr (Filter.eventually_of_mem (hU.mem_nhds hx) fun y hy =>
-      partialDeriv_comm_of_contDiffAt (hξ y hy s) q r)
+      partialDeriv_comm_of_contDiffAt (contDiffAt_infty.1 (hξ y hy s) 2) q r)
   have e1 : T b c d a = T b d c a := h23 b c d a
   have e2 : T a d c b = T a c d b := h23 a d c b
   have e3 : T b c a d = T a c b d := by rw [h23 b c a d, h12 b a c d, h23 a b c d]

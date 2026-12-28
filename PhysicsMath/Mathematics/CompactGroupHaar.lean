@@ -113,10 +113,11 @@ theorem integral_update [CompleteSpace F] [DecidableEq ι] (e : ι) {f : (ι →
 
 omit [SecondCountableTopology G] in
 /-- **Independence**: functions of disjoint sets of coordinates are independent. -/
-theorem integral_mul_of_dependsOn (p : ι → Prop) [DecidablePred p] {f g : (ι → G) → ℂ}
+theorem integral_mul_of_dependsOn (p : ι → Prop) {f g : (ι → G) → ℂ}
     (hf : ∀ U V, (∀ i, p i → U i = V i) → f U = f V)
     (hg : ∀ U V, (∀ i, ¬p i → U i = V i) → g U = g V) :
     ∫ U, f U * g U ∂haarPi G ι = (∫ U, f U ∂haarPi G ι) * ∫ U, g U ∂haarPi G ι := by
+  classical
   have h := measurePreserving_piEquivPiSubtypeProd (fun _ : ι => haarProb G) p
   set e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => G) p with he
   have hsplit : ∀ k : (ι → G) → ℂ, ∫ U, k U ∂haarPi G ι

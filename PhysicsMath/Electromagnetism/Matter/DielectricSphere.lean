@@ -335,21 +335,12 @@ theorem isDielectricSphere_potential {a ε : ℝ} (ha : 0 < a) (hε : 0 < ε) (E
   · have hx0 := ne_zero_of_le_radius ha hx.ge
     have hsq : ∑ i, x i ^ 2 = a ^ 2 := by rw [← hx, radius_sq, radiusSq]
     have hdot : E₀ ⬝ᵥ x = ∑ i, E₀ i * x i := by simp only [dotProduct]
-    simp only [fderiv_apply_eq_sum_partialDeriv, partialDeriv_potentialInside,
+    simp only [fderiv_apply_eq_sum, smul_eq_mul, partialDeriv_potentialInside,
       partialDeriv_potentialOutside ε a E₀ hx0, (rpow_radiusSq_sphere ha hx).1,
       (rpow_radiusSq_sphere ha hx).2, hdot, Fin.sum_univ_three]
     rw [Fin.sum_univ_three] at hsq
     field_simp
     linear_combination (3 * (ε - 1) * (E₀ 0 * x 0 + E₀ 1 * x 1 + E₀ 2 * x 2)) * hsq
-where
-  fderiv_apply_eq_sum_partialDeriv (f : Space → ℝ) (x u : Space) :
-      fderiv ℝ f x u = ∑ j, u j * partialDeriv j f x := by
-    have hu : u = ∑ j, u j • (Pi.single j 1 : Space) := by
-      conv_lhs => rw [← Finset.univ_sum_single u]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [← Pi.single_smul, smul_eq_mul, mul_one]
-    conv_lhs => rw [hu]
-    simp [partialDeriv, map_sum]
 
 /-! ### Uniqueness -/
 

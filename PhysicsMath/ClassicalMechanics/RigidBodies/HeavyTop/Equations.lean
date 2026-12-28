@@ -45,6 +45,7 @@ Not covered: friction at the support, a tip that rolls or slides, air resistance
 
 open ContinuousLinearMap Set
 open scoped InnerProductSpace
+open PhysicsMath.Mathematics
 
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 

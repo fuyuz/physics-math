@@ -35,26 +35,6 @@ that it vanishes. -/
 noncomputable def lorenzDivergence (A : Potential) (x : FourVector) : ℝ :=
   ∑ μ, metricSign μ * partialDeriv μ (fun y => A y μ) x
 
-theorem differentiableAt_partialDeriv_of_contDiffAt {f : FourVector → ℝ} {x : FourVector}
-    (hf : ContDiffAt ℝ 2 f x) (μ : Fin 4) : DifferentiableAt ℝ (partialDeriv μ f) x :=
-  ((hf.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).clm_apply
-    (differentiableAt_const _)
-
-/-- Partial derivatives commute at a point near which the function is `C²`. -/
-theorem partialDeriv_comm_of_contDiffAt {f : FourVector → ℝ} {x : FourVector}
-    (hf : ContDiffAt ℝ 2 f x) (μ ν : Fin 4) :
-    partialDeriv μ (partialDeriv ν f) x = partialDeriv ν (partialDeriv μ f) x := by
-  have hd : DifferentiableAt ℝ (fderiv ℝ f) x :=
-    (hf.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
-  have h : ∀ α β : Fin 4, partialDeriv α (partialDeriv β f) x
-      = fderiv ℝ (fderiv ℝ f) x (Pi.single α 1) (Pi.single β 1) := by
-    intro α β
-    have : partialDeriv β f = fun y => fderiv ℝ f y (Pi.single β 1) := rfl
-    rw [partialDeriv, this, fderiv_clm_apply hd (differentiableAt_const _)]
-    simp
-  rw [h, h]
-  exact hf.isSymmSndFDerivAt (by simp) _ _
-
 /-- In the Lorenz gauge the field equations are wave equations: `∂_μ F^μν = η^νν □ A_ν`. -/
 theorem sum_partialDeriv_fieldStrengthUp_of_lorenz {A : Potential} {x : FourVector}
     (hA : ContDiffAt ℝ 2 A x) (hL : ∀ᶠ y in 𝓝 x, lorenzDivergence A y = 0) (ν : Fin 4) :

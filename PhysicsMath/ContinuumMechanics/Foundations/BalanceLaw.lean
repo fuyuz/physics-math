@@ -41,7 +41,7 @@ theorem event_le_event {t₀ t₁ : ℝ} {a b : Fin 3 → ℝ} (ht : t₀ ≤ t�
 theorem integral_balance (hρ : ContDiff ℝ 1 ρ) (hq : ContDiff ℝ 1 q) {t₀ t₁ : ℝ}
     {a b : Fin 3 → ℝ} (ht : t₀ ≤ t₁) (hab : a ≤ b) :
     (∫ x in Icc a b, ρ (event t₁ x)) - (∫ x in Icc a b, ρ (event t₀ x)) + outflow q t₀ t₁ a b
-      = ∫ y in Icc (event t₀ a) (event t₁ b), (partialDeriv 0 ρ y + divergence q y) := by
+      = ∫ y in Icc (event t₀ a) (event t₁ b), (partialDeriv 0 ρ y + spatialDiv q y) := by
   -- the density and the flux as one vector field on spacetime
   let f : Event → Fin 4 → ℝ := fun y => Fin.cons (ρ y) (q y)
   let φ : Fin 4 → ScalarField := Fin.cons ρ fun j y => q y j
@@ -51,7 +51,7 @@ theorem integral_balance (hρ : ContDiff ℝ 1 ρ) (hq : ContDiff ℝ 1 q) {t₀
   have hφ : ∀ k, ContDiff ℝ 1 (φ k) := fun k =>
     Fin.cases (motive := fun k => ContDiff ℝ 1 (φ k)) hρ (fun j => contDiff_pi.1 hq j) k
   have hf : ContDiff ℝ 1 f := hf_eq ▸ contDiff_pi.2 hφ
-  have hdiv : ∀ y, ∑ k, fderiv ℝ f y (Pi.single k 1) k = partialDeriv 0 ρ y + divergence q y := by
+  have hdiv : ∀ y, ∑ k, fderiv ℝ f y (Pi.single k 1) k = partialDeriv 0 ρ y + spatialDiv q y := by
     intro y
     have h : fderiv ℝ f y = ContinuousLinearMap.pi fun k => fderiv ℝ (φ k) y := by
       rw [hf_eq]
@@ -70,11 +70,11 @@ theorem integral_balance (hρ : ContDiff ℝ 1 ρ) (hq : ContDiff ℝ 1 q) {t₀
   rfl
 
 /-- **Integral and differential form** of a balance law: for continuously differentiable `ρ` and `q`
-and continuous `s`, the amount in every box is balanced if and only if `∂_t ρ + ∂_j q_j = s` at every
-event. -/
+and continuous `s`, the amount in every box is balanced if and only if `∂_t ρ + ∂_j q_j = s` at
+every event. -/
 theorem isBalanced_iff (hρ : ContDiff ℝ 1 ρ) (hq : ContDiff ℝ 1 q) (hs : Continuous s) :
-    IsBalanced ρ q s ↔ ∀ x, partialDeriv 0 ρ x + divergence q x = s x := by
-  have hcont : Continuous fun y => partialDeriv 0 ρ y + divergence q y :=
+    IsBalanced ρ q s ↔ ∀ x, partialDeriv 0 ρ x + spatialDiv q x = s x := by
+  have hcont : Continuous fun y => partialDeriv 0 ρ y + spatialDiv q y :=
     (continuous_partialDeriv hρ).add
       (continuous_finsetSum _ fun j _ => continuous_partialDeriv (contDiff_pi.1 hq j))
   constructor

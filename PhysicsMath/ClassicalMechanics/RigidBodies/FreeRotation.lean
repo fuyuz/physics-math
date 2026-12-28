@@ -30,7 +30,6 @@ principal moments of inertia `J 0`, `J 1`, `J 2`, the equations are
 
 open ContinuousLinearMap Real Set
 open scoped InnerProductSpace
-
 open PhysicsMath.Mathematics
 
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
@@ -48,11 +47,12 @@ def HasPrincipalMoments (I : Space →L[ℝ] Space) (J : Fin 3 → ℝ) : Prop :
 
 /-- **Without forces** the angular velocity in the body frame of a rigid body whose action is
 stationary solves Euler's equations without torque. -/
-theorem isFreeRotation_of_isStationaryRigidOn {ι : Type*} [Fintype ι] [DecidableEq ι] {B : Body ι}
+theorem isFreeRotation_of_isStationaryRigidOn {ι : Type*} [Fintype ι] {B : Body ι}
     {c : ℝ → Space} {R : ℝ → Space →L[ℝ] Space} {s : Set ℝ} (hB : B.IsCentered)
     (h : IsStationaryRigidOn B (particleLagrangian B (fun _ => 0) univ isOpen_univ
       contDiffOn_const) s c R) :
     IsFreeRotation B.inertia s (bodyAngularVelocity R) := by
+  classical
   obtain ⟨hs, -, hR, -, -, heq⟩ := (isStationaryRigidOn_iff_euler hB).1 h
   intro t ht
   refine ⟨_, (differentiableAt_bodyAngularVelocity hs hR ht).hasDerivAt, ?_⟩

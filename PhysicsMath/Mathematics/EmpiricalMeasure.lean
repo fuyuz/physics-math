@@ -78,7 +78,7 @@ theorem integral_empirical [MeasurableSingletonClass α] [CompleteSpace F] (z : 
 
 /-- Moving each point gives a coupling of the empirical measures. -/
 theorem transportDist_empirical_le [PseudoEMetricSpace α] [OpensMeasurableSpace α]
-    [SecondCountableTopology α] [MeasurableSingletonClass α] (z w : ι → α) :
+    [SecondCountableTopology α] (z w : ι → α) :
     transportDist (empirical z) (empirical w)
       ≤ (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ k, edist (z k) (w k) := by
   let _ : MeasurableSpace ι := ⊤
@@ -128,7 +128,7 @@ variable {E : Type*} [NormedAddCommGroup E] [SecondCountableTopology E]
 
 /-- A probability measure with finite first moment is close, in mean, to a function with finitely
 many values. -/
-theorem exists_simpleFunc_lintegral_edist_lt (μ : Measure E) [IsFiniteMeasure μ]
+theorem exists_simpleFunc_lintegral_edist_lt (μ : Measure E)
     (hμ : Integrable (fun x : E => ‖x‖) μ) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ q : SimpleFunc E E, ∫⁻ x, edist x (q x) ∂μ < ε := by
   have hid : Integrable (id : E → E) μ :=

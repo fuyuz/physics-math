@@ -12,9 +12,9 @@ This is the only physical assumption of this directory. `Action/StationaryAction
 is equivalent to Einstein's equation.
 
 ## Inputs that are not derived
-The form of the gravitational action (that it is the integral of `R + 2Λ`), the constants `κ` and `Λ`
-and the matter action `S_m` are inputs. Lovelock's theorem, which characterizes the action, is not
-covered. The equations of motion of the matter fields are not assumed.
+The form of the gravitational action (that it is the integral of `R + 2Λ`), the constants `κ` and
+`Λ` and the matter action `S_m` are inputs. Lovelock's theorem, which characterizes the action, is
+not covered. The equations of motion of the matter fields are not assumed.
 
 ## Physical assumptions
 - The principle of stationary action, `IsStationaryAction`.

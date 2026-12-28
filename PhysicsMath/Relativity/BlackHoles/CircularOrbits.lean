@@ -219,9 +219,9 @@ theorem exists_circular_timelike_iff (hrs : 0 ≤ rs) :
   exact ⟨x, univ, h, 0, mem_univ _, hu 0⟩
 
 /-- **Light can move on a circle exactly at `r = 3 r_s/2`**, the photon sphere. -/
-theorem exists_circular_null_iff (hrs : 0 ≤ rs) (hpos : 0 < rs) :
-    (∃ x s, IsCircularOrbit rs hrs R x s ∧ ∃ l ∈ s, deriv x l ≠ 0 ∧
-        deriv x l ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l) *ᵥ deriv x l) = 0)
+theorem exists_circular_null_iff (hpos : 0 < rs) :
+    (∃ x s, IsCircularOrbit rs hpos.le R x s ∧ ∃ l ∈ s, deriv x l ≠ 0 ∧
+        deriv x l ⬝ᵥ ((schwarzschildMetric rs hpos.le).toFun (x l) *ᵥ deriv x l) = 0)
       ↔ R = 3 * rs / 2 := by
   constructor
   · rintro ⟨x, s, h, l, hl, hu, hn⟩
@@ -235,8 +235,8 @@ theorem exists_circular_null_iff (hrs : 0 ≤ rs) (hpos : 0 < rs) :
     have hRpos : 0 < R := by linarith
     set Φ := Real.sqrt (rs / (2 * R ^ 3)) with hΦ
     have h : Φ ^ 2 = rs / (2 * R ^ 3) * 1 ^ 2 := by
-      rw [hΦ, Real.sq_sqrt (div_nonneg hrs (by positivity)), one_pow, mul_one]
-    have horb := isCircularOrbit_circle hrs hR0 h
+      rw [hΦ, Real.sq_sqrt (div_nonneg hpos.le (by positivity)), one_pow, mul_one]
+    have horb := isCircularOrbit_circle hpos.le hR0 h
     have h0 : deriv (circle R 1 Φ) 0 0 = 1 := by
       rw [(hasDerivAt_circle R 1 Φ 0).deriv]
       rfl
@@ -334,16 +334,16 @@ theorem secondDeriv_effectivePotential_isco (h : IsCircularOrbit rs hrs (3 * rs)
 end IsCircularOrbit
 
 /-- **Stable circular orbits of bodies exist exactly for `r > 3 r_s`.** -/
-theorem exists_stable_circular_iff (hrs : 0 ≤ rs) (hpos : 0 < rs) :
-    (∃ x s, IsCircularOrbit rs hrs R x s ∧ ∃ l ∈ s,
-        deriv x l ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l) *ᵥ deriv x l) = 1 ∧
+theorem exists_stable_circular_iff (hpos : 0 < rs) :
+    (∃ x s, IsCircularOrbit rs hpos.le R x s ∧ ∃ l ∈ s,
+        deriv x l ⬝ᵥ ((schwarzschildMetric rs hpos.le).toFun (x l) *ᵥ deriv x l) = 1 ∧
         0 < deriv (deriv (effectivePotential rs 1 (angularMomentum x l))) R)
       ↔ 3 * rs < R := by
   constructor
   · rintro ⟨x, s, h, l, hl, hu, hV⟩
     exact (h.secondDeriv_effectivePotential_pos_iff hpos hl hu).1 hV
   · intro hR
-    obtain ⟨x, -, h, hu⟩ := exists_circular_timelike hrs (R := R) (by linarith) (by linarith)
+    obtain ⟨x, -, h, hu⟩ := exists_circular_timelike hpos.le (R := R) (by linarith) (by linarith)
     exact ⟨x, univ, h, 0, mem_univ _, hu 0,
       (h.secondDeriv_effectivePotential_pos_iff hpos (mem_univ _) (hu 0)).2 hR⟩
 

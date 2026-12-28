@@ -7,9 +7,9 @@ public import PhysicsMath.ContinuumMechanics.Foundations.Postulates
 
 ## Physical assumptions
 - **Newtonian fluid** (`IsNewtonianStress`): the stress is `σ = -p 1 + C (∇v)`, where `C` is a
-  linear map that is isotropic (`IsIsotropicResponse`). Beyond the pressure, the stress is linear in the
-  velocity gradient, and the fluid has no preferred direction. This describes water and air well,
-  not polymer solutions or suspensions.
+  linear map that is isotropic (`IsIsotropicResponse`). Beyond the pressure, the stress is linear in
+  the velocity gradient, and the fluid has no preferred direction. This describes water and air
+  well, not polymer solutions or suspensions.
 
 The fluid also obeys the laws of continuum mechanics (the balance of mass and momentum, see
 `ContinuumMechanics/Foundations/Postulates.lean`), used here in their differential forms

@@ -27,10 +27,10 @@ The postulate does not single out an orientation: space inversions and time reve
 interval too.
 
 ## Reading results about clocks
-No theorem takes an assumption about clocks as a hypothesis. To read `properTime` as the time a clock
-shows, one uses that a clock at rest in an inertial frame measures the time coordinate of that frame
-and, for a worldline with turns (the twin paradox), the clock hypothesis: an ideal clock is not
-affected by acceleration, so the times of the uniform legs add.
+No theorem takes an assumption about clocks as a hypothesis. To read `properTime` as the time a
+clock shows, one uses that a clock at rest in an inertial frame measures the time coordinate of that
+frame and, for a worldline with turns (the twin paradox), the clock hypothesis: an ideal clock is
+not affected by acceleration, so the times of the uniform legs add.
 
 ## Physical assumptions
 - Invariance of the interval, stated as `IsInertialFrameChange`.

@@ -55,44 +55,27 @@ structure IsWeakInterfaceSolution (M₁ M₂ : Medium) (E₁ B₁ E₂ B₂ : Ve
   /-- `∇ × E + ∂_t B = 0`. -/
   faraday : IsWeakCurlEquation E₁ B₁ E₂ B₂ 0
 
-theorem partialDeriv_smul_apply {F : VectorField V} (hF : Differentiable ℝ F) (c : ℝ) (i : Fin 3)
-    (μ : Fin 4) (x : FourVector) :
-    partialDeriv μ (fun y => (c • F) y i) x = c • partialDeriv μ (fun y => F y i) x := by
-  have h : Differentiable ℝ fun y => F y i := differentiable_pi.1 hF i
-  have e : (fun y => (c • F) y i) = fun y => c • F y i := rfl
-  rw [e, partialDeriv, partialDeriv, fderiv_fun_const_smul (h x), _root_.smul_apply]
-
-theorem divergence_smul {F : VectorField V} (hF : Differentiable ℝ F) (c : ℝ) (x : FourVector) :
-    divergence (c • F) x = c • divergence F x := by
-  simp only [divergence, partialDeriv_smul_apply hF, Finset.smul_sum]
-
-theorem curl_smul {F : VectorField V} (hF : Differentiable ℝ F) (c : ℝ) (x : FourVector)
-    (i : Fin 3) : curl (c • F) x i = c • curl F x i := by
-  have h : ∀ (j : Fin 3) (μ : Fin 4), partialDeriv μ (fun y => (c • F) y j) x
-      = c • partialDeriv μ (fun y => F y j) x := fun j μ => partialDeriv_smul_apply hF c j μ x
-  fin_cases i <;> simp [curl, h, smul_sub, -Pi.smul_apply]
-
 theorem partialDeriv_neg_smul_apply {F : VectorField V} (hF : Differentiable ℝ F) (c : ℝ)
     (i : Fin 3) (x : FourVector) :
     partialDeriv 0 (fun y => (-(c • F)) y i) x = -(c • partialDeriv 0 (fun y => F y i) x) := by
-  have e : (fun y => (-(c • F)) y i) = fun y => -((c • F) y i) := rfl
-  rw [e, partialDeriv_neg, partialDeriv_smul_apply hF]
+  simp only [Pi.neg_apply, Pi.smul_apply]
+  rw [partialDeriv_neg, partialDeriv_const_smul c (differentiable_pi.1 hF i x)]
 
 /-- The Ampère–Maxwell law of `MaxwellAt` in the form `∇ × H + ∂_t (-D) = 0`. -/
 theorem ampere_iff {M : Medium} {E B : VectorField V} (hE : Differentiable ℝ E)
     (hB : Differentiable ℝ B) (x : FourVector) (i : Fin 3) :
-    curl (M.μ⁻¹ • B) x i + partialDeriv 0 (fun y => (-(M.ε • E)) y i) x = 0 ↔
-      M.μ⁻¹ • curl B x i = M.ε • partialDeriv 0 (fun y => E y i) x := by
-  rw [curl_smul hB, partialDeriv_neg_smul_apply hE, ← sub_eq_add_neg, sub_eq_zero]
+    spatialCurl (M.μ⁻¹ • B) x i + partialDeriv 0 (fun y => (-(M.ε • E)) y i) x = 0 ↔
+      M.μ⁻¹ • spatialCurl B x i = M.ε • partialDeriv 0 (fun y => E y i) x := by
+  rw [spatialCurl_const_smul (hB x), partialDeriv_neg_smul_apply hE, ← sub_eq_add_neg, sub_eq_zero]
 
 theorem faraday_iff {E B : VectorField V} (x : FourVector) (i : Fin 3) :
-    curl E x i + partialDeriv 0 (fun y => B y i) x = 0 ↔
-      curl E x i = -partialDeriv 0 (fun y => B y i) x :=
+    spatialCurl E x i + partialDeriv 0 (fun y => B y i) x = 0 ↔
+      spatialCurl E x i = -partialDeriv 0 (fun y => B y i) x :=
   add_eq_zero_iff_eq_neg
 
 theorem gauss_iff {M : Medium} {E : VectorField V} (hE : Differentiable ℝ E) (x : FourVector) :
-    divergence (M.ε • E) x = 0 ↔ M.ε • divergence E x = 0 := by
-  rw [divergence_smul hE]
+    spatialDiv (M.ε • E) x = 0 ↔ M.ε • spatialDiv E x = 0 := by
+  rw [spatialDiv_const_smul (hE x)]
 
 variable [CompleteSpace V]
 
@@ -100,8 +83,8 @@ variable [CompleteSpace V]
 theorem isWeakCurlEquation_faraday_iff (hE₁ : ContDiff ℝ 1 E₁) (hB₁ : ContDiff ℝ 1 B₁)
     (hE₂ : ContDiff ℝ 1 E₂) (hB₂ : ContDiff ℝ 1 B₂) :
     IsWeakCurlEquation E₁ B₁ E₂ B₂ 0 ↔
-      (∀ x : FourVector, x 3 ≤ 0 → ∀ i, curl E₁ x i = -partialDeriv 0 (fun y => B₁ y i) x)
-      ∧ (∀ x : FourVector, 0 ≤ x 3 → ∀ i, curl E₂ x i = -partialDeriv 0 (fun y => B₂ y i) x)
+      (∀ x : FourVector, x 3 ≤ 0 → ∀ i, spatialCurl E₁ x i = -partialDeriv 0 (fun y => B₁ y i) x)
+      ∧ (∀ x : FourVector, 0 ≤ x 3 → ∀ i, spatialCurl E₂ x i = -partialDeriv 0 (fun y => B₂ y i) x)
       ∧ ∀ x : FourVector, x 3 = 0 → E₁ x 0 = E₂ x 0 ∧ E₁ x 1 = E₂ x 1 := by
   rw [isWeakCurlEquation_iff (κ := 0) hE₁ hB₁ hE₂ hB₂ continuous_const]
   simp only [faraday_iff]
@@ -114,9 +97,9 @@ theorem isWeakCurlEquation_ampere_iff (hE₁ : ContDiff ℝ 1 E₁) (hB₁ : Con
     (hE₂ : ContDiff ℝ 1 E₂) (hB₂ : ContDiff ℝ 1 B₂) :
     IsWeakCurlEquation (M₁.μ⁻¹ • B₁) (-(M₁.ε • E₁)) (M₂.μ⁻¹ • B₂) (-(M₂.ε • E₂)) 0 ↔
       (∀ x : FourVector, x 3 ≤ 0 → ∀ i,
-        M₁.μ⁻¹ • curl B₁ x i = M₁.ε • partialDeriv 0 (fun y => E₁ y i) x)
+        M₁.μ⁻¹ • spatialCurl B₁ x i = M₁.ε • partialDeriv 0 (fun y => E₁ y i) x)
       ∧ (∀ x : FourVector, 0 ≤ x 3 → ∀ i,
-        M₂.μ⁻¹ • curl B₂ x i = M₂.ε • partialDeriv 0 (fun y => E₂ y i) x)
+        M₂.μ⁻¹ • spatialCurl B₂ x i = M₂.ε • partialDeriv 0 (fun y => E₂ y i) x)
       ∧ ∀ x : FourVector, x 3 = 0 →
         M₁.μ⁻¹ • B₁ x 0 = M₂.μ⁻¹ • B₂ x 0 ∧ M₁.μ⁻¹ • B₁ x 1 = M₂.μ⁻¹ • B₂ x 1 := by
   rw [isWeakCurlEquation_iff (F₁ := M₁.μ⁻¹ • B₁) (G₁ := -(M₁.ε • E₁)) (F₂ := M₂.μ⁻¹ • B₂)
@@ -136,8 +119,8 @@ theorem solvesInterface_iff_weak (hE₁ : ContDiff ℝ 1 E₁) (hB₁ : ContDiff
     SolvesInterface M₁ M₂ E₁ B₁ E₂ B₂ ↔
       IsWeakCurlEquation E₁ B₁ E₂ B₂ 0
       ∧ IsWeakCurlEquation (M₁.μ⁻¹ • B₁) (-(M₁.ε • E₁)) (M₂.μ⁻¹ • B₂) (-(M₂.ε • E₂)) 0
-      ∧ (∀ x : FourVector, x 3 ≤ 0 → M₁.ε • divergence E₁ x = 0 ∧ divergence B₁ x = 0)
-      ∧ ∀ x : FourVector, 0 ≤ x 3 → M₂.ε • divergence E₂ x = 0 ∧ divergence B₂ x = 0 := by
+      ∧ (∀ x : FourVector, x 3 ≤ 0 → M₁.ε • spatialDiv E₁ x = 0 ∧ spatialDiv B₁ x = 0)
+      ∧ ∀ x : FourVector, 0 ≤ x 3 → M₂.ε • spatialDiv E₂ x = 0 ∧ spatialDiv B₂ x = 0 := by
   rw [isWeakCurlEquation_faraday_iff hE₁ hB₁ hE₂ hB₂,
     isWeakCurlEquation_ampere_iff hE₁ hB₁ hE₂ hB₂]
   constructor
@@ -224,8 +207,11 @@ theorem SolvesInterface.normal_jump_add_time (h : SolvesInterface M₁ M₂ E₁
   constructor
   · refine eq_add_time_of_partialDeriv_zero (F := fun y => (M₁.ε • E₁) y 2 - (M₂.ε • E₂) y 2)
       (hD₁.sub hD₂) (fun y hy => ?_) hx s
-    rw [partialDeriv_sub (hD₁ y) (hD₂ y), partialDeriv_smul_apply hE₁,
-      partialDeriv_smul_apply hE₂, h.partialDeriv_normal_D hy, sub_self]
+    rw [partialDeriv_sub (hD₁ y) (hD₂ y)]
+    simp only [Pi.smul_apply]
+    rw [partialDeriv_const_smul _ (differentiable_pi.1 hE₁ 2 y),
+      partialDeriv_const_smul _ (differentiable_pi.1 hE₂ 2 y), h.partialDeriv_normal_D hy,
+      sub_self]
   · refine eq_add_time_of_partialDeriv_zero (F := fun y => B₁ y 2 - B₂ y 2) (hB₁.sub hB₂)
       (fun y hy => ?_) hx s
     rw [partialDeriv_sub (hB₁ y) (hB₂ y), h.partialDeriv_normal_B hy, sub_self]
@@ -305,10 +291,10 @@ theorem exists_solvesInterface_not_weak (M₁ M₂ : Medium) :
         MaxwellAt M (fun _ => c) (0 : VectorField ℝ) x := by
       intro M c x
       refine ⟨?_, fun i => ?_, ?_, fun i => ?_⟩
-      · simp [divergence]
-      · fin_cases i <;> simp [curl]
-      · simp [divergence]
-      · fin_cases i <;> simp [curl]
+      · simp [spatialDiv]
+      · fin_cases i <;> simp [spatialCurl]
+      · simp [spatialDiv]
+      · fin_cases i <;> simp [spatialCurl]
     exact ⟨contDiff_const, contDiff_const, contDiff_const, contDiff_const,
       fun x _ => hM M₁ 0 x, fun x _ => hM M₂ e x, fun x _ => by simp [he],
       fun x _ => by simp⟩

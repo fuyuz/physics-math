@@ -12,7 +12,8 @@ Velocities along the first axis.
 
 ## Main results
 - `abs_addVelocity_lt`: the sum of two speeds below `c` is below `c`
-- `velocity_of_moving_body`: a body with velocity `u` in `S'` has velocity `addVelocity c u v` in `S`
+- `velocity_of_moving_body`: a body with velocity `u` in `S'` has velocity `addVelocity c u v` in
+  `S`
 - `boostFrame_boostFrame`: two successive boosts are the boost with the added velocity
 
 ## References

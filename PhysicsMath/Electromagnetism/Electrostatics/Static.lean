@@ -145,26 +145,31 @@ theorem electricField_static (hφ : Differentiable ℝ φ) (ha : Differentiable 
       partialDeriv_zero_comp_spatial (f := fun z => a z i) (differentiable_pi.1 ha i _), neg_zero]
   simp only [electricField, fieldStrength, h1, h2, negGrad, zero_sub]
 
+/-- For a field that does not depend on the time, `spatialDiv` of `Mathematics/` is the
+divergence on space. -/
+theorem spatialDiv_comp_spatial {V : Space → Space} {x : FourVector}
+    (hV : DifferentiableAt ℝ V (spatial x)) :
+    spatialDiv (fun y => V (spatial y)) x = divergence V (spatial x) :=
+  Finset.sum_congr rfl fun i _ =>
+    partialDeriv_succ_comp_spatial (f := fun z => V z i) (differentiableAt_pi.1 hV i) i
+
+/-- For a field that does not depend on the time, `spatialCurl` of `Mathematics/` is the curl on
+space. -/
+theorem spatialCurl_comp_spatial {V : Space → Space} {x : FourVector}
+    (hV : DifferentiableAt ℝ V (spatial x)) :
+    spatialCurl (fun y => V (spatial y)) x = curl V (spatial x) := by
+  have h : ∀ m k : Fin 3, partialDeriv m.succ (fun y => V (spatial y) k) x
+      = partialDeriv m (fun z => V z k) (spatial x) := fun m k =>
+    partialDeriv_succ_comp_spatial (f := fun z => V z k) (differentiableAt_pi.1 hV k) m
+  simp only [spatialCurl, curl, ← h, Fin.succ_zero_eq_one, Fin.succ_one_eq_two, Fin.reduceSucc]
+
 /-- `B = ∇ × a`. -/
 theorem magneticField_static (ha : Differentiable ℝ a) (x : FourVector) :
     magneticField (staticPotential φ a) x = curl a (spatial x) := by
-  have h : ∀ i k : Fin 3, partialDeriv i.succ (fun y => staticPotential φ a y k.succ) x
-      = -partialDeriv i (fun z => a z k) (spatial x) := by
-    intro i k
-    simp only [staticPotential, Fin.cons_succ]
-    rw [partialDeriv_neg,
-      partialDeriv_succ_comp_spatial (f := fun z => a z k) (differentiable_pi.1 ha k _)]
-  have h' : ∀ i k : Fin 3, fieldStrength (staticPotential φ a) x i.succ k.succ
-      = partialDeriv k (fun z => a z i) (spatial x)
-        - partialDeriv i (fun z => a z k) (spatial x) := by
-    intro i k
-    rw [fieldStrength, h, h]
-    ring
-  funext i
-  fin_cases i
-  · exact h' 2 1
-  · exact h' 0 2
-  · exact h' 1 0
+  have h : vectorPotential (staticPotential φ a) = fun y => a (spatial y) := by
+    funext y i
+    simp [vectorPotential, staticPotential]
+  rw [magneticField_eq_curl, h, spatialCurl_comp_spatial (ha _)]
 
 /-- `∇ × (∇ × a) = ∇(∇ · a) - Δa`. -/
 theorem curl_curl (ha : ContDiff ℝ 2 a) (y : Space) (i : Fin 3) :

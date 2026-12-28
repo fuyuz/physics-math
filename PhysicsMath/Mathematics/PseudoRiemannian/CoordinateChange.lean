@@ -147,7 +147,7 @@ theorem christoffel_pullback (hy : y ∈ φ.domain) (c : Fin n) :
   have Nsymm : ∀ c d b, N c d b = N b d c := fun c d b => by
     have h1 : matrixDeriv c (jacobian φ.toFun) y d b
         = matrixDeriv b (jacobian φ.toFun) y d c :=
-      partialDeriv_comm_of_contDiffAt (φ.smooth y hy d) c b
+      partialDeriv_comm_of_contDiffAt (contDiffAt_infty.1 (φ.smooth y hy d) 2) c b
     have h2 : ∀ c b, ((∑ e, J e c • g.christoffel (φ.toFun y) e) * J) d b
         = ∑ e, ∑ f, J e c * (g.christoffel (φ.toFun y) e d f * J f b) := fun c b => by
       simp only [Matrix.mul_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,

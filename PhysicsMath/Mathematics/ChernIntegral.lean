@@ -126,8 +126,9 @@ theorem trace_mul_commutator_of_frame {r : Type*} [Fintype r] [DecidableEq r]
   ring
 
 /-- A matrix is zero if it is idempotent and its trace vanishes. -/
-theorem eq_zero_of_idempotent_of_trace_eq_zero [DecidableEq n] {Q : Matrix n n ℂ}
+theorem eq_zero_of_idempotent_of_trace_eq_zero {Q : Matrix n n ℂ}
     (h : Q * Q = Q) (ht : Q.trace = 0) : Q = 0 := by
+  classical
   have hi : IsIdempotentElem (Q.mulVecLin : Module.End ℂ (n → ℂ)) := by
     refine (Module.End.mul_eq_comp _ _).trans ?_
     rw [← Matrix.mulVecLin_mul, h]
@@ -138,9 +139,10 @@ theorem eq_zero_of_idempotent_of_trace_eq_zero [DecidableEq n] {Q : Matrix n n �
 
 /-- An idempotent matrix factors as `V W` with `W V = 1`, and its trace is the number of columns
 of `V`. -/
-theorem exists_factorization_of_idempotent [DecidableEq n] {Q : Matrix n n ℂ} (h : Q * Q = Q) :
+theorem exists_factorization_of_idempotent {Q : Matrix n n ℂ} (h : Q * Q = Q) :
     ∃ (r : ℕ) (V : Matrix n (Fin r) ℂ) (W : Matrix (Fin r) n ℂ),
       V * W = Q ∧ W * V = 1 ∧ Q.trace = r := by
+  classical
   set f := Q.mulVecLin with hf
   have hff : f ∘ₗ f = f := by rw [hf, ← Matrix.mulVecLin_mul, h]
   set b := Module.finBasis ℂ (LinearMap.range f)
@@ -219,8 +221,9 @@ theorem integral_curvature_period (hP : IsPeriodicIdempotent P) (a b : ℝ) :
   simpa using h3.intervalIntegral_add_eq a 0
 
 /-- The rank of `P(k)` does not depend on `k`. -/
-theorem trace_eq [DecidableEq n] (hP : IsPeriodicIdempotent P) (k k' : ℝ × ℝ) :
+theorem trace_eq (hP : IsPeriodicIdempotent P) (k k' : ℝ × ℝ) :
     (P k).trace = (P k').trace := by
+  classical
   have h : ∀ k, ∃ r : ℕ, (P k).trace = r := fun k => by
     obtain ⟨r, _, _, _, _, h⟩ := exists_factorization_of_idempotent (hP.idem k)
     exact ⟨r, h⟩
@@ -235,9 +238,10 @@ theorem trace_eq [DecidableEq n] (hP : IsPeriodicIdempotent P) (k k' : ℝ × �
 
 /-- **Local frames**: if `P` has rank `r`, then around every point there is a smooth frame. It is
 `V = P V₀`, where the columns of `V₀` are a basis of the range of `P(k₀)`. -/
-theorem exists_frame [DecidableEq n] (hP : IsPeriodicIdempotent P) {r : ℕ}
+theorem exists_frame (hP : IsPeriodicIdempotent P) {r : ℕ}
     (hr : (P 0).trace = r) (k₀ : ℝ × ℝ) :
     ∃ U : Set (ℝ × ℝ), k₀ ∈ U ∧ Nonempty (ProjectionFrame P U r) := by
+  classical
   obtain ⟨r', V₀, W₀, hVW, hWV, htr⟩ := exists_factorization_of_idempotent (hP.idem k₀)
   obtain rfl : r' = r := by
     rw [hP.trace_eq k₀ 0, hr] at htr
@@ -531,9 +535,10 @@ noncomputable def edgeValue (F : ProjectionFrame P U r) (p e : ℝ × ℝ) (L : 
   Complex.exp (-∫ t in (0 : ℝ)..L, F.connection e (p + t • e))
     * F.cornerDet (p + L • e) / F.cornerDet p
 
-theorem cornerDet_ne_zero [DecidableEq n] (F : ProjectionFrame P U r) {k : ℝ × ℝ} (hk : k ∈ U)
+theorem cornerDet_ne_zero (F : ProjectionFrame P U r) {k : ℝ × ℝ} (hk : k ∈ U)
     (hr : ∃ Ψ : Matrix (Fin r) n ℂ, ∃ Φ : Matrix n (Fin r) ℂ, Φ * Ψ = P k ∧ Ψ * Φ = 1) :
     F.cornerDet k ≠ 0 := by
+  classical
   have hc : coframe r (P k) = hr.choose := dite_eq_left hr
   obtain ⟨Φ, h1, _⟩ := hr.choose_spec
   have hPV : P k * F.V k = F.V k := by
@@ -613,12 +618,13 @@ theorem edgeValue_shift (F : ProjectionFrame P U r) (τ : ℝ × ℝ) (hτ : ∀
 
 /-- The boundary integral of the connection over the square of side `L` with the corner `p`,
 expressed by the edge quantities. -/
-theorem exp_boundary_eq [DecidableEq n] (F : ProjectionFrame P U r) {a b L : ℝ}
+theorem exp_boundary_eq (F : ProjectionFrame P U r) {a b L : ℝ}
     (hL : 0 ≤ L) (hsub : Icc a (a + L) ×ˢ Icc b (b + L) ⊆ U)
     (hr : ∀ k, ∃ Ψ : Matrix (Fin r) n ℂ, ∃ Φ : Matrix n (Fin r) ℂ, Φ * Ψ = P k ∧ Ψ * Φ = 1) :
     Complex.exp (-∫ x in a..a + L, ∫ y in b..b + L, projectionCurvature P (x, y))
       = F.edgeValue (a, b) (1, 0) L * F.edgeValue (a + L, b) (0, 1) L
         / (F.edgeValue (a, b + L) (1, 0) L * F.edgeValue (a, b) (0, 1) L) := by
+  classical
   have ha : a ≤ a + L := le_add_of_nonneg_right hL
   have hb : b ≤ b + L := le_add_of_nonneg_right hL
   have hmem : ∀ x ∈ Icc a (a + L), ∀ y ∈ Icc b (b + L), F.cornerDet (x, y) ≠ 0 :=

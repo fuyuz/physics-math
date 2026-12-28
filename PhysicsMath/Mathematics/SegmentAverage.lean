@@ -29,16 +29,6 @@ variable {d : ℕ}
 noncomputable def segmentAverage (w : (Fin d → ℝ) → ℝ) (y z x : Fin d → ℝ) : ℝ :=
   ∫ s in (0 : ℝ)..1, w (x - z - s • (y - z))
 
-/-- A linear functional applied to `u` is the sum of `u_j` times the partial derivatives. -/
-theorem fderiv_apply_eq_sum (g : (Fin d → ℝ) → ℝ) (x u : Fin d → ℝ) :
-    fderiv ℝ g x u = ∑ j, u j * partialDeriv j g x := by
-  have hu : u = ∑ j, u j • (Pi.single j 1 : Fin d → ℝ) := by
-    conv_lhs => rw [← Finset.univ_sum_single u]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [← Pi.single_smul, smul_eq_mul, mul_one]
-  conv_lhs => rw [hu]
-  simp [partialDeriv, map_sum]
-
 /-- The segment average depends on parameters as smoothly as the end points do. -/
 theorem contDiff_segmentAverage {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H] {n : ℕ∞}
     {w : (Fin d → ℝ) → ℝ} (hw : ContDiff ℝ n w) {y z x : H → Fin d → ℝ} (hy : ContDiff ℝ n y)
@@ -94,6 +84,7 @@ theorem sum_mul_partialDeriv_segmentAverage {w : (Fin d → ℝ) → ℝ} (hw : 
   have hd : DifferentiableAt ℝ (segmentAverage w y z) x :=
     (contDiff_segmentAverage (n := 1) (x := fun p => p) hw contDiff_const contDiff_const
       contDiff_id).differentiable one_ne_zero x
+  simp only [← smul_eq_mul]
   rw [← fderiv_apply_eq_sum, ← hd.lineDeriv_eq_fderiv]
   exact (hasLineDerivAt_segmentAverage hw.continuous y z x).lineDeriv
 

@@ -1,5 +1,7 @@
 module
 
+public import PhysicsMath.Mathematics.VariationalLemma
+public import PhysicsMath.Mathematics.CurveDerivatives
 public import PhysicsMath.ClassicalMechanics.Lagrangian.StationaryAction
 public import PhysicsMath.ClassicalMechanics.RigidBodies.Kinematics
 public import PhysicsMath.ClassicalMechanics.RigidBodies.Postulates
@@ -31,49 +33,11 @@ and `F i = -∇_i U` the force on the particle `i`.
 
 open ContinuousLinearMap MeasureTheory Set
 open scoped ContDiff InnerProductSpace Topology
+open PhysicsMath.Mathematics
 
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 
 open Kepler Lagrangian
-
-/-- A function `p` that is `C¹` on the open set `s` has the derivative `g` there if
-`∫ (φ g + φ' p) = 0` for all smooth `φ` vanishing at the end points. -/
-theorem hasDerivAt_of_integral_eq_zero {p g : ℝ → ℝ} {s : Set ℝ} (hs : IsOpen s)
-    (hp : ContDiffOn ℝ 1 p s) (hg : ContinuousOn g s)
-    (h : ∀ a b : ℝ, a < b → Icc a b ⊆ s → ∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → φ a = 0 → φ b = 0 →
-      ∫ t in a..b, (φ t * g t + deriv φ t * p t) = 0) :
-    ∀ t ∈ s, HasDerivAt p (g t) t := by
-  have hpd : ∀ r ∈ s, HasDerivAt p (deriv p r) r := fun r hr =>
-    ((hp.contDiffAt (hs.mem_nhds hr)).differentiableAt one_ne_zero).hasDerivAt
-  have hp' : ContinuousOn (deriv p) s := hp.continuousOn_deriv_of_isOpen hs le_rfl
-  have key : EqOn (fun r => g r - deriv p r) 0 s := by
-    refine eqOn_zero_of_integral_variation_mul_eq_zero hs (hg.sub hp')
-      fun a b hab hsub φ hφ ha hb => ?_
-    have hu : uIcc a b ⊆ s := by rwa [uIcc_of_le hab.le]
-    have hφ1 : ContDiff ℝ 1 φ := hφ.of_le (by exact_mod_cast le_top)
-    have hφc : Continuous φ := hφ1.continuous
-    have hφ' : Continuous (deriv φ) := hφ1.continuous_deriv le_rfl
-    have hφd : ∀ r, HasDerivAt φ (deriv φ r) r := fun r =>
-      ((hφ1.differentiable one_ne_zero) r).hasDerivAt
-    have h2 : ∫ r in a..b, deriv φ r * p r = -∫ r in a..b, φ r * deriv p r := by
-      have := intervalIntegral.integral_mul_deriv_eq_deriv_mul (a := a) (b := b)
-        (fun r hr => hpd r (hu hr)) (fun r _ => hφd r) (hp'.mono hu).intervalIntegrable
-        (hφ'.intervalIntegrable _ _)
-      simpa only [ha, hb, mul_zero, zero_mul, sub_zero, zero_sub, mul_comm] using this
-    have hA : IntervalIntegrable (fun r => φ r * g r) volume a b :=
-      (hφc.continuousOn.mul (hg.mono hu)).intervalIntegrable
-    have hB : IntervalIntegrable (fun r => deriv φ r * p r) volume a b :=
-      (hφ'.continuousOn.mul (hp.continuousOn.mono hu)).intervalIntegrable
-    have hC : IntervalIntegrable (fun r => φ r * deriv p r) volume a b :=
-      (hφc.continuousOn.mul (hp'.mono hu)).intervalIntegrable
-    have h1 := h a b hab hsub φ hφ ha hb
-    rw [intervalIntegral.integral_add hA hB, h2, ← sub_eq_add_neg] at h1
-    simp only [mul_sub]
-    rw [intervalIntegral.integral_sub hA hC]
-    exact h1
-  intro t ht
-  rw [show g t = deriv p t from sub_eq_zero.1 (key ht)]
-  exact hpd t ht
 
 variable {ι : Type*} [Fintype ι] {B : Body ι} {c : ℝ → Space} {R : ℝ → Space →L[ℝ] Space}
   {s : Set ℝ} {t : ℝ}
@@ -95,17 +59,6 @@ theorem spin_eq (hs : IsOpen s) (hR : ∀ r ∈ s, IsRotation (R r)) (ht : t ∈
   simp only [deriv_rotation_apply_body hs hR ht hd]
 
 /-! ### Derivatives of a rigid motion -/
-
-theorem differentiableAt_of_contDiffOn {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {f : ℝ → F} (hs : IsOpen s) (hf : ContDiffOn ℝ 2 f s) (ht : t ∈ s) :
-    DifferentiableAt ℝ f t :=
-  (hf.contDiffAt (hs.mem_nhds ht)).differentiableAt two_ne_zero
-
-theorem differentiableAt_deriv_of_contDiffOn {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {f : ℝ → F} (hs : IsOpen s) (hf : ContDiffOn ℝ 2 f s) (ht : t ∈ s) :
-    DifferentiableAt ℝ (deriv f) t := by
-  have h : ContDiffOn ℝ 1 (deriv f) s := hf.deriv_of_isOpen hs (by norm_num)
-  exact (h.contDiffAt (hs.mem_nhds ht)).differentiableAt one_ne_zero
 
 variable (hs : IsOpen s) (hc : ContDiffOn ℝ 2 c s) (hR : ContDiffOn ℝ 2 R s)
 include hs hR
