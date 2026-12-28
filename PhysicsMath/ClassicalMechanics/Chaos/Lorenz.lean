@@ -37,6 +37,7 @@ derived here and is not a good approximation of a fluid far above the onset of c
 - `exists_forall_eventually_norm_le`: there is a ball that every solution enters and does not
   leave
 - `trace_lorenzDeriv`: the divergence
+- `volume_lorenzSolutions`: volumes shrink like `e^{-(σ+1+b)t}`
 - `volume_eq_zero_of_isBounded_invariant`
 
 ## Not covered
@@ -328,26 +329,21 @@ theorem trace_lorenzDeriv (σ r b : ℝ) (w : Fin 3 → ℝ) :
     Matrix.trace_mulVecLin_eq, lorenzJacobian, Matrix.trace_fin_three_of]
   ring
 
-/-- **A bounded invariant set has volume zero.** Invariant means that every point of the set is,
-for every `t ≥ 0`, the state at time `t` of a solution that starts in the set. -/
-theorem volume_eq_zero_of_isBounded_invariant (hσ : 0 < σ) (hr : 0 < r) (hb : 0 < b)
-    {S : Set (Fin 3 → ℝ)} (hS : Bornology.IsBounded S)
-    (hinv : ∀ t, 0 ≤ t → ∀ w ∈ S, ∃ x, IsLorenzSolution σ r b x ∧ x 0 ∈ S ∧ x t = w) :
-    volume S = 0 := by
-  obtain ⟨R, hR⟩ := hS.exists_norm_le
+/-- **Volumes shrink like `e^{-(σ+1+b)t}`**: the states at time `t` of the solutions that start in
+a bounded set `A` fill exactly this fraction of its volume. -/
+theorem volume_lorenzSolutions (hσ : 0 < σ) (hr : 0 < r) (hb : 0 < b) {A : Set (Fin 3 → ℝ)}
+    (hA : Bornology.IsBounded A) (hAm : MeasurableSet A) {t : ℝ} (ht : 0 ≤ t) :
+    volume {w | ∃ x, IsLorenzSolution σ r b x ∧ x 0 ∈ A ∧ x t = w}
+      = ENNReal.ofReal (exp (-(σ + 1 + b) * t)) * volume A := by
+  obtain ⟨R, hR⟩ := hA.exists_norm_le
   -- a level of `V` above the whole set
   obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : Fin 3 → ℝ) R).bddAbove_image
     (continuous_lorenzEnergy σ r).continuousOn
   set C := max (lorenzLevel σ r b) M with hC
   obtain ⟨G, Z, K, hGc, hK, hZ, heq, hsol⟩ := exists_cutoff_flow hσ hr hb (le_max_left _ M)
-  set A : Set (Fin 3 → ℝ) := closedBall 0 R ∩ {w | lorenzEnergy σ r w ≤ C} with hA
-  have hSA : S ⊆ A := fun w hw =>
+  have hAC : ∀ w ∈ A, lorenzEnergy σ r w ≤ C := fun w hw =>
     have h : w ∈ closedBall (0 : Fin 3 → ℝ) R := mem_closedBall_zero_iff.2 (hR w hw)
-    ⟨h, (hM (mem_image_of_mem _ h)).trans (le_max_right _ _)⟩
-  have hAm : MeasurableSet A := measurableSet_closedBall.inter
-    (measurableSet_le (continuous_lorenzEnergy σ r).measurable measurable_const)
-  have hAfin : volume A ≠ ⊤ :=
-    ne_top_of_le_ne_top measure_closedBall_lt_top.ne (measure_mono inter_subset_left)
+    (hM (mem_image_of_mem _ h)).trans (le_max_right _ _)
   -- the derivative of the flow and its determinant
   have hdiff : ∀ t, Differentiable ℝ (Z t) := fun t =>
     hZ.differentiable (fun _ => hK) (b' := fun _ => fderiv ℝ G)
@@ -358,7 +354,7 @@ theorem volume_eq_zero_of_isBounded_invariant (hσ : 0 < σ) (hr : 0 < r) (hb : 
     set d : ℝ → ℝ := fun s => (fderiv ℝ (Z s) w).det * exp ((σ + 1 + b) * s) with hd
     have hder : ∀ s, 0 ≤ s → HasDerivAt d 0 s := by
       intro s hs
-      have hV := (hsol w hw.2).2 s hs
+      have hV := (hsol w (hAC w hw)).2 s hs
       have hW := hZ.hasDerivAt_fderiv (fun _ => hK) (hGc.continuous.comp continuous_snd)
         (b' := fun _ => fderiv ℝ G)
         (fun _ w => (hGc.differentiable one_ne_zero w).hasFDerivAt)
@@ -382,16 +378,14 @@ theorem volume_eq_zero_of_isBounded_invariant (hσ : 0 < σ) (hr : 0 < r) (hb : 
     rw [h1] at hconst
     rw [neg_mul, exp_neg]
     exact eq_inv_of_mul_eq_one_left hconst
-  have hle : ∀ t, 0 ≤ t → volume S ≤ ENNReal.ofReal (exp (-(σ + 1 + b) * t)) * volume A := by
-    intro t ht
-    have hsub : S ⊆ Z t '' A := by
-      intro w hw
-      obtain ⟨x, hx, hx0, hxt⟩ := hinv t ht w hw
-      refine ⟨x 0, hSA hx0, ?_⟩
-      have hV0 := (hSA hx0).2
+  -- the states at time `t` are the image of `A` under the flow
+  have himage : {w | ∃ x, IsLorenzSolution σ r b x ∧ x 0 ∈ A ∧ x t = w} = Z t '' A := by
+    have huniq : ∀ x, IsLorenzSolution σ r b x → x 0 ∈ A → x t = Z t (x 0) := by
+      intro x hx hx0
+      have hV0 := hAC _ hx0
       have h1 := (hsol (x 0) hV0).1
       -- uniqueness for the cut off field
-      have huniq : EqOn x (fun s => Z s (x 0)) (Icc 0 t) := by
+      have h : EqOn x (fun s => Z s (x 0)) (Icc 0 t) := by
         have hG : ∀ y : ℝ → Fin 3 → ℝ, IsLorenzSolution σ r b y →
             lorenzEnergy σ r (y 0) ≤ C → ∀ s ∈ Ico (0 : ℝ) t,
               HasDerivWithinAt y (G (y s)) (Ici s) s := by
@@ -404,14 +398,43 @@ theorem volume_eq_zero_of_isBounded_invariant (hσ : 0 < σ) (hr : 0 < r) (hb : 
           (hG x hx hV0)
           (fun s hs => (h1 s hs.1).continuousWithinAt.mono Icc_subset_Ici_self)
           (hG _ h1 (by rwa [hZ.zero])) (by rw [hZ.zero])
-      exact (huniq ⟨ht, le_rfl⟩).symm.trans hxt
-    refine (measure_mono hsub).trans ((addHaar_image_le_lintegral_abs_det_fderiv volume hAm
-      (f' := fun w => fderiv ℝ (Z t) w)
-      fun w _ => (hdiff t w).hasFDerivAt.hasFDerivWithinAt).trans_eq ?_)
-    rw [setLIntegral_congr_fun
+      exact h ⟨ht, le_rfl⟩
+    ext w
+    constructor
+    · rintro ⟨x, hx, hx0, rfl⟩
+      exact ⟨x 0, hx0, (huniq x hx hx0).symm⟩
+    · rintro ⟨v, hv, rfl⟩
+      have h1 := (hsol v (hAC v hv)).1
+      refine ⟨fun s => Z s v, h1, ?_, rfl⟩
+      simpa only [hZ.zero] using hv
+  have hinj : InjOn (Z t) A := by
+    obtain ⟨Y, _, hleft, _⟩ := hZ.exists_inverse (hGc.continuous.comp continuous_snd)
+      (fun _ => hK) t
+    exact hleft.injective.injOn
+  rw [himage, ← lintegral_abs_det_fderiv_eq_addHaar_image volume hAm
+    (f' := fun w => fderiv ℝ (Z t) w)
+    (fun w _ => (hdiff t w).hasFDerivAt.hasFDerivWithinAt) hinj,
+    setLIntegral_congr_fun
       (g := fun _ => ENNReal.ofReal (exp (-(σ + 1 + b) * t))) hAm, setLIntegral_const]
-    intro w hw
-    simp only [hdet t ht w hw, abs_of_pos (exp_pos _)]
+  intro w hw
+  simp only [hdet t ht w hw, abs_of_pos (exp_pos _)]
+
+/-- **A bounded invariant set has volume zero.** Invariant means that every point of the set is,
+for every `t ≥ 0`, the state at time `t` of a solution that starts in the set. -/
+theorem volume_eq_zero_of_isBounded_invariant (hσ : 0 < σ) (hr : 0 < r) (hb : 0 < b)
+    {S : Set (Fin 3 → ℝ)} (hS : Bornology.IsBounded S)
+    (hinv : ∀ t, 0 ≤ t → ∀ w ∈ S, ∃ x, IsLorenzSolution σ r b x ∧ x 0 ∈ S ∧ x t = w) :
+    volume S = 0 := by
+  obtain ⟨R, hR⟩ := hS.exists_norm_le
+  set A : Set (Fin 3 → ℝ) := closedBall 0 R with hA
+  have hSA : S ⊆ A := fun w hw => mem_closedBall_zero_iff.2 (hR w hw)
+  have hAfin : volume A ≠ ⊤ := measure_closedBall_lt_top.ne
+  have hle : ∀ t, 0 ≤ t → volume S ≤ ENNReal.ofReal (exp (-(σ + 1 + b) * t)) * volume A := by
+    intro t ht
+    rw [← volume_lorenzSolutions hσ hr hb isBounded_closedBall measurableSet_closedBall ht]
+    refine measure_mono fun w hw => ?_
+    obtain ⟨x, hx, hx0, hxt⟩ := hinv t ht w hw
+    exact ⟨x, hx, hSA hx0, hxt⟩
   have hlim : Tendsto (fun t => ENNReal.ofReal (exp (-(σ + 1 + b) * t)) * volume A) atTop
       (𝓝 0) := by
     have h1 : Tendsto (fun t => exp (-(σ + 1 + b) * t)) atTop (𝓝 0) :=
