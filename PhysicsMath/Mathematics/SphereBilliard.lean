@@ -299,7 +299,8 @@ theorem billiard_jump (hε : ε ≠ 0) (t : ℝ) (p : Space3 × Space3) :
     · have hne : hitTime ε p.1 p.2 ≠ t := fun h'' => h ⟨h', h''⟩
       rcases lt_or_gt_of_ne hne with hlt | hgt
       · rw [billiard_of_hits h' hlt.le, billiardIn, ite_eq_left ⟨h', hlt⟩]
-      · rw [billiard_of_free fun _ => hgt, billiardIn, ite_eq_right fun h'' => absurd h''.2 (not_lt.2 hgt.le)]
+      · rw [billiard_of_free fun _ => hgt, billiardIn,
+          ite_eq_right fun h'' => absurd h''.2 (not_lt.2 hgt.le)]
     · rw [billiard_of_free fun h'' => absurd h'' h', billiardIn, ite_eq_right fun h'' => h' h''.1]
   obtain ⟨h, rfl⟩ := h
   right

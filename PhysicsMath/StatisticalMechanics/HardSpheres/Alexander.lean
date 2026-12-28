@@ -552,7 +552,8 @@ theorem IsEternalMotion.unique (h : IsEternalMotion ε x v) (h' : IsEternalMotio
 /-- A state from which and from whose reversal the spheres can be followed for every time has a
 motion for all times. -/
 theorem exists_isEternalMotion (hε : 0 < ε) (hz : z ∈ separated ε N)
-    (h : ∀ n : ℕ, ∃ m, z ∈ followable ε (n + 1) m) (h' : ∀ n : ℕ, ∃ m, reversed z ∈ followable ε (n + 1) m) :
+    (h : ∀ n : ℕ, ∃ m, z ∈ followable ε (n + 1) m)
+    (h' : ∀ n : ℕ, ∃ m, reversed z ∈ followable ε (n + 1) m) :
     ∃ x v : ℝ → Fin N → Space3, IsEternalMotion ε x v ∧ (∀ i, (x 0 i, v 0 i) = z i)
       ∧ (∀ t, HasBinaryContacts ε (x t))
       ∧ ∀ T, {t ∈ Icc (-T) T | ∃ i j, InContact ε (x t) i j}.Finite := by

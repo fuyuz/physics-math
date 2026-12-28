@@ -13,7 +13,9 @@ public import PhysicsMath.Mathematics.SphereThree
 
 - The centres move continuously and two spheres never overlap: `|x_i - x_j| ≥ ε`.
 - The velocities are constant between contacts: before and after every time all spheres move on
-  straight lines for a while. A sphere without contact keeps its velocity.
+  straight lines for a while. A sphere without contact keeps its velocity. This **excludes motions
+  whose collisions accumulate** at some time; that almost every initial state has a motion without
+  such an accumulation is part of Alexander's theorem.
 - At a contact of **exactly two** spheres, which touch no other sphere, the momentum transferred
   to one is opposite to that transferred to the other (Newton's third law) and along the line of
   the centres (the spheres are smooth), the kinetic energy of the pair is conserved, and the two

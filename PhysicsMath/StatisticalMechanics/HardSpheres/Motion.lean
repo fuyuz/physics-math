@@ -145,7 +145,8 @@ theorem IsHardSphereMotion.collision (h : IsHardSphereMotion ε T x v) (hε : 0 
 
 /-- A quantity that is constant in free flight and does not jump is conserved. -/
 theorem IsHardSphereMotion.conserved {α : Type*} (h : IsHardSphereMotion ε T x v)
-    (Q : (Fin N → Space3) → (Fin N → Space3) → α) (hfree : ∀ (y u : Fin N → Space3) (s : ℝ), Q (y + s • u) u = Q y u)
+    (Q : (Fin N → Space3) → (Fin N → Space3) → α)
+    (hfree : ∀ (y u : Fin N → Space3) (s : ℝ), Q (y + s • u) u = Q y u)
     (hjump : ∀ t ∈ Ioc 0 T, ∀ w, IsIncomingVelocity x v t w → Q (x t) (v t) = Q (x t) w)
     (ht : t ∈ Icc 0 T) : Q (x t) (v t) = Q (x 0) (v 0) := by
   set s : Set ℝ := {t | Q (x t) (v t) = Q (x 0) (v 0)} with hs

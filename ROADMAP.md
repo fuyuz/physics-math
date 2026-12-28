@@ -13,10 +13,12 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Newtonian and Lagrangian mechanics, Noether's theorem | done |
 | Hamiltonian mechanics, small oscillations | done |
 | Kepler problem, free rigid bodies | done |
-| Rutherford scattering, the heavy top | in progress |
+| Rutherford scattering, the heavy top | done |
+| Scattering by other central forces | later |
 | Maxwell's equations, gauge invariance, plane waves | done |
 | Electrostatics, reflection and refraction | done |
-| Radiation, matter in fields, other optics | later |
+| Radiation, electromagnetic fields in matter | in progress |
+| Other optics | later |
 | Special relativity, relativistic particles | done |
 | Canonical distribution, two-level system | done |
 | Thermodynamics: engines, entropy, equilibrium, potentials | done |
@@ -63,7 +65,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Linear Boltzmann equation from Newton's equations for a particle among randomly placed fixed spheres (Lorentz gas, Gallavotti's theorem) | done | |
 | Lorentz gas: convergence for almost every configuration, growth of the mean square displacement | later | |
 | Boltzmann equation: existence of solutions, hydrodynamic limit, viscosity from the collision operator | later | the linearized collision operator |
-| Boltzmann equation from the dynamics of hard spheres for short times (Lanford's theorem) | later | flow of hard spheres, hierarchy of correlation functions |
+| Motion of many hard spheres: existence for almost every initial state (Alexander's theorem), Liouville's theorem | done | |
+| Boltzmann equation from the dynamics of hard spheres for short times (Lanford's theorem) | later | hierarchy of correlation functions |
 | Electrons in quasicrystals: the Cantor spectrum of the Fibonacci Hamiltonian | later | spectral theory of infinite systems |
 | Bose–Einstein condensation, other lattice models | later | infinite-volume limits |
 

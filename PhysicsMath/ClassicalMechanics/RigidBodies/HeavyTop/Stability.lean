@@ -372,9 +372,8 @@ theorem IsHeavyTop.comp_sub {I : Space →L[ℝ] Space} {d : Space} {Ω Γ : ℝ
   exact ⟨V, hV.comp_sub_const t T, heq, hΓ.comp_sub_const t T⟩
 
 /-- **The sleeping top is unstable** if `(I₃ Ω₃)² < 4 I₁ λ`: for every `δ > 0` there is a motion
-that
-starts within `δ` of the upright rotation and later is at least the distance `μ²/β` away from it,
-which does not depend on `δ`. The spin `Ω₃` of this motion is that of the upright rotation. -/
+that starts within `δ` of the upright rotation and later is at least the distance `μ²/β` away from
+it, which does not depend on `δ`. The spin `Ω₃` of this motion is that of the upright rotation. -/
 theorem unstable_sleepingTop (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0) (hJ0 : 0 < J 0)
     (hW : (J 2 * W) ^ 2 < 4 * J 0 * lam) {δ : ℝ} (hδ : 0 < δ) :
     ∃ Ω Γ : ℝ → Space, IsHeavyTop I (lam • unit 2) univ Ω Γ

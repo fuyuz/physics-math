@@ -28,8 +28,8 @@ The goal is to start from as few physical assumptions as possible and to derive 
 
 | Starting point | What should follow from it |
 |---|---|
-| Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether), the Lagrangian of a free particle, Kepler's laws, Hamilton's equations, Liouville's theorem, normal modes of small oscillations |
-| Stationary action under rigid motions of a body | Euler's equations, conservation of energy and angular momentum of a free body, stable and unstable axes of rotation |
+| Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether), the Lagrangian of a free particle, Kepler's laws, Rutherford's scattering formula, Hamilton's equations, Liouville's theorem, normal modes of small oscillations |
+| Stationary action under rigid motions of a body | Euler's equations, conservation of energy and angular momentum of a free body, stable and unstable axes of rotation; with gravity, precession and stability of the heavy top |
 | Stationary action, with gauge symmetry or general covariance | Maxwell's equations, the Yang–Mills equations, Einstein's equations; from Maxwell's equations, the laws of electrostatics |
 | Maxwell's equations in matter with a linear response, `D = εE` and `B = μH` | Laws of reflection and refraction, Fresnel's formulas, Brewster's angle, total reflection |
 | Gauge symmetry, Lorentz symmetry and superposition | The free Lagrangian density of electromagnetism, up to a factor; with stationary action and a nonzero factor, the vacuum Maxwell equations |
@@ -38,6 +38,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Newton's laws for many particles with a weak, smooth pair force | The Vlasov equation as the limit of infinitely many particles, with a rate; conservation of energy, momentum and entropy |
 | Newton's second law for a lattice of masses and springs | The equations of linear elasticity as the limit of small spacing, with the elastic constants; Cauchy's relations between them |
 | Newton's laws for a particle among fixed, randomly placed hard spheres | The linear Boltzmann equation as the limit of small spheres, without assuming molecular chaos; its irreversibility, the diffusion coefficient |
+| Newton's laws for hard spheres that collide elastically | The law of the collision; a unique motion for all times from almost every initial state (Alexander), conservation of phase space volume and of the entropy of the full distribution |
 | The Boltzmann equation for a dilute gas | The balance of mass, momentum, angular momentum and energy, the H-theorem, the Maxwell distribution as the only distribution without entropy production, the Euler equations in local equilibrium |
 | Relaxation of a gas to the local Maxwell distribution within a given time (Bhatnagar, Gross and Krook) | The same laws; to first order in that time, the Newtonian viscous stress with `μ = pτ` and Fourier's law |
 | Balance of mass, momentum and angular momentum, with a linear isotropic material | Euler's equation and the Navier–Stokes equations |
@@ -91,7 +92,9 @@ PhysicsMath/
 │   │   ├── Energy.lean              conservation of mechanical energy
 │   │   └── Examples/
 │   ├── Oscillations/                normal modes and stability of small oscillations
-│   └── RigidBodies/                 inertia tensor, Euler's equations, the tennis racket effect
+│   ├── RigidBodies/                 inertia tensor, Euler's equations, the tennis racket effect
+│   │   └── HeavyTop/                precession, the sleeping top, Kovalevskaya's integral
+│   └── Scattering/                  hyperbolic motions, Rutherford's formula, two bodies
 ├── CondensedMatter/
 │   ├── ChernInsulators/             Chern numbers, the quantized Hall conductance, Qi–Wu–Zhang model
 │   ├── LatticeVibrations/           sound, density of modes, heat capacity of solids, Fibonacci chain
@@ -146,6 +149,7 @@ PhysicsMath/
 │   ├── Canonical/                   maximum entropy, canonical distribution, thermodynamics, third law
 │   ├── FluctuationTheorems/         Jarzynski, Crooks, Landauer, entropy production, feedback
 │   ├── GrandCanonical/              particle exchange, maximum entropy for infinitely many microstates
+│   ├── HardSpheres/                 motion of many hard spheres, Alexander's and Liouville's theorems
 │   ├── IdealGases/                  Fermi and Bose gases, black-body radiation, classical ideal gas
 │   ├── IsingModel/                  correlation inequalities, phase transition for d ≥ 2, Lee–Yang theorem
 │   │   └── Sharpness/               random currents, decay of correlations, behaviour at the critical point
@@ -175,7 +179,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `Mathematics/` | Mathematical lemmas missing from Mathlib |
 | `Units/` | Units and dimensions |
 | `SpaceTime/` | Space and time |
-| `ClassicalMechanics/` | `Newtonian/`, `Lagrangian/`, `Hamiltonian/`, `Kepler/`, `Oscillations/`, `RigidBodies/` |
+| `ClassicalMechanics/` | `Newtonian/`, `Lagrangian/`, `Hamiltonian/`, `Kepler/`, `Scattering/`, `Oscillations/`, `RigidBodies/` |
 | `ContinuumMechanics/` | What elastic bodies and fluids share |
 | `Elasticity/` | Elastic bodies |
 | `FluidDynamics/` | Fluid dynamics |
