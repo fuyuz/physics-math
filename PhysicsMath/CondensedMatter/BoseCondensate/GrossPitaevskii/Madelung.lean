@@ -73,27 +73,6 @@ theorem norm_madelung_sq (hn : ∀ x, 0 < n x) (x : Fin (d + 1) → ℝ) :
   rw [madelung, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real,
     Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt (hn x).le]
 
-/-- The derivative of `A e^{iθ}`. -/
-theorem partialDeriv_mul_exp_I {k : ℕ} {A : (Fin k → ℝ) → ℂ} {θ : (Fin k → ℝ) → ℝ}
-    {x : Fin k → ℝ} (hA : DifferentiableAt ℝ A x) (hθ : DifferentiableAt ℝ θ x) (i : Fin k) :
-    partialDeriv i (fun y => A y * Complex.exp ((θ y : ℂ) * Complex.I)) x
-      = (partialDeriv i A x + Complex.I * ((partialDeriv i θ x : ℝ) : ℂ) * A x)
-        * Complex.exp ((θ x : ℂ) * Complex.I) := by
-  have h1 := ((Complex.ofRealCLM.hasFDerivAt.comp x hθ.hasFDerivAt).mul_const Complex.I).cexp
-  have h2 := hA.hasFDerivAt.mul h1
-  rw [partialDeriv, show (fun y => A y * Complex.exp ((θ y : ℂ) * Complex.I))
-    = A * fun y => Complex.exp ((Complex.ofRealCLM ∘ θ) y * Complex.I) from rfl, h2.fderiv]
-  simp only [_root_.add_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply,
-    Complex.ofRealCLM_apply, Function.comp_apply, smul_eq_mul, partialDeriv]
-  ring
-
-theorem partialDeriv_ofReal {k : ℕ} {f : (Fin k → ℝ) → ℝ} {x : Fin k → ℝ}
-    (hf : DifferentiableAt ℝ f x) (i : Fin k) :
-    partialDeriv i (fun y => (f y : ℂ)) x = ((partialDeriv i f x : ℝ) : ℂ) := by
-  have h := Complex.ofRealCLM.hasFDerivAt.comp x hf.hasFDerivAt
-  rw [partialDeriv, show (fun y => (f y : ℂ)) = Complex.ofRealCLM ∘ f from rfl, h.fderiv]
-  rfl
-
 /-- **The equation of Gross and Pitaevskii in the variables of Madelung**: the residual of the
 equation is `e^{iS/ħ} (-√n (phase equation) + (iħ/(2√n)) (continuity equation))`. -/
 theorem residual_madelung (hħ : ħ ≠ 0) (hm : m ≠ 0) (hn : ContDiff ℝ 2 n) (hpos : ∀ x, 0 < n x)

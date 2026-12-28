@@ -1,8 +1,6 @@
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Star
-public import Mathlib.Analysis.Complex.RealDeriv
-public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import PhysicsMath.Mathematics.ComplexPartialDeriv
 public import PhysicsMath.Mathematics.SpacetimeOperators
 
 /-!
@@ -65,27 +63,6 @@ structure SolvesGrossPitaevskii (ħ m g : ℝ) (V : (Fin (d + 1) → ℝ) → �
 noncomputable def current (ħ m : ℝ) (ψ : (Fin (d + 1) → ℝ) → ℂ) (x : Fin (d + 1) → ℝ) :
     Fin d → ℝ :=
   fun i => ħ / m * (conj (ψ x) * partialDeriv i.succ ψ x).im
-
-/-- `∂_i |ψ|² = 2 Re (ψ̄ ∂_i ψ)`. -/
-theorem partialDeriv_norm_sq {n : ℕ} {f : (Fin n → ℝ) → ℂ} {x : Fin n → ℝ}
-    (hf : DifferentiableAt ℝ f x) (i : Fin n) :
-    partialDeriv i (fun y => ‖f y‖ ^ 2) x = 2 * (conj (f x) * partialDeriv i f x).re := by
-  rw [partialDeriv, hf.hasFDerivAt.norm_sq.fderiv]
-  change 2 • inner ℝ (f x) (partialDeriv i f x) = _
-  rw [nsmul_eq_mul, Nat.cast_ofNat, Complex.inner]
-  congr 2
-  exact mul_comm _ _
-
-/-- `∂_i Im (ψ̄ h) = Im (∂_i ψ̄ h + ψ̄ ∂_i h)`. -/
-theorem partialDeriv_im_conj_mul {n : ℕ} {f h : (Fin n → ℝ) → ℂ} {x : Fin n → ℝ}
-    (hf : DifferentiableAt ℝ f x) (hh : DifferentiableAt ℝ h x) (i : Fin n) :
-    partialDeriv i (fun y => (conj (f y) * h y).im) x
-      = (conj (partialDeriv i f x) * h x + conj (f x) * partialDeriv i h x).im := by
-  have hd := Complex.imCLM.hasFDerivAt.comp x (hf.hasFDerivAt.star.mul hh.hasFDerivAt)
-  rw [partialDeriv, show (fun y => (conj (f y) * h y).im)
-    = Complex.imCLM ∘ ((fun y => star (f y)) * h) from rfl, hd.fderiv]
-  change (conj (f x) * partialDeriv i h x + h x * conj (partialDeriv i f x)).im = _
-  rw [add_comm, mul_comm (h x)]
 
 /-- **Local conservation of the particles**: `∂_t |ψ|² + ∇·j = 0`. -/
 theorem SolvesGrossPitaevskii.continuity (hψ : SolvesGrossPitaevskii ħ m g V ψ)
