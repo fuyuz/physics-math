@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+public import PhysicsMath.Electromagnetism.Maxwell.ChargeConservation
 public import PhysicsMath.Electromagnetism.Radiation.Poynting
 public import PhysicsMath.Electromagnetism.Radiation.Retarded
 
@@ -479,12 +480,13 @@ theorem fields_eq_of_eq_at_time (h : SolvesMaxwell J A) (h' : SolvesMaxwell J A'
 /-- **The retarded solution** is the only one whose fields vanish at a time before the source is
 switched on. -/
 theorem fields_eq_retardedSolution (h : SolvesMaxwell J A) {R t₀ t₁ : ℝ} (hJ : ContDiff ℝ 2 J)
-    (hs : SpatiallySupported J R) (hc : ∀ x, ∑ μ, partialDeriv μ (fun y => J y μ) x = 0)
-    (hon : ∀ y : FourVector, y 0 < t₀ → J y = 0) (ht : t₁ < t₀)
+    (hs : SpatiallySupported J R) (hon : ∀ y : FourVector, y 0 < t₀ → J y = 0) (ht : t₁ < t₀)
     (h0 : ∀ y, electricField A (Fin.cons t₁ y) = 0 ∧ magneticField A (Fin.cons t₁ y) = 0)
     (x : FourVector) :
     electricField A x = electricField (retardedSolution J) x
       ∧ magneticField A x = magneticField (retardedSolution J) x := by
+  -- the current of a solution is conserved
+  have hc := h.isStationary.partialDeriv_current (hJ.of_le one_le_two)
   refine fields_eq_of_eq_at_time h (solvesMaxwell_retardedSolution hJ hs hc) (t₁ := t₁)
     (fun y => ?_) x
   have hlt : (Fin.cons t₁ y : FourVector) 0 < t₀ := by rwa [Fin.cons_zero]
