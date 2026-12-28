@@ -3,8 +3,8 @@ module
 public import Mathlib.Analysis.Calculus.DerivativeTest
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-public import PhysicsMath.CondensedMatter.Superconductivity.Examples.DomainWall
 public import PhysicsMath.CondensedMatter.Superconductivity.FluxQuantization
+public import PhysicsMath.CondensedMatter.Superconductivity.OneDimensional
 public import PhysicsMath.Mathematics.SecondDerivativeBound
 
 /-!
@@ -23,7 +23,8 @@ Two superconductors separated by a weak link of length `L`.
   `2 I_c |cos(qΦ/(2ħ))|`.
 
 ## Physical assumptions
-- The first Ginzburg–Landau equation in one dimension, from stationarity of the free energy. The
+- The first Ginzburg–Landau equation, which follows from stationarity of the free energy, for fields
+  that depend on one coordinate (`glOperator_oneDim`). It is asked for on the link only. The
   reduction to one dimension and the boundary values at the electrodes describe the junction; the
   current is computed for the given `ψ`, the field it produces is neglected.
 - Feynman's two-state equations describe the system (`IsCoupledCondensates`); they are an input,
@@ -62,28 +63,9 @@ variable {M : Material} {ψ ψ' ψ'' : ℝ → ℂ} {n₁ n₂ θ₁ θ₂ L : �
 noncomputable def electrodeValue (n θ : ℝ) : ℂ :=
   (√n : ℝ) * Complex.exp (θ * Complex.I)
 
-/-- The current density `(q/m) Re(ψ̄(-iħ∂ - qa)ψ)` in one dimension. -/
-noncomputable def linkCurrent (M : Material) (a : ℝ → ℝ) (ψ ψ' : ℝ → ℂ) (x : ℝ) : ℝ :=
-  M.q / M.m * (M.ħ * (conj (ψ x) * ψ' x).im - M.q * a x * ‖ψ x‖ ^ 2)
-
 /-- The critical current `I_c = qħ√(n₁n₂)/(mL)`; it has the sign of `q`. -/
 noncomputable def criticalCurrent (M : Material) (n₁ n₂ L : ℝ) : ℝ :=
   M.q * M.ħ * √(n₁ * n₂) / (M.m * L)
-
-/-- `linkCurrent` is the supercurrent of the theory for fields that depend on one coordinate. -/
-theorem supercurrent_oneDim {x : Space} (hψ : HasDerivAt ψ (ψ' (x 0)) (x 0)) (a : ℝ → ℝ) :
-    supercurrent M (fun y => ψ (y 0)) (fun y => ![a (y 0), 0, 0]) x 0
-      = linkCurrent M a ψ ψ' (x 0) := by
-  have h : (conj (ψ (x 0)) * kineticMomentum M (fun y => ![a (y 0), 0, 0])
-        (fun y => ψ (y 0)) 0 x).re
-      = M.ħ * (conj (ψ (x 0)) * ψ' (x 0)).im - M.q * a (x 0) * ‖ψ (x 0)‖ ^ 2 := by
-    rw [kineticMomentum, partialDeriv_comp_first hψ]
-    simp only [↓reduceIte, Matrix.cons_val_zero, Complex.sq_norm, Complex.normSq_apply,
-      Complex.mul_re, Complex.mul_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
-      Complex.neg_im, Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im,
-      Complex.conj_re, Complex.conj_im]
-    ring
-  rw [supercurrent, h, linkCurrent]
 
 theorem norm_electrodeValue {n : ℝ} (θ : ℝ) : ‖electrodeValue n θ‖ = √n := by
   rw [electrodeValue, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real,

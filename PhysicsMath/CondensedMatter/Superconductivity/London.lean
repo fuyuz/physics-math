@@ -22,6 +22,9 @@ equations with constant `|ψ|`. The London theory is an approximation, good when
 little (`κ = λ/ξ` large and weak fields), and the theorems about the decay are theorems about
 solutions of London's equation `ΔB = B/λ²`. The approximation itself is not estimated here.
 
+The postulate asks for `C²` states. That a stationary state is smoother (elliptic regularity) is not
+proved, so `ΔB = B/λ²` assumes `A ∈ C³`, and `field_eq_zero_of_norm_sq_eq` assumes `ψ ∈ C³`.
+
 ## Physical assumptions
 - Stationarity of the free energy (`Postulates.lean`), through the Ginzburg–Landau equations.
 - For the decay: the London limit, that is, `ΔB = B/λ²` with a constant `λ`.
@@ -85,7 +88,7 @@ theorem curl_supercurrent_of_norm_sq_eq (hψ : ContDiff ℝ 2 ψ) (hA : ContDiff
     intro l
     have := Complex.imCLM.hasFDerivAt.comp x
       (hc.mul ((hdψ l).differentiable one_ne_zero x).hasFDerivAt)
-    exact this
+    simpa only [hs, Function.comp_def, Pi.mul_apply, Complex.imCLM_apply] using this
   have hds : ∀ k l, partialDeriv k (s l) x
       = (conj (ψ x) * partialDeriv k (partialDeriv l ψ) x
         + partialDeriv l ψ x * conj (partialDeriv k ψ x)).im := by

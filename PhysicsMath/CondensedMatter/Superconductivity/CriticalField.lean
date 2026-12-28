@@ -216,7 +216,7 @@ theorem le_integral_kineticEnergy (hψ : ContDiff ℝ 2 ψ) (hs : HasCompactSupp
   have hq := M.q_ne_zero
   have hs2 : s ^ 2 = 1 := by
     rw [hs', div_pow, sq_abs, div_self (pow_ne_zero 2 hq)]
-  have hBB : ∑ i, B i ^ 2 = radius B ^ 2 := (radius_sq B).symm
+  have hBB : ∑ i, B i ^ 2 = radius B ^ 2 := by rw [radius_sq, radiusSq]
   have h := hbound (fun i => s * B i / radius B) (by
     simp only [div_pow, mul_pow, hs2, one_mul, ← Finset.sum_div, hBB]
     exact div_self (pow_ne_zero 2 h0.ne'))
@@ -309,7 +309,8 @@ theorem contDiff_symmetricPotential {n : ℕ∞ω} (B : ℝ) : ContDiff ℝ n (s
   · exact contDiff_const.mul (h 0)
   · exact contDiff_const
 
-theorem curl_symmetricPotential (B : ℝ) (x : Space) : curl (symmetricPotential B) x = ![0, 0, B] := by
+theorem curl_symmetricPotential (B : ℝ) (x : Space) :
+    curl (symmetricPotential B) x = ![0, 0, B] := by
   have hd : ∀ (c : ℝ) (i k : Fin 3), partialDeriv i (fun z : Space => c * z k) x
       = if k = i then c else 0 := by
     intro c i k

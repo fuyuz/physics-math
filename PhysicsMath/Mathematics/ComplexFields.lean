@@ -76,8 +76,8 @@ theorem hasCompactSupport_conj (hφ : HasCompactSupport φ) :
   hφ.comp_left (g := fun z => conj z) (map_zero _)
 
 /-- Powers of the modulus of a continuous function with compact support are integrable. -/
-theorem integrable_norm_pow {d : ℕ} {f : (Fin d → ℝ) → ℂ} (hf : Continuous f) (hs : HasCompactSupport f)
-    {n : ℕ} (hn : n ≠ 0) : Integrable fun x => ‖f x‖ ^ n :=
+theorem integrable_norm_pow {d : ℕ} {f : (Fin d → ℝ) → ℂ} (hf : Continuous f)
+    (hs : HasCompactSupport f) {n : ℕ} (hn : n ≠ 0) : Integrable fun x => ‖f x‖ ^ n :=
   Continuous.integrable_of_hasCompactSupport (f := fun x => ‖f x‖ ^ n) (by fun_prop)
     (hs.comp_left (g := fun z : ℂ => ‖z‖ ^ n) (by rw [norm_zero, zero_pow hn]))
 

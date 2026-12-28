@@ -64,7 +64,8 @@ theorem contDiff_uniformFieldPotential {n : ℕ∞ω} (B : ℝ) :
   refine contDiff_pi.2 fun i => ?_
   fin_cases i
   · exact contDiff_const
-  · exact contDiff_const.mul (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0).contDiff
+  · exact contDiff_const.mul
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0).contDiff
   · exact contDiff_const
 
 /-- `∇×(0, B x₀, 0) = (0, 0, B)`. -/

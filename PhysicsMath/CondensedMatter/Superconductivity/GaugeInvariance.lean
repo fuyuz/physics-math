@@ -85,7 +85,8 @@ theorem kineticMomentum_gauge {x : Space} (hχ : DifferentiableAt ℝ χ x)
   simp only [gaugeOrder, kineticMomentum, gaugePotential]
   push_cast
   field_simp
-  linear_combination (-(gaugeFactor M χ x * M.q * ψ x * ((partialDeriv i χ x : ℝ) : ℂ))) * Complex.I_sq
+  linear_combination
+    (-(gaugeFactor M χ x * M.q * ψ x * ((partialDeriv i χ x : ℝ) : ℂ))) * Complex.I_sq
 
 theorem curl_gaugePotential (hA : Differentiable ℝ A) (hχ : ContDiff ℝ 2 χ) (x : Space) :
     curl (gaugePotential χ A) x = curl A x := by

@@ -222,8 +222,11 @@ theorem exists_oscillator_trial (hc : 0 ≤ c) {ε : ℝ} (hε : 0 < ε) :
     exact hR
   refine ⟨f, hfs, hfcs, hJ0.trans_le hlow, ?_⟩
   have h := integral_cutoff_gaussian (hχs.of_le h1) hχcs c
-  rw [show (∫ x, deriv f x ^ 2) + c ^ 2 * (∫ x, x ^ 2 * f x ^ 2)
-    = c * (∫ x, f x ^ 2) + ∫ x, deriv χ x ^ 2 * w x from h, add_mul]
+  have he : (∫ x, deriv f x ^ 2) + c ^ 2 * (∫ x, x ^ 2 * f x ^ 2)
+      = c * (∫ x, f x ^ 2) + ∫ x, deriv χ x ^ 2 * w x := by
+    simp only [hf, hw]
+    exact h
+  rw [he, add_mul]
   exact add_le_add le_rfl (herr.trans (mul_le_mul_of_nonneg_left hlow hε.le))
 
 end PhysicsMath.Mathematics

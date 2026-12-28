@@ -11,6 +11,7 @@ Facts about `curl` and `divergence` on `Fin 3 → ℝ`. Pure analysis; no physic
 They are stated here because `curl` is defined in `Electromagnetism/Electrostatics`.
 
 ## Main results
+- `curl_add_const_mul`, `curl_const_smul`, `curl_congr_of_eventuallyEq`
 - `divergence_curl`: `∇·(∇×V) = 0`
 - `curl_gradient`: `∇×(∇χ) = 0`
 - `integral_dot_curl`: `∫ B·(∇×a) = ∫ a·(∇×B)`
@@ -90,7 +91,7 @@ theorem integral_dot_curl (hB : ContDiff ℝ 1 B) (ha : ContDiff ℝ 1 a)
   have hBk : ∀ k, ContDiff ℝ 1 fun z => B z k := contDiff_pi.1 hB
   have hak : ∀ k, ContDiff ℝ 1 fun z => a z k := contDiff_pi.1 ha
   have hsk : ∀ k, HasCompactSupport fun z => a z k := fun k =>
-    has.comp_left (g := fun v : Space => v k) rfl
+    has.comp_left (g := fun v : Space => v k) (Pi.zero_apply k)
   have hI : ∀ i m k : Fin 3,
       Integrable fun x => B x i * partialDeriv m (fun z => a z k) x := fun i m k =>
     integrable_mul_of_hasCompactSupport (hBk i).continuous (continuous_partialDeriv (hak k))

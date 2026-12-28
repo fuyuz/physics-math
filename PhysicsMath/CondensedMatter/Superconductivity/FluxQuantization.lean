@@ -19,7 +19,8 @@ multiple of `h/|q|`, `h = 2πħ`.
   are not used. That `ψ` is a single-valued function is what makes `n` an integer.
 
 The flux through a surface spanned by the loop is `∮ A·dl` by Stokes' theorem. That is proved here
-only for a rectangle parallel to the coordinate axes (`flux_rectangle`, `flux_quantization_rectangle`);
+only for a rectangle parallel to the coordinate axes (`flux_rectangle`,
+`flux_quantization_rectangle`);
 general surfaces are not covered. In a sample with a hole, `ψ ≠ 0` on the loop while `B` need not
 have a potential in a region where `ψ` vanishes; here `A` is defined on all of space.
 

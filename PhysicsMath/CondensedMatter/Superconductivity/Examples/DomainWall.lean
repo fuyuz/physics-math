@@ -1,7 +1,7 @@
 module
 
 public import PhysicsMath.CondensedMatter.Superconductivity.CriticalField
-public import PhysicsMath.Mathematics.ComplexFields
+public import PhysicsMath.CondensedMatter.Superconductivity.OneDimensional
 
 /-!
 # Example: the order parameter recovers over the coherence length
@@ -66,28 +66,6 @@ theorem isStationary_domainWall (hα : M.α < 0) : IsStationary M (domainWall M)
     rw [hψ]
     exact Complex.ofRealCLM.contDiff.comp h
   have hA : ContDiff ℝ 2 (0 : Space → Space) := contDiff_const (c := (0 : Space))
-  have hP : ∀ i, kineticMomentum M 0 (domainWall M) i
-      = fun x => if i = 0 then -(Complex.I * M.ħ) * (f' (x 0) : ℂ) else 0 := by
-    intro i
-    funext x
-    have hd := partialDeriv_comp_first (f := fun t => (f t : ℂ)) (x := x) (h1 (x 0)).ofReal_comp i
-    rw [kineticMomentum, hψ, hd]
-    split <;> simp
-  have hPP : ∀ x, ∑ i, kineticMomentum M 0 (kineticMomentum M 0 (domainWall M) i) i x
-      = -(M.ħ : ℂ) ^ 2 * (f'' (x 0) : ℂ) := by
-    intro x
-    have h : ∀ i, kineticMomentum M 0 (kineticMomentum M 0 (domainWall M) i) i x
-        = if i = 0 then -(M.ħ : ℂ) ^ 2 * (f'' (x 0) : ℂ) else 0 := by
-      intro i
-      rw [kineticMomentum, hP]
-      rcases eq_or_ne i 0 with rfl | hi
-      · have hd := partialDeriv_comp_first (f := fun t => -(Complex.I * M.ħ) * (f' t : ℂ))
-          (x := x) ((h2 (x 0)).ofReal_comp.const_mul _) 0
-        simp only [↓reduceIte, hd, Pi.zero_apply, mul_zero, Complex.ofReal_zero, zero_mul,
-          sub_zero]
-        linear_combination ((M.ħ : ℂ) ^ 2 * (f'' (x 0) : ℂ)) * Complex.I_sq
-      · simp [hi]
-    simp [h]
   refine (isStationary_iff hsmooth hA).2 ⟨fun x => ?_, fun x => ?_⟩
   · have hm := M.m_pos.ne'
     have hħ := M.ħ_pos.ne'
@@ -114,16 +92,22 @@ theorem isStationary_domainWall (hα : M.α < 0) : IsStationary M (domainWall M)
         field_simp
       rw [hgrad]
       linear_combination (a * u ^ 3) * ha2
-    have hn : ‖domainWall M x‖ ^ 2 = f (x 0) ^ 2 := by
-      rw [hψ, Complex.norm_real, Real.norm_eq_abs, sq_abs]
-    rw [glOperator, hPP, hn, hψ]
+    have hn : ‖(f (x 0) : ℂ)‖ ^ 2 = f (x 0) ^ 2 := by
+      rw [Complex.norm_real, Real.norm_eq_abs, sq_abs]
+    rw [hψ, glOperator_oneDim (ψ := fun t => (f t : ℂ)) (ψ' := fun t => (f' t : ℂ))
+      (ψ'' := fun t => (f'' t : ℂ)) (fun t => (h1 t).ofReal_comp) (h2 (x 0)).ofReal_comp, hn]
     have h := congrArg Complex.ofReal hreal
     push_cast at h ⊢
-    exact h
+    linear_combination h
   · have hj : supercurrent M (domainWall M) 0 x = 0 := by
+      have hz : (conj (domainWall M x) * kineticMomentum M 0 (domainWall M) 0 x).re = 0
+          ∧ kineticMomentum M 0 (domainWall M) 1 x = 0
+          ∧ kineticMomentum M 0 (domainWall M) 2 x = 0 := by
+        have hd := partialDeriv_comp_first (f := fun t => (f t : ℂ)) (x := x)
+          (h1 (x 0)).ofReal_comp
+        simp [kineticMomentum, hψ, hd]
       funext i
-      rw [supercurrent, hP, hψ]
-      split <;> simp
+      fin_cases i <;> simp [supercurrent, hz]
     have hc : curl (0 : Space → Space) = 0 := by
       funext y i
       fin_cases i <;> simp [curl]

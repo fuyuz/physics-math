@@ -16,8 +16,8 @@ With `α = a(T - T_c)` the order parameter grows as `√(T_c - T)` below `T_c`, 
 energy is continuously differentiable in `T`, and its second derivative jumps by `a²/β`.
 
 ## Physical assumptions
-- The equilibrium state minimizes the free energy. This is used as the meaning of "equilibrium"
-  here; `Postulates.lean` only asks for stationarity.
+- The theorems are about the minima of the free energy and assume nothing. To read a minimum as the
+  equilibrium state goes beyond `Postulates.lean`, which only asks for stationarity.
 - `α = a(T - T_c)` with constants `a > 0` and `β > 0` is an input describing the material near the
   transition. The temperature dependence is not derived.
 

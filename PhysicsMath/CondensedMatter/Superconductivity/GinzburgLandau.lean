@@ -140,7 +140,7 @@ theorem divergence_supercurrent (hψ : ContDiff ℝ 2 ψ) (hA : ContDiff ℝ 1 A
             + kineticMomentum M A ψ i x
               • (Complex.conjCLE : ℂ →L[ℝ] ℂ).comp (fderiv ℝ ψ x))) x := by
       have := (Complex.reCLM.hasFDerivAt.comp x (hc.mul hPd.hasFDerivAt)).const_mul (M.q / M.m)
-      exact this
+      simpa only [supercurrent, Function.comp_def, Pi.mul_apply, Complex.reCLM_apply] using this
     have hv : partialDeriv i (fun y => supercurrent M ψ A y i) x
         = M.q / M.m * (conj (ψ x) * partialDeriv i (kineticMomentum M A ψ i) x
           + kineticMomentum M A ψ i x * conj (partialDeriv i ψ x)).re := by
