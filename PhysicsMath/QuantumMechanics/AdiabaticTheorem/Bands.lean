@@ -86,6 +86,15 @@ theorem contDiff_deriv_P (h : IsSeparatedBands K P) (e : ℝ × ℝ) :
     ContDiff ℝ 1 fun q => fderiv ℝ P q e :=
   (h.contDiff_P.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
 
+/-- The hypotheses are preserved by a smooth change of the parameters. -/
+theorem comp (h : IsSeparatedBands K P) {f : ℝ × ℝ → ℝ × ℝ} (hf : ContDiff ℝ 2 f) :
+    IsSeparatedBands (fun q => K (f q)) (fun q => P (f q)) where
+  contDiff_K := h.contDiff_K.comp hf
+  contDiff_P := h.contDiff_P.comp hf
+  proj q := h.proj (f q)
+  comm q := h.comm (f q)
+  separated q := h.separated (f q)
+
 /-- `∂P = ∂P P + P ∂P`. -/
 theorem deriv_P_eq (h : IsSeparatedBands K P) (e q : ℝ × ℝ) :
     fderiv ℝ P q e = fderiv ℝ P q e * P q + P q * fderiv ℝ P q e := by
