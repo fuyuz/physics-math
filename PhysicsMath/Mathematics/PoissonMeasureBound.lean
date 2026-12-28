@@ -18,8 +18,7 @@ Poisson integrals are bounded by `π c` has a density at most `c`.
 - `measure_le_of_lintegral_poisson_le`
 
 ## References
-- M. Aizenman, S. Warzel, *Random Operators*, Graduate Studies in Mathematics 168, AMS (2015),
-  Appendix B
+- M. Aizenman, S. Warzel, *Random Operators*, Graduate Studies in Mathematics 168, AMS (2015)
 -/
 
 @[expose] public section

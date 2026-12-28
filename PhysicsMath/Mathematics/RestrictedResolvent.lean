@@ -23,8 +23,7 @@ that all matrices have the same indices.
 - `im_restrictedResolvent_diag`, `norm_restrictedResolvent_comm`
 
 ## References
-- M. Aizenman, S. Warzel, *Random Operators*, Graduate Studies in Mathematics 168, AMS (2015),
-  §5.4 and §11.2
+- M. Aizenman, S. Warzel, *Random Operators*, Graduate Studies in Mathematics 168, AMS (2015)
 -/
 
 @[expose] public section

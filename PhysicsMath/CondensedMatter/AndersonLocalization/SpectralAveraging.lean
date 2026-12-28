@@ -35,8 +35,7 @@ density of states for an infinite crystal.
 
 ## References
 - F. Wegner, *Bounds on the density of states in disordered systems*, Z. Phys. B **44**, 9 (1981)
-- M. Aizenman, S. Warzel, *Random Operators*, Graduate Studies in Mathematics 168, AMS (2015),
-  ch. 4
+- M. Aizenman, S. Warzel, *Random Operators*, Graduate Studies in Mathematics 168, AMS (2015)
 -/
 
 @[expose] public section

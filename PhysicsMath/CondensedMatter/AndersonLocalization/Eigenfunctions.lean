@@ -38,8 +38,7 @@ probability one.
   1163 (1994)
 - G. M. Graf, *Anderson localization and the space-time characteristic of continuum states*,
   J. Stat. Phys. **75**, 337 (1994)
-- M. Aizenman, S. Warzel, *Random Operators*, Graduate Studies in Mathematics 168, AMS (2015),
-  ch. 7
+- M. Aizenman, S. Warzel, *Random Operators*, Graduate Studies in Mathematics 168, AMS (2015)
 -/
 
 @[expose] public section
