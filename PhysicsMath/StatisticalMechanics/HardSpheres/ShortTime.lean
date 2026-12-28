@@ -204,7 +204,7 @@ theorem measurableSet_goodSteps (ε R δ : ℝ) (n : ℕ) :
 
 /-! ## The motion during a step -/
 
-private theorem admissible_of_separated (hz : z ∈ separated ε N) :
+theorem admissible_of_separated (hz : z ∈ separated ε N) :
     ∀ i j, closePairs ε R δ z i j = true → Admissible ε (z i - z j) := by
   intro i j h
   refine admissible_of_lt ?_
@@ -212,7 +212,7 @@ private theorem admissible_of_separated (hz : z ∈ separated ε N) :
   exact hz i j (closePairs_eq_true.1 h).1
 
 /-- Spheres that are not paired stay apart during the step. -/
-private theorem apart_of_not_close (hε : 0 < ε) (hR : 0 ≤ R) (hz : z ∈ preStep ε R δ)
+theorem apart_of_not_close (hε : 0 < ε) (hR : 0 ≤ R) (hz : z ∈ preStep ε R δ)
     (hij : i ≠ j) (h : closePairs ε R δ z i j = false) {t : ℝ} (ht : t ∈ Icc 0 δ) :
     ε ^ 2 < radiusSq ((matchedFlow ε (closePairs ε R δ z) t z i).1
       - (matchedFlow ε (closePairs ε R δ z) t z j).1) := by
@@ -509,14 +509,14 @@ def nearTriples (ε L h : ℝ) : Set (State N) :=
       ∧ radiusSq ((z i).1 - (z k).1) ≤ (ε + h) ^ 2}
 
 /-- The spherical shell `ε ≤ |y| ≤ ε + h`. -/
-private def shell (ε h : ℝ) : Set Space3 :=
+def shell (ε h : ℝ) : Set Space3 :=
   {y | ε ^ 2 ≤ radiusSq y ∧ radiusSq y ≤ (ε + h) ^ 2}
 
-private theorem measurableSet_shell (ε h : ℝ) : MeasurableSet (shell ε h) :=
+theorem measurableSet_shell (ε h : ℝ) : MeasurableSet (shell ε h) :=
   (measurableSet_le measurable_const continuous_radiusSq.measurable).inter
     (measurableSet_le continuous_radiusSq.measurable measurable_const)
 
-private theorem volume_shell_le {h : ℝ} (hε : 0 < ε) (h0 : 0 ≤ h) (h1 : h ≤ 1) :
+theorem volume_shell_le {h : ℝ} (hε : 0 < ε) (h0 : 0 ≤ h) (h1 : h ≤ 1) :
     volume (shell ε h)
       ≤ sphereMeasure 3 univ * ENNReal.ofReal ((ε + 1) ^ 2) * ENNReal.ofReal h := by
   have hm := measurableSet_shell ε h

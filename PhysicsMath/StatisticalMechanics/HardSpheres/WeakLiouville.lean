@@ -143,7 +143,7 @@ private theorem test_along_motion {φ : State N → ℝ} (hφ : ContDiff ℝ 1 �
         rw [hs.1, hs.2]
     exact ((hfree t (v t)).mono_left nhdsWithin_le_nhds).congr' hev
 
-private theorem hasDerivAt_free {φ : State N → ℝ} (hφ : ContDiff ℝ 1 φ) (y u : Fin N → Space3)
+theorem hasDerivAt_free {φ : State N → ℝ} (hφ : ContDiff ℝ 1 φ) (y u : Fin N → Space3)
     (t : ℝ) : HasDerivAt (fun s => φ (stateOf (y + (s - t) • u) u))
       (freeDerivative φ (stateOf y u)) t := by
   have h : HasDerivAt (fun s : ℝ => stateOf (y + (s - t) • u) u) (fun i => (u i, 0)) t := by
