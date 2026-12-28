@@ -55,6 +55,12 @@ theorem coe_propagator (t : ℝ) :
     (propagator H t : Op Q) = exp (t • (Complex.I • (H : Op Q))) := by
   rw [propagator, selfAdjoint.expUnitary_coe, selfAdjoint.val_smul, smul_comm]
 
+/-- The Hamiltonian commutes with its propagator. -/
+theorem commute_propagator_hamiltonian (t : ℝ) :
+    Commute (propagator H t : Op Q) (H : Op Q) := by
+  rw [coe_propagator]
+  exact (((Commute.refl (H : Op Q)).smul_left Complex.I).smul_left t).exp_left
+
 /-- **The Heisenberg evolution** `τ_t A = e^{itH} A e^{-itH}`, a *-automorphism of the
 operators. -/
 noncomputable def heisenberg (t : ℝ) : Op Q ≃⋆ₐ[ℂ] Op Q :=
@@ -63,6 +69,11 @@ noncomputable def heisenberg (t : ℝ) : Op Q ≃⋆ₐ[ℂ] Op Q :=
 /-- `τ_t A = U A U†` with `U = e^{itH}`. -/
 theorem heisenberg_apply (t : ℝ) (A : Op Q) :
     heisenberg H t A = (propagator H t : Op Q) * A * star (propagator H t : Op Q) := rfl
+
+/-- The energy does not evolve: `τ_t H = H`. -/
+theorem heisenberg_hamiltonian (t : ℝ) : heisenberg H t (H : Op Q) = H := by
+  rw [heisenberg_apply, (commute_propagator_hamiltonian H t).eq, mul_assoc,
+    Unitary.mul_star_self_of_mem (propagator H t).2, mul_one]
 
 /-- `e^{itH}† = e^{-itH}`. -/
 theorem star_propagator (t : ℝ) : star (propagator H t : Op Q) = (propagator H (-t) : Op Q) := by
@@ -115,9 +126,7 @@ theorem hasDerivAt_heisenberg (A : Op Q) (t : ℝ) :
   have h1 := hasDerivAt_propagator H t
   have h2 := h1.star
   refine ((h1.mul_const A).mul h2).congr_deriv ?_
-  have hc : Commute (propagator H t : Op Q) (H : Op Q) := by
-    rw [coe_propagator]
-    exact (((Commute.refl (H : Op Q)).smul_left Complex.I).smul_left t).exp_left
+  have hc := commute_propagator_hamiltonian H t
   have hstar : star (Complex.I • (H : Op Q)) = -(Complex.I • (H : Op Q)) := by
     rw [star_smul, selfAdjoint.star_val_eq, Complex.star_def, Complex.conj_I, neg_smul]
   have hcs : Commute (H : Op Q) (star (propagator H t : Op Q)) := by
@@ -157,12 +166,9 @@ theorem isSchrodingerEvolution_propagator (v : EuclideanSpace ℂ (Config Q)) :
     intro t
     have h1 := (hasDerivAt_propagator H (-t)).scomp t (hasDerivAt_neg t)
     have h2 := T.hasFDerivAt.comp_hasDerivAt t h1
-    have hc : Commute (propagator H (-t) : Op Q) (H : Op Q) := by
-      rw [coe_propagator]
-      exact (((Commute.refl (H : Op Q)).smul_left Complex.I).smul_left (-t)).exp_left
     have he : (-1 : ℝ) • ((propagator H (-t) : Op Q) * (Complex.I • (H : Op Q)))
         = -(Complex.I • ((H : Op Q) * (propagator H (-t) : Op Q))) := by
-      rw [neg_one_smul, mul_smul_comm, hc.eq]
+      rw [neg_one_smul, mul_smul_comm, (commute_propagator_hamiltonian H (-t)).eq]
     rw [he] at h2
     exact h2
   refine ⟨one_pos, fun t => (hd t).differentiableAt, fun t => ?_⟩

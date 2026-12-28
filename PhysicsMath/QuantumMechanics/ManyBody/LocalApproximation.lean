@@ -37,7 +37,7 @@ noncomputable def neighbourhood (X : Finset Λ) (r : ℝ) : Finset Λ :=
   univ.filter fun y => ∃ x ∈ X, dist x y ≤ r
 
 /-- `τ_t A` is close to its partial trace over the sites farther than `r` from `X`. -/
-theorem norm_heisenberg_sub_partialTrace_le [∀ x, Nonempty (Q x)] (Φ : Interaction Q) {μ s : ℝ}
+theorem norm_heisenberg_sub_partialTrace_le (Φ : Interaction Q) {μ s : ℝ}
     (hΦ : Φ.IsLocal μ s) (hμ : 0 ≤ μ) {X : Finset Λ} {A : Op Q} (hA : IsSupportedOn X A) {r : ℝ}
     (hr : 0 ≤ r) (t : ℝ) :
     ‖heisenberg Φ.hamiltonian t A
@@ -51,11 +51,7 @@ theorem norm_heisenberg_sub_partialTrace_le [∀ x, Nonempty (Q x)] (Φ : Intera
     intro x hx y hy
     by_contra h
     exact mem_compl.1 hy (mem_filter.2 ⟨mem_univ _, x, hx, (not_le.1 h).le⟩)
-  have hVn : ‖V‖ ≤ 1 := by
-    rcases subsingleton_or_nontrivial (Op Q) with _ | _
-    · rw [Subsingleton.elim V 0, norm_zero]
-      exact zero_le_one
-    · exact (CStarRing.norm_of_mem_unitary hVu).le
+  have hVn : ‖V‖ ≤ 1 := CStarRing.norm_le_one_of_mem_unitary hVu
   refine (lieb_robinson Φ hΦ hμ hA hV hXY hdist t).trans ?_
   have hnn : 0 ≤ 2 * ‖A‖ * X.card * (Real.exp (2 * s * |t|) - 1) * Real.exp (-μ * r) := by
     rcases X.eq_empty_or_nonempty with rfl | ⟨x, _⟩
@@ -69,7 +65,7 @@ theorem norm_heisenberg_sub_partialTrace_le [∀ x, Nonempty (Q x)] (Φ : Intera
 /-- **Light-cone approximation**: there is an operator `A'` supported on the sites within distance
 `r` of `X` with `‖τ_t A - A'‖ ≤ 2 ‖A‖ |X| (e^{2 s |t|} - 1) e^{-μ r}`. The constants do not depend
 on the lattice. -/
-theorem exists_isSupportedOn_neighbourhood [∀ x, Nonempty (Q x)] (Φ : Interaction Q) {μ s : ℝ}
+theorem exists_isSupportedOn_neighbourhood (Φ : Interaction Q) {μ s : ℝ}
     (hΦ : Φ.IsLocal μ s) (hμ : 0 ≤ μ) {X : Finset Λ} {A : Op Q} (hA : IsSupportedOn X A) {r : ℝ}
     (hr : 0 ≤ r) (t : ℝ) :
     ∃ A', IsSupportedOn (neighbourhood X r) A' ∧

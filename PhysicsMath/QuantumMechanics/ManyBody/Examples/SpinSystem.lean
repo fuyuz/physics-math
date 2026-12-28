@@ -38,13 +38,13 @@ noncomputable def sigmaX (i : Site N) : Op (Spins N) := onSite i !![0, 1; 1, 0]
 /-- The Pauli operator `σᶻ` of the site `i`. -/
 noncomputable def sigmaZ (i : Site N) : Op (Spins N) := onSite i !![1, 0; 0, -1]
 
-/-- A self-adjoint operator of a site with square one is mapped to a unitary of the chain. -/
+/-- A self-adjoint operator of a site with square one has norm at most one on the chain. -/
 theorem norm_onSite_le_one (i : Site N) {a : Matrix (Fin 2) (Fin 2) ℂ} (ha : star a = a)
     (ha2 : a * a = 1) : ‖onSite (Q := Spins N) i a‖ ≤ 1 := by
   have h : onSite (Q := Spins N) i a ∈ unitary (Op (Spins N)) := by
     rw [Unitary.mem_iff, ← map_star, ha, ← map_mul, ha2, map_one]
     exact ⟨rfl, rfl⟩
-  exact (CStarRing.norm_of_mem_unitary h).le
+  exact CStarRing.norm_le_one_of_mem_unitary h
 
 /-- `σˣ` is self-adjoint. -/
 theorem isSelfAdjoint_sigmaX (i : Site N) : IsSelfAdjoint (sigmaX i) := by
@@ -86,7 +86,7 @@ theorem isSupportedOn_sigmaZ (i : Site N) : IsSupportedOn {i} (sigmaZ i) :=
 theorem isSupportedOn_sigmaX (i : Site N) : IsSupportedOn {i} (sigmaX i) :=
   isSupportedOn_onSite _ _
 
-/-- The coupling `σᶻ_i σᶻ_j` of two different sites is supported on `{i, j}`. -/
+/-- The coupling `σᶻ_i σᶻ_j` is supported on `{i, j}`. -/
 theorem isSupportedOn_sigmaZ_mul {i j : Site N} :
     IsSupportedOn {i, j} (sigmaZ i * sigmaZ j) :=
   ((isSupportedOn_sigmaZ i).mono (by simp)).mul ((isSupportedOn_sigmaZ j).mono (by simp))

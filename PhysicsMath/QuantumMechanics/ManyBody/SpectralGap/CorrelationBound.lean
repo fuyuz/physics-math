@@ -76,19 +76,12 @@ theorem inner_propagator_left (t : ℝ) (x y : StateSpace Q) :
 /-- `‖τ_t A - A‖ ≤ |t| ‖[H, A]‖`. -/
 theorem norm_heisenberg_sub_le (A : Op Q) (t : ℝ) :
     ‖heisenberg H t A - A‖ ≤ ‖(H : Op Q) * A - A * H‖ * |t| := by
-  have hfix : ∀ s, heisenberg H s (H : Op Q) = H := by
-    intro s
-    have hc : Commute (propagator H s : Op Q) (H : Op Q) := by
-      rw [coe_propagator]
-      exact (((Commute.refl (H : Op Q)).smul_left Complex.I).smul_left s).exp_left
-    rw [heisenberg_apply, hc.eq, mul_assoc, Unitary.mul_star_self_of_mem (propagator H s).2,
-      mul_one]
   have hbound : ∀ s, ‖Complex.I • ((H : Op Q) * heisenberg H s A - heisenberg H s A * H)‖
       ≤ ‖(H : Op Q) * A - A * H‖ := by
     intro s
     have h : (H : Op Q) * heisenberg H s A - heisenberg H s A * H
         = heisenberg H s ((H : Op Q) * A - A * H) := by
-      rw [map_sub, map_mul, map_mul, hfix]
+      rw [map_sub, map_mul, map_mul, heisenberg_hamiltonian]
     rw [h, norm_smul, Complex.norm_I, one_mul, norm_heisenberg]
   have h := convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le
     (f := fun s => heisenberg H s A)
