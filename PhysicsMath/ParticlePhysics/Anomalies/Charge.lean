@@ -109,12 +109,19 @@ theorem smRep_chargeGenerator :
 /-- **The charges of one generation.** The listed states are the left-handed `u`, `d`, `u^c`,
 `d^c`, `ν`, `e`, `e^c`. -/
 structure StandardCharges (N : ℕ) (h : Hypercharges) (yH : ℝ) : Prop where
+  /-- Left-handed up quark. -/
   up : electricCharge yH (1 / 2) h.q = (N + 1) / (2 * N)
+  /-- Left-handed down quark. -/
   down : electricCharge yH (-(1 / 2)) h.q = -((N - 1) / (2 * N))
+  /-- `u^c`: minus the charge of the up quark. -/
   antiUp : electricCharge yH 0 h.u = -((N + 1) / (2 * N))
+  /-- `d^c`: minus the charge of the down quark. -/
   antiDown : electricCharge yH 0 h.d = (N - 1) / (2 * N)
+  /-- Neutrino. -/
   neutrino : electricCharge yH (1 / 2) h.l = 0
+  /-- Left-handed electron. -/
   electron : electricCharge yH (-(1 / 2)) h.l = -1
+  /-- `e^c`: minus the charge of the electron. -/
   positron : electricCharge yH 0 h.e = 1
 
 /-- **Charge quantization**: without gauge anomalies and with a charged Higgs field that gives all
