@@ -61,7 +61,8 @@ theorem contDiff_fderiv_apply_const {ψ : ℝ × ℝ → ℂ} (hψ : ContDiff �
 
 /-- The derivative in the direction `v`, as an operator on the smooth functions. -/
 noncomputable def derivEnd (v : ℝ × ℝ) : Module.End ℂ smoothFns where
-  toFun ψ := ⟨fun r => fderiv ℝ ψ.1 r v, mem_smoothFns.2 (contDiff_fderiv_apply_const (smoothFns.contDiff ψ) v)⟩
+  toFun ψ := ⟨fun r => fderiv ℝ ψ.1 r v,
+    mem_smoothFns.2 (contDiff_fderiv_apply_const (smoothFns.contDiff ψ) v)⟩
   map_add' f g := Subtype.ext <| funext fun r => by
     change fderiv ℝ (f.1 + g.1) r v = _
     rw [fderiv_add (smoothFns.differentiable f r) (smoothFns.differentiable g r)]

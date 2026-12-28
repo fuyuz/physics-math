@@ -144,7 +144,8 @@ theorem quasiPeriodicEntire_eq_zero (hL : 0 < L) (hN : 0 < N) {f : ℂ → ℂ}
   have hcoeff : AddCircle.fourierCoeff G = 0 := by
     funext n
     rw [AddCircle.fourierCoeff_eq_intervalIntegral G n 0, zero_add, Pi.zero_apply]
-    have : (∫ x in (0 : ℝ)..L, AddCircle.fourier (-n) (x : AddCircle L) • G x) = quasiCoeff L a f n := by
+    have : (∫ x in (0 : ℝ)..L, AddCircle.fourier (-n) (x : AddCircle L) • G x)
+        = quasiCoeff L a f n := by
       refine integral_congr fun x _ => ?_
       rw [hG, AddCircle.fourier_coe_apply, smul_eq_mul, hg]
       simp only
