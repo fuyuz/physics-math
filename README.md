@@ -57,7 +57,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Von Neumann's equation for a system in thermal equilibrium that is driven by a force | Kubo's formula, the fluctuation–dissipation theorem, no energy gain from equilibrium by a pulse, Onsager's reciprocal relations, the Hall conductance of filled bands |
 | Friction proportional to the velocity and a random force without memory (Langevin's equation) | Relaxation to equilibrium, the strength `σ² = 2γT` of the random force if the Maxwell distribution is stationary, diffusion, Einstein's relation, the response to a force from the correlations in equilibrium |
 | Jumps that leave thermal equilibrium unchanged | Jarzynski's equality, the second law, Landauer's principle; with detailed balance, Crooks' theorem; with a second system, the second law with information flow (Ito and Sagawa) |
-| The master equation: jumps in continuous time without memory, and the same for the moments of a counted current | Positive, unique solutions; entropy production, the speed limit, the thermodynamic uncertainty relation |
+| Jumps in continuous time without memory (for rates that depend on time: the master equation) | The master equation and the equations for the moments of a counted current; positive, unique solutions; entropy production, the speed limit, the thermodynamic uncertainty relation; near equilibrium, Onsager's reciprocal relations and the link between response and fluctuations |
 | Unitary evolution with a heat bath in its Gibbs state, and measurements given by Kraus operators | The second law with quantum feedback (Sagawa and Ueda), the least work for measurement and erasure, no gain in a full cycle |
 | The free energy of Ginzburg and Landau is stationary | The Ginzburg–Landau equations, conservation of the supercurrent, London's equation; the exponential decay of a magnetic field that obeys it (Meissner effect), quantization of the magnetic flux, the upper critical field and the two types of superconductors, the Josephson current of a short link |
 
@@ -153,7 +153,7 @@ PhysicsMath/
 ├── SpaceTime/
 │   └── Minkowski/                   four-vectors, causal structure, Lorentz group
 ├── StatisticalMechanics/
-│   ├── BrownianMotion/              Langevin equation, Einstein's relation, random walk, Fokker–Planck equation
+│   ├── BrownianMotion/              Langevin equation, Einstein's relation, random walk, Fokker–Planck equation, Onsager–Machlup action
 │   ├── Canonical/                   maximum entropy, canonical distribution, thermodynamics, third law
 │   ├── FluctuationTheorems/         Jarzynski, Crooks, Landauer, entropy production, feedback
 │   ├── GrandCanonical/              particle exchange, maximum entropy for infinitely many microstates
@@ -166,7 +166,7 @@ PhysicsMath/
 │   ├── LinearResponse/              Kubo's formula, fluctuation–dissipation theorem, Onsager, Kramers–Kronig
 │   ├── LorentzGas/                  the linear Boltzmann equation from Newton's equations (Gallavotti)
 │   ├── MeanField/                   the Vlasov equation as the limit of Newton's equations for many particles
-│   └── StochasticThermodynamics/    master equation, speed limit, thermodynamic uncertainty relation
+│   └── StochasticThermodynamics/    master equation, speed limit, uncertainty relation, Onsager's relations
 └── Thermodynamics/
     ├── AdiabaticAccessibility/      entropy from the order of states (Lieb and Yngvason)
     ├── Equilibrium/                 zeroth law, temperature, pressure, stability, ideal gas

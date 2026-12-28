@@ -81,8 +81,8 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | R. L. Frank, C. Hainzl, R. Seiringer, J. P. Solovej, *Microscopic derivation of Ginzburg–Landau theory*, [J. Amer. Math. Soc. 25, 667 (2012)](https://doi.org/10.1090/S0894-0347-2012-00735-8) | Ginzburg–Landau theory as a limit of BCS theory | bibliographic data only |
 | C. N. Yang, *Concept of off-diagonal long-range order and the quantum phases of liquid He and of superconductors*, [Rev. Mod. Phys. 34, 694 (1962)](https://doi.org/10.1103/RevModPhys.34.694) | Later goal | bibliographic data only |
 | C. N. Yang, *η pairing and off-diagonal long-range order in a Hubbard model*, [Phys. Rev. Lett. 63, 2144 (1989)](https://doi.org/10.1103/PhysRevLett.63.2144) | Later goal: exact eigenstates | bibliographic data only |
-| L. Onsager, S. Machlup, *Fluctuations and irreversible processes*, [Phys. Rev. 91, 1505 (1953)](https://doi.org/10.1103/PhysRev.91.1505) | Later goal: probability of paths | bibliographic data only |
-| L. Onsager, *Crystal statistics. I. A two-dimensional model with an order-disorder transition*, [Phys. Rev. 65, 117 (1944)](https://doi.org/10.1103/PhysRev.65.117) | Later goal: exact solution of the Ising model | bibliographic data only |
+| L. Onsager, S. Machlup, *Fluctuations and irreversible processes*, [Phys. Rev. 91, 1505 (1953)](https://doi.org/10.1103/PhysRev.91.1505) | Weight of paths near equilibrium | bibliographic data only |
+| L. Onsager, *Crystal statistics. I. A two-dimensional model with an order-disorder transition*, [Phys. Rev. 65, 117 (1944)](https://doi.org/10.1103/PhysRev.65.117) | Exact solution of the Ising model | bibliographic data only |
 
 ### Problems beyond the present reach
 

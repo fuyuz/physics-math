@@ -248,6 +248,7 @@ public import PhysicsMath.Mathematics.CurrentInequalities
 public import PhysicsMath.Mathematics.CurrentMaps
 public import PhysicsMath.Mathematics.DampedIntegralEquation
 public import PhysicsMath.Mathematics.DetDerivative
+public import PhysicsMath.Mathematics.DifferentiableLinearSystem
 public import PhysicsMath.Mathematics.Dilation
 public import PhysicsMath.Mathematics.DirichletIntegral
 public import PhysicsMath.Mathematics.DysonSeries
@@ -281,6 +282,7 @@ public import PhysicsMath.Mathematics.MaximumPrinciple
 public import PhysicsMath.Mathematics.MultiplicationOperator
 public import PhysicsMath.Mathematics.NegMulLog
 public import PhysicsMath.Mathematics.NewtonPotential
+public import PhysicsMath.Mathematics.NoiseChain
 public import PhysicsMath.Mathematics.OperatorExponential
 public import PhysicsMath.Mathematics.OrderedFunctional
 public import PhysicsMath.Mathematics.OrthogonallyAdditive
@@ -292,6 +294,7 @@ public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.Mathematics.PhaseLift
 public import PhysicsMath.Mathematics.PiSeries
 public import PhysicsMath.Mathematics.PlanarContours
+public import PhysicsMath.Mathematics.PoissonAverage
 public import PhysicsMath.Mathematics.PoissonBracket
 public import PhysicsMath.Mathematics.PoissonConfigurations
 public import PhysicsMath.Mathematics.ProductRule
@@ -537,6 +540,8 @@ public import PhysicsMath.StatisticalMechanics.BrownianMotion.Examples.Langevin
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.Examples.Sedimentation
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.FluctuationDissipation
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.FokkerPlanck
+public import PhysicsMath.StatisticalMechanics.BrownianMotion.OnsagerMachlup
+public import PhysicsMath.StatisticalMechanics.BrownianMotion.OnsagerMachlupDiscretization
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.Postulates
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.RandomWalk
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.Response
@@ -658,11 +663,16 @@ public import PhysicsMath.StatisticalMechanics.MeanField.Examples.Harmonic
 public import PhysicsMath.StatisticalMechanics.MeanField.ExistenceUniqueness
 public import PhysicsMath.StatisticalMechanics.MeanField.MeanFieldLimit
 public import PhysicsMath.StatisticalMechanics.MeanField.Particles
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Covariance
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CurrentMoments
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.EntropyProduction
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Examples.Ring
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Examples.TwoForces
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MasterEquation
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.NearEquilibrium
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Postulates
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.SpeedLimit
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Stationary
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Uncertainty
 public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Basic
 public import PhysicsMath.Thermodynamics.AdiabaticAccessibility.Cancellation

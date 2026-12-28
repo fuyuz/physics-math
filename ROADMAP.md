@@ -69,13 +69,14 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Lorentz gas: convergence for almost every configuration, growth of the mean square displacement | later | |
 | Boltzmann equation: existence of solutions, hydrodynamic limit, viscosity from the collision operator | later | the linearized collision operator |
 | Motion of many hard spheres: existence for almost every initial state (Alexander's theorem), Liouville's theorem | done | |
-| Boltzmann equation from the dynamics of hard spheres for short times (Lanford's theorem) | later | hierarchy of correlation functions |
+| Boltzmann equation from the dynamics of hard spheres for short times (Lanford's theorem) | in progress | hierarchy of correlation functions |
 | Electrons in quasicrystals: the Cantor spectrum of the Fibonacci Hamiltonian | later | spectral theory of infinite systems |
 | Superconductivity: Ginzburg–Landau theory, London's equation and the Meissner effect, flux quantization, upper critical field, Josephson effect | done | |
 | Superconductivity: vortex lattice and lower critical field, error of the London limit, smoothness of stationary states, stability when the field varies too | later | elliptic regularity |
-| BCS theory: gap equation, critical temperature, Ginzburg–Landau theory as its limit; off-diagonal long-range order | later | second quantization |
-| Reciprocal relations for classical jump processes; probability of paths near equilibrium (Onsager and Machlup) | later | |
-| Exact solution of the Ising model in two dimensions (Onsager) | later | transfer matrices, free fermions |
+| BCS theory: gap equation, critical temperature, Ginzburg–Landau theory as its limit; off-diagonal long-range order | in progress | second quantization |
+| Reciprocal relations for classical jump processes near equilibrium; Onsager and Machlup's weight of paths, from the discretized equation of motion | done | |
+| Reciprocal relations in a magnetic field (Casimir); a measure on the space of paths, small noise (Freidlin and Wentzell) | later | measures on path spaces |
+| Exact solution of the Ising model in two dimensions (Onsager) | in progress | transfer matrices, free fermions |
 | Bose–Einstein condensation, other lattice models | later | infinite-volume limits |
 
 ## Current research
@@ -87,7 +88,7 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Quantum foundations | Bell's theorem, Tsirelson's bound, contextuality | done |
 | Quantum information | general form of quantum channels, teleportation, error correction, data processing inequality, Holevo's bound; then Naimark's theorem, channel capacities | first part done |
 | Information thermodynamics | second law with quantum feedback, cost of measurement and erasure, information flow between two systems, thermodynamic uncertainty relation, speed limit | done |
-| | general causal networks; the moments of a current from the probability of paths; quantum jump processes | later |
+| | general causal networks; trajectories for rates that depend on time; quantum jump processes | later |
 | Fluctuation theorems | Jarzynski, Crooks, Landauer, Maxwell's demon | done |
 | Quantum entropy | relative entropy, strong subadditivity, quantum Landauer principle | done |
 | Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; Chern numbers and the quantum Hall effect in two dimensions; then edge states in two dimensions, time-reversal symmetry | first two parts done |
