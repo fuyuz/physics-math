@@ -195,7 +195,8 @@ namespace IsSecondOrderSolution
 
 variable {q p : ℝ → ℝ} {ψ φ η ξ : ℝ → E} [CompleteSpace E]
 
-private theorem eqOn_Icc_of_left (h : IsSecondOrderSolution q ψ φ)
+/-- Uniqueness on an interval, from the values at its left end. -/
+theorem eqOn_Icc_of_eq_left (h : IsSecondOrderSolution q ψ φ)
     (h' : IsSecondOrderSolution p η ξ) (hq : IsRegularCoefficient q) {b c : ℝ}
     (hqp : ∀ x ∈ Ioo b c, q x = p x) (h0 : ψ b = η b) (h1 : φ b = ξ b) :
     ∀ x ∈ Icc b c, ψ x = η x ∧ φ x = ξ x := by
@@ -221,7 +222,7 @@ private theorem eqOn_Icc_of_left (h : IsSecondOrderSolution q ψ φ)
 theorem eqOn_Icc (h : IsSecondOrderSolution q ψ φ) (h' : IsSecondOrderSolution p η ξ)
     (hq : IsRegularCoefficient q) {a b : ℝ} (hqp : ∀ x ∈ Ioo a b, q x = p x) (h0 : ψ b = η b)
     (h1 : φ b = ξ b) : EqOn ψ η (Icc a b) ∧ EqOn φ ξ (Icc a b) := by
-  have m := eqOn_Icc_of_left h.comp_neg h'.comp_neg hq.comp_neg (b := -b) (c := -a)
+  have m := eqOn_Icc_of_eq_left h.comp_neg h'.comp_neg hq.comp_neg (b := -b) (c := -a)
     (fun x hx => hqp _ ⟨lt_neg.1 hx.2, neg_lt.1 hx.1⟩) (by simpa using h0) (by simpa using h1)
   refine ⟨fun x hx => ?_, fun x hx => ?_⟩
   · simpa using (m (-x) ⟨neg_le_neg hx.2, neg_le_neg hx.1⟩).1
@@ -233,7 +234,7 @@ theorem eqOn_Ici (h : IsSecondOrderSolution q ψ φ) (h' : IsSecondOrderSolution
     (hq : IsRegularCoefficient q) {b : ℝ} (hqp : ∀ x ∈ Ioi b, q x = p x) (h0 : ψ b = η b)
     (h1 : φ b = ξ b) : EqOn ψ η (Ici b) ∧ EqOn φ ξ (Ici b) := by
   have m : ∀ x ∈ Ici b, ψ x = η x ∧ φ x = ξ x := fun x hx =>
-    eqOn_Icc_of_left h h' hq (fun u hu => hqp u hu.1) h0 h1 x ⟨hx, le_rfl⟩
+    eqOn_Icc_of_eq_left h h' hq (fun u hu => hqp u hu.1) h0 h1 x ⟨hx, le_rfl⟩
   exact ⟨fun x hx => (m x hx).1, fun x hx => (m x hx).2⟩
 
 /-- **Uniqueness on a half-line to the left**. -/
