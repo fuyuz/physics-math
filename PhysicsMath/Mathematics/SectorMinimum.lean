@@ -20,6 +20,7 @@ and the minimizers are its eigenvectors. Pure linear algebra.
 - `exists_isLeastEnergy`
 - `IsLeastEnergy.mulVec_eq_of_quadForm_le`: minimizers are eigenvectors
 - `sqNorm_mulVec_le_of_abs_quadForm_le`: a bound of the form bounds the norm
+- `mulVec_eq_zero_of_unique_of_overlap`: a symmetry on a nondegenerate eigenvector
 -/
 
 @[expose] public section
@@ -289,5 +290,20 @@ theorem sqNorm_mulVec_le_of_abs_quadForm_le (hM : M.IsHermitian) (hp : Preserves
   have h4 : τ⁻¹ * sqNorm (M *ᵥ ψ) ≤ τ * sqNorm ψ := by linarith
   have h5 := mul_le_mul_of_nonneg_left h4 hτ
   rwa [← mul_assoc, mul_inv_cancel₀ hτ'.ne', one_mul, ← mul_assoc, ← sq] at h5
+
+/-- A symmetry `A` that annihilates a vector with a nonzero overlap with the only eigenvector of
+the energy `E` in the sector annihilates this eigenvector. -/
+theorem mulVec_eq_zero_of_unique_of_overlap {A : Matrix m m ℂ} (hA : A.IsHermitian)
+    (hAp : PreservesSupport p A) (hc : Commute M A) (hψ : IsSupported p ψ)
+    (hMψ : M *ᵥ ψ = (E : ℂ) • ψ)
+    (huniq : ∀ u, IsSupported p u → M *ᵥ u = (E : ℂ) • u → ∃ c : ℂ, u = c • ψ)
+    (hAφ : A *ᵥ φ = 0) (h : star φ ⬝ᵥ ψ ≠ 0) : A *ᵥ ψ = 0 := by
+  obtain ⟨c, hcψ⟩ := huniq (A *ᵥ ψ) (hAp.mulVec hψ)
+    (by rw [mulVec_mulVec, hc.eq, ← mulVec_mulVec, hMψ, mulVec_smul])
+  have h0 : star φ ⬝ᵥ (A *ᵥ ψ) = 0 := by
+    have : star φ ᵥ* A = star (A *ᵥ φ) := by rw [star_mulVec, hA.eq]
+    rw [dotProduct_mulVec, this, hAφ, star_zero, zero_dotProduct]
+  rw [hcψ, dotProduct_smul, smul_eq_mul, mul_eq_zero] at h0
+  rw [hcψ, h0.resolve_right h, zero_smul]
 
 end PhysicsMath.Mathematics
