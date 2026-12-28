@@ -39,7 +39,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Newton's laws for many particles with a weak, smooth pair force | The Vlasov equation as the limit of infinitely many particles, with a rate; conservation of energy, momentum and entropy |
 | Newton's second law for a lattice of masses and springs | The equations of linear elasticity as the limit of small spacing, with the elastic constants; Cauchy's relations between them |
 | Newton's laws for a particle among fixed, randomly placed hard spheres | The linear Boltzmann equation as the limit of small spheres, without assuming molecular chaos; its irreversibility, the diffusion coefficient |
-| Newton's laws for hard spheres that collide elastically | The law of the collision; a unique motion for all times from almost every initial state (Alexander), conservation of phase space volume and of the entropy of the full distribution |
+| Newton's laws for hard spheres that collide elastically | The law of the collision; a unique motion for all times from almost every initial state (Alexander), conservation of phase space volume and of the entropy of the full distribution; how often spheres collide (Santaló's formula), and the hierarchy of equations for the densities of one, two, … spheres (BBGKY), whose collision term becomes that of the Boltzmann equation if the density of two spheres factorizes |
 | The Boltzmann equation for a dilute gas | The balance of mass, momentum, angular momentum and energy, the H-theorem, the Maxwell distribution as the only distribution without entropy production, the Euler equations in local equilibrium |
 | Relaxation of a gas to the local Maxwell distribution within a given time (Bhatnagar, Gross and Krook) | The same laws; to first order in that time, the Newtonian viscous stress with `μ = pτ` and Fourier's law |
 | Balance of mass, momentum and angular momentum, with a linear isotropic material | Euler's equation and the Navier–Stokes equations |
@@ -157,7 +157,7 @@ PhysicsMath/
 │   ├── Canonical/                   maximum entropy, canonical distribution, thermodynamics, third law
 │   ├── FluctuationTheorems/         Jarzynski, Crooks, Landauer, entropy production, feedback
 │   ├── GrandCanonical/              particle exchange, maximum entropy for infinitely many microstates
-│   ├── HardSpheres/                 motion of many hard spheres, Alexander's and Liouville's theorems
+│   ├── HardSpheres/                 motion of many hard spheres, Alexander's and Liouville's theorems, BBGKY
 │   ├── IdealGases/                  Fermi and Bose gases, black-body radiation, classical ideal gas
 │   ├── InformationThermodynamics/   measurement, feedback and erasure, information flow, Szilard's engine
 │   ├── IsingModel/                  correlation inequalities, phase transition for d ≥ 2, Lee–Yang theorem

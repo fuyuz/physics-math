@@ -69,7 +69,9 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Lorentz gas: convergence for almost every configuration, growth of the mean square displacement | later | |
 | Boltzmann equation: existence of solutions, hydrodynamic limit, viscosity from the collision operator | later | the linearized collision operator |
 | Motion of many hard spheres: existence for almost every initial state (Alexander's theorem), Liouville's theorem | done | |
-| Boltzmann equation from the dynamics of hard spheres for short times (Lanford's theorem) | in progress | hierarchy of correlation functions |
+| Rate of collisions of hard spheres and the hierarchy of correlation functions (BBGKY), in weak form | done | |
+| Boltzmann equation from the dynamics of hard spheres for short times (Lanford's theorem) | later | bounds for the iterated hierarchy, convergence of its terms |
+| Bound for the number of collisions of `N` spheres (Burago, Ferleger, Kononenko) | later | |
 | Electrons in quasicrystals: the Cantor spectrum of the Fibonacci Hamiltonian | later | spectral theory of infinite systems |
 | Superconductivity: Ginzburg–Landau theory, London's equation and the Meissner effect, flux quantization, upper critical field, Josephson effect | done | |
 | Superconductivity: vortex lattice and lower critical field, error of the London limit, smoothness of stationary states, stability when the field varies too | later | elliptic regularity |
