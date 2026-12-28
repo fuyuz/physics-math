@@ -7,6 +7,7 @@ public import PhysicsMath.Electromagnetism.Electrostatics.Static
 public import PhysicsMath.Mathematics.ParametricPartialDeriv
 public import PhysicsMath.Mathematics.ProductRule
 public import PhysicsMath.Mathematics.SegmentAverage
+public import PhysicsMath.Mathematics.TimeSpaceSplit
 
 /-!
 # Polarization and magnetization from the charges of molecules
@@ -74,9 +75,6 @@ variable {w : Space → ℝ}
 /-- The weight `w(x - Y(t))` of a point at `Y(t)`, seen at the event `(t, x)`. -/
 def movingWeight (w : Space → ℝ) (Y : ℝ → Space) (p : FourVector) : ℝ :=
   w (spatial p - Y (p 0))
-
-theorem contDiff_time {n : ℕ∞ω} : ContDiff ℝ n fun p : FourVector => p 0 :=
-  contDiff_pi.1 (contDiff_id (E := FourVector)) 0
 
 theorem contDiff_movingWeight {n : ℕ∞ω} (hw : ContDiff ℝ n w) {Y : ℝ → Space}
     (hY : ContDiff ℝ n Y) : ContDiff ℝ n (movingWeight w Y) :=

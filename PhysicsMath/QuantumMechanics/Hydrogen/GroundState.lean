@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.L2NormIntegral
 public import PhysicsMath.Mathematics.LowerBound
 public import PhysicsMath.Mathematics.ZeroWeakGradient
 public import PhysicsMath.QuantumMechanics.Hydrogen.RadialEigenfunctions
@@ -40,7 +41,7 @@ proved for Schwartz functions, which are a core of `H`. The assumptions are thos
 
 @[expose] public section
 
-open MeasureTheory Filter SchwartzMap Set LineDeriv Laplacian
+open MeasureTheory Filter SchwartzMap Set LineDeriv Laplacian PhysicsMath.Mathematics
 open scoped InnerProductSpace ComplexConjugate Topology ContDiff
 
 namespace PhysicsMath.QuantumMechanics.Hydrogen
@@ -100,16 +101,6 @@ theorem isBddMeasurable_radialUnit (i : Fin 3) : IsBddMeasurable (radialUnit i) 
 private noncomputable def shifted (f : 𝓢(ℝ³, ℂ)) (i : Fin 3) : L²(ℝ³) :=
   (∂_{unitVec i} f : 𝓢(ℝ³, ℂ)).toLp 2 volume
     + (o.inverseRadius : ℂ) • mulCLM (radialUnit i) (f.toLp 2 volume)
-
-private theorem norm_sq_eq_integral (F : L²(ℝ³)) {u : ℝ³ → ℂ} (h : F =ᵐ[volume] u) :
-    ‖F‖ ^ 2 = ∫ x, ‖u x‖ ^ 2 := by
-  have h1 := L2.inner_def (𝕜 := ℂ) F F
-  rw [inner_self_eq_norm_sq_to_K] at h1
-  simp_rw [inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow] at h1
-  rw [integral_ofReal] at h1
-  refine (RCLike.ofReal_injective h1).trans (integral_congr_ae ?_)
-  filter_upwards [h] with x hx
-  rw [hx]
 
 private theorem hasLineDerivAt_norm_sq (f : 𝓢(ℝ³, ℂ)) (x : ℝ³) (i : Fin 3) :
     HasLineDerivAt ℝ (fun y => ‖f y‖ ^ 2)
@@ -308,7 +299,7 @@ private theorem sum_norm_sq_shifted (f : 𝓢(ℝ³, ℂ)) :
       + ((α * (x i / softRadius (ε n) x) : ℝ) : ℂ) * f x‖ ^ 2) atTop
       (𝓝 (∑ i, ‖o.shifted f i‖ ^ 2)) := by
     refine tendsto_finsetSum _ fun i _ => ?_
-    rw [norm_sq_eq_integral _ (hsh i)]
+    rw [norm_sq_eq_integral_norm_sq _ (hsh i)]
     refine tendsto_integral_of_dominated_convergence
       (fun x => 2 * ‖(∂_{unitVec i} f : 𝓢(ℝ³, ℂ)) x‖ ^ 2 + 2 * α ^ 2 * ‖f x‖ ^ 2)
       (fun n => ?_) ?_ (fun n => Eventually.of_forall fun x => ?_) ?_
@@ -465,7 +456,7 @@ private theorem kineticCoeff_mul_sum_norm_sq_shifted (f : 𝓢(ℝ³, ℂ))
       = (⟪f.toLp 2 volume, o.kinetic ⟨_, h⟩ + o.potential ⟨_, o.domain_kinetic_le h⟩⟫_ℂ).re
         - o.groundStateEnergy * ‖f.toLp 2 volume‖ ^ 2 := by
   have hn : ‖f.toLp 2 volume‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 :=
-    norm_sq_eq_integral _ (f.coeFn_toLp two_ne_zero volume)
+    norm_sq_eq_integral_norm_sq _ (f.coeFn_toLp two_ne_zero volume)
   have h2 : ∫ x, 2 * ‖x‖⁻¹ * ‖f x‖ ^ 2 = 2 * ∫ x, ‖x‖⁻¹ * ‖f x‖ ^ 2 := by
     rw [← integral_const_mul]
     simp_rw [mul_assoc]

@@ -6,6 +6,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import PhysicsMath.ContinuumMechanics.Foundations.AngularMomentum
 public import PhysicsMath.ContinuumMechanics.FromParticles.Postulates
 public import PhysicsMath.Mathematics.Slices
+public import PhysicsMath.Mathematics.TimeSpaceSplit
 
 /-!
 # Balance of mass, momentum and angular momentum from Newton's laws
@@ -52,9 +53,6 @@ theorem event_space (p : Event) : event (p 0) (space p) = p := event_eta p
 
 @[simp]
 theorem space_event (t : ℝ) (x : Fin 3 → ℝ) : space (event t x) = x := rfl
-
-theorem contDiff_time {n : ℕ∞ω} : ContDiff ℝ n fun p : Event => p 0 :=
-  contDiff_pi.1 (contDiff_id (E := Event)) 0
 
 theorem contDiff_space {n : ℕ∞ω} : ContDiff ℝ n space :=
   contDiff_pi.2 fun i => contDiff_pi.1 (contDiff_id (E := Event)) i.succ
