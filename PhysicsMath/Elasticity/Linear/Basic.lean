@@ -18,7 +18,6 @@ covered**.
 - `hookeEnergy lam mu G`: the density `lam/2 (tr ε)² + mu tr (ε²)`
 - `stress lam mu u`: the stress of Hooke's law, `isotropicStress lam mu (∇u)`
 - `velocity u`: `∂_t u`
-- `curl u`: the spatial curl
 - `lagrangianDensity ρ W b u`: `½ ρ |∂_t u|² - W (∇u) + ρ b · u`
 
 ## References
@@ -48,15 +47,6 @@ noncomputable def stress (lam mu : ℝ) (u : VectorField) : TensorField :=
 /-- The velocity `∂_t u` of the matter. -/
 noncomputable def velocity (u : VectorField) (x : Event) : Fin 3 → ℝ :=
   fun i => partialDeriv 0 (fun y => u y i) x
-
-/-- The spatial curl of a vector field. -/
-noncomputable def curl (u : VectorField) (x : Event) : Fin 3 → ℝ :=
-  ![partialDeriv (1 : Fin 3).succ (fun y => u y 2) x
-      - partialDeriv (2 : Fin 3).succ (fun y => u y 1) x,
-    partialDeriv (2 : Fin 3).succ (fun y => u y 0) x
-      - partialDeriv (0 : Fin 3).succ (fun y => u y 2) x,
-    partialDeriv (0 : Fin 3).succ (fun y => u y 1) x
-      - partialDeriv (1 : Fin 3).succ (fun y => u y 0) x]
 
 /-- The Lagrangian density `½ ρ |∂_t u|² - W (∇u) + ρ b · u` of a body with the reference density
 `ρ`, the strain energy `W` per volume and the body force `b` per mass. -/

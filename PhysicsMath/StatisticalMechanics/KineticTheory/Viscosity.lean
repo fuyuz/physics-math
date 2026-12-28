@@ -306,7 +306,7 @@ structure SolvesEulerFields (m : ℝ) (g : VectorField) (n : ScalarField) (u : V
   variance_pos : ∀ y, 0 < θ y
   continuity : SolvesContinuity (fun y => m * n y) u
   momentum : SolvesEuler (fun y => m * n y) u (fun y => m * n y * θ y) g
-  variance : ∀ y, materialDeriv u θ y = -(2 / 3) * θ y * divergence u y
+  variance : ∀ y, materialDeriv u θ y = -(2 / 3) * θ y * spatialDiv u y
 
 /-- The fields of a solution of the Boltzmann equation in local equilibrium obey these
 equations. -/
@@ -320,7 +320,7 @@ theorem SolvesBoltzmann.solvesEulerFields {B : Velocity → Velocity → ℝ} {f
 /-- The velocity gradient without its trace, divided by `θ`. -/
 private noncomputable def shearMatrix (u : VectorField) (θ : ScalarField) (y : Event) :
     Matrix (Fin 3) (Fin 3) ℝ :=
-  (θ y)⁻¹ • (gradient u y - (divergence u y / 3) • (1 : Matrix (Fin 3) (Fin 3) ℝ))
+  (θ y)⁻¹ • (gradient u y - (spatialDiv u y / 3) • (1 : Matrix (Fin 3) (Fin 3) ℝ))
 
 private theorem trace_shearMatrix (u : VectorField) (θ : ScalarField) (y : Event) :
     (shearMatrix u θ y).trace = 0 := by
@@ -414,7 +414,7 @@ theorem firstOrderTerm_eq (hm : 0 < m) (h : SolvesEulerFields m g n u θ) (y : E
     firstOrderTerm τ g (maxwellianField n u θ) y v
       = -(τ y) * maxwellianField n u θ y v
         * (((∑ i, ∑ j, (v i - u y i) * (v j - u y j) * gradient u y i j)
-              - radiusSq (v - u y) / 3 * divergence u y) / θ y
+              - radiusSq (v - u y) / 3 * spatialDiv u y) / θ y
           + (radiusSq (v - u y) / (2 * θ y) - 5 / 2)
               * (∑ i, (v i - u y i) * spatialGradient θ y i) / θ y) := by
   have hu := h.continuity.contDiff_velocity
@@ -438,13 +438,13 @@ theorem firstOrderTerm_eq (hm : 0 < m) (h : SolvesEulerFields m g n u θ) (y : E
       = materialDeriv u F y + ∑ i, (v i - u y i) * partialDeriv i.succ F y := fun F => by
     rw [← hfd, hdir]
   -- Euler's equations
-  have hDn : materialDeriv u n y = -(n y) * divergence u y := by
+  have hDn : materialDeriv u n y = -(n y) * spatialDiv u y := by
     have h1 := h.continuity.eq y
     have hρ := h.continuity.contDiff_density
-    have h4 : divergence (fun z j => m * n z * u z j) y
+    have h4 : spatialDiv (fun z j => m * n z * u z j) y
         = (∑ j, u y j * partialDeriv j.succ (fun z => m * n z) y)
-          + m * n y * divergence u y := by
-      rw [divergence, divergence, Finset.mul_sum, ← Finset.sum_add_distrib]
+          + m * n y * spatialDiv u y := by
+      rw [spatialDiv, spatialDiv, Finset.mul_sum, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun j _ => ?_
       rw [partialDeriv_mul (hρ.differentiable one_ne_zero y)
         ((contDiff_pi.1 hu j).differentiable one_ne_zero y)]
@@ -453,7 +453,7 @@ theorem firstOrderTerm_eq (hm : 0 < m) (h : SolvesEulerFields m g n u θ) (y : E
       fun κ => partialDeriv_const_mul m (h.contDiff_density.differentiable one_ne_zero y)
     rw [h4] at h1
     simp only [h5] at h1
-    have h6 : m * (materialDeriv u n y + n y * divergence u y) = 0 := by
+    have h6 : m * (materialDeriv u n y + n y * spatialDiv u y) = 0 := by
       rw [← h1, materialDeriv]
       simp only [Fin.sum_univ_three]
       ring
@@ -478,9 +478,9 @@ theorem firstOrderTerm_eq (hm : 0 < m) (h : SolvesEulerFields m g n u θ) (y : E
     partialDeriv_maxwellian (u y) v i
   rw [firstOrderTerm, hT, fderiv_maxwellianField h, hD n, hD θ]
   simp only [hD fun z => u z _, hvel, hDn, h.variance y, hDu]
-  have hdiv : divergence u y = partialDeriv 1 (fun z => u z 0) y
+  have hdiv : spatialDiv u y = partialDeriv 1 (fun z => u z 0) y
       + partialDeriv 2 (fun z => u z 1) y + partialDeriv 3 (fun z => u z 2) y := by
-    rw [divergence, Fin.sum_univ_three]; rfl
+    rw [spatialDiv, Fin.sum_univ_three]; rfl
   simp only [radiusSq, Pi.sub_apply, gradient, Matrix.of_apply, spatialGradient,
     Fin.sum_univ_three, hdiv]
   rw [show Fin.succ (0 : Fin 3) = 1 from rfl, show Fin.succ (1 : Fin 3) = 2 from rfl,
@@ -497,7 +497,7 @@ private theorem firstOrderTerm_eq_parts (hm : 0 < m) (h : SolvesEulerFields m g 
   have hθ0 := (h.variance_pos y).ne'
   have hs : shearPart (shearMatrix u θ y) (v - u y)
       = ((∑ i, ∑ j, (v i - u y i) * (v j - u y j) * gradient u y i j)
-        - radiusSq (v - u y) / 3 * divergence u y) / θ y := by
+        - radiusSq (v - u y) / 3 * spatialDiv u y) / θ y := by
     simp only [shearPart, shearMatrix, radiusSq, Matrix.smul_apply, Matrix.sub_apply,
       Matrix.one_apply, smul_eq_mul, Pi.sub_apply, Fin.sum_univ_three, Fin.reduceEq, ite_true,
       ite_false]

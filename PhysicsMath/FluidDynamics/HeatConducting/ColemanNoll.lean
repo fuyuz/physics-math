@@ -193,9 +193,9 @@ theorem solvesContinuity_test (ρ₀ : ℝ) (G : Matrix (Fin 3) (Fin 3) ℝ) :
     have h := trace_gradient (linearField G) x
     rw [gradient_linearField] at h
     exact h.symm
-  have h : divergence (fun y j => testDensity ρ₀ G.trace y * linearField G y j) x
+  have h : spatialDiv (fun y j => testDensity ρ₀ G.trace y * linearField G y j) x
       = testDensity ρ₀ G.trace x * G.trace := by
-    simp only [divergence, partialDeriv_mul dρ (dv _), hsp, zero_mul, zero_add,
+    simp only [spatialDiv, partialDeriv_mul dρ (dv _), hsp, zero_mul, zero_add,
       ← Finset.mul_sum, htr]
   rw [h, partialDeriv_testDensity, Pi.single_eq_same]
   ring
@@ -226,7 +226,7 @@ theorem SatisfiesSecondLaw.test_inequality (hF : F.IsSmooth) (h : F.SatisfiesSec
   have hmat : materialDeriv (linearField G) (testTemperature T₀ a g) 0 = T₀ * a := by
     have hv : ∀ j, linearField G 0 j = 0 := fun j => by simp [linearField]
     simp [materialDeriv, hv, partialDeriv_testTemperature, hT0]
-  have hdiv : divergence (linearField G) 0 = G.trace := by
+  have hdiv : spatialDiv (linearField G) 0 = G.trace := by
     rw [← trace_gradient, gradient_linearField]
   rw [hρ0, hT0, hmat, hdiv, gradient_linearField] at hmul
   simp only [hgrad] at hmul

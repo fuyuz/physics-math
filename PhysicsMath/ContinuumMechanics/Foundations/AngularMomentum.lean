@@ -29,14 +29,14 @@ variable {ρ : ScalarField} {v b : VectorField} {σ : TensorField}
 theorem contDiff_position (i : Fin 3) : ContDiff ℝ 1 fun x : Event => x i.succ :=
   contDiff_pi.1 (contDiff_id (E := Event)) i.succ
 
-/-- The balance equation of the moment `x_i P_j - x_j P_i` of a density `P` with flux `F`: the moments
-of the balance equations of `P`, plus the antisymmetric part `F_ji - F_ij` of the flux. -/
+/-- The balance equation of the moment `x_i P_j - x_j P_i` of a density `P` with flux `F`: the
+moments of the balance equations of `P`, plus the antisymmetric part `F_ji - F_ij` of the flux. -/
 theorem moment_identity {P : VectorField} {F : Event → Fin 3 → Fin 3 → ℝ} (hP : ContDiff ℝ 1 P)
     (hF : ∀ i j, ContDiff ℝ 1 fun x => F x i j) (i j : Fin 3) (x : Event) :
     partialDeriv 0 (fun y => y i.succ * P y j - y j.succ * P y i) x
-        + divergence (fun y k => y i.succ * F y j k - y j.succ * F y i k) x
-      = x i.succ * (partialDeriv 0 (fun y => P y j) x + divergence (fun y k => F y j k) x)
-        - x j.succ * (partialDeriv 0 (fun y => P y i) x + divergence (fun y k => F y i k) x)
+        + spatialDiv (fun y k => y i.succ * F y j k - y j.succ * F y i k) x
+      = x i.succ * (partialDeriv 0 (fun y => P y j) x + spatialDiv (fun y k => F y j k) x)
+        - x j.succ * (partialDeriv 0 (fun y => P y i) x + spatialDiv (fun y k => F y i k) x)
         + (F x j i - F x i j) := by
   have dX : ∀ k : Fin 3, DifferentiableAt ℝ (fun y : Event => y k.succ) x := fun k =>
     (contDiff_position k).differentiable one_ne_zero x
@@ -56,10 +56,10 @@ theorem moment_identity {P : VectorField} {F : Event → Fin 3 → Fin 3 → ℝ
       ∑ l : Fin 3, (Pi.single l.succ 1 : Event) k.succ * f l = f k := by
     intro k f
     simp [Pi.single_apply]
-  have hdiv : divergence (fun y k => y i.succ * F y j k - y j.succ * F y i k) x
-      = (F x j i - F x i j) + (x i.succ * divergence (fun y k => F y j k) x
-        - x j.succ * divergence (fun y k => F y i k) x) := by
-    simp only [divergence]
+  have hdiv : spatialDiv (fun y k => y i.succ * F y j k - y j.succ * F y i k) x
+      = (F x j i - F x i j) + (x i.succ * spatialDiv (fun y k => F y j k) x
+        - x j.succ * spatialDiv (fun y k => F y i k) x) := by
+    simp only [spatialDiv]
     rw [Finset.mul_sum, Finset.mul_sum, ← space i fun l => F x j l, ← space j fun l => F x i l,
       ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun l _ => ?_
@@ -72,8 +72,8 @@ theorem moment_identity {P : VectorField} {F : Event → Fin 3 → Fin 3 → ℝ
 
 /-- **The balance of angular momentum is the symmetry of the stress**: for continuously
 differentiable fields with a continuous body force that satisfy the balance of momentum, angular
-momentum is balanced if and only if `σ_ij = σ_ji` at every event. Conservation of mass is not needed:
-the flux of momentum by the flow of matter is symmetric by itself. -/
+momentum is balanced if and only if `σ_ij = σ_ji` at every event. Conservation of mass is not
+needed: the flux of momentum by the flow of matter is symmetric by itself. -/
 theorem isAngularMomentumBalanced_iff_isSymm (hρ : ContDiff ℝ 1 ρ) (hv : ContDiff ℝ 1 v)
     (hσ : ∀ i j, ContDiff ℝ 1 fun x => σ x i j) (hb : Continuous b)
     (hmom : IsMomentumBalanced ρ v σ b) :
@@ -84,7 +84,7 @@ theorem isAngularMomentumBalanced_iff_isSymm (hρ : ContDiff ℝ 1 ρ) (hv : Con
   have hsource : ∀ k, Continuous fun x => ρ x * b x k := fun k =>
     hρ.continuous.mul ((continuous_apply k).comp hb)
   have heq : ∀ (k : Fin 3) (x : Event), partialDeriv 0 (fun y => ρ y * v y k) x
-      + divergence (fun y l => ρ y * v y k * v y l - σ y k l) x = ρ x * b x k := fun k =>
+      + spatialDiv (fun y l => ρ y * v y k * v y l - σ y k l) x = ρ x * b x k := fun k =>
     (isBalanced_iff (contDiff_pi.1 hP k) (contDiff_momentumFlux hρ hv hσ k) (hsource k)).1 (hmom k)
   have hbal : ∀ i j : Fin 3, IsBalanced
       (fun x => x i.succ * (ρ x * v x j) - x j.succ * (ρ x * v x i))

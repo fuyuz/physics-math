@@ -94,7 +94,7 @@ theorem IsAdmissible.entropyProduction_eq (hF : F.IsSmooth) (h : F.IsAdmissible)
 theorem IsAdmissible.entropy_balance (hF : F.IsSmooth) (h : F.IsAdmissible)
     (hp : F.IsProcess ρ v T b r) (x : Event) :
     partialDeriv 0 (fun y => ρ y * F.entropyField ρ T y) x
-        + divergence (fun y j => ρ y * F.entropyField ρ T y * v y j + F.heatFlux ρ T y j / T y) x
+        + spatialDiv (fun y j => ρ y * F.entropyField ρ T y * v y j + F.heatFlux ρ T y j / T y) x
         - ρ x * r x / T x
       = dissipation (F.lam (T x) (ρ x)) (F.mu (T x) (ρ x)) (gradient v x) / T x
         + F.conductivity (T x) (ρ x) * (∑ j, spatialGradient T x j ^ 2) / T x ^ 2 := by

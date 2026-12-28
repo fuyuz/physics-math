@@ -11,9 +11,10 @@ speed of light `c`.
 
 This Lagrangian is an input that describes the system, not a new postulate. It is the natural
 choice because its action is `-m c²` times the proper time of the particle (`ProperTime.lean`),
-which is the same in all inertial frames, so that the action does not prefer any inertial frame. The factor `-m c²` is what gives the Newtonian kinetic energy for small
-velocities (`NewtonianLimit.lean`). No uniqueness is claimed here: it is not proved that invariance
-forces this Lagrangian.
+which is the same in all inertial frames, so that the action does not prefer any inertial frame. The
+factor `-m c²` is what gives the Newtonian kinetic energy for small velocities
+(`NewtonianLimit.lean`). No uniqueness is claimed here: it is not proved that invariance forces this
+Lagrangian.
 
 The space `E` of positions and velocities is any real inner product space, and time is the time of
 one inertial frame.

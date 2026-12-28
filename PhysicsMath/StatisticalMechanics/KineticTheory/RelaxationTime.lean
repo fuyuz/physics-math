@@ -273,7 +273,7 @@ theorem integral_relaxation_mul_log_eq_zero_iff (y : Event) :
 
 /-- **The local H-theorem** of the relaxation-time model. -/
 theorem SolvesRelaxationTime.entropy_balance_nonpos (hf : SolvesRelaxationTime τ g f)
-    (y : Event) : partialDeriv 0 (entropyDensityH f) y + divergence (entropyFluxH f) y ≤ 0 := by
+    (y : Event) : partialDeriv 0 (entropyDensityH f) y + spatialDiv (entropyFluxH f) y ≤ 0 := by
   have hf0 := hf.nonneg
   have hMd := hasGaussianDecay_localMaxwellian hd hf0 hn
   obtain ⟨_, h⟩ := entropy_balance_eq hf.eq hd hl y

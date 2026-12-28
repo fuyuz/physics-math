@@ -98,10 +98,6 @@ theorem materialDeriv_comp {f : ℝ → ℝ → ℝ} (hf : ContDiffOn ℝ 1 (Fun
   simp only [materialDeriv, partialDeriv_comp hf hT hρ hT0 hρ0, Fin.sum_univ_three]
   ring
 
-theorem contDiff_spatialGradient (hT : ContDiff ℝ 2 T) (j : Fin 3) :
-    ContDiff ℝ 1 fun x => spatialGradient T x j :=
-  contDiff_partialDeriv (n := 1) hT
-
 section Smooth
 
 variable {F} (hF : F.IsSmooth) (hρ : ContDiff ℝ 1 ρ) (hv : ContDiff ℝ 2 v) (hT : ContDiff ℝ 2 T)
@@ -117,14 +113,14 @@ theorem contDiff_entropyField : ContDiff ℝ 1 (F.entropyField ρ T) :=
 
 theorem contDiff_heatFlux : ContDiff ℝ 1 (F.heatFlux ρ T) :=
   ((contDiff_comp hF.conductivity (hT.of_le one_le_two) hρ hT0 hρ0).smul
-    (contDiff_pi.2 (contDiff_spatialGradient hT))).neg
+    (contDiff_pi.2 (contDiff_spatialGradient (m := 1) hT))).neg
 
 include hv
 
 theorem contDiff_stress (i j : Fin 3) : ContDiff ℝ 1 fun x => F.stress ρ v T x i j := by
   have hT1 : ContDiff ℝ 1 T := hT.of_le one_le_two
   have h : (fun x => F.stress ρ v T x i j) = fun x =>
-      (if i = j then -F.pressureField ρ T x + F.lam (T x) (ρ x) * divergence v x else 0)
+      (if i = j then -F.pressureField ρ T x + F.lam (T x) (ρ x) * spatialDiv v x else 0)
         + F.mu (T x) (ρ x) * (partialDeriv j.succ (fun y => v y i) x
           + partialDeriv i.succ (fun y => v y j) x) :=
     funext fun x => congrFun (newtonianStress_apply (lam := F.lam (T x) (ρ x))
@@ -134,7 +130,7 @@ theorem contDiff_stress (i j : Fin 3) : ContDiff ℝ 1 fun x => F.stress ρ v T 
     ((contDiff_partialDeriv_velocity hv _ _).add (contDiff_partialDeriv_velocity hv _ _)))
   split
   · exact (contDiff_comp hF.pressure hT1 hρ hT0 hρ0).neg.add
-      ((contDiff_comp hF.lam hT1 hρ hT0 hρ0).mul (contDiff_divergence hv))
+      ((contDiff_comp hF.lam hT1 hρ hT0 hρ0).mul (contDiff_spatialDiv (m := 1) hv))
   · exact contDiff_const
 
 end Smooth
@@ -150,7 +146,7 @@ noncomputable def bodyForce (ρ : ScalarField) (v : VectorField) (T : ScalarFiel
 noncomputable def heatSupply (ρ : ScalarField) (v : VectorField) (T : ScalarField) :
     ScalarField := fun x =>
   (ρ x * materialDeriv v (F.energyField ρ T) x - stressPower (F.stress ρ v T) v x
-    + divergence (F.heatFlux ρ T) x) / ρ x
+    + spatialDiv (F.heatFlux ρ T) x) / ρ x
 
 theorem continuous_materialDeriv {f : ScalarField} (hv : Continuous v) (hf : ContDiff ℝ 1 f) :
     Continuous (materialDeriv v f) :=
@@ -199,7 +195,7 @@ theorem isProcess (hF : F.IsSmooth) (hc : SolvesContinuity ρ v) (hv : ContDiff 
 /-- The power of the stress of the fluid is `-p div v + D`. -/
 theorem stressPower_stress (ρ : ScalarField) (v : VectorField) (T : ScalarField) (x : Event) :
     stressPower (F.stress ρ v T) v x
-      = -(F.pressure (T x) (ρ x) * divergence v x)
+      = -(F.pressure (T x) (ρ x) * spatialDiv v x)
         + dissipation (F.lam (T x) (ρ x)) (F.mu (T x) (ρ x)) (gradient v x) := by
   rw [← trace_gradient]
   simp only [stressPower, stress, pressureField, newtonianStress, dissipation, Matrix.add_apply,
@@ -216,7 +212,7 @@ theorem IsProcess.entropyProduction_eq (hF : F.IsSmooth) (h : F.IsProcess ρ v T
       = ρ x * (T x * deriv (fun τ => F.entropy τ (ρ x)) (T x)
             - deriv (fun τ => F.energy τ (ρ x)) (T x)) * materialDeriv v T x
         + (ρ x ^ 2 * (deriv (F.energy (T x)) (ρ x) - T x * deriv (F.entropy (T x)) (ρ x))
-            - F.pressure (T x) (ρ x)) * divergence v x
+            - F.pressure (T x) (ρ x)) * spatialDiv v x
         + dissipation (F.lam (T x) (ρ x)) (F.mu (T x) (ρ x)) (gradient v x)
         + F.conductivity (T x) (ρ x) * (∑ j, spatialGradient T x j ^ 2) / T x := by
   obtain ⟨hρ, hv, hT, hρ0, hT0, hb, hr, hmass, hmom, hen⟩ := h

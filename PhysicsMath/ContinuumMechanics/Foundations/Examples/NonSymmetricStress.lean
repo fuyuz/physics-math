@@ -40,7 +40,7 @@ theorem isMassConserved : IsMassConserved (density ρ₀) velocity :=
   (isMassConserved_iff (contDiff_density ρ₀) contDiff_velocity).2
     ⟨contDiff_density ρ₀, contDiff_velocity, fun x => by
       have hρ : density ρ₀ = fun _ => ρ₀ := rfl
-      simp [hρ, velocity, divergence]⟩
+      simp [hρ, velocity, spatialDiv]⟩
 
 theorem isMomentumBalanced : IsMomentumBalanced (density ρ₀) velocity stress 0 := by
   refine (isMomentumBalanced_iff (contDiff_density ρ₀) contDiff_velocity contDiff_stress

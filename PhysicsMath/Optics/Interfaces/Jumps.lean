@@ -68,7 +68,8 @@ support, `∫ (F · (∇ × φ) - G · ∂_t φ) d⁴x = ∫ κ · φ dt dx dy`.
 `z ≤ 0` and `F₂, G₂` for `z > 0`. -/
 def IsWeakCurlEquation (F₁ G₁ F₂ G₂ κ : VectorField V) : Prop :=
   ∀ φ : VectorField ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ →
-    ∫ x, ∑ j, (curl φ x j • glue F₁ F₂ x j - partialDeriv 0 (fun z => φ z j) x • glue G₁ G₂ x j)
+    ∫ x, ∑ j, (spatialCurl φ x j • glue F₁ F₂ x j
+      - partialDeriv 0 (fun z => φ z j) x • glue G₁ G₂ x j)
       = ∫ y, ∑ j, φ (surfacePoint y) j • κ (surfacePoint y) j
 
 /-- **`∇ · D = σ δ(z)` in the weak sense**: for every smooth test function `ψ` of compact support,
@@ -105,17 +106,18 @@ theorem contDiff_divFlux {D : VectorField V} (hD : ContDiff ℝ 1 D) : ContDiff 
   · simpa [divFlux] using contDiff_pi.1 hD i
 
 theorem fluxDivergence_curlFlux (F G : VectorField V) (j : Fin 3) (x : FourVector) :
-    fluxDivergence (curlFlux F G j) x = curl F x j + partialDeriv 0 (fun y => G y j) x := by
+    fluxDivergence (curlFlux F G j) x = spatialCurl F x j + partialDeriv 0 (fun y => G y j) x := by
   fin_cases j <;>
-    simp [fluxDivergence, curlFlux, curl, Fin.sum_univ_four, partialDeriv_neg] <;> abel
+    simp [fluxDivergence, curlFlux, spatialCurl, Fin.sum_univ_four, partialDeriv_neg] <;> abel
 
 theorem fluxDivergence_divFlux (D : VectorField V) (x : FourVector) :
-    fluxDivergence (divFlux D) x = divergence D x := by
-  rw [fluxDivergence, divergence, Fin.sum_univ_succ]
+    fluxDivergence (divFlux D) x = spatialDiv D x := by
+  rw [fluxDivergence, spatialDiv, Fin.sum_univ_succ]
   simp [divFlux]
 
 theorem sum_curlTest (F₁ G₁ F₂ G₂ : VectorField V) (φ : VectorField ℝ) (x : FourVector) :
-    ∑ j, (curl φ x j • glue F₁ F₂ x j - partialDeriv 0 (fun z => φ z j) x • glue G₁ G₂ x j)
+    ∑ j, (spatialCurl φ x j • glue F₁ F₂ x j
+      - partialDeriv 0 (fun z => φ z j) x • glue G₁ G₂ x j)
       = -∑ j, ∑ μ, partialDeriv μ (fun z => φ z j) x
           • piecewiseField 3 (curlFlux F₁ G₁ j) (curlFlux F₂ G₂ j) x μ := by
   have h : ∀ j μ, piecewiseField 3 (curlFlux F₁ G₁ j) (curlFlux F₂ G₂ j) x μ
@@ -123,7 +125,7 @@ theorem sum_curlTest (F₁ G₁ F₂ G₂ : VectorField V) (φ : VectorField ℝ
     intro j μ
     by_cases hx : x 3 ≤ 0 <;> simp only [glue, piecewiseField, curlFlux, hx, ite_true, ite_false]
   simp only [h]
-  simp [curlFlux, curl, Fin.sum_univ_three, Fin.sum_univ_four, sub_smul]
+  simp [curlFlux, spatialCurl, Fin.sum_univ_three, Fin.sum_univ_four, sub_smul]
   abel
 
 variable [CompleteSpace V]
@@ -134,8 +136,9 @@ and `n × (F₂ - F₁) = κ` on the plane, with `n` the unit vector in the `z` 
 theorem isWeakCurlEquation_iff {F₁ G₁ F₂ G₂ κ : VectorField V} (hF₁ : ContDiff ℝ 1 F₁)
     (hG₁ : ContDiff ℝ 1 G₁) (hF₂ : ContDiff ℝ 1 F₂) (hG₂ : ContDiff ℝ 1 G₂) (hκ : Continuous κ) :
     IsWeakCurlEquation F₁ G₁ F₂ G₂ κ ↔
-      (∀ x : FourVector, x 3 ≤ 0 → ∀ j, curl F₁ x j + partialDeriv 0 (fun y => G₁ y j) x = 0)
-      ∧ (∀ x : FourVector, 0 ≤ x 3 → ∀ j, curl F₂ x j + partialDeriv 0 (fun y => G₂ y j) x = 0)
+      (∀ x : FourVector, x 3 ≤ 0 → ∀ j, spatialCurl F₁ x j + partialDeriv 0 (fun y => G₁ y j) x = 0)
+      ∧ (∀ x : FourVector, 0 ≤ x 3 → ∀ j,
+          spatialCurl F₂ x j + partialDeriv 0 (fun y => G₂ y j) x = 0)
       ∧ ∀ x : FourVector, x 3 = 0 →
           -(F₂ x 1 - F₁ x 1) = κ x 0 ∧ F₂ x 0 - F₁ x 0 = κ x 1 ∧ 0 = κ x 2 := by
   have h := weakDivergence_family_iff (d := 3) (V := V) (Φ₁ := curlFlux F₁ G₁)
@@ -181,8 +184,8 @@ component `D_z` jumps by `σ`. -/
 theorem isWeakDivergenceEquation_iff {D₁ D₂ : VectorField V} {σ : FourVector → V}
     (h₁ : ContDiff ℝ 1 D₁) (h₂ : ContDiff ℝ 1 D₂) (hσ : Continuous σ) :
     IsWeakDivergenceEquation D₁ D₂ σ ↔
-      (∀ x : FourVector, x 3 ≤ 0 → divergence D₁ x = 0)
-      ∧ (∀ x : FourVector, 0 ≤ x 3 → divergence D₂ x = 0)
+      (∀ x : FourVector, x 3 ≤ 0 → spatialDiv D₁ x = 0)
+      ∧ (∀ x : FourVector, 0 ≤ x 3 → spatialDiv D₂ x = 0)
       ∧ ∀ x : FourVector, x 3 = 0 → D₂ x 2 - D₁ x 2 = σ x := by
   have h := weakDivergence_iff (d := 3) (V := V) (contDiff_divFlux h₁) (contDiff_divFlux h₂)
     (τ := fun y => σ (surfacePoint y)) (hσ.comp continuous_surfacePoint) 3

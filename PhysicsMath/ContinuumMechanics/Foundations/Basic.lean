@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.SpacetimeOperators
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
@@ -24,7 +25,8 @@ share them.
 
 ## Main definitions
 - `Event`, `event t x`, `ScalarField`, `VectorField`, `TensorField`
-- `gradient`, `divergence`, `tensorDivergence`, `laplacian`, `materialDeriv`
+- `gradient`, `tensorDivergence`, `materialDeriv`; the divergence and the Laplacian are
+  `spatialDiv` and `spatialLaplacian` of `Mathematics/SpacetimeOperators`
 - `outflow`: the amount that leaves a box during a time interval
 - `IsBalanced ρ q s`: the integral balance law of a quantity with density `ρ`, flux `q` and
   source `s`
@@ -62,18 +64,10 @@ abbrev TensorField := Event → Matrix (Fin 3) (Fin 3) ℝ
 noncomputable def gradient (u : VectorField) (x : Event) : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun i j => partialDeriv j.succ (fun y => u y i) x
 
-/-- The spatial divergence of a vector field, `∂_i u_i`. -/
-noncomputable def divergence (u : VectorField) (x : Event) : ℝ :=
-  ∑ i, partialDeriv i.succ (fun y => u y i) x
-
 /-- The spatial divergence of a tensor field in its second index, `∂_j σ_ij`. For a stress it is the
 force per volume that the surrounding matter exerts. -/
 noncomputable def tensorDivergence (σ : TensorField) (x : Event) (i : Fin 3) : ℝ :=
   ∑ j, partialDeriv j.succ (fun y => σ y i j) x
-
-/-- The Laplacian in space, `Δf = ∂_j ∂_j f`. -/
-noncomputable def laplacian (f : ScalarField) (x : Event) : ℝ :=
-  ∑ j : Fin 3, partialDeriv j.succ (partialDeriv j.succ f) x
 
 /-- The material derivative `∂_t f + v_j ∂_j f`: the rate of change of `f` seen by a particle that
 moves with the medium. -/
@@ -116,7 +110,7 @@ theorem event_succ (t : ℝ) (x : Fin 3 → ℝ) (i : Fin 3) : event t x i.succ 
 
 /-- The divergence is the trace of the gradient. -/
 theorem trace_gradient (u : VectorField) (x : Event) :
-    (gradient u x).trace = divergence u x := rfl
+    (gradient u x).trace = spatialDiv u x := rfl
 
 /-- `isotropicStress` is symmetric. -/
 theorem isSymm_isotropicStress (lam mu : ℝ) (G : Matrix (Fin 3) (Fin 3) ℝ) :

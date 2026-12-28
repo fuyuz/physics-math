@@ -11,8 +11,9 @@ energy.
 
 The second law of thermodynamics requires that viscosity never turns heat into motion, that is,
 `D ≥ 0` for every velocity gradient. This holds exactly if `mu ≥ 0` and `3 lam + 2 mu ≥ 0`
-(`dissipation_nonneg_iff`). The condition on the viscosities is not assumed anywhere. That it follows
-from the second law in every process is shown in `FluidDynamics/HeatConducting/ColemanNoll.lean`.
+(`dissipation_nonneg_iff`). The condition on the viscosities is not assumed anywhere. That it
+follows from the second law in every process is shown in
+`FluidDynamics/HeatConducting/ColemanNoll.lean`.
 
 ## Physical assumptions
 - The continuity equation and the equation of motion, with the stress of a Newtonian fluid.
@@ -85,11 +86,11 @@ variable {lam mu : ℝ} {ρ p : ScalarField} {v b : VectorField}
 theorem newtonian_energy_balance (hc : SolvesContinuity ρ v)
     (hm : SolvesMomentum ρ v (newtonianStress lam mu p v) b) (x : Event) :
     partialDeriv 0 (fun y => 1 / 2 * ρ y * ∑ i, v y i ^ 2) x
-      + divergence (fun y j => 1 / 2 * ρ y * (∑ i, v y i ^ 2) * v y j
+      + spatialDiv (fun y j => 1 / 2 * ρ y * (∑ i, v y i ^ 2) * v y j
           - ∑ i, v y i * newtonianStress lam mu p v y i j) x
-      = ρ x * ∑ i, b x i * v x i + p x * divergence v x - dissipation lam mu (gradient v x) := by
+      = ρ x * ∑ i, b x i * v x i + p x * spatialDiv v x - dissipation lam mu (gradient v x) := by
   have hw : ∑ i, ∑ j, newtonianStress lam mu p v x i j * gradient v x i j
-      = -(p x * divergence v x) + dissipation lam mu (gradient v x) := by
+      = -(p x * spatialDiv v x) + dissipation lam mu (gradient v x) := by
     rw [← trace_gradient]
     simp only [newtonianStress, dissipation, Matrix.add_apply, Matrix.smul_apply,
       Matrix.one_apply, smul_eq_mul, Matrix.trace_fin_three, Fin.sum_univ_three, Fin.reduceEq,

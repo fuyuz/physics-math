@@ -122,14 +122,14 @@ theorem MaxwellAt.map {M : Medium} {E B : VectorField V} (h : MaxwellAt M E B x)
   have hdB : ∀ (i : Fin 3) (μ : Fin 4), partialDeriv μ (fun y => mapField L B y i) x
       = L (partialDeriv μ (fun y => B y i) x) := fun i μ =>
     partialDeriv_clm_comp L (differentiable_pi.1 hB i x) μ
-  have hcE : ∀ i, curl (mapField L E) x i = L (curl E x i) := fun i => by
-    fin_cases i <;> simp [curl, hdE]
-  have hcB : ∀ i, curl (mapField L B) x i = L (curl B x i) := fun i => by
-    fin_cases i <;> simp [curl, hdB]
-  have hvE : divergence (mapField L E) x = L (divergence E x) := by
-    simp only [divergence, hdE, map_sum]
-  have hvB : divergence (mapField L B) x = L (divergence B x) := by
-    simp only [divergence, hdB, map_sum]
+  have hcE : ∀ i, spatialCurl (mapField L E) x i = L (spatialCurl E x i) := fun i => by
+    fin_cases i <;> simp [spatialCurl, hdE]
+  have hcB : ∀ i, spatialCurl (mapField L B) x i = L (spatialCurl B x i) := fun i => by
+    fin_cases i <;> simp [spatialCurl, hdB]
+  have hvE : spatialDiv (mapField L E) x = L (spatialDiv E x) := by
+    simp only [spatialDiv, hdE, map_sum]
+  have hvB : spatialDiv (mapField L B) x = L (spatialDiv B x) := by
+    simp only [spatialDiv, hdB, map_sum]
   refine ⟨?_, fun i => ?_, ?_, fun i => ?_⟩
   · rw [hvE, ← map_smul, h.gauss, map_zero]
   · rw [hcB, hdE, ← map_smul, ← map_smul, h.ampere i]

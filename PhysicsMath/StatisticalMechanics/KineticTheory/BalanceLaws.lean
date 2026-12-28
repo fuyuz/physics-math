@@ -340,7 +340,7 @@ theorem isMassConserved (m : ℝ) : IsMassConserved (massDensity m f) (meanVeloc
     simp only [massDensity, mul_assoc]
     exact partialDeriv_const_mul m (((contDiff_numberDensity hd).mul
       (contDiff_pi.1 hu j)).differentiable one_ne_zero y)
-  simp only [divergence, d0, dj]
+  simp only [spatialDiv, d0, dj]
   rw [← Finset.mul_sum, ← mul_add, h, mul_zero]
 
 /-- **Balance of momentum** with the stress `kineticStress` and the body force `g`. -/
@@ -389,7 +389,7 @@ theorem isMomentumBalanced (hg : Continuous g) :
       = m * partialDeriv j.succ (moment f fun v => v j * v i) y := fun j =>
     partialDeriv_const_mul m ((contDiff_moment hd
       ((isPolyTest_apply j).mul (isPolyTest_apply i))).differentiable one_ne_zero y)
-  simp only [divergence, d0, dj]
+  simp only [spatialDiv, d0, dj]
   rw [← Finset.mul_sum, ← mul_add, h, massDensity]
   ring
 
@@ -473,7 +473,7 @@ theorem isEnergyBalanced (hg : Continuous g) :
       = m / 2 * partialDeriv j.succ (moment f fun v => v j * radiusSq v) y := fun j =>
     partialDeriv_const_mul _ ((contDiff_moment hd
       ((isPolyTest_apply j).mul isPolyTest_radiusSq)).differentiable one_ne_zero y)
-  simp only [divergence, d0, dj]
+  simp only [spatialDiv, d0, dj]
   rw [← Finset.mul_sum, ← mul_add, h, massDensity, Finset.mul_sum, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ => by ring
 

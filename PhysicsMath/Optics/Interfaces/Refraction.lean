@@ -74,13 +74,13 @@ theorem MaxwellAt.add {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {M 
         = partialDeriv μ (fun y => F y i) x + partialDeriv μ (fun y => F' y i) x :=
     fun hF hF' i μ => partialDeriv_add (differentiable_pi.1 hF i x) (differentiable_pi.1 hF' i x)
   have hdiv : ∀ {F F' : VectorField V}, Differentiable ℝ F → Differentiable ℝ F' →
-      divergence (F + F') x = divergence F x + divergence F' x := by
+      spatialDiv (F + F') x = spatialDiv F x + spatialDiv F' x := by
     intro F F' hF hF'
-    simp only [divergence, hadd hF hF', Finset.sum_add_distrib]
+    simp only [spatialDiv, hadd hF hF', Finset.sum_add_distrib]
   have hcurl : ∀ {F F' : VectorField V}, Differentiable ℝ F → Differentiable ℝ F' →
-      ∀ i, curl (F + F') x i = curl F x i + curl F' x i := by
+      ∀ i, spatialCurl (F + F') x i = spatialCurl F x i + spatialCurl F' x i := by
     intro F F' hF hF' i
-    fin_cases i <;> simp [curl, -Pi.add_apply, hadd hF hF'] <;> abel
+    fin_cases i <;> simp [spatialCurl, -Pi.add_apply, hadd hF hF'] <;> abel
   refine ⟨?_, fun i => ?_, ?_, fun i => ?_⟩
   · rw [hdiv hE hE', smul_add, h.gauss, h'.gauss, add_zero]
   · rw [hcurl hB hB', hadd hE hE', smul_add, smul_add, h.ampere i, h'.ampere i]

@@ -93,17 +93,17 @@ theorem phaseExponent_single_succ (k : Fin 3 → ℂ) (ω : ℝ) (i : Fin 3) :
   fin_cases i <;> simp
 
 theorem divergence_planeWave (k : Fin 3 → ℂ) (ω : ℝ) (a : Fin 3 → ℂ) (x : FourVector) :
-    divergence (planeWave k ω a) x = I * phase k ω x * (k ⬝ᵥ a) := by
-  simp only [divergence, partialDeriv_planeWave, phaseExponent_single_succ, dotProduct,
+    spatialDiv (planeWave k ω a) x = I * phase k ω x * (k ⬝ᵥ a) := by
+  simp only [spatialDiv, partialDeriv_planeWave, phaseExponent_single_succ, dotProduct,
     Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ => by ring
 
 theorem curl_planeWave (k : Fin 3 → ℂ) (ω : ℝ) (a : Fin 3 → ℂ) (x : FourVector) (i : Fin 3) :
-    curl (planeWave k ω a) x i = I * phase k ω x * (k ⨯₃ a) i := by
+    spatialCurl (planeWave k ω a) x i = I * phase k ω x * (k ⨯₃ a) i := by
   have h1 : phaseExponent k ω (Pi.single 1 1) = I * k 0 := phaseExponent_single_succ k ω 0
   have h2 : phaseExponent k ω (Pi.single 2 1) = I * k 1 := phaseExponent_single_succ k ω 1
   have h3 : phaseExponent k ω (Pi.single 3 1) = I * k 2 := phaseExponent_single_succ k ω 2
-  fin_cases i <;> simp [curl, partialDeriv_planeWave, h1, h2, h3, cross_apply] <;> ring
+  fin_cases i <;> simp [spatialCurl, partialDeriv_planeWave, h1, h2, h3, cross_apply] <;> ring
 
 /-- The conditions on the amplitudes `e` of `E` and `b` of `B` of a plane wave with wave vector
 `k` and frequency `ω` in the medium `M`. -/
@@ -125,15 +125,15 @@ theorem maxwellAt_planeWave_iff (M : Medium) (k : Fin 3 → ℂ) (ω : ℝ) (e b
   have hI : I * phase k ω x ≠ 0 := mul_ne_zero I_ne_zero (phase_ne_zero k ω x)
   have hε : M.ε ≠ 0 := M.ε_pos.ne'
   have hμ : (M.μ : ℂ) ≠ 0 := ofReal_ne_zero.2 M.μ_pos.ne'
-  have hg : M.ε • divergence (planeWave k ω e) x = 0 ↔ k ⬝ᵥ e = 0 := by
+  have hg : M.ε • spatialDiv (planeWave k ω e) x = 0 ↔ k ⬝ᵥ e = 0 := by
     rw [smul_eq_zero_iff_right hε, divergence_planeWave, mul_eq_zero, or_iff_right hI]
-  have hm : divergence (planeWave k ω b) x = 0 ↔ k ⬝ᵥ b = 0 := by
+  have hm : spatialDiv (planeWave k ω b) x = 0 ↔ k ⬝ᵥ b = 0 := by
     rw [divergence_planeWave, mul_eq_zero, or_iff_right hI]
-  have ha : ∀ i, (M.μ⁻¹ • curl (planeWave k ω b) x i
+  have ha : ∀ i, (M.μ⁻¹ • spatialCurl (planeWave k ω b) x i
         = M.ε • partialDeriv 0 (fun y => planeWave k ω e y i) x)
       ↔ (k ⨯₃ b) i = -(((ω : ℂ) * M.ε * M.μ) • e) i := by
     intro i
-    have h1 : M.μ⁻¹ • curl (planeWave k ω b) x i
+    have h1 : M.μ⁻¹ • spatialCurl (planeWave k ω b) x i
         - M.ε • partialDeriv 0 (fun y => planeWave k ω e y i) x
         = I * phase k ω x * (M.μ : ℂ)⁻¹ * ((k ⨯₃ b) i - -(((ω : ℂ) * M.ε * M.μ) • e) i) := by
       rw [curl_planeWave, partialDeriv_planeWave, phaseExponent_single_zero]
@@ -141,10 +141,11 @@ theorem maxwellAt_planeWave_iff (M : Medium) (k : Fin 3 → ℂ) (ω : ℝ) (e b
       field_simp
     rw [← sub_eq_zero, h1, mul_eq_zero, or_iff_right (mul_ne_zero hI (inv_ne_zero hμ)),
       sub_eq_zero]
-  have hf : ∀ i, (curl (planeWave k ω e) x i = -partialDeriv 0 (fun y => planeWave k ω b y i) x)
+  have hf : ∀ i,
+      (spatialCurl (planeWave k ω e) x i = -partialDeriv 0 (fun y => planeWave k ω b y i) x)
       ↔ (k ⨯₃ e) i = ((ω : ℂ) • b) i := by
     intro i
-    have h1 : curl (planeWave k ω e) x i - -partialDeriv 0 (fun y => planeWave k ω b y i) x
+    have h1 : spatialCurl (planeWave k ω e) x i - -partialDeriv 0 (fun y => planeWave k ω b y i) x
         = I * phase k ω x * ((k ⨯₃ e) i - ((ω : ℂ) • b) i) := by
       rw [curl_planeWave, partialDeriv_planeWave, phaseExponent_single_zero]
       simp only [Pi.smul_apply, smul_eq_mul]

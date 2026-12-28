@@ -63,6 +63,10 @@ theorem partialDeriv_const_mul {f : (Fin d → ℝ) → ℝ} (c : ℝ) (hf : Dif
     partialDeriv i (fun y => c * f y) x = c * partialDeriv i f x := by
   simp only [partialDeriv, fderiv_const_mul hf, _root_.smul_apply, smul_eq_mul]
 
+theorem partialDeriv_const_smul (c : ℝ) (hf : DifferentiableAt ℝ f x) :
+    partialDeriv i (fun y => c • f y) x = c • partialDeriv i f x := by
+  simp only [partialDeriv, fderiv_fun_const_smul hf, _root_.smul_apply]
+
 theorem partialDeriv_sum {ι : Type*} {s : Finset ι} {f : ι → (Fin d → ℝ) → E}
     (hf : ∀ k ∈ s, DifferentiableAt ℝ (f k) x) :
     partialDeriv i (fun y => ∑ k ∈ s, f k y) x = ∑ k ∈ s, partialDeriv i (f k) x := by

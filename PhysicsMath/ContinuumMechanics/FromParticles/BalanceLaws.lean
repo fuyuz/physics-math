@@ -233,7 +233,7 @@ theorem isMassConserved (hm : ∀ k, 0 < m k) (hX : ∀ k, ContDiff ℝ 2 (X k))
       = ∑ k, m k * deriv (X k) (p 0) j * partialDeriv j A.weight (space p - X k (p 0)) :=
     fun j => partialDeriv_succ_sum (c := fun k t => m k * deriv (X k) t j) hw hX1
       (fun k => contDiff_const.mul (contDiff_deriv_position hX k j)) j p
-  simp only [divergence, hj, h0, Pi.zero_apply]
+  simp only [spatialDiv, hj, h0, Pi.zero_apply]
   rw [Finset.sum_comm]
   simp only [Finset.mul_sum, mul_assoc, neg_add_cancel]
 
@@ -448,7 +448,7 @@ theorem isMomentumBalanced (h : IsParticleMotion m X F b) :
       = (∑ l, F k l (p 0) i) + m k * b (event (p 0) (X k (p 0))) i := by
     intro k
     simpa [Finset.sum_apply] using congrFun (h.second_law k (p 0)) i
-  simp only [divergence, hj, h0, Finset.sum_sub_distrib, hcarried, hint, hnewton, add_mul,
+  simp only [spatialDiv, hj, h0, Finset.sum_sub_distrib, hcarried, hint, hnewton, add_mul,
     Finset.sum_add_distrib, forceDensity]
   ring
 

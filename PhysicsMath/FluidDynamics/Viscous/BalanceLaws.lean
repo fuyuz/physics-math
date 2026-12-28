@@ -61,8 +61,8 @@ theorem balanceLaws_iff_solvesNavierStokes (hρ : ContDiff ℝ 1 ρ) (hv : ContD
       (isSymm_newtonianStress lam mu p v)⟩
 
 /-- **The Navier–Stokes equations from the balance laws.** For every linear isotropic law `C` there
-are two viscosities `lam` and `mu` such that the following holds for all smooth flows of a fluid with
-this law: if mass, momentum and angular momentum are balanced in every box, then the stress is
+are two viscosities `lam` and `mu` such that the following holds for all smooth flows of a fluid
+with this law: if mass, momentum and angular momentum are balanced in every box, then the stress is
 `-p 1 + lam (div v) 1 + mu (∇v + ∇vᵀ)`, and the flow solves the continuity equation and the
 Navier–Stokes equation. -/
 theorem navierStokes_of_balanceLaws (hC : IsIsotropicResponse C) :

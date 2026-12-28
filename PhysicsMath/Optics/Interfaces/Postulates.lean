@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.SpacetimeOperators
 public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.SpaceTime.Minkowski.Basic
 
@@ -67,27 +68,17 @@ abbrev VectorField (V : Type*) := FourVector → Fin 3 → V
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- The divergence `∇ · F`. -/
-noncomputable def divergence (F : VectorField V) (x : FourVector) : V :=
-  ∑ i : Fin 3, partialDeriv i.succ (fun y => F y i) x
-
-/-- The curl `∇ × F`. -/
-noncomputable def curl (F : VectorField V) (x : FourVector) : Fin 3 → V :=
-  ![partialDeriv 2 (fun y => F y 2) x - partialDeriv 3 (fun y => F y 1) x,
-    partialDeriv 3 (fun y => F y 0) x - partialDeriv 1 (fun y => F y 2) x,
-    partialDeriv 1 (fun y => F y 1) x - partialDeriv 2 (fun y => F y 0) x]
-
 /-- Maxwell's equations without free charges and currents in the medium `M`, with `D = εE` and
 `H = B/μ`, at the event `x`. -/
 structure MaxwellAt (M : Medium) (E B : VectorField V) (x : FourVector) : Prop where
   /-- Gauss's law `∇ · D = 0`. -/
-  gauss : M.ε • divergence E x = 0
+  gauss : M.ε • spatialDiv E x = 0
   /-- Ampère–Maxwell law `∇ × H = ∂_t D`. -/
-  ampere : ∀ i, M.μ⁻¹ • curl B x i = M.ε • partialDeriv 0 (fun y => E y i) x
+  ampere : ∀ i, M.μ⁻¹ • spatialCurl B x i = M.ε • partialDeriv 0 (fun y => E y i) x
   /-- No magnetic charges, `∇ · B = 0`. -/
-  gauss_magnetism : divergence B x = 0
+  gauss_magnetism : spatialDiv B x = 0
   /-- Faraday's law `∇ × E = -∂_t B`. -/
-  faraday : ∀ i, curl E x i = -partialDeriv 0 (fun y => B y i) x
+  faraday : ∀ i, spatialCurl E x i = -partialDeriv 0 (fun y => B y i) x
 
 /-- **Postulate**: the fields `E₁, B₁` in the medium `M₁` (the half-space `z ≤ 0`) and `E₂, B₂` in
 the medium `M₂` (the half-space `z ≥ 0`) are continuously differentiable, satisfy Maxwell's

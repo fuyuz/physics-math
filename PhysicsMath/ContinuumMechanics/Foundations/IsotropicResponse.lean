@@ -64,8 +64,8 @@ def cyclicTurn : Matrix (Fin 3) (Fin 3) ℝ := signedPerm (finRotate 3) 1
 /-- The quarter turn about the third axis. -/
 def quarterTurn : Matrix (Fin 3) (Fin 3) ℝ := signedPerm (Equiv.swap 0 1) ![1, -1, 1]
 
-/-- The rotation about the third axis by the angle with cosine `3/5` and sine `4/5`. Unlike the other
-four, it does not map the set of coordinate axes to itself. -/
+/-- The rotation about the third axis by the angle with cosine `3/5` and sine `4/5`. Unlike the
+other four, it does not map the set of coordinate axes to itself. -/
 noncomputable def tiltTurn : Matrix (Fin 3) (Fin 3) ℝ := !![3/5, -(4/5), 0; 4/5, 3/5, 0; 0, 0, 1]
 
 theorem isRotation_halfTurn₁ : IsRotation halfTurn₁ := by
@@ -294,8 +294,8 @@ theorem isIsotropicResponse_iff :
     simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul,
       Matrix.smul_mul, Matrix.mul_one, hR']
 
-/-- **Isotropic linear responses with a symmetric stress** are those of Hooke's law and of a Newtonian
-fluid, `lam (tr G) 1 + mu (G + Gᵀ)`. -/
+/-- **Isotropic linear responses with a symmetric stress** are those of Hooke's law and of a
+Newtonian fluid, `lam (tr G) 1 + mu (G + Gᵀ)`. -/
 theorem isIsotropicResponse_and_isSymm_iff :
     IsIsotropicResponse C ∧ (∀ G, (C G).IsSymm)
       ↔ ∃ lam mu : ℝ, ∀ G, C G = isotropicStress lam mu G := by
@@ -346,8 +346,8 @@ theorem gradient_linearField (G : Matrix (Fin 3) (Fin 3) ℝ) (x : Event) :
   simp only [partialDeriv_const_mul _ (d _), partialDeriv_coord]
   simp [Pi.single_apply]
 
-/-- If the stress `C (∇u)` is symmetric for every smooth field `u`, then `C G` is symmetric for every
-matrix `G`: every matrix is the gradient of a smooth field. -/
+/-- If the stress `C (∇u)` is symmetric for every smooth field `u`, then `C G` is symmetric for
+every matrix `G`: every matrix is the gradient of a smooth field. -/
 theorem isSymm_response_of_isSymm_gradient
     (h : ∀ u : VectorField, ContDiff ℝ ∞ u → ∀ x, (C (gradient u x)).IsSymm)
     (G : Matrix (Fin 3) (Fin 3) ℝ) : (C G).IsSymm := by

@@ -78,21 +78,6 @@ theorem SolvesMaxwell.isMaxwellSolution {J : Current} {A : Potential} (h : Solve
 
 /-! ### Sources with polarization and magnetization -/
 
-theorem spatialDiv_add {F G : Field} (hF : Differentiable ℝ F) (hG : Differentiable ℝ G)
-    (x : FourVector) : spatialDiv (F + G) x = spatialDiv F x + spatialDiv G x := by
-  simp only [spatialDiv, Pi.add_apply, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun i _ =>
-    partialDeriv_add (differentiable_pi.1 hF i x) (differentiable_pi.1 hG i x)
-
-theorem spatialCurl_sub {F G : Field} (hF : Differentiable ℝ F) (hG : Differentiable ℝ G)
-    (x : FourVector) (i : Fin 3) :
-    spatialCurl (F - G) x i = spatialCurl F x i - spatialCurl G x i := by
-  have h : ∀ (μ : Fin 4) (j : Fin 3), partialDeriv μ (fun y => (F - G) y j) x
-      = partialDeriv μ (fun y => F y j) x - partialDeriv μ (fun y => G y j) x := fun μ j =>
-    partialDeriv_sub (differentiable_pi.1 hF j x) (differentiable_pi.1 hG j x)
-  fin_cases i <;>
-    simp only [spatialCurl, h, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val] <;> ring
-
 /-- **The macroscopic equations are Maxwell's equations** with the charge density `ρ - ∇·P` and
 the current density `j + ∂_t P + ∇×M`. -/
 theorem isMaxwellSolution_bound_iff {ρ : FourVector → ℝ} {j P M E B : Field}
@@ -103,7 +88,7 @@ theorem isMaxwellSolution_bound_iff {ρ : FourVector → ℝ} {j P M E B : Field
       IsMacroscopicSolution ρ j P M E B := by
   have hg : ∀ x, spatialDiv E x = ρ x - spatialDiv P x ↔ spatialDiv (E + P) x = ρ x := by
     intro x
-    rw [spatialDiv_add hE hP, eq_sub_iff_add_eq]
+    rw [spatialDiv_add (hE x) (hP x), eq_sub_iff_add_eq]
   have ha : ∀ x i, spatialCurl B x i - partialDeriv 0 (fun y => E y i) x
         = j x i + (partialDeriv 0 (fun y => P y i) x + spatialCurl M x i) ↔
       spatialCurl (B - M) x i - partialDeriv 0 (fun y => (E + P) y i) x = j x i := by
@@ -111,7 +96,7 @@ theorem isMaxwellSolution_bound_iff {ρ : FourVector → ℝ} {j P M E B : Field
     have h : partialDeriv 0 (fun y => (E + P) y i) x
         = partialDeriv 0 (fun y => E y i) x + partialDeriv 0 (fun y => P y i) x :=
       partialDeriv_add (differentiable_pi.1 hE i x) (differentiable_pi.1 hP i x)
-    rw [spatialCurl_sub hB hM, h]
+    rw [spatialCurl_sub (hB x) (hM x), h]
     constructor <;> intro h' <;> linear_combination h'
   constructor
   · intro h
@@ -120,32 +105,6 @@ theorem isMaxwellSolution_bound_iff {ρ : FourVector → ℝ} {j P M E B : Field
   · intro h
     exact ⟨fun x => (hg x).2 (h.gauss x), fun x i => (ha x i).2 (h.ampere x i),
       h.gauss_magnetism, h.faraday⟩
-
-/-- `∇ · (∇ × M) = 0` for a `C²` field. -/
-theorem spatialDiv_spatialCurl {M : Field} (hM : ContDiff ℝ 2 M) (x : FourVector) :
-    spatialDiv (spatialCurl M) x = 0 := by
-  have hMc : ∀ i, ContDiff ℝ 2 fun y => M y i := contDiff_pi.1 hM
-  have hdM : ∀ (μ : Fin 4) (i : Fin 3), Differentiable ℝ (partialDeriv μ fun y => M y i) :=
-    fun μ i => (contDiff_partialDeriv (n := 1) (hMc i)).differentiable one_ne_zero
-  have e : ∀ (a b : Fin 4) (i k : Fin 3) (c : Fin 4),
-      partialDeriv c (fun y => partialDeriv a (fun z => M z i) y
-        - partialDeriv b (fun z => M z k) y) x
-      = partialDeriv c (partialDeriv a fun z => M z i) x
-        - partialDeriv c (partialDeriv b fun z => M z k) x := fun a b i k c =>
-    partialDeriv_sub (hdM a i x) (hdM b k x)
-  have h12 : partialDeriv 1 (partialDeriv 2 fun z => M z 2) x
-      = partialDeriv 2 (partialDeriv 1 fun z => M z 2) x := partialDeriv_comm (hMc 2) _ _ _
-  have h13 : partialDeriv 1 (partialDeriv 3 fun z => M z 1) x
-      = partialDeriv 3 (partialDeriv 1 fun z => M z 1) x := partialDeriv_comm (hMc 1) _ _ _
-  have h23 : partialDeriv 2 (partialDeriv 3 fun z => M z 0) x
-      = partialDeriv 3 (partialDeriv 2 fun z => M z 0) x := partialDeriv_comm (hMc 0) _ _ _
-  have s1 : (1 : Fin 4) = Fin.succ (0 : Fin 3) := by decide
-  have s2 : (2 : Fin 4) = Fin.succ (1 : Fin 3) := by decide
-  have s3 : (3 : Fin 4) = Fin.succ (2 : Fin 3) := by decide
-  unfold spatialDiv
-  simp only [Fin.sum_univ_three, spatialCurl, Matrix.cons_val, e, ← s1, ← s2, ← s3]
-  rw [h12, h13, h23]
-  ring
 
 /-- **Conservation of the bound charge**: `ρ_b = -∇·P` and `j_b = ∂_t P + ∇×M` satisfy the
 continuity equation, for all `C²` fields `P` and `M`. -/
@@ -161,11 +120,8 @@ theorem boundCharge_conservation {P M : Field} (hP : ContDiff ℝ 2 P) (hM : Con
     fun μ i => (contDiff_partialDeriv (n := 1) (hMc i)).differentiable one_ne_zero
   have h0 : partialDeriv 0 (fun y => -spatialDiv P y) x
       = -∑ i : Fin 3, partialDeriv i.succ (partialDeriv 0 fun y => P y i) x := by
-    rw [partialDeriv_neg]
-    unfold spatialDiv
-    rw [partialDeriv_sum (f := fun (i : Fin 3) y => partialDeriv i.succ (fun z => P z i) y)
-      fun i _ => hdP i.succ i x]
-    exact congrArg _ (Finset.sum_congr rfl fun i _ => partialDeriv_comm (hPc i) _ _ _)
+    rw [partialDeriv_neg, partialDeriv_spatialDiv hP]
+    rfl
   have h1 : spatialDiv (fun y i => partialDeriv 0 (fun z => P z i) y + spatialCurl M y i) x
       = (∑ i : Fin 3, partialDeriv i.succ (partialDeriv 0 fun y => P y i) x)
         + spatialDiv (spatialCurl M) x := by

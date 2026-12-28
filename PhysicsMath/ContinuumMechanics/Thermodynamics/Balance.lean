@@ -52,7 +52,7 @@ noncomputable def stressPower (σ : TensorField) (v : VectorField) (x : Event) :
 `ρ Ds/Dt + ∂_j (q_j / T) - ρ r / T`. -/
 noncomputable def entropyProduction (ρ s : ScalarField) (v q : VectorField) (T r : ScalarField)
     (x : Event) : ℝ :=
-  ρ x * materialDeriv v s x + divergence (fun y j => q y j / T y) x - ρ x * r x / T x
+  ρ x * materialDeriv v s x + spatialDiv (fun y j => q y j / T y) x - ρ x * r x / T x
 
 /-! ### One box -/
 
@@ -62,9 +62,9 @@ theorem integral_balance_of_contDiffAt {ρ : ScalarField} {q : VectorField} {t�
     {a b : Fin 3 → ℝ} (ht : t₀ ≤ t₁) (hab : a ≤ b)
     (hρ : ∀ y ∈ Icc (event t₀ a) (event t₁ b), ContDiffAt ℝ 1 ρ y)
     (hq : ∀ y ∈ Icc (event t₀ a) (event t₁ b), ContDiffAt ℝ 1 q y) :
-    ContinuousOn (fun y => partialDeriv 0 ρ y + divergence q y) (Icc (event t₀ a) (event t₁ b))
+    ContinuousOn (fun y => partialDeriv 0 ρ y + spatialDiv q y) (Icc (event t₀ a) (event t₁ b))
       ∧ (∫ x in Icc a b, ρ (event t₁ x)) - (∫ x in Icc a b, ρ (event t₀ x)) + outflow q t₀ t₁ a b
-        = ∫ y in Icc (event t₀ a) (event t₁ b), (partialDeriv 0 ρ y + divergence q y) := by
+        = ∫ y in Icc (event t₀ a) (event t₁ b), (partialDeriv 0 ρ y + spatialDiv q y) := by
   -- the density and the flux as one vector field on spacetime
   let f : Event → Fin 4 → ℝ := fun y => Fin.cons (ρ y) (q y)
   let φ : Fin 4 → ScalarField := Fin.cons ρ fun j y => q y j
@@ -77,7 +77,7 @@ theorem integral_balance_of_contDiffAt {ρ : ScalarField} {q : VectorField} {t�
   have hf : ∀ y ∈ Icc (event t₀ a) (event t₁ b), ContDiffAt ℝ 1 f y := fun y hy =>
     hf_eq ▸ contDiffAt_pi.2 (hφ y hy)
   have hdiv : ∀ y ∈ Icc (event t₀ a) (event t₁ b),
-      ∑ k, fderiv ℝ f y (Pi.single k 1) k = partialDeriv 0 ρ y + divergence q y := by
+      ∑ k, fderiv ℝ f y (Pi.single k 1) k = partialDeriv 0 ρ y + spatialDiv q y := by
     intro y hy
     have h : fderiv ℝ f y = ContinuousLinearMap.pi fun k => fderiv ℝ (φ k) y := by
       rw [hf_eq]
@@ -113,12 +113,12 @@ theorem superbalance_of_le {ρ s : ScalarField} {q : VectorField} {t₀ t₁ : �
     (hρ : ∀ y ∈ Icc (event t₀ a) (event t₁ b), ContDiffAt ℝ 1 ρ y)
     (hq : ∀ y ∈ Icc (event t₀ a) (event t₁ b), ContDiffAt ℝ 1 q y)
     (hs : ContinuousOn s (Icc (event t₀ a) (event t₁ b)))
-    (h : ∀ y ∈ Icc (event t₀ a) (event t₁ b), s y ≤ partialDeriv 0 ρ y + divergence q y) :
+    (h : ∀ y ∈ Icc (event t₀ a) (event t₁ b), s y ≤ partialDeriv 0 ρ y + spatialDiv q y) :
     (∫ y in Icc (event t₀ a) (event t₁ b), s y) - outflow q t₀ t₁ a b
       ≤ (∫ x in Icc a b, ρ (event t₁ x)) - ∫ x in Icc a b, ρ (event t₀ x) := by
   obtain ⟨hcont, hbox⟩ := integral_balance_of_contDiffAt ht hab hρ hq
   have h1 : IntegrableOn s (Icc (event t₀ a) (event t₁ b)) volume := hs.integrableOn_Icc
-  have h2 : IntegrableOn (fun y => partialDeriv 0 ρ y + divergence q y)
+  have h2 : IntegrableOn (fun y => partialDeriv 0 ρ y + spatialDiv q y)
       (Icc (event t₀ a) (event t₁ b)) volume := hcont.integrableOn_Icc
   have := setIntegral_mono_on h1 h2 measurableSet_Icc h
   linarith
@@ -128,8 +128,8 @@ theorem superbalance_of_le {ρ s : ScalarField} {q : VectorField} {t₀ t₁ : �
 `s ≤ ∂_t ρ + ∂_j q_j` at every event. -/
 theorem isSuperbalanced_iff {ρ s : ScalarField} {q : VectorField} (hρ : ContDiff ℝ 1 ρ)
     (hq : ContDiff ℝ 1 q) (hs : Continuous s) :
-    IsSuperbalanced ρ q s ↔ ∀ x, s x ≤ partialDeriv 0 ρ x + divergence q x := by
-  have hcont : Continuous fun y => partialDeriv 0 ρ y + divergence q y :=
+    IsSuperbalanced ρ q s ↔ ∀ x, s x ≤ partialDeriv 0 ρ x + spatialDiv q x := by
+  have hcont : Continuous fun y => partialDeriv 0 ρ y + spatialDiv q y :=
     (continuous_partialDeriv hρ).add
       (continuous_finsetSum _ fun j _ => continuous_partialDeriv (contDiff_pi.1 hq j))
   constructor
@@ -152,7 +152,7 @@ theorem isSuperbalanced_iff {ρ s : ScalarField} {q : VectorField} (hρ : ContDi
 mass. -/
 theorem transport {f : ScalarField} (hc : SolvesContinuity ρ v) (hf : ContDiff ℝ 1 f)
     (x : Event) :
-    partialDeriv 0 (fun y => ρ y * f y) x + divergence (fun y j => ρ y * f y * v y j) x
+    partialDeriv 0 (fun y => ρ y * f y) x + spatialDiv (fun y j => ρ y * f y * v y j) x
       = ρ x * materialDeriv v f x := by
   have dρ : DifferentiableAt ℝ ρ x := hc.contDiff_density.differentiable one_ne_zero x
   have df : DifferentiableAt ℝ f x := hf.differentiable one_ne_zero x
@@ -166,8 +166,8 @@ theorem transport {f : ScalarField} (hc : SolvesContinuity ρ v) (hf : ContDiff 
       partialDeriv_mul dρ (dv j)]
     ring
   have he := hc.eq x
-  simp only [divergence, Fin.sum_univ_three] at he
-  simp only [divergence, materialDeriv, h1, partialDeriv_mul dρ df, Fin.sum_univ_three]
+  simp only [spatialDiv, Fin.sum_univ_three] at he
+  simp only [spatialDiv, materialDeriv, h1, partialDeriv_mul dρ df, Fin.sum_univ_three]
   linear_combination f x * he
 
 /-! ### The first law -/
@@ -180,7 +180,7 @@ theorem isEnergyBalanced_iff (hρ : ContDiff ℝ 1 ρ) (he : ContDiff ℝ 1 e) (
     (hmom : IsMomentumBalanced ρ v σ b) :
     IsEnergyBalanced ρ e v σ q b r
       ↔ ∀ x, ρ x * materialDeriv v e x
-          = stressPower σ v x - divergence q x + ρ x * r x := by
+          = stressPower σ v x - spatialDiv q x + ρ x * r x := by
   have hc := (isMassConserved_iff hρ hv).1 hmass
   have hm := (isMomentumBalanced_iff hρ hv hσ hb hmass).1 hmom
   have hvi : ∀ i, ContDiff ℝ 1 fun x => v x i := contDiff_pi.1 hv
@@ -212,12 +212,12 @@ theorem isEnergyBalanced_iff (hρ : ContDiff ℝ 1 ρ) (he : ContDiff ℝ 1 e) (
     congr 1
     funext y
     ring
-  have hs : divergence (fun y j => ρ y * (e y + 1 / 2 * ∑ i, v y i ^ 2) * v y j
+  have hs : spatialDiv (fun y j => ρ y * (e y + 1 / 2 * ∑ i, v y i ^ 2) * v y j
         - ∑ i, v y i * σ y i j + q y j) x
-      = divergence (fun y j => ρ y * e y * v y j) x
-        + divergence (fun y j => 1 / 2 * ρ y * (∑ i, v y i ^ 2) * v y j - ∑ i, v y i * σ y i j) x
-        + divergence q x := by
-    simp only [divergence, ← Finset.sum_add_distrib]
+      = spatialDiv (fun y j => ρ y * e y * v y j) x
+        + spatialDiv (fun y j => 1 / 2 * ρ y * (∑ i, v y i ^ 2) * v y j - ∑ i, v y i * σ y i j) x
+        + spatialDiv q x := by
+    simp only [spatialDiv, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ => ?_
     have h1 : ContDiff ℝ 1 fun y => ρ y * e y * v y j := hi.mul (hvi j)
     rw [← partialDeriv_add (d _ h1) (d _ (hKF j)),
@@ -249,7 +249,7 @@ theorem isSecondLaw_iff (hρ : ContDiff ℝ 1 ρ) (hs : ContDiff ℝ 1 s) (hv : 
     (hq : ContDiff ℝ 1 q) (hT : ContDiff ℝ 1 T) (hT0 : ∀ x, T x ≠ 0) (hr : Continuous r) :
     IsSecondLaw ρ s v q T r
       ↔ ∀ x, ρ x * r x / T x ≤ partialDeriv 0 (fun y => ρ y * s y) x
-          + divergence (fun y j => ρ y * s y * v y j + q y j / T y) x :=
+          + spatialDiv (fun y j => ρ y * s y * v y j + q y j / T y) x :=
   isSuperbalanced_iff (hρ.mul hs) (contDiff_entropyFlux hρ hs hv hq hT hT0)
     ((hρ.continuous.mul hr).div hT.continuous hT0)
 
@@ -258,11 +258,11 @@ theorem isSecondLaw_iff (hρ : ContDiff ℝ 1 ρ) (hs : ContDiff ℝ 1 s) (hv : 
 theorem entropy_balance_eq (hc : SolvesContinuity ρ v) (hs : ContDiff ℝ 1 s)
     (hq : ContDiff ℝ 1 q) (hT : ContDiff ℝ 1 T) (hT0 : ∀ x, T x ≠ 0) (x : Event) :
     partialDeriv 0 (fun y => ρ y * s y) x
-        + divergence (fun y j => ρ y * s y * v y j + q y j / T y) x - ρ x * r x / T x
+        + spatialDiv (fun y j => ρ y * s y * v y j + q y j / T y) x - ρ x * r x / T x
       = entropyProduction ρ s v q T r x := by
-  have h : divergence (fun y j => ρ y * s y * v y j + q y j / T y) x
-      = divergence (fun y j => ρ y * s y * v y j) x + divergence (fun y j => q y j / T y) x := by
-    simp only [divergence, ← Finset.sum_add_distrib]
+  have h : spatialDiv (fun y j => ρ y * s y * v y j + q y j / T y) x
+      = spatialDiv (fun y j => ρ y * s y * v y j) x + spatialDiv (fun y j => q y j / T y) x := by
+    simp only [spatialDiv, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ => partialDeriv_add ?_ ?_
     · exact ((hc.contDiff_density.mul hs).mul
         (contDiff_pi.1 hc.contDiff_velocity j)).differentiable one_ne_zero x
@@ -283,8 +283,8 @@ theorem isSecondLaw_iff_entropyProduction_nonneg (hρ : ContDiff ℝ 1 ρ) (hs :
 
 /-- The product rule for `∂_j (q_j / T)`. -/
 theorem divergence_div (hq : ContDiff ℝ 1 q) (hT : ContDiff ℝ 1 T) (x : Event) (hT0 : T x ≠ 0) :
-    divergence (fun y j => q y j / T y) x
-      = divergence q x / T x - (∑ j, q x j * spatialGradient T x j) / T x ^ 2 := by
+    spatialDiv (fun y j => q y j / T y) x
+      = spatialDiv q x / T x - (∑ j, q x j * spatialGradient T x j) / T x ^ 2 := by
   have h : ∀ j : Fin 3, partialDeriv j.succ (fun y => q y j / T y) x
       = partialDeriv j.succ (fun y => q y j) x / T x
         - q x j * spatialGradient T x j / T x ^ 2 := by
@@ -301,13 +301,13 @@ theorem divergence_div (hq : ContDiff ℝ 1 q) (hT : ContDiff ℝ 1 T) (x : Even
     simp
     field_simp
     ring
-  simp only [divergence, h, Finset.sum_sub_distrib, Finset.sum_div]
+  simp only [spatialDiv, h, Finset.sum_sub_distrib, Finset.sum_div]
 
 /-- **The supply eliminated**: if the balance of energy holds at an event, then `T` times the
 entropy production is `ρ (T Ds/Dt - De/Dt) + ∑ σ_ij ∂_j v_i - q · ∇T / T`. -/
 theorem temperature_mul_entropyProduction (hq : ContDiff ℝ 1 q) (hT : ContDiff ℝ 1 T)
     (x : Event) (hT0 : T x ≠ 0)
-    (henergy : ρ x * materialDeriv v e x = stressPower σ v x - divergence q x + ρ x * r x) :
+    (henergy : ρ x * materialDeriv v e x = stressPower σ v x - spatialDiv q x + ρ x * r x) :
     T x * entropyProduction ρ s v q T r x
       = ρ x * (T x * materialDeriv v s x - materialDeriv v e x) + stressPower σ v x
         - (∑ j, q x j * spatialGradient T x j) / T x := by

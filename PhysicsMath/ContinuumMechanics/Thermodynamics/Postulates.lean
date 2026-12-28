@@ -64,10 +64,6 @@ def IsSecondLaw (ρ s : ScalarField) (v q : VectorField) (T r : ScalarField) : P
   IsSuperbalanced (fun x => ρ x * s x) (fun x j => ρ x * s x * v x j + q x j / T x)
     (fun x => ρ x * r x / T x)
 
-/-- The spatial gradient `∂_i f` of a scalar field. -/
-noncomputable def spatialGradient (f : ScalarField) (x : Event) : Fin 3 → ℝ :=
-  fun i => partialDeriv i.succ f x
-
 /-- A linear law of heat conduction `K`, which gives the heat flux from the temperature gradient,
 has no preferred direction: rotating the gradient rotates the heat flux in the same way. -/
 def IsIsotropicConduction (K : (Fin 3 → ℝ) →ₗ[ℝ] (Fin 3 → ℝ)) : Prop :=

@@ -30,10 +30,10 @@ structure SolvesContinuity (ρ : ScalarField) (v : VectorField) : Prop where
   contDiff_density : ContDiff ℝ 1 ρ
   contDiff_velocity : ContDiff ℝ 1 v
   /-- `∂_t ρ + ∂_j (ρ v_j) = 0` at every event. -/
-  eq : ∀ x, partialDeriv 0 ρ x + divergence (fun y j => ρ y * v y j) x = 0
+  eq : ∀ x, partialDeriv 0 ρ x + spatialDiv (fun y j => ρ y * v y j) x = 0
 
-/-- **Cauchy's equation of motion** `ρ (∂_t v_i + v_j ∂_j v_i) = ∂_j σ_ij + ρ b_i` for a continuously
-differentiable velocity and stress. -/
+/-- **Cauchy's equation of motion** `ρ (∂_t v_i + v_j ∂_j v_i) = ∂_j σ_ij + ρ b_i` for a
+continuously differentiable velocity and stress. -/
 structure SolvesMomentum (ρ : ScalarField) (v : VectorField) (σ : TensorField) (b : VectorField) :
     Prop where
   contDiff_velocity : ContDiff ℝ 1 v
