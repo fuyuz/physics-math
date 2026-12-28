@@ -122,7 +122,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Quantum entropy | relative entropy, strong subadditivity, quantum Landauer principle | done |
 | Equilibration of isolated quantum systems | equilibration at almost all times, also of subsystems, recurrence, typicality of pure states, thermalization of eigenstates as a condition, Mazur's bound | done |
 | | how long equilibration takes, exponential concentration (Lévy), thermalization of the eigenstates of a concrete model, many-body localization | later |
-| Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; Chern numbers and the quantum Hall effect in two dimensions; Thouless's charge pump and the polarization; then edge states in two dimensions, time-reversal symmetry, pumps with interactions or disorder | first three parts done |
+| Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; Chern numbers and the quantum Hall effect in two dimensions; Thouless's charge pump and the polarization; time reversal symmetry in two dimensions: the invariant of Kane and Mele, edge states of the models of Qi, Wu and Zhang and of Bernevig, Hughes and Zhang | done |
+| | the general relation of bulk and edge, three dimensions, the invariant from the Chern number of one spin, disorder without crystal momentum, pumps with interactions or disorder | later |
 | Disordered crystals | localization of electrons at strong disorder: fractional moments of the Green function, eigenfunctions, dynamics; Wegner's bound | done |
 | | extreme energies, one dimension at any disorder, the infinite lattice, statistics of the levels (Minami), unbounded potentials | later |
 | Many-body systems | Lieb–Robinson bounds, decay of correlations in gapped systems; then degenerate ground states, area laws | first part done |

@@ -41,7 +41,8 @@ of finite range.
 ## Not covered
 Interactions, disorder (there is no crystal momentum without translation invariance), edge states
 and the bulk-edge correspondence, finite temperature. That the Chern number is the only invariant of
-a band up to deformations is not proved.
+a band up to deformations is not proved. Edge states of the Qi–Wu–Zhang model are in
+`CondensedMatter/QuantumSpinHall/EdgeStates.lean`.
 
 ## References
 - D. J. Thouless, M. Kohmoto, M. P. Nightingale, M. den Nijs, Phys. Rev. Lett. **49**, 405 (1982)

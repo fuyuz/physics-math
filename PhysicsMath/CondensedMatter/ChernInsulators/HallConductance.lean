@@ -47,7 +47,8 @@ derived from the response of the filled states to an electric field in
 - `IsGappedTwoBand.filledBand_eq_lowerBand`: for `d(k) · σ` the filled band is `(1 - n·σ) / 2`
 
 ## Not covered
-Interactions, disorder, edge states and the bulk-edge correspondence, finite temperature.
+Interactions, disorder, edge states and the bulk-edge correspondence (for one model see
+`CondensedMatter/QuantumSpinHall/EdgeStates.lean`), finite temperature.
 
 ## References
 - D. J. Thouless, M. Kohmoto, M. P. Nightingale, M. den Nijs, Phys. Rev. Lett. **49**, 405 (1982)

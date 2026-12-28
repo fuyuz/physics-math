@@ -88,6 +88,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Von Neumann's equation for an isolated finite system | At almost all times every observable (Reimann) and every small subsystem (Linden, Popescu, Short and Winter) is close to equilibrium if many energies are occupied and few differences of energies coincide; nevertheless the initial state recurs; almost all pure states of a large space look like the microcanonical ensemble in a small part; what must hold for the energy eigenstates if the equilibrium is to be thermal; Mazur's bound for conserved quantities |
 | Von Neumann's equation with a slowly changing Hamiltonian that has a gap (an input that describes the system) | The adiabatic theorem with an error of order `ħ/T`; Berry's phase, which depends only on the loop; a spin that follows a field once around a plane returns with the opposite sign; Berry's phase as the flux of a curvature, which is a magnetic monopole at a crossing of two levels; for degenerate levels, Kato's parallel transport and the matrix of Wilczek and Zee, with two loops whose matrices do not commute |
 | Von Neumann's equation for the electrons of a crystal whose Bloch Hamiltonian runs slowly through a cycle with an open gap, and the current of each momentum (inputs that describe the system) | Thouless's pump: the charge transported in one cycle is an integer, the Chern number, up to an error of order `ħ/T`, and does not change while the gap stays open; the transported charge is the change of the polarization (King-Smith and Vanderbilt); the pump of Rice and Mele |
+| Time reversal symmetry with `Θ² = −1` for electrons that do not interact (inputs that describe the system) | Pairs of states of equal energy (Kramers); a conductor with an odd number of channels has at least the conductance `e²/h`, however disordered; no Hall effect, but an invariant with two values that does not change while the gap stays open (Kane and Mele), its formula for crystals with inversion symmetry (Fu and Kane), and its values for the model of Bernevig, Hughes and Zhang; the edge states of a half plane and their relation to the Chern number for the model of Qi, Wu and Zhang |
 | Friction proportional to the velocity and a random force without memory (Langevin's equation) | Relaxation to equilibrium, the strength `σ² = 2γT` of the random force if the Maxwell distribution is stationary, diffusion, Einstein's relation, the response to a force from the correlations in equilibrium; in a force field, the Fokker–Planck equations, the limit of strong friction, and that the Boltzmann distribution is preserved; for strong friction in a uniformly convex potential, exponential relaxation to it from every initial distribution |
 | Newton's equations for a particle coupled to many oscillators (an input that describes the system), and the canonical distribution of the oscillators at the start | The generalized Langevin equation, exactly; friction and random force have the same origin, `E ξ(t) ξ(s) = T Γ(t - s)`; a free particle never relaxes completely with finitely many oscillators; in the limit of a large bath the velocity obeys Langevin's equation, and `σ² = 2γT` comes out |
 | The backward equation for the mean first passage time of a Brownian particle on a line (an input that describes the system) | Kramers' formula for the escape over a barrier, with the prefactor from the curvatures of the potential |
@@ -157,6 +158,7 @@ PhysicsMath/
 │   ├── LatticeVibrations/           sound, density of modes, heat capacity of solids, Fibonacci chain
 │   ├── QuantumHall/                 Landau levels, Hall current, Hofstadter's model, Laughlin's states
 │   ├── QuantumPhaseTransitions/     Ising chain in a transverse field: spectrum, order and decay, critical point
+│   ├── QuantumSpinHall/             invariant of insulators with time reversal symmetry, helical edge states
 │   ├── QuantumSpins/                spin waves, Mermin–Wagner, Lieb–Schultz–Mattis, Lieb–Mattis, AKLT
 │   ├── Superconductivity/           Ginzburg–Landau, London, flux quantization, critical fields, Josephson
 │   │   └── BCS/                     pairing Hamiltonian, quasiparticles, gap equation, critical temperature
@@ -186,6 +188,7 @@ PhysicsMath/
 │   └── YangMills/                   gauge fields, the Yang–Mills equations from stationary action
 ├── Mathematics/                     partial derivatives, integration by parts, integrals over boxes
 │   └── PseudoRiemannian/            metrics of any signature, covariant derivative, curvature
+├── NuclearPhysics/                  alpha decay, deuteron, liquid drop, magic numbers
 ├── Optics/
 │   ├── Interfaces/                  interface conditions, refraction, Fresnel's formulas
 │   └── QuantumOptics/               coherent and squeezed states, photon statistics, beam splitters, Jaynes–Cummings
@@ -227,9 +230,9 @@ PhysicsMath/
 │   ├── DecayingStates/              levels coupled to a continuum: exponential decay, Fermi's golden rule
 │   ├── Entropy/                     von Neumann entropy, strong subadditivity, Landauer's principle
 │   ├── Spectral/                    Born rule for continuous outcomes, position, momentum, free particle
+│   ├── TimeReversal/                Kramers pairs, electrons with spin, conduction without backscattering
 │   ├── Unbounded/                   self-adjoint operators with a domain, time evolution, Stone's theorem
 │   └── Nonlocality/                 Bell's theorem, Tsirelson's bound, Fine's theorem, contextuality
-├── NuclearPhysics/                  alpha decay, deuteron, liquid drop, magic numbers
 ├── Relativity/
 │   ├── BlackHoles/                  orbits, redshift and mass of the Schwarzschild spacetime, Birkhoff's theorem
 │   ├── Cosmology/                   Friedmann equations, age of an expanding universe, redshift

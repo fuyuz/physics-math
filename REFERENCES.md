@@ -152,6 +152,20 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | S. A. Trugman, S. Kivelson, *Exact results for the fractional quantum Hall effect with general interactions*, [Phys. Rev. B 31, 5280 (1985)](https://doi.org/10.1103/PhysRevB.31.5280) | The same | bibliographic data only |
 | J. Ginibre, *Statistical ensembles of complex, quaternion, and real matrices*, [J. Math. Phys. 6, 440 (1965)](https://doi.org/10.1063/1.1704292) | The density of the filled level | bibliographic data only |
 
+### Time reversal symmetry
+
+| Source | Used for | Read |
+|---|---|---|
+| C. L. Kane, E. J. Mele, *Z₂ topological order and the quantum spin Hall effect*, [Phys. Rev. Lett. 95, 146802 (2005)](https://doi.org/10.1103/PhysRevLett.95.146802) | The invariant: `CondensedMatter/QuantumSpinHall/` | bibliographic data only |
+| C. L. Kane, E. J. Mele, *Quantum spin Hall effect in graphene*, [Phys. Rev. Lett. 95, 226801 (2005)](https://doi.org/10.1103/PhysRevLett.95.226801) | Edge states without backscattering | bibliographic data only |
+| L. Fu, C. L. Kane, *Time reversal polarization and a Z₂ adiabatic spin pump*, [Phys. Rev. B 74, 195312 (2006)](https://doi.org/10.1103/PhysRevB.74.195312) | The definition of the invariant that is used | bibliographic data only |
+| L. Fu, C. L. Kane, *Topological insulators with inversion symmetry*, [Phys. Rev. B 76, 045302 (2007)](https://doi.org/10.1103/PhysRevB.76.045302) | The formula with the parities | bibliographic data only |
+| J. E. Moore, L. Balents, *Topological invariants of time-reversal-invariant band structures*, [Phys. Rev. B 75, 121306 (2007)](https://doi.org/10.1103/PhysRevB.75.121306) | The invariant on half of the zone | bibliographic data only |
+| B. A. Bernevig, T. L. Hughes, S.-C. Zhang, *Quantum spin Hall effect and topological phase transition in HgTe quantum wells*, [Science 314, 1757 (2006)](https://doi.org/10.1126/science.1133734) | The model | bibliographic data only |
+| M. König et al., *Quantum spin Hall insulator state in HgTe quantum wells*, [Science 318, 766 (2007)](https://doi.org/10.1126/science.1148047) | The observation | bibliographic data only |
+| C. Wu, B. A. Bernevig, S.-C. Zhang, *Helical liquid and the edge of quantum spin Hall systems*, [Phys. Rev. Lett. 96, 106401 (2006)](https://doi.org/10.1103/PhysRevLett.96.106401) | The edge states | bibliographic data only |
+| T. Ando, H. Suzuura, *Presence of perfectly conducting channel in metallic carbon nanotubes*, [J. Phys. Soc. Jpn. 71, 2753 (2002)](https://doi.org/10.1143/JPSJ.71.2753) | Perfect transmission: `QuantumMechanics/TimeReversal/Scattering.lean` | bibliographic data only |
+
 ### Slowly changing Hamiltonians
 
 | Source | Used for | Read |
