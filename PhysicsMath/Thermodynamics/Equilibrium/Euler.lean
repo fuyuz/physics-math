@@ -43,9 +43,9 @@ theorem IsExtensive.fderiv_self (hS : IsExtensive D S) (hX : X ∈ D)
     exact hS t ht X hX
   exact h₁.unique h₂
 
-/-- The derivative of an extensive entropy is the same for a system and for a scaled copy of it. -/
-theorem IsExtensive.fderiv_smul (hS : IsExtensive D S) (hD : IsStateCone D) (hX : X ∈ D)
-    (hd : DifferentiableAt ℝ S X) {t : ℝ} (ht : 0 < t) : fderiv ℝ S (t • X) = fderiv ℝ S X := by
+private theorem IsExtensive.hasFDerivAt_smul (hS : IsExtensive D S) (hD : IsStateCone D)
+    (hX : X ∈ D) (hd : DifferentiableAt ℝ S X) {t : ℝ} (ht : 0 < t) :
+    HasFDerivAt S (fderiv ℝ S X) (t • X) := by
   have htX := hD.smul_mem t ht X hX
   have hinv : t⁻¹ • t • X = X := inv_smul_smul₀ ht.ne' X
   have hcomp : HasFDerivAt (fun Z => t * S (t⁻¹ • Z)) (fderiv ℝ S X) (t • X) := by
@@ -56,9 +56,19 @@ theorem IsExtensive.fderiv_smul (hS : IsExtensive D S) (hD : IsStateCone D) (hX 
     refine ((hS'.comp (t • X) hl).const_mul t).congr_fderiv ?_
     ext v
     simp [mul_inv_cancel_left₀ ht.ne']
-  refine (hcomp.congr_of_eventuallyEq ?_).fderiv
+  refine hcomp.congr_of_eventuallyEq ?_
   filter_upwards [hD.isOpen.mem_nhds htX] with Z hZ
   rw [← hS t ht _ (hD.smul_mem _ (inv_pos.mpr ht) Z hZ), smul_inv_smul₀ ht.ne']
+
+/-- The derivative of an extensive entropy is the same for a system and for a scaled copy of it. -/
+theorem IsExtensive.fderiv_smul (hS : IsExtensive D S) (hD : IsStateCone D) (hX : X ∈ D) {t : ℝ}
+    (ht : 0 < t) : fderiv ℝ S (t • X) = fderiv ℝ S X := by
+  by_cases hd : DifferentiableAt ℝ S X
+  · exact (hS.hasFDerivAt_smul hD hX hd ht).fderiv
+  have hd' : ¬DifferentiableAt ℝ S (t • X) := fun h => hd (by
+    have := (hS.hasFDerivAt_smul hD (hD.smul_mem t ht X hX) h (inv_pos.mpr ht)).differentiableAt
+    rwa [inv_smul_smul₀ ht.ne'] at this)
+  rw [fderiv_zero_of_not_differentiableAt hd, fderiv_zero_of_not_differentiableAt hd']
 
 end Homogeneity
 
@@ -66,10 +76,10 @@ variable {D : Set State} {S : State → ℝ}
 
 /-- `T`, `p` and `μ` do not change when the system is scaled: they are intensive. -/
 theorem intensive_smul (hD : IsStateCone D) (hS : IsExtensive D S) {X : State} (hX : X ∈ D)
-    (hd : DifferentiableAt ℝ S X) {t : ℝ} (ht : 0 < t) :
+    {t : ℝ} (ht : 0 < t) :
     temperature S (t • X) = temperature S X ∧ pressure S (t • X) = pressure S X
       ∧ chemicalPotential S (t • X) = chemicalPotential S X := by
-  simp [temperature, pressure, chemicalPotential, invTemperature, hS.fderiv_smul hD hX hd ht]
+  simp [temperature, pressure, chemicalPotential, invTemperature, hS.fderiv_smul hD hX ht]
 
 /-- A derivative applied to `v` is the sum of its partial derivatives times the components. -/
 private theorem fderiv_apply_eq_sum (f : State →L[ℝ] ℝ) (v : State) :
@@ -80,38 +90,42 @@ private theorem fderiv_apply_eq_sum (f : State →L[ℝ] ℝ) (v : State) :
   simp only [map_add, map_smul, smul_eq_mul]
 
 /-- **Euler's relation** `U = T S - p V + μ N`. -/
-theorem euler_relation (hS : IsExtensive D S) (hT : HasPositiveTemperature D S) {X : State}
-    (hX : X ∈ D) :
+theorem euler_relation (hS : IsExtensive D S) {X : State} (hX : X ∈ D)
+    (hT : invTemperature S X ≠ 0) :
     X 0 = temperature S X * S X - pressure S X * X 1 + chemicalPotential S X * X 2 := by
-  have h := hS.fderiv_self hX (hT.differentiableAt hX)
+  have h := hS.fderiv_self hX (differentiableAt_of_invTemperature_ne_zero hT)
   rw [fderiv_apply_eq_sum] at h
-  have h0 : temperature S X * fderiv ℝ S X (Pi.single 0 1) = 1 := inv_mul_cancel₀ (hT X hX).ne'
+  have h0 : temperature S X * fderiv ℝ S X (Pi.single 0 1) = 1 := inv_mul_cancel₀ hT
   unfold pressure chemicalPotential
   linear_combination temperature S X * h - X 0 * h0
 
-/-- **Gibbs–Duhem relation** `S T' - V p' + N μ' = 0`: along every differentiable path in `D` along
-which `T`, `p` and `μ` are differentiable, the changes of the intensive quantities are not
-independent. -/
-theorem gibbs_duhem (hS : IsExtensive D S) (hT : HasPositiveTemperature D S)
-    {γ : ℝ → State} (hγ : ∀ s, γ s ∈ D) {s : ℝ} {γ' : State} (h : HasDerivAt γ γ' s)
+/-- **Gibbs–Duhem relation** `S T' - V p' + N μ' = 0`: along every differentiable path that stays
+in `D` near `s` and along which `T`, `p` and `μ` are differentiable at `s`, the changes of the
+intensive quantities are not independent. -/
+theorem gibbs_duhem (hS : IsExtensive D S) {γ : ℝ → State} {s : ℝ} (hγ : ∀ᶠ r in 𝓝 s, γ r ∈ D)
+    (hT : invTemperature S (γ s) ≠ 0) {γ' : State} (h : HasDerivAt γ γ' s)
     {T' p' μ' : ℝ} (hT' : HasDerivAt (fun r => temperature S (γ r)) T' s)
     (hp' : HasDerivAt (fun r => pressure S (γ r)) p' s)
     (hμ' : HasDerivAt (fun r => chemicalPotential S (γ r)) μ' s) :
     S (γ s) * T' - γ s 1 * p' + γ s 2 * μ' = 0 := by
-  have hX := hγ s
+  have hX : γ s ∈ D := hγ.self_of_nhds
   have hc := fun i => hasDerivAt_pi.mp h i
   have hSγ : HasDerivAt (fun r => S (γ r)) (fderiv ℝ S (γ s) γ') s :=
-    (hT.differentiableAt hX).hasFDerivAt.comp_hasDerivAt s h
+    (differentiableAt_of_invTemperature_ne_zero hT).hasFDerivAt.comp_hasDerivAt s h
+  have hne : ∀ᶠ r in 𝓝 s, invTemperature S (γ r) ≠ 0 := by
+    filter_upwards [hT'.continuousAt.eventually_ne (show temperature S (γ s) ≠ 0 from
+      inv_ne_zero hT)] with r hr
+    exact fun h0 => hr (by rw [temperature, h0, inv_zero])
   have hE : HasDerivAt (fun r => γ r 0)
       (T' * S (γ s) + temperature S (γ s) * fderiv ℝ S (γ s) γ'
         - (p' * γ s 1 + pressure S (γ s) * γ' 1)
         + (μ' * γ s 2 + chemicalPotential S (γ s) * γ' 2)) s := by
     have := ((hT'.mul hSγ).sub (hp'.mul (hc 1))).add (hμ'.mul (hc 2))
-    refine this.congr_of_eventuallyEq (Eventually.of_forall fun r => ?_)
-    exact euler_relation hS hT (hγ r)
+    refine this.congr_of_eventuallyEq ?_
+    filter_upwards [hγ, hne] with r hr hr'
+    exact euler_relation hS hr hr'
   have key := (hc 0).unique hE
-  have h0 : temperature S (γ s) * fderiv ℝ S (γ s) (Pi.single 0 1) = 1 :=
-    inv_mul_cancel₀ (hT _ hX).ne'
+  have h0 : temperature S (γ s) * fderiv ℝ S (γ s) (Pi.single 0 1) = 1 := inv_mul_cancel₀ hT
   have hchain := fderiv_apply_eq_sum (fderiv ℝ S (γ s)) γ'
   unfold pressure chemicalPotential at key
   linear_combination -key - temperature S (γ s) * hchain - γ' 0 * h0

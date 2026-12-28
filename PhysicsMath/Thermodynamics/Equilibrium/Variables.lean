@@ -75,11 +75,16 @@ def energyMatterExchange : Submodule ℝ State :=
 
 variable {D D₁ D₂ D₃ : Set State} {S S₁ S₂ S₃ : State → ℝ} {X Y Z : State}
 
-/-- Positive temperature implies that the entropy is differentiable. -/
-theorem HasPositiveTemperature.differentiableAt (h : HasPositiveTemperature D S) (hX : X ∈ D) :
+/-- A nonzero inverse temperature implies that the entropy is differentiable. -/
+theorem differentiableAt_of_invTemperature_ne_zero (h : invTemperature S X ≠ 0) :
     DifferentiableAt ℝ S X := by
   by_contra hn
-  simpa [fderiv_zero_of_not_differentiableAt hn] using h X hX
+  exact h (by rw [invTemperature, fderiv_zero_of_not_differentiableAt hn, _root_.zero_apply])
+
+/-- Positive temperature implies that the entropy is differentiable. -/
+theorem HasPositiveTemperature.differentiableAt (h : HasPositiveTemperature D S) (hX : X ∈ D) :
+    DifferentiableAt ℝ S X :=
+  differentiableAt_of_invTemperature_ne_zero (h X hX).ne'
 
 /-- With positive temperature, `T > 0`. -/
 theorem HasPositiveTemperature.temperature_pos (h : HasPositiveTemperature D S) (hX : X ∈ D) :
@@ -105,55 +110,59 @@ theorem thermalEquilibrium_iff (hD₁ : IsOpen D₁) (hD₂ : IsOpen D₂) (h₁
 /-- **Mechanical equilibrium**: two systems that exchange energy and volume are in equilibrium if
 and only if their temperatures and pressures are equal. -/
 theorem mechanicalEquilibrium_iff (hD₁ : IsOpen D₁) (hD₂ : IsOpen D₂) (h₁ : ConcaveOn ℝ D₁ S₁)
-    (h₂ : ConcaveOn ℝ D₂ S₂) (hT₁ : HasPositiveTemperature D₁ S₁)
-    (hT₂ : HasPositiveTemperature D₂ S₂) (hX : X ∈ D₁) (hY : Y ∈ D₂) :
+    (h₂ : ConcaveOn ℝ D₂ S₂) (hX : X ∈ D₁) (hY : Y ∈ D₂) (hT₁ : invTemperature S₁ X ≠ 0)
+    (hT₂ : invTemperature S₂ Y ≠ 0) :
     IsExchangeEquilibrium D₁ D₂ S₁ S₂ energyVolumeExchange X Y
       ↔ temperature S₁ X = temperature S₂ Y ∧ pressure S₁ X = pressure S₂ Y := by
-  rw [isExchangeEquilibrium_iff hD₁ hD₂ h₁ h₂ hX hY (hT₁.differentiableAt hX)
-    (hT₂.differentiableAt hY), energyVolumeExchange, forall_mem_span_iff]
+  rw [isExchangeEquilibrium_iff hD₁ hD₂ h₁ h₂ hX hY
+    (differentiableAt_of_invTemperature_ne_zero hT₁)
+    (differentiableAt_of_invTemperature_ne_zero hT₂), energyVolumeExchange, forall_mem_span_iff]
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
   simp only [pressure, temperature, invTemperature, inv_inj]
   refine and_congr_right fun h => ?_
-  rw [← h, mul_right_inj' (inv_ne_zero (hT₁ X hX).ne')]
+  unfold invTemperature at hT₁
+  rw [← h, mul_right_inj' (inv_ne_zero hT₁)]
 
 /-- **Diffusive equilibrium**: two systems that exchange energy and matter are in equilibrium if and
 only if their temperatures and chemical potentials are equal. -/
 theorem diffusiveEquilibrium_iff (hD₁ : IsOpen D₁) (hD₂ : IsOpen D₂) (h₁ : ConcaveOn ℝ D₁ S₁)
-    (h₂ : ConcaveOn ℝ D₂ S₂) (hT₁ : HasPositiveTemperature D₁ S₁)
-    (hT₂ : HasPositiveTemperature D₂ S₂) (hX : X ∈ D₁) (hY : Y ∈ D₂) :
+    (h₂ : ConcaveOn ℝ D₂ S₂) (hX : X ∈ D₁) (hY : Y ∈ D₂) (hT₁ : invTemperature S₁ X ≠ 0)
+    (hT₂ : invTemperature S₂ Y ≠ 0) :
     IsExchangeEquilibrium D₁ D₂ S₁ S₂ energyMatterExchange X Y
       ↔ temperature S₁ X = temperature S₂ Y
         ∧ chemicalPotential S₁ X = chemicalPotential S₂ Y := by
-  rw [isExchangeEquilibrium_iff hD₁ hD₂ h₁ h₂ hX hY (hT₁.differentiableAt hX)
-    (hT₂.differentiableAt hY), energyMatterExchange, forall_mem_span_iff]
+  rw [isExchangeEquilibrium_iff hD₁ hD₂ h₁ h₂ hX hY
+    (differentiableAt_of_invTemperature_ne_zero hT₁)
+    (differentiableAt_of_invTemperature_ne_zero hT₂), energyMatterExchange, forall_mem_span_iff]
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
   simp only [chemicalPotential, temperature, invTemperature, inv_inj, neg_inj]
   refine and_congr_right fun h => ?_
-  rw [← h, mul_right_inj' (inv_ne_zero (hT₁ X hX).ne')]
+  unfold invTemperature at hT₁
+  rw [← h, mul_right_inj' (inv_ne_zero hT₁)]
 
 /-- **Zeroth law**: if a system is in thermal equilibrium with a second one, and the second with a
 third one, then the first is in thermal equilibrium with the third. -/
 theorem zeroth_law (h₁₂ : IsExchangeEquilibrium D₁ D₂ S₁ S₂ energyExchange X Y)
-    (h₂₃ : IsExchangeEquilibrium D₂ D₃ S₂ S₃ energyExchange Y Z) (hD₁ : IsOpen D₁)
-    (hD₂ : IsOpen D₂) (hD₃ : IsOpen D₃) (hc₁ : ConcaveOn ℝ D₁ S₁) (hc₃ : ConcaveOn ℝ D₃ S₃)
-    (hd₁ : DifferentiableAt ℝ S₁ X) (hd₂ : DifferentiableAt ℝ S₂ Y)
-    (hd₃ : DifferentiableAt ℝ S₃ Z) : IsExchangeEquilibrium D₁ D₃ S₁ S₃ energyExchange X Z :=
-  h₁₂.trans h₂₃ hD₁ hD₂ hD₃ hc₁ hc₃ hd₁ hd₂ hd₃
+    (h₂₃ : IsExchangeEquilibrium D₂ D₃ S₂ S₃ energyExchange Y Z) (hD₂ : IsOpen D₂)
+    (hc₁ : ConcaveOn ℝ D₁ S₁) (hc₃ : ConcaveOn ℝ D₃ S₃) (hd₂ : DifferentiableAt ℝ S₂ Y) :
+    IsExchangeEquilibrium D₁ D₃ S₁ S₃ energyExchange X Z :=
+  h₁₂.trans h₂₃ hD₂ hc₁ hc₃ hd₂
 
 /-- **Heat flows from hot to cold**: if moving the energy `q > 0` from the first system to the
-second raises the total entropy, then before the exchange the first system was hotter. -/
+second raises the total entropy, then before the exchange the first system was hotter. Only the
+first temperature has to be assumed positive; that of the second is then positive too. -/
 theorem temperature_lt_of_entropy_lt (h₁ : ConcaveOn ℝ D₁ S₁) (h₂ : ConcaveOn ℝ D₂ S₂)
-    (hT₁ : HasPositiveTemperature D₁ S₁) (hT₂ : HasPositiveTemperature D₂ S₂) (hX : X ∈ D₁)
+    (hT₁ : 0 < invTemperature S₁ X) (hd₂ : DifferentiableAt ℝ S₂ Y) (hX : X ∈ D₁)
     (hY : Y ∈ D₂) {q : ℝ} (hq : 0 < q) (hX' : X - q • Pi.single 0 1 ∈ D₁)
     (hY' : Y + q • Pi.single 0 1 ∈ D₂)
     (h : S₁ X + S₂ Y < S₁ (X - q • Pi.single 0 1) + S₂ (Y + q • Pi.single 0 1)) :
     temperature S₂ Y < temperature S₁ X := by
-  have a := h₁.le_add_fderiv hX hX' (hT₁.differentiableAt hX)
-  have b := h₂.le_add_fderiv hY hY' (hT₂.differentiableAt hY)
+  have a := h₁.le_add_fderiv hX hX' (differentiableAt_of_invTemperature_ne_zero hT₁.ne')
+  have b := h₂.le_add_fderiv hY hY' hd₂
   rw [sub_sub_cancel_left, map_neg, map_smul, smul_eq_mul] at a
   rw [add_sub_cancel_left, map_smul, smul_eq_mul] at b
   have hlt : q * invTemperature S₁ X < q * invTemperature S₂ Y := by
     unfold invTemperature; linarith
-  exact inv_strictAnti₀ (hT₁ X hX) (lt_of_mul_lt_mul_left hlt hq.le)
+  exact inv_strictAnti₀ hT₁ (lt_of_mul_lt_mul_left hlt hq.le)
 
 end PhysicsMath.Thermodynamics.Equilibrium

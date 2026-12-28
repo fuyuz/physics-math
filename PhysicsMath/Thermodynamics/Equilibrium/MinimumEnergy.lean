@@ -21,8 +21,10 @@ written.
   increasing in the energy
 
 ## Hypotheses
-- `σ · a` is strictly increasing on `I`. This alone gives maximum entropy → minimum energy.
-- For the converse, `I` is an interval, `σ · a` is continuous on `I`, and every parameter value can
+- For maximum entropy → minimum energy, `σ · b` is strictly increasing on `I`. Nothing else is
+  needed.
+- For the converse, `σ · b` is nondecreasing on `I`, `I` is an interval, `σ · b` is continuous on
+  `I`, and every parameter value can
   reach an entropy as small as `σ U a`. Without the last condition, a parameter value whose entropy
   exceeds `σ U a` at every energy would never have the entropy `σ U a`, so it would not be seen by
   the minimization at fixed entropy.
@@ -56,7 +58,7 @@ theorem IsMaxEntropy.isMinEnergy (h : IsMaxEntropy σ A U a)
 
 /-- Minimum energy at fixed entropy implies maximum entropy at fixed energy. -/
 theorem IsMinEnergy.isMaxEntropy (h : IsMinEnergy σ I A U a) (hI : I.OrdConnected)
-    (hmono : ∀ b ∈ A, StrictMonoOn (fun u => σ u b) I)
+    (hmono : ∀ b ∈ A, MonotoneOn (fun u => σ u b) I)
     (hcont : ∀ b ∈ A, ContinuousOn (fun u => σ u b) I)
     (hreach : ∀ b ∈ A, ∃ U' ∈ I, σ U' b ≤ σ U a) (hU : U ∈ I) : IsMaxEntropy σ A U a := by
   intro b hb
@@ -65,7 +67,7 @@ theorem IsMinEnergy.isMaxEntropy (h : IsMinEnergy σ I A U a) (hI : I.OrdConnect
   obtain ⟨U', hU', hle⟩ := hreach b hb
   have hU'U : U' < U := by
     by_contra hge
-    exact (((hmono b hb).monotoneOn hU hU' (not_lt.mp hge)).trans hle).not_gt hlt
+    exact ((hmono b hb hU hU' (not_lt.mp hge)).trans hle).not_gt hlt
   have hsub : Icc U' U ⊆ I := hI.out hU' hU
   obtain ⟨W, hW, hWeq⟩ :=
     intermediate_value_Icc hU'U.le ((hcont b hb).mono hsub) ⟨hle, hlt.le⟩
@@ -80,7 +82,8 @@ theorem isMaxEntropy_iff_isMinEnergy (hI : I.OrdConnected)
     (hcont : ∀ b ∈ A, ContinuousOn (fun u => σ u b) I)
     (hreach : ∀ b ∈ A, ∃ U' ∈ I, σ U' b ≤ σ U a) (hU : U ∈ I) :
     IsMaxEntropy σ A U a ↔ IsMinEnergy σ I A U a :=
-  ⟨fun h => h.isMinEnergy hmono hU, fun h => h.isMaxEntropy hI hmono hcont hreach hU⟩
+  ⟨fun h => h.isMinEnergy hmono hU,
+    fun h => h.isMaxEntropy hI (fun b hb => (hmono b hb).monotoneOn) hcont hreach hU⟩
 
 /-- With positive temperature, the entropy increases strictly with the energy at fixed `V` and
 `N`. -/
