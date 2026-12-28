@@ -156,45 +156,8 @@ theorem isStationary_iff (hb : Continuous b) :
 theorem tensorDivergence_stress (hu : ContDiff ℝ 2 u) (x : Event) (i : Fin 3) :
     tensorDivergence (stress lam mu u) x i
       = (lam + mu) * partialDeriv i.succ (spatialDiv u) x
-          + mu * spatialLaplacian (fun y => u y i) x := by
-  have hg : ∀ k l : Fin 3, DifferentiableAt ℝ (fun y => gradient u y k l) x := fun k l =>
-    (contDiff_gradient_apply (n := 1) hu k l).differentiable one_ne_zero x
-  have htr : DifferentiableAt ℝ (spatialDiv u) x :=
-    DifferentiableAt.fun_sum fun k _ => hg k k
-  have hterm : ∀ j : Fin 3, partialDeriv j.succ (fun y => stress lam mu u y i j) x
-      = lam * (if i = j then partialDeriv j.succ (spatialDiv u) x else 0)
-        + mu * (partialDeriv j.succ (partialDeriv j.succ fun y => u y i) x
-          + partialDeriv i.succ (partialDeriv j.succ fun y => u y j) x) := by
-    intro j
-    have hfun : (fun y => stress lam mu u y i j)
-        = fun y => lam * (if i = j then spatialDiv u y else 0)
-          + mu * (gradient u y i j + gradient u y j i) := by
-      funext y
-      simp only [stress, isotropicStress, Matrix.add_apply, Matrix.smul_apply,
-        Matrix.transpose_apply, Matrix.one_apply, smul_eq_mul, trace_gradient]
-      split <;> ring
-    have hif : DifferentiableAt ℝ (fun y => if i = j then spatialDiv u y else 0) x := by
-      split
-      · exact htr
-      · exact differentiableAt_const _
-    have hd : partialDeriv j.succ (fun y => if i = j then spatialDiv u y else 0) x
-        = if i = j then partialDeriv j.succ (spatialDiv u) x else 0 := by
-      split
-      · rfl
-      · exact partialDeriv_const _ _ _
-    have hs : DifferentiableAt ℝ (fun y => gradient u y i j + gradient u y j i) x :=
-      (hg i j).add (hg j i)
-    rw [hfun, partialDeriv_add (hif.const_mul lam) (hs.const_mul mu),
-      partialDeriv_const_mul lam hif, partialDeriv_const_mul mu hs,
-      partialDeriv_add (hg i j) (hg j i), hd]
-    congr 3
-    exact partialDeriv_comm (contDiff_component hu j) _ _ x
-  have hdiv : partialDeriv i.succ (spatialDiv u) x
-      = ∑ j : Fin 3, partialDeriv i.succ (partialDeriv j.succ fun y => u y j) x :=
-    partialDeriv_sum fun k _ => hg k k
-  simp only [tensorDivergence, hterm, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_ite_eq,
-    Finset.mem_univ, ite_true, ← hdiv, spatialLaplacian]
-  ring
+          + mu * spatialLaplacian (fun y => u y i) x :=
+  tensorDivergence_isotropicStress hu x i
 
 /-- The **Navier–Cauchy equation**: `u` makes the action of an isotropic elastic body stationary if
 and only if it is `C²` and `ρ ∂_t² u_i = (lam + mu) ∂_i (div u) + mu Δu_i + ρ b_i`. -/

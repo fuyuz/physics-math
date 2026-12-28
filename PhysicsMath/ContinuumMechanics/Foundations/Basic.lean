@@ -32,6 +32,10 @@ share them.
   source `s`
 - `isotropicStress lam mu G`: `lam (tr G) 1 + mu (G + Gᵀ)`
 
+## Main results
+- `tensorDivergence_isotropicStress`: `∂_j σ_ij = (lam + mu) ∂_i (div u) + mu Δu_i` for the
+  isotropic stress of the gradient of `u`
+
 ## References
 - L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §1, §2, §7, §15
 - L. D. Landau, E. M. Lifshitz, *Theory of Elasticity*, §1, §2, §4
@@ -41,7 +45,7 @@ share them.
 @[expose] public section
 
 open MeasureTheory Set PhysicsMath.Mathematics
-open scoped Matrix
+open scoped ContDiff Matrix
 
 namespace PhysicsMath.ContinuumMechanics
 
@@ -116,5 +120,54 @@ theorem trace_gradient (u : VectorField) (x : Event) :
 theorem isSymm_isotropicStress (lam mu : ℝ) (G : Matrix (Fin 3) (Fin 3) ℝ) :
     (isotropicStress lam mu G).IsSymm := by
   simp [isotropicStress, Matrix.IsSymm, add_comm]
+
+theorem contDiff_isotropicStress_gradient {lam mu : ℝ} {u : VectorField} {n : ℕ∞ω}
+    (hu : ContDiff ℝ (n + 1) u) (i j : Fin 3) :
+    ContDiff ℝ n fun x => isotropicStress lam mu (gradient u x) i j := by
+  have h : ∀ k l : Fin 3, ContDiff ℝ n fun x => gradient u x k l := fun k l =>
+    contDiff_partialDeriv (contDiff_pi.1 hu k)
+  simp only [isotropicStress, Matrix.add_apply, Matrix.smul_apply, Matrix.transpose_apply,
+    smul_eq_mul, trace_gradient]
+  exact ((contDiff_const.mul (contDiff_spatialDiv hu)).mul contDiff_const).add
+    (contDiff_const.mul ((h i j).add (h j i)))
+
+/-- The divergence of the isotropic stress of the gradient of a `C²` field:
+`∂_j σ_ij = (lam + mu) ∂_i (div u) + mu Δu_i`. It is the force per volume in Hooke's law and the
+viscous force per volume in a Newtonian fluid with constant coefficients. -/
+theorem tensorDivergence_isotropicStress {lam mu : ℝ} {u : VectorField} (hu : ContDiff ℝ 2 u)
+    (x : Event) (i : Fin 3) :
+    tensorDivergence (fun y => isotropicStress lam mu (gradient u y)) x i
+      = (lam + mu) * partialDeriv i.succ (spatialDiv u) x
+          + mu * spatialLaplacian (fun y => u y i) x := by
+  have hd : ∀ (κ : Fin 4) (k : Fin 3), DifferentiableAt ℝ (partialDeriv κ fun y => u y k) x :=
+    fun κ k => (contDiff_partialDeriv (n := 1) (contDiff_pi.1 hu k)).differentiable one_ne_zero x
+  have hdiv : DifferentiableAt ℝ (spatialDiv u) x :=
+    (contDiff_spatialDiv (m := 1) hu).differentiable one_ne_zero x
+  have hterm : ∀ j : Fin 3,
+      partialDeriv j.succ (fun y => isotropicStress lam mu (gradient u y) i j) x
+        = lam * (1 : Matrix (Fin 3) (Fin 3) ℝ) i j * partialDeriv j.succ (spatialDiv u) x
+          + mu * (partialDeriv j.succ (partialDeriv j.succ fun y => u y i) x
+            + partialDeriv i.succ (partialDeriv j.succ fun y => u y j) x) := by
+    intro j
+    have hfun : (fun y => isotropicStress lam mu (gradient u y) i j)
+        = fun y => lam * (1 : Matrix (Fin 3) (Fin 3) ℝ) i j * spatialDiv u y
+          + mu * (partialDeriv j.succ (fun z => u z i) y
+            + partialDeriv i.succ (fun z => u z j) y) := by
+      funext y
+      simp only [isotropicStress, Matrix.add_apply, Matrix.smul_apply, Matrix.transpose_apply,
+        smul_eq_mul, trace_gradient]
+      simp only [gradient, Matrix.of_apply]
+      ring
+    have h := (hd j.succ i).fun_add (hd i.succ j)
+    rw [hfun, partialDeriv_add (hdiv.const_mul _) (h.const_mul _),
+      partialDeriv_const_mul _ hdiv, partialDeriv_const_mul _ h,
+      partialDeriv_add (hd _ _) (hd _ _), partialDeriv_comm (contDiff_pi.1 hu j) j.succ i.succ]
+  have hsum : ∑ j : Fin 3, partialDeriv i.succ (partialDeriv j.succ fun y => u y j) x
+      = partialDeriv i.succ (spatialDiv u) x :=
+    (partialDeriv_sum fun j _ => hd j.succ j).symm
+  simp only [tensorDivergence, hterm, Finset.sum_add_distrib, ← Finset.mul_sum, hsum,
+    Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true, spatialLaplacian]
+  ring
 
 end PhysicsMath.ContinuumMechanics

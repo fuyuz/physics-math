@@ -118,39 +118,24 @@ theorem tensorDivergence_newtonianStress (hv : ContDiff ℝ 2 v) (hp : ContDiff 
     tensorDivergence (newtonianStress lam mu p v) x i
       = -partialDeriv i.succ p x + mu * spatialLaplacian (fun y => v y i) x
         + (lam + mu) * partialDeriv i.succ (spatialDiv v) x := by
-  have hd : ∀ (κ : Fin 4) (j : Fin 3),
-      DifferentiableAt ℝ (partialDeriv κ fun y => v y j) x := fun κ j =>
-    (contDiff_partialDeriv_velocity hv κ j).differentiable one_ne_zero x
   have hp' : DifferentiableAt ℝ p x := hp.differentiable one_ne_zero x
-  have hdiv : DifferentiableAt ℝ (spatialDiv v) x :=
-    (contDiff_spatialDiv (m := 1) hv).differentiable one_ne_zero x
   have hterm : ∀ j : Fin 3, partialDeriv j.succ (fun y => newtonianStress lam mu p v y i j) x
-      = (if i = j then -partialDeriv j.succ p x + lam * partialDeriv j.succ (spatialDiv v) x
-          else 0)
-        + mu * (partialDeriv j.succ (partialDeriv j.succ fun y => v y i) x
-          + partialDeriv i.succ (partialDeriv j.succ fun y => v y j) x) := by
+      = -(1 : Matrix (Fin 3) (Fin 3) ℝ) i j * partialDeriv j.succ p x
+        + partialDeriv j.succ (fun y => isotropicStress lam mu (gradient v y) i j) x := by
     intro j
-    have h1 : DifferentiableAt ℝ
-        (fun y => if i = j then -p y + lam * spatialDiv v y else 0) x := by
-      split
-      · exact hp'.neg.add (hdiv.const_mul _)
-      · exact differentiableAt_const _
-    have h2 : DifferentiableAt ℝ (fun y => partialDeriv j.succ (fun z => v z i) y
-        + partialDeriv i.succ (fun z => v z j) y) x := (hd _ _).add (hd _ _)
-    rw [newtonianStress_apply, partialDeriv_add h1 (h2.const_mul _),
-      partialDeriv_const_mul _ h2, partialDeriv_add (hd _ _) (hd _ _),
-      partialDeriv_comm (contDiff_pi.1 hv j) j.succ i.succ]
-    congr 1
-    split
-    · rw [partialDeriv_add (f := fun y => -p y) hp'.neg (hdiv.const_mul _), partialDeriv_neg,
-        partialDeriv_const_mul _ hdiv]
-    · exact partialDeriv_const _ _ _
-  have hsum : ∑ j : Fin 3, partialDeriv i.succ (partialDeriv j.succ fun y => v y j) x
-      = partialDeriv i.succ (spatialDiv v) x :=
-    (partialDeriv_sum fun j _ => hd j.succ j).symm
-  rw [tensorDivergence]
-  simp only [hterm, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
-    ← Finset.mul_sum, hsum, spatialLaplacian]
+    have hfun : (fun y => newtonianStress lam mu p v y i j)
+        = fun y => -(1 : Matrix (Fin 3) (Fin 3) ℝ) i j * p y
+          + isotropicStress lam mu (gradient v y) i j := by
+      funext y
+      simp only [newtonianStress, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+      ring
+    have hiso := (contDiff_isotropicStress_gradient (lam := lam) (mu := mu) (n := 1) hv
+      i j).differentiable one_ne_zero x
+    rw [hfun, partialDeriv_add (hp'.const_mul _) hiso, partialDeriv_const_mul _ hp']
+  have h := tensorDivergence_isotropicStress (lam := lam) (mu := mu) hv x i
+  simp only [tensorDivergence] at h ⊢
+  simp only [hterm, Finset.sum_add_distrib, h, Matrix.one_apply, neg_mul, ite_mul, one_mul,
+    zero_mul, Finset.sum_neg_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   ring
 
 /-- **Navier–Stokes equations**: for a twice continuously differentiable velocity and a continuously
