@@ -32,18 +32,9 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDim
   [CompleteSpace H]
 variable {f : ℝ≥0 → DensityOperator H → DensityOperator H}
 
+omit [CompleteSpace H] in
 /-- A density operator has norm at most `1`. -/
-theorem norm_op_le_one (ρ : DensityOperator H) : ‖ρ.op‖ ≤ 1 := by
-  have h : ρ.op = ∑ i, (ρ.eigenvalues i : ℂ)
-      • rankOne ℂ (ρ.eigenvectorBasis i) (ρ.eigenvectorBasis i) := by
-    conv_lhs => rw [← sum_rankOne_apply ρ.eigenvectorBasis ρ.op]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [ρ.op_apply_eigenvectorBasis, map_smul, _root_.smul_apply]
-  rw [h]
-  refine (norm_sum_le _ _).trans_eq (Eq.trans ?_ ρ.sum_eigenvalues)
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [norm_smul, norm_rankOne, ρ.eigenvectorBasis.norm_eq_one, mul_one, mul_one,
-    Complex.norm_real, Real.norm_of_nonneg (ρ.eigenvalues_nonneg i)]
+theorem norm_op_le_one (ρ : DensityOperator H) : ‖ρ.op‖ ≤ 1 := ρ.norm_op_le_one
 
 /-- The density operators form a compact set. -/
 theorem isCompact_densityOperators :
