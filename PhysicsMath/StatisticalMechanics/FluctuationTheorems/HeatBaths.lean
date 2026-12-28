@@ -24,8 +24,8 @@ that time, plus the entropy change `-∑ β r Q` of the baths.
 - `expect_exp_neg_entropyProduction`: equality if the initial distribution is positive
 - `expect_entropyProduction_nonneg`: `⟨Σ⟩ ≥ 0`
 - `expect_entropyProduction_eq`: `⟨Σ⟩ = S (final) - S (initial) - ⟨∑ β r Q⟩`
-- `heat_from_hot_nonneg`: in a stationary state between two baths, heat flows on average from the
-  hotter to the colder one
+- `heat_from_hot_nonneg`: in a stationary state between two baths, no heat flows on average from
+  the colder to the hotter one
 
 ## References
 - U. Seifert, *Entropy production along a stochastic trajectory and an integral fluctuation
@@ -51,8 +51,15 @@ def totalMatrix (W : κ → ι → ι → ℝ) (x y : ι) : ℝ :=
 /-- The jump probabilities of a system with several baths: nonnegative, and adding up to one over
 all baths and final microstates. -/
 structure IsBathStep (W : κ → ι → ι → ℝ) : Prop where
+  /-- Each jump probability is nonnegative. -/
   nonneg : ∀ r x y, 0 ≤ W r x y
-  total : IsTransitionMatrix (totalMatrix W)
+  /-- Some bath acts and the system ends in some microstate. -/
+  sum_total : ∀ x, ∑ y, totalMatrix W x y = 1
+
+/-- The jump matrix that does not record the bath is a transition matrix. -/
+theorem IsBathStep.total {W : κ → ι → ι → ℝ} (hW : IsBathStep W) :
+    IsTransitionMatrix (totalMatrix W) :=
+  ⟨fun x y => Finset.sum_nonneg fun r _ => hW.nonneg r x y, hW.sum_total⟩
 
 /-- The probability of the trajectory with microstates `t.1` and baths `t.2`. -/
 def bathPathProb (p : ι → ℝ) (W : Fin N → κ → ι → ι → ℝ)
@@ -274,17 +281,84 @@ theorem sum_mul_bathHeat_nonpos {E p : ι → ℝ} {β : κ → ℝ} {W : κ →
   simp only [bathHeat, Finset.mul_sum]
   exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
 
+/-- In a stationary state of baths that all have the same temperature, no bath gives heat. -/
+private theorem bathHeat_eq_zero_of_detailedBalance {E p : ι → ℝ} {β : ℝ} {W : κ → ι → ι → ℝ}
+    (hW : IsBathStep W) (hdb : ∀ r, IsDetailedBalance E β (W r))
+    (hstat : push p (totalMatrix W) = p) (r : κ) : bathHeat E p W r = 0 := by
+  set q := canonical E β with hq
+  set M := totalMatrix W with hM
+  set h : ι → ℝ := fun x => p x / q x with hh
+  have hq0 : ∀ x, 0 < q x := fun x => canonical_pos _ _ _
+  have hph : ∀ x, p x = q x * h x := fun x => (mul_div_cancel₀ _ (hq0 x).ne').symm
+  have hdbM : ∀ x y, q x * M x y = q y * M y x := fun x y => by
+    simp only [hM, totalMatrix, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun r _ => hdb r x y
+  -- the Dirichlet form of `p / canonical E β` vanishes
+  have h₁ : ∑ x, ∑ y, q x * M x y * h x ^ 2 = ∑ x, q x * h x ^ 2 :=
+    Finset.sum_congr rfl fun x _ => by
+      rw [← Finset.sum_mul, ← Finset.mul_sum, hW.total.sum_row, mul_one]
+  have h₂ : ∑ x, ∑ y, q x * M x y * h y ^ 2 = ∑ x, q x * h x ^ 2 := by
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun y _ => ?_
+    simp only [hdbM _ y]
+    rw [← Finset.sum_mul, ← Finset.mul_sum, hW.total.sum_row, mul_one]
+  have h₃ : ∑ x, ∑ y, q x * M x y * (h x * h y) = ∑ x, q x * h x ^ 2 := by
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun y _ => ?_
+    have e : ∀ x, q x * M x y * (h x * h y) = p x * M x y * h y := fun x => by
+      rw [hph x]; ring
+    have hy : ∑ x, p x * M x y = p y := congrFun hstat y
+    simp only [e, ← Finset.sum_mul, hy]
+    rw [hph y]; ring
+  have hD : ∑ x, ∑ y, q x * M x y * (h x - h y) ^ 2 = 0 := by
+    have e : ∀ x y, q x * M x y * (h x - h y) ^ 2
+        = q x * M x y * h x ^ 2 + q x * M x y * h y ^ 2
+          - 2 * (q x * M x y * (h x * h y)) := fun x y => by ring
+    simp only [e, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum (a := (2 : ℝ))]
+    rw [h₁, h₂, h₃]; ring
+  have hnn : ∀ x y, 0 ≤ q x * M x y * (h x - h y) ^ 2 := fun x y =>
+    mul_nonneg (mul_nonneg (hq0 x).le (hW.total.nonneg x y)) (sq_nonneg _)
+  have h0 : ∀ x y, q x * M x y * (h x - h y) ^ 2 = 0 := fun x y =>
+    (Finset.sum_eq_zero_iff_of_nonneg fun y _ => hnn x y).1
+      ((Finset.sum_eq_zero_iff_of_nonneg fun x _ => Finset.sum_nonneg fun y _ => hnn x y).1 hD x
+        (Finset.mem_univ x)) y (Finset.mem_univ y)
+  -- hence each bath is in detailed balance with `p`
+  have hbal : ∀ x y, p x * W r x y = p y * W r y x := fun x y => by
+    rcases (hW.nonneg r x y).eq_or_lt with hw | hw
+    · have hyx : W r y x = 0 := by
+        have := hdb r x y
+        rw [← hw, mul_zero] at this
+        exact (mul_eq_zero.1 this.symm).resolve_left (hq0 y).ne'
+      rw [← hw, hyx, mul_zero, mul_zero]
+    have hMpos : 0 < M x y :=
+      hw.trans_le (Finset.single_le_sum (fun s _ => hW.nonneg s x y) (Finset.mem_univ r))
+    have hxy : h x = h y := sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
+      ((mul_eq_zero.1 (h0 x y)).resolve_left (mul_pos (hq0 x) hMpos).ne'))
+    rw [hph x, hph y, hxy, mul_right_comm, mul_right_comm (q y)]
+    exact congrArg (· * h y) (hdb r x y)
+  have hanti : bathHeat E p W r = -bathHeat E p W r := by
+    conv_lhs => rw [bathHeat, Finset.sum_comm]
+    simp only [bathHeat, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
+    rw [hbal y x]; ring
+  linarith
+
 /-- In a stationary state between two baths, heat flows on average from the hotter bath (smaller
 `β`) into the system, and hence on to the colder one. -/
 theorem heat_from_hot_nonneg {E p : ι → ℝ} {β : Fin 2 → ℝ} {W : Fin 2 → ι → ι → ℝ}
     (hW : IsBathStep W) (hdb : ∀ r, IsDetailedBalance E (β r) (W r)) (hp : IsDistribution p)
-    (hstat : push p (totalMatrix W) = p) (hβ : β 0 < β 1) :
+    (hstat : push p (totalMatrix W) = p) (hβ : β 0 ≤ β 1) :
     0 ≤ bathHeat E p W 0 ∧ bathHeat E p W 1 = -bathHeat E p W 0 := by
   have h₀ := sum_bathHeat_eq_zero (E := E) hW hstat
   have h₁ := sum_mul_bathHeat_nonpos hW hdb hp hstat
   rw [Fin.sum_univ_two] at h₀ h₁
   have h₂ : bathHeat E p W 1 = -bathHeat E p W 0 := by linarith
   refine ⟨?_, h₂⟩
+  rcases hβ.eq_or_lt with hβ | hβ
+  · refine (bathHeat_eq_zero_of_detailedBalance (β := β 0) hW (fun r => ?_) hstat 0).ge
+    fin_cases r
+    · exact hdb 0
+    · exact hβ ▸ hdb 1
   rw [h₂, mul_neg, ← sub_eq_add_neg, ← sub_mul] at h₁
   by_contra h
   exact absurd h₁ (not_le.mpr (mul_pos_of_neg_of_neg (sub_neg.mpr hβ) (not_le.mp h)))

@@ -66,7 +66,7 @@ variable [Nonempty ι] {E : Fin (N + 1) → ι → ℝ} {β : ℝ} {M : Fin N �
 
 /-- **Crooks' theorem** for a single trajectory: the probability of `x` is `exp (β (W - ΔF))` times
 the probability of the reversed trajectory in the reverse process. -/
-theorem crooks (hβ : β ≠ 0) (h₀ : StartsInEquilibrium (E 0) β p)
+theorem crooks (h₀ : StartsInEquilibrium (E 0) β p)
     (h₁ : StartsInEquilibrium (E (Fin.last N)) β q)
     (hM : ∀ k, IsDetailedBalance (E k.succ) β (M k)) (x : Fin (N + 1) → ι) :
     pathProb p M x
@@ -95,7 +95,7 @@ theorem crooks (hβ : β ≠ 0) (h₀ : StartsInEquilibrium (E 0) β p)
     exact hjump k
   have hF : exp (β * freeEnergyDiff E β)
       = partitionFunction (E 0) β / partitionFunction (E (Fin.last N)) β := by
-    have h := exp_neg_mul_freeEnergyDiff E hβ
+    have h := exp_neg_mul_freeEnergyDiff E β
     rw [neg_mul, exp_neg, inv_eq_iff_eq_inv, inv_div] at h
     exact h
   have hexp : exp (β * (work E x - freeEnergyDiff E β))
@@ -115,7 +115,7 @@ theorem crooks (hβ : β ≠ 0) (h₀ : StartsInEquilibrium (E 0) β p)
 
 /-- **Crooks' theorem** for the distributions of the work:
 `P_F (W = w) = exp (β (w - ΔF)) P_R (W = -w)`. -/
-theorem prob_work_eq (hβ : β ≠ 0) (h₀ : StartsInEquilibrium (E 0) β p)
+theorem prob_work_eq (h₀ : StartsInEquilibrium (E 0) β p)
     (h₁ : StartsInEquilibrium (E (Fin.last N)) β q)
     (hM : ∀ k, IsDetailedBalance (E k.succ) β (M k)) (w : ℝ) :
     prob (pathProb p M) (fun x => work E x = w)
@@ -128,13 +128,13 @@ theorem prob_work_eq (hβ : β ≠ 0) (h₀ : StartsInEquilibrium (E 0) β p)
   refine Finset.sum_congr rfl fun x _ => ?_
   simp only [reverseTrajectory_apply, reverseWork_comp_rev, neg_inj]
   split_ifs with hw
-  · rw [crooks hβ h₀ h₁ hM x, hw]
+  · rw [crooks h₀ h₁ hM x, hw]
   · rw [mul_zero]
 
 /-- The mean dissipated work is the relative entropy between the forward process and the reversed
 reverse process: `D (P_F ‖ P_R ∘ rev) = β (⟨W⟩ - ΔF)`. The two distributions vanish on the same
 trajectories by `crooks`, so no positivity assumption is needed. -/
-theorem relEntropy_pathProb_reverse (hβ : β ≠ 0) (h₀ : StartsInEquilibrium (E 0) β p)
+theorem relEntropy_pathProb_reverse (h₀ : StartsInEquilibrium (E 0) β p)
     (h₁ : StartsInEquilibrium (E (Fin.last N)) β q)
     (hstoch : ∀ k, IsTransitionMatrix (M k)) (hM : ∀ k, IsDetailedBalance (E k.succ) β (M k)) :
     relEntropy (pathProb p M) (fun x => pathProb q (fun k => M k.rev) (x ∘ Fin.rev))
@@ -145,7 +145,7 @@ theorem relEntropy_pathProb_reverse (hβ : β ≠ 0) (h₀ : StartsInEquilibrium
     intro x
     rcases eq_or_ne (pathProb p M x) 0 with hx | hx
     · simp [hx]
-    have h := crooks hβ h₀ h₁ hM x
+    have h := crooks h₀ h₁ hM x
     have hr : pathProb q (fun k => M k.rev) (x ∘ Fin.rev) ≠ 0 := fun hr => by
       rw [hr, mul_zero] at h; exact hx h
     have hdiv : pathProb p M x / pathProb q (fun k => M k.rev) (x ∘ Fin.rev)
