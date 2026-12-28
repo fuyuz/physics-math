@@ -11,6 +11,10 @@ theorem, for every real `r_s`, including negative ones.
 ## Physical assumptions
 - Einstein's equation in the vacuum, `SatisfiesEinsteinEquation`, as in `Birkhoff.lean`.
 
+## Main results
+- `schwarzschildProfile rs`: these functions, for all times
+- `satisfiesEinsteinEquation_schwarzschildProfile`: they solve the vacuum equation
+
 ## References
 - L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*, §100
 -/
