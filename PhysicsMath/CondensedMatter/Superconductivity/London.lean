@@ -369,7 +369,9 @@ theorem eq_zero_of_screened_of_bounded {lam C : ℝ} (hlam : 0 < lam) (hB : Cont
 structure IsScreenedInHalfSpace (lam : ℝ) (B : Space → Space) : Prop where
   continuousOn : ContinuousOn B {y | 0 ≤ y 2}
   contDiffOn : ContDiffOn ℝ 2 B {y | 0 < y 2}
+  /-- London's equation `ΔB = B/λ²` inside. -/
   laplacian_eq : ∀ y, 0 < y 2 → ∀ i, laplacian (fun z => B z i) y = lam⁻¹ ^ 2 * B y i
+  /-- The field stays bounded far from the surface. -/
   bounded : ∃ C, ∀ y, 0 ≤ y 2 → ∀ i, |B y i| ≤ C
 
 /-- **Meissner effect in a half-space**: the Euclidean length of the field at the depth `x₂` is at

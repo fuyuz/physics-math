@@ -80,34 +80,38 @@ theorem im_conj_electrodeValue_mul (hn : 0 ≤ n₁) :
     Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
   ring
 
-/-- **The Josephson current-phase relation** of a short link: if `ψ'' = 0` between the values
-`√n₁ e^{iθ₁}` and `√n₂ e^{iθ₂}`, the current is `I_c sin(θ₂ - θ₁)` everywhere. -/
-theorem weakLink_current (hL : L ≠ 0) (hn : 0 ≤ n₁) (hψ : ∀ x, HasDerivAt ψ (ψ' x) x)
-    (hψ' : ∀ x, HasDerivAt ψ' 0 x) (h0 : ψ 0 = electrodeValue n₁ θ₁)
-    (hL' : ψ L = electrodeValue n₂ θ₂) (x : ℝ) :
+/-- **The Josephson current-phase relation** of a short link: if `ψ'' = 0` in the link `[0, L]`,
+between the values `√n₁ e^{iθ₁}` and `√n₂ e^{iθ₂}`, the current in it is `I_c sin(θ₂ - θ₁)`. -/
+theorem weakLink_current (hL : 0 < L) (hn : 0 ≤ n₁)
+    (hψ : ∀ x ∈ Icc 0 L, HasDerivAt ψ (ψ' x) x) (hψ' : ∀ x ∈ Icc 0 L, HasDerivAt ψ' 0 x)
+    (h0 : ψ 0 = electrodeValue n₁ θ₁) (hL' : ψ L = electrodeValue n₂ θ₂) {x : ℝ}
+    (hx : x ∈ Icc 0 L) :
     linkCurrent M 0 ψ ψ' x = criticalCurrent M n₁ n₂ L * Real.sin (θ₂ - θ₁) := by
-  have hc : ∀ y, ψ' y = ψ' 0 := fun y =>
-    is_const_of_deriv_eq_zero (fun t => (hψ' t).differentiableAt) (fun t => (hψ' t).deriv) y 0
-  have hlin : ∀ y, ψ y = ψ 0 + (y : ℂ) * ψ' 0 := by
-    intro y
-    have h : ∀ t, HasDerivAt (fun s => ψ s - (s : ℂ) * ψ' 0) 0 t := fun t => by
-      have h := (hψ t).sub ((hasDerivAt_id t).ofReal_comp.mul_const (ψ' 0))
-      rw [hc t, Complex.ofReal_one, one_mul, sub_self] at h
+  have hconst : ∀ {f : ℝ → ℂ}, (∀ t ∈ Icc 0 L, HasDerivAt f 0 t) → ∀ y ∈ Icc 0 L, f y = f 0 :=
+    fun h => constant_of_has_deriv_right_zero
+      (fun t ht => (h t ht).continuousAt.continuousWithinAt)
+      (fun t ht => (h t (Ico_subset_Icc_self ht)).hasDerivWithinAt)
+  have hc : ∀ y ∈ Icc 0 L, ψ' y = ψ' 0 := hconst hψ'
+  have hlin : ∀ y ∈ Icc 0 L, ψ y = ψ 0 + (y : ℂ) * ψ' 0 := by
+    intro y hy
+    have h : ∀ t ∈ Icc 0 L, HasDerivAt (fun s => ψ s - (s : ℂ) * ψ' 0) 0 t := fun t ht => by
+      have h := (hψ t ht).sub ((hasDerivAt_id t).ofReal_comp.mul_const (ψ' 0))
+      rw [hc t ht, Complex.ofReal_one, one_mul, sub_self] at h
       exact h
-    have := is_const_of_deriv_eq_zero (fun t => (h t).differentiableAt) (fun t => (h t).deriv) y 0
+    have := hconst h y hy
     rw [Complex.ofReal_zero, zero_mul, sub_zero, sub_eq_iff_eq_add] at this
     exact this
-  have him : ∀ y, (conj (ψ y) * ψ' y).im = (conj (ψ 0) * ψ' 0).im := by
-    intro y
-    rw [hc y, hlin y, map_add, map_mul, Complex.conj_ofReal, add_mul, Complex.add_im,
+  have him : ∀ y ∈ Icc 0 L, (conj (ψ y) * ψ' y).im = (conj (ψ 0) * ψ' 0).im := by
+    intro y hy
+    rw [hc y hy, hlin y hy, map_add, map_mul, Complex.conj_ofReal, add_mul, Complex.add_im,
       mul_assoc, Complex.im_ofReal_mul, mul_comm (conj (ψ' 0)), Complex.mul_conj,
       Complex.ofReal_im, mul_zero, add_zero]
   have h0L : L * (conj (ψ 0) * ψ' 0).im = (conj (ψ 0) * ψ L).im := by
     have h00 : (conj (ψ 0) * ψ 0).im = 0 := by
       rw [mul_comm, Complex.mul_conj, Complex.ofReal_im]
-    rw [hlin L, mul_add, Complex.add_im, h00, zero_add, mul_left_comm, Complex.im_ofReal_mul]
+    rw [hlin L (right_mem_Icc.2 hL.le), mul_add, Complex.add_im, h00, zero_add, mul_left_comm, Complex.im_ofReal_mul]
   have hval : (conj (ψ x) * ψ' x).im = √(n₁ * n₂) * Real.sin (θ₂ - θ₁) / L := by
-    rw [him, eq_div_iff hL, mul_comm, h0L, h0, hL', im_conj_electrodeValue_mul hn]
+    rw [him x hx, eq_div_iff hL.ne', mul_comm, h0L, h0, hL', im_conj_electrodeValue_mul hn]
   have hm := M.m_pos.ne'
   rw [linkCurrent, hval, criticalCurrent, Pi.zero_apply]
   field_simp
@@ -115,47 +119,47 @@ theorem weakLink_current (hL : L ≠ 0) (hn : 0 ≤ n₁) (hψ : ∀ x, HasDeriv
 
 /-- **With a vector potential** `a = χ'`: if the gauge transformed order parameter
 `φ = e^{-iqχ/ħ} ψ` satisfies `φ'' = 0`, the current is `I_c` times the sine of the gauge invariant
-phase difference `θ₂ - θ₁ - (q/ħ) ∫₀^L a`. -/
-theorem weakLink_current_gauge {χ a : ℝ → ℝ} {φ φ' : ℝ → ℂ} (hL : L ≠ 0) (hn : 0 ≤ n₁)
-    (hχ : ∀ x, HasDerivAt χ (a x) x) (hφ : ∀ x, HasDerivAt φ (φ' x) x)
-    (hφ' : ∀ x, HasDerivAt φ' 0 x)
-    (hψdef : ∀ x, ψ x = Complex.exp ((M.q * χ x / M.ħ : ℝ) * Complex.I) * φ x)
-    (hψ : ∀ x, HasDerivAt ψ (ψ' x) x) (h0 : ψ 0 = electrodeValue n₁ θ₁)
-    (hL' : ψ L = electrodeValue n₂ θ₂) (x : ℝ) :
+phase difference `θ₂ - θ₁ - (q/ħ) ∫₀^L a`. Everything is asked for in the link `[0, L]` only. -/
+theorem weakLink_current_gauge {χ a : ℝ → ℝ} {φ φ' : ℝ → ℂ} (hL : 0 < L) (hn : 0 ≤ n₁)
+    (hχ : ∀ x ∈ Icc 0 L, HasDerivAt χ (a x) x) (hφ : ∀ x ∈ Icc 0 L, HasDerivAt φ (φ' x) x)
+    (hφ' : ∀ x ∈ Icc 0 L, HasDerivAt φ' 0 x)
+    (hψdef : ∀ x ∈ Icc 0 L, ψ x = Complex.exp ((M.q * χ x / M.ħ : ℝ) * Complex.I) * φ x)
+    (hψ : ∀ x ∈ Icc 0 L, HasDerivAt ψ (ψ' x) x) (h0 : ψ 0 = electrodeValue n₁ θ₁)
+    (hL' : ψ L = electrodeValue n₂ θ₂) {x : ℝ} (hx : x ∈ Icc 0 L) :
     linkCurrent M a ψ ψ' x = criticalCurrent M n₁ n₂ L
       * Real.sin (θ₂ - θ₁ - M.q * (χ L - χ 0) / M.ħ) := by
   have hħ := M.ħ_pos.ne'
-  have hback : ∀ (y n θ : ℝ), ψ y = electrodeValue n θ →
+  have hback : ∀ y ∈ Icc 0 L, ∀ n θ : ℝ, ψ y = electrodeValue n θ →
       φ y = electrodeValue n (θ - M.q * χ y / M.ħ) := by
-    intro y n θ h
-    rw [hψdef] at h
+    intro y hy n θ h
+    rw [hψdef y hy] at h
     have he : Complex.exp ((M.q * χ y / M.ħ : ℝ) * Complex.I) ≠ 0 := Complex.exp_ne_zero _
     refine mul_left_cancel₀ he (h.trans ?_)
     rw [electrodeValue, electrodeValue, mul_left_comm, ← Complex.exp_add]
     congr 2
     push_cast
     ring
-  have h := weakLink_current (M := M) hL hn hφ hφ' (hback 0 _ _ h0) (hback L _ _ hL') x
+  have h := weakLink_current (M := M) hL hn hφ hφ'
+    (hback 0 (left_mem_Icc.2 hL.le) _ _ h0) (hback L (right_mem_Icc.2 hL.le) _ _ hL') hx
   have hang : θ₂ - M.q * χ L / M.ħ - (θ₁ - M.q * χ 0 / M.ħ)
       = θ₂ - θ₁ - M.q * (χ L - χ 0) / M.ħ := by ring
   rw [hang] at h
   rw [← h]
   set e : ℝ → ℂ := fun y => Complex.exp ((M.q * χ y / M.ħ : ℝ) * Complex.I) with he
   have hed : HasDerivAt e (e x * ((M.q * a x / M.ħ : ℝ) * Complex.I)) x :=
-    ((((hχ x).const_mul M.q).div_const M.ħ).ofReal_comp.mul_const Complex.I).cexp
+    ((((hχ x hx).const_mul M.q).div_const M.ħ).ofReal_comp.mul_const Complex.I).cexp
   have hψ'eq : ψ' x = e x * ((M.q * a x / M.ħ : ℝ) * Complex.I) * φ x + e x * φ' x := by
-    have h1 : ψ = e * φ := funext fun y => by rw [hψdef, Pi.mul_apply]
-    have h2 := hed.mul (hφ x)
-    rw [← h1] at h2
-    exact (hψ x).unique h2
+    have h2 : HasDerivWithinAt ψ _ (Icc 0 L) x :=
+      (hed.mul (hφ x hx)).hasDerivWithinAt.congr (fun y hy => hψdef y hy) (hψdef x hx)
+    exact (uniqueDiffOn_Icc hL x hx).eq_deriv _ (hψ x hx).hasDerivWithinAt h2
   have hee : conj (e x) * e x = 1 := by
     rw [mul_comm, Complex.mul_conj']
     simp only [he, Complex.norm_exp_ofReal_mul_I, Complex.ofReal_one, one_pow]
   have hn2 : ‖ψ x‖ = ‖φ x‖ := by
-    rw [hψdef, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
+    rw [hψdef x hx, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
   have hprod : conj (ψ x) * ψ' x
       = conj (φ x) * φ' x + (M.q * a x / M.ħ : ℝ) * Complex.I * (conj (φ x) * φ x) := by
-    have h1 : ψ x = e x * φ x := hψdef x
+    have h1 : ψ x = e x * φ x := hψdef x hx
     rw [h1, hψ'eq, map_mul]
     linear_combination (conj (φ x) * φ' x
       + (M.q * a x / M.ħ : ℝ) * Complex.I * (conj (φ x) * φ x)) * hee
@@ -177,8 +181,11 @@ variable (M)
 
 /-- The first Ginzburg–Landau equation in one dimension without vector potential, on `[0, L]`. -/
 structure IsLinkSolution (L : ℝ) (ψ ψ' ψ'' : ℝ → ℂ) : Prop where
+  /-- `ψ'` is the first derivative. -/
   hasDerivAt : ∀ x ∈ Icc 0 L, HasDerivAt ψ (ψ' x) x
+  /-- `ψ''` is the second derivative. -/
   hasDerivAt_deriv : ∀ x ∈ Icc 0 L, HasDerivAt ψ' (ψ'' x) x
+  /-- `-(ħ²/2m) ψ'' + αψ + β|ψ|²ψ = 0`. -/
   equation : ∀ x ∈ Icc 0 L,
     -(M.ħ ^ 2 / (2 * M.m) : ℝ) * ψ'' x + M.α * ψ x + (M.β * ‖ψ x‖ ^ 2 : ℝ) * ψ x = 0
 
@@ -346,7 +353,9 @@ end FullEquation
 the system, used as an input. -/
 structure IsCoupledCondensates (ħ E₁ E₂ K : ℝ) (ψ₁ ψ₂ : ℝ → ℂ) : Prop where
   ħ_pos : 0 < ħ
+  /-- `iħψ₁' = E₁ψ₁ + Kψ₂`. -/
   first : ∀ t, HasDerivAt ψ₁ (-(Complex.I / ħ) * (E₁ * ψ₁ t + K * ψ₂ t)) t
+  /-- `iħψ₂' = E₂ψ₂ + Kψ₁`. -/
   second : ∀ t, HasDerivAt ψ₂ (-(Complex.I / ħ) * (E₂ * ψ₂ t + K * ψ₁ t)) t
 
 /-- The equations have solutions: the symmetric state `ψ₁ = ψ₂ = e^{-i(E+K)t/ħ}`. -/
