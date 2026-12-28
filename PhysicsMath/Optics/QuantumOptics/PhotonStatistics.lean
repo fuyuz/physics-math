@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import PhysicsMath.Mathematics.ExponentialMoments
 public import PhysicsMath.Optics.QuantumOptics.CoherentStates
 public import PhysicsMath.StatisticalMechanics.IdealGases.HarmonicMode
 
@@ -114,28 +115,6 @@ def PhotonStatistics.ofMoments (p : ℕ → ℝ) (h0 : ∀ n, 0 ≤ p n) (h1 : H
 
 /-! ### Coherent light -/
 
-private theorem hasSum_poisson_descFactorial (r : ℝ) (k : ℕ) :
-    HasSum (fun n : ℕ => (n.descFactorial k : ℝ) * (Real.exp (-r) * r ^ n / n.factorial))
-      (r ^ k) := by
-  have h := (hasSum_descFactorial_mul_pow_div_factorial r k).mul_left (Real.exp (-r))
-  rw [mul_left_comm, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one] at h
-  exact h.congr_fun fun n => by ring
-
-/-- The Poisson probabilities add up to one. -/
-theorem hasSum_poisson (r : ℝ) :
-    HasSum (fun n : ℕ => Real.exp (-r) * r ^ n / n.factorial) 1 := by
-  simpa using hasSum_poisson_descFactorial r 0
-
-/-- The mean of the Poisson distribution of parameter `r` is `r`. -/
-theorem hasSum_poisson_mean (r : ℝ) :
-    HasSum (fun n : ℕ => (n : ℝ) * (Real.exp (-r) * r ^ n / n.factorial)) r := by
-  simpa using hasSum_poisson_descFactorial r 1
-
-/-- The second factorial moment of the Poisson distribution is `r²`. -/
-theorem hasSum_poisson_pair (r : ℝ) :
-    HasSum (fun n : ℕ => (n : ℝ) * (n - 1) * (Real.exp (-r) * r ^ n / n.factorial)) (r ^ 2) := by
-  simpa only [Nat.cast_descFactorial_two] using hasSum_poisson_descFactorial r 2
-
 /-- The photon statistics of the coherent state with amplitude `α`: the Poisson distribution of
 mean `|α|²`. -/
 noncomputable def coherentStatistics (α : ℂ) : PhotonStatistics :=
@@ -211,34 +190,6 @@ theorem secondOrderCoherence_numberStatistics {N : ℕ} (hN : N ≠ 0) :
   field_simp
 
 /-! ### Thermal light -/
-
-/-- Normalization, mean and second factorial moment of the geometric distribution. -/
-theorem hasSum_geometric_descFactorial {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) :
-    HasSum (fun n : ℕ => (1 - x) * x ^ n) 1
-      ∧ HasSum (fun n : ℕ => (n : ℝ) * ((1 - x) * x ^ n)) (x / (1 - x))
-      ∧ HasSum (fun n : ℕ => (n : ℝ) * (n - 1) * ((1 - x) * x ^ n))
-          (2 * (x / (1 - x)) ^ 2) := by
-  have hx : ‖x‖ < 1 := by rwa [Real.norm_of_nonneg h0]
-  have h : (1 - x) ≠ 0 := (sub_pos.mpr h1).ne'
-  have hk : ∀ k : ℕ, HasSum (fun n : ℕ => ((n + k).choose k : ℝ) * x ^ n)
-      (1 / (1 - x) ^ (k + 1)) := fun k => hasSum_choose_mul_geometric_of_norm_lt_one k hx
-  have g0 := (hasSum_geometric_of_lt_one h0 h1).mul_left (1 - x)
-  rw [mul_inv_cancel₀ h] at g0
-  have g1 := hasSum_coe_mul_geometric_of_norm_lt_one hx
-  have g2 := (hk 2).mul_left (2 * x ^ 2 * (1 - x))
-  refine ⟨g0, ?_, ?_⟩
-  · have e : (1 - x) * (x / (1 - x) ^ 2) = x / (1 - x) := by field_simp
-    exact e ▸ (g1.mul_left (1 - x)).congr_fun fun n => by ring
-  · have e : 2 * x ^ 2 * (1 - x) * (1 / (1 - x) ^ (2 + 1)) = 2 * (x / (1 - x)) ^ 2 := by
-      field_simp
-    rw [e] at g2
-    refine (hasSum_nat_add_iff' 2).mp ?_
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.cast_zero, Nat.cast_one,
-      zero_mul, sub_self, mul_zero, add_zero, sub_zero]
-    refine g2.congr_fun fun n => ?_
-    rw [Nat.cast_choose_two]
-    push_cast
-    ring
 
 /-- The photon statistics of thermal light: the geometric distribution `(1 - x) xⁿ`, where
 `x = e^{-ħω/T}` is the Boltzmann factor of one photon. -/

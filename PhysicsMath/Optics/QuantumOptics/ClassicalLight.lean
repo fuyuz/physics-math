@@ -68,14 +68,8 @@ private theorem lintegral_moment (h : IsCoherentMixture P μ) (k : ℕ) :
   have hpt : ∀ α : ℂ, ENNReal.ofReal ((‖α‖ ^ 2) ^ k)
       = ∑' n : ℕ, ENNReal.ofReal (n.descFactorial k * (coherentStatistics α).prob n) := by
     intro α
-    have hs := (Mathematics.hasSum_descFactorial_mul_pow_div_factorial (‖α‖ ^ 2) k).mul_left
-      (Real.exp (-‖α‖ ^ 2))
-    rw [mul_left_comm, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one] at hs
     have hs' : HasSum (fun n : ℕ => (n.descFactorial k : ℝ) * (coherentStatistics α).prob n)
-        ((‖α‖ ^ 2) ^ k) := by
-      refine hs.congr_fun fun n => ?_
-      change _ * (Real.exp (-‖α‖ ^ 2) * (‖α‖ ^ 2) ^ n / n.factorial) = _
-      ring
+        ((‖α‖ ^ 2) ^ k) := Mathematics.hasSum_poisson_descFactorial (‖α‖ ^ 2) k
     rw [← hs'.tsum_eq, ENNReal.ofReal_tsum_of_nonneg
       (fun n => mul_nonneg (Nat.cast_nonneg _) ((coherentStatistics α).prob_nonneg n))
       hs'.summable]

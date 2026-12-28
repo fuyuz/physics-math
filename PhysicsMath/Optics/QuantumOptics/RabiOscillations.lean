@@ -12,7 +12,7 @@ From `|e, n⟩` the atom is found excited with the probability
 general state of the field and an atom that starts excited, the probabilities of the photon numbers
 weigh these oscillations; at resonance `P_e(t) = ∑ |cₙ|² cos²(g √(n+1) t)`. Since the frequencies
 `√(n+1)` are not commensurable, the atom never returns to certainty once the field has weight both
-on `n = 0` and `n = 1`, as coherent light has.
+on `n = 0` and `n = 1`, as coherent light has (at resonance, for `g ≠ 0`).
 
 ## Physical input
 The model of `JaynesCummings.lean` and the Schrödinger equation
