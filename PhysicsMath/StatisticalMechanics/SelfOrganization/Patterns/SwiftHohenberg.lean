@@ -135,19 +135,16 @@ private theorem integral_variation {f : ℝ × ℝ → ℝ} (hu : ContDiff ℝ 4
   have cB : Continuous fun x => w x * sndDeriv (sndDeriv (fstDeriv f)) (t, x) := by fun_prop
   have cE : Continuous fun x => w'' x * fstDeriv f (t, x) := by fun_prop
   have hsplit : ∫ x in (0 : ℝ)..L, ((-(ε * f (t, x)) + f (t, x) ^ 3) * fstDeriv f (t, x)
-        + w x * (k₀ ^ 2 * fstDeriv f (t, x) + sndDeriv (sndDeriv (fstDeriv f)) (t, x))) = (∫ x in (0 : ℝ)..L, A x)
+      + (k₀ ^ 2 * f (t, x) + sndDeriv (sndDeriv f) (t, x))
+        * (k₀ ^ 2 * fstDeriv f (t, x) + sndDeriv (sndDeriv (fstDeriv f)) (t, x)))
+      = (∫ x in (0 : ℝ)..L, A x)
       + ∫ x in (0 : ℝ)..L, w x * sndDeriv (sndDeriv (fstDeriv f)) (t, x) := by
     rw [← intervalIntegral.integral_add (cA.intervalIntegrable _ _)
       (cB.intervalIntegrable _ _)]
     refine intervalIntegral.integral_congr fun x _ => ?_
     simp only [hA, hw]
     ring
-  have hgoal : (fun x => (-(ε * f (t, x)) + f (t, x) ^ 3) * fstDeriv f (t, x)
-      + (k₀ ^ 2 * f (t, x) + sndDeriv (sndDeriv f) (t, x))
-        * (k₀ ^ 2 * fstDeriv f (t, x) + sndDeriv (sndDeriv (fstDeriv f)) (t, x)))
-      = fun x => (-(ε * f (t, x)) + f (t, x) ^ 3) * fstDeriv f (t, x)
-        + w x * (k₀ ^ 2 * fstDeriv f (t, x) + sndDeriv (sndDeriv (fstDeriv f)) (t, x)) := rfl
-  rw [hgoal, hsplit, hibp, ← intervalIntegral.integral_add (cA.intervalIntegrable _ _)
+  rw [hsplit, hibp, ← intervalIntegral.integral_add (cA.intervalIntegrable _ _)
     (cE.intervalIntegrable _ _),
     ← intervalIntegral.integral_neg]
   refine intervalIntegral.integral_congr fun x _ => ?_
