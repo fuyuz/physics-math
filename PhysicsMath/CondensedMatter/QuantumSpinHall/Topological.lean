@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.CondensedMatter.QuantumSpinHall.Invariant
+public import PhysicsMath.Mathematics.ProjectionFrameFamily
 
 /-!
 # Topological invariance of the `ℤ₂` invariant

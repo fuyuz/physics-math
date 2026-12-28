@@ -106,7 +106,8 @@ private theorem symm_blocks {A : ℝ × ℝ → Matrix (Fin 2) (Fin 2) ℂ} (k :
     timeReversalMatrix * (fromBlocks (A k) 0 0 ((A (-k)).map (starRingEnd ℂ))).map (starRingEnd ℂ)
         * timeReversalMatrixᴴ
       = fromBlocks (A (-k)) 0 0 ((A (-(-k))).map (starRingEnd ℂ)) := by
-  rw [fromBlocks_map, Matrix.map_zero _ (map_zero _), map_map_conj, timeReversalMatrix_conj, neg_neg]
+  rw [fromBlocks_map, Matrix.map_zero _ (map_zero _), map_map_conj,
+    timeReversalMatrix_conj, neg_neg]
 
 /-- **Time reversal symmetry**: `W H̄(k) W† = H(-k)`. -/
 theorem symm_bhzHamiltonian (m : ℝ) (k : ℝ × ℝ) :
@@ -383,12 +384,13 @@ theorem filledBand_spinDown (h1 : m ≠ -2) (h2 : m ≠ 0) (h3 : m ≠ 2) :
 theorem chernNumber_spinDown (h1 : m ≠ -2) (h2 : m ≠ 0) (h3 : m ≠ 2) :
     chernNumber (isGappedHamiltonian_spinDown h1 h2 h3).filledBand
       = -chernNumber (lowerBand (d m)) := by
-  rw [filledBand_spinDown h1 h2 h3, chernNumber_timeReversed (by rw [conjTranspose_one, Matrix.mul_one])
+  rw [filledBand_spinDown h1 h2 h3, chernNumber_timeReversed
+    (by rw [conjTranspose_one, Matrix.mul_one])
     (QiWuZhang.isGapped h1 h2 h3).isBand]
 
 /-- **Quantized spin Hall conductance for conserved spin**: for `0 < m < 2` the Hall
 conductance `σ_yx` of the spin up is `-e²/h` and that of the spin down `e²/h`; for `-2 < m < 0`
-the signs are reversed (replace `m` by `-m` in the Chern number). -/
+the signs are reversed. -/
 theorem hallConductivity_spins (h0 : 0 < |m|) (h : |m| < 2) (e ħ : ℝ) :
     let h1 : m ≠ -2 := (abs_lt.1 h).1.ne'
     let h2 : m ≠ 0 := abs_pos.1 h0

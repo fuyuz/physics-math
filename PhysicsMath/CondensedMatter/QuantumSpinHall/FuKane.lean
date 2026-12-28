@@ -178,7 +178,8 @@ theorem z2Invariant_eq_fuKane (hP : IsKramersFamily W P) (hI : IsInversionSymmet
       oddStates Par P (0, y) = N → oddStates Par P (π, y) = N' →
       ∃ m : ℤ, Even N ∧ Even N' ∧ Even m
         ∧ loopWinding (fun x => ((V (-x, y))ᴴ * Par * V (x, y)).det) = m
-        ∧ sewingSign (sewing W V y) = (-1) ^ (N / 2) * (-1) ^ (N' / 2) * exp (-(m * (π * I)) / 2) := by
+        ∧ sewingSign (sewing W V y)
+          = (-1) ^ (N / 2) * (-1) ^ (N' / 2) * exp (-(m * (π * I)) / 2) := by
     intro y hy hline N N' hN hN'
     have hy' : y ∈ Icc (-π) π := ⟨by linarith [hy.1], hy.2⟩
     set q : ℝ → Matrix (Fin r × Fin 2) (Fin r × Fin 2) ℂ :=

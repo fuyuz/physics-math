@@ -193,10 +193,10 @@ theorem edgeTimeReversal_upState (m k : ℝ) :
   · change conjChain (edgeState m k) = conjChain (edgeState m (- -k))
     rw [neg_neg]
 
-/-- **No gap opens at the crossing in first order**: let `H(-k) = H(k)`, as for `k = 0` and
-`k = π`, and let `V` be a symmetric perturbation that commutes with time reversal, possibly mixing
-the spins. Then `V` has no matrix element between the edge state `ψ` and its partner `Θψ`, and the
-same expectation value in both. -/
+/-- **No backscattering**: a symmetric perturbation `V` that commutes with time reversal, possibly
+mixing the spins, has no matrix element between a state `ψ` and `Θψ`, and the same expectation
+value in both. For the edge states at a crossing, which form a Kramers pair, this means that **no
+gap opens in first order**. -/
 theorem no_backscattering {V : SpinfulChain →ₗ[ℂ] SpinfulChain} (hV : V.IsSymmetric)
     (hc : ∀ x, edgeTimeReversal (V x) = V (edgeTimeReversal x)) (ψ : SpinfulChain) :
     ⟪edgeTimeReversal ψ, V ψ⟫_ℂ = 0
