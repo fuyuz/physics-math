@@ -76,10 +76,8 @@ theorem plasmaFrequency_sq (h : 0 ≤ n₀ * e ^ 2 / m) :
 
 /-- The derivative in time of a field at a fixed place. -/
 theorem hasDerivAt_time {f : ScalarField} (hf : Differentiable ℝ f) (t : ℝ) (y : Fin 3 → ℝ) :
-    HasDerivAt (fun s => f (event s y)) (partialDeriv 0 f (event t y)) t := by
-  have h := hasDerivAt_along (f := f) (τ := fun s => s) (γ := fun _ => y) (hf _)
-    (hasDerivAt_id' t) (hasDerivAt_const t y)
-  simpa using h
+    HasDerivAt (fun s => f (event s y)) (partialDeriv 0 f (event t y)) t :=
+  (hf _).hasFDerivAt.comp_hasDerivAt t (hasDerivAt_event_time y t)
 
 /-- **Langmuir's oscillation**: without a magnetic field the electric field and the velocity at
 every point oscillate with the plasma frequency. -/
@@ -102,9 +100,7 @@ theorem SolvesColdPlasma.langmuir (h : SolvesColdPlasma m e n₀ v E 0) (hm : 0 
     intro s
     refine (hasDerivAt_time hEd s y).congr_deriv ?_
     have h1 := h.ampere (event s y) i
-    have h2 : spatialCurl (0 : VectorField) (event s y) i = 0 := by
-      fin_cases i <;> simp [spatialCurl]
-    rw [h2] at h1
+    rw [spatialCurl_zero, Pi.zero_apply] at h1
     linear_combination -h1
   have hv : ∀ s, HasDerivAt (fun s => v (event s y) i) (-(e / m) * E (event s y) i) s := by
     intro s
@@ -252,12 +248,10 @@ theorem solvesColdPlasma_langmuir (hm : 0 < m) (hn : 0 < n₀) (he : e ≠ 0)
     rw [hVi, hder _ _ _ _ (hv1 i) (hE1 i), hF']
     field_simp
     linear_combination (-(Real.sin (ω * x 0) * v₀ (spatial x) i)) * hmω
-  · have h0 : spatialCurl (0 : VectorField) x i = 0 := by
-      fin_cases i <;> simp [spatialCurl]
-    have hV' : V x i = Real.cos (ω * x 0) * v₀ (spatial x) i
+  · have hV' : V x i = Real.cos (ω * x 0) * v₀ (spatial x) i
         - e / (m * ω) * Real.sin (ω * x 0) * E₀ (spatial x) i := by
       simp only [hV, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-    rw [h0, hFi, hder _ _ _ _ (hE1 i) (hv1 i), hV']
+    rw [spatialCurl_zero, Pi.zero_apply, hFi, hder _ _ _ _ (hE1 i) (hv1 i), hV']
     have hm0 := hm.ne'
     have hω0 := hω.ne'
     field_simp

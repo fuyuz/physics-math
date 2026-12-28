@@ -74,6 +74,11 @@ theorem spatialDiv_spatialGradient (f : (Fin (n + 1) → ℝ) → E) :
     spatialDiv (spatialGradient f) = spatialLaplacian f :=
   rfl
 
+@[simp]
+theorem spatialCurl_zero (x : Fin 4 → ℝ) : spatialCurl (0 : (Fin 4 → ℝ) → Fin 3 → E) x = 0 := by
+  funext i
+  fin_cases i <;> simp [spatialCurl]
+
 theorem spatialDiv_add {F G : (Fin (n + 1) → ℝ) → Fin n → E} {x : Fin (n + 1) → ℝ}
     (hF : DifferentiableAt ℝ F x) (hG : DifferentiableAt ℝ G x) :
     spatialDiv (F + G) x = spatialDiv F x + spatialDiv G x := by
