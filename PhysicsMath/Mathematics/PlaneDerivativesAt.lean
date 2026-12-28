@@ -16,6 +16,7 @@ assumption is used.
 ## Main results
 - `hasDerivAt_along_curve`: `d/dt h(t, γ(t)) = ∂ₜh + γ' ∂ₓh`
 - `hasDerivAt_time_deriv_space`: `∂ₜ∂ₓh = ∂ₓ∂ₜh` for a `C²` function
+- `contDiffAt_deriv`: the derivative of a `Cⁿ⁺¹` function is `Cⁿ`
 -/
 
 @[expose] public section
@@ -104,5 +105,19 @@ theorem hasDerivAt_time_deriv_space (hc : ContDiffAt ℝ 2 ↿h (t, x)) :
     (Continuous.prodMk_right t).continuousAt.eventually (deriv_time_eventuallyEq hc)
   rw [e2.deriv_eq, h2.deriv, ← hsym]
   exact h1.congr_of_eventuallyEq e1
+
+/-- `∂ₜh` is differentiable in space for a `C²` function. -/
+theorem differentiableAt_space_deriv_time (hc : ContDiffAt ℝ 2 ↿h (t, x)) :
+    DifferentiableAt ℝ (fun y => deriv (fun s => h s y) t) x := by
+  have h2 := hasDerivAt_slice_space (h := fun s y => fderiv ℝ ↿h (s, y) (1, 0))
+    (differentiableAt_fderiv_apply hc _)
+  exact h2.differentiableAt.congr_of_eventuallyEq
+    ((Continuous.prodMk_right t).continuousAt.eventually (deriv_time_eventuallyEq hc))
+
+/-- The derivative of a `Cⁿ⁺¹` function of one variable is `Cⁿ`. -/
+theorem contDiffAt_deriv {g : ℝ → ℝ} {m : ℕ} (hg : ContDiffAt ℝ (m + 1) g x) :
+    ContDiffAt ℝ m (deriv g) x := by
+  have h1 := (hg.fderiv_right (m := m) le_rfl).clm_apply (contDiffAt_const (c := (1 : ℝ)))
+  exact h1.congr_of_eventuallyEq (Eventually.of_forall fun y => fderiv_apply_one_eq_deriv.symm)
 
 end PhysicsMath.Mathematics
