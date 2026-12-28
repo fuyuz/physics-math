@@ -6,7 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.Mul
-public import Mathlib.Analysis.Calculus.Deriv.Pi
+public import PhysicsMath.Mathematics.CoordinateLine
 public import PhysicsMath.Mathematics.PseudoRiemannian.Coordinates
 public import PhysicsMath.Mathematics.PseudoRiemannian.Diagonal
 public import PhysicsMath.Mathematics.PseudoRiemannian.Ricci
@@ -141,19 +141,8 @@ theorem sphericalMetric_toFun (y : Fin 4 → ℝ) :
 private theorem partialDeriv_angle {F : ℝ → ℝ → ℝ} {c : Fin 4} (h0 : c ≠ 0) (h1 : c ≠ 1)
     (hF : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => F (z 0) (z 1)) y) :
     partialDeriv c (fun z => F (z 0) (z 1)) y = 0 := by
-  have h : HasDerivAt (fun s : ℝ => y + s • Pi.single c 1) (Pi.single c 1 : Fin 4 → ℝ) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (Pi.single c 1 : Fin 4 → ℝ)).const_add y
-  have h2 : HasFDerivAt (fun z : Fin 4 → ℝ => F (z 0) (z 1))
-      (fderiv ℝ (fun z : Fin 4 → ℝ => F (z 0) (z 1)) y) (y + (0 : ℝ) • Pi.single c 1) := by
-    rw [zero_smul, add_zero]
-    exact hF.hasFDerivAt
-  have h3 := h2.comp_hasDerivAt 0 h
-  have h4 : ((fun z : Fin 4 → ℝ => F (z 0) (z 1)) ∘ fun s : ℝ => y + s • Pi.single c 1)
-      = fun _ => F (y 0) (y 1) := by
-    funext s
-    simp [h0.symm, h1.symm]
-  rw [h4] at h3
-  exact h3.unique (hasDerivAt_const _ _)
+  refine partialDeriv_eq_zero_of_comp_update hF c fun s => ?_
+  rw [Function.update_of_ne h0.symm, Function.update_of_ne h1.symm]
 
 theorem partialDeriv_timeExponent_angle (hy : y ∈ P.domain) {c : Fin 4} (h0 : c ≠ 0)
     (h1 : c ≠ 1) : partialDeriv c P.timeExponent y = 0 :=
@@ -162,12 +151,6 @@ theorem partialDeriv_timeExponent_angle (hy : y ∈ P.domain) {c : Fin 4} (h0 : 
 theorem partialDeriv_radialExponent_angle (hy : y ∈ P.domain) {c : Fin 4} (h0 : c ≠ 0)
     (h1 : c ≠ 1) : partialDeriv c P.radialExponent y = 0 :=
   partialDeriv_angle h0 h1 (differentiableAt_of_smooth (P.smooth_radialExponent hy))
-
-private theorem partialDeriv_exp {f : (Fin 4 → ℝ) → ℝ} (hf : DifferentiableAt ℝ f y)
-    (c : Fin 4) :
-    partialDeriv c (fun z => Real.exp (f z)) y = Real.exp (f y) * partialDeriv c f y := by
-  rw [partialDeriv, hf.hasFDerivAt.exp.fderiv]
-  simp [partialDeriv]
 
 /-! ### The Christoffel symbols -/
 

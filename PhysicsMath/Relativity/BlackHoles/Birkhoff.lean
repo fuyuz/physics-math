@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import PhysicsMath.Mathematics.CoordinateLine
 public import PhysicsMath.Mathematics.PseudoRiemannian.CoordinateChange
 public import PhysicsMath.Relativity.BlackHoles.SphericalMetric
 public import PhysicsMath.Relativity.General.Examples.Schwarzschild
@@ -65,21 +66,12 @@ private theorem equatorPoint_mem (ht : t ∈ P.times) (hr : r ∈ P.radii) :
     equatorPoint t r ∈ P.domain :=
   ⟨ht, hr, half_pos Real.pi_pos, half_lt_self Real.pi_pos⟩
 
-/-- The partial derivative along the coordinate line through `y`. -/
-private theorem hasDerivAt_update_comp {F : (Fin 4 → ℝ) → ℝ} (hF : DifferentiableAt ℝ F y)
-    (i : Fin 4) :
-    HasDerivAt (fun s => F (Function.update y i s)) (partialDeriv i F y) (y i) := by
-  have h : HasFDerivAt F (fderiv ℝ F y) (Function.update y i (y i)) := by
-    rw [Function.update_eq_self]
-    exact hF.hasFDerivAt
-  exact h.comp_hasDerivAt (y i) (hasDerivAt_update y i (y i))
-
 /-- `∂_t F(t, r)` is the partial derivative with respect to the coordinate `0`. -/
 private theorem hasDerivAt_time {F : ℝ → ℝ → ℝ}
     (hF : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => F (z 0) (z 1)) (equatorPoint t r)) :
     HasDerivAt (fun s => F s r)
       (partialDeriv 0 (fun z => F (z 0) (z 1)) (equatorPoint t r)) t := by
-  have h := hasDerivAt_update_comp hF 0
+  have h := hasDerivAt_comp_update hF 0
   simpa [equatorPoint] using h
 
 /-- `∂_r F(t, r)` is the partial derivative with respect to the coordinate `1`. -/
@@ -87,7 +79,7 @@ private theorem hasDerivAt_radius {F : ℝ → ℝ → ℝ}
     (hF : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => F (z 0) (z 1)) (equatorPoint t r)) :
     HasDerivAt (fun s => F t s)
       (partialDeriv 1 (fun z => F (z 0) (z 1)) (equatorPoint t r)) r := by
-  have h := hasDerivAt_update_comp hF 1
+  have h := hasDerivAt_comp_update hF 1
   simpa [equatorPoint] using h
 
 /-! ### The vacuum equation implies the Schwarzschild form -/
@@ -230,7 +222,7 @@ private theorem exponent_derivatives {rs : ℝ} {f : ℝ → ℝ}
   have hΛd := differentiableAt_of_smooth (P.smooth_radialExponent hy)
   -- `ν + λ = f(t)` does not change along the radial line
   have hsum : partialDeriv 1 (fun z => P.timeExponent z + P.radialExponent z) y = 0 := by
-    have h1 := hasDerivAt_update_comp (hN.fun_add hΛd) 1
+    have h1 := hasDerivAt_comp_update (hN.fun_add hΛd) 1
     have h2 : (fun s => P.timeExponent (Function.update y 1 s)
           + P.radialExponent (Function.update y 1 s)) =ᶠ[𝓝 (y 1)] fun _ => f (y 0) := by
       filter_upwards [P.isOpen_radii.mem_nhds hy.2.1] with s hs
