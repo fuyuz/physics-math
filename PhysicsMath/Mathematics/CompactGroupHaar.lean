@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.Unique
 ## Main results
 - `haarProb` is invariant under left and right multiplication and under inversion
 - `measurePreserving_leftRight`: `U ↦ a U b`, coordinate by coordinate, preserves `haarPi`
+- `integral_haarPi_eq_sum`: on a finite group the measure is uniform
 - `integral_update`: one coordinate may be integrated out first
 - `integral_mul_of_dependsOn`: functions of disjoint sets of coordinates are independent
 -/
@@ -129,5 +130,23 @@ theorem integral_mul_of_dependsOn (p : ι → Prop) [DecidablePred p] {f g : (ι
   simp only [h1, h2]
   rw [integral_prod_mul, integral_fun_fst, integral_fun_snd]
   simp
+
+/-- On a finite group the product of the Haar probability measures is the uniform
+distribution. -/
+theorem integral_haarPi_eq_sum [Fintype G] [DiscreteTopology G] [CompleteSpace F]
+    (f : (ι → G) → F) [DecidableEq ι] :
+    ∫ U, f U ∂haarPi G ι = (Fintype.card (ι → G) : ℝ)⁻¹ • ∑ U, f U := by
+  have hf : ∀ k : (ι → G) → F, Integrable k (haarPi G ι) := fun k =>
+    (continuous_of_discreteTopology (f := k)).integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hshift : ∀ g : ι → G, ∫ U, f (g * U) ∂haarPi G ι = ∫ U, f U ∂haarPi G ι := fun g => by
+    rw [← integral_leftRight g 1 f]
+    exact integral_congr_ae (ae_of_all _ fun U => congrArg f (funext fun i => (mul_one _).symm))
+  have hsum : ∀ U : ι → G, ∑ g : ι → G, f (g * U) = ∑ g, f g := fun U =>
+    Equiv.sum_comp (Equiv.mulRight U) f
+  have h : (Fintype.card (ι → G) : ℝ) • ∫ U, f U ∂haarPi G ι = ∑ U, f U := by
+    rw [Nat.cast_smul_eq_nsmul, ← Finset.card_univ, ← Finset.sum_const,
+      ← Finset.sum_congr rfl fun g _ => hshift g, ← integral_finsetSum _ fun g _ => hf _]
+    simp only [hsum, integral_const, probReal_univ, one_smul]
+  rw [← h, inv_smul_smul₀ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)]
 
 end PhysicsMath.Mathematics
