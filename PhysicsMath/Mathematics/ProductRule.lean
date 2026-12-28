@@ -19,7 +19,8 @@ namespace PhysicsMath.Mathematics
 variable {d : ℕ} {x : Fin d → ℝ} {i : Fin d}
 
 /-- The product rule `∂_i (f g) = (∂_i f) g + f ∂_i g`. -/
-theorem partialDeriv_mul {f g : (Fin d → ℝ) → ℝ} (hf : DifferentiableAt ℝ f x)
+theorem partialDeriv_mul {A : Type*} [NormedCommRing A] [NormedAlgebra ℝ A]
+    {f g : (Fin d → ℝ) → A} (hf : DifferentiableAt ℝ f x)
     (hg : DifferentiableAt ℝ g x) :
     partialDeriv i (fun y => f y * g y) x
       = partialDeriv i f x * g x + f x * partialDeriv i g x := by
