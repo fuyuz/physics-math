@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import PhysicsMath.Mathematics.FermiDifferences
+public import PhysicsMath.StatisticalMechanics.QuantumTransport.Noise
 
 /-!
 # A conductor between two reservoirs
@@ -31,6 +32,8 @@ thermoelectric coefficients.
 - `landauerCurrent_mul_sub_nonneg`, `entropyProduction_nonneg`: the second law
 - `contactNoise_eq`, `contactNoise_equilibrium`, `tendsto_contactNoise_zero_temperature`: thermal
   noise (Johnson, Nyquist) and shot noise
+- `tendsto_bandNoise_contactNoise`: `contactNoise` is the limit of Büttiker's noise of a
+  `ScatteringSystem` whose band widens
 - `heatCurrent_const`, `hasDerivAt_heatCurrent_const`: the law of Wiedemann and Franz,
   `κ = (π²/3) T G`
 
@@ -383,6 +386,44 @@ theorem tendsto_contactNoise_zero_temperature {ι : Type*} [Fintype ι] (τ : ι
   refine h.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with T hT
   exact (contactNoise_eq τ hT hV).symm
+
+/-- **The noise of a wide band**: for conductors between two leads with the constant transmission
+`τ` and reservoirs in equilibrium, Büttiker's noise per time of the band `[lo, hi]`
+(`tendsto_chargeVariance_div`) tends to `contactNoise` for `lo → -∞` and `hi → ∞`. -/
+theorem tendsto_bandNoise_contactNoise {α : Type*} {l : Filter α} [l.IsCountablyGenerated]
+    (X : α → ScatteringSystem (Fin 2)) (hlo : Tendsto (fun a => (X a).lo) l atBot)
+    (hhi : Tendsto (fun a => (X a).hi) l atTop) {τ : ℝ}
+    (hτ : ∀ a E, (X a).transmission 1 0 E = τ)
+    (hf0 : ∀ a E, (X a).f 0 E = reservoirOccupation μL T E)
+    (hf1 : ∀ a E, (X a).f 1 E = reservoirOccupation μR T E) (hT : 0 < T) :
+    Tendsto (fun a => (2 * π)⁻¹ * ∫ E in (X a).lo..(X a).hi, ∑ k, ∑ m,
+        Complex.normSq ((X a).scatteringMatrixElement 1 E k m)
+          * ((X a).f k E * (1 - (X a).f m E))) l
+      (𝓝 (contactNoise (fun _ : Unit => τ) μL μR T)) := by
+  have hint : Integrable fun E => ∑ _n : Unit,
+      (τ * (reservoirOccupation μL T E * (1 - reservoirOccupation μL T E)
+          + reservoirOccupation μR T E * (1 - reservoirOccupation μR T E))
+        + τ * (1 - τ) * (reservoirOccupation μL T E - reservoirOccupation μR T E) ^ 2) := by
+    have hd : Integrable fun E => reservoirOccupation μL T E - reservoirOccupation μR T E :=
+      integrable_fermi_sub μL μR hT hT
+    have hd2 : Integrable fun E =>
+        (reservoirOccupation μL T E - reservoirOccupation μR T E) ^ 2 := by
+      refine (hd.bdd_mul (c := 1) hd.aestronglyMeasurable
+        (Eventually.of_forall fun E => ?_)).congr (Eventually.of_forall fun E => (sq _).symm)
+      rw [Real.norm_eq_abs, abs_sub_le_iff]
+      simp only [reservoirOccupation]
+      constructor
+      · linarith [fermi_le_one ((E - μL) / T), fermi_pos ((E - μR) / T)]
+      · linarith [fermi_le_one ((E - μR) / T), fermi_pos ((E - μL) / T)]
+    exact integrable_finsetSum _ fun _ _ =>
+      (((integrable_fermi_mul_one_sub μL hT.ne').add
+        (integrable_fermi_mul_one_sub μR hT.ne')).const_mul τ).add (hd2.const_mul _)
+  rw [contactNoise]
+  refine ((intervalIntegral_tendsto_integral hint hlo hhi).const_mul _).congr fun a => ?_
+  congr 1
+  refine intervalIntegral.integral_congr fun E _ => ?_
+  simp only [(X a).noise_two_leads E, hτ, hf0, hf1, sum_const, card_univ, Fintype.card_unit,
+    one_smul]
 
 /-! ### Heat -/
 
