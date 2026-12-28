@@ -380,8 +380,7 @@ theorem card_blockRegion_boundary (ha : 1 ≤ a) (hb : 1 ≤ b) (hL₁ : a + 1 �
     all_goals intro k hk; rw [mem_range] at hk; omega
   have hcQ : #Q = (a - 1) * (b - 1) := by
     rw [hQ, card_product, card_filter_zmod_val_mem, card_filter_zmod_val_mem, Nat.card_Ioo,
-      Nat.card_Ioo,
-      Nat.sub_zero, Nat.sub_zero]
+      Nat.card_Ioo, Nat.sub_zero, Nat.sub_zero]
     all_goals intro k hk; rw [mem_Ioo] at hk; omega
   rw [h, card_sdiff_of_subset hQP, hcP, hcQ]
   obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le' ha
@@ -462,8 +461,8 @@ private theorem coboundary_eq_zero_of_compl_face (h₁ : 2 ≤ L₁) (h₂ : 2 �
   have row : ∀ y < L₂, g (point 1 y) = g (point 0 y) := by
     intro y hy
     have h : g (point (L₁ - 1 + 1) y) = g (point (0 + 1) y) := by
-      refine eq_apply_zero_of_forall_succ_eq (fun k => g (point (k + 1) y)) (n := L₁ - 1) (fun k hk
-        => ?_) le_rfl
+      refine eq_apply_zero_of_forall_succ_eq (fun k => g (point (k + 1) y)) (n := L₁ - 1)
+        (fun k hk => ?_) le_rfl
       have h := hstep (point (k + 1) y, 0) (by
         rw [mem_blockRegion_fst, val_point_fst (by omega)]
         omega)
@@ -475,8 +474,8 @@ private theorem coboundary_eq_zero_of_compl_face (h₁ : 2 ≤ L₁) (h₂ : 2 �
   have col : ∀ x < L₁, g (point x 1) = g (point x 0) := by
     intro x hx
     have h : g (point x (L₂ - 1 + 1)) = g (point x (0 + 1)) := by
-      refine eq_apply_zero_of_forall_succ_eq (fun k => g (point x (k + 1))) (n := L₂ - 1) (fun k hk
-        => ?_) le_rfl
+      refine eq_apply_zero_of_forall_succ_eq (fun k => g (point x (k + 1))) (n := L₂ - 1)
+        (fun k hk => ?_) le_rfl
       have h := hstep (point x (k + 1), 1) (by
         rw [mem_blockRegion_snd, val_point_snd _ (by omega)]
         omega)
