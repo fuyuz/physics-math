@@ -36,8 +36,7 @@ theorem oneParticle_smul (hm : 0 < m) (t r : ℝ) (g : TestFunction d) :
     intro ξ
     rw [testFourier_apply, testFourier_apply, ← integral_const_mul]
     refine integral_congr_ae (ae_of_all _ fun x => ?_)
-    change (𝐞 (-⟪x, ξ⟫_ℝ) : ℂ) * ((r * g x : ℝ) : ℂ) = _
-    push_cast
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul]
     ring
   refine Lp.ext ?_
   filter_upwards [oneParticle_ae hm t (r • g), oneParticle_ae hm t g,

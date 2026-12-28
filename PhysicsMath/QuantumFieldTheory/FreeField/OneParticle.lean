@@ -72,9 +72,7 @@ theorem freq_sq (m : ℝ) (ξ : Space d) : freq m ξ ^ 2 = m ^ 2 + (2 * π * ‖
 
 /-- The energy of a particle is at least its mass. -/
 theorem le_freq (m : ℝ) (ξ : Space d) : m ≤ freq m ξ :=
-  (le_abs_self m).trans (by
-    rw [← Real.sqrt_sq_eq_abs]
-    exact Real.sqrt_le_sqrt (le_add_of_nonneg_right (sq_nonneg _)))
+  Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sq_nonneg _))
 
 theorem freq_pos (hm : 0 < m) (ξ : Space d) : 0 < freq m ξ := hm.trans_le (le_freq m ξ)
 
@@ -110,7 +108,7 @@ noncomputable def testFourier (g : TestFunction d) : 𝓢(Space d, ℂ) := 𝓕 
 theorem testFourier_apply (g : TestFunction d) (ξ : Space d) :
     testFourier g ξ = ∫ x, (𝐞 (-⟪x, ξ⟫_ℝ) : ℂ) * (g x : ℂ) := by
   rw [testFourier, fourier_coe, Real.fourier_eq]
-  rfl
+  simp only [Circle.smul_def, toSchwartz_apply, smul_eq_mul]
 
 /-- `ĝ(-ξ) = conj ĝ(ξ)`, because `g` is real. -/
 theorem testFourier_neg (g : TestFunction d) (ξ : Space d) :

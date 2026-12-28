@@ -73,15 +73,16 @@ theorem exists_hasDerivAt_expVec (f g : 𝓗) :
     simp [← Complex.exp_conj]
   have h2 : Tendsto (fun p : ℂ × ℂ => (Complex.exp (p.2 * b) - 1) / p.2)
       (𝓝[≠] 0 ×ˢ 𝓝[≠] 0) (𝓝 b) := (tendsto_cexp_mul_sub_one_div b).comp tendsto_snd
+  have h00 : 𝓝[≠] (0 : ℂ) ×ˢ 𝓝[≠] (0 : ℂ) ≤ 𝓝 (0, 0) := by
+    rw [nhds_prod_eq]
+    exact Filter.prod_mono nhdsWithin_le_nhds nhdsWithin_le_nhds
   have hm : Tendsto (fun p : ℂ × ℂ => conj p.1 * p.2) (𝓝[≠] 0 ×ˢ 𝓝[≠] 0) (𝓝[≠] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
     · have : Tendsto (fun p : ℂ × ℂ => conj p.1 * p.2) (𝓝 (0, 0)) (𝓝 0) := by
         have hcont : Continuous fun p : ℂ × ℂ => conj p.1 * p.2 :=
           (Complex.continuous_conj.comp continuous_fst).mul continuous_snd
         simpa using hcont.tendsto (0, 0)
-      refine this.mono_left ?_
-      rw [nhds_prod_eq]
-      exact Filter.prod_mono nhdsWithin_le_nhds nhdsWithin_le_nhds
+      exact this.mono_left h00
     · filter_upwards [prod_mem_prod self_mem_nhdsWithin self_mem_nhdsWithin] with p hp
       exact mul_ne_zero ((map_ne_zero _).2 hp.1) hp.2
   have h3 : Tendsto (fun p : ℂ × ℂ => (Complex.exp (conj p.1 * p.2 * c) - 1) / (conj p.1 * p.2))
@@ -94,9 +95,7 @@ theorem exists_hasDerivAt_expVec (f g : 𝓗) :
         Complex.continuous_exp.comp (((Complex.continuous_conj.comp continuous_fst).mul
           continuous_const).add (continuous_snd.mul continuous_const))
       simpa using hcont.tendsto (0, 0)
-    refine this.mono_left ?_
-    rw [nhds_prod_eq]
-    exact Filter.prod_mono nhdsWithin_le_nhds nhdsWithin_le_nhds
+    exact this.mono_left h00
   refine (((h1.mul h2).add (h4.mul h3)).const_mul (Complex.exp a)).congr fun p => ?_
   have e : ∀ s t : ℂ, ⟪expVec (g + s • f), expVec (g + t • f)⟫_ℂ
       = Complex.exp a * (Complex.exp (conj s * conj b) * Complex.exp (t * b)
