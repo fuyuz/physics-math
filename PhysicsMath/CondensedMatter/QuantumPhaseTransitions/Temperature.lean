@@ -218,24 +218,11 @@ private theorem abs_ringFreeEnergy_sub_open_le (J h : ℝ) {T : ℝ} (hT : 0 < T
       exact sum_congr rfl fun j _ => (sub_mul _ _ _).symm
     rw [h1, ← sum_abs_openCouplings_sub (N := N) J]
     refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ => ?_)
-    have h2 : |rowSpin S j * rowSpin S (j + 1)| = 1 := by
-      unfold rowSpin
-      split_ifs <;> norm_num
-    rw [abs_mul, h2, mul_one]
+    rw [abs_mul, abs_mul (rowSpin S j), abs_rowSpin, abs_rowSpin, mul_one, mul_one]
   rw [hform, hform, hnorm, sub_sub_sub_cancel_right, ← sum_sub_distrib, mul_sum]
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun S _ => ?_)
   rw [← sub_mul, abs_mul, abs_of_nonneg (Complex.normSq_nonneg _)]
   exact mul_le_mul_of_nonneg_right (hbond S) (Complex.normSq_nonneg _)
-
-private theorem tendsto_div_of_abs_sub_le {F G : ℕ → ℝ} {l C : ℝ}
-    (hG : Tendsto (fun N : ℕ => G N / (N + 1 : ℕ)) atTop (𝓝 l)) (h : ∀ N, |F N - G N| ≤ C) :
-    Tendsto (fun N : ℕ => F N / (N + 1 : ℕ)) atTop (𝓝 l) := by
-  have hd : Tendsto (fun N : ℕ => F N / (N + 1 : ℕ) - G N / (N + 1 : ℕ)) atTop (𝓝 0) := by
-    refine squeeze_zero_norm (a := fun N : ℕ => C * (1 / ((N : ℝ) + 1))) (fun N => ?_) ?_
-    · rw [Real.norm_eq_abs, ← sub_div, abs_div, Nat.abs_cast, mul_one_div, ← Nat.cast_add_one]
-      exact div_le_div_of_nonneg_right (h N) (Nat.cast_nonneg _)
-    · simpa using tendsto_one_div_add_atTop_nhds_zero_nat.const_mul C
-  simpa using hd.add hG
 
 /-- **The free energy per site of the open chain** tends to `f(T, h)`. -/
 theorem tendsto_openFreeEnergy_div (hJ : 0 < J) (hh : 0 ≤ h) {T : ℝ} (hT : 0 < T) :
@@ -290,7 +277,9 @@ private theorem coshSqrt_sq (x : ℝ) : coshSqrt ((x : ℂ) ^ 2) = (cosh x : ℂ
   exact tsum_congr fun n => by rw [pow_mul]
 
 /-- **No phase transition at positive temperature**: the free energy per site is real analytic in
-the field. -/
+the field. The statement is about the formula `isingFreeEnergyDensity` and holds for every `T`; at
+`T = 0` the formula has the value `0`, which has no physical meaning (it is not the ground state
+energy), so only the case `0 < T` is a statement about the chain. -/
 theorem analyticAt_isingFreeEnergyDensity (J h T : ℝ) :
     AnalyticAt ℝ (fun h => isingFreeEnergyDensity J h T) h := by
   set U : ℂ → ℝ → ℂ := fun z q =>

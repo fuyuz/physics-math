@@ -67,6 +67,13 @@ structure IsChainGroundState (J h : Fin N → ℝ) (φ : Finset (Fin N) → ℝ)
   /-- It solves the stationary Schrödinger equation with the lowest energy. -/
   eigen : chainHamiltonian J h *ᵥ φ = chainGroundEnergy J h • φ
 
+/-- A ground state can be normalized: the sum of its squares is positive. -/
+theorem IsChainGroundState.sum_sq_pos {J h : Fin N → ℝ} {φ : Finset (Fin N) → ℝ}
+    (hφ : IsChainGroundState J h φ) : 0 < ∑ T, φ T ^ 2 := by
+  obtain ⟨T, hT⟩ := Function.ne_iff.mp hφ.ne_zero
+  exact (sq_pos_of_ne_zero hT).trans_le
+    (single_le_sum (f := fun T => φ T ^ 2) (fun _ _ => sq_nonneg _) (mem_univ T))
+
 /-- The expectation value `⟨f(σᶻ)⟩` of a function of the spins in the real state `φ`. -/
 noncomputable def diagonalExpect (φ f : Finset (Fin N) → ℝ) : ℝ :=
   (∑ T, f T * φ T ^ 2) / ∑ T, φ T ^ 2

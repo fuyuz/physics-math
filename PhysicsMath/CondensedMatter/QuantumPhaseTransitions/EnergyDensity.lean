@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.BoundedDifference
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.RingEnergies
 public import PhysicsMath.Mathematics.MidpointSum
@@ -103,10 +104,7 @@ theorem abs_chainForm_sub_le [NeZero N] (J J' h : Fin N → ℝ) (v : Finset (Fi
     intro T
     rw [bondEnergy, bondEnergy, neg_sub_neg, ← sum_sub_distrib]
     refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ => ?_)
-    have h1 : |rowSpin T j * rowSpin T (j + 1)| = 1 := by
-      unfold rowSpin
-      split_ifs <;> norm_num
-    rw [← sub_mul, abs_mul, h1, mul_one, abs_sub_comm]
+    rw [← sub_mul, abs_mul, abs_mul, abs_rowSpin, abs_rowSpin, mul_one, mul_one, abs_sub_comm]
   have hsub : v ⬝ᵥ (chainHamiltonian J h *ᵥ v) - v ⬝ᵥ (chainHamiltonian J' h *ᵥ v)
       = ∑ T, (bondEnergy J T - bondEnergy J' T) * (v T * v T) := by
     simp only [dotProduct, ← sum_sub_distrib]
@@ -140,14 +138,8 @@ theorem tendsto_openGroundEnergy_div (hJ : 0 < J) (hh : 0 ≤ h) :
     Tendsto (fun N : ℕ => chainGroundEnergy (N := N + 1) (openCouplings J) (fun _ => h)
       / (N + 1 : ℕ)) atTop (𝓝 (isingEnergyDensity J h)) := by
   have hr := tendsto_ringGroundEnergy_div hJ hh
-  have hd : Tendsto (fun N : ℕ => chainGroundEnergy (N := N + 1) (openCouplings J) (fun _ => h)
-        / (N + 1 : ℕ) - chainGroundEnergy (N := N + 1) (fun _ => J) (fun _ => h) / (N + 1 : ℕ))
-      atTop (𝓝 0) := by
-    refine squeeze_zero_norm (a := fun N : ℕ => |J| * (1 / ((N : ℝ) + 1))) (fun N => ?_) ?_
-    · rw [Real.norm_eq_abs, ← sub_div, abs_div, Nat.abs_cast, mul_one_div, ← Nat.cast_add_one]
-      exact div_le_div_of_nonneg_right (abs_openGroundEnergy_sub_le J h) (Nat.cast_nonneg _)
-    · simpa using tendsto_one_div_add_atTop_nhds_zero_nat.const_mul |J|
-  simpa using hd.add hr
+  exact tendsto_div_of_abs_sub_le (C := |J|) hr
+    fun N => abs_openGroundEnergy_sub_le (N := N + 1) J h
 
 /-- **The duality of Kramers and Wannier**: `e(J, h) = e(h, J)`. -/
 theorem isingEnergyDensity_comm (J h : ℝ) : isingEnergyDensity J h = isingEnergyDensity h J := by
