@@ -271,7 +271,8 @@ private theorem blockRegion_connected (hL₁ : a + 1 ≤ L₁) (hL₂ : b + 1 �
       omega)
     rwa [point_add_fst] at h
   have hcol : g (point v.1.val v.2.val) = g (point v.1.val 0) := by
-    refine eq_apply_zero_of_forall_succ_eq (fun k => g (point v.1.val k)) (n := b) (fun k hk => ?_) hy
+    refine eq_apply_zero_of_forall_succ_eq (fun k => g (point v.1.val k)) (n := b) (fun k hk => ?_)
+      hy
     have h := hstep (point v.1.val k, 1) (by
       rw [mem_blockRegion_snd, val_point_fst (by omega), val_point_snd _ (by omega)]
       omega)
@@ -291,13 +292,15 @@ private theorem compl_blockRegion_connected (hL₁ : a + 2 ≤ L₁) (hL₂ : b 
   -- a row outside the block
   have row : ∀ y, b < y → y < L₂ → ∀ x < L₁, g (point x y) = g (point 0 y) := by
     intro y hby hy x hx
-    refine eq_apply_zero_of_forall_succ_eq (fun k => g (point k y)) (n := L₁ - 1) (fun k _ => ?_) (by omega)
+    refine eq_apply_zero_of_forall_succ_eq (fun k => g (point k y)) (n := L₁ - 1) (fun k _ => ?_)
+      (by omega)
     have h := hstep (point k y, 0) (by rw [mem_blockRegion_fst, val_point_snd _ hy]; omega)
     rwa [point_add_fst] at h
   -- a column outside the block
   have col : ∀ x, a < x → x < L₁ → ∀ y < L₂, g (point x y) = g (point x 0) := by
     intro x hax hx y hy
-    refine eq_apply_zero_of_forall_succ_eq (fun k => g (point x k)) (n := L₂ - 1) (fun k _ => ?_) (by omega)
+    refine eq_apply_zero_of_forall_succ_eq (fun k => g (point x k)) (n := L₂ - 1) (fun k _ => ?_)
+      (by omega)
     have h := hstep (point x k, 1) (by rw [mem_blockRegion_snd, val_point_fst hx]; omega)
     rwa [point_add_snd] at h
   have outRow : ∀ y, b < y → y < L₂ → ∀ x < L₁, g (point x y) = g (point (a + 1) (b + 1)) := by
@@ -372,10 +375,12 @@ theorem card_blockRegion_boundary (ha : 1 ≤ a) (hb : 1 ≤ b) (hL₁ : a + 1 �
     simp only [hP, hQ, mem_product, mem_filter_univ, mem_range, mem_Ioo] at hv ⊢
     omega
   have hcP : #P = (a + 1) * (b + 1) := by
-    rw [hP, card_product, card_filter_zmod_val_mem, card_filter_zmod_val_mem, card_range, card_range]
+    rw [hP, card_product, card_filter_zmod_val_mem, card_filter_zmod_val_mem, card_range,
+      card_range]
     all_goals intro k hk; rw [mem_range] at hk; omega
   have hcQ : #Q = (a - 1) * (b - 1) := by
-    rw [hQ, card_product, card_filter_zmod_val_mem, card_filter_zmod_val_mem, Nat.card_Ioo, Nat.card_Ioo,
+    rw [hQ, card_product, card_filter_zmod_val_mem, card_filter_zmod_val_mem, Nat.card_Ioo,
+      Nat.card_Ioo,
       Nat.sub_zero, Nat.sub_zero]
     all_goals intro k hk; rw [mem_Ioo] at hk; omega
   rw [h, card_sdiff_of_subset hQP, hcP, hcQ]
@@ -457,7 +462,8 @@ private theorem coboundary_eq_zero_of_compl_face (h₁ : 2 ≤ L₁) (h₂ : 2 �
   have row : ∀ y < L₂, g (point 1 y) = g (point 0 y) := by
     intro y hy
     have h : g (point (L₁ - 1 + 1) y) = g (point (0 + 1) y) := by
-      refine eq_apply_zero_of_forall_succ_eq (fun k => g (point (k + 1) y)) (n := L₁ - 1) (fun k hk => ?_) le_rfl
+      refine eq_apply_zero_of_forall_succ_eq (fun k => g (point (k + 1) y)) (n := L₁ - 1) (fun k hk
+        => ?_) le_rfl
       have h := hstep (point (k + 1) y, 0) (by
         rw [mem_blockRegion_fst, val_point_fst (by omega)]
         omega)
@@ -469,7 +475,8 @@ private theorem coboundary_eq_zero_of_compl_face (h₁ : 2 ≤ L₁) (h₂ : 2 �
   have col : ∀ x < L₁, g (point x 1) = g (point x 0) := by
     intro x hx
     have h : g (point x (L₂ - 1 + 1)) = g (point x (0 + 1)) := by
-      refine eq_apply_zero_of_forall_succ_eq (fun k => g (point x (k + 1))) (n := L₂ - 1) (fun k hk => ?_) le_rfl
+      refine eq_apply_zero_of_forall_succ_eq (fun k => g (point x (k + 1))) (n := L₂ - 1) (fun k hk
+        => ?_) le_rfl
       have h := hstep (point x (k + 1), 1) (by
         rw [mem_blockRegion_snd, val_point_snd _ (by omega)]
         omega)
