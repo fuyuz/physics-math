@@ -92,7 +92,7 @@ private theorem covDerivVec₂_eq (hx : x ∈ g.domain) (hV : SmoothVecAt V x) (
 theorem commutator_covDerivVec (hx : x ∈ g.domain) (hV : SmoothVecAt V x) (c d : Fin n) :
     g.covDerivVec₂ V x c d - g.covDerivVec₂ V x d c = g.riemann x c d *ᵥ V x := by
   have hdd : vecDeriv c (vecDeriv d V) x = vecDeriv d (vecDeriv c V) x :=
-    funext fun a => partialDeriv_comm_of_contDiffAt (hV a) c d
+    funext fun a => partialDeriv_comm_of_contDiffAt (contDiffAt_infty.1 (hV a) 2) c d
   have hΓ : ∑ e, g.christoffel x c e d • g.covDerivVec V x e
       = ∑ e, g.christoffel x d e c • g.covDerivVec V x e :=
     Finset.sum_congr rfl fun e _ => by rw [g.christoffel_symm hx]

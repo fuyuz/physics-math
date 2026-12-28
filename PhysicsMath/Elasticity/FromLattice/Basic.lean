@@ -145,6 +145,7 @@ theorem iteratedDeriv_two_line {g : (Fin d → ℝ) → ℝ} (hg : ContDiff ℝ 
   have d1 : ∀ (h : (Fin d → ℝ) → ℝ), Differentiable ℝ h → ∀ s : ℝ,
       HasDerivAt (fun s : ℝ => h (x + s • r)) (∑ l, r l * partialDeriv l h (x + s • r)) s := by
     intro h hh s
+    simp only [← smul_eq_mul]
     rw [← fderiv_apply_eq_sum]
     exact (hh _).hasFDerivAt.comp_hasDerivAt s (hline s)
   have hp : ∀ l, Differentiable ℝ (partialDeriv l g) := fun l =>

@@ -13,7 +13,6 @@ Facts of calculus that the theorems about ideal fluids use. No physical assumpti
 - `IsSteady f`: the field `f` does not depend on the time
 
 ## Main results
-- `fderiv_apply_eq_sum`: the derivative in a direction is a sum of partial derivatives
 - `hasDerivAt_along`: the chain rule for a field along a curve in space, at a moving time
 - `IsSteady.partialDeriv_zero`: `∂_t f = 0` for a steady field
 
@@ -28,16 +27,6 @@ open PhysicsMath.Mathematics PhysicsMath.ContinuumMechanics
 namespace PhysicsMath.FluidDynamics.Ideal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- The derivative of `f` in the direction `w` is `∑ κ, w_κ ∂_κ f`. -/
-theorem fderiv_apply_eq_sum {d : ℕ} (f : (Fin d → ℝ) → E) (x w : Fin d → ℝ) :
-    fderiv ℝ f x w = ∑ κ, w κ • partialDeriv κ f x := by
-  conv_lhs => rw [← Finset.univ_sum_single w]
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun κ _ => ?_
-  have h : (Pi.single κ (w κ) : Fin d → ℝ) = w κ • Pi.single κ 1 := by
-    rw [← Pi.single_smul, smul_eq_mul, mul_one]
-  rw [h, map_smul, partialDeriv]
 
 /-- A curve of events: if the time and the position have derivatives `τ'` and `w`, the event has
 the derivative `(τ', w)`. -/

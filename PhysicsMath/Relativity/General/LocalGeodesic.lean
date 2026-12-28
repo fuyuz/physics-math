@@ -138,7 +138,7 @@ theorem IsGeodesicOn.hasDerivAt_metric_velocity (hx : IsGeodesicOn g x s) {l : �
   have hmet : ∀ a b, HasDerivAt (fun t => g.toFun (x t) a b) (D a b) l := fun a b => by
     have h := (differentiableAt_of_smooth (g.smooth _ hmem a b)).hasFDerivAt.comp_hasDerivAt l
       (hx.differentiableAt l hl).hasDerivAt
-    rw [fderiv_apply_eq_sum] at h
+    simp only [fderiv_apply_eq_sum, smul_eq_mul] at h
     simpa only [hD, hv, Function.comp_def, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
       matrixDeriv_apply] using h
   have h : HasDerivAt (fun t => deriv x t ⬝ᵥ (g.toFun (x t) *ᵥ deriv x t))

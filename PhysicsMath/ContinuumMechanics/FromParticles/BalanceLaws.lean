@@ -100,7 +100,7 @@ theorem partialDeriv_zero_kernel (hw : ContDiff ℝ 1 w) (hX : ∀ k, ContDiff �
       (fderiv ℝ w (space p - X k (p 0)) (-deriv (X k) (p 0))) (p 0) :=
     h1.comp_hasDerivAt (p 0) h2
   change deriv (fun s => w (space p - X k s)) (p 0) = _
-  rw [h.deriv, map_neg, fderiv_apply_eq_sum]
+  simp only [h.deriv, map_neg, fderiv_apply_eq_sum, smul_eq_mul]
 
 /-! ### Sums of particle fields -/
 

@@ -221,7 +221,7 @@ theorem deriv_particleEnergy (h : IsParticleMotion m X F b) (hV : IsPairPotentia
     have h3 := h1.comp_hasDerivAt t h2
     have e : fderiv ℝ (V k l) (X k t - X l t) (deriv (X k) t - deriv (X l) t)
         = -∑ i, F k l t i * (deriv (X k) t i - deriv (X l) t i) := by
-      rw [fderiv_apply_eq_sum, ← Finset.sum_neg_distrib]
+      simp only [fderiv_apply_eq_sum, smul_eq_mul, ← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun i _ => ?_
       rw [hV.force_eq, Pi.sub_apply]
       ring

@@ -20,8 +20,6 @@ matrix-valued functions, entry by entry. Pure analysis; no physical assumption i
 - `SmoothVecAt V x`, `SmoothMatrixAt M x`: every entry is smooth at `x`
 
 ## Main results
-- `partialDeriv_comm_of_contDiffAt`: partial derivatives commute
-- `fderiv_apply_eq_sum`: a derivative in terms of the partial derivatives
 - `partialDeriv_comp`: the chain rule
 - `matrixDeriv_mul`, `vecDeriv_mulVec`: the product rules
 - `SmoothMatrixAt.inv`: the inverse of a smooth invertible matrix field is smooth
@@ -52,29 +50,6 @@ theorem differentiableAt_of_smooth {f : (Fin d → ℝ) → ℝ} (hf : ContDiffA
 theorem contDiffAt_partialDeriv {f : (Fin d → ℝ) → ℝ} (hf : ContDiffAt ℝ ∞ f x) :
     ContDiffAt ℝ ∞ (partialDeriv i f) x :=
   (hf.fderiv_right (m := ∞) le_rfl).clm_apply contDiffAt_const
-
-/-- Partial derivatives commute at a point where the function is smooth. -/
-theorem partialDeriv_comm_of_contDiffAt {f : (Fin d → ℝ) → ℝ} (hf : ContDiffAt ℝ ∞ f x)
-    (i j : Fin d) :
-    partialDeriv i (partialDeriv j f) x = partialDeriv j (partialDeriv i f) x := by
-  have hd : DifferentiableAt ℝ (fderiv ℝ f) x :=
-    (hf.fderiv_right (m := ∞) le_rfl).differentiableAt (by simp)
-  have h : ∀ α β : Fin d, partialDeriv α (partialDeriv β f) x
-      = fderiv ℝ (fderiv ℝ f) x (Pi.single α 1) (Pi.single β 1) := by
-    intro α β
-    have : partialDeriv β f = fun y => fderiv ℝ f y (Pi.single β 1) := rfl
-    rw [partialDeriv, this, fderiv_clm_apply hd (differentiableAt_const _)]
-    simp
-  rw [h, h]
-  have h2 : ContDiffAt ℝ 2 f x := hf.of_le (WithTop.coe_le_coe.2 le_top)
-  exact h2.isSymmSndFDerivAt (by simp) _ _
-
-/-- A derivative is the sum of the partial derivatives times the components. -/
-theorem fderiv_apply_eq_sum (f : (Fin d → ℝ) → ℝ) (y e : Fin d → ℝ) :
-    fderiv ℝ f y e = ∑ c, e c * partialDeriv c f y := by
-  conv_lhs => rw [pi_eq_sum_univ' e]
-  rw [map_sum]
-  exact Finset.sum_congr rfl fun c _ => by rw [map_smul, smul_eq_mul, partialDeriv]
 
 /-- **Chain rule**: `∂_i (f ∘ φ) = ∑_e (∂_i φ^e) (∂_e f) ∘ φ`. -/
 theorem partialDeriv_comp {f : (Fin p → ℝ) → ℝ} {φ : (Fin d → ℝ) → (Fin p → ℝ)}
@@ -222,7 +197,7 @@ theorem vecDeriv_mulVec {V : (Fin d → ℝ) → Fin q → ℝ} (hM : SmoothMatr
 theorem matrixDeriv_comm (hM : SmoothMatrixAt M x) (i j : Fin d) :
     matrixDeriv i (matrixDeriv j M) x = matrixDeriv j (matrixDeriv i M) x := by
   ext a b
-  exact partialDeriv_comm_of_contDiffAt (hM a b) i j
+  exact partialDeriv_comm_of_contDiffAt (contDiffAt_infty.1 (hM a b) 2) i j
 
 /-! ### Determinant and inverse -/
 

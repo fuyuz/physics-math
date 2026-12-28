@@ -16,7 +16,9 @@ theories use. Pure analysis; no physical assumption is used.
 - `partialDeriv i f`: `∂_i f = ∂f/∂x_i`
 
 ## Main results
-- `partialDeriv_comm`: partial derivatives of a `C²` function commute
+- `partialDeriv_comm`, `partialDeriv_comm_of_contDiffAt`: partial derivatives of a `C²` function
+  commute
+- `fderiv_apply_eq_sum`: a derivative in terms of the partial derivatives
 -/
 
 @[expose] public section
@@ -72,12 +74,26 @@ theorem partialDeriv_sum {ι : Type*} {s : Finset ι} {f : ι → (Fin d → ℝ
     partialDeriv i (fun y => ∑ k ∈ s, f k y) x = ∑ k ∈ s, partialDeriv i (f k) x := by
   simp only [partialDeriv, fderiv_fun_sum hf, _root_.sum_apply]
 
-/-- Partial derivatives of a twice continuously differentiable function commute:
-`∂_i ∂_j f = ∂_j ∂_i f`. -/
-theorem partialDeriv_comm (hf : ContDiff ℝ 2 f) (i j : Fin d) (x : Fin d → ℝ) :
+/-- The derivative of `f` in the direction `w` is `∑ κ, w_κ ∂_κ f`. -/
+theorem fderiv_apply_eq_sum (f : (Fin d → ℝ) → E) (x w : Fin d → ℝ) :
+    fderiv ℝ f x w = ∑ κ, w κ • partialDeriv κ f x := by
+  conv_lhs => rw [← Finset.univ_sum_single w]
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun κ _ => ?_
+  have h : (Pi.single κ (w κ) : Fin d → ℝ) = w κ • Pi.single κ 1 := by
+    rw [← Pi.single_smul, smul_eq_mul, mul_one]
+  rw [h, map_smul, partialDeriv]
+
+theorem differentiableAt_partialDeriv_of_contDiffAt (hf : ContDiffAt ℝ 2 f x) (i : Fin d) :
+    DifferentiableAt ℝ (partialDeriv i f) x :=
+  ((hf.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).clm_apply
+    (differentiableAt_const _)
+
+/-- Partial derivatives commute at a point near which the function is `C²`. -/
+theorem partialDeriv_comm_of_contDiffAt (hf : ContDiffAt ℝ 2 f x) (i j : Fin d) :
     partialDeriv i (partialDeriv j f) x = partialDeriv j (partialDeriv i f) x := by
   have hd : DifferentiableAt ℝ (fderiv ℝ f) x :=
-    ((hf.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero) x
+    (hf.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
   have h : ∀ α β : Fin d, partialDeriv α (partialDeriv β f) x
       = fderiv ℝ (fderiv ℝ f) x (Pi.single α 1) (Pi.single β 1) := by
     intro α β
@@ -85,7 +101,13 @@ theorem partialDeriv_comm (hf : ContDiff ℝ 2 f) (i j : Fin d) (x : Fin d → �
     rw [partialDeriv, this, fderiv_clm_apply hd (differentiableAt_const _)]
     simp
   rw [h, h]
-  exact hf.contDiffAt.isSymmSndFDerivAt (by simp) _ _
+  exact hf.isSymmSndFDerivAt (by simp) _ _
+
+/-- Partial derivatives of a twice continuously differentiable function commute:
+`∂_i ∂_j f = ∂_j ∂_i f`. -/
+theorem partialDeriv_comm (hf : ContDiff ℝ 2 f) (i j : Fin d) (x : Fin d → ℝ) :
+    partialDeriv i (partialDeriv j f) x = partialDeriv j (partialDeriv i f) x :=
+  partialDeriv_comm_of_contDiffAt hf.contDiffAt i j
 
 /-- Third partial derivatives of a `C³` function can be permuted cyclically. -/
 theorem partialDeriv_rotate {g : (Fin d → ℝ) → ℝ} (hg : ContDiff ℝ 3 g) (α β γ : Fin d)

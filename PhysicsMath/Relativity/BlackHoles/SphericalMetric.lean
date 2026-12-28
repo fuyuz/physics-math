@@ -276,7 +276,7 @@ private theorem partialDeriv_first {f : (Fin 4 → ℝ) → ℝ} {U : Set (Fin 4
           ![0, 0], ![0, 0]] c (if d = 0 then 0 else 1) := by
   have hang : ∀ e : Fin 4, (e = 2 ∨ e = 3) → ∀ d, partialDeriv e (partialDeriv d f) y = 0 := by
     intro e he d
-    rw [partialDeriv_comm_of_contDiffAt hf]
+    rw [partialDeriv_comm_of_contDiffAt (contDiffAt_infty.1 hf 2)]
     have h : partialDeriv e f =ᶠ[𝓝 y] fun _ => 0 := by
       filter_upwards [hU.mem_nhds hy] with z hz
       rcases he with rfl | rfl
@@ -284,7 +284,7 @@ private theorem partialDeriv_first {f : (Fin 4 → ℝ) → ℝ} {U : Set (Fin 4
       · exact h3 z hz
     rw [partialDeriv_congr h, partialDeriv_const]
   have h10 : partialDeriv 1 (partialDeriv 0 f) y = hessian f y 0 1 :=
-    partialDeriv_comm_of_contDiffAt hf 1 0
+    partialDeriv_comm_of_contDiffAt (contDiffAt_infty.1 hf 2) 1 0
   rcases hd with rfl | rfl <;> fin_cases c <;>
     simp [hessian, h10, hang 2 (Or.inl rfl), hang 3 (Or.inr rfl)]
 
