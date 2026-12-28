@@ -32,6 +32,8 @@ an open set of relative positions.
 open Set
 open scoped Gradient InnerProductSpace
 
+open PhysicsMath.Mathematics
+
 namespace PhysicsMath.ClassicalMechanics.Kepler
 
 open Newtonian Lagrangian

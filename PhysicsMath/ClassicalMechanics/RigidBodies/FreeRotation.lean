@@ -31,6 +31,8 @@ principal moments of inertia `J 0`, `J 1`, `J 2`, the equations are
 open ContinuousLinearMap Real Set
 open scoped InnerProductSpace
 
+open PhysicsMath.Mathematics
+
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 
 open Kepler Lagrangian

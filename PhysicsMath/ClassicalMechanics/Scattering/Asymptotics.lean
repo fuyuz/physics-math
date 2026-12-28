@@ -53,6 +53,8 @@ same cross-section for a pure Coulomb potential), no recoil of the centre (see
 open Real Set Filter
 open scoped InnerProductSpace Topology
 
+open PhysicsMath.Mathematics
+
 namespace PhysicsMath.ClassicalMechanics.Scattering
 
 open Newtonian Lagrangian Kepler

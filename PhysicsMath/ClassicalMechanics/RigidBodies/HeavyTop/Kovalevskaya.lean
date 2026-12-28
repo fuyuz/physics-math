@@ -29,6 +29,8 @@ No friction at the support, no rolling or sliding tip, no air resistance.
 open Set
 open scoped InnerProductSpace
 
+open PhysicsMath.Mathematics
+
 namespace PhysicsMath.ClassicalMechanics.RigidBodies
 
 open Kepler
