@@ -3,7 +3,6 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Star
-public import PhysicsMath.CondensedMatter.BoseCondensate.MeanField.Conservation
 public import PhysicsMath.CondensedMatter.BoseCondensate.MeanField.Observables
 
 /-!
@@ -56,10 +55,6 @@ def tunneling (K : ℝ) : Matrix (Fin 2) (Fin 2) ℂ := !![0, -K; -K, 0]
 theorem isHermitian_tunneling (K : ℝ) : (tunneling K).IsHermitian := by
   refine Matrix.ext fun i j => ?_
   fin_cases i <;> fin_cases j <;> simp [tunneling]
-
-theorem contact_comm {ι : Type*} [DecidableEq ι] (g : ℝ) (a b : ι) :
-    contact g a b = contact g b a := by
-  simp [contact, eq_comm]
 
 /-- The **imbalance** `z = |φ₀|² - |φ₁|²` of the two wells. -/
 noncomputable def imbalance (f : EuclideanSpace ℂ (Fin 2)) : ℝ := ‖f 0‖ ^ 2 - ‖f 1‖ ^ 2

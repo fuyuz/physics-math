@@ -35,7 +35,6 @@ The stability of the nonlinear equation; that the excitations of the quantum gas
 
 ## References
 - E. P. Gross, *Structure of a quantized vortex in boson systems*, Nuovo Cimento **20**, 454 (1961)
-- N. N. Bogoliubov, *On the theory of superfluidity*, J. Phys. (USSR) **11**, 23 (1947)
 -/
 
 @[expose] public section

@@ -277,6 +277,15 @@ theorem isStarProjection_rankOneMatrix {φ : EuclideanSpace ℂ ι} (hφ : ‖φ
   · change (rankOneMatrix φ)ᴴ = rankOneMatrix φ
     rw [rankOneMatrix, conjTranspose_vecMulVec, star_star]
 
+/-- `|φ⟩⟨φ| B |φ⟩⟨φ| = ⟨φ, B φ⟩ |φ⟩⟨φ|`. -/
+theorem rankOne_mul_mul_rankOne (f : EuclideanSpace ℂ ι) (B : Matrix ι ι ℂ) :
+    rankOneMatrix f * B * rankOneMatrix f
+      = ⟪f, toEuclideanCLM (𝕜 := ℂ) B f⟫_ℂ • rankOneMatrix f := by
+  have h : star f.ofLp ᵥ* B ⬝ᵥ f.ofLp = ⟪f, toEuclideanCLM (𝕜 := ℂ) B f⟫_ℂ := by
+    rw [← dotProduct_mulVec, dotProduct_comm, EuclideanSpace.inner_eq_star_dotProduct]
+    rfl
+  rw [rankOneMatrix, vecMulVec_mul, vecMulVec_mul_vecMulVec, h, vecMulVec_smul]
+
 theorem atFactor_rankOneMatrix_apply (j : Fin N) (φ : EuclideanSpace ℂ ι) (ψ : PowerSpace ι N)
     (x : Fin N → ι) :
     atFactor j (rankOneMatrix φ) ψ x

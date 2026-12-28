@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Comp
+public import PhysicsMath.Mathematics.PairSums
 public import PhysicsMath.Mathematics.TensorPowerOperators
 public import PhysicsMath.QuantumMechanics.Foundations.NormConservation
 
@@ -80,27 +81,6 @@ noncomputable def nBodyHamiltonian (N : ℕ) {h : Matrix ι ι ℂ} (hh : h.IsHe
     have hsa : IsSelfAdjoint h := hh
     exact hsa.map (atFactor j)⟩
 
-/-- Twice a sum over the pairs `i < j` of a symmetric quantity is the sum over the ordered pairs of
-different particles. -/
-theorem two_mul_sum_Ioi (f : Fin N → Fin N → ℝ) (hf : ∀ i j, f i j = f j i) :
-    2 * ∑ i, ∑ j ∈ Finset.Ioi i, f i j = ∑ i, ∑ j, if i = j then 0 else f i j := by
-  have h1 : ∑ i, ∑ j ∈ Finset.Ioi i, f i j = ∑ i, ∑ j, if i < j then f i j else 0 :=
-    Finset.sum_congr rfl fun i _ => by
-      rw [← Finset.sum_filter, Finset.filter_lt_eq_Ioi]
-  have h2 : ∑ i, ∑ j, (if i < j then f i j else 0) = ∑ i, ∑ j, if j < i then f i j else 0 := by
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by rw [hf]
-  rw [two_mul, h1]
-  nth_rewrite 2 [h2]
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rcases lt_trichotomy i j with h | h | h
-  · rw [ite_eq_left h, ite_eq_right h.not_gt, ite_eq_right h.ne, add_zero]
-  · subst h; simp
-  · rw [ite_eq_right h.not_gt, ite_eq_left h, ite_eq_right h.ne', zero_add]
-
 omit [Fintype ι] [DecidableEq ι] in
 /-- The potential energy does not change if the particles are permuted. -/
 theorem interaction_comp_perm {w : ι → ι → ℝ} (hw : ∀ a b, w a b = w b a) (x : Fin N → ι)
@@ -170,6 +150,10 @@ theorem occupation_eq_sum (a : ι) :
 
 /-- The **contact interaction** `w a b = g δ_ab`: particles interact only on the same site. -/
 def contact (g : ℝ) (a b : ι) : ℝ := if a = b then g else 0
+
+omit [Fintype ι] in
+theorem contact_comm (g : ℝ) (a b : ι) : contact g a b = contact g b a := by
+  simp [contact, eq_comm]
 
 /-- The potential energy of the contact interaction is `(g/(2(N-1))) ∑_a n_a (n_a - 1)`. -/
 theorem interaction_contact (g : ℝ) (x : Fin N → ι) :

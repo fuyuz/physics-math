@@ -255,13 +255,8 @@ theorem solvesGrossPitaevskii_brightSoliton (hħ : 0 < ħ) (hm : 0 < m) (hg : g 
   have hm' : (m : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hm.ne'
   have hC' : (C ξ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (hC0 ξ)
   have hgc : (ħ : ℂ) ^ 2 * κ ^ 2 = -(m * g * a ^ 2) := by exact_mod_cast hκ2
-  change Complex.I * ħ * (-v * ((-(a * κ * S ξ / C ξ ^ 2) : ℝ) : ℂ)
-      - Complex.I * (((m * v ^ 2 / 2 - |g| * a ^ 2 / 2) / ħ : ℝ) : ℂ) * ((a * (C ξ)⁻¹ : ℝ) : ℂ))
-    = -(ħ ^ 2 / (2 * m) : ℝ)
-      * (((a * κ ^ 2 * (C ξ)⁻¹ * (1 - 2 * (C ξ)⁻¹ ^ 2) : ℝ) : ℂ)
-        + 2 * Complex.I * ((m * v / ħ : ℝ) : ℂ) * ((-(a * κ * S ξ / C ξ ^ 2) : ℝ) : ℂ)
-        - ((m * v / ħ : ℝ) : ℂ) ^ 2 * ((a * (C ξ)⁻¹ : ℝ) : ℂ))
-      + (g * ‖((a * (C ξ)⁻¹ : ℝ) : ℂ)‖ ^ 2 : ℝ) * ((a * (C ξ)⁻¹ : ℝ) : ℂ)
+  have hCξ : Real.cosh (ξ * κ) = C ξ := by rw [hC]
+  simp only [hCξ]
   rw [Complex.norm_real, Real.norm_eq_abs, sq_abs, abs_of_neg hg]
   push_cast
   field_simp

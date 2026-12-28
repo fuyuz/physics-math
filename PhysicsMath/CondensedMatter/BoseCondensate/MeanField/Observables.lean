@@ -39,15 +39,6 @@ namespace PhysicsMath.CondensedMatter.BoseCondensate
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {N : ℕ}
 variable {ħ M : ℝ} {h : Matrix ι ι ℂ} {w : ι → ι → ℝ} {φ : ℝ → EuclideanSpace ℂ ι}
 
-/-- `|φ⟩⟨φ| B |φ⟩⟨φ| = ⟨φ, B φ⟩ |φ⟩⟨φ|`. -/
-theorem rankOne_mul_mul_rankOne (f : EuclideanSpace ℂ ι) (B : Matrix ι ι ℂ) :
-    rankOneMatrix f * B * rankOneMatrix f
-      = ⟪f, toEuclideanCLM (𝕜 := ℂ) B f⟫_ℂ • rankOneMatrix f := by
-  have h : star f.ofLp ᵥ* B ⬝ᵥ f.ofLp = ⟪f, toEuclideanCLM (𝕜 := ℂ) B f⟫_ℂ := by
-    rw [← dotProduct_mulVec, dotProduct_comm, EuclideanSpace.inner_eq_star_dotProduct]
-    rfl
-  rw [rankOneMatrix, vecMulVec_mul, vecMulVec_mul_vecMulVec, h, vecMulVec_smul]
-
 /-- **One-particle observables**: in a normalized vector with `δ = ‖q_j ψ‖`,
 `|⟨ψ, B_j ψ⟩ - ⟨φ, B φ⟩| ≤ 3 ‖B‖ δ`. -/
 theorem norm_inner_atFactor_sub_le {f : EuclideanSpace ℂ ι} (hf : ‖f‖ = 1) {ψ : PowerSpace ι N}

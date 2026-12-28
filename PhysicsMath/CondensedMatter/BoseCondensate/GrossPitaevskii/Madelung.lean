@@ -338,8 +338,7 @@ theorem SolvesGrossPitaevskii.solvesContinuity (hn : ContDiff ℝ 2 n) (hpos : �
 /-- **A condensate is an ideal fluid**: the mass density `m n`, the velocity `∇S/m` and the pressure
 `g n²/2` solve Euler's equation with the force per mass `-∇(V + Q)/m`. -/
 theorem SolvesGrossPitaevskii.solvesEuler (hn : ContDiff ℝ 3 n) (hpos : ∀ x, 0 < n x)
-    (hS : ContDiff ℝ 2 S) (hV : Differentiable ℝ V)
-    (h : SolvesGrossPitaevskii ħ m g V (madelung ħ n S)) :
+    (hS : ContDiff ℝ 2 S) (h : SolvesGrossPitaevskii ħ m g V (madelung ħ n S)) :
     SolvesEuler (fun x => m * n x) (madelungVelocity m S) (fun x => g * n x ^ 2 / 2)
       (fun x i => -partialDeriv i.succ (fun y => V y + quantumPotential ħ m n y) x / m) := by
   have hn2 : ContDiff ℝ 2 n := hn.of_le (by exact_mod_cast Nat.le_succ 2)
@@ -359,6 +358,20 @@ theorem SolvesGrossPitaevskii.solvesEuler (hn : ContDiff ℝ 3 n) (hpos : ∀ x,
   have dS1 : ∀ j : Fin 3, Differentiable ℝ (partialDeriv j.succ S) := fun j =>
     (contDiff_partialDeriv (n := 1) hS).differentiable one_ne_zero
   have dn : Differentiable ℝ n := hn2.differentiable two_ne_zero
+  -- the potential is differentiable because it is given by the phase equation
+  have hV : Differentiable ℝ V := by
+    have e : V = fun y => -(partialDeriv 0 S y
+        + (∑ j : Fin 3, partialDeriv j.succ S y ^ 2) / (2 * m) + g * n y
+        + quantumPotential ħ m n y) := by
+      funext y
+      have h0 := hph y
+      rw [madelungPhase] at h0
+      linear_combination h0
+    have dK : Differentiable ℝ
+        fun y => (∑ j : Fin 3, partialDeriv j.succ S y ^ 2) / (2 * m) := fun y =>
+      (DifferentiableAt.fun_sum fun j _ => (dS1 j y).pow 2).mul_const _
+    rw [e]
+    exact (((dS0.add dK).add (dn.const_mul g)).add dQ).neg
   -- the gradient of the phase equation
   have dK : DifferentiableAt ℝ
       (fun y => (∑ j : Fin 3, partialDeriv j.succ S y ^ 2) / (2 * m)) x :=
