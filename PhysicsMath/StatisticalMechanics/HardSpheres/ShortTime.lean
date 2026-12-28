@@ -204,7 +204,7 @@ theorem measurableSet_goodSteps (ε R δ : ℝ) (n : ℕ) :
 
 /-! ## The motion during a step -/
 
-private theorem admissible_of_separated (hz : z ∈ separated ε N) :
+theorem admissible_of_separated (hz : z ∈ separated ε N) :
     ∀ i j, closePairs ε R δ z i j = true → Admissible ε (z i - z j) := by
   intro i j h
   refine admissible_of_lt ?_
@@ -212,7 +212,7 @@ private theorem admissible_of_separated (hz : z ∈ separated ε N) :
   exact hz i j (closePairs_eq_true.1 h).1
 
 /-- Spheres that are not paired stay apart during the step. -/
-private theorem apart_of_not_close (hε : 0 < ε) (hR : 0 ≤ R) (hz : z ∈ preStep ε R δ)
+theorem apart_of_not_close (hε : 0 < ε) (hR : 0 ≤ R) (hz : z ∈ preStep ε R δ)
     (hij : i ≠ j) (h : closePairs ε R δ z i j = false) {t : ℝ} (ht : t ∈ Icc 0 δ) :
     ε ^ 2 < radiusSq ((matchedFlow ε (closePairs ε R δ z) t z i).1
       - (matchedFlow ε (closePairs ε R δ z) t z j).1) := by
