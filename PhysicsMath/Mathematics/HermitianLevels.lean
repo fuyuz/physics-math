@@ -43,11 +43,13 @@ private theorem sum_eigenvalues_eq_of_charpoly (hA : A.IsHermitian) {l : κ → 
   have h4 := congrArg (fun s : Multiset ℝ => (s.map f).sum) h3
   simpa only [Multiset.map_map, Function.comp_def, sum_eq_multiset_sum] using h4
 
+omit [DecidableEq κ] in
 /-- A basis of eigenvectors with real eigenvalues lists the eigenvalues with their
 multiplicities. -/
 theorem sum_eigenvalues_eq_of_basis (hA : A.IsHermitian) (b : Module.Basis κ ℂ (m → ℂ))
     (l : κ → ℝ) (h : ∀ k, A *ᵥ b k = (l k : ℂ) • b k) (f : ℝ → ℝ) :
     ∑ i, f (hA.eigenvalues i) = ∑ k, f (l k) := by
+  classical
   refine sum_eigenvalues_eq_of_charpoly hA ?_ f
   have h1 : LinearMap.toMatrix b b A.mulVecLin = diagonal fun k => (l k : ℂ) := by
     ext i j

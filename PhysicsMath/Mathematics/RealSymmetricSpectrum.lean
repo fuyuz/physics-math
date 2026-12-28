@@ -115,10 +115,11 @@ theorem abs_lowestEigenvalue_sub_le {M' : Matrix ι ι ℝ} (hM : M.IsSymm) (hM'
 omit [Nonempty ι] in
 /-- **The spectrum from a complex eigenbasis**: if the complex matrix of `M` has a basis of
 eigenvectors with real eigenvalues, these are the eigenvalues of `M`. -/
-theorem spectrum_eq_range_of_complex_basis {κ : Type*} [Fintype κ]
+theorem spectrum_eq_range_of_complex_basis {κ : Type*} [Finite κ]
     (b : Module.Basis κ ℂ (ι → ℂ)) (l : κ → ℝ)
     (h : ∀ k, M.map Complex.ofReal *ᵥ b k = (l k : ℂ) • b k) :
     spectrum ℝ M = Set.range l := by
+  have := Fintype.ofFinite κ
   ext E
   rw [mem_spectrum_iff_exists_mulVec]
   have hre : ∀ (w : ι → ℂ) i, ((M.map Complex.ofReal *ᵥ w) i).re

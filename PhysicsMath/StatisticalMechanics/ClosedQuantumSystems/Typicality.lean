@@ -226,6 +226,7 @@ private theorem sum_re_tr_compression_le (V : K →ₗᵢ[ℂ] S ⊗[ℂ] B) :
   simp only [sum_sq_norm_matrixUnit, h1, one_pow, mul_one, Finset.sum_const, Finset.card_univ,
     Fintype.card_fin, nsmul_eq_mul, mul_comm]
 
+omit [CompleteSpace B] in
 /-- **The reduced state of a random pure state**:
 `E ‖Tr_B |ψ⟩⟨ψ| - Ω_S‖₂² ≤ d_S / (d_R + 1)`. -/
 theorem integral_hilbertSchmidt_reducedState_le (hμ : IsInvariantSphereMeasure μ)
@@ -234,6 +235,7 @@ theorem integral_hilbertSchmidt_reducedState_le (hμ : IsInvariantSphereMeasure 
     Integrable (fun ψ => (tr ((pureReducedOp (V ψ) - Ω) * (pureReducedOp (V ψ) - Ω))).re) μ ∧
       ∫ ψ, (tr ((pureReducedOp (V ψ) - Ω) * (pureReducedOp (V ψ) - Ω))).re ∂μ
         ≤ Module.finrank ℂ S / (Module.finrank ℂ K + 1) := by
+  have : CompleteSpace B := FiniteDimensional.completeSpace ℂ B
   intro Ω
   have hd : (0 : ℝ) < Module.finrank ℂ K := Nat.cast_pos.mpr hμ.finrank_pos
   have htr : Continuous fun T : S →L[ℂ] S => tr T := by
@@ -270,6 +272,7 @@ theorem randomState_of_norm_eq_one (V : K →ₗᵢ[ℂ] H) (hd : 0 < Module.fin
     (hψ : ‖ψ‖ = 1) : randomState V hd ψ = ofState ⟨V ψ, by rw [V.norm_map, hψ]⟩ :=
   dite_eq_left hψ
 
+omit [CompleteSpace B] in
 /-- **Typicality of the reduced state** (Popescu, Short and Winter): the reduced state of a random
 pure state of `R` is close to the one of the microcanonical state,
 `E D(ρ_S, Ω_S) ≤ d_S / (2 √d_R)`, that is, `E ‖ρ_S - Ω_S‖₁ ≤ d_S / √d_R`. -/
@@ -279,6 +282,7 @@ theorem integral_traceDistance_reducedState_le (hμ : IsInvariantSphereMeasure �
       (microcanonical V hμ.finrank_pos).reducedFst
     Integrable f μ ∧ ∫ ψ, f ψ ∂μ
       ≤ Module.finrank ℂ S / (2 * Real.sqrt (Module.finrank ℂ K)) := by
+  have : CompleteSpace B := FiniteDimensional.completeSpace ℂ B
   intro f
   have := hμ.isProbabilityMeasure
   have hd : (0 : ℝ) < Module.finrank ℂ K := Nat.cast_pos.mpr hμ.finrank_pos
@@ -373,6 +377,7 @@ private theorem tr_rTensor_rankOne (x y : S) :
   rw [h, LinearMap.trace_tensorProduct', LinearMap.trace_id, ← tr_rankOne]
   rfl
 
+omit [CompleteSpace B] in
 /-- **Lubkin's formula**: the mean purity of the reduced state of a random pure state of `S ⊗ B`
 is `(d_S + d_B) / (d_S d_B + 1)`. The subsystem is almost maximally entangled with the rest when
 `d_B` is much larger than `d_S`. -/
@@ -381,6 +386,7 @@ theorem lubkin [MeasurableSpace (S ⊗[ℂ] B)] [BorelSpace (S ⊗[ℂ] B)]
     ∫ ψ, (tr (pureReducedOp ψ * pureReducedOp ψ)).re ∂ν
       = (Module.finrank ℂ S + Module.finrank ℂ B)
         / (Module.finrank ℂ S * Module.finrank ℂ B + 1) := by
+  have : CompleteSpace B := FiniteDimensional.completeSpace ℂ B
   have := hν.isProbabilityMeasure
   set dS := Module.finrank ℂ S with hdS
   set dB := Module.finrank ℂ B with hdB

@@ -69,7 +69,7 @@ theorem re_tr_mul_self_eq_sum [CompleteSpace H] {ι : Type*} [Fintype ι]
 
 /-- **`D(ρ, σ) ≤ ½ √(d Tr (ρ - σ)²)`**: the trace norm is at most `√d` times the
 Hilbert–Schmidt norm. -/
-theorem traceDistance_le_sqrt [CompleteSpace H] (ρ σ : DensityOperator H) :
+theorem traceDistance_le_sqrt (ρ σ : DensityOperator H) :
     traceDistance ρ σ
       ≤ Real.sqrt (Module.finrank ℂ H * (tr ((ρ.op - σ.op) * (ρ.op - σ.op))).re) / 2 := by
   have h := isGreatest_traceDistance ρ σ rfl
@@ -106,9 +106,10 @@ theorem traceDistance_triangle (ρ σ τ : DensityOperator H) :
   exact add_le_add (le_csSup h2.bddAbove ⟨Q, hQ, rfl⟩) (le_csSup h3.bddAbove ⟨Q, hQ, rfl⟩)
 
 /-- The trace distance to a fixed state depends continuously on the state. -/
-theorem continuous_traceDistance [CompleteSpace H] {X : Type*} [TopologicalSpace X]
+theorem continuous_traceDistance {X : Type*} [TopologicalSpace X]
     {ρ : X → DensityOperator H} (hρ : Continuous fun x => (ρ x).op) (σ : DensityOperator H) :
     Continuous fun x => traceDistance (ρ x) σ := by
+  have : CompleteSpace H := FiniteDimensional.completeSpace ℂ H
   refine continuous_iff_continuousAt.mpr fun x => ?_
   set g : X → ℝ := fun y => Real.sqrt (Module.finrank ℂ H *
     (tr (((ρ y).op - (ρ x).op) * ((ρ y).op - (ρ x).op))).re) / 2 with hg
@@ -208,7 +209,7 @@ theorem sum_sq_norm_adjoint_matrixUnit [CompleteSpace (S ⊗[ℂ] B)] (x : S ⊗
 omit [CompleteSpace B] in
 /-- The Hilbert–Schmidt norm of an operator of the subsystem is computed by the traces against the
 matrix units. -/
-theorem re_tr_sq_reducedFst_sub [CompleteSpace (S ⊗[ℂ] B)]
+theorem re_tr_sq_reducedFst_sub
     (ρ σ : DensityOperator (S ⊗[ℂ] B)) :
     (tr ((ρ.reducedFst.op - σ.reducedFst.op) * (ρ.reducedFst.op - σ.reducedFst.op))).re
       = ∑ q, ‖tr (ρ.op * matrixUnit B q) - tr (σ.op * matrixUnit B q)‖ ^ 2 := by
@@ -240,6 +241,7 @@ theorem continuous_reducedFst_closedState (ρ : DensityOperator (S ⊗[ℂ] B)) 
   exact continuous_finsetSum _ fun k _ =>
     continuous_const.clm_comp (h.clm_comp continuous_const)
 
+omit [CompleteSpace B] in
 /-- **Subsystems come to equilibrium**: if no gap occurs more than `D` times, the time average of
 the trace distance between `ρ_S t` and `ω_S` has an upper limit of at most
 `½ √(D d_S² / d_eff)`. -/
@@ -248,6 +250,7 @@ theorem limsup_traceDistance_reducedState_le (hħ : ħ ≠ 0) {D : ℕ} (hD : Ga
     limsup (timeAverage fun t => traceDistance (closedState ħ Ham ρ t).reducedFst
         (equilibriumState Ham ρ).reducedFst) atTop
       ≤ Real.sqrt (D * (Module.finrank ℂ S : ℝ) ^ 2 / effectiveDim Ham ρ) / 2 := by
+  have : CompleteSpace B := FiniteDimensional.completeSpace ℂ B
   set d : ℝ := (Module.finrank ℂ S : ℝ) with hd
   have hd0 : 0 ≤ d := Nat.cast_nonneg _
   set ω := equilibriumState Ham ρ with hω
@@ -317,6 +320,7 @@ theorem limsup_traceDistance_reducedState_le (hħ : ħ ≠ 0) {D : ℕ} (hD : Ga
   rw [effectiveDim, div_inv_eq_mul]
   ring
 
+omit [CompleteSpace B] in
 /-- **The theorem of Linden, Popescu, Short and Winter**: for nondegenerate gaps
 `limsup ⟨D(ρ_S t, ω_S)⟩_T ≤ ½ √(d_S² / d_eff)`. -/
 theorem linden_popescu_short_winter (hħ : ħ ≠ 0) (hgap : HasNondegenerateGaps Ham)
