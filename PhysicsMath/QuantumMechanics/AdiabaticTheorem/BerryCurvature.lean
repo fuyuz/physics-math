@@ -1,11 +1,11 @@
 module
 
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 public import PhysicsMath.Mathematics.RankOneSmooth
 public import PhysicsMath.CondensedMatter.ChernInsulators.HallConductance
-public import PhysicsMath.Mathematics.LineDerivative
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.BerryPhase
 public import PhysicsMath.QuantumMechanics.MixedStates.Basic
 
@@ -212,17 +212,18 @@ theorem flatCurvature_eq_trace [FiniteDimensional ℂ H] {n : ℝ × ℝ → H} 
   have hP : ∀ e : ℝ × ℝ, fderiv ℝ (fun p => rankOne ℂ (n p) (n p)) q e
       = rankOne ℂ (fderiv ℝ n q e) (n q) + rankOne ℂ (n q) (fderiv ℝ n q e) := by
     intro e
-    have hl := hasDerivAt_line hd e
+    have hl : HasDerivAt _ _ _ := hd.hasFDerivAt.hasLineDerivAt e
     have hr : DifferentiableAt ℝ (fun p => rankOne ℂ (n p) (n p)) q := by
       have h : ContDiff ℝ 1 fun p : H × H => rankOne ℂ p.1 p.2 :=
         contDiff_rankOne contDiff_fst contDiff_snd
       exact (h.differentiable one_ne_zero (n q, n q)).comp q (hd.prodMk hd)
-    refine (hasDerivAt_line hr e).unique ((hasDerivAt_rankOne hl hl).congr_deriv ?_)
+    refine HasDerivAt.unique (hr.hasFDerivAt.hasLineDerivAt e)
+      ((hasDerivAt_rankOne hl hl).congr_deriv ?_)
     simp only [zero_smul, add_zero]
     exact add_comm _ _
   have hre : ∀ e : ℝ × ℝ, ⟪fderiv ℝ n q e, n q⟫_ℂ = -⟪n q, fderiv ℝ n q e⟫_ℂ := by
     intro e
-    have hl := hasDerivAt_line hd e
+    have hl : HasDerivAt _ _ _ := hd.hasFDerivAt.hasLineDerivAt e
     have h2 := hl.inner ℂ hl
     have h3 : HasDerivAt (fun t : ℝ => ⟪n (q + t • e), n (q + t • e)⟫_ℂ) 0 0 := by
       refine (hasDerivAt_const (0 : ℝ) (1 : ℂ)).congr_of_eventuallyEq ?_

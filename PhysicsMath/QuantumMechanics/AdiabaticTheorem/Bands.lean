@@ -1,10 +1,10 @@
 module
 
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Analysis.Calculus.MeanValue
 public import PhysicsMath.Mathematics.BlockCommutator
 public import PhysicsMath.Mathematics.ConjugationFlow
-public import PhysicsMath.Mathematics.LineDerivative
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Basic
 
 /-!
@@ -98,7 +98,7 @@ theorem comp (h : IsSeparatedBands K P) {f : ℝ × ℝ → ℝ × ℝ} (hf : Co
 /-- `∂P = ∂P P + P ∂P`. -/
 theorem deriv_P_eq (h : IsSeparatedBands K P) (e q : ℝ × ℝ) :
     fderiv ℝ P q e = fderiv ℝ P q e * P q + P q * fderiv ℝ P q e := by
-  have h1 := hasDerivAt_line (h.differentiable_P q) e
+  have h1 : HasDerivAt _ _ _ := (h.differentiable_P q).hasFDerivAt.hasLineDerivAt e
   have h2 : HasDerivAt (fun t : ℝ => P (q + t • e) * P (q + t • e))
       (fderiv ℝ P q e * P q + P q * fderiv ℝ P q e) 0 := by
     refine (h1.mul h1).congr_deriv ?_
@@ -113,8 +113,8 @@ theorem deriv_comm (h : IsSeparatedBands K P) (e q : ℝ × ℝ) :
     fderiv ℝ (fun q => (K q : H →L[ℂ] H)) q e * P q + (K q : H →L[ℂ] H) * fderiv ℝ P q e
       = fderiv ℝ P q e * (K q : H →L[ℂ] H)
         + P q * fderiv ℝ (fun q => (K q : H →L[ℂ] H)) q e := by
-  have h1 := hasDerivAt_line (h.differentiable_P q) e
-  have h2 := hasDerivAt_line (h.differentiable_K q) e
+  have h1 : HasDerivAt _ _ _ := (h.differentiable_P q).hasFDerivAt.hasLineDerivAt e
+  have h2 : HasDerivAt _ _ _ := (h.differentiable_K q).hasFDerivAt.hasLineDerivAt e
   have h3 := h2.mul h1
   have h4 := h1.mul h2
   have h5 : ((fun t : ℝ => (K (q + t • e) : H →L[ℂ] H)) * fun t => P (q + t • e))

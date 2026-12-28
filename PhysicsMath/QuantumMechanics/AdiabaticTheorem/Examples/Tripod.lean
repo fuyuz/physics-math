@@ -288,13 +288,6 @@ theorem holonomy₁ :
   have e := h.eq_holonomyMatrix (G := G) (by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [hG])
-    (fun s => by
-      have h1 := exp_mul_conj (-(π * s))
-      rw [mul_comm] at h1
-      ext i j
-      fin_cases i <;> fin_cases j <;>
-        simp [hG, Matrix.mul_apply, Fin.sum_univ_two, -ofReal_neg, -ofReal_mul]
-      exact h1)
     (fun s i j => by
       have h1 := exp_mul_conj (2 * π * s)
       have hd : HasDerivAt (fun s : ℝ => exp ((-(π * s) : ℝ) * I))
@@ -348,16 +341,6 @@ theorem holonomy₂ :
   have e := h.eq_holonomyMatrix (G := G) (by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [hG])
-    (fun s => by
-      have h1 := cos_sq_add_sin_sq' (b * s)
-      ext i j
-      fin_cases i <;> fin_cases j <;>
-        simp [hG, Matrix.mul_apply, Fin.sum_univ_two, conj_ofReal, -ofReal_cos, -ofReal_sin,
-          -ofReal_mul]
-      · linear_combination h1
-      · ring
-      · ring
-      · linear_combination h1)
     (fun s i j => by
       have h1 := cos_sq_add_sin_sq' (2 * π * s)
       have hbs : HasDerivAt (fun s : ℝ => b * s) b s := by

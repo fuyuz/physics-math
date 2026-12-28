@@ -166,40 +166,45 @@ theorem hasDerivAt_holonomyMatrix (h : IsOrthonormalFrame P v) (s : ℝ) (i j : 
   rw [hc', connectionMatrix, of_apply]
   ring
 
-/-- A unitary solution of `G' = -A G` with `G 0 = 1` is the Wilczek–Zee matrix. -/
+omit [CompleteSpace H] in
+/-- Two solutions of `G' = -A G` that start at `1` satisfy `G† G' = 1`, because `A` is
+skew-adjoint. -/
+private theorem conjTranspose_mul_eq_one (h : IsOrthonormalFrame P v) {G G' : ℝ → Matrix ι ι ℂ}
+    (h0 : G 0 = 1) (h0' : G' 0 = 1)
+    (hG : ∀ s i j, HasDerivAt (fun u => G u i j) ((-(connectionMatrix v s * G s)) i j) s)
+    (hG' : ∀ s i j, HasDerivAt (fun u => G' u i j) ((-(connectionMatrix v s * G' s)) i j) s)
+    (s : ℝ) : (G s)ᴴ * G' s = 1 := by
+  ext i j
+  have hd : ∀ u, HasDerivAt (fun u => ((G u)ᴴ * G' u) i j) 0 u := by
+    intro u
+    have h1 : HasDerivAt (fun u => ∑ l, (starRingEnd ℂ) (G u l i) * G' u l j)
+        (∑ l, ((starRingEnd ℂ) ((-(connectionMatrix v u * G u)) l i) * G' u l j
+          + (starRingEnd ℂ) (G u l i) * (-(connectionMatrix v u * G' u)) l j)) u :=
+      HasDerivAt.fun_sum fun l _ => ((hG u l i).star).mul (hG' u l j)
+    have e : (fun u => ((G u)ᴴ * G' u) i j)
+        = fun u => ∑ l, (starRingEnd ℂ) (G u l i) * G' u l j := by
+      funext u
+      simp [Matrix.mul_apply]
+    rw [e]
+    refine h1.congr_deriv ?_
+    have key : (-(connectionMatrix v u * G u))ᴴ * G' u
+        + (G u)ᴴ * -(connectionMatrix v u * G' u) = 0 := by
+      rw [conjTranspose_neg, conjTranspose_mul, h.conjTranspose_connectionMatrix, Matrix.mul_neg,
+        neg_neg, Matrix.mul_neg, Matrix.mul_assoc, add_neg_cancel]
+    have h2 := congrFun (congrFun key i) j
+    rw [Matrix.add_apply, Matrix.mul_apply, Matrix.mul_apply, ← Finset.sum_add_distrib] at h2
+    exact h2
+  have := is_const_of_deriv_eq_zero (fun u => (hd u).differentiableAt) (fun u => (hd u).deriv) s 0
+  simpa [h0, h0'] using this
+
+/-- **The equation determines the matrix**: a solution of `G' = -A G` with `G 0 = 1` is the
+Wilczek–Zee matrix. -/
 theorem eq_holonomyMatrix (h : IsOrthonormalFrame P v) {G : ℝ → Matrix ι ι ℂ} (h0 : G 0 = 1)
-    (hu : ∀ s, G s * (G s)ᴴ = 1)
     (hG : ∀ s i j, HasDerivAt (fun u => G u i j) ((-(connectionMatrix v s * G s)) i j) s)
     (s : ℝ) : holonomyMatrix P v s = G s := by
-  have hF : ∀ i j, ((G s)ᴴ * holonomyMatrix P v s) i j = (1 : Matrix ι ι ℂ) i j := by
-    intro i j
-    have hd : ∀ u, HasDerivAt (fun u => ((G u)ᴴ * holonomyMatrix P v u) i j) 0 u := by
-      intro u
-      have h1 : HasDerivAt (fun u => ∑ l, (starRingEnd ℂ) (G u l i) * holonomyMatrix P v u l j)
-          (∑ l, ((starRingEnd ℂ) ((-(connectionMatrix v u * G u)) l i) * holonomyMatrix P v u l j
-            + (starRingEnd ℂ) (G u l i)
-              * (-(connectionMatrix v u * holonomyMatrix P v u)) l j)) u :=
-        HasDerivAt.fun_sum fun l _ => ((hG u l i).star).mul (h.hasDerivAt_holonomyMatrix u l j)
-      have e : (fun u => ((G u)ᴴ * holonomyMatrix P v u) i j)
-          = fun u => ∑ l, (starRingEnd ℂ) (G u l i) * holonomyMatrix P v u l j := by
-        funext u
-        simp [Matrix.mul_apply]
-      rw [e]
-      refine h1.congr_deriv ?_
-      have key : (-(connectionMatrix v u * G u))ᴴ * holonomyMatrix P v u
-          + (G u)ᴴ * -(connectionMatrix v u * holonomyMatrix P v u) = 0 := by
-        rw [conjTranspose_neg, conjTranspose_mul, h.conjTranspose_connectionMatrix, Matrix.mul_neg,
-          neg_neg, Matrix.mul_neg, Matrix.mul_assoc, add_neg_cancel]
-      have h2 := congrFun (congrFun key i) j
-      rw [Matrix.add_apply, Matrix.mul_apply, Matrix.mul_apply, ← Finset.sum_add_distrib] at h2
-      exact h2
-    have := is_const_of_deriv_eq_zero (fun u => (hd u).differentiableAt) (fun u => (hd u).deriv)
-      s 0
-    simpa [h0, h.holonomyMatrix_zero] using this
-  have h1 : (G s)ᴴ * holonomyMatrix P v s = 1 := by
-    ext i j
-    exact hF i j
-  calc holonomyMatrix P v s = G s * (G s)ᴴ * holonomyMatrix P v s := by rw [hu, Matrix.one_mul]
+  have h1 := h.conjTranspose_mul_eq_one h0 h.holonomyMatrix_zero hG h.hasDerivAt_holonomyMatrix s
+  have h2 := mul_eq_one_comm.1 (h.conjTranspose_mul_eq_one h0 h0 hG hG s)
+  calc holonomyMatrix P v s = G s * (G s)ᴴ * holonomyMatrix P v s := by rw [h2, Matrix.one_mul]
     _ = G s := by rw [Matrix.mul_assoc, h1, Matrix.mul_one]
 
 omit [CompleteSpace H] in
@@ -293,10 +298,6 @@ theorem holonomyMatrix_eq_exp_berryPhase {P : ℝ → H →L[ℂ] H} {n : ℝ �
     ext i j
     rw [Subsingleton.elim i j]
     simp [hG, berryPhase])
-    (fun u => by
-      ext i j
-      rw [Subsingleton.elim i j]
-      simp [hG, Matrix.mul_apply, ← Complex.exp_conj, ← Complex.exp_add])
     (fun u i j => by
       have h1 := ((hasDerivAt_berryPhase hn u).ofReal_comp.const_mul Complex.I).cexp
       refine h1.congr_deriv ?_

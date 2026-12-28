@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import PhysicsMath.CondensedMatter.ChargePumps.Current
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Bands
@@ -126,9 +127,10 @@ theorem tr_mul_deriv_interband (q : ℝ × ℝ) :
     have dX := (contDiff_interband h).differentiable one_ne_zero q
     have dP := h.differentiable_P q
     have d1 := (h.contDiff_deriv_P (1, 0)).differentiable one_ne_zero q
-    have l0 := hasDerivAt_line dP (0, 1)
-    have l1 := hasDerivAt_line d1 (0, 1)
-    refine (hasDerivAt_line dX (0, 1)).unique (((l0.mul l1).sub (l1.mul l0)).congr_deriv ?_)
+    have l0 : HasDerivAt _ _ _ := dP.hasFDerivAt.hasLineDerivAt (0, 1)
+    have l1 : HasDerivAt _ _ _ := d1.hasFDerivAt.hasLineDerivAt (0, 1)
+    refine HasDerivAt.unique (dX.hasFDerivAt.hasLineDerivAt (0, 1))
+      (((l0.mul l1).sub (l1.mul l0)).congr_deriv ?_)
     simp only [zero_smul, add_zero, ← hP1, ← hP2, ← hP12]
   have h1 : tr (P q * (P12 * P q)) = tr (P q * P12) := by
     rw [← mul_assoc, tr_mul_comm, ← mul_assoc, hPP]
