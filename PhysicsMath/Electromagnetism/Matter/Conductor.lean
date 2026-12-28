@@ -245,20 +245,16 @@ section
 
 variable {ε μ σ ω : ℝ}
 
-theorem abs_le_sqrt_add_sq (a σ : ℝ) : |a| ≤ √(a ^ 2 + σ ^ 2) := by
-  rw [← Real.sqrt_sq_eq_abs]
-  exact Real.sqrt_le_sqrt (le_add_of_nonneg_right (sq_nonneg σ))
-
 theorem waveNumberRe_sq (hμ : 0 ≤ μ) (hω : 0 ≤ ω) :
     waveNumberRe ε μ σ ω ^ 2 = μ * ω / 2 * (√((ε * ω) ^ 2 + σ ^ 2) + ε * ω) := by
   refine Real.sq_sqrt (mul_nonneg (by positivity) ?_)
-  have h := (neg_le_abs (ε * ω)).trans (abs_le_sqrt_add_sq (ε * ω) σ)
+  have h := (neg_le_abs (ε * ω)).trans (Real.abs_le_sqrt (le_add_of_nonneg_right (sq_nonneg σ)))
   linarith
 
 theorem waveNumberIm_sq (hμ : 0 ≤ μ) (hω : 0 ≤ ω) :
     waveNumberIm ε μ σ ω ^ 2 = μ * ω / 2 * (√((ε * ω) ^ 2 + σ ^ 2) - ε * ω) := by
   refine Real.sq_sqrt (mul_nonneg (by positivity) ?_)
-  have h := (le_abs_self (ε * ω)).trans (abs_le_sqrt_add_sq (ε * ω) σ)
+  have h := (le_abs_self (ε * ω)).trans (Real.abs_le_sqrt (le_add_of_nonneg_right (sq_nonneg σ)))
   linarith
 
 theorem waveNumberRe_mul_im (hμ : 0 ≤ μ) (hω : 0 ≤ ω) (hσ : 0 ≤ σ) :
