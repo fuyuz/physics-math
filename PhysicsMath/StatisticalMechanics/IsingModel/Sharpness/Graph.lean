@@ -6,11 +6,11 @@ public import PhysicsMath.StatisticalMechanics.IsingModel.InfiniteVolume
 /-!
 # The Ising model in a finite region as a finite graph with a ghost
 
-The results of `Mathematics/CurrentInequalities.lean` concern a finite graph without boundary
-conditions. The model in the region `Λ` with the spins outside held at `+1` is such a graph: its
-vertices are the sites of `Λ` and one *ghost*, which stands for all sites outside, its edges are
-the bonds that touch `Λ`, and an edge from every site of `Λ` to the ghost carries a magnetic field
-`h`. The global spin flip fixes the ghost spin to `+1`.
+The inequalities of `Mathematics/CurrentInequalities.lean` and of the files it imports concern a
+finite graph without boundary conditions. The model in the region `Λ` with the spins outside held at
+`+1` is such a graph: its vertices are the sites of `Λ` and one *ghost*, which stands for all sites
+outside, its edges are the bonds that touch `Λ`, and an edge from every site of `Λ` to the ghost
+carries a magnetic field `h`. The global spin flip fixes the ghost spin to `+1`.
 
 With free boundary conditions the bonds that leave `Λ` have no coupling. The correlation
 `⟨σ_x σ_y⟩` in this state is `twoPoint Λ β x y`.

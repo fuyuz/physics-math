@@ -10,7 +10,7 @@ public import PhysicsMath.Mathematics.RadialLaplacian
 The polynomial `M` of degree `N` with `M(0) = 1` that solves Laguerre's equation
 `x M'' + (α + 1 - x) M' + N M = 0`. It is the associated Laguerre polynomial `L_N^{(α)}` divided by
 its value at `0`. Also: a polynomial times `e^{-β r}` is a decaying profile in the sense of
-`RadialLaplacian.lean`. Pure mathematics; no physical assumption is used.
+`RadialFunctions.lean`. Pure mathematics; no physical assumption is used.
 
 ## Main definitions
 - `laguerre N α`: the polynomial, given by the recursion of its coefficients
