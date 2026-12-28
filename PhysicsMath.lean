@@ -297,6 +297,7 @@ public import PhysicsMath.Mathematics.CoordinateLine
 public import PhysicsMath.Mathematics.CoulombSingularity
 public import PhysicsMath.Mathematics.CurrentInequalities
 public import PhysicsMath.Mathematics.CurrentMaps
+public import PhysicsMath.Mathematics.CurveDerivatives
 public import PhysicsMath.Mathematics.DampedIntegralEquation
 public import PhysicsMath.Mathematics.DampedIntegralLimit
 public import PhysicsMath.Mathematics.DetDerivative
@@ -428,6 +429,7 @@ public import PhysicsMath.Mathematics.Slices
 public import PhysicsMath.Mathematics.SmulVanishing
 public import PhysicsMath.Mathematics.SolidHarmonics
 public import PhysicsMath.Mathematics.Sommerfeld
+public import PhysicsMath.Mathematics.SpacetimeOperators
 public import PhysicsMath.Mathematics.SpectralGroup
 public import PhysicsMath.Mathematics.SpectralProjection
 public import PhysicsMath.Mathematics.SpectralTheorem
@@ -452,6 +454,7 @@ public import PhysicsMath.Mathematics.TransportDistance
 public import PhysicsMath.Mathematics.TwoLevelHeat
 public import PhysicsMath.Mathematics.UniformAverage
 public import PhysicsMath.Mathematics.UnitTransfer
+public import PhysicsMath.Mathematics.VariationalLemma
 public import PhysicsMath.Mathematics.VectorBrownian
 public import PhysicsMath.Mathematics.WeakFokkerPlanck
 public import PhysicsMath.Mathematics.WeaklyHarmonic
