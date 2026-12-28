@@ -216,17 +216,16 @@ theorem posSemidef_heisenberg_ferromagnet {J : Λ → Λ → ℝ} (hJ : ∀ x y,
     exact PosSemidef.zero
   · exact (posSemidef_spinDot n x y).smul (Complex.zero_le_real.2 (hJ x y h))
 
-/-- `∑_{x,y} maxSpinDot = N s (N s + 1)`. -/
-theorem sum_maxSpinDot :
-    ∑ x : Λ, ∑ y : Λ, maxSpinDot n x y
-      = (Fintype.card Λ * (n / 2)) * (Fintype.card Λ * (n / 2) + 1) := by
+omit [Fintype Λ] in
+/-- `∑_{x,y ∈ X} maxSpinDot = |X| s (|X| s + 1)`. -/
+theorem sum_maxSpinDot (X : Finset Λ) :
+    ∑ x ∈ X, ∑ y ∈ X, maxSpinDot n x y = (X.card * (n / 2)) * (X.card * (n / 2) + 1) := by
   have h : ∀ x y : Λ, maxSpinDot n x y
       = ((n : ℝ) / 2) ^ 2 + if x = y then (n : ℝ) / 2 else 0 := by
     intro x y
     unfold maxSpinDot
     split_ifs <;> ring
-  simp only [h, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, sum_ite_eq, mem_univ,
-    ite_true]
+  simp only [h, sum_add_distrib, sum_const, nsmul_eq_mul, sum_ite_eq, sum_ite_mem, inter_self]
   ring
 
 /-- **Every state of maximal total spin is a ground state of the ferromagnet**: if
@@ -238,7 +237,7 @@ theorem heisenberg_mulVec_of_maxSpin (J : Λ → Λ → ℝ) {v : Config (fun _ 
   have hsum : (∑ p : Λ × Λ, ((maxSpinDot n p.1 p.2 : ℂ) • 1 - spinDot n p.1 p.2)) *ᵥ v = 0 := by
     rw [Fintype.sum_prod_type]
     simp only [sum_sub_distrib]
-    rw [← totalSpinSq_eq_sum, sub_mulVec, hv, ← sum_maxSpinDot]
+    rw [← totalSpinSq_eq_sum, sub_mulVec, hv, ← card_univ, ← sum_maxSpinDot]
     simp only [Complex.ofReal_sum, sum_smul, sum_mulVec, smul_mulVec, one_mulVec, sub_self]
   have hzero : ∀ x y : Λ, ((maxSpinDot n x y : ℂ) • 1 - spinDot n x y) *ᵥ v = 0 := fun x y =>
     mulVec_eq_zero_of_sum_posSemidef (fun p _ => posSemidef_spinDot n p.1 p.2) hsum
@@ -277,10 +276,11 @@ theorem spinDot_mulVec_allUp (x y : Λ) :
   push_cast
   ring_nf
 
-/-- The state with all spins up has the maximal total spin `N s`. -/
-theorem totalSpinSq_mulVec_allUp :
-    totalSpinSq n univ *ᵥ (allUp n : Config (fun _ : Λ => Fin (n + 1)) → ℂ)
-      = (((Fintype.card Λ * (n / 2)) * (Fintype.card Λ * (n / 2) + 1) : ℝ) : ℂ) • allUp n := by
+/-- In the state with all spins up the spins of any set `X` of sites have their largest total
+spin `|X| s`. -/
+theorem totalSpinSq_mulVec_allUp (X : Finset Λ) :
+    totalSpinSq n X *ᵥ (allUp n : Config (fun _ : Λ => Fin (n + 1)) → ℂ)
+      = (((X.card * (n / 2)) * (X.card * (n / 2) + 1) : ℝ) : ℂ) • allUp n := by
   rw [totalSpinSq_eq_sum, ← sum_maxSpinDot]
   simp only [sum_mulVec, spinDot_mulVec_allUp, Complex.ofReal_sum, sum_smul]
 
@@ -289,6 +289,6 @@ theorem totalSpinSq_mulVec_allUp :
 theorem heisenberg_mulVec_allUp (J : Λ → Λ → ℝ) :
     heisenberg n (-J) *ᵥ (allUp n : Config (fun _ : Λ => Fin (n + 1)) → ℂ)
       = (ferromagnetEnergy n J : ℂ) • allUp n :=
-  heisenberg_mulVec_of_maxSpin n J (totalSpinSq_mulVec_allUp n)
+  heisenberg_mulVec_of_maxSpin n J (card_univ (α := Λ) ▸ totalSpinSq_mulVec_allUp n univ)
 
 end PhysicsMath.CondensedMatter.QuantumSpins

@@ -84,22 +84,6 @@ theorem totalRaise_mul_lower (X : Finset Λ) :
   rw [e, h, smul_smul, Complex.I_mul_I, neg_one_smul, totalSpinSq, Fin.sum_univ_three]
   abel
 
-/-- The square of the total spin of the state with all spins up, for any set of sites. -/
-theorem totalSpinSq_mulVec_allUp_of (X : Finset Λ) :
-    totalSpinSq n X *ᵥ allUp n
-      = (((X.card * (n / 2)) * (X.card * (n / 2) + 1) : ℝ) : ℂ) • allUp n := by
-  have h : ∑ x ∈ X, ∑ y ∈ X, maxSpinDot n x y
-      = (X.card * (n / 2)) * (X.card * (n / 2) + 1) := by
-    have h' : ∀ x y : Λ, maxSpinDot n x y
-        = ((n : ℝ) / 2) ^ 2 + if x = y then (n : ℝ) / 2 else 0 := by
-      intro x y
-      unfold maxSpinDot
-      split_ifs <;> ring
-    simp only [h', sum_add_distrib, sum_const, nsmul_eq_mul, sum_ite_eq, sum_ite_mem, inter_self]
-    ring
-  rw [totalSpinSq_eq_sum, ← h]
-  simp only [sum_mulVec, spinDot_mulVec_allUp, Complex.ofReal_sum, sum_smul]
-
 private theorem totalSpin_two_mulVec_allUp (X : Finset Λ) :
     totalSpin n X 2 *ᵥ allUp n = ((X.card * (n / 2) : ℝ) : ℂ) • allUp n := by
   have h : ∀ x : Λ, spin n x 2 *ᵥ allUp n = ((n / 2 : ℝ) : ℂ) • allUp n := fun x => by
@@ -124,7 +108,7 @@ private theorem ladder_allUp (X : Finset Λ) {k : ℕ} (hk : k ≤ X.card * n) :
   have hV := T.isMultipletSpace_eigenspace c
   have hwV : w ∈ Module.End.eigenspace (T.sq : _ →ₗ[ℂ] _) c := by
     rw [Module.End.mem_eigenspace_iff, ContinuousLinearMap.coe_coe, sq_totalTriple, hw,
-      toEuclideanCLM_toLp, totalSpinSq_mulVec_allUp_of, WithLp.toLp_smul]
+      toEuclideanCLM_toLp, totalSpinSq_mulVec_allUp, WithLp.toLp_smul]
   have hw0 : w ≠ 0 := fun h => ket_ne_zero _ ((WithLp.toLp_eq_zero 2).1 h)
   have h3 : T.J 2 w = ((1 * (X.card * (n / 2)) : ℝ) : ℂ) • w := by
     change toEuclideanCLM (𝕜 := ℂ) (totalSpin n X 2) w = _
