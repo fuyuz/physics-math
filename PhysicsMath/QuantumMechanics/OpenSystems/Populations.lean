@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.MatrixElements
 public import PhysicsMath.Mathematics.ScalarLinearODE
 public import PhysicsMath.QuantumMechanics.Entropy.Gibbs
 public import PhysicsMath.QuantumMechanics.OpenSystems.LindbladForm
@@ -83,22 +84,6 @@ private theorem sum_rankOne_basis (w : ι → ℂ) (a : ι) :
     (∑ i, w i • rankOne ℂ (b i) (b i) : Op H) (b a) = w a • b a := by
   simp only [_root_.sum_apply, _root_.smul_apply, rankOne_apply, b.inner_eq_ite]
   simp
-
-omit [FiniteDimensional ℂ H] [CompleteSpace H] [DecidableEq ι] in
-/-- An operator is the sum of its matrix elements. -/
-theorem eq_sum_inner_smul_rankOne (X : Op H) :
-    X = ∑ d, ∑ a, ⟪b a, X (b d)⟫_ℂ • rankOne ℂ (b a) (b d) := by
-  conv_lhs => rw [← sum_rankOne_apply b X]
-  refine Finset.sum_congr rfl fun d _ => ContinuousLinearMap.ext fun x => ?_
-  conv_lhs => rw [rankOne_apply, ← b.sum_repr' (X (b d)), Finset.smul_sum]
-  simp only [_root_.sum_apply, _root_.smul_apply, rankOne_apply]
-  exact Finset.sum_congr rfl fun a _ => smul_comm _ _ _
-
-omit [FiniteDimensional ℂ H] [CompleteSpace H] [DecidableEq ι] in
-/-- Operators with the same matrix elements are equal. -/
-theorem op_ext_basis {S T : Op H} (h : ∀ a d, ⟪b a, S (b d)⟫_ℂ = ⟪b a, T (b d)⟫_ℂ) : S = T :=
-  op_eq_of_apply b fun d => b.repr.injective (PiLp.ext fun a => by
-    rw [b.repr_apply_apply, b.repr_apply_apply, h])
 
 omit [FiniteDimensional ℂ H] in
 /-- **The matrix elements of the generator.** -/

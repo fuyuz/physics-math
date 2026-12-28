@@ -116,7 +116,7 @@ theorem spontaneousEmission (h : IsGenerator f (levelGenerator b E c))
 excited population relaxes to its value `e^{-βω} / (1 + e^{-βω})` in the Gibbs state. -/
 theorem thermal_population (h : IsGenerator f (levelGenerator b E c)) {β ω : ℝ}
     (hr : levelRates c 0 1 = Real.exp (-(β * ω)) * levelRates c 1 0)
-    (hdown : levelRates c 1 0 ≠ 0) (ρ : DensityOperator H) (t : ℝ≥0) :
+    (ρ : DensityOperator H) (t : ℝ≥0) :
     let q := Real.exp (-(β * ω)) / (1 + Real.exp (-(β * ω)))
     population b (f t ρ) 1
       = q + (population b ρ 1 - q)
@@ -127,6 +127,11 @@ theorem thermal_population (h : IsGenerator f (levelGenerator b E c)) {β ω : �
       = (1 + Real.exp (-(β * ω))) * levelRates c 1 0 := by
     rw [hr]
     ring
+  by_cases hdown : levelRates c 1 0 = 0
+  · -- without any jumps both sides are constant
+    simp only [hr, hdown, mul_zero, add_zero, zero_div, sub_zero, zero_mul, neg_zero,
+      Real.exp_zero, mul_one, zero_add] at h1 ⊢
+    rw [h1, add_sub_cancel]
   have h3 : levelRates c 0 1 / (levelRates c 0 1 + levelRates c 1 0) = q := by
     rw [h2, hr, mul_div_mul_right _ _ hdown]
   rw [h3, h2] at h1

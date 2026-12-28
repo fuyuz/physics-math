@@ -216,7 +216,8 @@ theorem expMap_hamiltonianGenerator (K : Observable H) (t : ℝ) (X : Op H) :
       have h := hasDerivAt_exp_smul_const' (𝕂 := ℝ) (toCLM L) (t - s)
       have h' := h.scomp s ((hasDerivAt_id s).const_sub t)
       simpa only [Function.comp_def, id_eq, neg_smul, one_smul, ofReal_smul_clm] using h'
-    have h2 := ((ContinuousLinearMap.restrictScalarsL ℂ (Op H) (Op H) ℝ ℝ).hasFDerivAt.comp_hasDerivAt
+    have h2 := ((ContinuousLinearMap.restrictScalarsL ℂ (Op H) (Op H) ℝ ℝ).hasFDerivAt
+      |>.comp_hasDerivAt
       s h1).clm_apply (hYd s)
     refine h2.congr_deriv ?_
     have hc : Commute (toCLM L) (exp (((t - s : ℝ) : ℂ) • toCLM L)) := by

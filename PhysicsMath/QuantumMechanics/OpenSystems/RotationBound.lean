@@ -117,7 +117,7 @@ private theorem generator_comm_quarterTurn {L : SuperOp H H} (hL : IsGenerator f
     (hrot : ∀ t (ρ ρ' : DensityOperator H),
       ρ'.op = quarterTurn b * ρ.op * star (quarterTurn b) →
         (f t ρ').op = quarterTurn b * (f t ρ).op * star (quarterTurn b))
-    [Nontrivial H] (X : Op H) :
+    (X : Op H) :
     L (quarterTurn b * X * star (quarterTurn b))
       = quarterTurn b * L X * star (quarterTurn b) := by
   set C : SuperOp H H := sandwich (quarterTurn b) (quarterTurn b) with hC
@@ -213,6 +213,81 @@ private theorem rate_le_of_isChannel {L : SuperOp H H}
   simp only [Complex.neg_re, Complex.ofReal_re] at h
   linarith
 
+omit [FiniteDimensional ℂ H] [CompleteSpace H] in
+private theorem inner_apply_eq_sum (L : SuperOp H H) (X : Op H) (k l : Fin 2) :
+    ⟪b k, L X (b l)⟫_ℂ
+      = ∑ j, ∑ i, ⟪b i, X (b j)⟫_ℂ * ⟪b k, L (rankOne ℂ (b i) (b j)) (b l)⟫_ℂ := by
+  conv_lhs => rw [eq_sum_inner_smul_rankOne b X]
+  simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply, inner_sum,
+    inner_smul_right]
+
+/-- The excited population, from the matrix elements of the generator. -/
+private theorem population_of_generator {L : SuperOp H H} (hL : IsGenerator f L) {down up : ℝ}
+    (h00 : ⟪b 1, L (rankOne ℂ (b 0) (b 0)) (b 1)⟫_ℂ = up)
+    (h11 : ⟪b 1, L (rankOne ℂ (b 1) (b 1)) (b 1)⟫_ℂ = -down)
+    (h01 : ⟪b 1, L (rankOne ℂ (b 0) (b 1)) (b 1)⟫_ℂ = 0)
+    (h10 : ⟪b 1, L (rankOne ℂ (b 1) (b 0)) (b 1)⟫_ℂ = 0) (ρ : DensityOperator H) (t : ℝ≥0)
+    (hq : up = (down + up) * (up / (down + up)) := by
+      by_cases h : down + up = 0
+      · rw [h, zero_mul]
+        linarith
+      · rw [mul_div_cancel₀ _ h]) :
+    population b (f t ρ) 1 = up / (down + up)
+      + (population b ρ 1 - up / (down + up)) * Real.exp (-((down + up) * t)) := by
+  set p : ℝ → ℝ := fun s => population b (f s.toNNReal ρ) 1 with hp
+  have hode : ∀ s ∈ Ici (0 : ℝ),
+      HasDerivWithinAt p (up - (down + up) * p s) (Ici 0) s := fun s hs => by
+    let φ : Op H →L[ℂ] ℂ := (innerSL ℂ (b 1)).comp (ContinuousLinearMap.apply ℂ H (b 1))
+    have h := (Complex.reCLM.comp (φ.restrictScalars ℝ)).hasFDerivAt.comp_hasDerivWithinAt s
+      (hL.hasDerivWithinAt ρ hs)
+    refine h.congr_deriv ?_
+    set X := (f s.toNNReal ρ).op with hX
+    have hre : ∀ i, ⟪b i, X (b i)⟫_ℂ = population b (f s.toNNReal ρ) i := fun i =>
+      Complex.eq_re_of_ofReal_le (r := 0) (by
+        simpa using (f s.toNNReal ρ).isPositive.inner_nonneg_right (b i))
+    change (⟪b 1, L X (b 1)⟫_ℂ).re = _
+    rw [inner_apply_eq_sum b]
+    simp only [Fin.sum_univ_two, h00, h01, h10, h11, mul_zero, zero_add, add_zero, hre]
+    have h0 : population b (f s.toNNReal ρ) 0 = 1 - p s := by
+      have := population_zero_add_one b (f s.toNNReal ρ)
+      simp only [hp]
+      linarith
+    rw [h0]
+    simp only [hp, mul_neg, Complex.add_re, Complex.neg_re, ← Complex.ofReal_mul,
+      Complex.ofReal_re]
+    ring
+  have h0 : p 0 = population b ρ 1 := by
+    have : f 0 ρ = ρ := DensityOperator.ext (by rw [hL, NNReal.coe_zero, expMap_zero])
+    simp only [hp, Real.toNNReal_zero, this]
+  have h1 := eq_of_hasDerivWithinAt_affine hq hode t.coe_nonneg
+  rw [h0] at h1
+  simpa only [hp, Real.toNNReal_coe] using h1
+
+/-- The coherence, from the matrix elements of the generator. -/
+private theorem coherence_of_generator {L : SuperOp H H} (hL : IsGenerator f L) {z : ℂ}
+    (h10 : ⟪b 1, L (rankOne ℂ (b 1) (b 0)) (b 0)⟫_ℂ = z)
+    (h00 : ⟪b 1, L (rankOne ℂ (b 0) (b 0)) (b 0)⟫_ℂ = 0)
+    (h11 : ⟪b 1, L (rankOne ℂ (b 1) (b 1)) (b 0)⟫_ℂ = 0)
+    (h01 : ⟪b 1, L (rankOne ℂ (b 0) (b 1)) (b 0)⟫_ℂ = 0) (ρ : DensityOperator H) (t : ℝ≥0) :
+    ⟪b 1, (f t ρ).op (b 0)⟫_ℂ = Complex.exp (t * z) * ⟪b 1, ρ.op (b 0)⟫_ℂ := by
+  set φ : Op H →L[ℂ] ℂ := (innerSL ℂ (b 1)).comp (ContinuousLinearMap.apply ℂ H (b 0)) with hφ
+  set u : ℝ → ℂ := fun s => φ (expMap L s ρ.op) with hu
+  have hud : ∀ s, HasDerivAt u (z * u s) s := fun s => by
+    have h := (φ.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt s (hasDerivAt_expMap L ρ.op s)
+    refine h.congr_deriv ?_
+    set X := expMap L s ρ.op with hX
+    change ⟪b 1, L X (b 0)⟫_ℂ = z * ⟪b 1, X (b 0)⟫_ℂ
+    rw [inner_apply_eq_sum b]
+    simp only [Fin.sum_univ_two, h00, h11, h01, h10]
+    ring
+  have h1 : ⟪b 1, (f t ρ).op (b 0)⟫_ℂ = u t := by
+    rw [hL]
+    rfl
+  have h0 : u 0 = ⟪b 1, ρ.op (b 0)⟫_ℂ := by
+    simp only [hu, expMap_zero]
+    rfl
+  rw [h1, eq_cexp_mul_of_hasDerivAt hud, h0]
+
 /-- **`T₂ ≤ 2 T₁`**: for an evolution without memory of a two-level system that commutes with the
 quarter turn, the excited population relaxes to `b'/(a + b')` at the rate `a + b'`, the coherence
 decays at the rate `γ` and rotates with the frequency `ω`, and `γ ≥ (a + b')/2`. -/
@@ -243,11 +318,6 @@ theorem IsMemorylessEvolution.coherence_decay_bound (hf : IsMemorylessEvolution 
     have := congrArg Complex.im h
     norm_num at this
   set E := fun i j : Fin 2 => rankOne ℂ (b i) (b j) with hE
-  have hexpand : ∀ (X : Op H) (k l : Fin 2), ⟪b k, L X (b l)⟫_ℂ
-      = ∑ j, ∑ i, ⟪b i, X (b j)⟫_ℂ * ⟪b k, L (E i j) (b l)⟫_ℂ := fun X k l => by
-    conv_lhs => rw [eq_sum_inner_smul_rankOne b X]
-    simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply, inner_sum,
-      inner_smul_right, hE]
   have htr : ∀ X : Op H, ⟪b 0, L X (b 0)⟫_ℂ + ⟪b 1, L X (b 1)⟫_ℂ = 0 := fun X => by
     have h1 := (LinearMap.toContinuousLinearMap
       (LinearMap.trace ℂ H ∘ₗ ContinuousLinearMap.coeLM ℂ)).restrictScalars ℝ
@@ -299,66 +369,17 @@ theorem IsMemorylessEvolution.coherence_decay_bound (hf : IsMemorylessEvolution 
       rw [_root_.smul_apply, LinearMap.coe_toContinuousLinearMap', hLz, smul_smul]
     rw [expMap_apply, exp_apply_of_apply_eq_smul h]
   have hbound : (down + up) / 2 ≤ -z.re := rate_le_of_isChannel b hchan h11 h00 hexpz
+  have hsel' : ∀ i j k l : Fin 2, phase i * conj (phase j) ≠ phase k * conj (phase l) →
+      ⟪b k, L (E i j) (b l)⟫_ℂ = 0 := hsel
   refine ⟨down, up, -z.re, z.im, hdn, hun, hbound, fun ρ t => ?_, fun ρ t => ?_⟩
-  · set p : ℝ → ℝ := fun s => population b (f s.toNNReal ρ) 1 with hp
-    have hq : up = (down + up) * (up / (down + up)) := by
-      by_cases h0 : down + up = 0
-      · rw [h0, zero_mul]
-        linarith
-      · rw [mul_div_cancel₀ _ h0]
-    have hode : ∀ s ∈ Ici (0 : ℝ),
-        HasDerivWithinAt p (up - (down + up) * p s) (Ici 0) s := fun s hs => by
-      let φ : Op H →L[ℂ] ℂ := (innerSL ℂ (b 1)).comp (ContinuousLinearMap.apply ℂ H (b 1))
-      have h := (Complex.reCLM.comp (φ.restrictScalars ℝ)).hasFDerivAt.comp_hasDerivWithinAt s
-        (hL.hasDerivWithinAt ρ hs)
-      refine h.congr_deriv ?_
-      set X := (f s.toNNReal ρ).op with hX
-      have h01 : ⟪b 1, L (E 0 1) (b 1)⟫_ℂ = 0 :=
-        hsel 0 1 1 1 (by simpa [phase] using hI'.symm)
-      have h10 : ⟪b 1, L (E 1 0) (b 1)⟫_ℂ = 0 := hsel 1 0 1 1 (by simpa [phase] using hI.symm)
-      have hre : ∀ i, ⟪b i, X (b i)⟫_ℂ = population b (f s.toNNReal ρ) i := fun i =>
-        Complex.eq_re_of_ofReal_le (r := 0) (by
-          simpa using (f s.toNNReal ρ).isPositive.inner_nonneg_right (b i))
-      change (⟪b 1, L X (b 1)⟫_ℂ).re = _
-      rw [hexpand]
-      simp only [Fin.sum_univ_two, h01, h10, h11, hup', mul_zero, zero_add, add_zero, hre]
-      have h0 : population b (f s.toNNReal ρ) 0 = 1 - p s := by
-        have := population_zero_add_one b (f s.toNNReal ρ)
-        simp only [hp]
-        linarith
-      rw [h0]
-      simp only [hp, mul_neg, Complex.add_re, Complex.neg_re, ← Complex.ofReal_mul,
-        Complex.ofReal_re]
-      ring
-    have h0 : p 0 = population b ρ 1 := by
-      have : f 0 ρ = ρ := DensityOperator.ext (by rw [hL, NNReal.coe_zero, expMap_zero])
-      simp only [hp, Real.toNNReal_zero, this]
-    have h1 := eq_of_hasDerivWithinAt_affine hq hode t.coe_nonneg
-    rw [h0] at h1
-    simpa only [hp, Real.toNNReal_coe] using h1
-  · set φ : Op H →L[ℂ] ℂ := (innerSL ℂ (b 1)).comp (ContinuousLinearMap.apply ℂ H (b 0)) with hφ
-    set u : ℝ → ℂ := fun s => φ (expMap L s ρ.op) with hu
-    have hud : ∀ s, HasDerivAt u ((-((-z.re : ℝ) : ℂ) + Complex.I * z.im) * u s) s := fun s => by
-      have h := (φ.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt s
-        (hasDerivAt_expMap L ρ.op s)
-      refine h.congr_deriv ?_
-      have e : -((-z.re : ℝ) : ℂ) + Complex.I * z.im = z := by
-        rw [Complex.ofReal_neg, neg_neg, mul_comm, Complex.re_add_im]
-      set X := expMap L s ρ.op with hX
-      have h00' : ⟪b 1, L (E 0 0) (b 0)⟫_ℂ = 0 := hsel 0 0 1 0 (by simpa [phase] using hI)
-      have h11' : ⟪b 1, L (E 1 1) (b 0)⟫_ℂ = 0 := hsel 1 1 1 0 (by simpa [phase] using hI)
-      have h01' : ⟪b 1, L (E 0 1) (b 0)⟫_ℂ = 0 := hsel 0 1 1 0 (by simpa [phase] using hII.symm)
-      change ⟪b 1, L X (b 0)⟫_ℂ = _ * ⟪b 1, X (b 0)⟫_ℂ
-      rw [e, hexpand]
-      simp only [Fin.sum_univ_two, h00', h11', h01', ← hz]
-      ring
-    have h1 : ⟪b 1, (f t ρ).op (b 0)⟫_ℂ = u t := by
-      rw [hL]
-      rfl
-    have h0 : u 0 = ⟪b 1, ρ.op (b 0)⟫_ℂ := by
-      simp only [hu, expMap_zero]
-      rfl
-    rw [h1, eq_cexp_mul_of_hasDerivAt hud, h0]
+  · exact population_of_generator b hL hup' h11 (hsel' 0 1 1 1 (by simpa [phase] using hI'.symm))
+      (hsel' 1 0 1 1 (by simpa [phase] using hI.symm)) ρ t
+  · have e : -((-z.re : ℝ) : ℂ) + Complex.I * z.im = z := by
+      rw [Complex.ofReal_neg, neg_neg, mul_comm, Complex.re_add_im]
+    rw [e]
+    exact coherence_of_generator b hL rfl (hsel' 0 0 1 0 (by simpa [phase] using hI))
+      (hsel' 1 1 1 0 (by simpa [phase] using hI))
+      (hsel' 0 1 1 0 (by simpa [phase] using hII.symm)) ρ t
 
 /-! ### Positivity alone is not enough -/
 

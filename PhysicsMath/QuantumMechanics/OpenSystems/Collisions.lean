@@ -140,11 +140,110 @@ private theorem sum_adjoint_comp_right {ι : Type*} [Fintype ι] (b : Orthonorma
   simpa only [map_sum, ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.adjoint_adjoint,
     ContinuousLinearMap.comp_assoc] using h
 
-/-! ### The limit -/
+/-! ### The orders in `√τ` -/
+
+omit [CompleteSpace E] in
+private theorem partialTrace_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℂ E)
+    (A : Op (H ⊗[ℂ] E)) :
+    partialTrace E A = ∑ k, (tmulRight (b k)).adjoint ∘L A ∘L tmulRight (b k) := by
+  rw [partialTrace_eq b, krausMap_apply]
+  simp only [ContinuousLinearMap.adjoint_adjoint]
+
+omit [CompleteSpace E] in
+/-- The second order in `√τ` gives the generator. -/
+private theorem partialTrace_second_order {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℂ E)
+    (X : Op H) :
+    let W1 : Op (H ⊗[ℂ] E) := (-Complex.I) • (V : Op (H ⊗[ℂ] E))
+    let W2 := (-Complex.I) • (H₀ : Op (H ⊗[ℂ] E)) + (2 : ℂ)⁻¹ • W1 ^ 2
+    let Z : Op (H ⊗[ℂ] E) := tmulRight e.vec ∘L X ∘L (tmulRight e.vec).adjoint
+    partialTrace E (W2 * Z + Z * star W2 + W1 * Z * star W1)
+      = lindbladian (collisionHamiltonian H₀ e) (collisionJumps V e b) X := by
+  intro W1 W2 Z
+  set t : H →L[ℂ] H ⊗[ℂ] E := tmulRight e.vec with ht
+  have hPapply := partialTrace_eq_sum (H := H) b
+  have hstarV : star W1 = Complex.I • (V : Op (H ⊗[ℂ] E)) := by
+    rw [show W1 = (-Complex.I) • (V : Op (H ⊗[ℂ] E)) from rfl, star_smul, V.2.star_eq, star_neg,
+      Complex.star_def, Complex.conj_I, neg_neg]
+  have hstarY : star ((-Complex.I) • (H₀ : Op (H ⊗[ℂ] E)))
+      = Complex.I • (H₀ : Op (H ⊗[ℂ] E)) := by
+    rw [star_smul, H₀.2.star_eq, star_neg, Complex.star_def, Complex.conj_I, neg_neg]
+  set v : Op (H ⊗[ℂ] E) := (V : Op (H ⊗[ℂ] E)) with hv
+  set N : Op H := t.adjoint ∘L (v * v) ∘L t with hN
+  have hsumN : ∑ k, star (collisionJumps V e b k) * collisionJumps V e b k = N := by
+    have h : ∀ k, star (collisionJumps V e b k) * collisionJumps V e b k
+        = t.adjoint ∘L v ∘L (tmulRight (b k) ∘L (tmulRight (b k)).adjoint) ∘L v ∘L t :=
+      fun k => by
+        rw [ContinuousLinearMap.star_eq_adjoint, collisionJumps,
+          ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.adjoint_comp,
+          ContinuousLinearMap.adjoint_adjoint,
+          ContinuousLinearMap.isSelfAdjoint_iff'.mp V.2]
+        rfl
+    simp only [h, ← ContinuousLinearMap.comp_finsetSum, ← ContinuousLinearMap.finsetSum_comp,
+      sum_tmulRight_comp_adjoint]
+    rfl
+  have hjump : partialTrace E (v * Z * v)
+      = ∑ k, collisionJumps V e b k * X * star (collisionJumps V e b k) := by
+    rw [hPapply]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [ContinuousLinearMap.star_eq_adjoint, collisionJumps, ContinuousLinearMap.adjoint_comp,
+      ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.adjoint_adjoint,
+      ContinuousLinearMap.isSelfAdjoint_iff'.mp V.2]
+    rfl
+  have hleft : ∀ A : Op (H ⊗[ℂ] E), partialTrace E (A * Z) = (t.adjoint ∘L A ∘L t) * X := fun A => by
+    have h : A * Z = (A ∘L t ∘L X) ∘L t.adjoint := rfl
+    rw [h, hPapply, sum_adjoint_comp_left]
+    rfl
+  have hright : ∀ A : Op (H ⊗[ℂ] E), partialTrace E (Z * A) = X * (t.adjoint ∘L A ∘L t) := fun A => by
+    have h : Z * A = t ∘L (X ∘L t.adjoint ∘L A) := rfl
+    rw [h, hPapply, sum_adjoint_comp_right]
+    rfl
+  have hW2' : W2 = (-Complex.I) • (H₀ : Op (H ⊗[ℂ] E)) - (2 : ℂ)⁻¹ • (v * v) := by
+    rw [show W2 = (-Complex.I) • (H₀ : Op (H ⊗[ℂ] E)) + (2 : ℂ)⁻¹ • W1 ^ 2 from rfl,
+      show W1 = (-Complex.I) • v from rfl, pow_two, smul_mul_smul_comm, neg_mul_neg, Complex.I_mul_I,
+      neg_one_smul, smul_neg, ← sub_eq_add_neg]
+  have hstarW2 : star W2 = Complex.I • (H₀ : Op (H ⊗[ℂ] E)) - (2 : ℂ)⁻¹ • (v * v) := by
+    have hvs : star v = v := V.2.star_eq
+    rw [hW2', star_sub, hstarY, star_smul, star_mul, hvs, star_inv₀, star_ofNat]
+  have hW1Z : W1 * Z * star W1 = v * Z * v := by
+    rw [hstarV, show W1 = (-Complex.I) • v from rfl, smul_mul_assoc, smul_mul_assoc, mul_smul_comm, smul_smul, neg_mul,
+      Complex.I_mul_I, neg_neg, one_smul]
+  rw [hW1Z, hstarW2, hW2', map_add, map_add, hjump, sub_mul, mul_sub, map_sub, map_sub,
+    smul_mul_assoc, smul_mul_assoc, mul_smul_comm, mul_smul_comm, map_smul, map_smul, map_smul,
+    map_smul, hleft, hright, hleft, hright, ← hN, lindbladian_apply, Finset.sum_sub_distrib,
+    ← Finset.smul_sum, Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.mul_sum, hsumN,
+    show t.adjoint ∘L (H₀ : Op (H ⊗[ℂ] E)) ∘L t = collisionHamiltonian H₀ e from rfl]
+  module
 
 variable (hV : (tmulRight e.vec).adjoint ∘L (V : Op (H ⊗[ℂ] E)) ∘L tmulRight e.vec
   = (0 : Op H))
 include hV
+
+omit [CompleteSpace E] in
+/-- The first order in `√τ` vanishes, because the coupling has no mean value. -/
+private theorem partialTrace_first_order (X : Op H) :
+    let W1 : Op (H ⊗[ℂ] E) := (-Complex.I) • (V : Op (H ⊗[ℂ] E))
+    let Z : Op (H ⊗[ℂ] E) := tmulRight e.vec ∘L X ∘L (tmulRight e.vec).adjoint
+    partialTrace E (W1 * Z + Z * star W1) = 0 := by
+  intro W1 Z
+  set t : H →L[ℂ] H ⊗[ℂ] E := tmulRight e.vec with ht
+  have hPapply := partialTrace_eq_sum (H := H) (stdOrthonormalBasis ℂ E)
+  have hstarV : star W1 = Complex.I • (V : Op (H ⊗[ℂ] E)) := by
+    rw [show W1 = (-Complex.I) • (V : Op (H ⊗[ℂ] E)) from rfl, star_smul, V.2.star_eq, star_neg,
+      Complex.star_def, Complex.conj_I, neg_neg]
+  have hl : partialTrace E ((V : Op (H ⊗[ℂ] E)) * Z) = 0 := by
+    have h : (V : Op (H ⊗[ℂ] E)) * Z = ((V : Op (H ⊗[ℂ] E)) ∘L t ∘L X) ∘L t.adjoint := rfl
+    have h0 : t.adjoint ∘L ((V : Op (H ⊗[ℂ] E)) ∘L t ∘L X)
+        = (t.adjoint ∘L (V : Op (H ⊗[ℂ] E)) ∘L t) ∘L X := by
+      simp only [ContinuousLinearMap.comp_assoc]
+    rw [h, hPapply, sum_adjoint_comp_left, h0, hV, ContinuousLinearMap.zero_comp]
+  have hr : partialTrace E (Z * (V : Op (H ⊗[ℂ] E))) = 0 := by
+    have h : Z * (V : Op (H ⊗[ℂ] E)) = t ∘L (X ∘L t.adjoint ∘L (V : Op (H ⊗[ℂ] E))) := rfl
+    rw [h, hPapply, sum_adjoint_comp_right, ContinuousLinearMap.comp_assoc,
+      ContinuousLinearMap.comp_assoc, hV, ContinuousLinearMap.comp_zero]
+  rw [hstarV, show W1 = (-Complex.I) • (V : Op (H ⊗[ℂ] E)) from rfl, smul_mul_assoc, mul_smul_comm, map_add, map_smul, map_smul, hl, hr,
+    smul_zero, smul_zero, add_zero]
+
+/-! ### The limit -/
 
 omit [CompleteSpace E] in
 private theorem tendsto_collisionMap_sub {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℂ E)
@@ -158,12 +257,9 @@ private theorem tendsto_collisionMap_sub {ι : Type*} [Fintype ι] (b : Orthonor
   set W : ℝ → Op (H ⊗[ℂ] E) := fun s => exp ((s : ℂ) • W1 + (s : ℂ) ^ 2 • Y) with hW
   set Q : ℝ → Op (H ⊗[ℂ] E) := fun s => ((s : ℂ) ^ 2)⁻¹ • (W s - 1 - (s : ℂ) • W1) with hQ
   set W2 := Y + (2 : ℂ)⁻¹ • W1 ^ 2 with hW2
-  -- partial trace
-  set P : Op (H ⊗[ℂ] E) →L[ℂ] Op H := LinearMap.toContinuousLinearMap
-    (krausMap fun k => (tmulRight (H₁ := H) (b k)).adjoint) with hP
-  have hPapply : ∀ A, P A = ∑ k, (tmulRight (b k)).adjoint ∘L A ∘L tmulRight (b k) := fun A => by
-    rw [hP, LinearMap.coe_toContinuousLinearMap', krausMap_apply]
-    simp only [ContinuousLinearMap.adjoint_adjoint]
+  set P : Op (H ⊗[ℂ] E) →L[ℂ] Op H := LinearMap.toContinuousLinearMap (partialTrace E) with hP
+  have hPapply : ∀ A, P A = ∑ k, (tmulRight (b k)).adjoint ∘L A ∘L tmulRight (b k) :=
+    partialTrace_eq_sum b
   have htt : t.adjoint ∘L t = (1 : Op H) := by
     rw [ht, adjoint_tmulRight_comp_tmulRight, inner_self_eq_norm_sq_to_K, e.norm_vec]
     simp
@@ -171,72 +267,10 @@ private theorem tendsto_collisionMap_sub {ι : Type*} [Fintype ι] (b : Orthonor
     rw [hPapply, hZ, ← ContinuousLinearMap.comp_assoc, sum_adjoint_comp_left,
       ← ContinuousLinearMap.comp_assoc, htt]
     rfl
-  have hstarV : star W1 = Complex.I • (V : Op (H ⊗[ℂ] E)) := by
-    rw [hW1, star_smul, V.2.star_eq, star_neg, Complex.star_def, Complex.conj_I, neg_neg]
-  have hstarY : star Y = Complex.I • (H₀ : Op (H ⊗[ℂ] E)) := by
-    rw [hY, star_smul, H₀.2.star_eq, star_neg, Complex.star_def, Complex.conj_I, neg_neg]
-  -- the first order vanishes
-  have h1 : P (W1 * Z + Z * star W1) = 0 := by
-    have hl : P ((V : Op (H ⊗[ℂ] E)) * Z) = 0 := by
-      have h : (V : Op (H ⊗[ℂ] E)) * Z = ((V : Op (H ⊗[ℂ] E)) ∘L t ∘L X) ∘L t.adjoint := rfl
-      have h0 : t.adjoint ∘L ((V : Op (H ⊗[ℂ] E)) ∘L t ∘L X)
-          = (t.adjoint ∘L (V : Op (H ⊗[ℂ] E)) ∘L t) ∘L X := by
-        simp only [ContinuousLinearMap.comp_assoc]
-      rw [h, hPapply, sum_adjoint_comp_left, h0, hV, ContinuousLinearMap.zero_comp]
-    have hr : P (Z * (V : Op (H ⊗[ℂ] E))) = 0 := by
-      have h : Z * (V : Op (H ⊗[ℂ] E)) = t ∘L (X ∘L t.adjoint ∘L (V : Op (H ⊗[ℂ] E))) := rfl
-      rw [h, hPapply, sum_adjoint_comp_right, ContinuousLinearMap.comp_assoc,
-        ContinuousLinearMap.comp_assoc, hV, ContinuousLinearMap.comp_zero]
-    rw [hstarV, hW1, smul_mul_assoc, mul_smul_comm, map_add, map_smul, map_smul, hl, hr,
-      smul_zero, smul_zero, add_zero]
-  -- the second order is the generator
+  have h1 : P (W1 * Z + Z * star W1) = 0 := partialTrace_first_order V e hV X
   have h2 : P (W2 * Z + Z * star W2 + W1 * Z * star W1)
-      = lindbladian (collisionHamiltonian H₀ e) (collisionJumps V e b) X := by
-    set v : Op (H ⊗[ℂ] E) := (V : Op (H ⊗[ℂ] E)) with hv
-    set N : Op H := t.adjoint ∘L (v * v) ∘L t with hN
-    have hsumN : ∑ k, star (collisionJumps V e b k) * collisionJumps V e b k = N := by
-      have h : ∀ k, star (collisionJumps V e b k) * collisionJumps V e b k
-          = t.adjoint ∘L v ∘L (tmulRight (b k) ∘L (tmulRight (b k)).adjoint) ∘L v ∘L t :=
-        fun k => by
-          rw [ContinuousLinearMap.star_eq_adjoint, collisionJumps,
-            ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.adjoint_comp,
-            ContinuousLinearMap.adjoint_adjoint,
-            ContinuousLinearMap.isSelfAdjoint_iff'.mp V.2]
-          rfl
-      simp only [h, ← ContinuousLinearMap.comp_finsetSum, ← ContinuousLinearMap.finsetSum_comp,
-        sum_tmulRight_comp_adjoint]
-      rfl
-    have hjump : P (v * Z * v)
-        = ∑ k, collisionJumps V e b k * X * star (collisionJumps V e b k) := by
-      rw [hPapply]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      rw [ContinuousLinearMap.star_eq_adjoint, collisionJumps, ContinuousLinearMap.adjoint_comp,
-        ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.adjoint_adjoint,
-        ContinuousLinearMap.isSelfAdjoint_iff'.mp V.2]
-      rfl
-    have hleft : ∀ A : Op (H ⊗[ℂ] E), P (A * Z) = (t.adjoint ∘L A ∘L t) * X := fun A => by
-      have h : A * Z = (A ∘L t ∘L X) ∘L t.adjoint := rfl
-      rw [h, hPapply, sum_adjoint_comp_left]
-      rfl
-    have hright : ∀ A : Op (H ⊗[ℂ] E), P (Z * A) = X * (t.adjoint ∘L A ∘L t) := fun A => by
-      have h : Z * A = t ∘L (X ∘L t.adjoint ∘L A) := rfl
-      rw [h, hPapply, sum_adjoint_comp_right]
-      rfl
-    have hW2' : W2 = (-Complex.I) • (H₀ : Op (H ⊗[ℂ] E)) - (2 : ℂ)⁻¹ • (v * v) := by
-      rw [hW2, hY, hW1, pow_two, smul_mul_smul_comm, neg_mul_neg, Complex.I_mul_I,
-        neg_one_smul, smul_neg, ← sub_eq_add_neg]
-    have hstarW2 : star W2 = Complex.I • (H₀ : Op (H ⊗[ℂ] E)) - (2 : ℂ)⁻¹ • (v * v) := by
-      have hvs : star v = v := V.2.star_eq
-      rw [hW2', star_sub, ← hY, hstarY, star_smul, star_mul, hvs, star_inv₀, star_ofNat]
-    have hW1Z : W1 * Z * star W1 = v * Z * v := by
-      rw [hstarV, hW1, smul_mul_assoc, smul_mul_assoc, mul_smul_comm, smul_smul, neg_mul,
-        Complex.I_mul_I, neg_neg, one_smul]
-    rw [hW1Z, hstarW2, hW2', map_add, map_add, hjump, sub_mul, mul_sub, map_sub, map_sub,
-      smul_mul_assoc, smul_mul_assoc, mul_smul_comm, mul_smul_comm, map_smul, map_smul, map_smul,
-      map_smul, hleft, hright, hleft, hright, ← hN, lindbladian_apply, Finset.sum_sub_distrib,
-      ← Finset.smul_sum, Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.mul_sum, hsumN,
-      show t.adjoint ∘L (H₀ : Op (H ⊗[ℂ] E)) ∘L t = collisionHamiltonian H₀ e from rfl]
-    module
+      = lindbladian (collisionHamiltonian H₀ e) (collisionJumps V e b) X :=
+    partialTrace_second_order H₀ V e b X
   -- the limit
   have hQlim : Tendsto Q (𝓝[>] 0) (𝓝 W2) :=
     (tendsto_exp_second_order W1 Y).mono_left (nhdsWithin_mono _ fun s hs => ne_of_gt hs)

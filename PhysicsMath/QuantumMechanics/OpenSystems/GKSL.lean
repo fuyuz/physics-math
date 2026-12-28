@@ -53,7 +53,8 @@ theorem choiOperator_sandwich (A B : Op H) :
   have h : ampl (Anc (Module.finrank ℂ H)) (sandwich A B)
       = sandwich (TensorProduct.mapL A 1) (TensorProduct.mapL B 1) := by
     refine superOp_mapL_ext fun C D => ?_
-    have h1 : (1 : Op (Anc (Module.finrank ℂ H))).adjoint = 1 := star_one (Op (Anc (Module.finrank ℂ H)))
+    have h1 : (1 : Op (Anc (Module.finrank ℂ H))).adjoint = 1 :=
+      star_one (Op (Anc (Module.finrank ℂ H)))
     rw [ampl_mapL]
     simp only [sandwich_apply, ContinuousLinearMap.star_eq_adjoint, TensorProduct.adjoint_mapL,
       h1, ContinuousLinearMap.mul_def, ← TensorProduct.mapL_comp]
@@ -143,7 +144,7 @@ theorem choiOperator_krausMap_add (V : ι → Op H) (G : Op H) :
 
 /-- **A generator is determined by the compression of its Choi operator**, up to the terms
 `G X + X G†`. -/
-theorem exists_eq_of_choiOperator [Nontrivial H] {C : Op (H ⊗[ℂ] Anc (Module.finrank ℂ H))}
+theorem exists_eq_of_choiOperator {C : Op (H ⊗[ℂ] Anc (Module.finrank ℂ H))}
     (hC : choiOperator L = C) (hsa : IsSelfAdjoint C) {v : ι → H ⊗[ℂ] Anc (Module.finrank ℂ H)}
     (hv : complementProjection (choiVector H) * C * complementProjection (choiVector H)
       = ∑ k, rankOne ℂ (v k) (v k)) :
