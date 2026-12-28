@@ -18,6 +18,9 @@ Lieb–Robinson bound holds with the velocity `v = 2 (4 |J| e^μ + |h|)` for cha
 - `isLocal_ising`: it is local with constants that do not depend on `N`
 - `lieb_robinson_ising`: the resulting bound
 
+The ground state, its gap and the phase transition at `h = J` are the subject of
+`CondensedMatter/QuantumPhaseTransitions/`.
+
 ## References
 - S. Sachdev, *Quantum Phase Transitions*, Ch. 5
 -/

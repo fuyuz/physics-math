@@ -154,6 +154,18 @@ public import PhysicsMath.CondensedMatter.QuantumHall.Operators
 public import PhysicsMath.CondensedMatter.QuantumHall.Spectrum
 public import PhysicsMath.CondensedMatter.QuantumHall.Torus
 public import PhysicsMath.CondensedMatter.QuantumHall.TorusLevels
+public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.Chain
+public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.Criticality
+public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.Disorder
+public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.EndCorrelation
+public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.EnergyDensity
+public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.Fermions
+public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.Griffiths
+public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.LongRangeOrder
+public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.Magnetization
+public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.RingEnergies
+public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.RingSpectrum
+public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.Temperature
 public import PhysicsMath.CondensedMatter.QuantumSpins.AKLT
 public import PhysicsMath.CondensedMatter.QuantumSpins.Basic
 public import PhysicsMath.CondensedMatter.QuantumSpins.Bogoliubov
@@ -363,6 +375,8 @@ public import PhysicsMath.Mathematics.BallotBulk
 public import PhysicsMath.Mathematics.BallotNumbers
 public import PhysicsMath.Mathematics.BallotPolynomials
 public import PhysicsMath.Mathematics.BallotRatios
+public import PhysicsMath.Mathematics.BidiagonalLimit
+public import PhysicsMath.Mathematics.BidiagonalPolar
 public import PhysicsMath.Mathematics.BinarySign
 public import PhysicsMath.Mathematics.BirchPoint
 public import PhysicsMath.Mathematics.BlockCommutator
@@ -395,6 +409,7 @@ public import PhysicsMath.Mathematics.CooperativeSource
 public import PhysicsMath.Mathematics.CooperativeSystem
 public import PhysicsMath.Mathematics.CoordinateLine
 public import PhysicsMath.Mathematics.CoordinateVectors
+public import PhysicsMath.Mathematics.CosineRootSums
 public import PhysicsMath.Mathematics.CoulombSingularity
 public import PhysicsMath.Mathematics.CrossCurl
 public import PhysicsMath.Mathematics.CubeDistanceSum
@@ -428,6 +443,7 @@ public import PhysicsMath.Mathematics.FermiMoments
 public import PhysicsMath.Mathematics.FermionModes
 public import PhysicsMath.Mathematics.FermionPair
 public import PhysicsMath.Mathematics.FermionParity
+public import PhysicsMath.Mathematics.FermionSpectrum
 public import PhysicsMath.Mathematics.FiniteSteps
 public import PhysicsMath.Mathematics.FinsuppSeries
 public import PhysicsMath.Mathematics.FlowDerivative
@@ -456,6 +472,7 @@ public import PhysicsMath.Mathematics.HalfSpaceWeak
 public import PhysicsMath.Mathematics.HamiltonianFlow
 public import PhysicsMath.Mathematics.HeatKernel
 public import PhysicsMath.Mathematics.HeatKernelBounded
+public import PhysicsMath.Mathematics.HermitianLevels
 public import PhysicsMath.Mathematics.ImplicitMonotone
 public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.IntervalMeasure
@@ -515,6 +532,7 @@ public import PhysicsMath.Mathematics.OscillatorTrial
 public import PhysicsMath.Mathematics.OscillatorVolterra
 public import PhysicsMath.Mathematics.OtherPair
 public import PhysicsMath.Mathematics.PairSums
+public import PhysicsMath.Mathematics.ParametricHolomorphic
 public import PhysicsMath.Mathematics.ParametricPartialDeriv
 public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.Mathematics.PauliExchange
@@ -542,6 +560,7 @@ public import PhysicsMath.Mathematics.PosSemidefMatrix
 public import PhysicsMath.Mathematics.PositiveCauchySchwarz
 public import PhysicsMath.Mathematics.PositiveInvariance
 public import PhysicsMath.Mathematics.PositiveOperators
+public import PhysicsMath.Mathematics.PositivePowers
 public import PhysicsMath.Mathematics.PositiveSpectrum
 public import PhysicsMath.Mathematics.ProductIntegral
 public import PhysicsMath.Mathematics.ProductRule
@@ -579,6 +598,7 @@ public import PhysicsMath.Mathematics.RadiusBounds
 public import PhysicsMath.Mathematics.RandomCurrents
 public import PhysicsMath.Mathematics.RandomTimes
 public import PhysicsMath.Mathematics.RankOneSmooth
+public import PhysicsMath.Mathematics.RealSymmetricSpectrum
 public import PhysicsMath.Mathematics.ReducedResolvent
 public import PhysicsMath.Mathematics.RestrictedResolvent
 public import PhysicsMath.Mathematics.RetardedPotential

@@ -237,6 +237,17 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, *Rigorous results on valence-bond ground states in antiferromagnets*, [Phys. Rev. Lett. 59, 799 (1987)](https://doi.org/10.1103/PhysRevLett.59.799); *Valence bond ground states in isotropic quantum antiferromagnets*, [Commun. Math. Phys. 115, 477 (1988)](https://doi.org/10.1007/BF01218021) | The AKLT model | bibliographic data only |
 | E. Seneta, *Non-negative Matrices and Markov Chains*, 2nd ed. (1981), [doi:10.1007/0-387-32792-4](https://doi.org/10.1007/0-387-32792-4) | Matrices with nonnegative entries: `Mathematics/PerronGroundState.lean` | bibliographic data only |
 
+### Quantum phase transitions
+
+| Source | Used for | Read |
+|---|---|---|
+| P. Pfeuty, *The one-dimensional Ising model with a transverse field*, [Ann. Phys. 57, 79 (1970)](https://doi.org/10.1016/0003-4916%2870%2990270-8) | The exact solution: `CondensedMatter/QuantumPhaseTransitions/`. The value of the order parameter is not formalized | bibliographic data only |
+| E. Lieb, T. Schultz, D. Mattis, *Two soluble models of an antiferromagnetic chain*, [Ann. Phys. 16, 407 (1961)](https://doi.org/10.1016/0003-4916%2861%2990115-4) | The method: quadratic forms in fermions, end-to-end order | bibliographic data only |
+| S. Katsura, *Statistical mechanics of the anisotropic linear Heisenberg model*, [Phys. Rev. 127, 1508 (1962)](https://doi.org/10.1103/PhysRev.127.1508) | The free energy at positive temperature | bibliographic data only |
+| I. Peschel, *Surface magnetization in inhomogeneous two-dimensional Ising systems*, [Phys. Rev. B 30, 6783 (1984)](https://doi.org/10.1103/PhysRevB.30.6783) | Order at the ends of an open chain | bibliographic data only |
+| M. Suzuki, *Relationship between d-dimensional quantal spin systems and (d+1)-dimensional Ising systems*, [Prog. Theor. Phys. 46, 1337 (1971)](https://doi.org/10.1143/PTP.46.1337) | Griffiths' inequality for the ground state, from the classical model with one more dimension | bibliographic data only |
+| M. B. Hastings, T. Koma, *Spectral gap and exponential decay of correlations*, [Commun. Math. Phys. 265, 781 (2006)](https://doi.org/10.1007/s00220-006-0030-4) | Decay of correlations for `h > J` | bibliographic data only |
+
 ### Topological order
 
 | Source | Used for | Read |
