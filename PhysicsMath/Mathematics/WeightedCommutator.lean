@@ -34,8 +34,8 @@ theorem weightedTrace_commutator (p : m → ℝ) (A C : Matrix m m ℂ) :
   have h : ∑ i, ∑ j, (p i : ℂ) * (A i j * C j i) = ∑ i, ∑ j, (p j : ℂ) * (C i j * A j i) := by
     rw [sum_comm]
     exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => by rw [mul_comm (A j i)]
-  simp only [weightedTrace, Matrix.sub_apply, Matrix.mul_apply, mul_sub, sum_sub_distrib, mul_sum, h,
-    Complex.ofReal_sub, sub_mul]
+  simp only [weightedTrace, Matrix.sub_apply, Matrix.mul_apply, mul_sub, sum_sub_distrib, mul_sum,
+    h, Complex.ofReal_sub, sub_mul]
 
 /-- The weighted trace of the anticommutator `A A† + A† A`. -/
 theorem weightedTrace_anticommutator_conjTranspose (p : m → ℝ) (A : Matrix m m ℂ) :
