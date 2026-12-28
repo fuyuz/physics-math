@@ -611,6 +611,7 @@ public import PhysicsMath.Mathematics.RetardedPotential
 public import PhysicsMath.Mathematics.RetardedPotentialSmooth
 public import PhysicsMath.Mathematics.ReweightedAverage
 public import PhysicsMath.Mathematics.RiemannSum
+public import PhysicsMath.Mathematics.RotationDiagonal
 public import PhysicsMath.Mathematics.ScalarAutonomousODE
 public import PhysicsMath.Mathematics.ScalarLinearODE
 public import PhysicsMath.Mathematics.SchwartzTensor
