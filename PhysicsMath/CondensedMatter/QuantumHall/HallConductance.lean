@@ -14,7 +14,8 @@ A uniform electric field `F` in the `y` direction is added to the magnetic field
 shifted centre `y_k = -ℓ²k + mF/(qB²)`, and the energies are
 `ħω_c (n + 1/2) + ħk F/B - m (F/B)²/2`. In each of these states the mean velocity is the classical
 drift `F/B` along `x`, perpendicular to the field `F`, and there is no velocity along `y`. A level
-holds one state per flux quantum (see `Torus.lean` for the dimension without an electric field), so
+holds one state per flux quantum (see `TorusLevels.lean` for the dimension without an electric
+field), so
 `ν` filled levels carry the current density `j_x = ν (q²/h) F`.
 
 **Laughlin's argument.** On a cylinder of circumference `L₁` in `x`, a flux `Φ` through the

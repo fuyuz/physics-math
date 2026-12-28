@@ -12,16 +12,20 @@ public import PhysicsMath.CondensedMatter.QuantumHall.Torus
 The states of the lowest level on the torus are `f(x + iy) e^{-y²/2ℓ²}` with an entire
 quasi-periodic function `f`, so there are exactly `N` of them, `N` the number of flux quanta. On the
 torus `a†` is the adjoint of `a` for the integral over the rectangle, and the ladder operators give
-the same dimension to every level.
+the same dimension to every level. The density of states of a level is therefore
+`N/(L₁L₂) = qB/h`.
 
 ## Physical assumptions
-Those of `Torus.lean`, with `qB L₁ L₂ = N h` and `N ≥ 1`.
+Those of `Torus.lean`, with `qB L₁ L₂ = N h`.
 
 ## Main results
 - `cellIntegral_torusLower`: `a†` is the adjoint of `a`
 - `finrank_lowestLevel`: **the lowest level has dimension `N`**
 - `finrank_torusHamiltonian_eigenspace`: **every level has dimension `N`**
 - `exists_torus_energy_eq`: there are no other energies
+
+## Not covered
+Completeness of the levels in `L²` of the torus.
 
 ## References
 - F. D. M. Haldane, E. H. Rezayi, Phys. Rev. B **31**, 2529 (1985)
@@ -365,22 +369,102 @@ private theorem mem_lowestLevel_iff (ψ : torusStates p L₁ L₂ θ₁ θ₂) :
     rw [e, h, mul_zero]
     rfl
 
+omit p in
+private theorem cell_add_fst (L x y : ℝ) :
+    ((x + L : ℝ) : ℂ) + y * I = (x + y * I) + L := by
+  push_cast
+  ring
+
+omit p in
+private theorem cell_add_snd (L x y : ℝ) :
+    (x : ℂ) + ((y + L : ℝ) : ℂ) * I = (x + y * I) + L * I := by
+  push_cast
+  ring
+
+/-- The phases of the two descriptions of the boundary condition in the second direction
+agree. -/
+private theorem phase_identity {N : ℕ} (h₁ : 0 < L₁)
+    (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2) (x y : ℝ) :
+    exp (I * (L₂ * x / p.magneticLength ^ 2 : ℝ))
+      * exp (I * θ₂ + L₂ ^ 2 / (2 * p.magneticLength ^ 2) - 2 * π * I * N * (x + y * I) / L₁)
+      * weight p (y + L₂) = exp (I * θ₂) * weight p y := by
+  have hl : (p.magneticLength : ℂ) ≠ 0 := ofReal_ne_zero.2 p.magneticLength_pos.ne'
+  have hL : (L₁ : ℂ) ≠ 0 := ofReal_ne_zero.2 h₁.ne'
+  have hfl : (L₁ : ℂ) * L₂ = 2 * π * N * p.magneticLength ^ 2 := by exact_mod_cast hflux
+  have hmult : ∀ z : ℂ,
+      I * θ₂ + L₂ ^ 2 / (2 * p.magneticLength ^ 2) - 2 * π * I * N * z / L₁
+        = I * θ₂ + L₂ ^ 2 / (2 * p.magneticLength ^ 2) - I * L₂ * z / p.magneticLength ^ 2 := by
+    intro z
+    field_simp
+    linear_combination (2 * I * z) * hfl
+  rw [hmult, weight, weight, ← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add]
+  congr 1
+  push_cast
+  field_simp
+  linear_combination (-(2 * (L₂ : ℂ) * y)) * I_sq
+
+/-- Every state of the lowest level comes from a quasi-periodic entire function. -/
+private theorem exists_quasiPeriodic_of_mem_lowestLevel {N : ℕ} (h₁ : 0 < L₁)
+    (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2)
+    {ψ : torusStates p L₁ L₂ θ₁ θ₂} (hψ : ψ ∈ lowestLevel p L₁ L₂ θ₁ θ₂) :
+    ∃ f ∈ quasiPeriodicEntire L₁ L₂ N θ₁ (I * θ₂ + L₂ ^ 2 / (2 * p.magneticLength ^ 2)),
+      (fun r : ℝ × ℝ => f (r.1 + r.2 * I) * weight p r.2) = ψ.1.1 := by
+  have hw : ∀ y : ℝ, weight p y ≠ 0 := fun y => Complex.exp_ne_zero _
+  set f : ℂ → ℂ := fun z => ψ.1.1 (z.re, z.im) * (weight p z.im)⁻¹ with hf
+  have hfd : Differentiable ℝ f := by
+    have h1 : Differentiable ℝ fun z : ℂ => ψ.1.1 (z.re, z.im) :=
+      (smoothFns.differentiable ψ.1).comp (reCLM.differentiable.prodMk imCLM.differentiable)
+    have h2 : Differentiable ℝ fun z : ℂ => weight p z.im := by
+      have h : Differentiable ℝ fun z : ℂ => z.im ^ 2 / (2 * p.magneticLength ^ 2) := by
+        have him : Differentiable ℝ fun z : ℂ => z.im := imCLM.differentiable
+        fun_prop
+      exact (ofRealCLM.differentiable.comp h).neg.cexp
+    exact h1.mul (h2.inv fun z => hw _)
+  have hΨf : (fun r : ℝ × ℝ => f (r.1 + r.2 * I) * weight p r.2) = ψ.1.1 := by
+    funext r
+    have h1 : ((r.1 : ℂ) + r.2 * I).re = r.1 := by simp
+    have h2 : ((r.1 : ℂ) + r.2 * I).im = r.2 := by simp
+    simp only [hf, h1, h2, Prod.mk.eta, inv_mul_cancel_right₀ (hw _)]
+  have hfc : Differentiable ℂ f := by
+    intro z
+    refine differentiableAt_complex_iff_differentiableAt_real.2 ⟨hfd z, ?_⟩
+    have h := kinetic_lowest (p := p) (f := f) (r := (z.re, z.im)) (hfd _)
+    dsimp only at h
+    rw [hΨf, (mem_lowestLevel_iff ψ).1 hψ, re_add_im] at h
+    have := (mul_eq_zero.1 h.symm).resolve_left
+      (mul_ne_zero (ofReal_ne_zero.2 p.hbar_pos.ne') (hw _))
+    rw [smul_eq_mul]
+    exact sub_eq_zero.1 this
+  refine ⟨f, ⟨hfc, fun z => ?_, fun z => ?_⟩, hΨf⟩
+  · have h := congrFun ψ.2.1 (z.re, z.im)
+    rw [← hΨf] at h
+    simp only [magneticTranslation, Prod.fst_add, Prod.snd_add, add_zero, Pi.smul_apply,
+      smul_eq_mul, cell_add_fst, re_add_im, ofReal_zero, mul_zero, zero_mul, sub_zero,
+      zero_div, Complex.exp_zero, one_mul] at h
+    exact mul_right_cancel₀ (hw z.im) (by rw [h]; ring)
+  · have h := congrFun ψ.2.2 (z.re, z.im)
+    rw [← hΨf] at h
+    simp only [magneticTranslation, Prod.fst_add, Prod.snd_add, add_zero, Pi.smul_apply,
+      smul_eq_mul, cell_add_snd, re_add_im, sub_zero, one_mul, zero_mul] at h
+    have h' := phase_identity (p := p) (θ₂ := θ₂) h₁ hflux z.re z.im
+    rw [re_add_im] at h'
+    refine mul_left_cancel₀ (Complex.exp_ne_zero (I * (L₂ * z.re / p.magneticLength ^ 2 : ℝ)))
+      (mul_right_cancel₀ (hw (z.im + L₂)) ?_)
+    linear_combination h - f z * h'
+
 /-- **The lowest level has one state per flux quantum**: if `qB L₁ L₂ = N h`, its dimension is
 `N`. -/
-theorem finrank_lowestLevel {N : ℕ} (h₁ : 0 < L₁) (h₂ : 0 < L₂) (hN : 0 < N)
+theorem finrank_lowestLevel {N : ℕ} (h₁ : 0 < L₁) (h₂ : 0 < L₂)
     (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2) :
     Module.finrank ℂ (lowestLevel p L₁ L₂ θ₁ θ₂) = N := by
+  have hN : 0 < N := by
+    refine Nat.pos_of_ne_zero fun h => (mul_pos h₁ h₂).ne' ?_
+    rw [hflux, h, Nat.cast_zero, mul_zero, zero_mul]
   set b : ℂ := I * θ₂ + L₂ ^ 2 / (2 * p.magneticLength ^ 2) with hb
   set F := quasiPeriodicEntire L₁ L₂ N θ₁ b with hF
   have hl : (p.magneticLength : ℂ) ≠ 0 := ofReal_ne_zero.2 p.magneticLength_pos.ne'
   have hL : (L₁ : ℂ) ≠ 0 := ofReal_ne_zero.2 h₁.ne'
   have hfl : (L₁ : ℂ) * L₂ = 2 * π * N * p.magneticLength ^ 2 := by exact_mod_cast hflux
-  have hmult : ∀ z : ℂ, b - 2 * π * I * N * z / L₁
-      = I * θ₂ + L₂ ^ 2 / (2 * p.magneticLength ^ 2) - I * L₂ * z / p.magneticLength ^ 2 := by
-    intro z
-    rw [hb]
-    field_simp
-    linear_combination (2 * I * z) * hfl
   have hw : ∀ y : ℝ, weight p y ≠ 0 := fun y => Complex.exp_ne_zero _
   set Ψ : (ℂ → ℂ) → ℝ × ℝ → ℂ := fun f r => f (r.1 + r.2 * I) * weight p r.2 with hΨ
   have hsm : ∀ f : F, Ψ f.1 ∈ smoothFns := by
@@ -395,33 +479,19 @@ theorem finrank_lowestLevel {N : ℕ} (h₁ : 0 < L₁) (h₂ : 0 < L₂) (hN : 
       exact hf.comp equivRealProdCLM.symm.contDiff
     refine mem_smoothFns.2 (hz.mul ?_)
     exact (ofRealCLM.contDiff.comp ((contDiff_snd.pow 2).div_const _)).neg.cexp
-  have hx : ∀ x y : ℝ, ((x + L₁ : ℝ) : ℂ) + y * I = (x + y * I) + L₁ := fun x y => by
-    push_cast
-    ring
-  have hy : ∀ x y : ℝ, (x : ℂ) + ((y + L₂ : ℝ) : ℂ) * I = (x + y * I) + L₂ * I := fun x y => by
-    push_cast
-    ring
-  have hphase : ∀ x y : ℝ, exp (I * (L₂ * x / p.magneticLength ^ 2 : ℝ))
-      * exp (b - 2 * π * I * N * (x + y * I) / L₁) * weight p (y + L₂)
-      = exp (I * θ₂) * weight p y := by
-    intro x y
-    rw [hmult, weight, weight, ← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add]
-    congr 1
-    push_cast
-    field_simp
-    linear_combination (-(2 * (L₂ : ℂ) * y)) * I_sq
+  have hphase := phase_identity (p := p) (θ₂ := θ₂) h₁ hflux
   have htor : ∀ f : F, (⟨Ψ f.1, hsm f⟩ : smoothFns) ∈ torusStates p L₁ L₂ θ₁ θ₂ := by
     intro f
     constructor
     · funext r
       simp only [magneticTranslation, hΨ, Prod.fst_add, Prod.snd_add, add_zero, Pi.smul_apply,
         smul_eq_mul]
-      rw [hx, f.2.2.1]
+      rw [cell_add_fst, f.2.2.1]
       simp [mul_assoc]
     · funext r
       simp only [magneticTranslation, hΨ, Prod.fst_add, Prod.snd_add, add_zero, Pi.smul_apply,
         smul_eq_mul, sub_zero, one_mul, zero_mul]
-      rw [hy, f.2.2.2]
+      rw [cell_add_snd, f.2.2.2]
       linear_combination f.1 (r.1 + r.2 * I) * hphase r.1 r.2
   have hlow : ∀ f : F, (⟨⟨Ψ f.1, hsm f⟩, htor f⟩ : torusStates p L₁ L₂ θ₁ θ₂)
       ∈ lowestLevel p L₁ L₂ θ₁ θ₂ := by
@@ -445,56 +515,14 @@ theorem finrank_lowestLevel {N : ℕ} (h₁ : 0 < L₁) (h₂ : 0 < L₂) (hN : 
     exact mul_right_cancel₀ (hw _) this
   have hsurj : Function.Surjective T := by
     rintro ⟨ψ, hψ⟩
-    set f : ℂ → ℂ := fun z => ψ.1.1 (z.re, z.im) * (weight p z.im)⁻¹ with hf
-    have hfd : Differentiable ℝ f := by
-      have h1 : Differentiable ℝ fun z : ℂ => ψ.1.1 (z.re, z.im) :=
-        (smoothFns.differentiable ψ.1).comp
-          (reCLM.differentiable.prodMk imCLM.differentiable)
-      have h2 : Differentiable ℝ fun z : ℂ => weight p z.im := by
-        have h : Differentiable ℝ fun z : ℂ => z.im ^ 2 / (2 * p.magneticLength ^ 2) := by
-          have him : Differentiable ℝ fun z : ℂ => z.im := imCLM.differentiable
-          fun_prop
-        exact (ofRealCLM.differentiable.comp h).neg.cexp
-      exact h1.mul (h2.inv fun z => hw _)
-    have hΨf : Ψ f = ψ.1.1 := by
-      funext r
-      have h1 : ((r.1 : ℂ) + r.2 * I).re = r.1 := by simp
-      have h2 : ((r.1 : ℂ) + r.2 * I).im = r.2 := by simp
-      simp only [hΨ, hf, h1, h2, Prod.mk.eta, inv_mul_cancel_right₀ (hw _)]
-    have hfc : Differentiable ℂ f := by
-      intro z
-      refine differentiableAt_complex_iff_differentiableAt_real.2 ⟨hfd z, ?_⟩
-      have h := kinetic_lowest (p := p) (f := f) (r := (z.re, z.im)) (hfd _)
-      change kineticX p _ (Ψ f) _ + I * kineticY p _ (Ψ f) _ = _ at h
-      rw [hΨf, (mem_lowestLevel_iff ψ).1 hψ, re_add_im] at h
-      have := (mul_eq_zero.1 h.symm).resolve_left
-        (mul_ne_zero (ofReal_ne_zero.2 p.hbar_pos.ne') (hw _))
-      rw [smul_eq_mul]
-      exact sub_eq_zero.1 this
-    have hfF : f ∈ F := by
-      refine ⟨hfc, fun z => ?_, fun z => ?_⟩
-      · have h := congrFun ψ.2.1 (z.re, z.im)
-        rw [← hΨf] at h
-        simp only [magneticTranslation, hΨ, Prod.fst_add, Prod.snd_add, add_zero, Pi.smul_apply,
-          smul_eq_mul, hx, re_add_im, ofReal_zero, mul_zero, zero_mul, sub_zero,
-          zero_div, Complex.exp_zero, one_mul] at h
-        exact mul_right_cancel₀ (hw z.im) (by rw [h]; ring)
-      · have h := congrFun ψ.2.2 (z.re, z.im)
-        rw [← hΨf] at h
-        simp only [magneticTranslation, hΨ, Prod.fst_add, Prod.snd_add, add_zero, Pi.smul_apply,
-          smul_eq_mul, hy, re_add_im, sub_zero, one_mul, zero_mul] at h
-        have h' := hphase z.re z.im
-        rw [re_add_im] at h'
-        refine mul_left_cancel₀ (Complex.exp_ne_zero (I * (L₂ * z.re / p.magneticLength ^ 2 : ℝ)))
-          (mul_right_cancel₀ (hw (z.im + L₂)) ?_)
-        linear_combination h - f z * h'
-    exact ⟨⟨f, hfF⟩, Subtype.ext (Subtype.ext (Subtype.ext hΨf))⟩
+    obtain ⟨f, hf, e⟩ := exists_quasiPeriodic_of_mem_lowestLevel h₁ hflux hψ
+    exact ⟨⟨f, hf⟩, Subtype.ext (Subtype.ext (Subtype.ext e))⟩
   rw [← (LinearEquiv.ofBijective T ⟨hinj, hsurj⟩).finrank_eq]
   exact finrank_quasiPeriodicEntire h₁ h₂ hN _ _
 
 /-- **Every level has one state per flux quantum**: the eigenspace of the energy
 `ħω_c (n + 1/2)` has dimension `N`. -/
-theorem finrank_torusHamiltonian_eigenspace {N : ℕ} (h₁ : 0 < L₁) (h₂ : 0 < L₂) (hN : 0 < N)
+theorem finrank_torusHamiltonian_eigenspace {N : ℕ} (h₁ : 0 < L₁) (h₂ : 0 < L₂)
     (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2) (n : ℕ) :
     Module.finrank ℂ (Module.End.eigenspace (R := ℂ) (M := torusStates p L₁ L₂ θ₁ θ₂)
       (torusHamiltonian p L₁ L₂ θ₁ θ₂)
@@ -519,7 +547,7 @@ theorem finrank_torusHamiltonian_eigenspace {N : ℕ} (h₁ : 0 < L₁) (h₂ : 
     rw [this, add_left_inj]
   rw [he, ← (ladderEquiv (torusLower_torusRaise p L₁ L₂ θ₁ θ₂)
     (torus_number_nonneg h₁ h₂) n).finrank_eq]
-  exact finrank_lowestLevel h₁ h₂ hN hflux
+  exact finrank_lowestLevel h₁ h₂ hflux
 
 /-- There are no energies on the torus besides `ħω_c (n + 1/2)`. -/
 theorem exists_torus_energy_eq (h₁ : 0 < L₁) (h₂ : 0 < L₂) {ψ : torusStates p L₁ L₂ θ₁ θ₂}

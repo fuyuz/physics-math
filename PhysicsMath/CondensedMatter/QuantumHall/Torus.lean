@@ -8,14 +8,13 @@ public import PhysicsMath.Mathematics.LadderSpectrum
 public import PhysicsMath.Mathematics.QuasiPeriodicEntire
 
 /-!
-# One state per flux quantum
+# Magnetic translations and the torus
 
 The **magnetic translations** commute with the kinetic momenta, but not with each other:
 `T_a T_b = e^{i (a × b)/ℓ²} T_b T_a`, where the phase is `q/ħ` times the flux through the
 parallelogram. Quasi-periodic boundary conditions on a rectangle `L₁ × L₂` (a torus) therefore
 have a nonzero solution only if the flux is a whole number `N` of flux quanta `h/q`,
-`qB L₁ L₂ = N h`. On such a torus **every Landau level has dimension exactly `N`**, so the density
-of states of a level is `N/(L₁L₂) = qB/h`.
+`qB L₁ L₂ = N h`. That every Landau level then has dimension `N` is proved in `TorusLevels.lean`.
 
 ## Physical assumptions
 Those of `Basic.lean`, with quasi-periodic boundary conditions: the torus is the description of the
@@ -27,12 +26,7 @@ system. The states are smooth; the gauge is `A = (-By, 0)`.
 ## Main results
 - `magneticTranslation_comm`, `kineticX_magneticTranslation`
 - `exists_flux_eq`: **the flux is quantized**
-- `finrank_lowestLevel`: **the lowest level has dimension `N`**
-- `finrank_torusHamiltonian_eigenspace`: **every level has dimension `N`**
-- `exists_torus_energy_eq`: there are no other energies
-
-## Not covered
-Completeness of the levels in `L²` of the torus.
+- `mem_torusStates_of_commute`, `translation_ladder`: the ladder operators act on the torus
 
 ## References
 - J. Zak, *Magnetic translation group*, Phys. Rev. **134**, A1602 (1964)
@@ -133,11 +127,17 @@ theorem kineticY_magneticTranslation (a : ℝ × ℝ) {ψ : ℝ × ℝ → ℂ} 
 /-- **The flux is quantized**: if a nonzero function is quasi-periodic under the magnetic
 translations by `(L₁, 0)` and `(0, L₂)`, then `L₁ L₂ / ℓ² = 2πN` with an integer `N`, that is,
 `qB L₁ L₂ = N h`. -/
-theorem exists_flux_eq {ψ : ℝ × ℝ → ℂ} {L₁ L₂ : ℝ} {c₁ c₂ : ℂ} (h0 : ψ ≠ 0) (hc₁ : c₁ ≠ 0)
-    (hc₂ : c₂ ≠ 0) (h₁ : magneticTranslation p s (L₁, 0) ψ = c₁ • ψ)
+theorem exists_flux_eq {ψ : ℝ × ℝ → ℂ} {L₁ L₂ : ℝ} {c₁ c₂ : ℂ} (h0 : ψ ≠ 0)
+    (h₁ : magneticTranslation p s (L₁, 0) ψ = c₁ • ψ)
     (h₂ : magneticTranslation p s (0, L₂) ψ = c₂ • ψ) :
     ∃ N : ℤ, L₁ * L₂ / p.magneticLength ^ 2 = 2 * π * N := by
   obtain ⟨r, hr⟩ := Function.ne_iff.1 h0
+  -- a translation is injective, so its eigenvalues do not vanish
+  have hc : ∀ (a : ℝ × ℝ) (c : ℂ), magneticTranslation p s a ψ = c • ψ → c ≠ 0 := by
+    rintro a c h rfl
+    have := congrFun h (r - a)
+    rw [zero_smul, Pi.zero_apply, magneticTranslation, sub_add_cancel] at this
+    exact hr ((mul_eq_zero.1 this).resolve_left (Complex.exp_ne_zero _))
   have hsmul : ∀ (a : ℝ × ℝ) (c : ℂ) (φ : ℝ × ℝ → ℂ),
       magneticTranslation p s a (c • φ) = c • magneticTranslation p s a φ := by
     intro a c φ
@@ -148,7 +148,7 @@ theorem exists_flux_eq {ψ : ℝ × ℝ → ℂ} {L₁ L₂ : ℝ} {c₁ c₂ : 
   rw [h₁, h₂, hsmul, hsmul, h₁, h₂] at h
   simp only [Pi.smul_apply, smul_eq_mul, mul_zero, sub_zero] at h
   have h1 : exp (I * (L₁ * L₂ / p.magneticLength ^ 2 : ℝ)) = 1 := by
-    refine mul_right_cancel₀ (mul_ne_zero hc₂ (mul_ne_zero hc₁ hr)) ?_
+    refine mul_right_cancel₀ (mul_ne_zero (hc _ _ h₂) (mul_ne_zero (hc _ _ h₁) hr)) ?_
     rw [one_mul]
     linear_combination -h
   obtain ⟨N, hN⟩ := exp_eq_one_iff.1 h1
