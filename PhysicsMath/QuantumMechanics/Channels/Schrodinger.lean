@@ -15,7 +15,7 @@ public import PhysicsMath.QuantumMechanics.Foundations.Postulates
 # Every unitary operator is a Schrödinger evolution
 
 On a finite-dimensional space, every unitary operator `U` is the time evolution over a given time
-`τ > 0` by the Schrödinger equation with a suitable time-independent Hamiltonian. With
+`τ ≠ 0` by the Schrödinger equation with a suitable time-independent Hamiltonian. With
 `Dilation`, every physical operation on a system is therefore obtained by letting the system and an
 environment evolve by the Schrödinger equation and then ignoring the environment.
 
@@ -73,10 +73,10 @@ theorem exists_selfAdjoint_exp_eq (U : unitary (Op H)) :
   rw [hz1, Complex.ofReal_one, one_mul, mul_comm] at h
   exact h
 
-/-- **Every unitary operator is a Schrödinger evolution**: for every `ħ > 0` and every time `τ > 0`
+/-- **Every unitary operator is a Schrödinger evolution**: for every `ħ > 0` and every time `τ ≠ 0`
 there is a Hamiltonian such that every solution of the Schrödinger equation with a given initial
 state `ψ₀` exists and is at `U ψ₀` at the time `τ`. -/
-theorem exists_hamiltonian (U : unitary (Op H)) {ħ τ : ℝ} (hħ : 0 < ħ) (hτ : 0 < τ) :
+theorem exists_hamiltonian (U : unitary (Op H)) {ħ τ : ℝ} (hħ : 0 < ħ) (hτ : τ ≠ 0) :
     ∃ Ham : Observable H, ∀ ψ₀ : H, ∃ ψ : ℝ → H,
       IsSchrodingerEvolution ħ Ham ψ ∧ ψ 0 = ψ₀ ∧ ψ τ = (U : Op H) ψ₀ := by
   obtain ⟨A, hA⟩ := exists_selfAdjoint_exp_eq U
@@ -97,7 +97,7 @@ theorem exists_hamiltonian (U : unitary (Op H)) {ħ τ : ℝ} (hħ : 0 < ħ) (h�
     linear_combination (ħ : ℂ) * (τ : ℂ)⁻¹ * Complex.I_mul_I
   · simp
   · have h : τ • B = Complex.I • (A : Op H) := by
-      rw [hB, smul_inv_smul₀ hτ.ne']
+      rw [hB, smul_inv_smul₀ hτ]
     change exp (τ • B) ψ₀ = _
     rw [h, hA]
 
