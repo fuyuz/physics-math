@@ -51,7 +51,9 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Second quantization, free quantum fields | later | Fock spaces, canonical (anti)commutation relations |
 | Phase transition of the Ising model in two, three and more dimensions | done | |
 | Ising model: decay of correlations up to the critical temperature, lower bound for the magnetization, divergence of the susceptibility | done | |
-| Ising model: continuity of the magnetization at the critical temperature in three dimensions, exact critical temperature in two | later | infrared bound; duality |
+| Ising model: continuity of the magnetization at the critical temperature in three dimensions | later | infrared bound |
+| Ising model in two dimensions: the spontaneous magnetization sets in at Onsager's critical coupling `½ log (1 + √2)` | in progress | |
+| Ising model in two dimensions: formula for the spontaneous magnetization (Yang) | later | determinants of Toeplitz matrices |
 | Gibbs measures on the infinite lattice | later | |
 | Brownian motion on a line: Langevin equation, Einstein's relation, diffusion as the limit of random walks | done | |
 | Fokker–Planck equation from the Langevin equation, in a potential and in three dimensions; limit of strong friction | in progress | Itô's formula in the mean, for additive noise |
@@ -75,10 +77,11 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Electrons in quasicrystals: the Cantor spectrum of the Fibonacci Hamiltonian | later | spectral theory of infinite systems |
 | Superconductivity: Ginzburg–Landau theory, London's equation and the Meissner effect, flux quantization, upper critical field, Josephson effect | done | |
 | Superconductivity: vortex lattice and lower critical field, error of the London limit, smoothness of stationary states, stability when the field varies too | later | elliptic regularity |
-| BCS theory: gap equation, critical temperature, Ginzburg–Landau theory as its limit; off-diagonal long-range order | in progress | second quantization |
+| BCS theory: pairing Hamiltonian, mean-field bound, gap equation, critical temperature, coefficients of Ginzburg and Landau for a homogeneous superconductor | done | |
+| BCS theory: exactness of the mean-field free energy for many pairs, gradient term of Ginzburg and Landau, off-diagonal long-range order | later | |
 | Reciprocal relations for classical jump processes near equilibrium; Onsager and Machlup's weight of paths, from the discretized equation of motion | done | |
 | Reciprocal relations in a magnetic field (Casimir); a measure on the space of paths, small noise (Freidlin and Wentzell) | later | measures on path spaces |
-| Exact solution of the Ising model in two dimensions (Onsager) | in progress | transfer matrices, free fermions |
+| Exact solution of the Ising model in two dimensions (Onsager): free energy, duality, divergence of the specific heat | done | |
 | Bose–Einstein condensation, other lattice models | later | infinite-volume limits |
 
 ## Current research

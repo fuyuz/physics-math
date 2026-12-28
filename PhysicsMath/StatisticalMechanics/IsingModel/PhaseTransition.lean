@@ -25,7 +25,8 @@ lower bound for the magnetization above `β_c(d)`, that the susceptibility diver
 the better bound `0.182 ≤ β_c(3)`.
 
 Not covered: Gibbs measures on the infinite lattice, the value of `β_c(d)`, whether the
-magnetization is continuous at `β_c(d)`, critical exponents and exact solutions.
+magnetization is continuous at `β_c(d)`, critical exponents. The free energy in two
+dimensions is computed in `Onsager/`.
 
 ## Physical assumptions
 - The nearest-neighbour ferromagnetic Ising model; its Gibbs state is the canonical distribution,

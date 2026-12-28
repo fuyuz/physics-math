@@ -77,12 +77,14 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 
 | Source | Used for | Read |
 |---|---|---|
-| J. Bardeen, L. N. Cooper, J. R. Schrieffer, *Theory of superconductivity*, [Phys. Rev. 108, 1175 (1957)](https://doi.org/10.1103/PhysRev.108.1175) | Later goal: gap equation, critical temperature | bibliographic data only |
+| J. Bardeen, L. N. Cooper, J. R. Schrieffer, *Theory of superconductivity*, [Phys. Rev. 108, 1175 (1957)](https://doi.org/10.1103/PhysRev.108.1175) | Pairing Hamiltonian, gap equation, critical temperature: `CondensedMatter/Superconductivity/BCS/` | bibliographic data only |
 | R. L. Frank, C. Hainzl, R. Seiringer, J. P. Solovej, *Microscopic derivation of Ginzburg–Landau theory*, [J. Amer. Math. Soc. 25, 667 (2012)](https://doi.org/10.1090/S0894-0347-2012-00735-8) | Ginzburg–Landau theory as a limit of BCS theory | bibliographic data only |
 | C. N. Yang, *Concept of off-diagonal long-range order and the quantum phases of liquid He and of superconductors*, [Rev. Mod. Phys. 34, 694 (1962)](https://doi.org/10.1103/RevModPhys.34.694) | Later goal | bibliographic data only |
 | C. N. Yang, *η pairing and off-diagonal long-range order in a Hubbard model*, [Phys. Rev. Lett. 63, 2144 (1989)](https://doi.org/10.1103/PhysRevLett.63.2144) | Later goal: exact eigenstates | bibliographic data only |
 | L. Onsager, S. Machlup, *Fluctuations and irreversible processes*, [Phys. Rev. 91, 1505 (1953)](https://doi.org/10.1103/PhysRev.91.1505) | Weight of paths near equilibrium | bibliographic data only |
-| L. Onsager, *Crystal statistics. I. A two-dimensional model with an order-disorder transition*, [Phys. Rev. 65, 117 (1944)](https://doi.org/10.1103/PhysRev.65.117) | Exact solution of the Ising model | bibliographic data only |
+| L. Onsager, *Crystal statistics. I. A two-dimensional model with an order-disorder transition*, [Phys. Rev. 65, 117 (1944)](https://doi.org/10.1103/PhysRev.65.117) | Exact solution of the Ising model: `StatisticalMechanics/IsingModel/Onsager/` | bibliographic data only |
+| T. D. Schultz, D. C. Mattis, E. H. Lieb, *Two-dimensional Ising model as a soluble problem of many fermions*, [Rev. Mod. Phys. 36, 856 (1964)](https://doi.org/10.1103/RevModPhys.36.856) | The method used there: transfer matrix and free fermions | bibliographic data only |
+| H. A. Kramers, G. H. Wannier, *Statistics of the two-dimensional ferromagnet. Part I*, [Phys. Rev. 60, 252 (1941)](https://doi.org/10.1103/PhysRev.60.252) | Duality of the Ising model | bibliographic data only |
 
 ### Problems beyond the present reach
 
