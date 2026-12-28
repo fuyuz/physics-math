@@ -1,8 +1,9 @@
 module
 
 public import PhysicsMath.CondensedMatter.Superconductivity.BCS.Pairs
-public import PhysicsMath.CondensedMatter.Superconductivity.BCS.Thermal
 public import PhysicsMath.CondensedMatter.Superconductivity.GaugeInvariance
+public import Mathlib.Analysis.Matrix.Order
+public import PhysicsMath.Mathematics.MatrixExp
 
 /-!
 # The mean-field Hamiltonian
@@ -12,8 +13,7 @@ For a complex number `Δ` the **mean-field Hamiltonian** is
 `H_Δ = ∑ ξ_k (n_{k↑} + n_{k↓}) - (Δ̄ B + Δ B*) + |Δ|²/G`.
 
 It is quadratic in the electron operators, and it bounds the exact Hamiltonian from above:
-`H_Δ - H = G (B - Δ/G)* (B - Δ/G) ≥ 0`. Hence at every temperature and for every `Δ` the free
-energy of the pairing Hamiltonian is at most that of `H_Δ`.
+`H_Δ - H = G (B - Δ/G)* (B - Δ/G) ≥ 0`. What this means for the free energy is in `Thermal.lean`.
 
 `Δ` is the order parameter of the theory of Ginzburg and Landau. Rotating all electrons by the
 phase `e^{iθ}` turns `H_Δ` into `H_{e^{2iθ}Δ}`: the order parameter has twice the charge of an
@@ -21,19 +21,13 @@ electron.
 
 ## Physical assumptions
 - The pairing Hamiltonian is an input that describes the system (see `Pairs.lean`).
-- Thermal equilibrium at the temperature `T = 1/β` is the Gibbs state (`k_B = 1`); it has the
-  smallest free energy of all states (`QuantumMechanics/Entropy/Gibbs.lean`).
 
 ## What is not proved
-Only an **upper bound** on the free energy is proved here. That the smallest mean-field free energy
-is exact in the limit of many pairs of states (Bogoliubov, Zubarev and Tserkovnikov; Mühlschlegel)
-is not proved; the one exception is the ground state for equal energies `ξ_k`
-(`EqualEnergies.lean`). `Δ` does not vary in space; the comparison with Ginzburg and Landau
-concerns constant phases only.
+`Δ` does not vary in space; the comparison with Ginzburg and Landau concerns constant phases only.
 
 ## Main results
 - `meanFieldHamiltonian_sub_pairingHamiltonian`
-- `thermalFreeEnergy_pairing_le_meanField`
+- `posSemidef_meanField_sub_pairing`
 - `phaseRotation_conj_meanFieldHamiltonian`, `phaseRotation_conj_meanFieldHamiltonian_gauge`
 
 ## References
@@ -80,18 +74,11 @@ theorem meanFieldHamiltonian_sub_pairingHamiltonian (hG : G ≠ 0) (ξ : Fin n �
   rw [h]
   abel
 
+/-- The mean-field Hamiltonian minus the exact one is positive semidefinite. -/
 theorem posSemidef_meanField_sub_pairing (hG : 0 < G) (ξ : Fin n → ℝ) (Δ : ℂ) :
     (meanFieldHamiltonian ξ G Δ - pairingHamiltonian ξ G).PosSemidef := by
   rw [meanFieldHamiltonian_sub_pairingHamiltonian hG.ne', star_eq_conjTranspose]
   exact (posSemidef_conjTranspose_mul_self _).smul (zero_le_real.2 hG.le)
-
-/-- **The mean-field free energy is an upper bound**: at every positive temperature and for every
-`Δ`, the free energy of the pairing Hamiltonian is at most that of `H_Δ`. -/
-theorem thermalFreeEnergy_pairing_le_meanField (hG : 0 < G) (hβ : 0 < β) (ξ : Fin n → ℝ) (Δ : ℂ) :
-    thermalFreeEnergy (pairingHamiltonian ξ G) (isHermitian_pairingHamiltonian ξ G) β
-      ≤ thermalFreeEnergy (meanFieldHamiltonian ξ G Δ)
-        (isHermitian_meanFieldHamiltonian ξ G Δ) β :=
-  thermalFreeEnergy_le_of_posSemidef _ _ (posSemidef_meanField_sub_pairing hG ξ Δ) hβ
 
 /-! ### The charge of the order parameter -/
 

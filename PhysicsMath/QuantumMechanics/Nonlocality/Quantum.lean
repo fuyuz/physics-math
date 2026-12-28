@@ -32,58 +32,7 @@ open scoped TensorProduct InnerProductSpace ComplexOrder
 
 namespace PhysicsMath.QuantumMechanics.Nonlocality
 
-open Foundations Composite MixedStates
-
-section Expectation
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDimensional ℂ H]
-  [CompleteSpace H]
-
-omit [FiniteDimensional ℂ H] in
-/-- The expectation value of a positive operator in a density operator is nonnegative. -/
-theorem expectation_nonneg (ρ : DensityOperator H) {T : H →L[ℂ] H} (hT : 0 ≤ T) :
-    0 ≤ ρ.expectation T := by
-  obtain ⟨S, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hT
-  have h : tr (ρ.op * (star S * S)) = tr (S * ρ.op * star S) := by
-    rw [← mul_assoc, tr_mul_comm, mul_assoc]
-  have hpos : (S * ρ.op * star S).IsPositive := by
-    have := ρ.isPositive.conj_adjoint S
-    rwa [← ContinuousLinearMap.star_eq_adjoint] at this
-  rw [DensityOperator.expectation, h]
-  exact (Complex.nonneg_iff.mp
-    (ContinuousLinearMap.isPositive_toLinearMap_iff _ |>.mpr hpos).trace_nonneg).1
-
-omit [CompleteSpace H] [FiniteDimensional ℂ H] in
-/-- The expectation value is additive. -/
-theorem expectation_add (ρ : DensityOperator H) (S T : H →L[ℂ] H) :
-    ρ.expectation (S + T) = ρ.expectation S + ρ.expectation T := by
-  simp [DensityOperator.expectation, tr, mul_add]
-
-omit [CompleteSpace H] [FiniteDimensional ℂ H] in
-/-- The expectation value respects differences. -/
-theorem expectation_sub (ρ : DensityOperator H) (S T : H →L[ℂ] H) :
-    ρ.expectation (S - T) = ρ.expectation S - ρ.expectation T := by
-  simp [DensityOperator.expectation, tr, mul_sub]
-
-omit [CompleteSpace H] [FiniteDimensional ℂ H] in
-/-- The expectation value is homogeneous for real factors. -/
-theorem expectation_smul (ρ : DensityOperator H) (c : ℝ) (T : H →L[ℂ] H) :
-    ρ.expectation ((c : ℂ) • T) = c * ρ.expectation T := by
-  simp [DensityOperator.expectation, tr]
-
-omit [CompleteSpace H] [FiniteDimensional ℂ H] in
-/-- The expectation value of a finite sum. -/
-theorem expectation_sum (ρ : DensityOperator H) {ι : Type*} (s : Finset ι)
-    (T : ι → H →L[ℂ] H) : ρ.expectation (∑ i ∈ s, T i) = ∑ i ∈ s, ρ.expectation (T i) := by
-  simp [DensityOperator.expectation, Finset.mul_sum, tr_sum]
-
-omit [CompleteSpace H] [FiniteDimensional ℂ H] in
-/-- The expectation value of `1` is `1`. -/
-theorem expectation_one (ρ : DensityOperator H) :
-    ρ.expectation 1 = 1 := by
-  simp [DensityOperator.expectation, ρ.tr_op]
-
-end Expectation
+open Foundations Composite MixedStates MixedStates.DensityOperator
 
 variable {H₁ H₂ : Type*}
 variable [NormedAddCommGroup H₁] [InnerProductSpace ℂ H₁] [FiniteDimensional ℂ H₁]

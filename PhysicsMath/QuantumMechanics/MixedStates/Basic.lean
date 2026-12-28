@@ -1,7 +1,11 @@
 module
 
+public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Instances
+public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.InnerProductSpace.Positive
+public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.InnerProductSpace.Trace
+public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import PhysicsMath.QuantumMechanics.Foundations.Basic
 
 /-!
@@ -25,6 +29,8 @@ density operator has to be trace class, which is **not covered**.
 ## Main results
 - `DensityOperator.expectation_ofState`: for a pure state, `Tr (ρ A) = ⟨ψ, A ψ⟩`
 - `DensityOperator.tr_mul_observable`: the expectation value of an observable is real
+- `DensityOperator.expectation_nonneg`: it is not negative for a positive operator; it is linear,
+  see `expectation_add`, `expectation_sub`, `expectation_smul`, `expectation_sum`
 - `eq_of_tr_mul_eq`: an operator is determined by the traces `Tr (T A)`
 
 ## References
@@ -145,6 +151,49 @@ theorem tr_mul_observable [CompleteSpace H] (ρ : DensityOperator H) (A : Observ
   refine (Complex.conj_eq_iff_re.mp ?_).symm
   rw [← tr_star, star_mul, selfAdjoint.star_val_eq, ρ.isPositive.isSelfAdjoint.star_eq,
     tr_mul_comm]
+
+omit [FiniteDimensional ℂ H] in
+/-- The expectation value of a positive operator in a density operator is nonnegative. -/
+theorem expectation_nonneg [CompleteSpace H] (ρ : DensityOperator H)
+    {T : H →L[ℂ] H} (hT : 0 ≤ T) : 0 ≤ ρ.expectation T := by
+  obtain ⟨S, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hT
+  have h : tr (ρ.op * (star S * S)) = tr (S * ρ.op * star S) := by
+    rw [← mul_assoc, tr_mul_comm, mul_assoc]
+  have hpos : (S * ρ.op * star S).IsPositive := by
+    have := ρ.isPositive.conj_adjoint S
+    rwa [← ContinuousLinearMap.star_eq_adjoint] at this
+  rw [expectation, h]
+  exact (Complex.nonneg_iff.mp
+    (ContinuousLinearMap.isPositive_toLinearMap_iff _ |>.mpr hpos).trace_nonneg).1
+
+omit [FiniteDimensional ℂ H] in
+/-- The expectation value is additive. -/
+theorem expectation_add (ρ : DensityOperator H) (S T : H →L[ℂ] H) :
+    ρ.expectation (S + T) = ρ.expectation S + ρ.expectation T := by
+  simp [expectation, tr, mul_add]
+
+omit [FiniteDimensional ℂ H] in
+/-- The expectation value respects differences. -/
+theorem expectation_sub (ρ : DensityOperator H) (S T : H →L[ℂ] H) :
+    ρ.expectation (S - T) = ρ.expectation S - ρ.expectation T := by
+  simp [expectation, tr, mul_sub]
+
+omit [FiniteDimensional ℂ H] in
+/-- The expectation value is homogeneous for real factors. -/
+theorem expectation_smul (ρ : DensityOperator H) (c : ℝ) (T : H →L[ℂ] H) :
+    ρ.expectation ((c : ℂ) • T) = c * ρ.expectation T := by
+  simp [expectation, tr]
+
+omit [FiniteDimensional ℂ H] in
+/-- The expectation value of a finite sum. -/
+theorem expectation_sum (ρ : DensityOperator H) {ι : Type*} (s : Finset ι)
+    (T : ι → H →L[ℂ] H) : ρ.expectation (∑ i ∈ s, T i) = ∑ i ∈ s, ρ.expectation (T i) := by
+  simp [expectation, Finset.mul_sum, tr_sum]
+
+omit [FiniteDimensional ℂ H] in
+/-- The expectation value of `1` is `1`. -/
+theorem expectation_one (ρ : DensityOperator H) : ρ.expectation 1 = 1 := by
+  simp [expectation, ρ.tr_op]
 
 end DensityOperator
 

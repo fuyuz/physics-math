@@ -33,7 +33,7 @@ open MeasureTheory
 
 namespace PhysicsMath.QuantumMechanics.Nonlocality
 
-open Foundations Foundations.SpinHalf Composite MixedStates
+open Foundations Foundations.SpinHalf Composite MixedStates MixedStates.DensityOperator
 
 /-- The operator of `σy`. -/
 noncomputable abbrev sY : Spinor →L[ℂ] Spinor := (pauliY : Spinor →L[ℂ] Spinor)

@@ -42,7 +42,7 @@ the exact one. The free energy here is the one of the whole system of `n` pairs,
 
 @[expose] public section
 
-open Real Filter Asymptotics PhysicsMath.Mathematics
+open Real Filter Asymptotics PhysicsMath.Mathematics PhysicsMath.QuantumMechanics.Entropy
 open scoped Topology
 
 namespace PhysicsMath.CondensedMatter.Superconductivity.BCS

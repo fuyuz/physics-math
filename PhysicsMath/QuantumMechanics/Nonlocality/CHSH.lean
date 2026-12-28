@@ -29,7 +29,7 @@ open scoped TensorProduct
 
 namespace PhysicsMath.QuantumMechanics.Nonlocality
 
-open Foundations Composite MixedStates
+open Foundations Composite MixedStates MixedStates.DensityOperator
 
 /-- The correlator of a deterministic strategy is the product of the two values. -/
 theorem correlator_deterministic {X Y : Type*} (f : X → Fin 2) (g : Y → Fin 2) (x : X) (y : Y) :

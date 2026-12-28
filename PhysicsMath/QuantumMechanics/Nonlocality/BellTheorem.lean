@@ -30,7 +30,7 @@ open scoped InnerProductSpace TensorProduct
 
 namespace PhysicsMath.QuantumMechanics.Nonlocality
 
-open Foundations Foundations.SpinHalf Composite MixedStates
+open Foundations Foundations.SpinHalf Composite MixedStates MixedStates.DensityOperator
 
 /-- Two operators on `ℂ²` that agree on all spinors `(a, b)` are equal. -/
 theorem spinor_clm_ext {S T : Spinor →L[ℂ] Spinor} (h : ∀ a b : ℂ, S !₂[a, b] = T !₂[a, b]) :

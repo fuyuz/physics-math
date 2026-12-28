@@ -2,6 +2,7 @@ module
 
 public import PhysicsMath.CondensedMatter.Superconductivity.BCS.Diagonalization
 public import PhysicsMath.CondensedMatter.Superconductivity.BCS.GapEquation
+public import PhysicsMath.CondensedMatter.Superconductivity.BCS.Thermal
 public import PhysicsMath.Mathematics.SubsetProductSum
 
 /-!
@@ -34,7 +35,7 @@ Those of `MeanField.lean`; `k_B = 1`.
 
 @[expose] public section
 
-open Matrix Complex Real PhysicsMath.Mathematics
+open Matrix Complex Real PhysicsMath.Mathematics PhysicsMath.QuantumMechanics.Entropy
 
 namespace PhysicsMath.CondensedMatter.Superconductivity.BCS
 
