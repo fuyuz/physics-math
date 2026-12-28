@@ -214,6 +214,19 @@ theorem tendsto_meanSquare_deviation (ρ : DensityOperator H) (A : H →L[ℂ] H
   simp only [tr_evolve_sub_equilibrium]
   exact tendsto_timeAverage_sq_norm_sum _ _ _
 
+/-- If no gap occurs more than `D` times, the mean square of `∑_{E≠F} e^{-i(E-F)t/ħ} c_EF` has a
+limit of at most `D ∑ |c_EF|²`. -/
+theorem meanSquare_gapFreq_le (hħ : ħ ≠ 0) {D : ℕ} (hD : GapMultiplicityLE Ham D)
+    (c : ℝ × ℝ → ℂ) :
+    meanSquare (energies Ham).offDiag (gapFreq ħ) c
+      ≤ D * ∑ p ∈ (energies Ham).offDiag, ‖c p‖ ^ 2 := by
+  refine meanSquare_le _ _ _ fun p _ => ?_
+  have h : ∀ q : ℝ × ℝ, gapFreq ħ q = gapFreq ħ p ↔ q.1 - q.2 = p.1 - p.2 := fun q => by
+    rw [gapFreq, gapFreq, div_left_inj₀ hħ]
+    constructor <;> intro h <;> linarith
+  simp only [h]
+  exact hD _
+
 /-- The limit is at most `D ‖A‖² / d_eff` if no gap occurs more than `D` times. -/
 theorem meanSquare_le_of_gapMultiplicity (hħ : ħ ≠ 0) {D : ℕ} (hD : GapMultiplicityLE Ham D)
     (ρ : DensityOperator H) (A : H →L[ℂ] H) :
@@ -221,13 +234,8 @@ theorem meanSquare_le_of_gapMultiplicity (hħ : ħ ≠ 0) {D : ℕ} (hD : GapMul
         (fun p => tr (eigenProj Ham p.1 * ρ.op * eigenProj Ham p.2 * A))
       ≤ D * ‖A‖ ^ 2 / effectiveDim Ham ρ := by
   rw [effectiveDim, div_inv_eq_mul, mul_assoc]
-  refine (meanSquare_le _ _ _ (D := D) fun p _ => ?_).trans
+  exact (meanSquare_gapFreq_le ħ Ham hħ hD _).trans
     (mul_le_mul_of_nonneg_left (sum_sq_norm_tr_block_le_opNorm Ham ρ A) (Nat.cast_nonneg D))
-  have h : ∀ q : ℝ × ℝ, gapFreq ħ q = gapFreq ħ p ↔ q.1 - q.2 = p.1 - p.2 := fun q => by
-    rw [gapFreq, gapFreq, div_left_inj₀ hħ]
-    constructor <;> intro h <;> linarith
-  simp only [h]
-  exact hD _
 
 /-- **Equilibration on average** (Short and Farrelly): if no gap occurs more than `D` times, the
 time average of `|Tr (ρ t A) - Tr (ω A)|²` tends to a limit of at most `D ‖A‖² / d_eff`. -/
