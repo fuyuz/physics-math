@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.QuantumMechanics.Entropy.Monotonicity
+public import PhysicsMath.QuantumMechanics.Entropy.SecondLaw
 public import PhysicsMath.StatisticalMechanics.LinearResponse.FluctuationDissipation
 public import PhysicsMath.StatisticalMechanics.LinearResponse.Kubo
 
@@ -93,20 +94,8 @@ theorem hasDerivAt_energy {ε : ℝ} {ρ : ℝ → H →L[ℂ] H}
 /-- **The Gibbs state is passive**: for `β ≥ 0`, no unitary transformation lowers its energy. -/
 theorem gibbs_passive [Nontrivial H] (hβ : 0 ≤ β) (U : H ≃ₗᵢ[ℂ] H) :
     (gibbsState H₀ β).expectation (H₀ : H →L[ℂ] H)
-      ≤ (unitaryTransform U (gibbsState H₀ β)).expectation (H₀ : H →L[ℂ] H) := by
-  rcases hβ.eq_or_lt with rfl | hβ
-  · -- at infinite temperature the Gibbs state is a multiple of the identity
-    have h : unitaryTransform U (gibbsState H₀ 0) = gibbsState H₀ 0 := by
-      refine DensityOperator.ext (ContinuousLinearMap.ext fun v => ?_)
-      rw [unitaryTransform_apply, gibbsState_op_eq_exp]
-      simp
-    rw [h]
-  set ρ := unitaryTransform U (gibbsState H₀ β) with hρ
-  have h := freeEnergy_sub_freeEnergy_gibbsState H₀ β hβ.ne' ρ
-  have h0 : 0 ≤ relativeEntropy ρ (gibbsState H₀ β) / β :=
-    div_nonneg (relativeEntropy_nonneg (supportedOn_gibbsState H₀ β ρ)) hβ.le
-  rw [← h, freeEnergy, freeEnergy, hρ, vonNeumannEntropy_unitaryTransform, ← hρ] at h0
-  linarith
+      ≤ (unitaryTransform U (gibbsState H₀ β)).expectation (H₀ : H →L[ℂ] H) :=
+  sub_nonneg.mp (meanWork_nonneg_of_cycle H₀ β U hβ)
 
 /-- **The work done by the force on a system that starts in the Gibbs state is not negative**, if
 the force is switched off at the end, so that the energy at time `T` is `⟨H₀⟩`. No assumption on the
