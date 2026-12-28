@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.RadiusBounds
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Hierarchy
 public import PhysicsMath.StatisticalMechanics.KineticTheory.CollisionOperator
 
@@ -39,16 +40,6 @@ variable {ε : ℝ} {f : Space3 → Velocity → ℝ} {φ : State 1 → ℝ}
 
 private theorem collide_neg (n v w : Velocity) : collide (-n) v w = collide n v w := by
   simp only [collide, dotProduct_neg, neg_smul, smul_neg, neg_neg]
-
-private theorem abs_dotProduct_sub_le {v w n : Velocity} (hn : n ⬝ᵥ n = 1) :
-    |(v - w) ⬝ᵥ n| ≤ radius v + radius w := by
-  have h : ((v - w) ⬝ᵥ n) ^ 2 ≤ radiusSq (v - w) := by
-    have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (v - w) n
-    have h1 : ∑ i, n i ^ 2 = 1 := by simpa only [dotProduct, sq] using hn
-    rwa [h1, mul_one] at h
-  refine (Real.abs_le_sqrt h).trans ?_
-  have h2 := radius_add_le v (-w)
-  rwa [radius_neg, ← sub_eq_add_neg] at h2
 
 /-- The weak form of the hard sphere collision operator with the loss of `ψ` in each collision,
 as in the hierarchy. -/

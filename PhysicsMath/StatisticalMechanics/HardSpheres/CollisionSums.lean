@@ -140,7 +140,8 @@ private theorem contactMeasureAll_otherContact (hε : 0 < ε) (i j : Fin N) :
       rw [e, measure_empty]
     -- one of the two spheres is neither `i` nor `j`
     obtain ⟨c, d, hci, hcj, hcd, hsub⟩ : ∃ c d : Fin N, c ≠ i ∧ c ≠ j ∧ c ≠ d ∧
-        ∀ y : State N, InContact ε (fun k => (y k).1) a b → radiusSq ((y c).1 - (y d).1) = ε ^ 2 := by
+        ∀ y : State N, InContact ε (fun k => (y k).1) a b →
+          radiusSq ((y c).1 - (y d).1) = ε ^ 2 := by
       have hsym : ∀ y : State N, InContact ε (fun k => (y k).1) a b →
           radiusSq ((y b).1 - (y a).1) = ε ^ 2 := fun y hy => by
         rw [← neg_sub, radiusSq_eq_dotProduct_self, neg_dotProduct_neg,

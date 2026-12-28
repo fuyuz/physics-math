@@ -341,40 +341,6 @@ theorem measurable_collisionCount (ε t : ℝ) (i j : Fin N) (hE : MeasurableSet
       (f := fun p : State N × ℝ => (p.2, p.1)) (measurable_incomingState ε)
       (measurable_snd.prodMk measurable_fst))
 
-/-- A sum over the times of an interval splits at every point. -/
-private theorem tsum_inter_Ioc_add (S : Set ℝ) (f : ℝ → ℝ≥0∞) {a b c : ℝ} (hab : a ≤ b)
-    (hbc : b ≤ c) :
-    ∑' s : ↥(S ∩ Ioc a c), f s
-      = (∑' s : ↥(S ∩ Ioc a b), f s) + ∑' s : ↥(S ∩ Ioc b c), f s := by
-  have e : S ∩ Ioc a c = (S ∩ Ioc a b) ∪ (S ∩ Ioc b c) := by
-    rw [← inter_union_distrib_left, Ioc_union_Ioc_eq_Ioc hab hbc]
-  have hd : Disjoint (S ∩ Ioc a b) (S ∩ Ioc b c) :=
-    (Ioc_disjoint_Ioc_of_le le_rfl).mono inter_subset_right inter_subset_right
-  rw [tsum_congr_set_coe f e]
-  exact tsum_union_of_disjoint hd
-
-private theorem tsum_inter_Ioc_steps (S : Set ℝ) (f : ℝ → ℝ≥0∞) (hδ : 0 ≤ δ) (n : ℕ) :
-    ∑' s : ↥(S ∩ Ioc 0 (n * δ)), f s
-      = ∑ k ∈ Finset.range n, ∑' s : ↥(S ∩ Ioc (k * δ) ((k + 1 : ℕ) * δ)), f s := by
-  induction n with
-  | zero =>
-    have : S ∩ Ioc 0 (((0 : ℕ) : ℝ) * δ) = ∅ := by
-      rw [Nat.cast_zero, zero_mul, Ioc_self, inter_empty]
-    rw [tsum_congr_set_coe f this, tsum_empty, Finset.range_zero, Finset.sum_empty]
-  | succ n ih =>
-    rw [Finset.sum_range_succ, ← ih]
-    refine tsum_inter_Ioc_add S f (mul_nonneg n.cast_nonneg hδ) ?_
-    exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 n.le_succ) hδ
-
-/-- A sum over at most one time. -/
-private theorem tsum_le_of_subsingleton {S : Set ℝ} {f : ℝ → ℝ≥0∞} {c : ℝ≥0∞}
-    (h1 : ∀ s ∈ S, f s ≤ c) (h2 : S.Subsingleton) : ∑' s : S, f s ≤ c := by
-  rcases S.eq_empty_or_nonempty with h | ⟨s, hs⟩
-  · rw [tsum_congr_set_coe f h, tsum_empty]
-    exact zero_le
-  · rw [tsum_congr_set_coe f (h2.eq_singleton_of_mem hs), tsum_singleton]
-    exact h1 s hs
-
 /-- The states in which `i` and `j` would only touch each other in passing. -/
 private def grazingPair (ε : ℝ) (i j : Fin N) : Set (State N) :=
   {z | z i - z j ∈ grazing ε}
@@ -1312,36 +1278,6 @@ noncomputable def collisionEvents (ε : ℝ) (i j : Fin N) : Measure (ℝ × Sta
     Measure.sum fun s : ↥(contactTimes ε i j z ∩ Ioi 0) =>
       Measure.dirac ((s : ℝ), incomingState ε s z)
 
-/-- A sum over all positive times is a sum over unit intervals. -/
-private theorem tsum_inter_Ioi (S : Set ℝ) (f : ℝ → ℝ≥0∞) :
-    ∑' s : ↥(S ∩ Ioi 0), f s = ∑' m : ℕ, ∑' s : ↥(S ∩ Ioc (m : ℝ) (m + 1)), f s := by
-  have e : S ∩ Ioi 0 = ⋃ m : ℕ, S ∩ Ioc (m : ℝ) (m + 1) := by
-    rw [← inter_iUnion]
-    congr 1
-    ext s
-    simp only [mem_Ioi, mem_iUnion, mem_Ioc]
-    constructor
-    · intro hs
-      have h1 : 0 < ⌈s⌉₊ := Nat.ceil_pos.2 hs
-      refine ⟨⌈s⌉₊ - 1, ?_, ?_⟩
-      · exact Nat.lt_ceil.1 (by omega)
-      · have e : ((⌈s⌉₊ - 1 : ℕ) : ℝ) + 1 = (⌈s⌉₊ : ℝ) := by
-          rw [Nat.cast_sub h1]
-          push_cast
-          ring
-        rw [e]
-        exact Nat.le_ceil s
-    · rintro ⟨m, h1, -⟩
-      exact lt_of_le_of_lt m.cast_nonneg h1
-  have hd : Pairwise (Function.onFun Disjoint fun m : ℕ => S ∩ Ioc (m : ℝ) (m + 1)) := by
-    intro m n h
-    have key : ∀ m n : ℕ, m < n → Disjoint (Ioc (m : ℝ) (m + 1)) (Ioc (n : ℝ) (n + 1)) :=
-      fun m n h => Ioc_disjoint_Ioc_of_le (by exact_mod_cast Nat.succ_le_of_lt h)
-    refine Disjoint.mono inter_subset_right inter_subset_right ?_
-    exact h.lt_or_gt.elim (key m n) fun h => (key n m h).symm
-  rw [tsum_congr_set_coe f e]
-  exact tsum_iUnion_eq_tsum f (fun m : ℕ => S ∩ Ioc (m : ℝ) (m + 1)) hd
-
 private theorem measurable_events (ε : ℝ) (i j : Fin N) :
     Measurable fun z : State N => Measure.sum fun s : ↥(contactTimes ε i j z ∩ Ioi 0) =>
       Measure.dirac ((s : ℝ), incomingState ε s z) := by
@@ -1576,7 +1512,8 @@ theorem lintegral_sum_collisions (hε : 0 < ε) (hij : i ≠ j) {g : ℝ × Stat
     exact indicator_of_mem (show (s, y) ∈ Ioc (0 : ℝ) t ×ˢ univ from ⟨hs, mem_univ _⟩) g
   rw [indicator_of_notMem hs]
   have h0 : ∀ y : State N, g' (s, y) = 0 := fun y =>
-    indicator_of_notMem (show (s, y) ∉ Ioc (0 : ℝ) t ×ˢ (univ : Set (State N)) from fun h => hs h.1) g
+    indicator_of_notMem (show (s, y) ∉ Ioc (0 : ℝ) t ×ˢ (univ : Set (State N))
+      from fun h => hs h.1) g
   by_cases h : s ∈ Ioi (0 : ℝ)
   · rw [indicator_of_mem h]
     simp only [h0, lintegral_zero]
