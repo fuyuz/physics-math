@@ -21,7 +21,7 @@ energy `E` of the level and the projections `P` onto it describe the system (`Is
 ## Main definitions
 - `IsGappedLevel K E P g`: an energy level `E s` of `K s` with the eigenprojection `P s`, separated
   from the rest of the spectrum by the gap `g`
-- `slowHamiltonian K T`: the Hamiltonian `t ↦ K (t / T)`
+- `slowHamiltonian K T`: the Hamiltonian `t ↦ K (t / T)`, see `hasDerivAt_slowPropagator`
 
 ## Main results
 - `IsGappedLevel.exists_norm_conj_sub_le`: for every unitary solution of `iε V' = K V`,
@@ -71,6 +71,25 @@ structure IsGappedLevel (K : ℝ → Observable H) (E : ℝ → ℝ) (P : ℝ �
 time `T`. -/
 noncomputable def slowHamiltonian (K : ℝ → Observable H) (T : ℝ) : ℝ → Observable H :=
   fun t => K (t / T)
+
+/-- In the rescaled time `s = t / T` the propagator solves `iε V' = K V` with `ε = ħ / T`. -/
+theorem hasDerivAt_slowPropagator {K : ℝ → Observable H} (hK : Continuous fun s => (K s : H →L[ℂ] H))
+    (ħ : ℝ) {T : ℝ} (hT : T ≠ 0) (s : ℝ) :
+    HasDerivAt (fun s => propagator ħ (slowHamiltonian K T) (s * T))
+      (((-(Complex.I / (ħ / T : ℝ))) • (K s : H →L[ℂ] H))
+        * propagator ħ (slowHamiltonian K T) (s * T)) s := by
+  have hcont : Continuous fun t => (slowHamiltonian K T t : H →L[ℂ] H) :=
+    hK.comp (continuous_id.div_const T)
+  have h1 : HasDerivAt (fun s : ℝ => s * T) T s := by
+    simpa using (hasDerivAt_id s).mul_const T
+  refine ((hasDerivAt_propagator (ħ := ħ) hcont (s * T)).scomp s h1).congr_deriv ?_
+  have h2 : generator ħ (slowHamiltonian K T) (s * T)
+      = (-(Complex.I / ħ)) • (K s : H →L[ℂ] H) := by
+    rw [generator, slowHamiltonian, mul_div_cancel_right₀ _ hT]
+  have h3 : (T : ℂ) * -(Complex.I / ħ) = -(Complex.I / (ħ / T : ℝ)) := by
+    rw [Complex.ofReal_div, div_div_eq_mul_div]
+    ring
+  rw [h2, ← Complex.coe_smul T, ← smul_mul_assoc, smul_smul, h3]
 
 /-- A unitary operator, as far as `V† V = 1` says, does not increase norms. -/
 theorem norm_le_one_of_star_mul_self {V : H →L[ℂ] H} (hV : star V * V = 1) : ‖V‖ ≤ 1 := by
@@ -202,16 +221,8 @@ theorem exists_norm_intertwining_le (h : IsGappedLevel K E P g) :
     h.contDiff_K.continuous.comp (continuous_id.div_const T)
   set V : ℝ → H →L[ℂ] H := fun s => propagator ħ Ham (s * T) with hVdef
   have hV : ∀ s, HasDerivAt V
-      (((-(Complex.I / (ħ / T : ℝ))) • (K s : H →L[ℂ] H)) * V s) s := fun s => by
-    have h1 : HasDerivAt (fun s : ℝ => s * T) T s := by
-      simpa using (hasDerivAt_id s).mul_const T
-    refine ((hasDerivAt_propagator (ħ := ħ) hcont (s * T)).scomp s h1).congr_deriv ?_
-    have h2 : generator ħ Ham (s * T) = (-(Complex.I / ħ)) • (K s : H →L[ℂ] H) := by
-      rw [generator, hHam, slowHamiltonian, mul_div_cancel_right₀ _ hT.ne']
-    have h3 : (T : ℂ) * -(Complex.I / ħ) = -(Complex.I / (ħ / T : ℝ)) := by
-      rw [Complex.ofReal_div, div_div_eq_mul_div]
-      ring
-    rw [h2, ← Complex.coe_smul T, ← smul_mul_assoc, smul_smul, h3]
+      (((-(Complex.I / (ħ / T : ℝ))) • (K s : H →L[ℂ] H)) * V s) s :=
+    hasDerivAt_slowPropagator h.contDiff_K.continuous ħ hT.ne'
   have hunit : ∀ s, star (V s) * V s = 1 := fun s => star_propagator_mul_self hcont _
   have hs : t / T ∈ Icc (0 : ℝ) 1 :=
     ⟨div_nonneg ht.1 hT.le, (div_le_one hT).mpr ht.2⟩
