@@ -56,7 +56,7 @@ theorem boseOccupation_sub_boltzmann (hβ : 0 < β) (hμ : ∀ k, μ < ε k) (k 
   ring
 
 /-- `|n_B - x| ≤ 2 x²` if `x ≤ 1/2`. -/
-theorem abs_boseOccupation_sub_le [Fintype κ] (hβ : 0 < β) (hμ : ∀ k, μ < ε k) (k : κ)
+theorem abs_boseOccupation_sub_le (hβ : 0 < β) (hμ : ∀ k, μ < ε k) (k : κ)
     (hx : exp (-β * (ε k - μ)) ≤ 1 / 2) :
     |boseOccupation ε β μ k - exp (-β * (ε k - μ))| ≤ 2 * exp (-β * (ε k - μ)) ^ 2 := by
   have h : 0 < 1 - exp (-β * (ε k - μ)) := by linarith

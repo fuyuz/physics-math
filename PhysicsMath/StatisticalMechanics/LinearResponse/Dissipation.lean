@@ -187,7 +187,7 @@ theorem mul_dissipativeWeight_nonneg [Nontrivial H] (hβ : 0 ≤ β) (A : Observ
 
 /-- The coefficient of `ε²` in the work, as a sum over pairs of levels:
 `∑ pₘ (Eₙ - Eₘ) |Aₙₘ f̂(ωₘₙ) / ħ|² = ∑ω ω χ''_AA(ω) |f̂(ω)|²`. -/
-theorem sum_transition_eq [Nontrivial H] (A : Observable H) (f : ℝ → ℝ) (T : ℝ) :
+theorem sum_transition_eq (A : Observable H) (f : ℝ → ℝ) (T : ℝ) :
     ∑ m, ∑ n, gibbsWeight H₀ β m * (energies H₀ n - energies H₀ m)
         * (‖elem H₀ (A : H →L[ℂ] H) n m‖
           * ‖pulseTransform f T (transitionFrequency ħ H₀ m n)‖ / ħ) ^ 2

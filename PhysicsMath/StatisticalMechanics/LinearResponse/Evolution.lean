@@ -185,7 +185,7 @@ theorem IsVonNeumannEvolution.eq_evolve [FiniteDimensional ℂ H] {ρ : ℝ → 
 
 omit h in
 /-- Cyclicity: `Tr (U ρ₀ U† B) = Tr (ρ₀ U† B U)`. -/
-theorem tr_evolve_mul [FiniteDimensional ℂ H] (ρ₀ B : H →L[ℂ] H) (t : ℝ) :
+theorem tr_evolve_mul (ρ₀ B : H →L[ℂ] H) (t : ℝ) :
     tr (evolve ħ Ham ρ₀ t * B)
       = tr (ρ₀ * (star (propagator ħ Ham t) * B * propagator ħ Ham t)) := by
   rw [evolve, mul_assoc, mul_assoc, tr_mul_comm]
