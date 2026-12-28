@@ -12,7 +12,7 @@ the diagonal entries `∑ i, p i X i i` for commutators `X`, and proves a Cauchy
 between them.
 
 ## Main results
-- `norm_sq_sum_commutator_le`: `‖w [C, A]‖² ≤ c w {A, A†} w [[C, D], C†]` if
+- `norm_sq_weightedTrace_commutator_le`: `‖w [C, A]‖² ≤ c w {A, A†} w [[C, D], C†]` if
   `(p i - p j)² ≤ c (p i + p j) (p i - p j) (d j - d i)`
 -/
 

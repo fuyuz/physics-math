@@ -2,7 +2,8 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import PhysicsMath.CondensedMatter.AndersonLocalization.Eigenfunctions
-public import PhysicsMath.ParticlePhysics.FlavourMixing.Oscillation
+public import PhysicsMath.QuantumMechanics.Foundations.BasisMeasurement
+public import PhysicsMath.QuantumMechanics.Foundations.Eigenvectors
 
 /-!
 # Dynamical localization: a disordered crystal does not let an electron move away
@@ -217,8 +218,7 @@ theorem apply_eq_amplitude {ω : V → ℝ} {ψ : ℝ → EuclideanSpace ℂ V}
   have hcoef : ∀ n, ⟪hH.eigenvectorBasis n, ψ t⟫_ℂ
       = exp (-(I * (hH.eigenvalues n * t / ħ : ℝ))) * conj (hH.eigenvectorBasis n y) := by
     intro n
-    rw [PhysicsMath.ParticlePhysics.FlavourMixing.inner_massState_evolution h
-      (hamiltonianObservable_eigenvectorBasis M lam ω) n t, h0,
+    rw [h.inner_eigenvector (hamiltonianObservable_eigenvectorBasis M lam ω n) t, h0,
       EuclideanSpace.inner_single_right, one_mul]
   have hexp := congrArg (fun v : EuclideanSpace ℂ V => v x) (hH.eigenvectorBasis.sum_repr' (ψ t))
   simp only [WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply, smul_eq_mul, hcoef] at hexp
@@ -232,9 +232,9 @@ theorem exists_isSchrodingerEvolution (hħ : 0 < ħ) (ω : V → ℝ) (y : V) :
       IsSchrodingerEvolution ħ (hamiltonianObservable M lam ω) ψ
         ∧ ψ 0 = EuclideanSpace.single y 1 := by
   set b := (isHermitian_hamiltonian M lam ω).eigenvectorBasis with hb
-  refine ⟨_, PhysicsMath.ParticlePhysics.FlavourMixing.isSchrodingerEvolution_flavour hħ
+  refine ⟨_, isSchrodingerEvolution_sum_eigenvectors hħ
     (hamiltonianObservable_eigenvectorBasis M lam ω)
-    (Matrix.of fun _ n => conj ⟪b n, EuclideanSpace.single y 1⟫_ℂ) y, ?_⟩
+    fun n => ⟪b n, EuclideanSpace.single y 1⟫_ℂ, ?_⟩
   refine Eq.trans (Finset.sum_congr rfl fun n _ => ?_)
     (b.sum_repr' (EuclideanSpace.single y 1))
   simp [hb]

@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.BerryPhase
+public import PhysicsMath.QuantumMechanics.MixedStates.Purity
 
 /-!
 # The adiabatic theorem for density operators, and the interference of two levels
@@ -122,24 +123,6 @@ theorem IsGappedLevel.exists_outside_probability_le {P : ℝ → H →L[ℂ] H}
   rw [htrace]
   exact hle.trans (pow_le_pow_left₀ (norm_nonneg _) (hC ħ T hħ hT t ht) 2)
 
-/-- The norm of a density operator is at most one. -/
-private theorem norm_op_le_one (ρ : DensityOperator H) : ‖ρ.op‖ ≤ 1 := by
-  obtain ⟨S, hS⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp
-    ρ.isPositive.nonneg
-  have hSn : ‖S‖ ≤ 1 := by
-    refine ContinuousLinearMap.opNorm_le_of_unit_norm zero_le_one fun x hx => ?_
-    have h1 : ρ.expectation (rankOne ℂ x x) = ‖S x‖ ^ 2 := by
-      have h2 : ⟪x, ρ.op x⟫_ℂ = ⟪S x, S x⟫_ℂ := by
-        rw [hS, mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
-          ContinuousLinearMap.adjoint_inner_right]
-      rw [DensityOperator.expectation, tr_mul_rankOne, h2, ← RCLike.re_to_complex,
-        inner_self_eq_norm_sq (𝕜 := ℂ)]
-    have h3 := ρ.expectation_nonneg (isStarProjection_rankOne_self hx).one_sub.nonneg
-    rw [ρ.expectation_sub, ρ.expectation_one, h1, sub_nonneg] at h3
-    exact (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp h3
-  rw [hS, CStarRing.norm_star_mul_self]
-  exact (mul_le_of_le_one_left (norm_nonneg _) hSn).trans hSn
-
 /-- **Berry's phase can be observed**: for two non-degenerate levels of the same Hamiltonians the
 matrix element of the density operator between the eigenvectors is, up to order `ħ / T`, its
 initial value times the two phase factors, so it contains the difference of the Berry phases. -/
@@ -195,7 +178,7 @@ theorem exists_norm_coherence_sub_le {E₁ E₂ : ℝ → ℝ} {n₁ n₂ : ℝ 
     rw [inner_sub_left, map_sub, inner_sub_right]
     ring
   have hρn : ∀ x : H, ‖ρ₀.op x‖ ≤ ‖x‖ := fun x =>
-    (ρ₀.op.le_opNorm x).trans (mul_le_of_le_one_left (norm_nonneg _) (norm_op_le_one ρ₀))
+    (ρ₀.op.le_opNorm x).trans (mul_le_of_le_one_left (norm_nonneg _) ρ₀.norm_op_le_one)
   have hbn : ‖b‖ ≤ 1 := by
     refine ((star U).le_opNorm _).trans ?_
     rw [h₂.norm_vec, mul_one]

@@ -48,9 +48,11 @@ omit [DecidableEq α] in
 theorem IsTorus.conj_eq_inv {t : α → ℂ} (ht : IsTorus t) (x : α) : conj (t x) = (t x)⁻¹ :=
   eq_inv_of_mul_eq_one_right (ht.unit x)
 
+omit [DecidableEq α] in
 /-- A weight whose entries are not all equal is detected by an element of the torus. -/
 theorem exists_isTorus_prod_zpow_ne_one {m : α → ℤ} {x y : α} (h : m x ≠ m y) :
     ∃ t : α → ℂ, IsTorus t ∧ ∏ z, t z ^ m z ≠ 1 := by
+  classical
   have hxy : x ≠ y := fun e => h (e ▸ rfl)
   set d : ℤ := m x - m y with hd
   have hd0 : (d : ℂ) ≠ 0 := Int.cast_ne_zero.2 (sub_ne_zero.2 h)

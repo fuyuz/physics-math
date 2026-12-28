@@ -2,7 +2,6 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.MeanValue
-public import PhysicsMath.Mathematics.ConjugationFlow
 public import PhysicsMath.Mathematics.ReducedResolvent
 public import PhysicsMath.StatisticalMechanics.LinearResponse.Evolution
 
@@ -227,8 +226,7 @@ theorem exists_norm_intertwining_le (h : IsGappedLevel K E P g) :
     simp only [zero_mul, propagator_zero]
   have hco : V (t / T) * star (V (t / T)) = 1 := by
     rw [hVt]
-    exact mul_star_self_eq_one_of_hasDerivAt (continuous_generator hcont)
-      (fun t => star_generator t) (hasDerivAt_propagator hcont) propagator_zero ht.1
+    exact propagator_mul_star_self hcont t
   have h1 := hC (ħ / T) V (div_pos hħ hT) hV0 (fun s _ => hV s) (fun s _ => hunit s) (t / T) hs
   rw [← hVt]
   have h2 : P (t / T) * V (t / T) - V (t / T) * P 0

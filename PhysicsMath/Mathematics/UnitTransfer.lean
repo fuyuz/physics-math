@@ -86,9 +86,10 @@ private theorem exists_reflTransGen_of_isPath [DecidableEq V] {G : SimpleGraph V
 
 /-- **Configurations with the same number of units are connected by moves** along the edges of a
 connected graph. -/
-theorem reflTransGen_unitMove [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+theorem reflTransGen_unitMove [Fintype V] {G : SimpleGraph V}
     (hG : G.Preconnected) {a c : V → Fin (n + 1)} (h : ∑ x, (a x : ℕ) = ∑ x, (c x : ℕ)) :
     Relation.ReflTransGen (UnitMove G) a c := by
+  classical
   induction hd : ∑ x, Nat.dist (a x) (c x) using Nat.strong_induction_on generalizing a with
   | _ d ih =>
     by_cases hac : a = c

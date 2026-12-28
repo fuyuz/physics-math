@@ -17,7 +17,7 @@ derivative `1/(1 - e cos u)`. No physics is used in this file.
 ## Main results
 - `eccentricAnomaly_kepler`: `u - e sin u = M`
 - `hasDerivAt_eccentricAnomaly`: the derivative
-- `eccentricAnomaly_add_two_pi`: `u(M + 2π) = u(M) + 2π`
+- `eccentricAnomaly_add_int_mul_two_pi`: `u(M + 2πn) = u(M) + 2πn`
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *Mechanics*, §15

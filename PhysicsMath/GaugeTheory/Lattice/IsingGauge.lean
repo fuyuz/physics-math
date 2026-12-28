@@ -128,22 +128,28 @@ theorem expectation_wilsonLoop_sign (Λ : PlaquetteLattice V E P) (β : ℝ)
   have hS : ∑ U, characterWeight K χ U ≠ 0 := sum_characterWeight_pos.ne'
   field_simp
 
+omit [DecidableEq E] in
 /-- **First Griffiths inequality**: Wilson loops are nonnegative. -/
 theorem expectation_wilsonLoop_sign_nonneg (Λ : PlaquetteLattice V E P) {β : ℝ} (hβ : 0 ≤ β)
     (C : List (E × Bool)) : 0 ≤ (expectation signRep Λ β (wilsonLoop signRep C)).re := by
+  classical
   rw [expectation_wilsonLoop_sign, Complex.ofReal_re]
   exact characterExpect_nonneg (fun _ => hβ) _
 
+omit [DecidableEq E] in
 /-- **Second Griffiths inequality**: Wilson loops increase with `β`. -/
 theorem expectation_wilsonLoop_mono (Λ : PlaquetteLattice V E P) {β β' : ℝ} (hβ : 0 ≤ β)
     (h : β ≤ β') (C : List (E × Bool)) :
     (expectation signRep Λ β (wilsonLoop signRep C)).re
       ≤ (expectation signRep Λ β' (wilsonLoop signRep C)).re := by
+  classical
   simp only [expectation_wilsonLoop_sign, Complex.ofReal_re]
   exact characterExpect_mono (fun _ => hβ) (fun _ => h) _
 
+omit [DecidableEq E] in
 theorem expectation_wilsonLoop_sign_le_one (Λ : PlaquetteLattice V E P) (β : ℝ)
     (C : List (E × Bool)) : (expectation signRep Λ β (wilsonLoop signRep C)).re ≤ 1 := by
+  classical
   rw [expectation_wilsonLoop_sign, Complex.ofReal_re]
   refine (characterExpect_mono_fun (g := fun _ => 1) fun U => ?_).trans_eq
     (characterExpect_const 1)
@@ -171,13 +177,15 @@ def LatticeEmbedding.path {V' E' P' : Type*} {Λ : PlaquetteLattice V E P}
     List (E' × Bool) :=
   l.map (Prod.map f.edge id)
 
+omit [DecidableEq E] in
 /-- **Wilson loops increase with the lattice**: a second consequence of Griffiths' second
 inequality, since the smaller lattice is the larger one with some couplings switched off. -/
 theorem expectation_wilsonLoop_le_of_embedding {V' E' P' : Type*} [Fintype E'] [Fintype P']
-    [DecidableEq E'] {Λ : PlaquetteLattice V E P} {Λ' : PlaquetteLattice V' E' P'}
+    {Λ : PlaquetteLattice V E P} {Λ' : PlaquetteLattice V' E' P'}
     (f : LatticeEmbedding Λ Λ') {β : ℝ} (hβ : 0 ≤ β) (C : List (E × Bool)) :
     (expectation signRep Λ β (wilsonLoop signRep C)).re
       ≤ (expectation signRep Λ' β (wilsonLoop signRep (f.path C))).re := by
+  classical
   classical
   simp only [expectation_wilsonLoop_sign, Complex.ofReal_re]
   set K₀ : P' → ℝ := fun p' => if p' ∈ univ.image f.plaquette then β else 0 with hK₀

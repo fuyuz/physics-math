@@ -129,9 +129,10 @@ theorem sum_binSign_dotProduct [DecidableEq n] (b : n → ZMod 2) :
     exact CharZero.eq_neg_self_iff.1 h
 
 /-- **Duality**: `v` is in the range of `M` iff it is orthogonal to every `w` with `w M = 0`. -/
-theorem mem_range_mulVecLin_iff {K : Type*} [Field K] [DecidableEq m] (M : Matrix m n K)
+theorem mem_range_mulVecLin_iff {K : Type*} [Field K] (M : Matrix m n K)
     (v : m → K) :
     v ∈ LinearMap.range M.mulVecLin ↔ ∀ w, w ᵥ* M = 0 → w ⬝ᵥ v = 0 := by
+  classical
   constructor
   · rintro ⟨x, rfl⟩ w hw
     rw [mulVecLin_apply, dotProduct_mulVec, hw, zero_dotProduct]
@@ -156,9 +157,10 @@ theorem mem_range_mulVecLin_iff {K : Type*} [Field K] [DecidableEq m] (M : Matri
 
 /-- **Duality** for the transpose: `v = u M` for some `u` iff `v` is orthogonal to every `w` with
 `M w = 0`. -/
-theorem mem_range_vecMulLinear_iff {K : Type*} [Field K] [DecidableEq n] (M : Matrix m n K)
+theorem mem_range_vecMulLinear_iff {K : Type*} [Field K] (M : Matrix m n K)
     (v : n → K) :
     v ∈ LinearMap.range M.vecMulLinear ↔ ∀ w, M *ᵥ w = 0 → v ⬝ᵥ w = 0 := by
+  classical
   have h : M.vecMulLinear = Mᵀ.mulVecLin :=
     LinearMap.ext fun u => (mulVec_transpose M u).symm
   rw [h, mem_range_mulVecLin_iff]

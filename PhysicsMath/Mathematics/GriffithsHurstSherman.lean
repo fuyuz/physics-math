@@ -150,6 +150,7 @@ private theorem pairSum_ghs_le (x y z g : V) :
   rw [hsets, pairSum_cluster_split hz hx hz hy hg]
   exact mul_le_mul_left (ENNReal.ofReal_le_ofReal (currentCorr_inner_le _ _)) _
 
+omit [DecidableEq E] in
 /-- **The inequality of Griffiths, Hurst and Sherman**: with a ghost vertex `g`,
 `⟨x y z g⟩ - ⟨x y⟩ ⟨z g⟩ ≤ ⟨y g⟩ (⟨x z⟩ - ⟨x g⟩ ⟨z g⟩) + ⟨x g⟩ (⟨y z⟩ - ⟨y g⟩ ⟨z g⟩)`.
 The difference of the two sides is the third derivative of the free energy with respect to the
@@ -163,6 +164,7 @@ theorem griffiths_hurst_sherman (J : E → ℝ≥0) (x y z g : V) :
         + currentCorr ends J ({x} ∆ {g})
           * (currentCorr ends J ({y} ∆ {z})
             - currentCorr ends J ({y} ∆ {g}) * currentCorr ends J ({z} ∆ {g})) := by
+  classical
   classical
   set c : V → V → ℝ := fun a b => currentCorr ends J ({a} ∆ {b}) with hc
   set W := currentSum ends J ∅ * currentSum ends J ∅ with hW

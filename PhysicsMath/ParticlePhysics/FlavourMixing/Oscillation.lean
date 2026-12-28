@@ -1,10 +1,9 @@
 module
 
-public import Mathlib.Analysis.Complex.RealDeriv
-public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import PhysicsMath.Mathematics.SqrtExpansion
 public import PhysicsMath.ParticlePhysics.FlavourMixing.Probability
 public import PhysicsMath.QuantumMechanics.Foundations.BasisMeasurement
+public import PhysicsMath.QuantumMechanics.Foundations.Eigenvectors
 public import PhysicsMath.QuantumMechanics.Foundations.NormConservation
 
 /-!
@@ -85,36 +84,8 @@ omit [DecidableEq ι] [FiniteDimensional ℂ H] in
 /-- **Each mass state only changes its phase**: `⟪ν_i, ψ t⟫ = e^{-i E_i t/ħ} ⟪ν_i, ψ 0⟫`. -/
 theorem inner_massState_evolution (h : IsSchrodingerEvolution ħ Ham ψ)
     (hE : ∀ i, (Ham : H →L[ℂ] H) (m i) = (E i : ℂ) • m i) (i : ι) (t : ℝ) :
-    ⟪m i, ψ t⟫_ℂ = exp (-(I * (E i * t / ħ : ℝ))) * ⟪m i, ψ 0⟫_ℂ := by
-  have hħ : (ħ : ℂ) ≠ 0 := ofReal_ne_zero.2 h.hbar_pos.ne'
-  set f : ℝ → ℂ := fun s => exp (I * (E i / ħ : ℝ) * s) * ⟪m i, ψ s⟫_ℂ with hf
-  have hd : ∀ s, HasDerivAt f 0 s := by
-    intro s
-    have hc : HasDerivAt (fun r => ⟪m i, ψ r⟫_ℂ) ⟪m i, deriv ψ s⟫_ℂ s := by
-      simpa only [inner_zero_left, add_zero] using
-        (hasDerivAt_const s (m i)).inner ℂ (h.differentiable s).hasDerivAt
-    have hs : (I * ħ) * ⟪m i, deriv ψ s⟫_ℂ = E i * ⟪m i, ψ s⟫_ℂ := by
-      have hsymm : ⟪m i, (Ham : H →L[ℂ] H) (ψ s)⟫_ℂ = ⟪(Ham : H →L[ℂ] H) (m i), ψ s⟫_ℂ :=
-        (Ham.2.isSymmetric (m i) (ψ s)).symm
-      rw [← inner_smul_right, h.schrodinger s, hsymm, hE, inner_smul_left, conj_ofReal]
-    have he : HasDerivAt (fun r : ℝ => exp (I * (E i / ħ : ℝ) * r))
-        (exp (I * (E i / ħ : ℝ) * s) * (I * (E i / ħ : ℝ))) s := by
-      have hlin := ((hasDerivAt_id s).ofReal_comp).const_mul (I * (E i / ħ : ℝ))
-      simpa only [id_eq, ofReal_one, mul_one] using hlin.cexp
-    refine (he.mul hc).congr_deriv ?_
-    have hz : I * (E i / ħ : ℝ) * ⟪m i, ψ s⟫_ℂ + ⟪m i, deriv ψ s⟫_ℂ = 0 := by
-      rw [ofReal_div]
-      field_simp
-      linear_combination (-I) * hs + (ħ : ℂ) * ⟪m i, deriv ψ s⟫_ℂ * I_sq
-    linear_combination exp (I * (E i / ħ : ℝ) * s) * hz
-  have hconst := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt)
-    (fun s => (hd s).deriv) t 0
-  simp only [hf, ofReal_zero, mul_zero, exp_zero, one_mul] at hconst
-  rw [← hconst, ← mul_assoc, ← exp_add]
-  have hzero : -(I * (E i * t / ħ : ℝ)) + I * (E i / ħ : ℝ) * t = 0 := by
-    push_cast
-    ring
-  rw [hzero, exp_zero, one_mul]
+    ⟪m i, ψ t⟫_ℂ = exp (-(I * (E i * t / ħ : ℝ))) * ⟪m i, ψ 0⟫_ℂ :=
+  h.inner_eigenvector (hE i) t
 
 omit [DecidableEq ι] [FiniteDimensional ℂ H] in
 /-- The amplitude to find the flavour `β` at time `t`. -/
@@ -143,36 +114,8 @@ omit [DecidableEq ι] [FiniteDimensional ℂ H] in
 theorem isSchrodingerEvolution_flavour (hħ : 0 < ħ)
     (hE : ∀ i, (Ham : H →L[ℂ] H) (m i) = (E i : ℂ) • m i) (U : Matrix ι ι ℂ) (α : ι) :
     IsSchrodingerEvolution ħ Ham
-      (fun t => ∑ i, (exp (-(I * (E i * t / ħ : ℝ))) * conj (U α i)) • m i) := by
-  have hħ' : (ħ : ℂ) ≠ 0 := ofReal_ne_zero.2 hħ.ne'
-  have hd : ∀ t : ℝ, HasDerivAt
-      (fun t : ℝ => ∑ i, (exp (-(I * (E i * t / ħ : ℝ))) * conj (U α i)) • m i)
-      (∑ i, (exp (-(I * (E i * t / ħ : ℝ))) * -(I * (E i / ħ : ℝ)) * conj (U α i)) • m i)
-      t := by
-    intro t
-    refine HasDerivAt.fun_sum fun i _ => (HasDerivAt.mul_const ?_ _).smul_const _
-    have hfun : (fun s : ℝ => exp (-(I * (E i * s / ħ : ℝ))))
-        = fun s : ℝ => exp (-(I * (E i / ħ : ℝ)) * s) := by
-      funext s
-      congr 1
-      push_cast
-      ring
-    have he : -(I * (E i * t / ħ : ℝ)) = -(I * (E i / ħ : ℝ)) * t := by
-      push_cast
-      ring
-    rw [hfun, he]
-    have hlin := ((hasDerivAt_id t).ofReal_comp).const_mul (-(I * (E i / ħ : ℝ)))
-    simpa only [id_eq, ofReal_one, mul_one] using hlin.cexp
-  refine ⟨hħ, fun t => (hd t).differentiableAt, fun t => ?_⟩
-  rw [(hd t).deriv, Finset.smul_sum, map_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [map_smul, hE, smul_smul, smul_smul]
-  congr 1
-  have hI : I * ħ * -(I * (E i / ħ : ℝ)) = E i := by
-    rw [ofReal_div]
-    field_simp
-    rw [I_sq, neg_one_mul, neg_neg]
-  linear_combination (exp (-(I * (E i * t / ħ : ℝ))) * conj (U α i)) * hI
+      (fun t => ∑ i, (exp (-(I * (E i * t / ħ : ℝ))) * conj (U α i)) • m i) :=
+  isSchrodingerEvolution_sum_eigenvectors hħ hE fun i => conj (U α i)
 
 /-! ### The ultrarelativistic limit -/
 

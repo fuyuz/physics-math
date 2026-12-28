@@ -129,13 +129,13 @@ theorem isFreeRotation_iff_components (h : HasPrincipalMoments I J) :
         = J k * W k - (J (k + 1) - J (k + 2)) * a (k + 1) * a (k + 2) := by
       intro k
       fin_cases k
-      · change I W 0 + cross a (I a) 0 = J 0 * W 0 - (J 1 - J 2) * a 1 * a 2
+      · simp only [PiLp.add_apply, Fin.reduceFinMk, Fin.reduceAdd]
         rw [cross_apply_zero, h.apply, h.apply, h.apply]
         ring
-      · change I W 1 + cross a (I a) 1 = J 1 * W 1 - (J 2 - J 0) * a 2 * a 0
+      · simp only [PiLp.add_apply, Fin.reduceFinMk, Fin.reduceAdd]
         rw [cross_apply_one, h.apply, h.apply, h.apply]
         ring
-      · change I W 2 + cross a (I a) 2 = J 2 * W 2 - (J 0 - J 1) * a 0 * a 1
+      · simp only [PiLp.add_apply, Fin.reduceFinMk, Fin.reduceAdd]
         rw [cross_apply_two, h.apply, h.apply, h.apply]
         ring
     constructor
@@ -169,7 +169,7 @@ theorem IsFreeRotation.symmetricTop (h : IsFreeRotation I s Ω) (hI : HasPrincip
     refine eq_of_hasDerivAt_zero (f := fun r => Ω r 2) hs hs' (fun u hu => ?_) hr h₀
     obtain ⟨W, hW, heq⟩ := hc u hu
     have h := heq 2
-    change J 2 * W 2 = (J 0 - J 1) * Ω u 0 * Ω u 1 at h
+    simp only [Fin.reduceAdd] at h
     rw [hsym, sub_self, zero_mul, zero_mul] at h
     have h0 : W 2 = 0 := (mul_eq_zero.1 h).resolve_left hJ2.ne'
     exact h0 ▸ hasDerivAt_component hW 2
@@ -180,8 +180,7 @@ theorem IsFreeRotation.symmetricTop (h : IsFreeRotation I s Ω) (hI : HasPrincip
     obtain ⟨W, hW, heq⟩ := hc u hu
     have e0 := heq 0
     have e1 := heq 1
-    change J 0 * W 0 = (J 1 - J 2) * Ω u 1 * Ω u 2 at e0
-    change J 1 * W 1 = (J 2 - J 0) * Ω u 2 * Ω u 0 at e1
+    simp only [Fin.reduceAdd] at e0 e1
     rw [h2 u hu, hsym] at e0 e1
     have hJ := hJ0.ne'
     constructor

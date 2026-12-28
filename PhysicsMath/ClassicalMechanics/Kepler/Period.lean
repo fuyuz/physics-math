@@ -276,14 +276,6 @@ theorem exists_ellipse_state {m k : ℝ} (hm : 0 < m) (hk : 0 < k) {x v : E} (hx
   have hsD2 : √D ^ 2 = D := sq_sqrt hD.le
   have hsD0 : √D ≠ 0 := (sqrt_pos.2 hD).ne'
   have hcomb : ‖v‖ ^ 2 • x - ⟪x, v⟫_ℝ • v = (√D * δ) • P + (-(√D * γ)) • Q := by
-    have hC : ‖v‖ ^ 2 = γ ^ 2 + δ ^ 2 := by
-      rw [← real_inner_self_eq_norm_sq]
-      conv_lhs => rw [hvdec]
-      rw [hdata.inner_comb]
-      ring
-    have hB : ⟪x, v⟫_ℝ = α * γ + β * δ := by
-      conv_lhs => rw [hxdec, hvdec]
-      rw [hdata.inner_comb]
     have hh : √D = α * δ - β * γ := by
       have h1 : c * α + d * γ = 1 := by
         have h : ⟪P, P⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, hP, one_pow]
@@ -292,10 +284,8 @@ theorem exists_ellipse_state {m k : ℝ} (hm : 0 < m) (hk : 0 < k) {x v : E} (hx
         exact h
       rw [hδ, hβ]
       linear_combination -(√D) * h1
-    rw [hC, hB]
     conv_lhs => rw [hxdec, hvdec]
-    rw [hh]
-    module
+    rw [Mathematics.norm_sq_smul_sub_inner_smul hP hQ hPQ, ← hh]
   have hev' : ev = (m / k) • ((√D * δ) • P + (-(√D * γ)) • Q) - ‖x‖⁻¹ • (α • P + β • Q) := by
     rw [← hcomb, ← hxdec]
     rfl

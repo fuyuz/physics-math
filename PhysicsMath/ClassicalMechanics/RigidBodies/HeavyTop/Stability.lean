@@ -391,7 +391,7 @@ theorem unstable_sleepingTop (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0) (
         ext i
         fin_cases i <;> simp [fallVelocity, ← hμ, ← ha, ← hx, ← hθ]
       rw [e, hnormsq]
-      change (μ / cosh x * cos θ) ^ 2 + (μ / cosh x * sin θ) ^ 2 + 0 ^ 2 = _
+      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       linear_combination (μ / cosh x) ^ 2 * sin_sq_add_cos_sq θ
     · have e : fallVertical (J 0) (J 2) lam W t - unit 2
           = WithLp.toLp 2 ![μ / β / cosh x * (a * cos θ + μ * tanh x * sin θ),
@@ -399,9 +399,7 @@ theorem unstable_sleepingTop (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0) (
         ext i
         fin_cases i <;> simp [fallVertical, ← hμ, ← ha, ← hβ, ← hx, ← hθ]
       rw [e, hnormsq]
-      change (μ / β / cosh x * (a * cos θ + μ * tanh x * sin θ)) ^ 2
-        + (μ / β / cosh x * (a * sin θ - μ * tanh x * cos θ)) ^ 2
-        + (-(μ ^ 2 / β / cosh x ^ 2)) ^ 2 = _
+      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       linear_combination (μ / β / cosh x) ^ 2 * (a ^ 2 + μ ^ 2 * tanh x ^ 2)
         * sin_sq_add_cos_sq θ
   -- long before the fall the solution is close to the upright rotation

@@ -56,8 +56,7 @@ noncomputable def steadyVelocity (θ p W t : ℝ) : Space :=
 theorem norm_steadyVertical (θ p W t : ℝ) : ‖steadyVertical θ p W t‖ = 1 := by
   have h : ‖steadyVertical θ p W t‖ ^ 2 = 1 := by
     rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
-    change (sin θ * sin ((W - p * cos θ) * t)) ^ 2 + (sin θ * cos ((W - p * cos θ) * t)) ^ 2
-      + cos θ ^ 2 = 1
+    simp only [steadyVertical, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     linear_combination sin θ ^ 2 * sin_sq_add_cos_sq ((W - p * cos θ) * t)
       + sin_sq_add_cos_sq θ
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
@@ -84,20 +83,17 @@ theorem isHeavyTop_steady_iff (hI : HasPrincipalMoments I J) (hsym : J 1 = J 0)
     fin_cases i
     · change _ = cross (steadyVertical θ p W t) (steadyVelocity θ p W t) 0
       rw [cross_apply_zero]
-      change sin θ * (cos (q * t) * q) = sin θ * cos (q * t) * W
-        - cos θ * (p * (sin θ * cos (q * t)))
+      simp only [steadyVertical, steadyVelocity, ← hq, Fin.reduceFinMk, Matrix.cons_val]
       rw [hq]
       ring
     · change _ = cross (steadyVertical θ p W t) (steadyVelocity θ p W t) 1
       rw [cross_apply_one]
-      change sin θ * (-sin (q * t) * q) = cos θ * (p * (sin θ * sin (q * t)))
-        - sin θ * sin (q * t) * W
+      simp only [steadyVertical, steadyVelocity, ← hq, Fin.reduceFinMk, Matrix.cons_val]
       rw [hq]
       ring
     · change _ = cross (steadyVertical θ p W t) (steadyVelocity θ p W t) 2
       rw [cross_apply_two]
-      change (0 : ℝ) = sin θ * sin (q * t) * (p * (sin θ * cos (q * t)))
-        - sin θ * cos (q * t) * (p * (sin θ * sin (q * t)))
+      simp only [steadyVertical, steadyVelocity, ← hq, Fin.reduceFinMk, Matrix.cons_val]
       ring
   have key : ∀ t : ℝ, I (WithLp.toLp 2
         ![p * (sin θ * (cos (q * t) * q)), p * (sin θ * (-sin (q * t) * q)), 0])

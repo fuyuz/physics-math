@@ -170,11 +170,13 @@ theorem groundProj_mul_mul_groundProj {S : Finset E} (hS : C.NoLogical S) {O : Q
   conv_lhs => rw [← sum_pauliCoeff_smul O]
   simp only [Finset.mul_sum, Finset.sum_mul, hc, sum_smul]
 
+omit [DecidableEq V] [DecidableEq F] in
 /-- The matrix elements of such an operator between ground states are those of a number. -/
 theorem inner_mulVec_of_noLogical {S : Finset E} (hS : C.NoLogical S) {O : QubitOp E}
     (hO : IsSupportedOn S O) :
     ∃ c : ℂ, ∀ φ ψ, C.HasSyndrome φ 0 0 → C.HasSyndrome ψ 0 0 →
       star φ ⬝ᵥ (O *ᵥ ψ) = c * (star φ ⬝ᵥ ψ) := by
+  classical
   obtain ⟨c, hc⟩ := C.groundProj_mul_mul_groundProj hS hO
   refine ⟨c, fun φ ψ hφ hψ => ?_⟩
   rw [← C.groundProj_mulVec_eq_iff] at hφ hψ

@@ -93,10 +93,8 @@ theorem sqrt_sq_sub_one_pos : 0 < √(e ^ 2 - 1) := sqrt_pos.2 h.sq_sub_one_pos
 
 /-- The inner product of two vectors of the plane of the orbit. -/
 theorem inner_comb (α β γ δ : ℝ) :
-    ⟪α • P + β • Q, γ • P + δ • Q⟫_ℝ = α * γ + β * δ := by
-  simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
-    real_inner_self_eq_norm_sq, h.norm_P, h.norm_Q, h.inner_PQ, real_inner_comm P Q]
-  ring
+    ⟪α • P + β • Q, γ • P + δ • Q⟫_ℝ = α * γ + β * δ :=
+  Mathematics.inner_add_smul_add_smul h.norm_P h.norm_Q h.inner_PQ α β γ δ
 
 /-- `e cosh u + σ` is positive. -/
 theorem denom_pos (u : ℝ) : 0 < e * cosh u + σ :=

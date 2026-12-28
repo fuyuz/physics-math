@@ -63,6 +63,7 @@ theorem connected_of_sources_four {n : E → ℕ} {x y z w : V}
   rw [hsingle, card_singleton] at heven
   exact Nat.not_even_one heven
 
+omit [DecidableEq E] in
 /-- A product of two correlations as a sum over currents with the four sources: the sum is
 restricted to the currents that connect the two points of the second pair. -/
 private theorem ofReal_mul_corr_eq (J : E → ℝ≥0) (A : Finset V) (a b : V)
@@ -73,6 +74,7 @@ private theorem ofReal_mul_corr_eq (J : E → ℝ≥0) (A : Finset V) (a b : V)
           (fun N => if Connected ends univ N a b then 1 else 0) := by
   rw [← pairSum_one_eq, switching_pair]
 
+omit [DecidableEq E] in
 /-- **The fourth cumulant of a ferromagnet without field is not positive**:
 `⟨x y z w⟩ ≤ ⟨x y⟩⟨z w⟩ + ⟨x z⟩⟨y w⟩ + ⟨x w⟩⟨y z⟩`. Here `⟨x y⟩` stands for
 `⟨σ_{{x} ∆ {y}}⟩`. -/
@@ -81,6 +83,7 @@ theorem currentCorr_four_le (J : E → ℝ≥0) (x y z w : V) :
       ≤ currentCorr ends J ({x} ∆ {y}) * currentCorr ends J ({z} ∆ {w})
         + currentCorr ends J ({x} ∆ {z}) * currentCorr ends J ({y} ∆ {w})
         + currentCorr ends J ({x} ∆ {w}) * currentCorr ends J ({y} ∆ {z}) := by
+  classical
   classical
   set A : Finset V := ({x} ∆ {y}) ∆ ({z} ∆ {w}) with hA
   set Z := currentSum ends J ∅ * currentSum ends J ∅ with hZ

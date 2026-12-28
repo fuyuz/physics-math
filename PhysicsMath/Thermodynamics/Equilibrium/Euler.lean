@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Prod
+public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.Thermodynamics.Equilibrium.Variables
 
 /-!
@@ -84,10 +85,8 @@ theorem intensive_smul (hD : IsStateCone D) (hS : IsExtensive D S) {X : State} (
 /-- A derivative applied to `v` is the sum of its partial derivatives times the components. -/
 private theorem fderiv_apply_eq_sum (f : State →L[ℝ] ℝ) (v : State) :
     f v = v 0 * f (Pi.single 0 1) + v 1 * f (Pi.single 1 1) + v 2 * f (Pi.single 2 1) := by
-  have hv : v = v 0 • Pi.single 0 1 + v 1 • Pi.single 1 1 + v 2 • Pi.single 2 1 := by
-    ext i; fin_cases i <;> simp
-  conv_lhs => rw [hv]
-  simp only [map_add, map_smul, smul_eq_mul]
+  simpa [Mathematics.partialDeriv, Fin.sum_univ_three] using
+    Mathematics.fderiv_apply_eq_sum f 0 v
 
 /-- **Euler's relation** `U = T S - p V + μ N`. -/
 theorem euler_relation (hS : IsExtensive D S) {X : State} (hX : X ∈ D)

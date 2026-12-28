@@ -104,6 +104,7 @@ theorem hasDerivAt_interactionPropagator (t : ℝ) :
     smul_add, mul_assoc]
   abel
 
+omit [FiniteDimensional ℂ H] in
 theorem interactionPropagator_mem_unitary (t : ℝ) :
     interactionPropagator ħ H₀ V t ∈ unitary (H →L[ℂ] H) := by
   refine mul_mem ?_ (propagator_mem_unitary (continuous_ham hV) t)
@@ -154,6 +155,7 @@ omit hV [FiniteDimensional ℂ H] in
 private theorem norm_I_div_hbar (hħ : 0 < ħ) : ‖Complex.I / (ħ : ℂ)‖ = ħ⁻¹ := by
   rw [norm_div, Complex.norm_I, Complex.norm_real, Real.norm_of_nonneg hħ.le, one_div]
 
+omit [FiniteDimensional ℂ H] in
 /-- `‖W† C W - C‖ ≤ 2 ‖C‖ ∫₀ᵗ ‖V‖ / ħ`. -/
 theorem norm_conj_interaction_sub_le (hħ : 0 < ħ) (C : H →L[ℂ] H) {t : ℝ} (ht : 0 ≤ t) :
     ‖star (interactionPropagator ħ H₀ V t) * C * interactionPropagator ħ H₀ V t - C‖
@@ -198,6 +200,7 @@ theorem integral_mul_primitive {g : ℝ → ℝ} (hg : Continuous g) (t : ℝ) :
   rw [integral_eq_sub_of_hasDerivAt (fun s _ => hd s) (hc.intervalIntegrable _ _)]
   simp
 
+omit [FiniteDimensional ℂ H] in
 /-- **First order in the interaction picture**, as an inequality between operators:
 `W† C W = C + (i/ħ) ∫₀ᵗ [V_I(s), C] ds` up to `2 ‖C‖ (∫₀ᵗ ‖V‖)² / ħ²`. -/
 theorem norm_conj_interaction_sub_first_order_le (hħ : 0 < ħ) (C : H →L[ℂ] H) {t : ℝ}

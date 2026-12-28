@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.OrthonormalPair
 public import PhysicsMath.ClassicalMechanics.Kepler.EccentricAnomaly
 public import PhysicsMath.ClassicalMechanics.Kepler.Orbit
 public import PhysicsMath.ClassicalMechanics.Lagrangian.Newton
@@ -86,10 +87,8 @@ theorem sqrt_one_sub_pos : 0 < √(1 - e ^ 2) :=
 
 /-- The inner product of two vectors of the plane of the orbit. -/
 theorem inner_comb (α β γ δ : ℝ) :
-    ⟪α • P + β • Q, γ • P + δ • Q⟫_ℝ = α * γ + β * δ := by
-  simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
-    real_inner_self_eq_norm_sq, h.norm_P, h.norm_Q, h.inner_PQ, real_inner_comm P Q]
-  ring
+    ⟪α • P + β • Q, γ • P + δ • Q⟫_ℝ = α * γ + β * δ :=
+  Mathematics.inner_add_smul_add_smul h.norm_P h.norm_Q h.inner_PQ α β γ δ
 
 /-- The distance from the centre is `a (1 - e cos u)`. -/
 theorem norm_ellipsePosition (t : ℝ) :

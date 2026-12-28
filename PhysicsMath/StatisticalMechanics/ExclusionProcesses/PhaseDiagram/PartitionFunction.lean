@@ -76,16 +76,6 @@ theorem partition_of_add_eq_one (hα : α ≠ 0) (hβ : β ≠ 0) (h : α + β =
 private theorem sum_occupation_smul_prod (n : ℕ) (k : Fin (n + 1)) :
     ∑ η : Fin (n + 1) → Bool, occupation η k • ((List.ofFn η).map A.op).prod
       = (A.D + A.E) ^ (k : ℕ) * A.D * (A.D + A.E) ^ (n - k) := by
-  have hall : ∀ L, ∑ η : Fin L → Bool, ((List.ofFn η).map A.op).prod = (A.D + A.E) ^ L := by
-    intro L
-    induction L with
-    | zero => simp
-    | succ L ih =>
-      rw [← (Fin.consEquiv fun _ : Fin (L + 1) => Bool).sum_comp, Fintype.sum_prod_type,
-        Fintype.sum_bool, pow_succ', ← ih, add_mul, mul_sum, mul_sum]
-      congr 1 <;> exact sum_congr rfl fun η _ => by
-        rw [Fin.consEquiv_apply, List.ofFn_cons, List.map_cons, List.prod_cons]
-        simp [op]
   have hsplit : ∀ (L : ℕ) (g : (Fin (L + 1) → Bool) → Module.End ℝ M),
       ∑ η, g η = ∑ y, g (Fin.cons true y) + ∑ y, g (Fin.cons false y) := fun L g => by
     rw [← (Fin.consEquiv fun _ : Fin (L + 1) => Bool).sum_comp, Fintype.sum_prod_type,
@@ -105,7 +95,8 @@ private theorem sum_occupation_smul_prod (n : ℕ) (k : Fin (n + 1)) :
     induction k using Fin.cases with
     | zero =>
       simp only [occupation, Fin.cons_zero, hcons, ite_true, Bool.false_eq_true, ite_false,
-        one_smul, zero_smul, sum_const_zero, add_zero, ← mul_sum, hall, op, Fin.val_zero,
+        one_smul, zero_smul, sum_const_zero, add_zero, ← mul_sum, sum_prod_map_op, op,
+        Fin.val_zero,
         pow_zero, one_mul, Nat.sub_zero]
     | succ k =>
       have h : ∀ (b : Bool) (y : Fin (n + 1) → Bool),

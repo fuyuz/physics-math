@@ -14,6 +14,7 @@ The purity `Tr (ρ²)` of a density operator is at most `1`, and equals `1` exac
 ## Main results
 - `DensityOperator.tr_op_mul_op`: `Tr (ρ²)` is the sum of the squares of the eigenvalues
 - `DensityOperator.purity_le_one`
+- `DensityOperator.norm_op_le_one`: a density operator has norm at most `1`
 - `DensityOperator.purity_eq_one_iff`
 
 ## References
@@ -69,6 +70,21 @@ theorem sum_eigenvalues : ∑ i, ρ.eigenvalues i = 1 := by
 theorem eigenvalues_le_one (i : Fin (Module.finrank ℂ H)) : ρ.eigenvalues i ≤ 1 :=
   ρ.sum_eigenvalues ▸ Finset.single_le_sum (fun j _ => ρ.eigenvalues_nonneg j)
     (Finset.mem_univ i)
+
+/-- A density operator has norm at most `1`. -/
+theorem norm_op_le_one : ‖ρ.op‖ ≤ 1 := by
+  refine ρ.op.opNorm_le_bound zero_le_one fun x => ?_
+  rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),
+    ← ρ.eigenvectorBasis.sum_sq_norm_inner_right (ρ.op x),
+    ← ρ.eigenvectorBasis.sum_sq_norm_inner_right x]
+  refine Finset.sum_le_sum fun i _ => ?_
+  have h : ⟪ρ.eigenvectorBasis i, ρ.op x⟫_ℂ
+      = (ρ.eigenvalues i : ℂ) * ⟪ρ.eigenvectorBasis i, x⟫_ℂ := by
+    rw [show ⟪ρ.eigenvectorBasis i, ρ.op x⟫_ℂ = ⟪ρ.op (ρ.eigenvectorBasis i), x⟫_ℂ from
+      (ρ.isSymmetric _ _).symm, op_apply_eigenvectorBasis, inner_smul_left, Complex.conj_ofReal]
+  rw [h, norm_mul, Complex.norm_real, Real.norm_of_nonneg (ρ.eigenvalues_nonneg i)]
+  exact pow_le_pow_left₀ (mul_nonneg (ρ.eigenvalues_nonneg i) (norm_nonneg _))
+    (mul_le_of_le_one_left (norm_nonneg _) (ρ.eigenvalues_le_one i)) 2
 
 /-- `Tr (ρ²) = ∑ i, λᵢ²`. -/
 theorem tr_op_mul_op : tr (ρ.op * ρ.op) = ((∑ i, ρ.eigenvalues i ^ 2 : ℝ) : ℂ) := by

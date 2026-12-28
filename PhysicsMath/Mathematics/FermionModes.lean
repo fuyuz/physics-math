@@ -173,8 +173,9 @@ theorem mulVec_ladderState (hV : V.IsHermitian)
 end
 
 /-- Summed over all sets of modes, every mode is counted in half of them. -/
-theorem two_mul_sum_powerset_sum [Fintype ι] [DecidableEq ι] (ε : ι → ℝ) :
+theorem two_mul_sum_powerset_sum [Fintype ι] (ε : ι → ℝ) :
     2 * ∑ S : Finset ι, ∑ q ∈ S, ε q = 2 ^ Fintype.card ι * ∑ q, ε q := by
+  classical
   have hcompl : ∑ S : Finset ι, ∑ q ∈ Sᶜ, ε q = ∑ S : Finset ι, ∑ q ∈ S, ε q :=
     Fintype.sum_bijective compl compl_bijective _ _ fun _ => rfl
   rw [two_mul]

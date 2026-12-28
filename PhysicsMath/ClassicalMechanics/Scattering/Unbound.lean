@@ -210,14 +210,6 @@ theorem exists_hyperbola_state {m k : ℝ} (hm : 0 < m) (hk : k ≠ 0) {x v : E}
   have hevQ : ⟪ev, Q⟫_ℝ = 0 := by
     rw [hevP, real_inner_smul_left, hPQ, mul_zero]
   have hcomb : ‖v‖ ^ 2 • x - ⟪x, v⟫_ℝ • v = (√D * δ) • P + (-(√D * γ)) • Q := by
-    have hC : ‖v‖ ^ 2 = γ ^ 2 + δ ^ 2 := by
-      rw [← real_inner_self_eq_norm_sq]
-      conv_lhs => rw [hvdec]
-      rw [hdata.inner_comb]
-      ring
-    have hB : ⟪x, v⟫_ℝ = α * γ + β * δ := by
-      conv_lhs => rw [hxdec, hvdec]
-      rw [hdata.inner_comb]
     have hh : √D = α * δ - β * γ := by
       have h1 : c * α + d * γ = 1 := by
         have h : ⟪P, P⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, hP, one_pow]
@@ -226,10 +218,8 @@ theorem exists_hyperbola_state {m k : ℝ} (hm : 0 < m) (hk : k ≠ 0) {x v : E}
         exact h
       rw [hδ, hβ]
       linear_combination -(√D) * h1
-    rw [hC, hB]
     conv_lhs => rw [hxdec, hvdec]
-    rw [hh]
-    module
+    rw [Mathematics.norm_sq_smul_sub_inner_smul hP hQ hPQ, ← hh]
   have hev'' : ev = (m / k * (√D * δ) - ‖x‖⁻¹ * α) • P
       + (m / k * -(√D * γ) - ‖x‖⁻¹ * β) • Q := by
     have hev' : ev = (m / k) • ((√D * δ) • P + (-(√D * γ)) • Q) - ‖x‖⁻¹ • (α • P + β • Q) := by

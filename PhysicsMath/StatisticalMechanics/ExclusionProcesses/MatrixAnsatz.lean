@@ -170,20 +170,22 @@ theorem weight_pos (hα : 0 < α) (hβ : 0 < β) (u : List Bool) : 0 < A.weight 
     · rw [weight_replicate]
       exact mul_pos (mul_pos (pow_pos (inv_pos.2 hα) _) (pow_pos (inv_pos.2 hβ) _)) A.pos
 
+/-- The words of all configurations of `L` sites add up to `(D + E)^L`. -/
+theorem sum_prod_map_op (L : ℕ) :
+    ∑ η : Fin L → Bool, ((List.ofFn η).map A.op).prod = (A.D + A.E) ^ L := by
+  induction L with
+  | zero => simp
+  | succ L ih =>
+    rw [← (Fin.consEquiv fun _ : Fin (L + 1) => Bool).sum_comp, Fintype.sum_prod_type,
+      Fintype.sum_bool, pow_succ', ← ih, add_mul, mul_sum, mul_sum]
+    congr 1 <;> exact sum_congr rfl fun η _ => by
+      rw [Fin.consEquiv_apply, List.ofFn_cons, List.map_cons, List.prod_cons]
+      simp [op]
+
 /-- The sum of the weights of all configurations of `L` sites is `Z_L`. -/
 theorem sum_weight (L : ℕ) :
     ∑ η : Fin L → Bool, A.weight (List.ofFn η) = A.partition L := by
-  have h : ∀ L, ∑ η : Fin L → Bool, ((List.ofFn η).map A.op).prod = (A.D + A.E) ^ L := by
-    intro L
-    induction L with
-    | zero => simp
-    | succ L ih =>
-      rw [← (Fin.consEquiv fun _ : Fin (L + 1) => Bool).sum_comp, Fintype.sum_prod_type,
-        Fintype.sum_bool, pow_succ', ← ih, add_mul, mul_sum, mul_sum]
-      congr 1 <;> exact sum_congr rfl fun η _ => by
-        rw [Fin.consEquiv_apply, List.ofFn_cons, List.map_cons, List.prod_cons]
-        simp [op]
-  simp only [weight, partition, ← h L, LinearMap.sum_apply, map_sum]
+  simp only [weight, partition, ← A.sum_prod_map_op L, LinearMap.sum_apply, map_sum]
 
 theorem partition_pos (hα : 0 < α) (hβ : 0 < β) (L : ℕ) : 0 < A.partition L := by
   rw [← sum_weight]

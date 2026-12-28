@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Star
 public import Mathlib.Analysis.Calculus.MeanValue
-public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+public import PhysicsMath.Mathematics.ConjugationFlow
 public import PhysicsMath.Mathematics.DysonSeries
 public import PhysicsMath.QuantumMechanics.MixedStates.VonNeumann
 public import PhysicsMath.StatisticalMechanics.LinearResponse.Postulates
@@ -11,7 +11,7 @@ public import PhysicsMath.StatisticalMechanics.LinearResponse.Postulates
 /-!
 # The solution of the von Neumann equation
 
-For a continuous Hamiltonian `H t` on a finite-dimensional space there is a unitary propagator
+For a continuous Hamiltonian `H t` there is a unitary propagator
 `U t` with `iħ dU/dt = H t U`, `U 0 = 1`, and the only solution of the von Neumann equation with
 `ρ 0 = ρ₀` is `ρ t = U t ρ₀ (U t)†`.
 
@@ -32,7 +32,8 @@ The von Neumann equation, `IsVonNeumannEvolution`.
   form, so the new postulate agrees with the old one
 
 ## Restriction
-The Hilbert space is finite-dimensional.
+The Hamiltonian is bounded. That the solution stays a density operator is stated for a
+finite-dimensional space only.
 -/
 
 @[expose] public section
@@ -97,21 +98,18 @@ theorem star_propagator_mul_self (t : ℝ) :
   have := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv) t 0
   simpa [propagator_zero] using this
 
-/-- `U U† = 1`: the propagator is unitary. -/
-theorem propagator_mul_star_self [FiniteDimensional ℂ H] (t : ℝ) :
-    propagator ħ Ham t * star (propagator ħ Ham t) = 1 := by
-  have h1 := star_propagator_mul_self (ħ := ħ) h t
-  have h2 : (star (propagator ħ Ham t)).toLinearMap * (propagator ħ Ham t).toLinearMap = 1 :=
-    congrArg ContinuousLinearMap.toLinearMap h1
-  exact ContinuousLinearMap.coe_inj.mp (mul_eq_one_comm.mp h2)
+/-- `U U† = 1`: the propagator is unitary, in any dimension. -/
+theorem propagator_mul_star_self (t : ℝ) :
+    propagator ħ Ham t * star (propagator ħ Ham t) = 1 :=
+  mul_star_self_eq_one_of_hasDerivAt (continuous_generator h) star_generator
+    (hasDerivAt_propagator h) propagator_zero t
 
 /-- The propagator is a unitary operator. -/
-theorem propagator_mem_unitary [FiniteDimensional ℂ H] (t : ℝ) :
-    propagator ħ Ham t ∈ unitary (H →L[ℂ] H) :=
+theorem propagator_mem_unitary (t : ℝ) : propagator ħ Ham t ∈ unitary (H →L[ℂ] H) :=
   Unitary.mem_iff.mpr ⟨star_propagator_mul_self h t, propagator_mul_star_self h t⟩
 
 /-- Any solution of `dY/dt = -(i/ħ) H t Y` with `Y 0 = 1` is the propagator. -/
-theorem eq_propagator [FiniteDimensional ℂ H] {Y : ℝ → H →L[ℂ] H} (h0 : Y 0 = 1)
+theorem eq_propagator {Y : ℝ → H →L[ℂ] H} (h0 : Y 0 = 1)
     (hY : ∀ t, HasDerivAt Y (generator ħ Ham t * Y t) t) : Y = propagator ħ Ham := by
   funext t
   have hd : ∀ s, HasDerivAt (fun s => star (propagator ħ Ham s) * Y s) 0 s := fun s => by
@@ -163,7 +161,7 @@ theorem evolve_zero (ρ₀ : H →L[ℂ] H) :
 
 omit h in
 /-- **Uniqueness**: every solution of the von Neumann equation is `U (ρ 0) U†`. -/
-theorem IsVonNeumannEvolution.eq_evolve [FiniteDimensional ℂ H] {ρ : ℝ → H →L[ℂ] H}
+theorem IsVonNeumannEvolution.eq_evolve {ρ : ℝ → H →L[ℂ] H}
     (hρ : IsVonNeumannEvolution ħ Ham ρ) : ρ = evolve ħ Ham (ρ 0) := by
   have h := hρ.continuous_ham
   funext t
@@ -216,7 +214,7 @@ theorem isVonNeumannEvolution_rankOne {Ham₀ : Observable H} {ψ : ℝ → H}
 
 /-- **Agreement with the Schrödinger equation**, converse: for a constant Hamiltonian, the solution
 of the von Neumann equation that starts in the pure state `ψ 0` is `|ψ t⟩⟨ψ t|`. -/
-theorem IsVonNeumannEvolution.eq_rankOne [FiniteDimensional ℂ H] {Ham₀ : Observable H}
+theorem IsVonNeumannEvolution.eq_rankOne {Ham₀ : Observable H}
     {ρ : ℝ → H →L[ℂ] H} {ψ : ℝ → H} (hρ : IsVonNeumannEvolution ħ (fun _ => Ham₀) ρ)
     (hψ : IsSchrodingerEvolution ħ Ham₀ ψ) (h0 : ρ 0 = rankOne ℂ (ψ 0) (ψ 0)) :
     ρ = fun t => rankOne ℂ (ψ t) (ψ t) := by

@@ -28,11 +28,11 @@ variable {V W E E' : Type*} [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq
 variable [Fintype E] [DecidableEq E] [Fintype E'] [DecidableEq E']
 
 omit [Fintype V] in
-theorem setChar_pair [Fintype V] (a b : V) (σ : V → ℤˣ) : setChar ({a} ∆ {b}) σ = σ a * σ b := by
+theorem setChar_pair (a b : V) (σ : V → ℤˣ) : setChar ({a} ∆ {b}) σ = σ a * σ b := by
   rw [← setChar_mul, MonoidHom.mul_apply, setChar_apply, setChar_apply, prod_singleton,
     prod_singleton]
 
-omit [DecidableEq E] in
+omit [DecidableEq E] [DecidableEq E'] in
 /-- **Embedding a graph in a larger one increases the correlations.** The edges of the first graph
 with a nonzero coupling form the set `s`; they are mapped injectively by `ψ`, compatibly with the
 injective map `φ` of the vertices, to edges with at least as large couplings. -/
@@ -41,6 +41,7 @@ theorem currentCorr_le_of_embedding (ends : E → V × V) (ends' : E' → W × W
     (hψ : Set.InjOn ψ s) (hends : ∀ e ∈ s, ends' (ψ e) = (φ (ends e).1, φ (ends e).2))
     (hle : ∀ e ∈ s, J e ≤ J' (ψ e)) (h0 : ∀ e ∉ s, J e = 0) (a b : V) :
     currentCorr ends J ({a} ∆ {b}) ≤ currentCorr ends' J' ({φ a} ∆ {φ b}) := by
+  classical
   -- The couplings of the image, and zero elsewhere.
   set K : E' → ℝ≥0 := fun e' => ∑ e ∈ s with ψ e = e', J e with hK
   have himage : ∀ e ∈ s, K (ψ e) = J e := fun e he => by
@@ -176,9 +177,11 @@ theorem continuous_currentCorr {X : Type*} [TopologicalSpace X] (ends : E → V 
   refine Continuous.div (by fun_prop) (by fun_prop) fun x => ?_
   exact (sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty).ne'
 
+omit [DecidableEq E] in
 /-- A correlation is positive if one current with these sources has a positive weight. -/
 theorem currentCorr_pos_of_edge (ends : E → V × V) (J : E → ℝ≥0) (e : E) (he : J e ≠ 0) :
     0 < currentCorr ends J (edgeSet ends e) := by
+  classical
   refine (currentCorr_nonneg ends J _).lt_of_ne fun h => ?_
   have hsum := currentSum_eq_currentCorr ends J (edgeSet ends e)
   rw [← h, ENNReal.ofReal_zero, zero_mul] at hsum
