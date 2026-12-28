@@ -13,7 +13,7 @@ bound `|n·Bn| ≤ (tr B²)^{1/2}`. Pure mathematics; no physical assumption is 
 
 ## Main definitions
 - `quadraticForm B n`: `∑ B i j n i n j`
-- `normSq B`: `∑ (B i j)²`
+- `frobeniusSq B`: `∑ (B i j)²`
 
 ## Main results
 - `sq_quadraticForm_le`
@@ -32,16 +32,16 @@ def quadraticForm (B : Matrix (Fin 3) (Fin 3) ℝ) (n : Space3) : ℝ :=
   ∑ i, ∑ j, B i j * (n i * n j)
 
 /-- The square `∑ (B i j)²` of the Frobenius norm; for symmetric `B` it is `tr B²`. -/
-def normSq (B : Matrix (Fin 3) (Fin 3) ℝ) : ℝ :=
+def frobeniusSq (B : Matrix (Fin 3) (Fin 3) ℝ) : ℝ :=
   ∑ i, ∑ j, B i j ^ 2
 
-theorem frobeniusSq_nonneg (B : Matrix (Fin 3) (Fin 3) ℝ) : 0 ≤ normSq B :=
+theorem frobeniusSq_nonneg (B : Matrix (Fin 3) (Fin 3) ℝ) : 0 ≤ frobeniusSq B :=
   Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
 
-theorem frobeniusSq_eq_zero {B : Matrix (Fin 3) (Fin 3) ℝ} : normSq B = 0 ↔ B = 0 := by
-  refine ⟨fun h => ?_, fun h => by simp [h, normSq]⟩
+theorem frobeniusSq_eq_zero {B : Matrix (Fin 3) (Fin 3) ℝ} : frobeniusSq B = 0 ↔ B = 0 := by
+  refine ⟨fun h => ?_, fun h => by simp [h, frobeniusSq]⟩
   ext i j
-  have h1 : B i j ^ 2 ≤ normSq B := by
+  have h1 : B i j ^ 2 ≤ frobeniusSq B := by
     refine le_trans ?_ (Finset.single_le_sum (f := fun k => ∑ l, B k l ^ 2)
       (fun k _ => Finset.sum_nonneg fun _ _ => sq_nonneg _) (Finset.mem_univ i))
     exact Finset.single_le_sum (f := fun l => B i l ^ 2) (fun _ _ => sq_nonneg _)
@@ -49,11 +49,12 @@ theorem frobeniusSq_eq_zero {B : Matrix (Fin 3) (Fin 3) ℝ} : normSq B = 0 ↔ 
   rw [h] at h1
   exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h1 (sq_nonneg _))
 
-theorem frobeniusSq_smul (c : ℝ) (B : Matrix (Fin 3) (Fin 3) ℝ) : normSq (c • B) = c ^ 2 * normSq B := by
-  simp only [normSq, Matrix.smul_apply, smul_eq_mul, mul_pow, Finset.mul_sum]
+theorem frobeniusSq_smul (c : ℝ) (B : Matrix (Fin 3) (Fin 3) ℝ) :
+    frobeniusSq (c • B) = c ^ 2 * frobeniusSq B := by
+  simp only [frobeniusSq, Matrix.smul_apply, smul_eq_mul, mul_pow, Finset.mul_sum]
 
 theorem abs_apply_le_sqrt_frobeniusSq (B : Matrix (Fin 3) (Fin 3) ℝ) (i j : Fin 3) :
-    |B i j| ≤ √(normSq B) := by
+    |B i j| ≤ √(frobeniusSq B) := by
   refine abs_le_sqrt ?_
   refine le_trans ?_ (Finset.single_le_sum (fun k _ => Finset.sum_nonneg fun _ _ => sq_nonneg _)
     (Finset.mem_univ i))
@@ -74,7 +75,7 @@ theorem quadraticForm_zero (n : Space3) : quadraticForm 0 n = 0 := by simp [quad
 
 /-- `(n·Bn)² ≤ tr B²` for a unit vector `n`. -/
 theorem sq_quadraticForm_le (B : Matrix (Fin 3) (Fin 3) ℝ) {n : Space3} (hn : n ⬝ᵥ n = 1) :
-    quadraticForm B n ^ 2 ≤ normSq B := by
+    quadraticForm B n ^ 2 ≤ frobeniusSq B := by
   have h := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin 3 × Fin 3))
     (fun p => B p.1 p.2) (fun p => n p.1 * n p.2)
   simp only [Fintype.sum_prod_type, mul_pow, ← Finset.mul_sum, ← Finset.sum_mul] at h
@@ -83,7 +84,7 @@ theorem sq_quadraticForm_le (B : Matrix (Fin 3) (Fin 3) ℝ) {n : Space3} (hn : 
   exact h
 
 theorem abs_quadraticForm_le (B : Matrix (Fin 3) (Fin 3) ℝ) {n : Space3} (hn : n ⬝ᵥ n = 1) :
-    |quadraticForm B n| ≤ √(normSq B) :=
+    |quadraticForm B n| ≤ √(frobeniusSq B) :=
   abs_le_sqrt (sq_quadraticForm_le B hn)
 
 /-- `∫ n·Bn dn = (4π/3) tr B`. -/
@@ -114,7 +115,7 @@ private theorem integral_sq_mul_sq {a e : Space3} (ha : a ⬝ᵥ a = 1) (he : e 
 /-- `∫ (n·Bn)² dn = (4π/15) ((tr B)² + 2 tr B²)` for a symmetric matrix `B`. -/
 theorem integral_quadraticForm_sq {B : Matrix (Fin 3) (Fin 3) ℝ} (hB : B.IsSymm) :
     ∫ n, quadraticForm B n ^ 2 ∂sphereMeasure 3
-      = 4 * π / 15 * (B.trace ^ 2 + 2 * normSq B) := by
+      = 4 * π / 15 * (B.trace ^ 2 + 2 * frobeniusSq B) := by
   obtain ⟨R, d, hR, -, hd⟩ := exists_rotation_diagonal hB
   set e : Fin 3 → Space3 := fun k i => R i k with he
   have horth : ∀ k l, e k ⬝ᵥ e l = if k = l then 1 else 0 := by
@@ -134,9 +135,9 @@ theorem integral_quadraticForm_sq {B : Matrix (Fin 3) (Fin 3) ℝ} (hB : B.IsSym
     ring
   have htr : B.trace = ∑ k, d k := by
     rw [hd, Matrix.trace_mul_cycle, hR, one_mul, Matrix.trace_diagonal]
-  have hnorm : normSq B = ∑ k, d k ^ 2 := by
-    have h : normSq B = (B * Bᵀ).trace := by
-      simp only [normSq, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply,
+  have hnorm : frobeniusSq B = ∑ k, d k ^ 2 := by
+    have h : frobeniusSq B = (B * Bᵀ).trace := by
+      simp only [frobeniusSq, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply,
         Matrix.transpose_apply, sq]
     have h2 : B * Bᵀ = R * Matrix.diagonal (fun k => d k ^ 2) * Rᵀ := by
       rw [hB.eq, hd]
