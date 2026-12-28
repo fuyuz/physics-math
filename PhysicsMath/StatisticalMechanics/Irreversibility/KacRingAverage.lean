@@ -170,7 +170,7 @@ private theorem markerAverage_covariance (ht : t ≤ N) (j l : ZMod N) :
         + signValue (windowProduct ε t j) * (-q ^ t)
         + signValue (windowProduct ε t l) * (-q ^ t) + q ^ (2 * t) := by
     funext ε
-    rw [← prod_mul_prod_eq_prod_symmDiff (fun i => Int.units_mul_self (ε i)), signValue_mul,
+    rw [← prod_mul_prod_eq_prod_symmDiff (fun i => Int.units_mul_self (ε i)), map_mul,
       ← windowProduct_eq_prod_windowSet ht, ← windowProduct_eq_prod_windowSet ht]
     ring
   have hadd : ∀ f g : (ZMod N → ℤˣ) → ℝ,

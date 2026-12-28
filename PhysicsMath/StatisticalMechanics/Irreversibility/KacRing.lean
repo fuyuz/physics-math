@@ -4,6 +4,7 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Data.Int.Order.Units
 public import Mathlib.Data.ZMod.Basic
+public import PhysicsMath.Mathematics.GriffithsInequalities
 
 /-!
 # The ring of Kac: reversible motion that returns
@@ -38,7 +39,7 @@ The ring is a model, not derived from mechanics. Time is discrete. The markers d
 
 @[expose] public section
 
-open Finset
+open Finset PhysicsMath.Mathematics
 
 namespace PhysicsMath.StatisticalMechanics.Irreversibility
 
@@ -119,16 +120,6 @@ theorem iterate_kacStep_two_ring (ε η : ZMod N → ℤˣ) : (kacStep ε)^[2 * 
   funext i
   rw [← mul_assoc, Int.units_mul_self, one_mul]
 
-/-- A colour or marker as a real number. -/
-def signValue (u : ℤˣ) : ℝ := ((u : ℤ) : ℝ)
-
-@[simp] theorem signValue_one : signValue 1 = 1 := by simp [signValue]
-
-@[simp] theorem signValue_neg_one : signValue (-1) = -1 := by simp [signValue]
-
-theorem signValue_mul (u v : ℤˣ) : signValue (u * v) = signValue u * signValue v := by
-  simp [signValue]
-
 theorem abs_signValue (u : ℤˣ) : |signValue u| = 1 := by
   obtain rfl | rfl := Int.units_eq_one_or u <;> simp
 
@@ -140,7 +131,7 @@ theorem magnetization_iterate (ε η : ZMod N → ℤˣ) (t : ℕ) :
     magnetization ((kacStep ε)^[t] η)
       = (∑ j, signValue (windowProduct ε t j) * signValue (η j)) / N := by
   rw [magnetization, ← Equiv.sum_comp (Equiv.addRight (t : ZMod N))]
-  simp only [Equiv.coe_addRight, iterate_kacStep_apply, signValue_mul]
+  simp only [Equiv.coe_addRight, iterate_kacStep_apply, map_mul]
 
 /-- **Boltzmann's assumption implies relaxation**: if at every time the balls in front of the
 marked links carry the fraction `μ` of the total colour, then `Δ t = (1 - 2μ)^t Δ 0`. -/
@@ -164,7 +155,7 @@ theorem magnetization_of_stosszahlansatz (ε η : ZMod N → ℤˣ) (μ : ℝ)
           · simp only [h1, signValue_neg_one, ite_true]
             ring
         rw [← Equiv.sum_comp (Equiv.addRight (1 : ZMod N))]
-        simp only [Equiv.coe_addRight, kacStep_apply, add_sub_cancel_right, signValue_mul, hflip,
+        simp only [Equiv.coe_addRight, kacStep_apply, add_sub_cancel_right, map_mul, hflip,
           sum_sub_distrib, ← mul_sum, sum_filter]
       rw [Function.iterate_succ_apply', ← hξ, magnetization, magnetization, hsum,
         show ∑ i with ε i = -1, signValue (ξ i) = μ * ∑ i, signValue (ξ i) from h t]
