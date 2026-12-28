@@ -320,6 +320,10 @@ public import PhysicsMath.Mathematics.AnomalyTraces
 public import PhysicsMath.Mathematics.AnticommutingPairs
 public import PhysicsMath.Mathematics.Antiunitary
 public import PhysicsMath.Mathematics.ApproximateEigenvector
+public import PhysicsMath.Mathematics.BallotBulk
+public import PhysicsMath.Mathematics.BallotNumbers
+public import PhysicsMath.Mathematics.BallotPolynomials
+public import PhysicsMath.Mathematics.BallotRatios
 public import PhysicsMath.Mathematics.BinarySign
 public import PhysicsMath.Mathematics.BirchPoint
 public import PhysicsMath.Mathematics.BoseIntegrals
@@ -513,6 +517,7 @@ public import PhysicsMath.Mathematics.SquareOfMin
 public import PhysicsMath.Mathematics.Stone
 public import PhysicsMath.Mathematics.StuartLandau
 public import PhysicsMath.Mathematics.SubsetProductSum
+public import PhysicsMath.Mathematics.SumProductAlgebra
 public import PhysicsMath.Mathematics.SupportedBasis
 public import PhysicsMath.Mathematics.SweptSphere
 public import PhysicsMath.Mathematics.SymmetricTensors
@@ -840,6 +845,10 @@ public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.Correlations
 public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.Hydrodynamics
 public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.MatrixAnsatz
 public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.Moves
+public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.PhaseDiagram.Current
+public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.PhaseDiagram.Density
+public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.PhaseDiagram.PartitionFunction
+public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.PhaseDiagram.Phases
 public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.Representation
 public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.Ring
 public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.ScalingLimit

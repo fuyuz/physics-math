@@ -70,7 +70,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Friction proportional to the velocity and a random force without memory (Langevin's equation) | Relaxation to equilibrium, the strength `σ² = 2γT` of the random force if the Maxwell distribution is stationary, diffusion, Einstein's relation, the response to a force from the correlations in equilibrium; in a force field, the Fokker–Planck equations, the limit of strong friction, and that the Boltzmann distribution is preserved |
 | Jumps that leave thermal equilibrium unchanged | Jarzynski's equality, the second law, Landauer's principle; with detailed balance, Crooks' theorem; with a second system, the second law with information flow (Ito and Sagawa) |
 | Jumps in continuous time without memory (for rates that depend on time: the master equation) | The master equation and the equations for the moments of a counted current; positive, unique solutions; entropy production, the speed limit, the thermodynamic uncertainty relation; near equilibrium, Onsager's reciprocal relations and the link between response and fluctuations; far from equilibrium, the symmetry of the current fluctuations found by Gallavotti and Cohen |
-| Jumps in continuous time without memory, for particles that exclude each other on a lattice (an input that describes the system) | Exact stationary states with a current, Fick's law, long-range correlations out of equilibrium, the diffusion equation as the limit of many particles |
+| Jumps in continuous time without memory, for particles that exclude each other on a lattice (an input that describes the system) | Exact stationary states with a current, Fick's law, long-range correlations out of equilibrium, the diffusion equation as the limit of many particles; for jumps in one direction, the phase diagram that the two ends of a long chain bring about |
 | Chemical reactions run at rates proportional to the concentrations of their reactants (mass action) | Conservation laws; if a complex balanced state exists, a free energy that does not increase, one equilibrium for given conserved quantities, and no rhythms (Horn and Jackson) |
 | Balance of substances that react, and Fick's law of diffusion | The reaction–diffusion equation, Turing's condition for an instability through diffusion |
 | Coupled oscillators, or a fluid layer heated from below (inputs that describe the system) | Kuramoto's synchronization and its critical coupling; the critical Rayleigh number `27π⁴/4` for free boundaries |
@@ -193,7 +193,7 @@ PhysicsMath/
 │   │   └── ForceField/              any dimension, in a potential: strong friction, Fokker–Planck derived
 │   ├── Canonical/                   maximum entropy, canonical distribution, thermodynamics, third law
 │   ├── CurrentFluctuations/         large deviations of currents, symmetry of Gallavotti and Cohen
-│   ├── ExclusionProcesses/          particles that exclude each other: ring, reservoirs, matrix solution, diffusion
+│   ├── ExclusionProcesses/          particles that exclude each other: ring, reservoirs, matrix solution, phase diagram, diffusion
 │   ├── FluctuationTheorems/         Jarzynski, Crooks, Landauer, entropy production, feedback
 │   ├── GrandCanonical/              particle exchange, maximum entropy for infinitely many microstates
 │   ├── HardSpheres/                 motion of many hard spheres, Alexander's and Liouville's theorems, BBGKY

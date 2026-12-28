@@ -29,8 +29,8 @@ description of a system, not a further assumption.
 - `MatrixAnsatz.current_eq`: **the current `Z_{L-1}/Z_L`** at both ends and through every bond
 
 ## Not covered
-Uniqueness is in `Uniqueness.lean`, a representation of the algebra in `Representation.lean`.
-The phase diagram, the density profile and fluctuations of the current.
+Uniqueness is in `Uniqueness.lean`, a representation of the algebra in `Representation.lean`, the
+phase diagram and the density in `PhaseDiagram/`. Fluctuations of the current are not treated.
 
 ## References
 - B. Derrida, M. R. Evans, V. Hakim, V. Pasquier, *Exact solution of a 1D asymmetric exclusion
