@@ -277,21 +277,21 @@ theorem exists_rephase_eq_kmMatrix (hU : U ∈ unitaryGroup (Fin 3) ℂ) :
     (by linarith)
   have k00 : V 0 0 = kmMatrix θ₁₂ θ₁₃ θ₂₃ δ 0 0 := by
     rw [v00, hcos12, hcos13, ofReal_mul, kmMatrix_eq]
-    rfl
+    simp [-ofReal_cos, -ofReal_sin]
   have k01 : V 0 1 = kmMatrix θ₁₂ θ₁₃ θ₂₃ δ 0 1 := by
     rw [v01, hsin12, hcos13, ofReal_mul, kmMatrix_eq]
-    rfl
+    simp [-ofReal_cos, -ofReal_sin]
   have k02 : V 0 2 = kmMatrix θ₁₂ θ₁₃ θ₂₃ δ 0 2 := by
     have e := eq_norm_mul_exp (V 0 2)
     rw [n02, hsin13] at e
     rw [e, kmMatrix_eq, hδ, ofReal_neg, neg_mul, neg_neg, mul_comm I]
-    rfl
+    simp [-ofReal_cos, -ofReal_sin]
   have k12 : V 1 2 = kmMatrix θ₁₂ θ₁₃ θ₂₃ δ 1 2 := by
     rw [v12, hsin23, hcos13, mul_comm, ofReal_mul, kmMatrix_eq]
-    rfl
+    simp [-ofReal_cos, -ofReal_sin]
   have k22 : V 2 2 = kmMatrix θ₁₂ θ₁₃ θ₂₃ δ 2 2 := by
     rw [v22, hcos23, hcos13, mul_comm, ofReal_mul, kmMatrix_eq]
-    rfl
+    simp [-ofReal_cos, -ofReal_sin]
   refine ⟨a, b, θ₁₂, h12, θ₁₃, h13, θ₂₃, h23, δ, specialUnitary_three_ext hVmem
     (kmMatrix_mem_unitaryGroup _ _ _ _) hVdet (det_kmMatrix _ _ _ _) ?_ k12 k22 ?_⟩
   · intro j
@@ -358,8 +358,8 @@ private theorem canBeMadeReal_kmMatrix {θ₁₂ θ₁₃ θ₂₃ δ : ℝ}
         rw [← hs13, ← hc13, h] at e
         simpa using e
       have e : kmMatrix θ₁₂ θ₁₃ θ₂₃ δ 0 2 = s₁₃ * exp (-(δ * I)) := by
-        rw [kmMatrix_eq]
-        rfl
+        rw [kmMatrix_eq, ← hs13]
+        simp [-ofReal_cos, -ofReal_sin]
       rw [e, norm_mul, norm_real, Real.norm_eq_abs, ← neg_mul, ← ofReal_neg,
         norm_exp_ofReal_mul_I, mul_one]
       exact (pow_eq_one_iff_of_nonneg (abs_nonneg _) two_ne_zero).1 (by rw [sq_abs, hs])

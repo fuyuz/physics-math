@@ -164,8 +164,7 @@ theorem exists_unitary_diagonal_transpose {M : Matrix n n ℂ} (hM : Mᵀ = M) :
     simp only [hT, PiLp.smul_apply, smul_eq_mul] at h
     rw [mul_diagonal, hUapp, mul_comm _ (σ (e i) : ℂ), ← h, Matrix.mul_apply]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [map_apply, hUapp]
-    rfl
+    rw [map_apply, hUapp, Pi.star_apply, star_def]
   refine ⟨U, fun i => σ (e i), hU, fun i => hσ _, ?_⟩
   have hUU : U.map conj * Uᵀ = 1 := by
     have h := congrArg transpose (mem_unitaryGroup_iff.1 hU)

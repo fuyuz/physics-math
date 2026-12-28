@@ -39,8 +39,7 @@ theorem rephase_eq_mul (a b : ι → ℝ) (U : Matrix ι ι ℂ) :
     rephase a b U = diagonal (fun i => exp (I * a i)) * U
       * diagonal (fun i => exp (-(I * b i))) := by
   ext i j
-  rw [mul_diagonal, diagonal_mul]
-  rfl
+  rw [mul_diagonal, diagonal_mul, rephase, of_apply]
 
 omit [Fintype ι] [DecidableEq ι] in
 theorem rephase_rephase (a b c d : ι → ℝ) (U : Matrix ι ι ℂ) :

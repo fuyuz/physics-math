@@ -22,14 +22,14 @@ here.
 - `spinForceOp`, `mesonSpinOp`
 
 ## Main results
-- `spinForceOp_spinUpBaryon_nucleon`, `…_sigma`, `…_lambda`: the octet states are eigenstates
+- `spinForceOp_spinUpBaryon_nucleon`, `…_sigma`, `…_lambda`, `…_xi`: the octet states are
+  eigenstates
 - `spinForceOp_delta`, `spinForceOp_sigmaStar`: the decuplet
 - `hyperfine_mass_relations`
 - `mesonSpinOp_singlet`, `mesonSpinOp_triplet`, `vector_sub_pseudoscalar_ratio`
 
 ## Not covered
-The cascade particles `Ξ`, `Ξ*` and `Ω`; the constant `a` and the quark masses are not
-determined.
+The masses of `Ξ*` and `Ω`; the constant `a` and the quark masses are not determined.
 
 ## References
 - A. De Rújula, H. Georgi, S. L. Glashow, *Hadron masses in a gauge theory*, Phys. Rev. D 12,
@@ -87,6 +87,50 @@ private theorem spinForceOp_light (hm : m 1 = m 0)
   · have hz : ∀ t, Ψ f t = 0 := fun t => not_not.1 fun h => hf (h0 f t h)
     simp only [hz, mul_zero, zero_div, sub_self, add_zero]
 
+/-- A state in whose words one quark has the mass `μ₂` and two have the mass `μ₁`, on which the
+sum of the exchanges of spins is `κ` and the exchange of the two quarks of equal mass is `τ`. -/
+private theorem spinForceOp_pair {μ₁ μ₂ : ℝ}
+    (h0 : ∀ f s, Ψ f s ≠ 0 → ∃ k, m (f k) = μ₂ ∧ (∀ i, i ≠ k → m (f i) = μ₁) ∧
+      ∀ t (i j : Fin 3), i ≠ j → i ≠ k → j ≠ k → Ψ f (t ∘ Equiv.swap i j) = τ * Ψ f t)
+    (hP : ∀ f s, exchangeSum (Ψ f) s = κ * Ψ f s) :
+    spinForceOp m a Ψ = (2 * μ₁ + μ₂ + a * ((κ / 2 - 3 / 4) / (μ₁ * μ₂)
+      + (1 / μ₁ ^ 2 - 1 / (μ₁ * μ₂)) * (τ / 2 - 1 / 4)) : ℂ) • Ψ := by
+  funext f s
+  rw [Pi.smul_apply, Pi.smul_apply, smul_eq_mul, spinForceOp,
+    spinSpin_eq_swap (by decide), spinSpin_eq_swap (by decide), spinSpin_eq_swap (by decide)]
+  by_cases hf : ∀ t, Ψ f t = 0
+  · simp only [hf, mul_zero, zero_div, sub_self, add_zero]
+  obtain ⟨t, ht⟩ := not_forall.1 hf
+  obtain ⟨k, hs, hl, hex⟩ := h0 f t ht
+  have h := hP f s
+  rw [exchangeSum] at h
+  rw [Fin.sum_univ_three]
+  fin_cases k
+  · simp only [Fin.zero_eta] at hs hl hex
+    rw [hs, hl 1 (by decide), hl 2 (by decide)]
+    have e := hex s 1 2 (by decide) (by decide) (by decide)
+    rw [e] at h ⊢
+    linear_combination ((a : ℂ) / (2 * (μ₁ : ℂ) * μ₂)) * h
+  · simp only [Fin.mk_one] at hs hl hex
+    rw [hs, hl 0 (by decide), hl 2 (by decide)]
+    have e := hex s 0 2 (by decide) (by decide) (by decide)
+    rw [e] at h ⊢
+    linear_combination ((a : ℂ) / (2 * (μ₁ : ℂ) * μ₂)) * h
+  · simp only [Fin.reduceFinMk] at hs hl hex
+    rw [hs, hl 0 (by decide), hl 1 (by decide)]
+    have e := hex s 0 1 (by decide) (by decide) (by decide)
+    rw [e] at h ⊢
+    linear_combination ((a : ℂ) / (2 * (μ₁ : ℂ) * μ₂)) * h
+
+private theorem exists_eq_of_letterCount_eq_one {f : Fin 3 → Fin 3} {p : Fin 3 → Prop}
+    [DecidablePred p] (hf : (Finset.univ.filter fun i => p (f i)).card = 1) :
+    ∃ k, p (f k) ∧ ∀ i, i ≠ k → ¬p (f i) := by
+  obtain ⟨k, hk⟩ := Finset.card_eq_one.1 hf
+  have h : ∀ i, p (f i) ↔ i = k := fun i => by
+    simpa only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+      using Finset.ext_iff.1 hk i
+  exact ⟨k, (h k).2 rfl, fun i hi hp => hi ((h i).1 hp)⟩
+
 /-- A state with one strange quark, on which the sum of the exchanges of spins is `κ` and the
 exchange of the two light quarks is `τ`. -/
 private theorem spinForceOp_strange (hm : m 1 = m 0)
@@ -96,42 +140,43 @@ private theorem spinForceOp_strange (hm : m 1 = m 0)
       Ψ f (s ∘ Equiv.swap i j) = τ * Ψ f s) :
     spinForceOp m a Ψ = (2 * m 0 + m 2 + a * ((κ / 2 - 3 / 4) / (m 0 * m 2)
       + (1 / m 0 ^ 2 - 1 / (m 0 * m 2)) * (τ / 2 - 1 / 4)) : ℂ) • Ψ := by
-  funext f s
-  rw [Pi.smul_apply, Pi.smul_apply, smul_eq_mul, spinForceOp,
-    spinSpin_eq_swap (by decide), spinSpin_eq_swap (by decide), spinSpin_eq_swap (by decide)]
-  by_cases hf : letterCount f 2 = 1
-  swap
-  · have hz : ∀ t, Ψ f t = 0 := fun t => not_not.1 fun h => hf (h0 f t h)
-    simp only [hz, mul_zero, zero_div, sub_self, add_zero]
-  obtain ⟨k, hk⟩ := Finset.card_eq_one.1 hf
-  have hfk : ∀ i, f i = 2 ↔ i = k := fun i => by
-    have h := Finset.ext_iff.1 hk i
-    simpa only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton] using h
-  have hs : m (f k) = m 2 := by rw [(hfk k).2 rfl]
-  have hl : ∀ i, i ≠ k → m (f i) = m 0 := fun i hi =>
-    mass_of_ne hm fun h => hi ((hfk i).1 h)
-  have hex : ∀ i j : Fin 3, i ≠ j → i ≠ k → j ≠ k → Ψ f (s ∘ Equiv.swap i j) = τ * Ψ f s :=
-    fun i j hij hi hj => hτ f s i j hij (fun h => hi ((hfk i).1 h))
-      (fun h => hj ((hfk j).1 h)) hf
-  have h := hP f s
-  rw [exchangeSum] at h
-  rw [Fin.sum_univ_three]
-  fin_cases k
-  · simp only [Fin.zero_eta] at hs hl hex
-    rw [hs, hl 1 (by decide), hl 2 (by decide)]
-    have e := hex 1 2 (by decide) (by decide) (by decide)
-    rw [e] at h ⊢
-    linear_combination ((a : ℂ) / (2 * (m 0 : ℂ) * m 2)) * h
-  · simp only [Fin.mk_one] at hs hl hex
-    rw [hs, hl 0 (by decide), hl 2 (by decide)]
-    have e := hex 0 2 (by decide) (by decide) (by decide)
-    rw [e] at h ⊢
-    linear_combination ((a : ℂ) / (2 * (m 0 : ℂ) * m 2)) * h
-  · simp only [Fin.reduceFinMk] at hs hl hex
-    rw [hs, hl 0 (by decide), hl 1 (by decide)]
-    have e := hex 0 1 (by decide) (by decide) (by decide)
-    rw [e] at h ⊢
-    linear_combination ((a : ℂ) / (2 * (m 0 : ℂ) * m 2)) * h
+  refine spinForceOp_pair (fun f s h => ?_) hP
+  have hf := h0 f s h
+  obtain ⟨k, hk, hl⟩ := exists_eq_of_letterCount_eq_one (p := fun x => x = 2) hf
+  exact ⟨k, by rw [hk], fun i hi => mass_of_ne hm (hl i hi),
+    fun t i j hij hi hj => hτ f t i j hij (hl i hi) (hl j hj) hf⟩
+
+/-- A jointly symmetric state with two strange quarks, whose spins it therefore exchanges
+without a sign. -/
+private theorem spinForceOp_two_strange (hm : m 1 = m 0) (hΨ : Ψ ∈ jointSymmetric)
+    (h0 : ∀ f s, Ψ f s ≠ 0 → letterCount f 2 = 2)
+    (hP : ∀ f s, exchangeSum (Ψ f) s = κ * Ψ f s) :
+    spinForceOp m a Ψ = (2 * m 2 + m 0 + a * ((κ / 2 - 3 / 4) / (m 2 * m 0)
+      + (1 / m 2 ^ 2 - 1 / (m 2 * m 0)) * (1 / 2 - 1 / 4)) : ℂ) • Ψ := by
+  refine spinForceOp_pair (τ := 1) (fun f s h => ?_) hP
+  have hf : (Finset.univ.filter fun i => f i ≠ 2).card = 1 := by
+    have h2 := h0 f s h
+    have h3 := Finset.card_filter_add_card_filter_not (s := Finset.univ) fun i => f i = 2
+    rw [letterCount] at h2
+    rw [h2, Finset.card_univ, Fintype.card_fin] at h3
+    exact Nat.add_left_cancel h3
+  obtain ⟨k, hk, hl⟩ := exists_eq_of_letterCount_eq_one (p := fun x => x ≠ 2) hf
+  have hs : ∀ i, i ≠ k → f i = 2 := fun i hi => not_not.1 (hl i hi)
+  refine ⟨k, mass_of_ne hm hk, fun i hi => by rw [hs i hi], fun t i j _ hi hj => ?_⟩
+  have hfs : f ∘ Equiv.swap i j = f := by
+    funext p
+    rw [Function.comp_apply, Equiv.swap_apply_def]
+    split_ifs with h₁ h₂
+    · rw [h₁, hs i hi, hs j hj]
+    · rw [h₂, hs i hi, hs j hj]
+    · rfl
+  have ht : (t ∘ Equiv.swap i j) ∘ Equiv.swap i j = t := by
+    funext p
+    rw [Function.comp_apply, Function.comp_apply, Equiv.swap_apply_self]
+  have e := hΨ (Equiv.swap i j) f (t ∘ Equiv.swap i j)
+  rw [hfs, ht] at e
+  rw [one_mul]
+  exact e.symm
 
 /-! ### The octet states -/
 
@@ -305,6 +350,19 @@ theorem spinForceOp_spinUpBaryon_lambda (hm : m 1 = m 0) :
   congr 1
   ring
 
+/-- **The `Ξ`** has the mass `2 m_s + m + a (1/(4 m_s²) - 1/(m m_s))`: the `Σ` with the roles of
+the masses exchanged. -/
+theorem spinForceOp_spinUpBaryon_xi (hm : m 1 = m 0) {B : OctetBaryon}
+    (hB : B = .xiZero ∨ B = .xiMinus) :
+    spinForceOp m a (spinUpBaryon B)
+      = (2 * m 2 + m 0 + a * (1 / (4 * m 2 ^ 2) - 1 / (m 2 * m 0)) : ℂ) • spinUpBaryon B := by
+  have hc : octetContent B 2 = 2 := by rcases hB with rfl | rfl <;> rfl
+  rw [spinForceOp_two_strange (Ψ := spinUpBaryon B) (κ := 0) hm (doubletMap_mem _)
+    (fun f s h => (letterCount_of_spinUpBaryon_ne_zero B f s h).trans hc)
+    (fun f s => by rw [zero_mul]; exact exchangeSum_doubletMap _ f s)]
+  congr 1
+  ring
+
 /-! ### The decuplet -/
 
 private theorem exchangeSum_of_doublySymmetric (hΨ : Ψ ∈ doublySymmetric) (f : Fin 3 → Fin 3)
@@ -343,6 +401,20 @@ theorem decupletState_mem (n : ℕ) : decupletState n ∈ doublySymmetric := by
   · have h : (∀ i, (s ∘ π) i = 0) ↔ ∀ i, s i = 0 := by
       exact π.forall_congr_left.trans (by simp)
     simp only [decupletState, h]
+
+theorem decupletState_support (n : ℕ) (f : Fin 3 → Fin 3) (s : Fin 3 → Fin 2)
+    (h : decupletState n f s ≠ 0) : letterCount f 2 = n :=
+  (ite_ne_right_iff.1 h).1.1
+
+theorem decupletState_ne_zero {n : ℕ} (hn : n ≤ 3) : decupletState n ≠ 0 := by
+  have h : ∃ f : Fin 3 → Fin 3, letterCount f 2 = n := by
+    interval_cases n
+    exacts [⟨![0, 0, 0], by decide⟩, ⟨![0, 0, 2], by decide⟩, ⟨![0, 2, 2], by decide⟩,
+      ⟨![2, 2, 2], by decide⟩]
+  obtain ⟨f, hf⟩ := h
+  refine Function.ne_iff.2 ⟨f, Function.ne_iff.2 ⟨fun _ => 0, ?_⟩⟩
+  rw [decupletState, ite_eq_left ⟨hf, fun _ => rfl⟩]
+  exact one_ne_zero
 
 /-! ### The mass relations -/
 
@@ -429,13 +501,15 @@ theorem mesonSpinOp_triplet (m₁ m₂ a : ℝ) {Φ : (Fin 2 → Fin 2) → ℂ}
 
 /-- **`(K* - K)/(ρ - π) = m/m_s`**: the splittings of the mesons with and without a strange
 quark, from the eigenvalues of `mesonSpinOp_triplet` and `mesonSpinOp_singlet`. -/
-theorem vector_sub_pseudoscalar_ratio {mn ms a : ℝ} (hn : mn ≠ 0) (ha : a ≠ 0) :
+theorem vector_sub_pseudoscalar_ratio (mn ms : ℝ) {a : ℝ} (ha : a ≠ 0) :
     ((mn + ms + 1 / 4 * a / (mn * ms)) - (mn + ms - 3 / 4 * a / (mn * ms)))
         / ((mn + mn + 1 / 4 * a / (mn * mn)) - (mn + mn - 3 / 4 * a / (mn * mn)))
       = mn / ms := by
   have h : ∀ x y : ℝ, (x + y + 1 / 4 * a / (x * y)) - (x + y - 3 / 4 * a / (x * y))
       = a / (x * y) := fun x y => by ring
   rw [h, h]
+  rcases eq_or_ne mn 0 with hn | hn
+  · simp only [hn, zero_mul, div_zero, zero_div]
   field_simp
 
 end PhysicsMath.ParticlePhysics.QuarkModel
