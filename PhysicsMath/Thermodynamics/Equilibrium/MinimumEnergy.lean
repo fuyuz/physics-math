@@ -39,6 +39,8 @@ open Set
 
 namespace PhysicsMath.Thermodynamics.Equilibrium
 
+open Mathematics
+
 variable {α : Type*} {σ : ℝ → α → ℝ} {I : Set ℝ} {A : Set α} {U : ℝ} {a : α}
 
 /-- Entropy maximum: no parameter value has a larger entropy at the energy `U`. -/

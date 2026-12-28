@@ -27,6 +27,8 @@ open scoped Topology
 
 namespace PhysicsMath.Thermodynamics.Equilibrium
 
+open Mathematics
+
 section Homogeneity
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {D : Set E} {S : E → ℝ} {X : E}

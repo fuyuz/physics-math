@@ -25,6 +25,8 @@ open scoped Topology
 
 namespace PhysicsMath.Thermodynamics.Equilibrium
 
+open Mathematics
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {D₁ D₂ D₃ : Set E} {S₁ S₂ S₃ : E → ℝ} {L : Submodule ℝ E} {X Y Z : E}
 
