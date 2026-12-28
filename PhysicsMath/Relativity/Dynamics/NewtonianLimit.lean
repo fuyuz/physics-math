@@ -30,9 +30,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {m c : ℝ
 
 omit [InnerProductSpace ℝ E] in
 /-- With `r = √(1 - ‖v‖²/c²)`: `0 < r ≤ 1`, `γ = 1/r` and `‖v‖² = c² (1 - r²)`. -/
-private theorem exists_sqrt (hc : 0 < c) (hv : ‖v‖ < c) :
+private theorem exists_sqrt (hv : ‖v‖ < c) :
     ∃ r : ℝ, 0 < r ∧ r ≤ 1 ∧ gamma c v = 1 / r ∧ ‖v‖ ^ 2 = c ^ 2 * (1 - r ^ 2) := by
-  have h := one_sub_sq_div_pos hc hv
+  have hc : 0 < c := (norm_nonneg _).trans_lt hv
+  have h := one_sub_sq_div_pos hv
   refine ⟨√(1 - ‖v‖ ^ 2 / c ^ 2), Real.sqrt_pos.2 h, ?_, gamma_eq c v, ?_⟩
   · exact Real.sqrt_le_one.2 (sub_le_self 1 (by positivity))
   · rw [Real.sq_sqrt h.le]
@@ -41,9 +42,10 @@ private theorem exists_sqrt (hc : 0 < c) (hv : ‖v‖ < c) :
 
 omit [InnerProductSpace ℝ E] in
 /-- The relativistic kinetic energy is at least the Newtonian one. -/
-theorem kineticEnergy_sub_newtonian_nonneg (hm : 0 ≤ m) (hc : 0 < c) (hv : ‖v‖ < c) :
+theorem kineticEnergy_sub_newtonian_nonneg (hm : 0 ≤ m) (hv : ‖v‖ < c) :
     0 ≤ gamma c v * m * c ^ 2 - m * c ^ 2 - m * ‖v‖ ^ 2 / 2 := by
-  obtain ⟨r, hr0, hr1, hγ, hn⟩ := exists_sqrt hc hv
+  have hc : 0 < c := (norm_nonneg _).trans_lt hv
+  obtain ⟨r, hr0, hr1, hγ, hn⟩ := exists_sqrt hv
   have h : gamma c v * m * c ^ 2 - m * c ^ 2 - m * ‖v‖ ^ 2 / 2
       = m * c ^ 2 * ((1 - r) ^ 2 * (r + 2) / (2 * r)) := by
     rw [hγ, hn]
@@ -54,10 +56,10 @@ theorem kineticEnergy_sub_newtonian_nonneg (hm : 0 ≤ m) (hc : 0 < c) (hv : ‖
 
 omit [InnerProductSpace ℝ E] in
 /-- **Error bound for the kinetic energy**: it differs from `m‖v‖²/2` by at most `γ m ‖v‖⁴/c²`. -/
-theorem kineticEnergy_sub_newtonian_le (hm : 0 ≤ m) (hc : 0 < c) (hv : ‖v‖ < c) :
+theorem kineticEnergy_sub_newtonian_le (hm : 0 ≤ m) (hv : ‖v‖ < c) :
     gamma c v * m * c ^ 2 - m * c ^ 2 - m * ‖v‖ ^ 2 / 2
       ≤ gamma c v * m * ‖v‖ ^ 4 / c ^ 2 := by
-  obtain ⟨r, hr0, hr1, hγ, hn⟩ := exists_sqrt hc hv
+  obtain ⟨r, hr0, hr1, hγ, hn⟩ := exists_sqrt hv
   have h : gamma c v * m * ‖v‖ ^ 4 / c ^ 2
       - (gamma c v * m * c ^ 2 - m * c ^ 2 - m * ‖v‖ ^ 2 / 2)
       = m * c ^ 2 * ((1 - r) ^ 2 * (2 * (1 + r) ^ 2 - (r + 2)) / (2 * r)) := by
@@ -69,9 +71,10 @@ theorem kineticEnergy_sub_newtonian_le (hm : 0 ≤ m) (hc : 0 < c) (hv : ‖v‖
   positivity
 
 /-- **Error bound for the momentum**: `γ m v` differs from `m v` by at most `γ m ‖v‖³/c²`. -/
-theorem norm_relativisticMomentum_sub_le (hm : 0 ≤ m) (hc : 0 < c) (hv : ‖v‖ < c) :
+theorem norm_relativisticMomentum_sub_le (hm : 0 ≤ m) (hv : ‖v‖ < c) :
     ‖relativisticMomentum m c v - m • v‖ ≤ gamma c v * m * ‖v‖ ^ 3 / c ^ 2 := by
-  obtain ⟨r, hr0, hr1, hγ, hn⟩ := exists_sqrt hc hv
+  have hc : 0 < c := (norm_nonneg _).trans_lt hv
+  obtain ⟨r, hr0, hr1, hγ, hn⟩ := exists_sqrt hv
   have h1 : 1 ≤ gamma c v := by
     rw [hγ, le_div_iff₀ hr0, one_mul]
     exact hr1
@@ -113,15 +116,14 @@ theorem tendsto_kineticEnergy (hm : 0 ≤ m) (v : E) :
   refine squeeze_zero' ?_ ?_ (tendsto_bound m (‖v‖ ^ 4) v)
   all_goals
     filter_upwards [eventually_gt_atTop ‖v‖] with c hv
-    have hc : 0 < c := (norm_nonneg v).trans_lt hv
-  · exact kineticEnergy_sub_newtonian_nonneg hm hc hv
-  · exact kineticEnergy_sub_newtonian_le hm hc hv
+  · exact kineticEnergy_sub_newtonian_nonneg hm hv
+  · exact kineticEnergy_sub_newtonian_le hm hv
 
 /-- **Newtonian limit of the momentum**: `γ m v → m v` as `c → ∞`. -/
 theorem tendsto_relativisticMomentum (hm : 0 ≤ m) (v : E) :
     Tendsto (fun c => relativisticMomentum m c v - m • v) atTop (𝓝 0) := by
   refine squeeze_zero_norm' ?_ (tendsto_bound m (‖v‖ ^ 3) v)
   filter_upwards [eventually_gt_atTop ‖v‖] with c hv
-  exact norm_relativisticMomentum_sub_le hm ((norm_nonneg v).trans_lt hv) hv
+  exact norm_relativisticMomentum_sub_le hm hv
 
 end PhysicsMath.Relativity.Dynamics

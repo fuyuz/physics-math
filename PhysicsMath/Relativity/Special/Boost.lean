@@ -26,7 +26,8 @@ namespace PhysicsMath.Relativity.Special
 open PhysicsMath.SpaceTime.Minkowski
 
 /-- A speed below that of light gives `|v/c| < 1`. -/
-theorem abs_div_lt_one {c v : ℝ} (hc : 0 < c) (hv : |v| < c) : |v / c| < 1 := by
+theorem abs_div_lt_one {c v : ℝ} (hv : |v| < c) : |v / c| < 1 := by
+  have hc : 0 < c := (abs_nonneg _).trans_lt hv
   rw [abs_div, abs_of_pos hc, div_lt_one hc]
   exact hv
 
@@ -41,10 +42,10 @@ theorem isInertialFrameChange_boostFrame (c v : ℝ) : IsInertialFrameChange (bo
 
 /-- **Lorentz transformation**: `ct' = γ(ct - (v/c) x)`, `x' = γ(x - (v/c) ct)`, `y' = y`,
 `z' = z`, where `γ = 1/√(1 - v²/c²)`. -/
-theorem boostFrame_apply {c v : ℝ} (hc : 0 < c) (hv : |v| < c) (x : FourVector) :
+theorem boostFrame_apply {c v : ℝ} (hv : |v| < c) (x : FourVector) :
     boostFrame c v x = ![lorentzFactor (v / c) * (x 0 - v / c * x 1),
       lorentzFactor (v / c) * (x 1 - v / c * x 0), x 2, x 3] :=
-  boostVelocity_apply (abs_div_lt_one hc hv) x
+  boostVelocity_apply (abs_div_lt_one hv) x
 
 /-- The separation of two events transforms like the coordinates of an event. -/
 theorem boostFrame_sub (c v : ℝ) (x y : FourVector) :

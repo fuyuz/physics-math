@@ -40,7 +40,7 @@ theorem boostFrame_three_fifths {c : ℝ} (hc : 0 < c) (x : FourVector) :
     boostFrame c (3 * c / 5) x
       = ![(5 * x 0 - 3 * x 1) / 4, (5 * x 1 - 3 * x 0) / 4, x 2, x 3] := by
   have h : 3 * c / 5 / c = 3 / 5 := by field_simp
-  rw [boostFrame_apply hc (abs_three_fifths_lt hc), h, lorentzFactor_three_fifths]
+  rw [boostFrame_apply (abs_three_fifths_lt hc), h, lorentzFactor_three_fifths]
   funext μ
   fin_cases μ <;> simp <;> ring
 
@@ -61,7 +61,7 @@ theorem three_fifths_ne_id {c : ℝ} (hc : 0 < c) : boostFrame c (3 * c / 5) ≠
 `ct` in the original frame. -/
 example {c : ℝ} (hc : 0 < c) :
     (![5, 3, 0, 0] : FourVector) 0 - (0 : FourVector) 0 = 5 / 4 * 4 := by
-  have h := time_dilation hc (abs_three_fifths_lt hc) (x := 0) (y := ![5, 3, 0, 0])
+  have h := time_dilation (abs_three_fifths_lt hc) (x := 0) (y := ![5, 3, 0, 0])
     (by rw [boostFrame_three_fifths hc, boostFrame_three_fifths hc]; norm_num)
   have hβ : 3 * c / 5 / c = 3 / 5 := by field_simp
   rw [h, hβ, lorentzFactor_three_fifths, boostFrame_three_fifths hc,

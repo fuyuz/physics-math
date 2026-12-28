@@ -47,14 +47,15 @@ theorem gamma_eq (c : ℝ) (v : E) : gamma c v = 1 / √(1 - ‖v‖ ^ 2 / c ^ 2
   rw [gamma, lorentzFactor, div_pow]
 
 /-- Below the speed of light the argument of the square root is positive. -/
-theorem one_sub_sq_div_pos (hc : 0 < c) (hv : ‖v‖ < c) : 0 < 1 - ‖v‖ ^ 2 / c ^ 2 := by
+theorem one_sub_sq_div_pos (hv : ‖v‖ < c) : 0 < 1 - ‖v‖ ^ 2 / c ^ 2 := by
+  have hc : 0 < c := (norm_nonneg _).trans_lt hv
   rw [sub_pos, div_lt_one (pow_pos hc 2)]
   exact pow_lt_pow_left₀ hv (norm_nonneg v) two_ne_zero
 
 /-- The Lorentz factor is positive below the speed of light. -/
-theorem gamma_pos (hc : 0 < c) (hv : ‖v‖ < c) : 0 < gamma c v := by
+theorem gamma_pos (hv : ‖v‖ < c) : 0 < gamma c v := by
   rw [gamma_eq]
-  exact one_div_pos.2 (Real.sqrt_pos.2 (one_sub_sq_div_pos hc hv))
+  exact one_div_pos.2 (Real.sqrt_pos.2 (one_sub_sq_div_pos hv))
 
 /-- At rest `γ = 1`. -/
 @[simp]
@@ -62,9 +63,10 @@ theorem gamma_zero (c : ℝ) : gamma c (0 : E) = 1 := by
   simp [gamma_eq]
 
 /-- `γ² (c² - ‖v‖²) = c²`. -/
-theorem gamma_sq_mul (hc : 0 < c) (hv : ‖v‖ < c) :
+theorem gamma_sq_mul (hv : ‖v‖ < c) :
     gamma c v ^ 2 * (c ^ 2 - ‖v‖ ^ 2) = c ^ 2 := by
-  have h := one_sub_sq_div_pos hc hv
+  have hc : 0 < c := (norm_nonneg _).trans_lt hv
+  have h := one_sub_sq_div_pos hv
   have hd : c ^ 2 - ‖v‖ ^ 2 ≠ 0 := by
     have : c ^ 2 - ‖v‖ ^ 2 = c ^ 2 * (1 - ‖v‖ ^ 2 / c ^ 2) := by field_simp
     rw [this]
@@ -85,30 +87,33 @@ noncomputable def kineticLagrangian (m c : ℝ) (v : E) : ℝ :=
   -(m * c ^ 2) * √(1 - ‖v‖ ^ 2 / c ^ 2)
 
 /-- **Energy–momentum relation**: `E² = (‖p‖ c)² + (m c²)²` with `E = γ m c²` and `p = γ m v`. -/
-theorem energy_sq (m : ℝ) (hc : 0 < c) (hv : ‖v‖ < c) :
+theorem energy_sq (m : ℝ) (hv : ‖v‖ < c) :
     (gamma c v * m * c ^ 2) ^ 2
       = (‖relativisticMomentum m c v‖ * c) ^ 2 + (m * c ^ 2) ^ 2 := by
   simp only [relativisticMomentum, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
-  linear_combination (m ^ 2 * c ^ 2) * gamma_sq_mul hc hv
+  linear_combination (m ^ 2 * c ^ 2) * gamma_sq_mul hv
 
 /-- Below the speed of light, different velocities have different momenta. -/
-theorem relativisticMomentum_inj (hm : 0 < m) (hc : 0 < c) (hv : ‖v‖ < c) (hw : ‖w‖ < c)
+theorem relativisticMomentum_inj (hm : m ≠ 0) (hv : ‖v‖ < c) (hw : ‖w‖ < c)
     (h : relativisticMomentum m c v = relativisticMomentum m c w) : v = w := by
+  have hc : 0 < c := (norm_nonneg _).trans_lt hv
   have hsq : (gamma c v * m * c ^ 2) ^ 2 = (gamma c w * m * c ^ 2) ^ 2 := by
-    rw [energy_sq m hc hv, energy_sq m hc hw, h]
-  have hv0 := gamma_pos hc hv
-  have hw0 := gamma_pos hc hw
+    rw [energy_sq m hv, energy_sq m hw, h]
+  have hv0 := gamma_pos hv
+  have hw0 := gamma_pos hw
   have hγ : gamma c v = gamma c w := by
-    have := (sq_eq_sq₀ (by positivity) (by positivity)).1 hsq
-    exact mul_right_cancel₀ hm.ne' (mul_right_cancel₀ (pow_pos hc 2).ne' this)
+    refine (sq_eq_sq₀ hv0.le hw0.le).1 (mul_right_cancel₀
+      (pow_ne_zero 2 (mul_ne_zero hm (pow_pos hc 2).ne')) ?_)
+    rwa [mul_assoc, mul_assoc, mul_pow, mul_pow (gamma c w)] at hsq
   rw [relativisticMomentum, relativisticMomentum, hγ] at h
-  exact smul_right_injective E (mul_pos hw0 hm).ne' h
+  exact smul_right_injective E (mul_ne_zero hw0.ne' hm) h
 
 /-- The derivative of `-m c² √(1 - ‖v‖²/c²)` is the momentum `γ m v`, seen as a covector. -/
-theorem hasFDerivAt_kineticLagrangian (m : ℝ) (hc : 0 < c) (hv : ‖v‖ < c) :
+theorem hasFDerivAt_kineticLagrangian (m : ℝ) (hv : ‖v‖ < c) :
     HasFDerivAt (kineticLagrangian (E := E) m c)
       (innerSL ℝ (relativisticMomentum m c v)) v := by
-  have h := one_sub_sq_div_pos hc hv
+  have hc : 0 < c := (norm_nonneg _).trans_lt hv
+  have h := one_sub_sq_div_pos hv
   have hs : HasFDerivAt (fun w : E => 1 - ‖w‖ ^ 2 / c ^ 2)
       (-((c ^ 2)⁻¹ • (2 • innerSL ℝ v))) v := by
     simp only [div_eq_inv_mul]
@@ -121,17 +126,17 @@ theorem hasFDerivAt_kineticLagrangian (m : ℝ) (hc : 0 < c) (hv : ‖v‖ < c) 
   field_simp
 
 /-- Below the speed of light, `-m c² √(1 - ‖v‖²/c²)` is smooth. -/
-theorem contDiffOn_kineticLagrangian (m : ℝ) (hc : 0 < c) {n : ℕ∞} :
+theorem contDiffOn_kineticLagrangian (m : ℝ) {n : ℕ∞} :
     ContDiffOn ℝ n (kineticLagrangian (E := E) m c) {v | ‖v‖ < c} := by
-  refine contDiffOn_const.mul (ContDiffOn.sqrt ?_ fun v hv => (one_sub_sq_div_pos hc hv).ne')
+  refine contDiffOn_const.mul (ContDiffOn.sqrt ?_ fun v hv => (one_sub_sq_div_pos hv).ne')
   exact contDiffOn_const.sub ((contDiff_norm_sq ℝ).contDiffOn.div_const _)
 
 /-- The momentum along a path below the speed of light with differentiable velocity is
 differentiable. -/
-theorem differentiable_relativisticMomentum_comp (m : ℝ) (hc : 0 < c) {u : ℝ → E}
+theorem differentiable_relativisticMomentum_comp (m : ℝ) {u : ℝ → E}
     (hu : Differentiable ℝ u) (hlt : ∀ t, ‖u t‖ < c) :
     Differentiable ℝ fun t => relativisticMomentum m c (u t) := by
-  have h (t : ℝ) := one_sub_sq_div_pos hc (hlt t)
+  have h (t : ℝ) := one_sub_sq_div_pos (hlt t)
   have hs : Differentiable ℝ fun t => √(1 - ‖u t‖ ^ 2 / c ^ 2) :=
     fun t => by
       simp only [div_eq_mul_inv] at h ⊢
