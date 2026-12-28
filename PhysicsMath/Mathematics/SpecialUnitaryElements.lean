@@ -198,8 +198,10 @@ theorem planeRotation_mem_specialUnitaryGroup {a b : α} (h : a ≠ b) {w : ℂ}
 
 /-- **`SU(n)` contains a matrix all of whose entries are nonzero**: a multiple of
 `1 + ((i - 1)/n) J`, where all entries of `J` are one. -/
-theorem exists_mem_specialUnitaryGroup_forall_ne_zero [Nonempty α] :
+theorem exists_mem_specialUnitaryGroup_forall_ne_zero :
     ∃ V ∈ specialUnitaryGroup α ℂ, ∀ x y, V x y ≠ 0 := by
+  cases isEmpty_or_nonempty α
+  · exact ⟨1, one_mem _, fun x => isEmptyElim x⟩
   set n := Fintype.card α with hn
   have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   set J : Matrix α α ℂ := Matrix.of fun _ _ => 1 with hJ

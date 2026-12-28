@@ -79,7 +79,7 @@ theorem continuous (h : IsFlow b Z) (hb : ∀ t, LipschitzWith Λ (b t)) :
   rw [dist_eq_norm, dist_eq_norm]
   exact h.norm_sub_le hb _ _ _
 
-variable [ProperSpace P] [CompleteSpace P]
+variable [CompleteSpace P]
 
 /-- The flow at a time `t` **has an inverse**, which is the flow of the shifted field backwards. -/
 theorem exists_inverse (h : IsFlow b Z) (hbc : Continuous fun p : ℝ × P => b p.1 p.2)
@@ -119,7 +119,6 @@ theorem exists_linearized_solution {A : ℝ → P →L[ℝ] P} {Λ : ℝ≥0} (h
     ∃ W : ℝ → P →L[ℝ] P, W 0 = ContinuousLinearMap.id ℝ P ∧
       ∀ s, HasDerivAt W ((A s).comp (W s)) s := by
   have : FiniteDimensional ℝ (P →L[ℝ] P) := ContinuousLinearMap.finiteDimensional
-  have : ProperSpace (P →L[ℝ] P) := FiniteDimensional.proper ℝ (P →L[ℝ] P)
   have : CompleteSpace (P →L[ℝ] P) := FiniteDimensional.completeSpace ℝ (P →L[ℝ] P)
   set b : ℝ → (P →L[ℝ] P) → (P →L[ℝ] P) := fun s W => (A s).comp W with hb
   have hbc : Continuous fun p : ℝ × (P →L[ℝ] P) => b p.1 p.2 :=
@@ -243,7 +242,6 @@ theorem IsFlow.hasDerivAt_transport (h : IsFlow b Z)
     {f : ℝ → P → G} (hf : ∀ t z, f t (Z t z) = f₀ z) (t : ℝ) (z : P) :
     DifferentiableAt ℝ (f t) z ∧
       HasDerivAt (fun s => f s z) (-(fderiv ℝ (f t) z (b t z))) t := by
-  have : ProperSpace P := FiniteDimensional.proper ℝ P
   have : CompleteSpace P := FiniteDimensional.completeSpace ℝ P
   -- the inverse of the flow
   choose Y hY hl hr using fun s => h.exists_inverse hbc hb s

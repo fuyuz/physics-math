@@ -87,9 +87,12 @@ end Basic
 
 /-- **The triangle inequality**: two couplings with a common marginal are glued together. -/
 theorem transportDist_triangle [PseudoEMetricSpace α] [OpensMeasurableSpace α]
-    [SecondCountableTopology α] [StandardBorelSpace α] [Nonempty α] (μ ν ρ : Measure α)
+    [SecondCountableTopology α] [StandardBorelSpace α] (μ ν ρ : Measure α)
     [IsFiniteMeasure ν] :
     transportDist μ ρ ≤ transportDist μ ν + transportDist ν ρ := by
+  cases isEmpty_or_nonempty α
+  · rw [Subsingleton.elim ρ ν]
+    exact le_self_add
   refine ENNReal.le_of_forall_pos_le_add fun ε _ _ => ?_
   have key : ∀ π₁ : Measure (α × α), π₁.fst = μ → π₁.snd = ν → ∀ π₂ : Measure (α × α),
       π₂.fst = ν → π₂.snd = ρ → transportDist μ ρ

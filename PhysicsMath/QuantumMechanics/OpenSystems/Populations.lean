@@ -332,21 +332,23 @@ theorem isStationaryDistribution_canonical [DecidableEq ι] {r : ι → ι → �
 
 /-- **Detailed balance**: if the rates obey `e^{-βE i} r i j = e^{-βE j} r j i` and connect all
 levels, then every state converges to the Gibbs state. -/
-theorem tendsto_gibbsState [Nonempty ι] [Nontrivial H]
+theorem tendsto_gibbsState [Nontrivial H]
     (h : IsGenerator f (levelGenerator b E c))
     (hirr : StatisticalMechanics.StochasticThermodynamics.IsIrreducible (levelRates c)) {β : ℝ}
     (hdb : ∀ i j, Real.exp (-β * E i) * levelRates c i j
       = Real.exp (-β * E j) * levelRates c j i) (ρ : DensityOperator H) :
     Tendsto (fun t => (f t ρ).op) atTop (𝓝 (gibbsState (levelHamiltonian b E) β).op) := by
+  have := b.toBasis.index_nonempty
   rw [gibbsState_levelHamiltonian]
   exact tendsto_of_isIrreducible b E c h hirr (isDistribution_canonical E β)
     (isStationaryDistribution_canonical E hdb) ρ
 
 /-- With detailed balance the Gibbs state is stationary. -/
-theorem apply_gibbsState [Nonempty ι] [Nontrivial H] (h : IsGenerator f (levelGenerator b E c))
+theorem apply_gibbsState [Nontrivial H] (h : IsGenerator f (levelGenerator b E c))
     {β : ℝ} (hdb : ∀ i j, Real.exp (-β * E i) * levelRates c i j
       = Real.exp (-β * E j) * levelRates c j i) (t : ℝ≥0) :
     f t (gibbsState (levelHamiltonian b E) β) = gibbsState (levelHamiltonian b E) β := by
+  have := b.toBasis.index_nonempty
   rw [gibbsState_levelHamiltonian]
   exact apply_diagonal_of_isStationaryDistribution b E c h (isDistribution_canonical E β)
     (isStationaryDistribution_canonical E hdb) t
