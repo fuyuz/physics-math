@@ -70,6 +70,39 @@ def IsPath : V → V → List (E × Bool) → Prop
   | x, y, [] => x = y
   | x, y, s :: l => stepSrc src tgt s = x ∧ IsPath (stepTgt src tgt s) y l
 
+/-- A path may be concatenated with a path that starts where it ends. -/
+theorem IsPath.append {x y w : V} {l l' : List (E × Bool)} (h : IsPath src tgt x y l)
+    (h' : IsPath src tgt y w l') : IsPath src tgt x w (l ++ l') := by
+  induction l generalizing x with
+  | nil => cases h; exact h'
+  | cons s l ih => exact ⟨h.1, ih h.2⟩
+
+/-- The same path traversed backwards. -/
+def reversePath (l : List (E × Bool)) : List (E × Bool) := (l.map fun s => (s.1, !s.2)).reverse
+
+theorem IsPath.reverse {x y : V} {l : List (E × Bool)} (h : IsPath src tgt x y l) :
+    IsPath src tgt y x (reversePath l) := by
+  induction l generalizing x with
+  | nil => cases h; rfl
+  | cons s l ih =>
+    obtain ⟨rfl, h⟩ := h
+    have hs : IsPath src tgt (stepTgt src tgt s) (stepSrc src tgt s) [(s.1, !s.2)] := by
+      rcases s with ⟨e, _ | _⟩ <;> exact ⟨rfl, rfl⟩
+    simpa [reversePath] using (ih h).append src tgt hs
+
+/-- A sequence of steps from `v 0` to `v n`. -/
+theorem isPath_ofFn {n : ℕ} (v : ℕ → V) (f : Fin n → E × Bool)
+    (hsrc : ∀ i : Fin n, stepSrc src tgt (f i) = v i)
+    (htgt : ∀ i : Fin n, stepTgt src tgt (f i) = v (i + 1)) :
+    IsPath src tgt (v 0) (v n) (List.ofFn f) := by
+  induction n generalizing v with
+  | zero => simp [IsPath]
+  | succ n ih =>
+    rw [List.ofFn_succ]
+    refine ⟨hsrc 0, ?_⟩
+    rw [htgt 0]
+    exact ih (fun k => v (k + 1)) _ (fun i => hsrc i.succ) fun i => htgt i.succ
+
 end Paths
 
 /-- A finite two-dimensional lattice: oriented edges between vertices, and plaquettes whose
