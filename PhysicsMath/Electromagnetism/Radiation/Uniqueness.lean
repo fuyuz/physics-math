@@ -1,9 +1,8 @@
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import PhysicsMath.Mathematics.ConeEnergy
 public import Mathlib.Analysis.Calculus.Deriv.Prod
-public import Mathlib.Analysis.Calculus.ParametricIntegral
-public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+public import PhysicsMath.Mathematics.CompactParametricDeriv
 public import PhysicsMath.Electromagnetism.Maxwell.ChargeConservation
 public import PhysicsMath.Electromagnetism.Radiation.Poynting
 public import PhysicsMath.Electromagnetism.Radiation.Retarded
@@ -17,8 +16,8 @@ The fields of a solution of Maxwell's equations inside the double cone
 time have the same fields at all times, without any condition at infinity, and the retarded
 solution is the only one without a field before the source is switched on.
 
-The proof uses the energy `∫ w u dx` with a smooth weight `w` whose support shrinks with the
-speed of light. It does not increase, since `|S| ≤ u`; no surface integral is needed.
+The finite speed of propagation is `eq_zero_of_cone_of_conservation` applied to the energy density
+`u` and the Poynting vector `S`: they obey Poynting's theorem and `|S| ≤ u`.
 
 ## Physical assumptions
 - The field equations `SolvesMaxwell`, which follow from stationary action.
@@ -49,48 +48,22 @@ variable {A A' : Potential} {J J' : Current}
 theorem hasDerivAt_integral_space {F : FourVector → ℝ} (hF : ContDiff ℝ 1 F) {K : Set Space}
     (hK : IsCompact K) {t : ℝ} (hs : ∀ s ∈ ball t 1, ∀ y ∉ K, F (Fin.cons s y) = 0) :
     HasDerivAt (fun s => ∫ y, F (Fin.cons s y)) (∫ y, partialDeriv 0 F (Fin.cons t y)) t := by
-  have hcons : Continuous fun p : ℝ × Space => (Fin.cons p.1 p.2 : FourVector) :=
-    continuous_fst.finCons (A := fun _ : Fin 4 => ℝ) continuous_snd
-  have hslice : ∀ s : ℝ, Continuous fun y : Space => (Fin.cons s y : FourVector) := fun s =>
-    continuous_const.finCons continuous_id
-  have hd : Continuous (partialDeriv 0 F) := continuous_partialDeriv hF
-  obtain ⟨C, hC⟩ := ((isCompact_closedBall t 1).prod hK).exists_bound_of_continuousOn
-    (hd.comp hcons).continuousOn
-  have h0 : ∀ s ∈ ball t 1, ∀ y ∉ K, partialDeriv 0 F (Fin.cons s y) = 0 := by
-    intro s hsb y hy
-    have ho : IsOpen (ball t 1 ×ˢ Kᶜ) := isOpen_ball.prod hK.isClosed.isOpen_compl
-    have h1 : ∀ᶠ p : ℝ × Space in 𝓝 (s, y), F (Fin.cons p.1 p.2) = 0 := by
-      filter_upwards [ho.mem_nhds ⟨hsb, hy⟩] with p hp
-      exact hs _ hp.1 _ hp.2
-    have h2 : ∀ᶠ z in 𝓝 (Fin.cons s y : FourVector), F z = 0 := by
-      have hc : Continuous fun z : FourVector => (z 0, (Fin.tail z : Space)) :=
-        (continuous_apply 0).prodMk continuous_tail
-      have h3 := hc.tendsto (Fin.cons s y)
-      rw [Fin.cons_zero, Fin.tail_cons] at h3
-      filter_upwards [h3.eventually h1] with z hz
-      rwa [Fin.cons_self_tail] at hz
-    have h4 : F =ᶠ[𝓝 (Fin.cons s y : FourVector)] fun _ => (0 : ℝ) := h2
-    rw [partialDeriv, h4.fderiv_eq]
-    simp
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume)
-    (F := fun s y => F (Fin.cons s y)) (F' := fun s y => partialDeriv 0 F (Fin.cons s y))
-    (bound := K.indicator fun _ => C) (ball_mem_nhds t one_pos)
-    (Eventually.of_forall fun s => (hF.continuous.comp (hslice s)).aestronglyMeasurable)
-    ((hF.continuous.comp (hslice t)).integrable_of_hasCompactSupport
-      (HasCompactSupport.intro hK fun y hy => hs t (mem_ball_self one_pos) y hy))
-    (hd.comp (hslice t)).aestronglyMeasurable (ae_of_all _ fun y s hsb => ?_)
-    (IntegrableOn.integrable_indicator (integrableOn_const hK.measure_lt_top.ne)
-      hK.measurableSet) (ae_of_all _ fun y s _ => ?_)).2
-  · by_cases hy : y ∈ K
-    · rw [indicator_of_mem hy]
-      exact hC (s, y) ⟨ball_subset_closedBall hsb, hy⟩
-    · rw [indicator_of_notMem hy, h0 s hsb y hy, norm_zero]
-  · have h1 : HasDerivAt (fun u : ℝ => (Fin.cons u y : FourVector)) (Pi.single 0 1) s := by
-      refine hasDerivAt_pi.2 fun μ => ?_
-      refine Fin.cases ?_ (fun i => ?_) μ
-      · simpa using hasDerivAt_id' s
-      · simpa [Fin.succ_ne_zero] using hasDerivAt_const s (y i)
-    exact (hF.differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt s h1
+  have hG : ContDiff ℝ 1 fun p : ℝ × Space => F (Fin.cons p.1 p.2) := by
+    refine hF.comp (contDiff_pi.2 fun μ => ?_)
+    refine Fin.cases ?_ (fun i => ?_) μ
+    · exact contDiff_fst
+    · exact contDiff_pi.1 contDiff_snd i
+  refine (hasDerivAt_integral_prod (μ := volume) hG hK one_pos hs).congr_deriv
+    (integral_congr_ae (ae_of_all _ fun y => ?_))
+  have h1 : HasDerivAt (fun q : ℝ => (Fin.cons q y : FourVector)) (Pi.single 0 1) t := by
+    refine hasDerivAt_pi.2 fun μ => ?_
+    refine Fin.cases ?_ (fun i => ?_) μ
+    · simpa using hasDerivAt_id' t
+    · simpa [Fin.succ_ne_zero] using hasDerivAt_const t (y i)
+  have h2 := (hF.differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt t h1
+  have h3 := (hG.differentiable one_ne_zero (t, y)).hasFDerivAt.comp_hasDerivAt t
+    ((hasDerivAt_id' t).prodMk (hasDerivAt_const t y))
+  exact h3.unique h2
 
 /-- `u + n · (E × B) ≥ 0` for `|n| ≤ 1`: energy is not transported faster than light. -/
 theorem energyDensity_add_flux_nonneg (A : Potential) (x : FourVector) {n : Fin 3 → ℝ}
@@ -133,7 +106,7 @@ theorem fields_eq_zero_of_cone (h : SolvesMaxwell J A) {t₁ R : ℝ} {x₀ : Sp
       electricField A (Fin.cons t₁ y) = 0 ∧ magneticField A (Fin.cons t₁ y) = 0)
     {x : FourVector} (hx : |x 0 - t₁| + radius (spatial x - x₀) < R) :
     electricField A x = 0 ∧ magneticField A x = 0 := by
-  -- the direction of time `s`, the elapsed time `τ` and the smoothing `ε`
+  -- the direction of time `s` and the elapsed time `τ`
   obtain ⟨s, hs2, τ, hτ0, hsτ⟩ : ∃ s : ℝ, s ^ 2 = 1 ∧ ∃ τ, 0 ≤ τ ∧ x 0 = t₁ + s * τ := by
     rcases le_total t₁ (x 0) with hle | hle
     · exact ⟨1, one_pow 2, x 0 - t₁, sub_nonneg.2 hle, by ring⟩
@@ -143,265 +116,79 @@ theorem fields_eq_zero_of_cone (h : SolvesMaxwell J A) {t₁ R : ℝ} {x₀ : Sp
     exact (pow_eq_one_iff_of_nonneg (abs_nonneg s) two_ne_zero).1 this
   have hτ : |x 0 - t₁| = τ := by
     rw [hsτ, add_sub_cancel_left, abs_mul, habs, one_mul, abs_of_nonneg hτ0]
-  set r := radius (spatial x - x₀) with hr
-  set ε := (R - τ - r) / 2 with hεdef
-  have hε : 0 < ε := by
-    rw [hτ] at hx
-    rw [hεdef]
-    linarith
-  set σ : Space → ℝ := fun y => regRadius ε (y - x₀) with hσ
-  have hσc : ContDiff ℝ 1 σ := (contDiff_regRadius hε).comp (contDiff_id.sub contDiff_const)
-  have hσr : ∀ y, radius (y - x₀) ≤ σ y := fun y => radius_le_regRadius _ _
-  have hσx : σ (spatial x) < R - τ := by
-    have h1 : regRadius ε (spatial x - x₀) ≤ r + ε := by
-      rw [regRadius, Real.sqrt_le_left (add_nonneg (radius_nonneg _) hε.le), ← radius_sq, ← hr]
-      nlinarith [radius_nonneg (spatial x - x₀)]
-    simp only [hσ]
-    linarith
-  -- the weight and the weighted energy
-  set w : ℝ → Space → ℝ := fun t y => expNegInvGlue (R - t - σ y) with hw
-  set G : ℝ → ℝ := fun t => ∫ y, w t y * energyDensity A (Fin.cons (t₁ + s * t) y) with hG
-  set F : FourVector → ℝ := fun z =>
-    w (z 0) (spatial z) * energyDensity A (Fin.cons (t₁ + s * z 0) (spatial z)) with hF
-  have hsp : ∀ (t : ℝ) (y : Space), spatial (Fin.cons t y) = y := spatial_cons
-  have hFG : G = fun t => ∫ y, F (Fin.cons t y) := by
-    funext t
-    simp only [hG, hF, Fin.cons_zero, hsp]
-  have hg : ContDiff ℝ 1 expNegInvGlue := expNegInvGlue.contDiff
-  have hwc : ContDiff ℝ 1 fun z : FourVector => w (z 0) (spatial z) :=
-    hg.comp ((contDiff_const.sub (contDiff_pi.1 contDiff_id 0)).sub (hσc.comp spatial.contDiff))
-  set L : FourVector → FourVector := fun z => Fin.cons (t₁ + s * z 0) (spatial z) with hL
-  have hLc : ContDiff ℝ 1 L := by
-    refine contDiff_pi.2 fun μ => ?_
-    refine Fin.cases ?_ (fun i => ?_) μ
-    · exact contDiff_const.add (contDiff_const.mul (contDiff_pi.1 contDiff_id 0))
-    · exact contDiff_pi.1 spatial.contDiff i
+  -- the events `(t₁ + s q, y)` with `y` in Euclidean space
+  set M : ℝ × EuclideanSpace ℝ (Fin 3) →L[ℝ] FourVector := ContinuousLinearMap.pi
+    (Fin.cons (s • ContinuousLinearMap.fst ℝ ℝ _)
+      fun i => (EuclideanSpace.proj i).comp (ContinuousLinearMap.snd ℝ ℝ _)) with hM
+  set L : ℝ × EuclideanSpace ℝ (Fin 3) → FourVector := fun p => M p + Pi.single 0 t₁ with hL
+  have hLp : ∀ p, L p = Fin.cons (t₁ + s * p.1) (WithLp.ofLp p.2) := by
+    intro p
+    funext μ
+    refine Fin.cases ?_ (fun i => ?_) μ <;> simp [hL, hM, Fin.succ_ne_zero, add_comm]
+  have hLd : ∀ p, HasFDerivAt L M p := fun p => M.hasFDerivAt.add_const _
+  have hLc : ContDiff ℝ 1 L := M.contDiff.add contDiff_const
+  have hM0 : M (1, 0) = s • (Pi.single 0 1 : FourVector) := by
+    funext μ
+    refine Fin.cases ?_ (fun i => ?_) μ <;> simp [hM, Fin.succ_ne_zero]
+  have hMi : ∀ i : Fin 3, M (0, EuclideanSpace.basisFun (Fin 3) ℝ i) = Pi.single i.succ 1 := by
+    intro i
+    funext μ
+    refine Fin.cases ?_ (fun j => ?_) μ
+    · simp [hM, (Fin.succ_ne_zero i).symm]
+    · simp [hM, Pi.single_apply, Fin.succ_inj]
+  have hchain : ∀ g : FourVector → ℝ, ContDiff ℝ 1 g → ∀ p v,
+      fderiv ℝ (fun q => g (L q)) p v = fderiv ℝ g (L p) (M v) := fun g hg p v =>
+    DFunLike.congr_fun
+      ((hg.differentiable one_ne_zero _).hasFDerivAt.comp p (hLd p)).fderiv v
   have huc : ContDiff ℝ 1 (energyDensity A) := contDiff_energyDensity h.contDiff
-  have hFc : ContDiff ℝ 1 F := hwc.mul (huc.comp hLc)
-  set K : Set Space := (fun y => y - x₀) ⁻¹' closedBall 0 (R + 1) with hKdef
-  have hK : IsCompact K := by
-    have : K = (Homeomorph.subRight x₀) ⁻¹' closedBall (0 : Space) (R + 1) := rfl
-    rw [this, Homeomorph.isCompact_preimage]
-    exact isCompact_closedBall _ _
-  have hwK : ∀ t, -1 < t → ∀ y ∉ K, w t y = 0 := by
-    intro t ht y hy
-    refine expNegInvGlue.zero_of_nonpos ?_
-    have h1 : R + 1 < ‖y - x₀‖ := by simpa [hKdef] using hy
-    have h2 := (norm_le_radius (y - x₀)).trans (hσr y)
-    linarith
-  -- on the support of the weight there is no current
-  have hsupp : ∀ t, 0 ≤ t → ∀ y, σ y < R - t →
-      currentDensity J (Fin.cons (t₁ + s * t) y) = 0 := by
-    intro t ht y hy
-    refine hJ _ ?_
-    rw [Fin.cons_zero, hsp, add_sub_cancel_left, abs_mul, habs, one_mul, abs_of_nonneg ht]
-    linarith [hσr y]
-  have hderiv : ∀ t, 0 ≤ t → ∃ D ≤ 0, HasDerivAt G D t := by
-    intro t ht
-    have hFs : ∀ q ∈ ball t 1, ∀ y ∉ K, F (Fin.cons q y) = 0 := by
-      intro q hq y hy
-      have h1 : -1 < q := by
-        rw [mem_ball, Real.dist_eq] at hq
-        linarith [(abs_lt.1 hq).1]
-      simp only [hF, Fin.cons_zero, hsp, hwK q h1 y hy, zero_mul]
-    have hder := hasDerivAt_integral_space hFc hK hFs
-    rw [← hFG] at hder
-    refine ⟨_, ?_, hder⟩
-    set a : Space → ℝ := fun y => deriv expNegInvGlue (R - t - σ y) with ha
-    set z : Space → FourVector := fun y => Fin.cons (t₁ + s * t) y with hz
-    set S : Fin 3 → Space → ℝ := fun i y => poyntingVector A (z y) i with hS
-    have hzc : ContDiff ℝ 1 z := by
-      refine contDiff_pi.2 fun μ => ?_
-      refine Fin.cases ?_ (fun i => ?_) μ
-      · exact contDiff_const
-      · exact contDiff_pi.1 contDiff_id i
-    have hSc : ∀ i, ContDiff ℝ 1 (S i) := fun i =>
-      (contDiff_poyntingVector h.contDiff i).comp hzc
-    set v : Space → ℝ := fun y => w t y with hv
-    have hvc : ContDiff ℝ 1 v := hg.comp (contDiff_const.sub hσc)
-    have hvs : HasCompactSupport v :=
-      HasCompactSupport.intro hK fun y hy => hwK t (by linarith) y hy
-    have hgd : ∀ q : ℝ, HasDerivAt expNegInvGlue (deriv expNegInvGlue q) q := fun q =>
-      (hg.differentiable one_ne_zero q).hasDerivAt
-    have hac : Continuous a :=
-      (hg.continuous_deriv le_rfl).comp (continuous_const.sub hσc.continuous)
-    have has : HasCompactSupport a := by
-      refine HasCompactSupport.intro hK fun y hy => ?_
-      have h1 : R + 1 < ‖y - x₀‖ := by simpa [hKdef] using hy
-      have h2 := (norm_le_radius (y - x₀)).trans (hσr y)
-      have h3 : expNegInvGlue =ᶠ[𝓝 (R - t - σ y)] fun _ => 0 := by
-        filter_upwards [Iio_mem_nhds (show R - t - σ y < 0 by linarith)] with q hq
-        exact expNegInvGlue.zero_of_nonpos (le_of_lt hq)
-      simp only [ha, h3.deriv_eq, deriv_const]
-    -- the gradient of the weight
-    have hvd : ∀ i y, partialDeriv i v y = -(a y * partialDeriv i σ y) := by
-      intro i y
-      have h1 : HasFDerivAt v (deriv expNegInvGlue (R - t - σ y) • (-(fderiv ℝ σ y))) y :=
-        (hgd _).comp_hasFDerivAt y
-          ((hσc.differentiable one_ne_zero y).hasFDerivAt.const_sub (R - t))
-      simp only [partialDeriv, h1.fderiv, _root_.smul_apply, _root_.neg_apply, smul_eq_mul, ha,
-        mul_neg]
-    have hσg : ∀ y, ∑ i, (partialDeriv i σ y) ^ 2 ≤ 1 := by
-      intro y
-      have h1 : ∀ i, partialDeriv i σ y = (y - x₀) i / σ y := by
-        intro i
-        have h2 : HasFDerivAt σ (fderiv ℝ (regRadius ε) (y - x₀)) y := by
-          have h3 : HasFDerivAt (regRadius ε) (fderiv ℝ (regRadius ε) (y - x₀)) (y - x₀) :=
-            ((contDiff_regRadius (n := 1) hε).differentiable one_ne_zero _).hasFDerivAt
-          exact (hasFDerivAt_comp_sub x₀).2 h3
-        rw [partialDeriv, h2.fderiv]
-        exact partialDeriv_regRadius hε i (y - x₀)
-      have hpos : 0 < σ y := regRadius_pos hε _
-      simp only [h1, div_pow]
-      rw [← Finset.sum_div, div_le_one (pow_pos hpos 2)]
-      have h4 : σ y ^ 2 = radiusSq (y - x₀) + ε ^ 2 := regRadius_sq _ _
-      rw [h4]
-      exact le_add_of_nonneg_right (sq_nonneg ε)
-    -- the time derivative of the integrand
-    have hFd : ∀ y, partialDeriv 0 F (Fin.cons t y)
-        = -(a y * energyDensity A (z y)) - s * ∑ i : Fin 3, v y * partialDeriv i (S i) y := by
-      intro y
-      have h1 : HasDerivAt (fun q : ℝ => (Fin.cons q y : FourVector)) (Pi.single 0 1) t := by
-        refine hasDerivAt_pi.2 fun μ => ?_
-        refine Fin.cases ?_ (fun i => ?_) μ
-        · simpa using hasDerivAt_id' t
-        · simpa [Fin.succ_ne_zero] using hasDerivAt_const t (y i)
-      have h2 : HasDerivAt (fun q => F (Fin.cons q y)) (partialDeriv 0 F (Fin.cons t y)) t :=
-        (hFc.differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt t h1
-      have h3 : HasDerivAt (fun q : ℝ => (Fin.cons (t₁ + s * q) y : FourVector))
-          (s • (Pi.single 0 1 : FourVector)) t := by
-        refine hasDerivAt_pi.2 fun μ => ?_
-        refine Fin.cases ?_ (fun i => ?_) μ
-        · simpa using ((hasDerivAt_id' t).const_mul s).const_add t₁
-        · simpa [Fin.succ_ne_zero] using hasDerivAt_const t (y i)
-      have h4 : HasDerivAt (fun q => energyDensity A (Fin.cons (t₁ + s * q) y))
-          (s * partialDeriv 0 (energyDensity A) (z y)) t := by
-        have := (huc.differentiable one_ne_zero (z y)).hasFDerivAt.comp_hasDerivAt t h3
-        rw [map_smul, smul_eq_mul] at this
-        exact this
-      have h5 : HasDerivAt (fun q => w q y) (a y * -1) t :=
-        (hgd _).comp t (((hasDerivAt_id' t).const_sub R).sub_const (σ y))
-      have h6 : (fun q => F (Fin.cons q y))
-          = fun q => w q y * energyDensity A (Fin.cons (t₁ + s * q) y) := by
-        funext q
-        simp only [hF, Fin.cons_zero, hsp]
-      rw [h6] at h2
-      rw [h2.unique (h5.mul h4)]
-      have h7 : v y * partialDeriv 0 (energyDensity A) (z y)
-          = -(v y * spatialDiv (poyntingVector A) (z y)) := by
-        rcases lt_or_ge (σ y) (R - t) with hlt | hge
-        · have h8 := poynting h (z y)
-          rw [hsupp t ht y hlt] at h8
-          simp only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, neg_zero] at h8
-          rw [eq_neg_of_add_eq_zero_left h8, mul_neg]
-        · have : v y = 0 := expNegInvGlue.zero_of_nonpos (by linarith)
-          rw [this, zero_mul, zero_mul, neg_zero]
-      have h9 : spatialDiv (poyntingVector A) (z y) = ∑ i : Fin 3, partialDeriv i (S i) y := by
-        refine Finset.sum_congr rfl fun i _ => ?_
-        have hd : DifferentiableAt ℝ (fun q => poyntingVector A q i) (z y) :=
-          (contDiff_poyntingVector h.contDiff i).differentiable one_ne_zero _
-        have h10 : HasFDerivAt z ((spaceEmbedding : Space →L[ℝ] FourVector)) y := by
-          have : z = fun y' => spaceEmbedding y' + Pi.single 0 (t₁ + s * t) := by
-            funext y' μ
-            refine Fin.cases ?_ (fun k => ?_) μ <;> simp [hz, Fin.succ_ne_zero]
-          rw [this]
-          exact spaceEmbedding.hasFDerivAt.add_const _
-        have h11 : HasFDerivAt (S i)
-            ((fderiv ℝ (fun q => poyntingVector A q i) (z y)).comp spaceEmbedding) y :=
-          hd.hasFDerivAt.comp y h10
-        rw [partialDeriv, partialDeriv, h11.fderiv, ContinuousLinearMap.comp_apply,
-          spaceEmbedding_single]
-      have h12 : (∑ i : Fin 3, v y * partialDeriv i (S i) y)
-          = v y * spatialDiv (poyntingVector A) (z y) := by
-        rw [h9, Finset.mul_sum]
-      rw [h12]
-      simp only [hv, hz] at h7 ⊢
-      linear_combination s * h7
-    -- integrate by parts
-    have huz : Continuous fun y => energyDensity A (z y) := huc.continuous.comp hzc.continuous
-    have i1 : Integrable fun y => a y * energyDensity A (z y) :=
-      (hac.mul huz).integrable_of_hasCompactSupport has.mul_right
-    have i2 : ∀ i, Integrable fun y => v y * partialDeriv i (S i) y := fun i =>
-      (hvc.continuous.mul (continuous_partialDeriv (hSc i))).integrable_of_hasCompactSupport
-        hvs.mul_right
-    have i3 : ∀ i, Integrable fun y => a y * (partialDeriv i σ y * S i y) := fun i =>
-      (hac.mul ((continuous_partialDeriv hσc).mul
-        (hSc i).continuous)).integrable_of_hasCompactSupport has.mul_right
-    have hparts : ∀ i, ∫ y, v y * partialDeriv i (S i) y
-        = ∫ y, a y * (partialDeriv i σ y * S i y) := by
+  have hSc : ∀ i, ContDiff ℝ 1 fun z => poyntingVector A z i :=
+    fun i => contDiff_poyntingVector h.contDiff i
+  have hdist : ∀ y : EuclideanSpace ℝ (Fin 3),
+      radius (WithLp.ofLp y - x₀) = ‖y - WithLp.toLp 2 x₀‖ := fun y => by
+    rw [radius_eq_norm, WithLp.toLp_sub, WithLp.toLp_ofLp]
+  have key := eq_zero_of_cone_of_conservation (EuclideanSpace.basisFun (Fin 3) ℝ)
+    (e := fun p => energyDensity A (L p)) (S := fun i p => s * poyntingVector A (L p) i)
+    (huc.comp hLc) (fun i => contDiff_const.mul ((hSc i).comp hLc))
+    (x₀ := WithLp.toLp 2 x₀) (x := WithLp.toLp 2 (spatial x)) (R := R) (t := τ)
+    (fun p n hn => ?_) (fun q y hq hy => ?_) (fun y hy => ?_) hτ0 ?_
+  · have hx0 : L (τ, WithLp.toLp 2 (spatial x)) = x := by
+      rw [hLp, ← hsτ]
+      exact Fin.cons_self_tail x
+    rw [hx0] at key
+    exact fields_eq_zero_of_energyDensity_eq_zero key
+  · have e : ∑ i, n i * (s * poyntingVector A (L p) i)
+        = ∑ i, (s * n i) * poyntingVector A (L p) i :=
+      Finset.sum_congr rfl fun i _ => by ring
+    rw [e]
+    refine energyDensity_add_flux_nonneg A (L p) (n := fun i => s * n i) ?_
+    simpa only [mul_pow, hs2, one_mul] using hn
+  · have hJ0 : currentDensity J (L (q, y)) = 0 := by
+      refine hJ _ ?_
+      rw [hLp, Fin.cons_zero, spatial_cons, add_sub_cancel_left, abs_mul, habs, one_mul,
+        abs_of_nonneg hq, hdist]
+      exact hy
+    have hp := poynting h (L (q, y))
+    rw [hJ0] at hp
+    simp only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, neg_zero] at hp
+    have h1 : fderiv ℝ (fun p => energyDensity A (L p)) (q, y) (1, 0)
+        = s * partialDeriv 0 (energyDensity A) (L (q, y)) := by
+      rw [hchain _ huc, hM0, map_smul, smul_eq_mul, partialDeriv]
+    have h2 : ∀ i : Fin 3, fderiv ℝ (fun p => s * poyntingVector A (L p) i) (q, y)
+          (0, EuclideanSpace.basisFun (Fin 3) ℝ i)
+        = s * partialDeriv i.succ (fun z => poyntingVector A z i) (L (q, y)) := by
       intro i
-      have h1 := integral_mul_partialDeriv (hSc i) hvc hvs i
-      rw [integral_congr_ae (ae_of_all _ fun y => mul_comm (v y) (partialDeriv i (S i) y)),
-        ← neg_eq_iff_eq_neg.2 h1, ← integral_neg]
-      refine integral_congr_ae (ae_of_all _ fun y => ?_)
-      simp only [hvd]
-      ring
-    have i2s : Integrable fun y => ∑ i, v y * partialDeriv i (S i) y :=
-      integrable_finsetSum _ fun i _ => i2 i
-    have i3s : Integrable fun y => ∑ i, a y * (partialDeriv i σ y * S i y) :=
-      integrable_finsetSum _ fun i _ => i3 i
-    have hD : ∫ y, partialDeriv 0 F (Fin.cons t y)
-        = -∫ y, a y * (energyDensity A (z y) + ∑ i, s * partialDeriv i σ y * S i y) := by
-      have e : ∀ y, a y * (energyDensity A (z y) + ∑ i, s * partialDeriv i σ y * S i y)
-          = a y * energyDensity A (z y) + s * ∑ i, a y * (partialDeriv i σ y * S i y) := by
-        intro y
-        simp only [Fin.sum_univ_three]
-        ring
-      have n1 : Integrable fun y => -(a y * energyDensity A (z y)) := i1.neg
-      rw [integral_congr_ae (ae_of_all _ hFd), integral_congr_ae (ae_of_all _ e),
-        integral_sub n1 (i2s.const_mul s), integral_add i1 (i3s.const_mul s), integral_neg,
-        integral_const_mul, integral_const_mul, integral_finsetSum _ fun i _ => i2 i,
-        integral_finsetSum _ fun i _ => i3 i, Finset.sum_congr rfl fun i _ => hparts i]
-      ring
-    rw [hD]
-    refine neg_nonpos.2 (integral_nonneg fun y => ?_)
-    refine mul_nonneg (expNegInvGlue.monotone.deriv_nonneg) ?_
-    refine energyDensity_add_flux_nonneg A (z y) (n := fun i => s * partialDeriv i σ y) ?_
-    simp only [mul_pow, hs2, one_mul]
-    exact hσg y
-  -- the weighted energy vanishes initially, so it vanishes at the time of `x`
-  have hG0 : G 0 = 0 := by
-    have : ∀ y, w 0 y * energyDensity A (Fin.cons (t₁ + s * 0) y) = 0 := by
-      intro y
-      rcases lt_or_ge (σ y) R with hlt | hge
-      · obtain ⟨hE, hB⟩ := h0 y ((hσr y).trans_lt hlt)
-        rw [mul_zero, add_zero]
-        simp [energyDensity, hE, hB]
-      · have : w 0 y = 0 := expNegInvGlue.zero_of_nonpos (by linarith)
-        rw [this, zero_mul]
-    simp only [hG, this, integral_zero]
-  have hanti : AntitoneOn G (Icc 0 τ) := by
-    have hd : ∀ t ∈ Icc 0 τ, DifferentiableAt ℝ G t := fun t ht => by
-      obtain ⟨D, -, hD⟩ := hderiv t ht.1
-      exact hD.differentiableAt
-    refine antitoneOn_of_deriv_nonpos (convex_Icc 0 τ)
-      (fun t ht => (hd t ht).continuousAt.continuousWithinAt)
-      (fun t ht => (hd t (interior_subset ht)).differentiableWithinAt) fun t ht => ?_
-    obtain ⟨D, hD0, hD⟩ := hderiv t (interior_subset ht).1
-    rw [hD.deriv]
-    exact hD0
-  have hnn : ∀ y, 0 ≤ w τ y * energyDensity A (Fin.cons (t₁ + s * τ) y) := fun y =>
-    mul_nonneg (expNegInvGlue.nonneg _) (energyDensity_nonneg _ _)
-  have hGτ : G τ = 0 := by
-    refine le_antisymm ?_ (integral_nonneg hnn)
-    rw [← hG0]
-    exact hanti ⟨le_rfl, hτ0⟩ ⟨hτ0, le_rfl⟩ hτ0
-  have hcont : Continuous fun y => w τ y * energyDensity A (Fin.cons (t₁ + s * τ) y) :=
-    (hg.continuous.comp (continuous_const.sub hσc.continuous)).mul
-      (huc.continuous.comp (continuous_const.finCons continuous_id))
-  have hint : Integrable fun y => w τ y * energyDensity A (Fin.cons (t₁ + s * τ) y) :=
-    hcont.integrable_of_hasCompactSupport
-      (HasCompactSupport.intro hK fun y hy => by rw [hwK τ (by linarith) y hy, zero_mul])
-  have hzero := (integral_eq_zero_iff_of_nonneg hnn hint).1 hGτ
-  have heq := (Continuous.ae_eq_iff_eq volume hcont continuous_const).1 hzero
-  have hx0 := congrFun heq (spatial x)
-  have hxc : (Fin.cons (t₁ + s * τ) (spatial x) : FourVector) = x := by
-    rw [← hsτ]
-    exact Fin.cons_self_tail x
-  rw [hxc] at hx0
-  have hwpos : 0 < w τ (spatial x) := expNegInvGlue.pos_of_pos (by linarith)
-  exact fields_eq_zero_of_energyDensity_eq_zero
-    ((mul_eq_zero.1 hx0).resolve_left hwpos.ne')
+      have hd : HasFDerivAt (fun p => s * poyntingVector A (L p) i)
+          (s • (fderiv ℝ (fun z => poyntingVector A z i) (L (q, y))).comp M) (q, y) :=
+        (((hSc i).differentiable one_ne_zero _).hasFDerivAt.comp (q, y) (hLd _)).const_mul s
+      rw [hd.fderiv, _root_.smul_apply, smul_eq_mul, ContinuousLinearMap.comp_apply, hMi,
+        partialDeriv]
+    simp only [h1, h2, ← Finset.mul_sum, ← mul_add]
+    exact mul_eq_zero_of_right _ hp
+  · obtain ⟨hE, hB⟩ := h0 (WithLp.ofLp y) (by rwa [hdist])
+    rw [hLp, mul_zero, add_zero]
+    simp [energyDensity, hE, hB]
+  · rw [← hdist, ← hτ]
+    exact hx
 
 /-! ### Differences of solutions -/
 

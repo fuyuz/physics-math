@@ -161,7 +161,7 @@ theorem im_inner_oneParticle_of_spacelike (hm : 0 < m) {t s : ℝ} {g h : TestFu
         have h1 := infDist_le_dist_of_mem (x := x) hys
         rw [hzd, dist_eq_norm, dist_eq_norm, norm_sub_rev x y] at h1
         exact absurd hy (not_lt.2 h1)
-    have h1 := (solvesKleinGordon_kgSolution hm h).eq_zero_of_cone hm (x₀ := x) (x := x)
+    have h1 := (solvesKleinGordon_kgSolution hm h).eq_zero_of_cone (x₀ := x) (x := x)
       (R := R) (t := s - t) (fun y hy => ⟨kgSolution_zero hm h y, by
         rw [deriv_kgSolution_zero hm, hR0 y hy]⟩) (by rwa [sub_self, norm_zero, add_zero])
     rw [h1, mul_zero]
