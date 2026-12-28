@@ -2,6 +2,7 @@ module
 
 public import PhysicsMath.CondensedMatter.Superconductivity.BCS.Diagonalization
 public import PhysicsMath.CondensedMatter.Superconductivity.BCS.GapEquation
+public import PhysicsMath.Mathematics.SubsetProductSum
 
 /-!
 # The thermodynamics of the mean-field Hamiltonian
@@ -40,36 +41,6 @@ namespace PhysicsMath.CondensedMatter.Superconductivity.BCS
 variable {n : ℕ} {ξ : Fin n → ℝ} {G T β : ℝ} {Δ : ℂ}
 
 /-! ### The partition function -/
-
-/-- The sum over the occupied sets of a product of weights of the states factorizes. -/
-private theorem sum_prod_weights {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ι → ℝ) :
-    ∑ S : Finset ι, ∏ i ∈ S, w i = ∏ i, (1 + w i) := by
-  rw [Finset.prod_one_add, Finset.powerset_univ]
-
-/-- The sum over the occupied sets that contain `m`. -/
-private theorem sum_prod_weights_mem {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ι → ℝ) (m : ι)
-    (hm : 1 + w m ≠ 0) :
-    ∑ S : Finset ι, (if m ∈ S then ∏ i ∈ S, w i else 0)
-      = w m / (1 + w m) * ∏ i, (1 + w i) := by
-  have hsplit : ∀ S : Finset ι, (if m ∈ S then ∏ i ∈ S, w i else 0)
-      = ∏ i ∈ S, w i - ∏ i ∈ S, Function.update w m 0 i := by
-    intro S
-    split_ifs with h
-    · rw [Finset.prod_eq_zero h (Function.update_self m 0 w), sub_zero]
-    · rw [eq_comm, sub_eq_zero]
-      exact Finset.prod_congr rfl fun i hi =>
-        (Function.update_of_ne (fun he : i = m => h (he ▸ hi)) _ _).symm
-  have h0 : (1 + w m) * ∏ i, (1 + Function.update w m 0 i) = ∏ i, (1 + w i) := by
-    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ m),
-      ← Finset.mul_prod_erase (f := fun i => 1 + w i) _ (Finset.mem_univ m),
-      Function.update_self, add_zero, one_mul]
-    congr 1
-    exact Finset.prod_congr rfl fun i hi => by
-      rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)]
-  simp only [hsplit]
-  rw [Finset.sum_sub_distrib, sum_prod_weights, sum_prod_weights, ← h0]
-  field_simp
-  ring
 
 /-- The Boltzmann factor of a quasiparticle in the state `m`. -/
 private noncomputable def quasiWeight (ξ : Fin n → ℝ) (Δ : ℂ) (β : ℝ) (m : Fin (n * 2)) : ℝ :=

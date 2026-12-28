@@ -203,7 +203,7 @@ theorem fderiv_bcsFreeEnergy_norm_sq_eq_zero_iff (hT : 0 < T) (hG : G ≠ 0) {Δ
       ↔ G / 2 * pairSum ξ T (‖Δ‖ ^ 2) = 1 := by
   have h := (hasDerivAt_bcsFreeEnergy hT ξ G (sq_nonneg ‖Δ‖)).comp_hasFDerivAt Δ
     (hasStrictFDerivAt_norm_sq Δ).hasFDerivAt
-  change HasFDerivAt (fun z : ℂ => bcsFreeEnergy ξ G T (‖z‖ ^ 2)) _ Δ at h
+  rw [Function.comp_def] at h
   have h2 : (2 • innerSL ℝ Δ : ℂ →L[ℝ] ℝ) ≠ 0 := by
     intro h0
     have := DFunLike.congr_fun h0 Δ

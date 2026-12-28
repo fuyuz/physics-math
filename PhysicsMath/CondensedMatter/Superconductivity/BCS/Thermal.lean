@@ -1,9 +1,10 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.Matrix.Order
+public import PhysicsMath.Mathematics.MatrixExp
 public import PhysicsMath.QuantumMechanics.Entropy.Gibbs
+public import PhysicsMath.QuantumMechanics.Nonlocality.Quantum
 
 /-!
 # The Gibbs state of a Hamiltonian matrix
@@ -30,7 +31,8 @@ open Matrix Real
 open scoped ComplexOrder InnerProductSpace
 open PhysicsMath.QuantumMechanics PhysicsMath.QuantumMechanics.Entropy
   PhysicsMath.QuantumMechanics.MixedStates PhysicsMath.QuantumMechanics.MixedStates.DensityOperator
-  PhysicsMath.StatisticalMechanics.Canonical
+  PhysicsMath.StatisticalMechanics.Canonical PhysicsMath.Mathematics
+open PhysicsMath.QuantumMechanics.Nonlocality (expectation_nonneg)
 
 namespace PhysicsMath.CondensedMatter.Superconductivity.BCS
 
@@ -46,16 +48,6 @@ noncomputable def observable (M : Matrix ι ι ℂ) (hM : M.IsHermitian) :
 theorem tr_toEuclideanCLM (M : Matrix ι ι ℂ) : tr (toEuclideanCLM (𝕜 := ℂ) M) = M.trace := by
   rw [tr, coe_toEuclideanCLM_eq_toEuclideanLin, toEuclideanLin_eq_toLin_orthonormal,
     trace_toLin_eq]
-
-open scoped Matrix.Norms.L2Operator in
-/-- The exponential of the operator of a matrix is the operator of its exponential. -/
-theorem exp_toEuclideanCLM (M : Matrix ι ι ℂ) :
-    NormedSpace.exp (toEuclideanCLM (𝕜 := ℂ) M)
-      = toEuclideanCLM (𝕜 := ℂ) (NormedSpace.exp M) := by
-  have : NormedAlgebra ℚ (Matrix ι ι ℂ) := NormedAlgebra.restrictScalars ℚ ℂ _
-  exact (NormedSpace.map_exp (toEuclideanCLM (𝕜 := ℂ) (n := ι))
-    (LinearMap.continuous_of_finiteDimensional
-      (toEuclideanCLM (𝕜 := ℂ) (n := ι)).toAlgEquiv.toLinearMap) M).symm
 
 variable [Nonempty ι]
 
@@ -74,25 +66,13 @@ noncomputable def thermalExpectation (M : Matrix ι ι ℂ) (hM : M.IsHermitian)
     (X : Matrix ι ι ℂ) : ℂ :=
   tr ((thermalState M hM β).op * toEuclideanCLM (𝕜 := ℂ) X)
 
-/-- The expectation value of `A* A` is not negative in any state. -/
-theorem expectation_star_mul_self_nonneg {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [FiniteDimensional ℂ H] [CompleteSpace H] (ρ : DensityOperator H)
-    (A : H →L[ℂ] H) : 0 ≤ ρ.expectation (star A * A) := by
-  have h : tr (ρ.op * (star A * A)) = tr (A * ρ.op * star A) := by
-    rw [← mul_assoc, tr_mul_comm, ← mul_assoc]
-  rw [DensityOperator.expectation, h, tr_eq_sum_inner (stdOrthonormalBasis ℂ H), Complex.re_sum]
-  refine Finset.sum_nonneg fun i _ => ?_
-  exact (ρ.isPositive.conj_adjoint A).re_inner_nonneg_right _
-
+open scoped MatrixOrder in
 omit [Nonempty ι] in
 /-- The expectation value of a positive semidefinite matrix is not negative. -/
 theorem expectation_nonneg_of_posSemidef (ρ : DensityOperator (EuclideanSpace ℂ ι))
     (hX : X.PosSemidef) : 0 ≤ ρ.expectation (toEuclideanCLM (𝕜 := ℂ) X) := by
-  obtain ⟨A, rfl⟩ : ∃ A : Matrix ι ι ℂ, X = Aᴴ * A := by
-    open scoped MatrixOrder in
-    exact CStarAlgebra.nonneg_iff_eq_star_mul_self.1 (nonneg_iff_posSemidef.2 hX)
-  rw [map_mul, ← star_eq_conjTranspose, map_star]
-  exact expectation_star_mul_self_nonneg ρ _
+  refine expectation_nonneg ρ (map_nonneg (toEuclideanCLM (𝕜 := ℂ) (n := ι)) ?_)
+  exact nonneg_iff_posSemidef.2 hX
 
 /-- **A larger Hamiltonian has the larger free energy**: if `M' - M` is positive semidefinite, the
 free energy of `M` is at most that of `M'`. This is the variational principle for the free energy,
@@ -114,23 +94,6 @@ theorem thermalFreeEnergy_le_of_posSemidef (hM : M.IsHermitian) (hM' : M'.IsHerm
 
 /-! ### A diagonalized Hamiltonian -/
 
-omit [Nonempty ι] in
-/-- `exp (-β U D U*) = U exp (-β D) U*`. -/
-theorem exp_conj_diagonal (hU : U ∈ unitaryGroup ι ℂ) (d : ι → ℝ) (β : ℝ) :
-    NormedSpace.exp ((-β : ℂ) • (U * diagonal (fun i => (d i : ℂ)) * star U))
-      = U * diagonal (fun i => (Real.exp (-β * d i) : ℂ)) * star U := by
-  have h := Unitary.mul_star_self_of_mem hU
-  have h' := Unitary.star_mul_self_of_mem hU
-  have hinv : U⁻¹ = star U := inv_eq_right_inv h
-  have hu : IsUnit U := ⟨⟨U, star U, h, h'⟩, rfl⟩
-  rw [← smul_mul_assoc, ← mul_smul_comm, ← diagonal_smul, ← hinv, exp_conj _ _ hu,
-    exp_diagonal]
-  congr 3
-  funext i
-  rw [Pi.coe_exp, Pi.smul_apply, smul_eq_mul, ← Complex.exp_eq_exp_ℂ, Complex.ofReal_exp]
-  push_cast
-  ring_nf
-
 variable (hU : U ∈ unitaryGroup ι ℂ) (hM : M.IsHermitian)
   (hMd : M = U * diagonal (fun i => (d i : ℂ)) * star U)
 include hU hMd
@@ -145,13 +108,11 @@ theorem partitionFunction_conj_diagonal (β : ℝ) :
   have htr : (NormedSpace.exp ((-β : ℂ) • M)).trace
       = ((∑ i, Real.exp (-β * d i) : ℝ) : ℂ) := by
     rw [hMd, exp_conj_diagonal hU, trace_mul_comm, ← mul_assoc,
-      Unitary.star_mul_self_of_mem hU, one_mul, trace_diagonal]
-    push_cast
-    rfl
+      Unitary.star_mul_self_of_mem hU, one_mul, trace_diagonal, Complex.ofReal_sum]
   rw [thermalState, gibbsState_op_eq_exp, tr_smul] at h
-  change (_ : ℂ)⁻¹ * tr (NormedSpace.exp ((-β : ℂ) • toEuclideanCLM (𝕜 := ℂ) M)) = 1 at h
-  rw [hexp, tr_toEuclideanCLM, htr] at h
   have hZ := partitionFunction_pos (energies (observable M hM)) β
+  simp only [observable] at h hZ ⊢
+  rw [hexp, tr_toEuclideanCLM, htr] at h
   rw [inv_mul_eq_one₀ (Complex.ofReal_ne_zero.2 hZ.ne')] at h
   exact_mod_cast h
 
@@ -174,15 +135,13 @@ theorem thermalExpectation_conj_diagonal (β : ℝ) (X : Matrix ι ι ℂ) :
         = toEuclideanCLM (𝕜 := ℂ) (NormedSpace.exp ((-β : ℂ) • M)) := by
       rw [← map_smul, exp_toEuclideanCLM]
     rw [thermalState, gibbsState_op_eq_exp, partitionFunction_conj_diagonal hU hM hMd, ← hexp]
-    rfl
+    simp only [observable]
   have htr : (NormedSpace.exp ((-β : ℂ) • M) * X).trace
       = ∑ i, (Real.exp (-β * d i) : ℂ) * (star U * X * U) i i := by
     rw [hMd, exp_conj_diagonal hU, mul_assoc, mul_assoc, trace_mul_comm, mul_assoc, mul_assoc,
       ← mul_assoc (star U), trace]
     simp only [diag_apply, diagonal_mul]
   rw [thermalExpectation, hop, smul_mul_assoc, tr_smul, ← map_mul, tr_toEuclideanCLM, htr,
-    inv_mul_eq_div]
-  push_cast
-  rfl
+    inv_mul_eq_div, Complex.ofReal_sum]
 
 end PhysicsMath.CondensedMatter.Superconductivity.BCS

@@ -115,8 +115,8 @@ theorem card_add_card_emptyPairs (S : Finset (Fin (n * 2))) :
     S.card + (emptyPairs S).card = n + (fullPairs S).card := by
   have hS : S.card = ∑ k : Fin n,
       ((if mode k 0 ∈ S then 1 else 0) + (if mode k 1 ∈ S then 1 else 0)) := by
-    rw [← sum_modes (fun m => if m ∈ S then 1 else 0), Finset.sum_boole, Finset.filter_univ_mem]
-    rfl
+    rw [← sum_modes (fun m => if m ∈ S then 1 else 0), Finset.sum_boole, Finset.filter_univ_mem,
+      Nat.cast_id]
   have hn : n = ∑ _k : Fin n, 1 := by simp
   rw [hS, emptyPairs, fullPairs, Finset.card_filter, Finset.card_filter]
   conv_rhs => arg 1; rw [hn]
@@ -278,7 +278,7 @@ private theorem exactEnergy_le_level (hG : 0 ≤ G) (ξ : ℝ) {d s : ℕ} (h : 
 theorem kineticHamiltonian_const (ξ : ℝ) :
     kineticHamiltonian (fun _ : Fin n => ξ) = diagonal fun S => (ξ : ℂ) * S.card := by
   rw [kineticHamiltonian, ← Finset.smul_sum, ← numberOp, numberOp_eq_diagonal, ← diagonal_smul]
-  rfl
+  congr 1
 
 private theorem dotProduct_self_eq (f : Finset (Fin (n * 2)) → ℂ) :
     star f ⬝ᵥ f = ((∑ S, ‖f S‖ ^ 2 : ℝ) : ℂ) := by

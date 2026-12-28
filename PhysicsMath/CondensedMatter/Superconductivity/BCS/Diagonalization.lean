@@ -130,7 +130,7 @@ private theorem mul_sqrt_eq {r e E : ℝ} (hr : 0 ≤ r) (hE : E = √(e ^ 2 + r
 
 private theorem norm_mul_sqrt_v (ε : ℝ) (Δ : ℂ) :
     ‖Δ‖ * √((1 - ε / quasiEnergy ε Δ) / 2) = (quasiEnergy ε Δ - ε) * uCoeff ε Δ :=
-  mul_sqrt_eq (norm_nonneg Δ) rfl
+  mul_sqrt_eq (norm_nonneg Δ) (by rw [quasiEnergy])
 
 private theorem norm_mul_uCoeff (ε : ℝ) (Δ : ℂ) :
     ‖Δ‖ * uCoeff ε Δ = (quasiEnergy ε Δ + ε) * √((1 - ε / quasiEnergy ε Δ) / 2) := by

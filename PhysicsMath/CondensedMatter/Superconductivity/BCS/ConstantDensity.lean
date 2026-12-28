@@ -2,7 +2,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Arsinh
 public import PhysicsMath.CondensedMatter.Superconductivity.BCS.CriticalTemperature
-public import PhysicsMath.Mathematics.RiemannSum
+public import PhysicsMath.Mathematics.MidpointSum
 public import PhysicsMath.Mathematics.TanhIntegral
 
 /-!
@@ -262,48 +262,14 @@ theorem tendsto_gap_div_criticalTemperature (hω : 0 < ω) :
 
 /-- The energies `ξ_j = -ω + (j + 1/2) 2ω/n`, `j < n`: the density of states `n/2ω` for
 `|ξ| < ω`. -/
-noncomputable def equallySpaced (ω : ℝ) (n : ℕ) : Fin n → ℝ :=
-  fun j => -ω + 2 * ω * ((j : ℝ) + 1 / 2) / n
-
-/-- The midpoint Riemann sums of a continuous function on `[-ω, ω]`. -/
-private theorem tendsto_midpoint_sum {f : ℝ → ℝ} (hf : Continuous f) (hω : 0 < ω) :
-    Tendsto (fun n : ℕ => (∑ j, f (equallySpaced ω n j)) / n) atTop
-      (𝓝 ((∫ ξ in -ω..ω, f ξ) / (2 * ω))) := by
-  set Φ : ℝ × (Fin 1 → ℝ) → ℝ := fun p => f (-ω + 2 * ω * (p.2 0 + p.1 / 2)) with hΦ
-  have hc : Continuous Φ := hf.comp (by fun_prop)
-  have h := tendsto_cubeRiemannSum_family hc
-  have hint : ∫ y in Icc (0 : Fin 1 → ℝ) 1, Φ (0, y) = (∫ ξ in -ω..ω, f ξ) / (2 * ω) := by
-    have h1 : ∫ y in Icc (0 : Fin 1 → ℝ) 1, Φ (0, y)
-        = ∫ t in Icc (0 : ℝ) 1, f (-ω + 2 * ω * t) := by
-      have hmp := volume_preserving_funUnique (Fin 1) ℝ
-      have hpre : (MeasurableEquiv.funUnique (Fin 1) ℝ) ⁻¹' Icc (0 : ℝ) 1
-          = Icc (0 : Fin 1 → ℝ) 1 := by
-        ext y
-        simp [Pi.le_def, Fin.forall_fin_one]
-      rw [← hpre]
-      simp only [hΦ, zero_div, add_zero]
-      exact hmp.setIntegral_preimage_emb
-        (MeasurableEquiv.funUnique (Fin 1) ℝ).measurableEmbedding
-        (fun t => f (-ω + 2 * ω * t)) (Icc 0 1)
-    rw [h1, integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
-      intervalIntegral.integral_comp_add_mul _ (mul_ne_zero two_ne_zero hω.ne'), smul_eq_mul,
-      inv_mul_eq_div]
-    congr 2 <;> ring
-  rw [hint] at h
-  refine h.congr fun n => ?_
-  rw [pow_one]
-  congr 1
-  refine Fintype.sum_equiv (Equiv.funUnique (Fin 1) (Fin n)) _ _ fun x => ?_
-  simp only [hΦ, Equiv.funUnique_apply, equallySpaced, Fin.default_eq_zero]
-  congr 1
-  ring
+noncomputable def equallySpaced (ω : ℝ) (n : ℕ) : Fin n → ℝ := midpoints ω n
 
 /-- **The finite sums converge to the integral**: with `n` equally spaced energies and the
 coupling `G = 2ωλ/n`, `(G/2) ∑ tanh (E_j/2T)/E_j → λ ∫₀^ω tanh (E/2T)/E dξ`. -/
 theorem tendsto_pairSum_equallySpaced (hω : 0 < ω) (coupling T x : ℝ) :
     Tendsto (fun n : ℕ => 2 * ω * coupling / n / 2 * pairSum (equallySpaced ω n) T x) atTop
       (𝓝 (coupling * dosIntegral ω T x)) := by
-  have h := (tendsto_midpoint_sum (continuous_integrand T x) hω).const_mul (ω * coupling)
+  have h := (tendsto_midpoint_sum (continuous_integrand T x) hω.ne').const_mul (ω * coupling)
   have heven : ∫ ξ in -ω..ω, pairKernel T √(ξ ^ 2 + x) = 2 * dosIntegral ω T x := by
     have hi : ∀ a b : ℝ, IntervalIntegrable (fun ξ => pairKernel T √(ξ ^ 2 + x)) volume a b :=
       fun a b => (continuous_integrand T x).intervalIntegrable a b
@@ -320,12 +286,12 @@ theorem tendsto_pairSum_equallySpaced (hω : 0 < ω) (coupling T x : ℝ) :
     field_simp
   rw [e] at h
   refine h.congr fun n => ?_
-  rw [pairSum]
+  rw [pairSum, equallySpaced]
   ring
 
-/-- **The gap of the finite system tends to the gap of the integral equation**: if `x > 0` solves
+/-- **The gap of the finite system tends to the gap of the integral equation**: if `x ≥ 0` solves
 `λ ∫₀^ω tanh (E/2T)/E dξ = 1`, then `gapSq` of `n` equally spaced energies tends to `x`. -/
-theorem tendsto_gapSq_equallySpaced (hω : 0 < ω) (hc : 0 < coupling) (hT : 0 < T) (hx : 0 < x)
+theorem tendsto_gapSq_equallySpaced (hω : 0 < ω) (hc : 0 < coupling) (hT : 0 < T) (hx : 0 ≤ x)
     (h : coupling * dosIntegral ω T x = 1) :
     Tendsto (fun n : ℕ => gapSq (equallySpaced ω n) (2 * ω * coupling / n) T) atTop (𝓝 x) := by
   -- the integral decreases strictly with `x`
@@ -349,9 +315,9 @@ theorem tendsto_gapSq_equallySpaced (hω : 0 < ω) (hc : 0 < coupling) (hT : 0 <
       with n hn hGn
     exact (lt_gapSq_iff hT hGn h0).2 hn
   · have h1 : coupling * dosIntegral ω T b < 1 :=
-      h ▸ mul_lt_mul_of_pos_left (hanti x b hx.le hb) hc
+      h ▸ mul_lt_mul_of_pos_left (hanti x b hx hb) hc
     filter_upwards [(tendsto_pairSum_equallySpaced hω coupling T b).eventually_lt_const h1, hG]
       with n hn hGn
-    exact (gapSq_lt_iff hT hGn (hx.trans hb)).2 hn
+    exact (gapSq_lt_iff hT hGn (hx.trans_lt hb)).2 hn
 
 end PhysicsMath.CondensedMatter.Superconductivity.BCS

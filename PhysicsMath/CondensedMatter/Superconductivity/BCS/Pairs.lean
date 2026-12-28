@@ -216,8 +216,7 @@ theorem occupation_eq_diagonal (k : Fin n) :
 theorem numberOp_eq_diagonal (n : ℕ) : numberOp n = diagonal fun S => (S.card : ℂ) := by
   have hm := star_annihilate_mul_annihilate (n := n)
   have hsum : numberOp n = ∑ m : Fin (n * 2), star (annihilate m) * annihilate m := by
-    rw [sum_modes]
-    rfl
+    simp only [sum_modes, numberOp, occupation, upOp, downOp]
   rw [hsum]
   simp only [hm]
   ext S T

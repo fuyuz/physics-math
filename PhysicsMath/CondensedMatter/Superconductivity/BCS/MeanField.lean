@@ -57,7 +57,8 @@ noncomputable def meanFieldHamiltonian (ξ : Fin n → ℝ) (G : ℝ) (Δ : ℂ)
 
 theorem isHermitian_meanFieldHamiltonian (ξ : Fin n → ℝ) (G : ℝ) (Δ : ℂ) :
     (meanFieldHamiltonian ξ G Δ).IsHermitian := by
-  change star _ = _
+  unfold Matrix.IsHermitian
+  rw [← star_eq_conjTranspose]
   simp only [meanFieldHamiltonian, star_add, star_sub, star_smul, star_star, star_one,
     star_kineticHamiltonian, Complex.star_def, conj_conj, conj_ofReal]
   rw [add_comm (Δ • _)]

@@ -250,8 +250,8 @@ theorem deriv_deriv_logCoshSqrt_neg {y : ℝ} (hy : 0 ≤ y) : deriv (deriv logC
     exact (hasDerivAt_logCoshSqrt (mem_Ioi.1 hz).le).deriv
   have h := ((hasDerivAt_tanhc hs.ne').differentiableAt.hasDerivAt.comp y
     (hasDerivAt_sqrt hy'.ne')).div_const 2
-  rw [he.deriv_eq, show (fun z => tanhc √z / 2) = fun z => (tanhc ∘ sqrt) z / 2 from rfl,
-    h.deriv]
+  simp only [Function.comp_apply] at h
+  rw [he.deriv_eq, h.deriv]
   exact div_neg_of_neg_of_pos
     (mul_neg_of_neg_of_pos (deriv_tanhc_neg hs) (by positivity)) two_pos
 

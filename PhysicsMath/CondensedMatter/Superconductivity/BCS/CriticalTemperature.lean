@@ -52,7 +52,7 @@ variable {ι : Type*} [Fintype ι] {ξ : ι → ℝ} {G T Tc E x : ℝ}
 theorem strictAntiOn_pairKernel_temperature (E : ℝ) :
     StrictAntiOn (fun T => pairKernel T E) (Ioi 0) := by
   intro a (ha : 0 < a) b (hb : 0 < b) hab
-  change pairKernel b E < pairKernel a E
+  beta_reduce
   rw [← pairKernel_abs hb, ← pairKernel_abs ha]
   rcases (abs_nonneg E).eq_or_lt with h | h
   · rw [← h, pairKernel_zero, pairKernel_zero]
