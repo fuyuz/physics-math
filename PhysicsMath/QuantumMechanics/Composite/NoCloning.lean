@@ -6,13 +6,18 @@ public import PhysicsMath.QuantumMechanics.Composite.Basic
 /-!
 # The no-cloning theorem
 
-No linear isometry of `H ⊗ H` copies every unknown state `ψ` of the first factor onto a second
-system that starts in a fixed blank vector `e`, if `dim H ≥ 2`. The reason is that an isometry
-preserves inner products, and copying would give `⟪ψ, φ⟫ = ⟪ψ, φ⟫²`.
+A cloning device is a linear isometry `U` that acts on a system in the state `ψ` and on the rest,
+which starts in a fixed state `e` and contains the blank system and the machine. Afterwards there
+are two systems in the state `ψ`, and the machine is in some state `a`: `U (ψ ⊗ e) = ψ ⊗ ψ ⊗ a`.
+The state `a` may depend on `ψ`, in particular by a phase.
 
-Cloning devices that use an auxiliary system, and approximate cloning, are not covered.
+Because an isometry preserves inner products, two states that the same device clones are orthogonal
+or equal up to a phase. So no device clones all states of a system with at least two dimensions.
+
+Approximate cloning is not covered.
 
 ## Main results
+- `inner_eq_zero_or_norm_inner_eq_one_of_clone`
 - `no_cloning`
 
 ## References
@@ -28,49 +33,69 @@ namespace PhysicsMath.QuantumMechanics.Composite
 
 open Foundations
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteDimensional ℂ H]
+variable {H E K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+  [NormedAddCommGroup E] [InnerProductSpace ℂ E] [NormedAddCommGroup K] [InnerProductSpace ℂ K]
+  {e : E}
 
-/-- **No-cloning theorem**: if `dim H ≥ 2`, there are no blank vector `e` and linear isometry `U`
-with `U (ψ ⊗ e) = ψ ⊗ ψ` for all unit vectors `ψ`. -/
-theorem no_cloning (hdim : 2 ≤ Module.finrank ℂ H) (e : H) :
-    ¬ ∃ U : H ⊗[ℂ] H →ₗᵢ[ℂ] H ⊗[ℂ] H, ∀ ψ : State H, U (ψ.vec ⊗ₜ e) = ψ.vec ⊗ₜ ψ.vec := by
-  rintro ⟨U, hU⟩
-  have hb := (stdOrthonormalBasis ℂ H).orthonormal
-  set a := stdOrthonormalBasis ℂ H ⟨0, by lia⟩ with ha
-  set b := stdOrthonormalBasis ℂ H ⟨1, by lia⟩ with hb'
-  have haa : ⟪a, a⟫_ℂ = 1 := by
-    rw [inner_self_eq_norm_sq_to_K, ha, hb.1]
-    simp
-  have hbb : ⟪b, b⟫_ℂ = 1 := by
-    rw [inner_self_eq_norm_sq_to_K, hb', hb.1]
-    simp
-  have hab : ⟪a, b⟫_ℂ = 0 := hb.2 (by simp)
-  have hba : ⟪b, a⟫_ℂ = 0 := hb.2 (by simp)
-  set c : H := (3 / 5 : ℂ) • a + (4 / 5 : ℂ) • b with hc
-  have hac : ⟪a, c⟫_ℂ = 3 / 5 := by
-    rw [hc, inner_add_right, inner_smul_right, inner_smul_right, haa, hab]
-    ring
-  have hcc : ⟪c, c⟫_ℂ = 1 := by
-    simp only [hc, inner_add_left, inner_add_right, inner_smul_left, inner_smul_right, haa, hbb,
-      hab, hba, map_div₀, map_ofNat]
+/-- **Two states that the same device clones** are orthogonal or equal up to a phase. -/
+theorem inner_eq_zero_or_norm_inner_eq_one_of_clone (he : e ≠ 0)
+    (U : H ⊗[ℂ] E →ₗᵢ[ℂ] (H ⊗[ℂ] H) ⊗[ℂ] K) {ψ φ : State H} {a b : K}
+    (hψ : U (ψ.vec ⊗ₜ e) = (ψ.vec ⊗ₜ ψ.vec) ⊗ₜ a)
+    (hφ : U (φ.vec ⊗ₜ e) = (φ.vec ⊗ₜ φ.vec) ⊗ₜ b) :
+    ⟪ψ.vec, φ.vec⟫_ℂ = 0 ∨ ‖⟪ψ.vec, φ.vec⟫_ℂ‖ = 1 := by
+  have ha : ‖a‖ = ‖e‖ := by
+    simpa [TensorProduct.norm_tmul, ψ.norm_vec, hψ] using U.norm_map (ψ.vec ⊗ₜ e)
+  have hb : ‖b‖ = ‖e‖ := by
+    simpa [TensorProduct.norm_tmul, φ.norm_vec, hφ] using U.norm_map (φ.vec ⊗ₜ e)
+  have h := LinearIsometry.inner_map_map (𝕜 := ℂ) (E := H ⊗[ℂ] E) (E' := (H ⊗[ℂ] H) ⊗[ℂ] K) U
+    (ψ.vec ⊗ₜ e) (φ.vec ⊗ₜ e)
+  rw [hψ, hφ] at h
+  replace h := congrArg norm h
+  simp only [TensorProduct.inner_tmul, norm_mul, inner_self_eq_norm_sq_to_K, norm_pow,
+    RCLike.norm_ofReal, abs_norm] at h
+  have h1 : ‖⟪ψ.vec, φ.vec⟫_ℂ‖ ≤ 1 := by
+    simpa [ψ.norm_vec, φ.norm_vec] using norm_inner_le_norm (𝕜 := ℂ) ψ.vec φ.vec
+  have h2 : ‖⟪a, b⟫_ℂ‖ ≤ ‖e‖ ^ 2 := by
+    simpa [ha, hb, sq] using norm_inner_le_norm (𝕜 := ℂ) a b
+  have he2 : 0 < ‖e‖ ^ 2 := pow_pos (norm_pos_iff.mpr he) 2
+  refine or_iff_not_imp_left.mpr fun h0 => h1.antisymm ?_
+  have hp := norm_pos_iff.mpr h0
+  refine le_of_mul_le_mul_right ?_ (mul_pos hp he2)
+  calc 1 * (‖⟪ψ.vec, φ.vec⟫_ℂ‖ * ‖e‖ ^ 2)
+      = ‖⟪ψ.vec, φ.vec⟫_ℂ‖ * ‖⟪ψ.vec, φ.vec⟫_ℂ‖ * ‖⟪a, b⟫_ℂ‖ := by rw [one_mul, h]
+    _ ≤ ‖⟪ψ.vec, φ.vec⟫_ℂ‖ * ‖⟪ψ.vec, φ.vec⟫_ℂ‖ * ‖e‖ ^ 2 := by gcongr
+    _ = ‖⟪ψ.vec, φ.vec⟫_ℂ‖ * (‖⟪ψ.vec, φ.vec⟫_ℂ‖ * ‖e‖ ^ 2) := mul_assoc _ _ _
+
+/-- **No-cloning theorem**: if `H` has two orthogonal states, no device clones all states of `H`,
+whatever the machine is and whatever happens to it. -/
+theorem no_cloning {χ ξ : State H} (hχξ : ⟪χ.vec, ξ.vec⟫_ℂ = 0) (he : e ≠ 0)
+    (U : H ⊗[ℂ] E →ₗᵢ[ℂ] (H ⊗[ℂ] H) ⊗[ℂ] K) :
+    ¬ ∀ ψ : State H, ∃ a : K, U (ψ.vec ⊗ₜ e) = (ψ.vec ⊗ₜ ψ.vec) ⊗ₜ a := by
+  intro hU
+  have hn : ‖(3 / 5 : ℂ) • χ.vec + (4 / 5 : ℂ) • ξ.vec‖ = 1 := by
+    refine (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp ?_
+    rw [@norm_add_sq ℂ, inner_smul_left, inner_smul_right, hχξ, norm_smul, norm_smul, χ.norm_vec,
+      ξ.norm_vec]
     norm_num
-  have hcn : ‖c‖ = 1 := by
-    rw [@norm_eq_sqrt_re_inner ℂ, hcc]
-    simp
-  let ψ : State H := ⟨a, hb.1 _⟩
-  let φ : State H := ⟨c, hcn⟩
-  have key : ∀ χ ξ : State H, ⟪χ.vec, ξ.vec⟫_ℂ * ⟪e, e⟫_ℂ = ⟪χ.vec, ξ.vec⟫_ℂ ^ 2 := by
-    intro χ ξ
-    have h := U.inner_map_map (χ.vec ⊗ₜ e) (ξ.vec ⊗ₜ e)
-    rw [hU, hU, TensorProduct.inner_tmul, TensorProduct.inner_tmul] at h
-    rw [sq, h]
-  have he : ⟪e, e⟫_ℂ = 1 := by
-    have h := key ψ ψ
-    change ⟪a, a⟫_ℂ * ⟪e, e⟫_ℂ = ⟪a, a⟫_ℂ ^ 2 at h
-    rwa [haa, one_mul, one_pow] at h
-  have h := key ψ φ
-  change ⟪a, c⟫_ℂ * ⟪e, e⟫_ℂ = ⟪a, c⟫_ℂ ^ 2 at h
-  rw [hac, he] at h
-  norm_num at h
+  have hi : ⟪χ.vec, (3 / 5 : ℂ) • χ.vec + (4 / 5 : ℂ) • ξ.vec⟫_ℂ = 3 / 5 := by
+    rw [inner_add_right, inner_smul_right, inner_smul_right, hχξ, inner_self_eq_norm_sq_to_K,
+      χ.norm_vec]
+    norm_num
+  obtain ⟨a, ha⟩ := hU χ
+  obtain ⟨b, hb⟩ := hU ⟨_, hn⟩
+  rcases inner_eq_zero_or_norm_inner_eq_one_of_clone he U ha hb with h | h
+  · rw [hi] at h
+    norm_num at h
+  · rw [hi] at h
+    norm_num at h
+
+/-- The no-cloning theorem for a space of at least two dimensions. -/
+theorem no_cloning_of_two_le_finrank (hdim : 2 ≤ Module.finrank ℂ H) (he : e ≠ 0)
+    (U : H ⊗[ℂ] E →ₗᵢ[ℂ] (H ⊗[ℂ] H) ⊗[ℂ] K) :
+    ¬ ∀ ψ : State H, ∃ a : K, U (ψ.vec ⊗ₜ e) = (ψ.vec ⊗ₜ ψ.vec) ⊗ₜ a := by
+  have : FiniteDimensional ℂ H := Module.finite_of_finrank_pos (by lia)
+  have hb := (stdOrthonormalBasis ℂ H).orthonormal
+  exact no_cloning (χ := ⟨_, hb.1 ⟨0, by lia⟩⟩) (ξ := ⟨_, hb.1 ⟨1, by lia⟩⟩)
+    (hb.2 (by simp)) he U
 
 end PhysicsMath.QuantumMechanics.Composite

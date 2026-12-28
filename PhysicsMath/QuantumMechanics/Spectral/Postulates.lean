@@ -10,8 +10,9 @@ public import PhysicsMath.QuantumMechanics.Unbounded.Basic
 A measurement of an observable `A` gives a real number at random. Which probability distribution it
 has in the state `ψ` is stated here without the spectral theorem: its characteristic function is
 `∫ e^{itx} dP(x) = ⟪ψ, e^{itA} ψ⟫`, where `e^{itA}` is the group of Stone's theorem,
-`G.U s = e^{-isA}`. That exactly one probability measure has this property, and that it is
-`P(B) = ⟪ψ, E(B) ψ⟫` with the spectral measure `E` of `A`, is proved in `Spectral/BornRule.lean`.
+`G.U s = e^{-isA}`. That exactly one measure has this property, that it is a probability measure,
+and that it is `P(B) = ⟪ψ, E(B) ψ⟫` with the spectral measure `E` of `A`, is proved in
+`Spectral/BornRule.lean`.
 
 This is the Born rule of `Foundations` and `Unbounded`, now also for observables with a continuous
 spectrum; it reduces to them for the observables they cover.
@@ -40,11 +41,9 @@ open Mathematics Unbounded
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-- **Born rule**: `P` is the probability distribution of the values found when the observable `A`
-is measured in the state `ψ`. -/
+is measured in the state `ψ`. That its total mass is one follows from the case `t = 0`. -/
 structure IsSpectralBornDistribution (A : UnboundedObservable H) (ψ : Foundations.State H)
     (P : Measure ℝ) : Prop where
-  /-- The outcomes have a probability distribution. -/
-  isProbabilityMeasure : IsProbabilityMeasure P
   /-- The characteristic function of the distribution is `t ↦ ⟪ψ, e^{itA} ψ⟫`. -/
   born : ∀ G : UnitaryGroup H, G.generator = A.1 →
     ∀ t : ℝ, charFun P t = ⟪ψ.vec, G.U (-t) ψ.vec⟫_ℂ

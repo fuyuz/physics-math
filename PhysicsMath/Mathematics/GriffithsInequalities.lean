@@ -17,6 +17,7 @@ algebra; no physical assumption is used.
 
 ## Main definitions
 - `signValue`: the value `±1 : ℝ` of a sign `ℤˣ`
+- `setChar`: the product of the spins in a set, as a character of the configurations
 - `characterWeight`, `characterExpect`: the weight and the expectation value
 
 ## Main results
@@ -53,6 +54,14 @@ def signValue : ℤˣ →* ℝ :=
 
 theorem signValue_eq_or (u : ℤˣ) : signValue u = 1 ∨ signValue u = -1 := by
   rcases Int.units_eq_one_or u with rfl | rfl <;> simp
+
+/-- The product `σ_A` of the spins in `A`, as a character of the spin configurations. -/
+def setChar {V : Type*} (A : Finset V) : (V → ℤˣ) →* ℤˣ :=
+  ∏ v ∈ A, Pi.evalMonoidHom (fun _ : V => ℤˣ) v
+
+theorem setChar_apply {V : Type*} (A : Finset V) (σ : V → ℤˣ) :
+    setChar A σ = ∏ v ∈ A, σ v := by
+  simp [setChar, MonoidHom.finsetProd_apply]
 
 /-- `exp (k s) = cosh k + sinh k · s` for `s = ±1`. -/
 theorem exp_mul_signValue (k : ℝ) (u : ℤˣ) :

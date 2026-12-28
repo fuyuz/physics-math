@@ -34,13 +34,9 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 def ferromagnetEnergy (J : V → V → ℝ) (h : V → ℝ) (σ : V → ℤˣ) : ℝ :=
   -(∑ x, ∑ y, J x y * (signValue (σ x) * signValue (σ y))) - ∑ x, h x * signValue (σ x)
 
-/-- The product `σ_A` of the spins in the set `A`, as a character of the configurations. -/
-def spinProduct (A : Finset V) : (V → ℤˣ) →* ℤˣ :=
-  ∏ x ∈ A, Pi.evalMonoidHom (fun _ : V => ℤˣ) x
-
 /-- The correlation `⟨σ_A⟩` in the Gibbs state at inverse temperature `β`. -/
 noncomputable def correlation (J : V → V → ℝ) (h : V → ℝ) (β : ℝ) (A : Finset V) : ℝ :=
-  ∑ σ, canonical (ferromagnetEnergy J h) β σ * signValue (spinProduct A σ)
+  ∑ σ, canonical (ferromagnetEnergy J h) β σ * signValue (setChar A σ)
 
 /-- The couplings of the pairs and the fields, times `β`. -/
 private def coupling (J : V → V → ℝ) (h : V → ℝ) (β : ℝ) : (V × V) ⊕ V → ℝ :=
@@ -54,7 +50,7 @@ private def interaction : (V × V) ⊕ V → (V → ℤˣ) →* ℤˣ :=
 
 private theorem correlation_eq (J : V → V → ℝ) (h : V → ℝ) (β : ℝ) (A : Finset V) :
     correlation J h β A = characterExpect (coupling J h β) interaction
-      fun σ => signValue (spinProduct A σ) := by
+      fun σ => signValue (setChar A σ) := by
   have hw : ∀ σ : V → ℤˣ, exp (-β * ferromagnetEnergy J h σ)
       = characterWeight (coupling J h β) interaction σ := fun σ => by
     refine congrArg _ ?_
@@ -85,12 +81,12 @@ theorem correlation_mul_le (hJ : ∀ x y, 0 ≤ J x y) (hh : ∀ x, 0 ≤ h x) (
     (A B : Finset V) :
     correlation J h β A * correlation J h β B
       ≤ ∑ σ, canonical (ferromagnetEnergy J h) β σ
-          * (signValue (spinProduct A σ) * signValue (spinProduct B σ)) := by
+          * (signValue (setChar A σ) * signValue (setChar B σ)) := by
   have := correlation_eq J h β
   have hAB : ∑ σ, canonical (ferromagnetEnergy J h) β σ
-        * (signValue (spinProduct A σ) * signValue (spinProduct B σ))
+        * (signValue (setChar A σ) * signValue (setChar B σ))
       = characterExpect (coupling J h β) interaction
-          fun σ => signValue (spinProduct A σ) * signValue (spinProduct B σ) := by
+          fun σ => signValue (setChar A σ) * signValue (setChar B σ) := by
     have hw : ∀ σ : V → ℤˣ, exp (-β * ferromagnetEnergy J h σ)
         = characterWeight (coupling J h β) interaction σ := fun σ => by
       refine congrArg _ ?_

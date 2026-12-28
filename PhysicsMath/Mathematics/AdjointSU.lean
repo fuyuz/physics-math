@@ -62,8 +62,10 @@ theorem monomialMatrix_conj_apply (τ : Equiv.Perm α) (s : α → ℂ) (X : Mat
   · simp
 
 /-- The dimension of the traceless matrices is `n² - 1`. -/
-theorem finrank_tracelessMatrices [Nonempty α] :
+theorem finrank_tracelessMatrices :
     Module.finrank ℂ (tracelessMatrices α) = Fintype.card α ^ 2 - 1 := by
+  cases isEmpty_or_nonempty α
+  · simp [Module.finrank_zero_of_subsingleton]
   have hsurj : Function.Surjective (traceLinearMap α ℂ ℂ) := by
     obtain ⟨x⟩ := ‹Nonempty α›
     exact fun c => ⟨single x x c, trace_single_eq_same x c⟩

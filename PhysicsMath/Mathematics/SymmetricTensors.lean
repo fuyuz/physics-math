@@ -190,11 +190,18 @@ private theorem orbitTensor_mem_of_apply_ne_zero {W : Submodule ℂ ((ι → α)
 
 /-- **The symmetric tensors are irreducible under `SU(n)`**: a nonzero invariant subspace of them
 is all of them. -/
-theorem eq_symmetricTensors_of_le [Nonempty α] {W : Submodule ℂ ((ι → α) → ℂ)}
+theorem eq_symmetricTensors_of_le {W : Submodule ℂ ((ι → α) → ℂ)}
     (hW : W ≤ symmetricTensors ι α) (hinv : IsTensorInvariant W) (h0 : W ≠ ⊥) :
     W = symmetricTensors ι α := by
   obtain ⟨T, hT, hT0⟩ := W.ne_bot_iff.1 h0
   obtain ⟨a, ha⟩ := Function.ne_iff.1 hT0
+  -- without colours there is at most one component
+  cases isEmpty_or_nonempty α
+  · refine le_antisymm hW fun S _ => ?_
+    have h : S = (S a / T a) • T := funext fun b => by
+      rw [Subsingleton.elim b a, Pi.smul_apply, smul_eq_mul, div_mul_cancel₀ _ ha]
+    rw [h]
+    exact W.smul_mem _ hT
   obtain ⟨V, hV, hV0⟩ := exists_mem_specialUnitaryGroup_forall_ne_zero (α := α)
   obtain ⟨z⟩ := ‹Nonempty α›
   have hm := orbitTensor_mem_of_apply_ne_zero hW hinv hT ha

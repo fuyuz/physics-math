@@ -94,8 +94,13 @@ theorem IsSingletTensor.apply_eq_zero {σ : ι → Bool} {T : (ι → α) → �
 
 /-- **A nonzero singlet of `q` indices and `p` conjugate indices needs `n ∣ q - p`**: the centre of
 `SU(n)` multiplies the tensor by the `(q - p)`-th power of an `n`-th root of unity. -/
-theorem IsSingletTensor.card_dvd [Nonempty α] {σ : ι → Bool} {T : (ι → α) → ℂ}
+theorem IsSingletTensor.card_dvd {σ : ι → Bool} {T : (ι → α) → ℂ}
     (hT : IsSingletTensor σ T) (h0 : T ≠ 0) : (Fintype.card α : ℤ) ∣ ∑ i, kindSign (σ i) := by
+  -- without colours a nonzero tensor has no indices
+  cases isEmpty_or_nonempty α
+  · obtain ⟨a, -⟩ := Function.ne_iff.1 h0
+    have : IsEmpty ι := ⟨fun i => isEmptyElim (a i)⟩
+    simp
   have hn : Fintype.card α ≠ 0 := Fintype.card_ne_zero
   have hω := isPrimitiveRoot_exp _ hn
   set ω : ℂ := exp (2 * Real.pi * I / Fintype.card α) with hωdef

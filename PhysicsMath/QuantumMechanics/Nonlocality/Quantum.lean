@@ -181,11 +181,12 @@ theorem norm_sq_readOut (f : Fin n → A) (a : A) (k : Fin n) :
 
 end Classical
 
-variable [Fintype X] [Fintype Y] [DecidableEq A] [DecidableEq B] [DecidableEq X] [DecidableEq Y]
+variable [Fintype X] [Fintype Y]
 
 /-- **Every local behaviour is quantum**: the hidden variable is stored as a classical mixture of
 pairs of basis states, and each party reads off its answer. -/
 theorem IsLocal.isQuantum {p : Behaviour A B X Y} (h : IsLocal p) : IsQuantum p := by
+  classical
   obtain ⟨q, hq⟩ := isLocal_iff_exists_weights.mp h
   let e := Fintype.equivFin ((X → A) × (Y → B))
   let ρ := DensityOperator.mix (fun k => q (e.symm k)) (fun k => hq.nonneg _)

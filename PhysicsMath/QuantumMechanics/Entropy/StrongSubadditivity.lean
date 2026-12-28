@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.QuantumMechanics.Entropy.Isometry
 public import PhysicsMath.QuantumMechanics.Entropy.Monotonicity
 
 /-!
@@ -50,37 +51,22 @@ variable {H K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [FiniteD
 /-- `log (U σ U†) = U (log σ) U†`. -/
 theorem log_unitaryTransform_apply (U : H ≃ₗᵢ[ℂ] K) (σ : DensityOperator H) (v : K) :
     CFC.log (unitaryTransform U σ).op v = U (CFC.log σ.op (U.symm v)) := by
-  have h : (CFC.log (unitaryTransform U σ).op).toLinearMap
-      = (U.toLinearEquiv : H →ₗ[ℂ] K) ∘ₗ (CFC.log σ.op).toLinearMap
-        ∘ₗ (U.symm.toLinearEquiv : K →ₗ[ℂ] H) := by
-    refine (σ.eigenvectorBasis.map U).toBasis.ext fun i => ?_
-    have h1 := unitaryTransform_apply_eigenvectorBasis U σ i
-    have h2 : CFC.log (unitaryTransform U σ).op (σ.eigenvectorBasis.map U i)
-        = (Real.log (σ.eigenvalues i) : ℂ) • σ.eigenvectorBasis.map U i :=
-      cfc_apply_eigenvector (unitaryTransform U σ).isPositive.isSelfAdjoint h1 _
-    have h3 : CFC.log σ.op (σ.eigenvectorBasis i)
-        = (Real.log (σ.eigenvalues i) : ℂ) • σ.eigenvectorBasis i :=
-      cfc_apply_eigenvector σ.isPositive.isSelfAdjoint (σ.op_apply_eigenvectorBasis i) _
-    simp only [OrthonormalBasis.map_apply] at h2
-    simp [h2, h3, -Complex.coe_smul]
-  exact congrArg (fun T : K →ₗ[ℂ] K => T v) h
+  rw [unitaryTransform_eq_isometryTransform]
+  refine (DFunLike.congr_fun (log_isometryTransform _ _ _) v).trans ?_
+  rw [LinearIsometryEquiv.adjoint_eq_symm]
+  rfl
 
 /-- **The relative entropy is invariant under unitary transformations.** -/
 theorem relativeEntropy_unitaryTransform (U : H ≃ₗᵢ[ℂ] K) (ρ σ : DensityOperator H) :
     relativeEntropy (unitaryTransform U ρ) (unitaryTransform U σ) = relativeEntropy ρ σ := by
-  have h : tr ((unitaryTransform U ρ).op * CFC.log (unitaryTransform U σ).op)
-      = tr (ρ.op * CFC.log σ.op) :=
-    tr_unitaryTransform_mul U ρ _ _ fun v => by
-      rw [log_unitaryTransform_apply, U.symm_apply_apply, U.symm_apply_apply]
-  rw [relativeEntropy, relativeEntropy, vonNeumannEntropy_unitaryTransform, h]
+  rw [unitaryTransform_eq_isometryTransform, unitaryTransform_eq_isometryTransform]
+  exact relativeEntropy_isometryTransform _ _ _ _
 
-omit [CompleteSpace H] [CompleteSpace K] in
 /-- The support condition is invariant under unitary transformations. -/
 theorem supportedOn_unitaryTransform (U : H ≃ₗᵢ[ℂ] K) {ρ σ : DensityOperator H}
     (h : SupportedOn ρ σ) : SupportedOn (unitaryTransform U ρ) (unitaryTransform U σ) := by
-  intro v hv
-  rw [unitaryTransform_apply, U.map_eq_zero_iff] at hv
-  rw [unitaryTransform_apply, h _ hv, map_zero]
+  rw [unitaryTransform_eq_isometryTransform, unitaryTransform_eq_isometryTransform]
+  exact supportedOn_isometryTransform _ _ h
 
 omit [CompleteSpace H] [CompleteSpace K] in
 /-- Transforming back gives the original state. -/

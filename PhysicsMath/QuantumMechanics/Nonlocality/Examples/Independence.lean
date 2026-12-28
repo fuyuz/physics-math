@@ -60,11 +60,13 @@ theorem sum_mul_indicator (q : A × B → ℝ) (a : A) (b : B) :
   rw [Fintype.sum_prod_type]
   simp
 
+omit [DecidableEq A] [DecidableEq B] in
 /-- **Without measurement independence every behaviour has a local model**: the hidden variable
 is the pair of outcomes, drawn according to the settings that will be chosen. -/
 theorem exists_settingDependentModel {p : Behaviour A B X Y} (hp : IsBehaviour p) :
     ∃ (w : X → Y → A × B → ℝ) (PA : A → X → A × B → ℝ) (PB : B → Y → A × B → ℝ),
       IsSettingDependentModel w PA PB p := by
+  classical
   refine ⟨fun x y l => p l.1 l.2 x y, fun a _ l => if a = l.1 then 1 else 0,
     fun b _ l => if b = l.2 then 1 else 0, ⟨fun x y => ⟨fun l => hp.nonneg _ _ _ _, ?_⟩,
     fun _ l => ⟨fun _ => by positivity, by simp⟩, fun _ l => ⟨fun _ => by positivity, by simp⟩,
@@ -73,12 +75,14 @@ theorem exists_settingDependentModel {p : Behaviour A B X Y} (hp : IsBehaviour p
   exact hp.sum_eq_one x y
 
 omit [Fintype Λ] in
+omit [DecidableEq A] [DecidableEq B] in
 /-- **Without locality every behaviour has a hidden variable model**: the hidden variable fixes a
 pair of outcomes for every pair of settings. -/
 theorem exists_nonlocalModel [Fintype X] [Fintype Y] [DecidableEq X] [DecidableEq Y]
     {p : Behaviour A B X Y} (hp : IsBehaviour p) :
     ∃ (w : (X × Y → A × B) → ℝ) (PA : A → X → Y → (X × Y → A × B) → ℝ)
       (PB : B → X → Y → (X × Y → A × B) → ℝ), IsNonlocalModel w PA PB p := by
+  classical
   let q : X × Y → A × B → ℝ := fun s o => p o.1 o.2 s.1 s.2
   have hq : ∀ s, ∑ o, q s o = 1 := fun s => by
     rw [Fintype.sum_prod_type]

@@ -128,7 +128,6 @@ variable [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
 solution of the Vlasov equation. -/
 theorem IsNewtonSolution.isVlasovSolution (hK : LipschitzWith L K) (h : IsNewtonSolution K x v)
     (hN : 0 < N) : IsVlasovSolution K fun t => empirical (phasePoints x v t) := by
-  have : ProperSpace E := FiniteDimensional.proper ℝ E
   have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   -- the flow of a test particle in the mean force of the `N` particles
   set G : ℝ → E → E := fun t y => (N : ℝ)⁻¹ • ∑ l, K (y - x l t) with hG
@@ -189,7 +188,6 @@ theorem IsNewtonSolution.isVlasovSolution (hK : LipschitzWith L K) (h : IsNewton
 theorem IsNewtonSolution.isWeakVlasovSolution (hK : LipschitzWith L K)
     (h : IsNewtonSolution K x v) (hN : 0 < N) :
     IsWeakVlasovSolution K fun t => empirical (phasePoints x v t) := by
-  have : ProperSpace E := FiniteDimensional.proper ℝ E
   have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   exact (h.isVlasovSolution hK hN).isWeakVlasovSolution hK
 
@@ -198,7 +196,6 @@ omit [MeasurableSpace E] [BorelSpace E] in
 times. -/
 theorem exists_isNewtonSolution (hK : LipschitzWith L K) (z : Fin N → E × E) :
     ∃ x v : Fin N → ℝ → E, IsNewtonSolution K x v ∧ phasePoints x v 0 = z := by
-  have : ProperSpace E := FiniteDimensional.proper ℝ E
   set b : ℝ → (Fin N → E × E) → Fin N → E × E := fun _ y k =>
     ((y k).2, (N : ℝ)⁻¹ • ∑ l, K ((y k).1 - (y l).1)) with hb
   have hbl : LipschitzWith (max 1 (2 * L)) (b 0) := by

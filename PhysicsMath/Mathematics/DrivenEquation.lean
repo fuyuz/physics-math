@@ -137,7 +137,6 @@ variable [FiniteDimensional ℝ E]
 theorem exists_isDrivenSolution (hb : LipschitzWith K b) (hn : Continuous n) (y : E) :
     ∃ Y, IsDrivenSolution b n y Y ∧ Continuous Y := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have : ProperSpace E := FiniteDimensional.proper ℝ E
   have hc : Continuous fun p : ℝ × E => b (p.2 + n p.1) :=
     hb.continuous.comp (continuous_snd.add (hn.comp continuous_fst))
   have hL : ∀ t, LipschitzWith K fun z => b (z + n t) := fun t =>

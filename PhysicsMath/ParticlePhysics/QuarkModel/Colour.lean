@@ -46,7 +46,7 @@ theorem IsHadronState.exists_colour_ne_zero (h : IsHadronState σ ψ) :
   exact ⟨fun i => (c i).2, Function.ne_iff.2 ⟨fun i => (c i).1, hc⟩⟩
 
 /-- **A hadron of `q` quarks and `p` antiquarks needs `n ∣ q - p`.** -/
-theorem IsHadronState.card_dvd [Nonempty α] (h : IsHadronState σ ψ) :
+theorem IsHadronState.card_dvd (h : IsHadronState σ ψ) :
     (Fintype.card α : ℤ) ∣ ∑ i, kindSign (σ i) := by
   obtain ⟨b, hb⟩ := h.exists_colour_ne_zero
   exact (h.singlet b).card_dvd hb

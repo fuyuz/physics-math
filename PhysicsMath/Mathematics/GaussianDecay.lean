@@ -8,7 +8,7 @@ public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import PhysicsMath.Mathematics.Radius
+public import PhysicsMath.Mathematics.RadiusBounds
 
 /-!
 # Functions with Gaussian decay and their moments
@@ -119,16 +119,6 @@ theorem one_add_pow_mul_exp_neg_le (k : ℕ) {a : ℝ} (ha : 0 < a) :
   congr 2
   ring
 
-theorem integrable_exp_neg_mul_radiusSq {a : ℝ} (ha : 0 < a) :
-    Integrable fun v : Fin d → ℝ => exp (-a * radiusSq v) := by
-  have h : (fun v : Fin d → ℝ => exp (-a * radiusSq v))
-      = fun v => ∏ i, exp (-a * v i ^ 2) := by
-    funext v
-    rw [radiusSq, Finset.mul_sum, exp_sum]
-  rw [h]
-  exact Integrable.fintype_prod (f := fun _ x => exp (-a * x ^ 2))
-    fun _ => integrable_exp_neg_mul_sq ha
-
 /-- The product of a function with Gaussian decay and a function of polynomial growth is
 bounded by a Gaussian. -/
 theorem IsGaussianBounded.mul_polyBounded (hf : IsGaussianBounded f) (hφ : IsPolyBounded φ) :
@@ -149,7 +139,7 @@ theorem IsGaussianBounded.mul_polyBounded (hf : IsGaussianBounded f) (hφ : IsPo
 theorem IsGaussianBounded.integrable (hf : IsGaussianBounded f)
     (hm : AEStronglyMeasurable f volume) : Integrable f := by
   obtain ⟨C, a, ha, hC⟩ := hf
-  exact ((integrable_exp_neg_mul_radiusSq ha).const_mul C).mono' hm
+  exact ((integrable_exp_neg_radiusSq ha).const_mul C).mono' hm
     (Eventually.of_forall fun v => by simpa only [Real.norm_eq_abs] using hC v)
 
 /-- A function with Gaussian decay times a function of polynomial growth is integrable. -/

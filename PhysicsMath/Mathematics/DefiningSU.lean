@@ -42,8 +42,10 @@ theorem map_conj_mem_specialUnitaryGroup {g : Matrix α α ℂ}
     rw [h, hd, map_one]
 
 /-- **The vectors `ℂⁿ` are irreducible under `SU(n)`.** -/
-theorem eq_top_of_mulVec_mem [Nonempty α] {W : Submodule ℂ (α → ℂ)}
+theorem eq_top_of_mulVec_mem {W : Submodule ℂ (α → ℂ)}
     (hinv : ∀ g ∈ specialUnitaryGroup α ℂ, ∀ v ∈ W, g *ᵥ v ∈ W) (h0 : W ≠ ⊥) : W = ⊤ := by
+  have : Nonempty α := not_isEmpty_iff.1 fun _ =>
+    h0 ((Submodule.eq_bot_iff _).2 fun _ _ => Subsingleton.elim _ _)
   set e : ((Fin 1 → α) → ℂ) ≃ₗ[ℂ] (α → ℂ) :=
     LinearEquiv.funCongrLeft ℂ ℂ (Equiv.funUnique (Fin 1) α).symm
   have hsymm : symmetricTensors (Fin 1) α = ⊤ := by
@@ -79,7 +81,7 @@ theorem eq_top_of_mulVec_mem [Nonempty α] {W : Submodule ℂ (α → ℂ)}
   rwa [e.apply_symm_apply] at h
 
 /-- **The conjugate representation `n̄` is irreducible.** -/
-theorem eq_top_of_conj_mulVec_mem [Nonempty α] {W : Submodule ℂ (α → ℂ)}
+theorem eq_top_of_conj_mulVec_mem {W : Submodule ℂ (α → ℂ)}
     (hinv : ∀ g ∈ specialUnitaryGroup α ℂ, ∀ v ∈ W, g.map conj *ᵥ v ∈ W) (h0 : W ≠ ⊥) :
     W = ⊤ := by
   refine eq_top_of_mulVec_mem (fun g hg v hv => ?_) h0
