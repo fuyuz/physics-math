@@ -183,7 +183,7 @@ theorem sndDeriv_sndDeriv_vdwPressure (h2 : x.2 - n * b ≠ 0) (h3 : x.2 ≠ 0) 
 
 /-- **The critical point**: `∂p/∂V = 0` and `∂²p/∂V² = 0` hold together exactly at `V = 3 n b`,
 `R T = 8 a / (27 b)`. -/
-theorem vdw_critical_point_iff (hn : 0 < n) (ha : 0 < a) (hb : 0 < b) (hx : n * b < x.2) :
+theorem vdw_critical_point_iff (hn : 0 < n) (ha : a ≠ 0) (hb : 0 < b) (hx : n * b < x.2) :
     sndDeriv (vdwPressure n R a b) x = 0 ∧
         sndDeriv (sndDeriv (vdwPressure n R a b)) x = 0 ↔
       x.2 = 3 * n * b ∧ R * x.1 = 8 * a / (27 * b) := by
@@ -205,7 +205,7 @@ theorem vdw_critical_point_iff (hn : 0 < n) (ha : 0 < a) (hb : 0 < b) (hx : n * 
       have : a * n ^ 2 * (x.2 - n * b) ^ 2 * (x.2 - 3 * n * b) = 0 := by
         linear_combination x.2 * k1 - (1 / 2 : ℝ) * k2
       have h4 : a * n ^ 2 * (x.2 - n * b) ^ 2 ≠ 0 :=
-        mul_ne_zero (mul_ne_zero ha.ne' (pow_ne_zero 2 hn.ne')) (pow_ne_zero 2 h2)
+        mul_ne_zero (mul_ne_zero ha (pow_ne_zero 2 hn.ne')) (pow_ne_zero 2 h2)
       exact sub_eq_zero.1 ((mul_eq_zero.1 this).resolve_left h4)
     refine ⟨hV, ?_⟩
     rw [hV] at k1
