@@ -175,13 +175,16 @@ theorem integral_sq_sum_fluctuation (hT : 0 ≤ T) (hm : ∀ k, 0 < m k) (i : Fi
   field_simp
 
 /-- The mean kinetic pressure relative to the mean velocity of the particles themselves. -/
-theorem integral_fluctuationPressure [Nonempty ι] (hT : 0 ≤ T) (hm : ∀ k, 0 < m k)
-    (hW : ∀ k, 0 < W k) :
+theorem integral_fluctuationPressure (hT : 0 ≤ T) (hm : ∀ k, 0 < m k) (hW : ∀ k, 0 ≤ W k) :
     ∫ V, thermalPressure m W (meanVelocity m W V) V ∂maxwell m u T
       = T * ((∑ k, W k) - (∑ k, m k * W k ^ 2) / ∑ k, m k * W k) := by
   set ρ : ℝ := ∑ k, m k * W k with hρ
-  have hρ0 : ρ ≠ 0 :=
-    (Finset.sum_pos (fun k _ => mul_pos (hm k) (hW k)) Finset.univ_nonempty).ne'
+  by_cases hρ0 : ρ = 0
+  -- without weight, both sides vanish
+  · have h0 : ∀ k, W k = 0 := fun k => (mul_eq_zero.1
+      ((Finset.sum_eq_zero_iff_of_nonneg fun k _ => mul_nonneg (hm k).le (hW k)).1
+        (hρ ▸ hρ0) k (Finset.mem_univ k))).resolve_left (hm k).ne'
+    simp [thermalPressure, h0]
   -- the parallel axis theorem
   have hsplit : ∀ V : ι → Fin 3 → ℝ, thermalPressure m W (meanVelocity m W V) V
       = thermalPressure m W u V

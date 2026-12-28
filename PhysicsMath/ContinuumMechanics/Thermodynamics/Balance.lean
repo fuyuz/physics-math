@@ -28,8 +28,8 @@ differential equation and a differential inequality, for every continuous medium
 - `temperature_mul_entropyProduction`: the supply `r` eliminated by the balance of energy,
   `T (production) = ρ (T Ds/Dt - De/Dt) + ∑ σ_ij ∂_j v_i - q · ∇T / T`
 - `isSecondLaw_iff_clausiusDuhem`: the Clausius–Duhem inequality
-- `superbalance_of_le`, `integral_balance_of_contDiffAt`: the same on a single box, for fields that
-  are smooth on this box only
+- `superbalance_of_le`: the inequality on a single box, for fields that are smooth on this box
+  only
 
 ## References
 - M. E. Gurtin, E. Fried, L. Anand, *The Mechanics and Thermodynamics of Continua*, Ch. 26–27
@@ -55,57 +55,6 @@ noncomputable def entropyProduction (ρ s : ScalarField) (v q : VectorField) (T 
   ρ x * materialDeriv v s x + spatialDiv (fun y j => q y j / T y) x - ρ x * r x / T x
 
 /-! ### One box -/
-
-/-- `integral_balance` for fields that are continuously differentiable at the points of the box
-only. -/
-theorem integral_balance_of_contDiffAt {ρ : ScalarField} {q : VectorField} {t₀ t₁ : ℝ}
-    {a b : Fin 3 → ℝ} (ht : t₀ ≤ t₁) (hab : a ≤ b)
-    (hρ : ∀ y ∈ Icc (event t₀ a) (event t₁ b), ContDiffAt ℝ 1 ρ y)
-    (hq : ∀ y ∈ Icc (event t₀ a) (event t₁ b), ContDiffAt ℝ 1 q y) :
-    ContinuousOn (fun y => partialDeriv 0 ρ y + spatialDiv q y) (Icc (event t₀ a) (event t₁ b))
-      ∧ (∫ x in Icc a b, ρ (event t₁ x)) - (∫ x in Icc a b, ρ (event t₀ x)) + outflow q t₀ t₁ a b
-        = ∫ y in Icc (event t₀ a) (event t₁ b), (partialDeriv 0 ρ y + spatialDiv q y) := by
-  -- the density and the flux as one vector field on spacetime
-  let f : Event → Fin 4 → ℝ := fun y => Fin.cons (ρ y) (q y)
-  let φ : Fin 4 → ScalarField := Fin.cons ρ fun j y => q y j
-  have hf_eq : f = fun y k => φ k y := by
-    funext y k
-    refine Fin.cases ?_ (fun j => ?_) k <;> rfl
-  have hφ : ∀ y ∈ Icc (event t₀ a) (event t₁ b), ∀ k, ContDiffAt ℝ 1 (φ k) y := fun y hy k =>
-    Fin.cases (motive := fun k => ContDiffAt ℝ 1 (φ k) y) (hρ y hy)
-      (fun j => contDiffAt_pi.1 (hq y hy) j) k
-  have hf : ∀ y ∈ Icc (event t₀ a) (event t₁ b), ContDiffAt ℝ 1 f y := fun y hy =>
-    hf_eq ▸ contDiffAt_pi.2 (hφ y hy)
-  have hdiv : ∀ y ∈ Icc (event t₀ a) (event t₁ b),
-      ∑ k, fderiv ℝ f y (Pi.single k 1) k = partialDeriv 0 ρ y + spatialDiv q y := by
-    intro y hy
-    have h : fderiv ℝ f y = ContinuousLinearMap.pi fun k => fderiv ℝ (φ k) y := by
-      rw [hf_eq]
-      exact fderiv_pi fun k => (hφ y hy k).differentiableAt one_ne_zero
-    rw [h, Fin.sum_univ_succ]
-    rfl
-  have hcont : ContinuousOn (fun y => ∑ k, fderiv ℝ f y (Pi.single k 1) k)
-      (Icc (event t₀ a) (event t₁ b)) := by
-    intro y hy
-    have h : ContinuousAt (fderiv ℝ f) y :=
-      ((hf y hy).fderiv_right (m := 0) le_rfl).continuousAt
-    have hsum : ContinuousAt (fun y => ∑ k, fderiv ℝ f y (Pi.single k 1) k) y :=
-      tendsto_finsetSum _ fun k _ =>
-        (continuous_apply k).continuousAt.comp (h.clm_apply continuousAt_const)
-    exact hsum.continuousWithinAt
-  refine ⟨hcont.congr fun y hy => (hdiv y hy).symm, ?_⟩
-  have key := integral_divergence_of_hasFDerivAt_off_countable (event t₀ a) (event t₁ b)
-    (event_le_event ht hab) f (fderiv ℝ f) ∅ countable_empty
-    (fun y hy => (hf y hy).continuousAt.continuousWithinAt)
-    (fun y hy => ((hf y (by
-      rw [← Set.pi_univ_Icc]
-      exact Set.pi_mono (fun _ _ => Ioo_subset_Icc_self) hy.1)).differentiableAt
-        one_ne_zero).hasFDerivAt)
-    hcont.integrableOn_Icc
-  rw [setIntegral_congr_fun measurableSet_Icc hdiv] at key
-  rw [key, Fin.sum_univ_succ]
-  simp only [Fin.insertNth_zero']
-  rfl
 
 /-- On one box, the differential inequality `s ≤ ∂_t ρ + ∂_j q_j` implies the integral one. -/
 theorem superbalance_of_le {ρ s : ScalarField} {q : VectorField} {t₀ t₁ : ℝ}

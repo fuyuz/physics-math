@@ -127,6 +127,12 @@ theorem hasDerivAt_event {τ : ℝ → ℝ} {γ : ℝ → Fin 3 → ℝ} {τ' s 
   · simpa using hτ
   · simpa using hasDerivAt_pi.1 hγ i
 
+/-- An event depends continuously on its time and its position. -/
+theorem _root_.Continuous.event {α : Type*} [TopologicalSpace α] {τ : α → ℝ}
+    {γ : α → Fin 3 → ℝ} (hτ : Continuous τ) (hγ : Continuous γ) :
+    Continuous fun a => ContinuumMechanics.event (τ a) (γ a) :=
+  hτ.matrixVecCons hγ
+
 /-- The derivative of an event in the time, at a fixed position. -/
 theorem hasDerivAt_event_time (x : Fin 3 → ℝ) (s : ℝ) :
     HasDerivAt (fun r => event r x) (Pi.single 0 1) s := by
