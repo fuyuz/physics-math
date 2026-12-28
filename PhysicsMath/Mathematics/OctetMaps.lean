@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 public import PhysicsMath.Mathematics.AdjointSU
 
 /-!
@@ -21,6 +22,7 @@ assumption is used.
 ## Main results
 - `isAdjointEquivariant_octetF`, `isAdjointEquivariant_octetD`
 - `IsAdjointEquivariant.exists_eq_octetF_add_octetD`: there are no others
+- `exists_eq_smul_id_of_adjointSU_comm`: Schur's lemma for the adjoint representation
 
 ## References
 - S. Okubo, *Note on unitary symmetry in strong interactions*, Prog. Theor. Phys. 27, 949 (1962)
@@ -57,6 +59,38 @@ theorem coe_tracelessPart (X : M₃) : (tracelessPart X : M₃) = X - (3 : ℂ)�
 theorem tracelessPart_coe (X : sl₃) : tracelessPart (X : M₃) = X := by
   refine Subtype.ext ?_
   rw [coe_tracelessPart, mem_tracelessMatrices.1 X.2, zero_smul, smul_zero, sub_zero]
+
+/-- **Schur's lemma for the octet**: a linear map of the traceless matrices that commutes with
+`SU(3)` is a multiple of the identity. -/
+theorem exists_eq_smul_id_of_adjointSU_comm {M : sl₃ →ₗ[ℂ] sl₃}
+    (hM : ∀ (g : M₃) (hg : g ∈ specialUnitaryGroup (Fin 3) ℂ) (B : sl₃),
+      M (adjointSU g hg B) = adjointSU g hg (M B)) : ∃ c : ℂ, M = c • LinearMap.id := by
+  have hne : Nontrivial sl₃ := by
+    refine Module.nontrivial_of_finrank_pos (R := ℂ) ?_
+    rw [finrank_tracelessMatrices]
+    decide
+  obtain ⟨c, hc⟩ := Module.End.exists_eigenvalue (K := ℂ) M
+  set W : Submodule ℂ M₃ := (Module.End.eigenspace M c).map (Submodule.subtype _) with hW
+  have hWle : W ≤ sl₃ := Submodule.map_subtype_le _ _
+  have hinv : IsConjInvariant W := by
+    rintro g hg _ ⟨B, hB, rfl⟩
+    refine ⟨adjointSU g hg B, ?_, rfl⟩
+    rw [SetLike.mem_coe, Module.End.mem_eigenspace_iff] at hB ⊢
+    rw [hM, hB]
+    refine Subtype.ext ?_
+    change g * (c • (B : M₃)) * gᴴ = c • (g * (B : M₃) * gᴴ)
+    rw [Matrix.mul_smul, Matrix.smul_mul]
+  have h0 : W ≠ ⊥ := by
+    obtain ⟨B, hB, hB0⟩ := hc.exists_hasEigenvector
+    refine (Submodule.ne_bot_iff _).2 ⟨B, ⟨B, hB, rfl⟩, fun h => hB0 (Subtype.ext h)⟩
+  have htop := eq_tracelessMatrices_of_le hWle hinv h0
+  refine ⟨c, LinearMap.ext fun B => ?_⟩
+  have hB : (B : M₃) ∈ W := by
+    rw [htop]
+    exact B.2
+  obtain ⟨B', hB', e⟩ := hB
+  obtain rfl : B' = B := Subtype.ext e
+  exact Module.End.mem_eigenspace_iff.1 hB'
 
 /-- The commutator `[T, B]`. -/
 noncomputable def octetF : sl₃ →ₗ[ℂ] sl₃ →ₗ[ℂ] sl₃ :=
