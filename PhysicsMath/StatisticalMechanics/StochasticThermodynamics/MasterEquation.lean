@@ -187,21 +187,42 @@ theorem isDistribution_of_solves (hr : ∀ i j, ContinuousOn (fun t => r t i j) 
   ⟨nonneg_of_solves hr hrate h h0.nonneg t ht,
     (sum_eq_of_solves h t ht).trans h0.sum_eq_one⟩
 
-/-- **The solution is unique.** -/
+/-- **The solution is unique**, for rates of any sign. -/
 theorem eq_of_solves (hr : ∀ i j, ContinuousOn (fun t => r t i j) (Icc 0 τ))
-    (hrate : ∀ t ∈ Icc 0 τ, IsRateMatrix (r t)) (hp : SolvesMasterEquation r p (Icc 0 τ))
-    (hq : SolvesMasterEquation r q (Icc 0 τ)) (h0 : p 0 = q 0) :
-    ∀ t ∈ Icc 0 τ, p t = q t := by
-  have hsub : ∀ {a b : ℝ → ι → ℝ}, SolvesMasterEquation r a (Icc 0 τ) →
-      SolvesMasterEquation r b (Icc 0 τ) → a 0 = b 0 → ∀ t ∈ Icc 0 τ, ∀ i, b t i ≤ a t i := by
-    intro a b ha hb hab t ht i
-    have h : SolvesMasterEquation r (fun t k => a t k - b t k) (Icc 0 τ) := fun s hs k => by
-      rw [masterRHS_sub]
-      exact (ha s hs k).sub (hb s hs k)
-    have := nonneg_of_solves hr hrate h (fun k => by simp [hab]) t ht i
-    exact sub_nonneg.mp this
-  intro t ht
-  funext i
-  exact le_antisymm (hsub hq hp h0.symm t ht i) (hsub hp hq h0 t ht i)
+    (hp : SolvesMasterEquation r p (Icc 0 τ)) (hq : SolvesMasterEquation r q (Icc 0 τ))
+    (h0 : p 0 = q 0) : ∀ t ∈ Icc 0 τ, p t = q t := by
+  obtain ⟨K, hK⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (f := fun t => ∑ i, ∑ j, |generator (r t) i j|) (continuousOn_finsetSum _ fun i _ =>
+      continuousOn_finsetSum _ fun j _ => (continuousOn_generator hr i j).abs)
+  have hlip : ∀ t ∈ Ico 0 τ, LipschitzOnWith K.toNNReal (fun x => masterRHS (r t) x) univ := by
+    intro t ht
+    refine (LipschitzWith.of_dist_le_mul fun x y => ?_).lipschitzOnWith
+    have hK0 : 0 ≤ K := (norm_nonneg _).trans (hK t (Ico_subset_Icc_self ht))
+    rw [Real.coe_toNNReal K hK0, dist_eq_norm, dist_eq_norm,
+      pi_norm_le_iff_of_nonneg (mul_nonneg hK0 (norm_nonneg _))]
+    intro i
+    have hrow : ∑ j, |generator (r t) i j| ≤ K := by
+      refine le_trans ?_ ((Real.le_norm_self _).trans (hK t (Ico_subset_Icc_self ht)))
+      exact Finset.single_le_sum
+        (f := fun i => ∑ j, |generator (r t) i j|)
+        (fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _) (Finset.mem_univ i)
+    rw [Pi.sub_apply, ← sum_generator, ← sum_generator, ← Finset.sum_sub_distrib]
+    refine (norm_sum_le _ _).trans ?_
+    refine le_trans (le_trans (Finset.sum_le_sum (g := fun j =>
+      |generator (r t) i j| * ‖x - y‖) fun j _ => ?_) (Finset.sum_mul _ _ _).ge)
+      (mul_le_mul_of_nonneg_right hrow (norm_nonneg (x - y)))
+    rw [← mul_sub, norm_mul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left (norm_le_pi_norm (x - y) j) (abs_nonneg _)
+  have hd : ∀ {a : ℝ → ι → ℝ}, SolvesMasterEquation r a (Icc 0 τ) →
+      ContinuousOn a (Icc 0 τ) ∧
+        ∀ t ∈ Ico 0 τ, HasDerivWithinAt a (masterRHS (r t) (a t)) (Ici t) t := by
+    intro a ha
+    have h : ∀ t ∈ Icc 0 τ, HasDerivWithinAt a (masterRHS (r t) (a t)) (Icc 0 τ) t :=
+      fun t ht => hasDerivWithinAt_pi.mpr (ha t ht)
+    exact ⟨fun t ht => (h t ht).continuousWithinAt, fun t ht =>
+      (h t (Ico_subset_Icc_self ht)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht)⟩
+  exact ODE_solution_unique_of_mem_Icc_right (v := fun t x => masterRHS (r t) x)
+    (s := fun _ => univ) hlip (hd hp).1 (hd hp).2 (fun _ _ => mem_univ _) (hd hq).1 (hd hq).2
+    (fun _ _ => mem_univ _) h0
 
 end PhysicsMath.StatisticalMechanics.StochasticThermodynamics
