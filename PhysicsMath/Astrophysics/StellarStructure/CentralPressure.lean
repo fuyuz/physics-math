@@ -11,7 +11,7 @@ density does not increase outwards, there are sharper bounds from both sides,
 
 `½ (4π/3)^{1/3} G ρ̄^{4/3} M^{2/3} ≤ P(0) ≤ ½ (4π/3)^{1/3} G ρ(0)^{4/3} M^{2/3}`,
 
-with the mean density `ρ̄ = 3M/(4πR³)`. Both are equalities for a star of constant density.
+with the mean density `ρ̄ = 3M/(4πR³)`.
 
 ## Physical assumptions
 - Hydrostatic equilibrium, `Star.IsInEquilibrium` (see `Hydrostatics.lean`), with `G ≥ 0`.
@@ -162,6 +162,58 @@ theorem central_pressure_ge_meanDensity (h : s.IsInEquilibrium G) (hG : 0 ≤ G)
         conv_rhs => rw [hM]
         field_simp
 
+/-- `P + (3G/(8π)) a^{4/3} m^{2/3}` does not decrease outwards, for `a = 4πρ(0)/3`. -/
+private theorem monotoneOn_pressure_add_rpow (h : s.IsInEquilibrium G) (hG : 0 ≤ G)
+    (ha : AntitoneOn s.density (Icc 0 s.R)) (h0 : 0 < s.density 0) :
+    MonotoneOn (fun r => s.pressure r
+      + G * (4 * π / 3 * s.density 0) ^ (4 / 3 : ℝ) * (3 / (8 * π)) * s.mass r ^ (2 / 3 : ℝ))
+      (Icc 0 s.R) := by
+  set a := 4 * π / 3 * s.density 0 with haa
+  have ha0 : 0 < a := by positivity
+  set c := G * a ^ (4 / 3 : ℝ) * (3 / (8 * π)) with hc
+  have hm : ∀ r ∈ Ioc 0 s.R, 0 < s.mass r := fun r hr => s.mass_pos_of_antitoneOn ha h0 hr
+  refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc _ _)
+    (s.continuousOn_pressure.add (continuousOn_const.mul
+      (s.continuousOn_mass.rpow_const fun _ _ => Or.inr (by norm_num))))
+    (f' := fun r => -(G * s.mass r * s.density r / r ^ 2)
+      + c * (4 * π * r ^ 2 * s.density r * (2 / 3) * s.mass r ^ (2 / 3 - 1 : ℝ)))
+    (fun r hr => ?_) fun r hr => ?_
+  · rw [interior_Icc] at hr ⊢
+    exact ((h r hr).add (((s.hasDerivAt_mass hr).rpow_const (p := 2 / 3)
+      (Or.inl (hm r (Ioo_subset_Ioc_self hr)).ne')).const_mul c)).hasDerivWithinAt
+  rw [interior_Icc] at hr
+  have hmr := hm r (Ioo_subset_Ioc_self hr)
+  have hρr := s.density_nonneg r (Ioo_subset_Icc_self hr)
+  have hr0 := hr.1
+  set q := s.mass r ^ (1 / 3 : ℝ) with hq
+  have hq0 : 0 < q := Real.rpow_pos_of_pos hmr _
+  have hq3 : s.mass r = q ^ 3 := by
+    rw [hq, ← Real.rpow_mul_natCast hmr.le]
+    norm_num
+  have hneg : s.mass r ^ (2 / 3 - 1 : ℝ) = q⁻¹ := by
+    rw [hq, ← Real.rpow_neg hmr.le]
+    norm_num
+  -- `m^{4/3} ≤ a^{4/3} r⁴`
+  have hkey : q ^ 4 ≤ a ^ (4 / 3 : ℝ) * r ^ 4 := by
+    have h1 := Real.rpow_le_rpow hmr.le
+      (s.mass_le_of_antitoneOn ha (Ioo_subset_Icc_self hr)) (show (0 : ℝ) ≤ 4 / 3 by norm_num)
+    have h2 : (r ^ 3) ^ (4 / 3 : ℝ) = r ^ 4 := by
+      rw [← Real.rpow_natCast_mul hr0.le, ← Real.rpow_natCast r 4]
+      norm_num
+    have h3 : s.mass r ^ (4 / 3 : ℝ) = q ^ 4 := by
+      rw [hq, ← Real.rpow_mul_natCast hmr.le]
+      norm_num
+    rwa [← haa, Real.mul_rpow ha0.le (by positivity), h2, h3] at h1
+  have heq : -(G * s.mass r * s.density r / r ^ 2)
+        + c * (4 * π * r ^ 2 * s.density r * (2 / 3) * s.mass r ^ (2 / 3 - 1 : ℝ))
+      = G * s.density r / (r ^ 2 * q) * (a ^ (4 / 3 : ℝ) * r ^ 4 - q ^ 4) := by
+    rw [hneg, hq3, hc]
+    have := Real.pi_pos.ne'
+    field_simp
+    ring
+  rw [heq]
+  exact mul_nonneg (div_nonneg (mul_nonneg hG hρr) (by positivity)) (sub_nonneg.2 hkey)
+
 /-- If the density does not increase outwards, the central pressure is at most
 `½ (4π/3)^{1/3} G ρ(0)^{4/3} M^{2/3}`. -/
 theorem central_pressure_le (h : s.IsInEquilibrium G) (hG : 0 ≤ G)
@@ -185,63 +237,9 @@ theorem central_pressure_le (h : s.IsInEquilibrium G) (hG : 0 ≤ G)
     rw [← h0, Real.zero_rpow (by norm_num), mul_zero, zero_mul]
   -- otherwise `m > 0` away from the centre
   set a := 4 * π / 3 * s.density 0 with haa
-  have ha0 : 0 < a := by positivity
-  have hm : ∀ r ∈ Ioc 0 s.R, 0 < s.mass r := by
-    intro r hr
-    have hcont : ContinuousWithinAt s.density (Icc 0 s.R) 0 := s.continuousOn_density 0 h00
-    obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhdsWithin_iff.1 (hcont (Ioi_mem_nhds h0))
-    set t := min r (δ / 2) with ht
-    have ht0 : 0 < t := lt_min hr.1 (half_pos hδ)
-    have htR : t ∈ Icc 0 s.R := ⟨ht0.le, (min_le_left _ _).trans hr.2⟩
-    have hρt : 0 < s.density t := hball ⟨by
-      rw [Metric.mem_ball, Real.dist_0_eq_abs, abs_of_pos ht0]
-      exact (min_le_right _ _).trans_lt (half_lt_self hδ), htR⟩
-    refine lt_of_lt_of_le ?_ ((s.le_mass_of_antitoneOn ha htR).trans
-      (s.monotoneOn_mass htR (Ioc_subset_Icc_self hr) (min_le_left _ _)))
-    positivity
   set c := G * a ^ (4 / 3 : ℝ) * (3 / (8 * π)) with hc
-  have hmono : MonotoneOn (fun r => s.pressure r + c * s.mass r ^ (2 / 3 : ℝ)) (Icc 0 s.R) := by
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc _ _)
-      (s.continuousOn_pressure.add (continuousOn_const.mul
-        (s.continuousOn_mass.rpow_const fun _ _ => Or.inr (by norm_num))))
-      (f' := fun r => -(G * s.mass r * s.density r / r ^ 2)
-        + c * (4 * π * r ^ 2 * s.density r * (2 / 3) * s.mass r ^ (2 / 3 - 1 : ℝ)))
-      (fun r hr => ?_) fun r hr => ?_
-    · rw [interior_Icc] at hr ⊢
-      exact ((h r hr).add (((s.hasDerivAt_mass hr).rpow_const (p := 2 / 3)
-        (Or.inl (hm r (Ioo_subset_Ioc_self hr)).ne')).const_mul c)).hasDerivWithinAt
-    rw [interior_Icc] at hr
-    have hmr := hm r (Ioo_subset_Ioc_self hr)
-    have hρr := s.density_nonneg r (Ioo_subset_Icc_self hr)
-    have hr0 := hr.1
-    set q := s.mass r ^ (1 / 3 : ℝ) with hq
-    have hq0 : 0 < q := Real.rpow_pos_of_pos hmr _
-    have hq3 : s.mass r = q ^ 3 := by
-      rw [hq, ← Real.rpow_mul_natCast hmr.le]
-      norm_num
-    have hneg : s.mass r ^ (2 / 3 - 1 : ℝ) = q⁻¹ := by
-      rw [hq, ← Real.rpow_neg hmr.le]
-      norm_num
-    -- `m^{4/3} ≤ a^{4/3} r⁴`
-    have hkey : q ^ 4 ≤ a ^ (4 / 3 : ℝ) * r ^ 4 := by
-      have h1 := Real.rpow_le_rpow hmr.le
-        (s.mass_le_of_antitoneOn ha (Ioo_subset_Icc_self hr)) (show (0 : ℝ) ≤ 4 / 3 by norm_num)
-      have h2 : (r ^ 3) ^ (4 / 3 : ℝ) = r ^ 4 := by
-        rw [← Real.rpow_natCast_mul hr0.le, ← Real.rpow_natCast r 4]
-        norm_num
-      have h3 : s.mass r ^ (4 / 3 : ℝ) = q ^ 4 := by
-        rw [hq, ← Real.rpow_mul_natCast hmr.le]
-        norm_num
-      rwa [← haa, Real.mul_rpow ha0.le (by positivity), h2, h3] at h1
-    have heq : -(G * s.mass r * s.density r / r ^ 2)
-          + c * (4 * π * r ^ 2 * s.density r * (2 / 3) * s.mass r ^ (2 / 3 - 1 : ℝ))
-        = G * s.density r / (r ^ 2 * q) * (a ^ (4 / 3 : ℝ) * r ^ 4 - q ^ 4) := by
-      rw [hneg, hq3, hc]
-      have := Real.pi_pos.ne'
-      field_simp
-      ring
-    rw [heq]
-    exact mul_nonneg (div_nonneg (mul_nonneg hG hρr) (by positivity)) (sub_nonneg.2 hkey)
+  have hmono := s.monotoneOn_pressure_add_rpow h hG ha h0
+  rw [← haa, ← hc] at hmono
   have h' := hmono h00 (right_mem_Icc.2 s.R_pos.le) s.R_pos.le
   simp only [mass_zero, Real.zero_rpow (show (2 / 3 : ℝ) ≠ 0 by norm_num), mul_zero, add_zero,
     s.pressure_surface, zero_add] at h'

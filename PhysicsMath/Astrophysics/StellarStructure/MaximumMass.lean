@@ -40,8 +40,8 @@ density `ρ = μ_e m_H n`, and a density that does not increase outwards.
 ## Not covered
 - The sharp constant, and that the mass of a white dwarf tends to it as `ρ_c → ∞`.
 - The existence of stars with the equation of state of cold electrons.
-- Rotation, finite temperature, general relativity and the reactions of nuclei, which lower or
-  raise the limit.
+- Rotation, finite temperature, general relativity and the reactions of nuclei, which change the
+  limit.
 
 ## References
 - S. Chandrasekhar, Astrophys. J. **74**, 81 (1931)
@@ -83,23 +83,19 @@ private theorem integral_sq_mul_cube (R : ℝ) :
     ring
   all_goals exact Continuous.intervalIntegrable (by fun_prop) _ _
 
-/-- The bound for a star whose pressure is positive inside. -/
-private theorem totalMass_sq_le_of_pressure_pos (h : s.IsInEquilibrium G) (hG : 0 < G)
-    (hK : 0 < K) (ha : AntitoneOn s.density (Icc 0 s.R))
+/-- `u = P^{1/4}` lies above `A (R² - r²)` with `A = G M/(8 K^{3/4} R³)`. -/
+private theorem le_rpow_pressure (h : s.IsInEquilibrium G) (hG : 0 < G) (hK : 0 < K)
+    (ha : AntitoneOn s.density (Icc 0 s.R))
     (heos : ∀ r ∈ Icc 0 s.R, s.pressure r ≤ K * s.density r ^ (4 / 3 : ℝ))
     (hpos : ∀ r ∈ Ico 0 s.R, 0 < s.pressure r) :
-    s.totalMass ^ 2 ≤ 2520 / π * (K / G) ^ 3 := by
+    ∀ t ∈ Icc 0 s.R, G * s.totalMass / (8 * K ^ (3 / 4 : ℝ) * s.R ^ 3) * (s.R ^ 2 - t ^ 2)
+      ≤ s.pressure t ^ (1 / 4 : ℝ) := by
   have hR := s.R_pos
-  have hπ := Real.pi_pos
   set M := s.totalMass with hM
   set κ := K ^ (3 / 4 : ℝ) with hκ
   have hκ0 : 0 < κ := Real.rpow_pos_of_pos hK _
-  have hκ4 : κ ^ 4 = K ^ 3 := by
-    rw [hκ, ← Real.rpow_mul_natCast hK.le, ← Real.rpow_natCast K 3]
-    norm_num
   set A := G * M / (8 * κ * s.R ^ 3) with hA
   have hM0 : 0 ≤ M := s.totalMass_nonneg
-  have hA0 : 0 ≤ A := by positivity
   -- `u = P^{1/4}` lies above `A (R² - r²)`
   set v : ℝ → ℝ := fun r => s.pressure r ^ (1 / 4 : ℝ) - A * (s.R ^ 2 - r ^ 2) with hv
   have hanti : AntitoneOn v (Icc 0 s.R) := by
@@ -141,12 +137,31 @@ private theorem totalMass_sq_le_of_pressure_pos (h : s.IsInEquilibrium G) (hG : 
         exact mul_le_mul_of_nonneg_left hmρ (by positivity)
       rw [hneg]
       linear_combination key
-  have hu : ∀ t ∈ Icc 0 s.R, A * (s.R ^ 2 - t ^ 2) ≤ s.pressure t ^ (1 / 4 : ℝ) := by
-    intro t ht
-    have h1 := hanti ht (right_mem_Icc.2 hR.le) ht.2
-    simp only [hv, s.pressure_surface, sub_self, mul_zero,
-      Real.zero_rpow (show (1 / 4 : ℝ) ≠ 0 by norm_num)] at h1
-    linarith
+  intro t ht
+  have h1 := hanti ht (right_mem_Icc.2 hR.le) ht.2
+  simp only [hv, s.pressure_surface, sub_self, mul_zero,
+    Real.zero_rpow (show (1 / 4 : ℝ) ≠ 0 by norm_num)] at h1
+  linarith
+
+/-- The bound for a star whose pressure is positive inside. -/
+private theorem totalMass_sq_le_of_pressure_pos (h : s.IsInEquilibrium G) (hG : 0 < G)
+    (hK : 0 < K) (ha : AntitoneOn s.density (Icc 0 s.R))
+    (heos : ∀ r ∈ Icc 0 s.R, s.pressure r ≤ K * s.density r ^ (4 / 3 : ℝ))
+    (hpos : ∀ r ∈ Ico 0 s.R, 0 < s.pressure r) :
+    s.totalMass ^ 2 ≤ 2520 / π * (K / G) ^ 3 := by
+  have hR := s.R_pos
+  have hπ := Real.pi_pos
+  set M := s.totalMass with hM
+  set κ := K ^ (3 / 4 : ℝ) with hκ
+  have hκ0 : 0 < κ := Real.rpow_pos_of_pos hK _
+  have hκ4 : κ ^ 4 = K ^ 3 := by
+    rw [hκ, ← Real.rpow_mul_natCast hK.le, ← Real.rpow_natCast K 3]
+    norm_num
+  set A := G * M / (8 * κ * s.R ^ 3) with hA
+  have hM0 : 0 ≤ M := s.totalMass_nonneg
+  have hA0 : 0 ≤ A := by positivity
+  have hu := s.le_rpow_pressure h hG hK ha heos hpos
+  rw [← hM, ← hκ, ← hA] at hu
   -- the mass of this density
   have hmass : 4 * π * A ^ 3 / κ * (16 * s.R ^ 9 / 315) ≤ M := by
     have h1 : ∫ t in (0 : ℝ)..s.R, 4 * π * A ^ 3 / κ * (t ^ 2 * (s.R ^ 2 - t ^ 2) ^ 3)

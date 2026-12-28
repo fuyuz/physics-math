@@ -150,6 +150,23 @@ theorem mass_ge_of_antitoneOn (ha : AntitoneOn s.density (Icc 0 s.R)) (hr : r �
   have := mul_le_mul_of_nonneg_left h (by positivity : (0 : ℝ) ≤ 4 * π)
   linear_combination this
 
+/-- A star with matter at the centre and a density that does not increase outwards has mass inside
+every sphere. -/
+theorem mass_pos_of_antitoneOn (ha : AntitoneOn s.density (Icc 0 s.R)) (h0 : 0 < s.density 0)
+    (hr : r ∈ Ioc 0 s.R) : 0 < s.mass r := by
+  have h00 : (0 : ℝ) ∈ Icc 0 s.R := left_mem_Icc.2 s.R_pos.le
+  have hcont : ContinuousWithinAt s.density (Icc 0 s.R) 0 := s.continuousOn_density 0 h00
+  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhdsWithin_iff.1 (hcont (Ioi_mem_nhds h0))
+  set t := min r (δ / 2) with ht
+  have ht0 : 0 < t := lt_min hr.1 (half_pos hδ)
+  have htR : t ∈ Icc 0 s.R := ⟨ht0.le, (min_le_left _ _).trans hr.2⟩
+  have hρt : 0 < s.density t := hball ⟨by
+    rw [Metric.mem_ball, Real.dist_0_eq_abs, abs_of_pos ht0]
+    exact (min_le_right _ _).trans_lt (half_lt_self hδ), htR⟩
+  refine lt_of_lt_of_le ?_ ((s.le_mass_of_antitoneOn ha htR).trans
+    (s.monotoneOn_mass htR (Ioc_subset_Icc_self hr) (min_le_left _ _)))
+  positivity
+
 /-! ### The pressure -/
 
 /-- In equilibrium the pressure does not increase outwards. -/

@@ -50,6 +50,13 @@ namespace PhysicsMath.Astrophysics.StellarStructure
 /-- The distance `r = |x|` of an event from the centre of the star. -/
 noncomputable def centreDistance (x : Event) : ℝ := radius (Fin.tail x)
 
+/-- The event at the time `0` and the distance `r` on the first axis. -/
+theorem centreDistance_event_single {r : ℝ} (hr : 0 ≤ r) :
+    centreDistance (event 0 (Pi.single 0 r)) = r := by
+  have e : Fin.tail (event 0 (Pi.single 0 r) : Event) = Pi.single 0 r := rfl
+  rw [centreDistance, e, radius_eq_norm, PiLp.toLp_single, PiLp.norm_single,
+    Real.norm_of_nonneg hr]
+
 namespace Star
 
 variable (s : Star) {G : ℝ} {x : Event} {σ : TensorField}
@@ -119,11 +126,8 @@ theorem gravity_unique {H : ℝ → ℝ} (hH : ∀ r ∈ Ioo 0 s.R, Differentiab
   have hd : ∀ t ∈ Ioo 0 s.R, HasDerivAt F 0 t := by
     intro t ht
     have ht0 : t ≠ 0 := ht.1.ne'
-    set x : Event := event 0 (Pi.single 0 t) with hx
-    have hxt : centreDistance x = t := by
-      have e : Fin.tail x = Pi.single 0 t := rfl
-      rw [centreDistance, e, radius_eq_norm, PiLp.toLp_single, PiLp.norm_single,
-        Real.norm_of_nonneg ht.1.le]
+    set x : Event := event 0 (Pi.single 0 t)
+    have hxt : centreDistance x = t := centreDistance_event_single ht.1.le
     have hp := hpoisson x (hxt ▸ ht)
     have hHd : HasDerivAt H (deriv H t) (centreDistance x) := hxt ▸ (hH t ht).hasDerivAt
     rw [spatialDiv_radial hHd (hxt ▸ ht0), densityField, hxt] at hp
@@ -187,10 +191,7 @@ theorem isInEquilibrium_iff_balance (h : IsIdealStress s.pressureField σ)
   · intro hb r hr
     have hd := ((hP r hr).differentiableAt (isOpen_Ioo.mem_nhds hr)).hasDerivAt
     set x : Event := event 0 (Pi.single 0 r) with hx
-    have hxr : centreDistance x = r := by
-      have e : Fin.tail x = Pi.single 0 r := rfl
-      rw [centreDistance, e, radius_eq_norm, PiLp.toLp_single, PiLp.norm_single,
-        Real.norm_of_nonneg hr.1.le]
+    have hxr : centreDistance x = r := centreDistance_event_single hr.1.le
     have h1 := hb x (hxr ▸ hr) 0
     have hx1 : x (Fin.succ 0) = r := by rw [hx, event_succ, Pi.single_eq_same]
     have hd' : HasDerivAt s.pressure (deriv s.pressure r) (centreDistance x) := hxr ▸ hd
@@ -213,9 +214,7 @@ theorem isInEquilibrium_of_solvesMomentum (h : IsIdealStress s.pressureField σ)
           (ContinuousLinearMap.single ℝ (fun _ : Fin 3 => ℝ) 0).differentiable i
     refine ((hline r).congr_of_eventuallyEq ?_).differentiableWithinAt
     filter_upwards [Ioi_mem_nhds hr.1] with t ht
-    have e : Fin.tail (event 0 (Pi.single 0 t) : Event) = Pi.single 0 t := rfl
-    rw [pressureField, centreDistance, e, radius_eq_norm, PiLp.toLp_single, PiLp.norm_single,
-      Real.norm_of_nonneg ht.le]
+    rw [pressureField, centreDistance_event_single (le_of_lt ht)]
   refine (s.isInEquilibrium_iff_balance h hdiff).2 fun x _ i => ?_
   have h1 := hm.eq x i
   have h0 : materialDeriv (0 : VectorField) (fun y => (0 : VectorField) y i) x = 0 := by
