@@ -335,6 +335,7 @@ public import PhysicsMath.Mathematics.BoundedTransfer
 public import PhysicsMath.Mathematics.BoxIntegral
 public import PhysicsMath.Mathematics.BoxIntegralNonneg
 public import PhysicsMath.Mathematics.BrownianMotionExistence
+public import PhysicsMath.Mathematics.ChernFrames
 public import PhysicsMath.Mathematics.ChernGauge
 public import PhysicsMath.Mathematics.ChernIntegral
 public import PhysicsMath.Mathematics.ChernTwisted
@@ -343,6 +344,7 @@ public import PhysicsMath.Mathematics.ColourDecompositions
 public import PhysicsMath.Mathematics.CommutatorEquality
 public import PhysicsMath.Mathematics.CommutatorEquation
 public import PhysicsMath.Mathematics.CompactGroupHaar
+public import PhysicsMath.Mathematics.CompactMatrixGroups
 public import PhysicsMath.Mathematics.ComplexFields
 public import PhysicsMath.Mathematics.ConstantOfDerivZero
 public import PhysicsMath.Mathematics.CooperativeSource
@@ -386,6 +388,7 @@ public import PhysicsMath.Mathematics.GaussianSchwartz
 public import PhysicsMath.Mathematics.GaussianSine
 public import PhysicsMath.Mathematics.GaussianWave
 public import PhysicsMath.Mathematics.GlobalFlow
+public import PhysicsMath.Mathematics.GriffithsHurstSherman
 public import PhysicsMath.Mathematics.GriffithsInequalities
 public import PhysicsMath.Mathematics.HalfSpaceWeak
 public import PhysicsMath.Mathematics.HamiltonianFlow
@@ -480,12 +483,14 @@ public import PhysicsMath.Mathematics.QuadraticMeasures
 public import PhysicsMath.Mathematics.QuadraticRoots
 public import PhysicsMath.Mathematics.QuasiPeriodicEntire
 public import PhysicsMath.Mathematics.RadialDerivative
+public import PhysicsMath.Mathematics.RadialFunctions
 public import PhysicsMath.Mathematics.RadialLaplacian
 public import PhysicsMath.Mathematics.Radius
 public import PhysicsMath.Mathematics.RadiusBounds
 public import PhysicsMath.Mathematics.RandomCurrents
 public import PhysicsMath.Mathematics.RandomTimes
 public import PhysicsMath.Mathematics.RetardedPotential
+public import PhysicsMath.Mathematics.RetardedPotentialSmooth
 public import PhysicsMath.Mathematics.ReweightedAverage
 public import PhysicsMath.Mathematics.RiemannSum
 public import PhysicsMath.Mathematics.ScalarAutonomousODE
@@ -498,6 +503,7 @@ public import PhysicsMath.Mathematics.SectorTrace
 public import PhysicsMath.Mathematics.SegmentAverage
 public import PhysicsMath.Mathematics.ShearVolume
 public import PhysicsMath.Mathematics.SignedPermutationTwirl
+public import PhysicsMath.Mathematics.SimonLieb
 public import PhysicsMath.Mathematics.SimultaneousDiagonalization
 public import PhysicsMath.Mathematics.SingletTensors
 public import PhysicsMath.Mathematics.Slices
@@ -509,7 +515,9 @@ public import PhysicsMath.Mathematics.SpecialUnitaryElements
 public import PhysicsMath.Mathematics.SpectralGroup
 public import PhysicsMath.Mathematics.SpectralProjection
 public import PhysicsMath.Mathematics.SpectralProjectionConj
+public import PhysicsMath.Mathematics.SpectralRepresentation
 public import PhysicsMath.Mathematics.SpectralTheorem
+public import PhysicsMath.Mathematics.SphereArchimedes
 public import PhysicsMath.Mathematics.SphereBilliard
 public import PhysicsMath.Mathematics.SphereBilliardMeasure
 public import PhysicsMath.Mathematics.SphereMeasure
@@ -526,6 +534,7 @@ public import PhysicsMath.Mathematics.SubsetProductSum
 public import PhysicsMath.Mathematics.SumProductAlgebra
 public import PhysicsMath.Mathematics.SupportedBasis
 public import PhysicsMath.Mathematics.SweptSphere
+public import PhysicsMath.Mathematics.SwitchingLemma
 public import PhysicsMath.Mathematics.SymmetricTensors
 public import PhysicsMath.Mathematics.TanhIntegral
 public import PhysicsMath.Mathematics.Tanhc
@@ -642,6 +651,7 @@ public import PhysicsMath.QuantumMechanics.Entropy.Composite
 public import PhysicsMath.QuantumMechanics.Entropy.Examples.BellState
 public import PhysicsMath.QuantumMechanics.Entropy.Gibbs
 public import PhysicsMath.QuantumMechanics.Entropy.GibbsMatrix
+public import PhysicsMath.QuantumMechanics.Entropy.Isometry
 public import PhysicsMath.QuantumMechanics.Entropy.Landauer
 public import PhysicsMath.QuantumMechanics.Entropy.Measurement
 public import PhysicsMath.QuantumMechanics.Entropy.Monotonicity
@@ -668,6 +678,7 @@ public import PhysicsMath.QuantumMechanics.Hydrogen.ExcitedStates
 public import PhysicsMath.QuantumMechanics.Hydrogen.GroundState
 public import PhysicsMath.QuantumMechanics.Hydrogen.Hamiltonian
 public import PhysicsMath.QuantumMechanics.Hydrogen.RadialEigenfunctions
+public import PhysicsMath.QuantumMechanics.Hydrogen.Stability
 public import PhysicsMath.QuantumMechanics.Hydrogen.Virial
 public import PhysicsMath.QuantumMechanics.Information.Bridges
 public import PhysicsMath.QuantumMechanics.Information.ClassicalMutualInformation
