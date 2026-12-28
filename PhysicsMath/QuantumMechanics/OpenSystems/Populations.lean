@@ -84,6 +84,22 @@ private theorem sum_rankOne_basis (w : ι → ℂ) (a : ι) :
   simp only [_root_.sum_apply, _root_.smul_apply, rankOne_apply, b.inner_eq_ite]
   simp
 
+omit [FiniteDimensional ℂ H] [CompleteSpace H] [DecidableEq ι] in
+/-- An operator is the sum of its matrix elements. -/
+theorem eq_sum_inner_smul_rankOne (X : Op H) :
+    X = ∑ d, ∑ a, ⟪b a, X (b d)⟫_ℂ • rankOne ℂ (b a) (b d) := by
+  conv_lhs => rw [← sum_rankOne_apply b X]
+  refine Finset.sum_congr rfl fun d _ => ContinuousLinearMap.ext fun x => ?_
+  conv_lhs => rw [rankOne_apply, ← b.sum_repr' (X (b d)), Finset.smul_sum]
+  simp only [_root_.sum_apply, _root_.smul_apply, rankOne_apply]
+  exact Finset.sum_congr rfl fun a _ => smul_comm _ _ _
+
+omit [FiniteDimensional ℂ H] [CompleteSpace H] [DecidableEq ι] in
+/-- Operators with the same matrix elements are equal. -/
+theorem op_ext_basis {S T : Op H} (h : ∀ a d, ⟪b a, S (b d)⟫_ℂ = ⟪b a, T (b d)⟫_ℂ) : S = T :=
+  op_eq_of_apply b fun d => b.repr.injective (PiLp.ext fun a => by
+    rw [b.repr_apply_apply, b.repr_apply_apply, h])
+
 omit [FiniteDimensional ℂ H] in
 /-- **The matrix elements of the generator.** -/
 theorem inner_levelGenerator (X : Op H) (a d : ι) :
@@ -204,12 +220,10 @@ theorem apply_diagonal_of_isStationaryDistribution (h : IsGenerator f (levelGene
     (t : ℝ≥0) : f t (diagonal b π hd) = diagonal b π hd := by
   set σ := diagonal b π hd with hσ
   have h0 : levelGenerator b E c σ.op = 0 := by
-    refine op_eq_of_apply b fun d => ?_
-    refine b.repr.injective (PiLp.ext fun a => ?_)
+    refine op_ext_basis b fun a d => ?_
     have hσb : ∀ i j, ⟪b i, σ.op (b j)⟫_ℂ = if i = j then (π j : ℂ) else 0 := fun i j => by
       rw [hσ, diagonal_apply, inner_smul_right, b.inner_eq_ite, mul_ite, mul_one, mul_zero]
-    rw [b.repr_apply_apply, inner_levelGenerator, zero_apply, map_zero, PiLp.zero_apply,
-      hσb]
+    rw [inner_levelGenerator, zero_apply, inner_zero_right, hσb]
     split_ifs with had
     swap
     · rw [mul_zero, add_zero]
@@ -273,13 +287,6 @@ theorem tendsto_of_isIrreducible (h : IsGenerator f (levelGenerator b E c))
     congr 2
     simp [Complex.mul_re, Complex.sub_re, Complex.sub_im]
     ring
-  -- an operator is the sum of its matrix elements
-  have hsum : ∀ X : Op H, X = ∑ d, ∑ a, ⟪b a, X (b d)⟫_ℂ • rankOne ℂ (b a) (b d) := fun X => by
-    conv_lhs => rw [← sum_rankOne_apply b X]
-    refine Finset.sum_congr rfl fun d _ => ContinuousLinearMap.ext fun x => ?_
-    conv_lhs => rw [rankOne_apply, ← b.sum_repr' (X (b d)), Finset.smul_sum]
-    simp only [_root_.sum_apply, _root_.smul_apply, rankOne_apply]
-    exact Finset.sum_congr rfl fun a _ => smul_comm _ _ _
   have hlim : ∀ a d, Tendsto (fun t : ℝ≥0 => ⟪b a, (f t ρ).op (b d)⟫_ℂ) atTop
       (𝓝 ⟪b a, (diagonal b π hd).op (b d)⟫_ℂ) := fun a d => by
     rw [diagonal_apply, inner_smul_right, b.inner_eq_ite]
@@ -289,8 +296,8 @@ theorem tendsto_of_isIrreducible (h : IsGenerator f (levelGenerator b E c))
       exact hdiag a
     · rw [mul_zero]
       exact hoff a d had
-  rw [hsum (diagonal b π hd).op]
-  refine Tendsto.congr (fun t => (hsum (f t ρ).op).symm) ?_
+  rw [eq_sum_inner_smul_rankOne b (diagonal b π hd).op]
+  refine Tendsto.congr (fun t => (eq_sum_inner_smul_rankOne b (f t ρ).op).symm) ?_
   exact tendsto_finsetSum _ fun d _ => tendsto_finsetSum _ fun a _ => (hlim a d).smul_const _
 
 /-! ### Detailed balance -/
