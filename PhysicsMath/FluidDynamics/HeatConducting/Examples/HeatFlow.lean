@@ -207,8 +207,10 @@ theorem decayingMode_pos (hA : |A| < T₀) {x : Event} (hx : 0 ≤ κ * x 0) :
 
 /-- Far enough in the past the temperature of the mode is negative somewhere: the mode is not a
 process for all times. -/
-theorem decayingMode_neg_in_past (hA0 : A ≠ 0) (hm : m ≠ 0) (hκ : 0 < κ) (hT₀ : 0 ≤ T₀) :
+theorem decayingMode_neg_in_past (hA0 : A ≠ 0) (hm : m ≠ 0) (hκ : 0 < κ) :
     ∃ x : Event, x 0 ≤ 0 ∧ decayingMode T₀ A κ m x < 0 := by
+  rcases lt_or_ge T₀ 0 with hT₀ | hT₀
+  · exact ⟨0, le_rfl, by simpa [decayingMode] using hT₀⟩
   have hA' : 0 < |A| := abs_pos.2 hA0
   have hκm : 0 < κ * m ^ 2 := mul_pos hκ (by positivity)
   obtain ⟨y, hy⟩ : ∃ y : ℝ, A * Real.sin (m * y) = -|A| := by
