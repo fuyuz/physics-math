@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.SoftMatter.LiquidCrystals.Onsager
+public import PhysicsMath.SoftMatter.LiquidCrystals.RodKernel
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 

@@ -152,7 +152,8 @@ private theorem integral_neg_pi_pi_sq (p q r : ℝ) :
         + (2 * p * r * cos φ + 2 * q * r * sin φ + r ^ 2) := fun φ => by ring
   simp only [h]
   rw [intervalIntegral.integral_add, intervalIntegral.integral_add,
-    intervalIntegral.integral_add, intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_add, intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_const_mul,
     intervalIntegral.integral_const_mul, integral_neg_pi_pi_linear, integral_cos_sq,
     integral_sin_sq, integral_sin_mul_cos₁]
   · simp only [sin_neg, sin_pi, cos_neg, cos_pi]

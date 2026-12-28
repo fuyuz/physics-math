@@ -74,7 +74,8 @@ theorem alignmentCost_isotropic : alignmentCost isotropic = 0 := by
 theorem IsOrientationDensity.integrable_mul (h : IsOrientationDensity ρ) {f : Space3 → ℝ}
     (hf : Continuous f) : Integrable (fun n => ρ n * f n) (sphereMeasure 3) := by
   have hK : IsCompact {n : Space3 | n ⬝ᵥ n = 1} := by
-    refine (isCompact_univ_pi fun _ : Fin 3 => isCompact_Icc (a := (-1 : ℝ)) (b := 1)).of_isClosed_subset
+    refine
+      (isCompact_univ_pi fun _ : Fin 3 => isCompact_Icc (a := (-1 : ℝ)) (b := 1)).of_isClosed_subset
       (isClosed_eq (continuous_id.dotProduct continuous_id) continuous_const) fun n hn i _ => ?_
     have h1 : n i ^ 2 ≤ 1 := by
       have h2 : ∑ j, n j ^ 2 = 1 := by

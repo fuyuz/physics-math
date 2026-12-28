@@ -136,7 +136,8 @@ theorem rubberFreeEnergy_eq (ν T : ℝ) (hv : v ≠ 0) (Λ : Matrix (Fin 3) (Fi
     rubberFreeEnergy ν T v Λ = ν * T / 2 * ((Λᵀ * Λ).trace - 3) := by
   have hv' : (0 : ℝ) < v := by positivity
   have h : ∀ r : Fin 3 → ℝ, -T * (log (chainDensity v (Λ *ᵥ r)) - log (chainDensity v r))
-      = T / (2 * v) * ((∑ k, (Λ *ᵥ r) k ^ 2) - ∑ k, ((1 : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ r) k ^ 2) := by
+      = T / (2 * v)
+        * ((∑ k, (Λ *ᵥ r) k ^ 2) - ∑ k, ((1 : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ r) k ^ 2) := by
     intro r
     rw [log_chainDensity hv, log_chainDensity hv, one_mulVec]
     ring

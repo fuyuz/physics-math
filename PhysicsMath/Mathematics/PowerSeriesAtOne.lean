@@ -106,7 +106,8 @@ theorem tendsto_powerSeries_one_atTop (ha : ∀ n, 0 ≤ a n)
   refine tendsto_atTop.2 fun M => ?_
   obtain ⟨N, hN⟩ := ((not_summable_iff_tendsto_nat_atTop_of_nonneg ha).1 hd
     |>.eventually_gt_atTop M).exists
-  have hc : Tendsto (fun x : ℝ => ∑ n ∈ range N, a n * x ^ n) (𝓝[<] 1) (𝓝 (∑ n ∈ range N, a n)) := by
+  have hc : Tendsto (fun x : ℝ => ∑ n ∈ range N, a n * x ^ n) (𝓝[<] 1)
+      (𝓝 (∑ n ∈ range N, a n)) := by
     have h : Continuous fun x : ℝ => ∑ n ∈ range N, a n * x ^ n := by fun_prop
     have h1 := h.tendsto 1
     simp only [one_pow, mul_one] at h1
