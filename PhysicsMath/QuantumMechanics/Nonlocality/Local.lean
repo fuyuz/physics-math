@@ -131,12 +131,14 @@ theorem IsDeterministicMixture.isLocal {q : (X → A) × (Y → B) → ℝ} {p :
   rw [integral_smul_measure, integral_dirac, ENNReal.toReal_ofReal (h.nonneg s), smul_eq_mul,
     deterministic]
 
+omit [DecidableEq A] [DecidableEq B] [DecidableEq X] [DecidableEq Y] in
 /-- A local model with a hidden variable in any universe shows that `p` is local. -/
 theorem IsLocalHiddenVariableModel.isLocal {Λ : Type*} [MeasurableSpace Λ] {μ : Measure Λ}
     {PA : A → X → Λ → ℝ} {PB : B → Y → Λ → ℝ} {p : Behaviour A B X Y}
-    (h : IsLocalHiddenVariableModel μ PA PB p) : IsLocal p :=
-  let ⟨_, hq⟩ := h.exists_weights
-  hq.isLocal
+    (h : IsLocalHiddenVariableModel μ PA PB p) : IsLocal p := by
+  classical
+  obtain ⟨_, hq⟩ := h.exists_weights
+  exact hq.isLocal
 
 /-- A local model exists exactly if `p` is a mixture of deterministic strategies. -/
 theorem isLocal_iff_exists_weights {p : Behaviour A B X Y} :
@@ -208,14 +210,69 @@ theorem isNoSignalling (h : IsDeterministicMixture q p) : IsNoSignalling p :=
 
 end IsDeterministicMixture
 
-/-- A local `p` consists of probability distributions. -/
-theorem IsLocal.isBehaviour {p : Behaviour A B X Y} (h : IsLocal p) : IsBehaviour p :=
-  let ⟨_, hq⟩ := isLocal_iff_exists_weights.mp h
-  hq.isBehaviour
+/-! ### Consequences for the observed probabilities
 
+These hold for any sets of settings, also infinite ones. -/
+
+namespace IsLocalHiddenVariableModel
+
+variable {Λ : Type*} [MeasurableSpace Λ] {μ : Measure Λ} {PA : A → X → Λ → ℝ}
+  {PB : B → Y → Λ → ℝ} {p : Behaviour A B X Y}
+
+omit [Fintype X] [Fintype Y] [DecidableEq A] [DecidableEq B] [DecidableEq X] [DecidableEq Y] in
+/-- The joint response probability for a value of the hidden variable is integrable. -/
+theorem integrable_mul (h : IsLocalHiddenVariableModel μ PA PB p) (a : A) (b : B) (x : X)
+    (y : Y) : Integrable (fun l => PA a x l * PB b y l) μ := by
+  have := h.isProbability
+  refine Integrable.of_bound
+    ((h.measurable_fst a x).mul (h.measurable_snd b y)).aestronglyMeasurable 1
+    (ae_of_all _ fun l => ?_)
+  have h1 : PA a x l ≤ 1 :=
+    (Finset.single_le_sum (fun a' _ => h.nonneg_fst a' x l) (Finset.mem_univ a)).trans_eq
+      (h.sum_fst x l)
+  have h2 : PB b y l ≤ 1 :=
+    (Finset.single_le_sum (fun b' _ => h.nonneg_snd b' y l) (Finset.mem_univ b)).trans_eq
+      (h.sum_snd y l)
+  rw [Real.norm_of_nonneg (mul_nonneg (h.nonneg_fst _ _ _) (h.nonneg_snd _ _ _))]
+  exact (mul_le_of_le_one_left (h.nonneg_snd _ _ _) h1).trans h2
+
+omit [Fintype X] [Fintype Y] [DecidableEq A] [DecidableEq B] [DecidableEq X] [DecidableEq Y] in
+/-- The first party's marginal is the average of its response probability. -/
+theorem marginalFst_eq_integral (h : IsLocalHiddenVariableModel μ PA PB p) (a : A) (x : X)
+    (y : Y) : marginalFst p a x y = ∫ l, PA a x l ∂μ := by
+  simp only [marginalFst, h.eq_integral]
+  rw [← integral_finsetSum _ fun b _ => h.integrable_mul a b x y]
+  simp only [← Finset.mul_sum, h.sum_snd, mul_one]
+
+omit [Fintype X] [Fintype Y] [DecidableEq A] [DecidableEq B] [DecidableEq X] [DecidableEq Y] in
+/-- The second party's marginal is the average of its response probability. -/
+theorem marginalSnd_eq_integral (h : IsLocalHiddenVariableModel μ PA PB p) (b : B) (x : X)
+    (y : Y) : marginalSnd p b x y = ∫ l, PB b y l ∂μ := by
+  simp only [marginalSnd, h.eq_integral]
+  rw [← integral_finsetSum _ fun a _ => h.integrable_mul a b x y]
+  simp only [← Finset.sum_mul, h.sum_fst, one_mul]
+
+end IsLocalHiddenVariableModel
+
+omit [Fintype X] [Fintype Y] [DecidableEq A] [DecidableEq B] [DecidableEq X] [DecidableEq Y] in
+/-- A local `p` consists of probability distributions. -/
+theorem IsLocal.isBehaviour {p : Behaviour A B X Y} (h : IsLocal p) : IsBehaviour p := by
+  obtain ⟨_, _, μ, PA, PB, h⟩ := h
+  have := h.isProbability
+  refine ⟨fun a b x y => ?_, fun x y => ?_⟩
+  · rw [h.eq_integral]
+    exact integral_nonneg fun l => mul_nonneg (h.nonneg_fst _ _ _) (h.nonneg_snd _ _ _)
+  · simp only [h.eq_integral]
+    have hi := fun a => integrable_finsetSum Finset.univ fun b _ => h.integrable_mul a b x y
+    simp only [← integral_finsetSum _ fun b _ => h.integrable_mul _ b x y]
+    rw [← integral_finsetSum _ fun a _ => hi a]
+    simp [← Finset.sum_mul_sum, h.sum_fst, h.sum_snd]
+
+omit [Fintype X] [Fintype Y] [DecidableEq A] [DecidableEq B] [DecidableEq X] [DecidableEq Y] in
 /-- **Local implies no-signalling.** -/
-theorem IsLocal.isNoSignalling {p : Behaviour A B X Y} (h : IsLocal p) : IsNoSignalling p :=
-  let ⟨_, hq⟩ := isLocal_iff_exists_weights.mp h
-  hq.isNoSignalling
+theorem IsLocal.isNoSignalling {p : Behaviour A B X Y} (h : IsLocal p) : IsNoSignalling p := by
+  obtain ⟨_, _, _, _, _, h⟩ := h
+  exact ⟨fun a x y y' => by rw [h.marginalFst_eq_integral, h.marginalFst_eq_integral],
+    fun b x x' y => by rw [h.marginalSnd_eq_integral, h.marginalSnd_eq_integral]⟩
 
 end PhysicsMath.QuantumMechanics.Nonlocality
