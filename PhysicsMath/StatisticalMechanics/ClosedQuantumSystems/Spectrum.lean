@@ -144,6 +144,22 @@ theorem ham_mul_eigenProj (E : ℝ) :
     (Ham : H →L[ℂ] H) * eigenProj Ham E = (E : ℂ) • eigenProj Ham E :=
   ContinuousLinearMap.ext fun v => ham_apply_eigenProj Ham E v
 
+/-- `P_E H = E P_E`. -/
+theorem eigenProj_mul_ham (E : ℝ) :
+    eigenProj Ham E * (Ham : H →L[ℂ] H) = (E : ℂ) • eigenProj Ham E := by
+  have h := congrArg star (ham_mul_eigenProj Ham E)
+  rwa [star_mul, star_smul, selfAdjoint.star_val_eq, (isSelfAdjoint_eigenProj Ham E).star_eq,
+    Complex.star_def, Complex.conj_ofReal] at h
+
+/-- For energies without degeneracy `P_E = |n⟩⟨n|`. -/
+theorem eigenProj_energy_of_injective (hinj : Function.Injective (energy Ham))
+    (n : Fin (Module.finrank ℂ H)) :
+    eigenProj Ham (energy Ham n) = rankOne ℂ (energyBasis Ham n) (energyBasis Ham n) := by
+  have h : Finset.univ.filter (fun m => energy Ham m = energy Ham n) = {n} := by
+    ext m
+    simp [hinj.eq_iff]
+  rw [eigenProj, h, Finset.sum_singleton]
+
 /-- **A conserved quantity commutes with every `P_E`.** -/
 theorem commute_eigenProj {Q : H →L[ℂ] H} (hQ : Commute Q (Ham : H →L[ℂ] H)) (E : ℝ) :
     Commute Q (eigenProj Ham E) := by
