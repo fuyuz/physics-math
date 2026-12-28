@@ -14,8 +14,8 @@ of a particle of the opposite charge.
 The Dirac equation `SolvesDirac`.
 
 ## Conventions
-`C ψ*` here is often written `C γ̄^T ψ*` with a different matrix `C`. The statement is about the
-c-number field; for the quantized field charge conjugation is a unitary operator.
+`C ψ*` here is often written `C ψ̄ᵀ = C γ⁰ᵀ ψ*` with a different matrix `C`. The statement is about
+the c-number field; for the quantized field charge conjugation is a unitary operator.
 
 ## Main definitions
 - `IsChargeConjugation γ C`: `C (γ^μ)* = -γ^μ C` and `C C* = 1`

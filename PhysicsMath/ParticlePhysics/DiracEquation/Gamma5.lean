@@ -215,6 +215,6 @@ theorem IsGammaFamily.conjTranspose_gamma5 {γ : Fin 4 → Matrix m m ℂ} (h : 
 /-- **Dirac's matrices need a multiple of four dimensions.** -/
 theorem IsDiracFamily.four_dvd_card {α : Fin 3 → Matrix m m ℂ} {β : Matrix m m ℂ}
     (h : IsDiracFamily α β) : 4 ∣ Fintype.card m :=
-  (isDiracFamily_iff_isClifford.1 h).1.four_dvd_card
+  (isDiracFamily_iff_isClifford.1 h).four_dvd_card
 
 end PhysicsMath.ParticlePhysics.DiracEquation

@@ -26,7 +26,7 @@ Lorentz group. Pure mathematics; nothing is assumed about nature.
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*, §4
-- R. U. Sexl, H. K. Urbantke, *Relativity, Groups, Particles*, Ch. 1
+- R. U. Sexl, H. K. Urbantke, *Relativity, Groups, Particles*
 -/
 
 @[expose] public section

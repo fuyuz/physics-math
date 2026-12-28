@@ -37,7 +37,7 @@ theorem isDiracFamily_diracGamma :
     | zero => rw [gammaOf, Fin.cons_zero]
     | succ i =>
       rw [gammaOf, Fin.cons_succ, ← Matrix.mul_assoc, h.gamma_zero_mul_self, Matrix.one_mul]
-  refine isDiracFamily_iff_isClifford.2 ⟨?_, h.gamma_zero_mul_self⟩
+  refine isDiracFamily_iff_isClifford.2 ?_
   rw [hg]
   exact h.toIsClifford
 

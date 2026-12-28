@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.Electromagnetism.Maxwell.ThreeVector
+public import PhysicsMath.Electromagnetism.Electrostatics.Static
 public import PhysicsMath.ParticlePhysics.DiracEquation.Equation
 public import PhysicsMath.ParticlePhysics.DiracEquation.Representations
 
@@ -21,14 +21,14 @@ The Dirac equation `SolvesDirac` with minimal coupling.
 
 ## Conventions
 `ħ = c = 1`, Heaviside–Lorentz units, `q` is the charge. The vector potential `a` has the
-components `a^i`, so the covariant potential is `A_μ = (0, -a)`. The standard representation
-`diracGamma` is used.
+components `a^i`, so the covariant potential is `A_μ = (0, -a)`. This is `staticPotential 0 a` of
+`Electrostatics/Static.lean`, with the magnetic field `curl a` (`magneticField_static` there). The
+standard representation `diracGamma` is used.
 
 ## Main definitions
 - `kineticMomentum q a i`: `π_i = -i ∂_i - q a_i`
 - `sigmaPi q a`: `σ·π`
-- `curl a`
-- `staticPotential a`, `stationaryWave E w = e^{-iEt} w(x)`
+- `stationaryWave E w = e^{-iEt} w(x)`
 
 ## Main results
 - `sigmaPi_sigmaPi`: `(σ·π)² = π² - q σ·B`
@@ -53,6 +53,7 @@ namespace PhysicsMath.ParticlePhysics.DiracEquation
 
 open Matrix Complex PhysicsMath.Mathematics PhysicsMath.SpaceTime.Minkowski
 open PhysicsMath.Electromagnetism.Maxwell
+open PhysicsMath.Electromagnetism.Electrostatics (curl staticPotential)
 
 variable {k : Type*} [Fintype k]
 
@@ -65,12 +66,6 @@ noncomputable def kineticMomentum (q : ℝ) (a : (Fin 3 → ℝ) → (Fin 3 → 
 noncomputable def sigmaPi (q : ℝ) (a : (Fin 3 → ℝ) → (Fin 3 → ℝ))
     (f : (Fin 3 → ℝ) → (Fin 2 → ℂ)) (x : Fin 3 → ℝ) : Fin 2 → ℂ :=
   ∑ i, pauliSigma i *ᵥ kineticMomentum q a i f x
-
-/-- The magnetic field `∇ × a`. -/
-noncomputable def curl (a : (Fin 3 → ℝ) → (Fin 3 → ℝ)) (x : Fin 3 → ℝ) : Fin 3 → ℝ :=
-  ![partialDeriv 1 (fun y => a y 2) x - partialDeriv 2 (fun y => a y 1) x,
-    partialDeriv 2 (fun y => a y 0) x - partialDeriv 0 (fun y => a y 2) x,
-    partialDeriv 0 (fun y => a y 1) x - partialDeriv 1 (fun y => a y 0) x]
 
 variable {q M E : ℝ} {a : (Fin 3 → ℝ) → (Fin 3 → ℝ)} {x : Fin 3 → ℝ}
 
@@ -179,39 +174,9 @@ theorem sigmaPi_sigmaPi {f : (Fin 3 → ℝ) → (Fin 2 → ℂ)} (ha : Differen
 
 /-! ### Stationary states in a static magnetic field -/
 
-/-- The covariant potential `A_μ = (0, -a)` of a static magnetic field. -/
-def staticPotential (a : (Fin 3 → ℝ) → (Fin 3 → ℝ)) : Potential :=
-  fun x => Fin.cons 0 fun i => -a (fun j => x j.succ) i
-
 /-- The stationary wave `e^{-iEt} w(x)` with energy `E`. -/
 noncomputable def stationaryWave (E : ℝ) (w : (Fin 3 → ℝ) → (k → ℂ)) : SpinorField k :=
   fun x => Complex.exp (-(I * (E * x 0 : ℝ))) • w fun j => x j.succ
-
-/-- The magnetic field of `staticPotential a` is `∇ × a`. -/
-theorem magneticField_staticPotential (ha : Differentiable ℝ a) (x : FourVector) :
-    magneticField (staticPotential a) x = curl a fun j => x j.succ := by
-  set P : FourVector →L[ℝ] (Fin 3 → ℝ) :=
-    ContinuousLinearMap.pi fun j => ContinuousLinearMap.proj j.succ with hP
-  have hd : ∀ (i j : Fin 3), partialDeriv i.succ (fun y => staticPotential a y j.succ) x
-      = -partialDeriv i (fun z => a z j) fun l => x l.succ := by
-    intro i j
-    have h := ((differentiable_pi.1 ha j (P x)).hasFDerivAt.comp x P.hasFDerivAt).neg
-    have he : (fun y => staticPotential a y j.succ) = -((fun z => a z j) ∘ P) := by
-      funext y
-      simp [staticPotential, hP, Function.comp_def, ContinuousLinearMap.proj]
-    have hb : P (Pi.single i.succ 1) = Pi.single i 1 := by
-      funext l
-      simp [hP, Pi.single_apply]
-    rw [partialDeriv, he, h.fderiv, _root_.neg_apply, ContinuousLinearMap.comp_apply, hb,
-      partialDeriv]
-    simp only [hP, ContinuousLinearMap.coe_pi', ContinuousLinearMap.proj_apply]
-  have h1 : (1 : Fin 4) = (0 : Fin 3).succ := rfl
-  have h2 : (2 : Fin 4) = (1 : Fin 3).succ := rfl
-  have h3 : (3 : Fin 4) = (2 : Fin 3).succ := rfl
-  funext i
-  fin_cases i <;>
-    simp only [magneticField, curl, PhysicsMath.Electromagnetism.Maxwell.fieldStrength, h1, h2, h3,
-      hd, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, cons_val] <;> ring
 
 private theorem hasFDerivAt_stationaryWave {w : (Fin 3 → ℝ) → (k → ℂ)} (hw : Differentiable ℝ w)
     (E : ℝ) (x : FourVector) :
@@ -239,7 +204,7 @@ private theorem hasFDerivAt_stationaryWave {w : (Fin 3 → ℝ) → (k → ℂ)}
 
 private theorem diracResidual_stationaryWave {w : (Fin 3 → ℝ) → (SpinorIndex → ℂ)}
     (hw : Differentiable ℝ w) (x : FourVector) :
-    diracResidual diracGamma M q (staticPotential a) (stationaryWave E w) x
+    diracResidual diracGamma M q (staticPotential 0 a) (stationaryWave E w) x
       = Complex.exp (-(I * (E * x 0 : ℝ))) •
         ((E : ℂ) • (diracGamma 0 *ᵥ w fun j => x j.succ)
           - ∑ i, spatialGamma i *ᵥ kineticMomentum q a i w (fun j => x j.succ)
@@ -248,7 +213,7 @@ private theorem diracResidual_stationaryWave {w : (Fin 3 → ℝ) → (SpinorInd
   set e := Complex.exp (-(I * (E * x 0 : ℝ))) with he
   have hval : stationaryWave E w x = e • w y := by
     rw [stationaryWave]
-  have hD0 : covD q (staticPotential a) (stationaryWave E w) x 0
+  have hD0 : covD q (staticPotential 0 a) (stationaryWave E w) x 0
       = (-(I * E)) • (e • w y) := by
     have hd : partialDeriv 0 (stationaryWave E w) x = (-(I * E)) • (e • w y) := by
       have hb : (ContinuousLinearMap.pi fun j : Fin 3 =>
@@ -262,10 +227,10 @@ private theorem diracResidual_stationaryWave {w : (Fin 3 → ℝ) → (SpinorInd
         ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, Pi.single_eq_same,
         Complex.ofRealCLM_apply, ofReal_one, ← he, smul_eq_mul, smul_eq_mul, mul_one, smul_smul,
         mul_comm e]
-    have h0 : staticPotential a x 0 = 0 := by
-      rw [staticPotential, Fin.cons_zero]
+    have h0 : staticPotential 0 a x 0 = 0 := by
+      rw [staticPotential, Fin.cons_zero, Pi.zero_apply]
     rw [covD, hd, h0, mul_zero, ofReal_zero, mul_zero, zero_smul, add_zero]
-  have hDi : ∀ i : Fin 3, covD q (staticPotential a) (stationaryWave E w) x i.succ
+  have hDi : ∀ i : Fin 3, covD q (staticPotential 0 a) (stationaryWave E w) x i.succ
       = (I * e) • kineticMomentum q a i w y := by
     intro i
     have hd : partialDeriv i.succ (stationaryWave E w) x = e • partialDeriv i w y := by
@@ -280,8 +245,10 @@ private theorem diracResidual_stationaryWave {w : (Fin 3 → ℝ) → (SpinorInd
         ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
         Pi.single_eq_of_ne (Fin.succ_ne_zero i).symm, map_zero, smul_zero, smul_zero, zero_smul,
         add_zero, partialDeriv]
-    have hA : staticPotential a x i.succ = -a y i := by
-      rw [staticPotential, Fin.cons_succ]
+    have hA : staticPotential 0 a x i.succ = -a y i := by
+      have hs : Electromagnetism.Electrostatics.spatial x = y :=
+        funext (Electromagnetism.Electrostatics.spatial_apply x)
+      rw [staticPotential, Fin.cons_succ, hs]
     rw [covD, hd, hA, hval, kineticMomentum]
     match_scalars
     all_goals ring_nf
@@ -316,7 +283,7 @@ private theorem kineticMomentum_comp {l : Type*} [Fintype l] (r : l → k)
 the lower components `χ`: `σ·π χ = (E - M) φ` and `σ·π φ = (E + M) χ`. -/
 theorem solvesDirac_stationaryWave_iff {w : (Fin 3 → ℝ) → (SpinorIndex → ℂ)}
     (hw : Differentiable ℝ w) :
-    SolvesDirac diracGamma M q (staticPotential a) (stationaryWave E w) ↔
+    SolvesDirac diracGamma M q (staticPotential 0 a) (stationaryWave E w) ↔
       ∀ y, sigmaPi q a (fun z => w z ∘ Sum.inr) y = ((E - M : ℝ) : ℂ) • (w y ∘ Sum.inl)
         ∧ sigmaPi q a (fun z => w z ∘ Sum.inl) y = ((E + M : ℝ) : ℂ) • (w y ∘ Sum.inr) := by
   have key : ∀ y : Fin 3 → ℝ,
@@ -368,7 +335,7 @@ private theorem sigmaPi_const_smul {f : (Fin 3 → ℝ) → (Fin 2 → ℂ)} (hf
 satisfy `(π² - q σ·B) φ = (E² - M²) φ`, for every mass. -/
 theorem sq_kineticMomentum_eq {w : (Fin 3 → ℝ) → (SpinorIndex → ℂ)} (hw : ContDiff ℝ 2 w)
     (ha : Differentiable ℝ a)
-    (h : SolvesDirac diracGamma M q (staticPotential a) (stationaryWave E w)) (y : Fin 3 → ℝ) :
+    (h : SolvesDirac diracGamma M q (staticPotential 0 a) (stationaryWave E w)) (y : Fin 3 → ℝ) :
     ∑ i, kineticMomentum q a i (kineticMomentum q a i fun z => w z ∘ Sum.inl) y
         - (q : ℂ) • ∑ i, (curl a y i : ℂ) • (pauliSigma i *ᵥ (w y ∘ Sum.inl))
       = ((E ^ 2 - M ^ 2 : ℝ) : ℂ) • (w y ∘ Sum.inl) := by
@@ -390,7 +357,7 @@ theorem sq_kineticMomentum_eq {w : (Fin 3 → ℝ) → (SpinorIndex → ℂ)} (h
 `(1/2M)(π² - q σ·B) φ = ((E² - M²)/2M) φ`. It has this meaning for a mass `M ≠ 0`. -/
 theorem pauli_equation {w : (Fin 3 → ℝ) → (SpinorIndex → ℂ)} (hw : ContDiff ℝ 2 w)
     (ha : Differentiable ℝ a)
-    (h : SolvesDirac diracGamma M q (staticPotential a) (stationaryWave E w)) (y : Fin 3 → ℝ) :
+    (h : SolvesDirac diracGamma M q (staticPotential 0 a) (stationaryWave E w)) (y : Fin 3 → ℝ) :
     ((2 * M : ℝ) : ℂ)⁻¹ •
         (∑ i, kineticMomentum q a i (kineticMomentum q a i fun z => w z ∘ Sum.inl) y
           - (q : ℂ) • ∑ i, (curl a y i : ℂ) • (pauliSigma i *ᵥ (w y ∘ Sum.inl)))
@@ -405,7 +372,7 @@ theorem solvesDirac_of_pauli {φ : (Fin 3 → ℝ) → (Fin 2 → ℂ)} (hφ : C
     (h : ∀ y, ∑ i, kineticMomentum q a i (kineticMomentum q a i φ) y
         - (q : ℂ) • ∑ i, (curl a y i : ℂ) • (pauliSigma i *ᵥ φ y)
       = ((E ^ 2 - M ^ 2 : ℝ) : ℂ) • φ y) :
-    SolvesDirac diracGamma M q (staticPotential a) (stationaryWave E fun y =>
+    SolvesDirac diracGamma M q (staticPotential 0 a) (stationaryWave E fun y =>
       Sum.elim (φ y) (((E + M : ℝ) : ℂ)⁻¹ • sigmaPi q a φ y)) := by
   have hσ : Differentiable ℝ (sigmaPi q a φ) := by
     intro x

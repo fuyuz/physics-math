@@ -235,10 +235,8 @@ theorem trace_eq_zero (h : IsClifford γ) (μ : Fin 4) : (γ μ).trace = 0 := by
 end IsClifford
 
 /-- **The conditions of Dirac are the Clifford relations**: with `γ⁰ = β` and `γⁱ = β αᵢ`, the
-matrices `α`, `β` form a Dirac family exactly if `γ^μ γ^ν + γ^ν γ^μ = 2 η^μν` and
-`αᵢ = γ⁰ γⁱ`. -/
-theorem isDiracFamily_iff_isClifford :
-    IsDiracFamily α β ↔ IsClifford (gammaOf α β) ∧ β * β = 1 := by
+matrices `α`, `β` form a Dirac family exactly if `γ^μ γ^ν + γ^ν γ^μ = 2 η^μν`. -/
+theorem isDiracFamily_iff_isClifford : IsDiracFamily α β ↔ IsClifford (gammaOf α β) := by
   have key : β * β = 1 → ∀ X : Matrix m m ℂ, β * (β * X) = X := fun hb X => by
     rw [← Matrix.mul_assoc, hb, Matrix.one_mul]
   constructor
@@ -253,7 +251,7 @@ theorem isDiracFamily_iff_isClifford :
     have h0 : ∀ i, β * (β * α i) + β * α i * β = 0 := by
       intro i
       rw [key hb, Matrix.mul_assoc, hab, Matrix.mul_neg, key hb, add_neg_cancel]
-    refine ⟨⟨fun μ ν => ?_⟩, hb⟩
+    refine ⟨fun μ ν => ?_⟩
     cases μ using Fin.cases with
     | zero =>
       cases ν using Fin.cases with
@@ -274,7 +272,8 @@ theorem isDiracFamily_iff_isClifford :
           module
         · rw [ite_eq_right hij, ← neg_add, h.alpha_anticomm i j hij]
           simp
-  · rintro ⟨h, hb⟩
+  · intro h
+    have hb : β * β = 1 := h.gamma_zero_mul_self
     have hb0 : ∀ i : Fin 3, β * (β * α i) = -(β * α i * β) := fun i => by
       have := h.mul_eq_neg (Fin.succ_ne_zero i).symm
       simpa [gammaOf] using this
@@ -322,7 +321,7 @@ end IsGammaFamily
 /-- Hermitian Dirac matrices give a family of gamma matrices. -/
 theorem IsDiracFamily.isGammaFamily (h : IsDiracFamily α β) (hα : ∀ i, (α i).IsHermitian)
     (hβ : β.IsHermitian) : IsGammaFamily (gammaOf α β) := by
-  refine ⟨(isDiracFamily_iff_isClifford.1 h).1, fun μ => ?_⟩
+  refine ⟨isDiracFamily_iff_isClifford.1 h, fun μ => ?_⟩
   cases μ using Fin.cases with
   | zero => simp [gammaOf, metricSign, hβ.eq]
   | succ i =>

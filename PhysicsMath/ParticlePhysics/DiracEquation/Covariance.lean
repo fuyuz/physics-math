@@ -308,8 +308,8 @@ theorem exists_isSpinLift_totalInversion (h : IsClifford γ) :
     ∃ S : (Matrix m m ℂ)ˣ, (S : Matrix m m ℂ) = gamma5 γ
       ∧ IsSpinLift γ totalInversion S := by
   refine ⟨⟨gamma5 γ, gamma5 γ, h.gamma5_mul_self, h.gamma5_mul_self⟩, rfl, fun μ => ?_⟩
-  rw [Units.inv_mk, Units.val_mk, Matrix.mul_assoc, h.gamma_mul_gamma5, Matrix.mul_neg, ← Matrix.mul_assoc,
-    h.gamma5_mul_self, Matrix.one_mul, lorentzMatrix_totalInversion]
+  rw [Units.inv_mk, Units.val_mk, Matrix.mul_assoc, h.gamma_mul_gamma5, Matrix.mul_neg,
+    ← Matrix.mul_assoc, h.gamma5_mul_self, Matrix.one_mul, lorentzMatrix_totalInversion]
   simp [Matrix.one_apply, ite_smul]
 
 /-- **Every Lorentz transformation is represented on spinors.** -/
