@@ -286,7 +286,8 @@ theorem vonNeumannEntropy_le_log_finrank (ρ : DensityOperator H) :
   have h := uniform_facts ρ
   have hd : 0 < (Module.finrank ℂ H : ℝ) := Nat.cast_pos.mpr (finrank_pos_of_densityOperator ρ)
   rw [← h.2]
-  exact entropy_le_neg_sum_mul_log (isDistribution_eigenvalues ρ) h.1 fun _ => inv_pos.mpr hd
+  exact entropy_le_neg_sum_mul_log (isDistribution_eigenvalues ρ) h.1
+    fun _ h0 => absurd h0 (inv_pos.mpr hd).ne'
 
 omit [CompleteSpace H] in
 /-- **The entropy is `log d` exactly for the maximally mixed state** `ρ = 1/d`. -/
@@ -296,7 +297,8 @@ theorem vonNeumannEntropy_eq_log_finrank_iff (ρ : DensityOperator H) :
   have h := uniform_facts ρ
   have hd : 0 < (Module.finrank ℂ H : ℝ) := Nat.cast_pos.mpr (finrank_pos_of_densityOperator ρ)
   rw [← h.2, vonNeumannEntropy,
-    entropy_eq_neg_sum_mul_log_iff (isDistribution_eigenvalues ρ) h.1 fun _ => inv_pos.mpr hd]
+    entropy_eq_neg_sum_mul_log_iff (isDistribution_eigenvalues ρ) h.1
+      fun _ h0 => absurd h0 (inv_pos.mpr hd).ne']
   constructor
   · intro he
     refine op_eq_of_apply ρ.eigenvectorBasis fun i => ?_

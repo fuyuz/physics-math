@@ -10,6 +10,8 @@ Two systems with microstates `ι`, `κ` and energies `E`, `E'` form a system wit
 `ι × κ` and energies `E i + E' j`: the interaction energy is neglected.
 
 ## Main results
+- `marginalFst`, `marginalSnd`: the distributions of the parts of a joint distribution, and
+  `meanEnergy_jointEnergy`: the mean energy is the sum of the mean energies in them
 - `canonical_jointEnergy`: the canonical distribution is the product of the two canonical
   distributions with the same `β`
 - `maxEntropy_add_le`: joining two systems does not decrease the largest total entropy
@@ -47,22 +49,69 @@ theorem isDistribution_productDistribution (hp : IsDistribution p) (hq : IsDistr
     simp only [productDistribution, Fintype.sum_prod_type, ← Finset.mul_sum, hq.sum_eq_one,
       mul_one, hp.sum_eq_one]⟩
 
+/-- The distribution of the first system, from the joint distribution `p`. -/
+def marginalFst (p : ι × κ → ℝ) (i : ι) : ℝ := ∑ j, p (i, j)
+
+/-- The distribution of the second system, from the joint distribution `p`. -/
+def marginalSnd (p : ι × κ → ℝ) (j : κ) : ℝ := ∑ i, p (i, j)
+
+/-- The marginal of the first system is a probability distribution. -/
+theorem isDistribution_marginalFst {P : ι × κ → ℝ} (hP : IsDistribution P) :
+    IsDistribution (marginalFst P) :=
+  ⟨fun _ => Finset.sum_nonneg fun _ _ => hP.nonneg _,
+    (Fintype.sum_prod_type P).symm.trans hP.sum_eq_one⟩
+
+/-- The marginal of the second system is a probability distribution. -/
+theorem isDistribution_marginalSnd {P : ι × κ → ℝ} (hP : IsDistribution P) :
+    IsDistribution (marginalSnd P) :=
+  ⟨fun _ => Finset.sum_nonneg fun _ _ => hP.nonneg _,
+    (Fintype.sum_prod_type_right P).symm.trans hP.sum_eq_one⟩
+
+/-- A pair can only occur if both of its members can: a nonnegative joint distribution is
+supported on the product of its marginals. -/
+theorem eq_zero_of_productDistribution_marginal_eq_zero {P : ι × κ → ℝ} (hP : ∀ k, 0 ≤ P k)
+    (k : ι × κ) (h : productDistribution (marginalFst P) (marginalSnd P) k = 0) : P k = 0 := by
+  obtain ⟨i, j⟩ := k
+  rcases mul_eq_zero.mp h with h | h
+  · exact (Finset.sum_eq_zero_iff_of_nonneg fun _ _ => hP _).mp h j (Finset.mem_univ _)
+  · exact (Finset.sum_eq_zero_iff_of_nonneg fun _ _ => hP _).mp h i (Finset.mem_univ _)
+
+omit [Fintype ι] in
+/-- The first marginal of a product is its first factor. -/
+theorem marginalFst_productDistribution (p : ι → ℝ) (hq : ∑ j, q j = 1) :
+    marginalFst (productDistribution p q) = p := funext fun i => by
+  simp only [marginalFst, productDistribution, ← Finset.mul_sum, hq, mul_one]
+
+omit [Fintype κ] in
+/-- The second marginal of a product is its second factor. -/
+theorem marginalSnd_productDistribution (hp : ∑ i, p i = 1) (q : κ → ℝ) :
+    marginalSnd (productDistribution p q) = q := funext fun j => by
+  simp only [marginalSnd, productDistribution, ← Finset.sum_mul, hp, one_mul]
+
+/-- The mean energy of two systems without interaction is the sum of the mean energies in the
+marginal distributions, also if the two are correlated. -/
+theorem meanEnergy_jointEnergy (E : ι → ℝ) (E' : κ → ℝ) (p : ι × κ → ℝ) :
+    meanEnergy (jointEnergy E E') p
+      = meanEnergy E (marginalFst p) + meanEnergy E' (marginalSnd p) := by
+  simp only [meanEnergy, jointEnergy, mul_add, Finset.sum_add_distrib]
+  congr 1
+  · rw [Fintype.sum_prod_type]
+    exact Finset.sum_congr rfl fun i _ => by rw [marginalFst, Finset.sum_mul]
+  · rw [Fintype.sum_prod_type_right]
+    exact Finset.sum_congr rfl fun j _ => by rw [marginalSnd, Finset.sum_mul]
+
 /-- The mean energies of independent systems add. -/
-theorem meanEnergy_productDistribution (hp : IsDistribution p) (hq : IsDistribution q) :
+theorem meanEnergy_productDistribution (hp : ∑ i, p i = 1) (hq : ∑ j, q j = 1) :
     meanEnergy (jointEnergy E E') (productDistribution p q)
       = meanEnergy E p + meanEnergy E' q := by
-  have h : ∀ i j, p i * q j * (E i + E' j) = p i * E i * q j + p i * (q j * E' j) :=
-    fun i j => by ring
-  simp only [meanEnergy, productDistribution, jointEnergy, Fintype.sum_prod_type, h,
-    Finset.sum_add_distrib, ← Finset.mul_sum, hq.sum_eq_one, mul_one, ← Finset.sum_mul,
-    hp.sum_eq_one, one_mul]
+  rw [meanEnergy_jointEnergy, marginalFst_productDistribution p hq,
+    marginalSnd_productDistribution hp q]
 
 /-- The entropies of independent systems add. -/
-theorem entropy_productDistribution (hp : IsDistribution p) (hq : IsDistribution q) :
+theorem entropy_productDistribution (hp : ∑ i, p i = 1) (hq : ∑ j, q j = 1) :
     entropy (productDistribution p q) = entropy p + entropy q := by
   simp only [entropy, productDistribution, Fintype.sum_prod_type, negMulLog_mul,
-    Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.mul_sum, hq.sum_eq_one, one_mul,
-    hp.sum_eq_one]
+    Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.mul_sum, hq, one_mul, hp]
 
 /-- The partition functions multiply. -/
 theorem partitionFunction_jointEnergy (E : ι → ℝ) (E' : κ → ℝ) (β : ℝ) :
@@ -87,11 +136,11 @@ theorem maxEntropy_add_le {U V : ℝ} (hU : U ∈ energyRange E) (hV : V ∈ ene
   obtain ⟨q, hq⟩ := exists_isEquilibrium_of_mem_energyRange hV
   have hd := isDistribution_productDistribution hp.isDistribution hq.isDistribution
   have hm : meanEnergy (jointEnergy E E') (productDistribution p q) = U + V := by
-    rw [meanEnergy_productDistribution hp.isDistribution hq.isDistribution, hp.meanEnergy_eq,
-      hq.meanEnergy_eq]
+    rw [meanEnergy_productDistribution hp.isDistribution.sum_eq_one
+      hq.isDistribution.sum_eq_one, hp.meanEnergy_eq, hq.meanEnergy_eq]
   obtain ⟨r, hr⟩ := exists_isEquilibrium_of_mem_energyRange (E := jointEnergy E E') ⟨_, hd, hm⟩
   rw [hp.maxEntropy_eq, hq.maxEntropy_eq, hr.maxEntropy_eq,
-    ← entropy_productDistribution hp.isDistribution hq.isDistribution]
+    ← entropy_productDistribution hp.isDistribution.sum_eq_one hq.isDistribution.sum_eq_one]
   exact hr.entropy_le _ hd hm
 
 variable [Nonempty ι] [Nonempty κ]
@@ -100,15 +149,15 @@ variable [Nonempty ι] [Nonempty κ]
 theorem meanEnergy_canonical_jointEnergy (E : ι → ℝ) (E' : κ → ℝ) (β : ℝ) :
     meanEnergy (jointEnergy E E') (canonical (jointEnergy E E') β)
       = meanEnergy E (canonical E β) + meanEnergy E' (canonical E' β) := by
-  rw [canonical_jointEnergy, meanEnergy_productDistribution (isDistribution_canonical E β)
-    (isDistribution_canonical E' β)]
+  rw [canonical_jointEnergy,
+    meanEnergy_productDistribution (sum_canonical E β) (sum_canonical E' β)]
 
 /-- The entropies of two systems at the same `β` add. -/
 theorem entropy_canonical_jointEnergy (E : ι → ℝ) (E' : κ → ℝ) (β : ℝ) :
     entropy (canonical (jointEnergy E E') β)
       = entropy (canonical E β) + entropy (canonical E' β) := by
-  rw [canonical_jointEnergy, entropy_productDistribution (isDistribution_canonical E β)
-    (isDistribution_canonical E' β)]
+  rw [canonical_jointEnergy,
+    entropy_productDistribution (sum_canonical E β) (sum_canonical E' β)]
 
 /-- If two systems have the same `β`, the largest entropy of the joint system is the sum of the
 largest entropies of the parts. -/
@@ -126,19 +175,10 @@ theorem entropy_add_le_of_beta_eq (β : ℝ) (hp : IsDistribution p) (hq : IsDis
     (h : meanEnergy E p + meanEnergy E' q
       = meanEnergy E (canonical E β) + meanEnergy E' (canonical E' β)) :
     entropy p + entropy q ≤ entropy (canonical E β) + entropy (canonical E' β) := by
-  rw [← entropy_productDistribution hp hq, ← entropy_canonical_jointEnergy]
+  rw [← entropy_productDistribution hp.sum_eq_one hq.sum_eq_one, ← entropy_canonical_jointEnergy]
   refine entropy_le_entropy_canonical (isDistribution_productDistribution hp hq) ?_
-  rw [meanEnergy_productDistribution hp hq, h, meanEnergy_canonical_jointEnergy]
-
-omit [Fintype ι] [Nonempty ι] [Nonempty κ] in
-private theorem sum_productDistribution_right (p : ι → ℝ) (hq : IsDistribution q) (i : ι) :
-    ∑ j, productDistribution p q (i, j) = p i := by
-  simp only [productDistribution, ← Finset.mul_sum, hq.sum_eq_one, mul_one]
-
-omit [Fintype κ] [Nonempty ι] [Nonempty κ] in
-private theorem sum_productDistribution_left (hp : IsDistribution p) (q : κ → ℝ) (j : κ) :
-    ∑ i, productDistribution p q (i, j) = q j := by
-  simp only [productDistribution, ← Finset.sum_mul, hp.sum_eq_one, one_mul]
+  rw [meanEnergy_productDistribution hp.sum_eq_one hq.sum_eq_one, h,
+    meanEnergy_canonical_jointEnergy]
 
 /-- **Thermal equilibrium of finite systems**: two systems in the canonical states `β₁` and `β₂`
 that may exchange energy have the largest total entropy if and only if `β₁ = β₂`. -/
@@ -169,23 +209,25 @@ theorem entropy_add_le_iff_beta_eq (hE : ∃ i j, E i ≠ E j) (hE' : ∃ i j, E
   have hm : meanEnergy (jointEnergy E E')
         (productDistribution (canonical E β₁) (canonical E' β₂))
       = meanEnergy (jointEnergy E E') (canonical (jointEnergy E E') β) := by
-    rw [meanEnergy_productDistribution (isDistribution_canonical E β₁)
-      (isDistribution_canonical E' β₂), meanEnergy_canonical_jointEnergy, hβ]
+    rw [meanEnergy_productDistribution (sum_canonical E β₁) (sum_canonical E' β₂),
+      meanEnergy_canonical_jointEnergy, hβ]
   have hS : entropy (productDistribution (canonical E β₁) (canonical E' β₂))
       = entropy (canonical (jointEnergy E E') β) := by
     refine le_antisymm (entropy_le_entropy_canonical hd hm) ?_
-    rw [entropy_productDistribution (isDistribution_canonical E β₁)
-      (isDistribution_canonical E' β₂), entropy_canonical_jointEnergy]
+    rw [entropy_productDistribution (sum_canonical E β₁) (sum_canonical E' β₂),
+      entropy_canonical_jointEnergy]
     exact h _ _ (isDistribution_canonical E β) (isDistribution_canonical E' β) hβ
   have heq := (entropy_eq_entropy_canonical_iff hd hm).mp hS
   rw [canonical_jointEnergy] at heq
   -- Its marginals are therefore the canonical distributions at `β`.
-  have h₁ : canonical E β₁ = canonical E β := funext fun i => by
-    have := congrArg (fun r => ∑ j, r (i, j)) heq
-    simpa only [sum_productDistribution_right _ (isDistribution_canonical E' _)] using this
-  have h₂ : canonical E' β₂ = canonical E' β := funext fun j => by
-    have := congrArg (fun r => ∑ i, r (i, j)) heq
-    simpa only [sum_productDistribution_left (isDistribution_canonical E _)] using this
+  have h₁ : canonical E β₁ = canonical E β := by
+    have := congrArg marginalFst heq
+    rwa [marginalFst_productDistribution _ (sum_canonical E' _),
+      marginalFst_productDistribution _ (sum_canonical E' _)] at this
+  have h₂ : canonical E' β₂ = canonical E' β := by
+    have := congrArg marginalSnd heq
+    rwa [marginalSnd_productDistribution (sum_canonical E _),
+      marginalSnd_productDistribution (sum_canonical E _)] at this
   have e₁ : β₁ = β := (strictAnti_meanEnergy_canonical hE).injective
     (congrArg (meanEnergy E) h₁)
   have e₂ : β₂ = β := (strictAnti_meanEnergy_canonical hE').injective

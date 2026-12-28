@@ -82,8 +82,7 @@ theorem vonNeumannEntropy_tprod :
     vonNeumannEntropy (tprod ρ₁ ρ₂) = vonNeumannEntropy ρ₁ + vonNeumannEntropy ρ₂ := by
   rw [vonNeumannEntropy_of_apply (tprod ρ₁ ρ₂) (productEigenbasis ρ₁ ρ₂)
     (productDistribution ρ₁.eigenvalues ρ₂.eigenvalues) (tprod_apply ρ₁ ρ₂)]
-  exact entropy_productDistribution (isDistribution_eigenvalues ρ₁)
-    (isDistribution_eigenvalues ρ₂)
+  exact entropy_productDistribution ρ₁.sum_eigenvalues ρ₂.sum_eigenvalues
 
 /-! ### The marginal distributions of a state in a product basis -/
 

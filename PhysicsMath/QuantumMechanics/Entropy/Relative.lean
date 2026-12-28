@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.NegMulLog
 public import PhysicsMath.QuantumMechanics.Entropy.Basic
 
 /-!
@@ -32,7 +33,7 @@ definite `σ`.
 @[expose] public section
 
 open scoped InnerProductSpace ComplexOrder ComplexConjugate
-open Real InnerProductSpace
+open Real InnerProductSpace PhysicsMath.Mathematics
 
 namespace PhysicsMath.QuantumMechanics.Entropy
 
@@ -156,26 +157,6 @@ private theorem sum_overlap_mul_sub (ρ σ : DensityOperator H) :
   simp only [← Finset.sum_mul, sum_overlap_right, sum_overlap_left, one_mul,
     ρ.sum_eigenvalues, σ.sum_eigenvalues, sub_self]
 
-private theorem sub_le_mul_log {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (h : b = 0 → a = 0) :
-    a - b ≤ a * log a - a * log b ∧ (a - b = a * log a - a * log b → a = b) := by
-  rcases ha.eq_or_lt with rfl | ha
-  · refine ⟨by simp [hb], fun he => ?_⟩
-    simp only [zero_sub, zero_mul, sub_self, neg_eq_zero] at he
-    exact he.symm
-  have hb : 0 < b := hb.lt_of_ne fun hb => ha.ne' (h hb.symm)
-  have key : a * log a - a * log b - (a - b) = a * (b / a - 1 - log (b / a)) := by
-    rw [log_div hb.ne' ha.ne']
-    field_simp
-    ring
-  have hnn : 0 ≤ b / a - 1 - log (b / a) := by
-    linarith [log_le_sub_one_of_pos (div_pos hb ha)]
-  refine ⟨by linarith [mul_nonneg ha.le hnn], fun he => ?_⟩
-  by_contra hne
-  have hne' : b / a ≠ 1 := fun h1 => hne ((div_eq_one_iff_eq ha.ne').mp h1).symm
-  have := mul_pos ha (show 0 < b / a - 1 - log (b / a) by
-    linarith [log_lt_sub_one_of_pos (div_pos hb ha) hne'])
-  linarith
-
 omit [CompleteSpace H] in
 private theorem term_le (h : SupportedOn ρ σ) (i j : Fin (Module.finrank ℂ H)) :
     overlap ρ σ i j * (ρ.eigenvalues i - σ.eigenvalues j)
@@ -187,10 +168,16 @@ private theorem term_le (h : SupportedOn ρ σ) (i j : Fin (Module.finrank ℂ H
         overlap ρ σ i j ≠ 0 → ρ.eigenvalues i = σ.eigenvalues j) := by
   by_cases hw : overlap ρ σ i j = 0
   · simp [hw]
-  have := sub_le_mul_log (ρ.eigenvalues_nonneg i) (σ.eigenvalues_nonneg j)
+  have ha := ρ.eigenvalues_nonneg i
+  have hb := σ.eigenvalues_nonneg j
+  have hsupp : σ.eigenvalues j = 0 → ρ.eigenvalues i = 0 :=
     fun hj => eigenvalues_eq_zero_of_supportedOn h hj hw
-  exact ⟨mul_le_mul_of_nonneg_left this.1 (overlap_nonneg _ _ _ _),
-    fun he _ => this.2 (mul_left_cancel₀ hw he)⟩
+  have hle := negMulLog_le_sub ha hb hsupp
+  rw [negMulLog, neg_mul] at hle
+  refine ⟨mul_le_mul_of_nonneg_left (by linarith) (overlap_nonneg _ _ _ _), fun he _ => ?_⟩
+  refine eq_of_negMulLog_eq ha hb hsupp ?_
+  rw [negMulLog, neg_mul]
+  linarith [mul_left_cancel₀ hw he]
 
 /-- **Klein's inequality**: the relative entropy is nonnegative. -/
 theorem relativeEntropy_nonneg (h : SupportedOn ρ σ) : 0 ≤ relativeEntropy ρ σ := by

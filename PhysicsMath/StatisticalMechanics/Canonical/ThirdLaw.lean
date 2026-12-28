@@ -44,8 +44,9 @@ theorem groundStates_nonempty (E : ι → ℝ) : (groundStates E).Nonempty := by
   obtain ⟨i, hi⟩ := Finite.exists_min E
   exact ⟨i, mem_groundStates.mpr hi⟩
 
+open scoped Classical in
 /-- As `β → ∞` the canonical distribution becomes uniform on the ground states. -/
-theorem tendsto_canonical_atTop [DecidableEq ι] (E : ι → ℝ) (i : ι) :
+theorem tendsto_canonical_atTop (E : ι → ℝ) (i : ι) :
     Tendsto (fun β => canonical E β i) atTop
       (𝓝 (if i ∈ groundStates E then ((groundStates E).card : ℝ)⁻¹ else 0)) := by
   obtain ⟨k, hk⟩ := groundStates_nonempty E

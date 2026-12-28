@@ -116,7 +116,8 @@ theorem stateEntropy_le_gibbsDensity (h : IsGibbsIntegrable m H β) (hσ : IsSta
     stateEntropy m σ ≤ stateEntropy m (gibbsDensity m H β) := by
   rw [← sub_nonneg, ← (integral_gap h hσ hU).2]
   exact integral_nonneg fun x =>
-    sub_nonneg.mpr (negMulLog_le_sub (hσ.nonneg x) (gibbsDensity_pos h x))
+    sub_nonneg.mpr (negMulLog_le_sub (hσ.nonneg x) (gibbsDensity_pos h x).le
+      fun h0 => absurd h0 (gibbsDensity_pos h x).ne')
 
 /-- A state with the mean energy and at least the entropy of the canonical density equals it almost
 everywhere. -/
@@ -127,9 +128,11 @@ theorem ae_eq_gibbsDensity_of_entropy_le (h : IsGibbsIntegrable m H β) (hσ : I
   obtain ⟨hint, hval⟩ := integral_gap h hσ hU
   rw [le_antisymm (stateEntropy_le_gibbsDensity h hσ hU) hS, sub_self,
     integral_eq_zero_iff_of_nonneg (fun x => sub_nonneg.mpr
-      (negMulLog_le_sub (hσ.nonneg x) (gibbsDensity_pos h x))) hint] at hval
+      (negMulLog_le_sub (hσ.nonneg x) (gibbsDensity_pos h x).le
+        fun h0 => absurd h0 (gibbsDensity_pos h x).ne')) hint] at hval
   filter_upwards [hval] with x hx
-  exact eq_of_negMulLog_eq (hσ.nonneg x) (gibbsDensity_pos h x) (sub_eq_zero.mp hx).symm
+  exact eq_of_negMulLog_eq (hσ.nonneg x) (gibbsDensity_pos h x).le
+    (fun h0 => absurd h0 (gibbsDensity_pos h x).ne') (sub_eq_zero.mp hx).symm
 
 /-- **The canonical density is an equilibrium state** at its own mean energy. -/
 theorem isEquilibrium_gibbsDensity (h : IsGibbsIntegrable m H β) :

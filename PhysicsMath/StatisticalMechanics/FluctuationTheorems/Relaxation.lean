@@ -59,7 +59,7 @@ theorem relEntropy_canonical (E : ι → ℝ) (β : ℝ) {p : ι → ℝ} (hp : 
     · simp [hi]
     rw [log_div hi (canonical_pos E β i).ne', negMulLog]
     ring
-  have h' := neg_sum_mul_log_canonical E β hp
+  have h' := neg_sum_mul_log_canonical E β hp.sum_eq_one
   simp only [relEntropy, h, Finset.sum_sub_distrib, Finset.sum_neg_distrib, entropy]
   linarith
 

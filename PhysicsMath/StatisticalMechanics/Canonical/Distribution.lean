@@ -61,22 +61,28 @@ theorem log_canonical (i : ι) :
     log (canonical E β i) = -β * E i - log (partitionFunction E β) := by
   rw [canonical, log_div (exp_ne_zero _) (partitionFunction_pos E β).ne', log_exp]
 
-/-- `-∑ qᵢ log pᵢ = β ⟨E⟩_q + log Z` for the canonical distribution `p` and any probability
-distribution `q`. -/
-theorem neg_sum_mul_log_canonical {q : ι → ℝ} (hq : IsDistribution q) :
+omit [Nonempty ι] in
+/-- `-∑ qᵢ log pᵢ = β ⟨E⟩_q + log Z` for the canonical distribution `p` and any weights `q` with
+`∑ qᵢ = 1`, in particular any probability distribution. -/
+theorem neg_sum_mul_log_canonical {q : ι → ℝ} (hq : ∑ i, q i = 1) :
     -∑ i, q i * log (canonical E β i)
       = β * meanEnergy E q + log (partitionFunction E β) := by
+  -- Weights that add up to one live on a nonempty set of microstates.
+  have : Nonempty ι := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    simp at hq
   have h : ∀ i, q i * log (canonical E β i)
       = -β * (q i * E i) - q i * log (partitionFunction E β) := fun i => by
     rw [log_canonical]; ring
-  simp only [h, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_mul, hq.sum_eq_one, meanEnergy]
+  simp only [h, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_mul, hq, meanEnergy]
   ring
 
 /-- The entropy of the canonical distribution is `S = β U + log Z`. -/
 theorem entropy_canonical :
     entropy (canonical E β)
       = β * meanEnergy E (canonical E β) + log (partitionFunction E β) := by
-  rw [← neg_sum_mul_log_canonical E β (isDistribution_canonical E β), entropy,
+  rw [← neg_sum_mul_log_canonical E β (sum_canonical E β), entropy,
     ← Finset.sum_neg_distrib]
   exact Finset.sum_congr rfl fun i _ => by rw [negMulLog, neg_mul]
 

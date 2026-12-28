@@ -35,25 +35,27 @@ private theorem sum_neg_mul_log_add_sub {p q : ι → ℝ} (hp : IsDistribution 
     hp.sum_eq_one, hq.sum_eq_one, sub_self, add_zero]
 
 /-- **Gibbs' inequality**: `-∑ pᵢ log pᵢ ≤ -∑ pᵢ log qᵢ` for probability distributions `p` and
-`q`. All `qᵢ` must be positive: in Lean `log 0 = 0`, whereas the right side is infinite in
-mathematics if `qᵢ = 0 < pᵢ`. -/
+`q`. The support of `p` must lie in that of `q`: in Lean `log 0 = 0`, whereas the right side is
+infinite in mathematics if `qᵢ = 0 < pᵢ`. -/
 theorem entropy_le_neg_sum_mul_log {p q : ι → ℝ} (hp : IsDistribution p)
-    (hq : IsDistribution q) (hq_pos : ∀ i, 0 < q i) :
+    (hq : IsDistribution q) (hpq : ∀ i, q i = 0 → p i = 0) :
     entropy p ≤ -∑ i, p i * log (q i) := by
   rw [← sum_neg_mul_log_add_sub hp hq]
-  exact Finset.sum_le_sum fun i _ => negMulLog_le_sub (hp.nonneg i) (hq_pos i)
+  exact Finset.sum_le_sum fun i _ => negMulLog_le_sub (hp.nonneg i) (hq.nonneg i) (hpq i)
 
 /-- Equality holds in Gibbs' inequality if and only if the two distributions are equal. -/
 theorem entropy_eq_neg_sum_mul_log_iff {p q : ι → ℝ} (hp : IsDistribution p)
-    (hq : IsDistribution q) (hq_pos : ∀ i, 0 < q i) :
+    (hq : IsDistribution q) (hpq : ∀ i, q i = 0 → p i = 0) :
     entropy p = -∑ i, p i * log (q i) ↔ p = q := by
   constructor
   · intro h
     rw [← sum_neg_mul_log_add_sub hp hq, entropy,
-      Finset.sum_eq_sum_iff_of_le fun i _ => negMulLog_le_sub (hp.nonneg i) (hq_pos i)] at h
+      Finset.sum_eq_sum_iff_of_le fun i _ =>
+        negMulLog_le_sub (hp.nonneg i) (hq.nonneg i) (hpq i)] at h
     funext i
     by_contra hne
-    exact (negMulLog_lt_sub (hp.nonneg i) (hq_pos i) hne).ne (h i (Finset.mem_univ i))
+    exact (negMulLog_lt_sub (hp.nonneg i) (hq.nonneg i) (hpq i) hne).ne
+      (h i (Finset.mem_univ i))
   · rintro rfl
     rw [entropy, ← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun i _ => by rw [negMulLog, neg_mul]
@@ -64,15 +66,17 @@ variable [Nonempty ι] {E p : ι → ℝ} {U β : ℝ}
 theorem entropy_le_entropy_canonical (hp : IsDistribution p)
     (hU : meanEnergy E p = meanEnergy E (canonical E β)) :
     entropy p ≤ entropy (canonical E β) := by
-  have h := entropy_le_neg_sum_mul_log hp (isDistribution_canonical E β) (canonical_pos E β)
-  rwa [neg_sum_mul_log_canonical E β hp, hU, ← entropy_canonical] at h
+  have h := entropy_le_neg_sum_mul_log hp (isDistribution_canonical E β)
+    fun i h0 => absurd h0 (canonical_pos E β i).ne'
+  rwa [neg_sum_mul_log_canonical E β hp.sum_eq_one, hU, ← entropy_canonical] at h
 
 /-- Among distributions with the same mean energy, only the canonical one attains its entropy. -/
 theorem entropy_eq_entropy_canonical_iff (hp : IsDistribution p)
     (hU : meanEnergy E p = meanEnergy E (canonical E β)) :
     entropy p = entropy (canonical E β) ↔ p = canonical E β := by
-  rw [← entropy_eq_neg_sum_mul_log_iff hp (isDistribution_canonical E β) (canonical_pos E β),
-    neg_sum_mul_log_canonical E β hp, hU, ← entropy_canonical]
+  rw [← entropy_eq_neg_sum_mul_log_iff hp (isDistribution_canonical E β)
+    fun i h0 => absurd h0 (canonical_pos E β i).ne',
+    neg_sum_mul_log_canonical E β hp.sum_eq_one, hU, ← entropy_canonical]
 
 /-- The canonical distribution is an equilibrium state at its own mean energy. In particular, the
 postulate is satisfiable. -/

@@ -201,7 +201,7 @@ theorem classicalMutualInformation_eq_holevoQuantity (M : EffectMeasurement H μ
     simp only [entropy, jointDistribution, Fintype.sum_prod_type, negMulLog_mul,
       Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.mul_sum,
       (M.isDistribution_prob _).sum_eq_one, one_mul]
-  rw [classicalMutualInformation_eq_entropy hP, hfst, hcond, holevoQuantity, havg,
+  rw [classicalMutualInformation_eq_entropy hP.nonneg, hfst, hcond, holevoQuantity, havg,
     vonNeumannEntropy_diagonal]
   simp only [apply_measurementMap, vonNeumannEntropy_diagonal]
   ring

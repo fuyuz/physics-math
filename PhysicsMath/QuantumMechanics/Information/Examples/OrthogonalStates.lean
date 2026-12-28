@@ -102,7 +102,7 @@ theorem classicalMutualInformation_basis (b : OrthonormalBasis ι ℂ H) :
     refine Finset.sum_congr rfl fun x _ => ?_
     simp only [hval, apply_ite negMulLog, negMulLog_zero, Finset.sum_ite_eq, Finset.mem_univ,
       ite_true]
-  rw [classicalMutualInformation_eq_entropy hP, hfst, hsnd, hjoint, entropy_uniformLetters]
+  rw [classicalMutualInformation_eq_entropy hP.nonneg, hfst, hsnd, hjoint, entropy_uniformLetters]
   ring
 
 /-- Holevo's quantity of this ensemble is `log d`, so the bound `I ≤ χ` is attained. -/
