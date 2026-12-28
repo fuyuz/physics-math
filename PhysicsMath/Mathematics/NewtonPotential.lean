@@ -24,6 +24,7 @@ of total integral `1` that concentrates at the origin, `∫ G Δψ = -ψ(0)` fol
 integral over a surface.
 
 ## Main results
+- `isHarmonicOn_newtonKernel`: `ΔG = 0` away from the origin
 - `integral_newtonKernel_mul_laplacian`: `∫ G Δψ = -ψ(0)` for `ψ ∈ C²` with compact support
 - `contDiff_newtonPotential`, `laplacian_newtonPotential`: the potential of a `C²` compactly
   supported `ρ` is `C²` and satisfies `-Δ(G * ρ) = ρ`
@@ -432,24 +433,32 @@ theorem abs_newtonPotential_le (hρ : Continuous ρ) (hρs : HasCompactSupport �
   refine inv_anti₀ (by positivity) ?_
   nlinarith [Real.pi_pos]
 
+theorem contDiffAt_newtonKernel (hx : x ≠ 0) {n : ℕ∞ω} : ContDiffAt ℝ n newtonKernel x := by
+  rw [funext newtonKernel_eq]
+  exact contDiffAt_const.mul (contDiffAt_radiusSq_rpow hx _)
+
 /-- The derivative of the Newton kernel away from the origin. -/
 theorem partialDeriv_newtonKernel (hx : x ≠ 0) (i : Fin 3) :
     DifferentiableAt ℝ newtonKernel x ∧
       partialDeriv i newtonKernel x = -(x i / (4 * π * radius x ^ 3)) := by
-  have h0 : radiusSq x + 0 ≠ 0 := by simpa using (radiusSq_pos hx).ne'
-  have hfun : newtonKernel = fun y => (4 * π)⁻¹ * (radiusSq y + 0) ^ (-(1 / 2) : ℝ) := by
-    funext y
-    rw [add_zero, newtonKernel_eq]
-  have hd := (contDiffAt_radiusSq_add_rpow (n := 1) (p := -(1 / 2)) h0).differentiableAt
-    one_ne_zero
-  refine ⟨hfun ▸ hd.const_mul _, ?_⟩
+  refine ⟨(contDiffAt_newtonKernel hx (n := 1)).differentiableAt one_ne_zero, ?_⟩
   have h3 : radiusSq x ^ (-(3 / 2) : ℝ) = (radius x ^ 3)⁻¹ := by
     rw [← radius_sq, ← Real.rpow_natCast (radius x) 2, ← Real.rpow_mul (radius_nonneg x),
       ← Real.rpow_natCast (radius x) 3, ← Real.rpow_neg (radius_nonneg x)]
     norm_num
-  rw [hfun, partialDeriv_const_mul _ hd, partialDeriv_radiusSq_add_rpow i h0, add_zero,
-    show (-(1 / 2) : ℝ) - 1 = -(3 / 2) by norm_num, h3]
+  rw [funext newtonKernel_eq, partialDeriv_const_mul _
+      ((contDiffAt_radiusSq_rpow hx _ (n := 1)).differentiableAt one_ne_zero),
+    partialDeriv_radiusSq_rpow hx, show (-(1 / 2) : ℝ) - 1 = -(3 / 2) by norm_num, h3]
   ring
+
+/-- The Newton kernel is harmonic away from the origin. -/
+theorem isHarmonicOn_newtonKernel : IsHarmonicOn newtonKernel {0}ᶜ := by
+  refine ⟨fun x hx => (contDiffAt_newtonKernel hx).contDiffWithinAt, fun x hx => ?_⟩
+  have hfun : newtonKernel = fun y => (4 * π)⁻¹ * (radiusSq y + 0) ^ (-(1 / 2) : ℝ) := by
+    funext y
+    rw [add_zero, newtonKernel_eq]
+  rw [hfun, laplacian_inv_radius (by simpa using radiusSq_pos hx)]
+  simp
 
 theorem abs_partialDeriv_newtonKernel_le (hx : x ≠ 0) (i : Fin 3) :
     |partialDeriv i newtonKernel x| ≤ (4 * π * radius x ^ 2)⁻¹ := by

@@ -13,7 +13,8 @@ The norm that Lean puts on `Fin d → ℝ` is the maximum norm. This file define
 assumption is used.
 
 ## Main results
-- `partialDeriv_radiusSq_add_rpow`: `∂_i (|x|² + c)^p = 2 p x_i (|x|² + c)^(p-1)`
+- `partialDeriv_radiusSq_add_rpow`: `∂_i (|x|² + c)^p = 2 p x_i (|x|² + c)^(p-1)`, and
+  `partialDeriv_radiusSq_rpow` for `c = 0`
 - `radius_add_le`: the triangle inequality
 -/
 
@@ -146,5 +147,15 @@ theorem partialDeriv_radiusSq_add_rpow {c p : ℝ} (i : Fin d) (h : radiusSq x +
   rw [h0] at h1 h2
   rw [h1.unique h2]
   ring
+
+theorem contDiffAt_radiusSq_rpow (hx : x ≠ 0) (p : ℝ) {n : ℕ∞ω} :
+    ContDiffAt ℝ n (fun y : Fin d → ℝ => radiusSq y ^ p) x :=
+  contDiff_radiusSq.contDiffAt.rpow_const_of_ne (radiusSq_pos hx).ne'
+
+/-- `∂_i |x|^(2p) = 2 p x_i |x|^(2p-2)` away from the origin. -/
+theorem partialDeriv_radiusSq_rpow (hx : x ≠ 0) (p : ℝ) (i : Fin d) :
+    partialDeriv i (fun y => radiusSq y ^ p) x = 2 * p * x i * radiusSq x ^ (p - 1) := by
+  simpa using partialDeriv_radiusSq_add_rpow (x := x) (c := 0) (p := p) i
+    (by simpa using (radiusSq_pos hx).ne')
 
 end PhysicsMath.Mathematics
