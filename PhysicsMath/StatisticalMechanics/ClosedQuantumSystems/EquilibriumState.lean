@@ -269,7 +269,8 @@ theorem purity_equilibriumState_le_sum_sq (ρ : DensityOperator H) :
     exact h.toLinearMap
   set b := hBpos.isSymmetric.eigenvectorBasis rfl with hb
   set l := hBpos.isSymmetric.eigenvalues rfl with hl
-  have hBb : ∀ i, B (b i) = (l i : ℂ) • b i := fun i => hBpos.isSymmetric.apply_eigenvectorBasis rfl i
+  have hBb : ∀ i, B (b i) = (l i : ℂ) • b i :=
+    fun i => hBpos.isSymmetric.apply_eigenvectorBasis rfl i
   have hl0 : ∀ i, 0 ≤ l i := fun i => hBpos.nonneg_eigenvalues rfl i
   have hinner : ∀ i, ⟪b i, b i⟫_ℂ = 1 := fun i => by
     rw [inner_self_eq_norm_sq_to_K, b.norm_eq_one]

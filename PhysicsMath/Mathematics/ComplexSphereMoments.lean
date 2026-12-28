@@ -192,7 +192,8 @@ theorem integral_sq_norm_coord_mul [DecidableEq ι] (b : OrthonormalBasis ι ℂ
       rw [hc, ← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt zero_le_two]
       norm_num
     have hcs : conj c = c := Complex.conj_ofReal _
-    have hcard : Fintype.card ι = Module.finrank ℂ K := (Module.finrank_eq_card_basis b.toBasis).symm
+    have hcard : Fintype.card ι = Module.finrank ℂ K :=
+      (Module.finrank_eq_card_basis b.toBasis).symm
     have hmk : ∀ v : ι → K, Orthonormal ℂ v → ∃ b' : OrthonormalBasis ι ℂ K, ⇑b' = v := by
       intro v hv
       have : Nonempty ι := ⟨k⟩
