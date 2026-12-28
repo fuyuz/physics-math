@@ -41,6 +41,15 @@ theorem wavePhase_single_succ (j : Fin 3) : wavePhase k ω (Pi.single j.succ 1) 
   have h : (0 : Fin 4) ≠ j.succ := (Fin.succ_ne_zero j).symm
   simp [wavePhase_apply, Pi.single_apply, Fin.succ_inj, h]
 
+theorem wavePhase_single (κ : Fin 4) :
+    wavePhase k ω (Pi.single κ 1) = (Matrix.vecCons (-ω) k : Fin 4 → ℝ) κ := by
+  refine Fin.cases ?_ (fun j => ?_) κ
+  · simp [wavePhase_single_zero]
+  · simp [wavePhase_single_succ]
+
+theorem contDiff_wavePhase {n : WithTop ℕ∞} : ContDiff ℝ n (wavePhase k ω) :=
+  (wavePhase k ω).contDiff
+
 theorem partialDeriv_wave (hg : HasDerivAt g g' (wavePhase k ω x)) (a : ℝ) (κ : Fin 4) :
     partialDeriv κ (fun y => g (wavePhase k ω y) * a) x
       = g' * a * wavePhase k ω (Pi.single κ 1) := by
