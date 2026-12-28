@@ -1,7 +1,6 @@
 module
 
 public import PhysicsMath.QuantumMechanics.DecayingStates.GoldenRule
-public import PhysicsMath.QuantumMechanics.OpenSystems.LindbladForm
 public import PhysicsMath.QuantumMechanics.OpenSystems.TwoLevel
 
 /-!
@@ -149,7 +148,7 @@ the time `t = τ/λ²`, is the solution at the time `τ` of the Lindblad equatio
 `√Γ |g⟩⟨e|` and the excited level shifted by `Δ`, where `Γ = 2 Re G/ħ²` and
 `Δ = δ/ħ + Im G/ħ²`. -/
 theorem tendsto_rotatingAtom (hK : IntegrableOn (M.kernel ħ) (Ioi 0)) {α β : ℂ}
-    (hn : ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1) {χ : ℝ → ℝ → AtomSpace μ}
+    {χ : ℝ → ℝ → AtomSpace μ}
     (hχ : ∀ lam, IsSchrodingerEvolution ħ (M.atomHamiltonian lam) (χ lam))
     (h0 : ∀ lam, χ lam 0
       = WithLp.toLp 2 (α, discreteState (EuclideanSpace.single () β)))
@@ -183,6 +182,10 @@ theorem tendsto_rotatingAtom (hK : IntegrableOn (M.kernel ħ) (Ioi 0)) {α β : 
       fin_cases k <;> simp
     intro k l
     rw [hρ, rankOne_apply, inner_smul_right, hb, ← inner_conj_symm, hb, mul_comm]
+  have hn : ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1 := by
+    have h := population_zero_add_one b ρ
+    rw [population, population, hρb, hρb] at h
+    simpa [mul_conj', ← ofReal_pow] using h
   have hpop1 : population b (f τ ρ) 1 = ‖β‖ ^ 2 * Real.exp (-(Γ * τ)) := by
     have h1 : population b ρ 1 = ‖β‖ ^ 2 := by
       rw [population, hρb]
