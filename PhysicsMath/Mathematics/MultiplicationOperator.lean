@@ -89,6 +89,15 @@ theorem mulCLM_mul (hh : IsBddMeasurable h) (hk : IsBddMeasurable k) :
     with x h1 h2 h3
   rw [h1, h2, h3, Pi.mul_apply, mul_assoc]
 
+/-- Multiplication by a real bounded measurable function is symmetric. -/
+theorem inner_mulCLM_real {h : α → ℂ} (hh : IsBddMeasurable h) (hr : ∀ x, conj (h x) = h x)
+    (φ ψ : Lp ℂ 2 ν) : ⟪mulCLM h φ, ψ⟫_ℂ = ⟪φ, mulCLM h ψ⟫_ℂ := by
+  rw [L2.inner_def, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [mulCLM_ae hh φ, mulCLM_ae hh ψ] with x h1 h2
+  rw [h1, h2, RCLike.inner_apply, RCLike.inner_apply, map_mul, hr]
+  ring
+
 /-- The density `|ψ|² ν`. -/
 noncomputable def densityMeasure (ψ : Lp ℂ 2 ν) : Measure α := ν.withDensity fun x => ‖ψ x‖ₑ ^ 2
 

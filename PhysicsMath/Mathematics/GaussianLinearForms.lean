@@ -7,7 +7,7 @@ public import Mathlib.Probability.Independence.CharacteristicFunction
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.Independence.Integration
-public import Mathlib.MeasureTheory.Integral.Pi
+public import PhysicsMath.Mathematics.GaussianProduct
 
 /-!
 # Linear forms of independent Gaussian variables
@@ -15,14 +15,12 @@ public import Mathlib.MeasureTheory.Integral.Pi
 For independent centred Gaussian variables `Z k` with the variances `v k`, the linear form
 `∑ a k Z k` is Gaussian, two linear forms have the covariance `∑ a k b k v k`, and a family of
 linear forms is a Gaussian process. If all variances are equal, the law of `Z` does not change
-under rotations. Also: the density of a product of Gaussian measures with arbitrary means and
-variances. Pure probability theory; no physical assumption is used.
+under rotations. Pure probability theory; no physical assumption is used.
 
 ## Main results
 - `hasLaw_sum_mul_of_pi_gaussian`, `integral_sum_mul_mul_sum_mul`: law and covariance
 - `isGaussianProcess_sum_mul`
 - `hasLaw_linearIsometry_pi_gaussian`: rotation invariance
-- `pi_gaussianReal_eq_withDensity_prod`
 -/
 
 @[expose] public section
@@ -173,24 +171,5 @@ theorem hasLaw_linearIsometry_pi_gaussian {w : ℝ≥0}
     rw [h3, Measure.map_id] at h2
     exact h2
   exact hmp.hasLaw.comp h
-
-/-- The density of a product of Gaussian measures with the means `m k` and variances `v k`. -/
-theorem pi_gaussianReal_eq_withDensity_prod (m : κ → ℝ) (hv : ∀ k, v k ≠ 0) :
-    Measure.pi (fun k => gaussianReal (m k) (v k))
-      = volume.withDensity fun x => ENNReal.ofReal (∏ k, gaussianPDFReal (m k) (v k) (x k)) := by
-  refine Measure.pi_eq fun s hs => ?_
-  have hint : Integrable (fun x : κ → ℝ => ∏ k, gaussianPDFReal (m k) (v k) (x k)) :=
-    Integrable.fintype_prod fun k => integrable_gaussianPDFReal (m k) (v k)
-  have h1 : ∫ x in Set.univ.pi s, ∏ k, gaussianPDFReal (m k) (v k) (x k)
-      = ∏ k, ∫ y in s k, gaussianPDFReal (m k) (v k) y := by
-    rw [volume_pi, Measure.restrict_pi_pi]
-    exact integral_fintype_prod_eq_prod (𝕜 := ℝ) (μ := fun k => volume.restrict (s k))
-      (fun k => gaussianPDFReal (m k) (v k))
-  rw [withDensity_apply _ (MeasurableSet.univ_pi hs),
-    ← ofReal_integral_eq_lintegral_ofReal hint.integrableOn
-      (ae_of_all _ fun x => Finset.prod_nonneg fun k _ => gaussianPDFReal_nonneg _ _ _), h1,
-    ENNReal.ofReal_prod_of_nonneg fun k _ =>
-      integral_nonneg fun y => gaussianPDFReal_nonneg _ _ _]
-  exact Finset.prod_congr rfl fun k _ => (gaussianReal_apply_eq_integral (m k) (hv k) (s k)).symm
 
 end PhysicsMath.Mathematics
