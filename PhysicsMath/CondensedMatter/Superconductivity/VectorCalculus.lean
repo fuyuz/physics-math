@@ -2,6 +2,7 @@ module
 
 public import PhysicsMath.Electromagnetism.Electrostatics.Static
 public import PhysicsMath.Mathematics.IntegrationByParts
+public import PhysicsMath.Mathematics.MaximumPrinciple
 
 /-!
 # Identities for the curl and the divergence
@@ -18,7 +19,7 @@ They are stated here because `curl` is defined in `Electromagnetism/Electrostati
 @[expose] public section
 
 open MeasureTheory PhysicsMath.Mathematics PhysicsMath.Electromagnetism.Electrostatics
-open scoped ContDiff
+open scoped ContDiff Topology
 
 namespace PhysicsMath.CondensedMatter.Superconductivity
 
@@ -44,6 +45,23 @@ theorem curl_add_const_mul (hV : Differentiable ℝ V) (hW : Differentiable ℝ 
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     rw [partialDeriv_add hVk (hWk.const_mul c), partialDeriv_const_mul c hWk]
   fin_cases i <;> simp [curl, -Pi.add_apply, -Pi.smul_apply, h] <;> ring
+
+/-- The curl only depends on the field near the point. -/
+theorem curl_congr_of_eventuallyEq (h : V =ᶠ[𝓝 x] W) : curl V x = curl W x := by
+  have hd : ∀ m k : Fin 3, partialDeriv m (fun z => V z k) x = partialDeriv m (fun z => W z k) x :=
+    fun m k => partialDeriv_congr_of_eventuallyEq
+      (by filter_upwards [h] with y hy using by rw [hy]) m
+  funext i
+  fin_cases i <;> simp [curl, hd]
+
+theorem curl_const_smul (hV : DifferentiableAt ℝ V x) (c : ℝ) :
+    curl (fun y => c • V y) x = c • curl V x := by
+  have h : ∀ m k : Fin 3, partialDeriv m (fun z => (c • V z) k) x
+      = c * partialDeriv m (fun z => V z k) x := fun m k => by
+    simp only [Pi.smul_apply, smul_eq_mul]
+    exact partialDeriv_const_mul c (differentiableAt_pi.1 hV k)
+  funext i
+  fin_cases i <;> simp [curl, -Pi.smul_apply, h] <;> ring
 
 /-- `∇·(∇×V) = 0` for a `C²` field. -/
 theorem divergence_curl (hV : ContDiff ℝ 2 V) (x : Space) : divergence (curl V) x = 0 := by
