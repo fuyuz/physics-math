@@ -11,8 +11,8 @@ Two antiferromagnetic Heisenberg chains of spins ½, the legs, joined by antifer
 
 **If `0 ≤ J ≤ J_⊥ / (4800 log 4800)`, every ladder of even length `2L ≥ 4` has a unique ground
 state and a gap of at least `J_⊥ log 19 / log 4800`.** The constants are poor, but they do not
-depend on the length. Each leg alone has no gap, by the theorem of Lieb, Schultz and Mattis
-(`liebSchultzMattis`): the rungs open it.
+depend on the length. A leg alone cannot have both a unique ground state and a gap that stays
+open, by the theorem of Lieb, Schultz and Mattis (`liebSchultzMattis`): the rungs open the gap.
 
 ## Physical assumptions
 None beyond the postulates of quantum mechanics. The Hamiltonian describes the system.

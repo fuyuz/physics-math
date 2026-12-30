@@ -13,7 +13,7 @@ for every spin, and the finite size criterion applies: **the partition functions
 `2 L₀` and `4 L₀` sites decide the existence of a gap for all rings of at least `4 L₀` sites.**
 
 For half-odd-integer spin the assumption of the criterion can never hold, since by the theorem of
-Lieb, Schultz and Mattis there is no gap.
+Lieb, Schultz and Mattis there is no unique ground state with a gap.
 
 ## Physical assumptions
 None beyond the postulates of quantum mechanics. The Hamiltonian describes the system.
