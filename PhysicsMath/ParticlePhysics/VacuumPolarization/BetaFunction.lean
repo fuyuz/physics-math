@@ -39,6 +39,7 @@ Those of `RunningCharge.lean`; no postulate is added.
 namespace PhysicsMath.ParticlePhysics.VacuumPolarization
 
 open MeasureTheory Set Filter Metric PhysicsMath.ParticlePhysics.Unification
+  PhysicsMath.Mathematics
 open scoped Real Topology
 
 variable {α m Q : ℝ}
@@ -150,7 +151,7 @@ theorem screeningRate_nonneg (m Q : ℝ) : 0 ≤ screeningRate m Q := by
 theorem screeningRate_le (hm : m ≠ 0) (Q : ℝ) : screeningRate m Q ≤ Q ^ 2 / (5 * m ^ 2) := by
   have hm2 : 0 < m ^ 2 := by positivity
   have h : ∫ x in (0 : ℝ)..1, (x * (1 - x)) ^ 2 * Q ^ 2 / (m ^ 2 + x * (1 - x) * Q ^ 2)
-      ≤ ∫ x in (0 : ℝ)..1, Q ^ 2 / m ^ 2 * (x - x ^ 2) ^ 2 := by
+      ≤ ∫ x in (0 : ℝ)..1, Q ^ 2 / m ^ 2 * (x * (1 - x)) ^ 2 := by
     refine intervalIntegral.integral_mono_on zero_le_one
       (continuousOn_rate hm Q).intervalIntegrable
       (Continuous.intervalIntegrable (by fun_prop) _ _) fun x hx => ?_
@@ -158,17 +159,9 @@ theorem screeningRate_le (hm : m ≠ 0) (Q : ℝ) : screeningRate m Q ≤ Q ^ 2 
     refine (div_le_div_of_nonneg_left (by positivity) hm2
       (le_add_of_nonneg_right (mul_nonneg h0 (sq_nonneg _)))).trans_eq ?_
     ring
-  have e : ∀ x : ℝ, (x - x ^ 2) ^ 2 = x ^ 2 - 2 * x ^ 3 + x ^ 4 := fun x => by ring
-  have hi : ∀ f : ℝ → ℝ, Continuous f → IntervalIntegrable f volume 0 1 := fun f hf =>
-    hf.intervalIntegrable _ _
-  have hv : ∫ x in (0 : ℝ)..1, (x - x ^ 2) ^ 2 = 1 / 30 := by
-    simp only [e]
-    rw [intervalIntegral.integral_add (hi _ (by fun_prop)) (hi _ (by fun_prop)),
-      intervalIntegral.integral_sub (hi _ (by fun_prop)) (hi _ (by fun_prop)),
-      intervalIntegral.integral_const_mul, integral_pow, integral_pow, integral_pow]
-    norm_num
-  rw [intervalIntegral.integral_const_mul, hv] at h
+  rw [intervalIntegral.integral_const_mul, integral_mul_one_sub_pow_self] at h
   refine (mul_le_mul_of_nonneg_left h (by norm_num)).trans_eq ?_
+  norm_num [Nat.factorial]
   field_simp
   ring
 

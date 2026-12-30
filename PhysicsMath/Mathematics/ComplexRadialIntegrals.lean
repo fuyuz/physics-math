@@ -378,6 +378,35 @@ theorem integral_coord_sq_mul_radial {f : ℝ → ℂ}
   push_cast
   ring
 
+private theorem integrable_coord_mul_radial {f : ℝ → ℂ}
+    (hf : Integrable fun x : EuclideanSpace ℝ (Fin 3) => (‖x‖ : ℂ) ^ 2 * f ‖x‖)
+    (hf0 : Integrable fun x : EuclideanSpace ℝ (Fin 3) => f ‖x‖) (i : Fin 3) :
+    Integrable fun x : EuclideanSpace ℝ (Fin 3) => (x i : ℂ) * f ‖x‖ := by
+  refine (hf0.norm.add hf.norm).mono' ?_ (ae_of_all _ fun x => ?_)
+  · exact (continuous_ofReal.comp (PiLp.continuous_apply 2 _ i)).aestronglyMeasurable.mul hf0.1
+  · have h : ‖x‖ ≤ 1 + ‖x‖ ^ 2 := by nlinarith [sq_nonneg (‖x‖ - 1)]
+    rw [Pi.add_apply, norm_mul, norm_mul, norm_pow, norm_real, norm_real, norm_norm]
+    refine (mul_le_mul_of_nonneg_right ((PiLp.norm_apply_le x i).trans h)
+      (norm_nonneg _)).trans_eq ?_
+    ring
+
+/-- A quadratic polynomial times a radial function is integrable, if the function and `|x|²`
+times it are. -/
+theorem integrable_quadratic_mul_radial {f : ℝ → ℂ}
+    (hf : Integrable fun x : EuclideanSpace ℝ (Fin 3) => (‖x‖ : ℂ) ^ 2 * f ‖x‖)
+    (hf0 : Integrable fun x : EuclideanSpace ℝ (Fin 3) => f ‖x‖)
+    (c : ℂ) (b : Fin 3 → ℂ) (a : Fin 3 → Fin 3 → ℂ) :
+    Integrable fun x : EuclideanSpace ℝ (Fin 3) =>
+      (c + ∑ i, b i * x i + ∑ i, ∑ j, a i j * x i * x j) * f ‖x‖ := by
+  have hL : Integrable fun x : EuclideanSpace ℝ (Fin 3) => ∑ i, b i * ((x i : ℂ) * f ‖x‖) :=
+    integrable_finsetSum _ fun i _ => (integrable_coord_mul_radial hf hf0 i).const_mul _
+  have hQ : Integrable fun x : EuclideanSpace ℝ (Fin 3) =>
+      ∑ i, ∑ j, a i j * ((x i : ℂ) * x j * f ‖x‖) :=
+    integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
+      (integrable_coord_mul_coord hf hf0 i j).const_mul _
+  refine (((hf0.const_mul c).add hL).add hQ).congr (ae_of_all _ fun x => ?_)
+  simp only [Pi.add_apply, add_mul, Finset.sum_mul, mul_assoc]
+
 /-- **A quadratic polynomial times a radial function**: only the constant and the trace of the
 quadratic part contribute. -/
 theorem integral_quadratic_mul_radial {f : ℝ → ℂ}
@@ -388,15 +417,7 @@ theorem integral_quadratic_mul_radial {f : ℝ → ℂ}
         (c + ∑ i, b i * x i + ∑ i, ∑ j, a i j * x i * x j) * f ‖x‖
       = c * (∫ x : EuclideanSpace ℝ (Fin 3), f ‖x‖)
         + (∑ i, a i i) / 3 * ∫ x : EuclideanSpace ℝ (Fin 3), (‖x‖ : ℂ) ^ 2 * f ‖x‖ := by
-  have h1 : ∀ i : Fin 3, Integrable fun x : EuclideanSpace ℝ (Fin 3) => (x i : ℂ) * f ‖x‖ := by
-    intro i
-    refine (hf0.norm.add hf.norm).mono' ?_ (ae_of_all _ fun x => ?_)
-    · exact (continuous_ofReal.comp (PiLp.continuous_apply 2 _ i)).aestronglyMeasurable.mul hf0.1
-    · have h : ‖x‖ ≤ 1 + ‖x‖ ^ 2 := by nlinarith [sq_nonneg (‖x‖ - 1)]
-      rw [Pi.add_apply, norm_mul, norm_mul, norm_pow, norm_real, norm_real, norm_norm]
-      refine (mul_le_mul_of_nonneg_right ((PiLp.norm_apply_le x i).trans h)
-        (norm_nonneg _)).trans_eq ?_
-      ring
+  have h1 := integrable_coord_mul_radial hf hf0
   have hL : Integrable fun x : EuclideanSpace ℝ (Fin 3) => ∑ i, b i * ((x i : ℂ) * f ‖x‖) :=
     integrable_finsetSum _ fun i _ => (h1 i).const_mul _
   have hQ : ∀ i : Fin 3, Integrable fun x : EuclideanSpace ℝ (Fin 3) =>

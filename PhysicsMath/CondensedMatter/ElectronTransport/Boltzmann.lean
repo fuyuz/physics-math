@@ -4,6 +4,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Dynamics.Flow
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -80,6 +82,31 @@ theorem integral_exp_div (hτ : 0 < τ) : ∫ s in Ioi (0 : ℝ), exp (-s / τ) 
     funext s
     rw [neg_mul, inv_mul_eq_div, neg_div]
   rw [e, integral_div, h, neg_div_neg_eq, one_div, inv_inv, div_self hτ.ne']
+
+theorem integrableOn_mul_exp_div (hτ : 0 < τ) :
+    IntegrableOn (fun s => s * (exp (-s / τ) / τ)) (Ioi 0) := by
+  have h := integrableOn_rpow_mul_exp_neg_mul_rpow (s := 1) (p := 1) (by norm_num) one_pos
+    (inv_pos.2 hτ)
+  refine (h.div_const τ).congr (ae_of_all _ fun s => ?_)
+  simp only [rpow_one, neg_mul, inv_mul_eq_div, neg_div]
+  ring
+
+/-- The mean time since the last collision is `τ`. -/
+theorem integral_mul_exp_div (hτ : 0 < τ) :
+    ∫ s in Ioi (0 : ℝ), s * (exp (-s / τ) / τ) = τ := by
+  have h := integral_rpow_mul_exp_neg_mul_Ioi (a := 2) (r := τ⁻¹) two_pos (inv_pos.2 hτ)
+  have two : (2 : ℝ) - 1 = 1 := by norm_num
+  have g2 : Gamma 2 = 1 := by
+    rw [← one_add_one_eq_two, Gamma_add_one one_ne_zero, Gamma_one, mul_one]
+  rw [two, one_div, inv_inv, g2, mul_one, rpow_two] at h
+  have e : (fun s => s * (exp (-s / τ) / τ))
+      = fun s => (s ^ (1 : ℝ) * exp (-(τ⁻¹ * s))) / τ := by
+    funext s
+    rw [rpow_one]
+    simp only [neg_div, inv_mul_eq_div]
+    ring
+  rw [e, integral_div, h]
+  field_simp
 
 theorem integrableOn_chambers (hτ : 0 < τ) {h : ℝ → ℝ} (hm : AEStronglyMeasurable h) {M : ℝ}
     (hM : ∀ s, |h s| ≤ M) : IntegrableOn (fun s => exp (-s / τ) / τ * h s) (Ioi 0) :=

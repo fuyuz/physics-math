@@ -27,7 +27,8 @@ order perturbation theory, `δ = ⟨ψ, V_U ψ⟩/⟨ψ, ψ⟩`, is an input. No
 
 ## Main results
 - `levelShift_groundState_mem`, `levelShift_twoS_mem`, `levelShift_twoP_mem`
-- `levelShift_twoS_lt_twoP`
+- `levelShift_twoS_lt_twoP`, `levelShift_twoP_neg`
+- `integrable_groundState_mul_uehlingPotential` and the same for `twoS`, `twoP`
 - `twoS_frequency_mem`
 
 ## Not covered
@@ -112,6 +113,19 @@ private theorem levelShift_mem_of_density (hm : 0 < m) (hZ : 0 < Z) (hα : 0 < �
   rw [levelShift_eq_of_ae h, hint, div_mul_eq_mul_div]
   exact ⟨div_le_div_of_nonneg_right hmem.1 hN.le, div_le_div_of_nonneg_right hmem.2 hN.le⟩
 
+private theorem norm_sq_groundState_ae (hm : 0 < m) (hZα : 0 < Z * α) :
+    (fun x => ‖(coulombAtom Z α m hm).groundState hZα x‖ ^ 2)
+      =ᵐ[volume] fun x => Real.exp (-(2 * (m * (Z * α)) * ‖x‖)) := by
+  set κ := m * (Z * α) with hκ
+  filter_upwards [(coulombAtom Z α m hm).groundState_ae hZα] with x hx
+  have e : -‖x‖ / (coulombAtom Z α m hm).bohrRadius = -(κ * ‖x‖) := by
+    rw [div_eq_mul_inv, ← HydrogenAtom.inverseRadius_eq_inv, inverseRadius_coulombAtom]
+    ring
+  rw [hx, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, e, ← Real.exp_natCast_mul]
+  congr 1
+  push_cast
+  ring
+
 /-- **The shift of the ground state**:
 `-(4α(Zα)⁴m/(15π)) ≤ δ ≤ -(4α(Zα)⁴m/(15π)) (1 - 2Zα)`. -/
 theorem levelShift_groundState_mem (hm : 0 < m) (hZ : 0 < Z) (hα : 0 < α) :
@@ -121,23 +135,14 @@ theorem levelShift_groundState_mem (hm : 0 < m) (hZ : 0 < Z) (hα : 0 < α) :
   have hZα : 0 < Z * α := mul_pos hZ hα
   set κ := m * (Z * α) with hκ
   have hκ0 : 0 < κ := mul_pos hm hZα
-  have hae : (fun x => ‖(coulombAtom Z α m hm).groundState hZα x‖ ^ 2)
-      =ᵐ[volume] fun x => Real.exp (-(2 * κ * ‖x‖)) := by
-    filter_upwards [(coulombAtom Z α m hm).groundState_ae hZα] with x hx
-    have e : -‖x‖ / (coulombAtom Z α m hm).bohrRadius = -(κ * ‖x‖) := by
-      rw [div_eq_mul_inv, ← HydrogenAtom.inverseRadius_eq_inv, inverseRadius_coulombAtom]
-      ring
-    rw [hx, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, e, ← Real.exp_natCast_mul]
-    congr 1
-    push_cast
-    ring
   have hint : ∫ x : ℝ³, Real.exp (-(2 * κ * ‖x‖)) = π / κ ^ 3 := by
     have h := integral_norm_pow_mul_exp_neg_norm (μ := 2 * κ) (by positivity) 0
     simp only [pow_zero, one_mul] at h
     rw [h]
     norm_num [Nat.factorial]
     ring
-  have h := levelShift_mem_of_density hm hZ hα (N := π / κ ^ 3) (by positivity) hae hint
+  have h := levelShift_mem_of_density hm hZ hα (N := π / κ ^ 3) (by positivity)
+    (norm_sq_groundState_ae hm hZα) hint
     (by fun_prop) (fun x => by
       have := Real.add_one_le_exp (-(2 * κ * ‖x‖))
       rw [← hκ]
@@ -149,6 +154,96 @@ theorem levelShift_groundState_mem (hm : 0 < m) (hZ : 0 < Z) (hα : 0 < α) :
     field_simp
   rwa [e] at h
 
+/-- The density of the state `2s` up to its normalization, with `κ = 1/a`. -/
+private noncomputable def twoSDensity (κ : ℝ) (x : ℝ³) : ℝ :=
+  (1 - κ * ‖x‖ / 2) ^ 2 * Real.exp (-(κ * ‖x‖))
+
+private theorem continuous_twoSDensity (κ : ℝ) : Continuous (twoSDensity κ) := by
+  unfold twoSDensity
+  fun_prop
+
+private theorem norm_sq_twoS_ae (hm : 0 < m) (hZα : 0 < Z * α) :
+    (fun x => ‖twoS hm hZα x‖ ^ 2) =ᵐ[volume] twoSDensity (m * (Z * α)) := by
+  set κ := m * (Z * α) with hκ
+  filter_upwards [(coulombAtom Z α m hm).eigenstate_ae hZα (n := 2) (l := 0) two_pos
+    (p := 1) isSolidHarmonic_one.isHomogeneous] with x hx
+  have hl : laguerre 1 1 = 1 - C (1 / 2 : ℝ) * X := by
+    rw [laguerre, Finset.sum_range_succ, Finset.sum_range_one]
+    have h1 : laguerreCoeff 1 1 1 = -(1 / 2) := by
+      rw [laguerreCoeff, laguerreCoeff]
+      norm_num
+    rw [h1, laguerreCoeff, monomial_zero_left, ← C_mul_X_pow_eq_monomial, pow_one, map_neg,
+      C_1]
+    ring
+  have hp : (coulombAtom Z α m hm).radialProfile 2 0 ‖x‖
+      = (1 - κ * ‖x‖ / 2) * Real.exp (-(κ / 2) * ‖x‖) := by
+    rw [HydrogenAtom.radialProfile, HydrogenAtom.radialPolynomial, inverseRadius_coulombAtom,
+      ← hκ]
+    have e1 : (2 : ℕ) - 0 - 1 = 1 := rfl
+    have e2 : 2 * 0 + 1 = 1 := rfl
+    rw [e1, e2, hl, eval_comp, eval_sub, eval_one, eval_mul, eval_C, eval_X, eval_mul, eval_C,
+      eval_X]
+    push_cast
+    ring
+  rw [twoS, hx, radialFun, polyFun, map_one, one_mul, norm_real, Real.norm_eq_abs, sq_abs, hp,
+    mul_pow, ← Real.exp_natCast_mul]
+  simp only [twoSDensity]
+  congr 2
+  push_cast
+  ring
+
+private theorem integral_twoSDensity {κ : ℝ} (hκ0 : 0 < κ) :
+    ∫ x, twoSDensity κ x = 8 * π / κ ^ 3 := by
+  have hi := fun n => integrable_norm_pow_mul_exp_neg_norm hκ0 n
+  have e : twoSDensity κ = fun x => ‖x‖ ^ 0 * Real.exp (-(κ * ‖x‖))
+      - κ * (‖x‖ ^ 1 * Real.exp (-(κ * ‖x‖)))
+      + κ ^ 2 / 4 * (‖x‖ ^ 2 * Real.exp (-(κ * ‖x‖))) := by
+    funext x
+    simp only [twoSDensity]
+    ring
+  simp only [e]
+  have h01 : Integrable fun x : ℝ³ => ‖x‖ ^ 0 * Real.exp (-(κ * ‖x‖))
+      - κ * (‖x‖ ^ 1 * Real.exp (-(κ * ‖x‖))) := (hi 0).sub ((hi 1).const_mul _)
+  rw [integral_add h01 ((hi 2).const_mul _),
+    integral_sub (hi 0) ((hi 1).const_mul _), integral_const_mul, integral_const_mul,
+    integral_norm_pow_mul_exp_neg_norm hκ0, integral_norm_pow_mul_exp_neg_norm hκ0,
+    integral_norm_pow_mul_exp_neg_norm hκ0]
+  norm_num [Nat.factorial]
+  field_simp
+  ring
+
+private theorem le_twoSDensity {κ : ℝ} (hκ0 : 0 < κ) (x : ℝ³) :
+    1 - 2 * κ * ‖x‖ ≤ twoSDensity κ x := by
+  have hy : 0 ≤ κ * ‖x‖ := mul_nonneg hκ0.le (norm_nonneg _)
+  simp only [twoSDensity]
+  set y := κ * ‖x‖ with hydef
+  have e : 1 - 2 * κ * ‖x‖ = 1 - 2 * y := by rw [hydef]; ring
+  rw [e]
+  have hexp : 1 - y ≤ Real.exp (-y) := by linarith [Real.add_one_le_exp (-y)]
+  rcases le_or_gt (1 / 2) y with h1 | h1
+  · exact (by linarith : 1 - 2 * y ≤ 0).trans
+      (mul_nonneg (sq_nonneg _) (Real.exp_pos _).le)
+  have h2 : 1 - y ≤ (1 - y / 2) ^ 2 := by nlinarith [sq_nonneg y]
+  refine le_trans ?_ (mul_le_mul h2 hexp (by linarith) (sq_nonneg _))
+  nlinarith [sq_nonneg y]
+
+private theorem twoSDensity_le_one {κ : ℝ} (hκ0 : 0 < κ) (x : ℝ³) : twoSDensity κ x ≤ 1 := by
+  have hy : 0 ≤ κ * ‖x‖ := mul_nonneg hκ0.le (norm_nonneg _)
+  simp only [twoSDensity]
+  set y := κ * ‖x‖
+  have h1 : |1 - y / 2| ≤ Real.exp (y / 2) := by
+    have h2 := Real.add_one_le_exp (y / 2)
+    exact abs_le.2 ⟨by linarith, by linarith⟩
+  have h3 : (1 - y / 2) ^ 2 ≤ Real.exp y := by
+    have h4 := pow_le_pow_left₀ (abs_nonneg _) h1 2
+    rw [sq_abs, ← Real.exp_natCast_mul] at h4
+    refine h4.trans_eq ?_
+    congr 1
+    push_cast
+    ring
+  refine (mul_le_mul_of_nonneg_right h3 (Real.exp_pos _).le).trans_eq ?_
+  rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+
 /-- **The shift of the state `2s`**:
 `-(α(Zα)⁴m/(30π)) ≤ δ ≤ -(α(Zα)⁴m/(30π)) (1 - 2Zα)`. -/
 theorem levelShift_twoS_mem (hm : 0 < m) (hZ : 0 < Z) (hα : 0 < α) :
@@ -158,89 +253,16 @@ theorem levelShift_twoS_mem (hm : 0 < m) (hZ : 0 < Z) (hα : 0 < α) :
   have hZα : 0 < Z * α := mul_pos hZ hα
   set κ := m * (Z * α) with hκ
   have hκ0 : 0 < κ := mul_pos hm hZα
-  set F : ℝ³ → ℝ := fun x => (1 - κ * ‖x‖ / 2) ^ 2 * Real.exp (-(κ * ‖x‖)) with hF
-  have hae : (fun x => ‖twoS hm hZα x‖ ^ 2) =ᵐ[volume] F := by
-    filter_upwards [(coulombAtom Z α m hm).eigenstate_ae hZα (n := 2) (l := 0) two_pos
-      (p := 1) isSolidHarmonic_one.isHomogeneous] with x hx
-    have hl : laguerre 1 1 = 1 - C (1 / 2 : ℝ) * X := by
-      rw [laguerre, Finset.sum_range_succ, Finset.sum_range_one]
-      have h1 : laguerreCoeff 1 1 1 = -(1 / 2) := by
-        rw [laguerreCoeff, laguerreCoeff]
-        norm_num
-      rw [h1, laguerreCoeff, monomial_zero_left, ← C_mul_X_pow_eq_monomial, pow_one, map_neg,
-        C_1]
-      ring
-    have hp : (coulombAtom Z α m hm).radialProfile 2 0 ‖x‖
-        = (1 - κ * ‖x‖ / 2) * Real.exp (-(κ / 2) * ‖x‖) := by
-      rw [HydrogenAtom.radialProfile, HydrogenAtom.radialPolynomial, inverseRadius_coulombAtom,
-        ← hκ]
-      have e1 : (2 : ℕ) - 0 - 1 = 1 := rfl
-      have e2 : 2 * 0 + 1 = 1 := rfl
-      rw [e1, e2, hl, eval_comp, eval_sub, eval_one, eval_mul, eval_C, eval_X, eval_mul, eval_C,
-        eval_X]
-      push_cast
-      ring
-    rw [twoS, hx, radialFun, polyFun, map_one, one_mul, norm_real, Real.norm_eq_abs, sq_abs, hp,
-      mul_pow, ← Real.exp_natCast_mul]
-    simp only [hF]
-    congr 2
-    push_cast
-    ring
-  have hint : ∫ x, F x = 8 * π / κ ^ 3 := by
-    have hi := fun n => integrable_norm_pow_mul_exp_neg_norm hκ0 n
-    have e : F = fun x => ‖x‖ ^ 0 * Real.exp (-(κ * ‖x‖))
-        - κ * (‖x‖ ^ 1 * Real.exp (-(κ * ‖x‖)))
-        + κ ^ 2 / 4 * (‖x‖ ^ 2 * Real.exp (-(κ * ‖x‖))) := by
-      funext x
-      simp only [hF]
-      ring
-    simp only [e]
-    have h01 : Integrable fun x : ℝ³ => ‖x‖ ^ 0 * Real.exp (-(κ * ‖x‖))
-        - κ * (‖x‖ ^ 1 * Real.exp (-(κ * ‖x‖))) := (hi 0).sub ((hi 1).const_mul _)
-    rw [integral_add h01 ((hi 2).const_mul _),
-      integral_sub (hi 0) ((hi 1).const_mul _), integral_const_mul, integral_const_mul,
-      integral_norm_pow_mul_exp_neg_norm hκ0, integral_norm_pow_mul_exp_neg_norm hκ0,
-      integral_norm_pow_mul_exp_neg_norm hκ0]
-    norm_num [Nat.factorial]
+  have h := levelShift_mem_of_density hm hZ hα (N := 8 * π / κ ^ 3) (by positivity)
+    (norm_sq_twoS_ae hm hZα) (integral_twoSDensity hκ0) (continuous_twoSDensity κ)
+    (le_twoSDensity hκ0) (twoSDensity_le_one hκ0)
+  have e : -(4 * Z * α ^ 2) / (15 * m ^ 2) / (8 * π / κ ^ 3)
+      = -(α * (Z * α) ^ 4 * m / (30 * π)) := by
+    rw [hκ]
+    have := Real.pi_pos.ne'
     field_simp
     ring
-  have h := levelShift_mem_of_density hm hZ hα (N := 8 * π / κ ^ 3) (by positivity) hae hint
-    (by fun_prop) (fun x => ?_) (fun x => ?_)
-  · have e : -(4 * Z * α ^ 2) / (15 * m ^ 2) / (8 * π / κ ^ 3)
-        = -(α * (Z * α) ^ 4 * m / (30 * π)) := by
-      rw [hκ]
-      have := Real.pi_pos.ne'
-      field_simp
-      ring
-    rwa [e] at h
-  · rw [← hκ]
-    have hy : 0 ≤ κ * ‖x‖ := mul_nonneg hκ0.le (norm_nonneg _)
-    simp only [hF]
-    set y := κ * ‖x‖ with hydef
-    have e : 1 - 2 * κ * ‖x‖ = 1 - 2 * y := by rw [hydef]; ring
-    rw [e]
-    have hexp : 1 - y ≤ Real.exp (-y) := by linarith [Real.add_one_le_exp (-y)]
-    rcases le_or_gt (1 / 2) y with h1 | h1
-    · exact (by linarith : 1 - 2 * y ≤ 0).trans
-        (mul_nonneg (sq_nonneg _) (Real.exp_pos _).le)
-    have h2 : 1 - y ≤ (1 - y / 2) ^ 2 := by nlinarith [sq_nonneg y]
-    refine le_trans ?_ (mul_le_mul h2 hexp (by linarith) (sq_nonneg _))
-    nlinarith [sq_nonneg y]
-  · have hy : 0 ≤ κ * ‖x‖ := mul_nonneg hκ0.le (norm_nonneg _)
-    simp only [hF]
-    set y := κ * ‖x‖
-    have h1 : |1 - y / 2| ≤ Real.exp (y / 2) := by
-      have h2 := Real.add_one_le_exp (y / 2)
-      exact abs_le.2 ⟨by linarith, by linarith⟩
-    have h3 : (1 - y / 2) ^ 2 ≤ Real.exp y := by
-      have h4 := pow_le_pow_left₀ (abs_nonneg _) h1 2
-      rw [sq_abs, ← Real.exp_natCast_mul] at h4
-      refine h4.trans_eq ?_
-      congr 1
-      push_cast
-      ring
-    refine (mul_le_mul_of_nonneg_right h3 (Real.exp_pos _).le).trans_eq ?_
-    rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+  rwa [e] at h
 
 /-! ### The p states -/
 
@@ -334,37 +356,43 @@ private theorem integral_sq_exp_mul_uehlingPotential_mem (hm : 0 < m) (hZ : 0 < 
     field_simp
   · exact neg_nonpos.2 (mul_nonneg (inv_nonneg.2 hκ.le) (mul_nonneg hC hI0))
 
-/-- **The shift of the states `2p`** is of higher order: `-α(Zα)⁶m/(240π) ≤ δ ≤ 0`. -/
-theorem levelShift_twoP_mem (hm : 0 < m) (hZ : 0 < Z) (hα : 0 < α) (c : Fin 3 → ℂ) :
+private theorem norm_sq_twoP_ae (hm : 0 < m) (hZα : 0 < Z * α) (c : Fin 3 → ℂ) :
+    (fun x => ‖twoP hm hZα c x‖ ^ 2) =ᵐ[volume]
+      fun x => ‖∑ i, c i * (x i : ℂ)‖ ^ 2 * Real.exp (-(m * (Z * α) * ‖x‖)) := by
+  set κ := m * (Z * α) with hκ
+  filter_upwards [(coulombAtom Z α m hm).eigenstate_ae hZα (n := 2) (l := 1) two_pos
+    (isHomogeneous_linearForm c)] with x hx
+  have hp : (coulombAtom Z α m hm).radialProfile 2 1 ‖x‖ = Real.exp (-(κ / 2) * ‖x‖) := by
+    have hl : laguerre 0 3 = 1 := by
+      rw [laguerre, Finset.sum_range_one, laguerreCoeff, monomial_zero_left, C_1]
+    rw [HydrogenAtom.radialProfile, HydrogenAtom.radialPolynomial, inverseRadius_coulombAtom,
+      ← hκ]
+    have e1 : (2 : ℕ) - 1 - 1 = 0 := rfl
+    have e2 : 2 * 1 + 1 = 3 := rfl
+    rw [e1, e2, hl, one_comp, eval_one, one_mul]
+    push_cast
+    rfl
+  have hP : polyFun (∑ i, MvPolynomial.C (c i) * MvPolynomial.X i) x
+      = ∑ i, c i * (x i : ℂ) := by
+    simp [polyFun]
+  rw [twoP, hx, radialFun, hP, hp, norm_mul, mul_pow, norm_real,
+    Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_natCast_mul]
+  congr 2
+  push_cast
+  ring
+
+/-- The average over the directions in the shift of the states `2p`. -/
+private theorem levelShift_twoP_eq (hm : 0 < m) (hZ : 0 < Z) (hα : 0 < α) (c : Fin 3 → ℂ) :
     levelShift Z α m (twoP hm (mul_pos hZ hα) c)
-      ∈ Icc (-(α * (Z * α) ^ 6 * m / (240 * π))) 0 := by
+      = (∑ i, ‖c i‖ ^ 2) / 3
+          * (∫ x : ℝ³, ‖x‖ ^ 2 * Real.exp (-(m * (Z * α) * ‖x‖)) * uehlingPotential Z α m x)
+        / ((∑ i, ‖c i‖ ^ 2) / 3 * (4 * π * (24 / (m * (Z * α)) ^ 5))) := by
   have hZα : 0 < Z * α := mul_pos hZ hα
   set κ := m * (Z * α) with hκ
   have hκ0 : 0 < κ := mul_pos hm hZα
   set L : ℝ³ → ℝ := fun x => ‖∑ i, c i * (x i : ℂ)‖ ^ 2 with hL
   have hae : (fun x => ‖twoP hm hZα c x‖ ^ 2)
-      =ᵐ[volume] fun x => L x * Real.exp (-(κ * ‖x‖)) := by
-    filter_upwards [(coulombAtom Z α m hm).eigenstate_ae hZα (n := 2) (l := 1) two_pos
-      (isHomogeneous_linearForm c)] with x hx
-    have hp : (coulombAtom Z α m hm).radialProfile 2 1 ‖x‖ = Real.exp (-(κ / 2) * ‖x‖) := by
-      have hl : laguerre 0 3 = 1 := by
-        rw [laguerre, Finset.sum_range_one, laguerreCoeff, monomial_zero_left, C_1]
-      rw [HydrogenAtom.radialProfile, HydrogenAtom.radialPolynomial, inverseRadius_coulombAtom,
-        ← hκ]
-      have e1 : (2 : ℕ) - 1 - 1 = 0 := rfl
-      have e2 : 2 * 1 + 1 = 3 := rfl
-      rw [e1, e2, hl, one_comp, eval_one, one_mul]
-      push_cast
-      rfl
-    have hP : polyFun (∑ i, MvPolynomial.C (c i) * MvPolynomial.X i) x
-        = ∑ i, c i * (x i : ℂ) := by
-      simp [polyFun]
-    rw [twoP, hx, radialFun, hP, hp, norm_mul, mul_pow, norm_real,
-      Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_natCast_mul]
-    simp only [hL]
-    congr 2
-    push_cast
-    ring
+      =ᵐ[volume] fun x => L x * Real.exp (-(κ * ‖x‖)) := norm_sq_twoP_ae hm hZα c
   -- the average over the directions
   have hV := integral_sq_exp_mul_uehlingPotential_mem hm hZ hα hκ0
   have hV0 : Integrable fun x : ℝ³ => Real.exp (-(κ * ‖x‖)) * uehlingPotential Z α m x := by
@@ -388,6 +416,16 @@ theorem levelShift_twoP_mem (hm : 0 < m) (hZ : 0 < Z) (hα : 0 < α) (c : Fin 3 
   have h4 : ((2 + 2).factorial : ℝ) = 24 := by
     norm_num [Nat.factorial]
   rw [levelShift_eq_of_ae hae, en, hden, h4]
+
+/-- **The shift of the states `2p`** is of higher order: `-α(Zα)⁶m/(240π) ≤ δ ≤ 0`. -/
+theorem levelShift_twoP_mem (hm : 0 < m) (hZ : 0 < Z) (hα : 0 < α) (c : Fin 3 → ℂ) :
+    levelShift Z α m (twoP hm (mul_pos hZ hα) c)
+      ∈ Icc (-(α * (Z * α) ^ 6 * m / (240 * π))) 0 := by
+  have hZα : 0 < Z * α := mul_pos hZ hα
+  set κ := m * (Z * α) with hκ
+  have hκ0 : 0 < κ := mul_pos hm hZα
+  have hV := integral_sq_exp_mul_uehlingPotential_mem hm hZ hα hκ0
+  rw [levelShift_twoP_eq hm hZ hα c, ← hκ]
   set S := (∑ i, ‖c i‖ ^ 2) / 3 with hS
   set A := ∫ x : ℝ³, ‖x‖ ^ 2 * Real.exp (-(κ * ‖x‖)) * uehlingPotential Z α m x with hA
   have hS0 : 0 ≤ S := div_nonneg (Finset.sum_nonneg fun i _ => sq_nonneg _) (by norm_num)
@@ -403,6 +441,87 @@ theorem levelShift_twoP_mem (hm : 0 < m) (hZ : 0 < Z) (hα : 0 < α) (c : Fin 3 
   rw [hκ]
   field_simp
   ring
+
+/-- **The states `2p` are lowered**, strictly, unless the wave function vanishes. -/
+theorem levelShift_twoP_neg (hm : 0 < m) (hZ : 0 < Z) (hα : 0 < α) {c : Fin 3 → ℂ} (hc : c ≠ 0) :
+    levelShift Z α m (twoP hm (mul_pos hZ hα) c) < 0 := by
+  have hκ0 : 0 < m * (Z * α) := mul_pos hm (mul_pos hZ hα)
+  have hS : 0 < (∑ i, ‖c i‖ ^ 2) / 3 := by
+    obtain ⟨i, hi⟩ := Function.ne_iff.1 hc
+    exact div_pos (Finset.sum_pos' (fun j _ => sq_nonneg _)
+      ⟨i, Finset.mem_univ i, pow_pos (norm_pos_iff.2 hi) 2⟩) three_pos
+  have hD : 0 < 4 * π * (24 / (m * (Z * α)) ^ 5) := by
+    have := Real.pi_pos
+    positivity
+  have hA : ∫ x : ℝ³, ‖x‖ ^ 2 * Real.exp (-(m * (Z * α) * ‖x‖)) * uehlingPotential Z α m x < 0 := by
+    have hi := (integral_sq_exp_mul_uehlingPotential_mem hm hZ hα hκ0).1
+    have hneg : ∀ x : ℝ³, x ≠ 0 →
+        ‖x‖ ^ 2 * Real.exp (-(m * (Z * α) * ‖x‖)) * uehlingPotential Z α m x < 0 := fun x hx =>
+      mul_neg_of_pos_of_neg (mul_pos (pow_pos (norm_pos_iff.2 hx) 2) (Real.exp_pos _))
+        (uehlingPotential_neg hZ hα hm hx)
+    have h := (integral_pos_iff_support_of_nonneg (fun x => ?_) hi.neg).2 ?_
+    · rw [integral_neg'] at h
+      exact neg_pos.1 h
+    · rcases eq_or_ne x 0 with rfl | hx
+      · simp
+      exact neg_nonneg.2 (hneg x hx).le
+    · have hsub : ({0}ᶜ : Set ℝ³) ⊆ Function.support (-fun x : ℝ³ =>
+          ‖x‖ ^ 2 * Real.exp (-(m * (Z * α) * ‖x‖)) * uehlingPotential Z α m x) :=
+        fun x hx => (neg_pos.2 (hneg x hx)).ne'
+      refine lt_of_lt_of_le ?_ (measure_mono hsub)
+      rw [measure_compl (measurableSet_singleton _) (by simp), measure_singleton, tsub_zero]
+      exact Measure.measure_univ_pos.2 (NeZero.ne volume)
+  rw [levelShift_twoP_eq hm hZ hα c]
+  exact div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg hS hA) (mul_pos hS hD)
+
+/-! ### The expectation values exist -/
+
+/-- The expectation value of Uehling's potential exists in a state with a bounded density. -/
+theorem integrable_norm_sq_mul_uehlingPotential (hm : 0 < m) {ψ : L²(ℝ³)} {C : ℝ}
+    (h : ∀ᵐ x : ℝ³, ‖ψ x‖ ^ 2 ≤ C) :
+    Integrable fun x => ‖ψ x‖ ^ 2 * uehlingPotential Z α m x := by
+  refine (integrable_uehlingPotential hm Z α).bdd_mul (c := C)
+    ((Lp.aestronglyMeasurable ψ).norm.pow 2) ?_
+  filter_upwards [h] with x hx
+  rwa [Real.norm_of_nonneg (sq_nonneg _)]
+
+theorem integrable_groundState_mul_uehlingPotential (hm : 0 < m) (hZα : 0 < Z * α) :
+    Integrable fun x =>
+      ‖(coulombAtom Z α m hm).groundState hZα x‖ ^ 2 * uehlingPotential Z α m x := by
+  refine integrable_norm_sq_mul_uehlingPotential hm (C := 1) ?_
+  filter_upwards [norm_sq_groundState_ae hm hZα] with x hx
+  rw [hx]
+  have : 0 < m * (Z * α) := mul_pos hm hZα
+  exact Real.exp_le_one_iff.2 (neg_nonpos.2 (by positivity))
+
+theorem integrable_twoS_mul_uehlingPotential (hm : 0 < m) (hZα : 0 < Z * α) :
+    Integrable fun x => ‖twoS hm hZα x‖ ^ 2 * uehlingPotential Z α m x := by
+  refine integrable_norm_sq_mul_uehlingPotential hm (C := 1) ?_
+  filter_upwards [norm_sq_twoS_ae hm hZα] with x hx
+  rw [hx]
+  exact twoSDensity_le_one (mul_pos hm hZα) x
+
+theorem integrable_twoP_mul_uehlingPotential (hm : 0 < m) (hZα : 0 < Z * α) (c : Fin 3 → ℂ) :
+    Integrable fun x => ‖twoP hm hZα c x‖ ^ 2 * uehlingPotential Z α m x := by
+  have hκ0 : 0 < m * (Z * α) := mul_pos hm hZα
+  refine integrable_norm_sq_mul_uehlingPotential hm
+    (C := (∑ i, ‖c i‖) ^ 2 * (2 / (m * (Z * α)) ^ 2)) ?_
+  filter_upwards [norm_sq_twoP_ae hm hZα c] with x hx
+  rw [hx]
+  have hL : ‖∑ i, c i * (x i : ℂ)‖ ≤ (∑ i, ‖c i‖) * ‖x‖ := by
+    rw [Finset.sum_mul]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+    rw [norm_mul, norm_real]
+    exact mul_le_mul_of_nonneg_left (PiLp.norm_apply_le x i) (norm_nonneg _)
+  have hr : ‖x‖ ^ 2 * Real.exp (-(m * (Z * α) * ‖x‖)) ≤ 2 / (m * (Z * α)) ^ 2 := by
+    have h := Real.quadratic_le_exp_of_nonneg (mul_nonneg hκ0.le (norm_nonneg x))
+    rw [Real.exp_neg, ← div_eq_mul_inv, div_le_div_iff₀ (Real.exp_pos _) (pow_pos hκ0 2)]
+    have : 0 ≤ m * (Z * α) * ‖x‖ := mul_nonneg hκ0.le (norm_nonneg x)
+    linarith [mul_pow (m * (Z * α)) ‖x‖ 2]
+  refine (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) hL 2)
+    (Real.exp_pos _).le).trans ?_
+  rw [mul_pow, mul_assoc]
+  exact mul_le_mul_of_nonneg_left hr (sq_nonneg _)
 
 /-! ### The splitting -/
 

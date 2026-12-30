@@ -42,7 +42,7 @@ Higher loops, and fields that are not free fermions.
 
 namespace PhysicsMath.ParticlePhysics.VacuumPolarization
 
-open MeasureTheory Set Filter
+open MeasureTheory Set Filter PhysicsMath.Mathematics
 open scoped Real Topology
 
 variable {α m Q x : ℝ}
@@ -100,28 +100,13 @@ private theorem continuousOn_integrand (m Q : ℝ) :
 
 private theorem integral_sq_mul_one_sub_sq :
     ∫ x in (0 : ℝ)..1, (x * (1 - x)) ^ 2 = 1 / 30 := by
-  have e : ∀ x : ℝ, (x * (1 - x)) ^ 2 = x ^ 2 - 2 * x ^ 3 + x ^ 4 := fun x => by ring
-  have h : ∀ f : ℝ → ℝ, Continuous f → IntervalIntegrable f volume 0 1 := fun f hf =>
-    hf.intervalIntegrable _ _
-  simp only [e]
-  rw [intervalIntegral.integral_add (h _ (by fun_prop)) (h _ (by fun_prop)),
-    intervalIntegral.integral_sub (h _ (by fun_prop)) (h _ (by fun_prop)),
-    intervalIntegral.integral_const_mul, integral_pow, integral_pow, integral_pow]
-  norm_num
+  rw [integral_mul_one_sub_pow_self]
+  norm_num [Nat.factorial]
 
 private theorem integral_cube_mul_one_sub_cube :
     ∫ x in (0 : ℝ)..1, (x * (1 - x)) ^ 3 = 1 / 140 := by
-  have e : ∀ x : ℝ, (x * (1 - x)) ^ 3 = x ^ 3 - 3 * x ^ 4 + 3 * x ^ 5 - x ^ 6 :=
-    fun x => by ring
-  have h : ∀ f : ℝ → ℝ, Continuous f → IntervalIntegrable f volume 0 1 := fun f hf =>
-    hf.intervalIntegrable _ _
-  simp only [e]
-  rw [intervalIntegral.integral_sub (h _ (by fun_prop)) (h _ (by fun_prop)),
-    intervalIntegral.integral_add (h _ (by fun_prop)) (h _ (by fun_prop)),
-    intervalIntegral.integral_sub (h _ (by fun_prop)) (h _ (by fun_prop)),
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, integral_pow,
-    integral_pow, integral_pow, integral_pow]
-  norm_num
+  rw [integral_mul_one_sub_pow_self]
+  norm_num [Nat.factorial]
 
 theorem vacuumShift_nonneg (m Q : ℝ) : 0 ≤ vacuumShift m Q := by
   rw [vacuumShift_eq]

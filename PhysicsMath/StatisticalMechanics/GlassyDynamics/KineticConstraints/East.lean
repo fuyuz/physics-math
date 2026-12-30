@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.BlockVariance
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -108,6 +109,12 @@ theorem emptyProbability_pos : 0 < emptyProbability T := by
 
 theorem emptyProbability_lt_one : emptyProbability T < 1 :=
   inv_lt_one_of_one_lt₀ (by linarith [Real.exp_pos (1 / T)])
+
+/-- The product weight is that of the block `{0, …, L - 1}` in
+`Mathematics/BlockVariance.lean`. -/
+theorem productWeight_eq_blockWeight (q : ℝ) (S : Finset (Fin L)) :
+    productWeight q S = blockWeight q (Finset.range L) (S.map Fin.valEmbedding) := by
+  rw [productWeight, blockWeight, Finset.card_map, Finset.card_range]
 
 theorem productWeight_pos (hq : 0 < q) (hq1 : q < 1) (S : Finset (Fin L)) :
     0 < productWeight q S :=

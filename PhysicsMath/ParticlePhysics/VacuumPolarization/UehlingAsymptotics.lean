@@ -13,7 +13,7 @@ at short distances is larger.
 Those of `Uehling.lean`; no postulate is added.
 
 ## Main results
-- `uehlingFunction_pos`, `strictAntiOn_uehlingFunction`
+- `strictAntiOn_uehlingFunction`
 - `uehlingFunction_le`: `U(r) ≤ (α/2π) e^{-2mr}` for `mr ≥ 1`
 - `tendsto_uehlingFunction_div_log`: `U(r)/log (1/(mr)) → 2α/3π`
 
@@ -32,19 +32,6 @@ open scoped Real Topology
 variable {Z α m r u : ℝ}
 
 /-! ### The size of `U` -/
-
-theorem uehlingFunction_pos (hα : 0 < α) (hm : 0 < m) (hr : 0 < r) :
-    0 < uehlingFunction α m r := by
-  have ha : 0 < 2 * m * r := by positivity
-  have hi := integrableOn_exp_mul_uehlingWeight ha
-  refine mul_pos (by positivity) ?_
-  rw [setIntegral_pos_iff_support_of_nonneg_ae]
-  · have hsub : Ioi (1 : ℝ) ⊆ Function.support
-        (fun u => Real.exp (-(2 * m * r * u)) * uehlingWeight u) ∩ Ioi 1 := fun u hu =>
-      ⟨(mul_pos (Real.exp_pos _) (uehlingWeight_pos hu)).ne', hu⟩
-    exact lt_of_lt_of_le (by simp) (measure_mono hsub)
-  · exact ae_of_all _ fun u => mul_nonneg (Real.exp_pos _).le (uehlingWeight_nonneg u)
-  · exact hi
 
 theorem strictAntiOn_uehlingFunction (hα : 0 < α) (hm : 0 < m) :
     StrictAntiOn (uehlingFunction α m) (Ioi 0) := by

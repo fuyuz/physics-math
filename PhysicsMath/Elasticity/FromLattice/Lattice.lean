@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.LatticeSums
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Data.ZMod.Basic
@@ -45,6 +46,8 @@ abbrev Site (d N : ℕ) := Fin d → ZMod N
 
 /-- The position `x / N` of a site in the unit cube. -/
 noncomputable def position (x : Site d N) : Fin d → ℝ := fun j => ((x j).val : ℝ) / N
+
+theorem position_eq_latticePoint (x : Site d N) : position x = latticePoint x := rfl
 
 /-- The site reached from `x` by the integer vector `n`. -/
 def shift (x : Site d N) (n : Fin d → ℤ) : Site d N := x + fun j => (n j : ZMod N)

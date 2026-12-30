@@ -127,6 +127,17 @@ theorem integrableOn_exp_mul_uehlingWeight {a : ℝ} (ha : 0 < a) :
     rw [Real.norm_of_nonneg (mul_nonneg (Real.exp_pos _).le (uehlingWeight_nonneg _)), neg_mul]
     exact mul_le_of_le_one_right (Real.exp_pos _).le h1
 
+theorem uehlingFunction_pos (hα : 0 < α) (hm : 0 < m) (hr : 0 < r) :
+    0 < uehlingFunction α m r := by
+  have hπ := Real.pi_pos
+  refine mul_pos (by positivity) ?_
+  have hmr : 0 < 2 * m * r := by positivity
+  rw [setIntegral_pos_iff_support_of_nonneg_ae]
+  · refine lt_of_lt_of_le (b := volume (Ioi (1 : ℝ))) (by simp) (measure_mono fun u hu => ?_)
+    exact ⟨(mul_pos (Real.exp_pos _) (uehlingWeight_pos hu)).ne', hu⟩
+  · exact ae_of_all _ fun u => mul_nonneg (Real.exp_pos _).le (uehlingWeight_nonneg u)
+  · exact integrableOn_exp_mul_uehlingWeight hmr
+
 theorem integrableOn_uehlingWeight_div_sq :
     IntegrableOn (fun u => uehlingWeight u / u ^ 2) (Ioi 1) := by
   have h : IntegrableOn (fun u : ℝ => u ^ (-2 : ℝ)) (Ioi 1) :=
@@ -233,15 +244,56 @@ theorem uehlingPotential_eq_integral_debyePotential (Z α m : ℝ)
   field_simp
   ring
 
-/-- Integrals of the potential against a function bounded by `|x|^n`, `n ≤ 1`, may be taken in
-either order. -/
-theorem integral_mul_uehlingPotential {m : ℝ} (hm : 0 < m) (Z α : ℝ) {n : ℕ}
-    (hn : n ≤ 1) {h : EuclideanSpace ℝ (Fin 3) → ℂ} (hh : Measurable h)
-    (hb : ∀ x, ‖h x‖ ≤ ‖x‖ ^ n) :
-    Integrable (fun x => h x * (uehlingPotential Z α m x : ℂ)) ∧
-      ∫ x, h x * (uehlingPotential Z α m x : ℂ)
-        = (-(Z * α) * (2 * α / (3 * π)) : ℝ) * ∫ u in Ioi (1 : ℝ), (uehlingWeight u : ℂ)
-          * ∫ x, h x * (Real.exp (-(2 * m * u * ‖x‖)) / ‖x‖ : ℝ) := by
+/-- The integrals over `x` of `|x|^n` times a potential of Yukawa's form, `n ≤ 1`. -/
+private theorem integral_norm_pow_mul_exp_neg_div_le {m u : ℝ} (hm : 0 < m) (hu : 0 < u) {n : ℕ}
+    (hn : n ≤ 1) :
+    Integrable (fun x : EuclideanSpace ℝ (Fin 3) =>
+        ‖x‖ ^ n * Real.exp (-(2 * m * u * ‖x‖)) / ‖x‖) ∧
+      ∫ x : EuclideanSpace ℝ (Fin 3), ‖x‖ ^ n * Real.exp (-(2 * m * u * ‖x‖)) / ‖x‖
+        ≤ (π / m ^ 2 + π / m ^ 3) / u ^ 2 * (1 + u⁻¹) := by
+  have hμ : 0 < 2 * m * u := by positivity
+  have hπ := Real.pi_pos
+  interval_cases n
+  · simp only [pow_zero, one_mul]
+    refine ⟨integrable_exp_neg_div_norm hμ, ?_⟩
+    have h := integral_cexp_inner_mul_exp_neg_div_norm hμ 0
+    simp only [inner_zero_left, ofReal_zero, mul_zero, neg_zero, Complex.exp_zero, one_mul,
+      norm_zero] at h
+    rw [integral_complex_ofReal, ofReal_inj] at h
+    rw [h]
+    have e : 4 * π / (0 ^ 2 + (2 * m * u) ^ 2) = π / m ^ 2 / u ^ 2 := by
+      field_simp
+      ring
+    rw [e]
+    refine le_trans ?_ (le_mul_of_one_le_right (by positivity)
+      (le_add_of_nonneg_right (inv_nonneg.2 hu.le)))
+    exact div_le_div_of_nonneg_right (le_add_of_nonneg_right (by positivity)) (sq_nonneg _)
+  · have e : (fun x : EuclideanSpace ℝ (Fin 3) =>
+          ‖x‖ ^ 1 * Real.exp (-(2 * m * u * ‖x‖)) / ‖x‖)
+        =ᵐ[volume] fun x => ‖x‖ ^ 0 * Real.exp (-(2 * m * u * ‖x‖)) := by
+      filter_upwards [Measure.ae_ne volume 0] with x hx
+      have := norm_ne_zero_iff.2 hx
+      field_simp
+    refine ⟨(integrable_norm_pow_mul_exp_neg_norm hμ 0).congr e.symm, ?_⟩
+    rw [integral_congr_ae e, integral_norm_pow_mul_exp_neg_norm hμ]
+    have e2 : 4 * π * (((0 + 2).factorial : ℝ) / (2 * m * u) ^ (0 + 3))
+        = π / m ^ 3 / u ^ 2 * u⁻¹ := by
+      rw [Nat.factorial_two]
+      push_cast
+      field_simp
+      ring
+    rw [e2]
+    refine mul_le_mul ?_ (le_add_of_nonneg_left zero_le_one) (inv_nonneg.2 hu.le)
+      (by positivity)
+    exact div_le_div_of_nonneg_right (le_add_of_nonneg_left (by positivity)) (sq_nonneg _)
+
+/-- The product of the weight, the function and the screened potential is integrable over `u`
+and `x`. -/
+private theorem integrable_uncurry_uehling {m : ℝ} (hm : 0 < m) {n : ℕ} (hn : n ≤ 1)
+    {h : EuclideanSpace ℝ (Fin 3) → ℂ} (hh : Measurable h) (hb : ∀ x, ‖h x‖ ≤ ‖x‖ ^ n) :
+    Integrable (Function.uncurry fun (u : ℝ) (x : EuclideanSpace ℝ (Fin 3)) =>
+        (uehlingWeight u : ℂ) * (h x * (Real.exp (-(2 * m * u * ‖x‖)) / ‖x‖ : ℝ)))
+      ((volume.restrict (Ioi (1 : ℝ))).prod volume) := by
   set f : ℝ → EuclideanSpace ℝ (Fin 3) → ℂ := fun u x =>
     (uehlingWeight u : ℂ) * (h x * (Real.exp (-(2 * m * u * ‖x‖)) / ‖x‖ : ℝ)) with hf
   have hfm : AEStronglyMeasurable (Function.uncurry f)
@@ -262,55 +314,14 @@ theorem integral_mul_uehlingPotential {m : ℝ} (hm : 0 < m) (Z α : ℝ) {n : �
       Real.norm_of_nonneg h0, mul_div_assoc]
     exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (hb x) h0)
       (uehlingWeight_nonneg u)
-  -- the integrals over `x` of the majorant
-  have hmaj : ∀ u : ℝ, 0 < u →
-      Integrable (fun x : EuclideanSpace ℝ (Fin 3) =>
-        ‖x‖ ^ n * Real.exp (-(2 * m * u * ‖x‖)) / ‖x‖) ∧
-      ∫ x : EuclideanSpace ℝ (Fin 3), ‖x‖ ^ n * Real.exp (-(2 * m * u * ‖x‖)) / ‖x‖
-        ≤ (π / m ^ 2 + π / m ^ 3) / u ^ 2 * (1 + u⁻¹) := by
-    intro u hu
-    have hμ : 0 < 2 * m * u := by positivity
-    have hπ := Real.pi_pos
-    interval_cases n
-    · simp only [pow_zero, one_mul]
-      refine ⟨integrable_exp_neg_div_norm hμ, ?_⟩
-      have h := integral_cexp_inner_mul_exp_neg_div_norm hμ 0
-      simp only [inner_zero_left, ofReal_zero, mul_zero, neg_zero, Complex.exp_zero, one_mul,
-        norm_zero] at h
-      rw [integral_complex_ofReal, ofReal_inj] at h
-      rw [h]
-      have e : 4 * π / (0 ^ 2 + (2 * m * u) ^ 2) = π / m ^ 2 / u ^ 2 := by
-        field_simp
-        ring
-      rw [e]
-      refine le_trans ?_ (le_mul_of_one_le_right (by positivity)
-        (le_add_of_nonneg_right (inv_nonneg.2 hu.le)))
-      exact div_le_div_of_nonneg_right (le_add_of_nonneg_right (by positivity)) (sq_nonneg _)
-    · have e : (fun x : EuclideanSpace ℝ (Fin 3) =>
-            ‖x‖ ^ 1 * Real.exp (-(2 * m * u * ‖x‖)) / ‖x‖)
-          =ᵐ[volume] fun x => ‖x‖ ^ 0 * Real.exp (-(2 * m * u * ‖x‖)) := by
-        filter_upwards [Measure.ae_ne volume 0] with x hx
-        have := norm_ne_zero_iff.2 hx
-        field_simp
-      refine ⟨(integrable_norm_pow_mul_exp_neg_norm hμ 0).congr e.symm, ?_⟩
-      rw [integral_congr_ae e, integral_norm_pow_mul_exp_neg_norm hμ]
-      have e2 : 4 * π * (((0 + 2).factorial : ℝ) / (2 * m * u) ^ (0 + 3))
-          = π / m ^ 3 / u ^ 2 * u⁻¹ := by
-        rw [Nat.factorial_two]
-        push_cast
-        field_simp
-        ring
-      rw [e2]
-      refine mul_le_mul ?_ (le_add_of_nonneg_left zero_le_one) (inv_nonneg.2 hu.le)
-        (by positivity)
-      exact div_le_div_of_nonneg_right (le_add_of_nonneg_left (by positivity)) (sq_nonneg _)
   have hfi : Integrable (Function.uncurry f)
       ((volume.restrict (Ioi (1 : ℝ))).prod volume) := by
     rw [integrable_prod_iff hfm]
     constructor
     · rw [ae_restrict_iff' measurableSet_Ioi]
       refine ae_of_all _ fun u (hu : 1 < u) => ?_
-      refine ((hmaj u (one_pos.trans hu)).1.const_mul (uehlingWeight u)).mono' ?_
+      refine ((integral_norm_pow_mul_exp_neg_div_le hm (one_pos.trans hu) hn).1.const_mul
+        (uehlingWeight u)).mono' ?_
         (ae_of_all _ (hnorm u))
       simp only [Function.uncurry_apply_pair, hf]
       exact Measurable.aestronglyMeasurable
@@ -323,14 +334,40 @@ theorem integral_mul_uehlingPotential {m : ℝ} (hm : 0 < m) (Z α : ℝ) {n : �
       rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
       simp only [Function.uncurry_apply_pair]
       refine (integral_mono_of_nonneg (ae_of_all _ fun _ => norm_nonneg _)
-        ((hmaj u hu0).1.const_mul (uehlingWeight u)) (ae_of_all _ (hnorm u))).trans ?_
+        ((integral_norm_pow_mul_exp_neg_div_le hm hu0 hn).1.const_mul (uehlingWeight u))
+        (ae_of_all _ (hnorm u))).trans ?_
       rw [integral_const_mul]
-      refine (mul_le_mul_of_nonneg_left (hmaj u hu0).2 (uehlingWeight_nonneg u)).trans ?_
+      refine (mul_le_mul_of_nonneg_left (integral_norm_pow_mul_exp_neg_div_le hm hu0 hn).2
+        (uehlingWeight_nonneg u)).trans ?_
       have h2 : 1 + u⁻¹ ≤ 2 := by linarith [inv_le_one_of_one_le₀ hu.le]
       have hπ := Real.pi_pos
       refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h2 (by positivity))
         (uehlingWeight_nonneg u)).trans_eq ?_
       ring
+  exact hfi
+
+/-- Integrals of the potential against a function bounded by `|x|^n`, `n ≤ 1`, may be taken in
+either order. -/
+theorem integral_mul_uehlingPotential {m : ℝ} (hm : 0 < m) (Z α : ℝ) {n : ℕ}
+    (hn : n ≤ 1) {h : EuclideanSpace ℝ (Fin 3) → ℂ} (hh : Measurable h)
+    (hb : ∀ x, ‖h x‖ ≤ ‖x‖ ^ n) :
+    Integrable (fun x => h x * (uehlingPotential Z α m x : ℂ)) ∧
+      ∫ x, h x * (uehlingPotential Z α m x : ℂ)
+        = (-(Z * α) * (2 * α / (3 * π)) : ℝ) * ∫ u in Ioi (1 : ℝ), (uehlingWeight u : ℂ)
+          * ∫ x, h x * (Real.exp (-(2 * m * u * ‖x‖)) / ‖x‖ : ℝ) := by
+  set f : ℝ → EuclideanSpace ℝ (Fin 3) → ℂ := fun u x =>
+    (uehlingWeight u : ℂ) * (h x * (Real.exp (-(2 * m * u * ‖x‖)) / ‖x‖ : ℝ)) with hf
+  have hfm : AEStronglyMeasurable (Function.uncurry f)
+      ((volume.restrict (Ioi (1 : ℝ))).prod volume) := by
+    have : Measurable (Function.uncurry f) := by
+      have h1 : Measurable fun p : ℝ × EuclideanSpace ℝ (Fin 3) => uehlingWeight p.1 :=
+        measurable_uehlingWeight.comp measurable_fst
+      have h2 : Measurable fun p : ℝ × EuclideanSpace ℝ (Fin 3) => h p.2 := hh.comp measurable_snd
+      simp only [hf, Function.uncurry_def]
+      exact (measurable_ofReal.comp h1).mul (h2.mul (measurable_ofReal.comp (by fun_prop)))
+    exact this.aestronglyMeasurable
+  have hfi : Integrable (Function.uncurry f)
+      ((volume.restrict (Ioi (1 : ℝ))).prod volume) := integrable_uncurry_uehling hm hn hh hb
   have e : (fun x => h x * (uehlingPotential Z α m x : ℂ))
       = fun x => (-(Z * α) * (2 * α / (3 * π)) : ℝ) * ∫ u in Ioi (1 : ℝ), f u x := by
     funext x

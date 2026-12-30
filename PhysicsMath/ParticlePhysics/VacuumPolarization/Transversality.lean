@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
-public import PhysicsMath.ParticlePhysics.VacuumPolarization.Tensor
+public import PhysicsMath.ParticlePhysics.VacuumPolarization.Renormalized
 
 /-!
 # The photon stays massless
@@ -15,7 +15,9 @@ Those of `Tensor.lean`: the amplitude of the loop and the regularization of Paul
 inputs that describe the interaction; no postulate is added.
 
 ## Main results
-- `tendsto_contraction_vacuumPolarizationTensor`
+- `tendsto_contraction_vacuumPolarizationTensor`: transversality for every `q`
+- `tendsto_vacuumPolarizationTensor`: below the threshold the tensor itself tends to
+  `(q² η^{μν} - q^μ q^ν) Π(q²)`
 
 ## References
 - J. Schwinger, *Quantum Electrodynamics. II. Vacuum Polarization and Self-Energy*, Phys. Rev.
@@ -113,6 +115,26 @@ private theorem tendsto_mul_integral_log (q2 : ℝ) :
   rw [norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos hε]
   refine (mul_le_mul_of_nonneg_left hint hε.le).trans_eq ?_
   rw [abs_mul, abs_of_pos hε]
+  ring
+
+include h hcard in
+/-- **The tensor of the loop for `ε → 0⁺`**, below the threshold of every species:
+`Π^{μν} → (q² η^{μν} - q^μ q^ν) Π(q²)`. -/
+theorem tendsto_vacuumPolarizationTensor (hc : ∑ i, c i = 0) (hm : ∑ i, c i * m i ^ 2 = 0)
+    (hm0 : ∀ i, m i ≠ 0) (e : ℝ) (q : FourVector) (hq : ∀ i, minkowski q q < 4 * m i ^ 2)
+    (μ ν : Fin 4) :
+    Tendsto (fun ε => vacuumPolarizationTensor γ c m e ε q μ ν) (𝓝[>] 0)
+      (𝓝 ((transverseTensor q μ ν : ℂ)
+        * (regulatedPolarization (e ^ 2 / (4 * π)) c m (minkowski q q) : ℂ))) := by
+  have h1 := (tendsto_polarization_nhdsGT_zero c m (e ^ 2 / (4 * π)) hm0 hq).const_mul
+    (transverseTensor q μ ν : ℂ)
+  have h2 := (tendsto_mul_integral_log c m (minkowski q q)).const_mul
+    (I * (e : ℂ) ^ 2 / (4 * π ^ 2) * metric μ ν)
+  have hlim := h1.add h2
+  rw [mul_zero, add_zero] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
+  rw [vacuumPolarizationTensor_eq c m h hcard hc hm e hε]
   ring
 
 include h hcard in

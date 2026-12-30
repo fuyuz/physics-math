@@ -215,50 +215,17 @@ private theorem continuous_speciesSum {ε : ℝ} (hε : 0 < ε) (q : FourVector)
   have := ht ν
   fun_prop
 
-/-- The integral over space of the sum: only the transverse part and the term with `ε`
-remain. -/
-private theorem integral_speciesSum (hc : ∑ i, c i = 0) (hm : ∑ i, c i * m i ^ 2 = 0)
-    {ε : ℝ} (hε : 0 < ε) (q : FourVector) (μ ν : Fin 4) (x : ℝ) :
-    ∫ l : Momentum, speciesSum c m ε q μ ν x l
-      = -(4 * π ^ 2 * I)
-        * (((2 * (x * (1 - x)) * transverseTensor q μ ν : ℝ) : ℂ) + I * ε * metric μ ν)
-        * ∑ i, (c i : ℂ) * log ((loopDelta (m i) (minkowski q q) x : ℂ) - ε * I) := by
-  set Δ : ι → ℝ := fun i => loopDelta (m i) (minkowski q q) x with hΔdef
-  have hΔ : ∑ i, c i * Δ i = 0 := sum_loopDelta c m hc hm (minkowski q q) x
-  have hB : ∀ i, |Δ i| ≤ ∑ j, |Δ j| := fun i =>
-    Finset.single_le_sum (f := fun j => |Δ j|) (fun _ _ => abs_nonneg _) (Finset.mem_univ i)
-  set f : ℝ → ℂ := shiftedCpowSum c Δ ε (-(3 / 2)) with hf
-  set g : ℝ → ℂ := shiftedCpowSum c Δ ε (-(1 / 2)) with hg
-  have hf0 : Integrable fun l : Momentum => f ‖l‖ :=
-    integrable_shiftedCpowSum c Δ hc hε (by norm_num)
-  have hg0 : Integrable fun l : Momentum => g ‖l‖ := by
-    obtain ⟨C, h⟩ := exists_norm_sum_shifted_cpow_le_two c hc hε (e := -(1 / 2)) (by norm_num)
-      (∑ j, |Δ j|)
-    refine integrable_of_norm_le_one_add_sq_rpow
-      ((continuous_shiftedCpowSum c Δ hε _).comp continuous_norm) (C := C) (r := 5)
-      (by norm_num) fun l => ?_
-    have := h Δ hB hΔ ‖l‖
-    rwa [show (-(1 / 2) - 2 : ℝ) = -5 / 2 by norm_num] at this
-  have hf2 : Integrable fun l : Momentum => (‖l‖ : ℂ) ^ 2 * f ‖l‖ := by
-    obtain ⟨C, h⟩ := exists_norm_sum_shifted_cpow_le_two c hc hε (e := -(3 / 2)) (by norm_num)
-      (∑ j, |Δ j|)
-    refine integrable_of_norm_le_one_add_sq_rpow
-      ((by fun_prop : Continuous fun l : Momentum => (‖l‖ : ℂ) ^ 2).mul
-        ((continuous_shiftedCpowSum c Δ hε _).comp continuous_norm)) (C := C) (r := 5)
-      (by norm_num) fun l => ?_
-    have hw : (0 : ℝ) < 1 + ‖l‖ ^ 2 := by positivity
-    have := h Δ hB hΔ ‖l‖
-    rw [show (-(3 / 2) - 2 : ℝ) = -5 / 2 + -1 by norm_num, Real.rpow_add hw,
-      Real.rpow_neg_one] at this
-    have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans this)
-      (mul_pos (Real.rpow_pos_of_pos hw _) (inv_pos.2 hw))
-    rw [norm_mul, norm_pow, norm_real, norm_norm]
-    refine (mul_le_mul (show ‖l‖ ^ 2 ≤ 1 + ‖l‖ ^ 2 by linarith) this (norm_nonneg _)
-      hw.le).trans_eq ?_
-    field_simp
-  set δ : Fin 4 → ℝ := unitFour 0 with hδ
-  set a₀ : ℂ := ((2 * (x * (1 - x)) * transverseTensor q μ ν : ℝ) : ℂ) + I * ε * metric μ ν
-    with ha₀
+/-- The sum over the species as a quadratic polynomial in `l` times one radial function, plus a
+multiple of a second one. -/
+private theorem exists_speciesSum_eq_quadratic (ε : ℝ) (q : FourVector) (μ ν : Fin 4) (x : ℝ) :
+    ∃ (b : Fin 3 → ℂ) (a : Fin 3 → Fin 3 → ℂ),
+      (∀ l : Momentum, speciesSum c m ε q μ ν x l = 2 * π * I
+        * ((((2 * (x * (1 - x)) * transverseTensor q μ ν : ℝ) : ℂ) + I * ε * metric μ ν
+              + ∑ j, b j * l j + ∑ i, ∑ j, a i j * l i * l j)
+            * shiftedCpowSum c (fun i => loopDelta (m i) (minkowski q q) x) ε (-(3 / 2)) ‖l‖
+          + ((2 * (metric μ ν - unitFour 0 μ * unitFour 0 ν) : ℝ) : ℂ)
+            * shiftedCpowSum c (fun i => loopDelta (m i) (minkowski q q) x) ε (-(1 / 2)) ‖l‖)) ∧
+      ∑ i, a i i = ((-(2 * (metric μ ν - unitFour 0 μ * unitFour 0 ν)) : ℝ) : ℂ) := by
   set b : Fin 3 → ℂ := fun j => (((1 - 2 * x) * ((if μ = j.succ then q ν else 0)
       + (if ν = j.succ then q μ else 0) + metric μ ν * q j.succ) : ℝ) : ℂ) with hb
   set a : Fin 3 → Fin 3 → ℂ := fun i j =>
@@ -270,11 +237,8 @@ private theorem integral_speciesSum (hc : ∑ i, c i = 0) (hm : ∑ i, c i * m i
     · simp [timeSpace, (Fin.succ_ne_zero _).symm]
     · simp only [Fin.succ_inj, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
       fin_cases i <;> rfl
-  have hfun : ∀ l : Momentum, speciesSum c m ε q μ ν x l
-      = 2 * π * I * ((a₀ + ∑ j, b j * l j + ∑ i, ∑ j, a i j * l i * l j) * f ‖l‖
-        + ((2 * (metric μ ν - δ μ * δ ν) : ℝ) : ℂ) * g ‖l‖) := by
-    intro l
-    rw [speciesSum_eq, ← hΔdef, ← hf, ← hg, ← hδ]
+  refine ⟨b, a, fun l => ?_, ?_⟩
+  · rw [speciesSum_eq]
     have h1 : ∑ j, b j * l j = (((1 - 2 * x) * linearTerm q μ ν l : ℝ) : ℂ) := by
       have : (1 - 2 * x) * linearTerm q μ ν l = ∑ j : Fin 3, ((1 - 2 * x)
           * ((if μ = j.succ then q ν else 0) + (if ν = j.succ then q μ else 0)
@@ -294,41 +258,34 @@ private theorem integral_speciesSum (hc : ∑ i, c i = 0) (hm : ∑ i, c i * m i
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ => ?_
       by_cases hi : μ = i.succ <;> by_cases hj : ν = j.succ <;> simp [ha, hi, hj, mul_assoc]
-    rw [h1, h2, ha₀]
+    rw [h1, h2]
     push_cast
     ring
-  have htr : (∑ i, a i i) = ((-(2 * (metric μ ν - δ μ * δ ν)) : ℝ) : ℂ) := by
-    simp only [ha, hδ, metric, unitFour, Fin.sum_univ_three]
+  · simp only [ha, metric, unitFour, Fin.sum_univ_three]
     fin_cases μ <;> fin_cases ν <;> simp [metricSign, Fin.ext_iff]
-  have hpoly : Integrable fun l : Momentum =>
-      (a₀ + ∑ j, b j * l j + ∑ i, ∑ j, a i j * l i * l j) * f ‖l‖ := by
-    have hco : Continuous fun l : Momentum =>
-        a₀ + ∑ j, b j * l j + ∑ i, ∑ j, a i j * l i * l j := by fun_prop
-    set M : ℝ := ‖a₀‖ + ∑ j, ‖b j‖ + ∑ i, ∑ j, ‖a i j‖ with hM
-    refine ((hf0.norm.const_mul M).add (hf2.norm.const_mul M)).mono'
-      (hco.aestronglyMeasurable.mul hf0.1) (ae_of_all _ fun l => ?_)
-    have h1 : (1 : ℝ) ≤ 1 + ‖l‖ ^ 2 := le_add_of_nonneg_right (sq_nonneg _)
-    have h2 : ∀ i, ‖(l i : ℂ)‖ ≤ ‖l‖ := fun i => by
-      rw [norm_real]
-      exact PiLp.norm_apply_le l i
-    have h3 : ‖l‖ ≤ 1 + ‖l‖ ^ 2 := by nlinarith [sq_nonneg (‖l‖ - 1)]
-    have hP : ‖a₀ + ∑ j, b j * l j + ∑ i, ∑ j, a i j * l i * l j‖ ≤ M * (1 + ‖l‖ ^ 2) := by
-      rw [hM, add_mul, add_mul, Finset.sum_mul, Finset.sum_mul]
-      refine (norm_add₃_le).trans (add_le_add (add_le_add ?_ ?_) ?_)
-      · exact le_mul_of_one_le_right (norm_nonneg _) h1
-      · refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-        rw [norm_mul]
-        exact mul_le_mul_of_nonneg_left ((h2 i).trans h3) (norm_nonneg _)
-      · refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-        rw [Finset.sum_mul]
-        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => ?_)
-        rw [norm_mul, norm_mul, mul_assoc]
-        refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
-        refine (mul_le_mul (h2 i) (h2 j) (norm_nonneg _) (norm_nonneg _)).trans ?_
-        nlinarith
-    rw [norm_mul, Pi.add_apply, norm_mul ((‖l‖ : ℂ) ^ 2), norm_pow, norm_real, norm_norm]
-    refine (mul_le_mul_of_nonneg_right hP (norm_nonneg _)).trans_eq ?_
-    ring
+
+/-- The integral over space of the sum: only the transverse part and the term with `ε`
+remain. -/
+private theorem integral_speciesSum (hc : ∑ i, c i = 0) (hm : ∑ i, c i * m i ^ 2 = 0)
+    {ε : ℝ} (hε : 0 < ε) (q : FourVector) (μ ν : Fin 4) (x : ℝ) :
+    ∫ l : Momentum, speciesSum c m ε q μ ν x l
+      = -(4 * π ^ 2 * I)
+        * (((2 * (x * (1 - x)) * transverseTensor q μ ν : ℝ) : ℂ) + I * ε * metric μ ν)
+        * ∑ i, (c i : ℂ) * log ((loopDelta (m i) (minkowski q q) x : ℂ) - ε * I) := by
+  set Δ : ι → ℝ := fun i => loopDelta (m i) (minkowski q q) x with hΔdef
+  have hΔ : ∑ i, c i * Δ i = 0 := sum_loopDelta c m hc hm (minkowski q q) x
+  set f : ℝ → ℂ := shiftedCpowSum c Δ ε (-(3 / 2)) with hf
+  set g : ℝ → ℂ := shiftedCpowSum c Δ ε (-(1 / 2)) with hg
+  have hf0 : Integrable fun l : Momentum => f ‖l‖ :=
+    integrable_shiftedCpowSum c Δ hc hε (by norm_num)
+  have hg0 : Integrable fun l : Momentum => g ‖l‖ :=
+    integrable_shiftedCpowSum_two c Δ hc hΔ hε (by norm_num)
+  have hf2 : Integrable fun l : Momentum => (‖l‖ : ℂ) ^ 2 * f ‖l‖ :=
+    integrable_sq_mul_shiftedCpowSum c Δ hc hΔ hε (by norm_num)
+  obtain ⟨b, a, hfun, htr⟩ := exists_speciesSum_eq_quadratic c m ε q μ ν x
+  simp only [← hΔdef, ← hf, ← hg] at hfun
+  set a₀ : ℂ := ((2 * (x * (1 - x)) * transverseTensor q μ ν : ℝ) : ℂ) + I * ε * metric μ ν
+    with ha₀
   have hsurf : ∫ l : Momentum, (‖l‖ : ℂ) ^ 2 * f ‖l‖ = 3 * ∫ l : Momentum, g ‖l‖ := by
     have h := integral_sum_shifted_surface c Δ hc hΔ hε
     rw [← hf, ← hg] at h
@@ -338,7 +295,8 @@ private theorem integral_speciesSum (hc : ∑ i, c i = 0) (hm : ∑ i, c i * m i
     rw [integral_sub hg0 (hf2.const_mul _), integral_const_mul] at h
     linear_combination (-3 : ℂ) * h
   rw [integral_congr_ae (ae_of_all _ hfun), integral_const_mul,
-    integral_add hpoly (hg0.const_mul _), integral_const_mul,
+    integral_add (integrable_quadratic_mul_radial hf2 hf0 a₀ b a) (hg0.const_mul _),
+    integral_const_mul,
     integral_quadratic_mul_radial hf2 hf0 a₀ b a, htr, hsurf,
     integral_sum_shifted_cpow_neg_three_halves c Δ hc hε]
   push_cast

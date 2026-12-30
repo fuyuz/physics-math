@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import PhysicsMath.Mathematics.DifferentiableAngle
 
 /-!
 # The orbits of an electron in a magnetic field
@@ -38,6 +39,8 @@ no collisions, and a homogeneous field with `eB > 0`.
 - `hasDerivAt_orbitArea`
 - `orbit_period`: **every orbit is periodic with `T = (ħ²/eB) dA/dE`**
 - `exists_polar_orbit`
+- `exists_polar_of_isMagneticOrbit`: every motion that starts on a star-shaped orbit has this form
+- `isLeast_period`: so its smallest period is `T`
 
 ## References
 - W. Shockley, *Effect of Magnetic Fields on Conduction—"Tube Integrals"*, Phys. Rev. **79**, 191
@@ -47,7 +50,7 @@ no collisions, and a homogeneous field with `eB > 0`.
 
 @[expose] public section
 
-open MeasureTheory Set Filter Real Metric
+open MeasureTheory Set Filter Real Metric PhysicsMath.Mathematics
 open scoped Topology
 
 namespace PhysicsMath.CondensedMatter.OrbitalMagnetism
@@ -442,5 +445,204 @@ theorem exists_polar_orbit (h : IsStarShapedBand ε r I) (hE : E ∈ I) (hħ : �
   dsimp only
   rw [zero_add]
   exact mono.injective (inv _)
+
+/-! ### Every motion on the orbit -/
+
+/-- Near a point of the orbit of energy `E` the points of energy `E` lie on the orbit: the orbits
+of the neighbouring energies fill a neighbourhood. -/
+theorem IsStarShapedBand.eventually_mem_range (h : IsStarShapedBand ε r I) (hE : E ∈ I)
+    (θ₀ : ℝ) : ∀ᶠ p in 𝓝 (polarPoint r E θ₀), ε p = E → p ∈ range (polarPoint r E) := by
+  obtain ⟨δ, hδ, sub⟩ := nhds_basis_closedBall.mem_iff.1 (h.isOpen.mem_nhds hE)
+  rw [Real.closedBall_eq_Icc] at sub
+  have hmono : ∀ θ, StrictMonoOn (r θ) (Icc (E - δ) (E + δ)) := fun θ =>
+    strictMonoOn_of_deriv_pos (convex_Icc _ _)
+      (fun F hF => (h.hasDerivAt_energy (sub hF) θ).continuousAt.continuousWithinAt)
+      fun F hF => h.deriv_pos θ F (sub (interior_subset hF))
+  have hlo : E - δ ∈ Icc (E - δ) (E + δ) := left_mem_Icc.2 (by linarith)
+  have hhi : E + δ ∈ Icc (E - δ) (E + δ) := right_mem_Icc.2 (by linarith)
+  have hmid : E ∈ Icc (E - δ) (E + δ) := ⟨by linarith, by linarith⟩
+  -- polar coordinates near the point
+  set z : ℝ × ℝ → ℂ := fun p => (p.1 : ℂ) + p.2 * Complex.I with hz
+  set u : ℂ := Complex.exp (θ₀ * Complex.I) with hu
+  set φ : ℝ × ℝ → ℝ := fun p => θ₀ + Complex.arg (z p / u) with hφ
+  have hu0 : u ≠ 0 := Complex.exp_ne_zero _
+  have hr0 := h.pos θ₀ E hE
+  have hzc : Continuous z := by
+    simp only [hz]
+    fun_prop
+  have hz0 : z (polarPoint r E θ₀) / u = (r θ₀ E : ℂ) := by
+    rw [div_eq_iff hu0, hu, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
+    simp only [hz, polarPoint]
+    push_cast
+    ring
+  have hφ0 : φ (polarPoint r E θ₀) = θ₀ := by
+    simp only [hφ, hz0, Complex.arg_ofReal_of_nonneg hr0.le, add_zero]
+  have hφc : ContinuousAt φ (polarPoint r E θ₀) := by
+    have h1 : ContinuousAt Complex.arg (z (polarPoint r E θ₀) / u) := by
+      rw [hz0]
+      exact Complex.continuousAt_arg (Complex.ofReal_mem_slitPlane.2 hr0)
+    exact continuousAt_const.add
+      (h1.comp (f := fun p => z p / u) (hzc.continuousAt.div_const u))
+  have hρ : ContinuousAt (fun p => ‖z p‖) (polarPoint r E θ₀) := hzc.norm.continuousAt
+  have hρ0 : ‖z (polarPoint r E θ₀)‖ = r θ₀ E := by
+    have hn : ‖u‖ = 1 := Complex.norm_exp_ofReal_mul_I θ₀
+    rw [(div_eq_iff hu0).1 hz0, norm_mul, hn, mul_one, Complex.norm_real,
+      Real.norm_of_nonneg hr0.le]
+  have hrF : ∀ F ∈ I, ContinuousAt (fun p => r (φ p) F) (polarPoint r E θ₀) := fun F hF =>
+    (h.continuous_radius hF).continuousAt.comp hφc
+  have h1 : ∀ᶠ p in 𝓝 (polarPoint r E θ₀), r (φ p) (E - δ) < ‖z p‖ := by
+    refine (hrF _ (sub hlo)).eventually_lt hρ ?_
+    rw [hφ0, hρ0]
+    exact hmono θ₀ hlo hmid (by linarith)
+  have h2 : ∀ᶠ p in 𝓝 (polarPoint r E θ₀), ‖z p‖ < r (φ p) (E + δ) := by
+    refine hρ.eventually_lt (hrF _ (sub hhi)) ?_
+    rw [hφ0, hρ0]
+    exact hmono θ₀ hmid hhi (by linarith)
+  filter_upwards [h1, h2] with p hp1 hp2 hε
+  obtain ⟨F, hF, hFr⟩ := intermediate_value_Icc (f := r (φ p)) (by linarith : E - δ ≤ E + δ)
+    (fun F hF => (h.hasDerivAt_energy (sub hF) (φ p)).continuousAt.continuousWithinAt)
+    ⟨hp1.le, hp2.le⟩
+  have hpol : z p = (‖z p‖ : ℂ) * Complex.exp (φ p * Complex.I) := by
+    have hn : ‖z p / u‖ = ‖z p‖ := by
+      have hn : ‖u‖ = 1 := Complex.norm_exp_ofReal_mul_I θ₀
+      rw [norm_div, hn, div_one]
+    have h3 := Complex.norm_mul_exp_arg_mul_I (z p / u)
+    rw [hn, eq_div_iff hu0] at h3
+    refine h3.symm.trans ?_
+    simp only [hφ]
+    rw [Complex.ofReal_add, add_mul, Complex.exp_add, ← hu]
+    ring
+  have hp : polarPoint r F (φ p) = p := by
+    rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, ← hFr] at hpol
+    have e1 := congrArg Complex.re hpol
+    have e2 := congrArg Complex.im hpol
+    simp only [hz, Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
+      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_zero, mul_one,
+      zero_mul, sub_zero, add_zero, zero_add, sub_self] at e1 e2
+    exact Prod.ext e1.symm e2.symm
+  have hFE : F = E := by
+    rw [← h.energy (φ p) F (sub hF), ← hε]
+    exact congrArg ε hp
+  exact ⟨φ p, hFE ▸ hp⟩
+
+/-- **Every motion that starts on the orbit of energy `E` stays on it**, and is
+`k = r(θ, E) (cos θ, sin θ)` with a differentiable angle. -/
+theorem exists_polar_of_isMagneticOrbit (h : IsStarShapedBand ε r I) (hE : E ∈ I)
+    (o : IsMagneticOrbit ħ e B ε k) {θ₀ : ℝ} (h0 : k 0 = polarPoint r E θ₀) :
+    ∃ θ : ℝ → ℝ, θ 0 = θ₀ ∧ (∀ t, DifferentiableAt ℝ θ t) ∧
+      k = fun t => polarPoint r E (θ t) := by
+  have hk : ∀ t, DifferentiableAt ℝ k t := fun t => (o.hasDerivAt t).differentiableAt
+  have hkc : Continuous k := continuous_iff_continuousAt.2 fun t => (hk t).continuousAt
+  have hen : ∀ t, ε (k t) = E := fun t => by
+    rw [o.energy_eq, h0]
+    exact h.energy θ₀ E hE
+  -- the orbit is closed, and open among the points of its energy
+  have hper : Function.Periodic (polarPoint r E) (2 * π) := fun θ => by
+    have h1 := h.periodic E hE θ
+    dsimp only at h1
+    simp only [polarPoint, h1, Real.cos_add_two_pi, Real.sin_add_two_pi]
+  have hrc : Continuous (polarPoint r E) :=
+    ((h.continuous_radius hE).mul continuous_cos).prodMk
+      ((h.continuous_radius hE).mul continuous_sin)
+  have hclosed : IsClosed (range (polarPoint r E)) :=
+    (hper.compact_of_continuous two_pi_pos.ne' hrc).isClosed
+  have hopen : IsOpen (k ⁻¹' range (polarPoint r E)) := by
+    refine isOpen_iff_mem_nhds.2 fun t ht => ?_
+    obtain ⟨θ, hθ⟩ := ht
+    have h1 := h.eventually_mem_range hE θ
+    rw [hθ] at h1
+    filter_upwards [hkc.continuousAt.eventually h1] with u hu using hu (hen u)
+  have hmem : ∀ t, k t ∈ range (polarPoint r E) :=
+    eq_univ_iff_forall.1 (IsClopen.eq_univ ⟨hclosed.preimage hkc, hopen⟩ ⟨0, θ₀, h0.symm⟩)
+  -- the angle
+  set z : ℝ → ℂ := fun t => ((k t).1 : ℂ) + (k t).2 * Complex.I with hz
+  have hpolar : ∀ t φ, k t = polarPoint r E φ →
+      z t = (r φ E : ℂ) * Complex.exp (φ * Complex.I) := fun t φ ht => by
+    simp only [hz, ht, polarPoint]
+    rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
+    push_cast
+    ring
+  have hnorm : ∀ t φ, k t = polarPoint r E φ → ‖z t‖ = r φ E := fun t φ ht => by
+    rw [hpolar t φ ht, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real,
+      Real.norm_of_nonneg (h.pos φ E hE).le]
+  have hz0 : ∀ t, z t ≠ 0 := fun t => by
+    obtain ⟨φ, hφ⟩ := hmem t
+    rw [← norm_pos_iff, hnorm t φ hφ.symm]
+    exact h.pos φ E hE
+  have hzd : Differentiable ℝ z := fun t =>
+    (hk t).fst.hasDerivAt.ofReal_comp.differentiableAt.add
+      ((hk t).snd.hasDerivAt.ofReal_comp.differentiableAt.mul_const _)
+  obtain ⟨θ, hθ0, hθd, hθ⟩ := exists_differentiable_arg hzd hz0 (θ₀ := θ₀)
+    (by rw [hnorm 0 θ₀ h0, hpolar 0 θ₀ h0])
+  refine ⟨θ, hθ0, hθd, funext fun t => ?_⟩
+  obtain ⟨φ, hφ⟩ := hmem t
+  have hφθ : Complex.exp (φ * Complex.I) = Complex.exp (θ t * Complex.I) := by
+    have h1 := hθ t
+    rw [hnorm t φ hφ.symm, hpolar t φ hφ.symm] at h1
+    exact mul_left_cancel₀ (Complex.ofReal_ne_zero.2 (h.pos φ E hE).ne') h1
+  obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.1 hφθ
+  have e : φ = θ t + n * (2 * π) := by
+    have h1 := congrArg Complex.im hn
+    simpa using h1
+  rw [← hφ, e]
+  exact hper.int_mul n (θ t)
+
+/-- **The smallest period of every motion on the orbit of energy `E`** is
+`T = (ħ²/eB) dA/dE`. -/
+theorem isLeast_period (h : IsStarShapedBand ε r I) (hE : E ∈ I) (hħ : ħ ≠ 0) (heB : 0 < e * B)
+    (o : IsMagneticOrbit ħ e B ε k) {θ₀ : ℝ} (h0 : k 0 = polarPoint r E θ₀) :
+    IsLeast {s | 0 < s ∧ Function.Periodic k s}
+      (ħ ^ 2 / (e * B) * deriv (orbitArea r) E) := by
+  obtain ⟨θ, -, hθd, rfl⟩ := exists_polar_of_isMagneticOrbit h hE o h0
+  have hθ : ∀ t, HasDerivAt θ (deriv θ t) t := fun t => (hθd t).hasDerivAt
+  have mono : StrictMono θ := strictMono_of_hasDerivAt_pos hθ fun t => by
+    rw [(isMagneticOrbit_polar_iff h hE hħ hθ).1 o t]
+    exact div_pos (div_pos heB (by positivity))
+      (mul_pos (h.pos _ E hE) (h.deriv_pos _ E hE))
+  set T := ħ ^ 2 / (e * B) * deriv (orbitArea r) E with hT
+  have turn : ∀ t, θ (t + T) = θ t + 2 * π := fun t =>
+    (orbit_period h hE hħ heB hθ o t T).2 rfl
+  have hT0 : 0 < T := by
+    have h1 := turn 0
+    rw [zero_add] at h1
+    exact mono.lt_iff_lt.1 (by linarith [pi_pos])
+  refine ⟨⟨hT0, fun t => ?_⟩, fun s ⟨hs, hper⟩ => ?_⟩
+  · have h1 := h.periodic E hE (θ t)
+    dsimp only at h1 ⊢
+    simp only [polarPoint, turn, h1, Real.cos_add_two_pi, Real.sin_add_two_pi]
+  by_contra hlt
+  have h1 : θ 0 < θ s := mono hs
+  have h2 : θ s < θ 0 + 2 * π := by
+    have := mono (not_le.1 hlt)
+    have h3 := turn 0
+    rw [zero_add] at h3
+    exact h3 ▸ this
+  have h3 := hper 0
+  dsimp only at h3
+  rw [zero_add] at h3
+  -- the same point has the same direction
+  have hr : ∀ φ, (polarPoint r E φ).1 ^ 2 + (polarPoint r E φ).2 ^ 2 = r φ E ^ 2 := fun φ => by
+    simp only [polarPoint]
+    linear_combination r φ E ^ 2 * Real.cos_sq_add_sin_sq φ
+  have hrr : r (θ s) E = r (θ 0) E := by
+    have h4 := hr (θ s)
+    rw [h3, hr] at h4
+    exact ((sq_eq_sq₀ (h.pos _ E hE).le (h.pos _ E hE).le).1 h4.symm)
+  have hang : (θ s : Real.Angle) = θ 0 := by
+    have hr0 := (h.pos (θ 0) E hE).ne'
+    have c := congrArg Prod.fst h3
+    have d := congrArg Prod.snd h3
+    simp only [polarPoint, hrr] at c d
+    exact Real.Angle.cos_sin_inj (mul_left_cancel₀ hr0 c) (mul_left_cancel₀ hr0 d)
+  obtain ⟨n, hn⟩ := Real.Angle.angle_eq_iff_two_pi_dvd_sub.1 hang
+  have hn0 : (0 : ℝ) < n := by
+    have : 0 < 2 * π * (n : ℝ) := by linarith
+    exact pos_of_mul_pos_right this two_pi_pos.le
+  have hn1 : (n : ℝ) < 1 := by
+    have : 2 * π * (n : ℝ) < 2 * π * 1 := by linarith
+    exact lt_of_mul_lt_mul_left this two_pi_pos.le
+  have a : 0 < n := by exact_mod_cast hn0
+  have b : n < 1 := by exact_mod_cast hn1
+  omega
 
 end PhysicsMath.CondensedMatter.OrbitalMagnetism

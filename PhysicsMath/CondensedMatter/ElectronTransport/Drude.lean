@@ -246,6 +246,171 @@ theorem drift_unique (hm : 0 < m) (hτ : 0 < τ) {u u' : Vec3}
   have h3 : ⟪u - u', u - u'⟫ = 0 := (mul_eq_zero.1 h2).resolve_left (div_pos hm hτ).ne'
   exact sub_eq_zero.1 (inner_self_eq_zero.1 h3)
 
+/-- A bound `C s` on a continuous function makes it integrable with the weight `e^{-s/τ}/τ`. -/
+private theorem integrableOn_exp_div_smul {V : ℝ → Vec3} (hτ : 0 < τ) (contV : Continuous V)
+    {C : ℝ} (boundV : ∀ s, 0 ≤ s → ‖V s‖ ≤ C * s) :
+    IntegrableOn (fun s => (exp (-s / τ) / τ) • V s) (Ioi 0) := by
+  refine Integrable.mono' ((integrableOn_mul_exp_div hτ).const_mul C)
+    (((by fun_prop : Continuous fun s => exp (-s / τ) / τ).smul contV).aestronglyMeasurable) ?_
+  refine (ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun s (hs : 0 < s) => ?_)
+  have w0 : 0 ≤ exp (-s / τ) / τ := div_nonneg (exp_pos _).le hτ.le
+  rw [norm_smul, norm_of_nonneg w0]
+  exact (mul_le_mul_of_nonneg_left (boundV s hs.le) w0).trans_eq (by ring)
+
+/-- **Integration by parts**: the mean over the times `s` with the weight `e^{-s/τ}/τ` of a
+velocity `V` with `V' = (q/m)(E + V × B)` and `V 0 = 0` obeys Drude's equation. -/
+private theorem drift_mean_eq {V : ℝ → Vec3} (hτ : 0 < τ) (hm : 0 < m)
+    (dV : ∀ s, HasDerivAt V ((q / m) • (E + cross (V s) B)) s) (V0 : V 0 = 0) {C : ℝ}
+    (boundV : ∀ s, 0 ≤ s → ‖V s‖ ≤ C * s) :
+    (m / τ) • (∫ s in Ioi (0 : ℝ), (exp (-s / τ) / τ) • V s)
+      = q • (E + cross (∫ s in Ioi (0 : ℝ), (exp (-s / τ) / τ) • V s) B) := by
+  have contV : Continuous V := continuous_iff_continuousAt.2 fun s => (dV s).continuousAt
+  have wint := integrableOn_exp_div hτ
+  have wV := integrableOn_exp_div_smul hτ contV boundV
+  set u := ∫ s in Ioi (0 : ℝ), (exp (-s / τ) / τ) • V s with hu
+  have dF : ∀ s, HasDerivAt (fun t => exp (-t / τ) • V t)
+      ((q * τ / m) • ((exp (-s / τ) / τ) • E + crossRight B ((exp (-s / τ) / τ) • V s))
+        - (exp (-s / τ) / τ) • V s) s := by
+    intro s
+    have de : HasDerivAt (fun t => exp (-t / τ)) (exp (-s / τ) * (-1 / τ)) s :=
+      ((hasDerivAt_id s).neg.div_const τ).exp
+    refine (de.smul (dV s)).congr_deriv ?_
+    have e1 : q * τ / m * (exp (-s / τ) / τ) = exp (-s / τ) * (q / m) := by
+      field_simp
+    have e2 : exp (-s / τ) * (-1 / τ) = -(exp (-s / τ) / τ) := by ring
+    rw [map_smul, ← smul_add, smul_smul (q * τ / m), e1, e2, neg_smul, ← sub_eq_add_neg,
+      mul_smul, crossRight_apply]
+  have wc : IntegrableOn (fun s => crossRight B ((exp (-s / τ) / τ) • V s)) (Ioi 0) :=
+    (crossRight B).integrable_comp wV
+  have wE : IntegrableOn (fun s => (exp (-s / τ) / τ) • E) (Ioi 0) := wint.smul_const E
+  have sum : IntegrableOn (fun s => (q * τ / m) • ((exp (-s / τ) / τ) • E
+      + crossRight B ((exp (-s / τ) / τ) • V s))) (Ioi 0) := (wE.add wc).smul (q * τ / m)
+  have dint := sum.sub wV
+  have lim : Tendsto (fun t => exp (-t / τ) • V t) atTop (𝓝 0) := by
+    have h := (tendsto_pow_mul_exp_neg_atTop_nhds_zero 1).comp
+      (tendsto_id.atTop_div_const hτ)
+    refine squeeze_zero_norm' ?_ (by simpa using h.const_mul (C * τ))
+    filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
+    rw [norm_smul, norm_of_nonneg (exp_pos _).le]
+    refine (mul_le_mul_of_nonneg_left (boundV t ht) (exp_pos _).le).trans_eq ?_
+    simp only [neg_div]
+    field_simp
+  have ftc := integral_Ioi_of_hasDerivAt_of_tendsto' (fun s _ => dF s) dint lim
+  rw [V0, smul_zero, sub_zero, integral_sub sum wV, integral_smul, integral_add wE wc,
+    integral_smul_const, integral_exp_div hτ, one_smul,
+    (crossRight B).integral_comp_comm wV, ← hu, sub_eq_zero] at ftc
+  have e : m / τ * (q * τ / m) = q := by
+    field_simp
+  calc (m / τ) • u = (m / τ) • ((q * τ / m) • (E + crossRight B u)) := by rw [ftc]
+    _ = q • (E + cross u B) := by rw [smul_smul, e, crossRight_apply]
+
+/-- `‖Φ s k‖` grows at most linearly. -/
+private theorem IsLorentzFlow.norm_apply_le (hΦ : IsLorentzFlow q m ħ E B Φ) (hħ : ħ ≠ 0)
+    {s : ℝ} (hs : 0 ≤ s) (k : Vec3) : ‖Φ s k‖ ≤ ‖(q / ħ) • E‖ * s + ‖k‖ := by
+  have h := (hΦ.isometry hħ s).dist_eq k 0
+  rw [dist_eq_norm, dist_eq_norm, sub_zero] at h
+  have t := norm_add_le (Φ s k - Φ s 0) (Φ s 0)
+  rw [sub_add_cancel, h] at t
+  linarith [hΦ.norm_apply_zero_le hħ hs]
+
+/-- **The mean wave vector of an even distribution** moves like the single wave vector that starts
+at rest. -/
+private theorem IsLorentzFlow.integral_smul_apply (hΦ : IsLorentzFlow q m ħ E B Φ) (hħ : ħ ≠ 0)
+    {f₀ : Vec3 → ℝ} (heven : ∀ k, f₀ (-k) = f₀ k) (h0 : Integrable f₀ (stateMeasure Vec3 3))
+    (h1 : Integrable (fun k => ‖k‖ * f₀ k) (stateMeasure Vec3 3)) {s : ℝ} (hs : 0 ≤ s) :
+    ∫ k, f₀ k • Φ s k ∂stateMeasure Vec3 3 = (∫ k, f₀ k ∂stateMeasure Vec3 3) • Φ s 0 := by
+  set μ := stateMeasure Vec3 3 with hμ
+  have odd : ∀ (s : ℝ) (k : Vec3), Φ s k - Φ s 0 + (Φ s (-k) - Φ s 0) = 0 := by
+    intro s k
+    have h : ∀ t, HasDerivAt (fun u => Φ u k - Φ u 0 + (Φ u (-k) - Φ u 0))
+        ((q / m) • cross (Φ t k - Φ t 0 + (Φ t (-k) - Φ t 0)) B) t := by
+      intro t
+      refine (((hΦ.hasDerivAt hħ k t).sub (hΦ.hasDerivAt hħ 0 t)).add
+        ((hΦ.hasDerivAt hħ (-k) t).sub (hΦ.hasDerivAt hħ 0 t))).congr_deriv ?_
+      simp only [← crossRight_apply, map_add, map_sub, smul_add, smul_sub]
+      abel
+    have e := norm_eq_of_hasDerivAt_cross h s
+    simp only [Φ.map_zero_apply, sub_zero, add_neg_cancel, norm_zero] at e
+    exact norm_eq_zero.1 e
+  have normle : ∀ s, 0 ≤ s → ∀ k, ‖Φ s k‖ ≤ ‖(q / ħ) • E‖ * s + ‖k‖ := by
+    intro s hs k
+    have h := (hΦ.isometry hħ s).dist_eq k 0
+    rw [dist_eq_norm, dist_eq_norm, sub_zero] at h
+    have t := norm_add_le (Φ s k - Φ s 0) (Φ s 0)
+    rw [sub_add_cancel, h] at t
+    linarith [hΦ.norm_apply_zero_le hħ hs]
+  have int1 : ∀ s, 0 ≤ s → Integrable (fun k => f₀ k • Φ s k) μ := by
+    intro s hs
+    refine Integrable.mono' ((h0.norm.const_mul (‖(q / ħ) • E‖ * s)).add h1.norm)
+      (h0.aestronglyMeasurable.smul
+        (Φ.continuous continuous_const continuous_id).aestronglyMeasurable)
+      (ae_of_all _ fun k => ?_)
+    rw [norm_smul, Pi.add_apply, Real.norm_eq_abs, norm_mul, norm_norm, Real.norm_eq_abs]
+    exact (mul_le_mul_of_nonneg_left (normle s hs k) (abs_nonneg _)).trans_eq (by ring)
+  have int1 : Integrable (fun k => f₀ k • Φ s k) μ := by
+    refine Integrable.mono' ((h0.norm.const_mul (‖(q / ħ) • E‖ * s)).add h1.norm)
+      (h0.aestronglyMeasurable.smul
+        (Φ.continuous continuous_const continuous_id).aestronglyMeasurable)
+      (ae_of_all _ fun k => ?_)
+    rw [norm_smul, Pi.add_apply, Real.norm_eq_abs, norm_mul, norm_norm, Real.norm_eq_abs]
+    exact (mul_le_mul_of_nonneg_left (hΦ.norm_apply_le hħ hs k) (abs_nonneg _)).trans_eq
+      (by ring)
+  have neg : MeasurePreserving (Neg.neg : Vec3 → Vec3) μ μ := by
+    rw [hμ, stateMeasure]
+    exact (Measure.measurePreserving_neg volume).smul_measure _
+  have i0 : Integrable (fun k => f₀ k • Φ s 0) μ := h0.smul_const _
+  have io : Integrable (fun k => f₀ k • (Φ s k - Φ s 0)) μ := by
+    simp only [smul_sub]
+    exact int1.sub i0
+  have zero : ∫ k, f₀ k • (Φ s k - Φ s 0) ∂μ = 0 := by
+    have h := neg.integral_comp (MeasurableEquiv.neg Vec3).measurableEmbedding
+      fun k => f₀ k • (Φ s k - Φ s 0)
+    have e : (fun k => f₀ (-k) • (Φ s (-k) - Φ s 0))
+        = fun k => -(f₀ k • (Φ s k - Φ s 0)) := by
+      funext k
+      rw [heven, eq_neg_of_add_eq_zero_right (odd s k), smul_neg]
+    rw [e, integral_neg] at h
+    have two : (2 : ℝ) • ∫ k, f₀ k • (Φ s k - Φ s 0) ∂μ = 0 := by
+      rw [two_smul]
+      nth_rw 1 [← h]
+      exact neg_add_cancel _
+    exact (smul_eq_zero.1 two).resolve_left two_ne_zero
+  have e : (fun k => f₀ k • Φ s k) = fun k => f₀ k • (Φ s k - Φ s 0) + f₀ k • Φ s 0 := by
+    funext k
+    rw [← smul_add, sub_add_cancel]
+  rw [e, integral_add io i0, zero, zero_add, integral_smul_const]
+
+/-- The integrand of the current in Chambers' distribution is integrable over times and wave
+vectors. -/
+private theorem IsLorentzFlow.integrable_chambers (hΦ : IsLorentzFlow q m ħ E B Φ) (hτ : 0 < τ)
+    (hm : 0 < m) (hħ : 0 < ħ) {f₀ : Vec3 → ℝ} (h0 : Integrable f₀ (stateMeasure Vec3 3))
+    (h1 : Integrable (fun k => ‖k‖ * f₀ k) (stateMeasure Vec3 3)) :
+    Integrable (fun p : ℝ × Vec3 => (exp (-p.1 / τ) / τ * f₀ p.2) • (ħ / m) • Φ p.1 p.2)
+      ((volume.restrict (Ioi 0)).prod (stateMeasure Vec3 3)) := by
+  set μ := stateMeasure Vec3 3 with hμ
+  have : SFinite μ := by
+    rw [hμ, stateMeasure]
+    infer_instance
+  have wint := integrableOn_exp_div hτ
+  have a : Integrable (fun p : ℝ × Vec3 => p.1 * (exp (-p.1 / τ) / τ) * ‖f₀ p.2‖)
+      ((volume.restrict (Ioi 0)).prod μ) := (integrableOn_mul_exp_div hτ).mul_prod h0.norm
+  have b : Integrable (fun p : ℝ × Vec3 => (exp (-p.1 / τ) / τ) * ‖‖p.2‖ * f₀ p.2‖)
+      ((volume.restrict (Ioi 0)).prod μ) := wint.mul_prod h1.norm
+  refine Integrable.mono' (((a.const_mul ‖(q / ħ) • E‖).add b).const_mul (ħ / m)) ?_ ?_
+  · refine AEStronglyMeasurable.smul (AEStronglyMeasurable.mul
+      (by fun_prop : Continuous fun p : ℝ × Vec3 => exp (-p.1 / τ) / τ).aestronglyMeasurable
+      h0.aestronglyMeasurable.comp_snd) ?_
+    exact ((Φ.continuous continuous_fst continuous_snd).const_smul (ħ / m)).aestronglyMeasurable
+  · have pos : ∀ᵐ p ∂(volume.restrict (Ioi (0 : ℝ))).prod μ, 0 < p.1 :=
+      Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioi)
+    refine pos.mono fun p hp => ?_
+    have w0 : 0 ≤ exp (-p.1 / τ) / τ := div_nonneg (exp_pos _).le hτ.le
+    rw [norm_smul, norm_smul, norm_mul, norm_of_nonneg w0, norm_of_nonneg (div_pos hħ hm).le,
+      Pi.add_apply, norm_mul ‖p.2‖, norm_norm]
+    refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hΦ.norm_apply_le hħ.ne' hp.le p.2)
+      (div_pos hħ hm).le) (mul_nonneg w0 (norm_nonneg _))).trans_eq ?_
+    ring
+
 /-- **Drude's law** from the Boltzmann equation: the current of the stationary solution for an even
 distribution `f₀` of density `n` is `j = q n u`, where `u` solves `m u/τ = q (E + u × B)`. -/
 theorem drude_law (hτ : 0 < τ) (hm : 0 < m) (hħ : 0 < ħ) (hΦ : IsLorentzFlow q m ħ E B Φ)
@@ -261,7 +426,6 @@ theorem drude_law (hτ : 0 < τ) (hm : 0 < m) (hħ : 0 < ħ) (hΦ : IsLorentzFlo
   have liou : ∀ s, MeasurePreserving (Φ s) μ μ := fun s => hΦ.measurePreserving hħ.ne' s
   -- the velocity of a carrier that started at rest
   set V : ℝ → Vec3 := fun s => (ħ / m) • Φ s 0 with hV
-  have contV : Continuous V := (Φ.continuous continuous_id continuous_const).const_smul (ħ / m)
   have dV : ∀ s, HasDerivAt V ((q / m) • (E + cross (V s) B)) s := by
     intro s
     refine ((hΦ 0 s).const_smul (ħ / m)).congr_deriv ?_
@@ -275,147 +439,20 @@ theorem drude_law (hτ : 0 < τ) (hm : 0 < m) (hħ : 0 < ħ) (hΦ : IsLorentzFlo
     rw [norm_smul, norm_of_nonneg (div_pos hħ hm).le, mul_assoc]
     exact mul_le_mul_of_nonneg_left (hΦ.norm_apply_zero_le hħ.ne' hs) (div_pos hħ hm).le
   have C0 : 0 ≤ C := mul_nonneg (div_pos hħ hm).le (norm_nonneg _)
-  -- integrability of the weight times a linear function
-  have linw : IntegrableOn (fun s => s * (exp (-s / τ) / τ)) (Ioi 0) := by
-    have h := integrableOn_rpow_mul_exp_neg_mul_rpow (s := 1) (p := 1) (by norm_num) one_pos
-      (inv_pos.2 hτ)
-    refine (h.div_const τ).congr (ae_of_all _ fun s => ?_)
-    simp only [rpow_one, neg_mul, inv_mul_eq_div, neg_div]
-    ring
-  have wint := integrableOn_exp_div hτ
-  have wV : IntegrableOn (fun s => (exp (-s / τ) / τ) • V s) (Ioi 0) := by
-    refine Integrable.mono' (linw.const_mul C)
-      (((by fun_prop : Continuous fun s => exp (-s / τ) / τ).smul contV).aestronglyMeasurable) ?_
-    refine (ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun s (hs : 0 < s) => ?_)
-    have w0 : 0 ≤ exp (-s / τ) / τ := div_nonneg (exp_pos _).le hτ.le
-    rw [norm_smul, norm_of_nonneg w0]
-    exact (mul_le_mul_of_nonneg_left (boundV s hs.le) w0).trans_eq (by ring)
   set u := ∫ s in Ioi (0 : ℝ), (exp (-s / τ) / τ) • V s with hu
-  -- the integration by parts
-  have eq : (m / τ) • u = q • (E + cross u B) := by
-    have dF : ∀ s, HasDerivAt (fun t => exp (-t / τ) • V t)
-        ((q * τ / m) • ((exp (-s / τ) / τ) • E + crossRight B ((exp (-s / τ) / τ) • V s))
-          - (exp (-s / τ) / τ) • V s) s := by
-      intro s
-      have de : HasDerivAt (fun t => exp (-t / τ)) (exp (-s / τ) * (-1 / τ)) s :=
-        ((hasDerivAt_id s).neg.div_const τ).exp
-      refine (de.smul (dV s)).congr_deriv ?_
-      have e1 : q * τ / m * (exp (-s / τ) / τ) = exp (-s / τ) * (q / m) := by
-        field_simp
-      have e2 : exp (-s / τ) * (-1 / τ) = -(exp (-s / τ) / τ) := by ring
-      rw [map_smul, ← smul_add, smul_smul (q * τ / m), e1, e2, neg_smul, ← sub_eq_add_neg,
-        mul_smul, crossRight_apply]
-    have wc : IntegrableOn (fun s => crossRight B ((exp (-s / τ) / τ) • V s)) (Ioi 0) :=
-      (crossRight B).integrable_comp wV
-    have wE : IntegrableOn (fun s => (exp (-s / τ) / τ) • E) (Ioi 0) := wint.smul_const E
-    have sum : IntegrableOn (fun s => (q * τ / m) • ((exp (-s / τ) / τ) • E
-        + crossRight B ((exp (-s / τ) / τ) • V s))) (Ioi 0) := (wE.add wc).smul (q * τ / m)
-    have dint := sum.sub wV
-    have lim : Tendsto (fun t => exp (-t / τ) • V t) atTop (𝓝 0) := by
-      have h := (tendsto_pow_mul_exp_neg_atTop_nhds_zero 1).comp
-        (tendsto_id.atTop_div_const hτ)
-      refine squeeze_zero_norm' ?_ (by simpa using h.const_mul (C * τ))
-      filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-      rw [norm_smul, norm_of_nonneg (exp_pos _).le]
-      refine (mul_le_mul_of_nonneg_left (boundV t ht) (exp_pos _).le).trans_eq ?_
-      simp only [neg_div]
-      field_simp
-    have ftc := integral_Ioi_of_hasDerivAt_of_tendsto' (fun s _ => dF s) dint lim
-    have V0 : V 0 = 0 := by simp [hV]
-    rw [V0, smul_zero, sub_zero, integral_sub sum wV, integral_smul, integral_add wE wc,
-      integral_smul_const, integral_exp_div hτ, one_smul,
-      (crossRight B).integral_comp_comm wV, ← hu, sub_eq_zero] at ftc
-    have e : m / τ * (q * τ / m) = q := by
-      field_simp
-    calc (m / τ) • u = (m / τ) • ((q * τ / m) • (E + crossRight B u)) := by rw [ftc]
-      _ = q • (E + cross u B) := by rw [smul_smul, e, crossRight_apply]
+  have eq : (m / τ) • u = q • (E + cross u B) :=
+    drift_mean_eq hτ hm dV (by simp [hV]) boundV
   refine ⟨u, eq, ?_⟩
-  -- the mean velocity of the distribution after the time `s`
-  have odd : ∀ (s : ℝ) (k : Vec3), Φ s k - Φ s 0 + (Φ s (-k) - Φ s 0) = 0 := by
-    intro s k
-    have h : ∀ t, HasDerivAt (fun u => Φ u k - Φ u 0 + (Φ u (-k) - Φ u 0))
-        ((q / m) • cross (Φ t k - Φ t 0 + (Φ t (-k) - Φ t 0)) B) t := by
-      intro t
-      refine (((hΦ.hasDerivAt hħ.ne' k t).sub (hΦ.hasDerivAt hħ.ne' 0 t)).add
-        ((hΦ.hasDerivAt hħ.ne' (-k) t).sub (hΦ.hasDerivAt hħ.ne' 0 t))).congr_deriv ?_
-      simp only [← crossRight_apply, map_add, map_sub, smul_add, smul_sub]
-      abel
-    have e := norm_eq_of_hasDerivAt_cross h s
-    simp only [Φ.map_zero_apply, sub_zero, add_neg_cancel, norm_zero] at e
-    exact norm_eq_zero.1 e
-  have normle : ∀ s, 0 ≤ s → ∀ k, ‖Φ s k‖ ≤ ‖(q / ħ) • E‖ * s + ‖k‖ := by
-    intro s hs k
-    have h := (hΦ.isometry hħ.ne' s).dist_eq k 0
-    rw [dist_eq_norm, dist_eq_norm, sub_zero] at h
-    have t := norm_add_le (Φ s k - Φ s 0) (Φ s 0)
-    rw [sub_add_cancel, h] at t
-    linarith [hΦ.norm_apply_zero_le hħ.ne' hs]
-  have int1 : ∀ s, 0 ≤ s → Integrable (fun k => f₀ k • Φ s k) μ := by
-    intro s hs
-    refine Integrable.mono' ((h0.norm.const_mul (‖(q / ħ) • E‖ * s)).add h1.norm)
-      (h0.aestronglyMeasurable.smul
-        (Φ.continuous continuous_const continuous_id).aestronglyMeasurable)
-      (ae_of_all _ fun k => ?_)
-    rw [norm_smul, Pi.add_apply, Real.norm_eq_abs, norm_mul, norm_norm, Real.norm_eq_abs]
-    exact (mul_le_mul_of_nonneg_left (normle s hs k) (abs_nonneg _)).trans_eq (by ring)
-  have mean : ∀ s, 0 ≤ s →
-      ∫ k, f₀ k • (ħ / m) • Φ s k ∂μ = (∫ k, f₀ k ∂μ) • V s := by
-    intro s hs
-    have neg : MeasurePreserving (Neg.neg : Vec3 → Vec3) μ μ := by
-      rw [hμ, stateMeasure]
-      exact (Measure.measurePreserving_neg volume).smul_measure _
-    have i0 : Integrable (fun k => f₀ k • Φ s 0) μ := h0.smul_const _
-    have io : Integrable (fun k => f₀ k • (Φ s k - Φ s 0)) μ := by
-      simp only [smul_sub]
-      exact (int1 s hs).sub i0
-    have zero : ∫ k, f₀ k • (Φ s k - Φ s 0) ∂μ = 0 := by
-      have h := neg.integral_comp (MeasurableEquiv.neg Vec3).measurableEmbedding
-        fun k => f₀ k • (Φ s k - Φ s 0)
-      have e : (fun k => f₀ (-k) • (Φ s (-k) - Φ s 0))
-          = fun k => -(f₀ k • (Φ s k - Φ s 0)) := by
-        funext k
-        rw [heven, eq_neg_of_add_eq_zero_right (odd s k), smul_neg]
-      rw [e, integral_neg] at h
-      have two : (2 : ℝ) • ∫ k, f₀ k • (Φ s k - Φ s 0) ∂μ = 0 := by
-        rw [two_smul]
-        nth_rw 1 [← h]
-        exact neg_add_cancel _
-      exact (smul_eq_zero.1 two).resolve_left two_ne_zero
-    have split : ∫ k, f₀ k • Φ s k ∂μ = (∫ k, f₀ k ∂μ) • Φ s 0 := by
-      have e : (fun k => f₀ k • Φ s k) = fun k => f₀ k • (Φ s k - Φ s 0) + f₀ k • Φ s 0 := by
-        funext k
-        rw [← smul_add, sub_add_cancel]
-      rw [e, integral_add io i0, zero, zero_add, integral_smul_const]
-    simp only [smul_comm _ (ħ / m)]
-    rw [integral_smul, split, hV]
-    exact smul_comm _ _ _
-  have prodint : Integrable
-      (fun p : ℝ × Vec3 => (exp (-p.1 / τ) / τ * f₀ p.2) • (ħ / m) • Φ p.1 p.2)
-      ((volume.restrict (Ioi 0)).prod μ) := by
-    have a : Integrable (fun p : ℝ × Vec3 => p.1 * (exp (-p.1 / τ) / τ) * ‖f₀ p.2‖)
-        ((volume.restrict (Ioi 0)).prod μ) := linw.mul_prod h0.norm
-    have b : Integrable (fun p : ℝ × Vec3 => (exp (-p.1 / τ) / τ) * ‖‖p.2‖ * f₀ p.2‖)
-        ((volume.restrict (Ioi 0)).prod μ) := wint.mul_prod h1.norm
-    refine Integrable.mono' (((a.const_mul ‖(q / ħ) • E‖).add b).const_mul (ħ / m)) ?_ ?_
-    · refine AEStronglyMeasurable.smul (AEStronglyMeasurable.mul
-        (by fun_prop : Continuous fun p : ℝ × Vec3 => exp (-p.1 / τ) / τ).aestronglyMeasurable
-        h0.aestronglyMeasurable.comp_snd) ?_
-      exact ((Φ.continuous continuous_fst continuous_snd).const_smul (ħ / m)).aestronglyMeasurable
-    · have pos : ∀ᵐ p ∂(volume.restrict (Ioi (0 : ℝ))).prod μ, 0 < p.1 :=
-        Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioi)
-      refine pos.mono fun p hp => ?_
-      have w0 : 0 ≤ exp (-p.1 / τ) / τ := div_nonneg (exp_pos _).le hτ.le
-      rw [norm_smul, norm_smul, norm_mul, norm_of_nonneg w0, norm_of_nonneg (div_pos hħ hm).le,
-        Pi.add_apply, norm_mul ‖p.2‖, norm_norm]
-      refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (normle p.1 hp.le p.2)
-        (div_pos hħ hm).le) (mul_nonneg w0 (norm_nonneg _))).trans_eq ?_
-      ring
-  rw [currentDensity, integral_chambers_smul liou prodint]
+  rw [currentDensity, integral_chambers_smul liou (hΦ.integrable_chambers hτ hm hħ h0 h1)]
   have inner : ∫ s in Ioi (0 : ℝ), (exp (-s / τ) / τ) • ∫ k, f₀ k • (ħ / m) • Φ s k ∂μ
       = (∫ k, f₀ k ∂μ) • u := by
     rw [hu, ← integral_smul]
     refine setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) => ?_
-    rw [mean s hs.le]
+    have mean : ∫ k, f₀ k • (ħ / m) • Φ s k ∂μ = (∫ k, f₀ k ∂μ) • V s := by
+      simp only [smul_comm _ (ħ / m)]
+      rw [integral_smul, hΦ.integral_smul_apply hħ.ne' heven h0 h1 hs.le, hV]
+      exact smul_comm _ _ _
+    rw [mean]
     exact smul_comm _ _ _
   rw [inner, smul_smul, carrierDensity]
   congr 1
