@@ -157,11 +157,7 @@ theorem linearizedBlock_hermite (n : ℕ) (x : ℝ) :
     rw [inv_pow, sq_sqrt zero_le_two]
     norm_num
   have e : ∀ z : ℝ, (x + z) / √2 = (√2)⁻¹ * x + (√2)⁻¹ * z := fun z => by ring
-  have h2 : (2 : ℝ) * (√2)⁻¹ ^ n = 2 ^ (1 - (n : ℝ) / 2) := by
-    rw [sqrt_eq_rpow, ← rpow_neg zero_le_two, ← rpow_mul_natCast zero_le_two, rpow_sub two_pos,
-      rpow_one, div_eq_mul_inv (2 : ℝ) ((2 : ℝ) ^ ((n : ℝ) / 2)), ← rpow_neg zero_le_two]
-    ring_nf
   simp only [linearizedBlock, e]
-  rw [integral_hermite_mul_add h, ← mul_assoc, h2]
+  rw [integral_hermite_mul_add h, ← mul_assoc, two_mul_inv_sqrt_two_pow]
 
 end PhysicsMath.StatisticalMechanics.RenormalizationGroup

@@ -23,6 +23,7 @@ Pure analysis; no physical assumption is used.
 
 ## Main results
 - `strictAntiOn_tanhc`, `continuous_tanhc`, `abs_mul_tanhc_lt_one`
+- `strictMono_tanh`, `tanh_le_self`
 - `hasDerivAt_logCoshSqrt`, `analyticAt_logCoshSqrt`
 - `deriv_deriv_logCoshSqrt_neg`, `deriv_deriv_logCoshSqrt_zero`
 - the limits of `tanh`, `cosh` and `1 / cosh` at infinity
@@ -139,6 +140,11 @@ theorem tanhc_le_one (x : ℝ) : tanhc x ≤ 1 := by
 theorem abs_mul_tanhc_lt_one (x : ℝ) : |x| * tanhc x < 1 := by
   rw [← tanhc_abs, mul_tanhc]
   exact Real.tanh_lt_one _
+
+/-- `tanh x ≤ x` for `x ≥ 0`. -/
+theorem tanh_le_self {x : ℝ} (hx : 0 ≤ x) : Real.tanh x ≤ x := by
+  rw [← mul_tanhc]
+  exact mul_le_of_le_one_right hx (tanhc_le_one x)
 
 /-! ### `log (cosh √y)` -/
 

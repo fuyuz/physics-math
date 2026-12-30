@@ -1,12 +1,14 @@
 module
 
+public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.StatisticalMechanics.IsingModel.HighTemperature
 
 /-!
 # The one-dimensional chain has no spontaneous magnetization
 
 In one dimension the magnetization at the centre of `[-L, L]` with plus boundary conditions is at
-most `2 (tanh β)^(L+1)`, so `m⁺_1(β) = 0` at every temperature.
+most `2 (tanh β)^(L+1)`, so `m⁺_1(β) = 0` at every temperature. The decimation of the chain, its
+correlation length and the flow of its coupling are in `RenormalizationGroup/Chain.lean`.
 
 ## Main results
 - `spontaneousMagnetization_one`: `m⁺_1(β) = 0` for all `β ≥ 0`
@@ -17,7 +19,7 @@ most `2 (tanh β)^(L+1)`, so `m⁺_1(β) = 0` at every temperature.
 
 @[expose] public section
 
-open Real Finset Filter Topology
+open Real Finset Filter Topology PhysicsMath.Mathematics
 
 namespace PhysicsMath.StatisticalMechanics.IsingModel
 
@@ -88,16 +90,9 @@ private theorem chain_cut_le (hβ : 0 ≤ β) (L : ℕ) (s : ℤ) (hs : s = 1 �
         · simpa using hc
         · simp at hc ⊢; omega
       rw [this, hκ', Function.update_self]
-    have htanh : tanh (κ b) ≤ tanh β := by
-      rw [tanh_eq_sinh_div_cosh, tanh_eq_sinh_div_cosh, div_le_div_iff₀ (cosh_pos _) (cosh_pos _)]
-      have h : 0 ≤ sinh (β - κ b) := sinh_nonneg_iff.mpr (sub_nonneg.mpr (hκβ b))
-      rw [sinh_sub] at h
-      linarith
-    have htanh0 : 0 ≤ tanh β := by
-      rw [tanh_eq_sinh_div_cosh]
-      exact div_nonneg (sinh_nonneg_iff.mpr hβ) (cosh_pos _).le
     rw [pow_succ']
-    exact h1.trans (mul_le_mul htanh h2 (magnetizationAt_nonneg zero_le_one hκ'nn _) htanh0)
+    exact h1.trans (mul_le_mul (strictMono_tanh.monotone (hκβ b)) h2
+      (magnetizationAt_nonneg zero_le_one hκ'nn _) (tanh_nonneg_of_nonneg hβ))
 
 /-- In one dimension `⟨σ_0⟩⁺ ≤ 2 (tanh β)^(L+1)` on `[-L, L]`. -/
 theorem magnetization_chain_le (hβ : 0 ≤ β) (L : ℕ) :

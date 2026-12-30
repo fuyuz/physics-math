@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.StatisticalMechanics.IsingModel.Sharpness.MeanField
+public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.StatisticalMechanics.RenormalizationGroup.DiamondLattice
 
 /-!
@@ -31,7 +31,7 @@ proved for `b = c = 2` in `DiamondLattice.lean`, and for `c = 1` in `Chain.lean`
 
 @[expose] public section
 
-open Real Set
+open Real Set PhysicsMath.Mathematics
 
 namespace PhysicsMath.StatisticalMechanics.RenormalizationGroup
 
@@ -105,7 +105,7 @@ theorem exists_fixedPoint_branchingMap {b c : ℕ} (hb : 2 ≤ b) (hc : 2 ≤ c)
       rw [div_lt_iff₀ hden]
       have : 0 < s ^ 2 := by positivity
       nlinarith
-    refine (IsingModel.tanh_le_self h0).trans_lt ?_
+    refine (tanh_le_self h0).trans_lt ?_
     calc (c : ℝ) * artanh (s ^ b) < c * (2 * s ^ 2) :=
           mul_lt_mul_of_pos_left (ha.trans_lt hlt) (by positivity)
       _ = s := by
