@@ -29,7 +29,8 @@ Those of `Scattering.lean`.
 - `Scatterer.tendsto_mul_log_normSq`: the same for the amplitudes of the scattering solutions
 
 ## Not covered
-The prefactor of `T` and the connection formulas at the turning points; energies for which the
+The prefactor of `T` (for a barrier with steep edges see `Semiclassics/TunnellingPrefactor.lean`) and
+the connection formulas at the turning points; energies for which the
 classically forbidden region is only a part of `[a, b]`, or consists of several intervals (double
 barriers have resonances, where the logarithm of `T` has no such limit).
 

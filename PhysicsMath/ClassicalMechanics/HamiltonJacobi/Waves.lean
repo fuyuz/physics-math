@@ -13,9 +13,10 @@ For `ψ = A e^{iS/ħ}` with a real phase `S` the residual of Schrödinger's equa
   + (ħ²/2m) ΔA] e^{iS/ħ}`.
 
 If `S` solves the equation of Hamilton and Jacobi and `A` the transport equation, only the term
-of order `ħ²` is left, and the wave stays within an error of order `ħ` of a solution
-(`Mathematics/SchroedingerEstimate.lean`). The plane wave with an amplitude carried along is an
-example. Coordinates are `(t, x₁, …, x_d)`.
+of order `ħ²` is left. For an abstract symmetric operator `Mathematics/SchroedingerEstimate.lean`
+bounds the distance from an exact solution by the integral of the residual divided by `ħ`, so a
+residual of order `ħ²` gives an error of order `ħ`. The plane wave with an amplitude carried along
+is an example. Coordinates are `(t, x₁, …, x_d)`.
 
 ## Physical assumptions
 - Schrödinger's equation `iħ∂_t ψ = -(ħ²/2m)Δψ + Vψ`.
@@ -30,6 +31,9 @@ example. Coordinates are `(t, x₁, …, x_d)`.
 - `residual_of_hamiltonJacobi`: only `(ħ²/2m) ΔA` is left
 - `continuity_of_transport`: for real `A` the transport equation is `∂_t A² + ∇·(A²∇S/m) = 0`
 - `planeWave_hamiltonJacobi`, `planeWave_transport`: the example of free motion
+
+## Not covered
+The application of the abstract estimate to these waves in `L²`, and caustics.
 
 ## References
 - G. Wentzel, *Eine Verallgemeinerung der Quantenbedingungen für die Zwecke der Wellenmechanik*,

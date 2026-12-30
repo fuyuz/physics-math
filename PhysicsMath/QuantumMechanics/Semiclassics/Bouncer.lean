@@ -13,9 +13,9 @@ stationary states
 
 The energies are exactly `E_n = a_n (mg²ħ²/2)^{1/3}`, where `-a_n` are the zeros of the function
 of Airy, and the states are the multiples of `Ai (x/ℓ - a_n)` with `ℓ = (ħ²/(2m²g))^{1/3}`. The
-classical action obeys `∫ p dx = π ħ (n - ¼) + o(1)`: the wall gives a phase `½` and the soft
-turning point a phase `¼`. For neutrons the height of the ground state is about `14 μm`, which
-was observed by Nesvizhevsky and others.
+classical action obeys `∫ p dx = π ħ (n - ¼) + o(1)` for `n → ∞`: the wall gives a phase `½` and
+the soft turning point a phase `¼`. For neutrons the height `E₁/(mg)` of the ground state is about
+`13.7 μm`; Nesvizhevsky and others observed that their states above a mirror are discrete.
 
 ## Physical assumptions
 - The time-independent Schrödinger equation.

@@ -10,9 +10,10 @@ derivatives, at energies above the maximum of `V`. With the action
 
 `S(E) = ∫₀^L √(2m(E - V)) dx`
 
-every energy level `E` with a wave function with `n` zeros in `(0, L]` obeys
-`|S(E) - nπħ| ≤ C ħ²`, and for every `n` there is exactly one such level. The constant `C` does not
-depend on `ħ ≤ 1`, on `n`, or on the level.
+every energy level `E ≥ E₁ > max V` with a wave function with `n` zeros in `(0, L]` obeys
+`|S(E) - nπħ| ≤ C ħ²`, where the constant `C` depends on `E₁`, but not on `ħ`, `n` or the level.
+There is exactly one level in `[E₁, E₂]` for every `n` with `S(E₁) ≤ nπħ - Cħ²` and
+`nπħ + Cħ² ≤ S(E₂)`.
 
 ## Method
 The angle `φ` of the pair `(ħ d(√p ψ)/dS, √p ψ)` obeys `φ' = p/ħ + ħ p^{-1/2}(p^{-1/2})'' sin² φ`
@@ -30,7 +31,7 @@ gives existence and uniqueness.
 ## Main results
 - `WalledWell.exists_control_le`: the constant `C`
 - `WalledWell.abs_action_sub_le`: **the rule**, `|S(E) - nπħ| ≤ C ħ²`
-- `WalledWell.existsUnique_hasLevel`: for every `n` exactly one level
+- `WalledWell.existsUnique_hasLevel`: exactly one level for every such `n`
 - `WalledWell.existsUnique_eigenvalue_near`: exactly one eigenvalue near `S(E) = nπħ`
 
 Weyl's law and the correspondence principle are in `WeylLaw.lean`.

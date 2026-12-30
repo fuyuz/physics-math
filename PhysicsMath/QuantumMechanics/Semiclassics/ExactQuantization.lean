@@ -424,7 +424,8 @@ theorem coulombAction_eq {m k L E : ℝ} (hm : 0 < m) (hk : 0 < k) (hL : 0 < L) 
   rw [← val]
   field_simp
 
-/-- Above the circular orbit there are no turning points, and the integral is empty. -/
+/-- Below the energy `-mk²/(2L²)` of the circular orbit there is no motion and no turning point; the
+formula for the action then has the value zero. -/
 theorem coulombAction_of_neg {m k L E : ℝ} (h : k ^ 2 + 2 * E * L ^ 2 / m < 0) :
     coulombAction m k L E = 0 := by
   rw [coulombAction, sqrt_eq_zero_of_nonpos h.le, sub_zero, add_zero, integral_same]
@@ -497,8 +498,8 @@ theorem coulombAction_langer_eq_iff (o : HydrogenAtom) (hκ : 0 < o.coupling) {E
     ring
   rw [e]
 
-/-- With `L = ħ√(l(l + 1))` in place of Langer's value the rule does not give the levels of
-hydrogen. -/
+/-- With `L = ħ√(l(l + 1))` in place of Langer's value, `l ≥ 1`, the rule holds at none of the
+levels of hydrogen. -/
 theorem coulombAction_ne_of_sqrt (o : HydrogenAtom) (hκ : 0 < o.coupling) {l : ℕ} (hl : 1 ≤ l)
     (nr : ℕ) {N : ℕ} (hN : 0 < N) :
     coulombAction o.mass o.coupling (o.hbar * √(l * (l + 1))) (o.energyLevel N)

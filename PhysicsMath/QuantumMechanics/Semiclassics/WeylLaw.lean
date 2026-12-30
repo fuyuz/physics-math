@@ -24,6 +24,8 @@ classical motion from one wall to the other and back.
 - `WalledWell.tendsto_level_spacing`: **the correspondence principle**
 
 ## References
+- H. Weyl, *Das asymptotische Verteilungsgesetz der Eigenwerte linearer partieller
+  Differentialgleichungen*, Math. Ann. **71**, 441 (1912)
 - A. Sommerfeld, *Zur Quantentheorie der Spektrallinien*, Ann. Phys. **356**, 1 (1916)
 -/
 

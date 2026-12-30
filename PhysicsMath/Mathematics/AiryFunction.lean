@@ -22,7 +22,7 @@ assumption is used.
 - `airyAi`, `airyAiDeriv`: the function of Airy and its derivative
 
 ## Main results
-- `integrable_airy`, `integral_airy_line_eq`: absolute convergence and independence of the line
+- `integrable_airy`, `airyMoment_line_eq`: absolute convergence and independence of the line
 - `hasDerivAt_airyAi`, `hasDerivAt_airyAiDeriv`: **`Ai'' = z Ai`**
 - `airyAi_ofReal_im`: `Ai` is real on the real line
 
