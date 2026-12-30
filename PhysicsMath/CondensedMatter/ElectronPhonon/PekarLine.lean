@@ -348,84 +348,98 @@ theorem lineEnergy_lineSoliton {g : ℝ} (hg : 0 < g) :
   rw [(hasDerivAt_lineSoliton g x).deriv, cumulative_lineSoliton hg]
   ring
 
-/-- **Equality holds exactly for the translates of `±` the soliton.** -/
-theorem lineEnergy_eq_iff {φ : ℝ → ℝ} (h : IsLineState φ) {g : ℝ} (hg : 0 < g) :
-    lineEnergy g φ = -g ^ 2 / 24
-      ↔ ∃ x₀ σ : ℝ, (σ = 1 ∨ σ = -1) ∧ ∀ x, φ x = σ * lineSoliton g (x - x₀) := by
-  constructor
-  swap
-  · rintro ⟨x₀, σ, hσ, he⟩
-    have hs : σ ^ 2 = 1 := sq_eq_one_iff.2 hσ
-    have hd : ∀ x, deriv φ x = σ * deriv (lineSoliton g) (x - x₀) := by
-      intro x
-      have e : φ = fun y => σ * lineSoliton g (y - x₀) := funext he
-      rw [e, deriv_const_mul_field, deriv_comp_sub_const]
-    have h1 : ∫ x, deriv φ x ^ 2 = ∫ x, deriv (lineSoliton g) x ^ 2 := by
-      simp only [hd, mul_pow, hs, one_mul]
-      exact integral_sub_right_eq_self (fun x => deriv (lineSoliton g) x ^ 2) x₀
-    have h2 : ∫ x, φ x ^ 4 = ∫ x, lineSoliton g x ^ 4 := by
-      have e : σ ^ 4 = 1 := by
-        rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, hs, one_pow]
-      simp only [he, mul_pow, e, one_mul]
-      exact integral_sub_right_eq_self (fun x => lineSoliton g x ^ 4) x₀
-    rw [lineEnergy, h1, h2]
-    exact lineEnergy_lineSoliton hg
-  intro heq
-  have hode := (lineEnergy_eq_iff_ode h g).1 heq
+private theorem lineEnergy_of_eq_translate {φ : ℝ → ℝ} {g x₀ σ : ℝ} (hg : 0 < g)
+    (hσ : σ = 1 ∨ σ = -1) (he : ∀ x, φ x = σ * lineSoliton g (x - x₀)) :
+    lineEnergy g φ = -g ^ 2 / 24 := by
+  have hs : σ ^ 2 = 1 := sq_eq_one_iff.2 hσ
+  have hd : ∀ x, deriv φ x = σ * deriv (lineSoliton g) (x - x₀) := by
+    intro x
+    have e : φ = fun y => σ * lineSoliton g (y - x₀) := funext he
+    rw [e, deriv_const_mul_field, deriv_comp_sub_const]
+  have h1 : ∫ x, deriv φ x ^ 2 = ∫ x, deriv (lineSoliton g) x ^ 2 := by
+    simp only [hd, mul_pow, hs, one_mul]
+    exact integral_sub_right_eq_self (fun x => deriv (lineSoliton g) x ^ 2) x₀
+  have h2 : ∫ x, φ x ^ 4 = ∫ x, lineSoliton g x ^ 4 := by
+    have e : σ ^ 4 = 1 := by
+      rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, hs, one_pow]
+    simp only [he, mul_pow, e, one_mul]
+    exact integral_sub_right_eq_self (fun x => lineSoliton g x ^ 4) x₀
+  rw [lineEnergy, h1, h2]
+  exact lineEnergy_lineSoliton hg
+
+/-- The first integral of the equation: `φ² = g F (1 - F)` for the cumulative `F`. -/
+private theorem IsLineState.sq_eq_mul_cumulative {φ : ℝ → ℝ} (h : IsLineState φ) {g : ℝ}
+    (hode : ∀ x, deriv φ x = -(g / 2 * (2 * cumulative φ x - 1) * φ x)) (x : ℝ) :
+    φ x ^ 2 = g * cumulative φ x * (1 - cumulative φ x) := by
   set F := cumulative φ with hF
   have hFd : ∀ x, HasDerivAt F (φ x ^ 2) x := h.hasDerivAt_cumulative
-  -- `φ² = g F (1 - F)`
-  have hfirst : ∀ x, φ x ^ 2 = g * F x * (1 - F x) := by
-    have hd : ∀ x, HasDerivAt (fun y => φ y ^ 2 - g * F y * (1 - F y)) 0 x := by
-      intro x
-      refine (((h.hasDerivAt x).pow 2).sub (((hFd x).const_mul g).mul
-        ((hFd x).const_sub 1))).congr_deriv ?_
-      rw [hode x]
-      push_cast
-      ring
+  revert x
+  have hd : ∀ x, HasDerivAt (fun y => φ y ^ 2 - g * F y * (1 - F y)) 0 x := by
     intro x
-    have hconst : ∀ y, φ y ^ 2 - g * F y * (1 - F y) = φ x ^ 2 - g * F x * (1 - F x) := fun y =>
+    refine (((h.hasDerivAt x).pow 2).sub (((hFd x).const_mul g).mul
+      ((hFd x).const_sub 1))).congr_deriv ?_
+    rw [hode x]
+    push_cast
+    ring
+  intro x
+  have hconst : ∀ y, φ y ^ 2 - g * F y * (1 - F y) = φ x ^ 2 - g * F x * (1 - F x) := fun y =>
+    is_const_of_deriv_eq_zero (fun z => (hd z).differentiableAt) (fun z => (hd z).deriv) y x
+  have hlim : Tendsto (fun y => φ y ^ 2 - g * F y * (1 - F y)) atBot (𝓝 0) := by
+    have h1 := h.tendsto_cumulative_atBot
+    have h2 := (h.tendsto_atBot.pow 2).sub ((h1.const_mul g).mul (h1.const_sub 1))
+    simpa using h2
+  have h3 := tendsto_nhds_unique (tendsto_const_nhds.congr fun y => (hconst y).symm) hlim
+  linarith
+
+/-- A solution of the equation has no zero. -/
+private theorem IsLineState.ne_zero_of_ode {φ : ℝ → ℝ} (h : IsLineState φ) {g : ℝ}
+    (hode : ∀ x, deriv φ x = -(g / 2 * (2 * cumulative φ x - 1) * φ x)) (x : ℝ) : φ x ≠ 0 := by
+  set F := cumulative φ with hF
+  revert x
+  have hWc : Continuous fun x => -(g / 2 * (2 * F x - 1)) :=
+    (continuous_const.mul ((continuous_const.mul h.continuous_cumulative).sub
+      continuous_const)).neg
+  set C : ℝ → ℝ := fun x => ∫ t in (0 : ℝ)..x, -(g / 2 * (2 * F t - 1)) with hC
+  have hCd : ∀ x, HasDerivAt C (-(g / 2 * (2 * F x - 1))) x := fun x =>
+    (hWc.integral_hasStrictDerivAt 0 x).hasDerivAt
+  have hd : ∀ x, HasDerivAt (fun y => φ y * exp (-C y)) 0 x := by
+    intro x
+    refine ((h.hasDerivAt x).mul (hCd x).neg.exp).congr_deriv ?_
+    rw [hode x]
+    ring
+  intro x hx
+  have h0 : ∀ y, φ y = 0 := by
+    intro y
+    have h1 : φ y * exp (-C y) = φ x * exp (-C x) :=
       is_const_of_deriv_eq_zero (fun z => (hd z).differentiableAt) (fun z => (hd z).deriv) y x
-    have hlim : Tendsto (fun y => φ y ^ 2 - g * F y * (1 - F y)) atBot (𝓝 0) := by
-      have h1 := h.tendsto_cumulative_atBot
-      have h2 := (h.tendsto_atBot.pow 2).sub ((h1.const_mul g).mul (h1.const_sub 1))
-      simpa using h2
-    have h3 := tendsto_nhds_unique (tendsto_const_nhds.congr fun y => (hconst y).symm) hlim
-    linarith
-  -- `φ` has no zero
-  have hne : ∀ x, φ x ≠ 0 := by
-    have hWc : Continuous fun x => -(g / 2 * (2 * F x - 1)) :=
-      (continuous_const.mul ((continuous_const.mul h.continuous_cumulative).sub
-        continuous_const)).neg
-    set C : ℝ → ℝ := fun x => ∫ t in (0 : ℝ)..x, -(g / 2 * (2 * F t - 1)) with hC
-    have hCd : ∀ x, HasDerivAt C (-(g / 2 * (2 * F x - 1))) x := fun x =>
-      (hWc.integral_hasStrictDerivAt 0 x).hasDerivAt
-    have hd : ∀ x, HasDerivAt (fun y => φ y * exp (-C y)) 0 x := by
-      intro x
-      refine ((h.hasDerivAt x).mul (hCd x).neg.exp).congr_deriv ?_
-      rw [hode x]
-      ring
-    intro x hx
-    have h0 : ∀ y, φ y = 0 := by
-      intro y
-      have h1 : φ y * exp (-C y) = φ x * exp (-C x) :=
-        is_const_of_deriv_eq_zero (fun z => (hd z).differentiableAt) (fun z => (hd z).deriv) y x
-      rw [hx, zero_mul] at h1
-      exact (mul_eq_zero.1 h1).resolve_right (exp_ne_zero _)
-    have h2 := h.normalized
-    simp [h0] at h2
-  have hF01 : ∀ x, 0 < F x ∧ 0 < 1 - F x := by
-    intro x
-    have h1 : 0 < g * F x * (1 - F x) := hfirst x ▸ by
-      have := hne x
-      positivity
-    have h2 : 0 ≤ F x := IsLineState.cumulative_nonneg x
-    have h3 : F x ≤ 1 := h.cumulative_le_one x
-    refine ⟨h2.lt_of_ne fun h4 => ?_, (sub_nonneg.2 h3).lt_of_ne fun h4 => ?_⟩
-    · rw [← h4, mul_zero, zero_mul] at h1
-      exact lt_irrefl _ h1
-    · rw [← h4, mul_zero] at h1
-      exact lt_irrefl _ h1
+    rw [hx, zero_mul] at h1
+    exact (mul_eq_zero.1 h1).resolve_right (exp_ne_zero _)
+  have h2 := h.normalized
+  simp [h0] at h2
+
+private theorem IsLineState.cumulative_mem_Ioo {φ : ℝ → ℝ} (h : IsLineState φ) {g : ℝ}
+    (hode : ∀ x, deriv φ x = -(g / 2 * (2 * cumulative φ x - 1) * φ x)) (x : ℝ) :
+    0 < cumulative φ x ∧ 0 < 1 - cumulative φ x := by
+  have h1 : 0 < g * cumulative φ x * (1 - cumulative φ x) := h.sq_eq_mul_cumulative hode x ▸ by
+    have := h.ne_zero_of_ode hode x
+    positivity
+  have h2 : 0 ≤ cumulative φ x := IsLineState.cumulative_nonneg x
+  have h3 : cumulative φ x ≤ 1 := h.cumulative_le_one x
+  refine ⟨h2.lt_of_ne fun h4 => ?_, (sub_nonneg.2 h3).lt_of_ne fun h4 => ?_⟩
+  · rw [← h4, mul_zero, zero_mul] at h1
+    exact lt_irrefl _ h1
+  · rw [← h4, mul_zero] at h1
+    exact lt_irrefl _ h1
+
+/-- The square of a solution is that of a translate of the soliton: the logit of the cumulative
+grows linearly. -/
+private theorem IsLineState.exists_sq_eq_sq_lineSoliton {φ : ℝ → ℝ} (h : IsLineState φ) {g : ℝ}
+    (hg : 0 < g) (hode : ∀ x, deriv φ x = -(g / 2 * (2 * cumulative φ x - 1) * φ x)) :
+    ∃ x₀ : ℝ, ∀ x, φ x ^ 2 = lineSoliton g (x - x₀) ^ 2 := by
+  set F := cumulative φ with hF
+  have hFd : ∀ x, HasDerivAt F (φ x ^ 2) x := h.hasDerivAt_cumulative
+  have hfirst : ∀ x, φ x ^ 2 = g * F x * (1 - F x) := h.sq_eq_mul_cumulative hode
+  have hF01 : ∀ x, 0 < F x ∧ 0 < 1 - F x := h.cumulative_mem_Ioo hode
   -- the logit of `F` grows linearly
   set L : ℝ → ℝ := fun x => log (F x) - log (1 - F x) with hL
   have hLd : ∀ x, HasDerivAt (fun y => L y - g * y) 0 x := by
@@ -447,33 +461,45 @@ theorem lineEnergy_eq_iff {φ : ℝ → ℝ} (h : IsLineState φ) {g : ℝ} (hg 
       rw [hx0, mul_div_cancel₀ _ hg.ne']
     rw [mul_sub, h2]
     linarith
-  have hsq : ∀ x, φ x ^ 2 = lineSoliton g (x - x₀) ^ 2 := by
-    intro x
-    obtain ⟨h1, h2⟩ := hF01 x
-    set y := g * (x - x₀) / 2 with hy
-    have hr : F x = exp (2 * y) * (1 - F x) := by
-      have h3 : exp (L x) = F x / (1 - F x) := by
-        simp only [hL]
-        rw [exp_sub, exp_log h1, exp_log h2]
-      rw [hLx, show g * (x - x₀) = 2 * y by rw [hy]; ring] at h3
-      rw [h3, div_mul_cancel₀ _ h2.ne']
-    have hc : 4 * cosh y ^ 2 * (F x * (1 - F x)) = 1 := by
-      have h3 : exp y * exp (-y) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
-      have h4 : exp (2 * y) = exp y ^ 2 := by rw [sq, ← exp_add, two_mul]
-      have h5 : F x * exp (-y) = exp y * (1 - F x) := by
-        rw [h4] at hr
-        linear_combination exp (-y) * hr + exp y * (1 - F x) * h3
-      have h6 : (2 * cosh y) * F x = exp y := by
-        rw [cosh_eq]
-        linear_combination h5
-      have h7 : (2 * cosh y) * (1 - F x) = exp (-y) := by
-        rw [cosh_eq]
-        linear_combination -h5
-      linear_combination (2 * cosh y * (1 - F x)) * h6 + exp y * h7 + h3
-    have hc0 : cosh y ≠ 0 := (cosh_pos _).ne'
-    rw [hfirst x, lineSoliton, ← hy, div_pow, div_pow, sq_sqrt hg.le]
-    field_simp
-    linear_combination hc
+  refine ⟨x₀, fun x => ?_⟩
+  obtain ⟨h1, h2⟩ := hF01 x
+  set y := g * (x - x₀) / 2 with hy
+  have hr : F x = exp (2 * y) * (1 - F x) := by
+    have h3 : exp (L x) = F x / (1 - F x) := by
+      simp only [hL]
+      rw [exp_sub, exp_log h1, exp_log h2]
+    rw [hLx, show g * (x - x₀) = 2 * y by rw [hy]; ring] at h3
+    rw [h3, div_mul_cancel₀ _ h2.ne']
+  have hc : 4 * cosh y ^ 2 * (F x * (1 - F x)) = 1 := by
+    have h3 : exp y * exp (-y) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
+    have h4 : exp (2 * y) = exp y ^ 2 := by rw [sq, ← exp_add, two_mul]
+    have h5 : F x * exp (-y) = exp y * (1 - F x) := by
+      rw [h4] at hr
+      linear_combination exp (-y) * hr + exp y * (1 - F x) * h3
+    have h6 : (2 * cosh y) * F x = exp y := by
+      rw [cosh_eq]
+      linear_combination h5
+    have h7 : (2 * cosh y) * (1 - F x) = exp (-y) := by
+      rw [cosh_eq]
+      linear_combination -h5
+    linear_combination (2 * cosh y * (1 - F x)) * h6 + exp y * h7 + h3
+  have hc0 : cosh y ≠ 0 := (cosh_pos _).ne'
+  rw [hfirst x, lineSoliton, ← hy, div_pow, div_pow, sq_sqrt hg.le]
+  field_simp
+  linear_combination hc
+
+/-- **Equality holds exactly for the translates of `±` the soliton.** -/
+theorem lineEnergy_eq_iff {φ : ℝ → ℝ} (h : IsLineState φ) {g : ℝ} (hg : 0 < g) :
+    lineEnergy g φ = -g ^ 2 / 24
+      ↔ ∃ x₀ σ : ℝ, (σ = 1 ∨ σ = -1) ∧ ∀ x, φ x = σ * lineSoliton g (x - x₀) := by
+  constructor
+  swap
+  · rintro ⟨x₀, σ, hσ, he⟩
+    exact lineEnergy_of_eq_translate hg hσ he
+  intro heq
+  have hode := (lineEnergy_eq_iff_ode h g).1 heq
+  obtain ⟨x₀, hsq⟩ := h.exists_sq_eq_sq_lineSoliton hg hode
+  have hne := h.ne_zero_of_ode hode
   have hpos : ∀ x, 0 < lineSoliton g x := fun x =>
     div_pos (div_pos (sqrt_pos.2 hg) two_pos) (cosh_pos _)
   set σ : ℝ := φ 0 / lineSoliton g (0 - x₀) with hσ
