@@ -20,8 +20,8 @@ Those of `NumberEnergy.lean`.
 - `number_fockSpace_apply`, `energy_fockSpace_apply`: number and energy are diagonal in the
   configurations
 - `le_configEnergy`, `configEnergy_eq_iff`: the lowest energy with `n` particles
-- `eq_smul_of_density_neg_eq_zero`: **the only states annihilated by all `ρ(-q)` are the filled
-  seas**
+- `eq_smul_of_density_neg_eq_zero`: **the only states with `n` particles that are annihilated by
+  all `ρ(-q)` are the multiples of a filled sea**
 
 ## Not covered
 That the states `ρ(q₁) ⋯ ρ(q_m)` applied to these span the Fock space (the completeness of the

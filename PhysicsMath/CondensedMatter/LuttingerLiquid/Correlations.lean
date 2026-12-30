@@ -23,7 +23,9 @@ interaction**, instead of the `x^{-2}` of free fermions.
 
 The one-particle function of the right movers is `G(x) = (i/2π)(x + iα)⁻¹ (α²/(α² + x²))^γ`,
 `γ = (K + 1/K - 2)/4`. For `γ > 0` it is integrable, so the distribution of the momenta is
-continuous: **there is no jump at the Fermi surface**, unlike for free fermions.
+continuous: **there is no jump at the Fermi surface**, unlike for free fermions. `G(x)` is the mean
+of `ψ†(x) ψ(0)`, so the wave number `k` in its Fourier integral is counted from `k_F` *into* the
+sea: `k > 0` are the levels below the Fermi surface.
 
 ## Physical assumptions
 Those of `Liquid.lean`. In addition:
@@ -40,7 +42,7 @@ Those of `Liquid.lean`. In addition:
   law `x^{-2K}`
 - `continuous_momentumDistribution`: for `γ > 0` the distribution of momenta is continuous
 - `integral_stepDistribution`: for `γ = 0`, `G` is the Fourier integral of `e^{-αk}` for `k > 0`
-  and `0` for `k < 0`, a step of height `1` (`tendsto_stepDistribution`)
+  (inside the sea) and `0` for `k < 0`, a step of height `1` (`tendsto_stepDistribution`)
 
 ## Not covered
 The other parts of the density correlation; the fermion field operator. For `γ = 0` the function `G`
@@ -310,13 +312,13 @@ theorem tendsto_rpow_mul_densityWaveCorrelation (α K : ℝ) :
 
 /-! ### The distribution of momenta -/
 
-/-- The one-particle function `G(x) = (i/2π)(x + iα)⁻¹ (α²/(α² + x²))^γ` of the right movers (an
-input). -/
+/-- The one-particle function `G(x) = (i/2π)(x + iα)⁻¹ (α²/(α² + x²))^γ` of the right movers, the
+mean of `ψ†(x) ψ(0)` without the factor `e^{-ik_F x}` (an input). -/
 noncomputable def oneParticleFunction (α γ x : ℝ) : ℂ :=
   Complex.I / (2 * π) * (x + α * Complex.I)⁻¹ * (((α ^ 2 / (α ^ 2 + x ^ 2)) ^ γ : ℝ) : ℂ)
 
-/-- The distribution `n(k) = ∫ G(x) e^{-ikx} dx` of the momenta `k`, counted from `k_F`, for an
-integrable `G`. -/
+/-- The distribution `n(k) = ∫ G(x) e^{-ikx} dx` of the momenta `k_F - k`, for an integrable `G`:
+`k` is counted from the Fermi surface into the sea. -/
 noncomputable def momentumDistribution (α γ k : ℝ) : ℂ :=
   ∫ x, oneParticleFunction α γ x * Complex.exp (-(k * x : ℝ) * Complex.I)
 
@@ -383,8 +385,8 @@ theorem exponent_pos_iff (hK : 0 < K) : 0 < (K + K⁻¹ - 2) / 4 ↔ K ≠ 1 := 
     ring
   rw [e, div_pos_iff_of_pos_right (by positivity), sq_pos_iff, sub_ne_zero]
 
-/-- The step `e^{-αk}` for `k > 0`, `0` otherwise: the distribution of momenta of free fermions with
-the cutoff, seen from `G(x) = ∫ n(k) e^{ikx} dk/2π`. -/
+/-- The step `e^{-αk}` for `k > 0`, `0` otherwise: the distribution of the momenta `k_F - k` of free
+fermions with the cutoff. The levels below the Fermi surface (`k > 0`) are filled. -/
 noncomputable def stepDistribution (α k : ℝ) : ℝ := if 0 < k then exp (-(α * k)) else 0
 
 /-- **Free fermions** (`γ = 0`): `G(x) = ∫ n(k) e^{ikx} dk/2π` with the step `n`. -/
