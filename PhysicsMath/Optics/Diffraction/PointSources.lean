@@ -40,40 +40,9 @@ noncomputable def sourcesAmplitude (k : ℝ) (y : ι → Fin 3 → ℝ) (c : ι 
 
 /-- The field of point sources solves the Helmholtz equation away from them. -/
 theorem isHelmholtzOn_pointSources (k : ℝ) (y : ι → Fin 3 → ℝ) (c : ι → ℂ) :
-    IsHelmholtzOn k (pointSources k y c) {x | ∀ j, x ≠ y j} := by
-  classical
-  have h : ∀ s : Finset ι, IsHelmholtzOn k (fun x => ∑ j ∈ s, c j * pointWave k (x - y j))
-      {x | ∀ j, x ≠ y j} := by
-    intro s
-    induction s using Finset.induction_on with
-    | empty =>
-      intro x _
-      have e : ∀ i : Fin 3, partialDeriv i (fun _ : Fin 3 → ℝ => (0 : ℂ)) = fun _ => 0 :=
-        fun i => funext fun z => partialDeriv_const i 0 z
-      simp only [Finset.sum_empty]
-      refine ⟨contDiffAt_const, ?_⟩
-      simp [vecLaplacian, e]
-    | insert a s ha ih =>
-      have h1 : IsHelmholtzOn k (fun x => pointWave k (x - y a)) {x | ∀ j, x ≠ y j} := by
-        intro x hx
-        have hx' : x - y a ≠ 0 := sub_ne_zero.2 (hx a)
-        have h := isHelmholtzOn_pointWave k (x - y a) hx'
-        refine ⟨h.1.comp x (contDiffAt_id.sub contDiffAt_const), ?_⟩
-        have hd : ∀ (f : (Fin 3 → ℝ) → ℂ) (i : Fin 3) (z : Fin 3 → ℝ),
-            partialDeriv i (fun w => f (w - y a)) z = partialDeriv i f (z - y a) := by
-          intro f i z
-          rw [partialDeriv, partialDeriv, fderiv_comp_sub (y a)]
-        have hl : vecLaplacian (fun w => pointWave k (w - y a)) x
-            = vecLaplacian (pointWave k) (x - y a) := by
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [show partialDeriv i (fun w => pointWave k (w - y a))
-              = fun z => partialDeriv i (pointWave k) (z - y a) from funext (hd _ i), hd]
-        rw [hl]
-        exact h.2
-      have h2 := (h1.const_mul (c a)).sub (ih.const_mul (-1))
-      simp only [Finset.sum_insert ha]
-      simpa only [neg_one_mul, sub_neg_eq_add] using h2
-  exact h Finset.univ
+    IsHelmholtzOn k (pointSources k y c) {x | ∀ j, x ≠ y j} :=
+  IsHelmholtzOn.sum fun j _ => (((isHelmholtzOn_pointWave k).comp_sub (y j)).mono
+    (t := {x | ∀ j, x ≠ y j}) fun _ hx => sub_ne_zero.2 (hx j)).const_mul (c j)
 
 /-- Far away, `R e^{-ikR}` times the wave of a point source at `y` tends to `e^{-ik s·y}`. -/
 theorem tendsto_farField_pointWave (k : ℝ) {s : Fin 3 → ℝ} (hs : radius s = 1) (y : Fin 3 → ℝ) :

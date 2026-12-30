@@ -15,6 +15,7 @@ Those of `RayleighSommerfeld.lean`; the field in the plane of the screen vanishe
 bounded set.
 
 ## Main results
+- `tendsto_farField_diffractionKernel`: the kernel far away
 - `tendsto_farField_screenField`: **Fraunhofer's limit**
 
 ## References
@@ -32,6 +33,44 @@ namespace PhysicsMath.Optics.Diffraction
 noncomputable def apertureFourier (k : ℝ) (U₀ : (Fin 2 → ℝ) → ℂ) (s : Fin 3 → ℝ) : ℂ :=
   ∫ y, U₀ y * exp (-(I * k * (s ⬝ᵥ screenPoint y : ℝ)))
 
+/-- **The kernel far away**: `R e^{-ikR} K(Rs - y) → -(ik s_z/2π) e^{-ik s·y}` for a point `y`
+of the plane of the screen. -/
+theorem tendsto_farField_diffractionKernel (k : ℝ) {s : Fin 3 → ℝ} (hs : radius s = 1)
+    {y : Fin 3 → ℝ} (hy : y 2 = 0) :
+    Tendsto (fun R : ℝ => R * exp (-(I * k * R)) * diffractionKernel k (R • s - y)) atTop
+      (𝓝 (-(I * k * s 2 / (2 * π)) * exp (-(I * k * (s ⬝ᵥ y : ℝ))))) := by
+  have hdiv := tendsto_radius_smul_sub_div hs y
+  have hinv : Tendsto (fun R : ℝ => (radius (R • s - y))⁻¹) atTop (𝓝 0) := by
+    have h := (hdiv.inv₀ one_ne_zero).mul tendsto_inv_atTop_zero
+    rw [mul_zero] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_gt_atTop (0 : ℝ)] with R hR
+    rw [inv_div, div_mul_eq_mul_div, mul_inv_cancel₀ hR.ne', one_div]
+  have h1 : Tendsto (fun R : ℝ => (((radius (R • s - y) / R)⁻¹ * (s 2 / (2 * π)) : ℝ) : ℂ))
+      atTop (𝓝 ((1⁻¹ * (s 2 / (2 * π)) : ℝ) : ℂ)) :=
+    (continuous_ofReal.tendsto _).comp ((hdiv.inv₀ one_ne_zero).mul_const _)
+  have h2 := ((continuous_ofReal.tendsto _).comp hinv).sub_const (I * k)
+  have h := (h1.mul h2).mul (tendsto_farField_pointWave k hs y)
+  have e : ((1⁻¹ * (s 2 / (2 * π)) : ℝ) : ℂ) * (((0 : ℝ) : ℂ) - I * k)
+        * exp (-(I * k * (s ⬝ᵥ y : ℝ)))
+      = -(I * k * s 2 / (2 * π)) * exp (-(I * k * (s ⬝ᵥ y : ℝ))) := by
+    push_cast
+    ring
+  rw [e] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ), hdiv.eventually_const_lt one_pos] with R hR hq
+  have hr : radius (R • s - y) ≠ 0 := fun h0 => by
+    rw [h0, zero_div] at hq
+    exact hq.false
+  have h2' : (R • s - y) 2 = R * s 2 := by
+    rw [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hy, sub_zero]
+  have e' : (radius (R • s - y) / R)⁻¹ * (s 2 / (2 * π))
+      = (R • s - y) 2 / (2 * π * radius (R • s - y)) := by
+    rw [h2']
+    field_simp
+  rw [diffractionKernel_eq_mul_pointWave k (mt radius_eq_zero.2 hr), Function.comp_apply, e']
+  ring
+
 /-- **Fraunhofer's limit**: `R e^{-ikR} U(Rs) → -(ik s_z/2π) ∫ U₀(y) e^{-ik s·y} dy`. -/
 theorem tendsto_farField_screenField (k : ℝ) {K : Set (Fin 2 → ℝ)} (hK : IsCompact K)
     {U₀ : (Fin 2 → ℝ) → ℂ} (hU : Integrable U₀) (h0 : ∀ y ∉ K, U₀ y = 0) {s : Fin 3 → ℝ}
@@ -46,58 +85,15 @@ theorem tendsto_farField_screenField (k : ℝ) {K : Set (Fin 2 → ℝ)} (hK : I
     -(I * k * s 2 / (2 * π)) * (U₀ y * exp (-(I * k * (s ⬝ᵥ screenPoint y : ℝ)))) with hf
   have hne : ∀ R : ℝ, 0 < R → ∀ y, R • s - screenPoint y ≠ 0 := fun R hR y =>
     sub_screenPoint_ne_zero (by rw [Pi.smul_apply, smul_eq_mul]; exact (mul_pos hR hs2).ne') y
-  -- the kernel far away
-  have hker : ∀ R : ℝ, 0 < R → ∀ y, (R : ℂ) * exp (-(I * k * R))
-        * diffractionKernel k (R • s - screenPoint y)
-      = ((s 2 / (2 * π) : ℝ) : ℂ) * (((radius (R • s - screenPoint y) / R)⁻¹ ^ 2 : ℝ) : ℂ)
-        * (((radius (R • s - screenPoint y))⁻¹ : ℝ) - I * k)
-        * exp (I * k * ((radius (R • s - screenPoint y) - R : ℝ) : ℂ)) := by
-    intro R hR y
-    have hr := radius_pos (hne R hR y)
-    have h2 : (R • s - screenPoint y) 2 = R * s 2 := by
-      rw [sub_screenPoint_apply_two, Pi.smul_apply, smul_eq_mul]
-    have he : exp (I * k * ((radius (R • s - screenPoint y) - R : ℝ) : ℂ))
-        = exp (-(I * k * R)) * exp (I * k * radius (R • s - screenPoint y)) := by
-      rw [← exp_add]
-      push_cast
-      ring_nf
-    rw [diffractionKernel_eq k (hne R hR y), h2, he, inv_div]
-    have hr' : (radius (R • s - screenPoint y) : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
-    have hR' : (R : ℂ) ≠ 0 := ofReal_ne_zero.2 hR.ne'
-    push_cast
-    field_simp
   have hlim : ∀ y, Tendsto (fun R => F R y) atTop (𝓝 (f y)) := by
     intro y
-    have hdiv := tendsto_radius_smul_sub_div hs (screenPoint y)
-    have hinv : Tendsto (fun R : ℝ => (radius (R • s - screenPoint y))⁻¹) atTop (𝓝 0) := by
-      have h : Tendsto (fun R : ℝ => (radius (R • s - screenPoint y) / R)⁻¹ * R⁻¹) atTop
-          (𝓝 (1⁻¹ * 0)) := (hdiv.inv₀ one_ne_zero).mul tendsto_inv_atTop_zero
-      rw [mul_zero] at h
-      refine h.congr' ?_
-      filter_upwards [eventually_gt_atTop (0 : ℝ)] with R hR
-      rw [inv_div, div_mul_eq_mul_div, mul_inv_cancel₀ hR.ne', one_div]
-    have h1 : Tendsto (fun R : ℝ => (((radius (R • s - screenPoint y) / R)⁻¹ ^ 2 : ℝ) : ℂ))
-        atTop (𝓝 (((1⁻¹ : ℝ) ^ 2 : ℝ) : ℂ)) :=
-      (continuous_ofReal.tendsto _).comp ((hdiv.inv₀ one_ne_zero).pow 2)
-    have h2 : Tendsto (fun R : ℝ => (((radius (R • s - screenPoint y))⁻¹ : ℝ) : ℂ) - I * k)
-        atTop (𝓝 (((0 : ℝ) : ℂ) - I * k)) :=
-      ((continuous_ofReal.tendsto _).comp hinv).sub_const (I * k)
-    have h3 : Tendsto (fun R : ℝ =>
-        exp (I * k * ((radius (R • s - screenPoint y) - R : ℝ) : ℂ))) atTop
-        (𝓝 (exp (I * k * ((-(s ⬝ᵥ screenPoint y) : ℝ) : ℂ)))) :=
-      ((by fun_prop : Continuous fun t : ℝ => exp (I * k * (t : ℂ))).tendsto _).comp
-        (tendsto_radius_smul_sub_sub hs (screenPoint y))
-    have h := (((h1.const_mul ((s 2 / (2 * π) : ℝ) : ℂ)).mul h2).mul h3).mul_const (U₀ y)
-    have e : ((s 2 / (2 * π) : ℝ) : ℂ) * (((1⁻¹ : ℝ) ^ 2 : ℝ) : ℂ) * (((0 : ℝ) : ℂ) - I * k)
-        * exp (I * k * ((-(s ⬝ᵥ screenPoint y) : ℝ) : ℂ)) * U₀ y = f y := by
-      simp only [hf, inv_one, one_pow, ofReal_one, ofReal_zero, ofReal_neg, mul_neg]
-      push_cast
+    have h := (tendsto_farField_diffractionKernel k hs
+      (show screenPoint y 2 = 0 by simp [screenPoint])).mul_const (U₀ y)
+    have e : -(I * k * s 2 / (2 * π)) * exp (-(I * k * (s ⬝ᵥ screenPoint y : ℝ))) * U₀ y
+        = f y := by
+      simp only [hf]
       ring
-    rw [e] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with R hR
-    simp only [hF]
-    rw [hker R hR]
+    rwa [e] at h
   have hbound : ∀ᶠ R : ℝ in atTop, ∀ y,
       ‖F R y‖ ≤ s 2 / (2 * π) * 4 * (1 + |k|) * ‖U₀ y‖ := by
     filter_upwards [eventually_ge_atTop (2 * |M| + 2)] with R hR y
@@ -116,13 +112,9 @@ theorem tendsto_farField_screenField (k : ℝ) {K : Set (Fin 2 → ℝ)} (hK : I
       have := abs_nonneg M
       linarith
     have hr0 : 0 < radius (R • s - screenPoint y) := (half_pos hR0).trans_le hr
-    have h1 : (radius (R • s - screenPoint y) / R)⁻¹ ^ 2 ≤ 4 := by
-      have h : (radius (R • s - screenPoint y) / R)⁻¹ ≤ 2 := by
-        rw [inv_div, div_le_iff₀ hr0]
-        linarith
-      have h' := pow_le_pow_left₀ (by positivity) h 2
-      norm_num at h' ⊢
-      exact h'
+    have h1 : R / radius (R • s - screenPoint y) ≤ 2 := by
+      rw [div_le_iff₀ hr0]
+      linarith
     have h2 : ‖(((radius (R • s - screenPoint y))⁻¹ : ℝ) : ℂ) - I * k‖ ≤ 1 + |k| := by
       refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
       · rw [norm_real, Real.norm_of_nonneg (inv_nonneg.2 hr0.le)]
@@ -130,14 +122,26 @@ theorem tendsto_farField_screenField (k : ℝ) {K : Set (Fin 2 → ℝ)} (hK : I
         have := abs_nonneg M
         linarith
       · rw [norm_mul, norm_I, one_mul, norm_real, Real.norm_eq_abs]
-    have he : ‖exp (I * k * ((radius (R • s - screenPoint y) - R : ℝ) : ℂ))‖ = 1 := by
-      rw [mul_assoc, ← ofReal_mul, norm_exp_I_mul_ofReal]
     have hs20 : 0 ≤ s 2 / (2 * π) := div_nonneg hs2.le Real.two_pi_pos.le
-    simp only [hF]
-    rw [hker R hR0, norm_mul, norm_mul, norm_mul, norm_mul, he, mul_one, norm_real,
-      Real.norm_of_nonneg hs20, norm_real, Real.norm_of_nonneg (sq_nonneg _)]
+    have h3 : (R • s - screenPoint y) 2 = R * s 2 := by
+      rw [sub_screenPoint_apply_two, Pi.smul_apply, smul_eq_mul]
+    have hpw : ‖pointWave k (R • s - screenPoint y)‖ = (radius (R • s - screenPoint y))⁻¹ := by
+      rw [pointWave, norm_div, mul_assoc, ← ofReal_mul, norm_exp_I_mul_ofReal, norm_real,
+        Real.norm_of_nonneg hr0.le, one_div]
+    have he : ‖exp (-(I * k * R))‖ = 1 := by
+      rw [show -(I * k * R) = I * ((-(k * R) : ℝ) : ℂ) by push_cast; ring, norm_exp_I_mul_ofReal]
+    have e : ‖F R y‖ = s 2 / (2 * π) * (R / radius (R • s - screenPoint y)) ^ 2
+        * ‖(((radius (R • s - screenPoint y))⁻¹ : ℝ) : ℂ) - I * k‖ * ‖U₀ y‖ := by
+      simp only [hF]
+      rw [diffractionKernel_eq_mul_pointWave k (hne R hR0 y), h3, norm_mul, norm_mul, norm_mul,
+        norm_mul, norm_mul, he, hpw, norm_real, norm_real, Real.norm_of_nonneg hR0.le,
+        Real.norm_of_nonneg (div_nonneg (mul_nonneg hR0.le hs2.le) (by positivity))]
+      field_simp
+    rw [e]
+    have h4 : (R / radius (R • s - screenPoint y)) ^ 2 ≤ 4 :=
+      (pow_le_pow_left₀ (by positivity) h1 2).trans_eq (by norm_num)
     exact mul_le_mul_of_nonneg_right
-      (mul_le_mul (mul_le_mul_of_nonneg_left h1 hs20) h2 (norm_nonneg _)
+      (mul_le_mul (mul_le_mul_of_nonneg_left h4 hs20) h2 (norm_nonneg _)
         (mul_nonneg hs20 (by norm_num))) (norm_nonneg _)
   have hmeas : ∀ᶠ R : ℝ in atTop, AEStronglyMeasurable (F R) volume := by
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with R hR

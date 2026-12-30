@@ -15,6 +15,7 @@ smooth on an open set. Pure analysis; no physical assumption is used.
 - `vecLaplacian f`: `Δf`
 
 ## Main results
+- `vecLaplacian_sub`, `vecLaplacian_sum`, `vecLaplacian_comp_sub`: linearity and translations
 - `vecLaplacian_partialDeriv`: `Δ` commutes with `∂_j` for a `C³` function
 - `vecLaplacian_comp_radius`: `Δ u(r) = u'' + (d - 1) u'/r` for complex `u`
 - `hasFDerivAt_integral_translate`: differentiation under the integral sign
@@ -69,6 +70,48 @@ theorem vecLaplacian_clm_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace �
     exact partialDeriv_clm_comp L (hy.differentiableAt two_ne_zero) i
   rw [partialDeriv_congr_of_eventuallyEq e,
     partialDeriv_clm_comp L (differentiableAt_partialDeriv_of_contDiffAt hf i) i]
+
+theorem vecLaplacian_sub {f g : (Fin d → ℝ) → E} {x : Fin d → ℝ} (hf : ContDiffAt ℝ 2 f x)
+    (hg : ContDiffAt ℝ 2 g x) :
+    vecLaplacian (fun y => f y - g y) x = vecLaplacian f x - vecLaplacian g x := by
+  have ev : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y ∧ DifferentiableAt ℝ g y := by
+    filter_upwards [hf.eventually (by simp), hg.eventually (by simp)] with y a b
+    exact ⟨a.differentiableAt two_ne_zero, b.differentiableAt two_ne_zero⟩
+  rw [vecLaplacian, vecLaplacian, vecLaplacian, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have e : partialDeriv i (fun y => f y - g y)
+      =ᶠ[𝓝 x] fun y => partialDeriv i f y - partialDeriv i g y := by
+    filter_upwards [ev] with y hy
+    exact partialDeriv_sub hy.1 hy.2
+  rw [partialDeriv_congr_of_eventuallyEq e,
+    partialDeriv_sub (differentiableAt_partialDeriv_of_contDiffAt hf i)
+      (differentiableAt_partialDeriv_of_contDiffAt hg i)]
+
+theorem vecLaplacian_sum {ι : Type*} {s : Finset ι} {f : ι → (Fin d → ℝ) → E} {x : Fin d → ℝ}
+    (hf : ∀ j ∈ s, ContDiffAt ℝ 2 (f j) x) :
+    vecLaplacian (fun y => ∑ j ∈ s, f j y) x = ∑ j ∈ s, vecLaplacian (f j) x := by
+  have ev : ∀ᶠ y in 𝓝 x, ∀ j ∈ s, DifferentiableAt ℝ (f j) y := by
+    rw [Filter.eventually_all_finset]
+    exact fun j hj => ((hf j hj).eventually (by simp)).mono fun y h =>
+      h.differentiableAt two_ne_zero
+  simp only [vecLaplacian]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have e : partialDeriv i (fun y => ∑ j ∈ s, f j y)
+      =ᶠ[𝓝 x] fun y => ∑ j ∈ s, partialDeriv i (f j) y := by
+    filter_upwards [ev] with y hy
+    exact partialDeriv_sum hy
+  rw [partialDeriv_congr_of_eventuallyEq e, partialDeriv_sum fun j hj =>
+    differentiableAt_partialDeriv_of_contDiffAt (hf j hj) i]
+
+/-- The Laplacian commutes with translations. -/
+theorem vecLaplacian_comp_sub (f : (Fin d → ℝ) → E) (a x : Fin d → ℝ) :
+    vecLaplacian (fun y => f (y - a)) x = vecLaplacian f (x - a) := by
+  have h : ∀ (g : (Fin d → ℝ) → E) (i : Fin d),
+      partialDeriv i (fun y => g (y - a)) = fun z => partialDeriv i g (z - a) :=
+    fun g i => funext fun z => by rw [partialDeriv, partialDeriv, fderiv_comp_sub a]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [h f i, h _ i]
 
 theorem vecLaplacian_eq_laplacian (f : (Fin d → ℝ) → ℝ) : vecLaplacian f = laplacian f :=
   rfl
