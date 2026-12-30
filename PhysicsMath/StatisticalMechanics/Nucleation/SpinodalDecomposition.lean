@@ -297,13 +297,14 @@ theorem integral_eq (h : IsCahnHilliardSolution M κ f u)
   exact is_const_of_deriv_eq_zero (fun t => (hmass t).differentiableAt)
     (fun t => (hmass t).deriv) t₁ t₂
 
-/-- **The free energy of a period changes at the rate `−M ∫ (∂_x μ)²`**. -/
-theorem hasDerivAt_freeEnergy (h : IsCahnHilliardSolution M κ f u)
-    (hp : ∀ t, Periodic (fun x => u x t) L) (t : ℝ) :
+/-- The first variation of the free energy of a period: `d/dt ∫ (f(u) + ½ κ u_x²) = ∫ μ u_t` for
+a smooth periodic family of profiles. -/
+private theorem hasDerivAt_cahnHilliardEnergy (hf : ContDiff ℝ 3 f)
+    (hU : ContDiff ℝ 4 (uncurry u)) (hp : ∀ t, Periodic (fun x => u x t) L) (t : ℝ) :
     HasDerivAt (fun s => cahnHilliardEnergy f κ L fun x => u x s)
-      (-(M * ∫ x in (0 : ℝ)..L, deriv (chemicalPotential f κ fun y => u y t) x ^ 2)) t := by
+      (∫ x in (0 : ℝ)..L,
+        chemicalPotential f κ (fun y => u y t) x * fderiv ℝ (uncurry u) (x, t) (0, 1)) t := by
   set U : ℝ × ℝ → ℝ := uncurry u with hUdef
-  have hU : ContDiff ℝ 4 U := h.smooth
   -- the partial derivatives, as functions of `(x, t)`
   set Ux : ℝ × ℝ → ℝ := fun p => fderiv ℝ U p (1, 0) with hUx
   set Ut : ℝ × ℝ → ℝ := fun p => fderiv ℝ U p (0, 1) with hUt
@@ -336,8 +337,8 @@ theorem hasDerivAt_freeEnergy (h : IsCahnHilliardSolution M κ f u)
     rw [happ, happ, hsymm.eq]
   have hslice : ∀ s, (deriv fun x => u x s) = fun x => Ux (x, s) := fun s =>
     funext fun x => (hx U hdU x s).deriv
-  have hfdiff : Differentiable ℝ f := h.smooth_density.differentiable (by norm_num)
-  have hf' : Continuous (deriv f) := h.smooth_density.continuous_deriv (by norm_num)
+  have hfdiff : Differentiable ℝ f := hf.differentiable (by norm_num)
+  have hf' : Continuous (deriv f) := hf.continuous_deriv (by norm_num)
   set F : ℝ → ℝ → ℝ := fun s x => f (U (x, s)) + κ / 2 * Ux (x, s) ^ 2 with hF
   set F' : ℝ → ℝ → ℝ := fun s x => deriv f (U (x, s)) * Ut (x, s)
     + κ * (Ux (x, s) * Uxt (x, s)) with hF'
@@ -366,10 +367,7 @@ theorem hasDerivAt_freeEnergy (h : IsCahnHilliardSolution M κ f u)
   rw [henergy]
   refine (Mathematics.hasDerivAt_intervalIntegral_of_continuous hFc hF'c hFd t).congr_deriv ?_
   set μ := chemicalPotential f κ fun x => u x t with hμdef
-  have hμ : ContDiff ℝ 2 μ := h.smooth_potential t
-  have hμ' : ContDiff ℝ 1 (deriv μ) := ((contDiff_succ_iff_deriv (n := 1)).1 hμ).2.2
-  have hUtμ : ∀ x, Ut (x, t) = M * deriv (deriv μ) x := fun x =>
-    (ht U hdU x t).unique (h.equation x t)
+  change (∫ x in (0 : ℝ)..L, F' t x) = ∫ x in (0 : ℝ)..L, μ x * Ut (x, t)
   have hμx : ∀ x, μ x = deriv f (U (x, t)) - κ * fderiv ℝ Ux (x, t) (1, 0) := by
     intro x
     rw [hμdef, chemicalPotential, hslice, (hx Ux hdUx x t).deriv]
@@ -407,6 +405,34 @@ theorem hasDerivAt_freeEnergy (h : IsCahnHilliardSolution M κ f u)
     rw [zero_add] at e1
     simp only at e1
     rw [e1, hpUt, sub_self, zero_sub]
+  have hi1 : IntervalIntegrable (fun x => deriv f (U (x, t)) * Ut (x, t)) volume 0 L :=
+    ((hf'.comp (hU.continuous.comp h1c)).mul hcUt).intervalIntegrable _ _
+  have hi2 : IntervalIntegrable (fun x => κ * (Ux (x, t) * Uxt (x, t))) volume 0 L :=
+    (continuous_const.mul ((hUxs.continuous.comp h1c).mul hcUxt)).intervalIntegrable _ _
+  have hi3 : IntervalIntegrable (fun x => κ * (fderiv ℝ Ux (x, t) (1, 0) * Ut (x, t)))
+      volume 0 L := (continuous_const.mul (hcUxx.mul hcUt)).intervalIntegrable _ _
+  calc ∫ x in (0 : ℝ)..L, F' t x
+      = (∫ x in (0 : ℝ)..L, deriv f (U (x, t)) * Ut (x, t))
+        - ∫ x in (0 : ℝ)..L, κ * (fderiv ℝ Ux (x, t) (1, 0) * Ut (x, t)) := by
+        rw [intervalIntegral.integral_add hi1 hi2, intervalIntegral.integral_const_mul,
+          intervalIntegral.integral_const_mul, hparts1, mul_neg, ← sub_eq_add_neg]
+    _ = ∫ x in (0 : ℝ)..L, μ x * Ut (x, t) := by
+        rw [← intervalIntegral.integral_sub hi1 hi3]
+        refine intervalIntegral.integral_congr fun x _ => ?_
+        rw [hμx x]
+        ring
+
+/-- **The free energy of a period changes at the rate `−M ∫ (∂_x μ)²`**. -/
+theorem hasDerivAt_freeEnergy (h : IsCahnHilliardSolution M κ f u)
+    (hp : ∀ t, Periodic (fun x => u x t) L) (t : ℝ) :
+    HasDerivAt (fun s => cahnHilliardEnergy f κ L fun x => u x s)
+      (-(M * ∫ x in (0 : ℝ)..L, deriv (chemicalPotential f κ fun y => u y t) x ^ 2)) t := by
+  set μ := chemicalPotential f κ fun x => u x t with hμdef
+  have hμ : ContDiff ℝ 2 μ := h.smooth_potential t
+  have hμ' : ContDiff ℝ 1 (deriv μ) := ((contDiff_succ_iff_deriv (n := 1)).1 hμ).2.2
+  have hUtμ : ∀ x, fderiv ℝ (uncurry u) (x, t) (0, 1) = M * deriv (deriv μ) x := fun x =>
+    (((h.smooth.differentiable (by norm_num) (x, t)).hasFDerivAt).comp_hasDerivAt t
+      ((hasDerivAt_const t x).prodMk (hasDerivAt_id t))).unique (h.equation x t)
   -- integration by parts of the flux term
   have hparts2 : ∫ x in (0 : ℝ)..L, μ x * deriv (deriv μ) x
       = -∫ x in (0 : ℝ)..L, deriv μ x ^ 2 := by
@@ -421,24 +447,10 @@ theorem hasDerivAt_freeEnergy (h : IsCahnHilliardSolution M κ f u)
     rw [zero_add, ← hμdef] at e1 e2
     rw [e1, e2, sub_self, zero_sub]
     simp only [sq]
-  have hi1 : IntervalIntegrable (fun x => deriv f (U (x, t)) * Ut (x, t)) volume 0 L :=
-    ((hf'.comp (hU.continuous.comp h1c)).mul hcUt).intervalIntegrable _ _
-  have hi2 : IntervalIntegrable (fun x => κ * (Ux (x, t) * Uxt (x, t))) volume 0 L :=
-    (continuous_const.mul ((hUxs.continuous.comp h1c).mul hcUxt)).intervalIntegrable _ _
-  have hi3 : IntervalIntegrable (fun x => κ * (fderiv ℝ Ux (x, t) (1, 0) * Ut (x, t)))
-      volume 0 L := (continuous_const.mul (hcUxx.mul hcUt)).intervalIntegrable _ _
-  calc ∫ x in (0 : ℝ)..L, F' t x
-      = (∫ x in (0 : ℝ)..L, deriv f (U (x, t)) * Ut (x, t))
-        - ∫ x in (0 : ℝ)..L, κ * (fderiv ℝ Ux (x, t) (1, 0) * Ut (x, t)) := by
-        rw [intervalIntegral.integral_add hi1 hi2, intervalIntegral.integral_const_mul,
-          intervalIntegral.integral_const_mul, hparts1, mul_neg, ← sub_eq_add_neg]
-    _ = ∫ x in (0 : ℝ)..L, M * (μ x * deriv (deriv μ) x) := by
-        rw [← intervalIntegral.integral_sub hi1 hi3]
-        refine intervalIntegral.integral_congr fun x _ => ?_
-        rw [mul_left_comm M, ← hUtμ x, hμx x]
-        ring
-    _ = -(M * ∫ x in (0 : ℝ)..L, deriv μ x ^ 2) := by
-        rw [intervalIntegral.integral_const_mul, hparts2, mul_neg]
+  refine (hasDerivAt_cahnHilliardEnergy h.smooth_density h.smooth hp t).congr_deriv ?_
+  rw [← hμdef, ← mul_neg, ← hparts2, ← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.integral_congr fun x _ => ?_
+  rw [hUtμ x, mul_left_comm]
 
 /-- **The free energy does not increase**. -/
 theorem antitone_freeEnergy (h : IsCahnHilliardSolution M κ f u)
