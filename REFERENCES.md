@@ -413,6 +413,25 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | K. G. Wilson, *The renormalization group: Critical phenomena and the Kondo problem*, [Rev. Mod. Phys. 47, 773 (1975)](https://doi.org/10.1103/RevModPhys.47.773) | The chain form of the band; overview for planning | bibliographic data only |
 | C. Lanczos, *An iteration method for the solution of the eigenvalue problem of linear differential and integral operators*, [J. Res. Natl. Bur. Stand. 45, 255 (1950)](https://doi.org/10.6028/jres.045.026) | The tridiagonal form of a symmetric operator | bibliographic data only |
 
+### Motion of the magnetization
+
+| Source | Used for | Read |
+|---|---|---|
+| L. Landau, E. Lifshitz, *On the theory of the dispersion of magnetic permeability in ferromagnetic bodies*, Phys. Z. Sowjetunion 8, 153 (1935), [reprint](https://doi.org/10.1016/B978-0-08-036364-6.50008-9); T. L. Gilbert, *A Phenomenological Theory of Damping in Ferromagnetic Materials*, [IEEE Trans. Magn. 40, 3443 (2004)](https://doi.org/10.1109/TMAG.2004.836740) | The equation of motion: `CondensedMatter/Micromagnetism/` | bibliographic data only |
+| E. C. Stoner, E. P. Wohlfarth, *A mechanism of magnetic hysteresis in heterogeneous alloys*, [Philos. Trans. R. Soc. Lond. A 240, 599 (1948)](https://doi.org/10.1098/rsta.1948.0007) | The astroid | bibliographic data only |
+| C. Kittel, *On the Theory of Ferromagnetic Resonance Absorption*, [Phys. Rev. 73, 155 (1948)](https://doi.org/10.1103/PhysRev.73.155) | Resonance | bibliographic data only |
+| J. C. Slonczewski, *Current-driven excitation of magnetic multilayers*, [J. Magn. Magn. Mater. 159, L1 (1996)](https://doi.org/10.1016/0304-8853%2896%2900062-5); L. Berger, *Emission of spin waves by a magnetic multilayer traversed by a current*, [Phys. Rev. B 54, 9353 (1996)](https://doi.org/10.1103/PhysRevB.54.9353) | The torque of a current on one moment | bibliographic data only |
+| S. Zhang, Z. Li, *Roles of Nonequilibrium Conduction Electrons on the Magnetization Dynamics of Ferromagnets*, [Phys. Rev. Lett. 93, 127204 (2004)](https://doi.org/10.1103/PhysRevLett.93.127204) | The torques of a current in a texture | bibliographic data only |
+| F. Bloch, *Zur Theorie des Austauschproblems und der Remanenzerscheinung der Ferromagnetika*, [Z. Phys. 74, 295 (1932)](https://doi.org/10.1007/BF01337791) | Domain walls | bibliographic data only |
+| N. L. Schryer, L. R. Walker, *The motion of 180° domain walls in uniform dc magnetic fields*, [J. Appl. Phys. 45, 5406 (1974)](https://doi.org/10.1063/1.1663252) | Walker's solution and breakdown | bibliographic data only |
+| I. Dzyaloshinsky, *A thermodynamic theory of “weak” ferromagnetism of antiferromagnetics*, [J. Phys. Chem. Solids 4, 241 (1958)](https://doi.org/10.1016/0022-3697%2858%2990076-3); T. Moriya, *Anisotropic Superexchange Interaction and Weak Ferromagnetism*, [Phys. Rev. 120, 91 (1960)](https://doi.org/10.1103/PhysRev.120.91) | The chiral interaction | bibliographic data only |
+| A. A. Belavin, A. M. Polyakov, *Metastable states of two-dimensional isotropic ferromagnets*, JETP Lett. 22, 245 (1975) | The bound for the exchange energy and its solutions | bibliographic data only |
+| G. H. Derrick, *Comments on Nonlinear Wave Equations as Models for Elementary Particles*, [J. Math. Phys. 5, 1252 (1964)](https://doi.org/10.1063/1.1704233) | The scaling argument | bibliographic data only |
+| A. Bogdanov, A. Hubert, *Thermodynamically stable magnetic vortex states in magnetic crystals*, [J. Magn. Magn. Mater. 138, 255 (1994)](https://doi.org/10.1016/0304-8853%2894%2990046-9); S. Mühlbauer et al., *Skyrmion Lattice in a Chiral Magnet*, [Science 323, 915 (2009)](https://doi.org/10.1126/science.1166767) | Skyrmions in chiral magnets | bibliographic data only |
+| B. Barton-Singer, C. Ross, B. J. Schroers, *Magnetic Skyrmions at Critical Coupling*, [Commun. Math. Phys. 375, 2259 (2020)](https://doi.org/10.1007/s00220-019-03676-1) | The solutions at critical coupling | bibliographic data only |
+| A. A. Thiele, *Steady-State Motion of Magnetic Domains*, [Phys. Rev. Lett. 30, 230 (1973)](https://doi.org/10.1103/PhysRevLett.30.230) | The equation for a moving texture | bibliographic data only |
+| W. F. Brown, *Thermal Fluctuations of a Single-Domain Particle*, [Phys. Rev. 130, 1677 (1963)](https://doi.org/10.1103/PhysRev.130.1677) | Thermal reversal | bibliographic data only |
+
 ### Quantum phase transitions
 
 | Source | Used for | Read |

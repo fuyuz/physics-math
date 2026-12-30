@@ -30,7 +30,7 @@ functions `w`), stability, and the other energies (see `Derrick.lean` and
 ## Main results
 - `exchangeDensity_eq_square_add`
 - `eight_pi_mul_charge_le`, `exchangeEnergy_eq_iff`: the bound of Belavin and Polyakov
-- `firstOrder_stereographic`, `chargeDensity_stereographic`
+- `stereographic_holomorphic`: the first order equation for the images of holomorphic functions
 - `charge_powerSkyrmion`, `exchangeEnergy_powerSkyrmion`
 
 ## References
