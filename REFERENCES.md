@@ -46,6 +46,16 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | J. M. Kosterlitz, *The critical properties of the two-dimensional xy model*, [J. Phys. C: Solid State Phys. 7, 1046 (1974)](https://doi.org/10.1088/0022-3719/7/6/005) | The flow of stiffness and vortices, an input | bibliographic data only |
 | D. R. Nelson, J. M. Kosterlitz, *Universal jump in the superfluid density of two-dimensional superfluids*, [Phys. Rev. Lett. 39, 1201 (1977)](https://doi.org/10.1103/PhysRevLett.39.1201) | The universal jump | bibliographic data only |
 
+### Percolation and the contact process
+
+| Source | Used for | Read |
+|---|---|---|
+| S. R. Broadbent, J. M. Hammersley, *Percolation processes. I. Crystals and mazes*, [Proc. Camb. Philos. Soc. 53, 629 (1957)](https://doi.org/10.1017/S0305004100032680) | The model: `StatisticalMechanics/Percolation/` | bibliographic data only |
+| T. E. Harris, *A lower bound for the critical probability in a certain percolation process*, [Proc. Camb. Philos. Soc. 56, 13 (1960)](https://doi.org/10.1017/S0305004100034241) | Correlation of increasing events | bibliographic data only |
+| H. Duminil-Copin, V. Tassion, *A new proof of the sharpness of the phase transition for Bernoulli percolation and the Ising model*, [Commun. Math. Phys. 343, 725 (2016)](https://doi.org/10.1007/s00220-015-2480-z) | Sharpness of the transition | bibliographic data only |
+| H. Kesten, *The critical probability of bond percolation on the square lattice equals 1/2*, [Commun. Math. Phys. 74, 41 (1980)](https://doi.org/10.1007/BF01197577) | Named as not covered | bibliographic data only |
+| T. E. Harris, *Contact interactions on a lattice*, [Ann. Probab. 2, 969 (1974)](https://doi.org/10.1214/aop/1176996493) | The contact process: `StatisticalMechanics/ContactProcess/` | bibliographic data only |
+
 ### Quasicrystals and fractal spectra
 
 | Source | Used for | Read |

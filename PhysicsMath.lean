@@ -414,6 +414,8 @@ public import PhysicsMath.Mathematics.BallotBulk
 public import PhysicsMath.Mathematics.BallotNumbers
 public import PhysicsMath.Mathematics.BallotPolynomials
 public import PhysicsMath.Mathematics.BallotRatios
+public import PhysicsMath.Mathematics.BernoulliSets
+public import PhysicsMath.Mathematics.BernoulliSetsCorrelation
 public import PhysicsMath.Mathematics.BidiagonalLimit
 public import PhysicsMath.Mathematics.BidiagonalPolar
 public import PhysicsMath.Mathematics.BinaryEntropyCoins
@@ -432,6 +434,7 @@ public import PhysicsMath.Mathematics.ChernGauge
 public import PhysicsMath.Mathematics.ChernIntegral
 public import PhysicsMath.Mathematics.ChernTwisted
 public import PhysicsMath.Mathematics.CliffordPairs
+public import PhysicsMath.Mathematics.CoinEvents
 public import PhysicsMath.Mathematics.CoinParity
 public import PhysicsMath.Mathematics.CoinTosses
 public import PhysicsMath.Mathematics.ColourDecompositions
@@ -462,6 +465,7 @@ public import PhysicsMath.Mathematics.CoulombSingularity
 public import PhysicsMath.Mathematics.CrossCurl
 public import PhysicsMath.Mathematics.CubeDistanceSum
 public import PhysicsMath.Mathematics.CubicMean
+public import PhysicsMath.Mathematics.CurrentConnectivity
 public import PhysicsMath.Mathematics.CurrentInequalities
 public import PhysicsMath.Mathematics.CurrentMaps
 public import PhysicsMath.Mathematics.CurveDerivatives
@@ -530,6 +534,8 @@ public import PhysicsMath.Mathematics.GlobalFlow
 public import PhysicsMath.Mathematics.GramDerivative
 public import PhysicsMath.Mathematics.GramDeterminant
 public import PhysicsMath.Mathematics.GramIsometry
+public import PhysicsMath.Mathematics.GraphDistance
+public import PhysicsMath.Mathematics.GraphSwaps
 public import PhysicsMath.Mathematics.GriffithsHurstSherman
 public import PhysicsMath.Mathematics.GriffithsInequalities
 public import PhysicsMath.Mathematics.HalfLineODE
@@ -606,6 +612,7 @@ public import PhysicsMath.Mathematics.OscillatorTrial
 public import PhysicsMath.Mathematics.OscillatorVolterra
 public import PhysicsMath.Mathematics.OtherPair
 public import PhysicsMath.Mathematics.PairSums
+public import PhysicsMath.Mathematics.PaleyZygmund
 public import PhysicsMath.Mathematics.ParametricHolomorphic
 public import PhysicsMath.Mathematics.ParametricPartialDeriv
 public import PhysicsMath.Mathematics.PartialDeriv
@@ -751,6 +758,7 @@ public import PhysicsMath.Mathematics.SymmetricWalk
 public import PhysicsMath.Mathematics.SzegoLimit
 public import PhysicsMath.Mathematics.TakagiFactorization
 public import PhysicsMath.Mathematics.TanhIntegral
+public import PhysicsMath.Mathematics.TanhPartialFractions
 public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.Mathematics.TensorMatrix
 public import PhysicsMath.Mathematics.TensorPowerOperators
@@ -1249,6 +1257,11 @@ public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Spectrum
 public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Subsystems
 public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Thermalization
 public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Typicality
+public import PhysicsMath.StatisticalMechanics.ContactProcess.Basic
+public import PhysicsMath.StatisticalMechanics.ContactProcess.CompleteGraph
+public import PhysicsMath.StatisticalMechanics.ContactProcess.Coupling
+public import PhysicsMath.StatisticalMechanics.ContactProcess.ExtinctionTime
+public import PhysicsMath.StatisticalMechanics.ContactProcess.MeanField
 public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.GeneratingFunction
 public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.Symmetry
 public import PhysicsMath.StatisticalMechanics.CurrentFluctuations.TiltedGenerator
@@ -1438,6 +1451,18 @@ public import PhysicsMath.StatisticalMechanics.MeanField.Examples.Harmonic
 public import PhysicsMath.StatisticalMechanics.MeanField.ExistenceUniqueness
 public import PhysicsMath.StatisticalMechanics.MeanField.MeanFieldLimit
 public import PhysicsMath.StatisticalMechanics.MeanField.Particles
+public import PhysicsMath.StatisticalMechanics.Percolation.Basic
+public import PhysicsMath.StatisticalMechanics.Percolation.Correlations
+public import PhysicsMath.StatisticalMechanics.Percolation.Lattice
+public import PhysicsMath.StatisticalMechanics.Percolation.PathCounting
+public import PhysicsMath.StatisticalMechanics.Percolation.Peierls
+public import PhysicsMath.StatisticalMechanics.Percolation.Sharpness.Boundary
+public import PhysicsMath.StatisticalMechanics.Percolation.Sharpness.Critical
+public import PhysicsMath.StatisticalMechanics.Percolation.Sharpness.Decay
+public import PhysicsMath.StatisticalMechanics.Percolation.Sharpness.Derivative
+public import PhysicsMath.StatisticalMechanics.Percolation.Tree
+public import PhysicsMath.StatisticalMechanics.Percolation.TreeExponents
+public import PhysicsMath.StatisticalMechanics.Percolation.ZeroOne
 public import PhysicsMath.StatisticalMechanics.QuantumTransport.Chain
 public import PhysicsMath.StatisticalMechanics.QuantumTransport.Conductor
 public import PhysicsMath.StatisticalMechanics.QuantumTransport.CountingStatistics
@@ -1496,6 +1521,7 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CurrentM
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.EntropyProduction
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Examples.Ring
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Examples.TwoForces
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Expectations
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MasterEquation
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.NearEquilibrium
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.NearEquilibrium.Onsager
