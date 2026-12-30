@@ -129,8 +129,6 @@ theorem sum_normSq_muonAmplitude_polarized (h : IsGammaFamily γ) (hcard : Finty
     * diracBar γ (ue c) (γ α * (1 - gamma5 γ)) (v d)) with hS
   have h1 : ∑ a, ∑ c, ∑ d, normSq (muonAmplitude γ G (uν a) u (ue c) (v d))
       = G ^ 2 / 2 * S := by
-    have hg : ∀ z : ℂ, normSq (((G / √2 : ℝ) : ℂ) * z) = G ^ 2 / 2 * normSq z := fun z => by
-      rw [normSq_mul, normSq_ofReal, ← sq, div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
     have hb : ∀ a, (∑ b, ∑ c, ∑ d, normSq (∑ α, (metricSign α : ℂ)
           * diracBar γ (uν a) (γ α * (1 - gamma5 γ)) (U b)
           * diracBar γ (ue c) (γ α * (1 - gamma5 γ)) (v d)))
@@ -146,7 +144,7 @@ theorem sum_normSq_muonAmplitude_polarized (h : IsGammaFamily γ) (hcard : Finty
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun c _ => ?_
     rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun d _ => hg _
+    exact Finset.sum_congr rfl fun d _ => normSq_fermi_mul G _
   have h2 : S = 128 * (minkowski P K' * minkowski K Q) := by
     apply ofReal_injective
     rw [hS, sum_normSq_current_mul_current_unitFour h _ _ _ _ (diracAdjoint_gamma_chiral h)

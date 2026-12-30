@@ -41,6 +41,21 @@ theorem measurable_spinWeight (k σ : ℝ) {S : Set ℝ} (hS : MeasurableSet S) 
     (hS.preimage (measurable_fst.comp measurable_snd)))
     (measurableSet_le (by fun_prop) measurable_const)
 
+/-- The integrand of Dalitz's integral is nonnegative. -/
+theorem spinIntegrand_nonneg {k σ T s : ℝ} (hk : 0 ≤ k) (hσ : σ = 1 ∨ σ = -1) (hT : 0 ≤ T)
+    (hs0 : 0 ≤ s) (hsT : s ≤ T / 2) :
+    0 ≤ k * (T ^ 2 * s ^ 3 / 9 + (1 + σ) / 2 * (T ^ 2 * s ^ 3 / 9 - T * s ^ 4 / 3)) := by
+  rcases hσ with h | h <;> rw [h]
+  · have h2 : k * (T ^ 2 * s ^ 3 / 9 + (1 + 1) / 2 * (T ^ 2 * s ^ 3 / 9 - T * s ^ 4 / 3))
+        = k * T * s ^ 3 * (2 * T - 3 * s) / 9 := by ring
+    have h3 : 0 ≤ 2 * T - 3 * s := by linarith
+    rw [h2]
+    positivity
+  · have h2 : k * (T ^ 2 * s ^ 3 / 9 + (1 + -1) / 2 * (T ^ 2 * s ^ 3 / 9 - T * s ^ 4 / 3))
+        = k * (T ^ 2 * s ^ 3) / 9 := by ring
+    rw [h2]
+    positivity
+
 /-- Dalitz's integral of the two weights, for electron energies `b` in `[0, s T]`. -/
 theorem dalitz_spinWeight {k σ : ℝ} (hk : 0 ≤ k) (hσ : σ = 1 ∨ σ = -1) {S : Set ℝ}
     (hS : MeasurableSet S) {s : ℝ → ℝ} (hs : Continuous s) (hs0 : ∀ T, 0 ≤ T → 0 ≤ s T)
@@ -51,22 +66,8 @@ theorem dalitz_spinWeight {k σ : ℝ} (hk : 0 ≤ k) (hσ : σ = 1 ∨ σ = -1)
           + (1 + σ) / 2 * (T ^ 2 * s T ^ 3 / 9 - T * s T ^ 4 / 3))) := by
   set g : ℝ → ℝ := fun T => k * (T ^ 2 * s T ^ 3 / 9
     + (1 + σ) / 2 * (T ^ 2 * s T ^ 3 / 9 - T * s T ^ 4 / 3)) with hg
-  have hg0 : ∀ T, 0 ≤ T → 0 ≤ g T := by
-    intro T hT
-    have h0 := hs0 T hT
-    have h1 := hsT T hT
-    rcases hσ with h | h
-    · have h2 : g T = k * T * s T ^ 3 * (2 * T - 3 * s T) / 9 := by
-        simp only [hg, h]
-        ring
-      have h3 : 0 ≤ 2 * T - 3 * s T := by linarith
-      rw [h2]
-      positivity
-    · have h2 : g T = k * (T ^ 2 * s T ^ 3) / 9 := by
-        simp only [hg, h]
-        ring
-      rw [h2]
-      positivity
+  have hg0 : ∀ T, 0 ≤ T → 0 ≤ g T := fun T hT =>
+    spinIntegrand_nonneg hk hσ hT (hs0 T hT) (hsT T hT)
   have hgc : Continuous g := by
     rw [hg]
     fun_prop

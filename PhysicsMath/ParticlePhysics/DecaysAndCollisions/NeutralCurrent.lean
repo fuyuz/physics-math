@@ -162,9 +162,7 @@ theorem sum_normSq_neutralAmplitude (h : IsGammaFamily γ) (hcard : Fintype.card
       * diracBar γ (ue' c) (γ α * (1 + gamma5 γ)) (ue d)) with hS
     have h1 : ∑ a, ∑ b, ∑ c, ∑ d, normSq (rightAmplitude γ G (uν' a) (uν b) (ue' c) (ue d))
         = G ^ 2 / 2 * S := by
-      have hg : ∀ z : ℂ, normSq (((G / √2 : ℝ) : ℂ) * z) = G ^ 2 / 2 * normSq z := fun z => by
-        rw [normSq_mul, normSq_ofReal, ← sq, div_pow, sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-      simp only [rightAmplitude, hg]
+      simp only [rightAmplitude, normSq_fermi_mul]
       simp only [hS, Finset.mul_sum]
     have h2 : S = 256 * (minkowski P Q * minkowski K K') := by
       apply ofReal_injective

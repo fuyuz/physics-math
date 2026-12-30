@@ -54,6 +54,11 @@ noncomputable def muonAmplitude (γ : Fin 4 → Matrix n n ℂ) (G : ℝ) (uν u
   ((G / √2 : ℝ) : ℂ) * ∑ α, (metricSign α : ℂ) * diracBar γ uν (γ α * (1 - gamma5 γ)) uμ
     * diracBar γ ue (γ α * (1 - gamma5 γ)) v
 
+/-- The factor `G/√2` of Fermi's coupling in the square of an amplitude. -/
+theorem normSq_fermi_mul (G : ℝ) (z : ℂ) :
+    normSq (((G / √2 : ℝ) : ℂ) * z) = G ^ 2 / 2 * normSq z := by
+  rw [normSq_mul, normSq_ofReal, ← sq, div_pow, sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+
 /-- **The sum over all spins**: `∑ |amplitude|² = 128 G² (p·k')(q·k)`. -/
 theorem sum_normSq_muonAmplitude (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
     (G M me : ℝ) (p k q k' : Momentum) {uμ uν ue v : Fin 2 → n → ℂ}
@@ -72,9 +77,7 @@ theorem sum_normSq_muonAmplitude (h : IsGammaFamily γ) (hcard : Fintype.card n 
     * diracBar γ (ue c) (γ α * (1 - gamma5 γ)) (v d)) with hS
   have h1 : ∑ a, ∑ b, ∑ c, ∑ d, normSq (muonAmplitude γ G (uν a) (uμ b) (ue c) (v d))
       = G ^ 2 / 2 * S := by
-    have hg : ∀ z : ℂ, normSq (((G / √2 : ℝ) : ℂ) * z) = G ^ 2 / 2 * normSq z := fun z => by
-      rw [normSq_mul, normSq_ofReal, ← sq, div_pow, sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-    simp only [muonAmplitude, hg]
+    simp only [muonAmplitude, normSq_fermi_mul]
     simp only [hS, Finset.mul_sum]
   have h2 : S = 256 * (minkowski P K' * minkowski K Q) := by
     apply ofReal_injective

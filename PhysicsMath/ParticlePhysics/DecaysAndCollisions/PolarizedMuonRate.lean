@@ -82,22 +82,8 @@ private theorem isDecayRate_polarizedMuonOn_iff (h : IsGammaFamily γ)
       div_nonneg (mul_nonneg (by linarith) (by linarith)) (by norm_num)
     have hg0 : ∀ σ : ℝ, σ = 1 ∨ σ = -1 → 0 ≤ ∫ T in (0 : ℝ)..E, g σ T := by
       intro σ hσ
-      refine intervalIntegral.integral_nonneg hE fun T hT => ?_
-      have h0 := hs0 T hT.1
-      have h1 := hsT T hT.1
-      have hT0 := hT.1
-      rcases hσ with h | h
-      · have h2 : g σ T = k * T * s T ^ 3 * (2 * T - 3 * s T) / 9 := by
-          simp only [hg, h]
-          ring
-        have h3 : 0 ≤ 2 * T - 3 * s T := by linarith
-        rw [h2]
-        positivity
-      · have h2 : g σ T = k * (T ^ 2 * s T ^ 3) / 9 := by
-          simp only [hg, h]
-          ring
-        rw [h2]
-        positivity
+      exact intervalIntegral.integral_nonneg hE fun T hT =>
+        spinIntegrand_nonneg hk0 hσ hT.1 (hs0 T hT.1) (hsT T hT.1)
     have h1 := hg0 1 (Or.inl rfl)
     have h2 := hg0 (-1) (Or.inr rfl)
     have hsum : ∫ T in (0 : ℝ)..E, f T = (c + 1) ^ 2 / 8 * (∫ T in (0 : ℝ)..E, g 1 T)

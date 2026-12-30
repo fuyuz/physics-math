@@ -52,13 +52,11 @@ theorem polarizedMuonSquare_reflection_ne (h : IsGammaFamily γ) (hcard : Fintyp
     (hv : ∀ k, IsSpinorPair γ 0 (fourMomentum 0 k) (v k)) {p q : Momentum} (hp : ⟪n, p⟫ ≠ 0)
     (hq : minkowski (fourMomentum me q) (fourMomentum 0 (-p - q)) ≠ 0) :
     polarizedMuonSquare γ G u uν ue v p q ≠ polarizedMuonSquare γ G u uν ue v (-p) (-q) := by
-  have hneg : ∀ (m' : ℝ) (x : Momentum), particleEnergy m' (-x) = particleEnergy m' x :=
-    fun m' x => by rw [particleEnergy, particleEnergy, norm_neg]
   have h3 : -(-p) - -q = -(-p - q) := by abel
   rw [minkowski_electron_neutrino] at hq
   rw [polarizedMuonSquare_eq h hcard G me hM hn hu hu2 hspin hν he hv,
     polarizedMuonSquare_eq h hcard G me hM hn hu hu2 hspin hν he hv, h3]
-  simp only [hneg, inner_neg_right]
+  simp only [particleEnergy_neg, inner_neg_right]
   have h4 := (div_ne_zero_iff.1 hq).1
   intro h5
   have h6 : 64 * G ^ 2 * M * ⟪n, p⟫ * ((particleEnergy me q + particleEnergy 0 (-p - q)) ^ 2
