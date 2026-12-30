@@ -223,33 +223,8 @@ private theorem tendsto_log_kacTerm_div (ha : 0 < a) (hz : 0 < z) (hρ : ρ ∈ 
   -- the error of Stirling's formula
   set err : ℝ → ℝ := fun L => (log (N L)! - (N L * log (N L) - N L)) / L with herr
   have herr0 : Tendsto err atTop (𝓝 0) := by
-    set c := log (Stirling.stirlingSeq 1) + log 2 with hc
-    have hb : Tendsto (fun L : ℝ => (c + log (ρ * L + 1)) / L) atTop (𝓝 0) := by
-      have h2 : Tendsto (fun x : ℝ => log x / x) atTop (𝓝 0) := by
-        simpa using tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
-      have h3 : Tendsto (fun L : ℝ => ρ * L + 1) atTop atTop :=
-        tendsto_atTop_add_const_right _ _ (tendsto_id.const_mul_atTop hρ0)
-      have h4 : Tendsto (fun L : ℝ => ρ + L⁻¹) atTop (𝓝 (ρ + 0)) :=
-        tendsto_const_nhds.add tendsto_inv_atTop_zero
-      have h5 := (h2.comp h3).mul h4
-      rw [zero_mul] at h5
-      have h6 : Tendsto (fun L : ℝ => c / L) atTop (𝓝 0) :=
-        tendsto_const_nhds.div_atTop tendsto_id
-      have h7 := h6.add h5
-      rw [add_zero] at h7
-      refine h7.congr' ?_
-      filter_upwards [eventually_gt_atTop 0] with L hL
-      have : ρ * L + 1 ≠ 0 := by positivity
-      simp only [Function.comp_apply]
-      field_simp
-    refine squeeze_zero_norm' ?_ hb
-    filter_upwards [eventually_gt_atTop 0] with L hL
-    rw [herr, Real.norm_eq_abs, abs_div, abs_of_pos hL]
-    refine div_le_div_of_nonneg_right
-      ((PhysicsMath.Mathematics.abs_log_factorial_sub_le (N L)).trans ?_) hL.le
-    refine add_le_add_right (log_le_log (by positivity) ?_) _
-    have := Nat.floor_le (mul_nonneg hρ0.le hL.le)
-    linarith
+    simpa only [herr, hNdef, mul_comm ρ]
+      using PhysicsMath.Mathematics.tendsto_log_factorial_floor_sub_div hρ0.le
   set F : ℝ → ℝ := fun L => (N L : ℝ) / L
       * (log z + log ((1 - a * ((N L : ℝ) / L) + a / L) / ((N L : ℝ) / L)) + 1)
     + β * α * ((N L : ℝ) / L) ^ 2 - err L with hF
@@ -281,7 +256,7 @@ private theorem tendsto_log_kacTerm_div (ha : 0 < a) (hz : 0 < z) (hρ : ρ ∈ 
     have := hL.ne'
     field_simp
     ring
-  change F L = log (kacTerm a α β z L (N L)) / L
+  rw [show ⌊ρ * L⌋₊ = N L from rfl]
   rw [kacTerm, configIntegral_rods ha hL.le, ite_eq_left (sub_pos.1 hℓ).le,
     log_mul (mul_ne_zero (div_ne_zero hz' hf) (pow_ne_zero _ hℓ.ne')) (exp_ne_zero _),
     log_mul (div_ne_zero hz' hf) (pow_ne_zero _ hℓ.ne'), log_div hz' hf, log_pow, log_pow,

@@ -11,6 +11,8 @@ For the Poisson distribution of mean `V a` the probability of the value `⌊V c�
 `e^{-V (c (log (c/a) - 1) + a)}` for large `V`. The proof uses Stirling's formula.
 
 ## Main results
+- `abs_log_factorial_sub_le`, `tendsto_log_factorial_floor_sub_div`: Stirling's formula with
+  its error
 - `tendsto_neg_log_poissonWeight_div`:
   `-(1/V) log (e^{-Va} (Va)^k/k!) → c (log (c/a) - 1) + a` for `k = ⌊V c⌋` and `V → ∞`
 -/
@@ -63,6 +65,27 @@ theorem abs_log_factorial_sub_le (k : ℕ) :
   rw [abs_of_nonneg (sub_nonneg.2 hlow)]
   linarith
 
+/-- The error of Stirling's formula for `⌊V c⌋!` is negligible against `V`. -/
+theorem tendsto_log_factorial_floor_sub_div {c : ℝ} (hc : 0 ≤ c) :
+    Tendsto (fun V : ℝ => (log ⌊V * c⌋₊ ! - (⌊V * c⌋₊ * log ⌊V * c⌋₊ - ⌊V * c⌋₊)) / V)
+      atTop (𝓝 0) := by
+  set A : ℝ := log (stirlingSeq 1) + log 2 + log (c + 1) with hA
+  have hbound : Tendsto (fun V : ℝ => A / V + log V / V) atTop (𝓝 0) := by
+    simpa using (tendsto_const_nhds.div_atTop tendsto_id).add
+      isLittleO_log_id_atTop.tendsto_div_nhds_zero
+  refine squeeze_zero_norm' ?_ hbound
+  filter_upwards [eventually_ge_atTop 1] with V hV
+  have hV0 : 0 < V := one_pos.trans_le hV
+  rw [norm_div, Real.norm_of_nonneg hV0.le, ← add_div]
+  refine div_le_div_of_nonneg_right ?_ hV0.le
+  refine (abs_log_factorial_sub_le _).trans ?_
+  have hle : (⌊V * c⌋₊ : ℝ) + 1 ≤ (c + 1) * V := by
+    have h := Nat.floor_le (mul_nonneg hV0.le hc)
+    linarith
+  have h := log_le_log (by positivity) hle
+  rw [log_mul (by positivity) hV0.ne'] at h
+  linarith
+
 /-- **The rate at which the Poisson weight of a large number vanishes**: for `a > 0`, `c ≥ 0` and
 `k = ⌊V c⌋`, `-(1/V) log (e^{-Va} (Va)^k / k!) → c (log c - log a - 1) + a` as `V → ∞`. -/
 theorem tendsto_neg_log_poissonWeight_div {a c : ℝ} (ha : 0 < a) (hc : 0 ≤ c) :
@@ -73,25 +96,7 @@ theorem tendsto_neg_log_poissonWeight_div {a c : ℝ} (ha : 0 < a) (hc : 0 ≤ c
   have hratio : Tendsto (fun V => (k V : ℝ) / V) atTop (𝓝 c) := by
     simpa only [hk, mul_comm c] using tendsto_nat_floor_mul_div_atTop (R := ℝ) hc
   have hmain := ((continuous_relEntropyTerm a).tendsto c).comp hratio
-  -- the error of Stirling's formula is of the order `log V`
-  have herr : Tendsto (fun V => e V / V) atTop (𝓝 0) := by
-    set A : ℝ := log (stirlingSeq 1) + log 2 + log (c + 1) with hA
-    have hbound : Tendsto (fun V : ℝ => A / V + log V / V) atTop (𝓝 0) := by
-      simpa using (tendsto_const_nhds.div_atTop tendsto_id).add
-        isLittleO_log_id_atTop.tendsto_div_nhds_zero
-    refine squeeze_zero_norm' ?_ hbound
-    filter_upwards [eventually_ge_atTop 1] with V hV
-    have hV0 : 0 < V := one_pos.trans_le hV
-    rw [norm_div, Real.norm_of_nonneg hV0.le, ← add_div]
-    refine div_le_div_of_nonneg_right ?_ hV0.le
-    refine (abs_log_factorial_sub_le (k V)).trans ?_
-    have hle : (k V : ℝ) + 1 ≤ (c + 1) * V := by
-      have h := Nat.floor_le (mul_nonneg hV0.le hc)
-      rw [hk]
-      linarith
-    have h := log_le_log (by positivity) hle
-    rw [log_mul (by positivity) hV0.ne'] at h
-    linarith
+  have herr : Tendsto (fun V => e V / V) atTop (𝓝 0) := tendsto_log_factorial_floor_sub_div hc
   have hsum := hmain.add herr
   rw [add_zero] at hsum
   refine hsum.congr' ?_
