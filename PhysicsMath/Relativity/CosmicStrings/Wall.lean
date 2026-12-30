@@ -236,7 +236,8 @@ private theorem matrixDeriv_christoffel_wallMetric (hn : ContDiff ℝ ∞ n) (hy
   fin_cases d <;> fin_cases a <;> fin_cases e <;>
     simp only [wallSymbols, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
       Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val, Matrix.cons_val_fin_one, partialDeriv_const, hq, hm, hKE, hmE, wallSymbolsDeriv] <;>
+      Matrix.cons_val, Matrix.cons_val_fin_one, partialDeriv_const, hq, hm, hKE, hmE,
+      wallSymbolsDeriv] <;>
     fin_cases c <;> simp
 
 /-- The Ricci tensor of the metric of a wall. -/

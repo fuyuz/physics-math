@@ -101,7 +101,8 @@ private theorem covDeriv_covDeriv (hφ : ContDiffAt ℝ 2 φ x)
   have hd : DifferentiableAt ℝ φ x := hφ.differentiableAt two_ne_zero
   have hdj := differentiableAt_partialDeriv_of_contDiffAt hφ j
   have hAj := (hasDerivAt_line_partialDeriv_zero (hA j) i).ofReal_comp
-  have h := (hasDerivAt_line_partialDeriv_zero hdj i).sub ((hAj.const_mul I).mul (hasDerivAt_line_partialDeriv_zero hd i))
+  have h := (hasDerivAt_line_partialDeriv_zero hdj i).sub
+    ((hAj.const_mul I).mul (hasDerivAt_line_partialDeriv_zero hd i))
   have e : partialDeriv i (covDeriv A φ j) x
       = partialDeriv i (partialDeriv j φ) x
         - I * (partialDeriv i (fun y => A y j) x * φ x + A x j * partialDeriv i φ x) := by

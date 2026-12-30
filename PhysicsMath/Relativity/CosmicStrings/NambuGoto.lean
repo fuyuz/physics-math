@@ -377,10 +377,10 @@ private theorem exists_leftRight [CompleteSpace E] (hx : ContDiff ℝ 2 (Functio
     rw [neg_one_mul, ← sub_eq_add_neg] at m
     have e1 : ((1, 1) : ℝ × ℝ) = (1, 0) + (0, 1) := by ext <;> simp
     have e2 : ((1, -1) : ℝ × ℝ) = (1, 0) - (0, 1) := by ext <;> simp
-    rw [e1, map_add, map_add, ← velocity_eq_fderiv hx, ← slope_eq_fderiv hx, ← velocity_eq_fderiv hx,
-      ← slope_eq_fderiv hx] at p
-    rw [e2, map_sub, map_sub, ← velocity_eq_fderiv hx, ← slope_eq_fderiv hx, ← velocity_eq_fderiv hx,
-      ← slope_eq_fderiv hx] at m
+    rw [e1, map_add, map_add, ← velocity_eq_fderiv hx, ← slope_eq_fderiv hx,
+      ← velocity_eq_fderiv hx, ← slope_eq_fderiv hx] at p
+    rw [e2, map_sub, map_sub, ← velocity_eq_fderiv hx, ← slope_eq_fderiv hx,
+      ← velocity_eq_fderiv hx, ← slope_eq_fderiv hx] at m
     rw [← hf, ← velocity_eq_fderiv hx, neg_one_smul, one_smul, sub_eq_zero]
     have e3 : -(slope x 0 (σ - t) - velocity x 0 (σ - t))
         + (slope x 0 (σ + t) + velocity x 0 (σ + t)) = (2 : ℝ) • velocity x t σ := by

@@ -144,7 +144,7 @@ theorem f_zero (hβ : 0 ≤ β) (hN : N ≠ 0) : f 0 = 0 := by
 private theorem intervalIntegrable_deriv_a (hβ : 0 ≤ β) (hN : N ≠ 0) {R : ℝ} (hR : 0 ≤ R) :
     IntervalIntegrable (deriv a) volume 0 R := by
   rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hR]
-  have h1 := (h.integrableOn_deriv_sq_div hβ hN).mono_set 
+  have h1 := (h.integrableOn_deriv_sq_div hβ hN).mono_set
     (Ioc_subset_Ioi_self : Ioc (0 : ℝ) R ⊆ Ioi 0)
   have h2 : IntegrableOn (fun r : ℝ => r) (Ioc 0 R) := continuous_id.integrableOn_Ioc
   refine ((h1.add h2).div_const 2).mono'
