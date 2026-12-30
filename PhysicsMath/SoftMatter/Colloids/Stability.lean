@@ -270,7 +270,7 @@ theorem exists_barrier (h : IsColloid q T ε γ A) (hn : 0 < n)
 /-- **The rule of Schulze and Hardy**: for high surface potentials, `γ → 1`, the critical
 concentration tends to `(1536π)² ε³T⁵/(2e⁴A²q⁶)`, proportional to the inverse sixth power of the
 charge of the ions. -/
-theorem tendsto_criticalConcentration (hq : 0 < q) (hT : 0 < T) (ε A : ℝ) :
+theorem tendsto_criticalConcentration (hq : q ≠ 0) (hT : T ≠ 0) (ε A : ℝ) :
     Tendsto (fun φ0 => criticalConcentration q T ε (tanh (q * φ0 / (4 * T))) A) atTop
       (𝓝 ((1536 * π) ^ 2 * ε ^ 3 * T ^ 5 / (2 * exp 4 * A ^ 2 * q ^ 6))) := by
   have h1 : Tendsto (fun x => tanh x) atTop (𝓝 1) := by
@@ -287,11 +287,18 @@ theorem tendsto_criticalConcentration (hq : 0 < q) (hT : 0 < T) (ε A : ℝ) :
     simp only [Pi.div_apply]
     rw [tanh_eq, h4]
     field_simp
-  have h5 : Tendsto (fun φ0 => q * φ0 / (4 * T)) atTop atTop :=
-    (tendsto_id.const_mul_atTop hq).atTop_div_const (by positivity)
-  have h6 := (((h1.comp h5).pow 4).const_mul ((1536 * π) ^ 2 * ε ^ 3 * T ^ 5)).div_const
+  have h5 : Tendsto (fun φ0 => tanh (q * φ0 / (4 * T)) ^ 4) atTop (𝓝 1) := by
+    have h7 : ∀ c : ℝ, 0 < c → Tendsto (fun φ0 => tanh (c * φ0) ^ 4) atTop (𝓝 1) :=
+      fun c hc => by simpa using (h1.comp (tendsto_id.const_mul_atTop hc)).pow 4
+    rcases (div_ne_zero hq (mul_ne_zero four_ne_zero hT)).lt_or_gt with h | h
+    · refine (h7 _ (neg_pos.2 h)).congr fun φ0 => ?_
+      rw [neg_mul, tanh_neg, Even.neg_pow (by decide)]
+      ring_nf
+    · refine (h7 _ h).congr fun φ0 => ?_
+      ring_nf
+  have h6 := (h5.const_mul ((1536 * π) ^ 2 * ε ^ 3 * T ^ 5)).div_const
     (2 * exp 4 * A ^ 2 * q ^ 6)
-  rw [one_pow, mul_one] at h6
+  rw [mul_one] at h6
   exact h6
 
 end PhysicsMath.SoftMatter.Colloids
