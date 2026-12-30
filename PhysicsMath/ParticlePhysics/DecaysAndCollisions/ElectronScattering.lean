@@ -88,9 +88,7 @@ noncomputable def bhabhaAngle (ρ z : ℝ) : ℝ :=
 
 private theorem massless_dot (x y : Momentum) :
     minkowski (fourMomentum 0 x) (fourMomentum 0 y) = ‖x‖ * ‖y‖ - ⟪x, y⟫ := by
-  have h : ∀ x : Momentum, particleEnergy 0 x = ‖x‖ := fun x =>
-    shellEnergy_zero_left (norm_nonneg _)
-  rw [minkowski_fourMomentum, h, h]
+  rw [minkowski_fourMomentum, particleEnergy_massless, particleEnergy_massless]
 
 /-- The scalar products of the incoming momentum `k` and the outgoing `±p`. -/
 private theorem centre_dot {k p : Momentum} (hk : k ≠ 0) (hp : p ≠ 0) :

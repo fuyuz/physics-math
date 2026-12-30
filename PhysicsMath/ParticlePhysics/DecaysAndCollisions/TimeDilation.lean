@@ -219,8 +219,7 @@ theorem isMovingDecayRate₂_iff_isDecayRate₂ {M m₁ m₂ Γ : ℝ} (h₁ : 0
     (hW : ∀ p q, W p q = h (minkowski (fourMomentum m₁ p) (fourMomentum m₂ q))) :
     IsMovingDecayRate₂ M m₁ m₂ P W Γ ↔ IsDecayRate₂ M m₁ m₂ W (Γ * particleEnergy M P / M) := by
   have hM0 : 0 < M := (add_nonneg h₁ h₂).trans_lt hM
-  have hE0 : particleEnergy M 0 = M := by
-    rw [particleEnergy, norm_zero, shellEnergy, zero_pow two_ne_zero, zero_add, sqrt_sq hM0.le]
+  have hE0 : particleEnergy M 0 = M := particleEnergy_at_rest hM0.le
   have hE : 0 < particleEnergy M P :=
     hM0.trans_le (le_sqrt_of_sq_le (le_add_of_nonneg_left (sq_nonneg _)))
   rw [← isMovingDecayRate₂_zero_iff hM0.le,

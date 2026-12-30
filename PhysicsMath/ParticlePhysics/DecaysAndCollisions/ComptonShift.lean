@@ -61,13 +61,10 @@ theorem comptonCos_eq_cos {m : ℝ} (hm : 0 < m) {k k' : Momentum} (hk : k ≠ 0
     comptonCos m (minkowski (fourMomentum m 0) (fourMomentum 0 k))
         (minkowski (fourMomentum m 0) (fourMomentum 0 k'))
       = ⟪k, k'⟫ / (‖k‖ * ‖k'‖) := by
-  have h0 : particleEnergy m 0 = m := by
-    rw [particleEnergy, norm_zero, shellEnergy, zero_pow two_ne_zero, zero_add,
-      Real.sqrt_sq hm.le]
   have h1 : ∀ q : Momentum, minkowski (fourMomentum m 0) (fourMomentum 0 q) = m * ‖q‖ := by
     intro q
-    rw [minkowski_fourMomentum, inner_zero_left, sub_zero, h0, particleEnergy,
-      shellEnergy_zero_left (norm_nonneg _)]
+    rw [minkowski_fourMomentum, inner_zero_left, sub_zero, particleEnergy_at_rest hm.le,
+      particleEnergy_massless]
   have h2 := compton_shift hm hk hk' hE
   have ha := norm_ne_zero_iff.2 hk
   have hb := norm_ne_zero_iff.2 hk'

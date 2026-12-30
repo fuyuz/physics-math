@@ -131,15 +131,13 @@ theorem minkowski_electron_neutrino (me : ℝ) (p q : Momentum) :
     minkowski (fourMomentum me q) (fourMomentum 0 (-p - q))
       = ((particleEnergy me q + particleEnergy 0 (-p - q)) ^ 2 - particleEnergy 0 p ^ 2
           - me ^ 2) / 2 := by
-  have hE : ∀ x : Momentum, particleEnergy 0 x = ‖x‖ := fun x =>
-    shellEnergy_zero_left (norm_nonneg _)
   have hq : particleEnergy me q ^ 2 = ‖q‖ ^ 2 + me ^ 2 := shellEnergy_sq _ _
   have hn : ‖-p - q‖ = ‖p + q‖ := by rw [← norm_neg, neg_sub, sub_neg_eq_add, add_comm]
   have h1 : ‖p‖ ^ 2 = ‖p + q‖ ^ 2 - 2 * ⟪p + q, q⟫ + ‖q‖ ^ 2 := by
     rw [← norm_sub_sq_real, add_sub_cancel_right]
   have h2 : ⟪q, -p - q⟫ = -⟪p + q, q⟫ := by
     rw [real_inner_comm, ← neg_add', inner_neg_left]
-  rw [minkowski_fourMomentum, h2, hE, hE, hn]
+  rw [minkowski_fourMomentum, h2, particleEnergy_massless, particleEnergy_massless, hn]
   linear_combination (1 / 2 : ℝ) * h1 - (1 / 2 : ℝ) * hq
 
 /-- **The squared amplitude of a muon at rest**, as a function of the energies
@@ -156,9 +154,7 @@ theorem muonSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) (G M m
         * ((particleEnergy me q + particleEnergy 0 (-p - q)) ^ 2 - particleEnergy 0 p ^ 2
           - me ^ 2) := by
   have h1 : minkowski (fourMomentum M 0) (fourMomentum 0 p) = M * particleEnergy 0 p := by
-    have h2 : particleEnergy M 0 = M := by
-      rw [particleEnergy, norm_zero, shellEnergy, zero_pow two_ne_zero, zero_add, sqrt_sq hM]
-    rw [minkowski_fourMomentum, inner_zero_left, sub_zero, h2]
+    rw [minkowski_fourMomentum, inner_zero_left, sub_zero, particleEnergy_at_rest hM]
   rw [muonSquare, sum_normSq_muonAmplitude h hcard G M me 0 (-p - q) q p hμ (hν _) (he _) (hv _),
     h1, minkowski_electron_neutrino]
   ring

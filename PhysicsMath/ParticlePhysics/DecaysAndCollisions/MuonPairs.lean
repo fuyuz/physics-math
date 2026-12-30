@@ -143,7 +143,7 @@ theorem photonSquare_cm (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) (e �
   have hw : 0 < √s / 2 := div_pos (sqrt_pos.2 hs) two_pos
   have hsq : (√s) ^ 2 = s := sq_sqrt hs.le
   have hE : particleEnergy 0 k = √s / 2 := by
-    rw [particleEnergy, shellEnergy_zero_left (norm_nonneg _), hk]
+    rw [particleEnergy_massless, hk]
   rw [photonSquare_eq h hcard _ μ k hua hvb huc hvd]
   simp only [minkowski_fourMomentum, particleEnergy_neg, hE, inner_neg_left, inner_neg_right,
     neg_neg, real_inner_self_eq_norm_sq, hk, real_inner_smul_left, sub_neg_eq_add]
@@ -167,7 +167,7 @@ theorem photonSquare_massless (h : IsGammaFamily γ) (hcard : Fintype.card n = 4
   have hsq : (√s) ^ 2 = s := sq_sqrt hs.le
   have hsq0 : √s ≠ 0 := (sqrt_pos.2 hs).ne'
   rw [photonSquare_cm h hcard e 0 hs hk hua hvb huc (by simpa only [neg_zero] using hvd),
-    particleEnergy, shellEnergy_zero_left (norm_nonneg _), hp, hk, real_inner_smul_left]
+    particleEnergy_massless, hp, hk, real_inner_smul_left]
   have hs2 : s = √s ^ 2 := hsq.symm
   generalize √s = w at hs2 hsq0 ⊢
   subst hs2
@@ -309,7 +309,8 @@ theorem isCrossSection_photon_iff (h : IsGammaFamily γ) (hcard : Fintype.card n
         * (4 * π * (R (√s) ^ 2 * f (R (√s)) * (√s / (4 * R (√s)))))) := by
     have h := isGoldenRate_two_body_angle (F := 2 * s) (E₀ := √s)
       (total := fun p : Momentum => particleEnergy μ p + particleEnergy μ (-p))
-      (density := density) (g := g) hu1 hgm hgb hgd hG hderiv hR0 hstates fun E => ⟨E, fun p hp => by
+      (density := density) (g := g) hu1 hgm hgb hgd hG hderiv hR0 hstates fun E => ⟨E,
+        fun p hp => by
         rw [mem_closedBall_zero_iff]
         have h1 := norm_le_particleEnergy μ p
         have h2 := particleEnergy_nonneg μ (-p)

@@ -235,9 +235,7 @@ theorem polarizedMuonSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card m = 
           - me ^ 2) := by
   have h1 : minkowski (fourMomentum M 0 - M • spinVector n) (fourMomentum 0 p)
       = M * (particleEnergy 0 p + ⟪n, p⟫) := by
-    have h2 : particleEnergy M 0 = M := by
-      rw [particleEnergy, norm_zero, shellEnergy, zero_pow two_ne_zero, zero_add,
-        Real.sqrt_sq hM.le]
+    have h2 : particleEnergy M 0 = M := particleEnergy_at_rest hM.le
     rw [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, minkowski_spinVector,
       minkowski_fourMomentum, inner_zero_left, sub_zero, h2, smul_eq_mul]
     ring

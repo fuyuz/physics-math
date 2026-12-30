@@ -42,12 +42,10 @@ theorem not_isCrossSection_of_forward_pole {s c₀ σ : ℝ} (hs : 0 < s) (hc₀
   intro h
   set R : ℝ := √s / 2 with hR
   have hR0 : 0 < R := div_pos (sqrt_pos.2 hs) two_pos
-  have hE : ∀ p : Momentum, particleEnergy 0 p = ‖p‖ := fun p =>
-    shellEnergy_zero_left (norm_nonneg _)
   set density : Momentum → ℝ := fun p => W p (-p) / (4 * ‖p‖ * ‖p‖) with hd
   have hint : IntegrableOn density (closedBall 0 R) := by
     have h1 := h.integrable √s
-    simp only [hE, norm_neg] at h1
+    simp only [particleEnergy_massless, norm_neg] at h1
     refine h1.mono_set fun p hp => ?_
     rw [mem_closedBall_zero_iff, hR] at hp
     rw [mem_ofPred_eq]

@@ -117,7 +117,7 @@ theorem isDecayRate_pion_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
     intro p hp
     have hr : 0 < ‖p‖ := norm_pos_iff.2 hp
     have h2 : particleEnergy 0 (-p) = ‖p‖ := by
-      rw [particleEnergy, norm_neg, shellEnergy_zero_left hr.le]
+      rw [particleEnergy_neg, particleEnergy_massless]
     have h1 : 0 < shellEnergy ml ‖p‖ := shellEnergy_pos _ hr
     rw [pionSquare_eq h hcard G fV ml hu hv, minkowski_fourMomentum, h2, inner_neg_right,
       real_inner_self_eq_norm_sq, particleEnergy, hf, hc]
@@ -154,7 +154,7 @@ theorem isDecayRate_pion_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
     have hE0 : 0 < E := hml.trans_lt hE
     ext p
     have h2 : particleEnergy 0 (-p) = ‖p‖ := by
-      rw [particleEnergy, norm_neg, shellEnergy_zero_left (norm_nonneg _)]
+      rw [particleEnergy_neg, particleEnergy_massless]
     rw [mem_ofPred_eq, mem_closedBall_zero_iff, h2, hR, particleEnergy, shellEnergy,
       ← le_sub_iff_add_le, le_div_iff₀ (mul_pos two_pos hE0)]
     have hr := norm_nonneg p
@@ -184,7 +184,7 @@ theorem isDecayRate_pion_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
   have hzero : pionSquare γ G fV ml u v 0 (-0)
       / (4 * particleEnergy ml 0 * particleEnergy 0 (-0)) = 0 := by
     have : particleEnergy 0 (-0 : Momentum) = 0 := by
-      rw [particleEnergy, neg_zero, norm_zero, shellEnergy_zero_left le_rfl]
+      rw [neg_zero, particleEnergy_massless, norm_zero]
     rw [this, mul_zero, div_zero]
   have hall : ∀ p : Momentum,
       pionSquare γ G fV ml u v p (-p) / (4 * particleEnergy ml p * particleEnergy 0 (-p))

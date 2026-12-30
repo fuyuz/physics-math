@@ -70,9 +70,8 @@ noncomputable def wPropagator (M : ℝ) (k p : Momentum) : ℝ :=
 theorem minkowski_transfer (k p : Momentum) :
     minkowski (fourMomentum 0 k - fourMomentum 0 p) (fourMomentum 0 k - fourMomentum 0 p)
       = -(2 * (‖k‖ * ‖p‖ - ⟪k, p⟫)) := by
-  have h : ∀ x : Momentum, particleEnergy 0 x = ‖x‖ := fun x =>
-    shellEnergy_zero_left (norm_nonneg _)
-  simp only [map_sub, LinearMap.sub_apply, minkowski_fourMomentum, h, real_inner_self_eq_norm_sq,
+  simp only [map_sub, LinearMap.sub_apply, minkowski_fourMomentum, particleEnergy_massless,
+    real_inner_self_eq_norm_sq,
     real_inner_comm k p]
   ring
 
@@ -84,11 +83,10 @@ theorem chargedSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) (G 
     (hνe : ∀ q, IsSpinorPair γ 0 (fourMomentum 0 q) (uνe q))
     (he : IsSpinorPair γ 0 (fourMomentum 0 (-k)) ue) :
     chargedSquare γ G uμ uν uνe ue p (-p) = 256 * G ^ 2 * ‖k‖ ^ 2 * ‖p‖ ^ 2 := by
-  have hE : ∀ x : Momentum, particleEnergy 0 x = ‖x‖ := fun x =>
-    shellEnergy_zero_left (norm_nonneg _)
   have hself : ∀ x : Momentum,
       minkowski (fourMomentum 0 x) (fourMomentum 0 (-x)) = 2 * ‖x‖ ^ 2 := fun x => by
-    rw [minkowski_fourMomentum, inner_neg_right, hE, hE, norm_neg, real_inner_self_eq_norm_sq]
+    rw [minkowski_fourMomentum, inner_neg_right, particleEnergy_massless, particleEnergy_massless,
+      norm_neg, real_inner_self_eq_norm_sq]
     ring
   have h1 := sum_normSq_muonAmplitude h hcard G 0 0 k p (-p) (-k) hν (hμ p) (hνe (-p)) he
   have h2 : minkowski (fourMomentum 0 (-p)) (fourMomentum 0 p) = 2 * ‖p‖ ^ 2 := by

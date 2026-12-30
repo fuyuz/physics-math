@@ -82,8 +82,6 @@ theorem exists_polarizedMuonSquare_reflection_ne {me : ℝ} (hme : 0 ≤ me) (hM
   have hs0 : 0 < s := div_pos (sub_pos.2 (pow_lt_pow_left₀ hwm hme two_ne_zero)) (by positivity)
   have hnorm : ∀ r : ℝ, 0 ≤ r → ‖r • n‖ = r := fun r hr => by
     rw [norm_smul, hn, mul_one, Real.norm_of_nonneg hr]
-  have hE0 : ∀ x : Momentum, particleEnergy 0 x = ‖x‖ := fun x =>
-    shellEnergy_zero_left (norm_nonneg _)
   have hq : particleEnergy me (s • n) = (w ^ 2 + me ^ 2) / (2 * w) := by
     rw [particleEnergy, shellEnergy, hnorm s hs0.le,
       show s ^ 2 + me ^ 2 = ((w ^ 2 + me ^ 2) / (2 * w)) ^ 2 by
@@ -98,11 +96,12 @@ theorem exists_polarizedMuonSquare_reflection_ne {me : ℝ} (hme : 0 ≤ me) (hM
     field_simp
     ring
   refine ⟨t • n, s • n, ?_, ?_, ?_⟩
-  · rw [hE0, hE0, hq, hthird, hnorm t ht0.le]
+  · rw [particleEnergy_massless, particleEnergy_massless, hq, hthird, hnorm t ht0.le]
     linear_combination hsum + 2 * ht
   · rw [real_inner_smul_right, real_inner_self_eq_norm_sq, hn, one_pow, mul_one]
     exact ht0.ne'
-  · rw [minkowski_electron_neutrino, hE0, hE0, hthird, hnorm t ht0.le]
+  · rw [minkowski_electron_neutrino, particleEnergy_massless, particleEnergy_massless, hthird,
+    hnorm t ht0.le]
     have h1 : particleEnergy me (s • n) ^ 2 = s ^ 2 + me ^ 2 := by
       rw [particleEnergy, shellEnergy_sq, hnorm s hs0.le]
     have h2 : 0 ≤ particleEnergy me (s • n) := particleEnergy_nonneg _ _
@@ -266,10 +265,7 @@ theorem sum_normSq_vectorAmplitude_spin_independent (h : IsGammaFamily γ)
   have hu : slash γ (fourMomentum M 0) *ᵥ u = (M : ℂ) • u := hpair.solves 0
   have hu2 : star u ⬝ᵥ u = ((2 * M : ℝ) : ℂ) := by
     have := hpair.inner_eq 0 0
-    have h0 : (fourMomentum M 0) 0 = M := by
-      change particleEnergy M 0 = M
-      rw [particleEnergy, norm_zero, shellEnergy, zero_pow two_ne_zero, zero_add,
-        Real.sqrt_sq hM.le]
+    have h0 : (fourMomentum M 0) 0 = M := particleEnergy_at_rest hM.le
     simpa [h0] using this
   have hUu := vecMulVec_polarizedSpinor h hcard hM hn hu hu2 hspin
   obtain ⟨T, hT⟩ : ∃ T, T = gamma5 γ * slash γ (spinVector n) := ⟨_, rfl⟩

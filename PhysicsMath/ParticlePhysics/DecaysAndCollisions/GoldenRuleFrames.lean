@@ -47,9 +47,7 @@ at rest. -/
 theorem isMovingDecayRate₂_zero_iff {M m₁ m₂ Γ : ℝ} (hM : 0 ≤ M)
     {W : Momentum → Momentum → ℝ} :
     IsMovingDecayRate₂ M m₁ m₂ 0 W Γ ↔ IsDecayRate₂ M m₁ m₂ W Γ := by
-  have h : particleEnergy M 0 = M := by
-    rw [particleEnergy, norm_zero, shellEnergy, zero_pow two_ne_zero, zero_add, sqrt_sq hM]
-  simp only [IsMovingDecayRate₂, IsDecayRate₂, h, zero_sub]
+  simp only [IsMovingDecayRate₂, IsDecayRate₂, particleEnergy_at_rest hM, zero_sub]
 
 /-- **Two particles with an angular distribution**: let the density of states be
 `g(|p|, cos θ)`, where `θ` is the angle between `p` and the unit vector `u`, with `r² |g|`

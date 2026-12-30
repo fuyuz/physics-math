@@ -302,9 +302,7 @@ private theorem isCrossSection_quadratic_iff {s a b σ : ℝ} (hs : 0 < s) {u : 
 /-- The scalar products in the centre of momentum frame of particles without mass. -/
 private theorem minkowski_massless (x y : Momentum) :
     minkowski (fourMomentum 0 x) (fourMomentum 0 y) = ‖x‖ * ‖y‖ - ⟪x, y⟫ := by
-  have h : ∀ x : Momentum, particleEnergy 0 x = ‖x‖ := fun x =>
-    shellEnergy_zero_left (norm_nonneg _)
-  rw [minkowski_fourMomentum, h, h]
+  rw [minkowski_fourMomentum, particleEnergy_massless, particleEnergy_massless]
 
 /-- **The cross section of `ν_μ e⁻ → ν_μ e⁻`**: `σ = (G² s/π)(g_L² + g_R²/3)`. -/
 theorem isCrossSection_neutrino_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)

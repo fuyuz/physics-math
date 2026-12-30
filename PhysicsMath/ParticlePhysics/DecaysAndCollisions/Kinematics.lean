@@ -46,6 +46,14 @@ theorem norm_le_particleEnergy (m : ℝ) (p : Momentum) : ‖p‖ ≤ particleEn
 theorem particleEnergy_neg (m : ℝ) (p : Momentum) : particleEnergy m (-p) = particleEnergy m p := by
   rw [particleEnergy, particleEnergy, norm_neg]
 
+/-- The energy of a particle without mass is the length of its momentum. -/
+theorem particleEnergy_massless (p : Momentum) : particleEnergy 0 p = ‖p‖ :=
+  shellEnergy_zero_left (norm_nonneg _)
+
+/-- The energy of a particle at rest is its mass. -/
+theorem particleEnergy_at_rest {m : ℝ} (hm : 0 ≤ m) : particleEnergy m 0 = m := by
+  rw [particleEnergy, norm_zero, shellEnergy, zero_pow two_ne_zero, zero_add, Real.sqrt_sq hm]
+
 @[fun_prop]
 theorem continuous_particleEnergy (m : ℝ) : Continuous (particleEnergy m) := by
   unfold particleEnergy

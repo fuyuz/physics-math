@@ -105,9 +105,7 @@ rest, `(γ⁵ s̸) u = (Σ·n) u`. -/
 theorem gamma5_slash_spinVector_mulVec (h : IsClifford γ) (hM : 0 < M) (n : Momentum)
     (hu : slash γ (fourMomentum M 0) *ᵥ u = (M : ℂ) • u) :
     (gamma5 γ * slash γ (spinVector n)) *ᵥ u = diracSpin γ n *ᵥ u := by
-  have h0 : particleEnergy M 0 = M := by
-    rw [particleEnergy, norm_zero, shellEnergy, zero_pow two_ne_zero, zero_add,
-      Real.sqrt_sq hM.le]
+  have h0 : particleEnergy M 0 = M := particleEnergy_at_rest hM.le
   have hγ0 : slash γ (fourMomentum M 0) = (M : ℂ) • γ 0 := by
     simp [slash, Fin.sum_univ_four, fourMomentum, h0, metricSign]
   have hslash : slash γ (spinVector n)
@@ -223,9 +221,7 @@ private theorem exists_spinState (h : IsGammaFamily γ) (hcard : Fintype.card m 
   obtain ⟨hH, hsq, hcomm⟩ := gamma5_slash_spinVector_properties h hn M
   set T := gamma5 γ * slash γ (spinVector n) with hT
   set P := slash γ (fourMomentum M 0) with hP
-  have h0 : particleEnergy M 0 = M := by
-    rw [particleEnergy, norm_zero, shellEnergy, zero_pow two_ne_zero, zero_add,
-      Real.sqrt_sq hM.le]
+  have h0 : particleEnergy M 0 = M := particleEnergy_at_rest hM.le
   have hp0 : (fourMomentum M 0) 0 = M := h0
   obtain ⟨w, hw⟩ := exists_isSpinorPair h.toIsClifford hcard (M := M)
     (minkowski_fourMomentum_self M 0) (fourMomentum_pos_or_eq_zero M 0)
@@ -305,10 +301,7 @@ theorem exists_polarizedSpinor (h : IsGammaFamily γ) (hcard : Fintype.card m = 
     exact CharZero.eq_neg_self_iff.1 h1
   have horth' : star w ⬝ᵥ u = 0 := by
     rw [Matrix.star_dotProduct, horth, star_zero]
-  have h0 : (fourMomentum M 0) 0 = M := by
-    change particleEnergy M 0 = M
-    rw [particleEnergy, norm_zero, shellEnergy, zero_pow two_ne_zero, zero_add,
-      Real.sqrt_sq hM.le]
+  have h0 : (fourMomentum M 0) 0 = M := particleEnergy_at_rest hM.le
   refine ⟨u, w, ⟨fun s => ?_, fun s t => ?_⟩, hu3, hw3⟩
   · fin_cases s
     exacts [hu1, hw1]
@@ -327,10 +320,7 @@ theorem vecMulVec_polarizedSpinor (h : IsGammaFamily γ) (hcard : Fintype.card m
   obtain ⟨hH, -, hcomm⟩ := gamma5_slash_spinVector_properties h hn M
   set T := gamma5 γ * slash γ (spinVector n) with hT
   set P := slash γ (fourMomentum M 0) with hP
-  have h0 : (fourMomentum M 0) 0 = M := by
-    change particleEnergy M 0 = M
-    rw [particleEnergy, norm_zero, shellEnergy, zero_pow two_ne_zero, zero_add,
-      Real.sqrt_sq hM.le]
+  have h0 : (fourMomentum M 0) 0 = M := particleEnergy_at_rest hM.le
   have horth : star u ⬝ᵥ w = 0 := by
     have h1 : star u ⬝ᵥ w = -(star u ⬝ᵥ w) := by
       conv_lhs => rw [← hspin, star_mulVec, hH, ← dotProduct_mulVec, hw3, dotProduct_neg]

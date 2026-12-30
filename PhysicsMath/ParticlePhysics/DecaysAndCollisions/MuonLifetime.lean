@@ -169,8 +169,6 @@ theorem muon_states_integral (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
               (32 * G ^ 2 * M * e.1 * ((e.2.1 + e.2.2) ^ 2 - e.1 ^ 2 - me ^ 2))) e).toReal := by
   set c : ℝ := 32 * G ^ 2 * M with hc
   have hc0 : 0 ≤ c := by positivity
-  have hE0 : ∀ x : Momentum, particleEnergy 0 x = ‖x‖ := fun x =>
-    shellEnergy_zero_left (norm_nonneg _)
   have hE2 : ∀ x : Momentum, ‖x‖ ≤ particleEnergy me x := norm_le_particleEnergy me
   set total : Momentum × Momentum → ℝ := fun x =>
     particleEnergy 0 x.1 + particleEnergy me x.2 + particleEnergy 0 (-x.1 - x.2) with htotal
@@ -186,14 +184,14 @@ theorem muon_states_integral (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
     have hn : ‖-x.1 - x.2‖ = ‖x.1 + x.2‖ := by
       rw [← norm_neg, neg_sub, sub_neg_eq_add, add_comm]
     rw [muonSquare_eq h hcard G M me hM.le hμ hν he hv, hW, hc]
-    simp only [hE0, hn]
+    simp only [particleEnergy_massless, hn]
   have hshell : ∀ x : Momentum × Momentum, density x
       = muonSquareOn me S γ G uμ uν ue v x.1 x.2
         / (8 * ‖x.1‖ * particleEnergy me x.2 * ‖x.1 + x.2‖) := by
     intro x
     have hn : ‖-x.1 - x.2‖ = ‖x.1 + x.2‖ := by
       rw [← norm_neg, neg_sub, sub_neg_eq_add, add_comm]
-    simp only [hdensity, hE0, hn]
+    simp only [hdensity, particleEnergy_massless, hn]
   have hon : ∀ x : Momentum × Momentum, muonSquareOn me S γ G uμ uν ue v x.1 x.2
       = if particleEnergy me x.2 ∈ S then W (‖x.1‖, particleEnergy me x.2, ‖x.1 + x.2‖)
         else 0 := by
@@ -250,7 +248,7 @@ theorem muon_states_integral (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
     have hsub : {x | total x ≤ E} ⊆ closedBall (0 : Momentum × Momentum) E := by
       intro x hx
       have h1 : ‖x.1‖ + particleEnergy me x.2 + ‖-x.1 - x.2‖ ≤ E := by
-        simpa only [htotal, hE0, mem_ofPred_eq] using hx
+        simpa only [htotal, particleEnergy_massless, mem_ofPred_eq] using hx
       have h5 := hE2 x.2
       have h2 := norm_nonneg x.1
       have h3 := norm_nonneg x.2
@@ -280,7 +278,7 @@ theorem muon_states_integral (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
     have hn : ‖-x.1 - x.2‖ = ‖x.1 + x.2‖ := by
       rw [← norm_neg, neg_sub, sub_neg_eq_add, add_comm]
     have ht : total x = ‖x.1‖ + particleEnergy me x.2 + ‖x.1 + x.2‖ := by
-      simp only [htotal, hE0, hn]
+      simp only [htotal, particleEnergy_massless, hn]
     have hs2 : shellEnergy me ‖x.2‖ = particleEnergy me x.2 := rfl
     simp only [shellEnergy_zero_left (norm_nonneg _), hs2]
     by_cases hx : total x ≤ E
