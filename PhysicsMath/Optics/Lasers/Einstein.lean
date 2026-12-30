@@ -125,7 +125,7 @@ theorem einstein_degeneracy [NeZero g₁] (hu : Tendsto u atTop atTop)
   exact sub_eq_zero.1 h
 
 /-- **The spectrum of the radiation**: `u(T) = (A/B₂₁)/(e^{q/T} - 1)`. -/
-theorem einstein_spectrum [NeZero g₁] [NeZero g₂] (hq : 0 < q) (hB : B₂₁ ≠ 0)
+theorem einstein_spectrum [NeZero g₁] [NeZero g₂] (hq : q ≠ 0) (hB : B₂₁ ≠ 0)
     (hu : Tendsto u atTop atTop)
     (hbal : ∀ T, 0 < T → IsEinsteinBalance A B₂₁ B₁₂ (upperOccupation g₁ g₂ q T⁻¹)
       (lowerOccupation g₁ g₂ q T⁻¹) (u T)) {T : ℝ} (hT : 0 < T) :
@@ -133,19 +133,21 @@ theorem einstein_spectrum [NeZero g₁] [NeZero g₂] (hq : 0 < q) (hB : B₂₁
   have h := (isEinsteinBalance_iff T (u T)).1 (hbal T hT)
   rw [einstein_degeneracy hu hbal] at h
   have hg : (g₂ : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne _)
-  have he : exp (q / T) - 1 ≠ 0 :=
-    (sub_pos.mpr (one_lt_exp_iff.mpr (div_pos hq hT))).ne'
+  have he : exp (q / T) - 1 ≠ 0 := by
+    rw [sub_ne_zero, Ne, exp_eq_one_iff]
+    exact div_ne_zero hq hT.ne'
   rw [eq_div_iff he, eq_div_iff hB]
   exact mul_left_cancel₀ hg (by linear_combination -h)
 
 /-- Conversely, with `g₁ B₁₂ = g₂ B₂₁` the spectrum `(A/B₂₁)/(e^{q/T} - 1)` is in balance with
 the atoms. -/
-theorem isEinsteinBalance_of_degeneracy [NeZero g₁] (hq : 0 < q) (hB : B₂₁ ≠ 0)
+theorem isEinsteinBalance_of_degeneracy [NeZero g₁] (hq : q ≠ 0) (hB : B₂₁ ≠ 0)
     (hg : g₁ * B₁₂ = g₂ * B₂₁) {T : ℝ} (hT : 0 < T) :
     IsEinsteinBalance A B₂₁ B₁₂ (upperOccupation g₁ g₂ q T⁻¹) (lowerOccupation g₁ g₂ q T⁻¹)
       (A / B₂₁ / (exp (q / T) - 1)) := by
-  have he : exp (q / T) - 1 ≠ 0 :=
-    (sub_pos.mpr (one_lt_exp_iff.mpr (div_pos hq hT))).ne'
+  have he : exp (q / T) - 1 ≠ 0 := by
+    rw [sub_ne_zero, Ne, exp_eq_one_iff]
+    exact div_ne_zero hq hT.ne'
   rw [isEinsteinBalance_iff, hg]
   field_simp
 
@@ -181,7 +183,7 @@ theorem einstein_coefficient_ratio [NeZero g₁] [NeZero g₂] {ħ ω : ℝ} (h�
     g₁ * B₁₂ = g₂ * B₂₁ ∧ A / B₂₁ = ħ * ω ^ 3 / π ^ 2 := by
   have hu := tendsto_spectralEnergyDensity_atTop hħ hω
   refine ⟨einstein_degeneracy hu hbal, ?_⟩
-  have h := einstein_spectrum (mul_pos hħ hω) hB hu hbal one_pos
+  have h := einstein_spectrum (mul_pos hħ hω).ne' hB hu hbal one_pos
   rw [spectralEnergyDensity_one_eq hħ hω one_pos] at h
   have he : exp (ħ * ω / 1) - 1 ≠ 0 :=
     (sub_pos.mpr (one_lt_exp_iff.mpr (div_pos (mul_pos hħ hω) one_pos))).ne'
