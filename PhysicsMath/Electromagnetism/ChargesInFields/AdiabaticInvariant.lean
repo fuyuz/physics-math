@@ -98,27 +98,6 @@ private theorem hasDerivAt_velocity_uniform (hm : m ≠ 0) (hb : Differentiable 
     field_simp
     ring
 
-/-- The canonical angular momentum about the axis, `x v_y - y v_x + θ' (x² + y²)`, is constant. -/
-private theorem angularMomentum_uniform (hm : m ≠ 0) (hb : Differentiable ℝ b)
-    (hmot : IsChargeMotion q m (axialElectric fun t _ _ => b (ε * t) / 2)
-      (axialMagnetic fun t _ _ => b (ε * t) / 2) x v) (s t : ℝ) :
-    x s 0 * v s 1 - x s 1 * v s 0 + q * b (ε * s) / (2 * m) * (x s 0 ^ 2 + x s 1 ^ 2)
-      = x t 0 * v t 1 - x t 1 * v t 0 + q * b (ε * t) / (2 * m) * (x t 0 ^ 2 + x t 1 ^ 2) := by
-  have hxd := fun s => hasDerivAt_pi.1 (hmot.position s)
-  have hd : ∀ s, HasDerivAt (fun s => x s 0 * v s 1 - x s 1 * v s 0
-      + q * b (ε * s) / (2 * m) * (x s 0 ^ 2 + x s 1 ^ 2)) 0 s := fun s => by
-    obtain ⟨h0, h1⟩ := hasDerivAt_velocity_uniform hm hb hmot s
-    have hθ : HasDerivAt (fun s => q * b (ε * s) / (2 * m))
-        (q * (ε * deriv b (ε * s)) / (2 * m)) s := by
-      refine ((((hb (ε * s)).hasDerivAt.comp s ((hasDerivAt_id' s).const_mul ε)).const_mul
-        q).div_const (2 * m)).congr_deriv ?_
-      ring
-    refine ((((hxd s 0).mul h1).sub ((hxd s 1).mul h0)).add
-      (hθ.mul (((hxd s 0).pow 2).add ((hxd s 1).pow 2)))).congr_deriv ?_
-    simp only [Pi.add_apply, Pi.pow_apply]
-    ring
-  exact is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv) s t
-
 /-- In the turning frame the motion is that of an oscillator: `η' = p` and `p' = -θ'² η`. -/
 private theorem exists_turningFrame (hm : m ≠ 0) (hb : Differentiable ℝ b)
     (hmot : IsChargeMotion q m (axialElectric fun t _ _ => b (ε * t) / 2)
@@ -279,7 +258,15 @@ theorem adiabatic_magneticMoment (hm : 0 < m) (hq : q ≠ 0) (hb : ContDiff ℝ 
   -- the canonical angular momentum is constant
   set Λ : ℝ → ℝ := fun s => x s 0 * v s 1 - x s 1 * v s 0
     + q * b (ε * s) / (2 * m) * (x s 0 ^ 2 + x s 1 ^ 2) with hΛ
-  have hΛc : Λ t = Λ 0 := angularMomentum_uniform hm.ne' hbd hmot t 0
+  have hΛc : Λ t = Λ 0 := by
+    have e : ∀ s, m * (x s 0 * v s 1 - x s 1 * v s 0)
+        + q * (b (ε * s) / 2 * (x s 0 ^ 2 + x s 1 ^ 2)) = m * Λ s := fun s => by
+      have := hm.ne'
+      simp only [hΛ]
+      field_simp
+    have h1 := hmot.canonicalAngularMomentum_const (α := fun t _ _ => b (ε * t) / 2) hm.ne'
+      (by fun_prop) t
+    exact mul_left_cancel₀ hm.ne' (by simpa only [e] using h1)
   have hμ : ∀ s, magneticMomentOf m (b (ε * s)) (v s)
       = |q| / 2 * oscillatorAction (Ω s) (η s) (p s) - q / 2 * Λ s := by
     intro s
