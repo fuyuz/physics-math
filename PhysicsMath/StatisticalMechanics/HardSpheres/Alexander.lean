@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Analysis.SpecificLimits.Normed
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Followable
 public import PhysicsMath.StatisticalMechanics.HardSpheres.ShortTime
 

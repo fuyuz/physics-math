@@ -1,12 +1,6 @@
 module
 
-public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
-public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-public import PhysicsMath.Mathematics.AlgebraicIntegrals
 public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.Duality
 
 /-!

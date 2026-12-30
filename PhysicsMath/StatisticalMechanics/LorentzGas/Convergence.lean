@@ -1,10 +1,7 @@
 module
 
-public import Mathlib.Analysis.Calculus.MeanValue
-public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import PhysicsMath.Mathematics.PoissonConfigurations
 public import PhysicsMath.StatisticalMechanics.LorentzGas.CollisionParameters
-public import PhysicsMath.StatisticalMechanics.LorentzGas.Genericity
 public import PhysicsMath.StatisticalMechanics.LorentzGas.LowerBound
 
 /-!

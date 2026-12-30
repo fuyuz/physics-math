@@ -1,8 +1,5 @@
 module
 
-public import Mathlib.Algebra.Field.GeomSum
-public import Mathlib.Analysis.SpecialFunctions.Complex.Log
-public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.Dispersion
 public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.FermionModes
 public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.Fock
