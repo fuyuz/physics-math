@@ -116,7 +116,8 @@ noncomputable def pairRatePlane (F : ℝ) : ℝ :=
   4 * (F / (2 * π)) * ∫ k : ℝ, pairProbability F |k| / (2 * π)
 
 theorem pairRateLine_eq (F m : ℝ) :
-    pairRateLine F m = F / (2 * π) * Real.exp (-(π * m ^ 2 / F)) := rfl
+    pairRateLine F m = F / (2 * π) * Real.exp (-(π * m ^ 2 / F)) := by
+  rw [pairRateLine, pairProbability]
 
 private theorem pairProbability_transverseMass (F m k₁ k₂ : ℝ) :
     pairProbability F (transverseMass m k₁ k₂)

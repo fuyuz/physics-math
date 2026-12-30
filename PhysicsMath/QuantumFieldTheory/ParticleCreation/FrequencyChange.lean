@@ -168,7 +168,6 @@ theorem sqrt_createdNumber_le_sinh_integral (hω : ∀ t, HasDerivAt ω (ω' t) 
       push_cast
       rw [← mul_conj']
       ring
-    change 2 * (((ω' t / (2 * ω t) : ℝ) * A t + I * ω t * B t) * conj (B t)).re = _
     rw [e, add_re, re_ofReal_mul, re_ofReal_mul, I_re, mul_zero, add_zero, mul_assoc]
   have hle : ∀ t, 2 * (ω' t / (2 * ω t)) * (A t * conj (B t)).re
       ≤ 2 * k t * √(n t * (1 + n t)) := by
@@ -180,7 +179,7 @@ theorem sqrt_createdNumber_le_sinh_integral (hω : ∀ t, HasDerivAt ω (ω' t) 
     have hnorm : ‖A t * conj (B t)‖ = √(n t * (1 + n t)) := by
       rw [norm_mul, norm_conj, ← Real.sqrt_sq (mul_nonneg (norm_nonneg _) (norm_nonneg _)),
         mul_pow, hAB, mul_comm (1 + n t)]
-      rfl
+      simp only [hn, hB, createdNumber]
     have habs : |ω' t / (2 * ω t)| = k t := by
       rw [abs_div, abs_of_pos (mul_pos two_pos (hpos t))]
     rw [← hnorm, ← habs]
