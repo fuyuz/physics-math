@@ -20,6 +20,7 @@ cannot both tend to zero. Pure analysis; no physical assumption is used.
 
 ## Main results
 - `IsFluxSolutionOn.exists_tendsto`
+- `two_thirds_le_of_tendsto`
 - `IsFluxSolutionOn.exists_tendsto_ne_zero`: `φ π̄ - φ̄ π = i` implies a limit that is not zero
 - `isFrozenCoefficient_rpow`: the condition holds for `p = C (-x)^(1 - 2ν)`, `ν > 0`
 -/
@@ -309,6 +310,16 @@ private theorem two_thirds_le {φ π : ℝ → ℝ} (h : IsFluxSolutionOn p lam 
   rw [h1, h0, norm_zero, zero_mul, zero_add, Real.norm_eq_abs] at this
   have := (abs_le.1 this).1
   linarith
+
+/-- **The limit of the solution with `φ = 1` and `π = 0` at a point close enough to `0`**, in the
+sense that `|λ| ∫_{x₂}^0 (∫_{x₂}^x p)/p ≤ 1/4`, is at least `2/3`. -/
+theorem two_thirds_le_of_tendsto {φ π : ℝ → ℝ} (h : IsFluxSolutionOn p lam (Ico x₁ 0) φ π)
+    (hp : IsFrozenCoefficient p x₁) {x₂ L : ℝ} (hx₂ : x₂ ∈ Ico x₁ 0)
+    (hs : |lam| * ∫ x in Ioo x₂ 0, (∫ r in x₂..x, p r) / p x ≤ 1 / 4) (h1 : φ x₂ = 1)
+    (h0 : π x₂ = 0) (hL : Tendsto φ (𝓝[<] 0) (𝓝 L)) : 2 / 3 ≤ L := by
+  refine ge_of_tendsto hL ?_
+  filter_upwards [Ico_mem_nhdsLT hx₂.2] with x hx
+  exact two_thirds_le h hp hx₂ hx hs h1 h0
 
 /-- **The limit of a normalized complex solution is not zero**: if `φ π̄ - φ̄ π = i` then real and
 imaginary part span all real solutions, so they cannot both tend to zero. -/

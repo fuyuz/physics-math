@@ -18,7 +18,7 @@ there is exactly one solution. The proof is variation of constants: the amplitud
 ## Main results
 - `exists_isOscillatorSolutionOn_Iio`: existence of solutions on `(-∞, 0)`
 - `exists_asymptotic_form`
-- `exists_solution_with_asymptotic_form`; uniqueness is `IsOscillatorSolutionOn.eqOn_of_tendsto_sub`
+- `exists_solution_with_asymptotic_form`, `eqOn_of_asymptotic_form`: existence and uniqueness
 - `modeWronskian_of_asymptotic_form`: `u ū' - ū u' = 2i (|A|² - |B|²)`
 -/
 
@@ -411,5 +411,34 @@ theorem modeWronskian_of_asymptotic_form
   simp only [Function.comp_apply]
   rw [← hconj]
   exact h.modeWronskian_eq isOpen_Iio isPreconnected_Iio hx hy
+
+/-- **Only one solution has a given asymptotic form**: two solutions whose difference tends to zero
+at `-∞` agree, together with their derivatives. -/
+theorem eqOn_of_asymptotic_form {u' v' : ℝ → ℂ}
+    (h : IsOscillatorSolutionOn (fun x => 1 - q x) (Iio 0) u v)
+    (h' : IsOscillatorSolutionOn (fun x => 1 - q x) (Iio 0) u' v')
+    (hq : ContinuousOn q (Iio 0)) (hi : IntegrableOn q (Iic (-1)))
+    (hu : Tendsto (fun x => u x - u' x) atBot (𝓝 0)) : EqOn u u' (Iio 0) ∧ EqOn v v' (Iio 0) := by
+  -- a normalized solution that behaves like `e^(-ix)/√2`
+  obtain ⟨w, z, hw, h1, h2⟩ := exists_solution_with_asymptotic_form hq hi 1 0
+  set c : ℂ := ((√2 : ℝ) : ℂ)⁻¹ with hc
+  have hc2 : c * conj c = 1 / 2 := by
+    rw [hc, map_inv₀, Complex.conj_ofReal, ← mul_inv, ← Complex.ofReal_mul,
+      Real.mul_self_sqrt zero_le_two, Complex.ofReal_ofNat, one_div]
+  have hW : ∀ x ∈ Iio (0 : ℝ),
+      modeWronskian (fun x => c * w x) (fun x => c * z x) x = Complex.I := by
+    intro x hx
+    have := modeWronskian_of_asymptotic_form hw h1 h2 hx
+    rw [map_one, map_zero, Complex.ofReal_one, Complex.ofReal_zero, sub_zero, mul_one,
+      modeWronskian] at this
+    simp only [modeWronskian, map_mul]
+    linear_combination (c * conj c) * this + (2 * Complex.I) * hc2
+  refine (hw.const_mul c).eqOn_of_tendsto_sub h h' hW (k := 1) one_ne_zero (b := c)
+    (inv_ne_zero (Complex.ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 two_pos))) ?_ hu
+  have := h1.const_mul c
+  rw [mul_zero] at this
+  refine this.congr fun x => ?_
+  rw [Complex.ofReal_one, one_mul]
+  ring
 
 end PhysicsMath.Mathematics
