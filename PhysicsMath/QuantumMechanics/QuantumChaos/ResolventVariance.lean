@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.Mathematics.GaussianPoincare
+public import PhysicsMath.QuantumMechanics.QuantumChaos.GaussianCovariances
 public import PhysicsMath.QuantumMechanics.QuantumChaos.ResolventMoments
 
 /-!

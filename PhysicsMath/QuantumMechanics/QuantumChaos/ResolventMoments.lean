@@ -1,5 +1,8 @@
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Mul
+public import Mathlib.Analysis.Calculus.FDeriv.Pi
+public import Mathlib.Analysis.Matrix.Normed
 public import PhysicsMath.Mathematics.EntrywiseMatrixDerivative
 public import PhysicsMath.Mathematics.GaussianIntegrationByParts
 public import PhysicsMath.Mathematics.HermitianResolvent
