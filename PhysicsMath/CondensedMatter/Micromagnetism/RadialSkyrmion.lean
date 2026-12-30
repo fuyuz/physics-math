@@ -184,6 +184,95 @@ theorem contDiff_radialField {θ : ℝ → ℝ} {θ₀ θinf δ R : ℝ}
   · exact hθ.sin.mul (Complex.imCLM.contDiff.contDiffAt.comp x hp)
   · exact hθ.cos
 
+/-- **The derivatives of a rotationally symmetric field** along a coordinate line: `dΦ` is the
+rate of the polar angle of the position. -/
+private theorem partialDeriv_radialField {θ : ℝ → ℝ} {θ₀ θinf δ R : ℝ}
+    (h : IsSkyrmionProfile θ θ₀ θinf δ R) (n : ℤ) (φ₀ : ℝ) {x : Fin 2 → ℝ} (hx : x ≠ 0)
+    (i : Fin 2) (dΦ : ℝ)
+    (hdΦ : planeComplex (Pi.single i 1) / radius x
+        - planeComplex x * (x i / radius x : ℝ) / (radius x : ℂ) ^ 2
+      = dΦ * Complex.I * (planeComplex x / radius x)) :
+    partialDeriv i (radialField θ n φ₀) x
+      = ![cos (θ (radius x)) * (deriv θ (radius x) * (x i / radius x))
+              * (phaseFactor n φ₀ x).re
+            - sin (θ (radius x)) * (n * dΦ) * (phaseFactor n φ₀ x).im,
+          cos (θ (radius x)) * (deriv θ (radius x) * (x i / radius x))
+              * (phaseFactor n φ₀ x).im
+            + sin (θ (radius x)) * (n * dΦ) * (phaseFactor n φ₀ x).re,
+          -(sin (θ (radius x))) * (deriv θ (radius x) * (x i / radius x))] := by
+  set r := radius x with hr
+  have hr0 : 0 < r := radius_pos_of_ne hx
+  set E := phaseFactor n φ₀ x with hE
+  have hu0 : planeComplex x / r ≠ 0 := by
+    refine div_ne_zero (fun h0 => hx ?_) (Complex.ofReal_ne_zero.2 hr0.ne')
+    funext i
+    fin_cases i
+    · exact congrArg Complex.re h0
+    · exact congrArg Complex.im h0
+  have h0 : HasDerivAt (fun t : ℝ => x + t • Pi.single i 1) (Pi.single i 1) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (Pi.single i (1 : ℝ))).const_add x
+  have hx0 : x + (0 : ℝ) • Pi.single i 1 = x := by rw [zero_smul, add_zero]
+  have hrad : HasDerivAt (fun t : ℝ => radius (x + t • Pi.single i 1)) (x i / r) 0 := by
+    have h1 := HasDerivAt.radius h0 (by rwa [hx0])
+    rw [hx0] at h1
+    simpa [← hr] using h1
+  have hrad0 : radius (x + (0 : ℝ) • Pi.single i 1) = r := by rw [hx0]
+  have hz : HasDerivAt (fun t : ℝ => planeComplex (x + t • Pi.single i 1))
+      (planeComplex (Pi.single i 1)) 0 := by
+    have e : (fun t : ℝ => planeComplex (x + t • Pi.single i 1))
+        = fun t : ℝ => planeComplex x + (t : ℂ) * planeComplex (Pi.single i 1) := by
+      funext t
+      apply Complex.ext <;> simp [planeComplex]
+    rw [e]
+    simpa using ((Complex.ofRealCLM.hasDerivAt (x := (0 : ℝ))).mul_const
+      (planeComplex (Pi.single i 1))).const_add (planeComplex x)
+  have hrc : HasDerivAt (fun t : ℝ => (radius (x + t • Pi.single i 1) : ℂ)) (x i / r : ℝ) 0 :=
+    Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt 0 hrad
+  have hquot : HasDerivAt (fun t : ℝ => planeComplex (x + t • Pi.single i 1)
+        / (radius (x + t • Pi.single i 1) : ℂ)) (dΦ * Complex.I * (planeComplex x / r)) 0 := by
+    refine (hz.div hrc (by rw [hrad0]; exact Complex.ofReal_ne_zero.2 hr0.ne')).congr_deriv ?_
+    rw [hx0, ← hr, ← hdΦ]
+    have : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr0.ne'
+    field_simp
+  have hph : HasDerivAt (fun t : ℝ => phaseFactor n φ₀ (x + t • Pi.single i 1))
+      (n * dΦ * Complex.I * E) 0 := by
+    have h1 := ((hasDerivAt_zpow n (planeComplex x / r) (Or.inl hu0)).comp_of_eq (0 : ℝ) hquot
+      (by simp [← hr])).const_mul (Complex.exp (φ₀ * Complex.I))
+    refine h1.congr_deriv ?_
+    rw [hE, phaseFactor, ← hr]
+    have h2 : (planeComplex x / r) ^ (n - 1) * (planeComplex x / r)
+        = (planeComplex x / r) ^ n := by
+      rw [← zpow_add_one₀ hu0, sub_add_cancel]
+    rw [← h2]
+    ring
+  have hθ : HasDerivAt (fun t : ℝ => θ (radius (x + t • Pi.single i 1)))
+      (deriv θ r * (x i / r)) 0 :=
+    (h.contDiff.differentiable two_ne_zero r).hasDerivAt.comp_of_eq 0 hrad hrad0.symm
+  have hre : HasDerivAt (fun t : ℝ => (phaseFactor n φ₀ (x + t • Pi.single i 1)).re)
+      (-(n * dΦ * E.im)) 0 := by
+    refine (Complex.reCLM.hasFDerivAt.comp_hasDerivAt 0 hph).congr_deriv ?_
+    simp [Complex.mul_re]
+  have him : HasDerivAt (fun t : ℝ => (phaseFactor n φ₀ (x + t • Pi.single i 1)).im)
+      (n * dΦ * E.re) 0 := by
+    refine (Complex.imCLM.hasFDerivAt.comp_hasDerivAt 0 hph).congr_deriv ?_
+    simp [Complex.mul_im]
+  have hline : HasDerivAt (fun t : ℝ => radialField θ n φ₀ (x + t • Pi.single i 1))
+      ![cos (θ r) * (deriv θ r * (x i / r)) * E.re - sin (θ r) * (n * dΦ) * E.im,
+        cos (θ r) * (deriv θ r * (x i / r)) * E.im + sin (θ r) * (n * dΦ) * E.re,
+        -(sin (θ r)) * (deriv θ r * (x i / r))] 0 := by
+    refine hasDerivAt_pi.2 fun j => ?_
+    fin_cases j <;> simp only [radialField, Fin.reduceFinMk, cons_val]
+    · refine (hθ.sin.mul hre).congr_deriv ?_
+      rw [hrad0, hx0, ← hE]
+      ring
+    · refine (hθ.sin.mul him).congr_deriv ?_
+      rw [hrad0, hx0, ← hE]
+      ring
+    · refine hθ.cos.congr_deriv ?_
+      rw [hrad0]
+  exact (((contDiff_radialField h n φ₀).differentiable two_ne_zero x).hasFDerivAt.hasLineDerivAt
+    (Pi.single i 1)).unique hline
+
 /-- The density of a rotationally symmetric field: `ρ = n sin θ θ' / r`. -/
 private theorem chargeDensity_radialField {θ : ℝ → ℝ} {θ₀ θinf δ R : ℝ}
     (h : IsSkyrmionProfile θ θ₀ θinf δ R) (n : ℤ) (φ₀ : ℝ) {x : Fin 2 → ℝ} (hx : x ≠ 0) :
@@ -194,102 +283,24 @@ private theorem chargeDensity_radialField {θ : ℝ → ℝ} {θ₀ θinf δ R :
   have hr2 : r ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
     rw [hr, radius_sq, radiusSq, Fin.sum_univ_two]
   set E := phaseFactor n φ₀ x with hE
-  have hu0 : planeComplex x / r ≠ 0 := by
-    refine div_ne_zero (fun h0 => hx ?_) (Complex.ofReal_ne_zero.2 hr0.ne')
-    funext i
-    fin_cases i
-    · exact congrArg Complex.re h0
-    · exact congrArg Complex.im h0
-  -- the derivatives along the coordinate lines
-  have key : ∀ (i : Fin 2) (dΦ : ℝ),
-      (planeComplex (Pi.single i 1) / r - planeComplex x * (x i / r : ℝ) / r ^ 2
-        = dΦ * Complex.I * (planeComplex x / r)) →
-      partialDeriv i (radialField θ n φ₀) x
-        = ![cos (θ r) * (deriv θ r * (x i / r)) * E.re - sin (θ r) * (n * dΦ) * E.im,
-            cos (θ r) * (deriv θ r * (x i / r)) * E.im + sin (θ r) * (n * dΦ) * E.re,
-            -(sin (θ r)) * (deriv θ r * (x i / r))] := by
-    intro i dΦ hdΦ
-    have h0 : HasDerivAt (fun t : ℝ => x + t • Pi.single i 1) (Pi.single i 1) 0 := by
-      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (Pi.single i (1 : ℝ))).const_add x
-    have hx0 : x + (0 : ℝ) • Pi.single i 1 = x := by rw [zero_smul, add_zero]
-    have hrad : HasDerivAt (fun t : ℝ => radius (x + t • Pi.single i 1)) (x i / r) 0 := by
-      have h1 := HasDerivAt.radius h0 (by rwa [hx0])
-      rw [hx0] at h1
-      simpa [← hr] using h1
-    have hrad0 : radius (x + (0 : ℝ) • Pi.single i 1) = r := by rw [hx0]
-    have hz : HasDerivAt (fun t : ℝ => planeComplex (x + t • Pi.single i 1))
-        (planeComplex (Pi.single i 1)) 0 := by
-      have e : (fun t : ℝ => planeComplex (x + t • Pi.single i 1))
-          = fun t : ℝ => planeComplex x + (t : ℂ) * planeComplex (Pi.single i 1) := by
-        funext t
-        apply Complex.ext <;> simp [planeComplex]
-      rw [e]
-      simpa using ((Complex.ofRealCLM.hasDerivAt (x := (0 : ℝ))).mul_const
-        (planeComplex (Pi.single i 1))).const_add (planeComplex x)
-    have hrc : HasDerivAt (fun t : ℝ => (radius (x + t • Pi.single i 1) : ℂ)) (x i / r : ℝ) 0 :=
-      Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt 0 hrad
-    have hquot : HasDerivAt (fun t : ℝ => planeComplex (x + t • Pi.single i 1)
-          / (radius (x + t • Pi.single i 1) : ℂ)) (dΦ * Complex.I * (planeComplex x / r)) 0 := by
-      refine (hz.div hrc (by rw [hrad0]; exact Complex.ofReal_ne_zero.2 hr0.ne')).congr_deriv ?_
-      rw [hx0, ← hr, ← hdΦ]
-      have : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr0.ne'
-      field_simp
-    have hph : HasDerivAt (fun t : ℝ => phaseFactor n φ₀ (x + t • Pi.single i 1))
-        (n * dΦ * Complex.I * E) 0 := by
-      have h1 := ((hasDerivAt_zpow n (planeComplex x / r) (Or.inl hu0)).comp_of_eq (0 : ℝ) hquot
-        (by simp [← hr])).const_mul (Complex.exp (φ₀ * Complex.I))
-      refine h1.congr_deriv ?_
-      rw [hE, phaseFactor, ← hr]
-      have h2 : (planeComplex x / r) ^ (n - 1) * (planeComplex x / r)
-          = (planeComplex x / r) ^ n := by
-        rw [← zpow_add_one₀ hu0, sub_add_cancel]
-      rw [← h2]
-      ring
-    have hθ : HasDerivAt (fun t : ℝ => θ (radius (x + t • Pi.single i 1)))
-        (deriv θ r * (x i / r)) 0 :=
-      (h.contDiff.differentiable two_ne_zero r).hasDerivAt.comp_of_eq 0 hrad hrad0.symm
-    have hre : HasDerivAt (fun t : ℝ => (phaseFactor n φ₀ (x + t • Pi.single i 1)).re)
-        (-(n * dΦ * E.im)) 0 := by
-      refine (Complex.reCLM.hasFDerivAt.comp_hasDerivAt 0 hph).congr_deriv ?_
-      simp [Complex.mul_re]
-    have him : HasDerivAt (fun t : ℝ => (phaseFactor n φ₀ (x + t • Pi.single i 1)).im)
-        (n * dΦ * E.re) 0 := by
-      refine (Complex.imCLM.hasFDerivAt.comp_hasDerivAt 0 hph).congr_deriv ?_
-      simp [Complex.mul_im]
-    have hline : HasDerivAt (fun t : ℝ => radialField θ n φ₀ (x + t • Pi.single i 1))
-        ![cos (θ r) * (deriv θ r * (x i / r)) * E.re - sin (θ r) * (n * dΦ) * E.im,
-          cos (θ r) * (deriv θ r * (x i / r)) * E.im + sin (θ r) * (n * dΦ) * E.re,
-          -(sin (θ r)) * (deriv θ r * (x i / r))] 0 := by
-      refine hasDerivAt_pi.2 fun j => ?_
-      fin_cases j <;> simp only [radialField, Fin.reduceFinMk, cons_val]
-      · refine (hθ.sin.mul hre).congr_deriv ?_
-        rw [hrad0, hx0, ← hE]
-        ring
-      · refine (hθ.sin.mul him).congr_deriv ?_
-        rw [hrad0, hx0, ← hE]
-        ring
-      · refine hθ.cos.congr_deriv ?_
-        rw [hrad0]
-    exact (((contDiff_radialField h n φ₀).differentiable two_ne_zero x).hasFDerivAt.hasLineDerivAt
-      (Pi.single i 1)).unique hline
   have hrc : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr0.ne'
-  have d0 := key 0 (-(x 1) / r ^ 2) (by
+  have d0 := partialDeriv_radialField h n φ₀ hx 0 (-(x 1) / r ^ 2) (by
     have hrr : (r : ℂ) ^ 2 = (x 0 : ℂ) ^ 2 + (x 1 : ℂ) ^ 2 := by exact_mod_cast hr2
     have hz : planeComplex x = x 0 + x 1 * Complex.I := by
       apply Complex.ext <;> simp [planeComplex]
     have h1 : planeComplex (Pi.single 0 1) = 1 := by
       apply Complex.ext <;> simp [planeComplex]
-    rw [h1, hz]
+    rw [← hr, h1, hz]
     push_cast
     field_simp
     linear_combination hrr + (x 1 : ℂ) ^ 2 * Complex.I_sq)
-  have d1 := key 1 (x 0 / r ^ 2) (by
+  have d1 := partialDeriv_radialField h n φ₀ hx 1 (x 0 / r ^ 2) (by
     have hrr : (r : ℂ) ^ 2 = (x 0 : ℂ) ^ 2 + (x 1 : ℂ) ^ 2 := by exact_mod_cast hr2
     have hz : planeComplex x = x 0 + x 1 * Complex.I := by
       apply Complex.ext <;> simp [planeComplex]
     have h1 : planeComplex (Pi.single 1 1) = Complex.I := by
       apply Complex.ext <;> simp [planeComplex]
-    rw [h1, hz]
+    rw [← hr, h1, hz]
     push_cast
     field_simp
     linear_combination Complex.I * hrr - (x 0 : ℂ) * (x 1 : ℂ) * Complex.I_sq)
@@ -300,7 +311,7 @@ private theorem chargeDensity_radialField {θ : ℝ → ℝ} {θ₀ θinf δ R :
     rw [h1, one_pow, Complex.normSq_apply] at h2
     linear_combination -h2
   have hm : radialField θ n φ₀ x = ![sin (θ r) * E.re, sin (θ r) * E.im, cos (θ r)] := rfl
-  rw [chargeDensity, areaDensity, d0, d1, hm]
+  rw [chargeDensity, areaDensity, d0, d1, hm, ← hr, ← hE]
   simp only [cross_apply, dotProduct, Fin.sum_univ_three, cons_val]
   have hsc := sin_sq_add_cos_sq (θ r)
   have key2 : (x 0 / r) * (x 0 / r ^ 2) - (x 1 / r) * (-(x 1) / r ^ 2) = 1 / r := by

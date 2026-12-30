@@ -88,13 +88,50 @@ theorem criticalDensity_eq_square_add {x : Fin 2 → ℝ} (hm : DifferentiableAt
 
 /-! ### The bound -/
 
-/-- **The bound of critical coupling**: a field that equals `e_z` outside a ball has
-`8πAQ ≤ E`, with equality exactly if `𝒟₁m + m × 𝒟₂m = 0` everywhere. -/
-theorem criticalEnergy_bound (hm : ContDiff ℝ 1 m) (h1 : ∀ x, m x ⬝ᵥ m x = 1)
-    {R : ℝ} (hR : ∀ x, R ≤ ‖x‖ → m x = ![0, 0, 1]) (hA : 0 ≤ A) :
-    8 * π * A * charge m ≤ skyrmionEnergy A (2 * A * κ) (criticalPotential A κ) m ∧
-      (0 < A → (skyrmionEnergy A (2 * A * κ) (criticalPotential A κ) m = 8 * π * A * charge m ↔
-        ∀ x, firstOrderResidual κ m x = 0)) := by
+/-- The curl of a field that is `e_z` outside a ball is integrable, and its integral vanishes. -/
+private theorem integral_planarCurl_two (hm : ContDiff ℝ 1 m) {R : ℝ}
+    (hR : ∀ x, R ≤ ‖x‖ → m x = ![0, 0, 1]) :
+    Integrable (fun x => planarCurl m x 2) ∧ ∫ x, planarCurl m x 2 = 0 := by
+  have hcomp : ∀ k : Fin 3, ContDiff ℝ 1 fun x => m x k := fun k => contDiff_pi.1 hm k
+  have hcurl : ∀ x, planarCurl m x 2
+      = partialDeriv 0 (fun y => m y 1) x - partialDeriv 1 (fun y => m y 0) x := fun x => by
+    rw [← partialDeriv_apply_coord (hm.differentiable one_ne_zero x),
+      ← partialDeriv_apply_coord (hm.differentiable one_ne_zero x)]
+    simp only [planarCurl, cons_val]
+  have hci : ∀ (i : Fin 2) (k : Fin 3), k ≠ 2 →
+      Integrable (partialDeriv i fun y => m y k) ∧ ∫ x, partialDeriv i (fun y => m y k) x = 0 := by
+    intro i k hk
+    have hs : HasCompactSupport fun y => m y k :=
+      hasCompactSupport_of_forall_lt_norm fun x hx => by
+      rw [hR x hx.le]
+      fin_cases k <;> simp_all
+    exact ⟨(continuous_partialDeriv (hcomp k)).integrable_of_hasCompactSupport
+      (hasCompactSupport_partialDeriv hs), integral_partialDeriv_eq_zero (hcomp k) hs i⟩
+  simp only [hcurl]
+  have h01 := hci 0 1 (by decide)
+  have h10 := hci 1 0 (by decide)
+  exact ⟨h01.1.sub h10.1, by rw [integral_sub h01.1 h10.1, h01.2, h10.2, sub_zero]⟩
+
+private theorem continuous_firstOrderResidual (hm : ContDiff ℝ 1 m) (κ : ℝ) :
+    Continuous (firstOrderResidual κ m) := by
+  have h0c := continuous_partialDeriv (i := 0) hm
+  have h1c := continuous_partialDeriv (i := 1) hm
+  have hmc := hm.continuous
+  unfold firstOrderResidual covariantDeriv
+  refine continuous_pi fun i => ?_
+  fin_cases i <;>
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, cross_apply, Fin.reduceFinMk,
+      cons_val] <;>
+    fun_prop
+
+/-- **The energy at critical coupling as a square** (Bogomolny): for `A ≠ 0` the energy of a field
+that is `e_z` outside a ball is `A ∫ |𝒟₁m + m × 𝒟₂m|² + 8πAQ`. -/
+private theorem skyrmionEnergy_critical_eq (hm : ContDiff ℝ 1 m) (h1 : ∀ x, m x ⬝ᵥ m x = 1)
+    {R : ℝ} (hR : ∀ x, R ≤ ‖x‖ → m x = ![0, 0, 1]) (hA0 : A ≠ 0) (κ : ℝ) :
+    Integrable (fun x => firstOrderResidual κ m x ⬝ᵥ firstOrderResidual κ m x) ∧
+      skyrmionEnergy A (2 * A * κ) (criticalPotential A κ) m
+        = A * (∫ x, firstOrderResidual κ m x ⬝ᵥ firstOrderResidual κ m x)
+          + 8 * π * A * charge m := by
   have hd : ∀ x, R < ‖x‖ → ∀ i : Fin 2, partialDeriv i m x = 0 := fun _ hx i =>
     partialDeriv_eq_zero_of_forall_le_norm hR hx i
   have hint : ∀ {f : (Fin 2 → ℝ) → ℝ}, Continuous f → (∀ x, R < ‖x‖ → f x = 0) → Integrable f :=
@@ -116,40 +153,14 @@ theorem criticalEnergy_bound (hm : ContDiff ℝ 1 m) (h1 : ∀ x, m x ⬝ᵥ m x
     refine hint (by unfold criticalPotential; fun_prop) fun x hx => ?_
     rw [hR x hx.le]
     simp [criticalPotential]
-  have hcomp : ∀ k : Fin 3, ContDiff ℝ 1 fun x => m x k := fun k => contDiff_pi.1 hm k
-  have hcurl : ∀ x, planarCurl m x 2
-      = partialDeriv 0 (fun y => m y 1) x - partialDeriv 1 (fun y => m y 0) x := fun x => by
-    rw [← partialDeriv_apply_coord (hm.differentiable one_ne_zero x),
-      ← partialDeriv_apply_coord (hm.differentiable one_ne_zero x)]
-    simp only [planarCurl, cons_val]
-  have hci : ∀ (i : Fin 2) (k : Fin 3), k ≠ 2 →
-      Integrable (partialDeriv i fun y => m y k) ∧ ∫ x, partialDeriv i (fun y => m y k) x = 0 := by
-    intro i k hk
-    have hs : HasCompactSupport fun y => m y k :=
-      hasCompactSupport_of_forall_lt_norm fun x hx => by
-      rw [hR x hx.le]
-      fin_cases k <;> simp_all
-    exact ⟨(continuous_partialDeriv (hcomp k)).integrable_of_hasCompactSupport
-      (hasCompactSupport_partialDeriv hs), integral_partialDeriv_eq_zero (hcomp k) hs i⟩
-  have hc : Integrable (fun x => planarCurl m x 2) ∧ ∫ x, planarCurl m x 2 = 0 := by
-    simp only [hcurl]
-    have h01 := hci 0 1 (by decide)
-    have h10 := hci 1 0 (by decide)
-    exact ⟨h01.1.sub h10.1, by rw [integral_sub h01.1 h10.1, h01.2, h10.2, sub_zero]⟩
+  have hc := integral_planarCurl_two hm hR
   set S : (Fin 2 → ℝ) → ℝ := fun x => firstOrderResidual κ m x ⬝ᵥ firstOrderResidual κ m x
     with hS
-  have hres : Continuous (firstOrderResidual κ m) := by
-    unfold firstOrderResidual covariantDeriv
-    refine continuous_pi fun i => ?_
-    fin_cases i <;>
-      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, cross_apply, Fin.reduceFinMk,
-        cons_val] <;>
-      fun_prop
+  have hres := continuous_firstOrderResidual hm κ
   have hSc : Continuous S := by
     rw [hS]
     unfold dotProduct
     fun_prop
-  have hS0 : 0 ≤ S := fun x => Finset.sum_nonneg fun i _ => mul_self_nonneg _
   -- the energy density is `A (S + 2ρ - 2κ (∇ × m)_z)`
   have hpt : ∀ x, A * exchangeDensity m x + dmDensity (2 * A * κ) m x
       + criticalPotential A κ (m x)
@@ -157,7 +168,7 @@ theorem criticalEnergy_bound (hm : ContDiff ℝ 1 m) (h1 : ∀ x, m x ⬝ᵥ m x
     have h := criticalDensity_eq_square_add (hm.differentiable one_ne_zero x) h1 κ
     simp only [dmDensity, criticalPotential, hS]
     linear_combination A * h
-  have hSi : A ≠ 0 → Integrable S := fun hA0 => by
+  have hSi : Integrable S := by
     have e : S = fun x => A⁻¹ * (A * exchangeDensity m x + dmDensity (2 * A * κ) m x
         + criticalPotential A κ (m x) - 2 * A * chargeDensity m x
         + 2 * A * κ * planarCurl m x 2) := by
@@ -168,26 +179,44 @@ theorem criticalEnergy_bound (hm : ContDiff ℝ 1 m) (h1 : ∀ x, m x ⬝ᵥ m x
     rw [e]
     exact ((((he.const_mul A).add hdm).add hV).sub (hρ.const_mul _) |>.add
       (hc.1.const_mul _)).const_mul _
-  have hE : A ≠ 0 → skyrmionEnergy A (2 * A * κ) (criticalPotential A κ) m
-      = A * (∫ x, S x) + 8 * π * A * charge m := fun hA0 => by
+  have hE : skyrmionEnergy A (2 * A * κ) (criticalPotential A κ) m
+      = A * (∫ x, S x) + 8 * π * A * charge m := by
     have h1' : Integrable fun x => A * exchangeDensity m x := he.const_mul A
     have h2' : Integrable fun x => A * exchangeDensity m x + dmDensity (2 * A * κ) m x :=
       h1'.add hdm
     have h3' : Integrable fun x => A * S x + 2 * A * chargeDensity m x :=
-      ((hSi hA0).const_mul A).add (hρ.const_mul _)
+      (hSi.const_mul A).add (hρ.const_mul _)
     rw [skyrmionEnergy, ← integral_const_mul, ← integral_add h1' hdm, ← integral_add h2' hV]
     simp only [hpt]
-    rw [integral_sub h3' (hc.1.const_mul _), integral_add ((hSi hA0).const_mul A)
+    rw [integral_sub h3' (hc.1.const_mul _), integral_add (hSi.const_mul A)
       (hρ.const_mul _), integral_const_mul, integral_const_mul, integral_const_mul, hc.2, charge]
     field_simp
     ring
+  exact ⟨hSi, hE⟩
+
+/-- **The bound of critical coupling**: a field that equals `e_z` outside a ball has
+`8πAQ ≤ E`, with equality exactly if `𝒟₁m + m × 𝒟₂m = 0` everywhere. -/
+theorem criticalEnergy_bound (hm : ContDiff ℝ 1 m) (h1 : ∀ x, m x ⬝ᵥ m x = 1)
+    {R : ℝ} (hR : ∀ x, R ≤ ‖x‖ → m x = ![0, 0, 1]) (hA : 0 ≤ A) :
+    8 * π * A * charge m ≤ skyrmionEnergy A (2 * A * κ) (criticalPotential A κ) m ∧
+      (0 < A → (skyrmionEnergy A (2 * A * κ) (criticalPotential A κ) m = 8 * π * A * charge m ↔
+        ∀ x, firstOrderResidual κ m x = 0)) := by
+  set S : (Fin 2 → ℝ) → ℝ := fun x => firstOrderResidual κ m x ⬝ᵥ firstOrderResidual κ m x
+    with hS
+  have hSc : Continuous S := by
+    have hres := continuous_firstOrderResidual hm κ
+    rw [hS]
+    unfold dotProduct
+    fun_prop
+  have hS0 : 0 ≤ S := fun x => Finset.sum_nonneg fun i _ => mul_self_nonneg _
   refine ⟨?_, fun hA0 => ?_⟩
   · rcases hA.eq_or_lt with rfl | hA0
     · simp [skyrmionEnergy, dmDensity, criticalPotential]
-    · rw [hE hA0.ne']
+    · rw [(skyrmionEnergy_critical_eq hm h1 hR hA0.ne' κ).2]
       exact le_add_of_nonneg_left (mul_nonneg hA (integral_nonneg hS0))
-  · rw [hE hA0.ne', add_eq_right, mul_eq_zero, or_iff_right hA0.ne',
-      integral_eq_zero_iff_of_nonneg hS0 (hSi hA0.ne')]
+  · obtain ⟨hSi, hE⟩ := skyrmionEnergy_critical_eq hm h1 hR hA0.ne' κ
+    rw [hE, add_eq_right, mul_eq_zero, or_iff_right hA0.ne',
+      integral_eq_zero_iff_of_nonneg hS0 hSi]
     constructor
     · intro h x
       have h0 : S = fun _ => 0 := Measure.eq_of_ae_eq h hSc continuous_const
