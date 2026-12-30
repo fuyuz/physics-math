@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ResolventBounds
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecificLimits.Normed
@@ -127,87 +128,90 @@ private theorem integral_sin_mul_sin_succ (n : ℕ) :
       exact_mod_cast sin_nat_mul_pi (n + 2)
     simp only [hF, h1, h2, mul_zero, sin_zero, zero_div, sub_self]
 
-/-- **The Stieltjes transform of the semicircle distribution.** -/
-theorem integral_inv_sub_semicircleMeasure {z m : ℂ} (hz : z.im ≠ 0)
-    (hm : m ^ 2 - z * m + 1 = 0) (him : m.im * z.im < 0) :
-    ∫ x : ℝ, (z - x)⁻¹ ∂semicircleMeasure = m := by
+private theorem norm_lt_one_of_semicircle_root {z m : ℂ}
+    (hm : m ^ 2 - z * m + 1 = 0) (him : m.im * z.im < 0) : ‖m‖ < 1 := by
   have hm0 : m ≠ 0 := by
     rintro rfl
     simp at hm
   have hz' : z = m + m⁻¹ := by
     field_simp
     linear_combination -hm
-  have hn : ‖m‖ < 1 := by
-    have hpos : 0 < Complex.normSq m := Complex.normSq_pos.2 hm0
-    have h : z.im = m.im * (1 - (Complex.normSq m)⁻¹) := by
-      rw [hz', Complex.add_im, Complex.inv_im]
-      ring
-    have h1 : 1 - (Complex.normSq m)⁻¹ < 0 := by
-      by_contra hc
-      rw [h, ← mul_assoc] at him
-      exact absurd him (not_lt.2 (mul_nonneg (mul_self_nonneg _) (not_lt.1 hc)))
-    rw [sub_neg, one_lt_inv₀ hpos, Complex.normSq_eq_norm_sq] at h1
-    exact (sq_lt_one_iff₀ (norm_nonneg _)).1 h1
-  have hden : ∀ θ : ℝ, z - ((2 * cos θ : ℝ) : ℂ) ≠ 0 := fun θ h => by
-    apply hz
-    have := congrArg Complex.im h
-    simpa [-Complex.ofReal_cos] using this
-  have hcont : Continuous fun x : ℝ => (z - x)⁻¹ :=
-    (continuous_const.sub Complex.continuous_ofReal).inv₀ fun x h => by
-      apply hz
-      have := congrArg Complex.im h
-      simpa using this
-  -- the Fourier series in `θ`
-  have hseries : ∀ θ : ℝ, HasSum (fun n : ℕ => m ^ (n + 1) * (sin ((n + 1 : ℕ) * θ) : ℂ))
-      ((sin θ : ℂ) * (z - ((2 * cos θ : ℝ) : ℂ))⁻¹) := by
-    intro θ
-    set e : ℂ := Complex.exp ((θ : ℂ) * Complex.I) with he
-    set e' : ℂ := Complex.exp (-(θ : ℂ) * Complex.I) with he'
-    have hee : e * e' = 1 := by
-      rw [he, he', ← Complex.exp_add, neg_mul, add_neg_cancel, Complex.exp_zero]
-    have hne : ‖e‖ = 1 := by rw [he, Complex.norm_exp_ofReal_mul_I]
-    have hne' : ‖e'‖ = 1 := by
-      rw [he', ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I]
-    have hq : ‖m * e‖ < 1 := by rwa [norm_mul, hne, mul_one]
-    have hp : ‖m * e'‖ < 1 := by rwa [norm_mul, hne', mul_one]
-    have hsin : ∀ n : ℕ, (sin ((n + 1 : ℕ) * θ) : ℂ)
-        = (e ^ (n + 1) - e' ^ (n + 1)) * (-Complex.I / 2) := fun n => by
-      rw [Complex.ofReal_sin, Complex.sin, he, he', ← Complex.exp_natCast_mul,
-        ← Complex.exp_natCast_mul]
-      push_cast
-      ring_nf
-    have h1 := (hasSum_geometric_of_norm_lt_one hq).mul_left (m * e)
-    have h2 := (hasSum_geometric_of_norm_lt_one hp).mul_left (m * e')
-    have h := (h1.sub h2).mul_right (-Complex.I / 2)
-    have hfun : (fun n : ℕ => m ^ (n + 1) * (sin ((n + 1 : ℕ) * θ) : ℂ))
-        = fun n => (m * e * (m * e) ^ n - m * e' * (m * e') ^ n) * (-Complex.I / 2) := by
-      funext n
-      rw [hsin, ← pow_succ', ← pow_succ', mul_pow, mul_pow]
-      ring
-    have hq1 : 1 - m * e ≠ 0 := sub_ne_zero.2 fun h => by
-      rw [← h, norm_one] at hq
-      exact lt_irrefl _ hq
-    have hp1 : 1 - m * e' ≠ 0 := sub_ne_zero.2 fun h => by
-      rw [← h, norm_one] at hp
-      exact lt_irrefl _ hp
-    have hs : (sin θ : ℂ) = (e - e') * (-Complex.I / 2) := by
-      have := hsin 0
-      simpa only [zero_add, Nat.cast_one, one_mul, pow_one] using this
-    have hc : ((2 * cos θ : ℝ) : ℂ) = e + e' := by
-      rw [Complex.ofReal_mul, Complex.ofReal_cos, Complex.cos, he, he']
-      push_cast
-      ring
-    have hprod : (1 - m * e) * (1 - m * e') = m * (z - (e + e')) := by
-      linear_combination hm + m ^ 2 * hee
-    rw [hfun]
-    convert h using 1
-    have hd : z - (e + e') ≠ 0 := hc ▸ hden θ
-    have e1 : m * e * (1 - m * e)⁻¹ - m * e' * (1 - m * e')⁻¹
-        = m * (e - e') / ((1 - m * e) * (1 - m * e')) := by
-      field_simp
-      ring
-    rw [e1, hprod, mul_div_mul_left _ _ hm0, hs, hc]
+  have hpos : 0 < Complex.normSq m := Complex.normSq_pos.2 hm0
+  have h : z.im = m.im * (1 - (Complex.normSq m)⁻¹) := by
+    rw [hz', Complex.add_im, Complex.inv_im]
     ring
+  have h1 : 1 - (Complex.normSq m)⁻¹ < 0 := by
+    by_contra hc
+    rw [h, ← mul_assoc] at him
+    exact absurd him (not_lt.2 (mul_nonneg (mul_self_nonneg _) (not_lt.1 hc)))
+  rw [sub_neg, one_lt_inv₀ hpos, Complex.normSq_eq_norm_sq] at h1
+  exact (sq_lt_one_iff₀ (norm_nonneg _)).1 h1
+
+/-- The generating function of the Chebyshev polynomials of the second kind: the Fourier series
+`∑ m^(n+1) sin ((n+1) θ) = sin θ/(z - 2 cos θ)` for `z = m + 1/m` and `|m| < 1`. -/
+private theorem hasSum_pow_mul_sin {z m : ℂ} (hm : m ^ 2 - z * m + 1 = 0) (hn : ‖m‖ < 1)
+    {θ : ℝ} (hd' : z - ((2 * cos θ : ℝ) : ℂ) ≠ 0) :
+    HasSum (fun n : ℕ => m ^ (n + 1) * (sin ((n + 1 : ℕ) * θ) : ℂ))
+      ((sin θ : ℂ) * (z - ((2 * cos θ : ℝ) : ℂ))⁻¹) := by
+  have hm0 : m ≠ 0 := by
+    rintro rfl
+    simp at hm
+  set e : ℂ := Complex.exp ((θ : ℂ) * Complex.I) with he
+  set e' : ℂ := Complex.exp (-(θ : ℂ) * Complex.I) with he'
+  have hee : e * e' = 1 := by
+    rw [he, he', ← Complex.exp_add, neg_mul, add_neg_cancel, Complex.exp_zero]
+  have hne : ‖e‖ = 1 := by rw [he, Complex.norm_exp_ofReal_mul_I]
+  have hne' : ‖e'‖ = 1 := by
+    rw [he', ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I]
+  have hq : ‖m * e‖ < 1 := by rwa [norm_mul, hne, mul_one]
+  have hp : ‖m * e'‖ < 1 := by rwa [norm_mul, hne', mul_one]
+  have hsin : ∀ n : ℕ, (sin ((n + 1 : ℕ) * θ) : ℂ)
+      = (e ^ (n + 1) - e' ^ (n + 1)) * (-Complex.I / 2) := fun n => by
+    rw [Complex.ofReal_sin, Complex.sin, he, he', ← Complex.exp_natCast_mul,
+      ← Complex.exp_natCast_mul]
+    push_cast
+    ring_nf
+  have h1 := (hasSum_geometric_of_norm_lt_one hq).mul_left (m * e)
+  have h2 := (hasSum_geometric_of_norm_lt_one hp).mul_left (m * e')
+  have h := (h1.sub h2).mul_right (-Complex.I / 2)
+  have hfun : (fun n : ℕ => m ^ (n + 1) * (sin ((n + 1 : ℕ) * θ) : ℂ))
+      = fun n => (m * e * (m * e) ^ n - m * e' * (m * e') ^ n) * (-Complex.I / 2) := by
+    funext n
+    rw [hsin, ← pow_succ', ← pow_succ', mul_pow, mul_pow]
+    ring
+  have hq1 : 1 - m * e ≠ 0 := sub_ne_zero.2 fun h => by
+    rw [← h, norm_one] at hq
+    exact lt_irrefl _ hq
+  have hp1 : 1 - m * e' ≠ 0 := sub_ne_zero.2 fun h => by
+    rw [← h, norm_one] at hp
+    exact lt_irrefl _ hp
+  have hs : (sin θ : ℂ) = (e - e') * (-Complex.I / 2) := by
+    have := hsin 0
+    simpa only [zero_add, Nat.cast_one, one_mul, pow_one] using this
+  have hc : ((2 * cos θ : ℝ) : ℂ) = e + e' := by
+    rw [Complex.ofReal_mul, Complex.ofReal_cos, Complex.cos, he, he']
+    push_cast
+    ring
+  have hprod : (1 - m * e) * (1 - m * e') = m * (z - (e + e')) := by
+    linear_combination hm + m ^ 2 * hee
+  rw [hfun]
+  convert h using 1
+  have hd : z - (e + e') ≠ 0 := hc ▸ hd'
+  have e1 : m * e * (1 - m * e)⁻¹ - m * e' * (1 - m * e')⁻¹
+      = m * (e - e') / ((1 - m * e) * (1 - m * e')) := by
+    field_simp
+    ring
+  rw [e1, hprod, mul_div_mul_left _ _ hm0, hs, hc]
+  ring
+
+/-- **The Stieltjes transform of the semicircle distribution.** -/
+theorem integral_inv_sub_semicircleMeasure {z m : ℂ} (hz : z.im ≠ 0)
+    (hm : m ^ 2 - z * m + 1 = 0) (him : m.im * z.im < 0) :
+    ∫ x : ℝ, (z - x)⁻¹ ∂semicircleMeasure = m := by
+  have hn := norm_lt_one_of_semicircle_root hm him
+  have hden : ∀ x : ℝ, z - (x : ℂ) ≠ 0 := sub_ofReal_ne_zero_of_im_ne_zero hz
+  have hcont : Continuous fun x : ℝ => (z - x)⁻¹ :=
+    (continuous_const.sub Complex.continuous_ofReal).inv₀ hden
   have hint : HasSum (fun n : ℕ => ∫ θ in (0 : ℝ)..π,
         (sin θ : ℂ) * (m ^ (n + 1) * (sin ((n + 1 : ℕ) * θ) : ℂ)))
       (∫ θ in (0 : ℝ)..π, sin θ ^ 2 • (z - ((2 * cos θ : ℝ) : ℂ))⁻¹) := by
@@ -219,7 +223,7 @@ theorem integral_inv_sub_semicircleMeasure {z m : ℂ} (hz : z.im ≠ 0)
       refine (mul_le_of_le_one_left (by positivity) (abs_sin_le_one _)).trans ?_
       exact mul_le_of_le_one_right (by positivity) (abs_sin_le_one _)
     · exact (summable_nat_add_iff 1).2 (summable_geometric_of_lt_one (norm_nonneg _) hn)
-    · have h := (hseries θ).mul_left (sin θ : ℂ)
+    · have h := (hasSum_pow_mul_sin hm hn (θ := θ) (hden _)).mul_left (sin θ : ℂ)
       rwa [Complex.real_smul, Complex.ofReal_pow, sq, mul_assoc]
   have hterm : ∀ n : ℕ, ∫ θ in (0 : ℝ)..π,
       (sin θ : ℂ) * (m ^ (n + 1) * (sin ((n + 1 : ℕ) * θ) : ℂ))
