@@ -332,14 +332,17 @@ theorem isFreeRotation_flip (hI : HasPrincipalMoments I J) (h0 : 0 < J 0) (h01 :
       |>.hasFDerivAt.comp_hasDerivAt t h
   · have habs : |u| ^ 2 = u ^ 2 := sq_abs u
     fin_cases k
-    · simp only [flip, hW, Fin.reduceFinMk, Fin.reduceAdd, Fin.isValue, Matrix.cons_val, ← hα, ← hγ, ← hκ, ← hθ]
+    · simp only [flip, hW, Fin.reduceFinMk, Fin.reduceAdd, Fin.isValue, Matrix.cons_val,
+        ← hα, ← hγ, ← hκ, ← hθ]
       rw [tanh_eq_sinh_div_cosh]
       field_simp
       linear_combination (-(u * sinh θ * |u|)) * r0
-    · simp only [flip, hW, Fin.reduceFinMk, Fin.reduceAdd, Fin.isValue, Matrix.cons_val, ← hα, ← hγ, ← hκ, ← hθ]
+    · simp only [flip, hW, Fin.reduceFinMk, Fin.reduceAdd, Fin.isValue, Matrix.cons_val,
+        ← hα, ← hγ, ← hκ, ← hθ]
       field_simp
       linear_combination (u * |u|) * r1
-    · simp only [flip, hW, Fin.reduceFinMk, Fin.reduceAdd, Fin.isValue, Matrix.cons_val, ← hα, ← hγ, ← hκ, ← hθ]
+    · simp only [flip, hW, Fin.reduceFinMk, Fin.reduceAdd, Fin.isValue, Matrix.cons_val,
+        ← hα, ← hγ, ← hκ, ← hθ]
       rw [tanh_eq_sinh_div_cosh]
       field_simp
       linear_combination (-(sinh θ * |u| ^ 2)) * r2 - (J 1 - J 0) * α * sinh θ * habs
