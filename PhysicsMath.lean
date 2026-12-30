@@ -517,6 +517,7 @@ public import PhysicsMath.Mathematics.BallotPolynomials
 public import PhysicsMath.Mathematics.BallotRatios
 public import PhysicsMath.Mathematics.BernoulliSets
 public import PhysicsMath.Mathematics.BernoulliSetsCorrelation
+public import PhysicsMath.Mathematics.BesselOne
 public import PhysicsMath.Mathematics.BesselZero
 public import PhysicsMath.Mathematics.BidiagonalLimit
 public import PhysicsMath.Mathematics.BidiagonalPolar
@@ -607,8 +608,10 @@ public import PhysicsMath.Mathematics.EscapeTime
 public import PhysicsMath.Mathematics.EvolutionRemainder
 public import PhysicsMath.Mathematics.ExpExpansion
 public import PhysicsMath.Mathematics.ExpGram
+public import PhysicsMath.Mathematics.ExpRemainder
 public import PhysicsMath.Mathematics.ExpTaylorBound
 public import PhysicsMath.Mathematics.ExponentialDecay
+public import PhysicsMath.Mathematics.ExponentialIntegral
 public import PhysicsMath.Mathematics.ExponentialLaw
 public import PhysicsMath.Mathematics.ExponentialMoments
 public import PhysicsMath.Mathematics.ExponentialMomentsVanishing
@@ -616,6 +619,7 @@ public import PhysicsMath.Mathematics.ExponentialOrbit
 public import PhysicsMath.Mathematics.ExponentialSeriesAsymptotics
 public import PhysicsMath.Mathematics.ExteriorMatrix
 public import PhysicsMath.Mathematics.FallingFactorial
+public import PhysicsMath.Mathematics.FarField
 public import PhysicsMath.Mathematics.FermiBose
 public import PhysicsMath.Mathematics.FermiDerivative
 public import PhysicsMath.Mathematics.FermiDifferences
@@ -637,6 +641,7 @@ public import PhysicsMath.Mathematics.FlowDerivative
 public import PhysicsMath.Mathematics.FlowVariation
 public import PhysicsMath.Mathematics.FormCounting
 public import PhysicsMath.Mathematics.FourPointInequality
+public import PhysicsMath.Mathematics.FourierLpTwo
 public import PhysicsMath.Mathematics.FractionalSingularity
 public import PhysicsMath.Mathematics.Fragmentation
 public import PhysicsMath.Mathematics.FragmentationExistence
@@ -737,6 +742,7 @@ public import PhysicsMath.Mathematics.LogMeanInequality
 public import PhysicsMath.Mathematics.LogSumExp
 public import PhysicsMath.Mathematics.LorentzDecomposition
 public import PhysicsMath.Mathematics.LorentzianFourier
+public import PhysicsMath.Mathematics.LosslessMatrix
 public import PhysicsMath.Mathematics.LowerBound
 public import PhysicsMath.Mathematics.MassShellMeasure
 public import PhysicsMath.Mathematics.MatrixCalculus
@@ -802,6 +808,7 @@ public import PhysicsMath.Mathematics.PlanarContours
 public import PhysicsMath.Mathematics.PlaneDerivatives
 public import PhysicsMath.Mathematics.PlaneDerivativesAt
 public import PhysicsMath.Mathematics.PlaneFourier
+public import PhysicsMath.Mathematics.PlaneRadialIntegrals
 public import PhysicsMath.Mathematics.PlaneWaveDerivatives
 public import PhysicsMath.Mathematics.PointwiseErgodic
 public import PhysicsMath.Mathematics.PoissonAverage
@@ -899,6 +906,7 @@ public import PhysicsMath.Mathematics.SignValue
 public import PhysicsMath.Mathematics.SignedPermutationTwirl
 public import PhysicsMath.Mathematics.SimonLieb
 public import PhysicsMath.Mathematics.SimultaneousDiagonalization
+public import PhysicsMath.Mathematics.SincIntegral
 public import PhysicsMath.Mathematics.SineBasis
 public import PhysicsMath.Mathematics.SineSquaredLaplace
 public import PhysicsMath.Mathematics.SingletTensors
@@ -967,6 +975,7 @@ public import PhysicsMath.Mathematics.TriangleFourier
 public import PhysicsMath.Mathematics.TrigTaylor
 public import PhysicsMath.Mathematics.TwoLevelHeat
 public import PhysicsMath.Mathematics.UniformAverage
+public import PhysicsMath.Mathematics.UnimodularBounded
 public import PhysicsMath.Mathematics.UnimodularRecurrence
 public import PhysicsMath.Mathematics.UnitTransfer
 public import PhysicsMath.Mathematics.UnitVectorDerivative
@@ -976,12 +985,14 @@ public import PhysicsMath.Mathematics.UnitaryLogarithm
 public import PhysicsMath.Mathematics.UpperHalfPlaneRoots
 public import PhysicsMath.Mathematics.VariationalLemma
 public import PhysicsMath.Mathematics.VectorBrownian
+public import PhysicsMath.Mathematics.VectorLaplacian
 public import PhysicsMath.Mathematics.VolterraLimit
 public import PhysicsMath.Mathematics.WalkAsymptotics
 public import PhysicsMath.Mathematics.WalkKernel
 public import PhysicsMath.Mathematics.WeakFokkerPlanck
 public import PhysicsMath.Mathematics.WeaklyHarmonic
 public import PhysicsMath.Mathematics.WeightedCommutator
+public import PhysicsMath.Mathematics.WidthInequality
 public import PhysicsMath.Mathematics.Wielandt
 public import PhysicsMath.Mathematics.WienerIntegral
 public import PhysicsMath.Mathematics.WindowIntegrals
@@ -992,6 +1003,19 @@ public import PhysicsMath.NuclearPhysics.AlphaDecay
 public import PhysicsMath.NuclearPhysics.Deuteron
 public import PhysicsMath.NuclearPhysics.LiquidDrop
 public import PhysicsMath.NuclearPhysics.ShellModel
+public import PhysicsMath.Optics.Beams.Gaussian
+public import PhysicsMath.Optics.Beams.Paraxial
+public import PhysicsMath.Optics.Beams.ParaxialError
+public import PhysicsMath.Optics.Beams.Resonator
+public import PhysicsMath.Optics.Beams.Widths
+public import PhysicsMath.Optics.Diffraction.Apertures
+public import PhysicsMath.Optics.Diffraction.Axis
+public import PhysicsMath.Optics.Diffraction.Crystal
+public import PhysicsMath.Optics.Diffraction.Fraunhofer
+public import PhysicsMath.Optics.Diffraction.Helmholtz
+public import PhysicsMath.Optics.Diffraction.PointSources
+public import PhysicsMath.Optics.Diffraction.RayleighSommerfeld
+public import PhysicsMath.Optics.Diffraction.RoundAperture
 public import PhysicsMath.Optics.Interfaces.Angles
 public import PhysicsMath.Optics.Interfaces.Energy
 public import PhysicsMath.Optics.Interfaces.Fermat
@@ -1003,6 +1027,15 @@ public import PhysicsMath.Optics.Interfaces.Postulates
 public import PhysicsMath.Optics.Interfaces.Refraction
 public import PhysicsMath.Optics.Interfaces.Vacuum
 public import PhysicsMath.Optics.Interfaces.Weak
+public import PhysicsMath.Optics.Interference.Coherence
+public import PhysicsMath.Optics.Interference.Grating
+public import PhysicsMath.Optics.Interference.TwoBeams
+public import PhysicsMath.Optics.Layers.Basic
+public import PhysicsMath.Optics.Layers.Crystal
+public import PhysicsMath.Optics.Layers.Films
+public import PhysicsMath.Optics.Layers.Gap
+public import PhysicsMath.Optics.Layers.Mirrors
+public import PhysicsMath.Optics.Layers.Reflection
 public import PhysicsMath.Optics.QuantumOptics.BeamSplitter
 public import PhysicsMath.Optics.QuantumOptics.ClassicalLight
 public import PhysicsMath.Optics.QuantumOptics.CoherentLight

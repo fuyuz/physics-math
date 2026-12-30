@@ -43,7 +43,8 @@ def freePath (L : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
 noncomputable def thinLens (f : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![1, 0; -f⁻¹, 1]
 
-/-- A **spherical mirror** of radius `R`: a lens of focal length `R/2`. -/
+/-- A **spherical mirror** of radius `R`: a lens of focal length `R/2`. Since `1/0 = 0`, `R = 0`
+stands for a flat mirror. -/
 noncomputable def sphericalMirror (R : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   thinLens (R / 2)
 

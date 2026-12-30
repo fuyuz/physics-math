@@ -17,8 +17,8 @@ Those of `Fraunhofer.lean`, with the incident wave `e^{ikz}`, which is `1` on th
 - `tendsto_farField_opening`: the pattern of an opening
 - `openingPattern_rectangle`: the rectangle, `b h sinc(q₁b/2) sinc(q₂h/2)`
 - `sinc_rectangle_first_zero`: the first dark fringe at `sin θ = λ/b`
-- `openingPattern_iUnion`, `openingPattern_grating`: several equal openings: the pattern of one
-  times that of the grating
+- `openingPattern_iUnion`, `normSq_openingPattern_grating`: several equal openings: the
+  pattern of one times that of the grating
 
 ## References
 - M. Born, E. Wolf, *Principles of Optics*

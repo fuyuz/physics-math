@@ -94,6 +94,9 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | The postulates of quantum mechanics, with the Hamiltonian of the Ising chain in a transverse field (an input that describes the system) | All energies of the ring from free fermions; a quantum phase transition at `h = J`: long-range order in the ground state for `h < J`, a gap and exponentially decaying correlations for `h > J`, a gap that closes like `1/N` and a logarithmic singularity of the energy at `h = J`; no transition at positive temperature; a field that is reversed in the time `τ` leaves behind a density of defects that decreases only like `τ^(−1/2)` in a long ring (Kibble, Zurek; Dziarmaga) |
 | The postulates of quantum mechanics, with a Hamiltonian that depends periodically on the time (an input that describes the system) | Floquet's theorem, quasi-energies and what is conserved once per period; Rabi's formula and the resonance line; a fast drive acts by its average, with the first correction and bounds for the error, so that circular driving creates a magnetic field; an oscillating field keeps an electron on a chain near its starting point exactly at the zeros of a Bessel function; in linear response a lattice system absorbs energy from a fast local drive only at an exponentially small rate, whatever its size; beyond linear response its energy per site stays nearly constant for exponentially long times, during which local observables follow an effective Hamiltonian; a symmetry that the drive has only together with a shift by half a period becomes one of this Hamiltonian; the ground state of a lattice system is no time crystal (Watanabe and Oshikawa) |
 | The postulates of quantum mechanics, with a mode of light as a harmonic oscillator, beam splitters as unitary matrices and the model of Jaynes and Cummings (inputs that describe the system) | Coherent states and their Poisson statistics; mixtures of them have `g² ≥ 1`, so a single photon is not classical light; interference of two photons (Hong, Ou and Mandel); Rabi oscillations in the vacuum; squeezed states as the states of minimal uncertainty |
+| Maxwell's equations with the conditions at every surface of a stack of transparent layers | The reflected and transmitted light as a product of matrices, and the balance of energy; Airy's formula for a film or an etalon; coatings that remove the reflection; mirrors from transparent layers, which transmit an exponentially small part; frequencies for which a periodic stack has no waves (a crystal for light in one dimension) |
+| Monochromatic light behind a screen, with Kirchhoff's assumption that the field in the opening is the incident one (an input); scatterers that each scatter once (an input) | A solution of the wave equation with these boundary values, and its Fourier transform as the pattern far away: gratings, the first dark ring of a round opening at `sin θ = c λ/D` with `1.20 < c < 1.25`, the bright spot in the middle of a shadow; the laws of Laue and Bragg, missing reflections of cubic crystals, the weakening of the peaks by thermal motion; the size of a star from the visibility of its fringes (Michelson) |
+| Beams along an axis, with the paraxial equation (an approximation, an input) | A bound for its error; Gaussian beams; waist times divergence is at least `λ/4π` for every beam (standard deviations, one transverse dimension); lenses, and the resonators that keep a Gaussian beam |
 | The postulates of quantum mechanics | Uncertainty relations, spectra, the probability densities of position and momentum, the harmonic oscillator, the hydrogen atom (stability, ground state, energy levels), existence and uniqueness of the time evolution, perturbation theory, conservation and precession of angular momentum, no-signalling, no-cloning, reduced states, Tsirelson's bound |
 | Operations can be applied to a part of a larger system, and this respects mixtures | Linearity, complete positivity, the Kraus form, unitary evolution together with an environment, the data processing inequality, Holevo's bound |
 | An open system evolves by physical operations without memory, continuously from its initial state | The Lindblad equation; reversible evolutions are unitary and obey the Schrödinger equation; a stationary state exists, and the entropy production is not negative; for jumps between levels the classical master equation and the relaxation to equilibrium; the coherence of a two-level system decays at least half as fast as its populations relax |
@@ -239,6 +242,10 @@ PhysicsMath/
 ├── NuclearPhysics/                  alpha decay, deuteron, liquid drop, magic numbers
 ├── Optics/
 │   ├── Interfaces/                  interface conditions, refraction, Fresnel's formulas
+│   ├── Beams/                       paraxial equation and its error, Gaussian beams, lenses, resonators
+│   ├── Diffraction/                 field behind a screen, patterns far away, crystals
+│   ├── Interference/                two beams, gratings, partial coherence
+│   ├── Layers/                      thin films, mirrors and crystals made of layers
 │   └── QuantumOptics/               coherent and squeezed states, photon statistics, beam splitters, Jaynes–Cummings
 ├── ParticlePhysics/
 │   ├── Anomalies/                   hypercharges and electric charges of a generation of fermions
@@ -367,7 +374,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `Elasticity/` | Elastic bodies |
 | `FluidDynamics/` | Fluid dynamics |
 | `Electromagnetism/` | Electromagnetism |
-| `Optics/` | `Interfaces/`, `QuantumOptics/` |
+| `Optics/` | `Interfaces/`, `Layers/`, `Interference/`, `Diffraction/`, `Beams/`, `QuantumOptics/` |
 | `Thermodynamics/` | Thermodynamics |
 | `StatisticalMechanics/` | Statistical mechanics |
 | `Relativity/` | `Special/`, `Dynamics/`, `General/`, `BlackHoles/`, `GravitationalWaves/`, `Cosmology/` |

@@ -19,7 +19,7 @@ the latter along `z`, which is the kernel of diffraction by a plane screen.
 
 ## Main results
 - `helmholtz_of_solvesMaxwell`: **`ΔU + ω² U = 0`**
-- `isHelmholtzOn_planeWaveZ`, `isHelmholtzOn_sphericalWave`, `isHelmholtzOn_diffractionKernel`
+- `isHelmholtzOn_planeWaveZ`, `isHelmholtzOn_pointWave`, `isHelmholtzOn_diffractionKernel`
 - `diffractionKernel_eq`: `-(1/2π) ∂_z (e^{ikr}/r) = (z/(2πr²)) (1/r - ik) e^{ikr}`
 
 ## References

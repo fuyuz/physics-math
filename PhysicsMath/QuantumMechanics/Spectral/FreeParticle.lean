@@ -24,8 +24,9 @@ not a postulate; the time evolution is the Schrödinger equation of
 - `position_mean_free`: **`⟨x⟩(t) = ⟨x⟩(0) + t ⟨p⟩/m`**
 
 ## Not covered
-The spreading of wave packets and initial states that are not Schwartz functions, for which the
-mean position need not exist.
+Initial states that are not Schwartz functions, for which the mean position need not exist. The
+spreading of wave packets is proved in `Optics/Beams/Widths.lean` for beams of light, which obey
+the same equation (`paraxialField_eq_freeSchwartz`).
 
 ## References
 - J. J. Sakurai, *Modern Quantum Mechanics*, §2.2

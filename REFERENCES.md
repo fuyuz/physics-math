@@ -297,6 +297,20 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | E. Wiechert, *Elektrodynamische Elementargesetze*, [Ann. Phys. 309, 667 (1901)](https://doi.org/10.1002/andp.19013090403) | The potentials | bibliographic data only |
 | J. Schwinger, *On the Classical Radiation of Accelerated Electrons*, [Phys. Rev. 75, 1912 (1949)](https://doi.org/10.1103/PhysRev.75.1912) | Losses in a ring, the cone of the radiation | bibliographic data only |
 
+### Wave optics
+
+| Source | Used for | Read |
+|---|---|---|
+| Lord Rayleigh, *On the passage of waves through apertures in plane screens, and allied problems*, [Philos. Mag. 43, 259 (1897)](https://doi.org/10.1080/14786449708620990) | The field behind a screen: `Optics/Diffraction/` | bibliographic data only |
+| A. Sommerfeld, *Mathematische Theorie der Diffraction*, [Math. Ann. 47, 317 (1896)](https://doi.org/10.1007/BF01447273) | The same | bibliographic data only |
+| A. A. Michelson, F. G. Pease, *Measurement of the diameter of alpha Orionis with the interferometer*, [Astrophys. J. 53, 249 (1921)](https://doi.org/10.1086/142603) | Visibility of fringes: `Optics/Interference/Coherence.lean` | bibliographic data only |
+| W. H. Bragg, W. L. Bragg, *The reflection of X-rays by crystals*, [Proc. R. Soc. Lond. A 88, 428 (1913)](https://doi.org/10.1098/rspa.1913.0040) | Bragg's law | bibliographic data only |
+| I. Waller, *Zur Frage der Einwirkung der Wärmebewegung auf die Interferenz von Röntgenstrahlen*, [Z. Phys. 17, 398 (1923)](https://doi.org/10.1007/BF01328696) | Peaks weakened by thermal motion | bibliographic data only |
+| H. Kogelnik, T. Li, *Laser Beams and Resonators*, [Appl. Opt. 5, 1550 (1966)](https://doi.org/10.1364/AO.5.001550) | Gaussian beams and resonators: `Optics/Beams/` | bibliographic data only |
+| M. Lax, W. H. Louisell, W. B. McKnight, *From Maxwell to paraxial wave optics*, [Phys. Rev. A 11, 1365 (1975)](https://doi.org/10.1103/PhysRevA.11.1365) | The paraxial equation as an approximation; the bound here is proved separately | bibliographic data only |
+| E. Yablonovitch, *Inhibited Spontaneous Emission in Solid-State Physics and Electronics*, [Phys. Rev. Lett. 58, 2059 (1987)](https://doi.org/10.1103/PhysRevLett.58.2059) | Crystals for light; here in one dimension: `Optics/Layers/` | bibliographic data only |
+| Y. Fink, J. N. Winn, S. Fan, C. Chen, J. Michel, J. D. Joannopoulos, E. L. Thomas, *A Dielectric Omnidirectional Reflector*, [Science 282, 1679 (1998)](https://doi.org/10.1126/science.282.5394.1679) | Mirrors from layers | bibliographic data only |
+
 ### Quantum optics
 
 | Source | Used for | Read |

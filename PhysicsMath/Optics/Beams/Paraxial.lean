@@ -19,7 +19,7 @@ dimension the exact solution multiplies the Fourier transform by `e^{iz√(k² -
 
 ## Physical assumptions
 Those of `Diffraction/Helmholtz.lean`. The paraxial equation is an approximation; its error is
-`norm_exactPhase_sub_le`, `integral_normSq_exactField_sub_le`.
+estimated in `ParaxialError.lean`.
 
 ## Main results
 - `vecLaplacian_mul_planeWaveZ`, `helmholtz_defect_of_isParaxialOn`: what the paraxial equation
@@ -27,10 +27,9 @@ Those of `Diffraction/Helmholtz.lean`. The paraxial equation is an approximation
 - `isParaxialOn_paraxialField`, `paraxialField_eq_freeSchwartz`: the solution of the paraxial
   equation is the free Schrödinger evolution
 - `isHelmholtzOn_exactField`, `exactField_zero`: the exact solution
-- `integral_normSq_exactField_sub_le`: **the error of the paraxial equation**
 
 ## Not covered
-Uniqueness of both solutions, and two transverse dimensions in the error estimate.
+Uniqueness of both solutions, and data that depend on both transverse coordinates.
 
 ## References
 - M. Lax, W. H. Louisell, W. B. McKnight, *From Maxwell to paraxial wave optics*,

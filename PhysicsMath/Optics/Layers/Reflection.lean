@@ -21,7 +21,7 @@ surface of the stack.
   `ω > 0`. The media of the model are transparent, so no layer absorbs.
 
 ## Main results
-- `joins_iff_reflection`: **the formulas for `r` and `t`**
+- `scatters_iff`: **the formulas for `r` and `t`**
 - `flux_bottom_eq_flux_top`: the energy flux through both surfaces of a stack is the same
 - `normSq_reflection_add_transmission`: `|r|² + (Y_s/Y₀) |t|² = 1`
 
