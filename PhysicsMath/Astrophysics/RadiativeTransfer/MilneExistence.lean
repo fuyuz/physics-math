@@ -49,21 +49,7 @@ private theorem abs_hopfStep_sub_le (hq : SourceGrowth q 1 0) (x y : ℝ) :
   have hy := le_max_right y 0
   have hxy : |max x 0 - max y 0| ≤ |x - y| := abs_max_sub_max_le_abs _ _ _
   have h1 := abs_lambdaOp_sub_le hq hx hy
-  have h2 : |integralExpE 3 (max x 0) - integralExpE 3 (max y 0)| ≤ √|max x 0 - max y 0| := by
-    set d := |max x 0 - max y 0| with hd
-    rcases le_total d 1 with hd1 | hd1
-    · refine (abs_integralExpE_three_sub_le hx hy).trans (le_sqrt_of_sq_le ?_)
-      rw [sq]
-      exact mul_le_of_le_one_left (abs_nonneg _) hd1
-    · have h1 : 1 ≤ √d := by
-        rw [le_sqrt zero_le_one (abs_nonneg _), one_pow]
-        exact hd1
-      refine le_trans (abs_sub_le_iff.2 ⟨?_, ?_⟩) h1 <;>
-      · have a := integralExpE_nonneg 3 (max x 0)
-        have b := integralExpE_nonneg 3 (max y 0)
-        have a' := (integralExpE_three_le_two hx).trans (integralExpE_two_le_one hx)
-        have b' := (integralExpE_three_le_two hy).trans (integralExpE_two_le_one hy)
-        linarith
+  have h2 := abs_integralExpE_three_sub_le_sqrt hx hy
   have h3 := sqrt_le_sqrt hxy
   have e : hopfStep q x - hopfStep q y = (lambdaOp q (max x 0) - lambdaOp q (max y 0))
       + (integralExpE 3 (max x 0) - integralExpE 3 (max y 0)) / 2 := by

@@ -16,7 +16,7 @@ is used.
 
 ## Main results
 - `integralExpE_three_le_two`, `integralExpE_two_le_two_mul_three`: `E₂/2 ≤ E₃ ≤ E₂`
-- `abs_integralExpE_three_sub_le`: `E₃` is Lipschitz continuous
+- `abs_integralExpE_three_sub_le`: `E₃` is Lipschitz continuous, and Hölder continuous
 - `hasDerivAt_integralExpE_three`: `E₃' = -E₂`
 - `tendsto_integralExpE_atTop`
 -/
@@ -130,6 +130,20 @@ theorem abs_integralExpE_three_sub_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) 
             mul_le_mul_of_nonneg_left h1 hμ0.le
         _ = |x - y| := mul_div_cancel₀ _ hμ0.ne'
   simpa using h
+
+theorem abs_integralExpE_three_sub_le_sqrt {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    |integralExpE 3 x - integralExpE 3 y| ≤ √|x - y| := by
+  rcases le_total |x - y| 1 with h | h
+  · refine (abs_integralExpE_three_sub_le hx hy).trans (le_sqrt_of_sq_le ?_)
+    rw [sq]
+    exact mul_le_of_le_one_left (abs_nonneg _) h
+  · have h1 : 1 ≤ √|x - y| := by
+      rw [le_sqrt zero_le_one (abs_nonneg _), one_pow]
+      exact h
+    have bound : ∀ t : ℝ, 0 ≤ t → 0 ≤ integralExpE 3 t ∧ integralExpE 3 t ≤ 1 := fun t ht =>
+      ⟨integralExpE_nonneg _ _, (integralExpE_three_le_two ht).trans (integralExpE_two_le_one ht)⟩
+    refine le_trans (abs_sub_le_iff.2 ⟨?_, ?_⟩) h1 <;>
+      linarith [(bound x hx).1, (bound x hx).2, (bound y hy).1, (bound y hy).2]
 
 /-- `E₃' = -E₂`. -/
 theorem hasDerivAt_integralExpE_three {τ : ℝ} (hτ : 0 < τ) :
