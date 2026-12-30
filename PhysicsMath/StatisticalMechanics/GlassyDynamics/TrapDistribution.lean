@@ -261,7 +261,8 @@ theorem tendsto_survival_mul_rpow (hμ : 0 < μ) (hτ₀ : 0 < τ₀) :
   have hpow : a ^ μ = a * a ^ (μ - 1) := by
     conv_rhs => arg 1; rw [← rpow_one a]
     rw [← rpow_add ha0, add_sub_cancel]
-  change μ * ∫ w in (0 : ℝ)..a, exp (-w) * w ^ (μ - 1) = survival μ τ₀ t * a ^ μ
+  have hid : id t / τ₀ = a := by rw [id_eq]
+  rw [Function.comp_apply, hid]
   rw [← hsub, survival_eq_intervalIntegral hμ.le, hpow, ← intervalIntegral.integral_const_mul,
     ← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_mul_const]
   refine intervalIntegral.integral_congr fun v hv => ?_
