@@ -81,6 +81,14 @@ theorem isScatteringLength_iff {a : ℝ} :
     field_simp
     ring
 
+/-- At the edge `u₀ = u₀'(a) (a - a_s)`. -/
+theorem IsScatteringLength.u_range_eq {a : ℝ} (h : P.IsScatteringLength a) :
+    P.u 0 P.range = P.du 0 P.range * (P.range - a) := by
+  obtain ⟨hc, ea⟩ := (P.isScatteringLength_iff).1 h
+  rw [ea]
+  field_simp
+  ring
+
 theorem exists_isScatteringLength_iff :
     (∃ a, P.IsScatteringLength a) ↔ ¬P.IsZeroEnergyResonance := by
   refine ⟨fun ⟨a, h⟩ => ((P.isScatteringLength_iff).1 h).1, fun h => ?_⟩

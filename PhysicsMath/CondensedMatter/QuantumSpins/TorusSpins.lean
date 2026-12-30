@@ -105,15 +105,8 @@ theorem norm_planeWave_sub_sq_le (k x y : Site d L) :
 theorem sum_sum_planeWave_smul {E : Type*} [AddCommMonoid E] [Module ℂ E]
     (F : Site d L → Site d L → E) :
     ∑ k, ∑ x, ∑ y, (conj (planeWave k x) * planeWave k y) • F x y
-      = (L : ℂ) ^ d • ∑ x, F x x := by
-  have horth : ∀ x y : Site d L,
-      ∑ k, conj (planeWave k x) * planeWave k y = if x = y then (L : ℂ) ^ d else 0 := by
-    intro x y
-    simp only [planeWave_comm _ x, planeWave_comm _ y, sum_conj_planeWave_mul]
-  rw [sum_comm, smul_sum]
-  refine sum_congr rfl fun x _ => ?_
-  rw [sum_comm]
-  simp only [← sum_smul, horth, ite_smul, zero_smul, sum_ite_eq, mem_univ, ite_true]
+      = (L : ℂ) ^ d • ∑ x, F x x :=
+  sum_sum_conj_planeWave_mul_smul F
 
 /-! ### The operators of Bogoliubov's inequality -/
 

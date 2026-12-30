@@ -240,22 +240,17 @@ theorem sum_norm_sq_spinFourier (φ : Site d L → Spin N) :
     have h : ∑ k, (∑ x, conj (planeWave k x) * (f x : ℂ))
           * conj (∑ x, conj (planeWave k x) * (f x : ℂ))
         = (L : ℂ) ^ d * ∑ x, (f x : ℂ) ^ 2 := by
-      have horth : ∀ x y : Site d L, ∑ k, conj (planeWave k x) * planeWave k y
-          = if x = y then (L : ℂ) ^ d else 0 := fun x y => by
-        simp only [planeWave_comm _ x, planeWave_comm _ y, sum_conj_planeWave_mul]
       have e : ∀ k : Site d L, (∑ x, conj (planeWave k x) * (f x : ℂ))
             * conj (∑ x, conj (planeWave k x) * (f x : ℂ))
-          = ∑ x, ∑ y, (conj (planeWave k x) * planeWave k y) * ((f x : ℂ) * f y) := by
+          = ∑ x, ∑ y, (conj (planeWave k x) * planeWave k y) • ((f x : ℂ) * f y) := by
         intro k
         rw [map_sum, sum_mul_sum]
         refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => ?_
-        rw [map_mul, Complex.conj_conj, Complex.conj_ofReal]
+        rw [map_mul, Complex.conj_conj, Complex.conj_ofReal, smul_eq_mul]
         ring
       simp only [e]
-      rw [sum_comm, mul_sum]
-      refine sum_congr rfl fun x _ => ?_
-      rw [sum_comm]
-      simp only [← sum_mul, horth, ite_mul, zero_mul, sum_ite_eq, mem_univ, ite_true, sq]
+      rw [sum_sum_conj_planeWave_mul_smul, smul_eq_mul]
+      simp only [sq]
     simp only [Complex.mul_conj'] at h
     exact_mod_cast h
   have hN : (L : ℝ) ^ d ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.2 (NeZero.ne L))

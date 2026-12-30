@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.TorusStep
 public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.ZMod.Basic
@@ -19,7 +20,6 @@ other. A nonnegative functional that satisfies the inequality of Cauchy and Schw
 foldings is largest on constants. Pure mathematics; no physical assumption is used.
 
 ## Main definitions
-- `torusStep i`: the unit step in the direction `i`
 - `InHalf i₀ c`, `torusReflect i₀ c`: the half and the reflection
 - `foldLow`, `foldHigh`: the two foldings of a function
 
@@ -36,9 +36,6 @@ open Finset
 namespace PhysicsMath.Mathematics
 
 variable {d L : ℕ}
-
-/-- The unit step in the direction `i`. -/
-def torusStep (i : Fin d) : Fin d → ZMod L := Pi.single i 1
 
 /-- The half `{x | 0 ≤ x_{i₀} - c < L/2}` of the torus. -/
 def InHalf (i₀ : Fin d) (c : ZMod L) (x : Fin d → ZMod L) : Prop := (x i₀ - c).val < L / 2

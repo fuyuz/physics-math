@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.TorusStep
 public import PhysicsMath.ClassicalMechanics.Oscillations.NormalModes
 public import Mathlib.Data.ZMod.Basic
 
@@ -45,7 +46,7 @@ abbrev Site (d N : ℕ) := Fin d → ZMod N
 variable {d N : ℕ}
 
 /-- The step to the neighbouring site in direction `i`. -/
-def step (i : Fin d) : Site d N := Pi.single i 1
+def step (i : Fin d) : Site d N := Mathematics.torusStep i
 
 variable [NeZero N]
 

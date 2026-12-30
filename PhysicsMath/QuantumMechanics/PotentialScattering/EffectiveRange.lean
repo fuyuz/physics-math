@@ -50,63 +50,42 @@ namespace ShortRangePotential
 
 variable (P : ShortRangePotential)
 
-/-- The regular solution inside the range as a continuous function of the wave number and the
-radius. -/
-private noncomputable def uc (k r : ℝ) : ℝ := P.u (k ^ 2) (max 0 (min r P.range))
-
-private noncomputable def duc (k r : ℝ) : ℝ := P.du (k ^ 2) (max 0 (min r P.range))
-
-private theorem continuous_uc_duc :
-    Continuous fun p : ℝ × ℝ => (P.uc p.1 p.2, P.duc p.1 p.2) := by
-  refine P.continuousOn_u_du.comp_continuous
-    (f := fun p : ℝ × ℝ => (p.1 ^ 2, max 0 (min p.2 P.range))) (by fun_prop) fun p => ?_
-  exact ⟨mem_univ _, le_max_left _ _, max_le P.range_pos.le (min_le_right _ _)⟩
-
-private theorem uc_of_mem {k r : ℝ} (hr : r ∈ Icc 0 P.range) : P.uc k r = P.u (k ^ 2) r := by
-  rw [uc, min_eq_left hr.2, max_eq_right hr.1]
-
 /-- `A sin δ` and `k A cos δ` as continuous functions of `k`. -/
 private noncomputable def sc (k : ℝ) : ℝ :=
-  P.uc k P.range * cos (k * P.range) - P.duc k P.range * (P.range * sinc (k * P.range))
+  P.u (k ^ 2) P.range * cos (k * P.range)
+    - P.du (k ^ 2) P.range * (P.range * sinc (k * P.range))
 
 private noncomputable def cc (k : ℝ) : ℝ :=
-  P.uc k P.range * (k * sin (k * P.range)) + P.duc k P.range * cos (k * P.range)
+  P.u (k ^ 2) P.range * (k * sin (k * P.range)) + P.du (k ^ 2) P.range * cos (k * P.range)
 
 private theorem continuous_sc : Continuous P.sc := by
-  have h := P.continuous_uc_duc.comp (f := fun k : ℝ => (k, P.range)) (by fun_prop)
-  have h1 : Continuous fun k => P.uc k P.range := h.fst
-  have h2 : Continuous fun k => P.duc k P.range := h.snd
+  have h1 := P.continuous_u_range (continuous_pow 2)
+  have h2 := P.continuous_du_range (continuous_pow 2)
   unfold sc
   fun_prop
 
 private theorem continuous_cc : Continuous P.cc := by
-  have h := P.continuous_uc_duc.comp (f := fun k : ℝ => (k, P.range)) (by fun_prop)
-  have h1 : Continuous fun k => P.uc k P.range := h.fst
-  have h2 : Continuous fun k => P.duc k P.range := h.snd
+  have h1 := P.continuous_u_range (continuous_pow 2)
+  have h2 := P.continuous_du_range (continuous_pow 2)
   unfold cc
   fun_prop
 
-private theorem range_mem : P.range ∈ Icc 0 P.range := ⟨P.range_pos.le, le_rfl⟩
-
 private theorem sc_cc_eq {k : ℝ} (hk : k ≠ 0) :
     P.sc k = P.sinCoeff k ∧ P.cc k = k * P.cosCoeff k := by
-  have e1 := P.uc_of_mem (k := k) P.range_mem
-  have e2 : P.duc k P.range = P.du (k ^ 2) P.range := by
-    rw [duc, min_self, max_eq_right P.range_pos.le]
-  have e3 : P.range * sinc (k * P.range) = sin (k * P.range) / k := by
+  have e : P.range * sinc (k * P.range) = sin (k * P.range) / k := by
     rw [sinc_of_ne_zero (mul_ne_zero hk P.range_pos.ne')]
     field_simp [P.range_pos.ne']
   refine ⟨?_, ?_⟩
-  · rw [sc, sinCoeff, e1, e2, e3]
+  · rw [sc, sinCoeff, e]
     ring
-  · rw [cc, cosCoeff, e1, e2]
+  · rw [cc, cosCoeff]
     field_simp
 
 private theorem sc_zero : P.sc 0 = P.u 0 P.range - P.du 0 P.range * P.range := by
-  simp [sc, uc, duc, P.range_pos.le]
+  simp [sc]
 
 private theorem cc_zero : P.cc 0 = P.du 0 P.range := by
-  simp [cc, duc, P.range_pos.le]
+  simp [cc]
 
 private theorem sc_zero_of_isScatteringLength {a : ℝ} (h : P.IsScatteringLength a) :
     P.du 0 P.range ≠ 0 ∧ P.sc 0 = -(P.du 0 P.range * a) := by
@@ -168,7 +147,7 @@ theorem tendsto_du_div_of_resonance (h : P.IsZeroEnergyResonance) :
   have hk2 : |k ^ 2 - 0| ≤ 1 := by
     rw [sub_zero, abs_of_nonneg (sq_nonneg k)]
     exact pow_le_one₀ hk.1.le hk.2.le
-  have h1 := (norm_snd_le _).trans (hC (k ^ 2) hk2 P.range ⟨P.range_pos.le, le_rfl⟩)
+  have h1 := (norm_snd_le _).trans (hC (k ^ 2) hk2 P.range P.range_mem_Icc)
   rw [show P.du 0 P.range = 0 from h, sub_zero, sub_zero, abs_of_nonneg (sq_nonneg k),
     Real.norm_eq_abs] at h1
   rw [Real.norm_eq_abs, abs_div, abs_of_pos hk.1, div_le_iff₀ hk.1]
@@ -185,15 +164,12 @@ theorem tendsto_sWaveCrossSection_resonance (h : P.IsZeroEnergyResonance) {δ : 
     rw [sc_zero, h, zero_mul, sub_zero]
     exact (P.u_du_ne_zero 0 P.range).resolve_right (not_not.2 h)
   have hq : Tendsto (fun k => P.cc k / k) (𝓝[>] 0) (𝓝 0) := by
-    have hdu : Tendsto (fun k => P.duc k P.range / k) (𝓝[>] 0) (𝓝 0) := by
-      refine (P.tendsto_du_div_of_resonance h).congr fun k => ?_
-      rw [duc, min_self, max_eq_right P.range_pos.le]
-    have h1 := P.continuous_uc_duc.comp (f := fun k : ℝ => (k, P.range)) (by fun_prop)
-    have huc : Continuous fun k => P.uc k P.range := h1.fst
-    have hsin : Continuous fun k => P.uc k P.range * sin (k * P.range) := by fun_prop
+    have huc := P.continuous_u_range (continuous_pow 2)
+    have hsin : Continuous fun k => P.u (k ^ 2) P.range * sin (k * P.range) := by fun_prop
     have := ((hsin.tendsto' 0 0 (by simp)).mono_left (nhdsWithin_le_nhds (s := Ioi 0))).add
-      (hdu.mul (((show Continuous fun k => cos (k * P.range) by fun_prop).tendsto' 0 1
-        (by simp)).mono_left nhdsWithin_le_nhds))
+      ((P.tendsto_du_div_of_resonance h).mul
+        (((show Continuous fun k => cos (k * P.range) by fun_prop).tendsto' 0 1
+          (by simp)).mono_left nhdsWithin_le_nhds))
     rw [zero_mul, add_zero] at this
     refine this.congr' ?_
     filter_upwards [self_mem_nhdsWithin] with k (hk : 0 < k)
@@ -213,7 +189,7 @@ theorem tendsto_sWaveCrossSection_resonance (h : P.IsZeroEnergyResonance) {δ : 
 /-- The integrand `v_k v₀ - u_k u₀` of Bethe's formula, continuous in `k`. -/
 private noncomputable def betheIntegrand (a k r : ℝ) : ℝ :=
   (cos (k * r) + P.cc k / P.sc k * (r * sinc (k * r))) * (1 - r / a)
-    - P.uc k r / P.sc k * (P.uc 0 r / P.sc 0)
+    - P.u (k ^ 2) (P.clamp r) / P.sc k * (P.u 0 (P.clamp r) / P.sc 0)
 
 /-- **The effective range** `r₀ = 2 ∫₀^a (v₀² - u₀²) dr`, with `v₀ = 1 - r/a_s` and the
 zero-energy solution normalized to `u₀ = v₀` outside the range. -/
@@ -222,6 +198,29 @@ noncomputable def effectiveRange (a : ℝ) : ℝ :=
     ((1 - r / a) ^ 2 - (P.u 0 r / (P.u 0 P.range - P.du 0 P.range * P.range)) ^ 2)
 
 variable {P}
+
+/-- The integral of a free wave against the free wave `1 - r/a` of zero energy. -/
+private theorem integral_freeWave_mul_line {k a : ℝ} (c R : ℝ) :
+    k ^ 2 * ∫ r in (0 : ℝ)..R, (cos (k * r) + c * sin (k * r)) * (1 - r / a)
+      = ((cos (k * R) + c * sin (k * R)) * -(1 / a)
+          - (-(k * sin (k * R)) + c * (k * cos (k * R))) * (1 - R / a))
+        - (-(1 / a) - c * k) := by
+  rw [← intervalIntegral.integral_const_mul]
+  have d : ∀ r, HasDerivAt (fun r => (cos (k * r) + c * sin (k * r)) * -(1 / a)
+        - (-(k * sin (k * r)) + c * (k * cos (k * r))) * (1 - r / a))
+      (k ^ 2 * ((cos (k * r) + c * sin (k * r)) * (1 - r / a))) r := by
+    intro r
+    have i : HasDerivAt (fun r => k * r) k r := by
+      simpa using (hasDerivAt_id' r).const_mul k
+    have v0 : HasDerivAt (fun r => 1 - r / a) (-(1 / a)) r :=
+      ((hasDerivAt_id' r).div_const a).const_sub 1
+    refine (((i.cos.add (i.sin.const_mul c)).mul_const (-(1 / a))).sub
+      ((((i.sin.const_mul k).neg.add ((i.cos.const_mul k).const_mul c))).mul v0)).congr_deriv ?_
+    simp only [Pi.add_apply, Pi.neg_apply]
+    ring
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => d r)
+    (Continuous.intervalIntegrable (by fun_prop) _ _)]
+  simp
 
 /-- **Bethe's formula**, exact at every energy with `sin δ ≠ 0`:
 `k cot δ = -1/a_s + k² ∫₀^a (v_k v₀ - u_k u₀) dr`, where `u_k = u/(A sin δ)` is the regular
@@ -238,16 +237,12 @@ theorem bethe_formula {a k δ : ℝ} (h : P.IsScatteringLength a) (ha : a ≠ 0)
     rw [(P.sc_cc_eq hk.ne').2, mul_div_cancel_left₀ _ hk.ne']
   rw [eC] at ec
   obtain ⟨hc, hs0⟩ := P.sc_zero_of_isScatteringLength h
-  obtain ⟨-, ea⟩ := (P.isScatteringLength_iff).1 h
   set S0 := P.u 0 P.range - P.du 0 P.range * P.range with hS0
   have eS0 : S0 = -(P.du 0 P.range * a) := by rw [hS0, ← sc_zero, hs0]
   have hS00 : S0 ≠ 0 := by
     rw [eS0]
     exact neg_ne_zero.2 (mul_ne_zero hc ha)
-  have eu0 : P.u 0 P.range = P.du 0 P.range * (P.range - a) := by
-    rw [ea]
-    field_simp
-    ring
+  have eu0 := h.u_range_eq
   -- the integral of the two solutions
   have hu : k ^ 2 * ∫ r in (0 : ℝ)..P.range, P.u (k ^ 2) r / P.sinCoeff k * (P.u 0 r / S0)
       = (P.u (k ^ 2) P.range * P.du 0 P.range - P.du (k ^ 2) P.range * P.u 0 P.range)
@@ -261,29 +256,7 @@ theorem bethe_formula {a k δ : ℝ} (h : P.IsScatteringLength a) (ha : a ≠ 0)
       rw [div_mul_div_comm]
     simp only [this, intervalIntegral.integral_div]
     ring
-  -- the integral of the two free waves
-  have hv : k ^ 2 * ∫ r in (0 : ℝ)..P.range,
-        (cos (k * r) + cot δ * sin (k * r)) * (1 - r / a)
-      = ((cos (k * P.range) + cot δ * sin (k * P.range)) * -(1 / a)
-          - (-(k * sin (k * P.range)) + cot δ * (k * cos (k * P.range))) * (1 - P.range / a))
-        - (-(1 / a) - cot δ * k) := by
-    rw [← intervalIntegral.integral_const_mul]
-    have d : ∀ r, HasDerivAt (fun r => (cos (k * r) + cot δ * sin (k * r)) * -(1 / a)
-          - (-(k * sin (k * r)) + cot δ * (k * cos (k * r))) * (1 - r / a))
-        (k ^ 2 * ((cos (k * r) + cot δ * sin (k * r)) * (1 - r / a))) r := by
-      intro r
-      have i : HasDerivAt (fun r => k * r) k r := by
-        simpa using (hasDerivAt_id' r).const_mul k
-      have v0 : HasDerivAt (fun r => 1 - r / a) (-(1 / a)) r :=
-        ((hasDerivAt_id' r).div_const a).const_sub 1
-      refine (((i.cos.add (i.sin.const_mul (cot δ))).mul_const (-(1 / a))).sub
-        ((((i.sin.const_mul k).neg.add ((i.cos.const_mul k).const_mul (cot δ)))).mul
-          v0)).congr_deriv ?_
-      simp only [Pi.add_apply, Pi.neg_apply]
-      ring
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => d r)
-      (Continuous.intervalIntegrable (by fun_prop) _ _)]
-    simp
+  have hv := integral_freeWave_mul_line (k := k) (a := a) (cot δ) P.range
   have hi1 : IntervalIntegrable
       (fun r => (cos (k * r) + cot δ * sin (k * r)) * (1 - r / a)) volume 0 P.range :=
     Continuous.intervalIntegrable (by fun_prop) _ _
@@ -297,6 +270,65 @@ theorem bethe_formula {a k δ : ℝ} (h : P.IsScatteringLength a) (ha : a ≠ 0)
   field_simp
   ring
 
+private theorem continuousOn_integral_betheIntegrand (a : ℝ) :
+    ContinuousOn (fun k => ∫ r in (0 : ℝ)..P.range, P.betheIntegrand a k r)
+      {k | P.sc k ≠ 0} := by
+  rw [continuousOn_iff_continuous_domRestrict]
+  refine P.continuous_integral_of_clamp
+    (F := fun (k : {k | P.sc k ≠ 0}) r => P.betheIntegrand a k r) ?_
+  have hk : Continuous fun p : {k | P.sc k ≠ 0} × ℝ => (p.1 : ℝ) :=
+    continuous_subtypeVal.comp continuous_fst
+  have hr : Continuous fun p : {k | P.sc k ≠ 0} × ℝ => P.clamp p.2 :=
+    P.continuous_clamp.comp continuous_snd
+  have huc := P.continuous_u_clamp (hk.pow 2)
+    (hr : Continuous fun p : {k | P.sc k ≠ 0} × ℝ => P.clamp p.2)
+  have hu0 := P.continuous_u_clamp (continuous_const (y := (0 : ℝ))) hr
+  have hsc : Continuous fun p : {k | P.sc k ≠ 0} × ℝ => P.sc p.1 := P.continuous_sc.comp hk
+  have hcc : Continuous fun p : {k | P.sc k ≠ 0} × ℝ => P.cc p.1 := P.continuous_cc.comp hk
+  have hsn : ∀ p : {k | P.sc k ≠ 0} × ℝ, P.sc p.1 ≠ 0 := fun p => p.1.2
+  have hcos : Continuous fun p : {k | P.sc k ≠ 0} × ℝ => cos (p.1 * P.clamp p.2) := by fun_prop
+  have hsinc : Continuous fun p : {k | P.sc k ≠ 0} × ℝ =>
+      P.clamp p.2 * sinc (p.1 * P.clamp p.2) := by fun_prop
+  exact ((hcos.add ((hcc.div hsc hsn).mul hsinc)).mul
+    (continuous_const.sub (hr.div_const a))).sub ((huc.div hsc hsn).mul (hu0.div_const _))
+
+private theorem integral_betheIntegrand_zero {a : ℝ} (h : P.IsScatteringLength a)
+    (ha : a ≠ 0) :
+    (∫ r in (0 : ℝ)..P.range, P.betheIntegrand a 0 r) = P.effectiveRange a / 2 := by
+  obtain ⟨hc, hs0⟩ := P.sc_zero_of_isScatteringLength h
+  rw [effectiveRange, mul_div_cancel_left₀ _ two_ne_zero]
+  refine intervalIntegral.integral_congr fun r hr => ?_
+  rw [uIcc_of_le P.range_pos.le] at hr
+  have e : P.cc 0 / P.sc 0 = -(1 / a) := by
+    rw [cc_zero, hs0]
+    field_simp
+  simp only [betheIntegrand, zero_mul, cos_zero, sinc_zero, mul_one, e]
+  rw [P.clamp_of_mem hr, zero_pow two_ne_zero, sc_zero]
+  ring
+
+/-- Where `A sin δ ≠ 0`, Bethe's formula in terms of the continuous integrand. -/
+private theorem mul_cot_eq_integral_betheIntegrand {a k δ : ℝ} (h : P.IsScatteringLength a)
+    (ha : a ≠ 0) (hk : 0 < k) (hδ : P.IsPhaseShift k δ) (hsc : P.sc k ≠ 0) :
+    k * cot δ = -(1 / a) + k ^ 2 * ∫ r in (0 : ℝ)..P.range, P.betheIntegrand a k r := by
+  have es := (P.sc_cc_eq hk.ne').1
+  have hsin : sin δ ≠ 0 := fun h0 => by
+    have e := (P.sin_sq_eq hk hδ).1
+    rw [h0, zero_pow two_ne_zero] at e
+    have hpos : 0 < P.sc k ^ 2 := pow_two_pos_of_ne_zero hsc
+    exact (div_pos hpos (add_pos_of_pos_of_nonneg hpos (sq_nonneg _))).ne e
+  rw [bethe_formula h ha hk hδ hsin]
+  congr 2
+  refine intervalIntegral.integral_congr fun r hr => ?_
+  rw [uIcc_of_le P.range_pos.le] at hr
+  have e : P.cc k / P.sc k * (r * sinc (k * r)) = cot δ * sin (k * r) := by
+    rw [((P.sin_sq_eq hk hδ).2.2 hsin).2, es]
+    by_cases hr0 : r = 0
+    · simp [hr0]
+    rw [sinc_of_ne_zero (mul_ne_zero hk.ne' hr0)]
+    field_simp
+  simp only [betheIntegrand, e]
+  rw [P.clamp_of_mem hr, sc_zero, es]
+
 /-- **The effective range expansion**: `k cot δ = -1/a_s + r₀ k²/2 + o(k²)`. -/
 theorem tendsto_effectiveRange {a : ℝ} (h : P.IsScatteringLength a) (ha : a ≠ 0) {δ : ℝ → ℝ}
     (hδ : ∀ k > 0, P.IsPhaseShift k (δ k)) :
@@ -306,71 +338,15 @@ theorem tendsto_effectiveRange {a : ℝ} (h : P.IsScatteringLength a) (ha : a �
   have hsc0 : P.sc 0 ≠ 0 := by
     rw [hs0]
     exact neg_ne_zero.2 (mul_ne_zero hc ha)
-  have hne : ∀ᶠ k in 𝓝 (0 : ℝ), P.sc k ≠ 0 := P.continuous_sc.continuousAt.eventually_ne hsc0
-  obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff_ball.1 hne
-  -- the integral as a continuous function on a neighbourhood of zero
-  have hcont : ContinuousOn (fun k => ∫ r in (0 : ℝ)..P.range, P.betheIntegrand a k r)
-      (Metric.ball 0 ρ) := by
-    rw [continuousOn_iff_continuous_domRestrict]
-    refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-      (f := fun (k : Metric.ball (0 : ℝ) ρ) r => P.betheIntegrand a k r) ?_ _ _
-    have hk : Continuous fun p : Metric.ball (0 : ℝ) ρ × ℝ => (p.1 : ℝ) :=
-      continuous_subtypeVal.comp continuous_fst
-    have h1 := P.continuous_uc_duc.comp
-      (f := fun p : Metric.ball (0 : ℝ) ρ × ℝ => ((p.1 : ℝ), p.2)) (hk.prodMk continuous_snd)
-    have h2 := P.continuous_uc_duc.comp (f := fun p : Metric.ball (0 : ℝ) ρ × ℝ => ((0 : ℝ), p.2))
-      (continuous_const.prodMk continuous_snd)
-    have huc : Continuous fun p : Metric.ball (0 : ℝ) ρ × ℝ => P.uc p.1 p.2 := h1.fst
-    have hu0 : Continuous fun p : Metric.ball (0 : ℝ) ρ × ℝ => P.uc 0 p.2 := h2.fst
-    have hsc : Continuous fun p : Metric.ball (0 : ℝ) ρ × ℝ => P.sc p.1 := P.continuous_sc.comp hk
-    have hcc : Continuous fun p : Metric.ball (0 : ℝ) ρ × ℝ => P.cc p.1 := P.continuous_cc.comp hk
-    have hsn : ∀ p : Metric.ball (0 : ℝ) ρ × ℝ, P.sc p.1 ≠ 0 := fun p => hball _ p.1.2
-    have hcos : Continuous fun p : Metric.ball (0 : ℝ) ρ × ℝ => cos (p.1 * p.2) := by fun_prop
-    have hsinc : Continuous fun p : Metric.ball (0 : ℝ) ρ × ℝ => p.2 * sinc (p.1 * p.2) := by
-      fun_prop
-    exact ((hcos.add ((hcc.div hsc hsn).mul hsinc)).mul
-      (continuous_const.sub (continuous_snd.div_const a))).sub
-      ((huc.div hsc hsn).mul (hu0.div_const _))
-  have h0 : (∫ r in (0 : ℝ)..P.range, P.betheIntegrand a 0 r) = P.effectiveRange a / 2 := by
-    rw [effectiveRange, mul_div_cancel_left₀ _ two_ne_zero]
-    refine intervalIntegral.integral_congr fun r hr => ?_
-    rw [uIcc_of_le P.range_pos.le] at hr
-    have e : P.cc 0 / P.sc 0 = -(1 / a) := by
-      rw [cc_zero, hs0]
-      field_simp
-    simp only [betheIntegrand, zero_mul, cos_zero, sinc_zero, mul_one, e]
-    rw [P.uc_of_mem hr, zero_pow two_ne_zero, sc_zero]
-    ring
+  have hmem : {k | P.sc k ≠ 0} ∈ 𝓝 (0 : ℝ) := P.continuous_sc.continuousAt.eventually_ne hsc0
   have hlim : Tendsto (fun k => (∫ r in (0 : ℝ)..P.range, P.betheIntegrand a k r)
       - P.effectiveRange a / 2) (𝓝[>] 0) (𝓝 0) := by
-    have := (hcont.continuousAt (Metric.ball_mem_nhds 0 hρ)).tendsto
-    rw [h0] at this
+    have := ((P.continuousOn_integral_betheIntegrand a).continuousAt hmem).tendsto
+    rw [P.integral_betheIntegrand_zero h ha] at this
     simpa using (this.mono_left nhdsWithin_le_nhds).sub_const (P.effectiveRange a / 2)
   refine hlim.congr' ?_
-  filter_upwards [self_mem_nhdsWithin,
-    nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℝ) hρ)] with k (hk : 0 < k) hkb
-  have es := (P.sc_cc_eq hk.ne').1
-  have hsin : sin (δ k) ≠ 0 := fun h0 => by
-    have e := (P.sin_sq_eq hk (hδ k hk)).1
-    rw [h0, zero_pow two_ne_zero] at e
-    have hpos : 0 < P.sc k ^ 2 := pow_two_pos_of_ne_zero (hball k hkb)
-    exact (div_pos hpos (add_pos_of_pos_of_nonneg hpos (sq_nonneg _))).ne e
-  have key := bethe_formula h ha hk (hδ k hk) hsin
-  have eI : (∫ r in (0 : ℝ)..P.range, P.betheIntegrand a k r)
-      = ∫ r in (0 : ℝ)..P.range, ((cos (k * r) + cot (δ k) * sin (k * r)) * (1 - r / a)
-        - P.u (k ^ 2) r / P.sinCoeff k
-          * (P.u 0 r / (P.u 0 P.range - P.du 0 P.range * P.range))) := by
-    refine intervalIntegral.integral_congr fun r hr => ?_
-    rw [uIcc_of_le P.range_pos.le] at hr
-    have e : P.cc k / P.sc k * (r * sinc (k * r)) = cot (δ k) * sin (k * r) := by
-      rw [((P.sin_sq_eq hk (hδ k hk)).2.2 hsin).2, es]
-      by_cases hr0 : r = 0
-      · simp [hr0]
-      rw [sinc_of_ne_zero (mul_ne_zero hk.ne' hr0)]
-      field_simp
-    simp only [betheIntegrand, e]
-    rw [P.uc_of_mem hr, P.uc_of_mem hr, zero_pow two_ne_zero, sc_zero, es]
-  rw [eI, key]
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hmem] with k (hk : 0 < k) hkb
+  rw [mul_cot_eq_integral_betheIntegrand h ha hk (hδ k hk) hkb]
   field_simp
   ring
 

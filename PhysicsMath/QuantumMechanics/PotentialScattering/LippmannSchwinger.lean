@@ -238,95 +238,6 @@ theorem existsUnique_isScatteringWave (hU : Continuous U) (hs : HasCompactSuppor
 
 /-! ### The Schrödinger equation -/
 
-private theorem integral_mul_laplacian {f φ : ℝ³ → ℝ} (hf : ContDiff ℝ 2 f)
-    (hφ : ContDiff ℝ 2 φ) (hφs : HasCompactSupport φ) :
-    ∫ x, f x * ∑ i, partialDeriv i (partialDeriv i φ) x
-      = ∫ x, (∑ i, partialDeriv i (partialDeriv i f) x) * φ x := by
-  have hd : ∀ {g : ℝ³ → ℝ}, ContDiff ℝ 2 g → ∀ i, ContDiff ℝ 1 (partialDeriv i g) :=
-    fun hg i => contDiff_partialDeriv (n := 1) hg
-  have c2 : ∀ {g : ℝ³ → ℝ}, ContDiff ℝ 2 g → ∀ i, Continuous (partialDeriv i (partialDeriv i g)) :=
-    fun hg i => continuous_partialDeriv (hd hg i)
-  have i1 : ∀ i, Integrable fun x => f x * partialDeriv i (partialDeriv i φ) x := fun i =>
-    integrable_mul_of_hasCompactSupport hf.continuous (c2 hφ i)
-      (hasCompactSupport_partialDeriv (hasCompactSupport_partialDeriv hφs))
-  have i2 : ∀ i, Integrable fun x => partialDeriv i (partialDeriv i f) x * φ x := fun i =>
-    integrable_mul_of_hasCompactSupport (c2 hf i) hφ.continuous hφs
-  simp only [Finset.mul_sum, Finset.sum_mul]
-  rw [integral_finsetSum _ fun i _ => i1 i, integral_finsetSum _ fun i _ => i2 i]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [integral_mul_partialDeriv (hf.of_le one_le_two) (hd hφ i)
-      (hasCompactSupport_partialDeriv hφs),
-    integral_mul_partialDeriv (hd hf i) (hφ.of_le one_le_two) hφs, neg_neg]
-
-/-- A real function with `Δf = -k² f` is orthogonal to `(Δ + k²) φ`. -/
-private theorem integral_mul_helmholtz {f φ : ℝ³ → ℝ} (hf : ContDiff ℝ 2 f)
-    (hfe : ∀ x, ∑ i, partialDeriv i (partialDeriv i f) x = -k ^ 2 * f x)
-    (hφ : ContDiff ℝ 2 φ) (hφs : HasCompactSupport φ) :
-    ∫ x, f x * ((∑ i, partialDeriv i (partialDeriv i φ) x) + k ^ 2 * φ x) = 0 := by
-  have hc : Continuous fun x => ∑ i, partialDeriv i (partialDeriv i φ) x :=
-    continuous_finsetSum _ fun i _ => continuous_partialDeriv (contDiff_partialDeriv (n := 1) hφ)
-  have hcs := hasCompactSupport_laplacian hφs
-  have i1 := integrable_mul_of_hasCompactSupport hf.continuous hc hcs
-  have i2 : Integrable fun x => f x * (k ^ 2 * φ x) :=
-    integrable_mul_of_hasCompactSupport hf.continuous (continuous_const.mul hφ.continuous)
-      hφs.mul_left
-  simp only [mul_add]
-  rw [integral_add i1 i2, integral_mul_laplacian hf hφ hφs]
-  have e : ∀ x, (∑ i, partialDeriv i (partialDeriv i f) x) * φ x = -(f x * (k ^ 2 * φ x)) :=
-    fun x => by
-      rw [hfe]
-      ring
-  simp only [e, integral_neg, neg_add_cancel]
-
-/-- The waves `cos(k n·x + c)` solve the Helmholtz equation for a unit vector `n`. -/
-private theorem laplacian_cos (hn : n ⬝ᵥ n = 1) (c : ℝ) (x : ℝ³) :
-    ∑ i, partialDeriv i (partialDeriv i fun x => Real.cos (k * (n ⬝ᵥ x) + c)) x
-      = -k ^ 2 * Real.cos (k * (n ⬝ᵥ x) + c) := by
-  have hd : ∀ (i : Fin 3) (x : ℝ³), HasDerivAt (fun s : ℝ => k * (n ⬝ᵥ (x + s • Pi.single i 1)) + c)
-      (k * n i) 0 := by
-    intro i x
-    have e : (fun s : ℝ => k * (n ⬝ᵥ (x + s • Pi.single i 1)) + c)
-        = fun s => k * (n ⬝ᵥ x) + c + s * (k * n i) := by
-      funext s
-      rw [dotProduct_add, dotProduct_smul, dotProduct_single, smul_eq_mul]
-      ring
-    rw [e]
-    simpa using ((hasDerivAt_id' (0 : ℝ)).mul_const (k * n i)).const_add (k * (n ⬝ᵥ x) + c)
-  have hl : ContDiff ℝ 2 fun x : ℝ³ => k * (n ⬝ᵥ x) + c := by
-    unfold dotProduct
-    exact (contDiff_const.mul (ContDiff.sum fun i _ =>
-      contDiff_const.mul (contDiff_apply _ _ i))).add contDiff_const
-  have first : ∀ (g : ℝ → ℝ) (g' : ℝ → ℝ), ContDiff ℝ 1 g → (∀ t, HasDerivAt g (g' t) t) →
-      ∀ (i : Fin 3) (x : ℝ³), partialDeriv i (fun x => g (k * (n ⬝ᵥ x) + c)) x
-        = g' (k * (n ⬝ᵥ x) + c) * (k * n i) := by
-    intro g g' hg hg' i x
-    have hdf : DifferentiableAt ℝ (fun x => g (k * (n ⬝ᵥ x) + c)) x :=
-      (hg.comp (hl.of_le one_le_two)).differentiable one_ne_zero x
-    have h1 := hasDerivAt_line_partialDeriv (f := fun x => g (k * (n ⬝ᵥ x) + c)) (x := x) (i := i)
-      (t := 0) (by rwa [zero_smul, add_zero])
-    rw [zero_smul, add_zero] at h1
-    refine h1.unique ?_
-    exact ((hg' (k * (n ⬝ᵥ (x + (0 : ℝ) • Pi.single i 1)) + c)).comp 0 (hd i x)).congr_deriv
-      (by rw [zero_smul, add_zero])
-  have e1 : ∀ i : Fin 3, partialDeriv i (fun x => Real.cos (k * (n ⬝ᵥ x) + c))
-      = fun x => -Real.sin (k * (n ⬝ᵥ x) + c) * (k * n i) := fun i =>
-    funext (first Real.cos (fun t => -Real.sin t) Real.contDiff_cos Real.hasDerivAt_cos i)
-  have e2 : ∀ i : Fin 3, partialDeriv i (partialDeriv i fun x => Real.cos (k * (n ⬝ᵥ x) + c)) x
-      = -k ^ 2 * Real.cos (k * (n ⬝ᵥ x) + c) * (n i * n i) := by
-    intro i
-    rw [e1, first (fun t => -Real.sin t * (k * n i)) (fun t => -Real.cos t * (k * n i))
-      ((Real.contDiff_sin.neg).mul contDiff_const)
-      (fun t => ((Real.hasDerivAt_sin t).neg).mul_const _) i x]
-    ring
-  simp only [e2, ← Finset.mul_sum]
-  rw [show ∑ i, n i * n i = 1 from hn, mul_one]
-
-private theorem contDiff_cos_wave (k : ℝ) (n : ℝ³) (c : ℝ) :
-    ContDiff ℝ 2 fun x : ℝ³ => Real.cos (k * (n ⬝ᵥ x) + c) := by
-  unfold dotProduct
-  exact Real.contDiff_cos.comp ((contDiff_const.mul (ContDiff.sum fun i _ =>
-    contDiff_const.mul (contDiff_apply _ _ i))).add contDiff_const)
-
 /-- The plane wave is orthogonal to `(Δ + k²) φ`. -/
 private theorem integral_planeWave_mul (hn : n ⬝ᵥ n = 1) {φ : ℝ³ → ℝ} (hφ : ContDiff ℝ 2 φ)
     (hφs : HasCompactSupport φ) :
@@ -336,7 +247,8 @@ private theorem integral_planeWave_mul (hn : n ⬝ᵥ n = 1) {φ : ℝ³ → ℝ
   have hLc : Continuous L := continuous_laplacian_add k hφ
   have hLs : HasCompactSupport L := hasCompactSupport_laplacian_add k hφs
   have wave : ∀ c : ℝ, ∫ x, Real.cos (k * (n ⬝ᵥ x) + c) * L x = 0 := fun c =>
-    integral_mul_helmholtz (contDiff_cos_wave k n c) (laplacian_cos hn c) hφ hφs
+    integral_mul_add_sq_eq_zero (contDiff_cos_wave k n c)
+      (sum_partialDeriv_partialDeriv_cos_wave hn c) hφ hφs
   have i1 : ∀ c : ℝ, Integrable fun x => ((Real.cos (k * (n ⬝ᵥ x) + c) * L x : ℝ) : ℂ) := fun c =>
     (integrable_mul_of_hasCompactSupport (contDiff_cos_wave k n c).continuous hLc hLs).ofReal
   have e : ∀ x, planeWave k n x * (L x : ℂ)

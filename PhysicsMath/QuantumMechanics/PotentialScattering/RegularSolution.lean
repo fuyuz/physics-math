@@ -182,6 +182,60 @@ theorem continuousOn_u_du :
     (fun e => (P.inside_spec e).2.2)).congr fun p hp => ?_
   rw [(P.u_eq_inside p.1 hp.2).1, (P.u_eq_inside p.1 hp.2).2]
 
+/-! ### Continuity in the energy and the point -/
+
+theorem range_mem_Icc : P.range ∈ Icc 0 P.range := ⟨P.range_pos.le, le_rfl⟩
+
+/-- The point of `[0, a]` that is nearest to `r`. It is used to extend the solution inside the
+range to a continuous function of all radii. -/
+def clamp (r : ℝ) : ℝ := max 0 (min r P.range)
+
+theorem clamp_mem_Icc (r : ℝ) : P.clamp r ∈ Icc 0 P.range :=
+  ⟨le_max_left _ _, max_le P.range_pos.le (min_le_right _ _)⟩
+
+theorem clamp_of_mem {r : ℝ} (hr : r ∈ Icc 0 P.range) : P.clamp r = r := by
+  rw [clamp, min_eq_left hr.2, max_eq_right hr.1]
+
+theorem continuous_clamp : Continuous P.clamp :=
+  continuous_const.max (continuous_id.min continuous_const)
+
+section
+
+variable {X : Type*} [TopologicalSpace X] {f g : X → ℝ}
+
+theorem continuous_u_du_clamp (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun x => (P.u (f x) (P.clamp (g x)), P.du (f x) (P.clamp (g x))) :=
+  P.continuousOn_u_du.comp_continuous (f := fun x => (f x, P.clamp (g x)))
+    (hf.prodMk (P.continuous_clamp.comp hg)) fun _ => ⟨mem_univ _, P.clamp_mem_Icc _⟩
+
+theorem continuous_u_clamp (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun x => P.u (f x) (P.clamp (g x)) := (P.continuous_u_du_clamp hf hg).fst
+
+theorem continuous_du_clamp (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun x => P.du (f x) (P.clamp (g x)) := (P.continuous_u_du_clamp hf hg).snd
+
+/-- The value at the edge of the potential depends continuously on the energy. -/
+theorem continuous_u_range (hf : Continuous f) : Continuous fun x => P.u (f x) P.range := by
+  simpa only [P.clamp_of_mem P.range_mem_Icc] using
+    P.continuous_u_clamp hf (continuous_const (y := P.range))
+
+theorem continuous_du_range (hf : Continuous f) : Continuous fun x => P.du (f x) P.range := by
+  simpa only [P.clamp_of_mem P.range_mem_Icc] using
+    P.continuous_du_clamp hf (continuous_const (y := P.range))
+
+/-- An integral over the range is continuous in a parameter, if the integrand is jointly
+continuous after the radius is restricted to the range. -/
+theorem continuous_integral_of_clamp {F : X → ℝ → ℝ}
+    (h : Continuous fun p : X × ℝ => F p.1 (P.clamp p.2)) :
+    Continuous fun x => ∫ r in (0 : ℝ)..P.range, F x r := by
+  refine (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+    (μ := MeasureTheory.volume) (f := fun x r => F x (P.clamp r)) h 0 P.range).congr fun x =>
+      intervalIntegral.integral_congr fun r hr => ?_
+  rw [uIcc_of_le P.range_pos.le] at hr
+  simp only [P.clamp_of_mem hr]
+
+end
+
 /-- Near a given energy the regular solution changes at most in proportion to the energy. -/
 theorem exists_norm_u_sub_le (e₀ : ℝ) :
     ∃ C, ∀ e, |e - e₀| ≤ 1 → ∀ r ∈ Icc 0 P.range,
@@ -295,12 +349,15 @@ theorem sinCoeff_sq_add_cosCoeff_sq (k : ℝ) :
 theorem u_du_ne_zero (r : ℝ) : P.u e r ≠ 0 ∨ P.du e r ≠ 0 := by
   by_contra h
   rw [not_or, not_not, not_not] at h
-  have z : IsSecondOrderSolution (fun r => P.U r - e) (0 : ℝ → ℝ) (0 : ℝ → ℝ) :=
-    ⟨fun y => hasDerivAt_const y 0, continuous_const, ∅, countable_empty, fun y _ => by
-      rw [Pi.zero_apply, smul_zero]
-      exact hasDerivAt_const y (0 : ℝ)⟩
-  have := ((P.isRegular e).solution.ext z (P.isRegularCoefficient e) (x₀ := r) h.1 h.2).1
-  exact P.u_ne_zero e this
+  exact P.u_ne_zero e ((P.isRegular e).solution.ext (isSecondOrderSolution_zero _)
+    (P.isRegularCoefficient e) (x₀ := r) h.1 h.2).1
+
+/-- `u'² + c u²` never vanishes for `c > 0`. -/
+theorem du_sq_add_mul_u_sq_pos {c : ℝ} (hc : 0 < c) (r : ℝ) :
+    0 < P.du e r ^ 2 + c * P.u e r ^ 2 := by
+  rcases P.u_du_ne_zero e r with h | h
+  · exact add_pos_of_nonneg_of_pos (sq_nonneg _) (mul_pos hc (pow_two_pos_of_ne_zero h))
+  · exact add_pos_of_pos_of_nonneg (pow_two_pos_of_ne_zero h) (mul_nonneg hc.le (sq_nonneg _))
 
 theorem sinCoeff_sq_add_cosCoeff_sq_pos (hk : k ≠ 0) :
     0 < P.sinCoeff k ^ 2 + P.cosCoeff k ^ 2 := by

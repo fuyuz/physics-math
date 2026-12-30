@@ -72,37 +72,22 @@ theorem hasDerivAt_phase {k : ℝ} (hk : 0 < k) :
   set α : ℝ → ℝ := fun l => l * P.range + P.phase l with hα
   have hαc : ContinuousOn α (Ioi 0) :=
     (continuousOn_id.mul continuousOn_const).add P.continuousOn_phase
-  -- the normalized solution is continuous in the wave number
-  set W : ℝ → ℝ → ℝ := fun l r => P.u (l ^ 2) (max 0 (min r P.range)) / P.amplitude l
-  have hmem : ∀ r, max 0 (min r P.range) ∈ Icc 0 P.range := fun r =>
-    ⟨le_max_left _ _, max_le P.range_pos.le (min_le_right _ _)⟩
   have hpos : Ioi (0 : ℝ) ∈ 𝓝 k := Ioi_mem_nhds hk
-  set I : ℝ → ℝ := fun l => ∫ r in (0 : ℝ)..P.range, W k r * W l r with hI
+  set I : ℝ → ℝ := fun l => ∫ r in (0 : ℝ)..P.range,
+    P.u (k ^ 2) r / P.amplitude k * (P.u (l ^ 2) r / P.amplitude l) with hI
   have hIc : ContinuousOn I (Ioi 0) := by
     rw [continuousOn_iff_continuous_domRestrict]
-    refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-      (μ := volume) (f := fun (l : Ioi (0 : ℝ)) r => W k r * W l r) ?_ 0 P.range
+    refine P.continuous_integral_of_clamp (F := fun (l : Ioi (0 : ℝ)) r =>
+      P.u (k ^ 2) r / P.amplitude k * (P.u ((l : ℝ) ^ 2) r / P.amplitude l)) ?_
     have hl : Continuous fun p : Ioi (0 : ℝ) × ℝ => (p.1 : ℝ) :=
       continuous_subtypeVal.comp continuous_fst
-    have hcl : Continuous fun p : Ioi (0 : ℝ) × ℝ => max 0 (min p.2 P.range) := by fun_prop
-    have h1 := P.continuousOn_u_du.comp_continuous
-      (f := fun p : Ioi (0 : ℝ) × ℝ => ((p.1 : ℝ) ^ 2, max 0 (min p.2 P.range)))
-      ((hl.pow 2).prodMk hcl) fun p => ⟨mem_univ _, hmem _⟩
-    have h2 := P.continuousOn_u_du.comp_continuous
-      (f := fun p : Ioi (0 : ℝ) × ℝ => (k ^ 2, max 0 (min p.2 P.range)))
-      (continuous_const.prodMk hcl) fun p => ⟨mem_univ _, hmem _⟩
-    have h3 := P.continuousOn_u_du.comp_continuous
-      (f := fun p : Ioi (0 : ℝ) × ℝ => ((p.1 : ℝ) ^ 2, P.range))
-      ((hl.pow 2).prodMk continuous_const) fun _ => ⟨mem_univ _, P.range_pos.le, le_rfl⟩
-    have hu1 : Continuous fun p : Ioi (0 : ℝ) × ℝ =>
-        P.u ((p.1 : ℝ) ^ 2) (max 0 (min p.2 P.range)) := h1.fst
-    have hu2 : Continuous fun p : Ioi (0 : ℝ) × ℝ => P.u (k ^ 2) (max 0 (min p.2 P.range)) :=
-      h2.fst
-    have ha : Continuous fun p : Ioi (0 : ℝ) × ℝ => P.amplitude p.1 := by
-      have e1 : Continuous fun p : Ioi (0 : ℝ) × ℝ => P.u ((p.1 : ℝ) ^ 2) P.range := h3.fst
-      have e2 : Continuous fun p : Ioi (0 : ℝ) × ℝ => P.du ((p.1 : ℝ) ^ 2) P.range := h3.snd
+    have hA : Continuous fun p : Ioi (0 : ℝ) × ℝ => P.amplitude p.1 := by
+      have e1 := P.continuous_u_range (hl.pow 2)
+      have e2 := P.continuous_du_range (hl.pow 2)
       exact continuous_sqrt.comp ((e1.pow 2).add ((e2.div hl fun p => ne_of_gt p.1.2).pow 2))
-    exact (hu2.div_const _).mul (hu1.div ha fun p => (P.amplitude_pos (ne_of_gt p.1.2)).ne')
+    exact ((P.continuous_u_clamp continuous_const continuous_snd).div_const _).mul
+      ((P.continuous_u_clamp (hl.pow 2) continuous_snd).div hA
+        fun p => (P.amplitude_pos (ne_of_gt p.1.2)).ne')
   set G : ℝ → ℝ := fun l => 2 * I l + sin (α k + α l) / (k + l) with hG
   have hGc : ContinuousAt G k := by
     have h1 := hIc.continuousAt hpos
@@ -115,12 +100,9 @@ theorem hasDerivAt_phase {k : ℝ} (hk : 0 < k) :
   have hsin : ∀ l > 0, sin (α l - α k) = (l - k) * G l := by
     intro l hl
     have w := P.wronskian_identity hk hl
-    have eI : ∫ r in (0 : ℝ)..P.range,
-        P.u (k ^ 2) r / P.amplitude k * (P.u (l ^ 2) r / P.amplitude l) = I l := by
-      refine intervalIntegral.integral_congr fun r hr => ?_
-      rw [uIcc_of_le P.range_pos.le] at hr
-      simp only [W, min_eq_left hr.2, max_eq_right hr.1]
-    rw [eI, show k * P.range + P.phase k = α k from rfl,
+    rw [show ∫ r in (0 : ℝ)..P.range,
+          P.u (k ^ 2) r / P.amplitude k * (P.u (l ^ 2) r / P.amplitude l) = I l from rfl,
+      show k * P.range + P.phase k = α k from rfl,
       show l * P.range + P.phase l = α l from rfl] at w
     have hkl : k + l ≠ 0 := (add_pos hk hl).ne'
     have trig : ∀ x y J : ℝ, (k ^ 2 - l ^ 2) * J = l * sin x * cos y - k * cos x * sin y →
@@ -132,34 +114,15 @@ theorem hasDerivAt_phase {k : ℝ} (hk : 0 < k) :
     simp only [hG]
     field_simp
   -- hence the derivative of `ka + δ`
-  have hF : HasDerivAt (fun l => (l - k) * G l) (G k) k := by
-    rw [hasDerivAt_iff_tendsto_slope]
-    refine (hGc.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with l (hl : l ≠ k)
-    rw [slope_def_field, sub_self, zero_mul, sub_zero,
-      mul_div_cancel_left₀ _ (sub_ne_zero.2 hl)]
-  have harc : HasDerivAt (fun l => arcsin ((l - k) * G l)) (G k) k := by
-    have h0 : (k - k) * G k = 0 := by rw [sub_self, zero_mul]
-    have h1 : HasDerivAt arcsin 1 ((k - k) * G k) := by
-      rw [h0]
-      simpa using hasDerivAt_arcsin (x := 0) (by norm_num) (by norm_num)
-    exact (h1.comp k hF).congr_deriv (one_mul _)
-  have hα' : HasDerivAt α (G k) k := by
-    have h1 : HasDerivAt (fun l => α k + arcsin ((l - k) * G l)) (G k) k := harc.const_add _
-    refine h1.congr_of_eventuallyEq ?_
-    have near : ∀ᶠ l in 𝓝 k, α l - α k ∈ Ioo (-(π / 2)) (π / 2) := by
-      have hc := (hαc.continuousAt hpos).sub (continuousAt_const (y := α k))
-      refine hc.eventually_mem (Ioo_mem_nhds ?_ ?_) <;> simp [pi_pos]
-    filter_upwards [near, hpos] with l hl hl0
-    rw [← hsin l hl0, arcsin_sin hl.1.le hl.2.le, add_sub_cancel]
+  have hα' : HasDerivAt α (G k) k :=
+    hasDerivAt_of_sin_sub_eq (hαc.continuousAt hpos) hGc (by
+      filter_upwards [hpos] with l hl using hsin l hl)
   have hδ : HasDerivAt P.phase (G k - 1 * P.range) k :=
     (hα'.sub ((hasDerivAt_id' k).mul_const P.range)).congr_of_eventuallyEq
       (Eventually.of_forall fun l => by simp [hα])
   refine hδ.congr_deriv ?_
   have eI : I k = ∫ r in (0 : ℝ)..P.range, (P.u (k ^ 2) r / P.amplitude k) ^ 2 := by
-    refine intervalIntegral.integral_congr fun r hr => ?_
-    rw [uIcc_of_le P.range_pos.le] at hr
-    simp only [W, min_eq_left hr.2, max_eq_right hr.1, sq]
+    simp only [hI, sq]
   rw [hG]
   simp only
   rw [eI, one_mul, show α k + α k = 2 * (k * P.range + P.phase k) by simp only [hα]; ring,
@@ -174,7 +137,7 @@ theorem le_deriv_phase {k : ℝ} (hk : 0 < k) :
     (intervalIntegral.integral_nonneg P.range_pos.le fun _ _ => sq_nonneg _))
 
 /-- **The time delay** `2ħ dδ/dE` is `(2/v) dδ/dk` with the velocity `v = ħk/m`. -/
-theorem hasDerivAt_timeDelay {m ħ k : ℝ} (hm : 0 < m) (hħ : 0 < ħ) (hk : 0 < k) :
+theorem hasDerivAt_timeDelay {m ħ k : ℝ} (hm : m ≠ 0) (hħ : 0 < ħ) (hk : 0 < k) :
     HasDerivAt (fun E => 2 * ħ * P.phase (√(2 * m * E) / ħ))
       (2 / (ħ * k / m) * deriv P.phase k) (ħ ^ 2 * k ^ 2 / (2 * m)) := by
   set E := ħ ^ 2 * k ^ 2 / (2 * m) with hE

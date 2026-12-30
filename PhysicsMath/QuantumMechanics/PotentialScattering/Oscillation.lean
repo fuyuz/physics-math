@@ -49,8 +49,6 @@ noncomputable def slopeAngle (e : ℝ) : ℝ → ℝ :=
 theorem continuous_q' (e : ℝ) : Continuous fun r => P.extension r - e :=
   P.continuous_extension.sub continuous_const
 
-theorem range_mem_Icc : P.range ∈ Icc 0 P.range := ⟨P.range_pos.le, le_rfl⟩
-
 theorem hasDerivAt_slopeAngle (e r : ℝ) :
     HasDerivAt (P.slopeAngle e)
       (1 * cos (P.slopeAngle e r) ^ 2 + (e - P.extension r) * sin (P.slopeAngle e r) ^ 2) r := by
@@ -64,14 +62,10 @@ theorem hasDerivAt_slopeAngle (e r : ℝ) :
 theorem exists_polar_slopeAngle (e : ℝ) {r : ℝ} (hr : r ∈ Icc 0 P.range) :
     ∃ ρ > 0, P.u e r = ρ * sin (P.slopeAngle e r) ∧ P.du e r = ρ * cos (P.slopeAngle e r) := by
   obtain ⟨hs, h0, h1⟩ := P.inside_spec e
-  have a := sin_prueferAngle_mul hs (P.continuous_q' e) h0 h1 one_pos r
-  have b := sin_cos_prueferAngle_pos hs (P.continuous_q' e) h0 h1 one_pos r
-  rw [one_mul] at a b
-  rw [(P.u_eq_inside _ hr).1, (P.u_eq_inside _ hr).2, slopeAngle]
-  set θ := prueferAngle (fun r => P.extension r - e) 1 (P.inside e) (P.dinside e) r
-  refine ⟨_, b, ?_, ?_⟩
-  · linear_combination -P.inside e r * sin_sq_add_cos_sq θ - cos θ * a
-  · linear_combination -P.dinside e r * sin_sq_add_cos_sq θ + sin θ * a
+  obtain ⟨ρ, hρ, hu, hv⟩ := exists_polar_prueferAngle hs (P.continuous_q' e) h0 h1 one_pos r
+  rw [one_mul] at hv
+  rw [(P.u_eq_inside _ hr).1, (P.u_eq_inside _ hr).2]
+  exact ⟨ρ, hρ, hu, hv⟩
 
 /-- A positive angle that crosses the multiples of `π` upwards counts the zeros of `u`. -/
 private theorem count_zeros {e : ℝ} {f f' : ℝ → ℝ} (hf : ∀ r, HasDerivAt f (f' r) r)
@@ -90,27 +84,19 @@ private theorem count_zeros {e : ℝ} {f f' : ℝ → ℝ} (hf : ∀ r, HasDeriv
 theorem ncard_zeros_eq (e : ℝ) :
     0 < P.slopeAngle e P.range ∧ {r | r ∈ Ioc 0 P.range ∧ P.u e r = 0}.Finite
       ∧ {r | r ∈ Ioc 0 P.range ∧ P.u e r = 0}.ncard = ⌊P.slopeAngle e P.range / π⌋₊ := by
-  refine P.count_zeros (P.hasDerivAt_slopeAngle e) (fun r _ h => ?_)
+  refine P.count_zeros (P.hasDerivAt_slopeAngle e) (fun r _ h => pos_of_sin_eq_zero one_pos h)
     intervalIntegral.integral_same fun r hr => ?_
-  · have h1 := sin_sq_add_cos_sq (P.slopeAngle e r)
-    rw [h, zero_pow two_ne_zero, zero_add] at h1
-    rw [h, h1]
-    norm_num
-  · obtain ⟨ρ, hρ, hu, -⟩ := P.exists_polar_slopeAngle e hr
-    rw [hu, mul_eq_zero, or_iff_right hρ.ne']
+  obtain ⟨ρ, hρ, hu, -⟩ := P.exists_polar_slopeAngle e hr
+  rw [hu, mul_eq_zero, or_iff_right hρ.ne']
 
 /-- The angle of `ContinuousPhase.lean` counts the same zeros. -/
 theorem floor_angle_eq {k : ℝ} (hk : 0 < k) :
     ⌊P.angle k P.range / π⌋₊ = ⌊P.slopeAngle (k ^ 2) P.range / π⌋₊ := by
   rw [← (P.ncard_zeros_eq (k ^ 2)).2.2]
-  refine ((P.count_zeros (P.hasDerivAt_angle hk) (fun r _ h => ?_) (P.angle_zero k)
-    fun r hr => ?_).2.2).symm
-  · have h1 := sin_sq_add_cos_sq (P.angle k r)
-    rw [h, zero_pow two_ne_zero, zero_add] at h1
-    rw [h, h1]
-    simpa using hk
-  · obtain ⟨ρ, hρ, hu, -⟩ := P.exists_polar_angle hk hr
-    rw [hu, mul_eq_zero, or_iff_right hρ.ne']
+  refine ((P.count_zeros (P.hasDerivAt_angle hk) (fun r _ h => pos_of_sin_eq_zero hk h)
+    (P.angle_zero k) fun r hr => ?_).2.2).symm
+  obtain ⟨ρ, hρ, hu, -⟩ := P.exists_polar_angle hk hr
+  rw [hu, mul_eq_zero, or_iff_right hρ.ne']
 
 /-! ### The number of zeros of the zero-energy solution -/
 
@@ -124,9 +110,8 @@ theorem zero_energy_data :
   obtain ⟨ρ, hρ, hu, hv⟩ := P.exists_polar_slopeAngle 0 P.range_mem_Icc
   set φ := P.slopeAngle 0 P.range with hφ
   set N := ⌊φ / π⌋₊ with hN
-  have h1 : (N : ℝ) * π ≤ φ :=
-    (le_div_iff₀ pi_pos).1 (Nat.floor_le (div_nonneg hpos.le pi_pos.le))
-  have h2 : φ < (N + 1) * π := (div_lt_iff₀ pi_pos).1 (Nat.lt_floor_add_one _)
+  have h1 : (N : ℝ) * π ≤ φ := natFloor_div_pi_mul_le hpos.le
+  have h2 : φ < (N + 1) * π := lt_natFloor_div_pi_add_one_mul φ
   have e : φ = N * π + (φ - N * π) := by ring
   refine ⟨N, φ - N * π, ρ, hρ, ⟨sub_nonneg.2 h1, by linarith⟩, e, ?_, ?_, ?_⟩
   · rw [hu]
@@ -226,33 +211,25 @@ theorem ncard_zeros_eq_add {N : ℕ} {t ρ : ℝ} (hρ : 0 < ρ) (ht : t ∈ Ico
 
 /-- The angle at the edge depends continuously on the energy. -/
 theorem continuous_slopeAngle : Continuous fun e => P.slopeAngle e P.range := by
-  have hjoint : Continuous fun p : ℝ × ℝ => (P.u p.1 (max 0 (min p.2 P.range)),
-      P.du p.1 (max 0 (min p.2 P.range))) :=
-    P.continuousOn_u_du.comp_continuous
-      (f := fun p : ℝ × ℝ => (p.1, max 0 (min p.2 P.range))) (by fun_prop)
-      fun p => ⟨mem_univ _, le_max_left _ _, max_le P.range_pos.le (min_le_right _ _)⟩
-  set G : ℝ → ℝ → ℝ := fun e r =>
-    (P.du e (max 0 (min r P.range)) ^ 2 - (P.extension r - e)
-        * P.u e (max 0 (min r P.range)) ^ 2)
-      / (P.u e (max 0 (min r P.range)) ^ 2 + P.du e (max 0 (min r P.range)) ^ 2) with hG
-  have hGc : Continuous (Function.uncurry G) := by
-    have h1 : Continuous fun p : ℝ × ℝ => P.u p.1 (max 0 (min p.2 P.range)) := hjoint.fst
-    have h2 : Continuous fun p : ℝ × ℝ => P.du p.1 (max 0 (min p.2 P.range)) := hjoint.snd
-    have h3 : Continuous fun p : ℝ × ℝ => P.extension p.2 :=
-      P.continuous_extension.comp continuous_snd
-    refine ((h2.pow 2).sub ((h3.sub continuous_fst).mul (h1.pow 2))).div
-      ((h1.pow 2).add (h2.pow 2)) fun p => ?_
-    rcases P.u_du_ne_zero p.1 (max 0 (min p.2 P.range)) with h | h
-    · exact (add_pos_of_pos_of_nonneg (pow_two_pos_of_ne_zero h) (sq_nonneg _)).ne'
-    · exact (add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_two_pos_of_ne_zero h)).ne'
-  have E : (fun e => P.slopeAngle e P.range) = fun e => ∫ r in (0 : ℝ)..P.range, G e r := by
+  set F : ℝ → ℝ → ℝ := fun e r => (P.du e r ^ 2 - (P.extension r - e) * P.u e r ^ 2)
+    / (P.du e r ^ 2 + 1 * P.u e r ^ 2) with hF
+  have E : (fun e => P.slopeAngle e P.range) = fun e => ∫ r in (0 : ℝ)..P.range, F e r := by
     funext e
     refine intervalIntegral.integral_congr fun r hr => ?_
     rw [uIcc_of_le P.range_pos.le] at hr
-    simp only [hG, prueferRate, min_eq_left hr.2, max_eq_right hr.1,
-      (P.u_eq_inside _ hr).1, (P.u_eq_inside _ hr).2, one_mul, one_pow]
+    simp only [hF, prueferRate, (P.u_eq_inside _ hr).1, (P.u_eq_inside _ hr).2, one_mul, one_pow,
+      add_comm]
   rw [E]
-  exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hGc 0 P.range
+  refine P.continuous_integral_of_clamp ?_
+  have h1 := P.continuous_u_clamp (f := fun p : ℝ × ℝ => p.1) (g := Prod.snd) continuous_fst
+    continuous_snd
+  have h2 := P.continuous_du_clamp (f := fun p : ℝ × ℝ => p.1) (g := Prod.snd) continuous_fst
+    continuous_snd
+  have h3 : Continuous fun p : ℝ × ℝ => P.extension (P.clamp p.2) :=
+    P.continuous_extension.comp (P.continuous_clamp.comp continuous_snd)
+  exact ((h2.pow 2).sub ((h3.sub continuous_fst).mul (h1.pow 2))).div
+    ((h2.pow 2).add (continuous_const.mul (h1.pow 2)))
+    fun p => (P.du_sq_add_mul_u_sq_pos _ one_pos _).ne'
 
 private theorem isBoundState_iff_angle {κ : ℝ} (hκ : 0 < κ) :
     P.IsBoundState κ ↔ ∃ j : ℕ, P.slopeAngle (-κ ^ 2) P.range = j * π + π / 2 + arctan κ := by
@@ -292,83 +269,87 @@ private theorem isBoundState_iff_angle {κ : ℝ} (hκ : 0 < κ) :
   · rintro ⟨j, hj⟩
     exact ⟨j, by push_cast; linear_combination -hj⟩
 
+/-- The angle at the edge decreases with the decay constant. -/
+theorem slopeAngle_neg_sq_anti {κ₁ κ₂ : ℝ} (h1 : 0 ≤ κ₁) (h2 : κ₁ ≤ κ₂) :
+    P.slopeAngle (-κ₂ ^ 2) P.range ≤ P.slopeAngle (-κ₁ ^ 2) P.range :=
+  le_of_angle_equations (b := 0) (c := P.range) (P.hasDerivAt_slopeAngle (-κ₂ ^ 2))
+    (P.hasDerivAt_slopeAngle (-κ₁ ^ 2)) (continuous_const.sub P.continuous_extension)
+    (fun _ _ => sub_le_sub_right (neg_le_neg (pow_le_pow_left₀ h1 h2 2)) _)
+    (by simp [slopeAngle, prueferAngle]) P.range P.range_mem_Icc
+
+/-- Beyond the depth of the potential the angle at the edge is at most `π/2`. -/
+private theorem exists_slopeAngle_le_pi_div_two :
+    ∃ K > 0, P.slopeAngle (-K ^ 2) P.range ≤ π / 2 := by
+  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (s := Icc 0 P.range) P.continuous_extension.continuousOn
+  refine ⟨|M| + 1, by positivity, ?_⟩
+  have half : ∀ r : ℝ, HasDerivAt (fun _ => π / 2)
+      (1 * cos (π / 2) ^ 2 + 0 * sin (π / 2) ^ 2) r := fun r => by
+    simpa using hasDerivAt_const r (π / 2)
+  refine le_of_angle_equations (b := 0) (c := P.range) (β₂ := fun _ => 0)
+    (P.hasDerivAt_slopeAngle _) half (continuous_const.sub P.continuous_extension)
+    (fun r hr => ?_) ?_ P.range P.range_mem_Icc
+  · have h2 := (abs_le.1 (hM r (Ioo_subset_Icc_self hr))).1
+    have h3 := le_abs_self M
+    have h4 : |M| + 1 ≤ (|M| + 1) ^ 2 :=
+      le_self_pow₀ (le_add_of_nonneg_left (abs_nonneg M)) two_ne_zero
+    linarith
+  · simp only [slopeAngle, prueferAngle, intervalIntegral.integral_same]
+    positivity
+
+/-- The levels `jπ + π/2` below the angle of zero energy are counted by the zeros. -/
+private theorem level_lt_slopeAngle_zero_iff (j : ℕ) :
+    j * π + π / 2 < P.slopeAngle 0 P.range ↔ j < {r | 0 < r ∧ P.u 0 r = 0}.ncard := by
+  obtain ⟨N, t, ρ, hρ, ht, hφ, hu, hv, hN⟩ := P.zero_energy_data
+  rw [hφ, P.ncard_zeros_eq_add hρ ht hu hv hN]
+  have mono : ∀ a b : ℕ, a + 1 ≤ b → (a : ℝ) * π + π ≤ b * π := fun a b h => by
+    have : (a : ℝ) + 1 ≤ b := by exact_mod_cast h
+    nlinarith [pi_pos]
+  have hπ := pi_pos
+  constructor
+  · intro h
+    by_contra hj
+    rw [not_lt] at hj
+    split_ifs at hj with h'
+    · have := mono N j hj
+      linarith [ht.2]
+    · rcases hj.eq_or_lt with h1 | h1
+      · rw [add_zero] at h1
+        subst h1
+        linarith
+      · have := mono N j (by lia)
+        linarith [ht.2]
+  · intro h
+    split_ifs at h with h'
+    · rcases Nat.lt_succ_iff_lt_or_eq.1 h with h1 | h1
+      · have := mono j N h1
+        linarith [ht.1]
+      · subst h1
+        linarith
+    · have := mono j N (by lia)
+      linarith [ht.1]
+
 /-- **The oscillation theorem**: the number of bound s-states is the number of zeros of the
 regular solution of zero energy in `(0, ∞)`. -/
 theorem ncard_isBoundState :
     {κ | P.IsBoundState κ}.Finite
       ∧ {κ | P.IsBoundState κ}.ncard = {r | 0 < r ∧ P.u 0 r = 0}.ncard := by
-  obtain ⟨N, t, ρ, hρ, ht, hφ, hu, hv, hN⟩ := P.zero_energy_data
   set n := {r | 0 < r ∧ P.u 0 r = 0}.ncard with hn
-  -- the levels below the angle of zero energy
-  have hlev : ∀ j : ℕ, j * π + π / 2 < P.slopeAngle 0 P.range ↔ j < n := by
-    have en : n = N + if π / 2 < t then 1 else 0 := P.ncard_zeros_eq_add hρ ht hu hv hN
-    intro j
-    rw [hφ, en]
-    have mono : ∀ a b : ℕ, a + 1 ≤ b → (a : ℝ) * π + π ≤ b * π := fun a b h => by
-      have : (a : ℝ) + 1 ≤ b := by exact_mod_cast h
-      nlinarith [pi_pos]
-    have hπ := pi_pos
-    constructor
-    · intro h
-      by_contra hj
-      rw [not_lt] at hj
-      split_ifs at hj with h'
-      · have := mono N j hj
-        linarith [ht.2]
-      · rcases hj.eq_or_lt with h1 | h1
-        · rw [add_zero] at h1
-          subst h1
-          linarith
-        · have := mono N j (by lia)
-          linarith [ht.2]
-    · intro h
-      split_ifs at h with h'
-      · rcases Nat.lt_succ_iff_lt_or_eq.1 h with h1 | h1
-        · have := mono j N h1
-          linarith [ht.1]
-        · subst h1
-          linarith
-      · have := mono j N (by lia)
-        linarith [ht.1]
-  -- monotonicity and continuity of the angle in the decay constant
   set F : ℝ → ℝ := fun κ => P.slopeAngle (-κ ^ 2) P.range with hF
-  have anti : ∀ κ₁ κ₂, 0 ≤ κ₁ → κ₁ ≤ κ₂ → F κ₂ ≤ F κ₁ := fun κ₁ κ₂ h1 h2 => by
-    have hsq : κ₁ ^ 2 ≤ κ₂ ^ 2 := pow_le_pow_left₀ h1 h2 2
-    exact le_of_angle_equations (b := 0) (c := P.range) (P.hasDerivAt_slopeAngle (-κ₂ ^ 2))
-      (P.hasDerivAt_slopeAngle (-κ₁ ^ 2)) (continuous_const.sub P.continuous_extension)
-      (fun r _ => sub_le_sub_right (neg_le_neg hsq) _) (by simp [slopeAngle, prueferAngle])
-      P.range P.range_mem_Icc
+  have anti : ∀ κ₁ κ₂, 0 ≤ κ₁ → κ₁ ≤ κ₂ → F κ₂ ≤ F κ₁ := fun _ _ => P.slopeAngle_neg_sq_anti
   have hFc : Continuous F := P.continuous_slopeAngle.comp (continuous_pow 2).neg
   have F0 : F 0 = P.slopeAngle 0 P.range := by simp [hF]
-  -- beyond the depth of the potential the angle stays below `π/2`
-  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
-    (s := Icc 0 P.range) P.continuous_extension.continuousOn
-  have high : ∀ κ, |M| + 1 ≤ κ → F κ ≤ π / 2 := fun κ hκ => by
-    have half : ∀ r : ℝ, HasDerivAt (fun _ => π / 2)
-        (1 * cos (π / 2) ^ 2 + 0 * sin (π / 2) ^ 2) r := fun r => by
-      simpa using hasDerivAt_const r (π / 2)
-    refine le_of_angle_equations (b := 0) (c := P.range) (β₂ := fun _ => 0)
-      (P.hasDerivAt_slopeAngle (-κ ^ 2)) half (continuous_const.sub P.continuous_extension)
-      (fun r hr => ?_) ?_ P.range P.range_mem_Icc
-    · have h1 : |P.extension r| ≤ M := hM r (Ioo_subset_Icc_self hr)
-      have h2 := (abs_le.1 h1).1
-      have h3 := le_abs_self M
-      have h4 : κ ≤ κ ^ 2 := le_self_pow₀ (by linarith [abs_nonneg M]) two_ne_zero
-      linarith
-    · simp only [slopeAngle, prueferAngle, intervalIntegral.integral_same]
-      positivity
   -- one bound state for each level
   have ex : ∀ j : Fin n, ∃ κ, 0 < κ ∧ F κ = (j : ℕ) * π + π / 2 + arctan κ := by
     intro j
-    set K := |M| + 1
-    have hK : 0 < K := by positivity
+    obtain ⟨K, hK, high⟩ := P.exists_slopeAngle_le_pi_div_two
     set g : ℝ → ℝ := fun κ => F κ - ((j : ℕ) * π + π / 2 + arctan κ) with hg
     have hgc : Continuous g := hFc.sub (continuous_const.add continuous_arctan)
     have g0 : 0 < g 0 := by
       simp only [hg, F0, arctan_zero, add_zero, sub_pos]
-      exact (hlev _).2 j.2
+      exact (P.level_lt_slopeAngle_zero_iff _).2 j.2
     have gK : g K < 0 := by
-      have h1 := high K le_rfl
+      have h1 : F K ≤ π / 2 := high
       have h2 : 0 < arctan K := arctan_zero ▸ arctan_strictMono hK
       have h3 : 0 ≤ ((j : ℕ) : ℝ) * π := mul_nonneg (Nat.cast_nonneg _) pi_pos.le
       simp only [hg]
@@ -388,11 +369,11 @@ theorem ncard_isBoundState :
       have hx0 : 0 < x := hx.1
       obtain ⟨j, hj⟩ := (P.isBoundState_iff_angle hx0).1 hx
       have hjn : j < n := by
-        refine (hlev j).1 ?_
+        refine (P.level_lt_slopeAngle_zero_iff j).1 ?_
         rw [← F0]
         refine lt_of_lt_of_le ?_ (anti 0 x le_rfl hx0.le)
         have h1 : 0 < arctan x := arctan_zero ▸ arctan_strictMono hx0
-        change _ < P.slopeAngle (-x ^ 2) P.range
+        have h2 : F x = j * π + π / 2 + arctan x := hj
         linarith
       refine ⟨⟨j, hjn⟩, ?_⟩
       have h1 : F (κ ⟨j, hjn⟩) = j * π + π / 2 + arctan (κ ⟨j, hjn⟩) := hκ _

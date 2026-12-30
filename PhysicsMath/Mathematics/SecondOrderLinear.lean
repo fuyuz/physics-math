@@ -20,6 +20,7 @@ a countable set of points. Pure analysis; no physical assumption is used.
 - `HasSecondOrderSolutions q`: there is a solution for all initial values at all points
 
 ## Main results
+- `isSecondOrderSolution_zero`: the zero solution
 - `IsSecondOrderSolution.ext`: uniqueness for a regular coefficient
 - `IsSecondOrderSolution.eqOn_Ici`, `eqOn_Iic`, `eqOn_Icc`: uniqueness on a half-line or an
   interval
@@ -132,6 +133,12 @@ theorem comp_neg (h : IsSecondOrderSolution q ψ φ) :
   · simpa [Function.comp_def] using ((he (-x) hx).scomp x (hasDerivAt_neg x)).fun_neg
 
 end IsSecondOrderSolution
+
+/-- The zero function solves every equation. -/
+theorem isSecondOrderSolution_zero (q : ℝ → ℝ) : IsSecondOrderSolution q (0 : ℝ → E) 0 :=
+  ⟨fun x => hasDerivAt_const x 0, continuous_const, ∅, countable_empty, fun x _ => by
+    rw [Pi.zero_apply, smul_zero]
+    exact hasDerivAt_const x (0 : E)⟩
 
 /-- A solution on `[x₀, x₁]` with vanishing initial values vanishes. -/
 theorem eq_zero_of_secondOrder_Icc [CompleteSpace E] {q : ℝ → ℝ} {ψ φ : ℝ → E} {x₀ x₁ M : ℝ}

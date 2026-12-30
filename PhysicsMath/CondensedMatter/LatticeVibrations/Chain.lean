@@ -36,7 +36,7 @@ def ringSite (j : ZMod N) : Site 1 N := fun _ => j
 theorem ringSite_add_step (j : ZMod N) : ringSite j + step 0 = ringSite (j + 1) := by
   funext i
   rw [Subsingleton.elim i 0]
-  simp [ringSite, step]
+  simp [ringSite, step, Mathematics.torusStep]
 
 theorem ringSite_apply_zero (x : Site 1 N) : ringSite (x 0) = x := by
   funext i
