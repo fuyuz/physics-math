@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.SqrtTwoPow
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
@@ -43,7 +44,7 @@ points with infinite variance; correlated variables.
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Real Filter Function Complex
+open MeasureTheory ProbabilityTheory Real Filter Function Complex PhysicsMath.Mathematics
 open scoped Topology
 
 namespace PhysicsMath.StatisticalMechanics.RenormalizationGroup
@@ -155,12 +156,6 @@ private theorem contDiff_cgf (h : ∀ t, Integrable (fun x => Real.exp (t * x)) 
   have ha := analyticOnNhd_cgf (X := id) (μ := μ)
   rw [hs, interior_univ] at ha
   exact contDiff_iff_contDiffAt.2 fun x => (ha x trivial).contDiffAt
-
-/-- Two blocks, each scaled by `1/√2` in each of `n` powers, give the factor `2^{1 - n/2}`. -/
-theorem two_mul_inv_sqrt_two_pow (n : ℕ) : (2 : ℝ) * (√2)⁻¹ ^ n = 2 ^ (1 - (n : ℝ) / 2) := by
-  rw [sqrt_eq_rpow, ← rpow_neg zero_le_two, ← rpow_mul_natCast zero_le_two, rpow_sub two_pos,
-    rpow_one, div_eq_mul_inv (2 : ℝ) ((2 : ℝ) ^ ((n : ℝ) / 2)), ← rpow_neg zero_le_two]
-  ring_nf
 
 /-- **The `n`-th cumulant is multiplied by `2^{1 - n/2}`** in every step. -/
 theorem cumulant_blockStep [SFinite μ] (h : ∀ t, Integrable (fun x => Real.exp (t * x)) μ)
