@@ -1,5 +1,8 @@
 module -- shake: keep-all -- deprecated_module: ignore
 
+public import PhysicsMath.Astrophysics.GravitationalLensing.Fermat
+public import PhysicsMath.Astrophysics.GravitationalLensing.IsothermalSphere
+public import PhysicsMath.Astrophysics.GravitationalLensing.PointLens
 public import PhysicsMath.Astrophysics.RadiativeTransfer.ConservativeLayer
 public import PhysicsMath.Astrophysics.RadiativeTransfer.Convection
 public import PhysicsMath.Astrophysics.RadiativeTransfer.CurveOfGrowth
@@ -452,6 +455,21 @@ public import PhysicsMath.CondensedMatter.ToricCode.Strings
 public import PhysicsMath.CondensedMatter.ToricCode.Torus
 public import PhysicsMath.CondensedMatter.ToricCode.TorusAnyons
 public import PhysicsMath.CondensedMatter.ToricCode.TorusCode
+public import PhysicsMath.CondensedMatter.WeylSemimetals.AnomalousHall
+public import PhysicsMath.CondensedMatter.WeylSemimetals.BerryCharge
+public import PhysicsMath.CondensedMatter.WeylSemimetals.ChiralAnomaly
+public import PhysicsMath.CondensedMatter.WeylSemimetals.ChiralMagneticEffect
+public import PhysicsMath.CondensedMatter.WeylSemimetals.FermiArcs
+public import PhysicsMath.CondensedMatter.WeylSemimetals.Hoppings
+public import PhysicsMath.CondensedMatter.WeylSemimetals.LandauLevels
+public import PhysicsMath.CondensedMatter.WeylSemimetals.Magnetoconductance
+public import PhysicsMath.CondensedMatter.WeylSemimetals.NielsenNinomiya
+public import PhysicsMath.CondensedMatter.WeylSemimetals.Node
+public import PhysicsMath.CondensedMatter.WeylSemimetals.NodeFlux
+public import PhysicsMath.CondensedMatter.WeylSemimetals.Semiclassical
+public import PhysicsMath.CondensedMatter.WeylSemimetals.Stability
+public import PhysicsMath.CondensedMatter.WeylSemimetals.Symmetry
+public import PhysicsMath.CondensedMatter.WeylSemimetals.TwoNodeModel
 public import PhysicsMath.ContinuumMechanics.Foundations.AngularMomentum
 public import PhysicsMath.ContinuumMechanics.Foundations.BalanceLaw
 public import PhysicsMath.ContinuumMechanics.Foundations.Basic
@@ -706,6 +724,7 @@ public import PhysicsMath.Mathematics.BernoulliSetsCorrelation
 public import PhysicsMath.Mathematics.BesselOne
 public import PhysicsMath.Mathematics.BesselZero
 public import PhysicsMath.Mathematics.BetaMoments
+public import PhysicsMath.Mathematics.BhattacharyyaAngle
 public import PhysicsMath.Mathematics.BidiagonalLimit
 public import PhysicsMath.Mathematics.BidiagonalPolar
 public import PhysicsMath.Mathematics.BilateralShift
@@ -759,6 +778,7 @@ public import PhysicsMath.Mathematics.ComplexSphereMoments
 public import PhysicsMath.Mathematics.ComplexificationRank
 public import PhysicsMath.Mathematics.ConcaveLines
 public import PhysicsMath.Mathematics.ConeEnergy
+public import PhysicsMath.Mathematics.ConjugateLinearDeterminant
 public import PhysicsMath.Mathematics.ConjugationFlow
 public import PhysicsMath.Mathematics.ConstantCoefficient
 public import PhysicsMath.Mathematics.ConstantOfDerivZero
@@ -822,6 +842,7 @@ public import PhysicsMath.Mathematics.EigenprojectionFamily
 public import PhysicsMath.Mathematics.EigenvalueAbsSum
 public import PhysicsMath.Mathematics.ElementaryIntegrals
 public import PhysicsMath.Mathematics.EllipseAngleIntegral
+public import PhysicsMath.Mathematics.EllipsoidSphereIntegral
 public import PhysicsMath.Mathematics.EmpiricalMeasure
 public import PhysicsMath.Mathematics.EnergyEstimate
 public import PhysicsMath.Mathematics.EntrywiseMatrixDerivative
@@ -868,6 +889,7 @@ public import PhysicsMath.Mathematics.FiniteExceptions
 public import PhysicsMath.Mathematics.FiniteSteps
 public import PhysicsMath.Mathematics.FinsuppSeries
 public import PhysicsMath.Mathematics.FirstJumpSeries
+public import PhysicsMath.Mathematics.FisherInformation
 public import PhysicsMath.Mathematics.FixedPointStability
 public import PhysicsMath.Mathematics.FlatFunctions
 public import PhysicsMath.Mathematics.FlatPowers
@@ -888,6 +910,7 @@ public import PhysicsMath.Mathematics.GammaModulus
 public import PhysicsMath.Mathematics.GardnerRecursion
 public import PhysicsMath.Mathematics.GaugedSectorGround
 public import PhysicsMath.Mathematics.GaussianDecay
+public import PhysicsMath.Mathematics.GaussianFisher
 public import PhysicsMath.Mathematics.GaussianIntegrationByParts
 public import PhysicsMath.Mathematics.GaussianInterpolation
 public import PhysicsMath.Mathematics.GaussianIsometry
@@ -946,6 +969,7 @@ public import PhysicsMath.Mathematics.IntervalHalves
 public import PhysicsMath.Mathematics.IntervalMeasure
 public import PhysicsMath.Mathematics.InverseBranch
 public import PhysicsMath.Mathematics.InverseOnOpen
+public import PhysicsMath.Mathematics.InverseSqrtExpansion
 public import PhysicsMath.Mathematics.InverseSqrtIntegrals
 public import PhysicsMath.Mathematics.InverseSquareSums
 public import PhysicsMath.Mathematics.IsometryRecurrence
@@ -961,6 +985,7 @@ public import PhysicsMath.Mathematics.KnabeCriterion
 public import PhysicsMath.Mathematics.L2Laplacian
 public import PhysicsMath.Mathematics.L2NormIntegral
 public import PhysicsMath.Mathematics.LadderSpectrum
+public import PhysicsMath.Mathematics.LagrangeRemainder
 public import PhysicsMath.Mathematics.Laguerre
 public import PhysicsMath.Mathematics.LaguerreRealIndex
 public import PhysicsMath.Mathematics.Lanczos
@@ -968,6 +993,7 @@ public import PhysicsMath.Mathematics.Langevin
 public import PhysicsMath.Mathematics.LaplaceBarrier
 public import PhysicsMath.Mathematics.LaplaceMethod
 public import PhysicsMath.Mathematics.LaplacePrinciple
+public import PhysicsMath.Mathematics.LatticeFourierSmooth
 public import PhysicsMath.Mathematics.LatticeGreen
 public import PhysicsMath.Mathematics.LatticeRecurrence
 public import PhysicsMath.Mathematics.LatticeSums
@@ -1021,6 +1047,7 @@ public import PhysicsMath.Mathematics.MomentConvergence
 public import PhysicsMath.Mathematics.MomentDetermination
 public import PhysicsMath.Mathematics.MomentEquations
 public import PhysicsMath.Mathematics.MonotoneLimitIntegral
+public import PhysicsMath.Mathematics.MountainPass
 public import PhysicsMath.Mathematics.MovingTwoBodyPhaseSpace
 public import PhysicsMath.Mathematics.MultiplicationOperator
 public import PhysicsMath.Mathematics.NegMulLog
@@ -1028,6 +1055,7 @@ public import PhysicsMath.Mathematics.NewtonPotential
 public import PhysicsMath.Mathematics.NoiseChain
 public import PhysicsMath.Mathematics.OctetMaps
 public import PhysicsMath.Mathematics.OctetTensors
+public import PhysicsMath.Mathematics.OneAddSinIntegrals
 public import PhysicsMath.Mathematics.OperatorExponential
 public import PhysicsMath.Mathematics.OperatorMultiplication
 public import PhysicsMath.Mathematics.OperatorSemigroup
@@ -1059,6 +1087,7 @@ public import PhysicsMath.Mathematics.PeriodicDeriv
 public import PhysicsMath.Mathematics.PeriodicHeat
 public import PhysicsMath.Mathematics.PeriodicLinearEquation
 public import PhysicsMath.Mathematics.PeriodicSums
+public import PhysicsMath.Mathematics.PeriodicZeroSigns
 public import PhysicsMath.Mathematics.PermutationSumFour
 public import PhysicsMath.Mathematics.PerronFrobenius
 public import PhysicsMath.Mathematics.PerronGroundState
@@ -1074,6 +1103,7 @@ public import PhysicsMath.Mathematics.PiSeriesNormed
 public import PhysicsMath.Mathematics.PiecewiseAffinePath
 public import PhysicsMath.Mathematics.PiecewiseGluing
 public import PhysicsMath.Mathematics.Pinsker
+public import PhysicsMath.Mathematics.PiolaIdentity
 public import PhysicsMath.Mathematics.PlanarContours
 public import PhysicsMath.Mathematics.PlancherelSpace
 public import PhysicsMath.Mathematics.PlanckTail
@@ -1104,15 +1134,18 @@ public import PhysicsMath.Mathematics.PowerSeriesAtOne
 public import PhysicsMath.Mathematics.PowerSumLike
 public import PhysicsMath.Mathematics.PrimitiveAlongCurve
 public import PhysicsMath.Mathematics.PrimitiveBounds
+public import PhysicsMath.Mathematics.PrimitiveOnInterval
 public import PhysicsMath.Mathematics.ProcessSecondMoment
 public import PhysicsMath.Mathematics.ProductBounds
 public import PhysicsMath.Mathematics.ProductFormula
 public import PhysicsMath.Mathematics.ProductIntegral
 public import PhysicsMath.Mathematics.ProductRule
 public import PhysicsMath.Mathematics.ProjectionFrameFamily
+public import PhysicsMath.Mathematics.ProjectionIndex
 public import PhysicsMath.Mathematics.ProjectionTransport
 public import PhysicsMath.Mathematics.ProjectionValuedIntegral
 public import PhysicsMath.Mathematics.ProjectionValuedMeasure
+public import PhysicsMath.Mathematics.ProjectiveSpeed
 public import PhysicsMath.Mathematics.ProportionalVectors
 public import PhysicsMath.Mathematics.ProximityClusters
 public import PhysicsMath.Mathematics.PrueferAngle
@@ -1205,6 +1238,7 @@ public import PhysicsMath.Mathematics.SetSums
 public import PhysicsMath.Mathematics.SewingSign
 public import PhysicsMath.Mathematics.ShearVolume
 public import PhysicsMath.Mathematics.ShiftedRadialLog
+public import PhysicsMath.Mathematics.ShiftedThresholdCount
 public import PhysicsMath.Mathematics.SigmaDot
 public import PhysicsMath.Mathematics.SignSums
 public import PhysicsMath.Mathematics.SignValue
@@ -1268,6 +1302,7 @@ public import PhysicsMath.Mathematics.SymmetricTensors
 public import PhysicsMath.Mathematics.SymmetricWalk
 public import PhysicsMath.Mathematics.SymmetrizationDiagonal
 public import PhysicsMath.Mathematics.SzegoLimit
+public import PhysicsMath.Mathematics.TaggedRiemannSum
 public import PhysicsMath.Mathematics.TakagiFactorization
 public import PhysicsMath.Mathematics.TanhIntegral
 public import PhysicsMath.Mathematics.TanhPartialFractions
@@ -1512,6 +1547,9 @@ public import PhysicsMath.ParticlePhysics.InfraredPhotons.FormFactorDivergence
 public import PhysicsMath.ParticlePhysics.InfraredPhotons.PhotonNumber
 public import PhysicsMath.ParticlePhysics.InfraredPhotons.SoftFactor
 public import PhysicsMath.ParticlePhysics.InfraredPhotons.SoftPhotonProbability
+public import PhysicsMath.ParticlePhysics.LatticeFermions.Doubling
+public import PhysicsMath.ParticlePhysics.LatticeFermions.GinspargWilson
+public import PhysicsMath.ParticlePhysics.LatticeFermions.Wilson
 public import PhysicsMath.ParticlePhysics.NeutralMesons.Basic
 public import PhysicsMath.ParticlePhysics.NeutralMesons.Lindblad
 public import PhysicsMath.ParticlePhysics.NeutralMesons.Mixing
@@ -1813,6 +1851,17 @@ public import PhysicsMath.QuantumMechanics.ManyElectrons.ThomasFermi
 public import PhysicsMath.QuantumMechanics.ManyElectrons.ThomasFermiConvexity
 public import PhysicsMath.QuantumMechanics.ManyElectrons.ThomasFermiEquation
 public import PhysicsMath.QuantumMechanics.ManyElectrons.TwoElectronAtom
+public import PhysicsMath.QuantumMechanics.Metrology.Composition
+public import PhysicsMath.QuantumMechanics.Metrology.Dephasing
+public import PhysicsMath.QuantumMechanics.Metrology.DephasingPrecision
+public import PhysicsMath.QuantumMechanics.Metrology.FreeMass
+public import PhysicsMath.QuantumMechanics.Metrology.Interferometry
+public import PhysicsMath.QuantumMechanics.Metrology.Measurement
+public import PhysicsMath.QuantumMechanics.Metrology.Probes
+public import PhysicsMath.QuantumMechanics.Metrology.QuantumFisher
+public import PhysicsMath.QuantumMechanics.Metrology.SpinProbes
+public import PhysicsMath.QuantumMechanics.Metrology.TimeEnergy
+public import PhysicsMath.QuantumMechanics.Metrology.Unitary
 public import PhysicsMath.QuantumMechanics.MixedStates.Basic
 public import PhysicsMath.QuantumMechanics.MixedStates.Born
 public import PhysicsMath.QuantumMechanics.MixedStates.Examples.BellState
@@ -1938,6 +1987,22 @@ public import PhysicsMath.Relativity.BlackHoles.Thermodynamics.Horizon
 public import PhysicsMath.Relativity.BlackHoles.Thermodynamics.Mechanics
 public import PhysicsMath.Relativity.BlackHoles.Thermodynamics.Temperature
 public import PhysicsMath.Relativity.BlackHoles.Thermodynamics.Unruh
+public import PhysicsMath.Relativity.ClassicalTests.BoundOrbit
+public import PhysicsMath.Relativity.ClassicalTests.Capture
+public import PhysicsMath.Relativity.ClassicalTests.DeflectionAngle
+public import PhysicsMath.Relativity.ClassicalTests.Equatorial
+public import PhysicsMath.Relativity.ClassicalTests.Gyroscope
+public import PhysicsMath.Relativity.ClassicalTests.InfallingRay
+public import PhysicsMath.Relativity.ClassicalTests.LightDeflection
+public import PhysicsMath.Relativity.ClassicalTests.LightRay
+public import PhysicsMath.Relativity.ClassicalTests.OrbitEquation
+public import PhysicsMath.Relativity.ClassicalTests.OrbitFromAngle
+public import PhysicsMath.Relativity.ClassicalTests.ParallelTransport
+public import PhysicsMath.Relativity.ClassicalTests.Perihelion
+public import PhysicsMath.Relativity.ClassicalTests.RadarDelay
+public import PhysicsMath.Relativity.ClassicalTests.ScatteringRays
+public import PhysicsMath.Relativity.ClassicalTests.Shadow
+public import PhysicsMath.Relativity.ClassicalTests.Uniqueness
 public import PhysicsMath.Relativity.Cosmology.Age
 public import PhysicsMath.Relativity.Cosmology.ClosedDust
 public import PhysicsMath.Relativity.Cosmology.Examples.Flat
@@ -2032,6 +2097,7 @@ public import PhysicsMath.Relativity.Special.LengthContraction
 public import PhysicsMath.Relativity.Special.PoincareTransformation
 public import PhysicsMath.Relativity.Special.Postulates
 public import PhysicsMath.Relativity.Special.ProperTime
+public import PhysicsMath.Relativity.Special.Sagnac
 public import PhysicsMath.Relativity.Special.Simultaneity
 public import PhysicsMath.Relativity.Special.TimeDilation
 public import PhysicsMath.Relativity.Special.TwinParadox
@@ -2275,6 +2341,10 @@ public import PhysicsMath.StatisticalMechanics.IdealGases.Examples.ClassicalGas
 public import PhysicsMath.StatisticalMechanics.IdealGases.Examples.Fermions
 public import PhysicsMath.StatisticalMechanics.IdealGases.Fermions
 public import PhysicsMath.StatisticalMechanics.IdealGases.HarmonicMode
+public import PhysicsMath.StatisticalMechanics.InformationGeometry.Curvature
+public import PhysicsMath.StatisticalMechanics.InformationGeometry.Relaxation
+public import PhysicsMath.StatisticalMechanics.InformationGeometry.SpeedLimit
+public import PhysicsMath.StatisticalMechanics.InformationGeometry.Thermometer
 public import PhysicsMath.StatisticalMechanics.InformationThermodynamics.Examples.SingleMeasurement
 public import PhysicsMath.StatisticalMechanics.InformationThermodynamics.Examples.Szilard
 public import PhysicsMath.StatisticalMechanics.InformationThermodynamics.InformationFlow

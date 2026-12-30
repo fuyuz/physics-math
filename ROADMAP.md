@@ -58,6 +58,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Curvature, Einstein's equation, Schwarzschild metric (in one chart) | done | |
 | The same on manifolds | later | metrics of indefinite signature on manifolds |
 | Cosmology and orbits around black holes | done | |
+| Classical tests of general relativity: deflection of light, capture and shadow, perihelion, Shapiro's delay, geodetic precession; gravitational lenses: point mass, isothermal sphere, Fermat's principle; Sagnac's effect | done | |
+| Deflection close to the photon sphere (logarithm), frame dragging, the odd number of images, wave optics of lenses, the thin lens from the geodesics of an extended mass | later | degree theory for the number of images |
 | Early universe: horizons, flatness, a scalar field that drives inflation and its attractor, exact inflation, no-hair theorem for isotropic universes, temperature of the neutrino background | done | |
 | Growth of structure in Newton's gravity: Jeans' instability, perturbations of spherical shells with dust, radiation or a cosmological constant, spherical collapse | done | |
 | Quantum fluctuations of a free field and of gravitational waves in a given expanding universe: spectra for exponential and power-law inflation, freezing of long waves, conformal coupling, creation of particles | done | |
@@ -175,6 +177,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 |---|---|---|
 | Quantum foundations | Bell's theorem, Tsirelson's bound, contextuality | done |
 | Quantum information | general form of quantum channels, teleportation, error correction, data processing inequality, Holevo's bound; then Naimark's theorem, channel capacities | first part done |
+| Precision of measurements | Cramér–Rao bound, quantum Fisher information, separable and entangled probes, spin squeezing, two states under dephasing, energy and time, interferometers, free mass; thermometers, speed limits and thermodynamic length from the classical Fisher information | done |
+| | attainability for many copies (maximum likelihood), several parameters, joint measurements of copies, the best state under dephasing, infinite-dimensional state spaces, other monotone metrics, control on curved spaces of parameters | later |
 | Information thermodynamics | second law with quantum feedback, cost of measurement and erasure, information flow between two systems, thermodynamic uncertainty relation, speed limit | done |
 | | general causal networks; trajectories for rates that depend on time; quantum jump processes | later |
 | Fluctuation theorems | Jarzynski, Crooks, Landauer, Maxwell's demon | done |
@@ -188,7 +192,9 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Integrable systems | Lax pairs; the open Toda chain with its scattering and conserved quantities in involution, the system of Calogero and Moser; the equation of Korteweg and de Vries: solitary waves, conservation laws, Lax pair, collision of two solitons | done |
 | | theorem of Liouville and Arnold, inverse scattering, many solitons, the periodic Toda chain, quantum integrable systems, derivation of the equation of Korteweg and de Vries from the equations of a fluid | later |
 | Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; Chern numbers and the quantum Hall effect in two dimensions; Thouless's charge pump and the polarization; time reversal symmetry in two dimensions: the invariant of Kane and Mele, edge states of the models of Qi, Wu and Zhang and of Bernevig, Hughes and Zhang | done |
-| | the general relation of bulk and edge, three dimensions, the invariant from the Chern number of one spin, disorder without crystal momentum, pumps with interactions or disorder | later |
+| | Weyl points in three dimensions: magnetic charge, theorem of Nielsen and Ninomiya for two bands, a model with two nodes (Hall effect, Fermi arcs), Landau levels, chiral anomaly, chiral magnetic effect, magnetoconductance, stability | done |
+| | Weyl points with more than two bands, with higher charge, with tilted cones, with interactions or disorder; pairs of nodes of electrons with spin and time reversal symmetry | later |
+| | the general relation of bulk and edge, topological insulators in three dimensions, the invariant from the Chern number of one spin, disorder without crystal momentum, pumps with interactions or disorder | later |
 | Disordered crystals | localization of electrons at strong disorder: fractional moments of the Green function, eigenfunctions, dynamics; Wegner's bound | done |
 | | extreme energies, one dimension at any disorder, the infinite lattice, statistics of the levels (Minami), unbounded potentials | later |
 | Spin glasses | random energy model with its freezing transition; model of Sherrington and Kirkpatrick: thermodynamic limit, Guerra's bound, high temperature; Nishimori's line and the decoding of messages; frustration | done |
@@ -232,6 +238,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Quantum phase transitions | Ising chain in a transverse field: exact spectrum, gap and degeneracy, order and decay of correlations, singularity of the energy, no transition at positive temperature; the density of defects after a linear change of the field (Kibble and Zurek) | done |
 | | value of the order parameter (determinants of Toeplitz matrices), critical exponents of the correlations, continuum limit, correlations after a change of the field | later |
 | Lattice gauge theory | gauge invariance, Elitzur's theorem, area law at strong coupling, exact solution in two dimensions, infinite-volume limit for Ising spins | done |
+| Fermions on a lattice | free fermions: doubling, Wilson's term, the relation of Ginsparg and Wilson, the overlap operator, its index | done |
+| | the theorem of Nielsen and Ninomiya for general lattice actions, locality of the overlap operator, the index and the topological charge of the gauge field, staggered and domain wall fermions | later |
 | | perimeter law at weak coupling and the transition without a local order parameter for Ising spins, duality in three dimensions, transfer matrix and the potential between static charges | later |
 | Quantum field theory | axioms of Haag and Kastler for the translations, no signals faster than light, the free scalar field as an example; Casimir effect with an exponential cutoff | done |
 | | particles from external fields: changes of the frequency of a mode, pairs in a constant electric field (fermions and scalar particles), Klein's paradox and tunnelling in graphene, radiation of moving mirrors | done |
