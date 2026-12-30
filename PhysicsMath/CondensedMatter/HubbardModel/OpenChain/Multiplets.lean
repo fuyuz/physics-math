@@ -1,0 +1,481 @@
+module
+
+public import PhysicsMath.CondensedMatter.HubbardModel.Spin
+public import PhysicsMath.Mathematics.SectorMinimum
+
+/-!
+# Spin multiplets and the ground state of a Hamiltonian without a preferred direction of the spin
+
+A Hamiltonian that commutes with the total spin has its levels in multiplets, and a multiplet of
+the spin `j` has a member in every sector `(N_↑, N_↓)` with `|N_↑ - N_↓| ≤ 2j`. So if the ground
+state of every sector is unique and has the spin `max (|N_↑ - N_↓| / 2) s`, then the ground states
+for a given number of electrons form one multiplet of the spin `s`.
+
+## Physical assumptions
+Those of `HubbardModel/Basic.lean`.
+
+## Main definitions
+- `siteOccupation S x`: the number of electrons of the basis state `S` at the site `x`
+
+## Main results
+- `exists_eigenvector_of_multiplet`: the ladder operators move a state to another sector
+- `ground_multiplet`: the ground states of the shell form a multiplet of the spin `s`
+
+## References
+- E. H. Lieb, D. C. Mattis, *Theory of Ferromagnetism and the Ordering of Electronic Energy
+  Levels*, Phys. Rev. 125, 164 (1962)
+-/
+
+@[expose] public section
+
+open Matrix Finset
+open scoped Kronecker
+
+namespace PhysicsMath.CondensedMatter.HubbardModel
+
+open PhysicsMath.Mathematics
+
+variable {N : ℕ}
+
+/-- The number of electrons of the basis state `S` at the site `x`. -/
+def siteOccupation (S : ModeSet N) (x : Fin N) : ℕ :=
+  (if mode (x, 0) ∈ S then 1 else 0) + (if mode (x, 1) ∈ S then 1 else 0)
+
+theorem siteDensity_eq_diagonal (x : Fin N) :
+    siteDensity x = diagonal fun S : ModeSet N => (siteOccupation S x : ℂ) := by
+  rw [siteDensity, density_eq_diagonal, density_eq_diagonal, diagonal_add]
+  exact congrArg _ (funext fun S => by simp [siteOccupation])
+
+/-! ### The ladder operators -/
+
+theorem spinRaise_eq_add :
+    (spinRaise : HubbardOp N) = electronSpin 0 + Complex.I • electronSpin 1 := by
+  have h : Matrix.single (0 : Fin 2) (1 : Fin 2) (1 : ℂ)
+      = (2⁻¹ : ℂ) • pauliSigma 0 + Complex.I • (2⁻¹ : ℂ) • pauliSigma 1 := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [pauliSigma] <;> ring_nf <;> rw [Complex.I_sq] <;> ring
+  simp only [spinRaise, electronSpin, h, spinBilinear, dGamma, kronecker_add, kronecker_smul,
+    Matrix.add_apply, Matrix.smul_apply, add_smul, smul_assoc, sum_add_distrib, smul_sum]
+
+theorem spinLower_eq_sub :
+    (spinLower : HubbardOp N) = electronSpin 0 - Complex.I • electronSpin 1 := by
+  have h : Matrix.single (1 : Fin 2) (0 : Fin 2) (1 : ℂ)
+      = (2⁻¹ : ℂ) • pauliSigma 0 + (-Complex.I) • (2⁻¹ : ℂ) • pauliSigma 1 := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [pauliSigma] <;> ring_nf <;> rw [Complex.I_sq] <;> ring
+  rw [sub_eq_add_neg, ← neg_smul]
+  simp only [spinLower, electronSpin, h, spinBilinear, dGamma, kronecker_add, kronecker_smul,
+    Matrix.add_apply, Matrix.smul_apply, add_smul, smul_assoc, sum_add_distrib, smul_sum]
+
+theorem commute_spinRaise {H : HubbardOp N} (h : ∀ a, Commute H (electronSpin a)) :
+    Commute H spinRaise := by
+  rw [spinRaise_eq_add]
+  exact (h 0).add_right ((h 1).smul_right _)
+
+theorem commute_spinLower {H : HubbardOp N} (h : ∀ a, Commute H (electronSpin a)) :
+    Commute H spinLower := by
+  rw [spinLower_eq_sub]
+  exact (h 0).sub_right ((h 1).smul_right _)
+
+theorem commute_electronSpinSq_of_spin {H : HubbardOp N} (h : ∀ a, Commute H (electronSpin a)) :
+    Commute H (electronSpinSq N) :=
+  Commute.sum_right _ _ _ fun a _ => (h a).mul_right (h a)
+
+/-- `S⁺ S⁻ = S² - S^z S^z + S^z`. -/
+theorem spinRaise_mul_spinLower :
+    (spinRaise : HubbardOp N) * spinLower
+      = electronSpinSq N - electronSpin 2 * electronSpin 2 + electronSpin 2 := by
+  have hc : (spinRaise : HubbardOp N) * spinLower - spinLower * spinRaise
+      = (2 : ℂ) • electronSpin 2 := by
+    rw [spinRaise, spinLower, spinBilinear_commutator, electronSpin, ← spinBilinear_smul,
+      smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul]
+    congr 1
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [pauliSigma]
+  rw [eq_add_of_sub_eq hc, electronSpinSq_eq_lower_mul_raise]
+  module
+
+/-- A ladder operator changes `N_σ` by the `c` with `[N_σ, X] = c X`, and no site occupation. -/
+private theorem ladder_apply_ne_zero {B : Matrix (Fin 2) (Fin 2) ℂ} {σ : Fin 2} {c : ℤ}
+    (hB : Matrix.single σ σ 1 * B - B * Matrix.single σ σ 1 = (c : ℂ) • B)
+    {S T : ModeSet N} (h : spinBilinear B S T ≠ 0) :
+    ((spinSet S σ).card : ℤ) = (spinSet T σ).card + c ∧ siteOccupation S = siteOccupation T := by
+  constructor
+  · have h1 := spinBilinear_commutator (N := N) (Matrix.single σ σ 1) B
+    rw [hB, spinBilinear_smul, ← spinNumber_eq_spinBilinear, spinNumber_eq_diagonal] at h1
+    have h2 := congrFun (congrFun h1 S) T
+    rw [Matrix.sub_apply, diagonal_mul, mul_diagonal, Matrix.smul_apply, smul_eq_mul,
+      mul_comm (spinBilinear B S T), ← sub_mul] at h2
+    have h3 := mul_right_cancel₀ h h2
+    rw [sub_eq_iff_eq_add'] at h3
+    exact_mod_cast h3
+  · funext x
+    have h1 := congrFun (congrFun (commute_siteDensity_spinBilinear x B).eq S) T
+    rw [siteDensity_eq_diagonal, diagonal_mul, mul_diagonal, mul_comm (spinBilinear B S T)] at h1
+    exact_mod_cast mul_right_cancel₀ h h1
+
+theorem spinRaise_apply_ne_zero {S T : ModeSet N} (h : (spinRaise : HubbardOp N) S T ≠ 0) :
+    (spinSet S 0).card = (spinSet T 0).card + 1 ∧ (spinSet T 1).card = (spinSet S 1).card + 1 ∧
+      siteOccupation S = siteOccupation T := by
+  obtain ⟨h0, hocc⟩ := ladder_apply_ne_zero (σ := 0) (c := 1)
+    (B := Matrix.single 0 1 1) (by ext i j; fin_cases i <;> fin_cases j <;> simp) h
+  obtain ⟨h1, -⟩ := ladder_apply_ne_zero (σ := 1) (c := -1)
+    (B := Matrix.single 0 1 1) (by ext i j; fin_cases i <;> fin_cases j <;> simp) h
+  exact ⟨by omega, by omega, hocc⟩
+
+theorem spinLower_apply_ne_zero {S T : ModeSet N} (h : (spinLower : HubbardOp N) S T ≠ 0) :
+    (spinSet T 0).card = (spinSet S 0).card + 1 ∧ (spinSet S 1).card = (spinSet T 1).card + 1 ∧
+      siteOccupation S = siteOccupation T := by
+  obtain ⟨h0, hocc⟩ := ladder_apply_ne_zero (σ := 0) (c := -1)
+    (B := Matrix.single 1 0 1) (by ext i j; fin_cases i <;> fin_cases j <;> simp) h
+  obtain ⟨h1, -⟩ := ladder_apply_ne_zero (σ := 1) (c := 1)
+    (B := Matrix.single 1 0 1) (by ext i j; fin_cases i <;> fin_cases j <;> simp) h
+  exact ⟨by omega, by omega, hocc⟩
+
+/-! ### Sectors -/
+
+/-- The basis states with `a` up and `b` down electrons whose site occupations satisfy `P`. -/
+def SpinSector (P : (Fin N → ℕ) → Prop) (a b : ℕ) (S : ModeSet N) : Prop :=
+  (spinSet S 0).card = a ∧ (spinSet S 1).card = b ∧ P (siteOccupation S)
+
+/-- The basis states with `n` electrons whose site occupations satisfy `P`. -/
+def SpinShell (P : (Fin N → ℕ) → Prop) (n : ℕ) (S : ModeSet N) : Prop :=
+  S.card = n ∧ P (siteOccupation S)
+
+variable {P : (Fin N → ℕ) → Prop} {H : HubbardOp N} {a b n : ℕ} {ψ : ModeSet N → ℂ} {E j : ℝ}
+
+theorem SpinSector.shell {S : ModeSet N} (h : SpinSector P a b S) : SpinShell P (a + b) S :=
+  ⟨by rw [card_eq_card_spinSet, h.1, h.2.1], h.2.2⟩
+
+/-- An eigenvector of `H` and `S²` in the sector `(a, b)`. -/
+structure IsSpinState (H : HubbardOp N) (P : (Fin N → ℕ) → Prop) (a b : ℕ) (E j : ℝ)
+    (ψ : ModeSet N → ℂ) : Prop where
+  /-- The state is not zero. -/
+  ne_zero : ψ ≠ 0
+  /-- It has `a` up and `b` down electrons. -/
+  supported : IsSupported (SpinSector P a b) ψ
+  /-- It has the energy `E`. -/
+  energy : H *ᵥ ψ = (E : ℂ) • ψ
+  /-- It has the total spin `j`. -/
+  spin : electronSpinSq N *ᵥ ψ = ((j : ℂ) * (j + 1)) • ψ
+
+private theorem isSupported_ladder {X : HubbardOp N} {a' b' : ℕ}
+    (hX : ∀ S T, X S T ≠ 0 → SpinSector P a b T → SpinSector P a' b' S)
+    (hψ : IsSupported (SpinSector P a b) ψ) : IsSupported (SpinSector P a' b') (X *ᵥ ψ) := by
+  intro S hS
+  simp only [mulVec, dotProduct]
+  refine sum_eq_zero fun T _ => ?_
+  by_cases hT : SpinSector P a b T
+  · rw [not_ne_iff.1 fun h => hS (hX S T h hT), zero_mul]
+  · rw [hψ T hT, mul_zero]
+
+private theorem IsSpinState.lower (h : IsSpinState H P (a + 1) b E j ψ)
+    (hc : ∀ i, Commute H (electronSpin i)) (hj : -j < ((a + 1 : ℕ) - b : ℝ) / 2)
+    (hj' : ((a + 1 : ℕ) - b : ℝ) / 2 ≤ j) :
+    IsSpinState H P a (b + 1) E j (spinLower *ᵥ ψ) := by
+  set m : ℝ := ((a + 1 : ℕ) - b : ℝ) / 2 with hm
+  have hz : electronSpin 2 *ᵥ ψ = (m : ℂ) • ψ := by
+    rw [electronSpin_two_mulVec_of_sector (a := a + 1) (b := b)
+      fun S hS => h.supported S fun h' => hS ⟨h'.1, h'.2.1⟩, hm]
+    congr 1
+    push_cast
+    ring
+  refine ⟨fun h0 => ?_, ?_, ?_, ?_⟩
+  · have h1 : (spinRaise * spinLower : HubbardOp N) *ᵥ ψ
+        = (((j + m) * (j - m + 1) : ℝ) : ℂ) • ψ := by
+      rw [spinRaise_mul_spinLower, add_mulVec, sub_mulVec, ← mulVec_mulVec, hz, mulVec_smul, hz,
+        h.spin, smul_smul, ← sub_smul, ← add_smul]
+      congr 1
+      push_cast
+      ring
+    rw [← mulVec_mulVec, h0, mulVec_zero, eq_comm, smul_eq_zero, Complex.ofReal_eq_zero] at h1
+    refine h1.elim (fun h2 => ?_) h.ne_zero
+    exact (mul_pos (by linarith) (by linarith : 0 < j - m + 1)).ne' h2
+  · refine isSupported_ladder (fun S T hX hT => ?_) h.supported
+    obtain ⟨h0, h1, hocc⟩ := spinLower_apply_ne_zero hX
+    obtain ⟨ha, hb, hP⟩ := hT
+    exact ⟨by omega, by omega, hocc ▸ hP⟩
+  · rw [mulVec_mulVec, (commute_spinLower hc).eq, ← mulVec_mulVec, h.energy, mulVec_smul]
+  · rw [mulVec_mulVec, commute_electronSpinSq_spinLower.eq, ← mulVec_mulVec, h.spin, mulVec_smul]
+
+private theorem IsSpinState.raise (h : IsSpinState H P a (b + 1) E j ψ)
+    (hc : ∀ i, Commute H (electronSpin i)) (hj : -j ≤ ((a : ℝ) - (b + 1 : ℕ)) / 2)
+    (hj' : ((a : ℝ) - (b + 1 : ℕ)) / 2 < j) :
+    IsSpinState H P (a + 1) b E j (spinRaise *ᵥ ψ) := by
+  set m : ℝ := ((a : ℝ) - (b + 1 : ℕ)) / 2 with hm
+  have hz : electronSpin 2 *ᵥ ψ = (m : ℂ) • ψ := by
+    rw [electronSpin_two_mulVec_of_sector (a := a) (b := b + 1)
+      fun S hS => h.supported S fun h' => hS ⟨h'.1, h'.2.1⟩, hm]
+    congr 1
+    push_cast
+    ring
+  refine ⟨fun h0 => ?_, ?_, ?_, ?_⟩
+  · have h1 : (spinLower * spinRaise : HubbardOp N) *ᵥ ψ
+        = (((j - m) * (j + m + 1) : ℝ) : ℂ) • ψ := by
+      have e : (spinLower * spinRaise : HubbardOp N)
+          = electronSpinSq N - electronSpin 2 * electronSpin 2 - electronSpin 2 := by
+        rw [electronSpinSq_eq_lower_mul_raise]
+        abel
+      rw [e, sub_mulVec, sub_mulVec, ← mulVec_mulVec, hz, mulVec_smul, hz, h.spin, smul_smul,
+        ← sub_smul, ← sub_smul]
+      congr 1
+      push_cast
+      ring
+    rw [← mulVec_mulVec, h0, mulVec_zero, eq_comm, smul_eq_zero, Complex.ofReal_eq_zero] at h1
+    refine h1.elim (fun h2 => ?_) h.ne_zero
+    exact (mul_pos (by linarith) (by linarith : 0 < j + m + 1)).ne' h2
+  · refine isSupported_ladder (fun S T hX hT => ?_) h.supported
+    obtain ⟨h0, h1, hocc⟩ := spinRaise_apply_ne_zero hX
+    obtain ⟨ha, hb, hP⟩ := hT
+    exact ⟨by omega, by omega, hocc ▸ hP⟩
+  · rw [mulVec_mulVec, (commute_spinRaise hc).eq, ← mulVec_mulVec, h.energy, mulVec_smul]
+  · have hS : Commute (electronSpinSq N) spinRaise :=
+      commute_spinRaise fun i => commute_electronSpinSq_electronSpin i
+    rw [mulVec_mulVec, hS.eq, ← mulVec_mulVec, h.spin, mulVec_smul]
+
+/-- **A multiplet of the spin `j` has a member in every sector with `|N_↑ - N_↓| ≤ 2j`.** -/
+theorem exists_eigenvector_of_multiplet (hc : ∀ i, Commute H (electronSpin i))
+    (h : IsSpinState H P a b E j ψ) (hab : |(a : ℝ) - b| ≤ 2 * j) {a' b' : ℕ}
+    (hn : a' + b' = a + b) (hab' : |(a' : ℝ) - b'| ≤ 2 * j) :
+    ∃ φ, IsSpinState H P a' b' E j φ := by
+  rw [abs_le] at hab hab'
+  have hn' : (a' : ℝ) + b' = a + b := by exact_mod_cast hn
+  rcases le_total a' a with hle | hle
+  · -- lower `a - a'` times
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hle
+    obtain rfl : b' = b + k := by omega
+    push_cast at hab hab'
+    clear hn hn' hle
+    induction k generalizing b ψ with
+    | zero => exact ⟨ψ, h⟩
+    | succ k ih =>
+      push_cast at hab hab'
+      have h1 := IsSpinState.lower (a := a' + k) (b := b) h hc (by push_cast; linarith)
+        (by push_cast; linarith)
+      obtain ⟨φ, hφ⟩ := ih h1 (by push_cast; constructor <;> linarith)
+        (by push_cast; constructor <;> linarith)
+      exact ⟨φ, by rwa [show b + (k + 1) = b + 1 + k by omega]⟩
+  · -- raise `a' - a` times
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hle
+    obtain rfl : b = b' + k := by omega
+    push_cast at hab hab'
+    clear hn hn' hle
+    induction k generalizing a ψ with
+    | zero => exact ⟨ψ, h⟩
+    | succ k ih =>
+      push_cast at hab hab'
+      have h1 := IsSpinState.raise (a := a) (b := b' + k) h hc (by push_cast; linarith)
+        (by push_cast; linarith)
+      obtain ⟨φ, hφ⟩ := ih h1 (by push_cast; constructor <;> linarith)
+        (by push_cast; constructor <;> linarith)
+      exact ⟨φ, by rwa [show a + (k + 1) = a + 1 + k by omega]⟩
+
+/-! ### The ground state of a shell -/
+
+/-- Which sectors of `n` electrons have `|N_↑ - N_↓| ≤ m`. -/
+theorem abs_sub_natCast_le_iff {a n m : ℕ} (h : a ≤ n) :
+    |(a : ℝ) - (n - a : ℕ)| ≤ m ↔ 2 * a ≤ n + m ∧ n ≤ 2 * a + m := by
+  rw [abs_le, Nat.cast_sub h]
+  constructor
+  · rintro ⟨h1, h2⟩
+    have h3 : (2 * a : ℝ) ≤ n + m := by linarith
+    have h4 : (n : ℝ) ≤ 2 * a + m := by linarith
+    exact ⟨by exact_mod_cast h3, by exact_mod_cast h4⟩
+  · rintro ⟨h1, h2⟩
+    have h3 : (2 * a : ℝ) ≤ n + m := by exact_mod_cast h1
+    have h4 : (n : ℝ) ≤ 2 * a + m := by exact_mod_cast h2
+    constructor <;> linarith
+
+/-- **The ground states form one multiplet.** Let `H` conserve the numbers of electrons and commute
+with the total spin. Suppose that in every sector `(a, b)` of `n` electrons the ground state
+`ψ a` is unique and has the spin `max (|a - b| / 2) s`. Then the lowest energy of the shell is that
+of the sector `|a - b| ≤ 1`, every ground state has the spin `s`, and the ground states are
+combinations of the `ψ a` with `|a - b| ≤ 2s`. -/
+theorem ground_multiplet (hH : H.IsHermitian) (hc : ∀ i, Commute H (electronSpin i))
+    (hN : ∀ S T, H S T ≠ 0 → (spinSet S 0).card = (spinSet T 0).card
+      ∧ (spinSet S 1).card = (spinSet T 1).card ∧ (P (siteOccupation S) ↔ P (siteOccupation T)))
+    {s : ℝ} (hs : ((n % 2 : ℕ) : ℝ) / 2 ≤ s) (hne : ∃ S, SpinSector P ((n + 1) / 2) (n / 2) S)
+    (hsec : ∀ a b : ℕ, a + b = n → (∃ S, SpinSector P a b S) → ∃ (E : ℝ) (ψ : ModeSet N → ℂ),
+      IsLeastEnergy H (SpinSector P a b) E ∧ IsSpinState H P a b E (max (|(a : ℝ) - b| / 2) s) ψ ∧
+      ∀ φ, IsSupported (SpinSector P a b) φ → H *ᵥ φ = (E : ℂ) • φ → ∃ c : ℂ, φ = c • ψ) :
+    ∃ (E : ℝ) (ψ : ℕ → ModeSet N → ℂ), IsLeastEnergy H (SpinShell P n) E ∧
+      (∀ a ≤ n, |(a : ℝ) - (n - a : ℕ)| ≤ 2 * s → IsSpinState H P a (n - a) E s (ψ a)) ∧
+      ∀ φ, IsSupported (SpinShell P n) φ → H *ᵥ φ = (E : ℂ) • φ →
+        ∃ c : ℕ → ℂ, φ = ∑ a ∈ (range (n + 1)).filter
+          (fun a : ℕ => |(a : ℝ) - (n - a : ℕ)| ≤ 2 * s), c a • ψ a := by
+  classical
+  set a₀ := (n + 1) / 2 with ha₀
+  have hb₀ : n - a₀ = n / 2 := by omega
+  have hsum₀ : a₀ + n / 2 = n := by omega
+  have h01 : |(a₀ : ℝ) - (n / 2 : ℕ)| = ((n % 2 : ℕ) : ℝ) := by
+    have : a₀ = n / 2 + n % 2 := by omega
+    rw [this]
+    push_cast
+    rw [add_sub_cancel_left, abs_of_nonneg (Nat.cast_nonneg _)]
+  have hs₀ : |(a₀ : ℝ) - (n / 2 : ℕ)| ≤ 2 * s := by
+    rw [h01]
+    linarith
+  have hs0 : 0 ≤ s := le_trans (by positivity) hs
+  have hmax₀ : max (|(a₀ : ℝ) - (n / 2 : ℕ)| / 2) s = s := max_eq_right (by rw [h01]; exact hs)
+  obtain ⟨E₀, ψ₀, hE₀, hψ₀, huniq₀⟩ := hsec a₀ (n / 2) hsum₀ hne
+  rw [hmax₀] at hψ₀
+  -- every other sector lies higher, unless it contains a member of the multiplet
+  have key : ∀ a b, a + b = n → (∃ S, SpinSector P a b S) → ∀ E ψ,
+      IsLeastEnergy H (SpinSector P a b) E →
+      IsSpinState H P a b E (max (|(a : ℝ) - b| / 2) s) ψ →
+      E₀ ≤ E ∧ (E = E₀ → |(a : ℝ) - b| ≤ 2 * s) := by
+    intro a b hab _ E ψ hE hψ
+    set j := max (|(a : ℝ) - b| / 2) s with hj
+    have hja : |(a : ℝ) - b| ≤ 2 * j := by
+      have := le_max_left (|(a : ℝ) - b| / 2) s
+      linarith
+    have hj₀ : |(a₀ : ℝ) - (n / 2 : ℕ)| ≤ 2 * j :=
+      hs₀.trans (mul_le_mul_of_nonneg_left (le_max_right _ _) zero_le_two)
+    obtain ⟨φ, hφ⟩ := exists_eigenvector_of_multiplet hc hψ hja (a' := a₀) (b' := n / 2)
+      (by omega) hj₀
+    have hle : E₀ ≤ E := by
+      have h := hE₀.le_quadForm φ hφ.supported
+      rw [quadForm_of_mulVec_eq hφ.energy] at h
+      exact le_of_mul_le_mul_right h (sqNorm_pos hφ.ne_zero)
+    refine ⟨hle, fun hEE => ?_⟩
+    obtain ⟨c, hcφ⟩ := huniq₀ φ hφ.supported (hEE ▸ hφ.energy)
+    have hjs : (j : ℂ) * (j + 1) = (s : ℂ) * (s + 1) := by
+      have h1 := hφ.spin
+      rw [hcφ, mulVec_smul, hψ₀.spin, smul_comm] at h1
+      rw [← hcφ] at h1
+      have h2 : ((s : ℂ) * (s + 1) - (j : ℂ) * (j + 1)) • φ = 0 := by
+        rw [sub_smul, ← h1, hcφ, smul_comm, sub_self]
+      exact (sub_eq_zero.1 ((smul_eq_zero.1 h2).resolve_right hφ.ne_zero)).symm
+    have hjs' : j * (j + 1) = s * (s + 1) := by exact_mod_cast hjs
+    have hsj : s ≤ j := le_max_right _ _
+    have : j = s := by nlinarith
+    rwa [this] at hja
+  -- the members of the multiplet are the ground states of their sectors
+  have hmem : ∀ a ≤ n, |(a : ℝ) - (n - a : ℕ)| ≤ 2 * s →
+      ∃ ψ, IsSpinState H P a (n - a) E₀ s ψ ∧
+        ∀ φ, IsSupported (SpinSector P a (n - a)) φ → H *ᵥ φ = (E₀ : ℂ) • φ →
+          ∃ c : ℂ, φ = c • ψ := by
+    intro a ha has
+    obtain ⟨φ, hφ⟩ := exists_eigenvector_of_multiplet hc hψ₀ hs₀ (a' := a) (b' := n - a)
+      (by omega) has
+    have hnonempty : ∃ S, SpinSector P a (n - a) S := by
+      obtain ⟨S, hS⟩ := Function.ne_iff.1 hφ.ne_zero
+      exact ⟨S, not_not.1 fun h => hS (hφ.supported S h)⟩
+    obtain ⟨E, ψ, hE, hψ, huniq⟩ := hsec a (n - a) (by omega) hnonempty
+    have hEE : E = E₀ := by
+      refine le_antisymm ?_ (key a (n - a) (by omega) hnonempty E ψ hE hψ).1
+      have h := hE.le_quadForm φ hφ.supported
+      rw [quadForm_of_mulVec_eq hφ.energy] at h
+      exact le_of_mul_le_mul_right h (sqNorm_pos hφ.ne_zero)
+    rw [max_eq_right (by linarith), hEE] at hψ
+    exact ⟨ψ, hψ, hEE ▸ huniq⟩
+  have hex : ∀ a, ∃ ψ : ModeSet N → ℂ, a ≤ n → |(a : ℝ) - (n - a : ℕ)| ≤ 2 * s →
+      IsSpinState H P a (n - a) E₀ s ψ ∧
+        ∀ φ, IsSupported (SpinSector P a (n - a)) φ → H *ᵥ φ = (E₀ : ℂ) • φ →
+          ∃ c : ℂ, φ = c • ψ := by
+    intro a
+    by_cases h : a ≤ n ∧ |(a : ℝ) - (n - a : ℕ)| ≤ 2 * s
+    · obtain ⟨ψ, hψ⟩ := hmem a h.1 h.2
+      exact ⟨ψ, fun _ _ => hψ⟩
+    · exact ⟨0, fun h1 h2 => absurd ⟨h1, h2⟩ h⟩
+  choose ψ hψ using hex
+  -- the parts of a vector of the shell with a given number of up electrons
+  set part : (ModeSet N → ℂ) → ℕ → ModeSet N → ℂ :=
+    fun φ a S => if (spinSet S 0).card = a then φ S else 0 with hpart
+  have hsupp : ∀ φ, IsSupported (SpinShell P n) φ → ∀ a,
+      IsSupported (SpinSector P a (n - a)) (part φ a) := by
+    intro φ hφ a S hS
+    by_cases h : (spinSet S 0).card = a
+    · refine (ite_eq_left h).trans (hφ S fun h' => hS ⟨h, ?_, h'.2⟩)
+      have := card_eq_card_spinSet S
+      rw [h'.1] at this
+      omega
+    · exact ite_eq_right h
+  have hdecomp : ∀ φ, IsSupported (SpinShell P n) φ → φ = ∑ a ∈ range (n + 1), part φ a := by
+    intro φ hφ
+    funext S
+    rw [Finset.sum_apply]
+    simp only [hpart]
+    rw [sum_ite_eq]
+    split_ifs with h
+    · rfl
+    refine hφ S fun h' => h (mem_range.2 ?_)
+    have := card_eq_card_spinSet S
+    rw [h'.1] at this
+    omega
+  have hpartE : ∀ φ (E : ℝ), H *ᵥ φ = (E : ℂ) • φ → ∀ a, H *ᵥ part φ a = (E : ℂ) • part φ a := by
+    intro φ E h a
+    funext S
+    have h1 : (H *ᵥ part φ a) S = if (spinSet S 0).card = a then (H *ᵥ φ) S else 0 := by
+      simp only [mulVec, dotProduct, hpart]
+      split_ifs with hS
+      · refine sum_congr rfl fun T _ => ?_
+        by_cases hT : H S T = 0
+        · rw [hT, zero_mul, zero_mul]
+        · rw [ite_eq_left ((hN S T hT).1.symm.trans hS)]
+      · refine sum_eq_zero fun T _ => ?_
+        by_cases hT : H S T = 0
+        · rw [hT, zero_mul]
+        · rw [ite_eq_right fun h' => hS ((hN S T hT).1.trans h'), mul_zero]
+    rw [h1, h, Pi.smul_apply, Pi.smul_apply]
+    simp only [hpart, smul_eq_mul, mul_ite, mul_zero]
+  have hshell : PreservesSupport (SpinShell P n) H := by
+    intro S T hT hS
+    by_contra h
+    obtain ⟨h0, h1, hP⟩ := hN S T h
+    refine hS ⟨?_, hP.2 hT.2⟩
+    rw [card_eq_card_spinSet, h0, h1, ← card_eq_card_spinSet, hT.1]
+  -- the lowest energy of the shell
+  have hleast : IsLeastEnergy H (SpinShell P n) E₀ := by
+    have hψ₀shell : IsSupported (SpinShell P n) ψ₀ := fun S hS =>
+      hψ₀.supported S fun h => hS (hsum₀ ▸ h.shell)
+    have hSne : ∃ S, SpinShell P n S := by
+      obtain ⟨S, hS⟩ := hne
+      exact ⟨S, hsum₀ ▸ hS.shell⟩
+    obtain ⟨E, hE⟩ := exists_isLeastEnergy hH hshell hSne
+    obtain ⟨φ, hφ0, hφs, hφ⟩ := hE.exists_eigenvector
+    have h1 : E ≤ E₀ := by
+      have h := hE.le_quadForm ψ₀ hψ₀shell
+      rw [quadForm_of_mulVec_eq hψ₀.energy] at h
+      exact le_of_mul_le_mul_right h (sqNorm_pos hψ₀.ne_zero)
+    have h2 : E₀ ≤ E := by
+      obtain ⟨a, ha, hpa⟩ : ∃ a ∈ range (n + 1), part φ a ≠ 0 := by
+        by_contra h
+        push Not at h
+        exact hφ0 ((hdecomp φ hφs).trans (sum_eq_zero h))
+      rw [mem_range] at ha
+      have hnonempty : ∃ S, SpinSector P a (n - a) S := by
+        obtain ⟨S, hS⟩ := Function.ne_iff.1 hpa
+        exact ⟨S, not_not.1 fun h => hS (hsupp φ hφs a S h)⟩
+      obtain ⟨Ea, ψa, hEa, hψa, -⟩ := hsec a (n - a) (by omega) hnonempty
+      have h := hEa.le_quadForm _ (hsupp φ hφs a)
+      rw [quadForm_of_mulVec_eq (hpartE φ E hφ a)] at h
+      exact (key a (n - a) (by omega) hnonempty Ea ψa hEa hψa).1.trans
+        (le_of_mul_le_mul_right h (sqNorm_pos hpa))
+    exact le_antisymm h1 h2 ▸ hE
+  refine ⟨E₀, ψ, hleast, fun a ha has => (hψ a ha has).1, fun φ hφs hφ => ?_⟩
+  have hc' : ∀ a, ∃ c : ℂ, a ∈ (range (n + 1)).filter
+      (fun a : ℕ => |(a : ℝ) - (n - a : ℕ)| ≤ 2 * s) → part φ a = c • ψ a := by
+    intro a
+    by_cases h : a ∈ (range (n + 1)).filter fun a : ℕ => |(a : ℝ) - (n - a : ℕ)| ≤ 2 * s
+    · have h' := mem_filter.1 h
+      rw [mem_range] at h'
+      obtain ⟨c, hcc⟩ := (hψ a (by omega) h'.2).2 _ (hsupp φ hφs a) (hpartE φ E₀ hφ a)
+      exact ⟨c, fun _ => hcc⟩
+    · exact ⟨0, fun h' => absurd h' h⟩
+  choose c hc' using hc'
+  refine ⟨c, ?_⟩
+  rw [sum_congr rfl fun a ha => (hc' a ha).symm, sum_filter_of_ne]
+  · exact hdecomp φ hφs
+  intro a ha hpa
+  rw [mem_range] at ha
+  have hnonempty : ∃ S, SpinSector P a (n - a) S := by
+    obtain ⟨S, hS⟩ := Function.ne_iff.1 hpa
+    exact ⟨S, not_not.1 fun h => hS (hsupp φ hφs a S h)⟩
+  obtain ⟨Ea, ψa, hEa, hψa, -⟩ := hsec a (n - a) (by omega) hnonempty
+  have h := hEa.le_quadForm _ (hsupp φ hφs a)
+  rw [quadForm_of_mulVec_eq (hpartE φ E₀ hφ a)] at h
+  have hk := key a (n - a) (by omega) hnonempty Ea ψa hEa hψa
+  exact hk.2 (le_antisymm (le_of_mul_le_mul_right h (sqNorm_pos hpa)) hk.1)
+
+end PhysicsMath.CondensedMatter.HubbardModel
