@@ -13,8 +13,8 @@ If the pair terms satisfy a three-term identity, the sum of the squares reduces 
 analysis; no physical assumption is used.
 
 ## Main results
-- `laplacian_exp_pairSum`: the formula
-- `contDiffOn_exp_pairSum`: the product is `C²`
+- `laplacian_exp_pairPotentialSum`: the formula
+- `contDiffOn_exp_pairPotentialSum`: the product is `C²`
 - `sum_sq_sum_erase`: `∑_i (∑_{j≠i} f_ij)² = ∑ f_ij² + c N(N-1)(N-2)/3`
 - `sum_erase_eq_two_mul_sum_Ioi`: ordered and unordered pairs
 - `cot_cot_add_add`: `cot a cot b + cot b cot c + cot c cot a = 1` for `a + b + c = 0`
@@ -30,7 +30,7 @@ namespace PhysicsMath.Mathematics
 variable {N : ℕ}
 
 /-- The exponent `(1/2) ∑_{i,j} w(x_i - x_j) + ∑_i v(x_i)`. -/
-noncomputable def pairSum (w v : ℝ → ℝ) (x : Fin N → ℝ) : ℝ :=
+noncomputable def pairPotentialSum (w v : ℝ → ℝ) (x : Fin N → ℝ) : ℝ :=
   (1 / 2) * ∑ i, ∑ j, w (x i - x j) + ∑ i, v (x i)
 
 /-- The points at which all differences of coordinates lie in `D`. -/
@@ -80,12 +80,12 @@ section
 variable {D : Set ℝ} {w w' w'' v v' v'' : ℝ → ℝ} {x : Fin N → ℝ}
 
 /-- `∂_k` of the exponent: `G_k = ∑_{j≠k} w'(x_k - x_j) + v'(x_k)`. -/
-private theorem partialDeriv_exp_pairSum (hw : ∀ s ∈ D, HasDerivAt w (w' s) s)
+private theorem partialDeriv_exp_pairPotentialSum (hw : ∀ s ∈ D, HasDerivAt w (w' s) s)
     (hv : ∀ s, HasDerivAt v (v' s) s) (hodd : ∀ s, w' (-s) = -w' s) (hx : x ∈ pairDomain N D)
     (k : Fin N) :
-    DifferentiableAt ℝ (fun y => exp (pairSum w v y)) x ∧
-      partialDeriv k (fun y => exp (pairSum w v y)) x
-        = exp (pairSum w v x) * (∑ j ∈ univ.erase k, w' (x k - x j) + v' (x k)) := by
+    DifferentiableAt ℝ (fun y => exp (pairPotentialSum w v y)) x ∧
+      partialDeriv k (fun y => exp (pairPotentialSum w v y)) x
+        = exp (pairPotentialSum w v x) * (∑ j ∈ univ.erase k, w' (x k - x j) + v' (x k)) := by
   have hpair : ∀ i j : Fin N, HasFDerivAt (fun y : Fin N → ℝ => w (y i - y j))
       (if i = j then 0 else w' (x i - x j) •
         (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ => ℝ) i
@@ -104,7 +104,7 @@ private theorem partialDeriv_exp_pairSum (hw : ∀ s ∈ D, HasDerivAt w (w' s) 
     HasFDerivAt.fun_sum (u := univ) fun j _ => hpair i j).const_mul (1 / 2)).add
     (HasFDerivAt.fun_sum (u := univ) fun i _ => hone i)).exp
   refine ⟨h.differentiableAt, ?_⟩
-  rw [partialDeriv, show (fun y => exp (pairSum w v y))
+  rw [partialDeriv, show (fun y => exp (pairPotentialSum w v y))
     = fun y : Fin N → ℝ => exp ((1 / 2) * ∑ i, ∑ j, w (y i - y j) + ∑ i, v (y i)) from rfl]
   refine (congrArg (fun L : (Fin N → ℝ) →L[ℝ] ℝ => L (Pi.single k 1)) h.fderiv).trans ?_
   have e : ∀ i j : Fin N, (if i = j then (0 : (Fin N → ℝ) →L[ℝ] ℝ) else w' (x i - x j) •
@@ -120,23 +120,23 @@ private theorem partialDeriv_exp_pairSum (hw : ∀ s ∈ D, HasDerivAt w (w' s) 
     simp [Pi.single_apply]
   simp only [_root_.smul_apply, _root_.add_apply, _root_.sum_apply, e,
     ContinuousLinearMap.proj_apply, smul_eq_mul]
-  rw [hs, hv1, pairSum]
+  rw [hs, hv1, pairPotentialSum]
   rfl
 
 /-- **The Laplacian of a product over pairs.** -/
-theorem laplacian_exp_pairSum (hD : IsOpen D) (hw : ∀ s ∈ D, HasDerivAt w (w' s) s)
+theorem laplacian_exp_pairPotentialSum (hD : IsOpen D) (hw : ∀ s ∈ D, HasDerivAt w (w' s) s)
     (hw' : ∀ s ∈ D, HasDerivAt w' (w'' s) s) (hv : ∀ s, HasDerivAt v (v' s) s)
     (hv' : ∀ s, HasDerivAt v' (v'' s) s) (hodd : ∀ s, w' (-s) = -w' s) (hx : x ∈ pairDomain N D) :
-    ∑ k, partialDeriv k (partialDeriv k fun y => exp (pairSum w v y)) x
-      = exp (pairSum w v x) * ∑ k, ((∑ j ∈ univ.erase k, w' (x k - x j) + v' (x k)) ^ 2
+    ∑ k, partialDeriv k (partialDeriv k fun y => exp (pairPotentialSum w v y)) x
+      = exp (pairPotentialSum w v x) * ∑ k, ((∑ j ∈ univ.erase k, w' (x k - x j) + v' (x k)) ^ 2
           + (∑ j ∈ univ.erase k, w'' (x k - x j) + v'' (x k))) := by
   rw [mul_sum]
   refine sum_congr rfl fun k _ => ?_
   set G : (Fin N → ℝ) → ℝ := fun y => ∑ j ∈ univ.erase k, w' (y k - y j) + v' (y k) with hG
-  have heq : (partialDeriv k fun y => exp (pairSum w v y))
-      =ᶠ[𝓝 x] fun y => exp (pairSum w v y) * G y := by
+  have heq : (partialDeriv k fun y => exp (pairPotentialSum w v y))
+      =ᶠ[𝓝 x] fun y => exp (pairPotentialSum w v y) * G y := by
     filter_upwards [(isOpen_pairDomain hD).mem_nhds hx] with y hy
-    exact (partialDeriv_exp_pairSum hw hv hodd hy k).2
+    exact (partialDeriv_exp_pairPotentialSum hw hv hodd hy k).2
   have hGd : HasFDerivAt G ((∑ j ∈ univ.erase k, w'' (x k - x j) •
         (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ => ℝ) k - ContinuousLinearMap.proj j))
       + v'' (x k) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ => ℝ) k) x := by
@@ -144,17 +144,17 @@ theorem laplacian_exp_pairSum (hD : IsOpen D) (hw : ∀ s ∈ D, HasDerivAt w (w
       ((hv' _).comp_hasFDerivAt x (hasFDerivAt_apply k x))
     exact (hw' _ (hx k j (ne_of_mem_erase hj).symm)).comp_hasFDerivAt x
       ((hasFDerivAt_apply k x).sub (hasFDerivAt_apply j x))
-  have hE := partialDeriv_exp_pairSum hw hv hodd hx k
+  have hE := partialDeriv_exp_pairPotentialSum hw hv hodd hx k
   have hmul := (hE.1.hasFDerivAt.mul hGd).fderiv
-  have h1 : fderiv ℝ (fun y => exp (pairSum w v y)) x (Pi.single k 1)
-      = exp (pairSum w v x) * G x := hE.2
+  have h1 : fderiv ℝ (fun y => exp (pairPotentialSum w v y)) x (Pi.single k 1)
+      = exp (pairPotentialSum w v x) * G x := hE.2
   have h2 : ∑ j ∈ univ.erase k,
         (w'' (x k - x j) - w'' (x k - x j) * (Pi.single k 1 : Fin N → ℝ) j)
       = ∑ j ∈ univ.erase k, w'' (x k - x j) :=
     sum_congr rfl fun j hj => by
       rw [Pi.single_eq_of_ne (ne_of_mem_erase hj), mul_zero, sub_zero]
-  rw [partialDeriv, heq.fderiv_eq, show (fun y => exp (pairSum w v y) * G y)
-    = (fun y => exp (pairSum w v y)) * G from rfl, hmul]
+  rw [partialDeriv, heq.fderiv_eq, show (fun y => exp (pairPotentialSum w v y) * G y)
+    = (fun y => exp (pairPotentialSum w v y)) * G from rfl, hmul]
   simp only [_root_.add_apply, _root_.smul_apply, _root_.sum_apply, _root_.sub_apply,
     ContinuousLinearMap.proj_apply, smul_eq_mul, h1, Pi.single_eq_same, mul_one, mul_sub]
   rw [h2]
@@ -162,9 +162,9 @@ theorem laplacian_exp_pairSum (hD : IsOpen D) (hw : ∀ s ∈ D, HasDerivAt w (w
   ring
 
 /-- The product over pairs is twice continuously differentiable where the pair function is. -/
-theorem contDiffOn_exp_pairSum (hw : ContDiffOn ℝ 2 w D) (hw0 : ∀ s : ℝ, s = 0 →
+theorem contDiffOn_exp_pairPotentialSum (hw : ContDiffOn ℝ 2 w D) (hw0 : ∀ s : ℝ, s = 0 →
     w s = w 0) (hv : ContDiff ℝ 2 v) :
-    ContDiffOn ℝ 2 (fun y => exp (pairSum w v y)) (pairDomain N D) := by
+    ContDiffOn ℝ 2 (fun y => exp (pairPotentialSum w v y)) (pairDomain N D) := by
   refine ContDiffOn.exp (ContDiffOn.add (contDiffOn_const.mul
     (ContDiffOn.sum fun i _ => ContDiffOn.sum fun j _ => ?_))
     (ContDiffOn.sum fun i _ => ?_))

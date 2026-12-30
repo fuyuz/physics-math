@@ -194,7 +194,8 @@ theorem mixed_annihilation_squeezedState {U V t : ℝ} (h : U * t + V = 0) :
       lowerSecond_apply, raiseFirst_apply, squeezedState, Complex.real_smul, Pi.zero_apply]
     by_cases hn : n = m + 1
     · subst hn
-      rw [ite_eq_left rfl, ite_eq_left (by omega), Nat.cast_add_one, Nat.add_sub_cancel, pow_succ (t : ℂ)]
+      rw [ite_eq_left rfl, ite_eq_left (by omega), Nat.cast_add_one, Nat.add_sub_cancel,
+          pow_succ (t : ℂ)]
       linear_combination ((√(m + 1) : ℝ) : ℂ) * ((√(1 - t ^ 2) : ℝ) : ℂ) * (t : ℂ) ^ m * hz
     · rw [ite_eq_right hn]
       rcases n with - | n

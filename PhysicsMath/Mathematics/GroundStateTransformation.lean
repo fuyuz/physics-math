@@ -74,7 +74,8 @@ theorem energy_ge_of_positive_solution (hU : IsOpen U) (hφ : ContDiffOn ℝ 2 �
           + ψ x ^ 2 / φ x * partialDeriv i (partialDeriv i φ) x := by
       intro i
       have hψd := (hψ1.differentiable one_ne_zero x).hasFDerivAt
-      have hg' := ((hψd.pow 2).mul ((hasDerivAt_inv hφ0).comp_hasFDerivAt x (hφd x hxU).hasFDerivAt))
+      have hg' := ((hψd.pow 2).mul ((hasDerivAt_inv hφ0).comp_hasFDerivAt x
+          (hφd x hxU).hasFDerivAt))
       have hdd := ((hdφ x hxU i).differentiableAt one_ne_zero).hasFDerivAt
       have h := (hg'.mul hdd).fderiv
       have e : H i = (fun y => ψ y ^ 2) * ((fun y => y⁻¹) ∘ φ) * partialDeriv i φ := by

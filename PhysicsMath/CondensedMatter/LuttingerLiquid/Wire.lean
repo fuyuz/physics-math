@@ -21,6 +21,8 @@ conductance is `e²/h`, whatever the interaction in the wire** (Maslov and Stone
 ## Physical assumptions
 - The Hamiltonian density `(1/2π)[uK (πΠ)² + (u/K)(∂ₓφ)²]` of the phase field with the canonical
   momentum `Π` (an input; it is the long wavelength form of the liquid of `Liquid.lean`).
+- The particle current is `∂_tφ/π` (the density is `-∂ₓφ/π`), with the time dependence `e^{-iωt}`;
+  a voltage source drives waves which leave it: inputs.
 - A wire between leads is described by `u(x)`, `K(x)` which jump at its ends, without any
   backscattering there: an input (an approximation).
 - The **conditions at a jump**: `φ` and `(u/K) ∂ₓφ` are continuous (and jump by the applied voltage
@@ -164,8 +166,8 @@ theorem tendsto_current_sourceWave (K u V x : ℝ) :
 
 /-! ### The wire between two leads -/
 
-/-- A wave of frequency `ω` coming from the left with amplitude `1`, on a wire of length `d` with the
-constants `u`, `K` between leads with `u = K = 1`: `e^{iωx} + R e^{-iωx}` for `x < 0`,
+/-- A wave of frequency `ω` coming from the left with amplitude `1`, on a wire of length `d` with
+the constants `u`, `K` between leads with `u = K = 1`: `e^{iωx} + R e^{-iωx}` for `x < 0`,
 `a e^{iωx/u} + b e^{-iωx/u}` inside, `T e^{iω(x-d)}` for `x > d`, with `φ` and `(u/K)∂ₓφ`
 continuous at both ends. -/
 structure IsWireWave (K u d ω : ℝ) (R a b T : ℂ) : Prop where

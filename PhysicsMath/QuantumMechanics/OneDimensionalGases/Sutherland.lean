@@ -72,16 +72,16 @@ theorem sutherlandState_pos (hx : x ∈ ringConfigurations N L) : 0 < sutherland
     rpow_pos_of_pos (abs_pos.2 (hx i j (mem_Ioi.1 hj).ne)) lam
 
 private theorem sutherlandState_eq (hx : x ∈ ringConfigurations N L) :
-    sutherlandState lam L x = exp (pairSum (logSin lam L) 0 x) := by
+    sutherlandState lam L x = exp (pairPotentialSum (logSin lam L) 0 x) := by
   have hdiag : ∀ i : Fin N, ∑ j, logSin lam L (x i - x j)
       = ∑ j ∈ univ.erase i, logSin lam L (x i - x j) := fun i => by
     refine (sum_erase _ ?_).symm
     simp [logSin]
   have heven : ∀ i j : Fin N, logSin lam L (x j - x i) = logSin lam L (x i - x j) := fun i j => by
     rw [logSin, logSin, ← neg_sub, mul_neg, sin_neg, log_neg_eq_log]
-  have h : pairSum (logSin lam L) 0 x
+  have h : pairPotentialSum (logSin lam L) 0 x
       = ∑ i, ∑ j ∈ Ioi i, logSin lam L (x i - x j) := by
-    rw [pairSum, sum_congr rfl fun i _ => hdiag i, sum_erase_eq_two_mul_sum_Ioi _ heven]
+    rw [pairPotentialSum, sum_congr rfl fun i _ => hdiag i, sum_erase_eq_two_mul_sum_Ioi _ heven]
     simp
   rw [h, exp_sum, sutherlandState]
   refine prod_congr rfl fun i _ => ?_
@@ -118,7 +118,8 @@ private theorem hasDerivAt_cot_scaled {s : ℝ} (hs : s ∈ ringSeparations L) :
 /-- The state is twice continuously differentiable where no two particles meet. -/
 theorem contDiffOn_sutherlandState (lam L : ℝ) :
     ContDiffOn ℝ 2 (sutherlandState (N := N) lam L) (ringConfigurations N L) := by
-  refine (contDiffOn_exp_pairSum (D := ringSeparations L) (w := logSin lam L) (v := 0) ?_ ?_
+  refine (contDiffOn_exp_pairPotentialSum (D := ringSeparations L) (w := logSin lam L) (v := 0)
+    ?_ ?_
     contDiff_const).congr fun x hx => sutherlandState_eq hx
   · exact contDiffOn_const.mul (ContDiffOn.log (by fun_prop) fun s hs => hs)
   · rintro s rfl
@@ -130,17 +131,17 @@ theorem sutherland_schrodinger (lam L : ℝ) (hx : x ∈ ringConfigurations N L)
         + sutherlandPotential lam L x * sutherlandState lam L x
       = sutherlandEnergy lam L N * sutherlandState lam L x := by
   have hev : sutherlandState (N := N) lam L
-      =ᶠ[𝓝 x] fun y => exp (pairSum (logSin lam L) 0 y) := by
+      =ᶠ[𝓝 x] fun y => exp (pairPotentialSum (logSin lam L) 0 y) := by
     filter_upwards [(isOpen_ringConfigurations N L).mem_nhds hx] with y hy
     exact sutherlandState_eq hy
   have h2 : ∀ i : Fin N, partialDeriv i (partialDeriv i (sutherlandState lam L)) x
-      = partialDeriv i (partialDeriv i fun y => exp (pairSum (logSin lam L) 0 y)) x := by
+      = partialDeriv i (partialDeriv i fun y => exp (pairPotentialSum (logSin lam L) 0 y)) x := by
     intro i
     have h1 : partialDeriv i (sutherlandState (N := N) lam L)
-        =ᶠ[𝓝 x] partialDeriv i fun y => exp (pairSum (logSin lam L) 0 y) :=
+        =ᶠ[𝓝 x] partialDeriv i fun y => exp (pairPotentialSum (logSin lam L) 0 y) :=
       hev.fderiv.fun_comp (fun A => A (Pi.single i 1))
     exact congrArg (fun A : (Fin N → ℝ) →L[ℝ] ℝ => A (Pi.single i 1)) h1.fderiv_eq
-  have hlap := laplacian_exp_pairSum (v := 0) (v' := 0) (v'' := 0) (w := logSin lam L)
+  have hlap := laplacian_exp_pairPotentialSum (v := 0) (v' := 0) (v'' := 0) (w := logSin lam L)
     (isOpen_ringSeparations L) (fun s hs => hasDerivAt_logSin hs)
     (fun s hs => hasDerivAt_cot_scaled hs) (fun s => hasDerivAt_const s (0 : ℝ))
     (fun s => hasDerivAt_const s (0 : ℝ))

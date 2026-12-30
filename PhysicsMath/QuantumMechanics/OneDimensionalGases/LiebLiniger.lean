@@ -190,7 +190,8 @@ private theorem prod_erase_eq_succ (f : Fin (n + 1) → ℂ) (P : Perm (Fin (n +
   rw [h, prod_image fun a _ b _ h => Fin.succ_injective _ (P.injective h)]
 
 /-- The amplitude of the cyclically shifted permutation. -/
-private theorem amplitude_rotate {k : Fin (n + 1) → ℝ} (h : IsBetheSolution c L k) (P : Perm (Fin (n + 1))) :
+private theorem amplitude_rotate {k : Fin (n + 1) → ℝ} (h : IsBetheSolution c L k)
+    (P : Perm (Fin (n + 1))) :
     betheAmplitude c k (P * finRotate (n + 1)) * exp (I * (k (P 0) * L : ℝ))
       = betheAmplitude c k P := by
   set g : Fin (n + 1) → Fin (n + 1) → ℂ := fun a b => (k (P b) : ℂ) - k (P a) - I * c with hg
@@ -247,7 +248,8 @@ private theorem amplitude_rotate {k : Fin (n + 1) → ℝ} (h : IsBetheSolution 
 
 /-- Periodicity of a sum of plane waves with a factor `m(k)` which depends on the momentum of the
 particle that is moved around the ring. -/
-private theorem sum_periodic {k : Fin (n + 1) → ℝ} (h : IsBetheSolution c L k) (m : ℝ → ℂ) (y : Fin n → ℝ) :
+private theorem sum_periodic {k : Fin (n + 1) → ℝ} (h : IsBetheSolution c L k) (m : ℝ → ℂ)
+    (y : Fin n → ℝ) :
     ∑ P, betheAmplitude c k P * m (k (P 0))
         * exp (I * ∑ l, ((k (P l) : ℝ) : ℂ) * (Fin.cons 0 y : Fin (n + 1) → ℝ) l)
       = ∑ P, betheAmplitude c k P * m (k (P (Fin.last n)))

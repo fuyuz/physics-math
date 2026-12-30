@@ -61,7 +61,7 @@ theorem calogeroState_pos (hx : x ∈ lineConfigurations N) : 0 < calogeroState 
 
 private theorem calogeroState_eq (hx : x ∈ lineConfigurations N) :
     calogeroState lam ω x
-      = exp (pairSum (fun s => lam * log s) (fun s => -(ω * s ^ 2) / 2) x) := by
+      = exp (pairPotentialSum (fun s => lam * log s) (fun s => -(ω * s ^ 2) / 2) x) := by
   have hdiag : ∀ i : Fin N, ∑ j, lam * log (x i - x j)
       = ∑ j ∈ univ.erase i, lam * log (x i - x j) := fun i => by
     refine (sum_erase _ ?_).symm
@@ -70,9 +70,10 @@ private theorem calogeroState_eq (hx : x ∈ lineConfigurations N) :
     rw [← neg_sub, log_neg_eq_log]
   have hone : ∑ i, -(ω * x i ^ 2) / 2 = -(ω * ∑ i, x i ^ 2) / 2 := by
     simp only [div_eq_mul_inv, mul_sum, ← sum_neg_distrib, sum_mul]
-  have h : pairSum (fun s => lam * log s) (fun s => -(ω * s ^ 2) / 2) x
+  have h : pairPotentialSum (fun s => lam * log s) (fun s => -(ω * s ^ 2) / 2) x
       = (∑ i, ∑ j ∈ Ioi i, lam * log (x i - x j)) + -(ω * ∑ i, x i ^ 2) / 2 := by
-    rw [pairSum, sum_congr rfl fun i _ => hdiag i, sum_erase_eq_two_mul_sum_Ioi _ heven, hone]
+    rw [pairPotentialSum, sum_congr rfl fun i _ => hdiag i, sum_erase_eq_two_mul_sum_Ioi _ heven,
+      hone]
     ring
   rw [h, exp_add, exp_sum, calogeroState]
   congr 1
@@ -84,7 +85,7 @@ private theorem calogeroState_eq (hx : x ∈ lineConfigurations N) :
 /-- The state is twice continuously differentiable where no two particles meet. -/
 theorem contDiffOn_calogeroState (lam ω : ℝ) :
     ContDiffOn ℝ 2 (calogeroState (N := N) lam ω) (lineConfigurations N) := by
-  refine (contDiffOn_exp_pairSum (D := {s : ℝ | s ≠ 0}) (w := fun s => lam * log s)
+  refine (contDiffOn_exp_pairPotentialSum (D := {s : ℝ | s ≠ 0}) (w := fun s => lam * log s)
     (v := fun s => -(ω * s ^ 2) / 2) ?_ ?_ (by fun_prop)).congr fun x hx => calogeroState_eq hx
   · exact contDiffOn_const.mul (ContDiffOn.log contDiffOn_id fun s hs => hs)
   · rintro s rfl
@@ -118,17 +119,18 @@ theorem calogero_schrodinger (lam ω : ℝ) (hx : x ∈ lineConfigurations N) :
       = calogeroEnergy lam ω N * calogeroState lam ω x := by
   set w : ℝ → ℝ := fun s => lam * log s with hw
   set v : ℝ → ℝ := fun s => -(ω * s ^ 2) / 2 with hv
-  have hev : calogeroState (N := N) lam ω =ᶠ[𝓝 x] fun y => exp (pairSum w v y) := by
+  have hev : calogeroState (N := N) lam ω =ᶠ[𝓝 x] fun y => exp (pairPotentialSum w v y) := by
     filter_upwards [(isOpen_lineConfigurations N).mem_nhds hx] with y hy
     exact calogeroState_eq hy
   have h2 : ∀ i : Fin N, partialDeriv i (partialDeriv i (calogeroState lam ω)) x
-      = partialDeriv i (partialDeriv i fun y => exp (pairSum w v y)) x := by
+      = partialDeriv i (partialDeriv i fun y => exp (pairPotentialSum w v y)) x := by
     intro i
     have h1 : partialDeriv i (calogeroState (N := N) lam ω)
-        =ᶠ[𝓝 x] partialDeriv i fun y => exp (pairSum w v y) :=
+        =ᶠ[𝓝 x] partialDeriv i fun y => exp (pairPotentialSum w v y) :=
       hev.fderiv.fun_comp (fun A => A (Pi.single i 1))
     exact congrArg (fun A : (Fin N → ℝ) →L[ℝ] ℝ => A (Pi.single i 1)) h1.fderiv_eq
-  have hlap := laplacian_exp_pairSum (D := {s : ℝ | s ≠ 0}) (w := w) (w' := fun s => lam / s)
+  have hlap := laplacian_exp_pairPotentialSum (D := {s : ℝ | s ≠ 0}) (w := w) 
+    (w' := fun s => lam / s)
     (w'' := fun s => -(lam / s ^ 2)) (v := v) (v' := fun s => -(ω * s)) (v'' := fun _ => -ω)
     isOpen_ne
     (fun s hs => by

@@ -106,7 +106,8 @@ theorem c_c' (h : IsSeaFermions c c') (k l : ℤ) (x : V) :
   split_ifs at e ⊢ <;> exact e
 
 /-- For different levels, `c'_l c_k = -c_k c'_l`. -/
-theorem c'_c_of_ne (h : IsSeaFermions c c') (hkl : k ≠ l) (x : V) : c' l (c k x) = -c k (c' l x) := by
+theorem c'_c_of_ne (h : IsSeaFermions c c') (hkl : k ≠ l) (x : V)
+    : c' l (c k x) = -c k (c' l x) := by
   rw [h.c_c', ite_eq_right hkl, zero_sub, neg_neg]
 
 theorem c_self (h : IsSeaFermions c c') (k : ℤ) (x : V) : c k (c k x) = 0 := by

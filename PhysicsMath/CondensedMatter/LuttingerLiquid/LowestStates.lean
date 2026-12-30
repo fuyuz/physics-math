@@ -344,7 +344,7 @@ theorem eq_smul_of_density_neg_eq_zero {v : FockSpace}
 
 /-- The filled seas are such states: they have `n` particles and are annihilated by all `ρ(-q)`,
 `q > 0`. -/
-theorem density_neg_filledTo {q : ℤ} (hq : 0 < q) (n : ℤ) :
+theorem number_density_filledTo {q : ℤ} (hq : 0 < q) (n : ℤ) :
     number isFilledSea_fock.toIsSeaFermions (Finsupp.single (filledTo n) 1)
         = (n : ℂ) • Finsupp.single (filledTo n) 1
       ∧ density isFilledSea_fock.toIsSeaFermions (-q) (Finsupp.single (filledTo n) 1) = 0 := by
