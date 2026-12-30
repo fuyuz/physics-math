@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.RCLike
 public import PhysicsMath.Mathematics.FallingFactorial
+public import PhysicsMath.Mathematics.MeanSquareLimit
 public import PhysicsMath.StatisticalMechanics.PopulationProcesses.MassActionExistence
 public import PhysicsMath.StatisticalMechanics.PopulationProcesses.MeanSquare
 
@@ -337,31 +338,18 @@ theorem tendsto_meanConcentration (hN : IsConservedMass N m) (hc : N.ObeysMassAc
     {t : ℝ} (ht : 0 ≤ t) (s : σ) :
     Tendsto (fun k => ∑ n, p k t n * ((n.1 s : ℝ) / V k)) atTop (𝓝 (c t s)) := by
   obtain ⟨C, hC⟩ := kurtz_massAction hN hc hc0 M₀ C₀ t
-  have hsq : ∀ k, (∑ n, p k t n * ((n.1 s : ℝ) / V k) - c t s) ^ 2 ≤ C / V k := fun k => by
-    have hV0 : 0 < V k := one_pos.trans_le (hV k)
-    have hpt : SolvesMasterEquation
-        (fun _ => countingRates N (V k) (massStates m (M₀ * V k))) (p k) (Icc 0 t) :=
-      fun u hu n => (hp k u hu.1 n).mono Icc_subset_Ici_self
-    have hd := isDistribution_of_solves_Ici (isRateMatrix_countingRates hV0.le _) (hp k) (h0 k) ht
-    have hmean : ∑ n, p k t n * ((n.1 s : ℝ) / V k) - c t s
-        = ∑ n, p k t n * ((n.1 s : ℝ) / V k - c t s) := by
-      simp only [mul_sub, sum_sub_distrib, ← sum_mul, hd.sum_eq_one, one_mul]
-    have hcs := sum_sq_le_sum_mul_sum_of_sq_le_mul univ
-      (r := fun n => p k t n * ((n.1 s : ℝ) / V k - c t s)) (f := fun n => p k t n)
-      (g := fun n => p k t n * ((n.1 s : ℝ) / V k - c t s) ^ 2) (fun n _ => hd.nonneg n)
-      (fun n _ => mul_nonneg (hd.nonneg n) (sq_nonneg _)) (fun n _ => le_of_eq (by ring))
-    rw [hd.sum_eq_one, one_mul] at hcs
-    rw [hmean]
-    refine hcs.trans (le_trans (sum_le_sum fun n _ => ?_)
-      (hC (V k) (hV k) (p k) hpt (h0 k) (hinit k) t ⟨ht, le_rfl⟩))
-    exact mul_le_mul_of_nonneg_left (single_le_sum
-      (f := fun s => ((n.1 s : ℝ) / V k - c t s) ^ 2) (fun _ _ => sq_nonneg _) (mem_univ s))
-      (hd.nonneg n)
-  have hlim : Tendsto (fun k => (∑ n, p k t n * ((n.1 s : ℝ) / V k) - c t s) ^ 2) atTop (𝓝 0) :=
-    squeeze_zero (fun _ => sq_nonneg _) hsq (tendsto_const_nhds.div_atTop hVt)
-  have habs := hlim.sqrt
-  simp only [sqrt_sq_eq_abs, sqrt_zero] at habs
-  exact tendsto_sub_nhds_zero_iff.1 ((tendsto_zero_iff_abs_tendsto_zero _).2 habs)
+  have hd : ∀ k, IsDistribution (p k t) := fun k => isDistribution_of_solves_Ici
+    (isRateMatrix_countingRates (zero_le_one.trans (hV k)) _) (hp k) (h0 k) ht
+  refine tendsto_sum_mul_of_sum_mul_sq_le (C := C) (fun k => (hd k).nonneg)
+    (fun k => (hd k).sum_eq_one) hVt fun k => ?_
+  have hpt : SolvesMasterEquation
+      (fun _ => countingRates N (V k) (massStates m (M₀ * V k))) (p k) (Icc 0 t) :=
+    fun u hu n => (hp k u hu.1 n).mono Icc_subset_Ici_self
+  refine le_trans (sum_le_sum fun n _ => ?_)
+    (hC (V k) (hV k) (p k) hpt (h0 k) (hinit k) t ⟨ht, le_rfl⟩)
+  exact mul_le_mul_of_nonneg_left (single_le_sum
+    (f := fun s => ((n.1 s : ℝ) / V k - c t s) ^ 2) (fun _ _ => sq_nonneg _) (mem_univ s))
+    ((hd k).nonneg n)
 
 /-- **Every limit of the mean concentrations obeys the law of mass action**: if the processes of
 volumes `V_k → ∞` start near `c₀` and `d t` is the limit of their mean concentrations at every time
