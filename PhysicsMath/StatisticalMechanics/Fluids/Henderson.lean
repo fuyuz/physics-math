@@ -40,15 +40,6 @@ namespace PhysicsMath.StatisticalMechanics.Fluids
 variable {X : Type*} [AddCommGroup X] [MeasurableSpace X] [MeasurableSub₂ X] {μ : Measure X}
   [IsFiniteMeasure μ] {u₁ u₂ : X → ℝ} {β b₁ b₂ M : ℝ}
 
-omit [MeasurableSpace X] [MeasurableSub₂ X] in
-private theorem pairEnergy_eq_recursivePairSum (u : X → ℝ) {n : ℕ} (x : Fin n → X) :
-    pairEnergy u x = recursivePairSum (fun s t => u (s - t)) n x := by
-  induction n with
-  | zero => simp [pairEnergy, recursivePairSum]
-  | succ n ih =>
-    rw [recursivePairSum, ← ih]
-    simp [pairEnergy, Fin.sum_univ_succ (n := n), Fin.sum_Ioi_succ, Fin.tail]
-
 omit [MeasurableSub₂ X] in
 /-- A potential whose Boltzmann factor at `β ≠ 0` is stable is measurable and even. -/
 private theorem measurable_and_even_of_isStableFactor {u : X → ℝ} {b : ℝ} (hβ : β ≠ 0)
@@ -95,7 +86,9 @@ theorem henderson (hμ : μ ≠ 0) (hβ : β ≠ 0)
       fun b e h t => mul_le_mul (hM t) (h.le_exp t) (h.nonneg t)
         ((abs_nonneg _).trans (hM t))
     have hsum : (pairEnergy g : (Fin (N + 2) → X) → ℝ)
-        = fun x => ∑ i, ∑ j ∈ Ioi i, g (x i - x j) := rfl
+        = fun x => ∑ i, ∑ j ∈ Ioi i, g (x i - x j) := by
+      funext x
+      simp only [pairEnergy]
     rw [hsum, canonicalMean_potentialEnergy (μ := μ) (N := N) h₁ hgm hge (hbound _ _ h₁),
       canonicalMean_potentialEnergy (μ := μ) (N := N) h₂ hgm hge (hbound _ _ h₂)]
     congr 1
@@ -115,11 +108,11 @@ theorem henderson (hμ : μ ≠ 0) (hβ : β ≠ 0)
     (by
       simp only [canonicalMean, hZ, hw] at hmean
       simpa only [hGx] using hmean)
-  have hconst : ∀ᵐ x ∂ν, recursivePairSum (fun s t => g (s - t)) (N + 2) x = c := by
-    filter_upwards [hc] with x hx
-    rw [← pairEnergy_eq_recursivePairSum, ← hGx, hx]
-  exact ae_eq_const_of_recursivePairSum (k := fun s t => g (s - t))
-    (hgm.comp (measurable_fst.sub measurable_snd)) (M := M) (fun s t => hM _) N hconst
+  refine ae_eq_const_of_sum_pairs (k := fun s t => g (s - t))
+    (hgm.comp (measurable_fst.sub measurable_snd)) (M := M) (fun s t => hM _) N (c := c) ?_
+  filter_upwards [hc] with x hx
+  rw [← hx, hGx]
+  simp only [pairEnergy]
 
 /-- **Henderson's theorem on the differences**: for particles in a region `Λ` of a space with a
 translation invariant measure, `u₁ - u₂` is constant almost everywhere on the set of the

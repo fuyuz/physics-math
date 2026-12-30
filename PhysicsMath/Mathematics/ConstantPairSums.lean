@@ -1,18 +1,20 @@
 module
 
+public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.MeasureTheory.Integral.Prod
+public import Mathlib.Order.Interval.Finset.Fin
 public import PhysicsMath.Mathematics.FinConsIntegral
 
 /-!
 # A sum over pairs that is constant comes from a constant
 
 If a bounded function `k` of two variables satisfies `∑_{i<j} k(x i, x j) = c` for almost
-every `(x 1, …, x N)`, `N ≥ 2`, then `k` is constant almost everywhere. The sum is written
-recursively: the first variable is split off. The proof integrates out all variables but one, and
-all but two.
+every `(x 1, …, x N)`, `N ≥ 2`, then `k` is constant almost everywhere. In the proof the sum is
+written recursively: the first variable is split off. All variables but one, and all but two, are
+integrated out.
 
 ## Main results
-- `ae_eq_const_of_recursivePairSum`
+- `ae_eq_const_of_sum_pairs`
 -/
 
 @[expose] public section
@@ -24,18 +26,26 @@ namespace PhysicsMath.Mathematics
 variable {X : Type*}
 
 /-- `∑_{i<j} k(x i, x j)`, defined by splitting off the first variable. -/
-noncomputable def recursivePairSum (k : X → X → ℝ) : (n : ℕ) → (Fin n → X) → ℝ
+private noncomputable def recursivePairSum (k : X → X → ℝ) : (n : ℕ) → (Fin n → X) → ℝ
   | 0, _ => 0
   | n + 1, x => (∑ i, k (x 0) (Fin.tail x i)) + recursivePairSum k n (Fin.tail x)
 
-theorem recursivePairSum_cons (k : X → X → ℝ) {n : ℕ} (y : X) (x : Fin n → X) :
+private theorem recursivePairSum_cons (k : X → X → ℝ) {n : ℕ} (y : X) (x : Fin n → X) :
     recursivePairSum k (n + 1) (Fin.cons y x : Fin (n + 1) → X)
       = (∑ i, k y (x i)) + recursivePairSum k n x := by
   rw [recursivePairSum, Fin.cons_zero, Fin.tail_cons]
 
+private theorem recursivePairSum_eq_sum (k : X → X → ℝ) {n : ℕ} (x : Fin n → X) :
+    recursivePairSum k n x = ∑ i, ∑ j ∈ Finset.Ioi i, k (x i) (x j) := by
+  induction n with
+  | zero => simp [recursivePairSum]
+  | succ n ih =>
+    rw [recursivePairSum, ih]
+    simp [Fin.sum_univ_succ (n := n), Fin.sum_Ioi_succ, Fin.tail]
+
 variable [MeasurableSpace X] {ν : Measure X} {k : X → X → ℝ} {M c : ℝ}
 
-theorem measurable_recursivePairSum (hk : Measurable fun p : X × X => k p.1 p.2) (n : ℕ) :
+private theorem measurable_recursivePairSum (hk : Measurable fun p : X × X => k p.1 p.2) (n : ℕ) :
     Measurable (recursivePairSum k n) := by
   induction n with
   | zero => exact measurable_const
@@ -47,7 +57,7 @@ theorem measurable_recursivePairSum (hk : Measurable fun p : X × X => k p.1 p.2
       ((measurable_pi_apply 0).prodMk (measurable_pi_apply i.succ))
 
 omit [MeasurableSpace X] in
-theorem abs_recursivePairSum_le (hM : ∀ x y, |k x y| ≤ M) (n : ℕ) :
+private theorem abs_recursivePairSum_le (hM : ∀ x y, |k x y| ≤ M) (n : ℕ) :
     ∃ C, ∀ x : Fin n → X, |recursivePairSum k n x| ≤ C := by
   induction n with
   | zero => exact ⟨0, fun _ => by simp [recursivePairSum]⟩
@@ -154,10 +164,12 @@ omit [IsProbabilityMeasure ν] in
 /-- **A constant sum over pairs comes from a constant**: if `∑_{i<j} k(x i, x j) = c` for almost
 every configuration of at least two points of a finite measure, then `k` is constant almost
 everywhere. -/
-theorem ae_eq_const_of_recursivePairSum [IsFiniteMeasure ν]
+theorem ae_eq_const_of_sum_pairs [IsFiniteMeasure ν]
     (hk : Measurable fun p : X × X => k p.1 p.2) (hM : ∀ x y, |k x y| ≤ M) (n : ℕ)
-    (h : ∀ᵐ x ∂(Measure.pi fun _ : Fin (n + 2) => ν), recursivePairSum k (n + 2) x = c) :
+    (h : ∀ᵐ x ∂(Measure.pi fun _ : Fin (n + 2) => ν),
+      ∑ i, ∑ j ∈ Finset.Ioi i, k (x i) (x j) = c) :
     ∃ d, ∀ᵐ p ∂(ν.prod ν), k p.1 p.2 = d := by
+  simp only [← recursivePairSum_eq_sum] at h
   rcases eq_or_ne ν 0 with rfl | hν
   · exact ⟨0, by simp⟩
   set t : ENNReal := (ν Set.univ)⁻¹ with ht
