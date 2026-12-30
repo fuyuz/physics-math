@@ -7,14 +7,12 @@ public import PhysicsMath.ContinuumMechanics.Foundations.Basic
 
 In a frame that rotates with the constant angular velocity `Ω` about the third axis, the vertical,
 a fluid feels the acceleration `−2Ω e₃ × u`. `f = 2Ω` is the **Coriolis parameter**. Definitions
-only; no physical assumption is used. `Frame.lean` derives the equations of the rotating frame.
+only; no physical assumption is used. `FrameEuler.lean` derives the equations of the
+rotating frame.
 
 ## Main definitions
 - `coriolis Ω u`: the field `2Ω e₃ × u`
 - `streamVelocity ψ`: the horizontal velocity `(−∂₂ψ, ∂₁ψ, 0)` of the stream function `ψ`
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Mechanics*, §39
 -/
 
 @[expose] public section

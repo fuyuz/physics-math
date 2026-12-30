@@ -118,7 +118,8 @@ theorem eq_zero_of_nonneg (H : IsCharneySternMode L μ c U q φ) (hc : c.im ≠ 
     rw [h, im_ofReal_mul, conj_im, sub_im, ofReal_im, zero_sub, neg_neg]
   have im := congrArg Complex.im id
   rw [sub_im, bdry L H.upper, bdry 0 H.lower] at im
-  simp only [sub_im, ofReal_im, ofReal_re, mul_im, I_im, I_re, mul_one, mul_zero, add_zero, zero_sub] at im
+  simp only [sub_im, ofReal_im, ofReal_re, mul_im, I_im, I_re, mul_one, mul_zero, add_zero,
+    zero_sub] at im
   set J := ∫ z in (0 : ℝ)..L, q z * Q z with hJ
   have J0 : 0 ≤ J := integral_nonneg hl.le fun z hz => mul_nonneg (hq z hz) (Q0 z)
   have sum : deriv U L * Q L + -deriv U 0 * Q 0 + J = 0 := by

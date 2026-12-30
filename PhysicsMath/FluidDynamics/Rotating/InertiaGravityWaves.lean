@@ -26,9 +26,6 @@ are inputs that describe the system. The fluid fills all of space.
 ## Main results
 - `exists_isLinearBoussinesq_wave_iff`: the dispersion relation
 - `frequency_mem_of_dispersion`: `min(N², f²) ≤ ω² ≤ max(N², f²)`
-
-## References
-- J. Pedlosky, *Geophysical Fluid Dynamics*, Springer (1987)
 -/
 
 @[expose] public section
@@ -65,7 +62,8 @@ private theorem det_waveMatrix (f N ω : ℝ) (k : Fin 3 → ℝ) :
       * (ω ^ 2 * (k 0 ^ 2 + k 1 ^ 2 + k 2 ^ 2) - N ^ 2 * (k 0 ^ 2 + k 1 ^ 2) - f ^ 2 * k 2 ^ 2) := by
   simp [waveMatrix, det_succ_row_zero, Fin.sum_univ_succ, Fin.succAbove]
   ring_nf
-  simp only [I_pow_three, show I ^ 5 = I by rw [pow_succ, I_pow_four, one_mul]]
+  simp only [I_pow_three, show I ^ 5 = I by rw [pow_succ, I_pow_four,
+    one_mul]]
   ring
 
 private theorem isLinearBoussinesq_wave_iff (f N ω : ℝ) (k : Fin 3 → ℝ) (a : Fin 3 → ℂ) (B P : ℂ) :

@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Abs
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
-public import Mathlib.Data.Real.Sign
+public import Mathlib.Basic.Real.Sign
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 public import PhysicsMath.FluidDynamics.Rotating.ShallowWaves
 public import PhysicsMath.Mathematics.BoundedExponential
@@ -41,7 +41,6 @@ the way towards it, by waves of Poincaré that carry the rest of the energy away
 - C.-G. Rossby, *Relation between variations in the intensity of the zonal circulation of the
   atmosphere and the displacements of the semi-permanent centers of action*, J. Mar. Res. **2**,
   38 (1939)
-- J. Pedlosky, *Geophysical Fluid Dynamics*, Springer (1987)
 -/
 
 @[expose] public section
@@ -151,7 +150,8 @@ theorem hasDerivAt_adjustedElevation (x : ℝ) :
   have r : ∀ y : ℝ, HasDerivAt (fun x => ηbar * (1 - exp (-x / a))) (ηbar / a * exp (-y / a))
       y := fun y => by
     refine (((((hasDerivAt_id' y).fun_neg).div_const a).exp).const_sub 1 |>.const_mul ηbar).congr_deriv
-      ?_
+     
+        ?_
     ring
   have l : ∀ y : ℝ, HasDerivAt (fun x => -(ηbar * (1 - exp (x / a)))) (ηbar / a * exp (y / a))
       y := fun y => by

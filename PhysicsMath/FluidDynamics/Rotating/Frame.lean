@@ -1,42 +1,27 @@
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Pow
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import PhysicsMath.FluidDynamics.Ideal.Euler
 public import PhysicsMath.FluidDynamics.Rotating.Basic
-public import PhysicsMath.FluidDynamics.Viscous.NavierStokes
-public import PhysicsMath.Mathematics.ProductRule
 
 /-!
-# The equations of fluids in a rotating frame
+# Fields in a rotating frame
 
-Let `R(θ)` be the rotation by `θ` about the third axis. The fields seen in the frame that rotates
-with the angular velocity `Ω` are `u(t, y) = R(−Ωt) v(t, R(Ωt) y) − Ω × y`, `p(t, R(Ωt) y)`, and
-so on. Then `v, p, ρ` solve Euler's (or the Navier–Stokes) equations with the body force `b` in
-the frame at rest **if and only if** the rotating fields solve the same equations with the body
-force `R(−Ωt) b` and the additional accelerations `−2Ω × u` (**Coriolis**) and
-`Ω² (y₁, y₂, 0)` (**centrifugal**). The centrifugal acceleration is a gradient and belongs to the
-pressure if the density is constant. The Coriolis acceleration does no work.
-
-## Physical assumptions
-`SolvesEuler` (`Ideal/Euler.lean`) and `SolvesNavierStokes` (`Viscous/NavierStokes.lean`).
+Let `R(θ)` be the rotation by `θ` about the third axis. The velocity seen in the frame that rotates
+with the angular velocity `Ω` is `u(t, y) = R(−Ωt) v(t, R(Ωt) y) − Ω × y`. Its acceleration is
+`Du/Dt = R(−Ωt) Dv/Dt − 2Ω × u + Ω² (y₁, y₂, 0)`.
+Kinematics only; no physical assumption is used.
 
 ## Main definitions
 - `rotateBack`, `rotatingEvent`, `rotatingVelocity`, `rotatingForce`, `centrifugal`
 
 ## Main results
-- `solvesEuler_rotating_iff`, `solvesNavierStokes_rotating_iff`
-- `solvesEuler_centrifugal_iff`: the centrifugal force is part of the pressure
-- `materialDeriv_kineticEnergy_rotating`: the balance of kinetic energy has no term with `Ω`
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Mechanics*, §39
+- `materialDeriv_rotatingVelocity`: the acceleration in the rotating frame
 -/
 
 @[expose] public section
 
 open Real PhysicsMath.Mathematics PhysicsMath.ContinuumMechanics PhysicsMath.FluidDynamics.Ideal
-  PhysicsMath.FluidDynamics.Viscous
 
 namespace PhysicsMath.FluidDynamics.Rotating
 
@@ -82,7 +67,8 @@ theorem rotatingVelocity_neg (Ω : ℝ) (v : VectorField) :
   · linear_combination (v x 0 + Ω * x 2) * h
   · linear_combination (v x 1 - Ω * x 1) * h
 
-private theorem contDiff_rotating {n : WithTop ℕ∞} (Ω : ℝ) :
+/-- The change of coordinates is smooth. -/
+theorem contDiff_rotating {n : WithTop ℕ∞} (Ω : ℝ) :
     ContDiff ℝ n (rotatingEvent Ω) := by
   have p : ∀ i : Fin 4, ContDiff ℝ n fun x : Event => x i := fun i => contDiff_pi.1 contDiff_id i
   have a : ContDiff ℝ n fun x : Event => Ω * x 0 := contDiff_const.mul (p 0)
@@ -91,7 +77,8 @@ private theorem contDiff_rotating {n : WithTop ℕ∞} (Ω : ℝ) :
   exacts [p 0, (a.cos.mul (p 1)).sub (a.sin.mul (p 2)), (a.sin.mul (p 1)).add (a.cos.mul (p 2)),
     p 3]
 
-private theorem contDiff_rotatingVelocity {n : WithTop ℕ∞} (Ω : ℝ) (hv : ContDiff ℝ n v) :
+/-- The rotating velocity is as smooth as the velocity. -/
+theorem contDiff_rotatingVelocity {n : WithTop ℕ∞} (Ω : ℝ) (hv : ContDiff ℝ n v) :
     ContDiff ℝ n (rotatingVelocity Ω v) := by
   have p : ∀ i : Fin 4, ContDiff ℝ n fun x : Event => x i := fun i => contDiff_pi.1 contDiff_id i
   have a : ContDiff ℝ n fun x : Event => Ω * x 0 := contDiff_const.mul (p 0)
@@ -104,7 +91,7 @@ private theorem contDiff_rotatingVelocity {n : WithTop ℕ∞} (Ω : ℝ) (hv : 
   · exact (V 2).add contDiff_const
 
 /-- The chain rule for a field seen in the rotating frame. -/
-private theorem partialDeriv_comp_rotating {a : ScalarField} {x : Event}
+theorem partialDeriv_comp_rotating {a : ScalarField} {x : Event}
     (ha : DifferentiableAt ℝ a (rotatingEvent Ω x)) (κ : Fin 4) :
     let z := rotatingEvent Ω x
     let c := cos (Ω * x 0)
@@ -179,7 +166,7 @@ private theorem materialDeriv_comp_rotating {a : ScalarField} {x : Event}
   linear_combination (v z 0 * partialDeriv 1 a z + v z 1 * partialDeriv 2 a z) * h
 
 /-- The components of the rotating velocity, with the trigonometric functions as factors. -/
-private theorem partialDeriv_rotateBack {w : VectorField} {x : Event}
+theorem partialDeriv_rotateBack {w : VectorField} {x : Event}
     (hw : DifferentiableAt ℝ w (rotatingEvent Ω x)) (κ : Fin 4) :
     let c := cos (Ω * x 0)
     let s := sin (Ω * x 0)
@@ -220,7 +207,8 @@ private theorem partialDeriv_coordinate (a : ℝ) (i κ : Fin 4) (x : Event) :
   rw [partialDeriv, h.fderiv]
   rfl
 
-private theorem partialDeriv_rotatingVelocity {x : Event}
+/-- The derivatives of the rotating velocity. -/
+theorem partialDeriv_rotatingVelocity {x : Event}
     (hv : DifferentiableAt ℝ v (rotatingEvent Ω x)) (κ : Fin 4) :
     (partialDeriv κ (fun y => rotatingVelocity Ω v y 0) x
         = partialDeriv κ (fun y => rotateBack Ω (y 0) (v (rotatingEvent Ω y)) 0) x
@@ -305,7 +293,8 @@ theorem materialDeriv_rotatingVelocity {x : Event}
       Pi.single_eq_of_ne (show (2 : Fin 4) ≠ 3 by decide)] <;>
     ring
 
-private theorem partialDeriv_succ_pressure {x : Event}
+/-- The pressure gradient in the rotating frame. -/
+theorem partialDeriv_succ_pressure {x : Event}
     (hp : DifferentiableAt ℝ p (rotatingEvent Ω x)) (i : Fin 3) :
     partialDeriv i.succ (fun y => p (rotatingEvent Ω y)) x
       = rotateBack Ω (x 0) (fun j => partialDeriv j.succ p (rotatingEvent Ω x)) i := by
@@ -313,7 +302,7 @@ private theorem partialDeriv_succ_pressure {x : Event}
   fin_cases i <;> rfl
 
 /-- A vector vanishes exactly if its components in the rotating frame vanish. -/
-private theorem forall_rotateBack_eq_zero (Ω t : ℝ) (w : Fin 3 → ℝ) :
+theorem forall_rotateBack_eq_zero (Ω t : ℝ) (w : Fin 3 → ℝ) :
     (∀ i, rotateBack Ω t w i = 0) ↔ ∀ i, w i = 0 := by
   have h := sin_sq_add_cos_sq (Ω * t)
   simp only [rotateBack, Fin.forall_fin_succ, Matrix.cons_val_zero, Matrix.cons_val_succ,
@@ -326,10 +315,12 @@ private theorem forall_rotateBack_eq_zero (Ω t : ℝ) (w : Fin 3 → ℝ) :
   · rintro ⟨a, b, c⟩
     simp [a, b, c]
 
-private theorem rotatingEvent_surjective (Ω : ℝ) : Function.Surjective (rotatingEvent Ω) :=
+/-- Every event is seen in the rotating frame. -/
+theorem rotatingEvent_surjective (Ω : ℝ) : Function.Surjective (rotatingEvent Ω) :=
   fun x => ⟨rotatingEvent (-Ω) x, by simpa using rotatingEvent_neg (-Ω) x⟩
 
-private theorem contDiff_comp_rotating_iff {n : WithTop ℕ∞} (Ω : ℝ) (a : ScalarField) :
+/-- A scalar field is as smooth in both frames. -/
+theorem contDiff_comp_rotating_iff {n : WithTop ℕ∞} (Ω : ℝ) (a : ScalarField) :
     ContDiff ℝ n (fun x => a (rotatingEvent Ω x)) ↔ ContDiff ℝ n a := by
   refine ⟨fun h => ?_, fun h => h.comp (contDiff_rotating Ω)⟩
   have e : a = fun x => a (rotatingEvent Ω (rotatingEvent (-Ω) x)) := by
@@ -340,370 +331,10 @@ private theorem contDiff_comp_rotating_iff {n : WithTop ℕ∞} (Ω : ℝ) (a : 
   rw [e]
   exact h.comp (contDiff_rotating (-Ω))
 
-private theorem contDiff_rotatingVelocity_iff {n : WithTop ℕ∞} (Ω : ℝ) (v : VectorField) :
+/-- The velocity is as smooth in both frames. -/
+theorem contDiff_rotatingVelocity_iff {n : WithTop ℕ∞} (Ω : ℝ) (v : VectorField) :
     ContDiff ℝ n (rotatingVelocity Ω v) ↔ ContDiff ℝ n v :=
   ⟨fun h => rotatingVelocity_neg Ω v ▸ contDiff_rotatingVelocity (-Ω) h,
     contDiff_rotatingVelocity Ω⟩
-
-/-- **Euler's equations in the rotating frame**: the fields at rest solve them with the body force
-`b` iff the rotating fields solve them with the body force `R(−Ωt) b` and the accelerations of
-Coriolis, `−2Ω × u`, and of the centrifugal force. -/
-theorem solvesEuler_rotating_iff :
-    SolvesEuler (fun x => ρ (rotatingEvent Ω x)) (rotatingVelocity Ω v)
-        (fun x => p (rotatingEvent Ω x))
-        (rotatingForce Ω b - coriolis Ω (rotatingVelocity Ω v) + centrifugal Ω)
-      ↔ SolvesEuler ρ v p b := by
-  have key : ContDiff ℝ 1 v → ContDiff ℝ 1 p → ∀ x : Event,
-      (∀ i, ρ (rotatingEvent Ω x)
-          * materialDeriv (rotatingVelocity Ω v) (fun y => rotatingVelocity Ω v y i) x
-        = -partialDeriv i.succ (fun y => p (rotatingEvent Ω y)) x + ρ (rotatingEvent Ω x)
-          * (rotatingForce Ω b - coriolis Ω (rotatingVelocity Ω v) + centrifugal Ω) x i) ↔
-      ∀ i, ρ (rotatingEvent Ω x) * materialDeriv v (fun y => v y i) (rotatingEvent Ω x)
-        = -partialDeriv i.succ p (rotatingEvent Ω x)
-          + ρ (rotatingEvent Ω x) * b (rotatingEvent Ω x) i := by
-    intro cv cp x
-    set z := rotatingEvent Ω x with hz
-    set r : Fin 3 → ℝ := fun j => ρ z * materialDeriv v (fun y => v y j) z
-      + partialDeriv j.succ p z - ρ z * b z j with hr
-    have e : ∀ i, ρ z * materialDeriv (rotatingVelocity Ω v)
-          (fun y => rotatingVelocity Ω v y i) x
-        - (-partialDeriv i.succ (fun y => p (rotatingEvent Ω y)) x
-          + ρ z * (rotatingForce Ω b - coriolis Ω (rotatingVelocity Ω v) + centrifugal Ω) x i)
-        = rotateBack Ω (x 0) r i := by
-      intro i
-      rw [materialDeriv_rotatingVelocity (cv.differentiable one_ne_zero _),
-        partialDeriv_succ_pressure (cp.differentiable one_ne_zero _), ← hz]
-      simp only [Pi.add_apply, Pi.sub_apply, rotatingForce, ← hz]
-      fin_cases i <;> simp [rotateBack, hr] <;> ring
-    refine (forall_congr' fun i => sub_eq_zero.symm).trans ?_
-    simp only [e, forall_rotateBack_eq_zero]
-    refine forall_congr' fun i => ?_
-    rw [← sub_eq_zero (a := ρ z * _), hr]
-    refine Iff.of_eq (congrArg (· = 0) ?_)
-    ring
-  constructor
-  · intro H
-    have cv := (contDiff_rotatingVelocity_iff Ω v).1 H.contDiff_velocity
-    have cp := (contDiff_comp_rotating_iff Ω p).1 H.contDiff_pressure
-    refine ⟨cv, cp, fun y i => ?_⟩
-    obtain ⟨x, rfl⟩ := rotatingEvent_surjective Ω y
-    exact (key cv cp x).1 (H.eq x) i
-  · intro H
-    exact ⟨contDiff_rotatingVelocity Ω H.contDiff_velocity,
-      (contDiff_comp_rotating_iff Ω p).2 H.contDiff_pressure,
-      fun x i => (key H.contDiff_velocity H.contDiff_pressure x).2 (H.eq _) i⟩
-
-private theorem spatialLaplacian_comp_rotating {a : ScalarField} (ha : ContDiff ℝ 2 a)
-    (x : Event) :
-    spatialLaplacian (fun y => a (rotatingEvent Ω y)) x
-      = spatialLaplacian a (rotatingEvent Ω x) := by
-  have d : Differentiable ℝ a := ha.differentiable two_ne_zero
-  have dd : ∀ κ : Fin 4, Differentiable ℝ (partialDeriv κ a) := fun κ =>
-    (contDiff_partialDeriv (n := 1) ha).differentiable one_ne_zero
-  have h := sin_sq_add_cos_sq (Ω * x 0)
-  have first : ∀ (y : Event) (i : Fin 3), partialDeriv i.succ (fun y => a (rotatingEvent Ω y)) y
-      = rotateBack Ω (y 0) (fun j => partialDeriv j.succ a (rotatingEvent Ω y)) i := fun y i =>
-    partialDeriv_succ_pressure (d _) i
-  set G : VectorField := fun y j => partialDeriv j.succ a y with hG
-  have dG : DifferentiableAt ℝ G (rotatingEvent Ω x) :=
-    differentiableAt_pi.2 fun j => dd j.succ _
-  have second : ∀ i : Fin 3, partialDeriv i.succ
-      (partialDeriv i.succ fun y => a (rotatingEvent Ω y)) x
-      = partialDeriv i.succ (fun y => rotateBack Ω (y 0) (G (rotatingEvent Ω y)) i) x := by
-    intro i
-    rw [show (partialDeriv i.succ fun y => a (rotatingEvent Ω y))
-      = fun y => rotateBack Ω (y 0) (G (rotatingEvent Ω y)) i from funext fun y => first y i]
-  have q := fun κ => partialDeriv_rotateBack (w := G) dG κ
-  have chain : ∀ (j : Fin 3) (κ : Fin 4),
-      partialDeriv κ (fun y => G (rotatingEvent Ω y) j) x
-        = partialDeriv κ (fun y => partialDeriv j.succ a (rotatingEvent Ω y)) x :=
-    fun _ _ => rfl
-  have n10 : (1 : Fin 4) ≠ 0 := by decide
-  have n20 : (2 : Fin 4) ≠ 0 := by decide
-  have n30 : (3 : Fin 4) ≠ 0 := by decide
-  have e3 : (2 : Fin 3).succ = 3 := rfl
-  simp only [spatialLaplacian, second, Fin.sum_univ_three, Fin.succ_zero_eq_one,
-    Fin.succ_one_eq_two, e3, (q _).1, (q _).2.1, (q _).2.2, Pi.single_eq_of_ne n10.symm,
-    Pi.single_eq_of_ne n20.symm, mul_zero, zero_mul, add_zero, sub_zero, chain,
-    partialDeriv_comp_rotating (dd _ _), Matrix.cons_val_one, Matrix.cons_val_zero,
-    Matrix.cons_val]
-  rw [partialDeriv_comm ha 2 1]
-  linear_combination (partialDeriv 1 (partialDeriv 1 a) (rotatingEvent Ω x)
-    + partialDeriv 2 (partialDeriv 2 a) (rotatingEvent Ω x)) * h
-
-private theorem spatialDiv_rotatingVelocity {x : Event}
-    (hv : DifferentiableAt ℝ v (rotatingEvent Ω x)) :
-    spatialDiv (rotatingVelocity Ω v) x = spatialDiv v (rotatingEvent Ω x) := by
-  have h := sin_sq_add_cos_sq (Ω * x 0)
-  have dv : ∀ i, DifferentiableAt ℝ (fun y => v y i) (rotatingEvent Ω x) := fun i =>
-    differentiableAt_pi.1 hv i
-  have p := fun κ => partialDeriv_rotatingVelocity (v := v) hv κ
-  have q := fun κ => partialDeriv_rotateBack (w := v) hv κ
-  have n10 : (1 : Fin 4) ≠ 0 := by decide
-  have n20 : (2 : Fin 4) ≠ 0 := by decide
-  have n30 : (3 : Fin 4) ≠ 0 := by decide
-  have e3 : (2 : Fin 3).succ = 3 := rfl
-  simp only [spatialDiv, Fin.sum_univ_three, Fin.succ_zero_eq_one, Fin.succ_one_eq_two, e3,
-    (p _).1, (p _).2.1, (p _).2.2, (q _).1, (q _).2.1, (q _).2.2,
-    Pi.single_eq_of_ne n10.symm, Pi.single_eq_of_ne n20.symm,
-    Pi.single_eq_of_ne (show (2 : Fin 4) ≠ 1 by decide),
-    Pi.single_eq_of_ne (show (1 : Fin 4) ≠ 2 by decide), mul_zero, zero_mul, add_zero,
-    sub_zero, partialDeriv_comp_rotating (dv _), Matrix.cons_val_one, Matrix.cons_val_zero,
-    Matrix.cons_val]
-  linear_combination (partialDeriv 1 (fun y => v y 0) (rotatingEvent Ω x)
-    + partialDeriv 2 (fun y => v y 1) (rotatingEvent Ω x)) * h
-
-private theorem spatialLaplacian_rotatingVelocity (hv : ContDiff ℝ 2 v) (x : Event) (i : Fin 3) :
-    spatialLaplacian (fun y => rotatingVelocity Ω v y i) x
-      = rotateBack Ω (x 0)
-          (fun j => spatialLaplacian (fun y => v y j) (rotatingEvent Ω x)) i := by
-  have d : Differentiable ℝ v := hv.differentiable two_ne_zero
-  have hvi : ∀ j, ContDiff ℝ 2 fun y => v y j := contDiff_pi.1 hv
-  have hV : ∀ j, ContDiff ℝ 2 fun y => v (rotatingEvent Ω y) j := fun j =>
-    (hvi j).comp (contDiff_rotating Ω)
-  have lap : ∀ j, ∑ k : Fin 3, partialDeriv k.succ
-      (partialDeriv k.succ fun y => v (rotatingEvent Ω y) j) x
-      = spatialLaplacian (fun y => v y j) (rotatingEvent Ω x) := fun j =>
-    spatialLaplacian_comp_rotating (hvi j) x
-  have dd : ∀ (j : Fin 3) (κ : Fin 4),
-      DifferentiableAt ℝ (partialDeriv κ fun y => v (rotatingEvent Ω y) j) x := fun j κ =>
-    (contDiff_partialDeriv (n := 1) (hV j)).differentiable one_ne_zero x
-  have n10 : (1 : Fin 4) ≠ 0 := by decide
-  have n20 : (2 : Fin 4) ≠ 0 := by decide
-  have n30 : (3 : Fin 4) ≠ 0 := by decide
-  have e3 : (2 : Fin 3).succ = 3 := rfl
-  have zero : ∀ k : Fin 3, (Pi.single k.succ 1 : Event) 0 = 0 := fun k => by
-    rw [Pi.single_eq_of_ne (Fin.succ_ne_zero k).symm]
-  -- the first derivatives, as functions
-  set c : Event → ℝ := fun y => cos (Ω * y 0) with hc
-  set s : Event → ℝ := fun y => sin (Ω * y 0) with hs
-  have first : ∀ k : Fin 3,
-      (partialDeriv k.succ (fun y => rotatingVelocity Ω v y 0)
-        = fun y => rotateBack Ω (y 0)
-          (fun j => partialDeriv k.succ (fun z => v (rotatingEvent Ω z) j) y) 0
-          + Ω * (Pi.single k.succ 1 : Event) 2)
-      ∧ (partialDeriv k.succ (fun y => rotatingVelocity Ω v y 1)
-        = fun y => rotateBack Ω (y 0)
-          (fun j => partialDeriv k.succ (fun z => v (rotatingEvent Ω z) j) y) 1
-          - Ω * (Pi.single k.succ 1 : Event) 1)
-      ∧ partialDeriv k.succ (fun y => rotatingVelocity Ω v y 2)
-        = fun y => partialDeriv k.succ (fun z => v (rotatingEvent Ω z) 2) y := by
-    intro k
-    refine ⟨funext fun y => ?_, funext fun y => ?_, funext fun y => ?_⟩
-    · rw [(partialDeriv_rotatingVelocity (d _) _).1, (partialDeriv_rotateBack (d _) _).1,
-        zero k]
-      simp [rotateBack]
-    · rw [(partialDeriv_rotatingVelocity (d _) _).2.1, (partialDeriv_rotateBack (d _) _).2.1,
-        zero k]
-      simp [rotateBack]
-    · rw [(partialDeriv_rotatingVelocity (d _) _).2.2, (partialDeriv_rotateBack (d _) _).2.2]
-  have time : ∀ (k : Fin 3) (a b : ℝ) (F G : ScalarField), DifferentiableAt ℝ F x →
-      DifferentiableAt ℝ G x →
-      partialDeriv k.succ (fun y => a * (c y * F y) + b * (s y * G y)) x
-        = a * (c x * partialDeriv k.succ F x) + b * (s x * partialDeriv k.succ G x) := by
-    intro k a b F G hF hG
-    have q : HasFDerivAt (fun y : Event => y 0)
-        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 0) x :=
-      hasFDerivAt_apply 0 x
-    have θ := q.const_mul Ω
-    have h : HasFDerivAt (fun y => a * (c y * F y) + b * (s y * G y)) _ x :=
-      ((θ.cos.mul hF.hasFDerivAt).const_mul a).add ((θ.sin.mul hG.hasFDerivAt).const_mul b)
-    rw [partialDeriv, h.fderiv]
-    simp only [_root_.add_apply, _root_.smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul,
-      zero k, mul_zero, add_zero, c, s, partialDeriv]
-  have dθ : DifferentiableAt ℝ (fun y : Event => Ω * y 0) x :=
-    (differentiableAt_apply 0 x).const_mul Ω
-  fin_cases i <;>
-    simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, spatialLaplacian]
-  · have e : ∀ k : Fin 3, partialDeriv k.succ
-        (partialDeriv k.succ fun y => rotatingVelocity Ω v y 0) x
-        = c x * partialDeriv k.succ (partialDeriv k.succ fun y => v (rotatingEvent Ω y) 0) x
-          + s x * partialDeriv k.succ
-            (partialDeriv k.succ fun y => v (rotatingEvent Ω y) 1) x := by
-      intro k
-      have h := time k 1 1 _ _ (dd 0 k.succ) (dd 1 k.succ)
-      simp only [one_mul] at h
-      have r : DifferentiableAt ℝ (fun y => c y
-            * partialDeriv k.succ (fun z => v (rotatingEvent Ω z) 0) y
-          + s y * partialDeriv k.succ (fun z => v (rotatingEvent Ω z) 1) y) x :=
-        (dθ.cos.mul (dd 0 _)).add (dθ.sin.mul (dd 1 _))
-      rw [(first k).1, ← h]
-      exact (partialDeriv_add r (differentiableAt_const _)).trans
-        (by rw [partialDeriv_const, add_zero])
-    simp only [e, Finset.sum_add_distrib, ← Finset.mul_sum, lap]
-    rfl
-  · have e : ∀ k : Fin 3, partialDeriv k.succ
-        (partialDeriv k.succ fun y => rotatingVelocity Ω v y 1) x
-        = -(s x * partialDeriv k.succ (partialDeriv k.succ fun y => v (rotatingEvent Ω y) 0) x)
-          + c x * partialDeriv k.succ
-            (partialDeriv k.succ fun y => v (rotatingEvent Ω y) 1) x := by
-      intro k
-      have h := time k 1 (-1) _ _ (dd 1 k.succ) (dd 0 k.succ)
-      have r : DifferentiableAt ℝ (fun y => 1 * (c y
-            * partialDeriv k.succ (fun z => v (rotatingEvent Ω z) 1) y)
-          + -1 * (s y * partialDeriv k.succ (fun z => v (rotatingEvent Ω z) 0) y)) x :=
-        ((dθ.cos.mul (dd 1 _)).const_mul 1).add ((dθ.sin.mul (dd 0 _)).const_mul (-1))
-      have f : (fun y => rotateBack Ω (y 0)
-            (fun j => partialDeriv k.succ (fun z => v (rotatingEvent Ω z) j) y) 1
-            - Ω * (Pi.single k.succ 1 : Event) 1)
-          = fun y => (1 * (c y * partialDeriv k.succ (fun z => v (rotatingEvent Ω z) 1) y)
-              + -1 * (s y * partialDeriv k.succ (fun z => v (rotatingEvent Ω z) 0) y))
-            - Ω * (Pi.single k.succ 1 : Event) 1 := by
-        funext y
-        simp only [rotateBack, Matrix.cons_val_one, Matrix.cons_val_zero, c, s]
-        ring
-      rw [(first k).2.1, f, partialDeriv_sub r (differentiableAt_const _), partialDeriv_const,
-        sub_zero, h]
-      ring
-    simp only [e, Finset.sum_add_distrib, ← Finset.mul_sum, lap, ← neg_mul]
-    rfl
-  · have e : ∀ k : Fin 3, partialDeriv k.succ
-        (partialDeriv k.succ fun y => rotatingVelocity Ω v y 2) x
-        = partialDeriv k.succ (partialDeriv k.succ fun y => v (rotatingEvent Ω y) 2) x :=
-      fun k => by rw [(first k).2.2]
-    simp only [e, lap]
-    rfl
-
-/-- **The Navier–Stokes equations in the rotating frame**: the same as for Euler's equations, with
-constant viscosities. -/
-theorem solvesNavierStokes_rotating_iff :
-    SolvesNavierStokes lam μ (fun x => ρ (rotatingEvent Ω x)) (rotatingVelocity Ω v)
-        (fun x => p (rotatingEvent Ω x))
-        (rotatingForce Ω b - coriolis Ω (rotatingVelocity Ω v) + centrifugal Ω)
-      ↔ SolvesNavierStokes lam μ ρ v p b := by
-  have key : ContDiff ℝ 2 v → ContDiff ℝ 1 p → ∀ x : Event,
-      (∀ i, ρ (rotatingEvent Ω x)
-          * materialDeriv (rotatingVelocity Ω v) (fun y => rotatingVelocity Ω v y i) x
-        = -partialDeriv i.succ (fun y => p (rotatingEvent Ω y)) x
-          + μ * spatialLaplacian (fun y => rotatingVelocity Ω v y i) x
-          + (lam + μ) * partialDeriv i.succ (spatialDiv (rotatingVelocity Ω v)) x
-          + ρ (rotatingEvent Ω x)
-            * (rotatingForce Ω b - coriolis Ω (rotatingVelocity Ω v) + centrifugal Ω) x i) ↔
-      ∀ i, ρ (rotatingEvent Ω x) * materialDeriv v (fun y => v y i) (rotatingEvent Ω x)
-        = -partialDeriv i.succ p (rotatingEvent Ω x)
-          + μ * spatialLaplacian (fun y => v y i) (rotatingEvent Ω x)
-          + (lam + μ) * partialDeriv i.succ (spatialDiv v) (rotatingEvent Ω x)
-          + ρ (rotatingEvent Ω x) * b (rotatingEvent Ω x) i := by
-    intro cv cp x
-    have dv := cv.differentiable two_ne_zero
-    have ddiv : Differentiable ℝ (spatialDiv v) :=
-      (contDiff_spatialDiv (m := 1) cv).differentiable one_ne_zero
-    have div : spatialDiv (rotatingVelocity Ω v) = fun y => spatialDiv v (rotatingEvent Ω y) :=
-      funext fun y => spatialDiv_rotatingVelocity (dv _)
-    set z := rotatingEvent Ω x with hz
-    set r : Fin 3 → ℝ := fun j => ρ z * materialDeriv v (fun y => v y j) z
-      + partialDeriv j.succ p z - μ * spatialLaplacian (fun y => v y j) z
-      - (lam + μ) * partialDeriv j.succ (spatialDiv v) z - ρ z * b z j with hr
-    have e : ∀ i, ρ z * materialDeriv (rotatingVelocity Ω v)
-          (fun y => rotatingVelocity Ω v y i) x
-        - (-partialDeriv i.succ (fun y => p (rotatingEvent Ω y)) x
-          + μ * spatialLaplacian (fun y => rotatingVelocity Ω v y i) x
-          + (lam + μ) * partialDeriv i.succ (spatialDiv (rotatingVelocity Ω v)) x
-          + ρ z * (rotatingForce Ω b - coriolis Ω (rotatingVelocity Ω v) + centrifugal Ω) x i)
-        = rotateBack Ω (x 0) r i := by
-      intro i
-      rw [materialDeriv_rotatingVelocity (dv _),
-        partialDeriv_succ_pressure (cp.differentiable one_ne_zero _),
-        spatialLaplacian_rotatingVelocity cv, div, partialDeriv_succ_pressure (ddiv _), ← hz]
-      simp only [Pi.add_apply, Pi.sub_apply, rotatingForce, ← hz]
-      fin_cases i <;> simp [rotateBack, hr] <;> ring
-    refine (forall_congr' fun i => sub_eq_zero.symm).trans ?_
-    simp only [e, forall_rotateBack_eq_zero]
-    refine forall_congr' fun i => ?_
-    rw [← sub_eq_zero (a := ρ z * _), hr]
-    refine Iff.of_eq (congrArg (· = 0) ?_)
-    ring
-  constructor
-  · intro H
-    have cv := (contDiff_rotatingVelocity_iff Ω v).1 H.contDiff_velocity
-    have cp := (contDiff_comp_rotating_iff Ω p).1 H.contDiff_pressure
-    refine ⟨cv, cp, fun y i => ?_⟩
-    obtain ⟨x, rfl⟩ := rotatingEvent_surjective Ω y
-    exact (key cv cp x).1 (H.eq x) i
-  · intro H
-    exact ⟨contDiff_rotatingVelocity Ω H.contDiff_velocity,
-      (contDiff_comp_rotating_iff Ω p).2 H.contDiff_pressure,
-      fun x i => (key H.contDiff_velocity H.contDiff_pressure x).2 (H.eq _) i⟩
-
-/-- **The centrifugal force is part of the pressure** for a constant density: `p` may be replaced
-by `p − ρ₀ Ω² (y₁² + y₂²)/2`. -/
-theorem solvesEuler_centrifugal_iff {ρ₀ : ℝ} {u : VectorField} :
-    SolvesEuler (fun _ => ρ₀) u p (b + centrifugal Ω) ↔
-      SolvesEuler (fun _ => ρ₀) u (fun x => p x - ρ₀ * Ω ^ 2 / 2 * (x 1 ^ 2 + x 2 ^ 2)) b := by
-  set P : ScalarField := fun x => ρ₀ * Ω ^ 2 / 2 * (x 1 ^ 2 + x 2 ^ 2) with hP
-  have c : ContDiff ℝ 1 P := by
-    have q : ∀ i : Fin 4, ContDiff ℝ 1 fun y : Event => y i := fun i =>
-      contDiff_pi.1 contDiff_id i
-    exact contDiff_const.mul (((q 1).pow 2).add ((q 2).pow 2))
-  have dP : ∀ (x : Event) (i : Fin 3), partialDeriv i.succ P x = ρ₀ * centrifugal Ω x i := by
-    intro x i
-    have q : ∀ j : Fin 4, DifferentiableAt ℝ (fun y : Event => y j) x := fun j =>
-      differentiableAt_apply j x
-    have d1 : DifferentiableAt ℝ (fun y : Event => y 1 * y 1) x := (q 1).mul (q 1)
-    have d2 : DifferentiableAt ℝ (fun y : Event => y 2 * y 2) x := (q 2).mul (q 2)
-    have d : DifferentiableAt ℝ (fun y : Event => y 1 * y 1 + y 2 * y 2) x := d1.add d2
-    have n : (2 : Fin 3).succ = 3 := rfl
-    simp only [hP, sq (_ : ℝ)]
-    rw [partialDeriv_const_mul _ d, partialDeriv_add d1 d2, partialDeriv_mul (q 1) (q 1),
-      partialDeriv_mul (q 2) (q 2)]
-    simp only [partialDeriv_coord]
-    fin_cases i <;> simp [centrifugal, n] <;> ring
-  have e : ∀ q : ScalarField, ContDiff ℝ 1 q → ∀ (x : Event) (i : Fin 3),
-      partialDeriv i.succ (fun y => q y - P y) x
-        = partialDeriv i.succ q x - ρ₀ * centrifugal Ω x i := fun q hq x i => by
-    rw [partialDeriv_sub (hq.differentiable one_ne_zero x) (c.differentiable one_ne_zero x), dP]
-  constructor
-  · intro H
-    refine ⟨H.contDiff_velocity, H.contDiff_pressure.sub c, fun x i => ?_⟩
-    rw [H.eq x i, e p H.contDiff_pressure, Pi.add_apply, Pi.add_apply]
-    ring
-  · intro H
-    have cp : ContDiff ℝ 1 p := by
-      have h := H.contDiff_pressure.add c
-      simpa only [hP, sub_add_cancel] using h
-    refine ⟨H.contDiff_velocity, cp, fun x i => ?_⟩
-    rw [H.eq x i, e p cp, Pi.add_apply, Pi.add_apply]
-    ring
-
-/-- **The Coriolis force does no work**: the kinetic energy of a particle changes by the work of
-the pressure and of the body force alone. -/
-theorem materialDeriv_kineticEnergy_rotating {u : VectorField}
-    (h : SolvesEuler ρ u p (b - coriolis Ω u)) (x : Event) :
-    ρ x * materialDeriv u (fun y => (∑ i, u y i ^ 2) / 2) x
-      = -(∑ i, u x i * partialDeriv i.succ p x) + ρ x * ∑ i, u x i * b x i := by
-  have du : ∀ i, DifferentiableAt ℝ (fun y => u y i) x := fun i =>
-    (contDiff_pi.1 h.contDiff_velocity i).differentiable one_ne_zero x
-  have d : ∀ κ : Fin 4, partialDeriv κ (fun y => (∑ i, u y i ^ 2) / 2) x
-      = ∑ i, u x i * partialDeriv κ (fun y => u y i) x := by
-    intro κ
-    have q : ∀ i, DifferentiableAt ℝ (fun y => u y i * u y i) x := fun i => (du i).mul (du i)
-    have s : DifferentiableAt ℝ (fun y => ∑ i, u y i * u y i) x :=
-      DifferentiableAt.fun_sum fun i _ => q i
-    have t : ∀ i, partialDeriv κ (fun y => u y i * u y i) x
-        = 2 * (u x i * partialDeriv κ (fun y => u y i) x) := fun i => by
-      rw [partialDeriv_mul (du i) (du i)]
-      ring
-    simp only [sq]
-    rw [partialDeriv_div_const s, partialDeriv_sum fun i _ => q i]
-    simp only [t, ← Finset.mul_sum]
-    ring
-  have m : materialDeriv u (fun y => (∑ i, u y i ^ 2) / 2) x
-      = ∑ i, u x i * materialDeriv u (fun y => u y i) x := by
-    simp only [materialDeriv, d, Finset.mul_sum, mul_add, Finset.sum_add_distrib]
-    rw [Finset.sum_comm]
-    congr 1
-    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-  have e : ∀ i, ρ x * (u x i * materialDeriv u (fun y => u y i) x)
-      = -(u x i * partialDeriv i.succ p x) + ρ x * (u x i * b x i)
-        - ρ x * (u x i * coriolis Ω u x i) := fun i => by
-    rw [mul_left_comm, h.eq x i, Pi.sub_apply, Pi.sub_apply]
-    ring
-  have w : ∑ i, u x i * coriolis Ω u x i = 0 := by
-    simp [coriolis, Fin.sum_univ_three]
-    ring
-  rw [m, Finset.mul_sum]
-  simp only [e, Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.sum_neg_distrib,
-    ← Finset.mul_sum (f := fun i => u x i * coriolis Ω u x i), w, mul_zero, sub_zero,
-    ← Finset.mul_sum]
 
 end PhysicsMath.FluidDynamics.Rotating

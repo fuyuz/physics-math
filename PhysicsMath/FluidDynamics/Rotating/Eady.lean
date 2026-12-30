@@ -214,10 +214,7 @@ theorem eadyDiscriminant_neg_iff {μ : ℝ} (hμ : 0 < μ) :
     exact sinh_lt_mul_cosh hx
   have h1 : 0 < μ / 2 - tanh (μ / 2) := sub_pos.2 htx
   rw [eadyDiscriminant_eq hμ, div_lt_iff₀ (by positivity), zero_mul,
-    mul_neg_iff_of_pos_left h1, sub_neg, lt_div_iff₀ ht]
-where
-  mul_neg_iff_of_pos_left {a b : ℝ} (ha : 0 < a) : a * b < 0 ↔ b < 0 := by
-    rw [← neg_pos, ← mul_neg, mul_pos_iff_of_pos_left ha, neg_pos]
+    ← smul_eq_mul, smul_neg_iff_of_pos_left h1, sub_neg, lt_div_iff₀ ht]
 
 private theorem im_eq_of_sq {μ : ℝ} {c : ℂ} (h : (c - 1 / 2) ^ 2 = eadyDiscriminant μ)
     (hc : 0 < c.im) : eadyDiscriminant μ < 0 ∧ c.im = √(-eadyDiscriminant μ) ∧ c.re = 1 / 2 := by
