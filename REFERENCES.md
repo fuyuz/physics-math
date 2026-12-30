@@ -382,6 +382,11 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | Source | Used for | Read |
 |---|---|---|
 | P. A. M. Dirac, *The quantum theory of the electron*, [Proc. R. Soc. A 117, 610 (1928)](https://doi.org/10.1098/rspa.1928.0023) | The equation and its matrices: `ParticlePhysics/DiracEquation/` | bibliographic data only |
+| W. Gordon, *Die Energieniveaus des Wasserstoffatoms nach der Diracschen Quantentheorie des Elektrons*, [Z. Phys. 48, 11 (1928)](https://doi.org/10.1007/BF01351570) | The bound states of the hydrogen atom: `ParticlePhysics/DiracEquation/Hydrogen/` | bibliographic data only |
+| C. G. Darwin, *The wave equations of the electron*, [Proc. R. Soc. Lond. A 118, 654 (1928)](https://doi.org/10.1098/rspa.1928.0076) | The same | bibliographic data only |
+| A. Sommerfeld, *Zur Quantentheorie der Spektrallinien*, [Ann. Phys. 356, 1 (1916)](https://doi.org/10.1002/andp.19163561702) | The formula for the energies | bibliographic data only |
+| P. C. Martin, R. J. Glauber, *Relativistic Theory of Radiative Orbital Electron Capture*, [Phys. Rev. 109, 1307 (1958)](https://doi.org/10.1103/PhysRev.109.1307) | The reduction to an equation of second order | bibliographic data only |
+| W. E. Lamb, R. C. Retherford, *Fine Structure of the Hydrogen Atom by a Microwave Method*, [Phys. Rev. 72, 241 (1947)](https://doi.org/10.1103/PhysRev.72.241) | The difference of `2s` and `2p` that the theory does not contain | bibliographic data only |
 | H. Weyl, *Elektron und Gravitation. I*, [Z. Phys. 56, 330 (1929)](https://doi.org/10.1007/BF01339504) | The equations for the two chiralities | bibliographic data only |
 | D. J. Gross, R. Jackiw, *Effect of anomalies on quasi-renormalizable theories*, [Phys. Rev. D 6, 477 (1972)](https://doi.org/10.1103/PhysRevD.6.477) | Why anomalies have to cancel: `ParticlePhysics/Anomalies/` | bibliographic data only |
 | C. Q. Geng, R. E. Marshak, *Uniqueness of quark and lepton representations in the standard model from the anomalies viewpoint*, [Phys. Rev. D 39, 693 (1989)](https://doi.org/10.1103/PhysRevD.39.693) | Hypercharges from the cancellation of anomalies | bibliographic data only |

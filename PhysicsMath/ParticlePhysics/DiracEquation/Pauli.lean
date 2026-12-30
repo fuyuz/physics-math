@@ -38,8 +38,8 @@ standard representation `diracGamma` is used.
   solution of the Dirac equation
 
 ## What is not covered
-The corrections `g - 2` of quantum electrodynamics; electric fields, spin-orbit coupling and the
-hydrogen atom; a systematic expansion in `1/c`.
+The corrections `g - 2` of quantum electrodynamics; electric fields and spin-orbit coupling as
+terms of a systematic expansion in `1/c`. The hydrogen atom is solved exactly in `Hydrogen/`.
 
 ## References
 - P. A. M. Dirac, *The quantum theory of the electron*, Proc. R. Soc. A 117, 610 (1928)

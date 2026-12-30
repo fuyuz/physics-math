@@ -90,8 +90,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Hubbard model: ferromagnetism in bands that are nearly flat, sublattices of different size, which lattices the hole connects, large finite repulsion instead of infinite, the exact solution of the chain (Lieb and Wu), d-wave superconductivity | later | Bethe ansatz for the chain; the last point is open |
 | Landau levels, their number of states and Hall current, electrons on a lattice in a magnetic field (Hofstadter), the filled level and Laughlin's states | done | |
 | Landau levels: completeness in `L²`, their Chern number, disorder and edges, model interactions for Laughlin's states | later | |
-| Relativistic electron: Dirac equation, its plane waves, the magnetic moment `g = 2` | done | |
-| Dirac equation: fine structure of hydrogen, uniqueness of the gamma matrices (Pauli's theorem) | later | the unbounded Dirac operator; irreducible representations of the Clifford algebra |
+| Relativistic electron: Dirac equation, its plane waves, the magnetic moment `g = 2`, bound states and fine structure of the hydrogen atom | done | |
+| Dirac equation: all bound states of the hydrogen atom, self-adjointness, uniqueness of the gamma matrices (Pauli's theorem) | later | completeness of the spinor harmonics; the unbounded Dirac operator; irreducible representations of the Clifford algebra |
 | Fokker–Planck equation from the Langevin equation, in a potential and in any dimension; limit of strong friction | done | |
 | Exponential relaxation to equilibrium in convex potentials (strong friction); mean first passage times of jump processes, Arrhenius' law; Kramers' formula from the backward equation | done | |
 | Relaxation with inertia and Kramers' turnover, the passage time of the diffusion itself, distribution of the escape time, several dimensions, forces that are not Lipschitz continuous, noise that depends on the state | later | Itô's integral, stopping times, spectral gaps |

@@ -36,10 +36,11 @@ does not get lost in the singularity of the potential.
 - `HydrogenAtom.exists_schwartz_tendsto_hamiltonian`: the Schwartz functions are a core of `H`
 
 ## Not covered
-The fine structure (relativity and spin), the motion of the nucleus beyond the reduced mass, its
-finite size, radiation and hence the finite lifetime of the excited states, the Lamb shift, atoms
-with several electrons, and scattering states. It is not proved that `E₁/n²` are the only
-eigenvalues (see `ExcitedStates.lean`), nor that the spectrum contains `[0, ∞)`.
+The fine structure (relativity and spin; see `ParticlePhysics/DiracEquation/Hydrogen/` for the
+solutions of Dirac's equation), the motion of the nucleus beyond the reduced mass, its finite size,
+radiation and hence the finite lifetime of the excited states, the Lamb shift, atoms with several
+electrons, and scattering states. It is not proved that `E₁/n²` are the only eigenvalues (see
+`ExcitedStates.lean`), nor that the spectrum contains `[0, ∞)`.
 
 ## References
 - T. Kato, *Fundamental properties of Hamiltonian operators of Schrödinger type*,

@@ -511,6 +511,7 @@ public import PhysicsMath.Mathematics.CoordinateVectors
 public import PhysicsMath.Mathematics.CoshCosRemainder
 public import PhysicsMath.Mathematics.CosineLaplace
 public import PhysicsMath.Mathematics.CosineRootSums
+public import PhysicsMath.Mathematics.CoulombHalfLine
 public import PhysicsMath.Mathematics.CoulombSingularity
 public import PhysicsMath.Mathematics.CrossCurl
 public import PhysicsMath.Mathematics.CubeDistanceSum
@@ -545,6 +546,7 @@ public import PhysicsMath.Mathematics.ExpExpansion
 public import PhysicsMath.Mathematics.ExpGram
 public import PhysicsMath.Mathematics.ExpTaylorBound
 public import PhysicsMath.Mathematics.ExponentialMoments
+public import PhysicsMath.Mathematics.ExponentialMomentsVanishing
 public import PhysicsMath.Mathematics.ExponentialOrbit
 public import PhysicsMath.Mathematics.ExponentialSeriesAsymptotics
 public import PhysicsMath.Mathematics.ExteriorMatrix
@@ -609,6 +611,7 @@ public import PhysicsMath.Mathematics.HermiteGaussianAverage
 public import PhysicsMath.Mathematics.HermitianEvolution
 public import PhysicsMath.Mathematics.HermitianLevels
 public import PhysicsMath.Mathematics.HomogeneousFunctions
+public import PhysicsMath.Mathematics.HomogeneousPolarCoordinates
 public import PhysicsMath.Mathematics.HorizontalLineIntegrals
 public import PhysicsMath.Mathematics.ImplicitMonotone
 public import PhysicsMath.Mathematics.IntegrationByParts
@@ -628,6 +631,7 @@ public import PhysicsMath.Mathematics.L2Laplacian
 public import PhysicsMath.Mathematics.L2NormIntegral
 public import PhysicsMath.Mathematics.LadderSpectrum
 public import PhysicsMath.Mathematics.Laguerre
+public import PhysicsMath.Mathematics.LaguerreRealIndex
 public import PhysicsMath.Mathematics.Langevin
 public import PhysicsMath.Mathematics.LaplaceBarrier
 public import PhysicsMath.Mathematics.LaplaceMethod
@@ -678,6 +682,7 @@ public import PhysicsMath.Mathematics.OperatorMultiplication
 public import PhysicsMath.Mathematics.OperatorSemigroup
 public import PhysicsMath.Mathematics.OrderedFunctional
 public import PhysicsMath.Mathematics.OrderedProductSum
+public import PhysicsMath.Mathematics.OriginCutoff
 public import PhysicsMath.Mathematics.OrthogonalFamilyBound
 public import PhysicsMath.Mathematics.OrthogonallyAdditive
 public import PhysicsMath.Mathematics.OrthonormalFrame
@@ -828,6 +833,7 @@ public import PhysicsMath.Mathematics.SphereZonal
 public import PhysicsMath.Mathematics.SphericalWave
 public import PhysicsMath.Mathematics.SpinFlavourTensors
 public import PhysicsMath.Mathematics.SpinorCalculus
+public import PhysicsMath.Mathematics.SpinorHarmonics
 public import PhysicsMath.Mathematics.SqrtExpansion
 public import PhysicsMath.Mathematics.SqrtResolventPositivity
 public import PhysicsMath.Mathematics.SqrtTwoPow
@@ -960,6 +966,16 @@ public import PhysicsMath.ParticlePhysics.DiracEquation.Current
 public import PhysicsMath.ParticlePhysics.DiracEquation.Equation
 public import PhysicsMath.ParticlePhysics.DiracEquation.Examples.AtRest
 public import PhysicsMath.ParticlePhysics.DiracEquation.Gamma5
+public import PhysicsMath.ParticlePhysics.DiracEquation.Hydrogen.BoundStates
+public import PhysicsMath.ParticlePhysics.DiracEquation.Hydrogen.Examples.FineStructureSplitting
+public import PhysicsMath.ParticlePhysics.DiracEquation.Hydrogen.FineStructure
+public import PhysicsMath.ParticlePhysics.DiracEquation.Hydrogen.Multiplicity
+public import PhysicsMath.ParticlePhysics.DiracEquation.Hydrogen.Normalization
+public import PhysicsMath.ParticlePhysics.DiracEquation.Hydrogen.RadialEquation
+public import PhysicsMath.ParticlePhysics.DiracEquation.Hydrogen.Reduction
+public import PhysicsMath.ParticlePhysics.DiracEquation.Hydrogen.Uniqueness
+public import PhysicsMath.ParticlePhysics.DiracEquation.Hydrogen.Weak
+public import PhysicsMath.ParticlePhysics.DiracEquation.Hydrogen.WeakStates
 public import PhysicsMath.ParticlePhysics.DiracEquation.Lagrangian
 public import PhysicsMath.ParticlePhysics.DiracEquation.Pauli
 public import PhysicsMath.ParticlePhysics.DiracEquation.PlaneWaves
