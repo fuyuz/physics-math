@@ -119,7 +119,8 @@ private theorem exists_hasDerivAtEntries_mul {B : ℝ → Matrix n n 𝕜} (hB :
     exact (hB.matrix_mul continuous_const : Continuous fun t => B t * Matrix.of y)
   obtain ⟨y, h0, hy⟩ := exists_hasDerivAt_linear hAc (g := fun _ => 0) continuous_const
     (Matrix.of.symm (1 : Matrix n n 𝕜))
-  refine ⟨fun t => Matrix.of (y t), (congrArg Matrix.of h0).trans (Equiv.apply_symm_apply _ _), fun t i j => ?_⟩
+  refine ⟨fun t => Matrix.of (y t), (congrArg Matrix.of h0).trans (Equiv.apply_symm_apply _ _),
+    fun t i j => ?_⟩
   have h := hy t
   rw [add_zero] at h
   exact hasDerivAt_pi.1 (hasDerivAt_pi.1 h i) j

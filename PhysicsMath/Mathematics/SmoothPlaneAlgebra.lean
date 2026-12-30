@@ -63,7 +63,8 @@ noncomputable def partialDerivation (v : ℝ × ℝ) :
     Derivation ℝ smoothPlane smoothPlane :=
   Derivation.mk'
     { toFun := fun f => ⟨fun p => fderiv ℝ f p v,
-        mem_smoothPlane.2 (((smoothPlane_contDiff f).fderiv_right (by simp)).clm_apply contDiff_const)⟩
+        mem_smoothPlane.2 (((smoothPlane_contDiff f).fderiv_right (by simp)).clm_apply
+          contDiff_const)⟩
       map_add' := fun f g => by
         refine Subtype.ext (funext fun p => ?_)
         change fderiv ℝ (f.1 + g.1) p v = fderiv ℝ f.1 p v + fderiv ℝ g.1 p v

@@ -218,7 +218,8 @@ private theorem charpoly_scaled (h : IsCalogeroSolution g 0 q p) {t : ℝ} (ht :
       rw [show (diagonal fun i => (t : ℂ)⁻¹ * (hH.eigenvalues i : ℂ))
         = (t : ℂ)⁻¹ • diagonal (fun i => (hH.eigenvalues i : ℂ)) from by
         rw [← diagonal_smul]
-        exact congrArg _ (funext fun i => by rw [Pi.smul_apply, smul_eq_mul]), Matrix.mul_smul, Matrix.smul_mul]
+        exact congrArg _ (funext fun i => by rw [Pi.smul_apply, smul_eq_mul]),
+          Matrix.mul_smul, Matrix.smul_mul]
     rw [sp', charpoly_unitary hW, charpoly_diagonal, hD, charpoly_diagonal]
     refine Fintype.prod_equiv σ _ _ fun i => ?_
     rw [congrFun hσ i, Function.comp_apply, ofReal_div, div_eq_inv_mul]

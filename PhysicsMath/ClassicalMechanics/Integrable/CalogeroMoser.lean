@@ -92,7 +92,8 @@ theorem contDiffOn_calogeroPotential (g ω : ℝ) :
   by_cases h : i = j
   · simp only [h, sub_self, _root_.inv_zero]
     exact contDiffOn_const
-  · exact (((c i).sub (c j)).contDiffOn.inv fun q hq => sub_ne_zero.2 ((show Function.Injective q from hq).ne h)).pow 2
+  · exact (((c i).sub (c j)).contDiffOn.inv fun q hq =>
+      sub_ne_zero.2 ((show Function.Injective q from hq).ne h)).pow 2
 
 /-- The derivative of the potential along a curve of positions. -/
 theorem hasDerivAt_calogeroPotential {q : ℝ → Fin N → ℝ} {v : Fin N → ℝ} {t : ℝ}
