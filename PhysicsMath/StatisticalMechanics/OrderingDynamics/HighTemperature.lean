@@ -81,9 +81,8 @@ private theorem transitionOp_spin_neg (t : ℝ) (k : V) (σ : V → ℤˣ) :
     transitionOp (glauberRates J 0 β) t (fun σ => spin σ k) (-σ)
       = -transitionOp (glauberRates J 0 β) t (fun σ => spin σ k) σ := by
   have hr : ∀ x y, glauberRates J 0 β (Equiv.neg _ x) (Equiv.neg _ y) = glauberRates J 0 β x y :=
-    fun x y => by
-      simp only [glauberRates, moveRates, Equiv.neg_apply, flipSpin_neg, neg_inj,
-        glauberRate_neg]
+    moveRates_equiv (Equiv.neg _) (Equiv.refl V) (fun i σ => flipSpin_neg i σ)
+      (fun i σ => glauberRate_neg J β i σ)
   have h := transitionOp_comp_of_invariant (Equiv.neg _) hr (fun σ => spin σ k) t
   have e : (fun σ => spin σ k) ∘ Equiv.neg (V → ℤˣ) = -fun σ => spin σ k :=
     funext fun σ => spin_neg σ k

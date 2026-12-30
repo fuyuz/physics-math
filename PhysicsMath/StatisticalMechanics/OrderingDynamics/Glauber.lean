@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Complex.Trigonometric
 public import PhysicsMath.Mathematics.SignValue
 public import PhysicsMath.StatisticalMechanics.Canonical.Distribution
 public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.Moves
+public import PhysicsMath.StatisticalMechanics.IsingModel.Ferromagnet
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Relaxation
 
 /-!
@@ -27,6 +28,7 @@ coupling of the spins to a bath.
 - `glauberRate J h β i σ`, `glauberRates J h β`
 
 ## Main results
+- `isingEnergy_eq_ferromagnetEnergy`: the energy is that of `IsingModel/Ferromagnet.lean`
 - `flux_canonical_eq`: detailed balance with the canonical distribution
 - `isIrreducible_glauberRates`, `tendsto_canonical_of_solves`: relaxation to equilibrium
 - `hasDerivWithinAt_mean_spin`: `d⟨σ_i⟩/dt = -⟨σ_i⟩ + ⟨tanh(β(∑_j J_ij σ_j + h_i))⟩`
@@ -121,6 +123,21 @@ def localField (σ : V → ℤˣ) (i : V) : ℝ := (∑ j ∈ univ.erase i, J i 
 /-- The **Ising energy** `-½ ∑_{i ≠ j} J_ij σ_i σ_j - ∑_i h_i σ_i`. -/
 noncomputable def isingEnergy (σ : V → ℤˣ) : ℝ :=
   -(1 / 2) * (∑ i, ∑ j ∈ univ.erase i, J i j * (spin σ i * spin σ j)) - ∑ i, h i * spin σ i
+
+/-- The energy is that of `IsingModel.ferromagnetEnergy`, with half the couplings between different
+sites. -/
+theorem isingEnergy_eq_ferromagnetEnergy (σ : V → ℤˣ) :
+    isingEnergy J h σ
+      = IsingModel.ferromagnetEnergy (fun i j => if i = j then 0 else J i j / 2) h σ := by
+  have e : ∀ i, ∑ j, (if i = j then 0 else J i j / 2) * (signValue (σ i) * signValue (σ j))
+      = 1 / 2 * ∑ j ∈ univ.erase i, J i j * (spin σ i * spin σ j) := fun i => by
+    rw [← sum_erase_add _ _ (mem_univ i), ite_eq_left rfl, zero_mul, add_zero, mul_sum]
+    refine sum_congr rfl fun j hj => ?_
+    rw [ite_eq_right (ne_of_mem_erase hj).symm]
+    unfold spin
+    ring
+  rw [isingEnergy, IsingModel.ferromagnetEnergy]
+  simp only [e, ← mul_sum, neg_mul, spin]
 
 /-- **Glauber's rate** `½ (1 - σ_i tanh(β (local field)))` of the reversal of the spin `i`. -/
 noncomputable def glauberRate (i : V) (σ : V → ℤˣ) : ℝ :=
@@ -309,6 +326,20 @@ theorem generatorOn_spin_mul (c : V → (V → ℤˣ) → ℝ) {i j : V} (hij : 
     rw [spin_flipSpin_of_ne σ hk.1.symm, spin_flipSpin_of_ne σ hk.2.symm, sub_self, mul_zero]
   · exact fun hi => absurd (Finset.mem_univ i) hi
   · exact fun hj => absurd (Finset.mem_univ j) hj
+
+/-- In a distribution that gives all configurations the same weight, two different spins are
+uncorrelated. -/
+theorem meanOf_const_spin_mul (c : ℝ) {x y : V} (hxy : x ≠ y) :
+    (meanOf (fun _ : V → ℤˣ => c) fun σ => spin σ x * spin σ y) = 0 := by
+  have h : (meanOf (fun _ : V → ℤˣ => c) fun σ => spin σ x * spin σ y)
+      = -meanOf (fun _ : V → ℤˣ => c) fun σ => spin σ x * spin σ y := by
+    unfold meanOf
+    conv_lhs => rw [← Equiv.sum_comp ((flipSpin_involutive x).toPerm _)]
+    rw [← sum_neg_distrib]
+    refine sum_congr rfl fun σ _ => ?_
+    simp only [Function.Involutive.coe_toPerm, spin_flipSpin_self,
+      spin_flipSpin_of_ne σ hxy.symm, neg_mul, mul_neg]
+  linarith
 
 variable {p : ℝ → (V → ℤˣ) → ℝ} {s : Set ℝ} {t : ℝ}
 

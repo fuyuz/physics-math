@@ -239,11 +239,7 @@ theorem tendsto_prob_all_up [Nonempty V] (ha : ∀ i j, 0 ≤ a i j) (ha1 : ∀ 
     simp only [hS, hup, spin, signValue_one, mul_one, hd.sum_eq_one]
   have hS2 : S dn = -1 := by
     simp only [hS, hdn, spin, signValue_neg_one, mul_neg_one, sum_neg_distrib, hd.sum_eq_one]
-  have hSle : ∀ σ, |S σ| ≤ 1 := fun σ => by
-    refine (abs_sum_le_sum_abs _ _).trans_eq ?_
-    rw [← hd.sum_eq_one]
-    exact sum_congr rfl fun i _ => by
-      rw [abs_mul, abs_spin, mul_one, abs_of_nonneg (hd.nonneg i)]
+  have hSle : ∀ σ, |S σ| ≤ 1 := fun σ => hd.abs_sum_mul_le fun i => (abs_spin σ i).le
   have hrest := tendsto_consensus ha hirr hp h0.nonneg
   have hrestS : Tendsto (fun t => ∑ σ ∈ B, p t σ * S σ) atTop (𝓝 0) := by
     refine squeeze_zero_norm' ?_ hrest

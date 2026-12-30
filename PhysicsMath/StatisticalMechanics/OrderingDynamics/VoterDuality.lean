@@ -28,7 +28,7 @@ Those of `VoterModel.lean`.
 
 @[expose] public section
 
-open Finset Set NormedSpace
+open Finset Set
 open scoped Topology
 
 namespace PhysicsMath.StatisticalMechanics.OrderingDynamics
@@ -111,30 +111,11 @@ theorem pairSpin_eq_transitionOp {p : ℝ → (V → ℤˣ) → ℝ}
       = transitionOp (coalescingRates a) t
         (fun y => meanOf (p 0) fun σ => spin σ y.1 * spin σ y.2) (i, j) := by
   set C : ℝ → V × V → ℝ := fun u y => meanOf (p u) fun σ => spin σ y.1 * spin σ y.2 with hC
-  set L := backwardOp (coalescingRates a) with hL
   have hsum : ∀ u ∈ Ici (0 : ℝ), ∑ σ, p u σ = 1 := fun u hu =>
     (sum_eq_of_solves (r := fun _ => voterRates a) (τ := u)
       (fun v hv σ => (hp v hv.1 σ).mono Icc_subset_Ici_self) u ⟨hu, le_rfl⟩).trans h0
-  have hCd : ∀ u ∈ Ici (0 : ℝ), HasDerivWithinAt C (L (C u)) (Ici 0) u := fun u hu =>
+  have hCd : ∀ u ∈ Ici (0 : ℝ), HasDerivWithinAt C (backwardOp (coalescingRates a) (C u)) (Ici 0) u := fun u hu =>
     hasDerivWithinAt_pi.2 fun y => hasDerivWithinAt_pairSpin hp hu hsum y
-  set G : ℝ → V × V → ℝ := fun u => transitionOp (coalescingRates a) (t - u) (C u) with hG
-  have hGd : ∀ u ∈ Ici (0 : ℝ), HasDerivWithinAt G 0 (Ici 0) u := fun u hu => by
-    have hP : HasDerivAt (fun u => transitionOp (coalescingRates a) (t - u))
-        (-(transitionOp (coalescingRates a) (t - u) * L)) u := by
-      have h := (hasDerivAt_exp_smul_const (𝕂 := ℝ) L (t - u)).scomp u
-        ((hasDerivAt_id u).const_sub t)
-      rwa [neg_one_smul] at h
-    refine (hP.hasDerivWithinAt.clm_apply (hCd u hu)).congr_deriv ?_
-    rw [neg_apply, mul_apply_eq_comp, neg_add_cancel]
-  have h : G t = G 0 := by
-    refine constant_of_has_deriv_right_zero (a := 0) (b := t)
-      (fun u hu => ((hGd u hu.1).continuousWithinAt).mono Icc_subset_Ici_self)
-      (fun u hu => (hGd u hu.1).mono (Ici_subset_Ici.2 hu.1)) t ⟨ht, le_rfl⟩
-  have h1 : G t = C t := by
-    simp only [hG, sub_self, transitionOp_zero]
-  have h2 : G 0 = transitionOp (coalescingRates a) t (C 0) := by
-    simp only [hG, sub_zero]
-  rw [h1, h2] at h
-  exact congrFun h (i, j)
+  exact congrFun (eq_transitionOp_of_hasDerivWithinAt hCd ht) (i, j)
 
 end PhysicsMath.StatisticalMechanics.OrderingDynamics

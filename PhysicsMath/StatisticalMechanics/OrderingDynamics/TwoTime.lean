@@ -24,7 +24,8 @@ property of the process; it is the definition `twoTime` here.
 - `twoTime r p f g t s`: `⟨f(t) g(s)⟩`
 
 ## Main results
-- `hasDerivAt_transitionOp`, `transitionOp_unique`
+- `hasDerivAt_transitionOp`, `transitionOp_unique`, `eq_transitionOp_of_hasDerivWithinAt`
+- `solvesMasterEquation_comp_equiv`, `apply_equiv_eq_of_solves`: symmetries of the rates
 - `hasDerivWithinAt_sum_mul_transitionOp`: the comparison of two processes (Duhamel's formula)
 - `backwardOp_moveRates`: the generator of rates given by moves
 - `transitionOp_comp_of_invariant`: a symmetry of the rates commutes with the semigroup
@@ -105,6 +106,42 @@ theorem transitionOp_comp_of_invariant {r : ι → ι → ℝ} (e : ι ≃ ι)
   simp only [he]
 
 variable [DecidableEq ι]
+
+/-- **A symmetry of the rates maps solutions of the master equation to solutions.** -/
+theorem solvesMasterEquation_comp_equiv {r : ι → ι → ℝ} {p : ℝ → ι → ℝ} {s : Set ℝ} (e : ι ≃ ι)
+    (he : ∀ x y, r (e x) (e y) = r x y) (hp : SolvesMasterEquation (fun _ => r) p s) :
+    SolvesMasterEquation (fun _ => r) (fun t x => p t (e x)) s := by
+  intro t ht x
+  refine (hp t ht (e x)).congr_deriv ?_
+  unfold masterRHS
+  rw [← Equiv.sum_comp e]
+  refine sum_congr rfl fun y _ => ?_
+  simp only [flux, e.injective.eq_iff, he]
+
+/-- **A symmetry of the rates and of the initial distribution stays a symmetry.** -/
+theorem apply_equiv_eq_of_solves {r : ι → ι → ℝ} {p : ℝ → ι → ℝ} (e : ι ≃ ι)
+    (he : ∀ x y, r (e x) (e y) = r x y) (hp : SolvesMasterEquation (fun _ => r) p (Ici 0))
+    (h0 : ∀ x, p 0 (e x) = p 0 x) {t : ℝ} (ht : 0 ≤ t) (x : ι) : p t (e x) = p t x := by
+  have h := eq_of_solves (r := fun _ => r) (τ := t) (fun _ _ => continuousOn_const)
+    (p := fun u x => p u (e x)) (q := p)
+    (fun u hu x => (solvesMasterEquation_comp_equiv e he hp u hu.1 x).mono Icc_subset_Ici_self)
+    (fun u hu x => (hp u hu.1 x).mono Icc_subset_Ici_self) (funext h0) t ⟨ht, le_rfl⟩
+  exact congrFun h x
+
+omit [DecidableEq ι] in
+/-- `P_t f` is the only solution of `u' = L u` with `u(0) = f` at the times `t ≥ 0`. -/
+theorem eq_transitionOp_of_hasDerivWithinAt {r : ι → ι → ℝ} {u : ℝ → ι → ℝ}
+    (hu : ∀ τ ∈ Ici (0 : ℝ), HasDerivWithinAt u (backwardOp r (u τ)) (Ici 0) τ) {t : ℝ}
+    (ht : 0 ≤ t) : u t = transitionOp r t (u 0) := by
+  refine ODE_solution_unique_of_mem_Icc_right (v := fun _ x => backwardOp r x)
+    (s := fun _ => univ) (K := ‖backwardOp r‖₊) (a := 0) (b := t)
+    (g := fun τ => transitionOp r τ (u 0))
+    (fun _ _ => (backwardOp r).lipschitzWith.lipschitzOnWith)
+    (fun τ hτ => (hu τ hτ.1).continuousWithinAt.mono Icc_subset_Ici_self)
+    (fun τ hτ => (hu τ hτ.1).mono (Ici_subset_Ici.2 hτ.1)) (fun _ _ => mem_univ _)
+    (fun τ _ => (hasDerivAt_transitionOp r (u 0) τ).continuousAt.continuousWithinAt)
+    (fun τ _ => (hasDerivAt_transitionOp r (u 0) τ).hasDerivWithinAt) (fun _ _ => mem_univ _)
+    (by rw [transitionOp_zero]) ⟨ht, le_rfl⟩
 
 /-- The master equation tested with an observable: `∑ p' f = ∑ p (L f)`. -/
 theorem sum_masterRHS_mul_backward (r : ι → ι → ℝ) (p f : ι → ℝ) :
