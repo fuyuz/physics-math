@@ -30,8 +30,8 @@ the sites, and a hopping matrix. They are inputs that describe the system; the m
 and tight binding are approximations. No new postulate.
 
 ## Main definitions
-- `smallPolaronHamiltonian M ω T g`, `smallPolaronEnergy`
-- `siteRelaxation ω g x`: `Δ_x`
+- `smallPolaronHamiltonian M ω T G`, `smallPolaronEnergy`
+- `siteRelaxation ω G x`: `Δ_x`
 
 ## Main results
 - `inner_smallPolaronHamiltonian`: the energy of a state

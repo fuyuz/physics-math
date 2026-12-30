@@ -25,11 +25,11 @@ Schwartz function. No new postulate.
 
 ## Main definitions
 - `densityTransform φ q`: `ρ(q) = ∫ φ² e^{iq·x}`
-- `productState φ χ`, `froehlichExpectation k ω v F`: `∫ ∑_n F̄_n (H F)_n`
+- `positionProduct φ χ`, `froehlichExpectation k ω v F`: `∫ ∑_n F̄_n (H F)_n`
 
 ## Main results
-- `froehlichExpectation_productState`
-- `isLeast_froehlichExpectation_productState`: **the best product state has the energy
+- `froehlichExpectation_positionProduct`
+- `isLeast_froehlichExpectation_positionProduct`: **the best product state has the energy
   `½ ∫ |∇φ|² - ∑ v² |ρ|²/ω`**
 
 ## Not covered
@@ -56,7 +56,7 @@ noncomputable def densityTransform (q : EuclideanSpace ℝ ι) : ℂ :=
   ∫ x, ((φ x ^ 2 : ℝ) : ℂ) * Complex.exp ((⟪q, x⟫_ℝ : ℝ) * Complex.I)
 
 /-- The **product state** `F(x) = φ(x) χ`. -/
-noncomputable def productState (χ : rapidStates κ) (x : EuclideanSpace ℝ ι) : rapidStates κ :=
+noncomputable def positionProduct (χ : rapidStates κ) (x : EuclideanSpace ℝ ι) : rapidStates κ :=
   (φ x : ℂ) • χ
 
 /-- The energy `⟨F, H F⟩ = ∫ ∑_n F̄_n(x) (H F)_n(x) dx` of a state of electron and lattice for
@@ -96,18 +96,18 @@ private noncomputable def actionVector (χ : rapidStates κ) (x : EuclideanSpace
         + Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I) • raiseState j χ))
     - (2⁻¹ * ∑ i, (secondDeriv φ (EuclideanSpace.single i 1) x : ℂ)) • χ
 
-private theorem froehlichAction_productState (χ : rapidStates κ) (x : EuclideanSpace ℝ ι)
+private theorem froehlichAction_positionProduct (χ : rapidStates κ) (x : EuclideanSpace ℝ ι)
     (n : κ → ℕ) :
-    froehlichAction k 1 ω v (productState φ χ) x n
+    froehlichAction k 1 ω v (positionProduct φ χ) x n
       = (actionVector k ω v φ χ x : lp (fun _ : κ → ℕ => ℂ) 2) n := by
   let ev : rapidStates κ →ₗ[ℂ] ℂ :=
     { toFun := fun χ => (χ : lp (fun _ : κ → ℕ => ℂ) 2) n
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl }
   have hev : ∀ χ : rapidStates κ, (χ : lp (fun _ : κ → ℕ => ℂ) 2) n = ev χ := fun _ => rfl
-  have hk : ∀ s : ℝ, ∀ y, ev (productState φ χ y) = (φ y : ℂ) * ev χ := fun _ y => by
-    rw [productState, map_smul, smul_eq_mul]
-  simp only [froehlichAction, hev, iteratedDeriv_line, actionVector, productState, map_sub,
+  have hk : ∀ s : ℝ, ∀ y, ev (positionProduct φ χ y) = (φ y : ℂ) * ev χ := fun _ y => by
+    rw [positionProduct, map_smul, smul_eq_mul]
+  simp only [froehlichAction, hev, iteratedDeriv_line, actionVector, positionProduct, map_sub,
     map_smul, map_add, map_sum, smul_eq_mul, ← Finset.sum_mul]
   have e1 : ∑ j, (ω j : ℂ) * ((φ x : ℂ) * ev (raiseState j (lowerState j χ)))
       = (φ x : ℂ) * ∑ j, (ω j : ℂ) * ev (raiseState j (lowerState j χ)) := by
@@ -126,9 +126,9 @@ private theorem froehlichAction_productState (χ : rapidStates κ) (x : Euclidea
   ring
 
 /-- `⟨F(x), H F(x)⟩` for a product state. -/
-private theorem tsum_productState (χ : rapidStates κ) (x : EuclideanSpace ℝ ι) :
-    ∑' n, conj ((productState φ χ x : lp (fun _ : κ → ℕ => ℂ) 2) n)
-        * froehlichAction k 1 ω v (productState φ χ) x n
+private theorem tsum_positionProduct (χ : rapidStates κ) (x : EuclideanSpace ℝ ι) :
+    ∑' n, conj ((positionProduct φ χ x : lp (fun _ : κ → ℕ => ℂ) 2) n)
+        * froehlichAction k 1 ω v (positionProduct φ χ) x n
       = ((φ x ^ 2 : ℝ) : ℂ) * (∑ j, ((ω j * ‖lowerState j χ‖ ^ 2 : ℝ) : ℂ))
         + ∑ j, (v j : ℂ) * (((φ x ^ 2 : ℝ) : ℂ)
               * Complex.exp ((⟪k j, x⟫_ℝ : ℝ) * Complex.I) * ⟪χ, lowerState j χ⟫_ℂ
@@ -136,12 +136,12 @@ private theorem tsum_productState (χ : rapidStates κ) (x : EuclideanSpace ℝ 
               * ⟪χ, lowerState j χ⟫_ℂ))
         - ((2⁻¹ * ‖χ‖ ^ 2 : ℝ) : ℂ)
           * ∑ i, ((φ x * secondDeriv φ (EuclideanSpace.single i 1) x : ℝ) : ℂ) := by
-  have h1 : ∑' n, conj ((productState φ χ x : lp (fun _ : κ → ℕ => ℂ) 2) n)
-        * froehlichAction k 1 ω v (productState φ χ) x n
-      = ⟪productState φ χ x, actionVector k ω v φ χ x⟫_ℂ := by
+  have h1 : ∑' n, conj ((positionProduct φ χ x : lp (fun _ : κ → ℕ => ℂ) 2) n)
+        * froehlichAction k 1 ω v (positionProduct φ χ) x n
+      = ⟪positionProduct φ χ x, actionVector k ω v φ χ x⟫_ℂ := by
     rw [Submodule.coe_inner, lp.inner_eq_tsum]
     refine tsum_congr fun n => ?_
-    rw [froehlichAction_productState, RCLike.inner_apply, mul_comm]
+    rw [froehlichAction_positionProduct, RCLike.inner_apply, mul_comm]
   have hn : ∀ j, ⟪χ, raiseState j (lowerState j χ)⟫_ℂ = ((‖lowerState j χ‖ ^ 2 : ℝ) : ℂ) := by
     intro j
     have h := (numberModes κ).inner_adag_right j χ (lowerState j χ)
@@ -166,7 +166,7 @@ private theorem tsum_productState (χ : rapidStates κ) (x : EuclideanSpace ℝ 
   have hr : ∀ (c : ℂ) (a b : rapidStates κ), ⟪a, c • b⟫_ℂ = c * ⟪a, b⟫_ℂ := by
     intro c a b
     rw [Submodule.coe_inner, Submodule.coe_smul, inner_smul_right, ← Submodule.coe_inner]
-  rw [h1, productState, actionVector, hl, Complex.conj_ofReal, inner_sub_right,
+  rw [h1, positionProduct, actionVector, hl, Complex.conj_ofReal, inner_sub_right,
     hr, hr, inner_add_right, inner_sum, inner_sum, hχ]
   simp only [hr, inner_add_right, hn, ha]
   have eω : ∑ j, ((ω j * ‖lowerState j χ‖ ^ 2 : ℝ) : ℂ)
@@ -208,8 +208,8 @@ private theorem integral_mul_lineDeriv_lineDeriv (e : EuclideanSpace ℝ ι) :
 
 /-- **The energy of a product state**: the kinetic energy of the electron and the energy of the
 vibrations with the linear coupling `g_j = v_j ρ̄_j`. -/
-theorem froehlichExpectation_productState (hφ : ∫ x, φ x ^ 2 = 1) (χ : rapidStates κ) :
-    froehlichExpectation k ω v (productState φ χ)
+theorem froehlichExpectation_positionProduct (hφ : ∫ x, φ x ^ 2 = 1) (χ : rapidStates κ) :
+    froehlichExpectation k ω v (positionProduct φ χ)
       = ((2⁻¹ * (∑ i, ∫ x, (fderiv ℝ φ x (EuclideanSpace.single i 1)) ^ 2) * ‖χ‖ ^ 2 : ℝ) : ℂ)
         + ⟪χ, (numberModes κ).linearHamiltonian ω
             (fun j => (v j : ℂ) * conj (densityTransform φ (k j))) χ⟫_ℂ := by
@@ -240,14 +240,14 @@ theorem froehlichExpectation_productState (hφ : ∫ x, φ x ^ 2 = 1) (χ : rapi
       + ∑ j, (v j : ℂ) * (f j x + conj (f j x)) := hI1.add hI2s
   have hI3s := (integrable_finsetSum Finset.univ fun i _ => hI3 i).const_mul
     (((2⁻¹ * ‖χ‖ ^ 2 : ℝ)) : ℂ)
-  have hmain : froehlichExpectation k ω v (productState φ χ)
+  have hmain : froehlichExpectation k ω v (positionProduct φ χ)
       = (∑ j, ((ω j * ‖lowerState j χ‖ ^ 2 : ℝ) : ℂ))
         + ∑ j, (v j : ℂ) * (densityTransform φ (k j) * c j
           + conj (densityTransform φ (k j) * c j))
         - ((2⁻¹ * ‖χ‖ ^ 2 : ℝ) : ℂ) * ∑ i, ((-∫ x,
             (fderiv ℝ φ x (EuclideanSpace.single i 1)) ^ 2 : ℝ) : ℂ) := by
     rw [froehlichExpectation]
-    simp only [tsum_productState]
+    simp only [tsum_positionProduct]
     rw [integral_sub hI12 hI3s, integral_add hI1 hI2s, integral_mul_const, integral_complex_ofReal,
       hφ, Complex.ofReal_one, one_mul, integral_finsetSum _ fun j _ => hI2 j, integral_const_mul,
       integral_finsetSum _ fun i _ => hI3 i]
@@ -275,8 +275,8 @@ theorem froehlichExpectation_productState (hφ : ∫ x, φ x ^ 2 = 1) (χ : rapi
 
 /-- **The best product state** has the energy `½ ∫ |∇φ|² - ∑ v² |ρ|²/ω`: the infimum over the
 states of the vibrations is attained, at a coherent vector. -/
-theorem isLeast_froehlichExpectation_productState (hω : ∀ j, 0 < ω j) (hφ : ∫ x, φ x ^ 2 = 1) :
-    IsLeast ((fun χ => (froehlichExpectation k ω v (productState φ χ)).re) '' {χ | ‖χ‖ = 1})
+theorem isLeast_froehlichExpectation_positionProduct (hω : ∀ j, 0 < ω j) (hφ : ∫ x, φ x ^ 2 = 1) :
+    IsLeast ((fun χ => (froehlichExpectation k ω v (positionProduct φ χ)).re) '' {χ | ‖χ‖ = 1})
       (2⁻¹ * (∑ i, ∫ x, (fderiv ℝ φ x (EuclideanSpace.single i 1)) ^ 2)
         - ∑ j, v j ^ 2 * ‖densityTransform φ (k j)‖ ^ 2 / ω j) := by
   set g : κ → ℂ := fun j => (v j : ℂ) * conj (densityTransform φ (k j)) with hg
@@ -285,10 +285,10 @@ theorem isLeast_froehlichExpectation_productState (hω : ∀ j, 0 < ω j) (hφ :
     refine Finset.sum_congr rfl fun j _ => ?_
     rw [hg, norm_mul, Complex.norm_real, RCLike.norm_conj, mul_pow, Real.norm_eq_abs, sq_abs]
   have he : ∀ χ : rapidStates κ, ‖χ‖ = 1 →
-      (froehlichExpectation k ω v (productState φ χ)).re
+      (froehlichExpectation k ω v (positionProduct φ χ)).re
         = T + (⟪χ, (numberModes κ).linearHamiltonian ω g χ⟫_ℂ).re := by
     intro χ hχ
-    rw [froehlichExpectation_productState k ω v φ hφ, ← hT, ← hg, hχ, one_pow, mul_one,
+    rw [froehlichExpectation_positionProduct k ω v φ hφ, ← hT, ← hg, hχ, one_pow, mul_one,
       Complex.add_re, Complex.ofReal_re]
   have hmin := isLeast_linearHamiltonian hω g
   rw [← hr, sub_eq_add_neg]

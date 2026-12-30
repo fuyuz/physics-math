@@ -35,6 +35,10 @@ describe the system and approximations. No new postulate.
 - `effective_repulsion`, `bipolaron_iff`: **the attraction through the lattice**
 - `relaxationEnergy_siteCoupling`, `isLeast_sites`: the interaction of electrons on several sites
 
+## Not covered
+Electrons that move (`SmallPolaron.lean`, `Polaron.lean`), Fröhlich's attraction between the
+electrons of a metal, which is retarded and acts between states of different momenta.
+
 ## References
 - K. Huang, A. Rhys, Proc. R. Soc. Lond. A 204, 406 (1950)
 - T. Holstein, Ann. Phys. 8, 325 (1959)

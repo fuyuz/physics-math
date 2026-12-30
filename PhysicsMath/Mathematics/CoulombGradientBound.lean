@@ -125,8 +125,8 @@ private theorem soft_bound {f : E₃ → ℝ} (hf : ContDiff ℝ 1 f) (h2 : Inte
       rw [h0] at h1
       refine h1.congr_deriv ?_
       have h5 := (hs0 x).ne'
-      change (1 * s x - (x i - y i) * (2 * (x i - y i) / (2 * s x))) / s x ^ 2 = v i x
-      simp only [hv]
+      have hsx : √(‖x - y‖ ^ 2 + ε ^ 2) = s x := by simp only [hs]
+      simp only [hv, hsx]
       field_simp
     have hf' : ∀ x, HasLineDerivAt ℝ (fun z => f z ^ 2) (d i x) x (e i) := by
       intro x
@@ -212,7 +212,6 @@ private theorem soft_bound {f : E₃ → ℝ} (hf : ContDiff ℝ 1 f) (h2 : Inte
     integral_nonneg fun x => div_nonneg (sq_nonneg _) (hs0 x).le
   refine ⟨hsint, ?_⟩
   have h7 := pow_le_pow_left₀ (mul_nonneg zero_le_two hI) hDle 2
-  change (∫ x, f x ^ 2 / s x) ^ 2 ≤ T * N
   nlinarith
 
 private theorem lintegral_sq_div_dist_le {f : E₃ → ℝ} (hf : ContDiff ℝ 1 f)
