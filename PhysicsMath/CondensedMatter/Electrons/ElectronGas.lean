@@ -32,8 +32,8 @@ contains the energy of the particles that enter: `∂U/∂T = (π²/3) (g(μ) + 
 `g` is nonnegative, measurable, of polynomial growth and zero below the lowest band.
 
 ## Not covered
-Interactions, disorder, phonons, magnetic fields acting on the orbital motion, the derivation of
-`g` from the bands of a crystal.
+Interactions, disorder, phonons, the derivation of `g` from the bands of a crystal. For magnetic
+fields acting on the orbital motion see `OrbitalMagnetism/`, for currents `ElectronTransport/`.
 
 ## Main results
 - `tendsto_heatCapacity_fixed_potential`, `tendsto_energyDerivative_fixed_potential`

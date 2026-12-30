@@ -150,6 +150,14 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | M. A. Ruderman, C. Kittel, *Indirect Exchange Coupling of Nuclear Magnetic Moments by Conduction Electrons*, [Phys. Rev. 96, 99 (1954)](https://doi.org/10.1103/PhysRev.96.99); T. Kasuya, [Prog. Theor. Phys. 16, 45 (1956)](https://doi.org/10.1143/PTP.16.45); K. Yosida, [Phys. Rev. 106, 893 (1957)](https://doi.org/10.1103/PhysRev.106.893) | The coupling of localized spins through electrons | bibliographic data only |
 | W. Kohn, *Image of the Fermi Surface in the Vibration Spectrum of a Metal*, [Phys. Rev. Lett. 2, 393 (1959)](https://doi.org/10.1103/PhysRevLett.2.393) | The anomaly at `2k_F` | bibliographic data only |
 | E. C. Stoner, *Collective electron ferromagnetism*, [Proc. R. Soc. Lond. A 165, 372 (1938)](https://doi.org/10.1098/rspa.1938.0066) | Stoner's criterion: `CondensedMatter/Electrons/{StonerCriterion,Stoner}.lean` | bibliographic data only |
+| R. Franz, G. Wiedemann, *Ueber die Wärme-Leitungsfähigkeit der Metalle*, [Ann. Phys. 165, 497 (1853)](https://doi.org/10.1002/andp.18531650802) | The ratio of the conductivities of heat and charge: `CondensedMatter/ElectronTransport/` | bibliographic data only |
+| E. H. Hall, *On a New Action of the Magnet on Electric Currents*, [Am. J. Math. 2, 287 (1879)](https://doi.org/10.2307/2369245) | The Hall effect | bibliographic data only |
+| P. Drude, *Zur Elektronentheorie der Metalle*, [Ann. Phys. 306, 566 (1900)](https://doi.org/10.1002/andp.19003060312) | Drude's law | bibliographic data only |
+| R. G. Chambers, *The Kinetic Formulation of Conduction Problems*, [Proc. Phys. Soc. A 65, 458 (1952)](https://doi.org/10.1088/0370-1298/65/6/114) | The stationary solution of the Boltzmann equation | bibliographic data only |
+| L. Esaki, R. Tsu, *Superlattice and Negative Differential Conductivity in Semiconductors*, [IBM J. Res. Dev. 14, 61 (1970)](https://doi.org/10.1147/rd.141.0061) | The current of a narrow band | bibliographic data only |
+| H.-J. van Leeuwen, *Problèmes de la théorie électronique du magnétisme*, [J. Phys. Radium 2, 361 (1921)](https://doi.org/10.1051/jphysrad:01921002012036100) | Classical matter has no magnetism: `CondensedMatter/OrbitalMagnetism/` | bibliographic data only |
+| W. Shockley, *Effect of Magnetic Fields on Conduction—"Tube Integrals"*, [Phys. Rev. 79, 191 (1950)](https://doi.org/10.1103/PhysRev.79.191.2) | The period of an orbit | bibliographic data only |
+| L. Onsager, *Interpretation of the de Haas-van Alphen effect*, [Philos. Mag. 43, 1006 (1952)](https://doi.org/10.1080/14786440908521019) | Area and quantization of the orbits | bibliographic data only |
 
 ### Disordered crystals
 
@@ -183,7 +191,7 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 
 | Source | Used for | Read |
 |---|---|---|
-| L. Landau, *Diamagnetismus der Metalle*, [Z. Phys. 64, 629 (1930)](https://doi.org/10.1007/BF01397213) | Landau levels: `CondensedMatter/QuantumHall/` | bibliographic data only |
+| L. Landau, *Diamagnetismus der Metalle*, [Z. Phys. 64, 629 (1930)](https://doi.org/10.1007/BF01397213) | Landau levels: `CondensedMatter/QuantumHall/`; diamagnetism: `CondensedMatter/OrbitalMagnetism/` | bibliographic data only |
 | K. v. Klitzing, G. Dorda, M. Pepper, *New method for high-accuracy determination of the fine-structure constant based on quantized Hall resistance*, [Phys. Rev. Lett. 45, 494 (1980)](https://doi.org/10.1103/PhysRevLett.45.494) | The quantized Hall conductance | bibliographic data only |
 | R. B. Laughlin, *Quantized Hall conductivity in two dimensions*, [Phys. Rev. B 23, 5632 (1981)](https://doi.org/10.1103/PhysRevB.23.5632) | The argument with a flux through a cylinder | bibliographic data only |
 | D. J. Thouless, M. Kohmoto, M. P. Nightingale, M. den Nijs, *Quantized Hall conductance in a two-dimensional periodic potential*, [Phys. Rev. Lett. 49, 405 (1982)](https://doi.org/10.1103/PhysRevLett.49.405) | The Diophantine equation for the gaps | bibliographic data only |

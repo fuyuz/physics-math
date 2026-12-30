@@ -24,6 +24,9 @@ Each model describes a material and is an input, not a law of nature.
 
 Units are Heaviside–Lorentz: there is no `4π` in `ω_p² = nq²/m`.
 
+For constant fields, Drude's law follows from the Boltzmann equation in
+`CondensedMatter/ElectronTransport/Drude.lean`.
+
 ## Main results
 - `drude_steady_iff`, `drudeConductivity`, `drudePermittivity_eq`
 - `lorentz_steady_iff`, `im_lorentzPermittivity`, `im_lorentzPermittivity_pos`

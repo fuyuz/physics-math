@@ -20,8 +20,8 @@ potential or the particle number is kept fixed.
 - The Zeeman energies `∓μ_B B` of the two spin states (`g`-factor 2), an input.
 
 ## Not covered
-The action of the field on the orbital motion (Landau diamagnetism, Landau levels), the
-temperature dependence of `χ`. For interactions see `Stoner.lean`.
+The temperature dependence of `χ`. For the action of the field on the orbital motion see
+`OrbitalMagnetism/LandauDiamagnetism.lean`, for interactions `Stoner.lean`.
 
 ## Main results
 - `tendsto_magnetization_zero_temperature`: the formula above as the limit `T → 0`

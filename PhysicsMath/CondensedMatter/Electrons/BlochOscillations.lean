@@ -19,7 +19,8 @@ The **semiclassical equations of motion** are an input that describes the model.
 derived from the Schrödinger equation here.
 
 ## Not covered
-Transitions between bands, scattering, wave packets.
+Transitions between bands, wave packets. For the current with scattering see
+`ElectronTransport/NarrowBand.lean`.
 
 ## Main definitions
 - `IsSemiclassicalMotion ħ F band k x`

@@ -145,6 +145,16 @@ public import PhysicsMath.CondensedMatter.ElectronResponse.DensityMatrix
 public import PhysicsMath.CondensedMatter.ElectronResponse.Lindhard
 public import PhysicsMath.CondensedMatter.ElectronResponse.Lindhard3D
 public import PhysicsMath.CondensedMatter.ElectronResponse.LindhardFunction
+public import PhysicsMath.CondensedMatter.ElectronTransport.Bands
+public import PhysicsMath.CondensedMatter.ElectronTransport.Boltzmann
+public import PhysicsMath.CondensedMatter.ElectronTransport.Carriers
+public import PhysicsMath.CondensedMatter.ElectronTransport.Drude
+public import PhysicsMath.CondensedMatter.ElectronTransport.FreeElectrons
+public import PhysicsMath.CondensedMatter.ElectronTransport.Heat
+public import PhysicsMath.CondensedMatter.ElectronTransport.LinearResponse
+public import PhysicsMath.CondensedMatter.ElectronTransport.Matthiessen
+public import PhysicsMath.CondensedMatter.ElectronTransport.NarrowBand
+public import PhysicsMath.CondensedMatter.ElectronTransport.WiedemannFranz
 public import PhysicsMath.CondensedMatter.Electrons.AlternatingChain
 public import PhysicsMath.CondensedMatter.Electrons.Bloch
 public import PhysicsMath.CondensedMatter.Electrons.BlochOscillations
@@ -212,6 +222,13 @@ public import PhysicsMath.CondensedMatter.LatticeVibrations.LowFrequency
 public import PhysicsMath.CondensedMatter.LatticeVibrations.MinMax
 public import PhysicsMath.CondensedMatter.LatticeVibrations.ModeCounting
 public import PhysicsMath.CondensedMatter.LatticeVibrations.SoundWaves
+public import PhysicsMath.CondensedMatter.OrbitalMagnetism.ClassicalMagnetism
+public import PhysicsMath.CondensedMatter.OrbitalMagnetism.DeHaasVanAlphen
+public import PhysicsMath.CondensedMatter.OrbitalMagnetism.DiluteGas
+public import PhysicsMath.CondensedMatter.OrbitalMagnetism.LandauDiamagnetism
+public import PhysicsMath.CondensedMatter.OrbitalMagnetism.LevelPotential
+public import PhysicsMath.CondensedMatter.OrbitalMagnetism.Orbits
+public import PhysicsMath.CondensedMatter.OrbitalMagnetism.Quantization
 public import PhysicsMath.CondensedMatter.PeierlsInstability.GapEquation
 public import PhysicsMath.CondensedMatter.PeierlsInstability.KennedyLieb
 public import PhysicsMath.CondensedMatter.PeierlsInstability.LongChain
@@ -602,6 +619,7 @@ public import PhysicsMath.Mathematics.DysonSeries
 public import PhysicsMath.Mathematics.EigenprojectionFamily
 public import PhysicsMath.Mathematics.EigenvalueAbsSum
 public import PhysicsMath.Mathematics.ElementaryIntegrals
+public import PhysicsMath.Mathematics.EllipseAngleIntegral
 public import PhysicsMath.Mathematics.EmpiricalMeasure
 public import PhysicsMath.Mathematics.EnergyEstimate
 public import PhysicsMath.Mathematics.EscapeTime
@@ -617,6 +635,7 @@ public import PhysicsMath.Mathematics.ExponentialMoments
 public import PhysicsMath.Mathematics.ExponentialMomentsVanishing
 public import PhysicsMath.Mathematics.ExponentialOrbit
 public import PhysicsMath.Mathematics.ExponentialSeriesAsymptotics
+public import PhysicsMath.Mathematics.ExponentialSine
 public import PhysicsMath.Mathematics.ExteriorMatrix
 public import PhysicsMath.Mathematics.FallingFactorial
 public import PhysicsMath.Mathematics.FarField
@@ -754,6 +773,7 @@ public import PhysicsMath.Mathematics.MatrixOperatorDerivative
 public import PhysicsMath.Mathematics.MatrixSiteMeasure
 public import PhysicsMath.Mathematics.MaximumPrinciple
 public import PhysicsMath.Mathematics.MeanSquareLimit
+public import PhysicsMath.Mathematics.MidpointRule
 public import PhysicsMath.Mathematics.MidpointSum
 public import PhysicsMath.Mathematics.MinkowskiReflection
 public import PhysicsMath.Mathematics.MixedDerivative
@@ -791,6 +811,7 @@ public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.Mathematics.PathSpeed
 public import PhysicsMath.Mathematics.PauliExchange
 public import PhysicsMath.Mathematics.PauliMatrices
+public import PhysicsMath.Mathematics.PeriodicBox
 public import PhysicsMath.Mathematics.PeriodicHeat
 public import PhysicsMath.Mathematics.PeriodicSums
 public import PhysicsMath.Mathematics.PerronFrobenius
@@ -866,6 +887,7 @@ public import PhysicsMath.Mathematics.RadialDerivative
 public import PhysicsMath.Mathematics.RadialFunctions
 public import PhysicsMath.Mathematics.RadialLaplacian
 public import PhysicsMath.Mathematics.RadialLaplacianPointwise
+public import PhysicsMath.Mathematics.RadialLintegralThree
 public import PhysicsMath.Mathematics.RadialRetraction
 public import PhysicsMath.Mathematics.Radius
 public import PhysicsMath.Mathematics.RadiusBounds
