@@ -116,119 +116,142 @@ private theorem isBoxPeriodic_bandVelocity_apply (hp : IsBoxPeriodic G ε) (i : 
   intro j k
   simp only [bandVelocity, isBoxPeriodic_fderiv hp j k]
 
-/-- **The linear response**: the current of the stationary solution has at `E = 0` the derivative
-`E ↦ σ E`, written with the curvature of the band. -/
-private theorem hasFDerivAt_bandCurrent_curvature (hτ : 0 < τ) (hG : ∀ i, 0 < G i)
-    (hε : ContDiff ℝ 2 ε) (hp : IsBoxPeriodic G ε) (hF : Continuous F) (i : Fin d) :
-    HasFDerivAt (fun E => bandCurrent e ħ τ G ε F E i)
-      ((2 * e ^ 2 * τ / ħ) • ∫ k, F (ε k) • fderiv ℝ (fun q => bandVelocity ħ ε q i) k
-        ∂cellMeasure G) 0 := by
+private theorem isFiniteMeasure_cellMeasure (G : Fin d → ℝ) :
+    IsFiniteMeasure (cellMeasure G) := by
+  refine ⟨?_⟩
+  rw [cellMeasure, Measure.restrict_apply_univ, stateMeasure, _root_.smul_apply]
+  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (volume_periodBox_lt_top G)
+
+/-- The integrand of the current over the time since the last collision and the initial wave
+vector is integrable. -/
+private theorem integrable_shifted (hτ : 0 < τ) (hG : ∀ i, 0 < G i) {f v : (Fin d → ℝ) → ℝ}
+    (cf : Continuous f) (pf : IsBoxPeriodic G f) (cv : Continuous v) (pv : IsBoxPeriodic G v)
+    (c : ℝ) (E : Fin d → ℝ) :
+    Integrable (fun p : ℝ × (Fin d → ℝ) => exp (-p.1 / τ) / τ * f p.2 * v (p.2 - (p.1 * c) • E))
+      ((volume.restrict (Ioi (0 : ℝ))).prod (cellMeasure G)) := by
+  obtain ⟨M, hM⟩ := exists_norm_le_of_periodic hG cf pf
+  obtain ⟨V, hV⟩ := exists_norm_le_of_periodic hG cv pv
+  have := isFiniteMeasure_cellMeasure G
+  have wint : Integrable (fun s => exp (-s / τ) / τ) (volume.restrict (Ioi (0 : ℝ))) :=
+    integrableOn_exp_div hτ
+  refine Integrable.mono' (wint.mul_prod (integrable_const (M * V)))
+    (by fun_prop : Continuous fun p : ℝ × (Fin d → ℝ) =>
+      exp (-p.1 / τ) / τ * f p.2 * v (p.2 - (p.1 * c) • E)).aestronglyMeasurable
+    (ae_of_all _ fun p => ?_)
+  have w0 : 0 ≤ exp (-p.1 / τ) / τ := div_nonneg (exp_pos _).le hτ.le
+  rw [norm_mul, norm_mul, norm_of_nonneg w0, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (mul_le_mul (hM _) (hV _) (norm_nonneg _)
+    ((norm_nonneg _).trans (hM 0))) w0
+
+/-- **Chambers' formula for the current**: an integral over the time since the last collision and
+the initial state. -/
+private theorem bandCurrent_eq_integral_prod (hτ : 0 < τ) (hG : ∀ i, 0 < G i)
+    (hε : ContDiff ℝ 2 ε) (hp : IsBoxPeriodic G ε) (hF : Continuous F) (i : Fin d)
+    (E : Fin d → ℝ) :
+    bandCurrent e ħ τ G ε F E i = -(2 * e) * ∫ p : ℝ × (Fin d → ℝ),
+      exp (-p.1 / τ) / τ * F (ε p.2) * bandVelocity ħ ε (p.2 - (p.1 * (e / ħ)) • E) i
+      ∂(volume.restrict (Ioi (0 : ℝ))).prod (cellMeasure G) := by
   set v := fun k => bandVelocity ħ ε k i with hv
-  have cv : ContDiff ℝ 1 v := contDiff_bandVelocity_apply hε i
+  have cv : Continuous v := (contDiff_bandVelocity_apply hε i).continuous
   have pv : IsBoxPeriodic G v := isBoxPeriodic_bandVelocity_apply hp i
   have cF : Continuous fun k => F (ε k) := hF.comp hε.continuous
   have pF : IsBoxPeriodic G fun k => F (ε k) := fun j k => by simp only [hp j k]
   obtain ⟨M, hM⟩ := exists_norm_le_of_periodic hG cF pF
-  obtain ⟨V, hV⟩ := exists_norm_le_of_periodic hG cv.continuous pv
+  obtain ⟨V, hV⟩ := exists_norm_le_of_periodic hG cv pv
+  set w := fun s => exp (-s / τ) / τ with hw
+  set μ := cellMeasure G with hμ
+  have := isFiniteMeasure_cellMeasure G
+  set ν := volume.restrict (Ioi (0 : ℝ)) with hν
+  have wint : Integrable w ν := integrableOn_exp_div hτ
+  set c := e / ħ with hc
+  have intH : Integrable (fun p : ℝ × (Fin d → ℝ) => w p.1 * F (ε p.2) * v (p.2 - (p.1 * c) • E))
+      (ν.prod μ) := integrable_shifted hτ hG cF pF cv pv c E
+  set Φ := driftFlow (-((e / ħ) • E)) with hΦ
+  have flow : ∀ s k, Φ (-s) k = k + (s * c) • E := by
+    intro s k
+    change k + -s • -(c • E) = k + (s * c) • E
+    rw [smul_neg, neg_smul, neg_neg, smul_smul]
+  have int : Integrable (fun p : (Fin d → ℝ) × ℝ =>
+      w p.2 * F (ε (p.1 + (p.2 * c) • E)) * v p.1) (μ.prod ν) := by
+    refine Integrable.mono' ((integrable_const (M * V)).mul_prod wint) ?_
+      (ae_of_all _ fun p => ?_)
+    · have h1 : Continuous fun p : (Fin d → ℝ) × ℝ => w p.2 := by
+        simp only [hw]
+        fun_prop
+      exact ((h1.mul (cF.comp (by fun_prop))).mul
+        (cv.comp continuous_fst)).aestronglyMeasurable
+    · have w0 : 0 ≤ w p.2 := div_nonneg (exp_pos _).le hτ.le
+      rw [norm_mul, norm_mul, norm_of_nonneg w0, mul_assoc, mul_comm (M * V)]
+      exact mul_le_mul_of_nonneg_left (mul_le_mul (hM _) (hV _) (norm_nonneg _)
+        ((norm_nonneg _).trans (hM 0))) w0
+  have vint : Integrable (fun k => chambers τ Φ (F ∘ ε) k • bandVelocity ħ ε k) μ := by
+    suffices c : Continuous (chambers τ Φ (F ∘ ε)) from
+      integrable_cellMeasure (c.smul (continuous_bandVelocity (hε.of_le one_le_two)))
+    refine continuous_of_dominated (bound := fun s => w s * M)
+      (fun k => ?_) (fun k => ae_of_all _ fun s => ?_) (wint.mul_const M)
+      (ae_of_all _ fun s => ?_)
+    · have : Continuous fun s => Φ (-s) k := Φ.continuous continuous_neg continuous_const
+      have h1 : Continuous w := by
+        simp only [hw]
+        fun_prop
+      exact (h1.mul (cF.comp this)).aestronglyMeasurable
+    · have w0 : 0 ≤ w s := div_nonneg (exp_pos _).le hτ.le
+      rw [norm_mul, norm_of_nonneg w0]
+      exact mul_le_mul_of_nonneg_left (hM _) w0
+    · exact continuous_const.mul (cF.comp (Φ.continuous continuous_const continuous_id))
+  have comp : bandCurrent e ħ τ G ε F E i
+      = -(2 * e) * ∫ k, chambers τ Φ (F ∘ ε) k * v k ∂μ := by
+    have h := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin d => ℝ) i).integral_comp_comm
+      vint
+    simp only [ContinuousLinearMap.proj_apply, Pi.smul_apply, smul_eq_mul] at h
+    rw [bandCurrent, currentDensity, Pi.smul_apply, ← h, smul_eq_mul, mul_neg]
+  have eq1 : ∫ k, chambers τ Φ (F ∘ ε) k * v k ∂μ
+      = ∫ k, ∫ s, w s * F (ε (k + (s * c) • E)) * v k ∂ν ∂μ := by
+    refine integral_congr_ae (ae_of_all _ fun k => ?_)
+    dsimp only
+    rw [chambers, ← integral_mul_const]
+    simp only [flow, Function.comp_apply, hw, hν]
+  rw [comp, eq1, integral_integral_swap (f := fun k s =>
+    w s * F (ε (k + (s * c) • E)) * v k) int, integral_prod _ intH]
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun s => ?_)
+  have per : IsBoxPeriodic G fun k => w s * F (ε k) * v (k - (s * c) • E) := by
+    intro j k
+    simp only [add_sub_right_comm, hp j k, pv j (k - (s * c) • E)]
+  have h := setIntegral_periodBox_add hG per ((s * c) • E)
+  simp only [add_sub_cancel_right] at h
+  simp only [hμ, integral_cellMeasure]
+  rw [h]
+
+/-- The derivative at `E = 0` of that integral, taken under the integral. -/
+private theorem hasFDerivAt_integral_shifted (hτ : 0 < τ) (hG : ∀ i, 0 < G i)
+    {f v : (Fin d → ℝ) → ℝ} (cf : Continuous f) (pf : IsBoxPeriodic G f) (cv : ContDiff ℝ 1 v)
+    (pv : IsBoxPeriodic G v) (c : ℝ) :
+    HasFDerivAt (fun E => ∫ p : ℝ × (Fin d → ℝ),
+        exp (-p.1 / τ) / τ * f p.2 * v (p.2 - (p.1 * c) • E)
+        ∂(volume.restrict (Ioi (0 : ℝ))).prod (cellMeasure G))
+      (-(τ * c) • ∫ k, f k • fderiv ℝ v k ∂cellMeasure G) 0 := by
+  obtain ⟨M, hM⟩ := exists_norm_le_of_periodic hG cf pf
   obtain ⟨D, hD⟩ := exists_norm_le_of_periodic hG (cv.continuous_fderiv one_ne_zero)
     (isBoxPeriodic_fderiv pv)
   set w := fun s => exp (-s / τ) / τ with hw
   set μ := cellMeasure G with hμ
-  have : IsFiniteMeasure μ := by
-    refine ⟨?_⟩
-    rw [hμ, cellMeasure, Measure.restrict_apply_univ, stateMeasure, _root_.smul_apply]
-    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (volume_periodBox_lt_top G)
+  have := isFiniteMeasure_cellMeasure G
   set ν := volume.restrict (Ioi (0 : ℝ)) with hν
-  have wint : Integrable w ν := integrableOn_exp_div hτ
-  have linw : Integrable (fun s => s * w s) ν := by
-    have h := integrableOn_rpow_mul_exp_neg_mul_rpow (s := 1) (p := 1) (by norm_num) one_pos
-      (inv_pos.2 hτ)
-    refine (h.div_const τ).congr (ae_of_all _ fun s => ?_)
-    simp only [hw, rpow_one, neg_mul, inv_mul_eq_div, neg_div]
-    ring
+  have linw : Integrable (fun s => s * w s) ν := integrableOn_mul_exp_div hτ
   have pos : ∀ᵐ p ∂ν.prod μ, 0 < p.1 :=
     Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioi)
-  set c := e / ħ with hc
-  -- the current as an integral over the time since the last collision and the initial state
   set H : (Fin d → ℝ) → ℝ × (Fin d → ℝ) → ℝ :=
-    fun E p => w p.1 * F (ε p.2) * v (p.2 - (p.1 * c) • E) with hH
+    fun E p => w p.1 * f p.2 * v (p.2 - (p.1 * c) • E) with hH
   have contH : ∀ E, Continuous (H E) := fun E => by
     have h1 : Continuous fun p : ℝ × (Fin d → ℝ) => w p.1 := by
       simp only [hw]
       fun_prop
-    exact (h1.mul (cF.comp continuous_snd)).mul (cv.continuous.comp (by fun_prop))
-  have boundH : ∀ E p, ‖H E p‖ ≤ w p.1 * (M * V) := by
-    intro E p
-    have w0 : 0 ≤ w p.1 := div_nonneg (exp_pos _).le hτ.le
-    rw [hH]
-    dsimp only
-    rw [norm_mul, norm_mul, norm_of_nonneg w0, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (mul_le_mul (hM _) (hV _) (norm_nonneg _)
-      ((norm_nonneg _).trans (hM 0))) w0
+    exact (h1.mul (cf.comp continuous_snd)).mul (cv.continuous.comp (by fun_prop))
   have intH : ∀ E, Integrable (H E) (ν.prod μ) := fun E =>
-    Integrable.mono' (wint.mul_prod (integrable_const (M * V))) (contH E).aestronglyMeasurable
-      (ae_of_all _ (boundH E))
-  have rep : ∀ E, bandCurrent e ħ τ G ε F E i = -(2 * e) * ∫ p, H E p ∂ν.prod μ := by
-    intro E
-    set Φ := driftFlow (-((e / ħ) • E)) with hΦ
-    have flow : ∀ s k, Φ (-s) k = k + (s * c) • E := by
-      intro s k
-      change k + -s • -(c • E) = k + (s * c) • E
-      rw [smul_neg, neg_smul, neg_neg, smul_smul]
-    have int : Integrable (fun p : (Fin d → ℝ) × ℝ =>
-        w p.2 * F (ε (p.1 + (p.2 * c) • E)) * v p.1) (μ.prod ν) := by
-      refine Integrable.mono' ((integrable_const (M * V)).mul_prod wint) ?_
-        (ae_of_all _ fun p => ?_)
-      · have h1 : Continuous fun p : (Fin d → ℝ) × ℝ => w p.2 := by
-          simp only [hw]
-          fun_prop
-        exact ((h1.mul (cF.comp (by fun_prop))).mul
-          (cv.continuous.comp continuous_fst)).aestronglyMeasurable
-      · have w0 : 0 ≤ w p.2 := div_nonneg (exp_pos _).le hτ.le
-        rw [norm_mul, norm_mul, norm_of_nonneg w0, mul_assoc, mul_comm (M * V)]
-        exact mul_le_mul_of_nonneg_left (mul_le_mul (hM _) (hV _) (norm_nonneg _)
-          ((norm_nonneg _).trans (hM 0))) w0
-    have vint : Integrable (fun k => chambers τ Φ (F ∘ ε) k • bandVelocity ħ ε k) μ := by
-      suffices c : Continuous (chambers τ Φ (F ∘ ε)) from
-        integrable_cellMeasure (c.smul (continuous_bandVelocity (hε.of_le one_le_two)))
-      refine continuous_of_dominated (bound := fun s => w s * M)
-        (fun k => ?_) (fun k => ae_of_all _ fun s => ?_) (wint.mul_const M)
-        (ae_of_all _ fun s => ?_)
-      · have : Continuous fun s => Φ (-s) k := Φ.continuous continuous_neg continuous_const
-        have h1 : Continuous w := by
-          simp only [hw]
-          fun_prop
-        exact (h1.mul (cF.comp this)).aestronglyMeasurable
-      · have w0 : 0 ≤ w s := div_nonneg (exp_pos _).le hτ.le
-        rw [norm_mul, norm_of_nonneg w0]
-        exact mul_le_mul_of_nonneg_left (hM _) w0
-      · exact continuous_const.mul (cF.comp (Φ.continuous continuous_const continuous_id))
-    have comp : bandCurrent e ħ τ G ε F E i
-        = -(2 * e) * ∫ k, chambers τ Φ (F ∘ ε) k * v k ∂μ := by
-      have h := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin d => ℝ) i).integral_comp_comm
-        vint
-      simp only [ContinuousLinearMap.proj_apply, Pi.smul_apply, smul_eq_mul] at h
-      rw [bandCurrent, currentDensity, Pi.smul_apply, ← h, smul_eq_mul, mul_neg]
-    have eq1 : ∫ k, chambers τ Φ (F ∘ ε) k * v k ∂μ
-        = ∫ k, ∫ s, w s * F (ε (k + (s * c) • E)) * v k ∂ν ∂μ := by
-      refine integral_congr_ae (ae_of_all _ fun k => ?_)
-      dsimp only
-      rw [chambers, ← integral_mul_const]
-      simp only [flow, Function.comp_apply, hw, hν]
-    rw [comp, eq1, integral_integral_swap (f := fun k s =>
-      w s * F (ε (k + (s * c) • E)) * v k) int, integral_prod _ (intH E)]
-    congr 1
-    refine integral_congr_ae (ae_of_all _ fun s => ?_)
-    have per : IsBoxPeriodic G fun k => w s * F (ε k) * v (k - (s * c) • E) := by
-      intro j k
-      simp only [add_sub_right_comm, hp j k, pv j (k - (s * c) • E)]
-    have h := setIntegral_periodBox_add hG per ((s * c) • E)
-    simp only [add_sub_cancel_right] at h
-    simp only [hμ, integral_cellMeasure, hH]
-    rw [h]
-  -- differentiate under the integral
+    integrable_shifted hτ hG cf pf cv.continuous pv c E
   set H' : (Fin d → ℝ) → ℝ × (Fin d → ℝ) → (Fin d → ℝ) →L[ℝ] ℝ := fun E p =>
-    (-(p.1 * c) * (w p.1 * F (ε p.2))) • fderiv ℝ v (p.2 - (p.1 * c) • E) with hH'
+    (-(p.1 * c) * (w p.1 * f p.2)) • fderiv ℝ v (p.2 - (p.1 * c) • E) with hH'
   have dH : HasFDerivAt (fun E => ∫ p, H E p ∂ν.prod μ) (∫ p, H' 0 p ∂ν.prod μ) 0 := by
     refine hasFDerivAt_integral_of_dominated_of_fderiv_le (F := H) (F' := H') (s := univ)
       (bound := fun p => |c| * (p.1 * w p.1) * (M * D)) univ_mem
@@ -237,8 +260,8 @@ private theorem hasFDerivAt_bandCurrent_curvature (hτ : 0 < τ) (hG : ∀ i, 0 
     · have h1 : Continuous fun p : ℝ × (Fin d → ℝ) => w p.1 := by
         simp only [hw]
         fun_prop
-      have h2 : Continuous fun p : ℝ × (Fin d → ℝ) => -(p.1 * c) * (w p.1 * F (ε p.2)) :=
-        (continuous_fst.mul continuous_const).neg.mul (h1.mul (cF.comp continuous_snd))
+      have h2 : Continuous fun p : ℝ × (Fin d → ℝ) => -(p.1 * c) * (w p.1 * f p.2) :=
+        (continuous_fst.mul continuous_const).neg.mul (h1.mul (cf.comp continuous_snd))
       exact (h2.smul ((cv.continuous_fderiv one_ne_zero).comp
         (by fun_prop))).aestronglyMeasurable
     · refine pos.mono fun p hp' E _ => ?_
@@ -257,38 +280,39 @@ private theorem hasFDerivAt_bandCurrent_curvature (hτ : 0 < τ) (hG : ∀ i, 0 
           (-((p.1 * c) • ContinuousLinearMap.id ℝ (Fin d → ℝ))) E :=
         ((hasFDerivAt_id E).const_smul (p.1 * c)).const_sub p.2
       have h := ((cv.differentiable one_ne_zero _).hasFDerivAt.comp E inner).const_mul
-        (w p.1 * F (ε p.2))
+        (w p.1 * f p.2)
       refine h.congr_fderiv (ContinuousLinearMap.ext fun x => ?_)
       simp only [hH', ContinuousLinearMap.comp_neg, ContinuousLinearMap.comp_smul,
         ContinuousLinearMap.comp_id, _root_.smul_apply, _root_.neg_apply, smul_eq_mul]
       ring
   have value : ∫ p, H' 0 p ∂ν.prod μ
-      = -(τ * c) • ∫ k, F (ε k) • fderiv ℝ v k ∂μ := by
-    have e : H' 0 = fun p => (-(c * (p.1 * w p.1))) • (F (ε p.2) • fderiv ℝ v p.2) := by
+      = -(τ * c) • ∫ k, f k • fderiv ℝ v k ∂μ := by
+    have e : H' 0 = fun p => (-(c * (p.1 * w p.1))) • (f p.2 • fderiv ℝ v p.2) := by
       funext p
       simp only [hH', smul_zero, sub_zero, smul_smul]
       congr 1
       ring
-    have mean : ∫ s, s * w s ∂ν = τ := by
-      have h := integral_rpow_mul_exp_neg_mul_Ioi (a := 2) (r := τ⁻¹) two_pos (inv_pos.2 hτ)
-      have two : (2 : ℝ) - 1 = 1 := by norm_num
-      have g2 : Gamma 2 = 1 := by
-        rw [← one_add_one_eq_two, Gamma_add_one one_ne_zero, Gamma_one, mul_one]
-      rw [two, one_div, inv_inv, g2, mul_one, rpow_two] at h
-      have e : (fun s => s * w s) = fun s => (s ^ (1 : ℝ) * exp (-(τ⁻¹ * s))) / τ := by
-        funext s
-        rw [rpow_one, hw]
-        simp only [neg_div, inv_mul_eq_div]
-        ring
-      rw [e, integral_div, hν, h]
-      field_simp
-    rw [e, integral_prod_smul (fun s => -(c * (s * w s))) fun k => F (ε k) • fderiv ℝ v k,
+    have mean : ∫ s, s * w s ∂ν = τ := integral_mul_exp_div hτ
+    rw [e, integral_prod_smul (fun s => -(c * (s * w s))) fun k => f k • fderiv ℝ v k,
       integral_neg, integral_const_mul, mean, mul_comm c]
-  have total := (dH.const_mul (-(2 * e))).congr_of_eventuallyEq (Eventually.of_forall rep)
+  rw [← value]
+  exact dH
+
+/-- **The linear response**: the current of the stationary solution has at `E = 0` the derivative
+`E ↦ σ E`, written with the curvature of the band. -/
+private theorem hasFDerivAt_bandCurrent_curvature (hτ : 0 < τ) (hG : ∀ i, 0 < G i)
+    (hε : ContDiff ℝ 2 ε) (hp : IsBoxPeriodic G ε) (hF : Continuous F) (i : Fin d) :
+    HasFDerivAt (fun E => bandCurrent e ħ τ G ε F E i)
+      ((2 * e ^ 2 * τ / ħ) • ∫ k, F (ε k) • fderiv ℝ (fun q => bandVelocity ħ ε q i) k
+        ∂cellMeasure G) 0 := by
+  have total := ((hasFDerivAt_integral_shifted (G := G) (f := fun k => F (ε k))
+    (v := fun k => bandVelocity ħ ε k i) hτ hG (hF.comp hε.continuous)
+    (fun j k => by simp only [hp j k]) (contDiff_bandVelocity_apply hε i)
+    (isBoxPeriodic_bandVelocity_apply hp i) (e / ħ)).const_mul (-(2 * e))).congr_of_eventuallyEq
+    (Eventually.of_forall fun E => bandCurrent_eq_integral_prod hτ hG hε hp hF i E)
   refine total.congr_fderiv ?_
-  rw [value, smul_smul]
+  rw [smul_smul]
   congr 1
-  rw [hc]
   ring
 
 /-- **The two forms of the conductivity**: integration by parts over one period gives
