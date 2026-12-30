@@ -171,7 +171,7 @@ private theorem summable_stretched {s : ℝ} (hs : 0 < s) :
   rw [norm_of_nonneg (by positivity), ← one_div, le_div_iff₀ (by positivity)]
   exact le_of_eq_of_le (by ring) hl
 
-/-- With a surface energy the mass converges for `0 ≤ z ≤ z_s` ... -/
+/-- With a surface energy the mass converges for `0 ≤ z ≤ z_s`, the endpoint included. -/
 theorem summable_surfaceWeight {s z : ℝ} (hs : 0 < s) (hzs : 0 < zs) (hz : z ∈ Icc 0 zs) :
     Summable fun l : ℕ => (l : ℝ) * (surfaceWeight s zs l * z ^ l) := by
   simp_rw [surfaceTerm_eq]
@@ -181,7 +181,7 @@ theorem summable_surfaceWeight {s z : ℝ} (hs : 0 < s) (hzs : 0 < zs) (hz : z �
   · exact mul_le_of_le_one_right (by positivity)
       (pow_le_one₀ (div_nonneg hz.1 hzs.le) ((div_le_one hzs).2 hz.2))
 
-/-- ... and it diverges for `z > z_s`: the radius of convergence is `z_s`. -/
+/-- The mass diverges for `z > z_s`: the radius of convergence is `z_s`. -/
 theorem not_summable_surfaceWeight (s : ℝ) {z : ℝ} (hzs : 0 < zs) (hz : zs < z) :
     ¬Summable fun l : ℕ => (l : ℝ) * (surfaceWeight s zs l * z ^ l) := by
   intro h

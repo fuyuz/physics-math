@@ -23,6 +23,7 @@ open Real
 
 namespace PhysicsMath.Mathematics
 
+/-- A positive function cannot oscillate at least as fast as `sin (√q₀ x)` over a half period. -/
 theorem false_of_pos_of_oscillator_le {w w' q : ℝ → ℝ} {X q₀ : ℝ} (hq₀ : 0 < q₀)
     (hw : ∀ x ∈ Icc X (X + π / √q₀), HasDerivAt w (w' x) x)
     (hw' : ∀ x ∈ Icc X (X + π / √q₀), HasDerivAt w' (-(q x * w x)) x)

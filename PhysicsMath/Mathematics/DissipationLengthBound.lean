@@ -28,6 +28,7 @@ open Set MeasureTheory intervalIntegral
 
 namespace PhysicsMath.Mathematics
 
+/-- The lower bound of Kohn and Otto for the time average of the squared energy. -/
 theorem integral_sq_ge_of_dissipation {E L E' L' : ℝ → ℝ} {S : Set ℝ} {κ T : ℝ} (hS : S.Finite)
     (hκ : 0 < κ) (hT0 : 0 ≤ T) (hEc : ContinuousOn E (Icc 0 T)) (hLc : ContinuousOn L (Icc 0 T))
     (hE : ∀ t ∈ Ioo 0 T, t ∉ S → HasDerivAt E (E' t) t)

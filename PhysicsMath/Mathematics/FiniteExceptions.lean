@@ -19,6 +19,7 @@ open Set
 
 namespace PhysicsMath.Mathematics
 
+/-- A nonpositive derivative off a finite set gives an antitone function. -/
 theorem antitoneOn_of_hasDerivAt_nonpos_off_finite {f f' : ℝ → ℝ} {S : Set ℝ} (hS : S.Finite)
     {a b : ℝ} (hf : ContinuousOn f (Icc a b))
     (hd : ∀ x ∈ Ioo a b, x ∉ S → HasDerivAt f (f' x) x)
@@ -48,6 +49,7 @@ theorem antitoneOn_of_hasDerivAt_nonpos_off_finite {f f' : ℝ → ℝ} {S : Set
         (mem_insert_iff.1 hxi).elim (fun e => hs (e ▸ hx)) hxS
       exact ih hf (fun x hx hxS => hd x hx (hnot x hx hxS)) fun x hx hxS => h x hx (hnot x hx hxS)
 
+/-- A nonnegative derivative off a finite set gives a monotone function. -/
 theorem monotoneOn_of_hasDerivAt_nonneg_off_finite {f f' : ℝ → ℝ} {S : Set ℝ} (hS : S.Finite)
     {a b : ℝ} (hf : ContinuousOn f (Icc a b))
     (hd : ∀ x ∈ Ioo a b, x ∉ S → HasDerivAt f (f' x) x)

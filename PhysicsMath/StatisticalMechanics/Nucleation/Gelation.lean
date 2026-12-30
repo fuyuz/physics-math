@@ -27,6 +27,9 @@ gel; here only the equations as written are considered.
 The explicit solution, which shows that the assumptions can be satisfied up to `t = 1`, is in
 `GelationSolution`.
 
+## Not covered
+Existence and uniqueness of solutions in general; the behaviour after gelation.
+
 ## References
 - M. von Smoluchowski, *Drei Vorträge über Diffusion, Brownsche Bewegung und Koagulation von
   Kolloidteilchen*, Phys. Z. 17, 557 (1916)

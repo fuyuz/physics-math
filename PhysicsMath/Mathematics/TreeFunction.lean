@@ -55,6 +55,7 @@ theorem treeCoeff_le {k : ℕ} (hk : k ≠ 0) :
   rw [e]
   exact mul_le_mul_of_nonneg_left h (by positivity)
 
+/-- The series of the tree function converges up to its radius `1/e`, the endpoint included. -/
 theorem summable_treeCoeff {z : ℝ} (hz : 0 ≤ z) (hz' : z ≤ exp (-1)) :
     Summable fun k => treeCoeff k * z ^ k := by
   have hp : Summable fun k : ℕ => (k : ℝ) ^ (-(3 / 2) : ℝ) :=
