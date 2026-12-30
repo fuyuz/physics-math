@@ -57,7 +57,8 @@ private theorem inv_energy (k : ℝ) :
   congr 1
   ring
 
-/-- For `0 < q < 2k_F` (so that there is a small `δ`) the integral has the same value for every small `δ`. -/
+/-- For `0 < q < 2k_F` (so that there is a small `δ`) the integral
+has the same value for every small `δ`. -/
 theorem lineIntegral_eq (hq : 0 < q) (hδ : 0 < δ) (hδ' : δ < kF - q / 2) :
     lineIntegral kF q δ = q⁻¹ * log ((q + 2 * kF) / (2 * kF - q)) := by
   have h1 : (∫ k in (-kF)..(-q / 2 - δ), (k + q / 2)⁻¹) = log (δ / (kF - q / 2)) := by

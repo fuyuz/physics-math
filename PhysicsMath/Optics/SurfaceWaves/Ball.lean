@@ -64,7 +64,8 @@ structure IsBallMode (ε a : ℝ) (l : ℕ) (p : MvPolynomial (Fin 3) ℂ) (α �
 
 private theorem hasDerivAt_ball (hp : p.IsHomogeneous l) (α : ℂ) (x : ℝ³) :
     HasDerivAt (fun s : ℝ => ballPotential α p (s • x)) (α * (l * polyFun p x)) 1 := by
-  have e : (fun s : ℝ => ballPotential α p (s • x)) = fun s : ℝ => α * ((s : ℂ) ^ l * polyFun p x) :=
+  have e : (fun s : ℝ => ballPotential α p (s • x))
+      = fun s : ℝ => α * ((s : ℂ) ^ l * polyFun p x) :=
     funext fun s => by rw [ballPotential, polyFun_smul hp]
   rw [e]
   refine ((((hasDerivAt_pow l (1 : ℝ)).ofReal_comp).mul_const (polyFun p x)).const_mul

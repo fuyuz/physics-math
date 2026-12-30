@@ -64,7 +64,8 @@ theorem exists_pos_mul_sum_sq_le_dirichlet {K : ι → ι → ℝ} (hK : ∀ i j
     · refine (isBounded_iff_forall_norm_le (E := ι → ℝ)).mpr ⟨1, fun y hy => ?_⟩
       refine (pi_norm_le_iff_of_nonneg zero_le_one).mpr fun i => ?_
       rw [Real.norm_eq_abs, ← sq_le_one_iff_abs_le_one]
-      exact hy.2 ▸ single_le_sum (f := fun i => y i ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ i)
+      exact hy.2 ▸
+        single_le_sum (f := fun i => y i ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ i)
   have hmin : ∃ lam > 0, ∀ y ∈ S, lam ≤ Q y := by
     rcases S.eq_empty_or_nonempty with h | h
     · exact ⟨1, one_pos, fun y hy => absurd (h ▸ hy) (Set.notMem_empty y)⟩

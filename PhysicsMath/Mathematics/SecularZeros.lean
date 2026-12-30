@@ -216,7 +216,8 @@ theorem mul_prod_zeros_eq {z : ι → ℝ} (hz : Function.Injective z) (hne : �
         have : Nonempty ι := ⟨j⟩
         exact Nat.sub_lt Fintype.card_pos one_pos
       refine lt_of_le_of_lt ?_ (WithBot.coe_lt_coe.mpr h1)
-      refine le_trans (degree_mul_le _ _) (le_trans (add_le_add degree_C_le (degree_prod_le _ _)) ?_)
+      refine le_trans (degree_mul_le _ _)
+        (le_trans (add_le_add degree_C_le (degree_prod_le _ _)) ?_)
       rw [zero_add]
       refine le_trans (sum_le_sum (g := fun _ => (1 : WithBot ℕ)) fun i _ => ?_) (by simp)
       rw [← degree_neg, neg_sub]

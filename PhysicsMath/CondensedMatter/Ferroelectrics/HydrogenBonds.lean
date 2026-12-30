@@ -11,8 +11,8 @@ public import PhysicsMath.QuantumMechanics.Entropy.GibbsMatrix
 A proton in a hydrogen bond has two positions (`σ_z = ±1`) and tunnels between them with the
 amplitude `Γ`; its neighbours act on it by the mean field `J m`, `m = ⟨σ_z⟩`. The Hamiltonian is
 `-Γ σ_x - J m σ_z`, and self-consistency reads `m = (J m/e) tanh (e/T)`, `e = √(Γ² + J² m²)`. An
-ordered solution `m > 0` exists exactly if `J tanh (Γ/T) > Γ`, and it is unique. For `Γ ≥ J` there is
-none at any temperature; for `0 < Γ < J` there is one exactly below `T_c = Γ/artanh (Γ/J)`, and
+ordered solution `m > 0` exists exactly if `J tanh (Γ/T) > Γ`, and it is unique. For `Γ ≥ J` there
+is none at any temperature; for `0 < Γ < J` there is one exactly below `T_c = Γ/artanh (Γ/J)`, and
 `T_c → J` as `Γ → 0`.
 
 ## Physical assumptions

@@ -123,8 +123,8 @@ theorem exists_polarized_iff_criticalThickness (hα : α < 0) (hb : 0 < b) (hε 
     (∃ P E E₁, IsShortedLayer α b ε₁ d d₁ P E E₁ ∧ P ≠ 0) ↔ criticalThickness α ε₁ d₁ < d := by
   have hD : 0 < ε₁ * d + d₁ := add_pos_of_pos_of_nonneg (mul_pos hε hd) hd₁
   have hα' : 0 < -α * ε₁ := mul_pos (neg_pos.mpr hα) hε
-  rw [exists_polarized_iff hb hε hd hd₁, effectiveStiffness, criticalThickness, ← lt_neg_iff_add_neg',
-    div_lt_iff₀ hD, div_lt_iff₀ hα']
+  rw [exists_polarized_iff hb hε hd hd₁, effectiveStiffness, criticalThickness,
+    ← lt_neg_iff_add_neg', div_lt_iff₀ hD, div_lt_iff₀ hα']
   constructor <;> intro h <;> linarith
 
 end PhysicsMath.CondensedMatter.Ferroelectrics

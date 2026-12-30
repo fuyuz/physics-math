@@ -20,8 +20,8 @@ reached by the solutions of `φ'²/2 = V (1 - cos φ) + h`, an array of solitons
 the mean slope tend to `0`: the transition is continuous.
 
 ## Physical assumptions
-The energy is an **input** that describes the model (Frank and van der Merwe): one phase field in the
-continuum, at zero temperature, with a single harmonic of the substrate potential.
+The energy is an **input** that describes the model (Frank and van der Merwe): one phase field in
+the continuum, at zero temperature, with a single harmonic of the substrate potential.
 
 ## Main definitions
 - `substrateEnergy V δ φ L`
@@ -32,7 +32,8 @@ continuum, at zero temperature, with a single harmonic of the substrate potentia
 - `neg_le_substrateEnergy`: below the critical misfit the energy is bounded
 - `neg_le_substrateEnergy_of_bounded`: a locked state does not profit from any misfit
 - `existsUnique_actionIntegral_eq`: the condition for `h`
-- `exists_neg_sub_le_substrateEnergy`, `exists_soliton_lattice`: the lowest energy per length is `-h`
+- `exists_neg_sub_le_substrateEnergy`, `exists_soliton_lattice`: the lowest energy per length is
+  `-h`
 - `exists_misfit_bound`: the transition is continuous
 
 ## Not covered
