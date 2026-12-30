@@ -21,7 +21,7 @@ anticommutation relation of the field.
 - `diracOp α β M f`: the test function `H f`
 
 ## Main results
-- `testState_diracOp`: `(H f)^ = h f̂`
+- `testState_diracOp_ae`: `(H f)^ = h f̂`
 - `hasDerivAt_diracField`, `dirac_equation_diracField`: **the Dirac equation**
 - `anticomm_diracField_star_equalTime`: **the equal-time anticommutation relation**
 

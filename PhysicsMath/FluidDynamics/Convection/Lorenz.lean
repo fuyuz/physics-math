@@ -29,7 +29,7 @@ approximation.
 - `rollVelocity`, `rollTemperature`, `rollPressure`, `heatResidual`
 
 ## Main results
-- `roll_momentum_iff`, `roll_heat_iff`, `roll_vorticity_iff`
+- `roll_momentum_iff`, `roll_heat_iff`
 - `roll_of_isLorenzSolution`
 
 ## References

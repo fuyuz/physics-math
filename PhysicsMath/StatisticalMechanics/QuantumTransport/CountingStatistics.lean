@@ -26,7 +26,7 @@ several leads counted at once.
 ## Main definitions
 - `countProjector M m`: the projection on the configurations with `m` fermions in `M`
 - `jointProbability p u M m m'`: the Born probability of the outcomes `m` and `m'`
-- `fillingMatrix p`, `countingMatrix M z`
+- `fillingMatrix p`, `countingMatrix M z` (the latter in `NumberStatistics.lean`)
 
 ## Main results
 - `jointProbability_eq_sum`, `jointProbability_nonneg`, `sum_jointProbability`

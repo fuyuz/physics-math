@@ -11,7 +11,6 @@ Green's identities in the cell of a periodic layer, for scalar fields and for fi
 `div v = 0`. Pure analysis; no physical assumption is used.
 
 ## Main definitions
-- `LayerEq L₃ t f g`: `f = g` at the time `t` for `0 ≤ x₃ ≤ h`
 - `gradSq v`: `|∇v|² = ∑ᵢⱼ (∂ⱼvᵢ)²`
 
 ## Main results

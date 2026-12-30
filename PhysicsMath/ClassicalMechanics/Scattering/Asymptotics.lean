@@ -38,10 +38,10 @@ same cross-section for a pure Coulomb potential), no recoil of the centre (see
 - the asymptotic data of the explicit hyperbolic motion are in `HyperbolicAsymptotes.lean`
 - `exists_isStationary_incoming`, `eq_shift_of_incoming`: the motion with given `v₋` and `b`
 - `tendsto_deriv_atTop_of_incoming`: the outgoing velocity
-- `angle_outDirection`, `tan_half_angle`: the scattering angle
+- `angle_outDirection`, `tan_half_angle` (`HyperbolicAsymptotes.lean`): the scattering angle
 - `exists_incoming_of_energy_pos`: every unbound motion has asymptotic data
-- `tendsto_log_deviation`, `tendsto_abs_deviation_atTop`: the logarithmic deviation from uniform
-  motion
+- `tendsto_log_deviation`, `tendsto_abs_deviation_atTop` (`HyperbolicAsymptotes.lean`): the
+  logarithmic deviation from uniform motion
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *Mechanics*, §18, §19

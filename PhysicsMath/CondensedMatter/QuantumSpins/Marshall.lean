@@ -19,7 +19,7 @@ None beyond the postulates of quantum mechanics; the Hamiltonian describes the s
 
 ## Main definitions
 - `couplingGraph J`: the sites that are coupled
-- `sectorSum σ`: `∑_x (s - S_x^z)` of the configuration `σ`
+  (`sectorSum σ`, the number `∑_x (s - S_x^z)` of a configuration, is in `SpinLadders.lean`)
 - `marshallSign A σ`: `(-1)^{∑_{x ∈ A} σ_x}`
 - `IsSectorGroundState H A k E ψ`
 

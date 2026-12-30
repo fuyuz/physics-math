@@ -16,7 +16,7 @@ positive point; that point is the only positive one with `log (x/a) ⊥ S`. Pure
 physical assumption is used.
 
 ## Main results
-- `relEntropy_nonneg`, `relEntropy_term_le`
+- `relEntropy_nonneg`, `relEntropyTerm_le`
 - `existsUnique_birch`
 
 ## References

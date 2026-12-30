@@ -10,8 +10,7 @@ and a fixed unit vector. Pure mathematics; no physical assumption is used.
 
 ## Main results
 - `lintegral_norm_angle`: the formula for nonnegative functions
-- `integrableOn_closedBall_angle`, `setIntegral_closedBall_angle`: the formula over a ball, for
-  `F` with `r² |F(r, z)|` bounded
+- `closedBall_angle`: the formula over a ball, for `F` with `r² |F(r, z)|` bounded
 -/
 
 @[expose] public section

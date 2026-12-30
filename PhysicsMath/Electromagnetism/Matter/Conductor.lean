@@ -28,7 +28,7 @@ it decays as `exp(-σt/ε)`. A plane wave `exp(i(kz - ωt))` has `k² = μεω²
 ## Main results
 - `charge_relaxation`: `ρ(t, x) = ρ(0, x) exp(-σt/ε)`
 - `isConductorSolution_planeWave_iff`: plane waves and the dispersion relation
-- `conductorWavenumber_sq`, `eq_conductorWavenumber`, `norm_conductorField`
+- `conductorWavenumber_sq`, `eq_conductorWavenumber`, `norm_waveE`
 - `tendsto_skinDepth`: `Im k / √(μσω/2) → 1` as `σ → ∞`
 - `flux_eq_dissipation`: the time averaged flux through the surface is the dissipated power
 

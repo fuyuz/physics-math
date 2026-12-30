@@ -23,7 +23,8 @@ With free boundary conditions the bonds that leave `Λ` have no coupling. The co
 ## Main definitions
 - `twoPoint`: the two-point function with free boundary conditions
 - `latticeCorr`: the correlations of the graph of `Λ`
-- `innerCoupling`: the couplings of the bonds inside a set of sites
+- `innerCoupling` (`Mathematics/RandomCurrents.lean`): the couplings of the bonds inside a set of
+  sites
 
 ## Main results
 - `latticeCorr_eq_expectation`, `latticeCorr_ghost_eq`: without field they are the correlations

@@ -29,7 +29,7 @@ the spectrum of `V`. Since `1` is not an eigenvalue of `V`, they can be moved to
 - `spectralMeasure hA`: the projection-valued measure of the self-adjoint operator `A`
 
 ## Main results
-- `integralPMap_spectralMeasure`: `A = ∫ x dE(x)`, domain included
+- `positionIntegral_spectralMeasure`: `A = ∫ x dE(x)`, domain included
 - `existsUnique_spectralMeasure`: **the spectral theorem**
 - `eq_spectralMeasure_of_inner`: `E` is determined by the domain and the numbers `⟪ψ, A ψ⟫`
 
