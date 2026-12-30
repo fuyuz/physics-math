@@ -156,7 +156,8 @@ private theorem mellin_twoLevelHeat {y : ℝ} :
         Real.norm_of_nonneg (by positivity)]
       exact mul_le_mul_of_nonneg_left (hv'le x) (le_of_lt hx)
   have hint2 : IntegrableOn (fun x : ℝ => (x : ℂ) ^ (w - 1) * (fermi x : ℂ)) (Ioi 0) := by
-    refine Integrable.mono' hexp ((hmeas _).mul (Complex.continuous_ofReal.comp continuous_fermi).aestronglyMeasurable) ?_
+    refine Integrable.mono' hexp ((hmeas _).mul
+      (Complex.continuous_ofReal.comp continuous_fermi).aestronglyMeasurable) ?_
     refine (ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall fun x hx => ?_)
     rw [norm_mul, hnw x hx, one_mul, norm_ofReal_fermi]
     exact hfle x
@@ -195,7 +196,8 @@ private theorem mellin_twoLevelHeat {y : ℝ} :
     simp only [hu, hv', smul_eq_mul, e, twoLevelHeat]
     push_cast
     ring
-  have hr : ∫ x in Ioi (0 : ℝ), w * (x : ℂ) ^ (w - 1) * v x = -(w * mellin (fun x => (fermi x : ℂ)) w) := by
+  have hr : ∫ x in Ioi (0 : ℝ), w * (x : ℂ) ^ (w - 1) * v x
+      = -(w * mellin (fun x => (fermi x : ℂ)) w) := by
     rw [mellin, ← integral_const_mul, ← integral_neg]
     refine setIntegral_congr_fun measurableSet_Ioi fun x _ => ?_
     simp only [hv, smul_eq_mul]

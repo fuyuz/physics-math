@@ -35,7 +35,8 @@ private theorem fermi_isBigO_top : (fun x => (fermi x : ℂ)) =O[atTop] fun t =>
   rw [norm_ofReal_fermi, one_mul, Real.norm_of_nonneg (exp_pos _).le, neg_one_mul, Real.exp_neg]
   exact inv_anti₀ (exp_pos _) (le_add_of_nonneg_right zero_le_one)
 
-private theorem fermi_isBigO_bot : (fun x => (fermi x : ℂ)) =O[𝓝[>] 0] fun t : ℝ => t ^ (-(0 : ℝ)) := by
+private theorem fermi_isBigO_bot :
+    (fun x => (fermi x : ℂ)) =O[𝓝[>] 0] fun t : ℝ => t ^ (-(0 : ℝ)) := by
   refine Asymptotics.IsBigO.of_bound 1 (Eventually.of_forall fun t => ?_)
   rw [norm_ofReal_fermi, neg_zero, Real.rpow_zero, norm_one, mul_one]
   exact inv_le_one_of_one_le₀ (le_add_of_nonneg_left (exp_pos _).le)
@@ -43,7 +44,8 @@ private theorem fermi_isBigO_bot : (fun x => (fermi x : ℂ)) =O[𝓝[>] 0] fun 
 private theorem differentiableAt_mellin_fermi {w : ℂ} (hw : 0 < w.re) :
     DifferentiableAt ℂ (mellin (fun x => (fermi x : ℂ))) w :=
   mellin_differentiableAt_of_isBigO_rpow_exp one_pos
-    ((Complex.continuous_ofReal.comp continuous_fermi).locallyIntegrable.locallyIntegrableOn _) fermi_isBigO_top fermi_isBigO_bot hw
+    ((Complex.continuous_ofReal.comp continuous_fermi).locallyIntegrable.locallyIntegrableOn _)
+      fermi_isBigO_top fermi_isBigO_bot hw
 
 /-- The alternating zeta function, `∑ (-1)ⁿ/(n+1)^w = (1 - 2^{1-w}) ζ(w)` for `Re w > 1`. -/
 private theorem hasSum_alternating {w : ℂ} (hw : 1 < w.re) :
@@ -88,7 +90,8 @@ private theorem hasSum_alternating {w : ℂ} (hw : 1 < w.re) :
 private theorem mellin_fermi_of_one_lt {w : ℂ} (hw : 1 < w.re) :
     mellin (fun x => (fermi x : ℂ)) w = Complex.Gamma w * ((1 - 2 ^ (1 - w)) * riemannZeta w) := by
   have h := hasSum_mellin (a := fun n : ℕ => (-1 : ℂ) ^ n) (p := fun n : ℕ => (n : ℝ) + 1)
-    (F := fun x => (fermi x : ℂ)) (s := w) (fun n => Or.inr (by positivity)) (zero_lt_one.trans hw) (fun t ht => by
+    (F := fun x => (fermi x : ℂ)) (s := w) (fun n => Or.inr (by positivity)) (zero_lt_one.trans hw)
+    (fun t ht => by
       have hq : ‖(-(rexp (-t)) : ℂ)‖ < 1 := by
         rw [norm_neg, Complex.norm_real, Real.norm_of_nonneg (exp_pos _).le]
         exact Real.exp_lt_one_iff.2 (neg_neg_of_pos ht)
