@@ -300,7 +300,7 @@ private theorem chargeDensity_radialField {θ : ℝ → ℝ} {θ₀ θinf δ R :
     rw [h1, one_pow, Complex.normSq_apply] at h2
     linear_combination -h2
   have hm : radialField θ n φ₀ x = ![sin (θ r) * E.re, sin (θ r) * E.im, cos (θ r)] := rfl
-  rw [chargeDensity, d0, d1, hm]
+  rw [chargeDensity, areaDensity, d0, d1, hm]
   simp only [cross_apply, dotProduct, Fin.sum_univ_three, cons_val]
   have hsc := sin_sq_add_cos_sq (θ r)
   have key2 : (x 0 / r) * (x 0 / r ^ 2) - (x 1 / r) * (-(x 1) / r ^ 2) = 1 / r := by

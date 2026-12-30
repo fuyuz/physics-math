@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.UnitFieldJacobian
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.RealDeriv
@@ -51,7 +52,7 @@ noncomputable def exchangeDensity (m : (Fin 2 → ℝ) → Fin 3 → ℝ) (x : F
 
 /-- The density `ρ = m · (∂₁m × ∂₂m)`. -/
 noncomputable def chargeDensity (m : (Fin 2 → ℝ) → Fin 3 → ℝ) (x : Fin 2 → ℝ) : ℝ :=
-  m x ⬝ᵥ (partialDeriv 0 m x ⨯₃ partialDeriv 1 m x)
+  areaDensity m 0 1 x
 
 /-- The **topological charge** `Q = (1/4π) ∫ ρ`. -/
 noncomputable def charge (m : (Fin 2 → ℝ) → Fin 3 → ℝ) : ℝ :=
@@ -69,7 +70,7 @@ theorem continuous_chargeDensity (hm : ContDiff ℝ 1 m) : Continuous (chargeDen
   have h0 := continuous_partialDeriv (i := 0) hm
   have h1 := continuous_partialDeriv (i := 1) hm
   have h := hm.continuous
-  unfold chargeDensity
+  unfold chargeDensity areaDensity
   simp only [cross_apply, dotProduct, Fin.sum_univ_three, cons_val]
   fun_prop
 
@@ -82,7 +83,7 @@ theorem exchangeDensity_eq_square_add (hm : ContDiff ℝ 1 m) (h1 : ∀ x, m x �
           ⬝ᵥ (partialDeriv 0 m x + s • (m x ⨯₃ partialDeriv 1 m x))
         + 2 * s * chargeDensity m x := by
   rw [dotProduct_self_add_smul_cross (h1 x) (dotProduct_partialDeriv_eq_zero
-    (hm.differentiable one_ne_zero x) h1 1) hs, exchangeDensity, chargeDensity]
+    (hm.differentiable one_ne_zero x) h1 1) hs, exchangeDensity, chargeDensity, areaDensity]
   ring
 
 /-- `2 |ρ|` is at most the exchange density. -/
@@ -355,7 +356,7 @@ theorem stereographic_holomorphic {w : ℂ → ℂ} {w' : ℂ} {x : Fin 2 → �
   have hm : m x = stereographic z := rfl
   refine ⟨?_, ?_, ?_⟩
   · rw [h0, h1, hm, map_smul, hmm, smul_smul, neg_mul, hs2, neg_one_smul, neg_neg]
-  · rw [chargeDensity, h0, h1, hm, map_smul, dotProduct_smul, smul_eq_mul]
+  · rw [chargeDensity, areaDensity, h0, h1, hm, map_smul, dotProduct_smul, smul_eq_mul]
     congr 1
     rw [triple_product_permutation, triple_product_permutation,
       cross_dot_cross_of_orthogonal (stereographic_dotProduct_self z) horth a, ha,

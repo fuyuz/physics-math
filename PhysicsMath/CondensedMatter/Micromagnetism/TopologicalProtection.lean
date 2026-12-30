@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.UniformFarField
 public import PhysicsMath.CondensedMatter.Micromagnetism.Skyrmion
 public import PhysicsMath.Mathematics.CompactParametricDeriv
 public import PhysicsMath.Mathematics.IntegrationByParts
@@ -87,7 +88,7 @@ theorem charge_eq_of_homotopy (hm : ContDiff ℝ 2 fun p : ℝ × (Fin 2 → ℝ
   have hcons : ∀ s x, M (Fin.cons s x) = m s x := fun s x => by simp [hM]
   have hρ : ∀ s x, chargeDensity (m s) x = areaDensity M 1 2 (Fin.cons s x) := fun s x => by
     have e : m s = fun y => M (Fin.cons s y) := funext fun y => (hcons s y).symm
-    rw [chargeDensity, areaDensity, e]
+    rw [chargeDensity, areaDensity, areaDensity, e]
     simp only [partialDeriv_cons (hMc.differentiable two_ne_zero _)]
     rfl
   set F : ℝ × (Fin 2 → ℝ) → ℝ := fun p => areaDensity M 1 2 (joinCLM p) with hF
@@ -98,12 +99,8 @@ theorem charge_eq_of_homotopy (hm : ContDiff ℝ 2 fun p : ℝ × (Fin 2 → ℝ
   have hfar : ∀ (s : ℝ) (x : Fin 2 → ℝ), R < ‖x‖ → ∀ i : Fin 2,
       partialDeriv i.succ M (Fin.cons s x) = 0 := fun s x hx i => by
     rw [← partialDeriv_cons (hMc.differentiable two_ne_zero _)]
-    have e : (fun y => M (Fin.cons s y)) =ᶠ[𝓝 x] fun _ => ![0, 0, 1] := by
-      filter_upwards [continuous_norm.continuousAt.eventually_const_lt hx] with y hy
-      rw [hcons]
-      exact hR s y hy.le
-    rw [partialDeriv, e.fderiv_eq]
-    simp
+    exact partialDeriv_eq_zero_of_forall_le_norm (c := ![0, 0, 1])
+      (fun y hy => (hcons s y).trans (hR s y hy)) hx i
   have hfarρ : ∀ (s : ℝ) (x : Fin 2 → ℝ), R < ‖x‖ → chargeDensity (m s) x = 0 := by
     intro s x hx
     have h := hfar s x hx 0
@@ -177,7 +174,7 @@ theorem not_exists_homotopy_uniform {m₀ : (Fin 2 → ℝ) → Fin 3 → ℝ} (
   rw [← h0, charge_eq_of_homotopy hm h1 hR 0 1, hu, charge]
   have e : chargeDensity (fun _ : Fin 2 → ℝ => ![(0 : ℝ), 0, 1]) = fun _ => 0 := by
     funext x
-    simp [chargeDensity, partialDeriv]
+    simp [chargeDensity, areaDensity, partialDeriv]
   rw [e, integral_zero, zero_div]
 
 end PhysicsMath.CondensedMatter.Micromagnetism

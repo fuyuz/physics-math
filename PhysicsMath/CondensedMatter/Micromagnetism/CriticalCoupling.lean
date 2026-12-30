@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.UniformFarField
 public import PhysicsMath.CondensedMatter.Micromagnetism.Derrick
 public import PhysicsMath.Mathematics.IntegrationByParts
 
@@ -76,7 +77,7 @@ theorem criticalDensity_eq_square_add {x : Fin 2 → ℝ} (hm : DifferentiableAt
     rw [covariantDeriv, dotProduct_add, dotProduct_smul, hb, dot_cross_self, smul_zero, add_zero]
   have hsq := dotProduct_self_add_smul_cross h2 hY (s := 1) (one_pow 2) (covariantDeriv κ 0 m x)
   rw [one_smul] at hsq
-  rw [firstOrderResidual, hsq, exchangeDensity, chargeDensity]
+  rw [firstOrderResidual, hsq, exchangeDensity, chargeDensity, areaDensity]
   simp only [dotProduct, Fin.sum_univ_three] at ha hb h2
   simp only [covariantDeriv, planarCurl, Fin.castSucc_zero, Fin.castSucc_one, cross_apply,
     dotProduct, Fin.sum_univ_three, Pi.add_apply, Pi.smul_apply, smul_eq_mul, cons_val,
@@ -94,25 +95,17 @@ theorem criticalEnergy_bound (hm : ContDiff ℝ 1 m) (h1 : ∀ x, m x ⬝ᵥ m x
     8 * π * A * charge m ≤ skyrmionEnergy A (2 * A * κ) (criticalPotential A κ) m ∧
       (0 < A → (skyrmionEnergy A (2 * A * κ) (criticalPotential A κ) m = 8 * π * A * charge m ↔
         ∀ x, firstOrderResidual κ m x = 0)) := by
-  have hd : ∀ x, R < ‖x‖ → ∀ i : Fin 2, partialDeriv i m x = 0 := fun x hx i => by
-    have e : m =ᶠ[𝓝 x] fun _ => ![0, 0, 1] := by
-      filter_upwards [continuous_norm.continuousAt.eventually_const_lt hx] with y hy using
-        hR y hy.le
-    rw [partialDeriv, e.fderiv_eq]
-    simp
-  have hcs : ∀ {f : (Fin 2 → ℝ) → ℝ}, (∀ x, R < ‖x‖ → f x = 0) → HasCompactSupport f := by
-    intro f hf
-    refine HasCompactSupport.intro (isCompact_closedBall (0 : Fin 2 → ℝ) R) fun x hx => hf x ?_
-    rwa [mem_closedBall_zero_iff, not_le] at hx
+  have hd : ∀ x, R < ‖x‖ → ∀ i : Fin 2, partialDeriv i m x = 0 := fun _ hx i =>
+    partialDeriv_eq_zero_of_forall_le_norm hR hx i
   have hint : ∀ {f : (Fin 2 → ℝ) → ℝ}, Continuous f → (∀ x, R < ‖x‖ → f x = 0) → Integrable f :=
-    fun hf h0 => hf.integrable_of_hasCompactSupport (hcs h0)
+    fun hf h0 => hf.integrable_of_hasCompactSupport (hasCompactSupport_of_forall_lt_norm h0)
   have h0c := continuous_partialDeriv (i := 0) hm
   have h1c := continuous_partialDeriv (i := 1) hm
   have hmc := hm.continuous
   have he : Integrable (exchangeDensity m) := hint (continuous_exchangeDensity hm) fun x hx => by
     simp [exchangeDensity, hd x hx]
   have hρ : Integrable (chargeDensity m) := hint (continuous_chargeDensity hm) fun x hx => by
-    simp [chargeDensity, hd x hx]
+    simp [chargeDensity, areaDensity, hd x hx]
   have hdm : Integrable (dmDensity (2 * A * κ) m) := by
     refine hint ?_ fun x hx => by simp [dmDensity, planarCurl, hd x hx, dotProduct,
       Fin.sum_univ_three]
@@ -132,7 +125,8 @@ theorem criticalEnergy_bound (hm : ContDiff ℝ 1 m) (h1 : ∀ x, m x ⬝ᵥ m x
   have hci : ∀ (i : Fin 2) (k : Fin 3), k ≠ 2 →
       Integrable (partialDeriv i fun y => m y k) ∧ ∫ x, partialDeriv i (fun y => m y k) x = 0 := by
     intro i k hk
-    have hs : HasCompactSupport fun y => m y k := hcs fun x hx => by
+    have hs : HasCompactSupport fun y => m y k :=
+      hasCompactSupport_of_forall_lt_norm fun x hx => by
       rw [hR x hx.le]
       fin_cases k <;> simp_all
     exact ⟨(continuous_partialDeriv (hcomp k)).integrable_of_hasCompactSupport
@@ -415,7 +409,7 @@ private theorem densities_criticalSkyrmion (hκ : κ ≠ 0) (x : Fin 2 → ℝ) 
     apply Complex.ext <;> simp [conjCLM]
   have hm : criticalSkyrmion κ x = inverseStereographic g := rfl
   rw [hp]
-  simp only [exchangeDensity, chargeDensity, planarCurl, d, d0, d1, hm]
+  simp only [exchangeDensity, chargeDensity, areaDensity, planarCurl, d, d0, d1, hm]
   simp only [inverseStereographic, inverseDeriv, stereographic, stereographicDeriv, hN, hgre,
     hgim, cross_apply, dotProduct, Fin.sum_univ_three, cons_val]
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> field_simp <;> rw [ht] <;> ring
