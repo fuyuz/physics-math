@@ -29,7 +29,7 @@ internal energy `ε₀` and the number `g` of internal states that are counted.
 - `speciesDensity`: the grand canonical density
 
 ## Main results
-- `partitionFunction_species`: `Ξ = exp a`
+- `isGibbsIntegrable_species`: `Ξ = exp a`
 - `isEquilibrium_species`
 - `numberProbability_species`: `p_N = e^{-a} a^N/N!`
 - `meanNumber_species`: `⟨N⟩ = a`
