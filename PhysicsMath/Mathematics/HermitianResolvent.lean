@@ -156,27 +156,41 @@ theorem sum_sq_norm_eq_trace (X : Matrix ι ι ℂ) :
   rw [sum_comm]
   exact sum_congr rfl fun b _ => sum_congr rfl fun a _ => (Complex.conj_mul' _).symm
 
+private theorem sum_sq_norm_spectralForm (hH : H.IsHermitian) (d : ι → ℂ) :
+    ∑ a, ∑ b, ‖spectralForm hH d a b‖ ^ 2 = ∑ i, ‖d i‖ ^ 2 := by
+  refine Complex.ofReal_injective ?_
+  rw [sum_sq_norm_eq_trace, conjTranspose_spectralForm, spectralForm_mul, trace_spectralForm,
+    Complex.ofReal_sum]
+  exact sum_congr rfl fun i _ => by rw [Complex.conj_mul', Complex.ofReal_pow]
+
 /-- The squared norm of `G²` is at most `N/|Im z|⁴`. -/
 theorem sum_sq_norm_resolventMatrix_sq_le (hH : H.IsHermitian) (hz : z.im ≠ 0) :
     ∑ a, ∑ b, ‖(resolventMatrix z H * resolventMatrix z H) a b‖ ^ 2
       ≤ Fintype.card ι * (|z.im|⁻¹) ^ 4 := by
-  set d : ι → ℂ := fun i => (z - hH.eigenvalues i)⁻¹ * (z - hH.eigenvalues i)⁻¹ with hd
-  have hG : resolventMatrix z H * resolventMatrix z H = spectralForm hH d := by
-    rw [resolventMatrix_eq hH hz, spectralForm_mul]
-  have h : ((∑ a, ∑ b, ‖(resolventMatrix z H * resolventMatrix z H) a b‖ ^ 2 : ℝ) : ℂ)
-      = ((∑ i, ‖d i‖ ^ 2 : ℝ) : ℂ) := by
-    rw [sum_sq_norm_eq_trace, hG, conjTranspose_spectralForm, spectralForm_mul,
-      trace_spectralForm, Complex.ofReal_sum]
-    exact sum_congr rfl fun i _ => by rw [Complex.conj_mul', Complex.ofReal_pow]
-  rw [Complex.ofReal_injective h]
-  have hb : ∀ i, ‖d i‖ ^ 2 ≤ (|z.im|⁻¹) ^ 4 := fun i => by
-    have h1 := norm_inv_sub_ofReal_le hz (hH.eigenvalues i)
-    have e : ‖d i‖ ^ 2 = ‖(z - (hH.eigenvalues i : ℂ))⁻¹‖ ^ 4 := by
-      simp only [hd, norm_mul]
+  rw [resolventMatrix_eq hH hz, spectralForm_mul, sum_sq_norm_spectralForm]
+  have hb : ∀ i, ‖(z - (hH.eigenvalues i : ℂ))⁻¹ * (z - hH.eigenvalues i)⁻¹‖ ^ 2
+      ≤ (|z.im|⁻¹) ^ 4 := fun i => by
+    have e : ‖(z - (hH.eigenvalues i : ℂ))⁻¹ * (z - hH.eigenvalues i)⁻¹‖ ^ 2
+        = ‖(z - (hH.eigenvalues i : ℂ))⁻¹‖ ^ 4 := by
+      rw [norm_mul]
       ring
     rw [e]
-    exact pow_le_pow_left₀ (norm_nonneg _) h1 4
+    exact pow_le_pow_left₀ (norm_nonneg _) (norm_inv_sub_ofReal_le hz _) 4
   refine (sum_le_sum fun i _ => hb i).trans_eq ?_
+  rw [sum_const, card_univ, nsmul_eq_mul]
+
+/-- The entries of the resolvent are bounded uniformly in `H`. -/
+theorem norm_resolventMatrix_apply_le (hH : H.IsHermitian) (hz : z.im ≠ 0) (a b : ι) :
+    ‖resolventMatrix z H a b‖ ≤ √(Fintype.card ι * (|z.im|⁻¹) ^ 2) := by
+  refine Real.le_sqrt_of_sq_le ?_
+  have h1 : ‖resolventMatrix z H a b‖ ^ 2 ≤ ∑ a, ∑ b, ‖resolventMatrix z H a b‖ ^ 2 :=
+    (single_le_sum (f := fun b => ‖resolventMatrix z H a b‖ ^ 2) (fun _ _ => sq_nonneg _)
+      (mem_univ b)).trans (single_le_sum (f := fun a => ∑ b, ‖resolventMatrix z H a b‖ ^ 2)
+      (fun _ _ => sum_nonneg fun _ _ => sq_nonneg _) (mem_univ a))
+  refine h1.trans ?_
+  rw [resolventMatrix_eq hH hz, sum_sq_norm_spectralForm]
+  refine (sum_le_sum fun i _ => pow_le_pow_left₀ (norm_nonneg _)
+    (norm_inv_sub_ofReal_le hz (hH.eigenvalues i)) 2).trans_eq ?_
   rw [sum_const, card_univ, nsmul_eq_mul]
 
 /-- `G` depends continuously on a Hermitian matrix. -/
