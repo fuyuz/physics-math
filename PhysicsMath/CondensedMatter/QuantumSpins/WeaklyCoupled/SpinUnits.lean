@@ -390,7 +390,7 @@ private theorem onSite_bond_submatrix (f : ZMod L × Fin 2 × σ ≃ Λ) (j : ZM
     onSite_left_submatrix_pairConfig, onSite_right_submatrix_pairConfig]
 
 /-- The regrouping of the units for the odd bonds, on the sites. -/
-private def shiftSites : ZMod L × Fin 2 × σ ≃ ZMod L × Fin 2 × σ where
+def shiftSites : ZMod L × Fin 2 × σ ≃ ZMod L × Fin 2 × σ where
   toFun p := (if p.2.1 = 0 then p.1 + 1 else p.1, p.2)
   invFun p := (if p.2.1 = 0 then p.1 - 1 else p.1, p.2)
   left_inv p := by
@@ -399,6 +399,12 @@ private def shiftSites : ZMod L × Fin 2 × σ ≃ ZMod L × Fin 2 × σ where
   right_inv p := by
     dsimp only
     split_ifs <;> simp
+
+omit [Fintype σ] [DecidableEq σ] [Fintype Λ] [DecidableEq Λ] [NeZero L] in
+/-- Regrouping the units for the odd bonds shifts the sites. -/
+theorem pairConfig_trans_oddPairs (f : ZMod L × Fin 2 × σ ≃ Λ) :
+    (pairConfig n f).trans ReflectionBonds.oddPairs = pairConfig n (shiftSites.trans f) :=
+  Equiv.ext fun _ => funext fun _ => rfl
 
 /-- **The Hamiltonian on the sites**: the on-site terms of all units and the antiferromagnetic
 bonds `J S · S` of the two kinds. -/
@@ -424,12 +430,8 @@ theorem spinBonds_hamiltonian_submatrix (hJ : 0 ≤ J) (f : ZMod L × Fin 2 × �
     congr 2
     refine sum_congr rfl fun j _ => sum_congr rfl fun s _ => ?_
     exact congrFun (congrFun (hb j s) c) d
-  have hodd : (pairConfig n f).trans ReflectionBonds.oddPairs
-      = pairConfig n (shiftSites.trans f) := by
-    refine Equiv.ext fun c => funext fun j => ?_
-    rfl
   have h1 := hsub (pairConfig n f) Se f rfl
-  have h2 := hsub _ So (shiftSites.trans f) hodd
+  have h2 := hsub _ So (shiftSites.trans f) (pairConfig_trans_oddPairs n f)
   rw [← spinBonds_evenBond n D hD π Se So hJ] at h1
   rw [← spinBonds_oddBond n D hD π Se So hJ] at h2
   have h3 : ∀ j : ZMod L, ∀ s : σ, (shiftSites.trans f) (j, 0, s) = f (j + 1, 0, s)
