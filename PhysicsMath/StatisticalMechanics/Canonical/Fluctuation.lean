@@ -72,17 +72,6 @@ theorem hasStrictDerivAt_meanEnergy_canonical :
     funext (meanEnergy_canonical E)
   rw [hfun]
   refine h.congr_deriv ?_
-  -- The variance is the second moment minus the square of the mean.
-  have hvar : energyVariance E (canonical E β)
-      = ∑ i, canonical E β i * E i ^ 2 - meanEnergy E (canonical E β) ^ 2 := by
-    have hsq : ∀ i, canonical E β i * (E i - meanEnergy E (canonical E β)) ^ 2
-        = canonical E β i * E i ^ 2
-          - 2 * meanEnergy E (canonical E β) * (canonical E β i * E i)
-          + meanEnergy E (canonical E β) ^ 2 * canonical E β i := fun i => by ring
-    simp only [energyVariance, hsq, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-      ← Finset.mul_sum, sum_canonical]
-    simp only [meanEnergy]
-    ring
   have hsecond : ∑ i, canonical E β i * E i ^ 2
       = (∑ i, exp (-β * E i) * E i ^ 2) / partitionFunction E β := by
     simp only [canonical, div_mul_eq_mul_div, Finset.sum_div]
@@ -91,7 +80,7 @@ theorem hasStrictDerivAt_meanEnergy_canonical :
     exact Finset.sum_congr rfl fun i _ => by ring
   have h₂ : ∑ i, exp (-β * E i) * -E i = -∑ i, exp (-β * E i) * E i := by
     simp only [mul_neg, Finset.sum_neg_distrib]
-  rw [hvar, hsecond, meanEnergy_canonical, h₁, h₂]
+  rw [energyVariance_eq E (sum_canonical E β), hsecond, meanEnergy_canonical, h₁, h₂]
   field_simp
   ring
 

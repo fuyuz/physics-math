@@ -319,14 +319,8 @@ theorem disorderAverage_energyVariance_le [DecidableEq B] (K : ℝ) :
     intro J
     have hm : meanEnergy (bondEnergy supp J) (canonical (bondEnergy supp J) K) = -U J := by
       simp only [hU, thermalMean_eq_sum_canonical, meanEnergy, mul_neg, sum_neg_distrib, neg_neg]
-    have h1 : ∑ σ, canonical (bondEnergy supp J) K σ * bondEnergy supp J σ = -U J := hm
-    have e : ∀ σ, canonical (bondEnergy supp J) K σ * (bondEnergy supp J σ - -U J) ^ 2
-        = canonical (bondEnergy supp J) K σ * (-bondEnergy supp J σ) ^ 2
-          + 2 * U J * (canonical (bondEnergy supp J) K σ * bondEnergy supp J σ)
-          + U J ^ 2 * canonical (bondEnergy supp J) K σ := fun σ => by ring
-    rw [energyVariance, hm, thermalMean_eq_sum_canonical]
-    simp only [e, sum_add_distrib, ← mul_sum, h1, sum_canonical]
-    ring
+    rw [energyVariance_eq _ (sum_canonical _ _), hm, thermalMean_eq_sum_canonical, neg_sq]
+    simp only [neg_sq]
   have hmean : disorderAverage K U = Fintype.card B * tanh K := disorderAverage_bondSum K
   -- the mean of `U²` is at least the square of the mean of `U`
   have hsq : (Fintype.card B * tanh K) ^ 2 ≤ disorderAverage K (fun J => U J ^ 2) := by
