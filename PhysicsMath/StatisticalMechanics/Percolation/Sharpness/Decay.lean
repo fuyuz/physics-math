@@ -60,7 +60,7 @@ private theorem reachable_iso (g : G ≃g G) (T : Set V) (x y : V) (η : Set (Sy
     refine ⟨he, fun a ha => ?_⟩
     obtain ⟨c, hc, rfl⟩ := Sym2.mem_map.1 ha
     exact mem_image_of_mem g (heT c hc)
-  exact reachable_map (G := G) (H := G) (f := g) g.injective (fun a b h => g.map_adj_iff.2 h)
+  exact reachable_map (G := G) (H := G) (f := g) (fun a b h => g.map_adj_iff.2 h)
     (Reachable.mono (openGraph_mono hs) h)
 
 /-- Connections inside `T` are moved by an automorphism to connections inside its image. -/
@@ -128,7 +128,7 @@ theorem real_farEvent_eq [Countable V] (hG : G.Preconnected) (ht : IsTransitive 
     refine measureReal_mono fun η hη => ?_
     obtain ⟨z, hz, hr⟩ := mem_iUnion₂.1 hη
     refine mem_iUnion₂.2 ⟨g z, by rwa [mem_ofPred_eq, dist_iso hG], ?_⟩
-    exact reachable_map (f := g) g.injective (fun a b h => g.map_adj_iff.2 h) hr
+    exact reachable_map (f := g) (fun a b h => g.map_adj_iff.2 h) hr
   exact le_antisymm (h x y) (h y x)
 
 section Decay

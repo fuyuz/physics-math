@@ -120,15 +120,11 @@ theorem hasDerivAt_gaussianLogSum_interp [Nonempty S] (hw : ∀ σ, 0 < w σ) (a
               * (gaussianCov a σ τ - gaussianCov b σ τ)) ∂stdGaussianPi (K ⊕ L)) θ := by
   set M := (∑ σ, ∑ k, |a σ k|) + ∑ σ, ∑ l, |b σ l| with hM
   have ha : ∀ σ k, |a σ k| ≤ M := fun σ k =>
-    ((single_le_sum (f := fun k => |a σ k|) (fun _ _ => abs_nonneg _) (mem_univ k)).trans
-      (single_le_sum (f := fun σ => ∑ k, |a σ k|)
-        (fun _ _ => sum_nonneg fun _ _ => abs_nonneg _) (mem_univ σ))).trans
-      (le_add_of_nonneg_right (sum_nonneg fun _ _ => sum_nonneg fun _ _ => abs_nonneg _))
+    (abs_apply_le_sum_abs a σ k).trans (le_add_of_nonneg_right
+      (sum_nonneg fun _ _ => sum_nonneg fun _ _ => abs_nonneg _))
   have hb : ∀ σ l, |b σ l| ≤ M := fun σ l =>
-    ((single_le_sum (f := fun l => |b σ l|) (fun _ _ => abs_nonneg _) (mem_univ l)).trans
-      (single_le_sum (f := fun σ => ∑ l, |b σ l|)
-        (fun _ _ => sum_nonneg fun _ _ => abs_nonneg _) (mem_univ σ))).trans
-      (le_add_of_nonneg_left (sum_nonneg fun _ _ => sum_nonneg fun _ _ => abs_nonneg _))
+    (abs_apply_le_sum_abs b σ l).trans (le_add_of_nonneg_left
+      (sum_nonneg fun _ _ => sum_nonneg fun _ _ => abs_nonneg _))
   have h := hasDerivAt_gaussianLogSum (w := w) hw (c := interpCoeff a b)
     (c' := fun θ σ => Sum.elim (fun k => cos θ * a σ k) (fun l => -sin θ * b σ l))
     (M := M) (fun θ σ j => ?_) (fun θ σ j => ?_) θ

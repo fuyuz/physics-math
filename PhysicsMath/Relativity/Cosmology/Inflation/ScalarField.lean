@@ -83,23 +83,22 @@ theorem scalarStressEnergy_flrwMetric (hy : y ∈ flrwDomain a k)
       = Pi.single 0 (deriv φ (y 0)) := by
     funext c
     rw [partialDeriv_coord (F := φ) hφ.hasDerivAt, Pi.single_apply]
-  have h0 : flrwDiagonal a k 0 y = 1 := rfl
   have hinv : (flrwMetric a k).inverse y
       = Matrix.diagonal fun i => (flrwDiagonal a k i y)⁻¹ := ChartMetric.inverse_ofDiagonal hy
-  have hg : (flrwMetric a k).toFun y = Matrix.diagonal fun i => flrwDiagonal a k i y := rfl
   have hL : scalarLagrangian (flrwMetric a k) V (fun z => φ (z 0)) y
       = fieldPressure V φ (y 0) := by
-    rw [scalarLagrangian, hd, hinv, single_dotProduct, Matrix.mulVec_diagonal, h0,
-      Pi.single_eq_same, fieldPressure]
+    rw [scalarLagrangian, hd, hinv, single_dotProduct, Matrix.mulVec_diagonal,
+      flrwDiagonal_zero, Pi.single_eq_same, fieldPressure]
     ring
-  rw [scalarStressEnergy, hL, hd, hg, comovingFluid_eq]
+  rw [scalarStressEnergy, hL, hd, flrwMetric_toFun, comovingFluid_eq]
   ext i j
   by_cases hij : i = j
   · subst hij
     by_cases hi : i = 0
     · subst hi
       simp only [Matrix.sub_apply, Matrix.vecMulVec_apply, Pi.single_eq_same, Matrix.smul_apply,
-        Matrix.diagonal_apply_eq, h0, smul_eq_mul, ↓reduceIte, fieldPressure, fieldEnergyDensity]
+        Matrix.diagonal_apply_eq, flrwDiagonal_zero, smul_eq_mul, ↓reduceIte, fieldPressure,
+        fieldEnergyDensity]
       ring
     · simp [Matrix.vecMulVec_apply, hi]
   · have h : (Pi.single 0 (deriv φ (y 0)) : Fin 4 → ℝ) i

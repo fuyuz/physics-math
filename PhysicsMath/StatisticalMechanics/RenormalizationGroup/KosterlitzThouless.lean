@@ -74,9 +74,7 @@ theorem sq_sub_sq_eq (h : IsKosterlitzThoulessFlow x y s) (hs : Convex ℝ s) {l
     (hl : l ∈ s) (hm : m ∈ s) : x l ^ 2 - y l ^ 2 = x m ^ 2 - y m ^ 2 := by
   have hd : ∀ k ∈ s, HasDerivWithinAt (fun l => x l ^ 2 - y l ^ 2) 0 s k := fun k hk =>
     (((h.stiffness k hk).pow 2).sub ((h.fugacity k hk).pow 2)).congr_deriv (by push_cast; ring)
-  have hb := hs.norm_image_sub_le_of_norm_hasDerivWithin_le (C := 0) hd
-    (fun _ _ => by rw [norm_zero]) hm hl
-  rwa [zero_mul, norm_le_zero_iff, sub_eq_zero] at hb
+  exact eq_of_hasDerivWithinAt_eq_zero hs hd hl hm
 
 /-! ### All scales -/
 
@@ -101,9 +99,8 @@ private theorem x_le (h : IsKosterlitzThoulessFlow x y (Ici 0)) (h0 : x 0 ≤ -|
   have hxl : x l ≤ 0 := by
     by_cases hy : y 0 = 0
     · have hyl : ∀ t ∈ Ici (0 : ℝ), y t = 0 := fun t ht => by rw [h.y_eq ht, hy, zero_mul]
-      have hc := (convex_Ici (0 : ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le (C := 0)
-        h.stiffness (fun t ht => by rw [hyl t ht]; simp) self_mem_Ici hl
-      rw [zero_mul, norm_le_zero_iff, sub_eq_zero] at hc
+      have hc : x l = x 0 := eq_of_hasDerivWithinAt_eq_zero (convex_Ici 0)
+        (fun t ht => (h.stiffness t ht).congr_deriv (by simp [hyl t ht])) hl self_mem_Ici
       rwa [hc]
     · by_contra hpos
       have hx0' : x 0 < 0 := h0.trans_lt (neg_neg_of_pos (abs_pos.2 hy))
@@ -191,10 +188,8 @@ theorem not_global (h0 : -|y 0| < x 0) (hy : y 0 ≠ 0) :
       ring
     set L : ℝ := π / c with hL
     have hL0 : 0 ≤ L := (div_pos pi_pos hc0).le
-    have hb := (convex_Ici (0 : ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le (C := 0) hd
-      (fun _ _ => by rw [norm_zero]) self_mem_Ici hL0
-    rw [zero_mul, norm_le_zero_iff, sub_eq_zero, mul_zero, sub_zero, hL,
-      mul_div_cancel₀ _ hc0.ne'] at hb
+    have hb := eq_of_hasDerivWithinAt_eq_zero (convex_Ici 0) hd hL0 self_mem_Ici
+    rw [mul_zero, sub_zero, hL, mul_div_cancel₀ _ hc0.ne'] at hb
     linarith [arctan_lt_pi_div_two (x (π / c) / c), neg_pi_div_two_lt_arctan (x 0 / c)]
   · -- `x² ≥ y²`: then `x` is positive, and `1 / x` decreases linearly
     have hx0 : 0 < x 0 := by
@@ -341,9 +336,8 @@ theorem IsKosterlitzThoulessFlow.transit_scale {l₁ l₂ c : ℝ}
     rw [e]
     field_simp
     ring
-  have hb := (convex_Icc l₁ l₂).norm_image_sub_le_of_norm_hasDerivWithin_le (C := 0) hd
-    (fun _ _ => by rw [norm_zero]) hm₁ hm₂
-  rw [zero_mul, norm_le_zero_iff, sub_eq_zero, h1, h2, neg_div, arctan_neg] at hb
+  have hb := eq_of_hasDerivWithinAt_eq_zero (convex_Icc l₁ l₂) hd hm₂ hm₁
+  rw [h1, h2, neg_div, arctan_neg] at hb
   field_simp at hb ⊢
   linarith
 

@@ -68,20 +68,18 @@ variable {a : ScaleFactor} {k Λ κ w t : ℝ} {ε p : ℝ → ℝ} {y : Fin 4 �
 theorem comovingFluid_eq (a : ScaleFactor) (k : ℝ) (ε p : ℝ → ℝ) (y : Fin 4 → ℝ) :
     comovingFluid a k ε p y
       = Matrix.diagonal fun i => if i = 0 then ε (y 0) else -p (y 0) * flrwDiagonal a k i y := by
-  have hg : (flrwMetric a k).toFun y = Matrix.diagonal fun i => flrwDiagonal a k i y := rfl
   have hu : (flrwMetric a k).toFun y *ᵥ Pi.single 0 1 = Pi.single 0 1 := by
-    rw [hg]
+    rw [flrwMetric_toFun]
     ext i
     rw [Matrix.mulVec_diagonal]
     fin_cases i <;> simp [flrwDiagonal]
-  have h0 : flrwDiagonal a k 0 y = 1 := rfl
-  rw [comovingFluid, perfectFluid, hu, hg]
+  rw [comovingFluid, perfectFluid, hu, flrwMetric_toFun]
   ext i j
   by_cases hij : i = j
   · subst hij
     by_cases hi : i = 0
     · subst hi
-      simp [Matrix.vecMulVec_apply, h0]
+      simp [Matrix.vecMulVec_apply]
     · simp [Matrix.vecMulVec_apply, hi]
   · have : (Pi.single 0 1 : Fin 4 → ℝ) i * (Pi.single 0 1 : Fin 4 → ℝ) j = 0 := by
       by_cases hi : i = 0
@@ -95,27 +93,24 @@ a Friedmann–Lemaître–Robertson–Walker spacetime. -/
 theorem satisfiesEinsteinEquation_flrwMetric_iff :
     SatisfiesEinsteinEquation (flrwMetric a k) Λ κ (comovingFluid a k ε p)
       ↔ ∀ t ∈ a.times, FriedmannEquations a k Λ κ ε p t := by
-  have hg : ∀ y, (flrwMetric a k).toFun y = Matrix.diagonal fun i => flrwDiagonal a k i y :=
-    fun _ => rfl
-  have h0 : ∀ y, flrwDiagonal a k 0 y = 1 := fun _ => rfl
   have key : ∀ y ∈ flrwDomain a k,
       ((flrwMetric a k).einstein y - Λ • (flrwMetric a k).toFun y = κ • comovingFluid a k ε p y
         ↔ FriedmannEquations a k Λ κ ε p (y 0)) := by
     intro y hy
-    rw [einstein_flrwMetric hy, hg, comovingFluid_eq, ← Matrix.diagonal_smul,
+    rw [einstein_flrwMetric hy, flrwMetric_toFun, comovingFluid_eq, ← Matrix.diagonal_smul,
       ← Matrix.diagonal_smul, Matrix.diagonal_sub, Matrix.diagonal_eq_diagonal_iff]
     constructor
     · intro h
       have h00 := h 0
       have h11 := h 1
-      simp only [↓reduceIte, Pi.smul_apply, smul_eq_mul, h0, mul_one] at h00
+      simp only [↓reduceIte, Pi.smul_apply, smul_eq_mul, flrwDiagonal_zero, mul_one] at h00
       simp only [Fin.reduceEq, ↓reduceIte, Pi.smul_apply, smul_eq_mul] at h11
       refine ⟨h00, mul_right_cancel₀ (flrwDiagonal_ne_zero hy 1) ?_⟩
       linear_combination h11
     · intro h i
       by_cases hi : i = 0
       · subst hi
-        simp only [↓reduceIte, Pi.smul_apply, smul_eq_mul, h0, mul_one]
+        simp only [↓reduceIte, Pi.smul_apply, smul_eq_mul, flrwDiagonal_zero, mul_one]
         exact h.first
       · simp only [ite_eq_right hi, Pi.smul_apply, smul_eq_mul]
         linear_combination flrwDiagonal a k i y * h.second
@@ -137,23 +132,30 @@ theorem hasDerivAt_first (a : ScaleFactor) (k Λ : ℝ) (ht : t ∈ a.times) :
   field_simp
   ring
 
-/-- **The continuity equation** `ε' + 3 (a'/a) (ε + p) = 0` follows from the Friedmann equations.
-That `ε` is differentiable is part of the conclusion. -/
-theorem hasDerivAt_energyDensity (h : ∀ t ∈ a.times, FriedmannEquations a k Λ κ ε p t)
-    (hκ : κ ≠ 0) (ht : t ∈ a.times) :
+/-- **The continuity equation** `ε' + 3 (a'/a) (ε + p) = 0` follows from the Friedmann equations
+near the time `t`. That `ε` is differentiable is part of the conclusion. -/
+theorem hasDerivAt_energyDensity_of_eventually
+    (h : ∀ᶠ s in 𝓝 t, FriedmannEquations a k Λ κ ε p s) (hκ : κ ≠ 0) (ht : t ∈ a.times) :
     HasDerivAt ε (-3 * (deriv a.toFun t / a.toFun t) * (ε t + p t)) t := by
   have heq : (fun t => κ⁻¹ * (3 * (deriv a.toFun t ^ 2 + k) / a.toFun t ^ 2 - Λ))
-      =ᶠ[𝓝 t] ε := Filter.eventuallyEq_of_mem (a.isOpen_times.mem_nhds ht) fun s hs => by
-    rw [(h s hs).first, inv_mul_cancel_left₀ hκ]
+      =ᶠ[𝓝 t] ε := h.mono fun s hs => by
+    simp only [hs.first, inv_mul_cancel_left₀ hκ]
   refine (((hasDerivAt_first a k Λ ht).const_mul κ⁻¹).congr_of_eventuallyEq heq.symm).congr_deriv ?_
-  have h1 := (h t ht).first
-  have h2 := (h t ht).second
+  have h1 := h.self_of_nhds.first
+  have h2 := h.self_of_nhds.second
   have h3 : deriv (deriv a.toFun) t / a.toFun t - (deriv a.toFun t ^ 2 + k) / a.toFun t ^ 2
       = -(κ * (ε t + p t)) / 2 := by
     linear_combination (1 / 2 : ℝ) * h2 - (1 / 2 : ℝ) * h1
   rw [h3]
   field_simp
   ring
+
+/-- The continuity equation for a solution of the Friedmann equations at all times of the model. -/
+theorem hasDerivAt_energyDensity (h : ∀ t ∈ a.times, FriedmannEquations a k Λ κ ε p t)
+    (hκ : κ ≠ 0) (ht : t ∈ a.times) :
+    HasDerivAt ε (-3 * (deriv a.toFun t / a.toFun t) * (ε t + p t)) t :=
+  hasDerivAt_energyDensity_of_eventually
+    (Filter.eventually_of_mem (a.isOpen_times.mem_nhds ht) h) hκ ht
 
 /-- **The second Friedmann equation from the first one and continuity**, where `a' ≠ 0`. -/
 theorem second_of_first_of_continuity
@@ -175,10 +177,25 @@ theorem second_of_first_of_continuity
     ring
   linear_combination 2 * h3 + h t ht
 
+/-- The Friedmann equations only see the values of `ε` and `p` at the time `t`. -/
+theorem FriedmannEquations.congr {ε' p' : ℝ → ℝ} (h : FriedmannEquations a k Λ κ ε p t)
+    (hε : ε t = ε' t) (hp : p t = p' t) : FriedmannEquations a k Λ κ ε' p' t :=
+  ⟨hε ▸ h.first, hp ▸ h.second⟩
+
 /-- **The acceleration equation** `a''/a = -κ (ε + 3 p)/6 + Λ/3`. -/
 theorem FriedmannEquations.acceleration (h : FriedmannEquations a k Λ κ ε p t) :
     deriv (deriv a.toFun) t / a.toFun t = -(κ * (ε t + 3 * p t)) / 6 + Λ / 3 := by
   linear_combination (1 / 2 : ℝ) * h.second - (1 / 6 : ℝ) * h.first
+
+/-- With `ε + 3 p ≥ 0`, `Λ ≤ 0` and `κ ≥ 0` the expansion does not accelerate. -/
+theorem FriedmannEquations.deriv_deriv_nonpos (h : FriedmannEquations a k Λ κ ε p t)
+    (ht : t ∈ a.times) (hκ : 0 ≤ κ) (hΛ : Λ ≤ 0) (hmatter : 0 ≤ ε t + 3 * p t) :
+    deriv (deriv a.toFun) t ≤ 0 := by
+  have hacc := h.acceleration
+  rw [div_eq_iff (a.ne_zero ht)] at hacc
+  rw [hacc]
+  refine mul_nonpos_of_nonpos_of_nonneg ?_ (a.pos t ht).le
+  linarith [mul_nonneg hκ hmatter]
 
 /-! ### Equations of state -/
 

@@ -66,7 +66,7 @@ theorem isGrowthSolution_iff_meszaros
     (hF : ∀ t ∈ s, FriedmannEquations a 0 0 κ
       (fun t => E * ((a.toFun t / aeq) ^ 3)⁻¹ + E * ((a.toFun t / aeq) ^ 4)⁻¹)
       (fun t => E * ((a.toFun t / aeq) ^ 4)⁻¹ / 3) t)
-    (hsa : s ⊆ a.times) (hκE : 0 < κ * E) (haeq : 0 < aeq)
+    (hsa : s ⊆ a.times) (hκE : κ * E ≠ 0) (haeq : 0 < aeq)
     (hD : ∀ u, 0 < u → HasDerivAt D (D' u) u) (hD' : ∀ u, 0 < u → HasDerivAt D' (D'' u) u) :
     IsGrowthSolution (hubbleRate a) (fun t => κ / 2 * (E * ((a.toFun t / aeq) ^ 3)⁻¹))
         (fun t => D (a.toFun t / aeq))
@@ -120,7 +120,7 @@ theorem isGrowthSolution_iff_meszaros
     field_simp
     ring
   have hc : κ * E * (1 + y) / (3 * y ^ 2) ≠ 0 :=
-    (div_pos (mul_pos hκE (by positivity)) (by positivity)).ne'
+    div_ne_zero (mul_ne_zero hκE (by positivity)) (by positivity)
   constructor
   · rintro ⟨-, h⟩
     have h3 := h2.unique h
@@ -182,8 +182,7 @@ noncomputable def matterRadiationScaleFactor (K : ℝ) (hK : 0 < K) : ScaleFacto
   times := matterRadiationTime K '' Ioi 0
   isOpen_times :=
     have h := matterRadiationTime_properties hK
-    isOpen_image_of_hasStrictDerivAt isOpen_Ioi
-      (fun y hy => (h.1.contDiffAt (isOpen_Ioi.mem_nhds hy)).hasStrictDerivAt_deriv (by simp)) h.2.2
+    isOpen_image_of_injOn isOpen_Ioi h.1.continuousOn h.2.1
   toFun := invFunOn (matterRadiationTime K) (Ioi 0)
   smooth :=
     have h := matterRadiationTime_properties hK
@@ -198,11 +197,10 @@ private theorem hasDerivAt_matterRadiationScaleFactor (hK : 0 < K) {t : ℝ}
   have h := matterRadiationTime_properties hK
   have hy : 0 < y := (matterRadiationScaleFactor K hK).pos t ht
   have h1 := hasDerivAt_invFunOn isOpen_Ioi h.2.1
-    (fun y hy => (h.1.contDiffAt (isOpen_Ioi.mem_nhds hy)).hasStrictDerivAt_deriv (by simp))
-    h.2.2 ht
-  refine h1.congr_deriv ?_
-  change (deriv (matterRadiationTime K) y)⁻¹ = _
-  rw [(hasDerivAt_matterRadiationTime hK (by linarith)).deriv, inv_div]
+    (fun y (hy : 0 < y) => hasDerivAt_matterRadiationTime hK (by linarith))
+    (fun y (hy : 0 < y) => (div_pos hy (mul_pos (sqrt_pos.2 hK)
+      (sqrt_pos.2 (by linarith)))).ne') ht
+  exact h1.congr_deriv (inv_div _ _)
 
 /-- **The universe of matter and radiation solves Einstein's equation**, with `a_eq = 1` and the
 energy density `E` of matter at equality, `K = κ E/3`. -/
@@ -263,7 +261,7 @@ theorem isGrowthSolution_matterRadiation (hK : 0 < κ * E / 3) :
     (satisfiesEinsteinEquation_matterRadiation hK)
   have h := (isGrowthSolution_iff_meszaros (a := a) (κ := κ) (E := E) (aeq := 1) (s := a.times)
     (D := fun y => 1 + 3 * y / 2) (D' := fun _ => 3 / 2) (D'' := fun _ => 0)
-    (by simpa only [div_one] using hF) subset_rfl (by linarith) one_pos
+    (by simpa only [div_one] using hF) subset_rfl (by linarith : 0 < κ * E).ne' one_pos
     (fun u _ => by
       simpa using (((hasDerivAt_id u).const_mul 3).div_const 2).const_add 1)
     (fun u _ => hasDerivAt_const u _)).2 fun t _ => meszarosOperator_one_add _

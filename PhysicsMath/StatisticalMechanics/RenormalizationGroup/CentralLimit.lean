@@ -156,19 +156,20 @@ private theorem contDiff_cgf (h : ∀ t, Integrable (fun x => Real.exp (t * x)) 
   rw [hs, interior_univ] at ha
   exact contDiff_iff_contDiffAt.2 fun x => (ha x trivial).contDiffAt
 
+/-- Two blocks, each scaled by `1/√2` in each of `n` powers, give the factor `2^{1 - n/2}`. -/
+theorem two_mul_inv_sqrt_two_pow (n : ℕ) : (2 : ℝ) * (√2)⁻¹ ^ n = 2 ^ (1 - (n : ℝ) / 2) := by
+  rw [sqrt_eq_rpow, ← rpow_neg zero_le_two, ← rpow_mul_natCast zero_le_two, rpow_sub two_pos,
+    rpow_one, div_eq_mul_inv (2 : ℝ) ((2 : ℝ) ^ ((n : ℝ) / 2)), ← rpow_neg zero_le_two]
+  ring_nf
+
 /-- **The `n`-th cumulant is multiplied by `2^{1 - n/2}`** in every step. -/
 theorem cumulant_blockStep [SFinite μ] (h : ∀ t, Integrable (fun x => Real.exp (t * x)) μ)
     (n : ℕ) : cumulant n (blockStep μ) = (2 : ℝ) ^ (1 - (n : ℝ) / 2) * cumulant n μ := by
   have hc : cgf id (blockStep μ) = fun t => 2 * cgf id μ ((√2)⁻¹ * t) := by
     funext t
     rw [cgf, mgf_blockStep, Real.log_pow, inv_mul_eq_div, cgf, Nat.cast_ofNat]
-  have h2 : (2 : ℝ) * (√2)⁻¹ ^ n = 2 ^ (1 - (n : ℝ) / 2) := by
-    rw [sqrt_eq_rpow, ← rpow_neg zero_le_two, ← rpow_mul_natCast zero_le_two,
-      rpow_sub two_pos, rpow_one,
-      div_eq_mul_inv (2 : ℝ) ((2 : ℝ) ^ ((n : ℝ) / 2)), ← rpow_neg zero_le_two]
-    ring_nf
   rw [cumulant, cumulant, hc, iteratedDeriv_const_mul_field,
-    iteratedDeriv_comp_const_mul (contDiff_cgf h n), ← h2]
+    iteratedDeriv_comp_const_mul (contDiff_cgf h n), ← two_mul_inv_sqrt_two_pow]
   simp only [mul_zero, mul_assoc]
 
 /-- After `k` steps the `n`-th cumulant has been multiplied by `2^{k (1 - n/2)}`: the mean is

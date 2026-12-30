@@ -55,6 +55,18 @@ zero contributes nothing. -/
 noncomputable def entropy (p : ι → ℝ) : ℝ :=
   ∑ i, negMulLog (p i)
 
+/-- The variance is the second moment minus the square of the mean, for weights that add up to
+one. -/
+theorem energyVariance_eq (E : ι → ℝ) {p : ι → ℝ} (hp : ∑ i, p i = 1) :
+    energyVariance E p = ∑ i, p i * E i ^ 2 - meanEnergy E p ^ 2 := by
+  have h : ∀ i, p i * (E i - meanEnergy E p) ^ 2
+      = p i * E i ^ 2 - 2 * meanEnergy E p * (p i * E i) + meanEnergy E p ^ 2 * p i :=
+    fun i => by ring
+  simp only [energyVariance, h, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+    hp]
+  simp only [meanEnergy]
+  ring
+
 /-- The variance of the energy in a probability distribution is nonnegative. -/
 theorem energyVariance_nonneg (E : ι → ℝ) {p : ι → ℝ} (hp : IsDistribution p) :
     0 ≤ energyVariance E p :=

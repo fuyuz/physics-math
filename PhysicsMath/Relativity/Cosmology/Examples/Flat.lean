@@ -24,6 +24,7 @@ The last one is de Sitter spacetime, here in spherical coordinates; `Λ` agrees 
   (`General/Action/StationaryAction.lean`).
 
 ## Main results
+- `friedmannEquations_powerScaleFactor`: `a = (x⁰)^n`
 - `satisfiesEinsteinEquation_dust`, `satisfiesEinsteinEquation_radiation`
 - `satisfiesEinsteinEquation_exponential_iff`
 
@@ -67,13 +68,13 @@ theorem powerScaleFactor_deriv (n : ℝ) {t : ℝ} (ht : 0 < t) :
   rw [h.deriv]
   field_simp
 
-/-- **Dust in a flat universe**: `a ∝ t^(2/3)` and `ε = 4/(3 κ (x⁰)²)`. -/
-theorem satisfiesEinsteinEquation_dust {κ : ℝ} (hκ : κ ≠ 0) :
-    SatisfiesEinsteinEquation (flrwMetric (powerScaleFactor (2 / 3)) 0) 0 κ
-      (comovingFluid (powerScaleFactor (2 / 3)) 0 (fun t => 4 / (3 * κ * t ^ 2)) fun _ => 0) := by
-  refine satisfiesEinsteinEquation_flrwMetric_iff.2 fun t (ht : 0 < t) => ?_
-  have ha := (powerScaleFactor (2 / 3)).ne_zero (t := t) ht
-  obtain ⟨h1, h2⟩ := powerScaleFactor_deriv (2 / 3) ht
+/-- **The flat universe with `a = (x⁰)^n`** solves the Friedmann equations with
+`ε = 3 n²/(κ (x⁰)²)` and `p = n (2 - 3 n)/(κ (x⁰)²)`. -/
+theorem friedmannEquations_powerScaleFactor (n : ℝ) {κ t : ℝ} (hκ : κ ≠ 0) (ht : 0 < t) :
+    FriedmannEquations (powerScaleFactor n) 0 0 κ (fun t => 3 * n ^ 2 / (κ * t ^ 2))
+      (fun t => n * (2 - 3 * n) / (κ * t ^ 2)) t := by
+  have ha := (powerScaleFactor n).ne_zero (t := t) ht
+  obtain ⟨h1, h2⟩ := powerScaleFactor_deriv n ht
   have ht' := ht.ne'
   constructor
   · rw [h1]
@@ -83,22 +84,20 @@ theorem satisfiesEinsteinEquation_dust {κ : ℝ} (hκ : κ ≠ 0) :
     field_simp
     ring
 
+/-- **Dust in a flat universe**: `a ∝ t^(2/3)` and `ε = 4/(3 κ (x⁰)²)`. -/
+theorem satisfiesEinsteinEquation_dust {κ : ℝ} (hκ : κ ≠ 0) :
+    SatisfiesEinsteinEquation (flrwMetric (powerScaleFactor (2 / 3)) 0) 0 κ
+      (comovingFluid (powerScaleFactor (2 / 3)) 0 (fun t => 4 / (3 * κ * t ^ 2)) fun _ => 0) :=
+  satisfiesEinsteinEquation_flrwMetric_iff.2 fun _ ht =>
+    (friedmannEquations_powerScaleFactor (2 / 3) hκ ht).congr (by ring) (by ring)
+
 /-- **Radiation in a flat universe**: `a ∝ t^(1/2)`, `ε = 3/(4 κ (x⁰)²)` and `p = ε/3`. -/
 theorem satisfiesEinsteinEquation_radiation {κ : ℝ} (hκ : κ ≠ 0) :
     SatisfiesEinsteinEquation (flrwMetric (powerScaleFactor (1 / 2)) 0) 0 κ
       (comovingFluid (powerScaleFactor (1 / 2)) 0 (fun t => 3 / (4 * κ * t ^ 2))
-        fun t => 3 / (4 * κ * t ^ 2) / 3) := by
-  refine satisfiesEinsteinEquation_flrwMetric_iff.2 fun t (ht : 0 < t) => ?_
-  have ha := (powerScaleFactor (1 / 2)).ne_zero (t := t) ht
-  obtain ⟨h1, h2⟩ := powerScaleFactor_deriv (1 / 2) ht
-  have ht' := ht.ne'
-  constructor
-  · rw [h1]
-    field_simp
-    ring
-  · rw [h1, h2]
-    field_simp
-    ring
+        fun t => 3 / (4 * κ * t ^ 2) / 3) :=
+  satisfiesEinsteinEquation_flrwMetric_iff.2 fun _ ht =>
+    (friedmannEquations_powerScaleFactor (1 / 2) hκ ht).congr (by ring) (by ring)
 
 /-- The scale factor `a(x⁰) = e^(H x⁰)`. -/
 noncomputable def exponentialScaleFactor (H : ℝ) : ScaleFactor where

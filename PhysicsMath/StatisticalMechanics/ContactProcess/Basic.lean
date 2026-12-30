@@ -88,6 +88,29 @@ theorem sum_contactRate_mul_eq (A : Finset V) (g : Finset V → ℝ) :
     rw [Finset.mem_compl] at hx
     simp [siteRate, toggle, hx]
 
+/-- On the complete graph the mean increment of a function of the number of infected sites depends
+on that number only: each of the `k` infected sites recovers at rate `1`, and each of the others is
+infected at rate `lam k`. -/
+theorem sum_contactRate_top_mul (A : Finset V) (H : ℕ → ℝ) :
+    ∑ B, contactRate (⊤ : SimpleGraph V) lam A B * (H B.card - H A.card)
+      = A.card * (H (A.card - 1) - H A.card)
+        + lam * A.card * (Fintype.card V - A.card) * (H (A.card + 1) - H A.card) := by
+  rw [sum_contactRate_mul_eq (g := fun B => H B.card)]
+  congr 1
+  · rw [sum_congr rfl fun x hx => show H (A.erase x).card - H A.card
+        = H (A.card - 1) - H A.card by rw [card_erase_of_mem hx], sum_const, nsmul_eq_mul]
+  · have hterm : ∀ x ∈ Aᶜ, lam * ((⊤ : SimpleGraph V).neighborFinset x ∩ A).card
+        * (H (insert x A).card - H A.card) = lam * A.card * (H (A.card + 1) - H A.card) := by
+      intro x hx
+      rw [Finset.mem_compl] at hx
+      have hnb : (⊤ : SimpleGraph V).neighborFinset x ∩ A = A :=
+        inter_eq_right.2 fun y hy => by
+          rw [SimpleGraph.mem_neighborFinset, SimpleGraph.top_adj]
+          exact fun h => hx (h ▸ hy)
+      rw [hnb, card_insert_of_notMem hx]
+    rw [sum_congr rfl hterm, sum_const, nsmul_eq_mul, card_compl, Nat.cast_sub A.card_le_univ]
+    ring
+
 /-- **The master equation of the contact process has a solution** for every initial vector. -/
 theorem exists_contact_solution (G : SimpleGraph V) [DecidableRel G.Adj] (lam : ℝ)
     (p₀ : Finset V → ℝ) :

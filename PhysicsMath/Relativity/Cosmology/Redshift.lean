@@ -63,15 +63,13 @@ theorem isGeodesicOn_comoving (hy : y ∈ flrwDomain a k) :
 /-- A comoving observer's velocity is normalized. -/
 theorem metric_comoving_velocity (a : ScaleFactor) (k : ℝ) (y : Fin 4 → ℝ) :
     (Pi.single 0 1 : Fin 4 → ℝ) ⬝ᵥ ((flrwMetric a k).toFun y *ᵥ Pi.single 0 1) = 1 := by
-  have hg : (flrwMetric a k).toFun y = Matrix.diagonal fun i => flrwDiagonal a k i y := rfl
-  rw [hg, single_dotProduct, Matrix.mulVec_diagonal]
+  rw [flrwMetric_toFun, single_dotProduct, Matrix.mulVec_diagonal]
   simp [flrwDiagonal]
 
 /-- A comoving observer measures the frequency `u⁰`. -/
 theorem measuredFrequency_comoving (a : ScaleFactor) (k : ℝ) (y v : Fin 4 → ℝ) :
     measuredFrequency (flrwMetric a k) y (Pi.single 0 1) v = v 0 := by
-  have hg : (flrwMetric a k).toFun y = Matrix.diagonal fun i => flrwDiagonal a k i y := rfl
-  rw [measuredFrequency, hg, single_dotProduct, Matrix.mulVec_diagonal]
+  rw [measuredFrequency, flrwMetric_toFun, single_dotProduct, Matrix.mulVec_diagonal]
   simp [flrwDiagonal]
 
 /-- **Along a null geodesic `a(x⁰) u⁰` is constant.** It is enough that the velocity is null at one
@@ -89,11 +87,7 @@ theorem mul_deriv_time_eq_of_null (hx : IsGeodesicOn (flrwMetric a k) x s) (hs :
       hasDerivAt_pi.1 (hx.differentiableAt l hl).hasDerivAt 0
     have hv0 := hasDerivAt_pi.1 (hx.equation l hl) 0
     have hn := (hx.metric_velocity_eq hs hs' hl h₀).trans hnull
-    have hg : (flrwMetric a k).toFun (x l)
-        = Matrix.diagonal fun i => flrwDiagonal a k i (x l) := rfl
-    rw [hg] at hn
-    simp only [dotProduct, Matrix.mulVec_diagonal, Fin.sum_univ_four, flrwDiagonal,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hn
+    rw [dotProduct_flrwMetric_mulVec_self] at hn
     rw [geodesicTerm_flrwMetric hmem] at hv0
     simp only [Pi.neg_apply, Matrix.cons_val_zero] at hv0
     refine (((a.hasDerivAt hmem.1).comp l hx0).mul hv0).congr_deriv ?_

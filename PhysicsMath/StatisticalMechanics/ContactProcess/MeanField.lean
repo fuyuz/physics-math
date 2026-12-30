@@ -44,28 +44,12 @@ theorem hasDerivWithinAt_meanFraction [Nonempty V] {p : ℝ → Finset V → ℝ
   rw [mul_sum, ← sum_sub_distrib]
   refine sum_congr rfl fun A _ => ?_
   have hN : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  have h1 : ∑ x ∈ A, (((A.erase x).card : ℝ) / Fintype.card V - A.card / Fintype.card V)
-      = -((A.card : ℝ) / Fintype.card V) := by
-    rw [sum_congr rfl fun x hx => show ((A.erase x).card : ℝ) / Fintype.card V
-        - A.card / Fintype.card V = -(1 / Fintype.card V) by
-      rw [← card_erase_add_one hx]; push_cast; ring, sum_const, nsmul_eq_mul]
-    ring
-  have h2 : ∑ x ∈ Aᶜ, lam / Fintype.card V * ((⊤ : SimpleGraph V).neighborFinset x ∩ A).card
-        * (((insert x A).card : ℝ) / Fintype.card V - A.card / Fintype.card V)
-      = lam * (A.card / Fintype.card V * (1 - A.card / Fintype.card V)) := by
-    have hnb : ∀ x ∈ Aᶜ, (⊤ : SimpleGraph V).neighborFinset x ∩ A = A := fun x hx => by
-      rw [Finset.mem_compl] at hx
-      refine inter_eq_right.2 fun y hy => ?_
-      rw [SimpleGraph.mem_neighborFinset, SimpleGraph.top_adj]
-      exact fun h => hx (h ▸ hy)
-    rw [sum_congr rfl fun x hx => show lam / Fintype.card V
-          * ((⊤ : SimpleGraph V).neighborFinset x ∩ A).card
-          * (((insert x A).card : ℝ) / Fintype.card V - A.card / Fintype.card V)
-          = lam / Fintype.card V * A.card / Fintype.card V by
-        rw [hnb x hx, card_insert_of_notMem (Finset.mem_compl.1 hx)]; push_cast; ring,
-      sum_const, nsmul_eq_mul, card_compl, Nat.cast_sub A.card_le_univ]
-    field_simp
-  rw [sum_contactRate_mul_eq, h1, h2]
+  rw [sum_contactRate_top_mul A fun k => (k : ℝ) / Fintype.card V]
+  rcases Nat.eq_zero_or_pos A.card with h0 | h0
+  · simp [h0]
+  rw [Nat.cast_sub h0]
+  push_cast
+  field_simp
   ring
 
 /-- The **mean-field equation** `ẋ = lam x (1 - x) - x` of the infected fraction. -/

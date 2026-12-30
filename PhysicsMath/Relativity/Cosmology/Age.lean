@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import PhysicsMath.Relativity.Cosmology.Friedmann
 
 /-!
@@ -58,18 +57,8 @@ theorem FriedmannEquations.sub_lt_hubbleLength (h : t₁ ≤ t₀) (hsub : Icc t
     (hF : ∀ t ∈ Icc t₁ t₀, FriedmannEquations a k Λ κ ε p t) (hκ : 0 ≤ κ) (hΛ : Λ ≤ 0)
     (hmatter : ∀ t ∈ Icc t₁ t₀, 0 ≤ ε t + 3 * p t) (ha' : 0 < deriv a.toFun t₀) :
     t₀ - t₁ < a.toFun t₀ / deriv a.toFun t₀ := by
-  refine Cosmology.sub_lt_hubbleLength h hsub ?_ ha'
-  refine antitoneOn_of_hasDerivWithinAt_nonpos (f' := deriv (deriv a.toFun)) (convex_Icc t₁ t₀)
-    (a.contDiffOn_deriv.continuousOn.mono hsub)
-    (fun t ht => (a.hasDerivAt_deriv (hsub (interior_subset ht))).hasDerivWithinAt) fun t ht => ?_
-  have ht' := interior_subset ht
-  have hpos := a.pos t (hsub ht')
-  have hacc := (hF t ht').acceleration
-  rw [div_eq_iff hpos.ne'] at hacc
-  rw [hacc]
-  refine mul_nonpos_of_nonpos_of_nonneg ?_ hpos.le
-  have := mul_nonneg hκ (hmatter t ht')
-  linarith
+  exact Cosmology.sub_lt_hubbleLength h hsub (a.antitoneOn_deriv (convex_Icc t₁ t₀) hsub
+    fun t ht => (hF t ht).deriv_deriv_nonpos (hsub ht) hκ hΛ (hmatter t ht)) ha'
 
 /-- **A bound on the age of the universe from Einstein's equation**: for a comoving perfect fluid
 with `ε + 3 p ≥ 0`, with `Λ ≤ 0` and `κ ≥ 0`, a model that expands at `t₀` reaches less than

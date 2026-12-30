@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import PhysicsMath.Astrophysics.StructureFormation.Shell
 public import PhysicsMath.Mathematics.MixedDerivative
+public import PhysicsMath.Mathematics.PlaneDerivativesAt
 
 /-!
 # The linearized shell equation as a derivative
@@ -50,13 +51,11 @@ theorem isShellPerturbation_of_family (hU : IsOpen U) (h0 : (0 : ℝ) ∈ U) (hs
       (∀ u ∈ U, HasDerivAt (F u) (G u t) t) →
       HasDerivAt (fun τ => deriv (fun u => F u τ) 0) (deriv (fun u => G u t) 0) t := by
     intro F G hF hG
-    have hmem : ((0 : ℝ), t) ∈ U ×ˢ s := ⟨h0, ht⟩
-    have h1 := (differentiableAt_deriv_param hW hF hmem).hasDerivAt
-    have h2 := hasDerivAt_fderiv_param hW hF hmem 1
-    rw [fderiv_apply_one_eq_deriv] at h2
-    refine h1.congr_deriv (h2.deriv.symm.trans (EventuallyEq.deriv_eq ?_))
-    filter_upwards [hU.mem_nhds h0] with u hu
-    rw [fderiv_apply_one_eq_deriv, (hG u hu).deriv]
+    have hc : ContDiffAt ℝ 2 ↿(fun τ u => F u τ) (t, 0) :=
+      (hF.contDiffAt (hW.mem_nhds (x := (0, t)) ⟨h0, ht⟩)).comp (f := fun p : ℝ × ℝ => (p.2, p.1))
+        (t, 0) (contDiffAt_snd.prodMk contDiffAt_fst)
+    refine (hasDerivAt_time_deriv_space hc).congr_deriv (EventuallyEq.deriv_eq ?_)
+    filter_upwards [hU.mem_nhds h0] with u hu using (hG u hu).deriv
   refine ⟨key r r' (hr.of_le (by norm_num)) fun u hu => (horbit u hu t ht).2.1, ?_⟩
   refine (key r' (fun u t => -m / r u t ^ 2 + q t * r u t) hr'
     fun u hu => (horbit u hu t ht).2.2).congr_deriv ?_

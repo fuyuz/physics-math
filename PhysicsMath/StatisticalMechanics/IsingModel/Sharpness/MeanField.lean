@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.StatisticalMechanics.IsingModel.Sharpness.Decay
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -37,34 +38,12 @@ namespace PhysicsMath.StatisticalMechanics.IsingModel
 
 variable {d : ℕ} {Λ : Finset (Site d)} {β : ℝ}
 
-/-- `tanh x ≤ x` for `x ≥ 0`. -/
-theorem tanh_le_self {x : ℝ} (hx : 0 ≤ x) : tanh x ≤ x := by
-  have hmono : MonotoneOn (fun x => x * cosh x - sinh x) (Set.Ici 0) := by
-    have hd : ∀ x : ℝ, HasDerivAt (fun x => x * cosh x - sinh x) (x * sinh x) x := fun x => by
-      refine (((hasDerivAt_id x).mul (hasDerivAt_cosh x)).sub (hasDerivAt_sinh x)).congr_deriv ?_
-      simp
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
-      (fun x _ => (hd x).continuousAt.continuousWithinAt) (fun x _ => (hd x).hasDerivWithinAt)
-      fun x hx => ?_
-    rw [interior_Ici] at hx
-    exact mul_nonneg hx.le (sinh_nonneg_iff.mpr hx.le)
-  have h := hmono Set.self_mem_Ici hx hx
-  simp only [zero_mul, sinh_zero, sub_self] at h
-  rw [tanh_eq_sinh_div_cosh, div_le_iff₀ (cosh_pos _)]
-  linarith
-
 /-- `φ_β(S)` increases with `β`. -/
 theorem phi_mono {β' : ℝ} (hβ : 0 ≤ β) (h : β ≤ β') (S : Finset (Site d)) :
     phi β S ≤ phi β' S := by
   refine sum_le_sum fun b _ => mul_le_mul ?_ (twoPoint_mono_beta hβ h _ _ _)
     (twoPoint_nonneg hβ _ _ _) (tanh_nonneg_of_nonneg (hβ.trans h))
-  have hmono : ∀ x y : ℝ, x ≤ y → tanh x ≤ tanh y := fun x y hxy => by
-    rw [tanh_eq_sinh_div_cosh, tanh_eq_sinh_div_cosh,
-      div_le_div_iff₀ (cosh_pos _) (cosh_pos _)]
-    have h := sinh_nonneg_iff.mpr (sub_nonneg.mpr hxy)
-    rw [sinh_sub] at h
-    linarith
-  exact hmono _ _ h
+  exact strictMono_tanh.monotone h
 
 /-- The mean spin at the origin, as a correlation of the graph of `Λ`. -/
 private theorem magnetization_eq_latticeCorr (hβ : 0 ≤ β) :

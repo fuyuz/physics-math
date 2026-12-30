@@ -40,7 +40,8 @@ which follows from the principle of maximum entropy.
 
 ## Not covered
 The value of the spontaneous magnetization and its vanishing at `K_c`, the critical exponents,
-unequal couplings.
+unequal couplings. The scaling relations between critical exponents, and the renormalization group
+on lattices where it is exact, are in `RenormalizationGroup/`.
 
 ## References
 - H. A. Kramers, G. H. Wannier, Phys. Rev. **60**, 252 (1941)

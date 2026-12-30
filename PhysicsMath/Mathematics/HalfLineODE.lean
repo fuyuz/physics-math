@@ -7,11 +7,12 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 /-!
 # Differential equations on the half line `[0, ∞)`
 
-Two facts for equations that hold from the initial time `0` on, with one-sided derivatives there.
+Facts for equations that hold from the initial time `0` on, with one-sided derivatives there.
 Pure analysis; no physical assumption is used.
 
 ## Main results
 - `eq_mul_exp_of_hasDerivWithinAt`: the solution of `w' = c(l) w` is `w 0 exp (∫ c)`
+- `eq_of_hasDerivWithinAt_eq_zero`: a function with vanishing derivative is constant
 - `tendsto_div_self_of_tendsto_deriv`: if `f' → L`, then `f(l) / l → L`
 -/
 
@@ -46,6 +47,13 @@ theorem eq_mul_exp_of_hasDerivWithinAt {c w : ℝ → ℝ} (hc : ContinuousOn c 
   rw [h0, neg_zero, exp_zero, mul_one, exp_neg, ← div_eq_mul_inv,
     div_eq_iff (exp_pos _).ne'] at h1
   exact h1
+
+/-- A function whose derivative within a convex set vanishes is constant on it. -/
+theorem eq_of_hasDerivWithinAt_eq_zero {f : ℝ → ℝ} {s : Set ℝ} (hs : Convex ℝ s)
+    (hf : ∀ k ∈ s, HasDerivWithinAt f 0 s k) {l m : ℝ} (hl : l ∈ s) (hm : m ∈ s) : f l = f m := by
+  have h := hs.norm_image_sub_le_of_norm_hasDerivWithin_le (C := 0) hf
+    (fun _ _ => by rw [norm_zero]) hm hl
+  rwa [zero_mul, norm_le_zero_iff, sub_eq_zero] at h
 
 /-- If the derivative tends to `L`, the function grows like `L l`. -/
 theorem tendsto_div_self_of_tendsto_deriv {f f' : ℝ → ℝ} {L : ℝ}

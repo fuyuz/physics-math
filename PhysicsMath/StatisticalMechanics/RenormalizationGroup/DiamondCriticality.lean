@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Dynamics.FixedPoints.Topology
 public import PhysicsMath.Mathematics.EscapeTime
+public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.StatisticalMechanics.RenormalizationGroup.DiamondLattice
 
 /-!
@@ -338,12 +339,7 @@ theorem tendsto_log_diamondLength_coupling {δ : ℝ} (hδ : 0 < δ)
       (𝓝[≠] diamondCriticalCoupling) (𝓝 diamondExponent) := by
   set Kc := diamondCriticalCoupling with hKc
   have htc : tanh Kc = diamondCritical := tanh_diamondCriticalCoupling
-  have htanh : HasDerivAt tanh (1 / cosh Kc ^ 2) Kc := by
-    have h := (hasDerivAt_sinh Kc).div (hasDerivAt_cosh Kc) (cosh_pos Kc).ne'
-    rw [show tanh = sinh / cosh from funext tanh_eq_sinh_div_cosh]
-    refine h.congr_deriv ?_
-    rw [← cosh_sq_sub_sinh_sq Kc]
-    ring
+  have htanh : HasDerivAt tanh (1 / cosh Kc ^ 2) Kc := hasDerivAt_tanh Kc
   have hd : (1 / cosh Kc ^ 2 : ℝ) ≠ 0 := by
     have := cosh_pos Kc
     positivity
