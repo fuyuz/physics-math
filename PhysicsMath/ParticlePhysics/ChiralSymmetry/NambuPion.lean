@@ -143,11 +143,11 @@ theorem pion_zero_iff (hL : 0 ≤ L) (hG : G ≠ 0) (hM : 0 < M) :
 
 /-- **The pion is massless**: for a solution `M > 0` of the gap equation, the only bound state of
 energy `ω < 2M` in the pseudoscalar channel is at `ω = 0`. -/
-theorem pion_iff_eq_zero (hnu : 0 < nu) (hL : 0 < L) (hM : 0 < M)
+theorem pion_iff_eq_zero (hnu : nu ≠ 0) (hL : 0 < L) (hM : 0 < M)
     (hgap : SolvesGap nu G L M) (hω : ω ^ 2 < 4 * M ^ 2) :
     2 * G * pseudoscalarLoop nu L M ω = 1 ↔ ω = 0 := by
-  have hG := coupling_pos_of_solvesGap hnu hL hgap
-  have hc : 0 < nu / (2 * π ^ 2) := by positivity
+  have hGn := mul_pos_of_solvesGap hnu hL hgap
+  have hG : G ≠ 0 := left_ne_zero_of_mul hGn.ne'
   have h1 : 2 * G * (nu / (2 * π ^ 2) * inverseRootIntegral L (M ^ 2)) = 1 := by
     rw [← show 1 / (2 * G) = _ from hgap]
     field_simp
@@ -157,15 +157,16 @@ theorem pion_iff_eq_zero (hnu : 0 < nu) (hL : 0 < L) (hM : 0 < M)
     linear_combination h1
   have hK := boundStateIntegral_pos hL hM hω
   rw [h, add_eq_left, mul_eq_zero, pow_eq_zero_iff two_ne_zero, or_iff_right]
-  exact mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero hG.ne') hc.ne') hK.ne'
+  exact mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero hG)
+    (div_ne_zero hnu (by positivity))) hK.ne'
 
 /-- **The scalar has the mass `2M`**: for a solution `M > 0` of the gap equation, the only
 solution in `0 ≤ ω ≤ 2M` of the scalar channel is `ω = 2M`. -/
-theorem scalar_iff_eq_two_mul (hnu : 0 < nu) (hL : 0 < L) (hM : 0 < M)
+theorem scalar_iff_eq_two_mul (hnu : nu ≠ 0) (hL : 0 < L) (hM : 0 < M)
     (hgap : SolvesGap nu G L M) (hω0 : 0 ≤ ω) (hω : ω ≤ 2 * M) :
     2 * G * scalarLoop nu L M ω = 1 ↔ ω = 2 * M := by
-  have hG := coupling_pos_of_solvesGap hnu hL hgap
-  have hc : 0 < nu / (2 * π ^ 2) := by positivity
+  have hGn := mul_pos_of_solvesGap hnu hL hgap
+  have hG : G ≠ 0 := left_ne_zero_of_mul hGn.ne'
   have h1 : 2 * G * (nu / (2 * π ^ 2) * inverseRootIntegral L (M ^ 2)) = 1 := by
     rw [← show 1 / (2 * G) = _ from hgap]
     field_simp
@@ -179,7 +180,11 @@ theorem scalar_iff_eq_two_mul (hnu : 0 < nu) (hL : 0 < L) (hM : 0 < M)
     rw [scalarLoop_eq hL.le hM hlt]
     linear_combination h1
   have hK := boundStateIntegral_pos hL hM hlt
-  have hpos : 0 < 2 * G * (nu / (2 * π ^ 2)) * boundStateIntegral L M (ω ^ 2) := by positivity
+  have hpos : 0 < 2 * G * (nu / (2 * π ^ 2)) * boundStateIntegral L M (ω ^ 2) := by
+    have e : 2 * G * (nu / (2 * π ^ 2)) = G * nu / π ^ 2 := by
+      field_simp
+    rw [e]
+    exact mul_pos (div_pos hGn (by positivity)) hK
   have := mul_neg_of_pos_of_neg hpos (sub_neg.2 hlt)
   linarith
 

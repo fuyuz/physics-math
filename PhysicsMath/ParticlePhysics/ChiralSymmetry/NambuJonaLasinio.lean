@@ -225,14 +225,27 @@ theorem dynamicalMass_of_le (hnu : 0 < nu) (hL : 0 < L)
     (h : G ≤ criticalCoupling nu L) : dynamicalMass nu G L = 0 :=
   (dynamicalMass_spec hnu hL).2 h.not_gt
 
-/-- The gap equation has solutions only for a positive coupling. -/
-theorem coupling_pos_of_solvesGap (hnu : 0 < nu) (hL : 0 < L)
-    (h : SolvesGap nu G L M) : 0 < G := by
+/-- For a solution of the gap equation the coupling has the sign of the degeneracy. -/
+theorem mul_pos_of_solvesGap (hnu : nu ≠ 0) (hL : 0 < L) (h : SolvesGap nu G L M) :
+    0 < G * nu := by
   have hI : 0 < inverseRootIntegral L (M ^ 2) :=
     (inverseRootIntegral_nonneg hL.le (M ^ 2 + 1)).trans_lt (strictAntiOn_inverseRootIntegral hL
       (sq_nonneg M) (add_nonneg (sq_nonneg M) zero_le_one) (lt_add_one _))
-  have h' : 0 < 1 / (2 * G) := h ▸ mul_pos (by positivity) hI
-  exact pos_of_mul_pos_right (one_div_pos.1 h') zero_le_two
+  have hG : G ≠ 0 := by
+    rintro rfl
+    rw [SolvesGap, mul_zero, div_zero, eq_comm] at h
+    exact mul_ne_zero (div_ne_zero hnu (by positivity)) hI.ne' h
+  have e : G * nu = π ^ 2 / inverseRootIntegral L (M ^ 2) := by
+    rw [SolvesGap] at h
+    field_simp at h ⊢
+    linear_combination -h
+  rw [e]
+  exact div_pos (by positivity) hI
+
+/-- The gap equation has solutions only for a positive coupling. -/
+theorem coupling_pos_of_solvesGap (hnu : 0 < nu) (hL : 0 < L)
+    (h : SolvesGap nu G L M) : 0 < G :=
+  pos_of_mul_pos_left (mul_pos_of_solvesGap hnu.ne' hL h) hnu.le
 
 /-- **A positive solution of the gap equation exists exactly for `G > G_c`.** -/
 theorem exists_solvesGap_iff (hnu : 0 < nu) (hL : 0 < L) :
