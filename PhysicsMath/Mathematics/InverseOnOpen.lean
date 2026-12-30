@@ -9,10 +9,9 @@ public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 /-!
 # The inverse of a function with non-vanishing derivative on an open set of the line
 
-For `f` injective on an open set `s` with `f' ≠ 0` there, the image `f '' s` is open and the inverse
-`Function.invFunOn f s` has the derivative `1/f'`; it is smooth on the image if `f` is smooth on `s`.
-Pure analysis; no
-physical assumption is used.
+For `f` injective on an open set `s` with `f' ≠ 0` there, the image `f '' s` is open and the
+inverse `Function.invFunOn f s` has the derivative `1/f'`; it is smooth on the image if `f` is
+smooth on `s`. Pure analysis; no physical assumption is used.
 
 ## Main results
 - `isOpen_image_of_hasStrictDerivAt`
