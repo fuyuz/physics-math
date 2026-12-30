@@ -180,6 +180,26 @@ theorem satisfiesEinsteinEquation_eddington_reissnerNordstrom {rs rq Λ κ Q : �
   generalize reissnerNordstromFunction rs rq Λ = F
   fin_cases a <;> fin_cases b <;> simp [eddingtonMatrix] <;> field_simp <;> ring
 
+/-- The Jacobian matrix of the change of coordinates `x⁰ ↦ x⁰ - h(r)`. -/
+private theorem jacobian_shiftTime {h : ℝ → ℝ} {p : ℝ} {y : Fin 4 → ℝ}
+    (hd : HasDerivAt h p (y 1)) :
+    jacobian (fun y => Function.update y 0 (y 0 - h (y 1))) y
+      = !![1, -p, 0, 0; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1] := by
+  have hh : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => h (z 1)) y :=
+    hd.differentiableAt.comp y (differentiableAt_apply 1 y)
+  ext a b
+  rw [jacobian, Matrix.of_apply]
+  by_cases ha : a = 0
+  · subst ha
+    have h0 : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => z 0) y := differentiableAt_apply 0 y
+    simp only [Function.update_self]
+    rw [partialDeriv_sub h0 hh, partialDeriv_coord (F := fun s => s) (hasDerivAt_id (y 0)),
+      partialDeriv_coord hd]
+    fin_cases b <;> simp
+  · simp only [Function.update_of_ne ha]
+    rw [partialDeriv_coord (F := fun s => s) (hasDerivAt_id (y a))]
+    fin_cases a <;> fin_cases b <;> simp at ha ⊢
+
 /-- **Outside the horizon the two metrics agree.** On an interval `J` of radii with `f > 0` there is
 `r_*` with `r_*' = 1/f` such that the change of coordinates `x⁰ = v - r_*(r)` carries the metric
 `f dt² - dr²/f - r² dΩ²` to the Eddington–Finkelstein metric and keeps the Coulomb field. -/
@@ -206,28 +226,7 @@ theorem exists_coordChange_eddington {J : Set ℝ} (hJ : IsOpen J) (hJ' : IsPrec
   have h2 : ∀ y, ψ y 2 = y 2 := fun y => Function.update_of_ne (by decide) _ _
   set Jm : (Fin 4 → ℝ) → Matrix (Fin 4) (Fin 4) ℝ :=
     fun y => !![1, -(f (y 1))⁻¹, 0, 0; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1] with hJm
-  have hjac : ∀ y ∈ U, jacobian ψ y = Jm y := fun y hy => by
-    have hrs : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => rstar (z 1)) y :=
-      (hd _ hy.2).differentiableAt.comp y (differentiableAt_apply 1 y)
-    ext a b
-    rw [jacobian, Matrix.of_apply]
-    by_cases ha : a = 0
-    · subst ha
-      have h : (fun z => ψ z 0) = fun z => z 0 - rstar (z 1) := by
-        funext z
-        rw [hψ]
-        exact Function.update_self _ _ _
-      have h0 : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => z 0) y := differentiableAt_apply 0 y
-      rw [h, partialDeriv_sub h0 hrs,
-        partialDeriv_coord (F := fun s => s) (hasDerivAt_id (y 0)),
-        partialDeriv_coord (hd _ hy.2)]
-      fin_cases b <;> simp [hJm]
-    · have h : (fun z => ψ z a) = fun z => z a := by
-        funext z
-        rw [hψ]
-        exact Function.update_of_ne ha _ _
-      rw [h, partialDeriv_coord (F := fun s => s) (hasDerivAt_id (y a))]
-      fin_cases a <;> fin_cases b <;> simp [hJm] at ha ⊢
+  have hjac : ∀ y ∈ U, jacobian ψ y = Jm y := fun y hy => jacobian_shiftTime (hd _ hy.2)
   have hsmooth : ∀ y ∈ U, SmoothVecAt ψ y := fun y hy a => by
     by_cases ha : a = 0
     · subst ha
