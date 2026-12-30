@@ -24,6 +24,7 @@ with `η = 1` for a body with proper time as parameter and `η = 0` for light.
 - `kerrEnergy`, `kerrAngularMomentum`, `kerrRadialPotential`
 
 ## Main results
+- `hasDerivAt_covariant_velocity`: `d(g_kμ u^μ)/dλ = ½ (∂_k g) u u`, for every metric
 - `kerrEnergy_eq_of_isGeodesicOn`, `kerrAngularMomentum_eq_of_isGeodesicOn`
 - `kerr_stays_equatorial`
 - `kerr_radial_equation`, `IsGeodesicOn.kerr_radial_equation`
@@ -49,12 +50,12 @@ namespace PhysicsMath.Relativity.BlackHoles
 
 variable {M a : ℝ} {x : ℝ → Fin 4 → ℝ} {s : Set ℝ} {l l₀ l₁ l₂ : ℝ}
 
-/-- If the metric does not depend on the coordinate `x^k`, then `g_kμ u^μ` does not change along a
-geodesic. -/
-theorem hasDerivAt_lowered_velocity {n : ℕ} {g : ChartMetric n} {x : ℝ → Fin n → ℝ} {s : Set ℝ}
-    (hx : IsGeodesicOn g x s) (hl : l ∈ s) (k : Fin n)
-    (hk : ∀ y ∈ g.domain, matrixDeriv k g.toFun y = 0) :
-    HasDerivAt (fun t => (g.toFun (x t) *ᵥ deriv x t) k) 0 l := by
+/-- **The covariant velocity** changes along a geodesic by
+`d(g_kμ u^μ)/dλ = ½ (∂_k g_μν) u^μ u^ν`. -/
+theorem hasDerivAt_covariant_velocity {n : ℕ} {g : ChartMetric n} {x : ℝ → Fin n → ℝ}
+    {s : Set ℝ} (hx : IsGeodesicOn g x s) (hl : l ∈ s) (k : Fin n) :
+    HasDerivAt (fun t => (g.toFun (x t) *ᵥ deriv x t) k)
+      (deriv x l ⬝ᵥ (matrixDeriv k g.toFun (x l) *ᵥ deriv x l) / 2) l := by
   have hmem := hx.mem_domain l hl
   set v := deriv x l with hv
   set G := geodesicTerm g (x l) v with hG
@@ -67,13 +68,6 @@ theorem hasDerivAt_lowered_velocity {n : ℕ} {g : ChartMetric n} {x : ℝ → F
       (hasDerivAt_metric_comp (hx.differentiableAt l hl) hmem k b).fun_mul (hvel b)
     exact h
   refine h.congr_deriv ?_
-  have h0 : ∀ i j : Fin n, ∑ e, (g.christoffel (x l) k e i * g.toFun (x l) e j
-      + g.toFun (x l) i e * g.christoffel (x l) k e j) = 0 := fun i j => by
-    have h := congrFun (congrFun (g.matrixDeriv_metric hmem k) i) j
-    rw [hk _ hmem] at h
-    simp only [Matrix.zero_apply, Matrix.add_apply, Matrix.mul_apply, Matrix.transpose_apply,
-      ← Finset.sum_add_distrib] at h
-    exact h.symm
   have hDg : ∀ c, matrixDeriv c g.toFun (x l) = (g.christoffel (x l) c)ᵀ * g.toFun (x l)
       + g.toFun (x l) * g.christoffel (x l) c := fun c => g.matrixDeriv_metric hmem c
   have hDv : D *ᵥ v - g.toFun (x l) *ᵥ G
@@ -96,17 +90,16 @@ theorem hasDerivAt_lowered_velocity {n : ℕ} {g : ChartMetric n} {x : ℝ → F
         rw [Matrix.transpose_apply, Matrix.transpose_apply, g.christoffel_symm hmem]
     exact congrArg (v c * ·) (congrArg (· ⬝ᵥ (g.toFun (x l) *ᵥ v)) e)
   rw [hsum, hDv, hsw]
-  -- the quadratic form of `Γ_kᵀ g` is half of that of `∂_k g = 0`
+  -- the quadratic form of `Γ_kᵀ g` is half of that of `∂_k g`
   set N := (g.christoffel (x l) k)ᵀ * g.toFun (x l) with hN
   have hNt : Nᵀ = g.toFun (x l) * g.christoffel (x l) k := by
     rw [hN, Matrix.transpose_mul, Matrix.transpose_transpose, g.transpose_eq hmem]
-  have hNN : N + Nᵀ = 0 := by
-    rw [hNt, hN, ← hDg, hk _ hmem]
+  have hNN : N + Nᵀ = matrixDeriv k g.toFun (x l) := by
+    rw [hNt, hN, ← hDg]
   have hq : v ⬝ᵥ (Nᵀ *ᵥ v) = v ⬝ᵥ (N *ᵥ v) := by
     rw [Matrix.mulVec_transpose, dotProduct_comm, ← Matrix.dotProduct_mulVec]
-  have h2 : v ⬝ᵥ ((N + Nᵀ) *ᵥ v) = 0 := by rw [hNN, Matrix.zero_mulVec, dotProduct_zero]
-  rw [Matrix.add_mulVec, dotProduct_add, hq] at h2
-  linarith
+  rw [← hNN, Matrix.add_mulVec, dotProduct_add, hq]
+  ring
 
 /-! ### Energy and angular momentum -/
 
@@ -126,8 +119,8 @@ private theorem lowered_eq (hx : IsGeodesicOn (kerrMetric M a) x s) (hs : IsOpen
       = (kerrMatrix M a (x l₂ 1) (x l₂ 2) *ᵥ deriv x l₂) k := by
   have h : ∀ l ∈ s, HasDerivAt
       (fun t => ((kerrMetric M a).toFun (x t) *ᵥ deriv x t) k) 0 l := fun l hl => by
-    refine hasDerivAt_lowered_velocity hx hl k fun y hy => ?_
-    rw [matrixDeriv_kerrMetric hy]
+    refine (hasDerivAt_covariant_velocity hx hl k).congr_deriv ?_
+    rw [matrixDeriv_kerrMetric (hx.mem_domain l hl)]
     rcases hk with rfl | rfl <;> simp
   exact hs.is_const_of_deriv_eq_zero hs'
     (fun l hl => (h l hl).differentiableAt.differentiableWithinAt) (fun l hl => (h l hl).deriv)
