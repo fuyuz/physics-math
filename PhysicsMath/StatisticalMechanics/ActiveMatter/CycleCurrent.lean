@@ -57,19 +57,33 @@ def cycleRates (kp km : ZMod N → ℝ) (i j : ZMod N) : ℝ :=
 def cycleCurrent (kp km p : ZMod N → ℝ) (i : ZMod N) : ℝ := p i * kp i - p (i + 1) * km (i + 1)
 
 omit [NeZero N] in
+/-- On a ring of at least three states `2 ≠ 0`: the two neighbours of a state differ. -/
+theorem two_ne_zero_zmod (hN : 3 ≤ N) : (2 : ZMod N) ≠ 0 := fun h => by
+  rw [← Nat.cast_two, ZMod.natCast_eq_zero_iff] at h
+  exact absurd (Nat.le_of_dvd two_pos h) (by omega)
+
+omit [NeZero N] in
+theorem one_ne_zero_zmod (hN : 3 ≤ N) : (1 : ZMod N) ≠ 0 := fun h =>
+  two_ne_zero_zmod hN (by rw [← one_add_one_eq_two, h, add_zero])
+
+omit [NeZero N] in
+/-- On a ring of at least three states each neighbour is reached by one channel. -/
+theorem cycleRates_neighbours (hN : 3 ≤ N) (kp km : ZMod N → ℝ) (i : ZMod N) :
+    cycleRates kp km i (i + 1) = kp i ∧ cycleRates kp km i (i - 1) = km i := by
+  have h2 := two_ne_zero_zmod hN
+  have h₁ : i + 1 ≠ i - 1 := fun h => h2 (by linear_combination h)
+  simp [cycleRates, h₁, h₁.symm]
+
+omit [NeZero N] in
 /-- On a ring of at least three states this is the net probability current `current` of
 stochastic thermodynamics. (On a ring of two states that current collects both bonds.) -/
-theorem current_cycleRates (hN : 2 < N) (kp km p : ZMod N → ℝ) (i : ZMod N) :
+theorem current_cycleRates (hN : 3 ≤ N) (kp km p : ZMod N → ℝ) (i : ZMod N) :
     current (cycleRates kp km) p i (i + 1) = cycleCurrent kp km p i := by
-  have h2 : (2 : ZMod N) ≠ 0 := fun h => by
-    rw [← Nat.cast_two, ZMod.natCast_eq_zero_iff] at h
-    exact absurd (Nat.le_of_dvd two_pos h) (by omega)
-  have h1 : (1 : ZMod N) ≠ 0 := fun h => h2 (by rw [← one_add_one_eq_two, h, add_zero])
-  have hne : i ≠ i + 1 := fun h => h1 (by linear_combination -h)
-  have hfwd : i + 1 ≠ i - 1 := fun h => h2 (by linear_combination h)
-  have hbwd : i ≠ i + 1 + 1 := fun h => h2 (by linear_combination -h)
-  simp only [current, flux, cycleRates, cycleCurrent, ite_eq_right hne, ite_eq_right hne.symm,
-    ite_eq_right hfwd, ite_eq_right hbwd, add_sub_cancel_right, ite_true, add_zero, zero_add]
+  have hne : i ≠ i + 1 := fun h => one_ne_zero_zmod hN (by linear_combination -h)
+  have hb := (cycleRates_neighbours hN kp km (i + 1)).2
+  rw [add_sub_cancel_right] at hb
+  rw [current, flux, flux, ite_eq_right hne, ite_eq_right hne.symm,
+    (cycleRates_neighbours hN kp km i).1, hb, cycleCurrent]
 
 /-- The master equation of the ring is the balance of the currents of the two bonds of a state. -/
 theorem masterRHS_cycleRates (kp km p : ZMod N → ℝ) (i : ZMod N) :

@@ -101,16 +101,6 @@ theorem cycleIncrement_swap (i j : ZMod N) : cycleIncrement j i = -cycleIncremen
   unfold cycleIncrement
   ring
 
-omit [NeZero N] in
-private theorem two_ne_zero_zmod (hN : 3 ≤ N) : (2 : ZMod N) ≠ 0 := fun h => by
-  have : ((2 : ℕ) : ZMod N) = 0 := by exact_mod_cast h
-  rw [ZMod.natCast_eq_zero_iff] at this
-  exact absurd (Nat.le_of_dvd two_pos this) (by omega)
-
-omit [NeZero N] in
-private theorem one_ne_zero_zmod (hN : 3 ≤ N) : (1 : ZMod N) ≠ 0 := fun h =>
-  two_ne_zero_zmod hN (by rw [← one_add_one_eq_two, h, add_zero])
-
 /-- On a ring of at least three states only the two neighbours are reached, by one channel
 each. -/
 private theorem sum_neighbours (hN : 3 ≤ N) (i : ZMod N) (f : ZMod N → ℝ)
@@ -122,18 +112,12 @@ private theorem sum_neighbours (hN : 3 ≤ N) (i : ZMod N) (f : ZMod N → ℝ)
   exact hf j hj.1 hj.2
 
 omit [NeZero N] in
-private theorem rates_eq (hN : 3 ≤ N) (i : ZMod N) :
-    cycleRates kp km i (i + 1) = kp i ∧ cycleRates kp km i (i - 1) = km i := by
-  have hne : i + 1 ≠ i - 1 := fun h => two_ne_zero_zmod hN (by linear_combination h)
-  simp [cycleRates, hne, hne.symm]
-
-omit [NeZero N] in
 private theorem flux_eq (hN : 3 ≤ N) (i : ZMod N) :
     flux (cycleRates kp km) p i (i + 1) = p i * kp i
       ∧ flux (cycleRates kp km) p i (i - 1) = p i * km i := by
   have h1 : i ≠ i + 1 := fun h => one_ne_zero_zmod hN (by linear_combination -h)
   have h2 : i ≠ i - 1 := fun h => one_ne_zero_zmod hN (by linear_combination h)
-  rw [flux, flux, ite_eq_right h1, ite_eq_right h2, (rates_eq hN i).1, (rates_eq hN i).2]
+  rw [flux, flux, ite_eq_right h1, ite_eq_right h2, (cycleRates_neighbours hN kp km i).1, (cycleRates_neighbours hN kp km i).2]
   exact ⟨rfl, rfl⟩
 
 omit [NeZero N] in
@@ -232,9 +216,9 @@ theorem IsMotorCycle.uncertainty (h : IsMotorCycle T Δμ F d kp km) (hT : 0 < T
         rw [not_or] at hc
         simp [cycleRates, hc.1, hc.2] at hxy
       · rintro (rfl | rfl)
-        · rw [(rates_eq hN x).1]
+        · rw [(cycleRates_neighbours hN kp km x).1]
           exact h.forward_pos x
-        · rw [(rates_eq hN x).2]
+        · rw [(cycleRates_neighbours hN kp km x).2]
           exact h.backward_pos x
     have e1 : (b = a + 1) = (a = b - 1) := propext ⟨fun h => by rw [h]; ring,
       fun h => by rw [h]; ring⟩
