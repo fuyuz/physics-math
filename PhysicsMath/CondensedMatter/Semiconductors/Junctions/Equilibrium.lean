@@ -91,7 +91,8 @@ theorem holeCurrent_eq_mul_deriv (he : e ≠ 0) (hT : T ≠ 0) (hD : D = μ * T 
   field_simp
   ring
 
-private theorem eq_const_mul_exp_iff {f u : ℝ → ℝ} (hf : Differentiable ℝ fun y => f y * exp (-u y)) :
+private theorem eq_const_mul_exp_iff {f u : ℝ → ℝ}
+    (hf : Differentiable ℝ fun y => f y * exp (-u y)) :
     (∀ x, deriv (fun y => f y * exp (-u y)) x = 0) ↔ ∃ C, ∀ x, f x = C * exp (u x) := by
   constructor
   · intro h

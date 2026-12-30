@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+public import PhysicsMath.Mathematics.FermiTail
 public import PhysicsMath.Mathematics.Sommerfeld
 
 /-!
@@ -27,9 +28,6 @@ namespace PhysicsMath.Mathematics
 
 open Real MeasureTheory Set Filter
 open scoped Topology
-
-theorem strictAnti_fermi : StrictAnti fermi := fun x y h =>
-  inv_strictAnti₀ (by positivity) (by gcongr)
 
 /-- `e^{-x} - f(x) = e^{-x} f(x)`. -/
 theorem exp_neg_sub_fermi (x : ℝ) : exp (-x) - fermi x = exp (-x) * fermi x := by
