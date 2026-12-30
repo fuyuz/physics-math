@@ -294,6 +294,68 @@ theorem sum_integral_grid {f : ℝ × ℝ → ℂ} (hf : Continuous f) (h : ℝ)
   refine intervalIntegral.integral_congr fun x _ => ?_
   exact hsum (fun y => f (x, y)) (hf.comp (by fun_prop))
 
+/-- A square of side `L` divided finely enough: every small square lies in one of the sets of a
+given open cover of the plane. -/
+private theorem exists_grid_subordinate {ι : Type*} {U : ι → Set (ℝ × ℝ)}
+    (hopen : ∀ κ, IsOpen (U κ)) (hcover : ∀ k, ∃ κ, k ∈ U κ) {L : ℝ} (hL : 0 < L) :
+    ∃ N : ℕ, 0 < N ∧ ∀ i j : ℕ, i < N → j < N → ∃ κ,
+      Icc (i * (L / N) : ℝ) (i * (L / N) + L / N) ×ˢ Icc (j * (L / N) : ℝ) (j * (L / N) + L / N)
+        ⊆ U κ := by
+  have hK : IsCompact (Icc (0 : ℝ) L ×ˢ Icc (0 : ℝ) L) := isCompact_Icc.prod isCompact_Icc
+  obtain ⟨δ, hδ, hball⟩ := lebesgue_number_lemma_of_metric hK hopen
+    (fun k _ => mem_iUnion.2 (hcover k))
+  obtain ⟨N, hN⟩ := exists_nat_gt (L / δ)
+  have hN0 : 0 < N := by
+    have : (0 : ℝ) < N := lt_trans (div_pos hL hδ) hN
+    exact_mod_cast this
+  refine ⟨N, hN0, fun i j hi hj => ?_⟩
+  set h : ℝ := L / N with hh
+  have hh0 : 0 ≤ h := by positivity
+  have hNr : (N : ℝ) ≠ 0 := by positivity
+  have hNh : (N : ℝ) * h = L := by rw [hh]; field_simp
+  have hhδ : h < δ := by
+    rw [hh, div_lt_iff₀ (by positivity)]
+    rw [div_lt_iff₀ hδ] at hN
+    linarith
+  have hcorner : ∀ i < N, (i : ℝ) * h ∈ Icc (0 : ℝ) L := by
+    intro i hi
+    refine ⟨by positivity, ?_⟩
+    rw [← hNh]
+    have : (i : ℝ) ≤ N := by exact_mod_cast hi.le
+    gcongr
+  obtain ⟨κ, hκ⟩ := hball (i * h, j * h) ⟨hcorner i hi, hcorner j hj⟩
+  refine ⟨κ, Subset.trans ?_ hκ⟩
+  rintro ⟨x, y⟩ ⟨hx, hy⟩
+  rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq]
+  have := hx.1
+  have := hx.2
+  have := hy.1
+  have := hy.2
+  constructor <;> rw [abs_lt] <;> constructor <;> linarith
+
+/-- The product over all squares of a periodic grid of the ratios of the values on opposite edges
+is `1`: each edge between two squares is met twice. -/
+private theorem prod_boundary_ratios_eq_one {Th Tv : ℕ → ℕ → ℂ} {N : ℕ}
+    (hThN : ∀ i, Th i N = Th i 0) (hTvN : ∀ j, Tv N j = Tv 0 j)
+    (hne : ∀ i j, Th i j ≠ 0 ∧ Tv i j ≠ 0) :
+    (∏ i ∈ Finset.range N, ∏ j ∈ Finset.range N,
+      (Th i j / Th i (j + 1)) * (Tv (i + 1) j / Tv i j)) = 1 := by
+  have tel : ∀ f : ℕ → ℂ, (∀ i, f i ≠ 0) →
+      (∏ i ∈ Finset.range N, f i / f (i + 1)) = f 0 / f N := by
+    intro f hf
+    have := Finset.prod_range_div' (fun i => Units.mk0 (f i) (hf i)) N
+    simpa using congr(($this : ℂ))
+  have tel' : ∀ f : ℕ → ℂ, (∀ i, f i ≠ 0) →
+      (∏ i ∈ Finset.range N, f (i + 1) / f i) = f N / f 0 := by
+    intro f hf
+    have := Finset.prod_range_div (fun i => Units.mk0 (f i) (hf i)) N
+    simpa using congr(($this : ℂ))
+  simp only [Finset.prod_mul_distrib]
+  rw [Finset.prod_comm (f := fun i j => Tv (i + 1) j / Tv i j)]
+  rw [Finset.prod_eq_one fun i _ => ?_, Finset.prod_eq_one fun j _ => ?_, one_mul]
+  · rw [tel' (fun i => Tv i j) fun i => (hne i j).2, hTvN, div_self (hne 0 j).2]
+  · rw [tel (fun j => Th i j) fun j => (hne i j).1, hThN, div_self (hne i 0).1]
+
 namespace IsPeriodicIdempotent
 
 variable {P : ℝ × ℝ → Matrix n n ℂ}
@@ -315,44 +377,20 @@ theorem exp_integral_curvature (hP : IsPeriodicIdempotent P) :
   choose U hmem hF using hP.exists_frame hr
   have F := fun k => Classical.choice (hF k)
   -- a grid that is fine enough
-  have hK : IsCompact (Icc (0 : ℝ) (2 * π) ×ˢ Icc (0 : ℝ) (2 * π)) :=
-    isCompact_Icc.prod isCompact_Icc
-  obtain ⟨δ, hδ, hball⟩ := lebesgue_number_lemma_of_metric hK (fun k => (F k).isOpen)
-    (fun k _ => mem_iUnion.2 ⟨k, hmem k⟩)
-  obtain ⟨N, hN⟩ := exists_nat_gt (2 * π / δ)
-  have hN0 : 0 < N := by
-    have : (0 : ℝ) < N := lt_trans (div_pos Real.two_pi_pos hδ) hN
-    exact_mod_cast this
+  obtain ⟨N, hN0, hgrid⟩ := exists_grid_subordinate (fun k => (F k).isOpen)
+    (fun k => ⟨k, hmem k⟩) Real.two_pi_pos
   have hNr : (N : ℝ) ≠ 0 := by positivity
   set h : ℝ := 2 * π / N with hh
   have hh0 : 0 ≤ h := by positivity
   have hNh : (N : ℝ) * h = 2 * π := by rw [hh]; field_simp
-  have hhδ : h < δ := by
-    rw [hh, div_lt_iff₀ (by positivity)]
-    rw [div_lt_iff₀ hδ] at hN
-    linarith
-  have hcorner : ∀ i ∈ Finset.range N, (i : ℝ) * h ∈ Icc (0 : ℝ) (2 * π) := by
-    intro i hi
-    refine ⟨by positivity, ?_⟩
-    rw [← hNh]
-    have : (i : ℝ) ≤ N := by exact_mod_cast (Finset.mem_range.1 hi).le
-    gcongr
   have hcell : ∀ i j : ℕ, ∃ κ, i < N → j < N →
       Icc (i * h : ℝ) (i * h + h) ×ˢ Icc (j * h : ℝ) (j * h + h) ⊆ U κ := by
     intro i j
     by_cases hij : i < N ∧ j < N
     swap
     · exact ⟨0, fun h1 h2 => absurd ⟨h1, h2⟩ hij⟩
-    obtain ⟨κ, hκ⟩ := hball (i * h, j * h)
-      ⟨hcorner i (Finset.mem_range.2 hij.1), hcorner j (Finset.mem_range.2 hij.2)⟩
-    refine ⟨κ, fun _ _ => Subset.trans ?_ hκ⟩
-    rintro ⟨x, y⟩ ⟨hx, hy⟩
-    rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq]
-    have := hx.1
-    have := hx.2
-    have := hy.1
-    have := hy.2
-    constructor <;> rw [abs_lt] <;> constructor <;> linarith
+    obtain ⟨κ, hκ⟩ := hgrid i j hij.1 hij.2
+    exact ⟨κ, fun _ _ => hκ⟩
   choose κ hκ using hcell
   -- frames on all cells, periodic in the labels
   set τ : ℕ → ℕ → ℝ × ℝ := fun i j => (((i / N : ℕ) : ℝ) * (2 * π), ((j / N : ℕ) : ℝ) * (2 * π))
@@ -453,30 +491,12 @@ theorem exp_integral_curvature (hP : IsPeriodicIdempotent P) :
         rw [hstep i]
         exact left_mem_Icc.2 (le_add_of_nonneg_right hh0)
     rw [htop, hright, div_mul_div_comm]
-  -- the product over all squares
-  have hprod : (∏ i ∈ Finset.range N, ∏ j ∈ Finset.range N,
-      (Th i j / Th i (j + 1)) * (Tv (i + 1) j / Tv i j)) = 1 := by
-    have tel : ∀ f : ℕ → ℂ, (∀ i, f i ≠ 0) →
-        (∏ i ∈ Finset.range N, f i / f (i + 1)) = f 0 / f N := by
-      intro f hf
-      have := Finset.prod_range_div' (fun i => Units.mk0 (f i) (hf i)) N
-      simpa using congr(($this : ℂ))
-    have tel' : ∀ f : ℕ → ℂ, (∀ i, f i ≠ 0) →
-        (∏ i ∈ Finset.range N, f (i + 1) / f i) = f N / f 0 := by
-      intro f hf
-      have := Finset.prod_range_div (fun i => Units.mk0 (f i) (hf i)) N
-      simpa using congr(($this : ℂ))
-    simp only [Finset.prod_mul_distrib]
-    rw [Finset.prod_comm (f := fun i j => Tv (i + 1) j / Tv i j)]
-    rw [Finset.prod_eq_one fun i _ => ?_, Finset.prod_eq_one fun j _ => ?_, one_mul]
-    · rw [tel' (fun i => Tv i j) fun i => (hne i j).2, hTvN, div_self (hne 0 j).2]
-    · rw [tel (fun j => Th i j) fun j => (hne i j).1, hThN, div_self (hne i 0).1]
   have htot : Complex.exp (-∫ x in (0 : ℝ)..2 * π, ∫ y in (0 : ℝ)..2 * π,
       projectionCurvature P (x, y)) = 1 := by
     rw [← hNh, ← sum_integral_grid hP.continuous_curvature h N, ← Finset.sum_neg_distrib,
       Complex.exp_sum]
     simp only [← Finset.sum_neg_distrib, Complex.exp_sum, hsq]
-    exact hprod
+    exact prod_boundary_ratios_eq_one hThN hTvN hne
   rwa [Complex.exp_neg, inv_eq_one] at htot
 
 /-- **The Chern integral of a smooth periodic family of projections is an integer.** -/
