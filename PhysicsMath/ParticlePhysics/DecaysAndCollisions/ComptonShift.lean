@@ -40,7 +40,7 @@ noncomputable def comptonCos (m x y : ℝ) : ℝ := 1 - m ^ 2 * (1 / y - 1 / x)
 
 /-- **Compton's shift**: `1/ω' - 1/ω = (1 - cos θ)/m`, from the conservation of energy for the
 momenta `k`, `0` before and `k'`, `k - k'` after the collision. -/
-theorem compton_shift {m : ℝ} (hm : 0 < m) {k k' : Momentum} (hk : k ≠ 0) (hk' : k' ≠ 0)
+theorem compton_shift {m : ℝ} (hm : m ≠ 0) {k k' : Momentum} (hk : k ≠ 0) (hk' : k' ≠ 0)
     (hE : ‖k‖ + m = ‖k'‖ + particleEnergy m (k - k')) :
     1 / ‖k'‖ - 1 / ‖k‖ = (1 - ⟪k, k'⟫ / (‖k‖ * ‖k'‖)) / m := by
   have h1 : particleEnergy m (k - k') ^ 2 = (‖k‖ + m - ‖k'‖) ^ 2 := by
@@ -50,7 +50,6 @@ theorem compton_shift {m : ℝ} (hm : 0 < m) {k k' : Momentum} (hk : k ≠ 0) (h
     linear_combination -(1 / 2 : ℝ) * h1
   have ha := norm_ne_zero_iff.2 hk
   have hb := norm_ne_zero_iff.2 hk'
-  have := hm.ne'
   field_simp
   linear_combination h2
 
@@ -65,7 +64,7 @@ theorem comptonCos_eq_cos {m : ℝ} (hm : 0 < m) {k k' : Momentum} (hk : k ≠ 0
     intro q
     rw [minkowski_fourMomentum, inner_zero_left, sub_zero, particleEnergy_at_rest hm.le,
       particleEnergy_massless]
-  have h2 := compton_shift hm hk hk' hE
+  have h2 := compton_shift hm.ne' hk hk' hE
   have ha := norm_ne_zero_iff.2 hk
   have hb := norm_ne_zero_iff.2 hk'
   have := hm.ne'
