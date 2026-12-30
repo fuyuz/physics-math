@@ -28,7 +28,8 @@ The density and the pressure. No equation of state is assumed here.
 
 ## Not covered
 - Jumps of the density inside the star.
-- Rotation, magnetic fields, the transport of heat and the existence of solutions.
+- Rotation, magnetic fields and the existence of solutions. The transport of heat by radiation is
+  treated in `EddingtonModel.lean`.
 
 ## References
 - S. Chandrasekhar, *An Introduction to the Study of Stellar Structure*, ch. III

@@ -16,7 +16,7 @@ physical assumption is used.
 
 ## Main results
 - `quarticRoot_eq`, `eq_quarticRoot`
-- `antitoneOn_quarticRoot`, `strictAntiOn_quarticRoot`
+- `strictAntiOn_quarticRoot`
 - `tendsto_quarticRoot_zero`, `tendsto_quarticRoot_atTop`
 -/
 

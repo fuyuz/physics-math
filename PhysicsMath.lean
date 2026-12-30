@@ -1,11 +1,29 @@
 module -- shake: keep-all -- deprecated_module: ignore
 
+public import PhysicsMath.Astrophysics.RadiativeTransfer.ConservativeLayer
+public import PhysicsMath.Astrophysics.RadiativeTransfer.Convection
+public import PhysicsMath.Astrophysics.RadiativeTransfer.CurveOfGrowth
+public import PhysicsMath.Astrophysics.RadiativeTransfer.Eddington
+public import PhysicsMath.Astrophysics.RadiativeTransfer.Greenhouse
+public import PhysicsMath.Astrophysics.RadiativeTransfer.HopfBronstein
+public import PhysicsMath.Astrophysics.RadiativeTransfer.IceAlbedo
+public import PhysicsMath.Astrophysics.RadiativeTransfer.LambdaOperator
+public import PhysicsMath.Astrophysics.RadiativeTransfer.Milne
+public import PhysicsMath.Astrophysics.RadiativeTransfer.MilneAtmosphere
+public import PhysicsMath.Astrophysics.RadiativeTransfer.MilneEnergy
+public import PhysicsMath.Astrophysics.RadiativeTransfer.MilneExistence
+public import PhysicsMath.Astrophysics.RadiativeTransfer.PlaneAtmosphere
+public import PhysicsMath.Astrophysics.RadiativeTransfer.Ray
+public import PhysicsMath.Astrophysics.RadiativeTransfer.Smoothing
+public import PhysicsMath.Astrophysics.RadiativeTransfer.Thermalization
+public import PhysicsMath.Astrophysics.RadiativeTransfer.TwoStreams
 public import PhysicsMath.Astrophysics.RelativisticStars.Buchdahl
 public import PhysicsMath.Astrophysics.RelativisticStars.Examples.ConstantDensity
 public import PhysicsMath.Astrophysics.RelativisticStars.FieldEquations
 public import PhysicsMath.Astrophysics.RelativisticStars.TOV
 public import PhysicsMath.Astrophysics.StellarStructure.Basic
 public import PhysicsMath.Astrophysics.StellarStructure.CentralPressure
+public import PhysicsMath.Astrophysics.StellarStructure.EddingtonModel
 public import PhysicsMath.Astrophysics.StellarStructure.ElectronPressure
 public import PhysicsMath.Astrophysics.StellarStructure.Examples.PolytropeOne
 public import PhysicsMath.Astrophysics.StellarStructure.Hydrostatics
@@ -406,6 +424,14 @@ public import PhysicsMath.ContinuumMechanics.FromParticles.Postulates
 public import PhysicsMath.ContinuumMechanics.Thermodynamics.Balance
 public import PhysicsMath.ContinuumMechanics.Thermodynamics.FourierLaw
 public import PhysicsMath.ContinuumMechanics.Thermodynamics.Postulates
+public import PhysicsMath.Elasticity.Cracks.Antiplane
+public import PhysicsMath.Elasticity.Cracks.Griffith
+public import PhysicsMath.Elasticity.Cracks.Rice
+public import PhysicsMath.Elasticity.Dislocations.Chain
+public import PhysicsMath.Elasticity.Dislocations.Edge
+public import PhysicsMath.Elasticity.Dislocations.Moving
+public import PhysicsMath.Elasticity.Dislocations.Pair
+public import PhysicsMath.Elasticity.Dislocations.Screw
 public import PhysicsMath.Elasticity.FromLattice.Basic
 public import PhysicsMath.Elasticity.FromLattice.Chain
 public import PhysicsMath.Elasticity.FromLattice.Convergence
@@ -424,6 +450,21 @@ public import PhysicsMath.Elasticity.Linear.Postulates
 public import PhysicsMath.Elasticity.Linear.Stability
 public import PhysicsMath.Elasticity.Linear.StationaryAction
 public import PhysicsMath.Elasticity.Linear.Waves
+public import PhysicsMath.Elasticity.Rods.Beam
+public import PhysicsMath.Elasticity.Rods.Buckling
+public import PhysicsMath.Elasticity.Rods.Column
+public import PhysicsMath.Elasticity.Rods.Elastica
+public import PhysicsMath.Elasticity.Statics.Basic
+public import PhysicsMath.Elasticity.Statics.Hole
+public import PhysicsMath.Elasticity.Statics.HollowSphere
+public import PhysicsMath.Elasticity.Statics.Kelvin
+public import PhysicsMath.Elasticity.Statics.Kolosov
+public import PhysicsMath.Elasticity.Statics.PlaneFields
+public import PhysicsMath.Elasticity.Statics.Torsion
+public import PhysicsMath.Elasticity.Statics.Uniqueness
+public import PhysicsMath.Elasticity.SurfaceWaves.Basic
+public import PhysicsMath.Elasticity.SurfaceWaves.Love
+public import PhysicsMath.Elasticity.SurfaceWaves.Rayleigh
 public import PhysicsMath.Electromagnetism.Electrostatics.Coulomb
 public import PhysicsMath.Electromagnetism.Electrostatics.Energy
 public import PhysicsMath.Electromagnetism.Electrostatics.GaussLaw
@@ -578,6 +619,7 @@ public import PhysicsMath.Mathematics.AlgebraicIntegrals
 public import PhysicsMath.Mathematics.AnchoredSets
 public import PhysicsMath.Mathematics.AngleAveraging
 public import PhysicsMath.Mathematics.AngularBallIntegrals
+public import PhysicsMath.Mathematics.AnnulusIntegrals
 public import PhysicsMath.Mathematics.AnomalyTraces
 public import PhysicsMath.Mathematics.Anticommute
 public import PhysicsMath.Mathematics.AnticommutingPairs
@@ -640,6 +682,7 @@ public import PhysicsMath.Mathematics.ComplexExpSlope
 public import PhysicsMath.Mathematics.ComplexFields
 public import PhysicsMath.Mathematics.ComplexNormSqIntegral
 public import PhysicsMath.Mathematics.ComplexPartialDeriv
+public import PhysicsMath.Mathematics.ComplexPlaneDeriv
 public import PhysicsMath.Mathematics.ComplexPlaneWaves
 public import PhysicsMath.Mathematics.ComplexRadialIntegrals
 public import PhysicsMath.Mathematics.ComplexSecondOrderUnique
@@ -657,6 +700,7 @@ public import PhysicsMath.Mathematics.CooperativeSource
 public import PhysicsMath.Mathematics.CooperativeSystem
 public import PhysicsMath.Mathematics.CoordinateLine
 public import PhysicsMath.Mathematics.CoordinateVectors
+public import PhysicsMath.Mathematics.CosCoshBounds
 public import PhysicsMath.Mathematics.CoshCosRemainder
 public import PhysicsMath.Mathematics.CosineLaplace
 public import PhysicsMath.Mathematics.CosineMoments
@@ -689,6 +733,7 @@ public import PhysicsMath.Mathematics.DifferentiableLinearSystem
 public import PhysicsMath.Mathematics.Dilation
 public import PhysicsMath.Mathematics.DipoleHarmonic
 public import PhysicsMath.Mathematics.DirichletIntegral
+public import PhysicsMath.Mathematics.DiscIntegrals
 public import PhysicsMath.Mathematics.DrivenEquation
 public import PhysicsMath.Mathematics.DysonSeries
 public import PhysicsMath.Mathematics.EigenprojectionFamily
@@ -772,6 +817,7 @@ public import PhysicsMath.Mathematics.GraphDistance
 public import PhysicsMath.Mathematics.GraphSwaps
 public import PhysicsMath.Mathematics.GriffithsHurstSherman
 public import PhysicsMath.Mathematics.GriffithsInequalities
+public import PhysicsMath.Mathematics.HalfLineLimits
 public import PhysicsMath.Mathematics.HalfLineODE
 public import PhysicsMath.Mathematics.HalfSpaceWeak
 public import PhysicsMath.Mathematics.HamiltonianFlow
@@ -788,6 +834,7 @@ public import PhysicsMath.Mathematics.HorizontalLineIntegrals
 public import PhysicsMath.Mathematics.HyperbolicBounds
 public import PhysicsMath.Mathematics.ImplicitMonotone
 public import PhysicsMath.Mathematics.InfraredIntegrals
+public import PhysicsMath.Mathematics.IntegralExponentials
 public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.IntervalHalves
 public import PhysicsMath.Mathematics.IntervalMeasure
@@ -967,6 +1014,7 @@ public import PhysicsMath.Mathematics.PurityGap
 public import PhysicsMath.Mathematics.QuadraticGrowth
 public import PhysicsMath.Mathematics.QuadraticMeasures
 public import PhysicsMath.Mathematics.QuadraticRoots
+public import PhysicsMath.Mathematics.QuarticRoot
 public import PhysicsMath.Mathematics.QuasiPeriodicEntire
 public import PhysicsMath.Mathematics.QuaternionicStructure
 public import PhysicsMath.Mathematics.RadialBallIntegrals
@@ -1008,6 +1056,7 @@ public import PhysicsMath.Mathematics.SecondDerivativeBound
 public import PhysicsMath.Mathematics.SecondDifference
 public import PhysicsMath.Mathematics.SecondOrderGrowth
 public import PhysicsMath.Mathematics.SecondOrderLinear
+public import PhysicsMath.Mathematics.SecondOrderODE
 public import PhysicsMath.Mathematics.SectorMinimum
 public import PhysicsMath.Mathematics.SectorTrace
 public import PhysicsMath.Mathematics.SegmentAverage
@@ -1117,6 +1166,7 @@ public import PhysicsMath.Mathematics.Wielandt
 public import PhysicsMath.Mathematics.WienerIntegral
 public import PhysicsMath.Mathematics.WindowIntegrals
 public import PhysicsMath.Mathematics.Wirtinger
+public import PhysicsMath.Mathematics.WirtingerOneEnd
 public import PhysicsMath.Mathematics.Yosida
 public import PhysicsMath.Mathematics.YukawaFourier
 public import PhysicsMath.Mathematics.ZeroWeakGradient

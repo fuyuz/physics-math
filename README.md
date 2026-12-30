@@ -57,6 +57,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Maxwell's equations in matter with a linear response, `D = εE` and `B = μH`, and Ohm's law in conductors | The conditions at an interface, a dielectric sphere in a field, the skin effect and Joule heat; laws of reflection and refraction, Fresnel's formulas, Brewster's angle, total reflection |
 | Gauge symmetry, Lorentz symmetry and superposition | The free Lagrangian density of electromagnetism, up to a factor; with stationary action and a nonzero factor, the vacuum Maxwell equations |
 | Stationary action, with a quadratic isotropic strain energy | Hooke's law, the equations of motion of an elastic body, two kinds of waves and their speeds |
+| The equations of linear elasticity, with a free surface, a layer, a cut, a hole or a force at one point; for rods, crystals and cracks the energy of a bent rod, the chain of Frenkel and Kontorova and the energy of a surface (inputs that describe the system) | One speed for the wave bound to a free surface (Rayleigh), Love's waves in a layer; the fields and energies of screw and edge dislocations, the forces between them, and a moving screw dislocation that is contracted and gains energy as in the theory of relativity, with the speed of shear waves in the place of light; a perfect crystal would yield only at `μb/(2πd)`, while a dislocation of the chain in the continuum limit has the same smallest energy at every place; the stress around a crack in shear, and three times the load at the edge of a round hole; Rice's integral, and Griffith's criterion for the length at which a crack runs; the loads at which rods and columns buckle (Euler, Greenhill), with the bent shape; the solutions of Kelvin and Lamé, torsion |
 | Newton's laws for particles with central forces | The balance of mass, momentum, angular momentum and energy for averaged fields, with the stress given by the motion and the forces of the particles |
 | Newton's laws for many particles with a weak, smooth pair force | The Vlasov equation as the limit of infinitely many particles, with a rate; conservation of energy, momentum and entropy |
 | The Vlasov equation with Gauss's law for electrons in a neutralizing background, linearized about a uniform state (an input that describes the system) | Phase mixing; the exact density for a Lorentzian distribution of the velocities, damped without collisions (Landau); no growing modes for a distribution with one maximum, such as Maxwell's (one half of Penrose's criterion) |
@@ -84,6 +85,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Newton's law for a spherical shell that keeps its mass, and the equations of a fluid in its own gravity (inputs that describe the system) | The equation for the acceleration of an expanding universe of dust, the same as Einstein's; Jeans' instability; density perturbations grow like the scale factor in a universe of dust and hardly at all before matter dominates (Meszaros); the exact collapse of a uniform sphere and the threshold `1.686` of the linear theory |
 | Maximum entropy with exchange of particles for gases without interaction; the smallest free energy for one reaction in an ideal mixture; rates of reactions in an expanding universe with `T ∝ 1/a` and `H ∝ T²` (inputs that describe the system) | The law of mass action: exactly one equilibrium, in the interior; van 't Hoff's equation; Saha's equation; in equilibrium half of the hydrogen of the universe is ionized at a temperature between `3700` and `3830 K`, forty times below the binding energy; Planck's spectrum survives without collisions, with `T ∝ 1/a`; reactions with `Γ/H = (T/T_f)^p` freeze; the abundance of relic particles between `x_f/(2λ)` and `2x_f/λ` (Lee and Weinberg); the neutrons that are left over, their fraction for the measured constants, and from it the mass fraction of helium between `0.17` and `0.28` if the neutrons are bound after three to five minutes (this time is an input); Sakharov's three conditions for more matter than antimatter, for systems with finitely many states |
 | Balance of momentum of an ideal fluid in the Newtonian gravity of its own mass, with an equation of state (an input that describes the system) | Hydrostatic equilibrium of stars, bounds on the central pressure, the virial theorem, polytropes; from the pressure of cold electrons, a maximum mass of white dwarfs |
+| The equation of transfer for light in matter, in a plane atmosphere with scattering that is the same in all directions or with radiative equilibrium; in stars the diffusion of radiation; for a planet the balance of energy (inputs that describe the system) | Bright and dark lines of the spectrum (Kirchhoff); in a scattering atmosphere of one temperature the source of the light at the surface is exactly `√ε` of the thermal radiation, so that it is darker than a black body; the atmosphere in radiative equilibrium exists, is unique and has the surface temperature `T⁴ = (√3/4) T_e⁴` (Milne, Hopf, Bronstein), with a darkening towards the limb and a bound on the error of Eddington's approximation; thick clouds let through at most `4/(3t)` of the light; the curve of growth of a line; Eddington's limit on the luminosity and his standard model of the stars; convection (Schwarzschild); the greenhouse effect of layers, and a planet with two climates (Budyko) |
 | Independent electrons in a periodic Hamiltonian (an input that describes the system) | Bloch's theorem, energy bands and gaps, the Dirac points of graphene; with the semiclassical equations of motion, Bloch oscillations |
 | Independent electrons that hop between sites with independent random energies of bounded density (inputs that describe the system), Schrödinger's equation and the Born rule | For strong disorder and bounded energies an electron stays near the place where it starts for all times, with bounds that do not depend on the size of the crystal (Anderson localization); a bounded density of states (Wegner) |
 | The Hamiltonian of a charged particle in a magnetic field, and independent electrons (inputs that describe the system) | Landau levels with one state per flux quantum, the Hall current `ν (q²/h) F` of filled levels; for electrons on a lattice, the equation of Thouless, Kohmoto, Nightingale and den Nijs; Laughlin's states as the densest ones with zeros of order `m` |
@@ -172,8 +174,9 @@ Files are organized as `Field/Theory/Topic.lean`:
 ```
 PhysicsMath/
 ├── Astrophysics/                    field
+│   ├── RadiativeTransfer/           light in atmospheres, Milne's problem, clouds, convection, greenhouse
 │   ├── RelativisticStars/           theory: equation of Tolman, Oppenheimer and Volkoff, Buchdahl's bound
-│   ├── StellarStructure/            hydrostatic equilibrium, polytropes, maximum mass of white dwarfs
+│   ├── StellarStructure/            hydrostatic equilibrium, polytropes, white dwarfs, Eddington's model
 │   └── StructureFormation/          Newtonian cosmology, Jeans' instability, growth of perturbations, collapse
 ├── ClassicalMechanics/
 │   ├── Chaos/                       doubling, cat map, logistic map, equations of Lorenz, kicked rotor
@@ -238,8 +241,13 @@ PhysicsMath/
 │   ├── MovingCharge/                fields of a point charge in any motion, Liénard's formula, synchrotron radiation
 │   └── Radiation/                   retarded potentials, Poynting's theorem, dipole radiation
 ├── Elasticity/
+│   ├── Cracks/                      crack in shear, Rice's integral, Griffith's criterion
+│   ├── Dislocations/                screw and edge dislocations, forces, moving dislocations, ideal strength
 │   ├── FromLattice/                 linear elasticity as the limit of masses and springs
-│   └── Linear/                      Hooke's law, equations of motion, elastic waves, stability
+│   ├── Linear/                      Hooke's law, equations of motion, elastic waves, stability
+│   ├── Rods/                        buckling, columns under their own weight, clamped beam
+│   ├── Statics/                     point force, hollow sphere, round hole, torsion, uniqueness
+│   └── SurfaceWaves/                waves of Rayleigh and Love
 ├── FluidDynamics/
 │   ├── Convection/                  layer heated from below: stability, heat transport, equations of Lorenz
 │   ├── HeatConducting/              what the second law implies for a fluid, heat equation, ideal gas
@@ -400,7 +408,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `Thermodynamics/` | Thermodynamics |
 | `StatisticalMechanics/` | Statistical mechanics |
 | `Relativity/` | `Special/`, `Dynamics/`, `General/`, `BlackHoles/`, `GravitationalWaves/`, `Cosmology/` |
-| `Astrophysics/` | `StellarStructure/`, `RelativisticStars/`, `StructureFormation/` |
+| `Astrophysics/` | `StellarStructure/`, `RadiativeTransfer/`, `RelativisticStars/`, `StructureFormation/` |
 | `QuantumMechanics/` | Quantum mechanics |
 | `GaugeTheory/` | Gauge theories, classical and on a lattice |
 | `QuantumFieldTheory/` | `FockSpace/`, `FreeField/`, `Casimir/`, `FermionicFock/`, `DiracField/` |

@@ -86,6 +86,20 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | W. E, P. Ming, *Cauchy–Born rule and the stability of crystalline solids: dynamic problems*, [Acta Math. Appl. Sin. 23 (2007)](https://doi.org/10.1007/s10255-007-0393) | Nonlinear elastic waves from the dynamics of a lattice | summary |
 | J. Braun, *Connecting atomistic and continuous models of elastodynamics*, [arXiv:1606.01723](https://arxiv.org/abs/1606.01723) | The same with boundary values and for long times | summary |
 
+### Strength of solids
+
+| Source | Used for | Read |
+|---|---|---|
+| Lord Rayleigh, *On Waves Propagated along the Plane Surface of an Elastic Solid*, [Proc. Lond. Math. Soc. s1-17, 4 (1885)](https://doi.org/10.1112/plms/s1-17.1.4); A. E. H. Love, *Some Problems of Geodynamics*, Cambridge University Press (1911) | `Elasticity/SurfaceWaves/` | bibliographic data only |
+| V. Volterra, *Sur l'équilibre des corps élastiques multiplement connexes*, [Ann. Sci. Éc. Norm. Supér. 24, 401 (1907)](https://doi.org/10.24033/asens.583) | Dislocations: `Elasticity/Dislocations/` | bibliographic data only |
+| J. Frenkel, *Zur Theorie der Elastizitätsgrenze und der Festigkeit kristallinischer Körper*, [Z. Phys. 37, 572 (1926)](https://doi.org/10.1007/BF01397292) | The ideal strength | bibliographic data only |
+| G. I. Taylor, *The Mechanism of Plastic Deformation of Crystals. Part I. Theoretical*, [Proc. R. Soc. Lond. A 145, 362 (1934)](https://doi.org/10.1098/rspa.1934.0106); E. Orowan, *Zur Kristallplastizität. III*, [Z. Phys. 89, 634 (1934)](https://doi.org/10.1007/BF01341480); M. Polanyi, *Über eine Art Gitterstörung, die einen Kristall plastisch machen könnte*, [Z. Phys. 89, 660 (1934)](https://doi.org/10.1007/BF01341481) | Slip by dislocations | bibliographic data only |
+| F. C. Frank, *On the Equations of Motion of Crystal Dislocations*, [Proc. Phys. Soc. A 62, 131 (1949)](https://doi.org/10.1088/0370-1298/62/2/307); J. D. Eshelby, *Uniformly Moving Dislocations*, [Proc. Phys. Soc. A 62, 307 (1949)](https://doi.org/10.1088/0370-1298/62/5/307) | Moving dislocations | bibliographic data only |
+| M. Peach, J. S. Koehler, *The Forces Exerted on Dislocations and the Stress Fields Produced by Them*, [Phys. Rev. 80, 436 (1950)](https://doi.org/10.1103/PhysRev.80.436) | Forces on dislocations | bibliographic data only |
+| A. A. Griffith, *The Phenomena of Rupture and Flow in Solids*, [Philos. Trans. R. Soc. Lond. A 221, 163 (1921)](https://doi.org/10.1098/rsta.1921.0006); G. R. Irwin, *Analysis of Stresses and Strains Near the End of a Crack Traversing a Plate*, [J. Appl. Mech. 24, 361 (1957)](https://doi.org/10.1115/1.4011547); J. R. Rice, *A Path Independent Integral and the Approximate Analysis of Strain Concentration by Notches and Cracks*, [J. Appl. Mech. 35, 379 (1968)](https://doi.org/10.1115/1.3601206) | `Elasticity/Cracks/` | bibliographic data only |
+| G. Kirsch, *Die Theorie der Elastizität und die Bedürfnisse der Festigkeitslehre*, Z. Ver. Dtsch. Ing. 42, 797 (1898) | The round hole | bibliographic data only |
+| L. Euler, *Methodus inveniendi lineas curvas*, Additamentum I, De curvis elasticis (1744); A. G. Greenhill, *Determination of the greatest height consistent with stability that a vertical pole or mast can be made*, Proc. Camb. Philos. Soc. 4, 65 (1881) | Buckling: `Elasticity/Rods/` | bibliographic data only |
+
 ### Information thermodynamics
 
 | Source | Used for | Read |
@@ -642,6 +656,16 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | J. R. Oppenheimer, G. M. Volkoff, *On massive neutron cores*, [Phys. Rev. 55, 374 (1939)](https://doi.org/10.1103/PhysRev.55.374) | The equation of relativistic hydrostatic equilibrium | bibliographic data only |
 | H. A. Buchdahl, *General relativistic fluid spheres*, [Phys. Rev. 116, 1027 (1959)](https://doi.org/10.1103/PhysRev.116.1027) | The bound `2GM/(c²R) < 8/9` | bibliographic data only |
 | K. Schwarzschild, *Über das Gravitationsfeld einer Kugel aus inkompressibler Flüssigkeit nach der Einsteinschen Theorie*, Sitzungsber. Preuss. Akad. Wiss. (1916), 424 | The interior solution | bibliographic data only |
+
+### Light in atmospheres and stars
+
+| Source | Used for | Read |
+|---|---|---|
+| A. Schuster, *Radiation Through a Foggy Atmosphere*, [Astrophys. J. 21, 1 (1905)](https://doi.org/10.1086/141186); K. Schwarzschild, *Über das Gleichgewicht der Sonnenatmosphäre*, Nachr. Ges. Wiss. Göttingen, Math.-Phys. Kl., 41 (1906) | The equation of transfer, two streams, convection: `Astrophysics/RadiativeTransfer/` | bibliographic data only |
+| E. A. Milne, *Radiative Equilibrium in the Outer Layers of a Star*, [Mon. Not. R. Astron. Soc. 81, 361 (1921)](https://doi.org/10.1093/mnras/81.5.361); E. Hopf, *Remarks on the Schwarzschild-Milne Model of the Outer Layers of a Star*, [Mon. Not. R. Astron. Soc. 90, 287 (1930)](https://doi.org/10.1093/mnras/90.3.287) | Milne's problem | bibliographic data only |
+| G. B. Rybicki, *Integrals of the transfer equation. I. Quadratic integrals for monochromatic, isotropic scattering*, [Astrophys. J. 213, 165 (1977)](https://doi.org/10.1086/155141) | The quadratic integral behind the `√ε` law and the temperature of the surface | bibliographic data only |
+| A. S. Eddington, *On the Radiative Equilibrium of the Stars*, [Mon. Not. R. Astron. Soc. 77, 16 (1916)](https://doi.org/10.1093/mnras/77.1.16); *On the Relation between the Masses and Luminosities of the Stars*, [Mon. Not. R. Astron. Soc. 84, 308 (1924)](https://doi.org/10.1093/mnras/84.5.308); S. Rosseland, *Note on the Absorption of Radiation within a Star*, [Mon. Not. R. Astron. Soc. 84, 525 (1924)](https://doi.org/10.1093/mnras/84.7.525) | Eddington's approximation, his limit and the standard model: `Astrophysics/StellarStructure/EddingtonModel.lean` | bibliographic data only |
+| M. I. Budyko, *The effect of solar radiation variations on the climate of the Earth*, [Tellus 21, 611 (1969)](https://doi.org/10.3402/tellusa.v21i5.10109) | Ice and climate | bibliographic data only |
 
 ### Early universe and growth of structure
 

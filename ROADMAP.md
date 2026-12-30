@@ -64,6 +64,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Birkhoff's theorem; gravitational waves: linearized gravity, plane waves, polarizations, effect on matter, exact waves | done | |
 | Structure of stars: hydrostatic equilibrium, virial theorem, polytropes, a maximum mass of white dwarfs; relativistic stars and Buchdahl's bound | done | |
 | Stars: the sharp constant of the maximum mass (Chandrasekhar), existence of stars for a given equation of state, stability, a maximum mass of neutron stars | later | comparison theorems for the equation of Lane and Emden |
+| Light in atmospheres and stars: spectral lines, scattering atmospheres, Milne's problem, Eddington's approximation, clouds, the curve of growth, Eddington's limit and standard model, convection, greenhouse effect, ice and climate | done | |
+| Light in atmospheres and stars: layers of finite thickness, Hopf's function in closed form, opacity that depends on the frequency, scattering that depends on the angle, diffusion of radiation from the equation of transfer, sources of the energy of stars | later | |
 | Electromagnetic field in curved spacetime, charged black holes and their uniqueness, horizons, mechanics and thermodynamics of black holes, response of an accelerated detector (Unruh) | done | |
 | Rotating black holes, maximal extensions, singularity theorems, Hawking's area theorem; emission of gravitational waves (quadrupole formula) and their energy | later | causal structure of Lorentzian manifolds |
 | Quantum fields in curved spacetime: Hawking's radiation from the field equation, the generalized second law | later | quantization on globally hyperbolic spacetimes |
@@ -120,6 +122,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Three polarizations, quantum theory of the whole crystal, anharmonic effects | later | second quantization |
 | Balance laws of continuum mechanics from Newton's equations for many particles, for averaged fields | done | |
 | Linear elasticity as the continuum limit of a lattice of masses and springs | done | |
+| Strength of solids: surface waves, dislocations and the forces between them, ideal strength, the chain of Frenkel and Kontorova in the continuum limit, cracks in shear with the criteria of Griffith and Rice, round holes, buckling, columns and beams, point force, hollow sphere, torsion | done | |
+| Strength of solids: cracks under tension, elliptic holes, barrier of Peierls and Nabarro, moving edge dislocations, Greenhill's constant from a Bessel function, uniqueness for a body with loads on its surface, plastic flow | later | |
 | Nonlinear elasticity from a lattice (Cauchy–Born rule), several atoms in a cell | later | stability of lattices |
 | Vlasov equation as the mean-field limit of Newton's equations, for smooth forces | done | |
 | The same for the forces of Coulomb and Newton; the nonlinear Vlasov–Poisson equation | later | estimates for singular forces |
