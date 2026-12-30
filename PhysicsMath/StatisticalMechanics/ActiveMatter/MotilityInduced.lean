@@ -68,6 +68,7 @@ noncomputable def motilityDiffusivity (v : ℝ → ℝ) (γ r : ℝ) : ℝ :=
 
 /-- **The closed equation** `∂ₜρ = ∂ₓ(𝒟(ρ) ∂ₓρ)` for the density. -/
 structure SolvesDensityEquation (v : ℝ → ℝ) (γ : ℝ) (ρ : ℝ → ℝ → ℝ) : Prop where
+  differentiable_density : ∀ t, Differentiable ℝ (ρ t)
   differentiable_flux : ∀ t,
     Differentiable ℝ fun x => motilityDiffusivity v γ (ρ t x) * deriv (ρ t) x
   equation : ∀ t x, HasDerivAt (fun s => ρ s x)
@@ -79,6 +80,7 @@ structure SolvesDensityEquation (v : ℝ → ℝ) (γ : ℝ) (ρ : ℝ → ℝ �
 the densities `ρ = R + L` and `Q = R - L` obey `∂ₜρ = -∂ₓ(v(ρ) Q)` and
 `0 = -∂ₓ(v(ρ) ρ) - 2γ Q`. -/
 structure IsAdiabatic (v : ℝ → ℝ) (γ : ℝ) (ρ Q : ℝ → ℝ → ℝ) : Prop where
+  differentiable_flux : ∀ t, Differentiable ℝ fun y => v (ρ t y) * Q t y
   density : ∀ t x, HasDerivAt (fun s => ρ s x) (-deriv (fun y => v (ρ t y) * Q t y) x) t
   polarization : ∀ t x, 0 = -deriv (fun y => v (ρ t y) * ρ t y) x - 2 * γ * Q t x
 

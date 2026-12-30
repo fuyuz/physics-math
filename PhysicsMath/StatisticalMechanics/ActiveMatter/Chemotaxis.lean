@@ -93,6 +93,8 @@ theorem hasDerivAt_linearized_chemotaxis {δ φ : ℝ → ℝ} (hδ : ContDiff �
 /-- **A solution of the linearized equations**: `∂ₜδ = ∂ₓ²δ - χ ρ₀ ∂ₓ²φ` and
 `-∂ₓ²φ + κ² φ = δ`. -/
 structure IsKellerSegelWave (χ ρ₀ κ : ℝ) (δ φ : ℝ → ℝ → ℝ) : Prop where
+  smooth_density : ∀ t, ContDiff ℝ 2 (δ t)
+  smooth_chemical : ∀ t, ContDiff ℝ 2 (φ t)
   density : ∀ t x, HasDerivAt (fun s => δ s x)
     (deriv (deriv (δ t)) x - χ * ρ₀ * deriv (deriv (φ t)) x) t
   chemical : ∀ t x, -deriv (deriv (φ t)) x + κ ^ 2 * φ t x = δ t x
@@ -135,7 +137,8 @@ theorem exists_growing_wave_iff (hq : q ≠ 0) :
       simp only [mul_zero, exp_zero, cos_zero, mul_one, one_mul] at h1 h2
       exact ⟨by linear_combination h1, by linear_combination -h2⟩
     · rintro ⟨h1, h2⟩
-      refine ⟨fun t x => (ht lam (cos (q * x)) t).congr_deriv ?_, fun t x => ?_⟩
+      refine ⟨fun _ => by fun_prop, fun _ => by fun_prop,
+        fun t x => (ht lam (cos (q * x)) t).congr_deriv ?_, fun t x => ?_⟩
       · rw [deriv_deriv_cos, deriv_deriv_cos, h2]
         ring
       · rw [deriv_deriv_cos]
