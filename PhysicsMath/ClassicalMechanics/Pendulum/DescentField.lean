@@ -80,7 +80,7 @@ theorem field_spec {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
   rw [fieldAngle, div_mul_eq_mul_div, eq_div_iff hc]
   linear_combination -h2
 
-/-- The time of the field vanishes at the origin. -/
+/-- The time of the field is at most `√(10 (x + y)/g)`, so it tends to zero at the origin. -/
 theorem fieldTime_le {g x y : ℝ} (hg : 0 < g) (hx : 0 < x) (hy : 0 < y) :
     fieldTime g x y ≤ √(10 * (x + y) / g) := by
   obtain ⟨h1, h2⟩ := field_spec hx hy

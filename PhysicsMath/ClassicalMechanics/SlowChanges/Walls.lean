@@ -222,9 +222,8 @@ noncomputable def wallForce (mass : ℝ) (a s : ℕ → ℝ) (n : ℕ) : ℝ :=
   2 * mass * s (n + 1) / (a (n + 1) - a n)
 
 /-- **The pressure law**: with the distance `L = L₀ - u a n` of the walls at the beginning of the
-cycle, `F L³` lies between `m (v₀L₀)²` and
-  `m (v₀L₀)² (1 + 2u/v₀)²`: the law `p V³ = const` of the
-adiabatic compression of a gas with one degree of freedom. -/
+cycle, `F L³` lies between `m (v₀L₀)²` and `m (v₀L₀)² (1 + 2u/v₀)²`: for a slow wall this is the law
+`p V³ = const` of the adiabatic compression of a gas with one degree of freedom. -/
 theorem IsBouncingMotion.force_mul_cube_mem (h : IsBouncingMotion L₀ u v₀ a b s) (hL : 0 < L₀)
     (hu : 0 < u) (hv : 0 < v₀) {mass : ℝ} (hm : 0 ≤ mass) (n : ℕ) :
     wallForce mass a s n * (L₀ - u * a n) ^ 3 ∈

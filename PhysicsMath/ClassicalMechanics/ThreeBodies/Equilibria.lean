@@ -22,7 +22,8 @@ the two bodies.
 - `isEquilibrium_iff_isRestrictedMotion`: the points where the force vanishes are those at which
   the body can rest
 - `isEquilibrium_iff_of_im_ne_zero`: off the line these are the two triangular points
-- `existsUnique_line_left`, `_middle`, `_right`: one point in each interval of the line
+- `existsUnique_line_left`, `existsUnique_line_middle`, `existsUnique_line_right`: one point in each
+  interval of the line
 - `exists_equilibria`: **exactly five** points
 - `tendsto_hill_inner`, `tendsto_hill_outer`: the distance of the two points next to the second
   body from it is `(μ/3)^(1/3) (1 + o(1))`

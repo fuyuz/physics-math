@@ -24,7 +24,7 @@ Those of `Pendulum/Motion.lean`.
 
 ## References
 - G. Almkvist, B. Berndt, *Gauss, Landen, Ramanujan, the Arithmetic-Geometric Mean, Ellipses, π,
-  and the Ladies Diary*, Am. Math. Mon. **95**, 585 (1988)
+  and the Ladies Diary*, Am. Math. Mon. **95**, 585 (1988), doi 10.2307/2323302
 -/
 
 @[expose] public section

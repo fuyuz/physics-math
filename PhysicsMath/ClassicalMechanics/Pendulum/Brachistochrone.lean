@@ -8,7 +8,7 @@ public import PhysicsMath.ClassicalMechanics.Pendulum.DescentField
 A bead starts at rest at the origin and slides without friction to the point that lies `a` to the
 side and `h` below. Along the graph `y = u(x)` (`y` downwards) its speed is `√(2gu)`, so the time is
 `∫₀ᵃ √((1 + u'²)/(2gu)) dx`. The cycloid `x = R(φ - sin φ)`, `y = R(1 - cos φ)` through the end
-point needs less time than every other graph.
+point needs less time than every other graph of the class described below.
 
 The proof is the field of extremals of `DescentField.lean`.
 
@@ -19,7 +19,8 @@ at the depth `y` is `√(2gy)` (an input that describes the system).
 ## The class of curves
 `u` is continuous on `[0, a]`, `u 0 = 0`, `u a = h`, `u > 0` on `(0, a]`, has at every point of
 `(0, a)` a derivative from the right that is continuous from the right, and the time is finite.
-This contains every piecewise `C¹` graph with these end points and a finite time.
+This contains every piecewise `C¹` graph with these end points and a finite time that stays below
+the starting point.
 
 ## Main results
 - `isDescentCurve_cycloid`, `descentTime_cycloid`: the cycloid is such a curve, with the time

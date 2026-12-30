@@ -20,7 +20,7 @@ tangent.
 - `IsCycloidMotion r g φ`, `cycloidArc r φ`
 
 ## Main results
-- `IsCycloidMotion.arc_length_eq`: `s = 4r sin(φ/2)` is the arc length from the lowest point
+- `cycloidArc_eq_length`: `s = 4r sin(φ/2)` is the arc length from the lowest point
 - `IsCycloidMotion.arc_eq`: **isochrony**: `s(t) = s(0) cos ωt + s'(0) sin(ωt)/ω` with
   `ω² = g/(4r)`, hence the period `4π√(r/g)` for every amplitude
 - `isCycloidMotion_released`: such motions exist for every amplitude `|φ₀| < π`
