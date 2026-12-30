@@ -135,7 +135,8 @@ theorem integral_inv_exponentialScaleFactor_lt (hH : 0 < H) (t t' : ℝ) :
       exact integrableOn_exp_mul_Ioi (neg_neg_of_pos hH) c
   have h := intervalIntegral.integral_Ioi_sub_Ioi' (hint t) (hint t')
   rw [← h, setIntegral_inv_exponentialScaleFactor hH, setIntegral_inv_exponentialScaleFactor hH]
-  exact sub_lt_self _ (div_pos one_pos (mul_pos hH ((exponentialScaleFactor H).pos t' (mem_univ _))))
+  exact sub_lt_self _
+    (div_pos one_pos (mul_pos hH ((exponentialScaleFactor H).pos t' (mem_univ _))))
 
 /-- **Light sent at `t` never reaches comoving points farther than `1/(H a(t))`**: along every
 causal curve of the flat de Sitter universe that starts at the time `t`, the comoving distance stays

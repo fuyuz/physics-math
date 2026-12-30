@@ -161,7 +161,8 @@ theorem radial_null_distance_eq (h : IsFutureCausalOn a k x v (Icc l₁ l₂)) (
     simp only [dotProduct, Matrix.mulVec_diagonal, Fin.sum_univ_four, flrwDiagonal,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, (hrad l hl').1,
       (hrad l hl').2, mul_zero, add_zero] at h2
-    have hsq : ((√(1 - k * x l 1 ^ 2))⁻¹ * (c * v l 1)) ^ 2 = ((a.toFun (x l 0))⁻¹ * v l 0) ^ 2 := by
+    have hsq : ((√(1 - k * x l 1 ^ 2))⁻¹ * (c * v l 1)) ^ 2
+        = ((a.toFun (x l 0))⁻¹ * v l 0) ^ 2 := by
       rw [mul_pow, mul_pow, mul_pow, inv_pow, inv_pow, sq_sqrt hw.le, hc, one_mul]
       have := hw.ne'
       have := ha.ne'

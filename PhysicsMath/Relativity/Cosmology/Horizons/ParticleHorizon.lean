@@ -77,7 +77,8 @@ theorem not_integrableOn_inv_exponentialScaleFactor {H : ℝ} (hH : 0 ≤ H) (t 
   intro h
   have h1 : IntegrableOn (fun _ => (1 : ℝ)) (Iic (min t 0)) := by
     refine Integrable.mono' (h.mono_set (Iic_subset_Iic.2 (min_le_left t 0)))
-      aestronglyMeasurable_const ((ae_restrict_iff' measurableSet_Iic).2 (ae_of_all _ fun x hx => ?_))
+      aestronglyMeasurable_const
+      ((ae_restrict_iff' measurableSet_Iic).2 (ae_of_all _ fun x hx => ?_))
     have hx0 : x ≤ 0 := le_trans hx (min_le_right t 0)
     rw [norm_one]
     exact (one_le_inv₀ (exp_pos _)).2 (exp_le_one_iff.2 (mul_nonpos_of_nonneg_of_nonpos hH hx0))
@@ -88,19 +89,31 @@ theorem not_integrableOn_inv_exponentialScaleFactor {H : ℝ} (hH : 0 ≤ H) (t 
 values between `0` and `A` while the times run through the interval `s`. Then the conformal time
 `∫_s dx⁰/a` is finite exactly if `w > -1/3`. -/
 theorem integrableOn_inv_scaleFactor_iff {A t₀ : ℝ}
-    (hF : ∀ t ∈ a.times, FriedmannEquations a 0 0 κ ε (fun t => w * ε t) t) (hκ : 0 < κ)
-    (hs : IsOpen s) (hs' : Convex ℝ s) (hsa : s ⊆ a.times) (h₀ : t₀ ∈ s) (hε : 0 < ε t₀)
-    (hexp : ∀ t ∈ s, 0 < deriv a.toFun t) (hA : 0 < A) (himage : a.toFun '' s = Ioo 0 A) :
+    (hF : ∀ t ∈ a.times, FriedmannEquations a 0 0 κ ε (fun t => w * ε t) t)
+    (hs : IsOpen s) (hs' : Convex ℝ s) (hsa : s ⊆ a.times) (h₀ : t₀ ∈ s)
+    (hexp : ∀ t ∈ s, 0 < deriv a.toFun t) (himage : a.toFun '' s = Ioo 0 A) :
     IntegrableOn (fun t => (a.toFun t)⁻¹) s ↔ -(1 / 3) < w := by
+  have hA : 0 < A := by
+    have h : a.toFun t₀ ∈ Ioo 0 A := himage ▸ mem_image_of_mem _ h₀
+    exact h.1.trans h.2
+  -- the first Friedmann equation gives `0 < κ ε` while the universe expands
+  have hκε : 0 < κ * ε t₀ := by
+    have h1 := (hF t₀ (hsa h₀)).first
+    rw [add_zero, sub_zero] at h1
+    rw [← h1]
+    have := hexp t₀ h₀
+    have := a.pos t₀ (hsa h₀)
+    positivity
+  have hκ : κ ≠ 0 := left_ne_zero_of_mul hκε.ne'
   set C := κ * (ε t₀ * a.toFun t₀ ^ (3 * (1 + w))) / 3 with hC
   have hC0 : 0 < C := by
-    have := rpow_pos_of_pos (a.pos t₀ (hsa h₀)) (3 * (1 + w))
-    positivity
+    rw [hC, ← mul_assoc]
+    exact div_pos (mul_pos hκε (rpow_pos_of_pos (a.pos t₀ (hsa h₀)) _)) three_pos
   -- `a' = √C a^(-(1+3w)/2)`
   have hda : ∀ t ∈ s, deriv a.toFun t = √C * a.toFun t ^ (-(1 + 3 * w) / 2) := fun t ht => by
     have ha := a.pos t (hsa ht)
     have hcons := mul_rpow_eq_of_equationOfState (ε := ε) (w := w) hs hs'.isPreconnected hsa
-      (fun t ht => hasDerivAt_energyDensity hF hκ.ne' (hsa ht)) ht h₀
+      (fun t ht => hasDerivAt_energyDensity hF hκ (hsa ht)) ht h₀
     have h1 := (hF t (hsa ht)).first
     rw [add_zero, sub_zero] at h1
     have h2 : deriv a.toFun t ^ 2 = κ * ε t * a.toFun t ^ 2 / 3 := by
@@ -149,8 +162,17 @@ theorem norm_sub_le_two_mul_particleHorizon {x y v w : ℝ → Fin 4 → ℝ} {l
     (hsub : Ioc ti t ⊆ a.times) (hint : IntegrableOn (fun x => (a.toFun x)⁻¹) (Ioc ti t))
     (hx : IsFutureCausalOn a 0 x v (Icc l₁ l₂)) (hy : IsFutureCausalOn a 0 y w (Icc m₁ m₂))
     (hl : l₁ ≤ l₂) (hm : m₁ ≤ m₂) (hstart : x l₁ = y m₁) (hte : x l₁ 0 = te) (hi : ti < te)
-    (het : te ≤ t) (hxt : x l₂ 0 = t) (hyt : y m₂ 0 = t) :
+    (hxt : x l₂ 0 = t) (hyt : y m₂ 0 = t) :
     ‖comovingPosition (x l₂) - comovingPosition (y m₂)‖ ≤ 2 * particleHorizon a ti t := by
+  -- a causal curve towards the future does not go back in time
+  have hcoord : ∀ l ∈ Icc l₁ l₂, HasDerivAt (fun l => x l 0) (v l 0) l := fun l hl =>
+    hasDerivAt_pi.1 (hx l hl).2.1 0
+  have het : te ≤ t := by
+    rw [← hte, ← hxt]
+    exact monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc l₁ l₂)
+      (fun l hl => (hcoord l hl).continuousAt.continuousWithinAt)
+      (fun l hl => (hcoord l (interior_subset hl)).hasDerivWithinAt)
+      (fun l hl => (hx l (interior_subset hl)).2.2.2) (left_mem_Icc.2 hl) (right_mem_Icc.2 hl) hl
   refine (norm_sub_le_two_mul_of_common_event hx hy hl hm hstart hte hxt hyt).trans
     (mul_le_mul_of_nonneg_left ?_ zero_le_two)
   rw [intervalIntegral.integral_of_le het, particleHorizon]

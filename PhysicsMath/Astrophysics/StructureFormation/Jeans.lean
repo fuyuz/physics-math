@@ -63,19 +63,19 @@ structure IsLinearizedPerturbation (G ρ₀ cs : ℝ) (ρ₁ : ScalarField) (v :
   poisson : ∀ x, spatialLaplacian Φ x = 4 * π * G * ρ₁ x
 
 /-- The phase `q·x` of a plane wave. -/
-def wavePhase (q : Fin 3 → ℝ) (x : Event) : ℝ := ∑ i, q i * x i.succ
+def jeansPhase (q : Fin 3 → ℝ) (x : Event) : ℝ := ∑ i, q i * x i.succ
 
 /-- The density `f(t) cos(q·x)` of a plane wave. -/
 noncomputable def waveDensity (q : Fin 3 → ℝ) (f : ℝ → ℝ) : ScalarField :=
-  fun x => f (x 0) * cos (wavePhase q x)
+  fun x => f (x 0) * cos (jeansPhase q x)
 
 /-- The velocity `g(t) q sin(q·x)` of a longitudinal plane wave. -/
 noncomputable def waveVelocity (q : Fin 3 → ℝ) (g : ℝ → ℝ) : VectorField :=
-  fun x i => g (x 0) * q i * sin (wavePhase q x)
+  fun x i => g (x 0) * q i * sin (jeansPhase q x)
 
 /-- The potential `h(t) cos(q·x)` of a plane wave. -/
 noncomputable def wavePotential (q : Fin 3 → ℝ) (h : ℝ → ℝ) : ScalarField :=
-  fun x => h (x 0) * cos (wavePhase q x)
+  fun x => h (x 0) * cos (jeansPhase q x)
 
 /-- `ω² = c_s² q² - 4π G ρ₀` for the squared wave number `q² = k2`. -/
 noncomputable def jeansFrequencySq (G ρ₀ cs k2 : ℝ) : ℝ := cs ^ 2 * k2 - 4 * π * G * ρ₀
@@ -85,15 +85,15 @@ noncomputable def jeansLength (G ρ₀ cs : ℝ) : ℝ := cs * √(π / (G * ρ�
 
 variable {G ρ₀ cs : ℝ} {q : Fin 3 → ℝ} {f g h : ℝ → ℝ}
 
-private theorem contDiff_wavePhase (q : Fin 3 → ℝ) {n : ℕ∞ω} : ContDiff ℝ n (wavePhase q) :=
+private theorem contDiff_jeansPhase (q : Fin 3 → ℝ) {n : ℕ∞ω} : ContDiff ℝ n (jeansPhase q) :=
   ContDiff.sum fun i _ => contDiff_const.mul (contDiff_apply ℝ (fun _ : Fin 4 => ℝ) i.succ)
 
 private theorem contDiff_time {n : ℕ∞ω} (hf : ContDiff ℝ n f) :
     ContDiff ℝ n fun x : Event => f (x 0) :=
   hf.comp (contDiff_apply ℝ (fun _ : Fin 4 => ℝ) 0)
 
-private theorem partialDeriv_wavePhase (q : Fin 3 → ℝ) (c : Fin 4) (x : Event) :
-    partialDeriv c (wavePhase q) x = Fin.cons (α := fun _ => ℝ) 0 q c := by
+private theorem partialDeriv_jeansPhase (q : Fin 3 → ℝ) (c : Fin 4) (x : Event) :
+    partialDeriv c (jeansPhase q) x = Fin.cons (α := fun _ => ℝ) 0 q c := by
   have hd : ∀ i : Fin 3, DifferentiableAt ℝ (fun y : Event => q i * y i.succ) x := fun i =>
     (differentiableAt_apply i.succ x).const_mul _
   have h1 : ∀ i : Fin 3, partialDeriv c (fun y : Event => q i * y i.succ) x
@@ -101,7 +101,7 @@ private theorem partialDeriv_wavePhase (q : Fin 3 → ℝ) (c : Fin 4) (x : Even
     rw [partialDeriv_const_mul _ (differentiableAt_apply i.succ x), partialDeriv,
       (hasFDerivAt_apply i.succ x).fderiv]
     simp [Pi.single_apply, eq_comm]
-  unfold wavePhase
+  unfold jeansPhase
   rw [partialDeriv_sum fun i _ => hd i]
   simp only [h1]
   refine Fin.cases ?_ (fun j => ?_) c
@@ -110,25 +110,26 @@ private theorem partialDeriv_wavePhase (q : Fin 3 → ℝ) (c : Fin 4) (x : Even
 
 /-- The derivatives of `f(t) F(q·x)`. -/
 private theorem partialDeriv_wave {F : ℝ → ℝ} {F' : ℝ} {x : Event} (hf : DifferentiableAt ℝ f (x 0))
-    (hF : HasDerivAt F F' (wavePhase q x)) (c : Fin 4) :
-    partialDeriv c (fun y => f (y 0) * F (wavePhase q y)) x
-      = (if c = 0 then deriv f (x 0) else 0) * F (wavePhase q x)
+    (hF : HasDerivAt F F' (jeansPhase q x)) (c : Fin 4) :
+    partialDeriv c (fun y => f (y 0) * F (jeansPhase q y)) x
+      = (if c = 0 then deriv f (x 0) else 0) * F (jeansPhase q x)
         + f (x 0) * (F' * Fin.cons (α := fun _ => ℝ) 0 q c) := by
   have h1 : DifferentiableAt ℝ (fun y : Event => f (y 0)) x :=
     hf.comp x (differentiableAt_apply 0 x)
-  have hp : DifferentiableAt ℝ (wavePhase q) x :=
-    (contDiff_wavePhase q (n := 1)).differentiable one_ne_zero x
-  have h2 : HasFDerivAt (fun y => F (wavePhase q y)) (F' • fderiv ℝ (wavePhase q) x) x :=
+  have hp : DifferentiableAt ℝ (jeansPhase q) x :=
+    (contDiff_jeansPhase q (n := 1)).differentiable one_ne_zero x
+  have h2 : HasFDerivAt (fun y => F (jeansPhase q y)) (F' • fderiv ℝ (jeansPhase q) x) x :=
     hF.comp_hasFDerivAt x hp.hasFDerivAt
   have h3 : partialDeriv c (fun y => f (y 0)) x = if c = 0 then deriv f (x 0) else 0 := by
-    have h4 : HasFDerivAt (fun y : Event => f (y 0)) (deriv f (x 0) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 0) x :=
+    have h4 : HasFDerivAt (fun y : Event => f (y 0)) (deriv f (x 0)
+        • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 0) x :=
       hf.hasDerivAt.comp_hasFDerivAt (f := fun y : Event => y 0) x
         (hasFDerivAt_apply (𝕜 := ℝ) (0 : Fin 4) x)
     rw [partialDeriv, h4.fderiv]
     simp [Pi.single_apply, eq_comm]
-  have h5 : partialDeriv c (fun y => F (wavePhase q y)) x
+  have h5 : partialDeriv c (fun y => F (jeansPhase q y)) x
       = F' * Fin.cons (α := fun _ => ℝ) 0 q c := by
-    rw [← partialDeriv_wavePhase q c x, partialDeriv, h2.fderiv]
+    rw [← partialDeriv_jeansPhase q c x, partialDeriv, h2.fderiv]
     rfl
   rw [partialDeriv_mul h1 h2.differentiableAt, h3, h5]
 
@@ -144,64 +145,64 @@ theorem isLinearizedPerturbation_wave_iff (hq : q ≠ 0) (hf : ContDiff ℝ 2 f)
   have hdg : ∀ t, DifferentiableAt ℝ g t := fun t => hg.differentiable two_ne_zero t
   have hdh : ∀ t, DifferentiableAt ℝ h t := fun t => hh.differentiable two_ne_zero t
   have hρ : ∀ (x : Event) (c : Fin 4), partialDeriv c (waveDensity q f) x
-      = (if c = 0 then deriv f (x 0) else 0) * cos (wavePhase q x)
-        + f (x 0) * (-sin (wavePhase q x) * Fin.cons (α := fun _ => ℝ) 0 q c) := fun x c =>
+      = (if c = 0 then deriv f (x 0) else 0) * cos (jeansPhase q x)
+        + f (x 0) * (-sin (jeansPhase q x) * Fin.cons (α := fun _ => ℝ) 0 q c) := fun x c =>
     partialDeriv_wave (hdf _) (hasDerivAt_cos _) c
   have hΦ : ∀ (x : Event) (c : Fin 4), partialDeriv c (wavePotential q h) x
-      = (if c = 0 then deriv h (x 0) else 0) * cos (wavePhase q x)
-        + h (x 0) * (-sin (wavePhase q x) * Fin.cons (α := fun _ => ℝ) 0 q c) := fun x c =>
+      = (if c = 0 then deriv h (x 0) else 0) * cos (jeansPhase q x)
+        + h (x 0) * (-sin (jeansPhase q x) * Fin.cons (α := fun _ => ℝ) 0 q c) := fun x c =>
     partialDeriv_wave (hdh _) (hasDerivAt_cos _) c
   have hv : ∀ (x : Event) (i : Fin 3) (c : Fin 4),
       partialDeriv c (fun y => waveVelocity q g y i) x
-        = (if c = 0 then deriv g (x 0) * q i else 0) * sin (wavePhase q x)
-          + g (x 0) * q i * (cos (wavePhase q x) * Fin.cons (α := fun _ => ℝ) 0 q c) :=
+        = (if c = 0 then deriv g (x 0) * q i else 0) * sin (jeansPhase q x)
+          + g (x 0) * q i * (cos (jeansPhase q x) * Fin.cons (α := fun _ => ℝ) 0 q c) :=
     fun x i c => by
     have h1 := partialDeriv_wave (q := q) (f := fun t => g t * q i) (x := x)
       ((hdg _).mul_const _) (hasDerivAt_sin _) c
     rw [deriv_mul_const (hdg _)] at h1
     exact h1
   have hdiv : ∀ x, spatialDiv (waveVelocity q g) x
-      = g (x 0) * (∑ i, q i ^ 2) * cos (wavePhase q x) := fun x => by
+      = g (x 0) * (∑ i, q i ^ 2) * cos (jeansPhase q x) := fun x => by
     simp only [spatialDiv, hv, Fin.succ_ne_zero, ite_false, zero_mul, zero_add, Fin.cons_succ,
       Finset.mul_sum, Finset.sum_mul]
     exact Finset.sum_congr rfl fun i _ => by ring
   have hlap : ∀ x, spatialLaplacian (wavePotential q h) x
-      = -((∑ i, q i ^ 2) * h (x 0)) * cos (wavePhase q x) := fun x => by
+      = -((∑ i, q i ^ 2) * h (x 0)) * cos (jeansPhase q x) := fun x => by
     have h1 : ∀ i : Fin 3, partialDeriv i.succ (wavePotential q h)
-        = fun y => (fun t => -(h t * q i)) (y 0) * sin (wavePhase q y) := fun i => by
+        = fun y => (fun t => -(h t * q i)) (y 0) * sin (jeansPhase q y) := fun i => by
       funext y
       rw [hΦ, ite_eq_right (Fin.succ_ne_zero i), Fin.cons_succ]
       ring
     have h2 : ∀ i : Fin 3, partialDeriv i.succ (partialDeriv i.succ (wavePotential q h)) x
-        = -(q i ^ 2 * h (x 0)) * cos (wavePhase q x) := fun i => by
+        = -(q i ^ 2 * h (x 0)) * cos (jeansPhase q x) := fun i => by
       rw [h1, partialDeriv_wave (f := fun t => -(h t * q i)) ((hdh _).mul_const _).fun_neg
         (hasDerivAt_sin _), ite_eq_right (Fin.succ_ne_zero i), Fin.cons_succ]
       ring
     simp only [spatialLaplacian, h2, Finset.sum_mul, ← Finset.sum_neg_distrib]
   -- the three equations at an event
   have e1 : ∀ x, partialDeriv 0 (waveDensity q f) x + ρ₀ * spatialDiv (waveVelocity q g) x
-      = (deriv f (x 0) + ρ₀ * (∑ i, q i ^ 2) * g (x 0)) * cos (wavePhase q x) := fun x => by
+      = (deriv f (x 0) + ρ₀ * (∑ i, q i ^ 2) * g (x 0)) * cos (jeansPhase q x) := fun x => by
     rw [hρ, hdiv, ite_eq_left rfl, Fin.cons_zero]
     ring
   have e2 : ∀ (x : Event) (i : Fin 3), partialDeriv 0 (fun y => waveVelocity q g y i) x
         - (-(cs ^ 2 / ρ₀) * partialDeriv i.succ (waveDensity q f) x
           - partialDeriv i.succ (wavePotential q h) x)
-      = (deriv g (x 0) - (cs ^ 2 * f (x 0) / ρ₀ + h (x 0))) * (q i * sin (wavePhase q x)) :=
+      = (deriv g (x 0) - (cs ^ 2 * f (x 0) / ρ₀ + h (x 0))) * (q i * sin (jeansPhase q x)) :=
     fun x i => by
     rw [hv, hρ, hΦ, ite_eq_left rfl, ite_eq_right (Fin.succ_ne_zero i),
       ite_eq_right (Fin.succ_ne_zero i), Fin.cons_zero, Fin.cons_succ]
     ring
   have e3 : ∀ x, spatialLaplacian (wavePotential q h) x - 4 * π * G * waveDensity q f x
-      = -((∑ i, q i ^ 2) * h (x 0) + 4 * π * G * f (x 0)) * cos (wavePhase q x) := fun x => by
+      = -((∑ i, q i ^ 2) * h (x 0) + 4 * π * G * f (x 0)) * cos (jeansPhase q x) := fun x => by
     rw [hlap, waveDensity]
     ring
   constructor
   · intro H t
     obtain ⟨i, hi⟩ := Function.ne_iff.1 hq
     -- events with phase `0` and `π/2`
-    have key : ∀ θ : ℝ, ∃ x : Event, x 0 = t ∧ wavePhase q x = θ := fun θ => by
+    have key : ∀ θ : ℝ, ∃ x : Event, x 0 = t ∧ jeansPhase q x = θ := fun θ => by
       refine ⟨event t (Pi.single i (θ / q i)), rfl, ?_⟩
-      simp only [wavePhase, event_succ, Pi.single_apply, mul_ite, mul_zero, Finset.sum_ite_eq',
+      simp only [jeansPhase, event_succ, Pi.single_apply, mul_ite, mul_zero, Finset.sum_ite_eq',
         Finset.mem_univ, ite_true]
       exact mul_div_cancel₀ θ hi
     obtain ⟨x, hx, hx0⟩ := key 0
@@ -218,10 +219,10 @@ theorem isLinearizedPerturbation_wave_iff (hq : q ≠ 0) (hf : ContDiff ℝ 2 f)
       exact eq_neg_of_add_eq_zero_left h3
   · intro H
     refine
-      { contDiff_density := (contDiff_time (hf.of_le one_le_two)).mul (contDiff_wavePhase q).cos
+      { contDiff_density := (contDiff_time (hf.of_le one_le_two)).mul (contDiff_jeansPhase q).cos
         contDiff_velocity := contDiff_pi.2 fun i =>
-          ((contDiff_time (hg.of_le one_le_two)).mul contDiff_const).mul (contDiff_wavePhase q).sin
-        contDiff_potential := (contDiff_time hh).mul (contDiff_wavePhase q).cos
+          ((contDiff_time (hg.of_le one_le_two)).mul contDiff_const).mul (contDiff_jeansPhase q).sin
+        contDiff_potential := (contDiff_time hh).mul (contDiff_jeansPhase q).cos
         continuity := fun x => ?_
         euler := fun x i => ?_
         poisson := fun x => ?_ }

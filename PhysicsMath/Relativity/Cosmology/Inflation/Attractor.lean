@@ -118,16 +118,15 @@ theorem hubbleOfField_isHamiltonJacobi (hs : IsOpen s) (hs' : IsPreconnected s)
     linear_combination (-(κ / 2)) * h1
 
 /-- **The e-folds counted in the field** are those of the scale factor: along a solution with
-`φ' > 0`, `∫_{φ(t₁)}^{φ(t₂)} dN/dφ = log a(t₂) - log a(t₁)`. -/
+`φ' ≠ 0`, `∫_{φ(t₁)}^{φ(t₂)} dN/dφ = log a(t₂) - log a(t₁)`. -/
 theorem integral_efoldsPerField_eq_log (hs : IsOpen s) (hs' : IsPreconnected s)
     (hsa : s ⊆ a.times)
     (hF : ∀ t ∈ s, FriedmannEquations a 0 0 κ (fieldEnergyDensity V φ) (fieldPressure V φ) t)
     (hφ : ∀ t ∈ s, DifferentiableAt ℝ φ t) (hφc : ContinuousOn (deriv φ) s)
-    (h0 : ∀ t ∈ s, 0 < deriv φ t) (hκ : κ ≠ 0) (h₁ : t₁ ∈ s) (h₂ : t₂ ∈ s) :
+    (hne : ∀ t ∈ s, deriv φ t ≠ 0) (hκ : κ ≠ 0) (h₁ : t₁ ∈ s) (h₂ : t₂ ∈ s) :
     ∫ u in φ t₁..φ t₂,
         efoldsPerField κ (hubbleOfField a φ s) (fun u => -(κ * deriv φ (invFunOn φ s u)) / 2) u
       = log (a.toFun t₂) - log (a.toFun t₁) := by
-  have hne : ∀ t ∈ s, deriv φ t ≠ 0 := fun t ht => (h0 t ht).ne'
   obtain ⟨hinj, hstrict⟩ := field_properties hs hs' hφ hφc hne
   obtain ⟨hopen, -, hHJ⟩ := hubbleOfField_isHamiltonJacobi hs hs' hsa hF hφ hφc hne
   set n := efoldsPerField κ (hubbleOfField a φ s)
