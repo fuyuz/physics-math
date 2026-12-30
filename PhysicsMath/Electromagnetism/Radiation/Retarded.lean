@@ -123,13 +123,8 @@ theorem retardedSolution_staticCurrent (ρ : Space → ℝ) (j : Space → Space
       = staticPotential (newtonPotential ρ) fun y i => newtonPotential (fun w => j w i) y := by
   funext x μ
   have h : ∀ (f : Space → ℝ),
-      retardedPotential (fun y => f (spatial y)) x = newtonPotential f (spatial x) := by
-    intro f
-    rw [newtonPotential_eq_integral]
-    refine integral_congr_ae (ae_of_all _ fun z => ?_)
-    have hz : spatial (x - lightShift z) = spatial x - z := by
-      rw [map_sub, show lightShift z = Fin.cons (radius z) z from rfl, spatial_cons]
-    simp only [hz, smul_eq_mul]
+      retardedPotential (fun y => f (spatial y)) x = newtonPotential f (spatial x) :=
+    fun f => retardedPotential_comp_tail f x
   refine Fin.cases ?_ (fun i => ?_) μ
   · simp only [retardedSolution, staticCurrent, staticPotential, Fin.cons_zero, h]
     simp [metricSign]

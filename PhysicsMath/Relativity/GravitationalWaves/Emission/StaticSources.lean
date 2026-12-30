@@ -40,17 +40,6 @@ open scoped ContDiff Real
 
 namespace PhysicsMath.Relativity.GravitationalWaves
 
-/-- The retarded potential of a function that does not depend on the time is Newton's
-potential. -/
-theorem retardedPotential_comp_tail (f : (Fin 3 → ℝ) → ℝ) (x : Fin 4 → ℝ) :
-    retardedPotential (fun y => f (Fin.tail y)) x = newtonPotential f (Fin.tail x) := by
-  rw [newtonPotential_eq_integral]
-  refine integral_congr_ae (ae_of_all _ fun z => ?_)
-  have h : (Fin.tail (x - lightShift z) : Fin 3 → ℝ) = Fin.tail x - z := by
-    funext i
-    simp [Fin.tail, lightShift]
-  simp only [h, smul_eq_mul]
-
 namespace ConservedSource
 
 variable {R : ℝ} (T : ConservedSource R)

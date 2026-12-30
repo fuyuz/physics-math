@@ -16,6 +16,8 @@ is regularized as `√(|z|² + ε²)`. With `u(z) = g(√(|z|² + ε²), z)` the
 ## Main results
 - `integral_newtonKernel_mul_wave`: `∫ G (Δg - ∂_0² g)(|z|, z) dz = -g(0)`
 - `wave_retardedPotential`: `(∂_0² - Δ) φ = f`
+- `retardedPotential_comp_tail`: for a source that does not depend on the time it is Newton's
+  potential
 
 ## References
 - J. D. Jackson, *Classical Electrodynamics*, 3rd ed., §6.4
@@ -440,5 +442,16 @@ theorem wave_retardedPotential {ρ : ℝ⁴ → ℝ} (hρ : ContDiff ℝ 2 ρ) (
   have h0 : g 0 = ρ x := by simp [hgdef]
   simp only [h2, retardedPotential, smul_eq_mul]
   linarith
+
+/-- The retarded potential of a function that does not depend on the time is Newton's
+potential. -/
+theorem retardedPotential_comp_tail (f : (Fin 3 → ℝ) → ℝ) (x : Fin 4 → ℝ) :
+    retardedPotential (fun y => f (Fin.tail y)) x = newtonPotential f (Fin.tail x) := by
+  rw [newtonPotential_eq_integral]
+  refine integral_congr_ae (ae_of_all _ fun z => ?_)
+  have h : (Fin.tail (x - lightShift z) : Fin 3 → ℝ) = Fin.tail x - z := by
+    funext i
+    simp [Fin.tail, lightShift]
+  simp only [h, smul_eq_mul]
 
 end PhysicsMath.Mathematics
