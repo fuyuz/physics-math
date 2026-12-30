@@ -43,6 +43,25 @@ noncomputable def modeEnergy (q β : ℝ) : ℝ :=
 
 variable {q β : ℝ}
 
+/-- Only `β q` enters the distribution of a mode: at `q r` and `β / r` the mean energy is `r` times
+that at `q` and `β`. -/
+theorem modeEnergy_mul_inv (q β : ℝ) {r : ℝ} (hr : r ≠ 0) :
+    modeEnergy (q * r) (β * r⁻¹) = r * modeEnergy q β := by
+  have hE : ∀ (q : ℝ) (n : Unit → ℕ),
+      grandEnergy (bosonEnergy fun _ : Unit => q) bosonNumber 0 n = bosonEnergy (fun _ => q) n :=
+    fun q n => by simp [grandEnergy]
+  have hn : ∀ n : Unit → ℕ,
+      bosonEnergy (fun _ => q * r) n = bosonEnergy (fun _ => q) n * r := fun n => by
+    simp [bosonEnergy, mul_assoc]
+  have h : ∀ n : Unit → ℕ, -(β * r⁻¹) * bosonEnergy (fun _ => q * r) n
+      = -β * bosonEnergy (fun _ => q) n := fun n => by
+    rw [hn]
+    field_simp
+  simp only [modeEnergy, modeDistribution, boseDistribution, expectation, gibbsDensity,
+    statePartitionFunction, hE, h]
+  rw [← integral_const_mul]
+  exact integral_congr_ae (ae_of_all _ fun n => by simp only [hn]; ring)
+
 /-- **The mean energy of a harmonic mode** is `ħω/(exp (β ħω) - 1)`. -/
 theorem modeEnergy_eq (hq : 0 < q) (hβ : 0 < β) : modeEnergy q β = q / (exp (β * q) - 1) := by
   rw [modeEnergy, modeDistribution, meanEnergy_boson hβ fun _ => hq]

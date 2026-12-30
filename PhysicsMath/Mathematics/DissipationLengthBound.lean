@@ -28,6 +28,118 @@ open Set MeasureTheory intervalIntegral
 
 namespace PhysicsMath.Mathematics
 
+private theorem hasDerivAt_integral_sq {E : ℝ → ℝ} {T t : ℝ} (hEc : ContinuousOn E (Icc 0 T))
+    (ht : t ∈ Ioo 0 T) : HasDerivAt (fun t => ∫ s in (0 : ℝ)..t, E s ^ 2) (E t ^ 2) t := by
+  have hat : ∀ s ∈ Ioo 0 T, ContinuousAt (fun s => E s ^ 2) s := fun s hs =>
+    (hEc.pow 2).continuousAt (Icc_mem_nhds hs.1 hs.2)
+  refine integral_hasDerivAt_right ?_
+    (ContinuousAt.stronglyMeasurableAtFilter isOpen_Ioo hat t ht) (hat t ht)
+  refine ContinuousOn.intervalIntegrable ?_
+  rw [uIcc_of_le ht.1.le]
+  exact (hEc.pow 2).mono (Icc_subset_Icc_right ht.2.le)
+
+private theorem continuousOn_integral_sq {E : ℝ → ℝ} {T : ℝ} (hT0 : 0 ≤ T)
+    (hEc : ContinuousOn E (Icc 0 T)) :
+    ContinuousOn (fun t => ∫ s in (0 : ℝ)..t, E s ^ 2) (Icc 0 T) := by
+  have hint : IntegrableOn (fun s => E s ^ 2) (uIcc 0 T) volume := by
+    rw [uIcc_of_le hT0]
+    exact (hEc.pow 2).integrableOn_Icc
+  have := continuousOn_primitive_interval (a := 0) (b := T) hint
+  rwa [uIcc_of_le hT0] at this
+
+/-- The length has moved by at most `√(κ (∫₀^t E²)/E(t))`. -/
+private theorem sq_length_sub_le {E L E' L' : ℝ → ℝ} {S : Set ℝ} {κ t : ℝ} (hS : S.Finite)
+    (hκ : 0 < κ) (ht : 0 < t) (hEc : ContinuousOn E (Icc 0 t)) (hLc : ContinuousOn L (Icc 0 t))
+    (hE : ∀ s ∈ Ioo 0 t, s ∉ S → HasDerivAt E (E' s) s)
+    (hL : ∀ s ∈ Ioo 0 t, s ∉ S → HasDerivAt L (L' s) s)
+    (hdiss : ∀ s ∈ Ioo 0 t, s ∉ S → L' s ^ 2 ≤ κ * -E' s)
+    (hEpos : ∀ s ∈ Icc 0 t, 0 < E s) :
+    (L t - L 0) ^ 2 ≤ κ * (∫ s in (0 : ℝ)..t, E s ^ 2) / E t := by
+  have h0 : (0 : ℝ) ∈ Icc 0 t := ⟨le_rfl, ht.le⟩
+  have hEt := hEpos t ⟨ht.le, le_rfl⟩
+  have hE'0 : ∀ s ∈ Ioo 0 t, s ∉ S → E' s ≤ 0 := fun s hs hsS => by
+    have h := (sq_nonneg (L' s)).trans (hdiss s hs hsS)
+    exact neg_nonneg.1 (nonneg_of_mul_nonneg_right h hκ)
+  set h : ℝ → ℝ := fun t => ∫ s in (0 : ℝ)..t, E s ^ 2 with hh
+  have hhc : ContinuousOn h (Icc 0 t) := continuousOn_integral_sq ht.le hEc
+  have hhd : ∀ s ∈ Ioo 0 t, HasDerivAt h (E s ^ 2) s := fun s hs => hasDerivAt_integral_sq hEc hs
+  change (L t - L 0) ^ 2 ≤ κ * h t / E t
+  have hht : 0 < h t := by
+    refine intervalIntegral_pos_of_pos_on ?_ (fun s hs => ?_) ht
+    · refine ContinuousOn.intervalIntegrable ?_
+      rw [uIcc_of_le ht.le]
+      exact hEc.pow 2
+    · exact pow_pos (hEpos s (Ioo_subset_Icc_self hs)) 2
+  have hbound : ∀ l : ℝ, 0 < l → ∀ σ : ℝ, σ = 1 ∨ σ = -1 →
+      σ * (L t - L 0) ≤ l * κ / 2 / E t + h t / (2 * l) := by
+    intro l hl σ hσ
+    have hmono : AntitoneOn (fun s => σ * L s - l * κ / 2 * (E s)⁻¹ - (2 * l)⁻¹ * h s)
+        (Icc 0 t) := by
+      refine antitoneOn_of_hasDerivAt_nonpos_off_finite hS
+        (f' := fun s => σ * L' s - l * κ / 2 * (-E' s / E s ^ 2) - (2 * l)⁻¹ * E s ^ 2) ?_
+        (fun s hs hsS => ?_) fun s hs hsS => ?_
+      · exact ((continuousOn_const.mul hLc).sub
+          (continuousOn_const.mul (hEc.inv₀ fun s hs => (hEpos s hs).ne'))).sub
+          (continuousOn_const.mul hhc)
+      · have hsT := hs
+        have hEs := (hEpos s (Ioo_subset_Icc_self hsT)).ne'
+        exact (((hL s hsT hsS).const_mul σ).sub (((hE s hsT hsS).inv hEs).const_mul _)).sub
+          ((hhd s hsT).const_mul _)
+      · have hsT := hs
+        have hEs := hEpos s (Ioo_subset_Icc_self hsT)
+        have hd := hdiss s hsT hsS
+        have hE's := hE'0 s hsT hsS
+        set a := l * κ * (-E' s / E s ^ 2) with ha
+        set b := E s ^ 2 / l with hb
+        have hab : L' s ^ 2 ≤ a * b := by
+          refine hd.trans_eq ?_
+          rw [ha, hb]
+          have := hEs.ne'
+          field_simp
+        have ha0 : 0 ≤ a := mul_nonneg (mul_nonneg hl.le hκ.le)
+          (div_nonneg (neg_nonneg.2 hE's) (sq_nonneg _))
+        have hb0 : 0 ≤ b := div_nonneg (sq_nonneg _) hl.le
+        have hsq : (σ * L' s) ^ 2 = L' s ^ 2 := by
+          rcases hσ with rfl | rfl <;> ring
+        have hmean : σ * L' s ≤ (a + b) / 2 := by
+          refine (abs_le_of_sq_le_sq' ?_ (div_nonneg (add_nonneg ha0 hb0) two_pos.le)).2
+          rw [hsq]
+          nlinarith [sq_nonneg (a - b)]
+        have e1 : l * κ / 2 * (-E' s / E s ^ 2) = a / 2 := by rw [ha]; ring
+        have e2 : (2 * l)⁻¹ * E s ^ 2 = b / 2 := by rw [hb]; ring
+        rw [e1, e2]
+        linarith
+    have := hmono h0 ⟨ht.le, le_rfl⟩ ht.le
+    have hh0 : h 0 = 0 := integral_same
+    simp only [hh0, mul_zero, sub_zero] at this
+    have hσ0 : σ * L 0 - l * κ / 2 * (E 0)⁻¹ ≤ σ * L 0 :=
+      sub_le_self _ (mul_nonneg (div_nonneg (mul_nonneg hl.le hκ.le) two_pos.le)
+        (inv_nonneg.2 (hEpos 0 h0).le))
+    have e1 : l * κ / 2 / E t = l * κ / 2 * (E t)⁻¹ := div_eq_mul_inv _ _
+    have e2 : h t / (2 * l) = (2 * l)⁻¹ * h t := by rw [div_eq_inv_mul]
+    rw [e1, e2, mul_sub]
+    linarith
+  set l := Real.sqrt (h t * E t / κ) with hl
+  have hl0 : 0 < l := Real.sqrt_pos.2 (div_pos (mul_pos hht hEt) hκ)
+  have hl2 : l ^ 2 = h t * E t / κ := Real.sq_sqrt (div_pos (mul_pos hht hEt) hκ).le
+  have hsum : l * κ / 2 / E t + h t / (2 * l) = l * κ / E t := by
+    have hht' : h t = l ^ 2 * κ / E t := by
+      rw [hl2]
+      field_simp
+    rw [hht']
+    field_simp
+    ring
+  have habs : |L t - L 0| ≤ l * κ / E t := by
+    rw [← hsum, abs_le']
+    constructor
+    · simpa using hbound l hl0 1 (Or.inl rfl)
+    · simpa using hbound l hl0 (-1) (Or.inr rfl)
+  have := pow_le_pow_left₀ (abs_nonneg _) habs 2
+  rw [sq_abs] at this
+  refine this.trans_eq ?_
+  rw [div_pow, mul_pow, hl2]
+  field_simp
+
 /-- The lower bound of Kohn and Otto for the time average of the squared energy. -/
 theorem integral_sq_ge_of_dissipation {E L E' L' : ℝ → ℝ} {S : Set ℝ} {κ T : ℝ} (hS : S.Finite)
     (hκ : 0 < κ) (hT0 : 0 ≤ T) (hEc : ContinuousOn E (Icc 0 T)) (hLc : ContinuousOn L (Icc 0 T))
@@ -48,104 +160,17 @@ theorem integral_sq_ge_of_dissipation {E L E' L' : ℝ → ℝ} {S : Set ℝ} {�
     antitoneOn_of_hasDerivAt_nonpos_off_finite hS hEc hE hE'0
   -- the integral of `E²` as a function of the time
   set h : ℝ → ℝ := fun t => ∫ s in (0 : ℝ)..t, E s ^ 2 with hh
-  have hint : IntegrableOn (fun s => E s ^ 2) (uIcc 0 T) volume := by
-    rw [uIcc_of_le hT0]
-    exact (hEc.pow 2).integrableOn_Icc
-  have hhc : ContinuousOn h (Icc 0 T) := by
-    have := continuousOn_primitive_interval (a := 0) (b := T) hint
-    rwa [uIcc_of_le hT0] at this
-  have hhd : ∀ t ∈ Ioo 0 T, HasDerivAt h (E t ^ 2) t := by
-    intro t ht
-    have hat : ∀ s ∈ Ioo 0 T, ContinuousAt (fun s => E s ^ 2) s := fun s hs =>
-      (hEc.pow 2).continuousAt (Icc_mem_nhds hs.1 hs.2)
-    refine integral_hasDerivAt_right ?_
-      (ContinuousAt.stronglyMeasurableAtFilter isOpen_Ioo hat t ht) (hat t ht)
-    refine ContinuousOn.intervalIntegrable ?_
-    rw [uIcc_of_le ht.1.le]
-    exact (hEc.pow 2).mono (Icc_subset_Icc_right ht.2.le)
+  have hhc : ContinuousOn h (Icc 0 T) := continuousOn_integral_sq hT0 hEc
+  have hhd : ∀ t ∈ Ioo 0 T, HasDerivAt h (E t ^ 2) t := fun t ht => hasDerivAt_integral_sq hEc ht
   have hhnonneg : ∀ t ∈ Icc 0 T, 0 ≤ h t := fun t ht =>
     integral_nonneg ht.1 fun s _ => sq_nonneg _
   -- the length has moved by at most `√(κ h/E)`
-  have hlen : ∀ t ∈ Ioo 0 T, (L t - L 0) ^ 2 ≤ κ * h t / E t := by
-    intro t ht
-    have htI : t ∈ Icc 0 T := Ioo_subset_Icc_self ht
-    have hEt := hEpos t htI
+  have hlen : ∀ t ∈ Ioo 0 T, (L t - L 0) ^ 2 ≤ κ * h t / E t := fun t ht => by
     have hsub : Icc 0 t ⊆ Icc 0 T := Icc_subset_Icc_right ht.2.le
-    have hht : 0 < h t := by
-      refine intervalIntegral_pos_of_pos_on ?_ (fun s hs => ?_) ht.1
-      · refine ContinuousOn.intervalIntegrable ?_
-        rw [uIcc_of_le ht.1.le]
-        exact (hEc.pow 2).mono hsub
-      · exact pow_pos (hEpos s (hsub (Ioo_subset_Icc_self hs))) 2
-    have hbound : ∀ l : ℝ, 0 < l → ∀ σ : ℝ, σ = 1 ∨ σ = -1 →
-        σ * (L t - L 0) ≤ l * κ / 2 / E t + h t / (2 * l) := by
-      intro l hl σ hσ
-      have hmono : AntitoneOn (fun s => σ * L s - l * κ / 2 * (E s)⁻¹ - (2 * l)⁻¹ * h s)
-          (Icc 0 t) := by
-        refine antitoneOn_of_hasDerivAt_nonpos_off_finite hS
-          (f' := fun s => σ * L' s - l * κ / 2 * (-E' s / E s ^ 2) - (2 * l)⁻¹ * E s ^ 2) ?_
-          (fun s hs hsS => ?_) fun s hs hsS => ?_
-        · exact ((continuousOn_const.mul (hLc.mono hsub)).sub
-            (continuousOn_const.mul ((hEc.mono hsub).inv₀ fun s hs => (hEpos s (hsub hs)).ne'))).sub
-            (continuousOn_const.mul (hhc.mono hsub))
-        · have hsT : s ∈ Ioo 0 T := ⟨hs.1, hs.2.trans ht.2⟩
-          have hEs := (hEpos s (Ioo_subset_Icc_self hsT)).ne'
-          exact (((hL s hsT hsS).const_mul σ).sub (((hE s hsT hsS).inv hEs).const_mul _)).sub
-            ((hhd s hsT).const_mul _)
-        · have hsT : s ∈ Ioo 0 T := ⟨hs.1, hs.2.trans ht.2⟩
-          have hEs := hEpos s (Ioo_subset_Icc_self hsT)
-          have hd := hdiss s hsT hsS
-          have hE's := hE'0 s hsT hsS
-          set a := l * κ * (-E' s / E s ^ 2) with ha
-          set b := E s ^ 2 / l with hb
-          have hab : L' s ^ 2 ≤ a * b := by
-            refine hd.trans_eq ?_
-            rw [ha, hb]
-            have := hEs.ne'
-            field_simp
-          have ha0 : 0 ≤ a := mul_nonneg (mul_nonneg hl.le hκ.le)
-            (div_nonneg (neg_nonneg.2 hE's) (sq_nonneg _))
-          have hb0 : 0 ≤ b := div_nonneg (sq_nonneg _) hl.le
-          have hsq : (σ * L' s) ^ 2 = L' s ^ 2 := by
-            rcases hσ with rfl | rfl <;> ring
-          have hmean : σ * L' s ≤ (a + b) / 2 := by
-            refine (abs_le_of_sq_le_sq' ?_ (div_nonneg (add_nonneg ha0 hb0) two_pos.le)).2
-            rw [hsq]
-            nlinarith [sq_nonneg (a - b)]
-          have e1 : l * κ / 2 * (-E' s / E s ^ 2) = a / 2 := by rw [ha]; ring
-          have e2 : (2 * l)⁻¹ * E s ^ 2 = b / 2 := by rw [hb]; ring
-          rw [e1, e2]
-          linarith
-      have := hmono ⟨le_rfl, ht.1.le⟩ ⟨ht.1.le, le_rfl⟩ ht.1.le
-      have hh0 : h 0 = 0 := integral_same
-      simp only [hh0, mul_zero, sub_zero] at this
-      have hσ0 : σ * L 0 - l * κ / 2 * (E 0)⁻¹ ≤ σ * L 0 :=
-        sub_le_self _ (mul_nonneg (div_nonneg (mul_nonneg hl.le hκ.le) two_pos.le)
-          (inv_nonneg.2 (hEpos 0 h0).le))
-      have e1 : l * κ / 2 / E t = l * κ / 2 * (E t)⁻¹ := div_eq_mul_inv _ _
-      have e2 : h t / (2 * l) = (2 * l)⁻¹ * h t := by rw [div_eq_inv_mul]
-      rw [e1, e2, mul_sub]
-      linarith
-    set l := Real.sqrt (h t * E t / κ) with hl
-    have hl0 : 0 < l := Real.sqrt_pos.2 (div_pos (mul_pos hht hEt) hκ)
-    have hl2 : l ^ 2 = h t * E t / κ := Real.sq_sqrt (div_pos (mul_pos hht hEt) hκ).le
-    have hsum : l * κ / 2 / E t + h t / (2 * l) = l * κ / E t := by
-      have hht' : h t = l ^ 2 * κ / E t := by
-        rw [hl2]
-        field_simp
-      rw [hht']
-      field_simp
-      ring
-    have habs : |L t - L 0| ≤ l * κ / E t := by
-      rw [← hsum, abs_le']
-      constructor
-      · simpa using hbound l hl0 1 (Or.inl rfl)
-      · simpa using hbound l hl0 (-1) (Or.inr rfl)
-    have := pow_le_pow_left₀ (abs_nonneg _) habs 2
-    rw [sq_abs] at this
-    refine this.trans_eq ?_
-    rw [div_pow, mul_pow, hl2]
-    field_simp
+    have hsub' : Ioo 0 t ⊆ Ioo 0 T := Ioo_subset_Ioo_right ht.2.le
+    exact sq_length_sub_le hS hκ ht.1 (hEc.mono hsub) (hLc.mono hsub)
+      (fun s hs => hE s (hsub' hs)) (fun s hs => hL s (hsub' hs))
+      (fun s hs => hdiss s (hsub' hs)) fun s hs => hEpos s (hsub hs)
   -- two regimes of the energy
   set c := 1 / (2 * L 0) with hc
   have hc0 : 0 < c := by positivity

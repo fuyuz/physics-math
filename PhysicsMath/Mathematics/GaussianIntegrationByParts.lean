@@ -159,6 +159,33 @@ theorem integral_stdGaussianPi_eq_integral_update [DecidableEq κ] (k : κ)
   rw [integral_integral (f := fun g x => F (Function.update g k x)) hi,
     ← integral_map (f := F) h.measurable.aemeasurable (h.map_eq.symm ▸ hF.1), h.map_eq]
 
+/-- The integral of a bounded function is the same after first redrawing two coordinates. -/
+theorem integral_stdGaussianPi_eq_integral_update₂ [DecidableEq κ] {k l : κ} (hkl : k ≠ l)
+    (hF : Measurable F) {C : ℝ} (hC : ∀ g, ‖F g‖ ≤ C) :
+    ∫ g, F g ∂stdGaussianPi κ
+      = ∫ g, ∫ a, ∫ b, F (Function.update (Function.update g k a) l b)
+          ∂gaussianReal 0 1 ∂gaussianReal 0 1 ∂stdGaussianPi κ := by
+  have hFi : Integrable F (stdGaussianPi κ) :=
+    Integrable.of_bound hF.aestronglyMeasurable C (.of_forall hC)
+  have hGi : Integrable (fun g => ∫ a, F (Function.update g k a) ∂gaussianReal 0 1)
+      (stdGaussianPi κ) :=
+    ((measurePreserving_update_stdGaussianPi k).integrable_comp_of_integrable
+      hFi).integral_prod_left
+  rw [integral_stdGaussianPi_eq_integral_update k hFi,
+    integral_stdGaussianPi_eq_integral_update l hGi]
+  refine integral_congr_ae (.of_forall fun g => ?_)
+  have hpair : Integrable (fun q : ℝ × ℝ =>
+      F (Function.update (Function.update g l q.1) k q.2))
+        ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
+    refine Integrable.of_bound (hF.comp ?_).aestronglyMeasurable C (.of_forall fun q => hC _)
+    exact measurable_update'.comp
+      ((measurable_update'.comp (measurable_const.prodMk measurable_fst)).prodMk measurable_snd)
+  simp only
+  rw [integral_integral_swap
+    (f := fun b a => F (Function.update (Function.update g l b) k a)) hpair]
+  refine integral_congr_ae (.of_forall fun a => integral_congr_ae (.of_forall fun b => ?_))
+  exact congrArg F (Function.update_comm hkl.symm _ _ _)
+
 private theorem hasDerivAt_gaussianPDFReal_std (x : ℝ) :
     HasDerivAt (gaussianPDFReal 0 1) (-x * gaussianPDFReal 0 1 x) x := by
   rw [gaussianPDFReal_def]

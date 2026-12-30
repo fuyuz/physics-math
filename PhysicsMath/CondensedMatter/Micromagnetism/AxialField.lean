@@ -171,6 +171,58 @@ theorem exists_axialRate_solution (γ α B BK a u₀ : ℝ) :
     ∃ u : ℝ → ℝ, u 0 = u₀ ∧ ∀ t, HasDerivAt u (axialRate γ α B BK a (u t)) t :=
   exists_hasDerivAt_of_lipschitzWith (lipschitzWith_axialRate γ α B BK a) u₀
 
+/-- Off the poles the Mercator coordinate `artanh z` obeys `u' = axialRate u`. -/
+private theorem IsAxialSolution.hasDerivAt_artanh_z (h : IsAxialSolution γ α B BK a x)
+    (h1 : x 0 ⬝ᵥ x 0 = 1) (hz : ∀ t, x t 2 ∈ Ioo (-1) 1) (t : ℝ) :
+    HasDerivAt (fun s => artanh (x s 2)) (axialRate γ α B BK a (artanh (x t 2))) t := by
+  have he : (fun s => artanh (x s 2)) =ᶠ[nhds t]
+      fun s => 1 / 2 * log ((1 + x s 2) / (1 - x s 2)) :=
+    Filter.Eventually.of_forall fun s => artanh_eq_half_log (Ioo_subset_Icc_self (hz s))
+  have hp : 0 < 1 + x t 2 := by linarith [(hz t).1]
+  have hq : 0 < 1 - x t 2 := by linarith [(hz t).2]
+  have hz1 : 0 < 1 - x t 2 ^ 2 := by nlinarith [(hz t).1, (hz t).2]
+  have hd := h.hasDerivAt_z h1 t
+  have := (((hd.const_add 1).div (hd.const_sub 1) hq.ne').log
+    (div_pos hp hq).ne').const_mul (1 / 2)
+  refine (this.congr_of_eventuallyEq he).congr_deriv ?_
+  simp only [Pi.div_apply, axialRate, Real.tanh_artanh (hz t)]
+  have h2 : (1 + α ^ 2 : ℝ) ≠ 0 := by positivity
+  field_simp
+  ring
+
+/-- The horizontal components `w = x + i y` obey a linear equation whose coefficient depends only
+on the component along the axis. -/
+private theorem IsAxialSolution.hasDerivAt_transverse (h : IsAxialSolution γ α B BK a x)
+    (h1 : x 0 ⬝ᵥ x 0 = 1) (t : ℝ) :
+    HasDerivAt (fun s => (⟨x s 0, x s 1⟩ : ℂ))
+      ((⟨-(x t 2 * (α * γ * (B + BK * x t 2) - a)) / (1 + α ^ 2),
+        (γ * (B + BK * x t 2) + α * a) / (1 + α ^ 2)⟩ : ℂ) * ⟨x t 0, x t 1⟩) t := by
+  obtain ⟨v, hv, hg⟩ := h t
+  have hm : x t ⬝ᵥ x t = 1 :=
+    (IsMomentSolution.dotProduct_self_eq h (dotProduct_spinTorque a) t 0).trans h1
+  have hr := (gilbertAt_iff_resolved hm (dotProduct_spinTorque _ _)).1 hg
+  rw [resolved_rhs γ α B BK a hm] at hr
+  have hr0 := congrFun hr 0
+  have hr1 := congrFun hr 1
+  simp only [Pi.smul_apply, smul_eq_mul, cons_val] at hr0 hr1
+  have hA : (1 + α ^ 2 : ℝ) ≠ 0 := by positivity
+  have hd := (Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_pi.1 hv 0)).add
+    ((Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_pi.1 hv 1)).mul_const
+      Complex.I)
+  have e : (fun s => (⟨x s 0, x s 1⟩ : ℂ))
+      = fun s => (x s 0 : ℂ) + (x s 1 : ℂ) * Complex.I := by
+    funext s
+    apply Complex.ext <;> simp
+  rw [e]
+  refine hd.congr_deriv ?_
+  apply Complex.ext
+  · simp [Complex.mul_re]
+    field_simp
+    linear_combination hr0
+  · simp [Complex.mul_im]
+    field_simp
+    linear_combination hr1
+
 /-- **Every solution off the poles** has the explicit form. -/
 theorem IsAxialSolution.exists_eq_sphereProfile (hα : α ≠ 0)
     (h : IsAxialSolution γ α B BK a x) (h1 : x 0 ⬝ᵥ x 0 = 1) (h0 : x 0 2 ∈ Ioo (-1) 1) :
@@ -181,20 +233,8 @@ theorem IsAxialSolution.exists_eq_sphereProfile (hα : α ≠ 0)
   have hz := h.z_mem_Ioo h1 h0
   set u : ℝ → ℝ := fun t => artanh (x t 2) with hu
   have htu : ∀ t, x t 2 = Real.tanh (u t) := fun t => (Real.tanh_artanh (hz t)).symm
-  have hud : ∀ t, HasDerivAt u (axialRate γ α B BK a (u t)) t := fun t => by
-    have hz1 : 0 < 1 - x t 2 ^ 2 := by nlinarith [(hz t).1, (hz t).2]
-    have he : u =ᶠ[nhds t] fun s => 1 / 2 * log ((1 + x s 2) / (1 - x s 2)) :=
-      Filter.Eventually.of_forall fun s => artanh_eq_half_log (Ioo_subset_Icc_self (hz s))
-    have hp : 0 < 1 + x t 2 := by linarith [(hz t).1]
-    have hq : 0 < 1 - x t 2 := by linarith [(hz t).2]
-    have hd := h.hasDerivAt_z h1 t
-    have := (((hd.const_add 1).div (hd.const_sub 1) hq.ne').log
-      (div_pos hp hq).ne').const_mul (1 / 2)
-    refine (this.congr_of_eventuallyEq he).congr_deriv ?_
-    simp only [Pi.div_apply, axialRate, ← htu]
-    have h2 : (1 + α ^ 2 : ℝ) ≠ 0 := by positivity
-    field_simp
-    ring
+  have hud : ∀ t, HasDerivAt u (axialRate γ α B BK a (u t)) t :=
+    fun t => h.hasDerivAt_artanh_z h1 hz t
   obtain ⟨ψ₀, hψ₀⟩ := eq_sphereProfile_of_unit (hm 0) (htu 0)
   refine ⟨u, ψ₀, hud, fun t => ?_⟩
   set y : ℝ → Fin 3 → ℝ := fun t => sphereProfile (u t) (ψ₀ + (a * t + u t - u 0) / α) with hy
@@ -210,31 +250,9 @@ theorem IsAxialSolution.exists_eq_sphereProfile (hα : α ≠ 0)
   have hwd : ∀ z : ℝ → Fin 3 → ℝ, IsAxialSolution γ α B BK a z → z 0 ⬝ᵥ z 0 = 1 →
       (∀ t, z t 2 = x t 2) → ∀ t, HasDerivAt (w z) (c t * w z t) t := by
     intro z hzs hz1 hz2 t
-    obtain ⟨v, hv, hg⟩ := hzs t
-    have hzm : z t ⬝ᵥ z t = 1 :=
-      (IsMomentSolution.dotProduct_self_eq hzs (dotProduct_spinTorque a) t 0).trans hz1
-    have hr := (gilbertAt_iff_resolved hzm (dotProduct_spinTorque _ _)).1 hg
-    rw [resolved_rhs γ α B BK a hzm] at hr
-    have hr0 := congrFun hr 0
-    have hr1 := congrFun hr 1
-    simp only [Pi.smul_apply, smul_eq_mul, cons_val] at hr0 hr1
-    have hA : (1 + α ^ 2 : ℝ) ≠ 0 := by positivity
-    have hd := (Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_pi.1 hv 0)).add
-      ((Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_pi.1 hv 1)).mul_const
-        Complex.I)
-    have e : w z = fun s => (z s 0 : ℂ) + (z s 1 : ℂ) * Complex.I := by
-      funext s
-      apply Complex.ext <;> simp [hw]
-    rw [e]
-    refine hd.congr_deriv ?_
-    rw [hz2 t] at hr0 hr1
-    apply Complex.ext
-    · simp [hc, Complex.mul_re]
-      field_simp
-      linear_combination hr0
-    · simp [hc, Complex.mul_im]
-      field_simp
-      linear_combination hr1
+    have := hzs.hasDerivAt_transverse hz1 t
+    rw [hz2 t] at this
+    exact this
   have hy2 : ∀ t, y t 2 = x t 2 := fun t => by
     rw [htu t]
     rfl

@@ -105,19 +105,13 @@ theorem planck_of_freeStreaming {f₁ f₂ : ℝ → ℝ} (ha₁ : a₁ ≠ 0) (
 
 /-- The spectrum at `T r` and the frequency `ω r` is `r³` times that at `T` and `ω`: the photons of
 a frequency interval of width `dω` are diluted by `r³` and each has `r` times the energy. -/
-theorem spectralEnergyDensity_redshift {r : ℝ} (hT : 0 < T) (hr0 : 0 < r)
-    (hħ : 0 < ħ) {ω : ℝ} (hω : 0 < ω) :
+theorem spectralEnergyDensity_redshift (ħ c T ω r : ℝ) :
     spectralEnergyDensity ħ c (T * r)⁻¹ (ω * r) = r ^ 3 * spectralEnergyDensity ħ c T⁻¹ ω := by
-  rw [spectralEnergyDensity_eq hħ (inv_pos.2 (mul_pos hT hr0)) (mul_pos hω hr0),
-    spectralEnergyDensity_eq hħ (inv_pos.2 hT) hω]
-  have e : (T * r)⁻¹ * ħ * (ω * r) = T⁻¹ * ħ * ω := by
-    rw [mul_inv]
-    field_simp
-  rw [e]
-  have := hT.ne'
-  have := hħ.ne'
-  rw [mul_inv, mul_pow, mul_pow, mul_pow]
-  field_simp
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp [spectralEnergyDensity, photonModeDensity]
+  rw [spectralEnergyDensity, spectralEnergyDensity, ← mul_assoc ħ, mul_inv,
+    modeEnergy_mul_inv _ _ hr, photonModeDensity, photonModeDensity]
+  ring
 
 /-- **Maxwell's distribution survives free streaming**, with `T ∝ 1/a²`: momenta of free particles
 fall like `1/a`, and `p²/(2MT)` does not change if `T` falls like `1/a²`. -/

@@ -104,7 +104,8 @@ private theorem add_sub_single (n : κ → ℕ) (j : κ) : n + Pi.single j 1 - P
   simp
 
 omit [Fintype κ] in
-private theorem sub_add_single {n : κ → ℕ} {j : κ} (h : n j ≠ 0) :
+/-- Removing a quantum from an occupied mode and adding it again. -/
+theorem sub_add_single {n : κ → ℕ} {j : κ} (h : n j ≠ 0) :
     n - Pi.single j 1 + Pi.single j 1 = n := by
   funext l
   by_cases hl : l = j
@@ -199,6 +200,30 @@ theorem raiseState_apply (j : κ) (ψ : rapidStates κ) (n : κ → ℕ) :
     (raiseState j ψ : lp (fun _ : κ → ℕ => ℂ) 2) n = (Real.sqrt (n j) : ℂ)
       * (ψ : lp (fun _ : κ → ℕ => ℂ) 2) (n - Pi.single j 1) := by
   simp only [raiseState, LinearMap.coe_mk, AddHom.coe_mk, rapidState_apply]
+
+omit [DecidableEq κ] in
+/-- The component of a state in the number state `n`, as a linear map. -/
+noncomputable def rapidComponent (n : κ → ℕ) : rapidStates κ →ₗ[ℂ] ℂ where
+  toFun ψ := (ψ : lp (fun _ : κ → ℕ => ℂ) 2) n
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+omit [DecidableEq κ] in
+@[simp] theorem rapidComponent_apply (n : κ → ℕ) (ψ : rapidStates κ) :
+    rapidComponent n ψ = (ψ : lp (fun _ : κ → ℕ => ℂ) 2) n := rfl
+
+/-- `a†_j a_j` counts the quanta of the mode `j`. -/
+theorem raiseState_lowerState_apply (j : κ) (ψ : rapidStates κ) (n : κ → ℕ) :
+    (raiseState j (lowerState j ψ) : lp (fun _ : κ → ℕ => ℂ) 2) n
+      = (n j : ℂ) * (ψ : lp (fun _ : κ → ℕ => ℂ) 2) n := by
+  rw [raiseState_apply, lowerState_apply]
+  rcases eq_or_ne (n j) 0 with h | h
+  · simp [h]
+  have e : (((n - Pi.single j 1 : κ → ℕ) j : ℕ) : ℝ) + 1 = (n j : ℝ) := by
+    rw [Pi.sub_apply, Pi.single_eq_same, Nat.cast_sub (Nat.one_le_iff_ne_zero.2 h),
+      Nat.cast_one, sub_add_cancel]
+  rw [e, sub_add_single h, ← mul_assoc, ← Complex.ofReal_mul,
+    Real.mul_self_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast]
 
 omit [DecidableEq κ] in
 /-- The inner product of the domain is that of `ℓ²`. -/

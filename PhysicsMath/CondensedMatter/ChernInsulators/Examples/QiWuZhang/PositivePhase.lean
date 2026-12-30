@@ -252,10 +252,108 @@ theorem north_mem (h0 : 0 < m) {x y : ℝ}
   · rw [key y h h3]
     linarith [Real.cos_le_one x, h0]
 
-/-- **`C = 1` for `0 < m < 2`.** -/
-theorem chernNumber_of_pos_of_lt_two (h0 : 0 < m) (h2 : m < 2) :
-    chernNumber (lowerBand (d m)) = 1 := by
-  have hd := isGapped (m := m) (by linarith) h0.ne' h2.ne
+/-- At the points where both cosines vanish `|d| - d₃` has the same value. -/
+private theorem dNorm_sub_of_cos_eq_zero {k : ℝ × ℝ} (h1 : Real.cos k.1 = 0)
+    (h2 : Real.cos k.2 = 0) : dNorm (d m) k - d m k 2 = √(2 + m ^ 2) - m := by
+  have hs : ∀ t : ℝ, Real.cos t = 0 → Real.sin t ^ 2 = 1 := fun t ht => by
+    rw [Real.sin_sq, ht]
+    ring
+  have h : dNorm (d m) k ^ 2 = 2 + m ^ 2 := by
+    rw [dNorm_sq_eq, h1, h2, hs _ h1, hs _ h2]
+    ring
+  have : dNorm (d m) k = √(2 + m ^ 2) := by
+    rw [← h]
+    exact (Real.sqrt_sq (Real.sqrt_nonneg _)).symm
+  simp [this, d, h1, h2]
+
+/-- A quarter of the winding: `∫ cos t / (sin t ± i) dt = ∓ iπ/2` over `[-π/2, π/2]`. -/
+private theorem integral_cos_div_sin_add {s : ℝ} (hs : s ^ 2 = 1) :
+    (∫ t in (0 : ℝ)..π, (Real.cos (-(π / 2) + t) : ℂ) / (Real.sin (-(π / 2) + t) + s * I))
+      = -(s * (π / 2 * I)) := by
+  have hsC : (s : ℂ) ^ 2 = 1 := by exact_mod_cast hs
+  have hne : ∀ u : ℝ, (u : ℂ) + s * I ≠ 0 := fun u h => by
+    have := congrArg Complex.im h
+    simp at this
+    simp [this] at hs
+  have h : ∀ t : ℝ, (Real.cos t : ℂ) / (Real.sin t + s * I)
+      = ((-s : ℝ) : ℂ) * I * Real.cos t / (1 + ((-s : ℝ) : ℂ) * I * Real.sin t) := fun t => by
+    have e : 1 + ((-s : ℝ) : ℂ) * I * Real.sin t = -(s * I) * (Real.sin t + s * I) := by
+      push_cast
+      linear_combination (s : ℂ) ^ 2 * I_sq - hsC
+    have hsI : -((s : ℂ) * I) ≠ 0 := by
+      refine neg_ne_zero.2 (mul_ne_zero (fun h => ?_) I_ne_zero)
+      simp [h] at hsC
+    rw [e, show ((-s : ℝ) : ℂ) * I * Real.cos t = -(s * I) * Real.cos t by push_cast; ring,
+      mul_div_mul_left _ _ hsI]
+  rw [intervalIntegral.integral_comp_add_left
+    (fun t => (Real.cos t : ℂ) / (Real.sin t + s * I)), add_zero,
+    show -(π / 2) + π = π / 2 by ring]
+  simp only [h, integral_log_sin]
+  rcases sq_eq_one_iff.1 hs with rfl | rfl
+  · simp only [ofReal_neg, ofReal_one, neg_mul, one_mul, ← sub_eq_add_neg, sub_neg_eq_add]
+    rw [← neg_sub, log_one_add_I_sub]
+  · simp only [neg_neg, ofReal_one, one_mul, ofReal_neg, neg_mul]
+    exact log_one_add_I_sub
+
+/-- **One side of the central square**: from corner to corner `d₁ - i d₂` turns by a quarter. The
+side starts at `p` with the direction `e`; along it `d₁ - i d₂ = c (sin t ± i)`. -/
+private theorem integral_connection_sub_side (hd : IsGappedTwoBand (d m)) (p e : ℝ × ℝ) {c : ℂ}
+    (hc : c ≠ 0) {s : ℝ} (hs : s ^ 2 = 1)
+    (hz : ∀ t : ℝ, zbar (p + t • e) = c * (Real.sin (-(π / 2) + t) + s * I))
+    (hsin : ∀ t : ℝ, Real.sin (p + t • e).1 ≠ 0 ∨ Real.sin (p + t • e).2 ≠ 0)
+    (c1 : Real.cos p.1 = 0) (c2 : Real.cos p.2 = 0) (c3 : Real.cos (p + π • e).1 = 0)
+    (c4 : Real.cos (p + π • e).2 = 0) :
+    (∫ t in (0 : ℝ)..π, hd.northFrame.connection e (p + t • e))
+      - (∫ t in (0 : ℝ)..π, hd.southFrame.connection e (p + t • e))
+      = -(s * (π / 2 * I)) := by
+  have hw : ∀ t : ℝ, HasDerivAt (fun t : ℝ => c * (Real.sin (-(π / 2) + t) + s * I))
+      (c * Real.cos (-(π / 2) + t)) t := fun t =>
+    ((((Real.hasDerivAt_sin _).comp_const_add _ t).ofReal_comp).add_const _).const_mul c
+  have hw0 : ∀ t : ℝ, c * (Real.sin (-(π / 2) + t) + s * I) ≠ 0 := fun t => by
+    refine mul_ne_zero hc fun h => ?_
+    have := congrArg Complex.im h
+    rw [add_im, ofReal_im, mul_I_im, ofReal_re, zero_add, zero_im] at this
+    simp [this] at hs
+  rw [integral_connection_sub hd p e π _ _ hz hw (by fun_prop) hw0
+    (fun t => pos_sub_of_third_neg ((hsin t).elim Or.inl fun h => Or.inr (Or.inl h)))
+    (fun t _ => pos_add_of_third_pos ((hsin t).elim Or.inl fun h => Or.inr (Or.inl h)))
+    (by rw [dNorm_sub_of_cos_eq_zero c3 c4, dNorm_sub_of_cos_eq_zero c1 c2])]
+  simp only [mul_div_mul_left _ _ hc]
+  exact integral_cos_div_sin_add hs
+
+/-- The connection of the north frame has the periods of the model. -/
+private theorem northFrame_connection_add (hd : IsGappedTwoBand (d m)) {τ : ℝ × ℝ}
+    (hτ : ∀ k, d m (k + τ) = d m k) (e k : ℝ × ℝ) :
+    hd.northFrame.connection e (k + τ) = hd.northFrame.connection e k := by
+  have hn : ∀ k, dNorm (d m) (k + τ) = dNorm (d m) k := fun k => by simp only [dNorm, hτ]
+  have hs : ∀ k, northState (d m) (k + τ) = northState (d m) k := fun k => by
+    simp only [northState, hτ, hn]
+  have hW : hd.northFrame.W (k + τ) = hd.northFrame.W k := by
+    ext i j
+    simp [IsGappedTwoBand.northFrame, vectorFrame, hs, hn, hτ]
+  have hV : matrixDeriv e hd.northFrame.V (k + τ) = matrixDeriv e hd.northFrame.V k := by
+    ext i j
+    have hVp : ∀ x, hd.northFrame.V (x + τ) i j = hd.northFrame.V x i j := fun x => by
+      simp [IsGappedTwoBand.northFrame, vectorFrame, hs]
+    have := fderiv_comp_add_right τ (𝕜 := ℝ) (f := fun x => hd.northFrame.V x i j) (x := k)
+    simp only [hVp] at this
+    rw [matrixDeriv_apply, matrixDeriv_apply, this]
+  rw [ProjectionFrame.connection, ProjectionFrame.connection, hW, hV]
+
+/-- **The integral of the curvature over the period square is a boundary term**: the difference of
+the two connections around the central square `[-π/2, π/2]²`. -/
+private theorem integral_curvature_eq_boundary (hd : IsGappedTwoBand (d m)) (h0 : 0 < m)
+    (h2 : m < 2) :
+    (∫ x in (0 : ℝ)..2 * π, ∫ y in (0 : ℝ)..2 * π,
+        projectionCurvature (lowerBand (d m)) (x, y))
+      = ((∫ x in -(π / 2)..π / 2, hd.northFrame.connection (1, 0) (x, π / 2))
+          - ∫ x in -(π / 2)..π / 2, hd.southFrame.connection (1, 0) (x, π / 2))
+        + ((∫ y in -(π / 2)..π / 2, hd.northFrame.connection (0, 1) (-(π / 2), y))
+          - ∫ y in -(π / 2)..π / 2, hd.southFrame.connection (0, 1) (-(π / 2), y))
+        - ((∫ x in -(π / 2)..π / 2, hd.northFrame.connection (1, 0) (x, -(π / 2)))
+          - ∫ x in -(π / 2)..π / 2, hd.southFrame.connection (1, 0) (x, -(π / 2)))
+        - ((∫ y in -(π / 2)..π / 2, hd.northFrame.connection (0, 1) (π / 2, y))
+          - ∫ y in -(π / 2)..π / 2, hd.southFrame.connection (0, 1) (π / 2, y)) := by
   have hP := hd.isBand.toIsPeriodicIdempotent
   have hπ := Real.pi_pos
   set a : ℝ := -(π / 2) with ha
@@ -264,7 +362,6 @@ theorem chernNumber_of_pos_of_lt_two (h0 : 0 < m) (h2 : m < 2) :
   have hab : a ≤ b := by rw [ha, hb]; linarith
   have hbc : b ≤ c := by rw [hb, hc]; linarith
   have hac : a + 2 * π = c := by rw [ha, hc]; ring
-  have hbL : a + π = b := by rw [ha, hb]; ring
   set F := projectionCurvature (lowerBand (d m)) with hF
   have hFc : Continuous F := hP.continuous_curvature
   -- cut the period square into four squares
@@ -306,178 +403,69 @@ theorem chernNumber_of_pos_of_lt_two (h0 : 0 < m) (h2 : m < 2) :
   rw [hd.southFrame.integral_curvature hS, hd.northFrame.integral_curvature hN1,
     hd.northFrame.integral_curvature hN2, hd.northFrame.integral_curvature hN3] at htot
   -- the north connection is periodic
-  have hper : ∀ τ : ℝ × ℝ, (∀ k, d m (k + τ) = d m k) → ∀ e k,
-      hd.northFrame.connection e (k + τ) = hd.northFrame.connection e k := by
-    intro τ hτ e k
-    have hn : ∀ k, dNorm (d m) (k + τ) = dNorm (d m) k := fun k => by simp only [dNorm, hτ]
-    have hs : ∀ k, northState (d m) (k + τ) = northState (d m) k := fun k => by
-      simp only [northState, hτ, hn]
-    have hW : hd.northFrame.W (k + τ) = hd.northFrame.W k := by
-      ext i j
-      simp [IsGappedTwoBand.northFrame, vectorFrame, hs, hn, hτ]
-    have hV : matrixDeriv e hd.northFrame.V (k + τ) = matrixDeriv e hd.northFrame.V k := by
-      ext i j
-      have hVp : ∀ x, hd.northFrame.V (x + τ) i j = hd.northFrame.V x i j := fun x => by
-        simp [IsGappedTwoBand.northFrame, vectorFrame, hs]
-      have := fderiv_comp_add_right τ (𝕜 := ℝ) (f := fun x => hd.northFrame.V x i j) (x := k)
-      simp only [hVp] at this
-      rw [matrixDeriv_apply, matrixDeriv_apply, this]
-    rw [ProjectionFrame.connection, ProjectionFrame.connection, hW, hV]
   have hper1 : ∀ y, hd.northFrame.connection (0, 1) (c, y)
       = hd.northFrame.connection (0, 1) (a, y) := by
     intro y
-    rw [← hper (2 * π, 0) hd.periodic_fst _ (a, y)]
+    rw [← northFrame_connection_add hd (τ := (2 * π, 0)) (hd.periodic_fst) _ (a, y)]
     simp [hac]
   have hper2 : ∀ x, hd.northFrame.connection (1, 0) (x, c)
       = hd.northFrame.connection (1, 0) (x, a) := by
     intro x
-    rw [← hper (0, 2 * π) hd.periodic_snd _ (x, a)]
+    rw [← northFrame_connection_add hd (τ := (0, 2 * π)) (hd.periodic_snd) _ (x, a)]
     simp [hac]
   simp only [hper1, hper2] at htot
-  -- the edges of the central square
-  have hshift : ∀ f : ℝ → ℂ, (∫ x in a..b, f x) = ∫ t in (0 : ℝ)..π, f (a + t) := by
+  rw [htot]
+  ring
+
+/-- **`C = 1` for `0 < m < 2`.** -/
+theorem chernNumber_of_pos_of_lt_two (h0 : 0 < m) (h2 : m < 2) :
+    chernNumber (lowerBand (d m)) = 1 := by
+  have hd := isGapped (m := m) (by linarith) h0.ne' h2.ne
+  have hshift : ∀ f : ℝ → ℂ, (∫ x in -(π / 2)..π / 2, f x)
+      = ∫ t in (0 : ℝ)..π, f (-(π / 2) + t) := by
     intro f
-    rw [intervalIntegral.integral_comp_add_left, add_zero, hbL]
-  have sa : Real.sin a = -1 := by rw [ha, Real.sin_neg, Real.sin_pi_div_two]
-  have sb : Real.sin b = 1 := by rw [hb, Real.sin_pi_div_two]
-  have ca : Real.cos a = 0 := by rw [ha, Real.cos_neg, Real.cos_pi_div_two]
-  have cb : Real.cos b = 0 := by rw [hb, Real.cos_pi_div_two]
-  have edge : ∀ (p e : ℝ × ℝ) (w w' : ℝ → ℂ), (∀ t, zbar (p + t • e) = w t) →
-      (∀ t, HasDerivAt w (w' t) t) → Continuous w' → (∀ t, w t ≠ 0) →
-      (∀ t : ℝ, Real.sin (p + t • e).1 ≠ 0 ∨ Real.sin (p + t • e).2 ≠ 0) →
-      Real.cos p.1 = 0 → Real.cos p.2 = 0 → Real.cos (p + π • e).1 = 0 →
-      Real.cos (p + π • e).2 = 0 → Real.sin p.1 ^ 2 = 1 → Real.sin p.2 ^ 2 = 1 →
-      Real.sin (p + π • e).1 ^ 2 = 1 → Real.sin (p + π • e).2 ^ 2 = 1 →
-      (∫ t in (0 : ℝ)..π, hd.northFrame.connection e (p + t • e))
-        - (∫ t in (0 : ℝ)..π, hd.southFrame.connection e (p + t • e))
-        = ∫ t in (0 : ℝ)..π, w' t / w t := by
-    intro p e w w' hw hw' hw'c hw0 hsin c1 c2 c3 c4 s1 s2 s3 s4
-    have hsin' : ∀ t : ℝ, Real.sin (p + t • e).1 ≠ 0 ∨ Real.sin (p + t • e).2 ≠ 0 ∨
-        d m (p + t • e) 2 < 0 := fun t => (hsin t).elim Or.inl fun h => Or.inr (Or.inl h)
-    have hsin'' : ∀ t : ℝ, Real.sin (p + t • e).1 ≠ 0 ∨ Real.sin (p + t • e).2 ≠ 0 ∨
-        0 < d m (p + t • e) 2 := fun t => (hsin t).elim Or.inl fun h => Or.inr (Or.inl h)
-    refine integral_connection_sub hd p e π w w' hw hw' hw'c hw0
-      (fun t => pos_sub_of_third_neg (hsin' t)) (fun t _ => pos_add_of_third_pos (hsin'' t)) ?_
-    have hr : ∀ k : ℝ × ℝ, Real.cos k.1 = 0 → Real.cos k.2 = 0 → Real.sin k.1 ^ 2 = 1 →
-        Real.sin k.2 ^ 2 = 1 → dNorm (d m) k - d m k 2 = √(2 + m ^ 2) - m := by
-      intro k k1 k2 k3 k4
-      have h5 : dNorm (d m) k ^ 2 = 2 + m ^ 2 := by
-        rw [dNorm_sq_eq, k1, k2, k3, k4]
-        ring
-      have : dNorm (d m) k = √(2 + m ^ 2) := by
-        rw [← h5]
-        exact (Real.sqrt_sq (Real.sqrt_nonneg _)).symm
-      simp [this, d, k1, k2]
-    rw [hr _ c3 c4 s3 s4, hr _ c1 c2 s1 s2]
-  -- the winding of `conj z`, edge by edge
-  have J : ∀ s : ℝ, (∫ t in (0 : ℝ)..π, (s : ℂ) * I * Real.cos (a + t)
-      / (1 + (s : ℂ) * I * Real.sin (a + t)))
-      = Complex.log (1 + s * I) - Complex.log (1 - s * I) := by
-    intro s
-    rw [← integral_log_sin s, ← ha, ← hb,
-      hshift fun t => (s : ℂ) * I * Real.cos t / (1 + (s : ℂ) * I * Real.sin t)]
-  have J1 := J 1
-  have J2 := J (-1)
-  simp only [ofReal_one, one_mul, ofReal_neg, neg_mul, sub_neg_eq_add, ← sub_eq_add_neg] at J1 J2
-  rw [log_one_add_I_sub] at J1
-  rw [show Complex.log (1 - I) - Complex.log (1 + I) = -(π / 2 * I) by
-    rw [← log_one_add_I_sub, neg_sub]] at J2
-  have hsinD : ∀ t : ℝ, HasDerivAt (fun t : ℝ => (Real.sin (a + t) : ℂ)) (Real.cos (a + t)) t :=
-    fun t => ((Real.hasDerivAt_sin (a + t)).comp_const_add a t).ofReal_comp
-  have hne : ∀ (u v : ℝ), v ≠ 0 → (u : ℂ) + v * I ≠ 0 := fun u v hv h => by
-    have := congrArg Complex.im h
-    simp at this
-    exact hv this
-  have hne' : ∀ (u v : ℝ), u ≠ 0 → (u : ℂ) + v * I ≠ 0 := fun u v hu h => by
-    have := congrArg Complex.re h
-    simp at this
-    exact hu this
-  -- bottom
-  have E1 := edge (a, a) (1, 0) (fun t => Real.sin (a + t) + I) (fun t => Real.cos (a + t))
-    (fun t => by simp [zbar, sa]) (fun t => (hsinD t).add_const I) (by fun_prop)
-    (fun t => by simpa using hne (Real.sin (a + t)) 1 one_ne_zero)
-    (fun t => Or.inr (by simp [sa])) ca ca (by simp [hbL, cb]) (by simp [ca]) (by simp [sa])
-    (by simp [sa]) (by simp [hbL, sb]) (by simp [sa])
-  -- right
-  have E2 := edge (b, a) (0, 1) (fun t => 1 - I * Real.sin (a + t))
-    (fun t => -(I * Real.cos (a + t)))
-    (fun t => by simp [zbar, sb]) (fun t => ((hsinD t).const_mul I).const_sub 1) (by fun_prop)
+    rw [intervalIntegral.integral_comp_add_left, add_zero,
+      show -(π / 2) + π = π / 2 by ring]
+  have sa : Real.sin (-(π / 2)) = -1 := by rw [Real.sin_neg, Real.sin_pi_div_two]
+  have ca : Real.cos (-(π / 2)) = 0 := by rw [Real.cos_neg, Real.cos_pi_div_two]
+  have hbL : -(π / 2) + π = π / 2 := by ring
+  have hI : (-I : ℂ) ≠ 0 := neg_ne_zero.2 I_ne_zero
+  have h1 : (1 : ℝ) ^ 2 = 1 := one_pow 2
+  have h1' : (-1 : ℝ) ^ 2 = 1 := neg_one_sq
+  -- the four sides, each a quarter of the winding
+  have E1 := integral_connection_sub_side hd (-(π / 2), -(π / 2)) (1, 0) one_ne_zero h1
+    (fun t => by simp [zbar]) (fun t => Or.inr (by simp)) ca ca
+    (by simp [hbL]) (by simp [ca])
+  have E2 := integral_connection_sub_side hd (π / 2, -(π / 2)) (0, 1) hI h1
     (fun t => by
-      have := hne' 1 (-Real.sin (a + t)) one_ne_zero
-      simpa [sub_eq_add_neg, mul_comm] using this)
-    (fun t => Or.inl (by simp [sb])) cb ca (by simp [cb]) (by simp [hbL, cb]) (by simp [sb])
-    (by simp [sa]) (by simp [sb]) (by simp [hbL, sb])
-  -- top
-  have E3 := edge (a, b) (1, 0) (fun t => Real.sin (a + t) - I) (fun t => Real.cos (a + t))
-    (fun t => by simp [zbar, sb]) (fun t => (hsinD t).sub_const I) (by fun_prop)
+      simp only [zbar, Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul, mul_zero, add_zero, mul_one,
+        Real.sin_pi_div_two, ofReal_one]
+      linear_combination I_sq)
+    (fun t => Or.inl (by simp)) (by simp) ca (by simp) (by simp [hbL])
+  have E3 := integral_connection_sub_side hd (-(π / 2), π / 2) (1, 0) one_ne_zero h1'
+    (fun t => by simp [zbar, sub_eq_add_neg]) (fun t => Or.inr (by simp)) ca (by simp)
+    (by simp [hbL]) (by simp)
+  have E4 := integral_connection_sub_side hd (-(π / 2), -(π / 2)) (0, 1) hI h1'
     (fun t => by
-      have := hne (Real.sin (a + t)) (-1) (by norm_num)
-      simpa [sub_eq_add_neg] using this)
-    (fun t => Or.inr (by simp [sb])) ca cb (by simp [hbL, cb]) (by simp [cb]) (by simp [sa])
-    (by simp [sb]) (by simp [hbL, sb]) (by simp [sb])
-  -- left
-  have E4 := edge (a, a) (0, 1) (fun t => -1 - I * Real.sin (a + t))
-    (fun t => -(I * Real.cos (a + t)))
-    (fun t => by simp [zbar, sa]) (fun t => ((hsinD t).const_mul I).const_sub (-1)) (by fun_prop)
-    (fun t => by
-      have := hne' (-1) (-Real.sin (a + t)) (by norm_num)
-      simpa [sub_eq_add_neg, mul_comm] using this)
-    (fun t => Or.inl (by simp [sa])) ca ca (by simp [ca]) (by simp [hbL, cb]) (by simp [sa])
-    (by simp [sa]) (by simp [sa]) (by simp [hbL, sb])
-  have W1 : (∫ t in (0 : ℝ)..π, (Real.cos (a + t) : ℂ) / (Real.sin (a + t) + I))
-      = -(π / 2 * I) := by
-    rw [← J2]
-    refine intervalIntegral.integral_congr fun t _ => ?_
-    have h1 := hne (Real.sin (a + t)) 1 one_ne_zero
-    have h2 := hne' 1 (-Real.sin (a + t)) one_ne_zero
-    simp only [ofReal_one, one_mul, ofReal_neg] at h1 h2
-    have h3 : 1 - I * (Real.sin (a + t) : ℂ) ≠ 0 := by
-      simpa [sub_eq_add_neg, mul_comm] using h2
-    rw [div_eq_div_iff h1 h3]
-    linear_combination (Real.cos (a + t) : ℂ) * I_sq
-  have W2 : (∫ t in (0 : ℝ)..π, -(I * Real.cos (a + t)) / (1 - I * Real.sin (a + t)))
-      = -(π / 2 * I) := J2
-  have W3 : (∫ t in (0 : ℝ)..π, (Real.cos (a + t) : ℂ) / (Real.sin (a + t) - I))
-      = π / 2 * I := by
-    rw [← J1]
-    refine intervalIntegral.integral_congr fun t _ => ?_
-    have h1 : (Real.sin (a + t) : ℂ) - I ≠ 0 := by
-      have := hne (Real.sin (a + t)) (-1) (by norm_num)
-      simpa [sub_eq_add_neg] using this
-    have h2 : 1 + I * (Real.sin (a + t) : ℂ) ≠ 0 := by
-      have := hne' 1 (Real.sin (a + t)) one_ne_zero
-      simpa [mul_comm] using this
-    rw [div_eq_div_iff h1 h2]
-    linear_combination (Real.cos (a + t) : ℂ) * I_sq
-  have W4 : (∫ t in (0 : ℝ)..π, -(I * Real.cos (a + t)) / (-1 - I * Real.sin (a + t)))
-      = π / 2 * I := by
-    rw [← J1]
-    refine intervalIntegral.integral_congr fun t _ => ?_
-    rw [show (-1 : ℂ) - I * Real.sin (a + t) = -(1 + I * Real.sin (a + t)) by ring, neg_div_neg_eq]
-  rw [W1] at E1
-  rw [W2] at E2
-  rw [W3] at E3
-  rw [W4] at E4
-  have p1 : ∀ t : ℝ, (a, a) + t • ((1, 0) : ℝ × ℝ) = (a + t, a) := fun t => by simp
-  have p2 : ∀ t : ℝ, (b, a) + t • ((0, 1) : ℝ × ℝ) = (b, a + t) := fun t => by simp
-  have p3 : ∀ t : ℝ, (a, b) + t • ((1, 0) : ℝ × ℝ) = (a + t, b) := fun t => by simp
-  have p4 : ∀ t : ℝ, (a, a) + t • ((0, 1) : ℝ × ℝ) = (a, a + t) := fun t => by simp
-  simp only [p1] at E1
-  simp only [p2] at E2
-  simp only [p3] at E3
-  simp only [p4] at E4
-  rw [← hshift fun x => hd.northFrame.connection (1, 0) (x, a),
-    ← hshift fun x => hd.southFrame.connection (1, 0) (x, a)] at E1
-  rw [← hshift fun y => hd.northFrame.connection (0, 1) (b, y),
-    ← hshift fun y => hd.southFrame.connection (0, 1) (b, y)] at E2
-  rw [← hshift fun x => hd.northFrame.connection (1, 0) (x, b),
-    ← hshift fun x => hd.southFrame.connection (1, 0) (x, b)] at E3
-  rw [← hshift fun y => hd.northFrame.connection (0, 1) (a, y),
-    ← hshift fun y => hd.southFrame.connection (0, 1) (a, y)] at E4
+      simp only [zbar, Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul, mul_zero, add_zero, mul_one,
+        sa, ofReal_neg, ofReal_one]
+      linear_combination -I_sq)
+    (fun t => Or.inl (by simp)) ca ca (by simp [ca]) (by simp [hbL])
+  simp only [Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul, mul_zero, add_zero, mul_one]
+    at E1 E2 E3 E4
+  rw [← hshift fun x => hd.northFrame.connection (1, 0) (x, -(π / 2)),
+    ← hshift fun x => hd.southFrame.connection (1, 0) (x, -(π / 2))] at E1
+  rw [← hshift fun y => hd.northFrame.connection (0, 1) (π / 2, y),
+    ← hshift fun y => hd.southFrame.connection (0, 1) (π / 2, y)] at E2
+  rw [← hshift fun x => hd.northFrame.connection (1, 0) (x, π / 2),
+    ← hshift fun x => hd.southFrame.connection (1, 0) (x, π / 2)] at E3
+  rw [← hshift fun y => hd.northFrame.connection (0, 1) (-(π / 2), y),
+    ← hshift fun y => hd.southFrame.connection (0, 1) (-(π / 2), y)] at E4
   have hval : (∫ x in (0 : ℝ)..2 * π, ∫ y in (0 : ℝ)..2 * π,
       projectionCurvature (lowerBand (d m)) (x, y)) = 2 * π * I := by
-    rw [htot]
-    linear_combination -E1 - E2 + E3 + E4
+    rw [integral_curvature_eq_boundary hd h0 h2, E1, E2, E3, E4]
+    push_cast
+    ring
   rw [chernNumber, chernIntegral, hval, inv_mul_cancel₀ two_pi_I_ne_zero]
 
 end Square

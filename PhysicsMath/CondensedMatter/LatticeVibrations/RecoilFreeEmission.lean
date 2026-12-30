@@ -39,7 +39,6 @@ crystal) and `e_j² = 1/N`. Debye's density of modes is an approximation. No new
 ## Main results
 - `multiplication_groundState_eq_coherentState`: `e^{ik·x}` takes the ground state of a mode to a
   coherent state
-- `inner_weyl_secondQuant`: `⟨W(f)Ω, Γ(U) W(f)Ω⟩ = e^{⟨f, Uf⟩ - ‖f‖²}`
 - `norm_sq_inner_vacuum_weyl`: **the probability that nothing is excited** is `e^{-‖f‖²}`
 - `inner_recoil_evolution_eq_integral`: the energy distribution is that of Poisson distributed
   quanta
@@ -90,19 +89,6 @@ theorem multiplication_groundState_eq_coherentState (o : Oscillator) (k x : ℝ)
 /-! ### Fock space -/
 
 variable {𝓗 : Type*} [NormedAddCommGroup 𝓗] [InnerProductSpace ℂ 𝓗]
-
-/-- `⟨W(f)Ω, Γ(U) W(f)Ω⟩ = e^{⟨f, Uf⟩ - ‖f‖²}`: the amplitude of the state after the recoil and a
-later time evolution `U`. -/
-theorem inner_weyl_secondQuant (U : 𝓗 ≃ₗᵢ[ℂ] 𝓗) (f : 𝓗) :
-    ⟪weyl f (vacuum 𝓗), secondQuant U (weyl f (vacuum 𝓗))⟫_ℂ
-      = Complex.exp (⟪f, U f⟫_ℂ - (‖f‖ : ℂ) ^ 2) := by
-  have h : weyl f (vacuum 𝓗) = Complex.exp (-((‖f‖ : ℂ) ^ 2 / 2)) • expVec f := by
-    rw [vacuum, weyl_expVec, weylFactor, inner_zero_right, sub_zero, add_zero]
-  rw [h, map_smul, secondQuant_expVec, inner_smul_left, inner_smul_right, inner_expVec,
-    ← Complex.exp_conj, ← Complex.exp_add, ← Complex.exp_add]
-  congr 1
-  rw [map_neg, map_div₀, map_pow, Complex.conj_ofReal, map_ofNat]
-  ring
 
 /-- **The probability that nothing is excited** by the recoil is `e^{-‖f‖²}`. -/
 theorem norm_sq_inner_vacuum_weyl (f : 𝓗) :
@@ -261,7 +247,7 @@ theorem one_sub_le_exp_neg_norm_sq_recoilAmplitude (hM : 0 < M) (hh : 0 < hbar) 
 /-- **Debye's exponent**: with the density of modes `3ω²/ω_D³` on `[0, ω_D]` the sum
 `∑ e_j² E_R/(ħω_j)` becomes `3E_R/(2ħω_D)`, so the fraction without recoil is
 `e^{-3E_R/(2ħω_D)}`. -/
-theorem integral_debye {ωD : ℝ} (hD : 0 < ωD) (E hbar : ℝ) :
+theorem integral_debye (ωD E hbar : ℝ) :
     ∫ ω in (0 : ℝ)..ωD, 3 * ω ^ 2 / ωD ^ 3 * (E / (hbar * ω)) = 3 * E / (2 * hbar * ωD) := by
   have h : ∀ ω : ℝ, 3 * ω ^ 2 / ωD ^ 3 * (E / (hbar * ω)) = (3 * E / (hbar * ωD ^ 3)) * ω := by
     intro ω
@@ -270,7 +256,8 @@ theorem integral_debye {ωD : ℝ} (hD : 0 < ωD) (E hbar : ℝ) :
     field_simp
   simp only [h]
   rw [intervalIntegral.integral_const_mul, integral_id]
-  have := hD.ne'
+  rcases eq_or_ne ωD 0 with hD | hD
+  · simp [hD]
   field_simp
   ring
 

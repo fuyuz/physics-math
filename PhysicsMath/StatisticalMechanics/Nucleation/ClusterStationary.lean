@@ -88,13 +88,13 @@ theorem clusterWeight_pos (ha : ∀ l, 0 < a l) (hb : ∀ l, 0 < b l) (l : ℕ) 
       exact div_pos (mul_pos (ha _) (ih _ (by omega))) (hb _)
 
 /-- Detailed balance of the weights: `a_l Q_l = b_{l+1} Q_{l+1}`. -/
-theorem detailedBalance_clusterWeight (hb : ∀ l, 0 < b l) {l : ℕ} (hl : 1 ≤ l) :
+theorem detailedBalance_clusterWeight {l : ℕ} (hb : b (l + 1) ≠ 0) (hl : 1 ≤ l) :
     a l * clusterWeight a b l = b (l + 1) * clusterWeight a b (l + 1) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hl
-  rw [clusterWeight.eq_3, mul_div_cancel₀ _ (hb _).ne']
+  rw [clusterWeight.eq_3, mul_div_cancel₀ _ hb]
 
 /-- The equilibrium `c_l = Q_l z^l` has no flux. -/
-theorem clusterFlux_equilibrium (hb : ∀ l, 0 < b l) {l : ℕ} (hl : 1 ≤ l) :
+theorem clusterFlux_equilibrium {l : ℕ} (hb : b (l + 1) ≠ 0) (hl : 1 ≤ l) :
     clusterFlux a b (fun k => clusterWeight a b k * z ^ k) l = 0 := by
   have h := detailedBalance_clusterWeight (a := a) hb hl
   rw [clusterFlux, clusterWeight_one]
@@ -121,7 +121,7 @@ theorem clusterFlux_eq_mul_sub (c : ℕ → ℝ) (hc : c 1 = z) {l : ℕ} (hl : 
     clusterFlux a b c l = a l * clusterWeight a b l * z ^ (l + 1) *
       (c l / (clusterWeight a b l * z ^ l)
         - c (l + 1) / (clusterWeight a b (l + 1) * z ^ (l + 1))) := by
-  have hbal := detailedBalance_clusterWeight (a := a) hb hl
+  have hbal := detailedBalance_clusterWeight (a := a) (hb _).ne' hl
   have h1 := (clusterWeight_pos ha hb l).ne'
   have h2 := (clusterWeight_pos ha hb (l + 1)).ne'
   have h3 := hz.ne'

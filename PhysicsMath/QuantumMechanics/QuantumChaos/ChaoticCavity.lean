@@ -105,52 +105,32 @@ theorem integral_sq_totalTransmission (hμ : IsInvariantUnitaryMeasure μ) :
       = ∑ i : β, ∑ k : β, ∑ j : α, ∑ l : α,
         ∫ U, ‖(U : Matrix (α ⊕ β) (α ⊕ β) ℂ) (.inr i) (.inl j)‖ ^ 2
           * ‖(U : Matrix (α ⊕ β) (α ⊕ β) ℂ) (.inr k) (.inl l)‖ ^ 2 ∂μ := by
-    simp only [h]
-    rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun k _ =>
-      integrable_finsetSum _ fun j _ => integrable_finsetSum _ fun l _ => hint i k j l]
-    refine sum_congr rfl fun i _ => ?_
-    rw [integral_finsetSum _ fun k _ =>
-      integrable_finsetSum _ fun j _ => integrable_finsetSum _ fun l _ => hint i k j l]
-    refine sum_congr rfl fun k _ => ?_
-    rw [integral_finsetSum _ fun j _ => integrable_finsetSum _ fun l _ => hint i k j l]
-    exact sum_congr rfl fun j _ => integral_finsetSum _ fun l _ => hint i k j l
-  rw [hsum]
-  set N : ℝ := ((Fintype.card (α ⊕ β) : ℕ) : ℝ) with hN
+    simp only [h, ← Fintype.sum_prod_type']
+    exact integral_finsetSum _ fun p _ => hμ.integrable (by fun_prop)
   have hentry : ∀ (i k : β) (j l : α),
       ∫ U, ‖(U : Matrix (α ⊕ β) (α ⊕ β) ℂ) (.inr i) (.inl j)‖ ^ 2
           * ‖(U : Matrix (α ⊕ β) (α ⊕ β) ℂ) (.inr k) (.inl l)‖ ^ 2 ∂μ
-        = if i = k then (if j = l then 2 / (N * (N + 1)) else 1 / (N * (N + 1)))
-          else (if j = l then 1 / (N * (N + 1)) else 1 / (N ^ 2 - 1)) := fun i k j l => by
+        = (let N : ℝ := (Fintype.card (α ⊕ β) : ℝ)
+          if i = k then (if j = l then 2 / (N * (N + 1)) else 1 / (N * (N + 1)))
+          else (if j = l then 1 / (N * (N + 1)) else 1 / (N ^ 2 - 1))) := fun i k j l => by
     rw [hμ.integral_sq_norm_entry_mul]
-    simp only [Sum.inr.injEq, Sum.inl.injEq, ← hN]
+    simp only [Sum.inr.injEq, Sum.inl.injEq]
     split_ifs <;> rfl
-  have hinner : ∀ i k : β, ∑ j : α, ∑ l : α,
-      ∫ U, ‖(U : Matrix (α ⊕ β) (α ⊕ β) ℂ) (.inr i) (.inl j)‖ ^ 2
-          * ‖(U : Matrix (α ⊕ β) (α ⊕ β) ℂ) (.inr k) (.inl l)‖ ^ 2 ∂μ
-      = if i = k then Fintype.card α * (2 / (N * (N + 1))
-          + (Fintype.card α - 1) * (1 / (N * (N + 1))))
-        else Fintype.card α * (1 / (N * (N + 1))
-          + (Fintype.card α - 1) * (1 / (N ^ 2 - 1))) := fun i k => by
-    simp only [hentry]
-    split_ifs <;> exact sum_sum_ite_eq _ _
-  simp only [hinner]
-  rw [sum_sum_ite_eq]
+  simp only [hsum, hentry, sum_sum_sum_sum_ite_eq]
   rcases isEmpty_or_nonempty α with _ | _
   · simp
   rcases isEmpty_or_nonempty β with _ | _
   · simp
   have hα : (1 : ℝ) ≤ Fintype.card α := by exact_mod_cast Fintype.card_pos
   have hβ : (1 : ℝ) ≤ Fintype.card β := by exact_mod_cast Fintype.card_pos
-  have hNab : N = Fintype.card α + Fintype.card β := by
-    rw [hN, Fintype.card_sum, Nat.cast_add]
-  have h1 : N ≠ 0 := by positivity
-  have h2 : N + 1 ≠ 0 := by positivity
-  have h3 : N ^ 2 - 1 ≠ 0 := by nlinarith
-  have h4 : N - 1 ≠ 0 := by linarith
-  have h5 : N ^ 2 - 1 = (N - 1) * (N + 1) := by ring
-  rw [h5]
+  rw [Fintype.card_sum, Nat.cast_add]
+  have h1 : (Fintype.card α : ℝ) + Fintype.card β ≠ 0 := by positivity
+  have h2 : (Fintype.card α : ℝ) + Fintype.card β + 1 ≠ 0 := by positivity
+  have h3 : (Fintype.card α : ℝ) + Fintype.card β - 1 ≠ 0 := by linarith
+  have h4 : ((Fintype.card α : ℝ) + Fintype.card β) ^ 2 - 1
+      = (Fintype.card α + Fintype.card β - 1) * (Fintype.card α + Fintype.card β + 1) := by ring
+  rw [h4]
   field_simp
-  rw [hNab]
   ring
 
 /-- **Universal conductance fluctuations**: without time reversal symmetry

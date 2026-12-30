@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.Mathematics.GaussianPoincare
+public import PhysicsMath.QuantumMechanics.QuantumChaos.GaussianCovariances
 public import PhysicsMath.QuantumMechanics.QuantumChaos.ResolventMoments
 
 /-!
@@ -110,6 +111,18 @@ private theorem sum_sq_norm_trace_orthogonal {X : Matrix ι ι ℂ} (hX : Xᵀ =
     rw [sum_div]
     exact sum_congr rfl fun b _ => by rw [hs a b, Complex.mul_conj']
 
+omit [DecidableEq κ] in
+/-- A continuous function of the resolvent is bounded in the coefficients. -/
+private theorem hasExponentialGrowth_comp_resolvent (hM : ∀ k, (M k).IsHermitian)
+    (hz : z.im ≠ 0) {Φ : Matrix ι ι ℂ → ℝ} (hΦ : Continuous Φ) :
+    HasExponentialGrowth fun g : κ → ℝ => Φ (resolventMatrix z (gaussianMatrix M g)) := by
+  obtain ⟨C, hC⟩ := exists_resolvent_bound hM hz (fun X => (Φ X : ℂ))
+    (Complex.continuous_ofReal.comp hΦ)
+  refine (HasExponentialGrowth.const C).of_abs_le fun g => ?_
+  have h := hC g
+  rw [Complex.norm_real, Real.norm_eq_abs] at h
+  exact h.trans (le_abs_self _)
+
 /-- Poincaré's inequality for the real part of `c g_N`. -/
 private theorem variance_re_le (hM : ∀ k, (M k).IsHermitian) (hz : z.im ≠ 0) {c : ℂ}
     (hc : ‖c‖ ≤ 1) {L : ℝ}
@@ -122,103 +135,31 @@ private theorem variance_re_le (hM : ∀ k, (M k).IsHermitian) (hz : z.im ≠ 0)
   set G : (κ → ℝ) → Matrix ι ι ℂ := fun g => resolventMatrix z (gaussianMatrix M g) with hG
   have hGc : Continuous G := continuous_resolventMatrix_gaussianMatrix hM hz
   set c' : ℂ := c * (Fintype.card ι : ℂ)⁻¹ with hc'
+  -- the function and its first two derivatives along the coefficients
   set F : (κ → ℝ) → ℝ := fun g => (c' * (G g).trace).re with hF
-  have hFe : ∀ g, (c * normalizedResolvent M z g).re = F g := fun g => by
-    simp only [hF, hc', normalizedResolvent, mul_assoc, hG]
   set D : κ → (κ → ℝ) → ℝ := fun k g => (c' * (G g * M k * G g).trace).re with hD
   set D2 : κ → (κ → ℝ) → ℝ := fun k g =>
     (c' * ((G g * M k * G g * M k * G g).trace + (G g * M k * G g * M k * G g).trace)).re
     with hD2
-  have hdG : ∀ g k a b, HasDerivAt (fun x => G (Function.update g k x) a b)
-      ((G g * M k * G g) a b) (g k) := fun g k a b => 
-    hasDerivAt_resolventMatrix_gaussianMatrix_update hM hz g k a b
+  have hFe : ∀ g, (c * normalizedResolvent M z g).re = F g := fun g => by
+    simp only [hF, hc', normalizedResolvent, mul_assoc, hG]
+  have hdG : ∀ g k, HasDerivAtEntries (fun x => G (Function.update g k x))
+      (G g * M k * G g) (g k) := fun g k =>
+    hasDerivAt_resolventMatrix_gaussianMatrix_update hM hz g k
   have hre : ∀ {f : ℝ → ℂ} {f' : ℂ} {t : ℝ}, HasDerivAt f f' t →
       HasDerivAt (fun x => (c' * f x).re) (c' * f').re t := fun h =>
     Complex.reCLM.hasFDerivAt.comp_hasDerivAt _ (h.const_mul c')
-  have hdF : ∀ g k, HasDerivAt (fun x => F (Function.update g k x)) (D k g) (g k) := by
-    intro g k
-    refine hre ?_
-    simp only [Matrix.trace, diag_apply]
-    exact HasDerivAt.fun_sum fun a _ => hdG g k a a
   have hdD : ∀ k g, HasDerivAt (fun x => D k (Function.update g k x)) (D2 k g) (g k) := by
     intro k g
-    refine hre ?_
-    have htr : ∀ X Y : Matrix ι ι ℂ, (X * M k * Y).trace
-        = ∑ a, ∑ b, (∑ e, X a e * M k e b) * Y b a := fun X Y => by
-      simp only [Matrix.trace, diag_apply, Matrix.mul_apply]
-    have h : HasDerivAt
-        (fun x => ∑ a, ∑ b, (∑ e, G (Function.update g k x) a e * M k e b)
-          * G (Function.update g k x) b a)
-        (∑ a, ∑ b, ((∑ e, (G g * M k * G g) a e * M k e b) * G g b a
-          + (∑ e, G g a e * M k e b) * (G g * M k * G g) b a)) (g k) := by
-      refine HasDerivAt.fun_sum fun a _ => HasDerivAt.fun_sum fun b _ => ?_
-      have h1 := HasDerivAt.fun_sum (u := Finset.univ) fun e (_ : e ∈ Finset.univ) =>
-        (hdG g k a e).mul_const (M k e b)
-      simpa only [Function.update_eq_self] using h1.fun_mul (hdG g k b a)
-    have e1 : (G g * M k * G g * M k * G g).trace
-        = ∑ a, ∑ b, (∑ e, (G g * M k * G g) a e * M k e b) * G g b a := htr _ _
-    have e2 : (G g * M k * G g * M k * G g).trace
-        = ∑ a, ∑ b, (∑ e, G g a e * M k e b) * (G g * M k * G g) b a := by
-      rw [← htr]
-      simp only [Matrix.mul_assoc]
-    have e : (∑ a, ∑ b, ((∑ e, (G g * M k * G g) a e * M k e b) * G g b a
-          + (∑ e, G g a e * M k e b) * (G g * M k * G g) b a))
-        = (G g * M k * G g * M k * G g).trace + (G g * M k * G g * M k * G g).trace := by
-      simp only [sum_add_distrib]
-      exact congrArg₂ (· + ·) e1.symm e2.symm
-    rw [e] at h
-    simpa only [htr] using h
-  have hdiff : Differentiable ℝ F := by
-    have hA : ∀ a b, Differentiable ℝ fun g : κ → ℝ => (z • 1 - gaussianMatrix M g) a b := by
-      intro a b
-      simp only [Matrix.sub_apply, gaussianMatrix_apply]
-      exact (differentiable_const _).sub (Differentiable.fun_sum fun k _ =>
-        (Complex.ofRealCLM.differentiable.comp (differentiable_apply k)).mul_const _)
-    have hdet : ∀ A : (κ → ℝ) → Matrix ι ι ℂ, (∀ a b, Differentiable ℝ fun g => A g a b) →
-        Differentiable ℝ fun g => (A g).det := fun A hA => by
-      simp only [det_apply']
-      have hp : ∀ (σ : Equiv.Perm ι) (s : Finset ι),
-          Differentiable ℝ fun g => ∏ i ∈ s, A g (σ i) i := fun σ s => by
-        induction s using Finset.induction_on with
-        | empty => simpa only [prod_empty] using differentiable_const _
-        | insert i s hi ih =>
-          simp only [prod_insert hi]
-          exact (hA _ _).mul ih
-      exact Differentiable.fun_sum fun σ _ => (hp σ _).const_mul _
-    have hGd : ∀ a, Differentiable ℝ fun g => G g a a := fun a => by
-      have e : (fun g => G g a a) = fun g => ((z • 1 - gaussianMatrix M g).det)⁻¹
-          * (z • 1 - gaussianMatrix M g).adjugate a a := by
-        funext g
-        simp only [hG, resolventMatrix, Matrix.inv_def, Ring.inverse_eq_inv', Matrix.smul_apply,
-          smul_eq_mul]
-      rw [e]
-      refine ((hdet _ hA).fun_inv fun g =>
-        det_smul_one_sub_ne_zero (isHermitian_gaussianMatrix hM g) hz).mul ?_
-      simp only [adjugate_apply]
-      refine hdet _ fun i j => ?_
-      simp only [updateRow_apply]
-      split_ifs
-      · exact differentiable_const _
-      · exact hA i j
-    have htr : Differentiable ℝ fun g => (G g).trace :=
-      Differentiable.fun_sum fun a _ => hGd a
-    exact Complex.reCLM.differentiable.comp (htr.const_mul c')
-  have hfd : ∀ g, HasFDerivAt F (∑ j, D j g • ContinuousLinearMap.proj (R := ℝ) j) g := by
-    intro g
-    have h := (hdiff g).hasFDerivAt
-    have e : fderiv ℝ F g = ∑ j, D j g • ContinuousLinearMap.proj (R := ℝ) j := by
-      refine ContinuousLinearMap.coe_inj.1 (LinearMap.pi_ext' fun k => LinearMap.ext_ring ?_)
-      have h1 : HasDerivAt (fun x => F (Function.update g k x))
-          (fderiv ℝ F g (Pi.single k 1)) (g k) := by
-        have h2 : HasFDerivAt F (fderiv ℝ F g) (Function.update g k (g k)) := by
-          rwa [Function.update_eq_self]
-        exact h2.comp_hasDerivAt (g k) (hasDerivAt_update g k (g k))
-      simp only [LinearMap.coe_comp, ContinuousLinearMap.coe_coe, Function.comp_apply,
-        LinearMap.coe_single, _root_.sum_apply, _root_.smul_apply,
-        ContinuousLinearMap.proj_apply, Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
-        sum_ite_eq', mem_univ, ite_true]
-      exact h1.unique (hdF g k)
-    rwa [e] at h
+    refine hre (((hdG g k).mul (HasDerivAtEntries.const (M k))).mul (hdG g k)).trace
+      |>.congr_deriv ?_
+    simp only [hD2, Function.update_eq_self, Matrix.mul_zero, add_zero, trace_add,
+      Matrix.mul_assoc]
+  have hdiff : Differentiable ℝ F := Complex.reCLM.differentiable.comp
+    ((differentiable_trace_resolventMatrix_gaussianMatrix hM hz).const_mul c')
+  have hfd : ∀ g, HasFDerivAt F (∑ j, D j g • ContinuousLinearMap.proj (R := ℝ) j) g := fun g =>
+    hasFDerivAt_sum_proj_of_hasDerivAt_update (hdiff g) fun k => hre (hdG g k).trace
+  -- measurability and growth
   have hDc : ∀ k, Continuous (D k) := fun k =>
     Complex.continuous_re.comp (continuous_const.mul
       ((hGc.matrix_mul continuous_const).matrix_mul hGc).matrix_trace)
@@ -227,23 +168,15 @@ private theorem variance_re_le (hM : ∀ k, (M k).IsHermitian) (hz : z.im ≠ 0)
       ((((hGc.matrix_mul continuous_const).matrix_mul hGc).matrix_mul
         continuous_const).matrix_mul hGc).matrix_trace
     exact Complex.continuous_re.comp (continuous_const.mul (h.add h))
-  have hbound : ∀ (Φ : Matrix ι ι ℂ → ℝ), Continuous Φ →
-      HasExponentialGrowth fun g => Φ (G g) := fun Φ hΦ => by
-    obtain ⟨C, hC⟩ := exists_resolvent_bound hM hz (fun X => (Φ X : ℂ))
-      (Complex.continuous_ofReal.comp hΦ)
-    refine (HasExponentialGrowth.const C).of_abs_le fun g => ?_
-    have h := hC g
-    rw [Complex.norm_real, Real.norm_eq_abs] at h
-    exact h.trans (le_abs_self _)
   have hFg : HasExponentialGrowth F :=
-    hbound (fun X => (c' * X.trace).re)
+    hasExponentialGrowth_comp_resolvent hM hz (Φ := fun X => (c' * X.trace).re)
       (Complex.continuous_re.comp (continuous_const.mul continuous_id.matrix_trace))
   have hD2g : ∀ k, HasExponentialGrowth (D2 k) := fun k => by
     have h : Continuous fun X : Matrix ι ι ℂ => (X * M k * X * M k * X).trace :=
       ((((continuous_id.matrix_mul continuous_const).matrix_mul continuous_id).matrix_mul
         continuous_const).matrix_mul continuous_id).matrix_trace
-    exact hbound (fun X => (c' * ((X * M k * X * M k * X).trace
-      + (X * M k * X * M k * X).trace)).re)
+    exact hasExponentialGrowth_comp_resolvent hM hz
+      (Φ := fun X => (c' * ((X * M k * X * M k * X).trace + (X * M k * X * M k * X).trace)).re)
       (Complex.continuous_re.comp (continuous_const.mul (h.add h)))
   have hsq : ∀ g, ∑ k, D k g ^ 2 ≤ L / N ^ 2 := fun g => by
     have h : ∀ k, D k g ^ 2 ≤ ‖(M k * (G g * G g)).trace‖ ^ 2 / N ^ 2 := fun k => by

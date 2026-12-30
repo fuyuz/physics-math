@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.TracePower
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.ContinuousMap.Weierstrass
 public import PhysicsMath.Mathematics.ToeplitzMatrices
@@ -257,28 +258,6 @@ private theorem norm_trace_mul_defect_le (hf : IsBoundedSymbol f) (hg : IsBounde
 /-! ### Powers of a Toeplitz matrix of a real symbol -/
 
 variable {r : ℝ → ℝ}
-
-/-- The trace of a power of a Hermitian matrix is the sum of the powers of the eigenvalues. -/
-private theorem trace_pow_eq_sum_eigenvalues {n : Type*} [Fintype n] [DecidableEq n]
-    {A : Matrix n n ℂ} (hA : A.IsHermitian) (k : ℕ) :
-    (A ^ k).trace = ∑ i, (hA.eigenvalues i : ℂ) ^ k := by
-  set U : Matrix n n ℂ := (hA.eigenvectorUnitary : Matrix n n ℂ) with hU
-  set D : Matrix n n ℂ := diagonal fun i => (hA.eigenvalues i : ℂ) with hD
-  have h1 : star U * U = 1 := Unitary.coe_star_mul_self _
-  have h2 : U * star U = 1 := Unitary.coe_mul_star_self _
-  have h3 : A = U * D * star U := hA.spectral_theorem
-  have h4 : ∀ k : ℕ, A ^ k = U * D ^ k * star U := by
-    intro k
-    induction k with
-    | zero => rw [pow_zero, pow_zero, Matrix.mul_one, h2]
-    | succ k ih =>
-      rw [pow_succ, ih, pow_succ]
-      conv_lhs => arg 2; rw [h3]
-      simp only [Matrix.mul_assoc]
-      rw [← Matrix.mul_assoc (star U) U, h1, Matrix.one_mul]
-  rw [h4, trace_mul_comm, ← Matrix.mul_assoc, h1, Matrix.one_mul, hD, diagonal_pow,
-    trace_diagonal]
-  rfl
 
 private theorem sum_norm_sq_pow_toeplitzMatrix_le (hr : IsBoundedSymbol r) {B : ℝ}
     (hB : ∀ x, |r x| ≤ B) (N k : ℕ) :

@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.GaussianIsometry
 public import PhysicsMath.Mathematics.GaussianLength
 public import PhysicsMath.QuantumMechanics.QuantumChaos.GaussianEnsembles
 public import Mathlib.Analysis.Matrix.Spectrum

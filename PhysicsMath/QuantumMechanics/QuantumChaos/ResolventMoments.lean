@@ -1,5 +1,9 @@
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Mul
+public import Mathlib.Analysis.Calculus.FDeriv.Pi
+public import Mathlib.Analysis.Matrix.Normed
+public import PhysicsMath.Mathematics.EntrywiseMatrixDerivative
 public import PhysicsMath.Mathematics.GaussianIntegrationByParts
 public import PhysicsMath.Mathematics.HermitianResolvent
 public import PhysicsMath.QuantumMechanics.QuantumChaos.GaussianEnsembles
@@ -101,6 +105,23 @@ theorem hasDerivAt_resolventMatrix_gaussianMatrix_update
   have h' := HasDerivAt.comp_sub_const (g k) (g k) (by rwa [sub_self])
   simpa only [gaussianMatrix_update] using h'
 
+omit [DecidableEq κ] in
+open scoped Matrix.Norms.Operator in
+/-- `tr G` is a differentiable function of the coefficients. -/
+theorem differentiable_trace_resolventMatrix_gaussianMatrix
+    (hM : ∀ k, (M k).IsHermitian) (hz : z.im ≠ 0) :
+    Differentiable ℝ fun g => (resolventMatrix z (gaussianMatrix M g)).trace := by
+  have hA : Differentiable ℝ fun g : κ → ℝ => z • 1 - gaussianMatrix M g := by
+    unfold gaussianMatrix
+    exact (differentiable_const _).sub (Differentiable.fun_sum fun k _ =>
+      (Complex.ofRealCLM.differentiable.comp (differentiable_apply k)).smul_const _)
+  have hG : Differentiable ℝ fun g => resolventMatrix z (gaussianMatrix M g) := fun g => by
+    have hu : IsUnit (z • 1 - gaussianMatrix M g) := (isUnit_iff_isUnit_det _).2
+      (det_smul_one_sub_ne_zero (isHermitian_gaussianMatrix hM g) hz).isUnit
+    simp only [resolventMatrix, nonsing_inv_eq_ringInverse]
+    exact (differentiableAt_inverse hu).comp g (hA g)
+  exact (Matrix.traceLinearMap ι ℝ ℂ).toContinuousLinearMap.differentiable.comp hG
+
 /-- Integration by parts for bounded complex functions. -/
 private theorem integral_eval_mul_complex (k : κ) {F F' : (κ → ℝ) → ℂ} (hF : Continuous F)
     (hF' : Continuous F') {C C' : ℝ} (hC : ∀ g, ‖F g‖ ≤ C) (hC' : ∀ g, ‖F' g‖ ≤ C')
@@ -165,12 +186,10 @@ private theorem mul_integral_trace (hM : ∀ k, (M k).IsHermitian) (hz : z.im �
   have hd : ∀ k g, HasDerivAt (fun x => (M k * G (Function.update g k x)).trace)
       (M k * G g * M k * G g).trace (g k) := by
     intro k g
-    have e : (M k * G g * M k * G g).trace = (M k * (G g * M k * G g)).trace := by
-      simp only [Matrix.mul_assoc]
-    rw [e]
-    simp only [Matrix.trace, diag_apply, Matrix.mul_apply (M := M k)]
-    exact HasDerivAt.fun_sum fun a _ => HasDerivAt.fun_sum fun b _ =>
-      (hasDerivAt_resolventMatrix_gaussianMatrix_update hM hz g k b a).const_mul _
+    have hG' : HasDerivAtEntries (fun x => G (Function.update g k x)) (G g * M k * G g) (g k) :=
+      hasDerivAt_resolventMatrix_gaussianMatrix_update hM hz g k
+    refine ((HasDerivAtEntries.const (M k)).mul hG').trace.congr_deriv ?_
+    simp only [Matrix.zero_mul, zero_add, Matrix.mul_assoc]
   have hibp : ∀ k, Integrable (fun g => (g k : ℂ) * (M k * G g).trace) (stdGaussianPi κ) ∧
       ∫ g, (g k : ℂ) * (M k * G g).trace ∂stdGaussianPi κ
         = ∫ g, (M k * G g * M k * G g).trace ∂stdGaussianPi κ := fun k => by

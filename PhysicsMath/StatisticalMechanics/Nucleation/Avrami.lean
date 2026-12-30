@@ -198,19 +198,21 @@ theorem avrami {I v t : ℝ} (hI : 0 ≤ I) (hv : 0 ≤ v) (ht : 0 ≤ t)
     fun x hx => toReal_nucleationIntensity_cone hI hv ht (hcone x hx)
 
 /-- A bounded region has a region of space-time of finite volume that contains all its cones. -/
-theorem exists_region_of_isBounded {v : ℝ} (hv : 0 ≤ v) (t : ℝ)
+theorem exists_region_of_isBounded (v t : ℝ)
     {Λ : Set (EuclideanSpace ℝ (Fin d))} (hΛ : Bornology.IsBounded Λ) :
     ∃ Ω : Set (EuclideanSpace ℝ (Fin d) × ℝ), volume Ω ≠ ∞ ∧
       ∀ x ∈ Λ, nucleationCone v x t ⊆ Ω := by
   obtain ⟨r, hr⟩ := hΛ.subset_closedBall 0
-  refine ⟨closedBall 0 (r + v * t) ×ˢ Icc 0 t, ?_, fun x hx p hp => ⟨?_, hp.1⟩⟩
+  refine ⟨closedBall 0 (r + |v| * t) ×ˢ Icc 0 t, ?_, fun x hx p hp => ⟨?_, hp.1⟩⟩
   · rw [Measure.volume_eq_prod, Measure.prod_prod]
     exact ENNReal.mul_ne_top measure_closedBall_lt_top.ne measure_Icc_lt_top.ne
   · have h1 := mem_closedBall.1 (hr hx)
-    have h2 : v * (t - p.2) ≤ v * t := mul_le_mul_of_nonneg_left (sub_le_self _ hp.1.1) hv
+    have h2 : v * (t - p.2) ≤ |v| * t :=
+      (mul_le_mul_of_nonneg_right (le_abs_self v) (sub_nonneg.2 hp.1.2)).trans
+        (mul_le_mul_of_nonneg_left (sub_le_self _ hp.1.1) (abs_nonneg v))
     rw [mem_closedBall]
     calc dist p.1 0 ≤ dist p.1 x + dist x 0 := dist_triangle _ _ _
-      _ ≤ r + v * t := by rw [dist_comm p.1]; linarith [hp.2]
+      _ ≤ r + |v| * t := by rw [dist_comm p.1]; linarith [hp.2]
 
 /-- Avrami's law in three dimensions: `1 − e^{−πIv³t⁴/3}`. -/
 theorem avrami_three {I v t : ℝ} (hI : 0 ≤ I) (hv : 0 ≤ v) (ht : 0 ≤ t)
@@ -256,20 +258,20 @@ theorem avrami_site_saturated {n v t : ℝ} (hn : 0 ≤ n) (hv : 0 ≤ v) (ht : 
   ring
 
 /-- **The Avrami plot**: `log(−log(1 − X))` is a line in `log t` of slope `d + 1`. -/
-theorem log_neg_log_avrami {I v t : ℝ} (hI : 0 < I) (hv : 0 < v) (ht : 0 < t) (d : ℕ) :
+theorem log_neg_log_avrami {I v t : ℝ} (hI : I ≠ 0) (hv : v ≠ 0) (ht : t ≠ 0) (d : ℕ) :
     log (-log (1 - (1 - exp (-(I * unitBallVolume d * v ^ d * t ^ (d + 1) / (d + 1))))))
       = log (I * unitBallVolume d * v ^ d / (d + 1)) + (d + 1) * log t := by
-  have := unitBallVolume_pos d
+  have := (unitBallVolume_pos d).ne'
   rw [sub_sub_cancel, log_exp, neg_neg, mul_div_right_comm,
     log_mul (by positivity) (by positivity), log_pow]
   push_cast
   ring
 
 /-- The Avrami plot for nuclei present at the start has the slope `d`. -/
-theorem log_neg_log_site_saturated {n v t : ℝ} (hn : 0 < n) (hv : 0 < v) (ht : 0 < t) (d : ℕ) :
+theorem log_neg_log_site_saturated {n v t : ℝ} (hn : n ≠ 0) (hv : v ≠ 0) (ht : t ≠ 0) (d : ℕ) :
     log (-log (1 - (1 - exp (-(n * unitBallVolume d * v ^ d * t ^ d)))))
       = log (n * unitBallVolume d * v ^ d) + d * log t := by
-  have := unitBallVolume_pos d
+  have := (unitBallVolume_pos d).ne'
   rw [sub_sub_cancel, log_exp, neg_neg, log_mul (by positivity) (by positivity), log_pow]
 
 end PhysicsMath.StatisticalMechanics.Nucleation

@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
+public import PhysicsMath.Mathematics.ResolventBounds
 
 /-!
 # The resolvent functions are dense
@@ -25,21 +26,11 @@ open scoped Topology ComplexConjugate BoundedContinuousFunction
 
 namespace PhysicsMath.Mathematics
 
-theorem sub_ofReal_ne_zero_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) : z - (x : ℂ) ≠ 0 :=
-  fun h => by
-    apply hz
-    have := congrArg Complex.im h
-    simpa using this
-
 /-- The function `x ↦ (z - x)⁻¹` for `Im z ≠ 0`. -/
 noncomputable def resolventFunction (z : {z : ℂ // z.im ≠ 0}) : ℝ →ᵇ ℂ :=
   BoundedContinuousFunction.ofNormedAddCommGroup (fun x : ℝ => (z.1 - x)⁻¹)
     ((continuous_const.sub Complex.continuous_ofReal).inv₀ (sub_ofReal_ne_zero_of_im_ne_zero z.2))
-    |z.1.im|⁻¹ fun x => by
-      rw [norm_inv]
-      have h : |z.1.im| ≤ ‖z.1 - (x : ℂ)‖ := by
-        simpa using Complex.abs_im_le_norm (z.1 - (x : ℂ))
-      exact inv_anti₀ (abs_pos.2 z.2) h
+    |z.1.im|⁻¹ (norm_inv_sub_ofReal_le z.2)
 
 @[simp]
 theorem resolventFunction_apply (z : {z : ℂ // z.im ≠ 0}) (x : ℝ) :
@@ -163,86 +154,104 @@ private theorem star_mem_resolventSpan {f : ℝ →ᵇ ℂ} (hf : f ∈ resolven
     exact closure_minimal hspan (isClosed_resolventSpan.preimage continuous_star)
   exact hle hf
 
+private theorem tendsto_resolventFunction_cocompact (z : {z : ℂ // z.im ≠ 0}) :
+    Tendsto (resolventFunction z) (cocompact ℝ) (𝓝 0) := by
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  have h : Tendsto (fun x : ℝ => (‖x‖ - ‖z.1‖)⁻¹) (cocompact ℝ) (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp
+      (tendsto_atTop_add_const_right _ _ tendsto_norm_cocompact_atTop)
+  refine squeeze_zero' (.of_forall fun x => norm_nonneg _) ?_ h
+  filter_upwards [tendsto_norm_cocompact_atTop.eventually_gt_atTop ‖z.1‖] with x hx
+  rw [resolventFunction_apply, norm_inv]
+  refine inv_anti₀ (sub_pos.2 hx) ?_
+  have := norm_sub_norm_le (x : ℂ) z.1
+  rwa [Complex.norm_real, norm_sub_rev] at this
+
+/-- A function vanishing at infinity extends to the one-point compactification. -/
+private theorem exists_onePoint_extension (g : ℝ →ᵇ ℂ) (hg : Tendsto g (cocompact ℝ) (𝓝 0)) :
+    ∃ G : C(OnePoint ℝ, ℂ), G (OnePoint.infty) = 0 ∧ ∀ x : ℝ, G x = g x := by
+  have h : Tendsto g.toContinuousMap (coclosedCompact ℝ) (𝓝 0) := by
+    rw [coclosedCompact_eq_cocompact]
+    exact hg
+  exact ⟨OnePoint.continuousMapMk g.toContinuousMap 0 h, rfl, fun _ => rfl⟩
+
+section Extensions
+
+variable {R : {z : ℂ // z.im ≠ 0} → C(OnePoint ℝ, ℂ)} (hRinf : ∀ z, R z OnePoint.infty = 0)
+  (hR : ∀ z (x : ℝ), R z x = resolventFunction z x)
+include hRinf hR
+
+/-- The extensions of the resolvent functions separate the points. -/
+private theorem separatesPoints_adjoin_range :
+    (StarAlgebra.adjoin ℂ (range R)).SeparatesPoints := by
+  have hz : (Complex.I).im ≠ 0 := by simp
+  set i : {z : ℂ // z.im ≠ 0} := ⟨Complex.I, hz⟩ with hi
+  refine fun p q hpq => ⟨R i, ⟨R i, StarAlgebra.subset_adjoin ℂ _ (mem_range_self i), rfl⟩, ?_⟩
+  have h0 : ∀ x : ℝ, R i x ≠ 0 := fun x => by
+    rw [hR, resolventFunction_apply]
+    exact inv_ne_zero (sub_ofReal_ne_zero_of_im_ne_zero hz x)
+  intro h
+  induction p using OnePoint.rec with
+  | infty =>
+    induction q using OnePoint.rec with
+    | infty => exact hpq rfl
+    | coe y => exact h0 y (h.symm.trans (hRinf i))
+  | coe x =>
+    induction q using OnePoint.rec with
+    | infty => exact h0 x (h.trans (hRinf i))
+    | coe y =>
+      rw [hR, hR, resolventFunction_apply, resolventFunction_apply, inv_inj, sub_right_inj,
+        Complex.ofReal_inj] at h
+      exact hpq (congrArg _ h)
+
+/-- Every element of the algebra is a constant plus an element of the closed span. -/
+private theorem exists_const_add_of_mem_adjoin {a : C(OnePoint ℝ, ℂ)}
+    (ha : a ∈ StarAlgebra.adjoin ℂ (range R)) :
+    ∃ c : ℂ, ∃ s ∈ resolventSpan, a OnePoint.infty = c ∧ ∀ x : ℝ, a x = c + s x := by
+  induction ha using StarAlgebra.adjoin_induction with
+  | mem a ha =>
+    obtain ⟨z, rfl⟩ := ha
+    exact ⟨0, _, resolventFunction_mem z, hRinf z, fun x => by rw [hR, zero_add]⟩
+  | algebraMap r => exact ⟨r, 0, zero_mem _, rfl, fun x => (add_zero r).symm⟩
+  | add a b _ _ iha ihb =>
+    obtain ⟨c, s, hs, hc, h⟩ := iha
+    obtain ⟨d, t, ht, hd, h'⟩ := ihb
+    refine ⟨c + d, s + t, add_mem hs ht, by rw [add_apply, hc, hd], fun x => ?_⟩
+    rw [add_apply, h, h', add_apply]
+    ring
+  | mul a b _ _ iha ihb =>
+    obtain ⟨c, s, hs, hc, h⟩ := iha
+    obtain ⟨d, t, ht, hd, h'⟩ := ihb
+    refine ⟨c * d, c • t + d • s + s * t, add_mem (add_mem (resolventSpan.smul_mem _ ht)
+      (resolventSpan.smul_mem _ hs)) (mul_mem_resolventSpan hs ht),
+      by rw [mul_apply, hc, hd], fun x => ?_⟩
+    rw [mul_apply, h, h']
+    simp only [add_apply, smul_apply,
+      mul_apply, smul_eq_mul]
+    ring
+  | star a _ iha =>
+    obtain ⟨c, s, hs, hc, h⟩ := iha
+    refine ⟨star c, star s, star_mem_resolventSpan hs, by rw [ContinuousMap.star_apply, hc],
+      fun x => ?_⟩
+    rw [ContinuousMap.star_apply, h, star_add, BoundedContinuousFunction.star_apply]
+
+end Extensions
+
 /-- **The resolvent functions span a dense subspace** of the functions vanishing at infinity. -/
 theorem mem_closure_span_resolventFunction (f : ℝ →ᵇ ℂ) (hf : Tendsto f (cocompact ℝ) (𝓝 0)) :
     f ∈ (Submodule.span ℂ (range resolventFunction)).topologicalClosure := by
-  have hext : ∀ g : ℝ →ᵇ ℂ, Tendsto g (cocompact ℝ) (𝓝 0) →
-      ∃ G : C(OnePoint ℝ, ℂ), G (OnePoint.infty) = 0 ∧ ∀ x : ℝ, G x = g x := fun g hg => by
-    have h : Tendsto g.toContinuousMap (coclosedCompact ℝ) (𝓝 0) := by
-      rw [coclosedCompact_eq_cocompact]
-      exact hg
-    exact ⟨OnePoint.continuousMapMk g.toContinuousMap 0 h, rfl, fun _ => rfl⟩
-  have hr : ∀ z, Tendsto (resolventFunction z) (cocompact ℝ) (𝓝 0) := fun z => by
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    have h : Tendsto (fun x : ℝ => (‖x‖ - ‖z.1‖)⁻¹) (cocompact ℝ) (𝓝 0) :=
-      tendsto_inv_atTop_zero.comp
-        (tendsto_atTop_add_const_right _ _ tendsto_norm_cocompact_atTop)
-    refine squeeze_zero' (.of_forall fun x => norm_nonneg _) ?_ h
-    filter_upwards [tendsto_norm_cocompact_atTop.eventually_gt_atTop ‖z.1‖] with x hx
-    rw [resolventFunction_apply, norm_inv]
-    refine inv_anti₀ (sub_pos.2 hx) ?_
-    have := norm_sub_norm_le (x : ℂ) z.1
-    rwa [Complex.norm_real, norm_sub_rev] at this
-  choose R hRinf hR using fun z => hext _ (hr z)
+  choose R hRinf hR using fun z =>
+    exists_onePoint_extension _ (tendsto_resolventFunction_cocompact z)
   set A := StarAlgebra.adjoin ℂ (range R) with hA
-  have hsep : A.SeparatesPoints := by
-    have hz : (Complex.I).im ≠ 0 := by simp
-    set i : {z : ℂ // z.im ≠ 0} := ⟨Complex.I, hz⟩ with hi
-    refine fun p q hpq => ⟨R i, ⟨R i, StarAlgebra.subset_adjoin ℂ _ (mem_range_self i), rfl⟩, ?_⟩
-    have h0 : ∀ x : ℝ, R i x ≠ 0 := fun x => by
-      rw [hR, resolventFunction_apply]
-      exact inv_ne_zero (sub_ofReal_ne_zero_of_im_ne_zero hz x)
-    intro h
-    induction p using OnePoint.rec with
-    | infty =>
-      induction q using OnePoint.rec with
-      | infty => exact hpq rfl
-      | coe y => exact h0 y (h.symm.trans (hRinf i))
-    | coe x =>
-      induction q using OnePoint.rec with
-      | infty => exact h0 x (h.trans (hRinf i))
-      | coe y =>
-        rw [hR, hR, resolventFunction_apply, resolventFunction_apply, inv_inj, sub_right_inj,
-          Complex.ofReal_inj] at h
-        exact hpq (congrArg _ h)
-  -- every element of the algebra is a constant plus an element of the closed span
-  have hdec : ∀ a ∈ A, ∃ c : ℂ, ∃ s ∈ resolventSpan, a OnePoint.infty = c ∧
-      ∀ x : ℝ, a x = c + s x := by
-    intro a ha
-    induction ha using StarAlgebra.adjoin_induction with
-    | mem a ha =>
-      obtain ⟨z, rfl⟩ := ha
-      exact ⟨0, _, resolventFunction_mem z, hRinf z, fun x => by rw [hR, zero_add]⟩
-    | algebraMap r => exact ⟨r, 0, zero_mem _, rfl, fun x => (add_zero r).symm⟩
-    | add a b _ _ iha ihb =>
-      obtain ⟨c, s, hs, hc, h⟩ := iha
-      obtain ⟨d, t, ht, hd, h'⟩ := ihb
-      refine ⟨c + d, s + t, add_mem hs ht, by rw [add_apply, hc, hd], fun x => ?_⟩
-      rw [add_apply, h, h', add_apply]
-      ring
-    | mul a b _ _ iha ihb =>
-      obtain ⟨c, s, hs, hc, h⟩ := iha
-      obtain ⟨d, t, ht, hd, h'⟩ := ihb
-      refine ⟨c * d, c • t + d • s + s * t, add_mem (add_mem (resolventSpan.smul_mem _ ht)
-        (resolventSpan.smul_mem _ hs)) (mul_mem_resolventSpan hs ht),
-        by rw [mul_apply, hc, hd], fun x => ?_⟩
-      rw [mul_apply, h, h']
-      simp only [add_apply, smul_apply,
-        mul_apply, smul_eq_mul]
-      ring
-    | star a _ iha =>
-      obtain ⟨c, s, hs, hc, h⟩ := iha
-      refine ⟨star c, star s, star_mem_resolventSpan hs, by rw [ContinuousMap.star_apply, hc],
-        fun x => ?_⟩
-      rw [ContinuousMap.star_apply, h, star_add, BoundedContinuousFunction.star_apply]
-  obtain ⟨F, hFinf, hF⟩ := hext f hf
+  have hsep : A.SeparatesPoints := separatesPoints_adjoin_range hRinf hR
+  obtain ⟨F, hFinf, hF⟩ := exists_onePoint_extension f hf
   have hmem : F ∈ closure (A : Set C(OnePoint ℝ, ℂ)) := by
     have h := ContinuousMap.starSubalgebra_topologicalClosure_eq_top_of_separatesPoints A hsep
     have : F ∈ A.topologicalClosure := h ▸ StarSubalgebra.mem_top
     exact this
   refine isClosed_resolventSpan.closure_subset (Metric.mem_closure_iff.2 fun ε hε => ?_)
   obtain ⟨a, ha, hd⟩ := Metric.mem_closure_iff.1 hmem (ε / 3) (by positivity)
-  obtain ⟨c, s, hs, hc, h⟩ := hdec a ha
+  obtain ⟨c, s, hs, hc, h⟩ := exists_const_add_of_mem_adjoin hRinf hR ha
   refine ⟨s, hs, ?_⟩
   have hpt : ∀ p, dist (F p) (a p) < ε / 3 := fun p =>
     (ContinuousMap.dist_apply_le_dist p).trans_lt hd

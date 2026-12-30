@@ -164,6 +164,44 @@ private theorem exists_maxwellian_of_log_eq (hf0 : ∀ v, 0 < f v) (hfi : Integr
   field_simp
   ring
 
+/-- If `f' f'_* = f f_*` for almost all collisions, then by continuity this holds for all of them:
+`log f` is a collision invariant. -/
+private theorem isCollisionInvariant_log_of_ae (hfc : Continuous f) (hf0 : ∀ v, 0 < f v)
+    (h2 : ∀ᵐ p ∂collisionMeasure,
+      f (collide p.2 p.1.1 p.1.2).1 * f (collide p.2 p.1.1 p.1.2).2 = f p.1.1 * f p.1.2) :
+    IsCollisionInvariant fun v => log (f v) := by
+  have hc : Continuous fun p : CollisionSpace =>
+      f (collide p.2 p.1.1 p.1.2).1 * f (collide p.2 p.1.1 p.1.2).2 :=
+    (hfc.comp continuous_collide.fst).mul (hfc.comp continuous_collide.snd)
+  have hc' : Continuous fun p : CollisionSpace => f p.1.1 * f p.1.2 :=
+    (hfc.comp continuous_fst.fst).mul (hfc.comp continuous_fst.snd)
+  have h3 : ∀ n : Velocity, n ⬝ᵥ n = 1 → ∀ v w : Velocity,
+      f (collide n v w).1 * f (collide n v w).2 = f v * f w := by
+    intro n hn v w
+    set S : Set Velocity := {n | ∀ q : Velocity × Velocity,
+      f (collide n q.1 q.2).1 * f (collide n q.1 q.2).2 = f q.1 * f q.2} with hS
+    have hSc : IsClosed S := by
+      rw [hS, Set.ofPred_forall]
+      exact isClosed_iInter fun q => isClosed_eq (hc.comp (Continuous.prodMk_right q))
+        (hc'.comp (Continuous.prodMk_right q))
+    have hae : ∀ᵐ n ∂sphereMeasure 3, n ∈ S := by
+      have hsw := (Measure.measurePreserving_swap
+        (μ := sphereMeasure 3)
+        (ν := (volume : Measure Velocity).prod (volume : Measure
+          Velocity))).quasiMeasurePreserving.ae
+        h2
+      refine (Measure.ae_ae_of_ae_prod hsw).mono fun m hm q => ?_
+      have hcq : Continuous fun q : Velocity × Velocity => ((q, m) : CollisionSpace) :=
+        Continuous.prodMk_left m
+      have heq := Measure.eq_of_ae_eq
+        (μ := (volume : Measure Velocity).prod (volume : Measure Velocity)) hm
+        (hc.comp hcq) (hc'.comp hcq)
+      exact congrFun heq q
+    exact mem_of_ae_sphereMeasure hSc hae hn (v, w)
+  intro v w n hn
+  simp only
+  rw [← log_mul (hf0 _).ne' (hf0 _).ne', ← log_mul (hf0 _).ne' (hf0 _).ne', h3 n hn v w]
+
 /-- **The equality case of the H-theorem**: if the kernel is positive for almost all collisions,
 then `∫ Q(f,f) log f dv = 0` exactly if the continuous, positive, integrable density `f` is a
 Maxwell distribution. -/
@@ -217,40 +255,8 @@ theorem integral_collisionOperator_mul_log_eq_zero_iff (hB : IsCollisionKernel B
     rw [rate_mul_log_eq hf0, mul_eq_zero] at hp
     exact (eq_of_sub_mul_log_sub_log_eq_zero (mul_pos (hf0 _) (hf0 _))
       (mul_pos (hf0 _) (hf0 _)) (by linear_combination -(hp.resolve_left hpos.ne'))).symm
-  -- and by continuity for all of them
-  have hc : Continuous fun p : CollisionSpace =>
-      f (collide p.2 p.1.1 p.1.2).1 * f (collide p.2 p.1.1 p.1.2).2 :=
-    (hfc.comp continuous_collide.fst).mul (hfc.comp continuous_collide.snd)
-  have hc' : Continuous fun p : CollisionSpace => f p.1.1 * f p.1.2 :=
-    (hfc.comp continuous_fst.fst).mul (hfc.comp continuous_fst.snd)
-  have h3 : ∀ n : Velocity, n ⬝ᵥ n = 1 → ∀ v w : Velocity,
-      f (collide n v w).1 * f (collide n v w).2 = f v * f w := by
-    intro n hn v w
-    set S : Set Velocity := {n | ∀ q : Velocity × Velocity,
-      f (collide n q.1 q.2).1 * f (collide n q.1 q.2).2 = f q.1 * f q.2} with hS
-    have hSc : IsClosed S := by
-      rw [hS, Set.ofPred_forall]
-      exact isClosed_iInter fun q => isClosed_eq (hc.comp (Continuous.prodMk_right q))
-        (hc'.comp (Continuous.prodMk_right q))
-    have hae : ∀ᵐ n ∂sphereMeasure 3, n ∈ S := by
-      have hsw := (Measure.measurePreserving_swap
-        (μ := sphereMeasure 3)
-        (ν := (volume : Measure Velocity).prod (volume : Measure
-          Velocity))).quasiMeasurePreserving.ae
-        h2
-      refine (Measure.ae_ae_of_ae_prod hsw).mono fun m hm q => ?_
-      have hcq : Continuous fun q : Velocity × Velocity => ((q, m) : CollisionSpace) :=
-        Continuous.prodMk_left m
-      have heq := Measure.eq_of_ae_eq
-        (μ := (volume : Measure Velocity).prod (volume : Measure Velocity)) hm
-        (hc.comp hcq) (hc'.comp hcq)
-      exact congrFun heq q
-    exact mem_of_ae_sphereMeasure hSc hae hn (v, w)
-  have hinv : IsCollisionInvariant fun v => log (f v) := by
-    intro v w n hn
-    simp only
-    rw [← log_mul (hf0 _).ne' (hf0 _).ne', ← log_mul (hf0 _).ne' (hf0 _).ne', h3 n hn v w]
-  obtain ⟨a, b, c, habc⟩ := (isCollisionInvariant_iff hlog).1 hinv
+  obtain ⟨a, b, c, habc⟩ := (isCollisionInvariant_iff hlog).1
+    (isCollisionInvariant_log_of_ae hfc hf0 h2)
   exact exists_maxwellian_of_log_eq hf0 hfi habc
 
 /-- For hard spheres almost all pairs of particles collide: `(v - w)·n ≠ 0`. -/

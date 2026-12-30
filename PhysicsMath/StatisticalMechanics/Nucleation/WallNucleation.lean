@@ -222,7 +222,7 @@ theorem strictMonoOn_capFactor_cos : StrictMonoOn (fun θ => capFactor (cos θ))
 
 /-- **The barrier on a wall** is `f(θ)` times the barrier of a free drop, reached at the same
 radius `2σ/g`. -/
-theorem capDropWork_le {σ σold σnew g θ : ℝ} (hσ : 0 < σ) (hg : 0 < g) (hr : 0 ≤ r)
+theorem capDropWork_le {σ σold σnew g θ : ℝ} (hσ : 0 ≤ σ) (hg : 0 < g) (hr : 0 ≤ r)
     (young : σold - σnew = σ * cos θ) (hθ : θ ∈ Ioo 0 π) :
     capDropWork σ σold σnew g (cos θ) r ≤ capFactor (cos θ) * nucleationBarrier σ g ∧
       capDropWork σ σold σnew g (cos θ) (criticalDropRadius σ g)
@@ -230,6 +230,7 @@ theorem capDropWork_le {σ σold σnew g θ : ℝ} (hσ : 0 < σ) (hg : 0 < g) (
   refine ⟨?_, ?_⟩
   · rw [capDropWork_eq hr young]
     exact mul_le_mul_of_nonneg_left (dropWork_le_barrier hσ hg hr) (capFactor_mem_Ioo hθ).1.le
-  · rw [capDropWork_eq (criticalDropRadius_pos hσ hg).le young, dropWork_criticalDropRadius hg.ne']
+  · rw [capDropWork_eq (show 0 ≤ criticalDropRadius σ g from
+    div_nonneg (mul_nonneg two_pos.le hσ) hg.le) young, dropWork_criticalDropRadius hg.ne']
 
 end PhysicsMath.StatisticalMechanics.Nucleation

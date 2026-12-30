@@ -1,10 +1,10 @@
 module
 
-public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import PhysicsMath.Mathematics.RadialIntegrals
 public import PhysicsMath.Mathematics.Radius
 
 /-!
@@ -31,16 +31,11 @@ namespace PhysicsMath.Mathematics
 theorem integral_comp_radius_fin_two {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (f : ℝ → E) :
     ∫ y : Fin 2 → ℝ, f (radius y) = (2 * π) • ∫ r in Ioi (0 : ℝ), r • f r := by
-  have h : ∫ y : Fin 2 → ℝ, f (radius y) = ∫ x : EuclideanSpace ℝ (Fin 2), f ‖x‖ := by
-    rw [← (PiLp.volume_preserving_toLp (Fin 2)).integral_comp
-      (MeasurableEquiv.toLp 2 (Fin 2 → ℝ)).measurableEmbedding]
-    simp only [radius_eq_norm]
   have hball : volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1) = π := by
     rw [measureReal_def, EuclideanSpace.volume_ball_fin_two, ENNReal.ofReal_one, one_pow,
       one_mul]
     exact ENNReal.toReal_ofReal pi_pos.le
-  rw [h, integral_fun_norm_addHaar volume, finrank_euclideanSpace_fin, hball,
-    show (2 : ℕ) - 1 = 1 from rfl, two_nsmul, two_mul, add_smul]
+  rw [integral_comp_radius, hball, show (2 : ℕ) - 1 = 1 from rfl, Nat.cast_ofNat]
   simp only [pow_one]
 
 /-- The Poisson kernel `1/(2π (1 + |y|²)^{3/2})` of the half space at height one. -/

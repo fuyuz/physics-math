@@ -1,13 +1,9 @@
 module
 
-public import PhysicsMath.Mathematics.GaussianIsometry
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Matrix.Spectrum
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.UnitaryGroup
-public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
-public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 
 /-!
 # The Gaussian ensembles of random Hamiltonians
@@ -20,8 +16,9 @@ The Hamiltonian is a matrix `H(g) = ∑_k g_k M_k` with independent standard Gau
 * **unitary ensemble** (without it): `H = (G + G†)/√(2N)` for complex `G` with `E |G_ij|² = 1`:
   Hermitian with `E |H_ij|² = 1/N`.
 
-Neither has a preferred basis: the statistics do not change under `H → U H U†` with orthogonal,
-or unitary, `U`.
+Here the matrices `M_k` of the two ensembles and their algebra. The second moments of the entries
+are in `GaussianCovariances`; that neither ensemble has a preferred basis is in
+`GaussianInvariance`.
 
 ## Physical assumptions
 That the Hamiltonian of a complicated system behaves like a matrix of one of these ensembles is a
@@ -34,10 +31,8 @@ chaotic, not proved). Everything that follows from it is exact.
 
 ## Main results
 - `gaussianMatrix_orthogonalBasis_apply`, `gaussianMatrix_unitaryBasis_apply`: the entries
-- `integral_apply_mul_apply_orthogonal`, `integral_apply_mul_apply_unitary`: the covariances
-- `iIndepFun_orthogonal_entries`: the entries `H_ij`, `i ≤ j`, are independent
-- `integral_orthogonal_conj`, `integral_unitary_conj`: no basis is preferred
-- `integral_trace_sq_orthogonal`, `integral_trace_sq_unitary`: `E tr H²` is `N + 1` and `N`
+- `isHermitian_gaussianMatrix`
+- `sum_orthogonalBasis_mul_mul`, `sum_unitaryBasis_mul_mul`: `∑_k M_k X M_k`
 
 ## Not covered
 The symplectic ensemble; other distributions of the entries (universality); the joint density of
@@ -52,8 +47,8 @@ the eigenvalues.
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Matrix Finset PhysicsMath.Mathematics
-open scoped Kronecker ComplexConjugate
+open Matrix Finset
+open scoped ComplexConjugate
 
 namespace PhysicsMath.QuantumMechanics.QuantumChaos
 
@@ -161,70 +156,7 @@ theorem isHermitian_unitaryBasis (k : (ι × ι) × Fin 2) : (unitaryBasis k).Is
   · simp [conjTranspose_add, add_comm]
   · simp [conjTranspose_smul, conjTranspose_sub, ← smul_neg]
 
-/-! ### Second moments -/
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem integrable_apply_mul_apply (M : κ → Matrix ι ι ℂ) (a b c d : ι) :
-    Integrable (fun g => gaussianMatrix M g a b * gaussianMatrix M g c d)
-      (stdGaussianPi κ) := by
-  have h : ∀ g : κ → ℝ, gaussianMatrix M g a b * gaussianMatrix M g c d
-      = ∑ k, ∑ l, ((g k * g l : ℝ) : ℂ) * (M k a b * M l c d) := fun g => by
-    rw [gaussianMatrix_apply, gaussianMatrix_apply, sum_mul_sum]
-    refine sum_congr rfl fun k _ => sum_congr rfl fun l _ => ?_
-    push_cast
-    ring
-  simp only [h]
-  exact integrable_finsetSum _ fun k _ => integrable_finsetSum _ fun l _ =>
-    ((integrable_eval_mul_eval_stdGaussianPi k l).ofReal (𝕜 := ℂ)).mul_const _
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- `E H_ab H_cd = ∑_k (M_k)_ab (M_k)_cd`. -/
-theorem integral_apply_mul_apply (M : κ → Matrix ι ι ℂ) (a b c d : ι) :
-    ∫ g, gaussianMatrix M g a b * gaussianMatrix M g c d ∂stdGaussianPi κ
-      = ∑ k, M k a b * M k c d := by
-  classical
-  have h : ∀ g : κ → ℝ, gaussianMatrix M g a b * gaussianMatrix M g c d
-      = ∑ k, ∑ l, ((g k * g l : ℝ) : ℂ) * (M k a b * M l c d) := fun g => by
-    rw [gaussianMatrix_apply, gaussianMatrix_apply, sum_mul_sum]
-    refine sum_congr rfl fun k _ => sum_congr rfl fun l _ => ?_
-    push_cast
-    ring
-  have hi : ∀ k l : κ, Integrable (fun g : κ → ℝ => ((g k * g l : ℝ) : ℂ)
-      * (M k a b * M l c d)) (stdGaussianPi κ) := fun k l =>
-    ((integrable_eval_mul_eval_stdGaussianPi k l).ofReal (𝕜 := ℂ)).mul_const _
-  simp only [h]
-  rw [integral_finsetSum _ fun k _ => integrable_finsetSum _ fun l _ => hi k l]
-  refine sum_congr rfl fun k _ => ?_
-  rw [integral_finsetSum _ fun l _ => hi k l]
-  simp only [integral_mul_const, integral_complex_ofReal, integral_eval_mul_eval_stdGaussianPi,
-    apply_ite, Complex.ofReal_one, Complex.ofReal_zero, ite_mul, one_mul, zero_mul,
-    sum_ite_eq, mem_univ, ite_true]
-
-omit [DecidableEq ι] in
-/-- `(∑_k M_k X M_k)_ad = ∑_{b,c} X_bc ∑_k (M_k)_ab (M_k)_cd`. -/
-private theorem sum_mul_mul_apply (M : κ → Matrix ι ι ℂ) (X : Matrix ι ι ℂ) (a d : ι) :
-    (∑ k, M k * X * M k) a d = ∑ b, ∑ c, X b c * ∑ k, M k a b * M k c d := by
-  simp only [Matrix.sum_apply, Matrix.mul_apply, sum_mul]
-  have h : ∀ b, ∑ c, X b c * ∑ k, M k a b * M k c d
-      = ∑ k, ∑ c, X b c * (M k a b * M k c d) := fun b => by
-    simp only [mul_sum]
-    exact sum_comm
-  simp only [h]
-  conv_rhs => rw [sum_comm]
-  refine sum_congr rfl fun k _ => ?_
-  rw [sum_comm]
-  exact sum_congr rfl fun b _ => sum_congr rfl fun c _ => by ring
-
-/-- `E H_ab H_cd` from the matrices `∑_k M_k E_bc M_k`. -/
-private theorem sum_apply_mul_apply (M : κ → Matrix ι ι ℂ) (a b c d : ι) :
-    ∑ k, M k a b * M k c d = (∑ k, M k * single b c (1 : ℂ) * M k) a d := by
-  rw [sum_mul_mul_apply, Fintype.sum_eq_single b, Fintype.sum_eq_single c]
-  · simp
-  · intro y hy
-    rw [single_apply_of_ne _ _ _ _ _ (fun h => hy h.2.symm), zero_mul]
-  · intro x hx
-    exact sum_eq_zero fun y _ => by
-      rw [single_apply_of_ne _ _ _ _ _ (fun h => hx h.1.symm), zero_mul]
+/-! ### The sums `∑_k M_k X M_k` -/
 
 private theorem sum_single_mul_mul_single (X : Matrix ι ι ℂ) :
     ∑ k : ι × ι, single k.1 k.2 (1 : ℂ) * X * single k.2 k.1 1 = X.trace • 1 := by
@@ -314,248 +246,6 @@ theorem sum_unitaryBasis_mul_mul (X : Matrix ι ι ℂ) :
     sum_single_mul_mul_single, mul_smul]
   congr 1
   module
-
-/-- **The covariances of the orthogonal ensemble**:
-`E H_ab H_cd = (δ_ac δ_bd + δ_ad δ_bc)/N`. -/
-theorem integral_apply_mul_apply_orthogonal (a b c d : ι) :
-    ∫ g, gaussianMatrix orthogonalBasis g a b * gaussianMatrix orthogonalBasis g c d
-        ∂stdGaussianPi (ι × ι)
-      = ((if a = d ∧ b = c then 1 else 0) + if a = c ∧ b = d then 1 else 0)
-        / Fintype.card ι := by
-  rw [integral_apply_mul_apply, sum_apply_mul_apply, sum_orthogonalBasis_mul_mul,
-    div_eq_inv_mul]
-  simp only [Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, transpose_apply, single_apply,
-    smul_eq_mul]
-  congr 1
-  rcases eq_or_ne b c with rfl | h
-  · by_cases h1 : a = b <;> by_cases h2 : b = d <;> simp [h1, h2, eq_comm]
-  · simp [trace_single_eq_of_ne _ _ _ h, h, and_comm, eq_comm]
-
-/-- **The covariances of the unitary ensemble**: `E H_ab H_cd = δ_ad δ_bc / N`. -/
-theorem integral_apply_mul_apply_unitary (a b c d : ι) :
-    ∫ g, gaussianMatrix unitaryBasis g a b * gaussianMatrix unitaryBasis g c d
-        ∂stdGaussianPi ((ι × ι) × Fin 2)
-      = (if a = d ∧ b = c then 1 else 0) / Fintype.card ι := by
-  rw [integral_apply_mul_apply, sum_apply_mul_apply, sum_unitaryBasis_mul_mul,
-    div_eq_inv_mul]
-  simp only [Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
-  congr 1
-  rcases eq_or_ne b c with rfl | h
-  · simp
-  · simp [trace_single_eq_of_ne _ _ _ h, h]
-
-private theorem integral_trace_sq (M : κ → Matrix ι ι ℂ) :
-    ∫ g, (gaussianMatrix M g * gaussianMatrix M g).trace ∂stdGaussianPi κ
-      = (∑ k, M k * 1 * M k).trace := by
-  simp only [Matrix.trace, diag_apply, Matrix.mul_one, Matrix.sum_apply, Matrix.mul_apply]
-  rw [integral_finsetSum _ fun a _ => integrable_finsetSum _ fun b _ =>
-    integrable_apply_mul_apply M a b b a]
-  refine sum_congr rfl fun a _ => ?_
-  rw [integral_finsetSum _ fun b _ => integrable_apply_mul_apply M a b b a,
-    sum_comm (s := univ (α := κ))]
-  exact sum_congr rfl fun b _ => integral_apply_mul_apply M a b b a
-
-/-- `E tr H² = N + 1` in the orthogonal ensemble. -/
-theorem integral_trace_sq_orthogonal [Nonempty ι] :
-    ∫ g, (gaussianMatrix orthogonalBasis g * gaussianMatrix orthogonalBasis g).trace
-        ∂stdGaussianPi (ι × ι) = Fintype.card ι + 1 := by
-  have h : (Fintype.card ι : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  rw [integral_trace_sq, sum_orthogonalBasis_mul_mul, transpose_one, trace_smul, trace_add,
-    trace_smul, trace_one, smul_eq_mul, smul_eq_mul]
-  field_simp
-
-/-- `E tr H² = N` in the unitary ensemble. -/
-theorem integral_trace_sq_unitary :
-    ∫ g, (gaussianMatrix unitaryBasis g * gaussianMatrix unitaryBasis g).trace
-        ∂stdGaussianPi ((ι × ι) × Fin 2) = Fintype.card ι := by
-  rw [integral_trace_sq, sum_unitaryBasis_mul_mul, trace_smul, trace_smul, trace_one,
-    smul_eq_mul, smul_eq_mul]
-  rcases eq_or_ne (Fintype.card ι : ℂ) 0 with h | h
-  · rw [h, mul_zero, mul_zero]
-  · rw [inv_mul_cancel_left₀ h]
-
-/-! ### Independence of the entries -/
-
-/-- **The entries `H_ab`, `a ≤ b`, of the orthogonal ensemble are independent.** -/
-theorem iIndepFun_orthogonal_entries [LinearOrder ι] :
-    iIndepFun (fun (e : {e : ι × ι // e.1 ≤ e.2}) (g : ι × ι → ℝ) =>
-      (gaussianMatrix orthogonalBasis g e.1.1 e.1.2).re) (stdGaussianPi (ι × ι)) := by
-  have h2 : HasGaussianLaw (WithLp.toLp 2 : (ι × ι → ℝ) → EuclideanSpace ℝ (ι × ι))
-      (stdGaussianPi (ι × ι)) := by
-    have : IsGaussian ((stdGaussianPi (ι × ι)).map (WithLp.toLp 2)) := by
-      rw [map_pi_eq_stdGaussian]
-      infer_instance
-    exact IsGaussian.hasGaussianLaw (by fun_prop)
-  have hid : HasGaussianLaw (fun g : ι × ι → ℝ => g) (stdGaussianPi (ι × ι)) :=
-    h2.map_fun (PiLp.continuousLinearEquiv 2 ℝ fun _ : ι × ι => ℝ).toContinuousLinearMap
-  set L : (ι × ι → ℝ) →L[ℝ] ({e : ι × ι // e.1 ≤ e.2} → ℝ) :=
-    ContinuousLinearMap.pi fun e => (√(2 * Fintype.card ι))⁻¹ •
-      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι × ι => ℝ) (e.1.1, e.1.2)
-        + ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι × ι => ℝ) (e.1.2, e.1.1)) with hL
-  have hX : ∀ (e : {e : ι × ι // e.1 ≤ e.2}) (g : ι × ι → ℝ),
-      (gaussianMatrix orthogonalBasis g e.1.1 e.1.2).re = L g e := fun e g => by
-    rw [gaussianMatrix_orthogonalBasis_apply, Complex.ofReal_re, div_eq_inv_mul]
-    rfl
-  simp only [hX]
-  refine HasGaussianLaw.iIndepFun_of_covariance_eq_zero (hid.map_fun L) fun e f hef => ?_
-  have hint : ∀ k : ι × ι, MemLp (fun g : ι × ι → ℝ => g k) 2 (stdGaussianPi (ι × ι)) :=
-    fun k => (memLp_two_iff_integrable_sq (measurable_pi_apply k).aestronglyMeasurable).2
-      (by simpa only [sq] using integrable_eval_mul_eval_stdGaussianPi k k)
-  have h0 : ∀ k l : ι × ι, k ≠ l →
-      cov[fun g => g k, fun g => g l; stdGaussianPi (ι × ι)] = 0 := fun k l hkl => by
-    rw [covariance_eq_sub (hint k) (hint l)]
-    simp only [Pi.mul_apply, integral_eval_mul_eval_stdGaussianPi, ite_eq_right hkl,
-      integral_eval_stdGaussianPi, mul_zero, sub_zero]
-  have hne : ∀ a b : ι × ι, (a = e.1 ∨ a = e.1.swap) → (b = f.1 ∨ b = f.1.swap) → a ≠ b := by
-    rintro a b ha hb rfl
-    apply hef
-    apply Subtype.ext
-    have he := e.2
-    have hf := f.2
-    rcases ha with rfl | rfl <;> rcases hb with h | h
-    · exact h
-    · have h1 := congrArg Prod.fst h
-      have h2 := congrArg Prod.snd h
-      simp only [Prod.fst_swap, Prod.snd_swap] at h1 h2
-      have : f.1.1 = f.1.2 := le_antisymm hf (by rwa [h1, h2] at he)
-      exact Prod.ext (h1.trans this.symm) (h2.trans this)
-    · have h1 := congrArg Prod.fst h
-      have h2 := congrArg Prod.snd h
-      simp only [Prod.fst_swap, Prod.snd_swap] at h1 h2
-      have : e.1.1 = e.1.2 := le_antisymm he (by rwa [← h2, ← h1] at hf)
-      exact Prod.ext (this.trans h1) (this.symm.trans h2)
-    · exact Prod.swap_injective h
-  have hLe : ∀ e : {e : ι × ι // e.1 ≤ e.2}, (fun g => L g e)
-      = fun g => (√(2 * Fintype.card ι))⁻¹ * (g e.1 + g e.1.swap) := fun e => rfl
-  rw [hLe, hLe, covariance_const_mul_left, covariance_const_mul_right,
-    ← Pi.add_def, ← Pi.add_def,
-    covariance_add_left (hint _) (hint _) ((hint _).add (hint _)),
-    covariance_add_right (hint _) (hint _) (hint _),
-    covariance_add_right (hint _) (hint _) (hint _),
-    h0 _ _ (hne _ _ (.inl rfl) (.inl rfl)), h0 _ _ (hne _ _ (.inl rfl) (.inr rfl)),
-    h0 _ _ (hne _ _ (.inr rfl) (.inl rfl)), h0 _ _ (hne _ _ (.inr rfl) (.inr rfl))]
-  simp
-
-/-! ### No preferred basis -/
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- The real and imaginary parts of a complex coefficient. -/
-private theorem sum_realify (w : ℂ) (A B : Matrix ι ι ℂ) (t : Fin 2) :
-    ∑ s, ((![![w.re, -w.im], ![w.im, w.re]] s t : ℝ) : ℂ) • ![A + B, Complex.I • (A - B)] s
-      = ![w • A + conj w • B, Complex.I • (w • A - conj w • B)] t := by
-  rw [Fin.sum_univ_two]
-  ext i j
-  fin_cases t <;> apply Complex.ext <;> simp <;> ring
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- Rotating the coefficients `g` is the same as rotating the matrices `M_k`. -/
-private theorem gaussianMatrix_mulVec (M : κ → Matrix ι ι ℂ) (A : Matrix κ κ ℝ) (g : κ → ℝ) :
-    gaussianMatrix M (A *ᵥ g) = ∑ l, (g l : ℂ) • ∑ k, (A k l : ℂ) • M k := by
-  simp only [gaussianMatrix, mulVec, dotProduct, Complex.ofReal_sum, Complex.ofReal_mul,
-    sum_smul, smul_sum, smul_smul]
-  rw [sum_comm]
-  exact sum_congr rfl fun l _ => sum_congr rfl fun k _ => by rw [mul_comm]
-
-omit [DecidableEq ι] in
-private theorem mul_gaussianMatrix_mul (M : κ → Matrix ι ι ℂ) (U V : Matrix ι ι ℂ)
-    (g : κ → ℝ) : U * gaussianMatrix M g * V = ∑ l, (g l : ℂ) • (U * M l * V) := by
-  simp only [gaussianMatrix, Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_smul, Matrix.smul_mul]
-
-private theorem mul_single_mul_apply (U V : Matrix ι ι ℂ) (a b i j : ι) :
-    (U * single a b (1 : ℂ) * V) i j = U i a * V b j := by
-  rw [Matrix.mul_apply, Fintype.sum_eq_single b]
-  · rw [mul_single_apply_same, mul_one]
-  · intro x hx
-    rw [mul_single_apply_of_ne _ _ _ _ _ hx, zero_mul]
-
-private theorem sum_kronecker_smul_single (U V : Matrix ι ι ℂ) (c d : ι) :
-    ∑ k : ι × ι, (U k.1 c * V d k.2) • single k.1 k.2 (1 : ℂ)
-      = U * single c d 1 * V := by
-  ext i j
-  rw [Matrix.sum_apply, Fintype.sum_eq_single (i, j), mul_single_mul_apply]
-  · simp
-  · rintro ⟨x, y⟩ h
-    rw [Matrix.smul_apply, single_apply_of_ne, smul_zero]
-    rintro ⟨rfl, rfl⟩
-    exact h rfl
-
-/-- **The orthogonal ensemble has no preferred basis**: the average of any function of `H` is that
-of the same function of `O H Oᵀ`, for every orthogonal `O`. -/
-theorem integral_orthogonal_conj {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {O : Matrix ι ι ℝ} (hO : O ∈ orthogonalGroup ι ℝ) (f : Matrix ι ι ℂ → E) :
-    ∫ g, f (O.map Complex.ofReal * gaussianMatrix orthogonalBasis g
-        * (O.map Complex.ofReal)ᵀ) ∂stdGaussianPi (ι × ι)
-      = ∫ g, f (gaussianMatrix orthogonalBasis g) ∂stdGaussianPi (ι × ι) := by
-  have hOO : O * Oᵀ = 1 := (mem_orthogonalGroup_iff ι ℝ).1 hO
-  have hA : (O ⊗ₖ O) * (O ⊗ₖ O)ᵀ = 1 := by
-    rw [← kroneckerMap_transpose, ← mul_kronecker_mul, hOO, one_kronecker_one]
-  rw [← integral_comp_mulVec_stdGaussianPi hA fun g => f (gaussianMatrix orthogonalBasis g)]
-  refine integral_congr_ae (.of_forall fun g => congrArg f ?_)
-  rw [mul_gaussianMatrix_mul, gaussianMatrix_mulVec]
-  refine sum_congr rfl fun l _ => congrArg _ ?_
-  obtain ⟨c, d⟩ := l
-  set U := O.map Complex.ofReal with hU
-  have h1 : ∑ k : ι × ι, (((O ⊗ₖ O) k (c, d) : ℝ) : ℂ) • single k.1 k.2 (1 : ℂ)
-      = U * single c d 1 * Uᵀ := by
-    rw [← sum_kronecker_smul_single]
-    refine sum_congr rfl fun k _ => ?_
-    simp [hU]
-  have h2 : ∑ k : ι × ι, (((O ⊗ₖ O) k (c, d) : ℝ) : ℂ) • single k.2 k.1 (1 : ℂ)
-      = U * single d c 1 * Uᵀ := by
-    rw [← sum_kronecker_smul_single]
-    refine Fintype.sum_equiv (Equiv.prodComm ι ι) _ _ fun k => ?_
-    simp [hU, mul_comm]
-  simp only [orthogonalBasis, smul_comm (M := ℂ), ← smul_sum, smul_add (M := ℂ), sum_add_distrib,
-    h1, h2, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add, Matrix.add_mul]
-
-/-- **The unitary ensemble has no preferred basis**: the average of any function of `H` is that of
-the same function of `U H U†`, for every unitary `U`. -/
-theorem integral_unitary_conj {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {U : Matrix ι ι ℂ} (hU : U ∈ unitaryGroup ι ℂ) (f : Matrix ι ι ℂ → E) :
-    ∫ g, f (U * gaussianMatrix unitaryBasis g * Uᴴ) ∂stdGaussianPi ((ι × ι) × Fin 2)
-      = ∫ g, f (gaussianMatrix unitaryBasis g) ∂stdGaussianPi ((ι × ι) × Fin 2) := by
-  have hUU : U * Uᴴ = 1 := mem_unitaryGroup_iff.1 hU
-  set K : Matrix (ι × ι) (ι × ι) ℂ := U ⊗ₖ U.map (starRingEnd ℂ) with hK
-  have hKK : K * Kᴴ = 1 := by
-    have h1 : U.map (starRingEnd ℂ) * (U.map (starRingEnd ℂ))ᴴ = 1 := by
-      have e : (U.map (starRingEnd ℂ))ᴴ = (Uᴴ).map (starRingEnd ℂ) := by
-        ext i j
-        rfl
-      rw [e, ← Matrix.map_mul, hUU, Matrix.map_one _ (map_zero _) (map_one _)]
-    rw [hK, conjTranspose_kronecker, ← mul_kronecker_mul, hUU, h1, one_kronecker_one]
-  rw [← integral_comp_mulVec_stdGaussianPi (realifyMatrix_mul_transpose hKK)
-    fun g => f (gaussianMatrix unitaryBasis g)]
-  refine integral_congr_ae (.of_forall fun g => congrArg f ?_)
-  rw [mul_gaussianMatrix_mul, gaussianMatrix_mulVec]
-  refine sum_congr rfl fun l _ => congrArg _ ?_
-  obtain ⟨⟨c, d⟩, t⟩ := l
-  have hKkl : ∀ k : ι × ι, K k (c, d) = U k.1 c * Uᴴ d k.2 := fun k => by
-    rw [hK]
-    rfl
-  have h1 : ∑ k : ι × ι, K k (c, d) • single k.1 k.2 (1 : ℂ) = U * single c d 1 * Uᴴ := by
-    simp only [hKkl, sum_kronecker_smul_single]
-  have h2 : ∑ k : ι × ι, conj (K k (c, d)) • single k.2 k.1 (1 : ℂ)
-      = U * single d c 1 * Uᴴ := by
-    rw [← sum_kronecker_smul_single]
-    refine Fintype.sum_equiv (Equiv.prodComm ι ι) _ _ fun k => ?_
-    simp [hKkl, conjTranspose_apply, mul_comm]
-  have key : ∀ k : ι × ι, ∑ s, (realifyMatrix K (k, s) ((c, d), t) : ℂ) •
-        ![single k.1 k.2 1 + single k.2 k.1 1,
-          Complex.I • (single k.1 k.2 (1 : ℂ) - single k.2 k.1 1)] s
-      = ![K k (c, d) • single k.1 k.2 1 + conj (K k (c, d)) • single k.2 k.1 1,
-          Complex.I • (K k (c, d) • single k.1 k.2 (1 : ℂ)
-            - conj (K k (c, d)) • single k.2 k.1 1)] t :=
-    fun k => sum_realify (K k (c, d)) (single k.1 k.2 1) (single k.2 k.1 1) t
-  simp only [unitaryBasis, smul_comm (M := ℂ) (N := ℝ), ← smul_sum]
-  rw [Fintype.sum_prod_type]
-  simp only [key, Matrix.mul_smul, Matrix.smul_mul]
-  congr 1
-  fin_cases t
-  · simp only [Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero, sum_add_distrib, h1, h2,
-      Matrix.mul_add, Matrix.add_mul]
-  · simp only [Fin.mk_one, Fin.isValue, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-      ← smul_sum, sum_sub_distrib, h1, h2, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sub,
-      Matrix.sub_mul]
 
 /-! ### The energy levels -/
 

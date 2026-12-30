@@ -149,7 +149,7 @@ theorem IsClusterSolution.hasDerivAt_freeEnergy {c : ℕ → ℝ → ℝ} {s : S
   have h1 := (hc 1 (Finset.mem_Icc.2 ⟨le_rfl, by omega⟩)).ne'
   have ha' := (ha m).ne'
   have hb' := (hb (m + 1)).ne'
-  have hbal := detailedBalance_clusterWeight (a := a) hb hm.1
+  have hbal := detailedBalance_clusterWeight (a := a) (hb _).ne' hm.1
   have hQs : clusterWeight a b (m + 1) = a m * clusterWeight a b m / b (m + 1) := by
     rw [hbal, mul_div_cancel_left₀ _ hb']
   rw [← mul_neg]
@@ -201,7 +201,7 @@ theorem freeEnergyProduction_eq_zero_iff {c : ℕ → ℝ}
   have hbal : ∀ m ∈ Finset.Icc 1 N, c m = clusterWeight a b m * c 1 ^ m →
       (clusterFlux a b c m = 0 ↔ c (m + 1) = clusterWeight a b (m + 1) * c 1 ^ (m + 1)) := by
     intro m hm h
-    have e := detailedBalance_clusterWeight (a := a) hb (Finset.mem_Icc.1 hm).1
+    have e := detailedBalance_clusterWeight (a := a) (hb _).ne' (Finset.mem_Icc.1 hm).1
     have : clusterFlux a b c m
         = b (m + 1) * (clusterWeight a b (m + 1) * c 1 ^ (m + 1) - c (m + 1)) := by
       rw [clusterFlux, h]

@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Topology.Instances.Matrix
+public import PhysicsMath.Mathematics.ResolventBounds
 
 /-!
 # The resolvent of a Hermitian matrix
@@ -33,18 +34,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {H M : Matrix ι ι ℂ} {z 
 
 /-- The resolvent `(z - H)⁻¹` of a matrix. -/
 noncomputable def resolventMatrix (z : ℂ) (H : Matrix ι ι ℂ) : Matrix ι ι ℂ := (z • 1 - H)⁻¹
-
-private theorem sub_ofReal_ne_zero (hz : z.im ≠ 0) (x : ℝ) : z - (x : ℂ) ≠ 0 := fun h => by
-  apply hz
-  have := congrArg Complex.im h
-  simpa using this
-
-theorem norm_inv_sub_ofReal_le (hz : z.im ≠ 0) (x : ℝ) : ‖(z - (x : ℂ))⁻¹‖ ≤ |z.im|⁻¹ := by
-  rw [norm_inv]
-  have h : |z.im| ≤ ‖z - (x : ℂ)‖ := by
-    have := Complex.abs_im_le_norm (z - (x : ℂ))
-    simpa using this
-  exact inv_anti₀ (abs_pos.2 hz) h
 
 /-- `U diag(d) U*` for the eigenvectors `U` of `H`. -/
 private noncomputable def spectralForm (hH : H.IsHermitian) (d : ι → ℂ) : Matrix ι ι ℂ :=
@@ -80,7 +69,7 @@ private theorem smul_one_sub_eq (hH : H.IsHermitian) (z : ℂ) :
 private theorem mul_spectralForm (hH : H.IsHermitian) (hz : z.im ≠ 0) :
     (z • 1 - H) * spectralForm hH (fun i => (z - hH.eigenvalues i)⁻¹) = 1 := by
   rw [smul_one_sub_eq hH, spectralForm_mul, ← spectralForm_one hH]
-  exact congrArg _ (funext fun i => mul_inv_cancel₀ (sub_ofReal_ne_zero hz _))
+  exact congrArg _ (funext fun i => mul_inv_cancel₀ (sub_ofReal_ne_zero_of_im_ne_zero hz _))
 
 private theorem resolventMatrix_eq (hH : H.IsHermitian) (hz : z.im ≠ 0) :
     resolventMatrix z H = spectralForm hH fun i => (z - hH.eigenvalues i)⁻¹ :=

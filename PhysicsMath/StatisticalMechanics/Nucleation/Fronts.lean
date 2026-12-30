@@ -199,113 +199,114 @@ theorem speed_eq_zero_iff (hne : ∃ x, U' x ≠ 0) : c = 0 ↔ V um = V up := b
 
 end Energy
 
-/-- **The smallest speed**: a positive front of `u_t = D u_xx + k u(1−u)` that tends to `0` at `+∞`
-has `c ≥ 2√(Dk)`. -/
-theorem two_sqrt_le_speed {k : ℝ} (hD : 0 < D) (hk : 0 < k)
+/-- A positive front of `u_t = D u_xx + k u(1−u)` that tends to `0` at `+∞` moves forward: a
+front that rests or moves backwards would increase for large `x`. -/
+private theorem speed_pos_of_kpp {k : ℝ} (hD : 0 < D) (hk : 0 ≤ k)
     (h : IsFront D (fun u => -(k * u * (1 - u))) c U U') (hpos : ∀ x, 0 < U x)
-    (htop : Tendsto U atTop (𝓝 0)) : 2 * √(D * k) ≤ c := by
-  by_contra hcon
-  push Not at hcon
-  rcases le_or_gt c 0 with hc | hc
-  · -- a front that rests or moves backwards would increase for large `x`
-    obtain ⟨X, hX⟩ := eventually_atTop.1 (htop.eventually (eventually_le_nhds one_pos))
-    set P := fun x => U' x + c / D * U x with hP
-    have hPd : ∀ x, HasDerivAt P (-(k * U x * (1 - U x)) / D) x := fun x => by
-      refine ((h.hasDerivAt_deriv x).add ((h.hasDerivAt x).const_mul (c / D))).congr_deriv ?_
-      ring
-    have hPanti : AntitoneOn P (Ici X) := by
-      refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici X)
-        (fun x _ => (hPd x).continuousAt.continuousWithinAt)
-        (fun x _ => (hPd x).hasDerivWithinAt) fun x hx => ?_
-      rw [interior_Ici] at hx
-      exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (mul_nonneg
-        (mul_nonneg hk.le (hpos x).le) (sub_nonneg.2 (hX x hx.le)))) hD.le
-    have hP0 : ∀ x ∈ Ici X, 0 ≤ P x := by
-      intro x₁ hx₁
-      by_contra hneg
-      push Not at hneg
-      have hlim : Tendsto (fun x => P x₁ - c / D * U x) atTop (𝓝 (P x₁ - c / D * 0)) :=
-        (htop.const_mul _).const_sub _
-      rw [mul_zero, sub_zero] at hlim
-      obtain ⟨x₂, hx₂⟩ := eventually_atTop.1
-        ((hlim.eventually (eventually_le_nhds (show P x₁ < P x₁ / 2 by linarith))).and
-          (eventually_ge_atTop x₁))
-      have hx₂1 : x₁ ≤ x₂ := (hx₂ x₂ le_rfl).2
-      have hbound : ∀ x, x₂ ≤ x → U x ≤ U x₂ + P x₁ / 2 * (x - x₂) := by
-        intro x hx
-        have hm : AntitoneOn (fun x => U x - P x₁ / 2 * x) (Ici x₂) := by
-          refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici x₂)
-            (f' := fun x => U' x - P x₁ / 2 * 1)
-            (fun x _ => ((h.hasDerivAt x).sub
-              ((hasDerivAt_id x).const_mul _)).continuousAt.continuousWithinAt)
-            (fun x _ => ((h.hasDerivAt x).sub ((hasDerivAt_id x).const_mul _)).hasDerivWithinAt)
-            fun y hy => ?_
-          rw [interior_Ici] at hy
-          have h1 := (hx₂ y hy.le).1
-          have h2 : P y ≤ P x₁ := hPanti hx₁ (hx₁.trans (hx₂1.trans hy.le)) (hx₂1.trans hy.le)
-          have h3 : U' y = P y - c / D * U y := by rw [hP]; ring
-          linarith
-        have := hm self_mem_Ici hx hx
-        linarith
-      set x := x₂ + U x₂ / (-(P x₁ / 2)) with hx
-      have hx2 : x₂ ≤ x := le_add_of_nonneg_right (div_nonneg (hpos x₂).le (by linarith))
-      have := hbound x hx2
-      have e : P x₁ / 2 * (x - x₂) = -U x₂ := by
-        rw [hx, add_sub_cancel_left]
-        have : P x₁ ≠ 0 := hneg.ne
-        field_simp
-      linarith [hpos x]
-    have hmono : MonotoneOn U (Ici X) := by
-      refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici X) h.continuous.continuousOn
-        (fun x _ => (h.hasDerivAt x).hasDerivWithinAt) fun x hx => ?_
-      have h1 := hP0 x (interior_subset hx)
-      have h2 : c / D * U x ≤ 0 :=
-        mul_nonpos_of_nonpos_of_nonneg (div_nonpos_of_nonpos_of_nonneg hc hD.le) (hpos x).le
-      simp only [hP] at h1
+    (htop : Tendsto U atTop (𝓝 0)) : 0 < c := by
+  by_contra! hc
+  have hcD : c / D ≤ 0 := div_nonpos_of_nonpos_of_nonneg hc hD.le
+  obtain ⟨X, hX⟩ := eventually_atTop.1 (htop.eventually (eventually_le_nhds one_pos))
+  set P := fun x => U' x + c / D * U x with hP
+  have hPd : ∀ x, HasDerivAt P (-(k * U x * (1 - U x)) / D) x := fun x => by
+    refine ((h.hasDerivAt_deriv x).add ((h.hasDerivAt x).const_mul (c / D))).congr_deriv ?_
+    ring
+  have hPanti : AntitoneOn P (Ici X) := by
+    refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici X)
+      (fun x _ => (hPd x).continuousAt.continuousWithinAt)
+      (fun x _ => (hPd x).hasDerivWithinAt) fun x hx => ?_
+    rw [interior_Ici] at hx
+    exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (mul_nonneg
+      (mul_nonneg hk (hpos x).le) (sub_nonneg.2 (hX x hx.le)))) hD.le
+  -- `P` is not negative, else `U` would fall linearly
+  have hP0 : ∀ x ∈ Ici X, 0 ≤ P x := by
+    intro x₁ hx₁
+    by_contra! hneg
+    have hlim : Tendsto (fun x => c / D * U x) atTop (𝓝 0) := by
+      simpa using htop.const_mul (c / D)
+    obtain ⟨x₂, hx₂⟩ := eventually_atTop.1
+      ((hlim.eventually (eventually_ge_nhds (show P x₁ / 2 < 0 by linarith))).and
+        (eventually_ge_atTop x₁))
+    have hx₂1 : x₁ ≤ x₂ := (hx₂ x₂ le_rfl).2
+    have hslope : ∀ y ∈ interior (Ici x₂), deriv U y ≤ P x₁ / 2 := by
+      intro y hy
+      rw [interior_Ici] at hy
+      have h1 := (hx₂ y hy.le).1
+      have h2 : P y ≤ P x₁ := hPanti hx₁ (hx₁.trans (hx₂1.trans hy.le)) (hx₂1.trans hy.le)
+      have h3 : U' y = P y - c / D * U y := by rw [hP]; ring
+      rw [(h.hasDerivAt y).deriv]
       linarith
-    have : U X ≤ 0 := ge_of_tendsto htop (by
-      filter_upwards [eventually_ge_atTop X] with x hx
-      exact hmono self_mem_Ici hx hx)
-    exact (hpos X).not_ge this
-  · -- below the smallest speed the profile oscillates
-    have hc2 : c ^ 2 < 4 * D * k := by
-      have := pow_lt_pow_left₀ hcon hc.le two_ne_zero
-      rw [mul_pow, sq_sqrt (mul_nonneg hD.le hk.le)] at this
-      linarith
-    set μ := c / (2 * D) with hμ
-    set q := fun x => k * (1 - U x) / D - μ ^ 2 with hq
-    set q₀ := (k / D - μ ^ 2) / 2 with hq₀
-    have hgap : 0 < k / D - μ ^ 2 := by
-      have e : k / D - μ ^ 2 = (4 * D * k - c ^ 2) / (4 * D ^ 2) := by
-        rw [hμ]
-        field_simp
-        ring
-      rw [e]
-      exact div_pos (sub_pos.2 hc2) (by positivity)
-    have hqlim : Tendsto q atTop (𝓝 (k * (1 - 0) / D - μ ^ 2)) :=
-      (((htop.const_sub 1).const_mul k).div_const D).sub_const _
-    rw [sub_zero, mul_one] at hqlim
-    obtain ⟨X, hX⟩ := eventually_atTop.1 (hqlim.eventually
-      (eventually_ge_nhds (show q₀ < k / D - μ ^ 2 by rw [hq₀]; linarith)))
-    have hexp : ∀ x, HasDerivAt (fun x => exp (μ * x)) (exp (μ * x) * μ) x := fun x => by
-      have := ((hasDerivAt_id x).const_mul μ).exp
-      simpa using this
-    refine PhysicsMath.Mathematics.false_of_pos_of_oscillator_le (w := fun x => U x * exp (μ * x))
-      (w' := fun x => (U' x + μ * U x) * exp (μ * x)) (q := q) (X := X) (q₀ := q₀)
-      (by rw [hq₀]; linarith)
-      (fun x _ => ?_) (fun x _ => ?_) (fun x hx => hX x hx.1)
-      (fun x _ => mul_pos (hpos x) (exp_pos _))
-    · refine ((h.hasDerivAt x).mul (hexp x)).congr_deriv ?_
-      ring
-    · refine (((h.hasDerivAt_deriv x).add ((h.hasDerivAt x).const_mul μ)).mul
-        (hexp x)).congr_deriv ?_
-      have e : c = 2 * D * μ := by
-        rw [hμ]
-        field_simp
-      simp only [hq, Pi.add_apply]
-      rw [e]
+    set x := x₂ + U x₂ / (-(P x₁ / 2)) with hx
+    have hx2 : x₂ ≤ x := le_add_of_nonneg_right (div_nonneg (hpos x₂).le (by linarith))
+    have := (convex_Ici x₂).image_sub_le_mul_sub_of_deriv_le h.continuous.continuousOn
+      (fun y _ => (h.hasDerivAt y).differentiableAt.differentiableWithinAt) hslope
+      x₂ self_mem_Ici x hx2 hx2
+    have e : P x₁ / 2 * (x - x₂) = -U x₂ := by
+      rw [hx, add_sub_cancel_left]
+      have : P x₁ ≠ 0 := hneg.ne
+      field_simp
+    linarith [hpos x]
+  have hmono : MonotoneOn U (Ici X) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici X) h.continuous.continuousOn
+      (fun x _ => (h.hasDerivAt x).hasDerivWithinAt) fun x hx => ?_
+    have h1 := hP0 x (interior_subset hx)
+    have h2 : c / D * U x ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hcD (hpos x).le
+    simp only [hP] at h1
+    linarith
+  have : U X ≤ 0 := ge_of_tendsto htop (by
+    filter_upwards [eventually_ge_atTop X] with x hx
+    exact hmono self_mem_Ici hx hx)
+  exact (hpos X).not_ge this
+
+/-- A positive front of `u_t = D u_xx + k u(1−u)` that tends to `0` at `+∞` has `c² ≥ 4Dk`:
+below this speed `U e^{cx/2D}` would oscillate for large `x`. -/
+private theorem four_mul_le_sq_speed {k : ℝ} (hD : 0 < D)
+    (h : IsFront D (fun u => -(k * u * (1 - u))) c U U') (hpos : ∀ x, 0 < U x)
+    (htop : Tendsto U atTop (𝓝 0)) : 4 * D * k ≤ c ^ 2 := by
+  by_contra! hc2
+  set μ := c / (2 * D) with hμ
+  have ec : c = 2 * D * μ := by
+    rw [hμ]
+    field_simp
+  set q := fun x => k * (1 - U x) / D - μ ^ 2 with hq
+  set q₀ := (k / D - μ ^ 2) / 2 with hq₀
+  have hgap : 0 < k / D - μ ^ 2 := by
+    have e : k / D - μ ^ 2 = (4 * D * k - c ^ 2) / (4 * D ^ 2) := by
+      rw [ec]
       field_simp
       ring
+    rw [e]
+    exact div_pos (sub_pos.2 hc2) (by positivity)
+  have hqlim : Tendsto q atTop (𝓝 (k * (1 - 0) / D - μ ^ 2)) :=
+    (((htop.const_sub 1).const_mul k).div_const D).sub_const _
+  rw [sub_zero, mul_one] at hqlim
+  obtain ⟨X, hX⟩ := eventually_atTop.1 (hqlim.eventually
+    (eventually_ge_nhds (show q₀ < k / D - μ ^ 2 by rw [hq₀]; linarith)))
+  have hexp : ∀ x, HasDerivAt (fun x => exp (μ * x)) (exp (μ * x) * μ) x := fun x => by
+    simpa using ((hasDerivAt_id x).const_mul μ).exp
+  refine PhysicsMath.Mathematics.false_of_pos_of_oscillator_le (w := fun x => U x * exp (μ * x))
+    (w' := fun x => (U' x + μ * U x) * exp (μ * x)) (q := q) (X := X) (q₀ := q₀)
+    (by rw [hq₀]; linarith)
+    (fun x _ => ?_) (fun x _ => ?_) (fun x hx => hX x hx.1)
+    (fun x _ => mul_pos (hpos x) (exp_pos _))
+  · refine ((h.hasDerivAt x).mul (hexp x)).congr_deriv ?_
+    ring
+  · refine (((h.hasDerivAt_deriv x).add ((h.hasDerivAt x).const_mul μ)).mul
+      (hexp x)).congr_deriv ?_
+    simp only [hq, Pi.add_apply]
+    rw [ec]
+    field_simp
+    ring
+
+/-- **The smallest speed**: a positive front of `u_t = D u_xx + k u(1−u)` that tends to `0` at `+∞`
+has `c ≥ 2√(Dk)`. -/
+theorem two_sqrt_le_speed {k : ℝ} (hD : 0 < D) (hk : 0 ≤ k)
+    (h : IsFront D (fun u => -(k * u * (1 - u))) c U U') (hpos : ∀ x, 0 < U x)
+    (htop : Tendsto U atTop (𝓝 0)) : 2 * √(D * k) ≤ c := by
+  have hc := speed_pos_of_kpp hD hk h hpos htop
+  refine le_of_pow_le_pow_left₀ two_ne_zero hc.le ?_
+  rw [mul_pow, sq_sqrt (mul_nonneg hD.le hk)]
+  linarith [four_mul_le_sq_speed hD h hpos htop]
 
 end IsFront
 

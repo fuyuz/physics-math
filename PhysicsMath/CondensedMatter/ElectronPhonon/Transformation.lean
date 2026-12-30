@@ -28,6 +28,8 @@ postulate. The transformation is exact.
 - `froehlichAction m ω v k F x n`: the component `n` of `H F` at the point `x`
 
 ## Main results
+- `froehlichAction_eq`: at each position, `H` is the kinetic energy of the electron plus the
+  linear coupling of the vibrations to a source at that position
 - `froehlichAction_totalMomentumState`: **`H F = e^{i(P - K)·x} H(P) ψ`**
 
 ## Not covered
@@ -105,23 +107,84 @@ noncomputable def froehlichAction [DecidableEq ι] (m : ℝ) (ω v : κ → ℝ)
         + Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I)
           * (raiseState j (F x) : lp (fun _ : κ → ℕ => ℂ) 2) n)
 
-private theorem raise_lower_apply (j : κ) (ψ : rapidStates κ) (n : κ → ℕ) :
-    (raiseState j (lowerState j ψ) : lp (fun _ : κ → ℕ => ℂ) 2) n
-      = (n j : ℂ) * (ψ : lp (fun _ : κ → ℕ => ℂ) 2) n := by
-  rw [raiseState_apply, lowerState_apply]
-  rcases Nat.eq_zero_or_pos (n j) with h | h
+/-- Fröhlich's Hamiltonian is the kinetic energy of the electron and, at each position, the
+Hamiltonian of the vibrations with the linear coupling `g_j = v_j e^{-ik_j·x}`. -/
+theorem froehlichAction_eq [DecidableEq ι] (m : ℝ) (ω v : κ → ℝ)
+    (F : EuclideanSpace ℝ ι → rapidStates κ) (x : EuclideanSpace ℝ ι) (n : κ → ℕ) :
+    froehlichAction k m ω v F x n
+      = -((2 * m : ℝ) : ℂ)⁻¹ * (∑ i, iteratedDeriv 2
+          (fun s : ℝ => (F (x + s • EuclideanSpace.single i 1) : lp (fun _ : κ → ℕ => ℂ) 2) n) 0)
+        + rapidComponent n ((numberModes κ).linearHamiltonian ω
+          (fun j => (v j : ℂ) * Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I)) (F x)) := by
+  have he : ∀ j, conj (Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I))
+      = Complex.exp ((⟪k j, x⟫_ℝ : ℝ) * Complex.I) := by
+    intro j
+    rw [← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I, Complex.ofReal_neg,
+      neg_mul_neg]
+  have ha : (numberModes κ).a = lowerState := rfl
+  have had : (numberModes κ).adag = raiseState := rfl
+  simp only [froehlichAction, BosonModes.linearHamiltonian_apply, ha, had, map_add, map_sum,
+    map_smul, smul_eq_mul, map_mul, Complex.conj_ofReal, he, rapidComponent_apply, add_assoc]
+  congr 2
+  exact Finset.sum_congr rfl fun j _ => by ring
+
+/-- `e^{ik_j·x} a_j` passes the phases. -/
+private theorem exp_mul_lowerState_totalMomentumState (ψ : rapidStates κ)
+    (x : EuclideanSpace ℝ ι) (n : κ → ℕ) (j : κ) :
+    Complex.exp ((⟪k j, x⟫_ℝ : ℝ) * Complex.I)
+        * (lowerState j (totalMomentumState k P ψ x) : lp (fun _ : κ → ℕ => ℂ) 2) n
+      = momentumPhase k P n x * (lowerState j ψ : lp (fun _ : κ → ℕ => ℂ) 2) n := by
+  have e : Complex.exp ((⟪k j, x⟫_ℝ : ℝ) * Complex.I) * momentumPhase k P (n + Pi.single j 1) x
+      = momentumPhase k P n x := by
+    rw [momentumPhase, momentumPhase, ← Complex.exp_add, ← add_mul, ← Complex.ofReal_add,
+      quantaMomentum_add_single, ← sub_sub, inner_sub_left (P - quantaMomentum k n),
+      add_sub_cancel]
+  rw [lowerState_apply, lowerState_apply, totalMomentumState_apply, ← e]
+  ring
+
+/-- `e^{-ik_j·x} a†_j` passes the phases. -/
+private theorem exp_mul_raiseState_totalMomentumState (ψ : rapidStates κ)
+    (x : EuclideanSpace ℝ ι) (n : κ → ℕ) (j : κ) :
+    Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I)
+        * (raiseState j (totalMomentumState k P ψ x) : lp (fun _ : κ → ℕ => ℂ) 2) n
+      = momentumPhase k P n x * (raiseState j ψ : lp (fun _ : κ → ℕ => ℂ) 2) n := by
+  rw [raiseState_apply, raiseState_apply, totalMomentumState_apply]
+  rcases eq_or_ne (n j) 0 with h | h
   · simp [h]
-  have e1 : n - Pi.single j 1 + Pi.single j 1 = n := by
-    funext l
-    rw [Pi.add_apply, Pi.sub_apply, Pi.single_apply]
-    split_ifs with hl
-    · subst hl
-      omega
-    · omega
-  have e2 : (((n - Pi.single j 1 : κ → ℕ) j : ℕ) : ℝ) + 1 = (n j : ℝ) := by
-    rw [Pi.sub_apply, Pi.single_eq_same, Nat.cast_sub h, Nat.cast_one, sub_add_cancel]
-  rw [e1, e2, ← mul_assoc, ← Complex.ofReal_mul, Real.mul_self_sqrt (Nat.cast_nonneg _),
-    Complex.ofReal_natCast]
+  have e : Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I)
+      * momentumPhase k P (n - Pi.single j 1) x = momentumPhase k P n x := by
+    have hq := quantaMomentum_add_single k (n - Pi.single j 1) j
+    rw [sub_add_single h] at hq
+    rw [momentumPhase, momentumPhase, ← Complex.exp_add, ← add_mul, ← Complex.ofReal_add,
+      hq, ← sub_sub, inner_sub_left (P - _) (k j), neg_add_eq_sub]
+  rw [← e]
+  ring
+
+/-- On the states of total momentum `P` the position of the electron drops out of the Hamiltonian
+of the vibrations. -/
+private theorem linearHamiltonian_totalMomentumState (ω v : κ → ℝ) (ψ : rapidStates κ)
+    (x : EuclideanSpace ℝ ι) (n : κ → ℕ) :
+    rapidComponent n ((numberModes κ).linearHamiltonian ω
+        (fun j => (v j : ℂ) * Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I))
+        (totalMomentumState k P ψ x))
+      = momentumPhase k P n x
+        * rapidComponent n ((numberModes κ).linearHamiltonian ω (fun j => (v j : ℂ)) ψ) := by
+  have he : ∀ j, conj (Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I))
+      = Complex.exp ((⟪k j, x⟫_ℝ : ℝ) * Complex.I) := by
+    intro j
+    rw [← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I, Complex.ofReal_neg,
+      neg_mul_neg]
+  have ha : (numberModes κ).a = lowerState := rfl
+  have had : (numberModes κ).adag = raiseState := rfl
+  simp only [BosonModes.linearHamiltonian_apply, ha, had, map_add, map_sum, map_smul,
+    smul_eq_mul, map_mul, Complex.conj_ofReal, he, rapidComponent_apply, mul_add, Finset.mul_sum]
+  congr 1
+  · refine Finset.sum_congr rfl fun j _ => ?_
+    rw [raiseState_lowerState_apply, raiseState_lowerState_apply, totalMomentumState_apply]
+    ring
+  · refine Finset.sum_congr rfl fun j _ => ?_
+    linear_combination (v j : ℂ) * exp_mul_lowerState_totalMomentumState k P ψ x n j
+      + (v j : ℂ) * exp_mul_raiseState_totalMomentumState k P ψ x n j
 
 omit [DecidableEq κ] in
 private theorem iteratedDeriv_momentumPhase [DecidableEq ι] (n : κ → ℕ)
@@ -169,7 +232,7 @@ private theorem phononMomentum_numberModes (i : ι) (ψ : rapidStates κ) (n : �
       rw [PiLp.smul_apply, smul_eq_mul, mul_comm]
   rw [h, hq, Complex.ofReal_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun j _ => ?_
-  rw [raise_lower_apply, Complex.ofReal_mul, Complex.ofReal_natCast, mul_assoc]
+  rw [raiseState_lowerState_apply, Complex.ofReal_mul, Complex.ofReal_natCast, mul_assoc]
 
 omit [Fintype ι] in
 private theorem electronMomentum_numberModes (i : ι) (ψ : rapidStates κ) (n : κ → ℕ) :
@@ -186,82 +249,18 @@ theorem froehlichAction_totalMomentumState [DecidableEq ι] (m : ℝ) (ω v : κ
     froehlichAction k m ω v (totalMomentumState k P ψ) x n
       = momentumPhase k P n x
         * ((numberModes κ).polaronHamiltonian k m ω v P ψ : lp (fun _ : κ → ℕ => ℂ) 2) n := by
-  set F := totalMomentumState k P ψ x with hF
-  have hlow : ∀ j, Complex.exp ((⟪k j, x⟫_ℝ : ℝ) * Complex.I)
-        * (lowerState j F : lp (fun _ : κ → ℕ => ℂ) 2) n
-      = momentumPhase k P n x * (lowerState j ψ : lp (fun _ : κ → ℕ => ℂ) 2) n := by
-    intro j
-    have e : Complex.exp ((⟪k j, x⟫_ℝ : ℝ) * Complex.I) * momentumPhase k P (n + Pi.single j 1) x
-        = momentumPhase k P n x := by
-      rw [momentumPhase, momentumPhase, ← Complex.exp_add, ← add_mul, ← Complex.ofReal_add,
-        quantaMomentum_add_single, ← sub_sub, inner_sub_left (P - quantaMomentum k n),
-        add_sub_cancel]
-    rw [lowerState_apply, lowerState_apply, hF, totalMomentumState_apply, ← e]
-    ring
-  have hraise : ∀ j, Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I)
-        * (raiseState j F : lp (fun _ : κ → ℕ => ℂ) 2) n
-      = momentumPhase k P n x * (raiseState j ψ : lp (fun _ : κ → ℕ => ℂ) 2) n := by
-    intro j
-    rw [raiseState_apply, raiseState_apply, hF, totalMomentumState_apply]
-    rcases Nat.eq_zero_or_pos (n j) with h | h
-    · simp [h]
-    have e1 : n - Pi.single j 1 + Pi.single j 1 = n := by
-      funext l
-      rw [Pi.add_apply, Pi.sub_apply, Pi.single_apply]
-      split_ifs with hl
-      · subst hl
-        omega
-      · omega
-    have e : Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I)
-        * momentumPhase k P (n - Pi.single j 1) x = momentumPhase k P n x := by
-      have hq := quantaMomentum_add_single k (n - Pi.single j 1) j
-      rw [e1] at hq
-      rw [momentumPhase, momentumPhase, ← Complex.exp_add, ← add_mul, ← Complex.ofReal_add,
-        hq, ← sub_sub, inner_sub_left (P - _) (k j), neg_add_eq_sub]
-    rw [← e]
-    ring
-  have hfree : ∀ j, (raiseState j (lowerState j F) : lp (fun _ : κ → ℕ => ℂ) 2) n
-      = momentumPhase k P n x
-        * (raiseState j (lowerState j ψ) : lp (fun _ : κ → ℕ => ℂ) 2) n := by
-    intro j
-    rw [raise_lower_apply, raise_lower_apply, hF, totalMomentumState_apply]
-    ring
   have hkin : ∀ i, iteratedDeriv 2 (fun s : ℝ => (totalMomentumState k P ψ
         (x + s • EuclideanSpace.single i 1) : lp (fun _ : κ → ℕ => ℂ) 2) n) 0
-      = -(momentumPhase k P n x * ((numberModes κ).electronMomentum k P i
-        ((numberModes κ).electronMomentum k P i ψ) : lp (fun _ : κ → ℕ => ℂ) 2) n) := by
+      = -(momentumPhase k P n x * rapidComponent n ((numberModes κ).electronMomentum k P i
+        ((numberModes κ).electronMomentum k P i ψ))) := by
     intro i
-    simp only [totalMomentumState_apply]
+    simp only [totalMomentumState_apply, rapidComponent_apply]
     rw [iteratedDeriv_momentumPhase, electronMomentum_numberModes, electronMomentum_numberModes]
     ring
-  have hH : ((numberModes κ).polaronHamiltonian k m ω v P ψ : lp (fun _ : κ → ℕ => ℂ) 2) n
-      = ((2 * m : ℝ) : ℂ)⁻¹ * (∑ i, ((numberModes κ).electronMomentum k P i
-          ((numberModes κ).electronMomentum k P i ψ) : lp (fun _ : κ → ℕ => ℂ) 2) n)
-        + ∑ j, (ω j : ℂ) * (raiseState j (lowerState j ψ) : lp (fun _ : κ → ℕ => ℂ) 2) n
-        + ∑ j, (v j : ℂ) * ((lowerState j ψ : lp (fun _ : κ → ℕ => ℂ) 2) n
-          + (raiseState j ψ : lp (fun _ : κ → ℕ => ℂ) 2) n) := by
-    let ev : rapidStates κ →ₗ[ℂ] ℂ :=
-      { toFun := fun χ => (χ : lp (fun _ : κ → ℕ => ℂ) 2) n
-        map_add' := fun _ _ => rfl
-        map_smul' := fun _ _ => rfl }
-    have hev : ∀ χ : rapidStates κ, (χ : lp (fun _ : κ → ℕ => ℂ) 2) n = ev χ := fun _ => rfl
-    have ha : (numberModes κ).a = lowerState := rfl
-    have had : (numberModes κ).adag = raiseState := rfl
-    simp only [hev, BosonModes.polaronHamiltonian, LinearMap.add_apply, LinearMap.smul_apply,
-      LinearMap.sum_apply, LinearMap.comp_apply, BosonModes.linearHamiltonian_apply, ha, had,
-      Complex.conj_ofReal, map_add, map_smul, map_sum, smul_eq_mul, mul_add,
-      Finset.sum_add_distrib, add_assoc]
-  rw [froehlichAction, hH, mul_add, mul_add]
-  simp only [← hF, hkin, hfree]
-  congr 1
-  congr 1
-  · rw [Finset.sum_neg_distrib, neg_mul_neg, ← Finset.mul_sum]
-    ring
-  · rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ => by ring
-  · rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [hlow, hraise]
-    ring
+  rw [froehlichAction_eq, linearHamiltonian_totalMomentumState, ← rapidComponent_apply,
+    BosonModes.polaronHamiltonian, LinearMap.add_apply, map_add, mul_add]
+  simp only [hkin, LinearMap.smul_apply, LinearMap.sum_apply, LinearMap.comp_apply, map_smul,
+    map_sum, smul_eq_mul, Finset.sum_neg_distrib, neg_mul_neg, ← Finset.mul_sum]
+  ring
 
 end PhysicsMath.CondensedMatter.ElectronPhonon

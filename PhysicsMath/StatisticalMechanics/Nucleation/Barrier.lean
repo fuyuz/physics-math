@@ -71,7 +71,7 @@ theorem strictMonoOn_dropWork (hg : 0 < g) :
   exact mul_pos (mul_pos (by positivity) hr.1) (sub_pos.2 h)
 
 /-- Beyond the critical radius a drop needs less work the larger it is. -/
-theorem strictAntiOn_dropWork (hσ : 0 < σ) (hg : 0 < g) :
+theorem strictAntiOn_dropWork (hσ : 0 ≤ σ) (hg : 0 < g) :
     StrictAntiOn (dropWork σ g) (Ici (criticalDropRadius σ g)) := by
   refine strictAntiOn_of_deriv_neg (convex_Ici _) (continuous_dropWork σ g).continuousOn
     fun r hr => ?_
@@ -80,7 +80,7 @@ theorem strictAntiOn_dropWork (hσ : 0 < σ) (hg : 0 < g) :
   have h : 2 * σ < g * r := by
     have := (div_lt_iff₀ hg).1 hr
     linarith
-  have hr0 : 0 < r := (criticalDropRadius_pos hσ hg).trans hr
+  have hr0 : 0 < r := (div_nonneg (mul_nonneg two_pos.le hσ) hg.le).trans_lt hr
   exact mul_neg_of_pos_of_neg (mul_pos (by positivity) hr0) (sub_neg.2 h)
 
 /-- The work of forming a large drop is arbitrarily negative. -/
@@ -101,12 +101,12 @@ theorem dropWork_criticalDropRadius (hg : g ≠ 0) :
   ring
 
 /-- No drop needs more work than the critical one. -/
-theorem dropWork_le_barrier (hσ : 0 < σ) (hg : 0 < g) {r : ℝ} (hr : 0 ≤ r) :
+theorem dropWork_le_barrier (hσ : 0 ≤ σ) (hg : 0 < g) {r : ℝ} (hr : 0 ≤ r) :
     dropWork σ g r ≤ nucleationBarrier σ g := by
   rw [← dropWork_criticalDropRadius hg.ne']
-  have hc := criticalDropRadius_pos hσ hg
+  have hc : 0 ≤ criticalDropRadius σ g := div_nonneg (mul_nonneg two_pos.le hσ) hg.le
   rcases le_total r (criticalDropRadius σ g) with h | h
-  · exact (strictMonoOn_dropWork hg).monotoneOn ⟨hr, h⟩ ⟨hc.le, le_rfl⟩ h
+  · exact (strictMonoOn_dropWork hg).monotoneOn ⟨hr, h⟩ ⟨hc, le_rfl⟩ h
   · exact (strictAntiOn_dropWork hσ hg).antitoneOn self_mem_Ici h h
 
 end PhysicsMath.StatisticalMechanics.Nucleation

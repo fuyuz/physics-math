@@ -105,6 +105,55 @@ private theorem productKernelDensity_nonneg {t : ℝ} (ht : 0 ≤ t) (k : ℕ) :
   · exact le_rfl
   · positivity
 
+/-- The gain of the clusters of size `m + 1` in the explicit solution, by Abel's identity. -/
+private theorem sum_antidiagonal_productKernelDensity (m : ℕ) (t : ℝ) :
+    ∑ p ∈ antidiagonal (m + 1), productKernel p.1 p.2 * productKernelDensity p.1 t
+      * productKernelDensity p.2 t
+        = (m * ((m + 1 : ℕ) : ℝ) ^ (m - 1) * t ^ (m - 1) * exp (-((m + 1 : ℕ) * t))
+          / (m + 1)!) * 2 := by
+  rw [Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun i j => productKernel i j * productKernelDensity i t * productKernelDensity j t),
+    sum_range_succ, sum_range_eq_add_Ico _ (by omega : 0 < m + 1), Nat.sub_self]
+  have h0 : productKernelDensity 0 t = 0 := ite_eq_left rfl
+  rw [h0, mul_zero, zero_mul, mul_zero, zero_add, add_zero]
+  have hterm : ∀ i ∈ Finset.Ico 1 (m + 1),
+      productKernel i (m + 1 - i) * productKernelDensity i t
+          * productKernelDensity (m + 1 - i) t
+        = t ^ (m - 1) * exp (-((m + 1 : ℕ) * t)) / (m + 1)!
+          * (((m + 1).choose i : ℝ) * (i : ℝ) ^ (i - 1)
+            * ((m + 1 - i : ℕ) : ℝ) ^ (m + 1 - i - 1)) := by
+    intro i hi
+    rw [Finset.mem_Ico] at hi
+    have hi0 : i ≠ 0 := by omega
+    have hj0 : m + 1 - i ≠ 0 := by omega
+    have epow : ∀ j : ℕ, j ≠ 0 → (j : ℝ) * (j : ℝ) ^ (j - 2) = (j : ℝ) ^ (j - 1) := by
+      intro j hj
+      rcases j with _ | _ | j
+      · exact absurd rfl hj
+      · simp
+      · rw [← pow_succ']
+        rfl
+    have et : t ^ (i - 1) * t ^ (m + 1 - i - 1) = t ^ (m - 1) := by
+      rw [← pow_add]
+      congr 1
+      omega
+    have ee : exp (-((i : ℕ) * t)) * exp (-((m + 1 - i : ℕ) * t))
+        = exp (-((m + 1 : ℕ) * t)) := by
+      rw [← exp_add, Nat.cast_sub (by omega : i ≤ m + 1)]
+      congr 1
+      ring
+    have hf : ((m + 1)! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (m + 1).factorial_ne_zero
+    have : (i ! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 i.factorial_ne_zero
+    have : ((m + 1 - i)! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (m + 1 - i).factorial_ne_zero
+    rw [productKernel, productKernelDensity, productKernelDensity, ite_eq_right hi0,
+      ite_eq_right hj0, Nat.cast_choose ℝ (by omega : i ≤ m + 1), ← epow i hi0,
+      ← epow _ hj0, ← et, ← ee]
+    field_simp
+  have habel := sum_choose_pow_mul_pow (m + 1)
+  rw [sum_congr rfl hterm, ← mul_sum, habel, Nat.add_sub_cancel,
+    show m + 1 - 2 = m - 1 by omega]
+  ring
+
 /-- **The explicit solution** of the equations with the kernel `i j`, for `0 ≤ t < 1`. -/
 theorem isSmoluchowskiSolution_productKernel :
     IsSmoluchowskiSolution productKernel productKernelDensity (Ico 0 1) := by
@@ -117,54 +166,8 @@ theorem isSmoluchowskiSolution_productKernel :
   refine ⟨fun t => ite_eq_left rfl, fun k t ht => (hloss k t ht).summable, fun k hk t ht => ?_⟩
   refine HasDerivAt.hasDerivWithinAt ?_
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  -- the gain, by Abel's identity
-  have hgain : ∑ p ∈ antidiagonal (m + 1), productKernel p.1 p.2 * productKernelDensity p.1 t
-      * productKernelDensity p.2 t
-        = (m * ((m + 1 : ℕ) : ℝ) ^ (m - 1) * t ^ (m - 1) * exp (-((m + 1 : ℕ) * t))
-          / (m + 1)!) * 2 := by
-    rw [Nat.sum_antidiagonal_eq_sum_range_succ
-        (fun i j => productKernel i j * productKernelDensity i t * productKernelDensity j t),
-      sum_range_succ, sum_range_eq_add_Ico _ (by omega : 0 < m + 1), Nat.sub_self]
-    have h0 : productKernelDensity 0 t = 0 := ite_eq_left rfl
-    rw [h0, mul_zero, zero_mul, mul_zero, zero_add, add_zero]
-    have hterm : ∀ i ∈ Finset.Ico 1 (m + 1),
-        productKernel i (m + 1 - i) * productKernelDensity i t
-            * productKernelDensity (m + 1 - i) t
-          = t ^ (m - 1) * exp (-((m + 1 : ℕ) * t)) / (m + 1)!
-            * (((m + 1).choose i : ℝ) * (i : ℝ) ^ (i - 1)
-              * ((m + 1 - i : ℕ) : ℝ) ^ (m + 1 - i - 1)) := by
-      intro i hi
-      rw [Finset.mem_Ico] at hi
-      have hi0 : i ≠ 0 := by omega
-      have hj0 : m + 1 - i ≠ 0 := by omega
-      have epow : ∀ j : ℕ, j ≠ 0 → (j : ℝ) * (j : ℝ) ^ (j - 2) = (j : ℝ) ^ (j - 1) := by
-        intro j hj
-        rcases j with _ | _ | j
-        · exact absurd rfl hj
-        · simp
-        · rw [← pow_succ']
-          rfl
-      have et : t ^ (i - 1) * t ^ (m + 1 - i - 1) = t ^ (m - 1) := by
-        rw [← pow_add]
-        congr 1
-        omega
-      have ee : exp (-((i : ℕ) * t)) * exp (-((m + 1 - i : ℕ) * t))
-          = exp (-((m + 1 : ℕ) * t)) := by
-        rw [← exp_add, Nat.cast_sub (by omega : i ≤ m + 1)]
-        congr 1
-        ring
-      have hf : ((m + 1)! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (m + 1).factorial_ne_zero
-      have : (i ! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 i.factorial_ne_zero
-      have : ((m + 1 - i)! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (m + 1 - i).factorial_ne_zero
-      rw [productKernel, productKernelDensity, productKernelDensity, ite_eq_right hi0,
-        ite_eq_right hj0, Nat.cast_choose ℝ (by omega : i ≤ m + 1), ← epow i hi0,
-        ← epow _ hj0, ← et, ← ee]
-      field_simp
-    have habel := sum_choose_pow_mul_pow (m + 1)
-    rw [sum_congr rfl hterm, ← mul_sum, habel, Nat.add_sub_cancel,
-      show m + 1 - 2 = m - 1 by omega]
-    ring
-  rw [coagulationRate, hgain, (hloss (m + 1) t ht).tsum_eq, mul_div_cancel_right₀ _ two_ne_zero]
+  rw [coagulationRate, sum_antidiagonal_productKernelDensity, (hloss (m + 1) t ht).tsum_eq,
+    mul_div_cancel_right₀ _ two_ne_zero]
   have e : productKernelDensity (m + 1) = fun s =>
       ((m + 1 : ℕ) : ℝ) ^ (m + 1 - 2) * (s ^ m * exp (-((m + 1 : ℕ) * s))) / (m + 1)! := by
     funext s
@@ -183,6 +186,59 @@ theorem isSmoluchowskiSolution_productKernel :
   push_cast
   field_simp
   ring
+
+/-- A bound for the terms of the third moment, from a bound `q` of `t e^{−t}`. -/
+private theorem cube_mul_productKernelDensity_le {t q : ℝ} (ht : 0 ≤ t) (hte : t * exp (-t) ≤ q)
+    (k : ℕ) : (k : ℝ) ^ 3 * productKernelDensity k t
+      ≤ exp 1 * ((k : ℝ) ^ 1 * (q / exp (-1)) ^ (k - 1)) := by
+  rcases k with _ | m
+  · simp
+  have hq0 : 0 ≤ q := (mul_nonneg ht (exp_pos _).le).trans hte
+  have hk0 : (0 : ℝ) < (m + 1 : ℕ) := Nat.cast_pos.2 m.succ_pos
+  set r := q / exp (-1) with hr
+  -- `t^{k−1} e^{−kt} ≤ q^{k−1}`
+  have h1 : t ^ m * exp (-((m + 1 : ℕ) * t)) ≤ q ^ m := by
+    have e : t ^ m * exp (-((m + 1 : ℕ) * t)) = (t * exp (-t)) ^ m * exp (-t) := by
+      rw [mul_pow, ← exp_natCast_mul, mul_assoc, ← exp_add]
+      congr 2
+      push_cast
+      ring
+    rw [e]
+    refine (mul_le_of_le_one_right (pow_nonneg (mul_nonneg ht (exp_pos _).le) _)
+      (exp_le_one_iff.2 (neg_nonpos.2 ht))).trans ?_
+    exact pow_le_pow_left₀ (mul_nonneg ht (exp_pos _).le) hte m
+  -- the coefficient, from Stirling's bound
+  have h2 : treeCoeff (m + 1) ≤ exp 1 ^ (m + 1) / (m + 1 : ℕ) := by
+    refine (treeCoeff_le m.succ_ne_zero).trans
+      (div_le_div_of_nonneg_left (by positivity) hk0 (le_mul_of_one_le_right hk0.le ?_))
+    rw [one_le_sqrt]
+    have h1 : (1 : ℝ) ≤ (m + 1 : ℕ) := Nat.one_le_cast.2 m.succ_pos
+    have := two_le_pi
+    nlinarith
+  have e : ((m + 1 : ℕ) : ℝ) ^ 3 * productKernelDensity (m + 1) t
+      = (m + 1 : ℕ) ^ 2 * treeCoeff (m + 1) * (t ^ m * exp (-((m + 1 : ℕ) * t))) := by
+    have epow : ((m + 1 : ℕ) : ℝ) * ((m + 1 : ℕ) : ℝ) ^ (m + 1 - 2)
+        = ((m + 1 : ℕ) : ℝ) ^ m := by
+      rcases m with _ | j
+      · simp
+      · rw [← pow_succ']
+        rfl
+    rw [productKernelDensity, treeCoeff, ite_eq_right m.succ_ne_zero,
+      ite_eq_right m.succ_ne_zero, Nat.add_sub_cancel, ← epow]
+    ring
+  rw [e]
+  have h3 := mul_le_mul (mul_le_mul_of_nonneg_left h2 (sq_nonneg ((m + 1 : ℕ) : ℝ))) h1
+    (mul_nonneg (pow_nonneg ht _) (exp_pos _).le) (by positivity)
+  refine h3.trans_eq ?_
+  have hqr : q = r * exp (-1) := by rw [hr, div_mul_cancel₀ _ (exp_pos _).ne']
+  have he : exp 1 ^ (m + 1) * exp (-1) ^ m = exp 1 := by
+    rw [pow_succ', mul_assoc, ← mul_pow, ← exp_add, add_neg_cancel, exp_zero, one_pow, mul_one]
+  simp only [Nat.add_sub_cancel, pow_one, hqr, mul_pow]
+  have := hk0.ne'
+  calc ((m + 1 : ℕ) : ℝ) ^ 2 * (exp 1 ^ (m + 1) / (m + 1 : ℕ)) * (r ^ m * exp (-1) ^ m)
+      = (exp 1 ^ (m + 1) * exp (-1) ^ m) * (((m + 1 : ℕ) : ℝ) * r ^ m) := by
+        field_simp
+    _ = exp 1 * (((m + 1 : ℕ) : ℝ) * r ^ m) := by rw [he]
 
 /-- The explicit solution has a bounded third moment before the time of gelation. -/
 theorem hasBoundedThirdMoment_productKernel :
@@ -211,62 +267,8 @@ theorem hasBoundedThirdMoment_productKernel :
   have hle : ∀ t ∈ Icc 0 τ, ∀ k : ℕ, (k : ℝ) ^ 3 * |productKernelDensity k t| ≤ b k := by
     intro t ht k
     rw [abs_of_nonneg (productKernelDensity_nonneg ht.1 k)]
-    rcases k with _ | m
-    · simp [hb]
-    have hk0 : (0 : ℝ) < (m + 1 : ℕ) := Nat.cast_pos.2 m.succ_pos
-    have hte : t * exp (-t) ≤ q := by
-      have hmono : MonotoneOn (fun x => x * exp (-x)) (Icc 0 1) := by
-        refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 1) (by fun_prop)
-          (f' := fun x => (1 - x) * exp (-x)) (fun x _ => ?_) fun x hx => ?_
-        · refine (((hasDerivAt_id x).mul (hasDerivAt_neg x).exp).congr_deriv ?_).hasDerivWithinAt
-          simp only [id_eq]
-          ring
-        · rw [interior_Icc] at hx
-          exact mul_nonneg (sub_nonneg.2 hx.2.le) (exp_pos _).le
-      exact hmono ⟨ht.1, ht.2.trans hτ.le⟩ ⟨hτ0, hτ.le⟩ ht.2
-    -- `t^{k−1} e^{−kt} ≤ q^{k−1}`
-    have h1 : t ^ m * exp (-((m + 1 : ℕ) * t)) ≤ q ^ m := by
-      have e : t ^ m * exp (-((m + 1 : ℕ) * t)) = (t * exp (-t)) ^ m * exp (-t) := by
-        rw [mul_pow, ← exp_natCast_mul, mul_assoc, ← exp_add]
-        congr 2
-        push_cast
-        ring
-      rw [e]
-      refine (mul_le_of_le_one_right (pow_nonneg (mul_nonneg ht.1 (exp_pos _).le) _)
-        (exp_le_one_iff.2 (neg_nonpos.2 ht.1))).trans ?_
-      exact pow_le_pow_left₀ (mul_nonneg ht.1 (exp_pos _).le) hte m
-    -- the coefficient, from Stirling's bound
-    have h2 : treeCoeff (m + 1) ≤ exp 1 ^ (m + 1) / (m + 1 : ℕ) := by
-      refine (treeCoeff_le m.succ_ne_zero).trans
-        (div_le_div_of_nonneg_left (by positivity) hk0 (le_mul_of_one_le_right hk0.le ?_))
-      rw [one_le_sqrt]
-      have h1 : (1 : ℝ) ≤ (m + 1 : ℕ) := Nat.one_le_cast.2 m.succ_pos
-      have := two_le_pi
-      nlinarith
-    have e : ((m + 1 : ℕ) : ℝ) ^ 3 * productKernelDensity (m + 1) t
-        = (m + 1 : ℕ) ^ 2 * treeCoeff (m + 1) * (t ^ m * exp (-((m + 1 : ℕ) * t))) := by
-      have epow : ((m + 1 : ℕ) : ℝ) * ((m + 1 : ℕ) : ℝ) ^ (m + 1 - 2)
-          = ((m + 1 : ℕ) : ℝ) ^ m := by
-        rcases m with _ | j
-        · simp
-        · rw [← pow_succ']
-          rfl
-      rw [productKernelDensity, treeCoeff, ite_eq_right m.succ_ne_zero,
-        ite_eq_right m.succ_ne_zero, Nat.add_sub_cancel, ← epow]
-      ring
-    rw [e]
-    have h3 := mul_le_mul (mul_le_mul_of_nonneg_left h2 (sq_nonneg ((m + 1 : ℕ) : ℝ))) h1
-      (mul_nonneg (pow_nonneg ht.1 _) (exp_pos _).le) (by positivity)
-    refine h3.trans_eq ?_
-    have hqr : q = r * exp (-1) := by rw [hr, div_mul_cancel₀ _ (exp_pos _).ne']
-    have he : exp 1 ^ (m + 1) * exp (-1) ^ m = exp 1 := by
-      rw [pow_succ', mul_assoc, ← mul_pow, ← exp_add, add_neg_cancel, exp_zero, one_pow, mul_one]
-    simp only [hb, Nat.add_sub_cancel, pow_one, hqr, mul_pow]
-    have := hk0.ne'
-    calc ((m + 1 : ℕ) : ℝ) ^ 2 * (exp 1 ^ (m + 1) / (m + 1 : ℕ)) * (r ^ m * exp (-1) ^ m)
-        = (exp 1 ^ (m + 1) * exp (-1) ^ m) * (((m + 1 : ℕ) : ℝ) * r ^ m) := by
-          field_simp
-      _ = exp 1 * (((m + 1 : ℕ) : ℝ) * r ^ m) := by rw [he]
+    exact cube_mul_productKernelDensity_le ht.1 (strictMonoOn_mul_exp_neg.monotoneOn
+      ⟨ht.1, ht.2.trans hτ.le⟩ ⟨hτ0, hτ.le⟩ ht.2) k
   refine ⟨∑' k, b k, fun t ht => ?_⟩
   have hs : Summable fun k : ℕ => (k : ℝ) ^ 3 * |productKernelDensity k t| :=
     Summable.of_nonneg_of_le (fun k => mul_nonneg (pow_nonneg (Nat.cast_nonneg k) 3)

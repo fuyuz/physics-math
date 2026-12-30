@@ -166,8 +166,8 @@ theorem hasDerivAt_volume (h : IsGrainGrowth α Rc T R S) (ht : t ∈ Ioo 0 T) (
 
 /-- **The volume is conserved exactly if the critical radius is the mean radius** of the grains that
 are left: the rate of `∑ R_i³` vanishes exactly then. -/
-theorem hasDerivAt_volume_eq_zero_iff (h : IsGrainGrowth α Rc T R S) (hα : 0 < α)
-    (ht : t ∈ Ioo 0 T) (htS : t ∉ S) (hRc : 0 < Rc t) (halive : ∃ i, 0 < R i t) :
+theorem hasDerivAt_volume_eq_zero_iff (h : IsGrainGrowth α Rc T R S) (hα : α ≠ 0)
+    (ht : t ∈ Ioo 0 T) (htS : t ∉ S) (halive : ∃ i, 0 < R i t) :
     HasDerivAt (fun s => grainMoment 3 fun i => R i s) 0 t ↔
       Rc t = criticalRadius fun i => R i t := by
   have hd := h.hasDerivAt_volume ht htS
@@ -175,8 +175,12 @@ theorem hasDerivAt_volume_eq_zero_iff (h : IsGrainGrowth α Rc T R S) (hα : 0 <
     Nat.cast_ne_zero.2 (grainNumber_pos halive).ne'
   have key : 3 * α * ((∑ i, R i t) / Rc t - grainNumber fun i => R i t) = 0 ↔
       Rc t = criticalRadius fun i => R i t := by
-    rw [mul_eq_zero, or_iff_right (by positivity), sub_eq_zero, criticalRadius,
-      div_eq_iff hRc.ne', eq_div_iff hn, mul_comm, eq_comm]
+    rw [mul_eq_zero, or_iff_right (mul_ne_zero three_ne_zero hα), sub_eq_zero]
+    rcases eq_or_ne (Rc t) 0 with hRc | hRc
+    · rw [hRc, div_zero]
+      exact iff_of_false hn.symm
+        (criticalRadius_pos (fun i => h.nonneg i t (Ioo_subset_Icc_self ht)) halive).ne
+    rw [criticalRadius, div_eq_iff hRc, eq_div_iff hn, mul_comm, eq_comm]
   rw [← key]
   exact ⟨fun h0 => hd.unique h0, fun h0 => h0 ▸ hd⟩
 
@@ -221,11 +225,11 @@ theorem two_mul_sum_eq_surfaceRate (α : ℝ) {r : ι → ℝ} (h0 : ∀ i, 0 �
   linear_combination 2 * α * key
 
 /-- The surface rests exactly if all grains that are left have the same radius. -/
-theorem surfaceRate_eq_zero_iff (hα : 0 < α) {r : ι → ℝ} (h0 : ∀ i, 0 ≤ r i) :
+theorem surfaceRate_eq_zero_iff (hα : α ≠ 0) {r : ι → ℝ} (h0 : ∀ i, 0 ≤ r i) :
     surfaceRate α r = 0 ↔ ∀ i, 0 < r i → ∀ j, 0 < r j → r i = r j := by
   have hterm : ∀ i ∈ Finset.univ, 0 ≤ r i * (1 / criticalRadius r - 1 / r i) ^ 2 :=
     fun i _ => mul_nonneg (h0 i) (sq_nonneg _)
-  rw [surfaceRate, neg_eq_zero, mul_eq_zero, or_iff_right (by positivity),
+  rw [surfaceRate, neg_eq_zero, mul_eq_zero, or_iff_right (mul_ne_zero two_ne_zero hα),
     sum_eq_zero_iff_of_nonneg hterm]
   constructor
   · intro h i hi j hj
@@ -307,6 +311,40 @@ theorem exists_pos (h : IsCoarsening α T R S) (h0 : ∃ i, 0 < R i 0) (ht : t �
   rw [h.volume_eq ht]
   exact grainMoment_pos (fun i => h.nonneg i 0 h0m) h0 3
 
+/-- **The critical radius stays away from zero**: if there is a grain at the start, the mean
+radius is bounded from below by a constant, because the volume is conserved. -/
+theorem exists_le_criticalRadius (h : IsCoarsening α T R S) (halive : ∃ i, 0 < R i 0) :
+    ∃ m > 0, ∀ t ∈ Icc 0 T, m ≤ criticalRadius fun i => R i t := by
+  rcases lt_or_ge T 0 with hT | hT
+  · exact ⟨1, one_pos, fun t ht => absurd (ht.1.trans ht.2) hT.not_ge⟩
+  have h0T : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT⟩
+  set V := grainMoment 3 fun i => R i 0 with hV
+  have hVpos : 0 < V := grainMoment_pos (fun j => h.nonneg j 0 h0T) halive 3
+  obtain ⟨i, -⟩ := id halive
+  have : Nonempty ι := ⟨i⟩
+  set n : ℝ := (Fintype.card ι : ℝ) with hn
+  have hn0 : 0 < n := Nat.cast_pos.2 Fintype.card_pos
+  set m := min 1 (V / n) / n with hm
+  have hm0 : 0 < m := div_pos (lt_min one_pos (div_pos hVpos hn0)) hn0
+  refine ⟨m, hm0, fun t htm => ?_⟩
+  have h0 : ∀ j, 0 ≤ R j t := fun j => h.nonneg j t htm
+  obtain ⟨j, _, hj⟩ := exists_max_image Finset.univ (fun j => R j t) univ_nonempty
+  have hVj : V ≤ n * R j t ^ 3 := by
+    rw [hV, ← h.volume_eq htm]
+    refine (sum_le_card_nsmul _ _ (R j t ^ 3) fun k hk => ?_).trans_eq (by simp [hn])
+    exact pow_le_pow_left₀ (h0 k) (hj k hk) 3
+  have hjm : min 1 (V / n) ≤ R j t := by
+    rcases le_total 1 (R j t) with h1 | h1
+    · exact (min_le_left _ _).trans h1
+    · refine (min_le_right _ _).trans ((div_le_iff₀' hn0).2 (hVj.trans ?_))
+      exact mul_le_mul_of_nonneg_left (pow_le_of_le_one (h0 j) h1 three_ne_zero) hn0.le
+  have halive := h.exists_pos halive htm
+  have hnum : (grainNumber fun j => R j t : ℝ) ≤ n :=
+    Nat.cast_le.2 (card_le_univ _)
+  refine div_le_div₀ (sum_nonneg fun k _ => h0 k) (hjm.trans ?_)
+    (Nat.cast_pos.2 (grainNumber_pos halive)) hnum
+  exact single_le_sum (f := fun k => R k t) (fun k _ => h0 k) (mem_univ j)
+
 /-- **A grain that has vanished stays away**: it follows from the law of growth, because a small
 grain has a radius below the mean radius, which is bounded from below by the volume. -/
 theorem eq_zero_of_eq_zero (h : IsCoarsening α T R S) (hα : 0 < α) {i : ι} {t₀ t₁ : ℝ}
@@ -315,37 +353,12 @@ theorem eq_zero_of_eq_zero (h : IsCoarsening α T R S) (hα : 0 < α) {i : ι} {
   have hsub : Icc t₀ t₁ ⊆ Icc 0 T := Icc_subset_Icc ht₀ ht₁
   have hpos₁ : 0 < R i t₁ := (h.nonneg i t₁ (hsub ⟨ht, le_rfl⟩)).lt_of_ne' hne
   have h0T : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, ht₀.trans (ht.trans ht₁)⟩
-  set V := grainMoment 3 fun i => R i 0 with hV
-  have hVpos : 0 < V := by
-    have := grainMoment_pos (r := fun j => R j t₁) (fun j => h.nonneg j t₁ (hsub ⟨ht, le_rfl⟩))
-      ⟨i, hpos₁⟩ 3
-    rwa [h.volume_eq (hsub ⟨ht, le_rfl⟩)] at this
-  have : Nonempty ι := ⟨i⟩
-  set n : ℝ := (Fintype.card ι : ℝ) with hn
-  have hn0 : 0 < n := Nat.cast_pos.2 Fintype.card_pos
-  set m := min 1 (V / n) / n with hm
-  have hm0 : 0 < m := div_pos (lt_min one_pos (div_pos hVpos hn0)) hn0
-  -- the critical radius is at least `m`
-  have hRc : ∀ t ∈ Icc 0 T, m ≤ criticalRadius fun j => R j t := by
-    intro t htm
-    have h0 : ∀ j, 0 ≤ R j t := fun j => h.nonneg j t htm
-    obtain ⟨j, _, hj⟩ := exists_max_image Finset.univ (fun j => R j t) univ_nonempty
-    have hVj : V ≤ n * R j t ^ 3 := by
-      rw [hV, ← h.volume_eq htm]
-      refine (sum_le_card_nsmul _ _ (R j t ^ 3) fun k hk => ?_).trans_eq (by simp [hn])
-      exact pow_le_pow_left₀ (h0 k) (hj k hk) 3
-    have hjm : min 1 (V / n) ≤ R j t := by
-      rcases le_total 1 (R j t) with h1 | h1
-      · exact (min_le_left _ _).trans h1
-      · refine (min_le_right _ _).trans ((div_le_iff₀' hn0).2 (hVj.trans ?_))
-        exact mul_le_mul_of_nonneg_left (pow_le_of_le_one (h0 j) h1 three_ne_zero) hn0.le
-    have halive := h.exists_pos (exists_pos_of_grainMoment_pos
-      (fun j => h.nonneg j 0 h0T) three_ne_zero hVpos) htm
-    have hnum : (grainNumber fun j => R j t : ℝ) ≤ n :=
-      Nat.cast_le.2 (card_le_univ _)
-    refine div_le_div₀ (sum_nonneg fun k _ => h0 k) (hjm.trans ?_)
-      (Nat.cast_pos.2 (grainNumber_pos halive)) hnum
-    exact single_le_sum (f := fun k => R k t) (fun k _ => h0 k) (mem_univ j)
+  have halive : ∃ j, 0 < R j 0 := by
+    have hV : 0 < grainMoment 3 fun j => R j t₁ :=
+      grainMoment_pos (fun j => h.nonneg j t₁ (hsub ⟨ht, le_rfl⟩)) ⟨i, hpos₁⟩ 3
+    rw [h.volume_eq (hsub ⟨ht, le_rfl⟩)] at hV
+    exact exists_pos_of_grainMoment_pos (fun j => h.nonneg j 0 h0T) three_ne_zero hV
+  obtain ⟨m, hm0, hRc⟩ := h.exists_le_criticalRadius halive
   -- the last time at which the grain has no size
   have hc : ContinuousOn (R i) (Icc t₀ t₁) := (h.continuousOn i).mono hsub
   obtain ⟨s, ⟨hs, hs0⟩, hmax⟩ : ∃ s, IsGreatest (Icc t₀ t₁ ∩ R i ⁻¹' {0}) s :=

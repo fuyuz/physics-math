@@ -112,17 +112,14 @@ theorem dressedEquiv_eq_kicked (U : 𝓗 ≃ₗᵢ[ℂ] 𝓗) (h : 𝓗) (ψ : F
 theorem inner_kicked_neg_vacuum_kicked_vacuum (U : 𝓗 ≃ₗᵢ[ℂ] 𝓗) (d : 𝓗) :
     ⟪kickedEvolution U (-d) (vacuum 𝓗), kickedEvolution U d (vacuum 𝓗)⟫_ℂ
       = (rexp (-(2 * ‖d‖ ^ 2)) : ℂ) := by
-  have h : ∀ f : 𝓗, weyl f (vacuum 𝓗) = Complex.exp (-((‖f‖ : ℂ) ^ 2 / 2)) • expVec f := by
-    intro f
-    rw [vacuum, weyl_expVec, weylFactor, inner_zero_right, sub_zero, add_zero]
   have hc : conj (-((‖d‖ : ℂ) ^ 2 / 2)) = -((‖d‖ : ℂ) ^ 2 / 2) := by
     rw [map_neg, map_div₀, map_pow, Complex.conj_ofReal, map_ofNat]
   have hn : ⟪-d, d⟫_ℂ = -(‖d‖ : ℂ) ^ 2 := by
     rw [inner_neg_left, inner_self_eq_norm_sq_to_K]
     norm_cast
-  rw [kickedEvolution_apply, kickedEvolution_apply, secondQuant_vacuum, h, h, norm_neg,
-    inner_smul_left, inner_smul_right, inner_expVec, ← Complex.exp_conj, ← Complex.exp_add,
-    ← Complex.exp_add, hc, hn, Complex.ofReal_exp]
+  rw [kickedEvolution_apply, kickedEvolution_apply, secondQuant_vacuum, weyl_vacuum, weyl_vacuum,
+    norm_neg, inner_smul_left, inner_smul_right, inner_expVec, ← Complex.exp_conj,
+    ← Complex.exp_add, ← Complex.exp_add, hc, hn, Complex.ofReal_exp]
   congr 1
   push_cast
   ring

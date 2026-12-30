@@ -213,6 +213,29 @@ theorem tendsto_radiationPotential (hk : k ≠ 0) (Φ₀ : ℝ) :
   rw [radiationPotential_eq]
   exact h
 
+/-- For two solutions of `Φ'' + (4/η) Φ' + q² Φ = 0` the Wronskian times `η⁴` is constant. -/
+private theorem fluid_wronskian_const {q : ℝ} {y y' : ℝ → ℝ}
+    (h : ∀ η, 0 < η → DifferentiableAt ℝ A η ∧ DifferentiableAt ℝ (deriv A) η ∧
+      deriv (deriv A) η + 4 / η * deriv A η + q ^ 2 * A η = 0)
+    (hy : ∀ η, 0 < η → HasDerivAt y (y' η) η ∧
+      HasDerivAt y' (-(4 / η * y' η) - q ^ 2 * y η) η) :
+    ∃ K, ∀ η ∈ Ioi (0 : ℝ), η ^ 4 * (A η * y' η - deriv A η * y η) = K := by
+  have hd : ∀ η ∈ Ioi (0 : ℝ),
+      HasDerivAt (fun s => s ^ 4 * (A s * y' s - deriv A s * y s)) 0 η := fun η (hη : 0 < η) => by
+    obtain ⟨d1, d2, ode⟩ := h η hη
+    refine ((hasDerivAt_pow 4 η).mul ((d1.hasDerivAt.mul (hy η hη).2).sub
+      (d2.hasDerivAt.mul (hy η hη).1))).congr_deriv ?_
+    have e : deriv (deriv A) η = -(4 / η * deriv A η) - q ^ 2 * A η := by
+      linear_combination ode
+    have := hη.ne'
+    simp only [Pi.sub_apply, Pi.mul_apply]
+    rw [e]
+    push_cast
+    field_simp
+    ring
+  exact isOpen_Ioi.exists_is_const_of_deriv_eq_zero isPreconnected_Ioi
+    (fun η hη => (hd η hη).differentiableAt.differentiableWithinAt) fun η hη => (hd η hη).deriv
+
 /-- **The only solution that tends to `Φ₀` at the beginning** is `radiationPotential`. -/
 theorem IsFluidPotential.eqOn_radiationPotential {hC : 0 < C}
     (h : IsFluidPotential (linearScaleFactor C hC) (fun _ => 1 / 3) k A) (hk : k ≠ 0)
@@ -221,26 +244,7 @@ theorem IsFluidPotential.eqOn_radiationPotential {hC : 0 < C}
   set q := k / √3 with hqdef
   have hq : q ≠ 0 := div_ne_zero hk (Real.sqrt_ne_zero'.2 three_pos)
   clear_value q
-  -- `η⁴ (A y' - A' y)` is constant for every solution `y`
-  have wr : ∀ y y' : ℝ → ℝ, (∀ η, 0 < η → HasDerivAt y (y' η) η ∧
-      HasDerivAt y' (-(4 / η * y' η) - q ^ 2 * y η) η) →
-      ∃ K, ∀ η ∈ Ioi (0 : ℝ), η ^ 4 * (A η * y' η - deriv A η * y η) = K := by
-    intro y y' hy
-    have hd : ∀ η ∈ Ioi (0 : ℝ),
-        HasDerivAt (fun s => s ^ 4 * (A s * y' s - deriv A s * y s)) 0 η := fun η (hη : 0 < η) => by
-      obtain ⟨d1, d2, ode⟩ := h η hη
-      refine ((hasDerivAt_pow 4 η).mul ((d1.hasDerivAt.mul (hy η hη).2).sub
-        (d2.hasDerivAt.mul (hy η hη).1))).congr_deriv ?_
-      have e : deriv (deriv A) η = -(4 / η * deriv A η) - q ^ 2 * A η := by
-        linear_combination ode
-      have := hη.ne'
-      simp only [Pi.sub_apply, Pi.mul_apply]
-      rw [e]
-      push_cast
-      field_simp
-      ring
-    exact isOpen_Ioi.exists_is_const_of_deriv_eq_zero isPreconnected_Ioi
-      (fun η hη => (hd η hη).differentiableAt.differentiableWithinAt) fun η hη => (hd η hη).deriv
+  have wr := fun y y' hy => fluid_wronskian_const (y := y) (y' := y') h hy
   set y₁ := fun s => (Real.sin (q * s) - q * s * Real.cos (q * s)) / (q * s) ^ 3 with hy₁
   set y₂ := fun s => (Real.cos (q * s) + q * s * Real.sin (q * s)) / (q * s) ^ 3 with hy₂
   obtain ⟨K₁, h1⟩ := wr y₁ _ fun η hη =>

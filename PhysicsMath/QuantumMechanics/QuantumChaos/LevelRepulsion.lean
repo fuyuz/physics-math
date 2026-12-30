@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.TracePower
 public import PhysicsMath.Mathematics.GaussianPolynomialZeros
 public import PhysicsMath.QuantumMechanics.QuantumChaos.GaussianEnsembles
 public import Mathlib.LinearAlgebra.Vandermonde
@@ -33,15 +34,6 @@ The strength of the repulsion for `N > 2` (the joint density of the eigenvalues)
 open MeasureTheory Matrix Finset MvPolynomial PhysicsMath.Mathematics
 
 namespace PhysicsMath.QuantumMechanics.QuantumChaos
-
-/-- `tr H^k = ∑ E_i^k` for a Hermitian matrix. -/
-private theorem trace_pow_eq_sum_eigenvalues {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {H : Matrix ι ι ℂ} (hH : H.IsHermitian) (k : ℕ) :
-    (H ^ k).trace = ∑ i, (hH.eigenvalues i : ℂ) ^ k := by
-  conv_lhs => rw [hH.spectral_theorem]
-  rw [← map_pow, Unitary.conjStarAlgAut_apply, trace_mul_cycle, Unitary.coe_star_mul_self,
-    Matrix.one_mul, diagonal_pow, trace_diagonal]
-  rfl
 
 /-- **The levels are almost surely different** if one matrix of the family has different
 levels. -/
@@ -81,7 +73,7 @@ private theorem ae_injective_levels {κ : Type*} [Fintype κ] {N : ℕ}
         Matrix.mul_apply]
       refine sum_congr rfl fun a _ => ?_
       rw [transpose_apply, hV, vandermonde_apply, vandermonde_apply, pow_add]
-      rfl
+      simp only [levels]
     rw [hev, h, det_mul, det_transpose, sq]
   have hP : T.det ≠ 0 := by
     intro h
