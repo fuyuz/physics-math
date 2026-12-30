@@ -23,7 +23,7 @@ tends to zero.
 
 ## Not covered
 Bound states of higher angular momentum. The existence of a weakly bound state for a potential
-just strong enough is in `Levinson.lean` only through the count of the states.
+just strong enough is only contained in the count of the states of `Oscillation.lean`.
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *Quantum Mechanics*, §133

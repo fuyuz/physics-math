@@ -157,6 +157,25 @@ theorem tendsto_sWaveCrossSection {a : ℝ} (h : P.IsScatteringLength a) {δ : �
   rw [sWaveCrossSection, (P.sin_sq_eq hk (hδ k hk)).1, key]
   field_simp
 
+/-- At a zero-energy resonance the slope at the edge is small against the wave number. -/
+theorem tendsto_du_div_of_resonance (h : P.IsZeroEnergyResonance) :
+    Tendsto (fun k => P.du (k ^ 2) P.range / k) (𝓝[>] 0) (𝓝 0) := by
+  obtain ⟨C, hC⟩ := P.exists_norm_u_sub_le 0
+  refine squeeze_zero_norm' (a := fun k => |C| * k) ?_
+    (((continuous_const.mul continuous_id).tendsto' 0 0 (mul_zero _)).mono_left
+      nhdsWithin_le_nhds)
+  filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with k hk
+  have hk2 : |k ^ 2 - 0| ≤ 1 := by
+    rw [sub_zero, abs_of_nonneg (sq_nonneg k)]
+    exact pow_le_one₀ hk.1.le hk.2.le
+  have h1 := (norm_snd_le _).trans (hC (k ^ 2) hk2 P.range ⟨P.range_pos.le, le_rfl⟩)
+  rw [show P.du 0 P.range = 0 from h, sub_zero, sub_zero, abs_of_nonneg (sq_nonneg k),
+    Real.norm_eq_abs] at h1
+  rw [Real.norm_eq_abs, abs_div, abs_of_pos hk.1, div_le_iff₀ hk.1]
+  calc |P.du (k ^ 2) P.range| ≤ C * k ^ 2 := h1
+    _ ≤ |C| * k ^ 2 := mul_le_mul_of_nonneg_right (le_abs_self C) (sq_nonneg k)
+    _ = |C| * k * k := by ring
+
 /-- **The unitary limit**: at a zero-energy resonance the cross section is `4π/k²` in leading
 order. -/
 theorem tendsto_sWaveCrossSection_resonance (h : P.IsZeroEnergyResonance) {δ : ℝ → ℝ}
@@ -166,24 +185,9 @@ theorem tendsto_sWaveCrossSection_resonance (h : P.IsZeroEnergyResonance) {δ : 
     rw [sc_zero, h, zero_mul, sub_zero]
     exact (P.u_du_ne_zero 0 P.range).resolve_right (not_not.2 h)
   have hq : Tendsto (fun k => P.cc k / k) (𝓝[>] 0) (𝓝 0) := by
-    obtain ⟨C, hC⟩ := P.exists_norm_u_sub_le 0
     have hdu : Tendsto (fun k => P.duc k P.range / k) (𝓝[>] 0) (𝓝 0) := by
-      refine squeeze_zero_norm' (a := fun k => |C| * k) ?_
-        (((continuous_const.mul continuous_id).tendsto' 0 0 (mul_zero _)).mono_left
-          nhdsWithin_le_nhds)
-      filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with k hk
-      have hk2 : |k ^ 2 - 0| ≤ 1 := by
-        rw [sub_zero, abs_of_nonneg (sq_nonneg k)]
-        exact pow_le_one₀ hk.1.le hk.2.le
-      have h1 := (norm_snd_le _).trans (hC (k ^ 2) hk2 P.range P.range_mem)
-      rw [show P.du 0 P.range = 0 from h, sub_zero, sub_zero, abs_of_nonneg (sq_nonneg k),
-        Real.norm_eq_abs] at h1
-      have e : P.duc k P.range = P.du (k ^ 2) P.range := by
-        rw [duc, min_self, max_eq_right P.range_pos.le]
-      rw [e, Real.norm_eq_abs, abs_div, abs_of_pos hk.1, div_le_iff₀ hk.1]
-      calc |P.du (k ^ 2) P.range| ≤ C * k ^ 2 := h1
-        _ ≤ |C| * k ^ 2 := mul_le_mul_of_nonneg_right (le_abs_self C) (sq_nonneg k)
-        _ = |C| * k * k := by ring
+      refine (P.tendsto_du_div_of_resonance h).congr fun k => ?_
+      rw [duc, min_self, max_eq_right P.range_pos.le]
     have h1 := P.continuous_uc_duc.comp (f := fun k : ℝ => (k, P.range)) (by fun_prop)
     have huc : Continuous fun k => P.uc k P.range := h1.fst
     have hsin : Continuous fun k => P.uc k P.range * sin (k * P.range) := by fun_prop
