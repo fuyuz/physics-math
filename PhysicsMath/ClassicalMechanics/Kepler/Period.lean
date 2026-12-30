@@ -127,6 +127,93 @@ theorem exists_orbit_basis {x v P : E} (hD : 0 < arealSq x v) (hP : ‖P‖ = 1)
     · linear_combination -hPP
     · ring
 
+/-- The direction of the periapsis: a unit vector in the plane of `x` and `v` along which the
+eccentricity vector points. -/
+private theorem exists_periapsis_direction (m k : ℝ) {x : E} (v : E) (hx : x ≠ 0) :
+    ∃ P : E, ‖P‖ = 1 ∧ (∃ c d : ℝ, P = c • x + d • v)
+      ∧ eccentricityVector m k x v = ‖eccentricityVector m k x v‖ • P := by
+  set ev := eccentricityVector m k x v with hev
+  by_cases h : ev = 0
+  · refine ⟨‖x‖⁻¹ • x, norm_smul_inv_norm hx, ⟨‖x‖⁻¹, 0, by rw [zero_smul, add_zero]⟩, ?_⟩
+    rw [h, norm_zero, zero_smul]
+  · have hne : ‖ev‖ ≠ 0 := by rwa [Ne, norm_eq_zero]
+    refine ⟨‖ev‖⁻¹ • ev, norm_smul_inv_norm h,
+      ⟨‖ev‖⁻¹ * (m / k * ‖v‖ ^ 2 - ‖x‖⁻¹), -(‖ev‖⁻¹ * (m / k * ⟪x, v⟫_ℝ)), ?_⟩,
+      (smul_inv_smul₀ hne ev).symm⟩
+    rw [hev, eccentricityVector]
+    module
+
+/-- A point of the unit circle is `(cos u, sin u)`. -/
+private theorem exists_cos_sin_eq {cs sn : ℝ} (h : cs ^ 2 + sn ^ 2 = 1) :
+    ∃ u : ℝ, cos u = cs ∧ sin u = sn := by
+  set z : ℂ := ⟨cs, sn⟩ with hz
+  have hz1 : ‖z‖ = 1 := by
+    rw [Complex.norm_def, hz, Complex.normSq_mk]
+    rw [← sq, ← sq, h, sqrt_one]
+  have hz0 : z ≠ 0 := by
+    rw [← norm_ne_zero_iff, hz1]
+    exact one_ne_zero
+  refine ⟨z.arg, ?_, ?_⟩
+  · rw [Complex.cos_arg hz0, hz1, div_one]
+  · rw [Complex.sin_arg, hz1, div_one]
+
+/-- The components of the velocity in the basis of the periapsis, from the components of the
+eccentricity vector. -/
+private theorem velocity_components {m k a b e ω cs sn α β γ δ D r : ℝ} {x v P Q ev : E}
+    (hm : 0 < m) (hω0 : 0 < ω) (ha0 : 0 < a) (hb0 : 0 < b) (hP : ‖P‖ = 1) (hQ : ‖Q‖ = 1)
+    (hPQ : ⟪P, Q⟫_ℝ = 0) (hdata : IsEllipseData a e ω P Q) (hb2 : b ^ 2 = 1 - e ^ 2)
+    (h3 : ω ^ 2 * a ^ 3 = k / m) (hxdec : x = α • P + β • Q) (hvdec : v = γ • P + δ • Q)
+    (hdet : √D = α * δ - β * γ) (hsD : √D = b * a ^ 2 * ω) (hα' : α = a * (cs - e))
+    (hβ' : β = a * b * sn) (hrc : r = a * (1 - e * cs))
+    (hcs1 : 1 - e * cs ≠ 0) (hevx : ev = (m / k) • (‖v‖ ^ 2 • x - ⟪x, v⟫_ℝ • v) - r⁻¹ • x)
+    (hevP : ev = e • P) :
+    γ = -(a * ω / (1 - e * cs)) * sn ∧ δ = a * ω / (1 - e * cs) * (b * cs) := by
+  have hevP' : ⟪ev, P⟫_ℝ = e := by
+    rw [hevP, real_inner_smul_left, real_inner_self_eq_norm_sq, hP, one_pow, mul_one]
+  have hevQ : ⟪ev, Q⟫_ℝ = 0 := by
+    rw [hevP, real_inner_smul_left, hPQ, mul_zero]
+  have hcomb : ‖v‖ ^ 2 • x - ⟪x, v⟫_ℝ • v = (√D * δ) • P + (-(√D * γ)) • Q := by
+    conv_lhs => rw [hxdec, hvdec]
+    rw [Mathematics.norm_sq_smul_sub_inner_smul hP hQ hPQ, ← hdet]
+  have hev' : ev = (m / k) • ((√D * δ) • P + (-(√D * γ)) • Q) - r⁻¹ • (α • P + β • Q) := by
+    rw [← hcomb, ← hxdec]
+    exact hevx
+  have hev'' : ev = (m / k * (√D * δ) - r⁻¹ * α) • P
+      + (m / k * -(√D * γ) - r⁻¹ * β) • Q := by
+    rw [hev']
+    module
+  have hδ' : m / k * (√D * δ) - α / r = e := by
+    have h := hdata.inner_comb (m / k * (√D * δ) - r⁻¹ * α)
+      (m / k * -(√D * γ) - r⁻¹ * β) 1 0
+    rw [one_smul, zero_smul, add_zero, mul_one, mul_zero, add_zero, ← hev'', hevP'] at h
+    rw [h]
+    ring
+  have hγ' : m / k * -(√D * γ) - β / r = 0 := by
+    have h := hdata.inner_comb (m / k * (√D * δ) - r⁻¹ * α)
+      (m / k * -(√D * γ) - r⁻¹ * β) 0 1
+    rw [one_smul, zero_smul, zero_add, mul_one, mul_zero, zero_add, ← hev'', hevQ] at h
+    rw [h]
+    ring
+  clear hxdec hvdec hdet hevx hev' hev'' hcomb
+  have hkm : k = m * (ω ^ 2 * a ^ 3) := by
+    rw [h3]
+    have hm' := hm.ne'
+    field_simp
+  have hm' := hm.ne'
+  have hω' := hω0.ne'
+  have ha' := ha0.ne'
+  have hb' := hb0.ne'
+  constructor
+  · have h := hγ'
+    rw [hsD, hβ', hrc, hkm] at h
+    field_simp at h ⊢
+    linear_combination (norm := (field_simp; ring)) (-(1 / b)) * h
+  · have h := hδ'
+    rw [hsD, hα', hrc, hkm] at h
+    linear_combination (norm := skip) (a * ω / b) * h - a * ω * cs / (b * (1 - e * cs)) * hb2
+    field_simp
+    ring
+
 /-- **Matching an ellipse to initial conditions**: a state of negative energy with nonzero angular
 momentum is the state of an elliptic motion at the time `t₁`. -/
 theorem exists_ellipse_state {m k : ℝ} (hm : 0 < m) (hk : 0 < k) {x v : E} (hx : x ≠ 0)
@@ -147,17 +234,8 @@ theorem exists_ellipse_state {m k : ℝ} (hm : 0 < m) (hk : 0 < k) {x v : E} (hx
   have ha0 : 0 < a := div_pos hk (by linarith)
   have hr : 0 < ‖x‖ := norm_pos_iff.2 hx
   -- the direction of the periapsis
-  obtain ⟨P, hP, ⟨c, d, hPc⟩, hevP⟩ : ∃ P : E, ‖P‖ = 1 ∧ (∃ c d : ℝ, P = c • x + d • v)
-      ∧ ev = e • P := by
-    by_cases h : ev = 0
-    · refine ⟨‖x‖⁻¹ • x, norm_smul_inv_norm hx, ⟨‖x‖⁻¹, 0, by rw [zero_smul, add_zero]⟩, ?_⟩
-      rw [he, h, norm_zero, zero_smul]
-    · have hne : e ≠ 0 := by rwa [he, Ne, norm_eq_zero]
-      refine ⟨e⁻¹ • ev, norm_smul_inv_norm h,
-        ⟨e⁻¹ * (m / k * ‖v‖ ^ 2 - ‖x‖⁻¹), -(e⁻¹ * (m / k * ⟪x, v⟫_ℝ)), ?_⟩,
-        (smul_inv_smul₀ hne ev).symm⟩
-      rw [hev, eccentricityVector]
-      module
+  obtain ⟨P, hP, ⟨c, d, hPc⟩, hevP⟩ := exists_periapsis_direction m k v hx
+  rw [← hev, ← he] at hevP
   obtain ⟨Q, hQ, hPQ, hxdec, hvdec⟩ := exists_orbit_basis hD hP hPc
   rw [← hDdef] at hxdec hvdec
   set α := ⟪x, P⟫_ℝ with hα
@@ -208,17 +286,7 @@ theorem exists_ellipse_state {m k : ℝ} (hm : 0 < m) (hk : 0 < k) {x v : E} (hx
     rw [hcs, hsn, div_pow β, hβ2]
     field_simp
     linear_combination (a ^ 2 * b ^ 2 + α ^ 2) * hb2
-  obtain ⟨u, hcu, hsu⟩ : ∃ u : ℝ, cos u = cs ∧ sin u = sn := by
-    set z : ℂ := ⟨cs, sn⟩ with hz
-    have hz1 : ‖z‖ = 1 := by
-      rw [Complex.norm_def, hz, Complex.normSq_mk]
-      rw [← sq, ← sq, hcirc, sqrt_one]
-    have hz0 : z ≠ 0 := by
-      rw [← norm_ne_zero_iff, hz1]
-      exact one_ne_zero
-    refine ⟨z.arg, ?_, ?_⟩
-    · rw [Complex.cos_arg hz0, hz1, div_one]
-    · rw [Complex.sin_arg, hz1, div_one]
+  obtain ⟨u, hcu, hsu⟩ := exists_cos_sin_eq hcirc
   set t₀ := t₁ - (u - e * sin u) / ω with ht₀
   have hu : eccentricAnomaly e (ω * (t₁ - t₀)) = u := by
     refine eccentricAnomaly_eq hdata.abs_e_lt_one ?_
@@ -249,66 +317,18 @@ theorem exists_ellipse_state {m k : ℝ} (hm : 0 < m) (hk : 0 < k) {x v : E} (hx
       rw [h']
       linear_combination (-(a * b ^ 2)) * h3
     rw [h, sqrt_sq (by positivity)]
-  have hevP' : ⟪ev, P⟫_ℝ = e := by
-    rw [hevP, real_inner_smul_left, real_inner_self_eq_norm_sq, hP, one_pow, mul_one]
-  have hevQ : ⟪ev, Q⟫_ℝ = 0 := by
-    rw [hevP, real_inner_smul_left, hPQ, mul_zero]
-  have hsD2 : √D ^ 2 = D := sq_sqrt hD.le
-  have hsD0 : √D ≠ 0 := (sqrt_pos.2 hD).ne'
-  have hcomb : ‖v‖ ^ 2 • x - ⟪x, v⟫_ℝ • v = (√D * δ) • P + (-(√D * γ)) • Q := by
-    have hh : √D = α * δ - β * γ := by
-      have h1 : c * α + d * γ = 1 := by
-        have h : ⟪P, P⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, hP, one_pow]
-        conv_lhs at h => arg 2; rw [hPc]
-        rw [inner_add_left, real_inner_smul_left, real_inner_smul_left] at h
-        exact h
-      rw [hδ, hβ]
-      linear_combination -(√D) * h1
-    conv_lhs => rw [hxdec, hvdec]
-    rw [Mathematics.norm_sq_smul_sub_inner_smul hP hQ hPQ, ← hh]
-  have hev' : ev = (m / k) • ((√D * δ) • P + (-(√D * γ)) • Q) - ‖x‖⁻¹ • (α • P + β • Q) := by
-    rw [← hcomb, ← hxdec]
-    rfl
-  have hev'' : ev = (m / k * (√D * δ) - ‖x‖⁻¹ * α) • P
-      + (m / k * -(√D * γ) - ‖x‖⁻¹ * β) • Q := by
-    rw [hev']
-    module
-  have hδ' : m / k * (√D * δ) - α / ‖x‖ = e := by
-    have h := hdata.inner_comb (m / k * (√D * δ) - ‖x‖⁻¹ * α)
-      (m / k * -(√D * γ) - ‖x‖⁻¹ * β) 1 0
-    rw [one_smul, zero_smul, add_zero, mul_one, mul_zero, add_zero, ← hev'', hevP'] at h
-    rw [h]
-    ring
-  have hγ' : m / k * -(√D * γ) - β / ‖x‖ = 0 := by
-    have h := hdata.inner_comb (m / k * (√D * δ) - ‖x‖⁻¹ * α)
-      (m / k * -(√D * γ) - ‖x‖⁻¹ * β) 0 1
-    rw [one_smul, zero_smul, zero_add, mul_one, mul_zero, zero_add, ← hev'', hevQ] at h
-    rw [h]
-    ring
+  have hdet : √D = α * δ - β * γ := by
+    have h1 : c * α + d * γ = 1 := by
+      have h : ⟪P, P⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, hP, one_pow]
+      conv_lhs at h => arg 2; rw [hPc]
+      rw [inner_add_left, real_inner_smul_left, real_inner_smul_left] at h
+      exact h
+    rw [hδ, hβ]
+    linear_combination -(√D) * h1
+  have hevx : ev = (m / k) • (‖v‖ ^ 2 • x - ⟪x, v⟫_ℝ • v) - ‖x‖⁻¹ • x := rfl
   clear_value a ω b α β γ δ cs sn
-  have hkm : k = m * (ω ^ 2 * a ^ 3) := by
-    rw [h3]
-    have hm' := hm.ne'
-    field_simp
-  have hγ'' : γ = -(a * ω / (1 - e * cs)) * sn := by
-    have hm' := hm.ne'
-    have hω' := hω0.ne'
-    have ha' := ha0.ne'
-    have hb' := hb0.ne'
-    have h := hγ'
-    rw [hsD, hβ', hrc, hkm] at h
-    field_simp at h ⊢
-    linear_combination (norm := (field_simp; ring)) (-(1 / b)) * h
-  have hδ'' : δ = a * ω / (1 - e * cs) * (b * cs) := by
-    have hm' := hm.ne'
-    have hω' := hω0.ne'
-    have ha' := ha0.ne'
-    have hb' := hb0.ne'
-    have h := hδ'
-    rw [hsD, hα', hrc, hkm] at h
-    linear_combination (norm := skip) (a * ω / b) * h - a * ω * cs / (b * (1 - e * cs)) * hb2
-    field_simp
-    ring
+  obtain ⟨hγ'', hδ''⟩ := velocity_components hm hω0 ha0 hb0 hP hQ hPQ hdata hb2 h3 hxdec hvdec
+    hdet hsD hα' hβ' hrc hcs1 hevx hevP
   refine ⟨e, ω, t₀, P, Q, hdata, h3, ?_, ?_⟩
   · rw [ellipsePosition, hu, hcu, hsu, ← hb, ← hα', ← hβ', ← hxdec]
   · rw [ellipseVelocity, hu, hcu, hsu, ← hb]
