@@ -24,7 +24,8 @@ Complex solutions stand for their real and imaginary parts, which solve the same
 
 ## Main results
 - `isLinearizedEuler_deriv`: the derivative of a family of flows solves the linearized equations
-- `isLinearizedEuler_mode_iff`: a mode solves them iff Rayleigh's equation holds
+- `isLinearizedEuler_modePressure`, `rayleigh_equation_of_isLinearizedEuler_mode`,
+  `isLinearizedEuler_mode_iff`: a mode solves them iff Rayleigh's equation holds
 
 ## References
 - Lord Rayleigh, *On the Stability, or Instability, of certain Fluid Motions*, Proc. Lond. Math.
@@ -185,42 +186,60 @@ private theorem partialDeriv_profile_mul_wave {f : ℝ → ℂ} {f' : ℂ} (k : 
     ContinuousLinearMap.toSpanSingleton_apply]
   fin_cases κ <;> simp <;> ring
 
-/-- **Rayleigh's equation**: for `k ≠ 0` the mode `(φ', 0, −ikφ) e^{ik(x₁ − ct)}` solves the
-linearized equations with some twice continuously differentiable pressure in the layer
-`0 ≤ x₃ ≤ h` if and only if `(V − c)(φ'' − k²φ) = V'' φ` on `[0, h]`. -/
-theorem isLinearizedEuler_mode_iff {ρ k h : ℝ} (hρ : ρ ≠ 0) (hk : k ≠ 0) (hh : 0 < h) {c : ℂ}
-    {V : ℝ → ℝ} {φ : ℝ → ℂ} (hV : ContDiff ℝ 3 V) (hφ : ContDiff ℝ 3 φ) :
-    (∃ q : Event → ℂ, ContDiff ℝ 2 q ∧ ∀ x : Event, x 3 ∈ Icc 0 h →
-        IsLinearizedEuler ρ V (modeVelocity k c φ) q x)
-      ↔ ∀ z ∈ Icc 0 h,
-        ((V z : ℂ) - c) * (deriv (deriv φ) z - k ^ 2 * φ z)
-          = ((deriv (deriv V) z : ℝ) : ℂ) * φ z := by
-  have cd : ∀ {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {n : ℕ},
-      ContDiff ℝ (n + 1) f → ContDiff ℝ n (deriv f) := fun hf => (contDiff_succ_iff_deriv.1 hf).2.2
-  have V1 : ContDiff ℝ 2 (deriv V) := cd (n := 2) hV
-  have φ1 : ContDiff ℝ 2 (deriv φ) := cd (n := 2) hφ
-  have dV : ∀ z, HasDerivAt V (deriv V z) z := fun z =>
-    (hV.differentiable (by norm_num) z).hasDerivAt
-  have ddV : ∀ z, HasDerivAt (deriv V) (deriv (deriv V) z) z := fun z =>
-    (V1.differentiable two_ne_zero z).hasDerivAt
-  have dφ : ∀ z, HasDerivAt φ (deriv φ z) z := fun z =>
-    (hφ.differentiable (by norm_num) z).hasDerivAt
-  have ddφ : ∀ z, HasDerivAt (deriv φ) (deriv (deriv φ) z) z := fun z =>
-    (φ1.differentiable two_ne_zero z).hasDerivAt
+/-- A twice differentiable profile and its derivative have the expected derivatives. -/
+private theorem hasDerivAt_of_contDiff_two {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} (hf : ContDiff ℝ 2 f) (z : ℝ) :
+    HasDerivAt f (deriv f z) z ∧ HasDerivAt (deriv f) (deriv (deriv f) z) z :=
+  ⟨(hf.differentiable two_ne_zero z).hasDerivAt,
+    (((contDiff_succ_iff_deriv (n := 1)).1 hf).2.2.differentiable one_ne_zero z).hasDerivAt⟩
+
+/-- The derivative of the profile `(V − c) φ' − V' φ` of the pressure of a mode. -/
+private theorem hasDerivAt_modePressureProfile (c : ℂ) {V : ℝ → ℝ} {φ : ℝ → ℂ}
+    (hV : ContDiff ℝ 2 V) (hφ : ContDiff ℝ 2 φ) (z : ℝ) :
+    HasDerivAt (fun z => ((V z : ℂ) - c) * deriv φ z - ((deriv V z : ℝ) : ℂ) * φ z)
+      (((V z : ℂ) - c) * deriv (deriv φ) z - ((deriv (deriv V) z : ℝ) : ℂ) * φ z) z := by
+  obtain ⟨dV, ddV⟩ := hasDerivAt_of_contDiff_two hV z
+  obtain ⟨dφ, ddφ⟩ := hasDerivAt_of_contDiff_two hφ z
+  refine (((dV.ofReal_comp.sub_const c).mul ddφ).sub (ddV.ofReal_comp.mul dφ)).congr_deriv ?_
+  ring
+
+/-- The velocity of a mode is incompressible. -/
+private theorem sum_partialDeriv_modeVelocity (k : ℝ) (c : ℂ) {φ : ℝ → ℂ} (hφ : ContDiff ℝ 2 φ)
+    (x : Event) : ∑ i : Fin 3, partialDeriv i.succ (fun y => modeVelocity k c φ y i) x = 0 := by
+  have e0 : (0 : Fin 3).succ = 1 := rfl
+  have e1 : (1 : Fin 3).succ = 2 := rfl
+  have e2 : (2 : Fin 3).succ = 3 := rfl
+  have n13 : (1 : Fin 4) ≠ 3 := by decide
+  have n30 : (3 : Fin 4) ≠ 0 := by decide
+  have n31 : (3 : Fin 4) ≠ 1 := by decide
+  have c0 : (fun y => modeVelocity k c φ y 0)
+      = fun y => deriv φ (y 3) * travellingWave k c y := rfl
+  have c1 : (fun y => modeVelocity k c φ y 1) = fun _ => (0 : ℂ) := rfl
+  have c2 : (fun y => modeVelocity k c φ y 2)
+      = fun y => (-(I * k) * φ (y 3)) * travellingWave k c y := rfl
+  obtain ⟨dφ, ddφ⟩ := hasDerivAt_of_contDiff_two hφ (x 3)
+  rw [Fin.sum_univ_three, e0, e1, e2, c0, c1, c2,
+    partialDeriv_profile_mul_wave k c x ddφ,
+    partialDeriv_profile_mul_wave k c x (dφ.const_mul (-(I * k))), partialDeriv_const,
+    ite_eq_right n13, ite_eq_left rfl, ite_eq_left rfl, ite_eq_right n31, ite_eq_right n30]
+  ring
+
+/-- **The solution of a mode**: where Rayleigh's equation `(V − c)(φ'' − k²φ) = V'' φ` holds, the
+mode with the pressure `modePressure` solves the linearized equations. -/
+theorem isLinearizedEuler_modePressure {ρ k : ℝ} (hρ : ρ ≠ 0) {c : ℂ} {V : ℝ → ℝ} {φ : ℝ → ℂ}
+    (hV : ContDiff ℝ 2 V) (hφ : ContDiff ℝ 2 φ) {x : Event}
+    (ray : ((V (x 3) : ℂ) - c) * (deriv (deriv φ) (x 3) - k ^ 2 * φ (x 3))
+      = ((deriv (deriv V) (x 3) : ℝ) : ℂ) * φ (x 3)) :
+    IsLinearizedEuler ρ V (modeVelocity k c φ) (modePressure ρ k c V φ) x := by
+  refine ⟨fun i => ?_, sum_partialDeriv_modeVelocity k c hφ x⟩
   set P : ℝ → ℂ := fun z => ((V z : ℂ) - c) * deriv φ z - ((deriv V z : ℝ) : ℂ) * φ z with hP
   set P' : ℝ → ℂ := fun z => ((V z : ℂ) - c) * deriv (deriv φ) z
     - ((deriv (deriv V) z : ℝ) : ℂ) * φ z with hP'
-  have dP : ∀ z, HasDerivAt P (P' z) z := fun z => by
-    refine ((((dV z).ofReal_comp.sub_const c).mul (ddφ z)).sub
-      ((ddV z).ofReal_comp.mul (dφ z))).congr_deriv ?_
-    rw [hP']
-    ring
   have e0 : (0 : Fin 3).succ = 1 := rfl
   have e1 : (1 : Fin 3).succ = 2 := rfl
   have e2 : (2 : Fin 3).succ = 3 := rfl
   have n01 : (0 : Fin 4) ≠ 1 := by decide
   have n03 : (0 : Fin 4) ≠ 3 := by decide
-  have n10 : (1 : Fin 4) ≠ 0 := by decide
   have n13 : (1 : Fin 4) ≠ 3 := by decide
   have n20 : (2 : Fin 4) ≠ 0 := by decide
   have n21 : (2 : Fin 4) ≠ 1 := by decide
@@ -234,129 +253,177 @@ theorem isLinearizedEuler_mode_iff {ρ k h : ℝ} (hρ : ρ ≠ 0) (hk : k ≠ 0
       = fun y => (-(I * k) * φ (y 3)) * travellingWave k c y := rfl
   have w2 : ∀ x, modeVelocity k c φ x 2 = -(I * k) * φ (x 3) * travellingWave k c x :=
     fun _ => rfl
+  obtain ⟨dφ, ddφ⟩ := hasDerivAt_of_contDiff_two hφ (x 3)
+  have d0 := partialDeriv_profile_mul_wave k c x ddφ
+  have d2 := partialDeriv_profile_mul_wave k c x (dφ.const_mul (-(I * k)))
+  have dq : ∀ κ : Fin 4, partialDeriv κ (modePressure ρ k c V φ) x
+      = (if κ = 3 then -ρ * P' (x 3) * travellingWave k c x else 0)
+        + (if κ = 1 then I * k else if κ = 0 then -(I * k * c) else 0)
+          * (-ρ * P (x 3) * travellingWave k c x) := fun κ =>
+    partialDeriv_profile_mul_wave (f := fun z => -ρ * P z) k c x
+      ((hasDerivAt_modePressureProfile c hV hφ (x 3)).const_mul _) κ
+  have hρ' : (ρ : ℂ) ≠ 0 := ofReal_ne_zero.2 hρ
+  fin_cases i
+  · simp only [Fin.zero_eta, ite_true]
+    rw [c0, d0, d0, dq, e0, w2, hP]
+    simp only [n01, n03, n13, ite_true, ite_false, Complex.real_smul, ofReal_inv]
+    field_simp
+    ring
+  · have z1 : (1 : Fin 3) = 0 ↔ False := by decide
+    simp only [Fin.mk_one, z1, ite_false]
+    rw [c1, partialDeriv_const, partialDeriv_const, dq, e1, ite_eq_right n23, ite_eq_right n21,
+      ite_eq_right n20]
+    simp
+  · have z2 : (2 : Fin 3) = 0 ↔ False := by decide
+    simp only [Fin.reduceFinMk, z2, ite_false]
+    rw [c2, d2, d2, dq, e2, hP']
+    simp only [n01, n03, n13, n30, n31, ite_true, ite_false, Complex.real_smul, ofReal_inv]
+    field_simp
+    linear_combination
+      (-(k : ℂ) ^ 2 * ((V (x 3) : ℂ) - c) * φ (x 3) * travellingWave k c x) * I_sq
+      - travellingWave k c x * ray
+
+/-- **The pressure can be eliminated**: if a mode with `k ≠ 0` solves the linearized equations in
+the layer `0 ≤ x₃ ≤ h` with a twice continuously differentiable pressure, then Rayleigh's equation
+holds there, since the mixed derivatives of the pressure agree. -/
+theorem rayleigh_equation_of_isLinearizedEuler_mode {ρ k h : ℝ} (hρ : ρ ≠ 0) (hk : k ≠ 0)
+    (hh : 0 < h) {c : ℂ} {V : ℝ → ℝ} {φ : ℝ → ℂ} (hV : ContDiff ℝ 2 V) (hφ : ContDiff ℝ 2 φ)
+    {q : Event → ℂ} (hq : ContDiff ℝ 2 q)
+    (H : ∀ x : Event, x 3 ∈ Icc 0 h → IsLinearizedEuler ρ V (modeVelocity k c φ) q x) :
+    ∀ z ∈ Icc 0 h, ((V z : ℂ) - c) * (deriv (deriv φ) z - k ^ 2 * φ z)
+      = ((deriv (deriv V) z : ℝ) : ℂ) * φ z := by
+  have cd : ∀ {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {n : ℕ},
+      ContDiff ℝ (n + 1) f → ContDiff ℝ n (deriv f) := fun hf => (contDiff_succ_iff_deriv.1 hf).2.2
+  have V1 : ContDiff ℝ 1 (deriv V) := cd (n := 1) hV
+  have φ1 : ContDiff ℝ 1 (deriv φ) := cd (n := 1) hφ
+  have dV := fun z => (hasDerivAt_of_contDiff_two hV z).1
+  have dφ := fun z => (hasDerivAt_of_contDiff_two hφ z).1
+  have ddφ := fun z => (hasDerivAt_of_contDiff_two hφ z).2
+  set P : ℝ → ℂ := fun z => ((V z : ℂ) - c) * deriv φ z - ((deriv V z : ℝ) : ℂ) * φ z with hP
+  set P' : ℝ → ℂ := fun z => ((V z : ℂ) - c) * deriv (deriv φ) z
+    - ((deriv (deriv V) z : ℝ) : ℂ) * φ z with hP'
+  have dP : ∀ z, HasDerivAt P (P' z) z := fun z => hasDerivAt_modePressureProfile c hV hφ z
+  have e0 : (0 : Fin 3).succ = 1 := rfl
+  have e2 : (2 : Fin 3).succ = 3 := rfl
+  have n01 : (0 : Fin 4) ≠ 1 := by decide
+  have n03 : (0 : Fin 4) ≠ 3 := by decide
+  have n13 : (1 : Fin 4) ≠ 3 := by decide
+  have n30 : (3 : Fin 4) ≠ 0 := by decide
+  have n31 : (3 : Fin 4) ≠ 1 := by decide
+  have c0 : (fun y => modeVelocity k c φ y 0)
+      = fun y => deriv φ (y 3) * travellingWave k c y := rfl
+  have c2 : (fun y => modeVelocity k c φ y 2)
+      = fun y => (-(I * k) * φ (y 3)) * travellingWave k c y := rfl
+  have w2 : ∀ x, modeVelocity k c φ x 2 = -(I * k) * φ (x 3) * travellingWave k c x :=
+    fun _ => rfl
   have d0 := fun (x : Event) => partialDeriv_profile_mul_wave k c x (ddφ (x 3))
   have d2 := fun (x : Event) => partialDeriv_profile_mul_wave k c x
     ((dφ (x 3)).const_mul (-(I * k)))
   have W : ∀ x, travellingWave k c x ≠ 0 := fun x => Complex.exp_ne_zero _
-  have incompressible : ∀ x : Event,
-      ∑ i : Fin 3, partialDeriv i.succ (fun y => modeVelocity k c φ y i) x = 0 := by
-    intro x
-    rw [Fin.sum_univ_three, e0, e1, e2, c0, c1, c2, d0, d2, partialDeriv_const, ite_eq_right n13,
-      ite_eq_left rfl, ite_eq_left rfl, ite_eq_right n31, ite_eq_right n30]
-    ring
   have hρ' : (ρ : ℂ) ≠ 0 := ofReal_ne_zero.2 hρ
   have hik : I * (k : ℂ) ≠ 0 := mul_ne_zero I_ne_zero (ofReal_ne_zero.2 hk)
-  constructor
-  · rintro ⟨q, hq, H⟩
-    have inner : ∀ z ∈ Ioo 0 h, P' z = k ^ 2 * (((V z : ℂ) - c) * φ z) := by
-      intro z hz
-      set x : Event := Pi.single 3 z with hx
-      have x3 : x 3 = z := Pi.single_eq_same _ _
-      have m1 : ∀ y : Event, y 3 ∈ Icc 0 h →
-          partialDeriv 1 q y = (-ρ * (I * k)) * P (y 3) * travellingWave k c y := by
-        intro y hy
-        have m := (H y hy).momentum 0
-        rw [c0, d0, d0, e0, ite_eq_right n03, ite_eq_right n01, ite_eq_left rfl,
-          ite_eq_right n13, ite_eq_left rfl, ite_eq_left rfl, w2] at m
-        simp only [Complex.real_smul, ofReal_inv] at m
-        have := congrArg (fun a => -(ρ : ℂ) * a) m
-        simp only [neg_mul_neg, mul_inv_cancel_left₀ hρ'] at this
-        rw [← this, hP]
-        ring
-      have m3 : ∀ y : Event, y 3 ∈ Icc 0 h → partialDeriv 3 q y
-          = (-ρ * (k ^ 2 * (((V (y 3) : ℂ) - c) * φ (y 3)))) * travellingWave k c y := by
-        intro y hy
-        have m := (H y hy).momentum 2
-        have z2 : (2 : Fin 3) = 0 ↔ False := by decide
-        rw [c2, d2, d2, e2, ite_eq_right n03, ite_eq_right n01, ite_eq_left rfl,
-          ite_eq_right n13, ite_eq_left rfl] at m
-        simp only [z2, ite_false, Complex.real_smul, ofReal_inv] at m
-        have := congrArg (fun a => -(ρ : ℂ) * a) m
-        simp only [neg_mul_neg, mul_inv_cancel_left₀ hρ'] at this
-        rw [← this]
-        linear_combination ((ρ : ℂ) * ((V (y 3) : ℂ) - c) * (k : ℂ) ^ 2 * φ (y 3)
-          * travellingWave k c y) * I_sq
-      -- the mixed derivatives of the pressure agree
-      have symm : partialDeriv 3 (partialDeriv 1 q) x = partialDeriv 1 (partialDeriv 3 q) x :=
-        partialDeriv_comm hq 3 1 x
-      have near : ∀ᶠ y in nhds x, y 3 ∈ Icc 0 h := by
-        have : x 3 ∈ Ioo 0 h := x3 ▸ hz
-        filter_upwards [(continuous_apply (3 : Fin 4)).continuousAt.preimage_mem_nhds
-          (Ioo_mem_nhds this.1 this.2)] with y hy
-        exact Ioo_subset_Icc_self hy
-      have l : partialDeriv 3 (partialDeriv 1 q) x
-          = (-ρ * (I * k)) * P' z * travellingWave k c x := by
-        have e : partialDeriv 1 q =ᶠ[nhds x]
-            fun y => ((-ρ * (I * k)) * P (y 3)) * travellingWave k c y :=
-          near.mono fun y hy => m1 y hy
-        have d := partialDeriv_profile_mul_wave k c x ((dP (x 3)).const_mul (-ρ * (I * k))) 3
-        rw [ite_eq_left rfl, ite_eq_right n31, ite_eq_right n30, zero_mul, add_zero] at d
-        unfold partialDeriv at d e ⊢
-        rw [e.fderiv_eq, d, x3]
-      have r : partialDeriv 1 (partialDeriv 3 q) x
-          = I * k * ((-ρ * (k ^ 2 * (((V z : ℂ) - c) * φ z))) * travellingWave k c x) := by
-        have e : partialDeriv 3 q =ᶠ[nhds x]
-            fun y => (-ρ * (k ^ 2 * (((V (y 3) : ℂ) - c) * φ (y 3)))) * travellingWave k c y :=
-          near.mono fun y hy => m3 y hy
-        have dg := ((((dV (x 3)).ofReal_comp.sub_const c).mul (dφ (x 3))).const_mul
-          ((k : ℂ) ^ 2)).const_mul (-(ρ : ℂ))
-        have d := partialDeriv_profile_mul_wave k c x dg 1
-        rw [ite_eq_right n13, ite_eq_left rfl, zero_add] at d
-        simp only [Pi.mul_apply] at d
-        unfold partialDeriv at d e ⊢
-        rw [e.fderiv_eq, d, x3]
-      rw [l, r] at symm
-      have cancel : (-ρ * (I * k) * travellingWave k c x) ≠ 0 :=
-        mul_ne_zero (mul_ne_zero (neg_ne_zero.2 hρ') hik) (W x)
-      refine mul_left_cancel₀ cancel ?_
-      linear_combination symm
-    have cl : EqOn P' (fun z => (k : ℂ) ^ 2 * (((V z : ℂ) - c) * φ z)) (Icc 0 h) := by
-      have cP' : Continuous P' :=
-        (((continuous_ofReal.comp hV.continuous).sub continuous_const).mul
-          (cd (n := 1) φ1).continuous).sub
-            ((continuous_ofReal.comp (cd (n := 1) V1).continuous).mul hφ.continuous)
-      have h' := EqOn.closure (s := Ioo 0 h) inner cP'
-        (continuous_const.mul (((continuous_ofReal.comp hV.continuous).sub continuous_const).mul
-          hφ.continuous))
-      rwa [closure_Ioo hh.ne] at h'
+  have inner : ∀ z ∈ Ioo 0 h, P' z = k ^ 2 * (((V z : ℂ) - c) * φ z) := by
     intro z hz
-    have e := cl hz
-    rw [hP'] at e
-    linear_combination e
-  · intro rayleigh
-    refine ⟨modePressure ρ k c V φ, ?_, fun x hx => ⟨fun i => ?_, incompressible x⟩⟩
-    · have cP : ContDiff ℝ 2 P :=
-        (((ofRealCLM.contDiff.comp (hV.of_le (by norm_num))).sub contDiff_const).mul φ1).sub
-          ((ofRealCLM.contDiff.comp V1).mul (hφ.of_le (by norm_num)))
-      have x3 : ContDiff ℝ 2 fun x : Event => x 3 := contDiff_pi.1 contDiff_id 3
-      have xc : ∀ i : Fin 4, ContDiff ℝ 2 fun x : Event => ((x i : ℝ) : ℂ) := fun i =>
-        ofRealCLM.contDiff.comp (contDiff_pi.1 contDiff_id i)
-      exact (contDiff_const.mul (cP.comp x3)).mul
-        (contDiff_const.mul ((xc 1).sub (contDiff_const.mul (xc 0)))).cexp
-    have dq : ∀ κ : Fin 4, partialDeriv κ (modePressure ρ k c V φ) x
-        = (if κ = 3 then -ρ * P' (x 3) * travellingWave k c x else 0)
-          + (if κ = 1 then I * k else if κ = 0 then -(I * k * c) else 0)
-            * (-ρ * P (x 3) * travellingWave k c x) := fun κ =>
-      partialDeriv_profile_mul_wave (f := fun z => -ρ * P z) k c x ((dP (x 3)).const_mul _) κ
-    have ray := rayleigh (x 3) hx
-    fin_cases i
-    · simp only [Fin.zero_eta, ite_true]
-      rw [c0, d0, d0, dq, e0, w2, hP]
-      simp only [n01, n03, n13, ite_true, ite_false, Complex.real_smul, ofReal_inv]
-      field_simp
+    set x : Event := Pi.single 3 z with hx
+    have x3 : x 3 = z := Pi.single_eq_same _ _
+    have m1 : ∀ y : Event, y 3 ∈ Icc 0 h →
+        partialDeriv 1 q y = (-ρ * (I * k)) * P (y 3) * travellingWave k c y := by
+      intro y hy
+      have m := (H y hy).momentum 0
+      rw [c0, d0, d0, e0, ite_eq_right n03, ite_eq_right n01, ite_eq_left rfl,
+        ite_eq_right n13, ite_eq_left rfl, ite_eq_left rfl, w2] at m
+      simp only [Complex.real_smul, ofReal_inv] at m
+      have := congrArg (fun a => -(ρ : ℂ) * a) m
+      simp only [neg_mul_neg, mul_inv_cancel_left₀ hρ'] at this
+      rw [← this, hP]
       ring
-    · have z1 : (1 : Fin 3) = 0 ↔ False := by decide
-      simp only [Fin.mk_one, z1, ite_false]
-      rw [c1, partialDeriv_const, partialDeriv_const, dq, e1, ite_eq_right n23, ite_eq_right n21,
-        ite_eq_right n20]
-      simp
-    · have z2 : (2 : Fin 3) = 0 ↔ False := by decide
-      simp only [Fin.reduceFinMk, z2, ite_false]
-      rw [c2, d2, d2, dq, e2, hP']
-      simp only [n01, n03, n13, n30, n31, ite_true, ite_false, Complex.real_smul, ofReal_inv]
-      field_simp
-      linear_combination
-        (-(k : ℂ) ^ 2 * ((V (x 3) : ℂ) - c) * φ (x 3) * travellingWave k c x) * I_sq
-        - travellingWave k c x * ray
+    have m3 : ∀ y : Event, y 3 ∈ Icc 0 h → partialDeriv 3 q y
+        = (-ρ * (k ^ 2 * (((V (y 3) : ℂ) - c) * φ (y 3)))) * travellingWave k c y := by
+      intro y hy
+      have m := (H y hy).momentum 2
+      have z2 : (2 : Fin 3) = 0 ↔ False := by decide
+      rw [c2, d2, d2, e2, ite_eq_right n03, ite_eq_right n01, ite_eq_left rfl,
+        ite_eq_right n13, ite_eq_left rfl] at m
+      simp only [z2, ite_false, Complex.real_smul, ofReal_inv] at m
+      have := congrArg (fun a => -(ρ : ℂ) * a) m
+      simp only [neg_mul_neg, mul_inv_cancel_left₀ hρ'] at this
+      rw [← this]
+      linear_combination ((ρ : ℂ) * ((V (y 3) : ℂ) - c) * (k : ℂ) ^ 2 * φ (y 3)
+        * travellingWave k c y) * I_sq
+    -- the mixed derivatives of the pressure agree
+    have symm : partialDeriv 3 (partialDeriv 1 q) x = partialDeriv 1 (partialDeriv 3 q) x :=
+      partialDeriv_comm hq 3 1 x
+    have near : ∀ᶠ y in nhds x, y 3 ∈ Icc 0 h := by
+      have : x 3 ∈ Ioo 0 h := x3 ▸ hz
+      filter_upwards [(continuous_apply (3 : Fin 4)).continuousAt.preimage_mem_nhds
+        (Ioo_mem_nhds this.1 this.2)] with y hy
+      exact Ioo_subset_Icc_self hy
+    have l : partialDeriv 3 (partialDeriv 1 q) x
+        = (-ρ * (I * k)) * P' z * travellingWave k c x := by
+      have e : partialDeriv 1 q =ᶠ[nhds x]
+          fun y => ((-ρ * (I * k)) * P (y 3)) * travellingWave k c y :=
+        near.mono fun y hy => m1 y hy
+      have d := partialDeriv_profile_mul_wave k c x ((dP (x 3)).const_mul (-ρ * (I * k))) 3
+      rw [ite_eq_left rfl, ite_eq_right n31, ite_eq_right n30, zero_mul, add_zero] at d
+      unfold partialDeriv at d e ⊢
+      rw [e.fderiv_eq, d, x3]
+    have r : partialDeriv 1 (partialDeriv 3 q) x
+        = I * k * ((-ρ * (k ^ 2 * (((V z : ℂ) - c) * φ z))) * travellingWave k c x) := by
+      have e : partialDeriv 3 q =ᶠ[nhds x]
+          fun y => (-ρ * (k ^ 2 * (((V (y 3) : ℂ) - c) * φ (y 3)))) * travellingWave k c y :=
+        near.mono fun y hy => m3 y hy
+      have dg := ((((dV (x 3)).ofReal_comp.sub_const c).mul (dφ (x 3))).const_mul
+        ((k : ℂ) ^ 2)).const_mul (-(ρ : ℂ))
+      have d := partialDeriv_profile_mul_wave k c x dg 1
+      rw [ite_eq_right n13, ite_eq_left rfl, zero_add] at d
+      simp only [Pi.mul_apply] at d
+      unfold partialDeriv at d e ⊢
+      rw [e.fderiv_eq, d, x3]
+    rw [l, r] at symm
+    have cancel : (-ρ * (I * k) * travellingWave k c x) ≠ 0 :=
+      mul_ne_zero (mul_ne_zero (neg_ne_zero.2 hρ') hik) (W x)
+    refine mul_left_cancel₀ cancel ?_
+    linear_combination symm
+  have cl : EqOn P' (fun z => (k : ℂ) ^ 2 * (((V z : ℂ) - c) * φ z)) (Icc 0 h) := by
+    have cP' : Continuous P' :=
+      (((continuous_ofReal.comp hV.continuous).sub continuous_const).mul
+        (cd (n := 0) φ1).continuous).sub
+          ((continuous_ofReal.comp (cd (n := 0) V1).continuous).mul hφ.continuous)
+    have h' := EqOn.closure (s := Ioo 0 h) inner cP'
+      (continuous_const.mul (((continuous_ofReal.comp hV.continuous).sub continuous_const).mul
+        hφ.continuous))
+    rwa [closure_Ioo hh.ne] at h'
+  intro z hz
+  have e := cl hz
+  rw [hP'] at e
+  linear_combination e
+
+/-- **Rayleigh's equation**: for `k ≠ 0` the mode `(φ', 0, −ikφ) e^{ik(x₁ − ct)}` solves the
+linearized equations with some twice continuously differentiable pressure in the layer
+`0 ≤ x₃ ≤ h` if and only if `(V − c)(φ'' − k²φ) = V'' φ` on `[0, h]`. -/
+theorem isLinearizedEuler_mode_iff {ρ k h : ℝ} (hρ : ρ ≠ 0) (hk : k ≠ 0) (hh : 0 < h) {c : ℂ}
+    {V : ℝ → ℝ} {φ : ℝ → ℂ} (hV : ContDiff ℝ 3 V) (hφ : ContDiff ℝ 3 φ) :
+    (∃ q : Event → ℂ, ContDiff ℝ 2 q ∧ ∀ x : Event, x 3 ∈ Icc 0 h →
+        IsLinearizedEuler ρ V (modeVelocity k c φ) q x)
+      ↔ ∀ z ∈ Icc 0 h,
+        ((V z : ℂ) - c) * (deriv (deriv φ) z - k ^ 2 * φ z)
+          = ((deriv (deriv V) z : ℝ) : ℂ) * φ z := by
+  refine ⟨fun ⟨q, hq, H⟩ => ?_, fun rayleigh => ?_⟩
+  · exact rayleigh_equation_of_isLinearizedEuler_mode hρ hk hh (hV.of_le (by norm_num))
+      (hφ.of_le (by norm_num)) hq H
+  refine ⟨modePressure ρ k c V φ, ?_, fun x hx => isLinearizedEuler_modePressure hρ
+    (hV.of_le (by norm_num)) (hφ.of_le (by norm_num)) (rayleigh (x 3) hx)⟩
+  have cd : ∀ {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {n : ℕ},
+      ContDiff ℝ (n + 1) f → ContDiff ℝ n (deriv f) := fun hf => (contDiff_succ_iff_deriv.1 hf).2.2
+  have V1 : ContDiff ℝ 2 (deriv V) := cd (n := 2) hV
+  have φ1 : ContDiff ℝ 2 (deriv φ) := cd (n := 2) hφ
+  have cP : ContDiff ℝ 2 fun z => ((V z : ℂ) - c) * deriv φ z - ((deriv V z : ℝ) : ℂ) * φ z :=
+    (((ofRealCLM.contDiff.comp (hV.of_le (by norm_num))).sub contDiff_const).mul φ1).sub
+      ((ofRealCLM.contDiff.comp V1).mul (hφ.of_le (by norm_num)))
+  have x3 : ContDiff ℝ 2 fun x : Event => x 3 := contDiff_pi.1 contDiff_id 3
+  have xc : ∀ i : Fin 4, ContDiff ℝ 2 fun x : Event => ((x i : ℝ) : ℂ) := fun i =>
+    ofRealCLM.contDiff.comp (contDiff_pi.1 contDiff_id i)
+  exact (contDiff_const.mul (cP.comp x3)).mul
+    (contDiff_const.mul ((xc 1).sub (contDiff_const.mul (xc 0)))).cexp
 
 end PhysicsMath.FluidDynamics.ShearFlows
