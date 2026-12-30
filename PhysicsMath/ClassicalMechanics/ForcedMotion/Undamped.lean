@@ -16,9 +16,6 @@ the amplitude stays finite (`Resonance.lean`).
   linearly, and the motion is unbounded (`not_bounded_resonant`)
 - `position_eq_beats`: for `ω² ≠ ω₀²` it is
   `(2f/(ω₀² - ω²)) sin((ω₀ - ω)t/2) sin((ω₀ + ω)t/2)`: a fast oscillation inside a slow one
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Mechanics*, §22
 -/
 
 @[expose] public section

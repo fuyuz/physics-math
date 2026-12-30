@@ -25,9 +25,6 @@ coordinates used at the end the axes are east, north and up at the latitude `λ`
   `(1/3) Ω g cos λ t³`, with an error of at most `g |cos λ| Ω³ t⁵/15`
 - `north_deflection_le`: the displacement to the south is of the order `g Ω² t⁴`
 - `east_fall_100m`: after a fall of 100 m at the equator, between `2.1` and `2.3` cm
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Mechanics*, §39, problem
 -/
 
 @[expose] public section

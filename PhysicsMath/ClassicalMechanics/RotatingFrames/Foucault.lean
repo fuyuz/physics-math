@@ -34,7 +34,6 @@ direction of the vertical), the vertical velocity is neglected in the Coriolis a
 ## References
 - L. Foucault, *Démonstration physique du mouvement de rotation de la Terre au moyen du pendule*,
   C. R. Acad. Sci. Paris **32**, 135 (1851)
-- L. D. Landau, E. M. Lifshitz, *Mechanics*, §39, problem
 -/
 
 @[expose] public section

@@ -33,9 +33,6 @@ the velocity (an approximation) and a force `f` that does not depend on the moti
 
 ## Not covered
 Dry friction, a friction that is not proportional to the velocity, forces that are not continuous.
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Mechanics*, §§22, 25, 26
 -/
 
 @[expose] public section

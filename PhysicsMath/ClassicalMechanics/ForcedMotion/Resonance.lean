@@ -34,9 +34,6 @@ unit mass.
 - `integral_absorbedPower`: `∫₀^∞ P dω = πf²/4`, independent of `γ` and `ω₀`
 - `drivenAmplitude_le`, `drivenAmplitude_eq_iff`: the largest amplitude is at
   `ω² = ω₀² - 2γ²` if this is positive, else at `ω = 0`
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Mechanics*, §§25, 26
 -/
 
 @[expose] public section

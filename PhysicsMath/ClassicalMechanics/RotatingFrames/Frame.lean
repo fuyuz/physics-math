@@ -27,9 +27,6 @@ angular velocity is an input (for the earth an approximation).
 - `hasGradientAt_centrifugalPotential`: the centrifugal acceleration has the potential `-|Ω × r|²/2`
 - `jacobiIntegral_eq`: for a force with the potential `V` (at rest in the rotating frame),
   **Jacobi's integral** `|r'|²/2 + V - |Ω × r|²/2` is constant
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Mechanics*, §39
 -/
 
 @[expose] public section
