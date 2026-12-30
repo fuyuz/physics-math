@@ -24,7 +24,8 @@ and the limit of long times second.
 - `tendsto_meanSquare_bead_div_sqrt`: **`⟨Δx²⟩/√t → 2b² √(3T/(πζb²))`**
 
 ## Not covered
-The end beads, which move twice as far, and the reptation regime of entangled chains.
+The end beads, whose mean square displacement is twice as large, and the reptation regime of
+entangled chains.
 
 ## References
 - M. Doi, S. F. Edwards, *The Theory of Polymer Dynamics* (Oxford, 1986)
