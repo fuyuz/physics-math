@@ -304,7 +304,8 @@ theorem hasDerivAt_backgroundExcess (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ
   have pd : ∀ κ : Fin 4, IsCellPeriodic L₁ L₂ (partialDeriv κ θ) := fun κ =>
     H.periodic_temperature.partialDeriv κ
   have cg : Continuous fun z => backgroundExcess δ z := continuous_backgroundExcess δ
-  have der : HasDerivAt (fun s => ∫ z in (0 : ℝ)..1, backgroundExcess δ z * planeIntegral L₁ L₂ θ s z)
+  have der : HasDerivAt
+      (fun s => ∫ z in (0 : ℝ)..1, backgroundExcess δ z * planeIntegral L₁ L₂ θ s z)
       (∫ z in (0 : ℝ)..1, backgroundExcess δ z * planeIntegral L₁ L₂ (partialDeriv 0 θ) t z) t :=
     hasDerivAt_intervalIntegral_of_continuous
       (F := fun s z => backgroundExcess δ z * planeIntegral L₁ L₂ θ s z)
@@ -384,7 +385,8 @@ theorem hasDerivAt_backgroundExcess (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ
     (continuous_id.mul cF').intervalIntegrable _ _
   have i2 : IntervalIntegrable (fun z => (2 * δ)⁻¹ * (twoLayerRamp 1 δ z * F' z)) volume 0 1 :=
     (continuous_const.mul (cr.mul cF')).intervalIntegrable _ _
-  have split : (∫ z in (0 : ℝ)..1, backgroundExcess δ z * planeIntegral L₁ L₂ (partialDeriv 0 θ) t z)
+  have split : (∫ z in (0 : ℝ)..1,
+        backgroundExcess δ z * planeIntegral L₁ L₂ (partialDeriv 0 θ) t z)
       = (∫ z in (0 : ℝ)..1, z * F' z)
         - (2 * δ)⁻¹ * ∫ z in (0 : ℝ)..1, twoLayerRamp 1 δ z * F' z := by
     rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_sub i1 i2]

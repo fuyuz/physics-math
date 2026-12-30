@@ -109,7 +109,8 @@ private theorem functional_bounds (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ p
     (continuous_backgroundExcess δ).comp (continuous_apply 3)
   set W : ScalarField := fun x => 1 / 2 * θ x ^ 2 + -2 * (backgroundExcess δ (x 3) * θ x) with hW
   have c1 : Continuous fun x => 1 / 2 * θ x ^ 2 := continuous_const.mul (cθ.pow 2)
-  have c2 : Continuous fun x => -2 * (backgroundExcess δ (x 3) * θ x) := continuous_const.mul (cg.mul cθ)
+  have c2 : Continuous fun x => -2 * (backgroundExcess δ (x 3) * θ x) :=
+    continuous_const.mul (cg.mul cθ)
   have cW : Continuous W := c1.add c2
   have eg : (∫ z in (0 : ℝ)..1, backgroundExcess δ z * planeIntegral L₁ L₂ θ t z)
       = layerIntegral L₁ L₂ 1 (fun x => backgroundExcess δ (x 3) * θ x) t := by

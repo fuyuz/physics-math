@@ -193,7 +193,8 @@ theorem isLinearizedEuler_mode_iff {ρ k h : ℝ} (hρ : ρ ≠ 0) (hk : k ≠ 0
     (∃ q : Event → ℂ, ContDiff ℝ 2 q ∧ ∀ x : Event, x 3 ∈ Icc 0 h →
         IsLinearizedEuler ρ V (modeVelocity k c φ) q x)
       ↔ ∀ z ∈ Icc 0 h,
-        ((V z : ℂ) - c) * (deriv (deriv φ) z - k ^ 2 * φ z) = ((deriv (deriv V) z : ℝ) : ℂ) * φ z := by
+        ((V z : ℂ) - c) * (deriv (deriv φ) z - k ^ 2 * φ z)
+          = ((deriv (deriv V) z : ℝ) : ℂ) * φ z := by
   have cd : ∀ {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {n : ℕ},
       ContDiff ℝ (n + 1) f → ContDiff ℝ n (deriv f) := fun hf => (contDiff_succ_iff_deriv.1 hf).2.2
   have V1 : ContDiff ℝ 2 (deriv V) := cd (n := 2) hV
@@ -354,7 +355,8 @@ theorem isLinearizedEuler_mode_iff {ρ k h : ℝ} (hρ : ρ ≠ 0) (hk : k ≠ 0
       rw [c2, d2, d2, dq, e2, hP']
       simp only [n01, n03, n13, n30, n31, ite_true, ite_false, Complex.real_smul, ofReal_inv]
       field_simp
-      linear_combination (-(k : ℂ) ^ 2 * ((V (x 3) : ℂ) - c) * φ (x 3) * travellingWave k c x) * I_sq
+      linear_combination
+        (-(k : ℂ) ^ 2 * ((V (x 3) : ℂ) - c) * φ (x 3) * travellingWave k c x) * I_sq
         - travellingWave k c x * ray
 
 end PhysicsMath.FluidDynamics.ShearFlows
