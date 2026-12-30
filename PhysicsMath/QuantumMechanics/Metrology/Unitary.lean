@@ -24,6 +24,7 @@ the unitary rotation with the generator `G`, which describes the apparatus. No n
 - `hasDerivAt_rotatedState`
 - `quantumFisher_rotationDeriv`, `quantumFisher_rotatedState`
 - `quantumFisher_rotationDeriv_le_variance`: `F ≤ 4 Var G`
+- `quantumFisher_rotationDeriv_le_width`: `F ≤ (g_max - g_min)²`
 - `quantumFisher_ofState`: `F = 4 Var G` for pure states
 - `IsTangent.sq_re_tr_le`, `norm_sq_tr_commutator_le`: error propagation
 
@@ -226,6 +227,63 @@ theorem quantumFisher_rotationDeriv_le_expectation (ρ : DensityOperator H) (G :
 theorem quantumFisher_rotationDeriv_le_variance (ρ : DensityOperator H) (G : Observable H) :
     quantumFisher ρ (rotationDeriv ρ (G : Op H)) ≤ 4 * stateVariance ρ (G : Op H) :=
   quantumFisher_rotationDeriv_le_expectation ρ G _
+
+/-- `F ≤ 4 r²` if the generator differs from a number by at most `r` in norm; for the largest
+and smallest values of `G` this is `F ≤ (g_max - g_min)²`. -/
+theorem quantumFisher_rotationDeriv_le_norm (ρ : DensityOperator H) (G : Observable H) {c r : ℝ}
+    (h : ∀ v, ‖(G : Op H) v - (c : ℂ) • v‖ ≤ r * ‖v‖) :
+    quantumFisher ρ (rotationDeriv ρ (G : Op H)) ≤ 4 * r ^ 2 := by
+  refine (quantumFisher_rotationDeriv_le_expectation ρ G c).trans
+    (mul_le_mul_of_nonneg_left ?_ zero_le_four)
+  have hsa : IsSelfAdjoint ((G : Op H) - (c : ℂ) • 1) :=
+    G.2.sub (IsSelfAdjoint.smul (Complex.conj_ofReal c) (.one _))
+  rw [expectation_mul_self_eq_sum ρ hsa]
+  calc ∑ i, ∑ j, ρ.eigenvalues i * ‖⟪ρ.eigenvectorBasis j,
+        ((G : Op H) - (c : ℂ) • 1) (ρ.eigenvectorBasis i)⟫_ℂ‖ ^ 2
+      ≤ ∑ i, ρ.eigenvalues i * r ^ 2 := by
+        refine sum_le_sum fun i _ => ?_
+        rw [← mul_sum, ρ.eigenvectorBasis.sum_sq_norm_inner_right]
+        refine mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) ?_ 2)
+          (ρ.eigenvalues_nonneg i)
+        have h1 := h (ρ.eigenvectorBasis i)
+        rwa [ρ.eigenvectorBasis.norm_eq_one, mul_one] at h1
+    _ = r ^ 2 := by rw [← sum_mul, ρ.sum_eigenvalues, one_mul]
+
+/-- **`F ≤ (g_max - g_min)²`**: if all eigenvalues of the generator lie in `[a, b]`. -/
+theorem quantumFisher_rotationDeriv_le_width (ρ : DensityOperator H) (G : Observable H) {a b : ℝ}
+    (h : ∀ i, a ≤ (G.2.isSymmetric).eigenvalues rfl i ∧ (G.2.isSymmetric).eigenvalues rfl i ≤ b) :
+    quantumFisher ρ (rotationDeriv ρ (G : Op H)) ≤ (b - a) ^ 2 := by
+  have hsymm : ((G : Op H) : H →ₗ[ℂ] H).IsSymmetric := G.2.isSymmetric
+  set f := hsymm.eigenvectorBasis rfl with hf
+  set g := hsymm.eigenvalues rfl with hg
+  have hGf : ∀ i, (G : Op H) (f i) = (g i : ℂ) • f i := fun i =>
+    hsymm.apply_eigenvectorBasis rfl i
+  have key : ∀ v, ‖(G : Op H) v - (((a + b) / 2 : ℝ) : ℂ) • v‖ ≤ (b - a) / 2 * ‖v‖ := by
+    intro v
+    have hab : 0 ≤ (b - a) / 2 := by
+      rcases isEmpty_or_nonempty (Fin (Module.finrank ℂ H)) with h0 | ⟨⟨i⟩⟩
+      · have : Subsingleton H := Module.finrank_zero_iff.mp
+          (Nat.eq_zero_of_not_pos fun hp => h0.false ⟨0, hp⟩)
+        exact absurd (Subsingleton.elim ρ.op 0) fun h1 => by
+          have h2 := ρ.tr_op
+          rw [h1] at h2
+          simp [tr] at h2
+      · linarith [(h i).1, (h i).2]
+    refine le_of_pow_le_pow_left₀ two_ne_zero (mul_nonneg hab (norm_nonneg _)) ?_
+    rw [mul_pow, ← f.sum_sq_norm_inner_right v, mul_sum, ← f.sum_sq_norm_inner_right]
+    refine sum_le_sum fun i _ => ?_
+    have h1 : ⟪f i, (G : Op H) v - (((a + b) / 2 : ℝ) : ℂ) • v⟫_ℂ
+        = ((g i - (a + b) / 2 : ℝ) : ℂ) * ⟪f i, v⟫_ℂ := by
+      have h2 : ⟪(G : Op H) (f i), v⟫_ℂ = ⟪f i, (G : Op H) v⟫_ℂ := hsymm (f i) v
+      rw [inner_sub_right, inner_smul_right, ← h2, hGf, inner_smul_left, Complex.conj_ofReal]
+      push_cast
+      ring
+    rw [h1, norm_mul, mul_pow, Complex.norm_real, Real.norm_eq_abs]
+    refine mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) ?_ 2) (sq_nonneg _)
+    rw [abs_le]
+    constructor <;> linarith [(h i).1, (h i).2]
+  refine (quantumFisher_rotationDeriv_le_norm ρ G key).trans_eq ?_
+  ring
 
 /-- The variance of the density operator of a pure state is the variance of the state. -/
 theorem stateVariance_ofState (ψ : State H) (A : Observable H) :
