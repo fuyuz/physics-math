@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import PhysicsMath.Mathematics.PauliMatrices
 public import PhysicsMath.QuantumMechanics.ManyBody.Support
@@ -20,11 +21,12 @@ Without interaction this is not rigid. Independent spins that are turned by the 
 in every period have the magnetization `cos (nπ (1 - δ)) = (-1)ⁿ cos (nπδ)`, which beats with a
 period that depends on `δ`.
 
-## Physical assumptions
+## Inputs
 The Floquet operator is the model: a flip of all spins followed by the free evolution of an Ising
-Hamiltonian. The Hamiltonian that switches between these two steps is not continuous in time, so it
-is not derived here from the von Neumann equation; the same holds for the rotation of the
-independent spins.
+Hamiltonian. The flip is the evolution in a transverse field up to a phase
+(`exp_transverseField`). The Hamiltonian that switches between the two steps is not continuous in
+time, so `U_F` is not derived here from the von Neumann equation; the same holds for the rotation of
+the independent spins.
 
 ## Main definitions
 - `kickedIsing ħ E`: `U_F`
@@ -33,6 +35,7 @@ independent spins.
 
 ## Main results
 - `kickedIsing_mulVec_ket`, `kickedIsing_sq_mulVec_ket`, `kickedIsing_mulVec_ket_dotProduct`
+- `exp_transverseField`: the flip as an evolution in a transverse field
 - `magnetization_kickedIsing`: `⟨M⟩ = (-1)ⁿ m σ`
 - `kickedIsing_mulVec_cat`: the eigenvectors `|σ⟩ ± |-σ⟩`
 - `magnetization_independent_spins`: the beating without interaction
@@ -178,6 +181,97 @@ theorem kickedIsing_mulVec_cat (hE : ∀ σ, E (spinFlip σ) = E σ) (σ : Λ �
     spinFlip_involutive, hE, smul_add, smul_smul, smul_smul,
     show s * cexp (-(I * E σ / ħ)) * s = cexp (-(I * E σ / ħ)) by
       rw [mul_right_comm, ← sq, hs, one_mul], add_comm]
+
+/-! ### The flip as an evolution in a transverse field -/
+
+/-- `e^{-iπσ_x/2} = -i σ_x`. -/
+private theorem exp_pauli_half_turn :
+    NormedSpace.exp ((-(I * Real.pi / 2)) • pauliSigma 0) = (-I) • pauliSigma 0 := by
+  set U : Matrix (Fin 2) (Fin 2) ℂ := !![1, 1; 1, -1] with hU
+  set V : Matrix (Fin 2) (Fin 2) ℂ := !![1 / 2, 1 / 2; 1 / 2, -(1 / 2)] with hV
+  have hUV : U * V = 1 := by
+    rw [hU, hV, mul_fin_two, one_fin_two]
+    norm_num
+  have hUi : U⁻¹ = V := inv_eq_right_inv hUV
+  have hd : ∀ c : ℂ, c • pauliSigma 0 = U * diagonal ![c, -c] * U⁻¹ := fun c => by
+    have e1 : pauliSigma 0 = !![0, 1; 1, 0] := by
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [pauliSigma]
+    have e2 : diagonal ![c, -c] = !![c, 0; 0, -c] := by
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp
+    rw [hUi, hU, hV, e1, e2, mul_fin_two, mul_fin_two, smul_of]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp <;> ring
+  have he : cexp (-(I * Real.pi / 2)) = -I := by
+    rw [show -(I * Real.pi / 2) = -(Real.pi : ℂ) / 2 * I by ring,
+      Complex.exp_neg_pi_div_two_mul_I]
+  rw [hd, Matrix.exp_conj _ _ (IsUnit.of_mul_eq_one _ hUV), exp_diagonal, hd (-I)]
+  congr 2
+  refine congrArg diagonal (funext fun i => ?_)
+  rw [Pi.coe_exp, ← Complex.exp_eq_exp_ℂ]
+  fin_cases i
+  · exact he
+  · change cexp (- -(I * Real.pi / 2)) = - -I
+    rw [Complex.exp_neg, he, inv_neg, Complex.inv_I]
+
+private theorem onSite_pauli_mulVec_ket (x : Λ) (τ : Λ → Fin 2) :
+    onSite (Q := fun _ => Fin 2) x (pauliSigma 0) *ᵥ ket τ
+      = ket (Function.update τ x (τ x).rev) := by
+  funext σ
+  have h : ∀ a b : Fin 2, pauliSigma 0 a b = if a = b.rev then 1 else 0 := fun a b => by
+    fin_cases a <;> fin_cases b <;> simp [pauliSigma]
+  rw [ket, mulVec_single_one, col_apply, onSite_apply, ket, Pi.single_apply, h]
+  simp only [Function.eq_update_iff, ← ite_and]
+  exact if_congr and_comm rfl rfl
+
+open scoped Matrix.Norms.Operator in
+private theorem exp_onSite_half_turn (x : Λ) :
+    NormedSpace.exp ((-(I * Real.pi / 2)) • onSite (Q := fun _ => Fin 2) x (pauliSigma 0))
+      = (-I) • onSite (Q := fun _ => Fin 2) x (pauliSigma 0) := by
+  rw [← map_smul]
+  refine (NormedSpace.map_exp (onSite (Q := fun _ : Λ => Fin 2) x)
+    (LinearMap.continuous_of_finiteDimensional
+      (onSite (Q := fun _ : Λ => Fin 2) x).toAlgHom.toLinearMap) _).symm.trans ?_
+  exact (congrArg (onSite (Q := fun _ : Λ => Fin 2) x) exp_pauli_half_turn).trans (map_smul _ _ _)
+
+/-- **The flip is the evolution in a transverse field**, up to a phase:
+`e^{-i(π/2) ∑ₓ σ_x(x)} = (-i)^{|Λ|} X`. -/
+theorem exp_transverseField :
+    NormedSpace.exp
+        ((-(I * Real.pi / 2)) • ∑ x, onSite (Q := fun _ : Λ => Fin 2) x (pauliSigma 0))
+      = (-I) ^ Fintype.card Λ • flipAll Λ := by
+  have h : ∀ (s : Finset Λ) (τ : Λ → Fin 2),
+      NormedSpace.exp
+          ((-(I * Real.pi / 2)) • ∑ x ∈ s, onSite (Q := fun _ : Λ => Fin 2) x (pauliSigma 0))
+        *ᵥ ket τ = (-I) ^ s.card • ket (fun y => if y ∈ s then (τ y).rev else τ y) := by
+    intro s
+    induction s using Finset.induction_on with
+    | empty => simp [NormedSpace.exp_zero]
+    | insert a s ha ih =>
+      intro τ
+      have hc : Commute (onSite (Q := fun _ : Λ => Fin 2) a (pauliSigma 0))
+          (∑ x ∈ s, onSite (Q := fun _ : Λ => Fin 2) x (pauliSigma 0)) :=
+        Commute.sum_right _ _ _ fun x hx => (isSupportedOn_onSite a _).commute
+          (isSupportedOn_onSite x _) (disjoint_singleton.2 fun h => ha (h ▸ hx))
+      have hu : Function.update (fun y => if y ∈ s then (τ y).rev else τ y) a
+          ((if a ∈ s then (τ a).rev else τ a).rev)
+            = fun y => if y ∈ insert a s then (τ y).rev else τ y := by
+        funext y
+        rcases eq_or_ne y a with rfl | hy
+        · simp [ha]
+        · simp [hy]
+      rw [sum_insert ha, smul_add,
+        Matrix.exp_add_of_commute _ _ ((hc.smul_left _).smul_right _), ← mulVec_mulVec, ih,
+        mulVec_smul, exp_onSite_half_turn, smul_mulVec, onSite_pauli_mulVec_ket, hu, smul_smul,
+        card_insert_of_notMem ha, pow_succ]
+  ext σ τ
+  have h1 := congrFun (h univ τ) σ
+  have h2 := congrFun (flipAll_mulVec_ket τ) σ
+  rw [ket, mulVec_single_one, col_apply] at h1 h2
+  rw [h1, Matrix.smul_apply, h2]
+  simp only [mem_univ, ite_true, card_univ, Pi.smul_apply]
+  rfl
 
 /-! ### Independent spins with an imperfect flip -/
 
