@@ -16,7 +16,7 @@ Those of `Postulates.lean` (`IsHardSphereMotion`).
 ## Main definitions
 - `IsGlobalMotion ε x v`: a motion for all times `t ≥ 0`
 - `IsEternalMotion ε x v`: a motion for all times `t ∈ ℝ`
-- `followable ε T m`: the states that can be followed up to the time `T` in `m` steps
+- `followable ε T m`: the states that can be followed up to the time `T` in `2^m` steps
 
 ## Main results
 - `exists_motion_of_followable`, `ae_exists_followable`, `ae_forall_followable`

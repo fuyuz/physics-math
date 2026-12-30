@@ -1588,6 +1588,7 @@ public import PhysicsMath.Mathematics.WeakFokkerPlanck
 public import PhysicsMath.Mathematics.WeaklyHarmonic
 public import PhysicsMath.Mathematics.WeightedCommutator
 public import PhysicsMath.Mathematics.WeightedGraphPoincare
+public import PhysicsMath.Mathematics.WeightedSquares
 public import PhysicsMath.Mathematics.WidthInequality
 public import PhysicsMath.Mathematics.Wielandt
 public import PhysicsMath.Mathematics.WienerCovariance
@@ -2584,6 +2585,7 @@ public import PhysicsMath.StatisticalMechanics.HardSpheres.Collisions
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Conservation
 public import PhysicsMath.StatisticalMechanics.HardSpheres.ContactMeasure
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Examples.HeadOn
+public import PhysicsMath.StatisticalMechanics.HardSpheres.Followable
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Hierarchy
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Liouville
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Marginals
@@ -2662,6 +2664,8 @@ public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.CriticalUpper
 public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.Dispersion
 public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.DualCoupling
 public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.Duality
+public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.EqualCouplings
+public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.FermionModes
 public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.Fock
 public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.Formula
 public import PhysicsMath.StatisticalMechanics.IsingModel.Onsager.FreeEnergy
@@ -2718,6 +2722,7 @@ public import PhysicsMath.StatisticalMechanics.LorentzGas.GoodPaths
 public import PhysicsMath.StatisticalMechanics.LorentzGas.IntegralEquation
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Irreversibility
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Isotropy
+public import PhysicsMath.StatisticalMechanics.LorentzGas.LowerBound
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Motion
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Path
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Postulates
