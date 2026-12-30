@@ -32,6 +32,7 @@ deformations of the texture.
 
 ## Main results
 - `thiele_equation`
+- `drivingForce_const`: a uniform field gives no force
 - `thiele_angle`
 
 ## References
@@ -160,6 +161,22 @@ private theorem integral_momentField_dot {M : ℝ} (hM : M ≠ 0) {V : (Fin 3 �
     field_simp
   simp only [e]
   rw [integral_const_mul, integral_partialDeriv_eq_zero hGc hGs, mul_zero]
+
+/-- **A uniform field gives no force**: `∫ b · ∂ᵢm = 0` for a constant `b`. -/
+theorem drivingForce_const (γ : ℝ) (b : Fin 3 → ℝ) (hm : ContDiff ℝ 1 m)
+    (hR : ∀ x, R ≤ ‖x‖ → m x = ![0, 0, 1]) (i : Fin 2) : drivingForce γ (fun _ => b) m i = 0 := by
+  have hGc : ContDiff ℝ 1 fun x => b ⬝ᵥ m x - b ⬝ᵥ ![0, 0, 1] :=
+    (contDiff_const.dotProduct_three hm).sub contDiff_const
+  have hGs : HasCompactSupport fun x => b ⬝ᵥ m x - b ⬝ᵥ ![0, 0, 1] :=
+    hasCompactSupport_of_forall_lt_norm (R := R) fun x hx => by simp [hR x hx.le]
+  have e : ∀ x, b ⬝ᵥ partialDeriv i m x
+      = partialDeriv i (fun x => b ⬝ᵥ m x - b ⬝ᵥ ![0, 0, 1]) x := fun x => by
+    have h := partialDeriv_dotProduct (i := i) (differentiableAt_const b (x := x))
+      (hm.differentiable one_ne_zero x)
+    simp only [partialDeriv, fderiv_sub_const, fderiv_fun_const, _root_.zero_apply,
+      zero_dotProduct, zero_add] at h ⊢
+    exact h.symm
+  simp only [drivingForce, e, integral_partialDeriv_eq_zero hGc hGs, mul_zero]
 
 /-- A product of a continuous field with one of compact support is integrable. -/
 private theorem integrable_dot_of_far {f g : (Fin 2 → ℝ) → Fin 3 → ℝ} (hf : Continuous f)
