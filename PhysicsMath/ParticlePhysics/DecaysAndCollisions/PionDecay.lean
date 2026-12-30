@@ -32,7 +32,7 @@ which has no mass. The amplitude `pionAmplitude`, with Fermi's `V - A` coupling,
 
 ## Not covered
 The structure of the pion, which is in the number `f_π`; radiative corrections, which change the
-ratio of the rates by about four percent.
+ratio of the rates by about four percent. The pion in flight is in `TimeDilation.lean`.
 
 ## References
 - R. P. Feynman, M. Gell-Mann, *Theory of the Fermi interaction*, Phys. Rev. **109**, 193 (1958)

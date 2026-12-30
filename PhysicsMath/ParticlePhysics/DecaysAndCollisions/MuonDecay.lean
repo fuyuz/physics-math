@@ -28,8 +28,8 @@ and the average over the spin of the muon belong to the golden rule (`Postulates
 - `muonSquare_eq`: at rest `32 G² M E₁ ((E₂+E₃)² - E₁² - m_e²)`
 
 ## Not covered
-Polarized muons and the angle of the electron with the spin; the structure of the coupling in the
-exchange of the W boson.
+The structure of the coupling in the exchange of the W boson. Polarized muons and the angle of the
+electron with the spin are in `PolarizedMuonRate.lean`.
 
 ## References
 - R. P. Feynman, M. Gell-Mann, *Theory of the Fermi interaction*, Phys. Rev. **109**, 193 (1958)

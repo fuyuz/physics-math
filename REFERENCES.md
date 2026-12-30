@@ -134,6 +134,22 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | F. Wegner, *Bounds on the density of states in disordered systems*, [Z. Phys. B 44, 9 (1981)](https://doi.org/10.1007/BF01292646) | The bound for the density of states | bibliographic data only |
 | M. Aizenman, S. Warzel, *Random Operators: Disorder Effects on Quantum Spectra and Dynamics* (2015), [doi:10.1090/gsm/168](https://doi.org/10.1090/gsm/168) | Overview | bibliographic data only |
 
+### Spin glasses
+
+| Source | Used for | Read |
+|---|---|---|
+| S. F. Edwards, P. W. Anderson, *Theory of spin glasses*, [J. Phys. F: Met. Phys. 5, 965 (1975)](https://doi.org/10.1088/0305-4608/5/5/017) | Random couplings: `StatisticalMechanics/SpinGlasses/` | bibliographic data only |
+| D. Sherrington, S. Kirkpatrick, *Solvable model of a spin-glass*, [Phys. Rev. Lett. 35, 1792 (1975)](https://doi.org/10.1103/PhysRevLett.35.1792) | The model with couplings between all spins | bibliographic data only |
+| G. Parisi, *Infinite number of order parameters for spin-glasses*, [Phys. Rev. Lett. 43, 1754 (1979)](https://doi.org/10.1103/PhysRevLett.43.1754) | The true free energy, which is not proved here | bibliographic data only |
+| G. Parisi, *A sequence of approximated solutions to the S-K model for spin glasses*, [J. Phys. A: Math. Gen. 13, L115 (1980)](https://doi.org/10.1088/0305-4470/13/4/009) | The same, for planning | bibliographic data only |
+| B. Derrida, *Random-energy model: limit of a family of disordered models*, [Phys. Rev. Lett. 45, 79 (1980)](https://doi.org/10.1103/PhysRevLett.45.79) | The random energy model | bibliographic data only |
+| B. Derrida, *Random-energy model: an exactly solvable model of disordered systems*, [Phys. Rev. B 24, 2613 (1981)](https://doi.org/10.1103/PhysRevB.24.2613) | The same | bibliographic data only |
+| H. Nishimori, *Internal energy, specific heat and correlation function of the bond-random Ising model*, [Prog. Theor. Phys. 66, 1169 (1981)](https://doi.org/10.1143/PTP.66.1169) | Exact results on a line | bibliographic data only |
+| M. Aizenman, J. L. Lebowitz, D. Ruelle, *Some rigorous results on the Sherrington–Kirkpatrick spin glass model*, [Commun. Math. Phys. 112, 3 (1987)](https://doi.org/10.1007/BF01217677) | High temperature | bibliographic data only |
+| F. Guerra, F. L. Toninelli, *The thermodynamic limit in mean field spin glass models*, [Commun. Math. Phys. 230, 71 (2002)](https://doi.org/10.1007/s00220-002-0699-y) | Existence of the limit | bibliographic data only |
+| F. Guerra, *Broken replica symmetry bounds in the mean field spin glass model*, [Commun. Math. Phys. 233, 1 (2003)](https://doi.org/10.1007/s00220-002-0773-5) | The bound by interpolation | bibliographic data only |
+| M. Talagrand, *The Parisi formula*, [Ann. Math. 163, 221 (2006)](https://doi.org/10.4007/annals.2006.163.221) | Proof of Parisi's formula, which is not treated here | bibliographic data only |
+
 ### Quantum Hall effect
 
 | Source | Used for | Read |
@@ -342,6 +358,17 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | H. D. Politzer, *Reliable perturbative results for strong interactions?*, [Phys. Rev. Lett. 30, 1346 (1973)](https://doi.org/10.1103/PhysRevLett.30.1346) | The same | bibliographic data only |
 | H. Georgi, S. L. Glashow, *Unity of all elementary-particle forces*, [Phys. Rev. Lett. 32, 438 (1974)](https://doi.org/10.1103/PhysRevLett.32.438) | The group SU(5) | bibliographic data only |
 | H. Georgi, H. R. Quinn, S. Weinberg, *Hierarchy of interactions in unified gauge theories*, [Phys. Rev. Lett. 33, 451 (1974)](https://doi.org/10.1103/PhysRevLett.33.451) | `sin² θ_W = 3/8`, test of unification | bibliographic data only |
+| A. H. Compton, *A quantum theory of the scattering of X-rays by light elements*, [Phys. Rev. 21, 483 (1923)](https://doi.org/10.1103/PhysRev.21.483) | Compton's shift: `ParticlePhysics/DecaysAndCollisions/Compton*.lean` | bibliographic data only |
+| O. Klein, Y. Nishina, *Über die Streuung von Strahlung durch freie Elektronen nach der neuen relativistischen Quantendynamik von Dirac*, [Z. Phys. 52, 853 (1929)](https://doi.org/10.1007/BF01366453) | The cross section of Compton scattering | bibliographic data only |
+| C. Møller, *Zur Theorie des Durchgangs schneller Elektronen durch Materie*, [Ann. Phys. 406, 531 (1932)](https://doi.org/10.1002/andp.19324060506) | Scattering of two electrons | bibliographic data only |
+| H. J. Bhabha, *The scattering of positrons by electrons with exchange on Dirac's theory of the positron*, [Proc. R. Soc. Lond. A 154, 195 (1936)](https://doi.org/10.1098/rspa.1936.0046) | Scattering of an electron and a positron | bibliographic data only |
+| B. Rossi, D. B. Hall, *Variation of the rate of decay of mesotrons with momentum*, [Phys. Rev. 59, 223 (1941)](https://doi.org/10.1103/PhysRev.59.223) | Moving particles live longer | bibliographic data only |
+| J. Bailey et al., *Measurements of relativistic time dilatation for positive and negative muons in a circular orbit*, [Nature 268, 301 (1977)](https://doi.org/10.1038/268301a0) | The same, for planning | bibliographic data only |
+| T. D. Lee, C. N. Yang, *Question of parity conservation in weak interactions*, [Phys. Rev. 104, 254 (1956)](https://doi.org/10.1103/PhysRev.104.254) | Violation of parity: `PolarizedMuonParity.lean` | bibliographic data only |
+| C. S. Wu et al., *Experimental test of parity conservation in beta decay*, [Phys. Rev. 105, 1413 (1957)](https://doi.org/10.1103/PhysRev.105.1413) | The same, for planning | bibliographic data only |
+| R. L. Garwin, L. M. Lederman, M. Weinrich, *Observations of the failure of conservation of parity and charge conjugation in meson decays: the magnetic moment of the free muon*, [Phys. Rev. 105, 1415 (1957)](https://doi.org/10.1103/PhysRev.105.1415) | Electrons of polarized muons | bibliographic data only |
+| S. Weinberg, *Effects of a neutral intermediate boson in semileptonic processes*, [Phys. Rev. D 5, 1412 (1972)](https://doi.org/10.1103/PhysRevD.5.1412) | The neutral current: `NeutralCurrent.lean` | bibliographic data only |
+| F. J. Hasert et al., *Search for elastic muon-neutrino electron scattering*, [Phys. Lett. B 46, 121 (1973)](https://doi.org/10.1016/0370-2693%2873%2990494-2) | Scattering of neutrinos by electrons | bibliographic data only |
 | S. Dimopoulos, S. Raby, F. Wilczek, *Supersymmetry and the scale of unification*, [Phys. Rev. D 24, 1681 (1981)](https://doi.org/10.1103/PhysRevD.24.1681) | Coefficients of the supersymmetric extension, quoted only | bibliographic data only |
 | E. Fermi, *Versuch einer Theorie der β-Strahlen. I*, [Z. Phys. 88, 161 (1934)](https://doi.org/10.1007/BF01351864) | The coupling of four fermions and the rule for the rate: `ParticlePhysics/DecaysAndCollisions/` | bibliographic data only |
 | R. P. Feynman, M. Gell-Mann, *Theory of the Fermi interaction*, [Phys. Rev. 109, 193 (1958)](https://doi.org/10.1103/PhysRev.109.193) | The `V − A` coupling | bibliographic data only |

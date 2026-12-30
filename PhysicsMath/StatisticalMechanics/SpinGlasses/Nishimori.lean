@@ -39,8 +39,8 @@ Gaussian couplings (for which the same identities hold with `β = J₀ / J²`).
 - `disorderAverage_bondSum`: on the line `β = K` the mean energy is exactly `-|B| tanh K`
 - `disorderAverage_energyVariance_le`: a bound for the specific heat on the line
 - `disorderAverage_thermalMean`: `E⟨σ_A⟩_β = E[⟨σ_A⟩_β ⟨σ_A⟩_K]`
-- `disorderAverage_thermalMean_sq`: `E⟨σ_A⟩² = E⟨σ_A⟩` on the line, so magnetization and spin
-  glass order parameter are equal there
+- `disorderAverage_thermalMean_sq`: `E⟨σ_A⟩² = E⟨σ_A⟩` on the line, so the correlations that
+  measure magnetic order and those that measure spin glass order are equal there
 - `abs_disorderAverage_thermalMean_le`: `|E⟨σ_A⟩_β| ≤ E|⟨σ_A⟩_K|`
 
 ## References
@@ -255,7 +255,8 @@ theorem disorderAverage_bondSum_pow [DecidableEq B] (K : ℝ) (n : ℕ) :
   simp only [hsum]
 
 /-- **The exact energy on Nishimori's line**: `E⟨∑ J b σ_b⟩ = |B| tanh K` at `β = K`, so the mean
-energy `-|B| tanh K` has no singularity, although the line crosses the phase boundary. -/
+energy `-|B| tanh K` has no singularity, whatever the lattice and wherever its phase transitions
+are. -/
 theorem disorderAverage_bondSum [DecidableEq B] (K : ℝ) :
     disorderAverage K (fun J => thermalMean supp K J (fun σ => -bondEnergy supp J σ))
       = Fintype.card B * tanh K := by
@@ -367,16 +368,18 @@ theorem disorderAverage_thermalMean [DecidableEq B] (K β : ℝ) (A : Finset V) 
     (characterExpect _ _ fun σ => signValue (setChar A σ)), characterExpect_const_mul]
   rw [mul_comm]
 
-/-- **On Nishimori's line `E⟨σ_A⟩² = E⟨σ_A⟩`**: the magnetization is equal to the spin glass order
-parameter, so that there is no spin glass phase on this line. -/
+/-- **On Nishimori's line `E⟨σ_A⟩² = E⟨σ_A⟩`**: the correlations that measure spin glass order are
+equal to those that measure magnetic order. This is the reason why one expects no phase with spin
+glass order alone on this line; the theorem is about finite systems. -/
 theorem disorderAverage_thermalMean_sq [DecidableEq B] (K : ℝ) (A : Finset V) :
     disorderAverage K (fun J => thermalMean supp K J (fun σ => signValue (setChar A σ)) ^ 2)
       = disorderAverage K (fun J => thermalMean supp K J (fun σ => signValue (setChar A σ))) := by
   simp only [sq]
   exact (disorderAverage_thermalMean K K A).symm
 
-/-- **The phase boundary does not lean outwards**: for the same disorder, the mean correlation at
-any `β` is bounded by the mean modulus of the correlation on Nishimori's line. -/
+/-- For the same disorder, **the mean correlation at any `β` is bounded by the mean modulus of the
+correlation on Nishimori's line**. For infinite systems this suggests that lower temperatures do
+not give magnetic order at a disorder that has none on the line. -/
 theorem abs_disorderAverage_thermalMean_le [DecidableEq B] (K β : ℝ) (A : Finset V) :
     |disorderAverage K (fun J => thermalMean supp β J (fun σ => signValue (setChar A σ)))|
       ≤ disorderAverage K (fun J =>
