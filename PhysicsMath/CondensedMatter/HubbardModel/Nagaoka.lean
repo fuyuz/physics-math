@@ -119,7 +119,8 @@ theorem le_quadForm_holeHopping {t : Matrix (Fin N) (Fin N) ℝ} (ht0 : ∀ x y,
   set φ : Fin N → ℝ := fun x => √(∑ d : HoleConfig N with d.1.1 = x, ‖ψ d‖ ^ 2) with hφ
   have hφ2 : ∀ x, φ x ^ 2 = ∑ d : HoleConfig N with d.1.1 = x, ‖ψ d‖ ^ 2 := fun x =>
     Real.sq_sqrt (sum_nonneg fun _ _ => sq_nonneg _)
-  have hfib : ∀ f : HoleConfig N → ℝ, ∑ x, ∑ d : HoleConfig N with d.1.1 = x, f d = ∑ d, f d := fun f =>
+  have hfib : ∀ f : HoleConfig N → ℝ, ∑ x, ∑ d : HoleConfig N with d.1.1 = x, f d
+      = ∑ d, f d := fun f =>
     sum_fiberwise _ _ _
   have hnorm : sqNorm (fun x => (φ x : ℂ)) = sqNorm ψ := by
     rw [sqNorm_eq_sum, sqNorm_eq_sum]
@@ -153,7 +154,8 @@ theorem le_quadForm_holeHopping {t : Matrix (Fin N) (Fin N) ℝ} (ht0 : ∀ x y,
         ≤ ∑ d : HoleConfig N with d.1.1 = x, ‖ψ d‖ * ‖ψ (d.move v)‖ := sum_le_sum fun d _ => by
           refine (Complex.re_le_norm _).trans_eq ?_
           rw [norm_mul, norm_star]
-      _ ≤ √(∑ d : HoleConfig N with d.1.1 = x, ‖ψ d‖ ^ 2) * √(∑ d : HoleConfig N with d.1.1 = x, ‖ψ (d.move v)‖ ^ 2) :=
+      _ ≤ √(∑ d : HoleConfig N with d.1.1 = x, ‖ψ d‖ ^ 2)
+          * √(∑ d : HoleConfig N with d.1.1 = x, ‖ψ (d.move v)‖ ^ 2) :=
           Real.sum_mul_le_sqrt_mul_sqrt _ _ _
       _ = φ x * φ v := by rw [sum_fiber_move (fun d => ‖ψ d‖ ^ 2)]
   refine le_trans ?_ hlow

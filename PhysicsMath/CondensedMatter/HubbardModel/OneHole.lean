@@ -309,7 +309,7 @@ def holeHopping (t : Matrix (Fin N) (Fin N) ℝ) : Matrix (HoleConfig N) (HoleCo
 
 /-- The hole can move back: the sum over the moves from `c` to `d` is the sum over the moves from
 `d` to `c`. -/
-private theorem sum_move {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSymm) (c d : HoleConfig N) :
+theorem sum_move {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSymm) (c d : HoleConfig N) :
     (∑ y, if d = c.move y then t c.1.1 y else 0) = ∑ y, if c = d.move y then t d.1.1 y else 0 := by
   have h : ∀ c d : HoleConfig N, (∑ y, if d = c.move y then t c.1.1 y else 0)
       = if d = c.move d.1.1 then t c.1.1 d.1.1 else 0 := by

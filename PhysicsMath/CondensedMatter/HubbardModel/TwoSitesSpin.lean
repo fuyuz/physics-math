@@ -75,7 +75,8 @@ theorem dimer_ground_unique {τ : ℝ} (hτ : τ ≠ 0) (U : ℝ) {ψ : ModeSet 
   have hsum : sqNorm φ = Complex.normSq (M 0 0) + Complex.normSq (M 0 1)
       + Complex.normSq (M 1 0) + Complex.normSq (M 1 1) :=
     le_antisymm ((mul_le_mul_left_of_neg hE).1 h3) h2
-  have hH : hubbard (dimerHopping τ) U *ᵥ φ = hubbard (dimerHopping τ) U *ᵥ ofPairs (oneEach M) := by
+  have hH : hubbard (dimerHopping τ) U *ᵥ φ
+      = hubbard (dimerHopping τ) U *ᵥ ofPairs (oneEach M) := by
     rw [hM]
     simp only [map_add, map_smul, mulVec_add, mulVec_smul, (hubbard_mulVec_same_spin τ U).1,
       (hubbard_mulVec_same_spin τ U).2, smul_zero, add_zero]

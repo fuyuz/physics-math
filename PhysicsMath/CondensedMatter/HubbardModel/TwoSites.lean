@@ -236,7 +236,8 @@ theorem dimer_form (τ U : ℝ) (M : Matrix (Fin 2) (Fin 2) ℂ) (a b : ℂ) :
       ∧ Complex.normSq (M 0 0) + Complex.normSq (M 0 1) + Complex.normSq (M 1 0)
           + Complex.normSq (M 1 1) ≤ sqNorm ψ := by
   intro ψ
-  have hψ : hubbard (dimerHopping τ) U *ᵥ ψ = hubbard (dimerHopping τ) U *ᵥ ofPairs (oneEach M) := by
+  have hψ : hubbard (dimerHopping τ) U *ᵥ ψ
+      = hubbard (dimerHopping τ) U *ᵥ ofPairs (oneEach M) := by
     simp only [ψ, map_add, map_smul, mulVec_add, mulVec_smul,
       (hubbard_mulVec_same_spin τ U).1, (hubbard_mulVec_same_spin τ U).2, smul_zero, add_zero]
   constructor
