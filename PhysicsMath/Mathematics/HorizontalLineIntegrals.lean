@@ -66,19 +66,26 @@ private theorem ne_zero_of_im {z : ℂ} (h : z.im ≠ 0) : z ≠ 0 := fun h0 => 
 
 private theorem ne_zero_of_re {z : ℂ} (h : z.re ≠ 0) : z ≠ 0 := fun h0 => h (by rw [h0, zero_re])
 
-/-- The boundary integral of `c₂/z² + c₁/z` around the origin is `2π i c₁`. -/
-private theorem boundaryIntegral_principal (c₂ c₁ : ℂ) {δ R : ℝ} (hδ : 0 < δ) (hR : 0 < R) :
-    boundaryIntegral (fun z => c₂ * (z ^ 2)⁻¹ + c₁ * z⁻¹) (-δ) δ R = 2 * π * I * c₁ := by
-  have hz : ∀ (x y : ℝ), y ≠ 0 → (x : ℂ) + y * I ≠ 0 := fun x y hy =>
-    ne_zero_of_im (by simpa using hy)
-  have hz' : ∀ (x y : ℝ), x ≠ 0 → (x : ℂ) + y * I ≠ 0 := fun x y hx =>
-    ne_zero_of_re (by simpa using hx)
-  have hcx : ∀ y : ℝ, y ≠ 0 → Continuous fun x : ℝ => ((x : ℂ) + y * I)⁻¹ := fun y hy =>
-    (by fun_prop : Continuous fun x : ℝ => (x : ℂ) + y * I).inv₀ fun x => hz x y hy
-  have hcy : ∀ x : ℝ, x ≠ 0 → Continuous fun y : ℝ => ((x : ℂ) + y * I)⁻¹ := fun x hx =>
-    (by fun_prop : Continuous fun y : ℝ => (x : ℂ) + y * I).inv₀ fun y => hz' x y hx
+private theorem add_mul_I_ne_zero_of_im {y : ℝ} (hy : y ≠ 0) (x : ℝ) : (x : ℂ) + y * I ≠ 0 :=
+  ne_zero_of_im (by simpa using hy)
+
+private theorem add_mul_I_ne_zero_of_re {x : ℝ} (hx : x ≠ 0) (y : ℝ) : (x : ℂ) + y * I ≠ 0 :=
+  ne_zero_of_re (by simpa using hx)
+
+private theorem continuous_inv_horizontal {y : ℝ} (hy : y ≠ 0) :
+    Continuous fun x : ℝ => ((x : ℂ) + y * I)⁻¹ :=
+  (by fun_prop : Continuous fun x : ℝ => (x : ℂ) + y * I).inv₀ (add_mul_I_ne_zero_of_im hy)
+
+private theorem continuous_inv_vertical {x : ℝ} (hx : x ≠ 0) :
+    Continuous fun y : ℝ => ((x : ℂ) + y * I)⁻¹ :=
+  (by fun_prop : Continuous fun y : ℝ => (x : ℂ) + y * I).inv₀ (add_mul_I_ne_zero_of_re hx)
+
+/-- The boundary integral of `1/z²` around the origin vanishes: `-1/z` is a primitive. -/
+private theorem boundaryIntegral_inv_sq {δ R : ℝ} (hδ : 0 < δ) (hR : 0 < R) :
+    boundaryIntegral (fun z => (z ^ 2)⁻¹) (-δ) δ R = 0 := by
+  have hz := fun (x y : ℝ) (hy : y ≠ 0) => add_mul_I_ne_zero_of_im hy x
+  have hz' := fun (x y : ℝ) (hx : x ≠ 0) => add_mul_I_ne_zero_of_re hx y
   have hsq : ∀ w : ℂ, (w ^ 2)⁻¹ = w⁻¹ ^ 2 := fun w => by rw [inv_pow]
-  -- the term `1/z²` has the primitive `-1/z`
   have hx2 : ∀ y : ℝ, y ≠ 0 → ∫ x in -R..R, (((x : ℂ) + y * I) ^ 2)⁻¹
       = ((-R : ℝ) + y * I)⁻¹ - ((R : ℂ) + y * I)⁻¹ := fun y hy => by
     have hd : ∀ x : ℝ, HasDerivAt (fun x : ℝ => -((x : ℂ) + y * I)⁻¹)
@@ -90,7 +97,7 @@ private theorem boundaryIntegral_principal (c₂ c₁ : ℂ) {δ R : ℝ} (hδ :
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x)]
     · ring
     · simp only [hsq]
-      exact ((hcx y hy).pow 2).intervalIntegrable _ _
+      exact ((continuous_inv_horizontal hy).pow 2).intervalIntegrable _ _
   have hy2 : ∀ x : ℝ, x ≠ 0 → I * ∫ y in -δ..δ, (((x : ℂ) + y * I) ^ 2)⁻¹
       = ((x : ℂ) + (-δ : ℝ) * I)⁻¹ - ((x : ℂ) + δ * I)⁻¹ := fun x hx => by
     have hd : ∀ y : ℝ, HasDerivAt (fun y : ℝ => -((x : ℂ) + y * I)⁻¹)
@@ -103,8 +110,15 @@ private theorem boundaryIntegral_principal (c₂ c₁ : ℂ) {δ R : ℝ} (hδ :
       intervalIntegral.integral_eq_sub_of_hasDerivAt (fun y _ => hd y)]
     · ring
     · simp only [hsq]
-      exact (continuous_const.mul ((hcy x hx).pow 2)).intervalIntegrable _ _
-  -- the term `1/z`
+      exact (continuous_const.mul ((continuous_inv_vertical hx).pow 2)).intervalIntegrable _ _
+  rw [boundaryIntegral, hx2 _ (neg_ne_zero.2 hδ.ne'), hx2 _ hδ.ne']
+  linear_combination hy2 R hR.ne' - hy2 (-R) (neg_ne_zero.2 hR.ne')
+
+/-- The boundary integral of `1/z` around the origin is `2π i`. -/
+private theorem boundaryIntegral_inv {δ R : ℝ} (hδ : 0 < δ) (hR : 0 < R) :
+    boundaryIntegral (fun z => z⁻¹) (-δ) δ R = 2 * π * I := by
+  have hz := fun (x y : ℝ) (hy : y ≠ 0) => add_mul_I_ne_zero_of_im hy x
+  have hz' := fun (x y : ℝ) (hx : x ≠ 0) => add_mul_I_ne_zero_of_re hx y
   have hx1 : (∫ x in -R..R, ((x : ℂ) + (-δ : ℝ) * I)⁻¹) - ∫ x in -R..R, ((x : ℂ) + δ * I)⁻¹
       = 4 * I * Real.arctan (R / δ) := by
     have e : ∀ x : ℝ, ((x : ℂ) + (-δ : ℝ) * I)⁻¹ - ((x : ℂ) + δ * I)⁻¹
@@ -115,8 +129,9 @@ private theorem boundaryIntegral_principal (c₂ c₁ : ℂ) {δ R : ℝ} (hδ :
       rw [inv_sub_inv (hz x _ (neg_ne_zero.2 hδ.ne')) (hz x _ hδ.ne'), h, ofReal_inv]
       push_cast
       ring
-    rw [← intervalIntegral.integral_sub ((hcx _ (neg_ne_zero.2 hδ.ne')).intervalIntegrable _ _)
-      ((hcx _ hδ.ne').intervalIntegrable _ _)]
+    rw [← intervalIntegral.integral_sub
+      ((continuous_inv_horizontal (neg_ne_zero.2 hδ.ne')).intervalIntegrable _ _)
+      ((continuous_inv_horizontal hδ.ne').intervalIntegrable _ _)]
     simp only [e]
     rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_ofReal,
       integral_inv_sq_add_sq hδ.ne', neg_div, Real.arctan_neg]
@@ -136,8 +151,9 @@ private theorem boundaryIntegral_principal (c₂ c₁ : ℂ) {δ R : ℝ} (hδ :
         div_eq_mul_inv, ← neg_mul]
       push_cast
       ring
-    rw [← mul_sub, ← intervalIntegral.integral_sub ((hcy _ hR.ne').intervalIntegrable _ _)
-      ((hcy _ (neg_ne_zero.2 hR.ne')).intervalIntegrable _ _)]
+    rw [← mul_sub, ← intervalIntegral.integral_sub
+      ((continuous_inv_vertical hR.ne').intervalIntegrable _ _)
+      ((continuous_inv_vertical (neg_ne_zero.2 hR.ne')).intervalIntegrable _ _)]
     simp only [e]
     rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_ofReal,
       integral_inv_sq_add_sq hR.ne', neg_div, Real.arctan_neg]
@@ -145,7 +161,16 @@ private theorem boundaryIntegral_principal (c₂ c₁ : ℂ) {δ R : ℝ} (hδ :
     push_cast
     field_simp
     ring
-  -- together
+  have harc : Real.arctan (R / δ) + Real.arctan (δ / R) = π / 2 := by
+    rw [← inv_div, Real.arctan_inv_of_pos (div_pos hδ hR)]
+    ring
+  have harc' : (Real.arctan (R / δ) : ℂ) + Real.arctan (δ / R) = π / 2 := by exact_mod_cast harc
+  rw [boundaryIntegral]
+  linear_combination hx1 + hy1 + 4 * I * harc'
+
+/-- The boundary integral of `c₂/z² + c₁/z` around the origin is `2π i c₁`. -/
+private theorem boundaryIntegral_principal (c₂ c₁ : ℂ) {δ R : ℝ} (hδ : 0 < δ) (hR : 0 < R) :
+    boundaryIntegral (fun z => c₂ * (z ^ 2)⁻¹ + c₁ * z⁻¹) (-δ) δ R = 2 * π * I * c₁ := by
   have hsplit : ∀ {a b : ℝ} {p : ℝ → ℂ}, (∀ t, p t ≠ 0) → Continuous p →
       ∫ t in a..b, (c₂ * (p t ^ 2)⁻¹ + c₁ * (p t)⁻¹)
         = c₂ * (∫ t in a..b, (p t ^ 2)⁻¹) + c₁ * ∫ t in a..b, (p t)⁻¹ := fun {a b p} h0 hp => by
@@ -154,17 +179,17 @@ private theorem boundaryIntegral_principal (c₂ c₁ : ℂ) {δ R : ℝ} (hδ :
     · exact (continuous_const.mul ((hp.pow 2).inv₀ fun t =>
         pow_ne_zero 2 (h0 t))).intervalIntegrable _ _
     · exact (continuous_const.mul (hp.inv₀ h0)).intervalIntegrable _ _
-  have harc : Real.arctan (R / δ) + Real.arctan (δ / R) = π / 2 := by
-    rw [← inv_div, Real.arctan_inv_of_pos (div_pos hδ hR)]
+  have h : boundaryIntegral (fun z => c₂ * (z ^ 2)⁻¹ + c₁ * z⁻¹) (-δ) δ R
+      = c₂ * boundaryIntegral (fun z => (z ^ 2)⁻¹) (-δ) δ R
+        + c₁ * boundaryIntegral (fun z => z⁻¹) (-δ) δ R := by
+    simp only [boundaryIntegral]
+    rw [hsplit (add_mul_I_ne_zero_of_im (neg_ne_zero.2 hδ.ne')) (by fun_prop),
+      hsplit (add_mul_I_ne_zero_of_im hδ.ne') (by fun_prop),
+      hsplit (add_mul_I_ne_zero_of_re hR.ne') (by fun_prop),
+      hsplit (add_mul_I_ne_zero_of_re (neg_ne_zero.2 hR.ne')) (by fun_prop)]
     ring
-  have harc' : (Real.arctan (R / δ) : ℂ) + Real.arctan (δ / R) = π / 2 := by exact_mod_cast harc
-  rw [boundaryIntegral, hsplit (fun x => hz x _ (neg_ne_zero.2 hδ.ne')) (by fun_prop),
-    hsplit (fun x => hz x _ hδ.ne') (by fun_prop),
-    hsplit (fun y => hz' _ y hR.ne') (by fun_prop),
-    hsplit (fun y => hz' _ y (neg_ne_zero.2 hR.ne')) (by fun_prop),
-    hx2 _ (neg_ne_zero.2 hδ.ne'), hx2 _ hδ.ne']
-  linear_combination c₂ * hy2 R hR.ne' - c₂ * hy2 (-R) (neg_ne_zero.2 hR.ne') + c₁ * hx1
-    + c₁ * hy1 + 4 * I * c₁ * harc'
+  rw [h, boundaryIntegral_inv_sq hδ hR, boundaryIntegral_inv hδ hR]
+  ring
 
 /-- **A pole between two horizontal lines.** If `f = c₂/z² + c₁/z + H` with `H` holomorphic on the
 strip `|Im z| ≤ δ`, then the integral of `f` along `Im z = -δ` exceeds that along `Im z = δ` by
