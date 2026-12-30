@@ -25,6 +25,7 @@ The symmetric form of the metric and pressureless matter.
 ## Main results
 - `closedDustScaleFactor_cycloidTime`
 - `deriv_closedDustScaleFactor_sq`: `a'² + 1 = C/a`
+- `deriv_deriv_closedDustScaleFactor`: `a'' = -C/(2a²)`
 - `satisfiesEinsteinEquation_closedDust`
 
 ## References
@@ -110,7 +111,8 @@ private theorem hasDerivAt_closedDust (hC : 0 < C) (ht : t ∈ (closedDustScaleF
   have := hC.ne'
   field_simp
 
-private theorem deriv_deriv_closedDust (hC : 0 < C)
+/-- **The acceleration of the cycloid**: `a'' = -C/(2a²)`. -/
+theorem deriv_deriv_closedDustScaleFactor (hC : 0 < C)
     (ht : t ∈ (closedDustScaleFactor C hC).times) :
     deriv (deriv (closedDustScaleFactor C hC).toFun) t
       = -C / (2 * (closedDustScaleFactor C hC).toFun t ^ 2) := by
@@ -157,7 +159,7 @@ theorem satisfiesEinsteinEquation_closedDust (hC : 0 < C) (hκ : κ ≠ 0) :
   refine satisfiesEinsteinEquation_flrwMetric_iff.2 fun t ht => ?_
   have ha := (closedDustScaleFactor C hC).ne_zero ht
   have h1 := deriv_closedDustScaleFactor_sq hC ht
-  have h2 := deriv_deriv_closedDust hC ht
+  have h2 := deriv_deriv_closedDustScaleFactor hC ht
   constructor
   · rw [h1]
     field_simp

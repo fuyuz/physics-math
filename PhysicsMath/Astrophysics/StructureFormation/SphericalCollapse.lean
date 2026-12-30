@@ -4,30 +4,39 @@ public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import PhysicsMath.Astrophysics.StructureFormation.Shell
 public import PhysicsMath.Relativity.Cosmology.ClosedDust
 public import PhysicsMath.Relativity.Cosmology.Examples.Flat
 
 /-!
 # Spherical collapse
 
-A uniform overdense region of dust in a flat dust universe evolves like a closed dust universe
-(Gunn and Gott). Its density divided by that of the flat background of the same age is
-`9 (θ - sin θ)²/(2 (1 - cos θ)³)`. At turnaround, `θ = π`, this is `9π²/16 ≈ 5.55`. At early times
-it is `1 + (3/20) (6 (θ - sin θ))^(2/3)`, the growing mode `∝ (x⁰)^(2/3)` of linear theory
-(`Shell.lean`). Extrapolated linearly to the time of collapse, `θ = 2π`, the density contrast is
-`(3/20) (12π)^(2/3) ≈ 1.686`, while the exact density diverges.
+A uniform overdense region of dust in a flat dust universe (Gunn and Gott). Its boundary is a shell
+that keeps its mass and moves by Newton's law, `r'' = -m/r²`. The cycloid is such an orbit, and so
+is the shell `r = c (x⁰)^(2/3)` of the flat background with the same mass and the same beginning:
+the collapse is an exact solution, and the ratio of the densities inside the two shells is
+`(r_b/r)³ = 9 (θ - sin θ)²/(2 (1 - cos θ)³)`. At turnaround, `θ = π`, this is `9π²/16 ≈ 5.55`. At
+early times it is `1 + (3/20) (6 (θ - sin θ))^(2/3)`, the growing mode `∝ (x⁰)^(2/3)` of linear
+theory (`Shell.lean`). Extrapolated linearly to the time of collapse, `θ = 2π`, the density contrast
+is `(3/20) (12π)^(2/3) ≈ 1.686`, while the exact density diverges.
+
+A second reading: the region evolves like a closed dust universe (`ClosedDust.lean`). That this
+follows from Einstein's equation for a region inside another universe (Birkhoff's theorem) is not
+proved here and not used for the shells.
 
 ## Physical assumptions
-- Einstein's equation, through the closed and the flat dust universe.
+- The motion of a shell in Newtonian gravity, `IsShellOrbit`.
+- Einstein's equation, for the reading as a closed and a flat universe.
 
 ## Inputs
-That the region and the background are uniform and start at the same time `x⁰ = 0`, and that the
-region behaves as a piece of a closed universe (Birkhoff's theorem, not proved here).
+That the region and the background are uniform, that the shells do not cross, and that the two
+shells have the same mass inside and start at the same time `x⁰ = 0`.
 
 ## Main definitions
 - `collapseDensityRatio`
 
 ## Main results
+- `isShellOrbit_collapse`, `isShellOrbit_collapseBackground`, `density_collapse_shells`
 - `density_closedDust_div_flat`
 - `collapseDensityRatio_pi`, `collapseDensityRatio_pi_bounds`
 - `tendsto_collapseDensityRatio_sub_one_div`: `1 + (3/20) (6 (θ - sin θ))^(2/3) + o`
@@ -52,7 +61,62 @@ namespace PhysicsMath.Astrophysics.StructureFormation
 `9 (θ - sin θ)²/(2 (1 - cos θ)³)`. -/
 noncomputable def collapseDensityRatio (θ : ℝ) : ℝ := 9 * (θ - sin θ) ^ 2 / (2 * (1 - cos θ) ^ 3)
 
-variable {A C κ θ : ℝ}
+variable {A C R κ θ : ℝ}
+
+/-! ### The two shells -/
+
+/-- **The collapsing shell**: `r = R a` with the cycloid `a` obeys `r'' = -m/r²` with
+`m = C R³/2`. -/
+theorem isShellOrbit_collapse (hC : 0 < C) (hR : 0 < R) :
+    IsShellOrbit (C * R ^ 3 / 2) (fun _ => 0) (fun t => R * (closedDustScaleFactor C hC).toFun t)
+      (fun t => R * deriv (closedDustScaleFactor C hC).toFun t)
+      (closedDustScaleFactor C hC).times := by
+  intro t ht
+  set a := closedDustScaleFactor C hC with ha
+  have h0 := a.pos t ht
+  refine ⟨mul_pos hR h0, (a.hasDerivAt ht).const_mul R,
+    ((a.hasDerivAt_deriv ht).const_mul R).congr_deriv ?_⟩
+  rw [deriv_deriv_closedDustScaleFactor hC ht, ← ha]
+  have := h0.ne'
+  have := hR.ne'
+  field_simp
+  ring
+
+private theorem rpow_third_pow_three (hC : 0 < C) : ((9 * C / 4) ^ (1 / 3 : ℝ)) ^ 3 = 9 * C / 4 := by
+  rw [← rpow_natCast, ← rpow_mul (by positivity)]
+  norm_num
+
+/-- **The shell of the background** with the same mass `m = C R³/2`: `r = c (x⁰)^(2/3)` with
+`c = R (9C/4)^(1/3)`. -/
+theorem isShellOrbit_collapseBackground (hC : 0 < C) (hR : 0 < R) :
+    IsShellOrbit (C * R ^ 3 / 2) (fun _ => 0)
+      (fun t => R * (9 * C / 4) ^ (1 / 3 : ℝ) * t ^ (2 / 3 : ℝ))
+      (fun t => R * (9 * C / 4) ^ (1 / 3 : ℝ) * (2 / 3 * (t ^ (2 / 3 : ℝ) / t))) (Ioi 0) := by
+  have hc : 0 < R * (9 * C / 4) ^ (1 / 3 : ℝ) := mul_pos hR (rpow_pos_of_pos (by positivity) _)
+  have hm : 2 * (R * (9 * C / 4) ^ (1 / 3 : ℝ)) ^ 3 / 9 = C * R ^ 3 / 2 := by
+    rw [mul_pow, rpow_third_pow_three hC]
+    ring
+  exact hm ▸ isShellOrbit_dust hc
+
+/-- **The density contrast of the collapse**: the densities inside the two shells, which hold the
+same mass, are in the ratio `(r_b/r)³ = 9 (θ - sin θ)²/(2 (1 - cos θ)³)`. -/
+theorem density_collapse_shells (hC : 0 < C) (hR : 0 < R) (hθ : θ ∈ Ioo 0 (2 * π)) :
+    (R * (9 * C / 4) ^ (1 / 3 : ℝ) * cycloidTime C θ ^ (2 / 3 : ℝ)
+        / (R * (closedDustScaleFactor C hC).toFun (cycloidTime C θ))) ^ 3
+      = collapseDensityRatio θ := by
+  have hx : 0 ≤ cycloidTime C θ := mul_nonneg (half_pos hC).le (sub_nonneg.2 (sin_le hθ.1.le))
+  have h23 : (cycloidTime C θ ^ (2 / 3 : ℝ)) ^ 3 = cycloidTime C θ ^ 2 := by
+    rw [← rpow_natCast, ← rpow_mul hx,
+      show (2 / 3 : ℝ) * ((3 : ℕ) : ℝ) = (2 : ℕ) by norm_num, rpow_natCast]
+  have h1 := (one_sub_cos_pos hθ).ne'
+  have := hC.ne'
+  have := hR.ne'
+  rw [closedDustScaleFactor_cycloidTime hC hθ, div_pow, mul_pow, mul_pow,
+    rpow_third_pow_three hC, h23, cycloidTime, collapseDensityRatio]
+  field_simp
+  ring
+
+/-! ### The reading as two universes -/
 
 /-- **The density contrast of the region**: the energy density of the closed dust universe divided
 by that of the flat dust universe (`satisfiesEinsteinEquation_dust`) at the same time. -/
