@@ -59,6 +59,34 @@ theorem continuous_particleEnergy (m : ℝ) : Continuous (particleEnergy m) := b
   unfold particleEnergy
   fun_prop
 
+/-- A particle without mass and one of mass `m`, with opposite momenta, have at most the total
+energy `E` exactly in the ball of radius `(E² - m²)/(2E)`. -/
+theorem setOf_massless_add_massive_le (m : ℝ) {E : ℝ} (hE : 0 < E) :
+    {p : Momentum | particleEnergy 0 p + particleEnergy m (-p) ≤ E}
+      = closedBall 0 ((E ^ 2 - m ^ 2) / (2 * E)) := by
+  ext p
+  rw [mem_ofPred_eq, mem_closedBall_zero_iff, particleEnergy_massless, particleEnergy_neg,
+    particleEnergy, shellEnergy, ← le_sub_iff_add_le', le_div_iff₀ (mul_pos two_pos hE)]
+  have hr := norm_nonneg p
+  constructor
+  · intro h
+    have := (sqrt_le_iff.1 h).2
+    nlinarith
+  · intro h
+    refine sqrt_le_iff.2 ⟨?_, by nlinarith⟩
+    nlinarith [sq_nonneg m, sq_nonneg (E - ‖p‖)]
+
+/-- The derivative of this radius with respect to the total energy. -/
+theorem hasDerivAt_massless_add_massive_radius (m : ℝ) {E : ℝ} (hE : E ≠ 0) :
+    HasDerivAt (fun x => (x ^ 2 - m ^ 2) / (2 * x)) ((E ^ 2 + m ^ 2) / (2 * E ^ 2)) E := by
+  have h := ((hasDerivAt_pow 2 E).sub_const (m ^ 2)).div ((hasDerivAt_id E).const_mul 2)
+    (by simpa using hE)
+  refine h.congr_deriv ?_
+  simp only [id_eq, Nat.cast_ofNat, mul_one]
+  rw [show 2 - 1 = 1 from rfl]
+  field_simp
+  ring
+
 /-- The four-momentum `(E, p)` of a particle of mass `m` and momentum `p`. -/
 noncomputable def fourMomentum (m : ℝ) (p : Momentum) : FourVector :=
   ![particleEnergy m p, p 0, p 1, p 2]

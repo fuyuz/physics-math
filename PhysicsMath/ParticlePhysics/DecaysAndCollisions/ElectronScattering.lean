@@ -193,8 +193,7 @@ private theorem isCrossSection_window_iff {s σ c₁ c₂ : ℝ} (hs : 0 < s) (h
   classical
   have hk0 : 0 < ‖k‖ := hk ▸ div_pos (sqrt_pos.2 hs) two_pos
   set u : Momentum := ‖k‖⁻¹ • k with hu
-  have hu1 : ‖u‖ = 1 := by
-    rw [hu, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hk0.ne']
+  have hu1 : ‖u‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) (norm_pos_iff.1 hk0)
   -- continuous extensions of the coefficients
   set E : (ℝ → ℝ) → ℝ → ℝ := fun f z => IccExtend h12 ((Icc c₁ c₂).domRestrict f) z with hE
   have hEc : ∀ f, ContinuousOn f (Icc c₁ c₂) → Continuous (E f) := fun f hf =>

@@ -176,8 +176,7 @@ theorem not_isCrossSection_moller (h : IsGammaFamily γ) (hcard : Fintype.card m
     ¬ IsCrossSection s 0 0 (mollerSquare univ γ e k u₁ u₂ u₃ u₄) σ := by
   have hk0 : 0 < ‖k‖ := hk ▸ div_pos (sqrt_pos.2 hs) two_pos
   set u : Momentum := ‖k‖⁻¹ • k with hu
-  have hu1 : ‖u‖ = 1 := by
-    rw [hu, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hk0.ne']
+  have hu1 : ‖u‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) (norm_pos_iff.1 hk0)
   have hc : ∀ p : Momentum, ⟪u, p⟫ / ‖p‖ = ⟪k, p⟫ / (‖k‖ * ‖p‖) := fun p => by
     rw [hu, real_inner_smul_left]
     ring
@@ -218,8 +217,7 @@ theorem not_isCrossSection_bhabha (h : IsGammaFamily γ) (hcard : Fintype.card m
     ¬ IsCrossSection s 0 0 (bhabhaSquare univ γ e k u₁ v₂ u₃ v₄) σ := by
   have hk0 : 0 < ‖k‖ := hk ▸ div_pos (sqrt_pos.2 hs) two_pos
   set u : Momentum := ‖k‖⁻¹ • k with hu
-  have hu1 : ‖u‖ = 1 := by
-    rw [hu, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hk0.ne']
+  have hu1 : ‖u‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) (norm_pos_iff.1 hk0)
   have hc : ∀ p : Momentum, ⟪u, p⟫ / ‖p‖ = ⟪k, p⟫ / (‖k‖ * ‖p‖) := fun p => by
     rw [hu, real_inner_smul_left]
     ring

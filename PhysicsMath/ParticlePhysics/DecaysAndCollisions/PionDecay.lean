@@ -150,29 +150,10 @@ theorem isDecayRate_pion_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
   -- the states below the energy `E` form a ball
   have hstates : ∀ᶠ E in 𝓝 M,
       {p : Momentum | particleEnergy ml p + particleEnergy 0 (-p) ≤ E} = closedBall 0 (R E) := by
-    filter_upwards [eventually_gt_nhds hM] with E hE
-    have hE0 : 0 < E := hml.trans_lt hE
-    ext p
-    have h2 : particleEnergy 0 (-p) = ‖p‖ := by
-      rw [particleEnergy_neg, particleEnergy_massless]
-    rw [mem_ofPred_eq, mem_closedBall_zero_iff, h2, hR, particleEnergy, shellEnergy,
-      ← le_sub_iff_add_le, le_div_iff₀ (mul_pos two_pos hE0)]
-    have hr := norm_nonneg p
-    constructor
-    · intro h1
-      have h3 := (sqrt_le_iff.1 h1).2
-      nlinarith
-    · intro h1
-      refine sqrt_le_iff.2 ⟨?_, by nlinarith⟩
-      nlinarith [sq_nonneg ml, sq_nonneg (E - ‖p‖)]
-  have hderiv : HasDerivAt R ((M ^ 2 + ml ^ 2) / (2 * M ^ 2)) M := by
-    have h1 := ((hasDerivAt_pow 2 M).sub_const (ml ^ 2)).div ((hasDerivAt_id M).const_mul 2)
-      (by simpa using hM0.ne')
-    refine h1.congr_deriv ?_
-    simp only [id_eq, Nat.cast_ofNat, mul_one]
-    rw [show 2 - 1 = 1 from rfl]
-    field_simp
-    ring
+    filter_upwards [eventually_gt_nhds hM0] with E hE
+    simp only [hR, ← setOf_massless_add_massive_le ml hE, particleEnergy_neg, add_comm]
+  have hderiv : HasDerivAt R ((M ^ 2 + ml ^ 2) / (2 * M ^ 2)) M :=
+    hasDerivAt_massless_add_massive_radius ml hM0.ne'
   have hR0 : 0 < R M := by
     refine div_pos (sub_pos.2 ?_) (mul_pos two_pos hM0)
     exact pow_lt_pow_left₀ hM hml two_ne_zero
