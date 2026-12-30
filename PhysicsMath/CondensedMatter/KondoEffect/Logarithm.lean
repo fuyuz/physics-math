@@ -134,39 +134,12 @@ theorem potential_band_eq_zero (hδ : 0 < δ) (U : ℝ) :
   rw [ite_eq_right (neg_ne_zero.2 hx), ite_eq_right hx, zero_sub, zero_sub, neg_neg, inv_neg,
     add_neg_cancel]
 
-private theorem sum_inv_add_half_eq (N : ℕ) :
-    ∑ n ∈ range N, 1 / ((n : ℝ) + 1 / 2) = 2 * harmonic (2 * N) - harmonic N := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    have h : 2 * (N + 1) = 2 * N + 1 + 1 := by ring
-    rw [sum_range_succ, ih, h, harmonic_succ, harmonic_succ, harmonic_succ]
-    push_cast
-    field_simp
-    ring
-
-private theorem tendsto_sum_inv_add_half_sub_log :
-    Tendsto (fun N : ℕ => ∑ n ∈ range N, 1 / ((n : ℝ) + 1 / 2) - log N) atTop
-      (𝓝 (eulerMascheroniConstant + 2 * log 2)) := by
-  have h1 := tendsto_harmonic_sub_log
-  have h2 := h1.comp (tendsto_id.const_mul_atTop' two_pos)
-  have h := ((h2.const_mul 2).sub h1).add_const (2 * log 2)
-  have e : 2 * eulerMascheroniConstant - eulerMascheroniConstant + 2 * log 2
-      = eulerMascheroniConstant + 2 * log 2 := by ring
-  rw [e] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with N hN
-  have hN' : (N : ℝ) ≠ 0 := (Nat.cast_pos.2 hN).ne'
-  simp only [Function.comp_apply, id]
-  rw [sum_inv_add_half_eq, Nat.cast_mul, Nat.cast_ofNat, log_mul two_ne_zero hN']
-  ring
-
 /-- **Kondo's logarithm**: with `δ = D / K` and the exchange `J ρ δ` between two levels, the
 relative correction is `ρ J (log (D/δ) + γ + 2 log 2 + o(1))`, where `D / δ = K`. -/
 theorem tendsto_bandCorrection_sub_log (hD : D ≠ 0) :
     Tendsto (fun K : ℕ => bandCorrection (J * ρ * (D / K)) (D / K) K - ρ * J * log K) atTop
       (𝓝 (ρ * J * (eulerMascheroniConstant + 2 * log 2))) := by
-  refine (tendsto_sum_inv_add_half_sub_log.const_mul (ρ * J)).congr' ?_
+  refine (tendsto_sum_inv_add_half.const_mul (ρ * J)).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with K hK
   have hδ : D / (K : ℝ) ≠ 0 := div_ne_zero hD (Nat.cast_pos.2 hK).ne'
   have h : ∑ j ∈ range K, 1 / (((j : ℝ) + 1 / 2) * (D / K))

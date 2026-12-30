@@ -77,16 +77,15 @@ private theorem le_quadForm_shell (ht : IsOpenChain t 1)
   rw [div_mul_eq_mul_div, div_le_iff₀ hd]
   exact mul_le_mul_of_nonneg_left (by linarith) hε.le
 
-/-- **The free spin is degenerate**: at `J = 0` and with an odd number `2k + 1` of electrons on the
-chain, a singlet and a triplet both have the lowest energy. -/
-theorem free_spin_degenerate (ht : IsOpenChain t 1)
-    (hv : ∀ i, Commute (diagonal fun S => (v S : ℂ)) (electronSpin i)) (hk : k ≤ N) :
-    ∃ E : ℝ, IsLeastEnergy (kondoHamiltonian t v 0) (SpinShell HasImpurity (2 * k + 2)) E
-      ∧ (∃ ψ : ModeSet (N + 2) → ℂ, ψ ≠ 0 ∧ IsSupported (SpinShell HasImpurity (2 * k + 2)) ψ
-        ∧ kondoHamiltonian t v 0 *ᵥ ψ = (E : ℂ) • ψ ∧ electronSpinSq (N + 2) *ᵥ ψ = 0)
-      ∧ ∃ ψ : ModeSet (N + 2) → ℂ, ψ ≠ 0 ∧ IsSupported (SpinShell HasImpurity (2 * k + 2)) ψ
-        ∧ kondoHamiltonian t v 0 *ᵥ ψ = (E : ℂ) • ψ
-        ∧ electronSpinSq (N + 2) *ᵥ ψ = (2 : ℂ) • ψ := by
+/-- At `J = 0` the sector `N_↑ = N_↓` has a ground state that overlaps with the singlet and with
+the triplet state of the unpaired electron and the impurity: the one with a definite direction of
+the impurity spin. -/
+private theorem exists_overlapping_ground (ht : IsOpenChain t 1) (hk : k ≤ N) {E₀ : ℝ}
+    (hE₀ : IsLeastEnergy (kondoHamiltonian t v 0) (SpinSector HasImpurity (k + 1) (k + 1)) E₀) :
+    ∃ u : ModeSet (N + 2) → ℂ, IsSupported (SpinSector HasImpurity (k + 1) (k + 1)) u
+      ∧ kondoHamiltonian t v 0 *ᵥ u = (E₀ : ℂ) • u
+      ∧ ∀ c : ℂ, c = 1 ∨ c = -1 → star (occupationKet (unpairedSet N (k + 1))
+          - c • occupationKet (unpairedSetSwap N (k + 1))) ⬝ᵥ u ≠ 0 := by
   set H := kondoHamiltonian t v 0 with hH
   set p : ModeSet (N + 2) → Prop := SpinSector HasImpurity (k + 1) (k + 1) with hp
   have hk1 : k + 1 ≤ N + 1 := by omega
@@ -107,14 +106,7 @@ theorem free_spin_degenerate (ht : IsOpenChain t 1)
     · rfl
     rw [hdiag hST] at h
     exact impurity_of_hop (hopStep_of_kinetic_ne_zero ht hST h) σ
-  obtain ⟨E₀, hE₀⟩ := exists_isLeastEnergy hherm hpres ⟨_, hsec.1⟩
-  have hshell : ∀ ψ, IsSupported p ψ → IsSupported (SpinShell HasImpurity (2 * k + 2)) ψ :=
-    fun ψ hψ S hS => hψ S fun h => hS (by
-      have := h.shell
-      rwa [show k + 1 + (k + 1) = 2 * k + 2 by omega] at this)
   obtain ⟨g, hg0, hgs, hgE⟩ := hE₀.exists_eigenvector
-  have hleast : IsLeastEnergy H (SpinShell HasImpurity (2 * k + 2)) E₀ :=
-    ⟨⟨g, hg0, hshell g hgs, hgE⟩, fun φ hφ => le_quadForm_shell ht hv hk hE₀ φ hφ⟩
   -- a ground state with a definite direction of the impurity spin
   obtain ⟨S₀, hS₀⟩ := Function.ne_iff.1 hg0
   have hS₀p : p S₀ := not_not.1 fun h => hS₀ (hgs S₀ h)
@@ -129,21 +121,9 @@ theorem free_spin_degenerate (ht : IsOpenChain t 1)
     · exact (ite_eq_left h).trans (hgs S fun h' => hS ⟨h', h⟩)
     · exact ite_eq_right h
   have hgσ0 : gσ ≠ 0 := fun h => hS₀ ((ite_eq_left hσ).symm.trans (congrFun h S₀))
-  have hgσE : H *ᵥ gσ = (E₀ : ℂ) • gσ := by
-    funext S
-    have h1 : (H *ᵥ gσ) S = if mode (0, σ) ∈ S then (H *ᵥ g) S else 0 := by
-      simp only [mulVec, dotProduct, hgσ]
-      split_ifs with hS
-      · refine sum_congr rfl fun T _ => ?_
-        by_cases hT : H S T = 0
-        · rw [hT, zero_mul, zero_mul]
-        · rw [ite_eq_left ((hd hT σ).1 hS)]
-      · refine sum_eq_zero fun T _ => ?_
-        by_cases hT : H S T = 0
-        · rw [hT, zero_mul]
-        · rw [ite_eq_right fun h' => hS ((hd hT σ).2 h'), mul_zero]
-    rw [h1, hgE, Pi.smul_apply, Pi.smul_apply]
-    simp only [hgσ, smul_eq_mul, mul_ite, mul_zero]
+  have hgσE : H *ᵥ gσ = (E₀ : ℂ) • gσ :=
+    mulVec_ite_eq_smul_of_iff (r := fun S : ModeSet (N + 2) => mode (0, σ) ∈ S)
+      (fun S T h => hd h σ) hgE
   have hqpres : PreservesSupport q H := by
     intro S T hT hS
     by_contra h
@@ -178,14 +158,56 @@ theorem free_spin_degenerate (ht : IsOpenChain t 1)
     have := hupos S₀ hqS₀
     rw [h, Pi.zero_apply, mul_zero] at this
     exact lt_irrefl _ this
-  have hEE : E' = E₀ := by
-    refine le_antisymm ?_ ?_
-    · have h := hE'.le_quadForm gσ hgσs
-      rw [quadForm_of_mulVec_eq hgσE] at h
-      exact le_of_mul_le_mul_right h (sqNorm_pos hgσ0)
-    · have h := hE₀.le_quadForm u husp
-      rw [quadForm_of_mulVec_eq huE] at h
-      exact le_of_mul_le_mul_right h (sqNorm_pos hu0)
+  have hEE : E' = E₀ := le_antisymm (hE'.le_of_eigenvector hgσs hgσ0 hgσE)
+    (hE₀.le_of_eigenvector husp hu0 huE)
+  refine ⟨u, husp, hEE ▸ huE, fun c hc => ?_⟩
+  have hc1 : c ≠ 0 ∧ star c = c := by
+    rcases hc with rfl | rfl <;> simp
+  rw [star_sub, star_smul, sub_dotProduct, smul_dotProduct, hc1.2, smul_eq_mul,
+    star_occupationKet_dotProduct, star_occupationKet_dotProduct]
+  have hne : ∀ S, q S → u S ≠ 0 := fun S hS => right_ne_zero_of_mul (hupos S hS).ne'
+  have h1 : mode (0, 0) ∈ unpairedSet N (k + 1) := by
+    simp [unpairedSet, mode_mem_pairSet]
+  have h2 : mode (0, 1) ∈ unpairedSetSwap N (k + 1) := by
+    simp [unpairedSetSwap, mode_mem_pairSet]
+  have h01 : σ = 0 ∨ σ = 1 := by omega
+  rcases h01 with h | h
+  · have hz : u (unpairedSetSwap N (k + 1)) = 0 := hus _ fun h' =>
+      (spinSector_down hsec.2).1 h2 (h ▸ h'.2)
+    rw [hz, mul_zero, sub_zero]
+    exact hne _ ⟨hsec.1, h ▸ h1⟩
+  · have hz : u (unpairedSet N (k + 1)) = 0 := hus _ fun h' =>
+      (spinSector_down hsec.1).1 (h ▸ h'.2) h1
+    rw [hz, zero_sub, neg_ne_zero]
+    exact mul_ne_zero hc1.1 (hne _ ⟨hsec.2, h ▸ h2⟩)
+
+/-- **The free spin is degenerate**: at `J = 0` and with an odd number `2k + 1` of electrons on the
+chain, a singlet and a triplet both have the lowest energy. -/
+theorem free_spin_degenerate (ht : IsOpenChain t 1)
+    (hv : ∀ i, Commute (diagonal fun S => (v S : ℂ)) (electronSpin i)) (hk : k ≤ N) :
+    ∃ E : ℝ, IsLeastEnergy (kondoHamiltonian t v 0) (SpinShell HasImpurity (2 * k + 2)) E
+      ∧ (∃ ψ : ModeSet (N + 2) → ℂ, ψ ≠ 0 ∧ IsSupported (SpinShell HasImpurity (2 * k + 2)) ψ
+        ∧ kondoHamiltonian t v 0 *ᵥ ψ = (E : ℂ) • ψ ∧ electronSpinSq (N + 2) *ᵥ ψ = 0)
+      ∧ ∃ ψ : ModeSet (N + 2) → ℂ, ψ ≠ 0 ∧ IsSupported (SpinShell HasImpurity (2 * k + 2)) ψ
+        ∧ kondoHamiltonian t v 0 *ᵥ ψ = (E : ℂ) • ψ
+        ∧ electronSpinSq (N + 2) *ᵥ ψ = (2 : ℂ) • ψ := by
+  set H := kondoHamiltonian t v 0 with hH
+  set p : ModeSet (N + 2) → Prop := SpinSector HasImpurity (k + 1) (k + 1) with hp
+  have hk1 : k + 1 ≤ N + 1 := by omega
+  have hsec := spinSector_unpaired (N := N) (by omega : 1 ≤ k + 1) hk1
+  have hherm : H.IsHermitian := isHermitian_kondoHamiltonian ht.symm v 0
+  have hpres : PreservesSupport p H := by
+    intro S T hT hS
+    by_contra h
+    have h' := kondoHamiltonian_apply_ne_zero ht h
+    exact hS ⟨h'.1.trans hT.1, h'.2.1.trans hT.2.1, h'.2.2.trans hT.2.2⟩
+  obtain ⟨E₀, hE₀⟩ := exists_isLeastEnergy hherm hpres ⟨_, hsec.1⟩
+  have hshell : ∀ ψ, IsSupported p ψ → IsSupported (SpinShell HasImpurity (2 * k + 2)) ψ :=
+    fun ψ hψ => hψ.shell (by omega)
+  obtain ⟨g, hg0, hgs, hgE⟩ := hE₀.exists_eigenvector
+  have hleast : IsLeastEnergy H (SpinShell HasImpurity (2 * k + 2)) E₀ :=
+    ⟨⟨g, hg0, hshell g hgs, hgE⟩, fun φ hφ => le_quadForm_shell ht hv hk hE₀ φ hφ⟩
+  obtain ⟨u, husp, huE, hover⟩ := exists_overlapping_ground ht hk hE₀
   -- the ground states of the sector
   set V : Submodule ℂ (ModeSet (N + 2) → ℂ) :=
     { carrier := {w | IsSupported p w ∧ H *ᵥ w = (E₀ : ℂ) • w}
@@ -198,7 +220,7 @@ theorem free_spin_degenerate (ht : IsOpenChain t 1)
     have hc : Commute H (electronSpinSq (N + 2)) :=
       commute_electronSpinSq_of_spin (commute_kondoHamiltonian_electronSpin hv t 0)
     rw [mulVec_mulVec, hc.eq, ← mulVec_mulVec, hw.2, mulVec_smul]
-  have huV : u ∈ V := ⟨husp, hEE ▸ huE⟩
+  have huV : u ∈ V := ⟨husp, huE⟩
   have main : ∀ (c j : ℂ) (r : ℝ), c = 1 ∧ j = 0 ∨ c = -1 ∧ j = 1 → j * (j + 1) = r →
       ∃ w : ModeSet (N + 2) → ℂ, w ≠ 0 ∧ IsSupported (SpinShell HasImpurity (2 * k + 2)) w
         ∧ H *ᵥ w = (E₀ : ℂ) • w ∧ electronSpinSq (N + 2) *ᵥ w = (r : ℂ) • w := by
@@ -208,28 +230,9 @@ theorem free_spin_degenerate (ht : IsOpenChain t 1)
     have hφS : electronSpinSq (N + 2) *ᵥ φ = (r : ℂ) • φ := by
       rw [← hr]
       exact electronSpinSq_mulVec_unpaired (by omega) hk1 hc
-    have hover : star φ ⬝ᵥ u ≠ 0 := by
-      have hc1 : c ≠ 0 ∧ star c = c := by
-        rcases hc with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> simp
-      rw [hφ, star_sub, star_smul, sub_dotProduct, smul_dotProduct, hc1.2, smul_eq_mul,
-        star_occupationKet_dotProduct, star_occupationKet_dotProduct]
-      have hne : ∀ S, q S → u S ≠ 0 := fun S hS => right_ne_zero_of_mul (hupos S hS).ne'
-      have h1 : mode (0, 0) ∈ unpairedSet N (k + 1) := by
-        simp [unpairedSet, mode_mem_pairSet]
-      have h2 : mode (0, 1) ∈ unpairedSetSwap N (k + 1) := by
-        simp [unpairedSetSwap, mode_mem_pairSet]
-      have h01 : σ = 0 ∨ σ = 1 := by omega
-      rcases h01 with h | h
-      · have hz : u (unpairedSetSwap N (k + 1)) = 0 := hus _ fun h' =>
-          (spinSector_down hsec.2).1 h2 (h ▸ h'.2)
-        rw [hz, mul_zero, sub_zero]
-        exact hne _ ⟨hsec.1, h ▸ h1⟩
-      · have hz : u (unpairedSet N (k + 1)) = 0 := hus _ fun h' =>
-          (spinSector_down hsec.1).1 (h ▸ h'.2) h1
-        rw [hz, zero_sub, neg_ne_zero]
-        exact mul_ne_zero hc1.1 (hne _ ⟨hsec.2, h ▸ h2⟩)
     obtain ⟨w, hwV, hw0, hwS⟩ := exists_eigenvector_of_invariant_overlap
-      isHermitian_electronSpinSq V hV hφS huV hover
+      isHermitian_electronSpinSq V hV hφS huV
+      (hover c (hc.imp And.left And.left))
     exact ⟨w, hw0, hshell w hwV.1, hwV.2, hwS⟩
   obtain ⟨s, hs0, hss, hsE, hsS⟩ := main 1 0 0 (Or.inl ⟨rfl, rfl⟩) (by simp)
   obtain ⟨w, hw0, hws, hwE, hwS⟩ := main (-1) 1 2 (Or.inr ⟨rfl, rfl⟩) (by norm_num)

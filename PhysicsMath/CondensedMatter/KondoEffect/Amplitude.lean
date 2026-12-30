@@ -210,6 +210,18 @@ private theorem of_ket_dotProduct_hop_ne_zero {a b : Fin n × Fin 2} {S T : Mode
     exact hT (mem_insert_of_mem (mem_erase.2 ⟨hne, hS⟩))
   · exact (mem_insert.1 hT).resolve_right fun h => hS (mem_of_mem_erase h)
 
+private theorem particle_eq {g : Fin n × Fin 2} (hg : g.1 ∉ F) :
+    (electron g)ᴴ *ᵥ occupationKet (pairedSet F)
+      = jwSign (mode g) (pairedSet F) • occupationKet (insert (mode g) (pairedSet F)) := by
+  rw [conjTranspose_electron_mulVec_ket, ite_eq_right (by rwa [mode_mem_pairedSet])]
+
+private theorem star_particle_dotProduct_self {g : Fin n × Fin 2} (hg : g.1 ∉ F) :
+    star ((electron g)ᴴ *ᵥ occupationKet (pairedSet F))
+      ⬝ᵥ ((electron g)ᴴ *ᵥ occupationKet (pairedSet F)) = 1 := by
+  rw [particle_eq hg, star_smul, smul_dotProduct, dotProduct_smul, star_occupationKet_dotProduct,
+    occupationKet, Pi.single_eq_same, smul_eq_mul, smul_eq_mul, mul_one, star_jwSign,
+    jwSign_mul_self]
+
 /-- The matrix element of two hops from the mode `g` to the mode `g'`, for a first hop `d → c`
 that changes the energy: the electron passes through an empty mode `c`, or an electron of a filled
 mode `d` goes first, with the opposite sign. -/
@@ -227,17 +239,10 @@ private theorem two_hop_element {g g' c d : Fin n × Fin 2} (hg : g.1 ∉ F) (hg
   have hP' : ∀ x : Fin n × Fin 2, mode x ∈ P ↔ x.1 ∈ F := fun x => mode_mem_pairedSet x F
   have hmode : ∀ x y : Fin n × Fin 2, mode x = mode y ↔ x = y := fun x y =>
     finProdFinEquiv.injective.eq_iff
-  have hfe : (electron g')ᴴ *ᵥ occupationKet P
-      = jwSign (mode g') P • occupationKet (insert (mode g') P) := by
-    rw [conjTranspose_electron_mulVec_ket, ite_eq_right hg'P]
-  have hie : (electron g)ᴴ *ᵥ occupationKet P
-      = jwSign (mode g) P • occupationKet (insert (mode g) P) := by
-    rw [conjTranspose_electron_mulVec_ket, ite_eq_right hgP]
-  have hnorm : star ((electron g')ᴴ *ᵥ occupationKet P) ⬝ᵥ ((electron g')ᴴ *ᵥ occupationKet P)
-      = 1 := by
-    rw [hfe, star_smul, smul_dotProduct, dotProduct_smul, star_occupationKet_dotProduct,
-      occupationKet, Pi.single_eq_same, smul_eq_mul, smul_eq_mul, mul_one, star_jwSign,
-      jwSign_mul_self]
+  have hfe := particle_eq hg'
+  have hie := particle_eq hg
+  have hnorm := star_particle_dotProduct_self hg'
+  rw [← hP] at hfe hie hnorm
   -- the first hop
   by_cases hw : mode d ∈ insert (mode g) P ∧ mode c ∉ (insert (mode g) P).erase (mode d)
   swap
@@ -353,18 +358,6 @@ private theorem two_hop_element {g g' c d : Fin n × Fin 2} (hg : g.1 ∉ F) (hg
       exact hcg' ((hmode _ _).1 (hb'.trans hb.symm))
 
 /-! ### The amplitudes -/
-private theorem particle_eq {g : Fin n × Fin 2} (hg : g.1 ∉ F) :
-    (electron g)ᴴ *ᵥ occupationKet (pairedSet F)
-      = jwSign (mode g) (pairedSet F) • occupationKet (insert (mode g) (pairedSet F)) := by
-  rw [conjTranspose_electron_mulVec_ket, ite_eq_right (by rwa [mode_mem_pairedSet])]
-
-private theorem star_particle_dotProduct_self {g : Fin n × Fin 2} (hg : g.1 ∉ F) :
-    star ((electron g)ᴴ *ᵥ occupationKet (pairedSet F))
-      ⬝ᵥ ((electron g)ᴴ *ᵥ occupationKet (pairedSet F)) = 1 := by
-  rw [particle_eq hg, star_smul, smul_dotProduct, dotProduct_smul, star_occupationKet_dotProduct,
-    occupationKet, Pi.single_eq_same, smul_eq_mul, smul_eq_mul, mul_one, star_jwSign,
-    jwSign_mul_self]
-
 private theorem mulVec_mulVec_single (A B : Matrix ι ι ℂ) (s s' : ι) :
     (A *ᵥ (B *ᵥ Pi.single s 1)) s' = (A * B) s' s := by
   rw [mulVec_mulVec, mulVec_single_one, col_apply]

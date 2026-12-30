@@ -28,6 +28,7 @@ is used.
 
 ## Main results
 - `tendsto_tanhIntegral_sub_log`
+- `tendsto_sum_inv_add_half`: the harmonic sum over half integers
 -/
 
 @[expose] public section
@@ -385,7 +386,8 @@ private theorem tail_bounds {N : ℕ} (hN : 0 < N) {s : ℝ}
 
 /-! ### The limit -/
 
-private theorem sum_inv_add_half (N : ℕ) :
+/-- `∑_{n<N} 1/(n + 1/2) = 2 H_{2N} - H_N`. -/
+theorem sum_inv_add_half (N : ℕ) :
     ∑ n ∈ Finset.range N, 1 / ((n : ℝ) + 1 / 2) = 2 * harmonic (2 * N) - harmonic N := by
   induction N with
   | zero => simp
@@ -396,7 +398,8 @@ private theorem sum_inv_add_half (N : ℕ) :
     field_simp
     ring
 
-private theorem tendsto_sum_inv_add_half :
+/-- `∑_{n<N} 1/(n + 1/2) - log N → γ + 2 log 2`. -/
+theorem tendsto_sum_inv_add_half :
     Tendsto (fun N : ℕ => ∑ n ∈ Finset.range N, 1 / ((n : ℝ) + 1 / 2) - log N) atTop
       (𝓝 (eulerMascheroniConstant + 2 * log 2)) := by
   have h1 := tendsto_harmonic_sub_log

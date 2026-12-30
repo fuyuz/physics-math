@@ -216,28 +216,10 @@ theorem lieb_mattis_singlet (ht : IsOpenChain t 0)
       ∧ ∀ φ, IsSupported (SpinShell (fun _ => True) (2 * k)) φ →
           chainHamiltonian t v *ᵥ φ = (E : ℂ) • φ → ∃ c : ℂ, φ = c • ψ := by
   obtain ⟨E, ψ, hE, hψ, hdec⟩ := lieb_mattis_multiplet ht hv (n := 2 * k) (by omega)
-  have h0 : ((2 * k % 2 : ℕ) : ℝ) / 2 = 0 := by rw [Nat.mul_mod_right, Nat.cast_zero, zero_div]
-  have hfilter : ((range (2 * k + 1)).filter
-      fun a : ℕ => |(a : ℝ) - (2 * k - a : ℕ)| ≤ 2 * (((2 * k % 2 : ℕ) : ℝ) / 2)) = {k} := by
-    ext a
-    rw [mem_filter, mem_range, mem_singleton, h0, mul_zero, ← Nat.cast_zero (R := ℝ)]
-    constructor
-    · rintro ⟨ha, h⟩
-      rw [abs_sub_natCast_le_iff (by omega)] at h
-      omega
-    · intro h
-      exact ⟨by omega, (abs_sub_natCast_le_iff (by omega)).2 (by omega)⟩
-  have hmem := mem_singleton_self k
-  rw [← hfilter, mem_filter, mem_range] at hmem
-  have hψk := hψ k (by omega) hmem.2
-  refine ⟨E, ψ k, hE, hψk.ne_zero, fun S hS => hψk.supported S fun h => hS ?_, hψk.energy, ?_,
-    fun φ hφs hφ => ?_⟩
-  · have := h.shell
-    rwa [show k + (2 * k - k) = 2 * k by omega] at this
-  · rw [hψk.spin, h0, Complex.ofReal_zero, zero_mul, zero_smul]
-  · obtain ⟨c, hc⟩ := hdec φ hφs hφ
-    rw [hfilter, sum_singleton] at hc
-    exact ⟨c k, hc⟩
+  obtain ⟨hψk, huniq⟩ := singlet_of_multiplet
+    (by rw [Nat.mul_mod_right, Nat.cast_zero, zero_div]) hψ hdec
+  refine ⟨E, ψ k, hE, hψk.ne_zero, hψk.supported.shell (two_mul k).symm, hψk.energy, ?_, huniq⟩
+  rw [hψk.spin, Complex.ofReal_zero, zero_mul, zero_smul]
 
 /-- **An odd number of electrons on an open chain has a doublet as its ground state.** -/
 theorem lieb_mattis_doublet (ht : IsOpenChain t 0)
@@ -249,32 +231,8 @@ theorem lieb_mattis_doublet (ht : IsOpenChain t 0)
       ∧ ∀ φ, IsSupported (SpinShell (fun _ => True) (2 * k + 1)) φ →
           chainHamiltonian t v *ᵥ φ = (E : ℂ) • φ → ∃ c d : ℂ, φ = c • up + d • down := by
   obtain ⟨E, ψ, hE, hψ, hdec⟩ := lieb_mattis_multiplet ht hv (n := 2 * k + 1) (by omega)
-  have h0 : (((2 * k + 1) % 2 : ℕ) : ℝ) / 2 = 1 / 2 := by
-    rw [Nat.mul_add_mod, Nat.one_mod, Nat.cast_one]
-  have hfilter : ((range (2 * k + 1 + 1)).filter fun a : ℕ =>
-      |(a : ℝ) - (2 * k + 1 - a : ℕ)| ≤ 2 * ((((2 * k + 1) % 2 : ℕ) : ℝ) / 2)) = {k + 1, k} := by
-    ext a
-    rw [mem_filter, mem_range, mem_insert, mem_singleton, h0, mul_one_div_cancel two_ne_zero,
-      ← Nat.cast_one (R := ℝ)]
-    constructor
-    · rintro ⟨ha, h⟩
-      rw [abs_sub_natCast_le_iff (by omega)] at h
-      omega
-    · intro h
-      exact ⟨by omega, (abs_sub_natCast_le_iff (by omega)).2 (by omega)⟩
-  have hmem : ∀ a ∈ ({k + 1, k} : Finset ℕ),
-      IsSpinState (chainHamiltonian t v) (fun _ => True) a (2 * k + 1 - a) E (1 / 2) (ψ a) := by
-    intro a ha
-    rw [← hfilter, mem_filter, mem_range] at ha
-    rw [← h0]
-    exact hψ a (by omega) ha.2
-  have hup := hmem (k + 1) (mem_insert_self _ _)
-  have hdown := hmem k (mem_insert_of_mem (mem_singleton_self _))
-  rw [show 2 * k + 1 - (k + 1) = k by omega] at hup
-  rw [show 2 * k + 1 - k = k + 1 by omega] at hdown
-  refine ⟨E, ψ (k + 1), ψ k, hE, hup, hdown, fun φ hφs hφ => ?_⟩
-  obtain ⟨c, hc⟩ := hdec φ hφs hφ
-  rw [hfilter, sum_pair (by omega)] at hc
-  exact ⟨c (k + 1), c k, hc⟩
+  obtain ⟨hup, hdown, huniq⟩ := doublet_of_multiplet
+    (by rw [Nat.mul_add_mod, Nat.one_mod, Nat.cast_one]) hψ hdec
+  exact ⟨E, _, _, hE, hup, hdown, huniq⟩
 
 end PhysicsMath.CondensedMatter.HubbardModel

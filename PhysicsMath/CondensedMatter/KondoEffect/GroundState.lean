@@ -305,32 +305,10 @@ theorem kondo_singlet (ht : IsOpenChain t 1)
           - occupationKet (unpairedSetSwap N (k + 1))) ⬝ᵥ ψ ≠ 0 := by
   obtain ⟨E, ψ, hE, hψ, hdec⟩ := kondo_multiplet ht hv hJ.ne' (n := 2 * k + 2) (by omega)
     (by omega)
-  have h0 : groundSpin J (2 * k + 2) = 0 := by
-    rw [groundSpin, ite_eq_right (by omega), ite_eq_right hJ.not_gt]
-  have hfilter : ((range (2 * k + 2 + 1)).filter fun a : ℕ =>
-      |(a : ℝ) - (2 * k + 2 - a : ℕ)| ≤ 2 * groundSpin J (2 * k + 2)) = {k + 1} := by
-    ext a
-    rw [mem_filter, mem_range, mem_singleton, h0, mul_zero, ← Nat.cast_zero (R := ℝ)]
-    constructor
-    · rintro ⟨ha, h⟩
-      rw [abs_sub_natCast_le_iff (by omega)] at h
-      omega
-    · intro h
-      exact ⟨by omega, (abs_sub_natCast_le_iff (by omega)).2 (by omega)⟩
-  have hmem := mem_singleton_self (k + 1)
-  rw [← hfilter, mem_filter, mem_range] at hmem
-  have hψk := hψ (k + 1) (by omega) hmem.2
-  rw [show 2 * k + 2 - (k + 1) = k + 1 by omega, h0] at hψk
-  have huniq : ∀ φ, IsSupported (SpinShell HasImpurity (2 * k + 2)) φ →
-      kondoHamiltonian t v J *ᵥ φ = (E : ℂ) • φ → ∃ c : ℂ, φ = c • ψ (k + 1) := by
-    intro φ hφs hφ
-    obtain ⟨c, hc⟩ := hdec φ hφs hφ
-    rw [hfilter, sum_singleton] at hc
-    exact ⟨c (k + 1), hc⟩
+  obtain ⟨hψk, huniq⟩ := singlet_of_multiplet (k := k + 1)
+    (by rw [groundSpin, ite_eq_right (by omega), ite_eq_right hJ.not_gt]) hψ hdec
   have hshell : IsSupported (SpinShell HasImpurity (2 * k + 2)) (ψ (k + 1)) :=
-    fun S hS => hψk.supported S fun h => hS (by
-      have := h.shell
-      rwa [show k + 1 + (k + 1) = 2 * k + 2 by omega] at this)
+    hψk.supported.shell (by omega)
   refine ⟨E, ψ (k + 1), hE, hψk.ne_zero, hshell, hψk.energy, ?_, huniq, ?_⟩
   · rw [hψk.spin, Complex.ofReal_zero, zero_mul, zero_smul]
   -- the overlap, from the signs of the ground state of the sector
@@ -338,16 +316,9 @@ theorem kondo_singlet (ht : IsOpenChain t 1)
   have hk1 : k + 1 ≤ N + 1 := by omega
   obtain ⟨E', g, hE', hg, hgpos, hguniq⟩ := kondo_sector_ground (a := k + 1) (b := k + 1) ht hv
     hJ.ne' ⟨_, (spinSector_unpaired (by omega) hk1).1⟩ hη hpos
-  have hEE : E' = E := by
-    refine le_antisymm ?_ ?_
-    · have h := hE'.le_quadForm _ hψk.supported
-      rw [quadForm_of_mulVec_eq hψk.energy] at h
-      exact le_of_mul_le_mul_right h (sqNorm_pos hψk.ne_zero)
-    · have h := hE.le_quadForm g fun S hS => hg.supported S fun h => hS (by
-        have := h.shell
-        rwa [show k + 1 + (k + 1) = 2 * k + 2 by omega] at this)
-      rw [quadForm_of_mulVec_eq hg.energy] at h
-      exact le_of_mul_le_mul_right h (sqNorm_pos hg.ne_zero)
+  have hEE : E' = E := le_antisymm
+    (hE'.le_of_eigenvector hψk.supported hψk.ne_zero hψk.energy)
+    (hE.le_of_eigenvector (hg.supported.shell (by omega)) hg.ne_zero hg.energy)
   obtain ⟨c, hc⟩ := hguniq _ hψk.supported (hEE ▸ hψk.energy)
   have hc0 : c ≠ 0 := fun h => hψk.ne_zero (by rw [hc, h, zero_smul])
   have h := overlap_unpaired (J := J) hη (by omega) hk1 hgpos
@@ -370,35 +341,9 @@ theorem kondo_triplet (ht : IsOpenChain t 1)
             ∃ x y z : ℂ, φ = x • up + y • zero + z • down := by
   obtain ⟨E, ψ, hE, hψ, hdec⟩ := kondo_multiplet ht hv hJ.ne (n := 2 * k + 2) (by omega)
     (by omega)
-  have h0 : groundSpin J (2 * k + 2) = 1 := by
-    rw [groundSpin, ite_eq_right (by omega), ite_eq_left hJ]
-  have hfilter : ((range (2 * k + 2 + 1)).filter fun a : ℕ =>
-      |(a : ℝ) - (2 * k + 2 - a : ℕ)| ≤ 2 * groundSpin J (2 * k + 2)) = {k + 2, k + 1, k} := by
-    ext a
-    rw [mem_filter, mem_range, mem_insert, mem_insert, mem_singleton, h0, mul_one,
-      show (2 : ℝ) = ((2 : ℕ) : ℝ) from Nat.cast_two.symm]
-    constructor
-    · rintro ⟨ha, h⟩
-      rw [abs_sub_natCast_le_iff (by omega)] at h
-      omega
-    · intro h
-      exact ⟨by omega, (abs_sub_natCast_le_iff (by omega)).2 (by omega)⟩
-  have hmem : ∀ a ∈ ({k + 2, k + 1, k} : Finset ℕ),
-      IsSpinState (kondoHamiltonian t v J) HasImpurity a (2 * k + 2 - a) E 1 (ψ a) := by
-    intro a ha
-    rw [← hfilter, mem_filter, mem_range] at ha
-    rw [← h0]
-    exact hψ a (by omega) ha.2
-  have h2 := hmem (k + 2) (by simp)
-  have h1 := hmem (k + 1) (by simp)
-  have h3 := hmem k (by simp)
-  rw [show 2 * k + 2 - (k + 2) = k by omega] at h2
-  rw [show 2 * k + 2 - (k + 1) = k + 1 by omega] at h1
-  rw [show 2 * k + 2 - k = k + 2 by omega] at h3
-  refine ⟨E, ψ (k + 2), ψ (k + 1), ψ k, hE, h2, h1, h3, fun φ hφs hφ => ?_⟩
-  obtain ⟨c, hc⟩ := hdec φ hφs hφ
-  rw [hfilter, sum_insert (by simp), sum_pair (by omega), ← add_assoc] at hc
-  exact ⟨c (k + 2), c (k + 1), c k, hc⟩
+  obtain ⟨h2, h1, h3, hspan⟩ := triplet_of_multiplet
+    (by rw [groundSpin, ite_eq_right (by omega), ite_eq_left hJ]) hψ hdec
+  exact ⟨E, _, _, _, hE, h2, h1, h3, hspan⟩
 
 /-- **For an even number `2k ≤ 2N + 2` of electrons on the chain the ground states are a
 doublet.** -/
@@ -412,32 +357,8 @@ theorem kondo_doublet (ht : IsOpenChain t 1)
       ∧ ∀ φ, IsSupported (SpinShell HasImpurity (2 * k + 1)) φ →
           kondoHamiltonian t v J *ᵥ φ = (E : ℂ) • φ → ∃ x y : ℂ, φ = x • up + y • down := by
   obtain ⟨E, ψ, hE, hψ, hdec⟩ := kondo_multiplet ht hv hJ (n := 2 * k + 1) (by omega) (by omega)
-  have h0 : groundSpin J (2 * k + 1) = 1 / 2 := by
-    rw [groundSpin, ite_eq_left (by omega)]
-  have hfilter : ((range (2 * k + 1 + 1)).filter fun a : ℕ =>
-      |(a : ℝ) - (2 * k + 1 - a : ℕ)| ≤ 2 * groundSpin J (2 * k + 1)) = {k + 1, k} := by
-    ext a
-    rw [mem_filter, mem_range, mem_insert, mem_singleton, h0, mul_one_div_cancel two_ne_zero,
-      ← Nat.cast_one (R := ℝ)]
-    constructor
-    · rintro ⟨ha, h⟩
-      rw [abs_sub_natCast_le_iff (by omega)] at h
-      omega
-    · intro h
-      exact ⟨by omega, (abs_sub_natCast_le_iff (by omega)).2 (by omega)⟩
-  have hmem : ∀ a ∈ ({k + 1, k} : Finset ℕ),
-      IsSpinState (kondoHamiltonian t v J) HasImpurity a (2 * k + 1 - a) E (1 / 2) (ψ a) := by
-    intro a ha
-    rw [← hfilter, mem_filter, mem_range] at ha
-    rw [← h0]
-    exact hψ a (by omega) ha.2
-  have h1 := hmem (k + 1) (mem_insert_self _ _)
-  have h2 := hmem k (mem_insert_of_mem (mem_singleton_self _))
-  rw [show 2 * k + 1 - (k + 1) = k by omega] at h1
-  rw [show 2 * k + 1 - k = k + 1 by omega] at h2
-  refine ⟨E, ψ (k + 1), ψ k, hE, h1, h2, fun φ hφs hφ => ?_⟩
-  obtain ⟨c, hc⟩ := hdec φ hφs hφ
-  rw [hfilter, sum_pair (by omega)] at hc
-  exact ⟨c (k + 1), c k, hc⟩
+  obtain ⟨h1, h2, hspan⟩ := doublet_of_multiplet
+    (by rw [groundSpin, ite_eq_left (by omega)]) hψ hdec
+  exact ⟨E, _, _, hE, h1, h2, hspan⟩
 
 end PhysicsMath.CondensedMatter.KondoEffect
