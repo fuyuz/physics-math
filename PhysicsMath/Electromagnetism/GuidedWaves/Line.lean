@@ -14,7 +14,7 @@ conductors and the conductance `G` between them per length obeys the equations o
 
 `∂_z V = -L ∂_t I - R I`, `∂_z I = -C ∂_t V - G V`.
 
-Without losses every solution is `V = F(z - vt) + G(z + vt)`, `I = (F(z - vt) - G(z + vt))/Z`
+Without losses every solution is `V = F(z - vt) + B(z + vt)`, `I = (F(z - vt) - B(z + vt))/Z`
 with `v = 1/√(LC)` and `Z = √(L/C)`. With losses the form of every wave is preserved exactly if
 `RC = LG` (Heaviside's condition).
 For `heaviside_condition` no sign of the constants is needed.

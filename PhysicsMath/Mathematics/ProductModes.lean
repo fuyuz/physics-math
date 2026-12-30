@@ -19,7 +19,7 @@ Functions `u(x) v(y)` in the plane, their partial derivatives, and the integrals
 
 ## Main results
 - `partialDeriv_zero_separated`, `partialDeriv_one_separated`
-- `integral_sinWave_sq`, `integral_cosWave_sq`
+- `integral_sin_sq_eq_ite`, `integral_cos_sq_eq_ite`
 -/
 
 @[expose] public section

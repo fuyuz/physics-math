@@ -24,7 +24,7 @@ Heaviside–Lorentz units with `c = 1`.
 
 ## Main results
 - `isBoundCharge_oscillating_iff`: the monochromatic motion
-- `average_work_boundCharge`: the power taken from the wave is `ω Im α |E₀|²/2`
+- `average_work`: the power taken from the wave is `ω Im α |E₀|²/2`
 - `work_eq_scatteredPower`, `crossSection_boundPolarizability`: `σ = ω Im α`
 - `crossSection_free`, `tendsto_crossSection_free`: Thomson's cross section is the limit `ω → 0`;
   at `ω > 0` the radiation reaction divides it by `1 + (ωq²/6πm)²`
