@@ -24,10 +24,12 @@ over one period is a `2 × 2` matrix of determinant one with the trace
 The consequences for stability are in `ShakenPendulumStability.lean`, and that fast shaking
 stabilizes the upper position is shown in `Kapitza.lean`.
 
-## Physical assumptions
+## Inputs
 The linearized equation of the pendulum in the frame of its support, where the acceleration of the
-support adds to the gravitational acceleration. The angle and the angular velocity are continuous
-at the switching times.
+support adds to the gravitational acceleration, with a piecewise constant acceleration. The angle
+and the angular velocity are continuous at the switching times. `ShakenPendulumEquation.lean`
+derives the nonlinear equation from stationary action for a `C³` motion of the support; the
+linearization and the idealized switching are inputs.
 
 ## Main definitions
 - `IsShakenPendulumMotion ω₀ d s x v`

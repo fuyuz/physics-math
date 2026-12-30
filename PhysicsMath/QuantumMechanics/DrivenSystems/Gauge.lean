@@ -16,8 +16,11 @@ the unitary `G t = e^{iK sin ωt · n}`: `U₂ t = G t U₁ t`. In particular th
 the first form is unbounded.
 
 ## Physical assumptions
-The von Neumann equation with a time-dependent Hamiltonian. The tight-binding chain describes the
-system.
+The von Neumann equation with a time-dependent Hamiltonian; its propagator solves
+`iħ U' = H t U`, `U 0 = 1`.
+
+## Inputs
+The tight-binding chain in an oscillating field.
 
 ## Main definitions
 - `hoppingMatrix L`, `positionMatrix L`, `gaugeMatrix L θ`

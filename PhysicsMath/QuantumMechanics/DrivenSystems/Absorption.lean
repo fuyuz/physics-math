@@ -18,8 +18,10 @@ for every temperature and every size of the system. Quanta `ħω` much larger th
 of the interaction are absorbed only with exponentially small probability.
 
 ## Physical assumptions
-Those of linear response: the von Neumann equation and a Gibbs initial state. The interaction and
-`A` describe the system.
+Those of linear response: the von Neumann equation and a Gibbs initial state.
+
+## Inputs
+An interaction of finite range on a lattice and a local operator `A`.
 
 ## Main results
 - `sum_sq_elem_le`: the matrix elements from one eigenstate into one energy level

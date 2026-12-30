@@ -23,7 +23,10 @@ a condition that the drive is fast; they are only useful if it is.
 
 ## Physical assumptions
 The von Neumann equation with a time-dependent Hamiltonian; its propagator solves
-`iħ U' = H t U`, `U 0 = 1`. The bounded Hamiltonian describes the system.
+`iħ U' = H t U`, `U 0 = 1`.
+
+## Inputs
+A bounded Hamiltonian, continuous in time.
 
 ## Main definitions
 - `averagedHamiltonian Ham T`, `magnusCorrection ħ Ham T`
@@ -88,11 +91,11 @@ variable (hc : Continuous fun t => (Ham t : H →L[ℂ] H))
 include hc
 
 omit hc in
-private theorem norm_generator_le (hħ : 0 ≤ ħ) {t : ℝ} (hJ : ‖(Ham t : H →L[ℂ] H)‖ ≤ J) :
-    ‖generator ħ Ham t‖ ≤ J / ħ := by
+private theorem norm_generator_le {t : ℝ} (hJ : ‖(Ham t : H →L[ℂ] H)‖ ≤ J) :
+    ‖generator ħ Ham t‖ ≤ J / |ħ| := by
   rw [generator, norm_smul, norm_neg, norm_div, Complex.norm_I, Complex.norm_real,
-    Real.norm_of_nonneg hħ, one_div, inv_mul_eq_div]
-  exact div_le_div_of_nonneg_right hJ hħ
+    Real.norm_eq_abs, one_div, inv_mul_eq_div]
+  exact div_le_div_of_nonneg_right hJ (abs_nonneg ħ)
 
 omit hc in
 /-- `∫₀ᵀ` of the coefficient `-(i/ħ) H t` is `-(iT/ħ) H̄`. -/
@@ -111,7 +114,7 @@ private theorem integral_generator (ħ T : ℝ) :
   push_cast
   field_simp
 
-private theorem norm_sub_exp_average (hħ : 0 ≤ ħ) (hT : 0 ≤ T)
+private theorem norm_sub_exp_average (hT : 0 ≤ T)
     (hJ : ∀ t ∈ Icc 0 T, ‖(Ham t : H →L[ℂ] H)‖ ≤ J) :
     ‖propagator ħ Ham T
         - exp ((-(Complex.I * T / ħ)) • (averagedHamiltonian Ham T : H →L[ℂ] H))‖
@@ -123,23 +126,23 @@ private theorem norm_sub_exp_average (hħ : 0 ≤ ħ) (hT : 0 ≤ T)
     ring
   have h := norm_sub_exp_average_le (continuous_generator (ħ := ħ) hc) (hasDerivAt_propagator hc)
     propagator_zero (propagator_mem_unitary hc) star_generator
-    (fun s hs => norm_generator_le hħ (hJ s hs)) hT (hTK.trans (integral_generator ħ T))
-  rwa [hTK, div_mul_eq_mul_div] at h
+    (fun s hs => norm_generator_le (hJ s hs)) hT (hTK.trans (integral_generator ħ T))
+  rwa [hTK, div_mul_eq_mul_div, div_pow, sq_abs, ← div_pow] at h
 
 /-- **One period of a fast drive**: `‖U T - exp (-i H̄ T / ħ)‖ ≤ (JT/ħ)²`. -/
-theorem norm_propagator_sub_exp_average_le (hħ : 0 ≤ ħ) (hT : 0 ≤ T)
+theorem norm_propagator_sub_exp_average_le (hT : 0 ≤ T)
     (hJ : ∀ t ∈ Icc 0 T, ‖(Ham t : H →L[ℂ] H)‖ ≤ J) :
     ‖propagator ħ Ham T
         - exp ((-(Complex.I * T / ħ)) • (averagedHamiltonian Ham T : H →L[ℂ] H))‖
       ≤ (J * T / ħ) ^ 2 :=
-  norm_sub_exp_average hc hħ hT hJ
+  norm_sub_exp_average hc hT hJ
 
 omit hc in
 /-- The exponential of `-i` times a self-adjoint operator is a contraction. -/
 private theorem norm_exp_le_one (A : Observable H) (ħ t : ℝ) :
     ‖exp ((-(Complex.I * t / ħ)) • (A : H →L[ℂ] H))‖ ≤ 1 := by
   let +nondep : NormedAlgebra ℚ (H →L[ℂ] H) := .restrictScalars ℚ ℂ (H →L[ℂ] H)
-  refine norm_le_one_of_mem_unitary (exp_mem_unitary_of_mem_skewAdjoint ?_)
+  refine CStarRing.norm_le_one_of_mem_unitary (exp_mem_unitary_of_mem_skewAdjoint ?_)
   rw [skewAdjoint.mem_iff, star_smul, selfAdjoint.star_val_eq, ← neg_smul]
   congr 1
   rw [Complex.star_def, map_neg, map_div₀, map_mul, Complex.conj_I, Complex.conj_ofReal,
@@ -159,20 +162,20 @@ private theorem norm_nat_mul_le (hp : Function.Periodic Ham T) (A : Observable H
     ring
   rw [propagator_nat_mul_period hc hp, e, exp_nsmul]
   exact (norm_pow_sub_pow_le_of_norm_le_one
-    (norm_le_one_of_mem_unitary (propagator_mem_unitary hc T))
+    (CStarRing.norm_le_one_of_mem_unitary (propagator_mem_unitary hc T))
     (norm_exp_le_one A ħ T) n).trans (mul_le_mul_of_nonneg_left h n.cast_nonneg)
 
 /-- **`n` periods of a fast drive**: `‖U (nT) - exp (-i H̄ nT / ħ)‖ ≤ n (JT/ħ)²`. -/
-theorem norm_propagator_nat_mul_sub_exp_average_le (hħ : 0 ≤ ħ) (hT : 0 ≤ T)
+theorem norm_propagator_nat_mul_sub_exp_average_le (hT : 0 ≤ T)
     (hJ : ∀ t ∈ Icc 0 T, ‖(Ham t : H →L[ℂ] H)‖ ≤ J) (hp : Function.Periodic Ham T) (n : ℕ) :
     ‖propagator ħ Ham (n * T)
         - exp ((-(Complex.I * (n * T : ℝ) / ħ)) • (averagedHamiltonian Ham T : H →L[ℂ] H))‖
       ≤ n * (J * T / ħ) ^ 2 :=
-  norm_nat_mul_le hc hp _ n (norm_sub_exp_average hc hħ hT hJ)
+  norm_nat_mul_le hc hp _ n (norm_sub_exp_average hc hT hJ)
 
 /-- **The fast-driving limit**: if the drive `H (N t)` is faster and faster, the propagator at a
 fixed time `T` converges to that of the time-independent Hamiltonian `H̄`. -/
-theorem tendsto_propagator_fast_drive (hħ : 0 ≤ ħ) (hT : 0 < T)
+theorem tendsto_propagator_fast_drive (hT : 0 < T)
     (hp : Function.Periodic Ham T) :
     Tendsto (fun N : ℕ => propagator ħ (fun t => Ham (N * t)) T) atTop
       (𝓝 (exp ((-(Complex.I * T / ħ)) • (averagedHamiltonian Ham T : H →L[ℂ] H)))) := by
@@ -200,7 +203,7 @@ theorem tendsto_propagator_fast_drive (hħ : 0 ≤ ħ) (hT : 0 < T)
       mul_div_cancel₀ _ hN', smul_smul]
     congr 1
     field_simp
-  have h := norm_propagator_nat_mul_sub_exp_average_le (ħ := ħ) (J := J) hcN hħ
+  have h := norm_propagator_nat_mul_sub_exp_average_le (ħ := ħ) (J := J) hcN
     (div_nonneg hT.le N.cast_nonneg) (fun t _ => hJ _) hpN N
   rw [mul_div_cancel₀ T hN', havg] at h
   exact h.trans_eq (by field_simp)
@@ -213,7 +216,7 @@ theorem norm_propagator_sub_exp_magnus_le (hħ : 0 ≤ ħ) (hT : 0 ≤ T)
       ≤ 2 * (J * T / ħ) ^ 3 := by
   have h := norm_sub_exp_magnus_le (continuous_generator (ħ := ħ) hc) (hasDerivAt_propagator hc)
     propagator_zero (propagator_mem_unitary hc) star_generator
-    (fun s hs => norm_generator_le hħ (hJ s hs)) hT
+    (fun s hs => (norm_generator_le (hJ s hs)).trans_eq (by rw [abs_of_nonneg hħ])) hT
   have hcomm : ∀ t : ℝ,
       (generator ħ Ham t * ∫ s in (0 : ℝ)..t, generator ħ Ham s)
         - (∫ s in (0 : ℝ)..t, generator ħ Ham s) * generator ħ Ham t

@@ -23,8 +23,11 @@ probability over long times is a Lorentzian in `ω` with the half width `Ω` at 
 
 ## Physical assumptions
 The von Neumann equation with a time-dependent Hamiltonian; its propagator solves
-`iħ U' = H t U`, `U 0 = 1`. The Hamiltonian describes the system. The rotating field is exact here,
-no rotating-wave approximation is made.
+`iħ U' = H t U`, `U 0 = 1`.
+
+## Inputs
+A spin in a constant field and a rotating field. The rotating field is exact here, no
+rotating-wave approximation is made.
 
 ## Main definitions
 - `rabiHamiltonian ħ ω₀ Ω ω`, `rabiFrequency Δ Ω`

@@ -17,8 +17,11 @@ not have. For a spin without static field in a rotating field `b (cos ωt σ_x +
 the magnetic field `-(b²/(ħω)) σ_z` perpendicular to the plane of rotation.
 
 ## Physical assumptions
-The von Neumann equation with a time-dependent Hamiltonian. The bounded operators `A`, `B`, `C`
-describe the system and the drive.
+The von Neumann equation with a time-dependent Hamiltonian; its propagator solves
+`iħ U' = H t U`, `U 0 = 1`.
+
+## Inputs
+Bounded operators `A`, `B`, `C` for the system and the drive.
 
 ## Main definitions
 - `harmonicDrive A B C ω`

@@ -46,14 +46,6 @@ theorem norm_pow_sub_pow_le_of_norm_le_one {R : Type*} [SeminormedRing R] {x y :
     refine (norm_add_le _ _).trans (add_le_add ?_ (h1 n))
     exact (norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) hx).trans ih)
 
-/-- A unitary of a C*-algebra has norm at most one. -/
-theorem norm_le_one_of_mem_unitary {𝔸 : Type*} [NormedRing 𝔸] [StarRing 𝔸] [CStarRing 𝔸]
-    {u : 𝔸} (hu : u ∈ unitary 𝔸) : ‖u‖ ≤ 1 := by
-  rcases subsingleton_or_nontrivial 𝔸 with h | h
-  · rw [Subsingleton.elim u 0, norm_zero]
-    exact zero_le_one
-  · exact (CStarRing.norm_of_mem_unitary hu).le
-
 section Dyson
 
 variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸]
@@ -148,7 +140,7 @@ private theorem exp_solution (hX : star X = -X) :
       ∧ ∀ s : ℝ, ‖exp (s • X)‖ ≤ 1 := by
   refine ⟨fun t => hasDerivAt_exp_smul_const' (𝕂 := ℝ) X t, fun s => ?_⟩
   let +nondep : NormedAlgebra ℚ 𝔸 := .restrictScalars ℚ ℂ 𝔸
-  refine norm_le_one_of_mem_unitary (exp_mem_unitary_of_mem_skewAdjoint ?_)
+  refine CStarRing.norm_le_one_of_mem_unitary (exp_mem_unitary_of_mem_skewAdjoint ?_)
   rw [skewAdjoint.mem_iff, star_smul, star_trivial, hX, smul_neg]
 
 /-- `‖exp X - 1 - X‖ ≤ ‖X‖² / 2` for a skew-adjoint `X`. -/
@@ -192,7 +184,7 @@ theorem norm_sub_exp_average_le {K : 𝔸} (hK : T • K = ∫ s in (0 : ℝ)..T
     simp only [← hAs]
     exact (intervalIntegral_star hA _ _).symm
   have h1 := norm_sub_one_sub_integral_le hA hY hY0 hAb
-    (fun s _ => norm_le_one_of_mem_unitary (hYu s)) (right_mem_Icc.2 hT)
+    (fun s _ => CStarRing.norm_le_one_of_mem_unitary (hYu s)) (right_mem_Icc.2 hT)
   have h2 := (norm_exp_sub_one_sub_le hskew).trans
     (div_le_div_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) hbound 2) two_pos.le)
   rw [← hK] at h1
@@ -230,8 +222,8 @@ theorem norm_sub_exp_magnus_le :
   swap
   · have h2 : ‖Y T - exp (F T + Ω₂)‖ ≤ 1 + 1 := by
       let +nondep : NormedAlgebra ℚ 𝔸 := .restrictScalars ℚ ℂ 𝔸
-      exact (norm_sub_le _ _).trans (add_le_add (norm_le_one_of_mem_unitary (hYu T))
-        (norm_le_one_of_mem_unitary (exp_mem_unitary_of_mem_skewAdjoint hΩskew)))
+      exact (norm_sub_le _ _).trans (add_le_add (CStarRing.norm_le_one_of_mem_unitary (hYu T))
+        (CStarRing.norm_le_one_of_mem_unitary (exp_mem_unitary_of_mem_skewAdjoint hΩskew)))
     have h3 : (1 : ℝ) ≤ x ^ 3 := one_le_pow₀ h1.le
     linarith
   have hFb : ∀ s ∈ Icc 0 T, ‖F s‖ ≤ a * s := fun s hs => by
@@ -269,7 +261,7 @@ theorem norm_sub_exp_magnus_le :
     funext s
     module
   have hR := norm_sub_one_sub_integrals_le hA hY hY0 hAb
-    (fun s _ => norm_le_one_of_mem_unitary (hYu s)) (right_mem_Icc.2 hT)
+    (fun s _ => CStarRing.norm_le_one_of_mem_unitary (hYu s)) (right_mem_Icc.2 hT)
   change ‖Y T - 1 - F T - ∫ s in (0 : ℝ)..T, A s * F s‖ ≤ x ^ 3 / 6 at hR
   have hE := norm_exp_sub_one_sub_sub_le hΩskew
   have e : Y T - exp (F T + Ω₂)

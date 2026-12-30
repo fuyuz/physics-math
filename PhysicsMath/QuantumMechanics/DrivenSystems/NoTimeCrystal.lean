@@ -22,8 +22,11 @@ large system it does not depend on the time. A ground state cannot oscillate mac
 (Watanabe, Oshikawa). Units are such that `ħ = 1`, as in `ManyBody/Evolution.lean`.
 
 ## Physical assumptions
-The Heisenberg evolution of `ManyBody`, which is derived from the Schrödinger equation. The
-interaction describes the system. The ground state may be degenerate and no gap is assumed.
+The Schrödinger equation, through the Heisenberg evolution of `ManyBody`.
+
+## Inputs
+An interaction of finite range on a lattice and local observables. The ground state may be
+degenerate and no gap is assumed.
 
 ## Main results
 - `norm_timeCorrelation_sub_le_commutator`: the bound by the double commutator
@@ -74,9 +77,7 @@ theorem norm_timeCorrelation_sub_le_commutator {H : selfAdjoint (Op Q)} {M : Op 
   set φ := T M ψ with hφ
   have hHb : ∀ n, T (H : Op Q) (b n) = (E n : ℂ) • b n := fun n => apply_energyBasis Hop n
   have hsa : ∀ {B : Op Q}, IsSelfAdjoint B → ∀ x y : EuclideanSpace ℂ (Config Q),
-      ⟪T B x, y⟫_ℂ = ⟪x, T B y⟫_ℂ := fun {B} hB x y => by
-    have h : IsSelfAdjoint (T B) := by rw [IsSelfAdjoint, ← map_star, hB.star_eq]
-    exact h.isSymmetric x y
+      ⟪T B x, y⟫_ℂ = ⟪x, T B y⟫_ℂ := fun hB x y => (hB.map T).isSymmetric x y
   have hexp : ∀ (s : ℝ) (v : EuclideanSpace ℂ (Config Q)) (ε : ℝ),
       T (H : Op Q) v = (ε : ℂ) • v →
       T (propagator H s : Op Q) v = Complex.exp (Complex.I * (s * ε : ℝ)) • v := by
@@ -92,7 +93,6 @@ theorem norm_timeCorrelation_sub_le_commutator {H : selfAdjoint (Op Q)} {M : Op 
   have hsum : ∀ s : ℝ, timeCorrelation H M ψ s
       = ∑ n, (‖⟪b n, φ⟫_ℂ‖ ^ 2 : ℝ) * Complex.exp (Complex.I * (-s * (E n - E₀) : ℝ)) := by
     intro s
-    have hU : IsSelfAdjoint M := hM
     have hadj : ∀ x y : EuclideanSpace ℂ (Config Q),
         ⟪x, T (propagator H s : Op Q) y⟫_ℂ = ⟪T (propagator H (-s) : Op Q) x, y⟫_ℂ := by
       intro x y

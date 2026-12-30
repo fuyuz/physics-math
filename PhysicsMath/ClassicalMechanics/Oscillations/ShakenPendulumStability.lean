@@ -10,7 +10,7 @@ The motions of the shaken inverted pendulum of `ShakenPendulum.lean` follow the 
 period, whose determinant is one. All motions are bounded if `|trace| < 2`, and some are unbounded
 if `|trace| > 2`.
 
-## Physical assumptions
+## Inputs
 Those of `ShakenPendulum.lean`.
 
 ## Main results

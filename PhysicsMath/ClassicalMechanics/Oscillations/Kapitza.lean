@@ -12,7 +12,7 @@ map over one period obeys `trace - 2 = (4ω₀² - u²/3) s² + o(s²)`. The upp
 **stabilized** by fast shaking if `u² > 12 ω₀²`, and unstable if `u² < 12 ω₀²`. This is Kapitza's
 criterion: the mean square velocity of the support, `l² u²/12`, exceeds `g l`.
 
-## Physical assumptions
+## Inputs
 Those of `ShakenPendulum.lean`: the linearized pendulum on a support with piecewise constant
 acceleration.
 
@@ -191,7 +191,7 @@ theorem eventually_stable_of_lt {u : ℝ} (hu : 0 < u) (h : 12 * ω₀ ^ 2 < u ^
   rw [zero_mul] at h3
   exact sub_neg.1 h3
 
-/-- **Slow shaking does not suffice**: if `u² < 12 ω₀²`, then for all sufficiently short periods
+/-- **Weak shaking does not suffice**: if `u² < 12 ω₀²`, then for all sufficiently short periods
 some motion is unbounded. -/
 theorem eventually_unstable_of_lt {u : ℝ} (hu : 0 < u) (h : u ^ 2 < 12 * ω₀ ^ 2) :
     ∀ᶠ s in 𝓝[>] (0 : ℝ), ∃ x v, IsShakenPendulumMotion ω₀ (√(u / s)) s x v ∧

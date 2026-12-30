@@ -21,9 +21,9 @@ exponentially small, **uniformly in the size of the system**:
 A local drive whose quanta `ħω` are much larger than `Jr` can therefore heat the system only very
 slowly, see `Absorption.lean`.
 
-## Physical assumptions
-The interaction describes the system; it is an input. No time evolution is used here. The lattice
-has any geometry: only the number of sites of a term matters, not its diameter.
+## Inputs
+An interaction of finite range on a lattice. No time evolution is used here. The lattice has any
+geometry: only the number of sites of a term matters, not its diameter.
 
 ## Main results
 - `norm_ad_pow_le`: the nested commutators
