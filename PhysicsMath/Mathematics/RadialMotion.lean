@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Topology.Order.MonotoneConvergence
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import PhysicsMath.Mathematics.HalfLineODE
 public import PhysicsMath.Mathematics.RadialInitialValue
 
 /-!
@@ -29,23 +30,6 @@ open MeasureTheory Set Filter Real
 open scoped Topology NNReal
 
 namespace PhysicsMath.Mathematics
-
-/-- A function with a limit whose derivative has a limit: the latter is `0`. -/
-theorem eq_zero_of_tendsto_of_tendsto_deriv {f f' : ℝ → ℝ} {L l : ℝ}
-    (hf : ∀ r, HasDerivAt f (f' r) r) (h : Tendsto f atTop (𝓝 L)) (h' : Tendsto f' atTop (𝓝 l)) :
-    l = 0 := by
-  have hex : ∀ r : ℝ, ∃ c ∈ Ioo r (r + 1), f' c = f (r + 1) - f r := by
-    intro r
-    have hc : ContinuousOn f (Icc r (r + 1)) := fun s _ => (hf s).continuousAt.continuousWithinAt
-    obtain ⟨c, hc, e⟩ := exists_hasDerivAt_eq_slope f f' (lt_add_one r) hc fun s _ => hf s
-    exact ⟨c, hc, by rw [e, add_sub_cancel_left, div_one]⟩
-  choose c hc e using hex
-  have hct : Tendsto c atTop atTop :=
-    tendsto_atTop_mono (fun r => (hc r).1.le) tendsto_id
-  have h1 : Tendsto (fun r => f (r + 1) - f r) atTop (𝓝 (L - L)) :=
-    (h.comp (tendsto_atTop_add_const_right _ 1 tendsto_id)).sub h
-  rw [sub_self] at h1
-  exact tendsto_nhds_unique (h'.comp hct) (h1.congr fun r => (e r).symm)
 
 /-- The set of parameters for which a continuous function is negative on a compact set is open. -/
 theorem isOpen_forall_neg {F : ℝ × ℝ → ℝ} (hF : Continuous F) {S : Set ℝ}
