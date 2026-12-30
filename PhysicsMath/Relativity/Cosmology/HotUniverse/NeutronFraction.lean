@@ -105,7 +105,8 @@ private theorem hasDerivAt_equilibrium (y : ℝ) :
 private theorem equilibrium_zero : equilibriumNeutronFraction 0 = 1 / 2 := by
   norm_num [equilibriumNeutronFraction]
 
-private theorem tendsto_equilibrium_atTop :
+/-- The equilibrium fraction vanishes at low temperature. -/
+theorem tendsto_equilibriumNeutronFraction_atTop :
     Tendsto equilibriumNeutronFraction atTop (𝓝 0) :=
   (tendsto_atTop_add_const_left _ 1 tendsto_exp_atTop).inv_tendsto_atTop
 
@@ -124,7 +125,7 @@ private theorem integrableOn_weight : IntegrableOn weight (Ioi 0) ∧
       HasDerivAt (fun s => -equilibriumNeutronFraction s) (weight s) s := fun s _ =>
     (hasDerivAt_equilibrium s).neg.congr_deriv (neg_neg _)
   have hl : Tendsto (fun s => -equilibriumNeutronFraction s) atTop (𝓝 0) := by
-    simpa using tendsto_equilibrium_atTop.neg
+    simpa using tendsto_equilibriumNeutronFraction_atTop.neg
   refine ⟨integrableOn_Ioi_deriv_of_nonneg' hd (fun s _ => (weight_pos s).le) hl, ?_⟩
   rw [integral_Ioi_of_hasDerivAt_of_nonneg' hd (fun s _ => (weight_pos s).le) hl,
     equilibrium_zero]
@@ -175,6 +176,23 @@ private theorem measurable_freezeOutExponent : Measurable freezeOutExponent := b
   unfold freezeOutExponent
   fun_prop
 
+/-- `κ` decreases: the exchange of neutrons and protons ends. -/
+theorem antitoneOn_freezeOutExponent : AntitoneOn freezeOutExponent (Ioi 0) := by
+  refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ioi 0)
+    (f' := fun y => -((12 + 6 * y + y ^ 2) / y ^ 4 * (1 + exp (-y))))
+    (fun y hy => (hasDerivAt_freezeOutExponent (ne_of_gt hy)).continuousAt.continuousWithinAt)
+    (fun y hy => ?_) fun y hy => ?_
+  all_goals
+    rw [interior_Ioi] at hy
+    have hy0 : (0 : ℝ) < y := hy
+  · exact (hasDerivAt_freezeOutExponent hy0.ne').hasDerivWithinAt
+  · exact neg_nonpos.2 (by positivity)
+
+/-- Minus the derivative of the equilibrium fraction. -/
+theorem hasDerivAt_equilibriumNeutronFraction (y : ℝ) :
+    HasDerivAt equilibriumNeutronFraction (-(exp (-y) / (1 + exp (-y)) ^ 2)) y :=
+  hasDerivAt_equilibrium y
+
 /-- The integrand `e^{-s}(1 + e^{-s})⁻² e^{-b κ(s)}`. -/
 private noncomputable def damped (b s : ℝ) : ℝ := weight s * exp (-(b * freezeOutExponent s))
 
@@ -192,6 +210,12 @@ private theorem integrableOn_damped (hb : 0 ≤ b) : IntegrableOn (damped b) (Io
   integrableOn_weight.1.mono' (aestronglyMeasurable_damped _ _)
     ((ae_restrict_iff' measurableSet_Ioi).2
       (ae_of_all _ fun _ hs => norm_damped_le hb (le_of_lt hs)))
+
+/-- The integrand of `neutronFreezeOut` is integrable. -/
+theorem integrableOn_neutronFreezeOut (hb : 0 ≤ b) :
+    IntegrableOn (fun y => exp (-y) / (1 + exp (-y)) ^ 2 * exp (-(b * freezeOutExponent y)))
+      (Ioi 0) :=
+  integrableOn_damped hb
 
 private theorem intervalIntegrable_damped (hb : 0 ≤ b) (hy : 0 ≤ y) :
     IntervalIntegrable (damped b) volume 0 y :=
@@ -325,7 +349,7 @@ theorem tendsto_neutronFraction_atTop (hb : 0 ≤ b) :
   have hE : Tendsto (fun y => exp (b * freezeOutExponent y)) atTop (𝓝 1) := by
     have h := (tendsto_freezeOutExponent_atTop.const_mul b).rexp
     rwa [mul_zero, exp_zero] at h
-  have h := tendsto_equilibrium_atTop.add (hE.mul hF)
+  have h := tendsto_equilibriumNeutronFraction_atTop.add (hE.mul hF)
   rw [zero_add, one_mul] at h
   exact h.congr fun y => (neutronFraction_eq b y).symm
 
