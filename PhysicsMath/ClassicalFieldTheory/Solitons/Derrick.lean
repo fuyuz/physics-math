@@ -58,10 +58,6 @@ noncomputable def gradientEnergy (φ : (Fin d → ℝ) → Fin N → ℝ) : ℝ 
 noncomputable def potentialEnergy (U : (Fin N → ℝ) → ℝ) (φ : (Fin d → ℝ) → Fin N → ℝ) : ℝ :=
   ∫ x, U (φ x)
 
-private theorem partialDeriv_comp_smul (c : ℝ) (i : Fin d) (x : Fin d → ℝ) :
-    partialDeriv i (fun y => φ (c • y)) x = c • partialDeriv i φ (c • x) := by
-  rw [partialDeriv, fderiv_comp_smul, smul_apply, partialDeriv]
-
 private theorem integral_comp_smul_pi (f : (Fin d → ℝ) → ℝ) (hl : 0 < l) :
     ∫ x, f (l • x) = (l ^ d)⁻¹ * ∫ x, f x := by
   rw [Measure.integral_comp_smul, finrank_fin_fun, abs_of_pos (inv_pos.2 (pow_pos hl d)),
@@ -72,7 +68,7 @@ theorem gradientEnergy_comp_smul (hl : 0 < l) :
     gradientEnergy (fun x => φ (l • x)) = l ^ 2 / l ^ d * gradientEnergy φ := by
   have h : ∀ x, gradientDensity (fun x => φ (l • x)) x = l ^ 2 * gradientDensity φ (l • x) := by
     intro x
-    simp only [gradientDensity, partialDeriv_comp_smul, Pi.smul_apply, smul_eq_mul, mul_pow,
+    simp only [gradientDensity, partialDeriv_comp_smul l _ φ, Pi.smul_apply, smul_eq_mul, mul_pow,
       Finset.mul_sum]
   unfold gradientEnergy
   simp only [h]

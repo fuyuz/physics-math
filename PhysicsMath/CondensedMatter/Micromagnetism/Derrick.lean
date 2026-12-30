@@ -60,10 +60,6 @@ noncomputable def skyrmionEnergy (A D : ℝ) (V : (Fin 3 → ℝ) → ℝ)
 
 variable {m : (Fin 2 → ℝ) → Fin 3 → ℝ} {A D l : ℝ} {V : (Fin 3 → ℝ) → ℝ}
 
-private theorem partialDeriv_comp_const_smul (c : ℝ) (i : Fin 2) (x : Fin 2 → ℝ) :
-    partialDeriv i (fun y => m (c • y)) x = c • partialDeriv i m (c • x) := by
-  rw [partialDeriv, fderiv_comp_smul, smul_apply, partialDeriv]
-
 private theorem integral_comp_inv_smul_plane (f : (Fin 2 → ℝ) → ℝ) (l : ℝ) :
     ∫ x, f (l⁻¹ • x) = l ^ 2 * ∫ x, f x := by
   rw [Measure.integral_comp_inv_smul, Module.finrank_fin_fun, abs_of_nonneg (sq_nonneg l),
@@ -75,12 +71,12 @@ theorem skyrmionEnergy_scaled (hl : 0 < l) :
       = A * (∫ x, exchangeDensity m x) + l * (∫ x, dmDensity D m x) + l ^ 2 * ∫ x, V (m x) := by
   have he : ∀ x, exchangeDensity (fun x => m (l⁻¹ • x)) x
       = l⁻¹ ^ 2 * exchangeDensity m (l⁻¹ • x) := fun x => by
-    simp only [exchangeDensity, partialDeriv_comp_const_smul, smul_dotProduct, dotProduct_smul,
+    simp only [exchangeDensity, partialDeriv_comp_smul, smul_dotProduct, dotProduct_smul,
       smul_eq_mul]
     ring
   have hd : ∀ x, dmDensity D (fun x => m (l⁻¹ • x)) x = l⁻¹ * dmDensity D m (l⁻¹ • x) := by
     intro x
-    simp only [dmDensity, planarCurl, partialDeriv_comp_const_smul, dotProduct,
+    simp only [dmDensity, planarCurl, partialDeriv_comp_smul, dotProduct,
       Fin.sum_univ_three, cons_val, Pi.smul_apply, smul_eq_mul]
     ring
   simp only [skyrmionEnergy, he, hd, integral_const_mul]
