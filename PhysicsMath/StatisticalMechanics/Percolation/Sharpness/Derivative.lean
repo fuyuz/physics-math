@@ -175,16 +175,13 @@ variable [DecidableEq V]
 
 /-- An open way to the boundary of the unreached set ends at a pivotal bond. -/
 private theorem unreached_inter_subset_pivotal (hG : G.Preconnected) {T : Finset V} {b : V × V}
-    (hb : b ∈ edgeBoundary G T) (hT : ∀ u ∈ T, G.dist o u ≤ n) (ho : o ∈ T) :
+    (hb : b ∈ edgeBoundary G T) (hT : ∀ u ∈ T, G.dist o u ≤ n) (ho : o ∈ T)
+    (hne : ({ω | unreached hG o n ω = T} ∩ connWithin G T o b.1).Nonempty) :
     {ω | unreached hG o n ω = T} ∩ connWithin G T o b.1
-      ⊆ pivotalEvent s(b.1, b.2) (farEvent G o n) ∩ (farEvent G o n)ᶜ
-        ∧ G.dist o b.1 ≤ n ∧ G.dist o b.2 ≤ n ∨
-      {ω | unreached hG o n ω = T} ∩ connWithin G T o b.1 = ∅ := by
-  rcases ({ω | unreached hG o n ω = T} ∩ connWithin G T o b.1).eq_empty_or_nonempty with h | h
-  · exact Or.inr h
-  refine Or.inl ?_
+        ⊆ pivotalEvent s(b.1, b.2) (farEvent G o n) ∩ (farEvent G o n)ᶜ
+      ∧ G.dist o b.1 ≤ n ∧ G.dist o b.2 ≤ n := by
   obtain ⟨hb1, hb2, hadj⟩ := mem_edgeBoundary.1 hb
-  obtain ⟨ω₀, h₀, -⟩ := h
+  obtain ⟨ω₀, h₀, -⟩ := hne
   have hx : ¬G.dist o b.1 = n := fun h => by
     have h' : unreached hG o n ω₀ = T := h₀
     rw [← h', mem_unreached] at hb1
@@ -271,11 +268,10 @@ private theorem le_sum_real_pivotal [Countable V] (hG : G.Preconnected) {m : ℝ
       have hprop : ∀ b ∈ E, U T ∩ connWithin G T o b.1 ⊆ U T ∩ P s(b.1, b.2)
           ∧ s(b.1, b.2) ∈ bondsIn G (graphBall hG o n) := fun b hb => by
         rw [hE, Finset.mem_filter] at hb
-        rcases unreached_inter_subset_pivotal hG hb.1 hTn hT.2 with ⟨hs, hx, hy⟩ | he
-        · refine ⟨subset_inter inter_subset_left hs, mem_bondsIn.2
-            ⟨(mem_edgeBoundary.1 hb.1).2.2, mk_mem_bondsWithin.2 ?_⟩⟩
-          simp [hx, hy]
-        · exact absurd he hb.2.ne_empty
+        obtain ⟨hs, hx, hy⟩ := unreached_inter_subset_pivotal hG hb.1 hTn hT.2 hb.2
+        refine ⟨subset_inter inter_subset_left hs, mem_bondsIn.2
+          ⟨(mem_edgeBoundary.1 hb.1).2.2, mk_mem_bondsWithin.2 ?_⟩⟩
+        simp [hx, hy]
       have hinj : Set.InjOn (fun b : V × V => s(b.1, b.2)) E := by
         intro b hb c hc h
         have hb' := mem_edgeBoundary.1 (Finset.mem_filter.1 hb).1

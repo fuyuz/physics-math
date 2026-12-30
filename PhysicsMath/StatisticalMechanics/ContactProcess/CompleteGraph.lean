@@ -109,22 +109,8 @@ theorem solves_birthDeath_of_solves_contact {p : ℝ → Finset V → ℝ} {s : 
   simp only [hg]
   rw [sum_birthDeathRate_mul]
   simp only [hcard]
-  rw [sum_contactRate_mul_eq (g := fun B => H B.card)]
-  congr 1
-  · rw [sum_congr rfl fun x hx => show H (A.erase x).card - H A.card
-        = H (A.card - 1) - H A.card by rw [card_erase_of_mem hx], sum_const, nsmul_eq_mul]
-  · have hnb : ∀ x ∈ Aᶜ, (⊤ : SimpleGraph V).neighborFinset x ∩ A = A := fun x hx => by
-      rw [Finset.mem_compl] at hx
-      refine inter_eq_right.2 fun y hy => ?_
-      rw [SimpleGraph.mem_neighborFinset, SimpleGraph.top_adj]
-      exact fun h => hx (h ▸ hy)
-    rw [sum_congr rfl fun x hx => show
-        lam / Fintype.card V * ((⊤ : SimpleGraph V).neighborFinset x ∩ A).card
-          * (H (insert x A).card - H A.card)
-          = lam / Fintype.card V * A.card * (H (A.card + 1) - H A.card) by
-        rw [hnb x hx, card_insert_of_notMem (Finset.mem_compl.1 hx)],
-      sum_const, nsmul_eq_mul, card_compl, Nat.cast_sub A.card_le_univ]
-    ring
+  rw [sum_contactRate_top_mul A H]
+  ring
 
 /-! ### The mean time to extinction -/
 

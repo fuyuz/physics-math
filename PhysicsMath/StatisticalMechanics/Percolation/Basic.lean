@@ -225,11 +225,10 @@ theorem measurable_preimage_sym2Map (f : V → W) :
   measurable_set_iff.2 fun e => measurable_set_mem (Sym2.map f e)
 
 /-- An open connection of the preimage maps to one of `H`. -/
-theorem reachable_map {f : V → W} (hf : Function.Injective f) (hadj : ∀ a b, G.Adj a b →
-    H.Adj (f a) (f b)) {η : Set (Sym2 W)}
+theorem reachable_map {f : V → W} (hadj : ∀ a b, G.Adj a b → H.Adj (f a) (f b))
+    {η : Set (Sym2 W)}
     (h : (openGraph G (Sym2.map f ⁻¹' η)).Reachable x y) :
     (openGraph H η).Reachable (f x) (f y) := by
-  have := hf
   refine h.map (⟨f, fun {a b} hab => ?_⟩ : openGraph G (Sym2.map f ⁻¹' η) →g openGraph H η)
   rw [openGraph_adj] at hab ⊢
   exact ⟨hadj a b hab.1, hab.2⟩
@@ -255,7 +254,7 @@ theorem theta_le_of_hom [Countable V] [Countable W] (f : G →g H) (hf : Functio
   refine measureReal_mono fun η hη => ?_
   refine (Set.Infinite.image hf.injOn hη).mono ?_
   rintro _ ⟨y, hy, rfl⟩
-  exact reachable_map hf (fun _ _ => f.map_adj) hy
+  exact reachable_map (fun _ _ => f.map_adj) hy
 
 /-- A larger graph has a smaller critical probability. -/
 theorem criticalProbability_le_of_hom [Countable V] [Countable W] (f : G →g H)

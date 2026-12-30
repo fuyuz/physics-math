@@ -236,9 +236,9 @@ theorem le_theta_of_criticalProbability_lt (hG : G.Preconnected) (ht : IsTransit
 
 /-! ### At the critical point -/
 
-omit [DecidableEq V] [G.LocallyFinite] [Countable V] in
+omit [DecidableEq V] [G.LocallyFinite] in
 /-- With all bonds open every site is reached. -/
-private theorem bondMeasure_one_connEvent [Countable V] (hG : G.Preconnected) (x y : V) :
+private theorem bondMeasure_one_connEvent (hG : G.Preconnected) (x y : V) :
     bondMeasure G 1 (connEvent G x y) = 1 := by
   obtain ⟨w⟩ := hG x y
   have hr : G.edgeSet ∈ connEvent G x y :=
