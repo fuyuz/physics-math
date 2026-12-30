@@ -234,6 +234,17 @@ namespace IsModeCouplingSolution
 theorem continuousOn_fun (h : IsModeCouplingSolution F φ φ') : ContinuousOn φ (Ici 0) :=
   fun t ht => (h.hasDerivWithinAt t ht).continuousWithinAt
 
+theorem intervalIntegrable_deriv (h : IsModeCouplingSolution F φ φ') (ht : 0 ≤ t) :
+    IntervalIntegrable φ' volume 0 t :=
+  (h.continuousOn.mono Icc_subset_Ici_self).intervalIntegrable_of_Icc ht
+
+theorem integral_deriv (h : IsModeCouplingSolution F φ φ') (ht : 0 ≤ t) :
+    ∫ s in 0..t, φ' s = φ t - 1 := by
+  rw [← h.initial]
+  refine integral_eq_sub_of_hasDeriv_right_of_le ht
+    (h.continuousOn_fun.mono Icc_subset_Ici_self) (fun s hs => ?_) (h.intervalIntegrable_deriv ht)
+  exact ((h.hasDerivWithinAt s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)).hasDerivWithinAt
+
 private theorem pos_and_neg (h : IsModeCouplingSolution F φ φ') (hF : IsMemoryKernel F)
     (ht : 0 ≤ t) : 0 < φ t ∧ φ' t < 0 := by
   -- continuations to the whole line
@@ -246,13 +257,12 @@ private theorem pos_and_neg (h : IsModeCouplingSolution F φ φ') (hF : IsMemory
       (hΨ.stronglyMeasurableAtFilter _ _) hΨ.continuousAt).const_add 1
   have hΨφ : ∀ x, 0 ≤ x → Ψ x = φ' x := fun x hx => by simp only [hΨdef, max_eq_left hx]
   have hΦφ : ∀ x, 0 ≤ x → Φ x = φ x := fun x hx => by
-    have h1 : ∫ s in 0..x, Ψ s = φ x - φ 0 := by
-      refine integral_eq_sub_of_hasDeriv_right_of_le hx
-        (h.continuousOn_fun.mono Icc_subset_Ici_self) (fun s hs => ?_)
-        (hΨ.intervalIntegrable _ _)
-      rw [hΨφ s hs.1.le]
-      exact ((h.hasDerivWithinAt s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)).hasDerivWithinAt
-    simp only [hΦdef, h1, h.initial]
+    have h1 : ∫ s in 0..x, Ψ s = φ x - 1 := by
+      rw [← h.integral_deriv hx]
+      refine integral_congr fun s hs => hΨφ s ?_
+      rw [uIcc_of_le hx] at hs
+      exact hs.1
+    simp only [hΦdef, h1]
     ring
   have h0 : Φ 0 = 1 := by rw [hΦφ 0 le_rfl, h.initial]
   have heq : ∀ x, 0 ≤ x → Ψ x + Φ x + ∫ s in 0..x, F (Φ (x - s)) * Ψ s = 0 := fun x hx => by
@@ -505,14 +515,8 @@ theorem IsModeCouplingSolution.eqOn (hF : IsMemoryKernel F) (h : IsModeCouplingS
       rw [uIcc_of_le ht] at hs
       have h0 : 0 ≤ t - s := sub_nonneg.2 hs.2
       simp only [clampedKernel, hue s hs.1, hue _ h0, hd s hs.1, hc _ h0]
-    have hf'i : IntervalIntegrable f' volume 0 t :=
-      (hf.continuousOn.mono Icc_subset_Ici_self).intervalIntegrable_of_Icc ht
+    have hf'i := hf.intervalIntegrable_deriv ht
     have hmi := hf.intervalIntegrable_memory hF.contDiff.continuous ht
-    have hf'int : ∫ s in 0..t, f' s = f t - 1 := by
-      rw [← hf.initial]
-      refine integral_eq_sub_of_hasDeriv_right_of_le ht
-        (hf.continuousOn_fun.mono Icc_subset_Ici_self) (fun s hs => ?_) hf'i
-      exact ((hf.hasDerivWithinAt s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)).hasDerivWithinAt
     have h2i : IntervalIntegrable (fun s => -f' s - F (f (t - s)) * f' s) volume 0 t :=
       hf'i.neg.sub hmi
     rw [hue t ht, hint]
@@ -522,7 +526,7 @@ theorem IsModeCouplingSolution.eqOn (hF : IsMemoryKernel F) (h : IsModeCouplingS
         intervalIntegral.integral_of_le ht]
       exact integral_pair hf'i.1 h2i.1
     rw [hpair, integral_sub (f := fun s => -f' s) hf'i.neg hmi,
-      intervalIntegral.integral_neg, hf'int, Prod.mk_add_mk]
+      intervalIntegral.integral_neg, hf.integral_deriv ht, Prod.mk_add_mk]
     refine Prod.ext (by ring) ?_
     linear_combination hf.equation t ht
   obtain ⟨u, huc, hue, hu⟩ := key φ φ' h

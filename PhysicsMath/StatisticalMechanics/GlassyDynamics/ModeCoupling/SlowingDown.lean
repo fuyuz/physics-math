@@ -40,13 +40,7 @@ variable {F φ φ' : ℝ → ℝ} {v t : ℝ}
 /-- **The correlation cannot decay faster** than by `-φ' ≤ φ - (1 - φ) F(φ)`. -/
 theorem IsModeCouplingSolution.neg_deriv_le (h : IsModeCouplingSolution F φ φ')
     (hF : IsMemoryKernel F) (ht : 0 ≤ t) : -φ' t ≤ φ t - (1 - φ t) * F (φ t) := by
-  have hφ'i : IntervalIntegrable φ' MeasureTheory.volume 0 t :=
-    (h.continuousOn.mono Icc_subset_Ici_self).intervalIntegrable_of_Icc ht
-  have hint : ∫ s in 0..t, φ' s = φ t - 1 := by
-    rw [← h.initial]
-    refine integral_eq_sub_of_hasDeriv_right_of_le ht
-      (h.continuousOn_fun.mono Icc_subset_Ici_self) (fun s hs => ?_) hφ'i
-    exact ((h.hasDerivWithinAt s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)).hasDerivWithinAt
+  have hφ'i := h.intervalIntegrable_deriv ht
   have hle : ∫ s in 0..t, F (φ (t - s)) * φ' s ≤ ∫ s in 0..t, F (φ t) * φ' s := by
     refine integral_mono_on ht (h.intervalIntegrable_memory hF.contDiff.continuous ht)
       (hφ'i.const_mul _) fun s hs => ?_
@@ -54,7 +48,7 @@ theorem IsModeCouplingSolution.neg_deriv_le (h : IsModeCouplingSolution F φ φ'
     refine mul_le_mul_of_nonpos_right (hF.monotoneOn (h.mem_Icc hF ht) (h.mem_Icc hF h0) ?_)
       (h.deriv_neg hF hs.1).le
     exact (h.strictAntiOn hF).antitoneOn h0 ht (by linarith [hs.1])
-  rw [intervalIntegral.integral_const_mul, hint] at hle
+  rw [intervalIntegral.integral_const_mul, h.integral_deriv ht] at hle
   linarith [h.equation t ht]
 
 /-- **The time until `φ ≤ ¼`** in the liquid `F = v x²`, `v < 4`, with `ε = (4 - v)/4`:
