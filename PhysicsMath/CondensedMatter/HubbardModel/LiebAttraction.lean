@@ -159,9 +159,7 @@ private theorem spinlessKinetic_hop_ne_zero {t : Matrix (Fin N) (Fin N) ℝ} {x 
   have hentry : ((annihilate x)ᴴ * annihilate y) β α ≠ 0 := by
     rw [hop_apply, ite_eq_left hxβ, hflip, ite_eq_right (notMem_erase _ _), flipSite,
       ite_eq_right (notMem_erase _ _), insert_erase hy, ite_eq_left rfl, mul_one]
-    have h : ∀ (i : Fin N) (S : Finset (Fin N)), jwSign i S ≠ 0 := fun i S =>
-      pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)
-    exact mul_ne_zero (h _ _) (h _ _)
+    exact mul_ne_zero (jwSign_ne_zero _ _) (jwSign_ne_zero _ _)
   have h : spinlessKinetic t β α = -(t x y : ℂ) * ((annihilate x)ᴴ * annihilate y) β α := by
     simp only [spinlessKinetic, dGamma, Matrix.sum_apply, Matrix.smul_apply, Matrix.neg_apply,
       map_apply, smul_eq_mul]

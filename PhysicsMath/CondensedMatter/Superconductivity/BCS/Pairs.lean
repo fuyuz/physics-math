@@ -189,16 +189,8 @@ theorem pairOp_commutator (j k : Fin n) :
 /-- The number operator `c* c` of one state is diagonal in the occupation basis. -/
 theorem star_annihilate_mul_annihilate (m : Fin (n * 2)) :
     star (annihilate m) * annihilate m
-      = (diagonal fun S => if m ∈ S then 1 else 0 : FockOp n) := by
-  refine Matrix.toLin'.injective (LinearMap.ext fun f => funext fun S => ?_)
-  rw [toLin'_apply', mulVecLin_apply, toLin'_apply', mulVecLin_apply, ← mulVec_mulVec,
-    star_eq_conjTranspose, conjTranspose_annihilate_mulVec, mulVec_diagonal]
-  split_ifs with h
-  · have h' : m ∉ flipSite m S := by simp [mem_flipSite, h]
-    have hs : jwSign m (flipSite m S) = jwSign m S := by
-      rw [jwSign_flipSite, ite_eq_right (lt_irrefl m), one_mul]
-    rw [annihilate_mulVec, ite_eq_right h', hs, flipSite_flipSite, ← mul_assoc, jwSign_mul_self]
-  · rw [zero_mul]
+      = (diagonal fun S => if m ∈ S then 1 else 0 : FockOp n) :=
+  conjTranspose_annihilate_mul_annihilate m
 
 /-- The number of electrons of the pair of states `k` in the basis state `S`. -/
 def pairNumber (S : Finset (Fin (n * 2))) (k : Fin n) : ℝ :=

@@ -330,8 +330,8 @@ theorem sum_move {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSymm) (c d : HoleCon
 
 private theorem holeEmbedding_star_dotProduct (c : HoleConfig N) (ψ : ModeSet N → ℂ) :
     star (holeEmbedding N *ᵥ Pi.single c 1) ⬝ᵥ ψ = (-1) ^ (c.1.1 : ℕ) * ψ (holeState c) := by
-  rw [holeEmbedding_mulVec_single, star_smul, smul_dotProduct, occupationKet, ← Pi.single_star,
-    star_one, single_one_dotProduct, star_pow, star_neg, star_one, smul_eq_mul]
+  rw [holeEmbedding_mulVec_single, star_smul, smul_dotProduct, star_occupationKet_dotProduct,
+    star_pow, star_neg, star_one, smul_eq_mul]
 
 /-- **`J† H J` is the Hamiltonian of the hole**, for every `U`: all its matrix elements are
 `t_xy`. -/

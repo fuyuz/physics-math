@@ -154,12 +154,7 @@ theorem hubbard_mulVec_same_spin (τ U : ℝ) :
   have hK : spinlessKinetic (dimerHopping τ) *ᵥ Pi.single univ 1 = 0
       ∧ spinlessKinetic (dimerHopping τ) *ᵥ Pi.single ∅ 1 = 0 := by
     have hc : ∀ y : Fin 2, annihilate y *ᵥ Pi.single ∅ 1 = 0 := fun y => by
-      funext S
-      rw [annihilate_mulVec, Pi.zero_apply]
-      split_ifs with hS
-      · rfl
-      rw [flipSite, ite_eq_right hS, Pi.single_apply, ite_eq_right (insert_nonempty _ _).ne_empty,
-        mul_zero]
+      rw [annihilate_mulVec_single, ite_eq_right (notMem_empty _)]
     constructor
     swap
     · simp only [spinlessKinetic, dGamma, sum_mulVec, smul_mulVec, ← mulVec_mulVec, hc,
@@ -167,21 +162,9 @@ theorem hubbard_mulVec_same_spin (τ U : ℝ) :
     have hoff : ∀ x y : Fin 2, x ≠ y →
         (annihilate x)ᴴ *ᵥ (annihilate y *ᵥ Pi.single univ 1) = 0 := by
       intro x y hxy
-      funext S
-      rw [conjTranspose_annihilate_mulVec, Pi.zero_apply]
-      split_ifs with hx
-      swap
-      · rfl
-      rw [annihilate_mulVec]
-      split_ifs with hy
-      · rw [mul_zero]
-      rw [Pi.single_apply, ite_eq_right, mul_zero, mul_zero]
-      intro h
-      have : x ∈ insert y (S.erase x) := by
-        have hy' : y ∉ S.erase x := by simpa [flipSite, hx] using hy
-        rw [flipSite, flipSite, ite_eq_left hx, ite_eq_right hy'] at h
-        exact h ▸ mem_univ x
-      simp [hxy] at this
+      rw [annihilate_mulVec_single, ite_eq_left (mem_univ y), mulVec_smul,
+        conjTranspose_annihilate_mulVec_single,
+        ite_eq_left (mem_erase.2 ⟨hxy, mem_univ _⟩), smul_zero]
     rw [spinlessKinetic, dGamma]
     simp only [sum_mulVec, smul_mulVec, ← mulVec_mulVec]
     refine sum_eq_zero fun x _ => sum_eq_zero fun y _ => ?_

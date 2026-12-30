@@ -296,19 +296,6 @@ theorem commute_kitaevHamiltonian_edgeFermion :
 theorem kitaevHamiltonian_trivial :
     kitaevHamiltonian n 0 0 μ
       = diagonal fun S => -(μ : ℂ) * (S.card - (n + 1) / 2) := by
-  have hnum : ∀ j : Fin (n + 1), (annihilate j)ᴴ * annihilate j
-      = diagonal fun S => if j ∈ S then 1 else 0 := by
-    intro j
-    refine Matrix.toLin'.injective (LinearMap.ext fun f => funext fun S => ?_)
-    simp only [toLin'_apply', mulVecLin_apply, ← mulVec_mulVec, conjTranspose_annihilate_mulVec,
-      annihilate_mulVec, mulVec_diagonal]
-    by_cases h : j ∈ S
-    · have h1 : j ∉ flipSite j S := by simp [mem_flipSite, h]
-      have h2 : jwSign j (flipSite j S) = jwSign j S := by
-        rw [jwSign_flipSite, ite_eq_right (lt_irrefl j), one_mul]
-      rw [ite_eq_left h, ite_eq_right h1, ite_eq_left h, flipSite_flipSite, h2, ← mul_assoc,
-        jwSign_mul_self]
-    · rw [ite_eq_right h, ite_eq_right h, zero_mul]
   have hb : ∀ j : Fin n, bondTerm 0 0 j.castSucc j.succ = 0 := fun j => by
     simp [bondTerm]
   have hsum : ∑ j : Fin (n + 1),
@@ -330,7 +317,7 @@ theorem kitaevHamiltonian_trivial :
       ring
     · simp [h]
   simp only [kitaevHamiltonian, hb, conjTranspose_zero, add_zero, Finset.sum_const_zero, sub_zero,
-    hnum, hsum]
+    conjTranspose_annihilate_mul_annihilate, hsum]
   rw [← diagonal_smul]
   rfl
 

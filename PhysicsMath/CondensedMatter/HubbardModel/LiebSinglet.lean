@@ -97,45 +97,11 @@ private theorem pairHop_pairKet {x y : Fin N} {α : Finset (Fin N)} (hy : y ∈ 
   set E : PairState N := (annihilate x)ᴴ * annihilate y with hE
   obtain ⟨c, hc, hEc⟩ : ∃ c : ℂ, c * c = 1
       ∧ E *ᵥ Pi.single α 1 = c • Pi.single (insert x (α.erase y)) 1 := by
-    have hxy : x ≠ y := fun h => hx (h ▸ hy)
-    have hsq : ∀ (i : Fin N) (S : Finset (Fin N)), jwSign i S * jwSign i S = 1 := jwSign_mul_self
-    refine ⟨jwSign x (α.erase y) * jwSign y (α.erase y), ?_, ?_⟩
-    · rw [mul_mul_mul_comm, hsq, hsq, one_mul]
-    have h1 : annihilate y *ᵥ Pi.single α 1
-        = jwSign y (α.erase y) • Pi.single (α.erase y) (1 : ℂ) := by
-      funext S
-      rw [annihilate_mulVec, Pi.smul_apply, smul_eq_mul]
-      rcases eq_or_ne S (α.erase y) with rfl | hS
-      · have h : flipSite y (α.erase y) = α := by
-          rw [flipSite, ite_eq_right (notMem_erase _ _), insert_erase hy]
-        rw [ite_eq_right (notMem_erase _ _), h, Pi.single_eq_same, Pi.single_eq_same]
-      · rw [Pi.single_eq_of_ne hS, mul_zero]
-        split_ifs with hyS
-        · rfl
-        rw [Pi.single_eq_of_ne, mul_zero]
-        intro h
-        refine hS ?_
-        rw [← h, flipSite, ite_eq_right hyS, erase_insert hyS]
-    have h2 : (annihilate x)ᴴ *ᵥ Pi.single (α.erase y) 1
-        = jwSign x (α.erase y) • Pi.single (insert x (α.erase y)) (1 : ℂ) := by
-      have hx' : x ∉ α.erase y := fun h => hx (mem_of_mem_erase h)
-      funext S
-      rw [conjTranspose_annihilate_mulVec, Pi.smul_apply, smul_eq_mul]
-      rcases eq_or_ne S (insert x (α.erase y)) with rfl | hS
-      · have h : flipSite x (insert x (α.erase y)) = α.erase y := by
-          rw [flipSite, ite_eq_left (mem_insert_self _ _), erase_insert hx']
-        have hj : jwSign x (insert x (α.erase y)) = jwSign x (α.erase y) := by
-          rw [jwSign, jwSign, filter_insert, ite_eq_right (lt_irrefl x)]
-        rw [ite_eq_left (mem_insert_self _ _), h, hj, Pi.single_eq_same, Pi.single_eq_same]
-      · rw [Pi.single_eq_of_ne hS, mul_zero]
-        split_ifs with hxS
-        swap
-        · rfl
-        rw [Pi.single_eq_of_ne, mul_zero]
-        intro h
-        refine hS ?_
-        rw [← h, flipSite, ite_eq_left hxS, insert_erase hxS]
-    rw [hE, ← mulVec_mulVec, h1, mulVec_smul, h2, smul_smul, mul_comm]
+    have hx' : x ∉ α.erase y := fun h => hx (mem_of_mem_erase h)
+    refine ⟨jwSign x (α.erase y) * jwSign y α, ?_, ?_⟩
+    · rw [mul_mul_mul_comm, jwSign_mul_self, jwSign_mul_self, one_mul]
+    rw [hE, ← mulVec_mulVec, annihilate_mulVec_single, ite_eq_left hy, mulVec_smul,
+      conjTranspose_annihilate_mulVec_single, ite_eq_right hx', smul_smul, mul_comm]
   have hW : E * (Matrix.single α α 1 * Eᵀ)
       = Matrix.single (insert x (α.erase y)) (insert x (α.erase y)) 1 := by
     rw [single_eq_single_vecMulVec_single, single_eq_single_vecMulVec_single, vecMulVec_mul,

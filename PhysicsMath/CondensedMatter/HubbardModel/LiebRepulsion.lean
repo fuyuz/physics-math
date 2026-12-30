@@ -41,35 +41,6 @@ variable {N : ℕ}
 
 /-! ### The particle-hole transformation on the basis states -/
 
-private theorem particleHole_adjoint_mul (ε : Fin N → ℝ) :
-    (particleHole ε)ᴴ * particleHole ε = 1 :=
-  Unitary.star_mul_self_of_mem (particleHole_mem_unitary ε)
-
-private theorem particleHole_mul_adjoint (ε : Fin N → ℝ) :
-    particleHole ε * (particleHole ε)ᴴ = 1 :=
-  Unitary.mul_star_self_of_mem (particleHole_mem_unitary ε)
-
-/-- `V A = (V A V†) V`. -/
-theorem particleHole_intertwine (ε : Fin N → ℝ) (A : HubbardOp N) :
-    particleHole ε * A = particleHole ε * A * (particleHole ε)ᴴ * particleHole ε := by
-  rw [Matrix.mul_assoc (particleHole ε * A), particleHole_adjoint_mul, Matrix.mul_one]
-
-/-- Conjugation by the particle-hole transformation is multiplicative. -/
-theorem particleHole_conj_mul (ε : Fin N → ℝ) (A B : HubbardOp N) :
-    particleHole ε * (A * B) * (particleHole ε)ᴴ
-      = particleHole ε * A * (particleHole ε)ᴴ * (particleHole ε * B * (particleHole ε)ᴴ) := by
-  simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc (particleHole ε)ᴴ (particleHole ε), particleHole_adjoint_mul,
-    Matrix.one_mul]
-
-/-- The image of a creator is the adjoint of the image of the annihilator. -/
-theorem particleHole_conj_create (ε : Fin N → ℝ) (p : Fin N × Fin 2) (c : ℂ)
-    (A : HubbardOp N) (h : particleHole ε * electron p * (particleHole ε)ᴴ = c • A) :
-    particleHole ε * (electron p)ᴴ * (particleHole ε)ᴴ = star c • Aᴴ := by
-  have h' := congrArg conjTranspose h
-  rwa [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, ← Matrix.mul_assoc,
-    conjTranspose_smul] at h'
-
 /-- The configuration with the occupation of the down electrons exchanged. -/
 def flipDown (S : ModeSet N) : ModeSet N := pairSet (spinSet S 0) (spinSet S 1)ᶜ
 
@@ -90,13 +61,6 @@ theorem exists_particleHole_ket {ε : Fin N → ℝ} (hε : ∀ x, ε x = 1 ∨ 
   have hn : ∀ p : Fin N × Fin 2, density p *ᵥ v
       = (if mode p ∈ flipDown S then (1 : ℂ) else 0) • v := by
     rintro ⟨x, σ⟩
-    have hd : ∀ σ : Fin 2, density (x, σ) *ᵥ occupationKet S
-        = (if mode (x, σ) ∈ S then (1 : ℂ) else 0) • occupationKet S := fun σ => by
-      funext T
-      rw [density_mulVec_apply, Pi.smul_apply, smul_eq_mul]
-      rcases eq_or_ne T S with rfl | h
-      · rfl
-      · rw [occupationKet, Pi.single_eq_of_ne h, mul_zero, mul_zero]
     have hup : particleHole ε * density (x, 0) = density (x, 0) * particleHole ε := by
       rw [particleHole_intertwine, density, particleHole_conj_mul,
         particleHole_conj_create ε (x, 0) _ _ (particleHole_conj_up ε x), particleHole_conj_up,
@@ -118,11 +82,11 @@ theorem exists_particleHole_ket {ε : Fin N → ℝ} (hε : ∀ x, ε x = 1 ∨ 
         Matrix.mul_smul, smul_smul, hc, one_smul, hcar, density]
     fin_cases σ
     · simp only [Fin.zero_eta, mode_mem_flipDown_zero]
-      rw [hv, mulVec_mulVec, ← hup, ← mulVec_mulVec, hd 0, mulVec_smul]
+      rw [hv, mulVec_mulVec, ← hup, ← mulVec_mulVec, density_mulVec_ket, mulVec_smul]
     · simp only [Fin.mk_one, mode_mem_flipDown_one]
       have h : density (x, 1) * particleHole ε = particleHole ε * (1 - density (x, 1)) := by
         rw [Matrix.mul_sub, Matrix.mul_one, hdown, Matrix.sub_mul, Matrix.one_mul, sub_sub_cancel]
-      rw [hv, mulVec_mulVec, h, ← mulVec_mulVec, sub_mulVec, one_mulVec, hd 1]
+      rw [hv, mulVec_mulVec, h, ← mulVec_mulVec, sub_mulVec, one_mulVec, density_mulVec_ket]
       split_ifs with h1
       · rw [one_smul, sub_self, mulVec_zero, zero_smul]
       · rw [zero_smul, sub_zero, one_smul]
@@ -131,12 +95,9 @@ theorem exists_particleHole_ket {ε : Fin N → ℝ} (hε : ∀ x, ε x = 1 ∨ 
     obtain ⟨j, hj⟩ : ∃ j, ¬(j ∈ T ↔ j ∈ flipDown S) := by
       by_contra h
       exact hT (Finset.ext fun j => not_not.1 fun hj => h ⟨j, hj⟩)
-    obtain ⟨p, rfl⟩ := finProdFinEquiv.surjective j
+    obtain ⟨p, rfl⟩ : ∃ p : Fin N × Fin 2, mode p = j := finProdFinEquiv.surjective j
     have h := congrFun (hn p) T
     rw [density_mulVec_apply, Pi.smul_apply, smul_eq_mul] at h
-    change (if mode p ∈ T then (1 : ℂ) else 0) * v T
-      = (if mode p ∈ flipDown S then (1 : ℂ) else 0) * v T at h
-    change ¬(mode p ∈ T ↔ mode p ∈ flipDown S) at hj
     by_cases h1 : mode p ∈ T <;> by_cases h2 : mode p ∈ flipDown S
     · exact absurd (iff_of_true h1 h2) hj
     · simpa [h1, h2] using h
@@ -160,11 +121,8 @@ theorem exists_particleHole_ket {ε : Fin N → ℝ} (hε : ∀ x, ε x = 1 ∨ 
 private theorem adjoint_mulVec_apply {ε : Fin N → ℝ} {S : ModeSet N} {d : ℂ}
     (h : particleHole ε *ᵥ occupationKet S = d • occupationKet (flipDown S))
     (φ : ModeSet N → ℂ) : ((particleHole ε)ᴴ *ᵥ φ) S = star d * φ (flipDown S) := by
-  have h1 : ∀ (T : ModeSet N) (χ : ModeSet N → ℂ), star (occupationKet T) ⬝ᵥ χ = χ T := by
-    intro T χ
-    rw [occupationKet, ← Pi.single_star, star_one, single_one_dotProduct]
-  rw [← h1 S ((particleHole ε)ᴴ *ᵥ φ), dotProduct_mulVec, ← star_mulVec, h, star_smul,
-    smul_dotProduct, h1, smul_eq_mul]
+  rw [← star_occupationKet_dotProduct S ((particleHole ε)ᴴ *ᵥ φ), dotProduct_mulVec,
+    ← star_mulVec, h, star_smul, smul_dotProduct, star_occupationKet_dotProduct, smul_eq_mul]
 
 private theorem spinSet_flipDown (S : ModeSet N) :
     (spinSet (flipDown S) 0).card = (spinSet S 0).card
@@ -200,10 +158,7 @@ private theorem isSupported_particleHole (hε : ∀ x, ε x = 1 ∨ ε x = -1) (
     IsSupported (fun S => (spinSet S 0).card = n ∧ (spinSet S 1).card = n)
       (particleHole ε *ᵥ ψ) := by
   intro T hT
-  have hψs : ψ = ∑ S, ψ S • occupationKet S := by
-    funext U
-    simp [occupationKet, Finset.sum_apply, Pi.single_apply]
-  rw [hψs, mulVec_sum, Finset.sum_apply]
+  rw [eq_sum_smul_occupationKet ψ, mulVec_sum, Finset.sum_apply]
   refine sum_eq_zero fun S _ => ?_
   obtain ⟨d, -, h⟩ := exists_particleHole_ket hε S
   rw [mulVec_smul, h, Pi.smul_apply, Pi.smul_apply]

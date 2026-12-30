@@ -191,10 +191,6 @@ def pairHamiltonian (t : Matrix (Fin N) (Fin N) ℝ) (U : ℝ) (W : PairState N)
   spinlessKinetic t * W + W * spinlessKinetic t
     + (U : ℂ) • ∑ x, spinlessDensity x * W * spinlessDensity x
 
-theorem isAnticommuting_annihilate : IsAnticommuting (annihilate (N := N)) where
-  anticomm _ _ := annihilate_anticomm _ _
-  anticomm_create _ _ := annihilate_anticomm_create _ _
-
 private theorem annihilate_mul_apply (x : Fin N) (W : PairState N) (α β : Finset (Fin N)) :
     (annihilate x * W) α β = if x ∈ α then 0 else jwSign x α * W (insert x α) β := by
   have h := annihilate_mulVec x (fun γ => W γ β) α
@@ -214,15 +210,9 @@ private theorem conjTranspose_annihilate_mul_apply (x : Fin N) (W : PairState N)
   · rw [flipSite, ite_eq_left hx]
   · rfl
 
-private theorem annihilate_transpose (x : Fin N) : (annihilate x)ᵀ = (annihilate x)ᴴ := by
-  ext α β
-  simp only [transpose_apply, conjTranspose_apply, annihilate, of_apply]
-  rw [apply_ite star, star_zero]
-  simp [jwSign]
-
 private theorem conjTranspose_annihilate_transpose (x : Fin N) :
     ((annihilate x)ᴴ)ᵀ = annihilate x := by
-  rw [← annihilate_transpose, transpose_transpose]
+  rw [← transpose_annihilate, transpose_transpose]
 
 private theorem mul_transpose_apply (A W : PairState N) (α β : Finset (Fin N)) :
     (W * Aᵀ) α β = (A * Wᵀ) β α := by
@@ -314,7 +304,7 @@ theorem conjTranspose_electron_one_mulVec_ofPairs (x : Fin N) (W : PairState N) 
       = star (ofPairs W') ⬝ᵥ ofPairs (parity N * W * annihilate x) := by
     intro W W'
     rw [dotProduct_mulVec, ← star_mulVec, electron_one_mulVec_ofPairs, star_ofPairs_dotProduct,
-      star_ofPairs_dotProduct, conjTranspose_mul, conjTranspose_mul, hP, annihilate_transpose,
+      star_ofPairs_dotProduct, conjTranspose_mul, conjTranspose_mul, hP, transpose_annihilate,
       conjTranspose_conjTranspose, Matrix.mul_assoc, trace_mul_comm]
     simp only [Matrix.mul_assoc]
   rw [← sub_eq_zero, ← dotProduct_star_self_eq_zero]
@@ -364,7 +354,7 @@ theorem transpose_spinlessKinetic {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSym
     (spinlessKinetic t)ᵀ = spinlessKinetic t := by
   have h : ∀ x y : Fin N, ((annihilate x)ᴴ * annihilate y)ᵀ
       = (annihilate y)ᴴ * annihilate x := fun x y => by
-    rw [transpose_mul, conjTranspose_annihilate_transpose, annihilate_transpose]
+    rw [transpose_mul, conjTranspose_annihilate_transpose, transpose_annihilate]
   rw [spinlessKinetic_eq, transpose_neg, transpose_sum]
   simp only [transpose_sum, transpose_smul, h]
   rw [sum_comm]

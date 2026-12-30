@@ -87,9 +87,7 @@ private theorem gate_mul_self_mode {ε : Fin N → ℝ} {x : Fin N} (hε : ε x 
     isAnticommuting_electron.mul_self _
   have h0' : (electron (x, 1))ᴴ * (electron (x, 1))ᴴ = (0 : HubbardOp N) :=
     isAnticommuting_electron.create_mul_create_self _
-  change _ * annihilate (mode (x, 1)) = _ • ((annihilate (mode (x, 1)))ᴴ * _)
-  change annihilate (mode (x, 1)) * annihilate (mode (x, 1)) = 0 at h0
-  change (annihilate (mode (x, 1)))ᴴ * (annihilate (mode (x, 1)))ᴴ = 0 at h0'
+  unfold electron at h0 h0' ⊢
   unfold holeGate
   rcases hε with h | h
   · rw [ite_eq_left h, h, Complex.ofReal_one, one_smul]
@@ -132,6 +130,35 @@ private theorem prod_mul_mode {ε : Fin N → ℝ} {y : Fin N} (hε : ε y = 1 �
       congr 1
       ring
 
+theorem particleHole_adjoint_mul (ε : Fin N → ℝ) :
+    (particleHole ε)ᴴ * particleHole ε = 1 :=
+  Unitary.star_mul_self_of_mem (particleHole_mem_unitary ε)
+
+theorem particleHole_mul_adjoint (ε : Fin N → ℝ) :
+    particleHole ε * (particleHole ε)ᴴ = 1 :=
+  Unitary.mul_star_self_of_mem (particleHole_mem_unitary ε)
+
+/-- `V A = (V A V†) V`. -/
+theorem particleHole_intertwine (ε : Fin N → ℝ) (A : HubbardOp N) :
+    particleHole ε * A = particleHole ε * A * (particleHole ε)ᴴ * particleHole ε := by
+  rw [Matrix.mul_assoc (particleHole ε * A), particleHole_adjoint_mul, Matrix.mul_one]
+
+/-- Conjugation by the particle-hole transformation is multiplicative. -/
+theorem particleHole_conj_mul (ε : Fin N → ℝ) (A B : HubbardOp N) :
+    particleHole ε * (A * B) * (particleHole ε)ᴴ
+      = particleHole ε * A * (particleHole ε)ᴴ * (particleHole ε * B * (particleHole ε)ᴴ) := by
+  simp only [Matrix.mul_assoc]
+  rw [← Matrix.mul_assoc (particleHole ε)ᴴ (particleHole ε), particleHole_adjoint_mul,
+    Matrix.one_mul]
+
+/-- The image of a creator is the adjoint of the image of the annihilator. -/
+theorem particleHole_conj_create (ε : Fin N → ℝ) (p : Fin N × Fin 2) (c : ℂ)
+    (A : HubbardOp N) (h : particleHole ε * electron p * (particleHole ε)ᴴ = c • A) :
+    particleHole ε * (electron p)ᴴ * (particleHole ε)ᴴ = star c • Aᴴ := by
+  have h' := congrArg conjTranspose h
+  rwa [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, ← Matrix.mul_assoc,
+    conjTranspose_smul] at h'
+
 private theorem conj_eq_of_intertwine {V A B : HubbardOp N} (hV : V ∈ unitary (HubbardOp N))
     (h : V * A = B * V) : V * A * Vᴴ = B := by
   rw [h, mul_assoc, ← star_eq_conjTranspose, Unitary.mul_star_self_of_mem hV, mul_one]
@@ -151,31 +178,22 @@ theorem particleHole_conj_down {ε : Fin N → ℝ} (hε : ∀ x, ε x = 1 ∨ �
   rw [particleHole, prod_mul_mode (hε x) _ (List.nodup_finRange N) (List.mem_finRange x),
     List.length_finRange, smul_mul_assoc]
 
-private theorem conj_mul {V : HubbardOp N} (hV : V ∈ unitary (HubbardOp N)) (A B : HubbardOp N) :
-    V * (A * B) * Vᴴ = (V * A * Vᴴ) * (V * B * Vᴴ) := by
-  have h : Vᴴ * V = 1 := Unitary.star_mul_self_of_mem hV
-  simp only [mul_assoc]
-  rw [← mul_assoc Vᴴ V, h, one_mul]
-
-private theorem conj_conjTranspose (V A : HubbardOp N) : V * Aᴴ * Vᴴ = (V * A * Vᴴ)ᴴ := by
-  simp only [conjTranspose_mul, conjTranspose_conjTranspose, mul_assoc]
-
 private theorem neg_one_pow_mul_self (N : ℕ) : (-1 : ℂ) ^ N * (-1) ^ N = 1 := by
   rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
 
 private theorem conj_hop_up (ε : Fin N → ℝ) (x y : Fin N) :
     particleHole ε * ((electron (x, 0))ᴴ * electron (y, 0)) * (particleHole ε)ᴴ
       = (electron (x, 0))ᴴ * electron (y, 0) := by
-  rw [conj_mul (particleHole_mem_unitary ε), conj_conjTranspose, particleHole_conj_up,
-    particleHole_conj_up, conjTranspose_smul, smul_mul_smul_comm, star_pow, star_neg, star_one,
-    neg_one_pow_mul_self, one_smul]
+  rw [particleHole_conj_mul,
+    particleHole_conj_create ε (x, 0) _ _ (particleHole_conj_up ε x), particleHole_conj_up,
+    smul_mul_smul_comm, star_pow, star_neg, star_one, neg_one_pow_mul_self, one_smul]
 
 private theorem conj_hop_down {ε : Fin N → ℝ} (hε : ∀ x, ε x = 1 ∨ ε x = -1) (x y : Fin N) :
     particleHole ε * ((electron (x, 1))ᴴ * electron (y, 1)) * (particleHole ε)ᴴ
       = ((ε x * ε y : ℝ) : ℂ) • (electron (x, 1) * (electron (y, 1))ᴴ) := by
-  rw [conj_mul (particleHole_mem_unitary ε), conj_conjTranspose, particleHole_conj_down hε,
-    particleHole_conj_down hε, conjTranspose_smul, conjTranspose_conjTranspose,
-    smul_mul_smul_comm]
+  rw [particleHole_conj_mul,
+    particleHole_conj_create ε (x, 1) _ _ (particleHole_conj_down hε x),
+    particleHole_conj_down hε, conjTranspose_conjTranspose, smul_mul_smul_comm]
   congr 1
   rw [star_neg, star_mul', star_pow, star_neg, star_one, Complex.star_def, Complex.conj_ofReal,
     Complex.ofReal_mul]
@@ -235,7 +253,7 @@ theorem particleHole_conj_hubbard {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSym
       = spinNumber 0 - interaction N := by
     simp only [interaction, spinNumber, Matrix.mul_sum, Matrix.sum_mul, ← sum_sub_distrib]
     refine sum_congr rfl fun x _ => ?_
-    rw [conj_mul (particleHole_mem_unitary ε), conj_density_up, conj_density_down hb.sign, mul_sub,
+    rw [particleHole_conj_mul, conj_density_up, conj_density_down hb.sign, mul_sub,
       mul_one]
   rw [hubbard, hubbard, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
     conj_kinetic ht hb, hI, Complex.ofReal_neg]

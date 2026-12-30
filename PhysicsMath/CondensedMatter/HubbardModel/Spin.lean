@@ -30,11 +30,6 @@ open PhysicsMath.CondensedMatter.TopologicalChains PhysicsMath.Mathematics
 
 variable {N : ℕ}
 
-/-- A state is the sum of its basis states. -/
-theorem eq_sum_smul_occupationKet (ψ : ModeSet N → ℂ) : ψ = ∑ S, ψ S • occupationKet S := by
-  funext T
-  simp [occupationKet, Finset.sum_apply, Pi.single_apply]
-
 /-! ### Polarized states -/
 
 /-- `S^z` counts half the difference of the numbers of up and down electrons. -/
