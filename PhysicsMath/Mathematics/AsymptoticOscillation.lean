@@ -153,7 +153,8 @@ private theorem energy_bound (h : IsOscillatorSolutionOn (fun x => 1 - q x) (Iio
   set E := fun x => Complex.normSq (u x) + Complex.normSq (v x) with hE
   set W := fun x => ∫ t in (-1 : ℝ)..x, |q t| with hW
   have hqc : ∀ x < 0, IntervalIntegrable (fun t => |q t|) volume (-1) x := fun x hx =>
-    (hq.abs.mono fun t ht => (ordConnected_Iio.uIcc_subset (by norm_num : (-1 : ℝ) < 0) hx) ht).intervalIntegrable
+    (hq.abs.mono fun t ht =>
+      (ordConnected_Iio.uIcc_subset (by norm_num : (-1 : ℝ) < 0) hx) ht).intervalIntegrable
   have hWd : ∀ x < 0, HasDerivAt W |q x| x := fun x hx =>
     intervalIntegral.integral_hasDerivAt_right (hqc x hx)
       (hq.abs.stronglyMeasurableAtFilter isOpen_Iio x hx)

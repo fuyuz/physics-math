@@ -145,7 +145,8 @@ private theorem fieldLagrangian_change (hφ : ContDiffOn ℝ ∞ φ (conformalDo
 
 /-- A function that is continuous on the domain and vanishes outside the support of `ψ` is
 integrable. -/
-private theorem integrable_of_support {F : (Fin 4 → ℝ) → ℝ} (hF : ContinuousOn F (conformalDomain a))
+private theorem integrable_of_support {F : (Fin 4 → ℝ) → ℝ}
+    (hF : ContinuousOn F (conformalDomain a))
     (h0 : ∀ y ∉ tsupport ψ, F y = 0) (hc : HasCompactSupport ψ)
     (hsupp : tsupport ψ ⊆ conformalDomain a) : Integrable F := by
   have hsub : tsupport F ⊆ tsupport ψ :=
@@ -407,6 +408,7 @@ theorem fieldOperator_homogeneous_iff {b : ScaleFactor} {τ f : ℝ → ℝ} {m 
   have hc := conformalEquation_of_cosmicTime hτ hb hab (hf.of_le h2) hy
   rw [fieldOperator_eq_zero_iff hφ hy, p2, p1 y hy, hL, ite_eq_left rfl, ite_eq_left rfl,
     sub_zero, hc, show f (τ (y 0)) = (f ∘ τ) (y 0) from rfl, Function.comp_apply,
-    mul_assoc (a.toFun (y 0) ^ 2) (m ^ 2), ← mul_add, mul_eq_zero, or_iff_right (pow_ne_zero 2 (a.ne_zero hy))]
+    mul_assoc (a.toFun (y 0) ^ 2) (m ^ 2), ← mul_add, mul_eq_zero,
+    or_iff_right (pow_ne_zero 2 (a.ne_zero hy))]
 
 end PhysicsMath.Relativity.Cosmology
