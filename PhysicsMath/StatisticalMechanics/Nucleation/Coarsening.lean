@@ -166,8 +166,8 @@ theorem hasDerivAt_volume (h : IsGrainGrowth α Rc T R S) (ht : t ∈ Ioo 0 T) (
 
 /-- **The volume is conserved exactly if the critical radius is the mean radius** of the grains that
 are left: the rate of `∑ R_i³` vanishes exactly then. -/
-theorem hasDerivAt_volume_eq_zero_iff (h : IsGrainGrowth α Rc T R S) (hα : 0 < α)
-    (ht : t ∈ Ioo 0 T) (htS : t ∉ S) (hRc : 0 < Rc t) (halive : ∃ i, 0 < R i t) :
+theorem hasDerivAt_volume_eq_zero_iff (h : IsGrainGrowth α Rc T R S) (hα : α ≠ 0)
+    (ht : t ∈ Ioo 0 T) (htS : t ∉ S) (halive : ∃ i, 0 < R i t) :
     HasDerivAt (fun s => grainMoment 3 fun i => R i s) 0 t ↔
       Rc t = criticalRadius fun i => R i t := by
   have hd := h.hasDerivAt_volume ht htS
@@ -175,8 +175,12 @@ theorem hasDerivAt_volume_eq_zero_iff (h : IsGrainGrowth α Rc T R S) (hα : 0 <
     Nat.cast_ne_zero.2 (grainNumber_pos halive).ne'
   have key : 3 * α * ((∑ i, R i t) / Rc t - grainNumber fun i => R i t) = 0 ↔
       Rc t = criticalRadius fun i => R i t := by
-    rw [mul_eq_zero, or_iff_right (by positivity), sub_eq_zero, criticalRadius,
-      div_eq_iff hRc.ne', eq_div_iff hn, mul_comm, eq_comm]
+    rw [mul_eq_zero, or_iff_right (mul_ne_zero three_ne_zero hα), sub_eq_zero]
+    rcases eq_or_ne (Rc t) 0 with hRc | hRc
+    · rw [hRc, div_zero]
+      exact iff_of_false hn.symm
+        (criticalRadius_pos (fun i => h.nonneg i t (Ioo_subset_Icc_self ht)) halive).ne
+    rw [criticalRadius, div_eq_iff hRc, eq_div_iff hn, mul_comm, eq_comm]
   rw [← key]
   exact ⟨fun h0 => hd.unique h0, fun h0 => h0 ▸ hd⟩
 
@@ -221,11 +225,11 @@ theorem two_mul_sum_eq_surfaceRate (α : ℝ) {r : ι → ℝ} (h0 : ∀ i, 0 �
   linear_combination 2 * α * key
 
 /-- The surface rests exactly if all grains that are left have the same radius. -/
-theorem surfaceRate_eq_zero_iff (hα : 0 < α) {r : ι → ℝ} (h0 : ∀ i, 0 ≤ r i) :
+theorem surfaceRate_eq_zero_iff (hα : α ≠ 0) {r : ι → ℝ} (h0 : ∀ i, 0 ≤ r i) :
     surfaceRate α r = 0 ↔ ∀ i, 0 < r i → ∀ j, 0 < r j → r i = r j := by
   have hterm : ∀ i ∈ Finset.univ, 0 ≤ r i * (1 / criticalRadius r - 1 / r i) ^ 2 :=
     fun i _ => mul_nonneg (h0 i) (sq_nonneg _)
-  rw [surfaceRate, neg_eq_zero, mul_eq_zero, or_iff_right (by positivity),
+  rw [surfaceRate, neg_eq_zero, mul_eq_zero, or_iff_right (mul_ne_zero two_ne_zero hα),
     sum_eq_zero_iff_of_nonneg hterm]
   constructor
   · intro h i hi j hj
