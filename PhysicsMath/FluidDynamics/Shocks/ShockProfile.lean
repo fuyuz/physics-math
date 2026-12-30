@@ -60,13 +60,6 @@ theorem contDiff_shockProfile {n : ℕ∞ω} : ContDiff ℝ n ↿(shockProfile �
   exact contDiff_const.sub (contDiff_const.mul (htanh.comp
     ((contDiff_const.mul (contDiff_snd.sub (contDiff_const.mul contDiff_fst))).div_const _)))
 
-private theorem hasDerivAt_tanh_one_sub_sq (s : ℝ) : HasDerivAt tanh (1 - tanh s ^ 2) s := by
-  refine (hasDerivAt_tanh s).congr_deriv ?_
-  have h := (cosh_pos s).ne'
-  rw [tanh_eq_sinh_div_cosh]
-  field_simp
-  linear_combination -cosh_sq_sub_sinh_sq s
-
 /-- The argument of the hyperbolic tangent. -/
 private noncomputable def phase (ν c A t x : ℝ) : ℝ := A * (x - c * t) / (2 * ν)
 
@@ -164,10 +157,7 @@ theorem integralBalance_shockStep_profile (c A : ℝ) :
 
 private theorem one_sub_tanh_sq_le (s : ℝ) : (1 - tanh s ^ 2) ^ 2 ≤ (1 + s ^ 2)⁻¹ := by
   have hc := cosh_pos s
-  have h1 : 1 - tanh s ^ 2 = (cosh s ^ 2)⁻¹ := by
-    rw [tanh_eq_sinh_div_cosh]
-    field_simp
-    exact cosh_sq_sub_sinh_sq s
+  have h1 : 1 - tanh s ^ 2 = (cosh s ^ 2)⁻¹ := by rw [one_sub_tanh_sq, one_div]
   have h2 : 1 + s ^ 2 ≤ cosh s ^ 2 := by
     have h : |s| ≤ |sinh s| := by
       rw [abs_sinh]

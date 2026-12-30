@@ -22,6 +22,7 @@ which converges for every real `y`.
 Pure analysis; no physical assumption is used.
 
 ## Main results
+- `hasDerivAt_tanh`, `hasDerivAt_tanh_one_sub_sq`, `one_sub_tanh_sq`
 - `strictAntiOn_tanhc`, `continuous_tanhc`, `abs_mul_tanhc_lt_one`
 - `tanh_add`, `tanh_two_mul`, `strictMono_tanh`, `tanh_le_self`, `abs_tanh_sub_tanh_le`
 - `hasDerivAt_logCoshSqrt`, `analyticAt_logCoshSqrt`
@@ -45,6 +46,16 @@ theorem hasDerivAt_tanh (x : ℝ) : HasDerivAt Real.tanh (1 / cosh x ^ 2) x := b
   rw [he]
   refine h.congr_deriv ?_
   rw [← sq, ← sq, cosh_sq_sub_sinh_sq]
+
+theorem one_sub_tanh_sq (x : ℝ) : 1 - Real.tanh x ^ 2 = 1 / cosh x ^ 2 := by
+  have := (cosh_pos x).ne'
+  rw [tanh_eq_sinh_div_cosh]
+  field_simp
+  exact cosh_sq_sub_sinh_sq x
+
+/-- The derivative of `tanh` in terms of `tanh`. -/
+theorem hasDerivAt_tanh_one_sub_sq (x : ℝ) : HasDerivAt Real.tanh (1 - Real.tanh x ^ 2) x :=
+  (hasDerivAt_tanh x).congr_deriv (one_sub_tanh_sq x).symm
 
 theorem continuous_tanh : Continuous Real.tanh :=
   continuous_iff_continuousAt.2 fun x => (hasDerivAt_tanh x).continuousAt
