@@ -18,7 +18,8 @@ pressure, iff `A' = Pr (Ra k B/a² − a² A)`. The equation of heat holds **up 
 of Lorenz with `r = Ra k²/a⁶`, `b = 4π²/a²` and `σ = Pr`.
 
 The neglected term is why this is a model near the onset of convection only: it does not vanish
-when `A C ≠ 0`. For `r < 1` its conclusion agrees with the exact one of `Stability.lean`.
+when `A C ≠ 0`. For the rolls with `k² = π²/2`, which set in first, `r < 1` is `Ra < 27π⁴/4`, the
+threshold below which `Stability.lean` shows exactly that every motion dies out.
 
 ## Physical assumptions
 The equations of Boussinesq in the form of `Boussinesq.lean`; the ansatz of three modes is an

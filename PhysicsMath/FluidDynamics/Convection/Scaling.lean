@@ -14,8 +14,8 @@ in the approximation of Boussinesq with gravity `g`, thermal expansion `α`, kin
 
 In units of `h`, `h²/κ` and `ΔT` every solution becomes a solution of `IsBoussinesqFlow` with
 `Ra = g α ΔT h³/(ν κ)` and `Pr = ν/κ`. So everything proved for these equations holds for the
-dimensional ones. The linearized equations in two dimensions are those of
-`StatisticalMechanics/SelfOrganization/Patterns/Convection.lean`.
+dimensional ones. `StatisticalMechanics/SelfOrganization/Patterns/Convection.lean` takes the
+linearization of these equations in two dimensions as its input.
 
 ## Physical assumptions
 The equations of Boussinesq above and the boundary conditions `v₃ = 0`, `v₁∂₃v₁ + v₂∂₃v₂ = 0`
