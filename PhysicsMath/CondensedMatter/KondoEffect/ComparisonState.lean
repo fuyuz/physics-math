@@ -248,7 +248,8 @@ theorem electronSpinSq_mulVec_unpaired (hm : 1 ≤ m) (hm' : m ≤ N + 1) {c j :
   have esq : electronSpinSq (N + 2)
       = spinLower * spinRaise + electronSpin 2 * electronSpin 2 + electronSpin 2 :=
     electronSpinSq_eq_lower_mul_raise
-  rw [esq, add_mulVec, add_mulVec, ← mulVec_mulVec, hr, mulVec_smul, spinLower_mulVec_raised, ← mulVec_mulVec, hz,
+  rw [esq, add_mulVec, add_mulVec, ← mulVec_mulVec, hr, mulVec_smul, spinLower_mulVec_raised,
+    ← mulVec_mulVec, hz,
     zero_smul, mulVec_zero, add_zero, add_zero, neg_one_smul, sub_neg_eq_add]
   module
 
