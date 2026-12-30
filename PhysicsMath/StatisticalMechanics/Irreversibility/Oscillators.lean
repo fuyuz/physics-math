@@ -81,8 +81,8 @@ theorem norm_oscillatorMotion (ω : d → ℝ) (z : d → ℂ) (t : ℝ) (i : d)
 /-- **The motion does not explore the energy surface**: for two or more oscillators and every
 positive energy there are two states of that energy such that the orbit of the first stays away
 from the second. -/
-theorem exists_energy_eq_forall_le_dist {ω : d → ℝ} (hω : ∀ i, 0 < ω i) {i j : d} (hij : i ≠ j)
-    {En : ℝ} (hE : 0 < En) :
+theorem exists_energy_eq_forall_le_dist {ω : d → ℝ} {i j : d} (hi : 0 < ω i) (hj : 0 < ω j)
+    (hij : i ≠ j) {En : ℝ} (hE : 0 < En) :
     ∃ z w : d → ℂ, ∑ k, ω k * ‖z k‖ ^ 2 = En ∧ ∑ k, ω k * ‖w k‖ ^ 2 = En
       ∧ ∃ δ > 0, ∀ t, δ ≤ dist (oscillatorMotion ω z t) w := by
   classical
@@ -92,11 +92,11 @@ theorem exists_energy_eq_forall_le_dist {ω : d → ℝ} (hω : ∀ i, 0 < ω i)
     intro k
     simp only [hone, Pi.single_eq_same]
     rw [Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-  have henergy : ∀ k, ∑ l, ω l * ‖one k l‖ ^ 2 = En := by
-    intro k
+  have henergy : ∀ k, 0 < ω k → ∑ l, ω l * ‖one k l‖ ^ 2 = En := by
+    intro k hk
     rw [Finset.sum_eq_single k (fun l _ hl => by simp [hone, hl]) (by simp), hnorm,
-      Real.sq_sqrt (div_pos hE (hω k)).le, mul_div_cancel₀ _ (hω k).ne']
-  refine ⟨one i, one j, henergy i, henergy j, √(En / ω j), Real.sqrt_pos.2 (div_pos hE (hω j)),
+      Real.sq_sqrt (div_pos hE hk).le, mul_div_cancel₀ _ hk.ne']
+  refine ⟨one i, one j, henergy i hi, henergy j hj, √(En / ω j), Real.sqrt_pos.2 (div_pos hE hj),
     fun t => ?_⟩
   refine le_trans (le_of_eq ?_) (dist_le_pi_dist _ _ j)
   have h0 : oscillatorMotion ω (one i) t j = 0 := by
