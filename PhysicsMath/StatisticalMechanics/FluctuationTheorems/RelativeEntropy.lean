@@ -100,7 +100,8 @@ theorem eq_of_relEntropy_eq_zero {p q : ι → ℝ} (hp : ∀ i, 0 ≤ p i) (hq 
   have hi := (Finset.sum_eq_zero_iff_of_nonneg fun i _ =>
     mul_nonneg (hq i).le (InformationTheory.klFun_nonneg (div_nonneg (hp i) (hq i).le))).1 h0 i
     (Finset.mem_univ i)
-  have h1 := (InformationTheory.klFun_eq_zero_iff hpq).1 ((mul_eq_zero.1 hi).resolve_left (hq i).ne')
+  have h1 :=
+    (InformationTheory.klFun_eq_zero_iff hpq).1 ((mul_eq_zero.1 hi).resolve_left (hq i).ne')
   rwa [div_eq_one_iff_eq (hq i).ne'] at h1
 
 /-- **H-theorem**: a Markov step does not increase the relative entropy to a stationary
