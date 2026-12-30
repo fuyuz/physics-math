@@ -32,6 +32,9 @@ describes the flow. The buoyancy `b e₃` is the approximation of **Boussinesq**
   horizontal plane has no vertical velocity at all
 - `isRotationBalance_streamVelocity`: every flow with a stream function is such a flow
 
+## Not covered
+How the balance is reached and how well it holds (the expansion in a small number of Rossby).
+
 ## References
 - J. Proudman, *On the motion of solids in a liquid possessing vorticity*, Proc. R. Soc. Lond. A
   **92**, 408 (1916)

@@ -24,6 +24,9 @@ are inputs that describe the system. The layer is nowhere dry, `h > 0`.
 - `IsShallowLayerFlow.materialDeriv_potentialVorticity`: `Dq/Dt = 0`
 - `IsShallowLayerFlow.potentialVorticity_eq_of_path`: `q` is constant along the paths of the
   particles
+
+## Not covered
+Ertel's theorem for a continuously stratified fluid, and a bottom that is not flat.
 -/
 
 @[expose] public section

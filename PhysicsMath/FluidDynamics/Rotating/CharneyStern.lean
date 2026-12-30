@@ -27,6 +27,9 @@ the system.
 - `IsCharneySternMode.eq_zero_of_nonneg`, `eq_zero_of_nonpos`
 - `IsEadyMode.isCharneySternMode`: Eady's problem is a case
 
+## Not covered
+Neutral disturbances, the existence of growing modes and jets that depend on the latitude.
+
 ## References
 - J. G. Charney, M. E. Stern, *On the Stability of Internal Baroclinic Jets in a Rotating
   Atmosphere*, J. Atmos. Sci. **19**, 159 (1962)

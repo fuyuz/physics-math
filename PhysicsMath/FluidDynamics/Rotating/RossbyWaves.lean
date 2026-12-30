@@ -31,6 +31,9 @@ describes the system; it is not derived here. The fluid fills all of space.
 - `hasDerivAt_rossbyFrequency_zonal`, `hasDerivAt_rossbyFrequency_meridional`: the group
   velocity `(U + β(k² − l²)/K⁴, 2βkl/K⁴)`
 
+## Not covered
+The sphere and the derivation of the beta plane.
+
 ## References
 - C.-G. Rossby, *Relation between variations in the intensity of the zonal circulation of the
   atmosphere and the displacements of the semi-permanent centers of action*, J. Mar. Res. **2**,

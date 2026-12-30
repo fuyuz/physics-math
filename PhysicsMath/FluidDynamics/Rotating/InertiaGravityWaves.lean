@@ -26,6 +26,9 @@ are inputs that describe the system. The fluid fills all of space.
 ## Main results
 - `exists_isLinearBoussinesq_wave_iff`: the dispersion relation
 - `frequency_mem_of_dispersion`: `min(N², f²) ≤ ω² ≤ max(N², f²)`
+
+## Not covered
+Boundaries, and sums of plane waves.
 -/
 
 @[expose] public section

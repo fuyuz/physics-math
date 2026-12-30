@@ -30,9 +30,8 @@ the centrifugal force is part of the pressure). The fluid fills all of space.
   (`dotProduct_inertialGroupVelocity`) and has the size `2|Ω| |k_h|/|k|²`
   (`inertialGroupVelocity_sq`)
 
-## References
-- W. Thomson (Kelvin), *On Gravitational Oscillations of Rotating Water*, Proc. R. Soc. Edinb.
-  **10**, 92 (1880)
+## Not covered
+Reflection at walls, and sums of waves (the nonlinear term does not vanish for them).
 -/
 
 @[expose] public section

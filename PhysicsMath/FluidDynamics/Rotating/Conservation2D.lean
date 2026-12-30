@@ -21,6 +21,9 @@ integrals are taken in the plane `x₃ = 0`.
 ## Main results
 - `IsBarotropicFlow.planarEnergy_eq`, `IsBarotropicFlow.enstrophy_eq`
 
+## Not covered
+The existence of solutions and the representation of the integrals by Fourier modes.
+
 ## References
 - R. Fjørtoft, *On the Changes in the Spectral Distribution of Kinetic Energy for
   Twodimensional, Nondivergent Flow*, Tellus **5**, 225 (1953)

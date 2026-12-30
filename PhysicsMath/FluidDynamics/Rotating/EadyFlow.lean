@@ -30,6 +30,9 @@ The linear **quasi-geostrophic equations** between rigid plates without beta eff
 - `isEadyFlow_eadyMode_iff`: a mode solves the equations iff `φ` solves the problem in `x₃`
 - `eadyMode_conditions_iff`: the dimensionless form
 
+## Not covered
+Disturbances that do not have the form of a single mode, and the derivation of the equations.
+
 ## References
 - E. T. Eady, *Long Waves and Cyclone Waves*, Tellus **1**, 33 (1949)
 -/

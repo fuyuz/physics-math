@@ -27,6 +27,9 @@ current `U` (`IsLinearBarotropic`), with `ψ = 0` at the walls; these are inputs
   equation holds
 - `IsKuoSolution.exists_mul_pos`, `exists_sign_change`, `eq_zero_of_deriv_deriv_lt`
 
+## Not covered
+Fjørtoft's second criterion, bounds on the growth rate and the existence of growing modes.
+
 ## References
 - H.-L. Kuo, *Dynamic instability of two-dimensional nondivergent flow in a barotropic
   atmosphere*, J. Meteorol. **6**, 105 (1949)

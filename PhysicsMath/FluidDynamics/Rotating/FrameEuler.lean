@@ -20,6 +20,9 @@ The Coriolis acceleration does no work.
 - `solvesEuler_rotating_iff`
 - `solvesEuler_centrifugal_iff`: the centrifugal force is part of the pressure
 - `materialDeriv_kineticEnergy_rotating`: the balance of kinetic energy has no term with `Ω`
+
+## Not covered
+Angular velocities that change in time, and axes other than the third.
 -/
 
 @[expose] public section

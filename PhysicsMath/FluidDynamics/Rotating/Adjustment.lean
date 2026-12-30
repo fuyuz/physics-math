@@ -37,6 +37,9 @@ the way towards it, by waves of Poincaré that carry the rest of the energy away
 - `integral_releasedEnergy`, `integral_kineticEnergy`: `(3/2) g η̄² a` and `(1/2) g η̄² a` per
   unit length of the step, per density of the fluid
 
+## Not covered
+The waves of Poincaré that carry the rest of the energy away, and the approach to the final state.
+
 ## References
 - C.-G. Rossby, *Relation between variations in the intensity of the zonal circulation of the
   atmosphere and the displacements of the semi-permanent centers of action*, J. Mar. Res. **2**,

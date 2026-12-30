@@ -14,6 +14,9 @@ constant viscosities change in the same way as Euler's equations (`FrameEuler.le
 
 ## Main results
 - `solvesNavierStokes_rotating_iff`
+
+## Not covered
+Viscosities that depend on the position.
 -/
 
 @[expose] public section

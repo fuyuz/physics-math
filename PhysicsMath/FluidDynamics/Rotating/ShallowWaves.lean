@@ -28,6 +28,9 @@ waves, hydrostatic pressure) and the linearization about rest are inputs that de
 - `isLinearShallowLayer_reverseKelvinWave`, `not_bddAbove_reverseKelvinWave`: the wave in the
   other direction grows with the distance from the wall for `f > 0`
 
+## Not covered
+Waves in closed basins and at the equator.
+
 ## References
 - W. Thomson (Kelvin), *On Gravitational Oscillations of Rotating Water*, Proc. R. Soc. Edinb.
   **10**, 92 (1880)

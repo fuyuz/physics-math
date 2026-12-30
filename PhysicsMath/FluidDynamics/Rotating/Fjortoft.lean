@@ -28,6 +28,9 @@ modes (Parseval) is an input; it is **not proved here**.
 - `exists_gain_above_and_below`
 - `three_mode_transfer`
 
+## Not covered
+The direction of the transfer in time, and the spectra of turbulence.
+
 ## References
 - R. Fjørtoft, *On the Changes in the Spectral Distribution of Kinetic Energy for
   Twodimensional, Nondivergent Flow*, Tellus **5**, 225 (1953)
