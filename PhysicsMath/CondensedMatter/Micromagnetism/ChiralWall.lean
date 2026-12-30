@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.SechIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
@@ -252,21 +253,9 @@ theorem tendsto_wallAngle {Δ : ℝ} (hΔ : 0 < Δ) :
     rw [e] at h2
     exact h2
 
-/-- `sech(x/Δ)` is integrable. -/
-private theorem integrable_sech {Δ : ℝ} (hΔ : 0 < Δ) :
-    Integrable fun x : ℝ => (cosh (x / Δ))⁻¹ := by
-  have h : Integrable fun x : ℝ => (cosh (x / Δ))⁻¹ / Δ :=
-    integrable_of_hasDerivAt_of_nonneg_of_tendsto (hasDerivAt_wallAngle Δ)
-      (continuous_wallRate Δ)
-      (fun x => div_nonneg (inv_nonneg.2 (cosh_pos _).le) hΔ.le) (tendsto_wallAngle hΔ).1
-      (tendsto_wallAngle hΔ).2
-  refine (h.const_mul Δ).congr (Eventually.of_forall fun x => ?_)
-  simp only
-  field_simp
-
 private theorem integrable_sech_mul {Δ : ℝ} (hΔ : 0 < Δ) (c d : ℝ) :
     Integrable fun x : ℝ => (cosh ((x - c) / Δ))⁻¹ * (cosh ((x - d) / Δ))⁻¹ := by
-  refine ((integrable_sech hΔ).comp_sub_right c).mono'
+  refine ((integrable_inv_cosh hΔ.ne').comp_sub_right c).mono'
     (Continuous.aestronglyMeasurable ?_) (Eventually.of_forall fun x => ?_)
   · exact ((continuous_cosh.comp (by fun_prop)).inv₀ fun _ => (cosh_pos _).ne').mul
       ((continuous_cosh.comp (by fun_prop)).inv₀ fun _ => (cosh_pos _).ne')
@@ -277,23 +266,10 @@ private theorem integrable_sech_mul {Δ : ℝ} (hΔ : 0 < Δ) (c d : ℝ) :
 
 private theorem integral_sech_sq_eq {Δ : ℝ} (hΔ : 0 < Δ) (c : ℝ) :
     ∫ x : ℝ, (cosh ((x - c) / Δ))⁻¹ * (cosh ((x - c) / Δ))⁻¹ = 2 * Δ := by
-  rw [integral_sub_right_eq_self (fun x : ℝ => (cosh (x / Δ))⁻¹ * (cosh (x / Δ))⁻¹) c]
-  have hd : ∀ x, HasDerivAt (fun x => Δ * Real.tanh (x / Δ))
-      ((cosh (x / Δ))⁻¹ * (cosh (x / Δ))⁻¹) x := fun x => by
-    have hu : HasDerivAt (fun x => x / Δ) (1 / Δ) x := (hasDerivAt_id x).div_const Δ
-    refine (((hasDerivAt_tanh _).comp x hu).const_mul Δ).congr_deriv ?_
-    field_simp
-  have hc : Continuous fun x : ℝ => (cosh (x / Δ))⁻¹ * (cosh (x / Δ))⁻¹ := by
-    have h : Continuous fun x : ℝ => (cosh (x / Δ))⁻¹ :=
-      (continuous_cosh.comp (continuous_id.div_const Δ)).inv₀ fun _ => (cosh_pos _).ne'
-    exact h.mul h
-  have hbot := ((tendsto_tanh_atBot.comp
-    (tendsto_id.atBot_div_const hΔ (r := Δ))).const_mul Δ)
-  have htop := ((tendsto_tanh_atTop.comp
-    (tendsto_id.atTop_div_const hΔ (r := Δ))).const_mul Δ)
-  rw [integral_eq_sub_of_hasDerivAt_of_nonneg_of_tendsto hd hc
-    (fun x => mul_self_nonneg _) hbot htop]
-  ring
+  have e : ∀ x : ℝ, (cosh ((x - c) / Δ))⁻¹ * (cosh ((x - c) / Δ))⁻¹
+      = (cosh ((x - c) / Δ) ^ 2)⁻¹ := fun x => by rw [pow_two, mul_inv]
+  simp only [e]
+  exact integral_inv_cosh_sq hΔ c
 
 /-- The overlap of two walls vanishes as they move apart. -/
 private theorem tendsto_integral_overlap {Δ : ℝ} (hΔ : 0 < Δ) {j k : ℝ} (hjk : j ≠ k) :
@@ -323,7 +299,8 @@ private theorem tendsto_integral_overlap {Δ : ℝ} (hΔ : 0 < Δ) {j k : ℝ} (
     (F := fun L x => (cosh (x / Δ))⁻¹ * (cosh ((x + (j - k) * L) / Δ))⁻¹)
     (f := fun _ => 0) (fun x => (cosh (x / Δ))⁻¹)
     (Eventually.of_forall fun L => ?_) (Eventually.of_forall fun L =>
-      Eventually.of_forall fun x => ?_) (integrable_sech hΔ) (Eventually.of_forall fun x => ?_)
+      Eventually.of_forall fun x => ?_) (integrable_inv_cosh hΔ.ne')
+      (Eventually.of_forall fun x => ?_)
   · simpa using h
   · refine Continuous.aestronglyMeasurable ?_
     exact ((continuous_cosh.comp (by fun_prop)).inv₀ fun _ => (cosh_pos _).ne').mul
@@ -419,7 +396,7 @@ private theorem wallTrain_spec {Δ : ℝ} (hΔ : 0 < Δ) (hK : 0 < K) (hAΔ : A 
   · rw [hd]
     simp only [hS]
     exact (integrable_finsetSum (Finset.range n) fun (k : ℕ) _ =>
-      (integrable_sech hΔ).comp_sub_right (k * L)).div_const Δ
+      (integrable_inv_cosh hΔ.ne').comp_sub_right (k * L)).div_const Δ
   · have h : Tendsto (wallTrain Δ L n) atBot (𝓝 (∑ _k ∈ Finset.range n, (0 : ℝ))) :=
       tendsto_finsetSum _ fun k _ => (tendsto_wallAngle hΔ).1.comp
         (tendsto_atBot_add_const_right atBot (-(k * L)) tendsto_id)
