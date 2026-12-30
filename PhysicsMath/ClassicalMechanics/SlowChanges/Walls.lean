@@ -44,11 +44,15 @@ namespace PhysicsMath.ClassicalMechanics.SlowChanges
 hits the moving wall at the time `b n`, and is back at the time `a (n+1)`. Between these times it
 moves freely; its position is `s n (t - a n)` and then `s (n+1) (a (n+1) - t)`. -/
 structure IsBouncingMotion (L₀ u v₀ : ℝ) (a b s : ℕ → ℝ) : Prop where
+  /-- The ball starts at the time `0`. -/
   departure_zero : a 0 = 0
+  /-- It starts with the speed `v₀`. -/
   speed_zero : s 0 = v₀
+  /-- The way out takes a positive time. -/
   departure_lt_hit : ∀ n, a n < b n
   /-- The way out ends on the moving wall. -/
   way_out : ∀ n, s n * (b n - a n) = L₀ - u * b n
+  /-- The way back takes a positive time. -/
   hit_lt_return : ∀ n, b n < a (n + 1)
   /-- The way back ends on the resting wall. -/
   way_back : ∀ n, s (n + 1) * (a (n + 1) - b n) = L₀ - u * b n

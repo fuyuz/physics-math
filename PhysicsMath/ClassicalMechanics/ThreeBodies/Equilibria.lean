@@ -36,8 +36,11 @@ namespace PhysicsMath.ClassicalMechanics.ThreeBodies
 
 /-- A point away from the two bodies at which the force of the turning frame vanishes. -/
 structure IsEquilibrium (μ : ℝ) (p : ℂ) : Prop where
+  /-- The point is not the first body. -/
   ne_first : p ≠ ((-μ : ℝ) : ℂ)
+  /-- The point is not the second body. -/
   ne_second : p ≠ ((1 - μ : ℝ) : ℂ)
+  /-- Centrifugal force and attraction cancel. -/
   force_eq_zero : rotatingForce μ p = 0
 
 variable {μ x : ℝ} {p : ℂ}

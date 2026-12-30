@@ -36,7 +36,9 @@ namespace PhysicsMath.ClassicalMechanics.ForcedMotion
 /-- A motion of a rocket with mass `m` and velocity `v` during the times `[0, T]`, with exhaust
 speed `u` in the gravity `g`. -/
 structure IsRocketMotion (u g T : ℝ) (m v : ℝ → ℝ) : Prop where
+  /-- There is always mass left. -/
   mass_pos : ∀ t ∈ Icc 0 T, 0 < m t
+  /-- The mass changes smoothly enough to have a rate. -/
   mass_differentiable : DifferentiableOn ℝ m (Icc 0 T)
   /-- **Balance of momentum**: the momentum `m v` of the rocket changes by the momentum which the
   expelled mass `-m'` carries away with the velocity `v - u`, and by the weight. -/

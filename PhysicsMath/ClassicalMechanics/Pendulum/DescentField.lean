@@ -45,14 +45,19 @@ noncomputable def descentTime (g a : ℝ) (u u' : ℝ → ℝ) : ℝ :=
 /-- A wire from the origin to the point `a` aside and `h` below, as the graph of `u` with the slope
 `u'`, along which the time of descent is finite. -/
 structure IsDescentCurve (g a h : ℝ) (u u' : ℝ → ℝ) : Prop where
+  /-- The wire is continuous. -/
   continuousOn : ContinuousOn u (Icc 0 a)
+  /-- It starts at the origin. -/
   start : u 0 = 0
+  /-- It ends at the depth `h`. -/
   finish : u a = h
   /-- After the start the wire is below the starting point. -/
   pos : ∀ x ∈ Ioc 0 a, 0 < u x
   /-- `u'` is the derivative from the right. -/
   hasDerivAt : ∀ x ∈ Ioo 0 a, HasDerivWithinAt u (u' x) (Ioi x) x
+  /-- The derivative is continuous from the right. -/
   continuousWithin : ∀ x ∈ Ioo 0 a, ContinuousWithinAt u' (Ioi x) x
+  /-- The time of descent is finite. -/
   integrable : IntervalIntegrable (descentIntegrand g u u') volume 0 a
 
 /-! ### The field of cycloids -/

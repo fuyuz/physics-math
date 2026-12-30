@@ -42,7 +42,9 @@ namespace PhysicsMath.ClassicalMechanics.ThreeBodies
 
 /-- A solution `ξ`, with velocity `η`, of the equations linearized at the point `p`. -/
 structure IsLinearizedMotion (μ : ℝ) (p : ℂ) (ξ η : ℝ → ℂ) : Prop where
+  /-- `η` is the velocity. -/
   hasDerivAt_position : ∀ t, HasDerivAt ξ (η t) t
+  /-- The equations linearized at `p`, with the force of Coriolis. -/
   hasDerivAt_velocity : ∀ t,
     HasDerivAt η (fderiv ℝ (rotatingForce μ) p (ξ t) - 2 * Complex.I * η t) t
 

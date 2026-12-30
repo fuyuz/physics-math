@@ -54,8 +54,11 @@ noncomputable def rotatingForce (μ : ℝ) (z : ℂ) : ℂ :=
 /-- A motion of the third body in the turning frame, with velocity `w`, which does not hit the two
 bodies. -/
 structure IsRestrictedMotion (μ : ℝ) (z w : ℝ → ℂ) : Prop where
+  /-- The third body does not hit the first one. -/
   ne_first : ∀ t, z t ≠ ((-μ : ℝ) : ℂ)
+  /-- It does not hit the second one. -/
   ne_second : ∀ t, z t ≠ ((1 - μ : ℝ) : ℂ)
+  /-- `w` is the velocity. -/
   hasDerivAt_position : ∀ t, HasDerivAt z (w t) t
   /-- Newton's equation with the force of Coriolis `-2i z'`. -/
   hasDerivAt_velocity : ∀ t, HasDerivAt w (rotatingForce μ (z t) - 2 * I * w t) t

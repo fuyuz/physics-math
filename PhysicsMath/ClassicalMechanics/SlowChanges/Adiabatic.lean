@@ -45,8 +45,10 @@ namespace PhysicsMath.ClassicalMechanics.SlowChanges
 /-- A motion with position `x` and momentum `p` of the oscillator with mass `m(εt)` and frequency
 `ω(εt)` during the times `0 ≤ t ≤ 1/ε`. -/
 structure IsSlowOscillation (m ω : ℝ → ℝ) (ε : ℝ) (x p : ℝ → ℝ) : Prop where
+  /-- `p` is the momentum `m x'`. -/
   hasDerivWithinAt_position : ∀ t ∈ Icc 0 (1 / ε),
     HasDerivWithinAt x (p t / m (ε * t)) (Icc 0 (1 / ε)) t
+  /-- Newton's equation `p' = -m ω² x`. -/
   hasDerivWithinAt_momentum : ∀ t ∈ Icc 0 (1 / ε),
     HasDerivWithinAt p (-(m (ε * t) * ω (ε * t) ^ 2 * x t)) (Icc 0 (1 / ε)) t
 

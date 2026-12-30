@@ -38,6 +38,7 @@ noncomputable def cycloidPoint (r φ : ℝ) : ℝ × ℝ := (r * (φ + sin φ), 
 /-- A bead on the cycloid with the parameter `φ(t)` between the two cusps: the acceleration plus
 `g ŷ` is normal to the wire. -/
 structure IsCycloidMotion (r g : ℝ) (φ : ℝ → ℝ) : Prop where
+  /-- The parameter of the bead has a velocity and an acceleration. -/
   contDiff : ContDiff ℝ 2 φ
   /-- The bead stays between the cusps. -/
   mem : ∀ t, φ t ∈ Ioo (-π) π

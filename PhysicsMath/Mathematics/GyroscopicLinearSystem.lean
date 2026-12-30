@@ -29,9 +29,13 @@ namespace PhysicsMath.Mathematics
 
 /-- A solution of `x'' - 2y' = a x + b y`, `y'' + 2x' = b x + c y` with velocity `(u, v)`. -/
 structure IsGyroscopicMotion (a b c : ℝ) (x y u v : ℝ → ℝ) : Prop where
+  /-- `u` is the derivative of `x`. -/
   hasDerivAt_x : ∀ t, HasDerivAt x (u t) t
+  /-- `v` is the derivative of `y`. -/
   hasDerivAt_y : ∀ t, HasDerivAt y (v t) t
+  /-- The first equation. -/
   hasDerivAt_u : ∀ t, HasDerivAt u (2 * v t + a * x t + b * y t) t
+  /-- The second equation. -/
   hasDerivAt_v : ∀ t, HasDerivAt v (-(2 * u t) + b * x t + c * y t) t
 
 /-- The solution which rests at zero. -/
