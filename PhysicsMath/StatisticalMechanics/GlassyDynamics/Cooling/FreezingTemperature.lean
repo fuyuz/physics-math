@@ -258,6 +258,61 @@ private theorem residualValue_le (hΔ : 0 < Δ) (hE : 0 < E) (hτ₀ : 0 < τ₀
     have h0 : 0 ≤ equilibriumValue Δ b := expNegInvGlue.nonneg _
     linarith [equilibriumValue_le_one (T := T₀) hΔ]
 
+/-- Somewhat above the freezing temperature, at `(1 + δ) T_g`, what has not relaxed yet is smaller
+than the equilibrium value there, for slow cooling. -/
+private theorem eventually_unrelaxed_le (hΔ : 0 < Δ) (hE : 0 < E) (hτ₀ : 0 < τ₀) {δ : ℝ}
+    (hδ : 0 < δ) : ∀ᶠ r in 𝓝[>] (0 : ℝ),
+      Real.exp (-integratedRate E τ₀ ((1 + δ) * freezingTemperature E τ₀ r) / r)
+        ≤ equilibriumValue Δ ((1 + δ) * freezingTemperature E τ₀ r) := by
+  set κ : ℝ := E * (δ / 2) / (1 + δ / 2) with hκ
+  have hκ0 : 0 < κ := by positivity
+  -- the exponential beats the linear function of `1 / T_g`
+  have hbeat : ∀ᶠ r in 𝓝[>] (0 : ℝ), Δ * (freezingTemperature E τ₀ r)⁻¹
+      ≤ δ / 2 * Real.exp (κ * (freezingTemperature E τ₀ r)⁻¹) := by
+    have h : ∀ᶠ u in atTop, Δ * u ≤ δ / 2 * Real.exp (κ * u) := by
+      have h := (tendsto_exp_mul_div_rpow_atTop 1 κ hκ0).eventually_ge_atTop (2 * Δ / δ)
+      filter_upwards [h, eventually_gt_atTop (0 : ℝ)] with u h1 hu
+      rw [Real.rpow_one, le_div_iff₀ hu, div_mul_eq_mul_div, div_le_iff₀ hδ] at h1
+      linarith
+    exact (tendsto_inv_nhdsGT_zero.comp (tendsto_freezingTemperature hE hτ₀)).eventually h
+  filter_upwards [self_mem_nhdsWithin, hbeat] with r hr h1
+  have hT := freezingTemperature_pos hE hτ₀ hr
+  set T := freezingTemperature E τ₀ r with hTdef
+  set b := (1 + δ) * T with hbdef
+  have hb0 : 0 < b := mul_pos (by positivity) hT
+  set m := (1 + δ / 2) * T with hm
+  have hm0 : 0 < m := mul_pos (by positivity) hT
+  have hmb : m ≤ b := by
+    rw [hm, hbdef]
+    exact mul_le_mul_of_nonneg_right (by linarith) hT.le
+  have hlow := mul_le_integratedRate hE hτ₀ hm0.le hmb
+  have hup : r ≤ T * relaxationRate E τ₀ T := by
+    have h := integratedRate_le_mul hE hτ₀ hT.le
+    rwa [hTdef, (freezingTemperature_spec hE hτ₀ (le_of_lt hr)).2, ← hTdef] at h
+  have hratio : δ / 2 * Real.exp (κ * T⁻¹) ≤ integratedRate E τ₀ b / r := by
+    rw [le_div_iff₀ hr]
+    refine le_trans ?_ hlow
+    have e : relaxationRate E τ₀ m = relaxationRate E τ₀ T * Real.exp (κ * T⁻¹) := by
+      rw [relaxationRate_of_pos hE hm0, relaxationRate_of_pos hE hT, div_mul_eq_mul_div,
+        ← Real.exp_add]
+      congr 2
+      rw [hm, hκ]
+      field_simp
+      ring
+    have e' : b - m = δ / 2 * T := by
+      rw [hbdef, hm]
+      ring
+    rw [e, e']
+    have h := mul_le_mul_of_nonneg_left hup
+      (mul_nonneg (div_nonneg hδ.le zero_le_two) (Real.exp_pos (κ * T⁻¹)).le)
+    exact h.trans_eq (by ring)
+  rw [equilibriumValue_of_pos hΔ hb0, Real.exp_le_exp, neg_div, neg_div, neg_le_neg_iff]
+  refine le_trans ?_ (h1.trans hratio)
+  rw [← div_eq_mul_inv]
+  refine div_le_div_of_nonneg_left hΔ.le hT ?_
+  rw [hbdef]
+  exact le_mul_of_one_le_left hT.le (by linarith)
+
 /-- `T_g ln x_r → -Δ`. -/
 private theorem tendsto_freezingTemperature_mul_log_residualValue (hΔ : 0 < Δ) (hE : 0 < E)
     (hτ₀ : 0 < τ₀) (hT₀ : 0 < T₀) :
@@ -287,17 +342,6 @@ private theorem tendsto_freezingTemperature_mul_log_residualValue (hΔ : 0 < Δ)
       have h2 := mul_le_mul_of_nonneg_right hc.le hδ0.le
       rw [div_lt_iff₀ (by positivity)]
       linarith [mul_pos hδ0 hΔ]
-    set κ : ℝ := E * (δ' / 2) / (1 + δ' / 2) with hκ
-    have hκ0 : 0 < κ := by positivity
-    -- the exponential beats the linear function of `1 / T_g`
-    have hbeat : ∀ᶠ r in 𝓝[>] (0 : ℝ), Δ * (freezingTemperature E τ₀ r)⁻¹
-        ≤ δ' / 2 * Real.exp (κ * (freezingTemperature E τ₀ r)⁻¹) := by
-      have h : ∀ᶠ u in atTop, Δ * u ≤ δ' / 2 * Real.exp (κ * u) := by
-        have h := (tendsto_exp_mul_div_rpow_atTop 1 κ hκ0).eventually_ge_atTop (2 * Δ / δ')
-        filter_upwards [h, eventually_gt_atTop (0 : ℝ)] with u h1 hu
-        rw [Real.rpow_one, le_div_iff₀ hu, div_mul_eq_mul_div, div_le_iff₀ hδ0] at h1
-        linarith
-      exact (tendsto_inv_nhdsGT_zero.comp hTg).eventually h
     have hb : ∀ᶠ r in 𝓝[>] (0 : ℝ), (1 + δ') * freezingTemperature E τ₀ r ≤ T₀ := by
       have h := hTg0.const_mul (1 + δ')
       rw [mul_zero] at h
@@ -307,45 +351,12 @@ private theorem tendsto_freezingTemperature_mul_log_residualValue (hΔ : 0 < Δ)
       have h := hTg0.mul_const (Real.log 2)
       rw [zero_mul] at h
       exact h.eventually_lt_const (sub_pos.2 hδc)
-    filter_upwards [self_mem_nhdsWithin, hbeat, hb, hlast] with r hr h1 h2 h3
+    filter_upwards [self_mem_nhdsWithin, eventually_unrelaxed_le hΔ hE hτ₀ hδ0, hb, hlast]
+      with r hr hrel h2 h3
     have hT := freezingTemperature_pos hE hτ₀ hr
     set T := freezingTemperature E τ₀ r with hTdef
     set b := (1 + δ') * T with hbdef
     have hb0 : 0 < b := mul_pos (by positivity) hT
-    -- what has not relaxed at `b` is smaller than the equilibrium value there
-    have hrel : Real.exp (-integratedRate E τ₀ b / r) ≤ equilibriumValue Δ b := by
-      set m := (1 + δ' / 2) * T with hm
-      have hm0 : 0 < m := mul_pos (by positivity) hT
-      have hmb : m ≤ b := by
-        rw [hm, hbdef]
-        exact mul_le_mul_of_nonneg_right (by linarith) hT.le
-      have hlow := mul_le_integratedRate hE hτ₀ hm0.le hmb
-      have hup : r ≤ T * relaxationRate E τ₀ T := by
-        have h := integratedRate_le_mul hE hτ₀ hT.le
-        rwa [hTdef, (freezingTemperature_spec hE hτ₀ (le_of_lt hr)).2, ← hTdef] at h
-      have hratio : δ' / 2 * Real.exp (κ * T⁻¹) ≤ integratedRate E τ₀ b / r := by
-        rw [le_div_iff₀ hr]
-        refine le_trans ?_ hlow
-        have e : relaxationRate E τ₀ m = relaxationRate E τ₀ T * Real.exp (κ * T⁻¹) := by
-          rw [relaxationRate_of_pos hE hm0, relaxationRate_of_pos hE hT, div_mul_eq_mul_div,
-            ← Real.exp_add]
-          congr 2
-          rw [hm, hκ]
-          field_simp
-          ring
-        have e' : b - m = δ' / 2 * T := by
-          rw [hbdef, hm]
-          ring
-        rw [e, e']
-        have h := mul_le_mul_of_nonneg_left hup
-          (mul_nonneg (div_nonneg hδ0.le zero_le_two) (Real.exp_pos (κ * T⁻¹)).le)
-        exact h.trans_eq (by ring)
-      rw [equilibriumValue_of_pos hΔ hb0, Real.exp_le_exp, neg_div, neg_div, neg_le_neg_iff]
-      refine le_trans ?_ (h1.trans hratio)
-      rw [← div_eq_mul_inv]
-      refine div_le_div_of_nonneg_left hΔ.le hT ?_
-      rw [hbdef]
-      exact le_mul_of_one_le_left hT.le (by linarith)
     have hx : residualValue Δ E τ₀ T₀ r ≤ 2 * equilibriumValue Δ b := by
       rw [two_mul]
       exact (residualValue_le hΔ hE hτ₀ hr hb0.le h2).trans (add_le_add le_rfl hrel)

@@ -222,7 +222,7 @@ theorem bondMeasure_map_preimage {f : V → W} (hf : Function.Injective f) (H : 
 
 theorem measurable_preimage_sym2Map (f : V → W) :
     Measurable fun ω : Set (Sym2 W) => Sym2.map f ⁻¹' ω :=
-  measurable_set_iff.2 fun e => measurable_set_mem (Sym2.map f e)
+  measurable_set_preimage (Sym2.map f)
 
 /-- An open connection of the preimage maps to one of `H`. -/
 theorem reachable_map {f : V → W} (hadj : ∀ a b, G.Adj a b → H.Adj (f a) (f b))
