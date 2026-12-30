@@ -12,7 +12,7 @@ For a real constant `k` the only solutions on `[0, ∞)` with `h → 0` are
 `h z = h 0 e^{-√k z}`, and `h = 0` if `k ≤ 0`. Pure analysis; no physical assumption is used.
 
 ## Main results
-- `decaying_solution`
+- `decaying_solution`, `solution_on_Icc`
 -/
 
 @[expose] public section
@@ -202,5 +202,51 @@ theorem decaying_solution {h h' : ℝ → ℂ} {k : ℝ} (h1 : ∀ z, 0 ≤ z �
       rw [div_eq_zero_iff, or_iff_left (mul_ne_zero two_ne_zero hκ')] at e
       linear_combination e
     · rw [hsol z hz, hA0, sub_zero, zero_mul, add_zero, (hre z).2]
+
+/-- The solutions of `h'' = β² h` on an interval `[0, d]`. -/
+theorem solution_on_Icc {h h' : ℝ → ℂ} {β d : ℝ} (hβ : β ≠ 0)
+    (h1 : ∀ z ∈ Icc 0 d, HasDerivAt h (h' z) z)
+    (h2 : ∀ z ∈ Icc 0 d, HasDerivAt h' (((β ^ 2 : ℝ) : ℂ) * h z) z) :
+    ∃ P Q : ℂ, ∀ z ∈ Icc 0 d, h z = P * Real.exp (β * z) + Q * Real.exp (-(β * z)) ∧
+      h' z = β * (P * Real.exp (β * z) - Q * Real.exp (-(β * z))) := by
+  have key : ∀ σ : ℝ, σ ^ 2 = β ^ 2 → ∀ z ∈ Icc 0 d,
+      (h' z + σ * h z) * Real.exp (-(σ * z)) = h' 0 + σ * h 0 := by
+    intro σ hσ
+    have hd : ∀ z ∈ Icc 0 d,
+        HasDerivAt (fun z => (h' z + σ * h z) * (Real.exp (-(σ * z)) : ℂ)) 0 z := by
+      intro z hz
+      have he : HasDerivAt (fun z => (Real.exp (-(σ * z)) : ℂ))
+          (-σ * Real.exp (-(σ * z))) z := by
+        have h := ((((hasDerivAt_id z).const_mul σ).fun_neg).exp).ofReal_comp
+        simp only [id_eq, mul_one] at h
+        refine h.congr_deriv ?_
+        push_cast
+        ring
+      refine (((h2 z hz).add ((h1 z hz).const_mul (σ : ℂ))).mul he).congr_deriv ?_
+      have hσ' : (σ : ℂ) ^ 2 = β ^ 2 := by exact_mod_cast hσ
+      rw [Pi.add_apply, ofReal_pow]
+      linear_combination (-(h z * Real.exp (-(σ * z)))) * hσ'
+    intro z hz
+    have h := constant_of_has_deriv_right_zero
+      (f := fun z => (h' z + σ * h z) * (Real.exp (-(σ * z)) : ℂ)) (a := 0) (b := d)
+      (fun y hy => (hd y hy).continuousAt.continuousWithinAt)
+      (fun y hy => (hd y (Ico_subset_Icc_self hy)).hasDerivWithinAt) z hz
+    simpa using h
+  have hβ' : (β : ℂ) ≠ 0 := ofReal_ne_zero.mpr hβ
+  refine ⟨(h' 0 + β * h 0) / (2 * β), -(h' 0 - β * h 0) / (2 * β), fun z hz => ?_⟩
+  have a := key β rfl z hz
+  have b := key (-β) (neg_sq β) z hz
+  rw [neg_mul, neg_neg, ofReal_neg] at b
+  have e : (Real.exp (β * z) : ℂ) * Real.exp (-(β * z)) = 1 := by
+    rw [← ofReal_mul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, ofReal_one]
+  have u : h' z + β * h z = (h' 0 + β * h 0) * Real.exp (β * z) := by
+    linear_combination (Real.exp (β * z) : ℂ) * a - (h' z + β * h z) * e
+  have w : h' z - β * h z = (h' 0 - β * h 0) * Real.exp (-(β * z)) := by
+    linear_combination (Real.exp (-(β * z)) : ℂ) * b - (h' z - β * h z) * e
+  constructor
+  · field_simp
+    linear_combination u - w
+  · field_simp
+    linear_combination u + w
 
 end PhysicsMath.Mathematics
