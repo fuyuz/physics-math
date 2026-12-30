@@ -675,6 +675,7 @@ public import PhysicsMath.Mathematics.ArccosExpansion
 public import PhysicsMath.Mathematics.ArcsinLimit
 public import PhysicsMath.Mathematics.ArsinhBounds
 public import PhysicsMath.Mathematics.AsymptoticOscillation
+public import PhysicsMath.Mathematics.AutonomousUniqueness
 public import PhysicsMath.Mathematics.BallOverlap
 public import PhysicsMath.Mathematics.BallotBulk
 public import PhysicsMath.Mathematics.BallotNumbers
@@ -776,6 +777,7 @@ public import PhysicsMath.Mathematics.DecayChain
 public import PhysicsMath.Mathematics.DefiningSU
 public import PhysicsMath.Mathematics.DegenerateGaps
 public import PhysicsMath.Mathematics.DenseSpanLimit
+public import PhysicsMath.Mathematics.DerivativeSandwich
 public import PhysicsMath.Mathematics.DetDerivative
 public import PhysicsMath.Mathematics.DiagonalScaling
 public import PhysicsMath.Mathematics.DifferentiableAngle
@@ -874,6 +876,7 @@ public import PhysicsMath.Mathematics.GaussianSine
 public import PhysicsMath.Mathematics.GaussianWave
 public import PhysicsMath.Mathematics.GeneratedVonNeumann
 public import PhysicsMath.Mathematics.GeometricPairSum
+public import PhysicsMath.Mathematics.GibbsInequality
 public import PhysicsMath.Mathematics.GlobalFlow
 public import PhysicsMath.Mathematics.GramDerivative
 public import PhysicsMath.Mathematics.GramDeterminant
@@ -1256,6 +1259,7 @@ public import PhysicsMath.Mathematics.UnitarityCircle
 public import PhysicsMath.Mathematics.UnitaryDiagonalization
 public import PhysicsMath.Mathematics.UnitaryLogarithm
 public import PhysicsMath.Mathematics.UpperHalfPlaneRoots
+public import PhysicsMath.Mathematics.VanishingAtInfinity
 public import PhysicsMath.Mathematics.VariableFrequency
 public import PhysicsMath.Mathematics.VariationalLemma
 public import PhysicsMath.Mathematics.VectorBrownian
