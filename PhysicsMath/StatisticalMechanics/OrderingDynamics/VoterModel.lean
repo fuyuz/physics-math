@@ -271,10 +271,9 @@ theorem tendsto_prob_all_up (ha : ∀ i j, 0 ≤ a i j) (ha1 : ∀ i, ∑ j, a i
 noncomputable def graphWalk (G : SimpleGraph V) [DecidableRel G.Adj] (i j : V) : ℝ :=
   if G.Adj i j then (G.degree i : ℝ)⁻¹ else 0
 
-omit [DecidableEq V] in
 /-- On a connected graph with at least two vertices the simple walk is a stochastic irreducible
 matrix, and **the weights of the sites are proportional to their numbers of neighbours**. -/
-theorem isStationary_graphWalk [Nontrivial V] [DecidableEq V] (G : SimpleGraph V)
+theorem isStationary_graphWalk [Nontrivial V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (hG : G.Connected) :
     (∀ i j, 0 ≤ graphWalk G i j) ∧ (∀ i, ∑ j, graphWalk G i j = 1)
       ∧ IsIrreducible (graphWalk G)

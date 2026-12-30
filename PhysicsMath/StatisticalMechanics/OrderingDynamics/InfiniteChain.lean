@@ -63,10 +63,9 @@ theorem continuous_limitDefect (r : ℕ) : Continuous fun t => limitDefect t r :
 
 variable {N : ℕ} [NeZero N]
 
-omit [NeZero N] in
-theorem ringSolution_sub {n : ℕ} (hn : n ≤ N) (hN : N ≠ 0) (t : ℝ) :
+theorem ringSolution_sub {n : ℕ} (hn : n ≤ N) (t : ℝ) :
     ringSolution N t (N - n) = ringSolution N t n := by
-  have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
+  have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
   unfold ringSolution
   refine congrArg (· / (N : ℝ)) (sum_congr rfl fun m _ => ?_)
   have e : ((N - n : ℕ) : ℝ) * oddAngle N m = (2 * m + 1 : ℕ) * π - n * oddAngle N m := by
@@ -82,7 +81,7 @@ theorem ringSolution_val_neg (t : ℝ) (k : ZMod N) :
   rcases eq_or_ne k 0 with rfl | hk
   · rw [neg_zero]
   have : NeZero k := ⟨hk⟩
-  rw [ZMod.val_neg_of_ne_zero, ringSolution_sub (ZMod.val_lt k).le (NeZero.ne N)]
+  rw [ZMod.val_neg_of_ne_zero, ringSolution_sub (ZMod.val_lt k).le]
 
 /-- The equation of `D` at every site of the ring, as a function of all real times. -/
 private theorem hasDerivAt_defect (u : ℝ) (k : ZMod N) :

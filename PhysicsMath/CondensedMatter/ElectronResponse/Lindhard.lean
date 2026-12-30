@@ -178,7 +178,7 @@ theorem lindhard₁_eq (ħ m : ℝ) (hq : 0 < q) (hkF : 0 < kF) (h2 : q ≠ 2 * 
 
 /-- **The susceptibility of a one-dimensional metal diverges at `q = 2k_F`**, the wave number of
 Peierls's distortion. -/
-theorem tendsto_lindhard₁_twoFermi (hħ : 0 < ħ) (hm : 0 < m) (hkF : 0 < kF) :
+theorem tendsto_lindhard₁_twoFermi (hħ : ħ ≠ 0) (hm : 0 < m) (hkF : 0 < kF) :
     Tendsto (lindhard₁ ħ m kF) (𝓝[≠] (2 * kF)) atTop := by
   have h2k : (0 : ℝ) < 2 * kF := by positivity
   have hpos : ∀ᶠ q in 𝓝[≠] (2 * kF), 0 < q :=

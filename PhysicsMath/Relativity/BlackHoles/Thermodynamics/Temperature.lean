@@ -47,7 +47,8 @@ open Filter Set MeasureTheory
 namespace PhysicsMath.Relativity.BlackHoles
 
 /-- The circumference `β √f(r)` of the circle of imaginary time at the radius `r`, divided by its
-proper distance `∫_{r_+}^r dr/√f` from the horizon. -/
+proper distance `∫_{r_+}^r dr/√f` from the horizon. It is `0`, with no meaning, if `1/√f` is not
+integrable there. -/
 noncomputable def conicalRatio (f : ℝ → ℝ) (rp β r : ℝ) : ℝ :=
   β * √(f r) / ∫ s in rp..r, (√(f s))⁻¹
 
