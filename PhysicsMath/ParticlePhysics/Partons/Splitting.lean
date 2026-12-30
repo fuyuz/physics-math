@@ -253,7 +253,7 @@ theorem IsQuarkEvolution.hasDerivWithinAt_moment (h : IsQuarkEvolution μ ν) {n
 theorem IsQuarkEvolution.moment_eq (h : IsQuarkEvolution μ ν) {n : ℕ} (hn : 1 ≤ n)
     (hτ : 0 ≤ τ) :
     quarkMoment μ ν n τ = quarkMoment μ ν n 0 * exp (-anomalousDimension n * τ) :=
-  eq_mul_exp_of_hasDerivWithinAt (fun _ ht => h.hasDerivWithinAt_moment hn ht) hτ
+  eq_mul_exp_neg_of_hasDerivWithinAt (fun _ ht => h.hasDerivWithinAt_moment hn ht) hτ
 
 /-- **The number of quarks is conserved.** -/
 theorem IsQuarkEvolution.number_eq (h : IsQuarkEvolution μ ν) (hτ : 0 ≤ τ) :

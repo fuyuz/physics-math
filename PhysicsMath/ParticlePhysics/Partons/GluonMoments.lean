@@ -213,7 +213,8 @@ theorem integral_gluonLoss (nf : ℕ) {n : ℕ} (hn : 2 ≤ n) :
     simp only [quarkPairRate, intervalIntegral.integral_const_mul,
       (integral_quarkPair_pow 0).1, quarkIndex]
     ring
-  rw [integral_add (integral_gluonPair_loss m).1 h2, (integral_gluonPair_loss m).2, h3, gluonLoss, runningCoefficient]
+  rw [integral_add (integral_gluonPair_loss m).1 h2, (integral_gluonPair_loss m).2, h3,
+    gluonLoss, runningCoefficient]
   unfold gluonColour
   have e1 : ((m + 2 : ℕ) : ℝ) * (((m + 2 : ℕ) : ℝ) - 1) = ((m : ℝ) + 1) * ((m : ℝ) + 2) := by
     push_cast
@@ -339,7 +340,7 @@ theorem IsPairEvolution.gluonMomentum_eq (h : IsPairEvolution nf S G) (hτ : 0 �
     simp only [hg]
     field_simp
     ring
-  have := eq_mul_exp_of_hasDerivWithinAt hd hτ
+  have := eq_mul_exp_neg_of_hasDerivWithinAt hd hτ
   simp only [hg] at this
   linear_combination this
 
@@ -451,11 +452,11 @@ theorem IsPartonEvolution.netNumber {Q : Fin nf → Bool → ℝ → Measure ℝ
       simp only [hq, integral_const_mul, ← Finset.mul_sum, hL]
     simp only [hL, hR, hg, integral_zero, add_zero] at h1
     exact h1
-  have h1 := eq_mul_exp_of_hasDerivWithinAt hd hτ
+  have h1 := eq_mul_exp_neg_of_hasDerivWithinAt hd hτ
   have h2 := hs.moment_eq (n := m + 2) (by lia) hτ
   have h3 : D 0 = quarkMoment μ ν (m + 2) 0 := by
     simp only [hD, quarkMoment, hμ0, hν0, show m + 2 - 1 = m + 1 by lia, h0]
-  change D τ = _
+  simp only [hD] at h1 h3
   rw [h1, h2, h3]
 
 end PhysicsMath.ParticlePhysics.Partons

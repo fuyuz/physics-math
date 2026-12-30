@@ -120,7 +120,7 @@ structure IsPairEvolution (nf : ℕ) (S G : ℝ → Measure ℝ) : Prop where
 
 /-! ### The integrals over `z` exist -/
 
-theorem mul_mem_unit' {z y : ℝ} (hz : z ∈ Ioo (0 : ℝ) 1) (hy : y ∈ Icc (0 : ℝ) 1) :
+private theorem mul_mem_unit_pair {z y : ℝ} (hz : z ∈ Ioo (0 : ℝ) 1) (hy : y ∈ Icc (0 : ℝ) 1) :
     z * y ∈ Icc (0 : ℝ) 1 ∧ (1 - z) * y ∈ Icc (0 : ℝ) 1 := by
   have h1 : 0 ≤ 1 - z := sub_nonneg.2 hz.2.le
   have h2 : 1 - z ≤ 1 := sub_le_self _ hz.1.le
@@ -132,7 +132,7 @@ theorem quarkBranching_congr {f f' h h' : ℝ → ℝ} (hf : EqOn f f' (Icc 0 1)
     (hh : EqOn h h' (Icc 0 1)) : EqOn (quarkBranching f h) (quarkBranching f' h') (Icc 0 1) := by
   intro y hy
   refine setIntegral_congr_fun measurableSet_Ioo fun z hz => ?_
-  simp only [hf (mul_mem_unit' hz hy).1, hh (mul_mem_unit' hz hy).2, hf hy]
+  simp only [hf (mul_mem_unit_pair hz hy).1, hh (mul_mem_unit_pair hz hy).2, hf hy]
 
 /-- The same for the balance of a gluon. -/
 theorem gluonBranching_congr {nf : ℕ} {f f' : Fin nf → Bool → ℝ → ℝ} {h h' : ℝ → ℝ}
@@ -140,8 +140,8 @@ theorem gluonBranching_congr {nf : ℕ} {f f' : Fin nf → Bool → ℝ → ℝ}
     EqOn (gluonBranching f h) (gluonBranching f' h') (Icc 0 1) := by
   intro y hy
   refine setIntegral_congr_fun measurableSet_Ioo fun z hz => ?_
-  simp only [hf _ _ (mul_mem_unit' hz hy).1, hf _ _ (mul_mem_unit' hz hy).2,
-    hh (mul_mem_unit' hz hy).1, hh (mul_mem_unit' hz hy).2, hh hy]
+  simp only [hf _ _ (mul_mem_unit_pair hz hy).1, hf _ _ (mul_mem_unit_pair hz hy).2,
+    hh (mul_mem_unit_pair hz hy).1, hh (mul_mem_unit_pair hz hy).2, hh hy]
 
 /-- A continuous function on the square `[0,1]²` of `(z, y)` is bounded there. -/
 private theorem exists_bound_unit {F : ℝ → ℝ → ℝ} (hF : Continuous (Function.uncurry F)) :
@@ -351,7 +351,7 @@ theorem IsPairEvolution.momentum_eq {nf : ℕ} {S G : ℝ → Measure ℝ} (h : 
       funext y
       simp [gluonBranching]
     simpa [e1, e2] using h1
-  rw [eq_mul_exp_of_hasDerivWithinAt hd hτ, neg_zero, zero_mul, exp_zero, mul_one]
+  rw [eq_mul_exp_neg_of_hasDerivWithinAt hd hτ, neg_zero, zero_mul, exp_zero, mul_one]
 
 /-! ### A solution -/
 

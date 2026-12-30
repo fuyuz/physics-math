@@ -1,7 +1,7 @@
 module
 
-public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+public import PhysicsMath.Mathematics.HalfLineODE
 public import PhysicsMath.ParticlePhysics.Partons.SplittingExistence
 public import PhysicsMath.ParticlePhysics.Unification.RunningCoupling
 
@@ -79,14 +79,6 @@ theorem IsScaleEvolution.hasDerivWithinAt_moment (h : IsScaleEvolution g s μ ν
   simp only [splittingOperator_pow, integral_const_mul] at h1
   exact h1.congr_deriv (by simp only [quarkMoment, Nat.add_sub_cancel]; ring)
 
-/-- A function with derivative zero within a convex set is constant on it. -/
-private theorem eq_of_hasDerivWithinAt_zero {f : ℝ → ℝ} (hs : Convex ℝ s)
-    (hf : ∀ x ∈ s, HasDerivWithinAt f 0 s x) {x y : ℝ} (hx : x ∈ s) (hy : y ∈ s) : f x = f y := by
-  have := hs.norm_image_sub_le_of_norm_hasDerivWithin_le (C := 0) hf
-    (fun _ _ => by rw [norm_zero]) hy hx
-  rw [zero_mul, norm_le_zero_iff, sub_eq_zero] at this
-  exact this
-
 /-- On the scales of a running coupling with `b < 0`: `Q > Λ` and `α/(πQ) = 2/(β₀ Q ln (Q/Λ))`. -/
 private theorem running_facts (h : IsOneLoopRunning b g t) (ht : IsOpen t) (hconv : Convex ℝ t)
     (hpos : t ⊆ Ioi 0) (h₀ : Q₀ ∈ t) (hQ : Q ∈ t) (hg : g Q₀ ≠ 0) (hb : b < 0) :
@@ -135,7 +127,7 @@ theorem IsScaleEvolution.moment_eq_of_isOneLoopRunning (hev : IsScaleEvolution g
     have := hb.ne
     field_simp
     ring
-  have h1 := eq_of_hasDerivWithinAt_zero hs hd hQ h₀
+  have h1 := eq_of_hasDerivWithinAt_eq_zero hs hd hQ h₀
   have e2 : ∀ q ∈ s, log (q ^ 2 / Λ ^ 2) = 2 * log (q / Λ) := fun q _ => by
     rw [← div_pow, log_pow]
     norm_num
@@ -164,7 +156,7 @@ theorem IsScaleEvolution.moment_eq_of_const (hev : IsScaleEvolution g s μ ν) {
     ring
   have hQ0 : 0 < Q := hpos hQ
   have hQ00 : 0 < Q₀ := hpos h₀
-  have h1 := eq_of_hasDerivWithinAt_zero hs hd hQ h₀
+  have h1 := eq_of_hasDerivWithinAt_eq_zero hs hd hQ h₀
   have e : (Q ^ 2 / Q₀ ^ 2) ^ (-(anomalousDimension n * alpha g₀ / (2 * π)))
       = Q₀ ^ p / Q ^ p := by
     have e1 : (2 : ℕ) * -(anomalousDimension n * alpha g₀ / (2 * π)) = -p := by
@@ -205,7 +197,7 @@ theorem IsScaleEvolution.log_moment (hev : IsScaleEvolution g s μ ν) (hgc : Co
     rw [mul_div_assoc, div_self (hne n hn hMn q hq), mul_div_assoc,
       div_self (hne m hm1 hMm q hq)]
     ring
-  have h1 := eq_of_hasDerivWithinAt_zero hs hF' hQ h₀
+  have h1 := eq_of_hasDerivWithinAt_eq_zero hs hF' hQ h₀
   have hγ := (anomalousDimension_pos hm).ne'
   rw [log_div (hne n hn hMn Q hQ) hMn, log_div (hne m hm1 hMm Q hQ) hMm, div_mul_eq_mul_div,
     eq_div_iff hγ]
