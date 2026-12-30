@@ -95,6 +95,19 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | W. E, P. Ming, *Cauchy–Born rule and the stability of crystalline solids: dynamic problems*, [Acta Math. Appl. Sin. 23 (2007)](https://doi.org/10.1007/s10255-007-0393) | Nonlinear elastic waves from the dynamics of a lattice | summary |
 | J. Braun, *Connecting atomistic and continuous models of elastodynamics*, [arXiv:1606.01723](https://arxiv.org/abs/1606.01723) | The same with boundary values and for long times | summary |
 
+### Real gases and liquids
+
+| Source | Used for | Read |
+|---|---|---|
+| J. E. Mayer, *The Statistical Mechanics of Condensing Systems. I*, [J. Chem. Phys. 5, 67 (1937)](https://doi.org/10.1063/1.1749933) | Expansion in the density: `StatisticalMechanics/Fluids/` | bibliographic data only |
+| L. Tonks, *The Complete Equation of State of One, Two and Three-Dimensional Gases of Hard Elastic Spheres*, [Phys. Rev. 50, 955 (1936)](https://doi.org/10.1103/PhysRev.50.955) | Hard rods | bibliographic data only |
+| L. van Hove, *Sur l'intégrale de configuration pour les systèmes de particules à une dimension*, [Physica 16, 137 (1950)](https://doi.org/10.1016/0031-8914%2850%2990072-3) | No transition on a line for forces of finite range, of which only the case of nearest neighbours is proved here | bibliographic data only |
+| J. Groeneveld, *Two theorems on classical many-particle systems*, [Phys. Lett. 3, 50 (1962)](https://doi.org/10.1016/0031-9163%2862%2990198-1); D. Ruelle, *Correlation functions of classical gases*, [Ann. Phys. 25, 109 (1963)](https://doi.org/10.1016/0003-4916%2863%2990336-1) | Bounds for repulsive gases, the equations of Kirkwood and Salsburg | bibliographic data only |
+| M. Kac, G. E. Uhlenbeck, P. C. Hemmer, *On the van der Waals Theory of the Vapor-Liquid Equilibrium. I*, [J. Math. Phys. 4, 216 (1963)](https://doi.org/10.1063/1.1703946); J. L. Lebowitz, O. Penrose, *Rigorous Treatment of the Van Der Waals-Maxwell Theory of the Liquid-Vapor Transition*, [J. Math. Phys. 7, 98 (1966)](https://doi.org/10.1063/1.1704821) | Van der Waals' equation with Maxwell's rule; the limit of a growing range is not proved here | bibliographic data only |
+| J. K. Percus, G. J. Yevick, *Analysis of Classical Statistical Mechanics by Means of Collective Coordinates*, [Phys. Rev. 110, 1 (1958)](https://doi.org/10.1103/PhysRev.110.1); M. S. Wertheim, *Exact Solution of the Percus-Yevick Integral Equation for Hard Spheres*, [Phys. Rev. Lett. 10, 321 (1963)](https://doi.org/10.1103/PhysRevLett.10.321); E. Thiele, *Equation of State for Hard Spheres*, [J. Chem. Phys. 39, 474 (1963)](https://doi.org/10.1063/1.1734272); R. J. Baxter, *Ornstein–Zernike Relation for a Disordered Fluid*, [Aust. J. Phys. 21, 563 (1968)](https://doi.org/10.1071/PH680563) | Hard spheres in the approximation of Percus and Yevick | bibliographic data only |
+| N. F. Carnahan, K. E. Starling, *Equation of State for Nonattracting Rigid Spheres*, [J. Chem. Phys. 51, 635 (1969)](https://doi.org/10.1063/1.1672048) | Interpolation between the two equations of state | bibliographic data only |
+| R. L. Henderson, *A uniqueness theorem for fluid pair correlation functions*, [Phys. Lett. A 49, 197 (1974)](https://doi.org/10.1016/0375-9601%2874%2990847-0) | The pair density determines the pair potential | bibliographic data only |
+
 ### Strength of solids
 
 | Source | Used for | Read |
@@ -757,6 +770,16 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | L. F. Abbott, M. B. Wise, *Constraints on generalized inflationary cosmologies*, [Nucl. Phys. B 244, 541 (1984)](https://doi.org/10.1016/0550-3213%2884%2990329-8); F. Lucchin, S. Matarrese, *Power-law inflation*, [Phys. Rev. D 32, 1316 (1985)](https://doi.org/10.1103/PhysRevD.32.1316) | Tilt of the spectrum, frozen waves | bibliographic data only |
 | D. Polarski, A. A. Starobinsky, *Semiclassicality and decoherence of cosmological perturbations*, [Class. Quantum Grav. 13, 377 (1996)](https://doi.org/10.1088/0264-9381/13/3/006) | How the fluctuations become classical | bibliographic data only |
 
+### Density and curvature perturbations of the universe
+
+| Source | Used for | Read |
+|---|---|---|
+| J. M. Bardeen, *Gauge-invariant cosmological perturbations*, [Phys. Rev. D 22, 1882 (1980)](https://doi.org/10.1103/PhysRevD.22.1882); H. Kodama, M. Sasaki, *Cosmological Perturbation Theory*, [Prog. Theor. Phys. Suppl. 78, 1 (1984)](https://doi.org/10.1143/PTPS.78.1); V. F. Mukhanov, H. A. Feldman, R. H. Brandenberger, *Theory of cosmological perturbations*, [Phys. Rep. 215, 203 (1992)](https://doi.org/10.1016/0370-1573%2892%2990044-Z) | The equations of the perturbations: `Relativity/Cosmology/Perturbations/` | bibliographic data only |
+| A. H. Guth, S.-Y. Pi, *Fluctuations in the New Inflationary Universe*, [Phys. Rev. Lett. 49, 1110 (1982)](https://doi.org/10.1103/PhysRevLett.49.1110); J. M. Bardeen, P. J. Steinhardt, M. S. Turner, *Spontaneous creation of almost scale-free density perturbations in an inflationary universe*, [Phys. Rev. D 28, 679 (1983)](https://doi.org/10.1103/PhysRevD.28.679); M. Sasaki, *Large Scale Quantum Fluctuations in the Inflationary Universe*, [Prog. Theor. Phys. 76, 1036 (1986)](https://doi.org/10.1143/PTP.76.1036) | The curvature perturbation and its origin | bibliographic data only |
+| R. K. Sachs, A. M. Wolfe, *Perturbations of a Cosmological Model and Angular Variations of the Microwave Background*, [Astrophys. J. 147, 73 (1967)](https://doi.org/10.1086/148982) | `δT/T = Φ/3` | bibliographic data only |
+| Planck Collaboration, *Planck 2018 results. X. Constraints on inflation*, [Astron. Astrophys. 641, A10 (2020)](https://doi.org/10.1051/0004-6361/201833887); BICEP/Keck Collaboration, *Improved Constraints on Primordial Gravitational Waves using Planck, WMAP, and BICEP/Keck Observations through the 2018 Observing Season*, [Phys. Rev. Lett. 127, 151301 (2021)](https://doi.org/10.1103/PhysRevLett.127.151301) | The measured tilt and the bound on gravitational waves, hypotheses of `powerLaw_excluded` | bibliographic data only |
+| E. Kasner, *Geometrical theorems on Einstein's cosmological equations*, [Am. J. Math. 43, 217 (1921)](https://doi.org/10.2307/2370192); R. M. Wald, *Asymptotic behavior of homogeneous cosmological models in the presence of a positive cosmological constant*, [Phys. Rev. D 28, 2118 (1983)](https://doi.org/10.1103/PhysRevD.28.2118) | Bianchi's type I | bibliographic data only |
+
 ### The hot universe
 
 | Source | Used for | Read |
@@ -770,6 +793,18 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | G. Steigman, D. N. Schramm, J. E. Gunn, *Cosmological limits to the number of massive leptons*, [Phys. Lett. B 66, 202 (1977)](https://doi.org/10.1016/0370-2693%2877%2990176-9) | More light particles, more neutrons | bibliographic data only |
 | A. D. Sakharov, *Violation of CP invariance, C asymmetry, and baryon asymmetry of the universe* (1967), reprinted in [Sov. Phys. Usp. 34, 392 (1991)](https://doi.org/10.1070/PU1991v034n05ABEH002497) | The three conditions | bibliographic data only |
 | D. J. Fixsen, *The Temperature of the Cosmic Microwave Background*, [Astrophys. J. 707, 916 (2009)](https://doi.org/10.1088/0004-637X/707/2/916) | The measured temperature | bibliographic data only |
+
+### Integrable systems
+
+| Source | Used for | Read |
+|---|---|---|
+| D. J. Korteweg, G. de Vries, *On the change of form of long waves advancing in a rectangular canal, and on a new type of long stationary waves*, [Philos. Mag. 39, 422 (1895)](https://doi.org/10.1080/14786449508620739) | The equation and its solitary waves: `ClassicalFieldTheory/KortewegDeVries/` | bibliographic data only |
+| N. J. Zabusky, M. D. Kruskal, *Interaction of "Solitons" in a Collisionless Plasma and the Recurrence of Initial States*, [Phys. Rev. Lett. 15, 240 (1965)](https://doi.org/10.1103/PhysRevLett.15.240); R. Hirota, *Exact Solution of the Korteweg–de Vries Equation for Multiple Collisions of Solitons*, [Phys. Rev. Lett. 27, 1192 (1971)](https://doi.org/10.1103/PhysRevLett.27.1192) | Collision of two solitons | bibliographic data only |
+| C. S. Gardner, J. M. Greene, M. D. Kruskal, R. M. Miura, *Method for Solving the Korteweg-deVries Equation*, [Phys. Rev. Lett. 19, 1095 (1967)](https://doi.org/10.1103/PhysRevLett.19.1095); P. D. Lax, *Integrals of nonlinear equations of evolution and solitary waves*, [Commun. Pure Appl. Math. 21, 467 (1968)](https://doi.org/10.1002/cpa.3160210503) | Lax pairs, constant energies of the bound states | bibliographic data only |
+| R. M. Miura, *Korteweg-de Vries Equation and Generalizations. I*, [J. Math. Phys. 9, 1202 (1968)](https://doi.org/10.1063/1.1664700); R. M. Miura, C. S. Gardner, M. D. Kruskal, *Korteweg-de Vries Equation and Generalizations. II*, [J. Math. Phys. 9, 1204 (1968)](https://doi.org/10.1063/1.1664701) | Infinitely many conservation laws | bibliographic data only |
+| M. Toda, *Vibration of a Chain with Nonlinear Interaction*, [J. Phys. Soc. Jpn. 22, 431 (1967)](https://doi.org/10.1143/JPSJ.22.431); M. Hénon, *Integrals of the Toda lattice*, [Phys. Rev. B 9, 1921 (1974)](https://doi.org/10.1103/PhysRevB.9.1921); H. Flaschka, *The Toda lattice. II. Existence of integrals*, [Phys. Rev. B 9, 1924 (1974)](https://doi.org/10.1103/PhysRevB.9.1924) | The Toda chain: `ClassicalMechanics/Integrable/` | bibliographic data only |
+| J. Moser, *Finitely many mass points on the line under the influence of an exponential potential – an integrable system*, [Lecture Notes in Physics 38, 467 (1975)](https://doi.org/10.1007/3-540-07171-7_12) | Scattering in the Toda chain | bibliographic data only |
+| F. Calogero, *Solution of the One-Dimensional N-Body Problems with Quadratic and/or Inversely Quadratic Pair Potentials*, [J. Math. Phys. 12, 419 (1971)](https://doi.org/10.1063/1.1665604); J. Moser, *Three integrable Hamiltonian systems connected with isospectral deformations*, [Adv. Math. 16, 197 (1975)](https://doi.org/10.1016/0001-8708%2875%2990151-6); M. A. Olshanetsky, A. M. Perelomov, *Explicit solution of the Calogero model in the classical case and geodesic flows on symmetric spaces of zero curvature*, [Lett. Nuovo Cimento 16, 333 (1976)](https://doi.org/10.1007/BF02750226) | The system of Calogero and Moser | bibliographic data only |
 
 ### Chaos and the origin of irreversibility
 

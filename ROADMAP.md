@@ -63,7 +63,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Quantum fluctuations of a free field and of gravitational waves in a given expanding universe: spectra for exponential and power-law inflation, freezing of long waves, conformal coupling, creation of particles | done | |
 | The hot universe: law of mass action, recombination in equilibrium, last scattering, freeze-out of reactions and of relic particles, the neutron fraction and helium, Sakharov's conditions | done | |
 | Recombination through the excited states (Peebles) and the thickness of the last scattering; the network of nuclear reactions and the time at which deuterium survives; the excited states of atoms in a plasma; baryogenesis in a field theory | later | |
-| Perturbations of the density and of the curvature of an expanding universe in general relativity, coupled to the field that drives inflation, and their spectrum; anisotropic universes (Bianchi models) | later | gauge-invariant perturbation theory |
+| Perturbations of the density and of the curvature of an expanding universe in the longitudinal gauge, coupled to the field that drives inflation or to a fluid; their spectrum in power-law inflation and the ratio of gravitational waves; dust, radiation and the transition between them; anisotropic universes of Bianchi's type I | done | |
+| Other gauges, vector perturbations, the action of the perturbations from the action of gravity, slow roll with other potentials, several fluids, the spectrum of the background light; the other Bianchi types | later | second order of the action of gravity; Boltzmann equation of the light |
 | Einstein's equation from the Einstein–Hilbert action | done | |
 | That this action is the only possible one (Lovelock's theorem) | later | |
 | Birkhoff's theorem; gravitational waves: linearized gravity, plane waves, polarizations, effect on matter, exact waves | done | |
@@ -144,6 +145,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Boltzmann equation: existence of solutions, hydrodynamic limit, viscosity from the collision operator | later | the linearized collision operator |
 | Motion of many hard spheres: existence for almost every initial state (Alexander's theorem), Liouville's theorem | done | |
 | Rate of collisions of hard spheres and the hierarchy of correlation functions (BBGKY), in weak form | done | |
+| Real gases and liquids in equilibrium: second virial coefficient with an error bound, hard rods, van der Waals' transition for an attraction of infinite range, correlation functions, Percus–Yevick approximation for hard spheres | done | |
+| Real gases and liquids: limit of the free energy for general potentials, higher virial coefficients and convergence of the expansion, correlation functions in infinite volume, attraction of a finite range as the range grows, crystals and melting, surface tension | later | |
 | Boltzmann equation from the dynamics of hard spheres for short times (Lanford's theorem) | later | bounds for the iterated hierarchy, convergence of its terms |
 | Bound for the number of collisions of `N` spheres (Burago, Ferleger, Kononenko) | later | |
 | Electrons in quasicrystals: the Cantor spectrum of the Fibonacci Hamiltonian | later | spectral theory of infinite systems |
@@ -175,6 +178,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | | how long equilibration takes, exponential concentration (Lévy), thermalization of the eigenstates of a concrete model, many-body localization | later |
 | Chaos and the origin of irreversibility | recurrence and relaxation in the ring of Kac, diffusion from a reversible map, Birkhoff's ergodic theorem for ergodic maps, Zermelo's objection, mixing of the cat map; period doubling, the Lyapunov exponent at `r = 4`, trapping region and steady states of the equations of Lorenz, the standard map | done |
 | | general initial densities for the chain of baker's maps, theorem of Li and Yorke, further period doublings and Feigenbaum's constants, the attractor of Lorenz, invariant curves (Kolmogorov, Arnold and Moser), billiards, the quantum kicked rotor | later |
+| Integrable systems | Lax pairs; the open Toda chain with its scattering and conserved quantities in involution, the system of Calogero and Moser; the equation of Korteweg and de Vries: solitary waves, conservation laws, Lax pair, collision of two solitons | done |
+| | theorem of Liouville and Arnold, inverse scattering, many solitons, the periodic Toda chain, quantum integrable systems, derivation of the equation of Korteweg and de Vries from the equations of a fluid | later |
 | Topological phases | winding number and edge states of free-fermion chains, Majorana zero modes; Chern numbers and the quantum Hall effect in two dimensions; Thouless's charge pump and the polarization; time reversal symmetry in two dimensions: the invariant of Kane and Mele, edge states of the models of Qi, Wu and Zhang and of Bernevig, Hughes and Zhang | done |
 | | the general relation of bulk and edge, three dimensions, the invariant from the Chern number of one spin, disorder without crystal momentum, pumps with interactions or disorder | later |
 | Disordered crystals | localization of electrons at strong disorder: fractional moments of the Green function, eigenfunctions, dynamics; Wegner's bound | done |
