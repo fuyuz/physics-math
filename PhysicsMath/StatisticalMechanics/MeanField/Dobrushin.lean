@@ -42,15 +42,15 @@ def dobrushinRate (L : ℝ≥0) : ℝ := L + max 1 L
 variable {K : E → E} {L : ℝ≥0} {μ₀ ν₀ : Measure (E × E)} [IsProbabilityMeasure μ₀]
   [IsProbabilityMeasure ν₀] {Z Y : ℝ → E × E → E × E}
 
-/-- The estimate for couplings, forward in time. -/
-theorem integral_dist_flow_le_of_nonneg (hK : LipschitzWith L K)
+omit [CompleteSpace E] in
+/-- Along the two flows the distance of the two points of a coupling is dominated, uniformly on a
+time interval, by an integrable function. -/
+private theorem exists_integrable_bound_dist_flow (hK : LipschitzWith L K)
     (hZ : IsCharacteristicFlow K μ₀ Z) (hY : IsCharacteristicFlow K ν₀ Y)
-    (π : Measure ((E × E) × (E × E))) (h₁ : π.fst = μ₀) (h₂ : π.snd = ν₀)
-    {t : ℝ} (ht : 0 ≤ t) :
-    Integrable (fun p => ‖Z t p.1 - Y t p.2‖) π ∧
-      ∫ p, ‖Z t p.1 - Y t p.2‖ ∂π
-        ≤ (∫ p, ‖p.1 - p.2‖ ∂π) * Real.exp (dobrushinRate L * t) := by
-  have : IsProbabilityMeasure π := ⟨by rw [← Measure.fst_univ, h₁, measure_univ]⟩
+    (π : Measure ((E × E) × (E × E))) [IsProbabilityMeasure π] (h₁ : π.fst = μ₀)
+    (h₂ : π.snd = ν₀) (T : ℝ) :
+    ∃ g : (E × E) × (E × E) → ℝ, Integrable g π ∧ ∀ s, |s| ≤ T → ∀ p,
+      ‖Z s p.1 - Y s p.2‖ ≤ g p := by
   have hZt := hZ.isTame hK
   have hYt := hY.isTame hK
   -- the norms of the two points are integrable
@@ -64,6 +64,88 @@ theorem integral_dist_flow_le_of_nonneg (hK : LipschitzWith L K)
     rw [← h₂] at h
     exact (integrable_map_measure continuous_norm.aestronglyMeasurable
       measurable_snd.aemeasurable).1 h
+  obtain ⟨C, _, hC⟩ := hZt.growth T
+  obtain ⟨C', _, hC'⟩ := hYt.growth T
+  refine ⟨fun p => C * (1 + ‖p.1‖) + C' * (1 + ‖p.2‖),
+    (((integrable_const _).add hn₁).const_mul _).add
+      (((integrable_const _).add hn₂).const_mul _), fun s hs p => ?_⟩
+  exact (norm_sub_le _ _).trans (add_le_add (hC s hs _) (hC' s hs _))
+
+omit [CompleteSpace E] in
+/-- The difference of the mean-field forces at the two points of a coupling is bounded by the
+distance of these points and the cost of the coupling. -/
+private theorem norm_field_sub_le (hK : LipschitzWith L K)
+    (hZ : IsCharacteristicFlow K μ₀ Z) (hY : IsCharacteristicFlow K ν₀ Y)
+    (π : Measure ((E × E) × (E × E))) [IsProbabilityMeasure π] (h₁ : π.fst = μ₀)
+    (h₂ : π.snd = ν₀) {s : ℝ} (hΔi : Integrable (fun p => ‖Z s p.1 - Y s p.2‖) π)
+    (p : (E × E) × (E × E)) :
+    ‖vlasovField K (μ₀.map (Z s)) (Z s p.1) - vlasovField K (ν₀.map (Y s)) (Y s p.2)‖
+      ≤ max 1 (L : ℝ) * ‖Z s p.1 - Y s p.2‖ + L * ∫ q, ‖Z s q.1 - Y s q.2‖ ∂π := by
+  set Δ : ℝ → (E × E) × (E × E) → ℝ := fun s p => ‖Z s p.1 - Y s p.2‖ with hΔ
+  set D : ℝ → ℝ := fun s => ∫ p, Δ s p ∂π with hD
+  set a : ℝ := max 1 L with ha
+  change _ ≤ a * Δ s p + L * D s
+  replace hΔi : Integrable (Δ s) π := hΔi
+  rw [hZ.vlasovField_map hK.continuous, hY.vlasovField_map hK.continuous, Prod.norm_def]
+  have hD0 : 0 ≤ (L : ℝ) * D s :=
+    mul_nonneg L.2 (integral_nonneg fun _ => norm_nonneg _)
+  refine max_le ?_ ?_
+  · have h1 : ‖(Z s p.1).2 - (Y s p.2).2‖ ≤ a * Δ s p :=
+      (norm_snd_le (Z s p.1 - Y s p.2)).trans
+        (le_mul_of_one_le_left (norm_nonneg _) (le_max_left _ _))
+    exact h1.trans (le_add_of_nonneg_right hD0)
+  · have hi₁ : Integrable (fun w => K ((Z s p.1).1 - (Z s w).1)) μ₀ :=
+      integrable_force hK (hZ.measurable s).fst (hZ.integrable_norm_fst s) _
+    have hi₂ : Integrable (fun w => K ((Y s p.2).1 - (Y s w).1)) ν₀ :=
+      integrable_force hK (hY.measurable s).fst (hY.integrable_norm_fst s) _
+    rw [← h₁] at hi₁
+    rw [← h₂] at hi₂
+    have hc₁ : Measurable fun w => K ((Z s p.1).1 - (Z s w).1) :=
+      hK.continuous.measurable.comp (measurable_const.sub (hZ.measurable s).fst)
+    have hc₂ : Measurable fun w => K ((Y s p.2).1 - (Y s w).1) :=
+      hK.continuous.measurable.comp (measurable_const.sub (hY.measurable s).fst)
+    have hj₁ := (integrable_map_measure hc₁.aestronglyMeasurable
+      measurable_fst.aemeasurable).1 hi₁
+    have hj₂ := (integrable_map_measure hc₂.aestronglyMeasurable
+      measurable_snd.aemeasurable).1 hi₂
+    have e₁ : ∫ w, K ((Z s p.1).1 - (Z s w).1) ∂μ₀
+        = ∫ q, K ((Z s p.1).1 - (Z s q.1).1) ∂π := by
+      rw [← h₁, Measure.fst,
+        integral_map measurable_fst.aemeasurable hc₁.aestronglyMeasurable]
+    have e₂ : ∫ w, K ((Y s p.2).1 - (Y s w).1) ∂ν₀
+        = ∫ q, K ((Y s p.2).1 - (Y s q.2).1) ∂π := by
+      rw [← h₂, Measure.snd,
+        integral_map measurable_snd.aemeasurable hc₂.aestronglyMeasurable]
+    rw [Prod.snd_sub]
+    dsimp only
+    rw [e₁, e₂, ← integral_sub (by exact hj₁) (by exact hj₂)]
+    have hle : ∀ q, ‖K ((Z s p.1).1 - (Z s q.1).1) - K ((Y s p.2).1 - (Y s q.2).1)‖
+        ≤ L * Δ s p + L * Δ s q := by
+      intro q
+      refine (hK.norm_sub_le _ _).trans ?_
+      rw [← mul_add]
+      refine mul_le_mul_of_nonneg_left ?_ L.2
+      rw [sub_sub_sub_comm]
+      exact (norm_sub_le _ _).trans (add_le_add (norm_fst_le (Z s p.1 - Y s p.2))
+        (norm_fst_le (Z s q.1 - Y s q.2)))
+    refine (norm_integral_le_of_norm_le ((integrable_const _).add (hΔi.const_mul _))
+      (ae_of_all _ hle)).trans ?_
+    simp only [Pi.add_apply]
+    rw [integral_add (integrable_const _) (hΔi.const_mul _), integral_const,
+      probReal_univ, one_smul, integral_const_mul]
+    exact add_le_add (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _)) le_rfl
+
+/-- The estimate for couplings, forward in time. -/
+theorem integral_dist_flow_le_of_nonneg (hK : LipschitzWith L K)
+    (hZ : IsCharacteristicFlow K μ₀ Z) (hY : IsCharacteristicFlow K ν₀ Y)
+    (π : Measure ((E × E) × (E × E))) (h₁ : π.fst = μ₀) (h₂ : π.snd = ν₀)
+    {t : ℝ} (ht : 0 ≤ t) :
+    Integrable (fun p => ‖Z t p.1 - Y t p.2‖) π ∧
+      ∫ p, ‖Z t p.1 - Y t p.2‖ ∂π
+        ≤ (∫ p, ‖p.1 - p.2‖ ∂π) * Real.exp (dobrushinRate L * t) := by
+  have : IsProbabilityMeasure π := ⟨by rw [← Measure.fst_univ, h₁, measure_univ]⟩
+  have hZt := hZ.isTame hK
+  have hYt := hY.isTame hK
   set Δ : ℝ → (E × E) × (E × E) → ℝ := fun s p => ‖Z s p.1 - Y s p.2‖ with hΔ
   have hΔc : ∀ p, Continuous fun s => Δ s p := fun p =>
     ((hZt.continuous_time p.1).sub (hYt.continuous_time p.2)).norm
@@ -71,14 +153,7 @@ theorem integral_dist_flow_le_of_nonneg (hK : LipschitzWith L K)
     (((hZt.continuous_apply s).comp continuous_fst).sub
       ((hYt.continuous_apply s).comp continuous_snd)).norm
   have hbound : ∀ T, ∃ g : (E × E) × (E × E) → ℝ, Integrable g π ∧ ∀ s, |s| ≤ T → ∀ p,
-      Δ s p ≤ g p := by
-    intro T
-    obtain ⟨C, _, hC⟩ := hZt.growth T
-    obtain ⟨C', _, hC'⟩ := hYt.growth T
-    refine ⟨fun p => C * (1 + ‖p.1‖) + C' * (1 + ‖p.2‖),
-      (((integrable_const _).add hn₁).const_mul _).add
-        (((integrable_const _).add hn₂).const_mul _), fun s hs p => ?_⟩
-    exact (norm_sub_le _ _).trans (add_le_add (hC s hs _) (hC' s hs _))
+      Δ s p ≤ g p := exists_integrable_bound_dist_flow hK hZ hY π h₁ h₂
   have hΔi : ∀ s, Integrable (Δ s) π := by
     intro s
     obtain ⟨g, hg, h⟩ := hbound |s|
@@ -103,56 +178,8 @@ theorem integral_dist_flow_le_of_nonneg (hK : LipschitzWith L K)
   set a : ℝ := max 1 L with ha
   have ha0 : 0 ≤ a := le_trans zero_le_one (le_max_left _ _)
   have hfield : ∀ s p, ‖vlasovField K (μ₀.map (Z s)) (Z s p.1)
-      - vlasovField K (ν₀.map (Y s)) (Y s p.2)‖ ≤ a * Δ s p + L * D s := by
-    intro s p
-    rw [hZ.vlasovField_map hK.continuous, hY.vlasovField_map hK.continuous, Prod.norm_def]
-    have hD0 : 0 ≤ (L : ℝ) * D s :=
-      mul_nonneg L.2 (integral_nonneg fun _ => norm_nonneg _)
-    refine max_le ?_ ?_
-    · have h1 : ‖(Z s p.1).2 - (Y s p.2).2‖ ≤ a * Δ s p :=
-        (norm_snd_le (Z s p.1 - Y s p.2)).trans
-          (le_mul_of_one_le_left (norm_nonneg _) (le_max_left _ _))
-      exact h1.trans (le_add_of_nonneg_right hD0)
-    · have hi₁ : Integrable (fun w => K ((Z s p.1).1 - (Z s w).1)) μ₀ :=
-        integrable_force hK (hZ.measurable s).fst (hZ.integrable_norm_fst s) _
-      have hi₂ : Integrable (fun w => K ((Y s p.2).1 - (Y s w).1)) ν₀ :=
-        integrable_force hK (hY.measurable s).fst (hY.integrable_norm_fst s) _
-      rw [← h₁] at hi₁
-      rw [← h₂] at hi₂
-      have hc₁ : Measurable fun w => K ((Z s p.1).1 - (Z s w).1) :=
-        hK.continuous.measurable.comp (measurable_const.sub (hZ.measurable s).fst)
-      have hc₂ : Measurable fun w => K ((Y s p.2).1 - (Y s w).1) :=
-        hK.continuous.measurable.comp (measurable_const.sub (hY.measurable s).fst)
-      have hj₁ := (integrable_map_measure hc₁.aestronglyMeasurable
-        measurable_fst.aemeasurable).1 hi₁
-      have hj₂ := (integrable_map_measure hc₂.aestronglyMeasurable
-        measurable_snd.aemeasurable).1 hi₂
-      have e₁ : ∫ w, K ((Z s p.1).1 - (Z s w).1) ∂μ₀
-          = ∫ q, K ((Z s p.1).1 - (Z s q.1).1) ∂π := by
-        rw [← h₁, Measure.fst,
-          integral_map measurable_fst.aemeasurable hc₁.aestronglyMeasurable]
-      have e₂ : ∫ w, K ((Y s p.2).1 - (Y s w).1) ∂ν₀
-          = ∫ q, K ((Y s p.2).1 - (Y s q.2).1) ∂π := by
-        rw [← h₂, Measure.snd,
-          integral_map measurable_snd.aemeasurable hc₂.aestronglyMeasurable]
-      rw [Prod.snd_sub]
-      dsimp only
-      rw [e₁, e₂, ← integral_sub (by exact hj₁) (by exact hj₂)]
-      have hle : ∀ q, ‖K ((Z s p.1).1 - (Z s q.1).1) - K ((Y s p.2).1 - (Y s q.2).1)‖
-          ≤ L * Δ s p + L * Δ s q := by
-        intro q
-        refine (hK.norm_sub_le _ _).trans ?_
-        rw [← mul_add]
-        refine mul_le_mul_of_nonneg_left ?_ L.2
-        rw [sub_sub_sub_comm]
-        exact (norm_sub_le _ _).trans (add_le_add (norm_fst_le (Z s p.1 - Y s p.2))
-          (norm_fst_le (Z s q.1 - Y s q.2)))
-      refine (norm_integral_le_of_norm_le ((integrable_const _).add ((hΔi s).const_mul _))
-        (ae_of_all _ hle)).trans ?_
-      simp only [Pi.add_apply]
-      rw [integral_add (integrable_const _) ((hΔi s).const_mul _), integral_const,
-        probReal_univ, one_smul, integral_const_mul]
-      exact add_le_add (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _)) le_rfl
+      - vlasovField K (ν₀.map (Y s)) (Y s p.2)‖ ≤ a * Δ s p + L * D s := fun s p =>
+    norm_field_sub_le hK hZ hY π h₁ h₂ (hΔi s) p
   have hfc : ∀ p : (E × E) × (E × E), Continuous fun s => vlasovField K (μ₀.map (Z s)) (Z s p.1)
       - vlasovField K (ν₀.map (Y s)) (Y s p.2) := fun p =>
     (hZ.continuous_field hK p.1).sub (hY.continuous_field hK p.2)
