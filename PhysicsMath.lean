@@ -268,6 +268,7 @@ public import PhysicsMath.CondensedMatter.QuantumSpins.LiebSchultzMattis
 public import PhysicsMath.CondensedMatter.QuantumSpins.Marshall
 public import PhysicsMath.CondensedMatter.QuantumSpins.MerminWagner
 public import PhysicsMath.CondensedMatter.QuantumSpins.NoLongRangeOrder
+public import PhysicsMath.CondensedMatter.QuantumSpins.SpinLadders
 public import PhysicsMath.CondensedMatter.QuantumSpins.SpinWaves
 public import PhysicsMath.CondensedMatter.QuantumSpins.SublatticeSinglet
 public import PhysicsMath.CondensedMatter.QuantumSpins.TorusSpins

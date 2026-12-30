@@ -21,7 +21,8 @@ integration variable leaves over. Pure Dirac algebra; nothing is assumed about n
 - `vertexMatrix_eq`: `-2 [k̸ γ^μ k̸' + m² γ^μ - 2m (k + k')^μ]`
 - `two_mul_diracBar_gamma`: **Gordon's identity**
   `2m ū' γ^μ u = ū' [(p + p')^μ + i σ^μν q_ν] u`
-- `diracBar_gamma_mul_slash`, `diracBar_slash_mul_gamma`: `p̸'` and `p̸` next to `γ^μ` between spinors
+- `diracBar_gamma_mul_slash`, `diracBar_slash_mul_gamma`: `p̸'` and `p̸` next to `γ^μ` between
+  spinors
 - `oneLoopAmplitude_loopShift`: the numerator at `k = z p - y q`
 - `oneLoopAmplitude_eq_quadraticNumerator`, `sum_metricSign_mul_vertexQuadratic`: the amplitude as
   a polynomial in `k`, and the trace of its quadratic part
