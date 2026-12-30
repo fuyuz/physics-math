@@ -42,6 +42,116 @@ open Mathematics Semiclassics Complex
 
 variable (S : Scatterer) {E : ℝ}
 
+/-- The value of the limit: with the momentum `p₀` outside and the momenta `κa`, `κb` under the
+ends of the barrier, the two exponential solutions give `16 E √((V_a - E)(V_b - E))/(V_a V_b)`. -/
+private theorem prefactor_value {m E Va Vb p₀ κa κb Ab : ℝ} {α₀ : ℂ} (hm : 0 < m)
+    (p0 : 0 < p₀) (κa0 : 0 < κa) (κb0 : 0 < κb) (p2 : p₀ ^ 2 = 2 * m * E)
+    (ka : κa ^ 2 = 2 * m * (Va - E)) (kb : κb ^ 2 = 2 * m * (Vb - E)) (Ab2 : Ab ^ 2 = κb⁻¹)
+    (hα₀ : α₀ = ((√κb : ℝ) - I * (p₀ * Ab : ℝ)) / 2) :
+    4 / (2 * 0 + normSq (α₀ / (√κa : ℝ)) + normSq (-((√κa : ℝ) * α₀)) / p₀ ^ 2)
+      = 16 * E * √((Va - E) * (Vb - E)) / (Va * Vb) := by
+  have na : normSq α₀ = (κb + p₀ ^ 2 / κb) / 4 := by
+    have e : α₀ = ((√κb / 2 : ℝ) : ℂ) + ((-(p₀ * Ab) / 2 : ℝ) : ℂ) * I := by
+      rw [hα₀]
+      push_cast
+      ring
+    rw [e, normSq_add_mul_I, div_pow, div_pow, neg_sq, mul_pow, Real.sq_sqrt κb0.le, Ab2]
+    ring
+  have n1 : normSq (α₀ / (√κa : ℝ)) = normSq α₀ / κa := by
+    rw [normSq_div, normSq_ofReal, Real.mul_self_sqrt κa0.le]
+  have n2 : normSq (-((√κa : ℝ) * α₀)) = κa * normSq α₀ := by
+    rw [normSq_neg, normSq_mul, normSq_ofReal, Real.mul_self_sqrt κa0.le]
+  have Va' : Va = (p₀ ^ 2 + κa ^ 2) / (2 * m) := by
+    rw [p2, ka]
+    field_simp
+    ring
+  have Vb' : Vb = (p₀ ^ 2 + κb ^ 2) / (2 * m) := by
+    rw [p2, kb]
+    field_simp
+    ring
+  have root : √((Va - E) * (Vb - E)) = κa * κb / (2 * m) := by
+    have e : (Va - E) * (Vb - E) = (κa * κb / (2 * m)) ^ 2 := by
+      rw [div_pow, mul_pow, ka, kb]
+      field_simp
+    rw [e, Real.sqrt_sq (div_nonneg (mul_nonneg κa0.le κb0.le) (mul_pos two_pos hm).le)]
+  have Ee : E = p₀ ^ 2 / (2 * m) := by
+    rw [p2]
+    field_simp
+  have s1 : p₀ ^ 2 + κa ^ 2 ≠ 0 := (add_pos (pow_pos p0 2) (pow_pos κa0 2)).ne'
+  have s2 : p₀ ^ 2 + κb ^ 2 ≠ 0 := (add_pos (pow_pos p0 2) (pow_pos κb0 2)).ne'
+  have s3 : κb * κb + p₀ ^ 2 ≠ 0 := by
+    rw [← pow_two, add_comm]
+    exact s2
+  rw [root, Va', Vb', n1, n2, na]
+  conv_rhs => arg 1; arg 1; arg 2; rw [Ee]
+  field_simp
+  ring
+
+/-- **The solution at the left end of the barrier**: if it is `1` with derivative `ik` at the right
+end, then `√κ η` and `ħ (κ' η - κ^{-1/2} η')` at the left end are `α(ħ) e^{S/ħ}`, up to errors
+that the Liouville–Green bound and `e^{-2S/ħ}` control. -/
+private theorem norm_sub_le_at_left {ħ : ℝ} (hħ : 0 < ħ) (hm : 0 < S.mass)
+    (hab : S.left < S.right) {dV ddV : ℝ → ℝ}
+    (h1 : ∀ x ∈ Icc S.left S.right, HasDerivAt S.inner (dV x) x)
+    (h2 : ∀ x ∈ Icc S.left S.right, HasDerivAt dV (ddV x) x)
+    (h3 : ContinuousOn ddV (Icc S.left S.right))
+    (hV : ∀ x ∈ Icc S.left S.right, E < S.inner x) {η ξ : ℝ → ℂ}
+    (hs : IsStationaryState S.mass ħ S.inner E η ξ) (hr : η S.right = 1)
+    (hr' : ξ S.right = I * S.wavenumber ħ E) {α β : ℂ}
+    (P : SmoothPositive S.left S.right)
+    (hP : P = decayMomentumOf (a := S.left) (b := S.right) (m := S.mass) (E := E) hm S.inner dV
+      ddV S.continuous_inner h1 h2 h3 hV)
+    (d0 : (√(P.p S.right) : ℝ) = α + β)
+    (dd : ((ħ * P.damp S.right : ℝ) : ℂ) - I * (√(2 * S.mass * E) * P.amp S.right : ℝ)
+      = α - β) :
+    ‖Real.exp (-(P.action S.right / ħ)) • (((√(P.p S.left) : ℝ) : ℂ) * η S.left)
+        - (α + Real.exp (-(2 * (P.action S.right / ħ))) • β)‖
+        ≤ (‖α‖ + ‖β‖) * (Real.exp (ħ / 2 * P.control S.right) - 1) ∧
+      ‖Real.exp (-(P.action S.right / ħ)) • (((ħ * P.damp S.left : ℝ) : ℂ) * η S.left
+          - (ħ * P.amp S.left : ℝ) * ξ S.left)
+        - (α - Real.exp (-(2 * (P.action S.right / ħ))) • β)‖
+        ≤ 2 * ((‖α‖ + ‖β‖) * (Real.exp (ħ / 2 * P.control S.right) - 1)) := by
+  have am : S.left ∈ Icc S.left S.right := ⟨le_rfl, hab.le⟩
+  have Psq : ∀ x ∈ Icc S.left S.right, P.p x ^ 2 = 2 * S.mass * (S.inner x - E) := fun x hx => by
+    subst hP
+    exact Real.sq_sqrt (mul_pos (mul_pos two_pos hm) (sub_pos.2 (hV x hx))).le
+  set Q := P.reflect with hQ
+  set χ : ℝ → ℂ := fun t => η (-t) with hχ
+  set χ' : ℝ → ℂ := fun t => -ξ (-t) with hχ'
+  have na : -S.left ∈ Icc (-S.right) (-S.left) := ⟨neg_le_neg hab.le, le_rfl⟩
+  have dχ : ∀ t ∈ Icc (-S.right) (-S.left), HasDerivAt χ (χ' t) t := fun t _ => by
+    simpa [Function.comp_def, χ, χ'] using (hs.hasDerivAt (-t)).scomp t (hasDerivAt_neg t)
+  have dχ' : ∀ t ∈ Icc (-S.right) (-S.left), HasDerivAt χ' ((Q.p t / ħ) ^ 2 • χ t) t := fun t ht =>
+      by
+    have := (hasDerivAt_deriv_of_forbidden P hs S.continuous_inner Psq (-t)
+      ⟨le_neg.1 ht.2, neg_le.1 ht.1⟩).scomp t (hasDerivAt_neg t)
+    simpa [Function.comp_def, χ, χ', Q, SmoothPositive.reflect] using this.fun_neg
+  have qs : ∀ x ∈ Icc S.left S.right, Q.scaled χ (-x) = (√(P.p x) : ℝ) * η x := fun x _ => by
+    simp [SmoothPositive.scaled, Q, SmoothPositive.reflect, χ, real_smul]
+  have qd : ∀ x, ħ • Q.scaledDeriv χ χ' (-x)
+      = (ħ * P.damp x : ℝ) * η x - (ħ * P.amp x : ℝ) * ξ x := fun x => by
+    rw [SmoothPositive.scaledDeriv, hQ, P.reflect_amp, P.reflect_damp]
+    simp only [hχ, hχ', neg_neg, real_smul]
+    push_cast
+    ring
+  have k : ħ * S.wavenumber ħ E = √(2 * S.mass * E) := by
+    rw [wavenumber, mul_div_cancel₀ _ hħ.ne']
+  have bm : S.right ∈ Icc S.left S.right := ⟨hab.le, le_rfl⟩
+  have e0 : Q.scaled χ (-S.right) = α + β := by
+    rw [qs S.right bm, hr, mul_one, d0]
+  have e1 : ħ • Q.scaledDeriv χ χ' (-S.right) = α - β := by
+    rw [qd, hr, hr', ← dd, ← k]
+    push_cast
+    ring
+  have main := Q.norm_sub_exponential_le hħ dχ dχ' e0 e1 (-S.left) na
+  have eact : Q.action (-S.left) = P.action S.right := by
+    rw [hQ, P.reflect_action, P.action_left, sub_zero]
+  have ectl : Q.control (-S.left) = P.control S.right := by
+    have : P.control S.left = 0 := intervalIntegral.integral_same
+    rw [hQ, P.reflect_control am, this, sub_zero]
+  rw [eact, ectl, qs S.left am, qd S.left] at main
+  exact main
+
 /-- **The prefactor of tunnelling**: `T e^{2S/ħ} → 16 E √((V_a - E)(V_b - E))/(V_a V_b)`. -/
 theorem tendsto_transmission_mul_exp (hE : 0 < E) (hab : S.left < S.right) {dV ddV : ℝ → ℝ}
     (h1 : ∀ x ∈ Icc S.left S.right, HasDerivAt S.inner (dV x) x)
@@ -110,48 +220,13 @@ theorem tendsto_transmission_mul_exp (hE : 0 < E) (hab : S.left < S.right) {dV d
         ‖v ħ - (α ħ - Real.exp (-(2 * θ ħ)) • β ħ)‖
           ≤ 2 * ((‖α ħ‖ + ‖β ħ‖) * (Real.exp (ħ / 2 * P.control b) - 1)) := by
     intro ħ hħ
-    set Q := P.reflect with hQ
-    set χ : ℝ → ℂ := fun t => η ħ (-t) with hχ
-    set χ' : ℝ → ℂ := fun t => -ξ ħ (-t) with hχ'
-    have nb : -b ∈ Icc (-b) (-a) := ⟨le_rfl, neg_le_neg hab.le⟩
-    have na : -a ∈ Icc (-b) (-a) := ⟨neg_le_neg hab.le, le_rfl⟩
-    have dχ : ∀ t ∈ Icc (-b) (-a), HasDerivAt χ (χ' t) t := fun t _ => by
-      simpa [Function.comp_def, χ, χ'] using ((hs ħ).hasDerivAt (-t)).scomp t (hasDerivAt_neg t)
-    have dχ' : ∀ t ∈ Icc (-b) (-a), HasDerivAt χ' ((Q.p t / ħ) ^ 2 • χ t) t := fun t ht => by
-      have := (hasDerivAt_deriv_of_forbidden P (hs ħ) S.continuous_inner Psq (-t)
-        ⟨le_neg.1 ht.2, neg_le.1 ht.1⟩).scomp t (hasDerivAt_neg t)
-      simpa [Function.comp_def, χ, χ', Q, SmoothPositive.reflect] using this.fun_neg
-    have qs : ∀ x ∈ Icc a b, Q.scaled χ (-x) = (√(P.p x) : ℝ) * η ħ x := fun x _ => by
-      simp [SmoothPositive.scaled, Q, SmoothPositive.reflect, χ, real_smul]
-    have qd : ∀ x, ħ • Q.scaledDeriv χ χ' (-x)
-        = (ħ * P.damp x : ℝ) * η ħ x - (ħ * P.amp x : ℝ) * ξ ħ x := fun x => by
-      rw [SmoothPositive.scaledDeriv, hQ, P.reflect_amp, P.reflect_damp]
-      simp only [hχ, hχ', neg_neg, real_smul]
-      push_cast
-      ring
-    have k : ħ * S.wavenumber ħ E = p₀ := by
-      rw [wavenumber, mul_div_cancel₀ _ hħ.ne']
-    have at_b : ħ • Q.scaledDeriv χ χ' (-b)
-        = (ħ * P.damp b : ℝ) - I * (p₀ * Ab : ℝ) := by
-      rw [qd, hr, hr', ← k, ← hAb]
-      push_cast
-      ring
-    have d0 : Q.scaled χ (-b) = α ħ + β ħ := by
-      rw [qs b bm, hr, mul_one, ← hκb]
-      simp only [hα, hβ]
-      ring
-    have d1 : ħ • Q.scaledDeriv χ χ' (-b) = α ħ - β ħ := by
-      rw [at_b]
-      simp only [hα, hβ]
-      ring
-    have main := Q.norm_sub_exponential_le hħ dχ dχ' d0 d1 (-a) na
-    have eact : Q.action (-a) = I₀ := by
-      rw [hQ, P.reflect_action, act, P.action_left, sub_zero]
-    have ectl : Q.control (-a) = P.control b := by
-      have : P.control a = 0 := intervalIntegral.integral_same
-      rw [hQ, P.reflect_control am, this, sub_zero]
-    rw [eact, ectl, qs a am, qd a, ← hκa, ← hAa] at main
-    exact main
+    exact S.norm_sub_le_at_left hħ hm hab h1 h2 h3 hV (hs ħ) (hr ħ) (hr' ħ) P hP
+      (by
+        simp only [hα, hβ, hκb, ← hb]
+        ring)
+      (by
+        simp only [hα, hβ, hAb, hp₀, ← hb]
+        ring)
   have err : Tendsto (fun ħ => (‖α ħ‖ + ‖β ħ‖) * (Real.exp (ħ / 2 * P.control b) - 1))
       (𝓝[>] 0) (𝓝 0) := by
     have c : Continuous fun ħ : ℝ => Real.exp (ħ / 2 * P.control b) - 1 := by fun_prop
@@ -215,51 +290,11 @@ theorem tendsto_transmission_mul_exp (hE : 0 < E) (hab : S.left < S.right) {dV d
     linarith
   have value : 4 / (2 * 0 + normSq c₁ + normSq c₂ / p₀ ^ 2)
       = 16 * E * √((S.inner a - E) * (S.inner b - E)) / (S.inner a * S.inner b) := by
-    have ka := Psq a am
-    have kb := Psq b bm
-    rw [← hκa] at ka
-    rw [← hκb] at kb
-    have p2 : p₀ ^ 2 = 2 * S.mass * E := Real.sq_sqrt (mul_pos (mul_pos two_pos hm) hE).le
-    have Ab2 : Ab ^ 2 = κb⁻¹ := by
-      have := P.amp_sq_mul bm
+    refine prefactor_value hm p0 κa0 κb0 ?_ (Psq a am) (Psq b bm) ?_ hα₀
+    · exact Real.sq_sqrt (mul_pos (mul_pos two_pos hm) hE).le
+    · have := P.amp_sq_mul bm
       rw [← hAb, ← hκb] at this
       exact eq_inv_of_mul_eq_one_left this
-    have na : normSq α₀ = (κb + p₀ ^ 2 / κb) / 4 := by
-      have e : α₀ = ((√κb / 2 : ℝ) : ℂ) + ((-(p₀ * Ab) / 2 : ℝ) : ℂ) * I := by
-        rw [hα₀]
-        push_cast
-        ring
-      rw [e, normSq_add_mul_I, div_pow, div_pow, neg_sq, mul_pow, Real.sq_sqrt κb0.le, Ab2]
-      ring
-    have n1 : normSq c₁ = normSq α₀ / κa := by
-      rw [hc₁, normSq_div, normSq_ofReal, Real.mul_self_sqrt κa0.le]
-    have n2 : normSq c₂ = κa * normSq α₀ := by
-      rw [hc₂, normSq_neg, normSq_mul, normSq_ofReal, Real.mul_self_sqrt κa0.le]
-    have Va : S.inner a = (p₀ ^ 2 + κa ^ 2) / (2 * S.mass) := by
-      rw [p2, ka]
-      field_simp
-      ring
-    have Vb : S.inner b = (p₀ ^ 2 + κb ^ 2) / (2 * S.mass) := by
-      rw [p2, kb]
-      field_simp
-      ring
-    have root : √((S.inner a - E) * (S.inner b - E)) = κa * κb / (2 * S.mass) := by
-      have e : (S.inner a - E) * (S.inner b - E) = (κa * κb / (2 * S.mass)) ^ 2 := by
-        rw [div_pow, mul_pow, ka, kb]
-        field_simp
-      rw [e, Real.sqrt_sq (div_nonneg (mul_nonneg κa0.le κb0.le) (mul_pos two_pos hm).le)]
-    have Ee : E = p₀ ^ 2 / (2 * S.mass) := by
-      rw [p2]
-      field_simp
-    have s1 : p₀ ^ 2 + κa ^ 2 ≠ 0 := (add_pos (pow_pos p0 2) (pow_pos κa0 2)).ne'
-    have s2 : p₀ ^ 2 + κb ^ 2 ≠ 0 := (add_pos (pow_pos p0 2) (pow_pos κb0 2)).ne'
-    have s3 : κb * κb + p₀ ^ 2 ≠ 0 := by
-      rw [← pow_two, add_comm]
-      exact s2
-    rw [root, Va, Vb, n1, n2, na]
-    conv_rhs => arg 1; arg 1; arg 2; rw [Ee]
-    field_simp
-    ring
   rw [value] at total
   refine total.congr fun ħ => ?_
   have e1 : ∀ z : ℂ, normSq (Real.exp (-θ ħ) • z) = Real.exp (-(2 * θ ħ)) * normSq z := fun z => by
