@@ -26,7 +26,7 @@ of `Fin d → ℝ` is the maximum norm. Here it is taken on `EuclideanSpace` and
 @[expose] public section
 
 open MeasureTheory Set Metric
-open scoped Pointwise
+open scoped Pointwise Topology
 
 namespace PhysicsMath.Mathematics
 
@@ -81,6 +81,42 @@ theorem mem_of_ae_sphereMeasure {S : Set (Fin d → ℝ)} (hS : IsClosed S)
     (ae_eq_univ.2 h')
   have := huniv.symm ▸ mem_univ (⟨_, hmem⟩ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1)
   simpa using this
+
+/-- The Euclidean unit sphere of `Fin d → ℝ` is compact. -/
+theorem isCompact_setOf_dotProduct_self_eq_one :
+    IsCompact {n : Fin d → ℝ | n ⬝ᵥ n = 1} := by
+  refine isCompact_of_isClosed_isBounded
+    (isClosed_eq (continuous_id.dotProduct continuous_id) continuous_const)
+    ((isBounded_closedBall (x := (0 : Fin d → ℝ)) (r := 1)).subset fun n hn => ?_)
+  rw [mem_closedBall_zero_iff]
+  refine (norm_le_radius n).trans ?_
+  rw [radius, radiusSq_eq_dotProduct, show n ⬝ᵥ n = 1 from hn, Real.sqrt_one]
+
+/-- An integral over the unit sphere is continuous in a parameter `x₀` if the integrand is
+continuous on a neighbourhood of `{x₀} × sphere`. -/
+theorem continuousAt_integral_sphereMeasure {X G : Type*} [TopologicalSpace X]
+    [FirstCountableTopology X] [LocallyCompactSpace X] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {F : X × (Fin d → ℝ) → G} {U : Set (X × (Fin d → ℝ))} (hU : IsOpen U)
+    (hF : ContinuousOn F U) {x₀ : X} (h0 : ∀ n : Fin d → ℝ, n ⬝ᵥ n = 1 → (x₀, n) ∈ U) :
+    ContinuousAt (fun x => ∫ n, F (x, n) ∂sphereMeasure d) x₀ := by
+  set S : Set (Fin d → ℝ) := {n | n ⬝ᵥ n = 1} with hS
+  have hSc : IsCompact S := isCompact_setOf_dotProduct_self_eq_one
+  have htube : ∀ᶠ x in 𝓝 x₀, ∀ n ∈ S, (x, n) ∈ U :=
+    hSc.eventually_forall_of_forall_eventually fun n hn => hU.mem_nhds (h0 n hn)
+  obtain ⟨V, hV, hVU, hVc⟩ := local_compact_nhds htube
+  obtain ⟨C, hC⟩ := (hVc.prod hSc).exists_bound_of_continuousOn
+    (hF.mono fun p hp => hVU hp.1 p.2 hp.2)
+  have hae : ∀ᵐ n ∂sphereMeasure d, n ∈ S := ae_dotProduct_self_eq_one
+  refine continuousAt_of_dominated (bound := fun _ => C) ?_ ?_ (integrable_const C) ?_
+  · filter_upwards [htube] with x hx
+    rw [← Measure.restrict_eq_self_of_ae_mem hae]
+    refine ContinuousOn.aestronglyMeasurable ?_ hSc.isClosed.measurableSet
+    exact hF.comp (continuous_const.prodMk continuous_id).continuousOn hx
+  · filter_upwards [hV] with x hx
+    exact hae.mono fun n hn => hC (x, n) ⟨hx, hn⟩
+  · filter_upwards [hae] with n hn
+    exact (hF.continuousAt (hU.mem_nhds (h0 n hn))).comp (f := fun x => (x, n))
+      (continuous_id.prodMk continuous_const).continuousAt
 
 /-- The surface measure is invariant under `n ↦ -n`. -/
 theorem measurePreserving_neg_sphereMeasure :

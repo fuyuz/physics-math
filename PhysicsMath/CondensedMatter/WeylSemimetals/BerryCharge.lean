@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.CondensedMatter.WeylSemimetals.Node
+public import PhysicsMath.Mathematics.CrossProductCalculus
 public import PhysicsMath.Electromagnetism.Electrostatics.Coulomb
 public import PhysicsMath.Mathematics.EllipsoidSphereIntegral
 public import PhysicsMath.Mathematics.PiolaIdentity
@@ -53,11 +54,6 @@ open scoped Real Topology ContDiff
 
 variable {d : (Fin 3 → ℝ) → Fin 3 → ℝ}
 
-private theorem continuous_cross {X : Type*} [TopologicalSpace X] {f g : X → Fin 3 → ℝ}
-    (hf : Continuous f) (hg : Continuous g) : Continuous fun x => crossProduct (f x) (g x) := by
-  refine continuous_pi fun l => ?_
-  fin_cases l <;> simp [cross_apply] <;> fun_prop
-
 /-- The **Berry curvature of the lower band** of `d(k)·σ`,
 `Ωᵢ = d·(∂ᵢ₊₁d × ∂ᵢ₊₂d) / (2|d|³)`. It describes the band where `d` is differentiable and not
 zero. The curvature of the upper band is `-Ω`. -/
@@ -102,7 +98,6 @@ theorem ofReal_bandCurvature_eq_berryCurvature (i : Fin 3) (z : ℝ) (x : ℝ ×
       = I * berryCurvature (lowerBand fun y => d (slicePoint i z y)) x := by
   set k := slicePoint i z x with hk
   set e : ℝ × ℝ → Fin 3 → ℝ := fun y => d (slicePoint i z y) with he
-  have hr : 0 < radius (d k) := radius_pos h0
   have hD : ∀ j, HasFDerivAt (fun y => e y j)
       ((ContinuousLinearMap.proj (R := ℝ) j).comp ((fderiv ℝ d k).comp
         ((ContinuousLinearMap.single ℝ (fun _ : Fin 3 => ℝ) (i + 1)).comp
@@ -111,117 +106,38 @@ theorem ofReal_bandCurvature_eq_berryCurvature (i : Fin 3) (z : ℝ) (x : ℝ ×
             (ContinuousLinearMap.snd ℝ ℝ ℝ)))) x := fun j =>
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) j).hasFDerivAt.comp x
       (hd.hasFDerivAt.comp x (hasFDerivAt_slicePoint i z x))
-  have hnorm : ∀ y, dNorm e y = radius (e y) := fun y => rfl
-  -- the derivative of the unit vector
-  have hsq : HasFDerivAt (fun y => ∑ j, e y j ^ 2)
-      (∑ j, (2 * d k j) • fderiv ℝ (fun y => e y j) x) x :=
-    HasFDerivAt.fun_sum fun j _ => by
-      have h := (hD j).differentiableAt.hasFDerivAt.pow 2
-      have e1 : e x j = d k j := by rw [he]
-      simpa [e1] using h
-  have hs0 : ∑ j, e x j ^ 2 = radius (d k) ^ 2 := by rw [radius_sq, radiusSq]
-  have hsqrt : HasFDerivAt (fun y => dNorm e y)
-      ((1 / (2 * radius (d k))) • ∑ j, (2 * d k j) • fderiv ℝ (fun y => e y j) x) x := by
-    have h := hsq.sqrt (by rw [hs0]; positivity)
-    rw [hs0, Real.sqrt_sq hr.le] at h
-    exact h
-  have hu : ∀ j, HasFDerivAt (fun y => unitVector e y j)
-      (fderiv ℝ (fun y => unitVector e y j) x) x ∧ ∀ v : ℝ × ℝ,
-      fderiv ℝ (fun y => unitVector e y j) x v
-        = fderiv ℝ (fun y => e y j) x v / radius (d k)
-          - d k j * (∑ l, d k l * fderiv ℝ (fun y => e y l) x v) / radius (d k) ^ 3 := by
-    intro j
-    have hinv := (hasDerivAt_inv hr.ne').comp_hasFDerivAt_of_eq x hsqrt rfl
-    have h := (hD j).differentiableAt.hasFDerivAt.mul hinv
-    have h' : HasFDerivAt (fun y => unitVector e y j) _ x :=
-      h.congr_of_eventuallyEq (.of_forall fun y => by
-        simp [unitVector, div_eq_mul_inv])
-    refine ⟨h'.differentiableAt.hasFDerivAt, fun v => ?_⟩
-    have e1 : e x j = d k j := by rw [he]
-    have e2 : dNorm e x = radius (d k) := by rw [hnorm, he]
-    rw [h'.fderiv]
-    simp only [_root_.add_apply, _root_.smul_apply, _root_.sum_apply, smul_eq_mul,
-      Function.comp_apply, e1, e2]
-    have e3 : ∑ l, 2 * d k l * fderiv ℝ (fun y => e y l) x v
-        = 2 * ∑ l, d k l * fderiv ℝ (fun y => e y l) x v := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun l _ => by ring
-    rw [e3]
-    field_simp
-    ring
-  have hP : ∀ v : ℝ × ℝ, matrixDeriv v (lowerBand e) x
-      = -(2 : ℂ)⁻¹ • pauliVector (unitVectorDeriv e v x) := by
-    intro v
-    ext a b
-    have h : HasFDerivAt (fun y => lowerBand e y a b)
-        ((2 : ℂ)⁻¹ • -(∑ j, (pauliSigma j a b) •
-          ofRealCLM.comp (fderiv ℝ (fun y => unitVector e y j) x))) x := by
-      have hs : HasFDerivAt (fun y => ∑ j, (unitVector e y j : ℂ) * pauliSigma j a b)
-          (∑ j, (pauliSigma j a b) •
-            ofRealCLM.comp (fderiv ℝ (fun y => unitVector e y j) x)) x :=
-        HasFDerivAt.fun_sum fun j _ =>
-          (ofRealCLM.hasFDerivAt.comp x (hu j).1).mul_const _
-      refine ((hs.const_sub ((1 : Matrix (Fin 2) (Fin 2) ℂ) a b)).const_mul
-        (2 : ℂ)⁻¹).congr_of_eventuallyEq (.of_forall fun y => ?_)
-      simp only [lowerBand, pauliVector_eq_sum, Matrix.smul_apply, Matrix.sub_apply,
-        Matrix.sum_apply, smul_eq_mul]
-    rw [matrixDeriv_apply, h.fderiv, pauliVector_eq_sum]
-    simp only [unitVectorDeriv, _root_.smul_apply, _root_.neg_apply, _root_.sum_apply,
-      ContinuousLinearMap.comp_apply, ofRealCLM_apply, Matrix.smul_apply, Matrix.sum_apply,
-      smul_eq_mul]
-    rw [neg_mul, mul_neg]
-    exact congrArg _ (congrArg _ (Finset.sum_congr rfl fun j _ => mul_comm _ _))
-  have hF : berryCurvature (lowerBand e) x = -(I / 2) * (unitVector e x ⬝ᵥ
-      crossProduct (unitVectorDeriv e (1, 0) x) (unitVectorDeriv e (0, 1) x) : ℝ) := by
-    rw [berryCurvature, projectionCurvature, hP, hP, lowerBand]
-    generalize unitVector e x = v
-    generalize unitVectorDeriv e (1, 0) x = a
-    generalize unitVectorDeriv e (0, 1) x = b
-    simp [Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, pauliVector, cross_apply,
-      dotProduct, Fin.sum_univ_three]
-    ring_nf
-  have hpart : ∀ j l, fderiv ℝ (fun y => e y l) x (Pi.single (M := fun _ : Fin 2 => ℝ) j 1 0,
-      Pi.single (M := fun _ : Fin 2 => ℝ) j 1 1)
-      = partialDeriv (i + if j = 0 then 1 else 2) d k l := by
-    intro j l
-    rw [(hD l).fderiv, partialDeriv]
-    fin_cases j <;> simp
-  have h10 : ∀ l, fderiv ℝ (fun y => e y l) x (1, 0) = partialDeriv (i + 1) d k l := fun l => by
-    simpa using hpart 0 l
-  have h01 : ∀ l, fderiv ℝ (fun y => e y l) x (0, 1) = partialDeriv (i + 2) d k l := fun l => by
-    simpa using hpart 1 l
-  have hn : unitVector e x = fun j => (radius (d k))⁻¹ * d k j := by
-    funext j
-    rw [unitVector, hnorm, div_eq_inv_mul]
-  have ha : ∀ v : ℝ × ℝ, ∀ a : Fin 3 → ℝ, (∀ l, fderiv ℝ (fun y => e y l) x v = a l) →
+  have hnorm : dNorm e x = radius (d k) := rfl
+  -- the derivatives of the unit vector of the slice
+  have ha : ∀ (v : ℝ × ℝ) (a : Fin 3 → ℝ), (∀ l, fderiv ℝ (fun y => e y l) x v = a l) →
       unitVectorDeriv e v x = (radius (d k))⁻¹ • a
         - ((d k ⬝ᵥ a) / radius (d k) ^ 3) • d k := by
     intro v a hav
+    have e1 : e x = d k := by rw [he]
     funext j
-    rw [unitVectorDeriv, (hu j).2 v]
-    simp only [hav, dotProduct, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    rw [unitVectorDeriv_apply (fun j => (hD j).differentiableAt) h0]
+    simp only [hav, hnorm, e1, dotProduct, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
     ring
-  rw [hF, hn, ha _ _ h10, ha _ _ h01]
-  have key : (bandCurvature d k i) = 1 / 2 * ((fun j => (radius (d k))⁻¹ * d k j) ⬝ᵥ
-      crossProduct ((radius (d k))⁻¹ • partialDeriv (i + 1) d k
-          - ((d k ⬝ᵥ partialDeriv (i + 1) d k) / radius (d k) ^ 3) • d k)
-        ((radius (d k))⁻¹ • partialDeriv (i + 2) d k
-          - ((d k ⬝ᵥ partialDeriv (i + 2) d k) / radius (d k) ^ 3) • d k)) := by
-    have hv : (fun j => (radius (d k))⁻¹ * d k j) = (radius (d k))⁻¹ • d k := by
-      funext j
-      rw [Pi.smul_apply, smul_eq_mul]
-    have halg : ∀ (v a b : Fin 3 → ℝ) (s α β : ℝ),
-        (s • v) ⬝ᵥ crossProduct (s • a - α • v) (s • b - β • v)
-          = s ^ 3 * (v ⬝ᵥ crossProduct a b) := by
-      intro v a b s α β
-      simp only [cross_apply, dotProduct, Fin.sum_univ_three, Pi.sub_apply, Pi.smul_apply,
-        smul_eq_mul, cons_val_zero, cons_val_one, cons_val]
-      ring
-    rw [hv, halg, bandCurvature]
-    field_simp
-  rw [key]
+  have h10 : ∀ l, fderiv ℝ (fun y => e y l) x (1, 0) = partialDeriv (i + 1) d k l := fun l => by
+    rw [(hD l).fderiv, partialDeriv]
+    simp
+  have h01 : ∀ l, fderiv ℝ (fun y => e y l) x (0, 1) = partialDeriv (i + 2) d k l := fun l => by
+    rw [(hD l).fderiv, partialDeriv]
+    simp
+  have hn : unitVector e x = (radius (d k))⁻¹ • d k := by
+    funext j
+    rw [unitVector, hnorm, div_eq_inv_mul, Pi.smul_apply, smul_eq_mul]
+  have halg : ∀ (v a b : Fin 3 → ℝ) (s α β : ℝ),
+      (s • v) ⬝ᵥ crossProduct (s • a - α • v) (s • b - β • v)
+        = s ^ 3 * (v ⬝ᵥ crossProduct a b) := by
+    intro v a b s α β
+    simp only [cross_apply, dotProduct, Fin.sum_univ_three, Pi.sub_apply, Pi.smul_apply,
+      smul_eq_mul, cons_val_zero, cons_val_one, cons_val]
+    ring
+  rw [berryCurvature_lowerBand (fun j => (hD j).differentiableAt) h0, hn, ha _ _ h10,
+    ha _ _ h01, halg, bandCurvature]
+  have hr : (radius (d k) : ℂ) ≠ 0 := by exact_mod_cast (radius_pos h0).ne'
   push_cast
-  ring_nf
+  field_simp
   rw [I_sq]
   ring
 
@@ -237,24 +153,8 @@ theorem bandCurvature_mulVec (A : Matrix (Fin 3) (Fin 3) ℝ) (q : Fin 3 → ℝ
     rw [partialDeriv, (hasFDerivAt_mulVec A q).fderiv, LinearMap.coe_toContinuousLinearMap',
       toLin'_apply', mulVecLin_apply, mulVec_single_one]
     rfl
-  have key : (A *ᵥ q) ⬝ᵥ crossProduct (fun a => A a (i + 1)) (fun a => A a (i + 2))
-      = A.det * q i := by
-    rw [det_fin_three]
-    simp only [cross_apply, mulVec, dotProduct, Fin.sum_univ_three, cons_val_zero,
-      cons_val_one, cons_val]
-    fin_cases i <;>
-      simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.reduceAdd, zero_add] <;> ring
-  rw [bandCurvature, h, h, key, Pi.smul_apply, smul_eq_mul, div_mul_eq_mul_div]
-
-/-- The flux through a sphere around `c` as an integral over the surface measure. -/
-theorem sphereFlux_eq_integral (E : Space → Space) (c : Space) (R : ℝ) :
-    sphereFlux E c R = ∫ n, R ^ 2 * (E (c + R • n) ⬝ᵥ n) ∂sphereMeasure 3 := by
-  have h : MeasurableEmbedding fun n : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 =>
-      WithLp.ofLp (n : EuclideanSpace ℝ (Fin 3)) :=
-    (MeasurableEquiv.toLp 2 (Fin 3 → ℝ)).symm.measurableEmbedding.comp
-      (MeasurableEmbedding.subtypeVal Metric.isClosed_sphere.measurableSet)
-  rw [integral_const_mul, sphereMeasure, h.integral_map, sphereFlux]
-  simp only [dotProduct]
+  rw [bandCurvature, h, h, mulVec_dotProduct_cross_col, Pi.smul_apply, smul_eq_mul,
+    div_mul_eq_mul_div]
 
 /-- **The flux through every sphere around a linear node is `2πχ`**, `χ = sign det A`. -/
 theorem sphereFlux_bandCurvature_mulVec {A : Matrix (Fin 3) (Fin 3) ℝ} (hA : A.det ≠ 0)
@@ -272,13 +172,8 @@ theorem sphereFlux_bandCurvature_mulVec {A : Matrix (Fin 3) (Fin 3) ℝ} (hA : A
     rw [zero_add, bandCurvature_mulVec, mulVec_smul, radius_smul, abs_of_pos hR, smul_smul,
       smul_dotProduct, hn, smul_eq_mul, mul_one]
     field_simp
-  rw [sphereFlux_eq_integral, integral_congr_ae h, integral_const_mul,
-    integral_sphereMeasure_inv_radius_mulVec_pow_three hA]
-  have h1 : A.det = ((SignType.sign A.det : SignType) : ℝ) * |A.det| := (sign_mul_abs _).symm
-  have h2 : |A.det| ≠ 0 := abs_ne_zero.2 hA
-  conv_lhs => enter [1, 1]; rw [h1]
-  field_simp
-  ring
+  rw [sphereFlux_eq_integral_sphereMeasure_center, ← integral_const_mul, integral_congr_ae h,
+    integral_sphereMeasure_det_div_radius_mulVec_pow_three hA]
 
 /-! ### The divergence -/
 

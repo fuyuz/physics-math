@@ -155,12 +155,8 @@ theorem tendsto_angularPower (hp : ContDiff ℝ 2 p) (hn : n ⬝ᵥ n = 1) (t : 
 /-- The flux through a sphere as an integral over the surface measure. -/
 theorem sphereFlux_eq_integral_sphereMeasure (E : Space → Space) (R : ℝ) :
     sphereFlux E 0 R = ∫ n, R ^ 2 * (E (R • n) ⬝ᵥ n) ∂sphereMeasure 3 := by
-  have h : MeasurableEmbedding fun n : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 =>
-      WithLp.ofLp (n : EuclideanSpace ℝ (Fin 3)) :=
-    (MeasurableEquiv.toLp 2 (Fin 3 → ℝ)).symm.measurableEmbedding.comp
-      (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet)
-  rw [integral_const_mul, sphereMeasure, h.integral_map, sphereFlux]
-  simp only [zero_add, dotProduct]
+  rw [sphereFlux_eq_integral_sphereMeasure_center, integral_const_mul]
+  simp only [zero_add]
 
 /-- **The radiated power through every sphere**:
 `P(t, r) = (p'' + p'/r + p/r²) · (p'' + p'/r)/(6π)`. -/

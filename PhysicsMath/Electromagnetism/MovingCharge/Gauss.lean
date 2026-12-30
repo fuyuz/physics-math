@@ -106,16 +106,6 @@ theorem lwElectricField_dotProduct (q : ℝ) (hρ : 0 < ρ) (hn : n ⬝ᵥ n = 1
   field_simp
   ring
 
-/-- The flux through a sphere around any point as an integral over the surface measure. -/
-theorem sphereFlux_eq_integral_sphereMeasure_center (E : Space → Space) (c : Space) (R : ℝ) :
-    sphereFlux E c R = R ^ 2 * ∫ n, E (c + R • n) ⬝ᵥ n ∂sphereMeasure 3 := by
-  have h : MeasurableEmbedding fun n : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 =>
-      WithLp.ofLp (n : EuclideanSpace ℝ (Fin 3)) :=
-    (MeasurableEquiv.toLp 2 (Fin 3 → ℝ)).symm.measurableEmbedding.comp
-      (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet)
-  rw [sphereMeasure, h.integral_map, sphereFlux]
-  simp only [dotProduct]
-
 /-- **Gauss's law for a moving charge**: at the time `s + ρ` the flux of the electric field through
 the sphere of radius `ρ` around the position of the charge at the time `s` is `q`. -/
 theorem sphereFlux_electricField_movingPotential (h : SlowerThanLight r β) (q s : ℝ)

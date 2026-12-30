@@ -39,6 +39,22 @@ theorem _root_.HasDerivAt.crossProduct {f g : ℝ → Fin 3 → ℝ} {f' g' : Fi
   · exact ((h 2 0).fun_sub (h 0 2)).congr_deriv (by ring)
   · exact ((h 0 1).fun_sub (h 1 0)).congr_deriv (by ring)
 
+/-- A vector product of continuous functions is continuous. -/
+theorem _root_.Continuous.crossProduct {X : Type*} [TopologicalSpace X] {f g : X → Fin 3 → ℝ}
+    (hf : Continuous f) (hg : Continuous g) : Continuous fun x => f x ⨯₃ g x := by
+  refine continuous_pi fun l => ?_
+  fin_cases l <;> simp only [cross_apply, Fin.reduceFinMk, cons_val] <;> fun_prop
+
+/-- The `i`-th component of `A q` in the basis dual to the columns of `A`: the triple product of
+`A q` with the columns `i + 1` and `i + 2` is `det A · qᵢ`. -/
+theorem mulVec_dotProduct_cross_col (A : Matrix (Fin 3) (Fin 3) ℝ) (q : Fin 3 → ℝ) (i : Fin 3) :
+    (A *ᵥ q) ⬝ᵥ ((fun a => A a (i + 1)) ⨯₃ (fun a => A a (i + 2))) = A.det * q i := by
+  rw [det_fin_three]
+  simp only [cross_apply, mulVec, dotProduct, Fin.sum_univ_three, cons_val_zero, cons_val_one,
+    cons_val]
+  fin_cases i <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.reduceAdd, zero_add] <;> ring
+
 section Smooth
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ∞ω}

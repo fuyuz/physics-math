@@ -80,82 +80,65 @@ theorem isSemiclassical_iff (hħ : ħ ≠ 0) (hD : curvatureFactor q ħ B Ω ≠
     IsSemiclassical q ħ E B w Ω xdot kdot ↔
       curvatureFactor q ħ B Ω • xdot = phaseVelocityX q ħ E B w Ω
         ∧ curvatureFactor q ħ B Ω • kdot = phaseVelocityK q ħ E B w Ω := by
-  -- the explicit solution solves the equations
-  have key : ∀ x k : Fin 3 → ℝ,
-      curvatureFactor q ħ B Ω • x = phaseVelocityX q ħ E B w Ω →
-      curvatureFactor q ħ B Ω • k = phaseVelocityK q ħ E B w Ω →
-      IsSemiclassical q ħ E B w Ω x k := by
-    intro x k hx hk
-    refine ⟨smul_right_injective _ hD ?_, smul_right_injective _ hD ?_⟩
-    · have e : curvatureFactor q ħ B Ω • (w - crossProduct k Ω)
-          = curvatureFactor q ħ B Ω • w - crossProduct (curvatureFactor q ħ B Ω • k) Ω := by
-        rw [smul_sub, map_smul, LinearMap.smul_apply]
-      change curvatureFactor q ħ B Ω • x = curvatureFactor q ħ B Ω • (w - crossProduct k Ω)
-      rw [e, hx, hk]
-      ext i
-      fin_cases i <;>
-        simp only [phaseVelocityX, phaseVelocityK, curvatureFactor, cross_apply, vec3_dotProduct,
-          Pi.smul_apply, Pi.sub_apply, Pi.add_apply, smul_eq_mul, Fin.zero_eta, Fin.mk_one,
-          Fin.reduceFinMk, cons_val_zero, cons_val_one, cons_val] <;>
-          field_simp <;> ring
-    · have e : curvatureFactor q ħ B Ω • q • (E + crossProduct x B)
-          = q • (curvatureFactor q ħ B Ω • E
-            + crossProduct (curvatureFactor q ħ B Ω • x) B) := by
-        rw [smul_comm, smul_add, map_smul, LinearMap.smul_apply]
-      change curvatureFactor q ħ B Ω • ħ • k
-        = curvatureFactor q ħ B Ω • q • (E + crossProduct x B)
-      rw [e, smul_comm, hx, hk]
-      ext i
-      fin_cases i <;>
-        simp only [phaseVelocityX, phaseVelocityK, curvatureFactor, cross_apply, vec3_dotProduct,
-          Pi.smul_apply, Pi.sub_apply, Pi.add_apply, smul_eq_mul, Fin.zero_eta, Fin.mk_one,
-          Fin.reduceFinMk, cons_val_zero, cons_val_one, cons_val] <;>
-          field_simp <;> ring
+  set D := curvatureFactor q ħ B Ω with hDdef
+  have hBΩ : q * (B ⬝ᵥ Ω) = ħ * (1 - D) := by
+    rw [hDdef, curvatureFactor]
+    field_simp
+    ring
+  -- `D ẋ` and `D k̇` obey the equations of motion, multiplied by `D`
+  have hX : phaseVelocityX q ħ E B w Ω
+      = D • w - crossProduct (phaseVelocityK q ħ E B w Ω) Ω := by
+    rw [hDdef]
+    ext i
+    fin_cases i <;>
+      simp only [phaseVelocityX, phaseVelocityK, curvatureFactor, cross_apply, vec3_dotProduct,
+        Pi.smul_apply, Pi.sub_apply, Pi.add_apply, smul_eq_mul, Fin.zero_eta, Fin.mk_one,
+        Fin.reduceFinMk, cons_val_zero, cons_val_one, cons_val] <;>
+        field_simp <;> ring
+  have hK : ħ • phaseVelocityK q ħ E B w Ω
+      = q • (D • E + crossProduct (phaseVelocityX q ħ E B w Ω) B) := by
+    rw [hDdef]
+    ext i
+    fin_cases i <;>
+      simp only [phaseVelocityX, phaseVelocityK, curvatureFactor, cross_apply, vec3_dotProduct,
+        Pi.smul_apply, Pi.sub_apply, Pi.add_apply, smul_eq_mul, Fin.zero_eta, Fin.mk_one,
+        Fin.reduceFinMk, cons_val_zero, cons_val_one, cons_val] <;>
+        field_simp <;> ring
+  -- the first equation, multiplied by `D`
+  have hvel : ∀ x k : Fin 3 → ℝ,
+      D • (w - crossProduct k Ω) = D • w - crossProduct (D • k) Ω := fun x k => by
+    rw [smul_sub, map_smul, LinearMap.smul_apply]
   constructor
-  · intro h
-    have h1 := h.velocity
-    have h2 := h.force
-    -- `ħ k̇·B = q E·B`
+  · rintro ⟨h1, h2⟩
     have hkB : ħ * (kdot ⬝ᵥ B) = q * (E ⬝ᵥ B) := by
       have := congrArg (· ⬝ᵥ B) h2
       simp only [smul_dotProduct, add_dotProduct, smul_eq_mul] at this
       rw [this, dotProduct_comm (crossProduct xdot B), dot_cross_self, add_zero]
-    have hk : curvatureFactor q ħ B Ω • kdot = phaseVelocityK q ħ E B w Ω := by
-      rw [h1] at h2
+    have hk : D • kdot = phaseVelocityK q ħ E B w Ω := by
+      rw [h1, map_sub, LinearMap.sub_apply, cross_cross_eq_smul_sub_smul] at h2
       refine smul_right_injective _ hħ ?_
       funext i
       have h2i := congrFun h2 i
+      simp only [Pi.smul_apply, Pi.add_apply, Pi.sub_apply, smul_eq_mul,
+        dotProduct_comm Ω B] at h2i
       have e : ħ * phaseVelocityK q ħ E B w Ω i
           = q * (E i + crossProduct w B i) - q * (q * (E ⬝ᵥ B) / ħ) * Ω i := by
         simp only [phaseVelocityK, Pi.sub_apply, Pi.smul_apply, Pi.add_apply, smul_eq_mul]
         field_simp
       have hkB' : q * (E ⬝ᵥ B) / ħ = kdot ⬝ᵥ B := by
         rw [← hkB, mul_div_cancel_left₀ _ hħ]
-      change ħ * (curvatureFactor q ħ B Ω * kdot i) = ħ * phaseVelocityK q ħ E B w Ω i
+      simp only [Pi.smul_apply, smul_eq_mul]
       rw [e, hkB']
-      have bac : crossProduct (w - crossProduct kdot Ω) B i
-          = crossProduct w B i - ((kdot ⬝ᵥ B) * Ω i - (B ⬝ᵥ Ω) * kdot i) := by
-        fin_cases i <;>
-          simp [cross_apply, vec3_dotProduct, vecHead, vecTail] <;> ring
-      simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, bac] at h2i
-      have e2 : ħ * (curvatureFactor q ħ B Ω * kdot i)
-          = ħ * kdot i - q * ((B ⬝ᵥ Ω) * kdot i) := by
-        rw [curvatureFactor]
-        field_simp
-      rw [e2, h2i]
-      ring
+      linear_combination h2i + kdot i * hBΩ
     refine ⟨?_, hk⟩
-    have e : curvatureFactor q ħ B Ω • (w - crossProduct kdot Ω)
-        = curvatureFactor q ħ B Ω • w - crossProduct (curvatureFactor q ħ B Ω • kdot) Ω := by
-      rw [smul_sub, map_smul, LinearMap.smul_apply]
-    rw [h1, e, hk]
-    ext i
-    fin_cases i <;>
-      simp only [phaseVelocityX, phaseVelocityK, curvatureFactor, cross_apply, vec3_dotProduct,
-          Pi.smul_apply, Pi.sub_apply, Pi.add_apply, smul_eq_mul, Fin.zero_eta, Fin.mk_one,
-          Fin.reduceFinMk, cons_val_zero, cons_val_one, cons_val] <;>
-          field_simp <;> ring
-  · exact fun h => key _ _ h.1 h.2
+    rw [h1, hvel xdot, hk, hX]
+  · rintro ⟨hx, hk⟩
+    refine ⟨smul_right_injective _ hD ?_, smul_right_injective _ hD ?_⟩
+    · change D • xdot = D • (w - crossProduct kdot Ω)
+      rw [hvel xdot, hx, hk, hX]
+    · change D • ħ • kdot = D • q • (E + crossProduct xdot B)
+      rw [smul_comm, hk, hK, smul_comm D q, ← hx]
+      simp only [smul_add, map_smul, LinearMap.smul_apply]
 
 /-! ### Conservation of phase space volume -/
 
@@ -242,8 +225,8 @@ theorem flux_phaseVelocityK_weyl {χ v R : ℝ} (hχ : χ = 1 ∨ χ = -1) (hR :
   have hsign : ((SignType.sign A.det : SignType) : ℝ) = χ := by
     rw [hdet]
     rcases hχ with rfl | rfl <;> simp
-  rw [hsign, sphereFlux_eq_integral] at hflux
-  rw [sphereFlux_eq_integral]
+  rw [hsign, sphereFlux_eq_integral_sphereMeasure_center, ← integral_const_mul] at hflux
+  rw [sphereFlux_eq_integral_sphereMeasure_center, ← integral_const_mul]
   set f : (Fin 3 → ℝ) → ℝ := fun n =>
     R ^ 2 * (bandCurvature (fun p => A *ᵥ p) (0 + R • n) ⬝ᵥ n) with hf
   have hfi : Integrable f (sphereMeasure 3) := by

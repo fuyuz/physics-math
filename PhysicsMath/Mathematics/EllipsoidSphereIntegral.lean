@@ -17,6 +17,7 @@ variables. Pure analysis; no physical assumption is used.
 
 ## Main results
 - `integral_sphereMeasure_inv_radius_mulVec_pow_three`
+- `integral_sphereMeasure_det_div_radius_mulVec_pow_three`: `(det A/2) ∫ |A n|⁻³ = 2π sign det A`
 -/
 
 @[expose] public section
@@ -75,10 +76,8 @@ theorem integral_sphereMeasure_inv_radius_mulVec_pow_three {A : Matrix (Fin 3) (
     have h := integral_image_eq_integral_abs_det_fderiv_smul volume (s := univ) (f := L)
       (f' := fun _ => L) MeasurableSet.univ (fun x _ => L.hasFDerivAt.hasFDerivWithinAt)
       (fun a _ b _ hab => hinj (by simpa [hLA] using hab)) fun y => exp (-radiusSq y)
-    have himg : L '' univ = univ := by
-      refine image_univ_of_surjective fun y => ?_
-      obtain ⟨x, hx⟩ := hsurj y
-      exact ⟨x, by rw [hLA]; exact hx⟩
+    have himg : L '' univ = univ := image_univ_of_surjective fun y => by
+      simpa only [hLA] using hsurj y
     rw [himg, setIntegral_univ, setIntegral_univ, integral_exp_neg_radiusSq] at h
     simp only [hdet, hLA, smul_eq_mul] at h
     rw [integral_const_mul] at h
@@ -88,13 +87,7 @@ theorem integral_sphereMeasure_inv_radius_mulVec_pow_three {A : Matrix (Fin 3) (
   have hac : Continuous a := continuous_radius.comp L.continuous |>.congr fun x => by
     simp [ha, hLA]
   have hae : ∀ᵐ n ∂sphereMeasure 3, n ⬝ᵥ n = 1 := ae_dotProduct_self_eq_one
-  have hSc : IsCompact {n : Fin 3 → ℝ | n ⬝ᵥ n = 1} := by
-    refine Metric.isCompact_of_isClosed_isBounded
-      (isClosed_eq (continuous_id.dotProduct continuous_id) continuous_const)
-      ((Metric.isBounded_closedBall (x := (0 : Fin 3 → ℝ)) (r := 1)).subset fun n hn => ?_)
-    rw [mem_closedBall_zero_iff]
-    refine (norm_le_radius n).trans ?_
-    rw [radius, radiusSq_eq_dotProduct, show n ⬝ᵥ n = 1 from hn, sqrt_one]
+  have hSc : IsCompact {n : Fin 3 → ℝ | n ⬝ᵥ n = 1} := isCompact_setOf_dotProduct_self_eq_one
   have hapos : ∀ n ∈ {n : Fin 3 → ℝ | n ⬝ᵥ n = 1}, 0 < a n := by
     intro n hn
     refine radius_pos fun h0 => ?_
@@ -158,5 +151,16 @@ theorem integral_sphereMeasure_inv_radius_mulVec_pow_three {A : Matrix (Fin 3) (
   rw [div_eq_iff h5] at hpolar
   refine mul_left_cancel₀ hs ?_
   linear_combination (-4) * hpolar
+
+/-- **`(det A / 2) ∫_{S²} |A n|⁻³ dn = 2π sign (det A)`** for an invertible matrix `A`. -/
+theorem integral_sphereMeasure_det_div_radius_mulVec_pow_three
+    {A : Matrix (Fin 3) (Fin 3) ℝ} (hA : A.det ≠ 0) :
+    ∫ n, A.det / 2 * (radius (A *ᵥ n) ^ 3)⁻¹ ∂sphereMeasure 3
+      = 2 * π * ((SignType.sign A.det : SignType) : ℝ) := by
+  rw [integral_const_mul, integral_sphereMeasure_inv_radius_mulVec_pow_three hA]
+  have h2 : |A.det| ≠ 0 := abs_ne_zero.2 hA
+  conv_lhs => enter [1, 1]; rw [← sign_mul_abs A.det]
+  field_simp
+  ring
 
 end PhysicsMath.Mathematics
