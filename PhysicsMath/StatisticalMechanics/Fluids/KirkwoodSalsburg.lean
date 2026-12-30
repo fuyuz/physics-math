@@ -153,6 +153,59 @@ private theorem term_le [SigmaFinite μ] (hm : Measurable e)
   rw [mul_pow, pow_add]
   ring
 
+/-- **The Kirkwood–Salsburg equations contract**: if two solutions with `|ρ_n| ≤ M ζ^n` differ
+by at most `D ζ^n` for every `n`, they differ by at most `(z e^{C ζ}/ζ) D ζ^n`. -/
+private theorem IsKirkwoodSalsburg.abs_sub_le_mul [SigmaFinite μ]
+    {ρ₁ ρ₂ : (n : ℕ) → (Fin n → X) → ℝ} (h₁ : IsKirkwoodSalsburg μ e z ρ₁)
+    (h₂ : IsKirkwoodSalsburg μ e z ρ₂) (hm : Measurable e) (h0 : ∀ t, 0 ≤ e t)
+    (h1 : ∀ t, e t ≤ 1) (hi : ∀ t, Integrable (fun s => e (t - s) - 1) μ)
+    (hC : ∀ t, ∫ s, |e (t - s) - 1| ∂μ ≤ C) (hz : 0 ≤ z) (hζ : 0 < ζ) {M₁ M₂ D : ℝ}
+    (hM₁ : 0 ≤ M₁) (hM₂ : 0 ≤ M₂) (hD : 0 ≤ D) (hb₁ : ∀ n y, |ρ₁ n y| ≤ M₁ * ζ ^ n)
+    (hb₂ : ∀ n y, |ρ₂ n y| ≤ M₂ * ζ ^ n) (hd : ∀ n y, |ρ₁ n y - ρ₂ n y| ≤ D * ζ ^ n)
+    (n : ℕ) (y : Fin n → X) : |ρ₁ n y - ρ₂ n y| ≤ D * (z * exp (C * ζ) / ζ) * ζ ^ n := by
+  cases n with
+  | zero =>
+    rw [h₁.zero, h₂.zero, sub_self, abs_zero]
+    positivity
+  | succ n =>
+    rw [← Fin.cons_self_tail y]
+    set t := y 0
+    set y' := Fin.tail y
+    set δ : (n : ℕ) → (Fin n → X) → ℝ := fun n y => ρ₁ n y - ρ₂ n y with hδ
+    have hδm : ∀ n, Measurable (δ n) := fun n => (h₁.measurable n).sub (h₂.measurable n)
+    have hT₁ := term_le hm hi hC h₁.measurable hM₁ hζ.le hb₁ t y'
+    have hT₂ := term_le hm hi hC h₂.measurable hM₂ hζ.le hb₂ t y'
+    have hTδ := term_le hm hi hC hδm hD hζ.le hd t y'
+    have hsum : ∀ {M : ℝ}, Summable fun m => (C * ζ) ^ m / (m ! : ℝ) * (M * ζ ^ n) :=
+      (Real.summable_pow_div_factorial _).mul_right _
+    have hs₁ := Summable.of_norm_bounded (hsum (M := M₁)) fun m => by
+      rw [Real.norm_eq_abs]; exact (hT₁ m).2
+    have hs₂ := Summable.of_norm_bounded (hsum (M := M₂)) fun m => by
+      rw [Real.norm_eq_abs]; exact (hT₂ m).2
+    have hsub : ρ₁ (n + 1) (Fin.cons t y') - ρ₂ (n + 1) (Fin.cons t y') = z * (∏ i, e (t - y' i))
+        * ∑' m : ℕ, (m ! : ℝ)⁻¹ * ∫ s, mayerProduct e t s * δ (m + n) (Fin.append s y')
+            ∂(Measure.pi fun _ : Fin m => μ) := by
+      simp only [hδ]
+      rw [h₁.eq, h₂.eq, ← mul_sub, ← hs₁.tsum_sub hs₂]
+      congr 1
+      refine tsum_congr fun m => ?_
+      rw [← mul_sub, ← integral_sub (hT₁ m).1 (hT₂ m).1]
+      simp only [mul_sub]
+    have hbound : ‖∑' m : ℕ, (m ! : ℝ)⁻¹ * ∫ s, mayerProduct e t s
+          * δ (m + n) (Fin.append s y') ∂(Measure.pi fun _ : Fin m => μ)‖
+        ≤ exp (C * ζ) * (D * ζ ^ n) := by
+      have h3 : HasSum (fun m => (C * ζ) ^ m / (m ! : ℝ) * (D * ζ ^ n))
+          (exp (C * ζ) * (D * ζ ^ n)) := by
+        rw [Real.exp_eq_exp_ℝ]
+        exact (NormedSpace.expSeries_div_hasSum_exp (C * ζ)).mul_right _
+      exact tsum_of_norm_bounded h3 fun m => by rw [Real.norm_eq_abs]; exact (hTδ m).2
+    have he0 : 0 ≤ ∏ i, e (t - y' i) := prod_nonneg fun _ _ => h0 _
+    rw [hsub, abs_mul, abs_mul, abs_of_nonneg hz, abs_of_nonneg he0]
+    refine (mul_le_mul (mul_le_of_le_one_right hz (prod_le_one₀ (fun _ _ => h0 _)
+      fun _ _ => h1 _)) hbound (norm_nonneg _) hz).trans_eq ?_
+    rw [pow_succ]
+    field_simp
+
 /-- **At most one bounded solution**: if `z e^{C ζ} < ζ`, two solutions of the Kirkwood–Salsburg
 equations with `|ρ_n| ≤ M ζ^n` agree. The volume may be infinite. -/
 theorem IsKirkwoodSalsburg.eq_of_bounded [SigmaFinite μ] {ρ₁ ρ₂ : (n : ℕ) → (Fin n → X) → ℝ}
@@ -170,8 +223,7 @@ theorem IsKirkwoodSalsburg.eq_of_bounded [SigmaFinite μ] {ρ₁ ρ₂ : (n : �
     rwa [pow_zero, mul_one] at this
   set D := M₁ + M₂ with hD
   have hD0 : 0 ≤ D := add_nonneg (hM hb₁) (hM hb₂)
-  set δ : (n : ℕ) → (Fin n → X) → ℝ := fun n y => ρ₁ n y - ρ₂ n y with hδ
-  have hiter : ∀ j n y, |δ n y| ≤ D * q ^ j * ζ ^ n := by
+  have hiter : ∀ j n y, |ρ₁ n y - ρ₂ n y| ≤ D * q ^ j * ζ ^ n := by
     intro j
     induction j with
     | zero =>
@@ -180,48 +232,9 @@ theorem IsKirkwoodSalsburg.eq_of_bounded [SigmaFinite μ] {ρ₁ ρ₂ : (n : �
       exact (abs_sub _ _).trans (add_le_add (hb₁ n y) (hb₂ n y))
     | succ j ih =>
       intro n y
-      cases n with
-      | zero =>
-        simp only [hδ, h₁.zero, h₂.zero, sub_self, abs_zero]
-        exact mul_nonneg (mul_nonneg hD0 (pow_nonneg hq0 _)) (pow_nonneg hζ.le _)
-      | succ n =>
-        rw [← Fin.cons_self_tail y]
-        set t := y 0
-        set y' := Fin.tail y
-        have hδm : ∀ n, Measurable (δ n) := fun n => (h₁.measurable n).sub (h₂.measurable n)
-        have hDj : 0 ≤ D * q ^ j := mul_nonneg hD0 (pow_nonneg hq0 _)
-        have hT₁ := term_le hm hi hC h₁.measurable (hM hb₁) hζ.le hb₁ t y'
-        have hT₂ := term_le hm hi hC h₂.measurable (hM hb₂) hζ.le hb₂ t y'
-        have hTδ := term_le hm hi hC hδm hDj hζ.le ih t y'
-        have hsum : ∀ {M : ℝ}, Summable fun m => (C * ζ) ^ m / (m ! : ℝ) * (M * ζ ^ n) :=
-          (Real.summable_pow_div_factorial _).mul_right _
-        have hs₁ := Summable.of_norm_bounded (hsum (M := M₁)) fun m => by
-          rw [Real.norm_eq_abs]; exact (hT₁ m).2
-        have hs₂ := Summable.of_norm_bounded (hsum (M := M₂)) fun m => by
-          rw [Real.norm_eq_abs]; exact (hT₂ m).2
-        have hsub : δ (n + 1) (Fin.cons t y') = z * (∏ i, e (t - y' i))
-            * ∑' m : ℕ, (m ! : ℝ)⁻¹ * ∫ s, mayerProduct e t s * δ (m + n) (Fin.append s y')
-                ∂(Measure.pi fun _ : Fin m => μ) := by
-          simp only [hδ]
-          rw [h₁.eq, h₂.eq, ← mul_sub, ← hs₁.tsum_sub hs₂]
-          congr 1
-          refine tsum_congr fun m => ?_
-          rw [← mul_sub, ← integral_sub (hT₁ m).1 (hT₂ m).1]
-          simp only [mul_sub]
-        have hbound : ‖∑' m : ℕ, (m ! : ℝ)⁻¹ * ∫ s, mayerProduct e t s
-              * δ (m + n) (Fin.append s y') ∂(Measure.pi fun _ : Fin m => μ)‖
-            ≤ exp (C * ζ) * (D * q ^ j * ζ ^ n) := by
-          have h3 : HasSum (fun m => (C * ζ) ^ m / (m ! : ℝ) * (D * q ^ j * ζ ^ n))
-              (exp (C * ζ) * (D * q ^ j * ζ ^ n)) := by
-            rw [Real.exp_eq_exp_ℝ]
-            exact (NormedSpace.expSeries_div_hasSum_exp (C * ζ)).mul_right _
-          exact tsum_of_norm_bounded h3 fun m => by rw [Real.norm_eq_abs]; exact (hTδ m).2
-        have he0 : 0 ≤ ∏ i, e (t - y' i) := prod_nonneg fun _ _ => h0 _
-        rw [hsub, abs_mul, abs_mul, abs_of_nonneg hz, abs_of_nonneg he0]
-        refine (mul_le_mul (mul_le_of_le_one_right hz (prod_le_one₀ (fun _ _ => h0 _)
-          fun _ _ => h1 _)) hbound (norm_nonneg _) hz).trans_eq ?_
-        rw [hqd, pow_succ, pow_succ]
-        field_simp
+      rw [pow_succ, ← mul_assoc]
+      exact h₁.abs_sub_le_mul h₂ hm h0 h1 hi hC hz hζ (hM hb₁) (hM hb₂)
+        (mul_nonneg hD0 (pow_nonneg hq0 _)) hb₁ hb₂ ih n y
   funext n y
   have h : Filter.Tendsto (fun j => D * q ^ j * ζ ^ n) Filter.atTop (nhds (D * 0 * ζ ^ n)) :=
     ((tendsto_pow_atTop_nhds_zero_of_lt_one hq0 hq1).const_mul D).mul_const _
@@ -293,6 +306,18 @@ private theorem integrable_expansionTerm (h : IsStableFactor e 0) (h1 : ∀ t, e
     ((h.measurable_insertionWeight.comp (measurable_const.prodMk measurable_id)).mul
       h.measurable_weight)).mul hmi).aestronglyMeasurable
 
+/-- A product of Mayer's functions of some of the particles may be put under the integral. -/
+private theorem integrable_prod_mayer_mul (h : IsStableFactor e 0) (h1 : ∀ t, e t ≤ 1) (t : X)
+    (y : Fin n → X) (S : Finset (Fin m)) :
+    Integrable (fun x : Fin m → X => (∏ i ∈ S, (e (t - x i) - 1))
+      * (insertionWeight e y x * boltzmannWeight e x)) (Measure.pi fun _ => μ) := by
+  refine (integrable_weights (μ := μ) h h1 y).1.bdd_mul (c := 1) ?_ (ae_of_all _ fun x => ?_)
+  · exact (Finset.measurable_prod _ fun i _ => (h.measurable.comp
+      (measurable_const.sub (measurable_pi_apply i))).sub_const 1).aestronglyMeasurable
+  · rw [Real.norm_eq_abs, abs_prod]
+    exact prod_le_one₀ (fun _ _ => abs_nonneg _) fun i _ =>
+      abs_le.2 ⟨by linarith [h.nonneg (t - x i)], by linarith [h1 (t - x i)]⟩
+
 /-- The term with `k` chosen particles. -/
 private theorem integral_prod_mayer (h : IsStableFactor e 0) (h1 : ∀ t, e t ≤ 1) (t : X)
     (y : Fin n → X) (hN : N = k + m) (S : Finset (Fin N)) (hS : S.card = k) :
@@ -319,13 +344,7 @@ private theorem integral_prod_mayer (h : IsStableFactor e 0) (h1 : ∀ t, e t �
       rw [← himg, prod_image σ.injective.injOn]
       rfl
     simp only [hG, h2, h3, boltzmannWeight_comp_perm h.nonneg h.even]
-  have hGi : Integrable G (Measure.pi fun _ => μ) := by
-    refine (integrable_weights (μ := μ) h h1 y).1.bdd_mul (c := 1) ?_ (ae_of_all _ fun x => ?_)
-    · exact (Finset.measurable_prod _ fun i _ => (h.measurable.comp
-        (measurable_const.sub (measurable_pi_apply i))).sub_const 1).aestronglyMeasurable
-    · rw [Real.norm_eq_abs, abs_prod]
-      exact prod_le_one₀ (fun _ _ => abs_nonneg _) fun i _ =>
-        abs_le.2 ⟨by linarith [h.nonneg (t - x i)], by linarith [h1 (t - x i)]⟩
+  have hGi : Integrable G (Measure.pi fun _ => μ) := integrable_prod_mayer_mul h h1 t y T
   simp only [← hperm]
   rw [integral_pi_comp_perm σ G, integral_pi_fin_append hGi]
   refine integral_congr_ae (ae_of_all _ fun s => ?_)
@@ -359,13 +378,7 @@ private theorem insertion_cons (h : IsStableFactor e 0) (h1 : ∀ t, e t ≤ 1) 
     rw [insertionWeight_cons_fixed, mul_assoc, h3, sum_mul]
   have hint : ∀ S ∈ (univ : Finset (Fin N)).powerset, Integrable (fun x : Fin N → X =>
       (∏ i ∈ S, (e (t - x i) - 1)) * (insertionWeight e y x * boltzmannWeight e x))
-      (Measure.pi fun _ => μ) := fun S _ => by
-    refine (integrable_weights (μ := μ) h h1 y).1.bdd_mul (c := 1) ?_ (ae_of_all _ fun x => ?_)
-    · exact (Finset.measurable_prod _ fun i _ => (h.measurable.comp
-        (measurable_const.sub (measurable_pi_apply i))).sub_const 1).aestronglyMeasurable
-    · rw [Real.norm_eq_abs, abs_prod]
-      exact prod_le_one₀ (fun _ _ => abs_nonneg _) fun i _ =>
-        abs_le.2 ⟨by linarith [h.nonneg (t - x i)], by linarith [h1 (t - x i)]⟩
+      (Measure.pi fun _ => μ) := fun S _ => integrable_prod_mayer_mul h h1 t y S
   have h4 : ∀ S ∈ (univ : Finset (Fin N)).powerset,
       ∫ x, (∏ i ∈ S, (e (t - x i) - 1)) * (insertionWeight e y x * boltzmannWeight e x)
           ∂(Measure.pi fun _ : Fin N => μ)
@@ -379,7 +392,7 @@ private theorem insertion_cons (h : IsStableFactor e 0) (h1 : ∀ t, e t ≤ 1) 
   simp only [card_univ, Fintype.card_fin, nsmul_eq_mul]
 
 /-- The expansion of the grand canonical sum with one more fixed particle. -/
-private theorem grandSum_cons (h : IsStableFactor e 0) (h1 : ∀ t, e t ≤ 1) (hz : 0 ≤ z) (t : X)
+private theorem grandSum_cons (h : IsStableFactor e 0) (h1 : ∀ t, e t ≤ 1) (t : X)
     (y : Fin n → X) :
     grandSum μ e z (Fin.cons t y : Fin (n + 1) → X)
       = ∑' k : ℕ, (k ! : ℝ)⁻¹ * ∫ s, mayerProduct e t s
@@ -389,74 +402,25 @@ private theorem grandSum_cons (h : IsStableFactor e 0) (h1 : ∀ t, e t ≤ 1) (
   have hpi : ∀ m : ℕ, (Measure.pi fun _ : Fin m => μ).real Set.univ = V ^ m := fun m => by
     rw [measureReal_def, Measure.pi_univ, prod_const, card_univ, Fintype.card_fin,
       ENNReal.toReal_pow, hV, measureReal_def]
-  set T : ℕ × ℕ → ℝ := fun p => z ^ p.1 / p.1 ! * (z ^ p.2 / p.2 !)
-    * ∫ s, expansionTerm μ e t y p.2 s ∂(Measure.pi fun _ : Fin p.1 => μ) with hT
-  have hTb : ∀ p, ‖T p‖ ≤ (z * V) ^ p.1 / p.1 ! * ((z * V) ^ p.2 / p.2 !) := fun p => by
-    have h2 := norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : Fin p.1 => μ)
+  have ha : ∀ k m : ℕ, |∫ s, expansionTerm μ e t y m s ∂(Measure.pi fun _ : Fin k => μ)|
+      ≤ 1 * V ^ k * V ^ m := fun k m => by
+    have := norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : Fin k => μ)
       (ae_of_all _ fun s => (Real.norm_eq_abs _).le.trans
-        ((integrable_expansionTerm (μ := μ) h h1 t y p.2).2 s))
-    rw [hpi, hpi] at h2
-    have h3 : (0 : ℝ) ≤ z ^ p.1 / p.1 ! * (z ^ p.2 / p.2 !) := by positivity
-    rw [hT, norm_mul, Real.norm_of_nonneg h3]
-    refine (mul_le_mul_of_nonneg_left h2 h3).trans_eq ?_
-    rw [mul_pow, mul_pow]
-    ring
-  have hsT : Summable T := by
-    have hV0 : 0 ≤ z * V := mul_nonneg hz measureReal_nonneg
-    exact .of_norm_bounded ((Real.summable_pow_div_factorial (z * V)).mul_of_nonneg
-      (Real.summable_pow_div_factorial (z * V)) (fun _ => by positivity)
-      fun _ => by positivity) hTb
-  -- the sum over the particle number is a double sum
-  have h2 : ∀ N : ℕ, z ^ N / N ! * insertion μ e N (Fin.cons t y : Fin (n + 1) → X)
-      = ∑ p ∈ antidiagonal N, T p := fun N => by
-    rw [insertion_cons h h1, Nat.sum_antidiagonal_eq_sum_range_succ_mk, mul_sum]
-    refine sum_congr rfl fun k hk => ?_
-    have hk' : k ≤ N := Nat.lt_succ_iff.1 (mem_range.1 hk)
-    have h3 : (N.choose k : ℝ) = N ! / (k ! * (N - k)!) := Nat.cast_choose ℝ hk'
-    have h4 : z ^ N = z ^ k * z ^ (N - k) := (pow_mul_pow_sub z hk').symm
-    have h5 : (N ! : ℝ) ≠ 0 := by positivity
-    rw [hT, h3, h4]
-    field_simp
-  have h3 : grandSum μ e z (Fin.cons t y : Fin (n + 1) → X) = ∑' p, T p := by
-    have h4 := (HasAntidiagonal.sigmaAntidiagonalEquivProd (A := ℕ)).summable_iff.2 hsT
-    rw [grandSum, ← (HasAntidiagonal.sigmaAntidiagonalEquivProd (A := ℕ)).tsum_eq T]
-    refine Eq.trans ?_ (h4.tsum_sigma' fun _ => (hasSum_fintype _).summable).symm
-    refine tsum_congr fun N => ?_
-    rw [h2, tsum_fintype, ← sum_coe_sort (antidiagonal N) T]
-    rfl
-  rw [h3, hsT.tsum_prod]
+        ((integrable_expansionTerm (μ := μ) h h1 t y m).2 s))
+    rwa [hpi, hpi, Real.norm_eq_abs, mul_comm, ← one_mul (V ^ k)] at this
+  rw [grandSum]
+  simp only [insertion_cons h h1]
+  rw [tsum_pow_div_factorial_mul_sum_choose ha]
   refine tsum_congr fun k => ?_
-  have h4 : ∀ m : ℕ, T (k, m) = (k ! : ℝ)⁻¹
-      * ∫ s, z ^ k * (z ^ m / m ! * expansionTerm μ e t y m s)
-          ∂(Measure.pi fun _ : Fin k => μ) := fun m => by
-    simp only [hT, integral_const_mul]
-    ring
-  simp only [h4]
-  rw [tsum_mul_left]
-  congr 1
-  have hi : ∀ m : ℕ, Integrable (fun s : Fin k → X =>
-      z ^ k * (z ^ m / m ! * expansionTerm μ e t y m s)) (Measure.pi fun _ => μ) := fun m =>
-    ((integrable_expansionTerm h h1 t y m).1.const_mul _).const_mul _
-  have hs : Summable fun m : ℕ => ∫ s, ‖z ^ k * (z ^ m / m ! * expansionTerm μ e t y m s)‖
-      ∂(Measure.pi fun _ : Fin k => μ) := by
-    refine .of_nonneg_of_le (fun _ => integral_nonneg fun _ => norm_nonneg _) (fun m => ?_)
-      (((Real.summable_pow_div_factorial (z * V)).mul_left (z ^ k)).mul_right (V ^ k))
-    have h5 : ∀ s : Fin k → X, ‖z ^ k * (z ^ m / m ! * expansionTerm μ e t y m s)‖
-        ≤ z ^ k * ((z * V) ^ m / m !) := fun s => by
-      have h6 := (integrable_expansionTerm (μ := μ) h h1 t y m).2 s
-      rw [hpi] at h6
-      have h7 : (0 : ℝ) ≤ z ^ m / m ! := by positivity
-      rw [norm_mul, norm_mul, Real.norm_of_nonneg (pow_nonneg hz k), Real.norm_of_nonneg h7]
-      refine mul_le_mul_of_nonneg_left ((mul_le_mul_of_nonneg_left h6 h7).trans_eq ?_)
-        (pow_nonneg hz k)
-      rw [mul_pow]
-      ring
-    refine (integral_mono (hi m).norm (integrable_const _) h5).trans_eq ?_
-    rw [integral_const, hpi, smul_eq_mul, mul_comm]
-  rw [integral_tsum_of_summable_integral_norm hi hs]
-  refine integral_congr_ae (ae_of_all _ fun s => ?_)
-  have h5 : ∀ m : ℕ, z ^ k * (z ^ m / m ! * expansionTerm μ e t y m s)
-      = mayerProduct e t s * (insertionWeight e y s * boltzmannWeight e s * z ^ k)
+  have hb : ∀ (m : ℕ) (s : Fin k → X), |expansionTerm μ e t y m s| ≤ 1 * V ^ m := fun m s => by
+    rw [one_mul, ← hpi]
+    exact (integrable_expansionTerm h h1 t y m).2 s
+  rw [← integral_tsum_pow_div_factorial_mul
+    (fun m => (integrable_expansionTerm (μ := μ) h h1 t y m).1.aestronglyMeasurable) hb z,
+    div_eq_inv_mul, mul_assoc, ← integral_const_mul (z ^ k)]
+  refine congrArg _ (integral_congr_ae (ae_of_all _ fun s => ?_))
+  have h5 : ∀ m : ℕ, z ^ m / m ! * expansionTerm μ e t y m s
+      = mayerProduct e t s * (insertionWeight e y s * boltzmannWeight e s)
         * (z ^ m / m ! * insertion μ e m (Fin.append s y)) := fun m => by
     rw [expansionTerm]
     ring
@@ -489,7 +453,7 @@ theorem isKirkwoodSalsburg_correlationDensity (hm : Measurable e) (h0 : ∀ t, 0
     rw [correlationDensity, boltzmannWeight_append, insertionWeight_comm he s y, pow_add]
     ring
   simp only [h2, mul_left_comm (_ : ℝ)⁻¹]
-  rw [tsum_mul_left, ← grandSum_cons h h1 hz, correlationDensity, boltzmannWeight_cons, pow_succ]
+  rw [tsum_mul_left, ← grandSum_cons h h1, correlationDensity, boltzmannWeight_cons, pow_succ]
   ring
 
 /-- **Existence and uniqueness** (Ruelle): for a repulsive gas with `z C e < 1`, where
