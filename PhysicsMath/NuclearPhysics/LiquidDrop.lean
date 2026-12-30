@@ -101,15 +101,18 @@ private theorem root_pos (hA : 0 < A) : 0 < A ^ (1 / 3 : ℝ) ∧ (A ^ (1 / 3 : 
   rw [← rpow_natCast, ← rpow_mul hA.le]
   norm_num
 
+private theorem rpow_two_thirds (hA : 0 < A) : A ^ (2 / 3 : ℝ) = (A ^ (1 / 3 : ℝ)) ^ 2 := by
+  obtain ⟨ht, e⟩ := root_pos hA
+  conv_lhs => rw [← e]
+  exact (cube_rpow ht.le).2
+
 /-- The difference to the largest binding energy is a square. -/
 theorem binding_stableCharge_sub (hA : 0 < A) (Z : ℝ) :
     d.binding A (d.stableCharge A) - d.binding A Z
       = (d.coulomb / A ^ (1 / 3 : ℝ) + 4 * d.asymmetry / A) * (Z - d.stableCharge A) ^ 2 := by
   obtain ⟨ht, e⟩ := root_pos hA
+  have h23 := rpow_two_thirds hA
   set t := A ^ (1 / 3 : ℝ) with htd
-  have h23 : A ^ (2 / 3 : ℝ) = t ^ 2 := by
-    rw [← e]
-    exact (cube_rpow ht.le).2
   have := d.coulomb_pos
   have := d.asymmetry_pos
   have h1 : (4 * d.asymmetry + d.coulomb * t ^ 2) ≠ 0 := by positivity
@@ -158,10 +161,8 @@ theorem tendsto_stableCharge_div :
 /-- The energy per nucleon in terms of `t = A^{1/3}`. -/
 theorem perNucleon_eq_profile (hA : 0 < A) : d.perNucleon A = d.profile (A ^ (1 / 3 : ℝ)) := by
   obtain ⟨ht, e⟩ := root_pos hA
+  have h23 := rpow_two_thirds hA
   set t := A ^ (1 / 3 : ℝ) with htd
-  have h23 : A ^ (2 / 3 : ℝ) = t ^ 2 := by
-    rw [← e]
-    exact (cube_rpow ht.le).2
   have := d.coulomb_pos
   have := d.asymmetry_pos
   have h1 : (4 * d.asymmetry + d.coulomb * t ^ 2) ≠ 0 := by positivity
@@ -351,6 +352,19 @@ private theorem exists_maxOn (hd : d.surface ^ 2 * d.coulomb < d.asymmetry ^ 3) 
     exact h'.elim (small u hu) (large u)
   exact (low.trans (above.trans_le (hm mem₀))).le
 
+/-- A maximum of the energy per nucleon is one of the profile, at `t = A^{1/3}`. -/
+private theorem isMaxOn_profile {A : ℝ} (hA : 0 < A) (hm : IsMaxOn d.perNucleon (Ioi 0) A) :
+    IsMaxOn d.profile (Ioi 0) (A ^ (1 / 3 : ℝ)) := by
+  intro u hu
+  have hu3 := pow_pos (mem_Ioi.1 hu) 3
+  have := hm (mem_Ioi.2 hu3)
+  rwa [mem_ofPred_eq, d.perNucleon_eq_profile hu3, d.perNucleon_eq_profile hA,
+    (cube_rpow (mem_Ioi.1 hu).le).1] at this
+
+private theorem binding_stableCharge_eq {A : ℝ} (hA : 0 < A) :
+    d.binding A (d.stableCharge A) = A * d.perNucleon A := by
+  rw [perNucleon, mul_div_cancel₀ _ hA.ne']
+
 /-- **The energy per nucleon along the line of stability has exactly one maximum** if
 `a_s² a_c < a_a³`. -/
 theorem existsUnique_maxOn_perNucleon (hd : d.surface ^ 2 * d.coulomb < d.asymmetry ^ 3) :
@@ -361,11 +375,7 @@ theorem existsUnique_maxOn_perNucleon (hd : d.surface ^ 2 * d.coulomb < d.asymme
     intro t ht
     have e : d.perNucleon (t ^ 3) = d.profile t := by
       rw [d.perNucleon_eq_profile (pow_pos ht 3), cube ht]
-    constructor
-    · intro m u hu
-      have := m (mem_Ioi.2 (pow_pos (mem_Ioi.1 hu) 3))
-      rwa [mem_ofPred_eq, e, d.perNucleon_eq_profile (pow_pos (mem_Ioi.1 hu) 3),
-        cube (mem_Ioi.1 hu)] at this
+    refine ⟨fun m => cube ht ▸ d.isMaxOn_profile (pow_pos ht 3) m, ?_⟩
     · intro m B hB
       rw [mem_ofPred_eq, e, d.perNucleon_eq_profile hB]
       exact m (mem_Ioi.2 (root_pos hB).1)
@@ -393,14 +403,9 @@ theorem fusion_releases_energy {A₀ A₁ A₂ : ℝ} (h₀ : 0 < A₀)
     (hm : IsMaxOn d.perNucleon (Ioi 0) A₀) (h₁ : 0 < A₁) (h₂ : 0 < A₂) (h : A₁ + A₂ ≤ A₀) :
     d.binding A₁ (d.stableCharge A₁) + d.binding A₂ (d.stableCharge A₂)
       < d.binding (A₁ + A₂) (d.stableCharge (A₁ + A₂)) := by
-  obtain ⟨r0, e0⟩ := root_pos h₀
+  have r0 := (root_pos h₀).1
+  have hmt := d.isMaxOn_profile h₀ hm
   set t := A₀ ^ (1 / 3 : ℝ) with htd
-  have hmt : IsMaxOn d.profile (Ioi 0) t := by
-    intro u hu
-    have hu3 := pow_pos (mem_Ioi.1 hu) 3
-    have := hm (mem_Ioi.2 hu3)
-    rwa [mem_ofPred_eq, d.perNucleon_eq_profile hu3, d.perNucleon_eq_profile h₀,
-      (cube_rpow (mem_Ioi.1 hu).le).1] at this
   have mono : StrictMonoOn d.profile (Ioc 0 t) :=
     d.profile_strictMonoOn (convex_Ioc 0 t) (fun u hu => hu.1) fun u hu => by
       rw [interior_Ioc] at hu
@@ -414,9 +419,8 @@ theorem fusion_releases_energy {A₀ A₁ A₂ : ℝ} (h₀ : 0 < A₀)
     exact mono (le B hB (hlt.le.trans h)) (le _ hS h) (rpow_lt_rpow hB.le hlt (by norm_num))
   have l1 := less A₁ h₁ (lt_add_of_pos_right _ h₂)
   have l2 := less A₂ h₂ (lt_add_of_pos_left _ h₁)
-  have val : ∀ B, 0 < B → d.binding B (d.stableCharge B) = B * d.perNucleon B := fun B hB => by
-    rw [perNucleon, mul_div_cancel₀ _ hB.ne']
-  rw [val _ h₁, val _ h₂, val _ (add_pos h₁ h₂), add_mul]
+  rw [d.binding_stableCharge_eq h₁, d.binding_stableCharge_eq h₂,
+    d.binding_stableCharge_eq (add_pos h₁ h₂), add_mul]
   exact add_lt_add (mul_lt_mul_of_pos_left l1 h₁) (mul_lt_mul_of_pos_left l2 h₂)
 
 /-- **Fission releases energy**: beyond the maximum the energy per nucleon decreases, as long as
@@ -428,20 +432,13 @@ theorem fission_releases_energy {A₀ A : ℝ} (h₀ : 0 < A₀) (hm : IsMaxOn d
       ≤ 8 * d.asymmetry ^ 2 * d.coulomb / d.surface) :
     d.binding A (d.stableCharge A) < 2 * d.binding (A / 2) (d.stableCharge (A / 2)) := by
   have hA : 0 < A := lt_of_lt_of_le (by positivity) h
-  obtain ⟨r0, e0⟩ := root_pos h₀
+  have r0 := (root_pos h₀).1
   obtain ⟨r1, e1⟩ := root_pos hA
+  have hmt := d.isMaxOn_profile h₀ hm
+  have h23 := rpow_two_thirds hA
   set t := A₀ ^ (1 / 3 : ℝ) with htd
   set u := A ^ (1 / 3 : ℝ) with hud
-  have hmt : IsMaxOn d.profile (Ioi 0) t := by
-    intro v hv
-    have hv3 := pow_pos (mem_Ioi.1 hv) 3
-    have := hm (mem_Ioi.2 hv3)
-    rwa [mem_ofPred_eq, d.perNucleon_eq_profile hv3, d.perNucleon_eq_profile h₀,
-      (cube_rpow (mem_Ioi.1 hv).le).1] at this
   have hu : d.shape u ≤ d.level := by
-    have h23 : A ^ (2 / 3 : ℝ) = u ^ 2 := by
-      rw [← e1]
-      exact (cube_rpow r1.le).2
     rw [shape, level, e1, ← h23]
     exact hK
   have half : 0 < A / 2 := half_pos hA
@@ -454,9 +451,7 @@ theorem fission_releases_energy {A₀ A : ℝ} (h₀ : 0 < A₀) (hm : IsMaxOn d
       exact d.h_lt_of_mem r0 hv (d.h_eq_of_isMaxOn r0 hmt).le hu
   have key := anti ⟨le1, lt1.le⟩ ⟨le1.trans lt1.le, le_rfl⟩ lt1
   rw [← d.perNucleon_eq_profile half, hud, ← d.perNucleon_eq_profile hA] at key
-  have val : ∀ B, 0 < B → d.binding B (d.stableCharge B) = B * d.perNucleon B := fun B hB => by
-    rw [perNucleon, mul_div_cancel₀ _ hB.ne']
-  rw [val _ hA, val _ half]
+  rw [d.binding_stableCharge_eq hA, d.binding_stableCharge_eq half]
   have := mul_lt_mul_of_pos_left key hA
   linarith
 
@@ -467,14 +462,8 @@ theorem example_not_exists_maxOn :
       LiquidDrop).perNucleon (Ioi 0) A := by
   set d : LiquidDrop := ⟨1, 10, 1, 1, one_pos, by norm_num, one_pos, one_pos⟩ with hd
   rintro ⟨A, hA, hm⟩
-  obtain ⟨r, e⟩ := root_pos hA
-  have hmt : IsMaxOn d.profile (Ioi 0) (A ^ (1 / 3 : ℝ)) := by
-    intro v hv
-    have hv3 := pow_pos (mem_Ioi.1 hv) 3
-    have := hm (mem_Ioi.2 hv3)
-    rwa [mem_ofPred_eq, d.perNucleon_eq_profile hv3, d.perNucleon_eq_profile hA,
-      (cube_rpow (mem_Ioi.1 hv).le).1] at this
-  have eq := d.h_eq_of_isMaxOn r hmt
+  have r := (root_pos hA).1
+  have eq := d.h_eq_of_isMaxOn r (d.isMaxOn_profile hA hm)
   set t := A ^ (1 / 3 : ℝ)
   have : d.level < d.shape t := by
     simp only [shape, level, hd]
@@ -496,9 +485,7 @@ theorem fission_iff (hA : 0 < A) (Z : ℝ) :
   obtain ⟨w0, w3⟩ := root_pos (two_pos (α := ℝ))
   rw [← hwd] at w0 w3
   have w1 : 1 < w := one_lt_rpow one_lt_two (by norm_num)
-  have h23 : A ^ (2 / 3 : ℝ) = t ^ 2 := by
-    rw [← e]
-    exact (cube_rpow r.le).2
+  have h23 : A ^ (2 / 3 : ℝ) = t ^ 2 := rpow_two_thirds hA
   have h1 : (A / 2) ^ (1 / 3 : ℝ) = t / w := by rw [div_rpow hA.le zero_le_two]
   have h2 : (A / 2) ^ (2 / 3 : ℝ) = (t / w) ^ 2 := by
     have : A / 2 = (t / w) ^ 3 := by rw [div_pow, e, w3]
@@ -535,13 +522,8 @@ theorem iron_peak : ∃ A, 55 < A ∧ A < 70 ∧ IsMaxOn measured.perNucleon (Io
   obtain ⟨A, ⟨hA, hm⟩, -⟩ := measured.existsUnique_maxOn_perNucleon (by
     norm_num [measured])
   obtain ⟨r, e⟩ := root_pos hA
+  have hmt := measured.isMaxOn_profile hA hm
   set t := A ^ (1 / 3 : ℝ) with htd
-  have hmt : IsMaxOn measured.profile (Ioi 0) t := by
-    intro v hv
-    have hv3 := pow_pos (mem_Ioi.1 hv) 3
-    have := hm (mem_Ioi.2 hv3)
-    rwa [mem_ofPred_eq, measured.perNucleon_eq_profile hv3, measured.perNucleon_eq_profile hA,
-      (cube_rpow (mem_Ioi.1 hv).le).1] at this
   have eq := measured.h_eq_of_isMaxOn r hmt
   have above : measured.level < measured.shape 3.81 := by
     norm_num [shape, level, measured]
