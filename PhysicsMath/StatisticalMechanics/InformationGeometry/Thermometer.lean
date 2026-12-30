@@ -113,26 +113,14 @@ theorem inv_mul_heatCapacity_le_variance {T C : ℝ} (hT : T ≠ 0)
     isFisherTangent_of_hasDerivAt (p := fun τ => canonical E τ⁻¹)
       (.of_forall fun τ i => (canonical_pos E _ i).le) (.of_forall fun _ => sum_canonical E _)
       (hasDerivAt_canonical_temperature E hT)
-  have hN := IsFisherTangent.pi fun _ : Fin N => h1
-  have hd : ∑ x : Fin N → ι, est x
-      * ∑ i, dp (x i) * ∏ k ∈ univ.erase i, canonical E T⁻¹ (x k) = 1 := by
-    have h2 := HasDerivAt.fun_sum (u := univ) fun (x : Fin N → ι) _ =>
-      (HasDerivAt.fun_finsetProd (u := univ) fun (k : Fin N) _ =>
-        hasDerivAt_canonical_temperature E hT (x k)).mul_const (est x)
-    refine Eq.trans (sum_congr rfl fun x _ => ?_)
-      (h2.unique ((hasDerivAt_id T).congr_of_eventuallyEq hest))
-    rw [mul_comm]
-    exact congrArg (· * est x) (sum_congr rfl fun i _ => by rw [smul_eq_mul, mul_comm])
-  have h3 := hN.one_le_variance_mul hd
-  rw [IsFisherTangent.fisherInformation_pi fun _ => h1, sum_const, card_univ, Fintype.card_fin,
-    nsmul_eq_mul, hdp, fisherInformation_temperature E hT hC] at h3
-  have hpos : 0 < (N : ℝ) * C := by
-    have h4 := pos_of_mul_pos_right (one_pos.trans_le h3)
-      (outcomeVariance_nonneg hN.nonneg est)
-    rw [← mul_div_assoc] at h4
-    exact (div_pos_iff_of_pos_right (sq_pos_of_ne_zero hT)).mp h4
-  rw [inv_le_iff_one_le_mul₀ hpos]
-  exact h3.trans_eq (by ring)
+  obtain ⟨hpos, hle⟩ := inv_sum_fisherInformation_le_variance
+    (p := fun τ (_ : Fin N) => canonical E τ⁻¹) (fun _ => h1)
+    (fun _ => hasDerivAt_canonical_temperature E hT) hest
+  rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, hdp,
+    fisherInformation_temperature E hT hC, ← mul_div_assoc, inv_div] at hle
+  rw [le_div_iff₀ (sq_pos_of_ne_zero hT)]
+  rw [inv_mul_eq_div]
+  exact hle
 
 /-! ### The mean energy as the parameter -/
 

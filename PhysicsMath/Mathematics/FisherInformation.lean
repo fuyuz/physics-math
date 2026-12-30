@@ -27,6 +27,7 @@ used.
 - `IsFisherTangent.fisherInformation_prod`, `IsFisherTangent.fisherInformation_pi`: additivity
 - `IsFisherTangent.fisherInformation_push_le`: processing of the outcomes does not increase `I`
 - `fisherInformation_mix_le`: convexity
+- `inv_sum_fisherInformation_le_variance`: estimates of the parameter from independent systems
 - `fisherInformation_smul`: change of the parameter
 
 ## References
@@ -426,5 +427,32 @@ theorem IsFisherTangent.fisherInformation_pi :
   · field_simp
 
 end Pi
+
+/-! ### Estimates of the parameter -/
+
+/-- The mean of an estimate that is unbiased near `θ` has the derivative one. -/
+theorem sum_mul_deriv_eq_one {q : ℝ → X → ℝ} {dq T : X → ℝ} {θ : ℝ}
+    (hd : ∀ x, HasDerivAt (fun t => q t x) (dq x) θ)
+    (hT : ∀ᶠ t in 𝓝 θ, ∑ x, q t x * T x = t) : ∑ x, T x * dq x = 1 := by
+  have h := HasDerivAt.fun_sum (u := univ) fun x _ => (hd x).mul_const (T x)
+  refine Eq.trans (sum_congr rfl fun x _ => mul_comm _ _)
+    (h.unique ((hasDerivAt_id θ).congr_of_eventuallyEq hT))
+
+/-- **The Cramér–Rao bound for independent systems**: every estimate of the parameter that is
+unbiased near `θ` has a variance of at least the inverse of the summed Fisher informations. -/
+theorem inv_sum_fisherInformation_le_variance {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {p : ℝ → ι → X → ℝ} {dp : ι → X → ℝ} {θ : ℝ} (h : ∀ i, IsFisherTangent (p θ i) (dp i))
+    (hd : ∀ i x, HasDerivAt (fun t => p t i x) (dp i x) θ) {T : (ι → X) → ℝ}
+    (hT : ∀ᶠ t in 𝓝 θ, ∑ x, (∏ i, p t i (x i)) * T x = t) :
+    0 < ∑ i, fisherInformation (p θ i) (dp i) ∧
+      (∑ i, fisherInformation (p θ i) (dp i))⁻¹
+        ≤ outcomeVariance (fun x => ∏ i, p θ i (x i)) T := by
+  have hN := IsFisherTangent.pi h
+  have h1 : ∑ x, T x * ∑ i, dp i (x i) * ∏ k ∈ univ.erase i, p θ k (x k) = 1 := by
+    refine sum_mul_deriv_eq_one (q := fun t x => ∏ i, p t i (x i)) (fun x => ?_) hT
+    refine (HasDerivAt.fun_finsetProd (u := univ) fun i _ => hd i (x i)).congr_deriv ?_
+    exact sum_congr rfl fun i _ => by rw [smul_eq_mul, mul_comm]
+  rw [← IsFisherTangent.fisherInformation_pi h]
+  exact ⟨hN.fisherInformation_pos h1, hN.inv_fisherInformation_le_variance h1⟩
 
 end PhysicsMath.Mathematics
