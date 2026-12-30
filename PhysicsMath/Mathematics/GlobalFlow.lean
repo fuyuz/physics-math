@@ -198,103 +198,84 @@ theorem IsLipschitzField.isTame_picardStep (hB : IsLipschitzField B Λ)
       mul_le_mul_of_nonneg_left htT (by positivity)
     nlinarith [norm_nonneg z, mul_nonneg hC (abs_nonneg T)]
 
-/-- **Global existence**: there is a tame solution of `Z' = B t Z_t z`, `Z_0 z = z`, for all
-initial points and all times. -/
-theorem exists_isTame_solution (hB : IsLipschitzField B Λ) :
-    ∃ Z : ℝ → P → P, IsTame Z ∧ (∀ z, Z 0 z = z) ∧
-      ∀ z t, HasDerivAt (fun s => Z s z) (B t (Z t) z) t := by
-  set W : ℕ → ℝ → P → P := fun n => (picardStep B)^[n] fun _ => id with hW
-  have hWs : ∀ n, W (n + 1) = picardStep B (W n) := fun n =>
-    Function.iterate_succ_apply' _ _ _
-  have htame : ∀ n, IsTame (W n) := by
-    intro n
-    induction n with
-    | zero => exact isTame_const_id
-    | succ n ih => rw [hWs]; exact hB.isTame_picardStep ih
-  -- the differences of the iterates
-  have hdiff : ∀ T, ∃ α, 0 ≤ α ∧ ∀ n t, |t| ≤ T → ∀ z,
+omit [CompleteSpace P] in
+/-- The differences of Picard's iterates decay like the terms of the exponential series. -/
+private theorem norm_picard_iterate_sub_le (hB : IsLipschitzField B Λ) {W : ℕ → ℝ → P → P}
+    (hW0 : W 0 = fun _ => id) (hWs : ∀ n, W (n + 1) = picardStep B (W n))
+    (htame : ∀ n, IsTame (W n)) (T : ℝ) : ∃ α, 0 ≤ α ∧ ∀ n t, |t| ≤ T → ∀ z,
       ‖W (n + 1) t z - W n t z‖ ≤ α * Λ ^ n * |t| ^ (n + 1) / (n + 1)! * (1 + ‖z‖) := by
-    intro T
-    obtain ⟨α, hα, h₁⟩ := hB.growth_id T
-    refine ⟨α, hα, fun n => ?_⟩
-    induction n with
-    | zero =>
-      intro t ht z
-      have h : W 1 t z - W 0 t z = ∫ s in (0 : ℝ)..t, B s id z := by
-        rw [hWs]
-        exact add_sub_cancel_left _ _
-      have hb : ‖∫ s in (0 : ℝ)..t, B s id z‖ ≤ α * (1 + ‖z‖) * |t - 0| :=
-        norm_integral_le_of_norm_le_const fun s hs => by
-          refine h₁ s (le_trans ?_ ht) z
-          have := abs_sub_left_of_mem_uIcc (uIoc_subset_uIcc hs)
-          simpa using this
-      rw [h]
-      refine hb.trans_eq ?_
-      simp
-      ring
-    | succ n ih =>
-      intro t ht z
-      have hi : ∀ m, IntervalIntegrable (fun s => B s (W m s) z) volume 0 t := fun m =>
-        (hB.continuous_integrand (htame m) z).intervalIntegrable 0 t
-      have h : W (n + 1 + 1) t z - W (n + 1) t z
-          = ∫ s in (0 : ℝ)..t, (B s (W (n + 1) s) z - B s (W n s) z) := by
-        rw [integral_sub (hi _) (hi _), hWs (n + 1), picardStep]
-        conv_lhs => arg 2; rw [hWs n]
-        exact add_sub_add_left_eq_sub _ _ _
-      set K : ℝ := Λ * (α * Λ ^ n / (n + 1)!) * (1 + ‖z‖) with hK
-      have hK0 : 0 ≤ K := by
-        have := hB.nonneg
-        positivity
-      have hle : ‖∫ s in (0 : ℝ)..t, (B s (W (n + 1) s) z - B s (W n s) z)‖
-          ≤ |∫ s in (0 : ℝ)..t, K * |s| ^ (n + 1)| := by
-        refine norm_integral_le_abs_of_norm_le (ae_restrict_of_forall_mem measurableSet_uIoc
-          fun s hs => ?_) (by exact Continuous.intervalIntegrable (by fun_prop) _ _)
-        have hsT : |s| ≤ T := by
-          refine le_trans ?_ ht
-          have := abs_sub_left_of_mem_uIcc (uIoc_subset_uIcc hs)
-          simpa using this
-        refine (hB.lipschitz s _ _ ((htame (n + 1)).isLinearGrowthMap s)
-          ((htame n).isLinearGrowthMap s) _ (fun w => ih s hsT w) z).trans_eq ?_
-        rw [hK]
-        ring
-      rw [h]
-      refine hle.trans_eq ?_
-      rw [intervalIntegral.integral_const_mul, abs_mul, abs_of_nonneg hK0, abs_integral_abs_pow, hK,
-        Nat.factorial_succ (n + 1)]
-      have : ((n + 1)! : ℝ) ≠ 0 := by positivity
-      push_cast
-      field_simp
-      ring
-  -- the limit
-  have hcauchy : ∀ T, ∃ u : ℕ → ℝ, Summable u ∧ (∀ n, 0 ≤ u n) ∧ ∀ n t, |t| ≤ T → ∀ z,
-      ‖W (n + 1) t z - W n t z‖ ≤ u n * (1 + ‖z‖) := by
-    intro T
-    obtain ⟨α, hα, h⟩ := hdiff T
-    refine ⟨fun n => α * |T| * ((Λ * |T|) ^ n / n !), ?_, fun n => ?_, fun n t ht z => ?_⟩
-    · exact (Real.summable_pow_div_factorial _).mul_left _
-    · have := hB.nonneg
+  obtain ⟨α, hα, h₁⟩ := hB.growth_id T
+  refine ⟨α, hα, fun n => ?_⟩
+  induction n with
+  | zero =>
+    intro t ht z
+    have h : W 1 t z - W 0 t z = ∫ s in (0 : ℝ)..t, B s id z := by
+      rw [hWs, picardStep, hW0]
+      exact add_sub_cancel_left _ _
+    have hb : ‖∫ s in (0 : ℝ)..t, B s id z‖ ≤ α * (1 + ‖z‖) * |t - 0| :=
+      norm_integral_le_of_norm_le_const fun s hs => by
+        refine h₁ s (le_trans ?_ ht) z
+        have := abs_sub_left_of_mem_uIcc (uIoc_subset_uIcc hs)
+        simpa using this
+    rw [h]
+    refine hb.trans_eq ?_
+    simp
+    ring
+  | succ n ih =>
+    intro t ht z
+    have hi : ∀ m, IntervalIntegrable (fun s => B s (W m s) z) volume 0 t := fun m =>
+      (hB.continuous_integrand (htame m) z).intervalIntegrable 0 t
+    have h : W (n + 1 + 1) t z - W (n + 1) t z
+        = ∫ s in (0 : ℝ)..t, (B s (W (n + 1) s) z - B s (W n s) z) := by
+      rw [integral_sub (hi _) (hi _), hWs (n + 1), picardStep]
+      conv_lhs => arg 2; rw [hWs n]
+      exact add_sub_add_left_eq_sub _ _ _
+    set K : ℝ := Λ * (α * Λ ^ n / (n + 1)!) * (1 + ‖z‖) with hK
+    have hK0 : 0 ≤ K := by
+      have := hB.nonneg
       positivity
-    · refine (h n t ht z).trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
-      have hΛ := hB.nonneg
-      have htT : |t| ≤ |T| := ht.trans (le_abs_self T)
-      have h1 : α * Λ ^ n * |t| ^ (n + 1) ≤ α * Λ ^ n * |T| ^ (n + 1) := by gcongr
-      have h2 : (n ! : ℝ) ≤ (n + 1)! := by exact_mod_cast Nat.factorial_le (Nat.le_succ n)
-      refine (div_le_div₀ (by positivity) h1 (by positivity) h2).trans_eq ?_
-      change _ = α * |T| * ((Λ * |T|) ^ n / (n ! : ℝ))
-      rw [mul_pow, pow_succ]
+    have hle : ‖∫ s in (0 : ℝ)..t, (B s (W (n + 1) s) z - B s (W n s) z)‖
+        ≤ |∫ s in (0 : ℝ)..t, K * |s| ^ (n + 1)| := by
+      refine norm_integral_le_abs_of_norm_le (ae_restrict_of_forall_mem measurableSet_uIoc
+        fun s hs => ?_) (by exact Continuous.intervalIntegrable (by fun_prop) _ _)
+      have hsT : |s| ≤ T := by
+        refine le_trans ?_ ht
+        have := abs_sub_left_of_mem_uIcc (uIoc_subset_uIcc hs)
+        simpa using this
+      refine (hB.lipschitz s _ _ ((htame (n + 1)).isLinearGrowthMap s)
+        ((htame n).isLinearGrowthMap s) _ (fun w => ih s hsT w) z).trans_eq ?_
+      rw [hK]
       ring
-  set Z : ℝ → P → P := fun t z => z + ∑' n, (W (n + 1) t z - W n t z) with hZ
-  have htel : ∀ n t z, z + ∑ m ∈ Finset.range n, (W (m + 1) t z - W m t z) = W n t z := by
+    rw [h]
+    refine hle.trans_eq ?_
+    rw [intervalIntegral.integral_const_mul, abs_mul, abs_of_nonneg hK0, abs_integral_abs_pow, hK,
+      Nat.factorial_succ (n + 1)]
+    have : ((n + 1)! : ℝ) ≠ 0 := by positivity
+    push_cast
+    field_simp
+    ring
+
+omit [NormedSpace ℝ P] in
+/-- A sequence of tame families with summable differences, relative to `1 + ‖z‖`, converges to a
+tame family, uniformly relative to `1 + ‖z‖` on bounded time intervals. -/
+private theorem exists_isTame_limit {W : ℕ → ℝ → P → P} (htame : ∀ n, IsTame (W n))
+    (hcauchy : ∀ T, ∃ u : ℕ → ℝ, Summable u ∧ (∀ n, 0 ≤ u n) ∧ ∀ n t, |t| ≤ T → ∀ z,
+      ‖W (n + 1) t z - W n t z‖ ≤ u n * (1 + ‖z‖)) :
+    ∃ Z : ℝ → P → P, IsTame Z ∧ (∀ t z, Tendsto (fun n => W n t z) atTop (𝓝 (Z t z))) ∧
+      ∀ T, ∃ v : ℕ → ℝ, Tendsto v atTop (𝓝 0) ∧ ∀ n t, |t| ≤ T → ∀ z,
+        ‖Z t z - W n t z‖ ≤ v n * (1 + ‖z‖) := by
+  set Z : ℝ → P → P := fun t z => W 0 t z + ∑' n, (W (n + 1) t z - W n t z) with hZ
+  have htel : ∀ n t z, W 0 t z + ∑ m ∈ Finset.range n, (W (m + 1) t z - W m t z) = W n t z := by
     intro n t z
     rw [Finset.sum_range_sub fun m => W m t z]
-    exact add_sub_cancel z (W n t z)
+    exact add_sub_cancel (W 0 t z) (W n t z)
   have hsum : ∀ t z, Summable fun n => W (n + 1) t z - W n t z := by
     intro t z
     obtain ⟨u, hu, _, h⟩ := hcauchy |t|
     exact .of_norm_bounded (hu.mul_right (1 + ‖z‖)) fun n => h n t le_rfl z
   have hlim : ∀ t z, Tendsto (fun n => W n t z) atTop (𝓝 (Z t z)) := by
     intro t z
-    have := ((hsum t z).hasSum.tendsto_sum_nat).const_add z
+    have := ((hsum t z).hasSum.tendsto_sum_nat).const_add (W 0 t z)
     simpa only [htel] using this
   have htail : ∀ T, ∃ v : ℕ → ℝ, Tendsto v atTop (𝓝 0) ∧ (∀ n, 0 ≤ v n) ∧ ∀ n t, |t| ≤ T → ∀ z,
       ‖Z t z - W n t z‖ ≤ v n * (1 + ‖z‖) := by
@@ -339,6 +320,39 @@ theorem exists_isTame_solution (hB : IsLipschitzField B Λ) :
       refine ⟨C + v 0, add_nonneg hC (hv0 0), fun t ht z => ?_⟩
       have := norm_le_norm_add_norm_sub' (Z t z) (W 0 t z)
       linarith [h 0 t ht z, h0 t ht z]
+  exact ⟨Z, htameZ, hlim, fun T => let ⟨v, hv, _, h⟩ := htail T; ⟨v, hv, h⟩⟩
+
+/-- **Global existence**: there is a tame solution of `Z' = B t Z_t z`, `Z_0 z = z`, for all
+initial points and all times. -/
+theorem exists_isTame_solution (hB : IsLipschitzField B Λ) :
+    ∃ Z : ℝ → P → P, IsTame Z ∧ (∀ z, Z 0 z = z) ∧
+      ∀ z t, HasDerivAt (fun s => Z s z) (B t (Z t) z) t := by
+  set W : ℕ → ℝ → P → P := fun n => (picardStep B)^[n] fun _ => id with hW
+  have hWs : ∀ n, W (n + 1) = picardStep B (W n) := fun n =>
+    Function.iterate_succ_apply' _ _ _
+  have htame : ∀ n, IsTame (W n) := by
+    intro n
+    induction n with
+    | zero => exact isTame_const_id
+    | succ n ih => rw [hWs]; exact hB.isTame_picardStep ih
+  have hcauchy : ∀ T, ∃ u : ℕ → ℝ, Summable u ∧ (∀ n, 0 ≤ u n) ∧ ∀ n t, |t| ≤ T → ∀ z,
+      ‖W (n + 1) t z - W n t z‖ ≤ u n * (1 + ‖z‖) := by
+    intro T
+    obtain ⟨α, hα, h⟩ := norm_picard_iterate_sub_le hB rfl hWs htame T
+    refine ⟨fun n => α * |T| * ((Λ * |T|) ^ n / n !), ?_, fun n => ?_, fun n t ht z => ?_⟩
+    · exact (Real.summable_pow_div_factorial _).mul_left _
+    · have := hB.nonneg
+      positivity
+    · refine (h n t ht z).trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
+      have hΛ := hB.nonneg
+      have htT : |t| ≤ |T| := ht.trans (le_abs_self T)
+      have h1 : α * Λ ^ n * |t| ^ (n + 1) ≤ α * Λ ^ n * |T| ^ (n + 1) := by gcongr
+      have h2 : (n ! : ℝ) ≤ (n + 1)! := by exact_mod_cast Nat.factorial_le (Nat.le_succ n)
+      refine (div_le_div₀ (by positivity) h1 (by positivity) h2).trans_eq ?_
+      change _ = α * |T| * ((Λ * |T|) ^ n / (n ! : ℝ))
+      rw [mul_pow, pow_succ]
+      ring
+  obtain ⟨Z, htameZ, hlim, htail⟩ := exists_isTame_limit htame hcauchy
   refine ⟨Z, htameZ, fun z => ?_, fun z t => ?_⟩
   · have h : ∀ n, W n 0 z = z := by
       intro n
@@ -349,7 +363,7 @@ theorem exists_isTame_solution (hB : IsLipschitzField B Λ) :
   -- the limit solves the integral equation
   have hint : ∀ t, Z t z = z + ∫ s in (0 : ℝ)..t, B s (Z s) z := by
     intro t
-    obtain ⟨v, hv, _, h⟩ := htail |t|
+    obtain ⟨v, hv, h⟩ := htail |t|
     refine tendsto_nhds_unique ((hlim t z).comp (tendsto_add_atTop_nat 1)) ?_
     have : Tendsto (fun n => ∫ s in (0 : ℝ)..t, B s (W n s) z) atTop
         (𝓝 (∫ s in (0 : ℝ)..t, B s (Z s) z)) := by
