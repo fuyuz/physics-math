@@ -38,7 +38,8 @@ Heaviside–Lorentz units with `c = 1`.
 - `escape_fraction`
 
 ## References
-- E. Fermi, *On the origin of the cosmic radiation*, Phys. Rev. **75**, 1169 (1949), doi 10.1103/PhysRev.75.1169
+- E. Fermi, *On the origin of the cosmic radiation*, Phys. Rev. **75**, 1169 (1949),
+  doi 10.1103/PhysRev.75.1169
 - T. G. Northrop, E. Teller, *Stability of the adiabatic motion of charged particles in the
   earth's field*, Phys. Rev. **117**, 215 (1960), doi 10.1103/PhysRev.117.215
 - J. D. Jackson, *Classical Electrodynamics*
