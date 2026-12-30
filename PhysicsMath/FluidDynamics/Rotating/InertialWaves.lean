@@ -61,6 +61,29 @@ noncomputable def inertialGroupVelocity (Ω s : ℝ) (k : Fin 3 → ℝ) : Fin 3
 
 variable {ρ Ω A s κ : ℝ} {k e₁ e₂ : Fin 3 → ℝ}
 
+/-- `e₃ × e₁` and `e₃ × e₂` in the orthonormal frame `e₁, e₂, e₁ × e₂`. -/
+private theorem cross_vertical_frame (h1 : e₁ ⬝ᵥ e₁ = 1) (h2 : e₂ ⬝ᵥ e₂ = 1)
+    (h12 : e₁ ⬝ᵥ e₂ = 0) :
+    let n := e₁ ⨯₃ e₂
+    (![0, 0, 1] : Fin 3 → ℝ) ⨯₃ e₁ = n 2 • e₂ - e₂ 2 • n
+      ∧ (![0, 0, 1] : Fin 3 → ℝ) ⨯₃ e₂ = e₁ 2 • n - n 2 • e₁ := by
+  intro n
+  have hn : n = e₁ ⨯₃ e₂ := rfl
+  have b1 : e₂ ⨯₃ n = e₁ := by
+    rw [hn, cross_cross_eq_smul_sub_smul', h2, h12, one_smul, zero_smul, sub_zero]
+  have b2 : n ⨯₃ e₁ = e₂ := by
+    rw [hn, cross_cross_eq_smul_sub_smul, h1, dotProduct_comm, h12, one_smul, zero_smul,
+      sub_zero]
+  have c1 : (![0, 0, 1] : Fin 3 → ℝ) ⨯₃ e₁ = n 2 • e₂ - e₂ 2 • n := by
+    conv_lhs => rw [← b1]
+    rw [cross_cross_eq_smul_sub_smul']
+    simp [dotProduct, Fin.sum_univ_three, mul_comm]
+  have c2 : (![0, 0, 1] : Fin 3 → ℝ) ⨯₃ e₂ = e₁ 2 • n - n 2 • e₁ := by
+    conv_lhs => rw [← b2]
+    rw [cross_cross_eq_smul_sub_smul']
+    simp [dotProduct, Fin.sum_univ_three, mul_comm]
+  exact ⟨c1, c2⟩
+
 /-- **Inertial waves**: for `s = ±1` and an orthonormal pair `e₁, e₂` with `k = κ e₁ × e₂`,
 `κ > 0`, the circularly polarized wave with the frequency `s 2Ω k₃/κ` solves Euler's equations in
 the rotating frame exactly, and has no divergence. -/
@@ -85,20 +108,8 @@ theorem solvesEuler_inertialWave (hs : s ^ 2 = 1) (hκ : 0 < κ) (h1 : e₁ ⬝�
     rw [hk, smul_dotProduct, dotProduct_comm, dot_self_cross, smul_zero]
   have ke2 : k ⬝ᵥ e₂ = 0 := by
     rw [hk, smul_dotProduct, dotProduct_comm, dot_cross_self, smul_zero]
-  -- the two vectors `e₃ × e₁` and `e₃ × e₂`
-  have b1 : e₂ ⨯₃ n = e₁ := by
-    rw [hn, cross_cross_eq_smul_sub_smul', h2, h12, one_smul, zero_smul, sub_zero]
-  have b2 : n ⨯₃ e₁ = e₂ := by
-    rw [hn, cross_cross_eq_smul_sub_smul, h1, dotProduct_comm, h12, one_smul, zero_smul,
-      sub_zero]
-  have c1 : (![0, 0, 1] : Fin 3 → ℝ) ⨯₃ e₁ = n 2 • e₂ - e₂ 2 • n := by
-    conv_lhs => rw [← b1]
-    rw [cross_cross_eq_smul_sub_smul']
-    simp [dotProduct, Fin.sum_univ_three, mul_comm]
-  have c2 : (![0, 0, 1] : Fin 3 → ℝ) ⨯₃ e₂ = e₁ 2 • n - n 2 • e₁ := by
-    conv_lhs => rw [← b2]
-    rw [cross_cross_eq_smul_sub_smul']
-    simp [dotProduct, Fin.sum_univ_three, mul_comm]
+  obtain ⟨c1, c2⟩ := cross_vertical_frame h1 h2 h12
+  rw [← hn] at c1 c2
   set u := inertialWave A s ω k e₁ e₂ with hu
   set g : Fin 3 → ℝ → ℝ := fun i θ => A * cos θ * e₁ i + s * A * sin θ * e₂ i with hg
   set g' : Fin 3 → ℝ → ℝ := fun i θ => A * -sin θ * e₁ i + s * A * cos θ * e₂ i with hg'
