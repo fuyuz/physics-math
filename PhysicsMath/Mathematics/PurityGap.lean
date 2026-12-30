@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import PhysicsMath.Mathematics.HermitianLevels
 
 /-!
 # A gap from the purity of the Boltzmann weights
@@ -21,6 +22,7 @@ assumption is used.
 - `exists_isolated_of_purity`: from the purity to a gap of the eigenvalues
 - `exists_isGroundStateWithGap`: from an isolated eigenvalue to a ground state with a gap
 - `card_eigenvalues_lt_of_isolated`: only one level lies below `E + γ`
+- `IsGroundStateWithGap.posSemidef`, `.eq_smul`: it is the lowest energy, and it is not degenerate
 -/
 
 @[expose] public section
@@ -228,5 +230,123 @@ theorem IsGroundStateWithGap.exists_isolated (hH : H.IsHermitian) {E γ : ℝ} {
     exact congrArg WithLp.ofLp h1
   refine ⟨i₀, hi₀, fun i hi => not_lt.1 fun hlt => ?_⟩
   exact hlow i i₀ hi hlt (by rw [hi₀]; linarith)
+
+/-- Renaming the basis of a Hermitian matrix, also by an equivalence between two index types,
+does not change sums over its eigenvalues. -/
+theorem sum_eigenvalues_submatrix_equiv {n : Type*} [Fintype n] [DecidableEq n]
+    (hH : H.IsHermitian) (e : n ≃ m) (hH' : (H.submatrix e e).IsHermitian) (f : ℝ → ℝ) :
+    ∑ i, f (hH'.eigenvalues i) = ∑ i, f (hH.eigenvalues i) := by
+  set b : Module.Basis m ℂ (n → ℂ) :=
+    (hH.eigenvectorBasis.toBasis.map (WithLp.linearEquiv 2 ℂ (m → ℂ))).map
+      (LinearEquiv.funCongrLeft ℂ ℂ e) with hb
+  refine sum_eigenvalues_eq_of_basis hH' b hH.eigenvalues (fun k => ?_) f
+  have h1 : b k = (hH.eigenvectorBasis k).ofLp ∘ e := by
+    rw [hb, Module.Basis.map_apply, Module.Basis.map_apply, OrthonormalBasis.coe_toBasis]
+    rfl
+  have h2 : ((hH.eigenvectorBasis k).ofLp ∘ e) ∘ e.symm = (hH.eigenvectorBasis k).ofLp := by
+    funext x
+    simp
+  rw [h1, submatrix_mulVec_equiv, h2, hH.mulVec_eigenvectorBasis, ← Complex.coe_smul]
+  rfl
+
+namespace IsGroundStateWithGap
+
+variable {E γ : ℝ} {ψ : m → ℂ}
+
+/-- Adding a multiple of the identity shifts the energy and leaves the gap. -/
+theorem add_smul_one (h : IsGroundStateWithGap H E γ ψ) (c : ℝ) :
+    IsGroundStateWithGap (H + (c : ℂ) • 1) (E + c) γ ψ := by
+  have e : ∀ v : m → ℂ, (H + (c : ℂ) • 1) *ᵥ v = H *ᵥ v + (c : ℂ) • v := fun v => by
+    rw [add_mulVec, smul_mulVec, one_mulVec]
+  refine ⟨h.normalized, ?_, fun v hv => ?_⟩
+  · rw [e, h.eigen, Complex.ofReal_add, add_smul]
+  · rw [e, dotProduct_add, dotProduct_smul, smul_eq_mul, Complex.add_re, Complex.re_ofReal_mul]
+    linear_combination h.above v hv
+
+omit [DecidableEq m] in
+/-- Renaming the basis keeps the ground state and the gap. -/
+theorem submatrix {n : Type*} [Fintype n] (h : IsGroundStateWithGap H E γ ψ) (e : n ≃ m) :
+    IsGroundStateWithGap (H.submatrix e e) E γ (ψ ∘ e) := by
+  have hdot : ∀ a b : m → ℂ, star (a ∘ e) ⬝ᵥ (b ∘ e) = star a ⬝ᵥ b := fun a b =>
+    comp_equiv_dotProduct_comp_equiv (star a) b e
+  have hmul : ∀ a : n → ℂ, H.submatrix e e *ᵥ a = (H *ᵥ (a ∘ e.symm)) ∘ e := fun a =>
+    submatrix_mulVec_equiv _ _ _ _
+  refine ⟨(hdot ψ ψ).trans h.normalized, ?_, fun v hv => ?_⟩
+  · have e1 : (ψ ∘ e) ∘ e.symm = ψ := by
+      funext x
+      simp
+    rw [hmul, e1, h.eigen]
+    rfl
+  · have e1 : v = (v ∘ e.symm) ∘ e := by
+      funext x
+      simp
+    have h1 := h.above (v ∘ e.symm) (by rwa [← hdot, ← e1])
+    rw [hmul]
+    have h2 : star v ⬝ᵥ v = star (v ∘ e.symm) ⬝ᵥ (v ∘ e.symm) := by
+      rw [← hdot, ← e1]
+    have h3 : star v ⬝ᵥ ((H *ᵥ (v ∘ e.symm)) ∘ e)
+        = star (v ∘ e.symm) ⬝ᵥ (H *ᵥ (v ∘ e.symm)) := by
+      rw [← hdot, ← e1]
+    rwa [h2, h3]
+
+omit [DecidableEq m] in
+/-- The part of a vector orthogonal to the ground state, and its energy. -/
+private theorem split (h : IsGroundStateWithGap H E γ ψ) (hH : H.IsHermitian) (v : m → ℂ) :
+    ∃ (c : ℂ) (w : m → ℂ), v = c • ψ + w ∧ star ψ ⬝ᵥ w = 0 ∧
+      (star v ⬝ᵥ (H *ᵥ v)).re - E * (star v ⬝ᵥ v).re
+        = (star w ⬝ᵥ (H *ᵥ w)).re - E * (star w ⬝ᵥ w).re := by
+  set c := star ψ ⬝ᵥ v with hc
+  set w := v - c • ψ with hw
+  have horth : star ψ ⬝ᵥ w = 0 := by
+    rw [hw, dotProduct_sub, dotProduct_smul, h.normalized, ← hc, smul_eq_mul, mul_one, sub_self]
+  have horth' : star w ⬝ᵥ ψ = 0 := by
+    rw [star_dotProduct, horth, star_zero]
+  have hv : v = c • ψ + w := by
+    rw [hw, add_sub_cancel]
+  have hHw : star ψ ⬝ᵥ (H *ᵥ w) = 0 := by
+    have h1 : star ψ ᵥ* H = star (H *ᵥ ψ) := by rw [star_mulVec, hH.eq]
+    rw [dotProduct_mulVec, h1, h.eigen, star_smul, smul_dotProduct, horth, smul_zero]
+  refine ⟨c, w, hv, horth, ?_⟩
+  have key : star v ⬝ᵥ (H *ᵥ v) - (E : ℂ) * (star v ⬝ᵥ v)
+      = star w ⬝ᵥ (H *ᵥ w) - (E : ℂ) * (star w ⬝ᵥ w) := by
+    rw [hv]
+    simp only [mulVec_add, mulVec_smul, h.eigen, star_add, star_smul, add_dotProduct,
+      dotProduct_add, smul_dotProduct, dotProduct_smul, h.normalized, horth, horth', hHw,
+      smul_eq_mul]
+    ring
+  have := congrArg Complex.re key
+  rwa [Complex.sub_re, Complex.sub_re, Complex.re_ofReal_mul, Complex.re_ofReal_mul] at this
+
+/-- No state has an energy below that of the ground state. -/
+theorem posSemidef (h : IsGroundStateWithGap H E γ ψ) (hH : H.IsHermitian) (hγ : 0 ≤ γ) :
+    (H - (E : ℂ) • 1).PosSemidef := by
+  have hA : (H - (E : ℂ) • 1).IsHermitian :=
+    hH.sub (isHermitian_one.smul (Complex.conj_ofReal E))
+  refine .of_dotProduct_mulVec_nonneg hA fun v => Complex.nonneg_iff.2 ⟨?_, ?_⟩
+  · obtain ⟨c, w, -, horth, he⟩ := h.split hH v
+    have h1 := h.above w horth
+    have h2 : 0 ≤ (star w ⬝ᵥ w).re := (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg w)).1
+    rw [sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul,
+      Complex.sub_re, Complex.re_ofReal_mul, he]
+    linear_combination h1 + mul_nonneg hγ h2
+  · exact (hA.im_star_dotProduct_mulVec_self v).symm
+
+omit [DecidableEq m] in
+/-- With a gap `γ > 0`, every state of energy `E` is a multiple of the ground state. -/
+theorem eq_smul (h : IsGroundStateWithGap H E γ ψ) (hH : H.IsHermitian) (hγ : 0 < γ)
+    {v : m → ℂ} (hv : H *ᵥ v = (E : ℂ) • v) : ∃ c : ℂ, v = c • ψ := by
+  obtain ⟨c, w, hsplit, horth, he⟩ := h.split hH v
+  refine ⟨c, ?_⟩
+  have h1 := h.above w horth
+  have h2 : (star v ⬝ᵥ (H *ᵥ v)).re = E * (star v ⬝ᵥ v).re := by
+    rw [hv, dotProduct_smul, smul_eq_mul, Complex.re_ofReal_mul]
+  have h3 : 0 ≤ (star w ⬝ᵥ w).re := (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg w)).1
+  have h4 : (star w ⬝ᵥ w).re = 0 :=
+    le_antisymm (le_of_mul_le_mul_left (by linear_combination h1 - he + h2) hγ) h3
+  have h5 : star w ⬝ᵥ w = 0 := Complex.ext h4
+    (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg w)).2.symm
+  rwa [dotProduct_star_self_eq_zero.1 h5, add_zero] at hsplit
+
+end IsGroundStateWithGap
 
 end PhysicsMath.Mathematics
