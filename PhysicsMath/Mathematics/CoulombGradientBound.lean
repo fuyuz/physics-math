@@ -34,57 +34,21 @@ local notation "E₃" => EuclideanSpace ℝ (Fin 3)
 noncomputable def gradientSq (f : E₃ → ℝ) (x : E₃) : ℝ :=
   ∑ i, fderiv ℝ f x (EuclideanSpace.single i 1) ^ 2
 
-/-- The inequality with `√(|x - y|² + ε²)` in place of `|x - y|`. -/
-private theorem soft_bound {f : E₃ → ℝ} (hf : ContDiff ℝ 1 f) (h2 : Integrable fun x => f x ^ 2)
+/-- The Cauchy–Schwarz inequality after integration by parts: for a field `u` with `|u| ≤ 1` and
+bounded derivatives `v_i = ∂_i u_i`, `(∫ (div u) f²)² ≤ 4 ∫ |∇f|² ∫ f²`. -/
+private theorem sq_integral_div_mul_sq_le {f : E₃ → ℝ} (hf : ContDiff ℝ 1 f)
+    (h2 : Integrable fun x => f x ^ 2)
     (hd : ∀ i : Fin 3, Integrable fun x => fderiv ℝ f x (EuclideanSpace.single i 1) ^ 2)
-    (y : E₃) {ε : ℝ} (hε : 0 < ε) :
-    Integrable (fun x => f x ^ 2 / √(‖x - y‖ ^ 2 + ε ^ 2)) ∧
-      (∫ x, f x ^ 2 / √(‖x - y‖ ^ 2 + ε ^ 2)) ^ 2
-        ≤ (∫ x, gradientSq f x) * ∫ x, f x ^ 2 := by
+    {u v : Fin 3 → E₃ → ℝ} (huc : ∀ i, Continuous (u i)) (hvc : ∀ i, Continuous (v i))
+    (husum : ∀ x, ∑ i, u i x ^ 2 ≤ 1) {C : ℝ} (hv1 : ∀ i x, ‖v i x‖ ≤ C)
+    (hderiv : ∀ i x, HasLineDerivAt ℝ (u i) (v i x) x (EuclideanSpace.single i 1)) :
+    (∑ i, ∫ x, v i x * f x ^ 2) ^ 2 ≤ 4 * (∫ x, gradientSq f x) * ∫ x, f x ^ 2 := by
   set e : Fin 3 → E₃ := fun i => EuclideanSpace.single i 1 with he
-  set s : E₃ → ℝ := fun x => √(‖x - y‖ ^ 2 + ε ^ 2) with hs
-  have hρ : ∀ x : E₃, 0 < ‖x - y‖ ^ 2 + ε ^ 2 := fun x =>
-    add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_pos hε 2)
-  have hs0 : ∀ x, 0 < s x := fun x => sqrt_pos.2 (hρ x)
-  have hs2 : ∀ x, s x ^ 2 = ‖x - y‖ ^ 2 + ε ^ 2 := fun x => sq_sqrt (hρ x).le
-  have hsε : ∀ x, ε ≤ s x := fun x => by
-    refine (sqrt_sq hε.le).symm.le.trans (sqrt_le_sqrt ?_)
-    exact le_add_of_nonneg_left (sq_nonneg _)
-  have hsc : Continuous s :=
-    (((continuous_id.sub continuous_const).norm.pow 2).add continuous_const).sqrt
-  set u : Fin 3 → E₃ → ℝ := fun i x => (x i - y i) / s x with hu
-  set v : Fin 3 → E₃ → ℝ := fun i x => 1 / s x - (x i - y i) ^ 2 / s x ^ 3 with hv
   set d : Fin 3 → E₃ → ℝ := fun i x => 2 * (f x * fderiv ℝ f x (e i)) with hdd
-  have coord : ∀ i (x : E₃), |x i - y i| ≤ s x := fun i x => by
-    have h1 := PiLp.norm_apply_le (x - y) i
-    rw [Real.norm_eq_abs] at h1
-    refine h1.trans ((sqrt_sq (norm_nonneg _)).symm.le.trans (sqrt_le_sqrt ?_))
-    exact le_add_of_nonneg_right (sq_nonneg _)
-  have hxc : ∀ i, Continuous fun x : E₃ => x i - y i := fun i =>
-    (PiLp.continuous_apply 2 _ i).sub continuous_const
-  have huc : ∀ i, Continuous (u i) := fun i => (hxc i).div hsc fun x => (hs0 x).ne'
-  have hvc : ∀ i, Continuous (v i) := fun i =>
-    (continuous_const.div hsc fun x => (hs0 x).ne').sub
-      (((hxc i).pow 2).div (hsc.pow 3) fun x => pow_ne_zero 3 (hs0 x).ne')
   have hu1 : ∀ i x, ‖u i x‖ ≤ 1 := fun i x => by
-    simp only [hu]
-    rw [Real.norm_eq_abs, abs_div, abs_of_pos (hs0 x), div_le_one (hs0 x)]
-    exact coord i x
-  have hv1 : ∀ i x, ‖v i x‖ ≤ 2 / ε := fun i x => by
-    have h1 : 1 / s x ≤ 1 / ε := one_div_le_one_div_of_le hε (hsε x)
-    have h3 : (x i - y i) ^ 2 / s x ^ 3 ≤ 1 / s x := by
-      have h4 := pow_le_pow_left₀ (abs_nonneg _) (coord i x) 2
-      rw [sq_abs] at h4
-      have h5 := hs0 x
-      rw [div_le_div_iff₀ (pow_pos h5 3) h5]
-      have h6 := mul_le_mul_of_nonneg_right h4 h5.le
-      refine h6.trans_eq ?_
-      ring
-    have p1 : 0 ≤ 1 / s x := (one_div_pos.2 (hs0 x)).le
-    have p2 : 0 ≤ (x i - y i) ^ 2 / s x ^ 3 := div_nonneg (sq_nonneg _) (pow_nonneg (hs0 x).le _)
-    simp only [hv]
-    rw [Real.norm_eq_abs, abs_le, show 2 / ε = 1 / ε + 1 / ε by ring]
-    constructor <;> linarith
+    rw [Real.norm_eq_abs, ← sq_le_one_iff_abs_le_one]
+    exact (Finset.single_le_sum (f := fun i => u i x ^ 2) (fun _ _ => sq_nonneg _)
+      (Finset.mem_univ i)).trans (husum x)
   have hdc : ∀ i, Continuous fun x => fderiv ℝ f x (e i) := fun i =>
     (hf.continuous_fderiv one_ne_zero).clm_apply continuous_const
   have hdi : ∀ i, Integrable (d i) := fun i => by
@@ -106,28 +70,6 @@ private theorem soft_bound {f : E₃ → ℝ} (hf : ContDiff ℝ 1 f) (h2 : Inte
       exact pow_le_one₀ (norm_nonneg _) (hu1 i x))
   have hibp : ∀ i, ∫ x, u i x * d i x = -∫ x, v i x * f x ^ 2 := by
     intro i
-    have hderiv : ∀ x, HasLineDerivAt ℝ (u i) (v i x) x (e i) := by
-      intro x
-      have h0 : x + (0 : ℝ) • e i = x := by simp
-      have hxi : HasDerivAt (fun t : ℝ => (x + t • e i) i - y i) 1 0 := by
-        have c : (fun t : ℝ => (x + t • e i) i - y i) = fun t => x i + t - y i := by
-          funext t
-          simp [he]
-        rw [c]
-        exact ((hasDerivAt_id (0 : ℝ)).const_add (x i)).sub_const (y i)
-      have hn : HasLineDerivAt ℝ (fun z : E₃ => ‖z - y‖ ^ 2) (2 * (x i - y i)) x (e i) := by
-        have := ((hasFDerivAt_id x).sub_const y).norm_sq.hasLineDerivAt (e i)
-        refine this.congr_deriv ?_
-        simp [he, EuclideanSpace.inner_single_right]
-      rw [HasLineDerivAt] at hn ⊢
-      have hr := (hn.add_const (ε ^ 2)).sqrt (by rw [h0]; exact (hρ x).ne')
-      have h1 := hxi.div hr (by rw [h0]; exact (hs0 x).ne')
-      rw [h0] at h1
-      refine h1.congr_deriv ?_
-      have h5 := (hs0 x).ne'
-      have hsx : √(‖x - y‖ ^ 2 + ε ^ 2) = s x := by simp only [hs]
-      simp only [hv, hsx]
-      field_simp
     have hf' : ∀ x, HasLineDerivAt ℝ (fun z => f z ^ 2) (d i x) x (e i) := by
       intro x
       have h := ((hf.differentiable one_ne_zero x).hasFDerivAt.pow 2).hasLineDerivAt (e i)
@@ -138,7 +80,7 @@ private theorem soft_bound {f : E₃ → ℝ} (hf : ContDiff ℝ 1 f) (h2 : Inte
     exact integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable
       (μ := volume) (B := ContinuousLinearMap.mul ℝ ℝ) (v := e i)
       (f := u i) (f' := v i) (g := fun x => f x ^ 2) (g' := d i)
-      (hvf i) (hud i) (huf i) (fun x _ => hderiv x) (fun x _ => hf' x)
+      (hvf i) (hud i) (huf i) (fun x _ => hderiv i x) (fun x _ => hf' x)
   -- the square of `∂f + l u f` is nonnegative
   set T := ∫ x, gradientSq f x with hT
   set N := ∫ x, f x ^ 2 with hN
@@ -148,14 +90,8 @@ private theorem soft_bound {f : E₃ → ℝ} (hf : ContDiff ℝ 1 f) (h2 : Inte
   have huu : ∑ i, ∫ x, u i x ^ 2 * f x ^ 2 ≤ N := by
     rw [← integral_finsetSum _ fun i _ => huuf i]
     refine integral_mono (integrable_finsetSum _ fun i _ => huuf i) h2 fun x => ?_
-    have h1 : ∑ i, u i x ^ 2 ≤ 1 := by
-      have h3 : ∑ i, (x i - y i) ^ 2 = ‖x - y‖ ^ 2 := by
-        rw [EuclideanSpace.real_norm_sq_eq]
-        rfl
-      simp only [hu, div_pow, ← Finset.sum_div, h3, hs2]
-      exact (div_le_one (hρ x)).2 (le_add_of_nonneg_right (sq_nonneg _))
     rw [← Finset.sum_mul]
-    exact (mul_le_mul_of_nonneg_right h1 (sq_nonneg _)).trans_eq (one_mul _)
+    exact (mul_le_mul_of_nonneg_right (husum x) (sq_nonneg _)).trans_eq (one_mul _)
   have hquad : ∀ l : ℝ, 0 ≤ N * (l * l) + -D * l + T := by
     intro l
     have h1 : ∀ i, 0 ≤ (∫ x, fderiv ℝ f x (e i) ^ 2) + l ^ 2 * (∫ x, u i x ^ 2 * f x ^ 2)
@@ -182,20 +118,100 @@ private theorem soft_bound {f : E₃ → ℝ} (hf : ContDiff ℝ 1 f) (h2 : Inte
     linarith
   have hdisc := discrim_le_zero hquad
   rw [discrim] at hdisc
+  linarith
+
+/-- `∂_i ((x_i - y_i)/s) = 1/s - (x_i - y_i)²/s³` for `s = √(|x - y|² + ε²)`. -/
+private theorem hasLineDerivAt_coord_div_softened (y x : E₃) (i : Fin 3) {ε : ℝ} (hε : 0 < ε) :
+    HasLineDerivAt ℝ (fun z : E₃ => (z i - y i) / √(‖z - y‖ ^ 2 + ε ^ 2))
+      (1 / √(‖x - y‖ ^ 2 + ε ^ 2) - (x i - y i) ^ 2 / √(‖x - y‖ ^ 2 + ε ^ 2) ^ 3) x
+      (EuclideanSpace.single i 1) := by
+  have hρ : 0 < ‖x - y‖ ^ 2 + ε ^ 2 := add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_pos hε 2)
+  have h0 : x + (0 : ℝ) • EuclideanSpace.single i (1 : ℝ) = x := by simp
+  have hxi : HasDerivAt (fun t : ℝ => (x + t • EuclideanSpace.single i (1 : ℝ)) i - y i) 1 0 := by
+    have c : (fun t : ℝ => (x + t • EuclideanSpace.single i (1 : ℝ)) i - y i)
+        = fun t => x i + t - y i := by
+      funext t
+      simp
+    rw [c]
+    exact ((hasDerivAt_id (0 : ℝ)).const_add (x i)).sub_const (y i)
+  have hn : HasLineDerivAt ℝ (fun z : E₃ => ‖z - y‖ ^ 2) (2 * (x i - y i)) x
+      (EuclideanSpace.single i 1) := by
+    have := ((hasFDerivAt_id x).sub_const y).norm_sq.hasLineDerivAt (EuclideanSpace.single i 1)
+    refine this.congr_deriv ?_
+    simp [EuclideanSpace.inner_single_right]
+  rw [HasLineDerivAt] at hn ⊢
+  have hr := (hn.add_const (ε ^ 2)).sqrt (by rw [h0]; exact hρ.ne')
+  have h1 := hxi.div hr (by rw [h0]; exact (sqrt_pos.2 hρ).ne')
+  rw [h0] at h1
+  refine h1.congr_deriv ?_
+  have h5 := (sqrt_pos.2 hρ).ne'
+  field_simp
+
+/-- The inequality with `√(|x - y|² + ε²)` in place of `|x - y|`. -/
+private theorem soft_bound {f : E₃ → ℝ} (hf : ContDiff ℝ 1 f) (h2 : Integrable fun x => f x ^ 2)
+    (hd : ∀ i : Fin 3, Integrable fun x => fderiv ℝ f x (EuclideanSpace.single i 1) ^ 2)
+    (y : E₃) {ε : ℝ} (hε : 0 < ε) :
+    Integrable (fun x => f x ^ 2 / √(‖x - y‖ ^ 2 + ε ^ 2)) ∧
+      (∫ x, f x ^ 2 / √(‖x - y‖ ^ 2 + ε ^ 2)) ^ 2
+        ≤ (∫ x, gradientSq f x) * ∫ x, f x ^ 2 := by
+  set s : E₃ → ℝ := fun x => √(‖x - y‖ ^ 2 + ε ^ 2) with hs
+  have hρ : ∀ x : E₃, 0 < ‖x - y‖ ^ 2 + ε ^ 2 := fun x =>
+    add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_pos hε 2)
+  have hs0 : ∀ x, 0 < s x := fun x => sqrt_pos.2 (hρ x)
+  have hs2 : ∀ x, s x ^ 2 = ‖x - y‖ ^ 2 + ε ^ 2 := fun x => sq_sqrt (hρ x).le
+  have hsε : ∀ x, ε ≤ s x := fun x => by
+    refine (sqrt_sq hε.le).symm.le.trans (sqrt_le_sqrt ?_)
+    exact le_add_of_nonneg_left (sq_nonneg _)
+  have hsc : Continuous s :=
+    (((continuous_id.sub continuous_const).norm.pow 2).add continuous_const).sqrt
+  set u : Fin 3 → E₃ → ℝ := fun i x => (x i - y i) / s x with hu
+  set v : Fin 3 → E₃ → ℝ := fun i x => 1 / s x - (x i - y i) ^ 2 / s x ^ 3 with hv
+  have coord : ∀ i (x : E₃), |x i - y i| ≤ s x := fun i x => by
+    have h1 := PiLp.norm_apply_le (x - y) i
+    rw [Real.norm_eq_abs] at h1
+    refine h1.trans ((sqrt_sq (norm_nonneg _)).symm.le.trans (sqrt_le_sqrt ?_))
+    exact le_add_of_nonneg_right (sq_nonneg _)
+  have hxc : ∀ i, Continuous fun x : E₃ => x i - y i := fun i =>
+    (PiLp.continuous_apply 2 _ i).sub continuous_const
+  have huc : ∀ i, Continuous (u i) := fun i => (hxc i).div hsc fun x => (hs0 x).ne'
+  have hvc : ∀ i, Continuous (v i) := fun i =>
+    (continuous_const.div hsc fun x => (hs0 x).ne').sub
+      (((hxc i).pow 2).div (hsc.pow 3) fun x => pow_ne_zero 3 (hs0 x).ne')
+  have hv1 : ∀ i x, ‖v i x‖ ≤ 2 / ε := fun i x => by
+    have h1 : 1 / s x ≤ 1 / ε := one_div_le_one_div_of_le hε (hsε x)
+    have h3 : (x i - y i) ^ 2 / s x ^ 3 ≤ 1 / s x := by
+      have h4 := pow_le_pow_left₀ (abs_nonneg _) (coord i x) 2
+      rw [sq_abs] at h4
+      have h5 := hs0 x
+      rw [div_le_div_iff₀ (pow_pos h5 3) h5]
+      have h6 := mul_le_mul_of_nonneg_right h4 h5.le
+      refine h6.trans_eq ?_
+      ring
+    have p1 : 0 ≤ 1 / s x := (one_div_pos.2 (hs0 x)).le
+    have p2 : 0 ≤ (x i - y i) ^ 2 / s x ^ 3 := div_nonneg (sq_nonneg _) (pow_nonneg (hs0 x).le _)
+    simp only [hv]
+    rw [Real.norm_eq_abs, abs_le, show 2 / ε = 1 / ε + 1 / ε by ring]
+    constructor <;> linarith
+  have hsum : ∀ x : E₃, ∑ i, (x i - y i) ^ 2 = ‖x - y‖ ^ 2 := fun x => by
+    rw [EuclideanSpace.real_norm_sq_eq]
+    rfl
+  have husum : ∀ x, ∑ i, u i x ^ 2 ≤ 1 := fun x => by
+    simp only [hu, div_pow, ← Finset.sum_div, hsum, hs2]
+    exact (div_le_one (hρ x)).2 (le_add_of_nonneg_right (sq_nonneg _))
   have hsint : Integrable fun x => f x ^ 2 / s x := by
     refine (h2.const_mul ε⁻¹).mono' ((hf.continuous.pow 2).div hsc
       fun x => (hs0 x).ne').aestronglyMeasurable (Eventually.of_forall fun x => ?_)
     rw [Real.norm_of_nonneg (div_nonneg (sq_nonneg _) (hs0 x).le), div_eq_inv_mul]
     exact mul_le_mul_of_nonneg_right (inv_anti₀ hε (hsε x)) (sq_nonneg _)
-  have hDle : 2 * ∫ x, f x ^ 2 / s x ≤ D := by
-    rw [hD, ← integral_finsetSum _ fun i _ => hvf i, ← integral_const_mul]
+  -- `div u` is at least `2/s`
+  have hvf : ∀ i, Integrable fun x => v i x * f x ^ 2 := fun i =>
+    h2.bdd_mul (hvc i).aestronglyMeasurable (Eventually.of_forall (hv1 i))
+  have hDle : 2 * ∫ x, f x ^ 2 / s x ≤ ∑ i, ∫ x, v i x * f x ^ 2 := by
+    rw [← integral_finsetSum _ fun i _ => hvf i, ← integral_const_mul]
     refine integral_mono (hsint.const_mul _) (integrable_finsetSum _ fun i _ => hvf i) fun x => ?_
-    have h3 : ∑ i, (x i - y i) ^ 2 = ‖x - y‖ ^ 2 := by
-      rw [EuclideanSpace.real_norm_sq_eq]
-      rfl
     have h4 : ∑ i, v i x = 3 / s x - ‖x - y‖ ^ 2 / s x ^ 3 := by
       simp only [hv, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-        ← Finset.sum_div, h3, nsmul_eq_mul, Nat.cast_ofNat, mul_one_div]
+        ← Finset.sum_div, hsum, nsmul_eq_mul, Nat.cast_ofNat, mul_one_div]
     have h5 : 2 / s x ≤ ∑ i, v i x := by
       have h6 := hs0 x
       have e1 : ∑ i, v i x - 2 / s x = ε ^ 2 / s x ^ 3 := by
@@ -211,6 +227,8 @@ private theorem soft_bound {f : E₃ → ℝ} (hf : ContDiff ℝ 1 f) (h2 : Inte
   have hI : 0 ≤ ∫ x, f x ^ 2 / s x :=
     integral_nonneg fun x => div_nonneg (sq_nonneg _) (hs0 x).le
   refine ⟨hsint, ?_⟩
+  have h6 := sq_integral_div_mul_sq_le hf h2 hd huc hvc husum hv1
+    fun i x => hasLineDerivAt_coord_div_softened y x i hε
   have h7 := pow_le_pow_left₀ (mul_nonneg zero_le_two hI) hDle 2
   nlinarith
 
