@@ -53,8 +53,8 @@ theorem isMovingDecayRate₂_zero_iff {M m₁ m₂ Γ : ℝ} (hM : 0 ≤ M)
 
 /-- **Two particles with an angular distribution**: let the density of states be
 `g(|p|, cos θ)`, where `θ` is the angle between `p` and the unit vector `u`, with `r² |g|`
-bounded for bounded `r`, and let the states of total energy at most `E` form the ball of radius `R E`. Then the
-rate is `2π R² R' ∫_{-1}^{1} g(R, z) dz / (F (2π)²)`. -/
+bounded for bounded `r`, and let the states of total energy at most `E` form the ball of radius
+`R E`. Then the rate is `2π R² R' ∫_{-1}^{1} g(R, z) dz / (F (2π)²)`. -/
 theorem isGoldenRate_two_body_angle {F E₀ R' : ℝ} {total density : Momentum → ℝ}
     {g : ℝ → ℝ → ℝ} {R : ℝ → ℝ} {u : Momentum} (hu : ‖u‖ = 1)
     (hg : Measurable (Function.uncurry g))

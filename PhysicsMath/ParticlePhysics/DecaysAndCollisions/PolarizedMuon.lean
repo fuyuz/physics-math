@@ -8,8 +8,8 @@ public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.PolarizedSpinor
 
 A muon at rest with its spin along the unit vector `n` is described by the spinor `u` with
 `γ⁵ s̸ u = u`, `s = (0, n)`, that is, `(Σ·n) u = u` with the generator `Σ/2` of the rotations
-(`gamma5_slash_spinVector_mulVec`): the spin is `+½` along `n`. In Fermi's `V - A` coupling the sum of the square of the amplitude
-over the other spins is
+(`gamma5_slash_spinVector_mulVec`): the spin is `+½` along `n`.
+In Fermi's `V - A` coupling the sum of the square of the amplitude over the other spins is
 
 `64 G² ((p - M s)·k')(q·k)`,
 

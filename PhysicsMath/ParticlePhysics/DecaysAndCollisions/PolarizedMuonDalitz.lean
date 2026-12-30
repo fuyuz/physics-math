@@ -164,7 +164,8 @@ theorem dalitz_spinWeight {k σ : ℝ} (hk : 0 ≤ k) (hσ : σ = 1 ∨ σ = -1)
       refine (lintegral_congr fun b => ?_).trans lintegral_zero
       exact indicator_of_notMem (show (b, a, T - a - b) ∉ Prod.snd ⁻¹' (Prod.fst ⁻¹' S)
         from haS) _
-  have hh : Continuous fun a : ℝ => k * T * a ^ 2 * (T / 3 + (1 + σ) / 2 * (T / 3 - 4 * a / 3)) := by
+  have hh : Continuous fun a : ℝ =>
+      k * T * a ^ 2 * (T / 3 + (1 + σ) / 2 * (T / 3 - 4 * a / 3)) := by
     fun_prop
   rw [houter, setLIntegral_ofReal_Icc hh (hs0 T hT0)]
   swap
