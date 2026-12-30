@@ -14,6 +14,7 @@ parameter commutes with the derivative in `x`. Pure analysis; no physical assump
 ## Main results
 - `hasDerivAt_fderiv_param`: `∂_u (D_x F w) = D_x (∂_u F) w`
 - `differentiableAt_deriv_param`, `contDiff_deriv_param`: regularity of `∂_u F`
+- `contDiffOn_fderiv_point`: regularity of `D_x F w`
 -/
 
 @[expose] public section
@@ -88,6 +89,13 @@ theorem hasDerivAt_fderiv_param (hW : IsOpen W)
     (continuous_id.prodMk continuous_const).continuousAt.preimage_mem_nhds (hW.mem_nhds h)
   filter_upwards [hmem] with v hv
   exact fderiv_point ((hF.contDiffAt (hW.mem_nhds hv)).differentiableAt two_ne_zero) w
+
+/-- The derivative in the point of a family that is jointly `C^(n+1)` is jointly `C^n`. -/
+theorem contDiffOn_fderiv_point {n : ℕ} (hW : IsOpen W)
+    (hF : ContDiffOn ℝ (n + 1) (fun p : ℝ × E => F p.1 p.2) W) (w : E) :
+    ContDiffOn ℝ n (fun p : ℝ × E => fderiv ℝ (F p.1) p.2 w) W :=
+  ((hF.fderiv_of_isOpen hW le_rfl).clm_apply (contDiffOn_const (c := ((0, w) : ℝ × E)))).congr
+    fun _ hp => fderiv_point ((hF.contDiffAt (hW.mem_nhds hp)).differentiableAt (by simp)) w
 
 /-- The derivative in the parameter of a family that is jointly `C^(n+1)` is `C^n` in the point. -/
 theorem contDiff_deriv_param {U : Set ℝ} {n : ℕ} (hU : IsOpen U)

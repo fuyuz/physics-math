@@ -174,17 +174,7 @@ theorem isLinearizedPerturbation_of_family (hρ₀ : ρ₀ ≠ 0) (hP : ContDiff
       refine HasDerivAt.fun_sum fun i _ => ?_
       -- the first derivatives are again a `C²` family
       have hd : ContDiffOn ℝ 2 (fun p : ℝ × Event => partialDeriv i.succ (Φ p.1) p.2)
-          (U ×ˢ univ) := by
-        refine ((hΦ.fderiv_of_isOpen hW (m := 2) (by norm_num)).clm_apply
-          (contDiffOn_const (c := ((0, Pi.single i.succ 1) : ℝ × Event)))).congr fun p hp => ?_
-        have hq : HasFDerivAt (fun q : ℝ × Event => Φ q.1 q.2)
-            (fderiv ℝ (fun q : ℝ × Event => Φ q.1 q.2) p) (p.1, p.2) :=
-          ((hΦ.contDiffAt (hW.mem_nhds hp)).differentiableAt (by norm_num)).hasFDerivAt
-        have h : HasFDerivAt (Φ p.1) ((fderiv ℝ (fun q : ℝ × Event => Φ q.1 q.2) p).comp
-            (ContinuousLinearMap.inr ℝ ℝ Event)) p.2 :=
-          hq.comp p.2 (f := fun y : Event => (p.1, y)) (hasFDerivAt_prodMk_right p.1 p.2)
-        rw [partialDeriv, h.fderiv]
-        simp
+          (U ×ˢ univ) := contDiffOn_fderiv_point (n := 2) hW hΦ _
       have h2 := hasDerivAt_partialDeriv_param (F := fun u => partialDeriv i.succ (Φ u)) hU hd h0 i.succ x
       have e : (fun y => deriv (fun u => partialDeriv i.succ (Φ u) y) 0)
           = partialDeriv i.succ fun y => deriv (fun u => Φ u y) 0 :=

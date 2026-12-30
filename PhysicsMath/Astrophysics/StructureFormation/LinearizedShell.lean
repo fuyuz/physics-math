@@ -42,15 +42,9 @@ theorem isShellPerturbation_of_family (hU : IsOpen U) (h0 : (0 : ℝ) ∈ U) (hs
   intro t ht
   have hW : IsOpen (U ×ˢ s) := hU.prod hs
   -- the velocity `r'` is jointly `C²`
-  have hr' : ContDiffOn ℝ 2 (fun p : ℝ × ℝ => r' p.1 p.2) (U ×ˢ s) := by
-    refine ((hr.fderiv_of_isOpen hW (m := 2) (by norm_num)).clm_apply
-      (contDiffOn_const (c := ((0, 1) : ℝ × ℝ)))).congr fun p hp => ?_
-    have hd : HasFDerivAt (fun p : ℝ × ℝ => r p.1 p.2)
-        (fderiv ℝ (fun p : ℝ × ℝ => r p.1 p.2) p) (p.1, p.2) :=
-      ((hr.contDiffAt (hW.mem_nhds hp)).differentiableAt (by norm_num)).hasFDerivAt
-    have h1 := hd.comp_hasDerivAt (f := fun τ : ℝ => (p.1, τ)) p.2
-      ((hasDerivAt_const p.2 p.1).prodMk (hasDerivAt_id p.2))
-    exact ((horbit p.1 hp.1 p.2 hp.2).2.1).unique h1
+  have hr' : ContDiffOn ℝ 2 (fun p : ℝ × ℝ => r' p.1 p.2) (U ×ˢ s) :=
+    (contDiffOn_fderiv_point (n := 2) hW hr 1).congr fun p hp => by
+      rw [fderiv_apply_one_eq_deriv, ((horbit p.1 hp.1 p.2 hp.2).2.1).deriv]
   -- derivative in the time of a derivative in the parameter
   have key : ∀ F G : ℝ → ℝ → ℝ, ContDiffOn ℝ 2 (fun p : ℝ × ℝ => F p.1 p.2) (U ×ˢ s) →
       (∀ u ∈ U, HasDerivAt (F u) (G u t) t) →
@@ -79,11 +73,10 @@ theorem isShellPerturbation_of_family (hU : IsOpen U) (h0 : (0 : ℝ) ∈ U) (hs
 
 /-- **The density contrast** is the derivative of the ratio of the densities: the mass inside a shell
 is kept, so the densities of the shells `r 0` and `r u` are in the ratio `(r 0/r u)³`. -/
-theorem hasDerivAt_densityRatio {ρ : ℝ → ℝ → ℝ} {t : ℝ} (hd : DifferentiableAt ℝ (ρ · t) 0)
-    (h0 : ρ 0 t ≠ 0) :
-    HasDerivAt (fun u => (ρ 0 t / ρ u t) ^ 3)
-      (densityContrast (ρ 0) (fun t => deriv (fun u => ρ u t) 0) t) 0 := by
-  refine (((hasDerivAt_const (0 : ℝ) (ρ 0 t)).fun_div hd.hasDerivAt h0).fun_pow 3).congr_deriv ?_
+theorem hasDerivAt_densityRatio {t : ℝ} (hd : DifferentiableAt ℝ (r · t) 0) (h0 : r 0 t ≠ 0) :
+    HasDerivAt (fun u => (r 0 t / r u t) ^ 3)
+      (densityContrast (r 0) (fun t => deriv (fun u => r u t) 0) t) 0 := by
+  refine (((hasDerivAt_const (0 : ℝ) (r 0 t)).fun_div hd.hasDerivAt h0).fun_pow 3).congr_deriv ?_
   rw [densityContrast, div_self h0]
   push_cast
   field_simp
