@@ -114,7 +114,8 @@ private theorem peak_div_le (h : 1 < lam) (hN : N ≠ 0) :
   have h1 : ((m + 1 : ℕ) : ℝ)⁻¹ * peak N lam m ≤ extinctionStep N lam 1 := by
     refine single_le_sum (f := fun j : ℕ => (j : ℝ)⁻¹ * ∏ i ∈ Ico 1 j, lam * ((N : ℝ) - i) / N)
       (fun j hj => ?_) (mem_Ico.2 ⟨by omega, by omega⟩)
-    refine mul_nonneg (inv_nonneg.2 (Nat.cast_nonneg _)) (prod_nonneg fun i hi => extinctionFactor_nonneg hlam ?_)
+    refine mul_nonneg (inv_nonneg.2 (Nat.cast_nonneg _)) (prod_nonneg fun i hi =>
+      extinctionFactor_nonneg hlam ?_)
     rw [mem_Ico] at hi hj
     omega
   have h2 : extinctionStep N lam 1 ≤ meanExtinctionTime N lam :=
