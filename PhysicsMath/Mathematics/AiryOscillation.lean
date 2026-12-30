@@ -184,35 +184,113 @@ private theorem exp_exp_I (a b : ℝ) : exp (a * I) * exp (b * I) = exp ((a + b 
   push_cast
   ring_nf
 
+private theorem airyRoot_eq_neg_sq : airyRoot = -exp ((-(π / 6) : ℝ) * I) ^ 2 := by
+  have e : exp ((-(π / 6) : ℝ) * I) ^ 2 = exp ((-(π / 3) : ℝ) * I) := by
+    rw [pow_two, exp_exp_I]
+    ring_nf
+  have e2 : exp ((-(π / 3) : ℝ) * I) * exp (π * I) = airyRoot := by
+    rw [airyRoot, exp_exp_I]
+    ring_nf
+  rw [e, ← e2, exp_pi_mul_I, mul_neg_one]
+
+private theorem airyRoot_sq_eq_neg_sq : airyRoot ^ 2 = -exp ((π / 6 : ℝ) * I) ^ 2 := by
+  have e : exp ((π / 6 : ℝ) * I) ^ 2 = exp ((π / 3 : ℝ) * I) := by
+    rw [pow_two, exp_exp_I]
+    ring_nf
+  have e2 : exp ((π / 3 : ℝ) * I) * exp (π * I) = airyRoot ^ 2 := by
+    rw [airyRoot, pow_two, exp_exp_I, exp_exp_I]
+    ring_nf
+  rw [e, ← e2, exp_pi_mul_I, mul_neg_one]
+
+/-- The two rotations of `-q⁴`. -/
+private theorem airyRoot_mul_neg_pow (q : ℝ) :
+    airyRoot * ((-q ^ 4 : ℝ) : ℂ) = (q : ℂ) ^ 4 * exp ((-(π / 6) : ℝ) * I) ^ 2 ∧
+      airyRoot ^ 2 * ((-q ^ 4 : ℝ) : ℂ) = (q : ℂ) ^ 4 * exp ((π / 6 : ℝ) * I) ^ 2 := by
+  constructor
+  · rw [airyRoot_eq_neg_sq]
+    push_cast
+    ring
+  · rw [airyRoot_sq_eq_neg_sq]
+    push_cast
+    ring
+
+/-- `Ai (-q⁴)` in terms of the values on the two rotated rays. -/
+private theorem airy_neg_pow_eq (q : ℝ) :
+    ((airy (-q ^ 4) : ℝ) : ℂ)
+      = -airyRoot * airyAi ((q : ℂ) ^ 4 * exp ((-(π / 6) : ℝ) * I) ^ 2)
+        - airyRoot ^ 2 * airyAi ((q : ℂ) ^ 4 * exp ((π / 6 : ℝ) * I) ^ 2) := by
+  have h := airyAi_add_rotated ((-q ^ 4 : ℝ) : ℂ)
+  rw [(airyRoot_mul_neg_pow q).1, (airyRoot_mul_neg_pow q).2, airyAi_ofReal] at h
+  linear_combination h
+
+private theorem airy'_neg_pow_eq (q : ℝ) :
+    ((airy' (-q ^ 4) : ℝ) : ℂ)
+      = -airyRoot ^ 2 * airyAiDeriv ((q : ℂ) ^ 4 * exp ((-(π / 6) : ℝ) * I) ^ 2)
+        - airyRoot * airyAiDeriv ((q : ℂ) ^ 4 * exp ((π / 6 : ℝ) * I) ^ 2) := by
+  have h := airyAiDeriv_add_rotated ((-q ^ 4 : ℝ) : ℂ)
+  rw [(airyRoot_mul_neg_pow q).1, (airyRoot_mul_neg_pow q).2, airyAiDeriv_ofReal] at h
+  linear_combination h
+
+private theorem exp_ofReal_mul_I_mul_exp_neg (z : ℝ) :
+    exp ((z : ℂ) * I) * exp (((-z : ℝ) : ℂ) * I) = 1 := by
+  rw [exp_exp_I, add_neg_cancel, ofReal_zero, zero_mul, exp_zero]
+
+private theorem ofReal_cos_sub_pi_div_four (z : ℝ) :
+    ((Real.cos (z - π / 4) : ℝ) : ℂ)
+      = (exp ((z : ℂ) * I) * exp ((-(π / 4) : ℝ) * I)
+        + exp (((-z : ℝ) : ℂ) * I) * exp ((π / 4 : ℝ) * I)) / 2 := by
+  rw [exp_exp_I, exp_exp_I, ofReal_cos, Complex.cos]
+  congr 3
+  push_cast
+  ring
+
+private theorem ofReal_sin_sub_pi_div_four (z : ℝ) :
+    ((Real.sin (z - π / 4) : ℝ) : ℂ)
+      = (exp ((z : ℂ) * I) * exp ((-(3 * π / 4) : ℝ) * I)
+        + exp (((-z : ℝ) : ℂ) * I) * exp ((3 * π / 4 : ℝ) * I)) / 2 := by
+  have h : z - π / 4 = z - 3 * π / 4 + π / 2 := by ring
+  rw [h, Real.sin_add_pi_div_two, exp_exp_I, exp_exp_I, ofReal_cos, Complex.cos]
+  congr 3
+  push_cast
+  ring
+
+/-- Two terms that tend to zero, each with a factor of modulus one, and a main term: what is left
+of `√π k f` after the limit `K/2` has been subtracted. -/
+private theorem tendsto_two_waves (ζ : ℝ → ℝ) {f g : ℝ → ℂ} {Lf Lg k l K M : ℂ}
+    (hf : Tendsto f atTop (𝓝 Lf)) (hg : Tendsto g atTop (𝓝 Lg))
+    (hk : k * Lf = K / (2 * √π)) (hl : l * Lg = M / (2 * √π)) :
+    Tendsto (fun q => exp ((ζ q : ℂ) * I) * (√π * k * f q - K / 2)
+      + exp (((-ζ q : ℝ) : ℂ) * I) * (√π * l * g q - M / 2)) atTop (𝓝 0) := by
+  have hs0 : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
+  have vanish : ∀ (f : ℝ → ℂ) (L k K : ℂ), Tendsto f atTop (𝓝 L) → k * L = K / (2 * √π) →
+      Tendsto (fun q => √π * k * f q - K / 2) atTop (𝓝 0) := fun f L k K hf hk => by
+    have h := (hf.const_mul (√π * k)).sub_const (K / 2)
+    have e : √π * k * L - K / 2 = 0 := by
+      rw [mul_assoc, hk]
+      field_simp
+      ring
+    rwa [e] at h
+  have bounded : ∀ (f : ℝ → ℂ), Tendsto f atTop (𝓝 0) → ∀ σ : ℝ → ℝ,
+      Tendsto (fun q => exp (σ q * I) * f q) atTop (𝓝 0) := fun f hf σ => by
+    rw [tendsto_zero_iff_norm_tendsto_zero] at hf ⊢
+    refine hf.congr fun q => ?_
+    rw [norm_mul, norm_exp_ofReal_mul_I, one_mul]
+  have sum := (bounded _ (vanish f Lf k K hf hk) ζ).add
+    (bounded _ (vanish g Lg l M hg hl) fun q => -ζ q)
+  rwa [add_zero] at sum
+
 /-- The two limits in the variable `q = x^{1/4}`. -/
 private theorem tendsto_airy_neg_quarter :
     Tendsto (fun q : ℝ => √π * q * airy (-q ^ 4) - Real.cos (2 / 3 * q ^ 6 - π / 4))
         atTop (𝓝 0) ∧
       Tendsto (fun q : ℝ => √π * q⁻¹ * airy' (-q ^ 4) - Real.sin (2 / 3 * q ^ 6 - π / 4))
         atTop (𝓝 0) := by
-  have hπ := Real.pi_pos
-  have hs0 : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
   obtain ⟨p, p'⟩ := airy_neg_aux (Or.inl rfl)
   obtain ⟨m, m'⟩ := airy_neg_aux (Or.inr rfl)
   set cp := exp ((π / 6 : ℝ) * I) with hcp
   set cm := exp ((-(π / 6) : ℝ) * I) with hcm
-  -- the rotations
-  have rm : airyRoot = -cm ^ 2 := by
-    have e : cm ^ 2 = exp ((-(π / 3) : ℝ) * I) := by
-      rw [hcm, pow_two, exp_exp_I]
-      ring_nf
-    have e2 : exp ((-(π / 3) : ℝ) * I) * exp (π * I) = airyRoot := by
-      rw [airyRoot, exp_exp_I]
-      ring_nf
-    rw [e, ← e2, exp_pi_mul_I, mul_neg_one]
-  have rp : airyRoot ^ 2 = -cp ^ 2 := by
-    have e : cp ^ 2 = exp ((π / 3 : ℝ) * I) := by
-      rw [hcp, pow_two, exp_exp_I]
-      ring_nf
-    have e2 : exp ((π / 3 : ℝ) * I) * exp (π * I) = airyRoot ^ 2 := by
-      rw [airyRoot, pow_two, exp_exp_I, exp_exp_I]
-      ring_nf
-    rw [e, ← e2, exp_pi_mul_I, mul_neg_one]
+  have rm : airyRoot = -cm ^ 2 := airyRoot_eq_neg_sq
+  have rp : airyRoot ^ 2 = -cp ^ 2 := airyRoot_sq_eq_neg_sq
   have cp3 : cp ^ 3 = I := by
     have e : cp ^ 3 = exp ((π / 2 : ℝ) * I) := by
       rw [hcp, ← exp_natCast_mul]
@@ -230,87 +308,16 @@ private theorem tendsto_airy_neg_quarter :
       ring
     rw [e]
     exact exp_neg_pi_div_two_mul_I
-  -- the phase factors have modulus one
   set ζ : ℝ → ℝ := fun q => 2 / 3 * q ^ 6 with hζ
-  have bounded : ∀ (f : ℝ → ℂ), Tendsto f atTop (𝓝 0) → ∀ σ : ℝ → ℝ,
-      Tendsto (fun q => exp (σ q * I) * f q) atTop (𝓝 0) := fun f hf σ => by
-    rw [tendsto_zero_iff_norm_tendsto_zero] at hf ⊢
-    refine hf.congr fun q => ?_
-    rw [norm_mul, norm_exp_ofReal_mul_I, one_mul]
-  have osc : ∀ (s : ℂ) (q : ℝ), s = I ∨ s = -I →
-      exp (2 / 3 * (q : ℂ) ^ 6 * s) * exp (-(2 / 3 * (q : ℂ) ^ 6 * s)) = 1 := fun s q _ => by
-    rw [← exp_add, add_neg_cancel, exp_zero]
-  have eζ : ∀ q : ℝ, exp ((ζ q : ℂ) * I) = exp (2 / 3 * (q : ℂ) ^ 6 * I) := fun q => by
+  have eζ : ∀ q : ℝ, exp (2 / 3 * (q : ℂ) ^ 6 * I) = exp ((ζ q : ℂ) * I) := fun q => by
     simp only [hζ]
     push_cast
     rfl
-  have eζ' : ∀ q : ℝ, exp (((-ζ q : ℝ) : ℂ) * I) = exp (-(2 / 3 * (q : ℂ) ^ 6 * I)) :=
+  have eζ' : ∀ q : ℝ, exp (2 / 3 * (q : ℂ) ^ 6 * -I) = exp (((-ζ q : ℝ) : ℂ) * I) :=
     fun q => by
     simp only [hζ]
     push_cast
     ring_nf
-  have ecos : ∀ q : ℝ, ((Real.cos (ζ q - π / 4) : ℝ) : ℂ)
-      = (exp ((ζ q : ℂ) * I) * exp ((-(π / 4) : ℝ) * I)
-        + exp (((-ζ q : ℝ) : ℂ) * I) * exp ((π / 4 : ℝ) * I)) / 2 := fun q => by
-    rw [exp_exp_I, exp_exp_I, ofReal_cos, Complex.cos]
-    congr 3
-    push_cast
-    ring
-  have esin : ∀ q : ℝ, ((Real.sin (ζ q - π / 4) : ℝ) : ℂ)
-      = (exp ((ζ q : ℂ) * I) * exp ((-(3 * π / 4) : ℝ) * I)
-        + exp (((-ζ q : ℝ) : ℂ) * I) * exp ((3 * π / 4 : ℝ) * I)) / 2 := fun q => by
-    have h1 : exp ((-(3 * π / 4) : ℝ) * I) = exp ((-(π / 4) : ℝ) * I) * -I := by
-      rw [← exp_neg_pi_div_two_mul_I, ← exp_add]
-      congr 1
-      push_cast
-      ring
-    have h2 : exp ((3 * π / 4 : ℝ) * I) = exp ((π / 4 : ℝ) * I) * I := by
-      have e : exp (π / 2 * I) = I := exp_pi_div_two_mul_I
-      conv_rhs => arg 2; rw [← e]
-      rw [← exp_add]
-      congr 1
-      push_cast
-      ring
-    have a : exp ((ζ q : ℂ) * I) * exp ((-(π / 4) : ℝ) * I)
-        = exp (((ζ q - π / 4 : ℝ) : ℂ) * I) := by
-      rw [exp_exp_I]
-      congr 3
-    have b : exp (((-ζ q : ℝ) : ℂ) * I) * exp ((π / 4 : ℝ) * I)
-        = exp (-((ζ q - π / 4 : ℝ) : ℂ) * I) := by
-      rw [exp_exp_I]
-      congr 1
-      push_cast
-      ring
-    rw [h1, h2, ← mul_assoc, ← mul_assoc, a, b, ofReal_sin, Complex.sin]
-    ring
-  have id1 : ∀ q : ℝ, ((airy (-q ^ 4) : ℝ) : ℂ)
-      = -airyRoot * airyAi ((q : ℂ) ^ 4 * cm ^ 2)
-        - airyRoot ^ 2 * airyAi ((q : ℂ) ^ 4 * cp ^ 2) := fun q => by
-    have h := airyAi_add_rotated ((-q ^ 4 : ℝ) : ℂ)
-    have a : airyRoot * ((-q ^ 4 : ℝ) : ℂ) = (q : ℂ) ^ 4 * cm ^ 2 := by
-      rw [rm]
-      push_cast
-      ring
-    have b : airyRoot ^ 2 * ((-q ^ 4 : ℝ) : ℂ) = (q : ℂ) ^ 4 * cp ^ 2 := by
-      rw [rp]
-      push_cast
-      ring
-    rw [a, b, airyAi_ofReal] at h
-    linear_combination h
-  have id2 : ∀ q : ℝ, ((airy' (-q ^ 4) : ℝ) : ℂ)
-      = -airyRoot ^ 2 * airyAiDeriv ((q : ℂ) ^ 4 * cm ^ 2)
-        - airyRoot * airyAiDeriv ((q : ℂ) ^ 4 * cp ^ 2) := fun q => by
-    have h := airyAiDeriv_add_rotated ((-q ^ 4 : ℝ) : ℂ)
-    have a : airyRoot * ((-q ^ 4 : ℝ) : ℂ) = (q : ℂ) ^ 4 * cm ^ 2 := by
-      rw [rm]
-      push_cast
-      ring
-    have b : airyRoot ^ 2 * ((-q ^ 4 : ℝ) : ℂ) = (q : ℂ) ^ 4 * cp ^ 2 := by
-      rw [rp]
-      push_cast
-      ring
-    rw [a, b, airyAiDeriv_ofReal] at h
-    linear_combination h
   -- the constants
   have k1 : -airyRoot * exp (-(((-(π / 6) : ℝ) : ℂ) / 2) * I) = exp ((-(π / 4) : ℝ) * I) := by
     have e : -airyRoot = exp ((-(π / 3) : ℝ) * I) := by
@@ -346,56 +353,34 @@ private theorem tendsto_airy_neg_quarter :
     congr 1
     push_cast
     ring
-  have vanish : ∀ (f : ℝ → ℂ) (L k K : ℂ), Tendsto f atTop (𝓝 L) → k * L = K / (2 * √π) →
-      Tendsto (fun q => √π * k * f q - K / 2) atTop (𝓝 0) := fun f L k K hf hk => by
-    have h := (hf.const_mul (√π * k)).sub_const (K / 2)
-    have e : √π * k * L - K / 2 = 0 := by
-      rw [mul_assoc, hk]
-      field_simp
-      ring
-    rwa [e] at h
   constructor
-  · have l1 := vanish _ _ (-airyRoot) (exp ((-(π / 4) : ℝ) * I)) m (by
-      rw [← mul_div_assoc, k1])
-    have l2 := vanish _ _ (-airyRoot ^ 2) (exp ((π / 4 : ℝ) * I)) p (by
-      rw [← mul_div_assoc, k2])
-    have sum := (bounded _ l1 ζ).add (bounded _ l2 fun q => -ζ q)
-    rw [add_zero] at sum
+  · have sum := tendsto_two_waves ζ (k := -airyRoot) (l := -airyRoot ^ 2)
+      (K := exp ((-(π / 4) : ℝ) * I)) (M := exp ((π / 4 : ℝ) * I)) m p
+      (by rw [← mul_div_assoc, k1]) (by rw [← mul_div_assoc, k2])
     have key : Tendsto (fun q : ℝ => ((√π * q * airy (-q ^ 4)
-        - Real.cos (2 / 3 * q ^ 6 - π / 4) : ℝ) : ℂ)) atTop (𝓝 0) := by
+        - Real.cos (ζ q - π / 4) : ℝ) : ℂ)) atTop (𝓝 0) := by
       refine sum.congr fun q => ?_
-      have hz : Real.cos (2 / 3 * q ^ 6 - π / 4) = Real.cos (ζ q - π / 4) := rfl
-      rw [ofReal_sub, hz, ecos q, ofReal_mul (√π * q), ofReal_mul √π, id1, eζ, eζ', cp3, cm3]
-      have a := osc (-I) q (Or.inr rfl)
-      have b := osc I q (Or.inl rfl)
-      rw [mul_neg, neg_neg] at a
-      rw [mul_neg]
-      push_cast
+      rw [ofReal_sub, ofReal_cos_sub_pi_div_four, ofReal_mul (√π * q), ofReal_mul √π,
+        airy_neg_pow_eq, ← hcm, ← hcp, cp3, cm3, eζ', eζ]
       linear_combination (norm := ring_nf)
-        (-(√π : ℂ) * q * airyRoot * airyAi ((q : ℂ) ^ 4 * cm ^ 2)) * b
-        - ((√π : ℂ) * q * airyRoot ^ 2 * airyAi ((q : ℂ) ^ 4 * cp ^ 2)) * a
+        (-(√π : ℂ) * q * airyRoot * airyAi ((q : ℂ) ^ 4 * cm ^ 2)
+          - (√π : ℂ) * q * airyRoot ^ 2 * airyAi ((q : ℂ) ^ 4 * cp ^ 2))
+          * exp_ofReal_mul_I_mul_exp_neg (ζ q)
     have h := (continuous_re.tendsto _).comp key
     simpa only [Function.comp_def, ofReal_re, zero_re] using h
-  · have l1 := vanish _ _ (-airyRoot ^ 2) (exp ((-(3 * π / 4) : ℝ) * I)) m' (by
-      rw [← mul_div_assoc, ← mul_div_assoc, k3])
-    have l2 := vanish _ _ (-airyRoot) (exp ((3 * π / 4 : ℝ) * I)) p' (by
-      rw [← mul_div_assoc, ← mul_div_assoc, k4])
-    have sum := (bounded _ l1 ζ).add (bounded _ l2 fun q => -ζ q)
-    rw [add_zero] at sum
+  · have sum := tendsto_two_waves ζ (k := -airyRoot ^ 2) (l := -airyRoot)
+      (K := exp ((-(3 * π / 4) : ℝ) * I)) (M := exp ((3 * π / 4 : ℝ) * I)) m' p'
+      (by rw [← mul_div_assoc, ← mul_div_assoc, k3])
+      (by rw [← mul_div_assoc, ← mul_div_assoc, k4])
     have key : Tendsto (fun q : ℝ => ((√π * q⁻¹ * airy' (-q ^ 4)
-        - Real.sin (2 / 3 * q ^ 6 - π / 4) : ℝ) : ℂ)) atTop (𝓝 0) := by
+        - Real.sin (ζ q - π / 4) : ℝ) : ℂ)) atTop (𝓝 0) := by
       refine sum.congr fun q => ?_
-      have hz : Real.sin (2 / 3 * q ^ 6 - π / 4) = Real.sin (ζ q - π / 4) := rfl
-      rw [ofReal_sub, hz, esin q, ofReal_mul (√π * q⁻¹), ofReal_mul √π, ofReal_inv, id2, eζ, eζ',
-        cp3, cm3]
-      have a := osc (-I) q (Or.inr rfl)
-      have b := osc I q (Or.inl rfl)
-      rw [mul_neg, neg_neg] at a
-      rw [mul_neg]
-      push_cast
+      rw [ofReal_sub, ofReal_sin_sub_pi_div_four, ofReal_mul (√π * q⁻¹), ofReal_mul √π,
+        ofReal_inv, airy'_neg_pow_eq, ← hcm, ← hcp, cp3, cm3, eζ', eζ]
       linear_combination (norm := ring_nf)
-        (-(√π : ℂ) * (q : ℂ)⁻¹ * airyRoot ^ 2 * airyAiDeriv ((q : ℂ) ^ 4 * cm ^ 2)) * b
-        - ((√π : ℂ) * (q : ℂ)⁻¹ * airyRoot * airyAiDeriv ((q : ℂ) ^ 4 * cp ^ 2)) * a
+        (-(√π : ℂ) * (q : ℂ)⁻¹ * airyRoot ^ 2 * airyAiDeriv ((q : ℂ) ^ 4 * cm ^ 2)
+          - (√π : ℂ) * (q : ℂ)⁻¹ * airyRoot * airyAiDeriv ((q : ℂ) ^ 4 * cp ^ 2))
+          * exp_ofReal_mul_I_mul_exp_neg (ζ q)
     have h := (continuous_re.tendsto _).comp key
     simpa only [Function.comp_def, ofReal_re, zero_re] using h
 
