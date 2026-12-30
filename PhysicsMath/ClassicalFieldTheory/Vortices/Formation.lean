@@ -252,7 +252,8 @@ private theorem volume_of_sections {A : Set (UnitAddCircle × UnitAddCircle)} (h
 private theorem volume_reducedWinding_one :
     volume {p | reducedWinding p = 1} = ENNReal.ofReal (1 / 8) := by
   rw [volume_of_sections (A := {p | reducedWinding p = 1})
-    (measurable_reducedWinding (measurableSet_singleton (1))) (α := fun _ => 1 / 2) (β := fun s => s + 1 / 2) (u := 0) (v := 1 / 2) le_rfl (by norm_num)
+    (measurable_reducedWinding (measurableSet_singleton 1)) (α := fun _ => 1 / 2)
+    (β := fun s => s + 1 / 2) (u := 0) (v := 1 / 2) le_rfl (by norm_num)
     (by norm_num)]
   · congr 1
     simp only [add_sub_cancel_right, integral_id]
@@ -275,7 +276,8 @@ private theorem volume_reducedWinding_one :
 private theorem volume_reducedWinding_neg_one :
     volume {p | reducedWinding p = -1} = ENNReal.ofReal (1 / 8) := by
   rw [volume_of_sections (A := {p | reducedWinding p = -1})
-    (measurable_reducedWinding (measurableSet_singleton (-1))) (α := fun s => s - 1 / 2) (β := fun _ => 1 / 2) (u := 1 / 2) (v := 1) (by norm_num)
+    (measurable_reducedWinding (measurableSet_singleton (-1))) (α := fun s => s - 1 / 2)
+    (β := fun _ => 1 / 2) (u := 1 / 2) (v := 1) (by norm_num)
     (by norm_num) le_rfl]
   · congr 1
     have e : (fun s : ℝ => 1 / 2 - (s - 1 / 2)) = fun s => 1 - s := funext fun s => by ring

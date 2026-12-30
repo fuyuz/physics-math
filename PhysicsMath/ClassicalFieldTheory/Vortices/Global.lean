@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.ClassicalFieldTheory.Vortices.Radial
+public import PhysicsMath.ClassicalFieldTheory.Vortices.RadialBound
 
 /-!
 # A global string has no finite energy

@@ -52,7 +52,8 @@ noncomputable def spacetimeCovDeriv (A : (Fin 4 → ℝ) → Fin 4 → ℝ) (Φ 
   partialDeriv μ Φ x - I * A x μ * Φ x
 
 /-- The field strength `F_μν = ∂_μ A_ν - ∂_ν A_μ`. -/
-noncomputable def higgsFieldStrength (A : (Fin 4 → ℝ) → Fin 4 → ℝ) (μ ν : Fin 4) (x : Fin 4 → ℝ) : ℝ :=
+noncomputable def higgsFieldStrength (A : (Fin 4 → ℝ) → Fin 4 → ℝ) (μ ν : Fin 4)
+    (x : Fin 4 → ℝ) : ℝ :=
   partialDeriv μ (fun y => A y ν) x - partialDeriv ν (fun y => A y μ) x
 
 /-- The Lagrangian density of the abelian Higgs model. -/

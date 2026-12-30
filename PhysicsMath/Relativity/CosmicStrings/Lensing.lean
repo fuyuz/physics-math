@@ -108,7 +108,8 @@ private theorem exists_geodesic_of_line (hα : α ≠ 0) {a b u v θ₀ h T z : 
     simpa using ((hasDerivAt_id s).mul_const q).const_add p
   have dρ : ∀ s, HasDerivAt ρ (((a + s * u) * u + (b + s * v) * v) / ρ s) s := by
     intro s
-    refine ((((hline a u s).fun_pow 2).add ((hline b v s).fun_pow 2)).sqrt (hsq s).ne').congr_deriv ?_
+    refine ((((hline a u s).fun_pow 2).add ((hline b v s).fun_pow 2)).sqrt
+      (hsq s).ne').congr_deriv ?_
     have := (hρ0 s).ne'
     simp only [hρ, Pi.add_apply] at this ⊢
     push_cast
@@ -410,7 +411,8 @@ theorem hasDerivAt_imageAngle_zero (hdl : d + l ≠ 0) :
   have h2 : HasDerivAt (fun D : ℝ => D / 2) (1 / 2) 0 := by
     simpa using (hasDerivAt_id (0 : ℝ)).div_const 2
   have h0 : d + l * cos (0 / 2) ≠ 0 := by simpa using hdl
-  have h := (((h2.sin.const_mul l).fun_div ((h2.cos.const_mul l).const_add d) h0).arctan.const_mul 2)
+  have h := (((h2.sin.const_mul l).fun_div ((h2.cos.const_mul l).const_add d) h0).arctan.const_mul
+    2)
   refine h.congr_deriv ?_
   simp only [zero_div, sin_zero, cos_zero, mul_zero, zero_div, mul_one]
   rw [add_comm l d]

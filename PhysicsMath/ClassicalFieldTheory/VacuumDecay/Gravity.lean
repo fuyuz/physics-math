@@ -390,7 +390,8 @@ theorem gravWallAction_positive_to_flat_value (hκ : 0 < κ) (hε : 0 < ε) (hσ
       field_simp
       ring
     rw [e, sqrt_sq (div_nonneg h2 h1.le)]
-  rw [gravWallAction, regionAction, regionAction, ite_eq_left rfl, ite_eq_right hε.ne', hw, hr, hk, hs]
+  rw [gravWallAction, regionAction, regionAction, ite_eq_left rfl, ite_eq_right hε.ne', hw, hr, hk,
+    hs]
   have := h1.ne'
   have := hε.ne'
   have := hL0.ne'
