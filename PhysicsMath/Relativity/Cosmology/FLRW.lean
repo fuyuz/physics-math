@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -30,6 +31,7 @@ half of a closed universe and the topology of space are not covered. This file i
 - `flrwMetric a k`
 
 ## Main results
+- `dotProduct_flrwMetric_mulVec_self`: the line element
 - `geodesicTerm_flrwMetric`: the geodesic equation
 - `ricci_flrwMetric`
 - `einstein_flrwMetric`: `G_00 = 3 (a'² + k)/a²`, `G_ij = (2 a''/a + (a'² + k)/a²) g_ij`, and the
@@ -74,6 +76,20 @@ theorem hasDerivAt_deriv (ht : t ∈ a.times) :
     HasDerivAt (deriv a.toFun) (deriv (deriv a.toFun) t) t :=
   ((a.contDiffOn_deriv.contDiffAt (a.isOpen_times.mem_nhds ht)).differentiableAt
     (by simp)).hasDerivAt
+
+/-- `a'` does not increase where `a'' ≤ 0`. -/
+theorem antitoneOn_deriv {s : Set ℝ} (hs : Convex ℝ s) (hsa : s ⊆ a.times)
+    (h : ∀ t ∈ s, deriv (deriv a.toFun) t ≤ 0) : AntitoneOn (deriv a.toFun) s :=
+  antitoneOn_of_hasDerivWithinAt_nonpos hs (a.contDiffOn_deriv.continuousOn.mono hsa)
+    (fun _ ht => (a.hasDerivAt_deriv (hsa (interior_subset ht))).hasDerivWithinAt)
+    fun t ht => h t (interior_subset ht)
+
+/-- `a'` does not decrease where `a'' ≥ 0`. -/
+theorem monotoneOn_deriv {s : Set ℝ} (hs : Convex ℝ s) (hsa : s ⊆ a.times)
+    (h : ∀ t ∈ s, 0 ≤ deriv (deriv a.toFun) t) : MonotoneOn (deriv a.toFun) s :=
+  monotoneOn_of_hasDerivWithinAt_nonneg hs (a.contDiffOn_deriv.continuousOn.mono hsa)
+    (fun _ ht => (a.hasDerivAt_deriv (hsa (interior_subset ht))).hasDerivWithinAt)
+    fun t ht => h t (interior_subset ht)
 
 end ScaleFactor
 
@@ -157,6 +173,21 @@ curvature `k`. -/
 noncomputable def flrwMetric (a : ScaleFactor) (k : ℝ) : ChartMetric 4 :=
   ChartMetric.ofDiagonal (flrwDomain a k) (isOpen_flrwDomain a k) (flrwDiagonal a k)
     contDiffOn_flrwDiagonal (fun _ hy => flrwDiagonal_ne_zero hy)
+
+theorem flrwMetric_toFun (a : ScaleFactor) (k : ℝ) (y : Fin 4 → ℝ) :
+    (flrwMetric a k).toFun y = Matrix.diagonal fun i => flrwDiagonal a k i y := rfl
+
+@[simp] theorem flrwDiagonal_zero (a : ScaleFactor) (k : ℝ) (y : Fin 4 → ℝ) :
+    flrwDiagonal a k 0 y = 1 := rfl
+
+/-- The line element: `g(v, v) = (v⁰)² - a² (v_r²/(1 - k r²) + r² v_θ² + r² sin² θ v_φ²)`. -/
+theorem dotProduct_flrwMetric_mulVec_self (a : ScaleFactor) (k : ℝ) (y v : Fin 4 → ℝ) :
+    v ⬝ᵥ ((flrwMetric a k).toFun y *ᵥ v)
+      = v 0 ^ 2 - a.toFun (y 0) ^ 2 * (v 1 ^ 2 / (1 - k * y 1 ^ 2) + y 1 ^ 2 * v 2 ^ 2
+        + y 1 ^ 2 * Real.sin (y 2) ^ 2 * v 3 ^ 2) := by
+  simp only [flrwMetric_toFun, dotProduct, Matrix.mulVec_diagonal, Fin.sum_univ_four, flrwDiagonal,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+  ring
 
 /-! ### Christoffel symbols -/
 
@@ -414,7 +445,6 @@ theorem einstein_flrwMetric (hy : y ∈ flrwDomain a k) :
       if i = 0 then 3 * (deriv a.toFun (y 0) ^ 2 + k) / a.toFun (y 0) ^ 2
       else (2 * deriv (deriv a.toFun) (y 0) / a.toFun (y 0)
           + (deriv a.toFun (y 0) ^ 2 + k) / a.toFun (y 0) ^ 2) * flrwDiagonal a k i y := by
-  have hg : (flrwMetric a k).toFun y = Matrix.diagonal fun i => flrwDiagonal a k i y := rfl
   have hinv : (flrwMetric a k).inverse y
       = Matrix.diagonal fun i => (flrwDiagonal a k i y)⁻¹ := ChartMetric.inverse_ofDiagonal hy
   have hR : (flrwMetric a k).scalarCurvature y
@@ -424,18 +454,16 @@ theorem einstein_flrwMetric (hy : y ∈ flrwDomain a k) :
         (flrwDiagonal a k i y)⁻¹ * (q * flrwDiagonal a k i y) = q := fun i _ q => by
       have := flrwDiagonal_ne_zero hy i
       field_simp
-    have h0 : flrwDiagonal a k 0 y = 1 := rfl
     rw [ChartMetric.scalarCurvature, hinv, ricci_flrwMetric hy, Matrix.diagonal_mul_diagonal,
       Matrix.trace_diagonal, Fin.sum_univ_four]
-    simp only [Fin.reduceEq, ↓reduceIte, h0, h 1 (by decide), h 2 (by decide), h 3 (by decide)]
+    simp only [Fin.reduceEq, ↓reduceIte, flrwDiagonal_zero, h 1 (by decide), h 2 (by decide), h 3 (by decide)]
     ring
-  rw [ChartMetric.einstein, hR, ricci_flrwMetric hy, hg, ← Matrix.diagonal_smul,
+  rw [ChartMetric.einstein, hR, ricci_flrwMetric hy, flrwMetric_toFun, ← Matrix.diagonal_smul,
     Matrix.diagonal_sub]
   refine congrArg _ (funext fun i => ?_)
   by_cases hi : i = 0
   · subst hi
-    have h0 : flrwDiagonal a k 0 y = 1 := rfl
-    simp only [↓reduceIte, Pi.smul_apply, smul_eq_mul, h0]
+    simp only [↓reduceIte, Pi.smul_apply, smul_eq_mul, flrwDiagonal_zero]
     ring
   · simp only [ite_eq_right hi, Pi.smul_apply, smul_eq_mul]
     ring

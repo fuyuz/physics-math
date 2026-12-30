@@ -64,13 +64,8 @@ theorem IsFutureCausalOn.speed_le {s : Set ℝ} (h : IsFutureCausalOn a k x v s)
     a.toFun (x l 0) ^ 2 * (v l 1 ^ 2 / (1 - k * x l 1 ^ 2) + x l 1 ^ 2 * v l 2 ^ 2
       + x l 1 ^ 2 * sin (x l 2) ^ 2 * v l 3 ^ 2) ≤ v l 0 ^ 2 := by
   have h2 := (h l hl).2.2.1
-  have hg : (flrwMetric a k).toFun (x l)
-      = Matrix.diagonal fun i => flrwDiagonal a k i (x l) := rfl
-  rw [hg] at h2
-  simp only [dotProduct, Matrix.mulVec_diagonal, Fin.sum_univ_four, flrwDiagonal,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at h2
-  rw [div_eq_mul_inv]
-  linear_combination h2
+  rw [dotProduct_flrwMetric_mulVec_self] at h2
+  linarith
 
 private theorem continuousOn_coord (h : IsFutureCausalOn a k x v (Icc l₁ l₂)) (i : Fin 4) :
     ContinuousOn (fun l => x l i) (Icc l₁ l₂) := fun l hl =>
@@ -155,12 +150,7 @@ theorem radial_null_distance_eq (h : IsFutureCausalOn a k x v (Icc l₁ l₂)) (
     have hw : 0 < 1 - k * x l 1 ^ 2 := (h l hl').1.2.2.1
     have ha := a.pos _ (h l hl').1.1
     have h2 := hnull l hl'
-    have hg : (flrwMetric a k).toFun (x l)
-        = Matrix.diagonal fun i => flrwDiagonal a k i (x l) := rfl
-    rw [hg] at h2
-    simp only [dotProduct, Matrix.mulVec_diagonal, Fin.sum_univ_four, flrwDiagonal,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, (hrad l hl').1,
-      (hrad l hl').2, mul_zero, add_zero] at h2
+    rw [dotProduct_flrwMetric_mulVec_self, (hrad l hl').1, (hrad l hl').2] at h2
     have hsq : ((√(1 - k * x l 1 ^ 2))⁻¹ * (c * v l 1)) ^ 2
         = ((a.toFun (x l 0))⁻¹ * v l 0) ^ 2 := by
       rw [mul_pow, mul_pow, mul_pow, inv_pow, inv_pow, sq_sqrt hw.le, hc, one_mul]

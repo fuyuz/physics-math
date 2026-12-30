@@ -73,17 +73,6 @@ theorem FriedmannEquations.densityParameter_eq_one_iff (h : FriedmannEquations a
 
 /-! ### Decelerating and accelerating expansion -/
 
-private theorem antitoneOn_or_monotoneOn_deriv (hs : Convex ℝ s) (hsa : s ⊆ a.times) :
-    ((∀ t ∈ s, deriv (deriv a.toFun) t ≤ 0) → AntitoneOn (deriv a.toFun) s) ∧
-      ((∀ t ∈ s, 0 ≤ deriv (deriv a.toFun) t) → MonotoneOn (deriv a.toFun) s) := by
-  have hc : ContinuousOn (deriv a.toFun) s := a.contDiffOn_deriv.continuousOn.mono hsa
-  have hd : ∀ t ∈ interior s,
-      HasDerivWithinAt (deriv a.toFun) (deriv (deriv a.toFun) t) (interior s) t := fun t ht =>
-    (a.hasDerivAt_deriv (hsa (interior_subset ht))).hasDerivWithinAt
-  exact ⟨fun h => antitoneOn_of_hasDerivWithinAt_nonpos hs hc hd
-      fun t ht => h t (interior_subset ht),
-    fun h => monotoneOn_of_hasDerivWithinAt_nonneg hs hc hd fun t ht => h t (interior_subset ht)⟩
-
 private theorem abs_densityParameter_sub_one_eq (hF : FriedmannEquations a k 0 κ ε p t)
     (ht : t ∈ a.times) (ha' : 0 < deriv a.toFun t) :
     |densityParameter a κ ε t - 1| = |k| / deriv a.toFun t ^ 2 := by
@@ -94,12 +83,8 @@ theorem monotoneOn_abs_densityParameter_sub_one (hs : Convex ℝ s) (hsa : s ⊆
     (hF : ∀ t ∈ s, FriedmannEquations a k 0 κ ε p t) (hκ : 0 ≤ κ)
     (hmatter : ∀ t ∈ s, 0 ≤ ε t + 3 * p t) (ha' : ∀ t ∈ s, 0 < deriv a.toFun t) :
     MonotoneOn (fun t => |densityParameter a κ ε t - 1|) s := by
-  have hanti := (antitoneOn_or_monotoneOn_deriv hs hsa).1 fun t ht => by
-    have h := (hF t ht).acceleration
-    rw [div_eq_iff (a.ne_zero (hsa ht))] at h
-    rw [h]
-    refine mul_nonpos_of_nonpos_of_nonneg ?_ (a.pos t (hsa ht)).le
-    linarith [mul_nonneg hκ (hmatter t ht)]
+  have hanti := a.antitoneOn_deriv hs hsa fun t ht =>
+    (hF t ht).deriv_deriv_nonpos (hsa ht) hκ le_rfl (hmatter t ht)
   intro x hx y hy hxy
   simp only
   rw [abs_densityParameter_sub_one_eq (hF x hx) (hsa hx) (ha' x hx),
@@ -112,7 +97,7 @@ theorem antitoneOn_abs_densityParameter_sub_one (hs : Convex ℝ s) (hsa : s ⊆
     (hF : ∀ t ∈ s, FriedmannEquations a k 0 κ ε p t) (hκ : 0 ≤ κ)
     (hmatter : ∀ t ∈ s, ε t + 3 * p t ≤ 0) (ha' : ∀ t ∈ s, 0 < deriv a.toFun t) :
     AntitoneOn (fun t => |densityParameter a κ ε t - 1|) s := by
-  have hmono := (antitoneOn_or_monotoneOn_deriv hs hsa).2 fun t ht => by
+  have hmono := a.monotoneOn_deriv hs hsa fun t ht => by
     have h := (hF t ht).acceleration
     rw [div_eq_iff (a.ne_zero (hsa ht))] at h
     rw [h]
@@ -142,13 +127,14 @@ theorem FriedmannEquations.inv_densityParameter_sub_one (h : FriedmannEquations 
   linear_combination -h1
 
 private theorem inv_densityParameter_sub_one_eq_mul_rpow
-    (hF : ∀ t ∈ a.times, FriedmannEquations a k 0 κ ε (fun t => w * ε t) t) (hκ : κ ≠ 0)
+    (hF : ∀ t ∈ s, FriedmannEquations a k 0 κ ε (fun t => w * ε t) t) (hκ : κ ≠ 0)
     (hs : IsOpen s) (hs' : IsPreconnected s) (hsa : s ⊆ a.times) (h₀ : t₀ ∈ s) (hε : ε t₀ ≠ 0)
     (ht : t ∈ s) :
     ε t ≠ 0 ∧ (densityParameter a κ ε t)⁻¹ - 1
       = -(3 * k) / (κ * (ε t₀ * a.toFun t₀ ^ (3 * (1 + w)))) * a.toFun t ^ (1 + 3 * w) := by
   have hC := mul_rpow_eq_of_equationOfState (ε := ε) (w := w) hs hs' hsa
-    (fun t ht => hasDerivAt_energyDensity hF hκ (hsa ht)) ht h₀
+    (fun t ht => hasDerivAt_energyDensity_of_eventually
+      (eventually_of_mem (hs.mem_nhds ht) hF) hκ (hsa ht)) ht h₀
   have ha := a.pos t (hsa ht)
   have h0 : ε t₀ * a.toFun t₀ ^ (3 * (1 + w)) ≠ 0 :=
     mul_ne_zero hε (rpow_pos_of_pos (a.pos t₀ (hsa h₀)) _).ne'
@@ -159,14 +145,14 @@ private theorem inv_densityParameter_sub_one_eq_mul_rpow
     congr 1
     push_cast
     ring
-  rw [(hF t (hsa ht)).inv_densityParameter_sub_one (hsa ht) hκ hεt, ← hC, e]
+  rw [(hF t ht).inv_densityParameter_sub_one (hsa ht) hκ hεt, ← hC, e]
   have h1 := (rpow_pos_of_pos ha (1 + 3 * w)).ne'
   have h2 := ha.ne'
   field_simp
 
 /-- **For one fluid `(1/Ω - 1) a^(-(1+3w))` is constant**. -/
 theorem inv_densityParameter_sub_one_mul_rpow_eq
-    (hF : ∀ t ∈ a.times, FriedmannEquations a k 0 κ ε (fun t => w * ε t) t) (hκ : κ ≠ 0)
+    (hF : ∀ t ∈ s, FriedmannEquations a k 0 κ ε (fun t => w * ε t) t) (hκ : κ ≠ 0)
     (hs : IsOpen s) (hs' : IsPreconnected s) (hsa : s ⊆ a.times) (h₁ : t₁ ∈ s) (h₂ : t₂ ∈ s)
     (hε : ε t₁ ≠ 0) :
     ((densityParameter a κ ε t₁)⁻¹ - 1) * a.toFun t₁ ^ (-(1 + 3 * w))
@@ -181,7 +167,7 @@ theorem inv_densityParameter_sub_one_mul_rpow_eq
 /-- **`Ω = 1` is unstable for `w > -1/3`**: in a curved universe `|1/Ω - 1|` is strictly larger when
 the scale factor is larger. -/
 theorem abs_inv_densityParameter_sub_one_lt
-    (hF : ∀ t ∈ a.times, FriedmannEquations a k 0 κ ε (fun t => w * ε t) t) (hκ : κ ≠ 0)
+    (hF : ∀ t ∈ s, FriedmannEquations a k 0 κ ε (fun t => w * ε t) t) (hκ : κ ≠ 0)
     (hs : IsOpen s) (hs' : IsPreconnected s) (hsa : s ⊆ a.times) (h₁ : t₁ ∈ s) (h₂ : t₂ ∈ s)
     (hε : ε t₁ ≠ 0) (hk : k ≠ 0) (hw : -(1 / 3) < w) (ha : a.toFun t₁ < a.toFun t₂) :
     |(densityParameter a κ ε t₁)⁻¹ - 1| < |(densityParameter a κ ε t₂)⁻¹ - 1| := by
@@ -197,7 +183,7 @@ theorem abs_inv_densityParameter_sub_one_lt
 /-- **For `w < -1/3` the deviation decreases**: `|1/Ω - 1|` is strictly smaller when the scale
 factor is larger. -/
 theorem abs_inv_densityParameter_sub_one_gt
-    (hF : ∀ t ∈ a.times, FriedmannEquations a k 0 κ ε (fun t => w * ε t) t) (hκ : κ ≠ 0)
+    (hF : ∀ t ∈ s, FriedmannEquations a k 0 κ ε (fun t => w * ε t) t) (hκ : κ ≠ 0)
     (hs : IsOpen s) (hs' : IsPreconnected s) (hsa : s ⊆ a.times) (h₁ : t₁ ∈ s) (h₂ : t₂ ∈ s)
     (hε : ε t₁ ≠ 0) (hk : k ≠ 0) (hw : w < -(1 / 3)) (ha : a.toFun t₁ < a.toFun t₂) :
     |(densityParameter a κ ε t₂)⁻¹ - 1| < |(densityParameter a κ ε t₁)⁻¹ - 1| := by
@@ -212,7 +198,7 @@ theorem abs_inv_densityParameter_sub_one_gt
 
 /-- **`Ω = 1` is attracting for `w < -1/3`**: `Ω → 1` along any times at which `a → ∞`. -/
 theorem tendsto_densityParameter_one
-    (hF : ∀ t ∈ a.times, FriedmannEquations a k 0 κ ε (fun t => w * ε t) t) (hκ : κ ≠ 0)
+    (hF : ∀ t ∈ s, FriedmannEquations a k 0 κ ε (fun t => w * ε t) t) (hκ : κ ≠ 0)
     (hs : IsOpen s) (hs' : IsPreconnected s) (hsa : s ⊆ a.times) (h₀ : t₀ ∈ s) (hε : ε t₀ ≠ 0)
     (hw : w < -(1 / 3)) {l : Filter ℝ} (hl : ∀ᶠ t in l, t ∈ s) (ha : Tendsto a.toFun l atTop) :
     Tendsto (densityParameter a κ ε) l (𝓝 1) := by

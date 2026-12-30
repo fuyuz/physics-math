@@ -85,16 +85,10 @@ theorem friedmannEquations_powerLawInflation (hlam : 0 < lam) (hκ : 0 < κ) (ht
   have hp : 0 ≤ p := by positivity
   have hV : V (powerLawField p κ t) = p * (3 * p - 1) / κ / t ^ 2 :=
     exponentialPotential_powerLawField _ hlam hκ ht
-  have ha := (powerScaleFactor p).ne_zero (t := t) ht
-  obtain ⟨h1, h2⟩ := powerScaleFactor_deriv p ht
-  have ht' := ht.ne'
-  have hκ' := hκ.ne'
-  constructor
-  · rw [h1, fieldEnergyDensity, deriv_powerLawField_sq hp hκ ht, hV]
-    field_simp
+  refine (friedmannEquations_powerScaleFactor p hκ.ne' ht).congr ?_ ?_
+  · rw [fieldEnergyDensity, deriv_powerLawField_sq hp hκ ht, hV]
     ring
-  · rw [h1, h2, fieldPressure, deriv_powerLawField_sq hp hκ ht, hV]
-    field_simp
+  · rw [fieldPressure, deriv_powerLawField_sq hp hκ ht, hV]
     ring
 
 /-- **Power-law inflation solves Einstein's equation**: with `p = 2/λ²` and

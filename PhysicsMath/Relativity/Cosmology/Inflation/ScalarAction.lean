@@ -182,12 +182,6 @@ theorem isStressEnergy_scalarField (hφ : ContDiffOn ℝ ∞ φ g.domain) (hV : 
     have hs : ∀ x ∈ K, ContDiffAt ℝ ∞ Φ (0, x) := fun x hx => by
       have hxU := h.tsupport_subset hx
       have h0 := (contDiffAt_scalar_density hφ hV h hxU)
-      have h1 := contDiffAt_scalar_density (g := g) hφ hV
-        (h := { toFun := 0
-                smooth := fun _ _ => contDiff_const
-                isSymm := fun _ => Matrix.isSymm_zero
-                hasCompactSupport := HasCompactSupport.zero
-                tsupport_subset := by rw [tsupport_zero]; exact Set.empty_subset _ }) hxU
       have h2 : ContDiffAt ℝ ∞ (fun p : ℝ × (Fin n → ℝ) =>
           g.volumeDensity p.2 * scalarLagrangian g V φ p.2) (0, x) := by
         have hb : ContDiffAt ℝ ∞ (fun y => g.volumeDensity y * scalarLagrangian g V φ y) x :=

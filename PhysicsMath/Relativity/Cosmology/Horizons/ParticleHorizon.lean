@@ -89,7 +89,7 @@ theorem not_integrableOn_inv_exponentialScaleFactor {H : ℝ} (hH : 0 ≤ H) (t 
 values between `0` and `A` while the times run through the interval `s`. Then the conformal time
 `∫_s dx⁰/a` is finite exactly if `w > -1/3`. -/
 theorem integrableOn_inv_scaleFactor_iff {A t₀ : ℝ}
-    (hF : ∀ t ∈ a.times, FriedmannEquations a 0 0 κ ε (fun t => w * ε t) t)
+    (hF : ∀ t ∈ s, FriedmannEquations a 0 0 κ ε (fun t => w * ε t) t)
     (hs : IsOpen s) (hs' : Convex ℝ s) (hsa : s ⊆ a.times) (h₀ : t₀ ∈ s)
     (hexp : ∀ t ∈ s, 0 < deriv a.toFun t) (himage : a.toFun '' s = Ioo 0 A) :
     IntegrableOn (fun t => (a.toFun t)⁻¹) s ↔ -(1 / 3) < w := by
@@ -98,7 +98,7 @@ theorem integrableOn_inv_scaleFactor_iff {A t₀ : ℝ}
     exact h.1.trans h.2
   -- the first Friedmann equation gives `0 < κ ε` while the universe expands
   have hκε : 0 < κ * ε t₀ := by
-    have h1 := (hF t₀ (hsa h₀)).first
+    have h1 := (hF t₀ h₀).first
     rw [add_zero, sub_zero] at h1
     rw [← h1]
     have := hexp t₀ h₀
@@ -113,8 +113,9 @@ theorem integrableOn_inv_scaleFactor_iff {A t₀ : ℝ}
   have hda : ∀ t ∈ s, deriv a.toFun t = √C * a.toFun t ^ (-(1 + 3 * w) / 2) := fun t ht => by
     have ha := a.pos t (hsa ht)
     have hcons := mul_rpow_eq_of_equationOfState (ε := ε) (w := w) hs hs'.isPreconnected hsa
-      (fun t ht => hasDerivAt_energyDensity hF hκ (hsa ht)) ht h₀
-    have h1 := (hF t (hsa ht)).first
+      (fun t ht => hasDerivAt_energyDensity_of_eventually
+        (Filter.eventually_of_mem (hs.mem_nhds ht) hF) hκ (hsa ht)) ht h₀
+    have h1 := (hF t ht).first
     rw [add_zero, sub_zero] at h1
     have h2 : deriv a.toFun t ^ 2 = κ * ε t * a.toFun t ^ 2 / 3 := by
       rw [← h1]
