@@ -175,7 +175,8 @@ theorem neg_cpow_of_im_neg {s : ℂ} (hs : s.im < 0) (c : ℂ) :
 
 /-! ### The integrals -/
 
-private theorem sq_add_ne_zero {w : ℂ} (hw : w ∈ slitPlane) (t : ℝ) : (t : ℂ) ^ 2 + w ≠ 0 := by
+/-- `t² + w` does not vanish for `w` off the negative half line. -/
+theorem sq_add_ne_zero {w : ℂ} (hw : w ∈ slitPlane) (t : ℝ) : (t : ℂ) ^ 2 + w ≠ 0 := by
   obtain ⟨c, hc, h⟩ := exists_mul_one_add_sq_le_norm_sq_add hw
   exact norm_pos_iff.1 ((mul_pos hc (by positivity)).trans_le (h t))
 
@@ -408,7 +409,8 @@ private theorem exp_neg_five_halves : exp (π * I * (-(5 / 2))) = -I := by
   rw [h, exp_add, exp_neg, exp_neg, exp_pi_div_two_mul_I, exp_two_pi_mul_I, inv_I, inv_one,
     mul_one]
 
-private theorem exp_neg_three_halves : exp (π * I * (-(3 / 2))) = I := by
+/-- `e^{-3πi/2} = i`. -/
+theorem exp_neg_three_halves : exp (π * I * (-(3 / 2))) = I := by
   have h : (π : ℂ) * I * (-(3 / 2)) = π / 2 * I + -(2 * π * I) := by ring
   rw [h, exp_add, exp_neg, exp_pi_div_two_mul_I, exp_two_pi_mul_I, inv_one, mul_one]
 

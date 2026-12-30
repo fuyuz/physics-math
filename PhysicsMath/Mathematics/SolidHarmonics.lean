@@ -49,7 +49,7 @@ theorem mem_solidHarmonics {l : ℕ} {p : MvPolynomial (Fin 3) ℂ} :
   exact ⟨fun h => ⟨h.1, h.2⟩, fun h => ⟨h.1, h.2⟩⟩
 
 /-- The homogeneous polynomials of degree `l` in three variables have dimension `l + 2 choose 2`. -/
-private theorem finrank_homogeneous (l : ℕ) :
+theorem finrank_homogeneousSubmodule_three (l : ℕ) :
     finrank ℂ (homogeneousSubmodule (Fin 3) ℂ l) = (l + 2).choose 2 := by
   have hs : {d : Fin 3 →₀ ℕ | d.degree = l}
       = ((Finset.univ : Finset (Fin 3)).finsuppAntidiag l : Set (Fin 3 →₀ ℕ)) := by
@@ -92,7 +92,7 @@ theorem two_mul_add_one_le_finrank_solidHarmonics (l : ℕ) :
     · exact congrArg Subtype.val (LinearMap.mem_ker.mp p.2)
     · exact LinearMap.mem_ker.mpr (Subtype.ext p.2.2)
   have hrn := f.finrank_range_add_finrank_ker
-  rw [hker, finrank_homogeneous] at hrn
+  rw [hker, finrank_homogeneousSubmodule_three] at hrn
   have hr : finrank ℂ (LinearMap.range f) ≤ l.choose 2 := by
     rcases lt_or_ge l 2 with hl | hl
     · have h0 : f = 0 := by
@@ -107,7 +107,7 @@ theorem two_mul_add_one_le_finrank_solidHarmonics (l : ℕ) :
       rw [h0, LinearMap.range_zero, finrank_bot]
       exact Nat.zero_le _
     · refine (Submodule.finrank_le _).trans_eq ?_
-      rw [finrank_homogeneous]
+      rw [finrank_homogeneousSubmodule_three]
       congr 1
       omega
   have hc : (l + 2).choose 2 = l.choose 2 + (2 * l + 1) := by

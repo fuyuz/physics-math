@@ -65,9 +65,6 @@ private theorem continuous_transverseSq (v : EuclideanSpace ℂ (Fin 3)) :
 /-- **The integral over the directions**, `∮ (|v|² - |n·v|²) dn = (8π/3) |v|²`. -/
 theorem sphereIntegral_transverseSq (v : EuclideanSpace ℂ (Fin 3)) :
     sphereIntegral (transverseSq v) = 8 * π / 3 * ‖v‖ ^ 2 := by
-  have h1 : sphereIntegral (transverseSq v) = ∫ n, transverseSq v n ∂sphereMeasure 3 :=
-    (integral_map measurable_ofLp_sphere.aemeasurable
-      (continuous_transverseSq v).aestronglyMeasurable).symm
   set a : Space3 := fun i => (v i).re with ha
   set b : Space3 := fun i => (v i).im with hb
   have hv : ‖v‖ ^ 2 = a ⬝ᵥ a + b ⬝ᵥ b := by
@@ -96,7 +93,7 @@ theorem sphereIntegral_transverseSq (v : EuclideanSpace ℂ (Fin 3)) :
     rw [e]
     exact integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
       (integrable_sphereMeasure_mul i j).const_mul _
-  rw [h1, integral_congr_ae h2, integral_add (hi a) (hi b), integral_sphereMeasure_transverse,
+  rw [sphereIntegral, integral_congr_ae h2, integral_add (hi a) (hi b), integral_sphereMeasure_transverse,
     integral_sphereMeasure_transverse, hv]
   ring
 

@@ -439,6 +439,6 @@ theorem eqOn_of_asymptotic_form {u' v' : ℝ → ℂ}
   rw [mul_zero] at this
   refine this.congr fun x => ?_
   rw [Complex.ofReal_one, one_mul]
-  ring
+  ring_nf
 
 end PhysicsMath.Mathematics

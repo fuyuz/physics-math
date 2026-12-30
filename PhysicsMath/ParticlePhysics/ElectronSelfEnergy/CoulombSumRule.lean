@@ -109,9 +109,7 @@ theorem integral_fderiv_coulomb (Zα : ℝ) {g : Momentum → ℝ} {R R' : ℝ �
   ring
 
 private theorem sphereIntegral_const (c : ℝ) : sphereIntegral (fun _ => c) = 4 * π * c := by
-  have h : sphereIntegral (fun _ => c) = ∫ _, c ∂sphereMeasure 3 :=
-    (integral_map measurable_ofLp_sphere.aemeasurable aestronglyMeasurable_const).symm
-  rw [h, integral_const, sphereMeasure_three_real_univ, smul_eq_mul]
+  rw [sphereIntegral, integral_const, sphereMeasure_three_real_univ, smul_eq_mul]
 
 private theorem tendsto_pow_mul_exp_neg {a : ℝ} (ha : 0 < a) (k : ℕ) :
     Tendsto (fun r : ℝ => r ^ k * Real.exp (-(a * r))) atTop (𝓝 0) := by

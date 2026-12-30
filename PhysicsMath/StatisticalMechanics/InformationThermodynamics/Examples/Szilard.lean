@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+public import PhysicsMath.StatisticalMechanics.FluctuationTheorems.Examples.TwoState
 public import PhysicsMath.StatisticalMechanics.FluctuationTheorems.Measurement
 
 /-!
@@ -36,6 +37,7 @@ open Real Filter
 namespace PhysicsMath.StatisticalMechanics.InformationThermodynamics
 
 open Canonical FluctuationTheorems
+open FluctuationTheorems.Examples.TwoState (perfect)
 
 /-- The probability `e^{-βu} / (1 + e^{-βu})` of the upper of two levels with the distance `u`. -/
 private noncomputable def upper (β u : ℝ) : ℝ := exp (-β * u) / (1 + exp (-β * u))
@@ -67,9 +69,6 @@ private theorem upper_mul_le (β a b : ℝ) : upper β a * (β * (a - b)) ≤ lo
   rw [hr] at h
   have := log_le_log (exp_pos _) h
   rwa [log_exp, log_div hb.ne' ha.ne'] at this
-
-/-- The error-free measurement of the half in which the particle is. -/
-def szilardMeasurement (x m : Fin 2) : ℝ := if x = m then 1 else 0
 
 /-- The energies of the protocol with `n + 1` steps for the outcome `m`: both halves have the energy
 `0` at the start; after the measurement the half without the particle has the energy `u`, lowered in
@@ -137,11 +136,11 @@ private theorem sum_two_other (m : Fin 2) (f : Fin 2 → ℝ) (c : ℝ) (hm : f 
 /-- The mean work for one outcome. -/
 private theorem work_outcome (β u : ℝ) (n : ℕ) (m : Fin 2) :
     ∑ x : Fin (n + 2) → Fin 2,
-        feedbackProb (canonical (fun _ => 0) β) szilardMeasurement (szilardJumps β u n) (m, x)
+        feedbackProb (canonical (fun _ => 0) β) perfect (szilardJumps β u n) (m, x)
           * work (szilardEnergy u n m) x
       = 1 / 2 * ∑ j : Fin n,
           upper β (level u n j.val) * (level u n (j.val + 1) - level u n j.val) := by
-  set q : Fin 2 → ℝ := fun x => canonical (fun _ => 0) β x * szilardMeasurement x m with hq
+  set q : Fin 2 → ℝ := fun x => canonical (fun _ => 0) β x * perfect x m with hq
   set M := szilardJumps β u n m with hM
   have hstoch : ∀ k, IsTransitionMatrix (M k) := fun k => isTransitionMatrix_szilardJumps _ _ _ _ _
   have hstep : ∀ k : Fin (n + 1),
@@ -154,7 +153,7 @@ private theorem work_outcome (β u : ℝ) (n : ℕ) (m : Fin 2) :
     refine Finset.sum_congr rfl fun a _ => ?_
     rw [← Finset.sum_mul, ← Finset.mul_sum, (hstoch k).sum_row, mul_one]
   have hsum : ∑ a, q a = 1 / 2 := by
-    simp only [hq, canonical_zero, szilardMeasurement, mul_ite, mul_one, mul_zero,
+    simp only [hq, canonical_zero, perfect, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   have htot : ∀ k : Fin (n + 1), ∑ a, evolve q M k.castSucc a = 1 / 2 := by
     intro k
@@ -174,7 +173,7 @@ private theorem work_outcome (β u : ℝ) (n : ℕ) (m : Fin 2) :
     rw [Fin.castSucc_zero, evolve_zero, szilardEnergy_succ, szilardEnergy_zero]
     by_cases ha : a = m
     · simp [ha]
-    · simp [hq, szilardMeasurement, ha]
+    · simp [hq, perfect, ha]
   have hj : ∀ j : Fin n, ∑ a, evolve q M j.succ.castSucc a
         * (szilardEnergy u n m j.succ.succ a - szilardEnergy u n m j.succ.castSucc a)
       = 1 / 2 * (upper β (level u n j.val) * (level u n (j.val + 1) - level u n j.val)) :=
@@ -187,7 +186,7 @@ private theorem work_outcome (β u : ℝ) (n : ℕ) (m : Fin 2) :
           Fin.val_succ, Fin.val_castSucc]
         ring
   have hw : ∀ x : Fin (n + 2) → Fin 2,
-      feedbackProb (canonical (fun _ => 0) β) szilardMeasurement (szilardJumps β u n) (m, x)
+      feedbackProb (canonical (fun _ => 0) β) perfect (szilardJumps β u n) (m, x)
           * work (szilardEnergy u n m) x
         = ∑ k : Fin (n + 1), pathProb q M x * (szilardEnergy u n m k.succ (x k.castSucc)
           - szilardEnergy u n m k.castSucc (x k.castSucc)) := fun x => by
@@ -201,7 +200,7 @@ private theorem work_outcome (β u : ℝ) (n : ℕ) (m : Fin 2) :
 
 /-- **The work of Szilard's engine** with `n + 1` steps. -/
 theorem expect_work_szilard (β u : ℝ) (n : ℕ) :
-    expect (feedbackProb (canonical (fun _ => 0) β) szilardMeasurement (szilardJumps β u n))
+    expect (feedbackProb (canonical (fun _ => 0) β) perfect (szilardJumps β u n))
         (fun s => work (szilardEnergy u n s.1) s.2)
       = ∑ j : Fin n, exp (-β * (u * ((n - j.val) / n))) / (1 + exp (-β * (u * ((n - j.val) / n))))
           * -(u / n) := by
@@ -281,7 +280,7 @@ private theorem work_bounds {β u : ℝ} (hβ : 0 < β) (hu : 0 ≤ u) {n : ℕ}
 tends to `-log 2 / β`, that is, the work `log 2 / β` is extracted from one bit. -/
 theorem tendsto_expect_work_szilard {β : ℝ} (hβ : 0 < β) :
     Tendsto (fun n : ℕ => expect
-        (feedbackProb (canonical (fun _ => 0) β) szilardMeasurement (szilardJumps β (√n) n))
+        (feedbackProb (canonical (fun _ => 0) β) perfect (szilardJumps β (√n) n))
         (fun s => work (szilardEnergy (√n) n s.1) s.2))
       atTop (nhds (-log 2 / β)) := by
   have hsqrt : Tendsto (fun n : ℕ => √(n : ℝ)) atTop atTop :=
@@ -306,15 +305,15 @@ theorem tendsto_expect_work_szilard {β : ℝ} (hβ : 0 < β) :
 
 /-- The measurement gains the information `log 2`. -/
 theorem expect_information_szilard (β u : ℝ) (n : ℕ) :
-    expect (feedbackProb (canonical (fun _ => 0) β) szilardMeasurement (szilardJumps β u n))
-        (fun s => information (canonical (fun _ => 0) β) szilardMeasurement (s.2 0) s.1)
+    expect (feedbackProb (canonical (fun _ => 0) β) perfect (szilardJumps β u n))
+        (fun s => information (canonical (fun _ => 0) β) perfect (s.2 0) s.1)
       = log 2 := by
   rw [expect_information_eq (fun m k => isTransitionMatrix_szilardJumps β u n m k)]
-  have h : ∀ m : Fin 2, outcomeProb (canonical (fun _ => 0) β) szilardMeasurement m = 1 / 2 :=
+  have h : ∀ m : Fin 2, outcomeProb (canonical (fun _ => 0) β) perfect m = 1 / 2 :=
     fun m => by
-      simp only [outcomeProb, canonical_zero, szilardMeasurement, mul_ite, mul_one, mul_zero,
+      simp only [outcomeProb, canonical_zero, perfect, mul_ite, mul_one, mul_zero,
         Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-  simp only [information, h, canonical_zero, szilardMeasurement, Fin.sum_univ_two]
+  simp only [information, h, canonical_zero, perfect, Fin.sum_univ_two]
   norm_num
   ring
 

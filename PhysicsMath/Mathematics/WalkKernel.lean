@@ -150,4 +150,15 @@ theorem tendsto_sum_oddAngle {f : ℝ → ℝ} (hf : Continuous f) (hsym : ∀ �
   congr 1
   ring
 
+theorem wallKernel_one (θ : ℝ) : wallKernel 1 θ = 1 + cos θ := by
+  simp [wallKernel]
+
+/-- `|wallKernel n y| ≤ 2n`. -/
+theorem abs_wallKernel_le (n : ℕ) (y : ℝ) : |wallKernel n y| ≤ 2 * n := by
+  refine (abs_sum_le_sum_abs _ _).trans ?_
+  refine (sum_le_sum fun j _ => (abs_add_le _ _).trans
+    (add_le_add (abs_cos_le_one _) (abs_cos_le_one _))).trans_eq ?_
+  rw [sum_const, card_range, nsmul_eq_mul]
+  ring
+
 end PhysicsMath.Mathematics

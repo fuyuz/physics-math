@@ -153,6 +153,20 @@ theorem partialDeriv_radiusSq_add_rpow {c p : ℝ} (i : Fin d) (h : radiusSq x +
   rw [h1.unique h2]
   ring
 
+/-- `∂_i |x|² = 2 x_i`. -/
+theorem partialDeriv_radiusSq (i : Fin d) (x : Fin d → ℝ) :
+    partialDeriv i radiusSq x = 2 * x i := by
+  have h := partialDeriv_radiusSq_add_rpow (x := x) (c := 1) (p := 1) i
+    (by have := radiusSq_nonneg x; positivity)
+  simp only [Real.rpow_one, sub_self, Real.rpow_zero, mul_one] at h
+  have e : partialDeriv i (fun y : Fin d → ℝ => radiusSq y + 1) x = partialDeriv i radiusSq x := by
+    simp only [partialDeriv, fderiv_add_const]
+  rw [← e, h]
+
+/-- The squared distance from a fixed point is continuous. -/
+theorem continuous_radiusSq_sub (u : Fin d → ℝ) : Continuous fun v => radiusSq (v - u) :=
+  continuous_radiusSq.comp (continuous_sub_right u)
+
 theorem contDiffAt_radiusSq_rpow (hx : x ≠ 0) (p : ℝ) {n : ℕ∞ω} :
     ContDiffAt ℝ n (fun y : Fin d → ℝ => radiusSq y ^ p) x :=
   contDiff_radiusSq.contDiffAt.rpow_const_of_ne (radiusSq_pos hx).ne'

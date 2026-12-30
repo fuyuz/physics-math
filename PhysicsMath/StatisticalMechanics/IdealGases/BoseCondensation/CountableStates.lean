@@ -76,24 +76,20 @@ private theorem exp_grandEnergy_fock (ε : κ → ℝ) (β μ : ℝ) (n : κ →
   congr 1
   ring
 
-private theorem exp_neg_mul_sub_lt_one (hβ : 0 < β) (hμ : ∀ k, μ < ε k) (k : κ) :
-    exp (-β * (ε k - μ)) < 1 :=
-  exp_lt_one_iff.mpr (mul_neg_of_neg_of_pos (neg_neg_of_pos hβ) (sub_pos.mpr (hμ k)))
-
 /-- The mean occupations are summable if the Boltzmann factors are. -/
 theorem summable_boseOccupation (hβ : 0 < β) (hμ : ∀ k, μ < ε k)
     (hs : Summable fun k => exp (-β * (ε k - μ))) : Summable (boseOccupation ε β μ) := by
   refine Summable.of_norm_bounded_eventually (hs.mul_left 2) ?_
   filter_upwards [hs.tendsto_cofinite_zero.eventually_le_const (by norm_num : (0 : ℝ) < 1 / 2)]
     with k hk
-  have h1 := exp_neg_mul_sub_lt_one hβ hμ k
+  have h1 := exp_lt_one_of hβ hμ k
   rw [norm_of_nonneg (boseOccupation_pos hβ hμ k).le, boseOccupation_eq_div hβ hμ,
     div_le_iff₀ (sub_pos.mpr h1)]
   nlinarith [exp_pos (-β * (ε k - μ))]
 
 private theorem tsum_geometric_sub_one (hβ : 0 < β) (hμ : ∀ k, μ < ε k) (k : κ) :
     ∑' a : ℕ, exp (-β * (ε k - μ)) ^ a - 1 = boseOccupation ε β μ k := by
-  have h1 := exp_neg_mul_sub_lt_one hβ hμ k
+  have h1 := exp_lt_one_of hβ hμ k
   have hne := (sub_pos.mpr h1).ne'
   rw [tsum_geometric_of_lt_one (exp_pos _).le h1, boseOccupation_eq_div hβ hμ]
   generalize exp (-β * (ε k - μ)) = x at hne ⊢
@@ -106,9 +102,9 @@ private theorem hasSum_weight_fock (hβ : 0 < β) (hμ : ∀ k, μ < ε k)
       (∏' k, (1 - exp (-β * (ε k - μ)))⁻¹) := by
   have h := hasSum_finsupp_prod (f := fun k (a : ℕ) => exp (-β * (ε k - μ)) ^ a)
     (fun _ _ => by positivity) (fun _ => pow_zero _)
-    (fun k => summable_geometric_of_lt_one (exp_pos _).le (exp_neg_mul_sub_lt_one hβ hμ k))
+    (fun k => summable_geometric_of_lt_one (exp_pos _).le (exp_lt_one_of hβ hμ k))
     ((summable_boseOccupation hβ hμ hs).congr fun k => (tsum_geometric_sub_one hβ hμ k).symm)
-  simp only [tsum_geometric_of_lt_one (exp_pos _).le (exp_neg_mul_sub_lt_one hβ hμ _)] at h
+  simp only [tsum_geometric_of_lt_one (exp_pos _).le (exp_lt_one_of hβ hμ _)] at h
   exact h.congr_fun fun n => exp_grandEnergy_fock ε β μ n
 
 /-- **The grand partition function of bosons** with countably many one-particle states:
@@ -130,7 +126,7 @@ private theorem hasSum_weight_mul_succ (hβ : 0 < β) (hμ : ∀ k, μ < ε k)
   classical
   set x : κ → ℝ := fun k => exp (-β * (ε k - μ)) with hx
   have hx0 : ∀ k, 0 ≤ x k := fun k => (exp_pos _).le
-  have hx1 : ∀ k, x k < 1 := fun k => exp_neg_mul_sub_lt_one hβ hμ k
+  have hx1 : ∀ k, x k < 1 := fun k => exp_lt_one_of hβ hμ k
   set g : κ → ℕ → ℝ := fun k a => (if k = l then 1 + (a : ℝ) else 1) * x k ^ a with hg
   have hgeo : ∀ k, HasSum (fun a => x k ^ a) (1 - x k)⁻¹ := fun k =>
     hasSum_geometric_of_lt_one (hx0 k) (hx1 k)
@@ -191,7 +187,7 @@ private theorem hasSum_weight_mul_occupation (hβ : 0 < β) (hμ : ∀ k, μ < �
     HasSum (fun n => exp (-β * grandEnergy (fockEnergy ε) fockNumber μ n) * n l)
       ((∏' k, (1 - exp (-β * (ε k - μ)))⁻¹) * boseOccupation ε β μ l) := by
   have h := (hasSum_weight_mul_succ hβ hμ hs l).sub (hasSum_weight_fock hβ hμ hs)
-  have hne := (sub_pos.mpr (exp_neg_mul_sub_lt_one hβ hμ l)).ne'
+  have hne := (sub_pos.mpr (exp_lt_one_of hβ hμ l)).ne'
   have hval : ∀ P : ℝ, P * (1 - exp (-β * (ε l - μ)))⁻¹ - P = P * boseOccupation ε β μ l := by
     intro P
     rw [boseOccupation_eq_div hβ hμ]
@@ -278,7 +274,7 @@ theorem isGibbsIntegrable_fock (hβ : 0 < β) (hμ : ∀ k, μ < ε k)
     refine Summable.of_norm_bounded_eventually (hE.mul_left 2) ?_
     filter_upwards [hs.tendsto_cofinite_zero.eventually_le_const (by norm_num : (0 : ℝ) < 1 / 2)]
       with k hk
-    have h1 := exp_neg_mul_sub_lt_one hβ hμ k
+    have h1 := exp_lt_one_of hβ hμ k
     have h2 : 0 ≤ ε k - μ := (sub_pos.mpr (hμ k)).le
     have h3 : boseOccupation ε β μ k ≤ 2 * exp (-β * (ε k - μ)) := by
       rw [boseOccupation_eq_div hβ hμ, div_le_iff₀ (sub_pos.mpr h1)]

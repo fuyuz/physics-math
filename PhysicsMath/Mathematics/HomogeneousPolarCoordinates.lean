@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import PhysicsMath.Mathematics.PolarCoordinatesThree
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import PhysicsMath.Mathematics.Radius
@@ -28,8 +27,7 @@ namespace PhysicsMath.Mathematics
 /-- The integral of `k` over the unit sphere of three-dimensional space, with the surface
 measure. -/
 noncomputable def sphereIntegral (k : (Fin 3 → ℝ) → ℝ) : ℝ :=
-  ∫ s : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, k (WithLp.ofLp (s : EuclideanSpace ℝ (Fin 3)))
-    ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere
+  ∫ n, k n ∂sphereMeasure 3
 
 private theorem polar (w : ℝ → ℝ) {k : (Fin 3 → ℝ) → ℝ} (hk : Continuous k)
     (hw : IntegrableOn (fun r => r ^ 2 * w r) (Ioi 0)) :
@@ -54,17 +52,10 @@ private theorem polar (w : ℝ → ℝ) {k : (Fin 3 → ℝ) → ℝ} (hk : Cont
       rw [norm_smul, norm_inv, norm_norm]
       exact inv_mul_le_one
   refine ⟨hi, ?_⟩
-  have hk' : sphereIntegral k = ∫ n, k n ∂sphereMeasure 3 := by
-    have hm : MeasurableEmbedding
-        fun n : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 =>
-          WithLp.ofLp (n : EuclideanSpace ℝ (Fin 3)) := by
-        refine Measurable.measurableEmbedding measurable_ofLp_sphere fun a b h => ?_
-        exact Subtype.ext (WithLp.ofLp_injective 2 h)
-    rw [sphereIntegral, sphereMeasure, hm.integral_map]
   have hae : ∀ᵐ n ∂sphereMeasure 3, ‖WithLp.toLp 2 n‖ = 1 := by
     refine (ae_dotProduct_self_eq_one (d := 3)).mono fun n hn => ?_
     rw [← radius_eq_norm, radius, radiusSq_eq_dotProduct, hn, Real.sqrt_one]
-  rw [integral_eq_integral_Ioi_sphereMeasure hi, hk', mul_comm, ← integral_mul_const]
+  rw [integral_eq_integral_Ioi_sphereMeasure hi, sphereIntegral, mul_comm, ← integral_mul_const]
   refine setIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) => ?_
   have h : ∫ n, w ‖r • WithLp.toLp 2 n‖
         * k (‖r • WithLp.toLp 2 n‖⁻¹ • WithLp.ofLp (r • WithLp.toLp 2 n)) ∂sphereMeasure 3
