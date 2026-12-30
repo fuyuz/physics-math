@@ -721,6 +721,7 @@ public import PhysicsMath.Mathematics.ConstantOfDerivZero
 public import PhysicsMath.Mathematics.ContinuousLogarithm
 public import PhysicsMath.Mathematics.ContractionSums
 public import PhysicsMath.Mathematics.ConvexDerivativeLimit
+public import PhysicsMath.Mathematics.ConvolutionDerivative
 public import PhysicsMath.Mathematics.ConvolutionEquation
 public import PhysicsMath.Mathematics.CooperativeSource
 public import PhysicsMath.Mathematics.CooperativeSystem
@@ -1185,6 +1186,7 @@ public import PhysicsMath.Mathematics.TorusCharacters
 public import PhysicsMath.Mathematics.TorusMatrix
 public import PhysicsMath.Mathematics.TorusRadius
 public import PhysicsMath.Mathematics.TorusReflection
+public import PhysicsMath.Mathematics.TorusStep
 public import PhysicsMath.Mathematics.TorusTranslation
 public import PhysicsMath.Mathematics.TorusWeights
 public import PhysicsMath.Mathematics.TracePower
