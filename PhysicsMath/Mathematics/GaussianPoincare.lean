@@ -295,11 +295,13 @@ theorem memLp_two_log_expSum {S : Type*} [Fintype S] [Nonempty S] {w : S → ℝ
   simp only [sq]
   exact (hg.mul hg).integrable (hm.mul hm).aestronglyMeasurable
 
+omit [DecidableEq κ] in
 /-- **The fluctuations of `log ∑ w σ exp (X σ)`**: its variance is at most the largest variance
 of the `X σ`. -/
 theorem variance_log_expSum_le {S : Type*} [Fintype S] [Nonempty S] {w : S → ℝ}
     (hw : ∀ σ, 0 < w σ) {c : S → κ → ℝ} {L : ℝ} (hL : ∀ σ, gaussianCov c σ σ ≤ L) :
     ∫ g, log (expSum w c g) ^ 2 ∂stdGaussianPi κ - gaussianLogSum w c ^ 2 ≤ L := by
+  classical
   set D : κ → (κ → ℝ) → ℝ := fun j g => ∑ σ, expWeight w c g σ * c σ j with hD
   set D2 : κ → (κ → ℝ) → ℝ := fun j g =>
     ∑ σ, expWeight w c g σ * (c σ j - ∑ τ, expWeight w c g τ * c τ j) * c σ j with hD2
