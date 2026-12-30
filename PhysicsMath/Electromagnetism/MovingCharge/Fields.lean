@@ -79,10 +79,10 @@ theorem SlowerThanLight.partialDeriv_comp_retardedTime (h : SlowerThanLight r β
     (μ : Fin 4) :
     partialDeriv μ (fun y => f (retardedTime r y)) x
       = f' * partialDeriv μ (retardedTime r) x := by
-  have h1 := hf.comp_hasFDerivAt x (h.differentiableAt_retardedTime hx).hasFDerivAt
-  change fderiv ℝ (f ∘ retardedTime r) x (Pi.single μ 1) = _
-  rw [h1.fderiv]
-  rfl
+  have h1 : HasFDerivAt (fun y => f (retardedTime r y))
+      (f' • fderiv ℝ (retardedTime r) x) x :=
+    hf.comp_hasFDerivAt x (h.differentiableAt_retardedTime hx).hasFDerivAt
+  rw [partialDeriv, partialDeriv, h1.fderiv, _root_.smul_apply, smul_eq_mul]
 
 /-- The derivative of the distance `κ|R|`:
 `∂_μ (κ|R|) = δ_μ0 - δ_μi v_i - (∂_μ s) (1 - v² + R·a)`. -/
@@ -115,7 +115,7 @@ theorem SlowerThanLight.partialDeriv_retardedDistance (h : SlowerThanLight r β)
       - ∑ i : Fin 3, (y i.succ - r (retardedTime r y) i) * deriv r (retardedTime r y) i := by
     funext y
     rw [retardedDistance, h.radius_retardedSeparation]
-    rfl
+    simp only [dotProduct, retardedSeparation, Pi.sub_apply, spatial_apply]
   have hD := (h0.sub hs).sub
     (HasFDerivAt.fun_sum (u := Finset.univ) fun i _ => (hR i).mul (hV i))
   have hD' : HasFDerivAt (retardedDistance r) _ x :=
@@ -133,7 +133,7 @@ theorem SlowerThanLight.differentiableAt_retardedDistance (h : SlowerThanLight r
       - ∑ i : Fin 3, (y i.succ - r (retardedTime r y) i) * deriv r (retardedTime r y) i := by
     funext y
     rw [retardedDistance, h.radius_retardedSeparation]
-    rfl
+    simp only [dotProduct, retardedSeparation, Pi.sub_apply, spatial_apply]
   have h0 : ∀ μ : Fin 4, DifferentiableAt ℝ (fun y : FourVector => y μ) x := fun μ =>
     differentiableAt_apply μ x
   rw [e]
@@ -175,15 +175,16 @@ theorem SlowerThanLight.partialDeriv_scalar (h : SlowerThanLight r β)
       funext fun u => by rw [← div_div, div_eq_mul_inv]
     rw [e]
     exact h1.congr_deriv (by ring)
-  have h2 := hu.comp_hasFDerivAt x (h.differentiableAt_retardedDistance hx).hasFDerivAt
-  change fderiv ℝ ((fun u => q / (4 * π * u)) ∘ retardedDistance r) x (Pi.single μ 1) = _
-  rw [h2.fderiv, _root_.smul_apply, smul_eq_mul, ← partialDeriv]
+  have h2 : HasFDerivAt (fun y => q / (4 * π * retardedDistance r y))
+      ((-(q / (4 * π)) / retardedDistance r x ^ 2) • fderiv ℝ (retardedDistance r) x) x :=
+    hu.comp_hasFDerivAt x (h.differentiableAt_retardedDistance hx).hasFDerivAt
+  rw [partialDeriv, partialDeriv, h2.fderiv, _root_.smul_apply, smul_eq_mul]
   ring
 
 theorem partialDeriv_movingPotential_zero (q : ℝ) (r : ℝ → Space) (x : FourVector) (μ : Fin 4) :
     partialDeriv μ (fun y => movingPotential q r y 0) x
-      = partialDeriv μ (fun y => q / (4 * π * retardedDistance r y)) x :=
-  rfl
+      = partialDeriv μ (fun y => q / (4 * π * retardedDistance r y)) x := by
+  simp only [movingPotential, Fin.cons_zero]
 
 theorem SlowerThanLight.partialDeriv_movingPotential_succ (h : SlowerThanLight r β)
     (hx : spatial x ≠ r (x 0)) (μ : Fin 4) (i : Fin 3) :
@@ -196,7 +197,8 @@ theorem SlowerThanLight.partialDeriv_movingPotential_succ (h : SlowerThanLight r
       (retardedTime r x) :=
     hasDerivAt_pi.1 (h.contDiff.deriv'.differentiable one_ne_zero _).hasDerivAt i
   have e : (fun y => movingPotential q r y i.succ) = fun y =>
-      -(q / (4 * π * retardedDistance r y) * deriv r (retardedTime r y) i) := rfl
+      -(q / (4 * π * retardedDistance r y) * deriv r (retardedTime r y) i) := by
+    simp only [movingPotential, Fin.cons_succ]
   rw [e, partialDeriv_neg, partialDeriv_mul (h.differentiableAt_scalar hx q)
       (h.differentiableAt_velocity hx i), h.partialDeriv_comp_retardedTime hx hv]
 
@@ -386,7 +388,7 @@ theorem SlowerThanLight.contDiffAt_retardedDistance (h : SlowerThanLight r β) {
       - ∑ i : Fin 3, (y i.succ - r (retardedTime r y) i) * deriv r (retardedTime r y) i := by
     funext y
     rw [retardedDistance, h.radius_retardedSeparation]
-    rfl
+    simp only [dotProduct, retardedSeparation, Pi.sub_apply, spatial_apply]
   have h0 : ∀ μ : Fin 4, ContDiffAt ℝ n (fun y : FourVector => y μ) x := fun μ =>
     (contDiff_pi.1 contDiff_id μ).contDiffAt
   rw [e]

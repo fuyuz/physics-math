@@ -336,7 +336,7 @@ private theorem SlowerThanLight.hasStrictFDerivAt_retarded (h : SlowerThanLight 
   set Φ : FourVector → FourVector := fun y =>
     Fin.cons (arrivalTime r (spatial y) (y 0)) (spatial y) with hΦ
   set a : FourVector := Fin.cons s (spatial x) with ha
-  have ha0 : a 0 = s := rfl
+  have ha0 : a 0 = s := by simp only [ha, Fin.cons_zero]
   have has : spatial a = spatial x := spatial_cons _ _
   have hΦa : Φ a = x := by
     have h1 : arrivalTime r (spatial x) s = x 0 := by
@@ -379,10 +379,11 @@ private theorem SlowerThanLight.hasStrictFDerivAt_retarded (h : SlowerThanLight 
       have h3 : spatial a - r (a 0) = spatial x - r s := by rw [ha0, has]
       have h4 := h0.add ((hasFDerivAt_radius (x := spatial a - r (a 0)) (by rwa [h3])).comp a h2)
       refine h4.congr_fderiv (ContinuousLinearMap.ext fun w => ?_)
-      have h5 : ∀ u : Space, (e : FourVector →L[ℝ] FourVector) w 0
-          = w 0 + retardedDirection r x ⬝ᵥ (spatial w - w 0 • deriv r s) := fun _ => rfl
+      have h5 : (e : FourVector →L[ℝ] FourVector) w 0
+          = w 0 + retardedDirection r x ⬝ᵥ (spatial w - w 0 • deriv r s) := by
+        simp [he, shear, shearMap]
       simp only [_root_.add_apply, ContinuousLinearMap.comp_apply,
-        ContinuousLinearMap.proj_apply, h3, h5 0]
+        ContinuousLinearMap.proj_apply, h3, h5]
       rw [retardedDirection, smul_dotProduct]
       simp only [retardedSeparation, ← hs, _root_.smul_apply, _root_.sum_apply,
         _root_.sub_apply, ContinuousLinearMap.proj_apply, ContinuousLinearMap.smulRight_apply,
@@ -399,7 +400,7 @@ private theorem SlowerThanLight.hasStrictFDerivAt_retarded (h : SlowerThanLight 
     have h1 : spatial (Φ y) = spatial y := spatial_cons _ _
     have h2 : retardedTime r (Φ y) = y 0 := by
       refine h.retardedTime_eq ?_
-      have h3 : Φ y 0 = arrivalTime r (spatial y) (y 0) := rfl
+      have h3 : Φ y 0 = arrivalTime r (spatial y) (y 0) := by simp only [hΦ, Fin.cons_zero]
       rw [h1, h3, arrivalTime]
       ring
     rw [h1, h2]
@@ -437,7 +438,9 @@ theorem SlowerThanLight.partialDeriv_retardedTime (h : SlowerThanLight r β)
     refine ((hasFDerivAt_pi'.1 hgd) 0).congr_of_eventuallyEq (hg.mono fun y hy => ?_)
     simp only [hy, Fin.cons_zero]
   rw [partialDeriv, h1.fderiv, he]
-  rfl
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, shearInv,
+    LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk, Fin.cons_zero,
+    dopplerFactor]
 
 /-- `∂s/∂t = 1/κ`. -/
 theorem SlowerThanLight.partialDeriv_zero_retardedTime (h : SlowerThanLight r β)

@@ -78,7 +78,7 @@ theorem spatial_coneMap (r : ℝ → Space) (y : FourVector) :
 theorem SlowerThanLight.retardedTime_coneMap (h : SlowerThanLight r β) (y : FourVector) :
     retardedTime r (coneMap r y) = y 0 := by
   refine h.retardedTime_eq ?_
-  have h0 : coneMap r y 0 = y 0 + radius (spatial y) := rfl
+  have h0 : coneMap r y 0 = y 0 + radius (spatial y) := by simp only [coneMap, Fin.cons_zero]
   rw [spatial_coneMap, h0, add_sub_cancel_left, add_sub_cancel_left]
 
 theorem SlowerThanLight.retardedSeparation_coneMap (h : SlowerThanLight r β) (y : FourVector) :
