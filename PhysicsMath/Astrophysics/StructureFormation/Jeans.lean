@@ -91,7 +91,8 @@ private theorem contDiff_time {n : ℕ∞ω} (hf : ContDiff ℝ n f) :
   hf.comp (contDiff_apply ℝ (fun _ : Fin 4 => ℝ) 0)
 
 /-- The derivatives of `f(t) F(q·x)`. -/
-private theorem partialDeriv_amplitude {F : ℝ → ℝ} {F' : ℝ} {x : Event} (hf : DifferentiableAt ℝ f (x 0))
+private theorem partialDeriv_amplitude {F : ℝ → ℝ} {F' : ℝ} {x : Event}
+    (hf : DifferentiableAt ℝ f (x 0))
     (hF : HasDerivAt F F' (wavePhase q 0 x)) (c : Fin 4) :
     partialDeriv c (fun y => f (y 0) * F (wavePhase q 0 y)) x
       = (if c = 0 then deriv f (x 0) else 0) * F (wavePhase q 0 x)

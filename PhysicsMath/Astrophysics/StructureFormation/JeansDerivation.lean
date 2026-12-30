@@ -111,8 +111,10 @@ theorem isLinearizedPerturbation_of_family (hρ₀ : ρ₀ ≠ 0) (hP : ContDiff
         (ρ₀ * spatialDiv (fun y i => deriv (fun u => v u y i) 0) x) 0 := by
       have h3 : ∀ j : Fin 3, HasDerivAt (fun u => partialDeriv j.succ (fun y => ρ u y * v u y j) x)
           (ρ₀ * partialDeriv j.succ (fun y => deriv (fun u => v u y j) 0) x) 0 := fun j => by
-        have h4 := ((hasDerivAt_partialDeriv_param hU hρ h0 j.succ x).fun_mul (hu (F := fun u y => v u y j) (hvi j) x)).fun_add
-          ((hu hρ x).fun_mul (hasDerivAt_partialDeriv_param (F := fun u y => v u y j) hU (hvi j) h0 j.succ x))
+        have hvj := hu (F := fun u y => v u y j) (hvi j) x
+        have hdv := hasDerivAt_partialDeriv_param (F := fun u y => v u y j) hU (hvi j) h0 j.succ x
+        have h4 := ((hasDerivAt_partialDeriv_param hU hρ h0 j.succ x).fun_mul hvj).fun_add
+          ((hu hρ x).fun_mul hdv)
         refine (h4.congr_deriv ?_).congr_of_eventuallyEq ?_
         · simp only [dρ0, dc0, hv0, hρ0, mul_zero, zero_mul, add_zero, zero_add]
         filter_upwards [hU.mem_nhds h0] with u hu'
@@ -130,10 +132,14 @@ theorem isLinearizedPerturbation_of_family (hρ₀ : ρ₀ ≠ 0) (hP : ContDiff
       have h1 := hasDerivAt_partialDeriv_param (F := fun u y => v u y i) hU (hvi i) h0 0 x
       have h2 : HasDerivAt
           (fun u => ∑ j, v u x j * partialDeriv j.succ (fun y => v u y i) x) 0 0 := by
-        refine (HasDerivAt.fun_sum (u := Finset.univ) fun j _ => (hu (F := fun u y => v u y j) (hvi j) x).fun_mul
-          (hasDerivAt_partialDeriv_param (F := fun u y => v u y i) hU (hvi i) h0 j.succ x)).congr_deriv
-          (Finset.sum_eq_zero fun j _ => ?_)
-        rw [dv0, hv0, mul_zero, zero_mul, add_zero]
+        have h3 : ∀ j : Fin 3, HasDerivAt
+            (fun u => v u x j * partialDeriv j.succ (fun y => v u y i) x) 0 0 := fun j => by
+          refine ((hu (F := fun u y => v u y j) (hvi j) x).fun_mul
+            (hasDerivAt_partialDeriv_param (F := fun u y => v u y i) hU (hvi i) h0 j.succ
+              x)).congr_deriv ?_
+          rw [dv0, hv0, mul_zero, zero_mul, add_zero]
+        simpa only [Finset.sum_const_zero] using
+          HasDerivAt.fun_sum (u := Finset.univ) fun j _ => h3 j
       refine ((hu hρ x).fun_mul (h1.fun_add h2)).congr_deriv ?_
       simp only [hρ0, hv0, dc0, Finset.sum_const_zero, add_zero, mul_zero, zero_add]
     -- the pressure force: `∂_i ρ` vanishes at `u = 0`, so only `P'(ρ₀)` enters
@@ -175,7 +181,8 @@ theorem isLinearizedPerturbation_of_family (hρ₀ : ρ₀ ≠ 0) (hP : ContDiff
       -- the first derivatives are again a `C²` family
       have hd : ContDiffOn ℝ 2 (fun p : ℝ × Event => partialDeriv i.succ (Φ p.1) p.2)
           (U ×ˢ univ) := contDiffOn_fderiv_point (n := 2) hW hΦ _
-      have h2 := hasDerivAt_partialDeriv_param (F := fun u => partialDeriv i.succ (Φ u)) hU hd h0 i.succ x
+      have h2 := hasDerivAt_partialDeriv_param (F := fun u => partialDeriv i.succ (Φ u)) hU hd h0
+        i.succ x
       have e : (fun y => deriv (fun u => partialDeriv i.succ (Φ u) y) 0)
           = partialDeriv i.succ fun y => deriv (fun u => Φ u y) 0 :=
         funext fun y => (hasDerivAt_partialDeriv_param hU hΦ2 h0 i.succ y).deriv

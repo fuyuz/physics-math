@@ -71,8 +71,8 @@ theorem isShellPerturbation_of_family (hU : IsOpen U) (h0 : (0 : ℝ) ∈ U) (hs
   field_simp
   ring
 
-/-- **The density contrast** is the derivative of the ratio of the densities: the mass inside a shell
-is kept, so the densities of the shells `r 0` and `r u` are in the ratio `(r 0/r u)³`. -/
+/-- **The density contrast** is the derivative of the ratio of the densities: the mass inside a
+shell is kept, so the densities of the shells `r 0` and `r u` are in the ratio `(r 0/r u)³`. -/
 theorem hasDerivAt_densityRatio {t : ℝ} (hd : DifferentiableAt ℝ (r · t) 0) (h0 : r 0 t ≠ 0) :
     HasDerivAt (fun u => (r 0 t / r u t) ^ 3)
       (densityContrast (r 0) (fun t => deriv (fun u => r u t) 0) t) 0 := by

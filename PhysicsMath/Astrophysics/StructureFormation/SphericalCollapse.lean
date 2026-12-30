@@ -82,7 +82,8 @@ theorem isShellOrbit_collapse (hC : 0 < C) (hR : 0 < R) :
   field_simp
   ring
 
-private theorem rpow_third_pow_three (hC : 0 < C) : ((9 * C / 4) ^ (1 / 3 : ℝ)) ^ 3 = 9 * C / 4 := by
+private theorem rpow_third_pow_three (hC : 0 < C) :
+    ((9 * C / 4) ^ (1 / 3 : ℝ)) ^ 3 = 9 * C / 4 := by
   rw [← rpow_natCast, ← rpow_mul (by positivity)]
   norm_num
 
