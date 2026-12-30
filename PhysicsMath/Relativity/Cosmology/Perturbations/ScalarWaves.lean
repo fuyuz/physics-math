@@ -203,4 +203,36 @@ theorem IsScalarWaveSolution.field_equation (h : IsScalarWaveSolution a κ V φ�
   linear_combination (-1 : ℝ) * key - k ^ 2 * hm - 4 * hubbleRate a η * he
     - 3 * hubbleRate a η * (hp - he)
 
+/-- **The pressure equation follows** from the momentum and the energy equation where `φ₀' ≠ 0`. -/
+theorem IsScalarWaveSolution.of_momentum_energy (hb : IsScalarBackground a κ V φ₀) (hκ : κ ≠ 0)
+    (hf : ∀ η ∈ a.times, deriv φ₀ η ≠ 0) (hA : ContDiffOn ℝ ∞ A a.times)
+    (hD : ContDiffOn ℝ ∞ D a.times)
+    (momentum : ∀ η ∈ a.times,
+      deriv A η + hubbleRate a η * A η = κ / 2 * deriv φ₀ η * D η)
+    (energy : ∀ η ∈ a.times,
+      -(k ^ 2 * A η) - 3 * hubbleRate a η * (deriv A η + hubbleRate a η * A η)
+        = κ / 2 * (-(deriv φ₀ η ^ 2 * A η) + deriv φ₀ η * deriv D η
+          + a.toFun η ^ 2 * deriv V (φ₀ η) * D η)) :
+    IsScalarWaveSolution a κ V φ₀ k A D := by
+  refine ⟨hA, hD, momentum, energy, fun η hη => ?_⟩
+  have d1 : ∀ {g : ℝ → ℝ}, ContDiffOn ℝ ∞ g a.times → HasDerivAt g (deriv g η) η := fun hg =>
+    ((hg.contDiffAt (a.isOpen_times.mem_nhds hη)).differentiableAt (by simp)).hasDerivAt
+  have hH : HasDerivAt (hubbleRate a) (deriv (hubbleRate a) η) η :=
+    (hasDerivAt_hubbleRate a hη).differentiableAt.hasDerivAt
+  have hl := (d1 (hA.deriv_of_isOpen (m := ∞) a.isOpen_times le_rfl)).add (hH.mul (d1 hA))
+  have hr := ((d1 (hb.smooth.deriv_of_isOpen (m := ∞) a.isOpen_times le_rfl)).const_mul
+    (κ / 2)).mul (d1 hD)
+  have e : (fun s => deriv A s + hubbleRate a s * A s)
+      =ᶠ[𝓝 η] fun s => κ / 2 * deriv φ₀ s * D s :=
+    Filter.eventuallyEq_of_mem (a.isOpen_times.mem_nhds hη) momentum
+  have key := hl.unique (hr.congr_of_eventuallyEq e)
+  have ef : deriv (deriv φ₀) η = -(2 * hubbleRate a η * deriv φ₀ η)
+      - a.toFun η ^ 2 * deriv V (φ₀ η) := by
+    linear_combination hb.field_equation hκ hη (hf η hη)
+  have eH : deriv (hubbleRate a) η = hubbleRate a η ^ 2 - κ / 2 * deriv φ₀ η ^ 2 := by
+    linear_combination -hb.second η hη
+  rw [ef, eH] at key
+  rw [eH]
+  linear_combination key + 2 * hubbleRate a η * momentum η hη
+
 end PhysicsMath.Relativity.Cosmology
