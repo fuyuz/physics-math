@@ -17,6 +17,9 @@ open scoped ENNReal
 
 namespace PhysicsMath.Mathematics
 
+theorem sin_pi_mul_pos {μ : ℝ} (hμ : 0 < μ) (hμ1 : μ < 1) : 0 < sin (π * μ) :=
+  sin_pos_of_pos_of_lt_pi (mul_pos pi_pos hμ) (by nlinarith [pi_pos])
+
 /-- `∫⁻₀^∞ x^{a-1} e^{-r x} dx = r^{-a} Γ(a)`. -/
 private theorem lintegral_rpow_mul_exp_neg_mul {a r : ℝ} (ha : 0 < a) (hr : 0 < r) :
     ∫⁻ x in Ioi 0, ENNReal.ofReal (x ^ (a - 1) * exp (-(r * x)))

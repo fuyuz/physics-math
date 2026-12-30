@@ -38,9 +38,6 @@ variable {μ r : ℝ}
 noncomputable def agingFunction (μ r : ℝ) : ℝ :=
   sin (π * μ) / π * ∫ v in Ioi r, v ^ (-μ) / (1 + v)
 
-theorem sin_pi_mul_pos (hμ : 0 < μ) (hμ1 : μ < 1) : 0 < sin (π * μ) :=
-  sin_pos_of_pos_of_lt_pi (mul_pos pi_pos hμ) (by nlinarith [pi_pos])
-
 /-- The integrand of the aging function is integrable, and its integral is `π/sin(πμ)`. -/
 theorem integrableOn_and_integral_agingIntegrand (hμ : 0 < μ) (hμ1 : μ < 1) :
     IntegrableOn (fun v : ℝ => v ^ (-μ) / (1 + v)) (Ioi 0) ∧

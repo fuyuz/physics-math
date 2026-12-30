@@ -232,7 +232,8 @@ private theorem aemeasurable_position (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (t : �
     AEMeasurable (position τ₀ t) ((walkLaw μ).prod (Measure.infinitePi fun _ : ℕ => η)) := by
   have h : Measurable fun q : ℕ × (ℕ → ℝ) => ∑ n ∈ Finset.range q.1, q.2 n :=
     measurable_from_prod_countable_right fun N => by
-      exact Finset.measurable_sum (Finset.range N) fun n _ => measurable_pi_apply (X := fun _ : ℕ => ℝ) n
+      exact Finset.measurable_sum (Finset.range N) fun n _ =>
+        measurable_pi_apply (X := fun _ : ℕ => ℝ) n
   have := isProbabilityMeasure_walkLaw hμ
   exact h.comp_aemeasurable ((aemeasurable_jumpNumber hμ hτ₀ t).comp_fst.prodMk
     measurable_snd.aemeasurable)

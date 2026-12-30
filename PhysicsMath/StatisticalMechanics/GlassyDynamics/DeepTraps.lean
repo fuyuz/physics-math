@@ -71,32 +71,19 @@ private theorem real_occupied (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (htw : 0 ≤ t
     (hA : MeasurableSet A) :
     (walkLaw μ).real {ω | (ω (jumpNumber τ₀ tw ω)).1 ∈ A}
       = ∫ x in Icc 0 tw, survivalOn μ τ₀ A (tw - x) ∂renewalMeasure μ τ₀ := by
-  have := isProbabilityMeasure_trapMeasure hμ
-  have hm : Measurable (survivalOn μ τ₀ A) := by
-    have h : StronglyMeasurable (Function.uncurry fun u v : ℝ => exp (-(v * u / τ₀))) := by
-      refine Measurable.stronglyMeasurable ?_
-      unfold Function.uncurry
-      fun_prop
-    exact (h.integral_prod_right (ν := (trapMeasure μ).restrict A)).measurable
   rw [measureReal_def, measure_congr (occupied_ae_eq_stayEvent hμ hτ₀ htw A),
     walkLaw_stayEvent hμ hτ₀ le_rfl hA, integral_eq_lintegral_of_nonneg_ae
       (ae_of_all _ fun _ => survivalOn_nonneg _ _ _ _)
       (show Measurable fun x => survivalOn μ τ₀ A (tw - x) from
-        hm.comp (by fun_prop)).aestronglyMeasurable]
+        (measurable_survivalOn hμ τ₀ A).comp (by fun_prop)).aestronglyMeasurable]
   simp only [add_zero]
 
 private theorem integrableOn_survivalOn (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (tw : ℝ) (A : Set ℝ) :
     IntegrableOn (fun x => survivalOn μ τ₀ A (tw - x)) (Icc 0 tw) (renewalMeasure μ τ₀) := by
   have := isProbabilityMeasure_trapMeasure hμ
   have := isFiniteMeasure_restrict.mpr (renewalMeasure_Icc_lt_top hμ hτ₀ tw).ne
-  have hm : Measurable (survivalOn μ τ₀ A) := by
-    have h : StronglyMeasurable (Function.uncurry fun u v : ℝ => exp (-(v * u / τ₀))) := by
-      refine Measurable.stronglyMeasurable ?_
-      unfold Function.uncurry
-      fun_prop
-    exact (h.integral_prod_right (ν := (trapMeasure μ).restrict A)).measurable
-  refine Integrable.of_bound (hm.comp (by fun_prop : Measurable fun x => tw - x)).aestronglyMeasurable
-    1 ?_
+  refine Integrable.of_bound ((measurable_survivalOn hμ τ₀ A).comp
+    (by fun_prop : Measurable fun x => tw - x)).aestronglyMeasurable 1 ?_
   filter_upwards [ae_restrict_mem measurableSet_Icc] with x hx
   have hu : 0 ≤ tw - x := sub_nonneg.mpr hx.2
   rw [norm_of_nonneg (survivalOn_nonneg _ _ _ _)]
@@ -194,12 +181,7 @@ private theorem tendsto_occupied_shallow (hμ : 0 < μ) (hμ1 : μ < 1) (hτ₀ 
     (hA.mono_set subset_union_right)]
   -- the total probability is `1`
   have hone : ∫ x in Icc 0 tw, survival μ τ₀ (tw - x) ∂renewalMeasure μ τ₀ = 1 := by
-    have := isProbabilityMeasure_walkLaw hμ
-    have h1 : persistence μ τ₀ tw 0 = 1 := by
-      have h : noJump τ₀ tw 0 = univ := eq_univ_of_forall fun ω n => by
-        rw [add_zero, Ioc_self]
-        exact notMem_empty _
-      rw [persistence, h, probReal_univ]
+    have h1 := persistence_zero hμ τ₀ tw
     rw [persistence_eq_integral hμ hτ₀ htw.le le_rfl] at h1
     simpa only [add_zero] using h1
   have hearly : ∫ x in Icc 0 s, survival μ τ₀ (tw - x) ∂renewalMeasure μ τ₀

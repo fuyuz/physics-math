@@ -1,42 +1,32 @@
 module
 
-public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.MeasureTheory.Group.Convolution
 public import PhysicsMath.Mathematics.KaramataTauberian
-public import PhysicsMath.Mathematics.StieltjesIntegral
-public import PhysicsMath.StatisticalMechanics.GlassyDynamics.TrapDistribution
+public import PhysicsMath.StatisticalMechanics.GlassyDynamics.SamplePaths
 
 /-!
-# The trap model with infinitely many traps: a renewal process
+# The renewal measure and the probability to stay
 
-With infinitely many traps every trap that the system visits is new. The system starts at the time
-`0` in a new trap (as after a quench from a very high temperature). The `n`-th trap that it visits
-has `v_n = τ₀/τ` with the law `trapMeasure μ`, and the system stays there for the time
-`h_n = τ₀ y_n / v_n`, where `y_n` is exponential with the mean `1`; all these are independent. The
-jumps happen at the times `S_n = h_0 + ⋯ + h_{n-1}`. The probability that no jump happens in
-`(t_w, t_w + t]` is
+The probability that no jump happens in `(t_w, t_w + t]` is
 
 `Π(t_w, t) = ∫_{[0,t_w]} S(t_w + t - x) U(dx)`,
 
 with the survival function `S` and the renewal measure `U = ∑_{n ≥ 0} law(S_n)`, whose Laplace
-transform is `1/(1 - ψ(s))`, `ψ` the Laplace transform of the law of `h_n`.
+transform is `1/(1 - ψ(s))`, `ψ` the Laplace transform of the law of the time spent in one trap.
 
 ## Physical assumptions (inputs that describe the system)
-Those of `TrapDistribution`, and every trap visited is new. Time is real; the model is the limit of
-`M → ∞` traps of the system of `FiniteSystem.lean` (this limit is not derived here).
+Those of `SamplePaths`: the trap model with infinitely many traps, started in a new trap.
 
 ## Main definitions
-- `walkLaw μ`, `waitTime`, `jumpTime`: the sample paths
 - `noJump`, `persistence μ τ₀ t_w t` = `Π(t_w, t)`
 - `renewalMeasure μ τ₀` = `U`
 - `oneSubLaplace μ τ₀ s` = `1 - ψ(s)`
 
 ## Main results
+- `walkLaw_lt_waitTime`: every waiting time has the survival function `S`
 - `walkLaw_stayEvent`: the renewal formula, also for the depth of the trap that is occupied
 - `persistence_eq_integral`: `Π(t_w, t) = ∫_{[0,t_w]} S(t_w + t - x) U(dx)`
 - `integral_exp_renewalMeasure`: `∫ e^{-sx} U(dx) = 1/(1 - ψ(s))`
-- `tendsto_oneSubLaplace_div_rpow`: `(1 - ψ(s))/(sτ₀)^μ → πμ/sin(πμ)` for `μ < 1`
-- `tendsto_oneSubLaplace_div`: `(1 - ψ(s))/s → ⟨τ⟩` for `μ > 1`
 
 ## References
 - J. P. Bouchaud, *Weak ergodicity breaking and aging in disordered systems*, J. Phys. I France
@@ -54,143 +44,6 @@ namespace PhysicsMath.StatisticalMechanics.GlassyDynamics
 open Mathematics
 
 variable {μ τ₀ s t tw : ℝ}
-
-/-! ### Sample paths -/
-
-/-- The law of one visit: `v = τ₀/τ` of the new trap and an independent exponential variable. -/
-noncomputable def stepLaw (μ : ℝ) : Measure (ℝ × ℝ) := (trapMeasure μ).prod (expMeasure 1)
-
-/-- The law of the sequence of visits: all are independent. -/
-noncomputable def walkLaw (μ : ℝ) : Measure (ℕ → ℝ × ℝ) :=
-  Measure.infinitePi fun _ => stepLaw μ
-
-/-- The time `τ₀ y / v` of one visit. -/
-noncomputable def stayTime (τ₀ : ℝ) (z : ℝ × ℝ) : ℝ := τ₀ * z.2 / z.1
-
-/-- The time `h_n` spent in the `n`-th trap. -/
-noncomputable def waitTime (τ₀ : ℝ) (n : ℕ) (ω : ℕ → ℝ × ℝ) : ℝ := stayTime τ₀ (ω n)
-
-/-- The time `S_n = h_0 + ⋯ + h_{n-1}` of the `n`-th jump. -/
-noncomputable def jumpTime (τ₀ : ℝ) (n : ℕ) (ω : ℕ → ℝ × ℝ) : ℝ :=
-  ∑ k ∈ Finset.range n, waitTime τ₀ k ω
-
-@[fun_prop]
-theorem measurable_stayTime (τ₀ : ℝ) : Measurable (stayTime τ₀) := by
-  unfold stayTime
-  fun_prop
-
-@[fun_prop]
-theorem measurable_jumpTime (τ₀ : ℝ) (n : ℕ) : Measurable (jumpTime τ₀ n) := by
-  unfold jumpTime waitTime
-  fun_prop
-
-theorem jumpTime_succ (τ₀ : ℝ) (n : ℕ) (ω : ℕ → ℝ × ℝ) :
-    jumpTime τ₀ (n + 1) ω = jumpTime τ₀ n ω + stayTime τ₀ (ω n) := by
-  rw [jumpTime, Finset.sum_range_succ]
-  rfl
-
-theorem isProbabilityMeasure_expMeasure_one : IsProbabilityMeasure (expMeasure 1) :=
-  isProbabilityMeasure_expMeasure one_pos
-
-theorem isProbabilityMeasure_stepLaw (hμ : 0 < μ) : IsProbabilityMeasure (stepLaw μ) := by
-  have := isProbabilityMeasure_trapMeasure hμ
-  have := isProbabilityMeasure_expMeasure_one
-  unfold stepLaw
-  infer_instance
-
-theorem isProbabilityMeasure_walkLaw (hμ : 0 < μ) : IsProbabilityMeasure (walkLaw μ) := by
-  have := isProbabilityMeasure_stepLaw hμ
-  unfold walkLaw
-  infer_instance
-
-/-- Integrals over the exponential distribution of mean `1`. -/
-theorem lintegral_expMeasure_one (f : ℝ → ℝ≥0∞) (hf : Measurable f) :
-    ∫⁻ y, f y ∂expMeasure 1 = ∫⁻ y in Ioi 0, ENNReal.ofReal (exp (-y)) * f y := by
-  have hm : Measurable (exponentialPDF 1) :=
-    (measurable_exponentialPDFReal 1).ennreal_ofReal
-  have h : expMeasure 1 = volume.withDensity (exponentialPDF 1) := rfl
-  rw [h, lintegral_withDensity_eq_lintegral_mul _ hm hf, ← setLIntegral_congr Ioi_ae_eq_Ici.symm,
-    ← lintegral_indicator measurableSet_Ici]
-  refine lintegral_congr fun y => ?_
-  by_cases hy : 0 ≤ y
-  · rw [indicator_of_mem (mem_Ici.mpr hy), Pi.mul_apply, exponentialPDF_of_nonneg hy, one_mul,
-      one_mul]
-  · rw [indicator_of_notMem (notMem_Ici.mpr (not_le.mp hy)), Pi.mul_apply,
-      exponentialPDF_of_neg (not_le.mp hy), zero_mul]
-
-/-- The exponential variable exceeds `a ≥ 0` with probability `e^{-a}`. -/
-theorem expMeasure_one_Ioi {a : ℝ} (ha : 0 ≤ a) :
-    expMeasure 1 (Ioi a) = ENNReal.ofReal (exp (-a)) := by
-  have := isProbabilityMeasure_expMeasure_one
-  have h : expMeasure 1 (Iic a) = ENNReal.ofReal (1 - exp (-a)) := by
-    rw [← ofReal_cdf, cdf_expMeasure_eq one_pos, ite_eq_left ha, one_mul]
-  have h1 : exp (-a) ≤ 1 := exp_le_one_iff.mpr (neg_nonpos.mpr ha)
-  rw [← compl_Iic, prob_compl_eq_one_sub measurableSet_Iic, h, ← ENNReal.ofReal_one,
-    ← ENNReal.ofReal_sub _ (sub_nonneg.mpr h1), sub_sub_cancel]
-
-/-- Almost surely the trap has `v ∈ (0, 1]` and the time spent there is positive. -/
-theorem ae_stepLaw (μ : ℝ) : ∀ᵐ z ∂stepLaw μ, z.1 ∈ Ioc (0 : ℝ) 1 ∧ 0 < z.2 := by
-  have := isProbabilityMeasure_expMeasure_one
-  have h : ∀ᵐ y ∂expMeasure 1, 0 < y := by
-    have h0 : expMeasure 1 (Iic 0) = 0 := by
-      rw [← ofReal_cdf, cdf_expMeasure_eq one_pos, ite_eq_left le_rfl]
-      simp
-    rw [ae_iff]
-    simpa only [not_lt, Iic_def] using h0
-  unfold stepLaw
-  exact (Measure.quasiMeasurePreserving_fst.ae (ae_trapMeasure_mem μ)).and
-    (Measure.quasiMeasurePreserving_snd.ae h)
-
-/-- Almost surely every visit takes a positive time. -/
-theorem ae_walkLaw (hμ : 0 < μ) :
-    ∀ᵐ ω ∂walkLaw μ, ∀ n, (ω n).1 ∈ Ioc (0 : ℝ) 1 ∧ 0 < (ω n).2 := by
-  have := isProbabilityMeasure_stepLaw hμ
-  refine ae_all_iff.mpr fun n => ?_
-  exact (measurePreserving_eval_infinitePi (fun _ : ℕ => stepLaw μ) n).quasiMeasurePreserving.ae
-    (ae_stepLaw μ)
-
-/-- Almost surely the times of the jumps increase. -/
-theorem ae_monotone_jumpTime (hμ : 0 < μ) (hτ₀ : 0 < τ₀) :
-    ∀ᵐ ω ∂walkLaw μ, Monotone fun n => jumpTime τ₀ n ω := by
-  filter_upwards [ae_walkLaw hμ] with ω hω
-  refine monotone_nat_of_le_succ fun n => ?_
-  rw [jumpTime_succ]
-  refine le_add_of_nonneg_right ?_
-  exact div_nonneg (mul_nonneg hτ₀.le (hω n).2.le) (hω n).1.1.le
-
-/-! ### Independence -/
-
-/-- The time of the `n`-th jump and the `n`-th visit are independent. -/
-theorem map_jumpTime_prod (hμ : 0 < μ) (τ₀ : ℝ) (n : ℕ) :
-    (walkLaw μ).map (fun ω => (jumpTime τ₀ n ω, ω n))
-      = ((walkLaw μ).map (jumpTime τ₀ n)).prod (stepLaw μ) := by
-  have := isProbabilityMeasure_stepLaw hμ
-  have := isProbabilityMeasure_walkLaw hμ
-  have hind : iIndepFun (fun (i : ℕ) (ω : ℕ → ℝ × ℝ) => ω i) (walkLaw μ) :=
-    iIndepFun_infinitePi (X := fun _ z => z) fun _ => measurable_id
-  have h := hind.indepFun_finset (Finset.range n) {n} (by simp) fun i => measurable_pi_apply i
-  have h' : IndepFun (jumpTime τ₀ n) (fun ω => ω n) (walkLaw μ) := by
-    have h1 := h.comp
-      (φ := fun x : Finset.range n → ℝ × ℝ => ∑ i, stayTime τ₀ (x i))
-      (ψ := fun x : ({n} : Finset ℕ) → ℝ × ℝ => x ⟨n, Finset.mem_singleton_self n⟩)
-      (by fun_prop)
-      (measurable_pi_apply (X := fun _ : ({n} : Finset ℕ) => ℝ × ℝ)
-        ⟨n, Finset.mem_singleton_self n⟩)
-    refine h1.congr (ae_of_all _ fun ω => ?_) (ae_of_all _ fun ω => rfl)
-    exact Finset.sum_coe_sort (Finset.range n) fun i => stayTime τ₀ (ω i)
-  rw [(indepFun_iff_map_prod_eq_prod_map_map (measurable_jumpTime τ₀ n).aemeasurable
-    (measurable_pi_apply n).aemeasurable).mp h']
-  congr 1
-  exact (measurePreserving_eval_infinitePi (fun _ : ℕ => stepLaw μ) n).map_eq
-
-/-- Probabilities of events of the `n`-th jump time and the `n`-th visit. -/
-theorem walkLaw_jumpTime_mem (hμ : 0 < μ) (τ₀ : ℝ) (n : ℕ) {B : Set (ℝ × ℝ × ℝ)}
-    (hB : MeasurableSet B) :
-    walkLaw μ {ω | (jumpTime τ₀ n ω, ω n) ∈ B}
-      = ∫⁻ x, stepLaw μ (Prod.mk x ⁻¹' B) ∂(walkLaw μ).map (jumpTime τ₀ n) := by
-  have := isProbabilityMeasure_stepLaw hμ
-  rw [← Measure.prod_apply hB, ← map_jumpTime_prod hμ, Measure.map_apply (by fun_prop) hB]
-  rfl
 
 /-! ### The renewal measure and its Laplace transform -/
 
@@ -303,8 +156,10 @@ theorem lintegral_exp_jumpTime (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (hs : 0 < s) 
     have hF : Measurable fun p : ℝ × ℝ × ℝ => e p.1 * e (stayTime τ₀ p.2) := by fun_prop
     change ∫⁻ ω, e (jumpTime τ₀ (n + 1) ω) ∂walkLaw μ = _
     rw [lintegral_congr h, ← lintegral_map (g := fun ω => (jumpTime τ₀ n ω, ω n)) hF
-      (by fun_prop), map_jumpTime_prod hμ, lintegral_prod_mul (f := e) (g := fun z => e (stayTime τ₀ z))
-      hem.aemeasurable (hem.comp (measurable_stayTime τ₀)).aemeasurable, lintegral_map hem (by fun_prop), ih, pow_succ]
+      (by fun_prop), map_jumpTime_prod hμ,
+      lintegral_prod_mul (f := e) (g := fun z => e (stayTime τ₀ z)) hem.aemeasurable
+        (hem.comp (measurable_stayTime τ₀)).aemeasurable,
+      lintegral_map hem (by fun_prop), ih, pow_succ]
     congr 1
     exact lintegral_exp_stayTime hμ hτ₀ hs
 
@@ -416,6 +271,28 @@ private theorem stepLaw_stay (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (ht : 0 ≤ t) 
     ofReal_integral_eq_lintegral_ofReal (integrable_exp_trapMeasure hμ hτ₀ ht).integrableOn
       (ae_of_all _ fun _ => (exp_pos _).le)]
 
+theorem measurable_survivalOn (hμ : 0 < μ) (τ₀ : ℝ) (A : Set ℝ) :
+    Measurable (survivalOn μ τ₀ A) := by
+  have := isProbabilityMeasure_trapMeasure hμ
+  have h : StronglyMeasurable (Function.uncurry fun t v : ℝ => exp (-(v * t / τ₀))) := by
+    refine Measurable.stronglyMeasurable ?_
+    unfold Function.uncurry
+    fun_prop
+  exact (h.integral_prod_right (ν := (trapMeasure μ).restrict A)).measurable
+
+/-- **Every waiting time has the survival function** `S`. -/
+theorem walkLaw_lt_waitTime (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (ht : 0 ≤ t) (n : ℕ) :
+    (walkLaw μ).real {ω | t < waitTime τ₀ n ω} = survival μ τ₀ t := by
+  have := isProbabilityMeasure_stepLaw hμ
+  have hm : MeasurableSet {z : ℝ × ℝ | t < stayTime τ₀ z} :=
+    measurableSet_lt measurable_const (measurable_stayTime τ₀)
+  have h : walkLaw μ {ω | t < waitTime τ₀ n ω} = stepLaw μ {z | t < stayTime τ₀ z} :=
+    (measurePreserving_eval_infinitePi (fun _ : ℕ => stepLaw μ) n).measure_preimage
+      hm.nullMeasurableSet
+  have h' := stepLaw_stay hμ hτ₀ ht MeasurableSet.univ
+  simp only [mem_univ, true_and, survivalOn_univ] at h'
+  rw [measureReal_def, h, h', ENNReal.toReal_ofReal (survival_nonneg _ _ _)]
+
 theorem measurableSet_stayEvent (τ₀ tw t : ℝ) {A : Set ℝ} (hA : MeasurableSet A) :
     MeasurableSet (stayEvent τ₀ tw t A) := by
   have h : stayEvent τ₀ tw t A = ⋃ n, ({ω | jumpTime τ₀ n ω ≤ tw}
@@ -524,95 +401,12 @@ theorem persistence_eq_integral (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (htw : 0 ≤
       ((measurable_survival hμ τ₀).comp (by fun_prop)).aestronglyMeasurable]
   simp only [survivalOn_univ]
 
-/-! ### The Laplace transform at small `s` -/
-
-/-- `1 - ψ(s) = μ (sτ₀)^μ ∫₀^{1/(sτ₀)} w^{μ-1}/(1+w) dw`. -/
-private theorem oneSubLaplace_eq (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (hs : 0 < s) :
-    oneSubLaplace μ τ₀ s
-      = μ * (s * τ₀) ^ μ * ∫ w in (0 : ℝ)..(s * τ₀)⁻¹, w ^ (μ - 1) / (1 + w) := by
-  set a := s * τ₀ with ha
-  have ha0 : 0 < a := mul_pos hs hτ₀
-  have hsub := intervalIntegral.integral_comp_mul_left (a := 0) (b := 1)
-    (fun w : ℝ => w ^ (μ - 1) / (1 + w)) (inv_ne_zero ha0.ne')
-  rw [mul_zero, mul_one, smul_eq_mul, inv_inv] at hsub
-  have hpow : a ^ μ * a = a ^ (μ + 1) := by rw [rpow_add ha0, rpow_one]
-  have h : ∫ w in (0 : ℝ)..a⁻¹, w ^ (μ - 1) / (1 + w)
-      = a⁻¹ * ∫ v in (0 : ℝ)..1, (a⁻¹ * v) ^ (μ - 1) / (1 + a⁻¹ * v) := by
-    rw [hsub, inv_mul_cancel_left₀ ha0.ne']
-  rw [h, oneSubLaplace, integral_trapMeasure hμ.le, intervalIntegral.integral_of_le zero_le_one,
-    ← integral_const_mul, ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_Ioc fun v hv => ?_
-  have hv0 : 0 < v := hv.1
-  have h1 : (a⁻¹ * v) ^ (μ - 1) = v ^ (μ - 1) * a / a ^ μ := by
-    rw [mul_rpow (inv_nonneg.mpr ha0.le) hv0.le, inv_rpow ha0.le, rpow_sub_one ha0.ne',
-      inv_div]
-    ring
-  have h2 : s / (s + v / τ₀) = a / (a + v) := by
-    have h3 : s + v / τ₀ ≠ 0 := (add_pos hs (div_pos hv0 hτ₀)).ne'
-    have h4 : s * τ₀ + v ≠ 0 := (add_pos (mul_pos hs hτ₀) hv0).ne'
-    rw [ha]
-    field_simp
-  have h5 := (rpow_pos_of_pos ha0 μ).ne'
-  have h6 : a + v ≠ 0 := (add_pos ha0 hv0).ne'
-  rw [h1, h2]
-  field_simp
-
-/-- **The Laplace transform at small `s` below the glass transition**:
-`(1 - ψ(s))/(sτ₀)^μ → πμ/sin(πμ)`. -/
-theorem tendsto_oneSubLaplace_div_rpow (hμ : 0 < μ) (hμ1 : μ < 1) (hτ₀ : 0 < τ₀) :
-    Tendsto (fun s => oneSubLaplace μ τ₀ s / (s * τ₀) ^ μ) (𝓝[>] 0)
-      (𝓝 (π * μ / sin (π * μ))) := by
-  obtain ⟨hint, hval⟩ := integrableOn_and_integral_rpow_div_one_add hμ hμ1
-  have hlim : Tendsto (fun s : ℝ => (s * τ₀)⁻¹) (𝓝[>] 0) atTop := by
-    have h : Tendsto (fun s : ℝ => τ₀⁻¹ * s⁻¹) (𝓝[>] 0) atTop :=
-      tendsto_inv_nhdsGT_zero.const_mul_atTop (inv_pos.mpr hτ₀)
-    exact h.congr fun s => by rw [mul_inv, mul_comm]
-  have h := (intervalIntegral_tendsto_integral_Ioi 0 hint hlim).const_mul μ
-  rw [hval] at h
-  rw [show π * μ / sin (π * μ) = μ * (π / sin (π * μ)) by ring]
-  refine h.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
-  have h0 := (rpow_pos_of_pos (mul_pos hs hτ₀) μ).ne'
-  rw [oneSubLaplace_eq hμ hτ₀ hs]
-  field_simp
-
-/-- **The Laplace transform at small `s` above the glass transition**:
-`(1 - ψ(s))/s → ⟨τ⟩`. -/
-theorem tendsto_oneSubLaplace_div (hμ : 1 < μ) (hτ₀ : 0 < τ₀) :
-    Tendsto (fun s => oneSubLaplace μ τ₀ s / s) (𝓝[>] 0) (𝓝 (meanWait μ τ₀)) := by
-  have hμ0 : 0 < μ := zero_lt_one.trans hμ
-  have hnn : 0 ≤ᵐ[trapMeasure μ] fun v => τ₀ / v := by
-    filter_upwards [ae_trapMeasure_mem μ] with v hv using div_nonneg hτ₀.le hv.1.le
-  have hm : AEStronglyMeasurable (fun v : ℝ => τ₀ / v) (trapMeasure μ) :=
-    Measurable.aestronglyMeasurable (by fun_prop)
-  have hl := lintegral_div_trapMeasure hμ0 hτ₀
-  rw [ite_eq_left hμ] at hl
-  have hint : Integrable (fun v => τ₀ / v) (trapMeasure μ) :=
-    ⟨hm, (hasFiniteIntegral_iff_ofReal hnn).mpr (hl ▸ ENNReal.ofReal_lt_top)⟩
-  have hval : ∫ v, τ₀ / v ∂trapMeasure μ = meanWait μ τ₀ := by
-    rw [integral_eq_lintegral_of_nonneg_ae hnn hm, hl,
-      ENNReal.toReal_ofReal (meanWait_pos hμ hτ₀).le]
-  rw [← hval]
-  have h : Tendsto (fun s => ∫ v, (s + v / τ₀)⁻¹ ∂trapMeasure μ) (𝓝[>] 0)
-      (𝓝 (∫ v, τ₀ / v ∂trapMeasure μ)) := by
-    refine tendsto_integral_filter_of_dominated_convergence _
-      (Eventually.of_forall fun s => Measurable.aestronglyMeasurable (by fun_prop)) ?_ hint ?_
-    · filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
-      filter_upwards [ae_trapMeasure_mem μ] with v hv
-      have h1 : 0 < v / τ₀ := div_pos hv.1 hτ₀
-      rw [norm_of_nonneg (inv_nonneg.mpr (add_pos hs h1).le), ← inv_div v τ₀]
-      exact inv_anti₀ h1 (le_add_of_nonneg_left hs.le)
-    · filter_upwards [ae_trapMeasure_mem μ] with v hv
-      have h1 : 0 < v / τ₀ := div_pos hv.1 hτ₀
-      have h2 : Tendsto (fun s : ℝ => (s + v / τ₀)⁻¹) (𝓝 0) (𝓝 (0 + v / τ₀)⁻¹) :=
-        (tendsto_id.add_const _).inv₀ (by rw [zero_add]; exact h1.ne')
-      rw [zero_add, inv_div] at h2
-      exact h2.mono_left nhdsWithin_le_nhds
-  refine h.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
-  rw [oneSubLaplace, ← integral_div]
-  refine integral_congr_ae (ae_of_all _ fun v => ?_)
-  dsimp only
-  rw [div_right_comm, div_self hs.ne', one_div]
+/-- A window of length zero contains no jump. -/
+theorem persistence_zero (hμ : 0 < μ) (τ₀ tw : ℝ) : persistence μ τ₀ tw 0 = 1 := by
+  have := isProbabilityMeasure_walkLaw hμ
+  have h : noJump τ₀ tw 0 = univ := eq_univ_of_forall fun ω n => by
+    rw [add_zero, Ioc_self]
+    exact notMem_empty _
+  rw [persistence, h, probReal_univ]
 
 end PhysicsMath.StatisticalMechanics.GlassyDynamics

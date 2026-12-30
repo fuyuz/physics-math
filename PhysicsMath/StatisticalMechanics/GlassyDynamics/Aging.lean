@@ -1,7 +1,7 @@
 module
 
 public import PhysicsMath.StatisticalMechanics.GlassyDynamics.AgingFunction
-public import PhysicsMath.StatisticalMechanics.GlassyDynamics.Renewal
+public import PhysicsMath.StatisticalMechanics.GlassyDynamics.LaplaceAsymptotics
 
 /-!
 # Aging in the trap model
@@ -51,13 +51,10 @@ open Mathematics
 
 variable {μ τ₀ r t tw : ℝ}
 
-/-- **The number of jumps grows like `t^μ`** below the glass transition:
-`U([0,t])/t^μ → sin(πμ)/(πμ τ₀^μ)/Γ(1+μ)`. -/
-theorem tendsto_renewalMeasure_Icc_div_rpow (hμ : 0 < μ) (hμ1 : μ < 1) (hτ₀ : 0 < τ₀) :
-    Tendsto (fun t => (renewalMeasure μ τ₀).real (Icc 0 t) / t ^ μ) atTop
-      (𝓝 (sin (π * μ) / (π * μ * τ₀ ^ μ) / Gamma (1 + μ))) := by
-  refine tendsto_measureReal_Icc_div_rpow_of_tendsto_laplace hμ.le
-    (ae_renewalMeasure_nonneg hμ hτ₀) (fun s hs => integrable_exp_renewalMeasure hμ hτ₀ hs) ?_
+/-- `s^μ Û(s) → sin(πμ)/(πμ τ₀^μ)` for the Laplace transform of the renewal measure. -/
+theorem tendsto_rpow_mul_integral_exp_renewalMeasure (hμ : 0 < μ) (hμ1 : μ < 1) (hτ₀ : 0 < τ₀) :
+    Tendsto (fun s => s ^ μ * ∫ x, exp (-(s * x)) ∂renewalMeasure μ τ₀) (𝓝[>] 0)
+      (𝓝 (sin (π * μ) / (π * μ * τ₀ ^ μ))) := by
   have hsin := (sin_pi_mul_pos hμ hμ1).ne'
   have h := ((tendsto_oneSubLaplace_div_rpow hμ hμ1 hτ₀).inv₀
     (div_ne_zero (mul_ne_zero pi_ne_zero hμ.ne') hsin)).div_const (τ₀ ^ μ)
@@ -70,6 +67,15 @@ theorem tendsto_renewalMeasure_Icc_div_rpow (hμ : 0 < μ) (hμ1 : μ < 1) (hτ�
   rw [integral_exp_renewalMeasure hμ hτ₀ hs, mul_rpow hs.le hτ₀.le]
   field_simp
 
+/-- **The number of jumps grows like `t^μ`** below the glass transition:
+`U([0,t])/t^μ → sin(πμ)/(πμ τ₀^μ)/Γ(1+μ)`. -/
+theorem tendsto_renewalMeasure_Icc_div_rpow (hμ : 0 < μ) (hμ1 : μ < 1) (hτ₀ : 0 < τ₀) :
+    Tendsto (fun t => (renewalMeasure μ τ₀).real (Icc 0 t) / t ^ μ) atTop
+      (𝓝 (sin (π * μ) / (π * μ * τ₀ ^ μ) / Gamma (1 + μ))) := by
+  exact tendsto_measureReal_Icc_div_rpow_of_tendsto_laplace hμ.le
+    (ae_renewalMeasure_nonneg hμ hτ₀) (fun s hs => integrable_exp_renewalMeasure hμ hτ₀ hs)
+    (tendsto_rpow_mul_integral_exp_renewalMeasure hμ hμ1 hτ₀)
+
 /-- **Aging** (Dynkin, Lamperti; Bouchaud): below the glass transition the probability to stay in
 the trap from `t_w` to `t_w + r t_w` tends to `H_μ(r)`. -/
 theorem tendsto_persistence_aging (hμ : 0 < μ) (hμ1 : μ < 1) (hτ₀ : 0 < τ₀) (hr : 0 < r) :
@@ -80,19 +86,8 @@ theorem tendsto_persistence_aging (hμ : 0 < μ) (hμ1 : μ < 1) (hτ₀ : 0 < �
     linarith [hx.2]
   have hA := tendsto_setIntegral_comp_div_of_tendsto_laplace (U := renewalMeasure μ τ₀) (ρ := μ)
     (c := sin (π * μ) / (π * μ * τ₀ ^ μ)) hμ (ae_renewalMeasure_nonneg hμ hτ₀)
-    (fun s hs => integrable_exp_renewalMeasure hμ hτ₀ hs) ?_ hfc
-  swap
-  · have hsin := (sin_pi_mul_pos hμ hμ1).ne'
-    have h := ((tendsto_oneSubLaplace_div_rpow hμ hμ1 hτ₀).inv₀
-      (div_ne_zero (mul_ne_zero pi_ne_zero hμ.ne') hsin)).div_const (τ₀ ^ μ)
-    rw [show (π * μ / sin (π * μ))⁻¹ / τ₀ ^ μ = sin (π * μ) / (π * μ * τ₀ ^ μ) by
-      rw [inv_div, div_div]] at h
-    refine h.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
-    have := (rpow_pos_of_pos hτ₀ μ).ne'
-    have := (oneSubLaplace_pos hμ hτ₀ hs).ne'
-    rw [integral_exp_renewalMeasure hμ hτ₀ hs, mul_rpow hs.le hτ₀.le]
-    field_simp
+    (fun s hs => integrable_exp_renewalMeasure hμ hτ₀ hs)
+    (tendsto_rpow_mul_integral_exp_renewalMeasure hμ hμ1 hτ₀) hfc
   set A : ℝ → ℝ := fun tw => tw ^ (-μ) * ∫ x in Icc 0 tw, f (x / tw) ∂renewalMeasure μ τ₀
     with hAdef
   set L := sin (π * μ) / (π * μ * τ₀ ^ μ) / Gamma (1 + μ)

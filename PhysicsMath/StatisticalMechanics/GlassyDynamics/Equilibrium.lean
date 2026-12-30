@@ -1,7 +1,7 @@
 module
 
 public import PhysicsMath.StatisticalMechanics.GlassyDynamics.JumpNumber
-public import PhysicsMath.StatisticalMechanics.GlassyDynamics.RenewalDensity
+public import PhysicsMath.StatisticalMechanics.GlassyDynamics.JumpRate
 
 /-!
 # Above the glass transition there is no aging
@@ -11,7 +11,7 @@ function of `t` alone, the one of equilibrium:
 
 `Π(t_w, t) → (1/⟨τ⟩) ∫_t^∞ S(t') dt'` for `t_w → ∞`.
 
-The proof uses that the rate of the jumps decreases (`RenewalDensity.lean`), so that the limit of
+The proof uses that the rate of the jumps decreases (`JumpRate.lean`), so that the limit of
 its mean, which follows from Karamata's theorem, is its limit. No general renewal theorem is used.
 
 ## Physical assumptions (inputs that describe the system)
@@ -180,7 +180,8 @@ theorem tendsto_persistence_equilibrium (hμ : 1 < μ) (hτ₀ : 0 < τ₀) (ht 
       · rw [indicator_of_notMem hmem, norm_zero]
         exact mul_nonneg (inv_nonneg.mpr hτ₀.le) (survival_nonneg _ _ _)
     · filter_upwards [ae_restrict_mem measurableSet_Ioi] with y (hy : 0 < y)
-      have h : Tendsto (fun tw => jumpRate μ τ₀ (tw - y) * S (t + y)) atTop (𝓝 (L * S (t + y))) := by
+      have h : Tendsto (fun tw => jumpRate μ τ₀ (tw - y) * S (t + y)) atTop
+          (𝓝 (L * S (t + y))) := by
         refine ((tendsto_jumpRate hμ hτ₀).comp ?_).mul_const _
         exact tendsto_atTop_add_const_right _ (-y) tendsto_id
       refine h.congr' ?_

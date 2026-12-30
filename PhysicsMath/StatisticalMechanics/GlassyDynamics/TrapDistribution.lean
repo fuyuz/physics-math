@@ -245,7 +245,8 @@ theorem measurable_survival (hμ : 0 < μ) (τ₀ : ℝ) : Measurable (survival 
 /-- **The survival function has a power-law tail**: `S(t) (t/τ₀)^μ → Γ(1+μ)`. -/
 theorem tendsto_survival_mul_rpow (hμ : 0 < μ) (hτ₀ : 0 < τ₀) :
     Tendsto (fun t => survival μ τ₀ t * (t / τ₀) ^ μ) atTop (𝓝 (Gamma (1 + μ))) := by
-  have hint : IntegrableOn (fun w : ℝ => exp (-w) * w ^ (μ - 1)) (Ioi 0) := GammaIntegral_convergent hμ
+  have hint : IntegrableOn (fun w : ℝ => exp (-w) * w ^ (μ - 1)) (Ioi 0) :=
+    GammaIntegral_convergent hμ
   have h : Tendsto (fun a : ℝ => μ * ∫ w in (0 : ℝ)..a, exp (-w) * w ^ (μ - 1)) atTop
       (𝓝 (Gamma (1 + μ))) := by
     rw [add_comm, Gamma_add_one hμ.ne', Gamma_eq_integral hμ]
@@ -389,7 +390,8 @@ theorem exists_isStationaryDepthMeasure_iff (hτ₀ : 0 < τ₀) (hT : 0 < T) (h
             rfl
           rw [hac, withDensity_apply _ measurableSet_Iio]
           exact lintegral_exponentialPDF_of_nonpos le_rfl
-        rw [h0, mul_zero, setLIntegral_eq_zero_iff measurableSet_Iio (show Measurable fun E => (f E)⁻¹ from hfm.inv)] at h
+        have hinv : Measurable fun E => (f E)⁻¹ := hfm.inv
+        rw [h0, mul_zero, setLIntegral_eq_zero_iff measurableSet_Iio hinv] at h
         filter_upwards [h] with E hE
         by_contra hneg
         exact ENNReal.inv_ne_zero.mpr (hft E) (hE (not_le.mp hneg))
