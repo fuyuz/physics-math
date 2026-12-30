@@ -23,7 +23,8 @@ positive for `d ≥ 3`. Pure analysis; no physical assumption is used.
 - `tendsto_absorbedSolution_of_tendsto_ratio`
 - `tendsto_absorbedSolution_recurrent`: `d ≤ 2`
 - `integrable_inv_one_sub_latticeSymbol`, `tendsto_absorbedSolution_transient`: `d ≥ 3`
-- `tendsto_absorbedSolution_neighbour`: the limit at a neighbour is `1/G(0)`
+- `tendsto_absorbedSolution_neighbour`: the limit at a neighbour is `1/G_0(0)`
+- `integral_inv_one_sub_latticeSymbol_pos`, `latticeGreen_zero_zero`
 -/
 
 @[expose] public section
@@ -703,6 +704,44 @@ theorem integrable_inv_one_sub_latticeSymbol (hd : 3 ≤ d) :
   refine (inv_anti₀ h7 h6).trans_eq ?_
   rw [mul_inv, inv_inv, inv_div]
 
+/-- `φ < 1` almost everywhere. -/
+theorem ae_one_sub_latticeSymbol_pos :
+    ∀ᵐ k ∂volume.restrict (waveCube d), 0 < 1 - latticeSymbol k := by
+  filter_upwards [ae_ne_zero_waveCube, ae_restrict_mem measurableSet_waveCube] with k hk hkc
+  have hi : 0 < d := Nat.pos_of_neZero d
+  rw [one_sub_latticeSymbol]
+  refine mul_pos (inv_pos.2 (Nat.cast_pos.2 hi)) (sum_pos' (fun i _ =>
+    sub_nonneg.2 (cos_le_one _)) ⟨⟨0, hi⟩, Finset.mem_univ _, ?_⟩)
+  have h := cos_le_one_sub_mul_cos_sq (x := k ⟨0, hi⟩) (abs_le.2 (hkc _ (mem_univ _)))
+  have hk2 : 0 < 2 / π ^ 2 * k ⟨0, hi⟩ ^ 2 := by
+    have := pi_pos
+    have := hk ⟨0, hi⟩
+    positivity
+  linarith
+
+theorem integral_inv_one_sub_latticeSymbol_pos (hd : 3 ≤ d) :
+    0 < ∫ k in waveCube d, (1 - latticeSymbol k)⁻¹ := by
+  have h := setIntegral_mono_ae_restrict (μ := volume) (s := waveCube d)
+    (f := fun _ => (1 / 2 : ℝ))
+    (integrableOn_const (isCompact_waveCube (d := d)).measure_lt_top.ne)
+    (integrable_inv_one_sub_latticeSymbol hd) (by
+      filter_upwards [ae_one_sub_latticeSymbol_pos (d := d)] with k hk
+      have h : -1 ≤ latticeSymbol k := by
+        have h := mul_le_mul_of_nonneg_left (sum_le_sum (s := univ)
+          (f := fun _ : Fin d => (-1 : ℝ)) (g := fun i => cos (k i))
+          fun i _ => neg_one_le_cos _) (inv_nonneg.2 (Nat.cast_nonneg d))
+        rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_neg_one, mul_neg] at h
+        exact (neg_le_neg inv_mul_le_one).trans h
+      rw [one_div]
+      exact inv_anti₀ hk (by linarith))
+  rw [setIntegral_const, volume_real_waveCube, smul_eq_mul] at h
+  exact lt_of_lt_of_le (by positivity) h
+
+omit [NeZero d] in
+theorem latticeGreen_zero_zero :
+    latticeGreen d 0 0 = (∫ k in waveCube d, (1 - latticeSymbol k)⁻¹) / (2 * π) ^ d := by
+  simp [latticeGreen, wavePhase, one_div]
+
 /-- **In three and more dimensions** the limit of the absorbed walk is
 `∫ (1 - cos k·x)/(1 - φ) / ∫ 1/(1 - φ)`: the walk is transient. -/
 theorem tendsto_absorbedSolution_transient (hd : 3 ≤ d) (x : Fin d → ℤ) :
@@ -710,18 +749,7 @@ theorem tendsto_absorbedSolution_transient (hd : 3 ≤ d) (x : Fin d → ℤ) :
       (𝓝 ((∫ k in waveCube d, (1 - cos (wavePhase k x)) / (1 - latticeSymbol k))
         / ∫ k in waveCube d, (1 - latticeSymbol k)⁻¹)) := by
   have hI := integrable_inv_one_sub_latticeSymbol hd
-  have hnull : ∀ᵐ k ∂volume.restrict (waveCube d), 0 < 1 - latticeSymbol k := by
-    filter_upwards [ae_ne_zero_waveCube, ae_restrict_mem measurableSet_waveCube] with k hk hkc
-    have hi : (0 : ℕ) < d := by omega
-    rw [one_sub_latticeSymbol]
-    refine mul_pos (inv_pos.2 (Nat.cast_pos.2 hi)) (sum_pos' (fun i _ =>
-      sub_nonneg.2 (cos_le_one _)) ⟨⟨0, hi⟩, Finset.mem_univ _, ?_⟩)
-    have h := cos_le_one_sub_mul_cos_sq (x := k ⟨0, hi⟩) (abs_le.2 (hkc _ (mem_univ _)))
-    have hk2 : 0 < 2 / π ^ 2 * k ⟨0, hi⟩ ^ 2 := by
-      have := pi_pos
-      have := hk ⟨0, hi⟩
-      positivity
-    linarith
+  have hnull := ae_one_sub_latticeSymbol_pos (d := d)
   have hlim : ∀ f : (Fin d → ℝ) → ℝ, Continuous f → (∀ k, |f k| ≤ 2) →
       Tendsto (fun lam => ∫ k in waveCube d, f k / (1 - latticeSymbol k + lam)) (𝓝[>] 0)
         (𝓝 (∫ k in waveCube d, f k / (1 - latticeSymbol k))) := by
@@ -742,20 +770,7 @@ theorem tendsto_absorbedSolution_transient (hd : 3 ≤ d) (x : Fin d → ℤ) :
         (tendsto_const_nhds.add tendsto_id).mono_left nhdsWithin_le_nhds
       rw [add_zero] at h
       exact tendsto_const_nhds.div h hk.ne'
-  have hpos : 0 < ∫ k in waveCube d, (1 - latticeSymbol k)⁻¹ := by
-    have h := setIntegral_mono_ae_restrict (s := waveCube d) (f := fun _ => (1 / 2 : ℝ))
-      (integrableOn_const isCompact_waveCube.measure_lt_top.ne) hI (by
-        filter_upwards [hnull] with k hk
-        have h : -1 ≤ latticeSymbol k := by
-          have h := mul_le_mul_of_nonneg_left (sum_le_sum (s := univ)
-            (f := fun _ : Fin d => (-1 : ℝ)) (g := fun i => cos (k i))
-            fun i _ => neg_one_le_cos _) (inv_nonneg.2 (Nat.cast_nonneg d))
-          rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_neg_one, mul_neg] at h
-          exact (neg_le_neg inv_mul_le_one).trans h
-        rw [one_div]
-        exact inv_anti₀ hk (by linarith))
-    rw [setIntegral_const, volume_real_waveCube, smul_eq_mul] at h
-    exact lt_of_lt_of_le (by positivity) h
+  have hpos := integral_inv_one_sub_latticeSymbol_pos hd
   refine tendsto_absorbedSolution_of_tendsto_ratio x ?_
   have hden := hlim (fun _ => 1) continuous_const fun _ => by norm_num
   have hnum := hlim (fun k => 1 - cos (wavePhase k x)) (by fun_prop) fun k => by
