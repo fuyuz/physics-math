@@ -152,6 +152,66 @@ private theorem integral_sum_Ioi_mul_weight_le (h : IsRepulsive e) {a : X → �
     ((hai.mul_const _).mul_const _) (ae_of_all _ hinner)).trans_eq ?_
   rw [integral_mul_const, integral_mul_const, sq]
 
+/-- The two Bonferroni bounds, integrated: the insertion of a particle at `x` into `N` others,
+bounded by sums of `f(x - x_i)` over one and two of them. -/
+private theorem insertion_one_bounds {N : ℕ} (h : IsRepulsive e) (x : X) :
+    configIntegral μ e N
+          - ∫ q, (∑ i, (1 - e (x - q i))) * boltzmannWeight e q ∂(Measure.pi fun _ : Fin N => μ)
+        ≤ insertion μ e N ![x] ∧
+      insertion μ e N ![x]
+        ≤ configIntegral μ e N
+          - ∫ q, (∑ i, (1 - e (x - q i))) * boltzmannWeight e q ∂(Measure.pi fun _ : Fin N => μ)
+          + ∫ q, (∑ i, ∑ j ∈ Finset.Ioi i, (1 - e (x - q i)) * (1 - e (x - q j)))
+              * boltzmannWeight e q ∂(Measure.pi fun _ : Fin N => μ) := by
+  have hs := h.isStableFactor
+  set a : X → ℝ := fun t => 1 - e (x - t) with ha
+  have ham : Measurable a := measurable_const.sub (h.measurable.comp
+    (measurable_const.sub measurable_id))
+  have ha0 : ∀ t, 0 ≤ a t := fun t => sub_nonneg.2 (h.le_one _)
+  have ha1 : ∀ t, a t ≤ 1 := fun t => sub_le_self _ (h.nonneg _)
+  have haM : ∀ t, |a t| ≤ 1 := fun t => (abs_of_nonneg (ha0 t)).trans_le (ha1 t)
+  have hint : ∀ (F : (Fin N → X) → ℝ), Measurable F → ∀ M : ℝ, (∀ q, |F q| ≤ M) →
+      Integrable (fun q => F q * boltzmannWeight e q) (Measure.pi fun _ => μ) :=
+    fun F hF M hM => hs.integrable_weight.bdd_mul hF.aestronglyMeasurable (ae_of_all _ hM)
+  have hi1 : Integrable (fun q : Fin N → X => (∑ i, a (q i)) * boltzmannWeight e q)
+      (Measure.pi fun _ => μ) :=
+    hint _ (Finset.measurable_sum _ fun i _ => ham.comp (measurable_pi_apply i))
+      (∑ _i : Fin N, 1) fun q => (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => haM _)
+  have hi2 : Integrable (fun q : Fin N → X =>
+      (∑ i, ∑ j ∈ Finset.Ioi i, a (q i) * a (q j)) * boltzmannWeight e q) (Measure.pi fun _ => μ) :=
+    hint _ (Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun j _ =>
+        (ham.comp (measurable_pi_apply i)).mul (ham.comp (measurable_pi_apply j)))
+      (∑ i : Fin N, ∑ _j ∈ Finset.Ioi i, 1) fun q =>
+      (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => (abs_sum_le_sum_abs _ _).trans
+        (sum_le_sum fun j _ => by
+          rw [abs_mul]
+          exact (mul_le_of_le_one_left (abs_nonneg _) (haM _)).trans (haM _)))
+  have hw : ∀ q : Fin N → X, insertionWeight e ![x] q = ∏ i, (1 - a (q i)) := by
+    intro q
+    simp only [insertionWeight_one, ha, sub_sub_cancel]
+  have hip : Integrable (fun q : Fin N → X => (∏ i, (1 - a (q i))) * boltzmannWeight e q)
+      (Measure.pi fun _ => μ) := by
+    simp only [← hw]
+    exact hs.integrable_insertion ![x]
+  have hI : insertion μ e N ![x]
+      = ∫ q, (∏ i, (1 - a (q i))) * boltzmannWeight e q ∂(Measure.pi fun _ : Fin N => μ) := by
+    simp only [insertion, hw]
+  constructor
+  · rw [hI, configIntegral, ← integral_sub hs.integrable_weight hi1]
+    refine integral_mono (hs.integrable_weight.sub hi1) hip fun q => ?_
+    have := mul_le_mul_of_nonneg_right
+      (one_sub_sum_le_prod_one_sub (a := fun i => a (q i)) (fun i => ha0 _) fun i => ha1 _)
+      (boltzmannWeight_nonneg h.nonneg q)
+    linarith
+  · have hadd := integral_add (hs.integrable_weight.sub hi1) hi2
+    simp only [Pi.sub_apply] at hadd
+    rw [hI, configIntegral, ← integral_sub hs.integrable_weight hi1, ← hadd]
+    refine integral_mono hip ((hs.integrable_weight.sub hi1).add hi2) fun q => ?_
+    have := mul_le_mul_of_nonneg_right
+      (prod_one_sub_le (a := fun i => a (q i)) (fun i => ha0 _) fun i => ha1 _)
+      (boltzmannWeight_nonneg h.nonneg q)
+    linarith
+
 /-- Bounds of `Ξ_x` by sums over one and two of the other particles. -/
 private theorem grandSum_one_bounds (h : IsRepulsive e) (hz : 0 ≤ z) (x : X) :
     partitionSum μ e z - z * ∫ t, (1 - e (x - t)) * grandSum μ e z ![t] ∂μ
@@ -170,53 +230,7 @@ private theorem grandSum_one_bounds (h : IsRepulsive e) (hz : 0 ≤ z) (x : X) :
     ∂(Measure.pi fun _ : Fin N => μ) with hS1
   set S2 : ℕ → ℝ := fun N => ∫ q, (∑ i, ∑ j ∈ Finset.Ioi i, a (q i) * a (q j)) * boltzmannWeight e q
     ∂(Measure.pi fun _ : Fin N => μ) with hS2
-  have hint : ∀ (N : ℕ) (F : (Fin N → X) → ℝ), Measurable F → ∀ M : ℝ, (∀ q, |F q| ≤ M) →
-      Integrable (fun q => F q * boltzmannWeight e q) (Measure.pi fun _ => μ) :=
-    fun N F hF M hM => hs.integrable_weight.bdd_mul hF.aestronglyMeasurable (ae_of_all _ hM)
-  have hi1 : ∀ N, Integrable (fun q : Fin N → X => (∑ i, a (q i)) * boltzmannWeight e q)
-      (Measure.pi fun _ => μ) := fun N =>
-    hint N _ (Finset.measurable_sum _ fun i _ => ham.comp (measurable_pi_apply i))
-      (∑ _i : Fin N, 1) fun q => (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => haM _)
-  have hi2 : ∀ N, Integrable (fun q : Fin N → X =>
-      (∑ i, ∑ j ∈ Finset.Ioi i, a (q i) * a (q j)) * boltzmannWeight e q) (Measure.pi fun _ => μ) :=
-    fun N => hint N _ (Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun j _ =>
-        (ham.comp (measurable_pi_apply i)).mul (ham.comp (measurable_pi_apply j)))
-      (∑ i : Fin N, ∑ _j ∈ Finset.Ioi i, 1) fun q =>
-      (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => (abs_sum_le_sum_abs _ _).trans
-        (sum_le_sum fun j _ => by
-          rw [abs_mul]
-          exact (mul_le_of_le_one_left (abs_nonneg _) (haM _)).trans (haM _)))
-  -- the two Bonferroni bounds, integrated
-  have hw : ∀ (N : ℕ) (q : Fin N → X), insertionWeight e ![x] q = ∏ i, (1 - a (q i)) := by
-    intro N q
-    simp only [insertionWeight_one, ha, sub_sub_cancel]
-  have hip : ∀ N, Integrable (fun q : Fin N → X => (∏ i, (1 - a (q i))) * boltzmannWeight e q)
-      (Measure.pi fun _ => μ) := fun N => by
-    simp only [← hw]
-    exact hs.integrable_insertion ![x]
-  have hI : ∀ N, insertion μ e N ![x]
-      = ∫ q, (∏ i, (1 - a (q i))) * boltzmannWeight e q ∂(Measure.pi fun _ : Fin N => μ) := by
-    intro N
-    simp only [insertion, hw]
-  have hlow : ∀ N, configIntegral μ e N - S1 N ≤ insertion μ e N ![x] := by
-    intro N
-    rw [hI, configIntegral, ← integral_sub hs.integrable_weight (hi1 N)]
-    refine integral_mono (hs.integrable_weight.sub (hi1 N)) (hip N) fun q => ?_
-    have := mul_le_mul_of_nonneg_right
-      (one_sub_sum_le_prod_one_sub (a := fun i => a (q i)) (fun i => ha0 _) fun i => ha1 _)
-      (boltzmannWeight_nonneg h.nonneg q)
-    linarith
-  have hup : ∀ N, insertion μ e N ![x] ≤ configIntegral μ e N - S1 N + S2 N := by
-    intro N
-    simp only [hS1, hS2]
-    have hadd := integral_add (hs.integrable_weight.sub (hi1 N)) (hi2 N)
-    simp only [Pi.sub_apply] at hadd
-    rw [hI, configIntegral, ← integral_sub hs.integrable_weight (hi1 N), ← hadd]
-    refine integral_mono (hip N) ((hs.integrable_weight.sub (hi1 N)).add (hi2 N)) fun q => ?_
-    have := mul_le_mul_of_nonneg_right
-      (prod_one_sub_le (a := fun i => a (q i)) (fun i => ha0 _) fun i => ha1 _)
-      (boltzmannWeight_nonneg h.nonneg q)
-    linarith
+  have hb := fun N => insertion_one_bounds (μ := μ) (N := N) h x
   -- the series of the one-body sums
   have h1 : HasSum (fun N => z ^ N / N ! * S1 N) (z * ∫ t, a t * grandSum μ e z ![t] ∂μ) :=
     hasSum_sum_mul_weight hs ham haM z
@@ -255,12 +269,12 @@ private theorem grandSum_one_bounds (h : IsRepulsive e) (hz : 0 ≤ z) (x : X) :
   · rw [← hdiff]
     refine hsd.tsum_le_tsum (fun N => ?_) hsx
     rw [← mul_sub]
-    exact mul_le_mul_of_nonneg_left (hlow N) (hz' N)
+    exact mul_le_mul_of_nonneg_left (hb N).1 (hz' N)
   · have hle : grandSum μ e z ![x] ≤ ∑' N, (z ^ N / N ! * configIntegral μ e N
         - z ^ N / N ! * S1 N + z ^ N / N ! * S2 N) := by
       refine hsx.tsum_le_tsum (fun N => ?_) (hsd.add hsum2)
       rw [← mul_sub, ← mul_add]
-      exact mul_le_mul_of_nonneg_left (hup N) (hz' N)
+      exact mul_le_mul_of_nonneg_left (hb N).2 (hz' N)
     rw [hsd.tsum_add hsum2, hdiff] at hle
     linarith
 
