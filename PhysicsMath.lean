@@ -63,6 +63,7 @@ public import PhysicsMath.AtomicPhysics.Molecules.Rotation
 public import PhysicsMath.AtomicPhysics.Molecules.TwoCentreOrbitals
 public import PhysicsMath.AtomicPhysics.ResonantCollisions.ContactInteraction
 public import PhysicsMath.AtomicPhysics.ResonantCollisions.EfimovExponent
+public import PhysicsMath.AtomicPhysics.ResonantCollisions.EfimovRadial
 public import PhysicsMath.AtomicPhysics.ResonantCollisions.EfimovSpectrum
 public import PhysicsMath.AtomicPhysics.ResonantCollisions.FaddeevAnsatz
 public import PhysicsMath.AtomicPhysics.ResonantCollisions.FaddeevContact
@@ -1669,6 +1670,7 @@ public import PhysicsMath.Optics.Beams.ParaxialError
 public import PhysicsMath.Optics.Beams.Resonator
 public import PhysicsMath.Optics.Beams.Widths
 public import PhysicsMath.Optics.DickeModel.GroundState
+public import PhysicsMath.Optics.DickeModel.Hamiltonian
 public import PhysicsMath.Optics.DickeModel.PhotonNumber
 public import PhysicsMath.Optics.Diffraction.Apertures
 public import PhysicsMath.Optics.Diffraction.Axis
@@ -1902,6 +1904,7 @@ public import PhysicsMath.ParticlePhysics.VacuumPolarization.Dispersion
 public import PhysicsMath.ParticlePhysics.VacuumPolarization.Examples.Leptons
 public import PhysicsMath.ParticlePhysics.VacuumPolarization.HydrogenShift
 public import PhysicsMath.ParticlePhysics.VacuumPolarization.LandauScale
+public import PhysicsMath.ParticlePhysics.VacuumPolarization.LevelShift
 public import PhysicsMath.ParticlePhysics.VacuumPolarization.Loop
 public import PhysicsMath.ParticlePhysics.VacuumPolarization.Renormalized
 public import PhysicsMath.ParticlePhysics.VacuumPolarization.RunningCharge
@@ -2535,6 +2538,7 @@ public import PhysicsMath.StatisticalMechanics.BrownianMotion.ForceField.Harmoni
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.ForceField.Invariance
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.ForceField.InvarianceStrongFriction
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.ForceField.Postulates
+public import PhysicsMath.StatisticalMechanics.BrownianMotion.ForceField.SmoluchowskiEquilibrium
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.ForceField.StrongFriction
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.OnsagerMachlup
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.OnsagerMachlupDiscretization
@@ -2806,6 +2810,7 @@ public import PhysicsMath.StatisticalMechanics.LinearResponse.Evolution
 public import PhysicsMath.StatisticalMechanics.LinearResponse.FluctuationDissipation
 public import PhysicsMath.StatisticalMechanics.LinearResponse.HallResponse
 public import PhysicsMath.StatisticalMechanics.LinearResponse.HallResponse.FieldDerivative
+public import PhysicsMath.StatisticalMechanics.LinearResponse.HallResponse.ParameterResponse
 public import PhysicsMath.StatisticalMechanics.LinearResponse.HallResponse.TimeLimits
 public import PhysicsMath.StatisticalMechanics.LinearResponse.KMS
 public import PhysicsMath.StatisticalMechanics.LinearResponse.KramersKronig
@@ -2813,6 +2818,7 @@ public import PhysicsMath.StatisticalMechanics.LinearResponse.Kubo
 public import PhysicsMath.StatisticalMechanics.LinearResponse.Onsager
 public import PhysicsMath.StatisticalMechanics.LinearResponse.Postulates
 public import PhysicsMath.StatisticalMechanics.LinearResponse.StaticResponse
+public import PhysicsMath.StatisticalMechanics.LorentzGas.AdmissiblePaths
 public import PhysicsMath.StatisticalMechanics.LorentzGas.BackwardEquation
 public import PhysicsMath.StatisticalMechanics.LorentzGas.CollisionParameters
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Convergence
