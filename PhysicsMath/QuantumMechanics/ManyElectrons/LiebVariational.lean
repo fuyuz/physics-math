@@ -119,7 +119,8 @@ private theorem energy_move_le (hW : ∀ x y, W x y = W y x) (h0 : ∀ x y, 0 �
       = hartreeFockEnergy h W (occupied U n) + r * L + r ^ 2 * c := by
     intro r
     simp only [n']
-    rw [occupied_add_smul, ← hd, hartreeFockEnergy_add hW, form, Matrix.mul_smul, trace_smul, smul_eq_mul,
+    rw [occupied_add_smul, ← hd, hartreeFockEnergy_add hW, form, Matrix.mul_smul, trace_smul,
+      smul_eq_mul,
       Complex.re_ofReal_mul, ← Complex.ofReal_pow, Complex.re_ofReal_mul, hL, hc]
     ring
   rcases le_total L 0 with hl | hl

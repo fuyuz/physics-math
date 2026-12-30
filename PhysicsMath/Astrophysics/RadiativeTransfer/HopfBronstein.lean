@@ -67,7 +67,8 @@ private theorem abs_sq_sub_integral_le (h : IsHopfFunction c q) (hM : SourceGrow
   have hp := intervalIntegrable_product hM c ht
   have i1 : IntervalIntegrable (fun μ => outLight q t μ * inLight c q t μ
       - q t * (outLight q t μ + inLight c q t μ)) volume 0 1 := hp.sub (hs.const_mul _)
-  have e : ∫ μ in (0 : ℝ)..1, (outLight q t μ - q t) * (inLight c q t μ - q t) = -(q t ^ 2 - ∫ μ in (0 : ℝ)..1, outLight q t μ * inLight c q t μ) := by
+  have e : ∫ μ in (0 : ℝ)..1, (outLight q t μ - q t) * (inLight c q t μ - q t) 
+      = -(q t ^ 2 - ∫ μ in (0 : ℝ)..1, outLight q t μ * inLight c q t μ) := by
     have e1 : ∀ μ, (outLight q t μ - q t) * (inLight c q t μ - q t)
         = (outLight q t μ * inLight c q t μ - q t * (outLight q t μ + inLight c q t μ))
           + q t ^ 2 := fun μ => by ring

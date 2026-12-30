@@ -117,7 +117,8 @@ private theorem flux_eq (hN : 3 ≤ N) (i : ZMod N) :
       ∧ flux (cycleRates kp km) p i (i - 1) = p i * km i := by
   have h1 : i ≠ i + 1 := fun h => one_ne_zero_zmod hN (by linear_combination -h)
   have h2 : i ≠ i - 1 := fun h => one_ne_zero_zmod hN (by linear_combination h)
-  rw [flux, flux, ite_eq_right h1, ite_eq_right h2, (cycleRates_neighbours hN kp km i).1, (cycleRates_neighbours hN kp km i).2]
+  rw [flux, flux, ite_eq_right h1, ite_eq_right h2, (cycleRates_neighbours hN kp km i).1,
+    (cycleRates_neighbours hN kp km i).2]
   exact ⟨rfl, rfl⟩
 
 omit [NeZero N] in
