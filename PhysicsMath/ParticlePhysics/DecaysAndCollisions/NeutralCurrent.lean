@@ -22,6 +22,8 @@ the Z boson of `Electroweak/` (`T₃ - Q sin²θ_W`); the golden rule; `s ≪ M_
 - `neutralAmplitude`, `neutrinoSquare`, `antineutrinoSquare`, `neutralCoupling g g' t₃ y`
 
 ## Main results
+- `trace_antichiral`: two currents with `1 + γ⁵` have the traces of two currents with `1 - γ⁵`
+  with the momenta exchanged
 - `sum_normSq_neutralAmplitude`: **`128 G² (g_L² (p·k')(q·k) + g_R² (p·q)(k·k'))`**
 - `isCrossSection_neutrino_iff`, `isCrossSection_antineutrino_iff`
 - `zExchange_left`, `zExchange_right`: the couplings from the Z boson
@@ -68,21 +70,23 @@ theorem diracAdjoint_gamma_antichiral (h : IsGammaFamily γ) (β : Fin 4) :
   rw [e, diracAdjoint_add, diracAdjoint_smul, diracAdjoint_smul, diracAdjoint_gamma h,
     diracAdjoint_gamma_chiral h]
 
-/-- The traces with `1+γ⁵` are those with `1-γ⁵` with the momenta exchanged. -/
-private theorem trace_antichiral_current (h : IsClifford γ) (hcard : Fintype.card n = 4)
+/-- **Two currents with `1 + γ⁵`** and particles without mass: the trace is that of two currents
+with `1 - γ⁵`, with the momenta exchanged. -/
+theorem trace_antichiral (h : IsClifford γ) (hcard : Fintype.card n = 4)
     (a b p k : FourVector) :
     (slash γ a * (1 + gamma5 γ) * slash γ p * (slash γ b * (1 + gamma5 γ)) * slash γ k).trace
       = (slash γ a * (1 - gamma5 γ) * (slash γ k + (0 : ℂ) • 1) * (slash γ b * (1 - gamma5 γ))
         * (slash γ p + (0 : ℂ) • 1)).trace := by
   set G := gamma5 γ with hG
-  have hGG : G * G = 1 := h.gamma5_mul_self
   have hsw : ∀ x, slash γ x * G = -(G * slash γ x) := h.slash_mul_gamma5
   have hPS : (1 + G) * slash γ p = slash γ p * (1 - G) := by
     rw [Matrix.add_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, hsw, sub_neg_eq_add]
   have hQS : (1 - G) * slash γ b = slash γ b * (1 + G) := by
     rw [Matrix.sub_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, hsw, sub_eq_add_neg]
+  have hPK : (1 + G) * slash γ k = slash γ k * (1 - G) := by
+    rw [Matrix.add_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, hsw, sub_neg_eq_add]
   have hsq : (1 + G) * (1 + G) = (2 : ℂ) • (1 + G) := by
-    rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, hGG]
+    rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, h.gamma5_mul_self]
     simp only [Matrix.one_mul, Matrix.mul_one]
     module
   have h1 : slash γ a * (1 + G) * slash γ p * (slash γ b * (1 + G)) * slash γ k
@@ -91,14 +95,11 @@ private theorem trace_antichiral_current (h : IsClifford γ) (hcard : Fintype.ca
         = slash γ a * slash γ p * ((1 - G) * slash γ b) * (1 + G) := by
       rw [Matrix.mul_assoc (slash γ a) (1 + G), hPS]
       simp only [Matrix.mul_assoc]
-    have e2 : (1 + G) * slash γ k = slash γ k * (1 - G) := by
-      rw [Matrix.add_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, hsw, sub_neg_eq_add]
-    rw [e1, hQS]
     have e3 : slash γ a * slash γ p * (slash γ b * (1 + G)) * (1 + G)
         = (2 : ℂ) • (slash γ a * slash γ p * slash γ b * (1 + G)) := by
       rw [Matrix.mul_assoc (slash γ a * slash γ p), Matrix.mul_assoc (slash γ b), hsq,
         Matrix.mul_smul, Matrix.mul_smul, ← Matrix.mul_assoc (slash γ a * slash γ p)]
-    rw [e3, Matrix.smul_mul, Matrix.mul_assoc (slash γ a * slash γ p * slash γ b), e2,
+    rw [e1, hQS, e3, Matrix.smul_mul, Matrix.mul_assoc (slash γ a * slash γ p * slash γ b), hPK,
       ← Matrix.mul_assoc]
   have htr : ∀ X : Matrix n n ℂ, (X * (1 - G)).trace = X.trace - (G * X).trace := fun X => by
     rw [Matrix.mul_sub, Matrix.mul_one, trace_sub, trace_mul_comm X G]
@@ -170,7 +171,7 @@ theorem sum_normSq_neutralAmplitude (h : IsGammaFamily γ) (hcard : Fintype.card
         (diracAdjoint_gamma_antichiral h), ← contract_chiral P K K' Q]
       refine Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun β _ => ?_
       have tc := fun a b p k => trace_chiral_current h.toIsClifford hcard a b p k 0 0
-      have ta := trace_antichiral_current h.toIsClifford hcard
+      have ta := trace_antichiral h.toIsClifford hcard
       simp only [zero_smul, add_zero] at tc ta
       rw [eν, eν', ee, ee', ta, tc, tc]
     rw [h1, h2]

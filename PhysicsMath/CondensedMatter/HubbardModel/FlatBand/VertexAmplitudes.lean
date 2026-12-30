@@ -157,6 +157,22 @@ def strip (s : V → Fin 2) (ψ : ModeSet N → ℂ) : List V → (ModeSet N →
   | [] => ψ
   | p :: l => electron (ε (Sum.inl p), s p) *ᵥ strip s ψ l
 
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+/-- Stripping is additive in the state. -/
+theorem strip_add (s : V → Fin 2) (a b : ModeSet N → ℂ) (l : List V) :
+    strip G ε s (a + b) l = strip G ε s a l + strip G ε s b l := by
+  induction l with
+  | nil => rfl
+  | cons p l ih => rw [strip, strip, strip, ih, mulVec_add]
+
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+/-- Stripping commutes with scalar factors. -/
+theorem strip_smul (s : V → Fin 2) (c : ℂ) (a : ModeSet N → ℂ) (l : List V) :
+    strip G ε s (c • a) l = c • strip G ε s a l := by
+  induction l with
+  | nil => rfl
+  | cons p l ih => rw [strip, strip, ih, mulVec_smul]
+
 private theorem electron_anticomm_apply (p q : Fin N × Fin 2) (φ : ModeSet N → ℂ) :
     electron p *ᵥ (electron q *ᵥ φ) = -(electron q *ᵥ (electron p *ᵥ φ)) := by
   rw [mulVec_mulVec, mulVec_mulVec, ← neg_mulVec,

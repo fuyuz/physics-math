@@ -59,9 +59,11 @@ namespace PhysicsMath.Relativity.BlackHoles
 noncomputable def blackHoleEntropy (ħ c κ A : ℝ) : ℝ := 2 * Real.pi * A / (ħ * c * κ)
 
 /-- With `κ = 8π G/c⁴` the entropy is `S = A c³/(4 G ħ)`. -/
-theorem blackHoleEntropy_gravitationalConstant {ħ c G A : ℝ} (hc : c ≠ 0) :
+theorem blackHoleEntropy_gravitationalConstant (ħ c G A : ℝ) :
     blackHoleEntropy ħ c (8 * Real.pi * G / c ^ 4) A = A * c ^ 3 / (4 * G * ħ) := by
   have := Real.pi_ne_zero
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp [blackHoleEntropy]
   rw [blackHoleEntropy]
   field_simp
   ring

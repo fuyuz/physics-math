@@ -92,13 +92,6 @@ private theorem chainRate_one_eq (i : ZMod N) (σ : ZMod N → ℤˣ) :
   rw [e1, e2, chainRate]
   linear_combination (-1 / 4 : ℝ) * h1 - (1 / 4 : ℝ) * h2
 
-private theorem sum_moveRates_mul_sub' {S μ : Type*} [Fintype S] [DecidableEq S] [Fintype μ]
-    (f : μ → S → S) (c : μ → S → ℝ) (g : S → ℝ) (η : S) :
-    ∑ η', moveRates f c η η' * (g η' - g η) = generatorOn f c g η := by
-  simp only [moveRates, sum_mul, ite_mul, zero_mul]
-  rw [sum_comm]
-  exact sum_congr rfl fun m _ => by rw [sum_ite_eq univ (f m η), ite_eq_left (Finset.mem_univ _)]
-
 variable [NeZero N] {p : ℝ → (ZMod N → ℤˣ) → ℝ} {s : Set ℝ}
 
 /-- **The walls form a jump process of their own**: if the spins follow Glauber's dynamics at zero
@@ -108,8 +101,8 @@ theorem walls_solves (hp : SolvesMasterEquation (fun _ => chainRates 1) p s) :
     SolvesMasterEquation (fun _ => wallRates) (fun t η => ∑ σ with walls σ = η, p t σ) s := by
   refine solvesMasterEquation_map walls (fun σ g => ?_) hp
   unfold chainRates wallRates
-  rw [sum_moveRates_mul_sub' flipSpin (chainRate 1) (fun τ => g (walls τ)),
-    sum_moveRates_mul_sub']
+  rw [sum_moveRates_mul_sub flipSpin (chainRate 1) (fun τ => g (walls τ)),
+    sum_moveRates_mul_sub]
   set η := walls σ with hη
   set Δ : ZMod N → ℝ := fun i => g (toggleBond (i - 1) (toggleBond i η)) - g η with hΔ
   have hcomm : ∀ (a b : ZMod N), toggleBond a (toggleBond b η) = toggleBond b (toggleBond a η) :=

@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.Mathematics.LatticeRecurrence
+public import PhysicsMath.StatisticalMechanics.OrderingDynamics.TwoTime
 public import PhysicsMath.StatisticalMechanics.OrderingDynamics.VoterModel
 
 /-!
@@ -99,44 +100,12 @@ private theorem voterRate_torusShift (k x : Fin d → ZMod L) (σ : (Fin d → Z
   refine congrArg _ (sum_congr rfl fun e _ => ?_)
   simp only [spin, torusShift_apply, sub_add_cancel, add_right_comm (x - k)]
 
-/-- A translated solution of the master equation is a solution. -/
-private theorem solves_torusShift
-    (hp : SolvesMasterEquation (fun _ => voterRates (torusCouplings d L)) p (Ici 0))
-    (k : Fin d → ZMod L) :
-    SolvesMasterEquation (fun _ => voterRates (torusCouplings d L))
-      (fun t σ => p t (torusShift k σ)) (Ici 0) := by
-  have h := solvesMasterEquation_map (torusShift k).symm
-    (r := voterRates (torusCouplings d L)) (q := voterRates (torusCouplings d L)) ?_ hp
-  · refine fun t ht σ => ?_
-    have e : ∀ (u : ℝ) (τ : (Fin d → ZMod L) → ℤˣ),
-        ∑ σ' with (torusShift k).symm σ' = τ, p u σ' = p u (torusShift k τ) := fun u τ => by
-      rw [sum_filter]
-      simp only [Equiv.symm_apply_eq, sum_ite_eq', Finset.mem_univ, ite_true]
-    have h' := h t ht σ
-    simp only [e] at h'
-    exact h'
-  intro σ g
-  set τ := (torusShift k).symm σ with hτ
-  have hσ : σ = torusShift k τ := by rw [hτ, Equiv.apply_symm_apply]
-  have hgen : ∀ (σ : (Fin d → ZMod L) → ℤˣ) (f : ((Fin d → ZMod L) → ℤˣ) → ℝ),
-      ∑ σ', voterRates (torusCouplings d L) σ σ' * (f σ' - f σ)
-        = ∑ x, voterRate (torusCouplings d L) x σ * (f (flipSpin x σ) - f σ) := by
-    intro σ f
-    unfold voterRates moveRates
-    simp only [sum_mul, ite_mul, zero_mul]
-    rw [sum_comm]
-    exact sum_congr rfl fun x _ => by rw [sum_ite_eq, ite_eq_left (Finset.mem_univ _)]
-  have hflip : ∀ x, (torusShift k).symm (flipSpin x σ) = flipSpin (x + k) τ := by
-    intro x
-    rw [Equiv.symm_apply_eq, torusShift_flipSpin, add_sub_cancel_right, ← hσ]
-  rw [hgen σ (fun σ => g ((torusShift k).symm σ)), hgen]
-  simp only [hflip, ← hτ]
-  rw [← Equiv.sum_comp (Equiv.addRight k)
-    (fun y => voterRate (torusCouplings d L) y τ * (g (flipSpin y τ) - g τ))]
-  refine sum_congr rfl fun x _ => ?_
-  have h := voterRate_torusShift k (x + k) τ
-  rw [add_sub_cancel_right, ← hσ] at h
-  rw [Equiv.coe_addRight, h]
+/-- The rates are translation-invariant. -/
+private theorem voterRates_torusShift (k : Fin d → ZMod L) (σ τ : (Fin d → ZMod L) → ℤˣ) :
+    voterRates (torusCouplings d L) (torusShift k σ) (torusShift k τ)
+      = voterRates (torusCouplings d L) σ τ :=
+  moveRates_equiv (torusShift k) (Equiv.subRight k) (fun x σ => (torusShift_flipSpin k x σ).symm)
+    (fun x σ => voterRate_torusShift k x σ) σ τ
 
 /-- The uniform distribution of the opinions: independent with mean zero. -/
 noncomputable def uniformOpinions (d L : ℕ) [NeZero L] : ((Fin d → ZMod L) → ℤˣ) → ℝ :=
@@ -149,15 +118,7 @@ theorem isDistribution_uniformOpinions : IsDistribution (uniformOpinions d L) :=
 
 private theorem meanOf_uniformOpinions_mul {x y : Fin d → ZMod L} (hxy : x ≠ y) :
     (meanOf (uniformOpinions d L) fun σ => spin σ x * spin σ y) = 0 := by
-  have h : (meanOf (uniformOpinions d L) fun σ => spin σ x * spin σ y)
-      = -meanOf (uniformOpinions d L) fun σ => spin σ x * spin σ y := by
-    unfold meanOf
-    conv_lhs => rw [← Equiv.sum_comp ((flipSpin_involutive x).toPerm _)]
-    rw [← sum_neg_distrib]
-    refine sum_congr rfl fun σ _ => ?_
-    simp only [Function.Involutive.coe_toPerm, spin_flipSpin_self,
-      spin_flipSpin_of_ne σ hxy.symm, uniformOpinions, neg_mul, mul_neg]
-  linarith
+  exact meanOf_const_spin_mul _ hxy
 
 theorem torusDisagreement_zero (hp : ∑ σ, p 0 σ = 1) : torusDisagreement (p 0) 0 = 0 := by
   unfold torusDisagreement meanOf
@@ -178,14 +139,9 @@ theorem hasDerivWithinAt_torusDisagreement
       ((d : ℝ)⁻¹ * ∑ e : Fin d × Bool,
         (torusDisagreement (p t) (z + torusStep L e) - torusDisagreement (p t) z)) (Ici 0) t := by
   -- translation invariance
-  have hinv : ∀ (k : Fin d → ZMod L) σ, p t (torusShift k σ) = p t σ := by
-    intro k σ
-    have h := eq_of_solves (r := fun _ => voterRates (torusCouplings d L)) (τ := t)
-      (fun _ _ => continuousOn_const) (p := fun u σ => p u (torusShift k σ)) (q := p)
-      (fun u hu σ => (solves_torusShift hp k u hu.1 σ).mono Icc_subset_Ici_self)
-      (fun u hu σ => (hp u hu.1 σ).mono Icc_subset_Ici_self)
-      (funext fun σ => by rw [h0]; rfl) t ⟨ht, le_rfl⟩
-    exact congrFun h σ
+  have hinv : ∀ (k : Fin d → ZMod L) σ, p t (torusShift k σ) = p t σ := fun k =>
+    apply_equiv_eq_of_solves (torusShift k) (voterRates_torusShift k) hp
+      (fun σ => by rw [h0]; rfl) ht
   have hC : ∀ x y : Fin d → ZMod L, (meanOf (p t) fun σ => spin σ x * spin σ y)
       = 1 - torusDisagreement (p t) (y - x) := by
     intro x y
@@ -289,11 +245,8 @@ theorem tendsto_torusDisagreement
     · have hd := isDistribution_of_solves_Ici
         (isRateMatrix_voterRates torusCouplings_nonneg) (hp n)
         (h0 n ▸ isDistribution_uniformOpinions) hs.1
-      have h1 : |meanOf (p n s) fun σ => spin σ 0 * spin σ (torusPoint (n + 1) z)| ≤ 1 := by
-        refine (abs_sum_le_sum_abs _ _).trans_eq ?_
-        rw [← hd.sum_eq_one]
-        exact sum_congr rfl fun σ _ => by
-          rw [abs_mul, abs_mul, abs_spin, abs_spin, mul_one, mul_one, abs_of_nonneg (hd.nonneg σ)]
+      have h1 : |meanOf (p n s) fun σ => spin σ 0 * spin σ (torusPoint (n + 1) z)| ≤ 1 :=
+        hd.abs_sum_mul_le fun σ => by rw [abs_mul, abs_spin, abs_spin, mul_one]
       have h2 : |torusDisagreement (p n s) (torusPoint (n + 1) z)| ≤ 2 := by
         refine (abs_sub _ _).trans ?_
         rw [abs_one]

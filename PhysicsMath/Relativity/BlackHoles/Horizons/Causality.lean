@@ -195,6 +195,90 @@ theorem antitoneOn_radius (hf : ContDiffOn ℝ ∞ f (Ioi 0))
   have h2 := mul_nonpos_of_nonpos_of_nonneg (hfh _ ⟨(h l hl').1.1, hr⟩) (h l hl').2.2.2.1
   linarith
 
+/-- `r_s arcsin √(r/r_s) - √(r (r_s - r))` is an antiderivative of `√(r / (r_s - r))`, the
+least rate at which the proper time passes as the radius decreases. -/
+private theorem hasDerivAt_infallTime {r : ℝ} (hr : r ∈ Ioo 0 rs) :
+    HasDerivAt (fun r => rs * Real.arcsin √(r / rs) - √(r * (rs - r))) √(r / (rs - r)) r := by
+  have hrs : 0 < rs := hr.1.trans hr.2
+  have h0 : 0 < r := hr.1
+  have h1 : 0 < rs - r := sub_pos.2 hr.2
+  have hq : r / rs < 1 := (div_lt_one hrs).2 hr.2
+  have hq0 : 0 < r / rs := div_pos h0 hrs
+  have hs1 : √(r / rs) < 1 := by
+    rw [Real.sqrt_lt' one_pos, one_pow]
+    exact hq
+  have hd1 := ((Real.hasDerivAt_arcsin (x := √(r / rs))
+    (by linarith [Real.sqrt_nonneg (r / rs)]) hs1.ne).comp r
+    (((hasDerivAt_id r).div_const rs).sqrt hq0.ne')).const_mul rs
+  have hd2 := ((hasDerivAt_id r).fun_mul ((hasDerivAt_id r).const_sub rs)).sqrt
+    (mul_pos h0 h1).ne'
+  refine (hd1.sub hd2).congr_deriv ?_
+  simp only [id_eq]
+  have e1 : 1 - √(r / rs) ^ 2 = (rs - r) / rs := by
+    rw [Real.sq_sqrt hq0.le]
+    field_simp
+  have hsr := Real.sqrt_pos.2 h0
+  have hsd := Real.sqrt_pos.2 h1
+  have hss := Real.sqrt_pos.2 hrs
+  rw [e1, Real.sqrt_div h1.le, Real.sqrt_div h0.le, Real.sqrt_mul h0.le,
+    Real.sqrt_div h0.le]
+  field_simp
+  rw [Real.sq_sqrt hrs.le, Real.sq_sqrt h0.le]
+  ring
+
+/-- The proper time along a causal curve depends measurably on the parameter. -/
+private theorem aestronglyMeasurable_sqrt_norm
+    (h : IsFutureCausalEddingtonOn f x v (Icc l₁ l₂)) (hfm : Measurable f) :
+    AEStronglyMeasurable (fun l => √(v l ⬝ᵥ (eddingtonMatrix f (x l) *ᵥ v l)))
+      (volume.restrict (Ioc l₁ l₂)) := by
+  have hsub : Ioc l₁ l₂ ⊆ Icc l₁ l₂ := Ioc_subset_Icc_self
+  have hx : ∀ i, AEMeasurable (fun l => x l i) (volume.restrict (Ioc l₁ l₂)) := fun i =>
+    ((h.continuousOn_coord i).mono hsub).aemeasurable measurableSet_Ioc
+  have hv : ∀ i, AEMeasurable (fun l => v l i) (volume.restrict (Ioc l₁ l₂)) := fun i => by
+    refine (measurable_deriv fun l => x l i).aemeasurable.congr ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with l hl'
+    exact (h.hasDerivAt_coord (hsub hl') i).deriv
+  have h1 := hx 1
+  have h2 := hx 2
+  have hmeas : AEMeasurable (fun l => √(f (x l 1) * v l 0 ^ 2 - 2 * v l 0 * v l 1
+      - (x l 1) ^ 2 * (v l 2 ^ 2 + Real.sin (x l 2) ^ 2 * v l 3 ^ 2)))
+      (volume.restrict (Ioc l₁ l₂)) :=
+    ((((hfm.comp_aemeasurable h1).mul ((hv 0).pow_const 2)).sub
+      (((hv 0).const_mul 2).mul (hv 1))).sub ((h1.pow_const 2).mul
+        (((hv 2).pow_const 2).add ((Real.measurable_sin.comp_aemeasurable h2).pow_const 2
+          |>.mul ((hv 3).pow_const 2))))).sqrt
+  refine hmeas.aestronglyMeasurable.congr (Filter.Eventually.of_forall fun l => ?_)
+  simp only [eddington_norm]
+
+/-- Inside a Schwarzschild black hole the proper time passes at most at the rate
+`-√(r / (r_s - r)) dr`. -/
+private theorem sqrt_norm_le
+    (h : IsFutureCausalEddingtonOn (fun r => 1 - rs / r) x v s) (hl : l ∈ s) (hr : x l 1 < rs) :
+    √(v l ⬝ᵥ (eddingtonMatrix (fun r => 1 - rs / r) (x l) *ᵥ v l))
+      ≤ -(√(x l 1 / (rs - x l 1)) * v l 1) := by
+  have h0 : 0 < x l 1 := (h l hl).1.1
+  have h1 : 0 < rs - x l 1 := sub_pos.2 hr
+  have hfneg : 1 - rs / x l 1 < 0 := sub_neg.2 ((one_lt_div h0).2 hr)
+  have hv1 : v l 1 ≤ 0 := by
+    have h1 := h.radial_le hl
+    have h2 := mul_nonpos_of_nonpos_of_nonneg hfneg.le (h l hl).2.2.2.1
+    linarith
+  have hF0 : 0 ≤ -(√(x l 1 / (rs - x l 1)) * v l 1) :=
+    neg_nonneg.2 (mul_nonpos_of_nonneg_of_nonpos (Real.sqrt_nonneg _) hv1)
+  refine Real.sqrt_le_iff.2 ⟨hF0, ?_⟩
+  have hsq : (-(√(x l 1 / (rs - x l 1)) * v l 1)) ^ 2
+      = v l 1 ^ 2 / -(1 - rs / x l 1) := by
+    simp only [neg_sq, mul_pow, Real.sq_sqrt (div_nonneg h0.le h1.le)]
+    have h2 : -(1 - rs / x l 1) = (rs - x l 1) / x l 1 := by
+      field_simp
+      ring
+    rw [h2, div_div_eq_mul_div]
+    ring
+  rw [hsq, le_div_iff₀ (neg_pos.2 hfneg), eddington_norm]
+  have h2 : 0 ≤ (x l 1) ^ 2 * (v l 2 ^ 2 + Real.sin (x l 2) ^ 2 * v l 3 ^ 2) := by positivity
+  nlinarith [sq_nonneg ((1 - rs / x l 1) * v l 0 - v l 1),
+    mul_nonneg h2 (neg_nonneg.2 hfneg.le)]
+
 /-- **The end is near**: inside a Schwarzschild black hole, `f = 1 - r_s/r`, the proper time
 `c τ = ∫ √(g(u, u))` of a causal curve towards the future is at most `π r_s / 2`. -/
 theorem properTime_le (h : IsFutureCausalEddingtonOn (fun r => 1 - rs / r) x v (Icc l₁ l₂))
@@ -219,32 +303,8 @@ theorem properTime_le (h : IsFutureCausalEddingtonOn (fun r => 1 - rs / r) x v (
   have hGc : Continuous G := by
     rw [hG]
     fun_prop
-  have hGd : ∀ r ∈ Ioo 0 rs, HasDerivAt G √(r / (rs - r)) r := fun r hr => by
-    have h0 : 0 < r := hr.1
-    have h1 : 0 < rs - r := sub_pos.2 hr.2
-    have hq : r / rs < 1 := (div_lt_one hrs).2 hr.2
-    have hq0 : 0 < r / rs := div_pos h0 hrs
-    have hs1 : √(r / rs) < 1 := by
-      rw [Real.sqrt_lt' one_pos, one_pow]
-      exact hq
-    have hd1 := ((Real.hasDerivAt_arcsin (x := √(r / rs))
-      (by linarith [Real.sqrt_nonneg (r / rs)]) hs1.ne).comp r
-      (((hasDerivAt_id r).div_const rs).sqrt hq0.ne')).const_mul rs
-    have hd2 := ((hasDerivAt_id r).fun_mul ((hasDerivAt_id r).const_sub rs)).sqrt
-      (mul_pos h0 h1).ne'
-    refine (hd1.sub hd2).congr_deriv ?_
-    simp only [id_eq]
-    have e1 : 1 - √(r / rs) ^ 2 = (rs - r) / rs := by
-      rw [Real.sq_sqrt hq0.le]
-      field_simp
-    have hsr := Real.sqrt_pos.2 h0
-    have hsd := Real.sqrt_pos.2 h1
-    have hss := Real.sqrt_pos.2 hrs
-    rw [e1, Real.sqrt_div h1.le, Real.sqrt_div h0.le, Real.sqrt_mul h0.le,
-      Real.sqrt_div h0.le]
-    field_simp
-    rw [Real.sq_sqrt hrs.le, Real.sq_sqrt h0.le]
-    ring
+  have hGd : ∀ r ∈ Ioo 0 rs, HasDerivAt G √(r / (rs - r)) r := fun r hr =>
+    hasDerivAt_infallTime hr
   have hGmono : MonotoneOn G (Icc 0 rs) := by
     refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc _ _) hGc.continuousOn
       (f' := fun r => √(r / (rs - r))) (fun r hr => ?_) fun r _ => Real.sqrt_nonneg _
@@ -265,24 +325,8 @@ theorem properTime_le (h : IsFutureCausalEddingtonOn (fun r => 1 - rs / r) x v (
     have h2 := mul_nonpos_of_nonpos_of_nonneg (hfneg l hl').le (h l hl').2.2.2.1
     linarith
   -- the pointwise inequality
-  have hle : ∀ l ∈ Icc l₁ l₂, φ l ≤ F' l := fun l hl' => by
-    have h0 := (hr l hl').1
-    have h1 : 0 < rs - x l 1 := sub_pos.2 (hr l hl').2
-    have hF0 : 0 ≤ F' l :=
-      neg_nonneg.2 (mul_nonpos_of_nonneg_of_nonpos (Real.sqrt_nonneg _) (hv1 l hl'))
-    rw [hφ]
-    refine Real.sqrt_le_iff.2 ⟨hF0, ?_⟩
-    have hsq : F' l ^ 2 = v l 1 ^ 2 / -f (x l 1) := by
-      simp only [hF', hf, neg_sq, mul_pow, Real.sq_sqrt (div_nonneg h0.le h1.le)]
-      have h2 : -(1 - rs / x l 1) = (rs - x l 1) / x l 1 := by
-        field_simp
-        ring
-      rw [h2, div_div_eq_mul_div]
-      ring
-    rw [hsq, le_div_iff₀ (neg_pos.2 (hfneg l hl')), eddington_norm]
-    have h2 : 0 ≤ (x l 1) ^ 2 * (v l 2 ^ 2 + Real.sin (x l 2) ^ 2 * v l 3 ^ 2) := by positivity
-    nlinarith [sq_nonneg (f (x l 1) * v l 0 - v l 1),
-      mul_nonneg h2 (neg_nonneg.2 (hfneg l hl').le)]
+  have hle : ∀ l ∈ Icc l₁ l₂, φ l ≤ F' l := fun l hl' =>
+    h.sqrt_norm_le hl' (hr l hl').2
   have hFc : ContinuousOn F (Icc l₁ l₂) := fun l hl' => (hFd l hl').continuousAt.continuousWithinAt
   have hF'int : IntegrableOn F' (Ioc l₁ l₂) :=
     intervalIntegral.integrableOn_deriv_of_nonneg hFc
@@ -290,26 +334,8 @@ theorem properTime_le (h : IsFutureCausalEddingtonOn (fun r => 1 - rs / r) x v (
       fun l hl' => (Real.sqrt_nonneg _).trans (hle l (Ioo_subset_Icc_self hl'))
   have hF'i : IntervalIntegrable F' volume l₁ l₂ :=
     (intervalIntegrable_iff_integrableOn_Ioc_of_le hl).2 hF'int
-  have hφm : AEStronglyMeasurable φ (volume.restrict (Ioc l₁ l₂)) := by
-    have hsub : Ioc l₁ l₂ ⊆ Icc l₁ l₂ := Ioc_subset_Icc_self
-    have hx : ∀ i, AEMeasurable (fun l => x l i) (volume.restrict (Ioc l₁ l₂)) := fun i =>
-      ((h.continuousOn_coord i).mono hsub).aemeasurable measurableSet_Ioc
-    have hv : ∀ i, AEMeasurable (fun l => v l i) (volume.restrict (Ioc l₁ l₂)) := fun i => by
-      refine (measurable_deriv fun l => x l i).aemeasurable.congr ?_
-      filter_upwards [ae_restrict_mem measurableSet_Ioc] with l hl'
-      exact (h.hasDerivAt_coord (hsub hl') i).deriv
-    have hfm : Measurable f := measurable_const.sub (measurable_const.div measurable_id)
-    have h1 := hx 1
-    have h2 := hx 2
-    have hmeas : AEMeasurable (fun l => √(f (x l 1) * v l 0 ^ 2 - 2 * v l 0 * v l 1
-        - (x l 1) ^ 2 * (v l 2 ^ 2 + Real.sin (x l 2) ^ 2 * v l 3 ^ 2)))
-        (volume.restrict (Ioc l₁ l₂)) :=
-      ((((hfm.comp_aemeasurable h1).mul ((hv 0).pow_const 2)).sub
-        (((hv 0).const_mul 2).mul (hv 1))).sub ((h1.pow_const 2).mul
-          (((hv 2).pow_const 2).add ((Real.measurable_sin.comp_aemeasurable h2).pow_const 2
-            |>.mul ((hv 3).pow_const 2))))).sqrt
-    refine hmeas.aestronglyMeasurable.congr (Filter.Eventually.of_forall fun l => ?_)
-    simp only [hφ, eddington_norm]
+  have hφm : AEStronglyMeasurable φ (volume.restrict (Ioc l₁ l₂)) :=
+    h.aestronglyMeasurable_sqrt_norm (measurable_const.sub (measurable_const.div measurable_id))
   have hφi : IntervalIntegrable φ volume l₁ l₂ := by
     refine (intervalIntegrable_iff_integrableOn_Ioc_of_le hl).2 (hF'int.mono' hφm ?_)
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with l hl'

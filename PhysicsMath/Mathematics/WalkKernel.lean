@@ -120,27 +120,30 @@ theorem sum_wallKernel_oddAngle {N n : ℕ} (h0 : n ≠ 0) (h : n < N) :
   rw [sum_congr rfl hterm, sum_ite_eq' (range n) 0, ite_eq_left]
   exact mem_range.2 (Nat.pos_of_ne_zero h0)
 
+/-- For a function with `f (2π - θ) = f θ` the mean over `[0, 2π]` is the mean over `[0, π]`. -/
+theorem integral_comp_two_pi_mul {f : ℝ → ℝ} (hf : Continuous f)
+    (hsym : ∀ θ, f (2 * π - θ) = f θ) :
+    ∫ x in (0 : ℝ)..1, f (2 * π * x) = π⁻¹ * ∫ θ in (0 : ℝ)..π, f θ := by
+  rw [integral_comp_mul_left _ (by positivity : (2 * π : ℝ) ≠ 0), mul_zero, mul_one,
+    ← integral_add_adjacent_intervals (hf.intervalIntegrable 0 π)
+      (hf.intervalIntegrable π (2 * π))]
+  have h2 : ∫ θ in π..(2 * π), f θ = ∫ θ in (0 : ℝ)..π, f θ := by
+    have h3 := integral_comp_sub_left f (2 * π) (a := 0) (b := π)
+    have e1 : (2 : ℝ) * π - π = π := by ring
+    rw [e1, sub_zero] at h3
+    rw [← h3]
+    exact integral_congr fun θ _ => hsym θ
+  rw [h2, smul_eq_mul, mul_inv]
+  ring
+
 /-- The mean of a continuous, even, `2π`-periodic function over the angles `π(2m+1)/N` tends to
 its mean over `[0, π]`. -/
 theorem tendsto_sum_oddAngle {f : ℝ → ℝ} (hf : Continuous f) (hsym : ∀ θ, f (2 * π - θ) = f θ) :
     Tendsto (fun N : ℕ => (∑ m ∈ range N, f (oddAngle N m)) / N) atTop
       (𝓝 (π⁻¹ * ∫ θ in (0 : ℝ)..π, f θ)) := by
-  have h := tendsto_midpointSum (f := fun x => f (2 * π * x)) (by fun_prop)
-  have e : ∫ x in (0 : ℝ)..1, f (2 * π * x) = π⁻¹ * ∫ θ in (0 : ℝ)..π, f θ := by
-    rw [integral_comp_mul_left _ (by positivity : (2 * π : ℝ) ≠ 0), mul_zero, mul_one,
-      ← integral_add_adjacent_intervals (hf.intervalIntegrable 0 π)
-        (hf.intervalIntegrable π (2 * π))]
-    have h2 : ∫ θ in π..(2 * π), f θ = ∫ θ in (0 : ℝ)..π, f θ := by
-      have h3 := integral_comp_sub_left f (2 * π) (a := 0) (b := π)
-      have e1 : (2 : ℝ) * π - π = π := by ring
-      rw [e1, sub_zero] at h3
-      rw [← h3]
-      exact integral_congr fun θ _ => hsym θ
-    rw [h2, smul_eq_mul, mul_inv]
-    ring
-  rw [e] at h
+  have h := tendsto_equidistantSum (f := fun x => f (2 * π * x)) (by fun_prop) (1 / 2)
+  rw [integral_comp_two_pi_mul hf hsym] at h
   refine h.congr fun N => ?_
-  rw [← Fin.sum_univ_eq_sum_range]
   congr 1
   refine sum_congr rfl fun m _ => ?_
   rw [oddAngle]

@@ -63,11 +63,13 @@ theorem anticomm_apply {A B : HubbardOp N} {c : ℂ} (h : A * B + B * A = c • 
     (φ : ModeSet N → ℂ) : A *ᵥ (B *ᵥ φ) = c • φ - B *ᵥ (A *ᵥ φ) := by
   rw [mulVec_mulVec, eq_sub_of_add_eq h, sub_mulVec, smul_mulVec, one_mulVec, ← mulVec_mulVec]
 
+omit [Fintype V] in
 /-- `b_{eσ}` annihilates every product of orbital creation operators on a state that it
 annihilates. -/
-theorem bond_orbitalState {ν : ℝ} {σ : V → Fin 2} {φ : ModeSet N → ℂ} (e : G.edgeSet)
+theorem bond_orbitalState [Finite V] {ν : ℝ} {σ : V → Fin 2} {φ : ModeSet N → ℂ} (e : G.edgeSet)
     (τ : Fin 2) (h : smear (bondVector G ε ν e) τ *ᵥ φ = 0) (l : List V) :
     smear (bondVector G ε ν e) τ *ᵥ orbitalState G ε ν σ φ l = 0 := by
+  have := Fintype.ofFinite V
   induction l with
   | nil => exact h
   | cons p l ih =>

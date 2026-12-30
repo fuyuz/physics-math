@@ -3,6 +3,7 @@ module
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Analysis.MeanInequalitiesPow
 public import PhysicsMath.Mathematics.SignSums
+public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.StatisticalMechanics.Canonical.Distribution
 
 /-!
@@ -333,12 +334,7 @@ theorem disorderAverage_energyVariance_le [DecidableEq B] (K : ℝ) :
         - disorderAverage K (fun J => U J ^ 2) := by
     simp only [disorderAverage, hvar, mul_sub, sum_sub_distrib]
   rw [htot, disorderAverage_bondSum_pow, disorderAverage_sum_sq]
-  have e : 1 - tanh K ^ 2 = 1 / cosh K ^ 2 := by
-    have := (cosh_pos K).ne'
-    rw [tanh_eq_sinh_div_cosh]
-    field_simp
-    exact cosh_sq_sub_sinh_sq K
-  rw [e, mul_one_div]
+  rw [one_sub_tanh_sq, mul_one_div]
   linarith
 
 /-! ### Correlations -/

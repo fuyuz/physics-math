@@ -68,16 +68,8 @@ theorem isTranslationInvariant_uniformSpins [NeZero N] :
 
 /-- In the uniform distribution different spins are uncorrelated. -/
 theorem pairCorrelation_uniformSpins {r : ZMod N} (hr : r ≠ 0) :
-    pairCorrelation (uniformSpins N) r = 0 := by
-  have h : pairCorrelation (uniformSpins N) r = -pairCorrelation (uniformSpins N) r := by
-    unfold pairCorrelation meanOf
-    conv_lhs => rw [← Equiv.sum_comp ((flipSpin_involutive (0 : ZMod N)).toPerm _)]
-    rw [← sum_neg_distrib]
-    refine sum_congr rfl fun σ _ => ?_
-    simp only [Function.Involutive.coe_toPerm, spin_flipSpin_self, spin_flipSpin_of_ne σ hr,
-      uniformSpins]
-    ring
-  linarith
+    pairCorrelation (uniformSpins N) r = 0 :=
+  meanOf_const_spin_mul _ hr.symm
 
 omit [NeZero N] in
 theorem ringSolution_zero (t : ℝ) : ringSolution N t 0 = 0 := by

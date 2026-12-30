@@ -78,6 +78,19 @@ theorem electron_mul_conjTranspose_smear (x : Fin N) (σ τ : Fin 2) (w : Fin N 
   · simp [h, smul_ite]
   · simp [h]
 
+/-- A creation or annihilation operator of one orbital squares to zero. -/
+theorem smear_mul_self (v : Fin N → ℝ) (σ : Fin 2) : smear v σ * smear v σ = 0 := by
+  simp only [smear, sum_mul_sum, smul_mul_assoc, mul_smul_comm, smul_smul]
+  have ha : ∀ x y : Fin N, electron (x, σ) * electron (y, σ)
+      = -(electron (y, σ) * electron (x, σ)) := fun x y =>
+    eq_neg_of_add_eq_zero_left (isAnticommuting_electron.anticomm _ _)
+  refine (smul_eq_zero.1 ((two_smul ℂ _).trans
+    (add_eq_zero_iff_eq_neg.2 ?_))).resolve_left two_ne_zero
+  conv_lhs => rw [sum_comm]
+  simp only [← sum_neg_distrib]
+  refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => ?_
+  rw [ha y x, smul_neg, mul_comm (v y : ℂ)]
+
 /-- `{b, a†} = ⟨w, v⟩` for the operators of the one-particle states `v` and `w`. -/
 theorem smear_anticomm_conjTranspose_smear (v w : Fin N → ℝ) (σ τ : Fin 2) :
     smear v σ * (smear w τ)ᴴ + (smear w τ)ᴴ * smear v σ
@@ -149,9 +162,11 @@ theorem bondVector_dotProduct (ν : ℝ) (e : G.edgeSet) (v : Fin N → ℝ) :
   simp only [bondVector_edge, bondVector_vertex, ite_mul, one_mul, zero_mul, sum_ite_eq',
     mem_univ, ite_true, mul_ite, mul_zero]
 
+omit [Fintype V] in
 /-- The localized states are orthogonal to every `β_e`. -/
-theorem bondVector_dotProduct_localizedState (ν : ℝ) (e : G.edgeSet) (p : V) :
+theorem bondVector_dotProduct_localizedState [Finite V] (ν : ℝ) (e : G.edgeSet) (p : V) :
     bondVector G ε ν e ⬝ᵥ localizedState G ε ν p = 0 := by
+  have := Fintype.ofFinite V
   have h : ∀ q, (if q ∈ (e : Sym2 V) then (if q = p then (1 : ℝ) else 0) else 0)
       = if q = p then (if p ∈ (e : Sym2 V) then 1 else 0) else 0 := fun q => by
     by_cases hq : q = p
@@ -271,9 +286,10 @@ theorem hubbard_flatHopping_mulVec_eq_zero_iff {τ U : ℝ} (hτ : 0 < τ) (hU :
 
 /-! ### The flat band -/
 
-omit [DecidableRel G.Adj] in
-theorem linearIndependent_localizedState (ν : ℝ) :
+omit [Fintype V] [DecidableRel G.Adj] in
+theorem linearIndependent_localizedState [Finite V] (ν : ℝ) :
     LinearIndependent ℝ (localizedState G ε ν) := by
+  have := Fintype.ofFinite V
   refine Fintype.linearIndependent_iff.2 fun g hg p => ?_
   have h := congrFun hg (ε (Sum.inl p))
   simpa [Finset.sum_apply] using h

@@ -140,6 +140,18 @@ theorem sum_ringKernel (τ : ℝ) : ∑ k, ringKernel N 1 τ k = 1 := by
   have h := sum_ringKernel_mul_re (N := N) 1 τ 0
   simpa using h
 
+theorem ringKernel_le_one {τ : ℝ} (hτ : 0 ≤ τ) (k : ZMod N) : ringKernel N 1 τ k ≤ 1 :=
+  (single_le_sum (fun k _ => ringKernel_nonneg zero_le_one hτ k) (mem_univ k)).trans_eq
+    (sum_ringKernel τ)
+
+/-- Integers that lie closer together than `N` are distinct modulo `N`. -/
+theorem injOn_intCast_zmod {N : ℕ} {s : Finset ℤ} (h : ∀ a ∈ s, ∀ b ∈ s, |b - a| < N) :
+    Set.InjOn (fun j : ℤ => (j : ZMod N)) s := by
+  intro a ha b hb hab
+  have hd := (ZMod.intCast_eq_intCast_iff_dvd_sub a b N).1 hab
+  have h0 := Int.eq_zero_of_abs_lt_dvd hd (h a ha b hb)
+  omega
+
 /-- The walk on the ring spreads diffusively, uniformly in the size of the ring. -/
 theorem sum_ringKernel_mul_sq_le {τ : ℝ} (hτ : 0 ≤ τ) :
     ∑ k : ZMod N, ringKernel N 1 τ k * (k.valMinAbs : ℝ) ^ 2 ≤ π ^ 2 * τ / 4 := by
@@ -192,5 +204,43 @@ theorem sum_ringKernel_mul_sq_le {τ : ℝ} (hτ : 0 ≤ τ) :
   have h := h1.trans h2
   rw [e, e2] at h
   exact le_of_mul_le_mul_left h (by positivity)
+
+/-- **The walk on the ring stays near the start**, uniformly in the size of the ring: a sum over
+the ring, with weights of absolute value at most `1`, differs from the sum over the window
+`|j| ≤ K` by at most `π² τ / (4 (K + 1))`. -/
+theorem abs_sum_ringKernel_sub_window_le {τ : ℝ} (hτ : 0 ≤ τ) {g : ZMod N → ℝ}
+    (hg : ∀ k, |g k| ≤ 1) {K : ℕ} (hK : 2 * K + 1 ≤ N) :
+    |(∑ k, ringKernel N 1 τ k * g k)
+        - ∑ j ∈ Finset.Icc (-(K : ℤ)) K, ringKernel N 1 τ j * g j|
+      ≤ π ^ 2 * τ / 4 / (K + 1) := by
+  set S := (Finset.Icc (-(K : ℤ)) K).image (fun j : ℤ => (j : ZMod N)) with hS
+  have hinj : Set.InjOn (fun j : ℤ => (j : ZMod N)) (Finset.Icc (-(K : ℤ)) K) :=
+    injOn_intCast_zmod fun a ha b hb => by
+      rw [Finset.mem_Icc] at ha hb
+      rw [abs_lt]
+      omega
+  have hWS : ∑ j ∈ Finset.Icc (-(K : ℤ)) K, ringKernel N 1 τ j * g j
+      = ∑ k ∈ S, ringKernel N 1 τ k * g k :=
+    (sum_image (f := fun k => ringKernel N 1 τ k * g k) hinj).symm
+  have hfar : ∀ k ∈ Finset.univ \ S, ((K : ℝ) + 1) ≤ (k.valMinAbs : ℝ) ^ 2 := by
+    intro k hk
+    have h : (K : ℤ) + 1 ≤ |k.valMinAbs| := by
+      by_contra hc
+      have hc' := abs_le.1 (show |k.valMinAbs| ≤ K by omega)
+      exact (Finset.mem_sdiff.1 hk).2 (Finset.mem_image.2
+        ⟨k.valMinAbs, Finset.mem_Icc.2 hc', ZMod.coe_valMinAbs k⟩)
+    have h2 : (K : ℤ) + 1 ≤ k.valMinAbs ^ 2 := by
+      rw [← sq_abs]
+      exact h.trans (le_self_pow₀ (by omega) two_ne_zero)
+    exact_mod_cast h2
+  rw [hWS, ← sum_sdiff_eq_sub (Finset.subset_univ S), le_div_iff₀ (by positivity)]
+  refine le_trans ?_ (sum_ringKernel_mul_sq_le (N := N) hτ)
+  refine (mul_le_mul_of_nonneg_right (abs_sum_le_sum_abs _ _) (by positivity)).trans ?_
+  rw [sum_mul]
+  refine (sum_le_sum fun k hk => ?_).trans (sum_le_sum_of_subset_of_nonneg sdiff_subset
+    fun k _ _ => mul_nonneg (ringKernel_nonneg zero_le_one hτ k) (sq_nonneg _))
+  rw [abs_mul, abs_of_nonneg (ringKernel_nonneg zero_le_one hτ k)]
+  exact mul_le_mul (mul_le_of_le_one_right (ringKernel_nonneg zero_le_one hτ k) (hg k))
+    (hfar k hk) (by positivity) (ringKernel_nonneg zero_le_one hτ k)
 
 end PhysicsMath.Mathematics

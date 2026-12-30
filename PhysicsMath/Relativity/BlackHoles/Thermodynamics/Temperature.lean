@@ -47,7 +47,8 @@ open Filter Set MeasureTheory
 namespace PhysicsMath.Relativity.BlackHoles
 
 /-- The circumference `β √f(r)` of the circle of imaginary time at the radius `r`, divided by its
-proper distance `∫_{r_+}^r dr/√f` from the horizon. -/
+proper distance `∫_{r_+}^r dr/√f` from the horizon. It is `0`, with no meaning, if `1/√f` is not
+integrable there. -/
 noncomputable def conicalRatio (f : ℝ → ℝ) (rp β r : ℝ) : ℝ :=
   β * √(f r) / ∫ s in rp..r, (√(f s))⁻¹
 
@@ -196,10 +197,12 @@ theorem hawkingTemperature_schwarzschild (ħ c rs : ℝ) :
     ring
 
 /-- With `r_s = 2 G M / c²`: `T = ħ c³/(8π G M)`. -/
-theorem hawkingTemperature_mass {ħ c G M : ℝ} (hc : c ≠ 0) :
+theorem hawkingTemperature_mass (ħ c G M : ℝ) :
     hawkingTemperature ħ c (surfaceGravity (2 * G * M / c ^ 2) 0)
       = ħ * c ^ 3 / (8 * Real.pi * G * M) := by
   rw [hawkingTemperature_schwarzschild]
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
   field_simp
   ring
 

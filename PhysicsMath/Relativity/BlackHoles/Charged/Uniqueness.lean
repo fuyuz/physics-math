@@ -1,6 +1,6 @@
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import PhysicsMath.Mathematics.ConstantOfDerivZero
 public import PhysicsMath.Mathematics.CoordinateLine
 public import PhysicsMath.Relativity.BlackHoles.Charged.RadialField
 
@@ -28,6 +28,7 @@ The form of the metric and of the field is an assumption about the chart, as in 
 radial magnetic field is not included.
 
 ## Main results
+- `einsteinMaxwell_equations`: the equations at a point
 - `birkhoff_charged`
 
 ## References
@@ -48,7 +49,7 @@ variable (P : SphericalProfile) {E : ℝ → ℝ → ℝ} {y : Fin 4 → ℝ} {�
 
 /-- The content of the Einstein–Maxwell equations at a point, for the flux `c` of the field:
 `∂_t λ = 0`, `∂_r (ν + λ) = 0` and `∂_r (r e^{-λ}) = 1 - κ c²/(2 r²) - Λ r²`. -/
-private theorem einsteinMaxwell_equations
+theorem einsteinMaxwell_equations
     (hflux : ∀ t ∈ P.times, ∀ r ∈ P.radii, P.radialFlux E t r = c)
     (h : SatisfiesEinsteinEquation (sphericalMetric P) Λ κ
       (electromagneticStressEnergy (sphericalMetric P) (radialField E)))
@@ -122,6 +123,29 @@ private theorem einsteinMaxwell_equations
   rw [e]
   linear_combination h22
 
+/-- The derivatives of the exponents in `t` and `r`, from the equations at the points of the
+equator. -/
+private theorem exponent_derivatives
+    (hflux : ∀ t ∈ P.times, ∀ r ∈ P.radii, P.radialFlux E t r = c)
+    (h : SatisfiesEinsteinEquation (sphericalMetric P) Λ κ
+      (electromagneticStressEnergy (sphericalMetric P) (radialField E)))
+    {t r : ℝ} (ht : t ∈ P.times) (hr : r ∈ P.radii) :
+    ∃ p q : ℝ, HasDerivAt (fun s => P.lam s r) 0 t ∧ HasDerivAt (fun s => P.nu t s) p r
+      ∧ HasDerivAt (fun s => P.lam t s) q r ∧ p + q = 0
+      ∧ 1 + Real.exp (-P.lam t r) * (r * q - 1) = κ * c ^ 2 / (2 * r ^ 2) + Λ * r ^ 2 := by
+  set y : Fin 4 → ℝ := ![t, r, Real.pi / 2, 0] with hy
+  have hmem : y ∈ P.domain := ⟨ht, hr, half_pos Real.pi_pos, half_lt_self Real.pi_pos⟩
+  have hN := differentiableAt_of_smooth (P.smooth_timeExponent hmem)
+  have hL := differentiableAt_of_smooth (P.smooth_radialExponent hmem)
+  have hlt : HasDerivAt (fun s => P.lam s r) (partialDeriv 0 P.radialExponent y) t := by
+    simpa [hy, SphericalProfile.radialExponent] using hasDerivAt_comp_update hL 0
+  have hlr : HasDerivAt (fun s => P.lam t s) (partialDeriv 1 P.radialExponent y) r := by
+    simpa [hy, SphericalProfile.radialExponent] using hasDerivAt_comp_update hL 1
+  have hnr : HasDerivAt (fun s => P.nu t s) (partialDeriv 1 P.timeExponent y) r := by
+    simpa [hy, SphericalProfile.timeExponent] using hasDerivAt_comp_update hN 1
+  obtain ⟨h1, h2, h3⟩ := einsteinMaxwell_equations P hflux h hmem
+  exact ⟨_, _, hlt.congr_deriv h1, hnr, hlr, h2, h3⟩
+
 /-- **Birkhoff's theorem with charge**: a solution of the Einstein–Maxwell equations with a radial
 field has `e^{-λ} = 1 - r_s/r + κ Q²/(32 π² r²) - Λ r²/3`, `ν = -λ + f(t)` and
 `E = Q e^{(ν+λ)/2}/(4π r²)`, with constants `Q` and `r_s`. -/
@@ -140,33 +164,12 @@ theorem birkhoff_charged (hI : IsPreconnected P.times) (hJ : IsPreconnected P.ra
   rcases P.times.eq_empty_or_nonempty with hI0 | ⟨t₀, ht₀⟩
   · exact ⟨0, 0, fun _ => 0, contDiffOn_const, fun t ht => by simp [hI0] at ht⟩
   obtain ⟨c, hflux⟩ := (solvesVacuumMaxwell_radialField_iff P hI hJ hE).1 hM
-  have eq := fun t (ht : t ∈ P.times) r (hr : r ∈ P.radii) =>
-    einsteinMaxwell_equations P hflux h (y := ![t, r, Real.pi / 2, 0])
-      ⟨ht, hr, half_pos Real.pi_pos, half_lt_self Real.pi_pos⟩
-  -- the derivatives in `t` and `r`
-  have hder : ∀ t ∈ P.times, ∀ r ∈ P.radii, ∃ p q : ℝ,
-      HasDerivAt (fun s => P.lam s r) 0 t ∧ HasDerivAt (fun s => P.nu t s) p r
-        ∧ HasDerivAt (fun s => P.lam t s) q r ∧ p + q = 0
-        ∧ 1 + Real.exp (-P.lam t r) * (r * q - 1) = κ * c ^ 2 / (2 * r ^ 2) + Λ * r ^ 2 :=
-    fun t ht r hr => by
-      set y : Fin 4 → ℝ := ![t, r, Real.pi / 2, 0] with hy
-      have hmem : y ∈ P.domain := ⟨ht, hr, half_pos Real.pi_pos, half_lt_self Real.pi_pos⟩
-      have hN := differentiableAt_of_smooth (P.smooth_timeExponent hmem)
-      have hL := differentiableAt_of_smooth (P.smooth_radialExponent hmem)
-      have hlt : HasDerivAt (fun s => P.lam s r) (partialDeriv 0 P.radialExponent y) t := by
-        simpa [hy, SphericalProfile.radialExponent] using hasDerivAt_comp_update hL 0
-      have hlr : HasDerivAt (fun s => P.lam t s) (partialDeriv 1 P.radialExponent y) r := by
-        simpa [hy, SphericalProfile.radialExponent] using hasDerivAt_comp_update hL 1
-      have hnr : HasDerivAt (fun s => P.nu t s) (partialDeriv 1 P.timeExponent y) r := by
-        simpa [hy, SphericalProfile.timeExponent] using hasDerivAt_comp_update hN 1
-      obtain ⟨h1, h2, h3⟩ := eq t ht r hr
-      exact ⟨_, _, hlt.congr_deriv h1, hnr, hlr, h2, h3⟩
   -- `r (1 - e^{-λ}) + κ c²/(2r) - Λ r³/3` is constant
   set m : ℝ → ℝ → ℝ := fun t r =>
     r * (1 - Real.exp (-P.lam t r)) + κ * c ^ 2 / 2 * r⁻¹ - Λ / 3 * r ^ 3 with hm
   have hmr : ∀ t ∈ P.times, ∀ r ∈ P.radii, HasDerivAt (fun s => m t s) 0 r :=
     fun t ht r hr => by
-      obtain ⟨p, q, -, -, hq, -, he⟩ := hder t ht r hr
+      obtain ⟨p, q, -, -, hq, -, he⟩ := exponent_derivatives P hflux h ht hr
       have hr0 : r ≠ 0 := (P.radii_pos r hr).ne'
       refine ((((hasDerivAt_id r).fun_mul (hq.fun_neg.exp.const_sub 1)).fun_add
         ((hasDerivAt_inv hr0).const_mul (κ * c ^ 2 / 2))).fun_sub
@@ -178,27 +181,18 @@ theorem birkhoff_charged (hI : IsPreconnected P.times) (hJ : IsPreconnected P.ra
       rw [e]
       linear_combination he
   have hmt : ∀ t ∈ P.times, HasDerivAt (fun s => m s r₀) 0 t := fun t ht => by
-    obtain ⟨p, q, hlt, -⟩ := hder t ht r₀ hr₀
+    obtain ⟨p, q, hlt, -⟩ := exponent_derivatives P hflux h ht hr₀
     refine ((((hlt.fun_neg.exp.const_sub 1).const_mul r₀).add_const _).sub_const _).congr_deriv ?_
     ring
-  have hmconst : ∀ t ∈ P.times, ∀ r ∈ P.radii, m t r = m t₀ r₀ := fun t ht r hr => by
-    have h1 : m t r = m t r₀ := P.isOpen_radii.is_const_of_deriv_eq_zero hJ
-      (fun s hs => (hmr t ht s hs).differentiableAt.differentiableWithinAt)
-      (fun s hs => (hmr t ht s hs).deriv) hr hr₀
-    have h2 : m t r₀ = m t₀ r₀ :=
-      P.isOpen_times.is_const_of_deriv_eq_zero (f := fun s => m s r₀) hI
-        (fun s hs => (hmt s hs).differentiableAt.differentiableWithinAt)
-        (fun s hs => (hmt s hs).deriv) ht ht₀
-    rw [h1, h2]
+  have hmconst : ∀ t ∈ P.times, ∀ r ∈ P.radii, m t r = m t₀ r₀ := fun t ht r hr =>
+    eq_of_hasDerivAt_zero_prod P.isOpen_times hI P.isOpen_radii hJ ht₀ hr₀ hmt hmr ht hr
   -- `ν + λ` depends on `t` only
   have hsum : ∀ t ∈ P.times, ∀ r ∈ P.radii,
       P.nu t r + P.lam t r = P.nu t r₀ + P.lam t r₀ := fun t ht r hr => by
     have hd : ∀ s ∈ P.radii, HasDerivAt (fun u => P.nu t u + P.lam t u) 0 s := fun s hs => by
-      obtain ⟨p, q, -, hp, hq, hpq, -⟩ := hder t ht s hs
+      obtain ⟨p, q, -, hp, hq, hpq, -⟩ := exponent_derivatives P hflux h ht hs
       exact (hp.add hq).congr_deriv hpq
-    exact P.isOpen_radii.is_const_of_deriv_eq_zero (f := fun u => P.nu t u + P.lam t u) hJ
-      (fun s hs => (hd s hs).differentiableAt.differentiableWithinAt)
-      (fun s hs => (hd s hs).deriv) hr hr₀
+    exact eq_of_hasDerivAt_zero P.isOpen_radii hJ (f := fun u => P.nu t u + P.lam t u) hd hr hr₀
   have hsm : ContDiffOn ℝ ∞ (fun t => P.nu t r₀ + P.lam t r₀) P.times := by
     have hline : ContDiffOn ℝ ∞ (fun t : ℝ => (t, r₀)) P.times :=
       contDiffOn_id.prodMk contDiffOn_const

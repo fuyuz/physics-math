@@ -252,7 +252,7 @@ theorem isDecayRate_topLongitudinal_iff (h : IsGammaFamily γ) (hcard : Fintype.
 /-- **The rate with the Fermi constant**, `m_W = g v/2`:
 `Γ = (G m_t³/(8√2 π)) |V|² (1 - x)² (1 + 2x)`. -/
 theorem isDecayRate_top_fermi_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
-    {g v : ℝ} (hg : g ≠ 0) (hgv : 0 < wMass g v) (V : ℂ) {M Γ : ℝ}
+    {g v : ℝ} (hgv : 0 < wMass g v) (V : ℂ) {M Γ : ℝ}
     (hM : wMass g v < M) {ε : Momentum → Fin 3 → FourVector}
     (hε : ∀ q, IsPolarizationTriple (fourMomentum (wMass g v) q) (wMass g v) (ε q))
     {ub : Momentum → Fin 2 → n → ℂ} (hb : ∀ p, IsSpinorPair γ 0 (fourMomentum 0 p) (ub p))
@@ -260,6 +260,7 @@ theorem isDecayRate_top_fermi_iff (h : IsGammaFamily γ) (hcard : Fintype.card n
     IsDecayRate₂ M 0 (wMass g v) (topSquare γ g V ε ub ut) Γ
       ↔ Γ = fermiCouplingOfW g v * M ^ 3 / (8 * √2 * π) * normSq V
           * (1 - wMass g v ^ 2 / M ^ 2) ^ 2 * (1 + 2 * (wMass g v ^ 2 / M ^ 2)) := by
+  have hg : g ≠ 0 := fun h0 => by simp [h0, wMass] at hgv
   rw [isDecayRate_top_iff h hcard g V hgv hM hε hb ht]
   refine Eq.congr_right ?_
   have h2 : √2 ^ 2 = (2 : ℝ) := sq_sqrt zero_le_two

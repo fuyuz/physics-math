@@ -1,7 +1,7 @@
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import PhysicsMath.Mathematics.RingKernel
+public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.StatisticalMechanics.OrderingDynamics.Chain
 public import PhysicsMath.StatisticalMechanics.OrderingDynamics.Response
 
@@ -61,14 +61,8 @@ theorem transitionOp_spin (γ τ : ℝ) (i : ZMod N) :
       = ∑ k, q (i - k) * (-spin σ k + γ / 2 * (spin σ (k - 1) + spin σ (k + 1))) := by
     have h1 : ∀ k, ∑ τ', chainRates γ σ τ' * (spin τ' k - spin σ k)
         = -spin σ k + γ / 2 * (spin σ (k - 1) + spin σ (k + 1)) := fun k => by
-      have h2 : ∑ τ', chainRates γ σ τ' * (spin τ' k - spin σ k)
-          = generatorOn flipSpin (chainRate γ) (fun σ => spin σ k) σ := by
-        unfold chainRates moveRates generatorOn
-        simp only [sum_mul, ite_mul, zero_mul]
-        rw [sum_comm]
-        exact sum_congr rfl fun m _ => by
-          rw [sum_ite_eq univ (flipSpin m σ), ite_eq_left (Finset.mem_univ _)]
-      rw [h2, generatorOn_spin, chainRate]
+      rw [chainRates, sum_moveRates_mul_sub flipSpin (chainRate γ) (fun σ => spin σ k),
+        generatorOn_spin, chainRate]
       linear_combination (γ / 2) * (spin σ (k - 1) + spin σ (k + 1)) * spin_mul_self σ k
     rw [backwardOp_apply]
     simp only [← sum_sub_distrib, ← mul_sub, mul_sum]
@@ -177,16 +171,6 @@ theorem fieldRates_zero (γ : ℝ) (j : ZMod N) : fieldRates γ j 0 = chainRates
     ring
   · rfl
 
-private theorem tanh_add_eq (x y : ℝ) :
-    tanh (x + y) = (tanh x + tanh y) / (1 + tanh x * tanh y) := by
-  have hx := (cosh_pos x).ne'
-  have hy := (cosh_pos y).ne'
-  have h : cosh x * cosh y + sinh x * sinh y ≠ 0 := by
-    rw [← cosh_add]
-    exact (cosh_pos _).ne'
-  rw [tanh_eq_sinh_div_cosh, tanh_eq_sinh_div_cosh, tanh_eq_sinh_div_cosh, sinh_add, cosh_add]
-  field_simp
-
 /-- **`fieldRate` is Glauber's rate** of the ring of `N ≥ 3` spins with a field `h` at the site
 `j`, with `γ = tanh(2βJ)` and `H = βh`. -/
 theorem glauberRate_field_eq (hN : 3 ≤ N) (J β h : ℝ) (j i : ZMod N) (σ : ZMod N → ℤˣ) :
@@ -210,7 +194,7 @@ theorem glauberRate_field_eq (hN : 3 ≤ N) (J β h : ℝ) (j i : ZMod N) (σ : 
     have := spin_mul_self σ i
     rw [hs, mul_zero] at this
     exact zero_ne_one this
-  rw [glauberRate, hloc, ite_eq_left hij, mul_add, tanh_add_eq, ht]
+  rw [glauberRate, hloc, ite_eq_left hij, mul_add, tanh_add, ht]
 
 omit [NeZero N] in
 private theorem hasDerivAt_fieldRate (j i : ZMod N)
@@ -223,11 +207,7 @@ private theorem hasDerivAt_fieldRate (j i : ZMod N)
   swap
   · exact hasDerivAt_const _ _
   set m := γ / 2 * (spin σ (i - 1) + spin σ (i + 1)) with hm
-  have ht : HasDerivAt tanh 1 0 := by
-    have h := (hasDerivAt_sinh 0).div (hasDerivAt_cosh 0) (cosh_pos 0).ne'
-    simp only [cosh_zero, sinh_zero, mul_one, mul_zero, sub_zero, one_pow, div_one] at h
-    have e : tanh = fun x => sinh x / cosh x := funext tanh_eq_sinh_div_cosh
-    rwa [e]
+  have ht : HasDerivAt tanh 1 0 := by simpa using hasDerivAt_tanh 0
   have hq := (ht.const_add m).div ((ht.const_mul m).const_add 1)
     (by rw [tanh_zero, mul_zero, add_zero]; exact one_ne_zero)
   have h := ((hq.const_mul (spin σ i)).const_sub 1).div_const 2
@@ -253,12 +233,9 @@ theorem hasDerivAt_mean_spin_field (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1) {φ : ℝ
     split_ifs
     swap
     · exact continuous_const
-    have htc : Continuous tanh := by
-      have e : tanh = fun x => sinh x / cosh x := funext tanh_eq_sinh_div_cosh
-      rw [e]
-      exact continuous_sinh.div continuous_cosh fun x => (cosh_pos x).ne'
     refine (continuous_const.sub (continuous_const.mul
-      ((continuous_const.add htc).div (continuous_const.add (continuous_const.mul htc))
+      ((continuous_const.add continuous_tanh).div
+        (continuous_const.add (continuous_const.mul continuous_tanh))
         fun H => ?_))).div_const 2
     exact (one_add_mul_tanh_pos (abs_meanField_le hγ0 hγ1 k σ) H).ne'
   have h := hasDerivAt_mean_field (r := fieldRates γ j) (r' := fieldRatesDeriv γ j) ht hrate
@@ -295,12 +272,10 @@ theorem responseKernel_spin (hp : SolvesMasterEquation (fun _ => chainRates γ) 
     have h2 : ∑ τ', fieldRatesDeriv γ j σ τ' * (u τ' - u σ)
         = (-(spin σ j / 2) * (1 - (γ / 2 * (spin σ (j - 1) + spin σ (j + 1))) ^ 2))
           * (u (flipSpin j σ) - u σ) := by
-      unfold fieldRatesDeriv moveRates
-      simp only [sum_mul, ite_mul, zero_mul]
-      rw [sum_comm, sum_eq_single j]
-      · simp only [ite_true, sum_ite_eq, Finset.mem_univ]
+      rw [fieldRatesDeriv, sum_moveRates_mul_sub, generatorOn, sum_eq_single j]
+      · simp only [ite_true]
       · intro m _ hm
-        simp only [ite_eq_right hm, ite_self, sum_const_zero]
+        rw [ite_eq_right hm, zero_mul]
       · exact fun h => absurd (Finset.mem_univ j) h
     have h3 : u (flipSpin j σ) - u σ = -2 * q * spin σ j := by
       simp only [hu, ← sum_sub_distrib, ← mul_sub]

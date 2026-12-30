@@ -16,6 +16,7 @@ Geodesics with constant `r` in the equatorial plane.
 - `exists_circular_null_iff`: light can circle exactly at `r = 3 r_s/2`
 - `secondDeriv_effectivePotential_pos_iff`, `secondDeriv_effectivePotential_isco`: a circular orbit
   of a body is stable exactly for `r > 3 r_s`, and marginal at `r = 3 r_s`
+- `exists_stable_circular_iff`: a stable circular orbit exists exactly for `r > 3 r_s`
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*, §102
@@ -187,10 +188,11 @@ private theorem isCircularOrbit_circle (hrs : 0 ≤ rs) (hR : rs < R) {T Φ : �
   ⟨isOpen_univ, (isGeodesic_circle hrs hR h).isGeodesicOn _, fun _ _ => rfl, fun _ _ => rfl⟩
 
 /-- For `R > 3 r_s/2` there is a circular orbit of a body, defined for all proper times. -/
-theorem exists_circular_timelike (hrs : 0 ≤ rs) (hR : 3 * rs / 2 < R) (hR0 : rs < R) :
+theorem exists_circular_timelike (hrs : 0 ≤ rs) (hR : 3 * rs / 2 < R) :
     ∃ x : ℝ → Fin 4 → ℝ, IsGeodesic (schwarzschildMetric rs hrs) x ∧
       IsCircularOrbit rs hrs R x univ ∧
       ∀ l, deriv x l ⬝ᵥ ((schwarzschildMetric rs hrs).toFun (x l) *ᵥ deriv x l) = 1 := by
+  have hR0 : rs < R := by linarith
   have hRpos : 0 < R := lt_of_le_of_lt hrs hR0
   have hf : 0 < 1 - 3 * rs / (2 * R) := by
     rw [sub_pos, div_lt_one (by positivity)]
@@ -215,7 +217,7 @@ theorem exists_circular_timelike_iff (hrs : 0 ≤ rs) :
       ↔ 3 * rs / 2 < R := by
   refine ⟨fun ⟨x, s, h, l, hl, hu⟩ => h.lt_radius_of_timelike hl hu, fun hR => ?_⟩
   have hR0 : rs < R := by linarith
-  obtain ⟨x, -, h, hu⟩ := exists_circular_timelike hrs hR hR0
+  obtain ⟨x, -, h, hu⟩ := exists_circular_timelike hrs hR
   exact ⟨x, univ, h, 0, mem_univ _, hu 0⟩
 
 /-- **Light can move on a circle exactly at `r = 3 r_s/2`**, the photon sphere. -/
@@ -343,7 +345,7 @@ theorem exists_stable_circular_iff (hpos : 0 < rs) :
   · rintro ⟨x, s, h, l, hl, hu, hV⟩
     exact (h.secondDeriv_effectivePotential_pos_iff hpos hl hu).1 hV
   · intro hR
-    obtain ⟨x, -, h, hu⟩ := exists_circular_timelike hpos.le (R := R) (by linarith) (by linarith)
+    obtain ⟨x, -, h, hu⟩ := exists_circular_timelike hpos.le (R := R) (by linarith)
     exact ⟨x, univ, h, 0, mem_univ _, hu 0,
       (h.secondDeriv_effectivePotential_pos_iff hpos (mem_univ _) (hu 0)).2 hR⟩
 

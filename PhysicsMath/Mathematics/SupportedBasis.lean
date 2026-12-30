@@ -5,7 +5,7 @@ public import Mathlib.LinearAlgebra.Basis.Submodule
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
-# Functions with a given support in a space with an adapted basis
+# Functions with given supports
 
 If every vector of a basis of a space of functions lives on one fibre of a map `w`, then the part
 of the space that lives on the fibre over `m` has as basis the basis vectors of that fibre. Pure
@@ -13,11 +13,25 @@ mathematics; no physical assumption is used.
 
 ## Main results
 - `finrank_inf_pi_of_basis`: the dimension of that part
+- `linearIndependent_of_disjoint_support`: nonzero functions with disjoint supports are linearly
+  independent
 -/
 
 @[expose] public section
 
 namespace PhysicsMath.Mathematics
+
+/-- Nonzero functions with pairwise disjoint supports are linearly independent. -/
+theorem linearIndependent_of_disjoint_support {ι α K : Type*} [Field K] {φ : ι → α → K}
+    (h0 : ∀ i, φ i ≠ 0) (hd : ∀ i j a, i ≠ j → φ i a ≠ 0 → φ j a = 0) :
+    LinearIndependent K φ := by
+  refine linearIndependent_iff'.2 fun s g hg i hi => ?_
+  obtain ⟨a, ha⟩ := Function.ne_iff.1 (h0 i)
+  have h := congrFun hg a
+  rw [Finset.sum_apply, Finset.sum_eq_single_of_mem i hi] at h
+  · exact (mul_eq_zero.1 h).resolve_right ha
+  · intro j _ hj
+    rw [Pi.smul_apply, hd i j a hj.symm ha, smul_zero]
 
 variable {X κ M : Type*} [Fintype κ] [DecidableEq M]
 

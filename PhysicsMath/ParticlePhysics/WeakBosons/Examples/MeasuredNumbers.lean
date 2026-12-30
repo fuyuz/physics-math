@@ -11,14 +11,13 @@ public import PhysicsMath.ParticlePhysics.WeakBosons.ZResonance
 /-!
 # The measured numbers: widths, the number of neutrinos and the limits of unitarity
 
-With the measured Fermi constant and masses the lowest order gives
-`Γ(W → ℓν) ≈ 227 MeV`, `Γ(Z → νν̄) ≈ 165.9 MeV`, `Γ(t → bW) ≈ 1.49 GeV` (with `|V_tb| = 1`) with
-about `70%` longitudinal W bosons, `Γ(H → ττ) ≈ 0.26 MeV` and `Γ(H → bb̄) ≈ 1.93 MeV`: the Higgs
-boson prefers heavy fermions. Fermi's theory breaks down below `618 GeV`; the bound on the
-mass of the Higgs boson is `1008 GeV`. The measured ratio of the invisible width of the Z boson to
-the width into one charged lepton, `5.943 ± 0.016`, excludes two and four light neutrinos by far.
-The numbers
-are data, not results. All energies are in `GeV`.
+With the measured Fermi constant and masses the lowest order gives `Γ(W → ℓν) ≈ 227 MeV`, `Γ(Z →
+νν̄) ≈ 165.9 MeV`, `Γ(t → bW) ≈ 1.49 GeV` (with `|V_tb| = 1`) with about `70%` longitudinal W
+bosons, `Γ(H → ττ) ≈ 0.26 MeV` and `Γ(H → bb̄) ≈ 1.93 MeV`: the Higgs boson prefers heavy fermions.
+Fermi's theory breaks down below `618 GeV`; the bound on the mass of the Higgs boson is `1008 GeV`.
+The measured ratio of the invisible width of the Z boson to the width into one charged lepton,
+`5.943 ± 0.016`, excludes two and four light neutrinos by far. The numbers are data, not results.
+All energies are in `GeV`.
 
 For `0.2 ≤ sin²θ_W ≤ 0.3` the ratio `N Γ_ν/Γ_ℓ` of lowest order is at most `4` for two
 neutrinos and at least `7.6` for four, so that a tolerance of `1`, more than sixty standard
@@ -82,6 +81,29 @@ private theorem sqrt_two_mul_pi_bounds : 4.4428 < √2 * π ∧ √2 * π < 4.44
       _ < √2 * π := mul_lt_mul'' h1 h3 (by norm_num) (by norm_num)
   · calc √2 * π < 1.41422 * 3.141593 := mul_lt_mul'' h2 h4 (sqrt_nonneg _) pi_pos.le
       _ < 4.443 := by norm_num
+
+private theorem sqrt_two_div_pi_mem : √2 / π ∈ Ioo (0.45015 : ℝ) 0.45017 := by
+  have h1 : (1.41421 : ℝ) < √2 := (lt_sqrt (by norm_num)).2 (by norm_num)
+  have h2 : √2 < 1.414214 := (sqrt_lt' (by norm_num)).2 (by norm_num)
+  have h3 := pi_gt_d6
+  have h4 := pi_lt_d6
+  exact ⟨(lt_div_iff₀ pi_pos).2 (by linarith), (div_lt_iff₀ pi_pos).2 (by linarith)⟩
+
+/-- The phase space factor `β³ = (1 - x)^{3/2}` lies between `(1 - x)²` and `1 - x`. -/
+private theorem sqrt_one_sub_pow_three_mem {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1) :
+    √(1 - x) ^ 3 ∈ Icc ((1 - x) ^ 2) (1 - x) := by
+  have hy : 0 ≤ 1 - x := sub_nonneg.2 h1
+  have hs : √(1 - x) ^ 2 = 1 - x := sq_sqrt hy
+  have hs1 : √(1 - x) ≤ 1 := sqrt_le_one.2 (by linarith)
+  have hsx : 1 - x ≤ √(1 - x) := by nlinarith [sqrt_nonneg (1 - x)]
+  rw [pow_succ _ 2, hs]
+  exact ⟨by nlinarith, mul_le_of_le_one_right hy hs1⟩
+
+/-- The measured value of `G` is not zero, so neither are `g` and `v`. -/
+private theorem ne_zero_of_fermiCoupling {g v : ℝ}
+    (hG : fermiCouplingOfW g v = fermiConstantGeV) : g ≠ 0 ∧ v ≠ 0 := by
+  have h : fermiConstantGeV ≠ 0 := by norm_num [fermiConstantGeV]
+  refine ⟨fun h0 => h ?_, fun h0 => h ?_⟩ <;> simp [← hG, h0, fermiCouplingOfW, wMass]
 
 /-- A number `C/(k √2 π)` lies between `a` and `b` if `a k·4.443 ≤ C ≤ b k·4.4428`. -/
 private theorem div_mem {C k a b : ℝ} (hk : 0 < k) (ha : 0 < a) (hb : 0 < b)
@@ -217,7 +239,7 @@ theorem width_w_lepton (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) {g v 
 
 /-- **`Γ(Z → νν̄) ≈ 165.9 MeV`.** -/
 theorem width_z_neutrino (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) {g g' v Γ : ℝ}
-    (hg : g ≠ 0) (hv : 0 < v) (hm : zMass g g' v = zBosonMass)
+    (hm : zMass g g' v = zBosonMass)
     (hG : fermiCouplingOfW g v = fermiConstantGeV) {ε : Fin 3 → FourVector}
     (hε : IsPolarizationTriple (fourMomentum (zMass g g' v) 0) (zMass g g' v) ε)
     {u w : Momentum → Fin 2 → n → ℂ} (hu : ∀ p, IsSpinorPair γ 0 (fourMomentum 0 p) (u p))
@@ -225,6 +247,12 @@ theorem width_z_neutrino (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) {g 
     (hΓ : IsDecayRate₂ (zMass g g' v) 0 0 (vectorFermionSquare γ
       (neutralCoupling g g' (1 / 2) (-1 / 2)) (neutralCoupling g g' 0 0) ε u w) Γ) :
     Γ ∈ Ioo 0.1658 0.166 := by
+  have hg := (ne_zero_of_fermiCoupling hG).1
+  have hv : 0 < v := by
+    have h0 : 0 < zMass g g' v := by
+      rw [hm]
+      norm_num [zBosonMass]
+    exact pos_of_mul_pos_left (pos_of_mul_pos_left h0 (by positivity)) (sqrt_nonneg _)
   have h1 := (isDecayRate_zFermion_iff h hcard hg hv (1 / 2) 0 1 hε hu hw).1 (by
     rw [show (0 : ℝ) - 1 / 2 = -1 / 2 by ring]
     simpa only [one_mul] using hΓ)
@@ -239,7 +267,7 @@ theorem width_z_neutrino (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) {g 
 
 /-- **`Γ(t → bW) ≈ 1.49 GeV`** for `|V_tb| = 1`. -/
 theorem width_top (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) {g v Γ : ℝ}
-    (hg : g ≠ 0) (hm : wMass g v = wBosonMass)
+    (hm : wMass g v = wBosonMass)
     (hG : fermiCouplingOfW g v = fermiConstantGeV) {V : ℂ} (hV : Complex.normSq V = 1)
     {ε : Momentum → Fin 3 → FourVector}
     (hε : ∀ q, IsPolarizationTriple (fourMomentum (wMass g v) q) (wMass g v) (ε q))
@@ -253,7 +281,7 @@ theorem width_top (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) {g v Γ : 
   have h1 : wMass g v < topMass := by
     rw [hm]
     norm_num [wBosonMass, topMass]
-  have h2 := (isDecayRate_top_fermi_iff h hcard hg h0 V h1 hε hb ht).1 hΓ
+  have h2 := (isDecayRate_top_fermi_iff h hcard h0 V h1 hε hb ht).1 hΓ
   have e : fermiConstantGeV * topMass ^ 3 / (8 * √2 * π) * 1
         * (1 - wBosonMass ^ 2 / topMass ^ 2) ^ 2 * (1 + 2 * (wBosonMass ^ 2 / topMass ^ 2))
       = fermiConstantGeV * topMass ^ 3 * ((1 - wBosonMass ^ 2 / topMass ^ 2) ^ 2
@@ -272,7 +300,7 @@ theorem top_fraction :
 /-- **The Higgs boson prefers heavy fermions**: `Γ(H → ττ) ≈ 0.26 MeV`, `Γ(H → bb̄) ≈ 1.93 MeV`
 with three colours, and their ratio is about `7.4`. -/
 theorem higgs_prefers_heavy (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) {g v Γτ Γb : ℝ}
-    (hg : g ≠ 0) (hv : v ≠ 0) (hG : fermiCouplingOfW g v = fermiConstantGeV)
+    (hG : fermiCouplingOfW g v = fermiConstantGeV)
     {uτ wτ ub wb : Momentum → Fin 2 → n → ℂ}
     (huτ : ∀ p, IsSpinorPair γ tauMass (fourMomentum tauMass p) (uτ p))
     (hwτ : ∀ q, IsSpinorPair γ (-tauMass) (fourMomentum tauMass q) (wτ q))
@@ -283,25 +311,12 @@ theorem higgs_prefers_heavy (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) 
     (hb : IsDecayRate₂ higgsBosonMass bottomMassAtHiggs bottomMassAtHiggs
       (fun p q => 3 * higgsFermionSquare γ bottomMassAtHiggs v ub wb p q) Γb) :
     Γτ ∈ Ioo 0.000259 0.00026 ∧ Γb ∈ Ioo 0.00192 0.00193 ∧ Γb / Γτ ∈ Ioo 7.4 7.5 := by
-  have hr : √2 / π ∈ Ioo (0.45015 : ℝ) 0.45017 := by
-    have h1 : (1.41421 : ℝ) < √2 := (lt_sqrt (by norm_num)).2 (by norm_num)
-    have h2 : √2 < 1.414214 := (sqrt_lt' (by norm_num)).2 (by norm_num)
-    have h3 := pi_gt_d6
-    have h4 := pi_lt_d6
-    exact ⟨(lt_div_iff₀ pi_pos).2 (by linarith), (div_lt_iff₀ pi_pos).2 (by linarith)⟩
+  obtain ⟨hg, hv⟩ := ne_zero_of_fermiCoupling hG
+  have hr := sqrt_two_div_pi_mem
   have hv2 : 1 / v ^ 2 = √2 * fermiConstantGeV := by
     have : (√2 : ℝ) ≠ 0 := (sqrt_pos.2 two_pos).ne'
     rw [← hG, fermiCouplingOfW_eq hg]
     field_simp
-  -- the phase space factor `β³` lies between `(1 - x)²` and `1 - x`
-  have hβ : ∀ x : ℝ, 0 ≤ x → x ≤ 1 → √(1 - x) ^ 3 ∈ Icc ((1 - x) ^ 2) (1 - x) := by
-    intro x h0 h1
-    have hy : 0 ≤ 1 - x := sub_nonneg.2 h1
-    have hs : √(1 - x) ^ 2 = 1 - x := sq_sqrt hy
-    have hs1 : √(1 - x) ≤ 1 := sqrt_le_one.2 (by linarith)
-    have hsx : 1 - x ≤ √(1 - x) := by nlinarith [sqrt_nonneg (1 - x)]
-    rw [pow_succ _ 2, hs]
-    exact ⟨by nlinarith, mul_le_of_le_one_right hy hs1⟩
   -- the rate for a fermion of mass `m` with `K` colours
   have rate : ∀ K m : ℝ, K * (m ^ 2 * higgsBosonMass / (8 * π * v ^ 2)
         * √(1 - 4 * m ^ 2 / higgsBosonMass ^ 2) ^ 3)
@@ -312,15 +327,15 @@ theorem higgs_prefers_heavy (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) 
       = m ^ 2 * higgsBosonMass / (8 * π) * (1 / v ^ 2) by ring, hv2]
     ring
   have h1 := (isDecayRate_higgsFermion_iff h hcard (m := tauMass) (M := higgsBosonMass)
-    (by norm_num [tauMass]) (by norm_num [tauMass, higgsBosonMass]) hv 1 huτ hwτ).1
+    (by norm_num [tauMass]) (by norm_num [tauMass, higgsBosonMass]) 1 huτ hwτ).1
     (by simpa only [one_mul] using hτ)
   have h2 := (isDecayRate_higgsFermion_iff h hcard (m := bottomMassAtHiggs)
     (M := higgsBosonMass) (by norm_num [bottomMassAtHiggs])
-    (by norm_num [bottomMassAtHiggs, higgsBosonMass]) hv 3 hub hwb).1 hb
+    (by norm_num [bottomMassAtHiggs, higgsBosonMass]) 3 hub hwb).1 hb
   rw [rate] at h1 h2
-  have b1 := hβ (4 * tauMass ^ 2 / higgsBosonMass ^ 2)
+  have b1 := sqrt_one_sub_pow_three_mem (x := 4 * tauMass ^ 2 / higgsBosonMass ^ 2)
     (by norm_num [tauMass, higgsBosonMass]) (by norm_num [tauMass, higgsBosonMass])
-  have b2 := hβ (4 * bottomMassAtHiggs ^ 2 / higgsBosonMass ^ 2)
+  have b2 := sqrt_one_sub_pow_three_mem (x := 4 * bottomMassAtHiggs ^ 2 / higgsBosonMass ^ 2)
     (by norm_num [bottomMassAtHiggs, higgsBosonMass])
     (by norm_num [bottomMassAtHiggs, higgsBosonMass])
   set β₁ := √(1 - 4 * tauMass ^ 2 / higgsBosonMass ^ 2) ^ 3
@@ -369,9 +384,10 @@ theorem fermi_breakdown {s : ℝ} {ι : Type*} [Fintype ι] [DecidableEq ι] {a 
   norm_num [fermiConstantGeV]
 
 /-- **The bound of Lee, Quigg and Thacker is below `1008 GeV`.** -/
-theorem higgs_mass_below {g v lam mH : ℝ} (hg : g ≠ 0) (hv : v ≠ 0)
+theorem higgs_mass_below {g v lam mH : ℝ}
     (hG : fermiCouplingOfW g v = fermiConstantGeV) (hm : mH ^ 2 = 2 * lam * v ^ 2)
     (hu : |singletState ⬝ᵥ channelMatrix lam *ᵥ singletState| ≤ 1) : mH ^ 2 < 1008 ^ 2 := by
+  obtain ⟨hg, hv⟩ := ne_zero_of_fermiCoupling hG
   have h := higgs_mass_bound hg hv hm hu
   rw [hG, show 8 * √2 * π = 8 * (√2 * π) by ring] at h
   have h0 : 0 < 3 * fermiConstantGeV := by norm_num [fermiConstantGeV]
@@ -380,10 +396,11 @@ theorem higgs_mass_below {g v lam mH : ℝ} (hg : g ≠ 0) (hv : v ≠ 0)
   norm_num [fermiConstantGeV]
 
 /-- **The measured mass is far inside the bound**: `|a₀| < 0.016` for `m_H = 125.2`. -/
-theorem higgs_partialWave_small {g v lam : ℝ} (hg : g ≠ 0) (hv : v ≠ 0)
+theorem higgs_partialWave_small {g v lam : ℝ}
     (hG : fermiCouplingOfW g v = fermiConstantGeV)
     (hm : higgsBosonMass ^ 2 = 2 * lam * v ^ 2) :
     |singletState ⬝ᵥ channelMatrix lam *ᵥ singletState| < 0.016 := by
+  obtain ⟨hg, hv⟩ := ne_zero_of_fermiCoupling hG
   have h0 : 0 < 3 * fermiConstantGeV * higgsBosonMass ^ 2 := by
     norm_num [fermiConstantGeV, higgsBosonMass]
   have h1 : 3 * fermiConstantGeV * higgsBosonMass ^ 2 / (8 * √2 * π) < 0.016 := by

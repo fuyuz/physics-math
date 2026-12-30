@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.CondensedMatter.HubbardModel.FlatBand.VertexAmplitudes
+public import PhysicsMath.Mathematics.SupportedBasis
 
 /-!
 # Ferromagnetism in a flat band (Mielke, Tasaki)
@@ -51,15 +52,6 @@ variable {N : ℕ} {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [
   (ε : V ⊕ G.edgeSet ≃ Fin N)
 
 /-! ### The multiplet -/
-
-/-- `S^+ S^- = S^- S^+ + 2 S^z`. -/
-private theorem spinRaise_mul_spinLower :
-    (spinRaise : HubbardOp N) * spinLower = spinLower * spinRaise + (2 : ℂ) • electronSpin 2 := by
-  rw [← sub_eq_iff_eq_add', spinRaise, spinLower, spinBilinear_commutator, electronSpin,
-    ← spinBilinear_smul, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul]
-  congr 1
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [pauliSigma]
 
 private theorem isSupported_spinLower {ψ : ModeSet N → ℂ} {a b : ℕ}
     (h : IsSupported (fun S => (spinSet S 0).card = a + 1 ∧ (spinSet S 1).card = b) ψ) :
@@ -150,6 +142,16 @@ private theorem multiplet {τ ν U : ℝ} {ψ : ModeSet N → ℂ} (h0 : ψ ≠ 
         rw [mulVec_mulVec, hc.eq, ← mulVec_mulVec, hH, mulVec_zero]
     · rw [mulVec_mulVec, commute_electronSpinSq_spinLower.eq, ← mulVec_mulVec, hφS, mulVec_smul]
 
+/-- There are configurations of the spins with every number of down spins up to `|V|`. -/
+private theorem exists_card_filter_eq_one {k : ℕ} (hk : k ≤ Fintype.card V) :
+    ∃ s : V → Fin 2, (univ.filter fun p => s p = 1).card = k := by
+  obtain ⟨A, -, hA⟩ := exists_subset_card_eq (s := (univ : Finset V)) (n := k) (by rwa [card_univ])
+  refine ⟨fun p => if p ∈ A then 1 else 0, ?_⟩
+  rw [← hA]
+  congr 1
+  ext p
+  by_cases h : p ∈ A <;> simp [h]
+
 /-- The ground space has the dimension `|V| + 1`, and all its states have the spin `|V|/2`. -/
 private theorem ground_states_aux (hG : G.Preconnected) {τ ν U : ℝ} (hτ : 0 < τ) (hU : 0 < U)
     (hν : ν ≠ 0) :
@@ -161,54 +163,23 @@ private theorem ground_states_aux (hG : G.Preconnected) {τ ν U : ℝ} (hτ : 0
   obtain ⟨ψ₀, h0, h1, h2⟩ := exists_polarized_mem_flatGroundSpace G ε hτ hU ν
   choose φ hφ0 hφW hφs hφS using
     fun k : Fin (n + 1) => multiplet G ε h0 h1 h2 k (Nat.le_of_lt_succ k.2)
-  -- the states of the multiplet are linearly independent
+  -- the states of the multiplet are linearly independent, as their numbers of down spins differ
   have hli : LinearIndependent ℂ fun k => (⟨φ k, hφW k⟩ : W) := by
-    refine LinearIndependent.of_comp W.subtype (Fintype.linearIndependent_iff.2 fun g hg k => ?_)
-    obtain ⟨S, hS⟩ := Function.ne_iff.1 (hφ0 k)
-    have hk := hφs k
+    refine LinearIndependent.of_comp W.subtype
+      (linearIndependent_of_disjoint_support hφ0 fun k j S hkj hS => ?_)
     have hSk : (spinSet S 1).card = k := by
       by_contra h
-      exact hS (hk S fun h' => h h'.2)
-    have h := congrFun hg S
-    rw [Finset.sum_apply, sum_eq_single k] at h
-    · exact (mul_eq_zero.1 h).resolve_right hS
-    · intro j _ hj
-      have hj0 : φ j S = 0 := hφs j S fun h' => hj (Fin.ext (h'.2.symm.trans hSk))
-      simp [hj0]
-    · simp
+      exact hS (hφs k S fun h' => h h'.2)
+    exact hφs j S fun h' => hkj (Fin.ext (hSk.symm.trans h'.2))
   -- and there are no others
-  have hrep : ∀ k : Fin (n + 1), ∃ s : V → Fin 2, (univ.filter fun p => s p = 1).card = k := by
-    intro k
-    obtain ⟨A, -, hA⟩ := exists_subset_card_eq (s := (univ : Finset V)) (n := k)
-      (by rw [card_univ, ← hn]; omega)
-    refine ⟨fun p => if p ∈ A then 1 else 0, ?_⟩
-    rw [← hA]
-    congr 1
-    ext p
-    by_cases h : p ∈ A <;> simp [h]
+  have hrep : ∀ k : Fin (n + 1), ∃ s : V → Fin 2, (univ.filter fun p => s p = 1).card = k :=
+    fun k => exists_card_filter_eq_one (by omega)
   choose r hr using hrep
   let f : W →ₗ[ℂ] (Fin (n + 1) → ℂ) :=
     { toFun := fun ψ k => strip G ε (r k) ψ.1 univ.toList ∅
-      map_add' := fun ψ ψ' => by
-        funext k
-        have h : ∀ (s : V → Fin 2) (a b : ModeSet N → ℂ) (l : List V),
-            strip G ε s (a + b) l = strip G ε s a l + strip G ε s b l := by
-          intro s a b l
-          induction l with
-          | nil => rfl
-          | cons p l ih => rw [strip, strip, strip, ih, mulVec_add]
-        rw [Submodule.coe_add, h]
-        rfl
-      map_smul' := fun c ψ => by
-        funext k
-        have h : ∀ (s : V → Fin 2) (a : ModeSet N → ℂ) (l : List V),
-            strip G ε s (c • a) l = c • strip G ε s a l := by
-          intro s a l
-          induction l with
-          | nil => rfl
-          | cons p l ih => rw [strip, strip, ih, mulVec_smul]
-        rw [Submodule.coe_smul, h]
-        rfl }
+      map_add' := fun ψ ψ' => funext fun k =>
+        congrFun (strip_add G ε (r k) ψ.1 ψ'.1 _) ∅
+      map_smul' := fun c ψ => funext fun k => congrFun (strip_smul G ε (r k) c ψ.1 _) ∅ }
   have hf : Function.Injective f := by
     refine (injective_iff_map_eq_zero f).2 fun ψ hψ => ?_
     refine Subtype.ext (eq_zero_of_representatives G ε hG hτ hU hν ψ.2 r hr fun k => ?_)
@@ -243,6 +214,28 @@ theorem flatBand_ground_states_ferromagnetic (hG : G.Preconnected) {τ ν U : �
   (ground_states_aux G ε hG hτ hU hν).2 ψ hψ
 
 /-! ### Without repulsion -/
+
+omit [Fintype V] [DecidableRel G.Adj] in
+/-- The state with one down spin and one up spin at `p`, and up spins at the vertices of `l`, is
+annihilated by `S^+`. -/
+private theorem spinRaise_mulVec_orbitalState_pair (ν : ℝ) (p : V) (l : List V) :
+    spinRaise *ᵥ orbitalState G ε ν (fun _ => 1)
+      (orbitalState G ε ν (fun _ => 0) (emptyState N) (p :: l)) [p] = 0 := by
+  set φ₁ := orbitalState G ε ν (fun _ => 0) (emptyState N) (p :: l) with hφ₁
+  have hnodown : ∀ x : Fin N, electron (x, 1) *ᵥ φ₁ = 0 := fun x =>
+    electron_orbitalState G ε x 1 (electron_emptyState _) fun _ _ h => absurd h zero_ne_one
+  have h : ∀ x, ((electron (x, 0))ᴴ * electron (x, 1))
+        *ᵥ orbitalState G ε ν (fun _ => 1) φ₁ [p]
+      = (localizedState G ε ν p x : ℂ) • ((electron (x, 0))ᴴ *ᵥ φ₁) := by
+    intro x
+    rw [← mulVec_mulVec, orbitalState, orbitalState,
+      anticomm_apply (electron_mul_conjTranspose_smear _ _ _ _), ite_eq_left rfl, hnodown,
+      mulVec_zero, sub_zero, mulVec_smul]
+  rw [spinRaise, spinBilinear_single, sum_mulVec]
+  simp only [h, ← smul_mulVec, ← sum_mulVec, ← conjTranspose_smear]
+  have hsq : (smear (localizedState G ε ν p) 0)ᴴ * (smear (localizedState G ε ν p) 0)ᴴ = 0 := by
+    rw [← conjTranspose_mul, smear_mul_self, conjTranspose_zero]
+  rw [hφ₁, orbitalState, mulVec_mulVec, hsq, zero_mulVec]
 
 /-- **The magnetism comes from the repulsion**: for `U = 0` and `|V| ≥ 2` there are ground states
 of `|V|` electrons with the smaller spin `|V|/2 - 1`. -/
@@ -289,34 +282,7 @@ theorem exists_ground_state_smaller_spin (hV : 1 < Fintype.card V) (τ ν : ℝ)
   · rw [hubbard_flatHopping_eq]
     simp only [Complex.ofReal_zero, zero_smul, add_zero, smul_mulVec, sum_mulVec,
       ← mulVec_mulVec _ (_ᴴ), hb, mulVec_zero, sum_const_zero, smul_zero]
-  have hraise : spinRaise *ᵥ ψ = 0 := by
-    rw [spinRaise, spinBilinear_single, sum_mulVec]
-    have h : ∀ x, ((electron (x, 0))ᴴ * electron (x, 1)) *ᵥ ψ
-        = (localizedState G ε ν p x : ℂ) • ((electron (x, 0))ᴴ *ᵥ φ₁) := by
-      intro x
-      rw [← mulVec_mulVec, hψ, orbitalState, orbitalState,
-        anticomm_apply (electron_mul_conjTranspose_smear _ _ _ _), ite_eq_left rfl, hφ₁,
-        hnodown, mulVec_zero, sub_zero, mulVec_smul]
-    simp only [h, ← smul_mulVec, ← sum_mulVec, ← conjTranspose_smear]
-    rw [hφ₁, orbitalState, mulVec_mulVec]
-    have hsq : (smear (localizedState G ε ν p) 0)ᴴ * (smear (localizedState G ε ν p) 0)ᴴ
-        = 0 := by
-      have h := smear_anticomm_conjTranspose_smear (localizedState G ε ν p)
-        (localizedState G ε ν p) 0 0
-      rw [← conjTranspose_mul]
-      suffices smear (localizedState G ε ν p) 0 * smear (localizedState G ε ν p) 0 = 0 by
-        rw [this, conjTranspose_zero]
-      simp only [smear, sum_mul_sum, smul_mul_assoc, mul_smul_comm, smul_smul]
-      have ha : ∀ x y : Fin N, electron (x, 0) * electron (y, 0)
-          = -(electron (y, 0) * electron (x, 0)) := fun x y =>
-        eq_neg_of_add_eq_zero_left (isAnticommuting_electron.anticomm _ _)
-      refine (smul_eq_zero.1 ((two_smul ℂ _).trans
-        (add_eq_zero_iff_eq_neg.2 ?_))).resolve_left two_ne_zero
-      conv_lhs => rw [sum_comm]
-      simp only [← sum_neg_distrib]
-      refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => ?_
-      rw [ha y x, smul_neg, mul_comm (localizedState G ε ν p y : ℂ)]
-    rw [show up p = 0 from rfl, hsq, zero_mulVec]
+  have hraise : spinRaise *ᵥ ψ = 0 := spinRaise_mulVec_orbitalState_pair G ε ν p l
   have hz := electronSpin_two_mulVec_of_sector hsup
   rw [electronSpinSq_mulVec_of_raise hraise hz]
   congr 1

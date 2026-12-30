@@ -59,7 +59,19 @@ theorem isRateMatrix_moveRates (hc : ∀ m η, 0 ≤ c m η) : IsRateMatrix (mov
     split_ifs
     exacts [hc m η, le_rfl]
 
-private theorem sum_moveRates_mul_sub (η : S) :
+omit [Fintype S] [DecidableEq S] in
+/-- **A symmetry of the moves is a symmetry of the rates**: if `e` permutes the configurations and
+`m` the moves such that targets and rates are preserved. -/
+theorem moveRates_equiv [DecidableEq S] (e : S ≃ S) (m : μ ≃ μ)
+    (hf : ∀ k η, f (m k) (e η) = e (f k η)) (hc : ∀ k η, c (m k) (e η) = c k η) (η η' : S) :
+    moveRates f c (e η) (e η') = moveRates f c η η' := by
+  unfold moveRates
+  rw [← Equiv.sum_comp m]
+  refine sum_congr rfl fun k _ => ?_
+  simp only [hf, hc, e.injective.eq_iff]
+
+/-- The generator on observables of the rate matrix of the moves is `generatorOn`. -/
+theorem sum_moveRates_mul_sub (f : μ → S → S) (c : μ → S → ℝ) (g : S → ℝ) (η : S) :
     ∑ η', moveRates f c η η' * (g η' - g η) = generatorOn f c g η := by
   simp only [moveRates, sum_mul, ite_mul, zero_mul]
   rw [sum_comm]

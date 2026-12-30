@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 
 The Gaussian density of variance `2Dt` solves the diffusion (heat) equation `∂ₜp = D ∂ₓ²p`, and so
 does its convolution with an integrable function. As `t → 0` the convolution tends to the function.
+Bounded initial data are treated in `HeatKernelBounded.lean`.
 
 ## Main definitions
 - `heatKernel`: `p(t, x) = exp (-x²/(4Dt)) / √(4πDt)`

@@ -194,10 +194,11 @@ theorem voterRate_eq_zero_of_consensus {σ : V → ℤˣ} (h : ∀ i j, σ i = �
 variable {p : ℝ → (V → ℤˣ) → ℝ}
 
 /-- **Agreement is reached with probability one.** -/
-theorem tendsto_consensus [Nonempty V] (ha : ∀ i j, 0 ≤ a i j) (hirr : IsIrreducible a)
+theorem tendsto_consensus (ha : ∀ i j, 0 ≤ a i j) (hirr : IsIrreducible a)
     (hp : SolvesMasterEquation (fun _ => voterRates a) p (Ici 0)) (h0 : ∀ σ, 0 ≤ p 0 σ) :
     Tendsto (fun t => ∑ σ with ¬∀ i j, σ i = σ j, p t σ) atTop (𝓝 0) := by
-  obtain ⟨v⟩ := ‹Nonempty V›
+  rcases isEmpty_or_nonempty V with hV | ⟨⟨v⟩⟩
+  · simp
   refine tendsto_sum_of_absorbing (isRateMatrix_voterRates ha) (fun σ => ∀ i j, σ i = σ j)
     (fun σ τ hσ _ _ => ?_) (fun σ => exists_consensus_reachable ha hirr v σ) hp h0
   refine sum_eq_zero fun m _ => ?_
@@ -205,11 +206,12 @@ theorem tendsto_consensus [Nonempty V] (ha : ∀ i j, 0 ≤ a i j) (hirr : IsIrr
 
 /-- **The probability that the opinion `+` wins** is `∑_i π_i (1 + m_i(0))/2 `, where `π` is the
 stationary distribution of `a` and `m_i(0)` the initial mean opinion of the site `i`. -/
-theorem tendsto_prob_all_up [Nonempty V] (ha : ∀ i j, 0 ≤ a i j) (ha1 : ∀ i, ∑ j, a i j = 1)
+theorem tendsto_prob_all_up (ha : ∀ i j, 0 ≤ a i j) (ha1 : ∀ i, ∑ j, a i j = 1)
     (hirr : IsIrreducible a) (hd : IsDistribution π) (hπ : IsStationaryDistribution a π)
     (hp : SolvesMasterEquation (fun _ => voterRates a) p (Ici 0)) (h0 : IsDistribution (p 0)) :
     Tendsto (fun t => p t fun _ => 1) atTop
       (𝓝 ((1 + ∑ i, π i * meanOf (p 0) fun σ => spin σ i) / 2)) := by
+  have : Nonempty V := not_isEmpty_iff.1 fun _ => by simpa using hd.sum_eq_one
   set M := ∑ i, π i * meanOf (p 0) fun σ => spin σ i with hM
   set up : V → ℤˣ := fun _ => 1 with hup
   set dn : V → ℤˣ := fun _ => -1 with hdn
@@ -239,11 +241,7 @@ theorem tendsto_prob_all_up [Nonempty V] (ha : ∀ i j, 0 ≤ a i j) (ha1 : ∀ 
     simp only [hS, hup, spin, signValue_one, mul_one, hd.sum_eq_one]
   have hS2 : S dn = -1 := by
     simp only [hS, hdn, spin, signValue_neg_one, mul_neg_one, sum_neg_distrib, hd.sum_eq_one]
-  have hSle : ∀ σ, |S σ| ≤ 1 := fun σ => by
-    refine (abs_sum_le_sum_abs _ _).trans_eq ?_
-    rw [← hd.sum_eq_one]
-    exact sum_congr rfl fun i _ => by
-      rw [abs_mul, abs_spin, mul_one, abs_of_nonneg (hd.nonneg i)]
+  have hSle : ∀ σ, |S σ| ≤ 1 := fun σ => hd.abs_sum_mul_le fun i => (abs_spin σ i).le
   have hrest := tendsto_consensus ha hirr hp h0.nonneg
   have hrestS : Tendsto (fun t => ∑ σ ∈ B, p t σ * S σ) atTop (𝓝 0) := by
     refine squeeze_zero_norm' ?_ hrest
@@ -273,10 +271,9 @@ theorem tendsto_prob_all_up [Nonempty V] (ha : ∀ i j, 0 ≤ a i j) (ha1 : ∀ 
 noncomputable def graphWalk (G : SimpleGraph V) [DecidableRel G.Adj] (i j : V) : ℝ :=
   if G.Adj i j then (G.degree i : ℝ)⁻¹ else 0
 
-omit [DecidableEq V] in
 /-- On a connected graph with at least two vertices the simple walk is a stochastic irreducible
 matrix, and **the weights of the sites are proportional to their numbers of neighbours**. -/
-theorem isStationary_graphWalk [Nontrivial V] [DecidableEq V] (G : SimpleGraph V)
+theorem isStationary_graphWalk [Nontrivial V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (hG : G.Connected) :
     (∀ i j, 0 ≤ graphWalk G i j) ∧ (∀ i, ∑ j, graphWalk G i j = 1)
       ∧ IsIrreducible (graphWalk G)

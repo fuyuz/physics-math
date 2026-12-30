@@ -18,8 +18,6 @@ the energy of the ring is
 
 `(N κ/2) ((x - b)² + δ²) - ∑_k 2 √(x² cos² k + δ² sin² k)`, `k = 2π n/N`.
 
-The chain of period two with the same means `y`, `z` has at most the energy of `w`.
-
 ## Physical assumptions
 Those of `PeierlsInstability/Ring.lean`.
 
@@ -27,7 +25,6 @@ Those of `PeierlsInstability/Ring.lean`.
 - `norm_sq_ringHopping_planeState`: `‖T_w φ_k‖² = 2y + 2z cos 2k`
 - `levelSum_alternating`: the levels of the chain of period two
 - `peierlsEnergy_alternating`: its energy
-- `chainEnergy_add_le`: it has at most the energy of `w`
 
 ## References
 - T. Kennedy, E. H. Lieb, Phys. Rev. Lett. **59**, 1309 (1987)

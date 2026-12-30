@@ -43,7 +43,8 @@ open Set Filter
 open PhysicsMath.CondensedMatter.Electrons
 open scoped Real Topology
 
-/-- `F(x) = ½ + ((1 - x²)/(4x)) log |(1 + x)/(1 - x)|`. -/
+/-- `F(x) = ½ + ((1 - x²)/(4x)) log |(1 + x)/(1 - x)|`. The formula gives `F(0) = ½`, which has no
+meaning: the limit at `0` is `1` (`tendsto_lindhardF_zero`). -/
 noncomputable def lindhardF (x : ℝ) : ℝ :=
   1 / 2 + (1 - x ^ 2) / (4 * x) * Real.log |(1 + x) / (1 - x)|
 

@@ -1,44 +1,19 @@
 module
 
-public import PhysicsMath.CondensedMatter.Electrons.ElectronGas
-public import PhysicsMath.Mathematics.PrimitiveBounds
+public import PhysicsMath.CondensedMatter.Electrons.StonerCriterion
 
 /-!
-# Stoner's criterion
+# The susceptibility of Stoner's model
 
-Electrons with the density of states `g` for both spin states together, filled up to the chemical
-potentials `μ_↑`, `μ_↓` of the two spins, with an energy `I n_↑ n_↓` of the interaction:
-
-`E = T(μ_↑) + T(μ_↓) + I n_↑ n_↓`, `n_σ = ½ ∫_{-∞}^{μ_σ} g`, `T(μ) = ½ ∫_{-∞}^μ ε g`.
-
-At a fixed number `n_↑ + n_↓` of electrons, the state without magnetization, `μ_↑ = μ_↓ = ε_F`,
-is a strict local minimum of the energy if `I g(ε_F)/2 < 1` and is not a local minimum if
-`I g(ε_F)/2 > 1`: then the metal is a ferromagnet (**Stoner's criterion**). Below the threshold
-the susceptibility is Pauli's, `μ_B² g(ε_F)`, divided by `1 - I g(ε_F)/2`.
-
-Compare with a flat band (`HubbardModel/FlatBand/`), where the density of states at the Fermi
-energy is infinite: there ferromagnetism at every `U > 0` is an exact statement about the ground
-states, while the present one is a statement about an approximate energy.
+Below the threshold of Stoner's criterion (`StonerCriterion.lean`) the susceptibility is Pauli's,
+`μ_B² g(ε_F)`, divided by `1 - I g(ε_F)/2`.
 
 ## Physical assumptions
-- Those of `ElectronGas.lean`, at zero temperature.
-- The energy above, the Hartree and Fock approximation for a contact interaction, is an input.
-  It is not derived from the Hubbard model, and it is not an upper or lower bound that is proven
-  here.
-- The Zeeman energy `-μ_B B (n_↑ - n_↓)`, an input.
-
-## Main definitions
-- `spinElectrons`, `kineticEnergy`, `stonerEnergy`, `zeemanEnergy`, `fixedNumber`
+- Those of `StonerEnergy.lean`.
 
 ## Main results
-- `eventually_stonerEnergy_lt`: **stable if `I g(ε_F)/2 < 1`**
-- `not_isLocalMinOn_stonerEnergy`: **unstable if `I g(ε_F)/2 > 1`**
 - `exists_isLocalMinOn_zeemanEnergy`: below the threshold there are local minima in a weak field
 - `tendsto_stoner_magnetization_div`: **`M/B → μ_B² g(ε_F)/(1 - I g(ε_F)/2)`**
-
-## Not covered
-The size of the magnetization above the threshold, the transition at it, positive temperatures,
-spin waves, correlations (which reduce the tendency to ferromagnetism).
 
 ## References
 - E. C. Stoner, Proc. R. Soc. Lond. A **165**, 372 (1938)
@@ -53,334 +28,7 @@ open MeasureTheory Set Filter
 open PhysicsMath.Mathematics
 open scoped Topology
 
-/-- The number of electrons of one spin filled up to the chemical potential `μ`. -/
-noncomputable def spinElectrons (g : ℝ → ℝ) (μ : ℝ) : ℝ := statesBelow g μ / 2
-
-/-- The kinetic energy of the electrons of one spin filled up to `μ`. -/
-noncomputable def kineticEnergy (g : ℝ → ℝ) (μ : ℝ) : ℝ := (∫ ε in Iic μ, ε * g ε) / 2
-
-/-- **Stoner's mean-field energy** of electrons filled up to `p.1` (spin up) and `p.2`
-(spin down). -/
-noncomputable def stonerEnergy (g : ℝ → ℝ) (I : ℝ) (p : ℝ × ℝ) : ℝ :=
-  kineticEnergy g p.1 + kineticEnergy g p.2 + I * spinElectrons g p.1 * spinElectrons g p.2
-
-/-- The energy in a magnetic field `B`. -/
-noncomputable def zeemanEnergy (g : ℝ → ℝ) (I μB B : ℝ) (p : ℝ × ℝ) : ℝ :=
-  stonerEnergy g I p - μB * B * (spinElectrons g p.1 - spinElectrons g p.2)
-
-/-- The fillings with as many electrons as `μ_↑ = μ_↓ = ε_F`. -/
-def fixedNumber (g : ℝ → ℝ) (εF : ℝ) : Set (ℝ × ℝ) :=
-  {p | spinElectrons g p.1 + spinElectrons g p.2 = 2 * spinElectrons g εF}
-
 variable {g : ℝ → ℝ} {εF I μB : ℝ}
-
-theorem mem_fixedNumber_iff {p : ℝ × ℝ} :
-    p ∈ fixedNumber g εF ↔ statesBelow g p.1 - statesBelow g εF
-      = statesBelow g εF - statesBelow g p.2 := by
-  simp only [fixedNumber, spinElectrons, mem_ofPred_eq]
-  constructor <;> intro h <;> linarith
-
-/-! ### The excess of the energy over that of the Fermi sea -/
-
-/-- `∫_c^x (ε - c) g`, the energy of the states between `c` and `x` counted from `c`. -/
-private noncomputable def excess (g : ℝ → ℝ) (c x : ℝ) : ℝ := ∫ ε in c..x, (ε - c) * g ε
-
-private theorem intervalIntegrable_sub_mul (hg : IsCutoffGrowth g) (c a b : ℝ) :
-    IntervalIntegrable (fun ε => (ε - c) * g ε) volume a b := by
-  simp only [sub_mul]
-  exact (hg.id_mul.intervalIntegrable a b).sub ((hg.intervalIntegrable a b).const_mul c)
-
-private theorem statesBelow_sub (hg : IsCutoffGrowth g) (a b : ℝ) :
-    statesBelow g b - statesBelow g a = ∫ ε in a..b, g ε :=
-  hg.integral_Iic_sub a b
-
-/-- The kinetic energy measured from `c`. -/
-private theorem kineticEnergy_sub (hg : IsCutoffGrowth g) (c a x : ℝ) :
-    kineticEnergy g x - kineticEnergy g a
-      = (c * (statesBelow g x - statesBelow g a) + (excess g c x - excess g c a)) / 2 := by
-  have h1 : (∫ ε in Iic x, ε * g ε) - (∫ ε in Iic a, ε * g ε) = ∫ ε in a..x, ε * g ε :=
-    hg.id_mul.integral_Iic_sub a x
-  have h2 : excess g c x - excess g c a = ∫ ε in a..x, (ε - c) * g ε :=
-    intervalIntegral.integral_interval_sub_left (intervalIntegrable_sub_mul hg _ _ _)
-      (intervalIntegrable_sub_mul hg _ _ _)
-  have h3 : ∫ ε in a..x, ε * g ε
-      = c * (∫ ε in a..x, g ε) + ∫ ε in a..x, (ε - c) * g ε := by
-    rw [← intervalIntegral.integral_const_mul,
-      ← intervalIntegral.integral_add ((hg.intervalIntegrable a x).const_mul c)
-        (intervalIntegrable_sub_mul hg _ _ _)]
-    exact intervalIntegral.integral_congr fun ε _ => by ring
-  rw [kineticEnergy, kineticEnergy, statesBelow_sub hg, h2]
-  linear_combination (h1 + h3) / 2
-
-private theorem excess_self (c : ℝ) : excess g c c = 0 := intervalIntegral.integral_same
-
-/-- A window around `ε_F` in which the density of states is between `lo > 0` and `hi`. -/
-private structure Window (g : ℝ → ℝ) (εF r lo hi : ℝ) : Prop where
-  pos : 0 < r
-  lo_pos : 0 < lo
-  bounds : ∀ ε ∈ Icc (εF - r) (εF + r), lo ≤ g ε ∧ g ε ≤ hi
-
-private theorem exists_window (hc : ContinuousAt g εF) {lo hi : ℝ} (h0 : 0 < lo)
-    (h1 : lo < g εF) (h2 : g εF < hi) : ∃ r, Window g εF r lo hi := by
-  have h : ∀ᶠ ε in 𝓝 εF, g ε ∈ Ioo lo hi := hc.eventually (Ioo_mem_nhds h1 h2)
-  obtain ⟨r, hr, near⟩ := Metric.nhds_basis_closedBall.eventually_iff.1 h
-  refine ⟨r, hr, h0, fun ε hε => ?_⟩
-  rw [← Real.closedBall_eq_Icc] at hε
-  exact ⟨(near hε).1.le, (near hε).2.le⟩
-
-namespace Window
-
-variable {r lo hi a b c x : ℝ}
-
-private theorem center_mem (w : Window g εF r lo hi) : εF ∈ Icc (εF - r) (εF + r) :=
-  ⟨by linarith [w.pos], by linarith [w.pos]⟩
-
-private theorem lo_le_hi (w : Window g εF r lo hi) : lo ≤ hi :=
-  (w.bounds εF w.center_mem).1.trans (w.bounds εF w.center_mem).2
-
-private theorem uIcc_bounds (w : Window g εF r lo hi) (ha : a ∈ Icc (εF - r) (εF + r))
-    (hb : b ∈ Icc (εF - r) (εF + r)) : ∀ t ∈ uIcc a b, g t ∈ Icc lo hi := fun t ht =>
-  w.bounds t (uIcc_subset_Icc ha hb ht)
-
-private theorem states_bounds (w : Window g εF r lo hi) (hg : IsCutoffGrowth g)
-    (ha : a ∈ Icc (εF - r) (εF + r)) (hb : b ∈ Icc (εF - r) (εF + r)) (hab : a ≤ b) :
-    lo * (b - a) ≤ statesBelow g b - statesBelow g a
-      ∧ statesBelow g b - statesBelow g a ≤ hi * (b - a) := by
-  rw [statesBelow_sub hg]
-  exact integral_bounds hab (hg.intervalIntegrable a b) fun t ht =>
-    w.uIcc_bounds ha hb t (Icc_subset_uIcc ht)
-
-private theorem abs_states_bounds (w : Window g εF r lo hi) (hg : IsCutoffGrowth g)
-    (ha : a ∈ Icc (εF - r) (εF + r)) (hb : b ∈ Icc (εF - r) (εF + r)) :
-    lo * |b - a| ≤ |statesBelow g b - statesBelow g a|
-      ∧ |statesBelow g b - statesBelow g a| ≤ hi * |b - a| := by
-  rw [statesBelow_sub hg]
-  exact abs_integral_bounds w.lo_pos.le (hg.intervalIntegrable a b) (w.uIcc_bounds ha hb)
-
-private theorem excess_bounds (w : Window g εF r lo hi) (hg : IsCutoffGrowth g)
-    (hc : c ∈ Icc (εF - r) (εF + r)) (hx : x ∈ Icc (εF - r) (εF + r)) :
-    lo * (x - c) ^ 2 / 2 ≤ excess g c x ∧ excess g c x ≤ hi * (x - c) ^ 2 / 2 :=
-  sq_integral_sub_mul_bounds (hg.intervalIntegrable c x) (w.uIcc_bounds hc hx)
-
-/-- The excess energy in terms of the number of states. -/
-private theorem excess_le_sq (w : Window g εF r lo hi) (hg : IsCutoffGrowth g)
-    (hc : c ∈ Icc (εF - r) (εF + r)) (hx : x ∈ Icc (εF - r) (εF + r)) :
-    excess g c x ≤ hi / (2 * lo ^ 2) * (statesBelow g x - statesBelow g c) ^ 2 := by
-  have hlo := w.lo_pos
-  have hhi : 0 < hi := hlo.trans_le w.lo_le_hi
-  refine (w.excess_bounds hg hc hx).2.trans ?_
-  have h := pow_le_pow_left₀ (mul_nonneg hlo.le (abs_nonneg _))
-    (w.abs_states_bounds hg hc hx).1 2
-  rw [mul_pow, sq_abs, sq_abs] at h
-  refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left h (div_nonneg hhi.le (by positivity)))
-  field_simp
-
-end Window
-
-/-- The energy at fixed number, with `δ` the number of states between `ε_F` and `μ_↑`. -/
-private theorem stonerEnergy_sub (hg : IsCutoffGrowth g) {p : ℝ × ℝ}
-    (hp : p ∈ fixedNumber g εF) :
-    stonerEnergy g I p - stonerEnergy g I (εF, εF)
-      = (excess g εF p.1 + excess g εF p.2) / 2
-        - I * (statesBelow g p.1 - statesBelow g εF) ^ 2 / 4 := by
-  rw [mem_fixedNumber_iff] at hp
-  have h1 := kineticEnergy_sub hg εF εF p.1
-  have h2 := kineticEnergy_sub hg εF εF p.2
-  rw [excess_self, sub_zero] at h1 h2
-  have e : statesBelow g p.2 = 2 * statesBelow g εF - statesBelow g p.1 := by linarith
-  simp only [stonerEnergy, spinElectrons]
-  rw [e] at h2 ⊢
-  linear_combination h1 + h2
-
-private theorem center_mem_fixedNumber : (εF, εF) ∈ fixedNumber g εF := by
-  rw [mem_fixedNumber_iff, sub_self]
-
-/-- The lower bound of the excess energy in a window. -/
-private theorem Window.le_stonerEnergy_sub {r lo hi : ℝ} (w : Window g εF r lo hi)
-    (hg : IsCutoffGrowth g) {p : ℝ × ℝ} (hp : p ∈ fixedNumber g εF)
-    (h1 : p.1 ∈ Icc (εF - r) (εF + r)) (h2 : p.2 ∈ Icc (εF - r) (εF + r)) :
-    (lo / (2 * hi ^ 2) - I / 4) * (statesBelow g p.1 - statesBelow g εF) ^ 2
-      ≤ stonerEnergy g I p - stonerEnergy g I (εF, εF) := by
-  have hhi : 0 < hi := w.lo_pos.trans_le w.lo_le_hi
-  have key : ∀ x ∈ Icc (εF - r) (εF + r),
-      lo / (2 * hi ^ 2) * (statesBelow g x - statesBelow g εF) ^ 2 ≤ excess g εF x := by
-    intro x hx
-    refine le_trans ?_ (w.excess_bounds hg w.center_mem hx).1
-    have h := pow_le_pow_left₀ (abs_nonneg _) (w.abs_states_bounds hg w.center_mem hx).2 2
-    rw [sq_abs, mul_pow, sq_abs] at h
-    refine (mul_le_mul_of_nonneg_left h (div_nonneg w.lo_pos.le (by positivity))).trans_eq ?_
-    field_simp
-  have hA := key p.1 h1
-  have hB := key p.2 h2
-  have e : statesBelow g p.2 - statesBelow g εF = -(statesBelow g p.1 - statesBelow g εF) := by
-    rw [mem_fixedNumber_iff] at hp
-    linarith
-  rw [e, neg_sq] at hB
-  rw [stonerEnergy_sub hg hp]
-  linear_combination (hA + hB) / 2
-
-/-- Below the threshold the excess energy is bounded below by a multiple of `δ²` in a window. -/
-private theorem exists_window_stable (hc : ContinuousAt g εF) (hpos : 0 < g εF)
-    (hI : I * g εF / 2 < 1) :
-    ∃ r lo hi, Window g εF r lo hi ∧ 0 < lo / (2 * hi ^ 2) - I / 4 := by
-  set G := g εF with hG
-  have hcont : ContinuousAt (fun t : ℝ => (G - t) / (2 * (G + t) ^ 2) - I / 4) 0 := by
-    have : 2 * (G + 0) ^ 2 ≠ 0 := by
-      rw [add_zero]
-      positivity
-    fun_prop (disch := assumption)
-  have h0 : 0 < (G - 0) / (2 * (G + 0) ^ 2) - I / 4 := by
-    have e : (G - 0) / (2 * (G + 0) ^ 2) - I / 4 = (1 - I * G / 2) / (2 * G) := by
-      rw [sub_zero, add_zero]
-      field_simp
-      ring
-    rw [e]
-    exact div_pos (sub_pos.2 hI) (by positivity)
-  have hev : ∀ᶠ t in 𝓝[>] (0 : ℝ),
-      0 < (G - t) / (2 * (G + t) ^ 2) - I / 4 ∧ t ∈ Ioo 0 G :=
-    ((hcont.eventually_const_lt h0).filter_mono nhdsWithin_le_nhds).and
-      (Ioo_mem_nhdsGT hpos)
-  obtain ⟨t, h1, h2⟩ := hev.exists
-  obtain ⟨r, w⟩ := exists_window hc (lo := G - t) (hi := G + t) (sub_pos.2 h2.2)
-    (by rw [← hG]; linarith [h2.1]) (by rw [← hG]; linarith [h2.1])
-  exact ⟨r, _, _, w, h1⟩
-
-/-- **Stoner's criterion, stability**: if `I g(ε_F)/2 < 1`, the state without magnetization has
-strictly less energy than all others nearby with the same number of electrons. -/
-theorem eventually_stonerEnergy_lt (hg : IsDensityOfStates g) (hc : ContinuousAt g εF)
-    (hpos : 0 < g εF) (hI : I * g εF / 2 < 1) :
-    ∀ᶠ p in 𝓝[fixedNumber g εF \ {(εF, εF)}] (εF, εF),
-      stonerEnergy g I (εF, εF) < stonerEnergy g I p := by
-  obtain ⟨r, lo, hi, w, hk⟩ := exists_window_stable hc hpos hI
-  have hbox : ∀ᶠ p in 𝓝 (εF, εF),
-      p ∈ Icc (εF - r) (εF + r) ×ˢ Icc (εF - r) (εF + r) := by
-    have h : Icc (εF - r) (εF + r) ∈ 𝓝 εF :=
-      Icc_mem_nhds (by linarith [w.pos]) (by linarith [w.pos])
-    exact prod_mem_nhds h h
-  filter_upwards [hbox.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with p hp hmem
-  obtain ⟨hmem, hne⟩ := hmem
-  have h := w.le_stonerEnergy_sub (I := I) hg.toIsCutoffGrowth hmem hp.1 hp.2
-  have hδ : statesBelow g p.1 - statesBelow g εF ≠ 0 := by
-    intro h0
-    have ha := (w.abs_states_bounds hg.toIsCutoffGrowth w.center_mem hp.1).1
-    have hb := (w.abs_states_bounds hg.toIsCutoffGrowth w.center_mem hp.2).1
-    have h0' : statesBelow g p.2 - statesBelow g εF = 0 := by
-      rw [mem_fixedNumber_iff] at hmem
-      linarith
-    rw [h0, abs_zero] at ha
-    rw [h0', abs_zero] at hb
-    have zero : ∀ x : ℝ, lo * |x - εF| ≤ 0 → x = εF := fun x hx =>
-      sub_eq_zero.1 (abs_nonpos_iff.1 (nonpos_of_mul_nonpos_right hx w.lo_pos))
-    exact hne (Prod.ext (zero _ ha) (zero _ hb))
-  have := mul_pos hk (pow_two_pos_of_ne_zero hδ)
-  linarith
-
-/-- Fillings with the same number of electrons and `μ_↑ = a > ε_F` close to `ε_F`. -/
-private theorem Window.exists_mem_fixedNumber {r lo hi t : ℝ} (w : Window g εF r lo hi)
-    (hg : IsCutoffGrowth g) (ht : 0 < t) (htr : hi * t ≤ lo * r) :
-    ∃ b ∈ Icc (εF - r) εF, (εF + t, b) ∈ fixedNumber g εF := by
-  have hr := w.pos
-  have hhi : 0 < hi := w.lo_pos.trans_le w.lo_le_hi
-  have htr' : t ≤ r :=
-    le_of_mul_le_mul_left (htr.trans (mul_le_mul_of_nonneg_right w.lo_le_hi hr.le)) hhi
-  have ha : εF + t ∈ Icc (εF - r) (εF + r) := ⟨by linarith, by linarith⟩
-  have hl : εF - r ∈ Icc (εF - r) (εF + r) := ⟨le_rfl, by linarith⟩
-  have h1 := w.states_bounds hg w.center_mem ha (by linarith)
-  have h2 := w.states_bounds hg hl w.center_mem (by linarith)
-  rw [add_sub_cancel_left] at h1
-  rw [sub_sub_cancel] at h2
-  have hcont : Continuous (statesBelow g) := hg.continuous_integral_Iic
-  have hmem : 2 * statesBelow g εF - statesBelow g (εF + t)
-      ∈ Icc (statesBelow g (εF - r)) (statesBelow g εF) := by
-    have h3 : 0 ≤ lo * t := mul_nonneg w.lo_pos.le ht.le
-    exact ⟨by linarith [h1.2, h2.1], by linarith [h1.1]⟩
-  obtain ⟨b, hb, he⟩ := intermediate_value_Icc (by linarith : εF - r ≤ εF) hcont.continuousOn
-    hmem
-  refine ⟨b, hb, ?_⟩
-  rw [mem_fixedNumber_iff, he]
-  ring
-
-/-- **Stoner's criterion, instability**: if `I g(ε_F)/2 > 1`, the state without magnetization is
-not a local minimum of the energy at fixed number of electrons. -/
-theorem not_isLocalMinOn_stonerEnergy (hg : IsDensityOfStates g) (hc : ContinuousAt g εF)
-    (hpos : 0 < g εF) (hI : 1 < I * g εF / 2) :
-    ¬IsLocalMinOn (stonerEnergy g I) (fixedNumber g εF) (εF, εF) := by
-  intro hmin
-  set G := g εF with hG
-  -- a window in which the upper bound of the excess energy is negative
-  have hwin : ∃ r lo hi, Window g εF r lo hi ∧ hi / (2 * lo ^ 2) - I / 4 < 0 := by
-    have hcont : ContinuousAt (fun t : ℝ => (G + t) / (2 * (G - t) ^ 2) - I / 4) 0 := by
-      have : 2 * (G - 0) ^ 2 ≠ 0 := by
-        rw [sub_zero]
-        positivity
-      fun_prop (disch := assumption)
-    have h0 : (G + 0) / (2 * (G - 0) ^ 2) - I / 4 < 0 := by
-      have e : (G + 0) / (2 * (G - 0) ^ 2) - I / 4 = (1 - I * G / 2) / (2 * G) := by
-        rw [sub_zero, add_zero]
-        field_simp
-        ring
-      rw [e]
-      exact div_neg_of_neg_of_pos (sub_neg.2 hI) (by positivity)
-    have hev : ∀ᶠ t in 𝓝[>] (0 : ℝ),
-        (G + t) / (2 * (G - t) ^ 2) - I / 4 < 0 ∧ t ∈ Ioo 0 G :=
-      ((hcont.eventually_lt_const h0).filter_mono nhdsWithin_le_nhds).and (Ioo_mem_nhdsGT hpos)
-    obtain ⟨t, h1, h2⟩ := hev.exists
-    obtain ⟨r, w⟩ := exists_window hc (lo := G - t) (hi := G + t) (sub_pos.2 h2.2)
-      (by rw [← hG]; linarith [h2.1]) (by rw [← hG]; linarith [h2.1])
-    exact ⟨r, _, _, w, h1⟩
-  obtain ⟨r, lo, hi, w, hk⟩ := hwin
-  have hhi : 0 < hi := w.lo_pos.trans_le w.lo_le_hi
-  have hcg := hg.toIsCutoffGrowth
-  obtain ⟨s, hs, near⟩ := Metric.mem_nhdsWithin_iff.1 hmin
-  -- a small step
-  set t := min (min (lo * r / hi) (s / 2 * lo / hi)) (s / 2) with ht
-  have hr := w.pos
-  have hlo := w.lo_pos
-  have ht0 : 0 < t := lt_min (lt_min (by positivity) (by positivity)) (half_pos hs)
-  have htr : hi * t ≤ lo * r := by
-    rw [mul_comm, ← le_div_iff₀ hhi]
-    exact (min_le_left _ _).trans (min_le_left _ _)
-  have hts : hi * t ≤ s / 2 * lo := by
-    rw [mul_comm, ← le_div_iff₀ hhi]
-    exact (min_le_left _ _).trans (min_le_right _ _)
-  obtain ⟨b, hb, hmem⟩ := w.exists_mem_fixedNumber hcg ht0 htr
-  have htr' : t ≤ r :=
-    le_of_mul_le_mul_left (htr.trans (mul_le_mul_of_nonneg_right w.lo_le_hi hr.le)) hhi
-  have ha : εF + t ∈ Icc (εF - r) (εF + r) := ⟨by linarith, by linarith⟩
-  have hb' : b ∈ Icc (εF - r) (εF + r) := ⟨hb.1, by linarith [hb.2]⟩
-  set δ := statesBelow g (εF + t) - statesBelow g εF with hδ
-  have hδt := w.states_bounds hcg w.center_mem ha (by linarith)
-  rw [add_sub_cancel_left, ← hδ] at hδt
-  have hδ0 : 0 < δ := (mul_pos hlo ht0).trans_le hδt.1
-  have hbδ : statesBelow g b - statesBelow g εF = -δ := by
-    rw [mem_fixedNumber_iff] at hmem
-    linarith
-  -- the other chemical potential stays close
-  have hbs : lo * |b - εF| ≤ hi * t := by
-    have h := (w.abs_states_bounds hcg w.center_mem hb').1
-    rw [hbδ, abs_neg, abs_of_pos hδ0] at h
-    exact h.trans hδt.2
-  have hdist : (εF + t, b) ∈ Metric.ball (εF, εF) s := by
-    rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
-    constructor
-    · rw [Real.dist_eq, add_sub_cancel_left, abs_of_pos ht0]
-      exact (min_le_right _ _).trans_lt (half_lt_self hs)
-    · rw [Real.dist_eq]
-      exact (le_of_mul_le_mul_left (hbs.trans (hts.trans_eq (mul_comm _ _))) hlo).trans_lt
-        (half_lt_self hs)
-  have hE : stonerEnergy g I (εF, εF) ≤ stonerEnergy g I (εF + t, b) := near ⟨hdist, hmem⟩
-  -- the excess energy is negative
-  have hA := w.excess_le_sq hcg w.center_mem ha
-  have hB := w.excess_le_sq hcg w.center_mem hb'
-  rw [← hδ] at hA
-  rw [hbδ, neg_sq] at hB
-  have h := stonerEnergy_sub (I := I) hcg hmem
-  dsimp only at h
-  rw [← hδ] at h
-  have := mul_neg_of_neg_of_pos hk (pow_pos hδ0 2)
-  linarith
-
-/-! ### The susceptibility -/
 
 private theorem continuous_zeemanEnergy (hg : IsCutoffGrowth g) (I μB B : ℝ) :
     Continuous (zeemanEnergy g I μB B) := by
@@ -404,7 +52,7 @@ theorem exists_isLocalMinOn_zeemanEnergy (hg : IsDensityOfStates g) (hc : Contin
     ∃ p : ℝ → ℝ × ℝ, Tendsto p (𝓝 0) (𝓝 (εF, εF)) ∧
       ∀ᶠ B in 𝓝 0, p B ∈ fixedNumber g εF ∧
         IsLocalMinOn (zeemanEnergy g I μB B) (fixedNumber g εF) (p B) := by
-  obtain ⟨r, lo, hi, w, hk⟩ := exists_window_stable hc hpos hI
+  obtain ⟨r, lo, hi, w, hk⟩ := exists_fermiWindow_stable hc hpos hI
   have hcg := hg.toIsCutoffGrowth
   set K := (Icc (εF - r) (εF + r) ×ˢ Icc (εF - r) (εF + r)) ∩ fixedNumber g εF with hK
   have hKc : IsCompact K :=
@@ -456,11 +104,7 @@ theorem exists_isLocalMinOn_zeemanEnergy (hg : IsDensityOfStates g) (hc : Contin
         = -(statesBelow g (p B).1 - statesBelow g εF) by linarith, abs_neg]
       exact hbound B
   refine ⟨p, htend, ?_⟩
-  have hbox : Icc (εF - r) (εF + r) ×ˢ Icc (εF - r) (εF + r) ∈ 𝓝 (εF, εF) := by
-    have h : Icc (εF - r) (εF + r) ∈ 𝓝 εF :=
-      Icc_mem_nhds (by linarith [w.pos]) (by linarith [w.pos])
-    exact prod_mem_nhds h h
-  filter_upwards [htend.eventually (eventually_mem_nhds_iff.2 hbox)] with B hB
+  filter_upwards [htend.eventually (eventually_mem_nhds_iff.2 w.prod_mem_nhds)] with B hB
   refine ⟨(hpK B).2, ?_⟩
   have h : K ∈ 𝓝[fixedNumber g εF] (p B) := by
     rw [hK, inter_comm]
@@ -469,7 +113,7 @@ theorem exists_isLocalMinOn_zeemanEnergy (hg : IsDensityOfStates g) (hc : Contin
 
 /-- The condition of equilibrium: at a local minimum close to `ε_F` the difference of the
 chemical potentials is `I (n_↑ - n_↓) + 2 μ_B B`. -/
-private theorem Window.sub_eq_of_isLocalMinOn {r lo hi B : ℝ} (w : Window g εF r lo hi)
+private theorem FermiWindow.sub_eq_of_isLocalMinOn {r lo hi B : ℝ} (w : FermiWindow g εF r lo hi)
     (hg : IsCutoffGrowth g) {p : ℝ × ℝ} (h1 : p.1 ∈ Ioo (εF - r) (εF + r))
     (h2 : p.2 ∈ Ioo (εF - r) (εF + r)) (hp : p ∈ fixedNumber g εF)
     (hmin : IsLocalMinOn (zeemanEnergy g I μB B) (fixedNumber g εF) p) :
@@ -536,7 +180,7 @@ theorem tendsto_stoner_magnetization_div (hg : IsDensityOfStates g) (hc : Contin
     Tendsto (fun B => μB * (spinElectrons g (p B).1 - spinElectrons g (p B).2) / B) (𝓝[≠] 0)
       (𝓝 (μB ^ 2 * g εF / (1 - I * g εF / 2))) := by
   have hcg := hg.toIsCutoffGrowth
-  obtain ⟨r, w⟩ := exists_window hc (lo := g εF / 2) (hi := 2 * g εF) (half_pos hpos)
+  obtain ⟨r, w⟩ := exists_fermiWindow hc (lo := g εF / 2) (hi := 2 * g εF) (half_pos hpos)
     (half_lt_self hpos) (by linarith)
   have hbox : Ioo (εF - r) (εF + r) ∈ 𝓝 εF :=
     Ioo_mem_nhds (by linarith [w.pos]) (by linarith [w.pos])

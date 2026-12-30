@@ -292,6 +292,58 @@ private theorem lineIntegral_sub_period (ha : 0 < a) (y : ℝ) :
   simp only [response]
   rw [e, (acceleratedWightman_periodic ha.ne').sub_eq, he, exp_add, ← ofReal_exp, mul_assoc]
 
+/-! #### The double pole
+
+`sinh w = w φ(w)` with `φ = dslope sinh 0`. -/
+
+private theorem sinh_eq_mul_dslope (w : ℂ) : sinh w = w * dslope sinh 0 w := by
+  have h := sub_smul_dslope sinh 0 w
+  rw [sub_zero, sinh_zero, sub_zero, smul_eq_mul] at h
+  exact h.symm
+
+private theorem dslope_sinh_zero : dslope sinh 0 0 = 1 := by
+  rw [dslope_same, Complex.deriv_sinh, cosh_zero]
+
+private theorem differentiable_dslope_sinh : Differentiable ℂ (dslope sinh 0) := fun _ =>
+  ((differentiableOn_dslope (s := univ) univ_mem).2
+    differentiable_sinh.differentiableOn).differentiableAt univ_mem
+
+private theorem dslope_sinh_ne_zero {w : ℂ} (him : |w.im| < π) : dslope sinh 0 w ≠ 0 := by
+  intro h
+  have hs : sinh w = 0 := by rw [sinh_eq_mul_dslope, h, mul_zero]
+  have hw : w = 0 := by
+    by_cases hi : w.im = 0
+    · have h3 := norm_sinh_sq w
+      rw [hs, norm_zero, hi, Real.sin_zero] at h3
+      have : Real.sinh w.re ^ 2 = 0 := by linear_combination -h3
+      exact Complex.ext (Real.sinh_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 this)) hi
+    · exact absurd hs (sinh_ne_zero_of_im hi him)
+  rw [hw, dslope_sinh_zero] at h
+  exact one_ne_zero h
+
+/-- `φ'(0) = 0`, because `φ` is even. -/
+private theorem hasDerivAt_dslope_sinh_zero : HasDerivAt (dslope sinh 0) 0 0 := by
+  have heven : ∀ w : ℂ, dslope sinh 0 (-w) = dslope sinh 0 w := fun w => by
+    rcases eq_or_ne w 0 with rfl | hw
+    · rw [neg_zero]
+    refine mul_left_cancel₀ (neg_ne_zero.2 hw) ?_
+    rw [← sinh_eq_mul_dslope, sinh_neg, sinh_eq_mul_dslope w, neg_mul]
+  have h1 := (differentiable_dslope_sinh 0).hasDerivAt
+  have h2 : HasDerivAt (fun w => dslope sinh 0 (-w)) (deriv (dslope sinh 0) 0 * -1) 0 :=
+    HasDerivAt.comp (h₂ := dslope sinh 0) (0 : ℂ) (by rwa [neg_zero]) (hasDerivAt_neg 0)
+  rw [funext heven] at h2
+  have h3 := h1.unique h2
+  exact h1.congr_deriv (by linear_combination h3 / 2)
+
+/-- The Taylor expansion to second order, with the remainder written with `dslope`. -/
+private theorem eq_taylor_dslope (G : ℂ → ℂ) (z : ℂ) :
+    G z = G 0 + deriv G 0 * z + z ^ 2 * dslope (dslope G 0) 0 z := by
+  have h1 := sub_smul_dslope G 0 z
+  have h2 := sub_smul_dslope (dslope G 0) 0 z
+  rw [sub_zero, smul_eq_mul] at h1
+  rw [sub_zero, smul_eq_mul, dslope_same] at h2
+  linear_combination -h1 - z * h2
+
 /-- The pole at `0`: the integrals below and above it differ by `-ω/2π`. -/
 private theorem lineIntegral_sub_lineIntegral (ha : 0 < a) {δ : ℝ} (hδ : 0 < δ)
     (hδ' : δ < π / a) :
@@ -308,83 +360,45 @@ private theorem lineIntegral_sub_lineIntegral (ha : 0 < a) {δ : ℝ} (hδ : 0 <
     change |(0 : ℂ).im| < 2 * π / a
     rw [zero_im, abs_zero]
     positivity)
-  -- `sinh w = w φ(w)`
   set φ : ℂ → ℂ := dslope sinh 0 with hφ
-  have hsinh : ∀ w : ℂ, sinh w = w * φ w := fun w => by
-    have h := sub_smul_dslope sinh 0 w
-    rw [sub_zero, sinh_zero, sub_zero, smul_eq_mul] at h
-    exact h.symm
-  have hφ0 : φ 0 = 1 := by
-    rw [hφ, dslope_same, Complex.deriv_sinh, cosh_zero]
-  have hφd : Differentiable ℂ φ := fun w =>
-    ((differentiableOn_dslope (s := univ) univ_mem).2
-      differentiable_sinh.differentiableOn).differentiableAt univ_mem
-  have hφne : ∀ z ∈ S, φ (a * z / 2) ≠ 0 := fun z hz h => by
-    by_cases hz0 : (a : ℂ) * z / 2 = 0
-    · rw [hz0, hφ0] at h
-      exact one_ne_zero h
-    have hs : sinh (a * z / 2) = 0 := by rw [hsinh, h, mul_zero]
-    have him : |((a : ℂ) * z / 2).im| < π := by
-      rw [im_half, abs_div, abs_mul, abs_of_pos ha, abs_two]
-      have hz' : |z.im| < 2 * π / a := hz
-      rw [lt_div_iff₀ ha] at hz'
-      linarith
-    by_cases hi : ((a : ℂ) * z / 2).im = 0
-    · have h3 := norm_sinh_sq ((a : ℂ) * z / 2)
-      rw [hs, norm_zero, hi, Real.sin_zero] at h3
-      have hr : ((a : ℂ) * z / 2).re = 0 := by
-        have : Real.sinh ((a : ℂ) * z / 2).re ^ 2 = 0 := by linear_combination -h3
-        exact Real.sinh_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 this)
-      exact hz0 (Complex.ext hr hi)
-    · exact sinh_ne_zero_of_im hi him hs
-  have hφeven : ∀ w : ℂ, φ (-w) = φ w := fun w => by
-    rcases eq_or_ne w 0 with rfl | hw
-    · rw [neg_zero]
-    refine mul_left_cancel₀ (neg_ne_zero.2 hw) ?_
-    rw [← hsinh, sinh_neg, hsinh, neg_mul]
-  have hφ' : HasDerivAt φ 0 0 := by
-    have h1 := (hφd 0).hasDerivAt
-    have h2 : HasDerivAt (fun w => φ (-w)) (deriv φ 0 * -1) 0 :=
-      HasDerivAt.comp (h₂ := φ) (0 : ℂ) (by rwa [neg_zero]) (hasDerivAt_neg 0)
-    rw [funext hφeven] at h2
-    have h3 := h1.unique h2
-    have h4 : deriv φ 0 = 0 := by linear_combination h3 / 2
-    exact h1.congr_deriv h4
+  have hφne : ∀ z ∈ S, φ (a * z / 2) ≠ 0 := fun z hz => by
+    refine dslope_sinh_ne_zero ?_
+    rw [im_half, abs_div, abs_mul, abs_of_pos ha, abs_two]
+    have hz' : |z.im| < 2 * π / a := hz
+    rw [lt_div_iff₀ ha] at hz'
+    linarith
   -- the regular factor `G` and its second order remainder `K`
   set G : ℂ → ℂ := fun z => exp (-(I * ω * z)) / φ (a * z / 2) ^ 2 with hG
   have hGd : DifferentiableOn ℂ G S := fun z hz => by
     refine DifferentiableAt.differentiableWithinAt ?_
     exact (by fun_prop : DifferentiableAt ℂ (fun z => exp (-(I * ω * z))) z).div
-      (((hφd _).comp z (by fun_prop)).pow 2) (pow_ne_zero 2 (hφne z hz))
-  have hG0 : G 0 = 1 := by simp [hG, hφ0]
+      (((differentiable_dslope_sinh _).comp z (by fun_prop)).pow 2) (pow_ne_zero 2 (hφne z hz))
+  have hG0 : G 0 = 1 := by simp [hG, hφ]
   have hG' : deriv G 0 = -(I * ω) := by
     have h1 : HasDerivAt (fun z : ℂ => exp (-(I * ω * z))) (-(I * ω)) 0 := by
       refine (((hasDerivAt_id (0 : ℂ)).const_mul (I * ω)).neg).cexp.congr_deriv ?_
       simp
     have h2 : HasDerivAt (fun z : ℂ => φ (a * z / 2)) 0 0 := by
       have h := HasDerivAt.comp (h₂ := φ) (h := fun z : ℂ => a * z / 2) (0 : ℂ)
-        (by simpa using hφ') (((hasDerivAt_id (0 : ℂ)).const_mul (a : ℂ)).div_const 2)
+        (by simpa using hasDerivAt_dslope_sinh_zero)
+        (((hasDerivAt_id (0 : ℂ)).const_mul (a : ℂ)).div_const 2)
       rw [zero_mul] at h
       exact h
-    have h3 := h1.div (h2.pow 2) (by simp [hφ0])
+    have h3 := h1.div (h2.pow 2) (by simp [hφ])
     refine (h3.congr_deriv ?_).deriv
-    simp [hφ0]
+    simp [hφ]
   set K : ℂ → ℂ := dslope (dslope G 0) 0 with hK
   have hKd : DifferentiableOn ℂ K S :=
     (differentiableOn_dslope hS0).2 ((differentiableOn_dslope hS0).2 hGd)
   have hexp : ∀ z : ℂ, G z = 1 - I * ω * z + z ^ 2 * K z := fun z => by
-    have h1 := sub_smul_dslope G 0 z
-    have h2 := sub_smul_dslope (dslope G 0) 0 z
-    rw [sub_zero, smul_eq_mul, hG0] at h1
-    rw [sub_zero, smul_eq_mul, dslope_same, hG'] at h2
-    rw [← hK] at h2
-    linear_combination -h1 - z * h2
+    rw [eq_taylor_dslope G z, hG0, hG', hK]
+    ring
   -- the principal part
   set c : ℂ := -(1 / (4 * π ^ 2)) with hc
   have hsplit : ∀ z : ℂ, z ≠ 0 → response a ω z
       = c * (z ^ 2)⁻¹ + -c * (I * ω) * z⁻¹ + c * K z := fun z hz => by
     have h1 : response a ω z = c * (z ^ 2)⁻¹ * G z := by
-      rw [response, acceleratedWightman, hsinh, hG, hc]
+      rw [response, acceleratedWightman, sinh_eq_mul_dslope, ← hφ, hG, hc]
       field_simp
       ring
     rw [h1, hexp]

@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.Data.Fintype.BigOperators
+public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.StatisticalMechanics.RenormalizationGroup.Chain
 
 /-!
@@ -282,11 +283,7 @@ theorem tanh_diamondCoupling (K : ℝ) : tanh (diamondCoupling K) = diamondMap (
     rw [diamondCoupling, tanh_eq, exp_neg, exp_log hc]
     field_simp
   have h2 : cosh (2 * K) = (1 + tanh K ^ 2) / (1 - tanh K ^ 2) := by
-    have h : 1 - tanh K ^ 2 = 1 / cosh K ^ 2 := by
-      rw [tanh_eq_sinh_div_cosh, div_pow, sinh_sq]
-      field_simp
-      ring
-    rw [h, tanh_eq_sinh_div_cosh, div_pow, cosh_two_mul]
+    rw [one_sub_tanh_sq, tanh_eq_sinh_div_cosh, div_pow, cosh_two_mul]
     field_simp
   have h3 : 0 < 1 - tanh K ^ 2 :=
     sub_pos.2 ((sq_lt_one_iff_abs_lt_one _).2 (abs_tanh_lt_one K))

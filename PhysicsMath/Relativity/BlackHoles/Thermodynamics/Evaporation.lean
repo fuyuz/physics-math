@@ -52,8 +52,12 @@ noncomputable def evaporationPower (ħ c G M : ℝ) : ℝ :=
     * horizonArea (2 * G * M / c ^ 2)
 
 /-- `P = ħ c⁶/(15360 π G² M²)`. -/
-theorem evaporationPower_eq {ħ c G M : ℝ} (hħ : ħ ≠ 0) (hc : c ≠ 0) :
+theorem evaporationPower_eq (ħ c G M : ℝ) :
     evaporationPower ħ c G M = ħ * c ^ 6 / (15360 * Real.pi * G ^ 2 * M ^ 2) := by
+  rcases eq_or_ne ħ 0 with rfl | hħ
+  · simp [evaporationPower, radiationConstant]
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp [evaporationPower]
   rcases eq_or_ne G 0 with rfl | hG
   · simp [evaporationPower, horizonArea]
   rcases eq_or_ne M 0 with rfl | hM
@@ -79,7 +83,7 @@ noncomputable def evaporationMass (ħ c G M₀ t : ℝ) : ℝ :=
 variable {ħ c G M₀ t : ℝ} {M : ℝ → ℝ}
 
 /-- **The cube of the mass decreases linearly**: `M(t)³ = M(0)³ - ħ c⁴ t/(5120 π G²)`. -/
-theorem Evaporates.cube_mass (hħ : ħ ≠ 0) (hc : c ≠ 0) (ht : 0 ≤ t)
+theorem Evaporates.cube_mass (hc : c ≠ 0) (ht : 0 ≤ t)
     (h : Evaporates ħ c G M (Icc 0 t)) :
     M t ^ 3 = M 0 ^ 3 - ħ * c ^ 4 / (5120 * Real.pi * G ^ 2) * t := by
   set q := ħ * c ^ 4 / (5120 * Real.pi * G ^ 2) with hq
@@ -89,7 +93,7 @@ theorem Evaporates.cube_mass (hħ : ħ ≠ 0) (hc : c ≠ 0) (ht : 0 ≤ t)
       refine (hE.div_const (c ^ 2)).congr_of_eventuallyEq (Filter.Eventually.of_forall fun u => ?_)
       exact (mul_div_cancel_right₀ (M u) (pow_ne_zero 2 hc)).symm
     refine ((hM'.fun_pow 3).add ((hasDerivAt_id s).const_mul q)).congr_deriv ?_
-    rw [evaporationPower_eq hħ hc, hq]
+    rw [evaporationPower_eq, hq]
     rcases eq_or_ne G 0 with rfl | hG
     · simp
     have := Real.pi_ne_zero
@@ -106,7 +110,7 @@ theorem Evaporates.cube_mass (hħ : ħ ≠ 0) (hc : c ≠ 0) (ht : 0 ≤ t)
 /-- **A black hole does not live longer than `5120 π G² M³/(ħ c⁴)`.** -/
 theorem Evaporates.lt_evaporationTime (hħ : 0 < ħ) (hc : 0 < c) (hG : G ≠ 0) (ht : 0 ≤ t)
     (h : Evaporates ħ c G M (Icc 0 t)) : t < evaporationTime ħ c G (M 0) := by
-  have h1 := h.cube_mass hħ.ne' hc.ne' ht
+  have h1 := h.cube_mass hc.ne' ht
   have h2 := pow_pos (h t (right_mem_Icc.2 ht)).1 3
   rw [h1, sub_pos] at h2
   have hπ := Real.pi_pos
@@ -149,7 +153,7 @@ theorem evaporates_evaporationMass (hħ : 0 < ħ) (hc : 0 < c) (hG : G ≠ 0) (M
     rw [Real.rpow_sub_one hb.ne']
     rfl
   simp only [id_eq]
-  rw [e, ← h3, evaporationPower_eq hħ.ne' hc.ne', hq]
+  rw [e, ← h3, evaporationPower_eq, hq]
   have := Real.pi_ne_zero
   have := hM.ne'
   field_simp

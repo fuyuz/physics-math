@@ -12,7 +12,8 @@ public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.EntropyP
 rate `p` and to the left with rate `q` if the target is free. The uniform distribution on the
 configurations is stationary for all `p` and `q`. It satisfies detailed balance exactly if `p = q`,
 and the mean current through a bond is `(p - q) N (L - N) / (L (L - 1))`: for `p ≠ q` it is a
-stationary state out of equilibrium.
+stationary state out of equilibrium. The heights of the corresponding growing surface are in
+`InterfaceGrowth/ExclusionHeight.lean`.
 
 ## Physical assumptions
 Those of `StochasticThermodynamics.Postulates`: a Markov jump process. The exclusion process is a

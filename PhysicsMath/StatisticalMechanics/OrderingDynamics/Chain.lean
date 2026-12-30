@@ -3,9 +3,11 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.Mathematics.CycleSteps
 public import PhysicsMath.Mathematics.LinearComparison
 public import PhysicsMath.StatisticalMechanics.OrderingDynamics.Glauber
+public import PhysicsMath.StatisticalMechanics.OrderingDynamics.TwoTime
 
 /-!
 # Glauber's dynamics of the Ising chain
@@ -328,36 +330,19 @@ private theorem flipSpin_shift (k i : ZMod N) (σ : ZMod N → ℤˣ) :
   simp only [flipSpin, shiftEquiv_apply, Function.update_apply, add_left_inj]
 
 private theorem chainRates_shift (γ : ℝ) (k : ZMod N) (σ τ : ZMod N → ℤˣ) :
-    chainRates γ (shiftEquiv k σ) (shiftEquiv k τ) = chainRates γ σ τ := by
-  unfold chainRates moveRates
-  rw [← Equiv.sum_comp (Equiv.addRight k) fun i => if flipSpin i σ = τ then chainRate γ i σ else 0]
-  refine sum_congr rfl fun i _ => ?_
-  rw [flipSpin_shift, chainRate_shift]
-  simp only [(shiftEquiv k).injective.eq_iff, Equiv.coe_addRight]
-  congr 1
-
-private theorem solves_shift (hp : SolvesMasterEquation (fun _ => chainRates γ) p (Ici 0))
-    (k : ZMod N) :
-    SolvesMasterEquation (fun _ => chainRates γ) (fun u σ => p u (shiftEquiv k σ)) (Ici 0) := by
-  intro u hu σ
-  refine (hp u hu (shiftEquiv k σ)).congr_deriv ?_
-  unfold masterRHS
-  rw [← Equiv.sum_comp (shiftEquiv k)]
-  refine sum_congr rfl fun τ _ => ?_
-  simp only [flux, (shiftEquiv k).injective.eq_iff, chainRates_shift]
+    chainRates γ (shiftEquiv k σ) (shiftEquiv k τ) = chainRates γ σ τ :=
+  moveRates_equiv (shiftEquiv k) (Equiv.subRight k)
+    (fun i σ => by simp [flipSpin_shift])
+    (fun i σ => by simp [chainRate_shift]) σ τ
 
 /-- **The dynamics preserves translation invariance.** -/
 theorem isTranslationInvariant_of_solves
     (hp : SolvesMasterEquation (fun _ => chainRates γ) p (Ici 0))
     (h0 : IsTranslationInvariant (p 0)) (ht : 0 ≤ t) : IsTranslationInvariant (p t) := by
   intro k σ
-  have h := eq_of_solves (r := fun _ => chainRates γ) (τ := t) (fun _ _ => continuousOn_const)
-    (p := fun u σ => p u (shiftEquiv k σ)) (q := p)
-    (fun u hu σ => (solves_shift hp k u hu.1 σ).mono Icc_subset_Ici_self)
-    (fun u hu σ => (hp u hu.1 σ).mono Icc_subset_Ici_self)
-    (funext fun σ => by rw [shiftEquiv_apply]; exact h0 k σ) t ⟨ht, le_rfl⟩
-  have h' := congrFun h σ
-  rwa [shiftEquiv_apply] at h'
+  have h := apply_equiv_eq_of_solves (shiftEquiv k) (chainRates_shift γ k) hp
+    (fun σ => by rw [shiftEquiv_apply]; exact h0 k σ) ht σ
+  rwa [shiftEquiv_apply] at h
 
 /-- **The equation of the correlations** of a translation-invariant state:
 `dC_r/dt = -2C_r + γ (C_{r-1} + C_{r+1})` for `r ≠ 0`. With `C_0 = 1` these equations are
@@ -409,14 +394,6 @@ theorem isTranslationInvariant_canonical_chain (J β : ℝ) :
   unfold canonical
   rw [isingEnergy_chain_shift]
 
-private theorem tanh_two_mul_eq (x : ℝ) : tanh (2 * x) = 2 * tanh x / (1 + tanh x ^ 2) := by
-  have hc := (cosh_pos x).ne'
-  have : cosh x ^ 2 + sinh x ^ 2 ≠ 0 := by
-    have := pow_pos (cosh_pos x) 2
-    positivity
-  rw [tanh_eq_sinh_div_cosh, tanh_eq_sinh_div_cosh, sinh_two_mul, cosh_two_mul]
-  field_simp
-
 /-- **The equilibrium correlations of the ring**: `C_r = (η^r + η^{N-r})/(1 + η^N)` with
 `η = tanh(βJ)`. -/
 theorem pairCorrelation_canonical (hN : 3 ≤ N) (J β : ℝ) {r : ℕ} (hr : r ≤ N) :
@@ -464,7 +441,7 @@ theorem pairCorrelation_canonical (hN : 3 ≤ N) (J β : ℝ) {r : ℕ} (hr : r 
     have e3 : N - (m + 1 + 1) = n := by omega
     have h2 : (1 : ℝ) + η ^ 2 ≠ 0 := by positivity
     simp only [hg, hm, Nat.succ_eq_add_one, Nat.add_sub_cancel, e1, e2, e3]
-    rw [hγ, tanh_two_mul_eq, ← hη]
+    rw [hγ, tanh_two_mul, ← hη]
     field_simp
     ring
   set e : ZMod N → ℝ := fun a => pairCorrelation μ a - g a.val with he

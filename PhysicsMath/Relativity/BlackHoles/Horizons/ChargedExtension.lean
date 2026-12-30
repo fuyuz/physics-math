@@ -128,28 +128,12 @@ theorem satisfiesEinsteinEquation_eddington_reissnerNordstrom {rs rq Λ κ Q : �
   have h1 : y 1 ≠ 0 := hy.1.ne'
   have h2 : Real.sin (y 2) ≠ 0 := (Real.sin_pos_of_pos_of_lt_pi hy.2.1 hy.2.2).ne'
   have hd : ∀ r : ℝ, 0 < r → HasDerivAt (reissnerNordstromFunction rs rq Λ)
-      (rs / r ^ 2 - 2 * rq ^ 2 / r ^ 3 - 2 * Λ * r / 3) r := fun r hr => by
-    have h0 : r ≠ 0 := hr.ne'
-    refine (((((hasDerivAt_const r rs).fun_div (hasDerivAt_id r) h0).const_sub 1).fun_add
-      ((hasDerivAt_const r (rq ^ 2)).fun_div (hasDerivAt_pow 2 r) (pow_ne_zero 2 h0))).fun_sub
-      (((hasDerivAt_pow 2 r).const_mul Λ).div_const 3)).congr_deriv ?_
-    simp only [id_eq]
-    field_simp
-    ring
-  have hd' : HasDerivAt (fun r => rs / r ^ 2 - 2 * rq ^ 2 / r ^ 3 - 2 * Λ * r / 3)
-      (-2 * rs / y 1 ^ 3 + 6 * rq ^ 2 / y 1 ^ 4 - 2 * Λ / 3) (y 1) := by
-    refine ((((hasDerivAt_const (y 1) rs).fun_div (hasDerivAt_pow 2 (y 1))
-      (pow_ne_zero 2 h1)).fun_sub ((hasDerivAt_const (y 1) (2 * rq ^ 2)).fun_div
-      (hasDerivAt_pow 3 (y 1)) (pow_ne_zero 3 h1))).fun_sub
-      (((hasDerivAt_id (y 1)).const_mul (2 * Λ)).div_const 3)).congr_deriv ?_
-    push_cast
-    field_simp
-    ring
+      (rs / r ^ 2 - 2 * rq ^ 2 / r ^ 3 - 2 * Λ * r / 3) r := fun r hr =>
+    hasDerivAt_reissnerNordstromFunction rs rq Λ hr.ne'
+  have hd' := hasDerivAt_deriv_reissnerNordstromFunction rs rq Λ h1
   have h' : deriv (reissnerNordstromFunction rs rq Λ)
       =ᶠ[𝓝 (y 1)] fun r => rs / r ^ 2 - 2 * rq ^ 2 / r ^ 3 - 2 * Λ * r / 3 :=
     Filter.eventually_of_mem (isOpen_Ioi.mem_nhds hy.1) fun r hr => (hd r hr).deriv
-  have hfr : reissnerNordstromFunction rs rq Λ (y 1)
-      = 1 - rs / y 1 + rq ^ 2 / y 1 ^ 2 - Λ * y 1 ^ 2 / 3 := rfl
   have hT : electromagneticStressEnergy (eddingtonMetric _ hf) (coulombField Q) y
       = ((Q / (4 * Real.pi * y 1 ^ 2)) ^ 2 / 2)
         • !![reissnerNordstromFunction rs rq Λ (y 1), -1, 0, 0; -1, 0, 0, 0;
@@ -183,33 +167,38 @@ theorem satisfiesEinsteinEquation_eddington_reissnerNordstrom {rs rq Λ κ Q : �
     all_goals simp
   have hg : (eddingtonMetric _ hf).toFun y
       = eddingtonMatrix (reissnerNordstromFunction rs rq Λ) y := rfl
-  have hQ : κ * Q ^ 2 = 32 * Real.pi ^ 2 * rq ^ 2 := by
-    rw [h]
-    field_simp
-  have hsm : ∀ a : ℝ, κ * ((Q / (4 * Real.pi * y 1 ^ 2)) ^ 2 / 2 * a)
-      = rq ^ 2 / y 1 ^ 4 * a := fun a => by
-    have e : κ * ((Q / (4 * Real.pi * y 1 ^ 2)) ^ 2 / 2 * a)
-        = κ * Q ^ 2 / (32 * Real.pi ^ 2) / y 1 ^ 4 * a := by
-      field_simp
-      ring
-    rw [e, ← h]
-  have hTT : 1 - reissnerNordstromFunction rs rq Λ (y 1)
-        - y 1 * (rs / y 1 ^ 2 - 2 * rq ^ 2 / y 1 ^ 3 - 2 * Λ * y 1 / 3)
-      = rq ^ 2 / y 1 ^ 2 + Λ * y 1 ^ 2 := by
-    rw [hfr]
-    field_simp
-    ring
   have hH : (-2 * rs / y 1 ^ 3 + 6 * rq ^ 2 / y 1 ^ 4 - 2 * Λ / 3) / 2
         + (rs / y 1 ^ 2 - 2 * rq ^ 2 / y 1 ^ 3 - 2 * Λ * y 1 / 3) / y 1
       = rq ^ 2 / y 1 ^ 4 - Λ := by
     field_simp
     ring
   rw [einstein_eddingtonMetric hf hy, hT, hg]
-  simp only [h'.eq_of_nhds, h'.deriv_eq, hd'.deriv, hTT, hH]
+  simp only [h'.eq_of_nhds, h'.deriv_eq, hd'.deriv,
+    one_sub_reissnerNordstromFunction_sub_mul_deriv rs rq Λ h1, hH]
   ext a b
-  simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, hsm]
+  simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, mul_coulomb_energy h h1]
   generalize reissnerNordstromFunction rs rq Λ = F
   fin_cases a <;> fin_cases b <;> simp [eddingtonMatrix] <;> field_simp <;> ring
+
+/-- The Jacobian matrix of the change of coordinates `x⁰ ↦ x⁰ - h(r)`. -/
+private theorem jacobian_shiftTime {h : ℝ → ℝ} {p : ℝ} {y : Fin 4 → ℝ}
+    (hd : HasDerivAt h p (y 1)) :
+    jacobian (fun y => Function.update y 0 (y 0 - h (y 1))) y
+      = !![1, -p, 0, 0; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1] := by
+  have hh : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => h (z 1)) y :=
+    hd.differentiableAt.comp y (differentiableAt_apply 1 y)
+  ext a b
+  rw [jacobian, Matrix.of_apply]
+  by_cases ha : a = 0
+  · subst ha
+    have h0 : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => z 0) y := differentiableAt_apply 0 y
+    simp only [Function.update_self]
+    rw [partialDeriv_sub h0 hh, partialDeriv_coord (F := fun s => s) (hasDerivAt_id (y 0)),
+      partialDeriv_coord hd]
+    fin_cases b <;> simp
+  · simp only [Function.update_of_ne ha]
+    rw [partialDeriv_coord (F := fun s => s) (hasDerivAt_id (y a))]
+    fin_cases a <;> fin_cases b <;> simp at ha ⊢
 
 /-- **Outside the horizon the two metrics agree.** On an interval `J` of radii with `f > 0` there is
 `r_*` with `r_*' = 1/f` such that the change of coordinates `x⁰ = v - r_*(r)` carries the metric
@@ -237,28 +226,7 @@ theorem exists_coordChange_eddington {J : Set ℝ} (hJ : IsOpen J) (hJ' : IsPrec
   have h2 : ∀ y, ψ y 2 = y 2 := fun y => Function.update_of_ne (by decide) _ _
   set Jm : (Fin 4 → ℝ) → Matrix (Fin 4) (Fin 4) ℝ :=
     fun y => !![1, -(f (y 1))⁻¹, 0, 0; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1] with hJm
-  have hjac : ∀ y ∈ U, jacobian ψ y = Jm y := fun y hy => by
-    have hrs : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => rstar (z 1)) y :=
-      (hd _ hy.2).differentiableAt.comp y (differentiableAt_apply 1 y)
-    ext a b
-    rw [jacobian, Matrix.of_apply]
-    by_cases ha : a = 0
-    · subst ha
-      have h : (fun z => ψ z 0) = fun z => z 0 - rstar (z 1) := by
-        funext z
-        rw [hψ]
-        exact Function.update_self _ _ _
-      have h0 : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => z 0) y := differentiableAt_apply 0 y
-      rw [h, partialDeriv_sub h0 hrs,
-        partialDeriv_coord (F := fun s => s) (hasDerivAt_id (y 0)),
-        partialDeriv_coord (hd _ hy.2)]
-      fin_cases b <;> simp [hJm]
-    · have h : (fun z => ψ z a) = fun z => z a := by
-        funext z
-        rw [hψ]
-        exact Function.update_of_ne ha _ _
-      rw [h, partialDeriv_coord (F := fun s => s) (hasDerivAt_id (y a))]
-      fin_cases a <;> fin_cases b <;> simp [hJm] at ha ⊢
+  have hjac : ∀ y ∈ U, jacobian ψ y = Jm y := fun y hy => jacobian_shiftTime (hd _ hy.2)
   have hsmooth : ∀ y ∈ U, SmoothVecAt ψ y := fun y hy a => by
     by_cases ha : a = 0
     · subst ha

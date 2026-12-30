@@ -288,6 +288,30 @@ private theorem partialDeriv_first {f : (Fin 4 → ℝ) → ℝ} {U : Set (Fin 4
   rcases hd with rfl | rfl <;> fin_cases c <;>
     simp [hessian, h10, hang 2 (Or.inl rfl), hang 3 (Or.inr rfl)]
 
+/-! #### The derivatives of the functions of `θ` -/
+
+private theorem partialDeriv_cot {y : Fin 4 → ℝ} (h : Real.sin (y 2) ≠ 0) (c : Fin 4) :
+    partialDeriv c (fun z : Fin 4 → ℝ => Real.cos (z 2) / Real.sin (z 2)) y
+      = if c = 2 then -(Real.sin (y 2) ^ 2)⁻¹ else 0 := by
+  refine partialDeriv_coord (F := fun θ => Real.cos θ / Real.sin θ) ?_ c
+  refine ((Real.hasDerivAt_cos (y 2)).fun_div (Real.hasDerivAt_sin (y 2)) h).congr_deriv ?_
+  field_simp
+  linear_combination -Real.sin_sq_add_cos_sq (y 2)
+
+private theorem partialDeriv_neg_sin_mul_cos (y : Fin 4 → ℝ) (c : Fin 4) :
+    partialDeriv c (fun z : Fin 4 → ℝ => -(Real.sin (z 2) * Real.cos (z 2))) y
+      = if c = 2 then Real.sin (y 2) ^ 2 - Real.cos (y 2) ^ 2 else 0 := by
+  refine partialDeriv_coord (F := fun θ => -(Real.sin θ * Real.cos θ)) ?_ c
+  refine ((Real.hasDerivAt_sin (y 2)).fun_mul (Real.hasDerivAt_cos (y 2))).neg.congr_deriv ?_
+  ring
+
+private theorem partialDeriv_sin_sq (y : Fin 4 → ℝ) (c : Fin 4) :
+    partialDeriv c (fun z : Fin 4 → ℝ => Real.sin (z 2) ^ 2) y
+      = if c = 2 then 2 * Real.sin (y 2) * Real.cos (y 2) else 0 := by
+  refine partialDeriv_coord (F := fun θ => Real.sin θ ^ 2) ?_ c
+  refine ((Real.hasDerivAt_sin (y 2)).pow 2).congr_deriv ?_
+  ring
+
 private theorem matrixDeriv_symbolsAt (hy : y ∈ P.domain) (c d : Fin 4) :
     matrixDeriv c (fun z => symbolsAt P z d) y
       = symbolsDeriv y (Real.exp (P.timeExponent y - P.radialExponent y))
@@ -314,12 +338,6 @@ private theorem matrixDeriv_symbolsAt (hy : y ∈ P.domain) (c d : Fin 4) :
     partialDeriv_first P.isOpen_domain hy hsm'
       (fun z hz => partialDeriv_radialExponent_angle P hz (by decide) (by decide))
       (fun z hz => partialDeriv_radialExponent_angle P hz (by decide) (by decide)) c
-  have half : ∀ f : (Fin 4 → ℝ) → ℝ, DifferentiableAt ℝ f y →
-      partialDeriv c (fun z => f z / 2) y = partialDeriv c f y / 2 := fun f hf => by
-    have h : (fun z => f z / 2) = fun z => 2⁻¹ * f z := by
-      funext z
-      rw [div_eq_inv_mul]
-    rw [h, partialDeriv_const_mul _ hf, div_eq_inv_mul]
   -- the derivatives of the exponentials
   set D : (Fin 4 → ℝ) → ℝ := fun z => P.timeExponent z - P.radialExponent z with hD
   have hDd : DifferentiableAt ℝ D y := hN.sub hΛ
@@ -344,42 +362,22 @@ private theorem matrixDeriv_symbolsAt (hy : y ∈ P.domain) (c d : Fin 4) :
   have eri : partialDeriv c (fun z : Fin 4 → ℝ => (z 1)⁻¹) y
       = if c = 1 then -(y 1 ^ 2)⁻¹ else 0 :=
     partialDeriv_coord (F := fun r => r⁻¹) (hasDerivAt_inv h1) c
-  have hsin := Real.hasDerivAt_sin (y 2)
-  have hcos := Real.hasDerivAt_cos (y 2)
-  have hcot : HasDerivAt (fun θ => Real.cos θ / Real.sin θ) (-(Real.sin (y 2) ^ 2)⁻¹) (y 2) := by
-    refine (hcos.fun_div hsin h4).congr_deriv ?_
-    field_simp
-    linear_combination -Real.sin_sq_add_cos_sq (y 2)
-  have ecot : partialDeriv c (fun z : Fin 4 → ℝ => Real.cos (z 2) / Real.sin (z 2)) y
-      = if c = 2 then -(Real.sin (y 2) ^ 2)⁻¹ else 0 :=
-    partialDeriv_coord (F := fun θ => Real.cos θ / Real.sin θ) hcot c
-  have hsc : HasDerivAt (fun θ => -(Real.sin θ * Real.cos θ))
-      (Real.sin (y 2) ^ 2 - Real.cos (y 2) ^ 2) (y 2) := by
-    refine (hsin.fun_mul hcos).neg.congr_deriv ?_
-    ring
-  have esc : partialDeriv c (fun z : Fin 4 → ℝ => -(Real.sin (z 2) * Real.cos (z 2))) y
-      = if c = 2 then Real.sin (y 2) ^ 2 - Real.cos (y 2) ^ 2 else 0 :=
-    partialDeriv_coord (F := fun θ => -(Real.sin θ * Real.cos θ)) hsc c
-  have hs2 : HasDerivAt (fun θ => Real.sin θ ^ 2) (2 * Real.sin (y 2) * Real.cos (y 2))
-      (y 2) := by
-    refine (hsin.pow 2).congr_deriv ?_
-    ring
+  have ecot := partialDeriv_cot h4 c
+  have esc := partialDeriv_neg_sin_mul_cos y c
   have ds : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => Real.sin (z 2) ^ 2) y := by fun_prop
-  have es : partialDeriv c (fun z : Fin 4 → ℝ => Real.sin (z 2) ^ 2) y
-      = if c = 2 then 2 * Real.sin (y 2) * Real.cos (y 2) else 0 :=
-    partialDeriv_coord (F := fun θ => Real.sin θ ^ 2) hs2 c
+  have es := partialDeriv_sin_sq y c
   -- the entries that are products
   have e10 : partialDeriv c (fun z => Real.exp (D z) * partialDeriv 1 P.timeExponent z / 2) y
       = Real.exp (D y) * (partialDeriv c D y * partialDeriv 1 P.timeExponent y
           + partialDeriv c (partialDeriv 1 P.timeExponent) y) / 2 := by
-    rw [half _ (dE.fun_mul (dN 1)), partialDeriv_mul dE (dN 1), eE]
+    rw [partialDeriv_div_const (dE.fun_mul (dN 1)), partialDeriv_mul dE (dN 1), eE]
     ring
   have e01 : partialDeriv c
         (fun z => (Real.exp (D z))⁻¹ * partialDeriv 0 P.radialExponent z / 2) y
       = (Real.exp (D y))⁻¹ * (-partialDeriv c D y * partialDeriv 0 P.radialExponent y
           + partialDeriv c (partialDeriv 0 P.radialExponent) y) / 2 := by
     simp only [← Real.exp_neg]
-    rw [half _ (dI.fun_mul (dΛ 0)), partialDeriv_mul dI (dΛ 0), eI]
+    rw [partialDeriv_div_const (dI.fun_mul (dΛ 0)), partialDeriv_mul dI (dΛ 0), eI]
     ring
   have e12 : partialDeriv c (fun z => -(z 1 * Real.exp (-P.radialExponent z))) y
       = -((if c = 1 then 1 else 0) * Real.exp (-P.radialExponent y)
@@ -406,7 +404,8 @@ private theorem matrixDeriv_symbolsAt (hy : y ∈ P.domain) (c d : Fin 4) :
     simp only [symbolsAt, symbols, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
       Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val, Matrix.cons_val_fin_one, partialDeriv_const, hDz,
-      half _ (dN _), half _ (dΛ _), e10, e01, e12, e13, eri, ecot, esc, eD,
+      partialDeriv_div_const (dN _), partialDeriv_div_const (dΛ _),
+      e10, e01, e12, e13, eri, ecot, esc, eD,
       eN 0 (Or.inl rfl), eN 1 (Or.inr rfl), eΛ 0 (Or.inl rfl), eΛ 1 (Or.inr rfl)] <;>
     fin_cases c <;> simp [symbolsDeriv, hN2, hN3, hΛ2, hΛ3] <;>
     ring_nf

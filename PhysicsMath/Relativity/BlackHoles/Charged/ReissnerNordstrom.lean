@@ -153,6 +153,49 @@ theorem contDiffOn_reissnerNordstromFunction (rs rq Λ : ℝ) :
     (contDiffOn_const.div (contDiffOn_id.pow 2) fun r hr => pow_ne_zero 2 (h r hr))).sub
       ((contDiffOn_const.mul (contDiffOn_id.pow 2)).div_const 3)
 
+/-- `f'(r) = r_s/r² - 2 r_q²/r³ - 2 Λ r/3`. -/
+theorem hasDerivAt_reissnerNordstromFunction (rs rq Λ : ℝ) {r : ℝ} (h0 : r ≠ 0) :
+    HasDerivAt (reissnerNordstromFunction rs rq Λ)
+      (rs / r ^ 2 - 2 * rq ^ 2 / r ^ 3 - 2 * Λ * r / 3) r := by
+  refine (((((hasDerivAt_const r rs).fun_div (hasDerivAt_id r) h0).const_sub 1).fun_add
+    ((hasDerivAt_const r (rq ^ 2)).fun_div (hasDerivAt_pow 2 r) (pow_ne_zero 2 h0))).fun_sub
+    (((hasDerivAt_pow 2 r).const_mul Λ).div_const 3)).congr_deriv ?_
+  simp only [id_eq]
+  field_simp
+  ring
+
+/-- `f''(r) = -2 r_s/r³ + 6 r_q²/r⁴ - 2 Λ/3`. -/
+theorem hasDerivAt_deriv_reissnerNordstromFunction (rs rq Λ : ℝ) {r : ℝ} (h0 : r ≠ 0) :
+    HasDerivAt (fun r => rs / r ^ 2 - 2 * rq ^ 2 / r ^ 3 - 2 * Λ * r / 3)
+      (-2 * rs / r ^ 3 + 6 * rq ^ 2 / r ^ 4 - 2 * Λ / 3) r := by
+  refine ((((hasDerivAt_const r rs).fun_div (hasDerivAt_pow 2 r) (pow_ne_zero 2 h0)).fun_sub
+    ((hasDerivAt_const r (2 * rq ^ 2)).fun_div (hasDerivAt_pow 3 r) (pow_ne_zero 3 h0))).fun_sub
+    (((hasDerivAt_id r).const_mul (2 * Λ)).div_const 3)).congr_deriv ?_
+  push_cast
+  field_simp
+  ring
+
+/-- `1 - f - r f' = r_q²/r² + Λ r²`, the combination in the angular components of Einstein's
+tensor. -/
+theorem one_sub_reissnerNordstromFunction_sub_mul_deriv (rs rq Λ : ℝ) {r : ℝ} (h0 : r ≠ 0) :
+    1 - reissnerNordstromFunction rs rq Λ r
+        - r * (rs / r ^ 2 - 2 * rq ^ 2 / r ^ 3 - 2 * Λ * r / 3)
+      = rq ^ 2 / r ^ 2 + Λ * r ^ 2 := by
+  rw [reissnerNordstromFunction]
+  field_simp
+  ring
+
+/-- The energy density of the Coulomb field in the units of Einstein's equation, if
+`r_q² = κ Q²/(32 π²)`. -/
+theorem mul_coulomb_energy {rq κ Q r : ℝ} (h : rq ^ 2 = κ * Q ^ 2 / (32 * Real.pi ^ 2))
+    (h0 : r ≠ 0) (a : ℝ) :
+    κ * ((Q / (4 * Real.pi * r ^ 2)) ^ 2 / 2 * a) = rq ^ 2 / r ^ 4 * a := by
+  have e : κ * ((Q / (4 * Real.pi * r ^ 2)) ^ 2 / 2 * a)
+      = κ * Q ^ 2 / (32 * Real.pi ^ 2) / r ^ 4 * a := by
+    field_simp
+    ring
+  rw [e, ← h]
+
 /-- The radii `r > 0` with `f(r) > 0`. -/
 noncomputable def reissnerNordstromRadii (rs rq Λ : ℝ) : Set ℝ :=
   Set.Ioi 0 ∩ reissnerNordstromFunction rs rq Λ ⁻¹' Set.Ioi 0
@@ -203,23 +246,9 @@ private theorem einsteinEquation_reissnerNordstrom_iff_at {rs rq Λ κ Q : ℝ}
   have h3 : reissnerNordstromFunction rs rq Λ (y 1) ≠ 0 := (ne_of_gt hy1.2)
   have hd : ∀ r ∈ reissnerNordstromRadii rs rq Λ,
       HasDerivAt (reissnerNordstromFunction rs rq Λ)
-        (rs / r ^ 2 - 2 * rq ^ 2 / r ^ 3 - 2 * Λ * r / 3) r := fun r h => by
-    have h0 : r ≠ 0 := ne_of_gt h.1
-    refine (((((hasDerivAt_const r rs).fun_div (hasDerivAt_id r) h0).const_sub 1).fun_add
-      ((hasDerivAt_const r (rq ^ 2)).fun_div (hasDerivAt_pow 2 r) (pow_ne_zero 2 h0))).fun_sub
-      (((hasDerivAt_pow 2 r).const_mul Λ).div_const 3)).congr_deriv ?_
-    simp only [id_eq]
-    field_simp
-    ring
-  have hd' : HasDerivAt (fun r => rs / r ^ 2 - 2 * rq ^ 2 / r ^ 3 - 2 * Λ * r / 3)
-      (-2 * rs / y 1 ^ 3 + 6 * rq ^ 2 / y 1 ^ 4 - 2 * Λ / 3) (y 1) := by
-    refine ((((hasDerivAt_const (y 1) rs).fun_div (hasDerivAt_pow 2 (y 1))
-      (pow_ne_zero 2 h1)).fun_sub ((hasDerivAt_const (y 1) (2 * rq ^ 2)).fun_div
-      (hasDerivAt_pow 3 (y 1)) (pow_ne_zero 3 h1))).fun_sub
-      (((hasDerivAt_id (y 1)).const_mul (2 * Λ)).div_const 3)).congr_deriv ?_
-    push_cast
-    field_simp
-    ring
+        (rs / r ^ 2 - 2 * rq ^ 2 / r ^ 3 - 2 * Λ * r / 3) r := fun r h =>
+    hasDerivAt_reissnerNordstromFunction rs rq Λ (ne_of_gt h.1)
+  have hd' := hasDerivAt_deriv_reissnerNordstromFunction rs rq Λ h1
   have hG := einstein_staticProfile (hJ := isOpen_reissnerNordstromRadii rs rq Λ)
     (hr := fun _ h => h.1)
     (hf := (contDiffOn_reissnerNordstromFunction rs rq Λ).mono Set.inter_subset_left)
@@ -263,24 +292,8 @@ private theorem einsteinEquation_reissnerNordstrom_iff_at {rs rq Λ κ Q : ℝ}
     rw [e'] at h22
     exact (div_left_inj₀ (pow_ne_zero 2 h1)).1 h22
   · intro h
-    have hQ : κ * Q ^ 2 = 32 * Real.pi ^ 2 * rq ^ 2 := by
-      rw [h]
-      field_simp
-    have hfr : reissnerNordstromFunction rs rq Λ (y 1)
-        = 1 - rs / y 1 + rq ^ 2 / y 1 ^ 2 - Λ * y 1 ^ 2 / 3 := rfl
-    have hsm : ∀ a : ℝ, κ * ((Q / (4 * Real.pi * y 1 ^ 2)) ^ 2 / 2 * a)
-        = rq ^ 2 / y 1 ^ 4 * a := fun a => by
-      have e : κ * ((Q / (4 * Real.pi * y 1 ^ 2)) ^ 2 / 2 * a)
-          = κ * Q ^ 2 / (32 * Real.pi ^ 2) / y 1 ^ 4 * a := by
-        field_simp
-        ring
-      rw [e, ← h]
-    have hT0 : 1 - reissnerNordstromFunction rs rq Λ (y 1) - y 1
-        * (rs / y 1 ^ 2 - 2 * rq ^ 2 / y 1 ^ 3 - 2 * Λ * y 1 / 3)
-        = rq ^ 2 / y 1 ^ 2 + Λ * y 1 ^ 2 := by
-      rw [hfr]
-      field_simp
-      ring
+    have hsm := mul_coulomb_energy h h1
+    have hT0 := one_sub_reissnerNordstromFunction_sub_mul_deriv rs rq Λ h1
     ext a b
     simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, hsm, hT0]
     fin_cases a <;> fin_cases b <;> simp <;> field_simp <;> ring
