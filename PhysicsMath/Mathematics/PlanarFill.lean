@@ -193,7 +193,8 @@ private theorem bondSign_boundary (S : Finset Point) (b : Edge) :
   simp only [mem_boundary]
   by_cases h1 : b.1 ∈ S <;> by_cases h2 : b.1 + e b.2 ∈ S <;> simp [h1, h2]
 
-private theorem isEvenBondSet_boundary (S : Finset Point) : IsEvenBondSet (boundary S) := fun q => by
+private theorem isEvenBondSet_boundary (S : Finset Point) :
+    IsEvenBondSet (boundary S) := fun q => by
   have h1 : q ≠ q + e 1 := fun h => by simpa using congrFun h 1
   have h0 : q ≠ q + e 0 := fun h => by simpa using congrFun h 0
   have hcomm : q + e 0 + e 1 = q + e 1 + e 0 := add_right_comm _ _ _

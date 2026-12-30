@@ -70,7 +70,8 @@ structure IsRoadState (q ρ : ℝ) (P : Bool → Bool → ℝ) : Prop where
 noncomputable def roadFlow (q ρ : ℝ) : ℝ := (1 - √(1 - 4 * q * ρ * (1 - ρ))) / 2
 
 /-- **The flow** `q P(10)` of the infinite road. -/
-theorem IsRoadState.flow_eq {P : Bool → Bool → ℝ} (h : IsRoadState q ρ P) (hq1 : q ≤ 1) : q * P true false = roadFlow q ρ := by
+theorem IsRoadState.flow_eq {P : Bool → Bool → ℝ} (h : IsRoadState q ρ P) (hq1 : q ≤ 1) :
+    q * P true false = roadFlow q ρ := by
   have h10 : P false true = P true false := by linarith [h.density_left, h.density_right]
   have h11 : P true true = ρ - P true false := by linarith [h.density_left]
   have h00 : P false false = 1 - ρ - P true false := by

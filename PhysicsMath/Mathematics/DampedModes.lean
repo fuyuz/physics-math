@@ -94,6 +94,44 @@ theorem forall_root_re_neg_iff_of_complex (ha : 0 < a) (c : ℂ) :
     have h4 : c.re ≤ z.im ^ 2 := by linarith
     nlinarith [mul_le_mul h1 h4 h3.le (sq_nonneg s)]
 
+/-- The bound on `u` from `u' - z u`, if this grows like `exp (z' t)`. -/
+private theorem norm_le_of_factor {z₁ z₂ d : ℂ} {μ : ℝ} {u U : ℝ → ℂ}
+    (hr1 : z₁.re ≤ μ) (hr2 : z₂.re ≤ μ) (hU : U = fun t : ℝ => u t * cexp (-z₂ * t))
+    (hUd : ∀ t : ℝ, 0 ≤ t →
+      HasDerivWithinAt U (d * cexp ((z₁ - z₂) * t)) (Ici 0) t) {t : ℝ} (ht : 0 ≤ t) :
+    ‖u t‖ ≤ ‖u 0‖ * Real.exp (μ * t) + ‖d‖ * (t * Real.exp (μ * t)) := by
+  have hC : ∀ s ∈ Ico 0 t, ‖d * cexp ((z₁ - z₂) * s)‖
+      ≤ ‖d‖ * Real.exp ((μ - z₂.re) * t) := by
+    intro s hs
+    rw [norm_mul, Complex.norm_exp]
+    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (norm_nonneg _)
+    simp only [mul_re, sub_re, ofReal_re, ofReal_im, mul_zero, sub_zero]
+    exact (mul_le_mul_of_nonneg_right (sub_le_sub_right (hr1) _) hs.1).trans
+      (mul_le_mul_of_nonneg_left hs.2.le (sub_nonneg.2 (hr2)))
+  have hmv := norm_image_sub_le_of_norm_deriv_le_segment' (f := U) (a := 0) (b := t)
+    (fun s hs => (hUd s hs.1).mono Icc_subset_Ici_self) hC t (right_mem_Icc.2 ht)
+  have hU0 : U 0 = u 0 := by simp [hU]
+  rw [sub_zero, hU0] at hmv
+  have hUt : ‖u t‖ = ‖U t‖ * Real.exp (z₂.re * t) := by
+    rw [hU, norm_mul, Complex.norm_exp, mul_assoc, ← Real.exp_add]
+    simp [mul_re]
+  have h3 : ‖U t‖ ≤ ‖u 0‖ + ‖d‖ * Real.exp ((μ - z₂.re) * t) * t :=
+    (norm_le_norm_add_norm_sub' (U t) (u 0)).trans (add_le_add le_rfl hmv)
+  rw [hUt]
+  refine (mul_le_mul_of_nonneg_right h3 (Real.exp_pos _).le).trans ?_
+  have e : Real.exp ((μ - z₂.re) * t) * Real.exp (z₂.re * t) = Real.exp (μ * t) := by
+    rw [← Real.exp_add]
+    congr 1
+    ring
+  have h4 : Real.exp (z₂.re * t) ≤ Real.exp (μ * t) :=
+    Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (hr2) ht)
+  calc (‖u 0‖ + ‖d‖ * Real.exp ((μ - z₂.re) * t) * t) * Real.exp (z₂.re * t)
+      = ‖u 0‖ * Real.exp (z₂.re * t)
+        + ‖d‖ * (t * (Real.exp ((μ - z₂.re) * t) * Real.exp (z₂.re * t))) := by ring
+    _ ≤ _ := by
+        rw [e]
+        exact add_le_add (mul_le_mul_of_nonneg_left h4 (norm_nonneg _)) le_rfl
+
 /-- **Every solution of `u'' + a u' + c u = 0` tends to zero**, with its derivative, if both roots
 of `z² + a z + c` have a negative real part. -/
 theorem tendsto_zero_of_damped (hroots : ∀ z : ℂ, z ^ 2 + a * z + c = 0 → z.re < 0)
@@ -135,39 +173,8 @@ theorem tendsto_zero_of_damped (hroots : ∀ z : ℂ, z ^ 2 + a * z + c = 0 → 
       show -z₁ * (t : ℂ) + (z₁ - z₂) * t = -z₂ * t by ring, hw]
     ring
   have bound : ∀ t : ℝ, 0 ≤ t →
-      ‖u t‖ ≤ ‖u 0‖ * Real.exp (μ * t) + ‖w 0‖ * (t * Real.exp (μ * t)) := by
-    intro t ht
-    have hC : ∀ s ∈ Ico 0 t, ‖w 0 * cexp ((z₁ - z₂) * s)‖
-        ≤ ‖w 0‖ * Real.exp ((μ - z₂.re) * t) := by
-      intro s hs
-      rw [norm_mul, Complex.norm_exp]
-      refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (norm_nonneg _)
-      simp only [mul_re, sub_re, ofReal_re, ofReal_im, mul_zero, sub_zero]
-      exact (mul_le_mul_of_nonneg_right (sub_le_sub_right (le_max_left _ _) _) hs.1).trans
-        (mul_le_mul_of_nonneg_left hs.2.le (sub_nonneg.2 (le_max_right _ _)))
-    have hmv := norm_image_sub_le_of_norm_deriv_le_segment' (f := U) (a := 0) (b := t)
-      (fun s hs => (hUd s hs.1).mono Icc_subset_Ici_self) hC t (right_mem_Icc.2 ht)
-    have hU0 : U 0 = u 0 := by simp [hU]
-    rw [sub_zero, hU0] at hmv
-    have hUt : ‖u t‖ = ‖U t‖ * Real.exp (z₂.re * t) := by
-      rw [hU, norm_mul, Complex.norm_exp, mul_assoc, ← Real.exp_add]
-      simp [mul_re]
-    have h3 : ‖U t‖ ≤ ‖u 0‖ + ‖w 0‖ * Real.exp ((μ - z₂.re) * t) * t :=
-      (norm_le_norm_add_norm_sub' (U t) (u 0)).trans (add_le_add le_rfl hmv)
-    rw [hUt]
-    refine (mul_le_mul_of_nonneg_right h3 (Real.exp_pos _).le).trans ?_
-    have e : Real.exp ((μ - z₂.re) * t) * Real.exp (z₂.re * t) = Real.exp (μ * t) := by
-      rw [← Real.exp_add]
-      congr 1
-      ring
-    have h4 : Real.exp (z₂.re * t) ≤ Real.exp (μ * t) :=
-      Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (le_max_right _ _) ht)
-    calc (‖u 0‖ + ‖w 0‖ * Real.exp ((μ - z₂.re) * t) * t) * Real.exp (z₂.re * t)
-        = ‖u 0‖ * Real.exp (z₂.re * t)
-          + ‖w 0‖ * (t * (Real.exp ((μ - z₂.re) * t) * Real.exp (z₂.re * t))) := by ring
-      _ ≤ _ := by
-          rw [e]
-          exact add_le_add (mul_le_mul_of_nonneg_left h4 (norm_nonneg _)) le_rfl
+      ‖u t‖ ≤ ‖u 0‖ * Real.exp (μ * t) + ‖w 0‖ * (t * Real.exp (μ * t)) := fun t ht =>
+    norm_le_of_factor (le_max_left _ _) (le_max_right _ _) hU hUd ht
   have hlin : Tendsto (fun t : ℝ => -μ * t) atTop atTop :=
     tendsto_id.const_mul_atTop (neg_pos.2 hμ0)
   have e0 : Tendsto (fun t : ℝ => Real.exp (μ * t)) atTop (𝓝 0) :=

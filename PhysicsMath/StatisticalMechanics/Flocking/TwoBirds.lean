@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-public import PhysicsMath.StatisticalMechanics.Flocking.CuckerSmale
+public import PhysicsMath.StatisticalMechanics.Flocking.CuckerSmaleExistence
 
 /-!
 # Two birds on a line: when the flock breaks up
@@ -95,6 +95,53 @@ theorem IsCuckerSmale.relative_velocity_pos (h : IsCuckerSmale K ψ x v) (hK : 0
       Icc_subset_Ici_self) ⟨not_lt.1 hc, h0.le⟩
   exact hne s hs.1 hs0
 
+/-- If the integral of the weight never reaches the initial velocity, the distance of two birds
+grows without limit. -/
+private theorem unbounded_of_integral_le {r w : ℝ → ℝ} {r₀ : ℝ} (hK : 0 < K) (hψ0 : ∀ r, 0 < ψ r)
+    (hψ : AntitoneOn ψ (Ici 0)) (hr0 : 0 ≤ r₀) (hr00 : r 0 = r₀)
+    (hrd : ∀ t, 0 ≤ t → HasDerivWithinAt r (w t) (Ici 0) t)
+    (hi : ∀ a b : ℝ, IntervalIntegrable ψ volume a b)
+    (vel : ∀ t, 0 ≤ t → w t = w 0 - K * ∫ s in r₀..r t, ψ s)
+    (hc : ∀ R, K * ∫ s in r₀..R, ψ s ≤ w 0) {M : ℝ} (hM : ∀ t, 0 ≤ t → r t ≤ M) : False := by
+  have hrc : ContinuousOn r (Ici 0) := fun t ht => (hrd t ht).continuousWithinAt
+  have hMr : r₀ ≤ M := hr00 ▸ hM 0 le_rfl
+  -- the velocity stays above a positive bound, so the distance grows without limit
+  set c := K * ψ (M + 1) with hcdef
+  have hc0 : 0 < c := mul_pos hK (hψ0 _)
+  have low : ∀ t, 0 ≤ t → c ≤ w t := by
+    intro t ht
+    have htM : r t ≤ M := hM t ht
+    have h1 := mul_le_mul_of_nonneg_left
+      (intervalIntegral.integral_mono_on (μ := volume) (le_add_of_nonneg_right zero_le_one)
+        intervalIntegrable_const (hi M (M + 1)) (f := fun _ => ψ (M + 1)) fun s hs =>
+          hψ (mem_Ici.2 (hr0.trans (hMr.trans hs.1)))
+            (mem_Ici.2 (by linarith)) hs.2) hK.le
+    rw [intervalIntegral.integral_const, add_sub_cancel_left, one_smul, ← hcdef] at h1
+    have h2 : ∫ s in M..(M + 1), ψ s ≤ ∫ s in r t..(M + 1), ψ s := by
+      rw [← intervalIntegral.integral_add_adjacent_intervals (hi (r t) M) (hi M (M + 1))]
+      exact le_add_of_nonneg_left
+        (intervalIntegral.integral_nonneg htM fun s _ => (hψ0 _).le)
+    have h3 := intervalIntegral.integral_add_adjacent_intervals (hi r₀ (r t))
+      (hi (r t) (M + 1))
+    have h4 := mul_le_mul_of_nonneg_left h2 hK.le
+    have h5 : K * ∫ s in r₀..(M + 1), ψ s ≤ w 0 := hc (M + 1)
+    rw [← h3, mul_add] at h5
+    rw [vel t ht]
+    linarith
+  set T := (M - r₀ + 1) / c with hT
+  have hT0 : 0 ≤ T := div_nonneg (by linarith) hc0.le
+  have grow : c * (T - 0) ≤ r T - r 0 :=
+    (convex_Ici (0 : ℝ)).mul_sub_le_image_sub_of_le_deriv hrc
+      (fun t ht => ((hrd t (interior_subset ht)).hasDerivAt
+        (mem_interior_iff_mem_nhds.1 ht)).differentiableAt.differentiableWithinAt)
+      (fun t ht => by
+        rw [((hrd t (interior_subset ht)).hasDerivAt
+          (mem_interior_iff_mem_nhds.1 ht)).deriv]
+        exact low t (interior_subset ht)) 0 self_mem_Ici T hT0 hT0
+  rw [sub_zero, hT, mul_div_cancel₀ _ hc0.ne', hr00] at grow
+  have h1 : r T ≤ M := hM T hT0
+  linarith
+
 /-- **Two birds on a line stay together exactly if they are slow enough**: with `r(0) ≥ 0` and
 `r'(0) > 0` the distance `r` stays bounded if and only if `r'(0) < K ∫_{r(0)}^R ψ` for some `R`,
 that is, if `r'(0) < K ∫_{r(0)}^∞ ψ`. -/
@@ -135,44 +182,7 @@ theorem IsCuckerSmale.bounded_iff (h : IsCuckerSmale K ψ x v) (hK : 0 < K) (hψ
   · rintro ⟨M, hM⟩
     by_contra hc
     simp only [not_exists, not_lt] at hc
-    have hMr : r₀ ≤ M := hM 0 le_rfl
-    -- the velocity stays above a positive bound, so the distance grows without limit
-    set c := K * ψ (M + 1) with hcdef
-    have hc0 : 0 < c := mul_pos hK (hψ0 _)
-    have low : ∀ t, 0 ≤ t → c ≤ w t := by
-      intro t ht
-      have htM : r t ≤ M := hM t ht
-      have h1 := mul_le_mul_of_nonneg_left
-        (intervalIntegral.integral_mono_on (μ := volume) (le_add_of_nonneg_right zero_le_one)
-          intervalIntegrable_const (hi M (M + 1)) (f := fun _ => ψ (M + 1)) fun s hs =>
-            hψ (mem_Ici.2 (hr0.trans (hMr.trans hs.1)))
-              (mem_Ici.2 (by linarith)) hs.2) hK.le
-      rw [intervalIntegral.integral_const, add_sub_cancel_left, one_smul, ← hcdef] at h1
-      have h2 : ∫ s in M..(M + 1), ψ s ≤ ∫ s in r t..(M + 1), ψ s := by
-        rw [← intervalIntegral.integral_add_adjacent_intervals (hi (r t) M) (hi M (M + 1))]
-        exact le_add_of_nonneg_left
-          (intervalIntegral.integral_nonneg htM fun s _ => (hψ0 _).le)
-      have h3 := intervalIntegral.integral_add_adjacent_intervals (hi r₀ (r t))
-        (hi (r t) (M + 1))
-      have h4 := mul_le_mul_of_nonneg_left h2 hK.le
-      have h5 : K * ∫ s in r₀..(M + 1), ψ s ≤ w 0 := hc (M + 1)
-      rw [← h3, mul_add] at h5
-      rw [vel t ht]
-      linarith
-    set T := (M - r₀ + 1) / c with hT
-    have hT0 : 0 ≤ T := div_nonneg (by linarith) hc0.le
-    have grow : c * (T - 0) ≤ r T - r 0 :=
-      (convex_Ici (0 : ℝ)).mul_sub_le_image_sub_of_le_deriv hrc
-        (fun t ht => ((hrd t (interior_subset ht)).hasDerivAt
-          (mem_interior_iff_mem_nhds.1 ht)).differentiableAt.differentiableWithinAt)
-        (fun t ht => by
-          rw [((hrd t (interior_subset ht)).hasDerivAt
-            (mem_interior_iff_mem_nhds.1 ht)).deriv]
-          exact low t (interior_subset ht)) 0 self_mem_Ici T hT0 hT0
-    rw [sub_zero, hT, mul_div_cancel₀ _ hc0.ne'] at grow
-    have h1 : r T ≤ M := hM T hT0
-    change M - r₀ + 1 ≤ r T - r₀ at grow
-    linarith
+    exact unbounded_of_integral_le (r := r) (w := w) hK hψ0 hψ hr0 rfl hrd hi vel hc hM
   · rintro ⟨R, hR⟩
     refine ⟨R, fun t ht => ?_⟩
     change r t ≤ R

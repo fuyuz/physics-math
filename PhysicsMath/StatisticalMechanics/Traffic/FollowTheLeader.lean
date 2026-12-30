@@ -116,7 +116,8 @@ private theorem hasDerivAt_sq_max (y : ℝ) :
     rw [Real.norm_of_nonneg (le_max_right _ _)]
     exact max_le (le_abs_self z) (abs_nonneg z)
   · rw [max_eq_left hy.le]
-    refine (((hasDerivAt_id' y).fun_pow 2).congr_deriv (by push_cast; ring)).congr_of_eventuallyEq ?_
+    refine (((hasDerivAt_id' y).fun_pow 2).congr_deriv
+      (by push_cast; ring)).congr_of_eventuallyEq ?_
     filter_upwards [Ioi_mem_nhds hy] with z hz
     rw [max_eq_left (le_of_lt hz)]
 

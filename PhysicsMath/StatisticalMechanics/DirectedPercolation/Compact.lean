@@ -60,7 +60,8 @@ possible ends is active with probability `p`. -/
 private theorem dkStep_interval_succ (p : ℝ) (f : Finset ℤ → ℝ) (a : ℤ) (w : ℕ) :
     dkStep p 1 f (Ico a (a + (w + 1)))
       = p ^ 2 * f (Ico a (a + (w + 2))) + p * (1 - p) * f (Ico a (a + (w + 1)))
-        + p * (1 - p) * f (Ico (a + 1) (a + (w + 2))) + (1 - p) ^ 2 * f (Ico (a + 1) (a + (w + 1))) :=
+        + p * (1 - p) * f (Ico (a + 1) (a + (w + 2)))
+        + (1 - p) ^ 2 * f (Ico (a + 1) (a + (w + 1))) :=
   by
   set A := Ico a (a + (w + 1)) with hA
   set M := Ico (a + 1) (a + (w + 1)) with hM

@@ -12,7 +12,8 @@ with probability `p`, independently of the others. `reached ω n` is the set of 
 empty. The reached set is the Markov chain of `Model.lean` with `p₁ = p` and `p₂ = 1 - (1-p)²`.
 Comparing with compact directed percolation, `p₂ = 1`, shows that **bond percolation in one
 direction dies out for `p ≤ 1/2`**, also at `p = 1/2`. The critical value, about `0.6447`, is
-known only numerically.
+known only numerically. That there is a transition below `1` is shown in
+`Transition.lean`.
 
 ## Physical assumptions
 The bonds are open independently, each with the same probability `p`.
