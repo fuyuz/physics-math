@@ -777,6 +777,7 @@ public import PhysicsMath.Mathematics.EnergyEstimate
 public import PhysicsMath.Mathematics.EscapeTime
 public import PhysicsMath.Mathematics.EuclideanCross
 public import PhysicsMath.Mathematics.EvolutionRemainder
+public import PhysicsMath.Mathematics.ExpAbsDoubleIntegral
 public import PhysicsMath.Mathematics.ExpExpansion
 public import PhysicsMath.Mathematics.ExpGram
 public import PhysicsMath.Mathematics.ExpRemainder
@@ -927,6 +928,7 @@ public import PhysicsMath.Mathematics.LinearRiccati
 public import PhysicsMath.Mathematics.LipschitzRiemannSum
 public import PhysicsMath.Mathematics.LipschitzSubsequence
 public import PhysicsMath.Mathematics.LocalExtension
+public import PhysicsMath.Mathematics.LogConvexLaplace
 public import PhysicsMath.Mathematics.LogCosIntegral
 public import PhysicsMath.Mathematics.LogMeanInequality
 public import PhysicsMath.Mathematics.LogSumExp
@@ -1032,6 +1034,7 @@ public import PhysicsMath.Mathematics.PowerSeriesAtOne
 public import PhysicsMath.Mathematics.PowerSumLike
 public import PhysicsMath.Mathematics.PrimitiveAlongCurve
 public import PhysicsMath.Mathematics.PrimitiveBounds
+public import PhysicsMath.Mathematics.ProcessSecondMoment
 public import PhysicsMath.Mathematics.ProductFormula
 public import PhysicsMath.Mathematics.ProductIntegral
 public import PhysicsMath.Mathematics.ProductRule
@@ -1209,6 +1212,7 @@ public import PhysicsMath.Mathematics.UniformFarField
 public import PhysicsMath.Mathematics.UnimodularBounded
 public import PhysicsMath.Mathematics.UnimodularRecurrence
 public import PhysicsMath.Mathematics.UnitFieldJacobian
+public import PhysicsMath.Mathematics.UnitIntervalParametric
 public import PhysicsMath.Mathematics.UnitSphereUniform
 public import PhysicsMath.Mathematics.UnitTransfer
 public import PhysicsMath.Mathematics.UnitVectorDerivative
