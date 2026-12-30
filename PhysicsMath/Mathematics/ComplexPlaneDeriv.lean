@@ -108,31 +108,41 @@ theorem complexCoord_single (κ : Fin 4) :
   rw [complexCoord_apply]
   fin_cases κ <;> simp
 
+/-- The chain rule for a function of a linear combination `L` of the coordinates. -/
+theorem partialDeriv_comp_clm (L : (Fin 4 → ℝ) →L[ℝ] ℂ) {x : Fin 4 → ℝ}
+    (hg : DifferentiableAt ℝ g (L x)) (κ : Fin 4) :
+    partialDeriv κ (fun y => g (L y)) x = fderiv ℝ g (L x) (L (Pi.single κ 1)) := by
+  have h : HasFDerivAt (fun y => g (L y)) ((fderiv ℝ g (L x)).comp L) x :=
+    hg.hasFDerivAt.comp x L.hasFDerivAt
+  rw [partialDeriv, h.fderiv, ContinuousLinearMap.comp_apply]
+
+theorem partialDeriv_partialDeriv_comp_clm (L : (Fin 4 → ℝ) →L[ℝ] ℂ) {x : Fin 4 → ℝ}
+    (hg : ContDiffAt ℝ 2 g (L x)) (α β : Fin 4) :
+    partialDeriv α (partialDeriv β fun y => g (L y)) x
+      = fderiv ℝ (fun w => fderiv ℝ g w (L (Pi.single β 1))) (L x) (L (Pi.single α 1)) := by
+  have hev : ∀ᶠ w in 𝓝 (L x), DifferentiableAt ℝ g w :=
+    (hg.eventually (by simp)).mono fun w hw => hw.differentiableAt two_ne_zero
+  have h1 : partialDeriv β (fun y => g (L y))
+      =ᶠ[𝓝 x] fun y => fderiv ℝ g (L y) (L (Pi.single β 1)) :=
+    (L.continuous.continuousAt.eventually hev).mono fun y hy => partialDeriv_comp_clm L hy β
+  have h2 : DifferentiableAt ℝ (fun w => fderiv ℝ g w (L (Pi.single β 1))) (L x) :=
+    ((hg.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).clm_apply
+      (differentiableAt_const _)
+  rw [partialDeriv, h1.fderiv_eq]
+  exact partialDeriv_comp_clm L h2 α
+
 theorem partialDeriv_comp_complexCoord {x : Fin 4 → ℝ}
     (hg : DifferentiableAt ℝ g (complexCoord x)) (κ : Fin 4) :
     partialDeriv κ (fun y => g (complexCoord y)) x
       = fderiv ℝ g (complexCoord x) ((![0, 1, I, 0] : Fin 4 → ℂ) κ) := by
-  have h : HasFDerivAt (fun y => g (complexCoord y))
-      ((fderiv ℝ g (complexCoord x)).comp complexCoord) x :=
-    hg.hasFDerivAt.comp x complexCoord.hasFDerivAt
-  rw [partialDeriv, h.fderiv, ContinuousLinearMap.comp_apply, complexCoord_single]
+  rw [partialDeriv_comp_clm complexCoord hg, complexCoord_single]
 
 theorem partialDeriv_partialDeriv_comp_complexCoord {x : Fin 4 → ℝ}
     (hg : ContDiffAt ℝ 2 g (complexCoord x)) (α β : Fin 4) :
     partialDeriv α (partialDeriv β fun y => g (complexCoord y)) x
       = fderiv ℝ (fun w => fderiv ℝ g w ((![0, 1, I, 0] : Fin 4 → ℂ) β)) (complexCoord x)
           ((![0, 1, I, 0] : Fin 4 → ℂ) α) := by
-  have hev : ∀ᶠ w in 𝓝 (complexCoord x), DifferentiableAt ℝ g w :=
-    (hg.eventually (by simp)).mono fun w hw => hw.differentiableAt two_ne_zero
-  have h1 : partialDeriv β (fun y => g (complexCoord y))
-      =ᶠ[𝓝 x] fun y => fderiv ℝ g (complexCoord y) ((![0, 1, I, 0] : Fin 4 → ℂ) β) :=
-    (complexCoord.continuous.continuousAt.eventually hev).mono fun y hy =>
-      partialDeriv_comp_complexCoord hy β
-  have h2 : DifferentiableAt ℝ (fun w => fderiv ℝ g w ((![0, 1, I, 0] : Fin 4 → ℂ) β))
-      (complexCoord x) :=
-    ((hg.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).clm_apply
-      (differentiableAt_const _)
-  rw [partialDeriv, h1.fderiv_eq]
-  exact partialDeriv_comp_complexCoord h2 α
+  rw [partialDeriv_partialDeriv_comp_clm complexCoord hg, complexCoord_single,
+    complexCoord_single]
 
 end PhysicsMath.Mathematics
