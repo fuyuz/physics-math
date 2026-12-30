@@ -713,6 +713,30 @@ public import PhysicsMath.FluidDynamics.Shocks.ConservationLaw
 public import PhysicsMath.FluidDynamics.Shocks.RankineHugoniot
 public import PhysicsMath.FluidDynamics.Shocks.ShockProfile
 public import PhysicsMath.FluidDynamics.Shocks.SmallViscosity
+public import PhysicsMath.FluidDynamics.Sound.Absorption.Kirchhoff
+public import PhysicsMath.FluidDynamics.Sound.Absorption.Viscous
+public import PhysicsMath.FluidDynamics.Sound.Acoustics
+public import PhysicsMath.FluidDynamics.Sound.Bubbles.Collapse
+public import PhysicsMath.FluidDynamics.Sound.Bubbles.Minnaert
+public import PhysicsMath.FluidDynamics.Sound.Bubbles.Rayleigh
+public import PhysicsMath.FluidDynamics.Sound.Gas
+public import PhysicsMath.FluidDynamics.Sound.Horns.Webster
+public import PhysicsMath.FluidDynamics.Sound.Linearization
+public import PhysicsMath.FluidDynamics.Sound.Nonlinear.Riemann
+public import PhysicsMath.FluidDynamics.Sound.Nonlinear.SimpleWave
+public import PhysicsMath.FluidDynamics.Sound.OneDimension
+public import PhysicsMath.FluidDynamics.Sound.Resonators.Helmholtz
+public import PhysicsMath.FluidDynamics.Sound.Sources.Doppler
+public import PhysicsMath.FluidDynamics.Sound.Sources.MachCone
+public import PhysicsMath.FluidDynamics.Sound.Sources.OscillatingBall
+public import PhysicsMath.FluidDynamics.Sound.Sources.Power
+public import PhysicsMath.FluidDynamics.Sound.Sources.PulsatingBall
+public import PhysicsMath.FluidDynamics.Sound.Spherical
+public import PhysicsMath.FluidDynamics.Sound.Strings.Energy
+public import PhysicsMath.FluidDynamics.Sound.Strings.Plucked
+public import PhysicsMath.FluidDynamics.Sound.Strings.StandingWaves
+public import PhysicsMath.FluidDynamics.Sound.Walls.Interface
+public import PhysicsMath.FluidDynamics.Sound.Walls.Partitions
 public import PhysicsMath.FluidDynamics.Viscous.BalanceLaws
 public import PhysicsMath.FluidDynamics.Viscous.Energy
 public import PhysicsMath.FluidDynamics.Viscous.Examples.ShearFlow
@@ -829,6 +853,7 @@ public import PhysicsMath.Mathematics.CoinAveraging
 public import PhysicsMath.Mathematics.CoinEvents
 public import PhysicsMath.Mathematics.CoinParity
 public import PhysicsMath.Mathematics.CoinTosses
+public import PhysicsMath.Mathematics.CollapseIntegral
 public import PhysicsMath.Mathematics.CollectiveSpin
 public import PhysicsMath.Mathematics.ColourDecompositions
 public import PhysicsMath.Mathematics.CommonTangent
@@ -889,6 +914,7 @@ public import PhysicsMath.Mathematics.CurrentConnectivity
 public import PhysicsMath.Mathematics.CurrentInequalities
 public import PhysicsMath.Mathematics.CurrentMaps
 public import PhysicsMath.Mathematics.CurveDerivatives
+public import PhysicsMath.Mathematics.CycleAverage
 public import PhysicsMath.Mathematics.CycleSteps
 public import PhysicsMath.Mathematics.DalitzTriangle
 public import PhysicsMath.Mathematics.DampedIntegralEquation
@@ -1042,6 +1068,7 @@ public import PhysicsMath.Mathematics.HomogeneousPolarCoordinates
 public import PhysicsMath.Mathematics.HorizontalLineIntegrals
 public import PhysicsMath.Mathematics.HyperbolicBounds
 public import PhysicsMath.Mathematics.HyperbolicLimits
+public import PhysicsMath.Mathematics.ImplicitDerivative
 public import PhysicsMath.Mathematics.ImplicitMonotone
 public import PhysicsMath.Mathematics.InfraredIntegrals
 public import PhysicsMath.Mathematics.IntegralExponentials
@@ -1158,6 +1185,7 @@ public import PhysicsMath.Mathematics.OrthogonallyAdditive
 public import PhysicsMath.Mathematics.OrthonormalFrame
 public import PhysicsMath.Mathematics.OrthonormalPair
 public import PhysicsMath.Mathematics.OscillatorHeat
+public import PhysicsMath.Mathematics.OscillatorInterval
 public import PhysicsMath.Mathematics.OscillatorTrial
 public import PhysicsMath.Mathematics.OscillatorVolterra
 public import PhysicsMath.Mathematics.OtherPair
@@ -1204,6 +1232,7 @@ public import PhysicsMath.Mathematics.PlancherelSpace
 public import PhysicsMath.Mathematics.PlanckTail
 public import PhysicsMath.Mathematics.PlaneDerivatives
 public import PhysicsMath.Mathematics.PlaneDerivativesAt
+public import PhysicsMath.Mathematics.PlaneEmbedding
 public import PhysicsMath.Mathematics.PlaneFourier
 public import PhysicsMath.Mathematics.PlaneKernel
 public import PhysicsMath.Mathematics.PlaneRadialIntegrals
@@ -1311,6 +1340,7 @@ public import PhysicsMath.Mathematics.RiccatiComparison
 public import PhysicsMath.Mathematics.RiemannSum
 public import PhysicsMath.Mathematics.RingKernel
 public import PhysicsMath.Mathematics.RisingProductSum
+public import PhysicsMath.Mathematics.RootBranch
 public import PhysicsMath.Mathematics.RotationDiagonal
 public import PhysicsMath.Mathematics.RotationInvariantDensity
 public import PhysicsMath.Mathematics.RotationLaplacian
@@ -1351,6 +1381,7 @@ public import PhysicsMath.Mathematics.SimultaneousDiagonalization
 public import PhysicsMath.Mathematics.SincIntegral
 public import PhysicsMath.Mathematics.SineBasis
 public import PhysicsMath.Mathematics.SineComparison
+public import PhysicsMath.Mathematics.SineSquareSum
 public import PhysicsMath.Mathematics.SineSquaredLaplace
 public import PhysicsMath.Mathematics.SingletTensors
 public import PhysicsMath.Mathematics.SingularValueDecomposition
@@ -1408,6 +1439,7 @@ public import PhysicsMath.Mathematics.SymmetrizationDiagonal
 public import PhysicsMath.Mathematics.SzegoLimit
 public import PhysicsMath.Mathematics.TaggedRiemannSum
 public import PhysicsMath.Mathematics.TakagiFactorization
+public import PhysicsMath.Mathematics.TanRoots
 public import PhysicsMath.Mathematics.TanhIntegral
 public import PhysicsMath.Mathematics.TanhPartialFractions
 public import PhysicsMath.Mathematics.Tanhc
@@ -1430,6 +1462,7 @@ public import PhysicsMath.Mathematics.TorusWeights
 public import PhysicsMath.Mathematics.TracePower
 public import PhysicsMath.Mathematics.TraceProduct
 public import PhysicsMath.Mathematics.TransportDistance
+public import PhysicsMath.Mathematics.TransportLine
 public import PhysicsMath.Mathematics.TransversePolarizations
 public import PhysicsMath.Mathematics.TreeFunction
 public import PhysicsMath.Mathematics.TriangleFourier
@@ -1443,6 +1476,7 @@ public import PhysicsMath.Mathematics.UniformAverage
 public import PhysicsMath.Mathematics.UniformFarField
 public import PhysicsMath.Mathematics.UnimodularBounded
 public import PhysicsMath.Mathematics.UnimodularRecurrence
+public import PhysicsMath.Mathematics.UniqueZero
 public import PhysicsMath.Mathematics.UnitFieldJacobian
 public import PhysicsMath.Mathematics.UnitIntervalParametric
 public import PhysicsMath.Mathematics.UnitSphereUniform
@@ -1462,6 +1496,7 @@ public import PhysicsMath.Mathematics.VectorQuadraticBound
 public import PhysicsMath.Mathematics.VolterraLimit
 public import PhysicsMath.Mathematics.WalkAsymptotics
 public import PhysicsMath.Mathematics.WalkKernel
+public import PhysicsMath.Mathematics.WaveFields
 public import PhysicsMath.Mathematics.WeakFokkerPlanck
 public import PhysicsMath.Mathematics.WeaklyHarmonic
 public import PhysicsMath.Mathematics.WeightedCommutator
