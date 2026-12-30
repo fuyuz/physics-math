@@ -46,6 +46,9 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Curvature, Einstein's equation, Schwarzschild metric (in one chart) | done | |
 | The same on manifolds | later | metrics of indefinite signature on manifolds |
 | Cosmology and orbits around black holes | done | |
+| Early universe: horizons, flatness, a scalar field that drives inflation and its attractor, exact inflation, no-hair theorem for isotropic universes, temperature of the neutrino background | done | |
+| Growth of structure in Newton's gravity: Jeans' instability, perturbations of spherical shells with dust, radiation or a cosmological constant, spherical collapse | done | |
+| Perturbations of an expanding universe in general relativity, their quantum origin during inflation and their spectrum; anisotropic universes (Bianchi models); nucleosynthesis, recombination, the abundance of relics | later | gauge-invariant perturbation theory; fields in curved spacetime |
 | Einstein's equation from the Einstein–Hilbert action | done | |
 | That this action is the only possible one (Lovelock's theorem) | later | |
 | Birkhoff's theorem; gravitational waves: linearized gravity, plane waves, polarizations, effect on matter, exact waves | done | |

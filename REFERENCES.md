@@ -448,6 +448,22 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | H. A. Buchdahl, *General relativistic fluid spheres*, [Phys. Rev. 116, 1027 (1959)](https://doi.org/10.1103/PhysRev.116.1027) | The bound `2GM/(c²R) < 8/9` | bibliographic data only |
 | K. Schwarzschild, *Über das Gravitationsfeld einer Kugel aus inkompressibler Flüssigkeit nach der Einsteinschen Theorie*, Sitzungsber. Preuss. Akad. Wiss. (1916), 424 | The interior solution | bibliographic data only |
 
+### Early universe and growth of structure
+
+| Source | Used for | Read |
+|---|---|---|
+| A. H. Guth, *Inflationary universe: A possible solution to the horizon and flatness problems*, [Phys. Rev. D 23, 347 (1981)](https://doi.org/10.1103/PhysRevD.23.347) | The horizon and the flatness problem: `Relativity/Cosmology/` | bibliographic data only |
+| A. D. Linde, *A new inflationary universe scenario: A possible solution of the horizon, flatness, homogeneity, isotropy and primordial monopole problems*, [Phys. Lett. B 108, 389 (1982)](https://doi.org/10.1016/0370-2693(82)91219-9) | Inflation driven by a scalar field | bibliographic data only |
+| A. Albrecht, P. J. Steinhardt, *Cosmology for Grand Unified Theories with Radiatively Induced Symmetry Breaking*, [Phys. Rev. Lett. 48, 1220 (1982)](https://doi.org/10.1103/PhysRevLett.48.1220) | The same | bibliographic data only |
+| F. Lucchin, S. Matarrese, *Power-law inflation*, [Phys. Rev. D 32, 1316 (1985)](https://doi.org/10.1103/PhysRevD.32.1316) | The exact solution with an exponential potential | bibliographic data only |
+| D. S. Salopek, J. R. Bond, *Nonlinear evolution of long-wavelength metric fluctuations in inflationary models*, [Phys. Rev. D 42, 3936 (1990)](https://doi.org/10.1103/PhysRevD.42.3936) | The Hubble rate as a function of the field, the attractor | bibliographic data only |
+| R. M. Wald, *Asymptotic behavior of homogeneous cosmological models in the presence of a positive cosmological constant*, [Phys. Rev. D 28, 2118 (1983)](https://doi.org/10.1103/PhysRevD.28.2118) | The no-hair theorem, here only for isotropic universes | bibliographic data only |
+| R. A. Alpher, J. W. Follin, R. C. Herman, *Physical Conditions in the Initial Stages of the Expanding Universe*, [Phys. Rev. 92, 1347 (1953)](https://doi.org/10.1103/PhysRev.92.1347) | The temperature of the neutrinos | bibliographic data only |
+| W. H. McCrea, E. A. Milne, *Newtonian universes and the curvature of space*, [Q. J. Math. os-5, 73 (1934)](https://doi.org/10.1093/qmath/os-5.1.73) | Newtonian cosmology: `Astrophysics/StructureFormation/` | bibliographic data only |
+| J. H. Jeans, *The stability of a spherical nebula*, [Phil. Trans. R. Soc. Lond. A 199, 1 (1902)](https://doi.org/10.1098/rsta.1902.0012) | The instability of a medium in its own gravity | bibliographic data only |
+| J. E. Gunn, J. R. Gott, *On the Infall of Matter Into Clusters of Galaxies and Some Effects on Their Evolution*, [Astrophys. J. 176, 1 (1972)](https://doi.org/10.1086/151605) | Spherical collapse | bibliographic data only |
+| P. Meszaros, *The behaviour of point masses in an expanding cosmological substratum*, [Astron. Astrophys. 37, 225 (1974)](https://ui.adsabs.harvard.edu/abs/1974A%26A....37..225M/abstract) | Growth of perturbations before matter dominates | abstract only |
+
 ### Chaos and the origin of irreversibility
 
 | Source | Used for | Read |
