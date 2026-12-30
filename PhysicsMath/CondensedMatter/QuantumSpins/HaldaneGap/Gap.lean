@@ -1,15 +1,22 @@
 module
 
 public import PhysicsMath.CondensedMatter.QuantumSpins.HaldaneGap.FourSpins
+public import PhysicsMath.CondensedMatter.QuantumSpins.HaldaneGap.GroundStates
 public import PhysicsMath.Mathematics.KnabeCriterion
 
 /-!
 # The energy gap of the AKLT chain
 
-On every ring of `N ≥ 4` spins `1` the AKLT Hamiltonian satisfies `H² ≥ (1/6) H`, so every energy
-other than `0` is at least `1/6`, **uniformly in the length of the ring**. The proof is Knabe's: on
-four neighbouring spins the three bonds satisfy `h² ≥ (4/9) h`, and `4/9 > 1/3` gives
-`H² ≥ (3/2) (4/9 - 1/3) H`.
+On every ring of `N ≥ 4` spins `1` the AKLT Hamiltonian satisfies `H² ≥ (1/6) H`. The ground state
+is unique (`GroundStates.lean`), and every state orthogonal to it has at least the energy `1/6`,
+**uniformly in the length of the ring**. The proof is Knabe's: on four neighbouring spins the three
+bonds satisfy `h² ≥ (4/9) h`, and `4/9 > 1/3` gives `H² ≥ (3/2) (4/9 - 1/3) H`.
+
+This is the opposite of what happens for spins one half: by the theorem of Lieb, Schultz and Mattis
+(`LiebSchultzMattis.lean`) a Heisenberg ring of length `L` with a unique ground state has a further
+state within `C/L` above it. That chains of integer spins differ was Haldane's prediction (1983).
+For the Heisenberg chain of spins `1` itself the gap is not proven, by nobody; the AKLT Hamiltonian
+is the Heisenberg Hamiltonian with an added biquadratic term.
 
 ## Physical assumptions
 None beyond the postulates of quantum mechanics; the Hamiltonian describes the system.
@@ -17,11 +24,13 @@ None beyond the postulates of quantum mechanics; the Hamiltonian describes the s
 ## Main results
 - `posSemidef_akltHamiltonian_sq_sub`: `H² ≥ H/6`
 - `akltHamiltonian_eigenvalue_eq_zero_or_le`: no energy in `(0, 1/6)`
+- `akltHamiltonian_gap`: `⟨ψ, H ψ⟩ ≥ (1/6) ⟨ψ, ψ⟩` for `ψ` orthogonal to the AKLT state
 
 ## Not covered
 The best constant: numerically the gap of long rings is `0.350`.
 
 ## References
+- F. D. M. Haldane, Phys. Rev. Lett. 50, 1153 (1983)
 - I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, Phys. Rev. Lett. 59, 799 (1987)
 - I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, Commun. Math. Phys. 115, 477 (1988)
 - S. Knabe, J. Stat. Phys. 52, 627 (1988)
@@ -87,5 +96,16 @@ theorem akltHamiltonian_eigenvalue_eq_zero_or_le (N : ℕ) {E : ℝ}
   refine eq_zero_or_le_of_posSemidef_sq_sub (posSemidef_akltHamiltonian (N + 2)) ?_ hv h
   rw [Complex.ofReal_inv, Complex.ofReal_ofNat]
   exact posSemidef_akltHamiltonian_sq_sub N
+
+/-- **The energy gap of the AKLT chain**: on every ring of at least four spins `1`, a state
+orthogonal to the ground state has at least the energy `1/6`. -/
+theorem akltHamiltonian_gap (N : ℕ) {ψ : Config (fun _ : Fin (N + 4) => Fin (2 + 1)) → ℂ}
+    (hψ : star (akltState (N + 4)) ⬝ᵥ ψ = 0) :
+    6⁻¹ * sqNorm ψ ≤ quadForm (akltHamiltonian (N + 4)) ψ := by
+  refine le_quadForm_of_posSemidef_sq_sub (posSemidef_akltHamiltonian (N + 2)) ?_ fun v hv => ?_
+  · rw [Complex.ofReal_inv, Complex.ofReal_ofNat]
+    exact posSemidef_akltHamiltonian_sq_sub N
+  · obtain ⟨c, rfl⟩ := (akltHamiltonian_mulVec_eq_zero_iff (N + 1) v).1 hv
+    rw [star_smul, smul_dotProduct, hψ, smul_zero]
 
 end PhysicsMath.CondensedMatter.QuantumSpins
