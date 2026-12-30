@@ -93,68 +93,74 @@ private theorem exists_state {s : ℝ} (hs : |s| ≤ 1) :
 
 variable {t Δ : ℝ}
 
+/-- The factor of the excess over the minimum for `t ≥ Δ` is positive. -/
+private theorem sub_mul_pos (ht : 0 < t) (h : Δ ≤ t) {s : ℝ} (h1 : -1 ≤ s) (h2 : s < 1) :
+    0 < t - Δ * (1 + s) / 2 := by
+  rcases le_or_gt Δ 0 with hΔ | hΔ
+  · have := mul_nonpos_of_nonpos_of_nonneg hΔ (show 0 ≤ 1 + s by linarith)
+    linarith
+  · have := mul_lt_mul_of_pos_left h2 hΔ
+    linarith
+
 /-- For `t ≥ Δ` the minimum is reached exactly at `2u₁u₂ = 1`. -/
-theorem eq_min_iff_of_le (ht : 0 < t) (hΔ : 0 ≤ Δ) (h : Δ ≤ t) {u : ℝ × ℝ}
-    (hu : u ∈ twoSiteStates) :
+theorem eq_min_iff_of_le (ht : 0 < t) (h : Δ ≤ t) {u : ℝ × ℝ} (hu : u ∈ twoSiteStates) :
     twoSiteFunctional t Δ u = -t - Δ / 2 ↔ 2 * u.1 * u.2 = 1 := by
   have h1 := two_mul_le_one hu
+  have h0 : -1 ≤ 2 * u.1 * u.2 := by
+    have h2 : u.1 ^ 2 + u.2 ^ 2 = 1 := hu
+    nlinarith [sq_nonneg (u.1 + u.2)]
   rw [twoSiteFunctional_eq t Δ hu]
   set s := 2 * u.1 * u.2 with hs
   have e : -t * s - Δ + Δ * s ^ 2 / 2 - (-t - Δ / 2)
       = (1 - s) * (t - Δ * (1 + s) / 2) := by ring
-  have hpos : s ≠ 1 → 0 < (1 - s) * (t - Δ * (1 + s) / 2) := by
-    intro hne
-    have h2 : s < 1 := lt_of_le_of_ne h1 hne
-    refine mul_pos (by linarith) ?_
-    rcases hΔ.lt_or_eq with hd | hd
-    · have h3 := mul_lt_mul_of_pos_left h2 hd
-      linarith
-    · rw [← hd]
-      linarith
   constructor
   · intro h2
     by_contra hne
-    have := hpos hne
+    have h3 : s < 1 := lt_of_le_of_ne h1 hne
+    have := mul_pos (sub_pos.2 h3) (sub_mul_pos ht h h0 h3)
     linarith
   · intro h2
     rw [h2] at e ⊢
     linarith
 
 /-- **No trapping for `t ≥ Δ`**: the minimum is `-t - Δ/2`. -/
-theorem isLeast_twoSiteFunctional_of_le (ht : 0 < t) (hΔ : 0 ≤ Δ) (h : Δ ≤ t) :
+theorem isLeast_twoSiteFunctional_of_le (ht : 0 < t) (h : Δ ≤ t) :
     IsLeast (twoSiteFunctional t Δ '' twoSiteStates) (-t - Δ / 2) := by
   constructor
   · obtain ⟨u, hu, hs⟩ := exists_state (s := 1) (by simp)
-    exact ⟨u, hu, (eq_min_iff_of_le ht hΔ h hu).2 hs⟩
+    exact ⟨u, hu, (eq_min_iff_of_le ht h hu).2 hs⟩
   · rintro _ ⟨u, hu, rfl⟩
-    have h1 := two_mul_le_one hu
-    rw [twoSiteFunctional_eq t Δ hu]
-    set s := 2 * u.1 * u.2
-    have e : -t * s - Δ + Δ * s ^ 2 / 2 - (-t - Δ / 2)
-        = (1 - s) * (t - Δ * (1 + s) / 2) := by ring
-    have h2 := mul_le_mul_of_nonneg_left h1 hΔ
-    have h3 := mul_nonneg (sub_nonneg.2 h1) (show 0 ≤ t - Δ * (1 + s) / 2 by linarith)
-    linarith
+    rcases (two_mul_le_one hu).lt_or_eq with h1 | h1
+    · have h0 : -1 ≤ 2 * u.1 * u.2 := by
+        have h2 : u.1 ^ 2 + u.2 ^ 2 = 1 := hu
+        nlinarith [sq_nonneg (u.1 + u.2)]
+      rw [twoSiteFunctional_eq t Δ hu]
+      set s := 2 * u.1 * u.2
+      have e : -t * s - Δ + Δ * s ^ 2 / 2 - (-t - Δ / 2)
+          = (1 - s) * (t - Δ * (1 + s) / 2) := by ring
+      have := mul_pos (sub_pos.2 h1) (sub_mul_pos ht h h0 h1)
+      linarith
+    · exact ((eq_min_iff_of_le ht h hu).2 h1).ge
 
 /-- In the case `t ≥ Δ` the minimizers have the same weight on both sites. -/
-theorem sq_eq_sq_of_min (ht : 0 < t) (hΔ : 0 ≤ Δ) (h : Δ ≤ t) {u : ℝ × ℝ}
+theorem sq_eq_sq_of_min (ht : 0 < t) (h : Δ ≤ t) {u : ℝ × ℝ}
     (hu : u ∈ twoSiteStates) (hm : twoSiteFunctional t Δ u = -t - Δ / 2) : u.1 ^ 2 = u.2 ^ 2 := by
-  have h1 := (eq_min_iff_of_le ht hΔ h hu).1 hm
+  have h1 := (eq_min_iff_of_le ht h hu).1 hm
   have h2 : u.1 ^ 2 + u.2 ^ 2 = 1 := hu
   have h3 : (u.1 - u.2) ^ 2 = 0 := by linear_combination h2 - h1
   rw [sq_eq_zero_iff, sub_eq_zero] at h3
   rw [h3]
 
 /-- For `t < Δ` the minimum is reached exactly at `2u₁u₂ = t/Δ`. -/
-theorem eq_min_iff_of_lt (hΔ : 0 < Δ) {u : ℝ × ℝ} (hu : u ∈ twoSiteStates) :
+theorem eq_min_iff_of_lt (hΔ : Δ ≠ 0) {u : ℝ × ℝ} (hu : u ∈ twoSiteStates) :
     twoSiteFunctional t Δ u = -Δ - t ^ 2 / (2 * Δ) ↔ 2 * u.1 * u.2 = t / Δ := by
   rw [twoSiteFunctional_eq t Δ hu]
   set s := 2 * u.1 * u.2
   have e : -t * s - Δ + Δ * s ^ 2 / 2 - (-Δ - t ^ 2 / (2 * Δ)) = Δ / 2 * (s - t / Δ) ^ 2 := by
-    have := hΔ.ne'
     field_simp
     ring
-  rw [← sub_eq_zero, e, mul_eq_zero, or_iff_right (half_pos hΔ).ne', sq_eq_zero_iff, sub_eq_zero]
+  rw [← sub_eq_zero, e, mul_eq_zero, or_iff_right (div_ne_zero hΔ two_ne_zero), sq_eq_zero_iff,
+    sub_eq_zero]
 
 /-- **Self-trapping for `t < Δ`**: the minimum is `-Δ - t²/(2Δ)`. -/
 theorem isLeast_twoSiteFunctional_of_lt (ht : 0 ≤ t) (h : t < Δ) :
@@ -164,7 +170,7 @@ theorem isLeast_twoSiteFunctional_of_lt (ht : 0 ≤ t) (h : t < Δ) :
   · obtain ⟨u, hu, hs⟩ := exists_state (s := t / Δ) (by
       rw [abs_of_nonneg (div_nonneg ht hΔ.le), div_le_one hΔ]
       exact h.le)
-    exact ⟨u, hu, (eq_min_iff_of_lt hΔ hu).2 hs⟩
+    exact ⟨u, hu, (eq_min_iff_of_lt hΔ.ne' hu).2 hs⟩
   · rintro _ ⟨u, hu, rfl⟩
     rw [twoSiteFunctional_eq t Δ hu]
     set s := 2 * u.1 * u.2
@@ -179,7 +185,7 @@ theorem isLeast_twoSiteFunctional_of_lt (ht : 0 ≤ t) (h : t < Δ) :
 theorem sq_ne_sq_of_min (ht : 0 ≤ t) (h : t < Δ) {u : ℝ × ℝ} (hu : u ∈ twoSiteStates)
     (hm : twoSiteFunctional t Δ u = -Δ - t ^ 2 / (2 * Δ)) : u.1 ^ 2 ≠ u.2 ^ 2 := by
   have hΔ : 0 < Δ := ht.trans_lt h
-  have h1 := (eq_min_iff_of_lt hΔ hu).1 hm
+  have h1 := (eq_min_iff_of_lt hΔ.ne' hu).1 hm
   have h2 : u.1 ^ 2 + u.2 ^ 2 = 1 := hu
   intro he
   have h3 : (2 * u.1 * u.2) ^ 2 = 1 := by

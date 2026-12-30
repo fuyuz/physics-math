@@ -247,7 +247,7 @@ theorem one_sub_le_exp_neg_norm_sq_recoilAmplitude (hM : 0 < M) (hh : 0 < hbar) 
 /-- **Debye's exponent**: with the density of modes `3ω²/ω_D³` on `[0, ω_D]` the sum
 `∑ e_j² E_R/(ħω_j)` becomes `3E_R/(2ħω_D)`, so the fraction without recoil is
 `e^{-3E_R/(2ħω_D)}`. -/
-theorem integral_debye {ωD : ℝ} (hD : 0 < ωD) (E hbar : ℝ) :
+theorem integral_debye (ωD E hbar : ℝ) :
     ∫ ω in (0 : ℝ)..ωD, 3 * ω ^ 2 / ωD ^ 3 * (E / (hbar * ω)) = 3 * E / (2 * hbar * ωD) := by
   have h : ∀ ω : ℝ, 3 * ω ^ 2 / ωD ^ 3 * (E / (hbar * ω)) = (3 * E / (hbar * ωD ^ 3)) * ω := by
     intro ω
@@ -256,7 +256,8 @@ theorem integral_debye {ωD : ℝ} (hD : 0 < ωD) (E hbar : ℝ) :
     field_simp
   simp only [h]
   rw [intervalIntegral.integral_const_mul, integral_id]
-  have := hD.ne'
+  rcases eq_or_ne ωD 0 with hD | hD
+  · simp [hD]
   field_simp
   ring
 
