@@ -19,7 +19,8 @@ physical assumption is used.
 - `HasDerivAtEntries M M' t`
 
 ## Main results
-- `HasDerivAtEntries.mul`, `HasDerivAtEntries.conjTranspose`, `HasDerivAtEntries.trace`
+- `HasDerivAtEntries.mul`, `HasDerivAtEntries.conjTranspose`, `HasDerivAtEntries.trace`,
+  `HasDerivAtEntries.trace_pow`
 - `HasDerivAtEntries.det`: Jacobi's formula
 - `eq_of_hasDerivAtEntries_zero`
 -/
@@ -71,6 +72,35 @@ theorem conjTranspose (hM : HasDerivAtEntries M M' t) :
 theorem trace [Fintype m] {M : ℝ → Matrix m m 𝕜} {M' : Matrix m m 𝕜}
     (hM : HasDerivAtEntries M M' t) : HasDerivAt (fun s => (M s).trace) M'.trace t :=
   HasDerivAt.fun_sum fun i _ => hM i i
+
+/-- `(tr Mⁿ)' = n tr(Mⁿ⁻¹ M')`. -/
+theorem trace_pow [Fintype m] [DecidableEq m] {M : ℝ → Matrix m m 𝕜} {M' : Matrix m m 𝕜}
+    (hM : HasDerivAtEntries M M' t) (n : ℕ) :
+    HasDerivAt (fun s => (M s ^ n).trace) (n * (M t ^ (n - 1) * M').trace) t := by
+  -- a form that can be proved by induction
+  have key : ∀ n : ℕ, ∃ D, HasDerivAtEntries (fun s => M s ^ n) D t ∧
+      ∀ k, (M t ^ k * D).trace = n * (M t ^ (k + n - 1) * M').trace := by
+    intro n
+    induction n with
+    | zero =>
+      refine ⟨0, ?_, fun k => by simp⟩
+      simp only [pow_zero]
+      exact const 1
+    | succ n ih =>
+      obtain ⟨D, hD, htr⟩ := ih
+      refine ⟨D * M t + M t ^ n * M', ?_, fun k => ?_⟩
+      · simp only [pow_succ]
+        exact hD.mul hM
+      have cyc : (M t ^ k * (D * M t)).trace = (M t ^ (k + 1) * D).trace := by
+        rw [← Matrix.mul_assoc, Matrix.trace_mul_comm, ← Matrix.mul_assoc, ← pow_succ']
+      rw [Matrix.mul_add, Matrix.trace_add, cyc, htr, ← Matrix.mul_assoc, ← pow_add,
+        show k + 1 + n - 1 = k + n by omega, show k + (n + 1) - 1 = k + n by omega]
+      push_cast
+      ring
+  obtain ⟨D, hD, htr⟩ := key n
+  have h := htr 0
+  rw [pow_zero, Matrix.one_mul, zero_add] at h
+  exact h ▸ hD.trace
 
 /-- **Jacobi's formula** `(det M)' = tr(adj M · M')`. -/
 theorem det [Fintype m] [DecidableEq m] {M : ℝ → Matrix m m 𝕜} {M' : Matrix m m 𝕜}

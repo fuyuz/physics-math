@@ -14,6 +14,7 @@ The sequences live on `ℕ` and the matrices are their first `N` rows and column
 assumption is used.
 
 ## Main results
+- `commutator_upperSubLower_tridiagonal`, `trace_mul_tridiagonal`
 - `commutator_skew_tridiagonal`: `[B, L]` is again tridiagonal
 - `trace_tridiagonal`, `trace_tridiagonal_sq`, `trace_tridiagonal_cube`
 - `roots_charpoly_tridiagonal_nodup`: if no coupling vanishes, all eigenvalues are simple
@@ -255,5 +256,145 @@ theorem roots_charpoly_tridiagonal_nodup (h0 : a 0 = 0) (hN : a N = 0)
   simp only [hw, inner_sub_right, real_inner_smul_right, e.inner_eq_ite, inner_zero_right,
     ite_eq_right (Ne.symm hne), ite_true, mul_zero, mul_one, zero_sub, neg_eq_zero] at h'
   exact hi h'
+
+/-! ### Pairing with a symmetric matrix, and the commutator with its triangular parts -/
+
+/-- The entry `(i, k)` of a matrix, zero outside its range. -/
+def entryExtend (M : Matrix (Fin N) (Fin N) ℝ) (i k : ℕ) : ℝ :=
+  if h : i < N ∧ k < N then M ⟨i, h.1⟩ ⟨k, h.2⟩ else 0
+
+theorem entryExtend_fin (M : Matrix (Fin N) (Fin N) ℝ) (i k : Fin N) :
+    entryExtend M i k = M i k := by
+  simp [entryExtend]
+
+theorem entryExtend_comm {M : Matrix (Fin N) (Fin N) ℝ} (hM : M.IsSymm) (i k : ℕ) :
+    entryExtend M i k = entryExtend M k i := by
+  by_cases h : i < N ∧ k < N
+  · rw [entryExtend, entryExtend, dite_eq_left h, dite_eq_left h.symm]
+    exact hM.apply _ _
+  · rw [entryExtend, entryExtend, dite_eq_right h, dite_eq_right (mt And.symm h)]
+
+/-- The part of `M` above the diagonal minus the part below it. -/
+def upperSubLower (M : Matrix (Fin N) (Fin N) ℝ) : Matrix (Fin N) (Fin N) ℝ :=
+  Matrix.of fun i k => if (i : ℕ) < k then M i k else if (k : ℕ) < i then -M i k else 0
+
+/-- `tr (M T)` for a symmetric `M` and a symmetric tridiagonal `T`. -/
+theorem trace_mul_tridiagonal {M : Matrix (Fin N) (Fin N) ℝ} (hM : M.IsSymm) (h0 : a 0 = 0)
+    (hN : a N = 0) : (M * tridiagonal N a b).trace
+      = ∑ k ∈ range N, (entryExtend M k k * b k + 2 * (a k * entryExtend M (k - 1) k)) := by
+  have diag : ∀ i : Fin N, (M * tridiagonal N a b) i i
+      = b i * entryExtend M i i + a (i + 1) * entryExtend M i (i + 1)
+        + a i * entryExtend M i ((i : ℕ) - 1) := by
+    intro i
+    rw [Matrix.mul_apply, ← sum_tridiagonalEntry_mul h0 hN i.2 fun j => entryExtend M i j]
+    refine sum_congr rfl fun j _ => ?_
+    rw [entryExtend_fin, tridiagonal, of_apply, tridiagonalEntry_comm, mul_comm]
+  have shift : ∑ k ∈ range N, a (k + 1) * entryExtend M k (k + 1)
+      = ∑ k ∈ range N, a k * entryExtend M (k - 1) k :=
+    sum_range_shift (g := fun k => a k * entryExtend M (k - 1) k) (by simp [h0]) (by simp [hN])
+  simp only [Matrix.trace, diag_apply, diag]
+  rw [Fin.sum_univ_eq_sum_range fun i => b i * entryExtend M i i
+    + a (i + 1) * entryExtend M i (i + 1) + a i * entryExtend M i (i - 1)]
+  simp only [sum_add_distrib, shift, entryExtend_comm hM (_ : ℕ) (_ - 1), ← mul_sum]
+  rw [two_mul, add_assoc]
+  congr 1
+  exact sum_congr rfl fun k _ => mul_comm _ _
+
+/-- **The commutator of the triangular parts**: if the symmetric matrix `M` commutes with the
+tridiagonal `L`, the commutator of `upperSubLower M` with `L` is again symmetric and
+tridiagonal. -/
+theorem commutator_upperSubLower_tridiagonal {M : Matrix (Fin N) (Fin N) ℝ} (hM : M.IsSymm)
+    (hc : Commute M (tridiagonal N a b)) (h0 : a 0 = 0) (hN : a N = 0) :
+    upperSubLower M * tridiagonal N a b - tridiagonal N a b * upperSubLower M
+      = tridiagonal N (fun k => a k * (entryExtend M k k - entryExtend M (k - 1) (k - 1)))
+          (fun k => 2 * (a (k + 1) * entryExtend M k (k + 1)
+            - a k * entryExtend M (k - 1) k)) := by
+  set m := entryExtend M with hm
+  set P : ℕ → ℕ → ℝ := fun i k => if i < k then m i k else if k < i then -m i k else 0 with hP
+  have mc : ∀ i k, m i k = m k i := entryExtend_comm hM
+  have Pe : ∀ i k : Fin N, upperSubLower M i k = P i k := fun i k => by
+    simp only [upperSubLower, of_apply, hP, hm, entryExtend_fin]
+  have left : ∀ i k : Fin N, (tridiagonal N a b * upperSubLower M) i k
+      = b i * P i k + a (i + 1) * P (i + 1) k + a i * P ((i : ℕ) - 1) k := by
+    intro i k
+    rw [Matrix.mul_apply, ← sum_tridiagonalEntry_mul h0 hN i.2 fun j => P j k]
+    exact sum_congr rfl fun j _ => by rw [Pe, tridiagonal, of_apply]
+  have right : ∀ i k : Fin N, (upperSubLower M * tridiagonal N a b) i k
+      = b k * P i k + a (k + 1) * P i (k + 1) + a k * P i ((k : ℕ) - 1) := by
+    intro i k
+    rw [Matrix.mul_apply, ← sum_tridiagonalEntry_mul h0 hN k.2 fun j => P i j]
+    exact sum_congr rfl fun j _ => by
+      rw [Pe, tridiagonal, of_apply, tridiagonalEntry_comm, mul_comm]
+  -- the entries of `M L = L M`
+  have C : ∀ i k : Fin N, b k * m i k + a (k + 1) * m i (k + 1) + a k * m i ((k : ℕ) - 1)
+      = b i * m i k + a (i + 1) * m (i + 1) k + a i * m ((i : ℕ) - 1) k := by
+    intro i k
+    have h := congrFun (congrFun hc.eq i) k
+    rw [Matrix.mul_apply, Matrix.mul_apply] at h
+    rw [← sum_tridiagonalEntry_mul h0 hN k.2 fun j => m i j,
+      ← sum_tridiagonalEntry_mul h0 hN i.2 fun j => m j k]
+    refine Eq.trans (sum_congr rfl fun j _ => ?_) (h.trans (sum_congr rfl fun j _ => ?_))
+    · rw [hm, entryExtend_fin, tridiagonal, of_apply, tridiagonalEntry_comm, mul_comm]
+    · rw [hm, entryExtend_fin, tridiagonal, of_apply]
+  -- the entries on and above the diagonal
+  have upper : ∀ i k : Fin N, (i : ℕ) ≤ k →
+      (upperSubLower M * tridiagonal N a b - tridiagonal N a b * upperSubLower M) i k
+        = tridiagonalEntry (fun k => a k * (m k k - m (k - 1) (k - 1)))
+          (fun k => 2 * (a (k + 1) * m k (k + 1) - a k * m (k - 1) k)) i k := by
+    intro i k hik
+    have Cik := C i k
+    obtain ⟨i, hi⟩ := i
+    obtain ⟨k, hk⟩ := k
+    simp only [Matrix.sub_apply, left, right] at hik Cik ⊢
+    obtain rfl | rfl | h : k = i ∨ k = i + 1 ∨ i + 2 ≤ k := by omega
+    · have d : P k k = 0 := by simp [hP]
+      have up : P k (k + 1) = m k (k + 1) := by simp [hP]
+      have down : P (k + 1) k = -m k (k + 1) := by simp [hP, mc (k + 1)]
+      have low : a k * P k (k - 1) = -(a k * m (k - 1) k) := by
+        rcases k with _ | j
+        · simp [h0]
+        · simp [hP, mc (j + 1)]
+      have high : a k * P (k - 1) k = a k * m (k - 1) k := by
+        rcases k with _ | j
+        · simp [h0]
+        · simp [hP]
+      rw [d, up, down, low, high, tridiagonalEntry, ite_eq_left rfl]
+      ring
+    · have p0 : P i (i + 1) = m i (i + 1) := by simp [hP]
+      have p1 : P i (i + 1 + 1) = m i (i + 1 + 1) := by
+        simp only [hP]
+        rw [ite_eq_left (by omega)]
+      have p2 : P i (i + 1 - 1) = 0 := by simp [hP]
+      have p3 : P (i + 1) (i + 1) = 0 := by simp [hP]
+      have p4 : a i * P (i - 1) (i + 1) = a i * m (i - 1) (i + 1) := by
+        simp only [hP]
+        rw [ite_eq_left (by omega)]
+      rw [p0, p1, p2, p3, p4, tridiagonalEntry, ite_eq_right (by omega : ¬ i + 1 = i),
+        ite_eq_left rfl]
+      simp only [add_tsub_cancel_right] at Cik ⊢
+      linear_combination Cik
+    · have lt : ∀ r s : ℕ, r < s → P r s = m r s := fun r s h => by
+        simp only [hP]
+        rw [ite_eq_left h]
+      have p4 : a i * P (i - 1) k = a i * m (i - 1) k := by rw [lt _ _ (by omega)]
+      rw [lt i k (by omega), lt i (k + 1) (by omega), lt i (k - 1) (by omega),
+        lt (i + 1) k (by omega), p4, tridiagonalEntry, ite_eq_right (by omega : ¬ k = i),
+        ite_eq_right (by omega : ¬ k = i + 1), ite_eq_right (by omega : ¬ i = k + 1)]
+      linear_combination Cik
+  -- both sides are symmetric
+  have Lt : (tridiagonal N a b)ᵀ = tridiagonal N a b :=
+    Matrix.ext fun i k => by simp [tridiagonal, tridiagonalEntry_comm (k : ℕ)]
+  have Pt : (upperSubLower M)ᵀ = -upperSubLower M := by
+    ext i k
+    simp only [transpose_apply, Matrix.neg_apply, Pe, hP, mc (k : ℕ)]
+    split_ifs <;> first | (exfalso; omega) | simp
+  have sym : (upperSubLower M * tridiagonal N a b
+      - tridiagonal N a b * upperSubLower M).IsSymm := by
+    rw [IsSymm, transpose_sub, transpose_mul, transpose_mul, Lt, Pt, Matrix.mul_neg,
+      Matrix.neg_mul, neg_sub_neg]
+  ext i k
+  rcases le_total (i : ℕ) k with h | h
+  · exact upper i k h
+  · rw [← sym.apply i k, upper k i h, tridiagonal, of_apply, tridiagonalEntry_comm]
 
 end PhysicsMath.Mathematics
