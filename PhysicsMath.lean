@@ -684,6 +684,7 @@ public import PhysicsMath.Mathematics.AnomalyTraces
 public import PhysicsMath.Mathematics.Anticommute
 public import PhysicsMath.Mathematics.AnticommutingPairs
 public import PhysicsMath.Mathematics.Antiderivative
+public import PhysicsMath.Mathematics.AntidiagonalSums
 public import PhysicsMath.Mathematics.AntiperiodicCharacters
 public import PhysicsMath.Mathematics.AntisymmetricSquare
 public import PhysicsMath.Mathematics.Antiunitary
@@ -806,6 +807,7 @@ public import PhysicsMath.Mathematics.DerivativeSandwich
 public import PhysicsMath.Mathematics.DetDerivative
 public import PhysicsMath.Mathematics.DiagonalPhase
 public import PhysicsMath.Mathematics.DiagonalScaling
+public import PhysicsMath.Mathematics.DiagonalSums
 public import PhysicsMath.Mathematics.DifferentiableAngle
 public import PhysicsMath.Mathematics.DifferentiableLinearSystem
 public import PhysicsMath.Mathematics.Dilation
@@ -938,6 +940,7 @@ public import PhysicsMath.Mathematics.HyperbolicLimits
 public import PhysicsMath.Mathematics.ImplicitMonotone
 public import PhysicsMath.Mathematics.InfraredIntegrals
 public import PhysicsMath.Mathematics.IntegralExponentials
+public import PhysicsMath.Mathematics.IntegralSquareEquation
 public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.IntervalHalves
 public import PhysicsMath.Mathematics.IntervalMeasure
@@ -1052,6 +1055,7 @@ public import PhysicsMath.Mathematics.PendulumProfile
 public import PhysicsMath.Mathematics.PeriodBoxDeriv
 public import PhysicsMath.Mathematics.PeriodicBox
 public import PhysicsMath.Mathematics.PeriodicContourShift
+public import PhysicsMath.Mathematics.PeriodicDeriv
 public import PhysicsMath.Mathematics.PeriodicHeat
 public import PhysicsMath.Mathematics.PeriodicLinearEquation
 public import PhysicsMath.Mathematics.PeriodicSums
@@ -1142,6 +1146,7 @@ public import PhysicsMath.Mathematics.RadialDerivative
 public import PhysicsMath.Mathematics.RadialFunctions
 public import PhysicsMath.Mathematics.RadialIntegralFour
 public import PhysicsMath.Mathematics.RadialIntegralThree
+public import PhysicsMath.Mathematics.RadialIntegrals
 public import PhysicsMath.Mathematics.RadialLaplacian
 public import PhysicsMath.Mathematics.RadialLaplacianPointwise
 public import PhysicsMath.Mathematics.RadialLintegralThree
@@ -1163,6 +1168,7 @@ public import PhysicsMath.Mathematics.RegulatedLimits
 public import PhysicsMath.Mathematics.RegulatedRadialIntegrals
 public import PhysicsMath.Mathematics.RelativisticRadialIntegrals
 public import PhysicsMath.Mathematics.RenewalEquation
+public import PhysicsMath.Mathematics.ResolventBounds
 public import PhysicsMath.Mathematics.ResolventDensity
 public import PhysicsMath.Mathematics.RestrictedResolvent
 public import PhysicsMath.Mathematics.RetardedPotential
@@ -1194,6 +1200,7 @@ public import PhysicsMath.Mathematics.SectorMinimum
 public import PhysicsMath.Mathematics.SectorTrace
 public import PhysicsMath.Mathematics.SegmentAverage
 public import PhysicsMath.Mathematics.SemicircleTransform
+public import PhysicsMath.Mathematics.SeriesIntegral
 public import PhysicsMath.Mathematics.SetSums
 public import PhysicsMath.Mathematics.SewingSign
 public import PhysicsMath.Mathematics.ShearVolume
@@ -1878,7 +1885,9 @@ public import PhysicsMath.QuantumMechanics.PotentialScattering.Wigner
 public import PhysicsMath.QuantumMechanics.QuantumChaos.CavityNoise
 public import PhysicsMath.QuantumMechanics.QuantumChaos.ChaoticCavity
 public import PhysicsMath.QuantumMechanics.QuantumChaos.EigenvectorThermalization
+public import PhysicsMath.QuantumMechanics.QuantumChaos.GaussianCovariances
 public import PhysicsMath.QuantumMechanics.QuantumChaos.GaussianEnsembles
+public import PhysicsMath.QuantumMechanics.QuantumChaos.GaussianInvariance
 public import PhysicsMath.QuantumMechanics.QuantumChaos.IndependentEntries
 public import PhysicsMath.QuantumMechanics.QuantumChaos.LevelRepulsion
 public import PhysicsMath.QuantumMechanics.QuantumChaos.LevelSpacing
