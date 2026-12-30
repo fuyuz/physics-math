@@ -62,8 +62,7 @@ theorem gamma_eq_smul_slash (μ : Fin 4) :
   rw [slash, Finset.sum_eq_single μ (fun ν _ hν => by
     rw [Pi.single_eq_of_ne hν, mul_zero, ofReal_zero, zero_smul]) (by simp), Pi.single_eq_same,
     mul_one, smul_smul, ← ofReal_mul]
-  have h := metricSign_mul_self μ
-  rw [h, ofReal_one, one_smul]
+  rw [metricSign_mul_self, ofReal_one, one_smul]
 
 private theorem prod_mul_gamma5 (h : IsClifford γ) (l : List FourVector) :
     (l.map (slash γ)).prod * gamma5 γ
@@ -275,9 +274,8 @@ theorem trace_gamma5_four_slash (h : IsClifford γ) (hcard : Fintype.card m = 4)
   have hbase : f e = 4 * I := by
     have hs : ∀ μ : Fin 4, slash γ (e μ) = (metricSign μ : ℂ) • γ μ := by
       intro μ
-      have h1 := metricSign_mul_self μ
-      rw [gamma_eq_smul_slash (γ := γ) μ, smul_smul, ← ofReal_mul, h1, ofReal_one, one_smul,
-        he, Pi.basisFun_apply]
+      rw [gamma_eq_smul_slash (γ := γ) μ, smul_smul, ← ofReal_mul, metricSign_mul_self, ofReal_one,
+        one_smul, he, Pi.basisFun_apply]
     have h0 : f e = gamma5Form γ e := rfl
     have m0 : (metricSign 0 : ℂ) = 1 := by simp [metricSign]
     have m1 : (metricSign 1 : ℂ) = -1 := by simp [metricSign]

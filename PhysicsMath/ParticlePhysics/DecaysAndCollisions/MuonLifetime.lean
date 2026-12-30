@@ -60,6 +60,13 @@ noncomputable def muonSquareOn (me : ℝ) (S : Set ℝ) [DecidablePred (· ∈ S
     (G : ℝ) (uμ : Fin 2 → n → ℂ) (uν ue v : Momentum → Fin 2 → n → ℂ) (p q : Momentum) : ℝ :=
   if particleEnergy me q ∈ S then muonSquare γ G uμ uν ue v p q else 0
 
+private theorem muon_integrand_nonneg {c T s : ℝ} (hc : 0 ≤ c) (hT : 0 ≤ T) (hs0 : 0 ≤ s)
+    (hsT : s ≤ T / 2) : 0 ≤ c * (T ^ 2 * s ^ 3 - T * s ^ 4) / 6 := by
+  have h1 : T ^ 2 * s ^ 3 - T * s ^ 4 = T * s ^ 3 * (T - s) := by ring
+  have h2 : 0 ≤ T - s := by linarith
+  rw [h1]
+  positivity
+
 /-- The integral over Dalitz's triangle of the squared amplitude of the muon, for electron
 energies `a` in `S`, where `[0, s T] = [0, T/2] ∩ S`. -/
 private theorem dalitz_integral {c : ℝ} (hc : 0 ≤ c) {S : Set ℝ} (hS : MeasurableSet S)
@@ -74,15 +81,8 @@ private theorem dalitz_integral {c : ℝ} (hc : 0 ≤ c) {S : Set ℝ} (hS : Mea
       fun e : ℝ × ℝ × ℝ => ENNReal.ofReal (c * e.1 * ((e.2.1 + e.2.2) ^ 2 - e.1 ^ 2))) :=
     (Measurable.ennreal_ofReal (by fun_prop)).indicator
       (hS.preimage (measurable_fst.comp measurable_snd))
-  have hg0 : ∀ T, 0 ≤ T → 0 ≤ c * (T ^ 2 * s T ^ 3 - T * s T ^ 4) / 6 := by
-    intro T hT
-    have h1 : T ^ 2 * s T ^ 3 - T * s T ^ 4 = T * s T ^ 3 * (T - s T) := by ring
-    have h2 : 0 ≤ T - s T := by
-      have := hsT T hT
-      linarith
-    have := hs0 T hT
-    rw [h1]
-    positivity
+  have hg0 : ∀ T, 0 ≤ T → 0 ≤ c * (T ^ 2 * s T ^ 3 - T * s T ^ 4) / 6 := fun T hT =>
+    muon_integrand_nonneg hc hT (hs0 T hT) (hsT T hT)
   rw [setLIntegral_energyTriangle_zero hF, ← setLIntegral_ofReal_Icc (by fun_prop) hE
     fun T hT => hg0 T hT.1]
   refine setLIntegral_congr_fun measurableSet_Icc fun T hT => ?_
@@ -176,22 +176,20 @@ theorem muon_states_integral (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
     / (8 * particleEnergy 0 x.1 * particleEnergy me x.2 * particleEnergy 0 (-x.1 - x.2))
     with hdensity
   have htm : Measurable total := Continuous.measurable (by fun_prop)
+  have hn : ∀ x : Momentum × Momentum, ‖-x.1 - x.2‖ = ‖x.1 + x.2‖ := fun x => by
+    rw [neg_sub_left, norm_neg, add_comm]
   -- the squared amplitude as a function of the energies
   set W : ℝ × ℝ × ℝ → ℝ := fun e => c * e.1 * ((e.2.1 + e.2.2) ^ 2 - e.1 ^ 2 - me ^ 2) with hW
   have hsq : ∀ x : Momentum × Momentum, muonSquare γ G uμ uν ue v x.1 x.2
       = W (‖x.1‖, particleEnergy me x.2, ‖x.1 + x.2‖) := by
     intro x
-    have hn : ‖-x.1 - x.2‖ = ‖x.1 + x.2‖ := by
-      rw [← norm_neg, neg_sub, sub_neg_eq_add, add_comm]
     rw [muonSquare_eq h hcard G M me hM.le hμ hν he hv, hW, hc]
-    simp only [particleEnergy_massless, hn]
+    simp only [particleEnergy_massless, hn x]
   have hshell : ∀ x : Momentum × Momentum, density x
       = muonSquareOn me S γ G uμ uν ue v x.1 x.2
         / (8 * ‖x.1‖ * particleEnergy me x.2 * ‖x.1 + x.2‖) := by
     intro x
-    have hn : ‖-x.1 - x.2‖ = ‖x.1 + x.2‖ := by
-      rw [← norm_neg, neg_sub, sub_neg_eq_add, add_comm]
-    simp only [hdensity, particleEnergy_massless, hn]
+    simp only [hdensity, particleEnergy_massless, hn x]
   have hon : ∀ x : Momentum × Momentum, muonSquareOn me S γ G uμ uν ue v x.1 x.2
       = if particleEnergy me x.2 ∈ S then W (‖x.1‖, particleEnergy me x.2, ‖x.1 + x.2‖)
         else 0 := by
@@ -243,22 +241,15 @@ theorem muon_states_integral (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
       refine h6.trans (le_of_eq ?_)
       ring
     · positivity
-  have hint : ∀ E, IntegrableOn density {x | total x ≤ E} := by
-    intro E
-    have hsub : {x | total x ≤ E} ⊆ closedBall (0 : Momentum × Momentum) E := by
-      intro x hx
-      have h1 : ‖x.1‖ + particleEnergy me x.2 + ‖-x.1 - x.2‖ ≤ E := by
-        simpa only [htotal, particleEnergy_massless, mem_ofPred_eq] using hx
-      have h5 := hE2 x.2
-      have h2 := norm_nonneg x.1
-      have h3 := norm_nonneg x.2
-      have h4 := norm_nonneg (-x.1 - x.2)
-      rw [mem_closedBall_zero_iff, Prod.norm_def]
-      exact max_le (by linarith) (by linarith)
-    refine IntegrableOn.mono_set ?_ hsub
-    exact Measure.integrableOn_of_bounded measure_closedBall_lt_top.ne hdm.aestronglyMeasurable
-      (ae_of_all _ hbound)
-  refine ⟨hint E, ?_⟩
+  have hint : IntegrableOn density {x | total x ≤ E} := by
+    refine integrableOn_sublevel_of_bounded (fun x => ?_) hdm hbound E
+    simp only [htotal, particleEnergy_massless, Prod.norm_def]
+    have h1 := norm_nonneg x.1
+    have h2 := norm_nonneg x.2
+    have h3 := norm_nonneg (-x.1 - x.2)
+    have h4 := hE2 x.2
+    exact max_le (by linarith) (by linarith)
+  refine ⟨hint, ?_⟩
   set F : ℝ × ℝ × ℝ → ℝ≥0∞ := {e : ℝ × ℝ × ℝ | e.1 + e.2.1 + e.2.2 ≤ E}.indicator
     ((Prod.snd ⁻¹' (Prod.fst ⁻¹' S)).indicator fun e => ENNReal.ofReal (W e)) with hF
   have hTm : MeasurableSet {e : ℝ × ℝ × ℝ | e.1 + e.2.1 + e.2.2 ≤ E} :=
@@ -275,10 +266,8 @@ theorem muon_states_integral (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
           * shellEnergy 0 ‖x.1 + x.2‖)⁻¹ := by
     rw [← lintegral_indicator (measurableSet_le htm measurable_const)]
     refine lintegral_congr fun x => ?_
-    have hn : ‖-x.1 - x.2‖ = ‖x.1 + x.2‖ := by
-      rw [← norm_neg, neg_sub, sub_neg_eq_add, add_comm]
     have ht : total x = ‖x.1‖ + particleEnergy me x.2 + ‖x.1 + x.2‖ := by
-      simp only [htotal, particleEnergy_massless, hn]
+      simp only [htotal, particleEnergy_massless, hn x]
     have hs2 : shellEnergy me ‖x.2‖ = particleEnergy me x.2 := rfl
     simp only [shellEnergy_zero_left (norm_nonneg _), hs2]
     by_cases hx : total x ≤ E
@@ -326,15 +315,8 @@ private theorem isDecayRate_muonOn_iff (h : IsGammaFamily γ) (hcard : Fintype.c
   have hgc : Continuous g := by
     rw [hg]
     fun_prop
-  have hg0 : ∀ T, 0 ≤ T → 0 ≤ g T := by
-    intro T hT
-    have h1 : T ^ 2 * s T ^ 3 - T * s T ^ 4 = T * s T ^ 3 * (T - s T) := by ring
-    have h2 : 0 ≤ T - s T := by
-      have := hsT T hT
-      linarith
-    have := hs0 T hT
-    simp only [hg, h1]
-    positivity
+  have hg0 : ∀ T, 0 ≤ T → 0 ≤ g T := fun T hT =>
+    muon_integrand_nonneg hc0 hT (hs0 T hT) (hsT T hT)
   have hstates := muon_states_integral h hcard G hM le_rfl hμ hν he hv hS
   have hW : ∀ E, 0 ≤ E → π ^ 2 * (∫⁻ e in energyTriangle 0 0 0 ∩ {e | e.1 + e.2.1 + e.2.2 ≤ E},
         (Prod.snd ⁻¹' (Prod.fst ⁻¹' S)).indicator (fun e => ENNReal.ofReal
