@@ -2,7 +2,7 @@ module
 
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-public import PhysicsMath.Mathematics.AiryOscillation
+public import PhysicsMath.Mathematics.AiryErrorBound
 
 /-!
 # The zeros of the function of Airy
