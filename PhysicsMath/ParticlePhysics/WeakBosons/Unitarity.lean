@@ -7,17 +7,24 @@ public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.NeutrinoElectron
 /-!
 # The limit of unitarity for Fermi's theory
 
-In the expansion in partial waves `M(s, θ) = 16π ∑_l (2l+1) a_l P_l(cos θ)` the conservation of
-probability for elastic scattering is `|1 + 2i a_l| ≤ 1`, so that `|Re a_l| ≤ ½`. The amplitude of
-`ν_μ e⁻ → μ⁻ ν_e` for left handed electrons is isotropic in Fermi's theory, `|M| = 4√2 G s`, and
-`a₀ = G s/(2√2 π)`: the theory fails above `s = √2 π/G`. With the exchange of the W boson the
-partial wave is `a₀ = (g²/(16π)) log(1 + s/m_W²)`, which grows only like a logarithm.
+In the expansion in partial waves `M(s, θ) = 16π ∑_l (2l+1) a_l P_l(cos θ)` the `S` matrix on the
+channels of one partial wave is `1 + 2i a` with a matrix `a`. It is unitary, so that the element
+between two different channels satisfies `|2 a_fi| ≤ 1`, and `|a_fi| ≤ ½`. The amplitude of
+`ν_μ e⁻ → μ⁻ ν_e` for left handed electrons is isotropic in Fermi's theory, `|M| = 4√2 G s`, so
+that `|a_fi| = G s/(2√2 π)`: the theory fails above `s = √2 π/G`. With the exchange of the W boson
+the partial wave is `a₀ = (g²/(16π)) log(1 + s/m_W²)`, which grows only like a logarithm.
 
 ## Physical assumptions
-The conservation of probability, the unitarity of the `S` matrix, stated as the hypothesis
-`IsElasticUnitary`; that the amplitude of lowest order is the real part of the partial wave; the
-free Dirac equation and Fermi's coupling of `DecaysAndCollisions/`; the exchange of the W boson,
-with the sign of the propagator of `wPropagator`.
+The conservation of probability: the `S` matrix on the channels of the lowest partial wave is
+unitary (channels that are not listed by name can be included in the finite type of channels);
+that the modulus of the amplitude of lowest order is the modulus of the element of `a` between the
+initial and the final channel (the phase of the amplitude does not matter); the free Dirac
+equation and Fermi's coupling of `DecaysAndCollisions/`; the exchange of the W boson, with the
+sign of the propagator of `wPropagator`.
+
+For elastic scattering, where the two channels are the same, the condition is `|1 + 2i a| ≤ 1`,
+stated as `IsElasticUnitary`. It does not apply to `ν_μ e⁻ → μ⁻ ν_e`, and no theorem of this
+library uses it beyond its consequences `IsElasticUnitary.bounds`.
 
 ## Main definitions
 - `IsSWave M a`: `a` is the lowest partial wave of the amplitude `M(cos θ)`
@@ -27,6 +34,7 @@ with the sign of the propagator of `wPropagator`.
 ## Main results
 - `sum_normSq_muonAmplitude_cm`: `∑ |amplitude|² = (4√2 G s)²`
 - `isSWave_fermi_iff`, `fermi_unitarity_bound`: **`s ≤ √2 π/G`**
+- `exists_fermi_unitary`: below this energy the hypotheses can be satisfied
 - `sum_normSq_wExchange_cm`, `isSWave_wExchange_iff`: **`a₀ = (g²/(16π)) log(1 + s/m_W²)`**
 
 ## Not covered
@@ -59,8 +67,7 @@ structure IsSWave (M : ℝ → ℝ) (a : ℝ) : Prop where
   eq : a = (∫ z in (-1 : ℝ)..1, M z) / (32 * π)
 
 /-- **The conservation of probability** for a partial wave of elastic scattering,
-`|1 + 2i a| ≤ 1`: the modulus of the corresponding element of the unitary `S` matrix is at most
-one. This is the assumption about nature that the bounds use. -/
+`|1 + 2i a| ≤ 1`: the modulus of the diagonal element of the unitary `S` matrix is at most one. -/
 def IsElasticUnitary (a : ℂ) : Prop := ‖1 + 2 * I * a‖ ≤ 1
 
 /-- The consequences: `|a| ≤ 1`, `|Re a| ≤ ½` and `|a|² ≤ Im a`. -/
@@ -109,17 +116,34 @@ theorem isSWave_fermi_iff (G s a : ℝ) :
     rw [h2]
     ring]
 
-/-- **Fermi's theory breaks down**: if the amplitude of lowest order is the real part of a partial
-wave that conserves probability, then `s ≤ √2 π/G`. -/
-theorem fermi_unitarity_bound {G s : ℝ} (hG : 0 < G) {a : ℂ} (hu : IsElasticUnitary a)
-    (ha : IsSWave (fun _ => 4 * √2 * G * s) a.re) : s ≤ √2 * π / G := by
-  have h1 := (le_abs_self _).trans hu.bounds.2.1
+/-- **Fermi's theory breaks down**: let `1 + 2ia` be unitary on the channels of the lowest partial
+wave, and let the amplitude of lowest order give the modulus of the element between two different
+channels `i` (`ν_μ e⁻`) and `f` (`μ⁻ ν_e`). Then `s ≤ √2 π/G`. -/
+theorem fermi_unitarity_bound {G s : ℝ} (hG : 0 < G) {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {a : Matrix ι ι ℂ} (hS : 1 + (2 * I) • a ∈ unitaryGroup ι ℂ) {f i : ι} (hfi : f ≠ i)
+    (ha : IsSWave (fun _ => 4 * √2 * G * s) ‖a f i‖) : s ≤ √2 * π / G := by
+  have h1 := Mathematics.norm_le_half_of_unitary hS hfi
   rw [(isSWave_fermi_iff G s _).1 ha] at h1
   have h2 : √2 ^ 2 = (2 : ℝ) := sq_sqrt zero_le_two
   have h0 : (0 : ℝ) < 2 * √2 * π := by positivity
   rw [div_le_iff₀ h0] at h1
   rw [le_div_iff₀ hG]
   linear_combination h1
+
+/-- **The hypotheses can be satisfied** up to the bound: for `0 ≤ s ≤ √2 π/G` there is a unitary
+matrix of two channels with the partial wave of Fermi's theory. -/
+theorem exists_fermi_unitary {G s : ℝ} (hG : 0 < G) (hs : 0 ≤ s) (h : s ≤ √2 * π / G) :
+    ∃ a : Matrix (Fin 2) (Fin 2) ℂ, 1 + (2 * I) • a ∈ unitaryGroup (Fin 2) ℂ
+      ∧ IsSWave (fun _ => 4 * √2 * G * s) ‖a 1 0‖ := by
+  have h2 : √2 ^ 2 = (2 : ℝ) := sq_sqrt zero_le_two
+  have h0 : (0 : ℝ) < 2 * √2 * π := by positivity
+  have ht : G * s / (2 * √2 * π) ≤ 1 / 2 := by
+    rw [le_div_iff₀ hG] at h
+    rw [div_le_iff₀ h0]
+    linear_combination h
+  obtain ⟨a, ha, hn⟩ := Mathematics.exists_unitary_norm_eq
+    (div_nonneg (mul_nonneg hG.le hs) h0.le) ht
+  exact ⟨a, ha, (isSWave_fermi_iff G s _).2 hn⟩
 
 /-! ### With the W boson -/
 

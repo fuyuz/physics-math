@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import PhysicsMath.ParticlePhysics.DiracEquation.Representations
+public import PhysicsMath.ParticlePhysics.WeakBosons.HiggsDecays
 public import PhysicsMath.ParticlePhysics.WeakBosons.HiggsMassBound
 public import PhysicsMath.ParticlePhysics.WeakBosons.TopDecay
 public import PhysicsMath.ParticlePhysics.WeakBosons.TotalWidths
@@ -12,18 +13,24 @@ public import PhysicsMath.ParticlePhysics.WeakBosons.ZResonance
 
 With the measured Fermi constant and masses the lowest order gives
 `Γ(W → ℓν) ≈ 227 MeV`, `Γ(Z → νν̄) ≈ 165.9 MeV`, `Γ(t → bW) ≈ 1.49 GeV` (with `|V_tb| = 1`) with
-about `70%` longitudinal W bosons. Fermi's theory breaks down below `618 GeV`; the bound on the
+about `70%` longitudinal W bosons, `Γ(H → ττ) ≈ 0.26 MeV` and `Γ(H → bb̄) ≈ 1.93 MeV`: the Higgs
+boson prefers heavy fermions. Fermi's theory breaks down below `618 GeV`; the bound on the
 mass of the Higgs boson is `1008 GeV`. The measured ratio of the invisible width of the Z boson to
-the width into one charged lepton, `5.943 ± 0.016`, admits only three light neutrinos. The numbers
+the width into one charged lepton, `5.943 ± 0.016`, excludes two and four light neutrinos by far.
+The numbers
 are data, not results. All energies are in `GeV`.
 
-The measured ratio is one of the inputs: at lowest order with `sin²θ_W = 0.2312` three neutrinos
-give `5.966`, which is within two standard deviations but not within one; radiative corrections
-change the ratio `Γ_ν/Γ_ℓ` by about two parts in a thousand.
+For `0.2 ≤ sin²θ_W ≤ 0.3` the ratio `N Γ_ν/Γ_ℓ` of lowest order is at most `4` for two
+neutrinos and at least `7.6` for four, so that a tolerance of `1`, more than sixty standard
+deviations, leaves only three. With `sin²θ_W = 0.2312` three neutrinos give `5.966`, within two
+standard deviations of the measured number but not within one; the small rest is of the size of the
+radiative corrections, which change the ratio `Γ_ν/Γ_ℓ` by about two parts in a thousand, and of
+the error.
 
 ## Main results
-- `three_light_neutrinos`, `three_neutrinos_lowest_order`
-- `width_w_lepton`, `width_z_neutrino`, `width_top`, `top_fraction`
+- `three_light_neutrinos`, `three_neutrinos_lowest_order`, `three_neutrinos_rates`,
+  `exists_three_neutrinos`
+- `width_w_lepton`, `width_z_neutrino`, `width_top`, `top_fraction`, `higgs_prefers_heavy`
 - `fermi_breakdown`, `higgs_mass_below`, `higgs_partialWave_small`
 - `exists_wDecayRate`: the hypotheses can be satisfied
 -/
@@ -50,6 +57,13 @@ def topMass : ℝ := 172.7
 
 /-- The mass of the Higgs boson in `GeV`, a measured number. -/
 def higgsBosonMass : ℝ := 125.2
+
+/-- The mass of the τ lepton in `GeV`, a measured number. -/
+def tauMass : ℝ := 1.777
+
+/-- The running mass of the bottom quark at the scale of the mass of the Higgs boson in `GeV`, an
+input. -/
+def bottomMassAtHiggs : ℝ := 2.8
 
 /-- The invisible width of the Z boson divided by the width into one charged lepton, a measured
 number. -/
@@ -84,7 +98,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {γ : Fin 4 → Matrix n n ℂ}
 
 /-- **There are three light neutrinos.** If the invisible width of the Z boson is that of `N`
 neutrinos, `Γ_inv = N Γ_ν`, with `Γ_ν`, `Γ_ℓ` of lowest order and `0.2 ≤ sin²θ_W ≤ 0.3`, and if
-`Γ_inv/Γ_ℓ` lies within one standard deviation of the measured `5.943`, then `N = 3`. -/
+`Γ_inv/Γ_ℓ` differs from the measured `5.943` by at most `1`, then `N = 3`. -/
 theorem three_light_neutrinos (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
     {g g' v : ℝ} (hg : g ≠ 0) (hv : 0 < v)
     (hθ : sinWeinberg g g' ^ 2 ∈ Icc (0.2 : ℝ) 0.3) {Γν Γℓ Γinv : ℝ} {N : ℕ}
@@ -96,11 +110,11 @@ theorem three_light_neutrinos (h : IsGammaFamily γ) (hcard : Fintype.card n = 4
       (neutralCoupling g g' (1 / 2) (-1 / 2)) (neutralCoupling g g' 0 0) ε u w) Γν)
     (hℓ : IsDecayRate₂ (zMass g g' v) 0 0 (vectorFermionSquare γ
       (neutralCoupling g g' (-1 / 2) (-1 / 2)) (neutralCoupling g g' 0 (-1)) ε u w) Γℓ)
-    (hN : Γinv = N * Γν) (hm : |Γinv / Γℓ - invisibleRatio| ≤ invisibleRatioError) :
+    (hN : Γinv = N * Γν) (hm : |Γinv / Γℓ - invisibleRatio| ≤ 1) :
     N = 3 := by
   have h1 := neutrinoRatio_mem_Icc hθ
   rw [← zRatio_neutrino_lepton h hcard hg hv hε hu hw hν hℓ] at h1
-  rw [hN, mul_div_assoc, abs_le, invisibleRatio, invisibleRatioError] at hm
+  rw [hN, mul_div_assoc, abs_le, invisibleRatio] at hm
   set r := Γν / Γℓ
   have hlo : 2 < N := by
     by_contra hc
@@ -130,6 +144,59 @@ theorem three_neutrinos_lowest_order :
   · rw [invisibleRatioError, invisibleRatio,
       abs_of_nonneg (by linarith [h.1])]
     linarith [h.2]
+
+/-- **Three neutrinos agree with the measurement**: with `sin²θ_W = 0.2312` the rates of lowest
+order give `3 Γ_ν/Γ_ℓ` within two standard deviations of the measured number. -/
+theorem three_neutrinos_rates (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
+    {g g' v : ℝ} (hg : g ≠ 0) (hv : 0 < v) (hθ : sinWeinberg g g' ^ 2 = 0.2312) {Γν Γℓ : ℝ}
+    {ε : Fin 3 → FourVector}
+    (hε : IsPolarizationTriple (fourMomentum (zMass g g' v) 0) (zMass g g' v) ε)
+    {u w : Momentum → Fin 2 → n → ℂ} (hu : ∀ p, IsSpinorPair γ 0 (fourMomentum 0 p) (u p))
+    (hw : ∀ k, IsSpinorPair γ 0 (fourMomentum 0 k) (w k))
+    (hν : IsDecayRate₂ (zMass g g' v) 0 0 (vectorFermionSquare γ
+      (neutralCoupling g g' (1 / 2) (-1 / 2)) (neutralCoupling g g' 0 0) ε u w) Γν)
+    (hℓ : IsDecayRate₂ (zMass g g' v) 0 0 (vectorFermionSquare γ
+      (neutralCoupling g g' (-1 / 2) (-1 / 2)) (neutralCoupling g g' 0 (-1)) ε u w) Γℓ) :
+    |3 * Γν / Γℓ - invisibleRatio| < 2 * invisibleRatioError := by
+  rw [mul_div_assoc, zRatio_neutrino_lepton h hcard hg hv hε hu hw hν hℓ, hθ]
+  exact three_neutrinos_lowest_order.2.2
+
+/-- **The hypotheses on the number of neutrinos can be satisfied**, with Dirac's matrices and
+`sin²θ_W = 0.2312`. -/
+theorem exists_three_neutrinos :
+    ∃ (g g' v : ℝ) (ε : Fin 3 → FourVector) (u : Momentum → Fin 2 → SpinorIndex → ℂ)
+      (Γν Γℓ : ℝ), g ≠ 0 ∧ 0 < v ∧ sinWeinberg g g' ^ 2 = 0.2312 ∧
+      IsPolarizationTriple (fourMomentum (zMass g g' v) 0) (zMass g g' v) ε ∧
+      (∀ p, IsSpinorPair diracGamma 0 (fourMomentum 0 p) (u p)) ∧
+      IsDecayRate₂ (zMass g g' v) 0 0 (vectorFermionSquare diracGamma
+        (neutralCoupling g g' (1 / 2) (-1 / 2)) (neutralCoupling g g' 0 0) ε u u) Γν ∧
+      IsDecayRate₂ (zMass g g' v) 0 0 (vectorFermionSquare diracGamma
+        (neutralCoupling g g' (-1 / 2) (-1 / 2)) (neutralCoupling g g' 0 (-1)) ε u u) Γℓ ∧
+      |3 * Γν / Γℓ - invisibleRatio| < 2 * invisibleRatioError := by
+  obtain ⟨g, hg0, hg2⟩ : ∃ g : ℝ, 0 < g ∧ g ^ 2 = 0.7688 :=
+    ⟨√0.7688, sqrt_pos.2 (by norm_num), sq_sqrt (by norm_num)⟩
+  obtain ⟨g', hg'⟩ : ∃ g' : ℝ, g' ^ 2 = 0.2312 := ⟨√0.2312, sq_sqrt (by norm_num)⟩
+  have hsum : g ^ 2 + g' ^ 2 = 1 := by
+    rw [hg2, hg']
+    norm_num
+  have hθ : sinWeinberg g g' ^ 2 = 0.2312 := by
+    rw [sinWeinberg, hsum, sqrt_one, div_one, hg']
+  have hM : 0 < zMass g g' 1 := by
+    rw [zMass, hsum, sqrt_one]
+    norm_num
+  have hcard : Fintype.card SpinorIndex = 4 := by simp
+  obtain ⟨u, hu⟩ := exists_spinorFamily isGammaFamily_diracGamma.toIsClifford hcard (m := 0)
+    (M := 0) rfl
+  obtain ⟨ε, hε⟩ := exists_isPolarizationTriple hM (minkowski_fourMomentum_self _ 0)
+  have rate := fun T₃ Q : ℝ => (isDecayRate_zFermion_iff isGammaFamily_diracGamma hcard
+    hg0.ne' one_pos T₃ Q 1 hε hu hu).2 rfl
+  simp only [one_mul] at rate
+  have hν := rate (1 / 2) 0
+  have hℓ := rate (-1 / 2) (-1)
+  rw [show (0 : ℝ) - 1 / 2 = -1 / 2 by ring] at hν
+  rw [show (-1 : ℝ) - -1 / 2 = -1 / 2 by ring] at hℓ
+  exact ⟨g, g', 1, ε, u, _, _, hg0.ne', one_pos, hθ, hε, hu, hν, hℓ,
+    three_neutrinos_rates isGammaFamily_diracGamma hcard hg0.ne' one_pos hθ hε hu hu hν hℓ⟩
 
 /-! ### The widths -/
 
@@ -202,14 +269,102 @@ theorem top_fraction :
     1 / (1 + 2 * (wBosonMass ^ 2 / topMass ^ 2)) ∈ Ioo (0.69 : ℝ) 0.7 := by
   norm_num [wBosonMass, topMass]
 
+/-- **The Higgs boson prefers heavy fermions**: `Γ(H → ττ) ≈ 0.26 MeV`, `Γ(H → bb̄) ≈ 1.93 MeV`
+with three colours, and their ratio is about `7.4`. -/
+theorem higgs_prefers_heavy (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) {g v Γτ Γb : ℝ}
+    (hg : g ≠ 0) (hv : v ≠ 0) (hG : fermiCouplingOfW g v = fermiConstantGeV)
+    {uτ wτ ub wb : Momentum → Fin 2 → n → ℂ}
+    (huτ : ∀ p, IsSpinorPair γ tauMass (fourMomentum tauMass p) (uτ p))
+    (hwτ : ∀ q, IsSpinorPair γ (-tauMass) (fourMomentum tauMass q) (wτ q))
+    (hub : ∀ p, IsSpinorPair γ bottomMassAtHiggs (fourMomentum bottomMassAtHiggs p) (ub p))
+    (hwb : ∀ q, IsSpinorPair γ (-bottomMassAtHiggs) (fourMomentum bottomMassAtHiggs q) (wb q))
+    (hτ : IsDecayRate₂ higgsBosonMass tauMass tauMass
+      (higgsFermionSquare γ tauMass v uτ wτ) Γτ)
+    (hb : IsDecayRate₂ higgsBosonMass bottomMassAtHiggs bottomMassAtHiggs
+      (fun p q => 3 * higgsFermionSquare γ bottomMassAtHiggs v ub wb p q) Γb) :
+    Γτ ∈ Ioo 0.000259 0.00026 ∧ Γb ∈ Ioo 0.00192 0.00193 ∧ Γb / Γτ ∈ Ioo 7.4 7.5 := by
+  have hr : √2 / π ∈ Ioo (0.45015 : ℝ) 0.45017 := by
+    have h1 : (1.41421 : ℝ) < √2 := (lt_sqrt (by norm_num)).2 (by norm_num)
+    have h2 : √2 < 1.414214 := (sqrt_lt' (by norm_num)).2 (by norm_num)
+    have h3 := pi_gt_d6
+    have h4 := pi_lt_d6
+    exact ⟨(lt_div_iff₀ pi_pos).2 (by linarith), (div_lt_iff₀ pi_pos).2 (by linarith)⟩
+  have hv2 : 1 / v ^ 2 = √2 * fermiConstantGeV := by
+    have : (√2 : ℝ) ≠ 0 := (sqrt_pos.2 two_pos).ne'
+    rw [← hG, fermiCouplingOfW_eq hg]
+    field_simp
+  -- the phase space factor `β³` lies between `(1 - x)²` and `1 - x`
+  have hβ : ∀ x : ℝ, 0 ≤ x → x ≤ 1 → √(1 - x) ^ 3 ∈ Icc ((1 - x) ^ 2) (1 - x) := by
+    intro x h0 h1
+    have hy : 0 ≤ 1 - x := sub_nonneg.2 h1
+    have hs : √(1 - x) ^ 2 = 1 - x := sq_sqrt hy
+    have hs1 : √(1 - x) ≤ 1 := sqrt_le_one.2 (by linarith)
+    have hsx : 1 - x ≤ √(1 - x) := by nlinarith [sqrt_nonneg (1 - x)]
+    rw [pow_succ _ 2, hs]
+    exact ⟨by nlinarith, mul_le_of_le_one_right hy hs1⟩
+  -- the rate for a fermion of mass `m` with `K` colours
+  have rate : ∀ K m : ℝ, K * (m ^ 2 * higgsBosonMass / (8 * π * v ^ 2)
+        * √(1 - 4 * m ^ 2 / higgsBosonMass ^ 2) ^ 3)
+      = K * m ^ 2 * higgsBosonMass * fermiConstantGeV / 8 * (√2 / π)
+        * √(1 - 4 * m ^ 2 / higgsBosonMass ^ 2) ^ 3 := by
+    intro K m
+    rw [show m ^ 2 * higgsBosonMass / (8 * π * v ^ 2)
+      = m ^ 2 * higgsBosonMass / (8 * π) * (1 / v ^ 2) by ring, hv2]
+    ring
+  have h1 := (isDecayRate_higgsFermion_iff h hcard (m := tauMass) (M := higgsBosonMass)
+    (by norm_num [tauMass]) (by norm_num [tauMass, higgsBosonMass]) hv 1 huτ hwτ).1
+    (by simpa only [one_mul] using hτ)
+  have h2 := (isDecayRate_higgsFermion_iff h hcard (m := bottomMassAtHiggs)
+    (M := higgsBosonMass) (by norm_num [bottomMassAtHiggs])
+    (by norm_num [bottomMassAtHiggs, higgsBosonMass]) hv 3 hub hwb).1 hb
+  rw [rate] at h1 h2
+  have b1 := hβ (4 * tauMass ^ 2 / higgsBosonMass ^ 2)
+    (by norm_num [tauMass, higgsBosonMass]) (by norm_num [tauMass, higgsBosonMass])
+  have b2 := hβ (4 * bottomMassAtHiggs ^ 2 / higgsBosonMass ^ 2)
+    (by norm_num [bottomMassAtHiggs, higgsBosonMass])
+    (by norm_num [bottomMassAtHiggs, higgsBosonMass])
+  set β₁ := √(1 - 4 * tauMass ^ 2 / higgsBosonMass ^ 2) ^ 3
+  set β₂ := √(1 - 4 * bottomMassAtHiggs ^ 2 / higgsBosonMass ^ 2) ^ 3
+  have c1 : β₁ ∈ Icc (0.9983 : ℝ) 0.9992 :=
+    ⟨le_trans (by norm_num [tauMass, higgsBosonMass]) b1.1,
+      b1.2.trans (by norm_num [tauMass, higgsBosonMass])⟩
+  have c2 : β₂ ∈ Icc (0.996 : ℝ) 0.998 :=
+    ⟨le_trans (by norm_num [bottomMassAtHiggs, higgsBosonMass]) b2.1,
+      b2.2.trans (by norm_num [bottomMassAtHiggs, higgsBosonMass])⟩
+  have prod : ∀ {β a b : ℝ}, 0 < a → β ∈ Icc a b →
+      √2 / π * β ∈ Ioo (0.45015 * a) (0.45017 * b) := by
+    intro β a b ha hβ
+    have hβ0 : 0 < β := ha.trans_le hβ.1
+    have hr0 : 0 < √2 / π := lt_trans (by norm_num) hr.1
+    exact ⟨mul_lt_mul hr.1 hβ.1 ha hr0.le,
+      mul_lt_mul hr.2 hβ.2 hβ0 (by norm_num)⟩
+  have p1 := prod (by norm_num) c1
+  have p2 := prod (by norm_num) c2
+  rw [mul_assoc] at h1 h2
+  have e1 : Γτ ∈ Ioo 0.000259 0.0002593 := by
+    rw [h1]
+    norm_num only [tauMass, higgsBosonMass, fermiConstantGeV] at p1 ⊢
+    constructor <;> linarith [p1.1, p1.2]
+  have e2 : Γb ∈ Ioo 0.001924 0.001929 := by
+    rw [h2]
+    norm_num only [bottomMassAtHiggs, higgsBosonMass, fermiConstantGeV] at p2 ⊢
+    constructor <;> linarith [p2.1, p2.2]
+  have h0 : 0 < Γτ := lt_trans (by norm_num) e1.1
+  refine ⟨⟨e1.1, e1.2.trans (by norm_num)⟩,
+    ⟨lt_trans (by norm_num) e2.1, e2.2.trans (by norm_num)⟩,
+    (lt_div_iff₀ h0).2 ?_, (div_lt_iff₀ h0).2 ?_⟩
+  · linarith [e1.2, e2.1]
+  · linarith [e1.1, e2.2]
+
 /-! ### The limits of unitarity -/
 
 /-- **Fermi's theory fails below `618 GeV`**: conservation of probability allows the lowest order
 only for `√s < 618`. -/
-theorem fermi_breakdown {s : ℝ} {a : ℂ} (hu : IsElasticUnitary a)
-    (ha : IsSWave (fun _ => 4 * √2 * fermiConstantGeV * s) a.re) : s < 618 ^ 2 := by
+theorem fermi_breakdown {s : ℝ} {ι : Type*} [Fintype ι] [DecidableEq ι] {a : Matrix ι ι ℂ}
+    (hS : 1 + (2 * Complex.I) • a ∈ unitaryGroup ι ℂ) {f i : ι} (hfi : f ≠ i)
+    (ha : IsSWave (fun _ => 4 * √2 * fermiConstantGeV * s) ‖a f i‖) : s < 618 ^ 2 := by
   have hG : 0 < fermiConstantGeV := by norm_num [fermiConstantGeV]
-  refine (fermi_unitarity_bound hG hu ha).trans_lt ((div_lt_iff₀ hG).2 ?_)
+  refine (fermi_unitarity_bound hG hS hfi ha).trans_lt ((div_lt_iff₀ hG).2 ?_)
   refine sqrt_two_mul_pi_bounds.2.trans ?_
   norm_num [fermiConstantGeV]
 

@@ -135,7 +135,8 @@ theorem trace_chiral_square (h : IsClifford γ) (hcard : Fintype.card n = 4)
         * (slash γ a + M • 1)).trace
       = ((8 * (2 * (minkowski x a * minkowski x b) - minkowski x x * minkowski a b) : ℝ) : ℂ) := by
   have hdet : fourDet x b x a = 0 := det_zero_of_row_eq (i := 0) (j := 2) (by decide) rfl
-  rw [trace_chiral_current h hcard, hdet, ofReal_zero, mul_zero, add_zero, minkowski_comm b a, minkowski_comm b x]
+  rw [trace_chiral_current h hcard, hdet, ofReal_zero, mul_zero, add_zero, minkowski_comm b a,
+    minkowski_comm b x]
   congr 1
   ring
 

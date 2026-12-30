@@ -1,20 +1,23 @@
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.UnitaryGroup
 
 /-!
-# The disc `|1 + 2ia| ≤ 1`
+# The disc `|1 + 2ia| ≤ 1` and the elements of a unitary matrix `1 + 2ia`
 
 The complex numbers `a` with `|1 + 2ia| ≤ 1` form the disc of radius `½` about `i/2`. The diagonal
-elements `⟨x, a x⟩` of a matrix `a` for which `1 + 2ia` is unitary lie in it.
+elements `⟨x, a x⟩` of a matrix `a` for which `1 + 2ia` is unitary lie in it, and the elements of
+`a` off the diagonal have modulus at most `½`.
 
 ## Main results
 - `norm_sq_le_im_of_norm_one_add_le`, `norm_le_one_of_norm_one_add_le`,
   `abs_re_le_half_of_norm_one_add_le`
 - `exists_norm_one_add_le_re_eq`: every real part between `-½` and `½` occurs
 - `norm_one_add_expectation_le_one`
+- `norm_le_half_of_unitary`, `exists_unitary_norm_eq`: the elements of `a` off the diagonal
 -/
 
 @[expose] public section
@@ -76,5 +79,41 @@ theorem norm_one_add_expectation_le_one {ι : Type*} [Fintype ι] [DecidableEq �
   have h3 := norm_inner_le_norm (𝕜 := ℂ) (WithLp.toLp 2 x) (WithLp.toLp 2 (S *ᵥ x))
   rw [EuclideanSpace.inner_toLp_toLp, dotProduct_comm, hn x hx, hn _ h2, one_mul] at h3
   rwa [h1]
+
+/-- **The elements of `a` off the diagonal**: if `1 + 2ia` is unitary, `|a_fi| ≤ ½` for `f ≠ i`,
+since the elements of a unitary matrix have modulus at most one. -/
+theorem norm_le_half_of_unitary {ι : Type*} [Fintype ι] [DecidableEq ι] {a : Matrix ι ι ℂ}
+    (hS : 1 + (2 * I) • a ∈ unitaryGroup ι ℂ) {f i : ι} (hfi : f ≠ i) : ‖a f i‖ ≤ 1 / 2 := by
+  have h := entry_norm_bound_of_unitary hS f i
+  rw [Matrix.add_apply, one_apply_ne hfi, zero_add, Matrix.smul_apply, smul_eq_mul, norm_mul,
+    norm_mul, RCLike.norm_ofNat, norm_I, mul_one] at h
+  linarith
+
+/-- Every value between `0` and `½` occurs: the rotation by the angle with sine `2t`. -/
+theorem exists_unitary_norm_eq {t : ℝ} (h0 : 0 ≤ t) (h : t ≤ 1 / 2) :
+    ∃ a : Matrix (Fin 2) (Fin 2) ℂ, 1 + (2 * I) • a ∈ unitaryGroup (Fin 2) ℂ ∧ ‖a 1 0‖ = t := by
+  set c := √(1 - (2 * t) ^ 2) with hc
+  have hcs : c ^ 2 + (2 * t) ^ 2 = 1 := by
+    have : 0 ≤ 1 - (2 * t) ^ 2 := by nlinarith
+    rw [hc, Real.sq_sqrt this]
+    ring
+  have hC : (c : ℂ) ^ 2 + (2 * (t : ℂ)) ^ 2 = 1 := by exact_mod_cast hcs
+  set R : Matrix (Fin 2) (Fin 2) ℂ := !![(c : ℂ), -(2 * t); 2 * t, c] with hR
+  have h2I : (2 * I : ℂ) ≠ 0 := mul_ne_zero two_ne_zero I_ne_zero
+  have hS : 1 + (2 * I) • ((2 * I)⁻¹ • (R - 1)) = R := by
+    rw [smul_inv_smul₀ h2I, add_sub_cancel]
+  refine ⟨(2 * I)⁻¹ • (R - 1), ?_, ?_⟩
+  · rw [hS, mem_unitaryGroup_iff']
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [hR, Matrix.mul_apply, Fin.sum_univ_two, map_ofNat] <;>
+      first
+        | linear_combination hC
+        | ring
+  · have e : ((2 * I)⁻¹ • (R - 1)) 1 0 = (2 * I)⁻¹ * (2 * t) := by
+      simp [hR]
+    rw [e, norm_mul, norm_inv, norm_mul, norm_mul, RCLike.norm_ofNat, norm_I, norm_real,
+      Real.norm_of_nonneg h0]
+    ring
 
 end PhysicsMath.Mathematics
