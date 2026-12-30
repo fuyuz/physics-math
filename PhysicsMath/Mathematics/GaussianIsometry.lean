@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
@@ -18,11 +19,13 @@ probability theory; no physical assumption is used.
 - `map_mulVec_stdGaussianPi`: `A g` is standard Gaussian if `A Aᵀ = 1`
 - `integral_comp_mulVec_stdGaussianPi`: invariance under orthogonal matrices
 - `integral_eval_mul_eval_stdGaussianPi`: `E g_k g_l = δ_kl`
+- `realifyMatrix_mul_transpose`: a unitary matrix is orthogonal on the real and imaginary parts
 -/
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Matrix WithLp
+open MeasureTheory ProbabilityTheory Matrix WithLp Finset
+open scoped ComplexConjugate
 
 namespace PhysicsMath.Mathematics
 
@@ -116,5 +119,67 @@ theorem integral_eval_mul_eval_stdGaussianPi [DecidableEq κ] (k l : κ) :
     rw [(h1.indepFun h).integral_fun_mul_eq_mul_integral (measurable_pi_apply k).aestronglyMeasurable
       (measurable_pi_apply l).aestronglyMeasurable,
       integral_eval_stdGaussianPi, zero_mul]
+
+/-! ### Complex coefficients -/
+
+/-- The real matrix that a complex matrix is on the real and imaginary parts. -/
+noncomputable def realifyMatrix {n : Type*} (K : Matrix n n ℂ) :
+    Matrix (n × Fin 2) (n × Fin 2) ℝ :=
+  of fun x y => ![![(K x.1 y.1).re, -(K x.1 y.1).im], ![(K x.1 y.1).im, (K x.1 y.1).re]] x.2 y.2
+
+theorem realifyMatrix_mul_transpose {n : Type*} [Fintype n] [DecidableEq n]
+    {K : Matrix n n ℂ} (hK : K * Kᴴ = 1) : realifyMatrix K * (realifyMatrix K)ᵀ = 1 := by
+  have h : ∀ a b : n, ∑ c, K a c * conj (K b c) = (1 : Matrix n n ℂ) a b := fun a b => by
+    rw [← hK, Matrix.mul_apply]
+    rfl
+  have hre : ∀ a b : n, ∑ c, ((K a c).re * (K b c).re + (K a c).im * (K b c).im)
+      = (1 : Matrix n n ℝ) a b := fun a b => by
+    have := congrArg Complex.re (h a b)
+    simp only [Complex.re_sum, Complex.mul_re, Complex.conj_re, Complex.conj_im, mul_neg,
+      sub_neg_eq_add] at this
+    rw [this, Matrix.one_apply, Matrix.one_apply]
+    split_ifs <;> simp
+  have him : ∀ a b : n, ∑ c, ((K a c).im * (K b c).re - (K a c).re * (K b c).im) = 0 :=
+    fun a b => by
+      have := congrArg Complex.im (h a b)
+      simp only [Complex.im_sum, Complex.mul_im, Complex.conj_re, Complex.conj_im,
+        mul_neg] at this
+      have e : ((1 : Matrix n n ℂ) a b).im = 0 := by
+        rw [Matrix.one_apply]
+        split_ifs <;> simp
+      rw [e] at this
+      rw [← this]
+      exact sum_congr rfl fun c _ => by ring
+  ext ⟨a, s⟩ ⟨b, t⟩
+  rw [Matrix.mul_apply, Fintype.sum_prod_type, Matrix.one_apply]
+  simp only [realifyMatrix, transpose_apply, of_apply, Fin.sum_univ_two, Prod.mk.injEq, ite_and]
+  fin_cases s <;> fin_cases t
+  all_goals simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_neg, neg_mul, neg_neg, one_ne_zero,
+    zero_ne_one, ite_true, ite_false, ite_self]
+  · rw [hre, Matrix.one_apply]
+  · rw [← neg_eq_zero, ← sum_neg_distrib, ← him a b]
+    refine sum_congr rfl fun c _ => by ring
+  · rw [← him a b]
+    refine sum_congr rfl fun c _ => by ring
+  · rw [← Matrix.one_apply, ← hre a b]
+    exact sum_congr rfl fun c _ => by ring
+
+/-- The complex vector with the given real and imaginary parts. -/
+noncomputable def complexVector {n : Type*} (g : n × Fin 2 → ℝ) : n → ℂ :=
+  fun i => g (i, 0) + Complex.I * g (i, 1)
+
+/-- A complex matrix acts on the complex vector as `realifyMatrix` does on its parts. -/
+theorem complexVector_realifyMatrix_mulVec {n : Type*} [Fintype n] (K : Matrix n n ℂ)
+    (g : n × Fin 2 → ℝ) :
+    complexVector (realifyMatrix K *ᵥ g) = K *ᵥ complexVector g := by
+  funext i
+  simp only [complexVector, mulVec, dotProduct, Fintype.sum_prod_type, Fin.sum_univ_two,
+    realifyMatrix, of_apply, cons_val_zero, cons_val_one, cons_val_fin_one]
+  push_cast
+  rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  conv_rhs => rw [← Complex.re_add_im (K i k)]
+  linear_combination (-((K i k).im : ℂ) * (g (k, 1) : ℂ)) * Complex.I_mul_I
 
 end PhysicsMath.Mathematics

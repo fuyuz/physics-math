@@ -436,49 +436,6 @@ theorem iIndepFun_orthogonal_entries [LinearOrder ι] :
 
 /-! ### No preferred basis -/
 
-/-- The real matrix that a complex matrix is on the real and imaginary parts. -/
-private noncomputable def realify {n : Type*} (K : Matrix n n ℂ) :
-    Matrix (n × Fin 2) (n × Fin 2) ℝ :=
-  of fun x y => ![![(K x.1 y.1).re, -(K x.1 y.1).im], ![(K x.1 y.1).im, (K x.1 y.1).re]] x.2 y.2
-
-private theorem realify_mul_transpose {n : Type*} [Fintype n] [DecidableEq n]
-    {K : Matrix n n ℂ} (hK : K * Kᴴ = 1) : realify K * (realify K)ᵀ = 1 := by
-  have h : ∀ a b : n, ∑ c, K a c * conj (K b c) = (1 : Matrix n n ℂ) a b := fun a b => by
-    rw [← hK, Matrix.mul_apply]
-    rfl
-  have hre : ∀ a b : n, ∑ c, ((K a c).re * (K b c).re + (K a c).im * (K b c).im)
-      = (1 : Matrix n n ℝ) a b := fun a b => by
-    have := congrArg Complex.re (h a b)
-    simp only [Complex.re_sum, Complex.mul_re, Complex.conj_re, Complex.conj_im, mul_neg,
-      sub_neg_eq_add] at this
-    rw [this, Matrix.one_apply, Matrix.one_apply]
-    split_ifs <;> simp
-  have him : ∀ a b : n, ∑ c, ((K a c).im * (K b c).re - (K a c).re * (K b c).im) = 0 :=
-    fun a b => by
-      have := congrArg Complex.im (h a b)
-      simp only [Complex.im_sum, Complex.mul_im, Complex.conj_re, Complex.conj_im,
-        mul_neg] at this
-      have e : ((1 : Matrix n n ℂ) a b).im = 0 := by
-        rw [Matrix.one_apply]
-        split_ifs <;> simp
-      rw [e] at this
-      rw [← this]
-      exact sum_congr rfl fun c _ => by ring
-  ext ⟨a, s⟩ ⟨b, t⟩
-  rw [Matrix.mul_apply, Fintype.sum_prod_type, Matrix.one_apply]
-  simp only [realify, transpose_apply, of_apply, Fin.sum_univ_two, Prod.mk.injEq, ite_and]
-  fin_cases s <;> fin_cases t
-  all_goals simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue, Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_neg, neg_mul, neg_neg, one_ne_zero,
-    zero_ne_one, ite_true, ite_false, ite_self]
-  · rw [hre, Matrix.one_apply]
-  · rw [← neg_eq_zero, ← sum_neg_distrib, ← him a b]
-    refine sum_congr rfl fun c _ => by ring
-  · rw [← him a b]
-    refine sum_congr rfl fun c _ => by ring
-  · rw [← Matrix.one_apply, ← hre a b]
-    exact sum_congr rfl fun c _ => by ring
-
 omit [Fintype ι] [DecidableEq ι] in
 /-- The real and imaginary parts of a complex coefficient. -/
 private theorem sum_realify (w : ℂ) (A B : Matrix ι ι ℂ) (t : Fin 2) :
@@ -564,7 +521,7 @@ theorem integral_unitary_conj {E : Type*} [NormedAddCommGroup E] [NormedSpace �
         rfl
       rw [e, ← Matrix.map_mul, hUU, Matrix.map_one _ (map_zero _) (map_one _)]
     rw [hK, conjTranspose_kronecker, ← mul_kronecker_mul, hUU, h1, one_kronecker_one]
-  rw [← integral_comp_mulVec_stdGaussianPi (realify_mul_transpose hKK)
+  rw [← integral_comp_mulVec_stdGaussianPi (realifyMatrix_mul_transpose hKK)
     fun g => f (gaussianMatrix unitaryBasis g)]
   refine integral_congr_ae (.of_forall fun g => congrArg f ?_)
   rw [mul_gaussianMatrix_mul, gaussianMatrix_mulVec]
@@ -580,7 +537,7 @@ theorem integral_unitary_conj {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     rw [← sum_kronecker_smul_single]
     refine Fintype.sum_equiv (Equiv.prodComm ι ι) _ _ fun k => ?_
     simp [hKkl, conjTranspose_apply, mul_comm]
-  have key : ∀ k : ι × ι, ∑ s, (realify K (k, s) ((c, d), t) : ℂ) •
+  have key : ∀ k : ι × ι, ∑ s, (realifyMatrix K (k, s) ((c, d), t) : ℂ) •
         ![single k.1 k.2 1 + single k.2 k.1 1,
           Complex.I • (single k.1 k.2 (1 : ℂ) - single k.2 k.1 1)] s
       = ![K k (c, d) • single k.1 k.2 1 + conj (K k (c, d)) • single k.2 k.1 1,
