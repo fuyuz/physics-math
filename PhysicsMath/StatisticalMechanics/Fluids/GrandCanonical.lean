@@ -202,6 +202,45 @@ theorem hasDerivAt_partitionSum (h : IsStableFactor e b) (z : ℝ) :
   simp only [grandSum_fin_zero, Fin.prod_univ_zero, one_mul] at this
   exact this
 
+/-- **The series of the one-body sums**: `∑ z^N/N! ∫ ∑ g(x i) w(x) = z ∫ g(t) Ξ_t dt`. -/
+theorem hasSum_sum_mul_weight (h : IsStableFactor e b) {g : X → ℝ} (hg : Measurable g) {M : ℝ}
+    (hM : ∀ t, |g t| ≤ M) (z : ℝ) :
+    HasSum (fun N : ℕ => z ^ N / N ! * ∫ x, (∑ i, g (x i)) * boltzmannWeight e x
+        ∂(Measure.pi fun _ : Fin N => μ))
+      (z * ∫ t, g t * grandSum μ e z ![t] ∂μ) := by
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0)
+  set K := exp (b * 2) ^ 1 * exp b * μ.real Set.univ with hK
+  have hm : ∀ N, Measurable fun t : X => g t * insertion μ e N ![t] := fun N =>
+    hg.mul (h.measurable_insertion.comp (Measurable.of_eval fun i => by
+      simpa [Fin.fin_one_eq_zero i] using measurable_id'))
+  have hbound : ∀ N t, |g t * insertion μ e N ![t]| ≤ M * K ^ N := fun N t => by
+    rw [abs_mul]
+    exact mul_le_mul (hM t) ((h.abs_insertion_le _ _).trans_eq (one_mul _)) (abs_nonneg _) hM0
+  have habs : ∀ N, |∫ t, g t * insertion μ e N ![t] ∂μ| ≤ M * μ.real Set.univ * K ^ N := by
+    intro N
+    rw [← Real.norm_eq_abs]
+    refine (norm_integral_le_of_norm_le_const (ae_of_all _ fun t =>
+      (Real.norm_eq_abs _).le.trans (hbound N t))).trans_eq ?_
+    ring
+  have hs : HasSum (fun N : ℕ => z ^ N / N ! * ∫ t, g t * insertion μ e N ![t] ∂μ)
+      (∫ t, g t * grandSum μ e z ![t] ∂μ) := by
+    refine (summable_pow_div_factorial_mul habs z).hasSum_iff.2 ?_
+    rw [← integral_tsum_pow_div_factorial_mul (f := fun N t => g t * insertion μ e N ![t])
+      (fun N => (hm N).aestronglyMeasurable) hbound z]
+    refine integral_congr_ae (ae_of_all _ fun t => ?_)
+    simp only [grandSum, ← tsum_mul_left]
+    exact tsum_congr fun N => by ring
+  have hterm : ∀ N : ℕ, z ^ (N + 1) / (N + 1)! * ∫ x, (∑ i, g (x i)) * boltzmannWeight e x
+        ∂(Measure.pi fun _ : Fin (N + 1) => μ)
+      = z * (z ^ N / N ! * ∫ t, g t * insertion μ e N ![t] ∂μ) := fun N => by
+    rw [integral_sum_mul_weight h hg hM, Nat.factorial_succ, pow_succ]
+    push_cast
+    field_simp
+  have := hs.mul_left z
+  simp only [← hterm] at this
+  refine (hasSum_nat_add_iff' 1).1 ?_
+  simpa using this
+
 /-! ### Mean and variance of the particle number -/
 
 private theorem tsum_number (h : IsStableFactor e b) (z : ℝ) :
