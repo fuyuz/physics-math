@@ -3,6 +3,7 @@ module
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.MetricSpace.Contracting
 public import PhysicsMath.Astrophysics.RadiativeTransfer.Smoothing
+public import PhysicsMath.Mathematics.HalfLineLimits
 
 /-!
 # The `√ε` law
@@ -365,23 +366,13 @@ theorem apply_zero (h : IsScatteringSource ε B S) (hε : 0 < ε) (hε1 : ε ≤
     ring
   have hc : ContinuousOn Q (Ici 0) :=
     (h.continuous.continuousOn.pow 2).sub (continuousOn_const.mul (continuousOn_rybicki hM))
-  have hconst : ∀ τ, 0 < τ → Q τ = Q 0 := by
-    intro τ hτ
-    have h1 : ∀ x ∈ Ioo 0 τ, Q τ = Q x := fun x hx => by
-      exact constant_of_has_deriv_right_zero (a := x) (b := τ)
-        (hc.mono fun t ht => hx.1.le.trans ht.1)
-        (fun t ht => (hd t (hx.1.trans_le ht.1)).hasDerivWithinAt) τ ⟨hx.2.le, le_rfl⟩
-    have h2 : Tendsto Q (𝓝[Ioo 0 τ] 0) (𝓝 (Q 0)) :=
-      (hc 0 self_mem_Ici).mono_left (nhdsWithin_mono _ fun t ht => ht.1.le)
-    have : (𝓝[Ioo 0 τ] (0 : ℝ)).NeBot := left_nhdsWithin_Ioo_neBot hτ
-    exact tendsto_nhds_unique (tendsto_const_nhds.congr'
-      (eventually_mem_nhdsWithin.mono h1)) h2
+  have hconst : ∀ τ, 0 ≤ τ → Q τ = Q 0 := fun τ hτ => eq_of_hasDerivAt_zero_Ioi hc hd hτ
   have hlim : Tendsto Q atTop (𝓝 (B ^ 2 - (1 - ε) * (B * B))) :=
     ((h.tendsto hε hε1 hB).pow 2).sub
       ((tendsto_rybicki hM (h.tendsto hε hε1 hB)).const_mul (1 - ε))
   have h0 : Q 0 = B ^ 2 - (1 - ε) * (B * B) :=
     tendsto_nhds_unique (tendsto_const_nhds.congr'
-      ((eventually_gt_atTop 0).mono fun τ hτ => (hconst τ hτ).symm)) hlim
+      ((eventually_ge_atTop 0).mono fun τ hτ => (hconst τ hτ).symm)) hlim
   have h1 : S 0 ^ 2 = (√ε * B) ^ 2 := by
     simp only [hQ, rybicki_zero, mul_zero, sub_zero] at h0
     rw [h0, mul_pow, sq_sqrt hε.le]

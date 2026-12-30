@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -16,6 +17,7 @@ is used.
 ## Main results
 - `integralExpE_three_le_two`, `integralExpE_two_le_two_mul_three`: `E₂/2 ≤ E₃ ≤ E₂`
 - `abs_integralExpE_three_sub_le`: `E₃` is Lipschitz continuous
+- `hasDerivAt_integralExpE_three`: `E₃' = -E₂`
 - `tendsto_integralExpE_atTop`
 -/
 
@@ -128,6 +130,35 @@ theorem abs_integralExpE_three_sub_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) 
             mul_le_mul_of_nonneg_left h1 hμ0.le
         _ = |x - y| := mul_div_cancel₀ _ hμ0.ne'
   simpa using h
+
+/-- `E₃' = -E₂`. -/
+theorem hasDerivAt_integralExpE_three {τ : ℝ} (hτ : 0 < τ) :
+    HasDerivAt (integralExpE 3) (-integralExpE 2 τ) τ := by
+  have hm : ∀ t : ℝ, AEStronglyMeasurable (fun μ : ℝ => μ * exp (-t / μ))
+      (volume.restrict (Ι 0 1)) := fun t =>
+    (by fun_prop : Measurable fun μ : ℝ => μ * exp (-t / μ)).aestronglyMeasurable
+  have key := intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (μ := volume) (a := (0 : ℝ)) (b := 1) (x₀ := τ) (s := Ioi 0)
+    (F := fun t μ => μ * exp (-t / μ)) (F' := fun t μ => -exp (-t / μ)) (bound := fun _ => 1)
+    (Ioi_mem_nhds hτ) (Eventually.of_forall hm)
+    (by simpa using intervalIntegrable_pow_mul_exp_neg_div 1 hτ.le)
+    (by fun_prop : Measurable fun μ : ℝ => -exp (-τ / μ)).aestronglyMeasurable
+    (ae_of_all _ fun μ hμ t (ht : 0 < t) => by
+      rw [uIoc_of_le zero_le_one] at hμ
+      rw [norm_neg, Real.norm_of_nonneg (exp_pos _).le]
+      exact exp_neg_div_le_one ht.le hμ.1.le)
+    intervalIntegrable_const
+    (ae_of_all _ fun μ hμ t _ => by
+      rw [uIoc_of_le zero_le_one] at hμ
+      refine (((hasDerivAt_neg t).div_const μ).exp.const_mul μ).congr_deriv ?_
+      have := hμ.1.ne'
+      field_simp)
+  have e3 : integralExpE 3 = fun t => ∫ μ in (0 : ℝ)..1, μ * exp (-t / μ) := by
+    funext t
+    simp [integralExpE]
+  have e2 : integralExpE 2 τ = ∫ μ in (0 : ℝ)..1, exp (-τ / μ) := by simp [integralExpE]
+  rw [e3, e2, ← intervalIntegral.integral_neg]
+  exact key.2
 
 theorem tendsto_integralExpE_atTop (n : ℕ) : Tendsto (integralExpE n) atTop (𝓝 0) := by
   have h := intervalIntegral.tendsto_integral_filter_of_dominated_convergence
