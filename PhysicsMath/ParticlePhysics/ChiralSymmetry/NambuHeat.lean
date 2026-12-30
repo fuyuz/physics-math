@@ -198,11 +198,12 @@ private theorem exists_solvesThermalGap_iff (hnu : 0 < nu) (hL : 0 < L) (hG : 0 
 /-- **The critical temperature**: for `G > G_c` there is a `T_c > 0` with a solution `M > 0` of
 the gap equation exactly for `0 < T < T_c`; it is the only positive solution of the equation at
 `M = 0`. -/
-theorem exists_criticalTemperature (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
+theorem exists_criticalTemperature (hnu : 0 < nu) (hL : 0 < L)
     (hc : criticalCoupling nu L < G) :
     ∃ Tc, 0 < Tc ∧ SolvesThermalGap nu G L Tc 0
       ∧ (∀ T, 0 < T → SolvesThermalGap nu G L T 0 → T = Tc)
       ∧ ∀ T, 0 < T → ((∃ M, 0 < M ∧ SolvesThermalGap nu G L T M) ↔ T < Tc) := by
+  have hG : 0 < G := (criticalCoupling_pos hnu hL).trans hc
   have hk : 0 < nu / (2 * π ^ 2) := by positivity
   set t := 1 / (2 * G) / (nu / (2 * π ^ 2)) with ht
   have ht0 : 0 < t := by positivity
