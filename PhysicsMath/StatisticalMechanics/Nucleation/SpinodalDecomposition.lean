@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ScaledDerivatives
 public import PhysicsMath.Mathematics.PeriodicDeriv
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -84,18 +85,6 @@ structure IsLinearCahnHilliardSolution (M κ c : ℝ) (v : ℝ → ℝ → ℝ) 
 
 /-- The rate `λ(q) = −M q² (c + κ q²)` of the mode of wave number `q`. -/
 def spinodalRate (M κ c q : ℝ) : ℝ := -(M * q ^ 2 * (c + κ * q ^ 2))
-
-private theorem hasDerivAt_cos_mul (a q x : ℝ) :
-    HasDerivAt (fun y => a * cos (q * y)) (-(a * q) * sin (q * x)) x := by
-  refine (((hasDerivAt_id x).const_mul q).cos.const_mul a).congr_deriv ?_
-  simp only [id_eq]
-  ring
-
-private theorem hasDerivAt_sin_mul (a q x : ℝ) :
-    HasDerivAt (fun y => a * sin (q * y)) (a * q * cos (q * x)) x := by
-  refine (((hasDerivAt_id x).const_mul q).sin.const_mul a).congr_deriv ?_
-  simp only [id_eq]
-  ring
 
 private theorem deriv_deriv_cos_mul (a q : ℝ) :
     deriv (deriv fun y => a * cos (q * y)) = fun y => -(a * q ^ 2) * cos (q * y) := by

@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ScaledDerivatives
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -119,16 +120,6 @@ theorem driftVelocity_eq (hb : b ≠ 0) (E₁ E₂ : ℝ) :
   funext i
   fin_cases i <;> simp <;> field_simp
 
-private theorem hasDerivAt_cos_mul (ω t : ℝ) :
-    HasDerivAt (fun s => Real.cos (ω * s)) (-(Real.sin (ω * t) * ω)) t := by
-  refine (Real.hasDerivAt_cos (ω * t)).comp t ((hasDerivAt_id' t).const_mul ω) |>.congr_deriv ?_
-  ring
-
-private theorem hasDerivAt_sin_mul (ω t : ℝ) :
-    HasDerivAt (fun s => Real.sin (ω * s)) (Real.cos (ω * t) * ω) t := by
-  refine (Real.hasDerivAt_sin (ω * t)).comp t ((hasDerivAt_id' t).const_mul ω) |>.congr_deriv ?_
-  ring
-
 /-- The explicit orbit solves the equations of motion. -/
 theorem isChargeMotion_uniform (hm : m ≠ 0) (hq : q ≠ 0) (hb : b ≠ 0) (E₁ E₂ : ℝ) (x₀ v₀ : Space) :
     IsChargeMotion q m (fun _ _ => ![E₁, E₂, 0]) (fun _ _ => ![0, 0, b])
@@ -141,8 +132,8 @@ theorem isChargeMotion_uniform (hm : m ≠ 0) (hq : q ≠ 0) (hb : b ≠ 0) (E�
   have hu1 : u 1 = -(E₁ / b) := by
     rw [hu, driftVelocity_eq hb, Matrix.cons_val_one, Matrix.cons_val_zero]
   refine ⟨fun t => hasDerivAt_pi.2 fun i => ?_, fun t => hasDerivAt_pi.2 fun i => ?_⟩
-  · have hc := hasDerivAt_cos_mul ω t
-    have hs := hasDerivAt_sin_mul ω t
+  · have hc := Mathematics.hasDerivAt_cos_const_mul ω t
+    have hs := Mathematics.hasDerivAt_sin_const_mul ω t
     fin_cases i
     · refine ((((hasDerivAt_id' t).const_mul (u 0)).add (((hs.const_mul (v₀ 0 - u 0)).add
         ((hc.const_sub 1).const_mul (v₀ 1 - u 1))).div_const ω)).const_add (x₀ 0)).congr_deriv ?_
@@ -154,8 +145,8 @@ theorem isChargeMotion_uniform (hm : m ≠ 0) (hq : q ≠ 0) (hb : b ≠ 0) (E�
       field_simp
     · refine (((hasDerivAt_id' t).const_mul (v₀ 2)).const_add (x₀ 2)).congr_deriv ?_
       simp [uniformVelocity]
-  · have hc := hasDerivAt_cos_mul ω t
-    have hs := hasDerivAt_sin_mul ω t
+  · have hc := Mathematics.hasDerivAt_cos_const_mul ω t
+    have hs := Mathematics.hasDerivAt_sin_const_mul ω t
     have hmω : m * ω = q * b := by
       rw [hω]
       field_simp

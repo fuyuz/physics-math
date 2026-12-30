@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ScaledDerivatives
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import PhysicsMath.ClassicalMechanics.Chaos.Lorenz
@@ -135,14 +136,6 @@ private theorem laplacian_twoModes {A g h D p q g' h' p' q' g'' h'' p'' q'' A' D
   simp only [n10, n13, n30, n31, ite_true, ite_false, zero_add, add_zero]
   ring
 
-private theorem hasDerivAt_sin_mul (k y : ℝ) :
-    HasDerivAt (fun y => sin (k * y)) (k * cos (k * y)) y := by
-  simpa [mul_comm] using ((hasDerivAt_id' y).const_mul k).sin
-
-private theorem hasDerivAt_cos_mul (k y : ℝ) :
-    HasDerivAt (fun y => cos (k * y)) (-k * sin (k * y)) y := by
-  simpa [mul_comm] using ((hasDerivAt_id' y).const_mul k).cos
-
 /-- The components of the velocity and the temperature as separated fields. -/
 private theorem roll_modes (k : ℝ) (A B C : ℝ → ℝ) :
     (fun y => rollVelocity k A y 0) = twoModes (fun t => -(A t * π)) (fun y => sin (k * y))
@@ -180,9 +173,9 @@ private theorem materialDeriv_rollVelocity {k : ℝ} {A A' : ℝ → ℝ} {J : S
   have zero : ∀ y : ℝ, HasDerivAt (0 : ℝ → ℝ) ((0 : ℝ → ℝ) y) y := fun y => hasDerivAt_const y 0
   have z0 : HasDerivAt (0 : ℝ → ℝ) ((0 : ℝ → ℝ) (x 0)) (x 0) := zero _
   have d0 := fun κ => partialDeriv_twoModes (x := x) ((hA _ hx).mul_const π).neg z0
-    (hasDerivAt_sin_mul k) (hasDerivAt_cos_mul π) zero zero κ (p := 0) (q := 0)
+    (hasDerivAt_sin_const_mul k) (hasDerivAt_cos_const_mul π) zero zero κ (p := 0) (q := 0)
   have d2 := fun κ => partialDeriv_twoModes (x := x) ((hA _ hx).mul_const k) z0
-    (hasDerivAt_cos_mul k) (hasDerivAt_sin_mul π) zero zero κ (p := 0) (q := 0)
+    (hasDerivAt_cos_const_mul k) (hasDerivAt_sin_const_mul π) zero zero κ (p := 0) (q := 0)
   have e : (fun t => -(A t * π)) = -fun y => A y * π := rfl
   have u0 : rollVelocity k A x 0 = -(A (x 0) * π) * sin (k * x 1) * cos (π * x 3) := rfl
   have u1 : rollVelocity k A x 1 = 0 := rfl
@@ -206,10 +199,10 @@ private theorem laplacian_rollVelocity {k : ℝ} {A A' : ℝ → ℝ} {J : Set �
       ∧ spatialLaplacian (fun y => rollVelocity k A y 2) x
         = -(k ^ 2 + π ^ 2) * (A (x 0) * k) * cos (k * x 1) * sin (π * x 3) := by
   obtain ⟨m0, -, m2, -⟩ := roll_modes k A 0 0
-  have hs := hasDerivAt_sin_mul k
-  have hc := hasDerivAt_cos_mul k
-  have hsz := hasDerivAt_sin_mul π
-  have hcz := hasDerivAt_cos_mul π
+  have hs := hasDerivAt_sin_const_mul k
+  have hc := hasDerivAt_cos_const_mul k
+  have hsz := hasDerivAt_sin_const_mul π
+  have hcz := hasDerivAt_cos_const_mul π
   have zero : ∀ y : ℝ, HasDerivAt (0 : ℝ → ℝ) ((0 : ℝ → ℝ) y) y := fun y => hasDerivAt_const y 0
   have z0 : ∀ t ∈ J, HasDerivAt (0 : ℝ → ℝ) ((0 : ℝ → ℝ) t) t := fun t _ => zero t
   have hA0 : ∀ t ∈ J, HasDerivAt (fun t => -(A t * π)) (-(A' t * π)) t :=
@@ -247,17 +240,17 @@ private theorem partialDeriv_rollPressure {Pr Ra k : ℝ} {A B C A' B' C' : ℝ 
   have n23 : (2 : Fin 4) ≠ 3 := by decide
   have n30 : (3 : Fin 4) ≠ 0 := by decide
   have n31 : (3 : Fin 4) ≠ 1 := by decide
-  have hs := hasDerivAt_sin_mul k
-  have hc := hasDerivAt_cos_mul k
-  have hsz := hasDerivAt_sin_mul π
-  have hcz := hasDerivAt_cos_mul π
+  have hs := hasDerivAt_sin_const_mul k
+  have hc := hasDerivAt_cos_const_mul k
+  have hsz := hasDerivAt_sin_const_mul π
+  have hcz := hasDerivAt_cos_const_mul π
   have pc : ∀ {f : ℝ → ℝ} {f' : ℝ} (i : Fin 4), HasDerivAt f f' (x i) →
       HasFDerivAt (fun y : Event => f (y i)) (f' • ContinuousLinearMap.proj (R := ℝ) i) x :=
     fun i hf => hf.comp_hasFDerivAt x (hasFDerivAt_apply (𝕜 := ℝ) i x)
   have H : HasFDerivAt (rollPressure Pr Ra k A B C) _ x :=
     (((((pc 0 ((hB _ hx).const_mul (-(π * Ra / (k ^ 2 + π ^ 2))))).mul (pc 1 (hc _))).mul
       (pc 3 (hcz _))).add ((((pc 0 ((hC _ hx).const_mul Ra)).mul
-        (pc 3 (hasDerivAt_cos_mul (2 * π) _))).mul_const (2 * π)⁻¹))).sub
+        (pc 3 (hasDerivAt_cos_const_mul (2 * π) _))).mul_const (2 * π)⁻¹))).sub
       ((pc 0 (((hA _ hx).pow 2).div_const (2 * Pr))).mul
         (((pc 1 ((hs _).pow 2)).const_mul (π ^ 2)).add
           ((pc 3 ((hsz _).pow 2)).const_mul (k ^ 2)))))
@@ -300,11 +293,11 @@ private theorem heatResidual_roll {k : ℝ} {A B C B' C' : ℝ → ℝ} {J : Set
   have n30 : (3 : Fin 4) ≠ 0 := by decide
   have n31 : (3 : Fin 4) ≠ 1 := by decide
   obtain ⟨-, -, -, mθ⟩ := roll_modes k A B C
-  have hs := hasDerivAt_sin_mul k
-  have hc := hasDerivAt_cos_mul k
-  have hsz := hasDerivAt_sin_mul π
-  have hcz := hasDerivAt_cos_mul π
-  have h2z := hasDerivAt_sin_mul (2 * π)
+  have hs := hasDerivAt_sin_const_mul k
+  have hc := hasDerivAt_cos_const_mul k
+  have hsz := hasDerivAt_sin_const_mul π
+  have hcz := hasDerivAt_cos_const_mul π
+  have h2z := hasDerivAt_sin_const_mul (2 * π)
   have zero : ∀ y : ℝ, HasDerivAt (0 : ℝ → ℝ) ((0 : ℝ → ℝ) y) y := fun y => hasDerivAt_const y 0
   have one : ∀ y : ℝ, HasDerivAt (fun _ : ℝ => (1 : ℝ)) ((0 : ℝ → ℝ) y) y :=
     fun y => hasDerivAt_const y 1
@@ -324,7 +317,7 @@ private theorem heatResidual_roll {k : ℝ} {A B C B' C' : ℝ → ℝ} {J : Set
   have lap := laplacian_twoModes hJ (p := fun _ => 1) (q := fun z => sin (2 * π * z))
     (p' := 0) (p'' := 0) hB hC0 hc (fun y => (hs y).const_mul (-k)) hsz
     (fun z => (hcz z).const_mul π) one zero h2z
-    (fun z => (hasDerivAt_cos_mul (2 * π) z).const_mul (2 * π)) hx
+    (fun z => (hasDerivAt_cos_const_mul (2 * π) z).const_mul (2 * π)) hx
   rw [← mθ] at lap
   unfold heatResidual
   rw [lap]
@@ -446,9 +439,9 @@ theorem roll_walls {k : ℝ} {A B C A' : ℝ → ℝ} {J : Set ℝ}
   obtain ⟨m0, m1, m2, -⟩ := roll_modes k A B C
   have zero : ∀ y : ℝ, HasDerivAt (0 : ℝ → ℝ) ((0 : ℝ → ℝ) y) y := fun y => hasDerivAt_const y 0
   have d0 := fun κ => partialDeriv_twoModes (x := x) (((hA _ hx).mul_const π).neg) (zero _)
-    (hasDerivAt_sin_mul k) (hasDerivAt_cos_mul π) zero zero κ (p := 0) (q := 0)
+    (hasDerivAt_sin_const_mul k) (hasDerivAt_cos_const_mul π) zero zero κ (p := 0) (q := 0)
   have d2 := fun κ => partialDeriv_twoModes (x := x) ((hA _ hx).mul_const k) (zero _)
-    (hasDerivAt_cos_mul k) (hasDerivAt_sin_mul π) zero zero κ (p := 0) (q := 0)
+    (hasDerivAt_cos_const_mul k) (hasDerivAt_sin_const_mul π) zero zero κ (p := 0) (q := 0)
   have e0 : (0 : Fin 3).succ = 1 := rfl
   have e1 : (1 : Fin 3).succ = 2 := rfl
   have e2 : (2 : Fin 3).succ = 3 := rfl
