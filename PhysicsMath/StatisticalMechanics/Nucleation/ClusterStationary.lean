@@ -154,13 +154,22 @@ theorem IsSzilardState.div_eq {c : ℕ → ℝ} {J : ℝ} (h : IsSzilardState a 
   rw [hend, zero_sub, neg_inj] at htel
   exact htel.symm
 
+omit ha hb hz in
+/-- Such a state has `N ≥ 1`: the monomers are not of the size that is removed. -/
+theorem IsSzilardState.one_le {c : ℕ → ℝ} {J : ℝ} (h : IsSzilardState a b z N c J)
+    (hz : z ≠ 0) : 1 ≤ N := by
+  refine Nat.one_le_iff_ne_zero.2 fun h0 => hz ?_
+  have := h.boundary
+  rwa [h0, zero_add, h.monomer] at this
+
 /-- **The stationary state**: the flux is the rate `J`, and
 `c_l = Q_l z^l J ∑_{m=l}^N 1/(a_m Q_m z^{m+1})`. -/
-theorem IsSzilardState.eq_formula (hN : 1 ≤ N) {c : ℕ → ℝ} {J : ℝ}
+theorem IsSzilardState.eq_formula {c : ℕ → ℝ} {J : ℝ}
     (h : IsSzilardState a b z N c J) :
     J = stationaryRate a b z N ∧ ∀ l ∈ Icc 1 (N + 1),
       c l = clusterWeight a b l * z ^ l * stationaryRate a b z N
         * ∑ m ∈ Ico l (N + 1), (a m * clusterWeight a b m * z ^ (m + 1))⁻¹ := by
+  have hN := h.one_le hz.ne'
   have hJ : J = stationaryRate a b z N := by
     have h1 := h.div_eq ha hb hz le_rfl (by omega : 1 ≤ N + 1)
     rw [h.monomer, clusterWeight_one, pow_one, one_mul, div_self hz.ne',
@@ -180,7 +189,7 @@ theorem isSzilardState_iff (hN : 1 ≤ N) (c : ℕ → ℝ) (J : ℝ) :
           * ∑ m ∈ Ico l (N + 1), (a m * clusterWeight a b m * z ^ (m + 1))⁻¹ else 0 := by
   constructor
   · rintro ⟨h, h0⟩
-    obtain ⟨hJ, hc⟩ := h.eq_formula ha hb hz hN
+    obtain ⟨hJ, hc⟩ := h.eq_formula ha hb hz
     refine ⟨hJ, funext fun l => ?_⟩
     split_ifs with hl
     · exact hc l hl
@@ -211,11 +220,12 @@ theorem isSzilardState_iff (hN : 1 ≤ N) (c : ℕ → ℝ) (J : ℝ) :
         mul_inv_cancel₀ hne, one_mul]
 
 /-- The stationary concentrations lie between `0` and those of equilibrium. -/
-theorem isSzilardState_le_equilibrium (hN : 1 ≤ N) {c : ℕ → ℝ} {J : ℝ}
+theorem isSzilardState_le_equilibrium {c : ℕ → ℝ} {J : ℝ}
     (h : IsSzilardState a b z N c J) {l : ℕ} (hl : l ∈ Icc 1 (N + 1)) :
     0 ≤ c l ∧ c l ≤ clusterWeight a b l * z ^ l := by
   have hw : 0 < clusterWeight a b l * z ^ l :=
     mul_pos (clusterWeight_pos ha hb l) (pow_pos hz _)
+  have hN := h.one_le hz.ne'
   have hJ := stationaryRate_pos ha hb hz hN
   have hsum0 : 0 ≤ ∑ m ∈ Ico l (N + 1), (a m * clusterWeight a b m * z ^ (m + 1))⁻¹ :=
     sum_nonneg fun m _ => (term_pos ha hb hz m).le
@@ -224,7 +234,7 @@ theorem isSzilardState_le_equilibrium (hN : 1 ≤ N) {c : ℕ → ℝ} {J : ℝ}
     rw [← Ico_add_one_right_eq_Icc]
     exact sum_le_sum_of_subset_of_nonneg (Ico_subset_Ico_left (mem_Icc.1 hl).1)
       fun m _ _ => (term_pos ha hb hz m).le
-  rw [(h.eq_formula ha hb hz hN).2 l hl, mul_assoc]
+  rw [(h.eq_formula ha hb hz).2 l hl, mul_assoc]
   refine ⟨mul_nonneg hw.le (mul_nonneg hJ.le hsum0), mul_le_of_le_one_right hw.le ?_⟩
   refine (mul_le_mul_of_nonneg_left hsum hJ.le).trans_eq ?_
   rw [stationaryRate, inv_mul_cancel₀ (sum_term_pos ha hb hz hN).ne']

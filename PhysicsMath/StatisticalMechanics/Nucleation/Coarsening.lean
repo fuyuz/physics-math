@@ -30,12 +30,12 @@ all results are exact. The radii are continuous; the equation holds except at fi
 - `IsCoarsening.hasDerivAt_surface`, `surfaceRate_eq_zero_iff`: the surface `∑ R_i²` does not
   increase, and rests exactly if all grains are equal
 - `IsCoarsening.sq_momentRate_le`, `sq_volume_le`: `Ṁ² ≤ 8αV(−Ė)` and `V² ≤ E M` for `M = ∑ R_i⁴`
-- `IsCoarsening.integral_surface_sq_ge`: **the grains do not grow faster than `t^{1/3}`** in the mean
-  over time, with a constant that does not depend on the number of grains
+- `IsCoarsening.integral_surface_sq_ge`: **the grains do not grow faster than `t^{1/3}`** in the
+  mean over time, with a constant that does not depend on the number of grains
 
 ## Not covered
-The bound of Kohn and Otto for the equation of Cahn and Hilliard; coalescence of grains; existence of
-solutions.
+The bound of Kohn and Otto for the equation of Cahn and Hilliard; coalescence of grains; existence
+of solutions.
 
 ## References
 - I. M. Lifshitz, V. V. Slyozov, *The kinetics of precipitation from supersaturated solid

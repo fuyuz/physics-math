@@ -27,8 +27,8 @@ temperature of an ideal mixture of clusters.
 - `IsClusterSolution.hasDerivAt_freeEnergy`, `freeEnergyProduction_nonpos`,
   `freeEnergyProduction_eq_zero_iff`: the free energy does not increase, and rests exactly in
   equilibrium `c_l = Q_l c_1^l`
-- `existsUnique_equilibrium`, `clusterFreeEnergy_equilibrium_le`: for every mass there is exactly one
-  equilibrium, and it minimizes the free energy at this mass
+- `existsUnique_equilibrium`, `clusterFreeEnergy_equilibrium_le`: for every mass there is exactly
+  one equilibrium, and it minimizes the free energy at this mass
 
 ## Not covered
 Existence of solutions of the equations, and their behaviour for large times.

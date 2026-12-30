@@ -10,8 +10,8 @@ public import PhysicsMath.Mathematics.FiniteExceptions
 # The bound of Kohn and Otto
 
 Let `E` and `L` be positive and continuous on `[0, T]`, differentiable except at finitely many
-points, with `L'² ≤ κ (−E')` (the length `L` changes only as far as the energy `E` is dissipated) and
-`E L ≥ 1` (an interpolation inequality). Then `∫₀^T E² ≥ κ^{-2/3} T^{1/3}/8` for `T ≥ L(0)³/κ`: in
+points, with `L'² ≤ κ (−E')` (the length `L` changes only as far as the energy `E` is dissipated)
+and `E L ≥ 1` (an interpolation inequality). Then `∫₀^T E² ≥ κ^{-2/3} T^{1/3}/8` for `T ≥ L(0)³/κ`: in
 the mean over time the energy does not fall faster than `T^{-1/3}`. Pure analysis; no physical
 assumption is used.
 

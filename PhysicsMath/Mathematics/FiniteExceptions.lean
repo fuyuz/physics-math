@@ -6,8 +6,8 @@ public import Mathlib.Order.Monotone.Union
 /-!
 # Monotonicity with finitely many points without derivative
 
-A continuous function on an interval whose derivative is nonpositive (nonnegative) except at finitely
-many points is antitone (monotone). Pure analysis; no physical assumption is used.
+A continuous function on an interval whose derivative is nonpositive (nonnegative) except at
+finitely many points is antitone (monotone). Pure analysis; no physical assumption is used.
 
 ## Main results
 - `antitoneOn_of_hasDerivAt_nonpos_off_finite`, `monotoneOn_of_hasDerivAt_nonneg_off_finite`
