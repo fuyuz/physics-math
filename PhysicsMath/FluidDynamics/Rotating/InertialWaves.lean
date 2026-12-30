@@ -16,8 +16,8 @@ orthonormal and right-handed, is an **exact solution of the nonlinear** equation
 in the rotating frame, because `(u·∇)u = 0`. Its frequency is `ω = s 2Ω k₃/|k|`.
 
 ## Physical assumptions
-`SolvesEuler` (`Ideal/Euler.lean`) with constant density in the rotating frame (see `FrameEuler.lean`;
-the centrifugal force is part of the pressure). The fluid fills all of space.
+`SolvesEuler` (`Ideal/Euler.lean`) with constant density in the rotating frame (see
+`FrameEuler.lean`; the centrifugal force is part of the pressure). The fluid fills all of space.
 
 ## Main definitions
 - `inertialFrequency`, `inertialWave`, `inertialPressure`, `inertialGroupVelocity`

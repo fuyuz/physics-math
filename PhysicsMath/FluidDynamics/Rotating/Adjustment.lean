@@ -152,7 +152,8 @@ theorem hasDerivAt_adjustedElevation (x : ℝ) :
     HasDerivAt (adjustedElevation ηbar a) (ηbar / a * exp (-|x| / a)) x := by
   have r : ∀ y : ℝ, HasDerivAt (fun x => ηbar * (1 - exp (-x / a))) (ηbar / a * exp (-y / a))
       y := fun y => by
-    refine (((((hasDerivAt_id' y).fun_neg).div_const a).exp).const_sub 1 |>.const_mul ηbar).congr_deriv
+    refine (((((hasDerivAt_id' y).fun_neg).div_const a).exp).const_sub 1 |>.const_mul
+      ηbar).congr_deriv
      
         ?_
     ring

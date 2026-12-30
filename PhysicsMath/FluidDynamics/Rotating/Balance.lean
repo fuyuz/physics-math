@@ -15,8 +15,8 @@ the **thermal wind** relation and, without buoyancy, the theorem of **Taylor and
 flow does not change along the axis of rotation.
 
 ## Physical assumptions
-`SolvesEuler` (`Ideal/Euler.lean`) in the rotating frame (see `FrameEuler.lean`) with constant density
-and vanishing acceleration `Du/Dt = 0`; this smallness of the acceleration is an input that
+`SolvesEuler` (`Ideal/Euler.lean`) in the rotating frame (see `FrameEuler.lean`) with constant
+density and vanishing acceleration `Du/Dt = 0`; this smallness of the acceleration is an input that
 describes the flow. The buoyancy `b e₃` is the approximation of **Boussinesq**.
 
 ## Main definitions

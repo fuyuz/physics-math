@@ -62,7 +62,8 @@ private noncomputable def waveMatrix (f N ω : ℝ) (k : Fin 3 → ℝ) : Matrix
 
 private theorem det_waveMatrix (f N ω : ℝ) (k : Fin 3 → ℝ) :
     (waveMatrix f N ω k).det = I * ω
-      * (ω ^ 2 * (k 0 ^ 2 + k 1 ^ 2 + k 2 ^ 2) - N ^ 2 * (k 0 ^ 2 + k 1 ^ 2) - f ^ 2 * k 2 ^ 2) := by
+      * (ω ^ 2 * (k 0 ^ 2 + k 1 ^ 2 + k 2 ^ 2) - N ^ 2 * (k 0 ^ 2 + k 1 ^ 2) - f ^ 2 * k 2 ^ 2) :=
+        by
   simp [waveMatrix, det_succ_row_zero, Fin.sum_univ_succ, Fin.succAbove]
   ring_nf
   simp only [I_pow_three, show I ^ 5 = I by rw [pow_succ, I_pow_four,

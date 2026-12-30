@@ -23,8 +23,8 @@ plate (or below the surface), and only there the flow is required to be bounded.
 
 ## Physical assumptions
 `SolvesNavierStokes` (`Viscous/NavierStokes.lean`) with constant density in the rotating frame (see
-`FrameViscous.lean`). The pressure of the geostrophic flow, the conditions at the plate and at the surface,
-and the stress of the wind are inputs.
+`FrameViscous.lean`). The pressure of the geostrophic flow, the conditions at the plate and at the
+surface, and the stress of the wind are inputs.
 
 ## Main results
 - `solvesNavierStokes_layerVelocity_iff`: the linear equation `ν w'' = i f (w − U)`
