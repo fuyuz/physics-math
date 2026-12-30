@@ -29,7 +29,7 @@ distribution `f₀`. Electrons do not interact otherwise. `v` is the velocity of
 there are two spin states.
 
 ## Main definitions
-- `SolvesBoltzmann τ Φ f₀ f`, `chambers τ Φ f₀`
+- `SolvesBoltzmann τ Φ f₀ f`, `chambers τ Φ f₀`, `driftFlow a`
 - `stateMeasure d`: `dᵈk/(2π)ᵈ`; `carrierDensity`, `currentDensity`
 
 ## Main results
@@ -221,6 +221,15 @@ theorem solvesBoltzmann_iff_fderiv {X : Type*} [NormedAddCommGroup X] [NormedSpa
     rwa [Φ.map_zero_apply] at this
   · intro h k s
     exact (chain k s).congr_deriv (h _)
+
+/-- The flow `k ↦ k + s a` of a constant rate of change `a` of the wave vector, as for
+`ħk̇ = -eE`. -/
+def driftFlow {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (a : X) : Flow ℝ X where
+  toFun s k := k + s • a
+  cont' := by fun_prop
+  map_add' s t k := by
+    rw [add_smul, add_comm (s • a), add_assoc]
+  map_zero' k := by rw [zero_smul, add_zero]
 
 /-! ### The current -/
 
