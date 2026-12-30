@@ -4,6 +4,7 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.Calculus.MeanValue
+public import PhysicsMath.Mathematics.DecayingExponential
 public import PhysicsMath.QuantumMechanics.PotentialScattering.Resonance
 
 /-!
@@ -177,71 +178,12 @@ structure IsContactBoundState (a E : ℝ) (u : ℝ → ℝ) : Prop extends IsCon
 theorem eq_mul_exp_of_tendsto {κ : ℝ} {u' : ℝ → ℝ} (hκ : 0 < κ)
     (h : ∀ r, HasDerivAt u (u' r) r) (h' : ∀ r, HasDerivAt u' (κ ^ 2 * u r) r)
     (h0 : Tendsto u atTop (𝓝 0)) (r : ℝ) : u r = u 0 * exp (-(κ * r)) := by
-  -- `u' + κu` grows like `e^{κr}`
-  set w := fun r => u' r + κ * u r with hw
-  set C := w 0 with hC
-  have hexp : ∀ (c r : ℝ), HasDerivAt (fun r => exp (c * r)) (exp (c * r) * c) r := fun c r => by
-    simpa using ((hasDerivAt_id r).const_mul c).exp
-  have const : ∀ (f : ℝ → ℝ), (∀ r, HasDerivAt f 0 r) → ∀ r, f r = f 0 := fun f hf r =>
-    is_const_of_deriv_eq_zero (fun x => (hf x).differentiableAt) (fun x => (hf x).deriv) r 0
-  have h1 : ∀ r, w r = C * exp (κ * r) := by
-    intro r
-    have d : ∀ x, HasDerivAt (fun x => w x * exp (-κ * x)) 0 x := fun x => by
-      refine (((h' x).add ((h x).const_mul κ)).mul (hexp (-κ) x)).congr_deriv ?_
-      simp only [Pi.add_apply]
-      ring
-    have h2 := const _ d r
-    simp only [mul_zero, exp_zero, mul_one] at h2
-    rw [← hC, neg_mul, exp_neg, ← div_eq_mul_inv, div_eq_iff (exp_pos _).ne'] at h2
-    exact h2
-  have h2 : ∀ r, u r * exp (κ * r) = u 0 + C / (2 * κ) * (exp (2 * κ * r) - 1) := by
-    intro r
-    have d : ∀ x, HasDerivAt
-        (fun x => u x * exp (κ * x) - C / (2 * κ) * (exp (2 * κ * x) - 1)) 0 x := fun x => by
-      refine (((h x).mul (hexp κ x)).sub
-        (((hexp (2 * κ) x).sub_const 1).const_mul (C / (2 * κ)))).congr_deriv ?_
-      have e : u' x = C * exp (κ * x) - κ * u x := by
-        have := h1 x
-        simp only [hw] at this
-        linarith
-      have e2 : exp (2 * κ * x) = exp (κ * x) * exp (κ * x) := by
-        rw [← exp_add]
-        ring_nf
-      rw [e, e2]
-      field_simp
-      ring
-    have h3 := const _ d r
-    simp only [mul_zero, exp_zero, mul_one, sub_self, sub_zero] at h3
-    linarith
-  -- the growing part must vanish
-  have hC0 : C = 0 := by
-    have e : ∀ r, u r = (u 0 - C / (2 * κ)) * exp (-(κ * r)) + C / (2 * κ) * exp (κ * r) := by
-      intro r
-      have h3 := h2 r
-      have e2 : exp (2 * κ * r) = exp (κ * r) * exp (κ * r) := by
-        rw [← exp_add]
-        ring_nf
-      rw [e2] at h3
-      rw [exp_neg]
-      have := (exp_pos (κ * r)).ne'
-      field_simp at h3 ⊢
-      linear_combination h3
-    have dec : Tendsto (fun r => exp (-(κ * r))) atTop (𝓝 0) :=
-      tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop hκ)
-    have l1 := (h0.sub (dec.const_mul (u 0 - C / (2 * κ)))).mul dec
-    rw [mul_zero] at l1
-    have l2 : Tendsto (fun _ : ℝ => C / (2 * κ)) atTop (𝓝 0) := by
-      refine l1.congr fun r => ?_
-      rw [e r, exp_neg]
-      have := (exp_pos (κ * r)).ne'
-      field_simp
-      ring
-    have h4 := tendsto_nhds_unique tendsto_const_nhds l2
-    exact (div_eq_zero_iff.1 h4).resolve_right (by positivity)
-  have h3 := h2 r
-  rw [hC0, zero_div, zero_mul, add_zero] at h3
-  rw [exp_neg, ← div_eq_mul_inv, eq_div_iff (exp_pos _).ne']
-  exact h3
+  obtain ⟨A, hA⟩ :=
+    Mathematics.exists_eq_mul_exp_neg_of_deriv_deriv (a := -1 - |r|) hκ (fun x _ => h x)
+    (fun x _ => h' x) (h0.div_atTop tendsto_id)
+  have h1 := hA 0 (by simp only [Set.mem_Ioi]; linarith [abs_nonneg r])
+  rw [hA r (by simp only [Set.mem_Ioi]; linarith [neg_abs_le r]), h1]
+  simp
 
 private theorem hasDerivAt_decay (c κ r : ℝ) :
     HasDerivAt (fun r => c * exp (-(κ * r))) (-κ * (c * exp (-(κ * r)))) r := by

@@ -22,7 +22,8 @@ over one period is a `2 × 2` matrix of determinant one with the trace
 `2 cosh κs cos νs + (κ/ν - ν/κ) sinh κs sin νs`,  `κ² = d² + ω₀²`, `ν² = d² - ω₀²`.
 
 The consequences for stability are in `ShakenPendulumStability.lean`, and that fast shaking
-stabilizes the upper position is shown in `Kapitza.lean`.
+stabilizes the upper position is shown in `Kapitza.lean`. Without gravity these are the equations of
+an ion in an oscillating field, `AtomicPhysics/IonTraps/SquareWaveTrap.lean`.
 
 ## Inputs
 The linearized equation of the pendulum in the frame of its support, where the acceleration of the

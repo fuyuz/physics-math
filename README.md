@@ -51,6 +51,11 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | The Schrödinger equation for discrete levels coupled to a continuum of final states (an input that describes the system) | In the limit of weak coupling and long times, exponential decay with `iħ ψ' = (M − iΓ/2) ψ` and `Γ ≥ 0`; Fermi's golden rule; at short times no decay is exponential; an atom that emits obeys the Lindblad equation of spontaneous emission |
 | The postulates of quantum mechanics for an atom with given angular momenta in a weak magnetic field, for a hyperfine coupling in any field, and for the hydrogen atom in an electric field; for light the dipole approximation with the rate of the golden rule (inputs that describe the system) | The theorem of Wigner and Eckart and the selection rules; Landé's factor; all levels of Breit and Rabi; the matrix that splits the level `n = 2` of hydrogen, and the polarizability `(9/2) a₀³` of its ground state from the equations of perturbation theory; the lifetime of the state `2p`, between 1.59 and 1.60 ns |
 | Two oscillators with a dipole interaction, an electron in the field of two protons at rest, a rigid rotor, or the potential of Morse, as models of molecules (inputs) | London's attraction with the inverse sixth power of the distance, from the exact ground state energy; a state of `H₂⁺` with less energy than an atom and a distant proton; levels and lines of rotation, its heat capacity, three parts of ortho- to one of parahydrogen at high temperature; levels of vibration that come closer to each other |
+| Bloch's equations for an atom with two levels in a beam of light, photons that each transfer `ħk`, and friction and diffusion of the momentum near rest (approximations) | The force of a beam is below `ħkΓ/2`; two opposite beams below the resonance brake at every velocity; the temperature of the cooled atoms is at least `ħΓ/2`, reached exactly at the detuning `−Γ/2` (Doppler limit); an atom with two ground states has a state that the light does not excite, and it is stationary only at zero momentum |
+| Atoms that interact only at contact: a condition on the wave function where two atoms meet, coupled to a closed channel for a Feshbach resonance, and for three atoms the ansatz of Faddeev and a condition with an angle at short distances (inputs that describe the system) | One bound state exactly for a positive scattering length; the scattering length as a function of the magnetic field, and near the resonance a bound state whose energy approaches `−1/a²` whatever the couplings are; for three bosons at the resonance Efimov's equation from the condition at contact and his number `1.006 < s₀ < 1.007`; the bound states of the equation for the size of the three atoms have energies in a geometric series with the factor `e^{2π/s₀}` |
+| Newton's equation for a charged particle in a quadrupole field, constant with a magnetic field added, or oscillating (inputs that describe the trap) | A static electric field alone does not confine; in a Penning trap the squares of the three frequencies, if they are different, add up to the square of the cyclotron frequency, whatever the direction of the magnetic field (Brown and Gabrielse); in an oscillating field of small amplitude all motions are bounded (Paul) |
+| `N` atoms with two levels that couple with the same strength to one mode of light (Dicke's Hamiltonian, an input) | The energy per atom for large `N` and its phase transition of second order, with the number of photons on both sides; a term with the square of the vector potential, as large as the sum rule demands, removes the transition |
+| Bosons on a lattice in a product state, the same at every site (Gutzwiller's approximation for the Bose–Hubbard model) | The state with `n` atoms at every site is a strict local minimum of the energy inside its lobe and none outside; the tip of the lobe at `U/(zJ) = (√(n+1) + √n)²` |
 | The time-independent Schrödinger equation in one dimension, and for s-waves, with a given potential (an input that describes the system) | Exactly one scattering solution, reciprocity; tunnelling through a barrier of any shape for `ħ → 0`; the particle in a box and its exact return; the number of levels of a square well; weak attraction lowers the energy below zero in one dimension but not in three; two attracting points and the splitting of their levels; the exponent of alpha decay and the law of Geiger and Nuttall (the decay rate as attempts times transmission is a model); the deuteron as a square well |
 | The time-independent Schrödinger equation in space, with a spherical potential that vanishes beyond a finite distance (an input that describes the system); states of angular momentum zero | The phase shift exists and is unique; at low energy it is given by the scattering length and the effective range up to the order `k²` (from Bethe's exact formula); the energy of a weakly bound state depends in leading order only on the scattering length; the number of bound states is the number of zeros of the wave of zero energy, and the phase at low energy counts them (Levinson, with the additional half turn at a resonance); Bargmann's condition for no bound state; Wigner's lower bound on the time delay; the form of a resonance (Breit and Wigner); bounds and a variational principle for the scattering length of a repulsive potential |
 | The equation of Lippmann and Schwinger, for a continuous real potential with compact support, not necessarily spherical (it expresses an incoming plane wave and outgoing scattered waves) | Its solutions solve Schrödinger's equation in the weak sense, and far away they are the plane wave and a spherical wave with the scattering amplitude; the optical theorem and reciprocity, also for strong potentials; for weak potentials there is exactly one solution, and Born's approximation has a definite error; for Yukawa's potential of growing range Born's formula tends to Rutherford's classical cross section |
@@ -224,7 +229,10 @@ PhysicsMath/
 │   └── StructureFormation/          Newtonian cosmology, Jeans' instability, growth of perturbations, collapse
 ├── AtomicPhysics/                   field
 │   ├── AtomsInFields/               Landé's factor, hyperfine levels in a magnetic field, Stark effect
+│   ├── IonTraps/                    Penning's trap, Paul's trap and the boundary of its stability
+│   ├── LaserCooling/                force of light, Doppler limit, dark states
 │   ├── Molecules/                   dispersion forces, the ion `H₂⁺`, rotation and vibration
+│   ├── ResonantCollisions/          interaction at contact, Feshbach resonances, Efimov's states of three bosons
 │   └── Transitions/                 tensor operators, Wigner–Eckart, selection rules, emission of light
 ├── ClassicalFieldTheory/
 │   ├── KortewegDeVries/             solitary waves, conservation laws, Lax pair, collision of two solitons
@@ -269,6 +277,7 @@ PhysicsMath/
 │   ├── LatticeVibrations/           sound, density of modes, heat capacity of solids, Fibonacci chain, emission without recoil
 │   ├── LuttingerLiquid/             fermions on a line as density waves, spin and charge, power laws, quantum wires
 │   ├── Micromagnetism/              switching, domain walls, skyrmions, spin waves, thermal reversal
+│   ├── OpticalLattices/             the lobes of the Mott insulator in Gutzwiller's approximation
 │   ├── OrbitalMagnetism/            orbits, Bohr–van Leeuwen, Landau's diamagnetism, de Haas–van Alphen
 │   ├── PeierlsInstability/          why a one-dimensional metal distorts its lattice and becomes an insulator
 │   ├── QuantumHall/                 Landau levels, Hall current, Hofstadter's model, Laughlin's states
@@ -327,6 +336,7 @@ PhysicsMath/
 ├── Optics/
 │   ├── Interfaces/                  interface conditions, refraction, Fresnel's formulas
 │   ├── Beams/                       paraxial equation and its error, Gaussian beams, lenses, resonators
+│   ├── DickeModel/                  many atoms and one mode of light: the phase transition of the ground state
 │   ├── Diffraction/                 field behind a screen, patterns far away, crystals
 │   ├── Interference/                two beams, gratings, partial coherence
 │   ├── Lasers/                      Einstein's coefficients, threshold, photon statistics, Lorenz, superradiance
@@ -488,13 +498,13 @@ Planned fields are included. A directory is created when its first file is writt
 | `Elasticity/` | Elastic bodies |
 | `FluidDynamics/` | Fluid dynamics |
 | `Electromagnetism/` | Electromagnetism |
-| `Optics/` | `Interfaces/`, `Layers/`, `Interference/`, `Diffraction/`, `Beams/`, `Lasers/`, `QuantumOptics/`, `SmallParticles/` |
+| `Optics/` | `Interfaces/`, `Layers/`, `Interference/`, `Diffraction/`, `Beams/`, `Lasers/`, `QuantumOptics/`, `DickeModel/`, `SmallParticles/` |
 | `Thermodynamics/` | Thermodynamics |
 | `StatisticalMechanics/` | Statistical mechanics |
 | `Relativity/` | `Special/`, `Dynamics/`, `General/`, `BlackHoles/`, `ClassicalTests/`, `GravitationalWaves/`, `Cosmology/` |
 | `Astrophysics/` | `GravitationalLensing/`, `StellarStructure/`, `RadiativeTransfer/`, `RelativisticStars/`, `StructureFormation/` |
 | `QuantumMechanics/` | Quantum mechanics |
-| `AtomicPhysics/` | `Transitions/`, `AtomsInFields/`, `Molecules/` |
+| `AtomicPhysics/` | `Transitions/`, `AtomsInFields/`, `Molecules/`, `LaserCooling/`, `ResonantCollisions/`, `IonTraps/` |
 | `GaugeTheory/` | `YangMills/`, `Instantons/`, `Monopoles/`, `Lattice/` |
 | `QuantumFieldTheory/` | `FockSpace/`, `FreeField/`, `Casimir/`, `FermionicFock/`, `DiracField/`, `ParticleCreation/` |
 | `ParticlePhysics/` | `DiracEquation/`, `DecaysAndCollisions/`, `Anomalies/`, `ChiralSymmetry/`, `ElectronSelfEnergy/`, `Electroweak/`, `FlavourMixing/`, `InfraredPhotons/`, `LatticeFermions/`, `NeutralMesons/`, `Partons/`, `QuarkModel/`, `RadiativeCorrections/`, `Unification/`, `VacuumPolarization/`, `WeakBosons/` |
