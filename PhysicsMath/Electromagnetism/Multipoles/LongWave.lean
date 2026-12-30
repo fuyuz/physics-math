@@ -35,7 +35,8 @@ The powers are those of the leading terms of `ĵ`; the errors of `ĵ` are bounde
 
 @[expose] public section
 
-open MeasureTheory Matrix Complex PhysicsMath.Mathematics PhysicsMath.Electromagnetism.Electrostatics
+open MeasureTheory Matrix Complex PhysicsMath.Mathematics
+open PhysicsMath.Electromagnetism.Electrostatics
 open scoped Real
 
 namespace PhysicsMath.Electromagnetism.Multipoles
