@@ -13,11 +13,14 @@ public import PhysicsMath.Mathematics.SquareOfMin
 
 A locally Lipschitz vector field `F` on `ℝⁿ` is **quasipositive** if `F x s ≥ 0` whenever
 `x ≥ 0` and `x s = 0`. Solutions of `c' = F c` on `t ≥ 0` that start in the nonnegative orthant
-stay there, and positive components stay positive. Pure analysis; no physical assumption is used.
+stay there, and positive components stay positive. Cutting the field off outside a box keeps it
+quasipositive and makes it globally Lipschitz, which is used to construct solutions. Pure analysis;
+no physical assumption is used.
 
 ## Main results
 - `nonneg_of_quasipositive`
 - `pos_of_quasipositive`
+- `exists_lipschitzWith_comp_boxClip`, `IsQuasipositive.comp_boxClip`
 -/
 
 @[expose] public section
@@ -175,5 +178,46 @@ theorem pos_of_quasipositive (hF : LocallyLipschitz F) (hq : IsQuasipositive F)
     exact mul_nonneg (by linarith [hle t (interior_subset ht)]) (Real.exp_pos _).le
   have h := hmono ⟨ht₀, hT⟩ ⟨ht₀.trans hT, le_rfl⟩ hT
   exact pos_of_mul_pos_left (lt_of_lt_of_le (mul_pos hs (Real.exp_pos _)) h) (Real.exp_pos _).le
+
+/-! ### Cutting off outside a box -/
+
+/-- The point of the box `[0, M]ⁿ` that keeps every component of `x` between `0` and `M`. -/
+def boxClip (M : ℝ) (x : σ → ℝ) : σ → ℝ := fun s => max (min (x s) M) 0
+
+omit [Fintype σ] in
+theorem boxClip_nonneg (M : ℝ) (x : σ → ℝ) (s : σ) : 0 ≤ boxClip M x s := le_max_right _ _
+
+omit [Fintype σ] in
+theorem boxClip_eq_self {M : ℝ} {x : σ → ℝ} (h0 : ∀ s, 0 ≤ x s) (h1 : ∀ s, x s ≤ M) :
+    boxClip M x = x := by
+  funext s
+  rw [boxClip, min_eq_left (h1 s), max_eq_left (h0 s)]
+
+/-- A locally Lipschitz function composed with the cut-off is globally Lipschitz. -/
+theorem exists_lipschitzWith_comp_boxClip {E : Type*} [PseudoMetricSpace E] {F : (σ → ℝ) → E}
+    (hF : LocallyLipschitz F) {M : ℝ} (hM : 0 ≤ M) :
+    ∃ L : NNReal, LipschitzWith L fun x => F (boxClip M x) := by
+  have hclip : LipschitzWith 1 (boxClip (σ := σ) M) := LipschitzWith.of_dist_le_mul fun x y => by
+    rw [NNReal.coe_one, one_mul, dist_pi_le_iff dist_nonneg]
+    intro s
+    refine le_trans ?_ (dist_le_pi_dist x y s)
+    rw [Real.dist_eq, Real.dist_eq]
+    exact (abs_max_sub_max_le_abs _ _ _).trans
+      ((abs_min_sub_min_le_max _ _ _ _).trans_eq (by rw [sub_self, abs_zero,
+        max_eq_left (abs_nonneg _)]))
+  have hmaps : MapsTo (boxClip (σ := σ) M) univ (closedBall 0 M) := fun x _ => by
+    rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg hM]
+    intro s
+    rw [boxClip, Real.norm_of_nonneg (le_max_right _ _)]
+    exact max_le (min_le_right _ _) hM
+  obtain ⟨L, hL⟩ := hF.locallyLipschitzOn.exists_lipschitzOnWith_of_compact
+    (isCompact_closedBall (0 : σ → ℝ) M)
+  exact ⟨L * 1, lipschitzOnWith_univ.1 (hL.comp hclip.lipschitzOnWith hmaps)⟩
+
+omit [Fintype σ] in
+/-- The cut-off keeps a quasipositive field quasipositive. -/
+theorem IsQuasipositive.comp_boxClip {F : (σ → ℝ) → σ → ℝ} (hF : IsQuasipositive F) {M : ℝ}
+    (hM : 0 ≤ M) : IsQuasipositive fun x => F (boxClip M x) := fun x _ s hs =>
+  hF (boxClip M x) (boxClip_nonneg M x) s (by rw [boxClip, hs, min_eq_left hM, max_self])
 
 end PhysicsMath.Mathematics

@@ -437,13 +437,8 @@ theorem eq_of_periodic (hx : N.ObeysMassAction x) (hcs : ∀ s, 0 < cs s)
     have hz : HasDerivWithinAt (fun τ => relEntropy cs (x τ)) 0 (Ici 0) s :=
       (hasDerivWithinAt_const s (Ici 0) (relEntropy cs (x 0))).congr hconst (hconst s hs)
     have h0' := (uniqueDiffOn_Ici 0 s hs).eq_deriv _ (hd s hs) hz
-    have hu := (hD s hs).2 h0'
-    funext u
-    have hb := hbal.sum_eq fun z => relativeMonomial cs (x s) z * (z u : ℝ)
-    simp only [massActionField, reactionVector, Pi.zero_apply, mul_sub, Finset.sum_sub_distrib,
-      N.massActionRate_eq_mul_relativeMonomial hcs (x s), mul_assoc]
-    rw [sub_eq_zero, ← hb]
-    exact Finset.sum_congr rfl fun r _ => by rw [hu r]
+    exact (isComplexBalanced_of_relativeMonomial hcs hbal
+      ((hD s hs).2 h0')).massActionField_eq_zero
   have hdx : ∀ s ∈ Ici (0 : ℝ), HasDerivWithinAt x 0 (Ici 0) s := fun s hs =>
     hfield s hs ▸ hx s hs
   exact constant_of_has_deriv_right_zero (a := 0) (b := t)
