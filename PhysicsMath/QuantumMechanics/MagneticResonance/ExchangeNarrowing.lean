@@ -82,7 +82,7 @@ theorem twoSiteSignal_eq_of_solves (hk : 0 ≤ k) (hδ : δ ≠ 0) {F F' : ℝ �
         Matrix.cons_val_zero, Matrix.cons_val_one, ite_true, one_ne_zero, ite_false, ofReal_zero,
         zero_mul, add_zero, ofReal_neg]
       linear_combination hc t
-  have h := fun i => (hasSum_meanPhase hr g0 gd i ht).trans rfl
+  have h := fun i => (meanPhase_eq_of_solves hr g0 gd i ht).trans rfl
   simp only [twoSiteSignal, jumpSignal, Fin.sum_univ_two, h, hg, Matrix.cons_val_zero,
     Matrix.cons_val_one]
   push_cast

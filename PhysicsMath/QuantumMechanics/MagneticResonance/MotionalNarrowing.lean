@@ -82,7 +82,7 @@ private theorem re_phaseExponent_nonpos (hr : IsRateMatrix r) (i : ι) :
   simpa [phaseExponent] using exitRate_nonneg hr i
 
 /-- Every solution of `g' = (iΩ + W) g` with `g = 1` at time `0` is the mean phase factor. -/
-theorem hasSum_meanPhase (hr : IsRateMatrix r) {g : ι → ℝ → ℂ} (h0 : ∀ i, g i 0 = 1)
+theorem meanPhase_eq_of_solves (hr : IsRateMatrix r) {g : ι → ℝ → ℂ} (h0 : ∀ i, g i 0 = 1)
     (hg : ∀ i t, HasDerivAt (g i)
       (phaseExponent r Ω i * g i t + ∑ j, (jumpRate r i j : ℂ) * g j t) t)
     (i : ι) {t : ℝ} (ht : 0 ≤ t) : meanPhase r Ω i t = g i t :=
@@ -94,7 +94,7 @@ theorem hasDerivAt_meanPhase (hr : IsRateMatrix r) (Ω : ι → ℝ) : ∃ g : �
       (phaseExponent r Ω i * g i t + ∑ j, (jumpRate r i j : ℂ) * g j t) t)
     ∧ ∀ i t, 0 ≤ t → meanPhase r Ω i t = g i t := by
   obtain ⟨g, h0, hg⟩ := exists_linearSystem (phaseExponent r Ω) fun i j => (jumpRate r i j : ℂ)
-  exact ⟨g, h0, hg, fun i t ht => hasSum_meanPhase hr h0 hg i ht⟩
+  exact ⟨g, h0, hg, fun i t ht => meanPhase_eq_of_solves hr h0 hg i ht⟩
 
 /-- **The mean phase factor has at most the modulus `1`.** -/
 theorem norm_meanPhase_le_one (hr : IsRateMatrix r) (Ω : ι → ℝ) (i : ι) {t : ℝ} (ht : 0 ≤ t) :
