@@ -47,7 +47,8 @@ momentum, between two vertices with the coupling `g`. -/
 noncomputable def scalarExchange (g mSq qSq : ℝ) : ℝ := g ^ 2 / (mSq - qSq)
 
 /-- `A(s) = -2λ + (2λf)²/(m_σ² - s)`. -/
-noncomputable def sigmaModelA (lam f mSq s : ℝ) : ℝ := -(2 * lam) + scalarExchange (2 * lam * f) mSq s
+noncomputable def sigmaModelA (lam f mSq s : ℝ) : ℝ :=
+  -(2 * lam) + scalarExchange (2 * lam * f) mSq s
 
 /-- **The tree amplitude** of the linear sigma model: the contact term of the Lagrangian
 `-(λ/4)(π²)²` and the exchange of `σ` in the three channels. -/
