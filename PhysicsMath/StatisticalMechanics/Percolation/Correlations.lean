@@ -22,6 +22,9 @@ number of pivotal bonds.
 - `bondMeasure_real_pivotalEvent_inter_compl`: whether a bond is pivotal does not depend on its
   state
 
+Not covered: the inequality of van den Berg and Kesten, and Russo's formula for events of
+infinitely many bonds.
+
 ## References
 - T. E. Harris, *A lower bound for the critical probability in a certain percolation process*,
   Proc. Camb. Philos. Soc. **56**, 13 (1960)

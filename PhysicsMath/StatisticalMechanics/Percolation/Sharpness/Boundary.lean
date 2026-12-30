@@ -21,8 +21,10 @@ not touch that cluster. The two pieces use different bonds, so they are independ
 - `edgeBoundary`, `phi`: the bonds that leave `S`, and `φ_p(S)`
 
 ## Main results
-- `exists_last_exit`: a connection leaves a set for the last time
+- `exists_last_exit`, `exists_exit_of_reachable`: a connection leaves a set for the last time
 - `real_le_phi_mul`: the decomposition at the boundary of `S`
+
+Not covered: graphs that are not locally finite, bonds of long range.
 
 ## References
 - H. Duminil-Copin, V. Tassion, *A new proof of the sharpness of the phase transition for
@@ -61,8 +63,7 @@ theorem connWithin_univ (G : SimpleGraph V) (x y : V) :
 
 theorem measurableSet_connWithin [Countable V] (G : SimpleGraph V) (T : Set V) (x y : V) :
     MeasurableSet (connWithin G T x y) :=
-  (measurable_set_iff.2 fun e => (measurable_set_mem e).and measurable_const :
-    Measurable fun ω : Set (Sym2 V) => ω ∩ bondsWithin T) (measurableSet_connEvent G x y)
+  measurable_inter_const _ (measurableSet_connEvent G x y)
 
 theorem isUpperSet_connWithin (G : SimpleGraph V) (T : Set V) (x y : V) :
     IsUpperSet (connWithin G T x y) := fun _ _ h hr =>
@@ -76,6 +77,34 @@ theorem connWithin_mono {T' : Set V} (h : T ⊆ T') :
     connWithin G T x y ⊆ connWithin G T' x y := fun ω hr => by
   have hb : bondsWithin T ⊆ bondsWithin T' := fun e he a ha => h (he a ha)
   exact isUpperSet_connEvent G x y (inter_subset_inter_right ω hb) hr
+
+/-- Open connections inside `T` see only the bonds of the graph inside `T`. -/
+theorem openGraph_inter_congr {s t F : Set (Sym2 V)}
+    (hF : ∀ e ∈ G.edgeSet, e ∈ bondsWithin T → e ∈ F) (h : s ∩ F = t ∩ F) :
+    openGraph G (s ∩ bondsWithin T) = openGraph G (t ∩ bondsWithin T) := by
+  ext a b
+  simp only [openGraph_adj, mem_inter_iff]
+  refine and_congr_right fun hadj => and_congr_left fun hT => ?_
+  simpa [hF _ hadj hT] using Set.ext_iff.1 h s(a, b)
+
+open scoped Classical in
+/-- The bonds of the graph inside a finite set of sites. -/
+noncomputable def bondsIn (G : SimpleGraph V) (S : Finset V) : Finset (Sym2 V) :=
+  S.sym2.filter (· ∈ G.edgeSet)
+
+theorem mem_bondsIn {S : Finset V} {e : Sym2 V} :
+    e ∈ bondsIn G S ↔ e ∈ G.edgeSet ∧ e ∈ bondsWithin (S : Set V) := by
+  classical
+  rw [bondsIn, Finset.mem_filter, Finset.mem_sym2_iff, and_comm]
+  rfl
+
+theorem bondsIn_subset_edgeSet (S : Finset V) : (bondsIn G S : Set (Sym2 V)) ⊆ G.edgeSet :=
+  fun _ he => (mem_bondsIn.1 he).1
+
+theorem determinedBy_connWithin_bondsIn (S : Finset V) (x y : V) :
+    DeterminedBy (bondsIn G S : Set (Sym2 V)) (connWithin G S x y) := fun s t h => by
+  rw [mem_connWithin, mem_connWithin,
+    openGraph_inter_congr (fun _ he hw => mem_bondsIn.2 ⟨he, hw⟩) h]
 
 /-- **The last exit**: an open connection to a site outside `C` either avoids `C`, or has a last
 bond from `C` to its complement after which it avoids `C`. -/
@@ -252,15 +281,9 @@ theorem real_le_phi_mul [Countable V] (hv : v ∈ S) {A : Set (Set (Sym2 V))}
   rw [← sum_real_clusterWithin hv, Finset.sum_mul, Finset.mul_sum]
   refine sum_le_sum fun C hC => ?_
   rw [Finset.mem_filter, Finset.mem_powerset] at hC
-  have hbond : MeasurableSet {ω : Set (Sym2 V) | s(b.1, b.2) ∈ ω} :=
-    measurableSet_setOfPred.2 (measurable_set_mem _)
-  have hdbond : DeterminedBy {s(b.1, b.2)} {ω : Set (Sym2 V) | s(b.1, b.2) ∈ ω} :=
-    fun s t h => by simpa using Set.ext_iff.1 h s(b.1, b.2)
-  have hpbond : μ.real {ω | s(b.1, b.2) ∈ ω} = p := by
-    have := setBernoulli_real_forall_mem (u := G.edgeSet) (F := {s(b.1, b.2)})
-      (by simpa using hadj) p
-    rw [hμ, bondMeasure]
-    simpa using this
+  have hbond := measurableSet_setOf_mem s(b.1, b.2)
+  have hdbond := determinedBy_setOf_mem s(b.1, b.2)
+  have hpbond : μ.real {ω | s(b.1, b.2) ∈ ω} = p := setBernoulli_real_setOf_mem hadj p
   have hdE := determinedBy_clusterWithin (G := G) hv C
   have h1 : Disjoint (exploredBonds S C) {s(b.1, b.2)} :=
     disjoint_singleton_right.2 fun h => hbn (mk_mem_bondsWithin.1 h.1).2
@@ -283,22 +306,22 @@ theorem real_le_phi_mul [Countable V] (hv : v ∈ S) {A : Set (Set (Sym2 V))}
     (mul_nonneg measureReal_nonneg p.2.1)).trans_eq ?_
   ring
 
-/-- The decomposition applied to a connection that leaves `S`. -/
-theorem exists_exit_of_reachable (hv : v ∈ S) (hz : z ∉ clusterWithin G S v ω)
-    (h : (openGraph G ω).Reachable v z) :
+/-- **The decomposition applied to a connection that leaves `S`**, made of some of the open
+bonds: the cluster of `v` in `S` is that of all open bonds. -/
+theorem exists_exit_of_reachable {η : Set (Sym2 V)} (hv : v ∈ S)
+    (hz : z ∉ clusterWithin G S v ω) (hη : η ⊆ ω) (h : (openGraph G η).Reachable v z) :
     ∃ b ∈ edgeBoundary G S, b.1 ∈ clusterWithin G S v ω ∧
-      ω ∈ connWithin G S v b.1 ∧ s(b.1, b.2) ∈ ω ∧
-      (openGraph G (ω ∩ bondsWithin (clusterWithin G S v ω : Set V)ᶜ)).Reachable b.2 z := by
-  have hvC : v ∈ clusterWithin G S v ω := (mem_clusterWithin hv).2 .rfl
+      ω ∈ connWithin G S v b.1 ∧ s(b.1, b.2) ∈ η ∧
+      (openGraph G (η ∩ bondsWithin (clusterWithin G S v ω : Set V)ᶜ)).Reachable b.2 z := by
   obtain ⟨a, b, ha, hb, hab, hr⟩ := exists_last_exit
-    (C := (clusterWithin G S v ω : Set V)) hz h hvC
+    (C := (clusterWithin G S v ω : Set V)) hz h ((mem_clusterWithin hv).2 .rfl)
   have haconn := (mem_clusterWithin hv).1 ha
   have haS : a ∈ S := by
     classical exact Finset.filter_subset _ _ ha
   obtain ⟨hadj, hω⟩ := openGraph_adj.1 hab
   have hbS : b ∉ S := fun hbS => by
     refine hb ((mem_clusterWithin hv).2 (haconn.trans (Adj.reachable ?_)))
-    exact openGraph_adj.2 ⟨hadj, hω, mk_mem_bondsWithin.2 ⟨haS, hbS⟩⟩
+    exact openGraph_adj.2 ⟨hadj, hη hω, mk_mem_bondsWithin.2 ⟨haS, hbS⟩⟩
   exact ⟨(a, b), mem_edgeBoundary.2 ⟨haS, hbS, hadj⟩, ha, haconn, hω, hr⟩
 
 omit [DecidableEq V] in

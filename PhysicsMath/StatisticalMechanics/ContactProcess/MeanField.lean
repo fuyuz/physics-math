@@ -22,9 +22,6 @@ not (`CompleteGraph.lean`), but it survives for an exponentially long time
 - `tendsto_of_solvesMeanField`: the infected fraction tends to `1 - 1/lam`
 
 Not covered: the limit `N → ∞` of the process (the theorem of Kurtz).
-
-## References
-- T. E. Harris, *Contact interactions on a lattice*, Ann. Probab. **2**, 969 (1974)
 -/
 
 @[expose] public section

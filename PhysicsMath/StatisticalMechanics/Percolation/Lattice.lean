@@ -22,8 +22,11 @@ dimension `d` is part of that of every larger dimension, so `p_c` decreases with
 - `criticalProbability_latticeGraph_one`: `p_c = 1` on the line
 - `criticalProbability_latticeGraph_anti`: `p_c` does not increase with the dimension
 
+Not covered: the behaviour of `p_c` in high dimensions.
+
 ## References
-- S. R. Broadbent, J. M. Hammersley, Proc. Camb. Philos. Soc. **53**, 629 (1957)
+- S. R. Broadbent, J. M. Hammersley, *Percolation processes. I. Crystals and mazes*,
+  Proc. Camb. Philos. Soc. **53**, 629 (1957)
 -/
 
 @[expose] public section

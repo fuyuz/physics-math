@@ -16,6 +16,7 @@ on: the two natural definitions of the transition agree.
 The proof is that of Duminil-Copin and Tassion. The point where no finite set `S` has
 `φ_p(S) < 1` any more separates exponential decay (`Sharpness/Decay.lean`) from the lower bound
 that follows from the differential inequality (`Sharpness/Derivative.lean`), so it is `p_c`.
+The parallel result for the Ising model is in `IsingModel/Sharpness/Critical.lean`.
 
 ## Physical assumptions
 - Bond percolation (`Percolation/Basic.lean`) on a locally finite, connected, vertex-transitive
@@ -237,51 +238,30 @@ theorem le_theta_of_criticalProbability_lt (hG : G.Preconnected) (ht : IsTransit
 
 omit [DecidableEq V] [G.LocallyFinite] [Countable V] in
 /-- With all bonds open every site is reached. -/
-private theorem bondMeasure_one_connEvent (hG : G.Preconnected) (x y : V) :
+private theorem bondMeasure_one_connEvent [Countable V] (hG : G.Preconnected) (x y : V) :
     bondMeasure G 1 (connEvent G x y) = 1 := by
-  classical
-  refine le_antisymm prob_le_one ?_
   obtain ⟨w⟩ := hG x y
-  set F := w.edges.toFinset with hF
-  have hsub : (F : Set (Sym2 V)) ⊆ G.edgeSet := fun e he =>
-    w.edges_subset_edgeSet (List.mem_toFinset.1 he)
-  have h1 : (bondMeasure G 1).real {ω | ∀ e ∈ F, e ∈ ω} = 1 := by
-    rw [bondMeasure, setBernoulli_real_forall_mem hsub]
-    simp
-  have h2 : {ω : Set (Sym2 V) | ∀ e ∈ F, e ∈ ω} ⊆ connEvent G x y := fun ω hω =>
-    reachable_openGraph_iff.2 ⟨w, fun e he => hω e (List.mem_toFinset.2 he)⟩
-  have h3 := measureReal_mono (μ := bondMeasure G 1) h2
-  rw [h1, measureReal_def] at h3
-  have := ENNReal.ofReal_le_of_le_toReal h3
-  rwa [ENNReal.ofReal_one] at this
+  have hr : G.edgeSet ∈ connEvent G x y :=
+    reachable_openGraph_iff.2 ⟨w, fun _ he => w.edges_subset_edgeSet he⟩
+  rw [bondMeasure, setBernoulli_one, Measure.dirac_apply' _ (measurableSet_connEvent ..),
+    indicator_of_mem hr, Pi.one_apply]
 
 /-- With all bonds open there is a way out of every finite set. -/
 private theorem one_le_phi_one [Infinite V] (hG : G.Preconnected) {S : Finset V} (hS : o ∈ S) :
     1 ≤ phi G 1 o S := by
-  classical
   obtain ⟨z, hz⟩ := Infinite.exists_notMem_finset S
   obtain ⟨w⟩ := hG o z
-  have hsub : ({e | e ∈ G.edgeSet} : Set (Sym2 V)) = G.edgeSet := rfl
-  have h1 : bondMeasure G 1 = Measure.dirac G.edgeSet := by
-    rw [bondMeasure, setBernoulli_one]
   have hr : (openGraph G G.edgeSet).Reachable o z :=
-    reachable_openGraph_iff.2 ⟨w, fun e he => w.edges_subset_edgeSet he⟩
-  obtain ⟨a, b, ha, hb, hab, -⟩ := exists_last_exit (C := (clusterWithin G S o G.edgeSet : Set V))
-    (fun h => hz (clusterWithin_subset _ _ _ _ z h)) hr
-    ((mem_clusterWithin hS).2 .rfl)
-  have haconn := (mem_clusterWithin hS).1 ha
-  have haS : a ∈ S := clusterWithin_subset _ _ _ _ a ha
-  obtain ⟨hadj, hω⟩ := openGraph_adj.1 hab
-  have hbS : b ∉ S := fun hbS => by
-    refine hb ((mem_clusterWithin hS).2 (haconn.trans (Adj.reachable ?_)))
-    exact openGraph_adj.2 ⟨hadj, hω, mk_mem_bondsWithin.2 ⟨haS, hbS⟩⟩
-  have hmem : (a, b) ∈ edgeBoundary G S := mem_edgeBoundary.2 ⟨haS, hbS, hadj⟩
-  have h2 : (bondMeasure G 1).real (connWithin G S o a) = 1 := by
-    rw [h1, measureReal_def, Measure.dirac_apply' _ (measurableSet_connWithin ..),
-      indicator_of_mem haconn, Pi.one_apply, ENNReal.toReal_one]
-  rw [phi, Icc.coe_one, one_mul, ← h2]
+    reachable_openGraph_iff.2 ⟨w, fun _ he => w.edges_subset_edgeSet he⟩
+  obtain ⟨b, hb, -, hconn, -⟩ := exists_exit_of_reachable hS
+    (fun h => hz (clusterWithin_subset _ _ _ _ z h)) subset_rfl hr
+  have h1 : (bondMeasure G 1).real (connWithin G S o b.1) = 1 := by
+    rw [bondMeasure, setBernoulli_one, measureReal_def,
+      Measure.dirac_apply' _ (measurableSet_connWithin ..), indicator_of_mem hconn,
+      Pi.one_apply, ENNReal.toReal_one]
+  rw [phi, Icc.coe_one, one_mul, ← h1]
   exact Finset.single_le_sum (f := fun b => (bondMeasure G 1).real (connWithin G S o b.1))
-    (fun _ _ => measureReal_nonneg) hmem
+    (fun _ _ => measureReal_nonneg) hb
 
 /-- **The mean cluster size diverges at `p_c`.** -/
 theorem meanClusterSize_criticalProbability [Infinite V] (hG : G.Preconnected)
@@ -302,22 +282,10 @@ theorem meanClusterSize_criticalProbability [Infinite V] (hG : G.Preconnected)
     have hcont : ContinuousOn f (Icc 0 1) := by
       refine (continuous_subtypeVal.comp continuous_projIcc).continuousOn.mul
         (continuousOn_finsetSum _ fun b _ => ?_)
-      classical
-      set F := S.sym2.filter (· ∈ G.edgeSet) with hF
-      have hFsub : (F : Set (Sym2 V)) ⊆ G.edgeSet := fun e he => (Finset.mem_filter.1 he).2
-      have hdet : DeterminedBy (F : Set (Sym2 V)) (connWithin G S o b.1) := fun s t h => by
-        have : openGraph G (s ∩ bondsWithin S) = openGraph G (t ∩ bondsWithin S) := by
-          ext u v
-          simp only [openGraph_adj, mem_inter_iff]
-          refine and_congr_right fun hadj => and_congr_left fun hw => ?_
-          have he : s(u, v) ∈ (F : Set (Sym2 V)) :=
-            Finset.mem_filter.2 ⟨Finset.mem_sym2_iff.2 hw, hadj⟩
-          simpa [he] using Set.ext_iff.1 h s(u, v)
-        rw [mem_connWithin, mem_connWithin, this]
       intro x hx
       obtain ⟨q, rfl⟩ : ∃ q : I, (q : ℝ) = x := ⟨⟨x, hx⟩, rfl⟩
-      exact (russo hFsub (measurableSet_connWithin ..) (isUpperSet_connWithin ..) hdet
-        q).continuousWithinAt
+      exact (russo (bondsIn_subset_edgeSet S) (measurableSet_connWithin ..)
+        (isUpperSet_connWithin ..) (determinedBy_connWithin_bondsIn S o b.1) q).continuousWithinAt
     have hfp : f p = phi G p o S := by simp only [hf, projIcc_val]
     have hev : ∀ᶠ x in 𝓝[Ioo (p : ℝ) 1] (p : ℝ), f x < 1 :=
       ((hcont p p.2).mono (Ioo_subset_Icc_self.trans (Icc_subset_Icc_left p.2.1))).eventually
@@ -403,7 +371,6 @@ theorem meanClusterSize_eq_top_iff [Infinite V] (hG : G.Preconnected) (ht : IsTr
 
 /-! ### The lattice `ℤ^d` -/
 
-open scoped Classical in
 /-- The lattice looks the same from every site. -/
 theorem isTransitive_latticeGraph (d : ℕ) : IsTransitive (latticeGraph d) := fun x y =>
   ⟨latticeTranslation (y - x), add_sub_cancel x y⟩

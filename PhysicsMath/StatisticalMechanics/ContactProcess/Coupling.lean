@@ -19,6 +19,8 @@ infected at the start, or a larger infection rate, give more infection at all la
 - `expectation_mono`: for `lam ≤ lam'` and `A₀ ⊆ B₀`, `E f(A_t)` of the first process is at most
   `E f(B_t)` of the second for every increasing `f`
 
+Not covered: the graphical construction, duality, correlations within one process.
+
 ## References
 - T. E. Harris, *Contact interactions on a lattice*, Ann. Probab. **2**, 969 (1974)
 -/
@@ -190,7 +192,7 @@ theorem expectation_mono (hlam : 0 ≤ lam) (hle : lam ≤ lam') {A₀ B₀ : Fi
   rw [hmarg Prod.fst lam p A₀ rfl sum_coupledRate_fst hp hp0 f,
     hmarg Prod.snd lam' q B₀ rfl sum_coupledRate_snd hq hq0 f]
   -- The first set stays inside the second one.
-  have hbad := expectation_le_exp hr hP hdist (drift_not_subset hlam hle) ht
+  have hbad := expectation_le_exp hr hP hdist.nonneg (drift_not_subset hlam hle) ht
   have h0 : ∑ Q, P 0 Q * (if Q.1 ⊆ Q.2 then (0 : ℝ) else 1) = 0 := by
     refine sum_eq_zero fun Q _ => ?_
     rw [hP0, Pi.single_apply]

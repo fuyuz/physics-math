@@ -20,6 +20,8 @@ at the bonds inside it. With Russo's formula this gives
 ## Main results
 - `le_deriv_real_farEvent`: the differential inequality
 
+Not covered: graphs that are not connected.
+
 ## References
 - H. Duminil-Copin, V. Tassion, *A new proof of the sharpness of the phase transition for
   Bernoulli percolation and the Ising model*, Commun. Math. Phys. **343**, 725 (2016)
@@ -206,41 +208,18 @@ private theorem unreached_inter_subset_pivotal (hG : G.Preconnected) {T : Finset
     isUpperSet_connEvent G b.2 z (inter_subset_left.trans (subset_insert _ _)) hc
   exact hox.trans ((Adj.reachable (openGraph_adj.2 ⟨hadj, mem_insert _ _⟩)).trans hyz)
 
-omit [G.LocallyFinite] [DecidableEq V] in
-private theorem openGraph_inter_congr {s t F : Set (Sym2 V)} {T : Set V}
-    (hF : ∀ e ∈ G.edgeSet, e ∈ bondsWithin T → e ∈ F) (h : s ∩ F = t ∩ F) :
-    openGraph G (s ∩ bondsWithin T) = openGraph G (t ∩ bondsWithin T) := by
-  ext a b
-  simp only [openGraph_adj, mem_inter_iff]
-  refine and_congr_right fun hadj => and_congr_left fun hT => ?_
-  have := Set.ext_iff.1 h s(a, b)
-  simpa [hF _ hadj hT] using this
-
-open scoped Classical in
-/-- The bonds of the graph inside the ball. -/
-private noncomputable def ballBonds (hG : G.Preconnected) (o : V) (n : ℕ) : Finset (Sym2 V) :=
-  (graphBall hG o n).sym2.filter (· ∈ G.edgeSet)
-
-omit [DecidableEq V] in
-private theorem mem_ballBonds (hG : G.Preconnected) {e : Sym2 V} :
-    e ∈ ballBonds hG o n ↔ e ∈ G.edgeSet ∧ e ∈ bondsWithin (graphBall hG o n : Set V) := by
-  classical
-  rw [ballBonds, Finset.mem_filter, Finset.mem_sym2_iff, and_comm]
-  rfl
-
 omit [DecidableEq V] in
 private theorem determinedBy_farEvent (hG : G.Preconnected) :
-    DeterminedBy (ballBonds hG o n : Set (Sym2 V)) (farEvent G o n) := fun s t h => by
-  have hF : ∀ e ∈ G.edgeSet, e ∈ bondsWithin (graphBall hG o n : Set V) →
-      e ∈ (ballBonds hG o n : Set (Sym2 V)) := fun e he hw => (mem_ballBonds hG).2 ⟨he, hw⟩
-  simp only [mem_farEvent_iff_reaches hG, Reaches, mem_connWithin, openGraph_inter_congr hF h]
+    DeterminedBy (bondsIn G (graphBall hG o n) : Set (Sym2 V)) (farEvent G o n) := fun s t h => by
+  simp only [mem_farEvent_iff_reaches hG, Reaches, mem_connWithin,
+    openGraph_inter_congr (fun _ he hw => mem_bondsIn.2 ⟨he, hw⟩) h]
 
 /-- The sum of the probabilities to be pivotal, outside the event, is at least
 `E[φ_p(S) / p ; o ∈ S]`. -/
 private theorem le_sum_real_pivotal [Countable V] (hG : G.Preconnected) {m : ℝ}
     (hm : ∀ S : Finset V, o ∈ S → m ≤ phi G p o S) :
     m * (1 - (bondMeasure G p).real (farEvent G o n))
-      ≤ p * ∑ e ∈ ballBonds hG o n,
+      ≤ p * ∑ e ∈ bondsIn G (graphBall hG o n),
         (bondMeasure G p).real (pivotalEvent e (farEvent G o n) ∩ (farEvent G o n)ᶜ) := by
   set μ := bondMeasure G p with hμ
   set B := graphBall hG o n with hB
@@ -272,7 +251,7 @@ private theorem le_sum_real_pivotal [Countable V] (hG : G.Preconnected) {m : ℝ
       rw [hB, mem_graphBall]
       exact ((mem_unreached hG).1 hu).1
   have hT : ∀ T ∈ 𝒯, m * μ.real (U T)
-      ≤ p * ∑ e ∈ ballBonds hG o n, μ.real (U T ∩ P e) := by
+      ≤ p * ∑ e ∈ bondsIn G (graphBall hG o n), μ.real (U T ∩ P e) := by
     intro T hT
     rw [h𝒯, Finset.mem_filter, Finset.mem_powerset] at hT
     have hTn : ∀ u ∈ T, G.dist o u ≤ n := fun u hu => (mem_graphBall hG).1 (hT.1 hu)
@@ -281,7 +260,7 @@ private theorem le_sum_real_pivotal [Countable V] (hG : G.Preconnected) {m : ℝ
       setBernoulli_real_inter_of_disjoint (hUm T) (measurableSet_connWithin ..)
         (determinedBy_unreached hG T) (determinedBy_connWithin ..) disjoint_compl_left
     have hle : ∑ b ∈ edgeBoundary G T, μ.real (U T ∩ connWithin G T o b.1)
-        ≤ ∑ e ∈ ballBonds hG o n, μ.real (U T ∩ P e) := by
+        ≤ ∑ e ∈ bondsIn G (graphBall hG o n), μ.real (U T ∩ P e) := by
       classical
       set E := (edgeBoundary G T).filter fun b => (U T ∩ connWithin G T o b.1).Nonempty with hE
       have h1 : ∑ b ∈ edgeBoundary G T, μ.real (U T ∩ connWithin G T o b.1)
@@ -290,10 +269,10 @@ private theorem le_sum_real_pivotal [Countable V] (hG : G.Preconnected) {m : ℝ
         refine ne_empty_iff_nonempty.1 fun he => h ?_
         rw [he, measureReal_empty]
       have hprop : ∀ b ∈ E, U T ∩ connWithin G T o b.1 ⊆ U T ∩ P s(b.1, b.2)
-          ∧ s(b.1, b.2) ∈ ballBonds hG o n := fun b hb => by
+          ∧ s(b.1, b.2) ∈ bondsIn G (graphBall hG o n) := fun b hb => by
         rw [hE, Finset.mem_filter] at hb
         rcases unreached_inter_subset_pivotal hG hb.1 hTn hT.2 with ⟨hs, hx, hy⟩ | he
-        · refine ⟨subset_inter inter_subset_left hs, (mem_ballBonds hG).2
+        · refine ⟨subset_inter inter_subset_left hs, mem_bondsIn.2
             ⟨(mem_edgeBoundary.1 hb.1).2.2, mk_mem_bondsWithin.2 ?_⟩⟩
           simp [hx, hy]
         · exact absurd he hb.2.ne_empty
@@ -333,8 +312,7 @@ theorem le_deriv_real_farEvent [Countable V] (hG : G.Preconnected) (o : V) (n : 
         (fun x => (bondMeasure G (projIcc 0 1 zero_le_one x)).real (farEvent G o n)) D
         (Icc 0 1) p ∧
       m * (1 - (bondMeasure G p).real (farEvent G o n)) / (p * (1 - p)) ≤ D := by
-  have hF : (ballBonds hG o n : Set (Sym2 V)) ⊆ G.edgeSet := fun e he =>
-    ((mem_ballBonds hG).1 he).1
+  have hF := bondsIn_subset_edgeSet (G := G) (graphBall hG o n)
   refine ⟨_, russo hF (measurableSet_farEvent ..) (isUpperSet_farEvent ..)
     (determinedBy_farEvent hG) p, ?_⟩
   rw [div_le_iff₀ (mul_pos hp0 (sub_pos.2 hp1))]

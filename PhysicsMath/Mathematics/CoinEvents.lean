@@ -78,29 +78,15 @@ private theorem hasDerivAt_coinWeight_factor (S : Finset ι) (i : ι) (x : ℝ) 
   split_ifs
   exacts [hasDerivAt_id x, (hasDerivAt_id x).const_sub 1]
 
-/-- The sets with and without the coin `i` pair up. -/
-private theorem sum_insert_erase (i : ι) (w : Finset ι → ℝ) (f : Finset ι → ℝ)
-    (hw : ∀ S, i ∉ S → w (insert i S) = w S) :
-    ∑ S, w S * (if i ∈ S then 1 else -1) * f S
-      = ∑ S with i ∉ S, w S * (f (insert i S) - f S) := by
-  rw [← sum_filter_not_add_sum_filter univ (fun S => i ∈ S)]
-  have h : ∑ S with i ∈ S, w S * (if i ∈ S then 1 else -1) * f S
-      = ∑ S with i ∉ S, w S * f (insert i S) := by
-    refine sum_nbij' (fun S => S.erase i) (fun S => insert i S) (fun S hS => ?_) (fun S hS => ?_)
-      (fun S hS => ?_) (fun S hS => ?_) fun S hS => ?_
-    · simp
-    · simp
-    · exact insert_erase (by simpa using hS)
-    · exact erase_insert (by simpa using hS)
-    · have hi : i ∈ S := by simpa using hS
-      have := hw (S.erase i) (notMem_erase i S)
-      rw [insert_erase hi] at this
-      simp [hi, this]
-  rw [h, ← sum_add_distrib]
-  refine sum_congr rfl fun S hS => ?_
-  have hi : i ∉ S := (mem_filter.1 hS).2
-  rw [ite_eq_right hi]
-  ring
+/-- A sum over all sets of coins, taken over the pairs with and without the coin `i`. -/
+private theorem sum_eq_sum_add_insert (i : ι) (a : Finset ι → ℝ) :
+    ∑ S, a S = ∑ S with i ∉ S, (a S + a (insert i S)) := by
+  rw [← sum_filter_not_add_sum_filter univ (fun S => i ∈ S), sum_add_distrib]
+  congr 1
+  refine sum_nbij' (fun S => S.erase i) (fun S => insert i S) (fun S _ => by simp)
+    (fun S _ => by simp) (fun S hS => insert_erase (by simpa using hS))
+    (fun S hS => erase_insert (by simpa using hS)) fun S hS => ?_
+  rw [insert_erase (by simpa using hS)]
 
 /-- **Russo's formula**: the derivative in `x` of the mean of `f`, where all coins show heads with
 probability `x`. -/
@@ -120,31 +106,17 @@ theorem hasDerivAt_sum_coinWeight_const (f : Finset ι → ℝ) (x : ℝ) :
   set w : Finset ι → ℝ := fun S => ∏ j ∈ univ.erase i, if j ∈ S then x else 1 - x with hw
   have hwi : ∀ S, w (insert i S) = w S := fun S => prod_congr rfl fun j hj => by
     simp [(mem_erase.1 hj).1]
-  have hwe : ∀ S, w (S.erase i) = w S := fun S => prod_congr rfl fun j hj => by
-    simp [(mem_erase.1 hj).1]
-  rw [sum_insert_erase i w f fun S _ => hwi S, sum_filter]
-  -- On the right, both weights of the coin `i` add up to one.
   have hfac : ∀ S, coinWeight (fun _ : ι => x) S = (if i ∈ S then x else 1 - x) * w S :=
-    fun S => by
-      rw [coinWeight_eq_prod_ite, ← mul_prod_erase univ _ (mem_univ i)]
-  have h' : ∑ S, coinWeight (fun _ : ι => x) S * (f (insert i S) - f (S.erase i))
-      = ∑ S with i ∉ S, w S * (f (insert i S) - f S) := by
-    rw [← sum_filter_not_add_sum_filter univ (fun S => i ∈ S)]
-    have h2 : ∑ S with i ∈ S, coinWeight (fun _ : ι => x) S * (f (insert i S) - f (S.erase i))
-        = ∑ S with i ∉ S, x * w S * (f (insert i S) - f S) := by
-      refine sum_nbij' (fun S => S.erase i) (fun S => insert i S) (fun S hS => ?_)
-        (fun S hS => ?_) (fun S hS => ?_) (fun S hS => ?_) fun S hS => ?_
-      · simp
-      · simp
-      · exact insert_erase (by simpa using hS)
-      · exact erase_insert (by simpa using hS)
-      · have hi : i ∈ S := by simpa using hS
-        rw [hfac, ite_eq_left hi, hwe, insert_erase hi, insert_eq_of_mem hi]
-    rw [h2, ← sum_add_distrib]
-    refine sum_congr rfl fun S hS => ?_
-    have hi : i ∉ S := (mem_filter.1 hS).2
-    rw [hfac, ite_eq_right hi, erase_eq_of_notMem hi]
-    ring
-  rw [h', sum_filter]
+    fun S => by rw [coinWeight_eq_prod_ite, ← mul_prod_erase univ _ (mem_univ i)]
+  rw [sum_eq_sum_add_insert i, sum_eq_sum_add_insert i]
+  refine sum_congr rfl fun S hS => ?_
+  have hi : i ∉ S := (mem_filter.1 hS).2
+  rw [hfac S, hfac (insert i S), hwi, ite_eq_right hi, ite_eq_right hi,
+    ite_eq_left (mem_insert_self i S), ite_eq_left (mem_insert_self i S), insert_idem,
+    erase_insert hi, erase_eq_of_notMem hi]
+  have h := hwi S
+  simp only [hw] at h ⊢
+  rw [h]
+  ring
 
 end PhysicsMath.Mathematics

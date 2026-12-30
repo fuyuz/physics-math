@@ -19,8 +19,11 @@ site, and each is open with probability `p^n`. So there is no percolation for `p
 - `card_pathLists_le`: there are at most `Δ (Δ - 1)^(n-1)` self-avoiding paths
 - `theta_eq_zero_of_mul_lt_one`, `inv_le_criticalProbability`: `p_c ≥ 1/(Δ - 1)`
 
+Not covered: the sharper bound by the connective constant of the graph.
+
 ## References
-- S. R. Broadbent, J. M. Hammersley, Proc. Camb. Philos. Soc. **53**, 629 (1957)
+- S. R. Broadbent, J. M. Hammersley, *Percolation processes. I. Crystals and mazes*,
+  Proc. Camb. Philos. Soc. **53**, 629 (1957)
 -/
 
 @[expose] public section

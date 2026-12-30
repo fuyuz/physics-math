@@ -62,6 +62,15 @@ theorem measurableSet_setOf_forall_mem (s : Set ι) (hs : s.Countable) :
   simp only [Set.ofPred_forall]
   exact MeasurableSet.biInter hs fun i _ => measurableSet_setOfPred.2 (measurable_set_mem i)
 
+theorem measurableSet_setOf_mem (i : ι) : MeasurableSet {s : Set ι | i ∈ s} :=
+  measurableSet_setOfPred.2 (measurable_set_mem i)
+
+theorem determinedBy_setOf_mem (i : ι) : DeterminedBy {i} {s : Set ι | i ∈ s} :=
+  fun s t h => by simpa using Set.ext_iff.1 h i
+
+theorem measurable_inter_const (F : Set ι) : Measurable fun s : Set ι => s ∩ F :=
+  measurable_set_iff.2 fun i => (measurable_set_mem i).and measurable_const
+
 /-! ### Independence -/
 
 /-- **Events that are determined by disjoint sets of elements are independent.** -/
@@ -220,6 +229,11 @@ theorem setBernoulli_real_forall_mem {F : Finset ι} (hF : (F : Set ι) ⊆ u) (
     map_apply (measurable_uniformSample _ _) hm, h, infinitePi_pi _ fun _ _ => measurableSet_Iic]
   simp [unitInterval.volume_Iic, p.2.1]
 
+/-- A single element of `u` is taken with probability `p`. -/
+theorem setBernoulli_real_setOf_mem {i : ι} (hi : i ∈ u) (p : I) :
+    setBer(u, p).real {s | i ∈ s} = p := by
+  simpa using setBernoulli_real_forall_mem (F := {i}) (by simpa using hi) p
+
 /-- The probability that none of finitely many given elements of `u` is taken. -/
 theorem setBernoulli_real_forall_notMem {F : Finset ι} (hF : (F : Set ι) ⊆ u) (p : I) :
     setBer(u, p).real {s | ∀ i ∈ F, i ∉ s} = (1 - p : ℝ) ^ F.card := by
@@ -227,8 +241,7 @@ theorem setBernoulli_real_forall_notMem {F : Finset ι} (hF : (F : Set ι) ⊆ u
     have : {s : Set ι | ∀ i ∈ F, i ∉ s} = ⋂ i ∈ (F : Set ι), {s | i ∈ s}ᶜ := by
       ext; simp
     rw [this]
-    exact MeasurableSet.biInter F.countable_toSet fun i _ =>
-      (measurableSet_setOfPred.2 (measurable_set_mem i)).compl
+    exact MeasurableSet.biInter F.countable_toSet fun i _ => (measurableSet_setOf_mem i).compl
   have h : uniformSample u p ⁻¹' {s | ∀ i ∈ F, i ∉ s} = (F : Set ι).pi fun _ => Ioi p :=
     Set.ext fun U => forall₂_congr fun i hi => by simp [uniformSample, hF (mem_coe.2 hi)]
   rw [measureReal_def, setBernoulli_eq_map_uniform,

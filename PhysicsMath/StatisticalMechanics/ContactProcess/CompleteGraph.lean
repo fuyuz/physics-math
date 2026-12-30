@@ -27,8 +27,7 @@ grows exponentially (`ExtinctionTime.lean`).
   `∫_0^∞ P(A_t ≠ ∅) dt`, is `T_N`
 - `meanExtinctionTime_le_log`: `T_N ≤ (1 + log N)/(1 - lam)` for `lam < 1`
 
-## References
-- T. E. Harris, *Contact interactions on a lattice*, Ann. Probab. **2**, 969 (1974)
+Not covered: the distribution of the time to extinction.
 -/
 
 @[expose] public section
@@ -121,7 +120,7 @@ theorem solves_birthDeath_of_solves_contact {p : ℝ → Finset V → ℝ} {s : 
       exact fun h => hx (h ▸ hy)
     rw [sum_congr rfl fun x hx => show
         lam / Fintype.card V * ((⊤ : SimpleGraph V).neighborFinset x ∩ A).card
-          * (H (insert x A).card - H A.card) 
+          * (H (insert x A).card - H A.card)
           = lam / Fintype.card V * A.card * (H (A.card + 1) - H A.card) by
         rw [hnb x hx, card_insert_of_notMem (Finset.mem_compl.1 hx)],
       sum_const, nsmul_eq_mul, card_compl, Nat.cast_sub A.card_le_univ]
@@ -152,7 +151,8 @@ theorem extinctionStep_eq {k : ℕ} (hk : k ≤ N) :
   rw [prod_eq_prod_Ico_succ_bot (by omega : k < j)]
   ring
 
-private theorem factor_nonneg (hlam : 0 ≤ lam) {i : ℕ} (hi : i ≤ N) :
+/-- The ratios of the rates up and down that occur in `T_N` are not negative. -/
+theorem extinctionFactor_nonneg (hlam : 0 ≤ lam) {i : ℕ} (hi : i ≤ N) :
     0 ≤ lam * ((N : ℝ) - i) / N :=
   div_nonneg (mul_nonneg hlam (sub_nonneg.2 (by exact_mod_cast hi))) (Nat.cast_nonneg _)
 
@@ -160,7 +160,7 @@ theorem extinctionStep_nonneg (hlam : 0 ≤ lam) (k : ℕ) : 0 ≤ extinctionSte
   sum_nonneg fun j hj => by
     refine mul_nonneg (inv_nonneg.2 (Nat.cast_nonneg _)) (prod_nonneg fun i hi => ?_)
     rw [mem_Ico] at hi hj
-    exact factor_nonneg hlam (by omega)
+    exact extinctionFactor_nonneg hlam (by omega)
 
 /-- The mean time to extinction from `m` infected sites. -/
 private noncomputable def timeFrom (N : ℕ) (lam : ℝ) (m : ℕ) : ℝ :=
@@ -215,33 +215,22 @@ theorem integral_survival_birthDeath (hN : N ≠ 0) (hlam : 0 ≤ lam)
   have hpos : 0 < g (Fin.last N) := by
     have h1 : 0 < extinctionStep N lam 1 := by
       rw [extinctionStep_eq (Nat.one_le_iff_ne_zero.2 hN), Nat.cast_one, inv_one]
-      have := factor_nonneg (N := N) hlam (Nat.one_le_iff_ne_zero.2 hN)
+      have := extinctionFactor_nonneg (N := N) hlam (Nat.one_le_iff_ne_zero.2 hN)
       rw [Nat.cast_one] at this
       exact add_pos_of_pos_of_nonneg one_pos
         (mul_nonneg this (extinctionStep_nonneg hlam _))
     exact h1.trans_le (single_le_sum (fun k _ => extinctionStep_nonneg hlam k)
       (Finset.mem_Ico.2 ⟨le_rfl, by simp; omega⟩))
-  have hdecay : ∀ t, 0 ≤ t → ∑ i, q t i * g i
-      ≤ Real.exp (-(g (Fin.last N))⁻¹ * t) * ∑ i, q 0 i * g i := by
-    refine fun t ht => expectation_le_exp hr h hdist (fun i => ?_) ht
+  have hdrift : ∀ i, ∑ j, birthDeathRate N lam i j * (g j - g i)
+      ≤ -(g (Fin.last N))⁻¹ * g i := fun i => by
     rw [drift_timeFrom]
     split_ifs with hi
     · have : g i = 0 := by simp [hg, hi, timeFrom]
       rw [this, mul_zero]
     · rw [neg_mul, neg_le_neg_iff, inv_mul_eq_div, div_le_one hpos]
       exact hgN i
-  have hlim : Tendsto (fun t => ∑ i, q t i * g i) atTop (𝓝 0) := by
-    have he : Tendsto (fun t : ℝ => Real.exp (-(g (Fin.last N))⁻¹ * t)) atTop (𝓝 0) :=
-      Real.tendsto_exp_atBot.comp
-        (tendsto_id.const_mul_atTop_of_neg (neg_neg_of_pos (inv_pos.2 hpos)))
-    have := he.mul_const (∑ i, q 0 i * g i)
-    rw [zero_mul] at this
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds this ?_ ?_
-    · filter_upwards [eventually_ge_atTop 0] with t ht
-      have hd := isDistribution_of_solves_Ici hr h hdist ht
-      exact sum_nonneg fun i _ => mul_nonneg (hd.nonneg i) (hg0 i)
-    · filter_upwards [eventually_ge_atTop 0] with t ht
-      exact hdecay t ht
+  have hlim : Tendsto (fun t => ∑ i, q t i * g i) atTop (𝓝 0) :=
+    tendsto_expectation_zero hr h hdist.nonneg (inv_pos.2 hpos) hg0 hdrift
   -- `-E h` is a primitive of the survival probability.
   have hderiv : ∀ t ∈ Set.Ici (0 : ℝ), HasDerivWithinAt (fun u => -∑ i, q u i * g i)
       (1 - q t 0) (Set.Ici 0) t := fun t ht => by
@@ -304,10 +293,10 @@ theorem meanExtinctionTime_le_log (hlam : 0 ≤ lam) (h1 : lam < 1) (N : ℕ) :
         ≤ (k : ℝ)⁻¹ * lam ^ (j - k) := fun j hj => by
       rw [Finset.mem_Ico] at hj
       refine mul_le_mul (inv_anti₀ hk0 (by exact_mod_cast hj.1)) ?_
-        (prod_nonneg fun i hi => factor_nonneg hlam (by rw [Finset.mem_Ico] at hi; omega))
+        (prod_nonneg fun i hi => extinctionFactor_nonneg hlam (by rw [Finset.mem_Ico] at hi; omega))
         (inv_nonneg.2 hk0.le)
       refine (Finset.prod_le_prod₀ (s := Ico k j) (g := fun _ => lam)
-        (fun i hi => factor_nonneg hlam
+        (fun i hi => extinctionFactor_nonneg hlam
         (show i ≤ N by rw [Finset.mem_Ico] at hi; omega)) fun i _ => ?_).trans_eq (by simp)
       exact div_le_of_le_mul₀ (Nat.cast_nonneg _) hlam
         (mul_le_mul_of_nonneg_left (sub_le_self _ (Nat.cast_nonneg _)) hlam)

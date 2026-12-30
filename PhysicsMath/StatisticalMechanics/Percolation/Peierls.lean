@@ -20,12 +20,12 @@ while `p_c = 1` on the line.
 - `criticalProbability_latticeGraph_le`: `p_c ≤ 15/16` for `d ≥ 2`
 - `criticalProbability_latticeGraph_mem_Ioo`: `0 < p_c < 1` for `d ≥ 2`, two phases
 
-Not covered: the value `p_c = 1/2` of the square lattice (H. Kesten, Commun. Math. Phys. **74**,
-41 (1980)).
+Not covered: the value `p_c = 1/2` of the square lattice (H. Kesten, *The critical probability of
+bond percolation on the square lattice equals 1/2*, Commun. Math. Phys. **74**, 41 (1980)).
 
 ## References
-- S. R. Broadbent, J. M. Hammersley, Proc. Camb. Philos. Soc. **53**, 629 (1957)
-- T. E. Harris, Proc. Camb. Philos. Soc. **56**, 13 (1960)
+- S. R. Broadbent, J. M. Hammersley, *Percolation processes. I. Crystals and mazes*,
+  Proc. Camb. Philos. Soc. **53**, 629 (1957)
 -/
 
 @[expose] public section

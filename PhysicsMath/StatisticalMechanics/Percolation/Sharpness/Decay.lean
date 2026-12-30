@@ -20,6 +20,8 @@ exponentially and the mean cluster size is finite.
 - `real_farEvent_le_exp`: exponential decay if `φ_p(S) < 1`
 - `meanClusterSize_le_of_phi_lt_one`: `χ(p) ≤ |S| / (1 - φ_p(S))`
 
+Not covered: the rate of the decay (the correlation length).
+
 ## References
 - H. Duminil-Copin, V. Tassion, *A new proof of the sharpness of the phase transition for
   Bernoulli percolation and the Ising model*, Commun. Math. Phys. **343**, 725 (2016)
@@ -152,10 +154,8 @@ theorem real_farEvent_add_le (hG : G.Preconnected) (ht : IsTransitive G) (ho : o
   -- `B b C`: from `b` the distance `n` is reached without touching `C`.
   set B : V → Finset V → Set (Set (Sym2 V)) := fun b C =>
     (fun ω => ω ∩ bondsWithin (C : Set V)ᶜ) ⁻¹' farEvent G b n with hB
-  have hm : ∀ C : Finset V, Measurable fun ω : Set (Sym2 V) => ω ∩ bondsWithin (C : Set V)ᶜ :=
-    fun C => measurable_set_iff.2 fun e => (measurable_set_mem e).and measurable_const
   refine (real_le_phi_mul (B := B) (M := fun _ => a) ho
-    (fun b C => hm C (measurableSet_farEvent ..))
+    (fun _ _ => measurable_inter_const _ (measurableSet_farEvent ..))
     (fun b C s t h => by simp only [hB, mem_preimage, h])
     (fun b _ C => ?_) fun ω hsub hω => ?_).trans_eq ?_
   · rw [ha, real_farEvent_eq hG ht o b.2]
@@ -165,7 +165,7 @@ theorem real_farEvent_add_le (hG : G.Preconnected) (ht : IsTransitive G) (ho : o
       have := hS z (clusterWithin_subset G S o ω z h)
       rw [mem_ofPred_eq] at hz
       omega
-    obtain ⟨b, hb, hbC, hconn, he, hrest⟩ := exists_exit_of_reachable ho hzC hr
+    obtain ⟨b, hb, hbC, hconn, he, hrest⟩ := exists_exit_of_reachable ho hzC subset_rfl hr
     refine ⟨_, clusterWithin_subset G S o ω, b, hb, hbC, hconn, rfl, he,
       mem_iUnion₂.2 ⟨z, ?_, hrest⟩⟩
     have h1 := dist_le_of_mem_boundary hG hS hb
@@ -235,24 +235,12 @@ private theorem chiWithin_le (ho : o ∈ S) (ht : IsTransitive G) (hφ : phi G p
         (fun _ _ => measurableSet_connWithin ..)
         (fun _ C => (determinedBy_connWithin ..).mono fun e he a ha => (he a ha).2)
         (fun _ _ _ => measureReal_mono (connWithin_mono sdiff_subset)) fun ω hsub hω => ?_
-      have hzC : z ∉ clusterWithin G S' (g o) (ω ∩ bondsWithin Λ) := fun h =>
+      have hzC : z ∉ clusterWithin G S' (g o) ω := fun h =>
         hzS (clusterWithin_subset _ _ _ _ z h)
-      have hzC' : z ∉ clusterWithin G S' (g o) ω := fun h =>
-        hzS (clusterWithin_subset _ _ _ _ z h)
-      -- Explore the cluster of the whole configuration.
-      have hsubΛ : ω ∩ bondsWithin (Λ : Set V) ⊆ G.edgeSet := inter_subset_left.trans hsub
-      set C := clusterWithin G S' (g o) ω with hC
-      have hr : (openGraph G (ω ∩ bondsWithin Λ)).Reachable (g o) z := hω
-      obtain ⟨a, b, ha, hb, hab, hrest⟩ := exists_last_exit (C := (C : Set V)) hzC' hr
-        ((mem_clusterWithin hv).2 .rfl)
-      have haconn := (mem_clusterWithin hv).1 ha
-      have haS : a ∈ S' := clusterWithin_subset _ _ _ _ a ha
-      obtain ⟨hadj, hω', -⟩ := openGraph_adj.1 hab
-      have hbS : b ∉ S' := fun hbS => by
-        refine hb ((mem_clusterWithin hv).2 (haconn.trans (Adj.reachable ?_)))
-        exact openGraph_adj.2 ⟨hadj, hω', mk_mem_bondsWithin.2 ⟨haS, hbS⟩⟩
-      refine ⟨C, clusterWithin_subset _ _ _ _, (a, b), mem_edgeBoundary.2 ⟨haS, hbS, hadj⟩, ha,
-        haconn, rfl, hω', Reachable.mono (openGraph_mono fun e he => ?_) hrest⟩
+      obtain ⟨b, hb, hbC, hconn, he, hrest⟩ :=
+        exists_exit_of_reachable hv hzC (inter_subset_left (t := bondsWithin (Λ : Set V))) hω
+      refine ⟨_, clusterWithin_subset _ _ _ _, b, hb, hbC, hconn, rfl, he.1,
+        Reachable.mono (openGraph_mono fun e he => ?_) hrest⟩
       exact ⟨he.1.1, fun c hc => ⟨he.1.2 c hc, he.2 c hc⟩⟩
     calc chiWithin G p Λ (g o)
         ≤ ∑ z ∈ Λ, ((if z ∈ S' then 1 else 0)

@@ -17,8 +17,7 @@ theory.
 - `tendsto_theta_tree_two_div`: `θ(p)/(p - p_c) → 8`, the exponent `β = 1`
 - `tendsto_meanClusterSize_tree_two_mul`: `χ(p) (p_c - p) → 1/2`, the exponent `γ = 1`
 
-## References
-- S. R. Broadbent, J. M. Hammersley, Proc. Camb. Philos. Soc. **53**, 629 (1957)
+Not covered: the other critical exponents, and more than two successors.
 -/
 
 @[expose] public section

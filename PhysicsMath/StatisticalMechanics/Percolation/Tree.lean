@@ -27,8 +27,7 @@ independent copies of the tree. So the probability `θ` of an infinite open clus
 
 The solution with two successors and the critical exponents are in `TreeExponents.lean`.
 
-## References
-- S. R. Broadbent, J. M. Hammersley, Proc. Camb. Philos. Soc. **53**, 629 (1957)
+Not covered: trees with a random number of successors.
 -/
 
 @[expose] public section
@@ -257,17 +256,10 @@ private theorem real_throughEvent (p : I) (i : Fin k) (n : ℕ) :
     (bondMeasure (treeGraph k) p).real (throughEvent i n)
       = p * (bondMeasure (treeGraph k) p).real (levelEvent k n) := by
   have hm : Measurable (subtree (k := k) i) := measurable_preimage_sym2Map _
-  have hbond : MeasurableSet {ω : Set (Sym2 (List (Fin k))) | s([], [i]) ∈ ω} :=
-    measurableSet_setOfPred.2 (measurable_set_mem _)
-  have hdet : DeterminedBy {s([], [i])} {ω : Set (Sym2 (List (Fin k))) | s([], [i]) ∈ ω} :=
-    fun a b h => by simpa using Set.ext_iff.1 h s([], [i])
   have hsub : DeterminedBy (range (Sym2.map (· ++ [i]))) (subtree i ⁻¹' levelEvent k n) :=
     determinedBy_preimage_preimage _ _
-  have h1 : (bondMeasure (treeGraph k) p).real {ω | s([], [i]) ∈ ω} = p := by
-    have := setBernoulli_real_forall_mem (u := (treeGraph k).edgeSet) (F := {s([], [i])})
-      (by simpa using treeGraph_adj_cons i []) p
-    unfold bondMeasure
-    simpa using this
+  have h1 : (bondMeasure (treeGraph k) p).real {ω | s([], [i]) ∈ ω} = p :=
+    setBernoulli_real_setOf_mem (treeGraph_adj_cons i []) p
   have h2 : (bondMeasure (treeGraph k) p).real (subtree i ⁻¹' levelEvent k n)
       = (bondMeasure (treeGraph k) p).real (levelEvent k n) := by
     have hinj : Function.Injective (· ++ [i] : List (Fin k) → List (Fin k)) :=
@@ -277,8 +269,8 @@ private theorem real_throughEvent (p : I) (i : Fin k) (n : ℕ) :
     unfold subtree
     rw [setBernoulli_map_preimage (Sym2.map.injective hinj),
       preimage_edgeSet_tree]
-  rw [throughEvent, bondMeasure, setBernoulli_real_inter_of_disjoint hbond
-    (hm (measurableSet_levelEvent k n)) hdet hsub
+  rw [throughEvent, bondMeasure, setBernoulli_real_inter_of_disjoint (measurableSet_setOf_mem _)
+    (hm (measurableSet_levelEvent k n)) (determinedBy_setOf_mem _) hsub
     (disjoint_singleton_left.2 (root_bond_notMem_range i i)), ← bondMeasure, h1, h2]
 
 /-- **The recursion** `a_{n+1} = 1 - (1 - p a_n)^k` for the probability of an open branch of
@@ -287,12 +279,11 @@ theorem real_levelEvent_succ (p : I) (n : ℕ) :
     (bondMeasure (treeGraph k) p).real (levelEvent k (n + 1))
       = 1 - (1 - p * (bondMeasure (treeGraph k) p).real (levelEvent k n)) ^ k := by
   have hm : ∀ i : Fin k, MeasurableSet (throughEvent i n) := fun i =>
-    (measurableSet_setOfPred.2 (measurable_set_mem _)).inter
+    (measurableSet_setOf_mem _).inter
       (measurable_preimage_sym2Map _ (measurableSet_levelEvent k n))
   have hdet : ∀ i : Fin k, DeterminedBy (throughBonds i) (throughEvent i n)ᶜ := fun i => by
     refine (DeterminedBy.inter (E := throughBonds i) ?_ ?_).compl
-    · exact DeterminedBy.mono (E := {s([], [i])})
-        (fun a b h => by simpa using Set.ext_iff.1 h s([], [i])) subset_union_left
+    · exact (determinedBy_setOf_mem _).mono subset_union_left
     · exact (determinedBy_preimage_preimage _ _).mono subset_union_right
   have hprod := setBernoulli_real_biInter (u := (treeGraph k).edgeSet) (p := p)
     (Finset.univ : Finset (Fin k)) (fun i _ => (hm i).compl) (fun i _ => hdet i)
@@ -356,7 +347,7 @@ theorem le_theta_tree (h : 1 < (k : ℝ) * p) :
   have hx0 : 0 ≤ x := div_nonneg (by linarith) hkp.le
   have hx1 : x ≤ 1 := (div_le_one hkp).2 (by linarith)
   refine le_theta_tree_of_le hx1 ?_
-  have h1 := pow_one_sub_mul_le_one (mul_nonneg p.2.1 hx0) 
+  have h1 := pow_one_sub_mul_le_one (mul_nonneg p.2.1 hx0)
     ((mul_le_of_le_one_right p.2.1 hx1).trans p.2.2) k
   have h2 : 1 + (k : ℝ) * (p * x) = k * p := by
     rw [← mul_assoc, hx, mul_div_cancel₀ _ hkp.ne']; ring

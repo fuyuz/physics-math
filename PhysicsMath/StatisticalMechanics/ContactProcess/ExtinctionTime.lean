@@ -19,8 +19,7 @@ transition in a finite system.
 - `tendsto_log_meanExtinctionTime_div`: `(1/N) log T_N → log lam - 1 + 1/lam` for `lam > 1`
 - `log_add_inv_sub_one_pos`: the rate is positive
 
-## References
-- T. E. Harris, *Contact interactions on a lattice*, Ann. Probab. **2**, 969 (1974)
+Not covered: the exponential law of the extinction time divided by its mean.
 -/
 
 @[expose] public section
@@ -83,9 +82,7 @@ private theorem prod_le_peak (h : 1 < lam) (hN : N ≠ 0) {k j : ℕ} (hk : 1 �
     ∏ i ∈ Ico k j, lam * ((N : ℝ) - i) / N ≤ peak N lam (peakIndex N lam) := by
   set f : ℕ → ℝ := fun i => lam * ((N : ℝ) - i) / N with hf
   set m := peakIndex N lam with hm
-  have hf0 : ∀ i, i ≤ N → 0 ≤ f i := fun i hi =>
-    div_nonneg (mul_nonneg (one_pos.trans h).le (sub_nonneg.2 (by exact_mod_cast hi)))
-      (Nat.cast_nonneg _)
+  have hf0 : ∀ i, i ≤ N → 0 ≤ f i := fun i hi => extinctionFactor_nonneg (one_pos.trans h).le hi
   have hmN := peakIndex_lt h hN
   -- Drop the factors below `1`, then add all factors above `1`.
   have h1 : ∏ i ∈ Ico k j, f i ≤ ∏ i ∈ (Ico k j).filter (· ≤ m), f i := by
@@ -114,12 +111,10 @@ private theorem peak_div_le (h : 1 < lam) (hN : N ≠ 0) :
   set m := peakIndex N lam with hm
   have hmN := peakIndex_lt h hN
   have hlam := (one_pos.trans h).le
-  have hfac : ∀ i ≤ N, 0 ≤ lam * ((N : ℝ) - i) / N := fun i hi =>
-    div_nonneg (mul_nonneg hlam (sub_nonneg.2 (by exact_mod_cast hi))) (Nat.cast_nonneg _)
   have h1 : ((m + 1 : ℕ) : ℝ)⁻¹ * peak N lam m ≤ extinctionStep N lam 1 := by
     refine single_le_sum (f := fun j : ℕ => (j : ℝ)⁻¹ * ∏ i ∈ Ico 1 j, lam * ((N : ℝ) - i) / N)
       (fun j hj => ?_) (mem_Ico.2 ⟨by omega, by omega⟩)
-    refine mul_nonneg (inv_nonneg.2 (Nat.cast_nonneg _)) (prod_nonneg fun i hi => hfac i ?_)
+    refine mul_nonneg (inv_nonneg.2 (Nat.cast_nonneg _)) (prod_nonneg fun i hi => extinctionFactor_nonneg hlam ?_)
     rw [mem_Ico] at hi hj
     omega
   have h2 : extinctionStep N lam 1 ≤ meanExtinctionTime N lam :=
@@ -240,9 +235,7 @@ theorem tendsto_log_meanExtinctionTime_div (h : 1 < lam) :
   have hval : F a = log lam - 1 + lam⁻¹ := integral_log_rate h
   rw [hval] at hFm
   have hlogN : Tendsto (fun N : ℕ => log N / N) atTop (𝓝 0) := by
-    have := isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp
-      (tendsto_natCast_atTop_atTop (R := ℝ))
-    exact this
+    exact isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp tendsto_natCast_atTop_atTop
   have hconst : Tendsto (fun N : ℕ => log lam / N) atTop (𝓝 0) :=
     tendsto_const_div_atTop_nhds_zero_nat _
   have hlow : Tendsto (fun N : ℕ => F (peakIndex N lam / N) - log lam / N - log N / N) atTop

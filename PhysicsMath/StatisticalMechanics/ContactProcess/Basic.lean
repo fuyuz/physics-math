@@ -1,7 +1,6 @@
 module
 
-public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MasterEquation
-public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Expectations
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 
 /-!
@@ -41,97 +40,6 @@ open PhysicsMath.StatisticalMechanics.StochasticThermodynamics
 open PhysicsMath.StatisticalMechanics.Canonical
 
 namespace PhysicsMath.StatisticalMechanics.ContactProcess
-
-/-! ### Expectation values under the master equation -/
-
-section Expectation
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {r : ι → ι → ℝ} {p : ℝ → ι → ℝ} {g : ι → ℝ}
-  {s : Set ℝ} {t c : ℝ}
-
-/-- **The rate of change of an expectation value**: the mean of the sum over all jumps of rate
-times increment. -/
-theorem hasDerivWithinAt_expectation (h : SolvesMasterEquation (fun _ => r) p s) (ht : t ∈ s)
-    (g : ι → ℝ) :
-    HasDerivWithinAt (fun u => ∑ i, p u i * g i) (∑ i, p t i * ∑ j, r i j * (g j - g i)) s t := by
-  refine (HasDerivWithinAt.fun_sum fun i _ => (h t ht i).mul_const (g i)).congr_deriv ?_
-  rw [sum_masterRHS_mul_eq]
-  refine sum_congr rfl fun i _ => ?_
-  rw [mul_sum]
-  refine sum_congr rfl fun j _ => ?_
-  unfold flux
-  split_ifs with hij
-  · simp [hij]
-  · rw [mul_assoc]
-
-/-- A distribution that starts a solution stays one for all later times. -/
-theorem isDistribution_of_solves_Ici (hr : IsRateMatrix r)
-    (h : SolvesMasterEquation (fun _ => r) p (Ici 0)) (h0 : IsDistribution (p 0)) (ht : 0 ≤ t) :
-    IsDistribution (p t) :=
-  isDistribution_of_solves (r := fun _ => r) (τ := t) (fun _ _ => continuousOn_const)
-    (fun _ _ => hr) (fun u hu i => (h u hu.1 i).mono Icc_subset_Ici_self) h0 t ⟨ht, le_rfl⟩
-
-/-- **Decay of an expectation value**: if the mean increment of `g` per time is at most `-c g`,
-then `E g` decays at least like `e^{-ct}`. -/
-theorem expectation_le_exp (hr : IsRateMatrix r)
-    (h : SolvesMasterEquation (fun _ => r) p (Ici 0)) (h0 : IsDistribution (p 0))
-    (hg : ∀ i, ∑ j, r i j * (g j - g i) ≤ -c * g i) (ht : 0 ≤ t) :
-    ∑ i, p t i * g i ≤ Real.exp (-c * t) * ∑ i, p 0 i * g i := by
-  set f : ℝ → ℝ := fun u => Real.exp (c * u) * ∑ i, p u i * g i with hf
-  have hd : ∀ u ∈ Ici (0 : ℝ), HasDerivWithinAt f
-      (Real.exp (c * u) * c * ∑ i, p u i * g i
-        + Real.exp (c * u) * ∑ i, p u i * ∑ j, r i j * (g j - g i)) (Ici 0) u := fun u hu => by
-    have he : HasDerivAt (fun u => Real.exp (c * u)) (Real.exp (c * u) * c) u := by
-      simpa using ((hasDerivAt_id u).const_mul c).exp
-    exact he.hasDerivWithinAt.mul (hasDerivWithinAt_expectation h hu g)
-  have hanti : AntitoneOn f (Ici 0) := by
-    refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici 0)
-      (fun u hu => (hd u hu).continuousWithinAt)
-      (fun u hu => (hd u (interior_subset hu)).mono interior_subset) fun u hu => ?_
-    have hdist := isDistribution_of_solves_Ici hr h h0 (interior_subset hu : u ∈ Ici (0 : ℝ))
-    rw [mul_assoc, ← mul_add, mul_sum, ← sum_add_distrib]
-    refine mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le (sum_nonpos fun i _ => ?_)
-    have := mul_le_mul_of_nonneg_left (hg i) (hdist.nonneg i)
-    linear_combination this
-  have := hanti self_mem_Ici ht ht
-  simp only [hf, mul_zero, Real.exp_zero, one_mul] at this
-  rw [neg_mul, Real.exp_neg, inv_mul_eq_div, le_div_iff₀' (Real.exp_pos _)]
-  exact this
-
-/-- **Lumping**: if the increments of functions of `φ i` are those of a jump process with the rates
-`s`, then the distribution of `φ` solves the master equation with the rates `s`. -/
-theorem solvesMasterEquation_map {κ : Type*} [Fintype κ] [DecidableEq κ] (φ : ι → κ)
-    {q : κ → κ → ℝ}
-    (hL : ∀ i (g : κ → ℝ), ∑ j, r i j * (g (φ j) - g (φ i)) = ∑ l, q (φ i) l * (g l - g (φ i)))
-    (h : SolvesMasterEquation (fun _ => r) p s) :
-    SolvesMasterEquation (fun _ => q) (fun t k => ∑ i with φ i = k, p t i) s := by
-  intro t ht k
-  set g : κ → ℝ := fun l => if l = k then 1 else 0 with hg
-  have hsum : ∀ w : ι → ℝ, ∑ i with φ i = k, w i = ∑ i, w i * g (φ i) := fun w => by
-    rw [sum_filter]
-    exact sum_congr rfl fun i _ => by simp [hg]
-  have hd := hasDerivWithinAt_expectation h ht fun i => g (φ i)
-  simp only [hsum]
-  refine hd.congr_deriv ?_
-  have key : ∀ w : κ → ℝ, masterRHS q w k = ∑ a, w a * ∑ b, q a b * (g b - g a) := fun w => by
-    have h1 : masterRHS q w k = ∑ a, masterRHS q w a * g a := by
-      simp [hg]
-    rw [h1, sum_masterRHS_mul_eq]
-    refine sum_congr rfl fun a _ => ?_
-    rw [mul_sum]
-    refine sum_congr rfl fun b _ => ?_
-    unfold flux
-    split_ifs with hab
-    · simp [hab]
-    · rw [mul_assoc]
-  rw [key]
-  simp only [hL]
-  rw [← sum_fiberwise_of_maps_to (g := φ) (t := univ) fun _ _ => mem_univ _]
-  refine sum_congr rfl fun a _ => ?_
-  rw [sum_mul]
-  exact sum_congr rfl fun i hi => by rw [(mem_filter.1 hi).2]
-
-end Expectation
 
 /-! ### The rates of the contact process -/
 
@@ -292,7 +200,7 @@ theorem one_sub_emptyProbability_le (hlam : 0 ≤ lam)
     refine le_trans (by rw [pow_zero]) (single_le_sum (f := fun k => a ^ k)
       (fun k _ => pow_nonneg ha0.le k) (mem_range.2 hpos))
   rw [mul_comm]
-  exact h1.trans (expectation_le_exp hr h h0 (potential_drift hlam) ht)
+  exact h1.trans (expectation_le_exp hr h h0.nonneg (potential_drift hlam) ht)
 
 /-- **The dead state is reached with probability `1`.** -/
 theorem tendsto_emptyProbability (hlam : 0 ≤ lam)
@@ -352,7 +260,7 @@ sites have at most `D` neighbours, whatever its size. So for `lam D < 1` the inf
 a time that does not grow with the size: the critical infection rate is at least `1/D`. -/
 theorem meanInfected_le (hlam : 0 ≤ lam) {D : ℕ} (hD : ∀ v, G.degree v ≤ D)
     (h : SolvesMasterEquation (fun _ => contactRate G lam) p (Ici 0))
-    (h0 : IsDistribution (p 0)) (ht : 0 ≤ t) :
+    (h0 : ∀ A, 0 ≤ p 0 A) (ht : 0 ≤ t) :
     ∑ A, p t A * A.card ≤ Real.exp (-(1 - lam * D) * t) * ∑ A, p 0 A * A.card := by
   refine expectation_le_exp (isRateMatrix_contactRate hlam) h h0 (fun A => ?_) ht
   rw [sum_contactRate_mul_eq]

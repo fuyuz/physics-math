@@ -17,8 +17,7 @@ so by the zero-one law such a cluster exists with probability `0` or `1`. It is 
 - `real_existsInfiniteCluster_eq_one_iff`: probability `1` iff `θ(p) > 0`
 - `theta_pos_iff_theta_pos`, `criticalProbability_eq_criticalProbability`: the site is irrelevant
 
-## References
-- S. R. Broadbent, J. M. Hammersley, Proc. Camb. Philos. Soc. **53**, 629 (1957)
+Not covered: the number of infinite clusters.
 -/
 
 @[expose] public section
