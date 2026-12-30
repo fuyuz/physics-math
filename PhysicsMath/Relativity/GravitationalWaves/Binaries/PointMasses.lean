@@ -133,11 +133,10 @@ theorem hasDerivAt_radius (t : ℝ) :
   rw [radius]
   field_simp
 
-/-- The third derivative of the second moment. -/
-theorem iteratedDeriv_three_pointMoment (μ : ℝ) (i j : Fin 3) (t : ℝ) :
-    iteratedDeriv 3 (fun s => pointMoment μ x s i j) t
-      = -(μ * k) * (4 * (x t i * v t j + v t i * x t j) / radius (x t) ^ 3
-          - 6 * (x t ⬝ᵥ v t) * (x t i * x t j) / radius (x t) ^ 5) := by
+/-- The second derivative of the second moment. -/
+theorem iteratedDeriv_two_pointMoment (μ : ℝ) (i j : Fin 3) :
+    iteratedDeriv 2 (fun s => pointMoment μ x s i j)
+      = fun s => μ * (2 * (v s i * v s j) - 2 * k * (x s i * x s j) / radius (x s) ^ 3) := by
   have hr : ∀ s, radius (x s) ≠ 0 := fun s => (h.radius_pos s).ne'
   have d1 : deriv (fun s => pointMoment μ x s i j)
       = fun s => μ * (v s i * x s j + x s i * v s j) :=
@@ -150,8 +149,17 @@ theorem iteratedDeriv_three_pointMoment (μ : ℝ) (i j : Fin 3) (t : ℝ) :
       ).fun_add ((h.hasDerivAt_apply_position i s).fun_mul (h.hasDerivAt_apply_velocity j s))
       ).const_mul μ)
     rw [h'.deriv]
+    have := hr s
     field_simp
     ring
+  rw [iteratedDeriv_succ, iteratedDeriv_one, d1, d2]
+
+/-- The third derivative of the second moment. -/
+theorem iteratedDeriv_three_pointMoment (μ : ℝ) (i j : Fin 3) (t : ℝ) :
+    iteratedDeriv 3 (fun s => pointMoment μ x s i j) t
+      = -(μ * k) * (4 * (x t i * v t j + v t i * x t j) / radius (x t) ^ 3
+          - 6 * (x t ⬝ᵥ v t) * (x t i * x t j) / radius (x t) ^ 5) := by
+  have hr : ∀ s, radius (x s) ≠ 0 := fun s => (h.radius_pos s).ne'
   have d3 : HasDerivAt
       (fun s => μ * (2 * (v s i * v s j) - 2 * k * (x s i * x s j) / radius (x s) ^ 3))
       (-(μ * k) * (4 * (x t i * v t j + v t i * x t j) / radius (x t) ^ 3
@@ -165,7 +173,7 @@ theorem iteratedDeriv_three_pointMoment (μ : ℝ) (i j : Fin 3) (t : ℝ) :
     push_cast
     field_simp
     ring
-  rw [iteratedDeriv_succ, iteratedDeriv_succ, iteratedDeriv_one, d1, d2, d3.deriv]
+  rw [iteratedDeriv_succ, h.iteratedDeriv_two_pointMoment, d3.deriv]
 
 /-- **The third derivative of the quadrupole along a Kepler motion**:
 `∑ (d³Q_ij/dt³)² = (μ²k²/r⁶) (32 r² v² - (88/3) (x·v)²)`. -/
