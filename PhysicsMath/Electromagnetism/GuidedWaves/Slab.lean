@@ -146,7 +146,8 @@ theorem maxwellAt_slab_iff {k ω : ℝ} (hω : ω ≠ 0) {ψ φ : ℝ → ℂ} {
     linear_combination (-(k : ℂ) * φ (x 1)) * I_sq
   have far : ∀ i, spatialCurl (slabE k ω ψ) x i
       = -partialDeriv 0 (fun y => slabB k ω ψ φ y i) x := fun i => by
-    rw [slabE, spatialCurl_guideWave he, ← hp, slabB, partialDeriv_zero_guideWave (hb i), e0, e1, e2]
+    rw [slabE, spatialCurl_guideWave he, ← hp, slabB, partialDeriv_zero_guideWave (hb i),
+      e0, e1, e2]
     fin_cases i
     · simp only [Fin.zero_eta, Matrix.cons_val_zero, z, slabAmplitudeE, slabAmplitudeB,
         Matrix.cons_val_one, ← hp]
@@ -159,7 +160,8 @@ theorem maxwellAt_slab_iff {k ω : ℝ} (hω : ω ≠ 0) {ψ φ : ℝ → ℂ} {
       linear_combination (φ (x 1)) * I_sq
   have amp : ∀ i : Fin 3, i ≠ 1 → M.μ⁻¹ • spatialCurl (slabB k ω ψ φ) x i
       = M.ε • partialDeriv 0 (fun y => slabE k ω ψ y i) x := fun i hi => by
-    rw [slabB, spatialCurl_guideWave hb, ← hp, slabE, partialDeriv_zero_guideWave (he i), b0, b1, b2]
+    rw [slabB, spatialCurl_guideWave hb, ← hp, slabE, partialDeriv_zero_guideWave (he i),
+      b0, b1, b2]
     have y : ∀ {f : ℝ → ℂ} {f' : ℂ}, HasDerivAt f f' (p 0) → ∀ c : ℂ,
         partialDeriv 1 (fun q : Cross => c * f (q 0)) p = 0 := fun h c =>
       (partialDeriv_profile h c 1).trans (ite_eq_right one_ne_zero)

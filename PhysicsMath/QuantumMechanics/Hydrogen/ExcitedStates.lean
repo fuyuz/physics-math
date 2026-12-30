@@ -168,7 +168,8 @@ private theorem eq_zero_of_sum_radialFun_eq_zero {n : ℕ}
           = (t : ℂ) ^ (l : ℕ) * polyFun (P l) x * ((o.radialPolynomial n l).eval (‖x‖ * t) : ℝ)
             * (Real.exp (-(o.inverseRadius / n) * (‖x‖ * t)) : ℂ) := by
         intro l
-        rw [radialFun, polyFun_smul (hP l), norm_smul, Real.norm_of_nonneg ht.le, mul_comm t, radialProfile]
+        rw [radialFun, polyFun_smul (hP l), norm_smul, Real.norm_of_nonneg ht.le, mul_comm t,
+          radialProfile]
         push_cast
         ring
       simp only [h2] at h1
