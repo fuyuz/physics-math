@@ -10,7 +10,7 @@ third axis, `H = χ v σ·(p - qA)`, with the momentum `ħk` along the field. Ac
 sample is the torus of `QuantumHall/TorusLevels.lean`, pierced by `N` flux quanta,
 `qB L₁ L₂ = N h`. With `c = √(2ħqB)` and the ladder operators `[a, a†] = 1`,
 
-`H = χ v (ħk σ_z + c (a σ₊ + a† σ₋))`, `H² = v² (ħ²k² + c² (a†a + (1 - σ_z)/2))`.
+`H = χ v (ħk σ_z + c (a† σ₊ + a σ₋))`, `H² = v² (ħ²k² + c² (a†a + (1 - σ_z)/2))`.
 
 The energies are `χ v ħ k` — **one branch, which runs in one direction only** — and
 `±v √(ħ²k² + 2nħqB)` for `n ≥ 1`, each with `N` states, and there are no others.
@@ -86,7 +86,7 @@ theorem landauEnergy_pos {v : ℝ} (hv : 0 < v) {n : ℕ} (hn : 1 ≤ n) (k : �
 
 variable (χ v k L₁ L₂ θ₁ θ₂ : ℝ)
 
-/-- The **Weyl Hamiltonian in a magnetic field**, `χ v (ħk σ_z + c (a† σ₋ + a σ₊))`, on
+/-- The **Weyl Hamiltonian in a magnetic field**, `χ v (ħk σ_z + c (a† σ₊ + a σ₋))`, on
 two-component states of the torus. -/
 noncomputable def landauHamiltonian :
     Module.End ℂ (torusStates p L₁ L₂ θ₁ θ₂ × torusStates p L₁ L₂ θ₁ θ₂) :=
