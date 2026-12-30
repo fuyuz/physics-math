@@ -144,14 +144,27 @@ theorem integral_sq_bondState {σ : ℝ} (hσ : σ ^ 2 = 1) (hab : a ≠ b) :
   rw [integral_add iab (hS.const_mul _), integral_add ia ib, integral_const_mul, va, vb, vS]
   ring
 
+theorem overlap_lt_one {R : ℝ} (hR : 0 < R) : overlap R < 1 := by
+  have h := quadratic_le_exp_of_nonneg hR.le
+  rw [overlap, exp_neg, inv_mul_lt_iff₀ (exp_pos _), mul_one]
+  have := pow_pos hR 2
+  linarith
+
+/-- The norm `2(1 ± S)` of `ψ_a ± ψ_b` does not vanish for two different points. -/
+theorem one_add_mul_overlap_ne_zero {σ R : ℝ} (hσ : σ ^ 2 = 1) (hR : 0 < R) :
+    1 + σ * overlap R ≠ 0 := by
+  have h1 := overlap_lt_one hR
+  have h0 : 0 ≤ overlap R := by rw [overlap]; positivity
+  rcases sq_eq_one_iff.1 hσ with rfl | rfl <;> intro h <;> linarith
+
 /-- **The energy of the states `ψ_a ± ψ_b`**: the density is integrable, and the energy divided by
 the norm is `E_± = -1/2 + 1/R - (J ± K)/(1 ± S)`. -/
-theorem ionEnergy_bondState {σ : ℝ} (hσ : σ ^ 2 = 1) (hab : a ≠ b)
-    (hS : 1 + σ * overlap ‖b - a‖ ≠ 0) :
+theorem ionEnergy_bondState {σ : ℝ} (hσ : σ ^ 2 = 1) (hab : a ≠ b) :
     Integrable (ionEnergyDensity a b (bondState a b σ)) ∧
       (∫ x, ionEnergyDensity a b (bondState a b σ) x) / (∫ x, bondState a b σ x ^ 2)
         = ionLevel ‖b - a‖ σ := by
   have hR : 0 < ‖b - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hab.symm)
+  have hS := one_add_mul_overlap_ne_zero hσ hR
   obtain ⟨ia, va⟩ := integral_sq_orbital a
   obtain ⟨ib, vb⟩ := integral_sq_orbital b
   obtain ⟨ioa, voa⟩ := integral_sq_orbital_div_own a
@@ -193,12 +206,6 @@ theorem ionEnergy_bondState {σ : ℝ} (hσ : σ ^ 2 = 1) (hab : a ≠ b)
   rw [hE, integral_sq_bondState hσ hab, mul_div_cancel_left₀ _ (mul_ne_zero two_ne_zero hS)]
 
 /-! ### Binding -/
-
-theorem overlap_lt_one {R : ℝ} (hR : 0 < R) : overlap R < 1 := by
-  have h := quadratic_le_exp_of_nonneg hR.le
-  rw [overlap, exp_neg, inv_mul_lt_iff₀ (exp_pos _), mul_one]
-  have := pow_pos hR 2
-  linarith
 
 /-- **The molecule ion is bound**: at `R = 5/2` the symmetric state has an energy below `-0.56`,
 that is below the energy `-1/2` of an atom and a distant proton. -/
