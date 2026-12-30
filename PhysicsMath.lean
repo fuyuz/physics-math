@@ -619,6 +619,24 @@ public import PhysicsMath.Elasticity.Statics.Uniqueness
 public import PhysicsMath.Elasticity.SurfaceWaves.Basic
 public import PhysicsMath.Elasticity.SurfaceWaves.Love
 public import PhysicsMath.Elasticity.SurfaceWaves.Rayleigh
+public import PhysicsMath.Electromagnetism.ChargesInFields.AdiabaticInvariant
+public import PhysicsMath.Electromagnetism.ChargesInFields.AxialSymmetry
+public import PhysicsMath.Electromagnetism.ChargesInFields.GradientDrift
+public import PhysicsMath.Electromagnetism.ChargesInFields.Hall
+public import PhysicsMath.Electromagnetism.ChargesInFields.Mirror
+public import PhysicsMath.Electromagnetism.ChargesInFields.Motion
+public import PhysicsMath.Electromagnetism.Cherenkov.Cone
+public import PhysicsMath.Electromagnetism.Cherenkov.Mode
+public import PhysicsMath.Electromagnetism.Cherenkov.Outgoing
+public import PhysicsMath.Electromagnetism.Cherenkov.Subluminal
+public import PhysicsMath.Electromagnetism.Circuits.Capacitance
+public import PhysicsMath.Electromagnetism.Circuits.CubeAndLadder
+public import PhysicsMath.Electromagnetism.Circuits.Impedance
+public import PhysicsMath.Electromagnetism.Circuits.Kirchhoff
+public import PhysicsMath.Electromagnetism.Circuits.Loop
+public import PhysicsMath.Electromagnetism.Circuits.Network
+public import PhysicsMath.Electromagnetism.Circuits.Noise
+public import PhysicsMath.Electromagnetism.Circuits.Transformer
 public import PhysicsMath.Electromagnetism.Electrostatics.Coulomb
 public import PhysicsMath.Electromagnetism.Electrostatics.Energy
 public import PhysicsMath.Electromagnetism.Electrostatics.GaussLaw
@@ -648,6 +666,13 @@ public import PhysicsMath.Electromagnetism.GuidedWaves.Rectangle
 public import PhysicsMath.Electromagnetism.GuidedWaves.RectangleModes
 public import PhysicsMath.Electromagnetism.GuidedWaves.Slab
 public import PhysicsMath.Electromagnetism.GuidedWaves.Tube
+public import PhysicsMath.Electromagnetism.Magnetostatics.AmpereLaw
+public import PhysicsMath.Electromagnetism.Magnetostatics.BiotSavart
+public import PhysicsMath.Electromagnetism.Magnetostatics.ClosedWires
+public import PhysicsMath.Electromagnetism.Magnetostatics.Coils
+public import PhysicsMath.Electromagnetism.Magnetostatics.FarCoupling
+public import PhysicsMath.Electromagnetism.Magnetostatics.Inductance
+public import PhysicsMath.Electromagnetism.Magnetostatics.ThinWire
 public import PhysicsMath.Electromagnetism.Matter.Conductor
 public import PhysicsMath.Electromagnetism.Matter.DielectricSphere
 public import PhysicsMath.Electromagnetism.Matter.Energy
@@ -818,6 +843,7 @@ public import PhysicsMath.GaugeTheory.YangMills.StationaryAction
 public import PhysicsMath.GaugeTheory.YangMills.ThetaTerm
 public import PhysicsMath.GaugeTheory.YangMills.TraceForm
 public import PhysicsMath.Mathematics.AbelIdentity
+public import PhysicsMath.Mathematics.AdiabaticOscillator
 public import PhysicsMath.Mathematics.AdjointComposition
 public import PhysicsMath.Mathematics.AdjointExponential
 public import PhysicsMath.Mathematics.AdjointSU
@@ -980,6 +1006,8 @@ public import PhysicsMath.Mathematics.DipoleHarmonic
 public import PhysicsMath.Mathematics.DirichletIntegral
 public import PhysicsMath.Mathematics.DiscIntegrals
 public import PhysicsMath.Mathematics.DissipationLengthBound
+public import PhysicsMath.Mathematics.DivergenceCurlFree
+public import PhysicsMath.Mathematics.DivergenceIntegral
 public import PhysicsMath.Mathematics.DrivenEquation
 public import PhysicsMath.Mathematics.DualTwoForm
 public import PhysicsMath.Mathematics.DysonSeries
@@ -1124,6 +1152,8 @@ public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.IntervalHalves
 public import PhysicsMath.Mathematics.IntervalMeasure
 public import PhysicsMath.Mathematics.InverseBranch
+public import PhysicsMath.Mathematics.InverseCubeIntegrals
+public import PhysicsMath.Mathematics.InverseDistanceExpansion
 public import PhysicsMath.Mathematics.InverseOnOpen
 public import PhysicsMath.Mathematics.InverseSqrtExpansion
 public import PhysicsMath.Mathematics.InverseSqrtIntegrals
@@ -1207,6 +1237,7 @@ public import PhysicsMath.Mathematics.MidpointRule
 public import PhysicsMath.Mathematics.MidpointSum
 public import PhysicsMath.Mathematics.MinkowskiReflection
 public import PhysicsMath.Mathematics.MixedDerivative
+public import PhysicsMath.Mathematics.ModifiedBesselZero
 public import PhysicsMath.Mathematics.MomentCascade
 public import PhysicsMath.Mathematics.MomentConvergence
 public import PhysicsMath.Mathematics.MomentDetermination
@@ -1218,6 +1249,7 @@ public import PhysicsMath.Mathematics.MovingTwoBodyPhaseSpace
 public import PhysicsMath.Mathematics.MultiplicationOperator
 public import PhysicsMath.Mathematics.NegMulLog
 public import PhysicsMath.Mathematics.NewtonPotential
+public import PhysicsMath.Mathematics.NewtonPotentialGradient
 public import PhysicsMath.Mathematics.NoiseChain
 public import PhysicsMath.Mathematics.OctetMaps
 public import PhysicsMath.Mathematics.OctetTensors
@@ -1239,6 +1271,7 @@ public import PhysicsMath.Mathematics.OscillatorModeSymmetry
 public import PhysicsMath.Mathematics.OscillatorTrial
 public import PhysicsMath.Mathematics.OscillatorVolterra
 public import PhysicsMath.Mathematics.OtherPair
+public import PhysicsMath.Mathematics.OutgoingCylinderWave
 public import PhysicsMath.Mathematics.PairProductDerivatives
 public import PhysicsMath.Mathematics.PairSums
 public import PhysicsMath.Mathematics.PaleyZygmund
@@ -1258,6 +1291,7 @@ public import PhysicsMath.Mathematics.PeriodicContourShift
 public import PhysicsMath.Mathematics.PeriodicDeriv
 public import PhysicsMath.Mathematics.PeriodicHeat
 public import PhysicsMath.Mathematics.PeriodicLinearEquation
+public import PhysicsMath.Mathematics.PeriodicPhase
 public import PhysicsMath.Mathematics.PeriodicSums
 public import PhysicsMath.Mathematics.PeriodicZeroSigns
 public import PhysicsMath.Mathematics.PermutationSumFour
@@ -1462,6 +1496,7 @@ public import PhysicsMath.Mathematics.SphereDoppler
 public import PhysicsMath.Mathematics.SphereMeasure
 public import PhysicsMath.Mathematics.SphereMoments
 public import PhysicsMath.Mathematics.SphereQuadraticForm
+public import PhysicsMath.Mathematics.SphereShell
 public import PhysicsMath.Mathematics.SphereThree
 public import PhysicsMath.Mathematics.SphereZonal
 public import PhysicsMath.Mathematics.SphericalBesselLimit

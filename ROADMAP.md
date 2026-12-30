@@ -21,8 +21,10 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Electrostatics, reflection and refraction | done |
 | Retarded potentials, energy of the field, dipole radiation | done |
 | Fields and radiation of a point charge in any motion (Liénard, Wiechert), losses in a storage ring | done |
+| Stationary currents, coils, inductances; circuits, networks of resistances, capacitance, the transformer, thermal noise of a resistance; motion of charges in given fields, drifts, magnetic mirrors; Cherenkov radiation | done |
+| Stokes' theorem for general surfaces, thin wires as limits of smooth currents, equilibrium of charges on general conductors and the signs of the coefficients of capacitance, magnetizable matter in coils, the spectral density of thermal noise, relativistic motion of charges in fields, the magnetic moment in a field that changes in space | later |
 | Multipoles of charges and currents, far field and power of monochromatic sources, half-wave antenna; rectangular waveguides and cavities, transmission lines, the coaxial cable, a dielectric slab; scattering by small particles (Rayleigh, Thomson) and by a bound charge | done |
-| Far field of sources that are not monochromatic, spectrum of synchrotron radiation, radiation reaction from the field of the particle, Cherenkov radiation; losses in the walls of waveguides, circular guides and fibres, completeness of the modes of a cavity, the current in an antenna as a boundary value problem | later |
+| Far field of sources that are not monochromatic, spectrum of synchrotron radiation, radiation reaction from the field of the particle, Cherenkov radiation with dispersion and absorption; losses in the walls of waveguides, circular guides and fibres, completeness of the modes of a cavity, the current in an antenna as a boundary value problem | later |
 | Electromagnetic fields in matter: polarization, interfaces, conductors, dispersion | done |
 | Averaging of the singular fields of point charges | later |
 | Quantum optics: coherent and squeezed light, photon statistics, interference of two photons, an atom in a cavity | done |

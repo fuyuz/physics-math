@@ -485,6 +485,16 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | E. J. Routh, *On Laplace's Three Particles, with a Supplement on the Stability of Steady Motion*, [Proc. Lond. Math. Soc. s1-6, 86 (1874)](https://doi.org/10.1112/plms/s1-6.1.86) | `ClassicalMechanics/ThreeBodies/Stability.lean` | bibliographic data only |
 | Lord Rayleigh, *On the pressure of vibrations*, [Philos. Mag. 3, 338 (1902)](https://doi.org/10.1080/14786440209462769); M. Kruskal, *Asymptotic Theory of Hamiltonian and other Systems with all Solutions Nearly Periodic*, [J. Math. Phys. 3, 806 (1962)](https://doi.org/10.1063/1.1724285) | `ClassicalMechanics/SlowChanges/Adiabatic.lean` | bibliographic data only |
 
+### Currents, circuits and charges in fields
+
+| Source | Used for | Read |
+|---|---|---|
+| F. E. Neumann, *Allgemeine Gesetze der inducirten elektrischen Ströme*, [Ann. Phys. 143, 31 (1846)](https://doi.org/10.1002/andp.18461430103) | `Electromagnetism/Magnetostatics/{ClosedWires,Inductance}.lean` | bibliographic data only |
+| G. Kirchhoff, *Ueber den Durchgang eines elektrischen Stromes durch eine Ebene, insbesondere durch eine kreisförmige*, [Ann. Phys. 140, 497 (1845)](https://doi.org/10.1002/andp.18451400402); *Ueber die Auflösung der Gleichungen, auf welche man bei der Untersuchung der linearen Vertheilung galvanischer Ströme geführt wird*, [Ann. Phys. 148, 497 (1847)](https://doi.org/10.1002/andp.18471481202) | `Electromagnetism/Circuits/{Kirchhoff,Network}.lean` | bibliographic data only |
+| J. B. Johnson, *Thermal Agitation of Electricity in Conductors*, [Phys. Rev. 32, 97 (1928)](https://doi.org/10.1103/PhysRev.32.97); H. Nyquist, *Thermal Agitation of Electric Charge in Conductors*, [Phys. Rev. 32, 110 (1928)](https://doi.org/10.1103/PhysRev.32.110) | `Electromagnetism/Circuits/Noise.lean` | bibliographic data only |
+| E. Fermi, *On the Origin of the Cosmic Radiation*, [Phys. Rev. 75, 1169 (1949)](https://doi.org/10.1103/PhysRev.75.1169); T. G. Northrop, E. Teller, *Stability of the Adiabatic Motion of Charged Particles in the Earth's Field*, [Phys. Rev. 117, 215 (1960)](https://doi.org/10.1103/PhysRev.117.215) | `Electromagnetism/ChargesInFields/{GradientDrift,AdiabaticInvariant,Mirror}.lean` | bibliographic data only |
+| P. A. Čerenkov, *Visible Radiation Produced by Electrons Moving in a Medium with Velocities Exceeding that of Light*, [Phys. Rev. 52, 378 (1937)](https://doi.org/10.1103/PhysRev.52.378); I. M. Frank, I. E. Tamm, *Coherent Visible Radiation of Fast Electrons Passing Through Matter*, C. R. Acad. Sci. URSS 14, 109 (1937) | `Electromagnetism/Cherenkov/` | bibliographic data only |
+
 ### Radiation of moving charges
 
 | Source | Used for | Read |
