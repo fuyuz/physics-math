@@ -194,9 +194,14 @@ private theorem integrable_slices (hkF : 0 ≤ kF) (hq : 0 < q) :
   · rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
     exact abs_slice_le hkF hq z
 
+/-- The integrand after the integration over the transverse momenta. -/
+private noncomputable def sliceQuotient (kF q z : ℝ) : ℝ :=
+  (sliceArea kF z - sliceArea kF (z + q)) / (2 * z + q)
+
 private theorem integral_slices_eq (hkF : 0 ≤ kF) (hq : 0 < q) :
     ∫ k : Momentum₃, (fermiBall kF k.1 k.2 - fermiBall kF (k.1 + q) k.2) / (2 * k.1 + q)
-      = ∫ z, (sliceArea kF z - sliceArea kF (z + q)) / (2 * z + q) := by
+      = ∫ z, sliceQuotient kF q z := by
+  unfold sliceQuotient
   have hint := integrable_slices hkF hq
   rw [Measure.volume_eq_prod] at hint ⊢
   rw [integral_prod _ hint]
@@ -260,12 +265,19 @@ private theorem integral_cap (hkF : 0 < kF) (hq : 0 < q) :
     intervalIntegral.integral_div, integral_id, intervalIntegral.integral_const, hlog, smul_eq_mul]
   ring
 
-private theorem integral_slices (hkF : 0 < kF) (hq : 0 < q) :
-    ∫ z, (sliceArea kF z - sliceArea kF (z + q)) / (2 * z + q)
-      = π * (kF * q + (kF ^ 2 - q ^ 2 / 4) * Real.log |(2 * kF + q) / (2 * kF - q)|) := by
-  set g := fun z => (sliceArea kF z - sliceArea kF (z + q)) / (2 * z + q) with hg
+private theorem integrable_sliceQuotient (hkF : 0 ≤ kF) (hq : 0 < q) :
+    Integrable (sliceQuotient kF q) := by
+  have hint := integrable_slices hkF hq
+  rw [Measure.volume_eq_prod] at hint
+  have h := hint.integral_prod_left
+  simp only [integral_slice] at h
+  exact h
+
+/-- The integrand is symmetric about `-q/2` and vanishes above `k_F`. -/
+private theorem integral_sliceQuotient (hkF : 0 ≤ kF) (hq : 0 < q) (hqk : -q / 2 ≤ kF) :
+    ∫ z, sliceQuotient kF q z = 2 * ∫ z in (-q / 2)..kF, sliceQuotient kF q z := by
+  set g := sliceQuotient kF q with hg
   set G := (Ioi (-q / 2)).indicator g with hG
-  -- `g` is symmetric about `-q/2`
   have hsym : ∀ z, g (-q - z) = g z := by
     intro z
     have h1 : sliceArea kF (-q - z) = sliceArea kF (z + q) := by
@@ -273,16 +285,9 @@ private theorem integral_slices (hkF : 0 < kF) (hq : 0 < q) :
     have h2 : sliceArea kF (-q - z + q) = sliceArea kF z := by
       rw [sliceArea, sliceArea, show -q - z + q = -z by ring, neg_sq]
     have h3 : 2 * (-q - z) + q = -(2 * z + q) := by ring
-    rw [hg]
-    dsimp only
+    simp only [hg, sliceQuotient]
     rw [h1, h2, h3, div_neg, ← neg_div, neg_sub]
-  have hGint : Integrable g := by
-    have hint := integrable_slices hkF.le hq
-    rw [Measure.volume_eq_prod] at hint
-    have h := hint.integral_prod_left
-    simp only [integral_slice] at h
-    exact h
-  have hGG : Integrable G := hGint.indicator measurableSet_Ioi
+  have hGG : Integrable G := (integrable_sliceQuotient hkF hq).indicator measurableSet_Ioi
   have href : ∀ᵐ z, g z = G z + G (-q - z) := by
     have : ∀ᵐ z : ℝ, z ≠ -q / 2 := Measure.ae_ne volume (-q / 2)
     filter_upwards [this] with z hz
@@ -292,88 +297,100 @@ private theorem integral_slices (hkF : 0 < kF) (hq : 0 < q) :
     · rw [hG, indicator_of_mem (mem_Ioi.2 h),
         indicator_of_notMem (notMem_Ioi.2 (by linarith)), add_zero]
   rw [(integral_eq_two_mul_of_reflect q hGG href).2, hG,
-    MeasureTheory.integral_indicator measurableSet_Ioi]
-  -- the half above `-q/2`
+    MeasureTheory.integral_indicator measurableSet_Ioi, intervalIntegral.integral_of_le hqk]
+  congr 1
+  refine setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi
+    Ioc_subset_Ioi_self fun z hz => ?_
+  have h1 : -q / 2 < z := hz.1
+  have h2 : kF < z := lt_of_not_ge fun h => hz.2 ⟨h1, h⟩
+  simp only [hg, sliceQuotient]
+  rw [sliceArea_eq_zero hkF (h2.le.trans (le_abs_self z)),
+    sliceArea_eq_zero hkF ((by linarith : kF ≤ z + q).trans (le_abs_self _)), sub_self,
+    zero_div]
+
+/-- Below `L` both momenta are inside the Fermi sphere, or both are outside. -/
+private theorem integral_sliceQuotient_low (hkF : 0 < kF) (hq : 0 < q) :
+    ∫ z in (-q / 2)..(if q < 2 * kF then kF - q else -kF), sliceQuotient kF q z
+      = π * q * (if q < 2 * kF then kF - q / 2 else 0) := by
   set L := if q < 2 * kF then kF - q else -kF with hL
-  have hLk : L ≤ kF := by
-    rw [hL]
-    split_ifs <;> linarith
   have hLq : -q / 2 ≤ L := by
     rw [hL]
     split_ifs <;> linarith
-  have htail : ∫ z in Ioi (-q / 2), g z = ∫ z in Ioc (-q / 2) kF, g z := by
-    refine setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi
-      Ioc_subset_Ioi_self fun z hz => ?_
-    have h1 : -q / 2 < z := hz.1
-    have h2 : kF < z := lt_of_not_ge fun h => hz.2 ⟨h1, h⟩
-    rw [hg]
-    dsimp only
-    rw [sliceArea_eq_zero hkF.le (h2.le.trans (le_abs_self z)),
-      sliceArea_eq_zero hkF.le ((by linarith : kF ≤ z + q).trans (le_abs_self _)), sub_self,
-      zero_div]
-  rw [htail, ← intervalIntegral.integral_of_le (hLq.trans hLk),
-    ← intervalIntegral.integral_add_adjacent_intervals (b := L) hGint.intervalIntegrable
-      hGint.intervalIntegrable]
-  -- below `L`: both momenta are inside, or both outside
-  have hlow : ∫ z in (-q / 2)..L, g z = π * q * (if q < 2 * kF then kF - q / 2 else 0) := by
-    have hsq : ∀ a : ℝ, |a| ≤ kF → sliceArea kF a = π * (kF ^ 2 - a ^ 2) := fun a ha => by
-      have h := pow_le_pow_left₀ (abs_nonneg a) ha 2
-      rw [sq_abs] at h
-      rw [sliceArea, max_eq_left (sub_nonneg.2 h)]
-    have hae : ∀ᵐ z : ℝ, z ≠ -q / 2 := Measure.ae_ne volume (-q / 2)
-    split_ifs with h
-    · have hLe : L = kF - q := by rw [hL, ite_eq_left h]
-      have e : ∫ z in (-q / 2)..L, g z = ∫ _ in (-q / 2)..L, π * q := by
-        refine intervalIntegral.integral_congr_ae ?_
-        filter_upwards [hae] with z hz hmem
-        rw [uIoc_of_le hLq] at hmem
-        have h1 := hmem.1
-        have h2 := hmem.2
-        have h0 : 2 * z + q ≠ 0 := (by linarith : 0 < 2 * z + q).ne'
-        rw [hg]
-        dsimp only
-        rw [hsq z (abs_le.2 ⟨by linarith, by linarith⟩),
-          hsq (z + q) (abs_le.2 ⟨by linarith, by linarith⟩), div_eq_iff h0]
-        ring
-      rw [e, intervalIntegral.integral_const, smul_eq_mul, hLe]
-      ring
-    · have hLe : L = -kF := by rw [hL, ite_eq_right h]
-      rw [mul_zero]
-      refine intervalIntegral.integral_zero_ae (ae_of_all _ fun z hmem => ?_)
+  have hsq : ∀ a : ℝ, |a| ≤ kF → sliceArea kF a = π * (kF ^ 2 - a ^ 2) := fun a ha => by
+    have h := pow_le_pow_left₀ (abs_nonneg a) ha 2
+    rw [sq_abs] at h
+    rw [sliceArea, max_eq_left (sub_nonneg.2 h)]
+  have hae : ∀ᵐ z : ℝ, z ≠ -q / 2 := Measure.ae_ne volume (-q / 2)
+  split_ifs with h
+  · have hLe : L = kF - q := by rw [hL, ite_eq_left h]
+    have e : ∫ z in (-q / 2)..L, sliceQuotient kF q z = ∫ _ in (-q / 2)..L, π * q := by
+      refine intervalIntegral.integral_congr_ae ?_
+      filter_upwards [hae] with z hz hmem
       rw [uIoc_of_le hLq] at hmem
       have h1 := hmem.1
       have h2 := hmem.2
-      rw [not_lt] at h
-      rw [hg]
-      dsimp only
-      rw [sliceArea_eq_zero hkF.le ((by linarith : kF ≤ -z).trans (neg_le_abs z)),
-        sliceArea_eq_zero hkF.le ((by linarith : kF ≤ z + q).trans (le_abs_self _)), sub_self,
-        zero_div]
-  have hhigh : ∫ z in L..kF, g z = π * ∫ z in L..kF, (kF ^ 2 - z ^ 2) / (2 * z + q) := by
-    rw [← intervalIntegral.integral_const_mul]
-    refine intervalIntegral.integral_congr_ae (ae_of_all _ fun z hmem => ?_)
-    rw [uIoc_of_le hLk] at hmem
+      have h0 : 2 * z + q ≠ 0 := (by linarith : 0 < 2 * z + q).ne'
+      unfold sliceQuotient
+      rw [hsq z (abs_le.2 ⟨by linarith, by linarith⟩),
+        hsq (z + q) (abs_le.2 ⟨by linarith, by linarith⟩), div_eq_iff h0]
+      ring
+    rw [e, intervalIntegral.integral_const, smul_eq_mul, hLe]
+    ring
+  · have hLe : L = -kF := by rw [hL, ite_eq_right h]
+    rw [mul_zero]
+    refine intervalIntegral.integral_zero_ae (ae_of_all _ fun z hmem => ?_)
+    rw [uIoc_of_le hLq] at hmem
     have h1 := hmem.1
     have h2 := hmem.2
-    have hz : |z| ≤ kF := abs_le.2 ⟨by
-      have : -kF ≤ L := by
-        rw [hL]
-        split_ifs <;> linarith
-      linarith, h2⟩
-    have hz' : kF ≤ |z + q| := by
-      have : kF ≤ L + q := by
-        rw [hL]
-        split_ifs with h
-        · linarith
-        · linarith [not_lt.1 h]
-      exact (by linarith : kF ≤ z + q).trans (le_abs_self _)
-    have h := pow_le_pow_left₀ (abs_nonneg z) hz 2
-    rw [sq_abs] at h
-    rw [hg]
-    dsimp only
-    rw [sliceArea_eq_zero hkF.le hz', sub_zero, sliceArea, max_eq_left (sub_nonneg.2 h),
-      mul_div_assoc]
-  rw [hlow, hhigh, integral_cap hkF hq]
+    rw [not_lt] at h
+    unfold sliceQuotient
+    rw [sliceArea_eq_zero hkF.le ((by linarith : kF ≤ -z).trans (neg_le_abs z)),
+      sliceArea_eq_zero hkF.le ((by linarith : kF ≤ z + q).trans (le_abs_self _)), sub_self,
+      zero_div]
+
+/-- Above `L` only one of the two momenta is inside the Fermi sphere. -/
+private theorem integral_sliceQuotient_high (hkF : 0 < kF) (hq : 0 < q) :
+    let L := if q < 2 * kF then kF - q else -kF
+    ∫ z in L..kF, sliceQuotient kF q z
+      = π * ∫ z in L..kF, (kF ^ 2 - z ^ 2) / (2 * z + q) := by
+  intro L
+  have hL : L = if q < 2 * kF then kF - q else -kF := rfl
+  have hLk : L ≤ kF := by
+    rw [hL]
+    split_ifs <;> linarith
+  rw [← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.integral_congr_ae (ae_of_all _ fun z hmem => ?_)
+  rw [uIoc_of_le hLk] at hmem
+  have h1 := hmem.1
+  have h2 := hmem.2
+  have hz : |z| ≤ kF := abs_le.2 ⟨by
+    have : -kF ≤ L := by
+      rw [hL]
+      split_ifs <;> linarith
+    linarith, h2⟩
+  have hz' : kF ≤ |z + q| := by
+    have : kF ≤ L + q := by
+      rw [hL]
+      split_ifs with h
+      · linarith
+      · linarith [not_lt.1 h]
+    exact (by linarith : kF ≤ z + q).trans (le_abs_self _)
+  have h := pow_le_pow_left₀ (abs_nonneg z) hz 2
+  rw [sq_abs] at h
+  unfold sliceQuotient
+  rw [sliceArea_eq_zero hkF.le hz', sub_zero, sliceArea, max_eq_left (sub_nonneg.2 h),
+    mul_div_assoc]
+
+private theorem integral_slices (hkF : 0 < kF) (hq : 0 < q) :
+    ∫ z, sliceQuotient kF q z
+      = π * (kF * q + (kF ^ 2 - q ^ 2 / 4) * Real.log |(2 * kF + q) / (2 * kF - q)|) := by
+  have hint : ∀ a b, IntervalIntegrable (sliceQuotient kF q) volume a b := fun _ _ =>
+    (integrable_sliceQuotient hkF.le hq).intervalIntegrable
+  rw [integral_sliceQuotient hkF.le hq (by linarith),
+    ← intervalIntegral.integral_add_adjacent_intervals
+      (b := if q < 2 * kF then kF - q else -kF) (hint _ _) (hint _ _),
+    integral_sliceQuotient_low hkF hq, integral_sliceQuotient_high hkF hq,
+    integral_cap hkF hq]
   rcases lt_or_ge q (2 * kF) with h | h
   · simp only [ite_eq_left h]
     ring

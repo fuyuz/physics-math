@@ -114,7 +114,8 @@ theorem pairSpin_eq_transitionOp {p : ℝ → (V → ℤˣ) → ℝ}
   have hsum : ∀ u ∈ Ici (0 : ℝ), ∑ σ, p u σ = 1 := fun u hu =>
     (sum_eq_of_solves (r := fun _ => voterRates a) (τ := u)
       (fun v hv σ => (hp v hv.1 σ).mono Icc_subset_Ici_self) u ⟨hu, le_rfl⟩).trans h0
-  have hCd : ∀ u ∈ Ici (0 : ℝ), HasDerivWithinAt C (backwardOp (coalescingRates a) (C u)) (Ici 0) u := fun u hu =>
+  have hCd : ∀ u ∈ Ici (0 : ℝ),
+      HasDerivWithinAt C (backwardOp (coalescingRates a) (C u)) (Ici 0) u := fun u hu =>
     hasDerivWithinAt_pi.2 fun y => hasDerivWithinAt_pairSpin hp hu hsum y
   exact congrFun (eq_transitionOp_of_hasDerivWithinAt hCd ht) (i, j)
 
