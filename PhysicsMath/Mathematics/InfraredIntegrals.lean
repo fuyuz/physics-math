@@ -14,6 +14,8 @@ assumption is used.
 ## Main results
 - `integral_div_sq_mul_add`: `∫₀¹ u/(u² c + b) du = log((c + b)/b)/(2c)`
 - `abs_div_sub_div_le`
+- `integral_inv_sq_segment`: Feynman's formula `1/(a b) = ∫₀¹ ds/(s a + (1-s) b)²`
+- `tendsto_log_sq_div_sq`: `log(m²/M²) → ∞` for `M → 0+`
 - `setIntegral_unitTriangle_rescale`: `y = u s`, `z = 1 - u`
 -/
 
@@ -21,8 +23,8 @@ assumption is used.
 
 namespace PhysicsMath.Mathematics
 
-open MeasureTheory Set
-open scoped Real
+open MeasureTheory Set Filter
+open scoped Real Topology
 
 /-- `∫₀¹ u/(u² c + b) du = log((c + b)/b)/(2c)`. -/
 theorem integral_div_sq_mul_add {c b : ℝ} (hc : 0 < c) (hb : 0 < b) :
@@ -62,6 +64,43 @@ theorem abs_div_sub_div_le {c b u : ℝ} (hc : 0 < c) (hb : 0 < b) (hu : u ∈ I
       u ^ 2 * c ≤ u ^ 2 * c + (1 - u) * b) (le_add_of_nonneg_left huc.le : b ≤ u ^ 2 * c + b)
     hb.le hD.le
   linear_combination h
+
+/-- **Feynman's formula with two positive factors**, `∫₀¹ ds/(s a + (1-s) b)² = 1/(a b)`. -/
+theorem integral_inv_sq_segment {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    ∫ s in (0 : ℝ)..1, (s * a + (1 - s) * b)⁻¹ ^ 2 = a⁻¹ * b⁻¹ := by
+  have hpos : ∀ s ∈ uIcc (0 : ℝ) 1, 0 < s * a + (1 - s) * b := by
+    intro s hs
+    rw [uIcc_of_le zero_le_one] at hs
+    rcases hs.1.eq_or_lt with h0 | h0
+    · rw [← h0]
+      simpa using hb
+    exact add_pos_of_pos_of_nonneg (mul_pos h0 ha) (mul_nonneg (sub_nonneg.2 hs.2) hb.le)
+  have hd : ∀ s ∈ uIcc (0 : ℝ) 1, HasDerivAt (fun s => s / (b * (s * a + (1 - s) * b)))
+      ((s * a + (1 - s) * b)⁻¹ ^ 2) s := by
+    intro s hs
+    have h1 : HasDerivAt (fun s => s * a + (1 - s) * b) (a - b) s := by
+      refine (((hasDerivAt_id s).mul_const a).add
+        (((hasDerivAt_id s).const_sub 1).mul_const b)).congr_deriv ?_
+      ring
+    have hne := (hpos s hs).ne'
+    refine ((hasDerivAt_id s).div (h1.const_mul b) (mul_ne_zero hb.ne' hne)).congr_deriv ?_
+    simp only [id]
+    field_simp
+    ring
+  have hc : ContinuousOn (fun s => (s * a + (1 - s) * b)⁻¹ ^ 2) (uIcc 0 1) :=
+    (ContinuousOn.inv₀ (by fun_prop) fun s hs => (hpos s hs).ne').pow 2
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd hc.intervalIntegrable]
+  simp only [one_mul, sub_self, zero_mul, add_zero, zero_div, sub_zero]
+  rw [one_div, mul_inv, mul_comm]
+
+/-- `log(m²/M²) → ∞` for `M → 0+`. -/
+theorem tendsto_log_sq_div_sq {m : ℝ} (hm : 0 < m) :
+    Tendsto (fun M => Real.log (m ^ 2 / M ^ 2)) (𝓝[>] 0) atTop := by
+  have h : Tendsto (fun M : ℝ => m ^ 2 * (M⁻¹) ^ 2) (𝓝[>] 0) atTop :=
+    ((tendsto_pow_atTop two_ne_zero).comp tendsto_inv_nhdsGT_zero).const_mul_atTop
+      (pow_pos hm 2)
+  refine (Real.tendsto_log_atTop.comp h).congr fun M => ?_
+  simp only [Function.comp_apply, inv_pow, div_eq_mul_inv]
 
 /-- **Rescaling of the triangle** `y = u s`, `z = 1 - u`, with the Jacobian `u`. -/
 theorem setIntegral_unitTriangle_rescale {h : ℝ × ℝ → ℝ} (hh : IntegrableOn h unitTriangle)

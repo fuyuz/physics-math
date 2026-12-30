@@ -277,117 +277,110 @@ private theorem measurable_minkowski_softCurrent {X : Type*} [MeasurableSpace X]
     fun_prop
   exact hq.measurable.comp hj
 
-/-- The probability as an integral over the length of the momentum. -/
-theorem softPhotonProbability_eq_radial (e : ℝ) (hm : 0 < m) (b : Momentum) {M E : ℝ}
-    (hM : 0 < M) (hME : M < E) :
-    softPhotonProbability e m M (-b) b E
-      = e ^ 2 / (4 * π) / π * ∫ r in (0 : ℝ)..√(E ^ 2 - M ^ 2),
-        r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3 * angularMean m b (r / √(r ^ 2 + M ^ 2)) := by
-  set K := √(E ^ 2 - M ^ 2) with hK
-  have hE : 0 < E := hM.trans hME
-  have hK0 : 0 ≤ K := Real.sqrt_nonneg _
+/-- The integrand of `softPhotonProbability` in the frame `𝐩' = -𝐩`, without `e²`. -/
+private noncomputable def photonDensity (m : ℝ) (b : Momentum) (M : ℝ) (k : Momentum) : ℝ :=
+  -minkowski (softCurrent (fourMomentum m (-b)) (fourMomentum m b) (fourMomentum M k))
+      (softCurrent (fourMomentum m (-b)) (fourMomentum m b) (fourMomentum M k))
+    / ((2 * π) ^ 3 * (2 * particleEnergy M k))
+
+private theorem measurable_photonDensity (m : ℝ) (b : Momentum) (M : ℝ) :
+    Measurable (photonDensity m b M) := by
+  have hk : Measurable fun k : Momentum => particleEnergy M k := by
+    unfold particleEnergy
+    fun_prop
+  have h4 : ∀ μ, Measurable fun k : Momentum => fourMomentum M k μ := by
+    intro μ
+    fin_cases μ
+    · exact hk
+    all_goals
+      simp only [fourMomentum]
+      dsimp
+      fun_prop
+  exact (measurable_minkowski_softCurrent _ _ (measurable_pi_iff.2 h4)).neg.div
+    ((hk.const_mul 2).const_mul _)
+
+private theorem photonDensity_nonneg_zero (m : ℝ) (b : Momentum) (M : ℝ) :
+    0 ≤ photonDensity m b M 0 := by
+  have hE : particleEnergy m (-b) = particleEnergy m b := by
+    rw [particleEnergy, particleEnergy, norm_neg]
+  set d := minkowski (fourMomentum m b) (fourMomentum M 0) with hd
+  have hj : minkowski (fourMomentum m (-b)) (fourMomentum M 0) = d := by
+    rw [hd, minkowski_fourMomentum, minkowski_fourMomentum, inner_zero_right, inner_zero_right, hE]
+  have e : minkowski
+      (softCurrent (fourMomentum m (-b)) (fourMomentum m b) (fourMomentum M 0))
+      (softCurrent (fourMomentum m (-b)) (fourMomentum m b) (fourMomentum M 0))
+      = -(d⁻¹ ^ 2 * (4 * ‖b‖ ^ 2)) := by
+    simp only [softCurrent, hj, ← hd, map_sub, map_smul, LinearMap.sub_apply,
+      LinearMap.smul_apply, smul_eq_mul, minkowski_fourMomentum, inner_neg_left,
+      inner_neg_right, real_inner_self_eq_norm_sq, hE, ← sq]
+    rw [sq_particleEnergy]
+    ring
+  rw [photonDensity, e, neg_neg]
+  exact div_nonneg (by positivity) (mul_nonneg (by positivity)
+    (mul_nonneg zero_le_two (Real.sqrt_nonneg _)))
+
+/-- The density on the sphere of the radius `r`, with the measure `r²` of polar coordinates. -/
+private theorem sq_mul_photonDensity (hm : 0 < m) (b : Momentum) {M r : ℝ} (hM : 0 < M)
+    (hr : 0 < r) {n : Space3} (hn : n ⬝ᵥ n = 1) :
+    r ^ 2 * photonDensity m b M (WithLp.toLp 2 (r • n))
+      = r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3 * ((2 * π) ^ 3 * 2)⁻¹
+        * angularFactor m b (r / √(r ^ 2 + M ^ 2)) n := by
+  have hk : particleEnergy M (WithLp.toLp 2 (r • n)) = √(r ^ 2 + M ^ 2) := by
+    rw [particleEnergy, norm_toLp_smul hn hr.le, shellEnergy]
+  have hω : 0 < √(r ^ 2 + M ^ 2) :=
+    Real.sqrt_pos.2 (add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_pos hM 2))
+  rw [photonDensity, neg_minkowski_softCurrent_frame hm b M hr hn, hk]
+  have := hω.ne'
+  have := Real.pi_ne_zero
+  field_simp
+
+private theorem div_sqrt_mem_Icc (M : ℝ) {r : ℝ} (hr : 0 ≤ r) :
+    r / √(r ^ 2 + M ^ 2) ∈ Icc (0 : ℝ) 1 :=
+  ⟨div_nonneg hr (Real.sqrt_nonneg _), div_le_one_of_le₀
+    (Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sq_nonneg _))) (Real.sqrt_nonneg _)⟩
+
+private theorem photonDensity_nonneg (hm : 0 < m) (b : Momentum) {M : ℝ} (hM : 0 < M)
+    (k : Momentum) : 0 ≤ photonDensity m b M k := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · exact photonDensity_nonneg_zero m b M
+  have hr := norm_pos_iff.2 hk
+  set n : Space3 := ‖k‖⁻¹ • WithLp.ofLp k with hn'
+  have hn : n ⬝ᵥ n = 1 := by
+    have h2 : WithLp.ofLp k ⬝ᵥ WithLp.ofLp k = ‖k‖ ^ 2 := by
+      rw [EuclideanSpace.real_norm_sq_eq]
+      simp only [dotProduct, sq]
+    rw [hn', smul_dotProduct, dotProduct_smul, h2, smul_eq_mul, smul_eq_mul]
+    have := hr.ne'
+    field_simp
+  have hkn : WithLp.toLp 2 (‖k‖ • n) = k := by
+    rw [hn', smul_inv_smul₀ hr.ne', WithLp.toLp_ofLp]
+  have h := sq_mul_photonDensity hm b hM hr hn
+  rw [hkn] at h
+  refine nonneg_of_mul_nonneg_right ?_ (pow_pos hr 2)
+  rw [h]
+  exact mul_nonneg (mul_nonneg (div_nonneg (sq_nonneg _) (pow_nonneg (Real.sqrt_nonneg _) 3))
+    (inv_nonneg.2 (by positivity)))
+    (angularFactor_nonneg b (div_sqrt_mem_Icc M hr.le) hn)
+
+/-- **Polar coordinates** for the integral of the density over a ball. -/
+private theorem setIntegral_photonDensity_ball (hm : 0 < m) (b : Momentum) {M : ℝ} (hM : 0 < M)
+    (K : ℝ) :
+    ∫ k in {k : Momentum | ‖k‖ < K}, photonDensity m b M k
+      = ∫ r in Ioo 0 K, r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3 * ((2 * π) ^ 3 * 2)⁻¹
+        * (4 * π * angularMean m b (r / √(r ^ 2 + M ^ 2))) := by
   have h4π : 0 < 4 * π := mul_pos four_pos Real.pi_pos
-  set ω : ℝ → ℝ := fun r => √(r ^ 2 + M ^ 2) with hω
-  have hω0 : ∀ r, 0 < ω r := fun r => Real.sqrt_pos.2
-    (add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_pos hM 2))
-  have hβ : ∀ r, 0 ≤ r → r / ω r ∈ Icc (0 : ℝ) 1 := fun r hr =>
-    ⟨div_nonneg hr (hω0 r).le, (div_le_one (hω0 r)).2
-      (Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sq_nonneg _)))⟩
-  set F : Momentum → ℝ := fun k =>
-    -minkowski (softCurrent (fourMomentum m (-b)) (fourMomentum m b) (fourMomentum M k))
-        (softCurrent (fourMomentum m (-b)) (fourMomentum m b) (fourMomentum M k))
-      / ((2 * π) ^ 3 * (2 * particleEnergy M k)) with hF
-  have hset : {k : Momentum | particleEnergy M k < E} = {k : Momentum | ‖k‖ < K} := by
-    ext k
-    change √(‖k‖ ^ 2 + M ^ 2) < E ↔ ‖k‖ < K
-    rw [Real.sqrt_lt' hE, hK, Real.lt_sqrt (norm_nonneg _), lt_sub_iff_add_lt]
+  set β : ℝ → ℝ := fun r => r / √(r ^ 2 + M ^ 2) with hβdef
+  have hβ : ∀ r, 0 ≤ r → β r ∈ Icc (0 : ℝ) 1 := fun r hr => div_sqrt_mem_Icc M hr
+  set c : ℝ → ℝ := fun r => r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3 * ((2 * π) ^ 3 * 2)⁻¹ with hc
+  have hc0 : ∀ r, 0 ≤ c r := fun r => mul_nonneg
+    (div_nonneg (sq_nonneg _) (pow_nonneg (Real.sqrt_nonneg _) 3))
+    (inv_nonneg.2 (by positivity))
+  set G : ℝ → ℝ := fun r => c r * (4 * π * angularMean m b (β r)) with hG
   have hsm : MeasurableSet {k : Momentum | ‖k‖ < K} :=
     measurableSet_lt measurable_norm measurable_const
-  have hFm : Measurable F := by
-    have hk : Measurable fun k : Momentum => particleEnergy M k := by
-      unfold particleEnergy
-      fun_prop
-    have h4 : ∀ μ, Measurable fun k : Momentum => fourMomentum M k μ := by
-      intro μ
-      fin_cases μ
-      · exact hk
-      · change Measurable fun k : Momentum => k 0
-        fun_prop
-      · change Measurable fun k : Momentum => k 1
-        fun_prop
-      · change Measurable fun k : Momentum => k 2
-        fun_prop
-    have hk4 : Measurable fun k : Momentum => fourMomentum M k := measurable_pi_iff.2 h4
-    exact (measurable_minkowski_softCurrent _ _ hk4).neg.div ((hk.const_mul 2).const_mul _)
-  -- the values on the sphere
-  set c : ℝ → ℝ := fun r => r ^ 2 / ω r ^ 3 * ((2 * π) ^ 3 * 2)⁻¹ with hc
-  have hc0 : ∀ r, 0 ≤ c r := fun r => mul_nonneg
-    (div_nonneg (sq_nonneg _) (pow_nonneg (hω0 r).le 3))
-    (inv_nonneg.2 (by positivity))
-  have hval : ∀ r, 0 < r → ∀ n : Space3, n ⬝ᵥ n = 1 →
-      r ^ 2 * F (WithLp.toLp 2 (r • n)) = c r * angularFactor m b (r / ω r) n := by
-    intro r hr n hn
-    have h1 : radius n = 1 := by rw [radius, radiusSq_eq_dotProduct, hn, Real.sqrt_one]
-    have hnorm : ‖WithLp.toLp 2 (r • n)‖ = r := by
-      rw [← radius_eq_norm, radius_smul, h1, mul_one, abs_of_pos hr]
-    have hk : particleEnergy M (WithLp.toLp 2 (r • n)) = ω r := by
-      change √(‖WithLp.toLp 2 (r • n)‖ ^ 2 + M ^ 2) = ω r
-      rw [hnorm]
-    rw [hF]
-    dsimp only
-    rw [neg_minkowski_softCurrent_frame hm b M hr hn, hk, hc]
-    have := (hω0 r).ne'
-    have := Real.pi_ne_zero
-    simp only [hω] at this ⊢
-    field_simp
-  have hF0 : ∀ k : Momentum, 0 ≤ F k := by
-    intro k
-    rcases eq_or_ne k 0 with rfl | hk
-    · have hj : minkowski (fourMomentum m (-b)) (fourMomentum M 0)
-          = minkowski (fourMomentum m b) (fourMomentum M 0) := by
-        have hE' : particleEnergy m (-b) = particleEnergy m b := by
-          rw [particleEnergy, particleEnergy, norm_neg]
-        rw [minkowski_fourMomentum, minkowski_fourMomentum, inner_zero_right, inner_zero_right,
-          hE']
-      have h : 0 ≤ -minkowski
-          (softCurrent (fourMomentum m (-b)) (fourMomentum m b) (fourMomentum M 0))
-          (softCurrent (fourMomentum m (-b)) (fourMomentum m b) (fourMomentum M 0)) := by
-        set d := minkowski (fourMomentum m b) (fourMomentum M 0) with hd
-        have e : minkowski
-            (softCurrent (fourMomentum m (-b)) (fourMomentum m b) (fourMomentum M 0))
-            (softCurrent (fourMomentum m (-b)) (fourMomentum m b) (fourMomentum M 0))
-            = -(d⁻¹ ^ 2 * (4 * ‖b‖ ^ 2)) := by
-          have hE' : particleEnergy m (-b) = particleEnergy m b := by
-            rw [particleEnergy, particleEnergy, norm_neg]
-          simp only [softCurrent, hj, ← hd, map_sub, map_smul, LinearMap.sub_apply,
-            LinearMap.smul_apply, smul_eq_mul, minkowski_fourMomentum, inner_neg_left,
-            inner_neg_right, real_inner_self_eq_norm_sq, hE', ← sq]
-          rw [sq_particleEnergy]
-          ring
-        rw [e, neg_neg]
-        positivity
-      exact div_nonneg h (mul_nonneg (by positivity)
-        (mul_nonneg zero_le_two (Real.sqrt_nonneg _)))
-    · have hr := norm_pos_iff.2 hk
-      set n : Space3 := ‖k‖⁻¹ • WithLp.ofLp k with hn'
-      have hn : n ⬝ᵥ n = 1 := by
-        have h2 : WithLp.ofLp k ⬝ᵥ WithLp.ofLp k = ‖k‖ ^ 2 := by
-          rw [EuclideanSpace.real_norm_sq_eq]
-          simp only [dotProduct, sq]
-        rw [hn', smul_dotProduct, dotProduct_smul, h2, smul_eq_mul, smul_eq_mul]
-        have := hr.ne'
-        field_simp
-      have hkn : WithLp.toLp 2 (‖k‖ • n) = k := by
-        rw [hn', smul_inv_smul₀ hr.ne', WithLp.toLp_ofLp]
-      have h := hval _ hr n hn
-      rw [hkn] at h
-      refine nonneg_of_mul_nonneg_right ?_ (pow_pos hr 2)
-      rw [h]
-      exact mul_nonneg (hc0 _) (angularFactor_nonneg b (hβ _ hr.le) hn)
-  -- polar coordinates
-  set G : ℝ → ℝ := fun r => c r * (4 * π * angularMean m b (r / ω r)) with hG
+  have hFm := measurable_photonDensity m b M
   have hinner : ∀ r, 0 < r →
-      ∫⁻ n, ENNReal.ofReal (c r * angularFactor m b (r / ω r) n) ∂sphereMeasure 3
+      ∫⁻ n, ENNReal.ofReal (c r * angularFactor m b (β r) n) ∂sphereMeasure 3
         = ENNReal.ofReal (G r) := by
     intro r hr
     rw [← ofReal_integral_eq_lintegral_ofReal
@@ -403,58 +396,68 @@ theorem softPhotonProbability_eq_radial (e : ℝ) (hm : 0 < m) (b : Momentum) {M
     refine integral_nonneg_of_ae ?_
     filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with n hn
     exact angularFactor_nonneg b (hβ r hr.le) hn
-  have hcm : Measurable c := by
-    rw [hc, hω]
+  have hβm : Measurable β := by
+    rw [hβdef]
     fun_prop
-  have hGm : Measurable G := by
-    have h : Measurable fun r => r / ω r := by
-      rw [hω]
-      fun_prop
-    exact hcm.mul (((measurable_angularMean m b).comp h).const_mul _)
-  have hpolar : ∫⁻ k in {k : Momentum | ‖k‖ < K}, ENNReal.ofReal (F k)
+  have hcm : Measurable c := by
+    rw [hc]
+    fun_prop
+  have hGm : Measurable G :=
+    hcm.mul (((measurable_angularMean m b).comp hβm).const_mul _)
+  have hpolar : ∫⁻ k in {k : Momentum | ‖k‖ < K}, ENNReal.ofReal (photonDensity m b M k)
       = ∫⁻ r in Ioo 0 K, ENNReal.ofReal (G r) := by
     rw [← lintegral_indicator hsm, lintegral_eq_lintegral_polar
       ((hFm.ennreal_ofReal).indicator hsm)]
     have h1 : ∀ᵐ n ∂sphereMeasure 3, ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ 2)
-          * {k : Momentum | ‖k‖ < K}.indicator (fun k => ENNReal.ofReal (F k))
-            (WithLp.toLp 2 (r • n))
-        = ∫⁻ r in Ioo 0 K, ENNReal.ofReal (c r * angularFactor m b (r / ω r) n) := by
+          * {k : Momentum | ‖k‖ < K}.indicator
+            (fun k => ENNReal.ofReal (photonDensity m b M k)) (WithLp.toLp 2 (r • n))
+        = ∫⁻ r in Ioo 0 K, ENNReal.ofReal (c r * angularFactor m b (β r) n) := by
       filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with n hn
-      have h1 : radius n = 1 := by rw [radius, radiusSq_eq_dotProduct, hn, Real.sqrt_one]
       rw [← Iio_inter_Ioi, ← setLIntegral_indicator measurableSet_Iio]
       refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) => ?_
-      have hnorm : ‖WithLp.toLp 2 (r • n)‖ = r := by
-        rw [← radius_eq_norm, radius_smul, h1, mul_one, abs_of_pos hr]
+      have hnorm : ‖WithLp.toLp 2 (r • n)‖ = r := norm_toLp_smul hn hr.le
       by_cases h : r < K
       · rw [indicator_of_mem (show r ∈ Iio K from h), indicator_of_mem
           (show WithLp.toLp 2 (r • n) ∈ {k : Momentum | ‖k‖ < K} by rwa [mem_ofPred_eq, hnorm]),
-          ← ENNReal.ofReal_mul (sq_nonneg _), hval r hr n hn]
+          ← ENNReal.ofReal_mul (sq_nonneg _), sq_mul_photonDensity hm b hM hr hn]
       · rw [indicator_of_notMem (show r ∉ Iio K from h), indicator_of_notMem
           (show WithLp.toLp 2 (r • n) ∉ {k : Momentum | ‖k‖ < K} by rwa [mem_ofPred_eq, hnorm]),
           mul_zero]
     have hjm : Measurable (Function.uncurry fun (n : Space3) (r : ℝ) =>
-        ENNReal.ofReal (c r * angularFactor m b (r / ω r) n)) := by
-      have h : Measurable fun z : Space3 × ℝ => (z.2 / ω z.2, z.1) := by
-        rw [hω]
-        fun_prop
+        ENNReal.ofReal (c r * angularFactor m b (β r) n)) := by
+      have h : Measurable fun z : Space3 × ℝ => (β z.2, z.1) :=
+        (hβm.comp measurable_snd).prodMk measurable_fst
       exact ((hcm.comp measurable_snd).mul
         ((measurable_angularFactor m b).comp h)).ennreal_ofReal
     rw [lintegral_congr_ae h1, lintegral_lintegral_swap hjm.aemeasurable]
-    refine setLIntegral_congr_fun measurableSet_Ioo fun r hr => ?_
-    exact hinner r hr.1
-  have hreal : ∫ k in {k : Momentum | ‖k‖ < K}, F k = ∫ r in Ioo 0 K, G r := by
-    rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hF0) hFm.aestronglyMeasurable,
-      integral_eq_lintegral_of_nonneg_ae
-        ((ae_restrict_mem measurableSet_Ioo).mono fun r hr => hG0 r hr.1)
-        hGm.aestronglyMeasurable, hpolar]
+    exact setLIntegral_congr_fun measurableSet_Ioo fun r hr => hinner r hr.1
+  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ (photonDensity_nonneg hm b hM))
+      hFm.aestronglyMeasurable,
+    integral_eq_lintegral_of_nonneg_ae
+      ((ae_restrict_mem measurableSet_Ioo).mono fun r hr => hG0 r hr.1)
+      hGm.aestronglyMeasurable, hpolar]
+
+/-- The probability as an integral over the length of the momentum. -/
+theorem softPhotonProbability_eq_radial (e : ℝ) (hm : 0 < m) (b : Momentum) {M E : ℝ}
+    (hM : 0 < M) (hME : M < E) :
+    softPhotonProbability e m M (-b) b E
+      = e ^ 2 / (4 * π) / π * ∫ r in (0 : ℝ)..√(E ^ 2 - M ^ 2),
+        r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3 * angularMean m b (r / √(r ^ 2 + M ^ 2)) := by
+  set K := √(E ^ 2 - M ^ 2) with hK
+  have hK0 : 0 ≤ K := Real.sqrt_nonneg _
+  have hset : {k : Momentum | particleEnergy M k < E} = {k : Momentum | ‖k‖ < K} := by
+    ext k
+    change √(‖k‖ ^ 2 + M ^ 2) < E ↔ ‖k‖ < K
+    rw [Real.sqrt_lt' (hM.trans hME), hK, Real.lt_sqrt (norm_nonneg _), lt_sub_iff_add_lt]
   have hdef : softPhotonProbability e m M (-b) b E
-      = e ^ 2 * ∫ k in {k : Momentum | particleEnergy M k < E}, F k := rfl
-  rw [hdef, hset, hreal, ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hK0,
-    ← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul]
+      = e ^ 2 * ∫ k in {k : Momentum | particleEnergy M k < E}, photonDensity m b M k := rfl
+  rw [hdef, hset, setIntegral_photonDensity_ball hm b hM, ← integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le hK0, ← intervalIntegral.integral_const_mul,
+    ← intervalIntegral.integral_const_mul]
   refine intervalIntegral.integral_congr fun r _ => ?_
-  simp only [hG, hc, hω]
-  have := (hω0 r).ne'
-  simp only [hω] at this
+  have hω : 0 < √(r ^ 2 + M ^ 2) :=
+    Real.sqrt_pos.2 (add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_pos hM 2))
+  have := hω.ne'
   have := Real.pi_ne_zero
   field_simp
   ring

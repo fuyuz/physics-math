@@ -305,20 +305,54 @@ theorem belowThreshold_mono {m M Λ p2 : ℝ} (hm : 0 < m) (hM : 0 ≤ M) (hΛ :
     (hp : p2 < (m + M) ^ 2 ∨ p2 = m ^ 2) : p2 < (m + Λ) ^ 2 ∨ p2 = m ^ 2 :=
   hp.imp_left fun h => h.trans_le (pow_le_pow_left₀ (by linarith) (by linarith) 2)
 
+/-- `Δ` decreases when `p²` grows. -/
+theorem selfEnergyDelta_anti (m M : ℝ) {p2 q2 x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) (h : p2 ≤ q2) :
+    selfEnergyDelta m M q2 x ≤ selfEnergyDelta m M p2 x := by
+  have := mul_le_mul_of_nonneg_left h (mul_nonneg hx.1 (sub_nonneg.2 hx.2))
+  unfold selfEnergyDelta
+  linarith
+
+/-- `Δ` grows with the mass of the photon. -/
+theorem selfEnergyDelta_mono_mass (m p2 : ℝ) {M Λ x : ℝ} (hM : 0 ≤ M) (hΛ : M ≤ Λ)
+    (hx : 0 ≤ x) : selfEnergyDelta m M p2 x ≤ selfEnergyDelta m Λ p2 x := by
+  have := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hM hΛ 2) hx
+  unfold selfEnergyDelta
+  linarith
+
+/-- For a massive photon `Δ > 0` on the whole interval, below the threshold and on the mass
+shell. -/
+theorem selfEnergyDelta_pos {m M p2 x : ℝ} (hm : 0 < m) (hM : 0 < M)
+    (hp : p2 < (m + M) ^ 2 ∨ p2 = m ^ 2) (hx : x ∈ Icc (0 : ℝ) 1) :
+    0 < selfEnergyDelta m M p2 x := by
+  rcases hx.2.eq_or_lt with rfl | h1
+  · simpa [selfEnergyDelta] using pow_pos hM 2
+  obtain ⟨c, hc, h⟩ := exists_mul_sq_le_selfEnergyDelta hm hM.le hp
+  exact (mul_pos hc (pow_pos (sub_pos.2 h1) 2)).trans_le (h x hx)
+
+/-- `Δ` grows without bound with the mass of the photon. -/
+theorem tendsto_selfEnergyDelta_mass_atTop (m p2 : ℝ) {x : ℝ} (hx : 0 < x) :
+    Tendsto (fun Λ => selfEnergyDelta m Λ p2 x) atTop atTop := by
+  refine (tendsto_atTop_add_const_left atTop ((1 - x) * m ^ 2 - x * (1 - x) * p2)
+    ((tendsto_pow_atTop (α := ℝ) two_ne_zero).const_mul_atTop hx)).congr fun Λ => ?_
+  unfold selfEnergyDelta
+  ring
+
+/-- `log Δ`, times a continuous function, is integrable below the threshold. -/
+theorem intervalIntegrable_mul_log_selfEnergyDelta {m M p2 : ℝ} (hm : 0 < m) (hM : 0 ≤ M)
+    (hp : p2 < (m + M) ^ 2 ∨ p2 = m ^ 2) {f : ℝ → ℝ} (hf : Continuous f) :
+    IntervalIntegrable (fun x => f x * Real.log (selfEnergyDelta m M p2 x)) volume 0 1 := by
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
+  have := (tendsto_integral_log_delta hm hM hp (continuous_ofReal.comp hf)).2.re
+  simpa using this
+
 /-- `log(Δ_Λ/Δ_M)`, times a continuous function, is integrable below the threshold. -/
 theorem intervalIntegrable_selfEnergyLog {m M Λ p2 : ℝ} (hm : 0 < m) (hM : 0 ≤ M) (hΛ : M ≤ Λ)
     (hp : p2 < (m + M) ^ 2 ∨ p2 = m ^ 2) {f : ℝ → ℝ} (hf : Continuous f) :
     IntervalIntegrable (fun x => f x * selfEnergyLog m M Λ p2 x) volume 0 1 := by
-  have hpΛ := belowThreshold_mono hm hM hΛ hp
-  have h : ∀ M' : ℝ, 0 ≤ M' → (p2 < (m + M') ^ 2 ∨ p2 = m ^ 2) →
-      IntegrableOn (fun x => f x * Real.log (selfEnergyDelta m M' p2 x)) (Ioc 0 1) := by
-    intro M' h0 h1
-    have := (tendsto_integral_log_delta hm h0 h1 (continuous_ofReal.comp hf)).2
-    have := this.re
-    simpa using this
-  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
-  refine ((h Λ (hM.trans hΛ) hpΛ).sub (h M hM hp)).congr_fun (fun x _ => ?_) measurableSet_Ioc
-  simp only [Pi.sub_apply, selfEnergyLog, mul_sub]
+  refine ((intervalIntegrable_mul_log_selfEnergyDelta hm (hM.trans hΛ)
+    (belowThreshold_mono hm hM hΛ hp) hf).sub
+      (intervalIntegrable_mul_log_selfEnergyDelta hm hM hp hf)).congr fun x _ => ?_
+  simp only [selfEnergyLog, mul_sub]
 
 /-- `∫ f [log(Δ_Λ - iε) - log(Δ_M - iε)] → ∫ f log(Δ_Λ/Δ_M)`. -/
 theorem tendsto_integral_selfEnergyLogEps {m M Λ p2 : ℝ} (hm : 0 < m) (hM : 0 ≤ M)

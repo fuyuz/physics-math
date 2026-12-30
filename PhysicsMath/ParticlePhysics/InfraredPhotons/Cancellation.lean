@@ -83,6 +83,133 @@ private theorem integral_sq_div_cube {M K : ℝ} (hM : 0 < M) :
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hc.intervalIntegrable _ _)]
   simp only [zero_div, Real.arsinh_zero, sub_self, sub_zero]
 
+/-- At the speed of light the mean over the directions is `2 f`. -/
+theorem angularMean_one (hm : 0 < m) (b : Momentum) :
+    angularMean m b 1 = 2 * infraredFunction m (momentumTransfer m (-b) b) := by
+  rw [angularMean, ← mean_neg_minkowski_softCurrent hm (-b) b]
+  congr 1
+  refine integral_congr_ae ?_
+  filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with n hn
+  have h := neg_minkowski_softCurrent_frame hm b 0 one_pos hn
+  have hk : fourMomentum 0 (WithLp.toLp 2 ((1 : ℝ) • n)) = photonDirection n := by
+    have h0 : particleEnergy 0 (WithLp.toLp 2 n) = 1 := by
+      have h1 := norm_toLp_smul hn (zero_le_one' ℝ)
+      rw [one_smul] at h1
+      rw [particleEnergy, h1, shellEnergy_zero_left zero_le_one]
+    rw [one_smul]
+    funext μ
+    fin_cases μ
+    exacts [h0, rfl, rfl, rfl]
+  rw [hk] at h
+  simp only [one_pow, zero_pow two_ne_zero, add_zero, Real.sqrt_one, div_one] at h
+  exact h.symm
+
+/-- The difference to the speed of light is integrable over all momenta, for the photon of unit
+mass. -/
+private theorem integrableOn_sq_div_cube_mul_angularMean_sub (hm : 0 < m) (b : Momentum) :
+    IntegrableOn (fun t => t ^ 2 / √(t ^ 2 + 1) ^ 3
+      * (angularMean m b (t / √(t ^ 2 + 1)) - angularMean m b 1)) (Ioi 0) := by
+  set D : ℝ := 12 * particleEnergy m b ^ 2 * ‖b‖ ^ 2 / m ^ 4 with hD
+  have hs : ∀ t : ℝ, 0 < √(t ^ 2 + 1) := fun t =>
+    Real.sqrt_pos.2 (add_pos_of_nonneg_of_pos (sq_nonneg _) one_pos)
+  have hβ1 : ∀ t : ℝ, 0 ≤ t → t / √(t ^ 2 + 1) ∈ Icc (0 : ℝ) 1 := fun t ht =>
+    ⟨div_nonneg ht (hs t).le, (div_le_one (hs t)).2
+      (Real.le_sqrt_of_sq_le (le_add_of_nonneg_right zero_le_one))⟩
+  have hgm : Measurable fun t => t ^ 2 / √(t ^ 2 + 1) ^ 3
+      * (angularMean m b (t / √(t ^ 2 + 1)) - angularMean m b 1) := by
+    have h : Measurable fun t : ℝ => t / √(t ^ 2 + 1) := by fun_prop
+    exact (by fun_prop : Measurable fun t : ℝ => t ^ 2 / √(t ^ 2 + 1) ^ 3).mul
+      (((measurable_angularMean m b).comp h).sub_const _)
+  refine Integrable.mono' ((integrable_inv_one_add_sq.const_mul D).integrableOn)
+    hgm.aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+  have h := abs_angularMean_sub_le hm b (hβ1 t ht.le)
+  have hs2 : √(t ^ 2 + 1) ^ 2 = t ^ 2 + 1 :=
+    Real.sq_sqrt (add_nonneg (sq_nonneg _) zero_le_one)
+  have h1β : 1 - (t / √(t ^ 2 + 1)) ^ 2 = (1 + t ^ 2)⁻¹ := by
+    rw [div_pow, hs2]
+    have : t ^ 2 + 1 ≠ 0 := (add_pos_of_nonneg_of_pos (sq_nonneg t) one_pos).ne'
+    rw [add_comm 1 (t ^ 2)]
+    field_simp
+    ring
+  have hle : t ^ 2 / √(t ^ 2 + 1) ^ 3 ≤ 1 := by
+    rw [div_le_one (pow_pos (hs t) 3)]
+    have ht1 : t ≤ √(t ^ 2 + 1) := Real.le_sqrt_of_sq_le (le_add_of_nonneg_right zero_le_one)
+    have h1s : (1 : ℝ) ≤ √(t ^ 2 + 1) :=
+      Real.le_sqrt_of_sq_le (by rw [one_pow]; exact le_add_of_nonneg_left (sq_nonneg _))
+    refine (pow_le_pow_left₀ ht.le ht1 2).trans ?_
+    exact pow_le_pow_right₀ h1s (by norm_num)
+  have h0 : 0 ≤ t ^ 2 / √(t ^ 2 + 1) ^ 3 := div_nonneg (sq_nonneg _) (pow_nonneg (hs t).le 3)
+  rw [h1β, ← hD] at h
+  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg h0]
+  exact (mul_le_of_le_one_left (abs_nonneg _) hle).trans h
+
+/-- The probability split into its value for the speed of light, which is elementary, and a
+rest that converges for a vanishing mass of the photon. -/
+private theorem softPhotonProbability_eq_split (e : ℝ) (hm : 0 < m) (b : Momentum) {M E : ℝ}
+    (hM : 0 < M) (hME : M < E) :
+    softPhotonProbability e m M (-b) b E = e ^ 2 / (4 * π) / π
+      * (angularMean m b 1 * (∫ r in (0 : ℝ)..√(E ^ 2 - M ^ 2), r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3)
+        + ∫ t in (0 : ℝ)..√(E ^ 2 - M ^ 2) / M, t ^ 2 / √(t ^ 2 + 1) ^ 3
+          * (angularMean m b (t / √(t ^ 2 + 1)) - angularMean m b 1)) := by
+  set K := √(E ^ 2 - M ^ 2) with hK
+  have hK0 : 0 ≤ K := Real.sqrt_nonneg _
+  set g : ℝ → ℝ := fun t => t ^ 2 / √(t ^ 2 + 1) ^ 3
+    * (angularMean m b (t / √(t ^ 2 + 1)) - angularMean m b 1) with hg
+  have hsq : ∀ r : ℝ, √((r / M) ^ 2 + 1) = √(r ^ 2 + M ^ 2) / M := by
+    intro r
+    have h : (r / M) ^ 2 + 1 = (r ^ 2 + M ^ 2) / M ^ 2 := by
+      field_simp
+    rw [h, Real.sqrt_div (add_nonneg (sq_nonneg _) (sq_nonneg _)), Real.sqrt_sq hM.le]
+  have hω0 : ∀ r : ℝ, 0 < √(r ^ 2 + M ^ 2) := fun r =>
+    Real.sqrt_pos.2 (add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_pos hM 2))
+  -- the substitution `r = M t`
+  have hsub : ∫ t in (0 : ℝ)..K / M, g t
+      = ∫ r in (0 : ℝ)..K, r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3
+        * (angularMean m b (r / √(r ^ 2 + M ^ 2)) - angularMean m b 1) := by
+    have h := intervalIntegral.integral_comp_div (a := 0) (b := K) g hM.ne'
+    rw [zero_div, smul_eq_mul] at h
+    have e : ∫ r in (0 : ℝ)..K, g (r / M) = M * ∫ r in (0 : ℝ)..K,
+        r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3
+          * (angularMean m b (r / √(r ^ 2 + M ^ 2)) - angularMean m b 1) := by
+      rw [← intervalIntegral.integral_const_mul]
+      refine intervalIntegral.integral_congr fun r _ => ?_
+      have := (hω0 r).ne'
+      have := hM.ne'
+      have hβ : r / M / (√(r ^ 2 + M ^ 2) / M) = r / √(r ^ 2 + M ^ 2) := by
+        field_simp
+      simp only [hg, hsq, hβ]
+      field_simp
+    rw [e] at h
+    exact (mul_left_cancel₀ hM.ne' h).symm
+  have hw : Continuous fun r : ℝ => r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3 :=
+    Continuous.div (by fun_prop) (by fun_prop) fun r => (pow_pos (hω0 r) 3).ne'
+  have hdiff : IntervalIntegrable (fun r => r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3
+      * (angularMean m b (r / √(r ^ 2 + M ^ 2)) - angularMean m b 1)) volume 0 K := by
+    set D : ℝ := 12 * particleEnergy m b ^ 2 * ‖b‖ ^ 2 / m ^ 4 with hD
+    have h : Measurable fun r : ℝ => r / √(r ^ 2 + M ^ 2) := by fun_prop
+    have hbi : IntervalIntegrable (fun r => |r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3| * D) volume 0 K :=
+      (hw.abs.mul continuous_const).intervalIntegrable _ _
+    refine hbi.mono_fun'
+      (hw.measurable.mul (((measurable_angularMean m b).comp h).sub_const
+        _)).aestronglyMeasurable ?_
+    refine (ae_restrict_iff' measurableSet_uIoc).2 (ae_of_all _ fun r hr => ?_)
+    have hr' := uIoc_subset_uIcc hr
+    rw [uIcc_of_le hK0] at hr'
+    have hβ : r / √(r ^ 2 + M ^ 2) ∈ Icc (0 : ℝ) 1 :=
+      ⟨div_nonneg hr'.1 (hω0 r).le, (div_le_one (hω0 r)).2
+        (Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sq_nonneg _)))⟩
+    dsimp only
+    rw [Real.norm_eq_abs, abs_mul]
+    refine mul_le_mul_of_nonneg_left ((abs_angularMean_sub_le hm b hβ).trans ?_) (abs_nonneg _)
+    exact mul_le_of_le_one_right (by positivity) (sub_le_self _ (sq_nonneg _))
+  rw [softPhotonProbability_eq_radial e hm b hM hME, ← hK, hsub,
+    ← intervalIntegral.integral_const_mul (angularMean m b 1),
+    ← intervalIntegral.integral_add ((hw.intervalIntegrable _ _).const_mul _) hdiff]
+  congr 1
+  refine intervalIntegral.integral_congr fun r _ => ?_
+  ring
+
 /-- **The probability of a soft photon diverges like `(α/π) f log(E²/M²)`**, and the finite part
 does not depend on `E`. -/
 theorem tendsto_softPhotonProbability_sub_log (e : ℝ) (hm : 0 < m) (b : Momentum) :
@@ -91,64 +218,10 @@ theorem tendsto_softPhotonProbability_sub_log (e : ℝ) (hm : 0 < m) (b : Moment
           * Real.log (E ^ 2 / M ^ 2)) (𝓝[>] 0) (𝓝 C) := by
   set f := infraredFunction m (momentumTransfer m (-b) b) with hf
   set a : ℝ := e ^ 2 / (4 * π) / π with ha
-  have h1m : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
-  have h4π : 0 < 4 * π := mul_pos four_pos Real.pi_pos
-  -- at the speed of light the mean is `2 f`
-  have h1 : angularMean m b 1 = 2 * f := by
-    rw [hf, angularMean, ← mean_neg_minkowski_softCurrent hm (-b) b]
-    congr 1
-    refine integral_congr_ae ?_
-    filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with n hn
-    have h := neg_minkowski_softCurrent_frame hm b 0 one_pos hn
-    have hk : fourMomentum 0 (WithLp.toLp 2 ((1 : ℝ) • n)) = photonDirection n := by
-      have h1 : radius n = 1 := by rw [radius, radiusSq_eq_dotProduct, hn, Real.sqrt_one]
-      have h0 : particleEnergy 0 (WithLp.toLp 2 n) = 1 := by
-        change √(‖WithLp.toLp 2 n‖ ^ 2 + 0 ^ 2) = 1
-        rw [← radius_eq_norm, h1]
-        simp
-      rw [one_smul]
-      funext μ
-      fin_cases μ
-      exacts [h0, rfl, rfl, rfl]
-    rw [hk] at h
-    simp only [one_pow, zero_pow two_ne_zero, add_zero, Real.sqrt_one, div_one] at h
-    exact h.symm
+  have h1 : angularMean m b 1 = 2 * f := angularMean_one hm b
   set g : ℝ → ℝ := fun t => t ^ 2 / √(t ^ 2 + 1) ^ 3
     * (angularMean m b (t / √(t ^ 2 + 1)) - angularMean m b 1) with hg
-  set D : ℝ := 12 * particleEnergy m b ^ 2 * ‖b‖ ^ 2 / m ^ 4 with hD
-  have hs : ∀ t : ℝ, 0 < √(t ^ 2 + 1) := fun t =>
-    Real.sqrt_pos.2 (add_pos_of_nonneg_of_pos (sq_nonneg _) one_pos)
-  have hβ1 : ∀ t : ℝ, 0 ≤ t → t / √(t ^ 2 + 1) ∈ Icc (0 : ℝ) 1 := fun t ht =>
-    ⟨div_nonneg ht (hs t).le, (div_le_one (hs t)).2
-      (Real.le_sqrt_of_sq_le (le_add_of_nonneg_right zero_le_one))⟩
-  have hgm : Measurable g := by
-    have h : Measurable fun t : ℝ => t / √(t ^ 2 + 1) := by fun_prop
-    exact (by fun_prop : Measurable fun t : ℝ => t ^ 2 / √(t ^ 2 + 1) ^ 3).mul
-      (((measurable_angularMean m b).comp h).sub_const _)
-  have hgi : IntegrableOn g (Ioi 0) := by
-    refine Integrable.mono' ((integrable_inv_one_add_sq.const_mul D).integrableOn)
-      hgm.aestronglyMeasurable ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-    have h := abs_angularMean_sub_le hm b (hβ1 t ht.le)
-    have hs2 : √(t ^ 2 + 1) ^ 2 = t ^ 2 + 1 :=
-      Real.sq_sqrt (add_nonneg (sq_nonneg _) zero_le_one)
-    have h1β : 1 - (t / √(t ^ 2 + 1)) ^ 2 = (1 + t ^ 2)⁻¹ := by
-      rw [div_pow, hs2]
-      have : t ^ 2 + 1 ≠ 0 := (add_pos_of_nonneg_of_pos (sq_nonneg t) one_pos).ne'
-      rw [add_comm 1 (t ^ 2)]
-      field_simp
-      ring
-    have hle : t ^ 2 / √(t ^ 2 + 1) ^ 3 ≤ 1 := by
-      rw [div_le_one (pow_pos (hs t) 3)]
-      have ht1 : t ≤ √(t ^ 2 + 1) := Real.le_sqrt_of_sq_le (le_add_of_nonneg_right zero_le_one)
-      have h1s : (1 : ℝ) ≤ √(t ^ 2 + 1) :=
-        Real.le_sqrt_of_sq_le (by rw [one_pow]; exact le_add_of_nonneg_left (sq_nonneg _))
-      refine (pow_le_pow_left₀ ht.le ht1 2).trans ?_
-      exact pow_le_pow_right₀ h1s (by norm_num)
-    have h0 : 0 ≤ t ^ 2 / √(t ^ 2 + 1) ^ 3 := div_nonneg (sq_nonneg _) (pow_nonneg (hs t).le 3)
-    rw [h1β, ← hD] at h
-    rw [Real.norm_eq_abs, hg, abs_mul, abs_of_nonneg h0]
-    exact (mul_le_of_le_one_left (abs_nonneg _) hle).trans h
+  have hgi : IntegrableOn g (Ioi 0) := integrableOn_sq_div_cube_mul_angularMean_sub hm b
   refine ⟨a * (2 * f * (Real.log 2 - 1) + ∫ t in Ioi (0 : ℝ), g t), fun E hE => ?_⟩
   set K : ℝ → ℝ := fun M => √(E ^ 2 - M ^ 2) with hK
   have hKt : Tendsto K (𝓝[>] 0) (𝓝 E) := by
@@ -186,68 +259,20 @@ theorem tendsto_softPhotonProbability_sub_log (e : ℝ) (hm : 0 < m) (b : Moment
     rw [hK]
     dsimp only
     rw [Real.sq_sqrt (sub_nonneg.2 (pow_le_pow_left₀ hM0.le hME.le 2)), sub_add_cancel]
-  have hsq : ∀ r : ℝ, √((r / M) ^ 2 + 1) = √(r ^ 2 + M ^ 2) / M := by
-    intro r
-    have h : (r / M) ^ 2 + 1 = (r ^ 2 + M ^ 2) / M ^ 2 := by
-      field_simp
-    rw [h, Real.sqrt_div (add_nonneg (sq_nonneg _) (sq_nonneg _)), Real.sqrt_sq hM0.le]
-  have hω0 : ∀ r : ℝ, 0 < √(r ^ 2 + M ^ 2) := fun r =>
-    Real.sqrt_pos.2 (add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_pos hM0 2))
-  have hsub : ∫ t in (0 : ℝ)..K M / M, g t
-      = ∫ r in (0 : ℝ)..K M, r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3
-        * (angularMean m b (r / √(r ^ 2 + M ^ 2)) - angularMean m b 1) := by
-    have h := intervalIntegral.integral_comp_div (a := 0) (b := K M) g hM0.ne'
-    rw [zero_div, smul_eq_mul] at h
-    have e : ∫ r in (0 : ℝ)..K M, g (r / M) = M * ∫ r in (0 : ℝ)..K M,
-        r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3
-          * (angularMean m b (r / √(r ^ 2 + M ^ 2)) - angularMean m b 1) := by
-      rw [← intervalIntegral.integral_const_mul]
-      refine intervalIntegral.integral_congr fun r _ => ?_
-      have := (hω0 r).ne'
-      have := hM0.ne'
-      have hβ : r / M / (√(r ^ 2 + M ^ 2) / M) = r / √(r ^ 2 + M ^ 2) := by
-        field_simp
-      simp only [hg, hsq, hβ]
-      field_simp
-    rw [e] at h
-    exact (mul_left_cancel₀ hM0.ne' h).symm
-  have hbound : ∀ r ∈ uIcc 0 (K M), r / √(r ^ 2 + M ^ 2) ∈ Icc (0 : ℝ) 1 := by
-    intro r hr
-    rw [uIcc_of_le hK0] at hr
-    exact ⟨div_nonneg hr.1 (hω0 r).le, (div_le_one (hω0 r)).2
-      (Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sq_nonneg _)))⟩
-  have hw : Continuous fun r : ℝ => r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3 :=
-    Continuous.div (by fun_prop) (by fun_prop) fun r => (pow_pos (hω0 r) 3).ne'
-  have hdiff : IntervalIntegrable (fun r => r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3
-      * (angularMean m b (r / √(r ^ 2 + M ^ 2)) - angularMean m b 1)) volume 0 (K M) := by
-    have h : Measurable fun r : ℝ => r / √(r ^ 2 + M ^ 2) := by fun_prop
-    have hbi : IntervalIntegrable (fun r => |r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3| * D) volume 0 (K M) :=
-      (hw.abs.mul continuous_const).intervalIntegrable _ _
-    refine hbi.mono_fun'
-      (hw.measurable.mul (((measurable_angularMean m b).comp h).sub_const
-        _)).aestronglyMeasurable ?_
-    refine (ae_restrict_iff' measurableSet_uIoc).2 (ae_of_all _ fun r hr => ?_)
-    have hβ := hbound r (uIoc_subset_uIcc hr)
-    dsimp only
-    rw [Real.norm_eq_abs, abs_mul]
-    refine mul_le_mul_of_nonneg_left ((abs_angularMean_sub_le hm b hβ).trans ?_) (abs_nonneg _)
-    exact mul_le_of_le_one_right (by positivity) (sub_le_self _ (sq_nonneg _))
-  have hP : softPhotonProbability e m M (-b) b E
-      = a * (angularMean m b 1 * (∫ r in (0 : ℝ)..K M, r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3)
-        + ∫ t in (0 : ℝ)..K M / M, g t) := by
-    rw [softPhotonProbability_eq_radial e hm b hM0 hME, hsub,
-      ← intervalIntegral.integral_const_mul (angularMean m b 1),
-      ← intervalIntegral.integral_add ((hw.intervalIntegrable _ _).const_mul _) hdiff]
-    congr 1
-    refine intervalIntegral.integral_congr fun r _ => ?_
-    ring
   have hars : Real.arsinh (K M / M) = Real.log (K M + E) - Real.log M := by
     have h : √(1 + (K M / M) ^ 2) = E / M := by
-      rw [add_comm, hsq, hKE, Real.sqrt_sq hE.le]
+      have e : 1 + (K M / M) ^ 2 = (E / M) ^ 2 := by
+        rw [div_pow, div_pow, ← hKE]
+        field_simp
+        ring
+      rw [e, Real.sqrt_sq (div_nonneg hE.le hM0.le)]
     rw [Real.arsinh, h, ← add_div,
       Real.log_div (add_pos_of_nonneg_of_pos hK0 hE).ne' hM0.ne']
   have hlog : Real.log (E ^ 2 / M ^ 2) = 2 * (Real.log E - Real.log M) := by
     rw [← div_pow, Real.log_pow, Real.log_div hE.ne' hM0.ne', Nat.cast_ofNat]
+  have hP : softPhotonProbability e m M (-b) b E
+      = a * (angularMean m b 1 * (∫ r in (0 : ℝ)..K M, r ^ 2 / √(r ^ 2 + M ^ 2) ^ 3)
+        + ∫ t in (0 : ℝ)..K M / M, g t) := softPhotonProbability_eq_split e hm b hM0 hME
   rw [hP, h1, integral_sq_div_cube hM0, hars, hKE, Real.sqrt_sq hE.le, hlog]
   ring
 

@@ -1,5 +1,7 @@
 module
 
+public import PhysicsMath.Mathematics.InfraredIntegrals
+public import PhysicsMath.Mathematics.RegulatedLimits
 public import PhysicsMath.ParticlePhysics.ElectronSelfEnergy.MassShift
 public import PhysicsMath.ParticlePhysics.ElectronSelfEnergy.Propagator
 
@@ -26,6 +28,7 @@ namespace PhysicsMath.ParticlePhysics.ElectronSelfEnergy
 
 open Matrix Complex MeasureTheory Set Filter PhysicsMath.SpaceTime.Minkowski
   PhysicsMath.ParticlePhysics.DiracEquation
+  PhysicsMath.Mathematics
 open scoped Real Topology
 
 variable {m M Λ : ℝ}
@@ -47,13 +50,7 @@ private theorem abs_log_selfEnergyDelta_le (hm : 0 < m) (hM : 0 ≤ M) (hMm : M 
     refine add_le_add (mul_le_of_le_one_left (sq_nonneg m) ?_) ?_
     · exact pow_le_one₀ h1x.le (by linarith [hx.1])
     · exact (mul_le_of_le_one_left (sq_nonneg M) hx.2.le).trans (pow_le_pow_left₀ hM hMm 2)
-  have a := Real.log_le_log hlow h1
-  have b := Real.log_le_log (hlow.trans_le h1) h2
-  have c1 := neg_abs_le (Real.log ((1 - x) ^ 2 * m ^ 2))
-  have c2 := le_abs_self (Real.log (2 * m ^ 2))
-  have c3 := abs_nonneg (Real.log ((1 - x) ^ 2 * m ^ 2))
-  have c4 := abs_nonneg (Real.log (2 * m ^ 2))
-  exact abs_le.2 ⟨by linarith, by linarith⟩
+  exact abs_log_le_add_abs_log hlow h1 h2
 
 private theorem intervalIntegrable_log_bound (hm : 0 < m) :
     IntervalIntegrable (fun x => |Real.log ((1 - x) ^ 2 * m ^ 2)| + |Real.log (2 * m ^ 2)|)
@@ -63,11 +60,6 @@ private theorem intervalIntegrable_log_bound (hm : 0 < m) :
     continuous_const
   refine h.abs.congr fun x _ => ?_
   simp only [one_mul, selfEnergyDelta_shell, zero_pow two_ne_zero, mul_zero, add_zero]
-
-private theorem ae_Ioo_uIoc : ∀ᵐ x : ℝ, x ∈ uIoc (0 : ℝ) 1 → x ∈ Ioo (0 : ℝ) 1 := by
-  filter_upwards [Measure.ae_ne volume (1 : ℝ)] with x hx h
-  rw [uIoc_of_le zero_le_one] at h
-  exact ⟨h.1, lt_of_le_of_ne h.2 hx⟩
 
 /-- `∫ f log Δ_M → ∫ f log Δ_0` for `M → 0+`. -/
 private theorem tendsto_integral_log_delta_photon (hm : 0 < m) {f : ℝ → ℝ} (hf : Continuous f) :
@@ -80,11 +72,11 @@ private theorem tendsto_integral_log_delta_photon (hm : 0 < m) {f : ℝ → ℝ}
   · exact (hf.measurable.mul
       (continuous_selfEnergyDelta _ _ _).measurable.log).aestronglyMeasurable
   · filter_upwards [Ioo_mem_nhdsGT hm] with M hM
-    filter_upwards [ae_Ioo_uIoc] with x hx h
+    filter_upwards [ae_Ioo_of_uIoc (zero_le_one' ℝ)] with x hx h
     rw [Real.norm_eq_abs, abs_mul]
     exact mul_le_mul_of_nonneg_left (abs_log_selfEnergyDelta_le hm hM.1.le hM.2.le (hx h))
       (abs_nonneg _)
-  · filter_upwards [ae_Ioo_uIoc] with x hx h
+  · filter_upwards [ae_Ioo_of_uIoc (zero_le_one' ℝ)] with x hx h
     have hx0 := hx h
     have hc : Continuous fun M => selfEnergyDelta m M (m ^ 2) x := by
       unfold selfEnergyDelta
@@ -182,17 +174,30 @@ private theorem abs_pole_sub_le (hm : 0 < m) (hM : 0 < M) {x : ℝ} (hx : x ∈ 
   rw [e, mul_div_assoc 2, mul_div_assoc 2]
   exact abs_le.2 ⟨by linarith, by linarith⟩
 
-/-- **For a vanishing mass of the photon `Z₂` diverges**: `σ'(m)/log(m²/M²) → α/2π`. -/
-theorem tendsto_selfEnergySlope_div_log (α : ℝ) (hm : 0 < m) (hΛ : 0 < Λ) :
-    Tendsto (fun M => selfEnergySlope α m M Λ m / Real.log (m ^ 2 / M ^ 2)) (𝓝[>] 0)
-      (𝓝 (α / (2 * π))) := by
-  set L : ℝ → ℝ := fun M => Real.log (m ^ 2 / M ^ 2) with hL
-  have hLtop : Tendsto L (𝓝[>] 0) atTop := by
-    have h1 : Tendsto (fun M : ℝ => m ^ 2 * (M⁻¹) ^ 2) (𝓝[>] 0) atTop :=
-      ((tendsto_pow_atTop two_ne_zero).comp tendsto_inv_nhdsGT_zero).const_mul_atTop
-        (pow_pos hm 2)
-    refine (Real.tendsto_log_atTop.comp h1).congr fun M => ?_
-    simp only [hL, Function.comp_apply, inv_pow, div_eq_mul_inv]
+/-- `log((m² + M²)/M²)` differs from `log(m²/M²)` by at most one, for `M ≤ m`. -/
+private theorem abs_log_add_sq_sub_log_le (hm : 0 < m) {M : ℝ} (hM : 0 < M) (hMm : M ≤ m) :
+    |Real.log ((m ^ 2 + M ^ 2) / M ^ 2) - Real.log (m ^ 2 / M ^ 2)| ≤ 1 := by
+  have hm2 : 0 < m ^ 2 := pow_pos hm 2
+  have hM2 : 0 < M ^ 2 := pow_pos hM 2
+  have hs : 0 < m ^ 2 + M ^ 2 := add_pos hm2 hM2
+  have e : Real.log ((m ^ 2 + M ^ 2) / M ^ 2) - Real.log (m ^ 2 / M ^ 2)
+      = Real.log ((m ^ 2 + M ^ 2) / m ^ 2) := by
+    rw [Real.log_div hs.ne' hM2.ne', Real.log_div hm2.ne' hM2.ne', Real.log_div hs.ne' hm2.ne']
+    ring
+  have h1 : 1 ≤ (m ^ 2 + M ^ 2) / m ^ 2 := by
+    rw [one_le_div hm2]
+    exact le_add_of_nonneg_right hM2.le
+  have h2 : (m ^ 2 + M ^ 2) / m ^ 2 - 1 ≤ 1 := by
+    rw [sub_le_iff_le_add, div_le_iff₀ hm2]
+    have := pow_le_pow_left₀ hM.le hMm 2
+    linarith
+  rw [e, abs_of_nonneg (Real.log_nonneg h1)]
+  exact (Real.log_le_sub_one_of_pos (zero_lt_one.trans_le h1)).trans h2
+
+/-- The slope differs from `(α/2π) log(m²/M²)` by a bounded amount for a light photon. -/
+private theorem exists_abs_selfEnergySlope_sub_log_le (α : ℝ) (hm : 0 < m) (hΛ : 0 < Λ) :
+    ∃ C : ℝ, ∀ M ∈ Ioo (0 : ℝ) (min m Λ),
+      |selfEnergySlope α m M Λ m - α / (2 * π) * Real.log (m ^ 2 / M ^ 2)| ≤ C := by
   set f : ℝ → ℝ := fun x => 2 * m ^ 2 * ((2 - x) * x * (1 - x)) with hf
   have hfc : Continuous f := by
     rw [hf]
@@ -201,125 +206,98 @@ theorem tendsto_selfEnergySlope_div_log (α : ℝ) (hm : 0 < m) (hΛ : 0 < Λ) :
   set C : ℝ := (∫ x in (0 : ℝ)..1, |Real.log (selfEnergyDelta m Λ (m ^ 2) x)|)
     + (∫ x in (0 : ℝ)..1, |Real.log ((1 - x) ^ 2 * m ^ 2)| + |Real.log (2 * m ^ 2)|)
     + (∫ x in (0 : ℝ)..1, |f x * (selfEnergyDelta m Λ (m ^ 2) x)⁻¹|) + 4 + 1 with hC
-  have hΔΛ : ∀ x ∈ Icc (0 : ℝ) 1, 0 < selfEnergyDelta m Λ (m ^ 2) x := by
-    intro x hx
-    rw [selfEnergyDelta_shell]
-    rcases hx.1.eq_or_lt with rfl | h0
-    · simpa using pow_pos hm 2
-    exact add_pos_of_nonneg_of_pos (mul_nonneg (sq_nonneg _) (sq_nonneg _))
-      (mul_pos h0 (pow_pos hΛ 2))
-  have hinvΛ : IntervalIntegrable (fun x => f x * (selfEnergyDelta m Λ (m ^ 2) x)⁻¹)
-      volume 0 1 := by
+  have hinv : ∀ M : ℝ, 0 < M → IntervalIntegrable
+      (fun x => f x * (selfEnergyDelta m M (m ^ 2) x)⁻¹) volume 0 1 := by
+    intro M hM
     refine (hfc.continuousOn.mul ((continuous_selfEnergyDelta _ _ _).continuousOn.inv₀
       fun x hx => ?_)).intervalIntegrable
     rw [uIcc_of_le zero_le_one] at hx
-    exact (hΔΛ x hx).ne'
+    exact (selfEnergyDelta_pos hm hM (Or.inr rfl) hx).ne'
+  have hinvΛ := hinv Λ hΛ
   have hlogΛ : IntervalIntegrable (fun x => |Real.log (selfEnergyDelta m Λ (m ^ 2) x)|)
       volume 0 1 := by
-    have := intervalIntegrable_log_selfEnergyDelta hm hΛ.le (f := fun _ => 1) continuous_const
-    simp only [one_mul] at this
-    exact this.abs
-  have bounded : ∀ M ∈ Ioo (0 : ℝ) (min m Λ),
-      |selfEnergySlope α m M Λ m - α / (2 * π) * L M| ≤ |α / (2 * π)| * C := by
-    intro M hM
-    have hM0 : 0 < M := hM.1
-    have hMm : M ≤ m := hM.2.le.trans (min_le_left _ _)
-    have hMΛ : M ≤ Λ := hM.2.le.trans (min_le_right _ _)
-    set g : ℝ → ℝ := fun x => 2 * m ^ 2 * (1 - x) / ((1 - x) ^ 2 * m ^ 2 + M ^ 2) with hg
-    have hgc : Continuous g := Continuous.div (by fun_prop) (by fun_prop) fun x =>
-      (add_pos_of_nonneg_of_pos (mul_nonneg (sq_nonneg _) (sq_nonneg _)) (pow_pos hM0 2)).ne'
-    set H : ℝ → ℝ := fun x => -x * selfEnergyLog m M Λ (m ^ 2) x + f x
-      * ((selfEnergyDelta m M (m ^ 2) x)⁻¹ - (selfEnergyDelta m Λ (m ^ 2) x)⁻¹) with hH
-    have hinvM : IntervalIntegrable (fun x => f x * (selfEnergyDelta m M (m ^ 2) x)⁻¹)
-        volume 0 1 := by
-      refine (hfc.continuousOn.mul ((continuous_selfEnergyDelta _ _ _).continuousOn.inv₀
-        fun x hx => ?_)).intervalIntegrable
-      rw [uIcc_of_le zero_le_one] at hx
-      rw [selfEnergyDelta_shell]
-      rcases hx.1.eq_or_lt with rfl | h0
-      · simpa using hm.ne'
-      exact (add_pos_of_nonneg_of_pos (mul_nonneg (sq_nonneg _) (sq_nonneg _))
-        (mul_pos h0 (pow_pos hM0 2))).ne'
-    have hHi : IntervalIntegrable H volume 0 1 := by
-      have h := (intervalIntegrable_selfEnergyLog hm hM0.le hMΛ (p2 := m ^ 2) (Or.inr rfl)
-        (f := fun x => -x) (by fun_prop)).add (hinvM.sub hinvΛ)
-      refine h.congr fun x _ => ?_
-      simp only [hH, mul_sub]
-    have hslope : selfEnergySlope α m M Λ m = α / (2 * π) * ∫ x in (0 : ℝ)..1, H x :=
-      selfEnergySlope_mass α m M Λ
-    have hIg : ∫ x in (0 : ℝ)..1, g x = Real.log ((m ^ 2 + M ^ 2) / M ^ 2) :=
-      integral_infrared hm hM0
-    have hrest : |(∫ x in (0 : ℝ)..1, H x) - ∫ x in (0 : ℝ)..1, g x| ≤ C - 1 := by
-      rw [← intervalIntegral.integral_sub hHi (hgc.intervalIntegrable _ _)]
-      have hbi : IntervalIntegrable (fun x => |Real.log (selfEnergyDelta m Λ (m ^ 2) x)|
-          + (|Real.log ((1 - x) ^ 2 * m ^ 2)| + |Real.log (2 * m ^ 2)|)
-          + |f x * (selfEnergyDelta m Λ (m ^ 2) x)⁻¹| + 4) volume 0 1 :=
-        ((hlogΛ.add (intervalIntegrable_log_bound hm)).add hinvΛ.abs).add
-          intervalIntegrable_const
-      have hb := intervalIntegral.norm_integral_le_of_norm_le (f := fun x => H x - g x)
-        zero_le_one (by
-          filter_upwards [ae_Ioo_uIoc] with x hx h
-          rw [← uIoc_of_le (zero_le_one' ℝ)] at h
-          have hx0 := hx h
-          have h1 := abs_log_selfEnergyDelta_le hm hM0.le hMm hx0
-          have h2 := abs_pole_sub_le hm hM0 hx0
-          have e : H x - g x
-              = -x * Real.log (selfEnergyDelta m Λ (m ^ 2) x)
-                + x * Real.log (selfEnergyDelta m M (m ^ 2) x)
-                - f x * (selfEnergyDelta m Λ (m ^ 2) x)⁻¹
-                + (f x * (selfEnergyDelta m M (m ^ 2) x)⁻¹ - g x) := by
-            simp only [hH, selfEnergyLog]
-            ring
-          have hx1 : |x| ≤ 1 := by
-            rw [abs_of_pos hx0.1]
-            exact hx0.2.le
-          rw [Real.norm_eq_abs, e]
-          refine (abs_add_le _ _).trans (add_le_add ((abs_sub _ _).trans
-            (add_le_add ((abs_add_le _ _).trans (add_le_add ?_ ?_)) le_rfl)) h2)
-          · rw [abs_mul, abs_neg]
-            exact mul_le_of_le_one_left (abs_nonneg _) hx1
-          · rw [abs_mul]
-            exact (mul_le_of_le_one_left (abs_nonneg _) hx1).trans h1) hbi
-      rw [Real.norm_eq_abs] at hb
-      refine hb.trans_eq ?_
-      rw [intervalIntegral.integral_add ((hlogΛ.add (intervalIntegrable_log_bound hm)).add
-          hinvΛ.abs) intervalIntegrable_const,
-        intervalIntegral.integral_add (hlogΛ.add (intervalIntegrable_log_bound hm)) hinvΛ.abs,
-        intervalIntegral.integral_add hlogΛ (intervalIntegrable_log_bound hm),
-        intervalIntegral.integral_const, hC]
-      simp only [sub_zero, one_smul]
-      ring
-    have hlogs : |Real.log ((m ^ 2 + M ^ 2) / M ^ 2) - L M| ≤ 1 := by
-      have hm2 : 0 < m ^ 2 := pow_pos hm 2
-      have hM2 : 0 < M ^ 2 := pow_pos hM0 2
-      have hs : 0 < m ^ 2 + M ^ 2 := add_pos hm2 hM2
-      have e : Real.log ((m ^ 2 + M ^ 2) / M ^ 2) - L M
-          = Real.log ((m ^ 2 + M ^ 2) / m ^ 2) := by
-        simp only [hL]
-        rw [Real.log_div hs.ne' hM2.ne', Real.log_div hm2.ne' hM2.ne',
-          Real.log_div hs.ne' hm2.ne']
-        ring
-      have h1 : 1 ≤ (m ^ 2 + M ^ 2) / m ^ 2 := by
-        rw [one_le_div hm2]
-        exact le_add_of_nonneg_right hM2.le
-      have h2 : (m ^ 2 + M ^ 2) / m ^ 2 - 1 ≤ 1 := by
-        rw [sub_le_iff_le_add, div_le_iff₀ hm2]
-        have := pow_le_pow_left₀ hM0.le hMm 2
-        linarith
-      rw [e, abs_of_nonneg (Real.log_nonneg h1)]
-      exact (Real.log_le_sub_one_of_pos (zero_lt_one.trans_le h1)).trans h2
-    rw [hslope, ← mul_sub, abs_mul]
-    refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-    rw [hIg] at hrest
-    have := abs_sub_le (∫ x in (0 : ℝ)..1, H x) (Real.log ((m ^ 2 + M ^ 2) / M ^ 2)) (L M)
-    linarith
+    simpa using
+      (intervalIntegrable_log_selfEnergyDelta hm hΛ.le (f := fun _ => 1) continuous_const).abs
+  refine ⟨|α / (2 * π)| * C, fun M hM => ?_⟩
+  have hM0 : 0 < M := hM.1
+  have hMm : M ≤ m := hM.2.le.trans (min_le_left _ _)
+  have hMΛ : M ≤ Λ := hM.2.le.trans (min_le_right _ _)
+  set g : ℝ → ℝ := fun x => 2 * m ^ 2 * (1 - x) / ((1 - x) ^ 2 * m ^ 2 + M ^ 2) with hg
+  have hgc : Continuous g := Continuous.div (by fun_prop) (by fun_prop) fun x =>
+    (add_pos_of_nonneg_of_pos (mul_nonneg (sq_nonneg _) (sq_nonneg _)) (pow_pos hM0 2)).ne'
+  set H : ℝ → ℝ := fun x => -x * selfEnergyLog m M Λ (m ^ 2) x + f x
+    * ((selfEnergyDelta m M (m ^ 2) x)⁻¹ - (selfEnergyDelta m Λ (m ^ 2) x)⁻¹) with hH
+  have hHi : IntervalIntegrable H volume 0 1 := by
+    have h := (intervalIntegrable_selfEnergyLog hm hM0.le hMΛ (p2 := m ^ 2) (Or.inr rfl)
+      (f := fun x => -x) (by fun_prop)).add ((hinv M hM0).sub hinvΛ)
+    refine h.congr fun x _ => ?_
+    simp only [hH, mul_sub]
+  have hslope : selfEnergySlope α m M Λ m = α / (2 * π) * ∫ x in (0 : ℝ)..1, H x :=
+    selfEnergySlope_mass α m M Λ
+  have hIg : ∫ x in (0 : ℝ)..1, g x = Real.log ((m ^ 2 + M ^ 2) / M ^ 2) :=
+    integral_infrared hm hM0
+  have hrest : |(∫ x in (0 : ℝ)..1, H x) - ∫ x in (0 : ℝ)..1, g x| ≤ C - 1 := by
+    rw [← intervalIntegral.integral_sub hHi (hgc.intervalIntegrable _ _)]
+    have hbi : IntervalIntegrable (fun x => |Real.log (selfEnergyDelta m Λ (m ^ 2) x)|
+        + (|Real.log ((1 - x) ^ 2 * m ^ 2)| + |Real.log (2 * m ^ 2)|)
+        + |f x * (selfEnergyDelta m Λ (m ^ 2) x)⁻¹| + 4) volume 0 1 :=
+      ((hlogΛ.add (intervalIntegrable_log_bound hm)).add hinvΛ.abs).add
+        intervalIntegrable_const
+    have hb := intervalIntegral.norm_integral_le_of_norm_le (f := fun x => H x - g x)
+      zero_le_one (by
+        filter_upwards [ae_Ioo_of_uIoc (zero_le_one' ℝ)] with x hx h
+        rw [← uIoc_of_le (zero_le_one' ℝ)] at h
+        have hx0 := hx h
+        have h1 := abs_log_selfEnergyDelta_le hm hM0.le hMm hx0
+        have h2 := abs_pole_sub_le hm hM0 hx0
+        have e : H x - g x
+            = -x * Real.log (selfEnergyDelta m Λ (m ^ 2) x)
+              + x * Real.log (selfEnergyDelta m M (m ^ 2) x)
+              - f x * (selfEnergyDelta m Λ (m ^ 2) x)⁻¹
+              + (f x * (selfEnergyDelta m M (m ^ 2) x)⁻¹ - g x) := by
+          simp only [hH, selfEnergyLog]
+          ring
+        have hx1 : |x| ≤ 1 := by
+          rw [abs_of_pos hx0.1]
+          exact hx0.2.le
+        rw [Real.norm_eq_abs, e]
+        refine (abs_add_le _ _).trans (add_le_add ((abs_sub _ _).trans
+          (add_le_add ((abs_add_le _ _).trans (add_le_add ?_ ?_)) le_rfl)) h2)
+        · rw [abs_mul, abs_neg]
+          exact mul_le_of_le_one_left (abs_nonneg _) hx1
+        · rw [abs_mul]
+          exact (mul_le_of_le_one_left (abs_nonneg _) hx1).trans h1) hbi
+    rw [Real.norm_eq_abs] at hb
+    refine hb.trans_eq ?_
+    rw [intervalIntegral.integral_add ((hlogΛ.add (intervalIntegrable_log_bound hm)).add
+        hinvΛ.abs) intervalIntegrable_const,
+      intervalIntegral.integral_add (hlogΛ.add (intervalIntegrable_log_bound hm)) hinvΛ.abs,
+      intervalIntegral.integral_add hlogΛ (intervalIntegrable_log_bound hm),
+      intervalIntegral.integral_const, hC]
+    simp only [sub_zero, one_smul]
+    ring
+  rw [hslope, ← mul_sub, abs_mul]
+  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+  rw [hIg] at hrest
+  have := abs_sub_le (∫ x in (0 : ℝ)..1, H x) (Real.log ((m ^ 2 + M ^ 2) / M ^ 2))
+    (Real.log (m ^ 2 / M ^ 2))
+  have := abs_log_add_sq_sub_log_le hm hM0 hMm
+  linarith
+
+/-- **For a vanishing mass of the photon `Z₂` diverges**: `σ'(m)/log(m²/M²) → α/2π`. -/
+theorem tendsto_selfEnergySlope_div_log (α : ℝ) (hm : 0 < m) (hΛ : 0 < Λ) :
+    Tendsto (fun M => selfEnergySlope α m M Λ m / Real.log (m ^ 2 / M ^ 2)) (𝓝[>] 0)
+      (𝓝 (α / (2 * π))) := by
+  obtain ⟨C, hC⟩ := exists_abs_selfEnergySlope_sub_log_le α hm hΛ
+  set L : ℝ → ℝ := fun M => Real.log (m ^ 2 / M ^ 2) with hL
+  have hLtop : Tendsto L (𝓝[>] 0) atTop := tendsto_log_sq_div_sq hm
   have h0 : Tendsto (fun M => (selfEnergySlope α m M Λ m - α / (2 * π) * L M) / L M)
       (𝓝[>] 0) (𝓝 0) := by
-    refine squeeze_zero_norm' (a := fun M => |α / (2 * π)| * C * (L M)⁻¹) ?_ ?_
+    refine squeeze_zero_norm' (a := fun M => C * (L M)⁻¹) ?_ ?_
     · filter_upwards [Ioo_mem_nhdsGT (lt_min hm hΛ), hLtop.eventually_gt_atTop 0] with M hM hLM
       rw [Real.norm_eq_abs, abs_div, abs_of_pos hLM, ← div_eq_mul_inv]
-      exact div_le_div_of_nonneg_right (bounded M hM) hLM.le
-    · simpa using hLtop.inv_tendsto_atTop.const_mul (|α / (2 * π)| * C)
+      exact div_le_div_of_nonneg_right (hC M hM) hLM.le
+    · simpa using hLtop.inv_tendsto_atTop.const_mul C
   have h := h0.add_const (α / (2 * π))
   rw [zero_add] at h
   refine h.congr' ?_

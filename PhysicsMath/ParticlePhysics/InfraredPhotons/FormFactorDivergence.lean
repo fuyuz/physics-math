@@ -184,114 +184,211 @@ private theorem tendsto_boundedPart (hm : 0 < m) (hq : q2 ≤ 0) {p : ℝ × ℝ
     (continuousAt_const.mul (continuousAt_const.div c2 h2))).sub
     (continuousAt_const.mul ((c1.log h1).sub (c2.log h2)))
 
-/-- **The infrared divergence**: `F₁(q²) - F₁(0) + (α/2π) f log(m²/M²)` has a limit for
-`M → 0+`. -/
-theorem tendsto_subtractedFormFactor_add_log (α : ℝ) (hm : 0 < m) (hq : q2 ≤ 0) :
-    ∃ L : ℝ, Tendsto (fun M => subtractedFormFactor α m M q2
-      + α / (2 * π) * infraredFunction m q2 * Real.log (m ^ 2 / M ^ 2)) (𝓝[>] 0) (𝓝 L) := by
+/-- The square in the new variables, for the bounded part. -/
+private def square : Set (ℝ × ℝ) := Ioc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1
+
+private theorem measurableSet_square : MeasurableSet square :=
+  measurableSet_Ioc.prod measurableSet_Ioc
+
+private instance : IsFiniteMeasure (volume.restrict square) :=
+  isFiniteMeasure_restrict.2
+    ((measure_mono (Set.prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self)).trans_lt
+      (isCompact_Icc.prod isCompact_Icc).measure_lt_top).ne
+
+private theorem integrableOn_square {f : ℝ × ℝ → ℝ} (hf : ContinuousOn f (Icc 0 1 ×ˢ Icc 0 1)) :
+    IntegrableOn f square :=
+  (hf.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+    (Set.prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self)
+
+private theorem measurable_boundedPart (m q2 M : ℝ) : Measurable (boundedPart m q2 M) := by
+  unfold boundedPart
+  fun_prop
+
+private theorem integrableOn_boundedPart (hm : 0 < m) (hq : q2 ≤ 0) (hM : 0 < M) :
+    IntegrableOn (boundedPart m q2 M) square := by
+  refine Integrable.mono' (integrable_const ((2 * m ^ 2 - q2) / m ^ 2 + 2 * m ^ 2 / m ^ 2
+    + (3 * m ^ 2 - q2) / m ^ 2 + 3 * m ^ 2 / m ^ 2 + Real.log (1 - q2 / m ^ 2)))
+    (measurable_boundedPart m q2 M).aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem measurableSet_square] with p hp
+  exact abs_boundedPart_le hm hq hM hp
+
+private theorem tendsto_setIntegral_boundedPart (hm : 0 < m) (hq : q2 ≤ 0) :
+    Tendsto (fun M => ∫ p in square, boundedPart m q2 M p) (𝓝[>] 0)
+      (𝓝 (∫ p in square, boundedPart m q2 0 p)) := by
+  refine tendsto_integral_filter_of_dominated_convergence (fun _ =>
+    (2 * m ^ 2 - q2) / m ^ 2 + 2 * m ^ 2 / m ^ 2
+      + (3 * m ^ 2 - q2) / m ^ 2 + 3 * m ^ 2 / m ^ 2 + Real.log (1 - q2 / m ^ 2))
+    (Eventually.of_forall fun M => (measurable_boundedPart m q2 M).aestronglyMeasurable) ?_
+    (integrable_const _) ?_
+  · filter_upwards [self_mem_nhdsWithin] with M hM
+    filter_upwards [ae_restrict_mem measurableSet_square] with p hp
+    exact abs_boundedPart_le hm hq hM hp
+  · filter_upwards [ae_restrict_mem measurableSet_square] with p hp
+    exact (tendsto_boundedPart hm hq hp).mono_left nhdsWithin_le_nhds
+
+/-- The part of the integrand that carries the logarithm, in the variables `(s, u)`. -/
+private noncomputable def singularPart (m q2 M : ℝ) (p : ℝ × ℝ) : ℝ :=
+  (q2 - 2 * m ^ 2) * (p.2 / (p.2 ^ 2 * (m ^ 2 - q2 * (p.1 * (1 - p.1))) + M ^ 2))
+    - (-(2 * m ^ 2)) * (p.2 / (p.2 ^ 2 * m ^ 2 + M ^ 2))
+
+/-- What remains of the integral of `singularPart` over `u` after the logarithm is separated. -/
+private noncomputable def singularRest (m q2 M s : ℝ) : ℝ :=
+  (q2 - 2 * m ^ 2) / (2 * (m ^ 2 - q2 * (s * (1 - s))))
+      * Real.log ((m ^ 2 - q2 * (s * (1 - s)) + M ^ 2) / m ^ 2)
+    + Real.log ((m ^ 2 + M ^ 2) / m ^ 2)
+
+private theorem sq_le_infraredDenominator (hq : q2 ≤ 0) (m : ℝ) {s : ℝ}
+    (hs : s ∈ Icc (0 : ℝ) 1) : m ^ 2 ≤ m ^ 2 - q2 * (s * (1 - s)) :=
+  le_sub_self_iff _ |>.2
+    (mul_nonpos_of_nonpos_of_nonneg hq (mul_nonneg hs.1 (sub_nonneg.2 hs.2)))
+
+private theorem tendsto_integral_singularRest (hm : 0 < m) (hq : q2 ≤ 0) :
+    Tendsto (fun M => ∫ s in (0 : ℝ)..1, singularRest m q2 M s) (𝓝[>] 0)
+      (𝓝 (∫ s in (0 : ℝ)..1, singularRest m q2 0 s)) := by
   have hm2 : 0 < m ^ 2 := pow_pos hm 2
-  set c : ℝ → ℝ := fun s => m ^ 2 - q2 * (s * (1 - s)) with hc
-  have hcc : Continuous c := by
-    rw [hc]
+  -- extended to all `s`, so that it is continuous everywhere
+  set d : ℝ → ℝ := fun s => max (m ^ 2) (m ^ 2 - q2 * (s * (1 - s))) with hd
+  set A' : ℝ → ℝ → ℝ := fun M s =>
+    (q2 - 2 * m ^ 2) / (2 * d s) * Real.log ((d s + M ^ 2) / m ^ 2)
+      + Real.log ((m ^ 2 + M ^ 2) / m ^ 2) with hA'
+  have hmax : ∀ s, 0 < d s := fun s => hm2.trans_le (le_max_left _ _)
+  have hmc : Continuous fun p : ℝ × ℝ => d p.2 := by
+    rw [hd]
     fun_prop
-  have hcpos : ∀ s ∈ Icc (0 : ℝ) 1, 0 < c s := fun s hs =>
-    infraredDenominator_pos hm hq hs
-  set Q : Set (ℝ × ℝ) := Ioc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1 with hQ
-  have hQm : MeasurableSet Q := measurableSet_Ioc.prod measurableSet_Ioc
-  have hQfin : volume Q < ⊤ :=
-    (measure_mono (Set.prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self)).trans_lt
-      (isCompact_Icc.prod isCompact_Icc).measure_lt_top
-  have : IsFiniteMeasure (volume.restrict Q) := isFiniteMeasure_restrict.2 hQfin.ne
-  have hcont : ∀ {f : ℝ × ℝ → ℝ}, ContinuousOn f (Icc 0 1 ×ˢ Icc 0 1) → IntegrableOn f Q :=
-    fun hf => (hf.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
-      (Set.prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self)
-  have hbm : ∀ M, Measurable (boundedPart m q2 M) := by
+  have hjoint : Continuous (Function.uncurry A') := by
+    refine Continuous.add (Continuous.mul ?_ ?_) ?_
+    · exact continuous_const.div (continuous_const.mul hmc) fun p =>
+        (mul_pos two_pos (hmax _)).ne'
+    · exact Continuous.log ((hmc.add (continuous_fst.pow 2)).div_const _) fun p =>
+        (div_pos (add_pos_of_pos_of_nonneg (hmax _) (sq_nonneg _)) hm2).ne'
+    · exact Continuous.log ((continuous_const.add (continuous_fst.pow 2)).div_const _) fun p =>
+        (div_pos (add_pos_of_pos_of_nonneg hm2 (sq_nonneg _)) hm2).ne'
+  have hAA : ∀ M, ∫ s in (0 : ℝ)..1, singularRest m q2 M s = ∫ s in (0 : ℝ)..1, A' M s := by
     intro M
-    unfold boundedPart
-    fun_prop
-  -- the bounded part converges
-  have hB : Tendsto (fun M => ∫ p in Q, boundedPart m q2 M p) (𝓝[>] 0)
-      (𝓝 (∫ p in Q, boundedPart m q2 0 p)) := by
-    refine tendsto_integral_filter_of_dominated_convergence (fun _ =>
-      (2 * m ^ 2 - q2) / m ^ 2 + 2 * m ^ 2 / m ^ 2
-        + (3 * m ^ 2 - q2) / m ^ 2 + 3 * m ^ 2 / m ^ 2 + Real.log (1 - q2 / m ^ 2))
-      (Eventually.of_forall fun M => (hbm M).aestronglyMeasurable) ?_ (integrable_const _) ?_
-    · filter_upwards [self_mem_nhdsWithin] with M hM
-      filter_upwards [ae_restrict_mem hQm] with p hp
-      exact abs_boundedPart_le hm hq hM hp
-    · filter_upwards [ae_restrict_mem hQm] with p hp
-      exact (tendsto_boundedPart hm hq hp).mono_left nhdsWithin_le_nhds
-  -- the other part is elementary
-  set A : ℝ → ℝ → ℝ := fun M s =>
-    (q2 - 2 * m ^ 2) / (2 * c s) * Real.log ((c s + M ^ 2) / m ^ 2)
-      + Real.log ((m ^ 2 + M ^ 2) / m ^ 2) with hA
-  have hAc : Tendsto (fun M => ∫ s in (0 : ℝ)..1, A M s) (𝓝[>] 0)
-      (𝓝 (∫ s in (0 : ℝ)..1, A 0 s)) := by
-    set A' : ℝ → ℝ → ℝ := fun M s =>
-      (q2 - 2 * m ^ 2) / (2 * max (m ^ 2) (c s))
-          * Real.log ((max (m ^ 2) (c s) + M ^ 2) / m ^ 2)
-        + Real.log ((m ^ 2 + M ^ 2) / m ^ 2) with hA'
-    have hmax : ∀ s, 0 < max (m ^ 2) (c s) := fun s => hm2.trans_le (le_max_left _ _)
-    have hmc : Continuous fun p : ℝ × ℝ => max (m ^ 2) (c p.2) :=
-      continuous_const.max (hcc.comp continuous_snd)
-    have hjoint : Continuous (Function.uncurry A') := by
-      refine Continuous.add (Continuous.mul ?_ ?_) ?_
-      · exact continuous_const.div (continuous_const.mul hmc) fun p =>
-          (mul_pos two_pos (hmax _)).ne'
-      · exact Continuous.log ((hmc.add (continuous_fst.pow 2)).div_const _) fun p =>
-          (div_pos (add_pos_of_pos_of_nonneg (hmax _) (sq_nonneg _)) hm2).ne'
-      · exact Continuous.log ((continuous_const.add (continuous_fst.pow 2)).div_const _) fun p =>
-          (div_pos (add_pos_of_pos_of_nonneg hm2 (sq_nonneg _)) hm2).ne'
-    have hAA : ∀ M, ∫ s in (0 : ℝ)..1, A M s = ∫ s in (0 : ℝ)..1, A' M s := by
-      intro M
-      refine intervalIntegral.integral_congr fun s hs => ?_
-      rw [uIcc_of_le zero_le_one] at hs
-      have h : m ^ 2 ≤ c s := le_sub_self_iff _ |>.2
-        (mul_nonpos_of_nonpos_of_nonneg hq (mul_nonneg hs.1 (sub_nonneg.2 hs.2)))
-      simp only [hA, hA', max_eq_right h]
-    simp only [hAA]
-    exact ((intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hjoint 0
-      1).tendsto 0).mono_left nhdsWithin_le_nhds
-  refine ⟨α / (2 * π) * ((∫ s in (0 : ℝ)..1, A 0 s) + ∫ p in Q, boundedPart m q2 0 p), ?_⟩
-  refine ((hAc.add hB).const_mul (α / (2 * π))).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with M (hM : 0 < M)
-  have hM2 : 0 < M ^ 2 := pow_pos hM 2
-  -- the integral over the triangle in the new variables
-  set h : ℝ × ℝ → ℝ := fun r =>
-    chargeNumerator m q2 r.1 r.2 / feynmanMass m M q2 r.1 r.2
-      - chargeNumerator m 0 r.1 r.2 / feynmanMass m M 0 r.1 r.2
-      - (Real.log (feynmanMass m M q2 r.1 r.2) - Real.log (feynmanMass m M 0 r.1 r.2)) with hh
-  set S : ℝ × ℝ → ℝ := fun p =>
-    (q2 - 2 * m ^ 2) * (p.2 / (p.2 ^ 2 * c p.1 + M ^ 2))
-      - (-(2 * m ^ 2)) * (p.2 / (p.2 ^ 2 * m ^ 2 + M ^ 2)) with hS
-  have hsplit : ∀ p : ℝ × ℝ, p.2 * h (p.2 * p.1, 1 - p.2) = S p + boundedPart m q2 M p := by
-    rintro ⟨s, u⟩
-    obtain ⟨e1, e2⟩ := integrand_rescaled m M q2 s u
-    obtain ⟨e3, e4⟩ := integrand_rescaled m M 0 s u
-    simp only [zero_mul, sub_zero, zero_sub] at e3 e4
-    simp only [hh, hS, boundedPart, hc, e1, e2, e3, e4]
-    ring
+    refine intervalIntegral.integral_congr fun s hs => ?_
+    rw [uIcc_of_le zero_le_one] at hs
+    simp only [singularRest, hA', hd, max_eq_right (sq_le_infraredDenominator hq m hs)]
+  simp only [hAA]
+  exact ((intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hjoint 0
+    1).tendsto 0).mono_left nhdsWithin_le_nhds
+
+private theorem integrableOn_singularPart (hm : 0 < m) (hq : q2 ≤ 0) (hM : 0 < M) :
+    IntegrableOn (singularPart m q2 M) square := by
+  have hm2 : 0 < m ^ 2 := pow_pos hm 2
   have hden : ∀ b : ℝ → ℝ, Continuous b → (∀ s ∈ Icc (0 : ℝ) 1, 0 < b s) →
       ContinuousOn (fun p : ℝ × ℝ => p.2 / (p.2 ^ 2 * b p.1 + M ^ 2)) (Icc 0 1 ×ˢ Icc 0 1) := by
     intro b hb hb0
     refine continuous_snd.continuousOn.div
       (((continuous_snd.pow 2).mul (hb.comp continuous_fst)).add continuous_const).continuousOn
       fun p hp => ?_
-    exact (add_pos_of_nonneg_of_pos (mul_nonneg (sq_nonneg _) (hb0 _ hp.1).le) hM2).ne'
-  have hSi : IntegrableOn S Q := hcont
-    ((continuousOn_const.mul (hden c hcc hcpos)).sub
+    exact (add_pos_of_nonneg_of_pos (mul_nonneg (sq_nonneg _) (hb0 _ hp.1).le)
+      (pow_pos hM 2)).ne'
+  exact integrableOn_square
+    ((continuousOn_const.mul (hden (fun s => m ^ 2 - q2 * (s * (1 - s))) (by fun_prop)
+      fun s hs => infraredDenominator_pos hm hq hs)).sub
       (continuousOn_const.mul (hden (fun _ => m ^ 2) continuous_const fun _ _ => hm2)))
-  have hBi : IntegrableOn (boundedPart m q2 M) Q := by
-    refine Integrable.mono' (integrable_const ((2 * m ^ 2 - q2) / m ^ 2 + 2 * m ^ 2 / m ^ 2
-      + (3 * m ^ 2 - q2) / m ^ 2 + 3 * m ^ 2 / m ^ 2 + Real.log (1 - q2 / m ^ 2)))
-      (hbm M).aestronglyMeasurable ?_
-    filter_upwards [ae_restrict_mem hQm] with p hp
-    exact abs_boundedPart_le hm hq hM hp
+
+/-- The integral of `singularPart` over `u`, at fixed `s`. -/
+private theorem integral_singularPart_snd (hm : 0 < m) (hq : q2 ≤ 0) (hM : 0 < M) {s : ℝ}
+    (hs : s ∈ Icc (0 : ℝ) 1) :
+    ∫ u in (0 : ℝ)..1, singularPart m q2 M (s, u)
+      = singularRest m q2 M s + Real.log (m ^ 2 / M ^ 2)
+        * ((q2 - 2 * m ^ 2) / 2 * (m ^ 2 - q2 * (s * (1 - s)))⁻¹ + 1) := by
+  have hm2 : 0 < m ^ 2 := pow_pos hm 2
+  have hM2 : 0 < M ^ 2 := pow_pos hM 2
+  have hcs : 0 < m ^ 2 - q2 * (s * (1 - s)) := infraredDenominator_pos hm hq hs
+  have hi : ∀ b : ℝ, 0 < b → IntervalIntegrable (fun u => u / (u ^ 2 * b + M ^ 2))
+      volume 0 1 := fun b hb =>
+    (continuous_id.div (by fun_prop) fun u =>
+      (add_pos_of_nonneg_of_pos (mul_nonneg (sq_nonneg u) hb.le) hM2).ne').intervalIntegrable
+      _ _
+  simp only [singularPart]
+  rw [intervalIntegral.integral_sub ((hi _ hcs).const_mul _) ((hi _ hm2).const_mul _),
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+    integral_div_sq_mul_add hcs hM2, integral_div_sq_mul_add hm2 hM2]
+  set c : ℝ := m ^ 2 - q2 * (s * (1 - s)) with hc
+  have h1 : 0 < c + M ^ 2 := add_pos hcs hM2
+  have h2 : 0 < m ^ 2 + M ^ 2 := add_pos hm2 hM2
+  simp only [singularRest, ← hc]
+  rw [Real.log_div h1.ne' hM2.ne', Real.log_div h2.ne' hM2.ne',
+    Real.log_div h1.ne' hm2.ne', Real.log_div h2.ne' hm2.ne', Real.log_div hm2.ne' hM2.ne']
+  have := hcs.ne'
+  have := hm.ne'
+  field_simp
+  ring
+
+/-- **The integral of the singular part** contains the logarithm with the infrared function. -/
+private theorem setIntegral_singularPart (hm : 0 < m) (hq : q2 ≤ 0) (hM : 0 < M) :
+    ∫ p in square, singularPart m q2 M p = (∫ s in (0 : ℝ)..1, singularRest m q2 M s)
+      - infraredFunction m q2 * Real.log (m ^ 2 / M ^ 2) := by
+  have hm2 : 0 < m ^ 2 := pow_pos hm 2
+  have hM2 : 0 < M ^ 2 := pow_pos hM 2
+  set c : ℝ → ℝ := fun s => m ^ 2 - q2 * (s * (1 - s)) with hc
+  have hcc : Continuous c := by
+    rw [hc]
+    fun_prop
+  have hcpos : ∀ s ∈ Icc (0 : ℝ) 1, 0 < c s := fun s hs =>
+    infraredDenominator_pos hm hq hs
+  have hS : Integrable (singularPart m q2 M) ((volume.restrict (Ioc (0 : ℝ) 1)).prod
+      (volume.restrict (Ioc (0 : ℝ) 1))) := by
+    rw [Measure.prod_restrict, ← Measure.volume_eq_prod]
+    exact integrableOn_singularPart hm hq hM
+  rw [square, Measure.volume_eq_prod, ← Measure.prod_restrict, integral_prod _ hS,
+    ← intervalIntegral.integral_of_le zero_le_one]
+  have hcinv : IntervalIntegrable (fun s => (c s)⁻¹) volume 0 1 := by
+    refine ContinuousOn.intervalIntegrable ?_
+    rw [uIcc_of_le zero_le_one]
+    exact hcc.continuousOn.inv₀ fun s hs => (hcpos s hs).ne'
+  have hAi : IntervalIntegrable (singularRest m q2 M) volume 0 1 := by
+    refine ContinuousOn.intervalIntegrable ?_
+    rw [uIcc_of_le zero_le_one]
+    refine ContinuousOn.add (ContinuousOn.mul ?_ ?_) continuousOn_const
+    · exact continuousOn_const.div (continuousOn_const.mul hcc.continuousOn)
+        fun s hs => (mul_pos two_pos (hcpos s hs)).ne'
+    · exact ((hcc.continuousOn.add continuousOn_const).div_const _).log fun s hs =>
+        (div_pos (add_pos (hcpos s hs) hM2) hm2).ne'
+  have hf : infraredFunction m q2
+      = (m ^ 2 - q2 / 2) * (∫ s in (0 : ℝ)..1, (c s)⁻¹) - 1 := by
+    rw [infraredFunction, ← intervalIntegral.integral_const_mul]
+    simp only [hc, div_eq_mul_inv]
+  have hfin : ∫ s in (0 : ℝ)..1, ((q2 - 2 * m ^ 2) / 2 * (c s)⁻¹ + 1)
+      = -infraredFunction m q2 := by
+    rw [intervalIntegral.integral_add (hcinv.const_mul _) intervalIntegrable_const,
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_const, sub_zero,
+      one_smul, hf]
+    ring
+  rw [intervalIntegral.integral_congr (g := fun s => singularRest m q2 M s
+        + Real.log (m ^ 2 / M ^ 2) * ((q2 - 2 * m ^ 2) / 2 * (c s)⁻¹ + 1)) fun s hs => ?_,
+    intervalIntegral.integral_add hAi
+      (((hcinv.const_mul _).add intervalIntegrable_const).const_mul _),
+    intervalIntegral.integral_const_mul, hfin]
+  · ring
+  rw [uIcc_of_le zero_le_one] at hs
+  dsimp only
+  rw [← intervalIntegral.integral_of_le zero_le_one]
+  exact integral_singularPart_snd hm hq hM hs
+
+/-- The subtracted form factor in the variables `z = 1 - u`, `y = u s`. -/
+private theorem subtractedFormFactor_eq_square (α : ℝ) (hm : 0 < m) (hq : q2 ≤ 0) (hM : 0 < M) :
+    subtractedFormFactor α m M q2 = α / (2 * π)
+      * ((∫ p in square, singularPart m q2 M p) + ∫ p in square, boundedPart m q2 M p) := by
+  set h : ℝ × ℝ → ℝ := fun r =>
+    chargeNumerator m q2 r.1 r.2 / feynmanMass m M q2 r.1 r.2
+      - chargeNumerator m 0 r.1 r.2 / feynmanMass m M 0 r.1 r.2
+      - (Real.log (feynmanMass m M q2 r.1 r.2) - Real.log (feynmanMass m M 0 r.1 r.2)) with hh
+  have hsplit : ∀ p : ℝ × ℝ, p.2 * h (p.2 * p.1, 1 - p.2)
+      = singularPart m q2 M p + boundedPart m q2 M p := by
+    rintro ⟨s, u⟩
+    obtain ⟨e1, e2⟩ := integrand_rescaled m M q2 s u
+    obtain ⟨e3, e4⟩ := integrand_rescaled m M 0 s u
+    simp only [zero_mul, sub_zero, zero_sub] at e3 e4
+    simp only [hh, singularPart, boundedPart, e1, e2, e3, e4]
+    ring
+  have hSi := integrableOn_singularPart hm hq hM
+  have hBi := integrableOn_boundedPart hm hq hM
   have hhi : IntegrableOn h unitTriangle := by
-    have hΔ : ∀ p ≤ (0 : ℝ), ∀ r ∈ unitTriangle, feynmanMass m M p r.1 r.2 ≠ 0 := by
-      intro p hp r hr
-      refine (lt_of_lt_of_le ?_ (le_feynmanMass hp m M hr)).ne'
-      exact mul_pos (by norm_num) (lt_min hm2 hM2)
+    have hΔ : ∀ p ≤ (0 : ℝ), ∀ r ∈ unitTriangle, feynmanMass m M p r.1 r.2 ≠ 0 :=
+      fun p hp r hr => (feynmanMass_pos hm hM hp hr).ne'
     refine ContinuousOn.integrableOn_compact isCompact_unitTriangle ?_
     exact ((((continuous_chargeNumerator _ _).continuousOn.div
       (continuous_feynmanMass _ _ _).continuousOn (hΔ q2 hq)).sub
@@ -300,83 +397,24 @@ theorem tendsto_subtractedFormFactor_add_log (α : ℝ) (hm : 0 < m) (hq : q2 �
       (((continuous_feynmanMass _ _ _).continuousOn.log (hΔ q2 hq)).sub
         ((continuous_feynmanMass _ _ _).continuousOn.log (hΔ 0 le_rfl))))
   have htri : ∫ r in unitTriangle, h r
-      = (∫ p in Q, S p) + ∫ p in Q, boundedPart m q2 M p := by
+      = (∫ p in square, singularPart m q2 M p) + ∫ p in square, boundedPart m q2 M p := by
     rw [setIntegral_unitTriangle_rescale hhi, ← integral_add hSi hBi]
-    · simp only [hsplit, hQ]
+    · simp only [hsplit, square]
     · simp only [hsplit]
       exact hSi.add hBi
-  -- the integral of the singular part
-  have hSv : ∫ p in Q, S p = (∫ s in (0 : ℝ)..1, A M s)
-      - infraredFunction m q2 * Real.log (m ^ 2 / M ^ 2) := by
-    have hS' : Integrable S ((volume.restrict (Ioc (0 : ℝ) 1)).prod
-        (volume.restrict (Ioc (0 : ℝ) 1))) := by
-      rwa [Measure.prod_restrict, ← Measure.volume_eq_prod]
-    have hinner : ∀ s ∈ Icc (0 : ℝ) 1, ∫ u in Ioc (0 : ℝ) 1, S (s, u)
-        = A M s + Real.log (m ^ 2 / M ^ 2)
-          * ((q2 - 2 * m ^ 2) / 2 * (c s)⁻¹ + 1) := by
-      intro s hs
-      have hcs := hcpos s hs
-      have hi : ∀ b : ℝ, 0 < b → IntervalIntegrable (fun u => u / (u ^ 2 * b + M ^ 2))
-          volume 0 1 := fun b hb =>
-        (continuous_id.div (by fun_prop) fun u =>
-          (add_pos_of_nonneg_of_pos (mul_nonneg (sq_nonneg u) hb.le) hM2).ne').intervalIntegrable
-          _ _
-      rw [← intervalIntegral.integral_of_le zero_le_one]
-      simp only [hS]
-      rw [intervalIntegral.integral_sub ((hi _ hcs).const_mul _) ((hi _ hm2).const_mul _),
-        intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-        integral_div_sq_mul_add hcs hM2, integral_div_sq_mul_add hm2 hM2]
-      have h1 : 0 < c s + M ^ 2 := add_pos hcs hM2
-      have h2 : 0 < m ^ 2 + M ^ 2 := add_pos hm2 hM2
-      simp only [hA]
-      rw [Real.log_div h1.ne' hM2.ne', Real.log_div h2.ne' hM2.ne',
-        Real.log_div h1.ne' hm2.ne', Real.log_div h2.ne' hm2.ne', Real.log_div hm2.ne' hM2.ne']
-      have := hcs.ne'
-      have := hm.ne'
-      field_simp
-      ring
-    rw [hQ, Measure.volume_eq_prod, ← Measure.prod_restrict, integral_prod _ hS',
-      ← intervalIntegral.integral_of_le zero_le_one]
-    have hcinv : IntervalIntegrable (fun s => (c s)⁻¹) volume 0 1 := by
-      refine ContinuousOn.intervalIntegrable ?_
-      rw [uIcc_of_le zero_le_one]
-      exact hcc.continuousOn.inv₀ fun s hs => (hcpos s hs).ne'
-    have hAi : IntervalIntegrable (A M) volume 0 1 := by
-      refine ContinuousOn.intervalIntegrable ?_
-      rw [uIcc_of_le zero_le_one]
-      refine ContinuousOn.add (ContinuousOn.mul ?_ ?_) continuousOn_const
-      · exact continuousOn_const.div (continuousOn_const.mul hcc.continuousOn)
-          fun s hs => (mul_pos two_pos (hcpos s hs)).ne'
-      · exact ((hcc.continuousOn.add continuousOn_const).div_const _).log fun s hs =>
-          (div_pos (add_pos (hcpos s hs) hM2) hm2).ne'
-    have hf : infraredFunction m q2
-        = (m ^ 2 - q2 / 2) * (∫ s in (0 : ℝ)..1, (c s)⁻¹) - 1 := by
-      rw [infraredFunction, ← intervalIntegral.integral_const_mul]
-      simp only [hc, div_eq_mul_inv]
-    have hfin : ∫ s in (0 : ℝ)..1, ((q2 - 2 * m ^ 2) / 2 * (c s)⁻¹ + 1)
-        = -infraredFunction m q2 := by
-      rw [intervalIntegral.integral_add (hcinv.const_mul _) intervalIntegrable_const,
-        intervalIntegral.integral_const_mul, intervalIntegral.integral_const, sub_zero,
-        one_smul, hf]
-      ring
-    rw [intervalIntegral.integral_congr (g := fun s => A M s + Real.log (m ^ 2 / M ^ 2)
-          * ((q2 - 2 * m ^ 2) / 2 * (c s)⁻¹ + 1))
-        (fun s hs => hinner s (by rwa [uIcc_of_le zero_le_one] at hs)),
-      intervalIntegral.integral_add hAi
-        (((hcinv.const_mul _).add intervalIntegrable_const).const_mul _),
-      intervalIntegral.integral_const_mul, hfin]
-    ring
-  have hdef : subtractedFormFactor α m M q2 = α / (2 * π) * ∫ r in unitTriangle, h r := rfl
-  rw [hdef, htri, hSv]
-  ring
+  rw [← htri]
+  rfl
 
-private theorem tendsto_log_sq_div_sq (hm : 0 < m) :
-    Tendsto (fun M => Real.log (m ^ 2 / M ^ 2)) (𝓝[>] 0) atTop := by
-  have h : Tendsto (fun M : ℝ => m ^ 2 * (M⁻¹) ^ 2) (𝓝[>] 0) atTop :=
-    ((tendsto_pow_atTop two_ne_zero).comp tendsto_inv_nhdsGT_zero).const_mul_atTop
-      (pow_pos hm 2)
-  refine (Real.tendsto_log_atTop.comp h).congr fun M => ?_
-  simp only [Function.comp_apply, inv_pow, div_eq_mul_inv]
+/-- **The infrared divergence**: `F₁(q²) - F₁(0) + (α/2π) f log(m²/M²)` has a limit for
+`M → 0+`. -/
+theorem tendsto_subtractedFormFactor_add_log (α : ℝ) (hm : 0 < m) (hq : q2 ≤ 0) :
+    ∃ L : ℝ, Tendsto (fun M => subtractedFormFactor α m M q2
+      + α / (2 * π) * infraredFunction m q2 * Real.log (m ^ 2 / M ^ 2)) (𝓝[>] 0) (𝓝 L) := by
+  refine ⟨_, (((tendsto_integral_singularRest hm hq).add
+    (tendsto_setIntegral_boundedPart hm hq)).const_mul (α / (2 * π))).congr' ?_⟩
+  filter_upwards [self_mem_nhdsWithin] with M (hM : 0 < M)
+  rw [subtractedFormFactor_eq_square α hm hq hM, setIntegral_singularPart hm hq hM]
+  ring
 
 /-- `(F₁(q²) - F₁(0))/log(m²/M²) → -(α/2π) f` for `M → 0+`. -/
 theorem tendsto_subtractedFormFactor_div_log (α : ℝ) (hm : 0 < m) (hq : q2 ≤ 0) :
