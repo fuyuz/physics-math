@@ -22,7 +22,7 @@ charge inside the sphere divided by `4π` (Gauss's law).
 
 ## Main results
 - `electromagneticStressEnergy_radialField`
-- `solvesVacuumMaxwell_radialField_iff`
+- `solvesVacuumMaxwell_radialField`, `solvesVacuumMaxwell_radialField_iff`
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*, §90, §100
@@ -196,6 +196,25 @@ private theorem closed_radialField
   simp only [h, partialDeriv_const_mul _ hd]
   fin_cases a <;> fin_cases b <;> fin_cases c <;> simp [hC, h2, h3]
 
+/-- A radial field with a constant flux `r² E e^(-(ν+λ)/2)` solves Maxwell's equations without
+charges, also if the sets of times and radii are not intervals. -/
+theorem solvesVacuumMaxwell_radialField
+    (hE : ContDiffOn ℝ ∞ (fun p : ℝ × ℝ => E p.1 p.2) (P.times ×ˢ P.radii)) {c : ℝ}
+    (hc : ∀ t ∈ P.times, ∀ r ∈ P.radii, P.radialFlux E t r = c) :
+    SolvesVacuumMaxwell (sphericalMetric P) (radialField E) := by
+  have hsm := smooth_radialFlux P hE
+  refine ⟨fun y _ => radialField_transpose E y, fun a b y hy => ?_,
+    fun y hy => closed_radialField P hE hy, fun y hy b => ?_⟩
+  · have h := (smooth_function P hE hy).contDiffWithinAt (s := (sphericalMetric P).domain)
+    fin_cases a <;> fin_cases b <;> simp [radialField] <;>
+      first | exact contDiffWithinAt_const | exact h | exact h.neg
+  · have h0 : (fun z : Fin 4 → ℝ => P.radialFlux E (z 0) (z 1)) =ᶠ[𝓝 y] fun _ => c :=
+      Filter.eventually_of_mem (P.isOpen_domain.mem_nhds hy)
+        fun z hz => hc _ hz.1 _ hz.2.1
+    rw [divergence_radialField P hE hy]
+    simp only [partialDeriv_congr h0, partialDeriv_const, zero_mul, neg_zero]
+    fin_cases b <;> rfl
+
 /-- **Gauss's law in curved spacetime**: a radial field solves Maxwell's equations without charges
 exactly if `r² E e^(-(ν+λ)/2)` is constant. -/
 theorem solvesVacuumMaxwell_radialField_iff (hI : IsPreconnected P.times)
@@ -238,16 +257,6 @@ theorem solvesVacuumMaxwell_radialField_iff (hI : IsPreconnected P.times)
         (fun s hs => (key s hs r₀ hr₀).1.deriv) ht ht₀
     rw [h1, h2]
   · rintro ⟨c, hc⟩
-    refine ⟨fun y _ => radialField_transpose E y, fun a b y hy => ?_,
-      fun y hy => closed_radialField P hE hy, fun y hy b => ?_⟩
-    · have h := (smooth_function P hE hy).contDiffWithinAt (s := (sphericalMetric P).domain)
-      fin_cases a <;> fin_cases b <;> simp [radialField] <;>
-        first | exact contDiffWithinAt_const | exact h | exact h.neg
-    · have h0 : (fun z : Fin 4 → ℝ => P.radialFlux E (z 0) (z 1)) =ᶠ[𝓝 y] fun _ => c :=
-        Filter.eventually_of_mem (P.isOpen_domain.mem_nhds hy)
-          fun z hz => hc _ hz.1 _ hz.2.1
-      rw [divergence_radialField P hE hy]
-      simp only [partialDeriv_congr h0, partialDeriv_const, zero_mul, neg_zero]
-      fin_cases b <;> rfl
+    exact solvesVacuumMaxwell_radialField P hE hc
 
 end PhysicsMath.Relativity.BlackHoles
