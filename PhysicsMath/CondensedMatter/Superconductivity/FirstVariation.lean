@@ -162,17 +162,34 @@ theorem freeEnergyDensity_add_smul_sub (hψ : Differentiable ℝ ψ) (hη : Diff
     Fin.sum_univ_three]
   ring
 
-/-- **First variation**: the derivative of the change of the free energy at `ε = 0` is
-`∫ (2 Re(η̄ G) + a·(∇×(∇×A) - j))`. -/
-theorem hasDerivAt_freeEnergy_variation (hψ : ContDiff ℝ 2 ψ) (hA : ContDiff ℝ 2 A)
+/-- Outside the supports of the test functions they vanish together with their derivatives. -/
+private theorem vanishes_of_notMem_tsupport (M : Material) (A : Space → Space) {x : Space}
+    (hx : x ∉ tsupport η ∪ tsupport a) :
+    η x = 0 ∧ (∀ i, a x i = 0) ∧ (∀ i, kineticMomentum M A η i x = 0)
+      ∧ ∀ i, curl a x i = 0 := by
+  rw [Set.mem_union, not_or] at hx
+  have hη0 : η x = 0 := image_eq_zero_of_notMem_tsupport hx.1
+  have ha0 : a x = 0 := image_eq_zero_of_notMem_tsupport hx.2
+  have hdη : ∀ i, partialDeriv i η x = 0 := fun i => by
+    simp [partialDeriv, fderiv_of_notMem_tsupport ℝ hx.1]
+  have hda : ∀ i k : Fin 3, partialDeriv i (fun z => a z k) x = 0 := fun i k => by
+    have h : (fun z => a z k) =ᶠ[nhds x] fun _ => 0 := by
+      filter_upwards [(isClosed_tsupport a).isOpen_compl.mem_nhds hx.2] with z hz
+      rw [image_eq_zero_of_notMem_tsupport hz, Pi.zero_apply]
+    rw [partialDeriv_congr_of_eventuallyEq h, partialDeriv_const]
+  refine ⟨hη0, fun i => by rw [ha0, Pi.zero_apply], fun i => ?_, fun i => ?_⟩
+  · simp [kineticMomentum, hη0, hdη]
+  · fin_cases i <;> simp [curl, hda]
+
+/-- The derivative of the change of the free energy at `ε = 0` is the integral of the coefficient
+of `ε` in the change of the density. -/
+private theorem hasDerivAt_integral_variation (hψ : ContDiff ℝ 2 ψ) (hA : ContDiff ℝ 2 A)
     (hη : ContDiff ℝ 1 η) (hηs : HasCompactSupport η) (ha : ContDiff ℝ 1 a)
     (has : HasCompactSupport a) :
     HasDerivAt (fun ε : ℝ =>
         ∫ x, (freeEnergyDensity M (ψ + ε • η) (A + ε • a) x - freeEnergyDensity M ψ A x))
-      (∫ x, (2 * reInner (η x) (glOperator M ψ A x)
-        + ∑ i, a x i * (curl (curl A) x i - supercurrent M ψ A x i))) 0 := by
+      (∫ x, variation₁ M ψ A η a x) 0 := by
   have hA1 : ContDiff ℝ 1 A := hA.of_le one_le_two
-  have hψ1 : ContDiff ℝ 1 ψ := hψ.of_le one_le_two
   have hψc : Continuous ψ := hψ.continuous
   have hηc : Continuous η := hη.continuous
   have hac : ∀ i, Continuous fun x => a x i := fun i => (contDiff_pi.1 ha i).continuous
@@ -181,36 +198,17 @@ theorem hasDerivAt_freeEnergy_variation (hψ : ContDiff ℝ 2 ψ) (hA : ContDiff
   have hPc : ∀ i, Continuous (kineticMomentum M A ψ i) := fun i => (hP i).continuous
   have hηP : ∀ i, Continuous (kineticMomentum M A η i) := fun i =>
     (contDiff_kineticMomentum (n := 0) (hA1.of_le zero_le_one) (by simpa using hη) i).continuous
-  have hPPc : ∀ i, Continuous (kineticMomentum M A (kineticMomentum M A ψ i) i) := fun i =>
-    (contDiff_kineticMomentum (n := 0) (hA1.of_le zero_le_one) (by simpa using hP i)
-      i).continuous
   have hQc : ∀ i, Continuous (momentumVariation M ψ A η a i) := fun i =>
     (hηP i).sub ((Complex.continuous_ofReal.comp (continuous_const.mul (hac i))).mul hψc)
   have hBc : ∀ i, Continuous fun x => curl A x i := fun i =>
     (continuous_apply i).comp (continuous_curl hA1)
   have hbc : ∀ i, Continuous fun x => curl a x i := fun i =>
     (continuous_apply i).comp (continuous_curl ha)
-  have hK : IsCompact (tsupport η ∪ tsupport a) := hηs.union has
-  have hz : ∀ x ∉ tsupport η ∪ tsupport a,
-      η x = 0 ∧ (∀ i, a x i = 0) ∧ (∀ i, kineticMomentum M A η i x = 0)
-        ∧ ∀ i, curl a x i = 0 := by
-    intro x hx
-    rw [Set.mem_union, not_or] at hx
-    have hη0 : η x = 0 := image_eq_zero_of_notMem_tsupport hx.1
-    have ha0 : a x = 0 := image_eq_zero_of_notMem_tsupport hx.2
-    have hdη : ∀ i, partialDeriv i η x = 0 := fun i => by
-      simp [partialDeriv, fderiv_of_notMem_tsupport ℝ hx.1]
-    have hda : ∀ i k : Fin 3, partialDeriv i (fun z => a z k) x = 0 := fun i k => by
-      have h : (fun z => a z k) =ᶠ[nhds x] fun _ => 0 := by
-        filter_upwards [(isClosed_tsupport a).isOpen_compl.mem_nhds hx.2] with z hz
-        rw [image_eq_zero_of_notMem_tsupport hz, Pi.zero_apply]
-      rw [partialDeriv_congr_of_eventuallyEq h, partialDeriv_const]
-    refine ⟨hη0, fun i => by rw [ha0, Pi.zero_apply], fun i => ?_, fun i => ?_⟩
-    · simp [kineticMomentum, hη0, hdη]
-    · fin_cases i <;> simp [curl, hda]
   have integrable : ∀ {g : Space → ℝ}, Continuous g →
       (∀ x ∉ tsupport η ∪ tsupport a, g x = 0) → Integrable g := fun hg h0 =>
-    hg.integrable_of_hasCompactSupport (HasCompactSupport.intro hK h0)
+    hg.integrable_of_hasCompactSupport (HasCompactSupport.intro (hηs.union has) h0)
+  have hz := fun x (hx : x ∉ tsupport η ∪ tsupport a) =>
+    vanishes_of_notMem_tsupport M A hx
   have I1 : Integrable (variation₁ M ψ A η a) := by
     refine integrable (by unfold variation₁ reInner; fun_prop) fun x hx => ?_
     obtain ⟨h1, h2, h3, h4⟩ := hz x hx
@@ -245,16 +243,41 @@ theorem hasDerivAt_freeEnergy_variation (hψ : ContDiff ℝ 2 ψ) (hA : ContDiff
         + ε ^ 2 * variation₂ M ψ A η a x + ε ^ 3 * variation₃ M ψ A η a x := J12.add J3
     rw [integral_add J123 J4, integral_add J12 J3, integral_add J1 J2]
     simp only [integral_const_mul]
-  have hder : HasDerivAt (fun ε : ℝ =>
-        ∫ x, (freeEnergyDensity M (ψ + ε • η) (A + ε • a) x - freeEnergyDensity M ψ A x))
-      (∫ x, variation₁ M ψ A η a x) 0 := by
-    rw [hfun]
-    have h := ((((hasDerivAt_id (0 : ℝ)).mul_const (∫ x, variation₁ M ψ A η a x)).add
-      ((hasDerivAt_pow 2 (0 : ℝ)).mul_const (∫ x, variation₂ M ψ A η a x))).add
-      ((hasDerivAt_pow 3 (0 : ℝ)).mul_const (∫ x, variation₃ M ψ A η a x))).add
-      ((hasDerivAt_pow 4 (0 : ℝ)).mul_const (∫ x, variation₄ M η a x))
-    exact h.congr_deriv (by simp)
-  refine hder.congr_deriv ?_
+  rw [hfun]
+  have h := ((((hasDerivAt_id (0 : ℝ)).mul_const (∫ x, variation₁ M ψ A η a x)).add
+    ((hasDerivAt_pow 2 (0 : ℝ)).mul_const (∫ x, variation₂ M ψ A η a x))).add
+    ((hasDerivAt_pow 3 (0 : ℝ)).mul_const (∫ x, variation₃ M ψ A η a x))).add
+    ((hasDerivAt_pow 4 (0 : ℝ)).mul_const (∫ x, variation₄ M η a x))
+  exact h.congr_deriv (by simp)
+
+/-- **Integration by parts** in the coefficient of `ε`. -/
+private theorem integral_variation₁ (hψ : ContDiff ℝ 2 ψ) (hA : ContDiff ℝ 2 A)
+    (hη : ContDiff ℝ 1 η) (hηs : HasCompactSupport η) (ha : ContDiff ℝ 1 a)
+    (has : HasCompactSupport a) :
+    ∫ x, variation₁ M ψ A η a x
+      = ∫ x, (2 * reInner (η x) (glOperator M ψ A x)
+        + ∑ i, a x i * (curl (curl A) x i - supercurrent M ψ A x i)) := by
+  have hA1 : ContDiff ℝ 1 A := hA.of_le one_le_two
+  have hψc : Continuous ψ := hψ.continuous
+  have hηc : Continuous η := hη.continuous
+  have hac : ∀ i, Continuous fun x => a x i := fun i => (contDiff_pi.1 ha i).continuous
+  have hP : ∀ i, ContDiff ℝ 1 (kineticMomentum M A ψ i) := fun i =>
+    contDiff_kineticMomentum hA1 (by norm_num [hψ]) i
+  have hPc : ∀ i, Continuous (kineticMomentum M A ψ i) := fun i => (hP i).continuous
+  have hηP : ∀ i, Continuous (kineticMomentum M A η i) := fun i =>
+    (contDiff_kineticMomentum (n := 0) (hA1.of_le zero_le_one) (by simpa using hη) i).continuous
+  have hPPc : ∀ i, Continuous (kineticMomentum M A (kineticMomentum M A ψ i) i) := fun i =>
+    (contDiff_kineticMomentum (n := 0) (hA1.of_le zero_le_one) (by simpa using hP i)
+      i).continuous
+  have hBc : ∀ i, Continuous fun x => curl A x i := fun i =>
+    (continuous_apply i).comp (continuous_curl hA1)
+  have hbc : ∀ i, Continuous fun x => curl a x i := fun i =>
+    (continuous_apply i).comp (continuous_curl ha)
+  have integrable : ∀ {g : Space → ℝ}, Continuous g →
+      (∀ x ∉ tsupport η ∪ tsupport a, g x = 0) → Integrable g := fun hg h0 =>
+    hg.integrable_of_hasCompactSupport (HasCompactSupport.intro (hηs.union has) h0)
+  have hz := fun x (hx : x ∉ tsupport η ∪ tsupport a) =>
+    vanishes_of_notMem_tsupport M A hx
   -- integration by parts
   set local_ : Space → ℝ := fun x => (M.α + M.β * ‖ψ x‖ ^ 2) * (2 * reInner (ψ x) (η x))
     with hlocal
@@ -334,5 +357,17 @@ theorem hasDerivAt_freeEnergy_variation (hψ : ContDiff ℝ 2 ψ) (hA : ContDiff
   rw [hL, hR, integral_add S2 IB, integral_sub S1 IJ, integral_add Il ITs,
     integral_add S3 S4, integral_add Il ITs', integral_sub IC IJ, hTT, hBC]
   ring
+
+/-- **First variation**: the derivative of the change of the free energy at `ε = 0` is
+`∫ (2 Re(η̄ G) + a·(∇×(∇×A) - j))`. -/
+theorem hasDerivAt_freeEnergy_variation (hψ : ContDiff ℝ 2 ψ) (hA : ContDiff ℝ 2 A)
+    (hη : ContDiff ℝ 1 η) (hηs : HasCompactSupport η) (ha : ContDiff ℝ 1 a)
+    (has : HasCompactSupport a) :
+    HasDerivAt (fun ε : ℝ =>
+        ∫ x, (freeEnergyDensity M (ψ + ε • η) (A + ε • a) x - freeEnergyDensity M ψ A x))
+      (∫ x, (2 * reInner (η x) (glOperator M ψ A x)
+        + ∑ i, a x i * (curl (curl A) x i - supercurrent M ψ A x i))) 0 := by
+  refine (hasDerivAt_integral_variation hψ hA hη hηs ha has).congr_deriv ?_
+  exact integral_variation₁ hψ hA hη hηs ha has
 
 end PhysicsMath.CondensedMatter.Superconductivity
