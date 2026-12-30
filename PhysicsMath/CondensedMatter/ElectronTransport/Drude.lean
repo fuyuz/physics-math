@@ -32,7 +32,7 @@ Those of `Boltzmann.lean`, with the parabolic band and the equation of motion
 `ħk̇ = q (E + v × B)`.
 
 ## Main definitions
-- `cross`, `IsLorentzFlow`
+- `IsLorentzFlow`; the cross product `cross` is defined in `Mathematics/EuclideanCross.lean`
 
 ## Main results
 - `exists_isLorentzFlow`: the flow of the characteristics exists

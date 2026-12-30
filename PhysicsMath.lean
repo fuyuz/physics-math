@@ -698,6 +698,7 @@ public import PhysicsMath.Mathematics.EllipseAngleIntegral
 public import PhysicsMath.Mathematics.EmpiricalMeasure
 public import PhysicsMath.Mathematics.EnergyEstimate
 public import PhysicsMath.Mathematics.EscapeTime
+public import PhysicsMath.Mathematics.EuclideanCross
 public import PhysicsMath.Mathematics.EvolutionRemainder
 public import PhysicsMath.Mathematics.ExpExpansion
 public import PhysicsMath.Mathematics.ExpGram
@@ -1002,6 +1003,7 @@ public import PhysicsMath.Mathematics.ScalarAutonomousODE
 public import PhysicsMath.Mathematics.ScalarLinearODE
 public import PhysicsMath.Mathematics.SchwartzTensor
 public import PhysicsMath.Mathematics.ScreenedPoisson
+public import PhysicsMath.Mathematics.SechIntegrals
 public import PhysicsMath.Mathematics.SecondDerivativeBound
 public import PhysicsMath.Mathematics.SecondDifference
 public import PhysicsMath.Mathematics.SecondOrderGrowth
@@ -1053,6 +1055,7 @@ public import PhysicsMath.Mathematics.SpinorCalculus
 public import PhysicsMath.Mathematics.SpinorHarmonics
 public import PhysicsMath.Mathematics.SqrtExpansion
 public import PhysicsMath.Mathematics.SqrtResolventPositivity
+public import PhysicsMath.Mathematics.SqrtSqAdd
 public import PhysicsMath.Mathematics.SqrtTwoPow
 public import PhysicsMath.Mathematics.SquareOfMin
 public import PhysicsMath.Mathematics.StieltjesIntegral
@@ -1090,6 +1093,7 @@ public import PhysicsMath.Mathematics.TrigTaylor
 public import PhysicsMath.Mathematics.TwoDenominators
 public import PhysicsMath.Mathematics.TwoLevelHeat
 public import PhysicsMath.Mathematics.UniformAverage
+public import PhysicsMath.Mathematics.UniformFarField
 public import PhysicsMath.Mathematics.UnimodularBounded
 public import PhysicsMath.Mathematics.UnimodularRecurrence
 public import PhysicsMath.Mathematics.UnitFieldJacobian
@@ -1647,6 +1651,7 @@ public import PhysicsMath.Relativity.Cosmology.HotUniverse.NeutronExpansion
 public import PhysicsMath.Relativity.Cosmology.HotUniverse.NeutronFraction
 public import PhysicsMath.Relativity.Cosmology.HotUniverse.Recombination
 public import PhysicsMath.Relativity.Cosmology.HotUniverse.Relaxation
+public import PhysicsMath.Relativity.Cosmology.HotUniverse.RelicLimit
 public import PhysicsMath.Relativity.Cosmology.HotUniverse.Relics
 public import PhysicsMath.Relativity.Cosmology.HubbleRate
 public import PhysicsMath.Relativity.Cosmology.Inflation.Attractor
@@ -1762,6 +1767,7 @@ public import PhysicsMath.StatisticalMechanics.Canonical.ThirdLaw
 public import PhysicsMath.StatisticalMechanics.ChemicalEquilibrium.IdealSpecies
 public import PhysicsMath.StatisticalMechanics.ChemicalEquilibrium.MassAction
 public import PhysicsMath.StatisticalMechanics.ChemicalEquilibrium.Saha
+public import PhysicsMath.StatisticalMechanics.ChemicalEquilibrium.VantHoff
 public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Equilibration
 public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.EquilibriumState
 public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Examples.DegenerateEnergies
