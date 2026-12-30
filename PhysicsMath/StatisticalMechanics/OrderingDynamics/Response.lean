@@ -47,6 +47,20 @@ rates with respect to the field, and the semigroup is that of the rates `r` with
 noncomputable def responseKernel (r r' : ι → ι → ℝ) (p : ℝ → ι → ℝ) (f : ι → ℝ) (t u : ℝ) : ℝ :=
   ∑ x, p u x * ∑ y, r' x y * (transitionOp r (t - u) f y - transitionOp r (t - u) f x)
 
+/-- The distribution paired with the increments of the evolved observable, weighted by continuous
+coefficients, is continuous in time. -/
+private theorem continuousOn_sum_mul_increments {q a : ℝ → ι → ι → ℝ} {r₀ : ι → ι → ℝ}
+    {p : ℝ → ι → ℝ} {t : ℝ} (hp : SolvesMasterEquation q p (Icc 0 t))
+    (ha : ∀ x y, Continuous fun u => a u x y) (f : ι → ℝ) :
+    ContinuousOn (fun u => ∑ x, p u x * ∑ y, a u x y
+      * (transitionOp r₀ (t - u) f y - transitionOp r₀ (t - u) f x)) (Icc 0 t) := by
+  have hPc : ∀ x, Continuous fun u => transitionOp r₀ (t - u) f x := fun x =>
+    (continuous_apply x).comp
+      ((continuous_transitionOp r₀ f).comp (continuous_const.sub continuous_id))
+  refine continuousOn_finsetSum _ fun x _ => ?_
+  refine ContinuousOn.mul (fun u hu => (hp u hu x).continuousWithinAt) ?_
+  exact continuousOn_finsetSum _ fun y _ => ((ha x y).mul ((hPc y).sub (hPc x))).continuousOn
+
 /-- **Duhamel's formula**: the difference between the mean under time-dependent rates and under the
 rates `r₀` is the integral of the difference of the generators. -/
 private theorem duhamel {q : ℝ → ι → ι → ℝ} {r₀ : ι → ι → ℝ} {p : ℝ → ι → ℝ} {t : ℝ}
@@ -60,15 +74,8 @@ private theorem duhamel {q : ℝ → ι → ι → ℝ} {r₀ : ι → ι → �
     * (transitionOp r₀ (t - u) f y - transitionOp r₀ (t - u) f x) with hG'
   have hd : ∀ u ∈ Icc 0 t, HasDerivWithinAt G (G' u) (Icc 0 t) u := fun u hu =>
     hasDerivWithinAt_sum_mul_transitionOp hp f t hu
-  have hPc : ∀ x, Continuous fun u => transitionOp r₀ (t - u) f x := fun x =>
-    (continuous_apply x).comp
-      ((continuous_transitionOp r₀ f).comp (continuous_const.sub continuous_id))
-  have hpc : ∀ x, ContinuousOn (fun u => p u x) (Icc 0 t) := fun x u hu =>
-    (hp u hu x).continuousWithinAt
-  have hG'c : ContinuousOn G' (Icc 0 t) := by
-    refine continuousOn_finsetSum _ fun x _ => (hpc x).mul ?_
-    refine continuousOn_finsetSum _ fun y _ => ?_
-    exact (((hq x y).sub continuous_const).mul ((hPc y).sub (hPc x))).continuousOn
+  have hG'c : ContinuousOn G' (Icc 0 t) := continuousOn_sum_mul_increments hp
+    (a := fun u x y => q u x y - r₀ x y) (fun x y => (hq x y).sub continuous_const) f
   have h := integral_eq_sub_of_hasDeriv_right_of_le ht (f := G) (f' := G')
     (fun u hu => (hd u hu).continuousWithinAt)
     (fun u hu => ((hd u (Ioo_subset_Icc_self hu)).hasDerivAt
@@ -152,10 +159,11 @@ private theorem tendsto_distribution_field {q : ℝ → ℝ → ι → ι → �
     exact duhamel hu.1 (hqc h)
       (fun v hv z => (hp h v ⟨hv.1, hv.2.trans hu.2⟩ z).mono (Icc_subset_Icc_right hu.2)) g
   have h00 : p 0 u x = ∑ z, p₀ z * transitionOp r₀ u g z := by
-    have h := hkey 0
-    simp only [hq0, sub_self, zero_mul, sum_const_zero, mul_zero,
-      intervalIntegral.integral_zero] at h
-    exact sub_eq_zero.1 h
+    have hq : q 0 = fun _ => r₀ := funext fun v => funext fun y => funext fun z => hq0 v y z
+    have h := sum_mul_eq_transitionOp (r := r₀) (p := p 0) (t := u)
+      (fun v hv z => hq ▸ (hp 0 v ⟨hv.1, hv.2.trans hu.2⟩ z).mono (Icc_subset_Icc_right hu.2))
+      le_rfl hu.1 g
+    rwa [hval, h0, sub_zero] at h
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _)
     (g := fun h => Fintype.card ι * (C * |h| * M) * u) ?_ ?_
@@ -198,10 +206,9 @@ theorem hasDerivAt_mean_field {r : ℝ → ι → ι → ℝ} {r' : ι → ι �
   set F : ℝ → ℝ → ℝ := fun h u => ∑ x, p h u x * ∑ y, (h⁻¹ * (r (h * φ u) x y - r 0 x y))
     * (transitionOp (r 0) (t - u) f y - transitionOp (r 0) (t - u) f x) with hF
   have h00 : ∑ x, p 0 t x * f x = ∑ x, p₀ x * transitionOp (r 0) t f x := by
-    have h := duhamel (r₀ := r 0) ht (hqc 0) (hp 0) f
-    simp only [zero_mul, sub_self, sum_const_zero, mul_zero, intervalIntegral.integral_zero,
-      h0] at h
-    exact sub_eq_zero.1 h
+    have h := sum_mul_eq_transitionOp (r := r 0) (p := p 0)
+      (by simpa only [zero_mul] using hp 0) le_rfl ht f
+    rwa [h0, sub_zero] at h
   have hquot : ∀ h : ℝ, h⁻¹ • ((∑ x, p (0 + h) t x * f x) - ∑ x, p 0 t x * f x)
       = ∫ u in (0 : ℝ)..t, F h u := by
     intro h
@@ -216,14 +223,9 @@ theorem hasDerivAt_mean_field {r : ℝ → ι → ι → ℝ} {r' : ι → ι �
     refine tendsto_integral_filter_of_dominated_convergence
       (fun _ => Fintype.card ι * (C * M)) ?_ ?_ intervalIntegrable_const ?_
     · refine Eventually.of_forall fun h => ?_
-      have hc : ContinuousOn (F h) (Icc 0 t) := by
-        have hPc : ∀ x, Continuous fun u => transitionOp (r 0) (t - u) f x := fun x =>
-          (continuous_apply x).comp
-            ((continuous_transitionOp (r 0) f).comp (continuous_const.sub continuous_id))
-        refine continuousOn_finsetSum _ fun x _ => ?_
-        refine ContinuousOn.mul (fun u hu => (hp h u hu x).continuousWithinAt) ?_
-        refine continuousOn_finsetSum _ fun y _ => Continuous.continuousOn ?_
-        exact (continuous_const.mul ((hqc h x y).sub continuous_const)).mul ((hPc y).sub (hPc x))
+      have hc : ContinuousOn (F h) (Icc 0 t) := continuousOn_sum_mul_increments (hp h)
+        (a := fun u x y => h⁻¹ * (r (h * φ u) x y - r 0 x y))
+        (fun x y => continuous_const.mul ((hqc h x y).sub continuous_const)) f
       rw [uIoc_of_le ht]
       exact (hc.mono Ioc_subset_Icc_self).aestronglyMeasurable measurableSet_Ioc
     · filter_upwards [hsmall.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with h hh hh0

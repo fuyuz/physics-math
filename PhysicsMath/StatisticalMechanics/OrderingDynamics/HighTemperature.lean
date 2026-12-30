@@ -168,7 +168,8 @@ theorem abs_mean_spin_le (hβ : 0 ≤ β) {q : ℝ}
     rw [e, abs_neg, abs_mul, abs_two] at h
     linarith
   have hmean : (meanOf (p t) fun σ => spin σ k) = ∑ σ, p 0 σ * u t σ := by
-    have h := sum_mul_eq_transitionOp hp le_rfl ht fun σ => spin σ k
+    have h := sum_mul_eq_transitionOp
+      (fun u hu x => (hp u hu.1 x).mono Icc_subset_Ici_self) le_rfl ht fun σ => spin σ k
     rwa [sub_zero] at h
   rw [hmean]
   exact h0.abs_sum_mul_le hubound

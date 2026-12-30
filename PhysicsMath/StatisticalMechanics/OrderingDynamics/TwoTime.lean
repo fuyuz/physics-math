@@ -178,15 +178,16 @@ theorem hasDerivWithinAt_sum_mul_transitionOp {r : ι → ι → ℝ} {q : ℝ �
 /-- **The mean at a later time** is the mean of the evolved observable:
 `∑ p_t f = ∑ p_s (P_{t-s} f)` for `0 ≤ s ≤ t`. -/
 theorem sum_mul_eq_transitionOp {r : ι → ι → ℝ} {p : ℝ → ι → ℝ}
-    (hp : SolvesMasterEquation (fun _ => r) p (Ici 0)) {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
+    {s t : ℝ} (hp : SolvesMasterEquation (fun _ => r) p (Icc 0 t)) (hs : 0 ≤ s) (hst : s ≤ t)
     (f : ι → ℝ) : ∑ x, p t x * f x = ∑ x, p s x * transitionOp r (t - s) f x := by
   set G : ℝ → ℝ := fun u => ∑ x, p u x * transitionOp r (t - u) f x with hG
-  have hd : ∀ u ∈ Ici (0 : ℝ), HasDerivWithinAt G 0 (Ici 0) u := fun u hu =>
+  have hd : ∀ u ∈ Icc 0 t, HasDerivWithinAt G 0 (Icc 0 t) u := fun u hu =>
     (hasDerivWithinAt_sum_mul_transitionOp hp f t hu).congr_deriv (by simp)
   have h := constant_of_has_deriv_right_zero (a := s) (b := t) (f := G)
-    (fun u hu => (hd u (hs.trans hu.1)).continuousWithinAt.mono
-      fun v hv => hs.trans hv.1)
-    (fun u hu => (hd u (hs.trans hu.1)).mono (Ici_subset_Ici.2 (hs.trans hu.1)))
+    (fun u hu => (hd u ⟨hs.trans hu.1, hu.2⟩).continuousWithinAt.mono
+      (Icc_subset_Icc_left hs))
+    (fun u hu => (hd u ⟨hs.trans hu.1, hu.2.le⟩).mono_of_mem_nhdsWithin
+      (Icc_mem_nhdsGE_of_mem ⟨hs.trans hu.1, hu.2⟩))
     t ⟨hst, le_rfl⟩
   simp only [hG, sub_self, transitionOp_zero] at h
   exact h
