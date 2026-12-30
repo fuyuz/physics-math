@@ -192,7 +192,7 @@ private theorem abs_ringFreeEnergy_sub_open_le (J h : ℝ) {T : ℝ} (hT : 0 < T
     refine sum_congr rfl fun S _ => ?_
     have := chainHamiltonian_map_mulVec (J := J') (h := fun _ => h) Complex.ofRealHom v S
     simp only [Complex.ofRealHom_eq_coe] at this
-    change (starRingEnd ℂ (v S) * _).re = _
+    rw [Pi.star_apply, RCLike.star_def]
     rw [show (chainHamiltonian J' fun _ => h).map Complex.ofReal
       = (chainHamiltonian J' fun _ => h).map Complex.ofRealHom from rfl, this, mul_sub,
       Complex.sub_re, mul_sum, Complex.re_sum]

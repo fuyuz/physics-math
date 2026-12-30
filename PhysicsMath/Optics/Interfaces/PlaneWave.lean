@@ -201,9 +201,6 @@ theorem phase_translate (M : Medium) (ω : ℝ) (u : Fin 3 → ℝ) (hu : ∑ i,
     have hu' : (u 0 : ℂ) ^ 2 + (u 1 : ℂ) ^ 2 + (u 2 : ℂ) ^ 2 = 1 := by
       rw [Fin.sum_univ_three] at hu
       exact_mod_cast hu
-    have h1 : (Fin.cons 1 (fun i => u i / M.index) : FourVector) 1 = u 0 / M.index := rfl
-    have h2 : (Fin.cons 1 (fun i => u i / M.index) : FourVector) 2 = u 1 / M.index := rfl
-    have h3 : (Fin.cons 1 (fun i => u i / M.index) : FourVector) 3 = u 2 / M.index := rfl
     have hk : ∀ v : ℝ, ((M.index * ω * v : ℝ) : ℂ) * ((v / M.index : ℝ) : ℂ)
         = (ω : ℂ) * (v : ℂ) ^ 2 := by
       intro v
@@ -213,7 +210,9 @@ theorem phase_translate (M : Medium) (ω : ℝ) (u : Fin 3 → ℝ) (hu : ∑ i,
         - ω * ((1 : ℝ) : ℂ) = 0 := by
       push_cast
       linear_combination (ω : ℂ) * hu'
-    rw [phaseExponent_apply, h1, h2, h3, Fin.cons_zero, hk, hk, hk, h4, mul_zero]
+    rw [phaseExponent_apply, show (1 : Fin 4) = Fin.succ 0 from rfl,
+      show (2 : Fin 4) = Fin.succ 1 from rfl, show (3 : Fin 4) = Fin.succ 2 from rfl,
+      Fin.cons_succ, Fin.cons_succ, Fin.cons_succ, Fin.cons_zero, hk, hk, hk, h4, mul_zero]
   simp only [phase, map_add, map_smul, h0, smul_zero, add_zero]
 
 end PhysicsMath.Optics.Interfaces

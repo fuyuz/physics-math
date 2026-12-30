@@ -144,7 +144,8 @@ theorem norm_sq_emissionAmplitude (n : ℕ) (t : ℝ) :
         have hg : J.coupling * Real.sqrt (n + 1) = 0 := by
           rw [← h2, h0, zero_div, zero_mul]
         rw [mixingAngle, hd, hg, zero_div,
-          show (⟨0, 0⟩ : ℂ) = 0 from rfl, Complex.arg_zero, zero_div]
+          show (⟨0, 0⟩ : ℂ) = 0 from Complex.ext Complex.zero_re.symm Complex.zero_im.symm,
+          Complex.arg_zero, zero_div]
       rw [h3, h0, mul_zero, Real.sin_zero, zero_pow two_ne_zero, div_zero]
     · have h4 : Real.sqrt (n + 1) ^ 2 = n + 1 := Real.sq_sqrt (by positivity)
       rw [eq_div_iff (pow_ne_zero 2 h0)]
