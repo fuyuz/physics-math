@@ -10,7 +10,7 @@ The spins of the electrons are permuted when the hole moves. Call the hopping *c
 hole can bring about every arrangement of the spins with the same number of spins down, at every
 position of the hole. Then for `t_xy ≤ 0` the ground states of one hole at `U = ∞` are exactly the
 `N` states of one spin multiplet `S = (N-1)/2`, one for every `S^z` (Tasaki). The condition holds
-if every site can be reached from every other site (the complete graph).
+if there is hopping between any two different sites (the complete graph).
 
 ## Physical assumptions
 Those of `HubbardModel/Basic.lean`, at `U = ∞` (see `HubbardModel/OneHole.lean`).
@@ -416,8 +416,8 @@ private theorem move_three {c : HoleConfig N} {a b : Fin N} (hab : a ≠ b) (ha 
   simp only [Equiv.swap_apply_def]
   split_ifs <;> simp_all
 
-/-- **If every site can be reached from every other site, the hole connects all
-configurations.** -/
+/-- **If there is hopping between any two different sites (the complete graph), the hole connects
+all configurations.** -/
 theorem holeConnected_of_complete {t : Matrix (Fin N) (Fin N) ℝ}
     (h : ∀ x y, x ≠ y → t x y ≠ 0) : HoleConnected t := by
   have hstep : ∀ (c : HoleConfig N) (v : Fin N), c.1.1 ≠ v → HoleStep t c (c.move v) :=
