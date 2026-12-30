@@ -258,6 +258,47 @@ theorem pion_massive_iff (hnu : 0 < nu) (hL : 0 < L)
   rw [h4, ← boundStateIntegral]
   constructor <;> intro h <;> linear_combination h
 
+/-- The integral of the pion equation at `ω = 0` is, up to a factor of `8`, not smaller for a mass
+below twice the given one. -/
+private theorem boundStateIntegral_div_eight_le {M0 M : ℝ} (hL : 0 < L) (hM0pos : 0 < M0)
+    (hMpos : 0 < M) (hlt : M < 2 * M0) :
+    boundStateIntegral L M0 0 / 8 ≤ boundStateIntegral L M 0 := by
+  have h0M0 : (0 : ℝ) < 4 * M0 ^ 2 := by positivity
+  have h0M : (0 : ℝ) < 4 * M ^ 2 := by positivity
+  have h := intervalIntegral.integral_mono_on hL.le
+    (((continuous_boundStateIntegrand hM0pos h0M0).intervalIntegrable 0 L).div_const 8)
+    ((continuous_boundStateIntegrand hMpos h0M).intervalIntegrable (μ := volume) 0 L)
+    fun p _ => ?_
+  · rw [intervalIntegral.integral_div] at h
+    exact h
+  have hE : √(p ^ 2 + M ^ 2) ≤ 2 * √(p ^ 2 + M0 ^ 2) := by
+    refine (Real.sqrt_le_left (by positivity)).2 ?_
+    rw [mul_pow, Real.sq_sqrt (by positivity)]
+    nlinarith [sq_nonneg p, pow_le_pow_left₀ hMpos.le hlt.le 2]
+  have hD : 4 * (p ^ 2 + M ^ 2) - 0 ≤ 4 * (4 * (p ^ 2 + M0 ^ 2) - 0) := by
+    nlinarith [sq_nonneg p, pow_le_pow_left₀ hMpos.le hlt.le 2]
+  have h8 : √(p ^ 2 + M ^ 2) * (4 * (p ^ 2 + M ^ 2) - 0)
+      ≤ 8 * (√(p ^ 2 + M0 ^ 2) * (4 * (p ^ 2 + M0 ^ 2) - 0)) := by
+    refine (mul_le_mul hE hD (by nlinarith [sq_nonneg p])
+      (by positivity)).trans_eq ?_
+    ring
+  rw [div_div, mul_comm _ (8 : ℝ)]
+  exact div_le_div_of_nonneg_left (sq_nonneg p) (boundStateDenom_pos hMpos h0M p) h8
+
+/-- The integral of the pion equation is continuous in `ω²` below the threshold. -/
+private theorem continuousOn_boundStateIntegral {M w0 : ℝ} (L : ℝ) (hMpos : 0 < M)
+    (hw0M : w0 < 4 * M ^ 2) : ContinuousOn (boundStateIntegral L M) (Icc 0 w0) := by
+  have h' : Continuous fun w => ∫ p in (0 : ℝ)..L,
+      p ^ 2 / (√(p ^ 2 + M ^ 2) * (4 * (p ^ 2 + M ^ 2) - min w w0)) := by
+    refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ 0 L
+    change Continuous fun q : ℝ × ℝ =>
+      q.2 ^ 2 / (√(q.2 ^ 2 + M ^ 2) * (4 * (q.2 ^ 2 + M ^ 2) - min q.1 w0))
+    exact (by fun_prop : Continuous fun q : ℝ × ℝ => q.2 ^ 2).div (by fun_prop)
+      fun q => (boundStateDenom_pos hMpos ((min_le_right _ _).trans_lt hw0M) q.2).ne'
+  refine h'.continuousOn.congr fun w hw => ?_
+  beta_reduce
+  rw [boundStateIntegral, min_eq_left hw.2]
+
 /-- **For a small quark mass there is a light pion**: a solution `0 < ω < 2M`. -/
 theorem exists_pion_massive (hnu : 0 < nu) (hL : 0 < L)
     (hc : criticalCoupling nu L < G) :
@@ -287,27 +328,7 @@ theorem exists_pion_massive (hnu : 0 < nu) (hL : 0 < L)
     rw [← hM0] at hgt
     set M := constituentMass nu G L m0
     have hMpos : 0 < M := hM0pos.trans hgt
-    have h0M0 : (0 : ℝ) < 4 * M0 ^ 2 := by positivity
-    have h0M : (0 : ℝ) < 4 * M ^ 2 := by positivity
-    have h := intervalIntegral.integral_mono_on hL.le
-      (((continuous_boundStateIntegrand hM0pos h0M0).intervalIntegrable 0 L).div_const 8)
-      ((continuous_boundStateIntegrand hMpos h0M).intervalIntegrable (μ := volume) 0 L)
-      fun p _ => ?_
-    · rw [intervalIntegral.integral_div] at h
-      exact h
-    have hE : √(p ^ 2 + M ^ 2) ≤ 2 * √(p ^ 2 + M0 ^ 2) := by
-      refine (Real.sqrt_le_left (by positivity)).2 ?_
-      rw [mul_pow, Real.sq_sqrt (by positivity)]
-      nlinarith [sq_nonneg p, pow_le_pow_left₀ hMpos.le hlt.le 2]
-    have hD : 4 * (p ^ 2 + M ^ 2) - 0 ≤ 4 * (4 * (p ^ 2 + M0 ^ 2) - 0) := by
-      nlinarith [sq_nonneg p, pow_le_pow_left₀ hMpos.le hlt.le 2]
-    have h8 : √(p ^ 2 + M ^ 2) * (4 * (p ^ 2 + M ^ 2) - 0)
-        ≤ 8 * (√(p ^ 2 + M0 ^ 2) * (4 * (p ^ 2 + M0 ^ 2) - 0)) := by
-      refine (mul_le_mul hE hD (by nlinarith [sq_nonneg p])
-        (by positivity)).trans_eq ?_
-      ring
-    rw [div_div, mul_comm _ (8 : ℝ)]
-    exact div_le_div_of_nonneg_left (sq_nonneg p) (boundStateDenom_pos hMpos h0M p) h8
+    exact boundStateIntegral_div_eight_le hL hM0pos hMpos hlt
   filter_upwards [hlow, hlim.eventually_lt_const (show 0 < c / 8 by positivity),
     self_mem_nhdsWithin] with m0 hlow hsmall (hm : 0 < m0)
   obtain ⟨hgt, -⟩ := constituentMass_spec hnu hL hc hm
@@ -320,18 +341,8 @@ theorem exists_pion_massive (hnu : 0 < nu) (hL : 0 < L)
     nlinarith
   set F : ℝ → ℝ := fun w => w * (2 * G * (nu / (2 * π ^ 2)) * boundStateIntegral L M w) with hF
   have hFcont : ContinuousOn F (Icc 0 w0) := by
-    have h : ContinuousOn (boundStateIntegral L M) (Icc 0 w0) := by
-      have h' : Continuous fun w => ∫ p in (0 : ℝ)..L,
-          p ^ 2 / (√(p ^ 2 + M ^ 2) * (4 * (p ^ 2 + M ^ 2) - min w w0)) := by
-        refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ 0 L
-        change Continuous fun q : ℝ × ℝ =>
-          q.2 ^ 2 / (√(q.2 ^ 2 + M ^ 2) * (4 * (q.2 ^ 2 + M ^ 2) - min q.1 w0))
-        exact (by fun_prop : Continuous fun q : ℝ × ℝ => q.2 ^ 2).div (by fun_prop)
-          fun q => (boundStateDenom_pos hMpos ((min_le_right _ _).trans_lt hw0M) q.2).ne'
-      refine h'.continuousOn.congr fun w hw => ?_
-      beta_reduce
-      rw [boundStateIntegral, min_eq_left hw.2]
-    exact continuousOn_id.mul (continuousOn_const.mul h)
+    exact continuousOn_id.mul
+      (continuousOn_const.mul (continuousOn_boundStateIntegral L hMpos hw0M))
   have hF0 : F 0 = 0 := zero_mul _
   have hFw0 : m0 / M < F w0 := by
     have h1 : boundStateIntegral L M0 0 / 8 ≤ boundStateIntegral L M w0 :=
