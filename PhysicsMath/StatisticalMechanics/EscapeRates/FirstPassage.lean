@@ -2,7 +2,7 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MasterEquation
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Expectations
 
 /-!
 # Mean first passage times of jump processes
@@ -86,24 +86,6 @@ theorem SolvesBackwardEquation.nonneg (hb : SolvesBackwardEquation r A h)
   rw [hb.equation m hmA] at h0
   linarith
 
-/-- The master equation with absorption, tested with a function `g` of the state. -/
-private theorem sum_masterRHS_absorbing_mul (A : Finset ι) (r : ι → ι → ℝ) (q g : ι → ℝ) :
-    ∑ i, masterRHS (absorbingRates A r) q i * g i
-      = ∑ i ∈ Aᶜ, q i * ∑ j, r i j * (g j - g i) := by
-  rw [sum_masterRHS_mul_eq, ← Finset.sum_add_sum_compl A]
-  have h0 : ∑ i ∈ A, ∑ j, flux (absorbingRates A r) q i j * (g j - g i) = 0 :=
-    Finset.sum_eq_zero fun i hi => Finset.sum_eq_zero fun j _ => by
-      simp [flux, absorbingRates, hi]
-  rw [h0, zero_add]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  rw [Finset.mem_compl] at hi
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  unfold flux absorbingRates
-  split_ifs with hij
-  · simp [hij]
-  · ring
-
 section Solution
 
 variable (hr : IsRateMatrix (absorbingRates A r))
@@ -113,14 +95,10 @@ include hp
 private theorem hasDerivWithinAt_sum (g : ι → ℝ) {t : ℝ} (ht : 0 ≤ t) :
     HasDerivWithinAt (fun u => ∑ i, p u i * g i)
       (∑ i ∈ Aᶜ, p t i * ∑ j, r i j * (g j - g i)) (Ici 0) t := by
-  rw [← sum_masterRHS_absorbing_mul]
-  exact HasDerivWithinAt.fun_sum fun i _ => (hp t ht i).mul_const (g i)
-
-include hr in
-private theorem nonneg_of_solves_Ici (h0 : ∀ i, 0 ≤ p 0 i) {t : ℝ} (ht : 0 ≤ t) (i : ι) :
-    0 ≤ p t i :=
-  nonneg_of_solves (r := fun _ => absorbingRates A r) (τ := t) (fun _ _ => continuousOn_const)
-    (fun _ _ => hr) (fun s hs i => (hp s hs.1 i).mono Icc_subset_Ici_self) h0 t ⟨ht, le_rfl⟩ i
+  refine (hasDerivWithinAt_expectation hp ht g).congr_deriv ?_
+  rw [← Finset.sum_add_sum_compl A,
+    Finset.sum_eq_zero fun i hi => by simp [absorbingRates, hi], zero_add]
+  exact Finset.sum_congr rfl fun i hi => by simp [absorbingRates, Finset.mem_compl.1 hi]
 
 omit hp in
 private theorem survivalProbability_eq_sum (q : ℝ → ι → ℝ) (t : ℝ) :
@@ -298,25 +276,16 @@ theorem exists_survivalProbability_le_exp (hb : SolvesBackwardEquation r A h)
     refine Finset.sum_le_sum fun i hi => ?_
     rw [mul_comm m]
     exact mul_le_mul_of_nonneg_left (hm i hi) (hpt t ht i)
-  have hanti : AntitoneOn (fun u => V u * Real.exp (H⁻¹ * u)) (Ici 0) := by
-    have hd : ∀ u, 0 ≤ u → HasDerivWithinAt (fun u => V u * Real.exp (H⁻¹ * u))
-        ((V u * H⁻¹ - S u) * Real.exp (H⁻¹ * u)) (Ici 0) u := by
-      intro u hu
-      have h1 := (((hasDerivAt_id u).const_mul H⁻¹).exp).hasDerivWithinAt (s := Ici 0)
-      refine ((hasDerivWithinAt_sum_passage hp hb hu).mul h1).congr_deriv ?_
-      simp only [id, hV, hS]
-      ring
-    refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici 0)
-      (fun u hu => (hd u hu).continuousWithinAt)
-      (fun u hu => (hd u (interior_subset hu)).mono interior_subset) fun u hu => ?_
-    refine mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 ?_) (Real.exp_pos _).le
-    rw [← div_eq_mul_inv, div_le_iff₀ hH0, mul_comm]
-    exact hupper u (interior_subset hu)
-  have h1 := hanti self_mem_Ici (mem_Ici.2 ht) ht
-  simp only [mul_zero, Real.exp_zero, mul_one] at h1
+  have hdecay : V t ≤ Real.exp (-H⁻¹ * t) * V 0 := by
+    refine expectation_le_exp hr hp h0 (fun i => ?_) ht
+    by_cases hi : i ∈ A
+    · simp [absorbingRates, hi, hb.boundary i hi]
+    simp only [absorbingRates, ite_eq_right hi]
+    rw [hb.equation i hi, neg_mul, neg_le_neg_iff, inv_mul_eq_div, div_le_one hH0]
+    exact hle i
   have h2 : V t ≤ H * S 0 * Real.exp (-H⁻¹ * t) := by
-    rw [neg_mul, Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _)]
-    exact h1.trans (hupper 0 le_rfl)
+    rw [mul_comm (H * S 0)]
+    exact hdecay.trans (mul_le_mul_of_nonneg_left (hupper 0 le_rfl) (Real.exp_pos _).le)
   have h3 := hlower.trans h2
   rw [div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hm0, mul_comm (S t)]
   exact h3
