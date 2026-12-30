@@ -31,12 +31,12 @@ convention of sign the neutron has `g_A/g_V ≈ -1.27`.
   the average over the initial ones.
 
 ## Main definitions
-- `betaAmplitude`, `spinSum`, `leftSpinor`, `polarizedSpinor`
+- `betaAmplitude`, `betaSpinSum`, `leftSpinor`, `polarizedSpinor`
 - `correlationA`, `correlationAsymmetryA`, `correlationAsymmetryB`
 
 ## Main results
 - `leftSpinor_mul_conjTranspose`, `polarizedSpinor_mul_conjTranspose`: the spin states exist
-- `spinSum_eq`: the angular correlations
+- `betaSpinSum_eq`: the angular correlations
 - `correlationA_fermi`, `correlationA_gamowTeller`: `a = 1` and `a = -1/3`
 - `neutron_correlations`: the coefficients of the neutron
 
@@ -69,7 +69,7 @@ noncomputable def betaAmplitude (u v χf χi : Fin 2 → ℂ) : ℂ :=
 
 /-- The sum of `|amplitude|²` over the spin states: `u = Se e_s`, `v = Sν e_t`, `χi = Si e_r` and
 the final nucleon `χf = e_f`. -/
-noncomputable def spinSum (Se Sν Si : Matrix (Fin 2) (Fin 2) ℂ) : ℝ :=
+noncomputable def betaSpinSum (Se Sν Si : Matrix (Fin 2) (Fin 2) ℂ) : ℝ :=
   ∑ s, ∑ t, ∑ f, ∑ r, normSq (betaAmplitude gV gA (fun i => Se i s) (fun i => Sν i t)
     (Pi.single f 1) (fun i => Si i r))
 
@@ -189,17 +189,17 @@ private theorem sum_mul_conj_eq (c : Fin 4 → ℝ) (X Y : Fin 4 → Matrix (Fin
   ring
 
 /-- The spin sum as a product of the traces of the leptons and of the nucleons. -/
-private theorem spinSum_eq_trace (Se Sν Si : Matrix (Fin 2) (Fin 2) ℂ) :
-    (spinSum gV gA Se Sν Si : ℂ)
+private theorem betaSpinSum_eq_trace (Se Sν Si : Matrix (Fin 2) (Fin 2) ℂ) :
+    (betaSpinSum gV gA Se Sν Si : ℂ)
       = ∑ a, ∑ b, (coupling gV gA a : ℂ) * coupling gV gA b
         * (vertex a * (Sν * Sνᴴ) * vertex b * (Se * Seᴴ)).trace
         * (vertex a * (Si * Siᴴ) * vertex b).trace := by
-  have h : (spinSum gV gA Se Sν Si : ℂ)
+  have h : (betaSpinSum gV gA Se Sν Si : ℂ)
       = ∑ a, ∑ b, (coupling gV gA a : ℂ) * coupling gV gA b
         * ((Seᴴ * vertex a * Sν) * (Seᴴ * vertex b * Sν)ᴴ).trace
         * ((vertex a * Si) * (vertex b * Si)ᴴ).trace := by
     rw [← sum_mul_conj_eq]
-    simp only [spinSum, ofReal_sum, ← Complex.mul_conj, betaAmplitude_eq]
+    simp only [betaSpinSum, ofReal_sum, ← Complex.mul_conj, betaAmplitude_eq]
   rw [h]
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
   have e1 : ((Seᴴ * vertex a * Sν) * (Seᴴ * vertex b * Sν)ᴴ).trace
@@ -236,15 +236,15 @@ private theorem sum_traces (e n : ℝ) (ve vν J : Fin 3 → ℝ) :
 /-- **The angular correlations of beta decay** (Lee and Yang; Jackson, Treiman and Wyld). `ve`
 and `vν` are the velocities of electron and antineutrino, `J` the polarization of the decaying
 nucleon. -/
-theorem spinSum_eq {Se Sν Si : Matrix (Fin 2) (Fin 2) ℂ} {Ee Eν : ℝ} {ve vν J : Fin 3 → ℝ}
+theorem betaSpinSum_eq {Se Sν Si : Matrix (Fin 2) (Fin 2) ℂ} {Ee Eν : ℝ} {ve vν J : Fin 3 → ℝ}
     (he : Se * Seᴴ = (Ee : ℂ) • (1 - sigmaDot ve))
     (hν : Sν * Sνᴴ = (Eν : ℂ) • (1 - sigmaDot vν))
     (hi : Si * Siᴴ = (2 : ℂ)⁻¹ • (1 + sigmaDot J)) :
-    spinSum gV gA Se Sν Si
+    betaSpinSum gV gA Se Sν Si
       = 2 * Ee * Eν * (gV ^ 2 + 3 * gA ^ 2 + (gV ^ 2 - gA ^ 2) * (ve ⬝ᵥ vν)
         - 2 * (gA ^ 2 + gV * gA) * (J ⬝ᵥ ve) + 2 * (gA ^ 2 - gV * gA) * (J ⬝ᵥ vν)) := by
   refine Complex.ofReal_injective ?_
-  rw [spinSum_eq_trace, he, hν, hi, sum_traces]
+  rw [betaSpinSum_eq_trace, he, hν, hi, sum_traces]
 
 /-- The electron–antineutrino correlation `a`. -/
 noncomputable def correlationA : ℝ := (gV ^ 2 - gA ^ 2) / (gV ^ 2 + 3 * gA ^ 2)
@@ -258,16 +258,16 @@ noncomputable def correlationAsymmetryB : ℝ :=
   2 * (gA ^ 2 - gV * gA) / (gV ^ 2 + 3 * gA ^ 2)
 
 /-- The rate `1 + a v_e·v_ν + A J·v_e + B J·v_ν`, the form of Jackson, Treiman and Wyld. -/
-theorem spinSum_eq_correlations {Se Sν Si : Matrix (Fin 2) (Fin 2) ℂ} {Ee Eν : ℝ}
+theorem betaSpinSum_eq_correlations {Se Sν Si : Matrix (Fin 2) (Fin 2) ℂ} {Ee Eν : ℝ}
     {ve vν J : Fin 3 → ℝ} (h : gV ^ 2 + 3 * gA ^ 2 ≠ 0)
     (he : Se * Seᴴ = (Ee : ℂ) • (1 - sigmaDot ve))
     (hν : Sν * Sνᴴ = (Eν : ℂ) • (1 - sigmaDot vν))
     (hi : Si * Siᴴ = (2 : ℂ)⁻¹ • (1 + sigmaDot J)) :
-    spinSum gV gA Se Sν Si
+    betaSpinSum gV gA Se Sν Si
       = 2 * Ee * Eν * (gV ^ 2 + 3 * gA ^ 2) * (1 + correlationA gV gA * (ve ⬝ᵥ vν)
         + correlationAsymmetryA gV gA * (J ⬝ᵥ ve)
         + correlationAsymmetryB gV gA * (J ⬝ᵥ vν)) := by
-  rw [spinSum_eq gV gA he hν hi, correlationA, correlationAsymmetryA, correlationAsymmetryB]
+  rw [betaSpinSum_eq gV gA he hν hi, correlationA, correlationAsymmetryA, correlationAsymmetryB]
   field_simp
   ring
 
@@ -292,10 +292,10 @@ theorem neutron_correlations :
 
 /-- **The rate of a decay of physical leptons**: an electron of mass `me` and momentum `pe` and a
 massless antineutrino of momentum `pν`, with the velocities `pe/Ee` and `pν/Eν`. -/
-theorem spinSum_leftSpinor {Ee me Eν : ℝ} {pe pν J : Fin 3 → ℝ} (hme : 0 ≤ me) (hEe : 0 < Ee)
+theorem betaSpinSum_leftSpinor {Ee me Eν : ℝ} {pe pν J : Fin 3 → ℝ} (hme : 0 ≤ me) (hEe : 0 < Ee)
     (he : Ee ^ 2 = radiusSq pe + me ^ 2) (hEν : 0 < Eν) (hν : Eν ^ 2 = radiusSq pν)
     (hJ : radiusSq J ≤ 1) :
-    spinSum gV gA (leftSpinor Ee me pe) (leftSpinor Eν 0 pν) (polarizedSpinor J)
+    betaSpinSum gV gA (leftSpinor Ee me pe) (leftSpinor Eν 0 pν) (polarizedSpinor J)
       = 2 * Ee * Eν * (gV ^ 2 + 3 * gA ^ 2
         + (gV ^ 2 - gA ^ 2) * ((Ee⁻¹ • pe) ⬝ᵥ (Eν⁻¹ • pν))
         - 2 * (gA ^ 2 + gV * gA) * (J ⬝ᵥ (Ee⁻¹ • pe))
@@ -305,7 +305,7 @@ theorem spinSum_leftSpinor {Ee me Eν : ℝ} {pe pν J : Fin 3 → ℝ} (hme : 0
     intro E m p hE hm h
     rw [leftSpinor_mul_conjTranspose h (by linarith), smul_sub, sigmaDot_smul, smul_smul,
       ← Complex.ofReal_mul, mul_inv_cancel₀ hE.ne', Complex.ofReal_one, one_smul]
-  exact spinSum_eq gV gA (key Ee me pe hEe hme he)
+  exact betaSpinSum_eq gV gA (key Ee me pe hEe hme he)
     (key Eν 0 pν hEν le_rfl (by rw [hν]; ring)) (polarizedSpinor_mul_conjTranspose hJ)
 
 end PhysicsMath.NuclearPhysics
