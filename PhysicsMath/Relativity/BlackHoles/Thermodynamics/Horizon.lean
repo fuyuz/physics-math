@@ -21,7 +21,7 @@ Units of length: `k` is the usual surface gravity divided by `c²`.
 
 ## Main definitions
 - `rPlus`, `rMinus`, `surfaceGravity`
-- `staticVelocity`, `properAcceleration`
+- `restVelocity`, `properAcceleration`
 
 ## Main results
 - `exists_horizon_iff`, `reissnerNordstromFunction_pos_of_not_horizon`
@@ -155,7 +155,7 @@ theorem hasDerivAt_reissnerNordstromFunction_horizon {rp rm rq : ℝ} (hq : rq ^
 /-! ### The observer at rest -/
 
 /-- The velocity `(1/√f, 0, 0, 0)` of an observer at rest at the radius `r = y¹`. -/
-noncomputable def staticVelocity (f : ℝ → ℝ) (y : Fin 4 → ℝ) : Fin 4 → ℝ :=
+noncomputable def restVelocity (f : ℝ → ℝ) (y : Fin 4 → ℝ) : Fin 4 → ℝ :=
   Pi.single 0 (√(f (y 1)))⁻¹
 
 /-- The magnitude of the proper acceleration of a worldline with the constant velocity `u` at the
@@ -190,10 +190,10 @@ private theorem christoffel_static {f' : ℝ} (hd : HasDerivAt f f' (y 1))
 velocity is normalized, and the acceleration has the magnitude `|f'| / (2 √f)`. -/
 theorem properAcceleration_staticProfile {f' : ℝ} (hd : HasDerivAt f f' (y 1))
     (hy : y ∈ (staticProfile f J hJ hr hf hpos).domain) :
-    staticVelocity f y ⬝ᵥ ((sphericalMetric (staticProfile f J hJ hr hf hpos)).toFun y
-        *ᵥ staticVelocity f y) = 1
+    restVelocity f y ⬝ᵥ ((sphericalMetric (staticProfile f J hJ hr hf hpos)).toFun y
+        *ᵥ restVelocity f y) = 1
       ∧ properAcceleration (sphericalMetric (staticProfile f J hJ hr hf hpos)) y
-        (staticVelocity f y) = |f'| / (2 * √(f (y 1))) := by
+        (restVelocity f y) = |f'| / (2 * √(f (y 1))) := by
   set P := staticProfile f J hJ hr hf hpos with hP
   have hfp : 0 < f (y 1) := hpos _ hy.2.1
   have hs := Real.sqrt_pos.2 hfp
@@ -201,15 +201,15 @@ theorem properAcceleration_staticProfile {f' : ℝ} (hd : HasDerivAt f f' (y 1))
   have hg : (sphericalMetric P).toFun y
       = Matrix.diagonal ![f (y 1), -(f (y 1))⁻¹, -(y 1) ^ 2, -(y 1) ^ 2 * Real.sin (y 2) ^ 2] := by
     rw [sphericalMetric_toFun, sphericalDiagonal_staticProfile hy]
-  have ha : geodesicTerm (sphericalMetric P) y (staticVelocity f y) = Pi.single 1 (f' / 2) := by
+  have ha : geodesicTerm (sphericalMetric P) y (restVelocity f y) = Pi.single 1 (f' / 2) := by
     funext a
-    have hsum : geodesicTerm (sphericalMetric P) y (staticVelocity f y) a
+    have hsum : geodesicTerm (sphericalMetric P) y (restVelocity f y) a
         = (√(f (y 1)))⁻¹ * ((√(f (y 1)))⁻¹ * (sphericalMetric P).christoffel y 0 a 0) := by
       rw [geodesicTerm, Finset.sum_apply, Finset.sum_eq_single 0]
-      · rw [Pi.smul_apply, staticVelocity, Pi.single_eq_same, Matrix.mulVec_single, smul_eq_mul]
+      · rw [Pi.smul_apply, restVelocity, Pi.single_eq_same, Matrix.mulVec_single, smul_eq_mul]
         simp [mul_comm]
       · intro b _ hb
-        simp [staticVelocity, hb]
+        simp [restVelocity, hb]
       · simp
     rw [hsum, christoffel_static hd hy, Pi.single_apply]
     split_ifs
@@ -217,7 +217,7 @@ theorem properAcceleration_staticProfile {f' : ℝ} (hd : HasDerivAt f f' (y 1))
       field_simp
     · rw [mul_zero, mul_zero]
   constructor
-  · rw [hg, staticVelocity, Matrix.mulVec_single, single_dotProduct]
+  · rw [hg, restVelocity, Matrix.mulVec_single, single_dotProduct]
     simp only [Pi.smul_apply, Matrix.col_apply, Matrix.diagonal_apply_eq, Matrix.cons_val_zero,
       op_smul_eq_smul, smul_eq_mul]
     field_simp
@@ -238,7 +238,7 @@ theorem tendsto_redshift_mul_properAcceleration {rp rm rq : ℝ} (hq : rq ^ 2 = 
     Tendsto (fun r => √(reissnerNordstromFunction (rp + rm) rq 0 r)
         * properAcceleration (sphericalMetric (reissnerNordstromProfile (rp + rm) rq 0))
           ![0, r, Real.pi / 2, 0]
-          (staticVelocity (reissnerNordstromFunction (rp + rm) rq 0) ![0, r, Real.pi / 2, 0]))
+          (restVelocity (reissnerNordstromFunction (rp + rm) rq 0) ![0, r, Real.pi / 2, 0]))
       (𝓝[>] rp) (𝓝 (surfaceGravity rp rm)) := by
   set f := reissnerNordstromFunction (rp + rm) rq 0 with hf
   have hfs : ContDiffOn ℝ (↑(⊤ : ℕ∞)) f (Ioi 0) := contDiffOn_reissnerNordstromFunction _ _ _

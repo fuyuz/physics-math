@@ -244,7 +244,8 @@ theorem isStressEnergy_electromagneticField (hanti : ∀ y ∈ g.domain, (F y)�
         - g.volumeDensity p.2 * electromagneticLagrangian g F p.2 with hΦ
     have hΦ0 : ∀ ε, ∀ x ∉ K, Φ (ε, x) = 0 := fun ε x hx => by
       have he := g.perturb_toFun_eventuallyEq h ε hx
-      have hL : electromagneticLagrangian (g.perturb h ε) F x = electromagneticLagrangian g F x := by
+      have hL : electromagneticLagrangian (g.perturb h ε) F x
+          = electromagneticLagrangian g F x := by
         simp only [electromagneticLagrangian, ChartMetric.inverse, he.self_of_nhds]
       simp only [hΦ, ChartMetric.volumeDensity_congr he, hL, sub_self]
     have hs : ∀ x ∈ K, ContDiffAt ℝ ∞ Φ (0, x) := fun x hx => by
@@ -265,7 +266,8 @@ theorem isStressEnergy_electromagneticField (hanti : ∀ y ∈ g.domain, (F y)�
     · have h0 : (g.perturb h 0).volumeDensity x = g.volumeDensity x :=
         ChartMetric.volumeDensity_congr
           (Eventually.of_forall fun y => congrFun (g.perturb_zero_toFun h) y)
-      have h1 : electromagneticLagrangian (g.perturb h 0) F x = electromagneticLagrangian g F x := by
+      have h1 : electromagneticLagrangian (g.perturb h 0) F x
+          = electromagneticLagrangian g F x := by
         simp only [electromagneticLagrangian, ChartMetric.inverse,
           congrFun (g.perturb_zero_toFun h) x]
       have hd := ((g.hasDerivAt_volumeDensity h hx).fun_mul

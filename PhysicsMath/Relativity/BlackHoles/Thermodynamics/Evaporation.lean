@@ -79,7 +79,7 @@ noncomputable def evaporationMass (ħ c G M₀ t : ℝ) : ℝ :=
 variable {ħ c G M₀ t : ℝ} {M : ℝ → ℝ}
 
 /-- **The cube of the mass decreases linearly**: `M(t)³ = M(0)³ - ħ c⁴ t/(5120 π G²)`. -/
-theorem Evaporates.cube_mass (hħ : ħ ≠ 0) (hc : c ≠ 0) (hG : G ≠ 0) (ht : 0 ≤ t)
+theorem Evaporates.cube_mass (hħ : ħ ≠ 0) (hc : c ≠ 0) (ht : 0 ≤ t)
     (h : Evaporates ħ c G M (Icc 0 t)) :
     M t ^ 3 = M 0 ^ 3 - ħ * c ^ 4 / (5120 * Real.pi * G ^ 2) * t := by
   set q := ħ * c ^ 4 / (5120 * Real.pi * G ^ 2) with hq
@@ -90,6 +90,8 @@ theorem Evaporates.cube_mass (hħ : ħ ≠ 0) (hc : c ≠ 0) (hG : G ≠ 0) (ht 
       exact (mul_div_cancel_right₀ (M u) (pow_ne_zero 2 hc)).symm
     refine ((hM'.fun_pow 3).add ((hasDerivAt_id s).const_mul q)).congr_deriv ?_
     rw [evaporationPower_eq hħ hc, hq]
+    rcases eq_or_ne G 0 with rfl | hG
+    · simp
     have := Real.pi_ne_zero
     have := hM.ne'
     push_cast
@@ -104,7 +106,7 @@ theorem Evaporates.cube_mass (hħ : ħ ≠ 0) (hc : c ≠ 0) (hG : G ≠ 0) (ht 
 /-- **A black hole does not live longer than `5120 π G² M³/(ħ c⁴)`.** -/
 theorem Evaporates.lt_evaporationTime (hħ : 0 < ħ) (hc : 0 < c) (hG : G ≠ 0) (ht : 0 ≤ t)
     (h : Evaporates ħ c G M (Icc 0 t)) : t < evaporationTime ħ c G (M 0) := by
-  have h1 := h.cube_mass hħ.ne' hc.ne' hG ht
+  have h1 := h.cube_mass hħ.ne' hc.ne' ht
   have h2 := pow_pos (h t (right_mem_Icc.2 ht)).1 3
   rw [h1, sub_pos] at h2
   have hπ := Real.pi_pos

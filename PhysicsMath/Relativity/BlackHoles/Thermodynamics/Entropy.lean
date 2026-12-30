@@ -16,9 +16,9 @@ is then a thermodynamic system in the sense of `IsFundamentalRelation`, with `(-
 of `(p, V)`.
 
 The heat capacity of the Schwarzschild black hole is negative: its temperature falls when its mass
-grows. At fixed charge the temperature rises with the mass near the extremal black hole and falls far
-from it; it changes at `r_q² = (3/4)(r_s/2)²` (Davies). Here `r_s = κ M c²/(4π)` is proportional to
-the mass.
+grows. At fixed charge the temperature rises with the mass near the extremal black hole and falls
+far from it; it changes at `r_q² = (3/4)(r_s/2)²` (Davies). Here `r_s = κ M c²/(4π)` is
+proportional to the mass.
 
 ## Physical assumptions
 - The metric is the solution of the Einstein–Maxwell equations of `Charged/ReissnerNordstrom.lean`.

@@ -201,7 +201,8 @@ private theorem einsteinEquation_reissnerNordstrom_iff_at {rs rq Λ κ Q : ℝ}
   have h2 : Real.sin (y 2) ≠ 0 := (Real.sin_pos_of_pos_of_lt_pi hy.2.2.1 hy.2.2.2).ne'
   have h3 : reissnerNordstromFunction rs rq Λ (y 1) ≠ 0 := (ne_of_gt hy1.2)
   have hd : ∀ r ∈ reissnerNordstromRadii rs rq Λ,
-      HasDerivAt (reissnerNordstromFunction rs rq Λ) (rs / r ^ 2 - 2 * rq ^ 2 / r ^ 3 - 2 * Λ * r / 3) r := fun r h => by
+      HasDerivAt (reissnerNordstromFunction rs rq Λ)
+        (rs / r ^ 2 - 2 * rq ^ 2 / r ^ 3 - 2 * Λ * r / 3) r := fun r h => by
     have h0 : r ≠ 0 := ne_of_gt h.1
     refine (((((hasDerivAt_const r rs).fun_div (hasDerivAt_id r) h0).const_sub 1).fun_add
       ((hasDerivAt_const r (rq ^ 2)).fun_div (hasDerivAt_pow 2 r) (pow_ne_zero 2 h0))).fun_sub
@@ -223,15 +224,18 @@ private theorem einsteinEquation_reissnerNordstrom_iff_at {rs rq Λ κ Q : ℝ}
     (hf := (contDiffOn_reissnerNordstromFunction rs rq Λ).mono Set.inter_subset_left)
     (hpos := fun _ h => h.2) hd hy hd'
   have hg : (sphericalMetric P).toFun y
-      = Matrix.diagonal ![reissnerNordstromFunction rs rq Λ (y 1), -(reissnerNordstromFunction rs rq Λ (y 1))⁻¹, -(y 1) ^ 2, -(y 1) ^ 2 * Real.sin (y 2) ^ 2] := by
+      = Matrix.diagonal ![reissnerNordstromFunction rs rq Λ (y 1),
+          -(reissnerNordstromFunction rs rq Λ (y 1))⁻¹, -(y 1) ^ 2, -(y 1) ^ 2 * Real.sin (y 2) ^ 2] := by
     rw [sphericalMetric_toFun]
     exact congrArg _ (sphericalDiagonal_staticProfile hy)
   have hT : electromagneticStressEnergy (sphericalMetric P) (coulombField Q) y
       = ((Q / (4 * Real.pi * y 1 ^ 2)) ^ 2 / 2)
-        • Matrix.diagonal ![reissnerNordstromFunction rs rq Λ (y 1), -(reissnerNordstromFunction rs rq Λ (y 1))⁻¹, (y 1) ^ 2,
+        • Matrix.diagonal ![reissnerNordstromFunction rs rq Λ (y 1),
+          -(reissnerNordstromFunction rs rq Λ (y 1))⁻¹, (y 1) ^ 2,
           (y 1) ^ 2 * Real.sin (y 2) ^ 2] := by
     have he : P.nu (y 0) (y 1) + P.lam (y 0) (y 1) = 0 := add_neg_cancel _
-    have hν : Real.exp (P.nu (y 0) (y 1)) = reissnerNordstromFunction rs rq Λ (y 1) := Real.exp_log hy1.2
+    have hν : Real.exp (P.nu (y 0) (y 1)) =
+      reissnerNordstromFunction rs rq Λ (y 1) := Real.exp_log hy1.2
     have hl : Real.exp (P.lam (y 0) (y 1)) = (reissnerNordstromFunction rs rq Λ (y 1))⁻¹ :=
       (Real.exp_neg _).trans (congrArg _ (Real.exp_log hy1.2))
     rw [coulombField, electromagneticStressEnergy_radialField P hy, he, neg_zero, Real.exp_zero,
@@ -269,7 +273,8 @@ private theorem einsteinEquation_reissnerNordstrom_iff_at {rs rq Λ κ Q : ℝ}
         field_simp
         ring
       rw [e, ← h]
-    have hT0 : 1 - reissnerNordstromFunction rs rq Λ (y 1) - y 1 * (rs / y 1 ^ 2 - 2 * rq ^ 2 / y 1 ^ 3 - 2 * Λ * y 1 / 3)
+    have hT0 : 1 - reissnerNordstromFunction rs rq Λ (y 1) - y 1
+        * (rs / y 1 ^ 2 - 2 * rq ^ 2 / y 1 ^ 3 - 2 * Λ * y 1 / 3)
         = rq ^ 2 / y 1 ^ 2 + Λ * y 1 ^ 2 := by
       rw [hfr]
       field_simp

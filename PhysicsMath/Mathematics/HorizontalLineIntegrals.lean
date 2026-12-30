@@ -9,8 +9,8 @@ public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 # Integrals of holomorphic functions along horizontal lines
 
 Cauchy's theorem for the integrals over two horizontal lines `Im z = y₁, y₂`, for functions whose
-integrals over the vertical sides of long rectangles vanish. Pure analysis; no physical assumption is
-used.
+integrals over the vertical sides of long rectangles vanish. Pure analysis; no physical assumption
+is used.
 
 ## Main results
 - `integral_horizontal_eq_of_differentiableOn`: without singularities the two integrals are equal

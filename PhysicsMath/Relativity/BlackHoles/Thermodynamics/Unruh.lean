@@ -20,7 +20,8 @@ response of a detector,
 
 `∫ e^{-iω(τ - iε)} W(τ - iε) dτ = (ω/2π) / (e^{2πω/a} - 1)`,
 
-is Planck's law with the temperature `T = a/(2π)`: a uniformly accelerated observer sees a heat bath.
+is Planck's law with the temperature `T = a/(2π)`: a uniformly accelerated observer sees a
+heat bath.
 
 ## Physical assumptions
 - The Wightman function of the massless field in the vacuum of flat spacetime is an input, as is
