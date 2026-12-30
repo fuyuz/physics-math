@@ -78,6 +78,19 @@ theorem electron_mul_conjTranspose_smear (x : Fin N) (σ τ : Fin 2) (w : Fin N 
   · simp [h, smul_ite]
   · simp [h]
 
+/-- A creation or annihilation operator of one orbital squares to zero. -/
+theorem smear_mul_self (v : Fin N → ℝ) (σ : Fin 2) : smear v σ * smear v σ = 0 := by
+  simp only [smear, sum_mul_sum, smul_mul_assoc, mul_smul_comm, smul_smul]
+  have ha : ∀ x y : Fin N, electron (x, σ) * electron (y, σ)
+      = -(electron (y, σ) * electron (x, σ)) := fun x y =>
+    eq_neg_of_add_eq_zero_left (isAnticommuting_electron.anticomm _ _)
+  refine (smul_eq_zero.1 ((two_smul ℂ _).trans
+    (add_eq_zero_iff_eq_neg.2 ?_))).resolve_left two_ne_zero
+  conv_lhs => rw [sum_comm]
+  simp only [← sum_neg_distrib]
+  refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => ?_
+  rw [ha y x, smul_neg, mul_comm (v y : ℂ)]
+
 /-- `{b, a†} = ⟨w, v⟩` for the operators of the one-particle states `v` and `w`. -/
 theorem smear_anticomm_conjTranspose_smear (v w : Fin N → ℝ) (σ τ : Fin 2) :
     smear v σ * (smear w τ)ᴴ + (smear w τ)ᴴ * smear v σ

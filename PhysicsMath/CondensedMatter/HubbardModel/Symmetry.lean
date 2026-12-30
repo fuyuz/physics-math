@@ -211,6 +211,15 @@ private theorem spinBilinear_add (A B : Matrix (Fin 2) (Fin 2) ℂ) :
     (spinBilinear (A + B) : HubbardOp N) = spinBilinear A + spinBilinear B := by
   simp only [spinBilinear, dGamma, kronecker_add, Matrix.add_apply, add_smul, sum_add_distrib]
 
+/-- `S^+ S^- = S^- S^+ + 2 S^z`. -/
+theorem spinRaise_mul_spinLower :
+    (spinRaise : HubbardOp N) * spinLower = spinLower * spinRaise + (2 : ℂ) • electronSpin 2 := by
+  rw [← sub_eq_iff_eq_add', spinRaise, spinLower, spinBilinear_commutator, electronSpin,
+    ← spinBilinear_smul, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul]
+  congr 1
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [pauliSigma]
+
 /-- `S² = S^- S^+ + S^z (S^z + 1)`. -/
 theorem electronSpinSq_eq_lower_mul_raise :
     electronSpinSq N = spinLower * spinRaise + electronSpin 2 * electronSpin 2
@@ -232,16 +241,9 @@ theorem electronSpinSq_eq_lower_mul_raise :
     rw [electronSpin, h1, spinBilinear_smul, sub_eq_add_neg,
       ← neg_one_smul ℂ (Matrix.single (0 : Fin 2) (1 : Fin 2) (1 : ℂ)), spinBilinear_add,
       spinBilinear_smul, neg_one_smul, ← sub_eq_add_neg, spinRaise, spinLower]
-  have hc : (spinRaise : HubbardOp N) * spinLower
-      = spinLower * spinRaise + (2 : ℂ) • electronSpin 2 := by
-    rw [← sub_eq_iff_eq_add', spinRaise, spinLower, spinBilinear_commutator, electronSpin,
-      ← spinBilinear_smul, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul]
-    congr 1
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [pauliSigma]
   rw [electronSpinSq, Fin.sum_univ_three, hx, hy]
   simp only [smul_mul_assoc, mul_smul_comm, add_mul, mul_add, sub_mul, mul_sub, smul_add,
-    smul_sub, smul_smul, hc]
+    smul_sub, smul_smul, spinRaise_mul_spinLower]
   match_scalars <;> ring_nf <;> rw [Complex.I_sq] <;> ring
 
 /-- A state that is annihilated by `S^+` and has `S^z = m` has the total spin `m`. -/
