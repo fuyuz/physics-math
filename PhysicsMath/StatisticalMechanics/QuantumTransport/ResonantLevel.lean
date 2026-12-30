@@ -98,24 +98,6 @@ private theorem wave_one (k : ℝ) : chainWave k 1 = Real.cos k + Real.sin k * I
 private theorem wave_neg_one (k : ℝ) : chainWave (-k) 1 = Real.cos k - Real.sin k * I := by
   rw [wave_one, Real.cos_neg, Real.sin_neg, ofReal_neg, neg_mul, ← sub_eq_add_neg]
 
-private theorem energy_eq (J k : ℝ) :
-    (chainEnergy J k : ℂ) = -(J : ℂ) * (chainWave k 1 + chainWave (-k) 1) := by
-  rw [wave_one, wave_neg_one, chainEnergy]
-  push_cast
-  ring
-
-/-- The waves solve the equation of the free chain. -/
-private theorem resonant_free_wave (J k : ℝ) (A B : ℂ) (n : ℤ) :
-    -((J : ℂ) * (A * chainWave k (n + 1) + B * chainWave (-k) (n + 1))
-        + (J : ℂ) * (A * chainWave k (n - 1) + B * chainWave (-k) (n - 1)))
-      = (chainEnergy J k : ℂ) * (A * chainWave k n + B * chainWave (-k) n) := by
-  have hm : ∀ q : ℝ, chainWave q (n - 1) = chainWave q n * chainWave (-q) 1 := fun q => by
-    rw [sub_eq_add_neg, chainWave_add, chainWave_neg q 1]
-  have inv : chainWave k 1 * chainWave (-k) 1 = 1 := by
-    rw [chainWave_neg, ← chainWave_add, add_neg_cancel, chainWave_zero]
-  simp only [chainWave_add, hm, neg_neg, energy_eq]
-  ring
-
 private theorem width_sum_ne_zero (hJ : J ≠ 0) (hL : JL ≠ 0) (hk : k ∈ Set.Ioo 0 π) :
     resonanceWidth J JL k + resonanceWidth J JR k ≠ 0 := by
   have e : resonanceWidth J JL k + resonanceWidth J JR k
@@ -157,14 +139,14 @@ private theorem amplitudes_of_isResonantScattering (hJ : J ≠ 0) (hL : JL ≠ 0
   -- the site `-1`
   have eL : (JL : ℂ) * ψ 0 = J * (1 + r) := by
     have e := hsol (-1)
-    have f := resonant_free_wave J k 1 r (-1)
+    have f := free_wave J k 1 r (-1)
     norm_num [resonantHopping, resonantEnergy] at e f
     rw [left (-1) le_rfl, left (-2) (by norm_num), one_mul] at e
     linear_combination f - e
   -- the site `1`
   have eR : (JR : ℂ) * ψ 0 = J * t := by
     have e := hsol 1
-    have f := resonant_free_wave J k t 0 1
+    have f := free_wave J k t 0 1
     norm_num [resonantHopping, resonantEnergy] at e f
     rw [right 1 le_rfl, right 2 (by norm_num), zero_mul, add_zero, zero_mul, add_zero] at e
     linear_combination f - e
@@ -194,6 +176,27 @@ private theorem amplitudes_of_isResonantScattering (hJ : J ≠ 0) (hL : JL ≠ 0
   · rw [eq_div_iff hJ', ← c]
     linear_combination -eR
 
+/-- The waves with the amplitudes of the level satisfy the equation at the level. -/
+private theorem level_equation (hJ : J ≠ 0) (hL : JL ≠ 0) (hk : k ∈ Set.Ioo 0 π) :
+    -((JR : ℂ) * (JR * levelAmplitude J JL JR ε k / J * chainWave k 1)
+        + (JL : ℂ) * (chainWave k (-1)
+          + (JL * levelAmplitude J JL JR ε k / J - 1) * chainWave (-k) (-1)))
+        + (ε : ℂ) * levelAmplitude J JL JR ε k
+      = chainEnergy J k * levelAmplitude J JL JR ε k := by
+  have hJ' : (J : ℂ) ≠ 0 := ofReal_ne_zero.2 hJ
+  set c := levelAmplitude J JL JR ε k with hc
+  have w1 : chainWave k (-1) = chainWave (-k) 1 := (chainWave_neg k 1).symm
+  have w2 : chainWave (-k) (-1) = chainWave k 1 := by rw [chainWave_neg, neg_neg]
+  have w : chainWave (-k) 1 = chainWave k 1 - 2 * Real.sin k * I := by
+    rw [wave_neg_one, wave_one]
+    ring
+  have d := denominator_eq (JL := JL) (JR := JR) (ε := ε) (k := k) hJ
+  have cd : c * denominator J JL JR ε k = -(2 * JL * Real.sin k * I) := by
+    rw [hc, levelAmplitude, div_mul_cancel₀ _ (denominator_ne_zero hJ hL hk)]
+  rw [w1, w2]
+  field_simp
+  linear_combination (J : ℂ) * cd - c * d - J * JL * w
+
 /-- **A scattering solution exists.** -/
 theorem exists_isResonantScattering (hJ : J ≠ 0) (hL : JL ≠ 0)
     (hk : k ∈ Set.Ioo 0 π) :
@@ -222,7 +225,7 @@ theorem exists_isResonantScattering (hJ : J ≠ 0) (hL : JL ≠ 0)
     ring
   refine ⟨ψ, r, t, fun n => ?_, left, right⟩
   rcases lt_trichotomy n 0 with hn | rfl | hn
-  · have f := resonant_free_wave J k 1 r n
+  · have f := free_wave J k 1 r n
     have e0 : resonantEnergy ε n = 0 := ite_eq_right hn.ne
     rw [e0, ofReal_zero, zero_mul, add_zero, left n (by omega)]
     rcases eq_or_lt_of_le (show n ≤ -1 by omega) with rfl | h
@@ -236,23 +239,13 @@ theorem exists_isResonantScattering (hJ : J ≠ 0) (hL : JL ≠ 0)
       have h1 : resonantHopping J JL JR (n - 1) = J := by
         rw [resonantHopping, ite_eq_right (by omega), ite_eq_right (by omega)]
       rw [h0, h1, left (n + 1) (by omega), left (n - 1) (by omega)]
-      exact f
+      linear_combination f
   · have h0 : resonantHopping J JL JR 0 = JR := by simp [resonantHopping]
     have h1 : resonantHopping J JL JR (0 - 1) = JL := by simp [resonantHopping]
     have e0 : resonantEnergy ε 0 = ε := ite_eq_left rfl
     rw [h0, h1, e0, zero, zero_add, zero_sub, right 1 le_rfl, left (-1) le_rfl]
-    have w1 : chainWave k (-1) = chainWave (-k) 1 := (chainWave_neg k 1).symm
-    have w2 : chainWave (-k) (-1) = chainWave k 1 := by rw [chainWave_neg, neg_neg]
-    have w : chainWave (-k) 1 = chainWave k 1 - 2 * Real.sin k * I := by
-      rw [wave_neg_one, wave_one]
-      ring
-    have d := denominator_eq (JL := JL) (JR := JR) (ε := ε) (k := k) hJ
-    have cd : c * denominator J JL JR ε k = -(2 * JL * Real.sin k * I) := by
-      rw [hc, levelAmplitude, div_mul_cancel₀ _ (denominator_ne_zero hJ hL hk)]
-    rw [w1, w2, hr, ht]
-    field_simp
-    linear_combination (J : ℂ) * cd - c * d - J * JL * w
-  · have f := resonant_free_wave J k t 0 n
+    linear_combination level_equation (JR := JR) (ε := ε) hJ hL hk
+  · have f := free_wave J k t 0 n
     have e0 : resonantEnergy ε n = 0 := ite_eq_right hn.ne'
     rw [e0, ofReal_zero, zero_mul, add_zero, right n (by omega)]
     rcases eq_or_lt_of_le (show 1 ≤ n by omega) with rfl | h
@@ -266,7 +259,7 @@ theorem exists_isResonantScattering (hJ : J ≠ 0) (hL : JL ≠ 0)
       have h1 : resonantHopping J JL JR (n - 1) = J := by
         rw [resonantHopping, ite_eq_right (by omega), ite_eq_right (by omega)]
       rw [h0, h1, right (n + 1) (by omega), right (n - 1) (by omega)]
-      exact f
+      linear_combination f
 
 /-- **The scattering solution is unique**, with its amplitudes. -/
 theorem isResonantScattering_unique (hJ : J ≠ 0) (hL : JL ≠ 0) (hk : k ∈ Set.Ioo 0 π)

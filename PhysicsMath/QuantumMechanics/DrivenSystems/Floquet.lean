@@ -106,6 +106,16 @@ theorem inner_stroboscopic_eq {B : H →L[ℂ] H} (hB : Commute B (propagator ħ
 
 end Period
 
+/-- `exp (-i A t / ħ)` is unitary for a self-adjoint `A`. -/
+theorem exp_smul_mem_unitary (A : Observable H) (ħ t : ℝ) :
+    exp ((-(Complex.I * t / ħ)) • (A : H →L[ℂ] H)) ∈ unitary (H →L[ℂ] H) := by
+  let +nondep : NormedAlgebra ℚ (H →L[ℂ] H) := .restrictScalars ℚ ℂ (H →L[ℂ] H)
+  refine exp_mem_unitary_of_mem_skewAdjoint ?_
+  rw [skewAdjoint.mem_iff, star_smul, selfAdjoint.star_val_eq, ← neg_smul]
+  congr 1
+  rw [Complex.star_def, map_neg, map_div₀, map_mul, Complex.conj_I, Complex.conj_ofReal,
+    Complex.conj_ofReal, neg_mul, neg_div]
+
 /-! ### The Floquet Hamiltonian -/
 
 section FiniteDimension
@@ -113,14 +123,15 @@ section FiniteDimension
 variable [FiniteDimensional ℂ H]
 
 omit [CompleteSpace H] in
+/-- In finite dimension the spectrum of an operator is that of the linear map. -/
+private theorem spectrum_toLinearMap (u : H →L[ℂ] H) :
+    spectrum ℂ (u : H →ₗ[ℂ] H) = spectrum ℂ u :=
+  (AlgEquiv.spectrum_eq (Module.End.toContinuousLinearMap (𝕜 := ℂ) H) (u : H →ₗ[ℂ] H)).symm
+
+omit [CompleteSpace H] in
 /-- The spectrum of an operator of a finite-dimensional space is finite. -/
-private theorem finite_spectrum (u : H →L[ℂ] H) : (spectrum ℂ u).Finite := by
-  have h := AlgEquiv.spectrum_eq (Module.End.toContinuousLinearMap (𝕜 := ℂ) H) (u : H →ₗ[ℂ] H)
-  have e : Module.End.toContinuousLinearMap (𝕜 := ℂ) H (u : H →ₗ[ℂ] H) = u :=
-    ContinuousLinearMap.ext fun _ => rfl
-  rw [e] at h
-  rw [h]
-  exact Module.End.finite_spectrum _
+private theorem finite_spectrum (u : H →L[ℂ] H) : (spectrum ℂ u).Finite :=
+  spectrum_toLinearMap u ▸ Module.End.finite_spectrum _
 
 /-- The **Floquet Hamiltonian** `H_F = -(ħ/T) arg (U T)`. It is one of many operators with
 `exp (-i H_F T / ħ) = U T`, the one built from the argument in `(-π, π]`. -/
@@ -136,9 +147,11 @@ variable (hc : Continuous fun t => (Ham t : H →L[ℂ] H))
 include hc
 
 /-- **`U T = exp (-i H_F T / ħ)`.** -/
-theorem exp_floquetHamiltonian (hħ : ħ ≠ 0) (hT : T ≠ 0) :
+theorem exp_floquetHamiltonian (hħ : ħ ≠ 0) :
     exp ((-(Complex.I * T / ħ)) • (floquetHamiltonian ħ Ham T : H →L[ℂ] H))
       = propagator ħ Ham T := by
+  rcases eq_or_ne T 0 with rfl | hT
+  · simp [propagator_zero]
   have e : (-(Complex.I * T / ħ)) • (floquetHamiltonian ħ Ham T : H →L[ℂ] H)
       = Complex.I • unitaryArg (propagator ħ Ham T) := by
     have h1 : (ħ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hħ
@@ -184,19 +197,17 @@ theorem micromotion_zero : micromotion ħ Ham T 0 = 1 := by
 omit [FiniteDimensional ℂ H] in
 /-- The micromotion is unitary. -/
 theorem micromotion_mem_unitary (t : ℝ) : micromotion ħ Ham T t ∈ unitary (H →L[ℂ] H) := by
-  let +nondep : NormedAlgebra ℚ (H →L[ℂ] H) := .restrictScalars ℚ ℂ (H →L[ℂ] H)
-  refine mul_mem (propagator_mem_unitary hc t) (exp_mem_unitary_of_mem_skewAdjoint ?_)
-  rw [skewAdjoint.mem_iff, star_smul, selfAdjoint.star_val_eq, ← neg_smul]
-  congr 1
-  rw [Complex.star_def, map_div₀, map_mul, Complex.conj_I, Complex.conj_ofReal,
-    Complex.conj_ofReal, neg_mul, neg_div]
+  refine mul_mem (propagator_mem_unitary hc t) ?_
+  have e : Complex.I * t / ħ = -(Complex.I * (-t : ℝ) / ħ) := by
+    push_cast
+    ring
+  rw [e]
+  exact exp_smul_mem_unitary _ _ _
 
 /-- **The micromotion has the period of the drive.** -/
 theorem micromotion_periodic (hħ : ħ ≠ 0) (hp : Function.Periodic Ham T) :
     Function.Periodic (micromotion ħ Ham T) T := by
   intro t
-  rcases eq_or_ne T 0 with rfl | hT
-  · rw [add_zero]
   let +nondep : NormedAlgebra ℚ (H →L[ℂ] H) := .restrictScalars ℚ ℂ (H →L[ℂ] H)
   set K : H →L[ℂ] H := (floquetHamiltonian ħ Ham T : H →L[ℂ] H) with hK
   have hsplit : (Complex.I * (t + T : ℝ) / ħ) • K
@@ -206,7 +217,7 @@ theorem micromotion_periodic (hħ : ħ ≠ 0) (hp : Function.Periodic Ham T) :
     push_cast
     ring
   have h1 : propagator ħ Ham T * exp ((Complex.I * T / ħ) • K) = 1 := by
-    rw [← exp_floquetHamiltonian hc hħ hT, ← hK, neg_smul,
+    rw [← exp_floquetHamiltonian hc hħ, ← hK, neg_smul,
       ← exp_add_of_commute (Commute.refl _).neg_left, neg_add_cancel, exp_zero]
   rw [micromotion, micromotion, ← hK, hsplit,
     exp_add_of_commute (((Commute.refl K).smul_left _).smul_right _),
@@ -235,10 +246,10 @@ theorem exp_quasiEnergy_eq_iff (hħ : ħ ≠ 0) (hT : T ≠ 0) (ε ε' : ℝ) :
 
 /-- An eigenvector of `H_F` with the quasi-energy `ε` is an eigenvector of `U T` with the
 eigenvalue `e^{-iεT/ħ}`. -/
-theorem propagator_period_apply (hħ : ħ ≠ 0) (hT : T ≠ 0) {v : H} {ε : ℝ}
+theorem propagator_period_apply (hħ : ħ ≠ 0) {v : H} {ε : ℝ}
     (hv : (floquetHamiltonian ħ Ham T : H →L[ℂ] H) v = (ε : ℂ) • v) :
     propagator ħ Ham T v = Complex.exp (-(Complex.I * ε * T / ħ)) • v := by
-  rw [← exp_floquetHamiltonian hc hħ hT]
+  rw [← exp_floquetHamiltonian hc hħ]
   refine exp_apply_of_apply_eq_smul ?_
   rw [_root_.smul_apply, hv, smul_smul]
   ring_nf
@@ -292,12 +303,7 @@ theorem quasiEnergy_mem_Ico (hħ : 0 < ħ) (hT : 0 < T) {v : H} (hv0 : v ≠ 0) 
     push_cast
     ring
   have hmem : ((-(T * ε / ħ) : ℝ) : ℂ) ∈ spectrum ℂ (unitaryArg U) := by
-    have h := AlgEquiv.spectrum_eq (Module.End.toContinuousLinearMap (𝕜 := ℂ) H)
-      (unitaryArg U).toLinearMap
-    have e : Module.End.toContinuousLinearMap (𝕜 := ℂ) H (unitaryArg U).toLinearMap
-        = unitaryArg U := ContinuousLinearMap.ext fun _ => rfl
-    rw [e] at h
-    rw [h]
+    rw [← spectrum_toLinearMap]
     refine Module.End.HasEigenvalue.mem_spectrum
       (Module.End.hasEigenvalue_of_hasEigenvector (x := v) ⟨?_, hv0⟩)
     exact Module.End.mem_eigenspace_iff.2 harg

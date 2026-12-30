@@ -77,7 +77,7 @@ theorem sum_sq_elem_le (hJ0 : 0 ≤ J) (hr : ∀ Z, r < Z.card → Φ.term Z = 0
     rw [hsq, hu, sum_inner, Complex.ofReal_sum]
     refine sum_congr rfl fun n _ => ?_
     rw [inner_smul_left, Complex.conj_mul', Complex.ofReal_pow]
-  change ∑ n ∈ S, ‖⟪b n, T (b i)⟫_ℂ‖ ^ 2 ≤ B ^ 2
+  simp only [elem, ← hb]
   rw [← hsq]
   refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
   rcases eq_or_ne u 0 with h0 | h0
@@ -106,13 +106,21 @@ theorem sum_sq_elem_le (hJ0 : 0 ≤ J) (hr : ∀ Z, r < Z.card → Φ.term Z = 0
 /-- **Exponentially small absorption**: the dissipative weight of a local operator at the
 frequency `ω` is at most `4^m ‖A‖² e^{-ħ|ω|/(2Jr)} / ħ`, at every temperature `1/β` and for every
 size of the system. -/
-theorem norm_dissipativeWeight_le [Nonempty (Config Q)] (hħ : 0 < ħ) (hJ0 : 0 ≤ J)
+theorem norm_dissipativeWeight_le (hħ : 0 < ħ) (hJ0 : 0 ≤ J)
     (hr : ∀ Z, r < Z.card → Φ.term Z = 0) (hJ : ∀ x, ∑ Z with x ∈ Z, ‖Φ.term Z‖ ≤ J)
     (hA : IsSupportedOn X (A : Op Q)) (hX : X.card ≤ r * m) (β ω : ℝ) :
     ‖dissipativeWeight ħ (toObservable Φ.hamiltonian) β
         (toObservable A).1
         (toObservable A).1 ω‖
       ≤ 4 ^ m * ‖(A : Op Q)‖ ^ 2 * Real.exp (-(ħ * |ω| / (2 * J * r))) / ħ := by
+  rcases isEmpty_or_nonempty (Config Q) with _ | _
+  · have h0 : Module.finrank ℂ (EuclideanSpace ℂ (Config Q)) = 0 := by
+      rw [finrank_euclideanSpace, Fintype.card_eq_zero]
+    have : IsEmpty (Fin (Module.finrank ℂ (EuclideanSpace ℂ (Config Q)))) := by
+      rw [h0]
+      infer_instance
+    rw [dissipativeWeight, weightAt, Finset.sum_of_isEmpty, norm_zero]
+    positivity
   set H₀ := toObservable Φ.hamiltonian with hH₀
   set T : EuclideanSpace ℂ (Config Q) →L[ℂ] EuclideanSpace ℂ (Config Q) := (toObservable A).1
     with hT

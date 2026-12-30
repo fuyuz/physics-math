@@ -72,6 +72,15 @@ theorem sum_eigenvalues_eq_of_mul_eq (hA : A.IsHermitian) (hB : B.IsHermitian)
   rw [h1, coe_units_inv, charpoly_units_conj, hB.charpoly_eq]
   rfl
 
+/-- Renaming the basis of a Hermitian matrix does not change sums over its eigenvalues. -/
+theorem sum_eigenvalues_eq_of_submatrix (hA : A.IsHermitian) (hB : B.IsHermitian) (e : m ≃ m)
+    (h : A.submatrix e e = B) (f : ℝ → ℝ) :
+    ∑ i, f (hA.eigenvalues i) = ∑ i, f (hB.eigenvalues i) := by
+  refine sum_eigenvalues_eq_of_charpoly hA ?_ f
+  have h1 : (A.submatrix e e).charpoly = A.charpoly := charpoly_reindex e.symm A
+  rw [← h1, h, hB.charpoly_eq]
+  rfl
+
 /-- **Comparison of partition sums**: if `⟨v, A v⟩ ≤ ⟨v, B v⟩ + c ⟨v, v⟩` for all `v`, then
 `tr e^(-β B) ≤ e^(β c) tr e^(-β A)` for `β ≥ 0`. -/
 theorem sum_exp_eigenvalues_le (hA : A.IsHermitian) (hB : B.IsHermitian) {β c : ℝ} (hβ : 0 ≤ β)

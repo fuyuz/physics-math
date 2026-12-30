@@ -143,11 +143,7 @@ theorem openHeatConductance_nonneg (hT : 0 < T) : 0 ≤ openHeatConductance 𝒯
   have h := transportCoefficient_sq_le hm h0 h1 μ hT
   have a0 : 0 ≤ transportCoefficient 𝒯 μ T 0 := transportCoefficient_even_nonneg h0 μ hT 0
   refine div_nonneg (sub_nonneg.2 ?_) hT.le
-  rcases a0.eq_or_lt with ha | ha
-  · rw [← ha, div_zero]
-    exact transportCoefficient_even_nonneg h0 μ hT 1
-  · rw [div_le_iff₀ ha]
-    linear_combination h
+  exact div_le_of_le_mul₀ a0 (transportCoefficient_even_nonneg h0 μ hT 1) (by linear_combination h)
 
 omit hm h0 h1 in
 /-- If the transmission is even about `μ`, the coefficient `L 1` vanishes, and with it the

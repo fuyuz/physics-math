@@ -39,33 +39,6 @@ variable {Λ : Type*} [Fintype Λ] [DecidableEq Λ]
 variable {Q : Λ → Type*} [∀ x, Fintype (Q x)] [∀ x, DecidableEq (Q x)]
 variable (H : selfAdjoint (Op Q))
 
-/-- On an eigenvector of `H` with energy `E`, `e^{itH}` is multiplication by `e^{itE}`. -/
-theorem propagator_apply_eigenvector {v : StateSpace Q} {E : ℝ}
-    (h : toEuclideanCLM (𝕜 := ℂ) (H : Op Q) v = (E : ℂ) • v) (t : ℝ) :
-    toEuclideanCLM (𝕜 := ℂ) (propagator H t : Op Q) v
-      = Complex.exp (Complex.I * E * t) • v := by
-  set φ : ℝ → StateSpace Q := fun s => Complex.exp (-(Complex.I * E * s)) • v with hφ
-  have hd : ∀ s : ℝ, HasDerivAt φ
-      ((Complex.exp (-(Complex.I * E * s)) * -(Complex.I * E)) • v) s := by
-    intro s
-    have h1 : HasDerivAt (fun s : ℝ => -(Complex.I * E * s)) (-(Complex.I * E)) s := by
-      have h2 := (((hasDerivAt_id s).ofReal_comp).const_mul (Complex.I * E)).neg
-      simp only [id_eq, Complex.ofReal_one, mul_one] at h2
-      exact h2
-    exact h1.cexp.smul_const v
-  have hS : IsSchrodingerEvolution 1 (toObservable H) φ := by
-    refine ⟨one_pos, fun s => (hd s).differentiableAt, fun s => ?_⟩
-    have hv : (toObservable H : StateSpace Q →L[ℂ] StateSpace Q) v = (E : ℂ) • v := h
-    rw [(hd s).deriv, hφ, map_smul, hv, smul_smul, smul_smul, Complex.ofReal_one, mul_one]
-    congr 1
-    linear_combination (-(Complex.exp (-(Complex.I * E * s)) * E)) * Complex.I_mul_I
-  have h0 : φ 0 = v := by simp [hφ]
-  have h1 := eq_propagator_apply H hS (-t)
-  rw [h0, neg_neg] at h1
-  rw [← h1]
-  change Complex.exp (-(Complex.I * E * ((-t : ℝ) : ℂ))) • v = _
-  rw [Complex.ofReal_neg, mul_neg, neg_neg]
-
 /-- The evolution backwards in time is the adjoint of `e^{itH}` moved to the other side of the
 scalar product. -/
 theorem inner_propagator_left (t : ℝ) (x y : StateSpace Q) :

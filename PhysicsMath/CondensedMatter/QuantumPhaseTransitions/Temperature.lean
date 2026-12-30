@@ -12,7 +12,7 @@ public import PhysicsMath.StatisticalMechanics.Canonical.Thermodynamics
 # No phase transition at positive temperature
 
 In the canonical ensemble at `T > 0` the free energy per site of the ring and of the open chain
-with `J > 0`, `h ≥ 0` tends to
+tends, for `J` and `h` of either sign, to
 `f(T, h) = -(T/π) ∫₀^π log (2 cosh (√(J² + h² - 2 J h cos q) / T)) dq`, which is real analytic in
 `h` for all real `h`.
 
@@ -25,6 +25,7 @@ Those of `Chain`, and the canonical distribution over the eigenvalues of the Ham
 
 ## Main results
 - `tendsto_ringFreeEnergy_div`, `tendsto_openFreeEnergy_div`
+- `chainFreeEnergy_neg_field`, `chainFreeEnergy_openCouplings_neg`: symmetries
 - `analyticAt_isingFreeEnergyDensity`
 
 ## References
@@ -178,23 +179,22 @@ private theorem abs_openFreeEnergy_sub_le (hJ : 0 < J) (hh : 0 ≤ h) {T : ℝ} 
     (isHermitian_pairTerm isCliffordFamily_majorana _)
     (pairTerm_mul_self isCliffordFamily_majorana (closingSign_mul_self 1) _) v) hJ.le
 
-/-- The free energies of the ring and of the open chain differ by at most `J`. -/
-private theorem abs_ringFreeEnergy_sub_open_le (J h : ℝ) {T : ℝ} (hT : 0 < T) :
-    |chainFreeEnergy (N := N) (fun _ => J) (fun _ => h) T
-      - chainFreeEnergy (N := N) (openCouplings J) (fun _ => h) T| ≤ |J| := by
+/-- The free energy changes by at most the sum of the changes of the couplings. -/
+theorem abs_chainFreeEnergy_sub_le (J₁ J₂ h : Fin N → ℝ) {T : ℝ} (hT : 0 < T) :
+    |chainFreeEnergy J₁ h T - chainFreeEnergy J₂ h T| ≤ ∑ j, |J₁ j - J₂ j| := by
   refine abs_freeEnergy_sub_le _ _ hT fun v => ?_
   have hform : ∀ J' : Fin N → ℝ,
-      (star v ⬝ᵥ ((chainHamiltonian J' (fun _ => h)).map Complex.ofReal *ᵥ v)).re
+      (star v ⬝ᵥ ((chainHamiltonian J' h).map Complex.ofReal *ᵥ v)).re
         = ∑ S, bondEnergy J' S * Complex.normSq (v S)
-          - ∑ S, ∑ j : Fin N, h * (starRingEnd ℂ (v S) * v (flipSite j S)).re := by
+          - ∑ S, ∑ j : Fin N, h j * (starRingEnd ℂ (v S) * v (flipSite j S)).re := by
     intro J'
     rw [dotProduct, Complex.re_sum, ← sum_sub_distrib]
     refine sum_congr rfl fun S _ => ?_
-    have := chainHamiltonian_map_mulVec (J := J') (h := fun _ => h) Complex.ofRealHom v S
+    have := chainHamiltonian_map_mulVec (J := J') (h := h) Complex.ofRealHom v S
     simp only [Complex.ofRealHom_eq_coe] at this
     rw [Pi.star_apply, RCLike.star_def]
-    rw [show (chainHamiltonian J' fun _ => h).map Complex.ofReal
-      = (chainHamiltonian J' fun _ => h).map Complex.ofRealHom from rfl, this, mul_sub,
+    rw [show (chainHamiltonian J' h).map Complex.ofReal
+      = (chainHamiltonian J' h).map Complex.ofRealHom from rfl, this, mul_sub,
       Complex.sub_re, mul_sum, Complex.re_sum]
     congr 1
     · rw [mul_left_comm, ← Complex.normSq_eq_conj_mul_self, ← Complex.ofReal_mul,
@@ -205,22 +205,147 @@ private theorem abs_ringFreeEnergy_sub_open_le (J h : ℝ) {T : ℝ} (hT : 0 < T
     refine sum_congr rfl fun S _ => ?_
     rw [Pi.star_apply, Complex.star_def, ← Complex.normSq_eq_conj_mul_self, Complex.ofReal_re]
   have hbond : ∀ S : Finset (Fin N),
-      |bondEnergy (fun _ => J) S - bondEnergy (openCouplings J) S| ≤ |J| := by
+      |bondEnergy J₁ S - bondEnergy J₂ S| ≤ ∑ j, |J₁ j - J₂ j| := by
     intro S
-    have h1 : bondEnergy (fun _ => J) S - bondEnergy (openCouplings J) S
-        = ∑ j : Fin N, (openCouplings J j - J) * (rowSpin S j * rowSpin S (j + 1)) := by
+    have h1 : bondEnergy J₁ S - bondEnergy J₂ S
+        = ∑ j : Fin N, (J₂ j - J₁ j) * (rowSpin S j * rowSpin S (j + 1)) := by
       rw [bondEnergy, bondEnergy, neg_sub_neg, ← sum_sub_distrib]
       exact sum_congr rfl fun j _ => (sub_mul _ _ _).symm
-    rw [h1, ← sum_abs_openCouplings_sub (N := N) J]
+    rw [h1]
     refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ => ?_)
-    rw [abs_mul, abs_mul (rowSpin S j), abs_rowSpin, abs_rowSpin, mul_one, mul_one]
+    rw [abs_mul, abs_mul (rowSpin S j), abs_rowSpin, abs_rowSpin, mul_one, mul_one, abs_sub_comm]
   rw [hform, hform, hnorm, sub_sub_sub_cancel_right, ← sum_sub_distrib, mul_sum]
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun S _ => ?_)
   rw [← sub_mul, abs_mul, abs_of_nonneg (Complex.normSq_nonneg _)]
   exact mul_le_mul_of_nonneg_right (hbond S) (Complex.normSq_nonneg _)
 
-/-- **The free energy per site of the open chain** tends to `f(T, h)`. -/
-theorem tendsto_openFreeEnergy_div (hJ : 0 < J) (hh : 0 ≤ h) {T : ℝ} (hT : 0 < T) :
+/-- The free energies of the ring and of the open chain differ by at most `|J|`. -/
+private theorem abs_ringFreeEnergy_sub_open_le (J h : ℝ) {T : ℝ} (hT : 0 < T) :
+    |chainFreeEnergy (N := N) (fun _ => J) (fun _ => h) T
+      - chainFreeEnergy (N := N) (openCouplings J) (fun _ => h) T| ≤ |J| := by
+  refine (abs_chainFreeEnergy_sub_le _ _ _ hT).trans_eq ?_
+  rw [← sum_abs_openCouplings_sub (N := N) J]
+  exact sum_congr rfl fun j _ => abs_sub_comm _ _
+
+/-! ### Symmetries -/
+
+/-- **The free energy is even in the field**: the signs `(-1)^|S|` of the configurations reverse
+every `σˣ`. -/
+theorem chainFreeEnergy_neg_field (J h : Fin N → ℝ) (T : ℝ) :
+    chainFreeEnergy J (-h) T = chainFreeEnergy J h T := by
+  set d : Finset (Fin N) → ℂ := fun S => (-1) ^ S.card with hd
+  have hd2 : diagonal d * diagonal d = 1 := by
+    rw [diagonal_mul_diagonal, ← diagonal_one]
+    exact congrArg diagonal (funext fun S => by rw [hd, ← mul_pow, neg_one_mul, neg_neg, one_pow])
+  have hflip : ∀ (j : Fin N) (S : Finset (Fin N)), d (flipSite j S) = -d S := fun j S => by
+    simp only [hd, flipSite]
+    split_ifs with hj
+    · rw [← card_erase_add_one hj, pow_succ, mul_neg_one, neg_neg]
+    · rw [card_insert_of_notMem hj, pow_succ, mul_neg_one]
+  have hsim : (chainHamiltonian J (-h)).map Complex.ofReal * diagonal d
+      = diagonal d * (chainHamiltonian J h).map Complex.ofReal := by
+    ext S U
+    rw [mul_diagonal, diagonal_mul]
+    simp only [chainHamiltonian, Matrix.map_apply, Matrix.sub_apply, of_apply, Pi.neg_apply,
+      Complex.ofReal_sub, Complex.ofReal_sum, sub_mul, mul_sub, sum_mul, mul_sum]
+    congr 1
+    · rcases eq_or_ne S U with rfl | hSU
+      · exact mul_comm _ _
+      · simp [diagonal_apply_ne _ hSU]
+    · refine sum_congr rfl fun j _ => ?_
+      split_ifs with hU
+      · rw [hU, hflip, Complex.ofReal_neg, neg_mul_neg, mul_comm]
+      · simp
+  have hsum := sum_eigenvalues_eq_of_mul_eq (isHermitian_map_chainHamiltonian J (-h))
+    (isHermitian_map_chainHamiltonian J h) ⟨diagonal d, diagonal d, hd2, hd2⟩ hsim
+    (fun x => exp (-T⁻¹ * x))
+  unfold chainFreeEnergy Canonical.freeEnergy Canonical.partitionFunction
+  rw [hsum]
+
+/-- **The open chain does not see the sign of the coupling**: reversing every second spin
+changes it. The ring may have an odd number of sites, where this is not possible. -/
+theorem chainFreeEnergy_openCouplings_neg (J : ℝ) (h : Fin N → ℝ) (T : ℝ) :
+    chainFreeEnergy (openCouplings (-J)) h T = chainFreeEnergy (openCouplings J) h T := by
+  set E : Finset (Fin N) := univ.filter fun j => Odd j.val with hE
+  set e : Finset (Fin N) ≃ Finset (Fin N) :=
+    Function.Involutive.toPerm (fun S => symmDiff S E)
+      (fun S => symmDiff_symmDiff_cancel_right E S) with he
+  have he' : ∀ S, e S = symmDiff S E := fun _ => rfl
+  have hspin : ∀ (S : Finset (Fin N)) (j : Fin N),
+      rowSpin (e S) j = rowSpin S j * (-1) ^ j.val := fun S j => by
+    have hjE : j ∈ E ↔ Odd j.val := by simp [hE]
+    unfold rowSpin
+    rcases Nat.even_or_odd j.val with hj | hj
+    · have h' : j ∉ E := fun h => Nat.not_odd_iff_even.2 hj (hjE.1 h)
+      simp [he', mem_symmDiff, h', hj.neg_one_pow]
+    · have h' : j ∈ E := hjE.2 hj
+      by_cases hS : j ∈ S <;> simp [he', mem_symmDiff, h', hS, hj.neg_one_pow]
+  have hbond : ∀ S, bondEnergy (openCouplings (-J)) (e S) = bondEnergy (openCouplings J) S := by
+    intro S
+    refine congrArg Neg.neg (sum_congr rfl fun j _ => ?_)
+    unfold openCouplings
+    split_ifs with hj
+    · rw [zero_mul, zero_mul]
+    have hval : (j + 1).val = j.val + 1 := by
+      obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := Nat.exists_eq_succ_of_ne_zero (NeZero.ne N)
+      rw [Fin.val_add_one, ite_eq_right]
+      rintro rfl
+      exact hj (Fin.last_add_one n)
+    have h2 : ((-1 : ℝ) ^ j.val) ^ 2 = 1 := by
+      rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
+    rw [hspin, hspin, hval, pow_succ]
+    linear_combination (J * (rowSpin S j * rowSpin S (j + 1))) * h2
+  have hflip : ∀ (j : Fin N) (S : Finset (Fin N)), flipSite j (e S) = e (flipSite j S) := by
+    intro j S
+    ext i
+    simp only [he', mem_flipSite, mem_symmDiff]
+    split_ifs with hi
+    · subst hi
+      tauto
+    · rfl
+  have hsub : ((chainHamiltonian (openCouplings (-J)) h).map Complex.ofReal).submatrix e e
+      = (chainHamiltonian (openCouplings J) h).map Complex.ofReal := by
+    ext S U
+    simp only [chainHamiltonian, submatrix_apply, Matrix.map_apply, Matrix.sub_apply, of_apply,
+      hflip, e.apply_eq_iff_eq]
+    congr 2
+    rcases eq_or_ne S U with rfl | hSU
+    · rw [diagonal_apply_eq, diagonal_apply_eq, hbond]
+    · rw [diagonal_apply_ne _ (e.injective.ne hSU), diagonal_apply_ne _ hSU]
+  have hsum := sum_eigenvalues_eq_of_submatrix
+    (isHermitian_map_chainHamiltonian (openCouplings (-J)) h)
+    (isHermitian_map_chainHamiltonian (openCouplings J) h) e hsub (fun x => exp (-T⁻¹ * x))
+  unfold chainFreeEnergy Canonical.freeEnergy Canonical.partitionFunction
+  rw [hsum]
+
+theorem isingFreeEnergyDensity_neg_field (J h T : ℝ) :
+    isingFreeEnergyDensity J (-h) T = isingFreeEnergyDensity J h T := by
+  unfold isingFreeEnergyDensity
+  congr 1
+  have h1 := intervalIntegral.integral_comp_sub_left (a := 0) (b := π)
+    (fun q => log (2 * cosh (√(J ^ 2 + h ^ 2 - 2 * J * h * cos q) / T))) π
+  rw [sub_self, sub_zero] at h1
+  rw [← h1]
+  refine intervalIntegral.integral_congr fun q _ => ?_
+  simp only [cos_pi_sub]
+  ring_nf
+
+theorem isingFreeEnergyDensity_neg_coupling (J h T : ℝ) :
+    isingFreeEnergyDensity (-J) h T = isingFreeEnergyDensity J h T := by
+  rw [← isingFreeEnergyDensity_neg_field J h T]
+  unfold isingFreeEnergyDensity
+  congr 1
+  refine intervalIntegral.integral_congr fun q _ => ?_
+  ring_nf
+
+private theorem continuous_isingFreeEnergyDensity_coupling (h T : ℝ) :
+    Continuous fun J => isingFreeEnergyDensity J h T := by
+  refine continuous_const.mul
+    (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ 0 π)
+  exact Continuous.log (by fun_prop)
+    fun _ => (mul_pos two_pos (cosh_pos _)).ne'
+
+private theorem tendsto_openFreeEnergy_div_of_pos (hJ : 0 < J) (hh : 0 ≤ h) {T : ℝ} (hT : 0 < T) :
     Tendsto (fun N : ℕ => chainFreeEnergy (N := N + 1) (openCouplings J) (fun _ => h) T
       / (N + 1 : ℕ)) atTop (𝓝 (isingFreeEnergyDensity J h T)) := by
   refine tendsto_div_of_abs_sub_le (C := J) ?_
@@ -241,11 +366,75 @@ theorem tendsto_openFreeEnergy_div (hJ : 0 < J) (hh : 0 ≤ h) {T : ℝ} (hT : 0
   refine sum_congr rfl fun k _ => ?_
   rw [isingDispersion, mul_div_mul_left _ _ two_ne_zero]
 
-/-- **The free energy per site of the ring** tends to `f(T, h)`. -/
-theorem tendsto_ringFreeEnergy_div (hJ : 0 < J) (hh : 0 ≤ h) {T : ℝ} (hT : 0 < T) :
+/-- The case `J = 0` follows from `J > 0`, since the free energy per site changes by at most the
+change of the coupling. -/
+private theorem tendsto_openFreeEnergy_div_of_nonneg (hJ : 0 ≤ J) (hh : 0 ≤ h) {T : ℝ}
+    (hT : 0 < T) :
+    Tendsto (fun N : ℕ => chainFreeEnergy (N := N + 1) (openCouplings J) (fun _ => h) T
+      / (N + 1 : ℕ)) atTop (𝓝 (isingFreeEnergyDensity J h T)) := by
+  rcases hJ.lt_or_eq with hJ | rfl
+  · exact tendsto_openFreeEnergy_div_of_pos hJ hh hT
+  have hlip : ∀ (J' : ℝ) (N : ℕ),
+      |chainFreeEnergy (N := N + 1) (openCouplings J') (fun _ => h) T / (N + 1 : ℕ)
+        - chainFreeEnergy (N := N + 1) (openCouplings 0) (fun _ => h) T / (N + 1 : ℕ)|
+        ≤ |J'| := fun J' N => by
+    have hN : (0 : ℝ) < (N + 1 : ℕ) := Nat.cast_pos.2 N.succ_pos
+    rw [← sub_div, abs_div, abs_of_pos hN, div_le_iff₀ hN]
+    refine (abs_chainFreeEnergy_sub_le _ _ _ hT).trans ?_
+    refine (sum_le_card_nsmul univ _ |J'| fun j _ => ?_).trans_eq ?_
+    · unfold openCouplings
+      split_ifs <;> simp
+    · rw [card_univ, Fintype.card_fin, nsmul_eq_mul, mul_comm]
+  refine Metric.tendsto_atTop.2 fun ε hε => ?_
+  obtain ⟨δ, hδ, hc⟩ := Metric.continuous_iff.1
+    (continuous_isingFreeEnergyDensity_coupling h T) 0 (ε / 3) (by positivity)
+  set J' := min (δ / 2) (ε / 3) with hJ'
+  have hJ'0 : 0 < J' := lt_min (half_pos hδ) (by positivity)
+  obtain ⟨n, hn⟩ := Metric.tendsto_atTop.1 (tendsto_openFreeEnergy_div_of_pos hJ'0 hh hT)
+    (ε / 3) (by positivity)
+  refine ⟨n, fun N hN => ?_⟩
+  have h1 : dist (chainFreeEnergy (N := N + 1) (openCouplings 0) (fun _ => h) T / (N + 1 : ℕ))
+      (chainFreeEnergy (N := N + 1) (openCouplings J') (fun _ => h) T / (N + 1 : ℕ))
+      ≤ ε / 3 := by
+    rw [dist_comm, Real.dist_eq]
+    exact (hlip J' N).trans ((abs_of_pos hJ'0).trans_le (min_le_right _ _))
+  have h2 := hc J' (by
+    rw [Real.dist_eq, sub_zero, abs_of_pos hJ'0]
+    exact (min_le_left _ _).trans_lt (half_lt_self hδ))
+  have h3 := dist_triangle4
+    (chainFreeEnergy (N := N + 1) (openCouplings 0) (fun _ => h) T / (N + 1 : ℕ))
+    (chainFreeEnergy (N := N + 1) (openCouplings J') (fun _ => h) T / (N + 1 : ℕ))
+    (isingFreeEnergyDensity J' h T) (isingFreeEnergyDensity 0 h T)
+  linarith [hn N hN]
+
+/-- **The free energy per site of the open chain** tends to `f(T, h)`, for couplings and fields of
+either sign. -/
+theorem tendsto_openFreeEnergy_div (J h : ℝ) {T : ℝ} (hT : 0 < T) :
+    Tendsto (fun N : ℕ => chainFreeEnergy (N := N + 1) (openCouplings J) (fun _ => h) T
+      / (N + 1 : ℕ)) atTop (𝓝 (isingFreeEnergyDensity J h T)) := by
+  have hfield : ∀ J h : ℝ, 0 ≤ J →
+      Tendsto (fun N : ℕ => chainFreeEnergy (N := N + 1) (openCouplings J) (fun _ => h) T
+        / (N + 1 : ℕ)) atTop (𝓝 (isingFreeEnergyDensity J h T)) := fun J h hJ => by
+    rcases le_total 0 h with hh | hh
+    · exact tendsto_openFreeEnergy_div_of_nonneg hJ hh hT
+    have h1 := tendsto_openFreeEnergy_div_of_nonneg hJ (neg_nonneg.2 hh) hT
+    rw [isingFreeEnergyDensity_neg_field] at h1
+    refine h1.congr fun N => ?_
+    rw [← chainFreeEnergy_neg_field (openCouplings J) (fun _ : Fin (N + 1) => h)]
+    rfl
+  rcases le_total 0 J with hJ | hJ
+  · exact hfield J h hJ
+  have h1 := hfield (-J) h (neg_nonneg.2 hJ)
+  rw [isingFreeEnergyDensity_neg_coupling] at h1
+  refine h1.congr fun N => ?_
+  rw [chainFreeEnergy_openCouplings_neg]
+
+/-- **The free energy per site of the ring** tends to `f(T, h)`, for couplings and fields of
+either sign. -/
+theorem tendsto_ringFreeEnergy_div (J h : ℝ) {T : ℝ} (hT : 0 < T) :
     Tendsto (fun N : ℕ => chainFreeEnergy (N := N + 1) (fun _ => J) (fun _ => h) T
       / (N + 1 : ℕ)) atTop (𝓝 (isingFreeEnergyDensity J h T)) :=
-  tendsto_div_of_abs_sub_le (C := |J|) (tendsto_openFreeEnergy_div hJ hh hT)
+  tendsto_div_of_abs_sub_le (C := |J|) (tendsto_openFreeEnergy_div J h hT)
     fun N => abs_ringFreeEnergy_sub_open_le (N := N + 1) J h hT
 
 /-- The entire function `∑ w^n / (2n)!`, which is `cosh √w`. -/

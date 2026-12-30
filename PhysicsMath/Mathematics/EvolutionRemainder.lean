@@ -128,11 +128,12 @@ section Unitary
 
 variable {𝔸 : Type*} [CStarAlgebra 𝔸] {X : 𝔸} {A Y : ℝ → 𝔸} {a T : ℝ}
 
-/-- The adjoint of an integral of a continuous function. -/
-theorem intervalIntegral_star {f : ℝ → 𝔸} (hf : Continuous f) (a b : ℝ) :
-    ∫ s in a..b, star (f s) = star (∫ s in a..b, f s) :=
-  (starL' ℝ : 𝔸 ≃L[ℝ] 𝔸).toContinuousLinearMap.intervalIntegral_comp_comm
-    (hf.intervalIntegrable a b)
+/-- The adjoint of an integral is the integral of the adjoint. -/
+theorem intervalIntegral_star (f : ℝ → 𝔸) (a b : ℝ) :
+    ∫ s in a..b, star (f s) = star (∫ s in a..b, f s) := by
+  rw [intervalIntegral_eq_integral_uIoc, intervalIntegral_eq_integral_uIoc, star_smul,
+    star_trivial]
+  exact congrArg _ ((starL' ℝ : 𝔸 ≃L[ℝ] 𝔸).integral_comp_comm _)
 
 /-- The exponential of a skew-adjoint element solves the equation with constant coefficient. -/
 private theorem exp_solution (hX : star X = -X) :
@@ -182,7 +183,7 @@ theorem norm_sub_exp_average_le {K : 𝔸} (hK : T • K = ∫ s in (0 : ℝ)..T
   have hskew : star (T • K) = -(T • K) := by
     rw [hK, ← intervalIntegral.integral_neg]
     simp only [← hAs]
-    exact (intervalIntegral_star hA _ _).symm
+    exact (intervalIntegral_star _ _ _).symm
   have h1 := norm_sub_one_sub_integral_le hA hY hY0 hAb
     (fun s _ => CStarRing.norm_le_one_of_mem_unitary (hYu s)) (right_mem_Icc.2 hT)
   have h2 := (norm_exp_sub_one_sub_le hskew).trans
@@ -209,10 +210,9 @@ theorem norm_sub_exp_magnus_le :
     change star (∫ u in (0 : ℝ)..t, A u) = -∫ u in (0 : ℝ)..t, A u
     rw [← intervalIntegral.integral_neg]
     simp only [← hAs]
-    exact (intervalIntegral_star hA _ _).symm
+    exact (intervalIntegral_star _ _ _).symm
   have hΩs : star Ω₂ = -Ω₂ := by
-    rw [hΩ₂, star_smul, star_trivial, ← intervalIntegral_star
-      (f := fun s => A s * F s - F s * A s) (by fun_prop), ← smul_neg,
+    rw [hΩ₂, star_smul, star_trivial, ← intervalIntegral_star, ← smul_neg,
       ← intervalIntegral.integral_neg]
     congr 2
     funext s

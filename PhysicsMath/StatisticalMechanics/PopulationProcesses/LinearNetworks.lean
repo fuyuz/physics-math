@@ -59,11 +59,12 @@ theorem reactionRate_eq_mul_massActionRate (V : ℝ) {r : ρ} (hr : ∑ s, N.rea
     prod_pow_eq_pow_sum]
   ring
 
-omit [Fintype ρ] in
+omit [DecidableEq σ] [Fintype ρ] in
 /-- With at most one reactant molecule the rate of mass action is an affine function. -/
 theorem massActionRate_affine {r : ρ} (hr : ∑ s, N.reactant r s ≤ 1) (x y : σ → ℝ) :
     N.massActionRate x r
       = N.massActionRate y r + ∑ v, N.rate r * N.reactant r v * (x v - y v) := by
+  classical
   rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hr with h | h
   · have h0 : ∀ s, N.reactant r s = 0 := fun s => (sum_eq_zero_iff.1 h) s (mem_univ s)
     simp [Network.massActionRate, h0]
@@ -123,7 +124,7 @@ private theorem hasDerivWithinAt_mean (hN : IsConservedMass N m)
   rw [reactionRate_eq_mul_massActionRate V (hlin r)]
   simp only [cast_jump hle, add_div]
 
-omit [Fintype ρ] in
+omit [DecidableEq σ] [Fintype ρ] in
 /-- The mean of the rate is the rate at the mean, and the mean of rate times concentration has in
 addition the covariance. -/
 private theorem sum_massActionRate_mul {S : Finset (σ → ℕ)} {p : ℝ → S → ℝ}

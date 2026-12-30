@@ -187,17 +187,13 @@ theorem epidemic_declines (h : β * c 0 0 ≤ γ) : StrictAntiOn (fun t => c t 1
     (sub_neg.2 ((mul_lt_mul_of_pos_left hlt hβ).trans_le h))
 
 include hs hi in
-/-- **The end of an epidemic**: the infected die out, but not the susceptibles. Their number tends
-to a limit `s_∞` with `0 < s_∞ < γ/β` that satisfies the final size equation
-`log (s(0)/s_∞) = (β/γ) (s(0) + i(0) - s_∞)`. -/
-theorem epidemic_final_state :
-    ∃ sinf ∈ Ioo 0 (γ / β), Tendsto (fun t => c t 0) atTop (𝓝 sinf) ∧
-      Tendsto (fun t => c t 1) atTop (𝓝 0) ∧
-      log (c 0 0 / sinf) = β / γ * (c 0 0 + c 0 1 - sinf) := by
+/-- The susceptibles decrease and the removed increase, so both have limits. -/
+private theorem exists_tendsto_epidemic :
+    (∃ sinf, Tendsto (fun t => c t 0) atTop (𝓝 sinf))
+      ∧ ∃ rinf, Tendsto (fun t => c t 2) atTop (𝓝 rinf) := by
   have hsanti := epidemic_susceptible_strictAntiOn hc h0 hs hi
   have hspos := fun t (ht : (0 : ℝ) ≤ t) => epidemic_susceptible_pos hc h0 hs ht
   have hipos := fun t (ht : (0 : ℝ) ≤ t) => epidemic_infected_pos hc h0 hi ht
-  have hrpos := fun t (ht : (0 : ℝ) ≤ t) => hc.nonneg h0 ht 2
   have htotal : ∀ t, 0 ≤ t → c t 0 + c t 1 + c t 2 = c 0 0 + c 0 1 + c 0 2 := fun t ht => by
     have h := hc.conservation_law (isConservedMass_epidemic (hβ := hβ) (hγ := hγ)).2 ht
     simpa [Fin.sum_univ_three] using h
@@ -227,14 +223,22 @@ theorem epidemic_final_state :
       linarith
     · filter_upwards [eventually_ge_atTop 0] with t ht
       rw [max_eq_left ht]
-  obtain ⟨sinf, hsinf⟩ := hlims
-  obtain ⟨rinf, hrinf⟩ := hlimr
+  exact ⟨hlims, hlimr⟩
+
+include hs hi in
+/-- The infected die out: otherwise they would be removed for ever. -/
+private theorem tendsto_infected_zero : Tendsto (fun t => c t 1) atTop (𝓝 0) := by
+  have hipos := fun t (ht : (0 : ℝ) ≤ t) => epidemic_infected_pos hc h0 hi ht
+  have htotal : ∀ t, 0 ≤ t → c t 0 + c t 1 + c t 2 = c 0 0 + c 0 1 + c 0 2 := fun t ht => by
+    have h := hc.conservation_law (isConservedMass_epidemic (hβ := hβ) (hγ := hγ)).2 ht
+    simpa [Fin.sum_univ_three] using h
+  have hrd := fun u (hu : u ∈ Ici (0 : ℝ)) => (obeysMassAction_epidemic_iff.1 hc u hu).2.2
+  obtain ⟨⟨sinf, hsinf⟩, rinf, hrinf⟩ := exists_tendsto_epidemic hc h0 hs hi
   set iinf := c 0 0 + c 0 1 + c 0 2 - sinf - rinf with hiinf
   have hlimi : Tendsto (fun t => c t 1) atTop (𝓝 iinf) := by
     refine ((tendsto_const_nhds.sub hsinf).sub hrinf).congr' ?_
     filter_upwards [eventually_ge_atTop 0] with t ht
     linarith [htotal t ht]
-  -- infected that do not die out would be removed for ever
   have hiinf0 : iinf = 0 := by
     have hge : 0 ≤ iinf := ge_of_tendsto hlimi <| by
       filter_upwards [eventually_ge_atTop 0] with t ht using (hipos t ht).le
@@ -260,37 +264,61 @@ theorem epidemic_final_state :
         |>.const_mul_atTop (mul_pos hγ (half_pos hpos)))
     refine not_tendsto_nhds_of_tendsto_atTop (tendsto_atTop_mono' _ ?_ htop) _ hrinf
     filter_upwards [eventually_ge_atTop a] with t ht using hgrow t ht
-  rw [hiinf0] at hlimi
-  -- the first integral keeps `s` away from `0`
-  have hsinf0 : 0 < sinf := by
-    set K := c 0 0 + c 0 1 - γ / β * log (c 0 0) with hK
-    refine (exp_pos (-K / (γ / β))).trans_le (ge_of_tendsto hsinf ?_)
+  rwa [hiinf0] at hlimi
+
+include hs hi in
+/-- The first integral keeps the susceptibles away from `0`. -/
+private theorem limit_susceptible_pos {sinf : ℝ}
+    (hsinf : Tendsto (fun t => c t 0) atTop (𝓝 sinf)) : 0 < sinf := by
+  have hspos := fun t (ht : (0 : ℝ) ≤ t) => epidemic_susceptible_pos hc h0 hs ht
+  have hipos := fun t (ht : (0 : ℝ) ≤ t) => epidemic_infected_pos hc h0 hi ht
+  set K := c 0 0 + c 0 1 - γ / β * log (c 0 0) with hK
+  refine (exp_pos (-K / (γ / β))).trans_le (ge_of_tendsto hsinf ?_)
+  filter_upwards [eventually_ge_atTop 0] with t ht
+  rw [← le_log_iff_exp_le (hspos t ht), div_le_iff₀ (div_pos hγ hβ)]
+  have h := epidemic_first_integral hc h0 hs ht
+  have h1 := hspos t ht
+  have h2 := hipos t ht
+  linarith
+
+include hs hi in
+/-- If enough susceptibles were left, the number of the infected would not decrease. -/
+private theorem limit_susceptible_lt {sinf : ℝ}
+    (hsinf : Tendsto (fun t => c t 0) atTop (𝓝 sinf)) : sinf < γ / β := by
+  have hsanti := epidemic_susceptible_strictAntiOn hc h0 hs hi
+  have hipos := fun t (ht : (0 : ℝ) ≤ t) => epidemic_infected_pos hc h0 hi ht
+  have hlimi := tendsto_infected_zero hc h0 hs hi
+  refine not_le.1 fun hle => ?_
+  have hbig : ∀ t, 0 ≤ t → γ ≤ β * c t 0 := fun t ht => by
+    have h1 : sinf ≤ c t 0 := le_of_tendsto hsinf <| by
+      filter_upwards [eventually_ge_atTop t] with u hu
+      exact hsanti.antitoneOn ht (ht.trans hu) hu
+    rw [← div_le_iff₀' hβ]
+    exact hle.trans h1
+  have himono : MonotoneOn (fun t => c t 1) (Ici 0) :=
+    monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
+      (f' := fun u => c u 1 * (β * c u 0 - γ))
+      (fun u hu => (hasDerivWithinAt_infected hc u hu).continuousWithinAt)
+      (fun u hu => (hasDerivWithinAt_infected hc u (interior_subset hu)).mono interior_subset)
+      fun u hu => mul_nonneg (hipos u (interior_subset hu)).le
+        (sub_nonneg.2 (hbig u (interior_subset hu)))
+  have h : c 0 1 ≤ 0 := ge_of_tendsto hlimi <| by
     filter_upwards [eventually_ge_atTop 0] with t ht
-    rw [← le_log_iff_exp_le (hspos t ht), div_le_iff₀ (div_pos hγ hβ)]
-    have h := epidemic_first_integral hc h0 hs ht
-    have h1 := hspos t ht
-    have h2 := hipos t ht
-    linarith
-  -- if enough susceptibles were left, the number of infected would not decrease
-  have hsinfγ : sinf < γ / β := by
-    refine not_le.1 fun hle => ?_
-    have hbig : ∀ t, 0 ≤ t → γ ≤ β * c t 0 := fun t ht => by
-      have h1 : sinf ≤ c t 0 := le_of_tendsto hsinf <| by
-        filter_upwards [eventually_ge_atTop t] with u hu
-        exact hsanti.antitoneOn ht (ht.trans hu) hu
-      rw [← div_le_iff₀' hβ]
-      exact hle.trans h1
-    have himono : MonotoneOn (fun t => c t 1) (Ici 0) :=
-      monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
-        (f' := fun u => c u 1 * (β * c u 0 - γ))
-        (fun u hu => (hasDerivWithinAt_infected hc u hu).continuousWithinAt)
-        (fun u hu => (hasDerivWithinAt_infected hc u (interior_subset hu)).mono interior_subset)
-        fun u hu => mul_nonneg (hipos u (interior_subset hu)).le
-          (sub_nonneg.2 (hbig u (interior_subset hu)))
-    have h : c 0 1 ≤ 0 := ge_of_tendsto hlimi <| by
-      filter_upwards [eventually_ge_atTop 0] with t ht
-      exact himono self_mem_Ici ht ht
-    exact hi.not_ge h
+    exact himono self_mem_Ici ht ht
+  exact hi.not_ge h
+
+include hs hi in
+/-- **The end of an epidemic**: the infected die out, but not the susceptibles. Their number tends
+to a limit `s_∞` with `0 < s_∞ < γ/β` that satisfies the final size equation
+`log (s(0)/s_∞) = (β/γ) (s(0) + i(0) - s_∞)`. -/
+theorem epidemic_final_state :
+    ∃ sinf ∈ Ioo 0 (γ / β), Tendsto (fun t => c t 0) atTop (𝓝 sinf) ∧
+      Tendsto (fun t => c t 1) atTop (𝓝 0) ∧
+      log (c 0 0 / sinf) = β / γ * (c 0 0 + c 0 1 - sinf) := by
+  obtain ⟨⟨sinf, hsinf⟩, -⟩ := exists_tendsto_epidemic hc h0 hs hi
+  have hlimi := tendsto_infected_zero hc h0 hs hi
+  have hsinf0 := limit_susceptible_pos hc h0 hs hi hsinf
+  have hsinfγ := limit_susceptible_lt hc h0 hs hi hsinf
   refine ⟨sinf, ⟨hsinf0, hsinfγ⟩, hsinf, hlimi, ?_⟩
   have hlim : Tendsto (fun t => c t 0 + c t 1 - γ / β * log (c t 0)) atTop
       (𝓝 (sinf + 0 - γ / β * log sinf)) :=

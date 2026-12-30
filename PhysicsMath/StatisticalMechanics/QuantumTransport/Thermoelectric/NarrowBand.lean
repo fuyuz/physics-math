@@ -129,6 +129,51 @@ private theorem eventually_sign (hne : TL ≠ TR) (E₀ : ℝ) :
   simp only [reservoirOccupation, hd]
   ring
 
+/-- For a function `g` with one sign just above `a`, the mean of `E - a` with the weight `g` over
+`[a, a + δ]` vanishes with the width `δ`. -/
+private theorem tendsto_mean_sub {g : ℝ → ℝ} (cont : Continuous g) {a s : ℝ}
+    (hs : ∀ᶠ δ in 𝓝[>] 0, ∀ E ∈ Ioc a (a + δ), 0 < s * g E) :
+    Tendsto (fun δ => (∫ E in a..a + δ, (E - a) * g E) / ∫ E in a..a + δ, g E)
+      (𝓝[>] 0) (𝓝 0) := by
+  refine squeeze_zero_norm' ?_ (tendsto_id.mono_left nhdsWithin_le_nhds)
+  filter_upwards [hs, self_mem_nhdsWithin] with δ hδ (δ0 : 0 < δ)
+  have le : a ≤ a + δ := by linarith
+  have pos : 0 < ∫ E in a..a + δ, s * g E :=
+    intervalIntegral_pos_of_pos_on ((cont.const_mul s).intervalIntegrable _ _)
+      (fun E hE => hδ E (Ioo_subset_Ioc_self hE)) (by linarith)
+  have nn : ∀ E ∈ Icc a (a + δ), 0 ≤ (E - a) * (s * g E)
+      ∧ (E - a) * (s * g E) ≤ δ * (s * g E) := by
+    intro E hE
+    rcases hE.1.eq_or_lt with h | h
+    · have := hδ (a + δ) ⟨by linarith, le_rfl⟩
+      refine ⟨by rw [← h, sub_self, zero_mul], ?_⟩
+      rw [← h, sub_self, zero_mul]
+      have hg0 : 0 ≤ s * g a :=
+        ge_of_tendsto ((cont.const_mul s).continuousWithinAt (s := Ioi a) (x := a))
+          (by
+            filter_upwards [Ioo_mem_nhdsGT (show a < a + δ by linarith)] with x hx
+            exact (hδ x (Ioo_subset_Ioc_self hx)).le)
+      exact mul_nonneg δ0.le hg0
+    · have p := (hδ E ⟨h, hE.2⟩).le
+      exact ⟨mul_nonneg (sub_nonneg.2 h.le) p,
+        mul_le_mul_of_nonneg_right (by linarith [hE.2]) p⟩
+  have i1 : IntervalIntegrable (fun E => (E - a) * (s * g E)) volume a (a + δ) :=
+    (by fun_prop : Continuous fun E => (E - a) * (s * g E)).intervalIntegrable _ _
+  have low : 0 ≤ ∫ E in a..a + δ, (E - a) * (s * g E) :=
+    integral_nonneg le fun E hE => (nn E hE).1
+  have up : ∫ E in a..a + δ, (E - a) * (s * g E) ≤ δ * ∫ E in a..a + δ, s * g E := by
+    rw [← intervalIntegral.integral_const_mul]
+    exact integral_mono_on le i1 (((cont.const_mul s).const_mul δ).intervalIntegrable _ _)
+      fun E hE => (nn E hE).2
+  have s0 : s ≠ 0 := fun h => by
+    simp [h] at pos
+  have e : (∫ E in a..a + δ, (E - a) * g E) / (∫ E in a..a + δ, g E)
+      = (∫ E in a..a + δ, (E - a) * (s * g E)) / ∫ E in a..a + δ, s * g E := by
+    simp only [mul_left_comm _ s, intervalIntegral.integral_const_mul]
+    rw [mul_div_mul_left _ _ s0]
+  rw [e, Real.norm_of_nonneg (div_nonneg low pos.le), id, div_le_iff₀ pos]
+  exact up
+
 /-- **The efficiency of a narrow band**: every electron carries the energy `E₀`, and
 `P/J_L → (μ_R - μ_L)/(E₀ - μ_L)`. -/
 theorem tendsto_efficiency_band (hne : TL ≠ TR) (hE : E₀ ≠ μL) :
@@ -139,47 +184,7 @@ theorem tendsto_efficiency_band (hne : TL ≠ TR) (hE : E₀ ≠ μL) :
   have cont : Continuous g := continuous_occupation_sub
   have cont' : Continuous fun E => (E - E₀) * g E := by fun_prop
   obtain ⟨s, hs⟩ := eventually_sign (μL := μL) (μR := μR) hne E₀
-  -- the mean energy above `E₀` of the transmitted electrons vanishes with the width
-  have mean : Tendsto (fun δ => (∫ E in E₀..E₀ + δ, (E - E₀) * g E)
-      / ∫ E in E₀..E₀ + δ, g E) (𝓝[>] 0) (𝓝 0) := by
-    refine squeeze_zero_norm' ?_ (tendsto_id.mono_left nhdsWithin_le_nhds)
-    filter_upwards [hs, self_mem_nhdsWithin] with δ hδ (δ0 : 0 < δ)
-    have le : E₀ ≤ E₀ + δ := by linarith
-    have pos : 0 < ∫ E in E₀..E₀ + δ, s * g E :=
-      intervalIntegral_pos_of_pos_on ((cont.const_mul s).intervalIntegrable _ _)
-        (fun E hE => hδ E (Ioo_subset_Ioc_self hE)) (by linarith)
-    have nn : ∀ E ∈ Icc E₀ (E₀ + δ), 0 ≤ (E - E₀) * (s * g E)
-        ∧ (E - E₀) * (s * g E) ≤ δ * (s * g E) := by
-      intro E hE
-      rcases hE.1.eq_or_lt with h | h
-      · have := hδ (E₀ + δ) ⟨by linarith, le_rfl⟩
-        refine ⟨by rw [← h, sub_self, zero_mul], ?_⟩
-        rw [← h, sub_self, zero_mul]
-        have hg0 : 0 ≤ s * g E₀ :=
-          ge_of_tendsto ((cont.const_mul s).continuousWithinAt (s := Ioi E₀) (x := E₀))
-            (by
-              filter_upwards [Ioo_mem_nhdsGT (show E₀ < E₀ + δ by linarith)] with x hx
-              exact (hδ x (Ioo_subset_Ioc_self hx)).le)
-        exact mul_nonneg δ0.le hg0
-      · have p := (hδ E ⟨h, hE.2⟩).le
-        exact ⟨mul_nonneg (sub_nonneg.2 h.le) p,
-          mul_le_mul_of_nonneg_right (by linarith [hE.2]) p⟩
-    have i1 : IntervalIntegrable (fun E => (E - E₀) * (s * g E)) volume E₀ (E₀ + δ) :=
-      (by fun_prop : Continuous fun E => (E - E₀) * (s * g E)).intervalIntegrable _ _
-    have low : 0 ≤ ∫ E in E₀..E₀ + δ, (E - E₀) * (s * g E) :=
-      integral_nonneg le fun E hE => (nn E hE).1
-    have up : ∫ E in E₀..E₀ + δ, (E - E₀) * (s * g E) ≤ δ * ∫ E in E₀..E₀ + δ, s * g E := by
-      rw [← intervalIntegral.integral_const_mul]
-      exact integral_mono_on le i1 (((cont.const_mul s).const_mul δ).intervalIntegrable _ _)
-        fun E hE => (nn E hE).2
-    have s0 : s ≠ 0 := fun h => by
-      simp [h] at pos
-    have e : (∫ E in E₀..E₀ + δ, (E - E₀) * g E) / (∫ E in E₀..E₀ + δ, g E)
-        = (∫ E in E₀..E₀ + δ, (E - E₀) * (s * g E)) / ∫ E in E₀..E₀ + δ, s * g E := by
-      simp only [mul_left_comm _ s, intervalIntegral.integral_const_mul]
-      rw [mul_div_mul_left _ _ s0]
-    rw [e, Real.norm_of_nonneg (div_nonneg low pos.le), id, div_le_iff₀ pos]
-    exact up
+  have mean := tendsto_mean_sub cont hs
   have h := (tendsto_const_nhds (x := μR - μL)).div (mean.const_add (E₀ - μL))
     (by rw [add_zero]; exact sub_ne_zero.2 hE)
   rw [add_zero] at h

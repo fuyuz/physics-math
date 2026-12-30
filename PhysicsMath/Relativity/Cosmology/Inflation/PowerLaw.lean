@@ -122,7 +122,8 @@ theorem powerLawField_equation (hlam : 0 < lam) (hκ : 0 < κ) (ht : 0 < t) :
     unfold V exponentialPotential
     fun_prop
   refine scalarField_equation (k := 0) (Λ := 0) (a := powerScaleFactor p)
-    (fun s hs => friedmannEquations_powerLawInflation hlam hκ hs) hκ.ne' ht
+    (Filter.eventually_of_mem ((powerScaleFactor p).isOpen_times.mem_nhds ht) fun s hs =>
+      friedmannEquations_powerLawInflation hlam hκ hs) hκ.ne' ht
     hφ.differentiableAt ?_ hV.hasDerivAt h0
   exact (hasDerivAt_deriv_powerLawField p κ ht).differentiableAt.hasDerivAt
 

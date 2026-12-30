@@ -163,10 +163,7 @@ theorem expectation_mono (hlam : 0 ≤ lam) (hle : lam ≤ lam') {A₀ B₀ : Fi
   have hr := isRateMatrix_coupledRate (G := G) hlam hlam'
   have hdist : IsDistribution (P 0) := by
     rw [hP0]
-    exact ⟨fun Q => by
-      rw [Pi.single_apply]
-      split_ifs
-      exacts [zero_le_one, le_rfl], by simp [Finset.sum_pi_single']⟩
+    exact isDistribution_single _
   have hPt := isDistribution_of_solves_Ici hr hP hdist ht
   -- The marginals of the joint process are the two processes.
   have hmarg : ∀ (φ : Finset V × Finset V → Finset V) (l : ℝ) (p : ℝ → Finset V → ℝ)

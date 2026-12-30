@@ -80,14 +80,8 @@ theorem norm_timeCorrelation_sub_le_commutator {H : selfAdjoint (Op Q)} {M : Op 
       ⟪T B x, y⟫_ℂ = ⟪x, T B y⟫_ℂ := fun hB x y => (hB.map T).isSymmetric x y
   have hexp : ∀ (s : ℝ) (v : EuclideanSpace ℂ (Config Q)) (ε : ℝ),
       T (H : Op Q) v = (ε : ℂ) • v →
-      T (propagator H s : Op Q) v = Complex.exp (Complex.I * (s * ε : ℝ)) • v := by
-    intro s v ε hv
-    have hcont : Continuous T := continuous_toEuclideanCLM continuous_id
-    let +nondep : NormedAlgebra ℚ (Op Q) := .restrictScalars ℚ ℂ (Op Q)
-    rw [coe_propagator, map_exp T hcont]
-    refine exp_apply_of_apply_eq_smul ?_
-    rw [← Complex.coe_smul, smul_smul, map_smul, _root_.smul_apply, hv, smul_smul]
-    push_cast
+      T (propagator H s : Op Q) v = Complex.exp (Complex.I * (s * ε : ℝ)) • v := fun s v ε hv => by
+    rw [hT, propagator_apply_eigenvector H hv, Complex.ofReal_mul]
     ring_nf
   -- the correlation as a sum over energy eigenstates
   have hsum : ∀ s : ℝ, timeCorrelation H M ψ s

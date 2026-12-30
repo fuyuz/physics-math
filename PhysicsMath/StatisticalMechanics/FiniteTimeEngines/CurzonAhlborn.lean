@@ -144,15 +144,12 @@ theorem efficiency_at_greatest_power_curzonAhlborn (hh : 0 < κh) (hc : 0 < κc)
     have e : Th = Tc / (y / x) := by
       rw [q0, eq_comm, mul_eq_zero, sub_eq_zero] at q
       exact q.resolve_left κ0
-    have hsq : (y / x) ^ 2 = Tc / Th := by
-      rw [r, sq_sqrt (div_pos hTc hTh).le]
+    have hsq : (y / x) ^ 2 * Th = Tc := by
+      rw [r, sq_sqrt (div_pos hTc hTh).le, div_mul_cancel₀ _ hTh.ne']
     have r1 : y / x = 1 := by
-      have e' : Tc / Th = y / x := by
-        rw [div_eq_iff hTh.ne']
-        rw [eq_div_iff r0.ne'] at e
-        linear_combination -e
-      rw [e', pow_two] at hsq
-      exact mul_right_cancel₀ r0.ne' (hsq.trans (one_mul _).symm)
+      have h0 : Th * (y / x) * (y / x - 1) = 0 := by
+        linear_combination hsq - (eq_div_iff r0.ne').1 e
+      exact sub_eq_zero.1 ((mul_eq_zero.1 h0).resolve_left (mul_pos hTh r0).ne')
     rw [q0, zero_mul, zero_div, r1, sub_self]
   · rw [mul_div_cancel_left₀ _ q0]
 

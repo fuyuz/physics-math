@@ -75,8 +75,7 @@ theorem shakenPendulumLagrangian_eq_kinetic_sub_potential (hh : ContDiff ℝ 3 h
       (deriv h t + l * (-sin (θ t) * deriv θ t)) t :=
     ((hh.differentiable (by norm_num)) t).hasDerivAt.add ((hθ t).hasDerivAt.cos.const_mul l)
   rw [hx.deriv, hy.deriv]
-  change m / 2 * ((l * cos (θ t) * deriv θ t) ^ 2 + (deriv h t - l * sin (θ t) * deriv θ t) ^ 2)
-      - m * g * (h t + l * cos (θ t)) = _
+  simp only [shakenPendulumLagrangian, Lagrangian.ofContDiff]
   ring
 
 /-- The momentum `∂L/∂θ' = m l² θ' - m l h' sin θ`. -/

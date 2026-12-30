@@ -1,6 +1,6 @@
 module
 
-public import Mathlib.Analysis.Calculus.ParametricIntegral
+public import PhysicsMath.Mathematics.FermiDerivative
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import PhysicsMath.Mathematics.FermiDifferences
 public import PhysicsMath.StatisticalMechanics.QuantumTransport.Noise
@@ -120,65 +120,13 @@ private theorem hasDerivAt_landauerCurrent (hm : Measurable 𝒯) (h0 : ∀ E, 0
     (h1 : ∀ E, 𝒯 E ≤ 1) (μ V₀ : ℝ) (hT : 0 < T) :
     HasDerivAt (fun V => landauerCurrent 𝒯 (μ + V) T μ T)
       ((2 * π)⁻¹ * ∫ x, 𝒯 (μ + V₀ + T * x) * fermiWeight x) V₀ := by
-  have hT0 := hT.ne'
-  set F : ℝ → ℝ → ℝ := fun V E =>
-    𝒯 E * (reservoirOccupation (μ + V) T E - reservoirOccupation μ T E) with hF
-  set F' : ℝ → ℝ → ℝ := fun V E => 𝒯 E * (fermiWeight ((E - (μ + V)) / T) / T) with hF'
-  have hFint : ∀ V, Integrable (F V) := fun V => by
-    have h := integrable_mul_reservoirOccupation_sub hm h0 h1 1 0 (μ + V) μ hT hT
-    simpa only [zero_mul, add_zero, one_mul] using h
-  have hFm : ∀ V, AEStronglyMeasurable (F' V) := fun V => by
-    refine (hm.mul (Measurable.div_const ?_ _)).aestronglyMeasurable
-    exact continuous_fermiWeight.measurable.comp ((measurable_id.sub_const _).div_const _)
-  set bound : ℝ → ℝ := fun E => exp (1 / T) / T * exp (-|(E - (μ + V₀)) / T|) with hbound
-  have hb : Integrable bound := by
-    have h : Integrable fun y : ℝ => exp (-|y|) := by
-      refine integrable_of_abs_le_expWeight
-        (continuous_exp.comp continuous_abs.neg).aestronglyMeasurable (K := 1) (n := 0)
-        fun y => ?_
-      rw [abs_of_pos (exp_pos _), pow_zero, one_mul, one_mul]
-    exact ((h.comp_div hT0).comp_sub_right (μ + V₀)).const_mul _
-  have hdiff : ∀ E V, HasDerivAt (fun V => F V E) (F' V E) V := by
-    intro E V
-    have hy : HasDerivAt (fun V => (E - (μ + V)) / T) (-1 / T) V :=
-      (((hasDerivAt_id' V).const_add μ).const_sub E).div_const T
-    have h := (((hasDerivAt_fermi _).comp V hy).sub_const
-      (reservoirOccupation μ T E)).const_mul (𝒯 E)
-    refine h.congr_deriv ?_
-    rw [hF']
-    ring
-  have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le (F := F) (F' := F')
-    (x₀ := V₀) (s := Metric.ball V₀ 1) (bound := bound) (Metric.ball_mem_nhds _ one_pos)
-    (Eventually.of_forall fun V => (hFint V).aestronglyMeasurable) (hFint V₀) (hFm V₀)
-    (Eventually.of_forall fun E V hV => ?_) hb
-    (Eventually.of_forall fun E V _ => hdiff E V)
-  · have h := key.2.const_mul (2 * π)⁻¹
-    have hsub : ∫ E, F' V₀ E = ∫ x, 𝒯 (μ + V₀ + T * x) * fermiWeight x := by
-      have e : (fun x => 𝒯 (μ + V₀ + T * x) * fermiWeight x)
-          = fun x => T * F' V₀ (T * x + (μ + V₀)) := by
-        funext x
-        rw [hF']
-        dsimp only
-        rw [add_sub_cancel_right, mul_div_cancel_left₀ _ hT0, add_comm (T * x)]
-        field_simp
-      rw [e, integral_const_mul, Measure.integral_comp_mul_left
-        (fun y => F' V₀ (y + (μ + V₀))), integral_add_right_eq_self (F' V₀), abs_inv,
-        abs_of_pos hT, smul_eq_mul, mul_inv_cancel_left₀ hT0]
-    rw [hsub] at h
-    exact h
-  · rw [hF', hbound]
-    dsimp only
-    rw [Real.norm_of_nonneg (mul_nonneg (h0 E) (div_nonneg (fermiWeight_pos _).le hT.le)),
-      div_mul_eq_mul_div]
-    refine (mul_le_of_le_one_left (div_nonneg (fermiWeight_pos _).le hT.le) (h1 E)).trans
-      (div_le_div_of_nonneg_right ((fermiWeight_le_exp_neg_abs _).trans ?_) hT.le)
-    rw [← exp_add, exp_le_exp]
-    have h : |(E - (μ + V₀)) / T| - |(E - (μ + V)) / T| ≤ 1 / T := by
-      refine (abs_sub_abs_le_abs_sub _ _).trans ?_
-      have e : (E - (μ + V₀)) / T - (E - (μ + V)) / T = (V - V₀) / T := by ring
-      rw [e, abs_div, abs_of_pos hT]
-      exact div_le_div_of_nonneg_right (mem_ball_iff_norm.1 hV).le hT.le
-    linarith
+  have hg : ∃ (C : ℝ) (p : ℕ), ∀ x, |𝒯 x| ≤ C * (1 + |x|) ^ p := ⟨1, 0, fun x => by
+    rw [abs_of_nonneg (h0 x), pow_zero, mul_one]
+    exact h1 x⟩
+  have h := (hasDerivAt_integral_mul_fermi_sub_chemicalPotential hm hg (μ + V₀) μ hT
+    hT).comp_const_add μ V₀
+  simpa only [landauerCurrent, reservoirOccupation, thermalMoment, pow_zero, one_mul]
+    using h.const_mul (2 * π)⁻¹
 
 /-- **The differential conductance at low voltage and temperature** is the transmission at the
 Fermi energy: `dI/dV → 𝒯(μ) / (2π)` for `V → 0` and `T → 0`. -/

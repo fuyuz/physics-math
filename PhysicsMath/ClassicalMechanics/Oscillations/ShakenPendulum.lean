@@ -205,10 +205,10 @@ private theorem state_oscillator (hν : ν ≠ 0) {a τ : ℝ} (hτ : 0 ≤ τ)
 
 /-- The state during the first half of a period. -/
 theorem IsShakenPendulumMotion.state_first (h : IsShakenPendulumMotion ω₀ d s x v)
-    (hd : ω₀ ^ 2 < d ^ 2) (n : ℤ) {τ : ℝ} (hτ : τ ∈ Icc 0 s) :
+    (hκ : growthRate ω₀ d ≠ 0) (n : ℤ) {τ : ℝ} (hτ : τ ∈ Icc 0 s) :
     ![x (2 * n * s + τ), v (2 * n * s + τ)]
       = hyperbolicFlow (growthRate ω₀ d) τ *ᵥ ![x (2 * n * s), v (2 * n * s)] := by
-  refine state_hyperbolic (growthRate_pos hd).ne' hτ.1 h.hasDerivAt_position
+  refine state_hyperbolic hκ hτ.1 h.hasDerivAt_position
     h.continuous_velocity fun t ht => ?_
   have e : growthRate ω₀ d ^ 2 = ω₀ ^ 2 + d ^ 2 := by
     rw [growthRate, sq_sqrt (by positivity), add_comm]
@@ -234,7 +234,7 @@ theorem IsShakenPendulumMotion.state_period (h : IsShakenPendulumMotion ω₀ d 
     (hd : ω₀ ^ 2 < d ^ 2) (hs : 0 ≤ s) (n : ℤ) :
     ![x (2 * (n + 1 : ℤ) * s), v (2 * (n + 1 : ℤ) * s)]
       = periodMatrix ω₀ d s *ᵥ ![x (2 * n * s), v (2 * n * s)] := by
-  have h1 := h.state_first hd n (right_mem_Icc.2 hs)
+  have h1 := h.state_first (growthRate_pos hd).ne' n (right_mem_Icc.2 hs)
   have h2 := h.state_second hd n (right_mem_Icc.2 hs)
   rw [show (2 * n + 1) * s = 2 * n * s + s by ring] at h2
   rw [show 2 * ((n + 1 : ℤ) : ℝ) * s = 2 * n * s + s + s by push_cast; ring, h2, h1,
@@ -247,6 +247,53 @@ private noncomputable def piece (ω₀ d s : ℝ) (z : ℤ → Fin 2 → ℝ) (k
   if Even k then hyperbolicFlow (growthRate ω₀ d) (t - k * s) *ᵥ z (k / 2)
   else oscillatorFlow (shakenFrequency ω₀ d) (t - k * s)
     *ᵥ (hyperbolicFlow (growthRate ω₀ d) s *ᵥ z (k / 2))
+
+/-- The components of `hyperbolicFlow` solve `x'' = κ² x`. -/
+private theorem hasDerivAt_hyperbolicFlow (hκ : κ ≠ 0) (c : ℝ) (w : Fin 2 → ℝ) (t : ℝ) :
+    HasDerivAt (fun t => (hyperbolicFlow κ (t - c) *ᵥ w) 0)
+        ((hyperbolicFlow κ (t - c) *ᵥ w) 1) t
+      ∧ HasDerivAt (fun t => (hyperbolicFlow κ (t - c) *ᵥ w) 1)
+        (κ ^ 2 * (hyperbolicFlow κ (t - c) *ᵥ w) 0) t := by
+  have hlin : HasDerivAt (fun t => κ * (t - c)) κ t := by
+    simpa using ((hasDerivAt_id t).sub_const c).const_mul κ
+  have e0 : ∀ u, (hyperbolicFlow κ (u - c) *ᵥ w) 0
+      = cosh (κ * (u - c)) * w 0 + sinh (κ * (u - c)) / κ * w 1 := fun u => by
+    simp [hyperbolicFlow, mulVec, dotProduct, Fin.sum_univ_two]
+  have e1 : ∀ u, (hyperbolicFlow κ (u - c) *ᵥ w) 1
+      = κ * sinh (κ * (u - c)) * w 0 + cosh (κ * (u - c)) * w 1 := fun u => by
+    simp [hyperbolicFlow, mulVec, dotProduct, Fin.sum_univ_two]
+  simp only [e0, e1]
+  constructor
+  · refine ((hlin.cosh.mul_const (w 0)).add
+      ((hlin.sinh.div_const κ).mul_const (w 1))).congr_deriv ?_
+    field_simp
+  · refine (((hlin.sinh.const_mul κ).mul_const (w 0)).add
+      (hlin.cosh.mul_const (w 1))).congr_deriv ?_
+    field_simp
+
+/-- The components of `oscillatorFlow` solve `x'' = -ν² x`. -/
+private theorem hasDerivAt_oscillatorFlow (hν : ν ≠ 0) (c : ℝ) (w : Fin 2 → ℝ) (t : ℝ) :
+    HasDerivAt (fun t => (oscillatorFlow ν (t - c) *ᵥ w) 0)
+        ((oscillatorFlow ν (t - c) *ᵥ w) 1) t
+      ∧ HasDerivAt (fun t => (oscillatorFlow ν (t - c) *ᵥ w) 1)
+        (-ν ^ 2 * (oscillatorFlow ν (t - c) *ᵥ w) 0) t := by
+  have hlin : HasDerivAt (fun t => ν * (t - c)) ν t := by
+    simpa using ((hasDerivAt_id t).sub_const c).const_mul ν
+  have e0 : ∀ u, (oscillatorFlow ν (u - c) *ᵥ w) 0
+      = cos (ν * (u - c)) * w 0 + sin (ν * (u - c)) / ν * w 1 := fun u => by
+    simp [oscillatorFlow, mulVec, dotProduct, Fin.sum_univ_two]
+  have e1 : ∀ u, (oscillatorFlow ν (u - c) *ᵥ w) 1
+      = -(ν * sin (ν * (u - c))) * w 0 + cos (ν * (u - c)) * w 1 := fun u => by
+    simp [oscillatorFlow, mulVec, dotProduct, Fin.sum_univ_two]
+  simp only [e0, e1]
+  constructor
+  · refine ((hlin.cos.mul_const (w 0)).add
+      ((hlin.sin.div_const ν).mul_const (w 1))).congr_deriv ?_
+    field_simp
+  · refine (((hlin.sin.const_mul ν).neg.mul_const (w 0)).add
+      (hlin.cos.mul_const (w 1))).congr_deriv ?_
+    field_simp
+    ring
 
 /-- **There is a motion with any initial angle and angular velocity.** -/
 theorem exists_isShakenPendulumMotion (hd : ω₀ ^ 2 < d ^ 2) (hs : 0 < s) (y : Fin 2 → ℝ) :
@@ -295,48 +342,11 @@ theorem exists_isShakenPendulumMotion (hd : ω₀ ^ 2 < d ^ 2) (hs : 0 < s) (y :
   have hder : ∀ (k : ℤ) (t : ℝ), HasDerivAt (fun t => g k t 0) (g k t 1) t
       ∧ HasDerivAt (fun t => g k t 1) (acc k t) t := by
     intro k t
-    have hlin : ∀ a : ℝ, HasDerivAt (fun t => a * (t - k * s)) a t := fun a => by
-      simpa using ((hasDerivAt_id t).sub_const (k * s)).const_mul a
     by_cases hk : Even k
-    · set w := z (k / 2)
-      have e0 : (fun t => g k t 0)
-          = fun t => cosh (κ * (t - k * s)) * w 0 + sinh (κ * (t - k * s)) / κ * w 1 := by
-        funext u
-        simp [hg, piece, hk, ← hκ, hyperbolicFlow, mulVec, dotProduct, Fin.sum_univ_two, w]
-      have e1 : (fun t => g k t 1)
-          = fun t => κ * sinh (κ * (t - k * s)) * w 0 + cosh (κ * (t - k * s)) * w 1 := by
-        funext u
-        simp [hg, piece, hk, ← hκ, hyperbolicFlow, mulVec, dotProduct, Fin.sum_univ_two, w]
-      have hC := (hlin κ).cosh
-      have hS := (hlin κ).sinh
-      constructor
-      · rw [e0, congrFun e1 t]
-        refine ((hC.mul_const (w 0)).add ((hS.div_const κ).mul_const (w 1))).congr_deriv ?_
-        field_simp
-      · rw [e1]
-        simp only [hacc, ite_eq_left hk, congrFun e0 t]
-        refine (((hS.const_mul κ).mul_const (w 0)).add (hC.mul_const (w 1))).congr_deriv ?_
-        field_simp
-    · set w := hyperbolicFlow κ s *ᵥ z (k / 2)
-      have e0 : (fun t => g k t 0)
-          = fun t => cos (ν * (t - k * s)) * w 0 + sin (ν * (t - k * s)) / ν * w 1 := by
-        funext u
-        simp [hg, piece, hk, ← hκ, ← hν, oscillatorFlow, mulVec, dotProduct, Fin.sum_univ_two, w]
-      have e1 : (fun t => g k t 1)
-          = fun t => -(ν * sin (ν * (t - k * s))) * w 0 + cos (ν * (t - k * s)) * w 1 := by
-        funext u
-        simp [hg, piece, hk, ← hκ, ← hν, oscillatorFlow, mulVec, dotProduct, Fin.sum_univ_two, w]
-      have hC := (hlin ν).cos
-      have hS := (hlin ν).sin
-      constructor
-      · rw [e0, congrFun e1 t]
-        refine ((hC.mul_const (w 0)).add ((hS.div_const ν).mul_const (w 1))).congr_deriv ?_
-        field_simp
-      · rw [e1]
-        simp only [hacc, ite_eq_right hk, congrFun e0 t]
-        refine ((((hS.const_mul ν).neg).mul_const (w 0)).add (hC.mul_const (w 1))).congr_deriv ?_
-        field_simp
-        ring
+    · simp only [hacc, hg, piece, ite_eq_left hk, ← hκ]
+      exact hasDerivAt_hyperbolicFlow hκ0 _ _ t
+    · simp only [hacc, hg, piece, ite_eq_right hk, ← hκ, ← hν]
+      exact hasDerivAt_oscillatorFlow hν0 _ _ t
   have ha : ∀ i : Fin 2, ∀ k : ℤ, g k ((k + 1) * s) i = g (k + 1) ((k + 1) * s) i :=
     fun i k => congrFun (hagree k) i
   set x := glue (fun k t => g k t 0) s with hx

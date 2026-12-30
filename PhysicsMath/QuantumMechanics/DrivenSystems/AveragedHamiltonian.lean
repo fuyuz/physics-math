@@ -62,30 +62,22 @@ variable {ħ T J : ℝ} {Ham : ℝ → Observable H}
 /-- The **averaged Hamiltonian** `(1/T) ∫₀ᵀ H t dt`. -/
 noncomputable def averagedHamiltonian (Ham : ℝ → Observable H) (T : ℝ) : Observable H :=
   ⟨T⁻¹ • ∫ t in (0 : ℝ)..T, (Ham t : H →L[ℂ] H), by
-    refine (IsSelfAdjoint.all _).smul ?_
-    rw [IsSelfAdjoint, intervalIntegral_eq_integral_uIoc, star_smul, star_trivial]
-    refine congrArg _ (((starL' ℝ : (H →L[ℂ] H) ≃L[ℝ] (H →L[ℂ] H)).integral_comp_comm
-      _).symm.trans ?_)
-    simp [selfAdjoint.star_val_eq]⟩
+    refine (IsSelfAdjoint.all _).smul (isSelfAdjoint_iff.2 ?_)
+    simp only [← intervalIntegral_star, selfAdjoint.star_val_eq]⟩
 
 /-- **The first correction** of the Magnus expansion,
 `1/(2iħT) ∫₀ᵀ dt₁ ∫₀^{t₁} dt₂ [H t₁, H t₂]`. -/
 noncomputable def magnusCorrection (ħ : ℝ) (Ham : ℝ → Observable H) (T : ℝ) : Observable H :=
   ⟨(1 / (2 * Complex.I * ħ * T)) • ∫ t in (0 : ℝ)..T, ∫ s in (0 : ℝ)..t,
       ⁅(Ham t : H →L[ℂ] H), (Ham s : H →L[ℂ] H)⁆, by
-    have hstar : ∀ (f : ℝ → H →L[ℂ] H) (b : ℝ),
-        star (∫ t in (0 : ℝ)..b, f t) = ∫ t in (0 : ℝ)..b, star (f t) := fun f b => by
-      rw [intervalIntegral_eq_integral_uIoc, intervalIntegral_eq_integral_uIoc, star_smul,
-        star_trivial]
-      exact congrArg _ ((starL' ℝ : (H →L[ℂ] H) ≃L[ℝ] (H →L[ℂ] H)).integral_comp_comm _).symm
     have hc : star (1 / (2 * Complex.I * ħ * T)) = -(1 / (2 * Complex.I * ħ * T)) := by
       simp [Complex.conj_ofReal, neg_mul, mul_neg]
     have hcomm : ∀ t s : ℝ, star ⁅(Ham t : H →L[ℂ] H), (Ham s : H →L[ℂ] H)⁆
         = -⁅(Ham t : H →L[ℂ] H), (Ham s : H →L[ℂ] H)⁆ := fun t s => by
       simp only [Ring.lie_def, star_sub, star_mul, selfAdjoint.star_val_eq, neg_sub]
     refine isSelfAdjoint_iff.2 ?_
-    rw [star_smul, hc, hstar]
-    simp only [hstar, hcomm, intervalIntegral.integral_neg, neg_smul_neg]⟩
+    rw [star_smul, hc, ← intervalIntegral_star]
+    simp only [← intervalIntegral_star, hcomm, intervalIntegral.integral_neg, neg_smul_neg]⟩
 
 variable (hc : Continuous fun t => (Ham t : H →L[ℂ] H))
 include hc
@@ -137,17 +129,6 @@ theorem norm_propagator_sub_exp_average_le (hT : 0 ≤ T)
       ≤ (J * T / ħ) ^ 2 :=
   norm_sub_exp_average hc hT hJ
 
-omit hc in
-/-- The exponential of `-i` times a self-adjoint operator is a contraction. -/
-private theorem norm_exp_le_one (A : Observable H) (ħ t : ℝ) :
-    ‖exp ((-(Complex.I * t / ħ)) • (A : H →L[ℂ] H))‖ ≤ 1 := by
-  let +nondep : NormedAlgebra ℚ (H →L[ℂ] H) := .restrictScalars ℚ ℂ (H →L[ℂ] H)
-  refine CStarRing.norm_le_one_of_mem_unitary (exp_mem_unitary_of_mem_skewAdjoint ?_)
-  rw [skewAdjoint.mem_iff, star_smul, selfAdjoint.star_val_eq, ← neg_smul]
-  congr 1
-  rw [Complex.star_def, map_neg, map_div₀, map_mul, Complex.conj_I, Complex.conj_ofReal,
-    Complex.conj_ofReal, neg_mul, neg_div]
-
 /-- The error after `n` periods is at most `n` times the error after one period. -/
 private theorem norm_nat_mul_le (hp : Function.Periodic Ham T) (A : Observable H) (n : ℕ)
     {ε : ℝ} (h : ‖propagator ħ Ham T - exp ((-(Complex.I * T / ħ)) • (A : H →L[ℂ] H))‖ ≤ ε) :
@@ -163,7 +144,8 @@ private theorem norm_nat_mul_le (hp : Function.Periodic Ham T) (A : Observable H
   rw [propagator_nat_mul_period hc hp, e, exp_nsmul]
   exact (norm_pow_sub_pow_le_of_norm_le_one
     (CStarRing.norm_le_one_of_mem_unitary (propagator_mem_unitary hc T))
-    (norm_exp_le_one A ħ T) n).trans (mul_le_mul_of_nonneg_left h n.cast_nonneg)
+    (CStarRing.norm_le_one_of_mem_unitary (exp_smul_mem_unitary A ħ T)) n).trans
+      (mul_le_mul_of_nonneg_left h n.cast_nonneg)
 
 /-- **`n` periods of a fast drive**: `‖U (nT) - exp (-i H̄ nT / ħ)‖ ≤ n (JT/ħ)²`. -/
 theorem norm_propagator_nat_mul_sub_exp_average_le (hT : 0 ≤ T)

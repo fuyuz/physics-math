@@ -141,10 +141,7 @@ theorem sq_sum_abs_sub_le (hτ : 0 ≤ τ)
   have hp := pos_of_solves hrc hrate h hp0
   have hpc : ∀ i, ContinuousOn (fun t => p t i) (Icc 0 τ) := fun i t ht =>
     (h t ht i).continuousWithinAt
-  have hflux : ∀ i j, ContinuousOn (fun t => flux (r t) (p t) i j) (Icc 0 τ) := fun i j => by
-    unfold flux
-    split_ifs
-    exacts [continuousOn_const, (hpc i).mul (hrc i j)]
+  have hflux := continuousOn_flux hrc hpc
   have hrhs : ∀ i, ContinuousOn (fun t => masterRHS (r t) (p t) i) (Icc 0 τ) := fun i =>
     continuousOn_finsetSum _ fun j _ => (hflux j i).sub (hflux i j)
   have hact : ContinuousOn (fun t => totalActivityRate (r t) (p t)) (Icc 0 τ) :=

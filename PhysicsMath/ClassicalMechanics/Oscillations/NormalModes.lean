@@ -76,8 +76,8 @@ theorem mass_apply_eq_repr (i : ι) (q : E) : S.mass (N.basis i) q = N.basis.rep
 theorem stiffness_basis (i : ι) :
     S.stiffness (N.basis i) = N.eigenvalue i • S.mass (N.basis i) := by
   refine ContinuousLinearMap.coe_injective (N.basis.ext fun j => ?_)
-  change S.stiffness (N.basis i) (N.basis j) = N.eigenvalue i * S.mass (N.basis i) (N.basis j)
-  rw [N.stiffness_eq, N.mass_eq, mul_ite, mul_one, mul_zero]
+  simp only [ContinuousLinearMap.coe_coe, _root_.smul_apply, smul_eq_mul, N.stiffness_eq,
+    N.mass_eq, mul_ite, mul_one, mul_zero]
 
 theorem stiffness_apply (i : ι) (q : E) :
     S.stiffness q (N.basis i) = N.eigenvalue i * S.mass (N.basis i) q := by
@@ -124,7 +124,7 @@ theorem isSolution_iff_coordinates {ι : Type*} [DecidableEq ι] [Finite ι] (N 
       rw [this]
       exact ContDiff.sum fun i _ => (h i).1.smul contDiff_const
     refine ⟨hq, fun t => ContinuousLinearMap.coe_injective (N.basis.ext fun i => ?_)⟩
-    change (S.mass (deriv (deriv q) t) + S.stiffness (q t)) (N.basis i) = 0
+    simp only [ContinuousLinearMap.coe_coe, _root_.zero_apply]
     rw [component, ← coord i hq]
     exact (h i).2 t
 
@@ -174,8 +174,7 @@ theorem isSolution_iff (q : ℝ → E) :
       refine eq_cosMode_add_sinMode (fun s => (hy2.differentiable two_ne_zero s).hasDerivAt)
         (fun s => ?_) t
       refine ((hy1.differentiable one_ne_zero) s).hasDerivAt.congr_deriv ?_
-      have := (hc i).2 s
-      change deriv (deriv (y i)) s + N.eigenvalue i * y i s = 0 at this
+      have : deriv (deriv (y i)) s + N.eigenvalue i * y i s = 0 := (hc i).2 s
       linarith
     rw [superposition, ← N.basis.sum_repr (q t)]
     refine Finset.sum_congr rfl fun i _ => ?_

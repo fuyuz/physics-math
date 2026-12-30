@@ -99,6 +99,15 @@ theorem eq_of_hasDerivAt_masterRHS_add {r : ι → ι → ℝ} {g y z : ℝ → 
   rw [dist_add_right]
   exact (masterOperator r).lipschitzWith.dist_le_mul a b
 
+omit [Fintype ι] in
+/-- The fluxes along a continuous curve of distributions with continuous rates are continuous. -/
+theorem continuousOn_flux {s : Set ℝ} (hr : ∀ i j, ContinuousOn (fun t => r t i j) s)
+    (hp : ∀ i, ContinuousOn (fun t => p t i) s) (i j : ι) :
+    ContinuousOn (fun t => flux (r t) (p t) i j) s := by
+  unfold flux
+  split_ifs
+  exacts [continuousOn_const, (hp i).mul (hr i j)]
+
 /-- The matrix `K` of the master equation `p' i = ∑ j, K i j p j`. -/
 private def generator (r : ι → ι → ℝ) (i j : ι) : ℝ :=
   (if j = i then 0 else r j i) - if j = i then ∑ k, (if i = k then 0 else r i k) else 0

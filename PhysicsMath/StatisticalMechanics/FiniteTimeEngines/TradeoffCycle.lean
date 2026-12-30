@@ -69,19 +69,13 @@ include h
 private theorem continuousOn_p (i : ι) : ContinuousOn (fun t => p t i) (Icc 0 τ) := fun t ht =>
   (h.master t ht i).continuousWithinAt
 
-private theorem continuousOn_flux {r : ℝ → ι → ι → ℝ}
-    (hr : ∀ i j, ContinuousOn (fun t => r t i j) (Icc 0 τ)) (i j : ι) :
-    ContinuousOn (fun t => flux (r t) (p t) i j) (Icc 0 τ) := by
-  unfold flux
-  split_ifs
-  exacts [continuousOn_const, (continuousOn_p h i).mul (hr i j)]
-
 private theorem continuousOn_bathHeat {q r : ℝ → ι → ι → ℝ}
     (hr : ∀ i j, ContinuousOn (fun t => r t i j) (Icc 0 τ))
     (hq : ∀ i j, ContinuousOn (fun t => q t i j) (Icc 0 τ)) :
     ContinuousOn (fun t => bathHeat (q t) (r t) (p t)) (Icc 0 τ) :=
   (continuousOn_finsetSum _ fun i _ => continuousOn_finsetSum _ fun j _ =>
-    ((continuousOn_flux h hr i j).sub (continuousOn_flux h hr j i)).mul (hq i j)).div_const 2
+    ((continuousOn_flux hr (continuousOn_p h) i j).sub
+      (continuousOn_flux hr (continuousOn_p h) j i)).mul (hq i j)).div_const 2
 
 private theorem continuousOn_tradeoffCoefficient {q r : ℝ → ι → ι → ℝ}
     (hr : ∀ i j, ContinuousOn (fun t => r t i j) (Icc 0 τ))
@@ -89,7 +83,8 @@ private theorem continuousOn_tradeoffCoefficient {q r : ℝ → ι → ι → �
     ContinuousOn (fun t => tradeoffCoefficient (q t) (r t) (p t)) (Icc 0 τ) :=
   (continuousOn_finsetSum _ fun i _ => continuousOn_finsetSum _ fun j _ =>
     ((hq i j).pow 2).mul
-      ((continuousOn_flux h hr i j).add (continuousOn_flux h hr j i))).div_const 4
+      ((continuousOn_flux hr (continuousOn_p h) i j).add
+        (continuousOn_flux hr (continuousOn_p h) j i))).div_const 4
 
 /-- The rate of change of the entropy of the system, `-∑ ṗ log p`. -/
 private noncomputable def entropyRate (rh rc : ℝ → ι → ι → ℝ) (p : ℝ → ι → ℝ) (t : ℝ) : ℝ :=
@@ -101,7 +96,7 @@ private theorem continuousOn_entropyRate : ContinuousOn (entropyRate rh rc p) (I
   have hr : ∀ i j, ContinuousOn (fun t => (rh t + rc t) i j) (Icc 0 τ) := fun i j =>
     (h.continuous i j).1.add (h.continuous i j).2.1
   exact continuousOn_finsetSum _ fun j _ =>
-    (continuousOn_flux h hr j i).sub (continuousOn_flux h hr i j)
+    (continuousOn_flux hr (continuousOn_p h) j i).sub (continuousOn_flux hr (continuousOn_p h) i j)
 
 /-- The entropy of the system does not change over a period. -/
 private theorem integral_entropyRate : ∫ t in (0 : ℝ)..τ, entropyRate rh rc p t = 0 := by
