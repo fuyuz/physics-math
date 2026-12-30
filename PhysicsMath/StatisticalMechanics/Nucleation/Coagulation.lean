@@ -25,8 +25,8 @@ equations.
 ## Main results
 - `isSmoluchowskiSolution_constantKernel`: for `K = 2`, `n_k = t^{k−1}/(1+t)^{k+1}`, with only
   monomers at `t = 0`
-- `hasSum_constantKernel_number`, `_mass`, `_secondMoment`: number `1/(1+t)`, mass `1`,
-  `∑ k² n_k = 1 + 2t`
+- `hasSum_constantKernel_number`, `hasSum_constantKernel_mass`,
+  `hasSum_constantKernel_secondMoment`: number `1/(1+t)`, mass `1`, `∑ k² n_k = 1 + 2t`
 - `tendsto_constantKernelDensity`: scaling, `t² n_k → e^{−x}` for `k/t → x`
 
 ## Not covered
