@@ -26,7 +26,8 @@ theorem iteratedDeriv_eq_zero_of_forall_isLittleO {f : ℝ → ℝ} (hf : ContDi
     (ho : ∀ n : ℕ, f =o[𝓝 0] fun x => x ^ n) (n : ℕ) : iteratedDeriv n f 0 = 0 := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
-    have ht := taylor_isLittleO_univ (f := f) (x₀ := 0) (n := n) (hf.of_le (by exact_mod_cast le_top))
+    have ht := taylor_isLittleO_univ (f := f) (x₀ := 0) (n := n)
+      (hf.of_le (by exact_mod_cast le_top))
     have hp : ∀ x, taylorWithinEval f n univ 0 x
         = (n ! : ℝ)⁻¹ * iteratedDeriv n f 0 * x ^ n := fun x => by
       rw [taylor_within_apply, Finset.sum_range_succ, Finset.sum_eq_zero fun k hk => by
