@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+public import PhysicsMath.Mathematics.PlaneKernel
 
 /-!
 # Aggregation by chemotaxis (Keller and Segel)
@@ -28,8 +29,8 @@ chemical adjusts at once. In the plane its gradient is that of Newton's potentia
 `∇c(x) = -(1/2π) ∫ (x - y)/|x - y|² ρ(y) dy`, which selects a solution of `-Δc = ρ`.
 
 "Decay fast enough" means (`IsDecayingKellerSegel`): the integrals of `ρ`, `|x|² ρ`, the fluxes
-and their derivatives that occur converge absolutely, so do Newton's integrals and the double
-integral of the interaction, and the time derivative of the mass and of the second moment can be
+and their derivatives that occur converge absolutely, so does the double integral of the
+interaction, and the time derivative of the mass and of the second moment can be
 taken under the integral. No existence of solutions is proved here.
 
 Not covered: existence of solutions in time, in particular below the critical mass. That there
@@ -55,6 +56,8 @@ are densities with every positive mass that decay fast enough at one time is sho
 open Real MeasureTheory Set
 
 namespace PhysicsMath.StatisticalMechanics.ActiveMatter
+
+open Mathematics
 
 variable {χ κ ρ₀ q : ℝ}
 
@@ -183,16 +186,9 @@ structure IsDecayingDensity (χ : ℝ) (ρ : ℝ × ℝ → ℝ) : Prop where
   differentiable : Differentiable ℝ ρ
   differentiable_flux₁ : Differentiable ℝ (chemotacticFlux₁ χ ρ)
   differentiable_flux₂ : Differentiable ℝ (chemotacticFlux₂ χ ρ)
-  integrable : Integrable ρ
   integrable_moment : Integrable fun x => sqRadius x * ρ x
-  integrable_first₁ : Integrable fun x => x.1 * ρ x
-  integrable_first₂ : Integrable fun x => x.2 * ρ x
   integrable_grad₁ : Integrable fun x => x.1 * fderiv ℝ ρ x (1, 0)
   integrable_grad₂ : Integrable fun x => x.2 * fderiv ℝ ρ x (0, 1)
-  integrable_flux₁ : Integrable (chemotacticFlux₁ χ ρ)
-  integrable_flux₂ : Integrable (chemotacticFlux₂ χ ρ)
-  integrable_mul_flux₁ : Integrable fun x => x.1 * chemotacticFlux₁ χ ρ x
-  integrable_mul_flux₂ : Integrable fun x => x.2 * chemotacticFlux₂ χ ρ x
   integrable_moment_flux₁ : Integrable fun x => sqRadius x * chemotacticFlux₁ χ ρ x
   integrable_moment_flux₂ : Integrable fun x => sqRadius x * chemotacticFlux₂ χ ρ x
   integrable_div₁ : Integrable fun x => fderiv ℝ (chemotacticFlux₁ χ ρ) x (1, 0)
@@ -201,9 +197,6 @@ structure IsDecayingDensity (χ : ℝ) (ρ : ℝ × ℝ → ℝ) : Prop where
     Integrable fun x => sqRadius x * fderiv ℝ (chemotacticFlux₁ χ ρ) x (1, 0)
   integrable_moment_div₂ :
     Integrable fun x => sqRadius x * fderiv ℝ (chemotacticFlux₂ χ ρ) x (0, 1)
-  /-- Newton's integrals converge. -/
-  integrable_newton₁ : ∀ x, Integrable fun y => (x.1 - y.1) / sqRadius (x - y) * ρ y
-  integrable_newton₂ : ∀ x, Integrable fun y => (x.2 - y.2) / sqRadius (x - y) * ρ y
   /-- The double integral of the interaction converges. -/
   integrable_interaction : Integrable (fun z : (ℝ × ℝ) × (ℝ × ℝ) =>
       ρ z.1 * ρ z.2 * ((z.1.1 * (z.1.1 - z.2.1) + z.1.2 * (z.1.2 - z.2.2))
@@ -229,6 +222,62 @@ private instance : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure :=
 
 private instance : NullSingletonClass (volume : Measure (ℝ × ℝ)) :=
   inferInstanceAs (NullSingletonClass (volume.prod volume : Measure (ℝ × ℝ)))
+
+/-! #### Integrals that converge by the second moment -/
+
+private theorem abs_fst_le_one_add (x : ℝ × ℝ) : |x.1| ≤ 1 + (x.1 ^ 2 + x.2 ^ 2) := by
+  nlinarith [sq_nonneg (|x.1| - 1), sq_abs x.1, sq_nonneg x.2, abs_nonneg x.1]
+
+private theorem abs_snd_le_one_add (x : ℝ × ℝ) : |x.2| ≤ 1 + (x.1 ^ 2 + x.2 ^ 2) := by
+  nlinarith [sq_nonneg (|x.2| - 1), sq_abs x.2, sq_nonneg x.1, abs_nonneg x.2]
+
+namespace IsDecayingDensity
+
+/-- The mass is finite. -/
+theorem integrable (h : IsDecayingDensity χ ρ) : Integrable ρ :=
+  integrable_of_integrable_sq_mul h.differentiable.continuous h.integrable_moment
+
+/-- The first moment in the first coordinate converges. -/
+theorem integrable_first₁ (h : IsDecayingDensity χ ρ) : Integrable fun x => x.1 * ρ x :=
+  integrable_mul_of_abs_le_one_add_sq continuous_fst abs_fst_le_one_add
+    h.differentiable.continuous h.integrable_moment
+
+/-- The first moment in the second coordinate converges. -/
+theorem integrable_first₂ (h : IsDecayingDensity χ ρ) : Integrable fun x => x.2 * ρ x :=
+  integrable_mul_of_abs_le_one_add_sq continuous_snd abs_snd_le_one_add
+    h.differentiable.continuous h.integrable_moment
+
+/-- The first component of the flux is integrable. -/
+theorem integrable_flux₁ (h : IsDecayingDensity χ ρ) : Integrable (chemotacticFlux₁ χ ρ) :=
+  integrable_of_integrable_sq_mul h.differentiable_flux₁.continuous h.integrable_moment_flux₁
+
+/-- The second component of the flux is integrable. -/
+theorem integrable_flux₂ (h : IsDecayingDensity χ ρ) : Integrable (chemotacticFlux₂ χ ρ) :=
+  integrable_of_integrable_sq_mul h.differentiable_flux₂.continuous h.integrable_moment_flux₂
+
+/-- The first moment of the first component of the flux converges. -/
+theorem integrable_mul_flux₁ (h : IsDecayingDensity χ ρ) :
+    Integrable fun x => x.1 * chemotacticFlux₁ χ ρ x :=
+  integrable_mul_of_abs_le_one_add_sq continuous_fst abs_fst_le_one_add
+    h.differentiable_flux₁.continuous h.integrable_moment_flux₁
+
+/-- The first moment of the second component of the flux converges. -/
+theorem integrable_mul_flux₂ (h : IsDecayingDensity χ ρ) :
+    Integrable fun x => x.2 * chemotacticFlux₂ χ ρ x :=
+  integrable_mul_of_abs_le_one_add_sq continuous_snd abs_snd_le_one_add
+    h.differentiable_flux₂.continuous h.integrable_moment_flux₂
+
+/-- Newton's integral for the first component of the gradient converges. -/
+theorem integrable_newton₁ (h : IsDecayingDensity χ ρ) (x : ℝ × ℝ) :
+    Integrable fun y => (x.1 - y.1) / sqRadius (x - y) * ρ y :=
+  integrable_fst_div_sq_sub_mul h.differentiable.continuous h.integrable x
+
+/-- Newton's integral for the second component of the gradient converges. -/
+theorem integrable_newton₂ (h : IsDecayingDensity χ ρ) (x : ℝ × ℝ) :
+    Integrable fun y => (x.2 - y.2) / sqRadius (x - y) * ρ y :=
+  integrable_snd_div_sq_sub_mul h.differentiable.continuous h.integrable x
+
+end IsDecayingDensity
 
 private theorem integral_fderiv_eq_zero {g : ℝ × ℝ → ℝ} {v : ℝ × ℝ} (hg : Differentiable ℝ g)
     (hi : Integrable g) (hi' : Integrable fun x => fderiv ℝ g x v) :
