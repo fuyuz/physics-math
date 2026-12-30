@@ -162,8 +162,11 @@ theorem exists_amplitudes_iff :
 
 /-- **Without conduction of heat** a wave of the wave number `k` with `b|k| < 2c` decays at the rate
 `bk²/2`: a root of `s² + bk²s + c²k² = 0` has the real part `-bk²/2`. -/
-theorem viscous_decay_rate {b c k : ℝ} {s : ℂ} (hk : k ≠ 0) (hb : (b * k) ^ 2 < (2 * c) ^ 2)
+theorem viscous_decay_rate {b c k : ℝ} {s : ℂ} (hb : (b * k) ^ 2 < (2 * c) ^ 2)
     (h : s ^ 2 + b * k ^ 2 * s + c ^ 2 * k ^ 2 = 0) : s.re = -(b * k ^ 2 / 2) := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · have hs : s = 0 := by simpa using h
+    simp [hs]
   set w : ℂ := s + (b * k ^ 2 / 2 : ℝ) with hw
   have hpos : 0 < c ^ 2 * k ^ 2 - (b * k ^ 2 / 2) ^ 2 := by
     have e : c ^ 2 * k ^ 2 - (b * k ^ 2 / 2) ^ 2 = k ^ 2 / 4 * ((2 * c) ^ 2 - (b * k) ^ 2) := by

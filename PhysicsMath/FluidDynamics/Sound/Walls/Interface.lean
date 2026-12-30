@@ -29,7 +29,7 @@ the wave is reflected completely.
 ## Main results
 - `IsSoundPhasor.solvesAcousticsOn`, `IsSoundPhasor.eq_waves`
 - `IsInterface.reflected`, `IsInterface.transmitted`, `IsInterface.intensity_ratio`,
-  `air_water_transmission`
+  `air_water_transmission`, `exists_isInterface`
 - `oblique_boundary`, `norm_obliqueReflection_eq_one`, `oblique_total_reflection`
 -/
 

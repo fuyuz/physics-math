@@ -25,6 +25,7 @@ if `tan kd = 2/m`, the resonance of the two masses on the gas between them.
 - `IsWall σ ω ...`, `IsSingleWall`, `IsDoubleWall`
 
 ## Main results
+- `exists_isSingleWall`, `exists_isDoubleWall`
 - `IsSingleWall.transmission`: the mass law
 - `IsDoubleWall.transmission`, `IsDoubleWall.transmits_all_iff`
 - `tendsto_first_resonance`: `ω²σd/(2ρc²) → 1` for a light gas between heavy walls
