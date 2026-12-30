@@ -61,9 +61,11 @@ noncomputable def signalAmplitude (r₀ V A ω D : ℝ) : ℝ :=
 
 variable {r₀ V A ω D : ℝ}
 
-theorem lineToBackground_eq (hr : r₀ ≠ 0) (D : ℝ) :
+theorem lineToBackground_eq (r₀ V A D : ℝ) :
     lineToBackground r₀ V A D = π * r₀ * A ^ 2 / 2 * (exp (-V / D) / D ^ 2) := by
   have he := exp_ne_zero (-V / D)
+  rcases eq_or_ne r₀ 0 with rfl | hr
+  · simp [lineToBackground, kramersSignalRate]
   rcases eq_or_ne D 0 with rfl | hD
   · simp [lineToBackground]
   unfold lineToBackground kramersSignalRate
@@ -82,7 +84,7 @@ private theorem hasDerivAt_exp_div_sq (hD : D ≠ 0) :
 `D = ΔV / 2`.** -/
 theorem lineToBackground_lt_of_ne (hr : 0 < r₀) (hV : 0 < V) (hA : A ≠ 0) (hD : 0 < D)
     (hne : D ≠ V / 2) : lineToBackground r₀ V A D < lineToBackground r₀ V A (V / 2) := by
-  rw [lineToBackground_eq hr.ne', lineToBackground_eq hr.ne']
+  rw [lineToBackground_eq, lineToBackground_eq]
   have hA2 : (0 : ℝ) < A ^ 2 := by positivity
   refine mul_lt_mul_of_pos_left ?_ (by positivity)
   set f := fun D => exp (-V / D) / D ^ 2 with hf
@@ -119,11 +121,11 @@ private theorem tendsto_exp_neg_div_div_pow (hV : 0 < V) (n : ℕ) :
   rw [Function.comp_apply, div_pow, neg_div]
   field_simp
 
-theorem tendsto_lineToBackground_zero (hr : r₀ ≠ 0) (hV : 0 < V) (A : ℝ) :
+theorem tendsto_lineToBackground_zero (hV : 0 < V) (r₀ A : ℝ) :
     Tendsto (lineToBackground r₀ V A) (𝓝[>] 0) (𝓝 0) := by
   have h := (tendsto_exp_neg_div_div_pow hV 2).const_mul (π * r₀ * A ^ 2 / 2)
   rw [mul_zero] at h
-  exact h.congr fun D => (lineToBackground_eq hr D).symm
+  exact h.congr fun D => (lineToBackground_eq r₀ V A D).symm
 
 theorem tendsto_signalAmplitude_zero (hV : 0 < V) (hω : ω ≠ 0) (r₀ A : ℝ) :
     Tendsto (signalAmplitude r₀ V A ω) (𝓝[>] 0) (𝓝 0) := by

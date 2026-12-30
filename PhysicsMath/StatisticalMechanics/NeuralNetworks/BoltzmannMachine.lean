@@ -28,8 +28,8 @@ from states to visible states is surjective.
 
 ## Main definitions
 - `featureEnergy f w`, `machine β f w`: the energy and the distribution
-- `marginal vis p`, `clamped vis p q`: the distribution of the visible state, and the distribution of
-  the whole state with the visible neurons held to the data `q`
+- `marginal vis p`, `clamped vis p q`: the distribution of the visible state, and the
+  distribution of the whole state with the visible neurons held to the data `q`
 - `learningError β f vis q w`: `D(q ‖ marginal of p_w)`
 - `pairFeature`, `couplingsOfPairs`: the neurons with pair couplings
 
@@ -94,7 +94,8 @@ theorem clamped_id [DecidableEq S] {p q : S → ℝ} (hp : ∀ s, p s ≠ 0) : c
   rw [clamped, marginal_id, id_eq, mul_div_cancel_right₀ _ (hp s)]
 
 theorem sum_mul_clamped (vis : S → T) (p : S → ℝ) (q : T → ℝ) (g : S → ℝ) :
-    ∑ s, clamped vis p q s * g s = ∑ t, q t * ((∑ s with vis s = t, p s * g s) / marginal vis p t) := by
+    ∑ s, clamped vis p q s * g s
+      = ∑ t, q t * ((∑ s with vis s = t, p s * g s) / marginal vis p t) := by
   rw [← sum_fiberwise univ vis]
   refine sum_congr rfl fun t _ => ?_
   rw [sum_div, mul_sum]

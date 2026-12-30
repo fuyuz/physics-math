@@ -36,8 +36,8 @@ Huxley, not derived from the ion channels. Here `ε > 0` and `0 < b < 1`.
 
 ## Not covered
 Periodic motion: for currents in the unstable interval it would follow from the theorem of
-Poincaré and Bendixson, which Mathlib does not have, and it is **not** claimed here. Stability of the
-nonlinear equations; the border cases `v*² = 1 - ε b`; existence of the motions.
+Poincaré and Bendixson, which Mathlib does not have, and it is **not** claimed here. Stability
+of the nonlinear equations; the border cases `v*² = 1 - ε b`; existence of the motions.
 
 ## References
 - R. FitzHugh, *Impulses and Physiological States in Theoretical Models of Nerve Membrane*,

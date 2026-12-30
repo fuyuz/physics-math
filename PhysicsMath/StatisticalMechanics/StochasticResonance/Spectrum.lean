@@ -89,7 +89,8 @@ theorem eq_correlation (h : α ^ 2 + ω ^ 2 ≠ 0) {t τ : ℝ} (hτ : 0 ≤ τ)
         + periodicMean α ε ω t * periodicMean α ε ω (t + τ) := by
   have hmean : ∀ a, meanSignal (K a (t + τ)) = periodicMean α ε ω (t + τ)
       + (signValue a - periodicMean α ε ω t) * exp (-(α * τ)) := fun a => by
-    have h1 : ∑ x, K a t x = 1 := by rw [hK0, Finset.sum_pi_single', ite_eq_left (Finset.mem_univ a)]
+    have h1 : ∑ x, K a t x = 1 := by
+      rw [hK0, Finset.sum_pi_single', ite_eq_left (Finset.mem_univ a)]
     have h2 := meanSignal_sub_periodicMean h (hK a) h1 (le_add_of_nonneg_right hτ)
     have h3 : meanSignal (K a t) = signValue a := by
       rw [meanSignal, hK0, Finset.sum_eq_single a]
