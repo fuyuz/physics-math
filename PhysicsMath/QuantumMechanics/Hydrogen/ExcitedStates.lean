@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Funext
 public import PhysicsMath.Mathematics.Laguerre
+public import PhysicsMath.Mathematics.SolidHarmonicOrthogonality
 public import PhysicsMath.Mathematics.SolidHarmonics
 public import PhysicsMath.QuantumMechanics.Hydrogen.GroundState
 
@@ -160,21 +161,6 @@ private theorem eq_zero_of_sum_radialFun_eq_zero {n : ℕ}
     -- along the ray through `x` the sum is `e^{-t‖x‖/(n a₀)}` times a polynomial in `t`
     set Q : ℂ[X] := ∑ l : Fin n, C (polyFun (P l) x) * (X ^ (l : ℕ)
       * ((o.radialPolynomial n l).comp (C ‖x‖ * X)).map Complex.ofRealHom) with hQ
-    have hhom : ∀ (l : Fin n) (t : ℝ), polyFun (P l) (t • x)
-        = (t : ℂ) ^ (l : ℕ) * polyFun (P l) x := by
-      intro l t
-      rw [polyFun, polyFun, MvPolynomial.eval_eq', MvPolynomial.eval_eq', Finset.mul_sum]
-      refine Finset.sum_congr rfl fun d hd => ?_
-      have hdeg : ∑ j, d j = (l : ℕ) := by
-        have h1 := hP l (MvPolynomial.mem_support_iff.mp hd)
-        rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ => by simp)] at h1
-        simpa using h1
-      have e : ∏ j, (((t • x) j : ℝ) : ℂ) ^ d j
-          = (t : ℂ) ^ (l : ℕ) * ∏ j, ((x j : ℝ) : ℂ) ^ d j := by
-        simp only [PiLp.smul_apply, smul_eq_mul, Complex.ofReal_mul, mul_pow]
-        rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, hdeg]
-      rw [e]
-      ring
     have hroot : ∀ t : ℝ, 0 < t → Q.eval (t : ℂ) = 0 := by
       intro t ht
       have h1 := h (t • x)
@@ -182,7 +168,7 @@ private theorem eq_zero_of_sum_radialFun_eq_zero {n : ℕ}
           = (t : ℂ) ^ (l : ℕ) * polyFun (P l) x * ((o.radialPolynomial n l).eval (‖x‖ * t) : ℝ)
             * (Real.exp (-(o.inverseRadius / n) * (‖x‖ * t)) : ℂ) := by
         intro l
-        rw [radialFun, hhom, norm_smul, Real.norm_of_nonneg ht.le, mul_comm t, radialProfile]
+        rw [radialFun, polyFun_smul (hP l), norm_smul, Real.norm_of_nonneg ht.le, mul_comm t, radialProfile]
         push_cast
         ring
       simp only [h2] at h1

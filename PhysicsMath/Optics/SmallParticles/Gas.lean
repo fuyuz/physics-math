@@ -36,7 +36,7 @@ namespace PhysicsMath.Optics.SmallParticles
 
 /-- **Intensities add**: if the fields `e^{iφ_j} q` of the particles have independent uniform
 phases, the mean of `|∑_j e^{iφ_j} q|²` is the number of particles times `|q|²`. With
-`q = n × p` this is the angular distribution of `average_angularPower_oscillating`. -/
+`q = n × p` this is the angular distribution of `average_angularPower_realField`. -/
 theorem mean_normSq_random_phases (ι : Type*) [Fintype ι] (q : Fin 3 → ℂ) :
     ∫ φ : ι → ℝ, ∑ i, normSq (((∑ j, cexp (I * φ j)) • q) i)
         ∂(Measure.pi fun _ : ι => uniformPhase)

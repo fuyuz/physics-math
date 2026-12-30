@@ -2,6 +2,7 @@ module
 
 public import PhysicsMath.Electromagnetism.Multipoles.Sources
 public import PhysicsMath.Mathematics.SphereQuadraticForm
+public import PhysicsMath.Mathematics.SphereZonal
 
 /-!
 # Sources that are small compared with the wavelength
@@ -303,15 +304,6 @@ theorem norm_sourceTransform_sub_le (h : IsMonochromaticSource ω R ρ j) (hn : 
 noncomputable def totalMeanPower (ω : ℝ) (J : Space → Fin 3 → ℂ) : ℝ :=
   ∫ n, ω ^ 2 / (32 * π ^ 2) * ∑ i, normSq (((fun k => (n k : ℂ)) ⨯₃ J n) i) ∂sphereMeasure 3
 
-private theorem integrable_sphere {f : Space → ℝ} (hf : Continuous f) :
-    Integrable f (sphereMeasure 3) := by
-  have hS : IsCompact (Metric.closedBall (0 : Space) 1) := isCompact_closedBall _ _
-  obtain ⟨C, hC⟩ := hS.exists_bound_of_continuousOn hf.continuousOn
-  refine Integrable.of_bound hf.aestronglyMeasurable C ?_
-  filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with n hn
-  refine hC n (mem_closedBall_zero_iff.2 ((norm_le_radius n).trans ?_))
-  rw [radius, radiusSq_eq_dotProduct, hn, Real.sqrt_one]
-
 /-- `|n × (a + ib)|² = |n × a|² + |n × b|²`. -/
 private theorem sum_normSq_cross (n : Fin 3 → ℝ) (a : Fin 3 → ℂ) :
     ∑ i, normSq (((fun k => (n k : ℂ)) ⨯₃ a) i)
@@ -366,7 +358,7 @@ theorem power_electricDipole (ω : ℝ) (p : Fin 3 → ℂ) :
     ring
   have ic : ∀ a : Fin 3 → ℝ,
       Integrable (fun n : Space => a ⬝ᵥ a - (n ⬝ᵥ a) * (n ⬝ᵥ a)) (sphereMeasure 3) := fun a =>
-    integrable_sphere (by unfold dotProduct; fun_prop)
+    integrable_sphereMeasure_of_continuous (by unfold dotProduct; fun_prop)
   rw [totalMeanPower, integral_congr_ae e, integral_const_mul, integral_add (ic _) (ic _),
     integral_sphereMeasure_transverse, integral_sphereMeasure_transverse, sum_normSq_eq]
   field_simp
@@ -398,7 +390,7 @@ theorem power_magneticDipole (ω : ℝ) (μ : Fin 3 → ℂ) :
     ring
   have ic : ∀ c : Fin 3 → ℝ,
       Integrable (fun n : Space => radiusSq (n ⨯₃ (c ⨯₃ n))) (sphereMeasure 3) := fun c =>
-    integrable_sphere (by
+    integrable_sphereMeasure_of_continuous (by
       unfold radiusSq
       simp only [cross_apply, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val]
@@ -426,14 +418,15 @@ private theorem integral_radiusSq_cross_mulVec {Q : Matrix (Fin 3) (Fin 3) ℝ} 
     rw [radiusSq_cross hn, h1, h2, sq]
   have im : ∀ i : Fin 3, Integrable
       (fun n : Space => ∑ k, ∑ l, Q i k * Q i l * (n k * n l)) (sphereMeasure 3) := fun i =>
-    integrable_sphere (by fun_prop)
+    integrable_sphereMeasure_of_continuous (by fun_prop)
   have iq : Integrable (fun n : Space => quadraticForm Q n ^ 2) (sphereMeasure 3) :=
-    integrable_sphere ((continuous_quadraticForm Q).pow 2)
+    integrable_sphereMeasure_of_continuous ((continuous_quadraticForm Q).pow 2)
   have h3 : ∀ i : Fin 3, ∫ n, ∑ k, ∑ l, Q i k * Q i l * (n k * n l) ∂sphereMeasure 3
       = 4 * π / 3 * ∑ k, Q i k ^ 2 := fun i => by
-    rw [integral_finsetSum _ fun k _ => integrable_sphere (by fun_prop), Finset.mul_sum]
+    rw [integral_finsetSum _ fun k _ => integrable_sphereMeasure_of_continuous (by fun_prop),
+      Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ => ?_
-    rw [integral_finsetSum _ fun l _ => integrable_sphere (by fun_prop)]
+    rw [integral_finsetSum _ fun l _ => integrable_sphereMeasure_of_continuous (by fun_prop)]
     simp only [integral_const_mul, integral_sphereMeasure_mul, mul_ite, mul_zero,
       Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
     ring
@@ -475,7 +468,7 @@ theorem power_quadrupole (ω : ℝ) {Q : Matrix (Fin 3) (Fin 3) ℂ} (hQ : Q.IsS
     ring
   have ic : ∀ M : Matrix (Fin 3) (Fin 3) ℝ,
       Integrable (fun n : Space => radiusSq (n ⨯₃ (M *ᵥ n))) (sphereMeasure 3) := fun M =>
-    integrable_sphere (by
+    integrable_sphereMeasure_of_continuous (by
       unfold radiusSq
       simp only [cross_apply, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val, mulVec, dotProduct]
@@ -510,10 +503,10 @@ private theorem integral_cross_term (a : Fin 3 → ℝ) {Q : Matrix (Fin 3) (Fin
   have h02 := hQ.apply 0 2
   have h12 := hQ.apply 1 2
   rw [integral_congr_ae e, integral_neg, neg_eq_zero,
-    integral_finsetSum _ fun k _ => integrable_sphere (by fun_prop)]
+    integral_finsetSum _ fun k _ => integrable_sphereMeasure_of_continuous (by fun_prop)]
   have h : ∀ k : Fin 3, ∫ n, ∑ l, (a ⨯₃ fun i => Q i l) k * (n k * n l) ∂sphereMeasure 3
       = 4 * π / 3 * (a ⨯₃ fun i => Q i k) k := fun k => by
-    rw [integral_finsetSum _ fun l _ => integrable_sphere (by fun_prop)]
+    rw [integral_finsetSum _ fun l _ => integrable_sphereMeasure_of_continuous (by fun_prop)]
     simp only [integral_const_mul, integral_sphereMeasure_mul, mul_ite, mul_zero,
       Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
     ring
@@ -564,13 +557,13 @@ theorem power_magnetic_add_quadrupole (ω : ℝ) (μ : Fin 3 → ℂ) {Q : Matri
     rw [← cross, map_add, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ => normSq_add _ _
   have iU : Integrable (fun n => ω ^ 2 / (32 * π ^ 2) * ∑ i, normSq (U n i)) (sphereMeasure 3) :=
-    integrable_sphere (continuous_const.mul (continuous_finsetSum _ fun i _ =>
+    integrable_sphereMeasure_of_continuous (continuous_const.mul (continuous_finsetSum _ fun i _ =>
       continuous_normSq.comp (cU i)))
   have iV : Integrable (fun n => ω ^ 2 / (32 * π ^ 2) * ∑ i, normSq (V n i)) (sphereMeasure 3) :=
-    integrable_sphere (continuous_const.mul (continuous_finsetSum _ fun i _ =>
+    integrable_sphereMeasure_of_continuous (continuous_const.mul (continuous_finsetSum _ fun i _ =>
       continuous_normSq.comp (cV i)))
-  have iX : Integrable X (sphereMeasure 3) := integrable_sphere cXY.1
-  have iY : Integrable Y (sphereMeasure 3) := integrable_sphere cXY.2
+  have iX : Integrable X (sphereMeasure 3) := integrable_sphereMeasure_of_continuous cXY.1
+  have iY : Integrable Y (sphereMeasure 3) := integrable_sphereMeasure_of_continuous cXY.2
   have zX : ∫ n, X n ∂sphereMeasure 3 = 0 := integral_cross_term a (isSymm_map hQ im)
   have zY : ∫ n, Y n ∂sphereMeasure 3 = 0 := integral_cross_term b (isSymm_map hQ re)
   have e : ∀ n : Space, ω ^ 2 / (32 * π ^ 2) * ((∑ i, normSq (U n i)) + (∑ i, normSq (V n i))
