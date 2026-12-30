@@ -89,54 +89,51 @@ private theorem ae_cutMeasure (k : ℕ) (j : J) (g : ℝ → ℝ) :
   filter_upwards [ae_restrict_mem measurableSet_Ioo] with z hz
   exact cut_subset k (Ioo_subset_Icc_self hz)
 
+/-- The part of the branching `j` in the kernel from `b` to `a`. -/
+private noncomputable def cutBranch (k : ℕ) (j : J) (a b : σ) : Measure ℝ :=
+  (if S.parent j = b ∧ S.first j = a then S.cutMeasure k j (fun z => z) else 0)
+    + if S.parent j = b ∧ S.second j = a then
+      (S.cutMeasure k j (fun z => 1 - z)).map (fun z => 1 - z) else 0
+
 /-- The cut off branching measures `K a b`: the factor of the fraction from `b` to `a`. -/
 private noncomputable def cutKernel (k : ℕ) (a b : σ) : Measure ℝ :=
-  ∑ j, ((if S.parent j = b ∧ S.first j = a then S.cutMeasure k j (fun z => z) else 0)
-    + if S.parent j = b ∧ S.second j = a then
-      (S.cutMeasure k j (fun z => 1 - z)).map (fun z => 1 - z) else 0)
+  ∑ j, S.cutBranch k j a b
 
 /-- The cut off loss rates. -/
 private noncomputable def cutLoss (k : ℕ) (b : σ) : ℝ :=
   ∑ j, if S.parent j = b then ∫ z in cut k, S.rate j z else 0
 
-omit [Fintype σ] in
-/-- The cut off kernel: finite, on `[0, 1]`, with the moments of the cut off branchings. -/
-private theorem cutKernel_spec (k : ℕ) (a b : σ) :
-    IsFiniteMeasure (S.cutKernel k a b) ∧ (∀ᵐ z ∂S.cutKernel k a b, z ∈ Icc (0 : ℝ) 1) ∧
-      ∀ m : ℕ, (∫ z, z ^ m ∂S.cutKernel k a b) - (if a = b then S.cutLoss k b else 0)
-        = ∑ j, if S.parent j = b then
-          ∫ z in cut k, S.rate j z * S.coefficient m j a z else 0 := by
-  set s : J → Measure ℝ := fun j =>
-    (if S.parent j = b ∧ S.first j = a then S.cutMeasure k j (fun z => z) else 0)
-      + if S.parent j = b ∧ S.second j = a then
-        (S.cutMeasure k j (fun z => 1 - z)).map (fun z => 1 - z) else 0 with hs
-  have e : S.cutKernel k a b = ∑ j, s j := rfl
-  have h1 := fun j => S.isFiniteMeasure_cutMeasure k j (g := fun z => z) continuous_id
-  have h2 := fun j => S.isFiniteMeasure_cutMeasure k j (g := fun z => 1 - z) (by fun_prop)
-  have hfin : ∀ j, IsFiniteMeasure (s j) := fun j => by
-    simp only [hs]
-    split_ifs <;> infer_instance
-  have hae : ∀ j, ∀ᵐ z ∂s j, z ∈ Icc (0 : ℝ) 1 := by
-    intro j
-    simp only [hs]
-    refine ae_add_measure_iff.2 ⟨?_, ?_⟩
-    · split_ifs
-      · filter_upwards [S.ae_cutMeasure k j fun z => z] with z hz
-        exact Ioo_subset_Icc_self hz
-      · simp
-    · split_ifs
-      · rw [ae_map_iff (p := fun x => x ∈ Icc (0 : ℝ) 1) (by fun_prop) measurableSet_Icc]
-        filter_upwards [S.ae_cutMeasure k j fun z => 1 - z] with z hz
-        exact ⟨sub_nonneg.2 hz.2.le, sub_le_self _ hz.1.le⟩
-      · simp
-  have hsupp : ∀ᵐ z ∂S.cutKernel k a b, z ∈ Icc (0 : ℝ) 1 := by
-    rw [e]
-    refine mem_ae_iff.2 ?_
-    rw [FunLike.coe_sum, Finset.sum_apply]
-    exact Finset.sum_eq_zero fun j _ => mem_ae_iff.1 (hae j)
-  refine ⟨by rw [e]; infer_instance, hsupp, fun m => ?_⟩
-  have hi : ∀ j, Integrable (fun z : ℝ => z ^ m) (s j) := fun j =>
-    integrable_of_continuousOn_of_ae_mem_Icc (hae j) (by fun_prop)
+omit [Fintype J] [Fintype σ] in
+private theorem isFiniteMeasure_cutBranch (k : ℕ) (j : J) (a b : σ) :
+    IsFiniteMeasure (S.cutBranch k j a b) := by
+  have h1 := S.isFiniteMeasure_cutMeasure k j (g := fun z => z) continuous_id
+  have h2 := S.isFiniteMeasure_cutMeasure k j (g := fun z => 1 - z) (by fun_prop)
+  unfold cutBranch
+  split_ifs <;> infer_instance
+
+omit [Fintype J] [Fintype σ] in
+private theorem ae_cutBranch (k : ℕ) (j : J) (a b : σ) :
+    ∀ᵐ z ∂S.cutBranch k j a b, z ∈ Icc (0 : ℝ) 1 := by
+  refine ae_add_measure_iff.2 ⟨?_, ?_⟩
+  · split_ifs
+    · filter_upwards [S.ae_cutMeasure k j fun z => z] with z hz
+      exact Ioo_subset_Icc_self hz
+    · simp
+  · split_ifs
+    · rw [ae_map_iff (p := fun x => x ∈ Icc (0 : ℝ) 1) (by fun_prop) measurableSet_Icc]
+      filter_upwards [S.ae_cutMeasure k j fun z => 1 - z] with z hz
+      exact ⟨sub_nonneg.2 hz.2.le, sub_le_self _ hz.1.le⟩
+    · simp
+
+omit [Fintype J] [Fintype σ] in
+/-- The moment of one cut off branching, with its loss. -/
+private theorem moment_cutBranch (k m : ℕ) (j : J) (a b : σ) :
+    (∫ z, z ^ m ∂S.cutBranch k j a b)
+        - (if a = b then (if S.parent j = b then ∫ z in cut k, S.rate j z else 0) else 0)
+      = if S.parent j = b then ∫ z in cut k, S.rate j z * S.coefficient m j a z else 0 := by
+  have := S.isFiniteMeasure_cutBranch k j a b
+  have hi : Integrable (fun z : ℝ => z ^ m) (S.cutBranch k j a b) :=
+    integrable_of_continuousOn_of_ae_mem_Icc (S.ae_cutBranch k j a b) (by fun_prop)
   have hr : ∀ j, IntegrableOn (S.rate j) (cut k) := fun j =>
     (((S.continuousOn_rate j).mono (cut_subset k)).integrableOn_compact (μ := volume)
       isCompact_Icc).mono_set Ioo_subset_Icc_self
@@ -145,96 +142,75 @@ private theorem cutKernel_spec (k : ℕ) (a b : σ) :
     ((((S.continuousOn_rate j).mono (cut_subset k)).mul
       hg.continuousOn).integrableOn_compact (μ := volume) isCompact_Icc).mono_set
       Ioo_subset_Icc_self
-  have hterm : ∀ j, (∫ z, z ^ m ∂s j)
-        - (if a = b then (if S.parent j = b then ∫ z in cut k, S.rate j z else 0) else 0)
-      = if S.parent j = b then ∫ z in cut k, S.rate j z * S.coefficient m j a z else 0 := by
-    intro j
-    by_cases hp : S.parent j = b
-    swap
-    · simp [hs, hp]
-    have hA : ∫ z, z ^ m ∂(if S.parent j = b ∧ S.first j = a
-          then S.cutMeasure k j (fun z => z) else 0)
-        = ∫ z in cut k, S.rate j z * (if S.first j = a then z ^ (m + 1) else 0) := by
-      by_cases hf : S.first j = a
-      · simp only [hp, hf, and_self, ite_true]
-        rw [S.integral_cutMeasure k j (g := fun z => z) measurable_id fun z hz => hz.1.le]
-        exact setIntegral_congr_fun measurableSet_Ioo fun z _ => by ring
-      · simp [hf]
-    have hB : ∫ z, z ^ m ∂(if S.parent j = b ∧ S.second j = a
-          then (S.cutMeasure k j (fun z => 1 - z)).map (fun z => 1 - z) else 0)
-        = ∫ z in cut k, S.rate j z * (if S.second j = a then (1 - z) ^ (m + 1) else 0) := by
-      by_cases hf : S.second j = a
-      · simp only [hp, hf, and_self, ite_true]
-        rw [integral_map (by fun_prop) (by fun_prop),
-          S.integral_cutMeasure k j (g := fun z => 1 - z) (by fun_prop) fun z hz =>
-            sub_nonneg.2 hz.2.le]
-        exact setIntegral_congr_fun measurableSet_Ioo fun z _ => by ring
-      · simp [hf]
-    have hC : (if a = b then ∫ z in cut k, S.rate j z else 0)
-        = ∫ z in cut k, S.rate j z * (if S.parent j = a then 1 else 0) := by
-      rw [hp]
-      by_cases hab : a = b
-      · simp [hab]
-      · simp [hab, Ne.symm hab]
-    have i1 : IntegrableOn (fun z => S.rate j z * (if S.first j = a then z ^ (m + 1) else 0))
-        (cut k) := hc _ (by split_ifs <;> fun_prop) j
-    have i2 : IntegrableOn (fun z => S.rate j z
-        * (if S.second j = a then (1 - z) ^ (m + 1) else 0)) (cut k) :=
-      hc _ (by split_ifs <;> fun_prop) j
-    have i3 : IntegrableOn (fun z => S.rate j z * (if S.parent j = a then 1 else 0)) (cut k) :=
-      hc _ continuous_const j
-    have hadd := integral_add_measure (f := fun z : ℝ => z ^ m)
-      (μ := if S.parent j = b ∧ S.first j = a then S.cutMeasure k j (fun z => z) else 0)
-      (ν := if S.parent j = b ∧ S.second j = a then
-        (S.cutMeasure k j (fun z => 1 - z)).map (fun z => 1 - z) else 0)
-      ((hi j).mono_measure (Measure.le_add_right le_rfl))
-      ((hi j).mono_measure (Measure.le_add_left le_rfl))
-    simp only [coefficient, mul_sub, mul_add]
-    rw [integral_sub ?_ i3, integral_add i1 i2]
-    · simp only [hs]
-      rw [hadd, hA, hB, ite_eq_left hp]
-      simp only [hp, ite_true] at hC ⊢
-      rw [hC]
-    exact i1.add i2
-  rw [e, integral_finsetSum_measure fun j _ => hi j, cutLoss]
+  by_cases hp : S.parent j = b
+  swap
+  · simp [cutBranch, hp]
+  have hA : ∫ z, z ^ m ∂(if S.parent j = b ∧ S.first j = a
+        then S.cutMeasure k j (fun z => z) else 0)
+      = ∫ z in cut k, S.rate j z * (if S.first j = a then z ^ (m + 1) else 0) := by
+    by_cases hf : S.first j = a
+    · simp only [hp, hf, and_self, ite_true]
+      rw [S.integral_cutMeasure k j (g := fun z => z) measurable_id fun z hz => hz.1.le]
+      exact setIntegral_congr_fun measurableSet_Ioo fun z _ => by ring
+    · simp [hf]
+  have hB : ∫ z, z ^ m ∂(if S.parent j = b ∧ S.second j = a
+        then (S.cutMeasure k j (fun z => 1 - z)).map (fun z => 1 - z) else 0)
+      = ∫ z in cut k, S.rate j z * (if S.second j = a then (1 - z) ^ (m + 1) else 0) := by
+    by_cases hf : S.second j = a
+    · simp only [hp, hf, and_self, ite_true]
+      rw [integral_map (by fun_prop) (by fun_prop),
+        S.integral_cutMeasure k j (g := fun z => 1 - z) (by fun_prop) fun z hz =>
+          sub_nonneg.2 hz.2.le]
+      exact setIntegral_congr_fun measurableSet_Ioo fun z _ => by ring
+    · simp [hf]
+  have hC : (if a = b then ∫ z in cut k, S.rate j z else 0)
+      = ∫ z in cut k, S.rate j z * (if S.parent j = a then 1 else 0) := by
+    rw [hp]
+    by_cases hab : a = b
+    · simp [hab]
+    · simp [hab, Ne.symm hab]
+  have i1 : IntegrableOn (fun z => S.rate j z * (if S.first j = a then z ^ (m + 1) else 0))
+      (cut k) := hc _ (by split_ifs <;> fun_prop) j
+  have i2 : IntegrableOn (fun z => S.rate j z
+      * (if S.second j = a then (1 - z) ^ (m + 1) else 0)) (cut k) :=
+    hc _ (by split_ifs <;> fun_prop) j
+  have i3 : IntegrableOn (fun z => S.rate j z * (if S.parent j = a then 1 else 0)) (cut k) :=
+    hc _ continuous_const j
+  have hadd := integral_add_measure (f := fun z : ℝ => z ^ m)
+    (μ := if S.parent j = b ∧ S.first j = a then S.cutMeasure k j (fun z => z) else 0)
+    (ν := if S.parent j = b ∧ S.second j = a then
+      (S.cutMeasure k j (fun z => 1 - z)).map (fun z => 1 - z) else 0)
+    ((hi).mono_measure (Measure.le_add_right le_rfl))
+    ((hi).mono_measure (Measure.le_add_left le_rfl))
+  simp only [coefficient, mul_sub, mul_add]
+  rw [integral_sub ?_ i3, integral_add i1 i2]
+  · simp only [cutBranch]
+    rw [hadd, hA, hB, ite_eq_left hp]
+    simp only [hp, ite_true] at hC ⊢
+    rw [hC]
+  exact i1.add i2
+
+omit [Fintype σ] in
+/-- The cut off kernel: finite, on `[0, 1]`, with the moments of the cut off branchings. -/
+private theorem cutKernel_spec (k : ℕ) (a b : σ) :
+    IsFiniteMeasure (S.cutKernel k a b) ∧ (∀ᵐ z ∂S.cutKernel k a b, z ∈ Icc (0 : ℝ) 1) ∧
+      ∀ m : ℕ, (∫ z, z ^ m ∂S.cutKernel k a b) - (if a = b then S.cutLoss k b else 0)
+        = ∑ j, if S.parent j = b then
+          ∫ z in cut k, S.rate j z * S.coefficient m j a z else 0 := by
+  have hfin := fun j => S.isFiniteMeasure_cutBranch k j a b
+  have hsupp : ∀ᵐ z ∂S.cutKernel k a b, z ∈ Icc (0 : ℝ) 1 := by
+    refine mem_ae_iff.2 ?_
+    rw [cutKernel, FunLike.coe_sum, Finset.sum_apply]
+    exact Finset.sum_eq_zero fun j _ => mem_ae_iff.1 (S.ae_cutBranch k j a b)
+  refine ⟨by unfold cutKernel; infer_instance, hsupp, fun m => ?_⟩
+  have hi : ∀ j, Integrable (fun z : ℝ => z ^ m) (S.cutBranch k j a b) := fun j =>
+    integrable_of_continuousOn_of_ae_mem_Icc (S.ae_cutBranch k j a b) (by fun_prop)
+  rw [cutKernel, integral_finsetSum_measure fun j _ => hi j, cutLoss]
   have h3 : (if a = b then ∑ j, (if S.parent j = b then ∫ z in cut k, S.rate j z else 0) else 0)
       = ∑ j, if a = b then (if S.parent j = b then ∫ z in cut k, S.rate j z else 0) else 0 := by
     split_ifs <;> simp
   rw [h3, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun j _ => hterm j
-
-/-- The columns of `A_0` add up to zero. -/
-private theorem sum_matrix_zero (b : σ) : ∑ a, S.matrix 0 a b = 0 := by
-  unfold matrix
-  rw [Finset.sum_comm]
-  refine Finset.sum_eq_zero fun j _ => ?_
-  split_ifs
-  swap
-  · simp
-  rw [← integral_finsetSum _ fun a _ => S.integrableOn_coefficient 0 j a]
-  refine integral_eq_zero_of_ae (Eventually.of_forall fun z => ?_)
-  have h : ∑ a, S.coefficient 0 j a z = 0 := by
-    simp [coefficient, Finset.sum_sub_distrib, Finset.sum_add_distrib]
-  simp only [← Finset.mul_sum, h, mul_zero, Pi.zero_apply]
-
-/-- Hence `e^{t A_0}` conserves the sum of the components. -/
-private theorem sum_exp_matrix_zero (v : σ → ℝ) (t : ℝ) :
-    ∑ a, exp (t • matrixOp (S.matrix 0)) v a = ∑ a, v a := by
-  set A := matrixOp (S.matrix 0) with hA
-  have hd : ∀ s : ℝ, HasDerivAt (fun s : ℝ => ∑ a, exp (s • A) v a) 0 s := by
-    intro s
-    have h := HasDerivAt.fun_sum (u := Finset.univ) fun a _ =>
-      hasDerivAt_pi.1 (hasDerivAt_exp_smul_apply A v s) a
-    refine h.congr_deriv ?_
-    simp only [hA, matrixOp_apply]
-    rw [Finset.sum_comm]
-    exact Finset.sum_eq_zero fun b _ => by rw [← Finset.sum_mul, S.sum_matrix_zero, zero_mul]
-  have h := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv)
-    t 0
-  have h0 : exp ((0 : ℝ) • A) v = v := by
-    let : NormedAlgebra ℚ ((σ → ℝ) →L[ℝ] (σ → ℝ)) := NormedAlgebra.restrictScalars ℚ ℝ _
-    rw [zero_smul, exp_zero, one_apply_eq_self]
-  rwa [h0] at h
+  exact Finset.sum_congr rfl fun j _ => S.moment_cutBranch k m j a b
 
 /-- **A solution exists** for all finite initial measures on `[0, 1]`. -/
 theorem exists_solution (q₀ : σ → Measure ℝ) [∀ a, IsFiniteMeasure (q₀ a)]
@@ -257,18 +233,8 @@ theorem exists_solution (q₀ : σ → Measure ℝ) [∀ a, IsFiniteMeasure (q�
     funext a
     have := hfin 0 a
     refine measure_eq_of_moments_eq (hsupp 0 a) (h₀ a) fun m => ?_
-    have h0 : exp ((0 : ℝ) • matrixOp (S.matrix m)) (v m) = v m := by
-      let : NormedAlgebra ℚ ((σ → ℝ) →L[ℝ] (σ → ℝ)) := NormedAlgebra.restrictScalars ℚ ℝ _
-      rw [zero_smul, exp_zero, one_apply_eq_self]
     have h := congrFun (hmom 0 m) a
-    rwa [max_self, h0] at h
-  have hmass : ∀ t a, (q t a).real univ ≤ ∑ a, v 0 a := by
-    intro t a
-    have h1 : ∑ a, (q t a).real univ = ∑ a, v 0 a := by
-      rw [← S.sum_exp_matrix_zero (v 0) (max t 0), ← hmom t 0]
-      simp
-    exact h1 ▸ Finset.single_le_sum (f := fun a => (q t a).real univ)
-      (fun _ _ => measureReal_nonneg) (Finset.mem_univ a)
+    rwa [max_self, exp_zero_smul_apply] at h
   have hcont : ∀ (a : σ) (m : ℕ), Continuous fun t => ∫ x, x ^ m ∂q t a := by
     intro a m
     have e : (fun t => ∫ x, x ^ m ∂q t a)
@@ -280,7 +246,7 @@ theorem exists_solution (q₀ : σ → Measure ℝ) [∀ a, IsFiniteMeasure (q�
     exact (continuous_apply a).comp (hc.comp (continuous_id.max continuous_const))
   refine ⟨q, ⟨hfin, hsupp, fun F hF τ hτ => ?_⟩, hq0⟩
   have := hfin
-  refine hasDerivWithinAt_sum_integral_of_polynomial (L := S.op) hsupp hmass hcont
+  refine hasDerivWithinAt_sum_integral_of_polynomial (L := S.op) hsupp hcont
     (fun F hF a => S.continuousOn_op hF a)
     (fun F G hF hG δ hL h0 a x hx => S.abs_op_sub_le hF hG δ hL h0 a hx) (fun P t ht => ?_)
     hF hτ

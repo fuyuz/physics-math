@@ -108,11 +108,9 @@ theorem isQuarkEvolution_of_moments [∀ τ, IsFiniteMeasure (μ τ)]
   supported_neg _ := by simp
   evolves φ hφ τ hτ := by
     simp only [integral_zero_measure, sub_zero]
-    have hmass : ∀ τ, (μ τ).real univ = N 0 := fun τ => by
-      simpa [anomalousDimension_one] using hm 0 τ
     have h := hasDerivWithinAt_sum_integral_of_polynomial (σ := Unit) (q := fun τ _ => μ τ)
-      (L := fun F _ => splittingOperator (F ())) (N := N 0) (C := 2 * colourFactor)
-      (fun τ _ => hμ τ) (fun τ _ => (hmass τ).le)
+      (L := fun F _ => splittingOperator (F ())) (C := 2 * colourFactor)
+      (fun τ _ => hμ τ)
       (fun _ m => by simp only [hm]; fun_prop)
       (fun F hF _ => continuousOn_splittingOperator (hF ()))
       (fun F G hF hG δ hL _ _ x hx =>
