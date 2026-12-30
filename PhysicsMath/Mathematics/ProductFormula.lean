@@ -50,7 +50,8 @@ theorem norm_pow_sub_pow_le {𝔸 : Type*} [SeminormedRing 𝔸] {a b : 𝔸} {M
 /-- **The product formula**: if `W 0 = 1` and `W` has the derivative `X` at `0`, then
 `W (β/n)^n → exp (β X)`. -/
 theorem tendsto_pow_exp_of_hasDerivAt {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸]
-    [NormOneClass 𝔸] [CompleteSpace 𝔸] {W : ℝ → 𝔸} {X : 𝔸} (hW : HasDerivAt W X 0) (h0 : W 0 = 1) (β : ℝ) :
+    [NormOneClass 𝔸] [CompleteSpace 𝔸] {W : ℝ → 𝔸} {X : 𝔸} (hW : HasDerivAt W X 0) (h0 : W 0 = 1)
+    (β : ℝ) :
     Tendsto (fun n : ℕ => W (β / n) ^ n) atTop (𝓝 (NormedSpace.exp (β • X))) := by
   have : NormedAlgebra ℚ 𝔸 := NormedAlgebra.restrictScalars ℚ ℝ 𝔸
   set V : ℝ → 𝔸 := fun t => NormedSpace.exp (t • X) with hV

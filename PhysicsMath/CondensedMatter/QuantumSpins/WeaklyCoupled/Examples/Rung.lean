@@ -15,7 +15,7 @@ singlet with the energy `0`, and the triplet lies at `J'`. Chains of such units,
 None beyond the postulates of quantum mechanics. The Hamiltonian describes the system.
 
 ## Main definitions
-- `rungTerm J'`, `singlet`
+- `rungTerm J'`, `rungSinglet`
 - `rungSites`: the sites `ℤ/2L × {0, 1}` as `L` pairs of units
 
 ## Main results
@@ -47,21 +47,21 @@ theorem isHermitian_rungTerm (J' : ℝ) : (rungTerm J').IsHermitian := by
   rw [isSelfAdjoint_iff, star_div₀, star_ofNat, star_ofNat]
 
 /-- The singlet `(|↑↓⟩ - |↓↑⟩)/√2`. -/
-noncomputable def singlet (c : Config fun _ : Fin 2 => Fin (1 + 1)) : ℂ :=
+noncomputable def rungSinglet (c : Config fun _ : Fin 2 => Fin (1 + 1)) : ℂ :=
   ((√2 : ℝ) : ℂ)⁻¹ *
     (if c 0 = 0 ∧ c 1 = 1 then 1 else if c 0 = 1 ∧ c 1 = 0 then -1 else 0)
 
 private theorem sqrt_two_inv_sq : ((√2 : ℝ) : ℂ)⁻¹ * ((√2 : ℝ) : ℂ)⁻¹ = 2⁻¹ := by
   rw [← mul_inv, ← ofReal_mul, Real.mul_self_sqrt zero_le_two, ofReal_ofNat]
 
-private theorem star_singlet_dotProduct : star singlet ⬝ᵥ singlet = 1 := by
+private theorem star_singlet_dotProduct : star rungSinglet ⬝ᵥ rungSinglet = 1 := by
   rw [dotProduct, ← (finTwoArrowEquiv (Fin (1 + 1))).symm.sum_comp, Fintype.sum_prod_type]
-  simp [singlet, Fin.sum_univ_two, sqrt_two_inv_sq]
+  simp [rungSinglet, Fin.sum_univ_two, sqrt_two_inv_sq]
   norm_num
 
 /-- `S₀ · S₁ + ¾` is the projection on the orthogonal complement of the singlet. -/
 private theorem spinDot_add_eq :
-    spinDot 1 (0 : Fin 2) 1 + (3 / 4 : ℂ) • 1 = 1 - vecMulVec singlet (star singlet) := by
+    spinDot 1 (0 : Fin 2) 1 + (3 / 4 : ℂ) • 1 = 1 - vecMulVec rungSinglet (star rungSinglet) := by
   have hdot : spinDot 1 (0 : Fin 2) 1
       = ∑ a, siteProduct fun _ : Fin 2 => spinMatrix 1 a := by
     refine sum_congr rfl fun a _ => ?_
@@ -74,7 +74,7 @@ private theorem spinDot_add_eq :
     simp only [Matrix.one_apply, funext_iff, Fin.forall_fin_two]
   rw [hdot]
   simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.sub_apply, Matrix.sum_apply, hone,
-    vecMulVec_apply, Pi.star_apply, siteProduct_apply, Fin.prod_univ_two, singlet,
+    vecMulVec_apply, Pi.star_apply, siteProduct_apply, Fin.prod_univ_two, rungSinglet,
     spinMatrix_one_eq_pauli, star_mul', star_inv₀, Complex.star_def, conj_ofReal,
     mul_mul_mul_comm _ _ ((√2 : ℝ) : ℂ)⁻¹, sqrt_two_inv_sq]
   generalize c 0 = a, c 1 = b, d 0 = a', d 1 = b'
@@ -84,8 +84,8 @@ private theorem spinDot_add_eq :
 
 /-- **The unit has a simple ground state**, the singlet of energy `0`, and a gap `J'`. -/
 theorem isGroundStateWithGap_rungTerm (J' : ℝ) :
-    IsGroundStateWithGap (rungTerm J') 0 J' singlet := by
-  have h : ∀ v, rungTerm J' *ᵥ v = (J' : ℂ) • (v - (star singlet ⬝ᵥ v) • singlet) := by
+    IsGroundStateWithGap (rungTerm J') 0 J' rungSinglet := by
+  have h : ∀ v, rungTerm J' *ᵥ v = (J' : ℂ) • (v - (star rungSinglet ⬝ᵥ v) • rungSinglet) := by
     intro v
     rw [rungTerm, spinDot_add_eq, smul_mulVec, sub_mulVec, one_mulVec, vecMulVec_mulVec,
       op_smul_eq_smul]
