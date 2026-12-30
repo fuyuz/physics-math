@@ -611,6 +611,7 @@ public import PhysicsMath.Mathematics.CoordinateLine
 public import PhysicsMath.Mathematics.CoordinateVectors
 public import PhysicsMath.Mathematics.CoshCosRemainder
 public import PhysicsMath.Mathematics.CosineLaplace
+public import PhysicsMath.Mathematics.CosineMoments
 public import PhysicsMath.Mathematics.CosineRootSums
 public import PhysicsMath.Mathematics.CoulombHalfLine
 public import PhysicsMath.Mathematics.CoulombSingularity
@@ -1987,6 +1988,7 @@ public import PhysicsMath.StatisticalMechanics.SpinGlasses.RandomEnergyLimit
 public import PhysicsMath.StatisticalMechanics.SpinGlasses.SherringtonKirkpatrick
 public import PhysicsMath.StatisticalMechanics.SpinGlasses.SherringtonKirkpatrickGuerra
 public import PhysicsMath.StatisticalMechanics.SpinGlasses.SherringtonKirkpatrickHighTemperature
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.ConditionedEquilibrium
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Covariance
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.CurrentMoments
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.EntropyProduction

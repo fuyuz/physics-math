@@ -37,8 +37,7 @@ is described by the Poisson distribution of the centres, which is an input.
 - `tendsto_lintegral_of_agreesWithNewton`, `tendsto_integral_of_agreesWithNewton`:
   **convergence to the random flight**, for every bounded measurable observable
 - `IsRegular.exists_unique_motion` (`CollisionParameters.lean`), `tendsto_obstacleLaw_isRegular`:
-  with probability tending to one the motion
-  exists and is unique
+  with probability tending to one the motion exists and is unique
 - `tendsto_integral_regularState`: the same for a measurable state
 
 ## Not covered
