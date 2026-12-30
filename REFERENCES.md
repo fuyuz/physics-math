@@ -540,6 +540,19 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | P. Hänggi, P. Talkner, M. Borkovec, *Reaction-rate theory: fifty years after Kramers*, [Rev. Mod. Phys. 62, 251 (1990)](https://doi.org/10.1103/RevModPhys.62.251) | Overview; the backward equation of the mean first passage time | bibliographic data only |
 | D. Bakry, M. Émery, *Diffusions hypercontractives*, [Lecture Notes in Mathematics 1123, 177 (1985)](https://doi.org/10.1007/BFb0075847) | Convex potentials: `BrownianMotion/Relaxation/`; the proof there compares two particles with the same noise instead | bibliographic data only |
 
+### Growth of order in time
+
+| Source | Used for | Read |
+|---|---|---|
+| R. J. Glauber, *Time-Dependent Statistics of the Ising Model*, [J. Math. Phys. 4, 294 (1963)](https://doi.org/10.1063/1.1703954) | The rates and the exact solution of the chain: `StatisticalMechanics/OrderingDynamics/` | bibliographic data only |
+| A. J. Bray, *Theory of phase-ordering kinetics*, [Adv. Phys. 43, 357 (1994)](https://doi.org/10.1080/00018739400101505) | Growth of domains and dynamic scaling | bibliographic data only |
+| J. G. Amar, F. Family, *Diffusion annihilation in one dimension and kinetics of the Ising model at zero temperature*, [Phys. Rev. A 41, 3258 (1990)](https://doi.org/10.1103/PhysRevA.41.3258) | Domain walls as particles that annihilate | bibliographic data only |
+| L. F. Cugliandolo, J. Kurchan, *Analytical solution of the off-equilibrium dynamics of a long-range spin-glass model*, [Phys. Rev. Lett. 71, 173 (1993)](https://doi.org/10.1103/PhysRevLett.71.173) | The fluctuation–dissipation ratio | bibliographic data only |
+| C. Godrèche, J. M. Luck, *Response of non-equilibrium systems at criticality: exact results for the Glauber-Ising chain*, [J. Phys. A 33, 1151 (2000)](https://doi.org/10.1088/0305-4470/33/6/305) | Ageing of the chain | bibliographic data only |
+| E. Lippiello, M. Zannetti, *Fluctuation dissipation ratio in the one-dimensional kinetic Ising model*, [Phys. Rev. E 61, 3369 (2000)](https://doi.org/10.1103/PhysRevE.61.3369) | The same | bibliographic data only |
+| P. Clifford, A. Sudbury, *A model for spatial conflict*, [Biometrika 60, 581 (1973)](https://doi.org/10.1093/biomet/60.3.581) | The voter model | bibliographic data only |
+| R. A. Holley, T. M. Liggett, *Ergodic Theorems for Weakly Interacting Infinite Systems and the Voter Model*, [Ann. Probab. 3, 643 (1975)](https://doi.org/10.1214/aop/1176996306) | Agreement for `d ≤ 2`, coexistence for `d ≥ 3` | bibliographic data only |
+
 ### Quantum transport
 
 | Source | Used for | Read |
