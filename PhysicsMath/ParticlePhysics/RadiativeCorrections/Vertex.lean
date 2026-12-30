@@ -36,8 +36,8 @@ in momentum space, with momenta on the mass shell with positive energy.
   converge absolutely
 
 ## Not covered
-The other diagrams of first order (self-energy of the electron and of the photon), the
-renormalization of the charge, and higher orders.
+The self-energy of the electron, and higher orders. The self-energy of the photon and the
+renormalization of the charge are in `ParticlePhysics/VacuumPolarization/`.
 
 ## References
 - J. Schwinger, *On Quantum-Electrodynamics and the Magnetic Moment of the Electron*,

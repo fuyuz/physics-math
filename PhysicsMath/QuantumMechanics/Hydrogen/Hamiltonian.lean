@@ -38,9 +38,10 @@ does not get lost in the singularity of the potential.
 ## Not covered
 The fine structure (relativity and spin; see `ParticlePhysics/DiracEquation/Hydrogen/` for the
 solutions of Dirac's equation), the motion of the nucleus beyond the reduced mass, its finite size,
-radiation and hence the finite lifetime of the excited states, the Lamb shift, atoms with several
-electrons, and scattering states. It is not proved that `E₁/n²` are the only eigenvalues (see
-`ExcitedStates.lean`), nor that the spectrum contains `[0, ∞)`.
+radiation and hence the finite lifetime of the excited states, the Lamb shift (for the small part
+of it from the polarization of the vacuum see `ParticlePhysics/VacuumPolarization/`), atoms with
+several electrons, and scattering states. It is not proved that `E₁/n²` are the only eigenvalues
+(see `ExcitedStates.lean`), nor that the spectrum contains `[0, ∞)`.
 
 ## References
 - T. Kato, *Fundamental properties of Hamiltonian operators of Schrödinger type*,

@@ -32,7 +32,9 @@ hypercharges and the number of generations and of Higgs doublets describe the sy
 - `standardModel_coefficients`: `b₃ = -7`, `b₂ = -19/6`, `b₁ = 41/10`
 
 ## Not covered
-The calculation of the beta function, higher loops and thresholds.
+The calculation of the beta function for gauge bosons and scalars, higher loops and thresholds. The
+contribution of fermions to the running of an abelian charge is calculated in
+`ParticlePhysics/VacuumPolarization/BetaFunction.lean`.
 
 ## References
 - D. J. Gross, F. Wilczek, *Ultraviolet behavior of non-Abelian gauge theories*, Phys. Rev. Lett.

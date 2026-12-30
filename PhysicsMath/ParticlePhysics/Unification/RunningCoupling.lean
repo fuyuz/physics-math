@@ -31,7 +31,9 @@ field theory, not here.
   below `Λ`, where `α` diverges
 
 ## Not covered
-The calculation of `b`, higher orders (two loops and more) and thresholds of heavy particles.
+The calculation of `b` for a non-abelian gauge theory, and higher orders (two loops and more). For
+the electric charge `b` and the threshold at the mass of a particle are calculated in
+`ParticlePhysics/VacuumPolarization/BetaFunction.lean`.
 
 ## References
 - D. J. Gross, F. Wilczek, *Ultraviolet behavior of non-Abelian gauge theories*, Phys. Rev. Lett.

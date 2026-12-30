@@ -511,6 +511,12 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | W. Pauli, F. Villars, *On the Invariant Regularization in Relativistic Quantum Theory*, [Rev. Mod. Phys. 21, 434 (1949)](https://doi.org/10.1103/RevModPhys.21.434) | The regularization | bibliographic data only |
 | X. Fan, T. G. Myers, B. A. D. Sukra, G. Gabrielse, *Measurement of the Electron Magnetic Moment*, [Phys. Rev. Lett. 130, 071801 (2023)](https://doi.org/10.1103/PhysRevLett.130.071801) | The measured value for the electron | bibliographic data only |
 | Muon g−2 Collaboration, *Measurement of the Positive Muon Anomalous Magnetic Moment to 0.20 ppm*, [Phys. Rev. Lett. 131, 161802 (2023)](https://doi.org/10.1103/PhysRevLett.131.161802); *… to 127 ppb*, [Phys. Rev. Lett. 135 (2025)](https://doi.org/10.1103/7clf-sm2v) | The measured value for the muon | bibliographic data only |
+| E. A. Uehling, *Polarization Effects in the Positron Theory*, [Phys. Rev. 48, 55 (1935)](https://doi.org/10.1103/PhysRev.48.55) | The correction to Coulomb's law: `ParticlePhysics/VacuumPolarization/` | bibliographic data only |
+| W. E. Lamb, R. C. Retherford, *Fine Structure of the Hydrogen Atom by a Microwave Method*, [Phys. Rev. 72, 241 (1947)](https://doi.org/10.1103/PhysRev.72.241) | The measured splitting of 2s and 2p | bibliographic data only |
+| J. Schwinger, *Quantum Electrodynamics. II. Vacuum Polarization and Self-Energy*, [Phys. Rev. 75, 651 (1949)](https://doi.org/10.1103/PhysRev.75.651) | The polarization of the vacuum | bibliographic data only |
+| F. J. Dyson, *The S Matrix in Quantum Electrodynamics*, [Phys. Rev. 75, 1736 (1949)](https://doi.org/10.1103/PhysRev.75.1736) | The chain of loops and the renormalized charge | bibliographic data only |
+| M. Gell-Mann, F. E. Low, *Quantum Electrodynamics at Small Distances*, [Phys. Rev. 95, 1300 (1954)](https://doi.org/10.1103/PhysRev.95.1300) | The charge as a function of the momentum | bibliographic data only |
+| T. Appelquist, J. Carazzone, *Infrared singularities and massive fields*, [Phys. Rev. D 11, 2856 (1975)](https://doi.org/10.1103/PhysRevD.11.2856) | Heavy fields decouple | bibliographic data only |
 
 ### Tunnelling and nuclei
 

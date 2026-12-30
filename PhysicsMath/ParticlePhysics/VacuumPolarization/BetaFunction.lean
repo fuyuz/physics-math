@@ -22,7 +22,7 @@ Those of `RunningCharge.lean`; no postulate is added.
 - `fieldsPolarization α N z m q²`, `fieldsCharge α N z m Q`
 
 ## Main results
-- `hasDerivAt_inv_runningCharge`, `screeningRate_lt_one`, `screeningRate_le`,
+- `hasDerivAt_inv_runningCharge`, `screeningRate_mem`, `screeningRate_le`,
   `tendsto_screeningRate`
 - `hasDerivAt_charge`: `Q de/dQ = b e³/(16π²)`
 - `hasDerivAt_fieldsCharge`: the same for several fields, with `runningCoefficient`

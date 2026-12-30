@@ -731,6 +731,7 @@ public import PhysicsMath.Mathematics.LeibnizRule
 public import PhysicsMath.Mathematics.LetterCount
 public import PhysicsMath.Mathematics.LiebPositivity
 public import PhysicsMath.Mathematics.LinearComparison
+public import PhysicsMath.Mathematics.LinearFormAverage
 public import PhysicsMath.Mathematics.LinearODE
 public import PhysicsMath.Mathematics.LinearODENonvanishing
 public import PhysicsMath.Mathematics.LinearODEUnique
@@ -874,6 +875,7 @@ public import PhysicsMath.Mathematics.RankOneSmooth
 public import PhysicsMath.Mathematics.RealSymmetricSpectrum
 public import PhysicsMath.Mathematics.ReducedResolvent
 public import PhysicsMath.Mathematics.ReflectionIntegral
+public import PhysicsMath.Mathematics.RegulatedRadialIntegrals
 public import PhysicsMath.Mathematics.RenewalEquation
 public import PhysicsMath.Mathematics.RestrictedResolvent
 public import PhysicsMath.Mathematics.RetardedPotential
@@ -973,6 +975,7 @@ public import PhysicsMath.Mathematics.TransportDistance
 public import PhysicsMath.Mathematics.TransversePolarizations
 public import PhysicsMath.Mathematics.TriangleFourier
 public import PhysicsMath.Mathematics.TrigTaylor
+public import PhysicsMath.Mathematics.TwoDenominators
 public import PhysicsMath.Mathematics.TwoLevelHeat
 public import PhysicsMath.Mathematics.UniformAverage
 public import PhysicsMath.Mathematics.UnimodularBounded
@@ -998,6 +1001,7 @@ public import PhysicsMath.Mathematics.WienerIntegral
 public import PhysicsMath.Mathematics.WindowIntegrals
 public import PhysicsMath.Mathematics.Wirtinger
 public import PhysicsMath.Mathematics.Yosida
+public import PhysicsMath.Mathematics.YukawaFourier
 public import PhysicsMath.Mathematics.ZeroWeakGradient
 public import PhysicsMath.NuclearPhysics.AlphaDecay
 public import PhysicsMath.NuclearPhysics.Deuteron
@@ -1177,6 +1181,21 @@ public import PhysicsMath.ParticlePhysics.Unification.BetaCoefficients
 public import PhysicsMath.ParticlePhysics.Unification.CouplingTest
 public import PhysicsMath.ParticlePhysics.Unification.RunningCoupling
 public import PhysicsMath.ParticlePhysics.Unification.SU5
+public import PhysicsMath.ParticlePhysics.VacuumPolarization.BetaFunction
+public import PhysicsMath.ParticlePhysics.VacuumPolarization.ChargeRenormalization
+public import PhysicsMath.ParticlePhysics.VacuumPolarization.Dispersion
+public import PhysicsMath.ParticlePhysics.VacuumPolarization.Examples.Leptons
+public import PhysicsMath.ParticlePhysics.VacuumPolarization.HydrogenShift
+public import PhysicsMath.ParticlePhysics.VacuumPolarization.LandauScale
+public import PhysicsMath.ParticlePhysics.VacuumPolarization.Loop
+public import PhysicsMath.ParticlePhysics.VacuumPolarization.Renormalized
+public import PhysicsMath.ParticlePhysics.VacuumPolarization.RunningCharge
+public import PhysicsMath.ParticlePhysics.VacuumPolarization.Tensor
+public import PhysicsMath.ParticlePhysics.VacuumPolarization.Transversality
+public import PhysicsMath.ParticlePhysics.VacuumPolarization.Uehling
+public import PhysicsMath.ParticlePhysics.VacuumPolarization.UehlingAsymptotics
+public import PhysicsMath.ParticlePhysics.VacuumPolarization.UehlingDensity
+public import PhysicsMath.ParticlePhysics.VacuumPolarization.Unitarity
 public import PhysicsMath.ParticlePhysics.WeakBosons.Chirality
 public import PhysicsMath.ParticlePhysics.WeakBosons.Examples.MeasuredNumbers
 public import PhysicsMath.ParticlePhysics.WeakBosons.FermionDecays
