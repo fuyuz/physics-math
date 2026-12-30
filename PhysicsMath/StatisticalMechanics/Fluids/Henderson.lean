@@ -51,14 +51,23 @@ private theorem pairEnergy_eq_recursivePairSum (u : X → ℝ) {n : ℕ} (x : Fi
 /-- **Henderson's theorem**: two pair potentials with the same density of pairs, at the same
 temperature, number of particles `N ≥ 2` and region, differ by a constant almost everywhere on
 the differences of the positions. -/
-theorem henderson (hμ : μ ≠ 0) (hβ : β ≠ 0) (hu₁ : Measurable u₁) (hu₂ : Measurable u₂)
-    (he₁ : ∀ t, u₁ (-t) = u₁ t) (he₂ : ∀ t, u₂ (-t) = u₂ t)
+theorem henderson (hμ : μ ≠ 0) (hβ : β ≠ 0)
     (h₁ : IsStableFactor (boltzmannFactor β u₁) b₁)
     (h₂ : IsStableFactor (boltzmannFactor β u₂) b₂) (hM : ∀ t, |u₁ t - u₂ t| ≤ M) (N : ℕ)
     (hρ : ∀ᵐ p ∂(μ.prod μ),
       canonicalPairDensity μ (boltzmannFactor β u₁) (N + 2) p.1 p.2
         = canonicalPairDensity μ (boltzmannFactor β u₂) (N + 2) p.1 p.2) :
     ∃ c, ∀ᵐ p ∂(μ.prod μ), u₁ (p.1 - p.2) - u₂ (p.1 - p.2) = c := by
+  -- the potentials are measurable and even, as their Boltzmann factors are
+  have hu : ∀ {u : X → ℝ} {b : ℝ}, IsStableFactor (boltzmannFactor β u) b →
+      Measurable u ∧ ∀ t, u (-t) = u t := fun {u b} h => by
+    have hlog : ∀ t, u t = log (boltzmannFactor β u t) / -β := fun t => by
+      rw [boltzmannFactor, log_exp, eq_div_iff (neg_ne_zero.2 hβ), mul_comm]
+    refine ⟨?_, fun t => by rw [hlog, h.even, ← hlog]⟩
+    rw [show u = fun t => log (boltzmannFactor β u t) / -β from funext hlog]
+    exact h.measurable.log.div_const _
+  obtain ⟨hu₁, he₁⟩ := hu h₁
+  obtain ⟨hu₂, he₂⟩ := hu h₂
   set g : X → ℝ := fun t => u₁ t - u₂ t with hg
   have hgm : Measurable g := hu₁.sub hu₂
   have hge : ∀ t, g (-t) = g t := fun t => by simp only [hg, he₁, he₂]
