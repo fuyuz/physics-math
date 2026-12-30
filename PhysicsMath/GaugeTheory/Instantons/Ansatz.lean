@@ -222,7 +222,8 @@ private theorem laplacian_inv_radiusSq {y : FourVector} (hy : y ≠ 0) :
     push_cast
     field_simp
   have h2 : HasDerivAt (fun r : ℝ => -2 * (r ^ 3)⁻¹) (6 * (radius y ^ 4)⁻¹) (radius y) := by
-    refine (((hasDerivAt_pow 3 (radius y)).fun_inv (pow_ne_zero 3 hr)).const_mul (-2)).congr_deriv ?_
+    refine (((hasDerivAt_pow 3 (radius y)).fun_inv (pow_ne_zero 3 hr)).const_mul
+      (-2)).congr_deriv ?_
     push_cast
     field_simp
     ring
