@@ -38,13 +38,9 @@ private theorem integral_mul_gaussian_nonneg {f : E₃ → ℝ} (hm : Measurable
     rw [← smul_sub, norm_smul, mul_pow, Real.norm_of_nonneg (Real.sqrt_nonneg _),
       Real.sq_sqrt (by positivity)]
     ring
-  have h := sq_integral_gaussian_coupling_le (μ := (volume : Measure E₃))
-    (ν := Measure.dirac ()) (F := f) (G := fun _ => 1) (a := fun x => √(2 * t) • x)
-    (b := fun _ => (0 : E₃)) hm measurable_const hf (integrable_const _)
-    (measurable_const_smul _) measurable_const
-  simp only [integral_dirac, sub_self, norm_zero, zero_pow two_ne_zero, neg_zero, zero_div,
-    Real.exp_zero, mul_one, e] at h
-  exact (sq_nonneg _).trans h
+  have h := integral_gaussian_coupling_self_nonneg (μ := (volume : Measure E₃))
+    (a := fun x => √(2 * t) • x) hm hf (measurable_const_smul _)
+  simpa only [e] using h
 
 private theorem integrable_mul_gaussian {f g : E₃ → ℝ} (hf : Integrable f) (hg : Integrable g)
     {t : ℝ} (ht : 0 ≤ t) :
@@ -151,6 +147,47 @@ private theorem lintegral_mul_div_dist {f g : E₃ → ℝ} (mf : Measurable f) 
     lintegral_congr_ae (off.mono point), lintegral_lintegral_swap (by fun_prop)]
   exact lintegral_congr fun t => lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
 
+private theorem two_mul_ofReal (a : ℝ) : 2 * ENNReal.ofReal a = ENNReal.ofReal (2 * a) := by
+  rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+
+/-- The inequality between mutual and self energies as lower integrals, Gaussian by Gaussian. -/
+private theorem two_mul_lintegral_div_dist_le {f g : E₃ → ℝ} (mf : Measurable f)
+    (mg : Measurable g) (nf : ∀ x, 0 ≤ f x) (ng : ∀ x, 0 ≤ g x) (hf : Integrable f)
+    (hg : Integrable g) :
+    2 * ∫⁻ p : E₃ × E₃, ENNReal.ofReal (f p.1 * g p.2 / ‖p.1 - p.2‖)
+      ≤ (∫⁻ p : E₃ × E₃, ENNReal.ofReal (f p.1 * f p.2 / ‖p.1 - p.2‖))
+        + ∫⁻ p : E₃ × E₃, ENNReal.ofReal (g p.1 * g p.2 / ‖p.1 - p.2‖) := by
+  have c0 : ENNReal.ofReal √π ≠ 0 :=
+    (ENNReal.ofReal_pos.2 (Real.sqrt_pos.2 Real.pi_pos)).ne'
+  refine (ENNReal.mul_le_mul_iff_right c0 ENNReal.ofReal_ne_top).1 ?_
+  have m : ∀ {u v : E₃ → ℝ}, Measurable u → Measurable v → Measurable fun t : ℝ =>
+      ENNReal.ofReal (t ^ (-(1 / 2) : ℝ)) * ∫⁻ p : E₃ × E₃,
+        ENNReal.ofReal (u p.1 * v p.2 * Real.exp (-(t * ‖p.1 - p.2‖ ^ 2))) := by
+    intro u v mu mv
+    refine (measurable_id.pow_const _).ennreal_ofReal.mul
+      (Measurable.lintegral_prod_right' (f := fun q : ℝ × (E₃ × E₃) =>
+        ENNReal.ofReal (u q.2.1 * v q.2.2 * Real.exp (-(q.1 * ‖q.2.1 - q.2.2‖ ^ 2)))) ?_)
+    fun_prop
+  rw [mul_left_comm, mul_add]
+  rw [lintegral_mul_div_dist mf mg nf ng, lintegral_mul_div_dist mf mf nf nf,
+    lintegral_mul_div_dist mg mg ng ng, ← lintegral_const_mul 2 (m mf mg),
+    ← lintegral_add_left (m mf mf)]
+  refine setLIntegral_mono' measurableSet_Ioi fun t (ht : 0 < t) => ?_
+  rw [mul_left_comm, ← mul_add]
+  refine mul_le_mul_right ?_ _
+  have l : ∀ {u v : E₃ → ℝ}, (∀ x, 0 ≤ u x) → (∀ x, 0 ≤ v x) → Integrable u → Integrable v →
+      ∫⁻ p : E₃ × E₃, ENNReal.ofReal (u p.1 * v p.2 * Real.exp (-(t * ‖p.1 - p.2‖ ^ 2)))
+        = ENNReal.ofReal (∫ p : E₃ × E₃,
+          u p.1 * v p.2 * Real.exp (-(t * ‖p.1 - p.2‖ ^ 2))) := fun hu hv iu iv =>
+    (ofReal_integral_eq_lintegral_ofReal (integrable_mul_gaussian iu iv ht.le)
+      (ae_of_all _ fun p => mul_nonneg (mul_nonneg (hu _) (hv _)) (Real.exp_pos _).le)).symm
+  have pos : ∀ {u : E₃ → ℝ}, (∀ x, 0 ≤ u x) →
+      0 ≤ ∫ p : E₃ × E₃, u p.1 * u p.2 * Real.exp (-(t * ‖p.1 - p.2‖ ^ 2)) := fun hu =>
+    integral_nonneg fun p => mul_nonneg (mul_nonneg (hu _) (hu _)) (Real.exp_pos _).le
+  rw [l nf ng hf hg, l nf nf hf hf, l ng ng hg hg, ← ENNReal.ofReal_add (pos nf) (pos ng),
+    two_mul_ofReal]
+  exact ENNReal.ofReal_le_ofReal (two_mul_integral_gaussian_le mf mg hf hg ht.le)
+
 private theorem integrable_and_le_of_measurable {f g : E₃ → ℝ} (mf : Measurable f)
     (mg : Measurable g) (nf : ∀ x, 0 ≤ f x) (ng : ∀ x, 0 ≤ g x) (hf : Integrable f)
     (hg : Integrable g) (ff : Integrable fun p : E₃ × E₃ => f p.1 * f p.2 / ‖p.1 - p.2‖)
@@ -164,40 +201,8 @@ private theorem integrable_and_le_of_measurable {f g : E₃ → ℝ} (mf : Measu
   have nn : ∀ {u v : E₃ → ℝ}, (∀ x, 0 ≤ u x) → (∀ x, 0 ≤ v x) →
       0 ≤ᵐ[volume] fun p : E₃ × E₃ => u p.1 * v p.2 / ‖p.1 - p.2‖ := fun hu hv =>
     ae_of_all _ fun p => div_nonneg (mul_nonneg (hu _) (hv _)) (norm_nonneg _)
-  have two : ∀ a : ℝ, 2 * ENNReal.ofReal a = ENNReal.ofReal (2 * a) := fun a => by
-    rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
-  have key : 2 * I f g ≤ I f f + I g g := by
-    have c0 : ENNReal.ofReal √π ≠ 0 :=
-      (ENNReal.ofReal_pos.2 (Real.sqrt_pos.2 Real.pi_pos)).ne'
-    refine (ENNReal.mul_le_mul_iff_right c0 ENNReal.ofReal_ne_top).1 ?_
-    have m : ∀ {u v : E₃ → ℝ}, Measurable u → Measurable v → Measurable fun t : ℝ =>
-        ENNReal.ofReal (t ^ (-(1 / 2) : ℝ)) * ∫⁻ p : E₃ × E₃,
-          ENNReal.ofReal (u p.1 * v p.2 * Real.exp (-(t * ‖p.1 - p.2‖ ^ 2))) := by
-      intro u v mu mv
-      refine (measurable_id.pow_const _).ennreal_ofReal.mul
-        (Measurable.lintegral_prod_right' (f := fun q : ℝ × (E₃ × E₃) =>
-          ENNReal.ofReal (u q.2.1 * v q.2.2 * Real.exp (-(q.1 * ‖q.2.1 - q.2.2‖ ^ 2)))) ?_)
-      fun_prop
-    rw [mul_left_comm, mul_add]
-    simp only [hI]
-    rw [lintegral_mul_div_dist mf mg nf ng, lintegral_mul_div_dist mf mf nf nf,
-      lintegral_mul_div_dist mg mg ng ng, ← lintegral_const_mul 2 (m mf mg),
-      ← lintegral_add_left (m mf mf)]
-    refine setLIntegral_mono' measurableSet_Ioi fun t (ht : 0 < t) => ?_
-    rw [mul_left_comm, ← mul_add]
-    refine mul_le_mul_right ?_ _
-    have l : ∀ {u v : E₃ → ℝ}, (∀ x, 0 ≤ u x) → (∀ x, 0 ≤ v x) → Integrable u → Integrable v →
-        ∫⁻ p : E₃ × E₃, ENNReal.ofReal (u p.1 * v p.2 * Real.exp (-(t * ‖p.1 - p.2‖ ^ 2)))
-          = ENNReal.ofReal (∫ p : E₃ × E₃,
-            u p.1 * v p.2 * Real.exp (-(t * ‖p.1 - p.2‖ ^ 2))) := fun hu hv iu iv =>
-      (ofReal_integral_eq_lintegral_ofReal (integrable_mul_gaussian iu iv ht.le)
-        (ae_of_all _ fun p => mul_nonneg (mul_nonneg (hu _) (hv _)) (Real.exp_pos _).le)).symm
-    have pos : ∀ {u : E₃ → ℝ}, (∀ x, 0 ≤ u x) →
-        0 ≤ ∫ p : E₃ × E₃, u p.1 * u p.2 * Real.exp (-(t * ‖p.1 - p.2‖ ^ 2)) := fun hu =>
-      integral_nonneg fun p => mul_nonneg (mul_nonneg (hu _) (hu _)) (Real.exp_pos _).le
-    rw [l nf ng hf hg, l nf nf hf hf, l ng ng hg hg, ← ENNReal.ofReal_add (pos nf) (pos ng),
-      two]
-    exact ENNReal.ofReal_le_ofReal (two_mul_integral_gaussian_le mf mg hf hg ht.le)
+  have two : ∀ a : ℝ, 2 * ENNReal.ofReal a = ENNReal.ofReal (2 * a) := two_mul_ofReal
+  have key : 2 * I f g ≤ I f f + I g g := two_mul_lintegral_div_dist_le mf mg nf ng hf hg
   have eq : ∀ {u v : E₃ → ℝ}, (∀ x, 0 ≤ u x) → (∀ x, 0 ≤ v x) →
       Integrable (fun p : E₃ × E₃ => u p.1 * v p.2 / ‖p.1 - p.2‖) →
       I u v = ENNReal.ofReal (∫ p : E₃ × E₃, u p.1 * v p.2 / ‖p.1 - p.2‖) := fun hu hv i =>

@@ -15,6 +15,7 @@ two integrals in which each set is coupled to a copy of itself. Pure mathematics
 assumption is used.
 
 ## Main results
+- `integral_gaussian_coupling_self_nonneg`: `0 ≤ ∬ F F k(a x - a x')`
 - `sq_integral_gaussian_coupling_le`:
   `(∬ F(x) G(y) k(a x - b y))² ≤ ∬ F F k(a x - a x') ∬ G G k(b y - b y')`
 -/
@@ -102,6 +103,12 @@ private theorem integral_norm_wave_sq (hF : Measurable F) (hFi : Integrable F μ
   have h := integral_wave_mul_conj hF hF hFi hFi ha ha
   simp only [mul_conj'] at h
   exact_mod_cast h
+
+/-- **The Gaussian is a positive kernel**: `0 ≤ ∬ F(x) F(x') e^{-‖a x - a x'‖²/2}`. -/
+theorem integral_gaussian_coupling_self_nonneg (hF : Measurable F) (hFi : Integrable F μ)
+    (ha : Measurable a) :
+    0 ≤ ∫ x, ∫ x', F x * F x' * Real.exp (-‖a x - a x'‖ ^ 2 / 2) ∂μ ∂μ :=
+  integral_norm_wave_sq hF hFi ha ▸ integral_nonneg fun _ => sq_nonneg _
 
 /-- **The Gaussian coupling of two sets of variables** is bounded by the couplings of each set to
 a copy of itself. -/
