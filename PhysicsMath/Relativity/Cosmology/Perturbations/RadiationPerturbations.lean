@@ -296,8 +296,8 @@ theorem IsFluidPotential.eqOn_radiationPotential {hC : 0 < C}
   intro η hη
   rw [comb η hη, hK1, hK2, zero_mul, add_zero, radiationPotential_eq, ← hqdef]
 
-/-- **The sound wave decays**: the potential tends to zero long after the wave has entered the
-horizon. -/
+/-- **The potential far inside the horizon** is a sound wave that decays like `x⁻²`:
+`x² Φ + 3 Φ₀ cos x → 0`. -/
 theorem tendsto_sq_mul_radiationPotential (hk : 0 < k) (Φ₀ : ℝ) :
     Tendsto (fun η => (k * η / √3) ^ 2 * radiationPotential k Φ₀ η
       + 3 * Φ₀ * Real.cos (k * η / √3)) atTop (𝓝 0) := by
@@ -318,6 +318,8 @@ theorem tendsto_sq_mul_radiationPotential (hk : 0 < k) (Φ₀ : ℝ) :
   field_simp
   ring
 
+/-- **The sound wave decays**: the potential tends to zero long after the wave has entered the
+horizon. -/
 theorem tendsto_radiationPotential_atTop (hk : 0 < k) (Φ₀ : ℝ) :
     Tendsto (radiationPotential k Φ₀) atTop (𝓝 0) := by
   have hx : Tendsto (fun η => k * η / √3) atTop atTop :=
