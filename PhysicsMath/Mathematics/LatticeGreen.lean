@@ -200,6 +200,19 @@ theorem latticeGreen_zero_pos {lam : ℝ} (hl : 0 < lam) : 0 < latticeGreen d la
   rw [setIntegral_const, volume_real_waveCube, smul_eq_mul] at h
   exact lt_of_lt_of_le (by positivity) h
 
+/-- `|G_λ(x)| ≤ G_λ(0)`. -/
+theorem abs_latticeGreen_le {lam : ℝ} (hl : 0 < lam) (x : Fin d → ℤ) :
+    |latticeGreen d lam x| ≤ latticeGreen d lam 0 := by
+  unfold latticeGreen
+  rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < (2 * π) ^ d)]
+  refine div_le_div_of_nonneg_right ?_ (by positivity)
+  refine abs_integral_le_integral_abs.trans (setIntegral_mono_on
+    (integrableOn_cos_div hl x).abs (integrableOn_cos_div hl 0) measurableSet_waveCube
+      fun k _ => ?_)
+  have h0 : cos (latticePhase k 0) = 1 := by simp [latticePhase]
+  rw [abs_div, abs_of_pos (latticeDenom_pos hl k), h0]
+  exact div_le_div_of_nonneg_right (abs_cos_le_one _) (latticeDenom_pos hl k).le
+
 /-! ### The Laplace transform of the absorbed walk -/
 
 variable [NeZero d]
@@ -219,88 +232,124 @@ private theorem integrableOn_exp_mul_absorbed {lam : ℝ} (hl : 0 < lam) (x : Fi
     Real.norm_of_nonneg (absorbedSolution_nonneg ht2 x)]
   exact mul_le_of_le_one_right (exp_pos _).le (absorbedSolution_le_one ht2 x)
 
+/-- `λ` times the Laplace transform of the absorbed walk lies between `-1` and `1`. -/
+private theorem abs_laplace_absorbed_le {lam : ℝ} (hl : 0 < lam) (x : Fin d → ℤ) :
+    |lam * ∫ t in Ioi (0 : ℝ), exp (-lam * t) * absorbedSolution d (t / 2) x| ≤ 1 := by
+  have h1 : ∫ t in Ioi (0 : ℝ), exp (-lam * t) = lam⁻¹ := by
+    rw [integral_exp_mul_Ioi (neg_lt_zero.2 hl), mul_zero, exp_zero, neg_div_neg_eq, one_div]
+  have h0 : 0 ≤ ∫ t in Ioi (0 : ℝ), exp (-lam * t) * absorbedSolution d (t / 2) x :=
+    setIntegral_nonneg measurableSet_Ioi fun t ht =>
+      mul_nonneg (exp_pos _).le (absorbedSolution_nonneg (by
+        have := mem_Ioi.1 ht
+        linarith) x)
+  have h2 := setIntegral_mono_on (integrableOn_exp_mul_absorbed hl x)
+    (exp_neg_integrableOn_Ioi 0 hl) measurableSet_Ioi fun t ht => by
+      have ht2 : 0 ≤ t / 2 := by
+        have := mem_Ioi.1 ht
+        linarith
+      exact mul_le_of_le_one_right (exp_pos _).le (absorbedSolution_le_one ht2 x)
+  rw [h1] at h2
+  rw [abs_of_nonneg (mul_nonneg hl.le h0)]
+  exact (mul_le_mul_of_nonneg_left h2 hl.le).trans_eq (mul_inv_cancel₀ hl.ne')
+
+/-- The equation of the transform away from the origin. -/
+private theorem laplace_absorbed_resolvent {lam : ℝ} (hl : 0 < lam) {u : (Fin d → ℤ) → ℝ}
+    (hu : ∀ x, u x = lam * ∫ t in Ioi (0 : ℝ), exp (-lam * t) * absorbedSolution d (t / 2) x) :
+    ∀ x ≠ 0, (1 + lam) * u x
+      - (2 * d : ℝ)⁻¹ * ∑ e : Fin d × Bool, u (x + latticeStep e) = lam := by
+  intro x hx
+  have hd : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
+  set I : (Fin d → ℤ) → ℝ := fun x =>
+    ∫ t in Ioi (0 : ℝ), exp (-lam * t) * absorbedSolution d (t / 2) x with hI
+  have hder : ∀ t : ℝ, HasDerivAt (fun t => exp (-lam * t) * absorbedSolution d (t / 2) x)
+      (-(1 + lam) * (exp (-lam * t) * absorbedSolution d (t / 2) x)
+        + (2 * d : ℝ)⁻¹ * ∑ e : Fin d × Bool,
+          exp (-lam * t) * absorbedSolution d (t / 2) (x + latticeStep e)) t := by
+    intro t
+    have h1 := ((hasDerivAt_id t).const_mul (-lam)).exp
+    have h2 := (hasDerivAt_absorbedSolution x (t / 2)).comp t ((hasDerivAt_id t).div_const 2)
+    refine (h1.mul h2).congr_deriv ?_
+    simp only [id, Function.comp_apply, absorbedGen, ite_eq_right hx, sum_sub_distrib]
+    rw [← mul_sum, sum_const, card_univ, Fintype.card_prod, Fintype.card_fin,
+      Fintype.card_bool, nsmul_eq_mul]
+    push_cast
+    field_simp
+    ring
+  have hint : IntegrableOn (fun t => -(1 + lam) * (exp (-lam * t)
+        * absorbedSolution d (t / 2) x) + (2 * d : ℝ)⁻¹ * ∑ e : Fin d × Bool,
+        exp (-lam * t) * absorbedSolution d (t / 2) (x + latticeStep e)) (Ioi 0) :=
+    ((integrableOn_exp_mul_absorbed hl x).const_mul _).add
+      ((integrable_finsetSum _ fun e _ => integrableOn_exp_mul_absorbed hl _).const_mul _)
+  have htop : Tendsto (fun t => exp (-lam * t) * absorbedSolution d (t / 2) x) atTop (𝓝 0) := by
+    have he : Tendsto (fun t => exp (-lam * t)) atTop (𝓝 0) :=
+      tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.2 hl))
+    refine squeeze_zero' ?_ ?_ he
+    · filter_upwards [eventually_ge_atTop 0] with t ht
+      exact mul_nonneg (exp_pos _).le (absorbedSolution_nonneg (by linarith) x)
+    · filter_upwards [eventually_ge_atTop 0] with t ht
+      exact mul_le_of_le_one_right (exp_pos _).le (absorbedSolution_le_one (by linarith) x)
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto' (fun t _ => hder t) hint htop
+  rw [integral_add ((integrableOn_exp_mul_absorbed hl x).const_mul _)
+      ((integrable_finsetSum _ fun e _ => integrableOn_exp_mul_absorbed hl _).const_mul _),
+    integral_const_mul, integral_const_mul,
+    integral_finsetSum _ fun e _ => integrableOn_exp_mul_absorbed hl _, zero_div,
+    absorbedSolution_time_zero, ite_eq_right hx, mul_zero, exp_zero, one_mul] at h
+  have hux : ∀ y, u y = lam * I y := hu
+  have h' : -(1 + lam) * I x + (2 * d : ℝ)⁻¹ * ∑ e : Fin d × Bool, I (x + latticeStep e)
+      = 0 - 1 := h
+  simp only [hux, ← mul_sum]
+  linear_combination (-lam) * h'
+
+/-- **Uniqueness**: a bounded function that vanishes at the origin and satisfies
+`(1 + λ) w = P w` elsewhere is zero. -/
+private theorem eq_zero_of_bounded_resolvent {lam : ℝ} (hl : 0 < lam) {w : (Fin d → ℤ) → ℝ}
+    (hbdd : BddAbove (range fun x => |w x|)) (hw0 : w 0 = 0)
+    (hweq : ∀ x ≠ 0,
+      (1 + lam) * w x = (2 * d : ℝ)⁻¹ * ∑ e : Fin d × Bool, w (x + latticeStep e)) :
+    w = 0 := by
+  have hl1 : 0 < 1 + lam := by linarith
+  have hM : ∀ x, |w x| ≤ ⨆ x, |w x| := fun x => le_ciSup hbdd x
+  have hM0 : 0 ≤ ⨆ x, |w x| := (abs_nonneg _).trans (hM 0)
+  have hstep : ∀ x, |w x| ≤ (1 + lam)⁻¹ * ⨆ x, |w x| := by
+    intro x
+    rw [le_inv_mul_iff₀ hl1, ← abs_of_pos hl1, ← abs_mul]
+    rcases eq_or_ne x 0 with rfl | hx
+    · rw [hw0, mul_zero, abs_zero]
+      exact hM0
+    have h2d : (0 : ℝ) ≤ (2 * d : ℝ)⁻¹ := by positivity
+    rw [hweq x hx, abs_mul, abs_of_nonneg h2d]
+    refine (mul_le_mul_of_nonneg_left ((abs_sum_le_sum_abs _ _).trans
+      (sum_le_sum fun e _ => hM _)) h2d).trans_eq ?_
+    have hd : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
+    rw [mul_inv, mul_assoc, sum_const_steps, inv_mul_cancel_left₀ two_ne_zero]
+  have hzero : ⨆ x, |w x| ≤ 0 := by
+    have h := (le_inv_mul_iff₀ hl1).1 (ciSup_le hstep)
+    nlinarith
+  exact funext fun x => abs_nonpos_iff.1 ((hM x).trans hzero)
+
 private theorem laplace_absorbed_eq {lam : ℝ} (hl : 0 < lam) (x : Fin d → ℤ) :
     lam * ∫ t in Ioi (0 : ℝ), exp (-lam * t) * absorbedSolution d (t / 2) x
       = 1 - latticeGreen d lam x / latticeGreen d lam 0 := by
   set u : (Fin d → ℤ) → ℝ := fun x =>
     lam * ∫ t in Ioi (0 : ℝ), exp (-lam * t) * absorbedSolution d (t / 2) x with hu
-  have hu0 : u 0 = 0 := by
-    simp only [hu, absorbedSolution_origin, mul_zero, integral_zero]
-  have hu1 : ∀ x, |u x| ≤ 1 := by
-    intro x
-    have h1 : ∫ t in Ioi (0 : ℝ), exp (-lam * t) = lam⁻¹ := by
-      rw [integral_exp_mul_Ioi (neg_lt_zero.2 hl), mul_zero, exp_zero, neg_div_neg_eq, one_div]
-    have h0 : 0 ≤ ∫ t in Ioi (0 : ℝ), exp (-lam * t) * absorbedSolution d (t / 2) x :=
-      setIntegral_nonneg measurableSet_Ioi fun t ht =>
-        mul_nonneg (exp_pos _).le (absorbedSolution_nonneg (by
-          have := mem_Ioi.1 ht
-          linarith) x)
-    have h2 := setIntegral_mono_on (integrableOn_exp_mul_absorbed hl x)
-      (exp_neg_integrableOn_Ioi 0 hl) measurableSet_Ioi fun t ht => by
-        have ht2 : 0 ≤ t / 2 := by
-          have := mem_Ioi.1 ht
-          linarith
-        exact mul_le_of_le_one_right (exp_pos _).le (absorbedSolution_le_one ht2 x)
-    rw [h1] at h2
-    simp only [hu]
-    rw [abs_of_nonneg (mul_nonneg hl.le h0)]
-    exact (mul_le_mul_of_nonneg_left h2 hl.le).trans_eq (mul_inv_cancel₀ hl.ne')
-  -- the equation of the transform
-  have hueq : ∀ x ≠ 0, (1 + lam) * u x
-      - (2 * d : ℝ)⁻¹ * ∑ e : Fin d × Bool, u (x + latticeStep e) = lam := by
-    intro x hx
-    have hd : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
-    set I : (Fin d → ℤ) → ℝ := fun x =>
-      ∫ t in Ioi (0 : ℝ), exp (-lam * t) * absorbedSolution d (t / 2) x with hI
-    have hder : ∀ t : ℝ, HasDerivAt (fun t => exp (-lam * t) * absorbedSolution d (t / 2) x)
-        (-(1 + lam) * (exp (-lam * t) * absorbedSolution d (t / 2) x)
-          + (2 * d : ℝ)⁻¹ * ∑ e : Fin d × Bool,
-            exp (-lam * t) * absorbedSolution d (t / 2) (x + latticeStep e)) t := by
-      intro t
-      have h1 := ((hasDerivAt_id t).const_mul (-lam)).exp
-      have h2 := (hasDerivAt_absorbedSolution x (t / 2)).comp t ((hasDerivAt_id t).div_const 2)
-      refine (h1.mul h2).congr_deriv ?_
-      simp only [id, Function.comp_apply, absorbedGen, ite_eq_right hx, sum_sub_distrib]
-      rw [← mul_sum, sum_const, card_univ, Fintype.card_prod, Fintype.card_fin,
-        Fintype.card_bool, nsmul_eq_mul]
-      push_cast
-      field_simp
-      ring
-    have hint : IntegrableOn (fun t => -(1 + lam) * (exp (-lam * t)
-          * absorbedSolution d (t / 2) x) + (2 * d : ℝ)⁻¹ * ∑ e : Fin d × Bool,
-          exp (-lam * t) * absorbedSolution d (t / 2) (x + latticeStep e)) (Ioi 0) :=
-      ((integrableOn_exp_mul_absorbed hl x).const_mul _).add
-        ((integrable_finsetSum _ fun e _ => integrableOn_exp_mul_absorbed hl _).const_mul _)
-    have htop : Tendsto (fun t => exp (-lam * t) * absorbedSolution d (t / 2) x) atTop (𝓝 0) := by
-      have he : Tendsto (fun t => exp (-lam * t)) atTop (𝓝 0) :=
-        tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.2 hl))
-      refine squeeze_zero' ?_ ?_ he
-      · filter_upwards [eventually_ge_atTop 0] with t ht
-        exact mul_nonneg (exp_pos _).le (absorbedSolution_nonneg (by linarith) x)
-      · filter_upwards [eventually_ge_atTop 0] with t ht
-        exact mul_le_of_le_one_right (exp_pos _).le (absorbedSolution_le_one (by linarith) x)
-    have h := integral_Ioi_of_hasDerivAt_of_tendsto' (fun t _ => hder t) hint htop
-    rw [integral_add ((integrableOn_exp_mul_absorbed hl x).const_mul _)
-        ((integrable_finsetSum _ fun e _ => integrableOn_exp_mul_absorbed hl _).const_mul _),
-      integral_const_mul, integral_const_mul,
-      integral_finsetSum _ fun e _ => integrableOn_exp_mul_absorbed hl _, zero_div,
-      absorbedSolution_time_zero, ite_eq_right hx, mul_zero, exp_zero, one_mul] at h
-    have hux : ∀ y, u y = lam * I y := fun y => rfl
-    have h' : -(1 + lam) * I x + (2 * d : ℝ)⁻¹ * ∑ e : Fin d × Bool, I (x + latticeStep e)
-        = 0 - 1 := h
-    simp only [hux, ← mul_sum]
-    linear_combination (-lam) * h'
-  -- uniqueness of bounded solutions
+  have hG0 := latticeGreen_zero_pos (d := d) hl
+  have hG := hG0.ne'
   set w : (Fin d → ℤ) → ℝ := fun x =>
     u x - (1 - latticeGreen d lam x / latticeGreen d lam 0) with hw
-  have hG := (latticeGreen_zero_pos (d := d) hl).ne'
+  have hbdd : BddAbove (range fun x => |w x|) := by
+    refine ⟨1 + (1 + 1), ?_⟩
+    rintro _ ⟨x, rfl⟩
+    refine (abs_sub _ _).trans (add_le_add (abs_laplace_absorbed_le hl x)
+      ((abs_sub _ _).trans ?_))
+    rw [abs_one, abs_div, abs_of_pos hG0]
+    exact add_le_add_right ((div_le_one hG0).2 (abs_latticeGreen_le hl x)) _
   have hw0 : w 0 = 0 := by
-    simp only [hw, hu0, div_self hG, sub_self]
-  have hweq : ∀ x ≠ 0, w x
-      = (1 + lam)⁻¹ * ((2 * d : ℝ)⁻¹ * ∑ e : Fin d × Bool, w (x + latticeStep e)) := by
+    simp only [hw, hu, absorbedSolution_origin, mul_zero, integral_zero, div_self hG, sub_self]
+  have hweq : ∀ x ≠ 0,
+      (1 + lam) * w x = (2 * d : ℝ)⁻¹ * ∑ e : Fin d × Bool, w (x + latticeStep e) := by
     intro x hx
     have hd : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
-    have h1 := hueq x hx
+    have h1 := laplace_absorbed_resolvent hl (u := u) (fun _ => rfl) x hx
     have h2 := latticeGreen_resolvent hl x
     rw [ite_eq_right hx] at h2
     have h3 : ∑ e : Fin d × Bool, w (x + latticeStep e)
@@ -311,61 +360,11 @@ private theorem laplace_absorbed_eq {lam : ℝ} (hl : 0 < lam) (x : Fin d → �
         Fintype.card_fin, Fintype.card_bool, nsmul_eq_mul]
       push_cast
       ring
-    have hl1 : 1 + lam ≠ 0 := by linarith
-    rw [eq_inv_mul_iff_mul_eq₀ hl1, h3]
+    rw [h3]
     simp only [hw]
     field_simp at h1 h2 ⊢
     linear_combination latticeGreen d lam 0 * h1 + h2
-  have hbdd : BddAbove (range fun x => |w x|) := by
-    refine ⟨1 + (1 + ‖boundedOnLattice (d := d) (fun x => latticeGreen d lam x)
-      (∫ k in waveCube d, 1 / (1 - latticeSymbol k + lam)) ?_‖ / latticeGreen d lam 0), ?_⟩
-    swap
-    · rintro _ ⟨x, rfl⟩
-      refine (abs_sub _ _).trans (add_le_add (hu1 x) ((abs_sub _ _).trans ?_))
-      rw [abs_one, abs_div, abs_of_pos (latticeGreen_zero_pos hl)]
-      exact add_le_add_right (div_le_div_of_nonneg_right (abs_apply_le_norm
-        (boundedOnLattice (d := d) (fun x => latticeGreen d lam x) _ _) x)
-        (latticeGreen_zero_pos hl).le) _
-    · intro x
-      have hpos : ∀ k : Fin d → ℝ, 0 ≤ 1 / (1 - latticeSymbol k + lam) := fun k =>
-        (one_div_pos.2 (latticeDenom_pos hl k)).le
-      have h1 : |latticeGreen d lam x|
-          ≤ (∫ k in waveCube d, 1 / (1 - latticeSymbol k + lam)) / (2 * π) ^ d := by
-        unfold latticeGreen
-        rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < (2 * π) ^ d)]
-        refine div_le_div_of_nonneg_right ?_ (by positivity)
-        refine abs_integral_le_integral_abs.trans (setIntegral_mono_on
-          (integrableOn_cos_div hl x).abs ?_ measurableSet_waveCube fun k _ => ?_)
-        · simpa [latticePhase] using integrableOn_cos_div hl (0 : Fin d → ℤ)
-        · rw [abs_div, abs_of_pos (latticeDenom_pos hl k)]
-          exact div_le_div_of_nonneg_right (abs_cos_le_one _) (latticeDenom_pos hl k).le
-      refine h1.trans (div_le_self (setIntegral_nonneg measurableSet_waveCube fun k _ => hpos k)
-        (one_le_pow₀ ?_))
-      linarith [pi_gt_three]
-  have hM : ∀ x, |w x| ≤ ⨆ x, |w x| := fun x => le_ciSup hbdd x
-  have hM0 : 0 ≤ ⨆ x, |w x| := (abs_nonneg _).trans (hM 0)
-  have hstep : ∀ x, |w x| ≤ (1 + lam)⁻¹ * ⨆ x, |w x| := by
-    intro x
-    have hinv : 0 ≤ (1 + lam)⁻¹ := inv_nonneg.2 (by linarith)
-    rcases eq_or_ne x 0 with rfl | hx
-    · rw [hw0, abs_zero]
-      exact mul_nonneg hinv hM0
-    have h2d : (0 : ℝ) ≤ (2 * d : ℝ)⁻¹ := by positivity
-    rw [hweq x hx, abs_mul, abs_mul, abs_of_nonneg hinv, abs_of_nonneg h2d]
-    refine mul_le_mul_of_nonneg_left ?_ hinv
-    refine (mul_le_mul_of_nonneg_left ((abs_sum_le_sum_abs _ _).trans
-      (sum_le_sum fun e _ => hM _)) h2d).trans_eq ?_
-    have hd : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
-    rw [sum_const, card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_bool,
-      nsmul_eq_mul]
-    push_cast
-    field_simp
-  have hsup := ciSup_le hstep
-  have hzero : ⨆ x, |w x| ≤ 0 := by
-    have h := mul_le_mul_of_nonneg_left hsup (by linarith : (0 : ℝ) ≤ 1 + lam)
-    rw [mul_inv_cancel_left₀ (by linarith : (1 : ℝ) + lam ≠ 0)] at h
-    nlinarith
-  have h := abs_nonpos_iff.1 ((hM x).trans hzero)
+  have h := congrFun (eq_zero_of_bounded_resolvent hl hbdd hw0 hweq) x
   exact sub_eq_zero.1 h
 
 /-- The absorbed walk has a limit at large times. -/
