@@ -18,6 +18,7 @@ Pure analysis; no physical assumption is used.
 ## Main results
 - `summable_treeCoeff`: convergence up to `z = 1/e`
 - `treeFunction_mul_exp_neg`: `T(t e^{−t}) = t` for `0 ≤ t ≤ 1`
+- `strictMonoOn_mul_exp_neg`
 - `treeFunction_mul_exp_neg_of_one_lt`: `T(t e^{−t}) < 1` for `t > 1`
 -/
 
@@ -209,75 +210,77 @@ private theorem treeFunction_sq {z : ℝ} (hz : |z| < exp (-1)) :
   rw [sum_congr rfl e, ← sum_mul, sum_antidiagonal_treeCoeff]
   ring
 
-/-- `T(z) e^{−T(z)} = z`. -/
-private theorem treeFunction_mul_exp_neg_self {z : ℝ} (hz : 0 < z) (hz' : z < exp (-1)) :
-    treeFunction z * exp (-treeFunction z) = z := by
-  obtain ⟨r, hzr, hr'⟩ := exists_between hz'
-  have hr : 0 < r := hz.trans hzr
-  have hT : ∀ y, |y| < r → HasDerivAt treeFunction
-      (∑' k, treeCoeff k * (k * y ^ (k - 1))) y := fun y hy =>
+/-- The differential equation `y T' (1 − T) = T` of the tree function, with `T'(0) = 1`. -/
+private theorem exists_hasDerivAt_treeFunction {r y : ℝ} (hr : 0 < r) (hr' : r < exp (-1))
+    (hy : |y| < r) :
+    ∃ d, HasDerivAt treeFunction d y ∧ y * (d * (1 - treeFunction y)) = treeFunction y ∧
+      (y = 0 → d = 1) := by
+  have hT : HasDerivAt treeFunction (∑' k, treeCoeff k * (k * y ^ (k - 1))) y :=
     hasDerivAt_series treeCoeff_nonneg (fun _ => le_rfl) hr hr' hy
-  have hS : ∀ y, |y| < r → HasDerivAt forest
-      (∑' k, forestCoeff k * (k * y ^ (k - 1))) y := fun y hy =>
+  have hS : HasDerivAt forest (∑' k, forestCoeff k * (k * y ^ (k - 1))) y :=
     hasDerivAt_series forestCoeff_nonneg forestCoeff_le hr hr' hy
-  set S' := fun y : ℝ => ∑' k, forestCoeff k * (k * y ^ (k - 1)) with hS'
-  set T' := fun y : ℝ => ∑' k, treeCoeff k * (k * y ^ (k - 1)) with hT'
-  have hzS : ∀ y, y * S' y = treeFunction y := by
-    intro y
-    rw [hS', treeFunction, ← tsum_mul_left]
+  set d := ∑' k, treeCoeff k * (k * y ^ (k - 1)) with hd
+  set S' := ∑' k, forestCoeff k * (k * y ^ (k - 1)) with hS'
+  -- differentiating `T² = 2T − 2S`
+  have hmul : d * (1 - treeFunction y) = S' := by
+    have h1 := hT.pow 2
+    have h2 := (hT.const_mul 2).sub (hS.const_mul 2)
+    have he : (fun w => treeFunction w ^ 2) =ᶠ[𝓝 y]
+        fun w => 2 * treeFunction w - 2 * forest w := by
+      filter_upwards [(isOpen_Iio.preimage continuous_abs).mem_nhds hy] with w hw
+      exact treeFunction_sq (lt_trans hw hr')
+    have h := h1.unique (h2.congr_of_eventuallyEq he)
+    push_cast at h
+    linear_combination -h / 2
+  refine ⟨d, hT, ?_, fun h0 => ?_⟩
+  · rw [hmul, hS', treeFunction, ← tsum_mul_left]
     refine tsum_congr fun k => ?_
     rcases k with _ | k
     · simp [forestCoeff, treeCoeff]
     have : ((k + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 k.succ_ne_zero
     rw [forestCoeff, Nat.add_sub_cancel, pow_succ]
     field_simp
-  -- differentiating `T² = 2T − 2S`
-  have hmul : ∀ y, |y| < r → T' y * (1 - treeFunction y) = S' y := by
-    intro y hy
-    have h1 := (hT y hy).pow 2
-    have h2 := ((hT y hy).const_mul 2).sub ((hS y hy).const_mul 2)
-    have he : (fun w => treeFunction w ^ 2) =ᶠ[𝓝 y]
-        fun w => 2 * treeFunction w - 2 * forest w := by
-      filter_upwards [(isOpen_Iio.preimage continuous_abs).mem_nhds hy] with w hw
-      exact treeFunction_sq (lt_trans hw hr')
-    have h := h1.unique (h2.congr_of_eventuallyEq he)
-    simp only [hT', hS'] at h ⊢
-    push_cast at h
-    linear_combination -h / 2
+  · have hS1 : S' = 1 := by
+      rw [hS', h0]
+      refine (tsum_eq_single 1 fun k hk => ?_).trans (by simp [forestCoeff, treeCoeff])
+      rcases k with _ | _ | k
+      · simp [forestCoeff]
+      · exact absurd rfl hk
+      · simp
+    rw [h0, treeFunction_zero, sub_zero, mul_one] at hmul
+    rw [hmul, hS1]
+
+/-- `T(z) e^{−T(z)} = z`. -/
+private theorem treeFunction_mul_exp_neg_self {z : ℝ} (hz : 0 < z) (hz' : z < exp (-1)) :
+    treeFunction z * exp (-treeFunction z) = z := by
+  obtain ⟨r, hzr, hr'⟩ := exists_between hz'
+  have hr : 0 < r := hz.trans hzr
   set h := fun y => treeFunction y * exp (-treeFunction y) - y with hh
-  have hd : ∀ y, |y| < r → HasDerivAt h (S' y * exp (-treeFunction y) - 1) y := by
+  have hd : ∀ y, |y| < r → ∃ h', HasDerivAt h h' y ∧ y * h' = h y ∧ (y = 0 → h' = 0) := by
     intro y hy
-    refine (((hT y hy).mul (hT y hy).neg.exp).sub (hasDerivAt_id y)).congr_deriv ?_
-    rw [← hmul y hy]
-    simp only [hT', Pi.neg_apply]
-    ring
+    obtain ⟨d, hT, hode, hd0⟩ := exists_hasDerivAt_treeFunction hr hr' hy
+    refine ⟨d * (1 - treeFunction y) * exp (-treeFunction y) - 1, ?_, ?_, fun h0 => ?_⟩
+    · refine ((hT.mul hT.neg.exp).sub (hasDerivAt_id y)).congr_deriv ?_
+      simp only [Pi.neg_apply]
+      ring
+    · simp only [hh]
+      linear_combination exp (-treeFunction y) * hode
+    · rw [hd0 h0, h0, treeFunction_zero]
+      simp
   have h00 : h 0 = 0 := by simp [hh, treeFunction_zero]
-  have hzr' : |z| < r := by rwa [abs_of_pos hz]
   have habs : ∀ y ∈ Icc 0 z, |y| < r := fun y hy => by
     rw [abs_of_nonneg hy.1]
     exact hy.2.trans_lt hzr
   -- `h(y)/y` is constant and tends to `h'(0) = 0`
   have hratio : ∀ y ∈ Ioc 0 z, HasDerivAt (fun y => h y / y) 0 y := by
     intro y hy
-    have hy0 : y ≠ 0 := hy.1.ne'
-    refine ((hd y (habs y ⟨hy.1.le, hy.2⟩)).div (hasDerivAt_id y) hy0).congr_deriv ?_
-    have e : (S' y * exp (-treeFunction y) - 1) * y = h y := by
-      rw [hh]
-      simp only
-      rw [← hzS y]
-      ring
-    simp only [id_eq]
-    rw [e, mul_one, sub_self, zero_div]
-  have hS0 : S' 0 = 1 := by
-    rw [hS']
-    refine (tsum_eq_single 1 fun k hk => ?_).trans (by simp [forestCoeff, treeCoeff])
-    rcases k with _ | _ | k
-    · simp [forestCoeff]
-    · exact absurd rfl hk
-    · simp
+    obtain ⟨h', hder, hode, _⟩ := hd y (habs y ⟨hy.1.le, hy.2⟩)
+    refine (hder.div (hasDerivAt_id y) hy.1.ne').congr_deriv ?_
+    rw [id_eq, mul_comm, hode, mul_one, sub_self, zero_div]
   have hlim : Filter.Tendsto (fun y => h y / y) (𝓝[>] 0) (𝓝 0) := by
-    have h0 := hasDerivAt_iff_tendsto_slope.1 (hd 0 (by simpa using hr))
-    rw [hS0, treeFunction_zero, neg_zero, exp_zero, mul_one, sub_self] at h0
+    obtain ⟨h', hder, _, h'0⟩ := hd 0 (by simpa using hr)
+    rw [h'0 rfl] at hder
+    have h0 := hasDerivAt_iff_tendsto_slope.1 hder
     refine (h0.mono_left (nhdsWithin_mono 0 fun y hy => ne_of_gt hy)).congr fun y => ?_
     rw [slope_def_field, h00, sub_zero, sub_zero]
   have hconst : ∀ y ∈ Ioc 0 z, h y / y = h z / z := by
@@ -294,7 +297,8 @@ private theorem treeFunction_mul_exp_neg_self {z : ℝ} (hz : 0 < z) (hz' : z < 
   have := (div_eq_zero_iff.1 hzz).resolve_right hz.ne'
   exact sub_eq_zero.1 this
 
-private theorem strictMonoOn_mul_exp_neg : StrictMonoOn (fun x => x * exp (-x)) (Icc 0 1) := by
+/-- `x e^{−x}` increases strictly on `[0, 1]`. -/
+theorem strictMonoOn_mul_exp_neg : StrictMonoOn (fun x => x * exp (-x)) (Icc 0 1) := by
   refine strictMonoOn_of_deriv_pos (convex_Icc 0 1) (by fun_prop) fun x hx => ?_
   rw [interior_Icc] at hx
   have h : HasDerivAt (fun x => x * exp (-x)) ((1 - x) * exp (-x)) x := by

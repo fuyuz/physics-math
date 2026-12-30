@@ -312,6 +312,27 @@ private theorem cube_sub_ge {γ z : ℝ} (hγ : 0 < γ) (hγ' : γ < 27 / 4) (hz
     have h6 := mul_nonneg h1 (pow_nonneg hz 3)
     linarith
 
+/-- The rate of the cube of the radius relative to the critical one, `z = R/R_c`, for
+`R_c³ = r₀³ + γ' t`: it is `(γ'/R_c³) (γ (z − 1) − z³)` with `γ = 3α/γ'`. -/
+private theorem hasDerivAt_cube_relativeRadius {α γ' r₀ t : ℝ} {R : ℝ → ℝ} (hγ' : 0 < γ')
+    (hr : 0 < r₀) (ht : 0 ≤ t) (hpos : 0 < R t)
+    (hR : HasDerivAt R (growthRate α (lswRadius γ' r₀ t) (R t)) t) :
+    HasDerivAt (fun s => R s ^ 3 / (r₀ ^ 3 + γ' * s)) (γ' / (r₀ ^ 3 + γ' * t) *
+      (3 * α / γ' * (R t / lswRadius γ' r₀ t - 1) - (R t / lswRadius γ' r₀ t) ^ 3)) t := by
+  have hx0 : 0 < r₀ ^ 3 + γ' * t :=
+    add_pos_of_pos_of_nonneg (pow_pos hr 3) (mul_nonneg hγ'.le ht)
+  have hxd : HasDerivAt (fun s => r₀ ^ 3 + γ' * s) γ' t :=
+    (((hasDerivAt_id t).const_mul γ').const_add (r₀ ^ 3)).congr_deriv (mul_one _)
+  refine ((hR.pow 3).div hxd hx0.ne').congr_deriv ?_
+  have hρ3 : lswRadius γ' r₀ t ^ 3 = r₀ ^ 3 + γ' * t := lswRadius_cube hx0.le
+  have := (lswRadius_pos hγ'.le hr ht).ne'
+  have := hpos.ne'
+  have := hγ'.ne'
+  have := hx0.ne'
+  rw [growthRate, ite_eq_left hpos, Pi.pow_apply, div_pow, hρ3]
+  push_cast
+  field_simp
+
 /-- **Every grain vanishes** if the critical radius grows too fast: let `R_c³ = r₀³ + γ' t` with
 `γ = 3α/γ' < 27/4`, and let `R` obey the law of growth and stay positive on `[0, T]`. Then `R/R_c`
 decreases, and `T ≤ r₀³ (e^{z₀³/δ} − 1)/γ'`, where `z₀ = R(0)/r₀` and
@@ -334,18 +355,8 @@ theorem grain_vanishes_of_lt {α γ' r₀ T : ℝ} (hα : 0 < α) (hγ' : 0 < γ
   -- the cube of the relative radius
   set y := fun t => R t ^ 3 / x t with hy
   have hyd : ∀ t ∈ Icc 0 T, HasDerivAt y (γ' / x t *
-      (γ * (R t / lswRadius γ' r₀ t - 1) - (R t / lswRadius γ' r₀ t) ^ 3)) t := by
-    intro t ht
-    refine (((hR t ht).pow 3).div (hxd t) (hx0 t ht).ne').congr_deriv ?_
-    have hρ0 : 0 < lswRadius γ' r₀ t := lswRadius_pos hγ'.le hr ht.1
-    have hρ3 : lswRadius γ' r₀ t ^ 3 = x t := lswRadius_cube (hx0 t ht).le
-    have hR0 := (hpos t ht).ne'
-    have := hρ0.ne'
-    have := hγ'.ne'
-    rw [growthRate, ite_eq_left (hpos t ht), Pi.pow_apply, div_pow, hρ3, hγdef]
-    have := (hx0 t ht).ne'
-    push_cast
-    field_simp
+      (γ * (R t / lswRadius γ' r₀ t - 1) - (R t / lswRadius γ' r₀ t) ^ 3)) t := fun t ht =>
+    hasDerivAt_cube_relativeRadius hγ' hr ht.1 (hpos t ht) (hR t ht)
   have hyρ : ∀ t ∈ Icc 0 T, (R t / lswRadius γ' r₀ t) ^ 3 = y t := fun t ht => by
     rw [div_pow, lswRadius_cube (hx0 t ht).le]
   have hz0 : ∀ t ∈ Icc 0 T, 0 ≤ R t / lswRadius γ' r₀ t := fun t ht =>

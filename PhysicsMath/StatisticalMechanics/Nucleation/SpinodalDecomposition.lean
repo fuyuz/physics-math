@@ -126,6 +126,46 @@ theorem isLinearCahnHilliardSolution_mode (M κ c a q : ℝ) :
   rw [hb, hl, spinodalRate]
   ring
 
+/-- `∂_xx μ` of the profile `u₀ + ε cos(qx)`. -/
+private theorem deriv_deriv_chemicalPotential_cosine {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f)
+    (κ u₀ q ε x : ℝ) :
+    deriv (deriv (chemicalPotential f κ fun y => u₀ + ε * cos (q * y))) x
+      = deriv (deriv (deriv f)) (u₀ + ε * cos (q * x)) * (ε * q * sin (q * x)) ^ 2
+        - deriv (deriv f) (u₀ + ε * cos (q * x)) * (ε * q ^ 2 * cos (q * x))
+        - κ * ε * q ^ 4 * cos (q * x) := by
+  have h1 : ContDiff ℝ 2 (deriv f) := ((contDiff_succ_iff_deriv (n := 2)).1 hf).2.2
+  have h2 : ContDiff ℝ 1 (deriv (deriv f)) := ((contDiff_succ_iff_deriv (n := 1)).1 h1).2.2
+  have hd1 : ∀ y, HasDerivAt (deriv f) (deriv (deriv f) y) y := fun y =>
+    (h1.differentiable two_ne_zero y).hasDerivAt
+  have hd2 : ∀ y, HasDerivAt (deriv (deriv f)) (deriv (deriv (deriv f)) y) y := fun y =>
+    (h2.differentiable one_ne_zero y).hasDerivAt
+  have hw : ∀ y, HasDerivAt (fun y => u₀ + ε * cos (q * y)) (-(ε * q) * sin (q * y)) y :=
+    fun y => (hasDerivAt_cos_mul ε q y).const_add u₀
+  have hww : deriv (deriv fun y => u₀ + ε * cos (q * y))
+      = fun y => -(ε * q ^ 2) * cos (q * y) := by
+    have e : (deriv fun y => u₀ + ε * cos (q * y)) = fun y => -(ε * q) * sin (q * y) :=
+      funext fun y => (hw y).deriv
+    rw [e]
+    funext y
+    rw [(hasDerivAt_sin_mul _ q y).deriv]
+    ring
+  have hmu : chemicalPotential f κ (fun y => u₀ + ε * cos (q * y))
+      = fun y => deriv f (u₀ + ε * cos (q * y)) + κ * ε * q ^ 2 * cos (q * y) := by
+    funext y
+    rw [chemicalPotential, hww]
+    ring
+  have hmu1 : deriv (chemicalPotential f κ fun y => u₀ + ε * cos (q * y))
+      = fun y => deriv (deriv f) (u₀ + ε * cos (q * y)) * (-(ε * q) * sin (q * y))
+        + -(κ * ε * q ^ 2 * q) * sin (q * y) := by
+    rw [hmu]
+    funext y
+    exact (((hd1 _).comp y (hw y)).add (hasDerivAt_cos_mul _ q y)).deriv
+  rw [hmu1]
+  refine ((((hd2 _).comp x (hw x)).mul (hasDerivAt_sin_mul (-(ε * q)) q x)).add
+    (hasDerivAt_sin_mul (-(κ * ε * q ^ 2 * q)) q x)).deriv.trans ?_
+  simp only [Function.comp_apply]
+  ring
+
 /-- **The linearization**: at `u = u₀ + ε cos(qx)` the right side `M ∂_xx μ` of the equation of
 Cahn and Hilliard has the derivative `λ(q) cos(qx)` in `ε` at `ε = 0`, with `c = f''(u₀)`. -/
 theorem hasDerivAt_rhs_cosine {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f) (M κ u₀ q x : ℝ) :
@@ -134,43 +174,10 @@ theorem hasDerivAt_rhs_cosine {f : ℝ → ℝ} (hf : ContDiff ℝ 3 f) (M κ u�
       (spinodalRate M κ (deriv (deriv f) u₀) q * cos (q * x)) 0 := by
   have h1 : ContDiff ℝ 2 (deriv f) := ((contDiff_succ_iff_deriv (n := 2)).1 hf).2.2
   have h2 : ContDiff ℝ 1 (deriv (deriv f)) := ((contDiff_succ_iff_deriv (n := 1)).1 h1).2.2
-  have hd1 : ∀ y, HasDerivAt (deriv f) (deriv (deriv f) y) y := fun y =>
-    (h1.differentiable two_ne_zero y).hasDerivAt
   have hd2 : ∀ y, HasDerivAt (deriv (deriv f)) (deriv (deriv (deriv f)) y) y := fun y =>
     (h2.differentiable one_ne_zero y).hasDerivAt
   have h3 : Continuous (deriv (deriv (deriv f))) := h2.continuous_deriv le_rfl
-  have key : ∀ ε, deriv (deriv (chemicalPotential f κ fun y => u₀ + ε * cos (q * y))) x
-      = deriv (deriv (deriv f)) (u₀ + ε * cos (q * x)) * (ε * q * sin (q * x)) ^ 2
-        - deriv (deriv f) (u₀ + ε * cos (q * x)) * (ε * q ^ 2 * cos (q * x))
-        - κ * ε * q ^ 4 * cos (q * x) := by
-    intro ε
-    have hw : ∀ y, HasDerivAt (fun y => u₀ + ε * cos (q * y)) (-(ε * q) * sin (q * y)) y :=
-      fun y => (hasDerivAt_cos_mul ε q y).const_add u₀
-    have hww : deriv (deriv fun y => u₀ + ε * cos (q * y))
-        = fun y => -(ε * q ^ 2) * cos (q * y) := by
-      have e : (deriv fun y => u₀ + ε * cos (q * y)) = fun y => -(ε * q) * sin (q * y) :=
-        funext fun y => (hw y).deriv
-      rw [e]
-      funext y
-      rw [(hasDerivAt_sin_mul _ q y).deriv]
-      ring
-    have hmu : chemicalPotential f κ (fun y => u₀ + ε * cos (q * y))
-        = fun y => deriv f (u₀ + ε * cos (q * y)) + κ * ε * q ^ 2 * cos (q * y) := by
-      funext y
-      rw [chemicalPotential, hww]
-      ring
-    have hmu1 : deriv (chemicalPotential f κ fun y => u₀ + ε * cos (q * y))
-        = fun y => deriv (deriv f) (u₀ + ε * cos (q * y)) * (-(ε * q) * sin (q * y))
-          + -(κ * ε * q ^ 2 * q) * sin (q * y) := by
-      rw [hmu]
-      funext y
-      exact (((hd1 _).comp y (hw y)).add (hasDerivAt_cos_mul _ q y)).deriv
-    rw [hmu1]
-    refine ((((hd2 _).comp x (hw x)).mul (hasDerivAt_sin_mul (-(ε * q)) q x)).add
-      (hasDerivAt_sin_mul (-(κ * ε * q ^ 2 * q)) q x)).deriv.trans ?_
-    simp only [Function.comp_apply]
-    ring
-  simp_rw [key]
+  simp_rw [deriv_deriv_chemicalPotential_cosine hf κ u₀ q _ x]
   have harg : HasDerivAt (fun ε => u₀ + ε * cos (q * x)) (1 * cos (q * x)) 0 :=
     ((hasDerivAt_id (0 : ℝ)).mul_const _).const_add u₀
   -- the term of second order in `ε` has no derivative
@@ -271,13 +278,11 @@ theorem integral_eq (h : IsCahnHilliardSolution M κ f u)
     (hp : ∀ t, Periodic (fun x => u x t) L) (t₁ t₂ : ℝ) :
     ∫ x in (0 : ℝ)..L, u x t₁ = ∫ x in (0 : ℝ)..L, u x t₂ := by
   have hU : ContDiff ℝ 1 (uncurry u) := h.smooth.of_le (by norm_num)
-  set ut : ℝ → ℝ → ℝ := fun t x => fderiv ℝ (uncurry u) (x, t) (0, 1) with hut
+  set ut : ℝ → ℝ → ℝ := fun t x => sndDeriv (uncurry u) (x, t) with hut
   have hutc : Continuous (uncurry ut) :=
-    ((hU.continuous_fderiv one_ne_zero).comp (continuous_snd.prodMk continuous_fst)).clm_apply
-      continuous_const
+    (contDiff_sndDeriv (n := 0) hU).continuous.comp (continuous_snd.prodMk continuous_fst)
   have hd : ∀ t x, HasDerivAt (fun s => u x s) (ut t x) t := fun t x =>
-    ((hU.differentiable one_ne_zero (x, t)).hasFDerivAt).comp_hasDerivAt t
-      ((hasDerivAt_const t x).prodMk (hasDerivAt_id t))
+    hasDerivAt_sndDeriv (p := (x, t)) (hU.differentiable one_ne_zero _)
   have hmass : ∀ t, HasDerivAt (fun s => ∫ x in (0 : ℝ)..L, u x s) 0 t := by
     intro t
     refine (Mathematics.hasDerivAt_intervalIntegral_of_continuous (F := fun s x => u x s)
@@ -303,60 +308,36 @@ private theorem hasDerivAt_cahnHilliardEnergy (hf : ContDiff ℝ 3 f)
     (hU : ContDiff ℝ 4 (uncurry u)) (hp : ∀ t, Periodic (fun x => u x t) L) (t : ℝ) :
     HasDerivAt (fun s => cahnHilliardEnergy f κ L fun x => u x s)
       (∫ x in (0 : ℝ)..L,
-        chemicalPotential f κ (fun y => u y t) x * fderiv ℝ (uncurry u) (x, t) (0, 1)) t := by
+        chemicalPotential f κ (fun y => u y t) x * sndDeriv (uncurry u) (x, t)) t := by
   set U : ℝ × ℝ → ℝ := uncurry u with hUdef
-  -- the partial derivatives, as functions of `(x, t)`
-  set Ux : ℝ × ℝ → ℝ := fun p => fderiv ℝ U p (1, 0) with hUx
-  set Ut : ℝ × ℝ → ℝ := fun p => fderiv ℝ U p (0, 1) with hUt
-  have hfd : ContDiff ℝ 3 (fderiv ℝ U) := hU.fderiv_right (by norm_num)
-  have hUxs : ContDiff ℝ 3 Ux := hfd.clm_apply contDiff_const
-  have hUts : ContDiff ℝ 3 Ut := hfd.clm_apply contDiff_const
-  have hx : ∀ (W : ℝ × ℝ → ℝ), Differentiable ℝ W → ∀ x s,
-      HasDerivAt (fun y => W (y, s)) (fderiv ℝ W (x, s) (1, 0)) x := fun W hW x s =>
-    (hW (x, s)).hasFDerivAt.comp_hasDerivAt x ((hasDerivAt_id x).prodMk (hasDerivAt_const x s))
-  have ht : ∀ (W : ℝ × ℝ → ℝ), Differentiable ℝ W → ∀ x s,
-      HasDerivAt (fun r => W (x, r)) (fderiv ℝ W (x, s) (0, 1)) s := fun W hW x s =>
-    (hW (x, s)).hasFDerivAt.comp_hasDerivAt s ((hasDerivAt_const s x).prodMk (hasDerivAt_id s))
+  set Ux := fstDeriv U with hUxdef
+  set Ut := sndDeriv U with hUtdef
+  have hUxs : ContDiff ℝ 3 Ux := contDiff_fstDeriv hU
+  have hUts : ContDiff ℝ 3 Ut := contDiff_sndDeriv hU
+  have hUxt : Continuous (sndDeriv Ux) := (contDiff_sndDeriv (n := 2) hUxs).continuous
+  have hUxx : Continuous (fstDeriv Ux) := (contDiff_fstDeriv (n := 2) hUxs).continuous
   have hdU : Differentiable ℝ U := hU.differentiable (by norm_num)
   have hdUx : Differentiable ℝ Ux := hUxs.differentiable (by norm_num)
   have hdUt : Differentiable ℝ Ut := hUts.differentiable (by norm_num)
-  -- the mixed derivatives agree
-  set Uxt : ℝ × ℝ → ℝ := fun p => fderiv ℝ Ux p (0, 1) with hUxt
-  have hmixed : ∀ p, fderiv ℝ Ut p (1, 0) = Uxt p := by
-    intro p
-    have hsymm : IsSymmSndFDerivAt ℝ U p :=
-      hU.contDiffAt.isSymmSndFDerivAt
-        (by rw [minSmoothness_of_isRCLikeNormedField]; norm_num)
-    have happ : ∀ v w : ℝ × ℝ, fderiv ℝ (fun p => fderiv ℝ U p v) p w
-        = fderiv ℝ (fderiv ℝ U) p w v := by
-      intro v w
-      rw [fderiv_clm_apply (hfd.differentiable (by norm_num) p) (differentiableAt_const v)]
-      simp
-    rw [hUxt, hUt, hUx]
-    simp only
-    rw [happ, happ, hsymm.eq]
   have hslice : ∀ s, (deriv fun x => u x s) = fun x => Ux (x, s) := fun s =>
-    funext fun x => (hx U hdU x s).deriv
+    funext fun x => (hasDerivAt_fstDeriv (p := (x, s)) (hdU _)).deriv
   have hfdiff : Differentiable ℝ f := hf.differentiable (by norm_num)
   have hf' : Continuous (deriv f) := hf.continuous_deriv (by norm_num)
   set F : ℝ → ℝ → ℝ := fun s x => f (U (x, s)) + κ / 2 * Ux (x, s) ^ 2 with hF
   set F' : ℝ → ℝ → ℝ := fun s x => deriv f (U (x, s)) * Ut (x, s)
-    + κ * (Ux (x, s) * Uxt (x, s)) with hF'
+    + κ * (Ux (x, s) * sndDeriv Ux (x, s)) with hF'
   have hswap : Continuous fun p : ℝ × ℝ => (p.2, p.1) := continuous_snd.prodMk continuous_fst
-  have hUxtc : Continuous Uxt :=
-    (hUxs.continuous_fderiv (by norm_num)).clm_apply continuous_const
-  have hFc : ∀ s, Continuous (F s) := fun s => by
-    have h1 : Continuous fun x : ℝ => (x, s) := continuous_id.prodMk continuous_const
-    exact (hfdiff.continuous.comp (hU.continuous.comp h1)).add
-      (continuous_const.mul ((hUxs.continuous.comp h1).pow 2))
+  have hFc : ∀ s, Continuous (F s) := fun s =>
+    (hfdiff.continuous.comp (hU.continuous.comp (Continuous.prodMk_left s))).add
+      (continuous_const.mul ((hUxs.continuous.comp (Continuous.prodMk_left s)).pow 2))
   have hF'c : Continuous (uncurry F') :=
     ((hf'.comp (hU.continuous.comp hswap)).mul (hUts.continuous.comp hswap)).add
-      (continuous_const.mul ((hUxs.continuous.comp hswap).mul (hUxtc.comp hswap)))
+      (continuous_const.mul ((hUxs.continuous.comp hswap).mul (hUxt.comp hswap)))
   have hFd : ∀ s x, HasDerivAt (fun s => F s x) (F' s x) s := by
     intro s x
-    refine (((hfdiff _).hasDerivAt.comp s (ht U hdU x s)).add
-      (((ht Ux hdUx x s).pow 2).const_mul (κ / 2))).congr_deriv ?_
-    simp only [hF', hUt, hUxt]
+    refine (((hfdiff _).hasDerivAt.comp s (hasDerivAt_sndDeriv (p := (x, s)) (hdU _))).add
+      (((hasDerivAt_sndDeriv (p := (x, s)) (hdUx _)).pow 2).const_mul (κ / 2))).congr_deriv ?_
+    simp only [hF', ← hUtdef]
     push_cast
     ring
   have henergy : (fun s => cahnHilliardEnergy f κ L fun x => u x s)
@@ -366,60 +347,47 @@ private theorem hasDerivAt_cahnHilliardEnergy (hf : ContDiff ℝ 3 f)
     rfl
   rw [henergy]
   refine (Mathematics.hasDerivAt_intervalIntegral_of_continuous hFc hF'c hFd t).congr_deriv ?_
-  set μ := chemicalPotential f κ fun x => u x t with hμdef
-  change (∫ x in (0 : ℝ)..L, F' t x) = ∫ x in (0 : ℝ)..L, μ x * Ut (x, t)
-  have hμx : ∀ x, μ x = deriv f (U (x, t)) - κ * fderiv ℝ Ux (x, t) (1, 0) := by
-    intro x
-    rw [hμdef, chemicalPotential, hslice, (hx Ux hdUx x t).deriv]
-    rfl
   -- periodicity of the boundary terms
-  have hper : ∀ x, U (x + L, t) = U (x, t) := fun x => hp t x
-  have hpUx : Periodic (fun x => Ux (x, t)) L := by
+  have hpUx : Ux (L, t) = Ux (0, t) := by
     have := periodic_deriv (hp t)
-    rwa [hslice] at this
+    rw [hslice] at this
+    simpa using this 0
   have hpUt : Ut (L, t) = Ut (0, t) := by
-    have e : (fun r => u L r) = fun r => u 0 r := funext fun r => by
-      have := hp r 0
-      rwa [zero_add] at this
-    have h1 := ht U hdU L t
-    have h2 := ht U hdU 0 t
-    change HasDerivAt (fun r => u L r) (Ut (L, t)) t at h1
-    change HasDerivAt (fun r => u 0 r) (Ut (0, t)) t at h2
+    have e : (fun r => U (L, r)) = fun r => U (0, r) := funext fun r => by
+      simpa [hUdef] using hp r 0
+    have h1 := hasDerivAt_sndDeriv (p := (L, t)) (hdU _)
     rw [e] at h1
-    exact h1.unique h2
-  have h1c : Continuous fun x : ℝ => (x, t) := continuous_id.prodMk continuous_const
-  have hcUxt : Continuous fun x => Uxt (x, t) := hUxtc.comp h1c
-  have hcUxx : Continuous fun x => fderiv ℝ Ux (x, t) (1, 0) :=
-    ((hUxs.continuous_fderiv (by norm_num)).comp h1c).clm_apply continuous_const
-  have hcUt : Continuous fun x => Ut (x, t) := hUts.continuous.comp h1c
+    exact h1.unique (hasDerivAt_sndDeriv (p := (0, t)) (hdU _))
+  have hc : ∀ {W : ℝ × ℝ → ℝ}, Continuous W → Continuous fun x => W (x, t) := fun hW =>
+    hW.comp (Continuous.prodMk_left t)
   -- integration by parts of the gradient term
-  have hparts1 : ∫ x in (0 : ℝ)..L, Ux (x, t) * Uxt (x, t)
-      = -∫ x in (0 : ℝ)..L, fderiv ℝ Ux (x, t) (1, 0) * Ut (x, t) := by
-    have hdt : ∀ x, HasDerivAt (fun y => Ut (y, t)) (Uxt (x, t)) x := fun x =>
-      (hx Ut hdUt x t).congr_deriv (hmixed _)
-    rw [intervalIntegral.integral_mul_deriv_eq_deriv_mul (u := fun x => Ux (x, t))
-      (v := fun x => Ut (x, t)) (u' := fun x => fderiv ℝ Ux (x, t) (1, 0))
-      (fun x _ => hx Ux hdUx x t) (fun x _ => hdt x) (hcUxx.intervalIntegrable _ _)
-      (hcUxt.intervalIntegrable _ _)]
-    have e1 := hpUx 0
-    rw [zero_add] at e1
-    simp only at e1
-    rw [e1, hpUt, sub_self, zero_sub]
+  have hparts : ∫ x in (0 : ℝ)..L, Ux (x, t) * sndDeriv Ux (x, t)
+      = -∫ x in (0 : ℝ)..L, fstDeriv Ux (x, t) * Ut (x, t) :=
+    integral_mul_deriv_periodic (f := fun x => Ux (x, t)) (g := fun x => Ut (x, t))
+      (fun x => hasDerivAt_fstDeriv (p := (x, t)) (hdUx _))
+      (fun x => (hasDerivAt_fstDeriv (p := (x, t)) (hdUt _)).congr_deriv
+        (congrFun (fstDeriv_sndDeriv_comm (hU.of_le (by norm_num))) (x, t)))
+      ((hc hUxx).intervalIntegrable _ _) ((hc hUxt).intervalIntegrable _ _) hpUx hpUt
+  have hμ : ∀ x, chemicalPotential f κ (fun y => u y t) x
+      = deriv f (U (x, t)) - κ * fstDeriv Ux (x, t) := by
+    intro x
+    rw [chemicalPotential, hslice, (hasDerivAt_fstDeriv (p := (x, t)) (hdUx _)).deriv]
+    rfl
   have hi1 : IntervalIntegrable (fun x => deriv f (U (x, t)) * Ut (x, t)) volume 0 L :=
-    ((hf'.comp (hU.continuous.comp h1c)).mul hcUt).intervalIntegrable _ _
-  have hi2 : IntervalIntegrable (fun x => κ * (Ux (x, t) * Uxt (x, t))) volume 0 L :=
-    (continuous_const.mul ((hUxs.continuous.comp h1c).mul hcUxt)).intervalIntegrable _ _
-  have hi3 : IntervalIntegrable (fun x => κ * (fderiv ℝ Ux (x, t) (1, 0) * Ut (x, t)))
-      volume 0 L := (continuous_const.mul (hcUxx.mul hcUt)).intervalIntegrable _ _
+    ((hf'.comp (hc hU.continuous)).mul (hc hUts.continuous)).intervalIntegrable _ _
+  have hi2 : IntervalIntegrable (fun x => κ * (Ux (x, t) * sndDeriv Ux (x, t))) volume 0 L :=
+    (continuous_const.mul ((hc hUxs.continuous).mul (hc hUxt))).intervalIntegrable _ _
+  have hi3 : IntervalIntegrable (fun x => κ * (fstDeriv Ux (x, t) * Ut (x, t))) volume 0 L :=
+    (continuous_const.mul ((hc hUxx).mul (hc hUts.continuous))).intervalIntegrable _ _
   calc ∫ x in (0 : ℝ)..L, F' t x
       = (∫ x in (0 : ℝ)..L, deriv f (U (x, t)) * Ut (x, t))
-        - ∫ x in (0 : ℝ)..L, κ * (fderiv ℝ Ux (x, t) (1, 0) * Ut (x, t)) := by
+        - ∫ x in (0 : ℝ)..L, κ * (fstDeriv Ux (x, t) * Ut (x, t)) := by
         rw [intervalIntegral.integral_add hi1 hi2, intervalIntegral.integral_const_mul,
-          intervalIntegral.integral_const_mul, hparts1, mul_neg, ← sub_eq_add_neg]
-    _ = ∫ x in (0 : ℝ)..L, μ x * Ut (x, t) := by
+          intervalIntegral.integral_const_mul, hparts, mul_neg, ← sub_eq_add_neg]
+    _ = ∫ x in (0 : ℝ)..L, chemicalPotential f κ (fun y => u y t) x * Ut (x, t) := by
         rw [← intervalIntegral.integral_sub hi1 hi3]
         refine intervalIntegral.integral_congr fun x _ => ?_
-        rw [hμx x]
+        rw [hμ x]
         ring
 
 /-- **The free energy of a period changes at the rate `−M ∫ (∂_x μ)²`**. -/
@@ -430,23 +398,20 @@ theorem hasDerivAt_freeEnergy (h : IsCahnHilliardSolution M κ f u)
   set μ := chemicalPotential f κ fun x => u x t with hμdef
   have hμ : ContDiff ℝ 2 μ := h.smooth_potential t
   have hμ' : ContDiff ℝ 1 (deriv μ) := ((contDiff_succ_iff_deriv (n := 1)).1 hμ).2.2
-  have hUtμ : ∀ x, fderiv ℝ (uncurry u) (x, t) (0, 1) = M * deriv (deriv μ) x := fun x =>
-    (((h.smooth.differentiable (by norm_num) (x, t)).hasFDerivAt).comp_hasDerivAt t
-      ((hasDerivAt_const t x).prodMk (hasDerivAt_id t))).unique (h.equation x t)
+  have hUtμ : ∀ x, sndDeriv (uncurry u) (x, t) = M * deriv (deriv μ) x := fun x =>
+    (hasDerivAt_sndDeriv (p := (x, t)) (h.smooth.differentiable (by norm_num) _)).unique
+      (h.equation x t)
   -- integration by parts of the flux term
   have hparts2 : ∫ x in (0 : ℝ)..L, μ x * deriv (deriv μ) x
       = -∫ x in (0 : ℝ)..L, deriv μ x ^ 2 := by
-    rw [intervalIntegral.integral_mul_deriv_eq_deriv_mul (u := μ) (v := deriv μ)
-      (u' := deriv μ) (v' := deriv (deriv μ))
-      (fun x _ => (hμ.differentiable two_ne_zero x).hasDerivAt)
-      (fun x _ => (hμ'.differentiable one_ne_zero x).hasDerivAt)
-      (hμ'.continuous.intervalIntegrable _ _)
-      ((hμ'.continuous_deriv le_rfl).intervalIntegrable _ _)]
     have e1 := periodic_potential (f := f) (κ := κ) hp t 0
     have e2 := periodic_deriv (periodic_potential (f := f) (κ := κ) hp t) 0
     rw [zero_add, ← hμdef] at e1 e2
-    rw [e1, e2, sub_self, zero_sub]
     simp only [sq]
+    exact integral_mul_deriv_periodic (fun x => (hμ.differentiable two_ne_zero x).hasDerivAt)
+      (fun x => (hμ'.differentiable one_ne_zero x).hasDerivAt)
+      (hμ'.continuous.intervalIntegrable _ _)
+      ((hμ'.continuous_deriv le_rfl).intervalIntegrable _ _) e1 e2
   refine (hasDerivAt_cahnHilliardEnergy h.smooth_density h.smooth hp t).congr_deriv ?_
   rw [← hμdef, ← mul_neg, ← hparts2, ← intervalIntegral.integral_const_mul]
   refine intervalIntegral.integral_congr fun x _ => ?_
