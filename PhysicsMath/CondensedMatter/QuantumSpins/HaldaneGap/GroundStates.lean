@@ -61,7 +61,8 @@ theorem akltWord_cons {n : ℕ} (s : Fin 3) (σ : Fin n → Fin 3) :
   rw [akltWord, List.ofFn_succ, List.prod_cons, Fin.cons_zero]
   simp only [Fin.cons_succ, akltWord]
 
-private theorem akltWord_const_one (n : ℕ) :
+/-- The word of `n` sites with `S^z = 0` is `A_1ⁿ`. -/
+theorem akltWord_const_one (n : ℕ) :
     akltWord (fun _ : Fin n => 1) = !![1, 0; 0, (-1) ^ n] := by
   induction n with
   | zero => simp [akltWord, one_fin_two]
