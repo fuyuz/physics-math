@@ -250,6 +250,148 @@ theorem fderiv_phaseSpaceWeight_velocity (S : Particle) (T : ℝ) (hU : ContDiff
     ring
   exact h1.unique h2
 
+/-- The derivative of `z ↦ Dφ_z u` in the direction `u`. -/
+private theorem fderiv_fderiv_apply_self {φ : (Fin d → ℝ) × (Fin d → ℝ) → ℝ}
+    (hφ : ContDiff ℝ 2 φ) (z u : (Fin d → ℝ) × (Fin d → ℝ)) :
+    fderiv ℝ (fun z => fderiv ℝ φ z u) z u = fderiv ℝ (fderiv ℝ φ) z u u := by
+  have hDφ : ContDiff ℝ 1 (fderiv ℝ φ) := hφ.fderiv_right (by norm_num)
+  rw [fderiv_clm_apply (hDφ.differentiable one_ne_zero z) (differentiableAt_const u)]
+  simp
+
+/-- Transport: integration by parts in `x`. -/
+private theorem integral_position_boltzmann (S : Particle) (hU : ContDiff ℝ 1 U)
+    {φ : (Fin d → ℝ) × (Fin d → ℝ) → ℝ} (hφ : ContDiff ℝ 2 φ) (hφc : HasCompactSupport φ)
+    (i : Fin d) :
+    ∫ z, fderiv ℝ φ z (Pi.single i 1, 0) * z.2 i * phaseSpaceWeight S T U z
+      = T⁻¹ * ∫ z, φ z
+        * (z.2 i * fderiv ℝ U z.1 (Pi.single i 1) * phaseSpaceWeight S T U z) := by
+  have : (volume : Measure ((Fin d → ℝ) × (Fin d → ℝ))).IsAddHaarMeasure :=
+    Measure.prod.instIsAddHaarMeasure _ _
+  set ρ := phaseSpaceWeight S T U with hρ
+  have hρ1 : ContDiff ℝ 1 ρ := contDiff_phaseSpaceWeight S T hU
+  have hρc : Continuous ρ := hρ1.continuous
+  have hφ1 : ContDiff ℝ 1 φ := hφ.of_le one_le_two
+  set ex : Fin d → (Fin d → ℝ) × (Fin d → ℝ) := fun i => (Pi.single i 1, 0) with hex
+  change ∫ z, fderiv ℝ φ z (ex i) * z.2 i * ρ z
+    = T⁻¹ * ∫ z, φ z * (z.2 i * fderiv ℝ U z.1 (Pi.single i 1) * ρ z)
+  set g : (Fin d → ℝ) × (Fin d → ℝ) → ℝ := fun z => z.2 i * ρ z with hg
+  have hg1 : ContDiff ℝ 1 g :=
+    (((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin d => ℝ) i).comp
+      (ContinuousLinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ))).contDiff).mul hρ1
+  have hgd : ∀ z, fderiv ℝ g z (ex i)
+      = -(T⁻¹ * (z.2 i * fderiv ℝ U z.1 (Pi.single i 1) * ρ z)) := by
+    intro z
+    have h1 := (hg1.differentiable one_ne_zero z).hasFDerivAt.hasLineDerivAt (ex i)
+    have h2 : HasDerivAt (fun t : ℝ => g (z + t • ex i))
+        (-(T⁻¹ * (z.2 i * fderiv ℝ U z.1 (Pi.single i 1) * ρ z))) 0 := by
+      have hUl : HasDerivAt (fun t : ℝ => U (z.1 + t • Pi.single i 1))
+          (fderiv ℝ U z.1 (Pi.single i 1)) 0 :=
+        (hU.differentiable one_ne_zero z.1).hasFDerivAt.hasLineDerivAt (Pi.single i 1)
+      have h := (((hUl.const_add (S.mass * (∑ j, z.2 j ^ 2) / 2)).neg.div_const T).exp).const_mul
+        (z.2 i)
+      have heq : (fun t : ℝ => g (z + t • ex i))
+          = fun t : ℝ => z.2 i * Real.exp
+            (-(S.mass * (∑ j, z.2 j ^ 2) / 2 + U (z.1 + t • Pi.single i 1)) / T) := by
+        funext t
+        simp [hg, hρ, hex, phaseSpaceWeight]
+      rw [heq]
+      refine h.congr_deriv ?_
+      simp only [Pi.neg_apply, zero_smul, add_zero, hρ, phaseSpaceWeight]
+      ring
+    exact h1.unique h2
+  have h := integral_fderiv_mul_eq_neg volume hφ1 hφc hg1 (ex i)
+  simp only [hgd] at h
+  rw [show (fun z => fderiv ℝ φ z (ex i) * z.2 i * ρ z)
+      = fun z => fderiv ℝ φ z (ex i) * g z from funext fun z => mul_assoc _ _ _, h,
+    ← integral_neg, ← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun z => ?_)
+  simp only
+  ring
+
+/-- Force: integration by parts in `v`. -/
+private theorem integral_velocity_force_boltzmann (S : Particle) (hU : ContDiff ℝ 1 U)
+    {φ : (Fin d → ℝ) × (Fin d → ℝ) → ℝ} (hφ : ContDiff ℝ 2 φ) (hφc : HasCompactSupport φ)
+    (i : Fin d) :
+    ∫ z, fderiv ℝ φ z (0, Pi.single i 1) * fderiv ℝ U z.1 (Pi.single i 1)
+        * phaseSpaceWeight S T U z
+      = S.mass / T * ∫ z, φ z
+        * (z.2 i * fderiv ℝ U z.1 (Pi.single i 1) * phaseSpaceWeight S T U z) := by
+  have : (volume : Measure ((Fin d → ℝ) × (Fin d → ℝ))).IsAddHaarMeasure :=
+    Measure.prod.instIsAddHaarMeasure _ _
+  set ρ := phaseSpaceWeight S T U with hρ
+  have hρ1 : ContDiff ℝ 1 ρ := contDiff_phaseSpaceWeight S T hU
+  have hρc : Continuous ρ := hρ1.continuous
+  have hφ1 : ContDiff ℝ 1 φ := hφ.of_le one_le_two
+  set ev : Fin d → (Fin d → ℝ) × (Fin d → ℝ) := fun i => (0, Pi.single i 1) with hev
+  change ∫ z, fderiv ℝ φ z (ev i) * fderiv ℝ U z.1 (Pi.single i 1) * ρ z
+    = S.mass / T * ∫ z, φ z * (z.2 i * fderiv ℝ U z.1 (Pi.single i 1) * ρ z)
+  have hdir : ContDiff ℝ 1 fun z => fderiv ℝ φ z (ev i) :=
+    (hφ.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
+  have hdirc : HasCompactSupport fun z => fderiv ℝ φ z (ev i) := hφc.fderiv_apply ℝ _
+  have hDU : Continuous fun z : (Fin d → ℝ) × (Fin d → ℝ) => fderiv ℝ U z.1 (Pi.single i 1) :=
+    ((hU.continuous_fderiv one_ne_zero).comp continuous_fst).clm_apply continuous_const
+  have hv : Continuous fun z : (Fin d → ℝ) × (Fin d → ℝ) => z.2 i :=
+    (continuous_apply i).comp continuous_snd
+  set g : (Fin d → ℝ) × (Fin d → ℝ) → ℝ := fun z => fderiv ℝ U z.1 (Pi.single i 1) * ρ z with hg
+  set g' : (Fin d → ℝ) × (Fin d → ℝ) → ℝ := fun z =>
+    -(S.mass / T * (z.2 i * fderiv ℝ U z.1 (Pi.single i 1) * ρ z)) with hg'
+  have hgl : ∀ z, HasLineDerivAt ℝ g (g' z) z (ev i) := by
+    intro z
+    have h := (((hρ1.differentiable one_ne_zero z).hasFDerivAt.hasLineDerivAt
+      (ev i)).const_mul (fderiv ℝ U z.1 (Pi.single i 1)))
+    have heq : (fun t : ℝ => g (z + t • ev i))
+        = fun t : ℝ => fderiv ℝ U z.1 (Pi.single i 1) * ρ (z + t • ev i) := by
+      funext t
+      simp [hg, hev]
+    unfold HasLineDerivAt
+    rw [heq]
+    refine h.congr_deriv ?_
+    rw [hρ, fderiv_phaseSpaceWeight_velocity S T hU]
+    simp only [hg']
+    ring
+  have hφl : ∀ z, HasLineDerivAt ℝ φ (fderiv ℝ φ z (ev i)) z (ev i) := fun z =>
+    (hφ1.differentiable one_ne_zero z).hasFDerivAt.hasLineDerivAt (ev i)
+  have hgc : Continuous g := hDU.mul hρc
+  have h := integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable (μ := volume)
+    (B := ContinuousLinearMap.mul ℝ ℝ) (f := φ) (f' := fun z => fderiv ℝ φ z (ev i))
+    (g := g) (g' := g') (v := ev i)
+    ((hdir.continuous.mul hgc).integrable_of_hasCompactSupport hdirc.mul_right)
+    ((hφ.continuous.mul
+      ((continuous_const.mul ((hv.mul hDU).mul hρc)).neg)).integrable_of_hasCompactSupport
+        hφc.mul_right)
+    ((hφ.continuous.mul hgc).integrable_of_hasCompactSupport hφc.mul_right)
+    (fun z _ => hφl z) (fun z _ => hgl z)
+  simp only [ContinuousLinearMap.mul_apply'] at h
+  rw [show (fun z => fderiv ℝ φ z (ev i) * fderiv ℝ U z.1 (Pi.single i 1) * ρ z)
+      = fun z => fderiv ℝ φ z (ev i) * g z from funext fun z => mul_assoc _ _ _,
+    ← neg_eq_iff_eq_neg.2 h, ← integral_neg, ← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun z => ?_)
+  simp only [hg']
+  ring
+
+/-- Noise: integration by parts in `v`. -/
+private theorem integral_velocity_noise_boltzmann (S : Particle) (hU : ContDiff ℝ 1 U)
+    {φ : (Fin d → ℝ) × (Fin d → ℝ) → ℝ} (hφ : ContDiff ℝ 2 φ) (hφc : HasCompactSupport φ)
+    (i : Fin d) :
+    ∫ z, fderiv ℝ (fderiv ℝ φ) z (0, Pi.single i 1) (0, Pi.single i 1)
+        * phaseSpaceWeight S T U z
+      = S.mass / T * ∫ z, fderiv ℝ φ z (0, Pi.single i 1) * z.2 i * phaseSpaceWeight S T U z := by
+  have : (volume : Measure ((Fin d → ℝ) × (Fin d → ℝ))).IsAddHaarMeasure :=
+    Measure.prod.instIsAddHaarMeasure _ _
+  set ρ := phaseSpaceWeight S T U with hρ
+  have hρ1 : ContDiff ℝ 1 ρ := contDiff_phaseSpaceWeight S T hU
+  set ev : Fin d → (Fin d → ℝ) × (Fin d → ℝ) := fun i => (0, Pi.single i 1) with hev
+  change ∫ z, fderiv ℝ (fderiv ℝ φ) z (ev i) (ev i) * ρ z
+    = S.mass / T * ∫ z, fderiv ℝ φ z (ev i) * z.2 i * ρ z
+  have hDφ : ContDiff ℝ 1 (fderiv ℝ φ) := hφ.fderiv_right (by norm_num)
+  have h := integral_fderiv_mul_eq_neg volume (hDφ.clm_apply (contDiff_const (c := ev i)))
+    (hφc.fderiv_apply ℝ (ev i)) hρ1 (ev i)
+  simp only [fderiv_fderiv_apply_self hφ] at h
+  rw [h, ← integral_neg, ← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun z => ?_)
+  simp only [hρ, hev, fderiv_phaseSpaceWeight_velocity S T hU]
+  ring
+
 /-- **The weak Klein–Kramers operator on the Boltzmann weight**:
 `∫ 𝓛φ ρ = (σ² - 2γT)/(2mT) ∫ (v·∇ᵥφ) ρ`. -/
 theorem integral_kramersGenerator_boltzmann (S : Particle) (hT : T ≠ 0) (hU : ContDiff ℝ 1 U)
@@ -270,11 +412,6 @@ theorem integral_kramersGenerator_boltzmann (S : Particle) (hT : T ≠ 0) (hU : 
     hDφ.clm_apply contDiff_const
   have hdirc : ∀ u : (Fin d → ℝ) × (Fin d → ℝ), HasCompactSupport fun z => fderiv ℝ φ z u :=
     fun u => hφc.fderiv_apply ℝ u
-  have hH : ∀ (z u : (Fin d → ℝ) × (Fin d → ℝ)),
-      fderiv ℝ (fun z => fderiv ℝ φ z u) z u = fderiv ℝ (fderiv ℝ φ) z u u := by
-    intro z u
-    rw [fderiv_clm_apply (hDφ.differentiable one_ne_zero z) (differentiableAt_const u)]
-    simp
   have hDU : ∀ i : Fin d, Continuous fun z : (Fin d → ℝ) × (Fin d → ℝ) =>
       fderiv ℝ U z.1 (Pi.single i 1) := fun i =>
     ((hU.continuous_fderiv one_ne_zero).comp continuous_fst).clm_apply continuous_const
@@ -298,97 +435,19 @@ theorem integral_kramersGenerator_boltzmann (S : Particle) (hT : T ≠ 0) (hU : 
     · exact ((hDφ.continuous_fderiv one_ne_zero).clm_apply continuous_const).clm_apply
         continuous_const
     · have h := (hdirc (ev i)).fderiv_apply ℝ (ev i)
-      simpa only [hH] using h
+      simpa only [fderiv_fderiv_apply_self hφ] using h
   have i5 : ∀ i, Integrable fun z => φ z * (z.2 i * fderiv ℝ U z.1 (Pi.single i 1) * ρ z) :=
     fun i => (hφ.continuous.mul (((hv i).mul (hDU i)).mul hρc)).integrable_of_hasCompactSupport
       hφc.mul_right
-  -- transport: integration by parts in `x`
   have hA : ∀ i, ∫ z, fderiv ℝ φ z (ex i) * z.2 i * ρ z
-      = T⁻¹ * ∫ z, φ z * (z.2 i * fderiv ℝ U z.1 (Pi.single i 1) * ρ z) := by
-    intro i
-    set g : (Fin d → ℝ) × (Fin d → ℝ) → ℝ := fun z => z.2 i * ρ z with hg
-    have hg1 : ContDiff ℝ 1 g :=
-      (((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin d => ℝ) i).comp
-        (ContinuousLinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ))).contDiff).mul hρ1
-    have hgd : ∀ z, fderiv ℝ g z (ex i)
-        = -(T⁻¹ * (z.2 i * fderiv ℝ U z.1 (Pi.single i 1) * ρ z)) := by
-      intro z
-      have h1 := (hg1.differentiable one_ne_zero z).hasFDerivAt.hasLineDerivAt (ex i)
-      have h2 : HasDerivAt (fun t : ℝ => g (z + t • ex i))
-          (-(T⁻¹ * (z.2 i * fderiv ℝ U z.1 (Pi.single i 1) * ρ z))) 0 := by
-        have hUl : HasDerivAt (fun t : ℝ => U (z.1 + t • Pi.single i 1))
-            (fderiv ℝ U z.1 (Pi.single i 1)) 0 :=
-          (hU.differentiable one_ne_zero z.1).hasFDerivAt.hasLineDerivAt (Pi.single i 1)
-        have h := (((hUl.const_add (S.mass * (∑ j, z.2 j ^ 2) / 2)).neg.div_const T).exp).const_mul
-          (z.2 i)
-        have heq : (fun t : ℝ => g (z + t • ex i))
-            = fun t : ℝ => z.2 i * Real.exp
-              (-(S.mass * (∑ j, z.2 j ^ 2) / 2 + U (z.1 + t • Pi.single i 1)) / T) := by
-          funext t
-          simp [hg, hρ, hex, phaseSpaceWeight]
-        rw [heq]
-        refine h.congr_deriv ?_
-        simp only [Pi.neg_apply, zero_smul, add_zero, hρ, phaseSpaceWeight]
-        ring
-      exact h1.unique h2
-    have h := integral_fderiv_mul_eq_neg volume hφ1 hφc hg1 (ex i)
-    simp only [hgd] at h
-    rw [show (fun z => fderiv ℝ φ z (ex i) * z.2 i * ρ z)
-        = fun z => fderiv ℝ φ z (ex i) * g z from funext fun z => mul_assoc _ _ _, h,
-      ← integral_neg, ← integral_const_mul]
-    refine integral_congr_ae (ae_of_all _ fun z => ?_)
-    simp only
-    ring
-  -- force: integration by parts in `v`
+      = T⁻¹ * ∫ z, φ z * (z.2 i * fderiv ℝ U z.1 (Pi.single i 1) * ρ z) :=
+    integral_position_boltzmann S hU hφ hφc
   have hB : ∀ i, ∫ z, fderiv ℝ φ z (ev i) * fderiv ℝ U z.1 (Pi.single i 1) * ρ z
-      = S.mass / T * ∫ z, φ z * (z.2 i * fderiv ℝ U z.1 (Pi.single i 1) * ρ z) := by
-    intro i
-    set g : (Fin d → ℝ) × (Fin d → ℝ) → ℝ := fun z => fderiv ℝ U z.1 (Pi.single i 1) * ρ z with hg
-    set g' : (Fin d → ℝ) × (Fin d → ℝ) → ℝ := fun z =>
-      -(S.mass / T * (z.2 i * fderiv ℝ U z.1 (Pi.single i 1) * ρ z)) with hg'
-    have hgl : ∀ z, HasLineDerivAt ℝ g (g' z) z (ev i) := by
-      intro z
-      have h := (((hρ1.differentiable one_ne_zero z).hasFDerivAt.hasLineDerivAt
-        (ev i)).const_mul (fderiv ℝ U z.1 (Pi.single i 1)))
-      have heq : (fun t : ℝ => g (z + t • ev i))
-          = fun t : ℝ => fderiv ℝ U z.1 (Pi.single i 1) * ρ (z + t • ev i) := by
-        funext t
-        simp [hg, hev]
-      unfold HasLineDerivAt
-      rw [heq]
-      refine h.congr_deriv ?_
-      rw [hρ, fderiv_phaseSpaceWeight_velocity S T hU]
-      simp only [hg']
-      ring
-    have hφl : ∀ z, HasLineDerivAt ℝ φ (fderiv ℝ φ z (ev i)) z (ev i) := fun z =>
-      (hφ1.differentiable one_ne_zero z).hasFDerivAt.hasLineDerivAt (ev i)
-    have hgc : Continuous g := (hDU i).mul hρc
-    have h := integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable (μ := volume)
-      (B := ContinuousLinearMap.mul ℝ ℝ) (f := φ) (f' := fun z => fderiv ℝ φ z (ev i))
-      (g := g) (g' := g') (v := ev i)
-      (((hvd i).mul hgc).integrable_of_hasCompactSupport (hdirc _).mul_right)
-      ((hφ.continuous.mul
-        ((continuous_const.mul (((hv i).mul (hDU i)).mul hρc)).neg)).integrable_of_hasCompactSupport
-          hφc.mul_right)
-      ((hφ.continuous.mul hgc).integrable_of_hasCompactSupport hφc.mul_right)
-      (fun z _ => hφl z) (fun z _ => hgl z)
-    simp only [ContinuousLinearMap.mul_apply'] at h
-    rw [show (fun z => fderiv ℝ φ z (ev i) * fderiv ℝ U z.1 (Pi.single i 1) * ρ z)
-        = fun z => fderiv ℝ φ z (ev i) * g z from funext fun z => mul_assoc _ _ _,
-      ← neg_eq_iff_eq_neg.2 h, ← integral_neg, ← integral_const_mul]
-    refine integral_congr_ae (ae_of_all _ fun z => ?_)
-    simp only [hg']
-    ring
-  -- noise: integration by parts in `v`
+      = S.mass / T * ∫ z, φ z * (z.2 i * fderiv ℝ U z.1 (Pi.single i 1) * ρ z) :=
+    integral_velocity_force_boltzmann S hU hφ hφc
   have hC : ∀ i, ∫ z, fderiv ℝ (fderiv ℝ φ) z (ev i) (ev i) * ρ z
-      = S.mass / T * ∫ z, fderiv ℝ φ z (ev i) * z.2 i * ρ z := by
-    intro i
-    have h := integral_fderiv_mul_eq_neg volume (hdir (ev i)) (hdirc _) hρ1 (ev i)
-    simp only [hH] at h
-    rw [h, ← integral_neg, ← integral_const_mul]
-    refine integral_congr_ae (ae_of_all _ fun z => ?_)
-    simp only [hρ, hev, fderiv_phaseSpaceWeight_velocity S T hU]
-    ring
+      = S.mass / T * ∫ z, fderiv ℝ φ z (ev i) * z.2 i * ρ z :=
+    integral_velocity_noise_boltzmann S hU hφ hφc
   have hfirst : ∀ z, fderiv ℝ φ z (z.2, 0) = ∑ i, fderiv ℝ φ z (ex i) * z.2 i := by
     intro z
     have h : (z.2, (0 : Fin d → ℝ)) = ∑ i, z.2 i • ex i := by

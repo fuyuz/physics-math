@@ -197,17 +197,11 @@ private theorem not_middle_zero {u v : ℝ → ℝ} {k a : ℝ} (hk : 0 < k) (ha
     exact humono hx (right_mem_Icc.2 hh.le) hx.2
   -- the first integral gives `v = 2√k sinh(u/2)`
   have hfirst : ∀ x ∈ Icc 0 h, v x ^ 2 = (2 * √k * sinh (u x / 2)) ^ 2 := by
-    set F : ℝ → ℝ := fun x => v x ^ 2 / 2 - k * cosh (u x) with hF
     intro x hx
-    have h1 : F x = F 0 := by
-      refine eq_left_of_hasDerivAt_zero (b := h) ?_ (fun y hy => ?_) hx
-      · exact (((hvc.mono hsub).pow 2).div_const 2).sub (continuousOn_const.mul
-          (continuous_cosh.comp_continuousOn (huc.mono hsub)))
-      · refine ((((hv y (hsub' hy)).fun_pow 2).div_const 2).fun_sub
-          (((hu y (hsub' hy)).cosh).const_mul k)).congr_deriv ?_
-        push_cast
-        ring
-    simp only [hF, hu0, hv0, cosh_zero] at h1
+    have h1 := half_sq_sub_eq_of_deriv_deriv (g := fun y => k * sinh y)
+      (G := fun y => k * cosh y) (huc.mono hsub) (hvc.mono hsub) (fun y hy => hu y (hsub' hy))
+      (fun y hy => hv y (hsub' hy)) (fun y => (hasDerivAt_cosh y).const_mul k) hx
+    simp only [hu0, hv0, cosh_zero] at h1
     have h2 : cosh (u x) = 1 + 2 * sinh (u x / 2) ^ 2 := by
       have h3 := cosh_two_mul (u x / 2)
       rw [show 2 * (u x / 2) = u x by ring, cosh_sq] at h3

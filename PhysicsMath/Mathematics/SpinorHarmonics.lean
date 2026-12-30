@@ -8,6 +8,7 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.Mathematics.SigmaDot
+public import PhysicsMath.Mathematics.SolidHarmonics
 
 /-!
 # Spinor harmonics: homogeneous solutions of `σ·∇ Φ = 0`
@@ -186,25 +187,6 @@ theorem mem_spinorHarmonics {l : ℕ} {p : SpinorPoly} :
   simp only [spinorHarmonics, Submodule.mem_inf, Submodule.mem_pi, Set.mem_univ, true_implies,
     mem_homogeneousSubmodule, LinearMap.mem_ker]
   exact ⟨fun h => ⟨h.1, h.2⟩, fun h => ⟨h.1, h.2⟩⟩
-
-private theorem finrank_homogeneousSubmodule_three (l : ℕ) :
-    finrank ℂ (homogeneousSubmodule (Fin 3) ℂ l) = (l + 2).choose 2 := by
-  have hs : {d : Fin 3 →₀ ℕ | d.degree = l}
-      = ((Finset.univ : Finset (Fin 3)).finsuppAntidiag l : Set (Fin 3 →₀ ℕ)) := by
-    ext d
-    simp [Finsupp.degree_eq_sum]
-  have h : homogeneousSubmodule (Fin 3) ℂ l
-      = restrictSupport ℂ ((Finset.univ : Finset (Fin 3)).finsuppAntidiag l
-        : Set (Fin 3 →₀ ℕ)) := by
-    rw [homogeneousSubmodule_eq_finsupp_supported, hs]
-    rfl
-  rw [h, finrank_eq_nat_card_basis (basisRestrictSupport ℂ _), Nat.card_coe_set_eq,
-    Set.ncard_coe_finset, Finset.card_finsuppAntidiag_nat_eq_choose, Finset.card_univ,
-    Fintype.card_fin, show 3 + l - 1 = l + 2 by omega,
-    ← Nat.choose_symm (Nat.le_add_left 2 l), Nat.add_sub_cancel]
-
-private instance (l : ℕ) : Module.Finite ℂ (homogeneousSubmodule (Fin 3) ℂ l) :=
-  Module.Finite.iff_fg.mpr (homogeneousSubmodule_fg (Fin 3) ℂ l)
 
 /-- Pairs of homogeneous polynomials of degree `l`. -/
 private noncomputable def pairEquiv (l : ℕ) :

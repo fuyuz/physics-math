@@ -156,8 +156,8 @@ theorem lintegral_exp_jumpTime (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (hs : 0 < s) 
     have hF : Measurable fun p : ℝ × ℝ × ℝ => e p.1 * e (stayTime τ₀ p.2) := by fun_prop
     have he' : ∀ ω, ENNReal.ofReal (exp (-(s * jumpTime τ₀ (n + 1) ω)))
         = e (jumpTime τ₀ (n + 1) ω) := fun ω => by simp only [he]
-    rw [lintegral_congr he', lintegral_congr h, ← lintegral_map (g := fun ω => (jumpTime τ₀ n ω, ω n)) hF
-      (by fun_prop), map_jumpTime_prod hμ,
+    rw [lintegral_congr he', lintegral_congr h,
+      ← lintegral_map (g := fun ω => (jumpTime τ₀ n ω, ω n)) hF (by fun_prop), map_jumpTime_prod hμ,
       lintegral_prod_mul (f := e) (g := fun z => e (stayTime τ₀ z)) hem.aemeasurable
         (hem.comp (measurable_stayTime τ₀)).aemeasurable,
       lintegral_map hem (by fun_prop), ih, pow_succ]

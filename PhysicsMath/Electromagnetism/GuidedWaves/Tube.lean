@@ -32,7 +32,7 @@ conducting wall with the normal `n` the conditions are `f = 0` and `∂_n g = 0`
 - `AtWall n e b`: the conditions at a conducting wall
 
 ## Main results
-- `maxwellAt_guideWave_iff`
+- `maxwellAt_guideWave_iff`, `maxwellAt_guideWave_iff_medium`
 - `IsGuideAmplitude.eq_modeE`, `IsGuideAmplitude.eq_modeB`: the longitudinal components determine
   the field
 - `IsGuideAmplitude.helmholtz_E`, `IsGuideAmplitude.helmholtz_B`
@@ -159,6 +159,124 @@ structure IsGuideAmplitude (k : ℂ) (ω : ℝ) (e b : Cross → Fin 3 → ℂ) 
   faraday_z : partialDeriv 0 (fun q => e q 1) p - partialDeriv 1 (fun q => e q 0) p
     = I * ω * b p 2
 
+section Operators
+
+variable {k : ℂ} {ω : ℝ} {a : Cross → Fin 3 → ℂ} {x : FourVector}
+  (ha : ∀ i, DifferentiableAt ℝ (fun q => a q i) (crossSection x))
+include ha
+
+/-- The divergence of a wave in a tube in terms of its amplitude. -/
+theorem spatialDiv_guideWave :
+    spatialDiv (guideWave k ω a) x
+      = (partialDeriv 0 (fun q => a q 0) (crossSection x)
+        + partialDeriv 1 (fun q => a q 1) (crossSection x) + I * k * a (crossSection x) 2)
+        * phase ![0, 0, k] ω x := by
+  rw [spatialDiv, Fin.sum_univ_three,
+    show (0 : Fin 3).succ = 1 from rfl, show (1 : Fin 3).succ = 2 from rfl,
+    show (2 : Fin 3).succ = 3 from rfl, partialDeriv_one_guideWave (ha 0),
+    partialDeriv_two_guideWave (ha 1), partialDeriv_three_guideWave (ha 2)]
+  ring
+
+/-- The curl of a wave in a tube in terms of its amplitude. -/
+theorem spatialCurl_guideWave :
+    spatialCurl (guideWave k ω a) x
+      = ![(partialDeriv 1 (fun q => a q 2) (crossSection x) - I * k * a (crossSection x) 1)
+            * phase ![0, 0, k] ω x,
+        (I * k * a (crossSection x) 0 - partialDeriv 0 (fun q => a q 2) (crossSection x))
+            * phase ![0, 0, k] ω x,
+        (partialDeriv 0 (fun q => a q 1) (crossSection x)
+            - partialDeriv 1 (fun q => a q 0) (crossSection x)) * phase ![0, 0, k] ω x] := by
+  funext i
+  fin_cases i <;>
+    simp [spatialCurl, partialDeriv_one_guideWave (ha _), partialDeriv_two_guideWave (ha _),
+      partialDeriv_three_guideWave (ha _)] <;> ring
+
+end Operators
+
+/-- **A wave in a tube filled with the medium `M`** solves Maxwell's equations exactly if `e` and
+`b/n` satisfy the equations of the vacuum at the frequency `nω`, with the index `n = √(εμ)`. -/
+theorem maxwellAt_guideWave_iff_medium (M : Medium) {k : ℂ} {ω : ℝ} {e b : Cross → Fin 3 → ℂ}
+    {x : FourVector} (he : ∀ i, DifferentiableAt ℝ (fun q => e q i) (crossSection x))
+    (hb : ∀ i, DifferentiableAt ℝ (fun q => b q i) (crossSection x)) :
+    MaxwellAt M (guideWave k ω e) (guideWave k ω b) x
+      ↔ IsGuideAmplitude k (M.index * ω) e (fun q i => (M.index : ℂ)⁻¹ * b q i)
+          (crossSection x) := by
+  have hP : phase ![0, 0, k] ω x ≠ 0 := phase_ne_zero _ _ _
+  have hn : (M.index : ℂ) ≠ 0 := ofReal_ne_zero.2 M.index_pos.ne'
+  have hn2 : (M.index : ℂ) ^ 2 = M.ε * M.μ := by exact_mod_cast M.index_sq
+  have hε : (M.ε : ℂ) ≠ 0 := ofReal_ne_zero.2 M.ε_pos.ne'
+  have hμ : (M.μ : ℂ) ≠ 0 := ofReal_ne_zero.2 M.μ_pos.ne'
+  have hd : ∀ (i : Fin 2) (j : Fin 3),
+      partialDeriv i (fun q => (M.index : ℂ)⁻¹ * b q j) (crossSection x)
+        = (M.index : ℂ)⁻¹ * partialDeriv i (fun q => b q j) (crossSection x) := fun i j => by
+    simp [partialDeriv, fderiv_const_mul (hb j)]
+  -- Ampère's law, component by component
+  have amp : ∀ u v : ℂ, (M.μ⁻¹ • (u * phase ![0, 0, k] ω x)
+        = M.ε • (-(I * ω) * v * phase ![0, 0, k] ω x))
+      ↔ (M.index : ℂ)⁻¹ * u = -(I * ((M.index * ω : ℝ) : ℂ)) * v := fun u v => by
+    rw [Complex.real_smul, Complex.real_smul, ofReal_inv, ← mul_assoc,
+      show (M.ε : ℂ) * (-(I * ω) * v * phase ![0, 0, k] ω x)
+        = M.ε * (-(I * ω) * v) * phase ![0, 0, k] ω x by ring,
+      mul_left_inj' hP, inv_mul_eq_iff_eq_mul₀ hμ, inv_mul_eq_iff_eq_mul₀ hn, ofReal_mul]
+    refine Eq.congr_right ?_
+    linear_combination (I * ω * v) * hn2
+  have far : ∀ (u : ℂ) (j : Fin 3), (u * phase ![0, 0, k] ω x
+        = -(-(I * ω) * b (crossSection x) j * phase ![0, 0, k] ω x))
+      ↔ u = I * ((M.index * ω : ℝ) : ℂ) * ((M.index : ℂ)⁻¹ * b (crossSection x) j) :=
+    fun u j => by
+      rw [show -(-(I * ω) * b (crossSection x) j * phase ![0, 0, k] ω x)
+        = I * ω * b (crossSection x) j * phase ![0, 0, k] ω x by ring, mul_left_inj' hP]
+      refine Eq.congr_right ?_
+      rw [ofReal_mul]
+      field_simp
+  have gB : spatialDiv (guideWave k ω b) x = 0
+      ↔ (M.index : ℂ)⁻¹ * partialDeriv 0 (fun q => b q 0) (crossSection x)
+        + (M.index : ℂ)⁻¹ * partialDeriv 1 (fun q => b q 1) (crossSection x)
+        + I * k * ((M.index : ℂ)⁻¹ * b (crossSection x) 2) = 0 := by
+    rw [spatialDiv_guideWave hb, mul_eq_zero, or_iff_left hP, mul_left_comm (I * k), ← mul_add,
+      ← mul_add, mul_eq_zero, or_iff_right (inv_ne_zero hn)]
+  have gE : M.ε • spatialDiv (guideWave k ω e) x = 0
+      ↔ partialDeriv 0 (fun q => e q 0) (crossSection x)
+        + partialDeriv 1 (fun q => e q 1) (crossSection x) + I * k * e (crossSection x) 2 = 0 := by
+    rw [smul_eq_zero, or_iff_right M.ε_pos.ne', spatialDiv_guideWave he, mul_eq_zero,
+      or_iff_left hP]
+  have dE : ∀ i, partialDeriv 0 (fun y => guideWave k ω e y i) x
+      = -(I * ω) * e (crossSection x) i * phase ![0, 0, k] ω x :=
+    fun i => partialDeriv_zero_guideWave (he i)
+  have dB : ∀ i, partialDeriv 0 (fun y => guideWave k ω b y i) x
+      = -(I * ω) * b (crossSection x) i * phase ![0, 0, k] ω x :=
+    fun i => partialDeriv_zero_guideWave (hb i)
+  have scale : ∀ u v w : ℂ, (M.index : ℂ)⁻¹ * u - I * k * ((M.index : ℂ)⁻¹ * v) = w
+      ↔ (M.index : ℂ)⁻¹ * (u - I * k * v) = w := fun u v w => by
+    rw [mul_sub, mul_left_comm (I * k)]
+  have scale' : ∀ u v w : ℂ, I * k * ((M.index : ℂ)⁻¹ * v) - (M.index : ℂ)⁻¹ * u = w
+      ↔ (M.index : ℂ)⁻¹ * (I * k * v - u) = w := fun u v w => by
+    rw [mul_sub, mul_left_comm (I * k)]
+  have scale'' : ∀ u v w : ℂ, (M.index : ℂ)⁻¹ * u - (M.index : ℂ)⁻¹ * v = w
+      ↔ (M.index : ℂ)⁻¹ * (u - v) = w := fun u v w => by rw [mul_sub]
+  constructor
+  · intro h
+    have g := gE.1 h.gauss
+    have a := h.ampere
+    have m := gB.1 h.gauss_magnetism
+    have f := h.faraday
+    simp only [spatialCurl_guideWave hb, dE, Fin.forall_fin_succ, Fin.forall_fin_zero, and_true,
+      Fin.succ_zero_eq_one, Fin.succ_one_eq_two, Matrix.cons_val, amp] at a
+    simp only [spatialCurl_guideWave he, dB, Fin.forall_fin_succ, Fin.forall_fin_zero, and_true,
+      Fin.succ_zero_eq_one, Fin.succ_one_eq_two, Matrix.cons_val, far] at f
+    refine ⟨g, ?_, ?_, ?_, ?_, f.1, f.2.1, f.2.2⟩ <;> simp only [hd]
+    exacts [(scale _ _ _).2 a.1, (scale' _ _ _).2 a.2.1, (scale'' _ _ _).2 a.2.2, m]
+  · rintro ⟨g, a1, a2, a3, m, f1, f2, f3⟩
+    simp only [hd] at a1 a2 a3 m
+    refine ⟨gE.2 g, fun i => ?_, gB.2 m, fun i => ?_⟩
+    · rw [spatialCurl_guideWave hb, dE]
+      fin_cases i
+      exacts [(amp _ _).2 ((scale _ _ _).1 a1), (amp _ _).2 ((scale' _ _ _).1 a2),
+        (amp _ _).2 ((scale'' _ _ _).1 a3)]
+    · rw [spatialCurl_guideWave he, dB]
+      fin_cases i
+      exacts [(far _ _).2 f1, (far _ _).2 f2, (far _ _).2 f3]
+
 /-- **A wave in a tube solves Maxwell's equations exactly if its amplitudes satisfy
 `IsGuideAmplitude`.** -/
 theorem maxwellAt_guideWave_iff {k : ℂ} {ω : ℝ} {e b : Cross → Fin 3 → ℂ} {x : FourVector}
@@ -166,77 +284,8 @@ theorem maxwellAt_guideWave_iff {k : ℂ} {ω : ℝ} {e b : Cross → Fin 3 → 
     (hb : ∀ i, DifferentiableAt ℝ (fun q => b q i) (crossSection x)) :
     MaxwellAt vacuum (guideWave k ω e) (guideWave k ω b) x
       ↔ IsGuideAmplitude k ω e b (crossSection x) := by
-  have hP : phase ![0, 0, k] ω x ≠ 0 := phase_ne_zero _ _ _
-  have key : ∀ {u v : ℂ}, u * phase ![0, 0, k] ω x = v * phase ![0, 0, k] ω x ↔ u = v :=
-    mul_left_inj' hP
-  have key0 : ∀ {u : ℂ}, u * phase ![0, 0, k] ω x = 0 ↔ u = 0 := by
-    intro u
-    rw [mul_eq_zero, or_iff_left hP]
-  have gauss : ∀ (a : Cross → Fin 3 → ℂ),
-      (∀ i, DifferentiableAt ℝ (fun q => a q i) (crossSection x)) →
-      spatialDiv (guideWave k ω a) x
-        = (partialDeriv 0 (fun q => a q 0) (crossSection x)
-          + partialDeriv 1 (fun q => a q 1) (crossSection x) + I * k * a (crossSection x) 2)
-          * phase ![0, 0, k] ω x := by
-    intro a ha
-    rw [spatialDiv, Fin.sum_univ_three,
-      show (0 : Fin 3).succ = 1 from rfl, show (1 : Fin 3).succ = 2 from rfl,
-      show (2 : Fin 3).succ = 3 from rfl, partialDeriv_one_guideWave (ha 0),
-      partialDeriv_two_guideWave (ha 1), partialDeriv_three_guideWave (ha 2)]
-    ring
-  have curl : ∀ (a : Cross → Fin 3 → ℂ),
-      (∀ i, DifferentiableAt ℝ (fun q => a q i) (crossSection x)) →
-      spatialCurl (guideWave k ω a) x
-        = ![(partialDeriv 1 (fun q => a q 2) (crossSection x) - I * k * a (crossSection x) 1)
-              * phase ![0, 0, k] ω x,
-          (I * k * a (crossSection x) 0 - partialDeriv 0 (fun q => a q 2) (crossSection x))
-              * phase ![0, 0, k] ω x,
-          (partialDeriv 0 (fun q => a q 1) (crossSection x)
-              - partialDeriv 1 (fun q => a q 0) (crossSection x)) * phase ![0, 0, k] ω x] := by
-    intro a ha
-    funext i
-    fin_cases i <;>
-      simp [spatialCurl, partialDeriv_one_guideWave (ha _), partialDeriv_two_guideWave (ha _),
-        partialDeriv_three_guideWave (ha _)] <;> ring
-  have dt : ∀ (a : Cross → Fin 3 → ℂ),
-      (∀ i, DifferentiableAt ℝ (fun q => a q i) (crossSection x)) → ∀ i,
-      partialDeriv 0 (fun y => guideWave k ω a y i) x
-        = -(I * ω) * a (crossSection x) i * phase ![0, 0, k] ω x :=
-    fun a ha i => partialDeriv_zero_guideWave (ha i)
-  constructor
-  · intro h
-    have g := h.gauss
-    have a := h.ampere
-    have m := h.gauss_magnetism
-    have f := h.faraday
-    simp only [vacuum, inv_one, one_smul] at g a
-    rw [gauss e he, key0] at g
-    rw [gauss b hb, key0] at m
-    simp only [curl b hb, dt e he, Fin.forall_fin_succ, Fin.forall_fin_zero, and_true,
-      Fin.succ_zero_eq_one, Fin.succ_one_eq_two, Matrix.cons_val, key] at a
-    simp only [curl e he, dt b hb, Fin.forall_fin_succ, Fin.forall_fin_zero, and_true,
-      Fin.succ_zero_eq_one, Fin.succ_one_eq_two, Matrix.cons_val, ← neg_mul, key, neg_neg] at f
-    exact ⟨g, a.1, a.2.1, a.2.2, m, f.1, f.2.1, f.2.2⟩
-  · intro h
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · simp only [vacuum, one_smul]
-      rw [gauss e he, key0]
-      exact h.gauss
-    · intro i
-      simp only [vacuum, inv_one, one_smul]
-      rw [curl b hb, dt e he]
-      fin_cases i <;> simp
-      · linear_combination phase ![0, 0, k] ω x * h.ampere_x
-      · linear_combination phase ![0, 0, k] ω x * h.ampere_y
-      · linear_combination phase ![0, 0, k] ω x * h.ampere_z
-    · rw [gauss b hb, key0]
-      exact h.gauss_magnetism
-    · intro i
-      rw [curl e he, dt b hb]
-      fin_cases i <;> simp
-      · exact Or.inl h.faraday_x
-      · exact Or.inl h.faraday_y
-      · exact Or.inl h.faraday_z
+  have hn : vacuum.index = 1 := by simp [Medium.index, vacuum]
+  simpa only [hn, one_mul, ofReal_one, inv_one] using maxwellAt_guideWave_iff_medium vacuum he hb
 
 /-- **Duality**: `(E, B) → (B, -E)` maps solutions to solutions. -/
 theorem IsGuideAmplitude.dual {k : ℂ} {ω : ℝ} {e b : Cross → Fin 3 → ℂ} {p : Cross}

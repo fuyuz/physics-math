@@ -23,7 +23,7 @@ Heaviside–Lorentz units with `c = 1`.
 - `IsBoundCharge q m ω₀ E x`, `boundPolarizability q m ω₀ ω`
 
 ## Main results
-- `isBoundCharge_oscillating_iff`: the monochromatic motion
+- `isBoundCharge_realField_iff`: the monochromatic motion
 - `average_work`: the power taken from the wave is `ω Im α |E₀|²/2`
 - `work_eq_scatteredPower`, `crossSection_boundPolarizability`: `σ = ω Im α`
 - `crossSection_free`, `tendsto_crossSection_free`: Thomson's cross section is the limit `ω → 0`;
@@ -38,7 +38,8 @@ Heaviside–Lorentz units with `c = 1`.
 @[expose] public section
 
 open MeasureTheory Filter Matrix Complex PhysicsMath.Mathematics
-open PhysicsMath.Electromagnetism.Radiation PhysicsMath.Optics.Interfaces
+open PhysicsMath.Electromagnetism.Radiation PhysicsMath.Electromagnetism.GuidedWaves
+open PhysicsMath.Optics.Interfaces
 open scoped Topology ComplexConjugate Real
 
 namespace PhysicsMath.Optics.SmallParticles
@@ -61,8 +62,8 @@ noncomputable def boundPolarizability (q m ω₀ ω : ℝ) : ℂ :=
   ((q ^ 2 / m : ℝ) : ℂ) / resonanceDenominator q m ω₀ ω
 
 /-- Two complex amplitudes that give the same oscillation are equal. -/
-theorem oscillating_injective {a b : Fin 3 → ℂ} (hω : ω ≠ 0)
-    (h : ∀ t, oscillating a ω t = oscillating b ω t) : a = b := by
+theorem realField_injective {a b : Fin 3 → ℂ} (hω : ω ≠ 0)
+    (h : ∀ t, realField ω a t = realField ω b t) : a = b := by
   funext i
   have h0 := congrFun (h 0) i
   have h1 := congrFun (h (π / 2 / ω)) i
@@ -71,44 +72,44 @@ theorem oscillating_injective {a b : Fin 3 → ℂ} (hω : ω ≠ 0)
     push_cast
     field_simp
   have e' : cexp (-(π / 2 * I)) = -I := by rw [exp_neg, exp_pi_div_two_mul_I, inv_I]
-  simp only [oscillating, ofReal_zero, mul_zero, neg_zero, exp_zero, mul_one] at h0
-  simp only [oscillating, e, e', mul_neg, neg_re, mul_I_re, neg_neg] at h1
+  simp only [realField, ofReal_zero, mul_zero, neg_zero, exp_zero, mul_one] at h0
+  simp only [realField, e, e', mul_neg, neg_re, mul_I_re, neg_neg] at h1
   exact Complex.ext h0 h1
 
 /-- **The monochromatic motion**: `x = Re (X e^{-iωt})` solves the equation of motion in the field
 `E = Re (E₀ e^{-iωt})` exactly if `m (ω₀² - ω² - iω³q²/(6πm)) X = q E₀`. -/
-theorem isBoundCharge_oscillating_iff (hm : m ≠ 0) (hω : ω ≠ 0) :
-    IsBoundCharge q m ω₀ (oscillating E₀ ω) (oscillating X ω) ↔
+theorem isBoundCharge_realField_iff (hm : m ≠ 0) (hω : ω ≠ 0) :
+    IsBoundCharge q m ω₀ (realField ω E₀) (realField ω X) ↔
       ∀ i, (m : ℂ) * resonanceDenominator q m ω₀ ω * X i = q * E₀ i := by
-  have d1 : deriv (oscillating X ω) = oscillating (fun i => -(I * ω) * X i) ω :=
-    deriv_oscillating X ω
-  have d2 : deriv (deriv (oscillating X ω))
-      = oscillating (fun i => ((-(ω ^ 2) : ℝ) : ℂ) * X i) ω := by
-    rw [d1, deriv_oscillating]
+  have d1 : deriv (realField ω X) = realField ω (fun i => -(I * ω) * X i) :=
+    deriv_realField X ω
+  have d2 : deriv (deriv (realField ω X))
+      = realField ω (fun i => ((-(ω ^ 2) : ℝ) : ℂ) * X i) := by
+    rw [d1, deriv_realField]
     congr 1
     funext i
     push_cast
     linear_combination (ω : ℂ) ^ 2 * X i * I_sq
-  have d3 : deriv (deriv (deriv (oscillating X ω)))
-      = oscillating (fun i => I * (ω : ℂ) ^ 3 * X i) ω := by
-    rw [d2, deriv_oscillating]
+  have d3 : deriv (deriv (deriv (realField ω X)))
+      = realField ω (fun i => I * (ω : ℂ) ^ 3 * X i) := by
+    rw [d2, deriv_realField]
     congr 1
     funext i
     push_cast
     ring
-  have l : ∀ t, m • (deriv (deriv (oscillating X ω)) t + ω₀ ^ 2 • oscillating X ω t)
-      = oscillating (fun i => ((m * (ω₀ ^ 2 - ω ^ 2) : ℝ) : ℂ) * X i) ω t := fun t => by
+  have l : ∀ t, m • (deriv (deriv (realField ω X)) t + ω₀ ^ 2 • realField ω X t)
+      = realField ω (fun i => ((m * (ω₀ ^ 2 - ω ^ 2) : ℝ) : ℂ) * X i) t := fun t => by
     rw [d2]
     funext i
-    simp only [oscillating, Pi.smul_apply, Pi.add_apply, smul_eq_mul, mul_assoc, re_ofReal_mul]
+    simp only [realField, Pi.smul_apply, Pi.add_apply, smul_eq_mul, mul_assoc, re_ofReal_mul]
     ring
-  have r : ∀ t, q • oscillating E₀ ω t
-        + (q ^ 2 / (6 * π)) • deriv (deriv (deriv (oscillating X ω))) t
-      = oscillating (fun i => (q : ℂ) * E₀ i
-        + ((q ^ 2 / (6 * π) : ℝ) : ℂ) * (I * (ω : ℂ) ^ 3 * X i)) ω t := fun t => by
+  have r : ∀ t, q • realField ω E₀ t
+        + (q ^ 2 / (6 * π)) • deriv (deriv (deriv (realField ω X))) t
+      = realField ω (fun i => (q : ℂ) * E₀ i
+        + ((q ^ 2 / (6 * π) : ℝ) : ℂ) * (I * (ω : ℂ) ^ 3 * X i)) t := fun t => by
     rw [d3]
     funext i
-    simp only [oscillating, Pi.smul_apply, Pi.add_apply, smul_eq_mul, add_mul, add_re,
+    simp only [realField, Pi.smul_apply, Pi.add_apply, smul_eq_mul, add_mul, add_re,
       mul_assoc ((_ : ℝ) : ℂ), re_ofReal_mul]
   have key : ∀ i, ((m * (ω₀ ^ 2 - ω ^ 2) : ℝ) : ℂ) * X i
         = (q : ℂ) * E₀ i + ((q ^ 2 / (6 * π) : ℝ) : ℂ) * (I * (ω : ℂ) ^ 3 * X i) ↔
@@ -124,7 +125,7 @@ theorem isBoundCharge_oscillating_iff (hm : m ≠ 0) (hω : ω ≠ 0) :
     rw [e, sub_eq_iff_eq_add]
   constructor
   · intro h
-    have e := oscillating_injective (ω := ω)
+    have e := realField_injective (ω := ω)
       (a := fun i => ((m * (ω₀ ^ 2 - ω ^ 2) : ℝ) : ℂ) * X i)
       (b := fun i => (q : ℂ) * E₀ i + ((q ^ 2 / (6 * π) : ℝ) : ℂ) * (I * (ω : ℂ) ^ 3 * X i)) hω
       fun t => by
@@ -132,7 +133,7 @@ theorem isBoundCharge_oscillating_iff (hm : m ≠ 0) (hω : ω ≠ 0) :
         exact h.motion t
     exact fun i => (key i).1 (congrFun e i)
   · intro h
-    refine ⟨contDiff_oscillating X ω, fun t => ?_⟩
+    refine ⟨contDiff_realField X ω, fun t => ?_⟩
     rw [l, r]
     congr 2
     funext i
@@ -140,10 +141,10 @@ theorem isBoundCharge_oscillating_iff (hm : m ≠ 0) (hω : ω ≠ 0) :
 
 /-- The dipole moment `qx` of the monochromatic motion is `α E₀`. -/
 theorem dipole_boundCharge (hm : m ≠ 0) (hω : ω ≠ 0) (hD : resonanceDenominator q m ω₀ ω ≠ 0)
-    (h : IsBoundCharge q m ω₀ (oscillating E₀ ω) (oscillating X ω)) :
+    (h : IsBoundCharge q m ω₀ (realField ω E₀) (realField ω X)) :
     (q : ℂ) • X = boundPolarizability q m ω₀ ω • E₀ := by
   funext i
-  have e := (isBoundCharge_oscillating_iff hm hω).1 h i
+  have e := (isBoundCharge_realField_iff hm hω).1 h i
   have hm' : (m : ℂ) ≠ 0 := ofReal_ne_zero.2 hm
   rw [Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, boundPolarizability,
     div_mul_eq_mul_div, eq_div_iff hD]
@@ -155,24 +156,24 @@ theorem dipole_boundCharge (hm : m ≠ 0) (hω : ω ≠ 0) (hD : resonanceDenomi
 dipole moment `α E₀`, is `ω Im α |E₀|²/2`. -/
 theorem average_work {α : ℂ} (hω : ω ≠ 0) (h : (q : ℂ) • X = α • E₀) :
     (2 * π / ω)⁻¹ * ∫ t in (0 : ℝ)..2 * π / ω,
-        (q • oscillating E₀ ω t) ⬝ᵥ deriv (oscillating X ω) t
+        (q • realField ω E₀ t) ⬝ᵥ deriv (realField ω X) t
       = ω * α.im * incidentIntensity E₀ := by
-  have hc : ∀ (a : Fin 3 → ℂ) (i : Fin 3), Continuous fun t => oscillating a ω t i := fun a i =>
-    (continuous_apply i).comp (contDiff_oscillating a ω (m := 0)).continuous
-  have e : ∀ t, (q • oscillating E₀ ω t) ⬝ᵥ deriv (oscillating X ω) t
-      = ∑ i, oscillating E₀ ω t i * oscillating (fun i => -(I * ω) * (α * E₀ i)) ω t i := by
+  have hc : ∀ (a : Fin 3 → ℂ) (i : Fin 3), Continuous fun t => realField ω a t i := fun a i =>
+    (continuous_apply i).comp (contDiff_realField a ω (m := 0)).continuous
+  have e : ∀ t, (q • realField ω E₀ t) ⬝ᵥ deriv (realField ω X) t
+      = ∑ i, realField ω E₀ t i * realField ω (fun i => -(I * ω) * (α * E₀ i)) t i := by
     intro t
-    rw [deriv_oscillating]
+    rw [deriv_realField]
     refine Finset.sum_congr rfl fun i _ => ?_
     have hi : (q : ℂ) * X i = α * E₀ i := congrFun h i
-    simp only [oscillating, Pi.smul_apply, smul_eq_mul]
+    simp only [realField, Pi.smul_apply, smul_eq_mul]
     rw [mul_comm q, mul_assoc, ← re_ofReal_mul q, ← hi]
     ring_nf
   simp only [e]
   rw [intervalIntegral.integral_finsetSum, Finset.mul_sum, incidentIntensity, Finset.sum_div,
     Finset.mul_sum]
   · refine Finset.sum_congr rfl fun i _ => ?_
-    unfold oscillating
+    unfold realField
     rw [timeAverage_re_mul_re hω]
     simp only [normSq_apply, mul_re, mul_im, map_mul, map_neg, conj_I, conj_ofReal, neg_re,
       neg_im, I_re, I_im, ofReal_re, ofReal_im, conj_re, conj_im]
@@ -199,12 +200,12 @@ theorem crossSection_boundPolarizability (hm : m ≠ 0) :
 its dipole radiates. -/
 theorem work_eq_scatteredPower (hm : m ≠ 0) (hω : ω ≠ 0) (hr : 0 < r)
     (hD : resonanceDenominator q m ω₀ ω ≠ 0)
-    (h : IsBoundCharge q m ω₀ (oscillating E₀ ω) (oscillating X ω)) :
+    (h : IsBoundCharge q m ω₀ (realField ω E₀) (realField ω X)) :
     (2 * π / ω)⁻¹ * ∫ t in (0 : ℝ)..2 * π / ω,
-        (q • oscillating E₀ ω t) ⬝ᵥ deriv (oscillating X ω) t
+        (q • realField ω E₀ t) ⬝ᵥ deriv (realField ω X) t
       = meanScatteredPower ((q : ℂ) • X) ω r := by
   have hd := dipole_boundCharge hm hω hD h
-  rw [average_work hω hd, hd, average_radiatedPower_oscillating _ hω hr,
+  rw [average_work hω hd, hd, average_radiatedPower_realField _ hω hr,
     boundPolarizability_im hm, incidentIntensity]
   simp only [Pi.smul_apply, smul_eq_mul, map_mul, ← Finset.mul_sum]
   ring

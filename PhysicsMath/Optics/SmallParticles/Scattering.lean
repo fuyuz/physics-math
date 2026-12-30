@@ -26,14 +26,14 @@ nine times as strongly as red light of `700 nm`.
 Heaviside–Lorentz units with `c = 1`. Monochromatic quantities are `Re (p e^{-iωt})`.
 
 ## Main definitions
-- `oscillating p ω`, `meanScatteredPower p ω r`, `incidentIntensity E₀`
+- `realField ω p`, `meanScatteredPower p ω r`, `incidentIntensity E₀`
 - `crossSection α ω`, `spherePolarizability a ε`
 
 ## Main results
-- `average_radiatedPower_oscillating`: the mean power is `ω⁴|p|²/(12π)`
+- `average_radiatedPower_realField`: the mean power is `ω⁴|p|²/(12π)`
 - `average_incidentFlux`: the plane wave and its flux `|E₀|²/2`
 - `scatteredPower_div_intensity`: `σ = ω⁴|α|²/(6π)`
-- `average_angularPower_oscillating`, `differential_polarized`, `differential_unpolarized`
+- `average_angularPower_realField`, `differential_polarized`, `differential_unpolarized`
 - `polarized_at_right_angle`, `tendsto_radius_smul_dipoleElectricField`
 - `crossSection_sphere`, `blue_sky`
 
@@ -57,39 +57,35 @@ namespace PhysicsMath.Optics.SmallParticles
 
 variable {ω α' r : ℝ} {p : Fin 3 → ℂ} {n : Fin 3 → ℝ}
 
-/-- The real oscillating vector `Re (p e^{-iωt})` with the complex amplitude `p`. -/
-noncomputable def oscillating (p : Fin 3 → ℂ) (ω : ℝ) : ℝ → Fin 3 → ℝ :=
-  fun t i => (p i * cexp (-(I * ω * t))).re
-
-theorem hasDerivAt_oscillating (p : Fin 3 → ℂ) (ω t : ℝ) :
-    HasDerivAt (oscillating p ω) (oscillating (fun i => -(I * ω) * p i) ω t) t := by
+theorem hasDerivAt_realField (p : Fin 3 → ℂ) (ω t : ℝ) :
+    HasDerivAt (realField ω p) (realField ω (fun i => -(I * ω) * p i) t) t := by
   refine hasDerivAt_pi.2 fun i => ?_
   have h := ((((hasDerivAt_id t).ofReal_comp).const_mul (I * ω)).neg.cexp.const_mul (p i))
   refine (reCLM.hasFDerivAt.comp_hasDerivAt t h).congr_deriv ?_
-  simp only [reCLM_apply, id, Pi.neg_apply, ofReal_one, mul_one, oscillating]
+  simp only [reCLM_apply, id, Pi.neg_apply, ofReal_one, mul_one, realField]
   congr 1
   ring
 
-theorem deriv_oscillating (p : Fin 3 → ℂ) (ω : ℝ) :
-    deriv (oscillating p ω) = oscillating (fun i => -(I * ω) * p i) ω :=
-  funext fun t => (hasDerivAt_oscillating p ω t).deriv
+theorem deriv_realField (p : Fin 3 → ℂ) (ω : ℝ) :
+    deriv (realField ω p) = realField ω (fun i => -(I * ω) * p i) :=
+  funext fun t => (hasDerivAt_realField p ω t).deriv
 
-theorem deriv_deriv_oscillating (p : Fin 3 → ℂ) (ω t : ℝ) :
-    deriv (deriv (oscillating p ω)) t = -(ω ^ 2) • oscillating p ω t := by
-  rw [deriv_oscillating, deriv_oscillating]
+theorem deriv_deriv_realField (p : Fin 3 → ℂ) (ω t : ℝ) :
+    deriv (deriv (realField ω p)) t = -(ω ^ 2) • realField ω p t := by
+  rw [deriv_realField, deriv_realField]
   funext i
   have e : -(I * ω) * (-(I * ω) * p i) = ((-(ω ^ 2) : ℝ) : ℂ) * p i := by
     push_cast
     linear_combination (ω : ℂ) ^ 2 * p i * I_sq
-  simp only [oscillating, Pi.smul_apply, smul_eq_mul, e, mul_assoc, re_ofReal_mul]
+  simp only [realField, Pi.smul_apply, smul_eq_mul, e, mul_assoc, re_ofReal_mul]
 
-theorem contDiff_oscillating (p : Fin 3 → ℂ) (ω : ℝ) {m : WithTop ℕ∞} :
-    ContDiff ℝ m (oscillating p ω) :=
+theorem contDiff_realField (p : Fin 3 → ℂ) (ω : ℝ) {m : WithTop ℕ∞} :
+    ContDiff ℝ m (realField ω p) :=
   contDiff_pi.2 fun _ => reCLM.contDiff.comp
     (contDiff_const.mul (contDiff_const.mul ofRealCLM.contDiff).neg.cexp)
 
-theorem periodic_oscillating (p : Fin 3 → ℂ) (hω : ω ≠ 0) :
-    Function.Periodic (oscillating p ω) (2 * π / ω) := by
+theorem periodic_realField (p : Fin 3 → ℂ) (hω : ω ≠ 0) :
+    Function.Periodic (realField ω p) (2 * π / ω) := by
   intro t
   funext i
   have e : -(I * ω * ((t + 2 * π / ω : ℝ) : ℂ)) = -(I * ω * t) + -(2 * π * I) := by
@@ -97,17 +93,17 @@ theorem periodic_oscillating (p : Fin 3 → ℂ) (hω : ω ≠ 0) :
     push_cast
     field_simp
     ring
-  simp only [oscillating, e, exp_add, exp_neg (2 * π * I), exp_two_pi_mul_I, inv_one, mul_one]
+  simp only [realField, e, exp_add, exp_neg (2 * π * I), exp_two_pi_mul_I, inv_one, mul_one]
 
 /-- The mean of `|Re (p e^{-iωt})|²` over a period is `|p|²/2`. -/
-theorem average_radiusSq_oscillating (p : Fin 3 → ℂ) (hω : ω ≠ 0) :
-    (∫ t in (0 : ℝ)..2 * π / ω, radiusSq (oscillating p ω t)) / (2 * π / ω)
+theorem average_radiusSq_realField (p : Fin 3 → ℂ) (hω : ω ≠ 0) :
+    (∫ t in (0 : ℝ)..2 * π / ω, radiusSq (realField ω p t)) / (2 * π / ω)
       = (∑ i, normSq (p i)) / 2 := by
   have hi : ∀ i : Fin 3, IntervalIntegrable
-      (fun t => oscillating p ω t i * oscillating p ω t i) volume 0 (2 * π / ω) := fun i => by
-    have := (continuous_apply i).comp (contDiff_oscillating p ω (m := 0)).continuous
+      (fun t => realField ω p t i * realField ω p t i) volume 0 (2 * π / ω) := fun i => by
+    have := (continuous_apply i).comp (contDiff_realField p ω (m := 0)).continuous
     exact (this.mul this).intervalIntegrable _ _
-  have e : ∀ t, radiusSq (oscillating p ω t) = ∑ i, oscillating p ω t i * oscillating p ω t i :=
+  have e : ∀ t, radiusSq (realField ω p t) = ∑ i, realField ω p t i * realField ω p t i :=
     fun t => Finset.sum_congr rfl fun i _ => sq _
   simp only [e]
   rw [intervalIntegral.integral_finsetSum fun i _ => hi i, div_eq_inv_mul, Finset.mul_sum,
@@ -118,20 +114,20 @@ theorem average_radiusSq_oscillating (p : Fin 3 → ℂ) (hω : ω ≠ 0) :
 
 /-- The mean power that the dipole `Re (p e^{-iωt})` sends through the sphere of radius `r`. -/
 noncomputable def meanScatteredPower (p : Fin 3 → ℂ) (ω r : ℝ) : ℝ :=
-  (∫ t in (0 : ℝ)..2 * π / ω, radiatedPower (oscillating p ω) t r) / (2 * π / ω)
+  (∫ t in (0 : ℝ)..2 * π / ω, radiatedPower (realField ω p) t r) / (2 * π / ω)
 
 /-- The mean power of an oscillating dipole is `ω⁴|p|²/(12π)`, through every sphere. -/
-theorem average_radiatedPower_oscillating (p : Fin 3 → ℂ) (hω : ω ≠ 0) (hr : 0 < r) :
+theorem average_radiatedPower_realField (p : Fin 3 → ℂ) (hω : ω ≠ 0) (hr : 0 < r) :
     meanScatteredPower p ω r = ω ^ 4 * (∑ i, normSq (p i)) / (12 * π) := by
-  have e : ∀ t, radiusSq (deriv (deriv (oscillating p ω)) t)
-      = ω ^ 4 * radiusSq (oscillating p ω t) := fun t => by
-    rw [deriv_deriv_oscillating]
+  have e : ∀ t, radiusSq (deriv (deriv (realField ω p)) t)
+      = ω ^ 4 * radiusSq (realField ω p t) := fun t => by
+    rw [deriv_deriv_realField]
     simp only [radiusSq, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ => by ring
-  rw [meanScatteredPower, average_radiatedPower (contDiff_oscillating p ω)
-    (periodic_oscillating p hω) hr]
+  rw [meanScatteredPower, average_radiatedPower (contDiff_realField p ω)
+    (periodic_realField p hω) hr]
   simp only [e]
-  rw [intervalIntegral.integral_const_mul, mul_div_assoc, average_radiusSq_oscillating p hω]
+  rw [intervalIntegral.integral_const_mul, mul_div_assoc, average_radiusSq_realField p hω]
   ring
 
 /-- The mean energy flux `|E₀|²/2` of a plane wave with the amplitude `E₀`. -/
@@ -166,7 +162,7 @@ theorem average_incidentFlux {k : Fin 3 → ℝ} (hk : k ⬝ᵥ k = 1) {E₀ : F
           (2 * π / ω) := fun i => by
       refine Continuous.intervalIntegrable ?_ _ _
       have h : ∀ (a : Fin 3 → ℂ) (j : Fin 3), Continuous fun t => realField ω a t j :=
-        fun a j => (continuous_apply j).comp (contDiff_oscillating a ω (m := 0)).continuous
+        fun a j => (continuous_apply j).comp (contDiff_realField a ω (m := 0)).continuous
       refine Continuous.mul ?_ continuous_const
       fin_cases i <;> exact ((h _ _).mul (h _ _)).sub ((h _ _).mul (h _ _))
     simp only [dotProduct]
@@ -204,34 +200,34 @@ theorem scatteredPower_div_intensity (α : ℂ) {E₀ : Fin 3 → ℂ} (hE : E�
   have h0 : ∑ i, normSq (E₀ i) ≠ 0 := fun h => hE <| funext fun i =>
     normSq_eq_zero.1 <| (Finset.sum_eq_zero_iff_of_nonneg fun j _ => normSq_nonneg (E₀ j)).1 h i
       (Finset.mem_univ i)
-  rw [average_radiatedPower_oscillating _ hω hr, incidentIntensity, crossSection]
+  rw [average_radiatedPower_realField _ hω hr, incidentIntensity, crossSection]
   simp only [Pi.smul_apply, smul_eq_mul, map_mul, ← Finset.mul_sum]
   field_simp
   ring
 
 /-- **The angular distribution**: the limit `r² S · n` of the flux per solid angle of the
 oscillating dipole (`tendsto_angularPower`) has the mean `ω⁴|n × p|²/(32π²)`. -/
-theorem average_angularPower_oscillating (p : Fin 3 → ℂ) (hω : ω ≠ 0) (hn : n ⬝ᵥ n = 1) :
+theorem average_angularPower_realField (p : Fin 3 → ℂ) (hω : ω ≠ 0) (hn : n ⬝ᵥ n = 1) :
     (∀ t, Tendsto (fun r => r ^ 2 *
-        (poyntingVector (dipolePotential (oscillating p ω)) (Fin.cons (t + r) (r • n)) ⬝ᵥ n))
-        atTop (𝓝 (radiusSq (n ⨯₃ deriv (deriv (oscillating p ω)) t) / (16 * π ^ 2)))) ∧
+        (poyntingVector (dipolePotential (realField ω p)) (Fin.cons (t + r) (r • n)) ⬝ᵥ n))
+        atTop (𝓝 (radiusSq (n ⨯₃ deriv (deriv (realField ω p)) t) / (16 * π ^ 2)))) ∧
       (∫ t in (0 : ℝ)..2 * π / ω,
-          radiusSq (n ⨯₃ deriv (deriv (oscillating p ω)) t) / (16 * π ^ 2)) / (2 * π / ω)
+          radiusSq (n ⨯₃ deriv (deriv (realField ω p)) t) / (16 * π ^ 2)) / (2 * π / ω)
         = ω ^ 4 * (∑ i, normSq (((fun j => (n j : ℂ)) ⨯₃ p) i)) / (32 * π ^ 2) := by
-  refine ⟨fun t => tendsto_angularPower (contDiff_oscillating p ω) hn t, ?_⟩
+  refine ⟨fun t => tendsto_angularPower (contDiff_realField p ω) hn t, ?_⟩
   set q := (fun j => (n j : ℂ)) ⨯₃ p with hq
-  have c : ∀ t, n ⨯₃ oscillating p ω t = oscillating q ω t := fun t => by
+  have c : ∀ t, n ⨯₃ realField ω p t = realField ω q t := fun t => by
     funext i
     fin_cases i <;>
-      simp [hq, oscillating, cross_apply, mul_re, mul_im] <;> ring
-  have e : ∀ t, radiusSq (n ⨯₃ deriv (deriv (oscillating p ω)) t)
-      = ω ^ 4 * radiusSq (oscillating q ω t) := fun t => by
-    rw [deriv_deriv_oscillating, map_smul, c]
+      simp [hq, realField, cross_apply, mul_re, mul_im] <;> ring
+  have e : ∀ t, radiusSq (n ⨯₃ deriv (deriv (realField ω p)) t)
+      = ω ^ 4 * radiusSq (realField ω q t) := fun t => by
+    rw [deriv_deriv_realField, map_smul, c]
     simp only [radiusSq, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ => by ring
   simp only [e]
   rw [intervalIntegral.integral_div, intervalIntegral.integral_const_mul, div_right_comm,
-    mul_div_assoc, average_radiusSq_oscillating q hω]
+    mul_div_assoc, average_radiusSq_realField q hω]
   ring
 
 /-- For real vectors `|n × (α E e)|² = |α|²|E|² |n × e|²`. -/

@@ -17,7 +17,9 @@ surface tensions of the interface between the phases and of the wall in contact 
 the old phase, and Young's equation `σ_{wall,old} − σ_{wall,new} = σ cos θ` for the contact angle.
 This macroscopic form is an approximation; it is an input. The cap is the part of the ball of radius
 `r` above the plane at the height `r cos θ`; its volume and areas are computed exactly. That the cap
-is the shape of least work for a given volume is not proved.
+is the shape of least work for a given volume is not proved. Among the spherical caps of a given
+volume the one with Young's angle has the least surface energy:
+`SoftMatter/LiquidSurfaces/Drops.lean`.
 
 ## Main definitions
 - `capRegion`, `capVolume`, `capWallArea`, `capFreeArea`, `capDropWork`, `capFactor`

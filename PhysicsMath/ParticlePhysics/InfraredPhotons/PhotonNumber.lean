@@ -226,11 +226,9 @@ theorem integral_softSpectrum {m : ℝ} (hm : 0 < m) (p p' : Momentum) {κ E : �
     (measurableSet_lt measurable_const measurable_norm).inter
       (measurableSet_lt measurable_norm measurable_const)
   have hsphere : sphereIntegral g = 4 * π * (2 * infraredFunction m (momentumTransfer m p p')) := by
-    have h1 : sphereIntegral g = ∫ n, g n ∂sphereMeasure 3 :=
-      (integral_map measurable_ofLp_sphere.aemeasurable hgc.aestronglyMeasurable).symm
     have h2 := mean_neg_minkowski_softCurrent hm p p'
     rw [← hP, ← hP', inv_mul_eq_iff_eq_mul₀ (mul_ne_zero four_ne_zero Real.pi_ne_zero)] at h2
-    rw [h1, ← h2]
+    rw [sphereIntegral, ← h2]
     refine integral_congr_ae ?_
     filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with n hn
     exact hgj n hn

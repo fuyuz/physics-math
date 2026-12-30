@@ -1,7 +1,7 @@
 module
 
 public import PhysicsMath.Electromagnetism.GuidedWaves.Tube
-public import PhysicsMath.Mathematics.SecondOrderRegular
+public import PhysicsMath.Mathematics.SecondOrderLinear
 public import PhysicsMath.QuantumMechanics.OneDimension.FiniteWell
 
 /-!
@@ -133,31 +133,12 @@ theorem maxwellAt_slab_iff {k ω : ℝ} (hω : ω ≠ 0) {ψ φ : ℝ → ℂ} {
   have z : ∀ i : Fin 2, partialDeriv i (fun _ : Cross => (0 : ℂ)) p = 0 := fun i => by
     rw [partialDeriv, fderiv_fun_const]
     simp
-  have hdiv : ∀ (a : Cross → Fin 3 → ℂ), (∀ i, DifferentiableAt ℝ (fun q => a q i) p) →
-      spatialDiv (guideWave k ω a) x
-        = (partialDeriv 0 (fun q => a q 0) p + partialDeriv 1 (fun q => a q 1) p
-          + I * k * a p 2) * phase ![0, 0, (k : ℂ)] ω x := fun a ha => by
-    rw [spatialDiv, Fin.sum_univ_three,
-      show (0 : Fin 3).succ = 1 from rfl, show (1 : Fin 3).succ = 2 from rfl,
-      show (2 : Fin 3).succ = 3 from rfl, partialDeriv_one_guideWave (ha 0),
-      partialDeriv_two_guideWave (ha 1), partialDeriv_three_guideWave (ha 2)]
-    ring
-  have hcurl : ∀ (a : Cross → Fin 3 → ℂ), (∀ i, DifferentiableAt ℝ (fun q => a q i) p) →
-      spatialCurl (guideWave k ω a) x
-        = ![(partialDeriv 1 (fun q => a q 2) p - I * k * a p 1) * phase ![0, 0, (k : ℂ)] ω x,
-          (I * k * a p 0 - partialDeriv 0 (fun q => a q 2) p) * phase ![0, 0, (k : ℂ)] ω x,
-          (partialDeriv 0 (fun q => a q 1) p - partialDeriv 1 (fun q => a q 0) p)
-            * phase ![0, 0, (k : ℂ)] ω x] := fun a ha => by
-    funext i
-    fin_cases i <;>
-      simp [spatialCurl, partialDeriv_one_guideWave (ha _), partialDeriv_two_guideWave (ha _),
-        partialDeriv_three_guideWave (ha _), ← hp] <;> ring
   have hP : phase ![0, 0, (k : ℂ)] ω x ≠ 0 := phase_ne_zero _ _ _
   have gE : spatialDiv (slabE k ω ψ) x = 0 := by
-    rw [slabE, hdiv _ he, e0, e1, z, partialDeriv_profile hψ']
+    rw [slabE, spatialDiv_guideWave he, ← hp, e0, e1, z, partialDeriv_profile hψ']
     simp [slabAmplitudeE]
   have gB : spatialDiv (slabB k ω ψ φ) x = 0 := by
-    rw [slabB, hdiv _ hb, b0, b1, z, partialDeriv_profile hψ']
+    rw [slabB, spatialDiv_guideWave hb, ← hp, b0, b1, z, partialDeriv_profile hψ']
     simp only [↓reduceIte, add_zero, slabAmplitudeB, Matrix.cons_val, h0]
     rw [mul_eq_zero]
     left
@@ -165,7 +146,8 @@ theorem maxwellAt_slab_iff {k ω : ℝ} (hω : ω ≠ 0) {ψ φ : ℝ → ℂ} {
     linear_combination (-(k : ℂ) * φ (x 1)) * I_sq
   have far : ∀ i, spatialCurl (slabE k ω ψ) x i
       = -partialDeriv 0 (fun y => slabB k ω ψ φ y i) x := fun i => by
-    rw [slabE, hcurl _ he, slabB, partialDeriv_zero_guideWave (hb i), e0, e1, e2]
+    rw [slabE, spatialCurl_guideWave he, ← hp, slabB, partialDeriv_zero_guideWave (hb i),
+      e0, e1, e2]
     fin_cases i
     · simp only [Fin.zero_eta, Matrix.cons_val_zero, z, slabAmplitudeE, slabAmplitudeB,
         Matrix.cons_val_one, ← hp]
@@ -178,7 +160,8 @@ theorem maxwellAt_slab_iff {k ω : ℝ} (hω : ω ≠ 0) {ψ φ : ℝ → ℂ} {
       linear_combination (φ (x 1)) * I_sq
   have amp : ∀ i : Fin 3, i ≠ 1 → M.μ⁻¹ • spatialCurl (slabB k ω ψ φ) x i
       = M.ε • partialDeriv 0 (fun y => slabE k ω ψ y i) x := fun i hi => by
-    rw [slabB, hcurl _ hb, slabE, partialDeriv_zero_guideWave (he i), b0, b1, b2]
+    rw [slabB, spatialCurl_guideWave hb, ← hp, slabE, partialDeriv_zero_guideWave (he i),
+      b0, b1, b2]
     have y : ∀ {f : ℝ → ℂ} {f' : ℂ}, HasDerivAt f f' (p 0) → ∀ c : ℂ,
         partialDeriv 1 (fun q : Cross => c * f (q 0)) p = 0 := fun h c =>
       (partialDeriv_profile h c 1).trans (ite_eq_right one_ne_zero)
@@ -191,8 +174,8 @@ theorem maxwellAt_slab_iff {k ω : ℝ} (hω : ω ≠ 0) {ψ φ : ℝ → ℂ} {
   have amp1 : (M.μ⁻¹ • spatialCurl (slabB k ω ψ φ) x 1
         = M.ε • partialDeriv 0 (fun y => slabE k ω ψ y 1) x)
       ↔ χ = ((k ^ 2 - M.ε * ω ^ 2 : ℝ) : ℂ) * ψ (x 1) := by
-    rw [slabB, hcurl _ hb, slabE, partialDeriv_zero_guideWave (he 1), hμ, inv_one, one_smul,
-      Complex.real_smul, b2]
+    rw [slabB, spatialCurl_guideWave hb, ← hp, slabE, partialDeriv_zero_guideWave (he 1), hμ,
+      inv_one, one_smul, Complex.real_smul, b2]
     simp only [Matrix.cons_val_one, Matrix.cons_val_zero, partialDeriv_profile hφ', ↓reduceIte,
       slabAmplitudeE, slabAmplitudeB, ← hp, h0]
     rw [show (M.ε : ℂ) * (-(I * ω) * ψ (x 1) * phase ![0, 0, (k : ℂ)] ω x)

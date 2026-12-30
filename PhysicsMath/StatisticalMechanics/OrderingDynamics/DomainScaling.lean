@@ -44,9 +44,6 @@ open Mathematics
 neighbouring spins differ. -/
 noncomputable def wallDensity (t : ℝ) : ℝ := limitDefect t 1 / 2
 
-theorem wallKernel_one (θ : ℝ) : wallKernel 1 θ = 1 + cos θ := by
-  simp [wallKernel]
-
 /-- **The density of domain walls decays like `1/(2√(πt))`.** -/
 theorem tendsto_sqrt_mul_wallDensity :
     Tendsto (fun t => √t * wallDensity t) atTop (𝓝 (1 / (2 * √π))) := by
@@ -84,14 +81,6 @@ theorem tendsto_mul_wallDensity_atTop : Tendsto (fun t => t * wallDensity t) atT
   refine h.congr' ?_
   filter_upwards [eventually_ge_atTop 0] with t ht
   rw [← mul_assoc, mul_self_sqrt ht]
-
-/-- `|wallKernel n y| ≤ 2n`. -/
-theorem abs_wallKernel_le (n : ℕ) (y : ℝ) : |wallKernel n y| ≤ 2 * n := by
-  refine (abs_sum_le_sum_abs _ _).trans ?_
-  refine (sum_le_sum fun j _ => (abs_add_le _ _).trans
-    (add_le_add (abs_cos_le_one _) (abs_cos_le_one _))).trans_eq ?_
-  rw [sum_const, card_range, nsmul_eq_mul]
-  ring
 
 /-- The integrand of `limitDefect T R` in the variable `u = √T θ`. -/
 private noncomputable def scaledIntegrand (T : ℝ) (R : ℕ) (u : ℝ) : ℝ :=

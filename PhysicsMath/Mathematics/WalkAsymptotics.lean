@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.MeasureTheory.Integral.Gamma
 public import PhysicsMath.Mathematics.CosineLaplace
 public import PhysicsMath.Mathematics.MidpointSum
+public import PhysicsMath.Mathematics.RingKernel
 public import PhysicsMath.Mathematics.WalkKernel
 
 /-!
@@ -257,5 +258,29 @@ theorem tendsto_sum_angles {f : ℝ → ℝ} (hf : Continuous f) (hsym : ∀ θ,
   have h := tendsto_equidistantSum (f := fun x => f (2 * π * x)) (by fun_prop) 0
   rw [integral_comp_two_pi_mul hf hsym] at h
   exact h.congr fun N => by simp only [add_zero, mul_div_assoc]
+
+/-- The walk on the ring tends to the walk on `ℤ`. -/
+theorem tendsto_ringKernel (τ : ℝ) (k : ℤ) :
+    Tendsto (fun n : ℕ => ringKernel (n + 1) 1 τ k) atTop (𝓝 (walkKernel τ k)) := by
+  have h := (tendsto_sum_angles (f := fun θ => cos (k * θ) * exp (-τ * (1 - cos θ)))
+    (by fun_prop) fun θ => by
+      rw [mul_sub, cos_int_mul_two_pi_sub, cos_two_pi_sub]).comp (tendsto_add_atTop_nat 1)
+  have e : π⁻¹ * ∫ θ in (0 : ℝ)..π, cos (k * θ) * exp (-τ * (1 - cos θ)) = walkKernel τ k := rfl
+  rw [e] at h
+  refine h.congr fun n => ?_
+  rw [Function.comp_apply, ringKernel, ← Fin.sum_univ_eq_sum_range]
+  congr 1
+  refine sum_congr rfl fun (m : ZMod (n + 1)) _ => ?_
+  have hm : m * (k : ZMod (n + 1)) = ((m.val * k : ℤ) : ZMod (n + 1)) := by
+    push_cast
+    rw [ZMod.natCast_zmod_val]
+  rw [hm, re_stdAddChar_intCast, one_mul, re_stdAddChar]
+  have e1 : (k : ℝ) * (2 * π * ((m.val : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ))
+      = 2 * π * (((m.val : ℤ) * k : ℤ) : ℝ) / ((n + 1 : ℕ) : ℝ) := by
+    push_cast
+    ring
+  change cos (k * (2 * π * ((m.val : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ)))
+    * exp (-τ * (1 - cos (2 * π * ((m.val : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ)))) = _
+  rw [e1]
 
 end PhysicsMath.Mathematics

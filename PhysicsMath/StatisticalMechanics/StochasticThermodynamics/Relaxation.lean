@@ -123,29 +123,16 @@ private theorem dissipation_eq_two_mul_chainDirichletForm (w : ι → ℝ) :
 private theorem exists_le_dissipation (hr : IsRateMatrix r) (hirr : IsIrreducible r)
     (hpos : ∀ i, 0 < π i) : ∃ m > 0, ∀ w : ι → ℝ, ∑ i, w i = 0 →
       m * ∑ i, w i ^ 2 / π i ≤ dissipation r π w := by
-  cases isEmpty_or_nonempty ι
-  · exact ⟨1, one_pos, fun w _ => by simp [dissipation]⟩
-  set Z := ∑ i, π i with hZ
-  have hZ0 : 0 < Z := Finset.sum_pos (fun i _ => hpos i) Finset.univ_nonempty
-  obtain ⟨γ, hγ, h⟩ := exists_poincare_of_connected (r := r) (π := fun i => π i / Z)
-    (fun i => div_pos (hpos i) hZ0) (by rw [← Finset.sum_div, div_self hZ0.ne']) hr hirr
+  obtain ⟨γ, hγ, h⟩ := exists_poincare_of_connected hpos hr hirr
   refine ⟨2 * γ, mul_pos two_pos hγ, fun w hsum => ?_⟩
-  have hmean : ∑ i, π i / Z * (w i / π i) = 0 := by
-    have e : ∀ i, π i / Z * (w i / π i) = w i / Z := fun i => by
-      have := (hpos i).ne'
-      field_simp
-    simp only [e, ← Finset.sum_div, hsum, zero_div]
-  have hV : ∑ i, π i / Z * (w i / π i) ^ 2 = (∑ i, w i ^ 2 / π i) / Z := by
-    rw [Finset.sum_div]
+  have hmean : ∑ i, π i * (w i / π i) = 0 := by
+    simp only [fun i => mul_div_cancel₀ (w i) (hpos i).ne', hsum]
+  have hV : ∑ i, π i * (w i / π i) ^ 2 = ∑ i, w i ^ 2 / π i := by
     refine Finset.sum_congr rfl fun i _ => ?_
     have := (hpos i).ne'
     field_simp
-  have hD : chainDirichletForm r (fun i => π i / Z) (fun i => w i / π i)
-      = chainDirichletForm r π (fun i => w i / π i) / Z := by
-    simp only [chainDirichletForm, div_mul_eq_mul_div, ← Finset.sum_div]
-    rw [div_right_comm]
   have hle := h _ hmean
-  rw [hV, hD, ← mul_div_assoc, div_le_div_iff_of_pos_right hZ0] at hle
+  rw [hV] at hle
   rw [dissipation_eq_two_mul_chainDirichletForm, mul_assoc]
   exact mul_le_mul_of_nonneg_left hle zero_le_two
 

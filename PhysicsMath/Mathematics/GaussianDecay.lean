@@ -351,6 +351,14 @@ theorem IsPolyTest.mul (hφ : IsPolyTest φ) (hψ : IsPolyTest ψ) :
   exact (hφ.bounded.mul (hψ.bounded_partialDeriv i)).add
     (hψ.bounded.mul (hφ.bounded_partialDeriv i))
 
+/-- The square of the radius is a test function. -/
+theorem isPolyTest_radiusSq : IsPolyTest (radiusSq (d := 3)) := by
+  have h : radiusSq (d := 3) = fun v => v 0 * v 0 + v 1 * v 1 + v 2 * v 2 := by
+    funext v; simp [radiusSq, Fin.sum_univ_three, sq]
+  rw [h]
+  have := fun i => (isPolyTest_apply (d := 3) i).mul (isPolyTest_apply i)
+  exact ((this 0).add (this 1)).add (this 2)
+
 namespace HasGaussianDecay
 
 variable {k : ℕ} {H : (Fin k → ℝ) → (Fin d → ℝ) → ℝ}

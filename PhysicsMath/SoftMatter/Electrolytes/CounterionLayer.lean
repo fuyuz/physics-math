@@ -117,54 +117,32 @@ theorem isCounterionLayer_log (hT : 0 < T) (hε : 0 < ε) (hqσ : q * σ < 0) :
     field_simp
   · exact Tendsto.div_atTop tendsto_const_nhds (tendsto_atTop_add_const_right _ l tendsto_id)
 
-/-- The first integral and the integration of the equation: `q φ/T = 2 ln(1 + x/λ)`. -/
-private theorem IsCounterionLayer.solve (h : IsCounterionLayer q T ε σ n0 φ φ') (hT : 0 < T)
-    (hε : 0 < ε) (hqσ : q * σ < 0) :
-    n0 = 2 * ε * T / (q ^ 2 * gouyChapmanLength q T ε σ ^ 2)
-      ∧ ∀ x, 0 ≤ x → q * φ x / T = 2 * log (1 + x / gouyChapmanLength q T ε σ) := by
-  set l := gouyChapmanLength q T ε σ with hl
-  have hl0 : 0 < l := gouyChapmanLength_pos hT hε hqσ
-  have hq : q ≠ 0 := left_ne_zero_of_mul hqσ.ne
-  have hσ : σ ≠ 0 := right_ne_zero_of_mul hqσ.ne
-  set u : ℝ → ℝ := fun x => q / T * φ x with hu
-  set v : ℝ → ℝ := fun x => q / T * φ' x with hv
-  set K : ℝ := q ^ 2 * n0 / (ε * T) with hK
-  have hK0 : 0 < K := div_pos (mul_pos (sq_pos_of_ne_zero hq) h.density_pos) (mul_pos hε hT)
-  have huc : ContinuousOn u (Ici 0) := continuousOn_const.mul h.continuousOn
-  have hvc : ContinuousOn v (Ici 0) := continuousOn_const.mul h.continuousOn_deriv
-  have hud : ∀ x, 0 < x → HasDerivAt u (v x) x := fun x hx => (h.hasDerivAt x hx).const_mul _
-  have hvd : ∀ x, 0 < x → HasDerivAt v (-(K * exp (-u x))) x := fun x hx => by
-    refine ((h.equation x hx).const_mul (q / T)).congr_deriv ?_
-    have h1 : q * φ x / T = u x := by
-      simp only [hu]
-      ring
-    have := hT.ne'
-    have := hε.ne'
-    rw [h1, hK]
-    field_simp
-  have hu0 : u 0 = 0 := by simp [hu, h.potential_wall]
-  have hv0 : v 0 = 2 / l := by
-    have h1 : φ' 0 = -σ / ε := by
-      rw [eq_div_iff hε.ne', ← h.charge_wall]
-      ring
-    have := hT.ne'
-    have := hε.ne'
-    simp only [hv, h1, hl, gouyChapmanLength]
-    field_simp
-  have hvlim : Tendsto v atTop (𝓝 0) := by
-    have := h.far.const_mul (q / T)
-    rwa [mul_zero] at this
-  -- the field decreases to zero
-  have hvanti : AntitoneOn v (Ici 0) := by
+/-! ### The reduced equation `u'' = -K e^{-u}` with `u(0) = 0` and `u'(∞) = 0` -/
+
+section Reduced
+
+variable {u v : ℝ → ℝ} {K : ℝ}
+
+/-- The field decreases to zero, so it is nowhere negative. -/
+private theorem field_nonneg (hK : 0 < K) (hvc : ContinuousOn v (Ici 0))
+    (hvd : ∀ x, 0 < x → HasDerivAt v (-(K * exp (-u x))) x) (hvlim : Tendsto v atTop (𝓝 0))
+    (hx : 0 ≤ x) : 0 ≤ v x := by
+  have hanti : AntitoneOn v (Ici 0) := by
     refine antitoneOn_of_hasDerivWithinAt_nonpos (f' := fun x => -(K * exp (-u x)))
       (convex_Ici 0) hvc (fun x hx => ?_) fun x _ => ?_
     · rw [interior_Ici] at hx
       exact (hvd x hx).hasDerivWithinAt
-    · exact neg_nonpos.2 (mul_nonneg hK0.le (exp_pos _).le)
-  have hv_nonneg : ∀ x, 0 ≤ x → 0 ≤ v x := fun x hx =>
-    le_of_tendsto hvlim (by
-      filter_upwards [eventually_ge_atTop x] with y hy using
-        hvanti (mem_Ici.2 hx) (mem_Ici.2 (hx.trans hy)) hy)
+    · exact neg_nonpos.2 (mul_nonneg hK.le (exp_pos _).le)
+  refine le_of_tendsto hvlim ?_
+  filter_upwards [eventually_ge_atTop x] with y hy using
+    hanti (mem_Ici.2 hx) (mem_Ici.2 (hx.trans hy)) hy
+
+/-- The potential is not bounded: else the field would decrease at a rate bounded from below. -/
+private theorem tendsto_potential_atTop (hK : 0 < K) (huc : ContinuousOn u (Ici 0))
+    (hvc : ContinuousOn v (Ici 0)) (hud : ∀ x, 0 < x → HasDerivAt u (v x) x)
+    (hvd : ∀ x, 0 < x → HasDerivAt v (-(K * exp (-u x))) x) (hvlim : Tendsto v atTop (𝓝 0)) :
+    Tendsto u atTop atTop := by
+  have hv_nonneg : ∀ x, 0 ≤ x → 0 ≤ v x := fun x hx => field_nonneg hK hvc hvd hvlim hx
   have humono : MonotoneOn u (Ici 0) := by
     refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := v) (convex_Ici 0) huc (fun x hx => ?_)
       fun x hx => ?_
@@ -172,13 +150,12 @@ private theorem IsCounterionLayer.solve (h : IsCounterionLayer q T ε σ n0 φ �
       exact (hud x hx).hasDerivWithinAt
     · rw [interior_Ici] at hx
       exact hv_nonneg x (le_of_lt hx)
-  -- the potential is not bounded
   have hunbounded : ∀ L, ∃ x, 0 ≤ x ∧ L < u x := by
     intro L
     by_contra hL
     push Not at hL
     set δ := K * exp (-L) with hδ
-    have hδ0 : 0 < δ := mul_pos hK0 (exp_pos _)
+    have hδ0 : 0 < δ := mul_pos hK (exp_pos _)
     have hanti : AntitoneOn (fun x => v x + δ * x) (Ici 0) := by
       refine antitoneOn_of_hasDerivWithinAt_nonpos (f' := fun x => -(K * exp (-u x)) + δ)
         (convex_Ici 0) (hvc.add (continuousOn_const.mul continuousOn_id)) (fun x hx => ?_)
@@ -188,7 +165,7 @@ private theorem IsCounterionLayer.solve (h : IsCounterionLayer q T ε σ n0 φ �
           (by ring)).hasDerivWithinAt
       · rw [interior_Ici] at hx
         have : δ ≤ K * exp (-u x) :=
-          mul_le_mul_of_nonneg_left (exp_le_exp.2 (neg_le_neg (hL x (le_of_lt hx)))) hK0.le
+          mul_le_mul_of_nonneg_left (exp_le_exp.2 (neg_le_neg (hL x (le_of_lt hx)))) hK.le
         linarith
     set X := (v 0 + 1) / δ with hX
     have hX0 : 0 ≤ X := div_nonneg (add_nonneg (hv_nonneg 0 le_rfl) zero_le_one) hδ0.le
@@ -196,77 +173,111 @@ private theorem IsCounterionLayer.solve (h : IsCounterionLayer q T ε σ n0 φ �
     have h2 : δ * X = v 0 + 1 := mul_div_cancel₀ _ hδ0.ne'
     simp only [mul_zero, add_zero] at h1
     linarith [hv_nonneg X hX0]
-  have hulim : Tendsto u atTop atTop := by
-    refine tendsto_atTop.2 fun L => ?_
-    obtain ⟨X, hX0, hX⟩ := hunbounded L
-    filter_upwards [eventually_ge_atTop X] with y hy
-    exact hX.le.trans (humono (mem_Ici.2 hX0) (mem_Ici.2 (hX0.trans hy)) hy)
-  -- the first integral vanishes
-  have hfirst : ∀ x, 0 ≤ x → v x ^ 2 = 2 * K * exp (-u x) := by
-    set F : ℝ → ℝ := fun x => v x ^ 2 / 2 - K * exp (-u x) with hF
-    have hconst : ∀ x, 0 ≤ x → F x = F 0 := fun x hx => by
-      refine eq_left_of_hasDerivAt_zero (b := x) ?_ (fun y hy => ?_) ⟨hx, le_rfl⟩
-      · exact (((hvc.pow 2).div_const 2).sub (continuousOn_const.mul
-          (continuous_exp.comp_continuousOn huc.neg))).mono Icc_subset_Ici_self
-      · refine ((((hvd y hy.1).fun_pow 2).div_const 2).fun_sub
-          (((hud y hy.1).fun_neg.exp).const_mul K)).congr_deriv ?_
-        push_cast
-        ring
-    have hFlim : Tendsto F atTop (𝓝 0) := by
-      have h1 := ((hvlim.pow 2).div_const 2).sub
-        ((tendsto_exp_neg_atTop_nhds_zero.comp hulim).const_mul K)
-      simpa using h1
-    have hF0 : F 0 = 0 := by
-      refine tendsto_nhds_unique (tendsto_const_nhds.congr' ?_) hFlim
-      filter_upwards [eventually_ge_atTop (0 : ℝ)] with y hy using (hconst y hy).symm
-    intro x hx
-    have h1 := hconst x hx
-    rw [hF0] at h1
-    simp only [hF] at h1
-    linear_combination 2 * h1
-  -- integration
-  have hK2 : √(2 * K) = 2 / l := by
+  refine tendsto_atTop.2 fun L => ?_
+  obtain ⟨X, hX0, hX⟩ := hunbounded L
+  filter_upwards [eventually_ge_atTop X] with y hy
+  exact hX.le.trans (humono (mem_Ici.2 hX0) (mem_Ici.2 (hX0.trans hy)) hy)
+
+/-- The first integral vanishes: `u'² = 2K e^{-u}`. -/
+private theorem sq_field (hK : 0 < K) (huc : ContinuousOn u (Ici 0))
+    (hvc : ContinuousOn v (Ici 0)) (hud : ∀ x, 0 < x → HasDerivAt u (v x) x)
+    (hvd : ∀ x, 0 < x → HasDerivAt v (-(K * exp (-u x))) x) (hvlim : Tendsto v atTop (𝓝 0))
+    (hx : 0 ≤ x) : v x ^ 2 = 2 * K * exp (-u x) := by
+  have hG : ∀ y : ℝ, HasDerivAt (fun y => K * exp (-y)) (-(K * exp (-y))) y := fun y =>
+    ((hasDerivAt_neg y).exp.const_mul K).congr_deriv (by ring)
+  have hconst : ∀ x, 0 ≤ x → v x ^ 2 / 2 - K * exp (-u x) = v 0 ^ 2 / 2 - K * exp (-u 0) :=
+    fun x hx => half_sq_sub_eq_of_deriv_deriv (g := fun y => -(K * exp (-y)))
+      (G := fun y => K * exp (-y)) (b := x) (huc.mono Icc_subset_Ici_self)
+      (hvc.mono Icc_subset_Ici_self) (fun y hy => hud y hy.1) (fun y hy => hvd y hy.1) hG
+      ⟨hx, le_rfl⟩
+  have hlim : Tendsto (fun x => v x ^ 2 / 2 - K * exp (-u x)) atTop (𝓝 0) := by
+    have h1 := ((hvlim.pow 2).div_const 2).sub ((tendsto_exp_neg_atTop_nhds_zero.comp
+      (tendsto_potential_atTop hK huc hvc hud hvd hvlim)).const_mul K)
+    simpa using h1
+  have h0 : v 0 ^ 2 / 2 - K * exp (-u 0) = 0 := by
+    refine tendsto_nhds_unique (tendsto_const_nhds.congr' ?_) hlim
+    filter_upwards [eventually_ge_atTop (0 : ℝ)] with y hy using (hconst y hy).symm
+  linear_combination 2 * hconst x hx + 2 * h0
+
+/-- Integration of the equation: `e^{u/2} = 1 + x/l`, where `2/l` is the field at the wall. -/
+private theorem solve_reduced {l : ℝ} (hK : 0 < K) (hl : 0 < l) (huc : ContinuousOn u (Ici 0))
+    (hvc : ContinuousOn v (Ici 0)) (hud : ∀ x, 0 < x → HasDerivAt u (v x) x)
+    (hvd : ∀ x, 0 < x → HasDerivAt v (-(K * exp (-u x))) x) (hu0 : u 0 = 0) (hv0 : v 0 = 2 / l)
+    (hvlim : Tendsto v atTop (𝓝 0)) :
+    2 * K = (2 / l) ^ 2 ∧ ∀ x, 0 ≤ x → exp (u x / 2) = 1 + x / l := by
+  have hfirst : ∀ x, 0 ≤ x → v x ^ 2 = 2 * K * exp (-u x) := fun x hx =>
+    sq_field hK huc hvc hud hvd hvlim hx
+  have h2K : 2 * K = (2 / l) ^ 2 := by
     have h1 := hfirst 0 le_rfl
     rw [hu0, neg_zero, exp_zero, mul_one, hv0] at h1
-    rw [← h1, sqrt_sq (by positivity)]
-  have hg : ∀ x, 0 ≤ x → exp (u x / 2) = 1 + x / l := by
-    set g : ℝ → ℝ := fun x => exp (u x / 2) - x / l with hg
-    have hconst : ∀ x, 0 ≤ x → g x = g 0 := fun x hx => by
-      refine eq_left_of_hasDerivAt_zero (b := x) ?_ (fun y hy => ?_) ⟨hx, le_rfl⟩
-      · exact ((continuous_exp.comp_continuousOn (huc.div_const 2)).sub
-          (continuousOn_id.div_const l)).mono Icc_subset_Ici_self
-      · have h1 : v y = √(2 * K) * exp (-(u y / 2)) := by
-          have h2 : (√(2 * K) * exp (-(u y / 2))) ^ 2 = v y ^ 2 := by
-            rw [mul_pow, sq_sqrt (by positivity), hfirst y hy.1.le, ← exp_natCast_mul]
-            congr 2
-            push_cast
-            ring
-          exact ((sq_eq_sq₀ (by positivity) (hv_nonneg y hy.1.le)).1 h2).symm
-        refine ((((hud y hy.1).div_const 2).exp).fun_sub
-          ((hasDerivAt_id' y).div_const l)).congr_deriv ?_
-        have h3 : exp (u y / 2) * exp (-(u y / 2)) = 1 := by
-          rw [← exp_add, add_neg_cancel, exp_zero]
-        rw [h1, hK2]
-        linear_combination (1 / l) * h3
-    intro x hx
-    have h1 := hconst x hx
-    simp only [hg, hu0, zero_div, exp_zero, sub_zero] at h1
-    linear_combination h1
-  constructor
-  · have h1 : 2 * K = (2 / l) ^ 2 := by
-      rw [← hK2, sq_sqrt (by positivity)]
+    exact h1.symm
+  refine ⟨h2K, fun x hx => ?_⟩
+  have h1 : exp (u x / 2) - x / l = exp (u 0 / 2) - 0 / l := by
+    refine eq_left_of_hasDerivAt_zero (f := fun y => exp (u y / 2) - y / l) (b := x) ?_
+      (fun y hy => ?_) ⟨hx, le_rfl⟩
+    · exact ((continuous_exp.comp_continuousOn (huc.div_const 2)).sub
+        (continuousOn_id.div_const l)).mono Icc_subset_Ici_self
+    · have h1 : v y = 2 / l * exp (-(u y / 2)) := by
+        have h2 : (2 / l * exp (-(u y / 2))) ^ 2 = v y ^ 2 := by
+          rw [mul_pow, ← h2K, hfirst y hy.1.le, ← exp_natCast_mul]
+          congr 2
+          push_cast
+          ring
+        exact ((sq_eq_sq₀ (by positivity)
+          (field_nonneg hK hvc hvd hvlim hy.1.le)).1 h2).symm
+      refine ((((hud y hy.1).div_const 2).exp).fun_sub
+        ((hasDerivAt_id' y).div_const l)).congr_deriv ?_
+      have h3 : exp (u y / 2) * exp (-(u y / 2)) = 1 := by
+        rw [← exp_add, add_neg_cancel, exp_zero]
+      rw [h1]
+      linear_combination (1 / l) * h3
+  simp only [hu0, zero_div, exp_zero, sub_zero] at h1
+  linear_combination h1
+
+end Reduced
+
+/-- The first integral and the integration of the equation: `q φ/T = 2 ln(1 + x/λ)`. -/
+private theorem IsCounterionLayer.solve (h : IsCounterionLayer q T ε σ n0 φ φ') (hT : 0 < T)
+    (hε : 0 < ε) (hqσ : q * σ < 0) :
+    n0 = 2 * ε * T / (q ^ 2 * gouyChapmanLength q T ε σ ^ 2)
+      ∧ ∀ x, 0 ≤ x → q * φ x / T = 2 * log (1 + x / gouyChapmanLength q T ε σ) := by
+  set l := gouyChapmanLength q T ε σ with hl
+  have hl0 : 0 < l := gouyChapmanLength_pos hT hε hqσ
+  have hq : q ≠ 0 := left_ne_zero_of_mul hqσ.ne
+  have hσ : σ ≠ 0 := right_ne_zero_of_mul hqσ.ne
+  set K : ℝ := q ^ 2 * n0 / (ε * T) with hK
+  have hK0 : 0 < K := div_pos (mul_pos (sq_pos_of_ne_zero hq) h.density_pos) (mul_pos hε hT)
+  have hvd : ∀ x, 0 < x →
+      HasDerivAt (fun x => q / T * φ' x) (-(K * exp (-(q / T * φ x)))) x := fun x hx => by
+    refine ((h.equation x hx).const_mul (q / T)).congr_deriv ?_
     have := hT.ne'
     have := hε.ne'
-    have := hl0.ne'
-    rw [hK] at h1
-    field_simp at h1 ⊢
-    linear_combination h1
-  · intro x hx
-    have h1 : u x / 2 = log (1 + x / l) := by rw [← hg x hx, log_exp]
-    have h2 : q * φ x / T = u x := by
-      simp only [hu]
+    rw [show q * φ x / T = q / T * φ x by ring, hK]
+    field_simp
+  have hv0 : q / T * φ' 0 = 2 / l := by
+    have h1 : φ' 0 = -σ / ε := by
+      rw [eq_div_iff hε.ne', ← h.charge_wall]
       ring
-    rw [h2]
+    have := hT.ne'
+    have := hε.ne'
+    simp only [h1, hl, gouyChapmanLength]
+    field_simp
+  have hvlim : Tendsto (fun x => q / T * φ' x) atTop (𝓝 0) := by
+    have := h.far.const_mul (q / T)
+    rwa [mul_zero] at this
+  obtain ⟨h2K, hg⟩ := solve_reduced (u := fun x => q / T * φ x) hK0 hl0
+    (continuousOn_const.mul h.continuousOn) (continuousOn_const.mul h.continuousOn_deriv)
+    (fun x hx => (h.hasDerivAt x hx).const_mul _) hvd (by simp [h.potential_wall]) hv0 hvlim
+  constructor
+  · have := hT.ne'
+    have := hε.ne'
+    have := hl0.ne'
+    rw [hK] at h2K
+    field_simp at h2K ⊢
+    linear_combination h2K
+  · intro x hx
+    have h1 : q / T * φ x / 2 = log (1 + x / l) := by rw [← hg x hx, log_exp]
+    rw [show q * φ x / T = q / T * φ x by ring]
     linear_combination 2 * h1
 
 /-- **The density at the wall is fixed** by the charge of the wall. -/

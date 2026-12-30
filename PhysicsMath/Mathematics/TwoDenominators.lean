@@ -27,11 +27,6 @@ namespace PhysicsMath.Mathematics
 open MeasureTheory Filter Complex Set
 open scoped Real Topology
 
-private theorem sq_add_ne_zero_of_mem {w : ℂ} (hw : w ∈ slitPlane) (t : ℝ) :
-    (t : ℂ) ^ 2 + w ≠ 0 := by
-  obtain ⟨c, hc, h⟩ := exists_mul_one_add_sq_le_norm_sq_add hw
-  exact norm_pos_iff.1 ((mul_pos hc (by positivity)).trans_le (h t))
-
 /-- `t^k (t² + w)^(-n)` is integrable for `k + 2 ≤ 2 n`. -/
 theorem integrable_pow_mul_inv_sq_add_pow {w : ℂ} (hw : w ∈ slitPlane) {k n : ℕ} (hn : 1 ≤ n)
     (hk : k + 2 ≤ 2 * n) :
@@ -39,7 +34,7 @@ theorem integrable_pow_mul_inv_sq_add_pow {w : ℂ} (hw : w ∈ slitPlane) {k n 
   obtain ⟨c, hc, h⟩ := exists_mul_one_add_sq_le_norm_sq_add hw
   have hcont : Continuous fun t : ℝ => (t : ℂ) ^ k * (((t : ℂ) ^ 2 + w)⁻¹) ^ n :=
     (by fun_prop : Continuous fun t : ℝ => (t : ℂ) ^ k).mul
-      ((Continuous.inv₀ (by fun_prop) (sq_add_ne_zero_of_mem hw)).pow n)
+      ((Continuous.inv₀ (by fun_prop) (sq_add_ne_zero hw)).pow n)
   refine (integrable_inv_one_add_sq.const_mul ((c⁻¹) ^ n)).mono' hcont.aestronglyMeasurable
     (ae_of_all _ fun t => ?_)
   have h1 : (0 : ℝ) < 1 + t ^ 2 := by positivity
@@ -75,7 +70,7 @@ theorem integral_inv_sq_add_pow_two {w : ℂ} (hw : w ∈ slitPlane) :
   have e : ∀ t : ℝ, (((t : ℂ) ^ 2 + w)⁻¹) ^ 2
       = (t : ℂ) ^ 2 * (((t : ℂ) ^ 2 + w)⁻¹) ^ 3 + w * (((t : ℂ) ^ 2 + w)⁻¹) ^ 3 := by
     intro t
-    have := sq_add_ne_zero_of_mem hw t
+    have := sq_add_ne_zero hw t
     field_simp
   have e' : w ^ (-(3 / 2) : ℂ) = w * w ^ (-(5 / 2) : ℂ) := by
     nth_rewrite 2 [← cpow_one w]
@@ -103,7 +98,7 @@ private theorem integral_sq_mul_inv_sq_add_pow_two {w : ℂ} (hw : w ∈ slitPla
   have hderiv : ∀ t : ℝ, HasDerivAt (fun t : ℝ => (t : ℂ) * ((t : ℂ) ^ 2 + w)⁻¹)
       ((((t : ℂ) ^ 2 + w)⁻¹) ^ 1 - 2 * ((t : ℂ) ^ 2 * (((t : ℂ) ^ 2 + w)⁻¹) ^ 2)) t := by
     intro t
-    have h0 := sq_add_ne_zero_of_mem hw t
+    have h0 := sq_add_ne_zero hw t
     have d1 : HasDerivAt (fun t : ℝ => (t : ℂ)) 1 t := (hasDerivAt_id t).ofReal_comp
     refine (d1.mul (((d1.pow 2).add_const w).inv h0)).congr_deriv ?_
     simp only [Pi.pow_apply, Pi.inv_apply, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one,
@@ -142,7 +137,7 @@ theorem integral_inv_sq_add_pow_one {w : ℂ} (hw : w ∈ slitPlane) :
   have e : ∀ t : ℝ, (((t : ℂ) ^ 2 + w)⁻¹) ^ 1
       = (t : ℂ) ^ 2 * (((t : ℂ) ^ 2 + w)⁻¹) ^ 2 + w * (((t : ℂ) ^ 2 + w)⁻¹) ^ 2 := by
     intro t
-    have := sq_add_ne_zero_of_mem hw t
+    have := sq_add_ne_zero hw t
     field_simp
   have e' : w ^ (-(1 / 2) : ℂ) = w * w ^ (-(3 / 2) : ℂ) := by
     nth_rewrite 2 [← cpow_one w]
@@ -166,10 +161,6 @@ private theorem exp_neg_pi_div_two : exp (π * I * (-(1 / 2))) = -I := by
   have h : (π : ℂ) * I * (-(1 / 2)) = -(π / 2 * I) := by ring
   rw [h, exp_neg, exp_pi_div_two_mul_I, inv_I]
 
-private theorem exp_neg_three_pi_div_two : exp (π * I * (-(3 / 2))) = I := by
-  have h : (π : ℂ) * I * (-(3 / 2)) = π / 2 * I + -(2 * π * I) := by ring
-  rw [h, exp_add, exp_neg, exp_pi_div_two_mul_I, exp_two_pi_mul_I, inv_one, mul_one]
-
 /-- **A quadratic polynomial over `(t² - s)²`**, for `s` in the lower half plane: the integral
 converges absolutely and equals `(πi/2) (c₀ s^(-3/2) - c₂ s^(-1/2))`. -/
 theorem integral_quadratic_mul_inv_sq_sub_pow_two {s : ℂ} (hs : s.im < 0) (c₀ c₁ c₂ : ℂ) :
@@ -188,7 +179,7 @@ theorem integral_quadratic_mul_inv_sq_sub_pow_two {s : ℂ} (hs : s.im < 0) (c�
     simp only [ofReal_neg, neg_sq, neg_mul, integral_neg] at h
     exact CharZero.neg_eq_self_iff.1 h
   have he0 : ∫ t : ℝ, (((t : ℂ) ^ 2 + -s)⁻¹) ^ 2 = π * I / 2 * s ^ (-(3 / 2) : ℂ) := by
-    rw [integral_inv_sq_add_pow_two hw, neg_cpow_of_im_neg hs, exp_neg_three_pi_div_two]
+    rw [integral_inv_sq_add_pow_two hw, neg_cpow_of_im_neg hs, exp_neg_three_halves]
     ring
   have he2 : ∫ t : ℝ, (t : ℂ) ^ 2 * (((t : ℂ) ^ 2 + -s)⁻¹) ^ 2
       = -(π * I / 2 * s ^ (-(1 / 2) : ℂ)) := by

@@ -56,10 +56,6 @@ private theorem int_cc (i j : Fin 3) :
   integrable_mul_maxwellian hθ n u
     ((isPolyBounded_sub_apply u i).mul (isPolyBounded_sub_apply u j)) (by fun_prop)
 
-omit hθ in
-theorem continuous_radiusSq_sub : Continuous fun v : Velocity => radiusSq (v - u) := by
-  unfold radiusSq; fun_prop
-
 theorem int_shear (φ : Velocity → ℝ) (hφ : IsPolyBounded φ) (hφc : Continuous φ) :
     Integrable fun v => φ v * shearPart A (v - u) * maxwellian n u θ v := by
   refine integrable_mul_maxwellian hθ n u (hφ.mul ?_) (hφc.mul ?_)

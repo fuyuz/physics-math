@@ -24,7 +24,7 @@ namespace PhysicsMath.Mathematics
 variable {ι : Type*} [Fintype ι] {r : ι → ι → ℝ} {π : ι → ℝ}
 
 /-- **Poincaré's inequality** for positive weights and rates that connect all states. -/
-theorem exists_poincare_of_connected (hπ : ∀ i, 0 < π i) (h1 : ∑ i, π i = 1)
+theorem exists_poincare_of_connected (hπ : ∀ i, 0 < π i)
     (hr : ∀ i j, i ≠ j → 0 ≤ r i j)
     (hc : ∀ i j, Relation.ReflTransGen (fun a b => a ≠ b ∧ 0 < r a b) i j) :
     ∃ γ > 0, ∀ h : ι → ℝ, ∑ i, π i * h i = 0 →
@@ -96,9 +96,10 @@ theorem exists_poincare_of_connected (hπ : ∀ i, 0 < π i) (h1 : ∑ i, π i =
       | refl => rfl
       | tail _ hbc ih => rw [hedge _ _ hbc, ih]
     have hzero : u = 0 := funext fun i => by
-      have h3 : ∑ j, π j * u j = u i := by
-        simp only [hconst i, ← Finset.sum_mul, h1, one_mul]
-      rw [← h3, hu.1, Pi.zero_apply]
+      have h3 : ∑ j, π j * u j = (∑ j, π j) * u i := by
+        simp only [hconst i, ← Finset.sum_mul]
+      have h4 : 0 < ∑ j, π j := Finset.sum_pos (fun j _ => hπ j) ⟨i, Finset.mem_univ i⟩
+      exact (mul_eq_zero.1 (h3.symm.trans hu.1)).resolve_left h4.ne'
     have h5 : V u = 1 := hu.2
     simp [hzero, hV] at h5
   have hDc : Continuous (chainDirichletForm r π) := by

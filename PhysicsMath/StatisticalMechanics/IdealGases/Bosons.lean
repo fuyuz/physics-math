@@ -90,7 +90,8 @@ private theorem exp_grandEnergy_boson (ε : κ → ℝ) (β μ : ℝ) (n : κ �
   exact Finset.sum_congr rfl fun k _ => by ring
 
 omit [Fintype κ] in
-private theorem exp_lt_one_of (hβ : 0 < β) (hμ : ∀ k, μ < ε k) (k : κ) :
+/-- For `μ` below every level the Boltzmann factor `e^{-β(ε-μ)}` is below `1`. -/
+theorem exp_lt_one_of (hβ : 0 < β) (hμ : ∀ k, μ < ε k) (k : κ) :
     exp (-β * (ε k - μ)) < 1 :=
   exp_lt_one_iff.mpr (mul_neg_of_neg_of_pos (neg_neg_of_pos hβ) (sub_pos.mpr (hμ k)))
 

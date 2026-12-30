@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.GaussianCosine
 public import Mathlib.Probability.Independence.Integration
 public import PhysicsMath.Mathematics.ProcessSecondMoment
 public import PhysicsMath.StatisticalMechanics.ActiveMatter.RunAndTumbleDisplacement
@@ -88,18 +89,8 @@ theorem integral_direction_correlation (h : IsRandomForce B P) (hDr : 0 ≤ Dr) 
     simp only [activeAngle, ← hc, Pi.sub_apply]
     ring_nf
   simp only [e]
-  have hchar : ∀ w : ℝ≥0, ∫ x, cos (c * x) ∂gaussianReal 0 w = exp (-(c ^ 2 * w / 2)) := by
-    intro w
-    have h1 := charFun_gaussianReal (μ := 0) (v := w) c
-    rw [charFun_apply_real] at h1
-    have hi : Integrable (fun x : ℝ => Complex.exp (c * x * Complex.I)) (gaussianReal 0 w) :=
-      Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun x => by
-        rw [← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I])
-    have h2 := congrArg Complex.re h1
-    rw [← RCLike.re_eq_complex_re, ← integral_re hi] at h2
-    simp only [RCLike.re_eq_complex_re, ← Complex.ofReal_mul, Complex.exp_ofReal_mul_I_re] at h2
-    rw [h2]
-    simp [Complex.exp_re, ← Complex.ofReal_pow, mul_comm]
+  have hchar : ∀ w : ℝ≥0, ∫ x, cos (c * x) ∂gaussianReal 0 w = exp (-(c ^ 2 * w / 2)) :=
+    fun w => by simpa using Mathematics.integral_cos_mul_add w c 0
   have := hlaw.integral_comp (f := fun x => cos (c * x)) (by fun_prop)
   simp only [comp_def] at this
   rw [this, hchar, hc, sq_sqrt (by linarith)]

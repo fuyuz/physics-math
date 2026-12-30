@@ -70,22 +70,6 @@ theorem ConservesCollisionInvariants.energy (h : ConservesCollisionInvariants C)
 
 /-! ### Test functions -/
 
-theorem isPolyTest_radiusSq : IsPolyTest (radiusSq (d := 3)) := by
-  have h : radiusSq (d := 3) = fun v => v 0 * v 0 + v 1 * v 1 + v 2 * v 2 := by
-    funext v; simp [radiusSq, Fin.sum_univ_three, sq]
-  rw [h]
-  have := fun i => (isPolyTest_apply (d := 3) i).mul (isPolyTest_apply i)
-  exact ((this 0).add (this 1)).add (this 2)
-
-theorem partialDeriv_radiusSq (i : Fin 3) (v : Velocity) :
-    partialDeriv i radiusSq v = 2 * v i := by
-  have h := partialDeriv_radiusSq_add_rpow (x := v) (c := 1) (p := 1) i
-    (by have := radiusSq_nonneg v; positivity)
-  simp only [Real.rpow_one, sub_self, Real.rpow_zero, mul_one] at h
-  have e : partialDeriv i (fun y : Velocity => radiusSq y + 1) v = partialDeriv i radiusSq v := by
-    simp only [partialDeriv, fderiv_add_const]
-  rw [← e, h]
-
 /-! ### Moments about the mean velocity -/
 
 section Central

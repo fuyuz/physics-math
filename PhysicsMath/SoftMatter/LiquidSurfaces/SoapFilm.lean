@@ -77,12 +77,13 @@ theorem isFilmProfile_catenoid (hc : 0 < c) (hR : c * cosh (h / c) = R) :
     field_simp
   · rw [catenoid, neg_div, cosh_neg, hR]
 
-/-- **Every film profile is a catenary** through the rings. -/
-theorem IsFilmProfile.exists_eq_catenoid (H : IsFilmProfile h R r r') (hh : 0 < h) :
-    ∃ c > 0, c * cosh (h / c) = R ∧ EqOn r (catenoid c) (Icc (-h) h) := by
+/-- The first integral `r/√(1 + r'²) = c` of a film profile: `r² = c² (1 + r'²)`, and hence
+`r'' = r/c²`. -/
+private theorem IsFilmProfile.exists_first_integral (H : IsFilmProfile h R r r') (hh : 0 < h) :
+    ∃ c > 0, (∀ z ∈ Icc (-h) h, r z ^ 2 = c ^ 2 * (1 + r' z ^ 2))
+      ∧ ∀ z ∈ Ioo (-h) h, HasDerivAt r' (r z / c ^ 2) z := by
   have h0 : (0 : ℝ) ∈ Icc (-h) h := ⟨(neg_neg_of_pos hh).le, hh.le⟩
   have hpos : ∀ z, 0 < 1 + r' z ^ 2 := fun z => by positivity
-  -- the first integral `r/√(1 + r'²)`
   set F : ℝ → ℝ := fun z => r z / √(1 + r' z ^ 2) with hF
   have hFc : ContinuousOn F (Icc (-h) h) :=
     H.continuousOn.div ((continuousOn_const.add (H.continuousOn_deriv.pow 2)).sqrt)
@@ -100,32 +101,39 @@ theorem IsFilmProfile.exists_eq_catenoid (H : IsFilmProfile h R r r') (hh : 0 < 
     linear_combination (r' z) * h3
   set c := F 0 with hcdef
   have hc : 0 < c := div_pos (H.pos 0 h0) (sqrt_pos.2 (hpos 0))
-  have hconst : ∀ z ∈ Icc (-h) h, F z = c := fun z hz => by
-    rw [hcdef, eq_left_of_hasDerivAt_zero hFc hFd hz, eq_left_of_hasDerivAt_zero hFc hFd h0]
   have hsq : ∀ z ∈ Icc (-h) h, r z ^ 2 = c ^ 2 * (1 + r' z ^ 2) := fun z hz => by
+    have hFz : F z = c := by
+      rw [hcdef, eq_left_of_hasDerivAt_zero hFc hFd hz, eq_left_of_hasDerivAt_zero hFc hFd h0]
     have h1 : r z = c * √(1 + r' z ^ 2) := by
-      rw [← hconst z hz, hF, div_mul_cancel₀ _ (sqrt_pos.2 (hpos z)).ne']
+      rw [← hFz, hF, div_mul_cancel₀ _ (sqrt_pos.2 (hpos z)).ne']
     rw [h1, mul_pow, sq_sqrt (hpos z).le]
-  have hr'' : ∀ z ∈ Ioo (-h) h, HasDerivAt r' (r z / c ^ 2) z := fun z hz => by
-    refine (H.equation z hz).congr_deriv ?_
-    have h1 := hsq z (Ioo_subset_Icc_self hz)
-    have h2 := (H.pos z (Ioo_subset_Icc_self hz)).ne'
-    have := hc.ne'
-    field_simp
-    linear_combination -h1
-  -- the solutions of `r'' = r/c²`
+  refine ⟨c, hc, hsq, fun z hz => (H.equation z hz).congr_deriv ?_⟩
+  have h1 := hsq z (Ioo_subset_Icc_self hz)
+  have h2 := (H.pos z (Ioo_subset_Icc_self hz)).ne'
+  have := hc.ne'
+  field_simp
+  linear_combination -h1
+
+/-- A solution of `r'' = r/c²` on `[-h, h]` with equal values at the ends is even:
+`r = r(0) cosh(z/c)` and `r'(0) = 0`. -/
+private theorem eq_mul_cosh_of_deriv_deriv (hh : 0 < h) (hc : 0 < c)
+    (huc : ContinuousOn r (Icc (-h) h)) (hvc : ContinuousOn r' (Icc (-h) h))
+    (hu : ∀ z ∈ Ioo (-h) h, HasDerivAt r (r' z) z)
+    (hv : ∀ z ∈ Ioo (-h) h, HasDerivAt r' (r z / c ^ 2) z) (hends : r (-h) = r h) :
+    r' 0 = 0 ∧ ∀ z ∈ Icc (-h) h, r z = r 0 * cosh (z / c) := by
+  have h0 : (0 : ℝ) ∈ Icc (-h) h := ⟨(neg_neg_of_pos hh).le, hh.le⟩
   have he : ∀ a z : ℝ, HasDerivAt (fun z => exp (a * z)) (exp (a * z) * a) z := fun a z => by
     simpa using ((hasDerivAt_id' z).const_mul a).exp
+  -- the two first integrals `(r' ± r/c) e^{∓z/c}`
   have hfirst : ∀ s : ℝ, s ^ 2 = 1 → ∀ z ∈ Icc (-h) h,
       (r' z + s * r z / c) * exp (-(s / c) * z)
         = (r' 0 + s * r 0 / c) * exp (-(s / c) * 0) := by
     intro s hs z hz
     set G : ℝ → ℝ := fun z => (r' z + s * r z / c) * exp (-(s / c) * z)
     have hGc : ContinuousOn G (Icc (-h) h) :=
-      (H.continuousOn_deriv.add ((continuousOn_const.mul H.continuousOn).div_const c)).mul
-        (by fun_prop)
+      (hvc.add ((continuousOn_const.mul huc).div_const c)).mul (by fun_prop)
     have hGd : ∀ z ∈ Ioo (-h) h, HasDerivAt G 0 z := fun z hz => by
-      refine (((hr'' z hz).add (((H.hasDerivAt z hz).const_mul s).div_const c)).mul
+      refine (((hv z hz).add (((hu z hz).const_mul s).div_const c)).mul
         (he (-(s / c)) z)).congr_deriv ?_
       have := hc.ne'
       simp only [Pi.add_apply]
@@ -159,8 +167,7 @@ theorem IsFilmProfile.exists_eq_catenoid (H : IsFilmProfile h R r r') (hh : 0 < 
   have hAB : A = B := by
     have h1 := hsol h ⟨(neg_le_self hh.le), le_rfl⟩
     have h2 := hsol (-h) ⟨le_rfl, neg_le_self hh.le⟩
-    rw [H.right] at h1
-    rw [H.left, neg_div, neg_neg] at h2
+    rw [hends, neg_div, neg_neg] at h2
     have h3 : (A - B) * (exp (h / c) - exp (-(h / c))) = 0 := by linear_combination h2 - h1
     have h4 : exp (-(h / c)) < exp (h / c) :=
       exp_lt_exp.2 (neg_lt_self (div_pos hh hc))
@@ -168,22 +175,27 @@ theorem IsFilmProfile.exists_eq_catenoid (H : IsFilmProfile h R r r') (hh : 0 < 
   have hcosh : ∀ z ∈ Icc (-h) h, r z = 2 * A * cosh (z / c) := fun z hz => by
     rw [hsol z hz, ← hAB, cosh_eq]
     ring
-  -- the slope vanishes at the middle, so `r 0 = c`
-  have hr'0 : r' 0 = 0 := by
-    have h1 := hAB
-    rw [hA, hB] at h1
-    have h2 : r' 0 * c = 0 := by linear_combination h1
-    exact (mul_eq_zero.1 h2).resolve_right hc.ne'
+  have h2A : 2 * A = r 0 := by
+    rw [hcosh 0 h0, zero_div, cosh_zero, mul_one]
+  refine ⟨?_, fun z hz => by rw [hcosh z hz, h2A]⟩
+  have h1 := hAB
+  rw [hA, hB] at h1
+  have h2 : r' 0 * c = 0 := by linear_combination h1
+  exact (mul_eq_zero.1 h2).resolve_right hc.ne'
+
+/-- **Every film profile is a catenary** through the rings. -/
+theorem IsFilmProfile.exists_eq_catenoid (H : IsFilmProfile h R r r') (hh : 0 < h) :
+    ∃ c > 0, c * cosh (h / c) = R ∧ EqOn r (catenoid c) (Icc (-h) h) := by
+  have h0 : (0 : ℝ) ∈ Icc (-h) h := ⟨(neg_neg_of_pos hh).le, hh.le⟩
+  obtain ⟨c, hc, hsq, hr''⟩ := H.exists_first_integral hh
+  obtain ⟨hr'0, hcosh⟩ := eq_mul_cosh_of_deriv_deriv hh hc H.continuousOn H.continuousOn_deriv
+    H.hasDerivAt hr'' (H.left.trans H.right.symm)
   have hr0 : r 0 = c := by
     have h1 := hsq 0 h0
     rw [hr'0, zero_pow two_ne_zero, add_zero, mul_one] at h1
     exact (pow_left_inj₀ (H.pos 0 h0).le hc.le two_ne_zero).1 h1
-  have h2A : 2 * A = c := by
-    have h1 := hcosh 0 h0
-    rw [zero_div, cosh_zero, mul_one, hr0] at h1
-    exact h1.symm
   have heq : EqOn r (catenoid c) (Icc (-h) h) := fun z hz => by
-    rw [hcosh z hz, h2A, catenoid]
+    rw [hcosh z hz, hr0, catenoid]
   refine ⟨c, hc, ?_, heq⟩
   rw [← H.right, heq ⟨neg_le_self hh.le, le_rfl⟩, catenoid]
 
