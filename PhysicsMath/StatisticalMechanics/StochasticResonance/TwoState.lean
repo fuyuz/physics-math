@@ -1,6 +1,8 @@
 module
 
-public import PhysicsMath.Mathematics.ScalarLinearODE
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 public import PhysicsMath.Mathematics.SignSums
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MasterEquation
 
@@ -84,17 +86,24 @@ private theorem masterRHS_signalRates (p : ℤˣ → ℝ) (t : ℝ) (x : ℤˣ) 
     simp only [masterRHS, flux, signalRates, sum_units_int, meanSignal_eq, h, h.symm, ite_true,
       ite_false, signValue_one, signValue_neg_one] <;> ring
 
-/-- **The equation of the mean**: `m' = -α₀ m + ε cos ωt`. -/
-theorem hasDerivWithinAt_meanSignal {p : ℝ → ℤˣ → ℝ}
-    (hp : SolvesMasterEquation (signalRates α ε ω) p (Ici 0)) (h1 : ∑ x, p 0 x = 1) {t : ℝ}
-    (ht : 0 ≤ t) :
+/-- **The equation of the mean**, for a solution that starts at any time `t₀` with total
+probability `1`: `m' = -α₀ m + ε cos ωt`. -/
+theorem hasDerivWithinAt_meanSignal {p : ℝ → ℤˣ → ℝ} {t₀ t : ℝ}
+    (hp : SolvesMasterEquation (signalRates α ε ω) p (Ici t₀)) (h1 : ∑ x, p t₀ x = 1)
+    (ht : t₀ ≤ t) :
     HasDerivWithinAt (fun u => meanSignal (p u))
-      (-(α * meanSignal (p t)) + ε * cos (ω * t)) (Ici 0) t := by
+      (-(α * meanSignal (p t)) + ε * cos (ω * t)) (Ici t₀) t := by
   have htot : p t 1 + p t (-1) = 1 := by
-    have h := sum_eq_of_solves (τ := t)
-      (fun s hs i => (hp s hs.1 i).mono Icc_subset_Ici_self) t ⟨ht, le_rfl⟩
-    rw [h1, sum_units_int] at h
-    exact h
+    have hd : ∀ s ∈ Ici t₀, HasDerivWithinAt (fun u => p u 1 + p u (-1)) 0 (Ici t₀) s :=
+      fun s hs => by
+        refine ((hp s hs 1).add (hp s hs (-1))).congr_deriv ?_
+        rw [masterRHS_signalRates, masterRHS_signalRates, signValue_one, signValue_neg_one]
+        ring
+    have h := constant_of_has_deriv_right_zero (a := t₀) (b := t)
+      (f := fun u => p u 1 + p u (-1))
+      (fun s hs => ((hd s hs.1).continuousWithinAt).mono Icc_subset_Ici_self)
+      (fun s hs => (hd s hs.1).mono (Ici_subset_Ici.2 hs.1)) t ⟨ht, le_rfl⟩
+    rw [h, ← sum_units_int (p t₀), h1]
   have h := (hp t ht 1).sub (hp t ht (-1))
   simp only [meanSignal_eq]
   refine h.congr_deriv ?_
@@ -134,19 +143,25 @@ theorem periodicMean_eq_cos (hα : 0 < α) (ε ω t : ℝ) :
   rw [h2]
 
 /-- **Every solution approaches the periodic mean exponentially**. -/
-theorem meanSignal_sub_periodicMean (hα : 0 < α) {p : ℝ → ℤˣ → ℝ}
-    (hp : SolvesMasterEquation (signalRates α ε ω) p (Ici 0)) (h1 : ∑ x, p 0 x = 1) {t : ℝ}
-    (ht : 0 ≤ t) :
+theorem meanSignal_sub_periodicMean (hα : α ^ 2 + ω ^ 2 ≠ 0) {p : ℝ → ℤˣ → ℝ} {t₀ t : ℝ}
+    (hp : SolvesMasterEquation (signalRates α ε ω) p (Ici t₀)) (h1 : ∑ x, p t₀ x = 1)
+    (ht : t₀ ≤ t) :
     meanSignal (p t) - periodicMean α ε ω t
-      = (meanSignal (p 0) - periodicMean α ε ω 0) * exp (-(α * t)) := by
-  have h0 : α ^ 2 + ω ^ 2 ≠ 0 := by positivity
-  have h := eq_of_hasDerivWithinAt_affine
-    (p := fun s => meanSignal (p s) - periodicMean α ε ω s) (β := 0) (γ := α) (q := 0)
-    (by rw [mul_zero]) (fun s hs => ?_) ht
-  · simpa using h
-  · refine ((hasDerivWithinAt_meanSignal hp h1 hs).sub
-      (hasDerivAt_periodicMean h0 s).hasDerivWithinAt).congr_deriv ?_
+      = (meanSignal (p t₀) - periodicMean α ε ω t₀) * exp (-(α * (t - t₀))) := by
+  set g : ℝ → ℝ := fun s => (meanSignal (p s) - periodicMean α ε ω s) * exp (α * (s - t₀))
+    with hg
+  have hgd : ∀ s ∈ Ici t₀, HasDerivWithinAt g 0 (Ici t₀) s := fun s hs => by
+    have he : HasDerivAt (fun s => exp (α * (s - t₀))) (exp (α * (s - t₀)) * α) s := by
+      simpa using (((hasDerivAt_id s).sub_const t₀).const_mul α).exp
+    refine (((hasDerivWithinAt_meanSignal hp h1 hs).sub
+      (hasDerivAt_periodicMean hα s).hasDerivWithinAt).mul he.hasDerivWithinAt).congr_deriv ?_
+    simp only [Pi.sub_apply]
     ring
+  have h := constant_of_has_deriv_right_zero (a := t₀) (b := t) (f := g)
+    (fun s hs => ((hgd s hs.1).continuousWithinAt).mono Icc_subset_Ici_self)
+    (fun s hs => (hgd s hs.1).mono (Ici_subset_Ici.2 hs.1)) t ⟨ht, le_rfl⟩
+  simp only [hg, sub_self, mul_zero, exp_zero, mul_one] at h
+  rw [← h, exp_neg, mul_assoc, mul_inv_cancel₀ (exp_pos _).ne', mul_one]
 
 theorem tendsto_meanSignal_sub_periodicMean (hα : 0 < α) {p : ℝ → ℤˣ → ℝ}
     (hp : SolvesMasterEquation (signalRates α ε ω) p (Ici 0)) (h1 : ∑ x, p 0 x = 1) :
@@ -157,7 +172,7 @@ theorem tendsto_meanSignal_sub_periodicMean (hα : 0 < α) {p : ℝ → ℤˣ �
   rw [mul_zero] at h
   refine h.congr' ?_
   filter_upwards [eventually_ge_atTop 0] with t ht
-  exact (meanSignal_sub_periodicMean hα hp h1 ht).symm
+  rw [meanSignal_sub_periodicMean (by positivity) hp h1 ht, sub_zero]
 
 theorem sum_periodicDistribution (α ε ω t : ℝ) : ∑ x, periodicDistribution α ε ω t x = 1 := by
   rw [sum_units_int, periodicDistribution, periodicDistribution, signValue_one,
