@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import PhysicsMath.Mathematics.CoordinateLine
 public import PhysicsMath.Relativity.BlackHoles.SphericalMetric
-public import PhysicsMath.Relativity.General.ElectromagneticField
+public import PhysicsMath.Relativity.General.Electromagnetism.Field
 
 /-!
 # A radial electric field in a spherically symmetric metric
@@ -15,7 +15,7 @@ charge inside the sphere divided by `4π` (Gauss's law).
 
 ## Physical assumptions
 - Maxwell's equations without charges, `SolvesVacuumMaxwell`. For a field with a potential they
-  follow from stationary action (`General/MaxwellAction.lean`).
+  follow from stationary action (`General/Electromagnetism/StationaryAction.lean`).
 
 ## Main definitions
 - `radialField`

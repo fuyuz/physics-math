@@ -1,7 +1,7 @@
 module
 
 public import PhysicsMath.Mathematics.IntegrationByParts
-public import PhysicsMath.Relativity.General.ElectromagneticField
+public import PhysicsMath.Relativity.General.Electromagnetism.Postulates
 
 /-!
 # Maxwell's equations in curved spacetime from stationary action
@@ -17,16 +17,11 @@ As the integral over the whole chart need not converge, the principle is stated 
 the variation `a`.
 
 ## Physical assumptions
-- The principle of stationary action, here for the potential: `IsStationaryPotential`. It is an
-  instance of the principle that `IsStationaryAction` states for the metric, applied to the other
-  field of the same action.
+- The principle of stationary action for the potential, `IsStationaryPotential`
+  (`Electromagnetism/Postulates.lean`).
 
 ## Inputs
 The Lagrangian density `-¼ F_ab F^ab` of the electromagnetic field, `electromagneticLagrangian`.
-
-## Main definitions
-- `potentialField`: `F = dA`
-- `IsStationaryPotential`
 
 ## Main results
 - `hasDerivAt_potentialAction`: the first variation
@@ -50,23 +45,6 @@ namespace PhysicsMath.Relativity.General
 
 variable {n : ℕ} {g : ChartMetric n} {A a : (Fin n → ℝ) → Fin n → ℝ}
   {F : (Fin n → ℝ) → Matrix (Fin n) (Fin n) ℝ} {x : Fin n → ℝ}
-
-/-- The field `F_ab = ∂_a A_b - ∂_b A_a` of the potential `A`. -/
-noncomputable def potentialField (A : (Fin n → ℝ) → Fin n → ℝ) (y : Fin n → ℝ) :
-    Matrix (Fin n) (Fin n) ℝ :=
-  Matrix.of fun a b => partialDeriv a (fun z => A z b) y - partialDeriv b (fun z => A z a) y
-
-/-- **Principle of stationary action** for the electromagnetic potential in the metric `g`: for
-every smooth variation `a` with compact support inside the chart, the derivative of
-`ε ↦ ∫ √|det g| (ℒ(A + ε a) - ℒ(A))` at `ε = 0` is zero. The potential is smooth on the chart,
-which also makes the integrals meaningful. -/
-structure IsStationaryPotential (g : ChartMetric n) (A : (Fin n → ℝ) → Fin n → ℝ) : Prop where
-  smooth : ContDiffOn ℝ ∞ A g.domain
-  stationary : ∀ a : (Fin n → ℝ) → Fin n → ℝ, ContDiff ℝ ∞ a → HasCompactSupport a →
-    tsupport a ⊆ g.domain →
-    HasDerivAt (fun ε : ℝ => ∫ x, g.volumeDensity x
-      * (electromagneticLagrangian g (potentialField (fun y => A y + ε • a y)) x
-        - electromagneticLagrangian g (potentialField A) x)) 0 0
 
 /-- The field of a potential is antisymmetric. -/
 theorem potentialField_transpose (A : (Fin n → ℝ) → Fin n → ℝ) (y : Fin n → ℝ) :

@@ -22,7 +22,7 @@ Reissner–Nordström solution with a cosmological constant. `Q = 0` and `Λ = 0
 - Einstein's equation, `SatisfiesEinsteinEquation`, which follows from stationary action
   (`General/Action/StationaryAction.lean`), and Maxwell's equations without charges,
   `SolvesVacuumMaxwell`, which for a field with a potential follow from stationary action
-  (`General/MaxwellAction.lean`).
+  (`General/Electromagnetism/StationaryAction.lean`).
 
 The form of the metric and of the field is an assumption about the chart, as in `Birkhoff.lean`; a
 radial magnetic field is not included.

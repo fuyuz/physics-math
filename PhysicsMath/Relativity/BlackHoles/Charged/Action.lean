@@ -1,7 +1,7 @@
 module
 
 public import PhysicsMath.Relativity.BlackHoles.Horizons.ChargedExtension
-public import PhysicsMath.Relativity.General.MaxwellAction
+public import PhysicsMath.Relativity.General.Electromagnetism.StationaryAction
 
 /-!
 # The charged black hole makes the action stationary in the metric and in the potential

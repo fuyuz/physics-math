@@ -18,8 +18,8 @@ Heaviside–Lorentz units, as in `Electromagnetism/Maxwell/`.
 
 ## Inputs
 The action of the electromagnetic field. Maxwell's equations without charges, `SolvesVacuumMaxwell`,
-are stated here; `MaxwellAction.lean` derives them, for a field with a potential, from stationary
-action in the potential.
+are stated here; `Electromagnetism/StationaryAction.lean` derives them, for a field with a
+potential, from stationary action in the potential.
 
 ## Main definitions
 - `electromagneticLagrangian`, `electromagneticStressEnergy`, `electromagneticActionChange`
