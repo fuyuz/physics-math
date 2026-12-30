@@ -57,7 +57,7 @@ theorem minkowski_rest_spinVector (M : ℝ) (n : Momentum) :
 
 /-- The properties of `γ⁵ s̸` for a particle at rest: Hermitian, of square one, and commuting with
 `p̸`. -/
-theorem spinOperator (h : IsGammaFamily γ) (hn : ‖n‖ = 1) (M : ℝ) :
+theorem gamma5_slash_spinVector_properties (h : IsGammaFamily γ) (hn : ‖n‖ = 1) (M : ℝ) :
     (gamma5 γ * slash γ (spinVector n))ᴴ = gamma5 γ * slash γ (spinVector n) ∧
     (gamma5 γ * slash γ (spinVector n)) * (gamma5 γ * slash γ (spinVector n)) = 1 ∧
     slash γ (fourMomentum M 0) * (gamma5 γ * slash γ (spinVector n))
@@ -102,7 +102,7 @@ private theorem exists_spinState (h : IsGammaFamily γ) (hcard : Fintype.card m 
     ∃ u : m → ℂ, slash γ (fourMomentum M 0) *ᵥ u = (M : ℂ) • u
       ∧ star u ⬝ᵥ u = ((2 * M : ℝ) : ℂ)
       ∧ (gamma5 γ * slash γ (spinVector n)) *ᵥ u = ε • u := by
-  obtain ⟨hH, hsq, hcomm⟩ := spinOperator h hn M
+  obtain ⟨hH, hsq, hcomm⟩ := gamma5_slash_spinVector_properties h hn M
   set T := gamma5 γ * slash γ (spinVector n) with hT
   set P := slash γ (fourMomentum M 0) with hP
   have h0 : particleEnergy M 0 = M := by
@@ -180,7 +180,7 @@ theorem exists_polarizedSpinor (h : IsGammaFamily γ) (hcard : Fintype.card m = 
   obtain ⟨w, hw1, hw2, hw3⟩ := exists_spinState h hcard hM hn (ε := -1) (by norm_num)
   rw [one_smul] at hu3
   rw [neg_one_smul] at hw3
-  have hH := (spinOperator h hn M).1
+  have hH := (gamma5_slash_spinVector_properties h hn M).1
   have horth : star u ⬝ᵥ w = 0 := by
     have h1 : star u ⬝ᵥ w = -(star u ⬝ᵥ w) := by
       conv_lhs => rw [← hu3, star_mulVec, hH, ← dotProduct_mulVec, hw3, dotProduct_neg]
@@ -206,7 +206,7 @@ theorem vecMulVec_polarizedSpinor (h : IsGammaFamily γ) (hcard : Fintype.card m
       = (2 : ℂ)⁻¹ • ((slash γ (fourMomentum M 0) + (M : ℂ) • 1)
         * (1 + gamma5 γ * slash γ (spinVector n))) := by
   obtain ⟨u', w, hw, -, hw3⟩ := exists_polarizedSpinor h hcard hM hn
-  obtain ⟨hH, -, hcomm⟩ := spinOperator h hn M
+  obtain ⟨hH, -, hcomm⟩ := gamma5_slash_spinVector_properties h hn M
   set T := gamma5 γ * slash γ (spinVector n) with hT
   set P := slash γ (fourMomentum M 0) with hP
   have h0 : (fourMomentum M 0) 0 = M := by
