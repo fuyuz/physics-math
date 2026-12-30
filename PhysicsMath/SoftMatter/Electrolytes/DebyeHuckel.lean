@@ -111,12 +111,12 @@ structure IsIonPotential (Q κ ε a : ℝ) (φ : Space → ℝ) : Prop where
   smooth : ContDiffOn ℝ 2 φ {x | a < radius x}
   equation : ∀ x, a < radius x → laplacian φ x = κ ^ 2 * φ x
   vanishes : Tendsto φ (cocompact Space) (𝓝 0)
-  flux : Tendsto (PlasmaPhysics.sphereFlux (negGrad φ)) (𝓝[>] a) (𝓝 (Q / ε))
+  flux : Tendsto (sphereFlux (negGrad φ) 0) (𝓝[>] a) (𝓝 (Q / ε))
 
 /-- The flux of the field of the ion potential through the sphere of radius `r`. -/
 private theorem sphereFlux_ionPotential (hr : 0 < r) (Q κ ε a : ℝ) (h : 1 + κ * a ≠ 0)
     (hε : ε ≠ 0) :
-    PlasmaPhysics.sphereFlux (negGrad (ionPotential Q κ ε a)) r
+    sphereFlux (negGrad (ionPotential Q κ ε a)) 0 r
       = Q / (ε * (1 + κ * a)) * exp (-(κ * (r - a))) * (κ * r + 1) := by
   refine (sphereFlux_negGrad_radial
     (u := fun r => Q * exp (-(κ * (r - a))) / (4 * π * ε * (1 + κ * a) * r)) hr
@@ -225,7 +225,7 @@ theorem IsIonPotential.eqOn_ionPotential (h : IsIonPotential Q κ ε a φ) (hκ 
     exact hA r hr
   -- the flux fixes the constant
   have hflux : ∀ r ∈ Ioi a,
-      PlasmaPhysics.sphereFlux (negGrad φ) r = 4 * π * A * exp (-(κ * r)) * (κ * r + 1) := by
+      sphereFlux (negGrad φ) 0 r = 4 * π * A * exp (-(κ * r)) * (κ * r + 1) := by
     intro r hr
     have hr0 : 0 < r := ha.trans_lt hr
     have hd : HasDerivAt u (-(A * exp (-(κ * r)) * (κ * r + 1) / r ^ 2)) r := by
@@ -240,7 +240,7 @@ theorem IsIonPotential.eqOn_ionPotential (h : IsIonPotential Q κ ε a φ) (hκ 
     rw [sphereFlux_negGrad_radial hr0 hd]
     have := hr0.ne'
     field_simp
-  have h1 : Tendsto (PlasmaPhysics.sphereFlux (negGrad φ)) (𝓝[>] a)
+  have h1 : Tendsto (sphereFlux (negGrad φ) 0) (𝓝[>] a)
       (𝓝 (4 * π * A * exp (-(κ * a)) * (κ * a + 1))) := by
     have h2 : Tendsto (fun r => 4 * π * A * exp (-(κ * r)) * (κ * r + 1)) (𝓝[>] a)
         (𝓝 (4 * π * A * exp (-(κ * a)) * (κ * a + 1))) :=
