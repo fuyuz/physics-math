@@ -362,6 +362,32 @@ structure IsSectorGroundState (H : SpinOp Λ n) (A : Finset Λ) (k : ℕ) (E : �
   unique : ∀ u, (∀ σ, sectorSum σ ≠ k → u σ = 0) → H *ᵥ u = (E : ℂ) • u →
     ∃ c : ℂ, u = c • ψ
 
+/-- A sector ground state of a sector that contains a configuration does not vanish. -/
+theorem IsSectorGroundState.ne_zero {H : SpinOp Λ n} {k : ℕ} {E : ℝ}
+    {ψ : Config (fun _ : Λ => Fin (n + 1)) → ℂ} (h : IsSectorGroundState H A k E ψ)
+    (hk : ∃ σ : Config fun _ : Λ => Fin (n + 1), sectorSum σ = k) : ψ ≠ 0 := by
+  intro h0
+  obtain ⟨σ, hσ⟩ := hk
+  have := h.sign σ hσ
+  rw [h0, Pi.zero_apply, mul_zero] at this
+  exact lt_irrefl _ this
+
+/-- Two sector ground states with Marshall's signs, possibly of different Hamiltonians, have a
+positive overlap. -/
+theorem IsSectorGroundState.star_dotProduct_pos {H H' : SpinOp Λ n} {k : ℕ} {E E' : ℝ}
+    {ψ ψ' : Config (fun _ : Λ => Fin (n + 1)) → ℂ} (h : IsSectorGroundState H A k E ψ)
+    (h' : IsSectorGroundState H' A k E' ψ')
+    (hk : ∃ σ : Config fun _ : Λ => Fin (n + 1), sectorSum σ = k) : 0 < star ψ ⬝ᵥ ψ' := by
+  have hterm : ∀ σ, sectorSum σ = k → 0 < star (ψ σ) * ψ' σ := by
+    intro σ hσ
+    have h3 := mul_pos (star_pos_iff.2 (h.sign σ hσ)) (h'.sign σ hσ)
+    rwa [star_mul', star_marshallSign, mul_mul_mul_comm, marshallSign_mul_self, one_mul] at h3
+  obtain ⟨σ, hσ⟩ := hk
+  refine sum_pos' (fun τ _ => ?_) ⟨σ, mem_univ σ, hterm σ hσ⟩
+  by_cases hτ : sectorSum τ = k
+  · exact (hterm τ hτ).le
+  · rw [h'.support τ hτ, mul_zero]
+
 /-- **Marshall's theorem**: in every sector of fixed total `S^z` the Heisenberg antiferromagnet on
 a connected lattice with two sublattices has a unique ground state, with the signs of
 Marshall. -/

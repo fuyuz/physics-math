@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.Spectrum
+public import PhysicsMath.Mathematics.PosSemidefMatrix
 public import PhysicsMath.Mathematics.PurityGap
 
 /-!
@@ -19,6 +20,8 @@ None. A ground state is an eigenvector of the Hamiltonian matrix with the smalle
   energy `c` shows that there is an energy level in `(E, c]`
 - `isUniqueGroundState_iff_exists_gap`: for a Hermitian matrix, a ground state is unique exactly
   if there is a gap above it (`IsGroundStateWithGap`)
+- `exists_isUniqueGroundState_of_forall_le`: a unique ground state from the eigenvectors with
+  energies of at most `E`
 
 ## References
 - H. Tasaki, *Physics and Mathematics of Quantum Many-Body Systems* (2020), ch. 2
@@ -123,6 +126,37 @@ theorem _root_.PhysicsMath.Mathematics.IsGroundStateWithGap.isUniqueGroundState
     {H : Matrix ι ι ℂ} {E γ : ℝ} {ψ : ι → ℂ} (h : IsGroundStateWithGap H E γ ψ)
     (hH : H.IsHermitian) (hγ : 0 < γ) : IsUniqueGroundState H E ψ :=
   ⟨h.normalized, h.eigen, h.posSemidef hH hγ.le, fun _ hv => h.eq_smul hH hγ hv⟩
+
+/-- **Criterion for a unique ground state**: if every eigenvector with an energy of at most `E`
+has the energy `E` and is a multiple of the eigenvector `ψ`, then `ψ`, normalized, is the unique
+ground state. -/
+theorem exists_isUniqueGroundState_of_forall_le {H : Matrix ι ι ℂ} (hH : H.IsHermitian) {E : ℝ}
+    {ψ : ι → ℂ} (hψ0 : ψ ≠ 0) (hψ : H *ᵥ ψ = (E : ℂ) • ψ)
+    (key : ∀ (E' : ℝ) (v : ι → ℂ), v ≠ 0 → E' ≤ E → H *ᵥ v = (E' : ℂ) • v →
+      E' = E ∧ ∃ c : ℂ, v = c • ψ) :
+    ∃ r : ℝ, 0 < r ∧ IsUniqueGroundState H E ((r : ℂ) • ψ) := by
+  obtain ⟨r, hr, hr2⟩ : ∃ r : ℝ, 0 < r ∧ (r : ℂ) * r * (star ψ ⬝ᵥ ψ) = 1 := by
+    obtain ⟨t, ht, hψt⟩ := exists_pos_star_dotProduct_self hψ0
+    refine ⟨(√t)⁻¹, inv_pos.2 (Real.sqrt_pos.2 ht), ?_⟩
+    rw [hψt, ← Complex.ofReal_mul, ← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt ht.le,
+      inv_mul_cancel₀ ht.ne', Complex.ofReal_one]
+  have hrc : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr.ne'
+  refine ⟨r, hr, ⟨?_, ?_, ?_, fun v hv => ?_⟩⟩
+  · rw [star_smul, smul_dotProduct, dotProduct_smul, smul_smul, smul_eq_mul, Complex.star_def,
+      Complex.conj_ofReal, hr2]
+  · rw [mulVec_smul, hψ, smul_comm]
+  · have hHerm : (H - (E : ℂ) • 1).IsHermitian :=
+      hH.sub (isHermitian_one.smul (Complex.conj_ofReal _))
+    refine posSemidef_of_forall_eigenvalue_nonneg hHerm fun μ v hv h => ?_
+    rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_iff_eq_add, ← add_smul,
+      ← Complex.ofReal_add] at h
+    by_contra hμ
+    have := (key (μ + E) v hv (by linarith [not_le.1 hμ]) h).1
+    exact hμ (by linarith)
+  · rcases eq_or_ne v 0 with h0 | h0
+    · exact ⟨0, by rw [h0, zero_smul]⟩
+    obtain ⟨-, c, hc⟩ := key E v h0 le_rfl hv
+    exact ⟨c / r, by rw [hc, smul_smul, div_mul_cancel₀ _ hrc]⟩
 
 /-- A unique ground state of a finite system has a gap above it. -/
 theorem IsUniqueGroundState.exists_gap {H : Matrix ι ι ℂ} {E : ℝ} {ψ : ι → ℂ}
