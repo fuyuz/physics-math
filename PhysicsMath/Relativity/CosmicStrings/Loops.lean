@@ -81,7 +81,7 @@ theorem norm_velocity_eq_one_iff (ha : Differentiable ℝ a) (hb : Differentiabl
 
 /-- **The mean square velocity of a loop is `1/2`**: the mean of `‖ẋ‖²` over the length `L` of the
 loop and a period `L/2` of its motion. -/
-theorem integral_norm_velocity_sq [CompleteSpace E] (ha : ContDiff ℝ 1 a) (hb : ContDiff ℝ 1 b)
+theorem integral_norm_velocity_sq (ha : ContDiff ℝ 1 a) (hb : ContDiff ℝ 1 b)
     (hap : Function.Periodic a L) (hbp : Function.Periodic b L) (ha1 : ∀ u, ‖deriv a u‖ = 1)
     (hb1 : ∀ u, ‖deriv b u‖ = 1) :
     ∫ t in (0)..(L / 2), ∫ σ in (0)..L, ‖velocity (leftRight a b) t σ‖ ^ 2
