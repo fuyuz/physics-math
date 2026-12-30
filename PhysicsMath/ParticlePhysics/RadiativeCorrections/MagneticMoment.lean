@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.SigmaDot
 public import PhysicsMath.ParticlePhysics.DiracEquation.Representations
 public import PhysicsMath.ParticlePhysics.RadiativeCorrections.Schwinger
 
@@ -29,16 +30,16 @@ condition `F₁(0) = 1` that `e` is the measured charge, `(g - 2)/2 = α/2π`.
 * **Renormalization of the charge**: the total form factor of the charge is `F₁(0) = 1`, that is,
   `e` is the measured charge. It is an input and is not derived here: the form factor `F₁` of
   `Vertex.lean` grows with `Λ`, and for a photon without mass it has no limit `ε → 0` for
-  `q ≠ 0` (neither statement is proven here). It drops out of the spin coupling only through
-  this condition.
+  `q ≠ 0` (neither statement is proven here).
 
 ## Main definitions
-- `sigmaDot v = σ · v`, `boostedSpinor m 𝐩 ξ`
+- `boostedSpinor m 𝐩 ξ`
 - `gFactor F₁ F₂ = 2 (F₁ + F₂)`
 
 ## Main results
 - `slash_mulVec_boostedSpinor`: the spinor solves the Dirac equation
 - `diracBar_spatial`, `diracBar_time`: the two identities above
+- `vertexCorrection_spatial`: the space components of the vertex of one loop in this frame
 - `spin_coupling`: the coupling is `-g (e/2m) 𝐒 · 𝐁` with `g = 2 (F₁ + F₂)`
 - `electron_magnetic_moment`: **`g = 2 (1 + α/2π)`**
 
@@ -60,63 +61,18 @@ open Matrix Complex PhysicsMath.Mathematics PhysicsMath.SpaceTime.Minkowski
   PhysicsMath.ParticlePhysics.DiracEquation PhysicsMath.ParticlePhysics.DecaysAndCollisions
 open scoped Real
 
-/-- `σ · v = ∑ vᵢ σᵢ`. -/
-def sigmaDot (v : Fin 3 → ℂ) : Matrix (Fin 2) (Fin 2) ℂ := ∑ i, v i • pauliSigma i
-
-theorem conjTranspose_sigmaDot (p : Momentum) :
-    (sigmaDot fun i => (p i : ℂ))ᴴ = sigmaDot fun i => (p i : ℂ) := by
-  simp only [sigmaDot, conjTranspose_sum, conjTranspose_smul, conjTranspose_pauliSigma,
-    Complex.star_def, conj_ofReal]
-
-/-- `(σ · p)² = |p|²`. -/
-theorem sigmaDot_mul_self (p : Momentum) :
-    (sigmaDot fun i => (p i : ℂ)) * (sigmaDot fun i => (p i : ℂ))
-      = ((‖p‖ ^ 2 : ℝ) : ℂ) • 1 := by
-  rw [EuclideanSpace.real_norm_sq_eq]
-  simp only [sigmaDot, Fin.sum_univ_three, add_mul, mul_add, smul_mul_smul_comm,
-    pauliSigma_mul_self, pauliSigma_zero_mul_one, pauliSigma_one_mul_zero,
-    pauliSigma_one_mul_two, pauliSigma_two_mul_one, pauliSigma_two_mul_zero,
-    pauliSigma_zero_mul_two]
-  push_cast
-  module
-
-/-- `[σ · v, σᵢ] = 2i (σ × v)ᵢ`, with the indices taken cyclically. -/
-theorem sigmaDot_mul_sub (v : Fin 3 → ℂ) (i : Fin 3) :
-    sigmaDot v * pauliSigma i - pauliSigma i * sigmaDot v
-      = (2 * I) • (v (i + 2) • pauliSigma (i + 1) - v (i + 1) • pauliSigma (i + 2)) := by
-  have h10 : (1 + 2 : Fin 3) = 0 := by decide
-  have h11 : (1 + 1 : Fin 3) = 2 := by decide
-  have h20 : (2 + 1 : Fin 3) = 0 := by decide
-  have h21 : (2 + 2 : Fin 3) = 1 := by decide
-  fin_cases i <;>
-  · simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, zero_add, h10, h11, h20, h21,
-      sigmaDot, Fin.sum_univ_three, add_mul, mul_add, Matrix.smul_mul, Matrix.mul_smul,
-      pauliSigma_mul_self, pauliSigma_zero_mul_one, pauliSigma_one_mul_zero,
-      pauliSigma_one_mul_two, pauliSigma_two_mul_one, pauliSigma_two_mul_zero,
-      pauliSigma_zero_mul_two]
-    module
-
-/-- **The magnetic field in the coupling**: `𝐚 · i (σ × 𝐪) = σ · (i 𝐪 × 𝐚)`. -/
-theorem sum_smul_cross (a q : Fin 3 → ℂ) :
-    ∑ i, a i • (I • (q (i + 2) • pauliSigma (i + 1) - q (i + 1) • pauliSigma (i + 2)))
-      = sigmaDot fun j => I * (q (j + 1) * a (j + 2) - q (j + 2) * a (j + 1)) := by
-  have h10 : (1 + 2 : Fin 3) = 0 := by decide
-  have h11 : (1 + 1 : Fin 3) = 2 := by decide
-  have h20 : (2 + 1 : Fin 3) = 0 := by decide
-  have h21 : (2 + 2 : Fin 3) = 1 := by decide
-  simp only [sigmaDot, Fin.sum_univ_three, zero_add, h10, h11, h20, h21]
-  module
+private theorem radiusSq_momentum (p : Momentum) : radiusSq p.ofLp = ‖p‖ ^ 2 := by
+  rw [radiusSq, EuclideanSpace.real_norm_sq_eq]
 
 /-- The spinor `(√(E+m) ξ, (σ·p/√(E+m)) ξ)` of an electron of momentum `p`, in the standard
 representation. -/
 noncomputable def boostedSpinor (m : ℝ) (p : Momentum) (ξ : Fin 2 → ℂ) : SpinorIndex → ℂ :=
   Sum.elim ((√(particleEnergy m p + m) : ℂ) • ξ)
-    ((√(particleEnergy m p + m) : ℂ)⁻¹ • (sigmaDot (fun i => (p i : ℂ)) *ᵥ ξ))
+    ((√(particleEnergy m p + m) : ℂ)⁻¹ • (sigmaDot p.ofLp *ᵥ ξ))
 
 private theorem slash_diracGamma (E : ℝ) (p : Momentum) :
     slash diracGamma (timeSpace E p)
-      = fromBlocks ((E : ℂ) • 1) (-sigmaDot fun i => (p i : ℂ))
-        (sigmaDot fun i => (p i : ℂ)) (-((E : ℂ) • 1)) := by
+      = fromBlocks ((E : ℂ) • 1) (-sigmaDot p.ofLp) (sigmaDot p.ofLp) (-((E : ℂ) • 1)) := by
   have h1 : (1 : Fin 4) = Fin.succ 0 := rfl
   have h2 : (2 : Fin 4) = Fin.succ 1 := rfl
   have h3 : (3 : Fin 4) = Fin.succ 2 := rfl
@@ -153,9 +109,8 @@ theorem slash_mulVec_boostedSpinor {m : ℝ} (hm : 0 < m) (p : Momentum) (ξ : F
   rw [fourMomentum_eq_timeSpace, slash_diracGamma, boostedSpinor, fromBlocks_mulVec]
   set s : ℂ := (√(particleEnergy m p + m) : ℂ) with hsdef
   set E : ℂ := (particleEnergy m p : ℂ) with hEdef
-  have hsq : sigmaDot (fun i => (p i : ℂ)) *ᵥ (sigmaDot (fun i => (p i : ℂ)) *ᵥ ξ)
-      = ((‖p‖ ^ 2 : ℝ) : ℂ) • ξ := by
-    rw [mulVec_mulVec, sigmaDot_mul_self, smul_mulVec, one_mulVec]
+  have hsq : sigmaDot p.ofLp *ᵥ (sigmaDot p.ofLp *ᵥ ξ) = ((‖p‖ ^ 2 : ℝ) : ℂ) • ξ := by
+    rw [sigmaDot_mulVec_sigmaDot, radiusSq_momentum]
   have c1 : E * s - s⁻¹ * ((‖p‖ ^ 2 : ℝ) : ℂ) = m * s := by
     field_simp
     linear_combination (E - m) * hs + hE
@@ -169,7 +124,7 @@ theorem slash_mulVec_boostedSpinor {m : ℝ} (hm : 0 < m) (p : Momentum) (ξ : F
       Pi.smul_apply, smul_mulVec, one_mulVec, neg_mulVec, mulVec_smul, hsq, Pi.neg_apply,
       smul_eq_mul]
     linear_combination this
-  · have := congrArg (fun c : ℂ => c * (sigmaDot (fun i => (p i : ℂ)) *ᵥ ξ) j) c2
+  · have := congrArg (fun c : ℂ => c * (sigmaDot p.ofLp *ᵥ ξ) j) c2
     simp only [Sum.elim_inr, Sum.elim_comp_inl, Sum.elim_comp_inr, Pi.add_apply,
       Pi.smul_apply, smul_mulVec, one_mulVec, neg_mulVec, mulVec_smul, Pi.neg_apply,
       smul_eq_mul]
@@ -223,18 +178,18 @@ private theorem diracBar_gamma_succ (i : Fin 3) :
   rw [boostedSpinor, boostedSpinor, particleEnergy_frame, diracBar_blocks h]
   set s : ℂ := (√(particleEnergy m (-((2 : ℝ)⁻¹ • q)) + m) : ℂ) with hs
   have hstar : star s = s := conj_ofReal _
-  set Q : Matrix (Fin 2) (Fin 2) ℂ := sigmaDot fun i => (q i : ℂ) with hQ
-  have hp : (sigmaDot fun i => ((((2 : ℝ)⁻¹ • q) i : ℝ) : ℂ)) = (2 : ℂ)⁻¹ • Q := by
+  set Q : Matrix (Fin 2) (Fin 2) ℂ := sigmaDot q.ofLp with hQ
+  have hp : sigmaDot ((2 : ℝ)⁻¹ • q).ofLp = (2 : ℂ)⁻¹ • Q := by
     simp only [hQ, sigmaDot, Finset.smul_sum, smul_smul, PiLp.smul_apply, smul_eq_mul,
       ofReal_mul, ofReal_inv, ofReal_ofNat]
-  have hp' : (sigmaDot fun i => (((-((2 : ℝ)⁻¹ • q)) i : ℝ) : ℂ)) = -((2 : ℂ)⁻¹ • Q) := by
+  have hp' : sigmaDot (-((2 : ℝ)⁻¹ • q)).ofLp = -((2 : ℂ)⁻¹ • Q) := by
     rw [← hp]
     simp only [sigmaDot, PiLp.neg_apply, ofReal_neg, neg_smul, Finset.sum_neg_distrib]
-  have hQH : Qᴴ = Q := conjTranspose_sigmaDot q
+  have hQH : Qᴴ = Q := conjTranspose_sigmaDot _
   have hl : star (s⁻¹ • ((((2 : ℂ)⁻¹ • Q)) *ᵥ ξ')) = s⁻¹ • (star ξ' ᵥ* ((2 : ℂ)⁻¹ • Q)) := by
     rw [star_smul, star_inv₀, hstar, star_mulVec, conjTranspose_smul, hQH, star_inv₀,
       star_ofNat]
-  have hcomm := sigmaDot_mul_sub (fun i => (q i : ℂ)) i
+  have hcomm := sigmaDot_mul_sub q.ofLp i
   rw [← hQ] at hcomm
   rw [hp, hp', hl, star_smul, hstar]
   have key : I • ((q (i + 2) : ℂ) • pauliSigma (i + 1) - (q (i + 1) : ℂ) • pauliSigma (i + 2))
@@ -267,9 +222,10 @@ private theorem diracBar_time_parts :
   set s : ℂ := (√(particleEnergy m p + m) : ℂ) with hs
   set E : ℂ := (particleEnergy m p : ℂ) with hEdef
   have hstar : star s = s := conj_ofReal _
-  set S : Matrix (Fin 2) (Fin 2) ℂ := sigmaDot fun i => (p i : ℂ) with hS
-  have hSS : S * S = ((‖p‖ ^ 2 : ℝ) : ℂ) • 1 := sigmaDot_mul_self p
-  have hn : (sigmaDot fun i => (((-p) i : ℝ) : ℂ)) = -S := by
+  set S : Matrix (Fin 2) (Fin 2) ℂ := sigmaDot p.ofLp with hS
+  have hSS : S * S = ((‖p‖ ^ 2 : ℝ) : ℂ) • 1 := by
+    rw [hS, sigmaDot_mul_self, radiusSq_momentum]
+  have hn : sigmaDot (-p).ofLp = -S := by
     simp only [hS, sigmaDot, PiLp.neg_apply, ofReal_neg, neg_smul, Finset.sum_neg_distrib]
   have hl : star (s⁻¹ • ((-S) *ᵥ ξ')) = -(s⁻¹ • (star ξ' ᵥ* S)) := by
     rw [star_smul, star_inv₀, hstar, star_mulVec, conjTranspose_neg, hS,
@@ -363,6 +319,19 @@ theorem diracBar_time (F₁ F₂ : ℂ) :
   field_simp
   ring
 
+/-- **The space components of the vertex of one loop** in this frame:
+`V^i = (F₁ + F₂) ξ'† i (σ × 𝐪)^i ξ`. -/
+theorem vertexCorrection_spatial (e M Λ : ℝ) {ε : ℝ} (hε : 0 < ε) (i : Fin 3) :
+    vertexCorrection diracGamma e m M Λ ε (-((2 : ℝ)⁻¹ • q)) ((2 : ℝ)⁻¹ • q)
+        (boostedSpinor m ((2 : ℝ)⁻¹ • q) ξ') (boostedSpinor m (-((2 : ℝ)⁻¹ • q)) ξ) i.succ
+      = (formFactorOne (e ^ 2 / (4 * π)) m M Λ ε (-‖q‖ ^ 2)
+          + formFactorTwo (e ^ 2 / (4 * π)) m M Λ ε (-‖q‖ ^ 2))
+        * (star ξ' ⬝ᵥ (I • ((q (i + 2) : ℂ) • pauliSigma (i + 1)
+          - (q (i + 1) : ℂ) • pauliSigma (i + 2))) *ᵥ ξ) := by
+  rw [vertexCorrection_eq isGammaFamily_diracGamma e hm.ne' M Λ hε _ _
+    (solves_frame hm q ξ ξ').1 (solves_frame hm q ξ ξ').2, momentumTransfer_frame]
+  exact diracBar_spatial hm q ξ ξ' _ _ i
+
 end frame
 
 /-- The gyromagnetic ratio of a vertex with the form factors `F₁`, `F₂` at `q = 0`. -/
@@ -383,11 +352,12 @@ theorem spin_coupling {m : ℝ} (hm : 0 < m) (e : ℝ) (q : Momentum) (a : Fin 3
           + F₂ * diracBar diracGamma (boostedSpinor m p' ξ') ((2 * (m : ℂ))⁻¹
               • pauliMatrixOf diracGamma (fourMomentum m p' - fourMomentum m p) i.succ)
             (boostedSpinor m p ξ))) / (2 * m)
-      = -(gFactor F₁ F₂ * (e / (2 * m))) * (star ξ' ⬝ᵥ ((2 : ℂ)⁻¹ • sigmaDot B) *ᵥ ξ) := by
+      = -(gFactor F₁ F₂ * (e / (2 * m)))
+        * (star ξ' ⬝ᵥ ((2 : ℂ)⁻¹ • ∑ j, B j • pauliSigma j) *ᵥ ξ) := by
   intro p p' B
   have h : ∑ i : Fin 3, a i * (star ξ' ⬝ᵥ (I • ((q (i + 2) : ℂ) • pauliSigma (i + 1)
         - (q (i + 1) : ℂ) • pauliSigma (i + 2))) *ᵥ ξ)
-      = star ξ' ⬝ᵥ sigmaDot B *ᵥ ξ := by
+      = star ξ' ⬝ᵥ (∑ j, B j • pauliSigma j) *ᵥ ξ := by
     have := sum_smul_cross a fun i => (q i : ℂ)
     rw [show B = fun j => I * ((q (j + 1) : ℂ) * a (j + 2) - (q (j + 2) : ℂ) * a (j + 1))
       from rfl, ← this, sum_mulVec, dotProduct_sum]

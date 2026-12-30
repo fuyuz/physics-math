@@ -13,7 +13,7 @@ integration variable leaves over. Pure Dirac algebra; nothing is assumed about n
 
 ## Main definitions
 - `vertexMatrix γ m q k μ = γ^ν (k̸ + q̸ + m) γ^μ (k̸ + m) γ_ν`
-- `vertexAmplitude γ m u' u q μ k = ū' γ^ν (k̸ + q̸ + m) γ^μ (k̸ + m) γ_ν u`
+- `oneLoopAmplitude γ m u' u q μ k = ū' γ^ν (k̸ + q̸ + m) γ^μ (k̸ + m) γ_ν u`
 - `sigmaTensor γ μ ν = σ^μν = (i/2) [γ^μ, γ^ν]`
 - `pauliMatrixOf γ q μ = i σ^μν q_ν`
 
@@ -21,8 +21,8 @@ integration variable leaves over. Pure Dirac algebra; nothing is assumed about n
 - `vertexMatrix_eq`: `-2 [k̸ γ^μ k̸' + m² γ^μ - 2m (k + k')^μ]`
 - `two_mul_diracBar_gamma`: **Gordon's identity**
   `2m ū' γ^μ u = ū' [(p + p')^μ + i σ^μν q_ν] u`
-- `vertexAmplitude_loopShift`: the numerator at `k = z p - y q`
-- `vertexAmplitude_eq_quadraticNumerator`, `sum_metricSign_mul_vertexQuadratic`: the amplitude as
+- `oneLoopAmplitude_loopShift`: the numerator at `k = z p - y q`
+- `oneLoopAmplitude_eq_quadraticNumerator`, `sum_metricSign_mul_vertexQuadratic`: the amplitude as
   a polynomial in `k`, and the trace of its quadratic part
 
 ## References
@@ -178,7 +178,7 @@ theorem two_mul_diracBar_gamma (h : IsGammaFamily γ) (hu : slash γ p *ᵥ u = 
 
 /-- **The numerator of the vertex between two spinors**,
 `N^μ(k) = ū' γ^ν (k̸ + q̸ + m) γ^μ (k̸ + m) γ_ν u`. -/
-def vertexAmplitude (γ : Fin 4 → Matrix n n ℂ) (m : ℝ) (u' u : n → ℂ) (q : FourVector)
+def oneLoopAmplitude (γ : Fin 4 → Matrix n n ℂ) (m : ℝ) (u' u : n → ℂ) (q : FourVector)
     (μ : Fin 4) (k : FourVector) : ℂ :=
   diracBar γ u' (vertexMatrix γ m q k μ) u
 
@@ -190,7 +190,7 @@ private def quadraticForm (γ : Fin 4 → Matrix n n ℂ) (u' u : n → ℂ) (μ
 /-- The constant coefficient of the numerator. -/
 def vertexConstant (γ : Fin 4 → Matrix n n ℂ) (m : ℝ) (u' u : n → ℂ) (q : FourVector)
     (μ : Fin 4) : ℂ :=
-  vertexAmplitude γ m u' u q μ 0
+  oneLoopAmplitude γ m u' u q μ 0
 
 /-- The linear coefficients of the numerator. -/
 def vertexLinear (γ : Fin 4 → Matrix n n ℂ) (m : ℝ) (u' u : n → ℂ) (q : FourVector)
@@ -203,20 +203,20 @@ def vertexQuadratic (γ : Fin 4 → Matrix n n ℂ) (u' u : n → ℂ) (μ α β
   -2 * diracBar γ u' (slash γ (Pi.single α 1) * γ μ * slash γ (Pi.single β 1)) u
 
 /-- **The numerator is a polynomial of degree two** in the momentum of the loop. -/
-theorem vertexAmplitude_eq_quadraticNumerator (h : IsClifford γ) (m : ℝ) (u' u : n → ℂ)
+theorem oneLoopAmplitude_eq_quadraticNumerator (h : IsClifford γ) (m : ℝ) (u' u : n → ℂ)
     (q : FourVector) (μ : Fin 4) :
-    vertexAmplitude γ m u' u q μ
+    oneLoopAmplitude γ m u' u q μ
       = quadraticNumerator (vertexConstant γ m u' u q μ) (vertexLinear γ m u' u q μ)
         (vertexQuadratic γ u' u μ) := by
   funext k
-  have hk : ∀ k : FourVector, vertexAmplitude γ m u' u q μ k
+  have hk : ∀ k : FourVector, oneLoopAmplitude γ m u' u q μ k
       = quadraticForm γ u' u μ k k
         + (-2 * diracBar γ u' (slash γ k * γ μ * slash γ q) u
           + ((8 * m * k μ : ℝ) : ℂ) * diracBar γ u' 1 u)
         + (-2 * (m : ℂ) ^ 2 * diracBar γ u' (γ μ) u
           + ((4 * m * q μ : ℝ) : ℂ) * diracBar γ u' 1 u) := by
     intro k
-    rw [vertexAmplitude, vertexMatrix_eq h, slash_add, Matrix.mul_add, quadraticForm,
+    rw [oneLoopAmplitude, vertexMatrix_eq h, slash_add, Matrix.mul_add, quadraticForm,
       diracBar_smul, diracBar_sub, diracBar_add, diracBar_add, diracBar_smul, diracBar_smul,
       Pi.add_apply]
     push_cast
@@ -279,9 +279,9 @@ theorem sum_metricSign_mul_vertexQuadratic (h : IsClifford γ) (u' u : n → ℂ
 `x = 1 - y - z`:
 `ū' N^μ u = -2 ū' {γ^μ [(1-x)(1-y) q² + (1 - 2z - z²) m²] + (p+p')^μ m z (z-1)
   + q^μ m (z-2)(x-y)} u`. -/
-theorem vertexAmplitude_loopShift (h : IsGammaFamily γ) (hu : slash γ p *ᵥ u = (m : ℂ) • u)
+theorem oneLoopAmplitude_loopShift (h : IsGammaFamily γ) (hu : slash γ p *ᵥ u = (m : ℂ) • u)
     (hu' : slash γ p' *ᵥ u' = (m : ℂ) • u') (y z : ℝ) (μ : Fin 4) :
-    vertexAmplitude γ m u' u (p' - p) μ (loopShift p p' y z)
+    oneLoopAmplitude γ m u' u (p' - p) μ (loopShift p p' y z)
       = -2 * ((((y + z) * (1 - y) * minkowski (p' - p) (p' - p)
               + (1 - 2 * z - z ^ 2) * m ^ 2 : ℝ) : ℂ) * diracBar γ u' (γ μ) u
           + ((m * z * (z - 1) * (p μ + p' μ)
@@ -294,9 +294,9 @@ theorem vertexAmplitude_loopShift (h : IsGammaFamily γ) (hu : slash γ p *ᵥ u
   have hsq : slash γ q = slash γ p' - slash γ p := map_sub (slashLinear γ) p' p
   have hk : slash γ (loopShift p p' y z) = (z : ℂ) • slash γ p - (y : ℂ) • slash γ q := by
     rw [loopShift, ← hq]
-    change slashLinear γ (z • p - y • q) = _
-    rw [map_sub, map_smul, map_smul, Complex.coe_smul, Complex.coe_smul]
-    rfl
+    rw [sub_eq_add_neg, slash_add, ← neg_one_smul ℝ (y • q), slash_smul, slash_smul, slash_smul]
+    push_cast
+    module
   -- the three matrix elements with `q̸`
   have h1 : diracBar γ u' (γ μ * slash γ p') u = ((2 * p' μ : ℝ) : ℂ) * S - m * V := by
     rw [eq_sub_of_add_eq (gamma_mul_slash_add c p' μ), diracBar_sub, diracBar_smul,
@@ -361,7 +361,7 @@ theorem vertexAmplitude_loopShift (h : IsGammaFamily γ) (hu : slash γ p *ᵥ u
       = 2 * (z * p μ) + (1 - 2 * y) * (p' μ - p μ) := by
     simp only [loopShift, hq, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
     ring
-  rw [vertexAmplitude, vertexMatrix_eq c, diracBar_smul, diracBar_sub, diracBar_add,
+  rw [oneLoopAmplitude, vertexMatrix_eq c, diracBar_smul, diracBar_sub, diracBar_add,
     diracBar_smul, diracBar_smul, ← hS, ← hV, key, A, B, C, hmom]
   push_cast
   ring

@@ -24,7 +24,8 @@ and the quadratic part of the numerator diverges logarithmically. The definition
 
 Without the subtraction the iterated integral of the quadratic part would even break Lorentz
 invariance by a finite amount: `∫ d³l (|l|² E⁻⁵ - E⁻³) = -4π/3` with `E² = |l|² + Δ`, whatever
-`Δ` is, so that it cancels in the difference of two masses.
+`Δ` is, so that it cancels in the difference of two masses (this remark is not used in the
+proofs and is not proven here).
 
 This file carries out the integral over `k⁰`: Feynman's parameters combine the three
 denominators into one, `ℓ² - Δ + iε` with `ℓ = k + y q - z p`.

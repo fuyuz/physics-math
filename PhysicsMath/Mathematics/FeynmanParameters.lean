@@ -20,7 +20,9 @@ mathematics; no physical assumption is used.
 
 ## Main results
 - `setIntegral_unitTriangle`: the integral over the triangle as an iterated integral
-- `integrableOn_inv_one_sub_unitTriangle`: `1/(1-z)` is integrable over the triangle
+- `ae_unitTriangle_snd_lt_one`, `integrableOn_inv_one_sub_unitTriangle`: `1/(1-z)` is
+  integrable over the triangle
+- `integral_sub_two_mul_mul_eq_zero`: the odd part of a symmetric integrand vanishes
 - `inv_mul_mul_eq_integral_triangle`:
   `1/(abc) = 2 ∫₀¹ dz ∫₀^{1-z} dy ((1-y-z) a + y b + z c)⁻³` for `a`, `b`, `c` in the upper half
   plane
@@ -93,6 +95,31 @@ theorem setIntegral_unitTriangle {E : Type*} [NormedAddCommGroup E] [NormedSpace
   rw [integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
     intervalIntegral.integral_of_le zero_le_one]
 
+/-- Almost every point of the triangle has `z < 1`. -/
+theorem ae_unitTriangle_snd_lt_one :
+    ∀ᵐ p : ℝ × ℝ ∂volume.restrict unitTriangle, p ∈ unitTriangle ∧ p.2 < 1 := by
+  have h : ∀ᵐ p : ℝ × ℝ, p.2 ≠ 1 := by
+    rw [Measure.volume_eq_prod]
+    exact Measure.quasiMeasurePreserving_snd.ae (Measure.ae_ne volume 1)
+  filter_upwards [ae_restrict_mem measurableSet_unitTriangle, ae_restrict_of_ae h] with p hp h1
+  refine ⟨hp, lt_of_le_of_ne ?_ h1⟩
+  obtain ⟨h2, h3, h4⟩ := hp
+  linarith
+
+/-- The integral of `(L - 2y) f(y)` over `[0, L]` vanishes if `f` is symmetric about `L/2`. -/
+theorem integral_sub_two_mul_mul_eq_zero {L : ℝ} (f : ℝ → ℂ) (hf : ∀ y, f (L - y) = f y) :
+    ∫ y in (0 : ℝ)..L, (((L - 2 * y : ℝ)) : ℂ) * f y = 0 := by
+  have h := intervalIntegral.integral_comp_sub_left
+    (fun y : ℝ => (((L - 2 * y : ℝ)) : ℂ) * f y) (a := 0) (b := L) L
+  rw [sub_self, sub_zero] at h
+  have e : ∀ y : ℝ, (((L - 2 * (L - y) : ℝ)) : ℂ) * f (L - y)
+      = -((((L - 2 * y : ℝ)) : ℂ) * f y) := fun y => by
+    rw [hf]
+    push_cast
+    ring
+  simp only [e, intervalIntegral.integral_neg] at h
+  exact CharZero.neg_eq_self_iff.1 h
+
 /-- `1/(1 - z)` is integrable over the triangle, since the section at `z` has the length
 `1 - z`. -/
 theorem integrableOn_inv_one_sub_unitTriangle :
@@ -143,8 +170,7 @@ theorem integrableOn_inv_one_sub_unitTriangle :
         exact inv_nonneg.2 (by linarith)
       rw [Real.norm_of_nonneg (integral_nonneg fun y => norm_nonneg _)]
       simp only [hn]
-      rw [show (∫ y, g (y, z)) = _ from congrArg (fun f => ∫ y, f y) (hsec' z),
-        integral_const_mul, integral_indicator measurableSet_Icc, setIntegral_const,
+      rw [hsec' z, integral_const_mul, integral_indicator measurableSet_Icc, setIntegral_const,
         Real.volume_real_Icc, sub_zero, smul_eq_mul]
       by_cases hz : z ∈ Icc (0 : ℝ) 1
       · rw [indicator_of_mem hz, one_mul, max_eq_left (sub_nonneg.2 hz.2)]

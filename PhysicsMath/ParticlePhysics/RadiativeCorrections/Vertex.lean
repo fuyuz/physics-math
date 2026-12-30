@@ -71,7 +71,7 @@ noncomputable def vertexCorrection (γ : Fin 4 → Matrix n n ℂ) (e m M Λ ε 
     (p p' : Momentum) (u' u : n → ℂ) (μ : Fin 4) : ℂ :=
   -(I * (e : ℂ) ^ 2 / (2 * π) ^ 4)
     * loopIntegral
-      (vertexAmplitude γ m u' u (fourMomentum m p' - fourMomentum m p) μ)
+      (oneLoopAmplitude γ m u' u (fourMomentum m p' - fourMomentum m p) μ)
       (fourMomentum m p) (fourMomentum m p') m M Λ ε
 
 /-- The difference `1/(Δ_M - iε) - 1/(Δ_Λ - iε)` at the Feynman parameters `y`, `z`. -/
@@ -105,33 +105,19 @@ theorem integrable_vertexIntegrand_energy {γ : Fin 4 → Matrix n n ℂ} (h : I
     (m M Λ : ℝ) {ε : ℝ} (hε : 0 < ε) (p p' : Momentum) (u' u : n → ℂ) (μ : Fin 4)
     (k : Momentum) :
     Integrable fun t : ℝ => loopIntegrand
-      (vertexAmplitude γ m u' u (fourMomentum m p' - fourMomentum m p) μ)
+      (oneLoopAmplitude γ m u' u (fourMomentum m p' - fourMomentum m p) μ)
       (fourMomentum m p) (fourMomentum m p') m M Λ ε (timeSpace t k) := by
-  rw [vertexAmplitude_eq_quadraticNumerator h]
+  rw [oneLoopAmplitude_eq_quadraticNumerator h]
   exact integrable_loopIntegrand_energy _ _ _ m M Λ p p' hε k
 
 /-- The integral of the vertex over `k⁰` is absolutely integrable over space. -/
 theorem integrable_vertexIntegral_space {γ : Fin 4 → Matrix n n ℂ} (h : IsClifford γ)
     (m M Λ : ℝ) {ε : ℝ} (hε : 0 < ε) (p p' : Momentum) (u' u : n → ℂ) (μ : Fin 4) :
     Integrable fun k : Momentum => ∫ t : ℝ, loopIntegrand
-      (vertexAmplitude γ m u' u (fourMomentum m p' - fourMomentum m p) μ)
+      (oneLoopAmplitude γ m u' u (fourMomentum m p' - fourMomentum m p) μ)
       (fourMomentum m p) (fourMomentum m p') m M Λ ε (timeSpace t k) := by
-  rw [vertexAmplitude_eq_quadraticNumerator h]
+  rw [oneLoopAmplitude_eq_quadraticNumerator h]
   exact integrable_loopIntegral_space _ _ _ m M Λ p p' hε
-
-/-- The part that is odd under `x ↔ y` vanishes. -/
-private theorem integral_odd_part {L : ℝ} (f : ℝ → ℂ) (hf : ∀ y, f (L - y) = f y) :
-    ∫ y in (0 : ℝ)..L, (((L - 2 * y : ℝ)) : ℂ) * f y = 0 := by
-  have h := intervalIntegral.integral_comp_sub_left
-    (fun y : ℝ => (((L - 2 * y : ℝ)) : ℂ) * f y) (a := 0) (b := L) L
-  rw [sub_self, sub_zero] at h
-  have e : ∀ y : ℝ, (((L - 2 * (L - y) : ℝ)) : ℂ) * f (L - y)
-      = -((((L - 2 * y : ℝ)) : ℂ) * f y) := fun y => by
-    rw [hf]
-    push_cast
-    ring
-  simp only [e, intervalIntegral.integral_neg] at h
-  exact CharZero.neg_eq_self_iff.1 h
 
 /-- **The vertex of one loop has two form factors**:
 `V^μ = F₁ ū' γ^μ u + F₂ ū' (i σ^μν q_ν/2m) u`, with the same numbers `F₁`, `F₂` for all `μ`
@@ -175,7 +161,7 @@ theorem vertexCorrection_eq {γ : Fin 4 → Matrix n n ℂ} (h : IsGammaFamily �
         simp only [feynmanMass]
         ring
       simp only [hd, regulatedPole, this]
-    have := integral_odd_part (L := 1 - z) (fun y => (((z - 2 : ℝ)) : ℂ) * d (y, z))
+    have := integral_sub_two_mul_mul_eq_zero (L := 1 - z) (fun y => (((z - 2 : ℝ)) : ℂ) * d (y, z))
       (fun y => by rw [sym])
     refine (intervalIntegral.integral_congr fun y _ => ?_).trans this
     have : (1 - 2 * y - z : ℝ) = 1 - z - 2 * y := by ring
@@ -189,7 +175,7 @@ theorem vertexCorrection_eq {γ : Fin 4 → Matrix n n ℂ} (h : IsGammaFamily �
   have h2 : IntegrableOn A₂ unitTriangle := hint _ (by fun_prop)
   have h3 : IntegrableOn A₃ unitTriangle := hint _ (by fun_prop)
   have numerator : ∀ r : ℝ × ℝ,
-      vertexAmplitude γ m u' u (P' - P) μ (loopShift P P' r.1 r.2)
+      oneLoopAmplitude γ m u' u (P' - P) μ (loopShift P P' r.1 r.2)
           * (((feynmanMass m M q2 r.1 r.2 : ℂ) - ε * I)⁻¹
             - ((feynmanMass m Λ q2 r.1 r.2 : ℂ) - ε * I)⁻¹)
         = -2 * V * A₁ r - 2 * G * A₂ r - 2 * ((m : ℂ) * ((P' μ - P μ : ℝ) : ℂ) * S) * A₃ r := by
@@ -197,12 +183,12 @@ theorem vertexCorrection_eq {γ : Fin 4 → Matrix n n ℂ} (h : IsGammaFamily �
     have hdr : ((feynmanMass m M q2 r.1 r.2 : ℂ) - ε * I)⁻¹
         - ((feynmanMass m Λ q2 r.1 r.2 : ℂ) - ε * I)⁻¹ = d r := by
       simp only [hd, regulatedPole]
-    rw [hdr, vertexAmplitude_loopShift h hu hu', hq2', ← hV, ← hS]
+    rw [hdr, oneLoopAmplitude_loopShift h hu hu', hq2', ← hV, ← hS]
     simp only [hA₁, hA₂, hA₃]
     push_cast at gordon ⊢
     linear_combination (-2 * (m : ℂ) * r.2 * (r.2 - 1) * d r) * gordon
   have value : ∫ r in unitTriangle,
-      vertexAmplitude γ m u' u (P' - P) μ (loopShift P P' r.1 r.2)
+      oneLoopAmplitude γ m u' u (P' - P) μ (loopShift P P' r.1 r.2)
           * (((feynmanMass m M q2 r.1 r.2 : ℂ) - ε * I)⁻¹
             - ((feynmanMass m Λ q2 r.1 r.2 : ℂ) - ε * I)⁻¹)
         = -2 * V * (∫ r in unitTriangle, A₁ r) - 2 * G * ∫ r in unitTriangle, A₂ r := by
@@ -215,11 +201,11 @@ theorem vertexCorrection_eq {γ : Fin 4 → Matrix n n ℂ} (h : IsGammaFamily �
     simp only [numerator]
     rw [integral_sub i12 i3, integral_sub i1 i2, integral_const_mul, integral_const_mul,
       integral_const_mul, zero, mul_zero, sub_zero]
-  have loop : loopIntegral (vertexAmplitude γ m u' u (P' - P) μ) P P' m M Λ ε
+  have loop : loopIntegral (oneLoopAmplitude γ m u' u (P' - P) μ) P P' m M Λ ε
       = 2 * I * π ^ 2 * (V * (∫ r in unitTriangle, A₁ r) + G * ∫ r in unitTriangle, A₂ r)
         + π * I * V * ∫ r in unitTriangle,
           radialRemainder (feynmanMass m M q2 r.1 r.2) (feynmanMass m Λ q2 r.1 r.2) ε := by
-    have eq := vertexAmplitude_eq_quadraticNumerator h.toIsClifford m u' u (P' - P) μ
+    have eq := oneLoopAmplitude_eq_quadraticNumerator h.toIsClifford m u' u (P' - P) μ
     have main := loopIntegral_quadraticNumerator (vertexConstant γ m u' u (P' - P) μ)
       (vertexLinear γ m u' u (P' - P) μ) (vertexQuadratic γ u' u μ) m M Λ p p' hε
     rw [← hP, ← hP', ← eq, sum_metricSign_mul_vertexQuadratic h.toIsClifford, ← hV, hq2',

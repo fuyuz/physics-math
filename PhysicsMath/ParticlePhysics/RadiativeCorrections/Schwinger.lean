@@ -52,17 +52,6 @@ noncomputable def pauliFormFactor (α m M q2 : ℝ) : ℝ :=
   α / (2 * π) * ∫ r in unitTriangle,
     2 * m ^ 2 * r.2 * (1 - r.2) * (feynmanMass m M q2 r.1 r.2)⁻¹
 
-/-- Almost every point of the triangle has `z < 1`. -/
-private theorem ae_lt_one :
-    ∀ᵐ r : ℝ × ℝ ∂volume.restrict unitTriangle, r ∈ unitTriangle ∧ r.2 < 1 := by
-  have h : ∀ᵐ r : ℝ × ℝ, r.2 ≠ 1 := by
-    rw [Measure.volume_eq_prod]
-    exact Measure.quasiMeasurePreserving_snd.ae (Measure.ae_ne volume 1)
-  filter_upwards [ae_restrict_mem measurableSet_unitTriangle, ae_restrict_of_ae h] with r hr h1
-  refine ⟨hr, lt_of_le_of_ne ?_ h1⟩
-  obtain ⟨h2, h3, h4⟩ := hr
-  linarith
-
 private theorem feynmanMass_pos {m M q2 : ℝ} (hm : m ≠ 0) (hq : q2 ≤ 0) {r : ℝ × ℝ}
     (hr : r ∈ unitTriangle) (hz : r.2 < 1) : 0 < feynmanMass m M q2 r.1 r.2 := by
   obtain ⟨hy, hz0, hyz⟩ := hr
@@ -123,7 +112,7 @@ theorem integrableOn_pauliFormFactor {m q2 : ℝ} (hm : m ≠ 0) (M : ℝ) (hq :
   refine integrable_bound.mono' ?_ ?_
   · exact ((by fun_prop : Measurable fun r : ℝ × ℝ => 2 * m ^ 2 * r.2 * (1 - r.2)).mul
       (continuous_feynmanMass m M q2).measurable.inv).aestronglyMeasurable
-  · filter_upwards [ae_lt_one] with r hr
+  · filter_upwards [ae_unitTriangle_snd_lt_one] with r hr
     exact norm_weight_div_le hm hq hr.1 hr.2
 
 /-- **The limit `ε → 0+`** of `F₂` at a finite heavy mass. -/
@@ -142,7 +131,7 @@ theorem tendsto_formFactorTwo_epsilon (α M Λ : ℝ) {m q2 : ℝ} (hm : m ≠ 0
         (((2 * m ^ 2 * r.2 * (1 - r.2) : ℝ)) : ℂ)).mul
           (continuous_regulatedPole m M Λ q2 hε)).aestronglyMeasurable
     · filter_upwards [self_mem_nhdsWithin] with ε _
-      filter_upwards [ae_lt_one] with r hr
+      filter_upwards [ae_unitTriangle_snd_lt_one] with r hr
       have one : ∀ M' : ℝ, ‖(((2 * m ^ 2 * r.2 * (1 - r.2) : ℝ)) : ℂ)
           * ((feynmanMass m M' q2 r.1 r.2 : ℂ) - ε * I)⁻¹‖ ≤ 2 * (1 - r.2)⁻¹ := by
         intro M'
@@ -156,7 +145,7 @@ theorem tendsto_formFactorTwo_epsilon (α M Λ : ℝ) {m q2 : ℝ} (hm : m ≠ 0
           (weight_div_le hm hq hr.1 hr.2)
       rw [regulatedPole, mul_sub]
       exact (norm_sub_le _ _).trans (add_le_add (one M) (one Λ))
-    · filter_upwards [ae_lt_one] with r hr
+    · filter_upwards [ae_unitTriangle_snd_lt_one] with r hr
       have one : ∀ M' : ℝ, Tendsto (fun ε : ℝ => ((feynmanMass m M' q2 r.1 r.2 : ℂ) - ε * I)⁻¹)
           (𝓝[>] 0) (𝓝 (feynmanMass m M' q2 r.1 r.2 : ℂ)⁻¹) := by
         intro M'
@@ -189,14 +178,14 @@ theorem tendsto_regulatedPauliFormFactor (α M : ℝ) {m q2 : ℝ} (hm : m ≠ 0
     · exact ((by fun_prop : Measurable fun r : ℝ × ℝ => 2 * m ^ 2 * r.2 * (1 - r.2)).mul
         ((continuous_feynmanMass m M q2).measurable.inv.sub
           (continuous_feynmanMass m Λ q2).measurable.inv)).aestronglyMeasurable
-    · filter_upwards [ae_lt_one] with r hr
+    · filter_upwards [ae_unitTriangle_snd_lt_one] with r hr
       rw [mul_sub]
       exact (norm_sub_le _ _).trans (add_le_add (norm_weight_div_le hm hq hr.1 hr.2)
         (norm_weight_div_le hm hq hr.1 hr.2))
     · have hz : ∀ᵐ r : ℝ × ℝ, r.2 ≠ 0 := by
         rw [Measure.volume_eq_prod]
         exact Measure.quasiMeasurePreserving_snd.ae (Measure.ae_ne volume 0)
-      filter_upwards [ae_lt_one, ae_restrict_of_ae hz] with r hr h0
+      filter_upwards [ae_unitTriangle_snd_lt_one, ae_restrict_of_ae hz] with r hr h0
       have hz0 : 0 < r.2 := lt_of_le_of_ne hr.1.2.1 h0.symm
       have hlim : Tendsto (fun Λ => feynmanMass m Λ q2 r.1 r.2) atTop atTop := by
         unfold feynmanMass
@@ -215,9 +204,9 @@ theorem tendsto_pauliFormFactor_zero (α M : ℝ) {m : ℝ} (hm : m ≠ 0) :
   · exact ((by fun_prop : Measurable fun r : ℝ × ℝ => 2 * m ^ 2 * r.2 * (1 - r.2)).mul
       (continuous_feynmanMass m M q2).measurable.inv).aestronglyMeasurable
   · filter_upwards [self_mem_nhdsWithin] with q2 hq
-    filter_upwards [ae_lt_one] with r hr
+    filter_upwards [ae_unitTriangle_snd_lt_one] with r hr
     exact norm_weight_div_le hm hq hr.1 hr.2
-  · filter_upwards [ae_lt_one] with r hr
+  · filter_upwards [ae_unitTriangle_snd_lt_one] with r hr
     have hΔ := feynmanMass_pos (M := M) hm le_rfl hr.1 hr.2
     have h : Continuous fun q2 => feynmanMass m M q2 r.1 r.2 := by
       unfold feynmanMass
