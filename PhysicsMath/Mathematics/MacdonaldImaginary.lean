@@ -21,7 +21,7 @@ o(1)` with `(a, b) ≠ (0, 0)`. No physical assumption is used.
 
 ## Main results
 - `hasDerivAt_macdonaldIm`, `macdonaldIm_ode`
-- `tendsto_macdonaldIm_atTop`, `tendsto_deriv_macdonaldIm_atTop`
+- `tendsto_macdonaldMoment_atTop`, `tendsto_macdonaldIm_atTop`
 - `eventually_macdonaldIm_pos`
 - `exists_macdonaldIm_asymptotic`
 
