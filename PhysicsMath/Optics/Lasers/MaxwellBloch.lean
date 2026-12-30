@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.HalfLineODE
 public import PhysicsMath.ClassicalMechanics.Chaos.LorenzEquilibria
 public import PhysicsMath.Mathematics.CubicUnstableRoot
 
@@ -61,12 +62,6 @@ structure IsMaxwellBlochSolution (κ γp γl lam : ℝ) (E P D : ℝ → ℝ) : 
 /-- The variables of Lorenz, `(√b E, √b P, λ - D)` at the time `τ/γ⊥`, with `b = γ∥/γ⊥`. -/
 noncomputable def lorenzVariables (γp γl lam : ℝ) (E P D : ℝ → ℝ) (τ : ℝ) : Fin 3 → ℝ :=
   ![√(γl / γp) * E (τ / γp), √(γl / γp) * P (τ / γp), lam - D (τ / γp)]
-
-private theorem hasDerivWithinAt_rescale {f : ℝ → ℝ} {c f' τ : ℝ} (hc : 0 ≤ c)
-    (h : HasDerivWithinAt f f' (Ici 0) (τ * c)) :
-    HasDerivWithinAt (fun τ => f (τ * c)) (f' * c) (Ici 0) τ :=
-  h.comp τ (((hasDerivAt_id τ).mul_const c).congr_deriv (one_mul c)).hasDerivWithinAt
-    fun _ ht => mul_nonneg ht hc
 
 /-- **The equations of Maxwell and Bloch are the equations of Lorenz** with `σ = κ/γ⊥`,
 `r = λ` and `b = γ∥/γ⊥`. -/

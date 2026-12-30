@@ -14,6 +14,8 @@ Pure analysis; no physical assumption is used.
 - `eq_mul_exp_of_hasDerivWithinAt`: the solution of `w' = c(l) w` is `w 0 exp (∫ c)`
 - `eq_of_hasDerivWithinAt_eq_zero`: a function with vanishing derivative is constant
 - `tendsto_div_self_of_tendsto_deriv`: if `f' → L`, then `f(l) / l → L`
+- `le_of_deriv_nonpos_above`: a function that does not increase above a level stays below it
+- `hasDerivWithinAt_rescale`: the derivative after a change of the unit of time
 -/
 
 @[expose] public section
@@ -89,5 +91,33 @@ theorem tendsto_div_self_of_tendsto_deriv {f f' : ℝ → ℝ} {L : ℝ}
   filter_upwards [eventually_gt_atTop 0] with l hl
   field_simp
   ring
+
+/-- A function that does not increase above the level `M` stays below it. -/
+theorem le_of_deriv_nonpos_above {f f' : ℝ → ℝ} {M t : ℝ}
+    (hd : ∀ t, 0 ≤ t → HasDerivWithinAt f (f' t) (Ici 0) t) (h0 : f 0 ≤ M)
+    (hneg : ∀ t, 0 ≤ t → M < f t → f' t ≤ 0) (ht : 0 ≤ t) : f t ≤ M := by
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  set δ := ε / (1 + t) with hδ
+  have hδ0 : 0 < δ := div_pos hε (by linarith)
+  have hB : ∀ s : ℝ, HasDerivAt (fun s => M + δ * (1 + s)) δ s := fun s => by
+    simpa using (((hasDerivAt_id s).const_add 1).const_mul δ).const_add M
+  have := image_le_of_deriv_right_lt_deriv_boundary (a := 0) (b := t) (f := f) (f' := f')
+    (B := fun s => M + δ * (1 + s)) (B' := fun _ => δ)
+    (fun s hs => (hd s hs.1).continuousWithinAt.mono Icc_subset_Ici_self)
+    (fun s hs => (hd s hs.1).mono (Ici_subset_Ici.2 hs.1))
+    (by simpa using h0.trans (le_add_of_nonneg_right hδ0.le)) hB
+    (fun s hs he => by
+      refine (hneg s hs.1 ?_).trans_lt hδ0
+      rw [he]
+      exact lt_add_of_pos_right M (mul_pos hδ0 (by linarith [hs.1])))
+    (right_mem_Icc.2 ht)
+  rwa [hδ, div_mul_cancel₀ ε (by linarith : (1 : ℝ) + t ≠ 0)] at this
+
+/-- The derivative on the half line after a change of the unit of time. -/
+theorem hasDerivWithinAt_rescale {f : ℝ → ℝ} {c f' τ : ℝ} (hc : 0 ≤ c)
+    (h : HasDerivWithinAt f f' (Ici 0) (τ * c)) :
+    HasDerivWithinAt (fun τ => f (τ * c)) (f' * c) (Ici 0) τ :=
+  h.comp τ (((hasDerivAt_id τ).mul_const c).congr_deriv (one_mul c)).hasDerivWithinAt
+    fun _ ht => mul_nonneg ht hc
 
 end PhysicsMath.Mathematics

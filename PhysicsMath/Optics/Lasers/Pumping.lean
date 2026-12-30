@@ -44,19 +44,6 @@ namespace PhysicsMath.Optics.Lasers
 
 variable {W Γ γ₁ N t : ℝ} {N₂ : ℝ → ℝ}
 
-/-- A solution of `y' = a - k y` with `k > 0` tends to `a/k`. -/
-private theorem tendsto_of_affine {p : ℝ → ℝ} {a k : ℝ} (hk : 0 < k)
-    (hp : ∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt p (a - k * p t) (Ici 0) t) :
-    Tendsto p atTop (𝓝 (a / k)) := by
-  have h : Tendsto (fun t => a / k + (p 0 - a / k) * exp (-(k * t))) atTop
-      (𝓝 (a / k + (p 0 - a / k) * 0)) :=
-    ((tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop hk)).const_mul
-      _).const_add _
-  rw [mul_zero, add_zero] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_ge_atTop 0] with t ht
-  exact (eq_of_hasDerivWithinAt_affine (mul_div_cancel₀ a hk.ne').symm hp ht).symm
-
 /-! ### Two levels -/
 
 /-- Two levels with `N` atoms per volume, `N₂` of them in the upper one, driven in both directions
@@ -77,7 +64,7 @@ theorem twoLevel_steadyState_lt_half (hW : 0 ≤ W) (hΓ : 0 < Γ) (hN : 0 < N) 
 /-- Every solution tends to `N₂ = W N/(2W + Γ)`. -/
 theorem IsTwoLevelPumping.tendsto (h : IsTwoLevelPumping W Γ N N₂) (hW : 0 ≤ W) (hΓ : 0 < Γ) :
     Tendsto N₂ atTop (𝓝 (W * N / (2 * W + Γ))) :=
-  tendsto_of_affine (by positivity) h.affine
+  tendsto_of_hasDerivWithinAt_affine (by positivity) h.affine
 
 /-- **Two levels cannot be inverted by the pump**: from below half filling the upper level stays
 below half filling. -/
@@ -107,7 +94,7 @@ def IsThreeLevelPumping (W Γ N : ℝ) (N₂ : ℝ → ℝ) : Prop :=
 /-- Every solution tends to `N₂ = W N/(W + Γ)`. -/
 theorem IsThreeLevelPumping.tendsto (h : IsThreeLevelPumping W Γ N N₂) (hW : 0 ≤ W) (hΓ : 0 < Γ) :
     Tendsto N₂ atTop (𝓝 (W * N / (W + Γ))) :=
-  tendsto_of_affine (by positivity) fun t ht => (h t ht).congr_deriv (by ring)
+  tendsto_of_hasDerivWithinAt_affine (by positivity) fun t ht => (h t ht).congr_deriv (by ring)
 
 /-- **Three levels**: the steady state has inversion, `N₂ > N₁`, exactly for `W > Γ`. -/
 theorem threeLevel_inversion_iff (hW : 0 ≤ W) (hΓ : 0 < Γ) (hN : 0 < N) :

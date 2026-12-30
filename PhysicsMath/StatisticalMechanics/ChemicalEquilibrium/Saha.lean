@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ImplicitMonotone
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import PhysicsMath.StatisticalMechanics.ChemicalEquilibrium.MassAction
@@ -42,7 +43,7 @@ The excited states and their cutoff by the density, helium, the Coulomb interact
 
 @[expose] public section
 
-open Real Set Filter PhysicsMath.StatisticalMechanics.IdealGases
+open Real Set Filter PhysicsMath.Mathematics PhysicsMath.StatisticalMechanics.IdealGases
 open scoped Topology
 
 namespace PhysicsMath.StatisticalMechanics.ChemicalEquilibrium
@@ -75,12 +76,6 @@ theorem sahaFraction_spec (hS : 0 < S) :
   have h3 : 0 < 1 + r := by positivity
   field_simp
   linear_combination -h2
-
-/-- `x²/(1 - x)` grows strictly on `[0, 1)`. -/
-theorem strictMonoOn_sq_div_one_sub : StrictMonoOn (fun x : ℝ => x ^ 2 / (1 - x)) (Ico 0 1) := by
-  intro a ha b hb hab
-  have h : a ^ 2 < b ^ 2 := pow_lt_pow_left₀ hab ha.1 two_ne_zero
-  exact div_lt_div₀ h (by linarith) (sq_nonneg _) (by linarith [hb.2])
 
 /-- **The solution is unique** in `[0, 1)`. -/
 theorem eq_sahaFraction (hx : x ∈ Ico (0 : ℝ) 1) (h : x ^ 2 / (1 - x) = S) (hS : 0 < S) :
