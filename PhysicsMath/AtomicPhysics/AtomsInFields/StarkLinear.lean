@@ -122,7 +122,7 @@ noncomputable def levelTwoState (a : Fin 4) : L²(ℝ³) :=
     • atomicHydrogen.eigenstate atomicHydrogen_coupling_pos (n := 2) (l := levelTwoDegree a) two_pos
       (p := levelTwoHarmonic a) (isSolidHarmonic_levelTwoHarmonic a).isHomogeneous
 
-private theorem levelTwoState_ae (a : Fin 4) :
+theorem levelTwoState_ae (a : Fin 4) :
     levelTwoState a =ᵐ[volume] radialFun (levelTwoHarmonic a) (levelTwoProfile a) := by
   filter_upwards [Lp.coeFn_smul ((![normS, normP, normP, normP] a : ℝ) : ℂ)
     (atomicHydrogen.eigenstate atomicHydrogen_coupling_pos (n := 2) (l := levelTwoDegree a) two_pos
