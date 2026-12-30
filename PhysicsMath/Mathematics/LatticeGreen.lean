@@ -20,7 +20,7 @@ positive for `d ≥ 3`: see `LatticeRecurrence.lean`. Pure analysis; no physical
 
 ## Main results
 - `latticeGreen_resolvent`: `(1 + λ) G - P G = δ`
-- `tendsto_absorbedSolution_of_tendsto_ratio`
+- `exists_tendsto_absorbedSolution_and_ratio`, `tendsto_absorbedSolution_of_tendsto_ratio`
 - `latticeGreen_zero_pos`
 -/
 
@@ -381,11 +381,13 @@ theorem exists_tendsto_absorbedSolution (x : Fin d → ℤ) :
   rw [hf]
   simp only [max_eq_left ht]
 
-/-- **The limit at large times** is the limit for `λ → 0` of `1 - G_λ(x)/G_λ(0)`. -/
-theorem tendsto_absorbedSolution_of_tendsto_ratio (x : Fin d → ℤ) {L : ℝ}
-    (hL : Tendsto (fun lam => 1 - latticeGreen d lam x / latticeGreen d lam 0) (𝓝[>] 0) (𝓝 L)) :
-    Tendsto (fun t => absorbedSolution d t x) atTop (𝓝 L) := by
+/-- **The limit at large times** exists, and it is the limit for `λ → 0` of
+`1 - G_λ(x)/G_λ(0)`. -/
+theorem exists_tendsto_absorbedSolution_and_ratio (x : Fin d → ℤ) :
+    ∃ L, Tendsto (fun t => absorbedSolution d t x) atTop (𝓝 L) ∧
+      Tendsto (fun lam => 1 - latticeGreen d lam x / latticeGreen d lam 0) (𝓝[>] 0) (𝓝 L) := by
   obtain ⟨L', hL'⟩ := exists_tendsto_absorbedSolution x
+  refine ⟨L', hL', ?_⟩
   have hc : Continuous fun t => absorbedSolution d t x :=
     continuous_iff_continuousAt.2 fun t => (hasDerivAt_absorbedSolution x t).continuousAt
   have habel : Tendsto (fun lam => ∫ s in Ioi (0 : ℝ),
@@ -427,6 +429,13 @@ theorem tendsto_absorbedSolution_of_tendsto_ratio (x : Fin d → ℤ) {L : ℝ}
       rw [mul_div_cancel_left₀ _ hl0.ne', neg_mul]
     rw [e] at h
     rw [h, mul_inv_cancel_left₀ hl0.ne']
-  exact tendsto_nhds_unique hL h ▸ hL'
+  exact h
+
+/-- If `1 - G_λ(x)/G_λ(0)` tends to `L` for `λ → 0`, the absorbed walk tends to `L`. -/
+theorem tendsto_absorbedSolution_of_tendsto_ratio (x : Fin d → ℤ) {L : ℝ}
+    (hL : Tendsto (fun lam => 1 - latticeGreen d lam x / latticeGreen d lam 0) (𝓝[>] 0) (𝓝 L)) :
+    Tendsto (fun t => absorbedSolution d t x) atTop (𝓝 L) := by
+  obtain ⟨L', hL', h⟩ := exists_tendsto_absorbedSolution_and_ratio x
+  exact tendsto_nhds_unique h hL ▸ hL'
 
 end PhysicsMath.Mathematics
