@@ -168,8 +168,7 @@ theorem exists_isHopfFunction : ∃ q, IsHopfFunction 1 q ∧ ∀ τ, q τ ∈ I
   have e : (fun n => hopfIterate (n + 1) τ)
       = fun n => lambdaOp (hopfIterate n) τ + integralExpE 3 τ / 2 := by
     funext n
-    change hopfStep (hopfIterate n) τ = _
-    rw [hopfStep, max_eq_left hτ]
+    rw [hopfIterate, hopfStep, max_eq_left hτ]
   rw [e] at h2
   rw [one_mul]
   exact tendsto_nhds_unique h2 h1

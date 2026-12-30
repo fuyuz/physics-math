@@ -398,7 +398,7 @@ theorem exists_eddingtonModel (h3 : (0 : ℝ) < 3) (hG : 0 < G) (ha : 0 < a) (hk
     have := Real.pi_pos.ne'
     have := hc.ne'
     have := hκ.ne'
-    change (1 - β) * -(G * s.mass r * s.density r / r ^ 2) = _
+    dsimp only [s]
     field_simp
   · have hθ0 : 0 ≤ θ r := S.θ_nonneg _ (S.mapsTo_div (lengthUnit_pos h3 hK hG hρ) hr)
     have hP : s.pressure r = K * ρc ^ (1 + 1 / 3 : ℝ) * θ r ^ 4 := by

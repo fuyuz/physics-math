@@ -164,6 +164,9 @@ private noncomputable def scatteringMap (ε B : ℝ) (f : ℝ →ᵇ ℝ) : ℝ 
       exact mul_le_mul_of_nonneg_left
         (abs_lambdaOp_le (sourceGrowth_bcf f) (le_max_right _ _)) (abs_nonneg _)
 
+private theorem scatteringMap_apply (f : ℝ →ᵇ ℝ) (τ : ℝ) :
+    scatteringMap ε B f τ = (1 - ε) * lambdaOp f (max τ 0) + ε * B := rfl
+
 private theorem contracting_scatteringMap (hε : 0 < ε) (hε1 : ε ≤ 1) :
     ContractingWith (1 - ε).toNNReal (scatteringMap ε B) := by
   have h1 : 0 ≤ 1 - ε := sub_nonneg.2 hε1
@@ -176,9 +179,8 @@ private theorem contracting_scatteringMap (hε : 0 < ε) (hε1 : ε ≤ 1) :
       exact f.dist_coe_le_dist t⟩
   have h2 := abs_lambdaOp_le hsub (le_max_right τ 0)
   rw [lambdaOp_sub (sourceGrowth_bcf f) (sourceGrowth_bcf g) (le_max_right τ 0)] at h2
-  change dist ((1 - ε) * lambdaOp f (max τ 0) + ε * B)
-    ((1 - ε) * lambdaOp g (max τ 0) + ε * B) ≤ _
-  rw [dist_add_right, Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg h1]
+  rw [scatteringMap_apply, scatteringMap_apply, dist_add_right,
+    Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg h1]
   exact mul_le_mul_of_nonneg_left h2 h1
 
 /-- **Existence** of the source function, by contraction. -/
@@ -189,8 +191,7 @@ theorem exists_isScatteringSource (hε : 0 < ε) (hε1 : ε ≤ 1) (B : ℝ) :
   refine ⟨f, f.continuous, ⟨‖f‖, fun τ _ => f.norm_coe_le_norm τ⟩, fun τ hτ => ?_⟩
   have h := DFunLike.congr_fun hc.fixedPoint_isFixedPt τ
   rw [← hf] at h
-  change (1 - ε) * lambdaOp f (max τ 0) + ε * B = f τ at h
-  rw [max_eq_left hτ] at h
+  rw [scatteringMap_apply, max_eq_left hτ] at h
   exact h.symm
 
 namespace IsScatteringSource
@@ -210,16 +211,15 @@ theorem eqOn {T : ℝ → ℝ} (hS : IsScatteringSource ε B S) (hT : IsScatteri
       (hU.continuous.comp (by fun_prop)) M fun τ => by
         simpa using hM.bound _ (le_max_right τ 0)
     have hf : EqOn f U (Ici 0) := fun τ (hτ : 0 ≤ τ) => by
-      change U (max τ 0) = U τ
-      rw [max_eq_left hτ]
+      simp only [f, BoundedContinuousFunction.coe_ofNormedAddCommGroup, max_eq_left hτ]
     refine ⟨f, DFunLike.ext _ _ fun τ => ?_, hf⟩
     have h0 := le_max_right τ 0
     have hΛ : lambdaOp f (max τ 0) = lambdaOp U (max τ 0) := by
       have h1 := lambdaOp_mono (sourceGrowth_bcf f) hM h0 fun t ht => (hf ht).le
       have h2 := lambdaOp_mono hM (sourceGrowth_bcf f) h0 fun t ht => (hf ht).ge
       exact le_antisymm h1 h2
-    change (1 - ε) * lambdaOp f (max τ 0) + ε * B = U (max τ 0)
-    rw [hΛ, ← hU.eq _ h0]
+    rw [scatteringMap_apply, hΛ, ← hU.eq _ h0]
+    simp only [f, BoundedContinuousFunction.coe_ofNormedAddCommGroup]
   obtain ⟨f, hf, hfS⟩ := key S hS
   obtain ⟨g, hg, hgT⟩ := key T hT
   have e := (contracting_scatteringMap (B := B) hε hε1).fixedPoint_unique' hf hg

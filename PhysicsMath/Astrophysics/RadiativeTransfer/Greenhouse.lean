@@ -27,9 +27,6 @@ The only solution is `x_i = i S`: the outermost layer has the temperature `T_e` 
 ## Main results
 - `isLayerBalance_iff`
 - `greenhouse_temperatures`, `earth_effective_temperature`, `earth_surface_temperature`
-
-## References
-- A. Schuster, *Radiation Through a Foggy Atmosphere*, Astrophys. J. 21, 1 (1905)
 -/
 
 @[expose] public section

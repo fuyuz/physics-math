@@ -30,9 +30,6 @@ their centre is black and only the wings can still absorb more.
 - `monotoneOn_equivalentWidth`, `concaveOn_equivalentWidth`, `equivalentWidth_le`
 - `tendsto_equivalentWidth_div`: the linear part
 - `tendsto_equivalentWidth_lorentzian`: the square root part
-
-## References
-- A. Schuster, *Radiation Through a Foggy Atmosphere*, Astrophys. J. 21, 1 (1905)
 -/
 
 @[expose] public section
