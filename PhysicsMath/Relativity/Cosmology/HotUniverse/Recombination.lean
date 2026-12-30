@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import PhysicsMath.Mathematics.BoseIntegrals
 public import PhysicsMath.Relativity.Cosmology.FLRW
@@ -26,7 +27,7 @@ The ratio `η` of protons and atoms to photons, which does not change; the tempe
 - `zetaThree`, `photonNumberDensity`, `recombinationParameter`, `ionizedFraction`
 
 ## Main results
-- `photonNumberDensity_eq`
+- `photonNumberDensity_eq`, `ofReal_zetaThree`
 - `sahaParameter_photons`
 - `strictMonoOn_recombinationParameter`, `strictMonoOn_ionizedFraction`
 - `ionizedFraction_lt_of_expansion`
@@ -103,6 +104,13 @@ theorem zetaThree_mem_Icc : zetaThree ∈ Icc (1 : ℝ) 2 := by
       exact one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ this (by norm_num))
     have : π ^ 2 ≤ 3.15 ^ 2 := pow_le_pow_left₀ pi_pos.le pi_lt_d2.le 2
     linarith
+
+/-- Apéry's constant is the value of Riemann's zeta function at `3`. -/
+theorem ofReal_zetaThree : (zetaThree : ℂ) = riemannZeta 3 := by
+  have h := zeta_nat_eq_tsum_of_gt_one (k := 3) (by norm_num)
+  rw [Nat.cast_ofNat] at h
+  rw [h, zetaThree, Complex.ofReal_tsum]
+  exact tsum_congr fun n => by push_cast; rfl
 
 theorem zetaThree_pos : 0 < zetaThree := one_pos.trans_le zetaThree_mem_Icc.1
 

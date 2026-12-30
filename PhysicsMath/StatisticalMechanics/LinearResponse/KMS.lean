@@ -132,9 +132,7 @@ theorem eq_gibbsState_of_kms [Nontrivial H] (hħ : ħ ≠ 0) (ρ : DensityOperat
 /-- The correlation function `⟨A(z) B⟩` is an entire function of the complex time `z`. -/
 theorem differentiable_correlation (ρ A B : H →L[ℂ] H) :
     Differentiable ℂ fun z => tr (ρ * (freeEvolution ħ H₀ z A * B)) := by
-  let trL : (H →L[ℂ] H) →L[ℂ] ℂ := LinearMap.toContinuousLinearMap
-    ((LinearMap.trace ℂ H).comp (ContinuousLinearMap.coeLM ℂ))
-  exact trL.differentiable.comp
+  exact traceCLM.differentiable.comp
     (((differentiable_freeEvolution ħ H₀ A).mul_const B).const_mul ρ)
 
 end PhysicsMath.StatisticalMechanics.LinearResponse

@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.QuantumMechanics.MixedStates.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import PhysicsMath.Mathematics.Antiunitary
 public import PhysicsMath.Mathematics.LinearODEUnique
@@ -45,7 +46,7 @@ asymmetry.
 @[expose] public section
 
 open NormedSpace PhysicsMath.Mathematics PhysicsMath.StatisticalMechanics.LinearResponse
-  PhysicsMath.QuantumMechanics.Foundations
+  PhysicsMath.QuantumMechanics.Foundations PhysicsMath.QuantumMechanics.MixedStates
 open scoped InnerProductSpace ComplexConjugate
 
 namespace PhysicsMath.Relativity.Cosmology
@@ -58,14 +59,6 @@ noncomputable def expectationValue [_finite : FiniteDimensional ℂ H] (ρ B : H
 
 variable [FiniteDimensional ℂ H] [CompleteSpace H]
 variable {ħ : ℝ} {Ham : ℝ → Observable H} {ρ : ℝ → H →L[ℂ] H} {B : H →L[ℂ] H}
-
-private noncomputable def traceCLM : (H →L[ℂ] H) →L[ℝ] ℂ :=
-  (LinearMap.toContinuousLinearMap
-    ((LinearMap.trace ℂ H).comp (ContinuousLinearMap.coeLM ℂ))).restrictScalars ℝ
-
-omit [CompleteSpace H] in
-private theorem traceCLM_apply (X : H →L[ℂ] H) : traceCLM X = LinearMap.trace ℂ H X := by
-  simp [traceCLM]
 
 omit [FiniteDimensional ℂ H] [CompleteSpace H] in
 private theorem trace_mul_comm' (X Y : H →L[ℂ] H) :
@@ -87,17 +80,20 @@ theorem expectationValue_eq_of_commute (h : IsVonNeumannEvolution ħ Ham ρ)
     (hB : ∀ t, Commute (Ham t : H →L[ℂ] H) B) (t₁ t₂ : ℝ) :
     expectationValue (ρ t₁) B = expectationValue (ρ t₂) B := by
   have hd : ∀ t, HasDerivAt (fun t => expectationValue (ρ t) B) 0 t := fun t => by
-    have h1 := (traceCLM (H := H)).hasFDerivAt.comp_hasDerivAt t
+    have h1 := ((traceCLM (H := H)).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
       ((hasDerivAt_state h t).mul_const B)
-    have e : (fun t => expectationValue (ρ t) B) = traceCLM ∘ fun y => ρ y * B := by
+    have e : (fun t => expectationValue (ρ t) B)
+        = (traceCLM (H := H)).restrictScalars ℝ ∘ fun y => ρ y * B := by
       funext s
-      rw [Function.comp_apply, traceCLM_apply, expectationValue]
+      rw [Function.comp_apply, ContinuousLinearMap.coe_restrictScalars', traceCLM_apply,
+        expectationValue, tr]
     rw [e]
     refine h1.congr_deriv ?_
     have h2 : LinearMap.trace ℂ H ((Ham t : H →L[ℂ] H) * ρ t * B : H →L[ℂ] H)
         = LinearMap.trace ℂ H (ρ t * (Ham t : H →L[ℂ] H) * B : H →L[ℂ] H) := by
       rw [mul_assoc, trace_mul_comm', mul_assoc (ρ t), mul_assoc (ρ t), (hB t).eq]
-    rw [traceCLM_apply, smul_mul_assoc, ContinuousLinearMap.toLinearMap_smul, map_smul,
+    rw [ContinuousLinearMap.coe_restrictScalars', traceCLM_apply, tr, smul_mul_assoc,
+      ContinuousLinearMap.toLinearMap_smul, map_smul,
       Ring.lie_def, sub_mul, ContinuousLinearMap.toLinearMap_sub, map_sub, h2, sub_self, smul_zero]
   exact is_const_of_deriv_eq_zero (fun t => (hd t).differentiableAt) (fun t => (hd t).deriv) t₁ t₂
 
