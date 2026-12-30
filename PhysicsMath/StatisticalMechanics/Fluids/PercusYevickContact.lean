@@ -78,6 +78,144 @@ private theorem measurable_pyIterate {q : ℝ → ℝ} (hq : Measurable q) (n : 
       (ih.comp (measurable_fst.sub measurable_snd)).mul (hq.comp measurable_snd)
     exact this.stronglyMeasurable.integral_prod_right'.measurable
 
+private theorem pyIterate_of_lt {q : ℝ → ℝ} (n : ℕ) {s : ℝ} (hs : s < 1) :
+    pyIterate η q n s = -s := by
+  cases n <;> simp [pyIterate, hs]
+
+private theorem pyIterate_succ_of_le {q : ℝ → ℝ} (n : ℕ) {s : ℝ} (hs : 1 ≤ s) :
+    pyIterate η q (n + 1) s = 12 * η * ∫ t in (0 : ℝ)..1, pyIterate η q n (s - t) * q t := by
+  simp [pyIterate, not_lt.2 hs]
+
+/-- Each iterate is bounded on bounded intervals. -/
+private theorem exists_abs_pyIterate_le {q : ℝ → ℝ} {M : ℝ} (hM : ∀ t, |q t| ≤ M) (hη : 0 ≤ η)
+    (n : ℕ) (R : ℝ) : ∃ B, ∀ s ∈ Icc (0 : ℝ) R, |pyIterate η q n s| ≤ B := by
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0)
+  induction n generalizing R with
+  | zero =>
+    refine ⟨1, fun s hs => ?_⟩
+    by_cases h1 : s < 1
+    · rw [pyIterate_of_lt 0 h1, abs_neg, abs_of_nonneg hs.1]
+      exact h1.le
+    · simp [pyIterate, h1]
+  | succ n ih =>
+    obtain ⟨B, hB⟩ := ih R
+    refine ⟨max 1 (12 * η * (max B 0 * M)), fun s hs => ?_⟩
+    by_cases h1 : s < 1
+    · rw [pyIterate_of_lt _ h1, abs_neg, abs_of_nonneg hs.1]
+      exact h1.le.trans (le_max_left _ _)
+    refine le_trans ?_ (le_max_right _ _)
+    rw [pyIterate_succ_of_le n (not_lt.1 h1), abs_mul,
+      abs_of_nonneg (by positivity : (0 : ℝ) ≤ 12 * η)]
+    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+    have h3 := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := 1)
+      (C := max B 0 * M) (f := fun t => pyIterate η q n (s - t) * q t) fun t ht => by
+        rw [uIoc_of_le zero_le_one] at ht
+        rw [Real.norm_eq_abs, abs_mul]
+        refine mul_le_mul ((hB _ ⟨?_, ?_⟩).trans (le_max_left _ _)) (hM t) (abs_nonneg _)
+          (le_max_right _ _)
+        · linarith [ht.2, not_lt.1 h1]
+        · linarith [ht.1, hs.2]
+    simpa using h3
+
+private theorem intervalIntegrable_pyIterate_mul {q : ℝ → ℝ} {M : ℝ} (hq : Measurable q)
+    (hM : ∀ t, |q t| ≤ M) (hη : 0 ≤ η) (n : ℕ) {s : ℝ} (hs : 1 ≤ s) :
+    IntervalIntegrable (fun t => pyIterate η q n (s - t) * q t) volume 0 1 := by
+  obtain ⟨B, hB⟩ := exists_abs_pyIterate_le hM hη n s
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
+  refine .of_bound measure_Ioc_lt_top
+    (((measurable_pyIterate hq n).comp (measurable_const.sub measurable_id)).mul
+      hq).aestronglyMeasurable (B * M) ?_
+  refine (ae_restrict_iff' measurableSet_Ioc).2 (ae_of_all _ fun t ht => ?_)
+  have h1 : |pyIterate η q n (s - t)| ≤ B := hB _ ⟨by linarith [ht.2], by linarith [ht.1]⟩
+  rw [Real.norm_eq_abs, abs_mul]
+  exact mul_le_mul h1 (hM t) (abs_nonneg _) ((abs_nonneg _).trans h1)
+
+private theorem integral_exp_mul_sub_le {κ : ℝ} (hκ : 0 < κ) (s : ℝ) :
+    ∫ t in (0 : ℝ)..1, Real.exp (κ * (s - t)) ≤ Real.exp (κ * s) / κ := by
+  have hderiv : ∀ t : ℝ, HasDerivAt (fun t => -(Real.exp (κ * (s - t)) / κ))
+      (Real.exp (κ * (s - t))) t := by
+    intro t
+    refine ((((hasDerivAt_id t).const_sub s).const_mul κ).exp.div_const κ).neg.congr_deriv ?_
+    rw [id]
+    field_simp
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hderiv t)
+    (Continuous.intervalIntegrable (by fun_prop) _ _), sub_zero]
+  have : 0 ≤ Real.exp (κ * (s - 1)) / κ := div_nonneg (Real.exp_pos _).le hκ.le
+  linarith
+
+/-- **The iterates converge geometrically** in the norm with the weight `e^{-κs}`,
+`κ = 24 η M + 1`. -/
+private theorem abs_pyIterate_succ_sub_le {q : ℝ → ℝ} {M : ℝ} (hq : Measurable q)
+    (hM : ∀ t, |q t| ≤ M) (hη : 0 ≤ η) (n : ℕ) (s : ℝ) :
+    |pyIterate η q (n + 1) s - pyIterate η q n s|
+      ≤ 12 * η * M * Real.exp ((24 * η * M + 1) * s) * (1 / 2) ^ n := by
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0)
+  set κ : ℝ := 24 * η * M + 1 with hκ
+  have hκ0 : 0 < κ := by positivity
+  set C : ℝ := 12 * η * M with hC
+  have hC0 : 0 ≤ C := by positivity
+  induction n generalizing s with
+  | zero =>
+    rw [pow_zero, mul_one]
+    by_cases h1 : s < 1
+    · rw [pyIterate_of_lt _ h1, pyIterate_of_lt _ h1, sub_self, abs_zero]
+      exact mul_nonneg hC0 (Real.exp_pos _).le
+    have h2 : pyIterate η q 1 s - pyIterate η q 0 s
+        = 12 * η * ∫ t in (0 : ℝ)..1, pyIterate η q 0 (s - t) * q t := by
+      rw [pyIterate_succ_of_le 0 (not_lt.1 h1)]
+      simp [pyIterate, h1]
+    have h3 := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := 1)
+      (C := M) (f := fun t => pyIterate η q 0 (s - t) * q t) fun t ht => by
+        rw [uIoc_of_le zero_le_one] at ht
+        rw [Real.norm_eq_abs, abs_mul]
+        refine le_trans (mul_le_mul (?_ : |pyIterate η q 0 (s - t)| ≤ 1) (hM t) (abs_nonneg _)
+          zero_le_one) (one_mul M).le
+        by_cases h4 : s - t < 1
+        · rw [pyIterate_of_lt _ h4, abs_neg, abs_of_nonneg (by linarith [ht.2, not_lt.1 h1])]
+          exact h4.le
+        · simp [pyIterate, h4]
+    rw [sub_zero, abs_one, mul_one, Real.norm_eq_abs] at h3
+    rw [h2, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 12 * η)]
+    refine (mul_le_mul_of_nonneg_left h3 (by positivity)).trans ?_
+    rw [← hC]
+    exact le_mul_of_one_le_right hC0 (Real.one_le_exp
+      (mul_nonneg hκ0.le (zero_le_one.trans (not_lt.1 h1))))
+  | succ n ih =>
+    by_cases h1 : s < 1
+    · rw [pyIterate_of_lt _ h1, pyIterate_of_lt _ h1, sub_self, abs_zero]
+      exact mul_nonneg (mul_nonneg hC0 (Real.exp_pos _).le) (by positivity)
+    have h2 : pyIterate η q (n + 2) s - pyIterate η q (n + 1) s
+        = 12 * η * ∫ t in (0 : ℝ)..1,
+          (pyIterate η q (n + 1) (s - t) - pyIterate η q n (s - t)) * q t := by
+      rw [pyIterate_succ_of_le (n + 1) (not_lt.1 h1), pyIterate_succ_of_le n (not_lt.1 h1),
+        ← mul_sub, ← intervalIntegral.integral_sub
+          (intervalIntegrable_pyIterate_mul hq hM hη _ (not_lt.1 h1))
+          (intervalIntegrable_pyIterate_mul hq hM hη _ (not_lt.1 h1))]
+      simp only [sub_mul]
+    set D := C * (1 / 2) ^ n * M with hD
+    have h3 : ‖∫ t in (0 : ℝ)..1,
+          (pyIterate η q (n + 1) (s - t) - pyIterate η q n (s - t)) * q t‖
+        ≤ ∫ t in (0 : ℝ)..1, D * Real.exp (κ * (s - t)) := by
+      refine intervalIntegral.norm_integral_le_of_norm_le zero_le_one
+        (ae_of_all _ fun t _ => ?_) (Continuous.intervalIntegrable (by fun_prop) _ _)
+      rw [Real.norm_eq_abs, abs_mul]
+      refine (mul_le_mul (ih (s - t)) (hM t) (abs_nonneg _)
+        (mul_nonneg (mul_nonneg hC0 (Real.exp_pos _).le) (by positivity))).trans_eq ?_
+      rw [hD]
+      ring
+    have h4 : ∫ t in (0 : ℝ)..1, D * Real.exp (κ * (s - t)) ≤ D * (Real.exp (κ * s) / κ) := by
+      rw [intervalIntegral.integral_const_mul]
+      exact mul_le_mul_of_nonneg_left (integral_exp_mul_sub_le hκ0 s) (by positivity)
+    rw [h2, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 12 * η), ← Real.norm_eq_abs]
+    refine (mul_le_mul_of_nonneg_left (h3.trans h4) (by positivity)).trans ?_
+    have h5 : 12 * η * M * (Real.exp (κ * s) / κ) ≤ Real.exp (κ * s) / 2 := by
+      rw [mul_div_assoc', div_le_div_iff₀ hκ0 two_pos]
+      have : 12 * η * M * 2 ≤ κ := by rw [hκ]; linarith
+      nlinarith [Real.exp_pos (κ * s)]
+    have h6 := mul_le_mul_of_nonneg_left h5 (by positivity : (0 : ℝ) ≤ C * (1 / 2) ^ n)
+    rw [hD, pow_succ]
+    linear_combination h6
+
 /-- Baxter's equation outside the core has a solution `φ(r) = r h(r)`. -/
 private theorem exists_volterra {q : ℝ → ℝ} {M : ℝ} (hq : Measurable q) (hM : ∀ t, |q t| ≤ M)
     (hη : 0 ≤ η) :
@@ -91,123 +229,8 @@ private theorem exists_volterra {q : ℝ → ℝ} {M : ℝ} (hq : Measurable q) 
   have hC0 : 0 ≤ C := by positivity
   set φn := pyIterate η q with hφn
   have hm : ∀ n, Measurable (φn n) := measurable_pyIterate hq
-  -- the iterates are integrable
-  have hlow : ∀ n, ∀ s < (1 : ℝ), φn n s = -s := fun n s hs => by
-    cases n <;> simp [hφn, pyIterate, hs]
-  have hb : ∀ n, ∀ R : ℝ, ∃ B, ∀ s ∈ Icc (0 : ℝ) R, |φn n s| ≤ B := by
-    intro n
-    induction n with
-    | zero =>
-      refine fun R => ⟨1, fun s hs => ?_⟩
-      by_cases h1 : s < 1
-      · rw [hlow 0 s h1, abs_neg, abs_of_nonneg hs.1]
-        exact h1.le
-      · simp [hφn, pyIterate, h1]
-    | succ n ih =>
-      intro R
-      obtain ⟨B, hB⟩ := ih R
-      refine ⟨max 1 (12 * η * (max B 0 * M)), fun s hs => ?_⟩
-      by_cases h1 : s < 1
-      · rw [hlow _ s h1, abs_neg, abs_of_nonneg hs.1]
-        exact h1.le.trans (le_max_left _ _)
-      refine le_trans ?_ (le_max_right _ _)
-      have h2 : φn (n + 1) s = 12 * η * ∫ t in (0 : ℝ)..1, φn n (s - t) * q t := by
-        simp [hφn, pyIterate, h1]
-      rw [h2, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 12 * η)]
-      refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-      have h3 := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := 1)
-        (C := max B 0 * M) (f := fun t => φn n (s - t) * q t) fun t ht => by
-          rw [uIoc_of_le zero_le_one] at ht
-          rw [Real.norm_eq_abs, abs_mul]
-          refine mul_le_mul ((hB _ ⟨?_, ?_⟩).trans (le_max_left _ _)) (hM t) (abs_nonneg _)
-            (le_max_right _ _)
-          · linarith [ht.2, not_lt.1 h1]
-          · linarith [ht.1, hs.2]
-      simpa using h3
-  have hint : ∀ n (s : ℝ), 1 ≤ s →
-      IntervalIntegrable (fun t => φn n (s - t) * q t) volume 0 1 := by
-    intro n s hs
-    obtain ⟨B, hB⟩ := hb n s
-    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
-    refine .of_bound measure_Ioc_lt_top
-      (((hm n).comp (measurable_const.sub measurable_id)).mul hq).aestronglyMeasurable (B * M) ?_
-    refine (ae_restrict_iff' measurableSet_Ioc).2 (ae_of_all _ fun t ht => ?_)
-    have h1 : |φn n (s - t)| ≤ B := hB _ ⟨by linarith [ht.2], by linarith [ht.1]⟩
-    rw [Real.norm_eq_abs, abs_mul]
-    exact mul_le_mul h1 (hM t) (abs_nonneg _) ((abs_nonneg _).trans h1)
-  -- successive differences
-  have hd : ∀ n (s : ℝ), |φn (n + 1) s - φn n s| ≤ C * Real.exp (κ * s) * (1 / 2) ^ n := by
-    intro n
-    induction n with
-    | zero =>
-      intro s
-      rw [pow_zero, mul_one]
-      by_cases h1 : s < 1
-      · rw [hlow _ s h1, hlow _ s h1, sub_self, abs_zero]
-        exact mul_nonneg hC0 (Real.exp_pos _).le
-      have h2 : φn 1 s - φn 0 s = 12 * η * ∫ t in (0 : ℝ)..1, φn 0 (s - t) * q t := by
-        simp [hφn, pyIterate, h1]
-      have h3 := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := 1)
-        (C := M) (f := fun t => φn 0 (s - t) * q t) fun t ht => by
-          rw [uIoc_of_le zero_le_one] at ht
-          rw [Real.norm_eq_abs, abs_mul]
-          refine le_trans (mul_le_mul (?_ : |φn 0 (s - t)| ≤ 1) (hM t) (abs_nonneg _) zero_le_one)
-            (one_mul M).le
-          by_cases h4 : s - t < 1
-          · rw [hlow _ _ h4, abs_neg, abs_of_nonneg (by linarith [ht.2, not_lt.1 h1])]
-            exact h4.le
-          · simp [hφn, pyIterate, h4]
-      rw [sub_zero, abs_one, mul_one, Real.norm_eq_abs] at h3
-      rw [h2, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 12 * η)]
-      refine (mul_le_mul_of_nonneg_left h3 (by positivity)).trans ?_
-      rw [← hC]
-      exact le_mul_of_one_le_right hC0 (Real.one_le_exp
-        (mul_nonneg hκ0.le (zero_le_one.trans (not_lt.1 h1))))
-    | succ n ih =>
-      intro s
-      by_cases h1 : s < 1
-      · rw [hlow _ s h1, hlow _ s h1, sub_self, abs_zero]
-        exact mul_nonneg (mul_nonneg hC0 (Real.exp_pos _).le) (by positivity)
-      have h2 : φn (n + 2) s - φn (n + 1) s
-          = 12 * η * ∫ t in (0 : ℝ)..1, (φn (n + 1) (s - t) - φn n (s - t)) * q t := by
-        have e : ∀ m, φn (m + 1) s = 12 * η * ∫ t in (0 : ℝ)..1, φn m (s - t) * q t :=
-          fun m => by simp [hφn, pyIterate, h1]
-        rw [e (n + 1), e n, ← mul_sub, ← intervalIntegral.integral_sub
-          (hint _ s (not_lt.1 h1)) (hint _ s (not_lt.1 h1))]
-        simp only [sub_mul]
-      set D := C * (1 / 2) ^ n * M with hD
-      have h3 : ‖∫ t in (0 : ℝ)..1, (φn (n + 1) (s - t) - φn n (s - t)) * q t‖
-          ≤ ∫ t in (0 : ℝ)..1, D * Real.exp (κ * (s - t)) := by
-        refine intervalIntegral.norm_integral_le_of_norm_le zero_le_one
-          (ae_of_all _ fun t _ => ?_) (Continuous.intervalIntegrable
-            (by fun_prop) _ _)
-        rw [Real.norm_eq_abs, abs_mul]
-        refine (mul_le_mul (ih (s - t)) (hM t) (abs_nonneg _)
-          (mul_nonneg (mul_nonneg hC0 (Real.exp_pos _).le) (by positivity))).trans_eq ?_
-        rw [hD]
-        ring
-      have h4 : ∫ t in (0 : ℝ)..1, D * Real.exp (κ * (s - t)) ≤ D * (Real.exp (κ * s) / κ) := by
-        have hderiv : ∀ t : ℝ, HasDerivAt (fun t => -(Real.exp (κ * (s - t)) / κ))
-            (Real.exp (κ * (s - t))) t := by
-          intro t
-          refine ((((hasDerivAt_id t).const_sub s).const_mul κ).exp.div_const κ).neg.congr_deriv ?_
-          rw [id]
-          field_simp
-        rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_eq_sub_of_hasDerivAt
-          (fun t _ => hderiv t) (Continuous.intervalIntegrable (by fun_prop) _ _),
-          sub_zero]
-        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-        have : 0 ≤ Real.exp (κ * (s - 1)) / κ := div_nonneg (Real.exp_pos _).le hκ0.le
-        linarith
-      rw [h2, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 12 * η), ← Real.norm_eq_abs]
-      refine (mul_le_mul_of_nonneg_left (h3.trans h4) (by positivity)).trans ?_
-      have h5 : 12 * η * M * (Real.exp (κ * s) / κ) ≤ Real.exp (κ * s) / 2 := by
-        rw [mul_div_assoc', div_le_div_iff₀ hκ0 two_pos]
-        have : 12 * η * M * 2 ≤ κ := by rw [hκ]; linarith
-        nlinarith [Real.exp_pos (κ * s)]
-      have h6 := mul_le_mul_of_nonneg_left h5 (by positivity : (0 : ℝ) ≤ C * (1 / 2) ^ n)
-      rw [hD, pow_succ]
-      linear_combination h6
+  have hd : ∀ n (s : ℝ), |φn (n + 1) s - φn n s| ≤ C * Real.exp (κ * s) * (1 / 2) ^ n :=
+    abs_pyIterate_succ_sub_le hq hM hη
   -- the limit
   have hsum : ∀ s, Summable fun n => φn (n + 1) s - φn n s := fun s =>
     .of_norm_bounded ((summable_geometric_two).mul_left (C * Real.exp (κ * s))) fun n => hd n s
@@ -229,22 +252,20 @@ private theorem exists_volterra {q : ℝ → ℝ} {M : ℝ} (hq : Measurable q) 
       (mul_nonneg hC0 (Real.exp_pos _).le)
   have hbR : ∀ R : ℝ, ∃ B, ∀ n, ∀ s ∈ Icc (0 : ℝ) R, |φn n s| ≤ B := by
     intro R
-    obtain ⟨B, hB⟩ := hb 0 R
+    obtain ⟨B, hB⟩ := exists_abs_pyIterate_le (q := q) hM hη 0 R
     refine ⟨B + C * Real.exp (κ * R) * 2, fun n s hs =>
       (hbound n s).trans (add_le_add (hB s hs) ?_)⟩
     refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ hC0) zero_le_two
     exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hs.2 hκ0.le)
   refine ⟨φ, measurable_of_tendsto_metrizable hm (tendsto_pi_nhds.2 hlim), fun s hs => ?_,
     fun R => ?_, fun s hs => ?_⟩
-  · exact tendsto_nhds_unique (hlim s) (by simp only [hlow _ s hs]; exact tendsto_const_nhds)
+  · exact tendsto_nhds_unique (hlim s) (by simp only [hφn, pyIterate_of_lt _ hs]; exact tendsto_const_nhds)
   · obtain ⟨B, hB⟩ := hbR R
     exact ⟨B, fun s hs => le_of_tendsto' (hlim s).abs fun n => hB n s hs⟩
   · obtain ⟨B, hB⟩ := hbR s
     have h1 : Tendsto (fun n => φn (n + 1) s) atTop
         (𝓝 (12 * η * ∫ t in (0 : ℝ)..1, φ (s - t) * q t)) := by
-      have e : ∀ m, φn (m + 1) s = 12 * η * ∫ t in (0 : ℝ)..1, φn m (s - t) * q t :=
-        fun m => by simp [hφn, pyIterate, not_lt.2 hs]
-      simp only [e]
+      simp only [hφn, pyIterate_succ_of_le _ hs]
       refine Tendsto.const_mul _ ?_
       refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ => B * M)
         (Eventually.of_forall fun n =>
@@ -306,77 +327,83 @@ theorem exists_isPYCorrelation (hη : 0 ≤ η) (hη1 : η ≠ 1) :
       exact ite_eq_left (Ioc_subset_Icc_self ht)
     rw [h2, abs_of_pos h1, hmul _ h1]
 
-/-- **The contact value** `g(1⁺) = 1 + h(1⁺) = (1 + η/2)/(1 - η)²`. -/
-theorem IsPYCorrelation.tendsto_contact (H : IsPYCorrelation η Q h) (hη : η ≠ 1)
-    (hη' : 1 + 2 * η ≠ 0) :
-    Tendsto (fun r => 1 + h r) (𝓝[>] 1) (𝓝 ((1 + η / 2) / (1 - η) ^ 2)) := by
+/-- At contact Baxter's integral sees only the core, where `h = -1`. -/
+private theorem IsPYCorrelation.tendsto_integral_contact (H : IsPYCorrelation η Q h) :
+    Tendsto (fun r => ∫ t in (0 : ℝ)..1, (r - t) * h |r - t| * Q t) (𝓝[>] 1)
+      (𝓝 (∫ t in (0 : ℝ)..1, (1 - t) * (-1) * Q t)) := by
   obtain ⟨M, hM⟩ := H.bounded 2
   obtain ⟨N, hN⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
     H.continuousOn
   have hQm : AEStronglyMeasurable Q (volume.restrict (Ioc 0 1)) :=
     (H.continuousOn.mono Ioc_subset_Icc_self).aestronglyMeasurable measurableSet_Ioc
-  have hI : Tendsto (fun r => ∫ t in (0 : ℝ)..1, (r - t) * h |r - t| * Q t) (𝓝[>] 1)
-      (𝓝 (∫ t in (0 : ℝ)..1, (1 - t) * (-1) * Q t)) := by
-    have hev : ∀ᶠ r in 𝓝[>] (1 : ℝ), r ∈ Ioo 1 2 := Ioo_mem_nhdsGT one_lt_two
-    refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ => 2 * M * N)
-      (Eventually.of_forall fun r => ?_) (hev.mono fun r hr => ae_of_all _ fun t ht => ?_)
-      intervalIntegrable_const ?_
-    · rw [uIoc_of_le zero_le_one]
-      have h1 : Measurable fun t : ℝ => (r - t) * h |r - t| :=
-        (measurable_const.sub measurable_id).mul
-          (H.measurable.comp (measurable_const.sub measurable_id).norm)
-      exact h1.aestronglyMeasurable.mul hQm
-    · rw [uIoc_of_le zero_le_one] at ht
-      have h1 : 0 ≤ r - t := by linarith [ht.2, hr.1]
-      have h2 : r - t ≤ 2 := by linarith [ht.1, hr.2]
-      have h3 : |h (r - t)| ≤ M := hM _ ⟨h1, h2⟩
-      rw [norm_mul, norm_mul, Real.norm_of_nonneg h1, abs_of_nonneg h1, Real.norm_eq_abs]
-      exact mul_le_mul (mul_le_mul h2 h3 (abs_nonneg _) zero_le_two)
-        (hN t (Ioc_subset_Icc_self ht)) (norm_nonneg _)
-        (mul_nonneg zero_le_two ((abs_nonneg _).trans h3))
-    · filter_upwards [Measure.ae_ne volume (1 : ℝ)] with t ht1 ht
-      rw [uIoc_of_le zero_le_one] at ht
-      have htlt : t < 1 := lt_of_le_of_ne ht.2 ht1
-      have h1 : ∀ᶠ r in 𝓝[>] (1 : ℝ), (r - t) * (-1) * Q t = (r - t) * h |r - t| * Q t := by
-        filter_upwards [Ioo_mem_nhdsGT (show (1 : ℝ) < 1 + t by linarith [ht.1])] with r hr
-        have h2 : 0 < r - t := by linarith [hr.1]
-        rw [abs_of_pos h2, H.core_value (r - t) ⟨h2.le, by linarith [hr.2]⟩]
-      refine Tendsto.congr' h1 (tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto ?_ 1))
-      fun_prop
+  have hev : ∀ᶠ r in 𝓝[>] (1 : ℝ), r ∈ Ioo 1 2 := Ioo_mem_nhdsGT one_lt_two
+  refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ => 2 * M * N)
+    (Eventually.of_forall fun r => ?_) (hev.mono fun r hr => ae_of_all _ fun t ht => ?_)
+    intervalIntegrable_const ?_
+  · rw [uIoc_of_le zero_le_one]
+    have h1 : Measurable fun t : ℝ => (r - t) * h |r - t| :=
+      (measurable_const.sub measurable_id).mul
+        (H.measurable.comp (measurable_const.sub measurable_id).norm)
+    exact h1.aestronglyMeasurable.mul hQm
+  · rw [uIoc_of_le zero_le_one] at ht
+    have h1 : 0 ≤ r - t := by linarith [ht.2, hr.1]
+    have h2 : r - t ≤ 2 := by linarith [ht.1, hr.2]
+    have h3 : |h (r - t)| ≤ M := hM _ ⟨h1, h2⟩
+    rw [norm_mul, norm_mul, Real.norm_of_nonneg h1, abs_of_nonneg h1, Real.norm_eq_abs]
+    exact mul_le_mul (mul_le_mul h2 h3 (abs_nonneg _) zero_le_two)
+      (hN t (Ioc_subset_Icc_self ht)) (norm_nonneg _)
+      (mul_nonneg zero_le_two ((abs_nonneg _).trans h3))
+  · filter_upwards [Measure.ae_ne volume (1 : ℝ)] with t ht1 ht
+    rw [uIoc_of_le zero_le_one] at ht
+    have htlt : t < 1 := lt_of_le_of_ne ht.2 ht1
+    have h1 : ∀ᶠ r in 𝓝[>] (1 : ℝ), (r - t) * (-1) * Q t = (r - t) * h |r - t| * Q t := by
+      filter_upwards [Ioo_mem_nhdsGT (show (1 : ℝ) < 1 + t by linarith [ht.1])] with r hr
+      have h2 : 0 < r - t := by linarith [hr.1]
+      rw [abs_of_pos h2, H.core_value (r - t) ⟨h2.le, by linarith [hr.2]⟩]
+    refine Tendsto.congr' h1 (tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto ?_ 1))
+    fun_prop
+
+/-- The contact value of the factor function `pyFactor`. -/
+private theorem one_add_integral_pyFactor (hη : η ≠ 1) :
+    1 + 12 * η * ∫ t in (0 : ℝ)..1, (1 - t) * (-1) * pyFactor η t
+      = (1 + η / 2) / (1 - η) ^ 2 := by
+  have h1 : 1 - η ≠ 0 := sub_ne_zero.2 hη.symm
+  have h2 := (isBaxterFactor_pyFactor hη).core
+  -- the integral is a polynomial one
+  have h3 : ∫ t in (0 : ℝ)..1, (1 - t) * (-1) * pyFactor η t
+      = 5 * pyA η / 24 + pyB η / 3 := by
+    have hd : ∀ x : ℝ, HasDerivAt
+        (fun t => pyA η / 2 * (t - t ^ 2 / 2 - t ^ 3 / 3 + t ^ 4 / 4)
+          + pyB η * (t - t ^ 2 + t ^ 3 / 3))
+        ((1 - x) * (-1) * pyFactor η x) x := fun x => by
+      refine (((((hasDerivAt_id x).sub ((hasDerivAt_pow 2 x).div_const 2)).sub
+        ((hasDerivAt_pow 3 x).div_const 3)).add ((hasDerivAt_pow 4 x).div_const 4)).const_mul
+        (pyA η / 2)).add ((((hasDerivAt_id x).sub (hasDerivAt_pow 2 x)).add
+        ((hasDerivAt_pow 3 x).div_const 3)).const_mul (pyB η)) |>.congr_deriv ?_
+      unfold pyFactor
+      push_cast
+      ring
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x)
+      (Continuous.intervalIntegrable (by unfold pyFactor; fun_prop) _ _)]
+    ring
+  rw [h3]
+  unfold pyA pyB
+  field_simp
+  ring
+
+/-- **The contact value** `g(1⁺) = 1 + h(1⁺) = (1 + η/2)/(1 - η)²`. -/
+theorem IsPYCorrelation.tendsto_contact (H : IsPYCorrelation η Q h) (hη : η ≠ 1)
+    (hη' : 1 + 2 * η ≠ 0) :
+    Tendsto (fun r => 1 + h r) (𝓝[>] 1) (𝓝 ((1 + η / 2) / (1 - η) ^ 2)) := by
   have hval : ∫ t in (0 : ℝ)..1, (1 - t) * (-1) * Q t
       = ∫ t in (0 : ℝ)..1, (1 - t) * (-1) * pyFactor η t :=
     intervalIntegral.integral_congr fun t ht => by
       simp only [H.toIsBaxterFactor.eqOn_pyFactor hη hη' (uIcc_of_le (zero_le_one' ℝ) ▸ ht)]
-  have hg : 1 + 12 * η * ∫ t in (0 : ℝ)..1, (1 - t) * (-1) * pyFactor η t
-      = (1 + η / 2) / (1 - η) ^ 2 := by
-    have h1 : 1 - η ≠ 0 := sub_ne_zero.2 hη.symm
-    have h2 := (isBaxterFactor_pyFactor hη).core
-    -- the integral is a polynomial one
-    have h3 : ∫ t in (0 : ℝ)..1, (1 - t) * (-1) * pyFactor η t
-        = 5 * pyA η / 24 + pyB η / 3 := by
-      have hd : ∀ x : ℝ, HasDerivAt
-          (fun t => pyA η / 2 * (t - t ^ 2 / 2 - t ^ 3 / 3 + t ^ 4 / 4)
-            + pyB η * (t - t ^ 2 + t ^ 3 / 3))
-          ((1 - x) * (-1) * pyFactor η x) x := fun x => by
-        refine (((((hasDerivAt_id x).sub ((hasDerivAt_pow 2 x).div_const 2)).sub
-          ((hasDerivAt_pow 3 x).div_const 3)).add ((hasDerivAt_pow 4 x).div_const 4)).const_mul
-          (pyA η / 2)).add ((((hasDerivAt_id x).sub (hasDerivAt_pow 2 x)).add
-          ((hasDerivAt_pow 3 x).div_const 3)).const_mul (pyB η)) |>.congr_deriv ?_
-        unfold pyFactor
-        push_cast
-        ring
-      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x)
-        (Continuous.intervalIntegrable (by unfold pyFactor; fun_prop) _ _)]
-      ring
-    rw [h3]
-    unfold pyA pyB
-    field_simp
-    ring
   have hlim : Tendsto (fun r => 1 + (12 * η * ∫ t in (0 : ℝ)..1, (r - t) * h |r - t| * Q t) / r)
       (𝓝[>] 1) (𝓝 ((1 + η / 2) / (1 - η) ^ 2)) := by
-    have h1 := ((hI.const_mul (12 * η)).div
+    have h1 := ((H.tendsto_integral_contact.const_mul (12 * η)).div
       (tendsto_nhdsWithin_of_tendsto_nhds (tendsto_id (x := 𝓝 (1 : ℝ)))) one_ne_zero).const_add 1
-    rw [div_one, hval, hg] at h1
+    rw [div_one, hval, one_add_integral_pyFactor hη] at h1
     exact h1
   refine hlim.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with r hr
