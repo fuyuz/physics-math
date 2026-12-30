@@ -135,9 +135,6 @@ private theorem quadForm_submatrix [DecidablePred p] [DecidableEq m] (h : IsSupp
       = star ψ ⬝ᵥ (M *ᵥ ψ) - (E : ℂ) * (star ψ ⬝ᵥ ψ) := by
   rw [sub_mulVec, smul_mulVec, one_mulVec, submatrix_mulVec_restrict h, dotProduct_sub,
     dotProduct_smul, smul_eq_mul, dotProduct_subtype (u := star ψ) h]
-  have hs : IsSupported p (M *ᵥ ψ) → star ψ ⬝ᵥ (M *ᵥ ψ)
-      = star (fun i : {i // p i} => ψ i) ⬝ᵥ fun i : {i // p i} => (M *ᵥ ψ) i := fun hm =>
-    dotProduct_subtype hm
   have : star ψ ⬝ᵥ (M *ᵥ ψ)
       = star (fun i : {i // p i} => ψ i) ⬝ᵥ fun i : {i // p i} => (M *ᵥ ψ) i := by
     rw [dotProduct_comm (star ψ), dotProduct_comm (star fun i : {i // p i} => ψ i)]
