@@ -195,7 +195,8 @@ theorem isInterfaceDisturbance_mode_iff {ρ₁ ρ₂ V₁ V₂ g γ k : ℝ} (hk
     rw [partialDeriv_zero_interfaceWave d, partialDeriv_one_interfaceWave d,
       partialDeriv_three_interfaceWave d]
     refine ⟨?_, ?_, ?_⟩ <;>
-      simp only [interfaceWave, hx, Complex.ofReal_zero, mul_zero, Complex.exp_zero, mul_one, hW] <;>
+      simp only [interfaceWave, hx, Complex.ofReal_zero, mul_zero, Complex.exp_zero, mul_one,
+        hW] <;>
       ring
   have vη : ∀ x, (interfaceWave k ω η₀ fun _ => 1) x = η₀ * W x := fun x => by
     simp only [interfaceWave, mul_one, hW]
