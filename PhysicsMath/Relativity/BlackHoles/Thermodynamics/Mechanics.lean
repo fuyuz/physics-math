@@ -16,7 +16,8 @@ with the surface gravity `k` and the potential `Φ = Q/(4π r_+)` at the horizon
 
 If the area of horizons does not decrease (Hawking's area theorem, which is a hypothesis here and is
 not proved), two uncharged black holes that merge into one without charge and rotation can radiate
-at most the fraction `1 - 1/√2` of their energy.
+at most the fraction `1 - 1/√2` of their energy. The corresponding laws of rotating black holes are
+in `BlackHoles/Rotating/Mechanics.lean`.
 
 ## Physical assumptions
 - The metric is the solution of the Einstein–Maxwell equations of `Charged/ReissnerNordstrom.lean`.

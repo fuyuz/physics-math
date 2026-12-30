@@ -7,7 +7,7 @@ public import PhysicsMath.Relativity.BlackHoles.Rotating.Ergosphere
 
 A particle or signal that keeps `r` and `u` has the angular velocity `Ω = dφ/dv`, which is also
 `dφ/dt` in the coordinates of Boyer and Lindquist. It is causal exactly if `Ω` lies between
-`Ω_- ` and `Ω_+`, the roots of `g_φφ Ω² + 2 g_vφ Ω + g_vv = 0`. In the ergosphere both have the
+`Ω_-` and `Ω_+`, the roots of `g_φφ Ω² + 2 g_vφ Ω + g_vv = 0`. In the ergosphere both have the
 sign of `a`: nothing can stand still against the rotation. At the horizon both tend to `Ω_H`. A
 particle without angular momentum has `Ω = 2 M a r/A` with `A = (r² + a²)² - Δ a² (1 - u²)`, so
 `Ω ≈ 2 J/r³` far away, with `J = M a` (Lense and Thirring).

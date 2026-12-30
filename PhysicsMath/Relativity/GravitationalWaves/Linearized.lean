@@ -28,9 +28,9 @@ background, and `η` is the Minkowski matrix in their physical reading.
 
 ## Not covered
 That the Lorenz gauge can always be reached (this needs the solution of an inhomogeneous wave
-equation), solutions with sources (retarded potentials, the quadrupole formula), the energy of
-gravitational waves, and curved backgrounds. That solutions of the linearized equation are close to
-solutions of Einstein's equation is not claimed.
+equation), and curved backgrounds. That solutions of the linearized equation are close to solutions
+of Einstein's equation is not claimed. Solutions with sources, the quadrupole formula and the
+energy of the waves are in `GravitationalWaves/Emission/`.
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*, §107

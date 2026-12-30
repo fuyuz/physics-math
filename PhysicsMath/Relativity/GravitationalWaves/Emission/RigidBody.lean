@@ -7,10 +7,10 @@ public import PhysicsMath.Relativity.GravitationalWaves.Emission.Quadrupole
 /-!
 # Which bodies radiate: spherical sources and rigid rotation
 
-A spherically symmetric source does not radiate, and neither does a body that turns about an axis
-of symmetry. A rigid body that turns about a principal axis with the angular velocity `Ω` radiates
-`P = (32/5)(G/c⁵)(I₁ - I₂)² Ω⁶`, where `I₁` and `I₂` are the moments of inertia about the other two
-principal axes, and the wave has the frequency `2Ω`.
+In the leading far field of a slow source a spherically symmetric source does not radiate, and
+neither does a body that turns about an axis of symmetry. A rigid body that turns about a principal
+axis with the angular velocity `Ω` radiates `P = (32/5)(G/c⁵)(I₁ - I₂)² Ω⁶`, where `I₁` and `I₂` are
+the moments of inertia about the other two principal axes, and the wave has the frequency `2Ω`.
 
 ## Physical assumptions
 - The quadrupole formula, `Emission/Quadrupole.lean`, with its assumptions. For a spherical source

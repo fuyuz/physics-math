@@ -32,6 +32,8 @@ consequences of the equation. A front of speed `c` is a solution `u(x, t) = U(x 
 
 ## Not covered
 Existence of fronts of the Fisher equation for all `c ≥ 2√(Dk)`; approach of solutions to fronts.
+The front of a nerve pulse in McKean's model is in
+`StatisticalMechanics/ExcitableMedia/McKeanFront.lean`.
 
 ## References
 - R. A. Fisher, *The wave of advance of advantageous genes*, Ann. Eugenics 7, 355 (1937)
