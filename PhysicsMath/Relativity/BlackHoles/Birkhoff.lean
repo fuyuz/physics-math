@@ -41,8 +41,9 @@ timelike and `dr` is spacelike. In particular the region inside a horizon is not
 - `birkhoff_pullback`: for `r_s ≥ 0`, it is the pullback of `schwarzschildMetric`
 
 ## Not covered
-That every spherically symmetric spacetime has coordinates of this form, the interior of black
-holes, the maximal extension, a cosmological constant and electric charge.
+That every spherically symmetric spacetime has coordinates of this form, and the maximal extension.
+For a cosmological constant and electric charge see `Charged/Uniqueness.lean`, for the interior of
+black holes `Horizons/`.
 
 ## References
 - G. D. Birkhoff, *Relativity and Modern Physics* (1923)

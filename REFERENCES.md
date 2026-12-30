@@ -450,6 +450,21 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 |---|---|---|
 | H. W. Brinkmann, *Einstein spaces which are mapped conformally on each other*, [Math. Ann. 94, 119 (1925)](https://doi.org/10.1007/bf01208647) | Exact plane-fronted waves: `Relativity/GravitationalWaves/ExactWaves.lean` | bibliographic data only |
 
+### Black holes
+
+| Source | Used for | Read |
+|---|---|---|
+| H. Reissner, *Über die Eigengravitation des elektrischen Feldes nach der Einsteinschen Theorie*, [Ann. Phys. 355, 106 (1916)](https://doi.org/10.1002/andp.19163550905) | The charged black hole: `Relativity/BlackHoles/Charged/` | bibliographic data only |
+| D. Finkelstein, *Past-Future Asymmetry of the Gravitational Field of a Point Particle*, [Phys. Rev. 110, 965 (1958)](https://doi.org/10.1103/PhysRev.110.965) | Coordinates that are regular at the horizon: `Relativity/BlackHoles/Horizons/` | bibliographic data only |
+| J. M. Bardeen, B. Carter, S. W. Hawking, *The four laws of black hole mechanics*, [Commun. Math. Phys. 31, 161 (1973)](https://doi.org/10.1007/BF01645742) | Surface gravity and the first law: `Relativity/BlackHoles/Thermodynamics/` | bibliographic data only |
+| L. Smarr, *Mass Formula for Kerr Black Holes*, [Phys. Rev. Lett. 30, 71 (1973)](https://doi.org/10.1103/PhysRevLett.30.71) | The formula for the mass, here without rotation | bibliographic data only |
+| S. W. Hawking, *Gravitational Radiation from Colliding Black Holes*, [Phys. Rev. Lett. 26, 1344 (1971)](https://doi.org/10.1103/PhysRevLett.26.1344) | The bound of the radiated energy; the area theorem is a hypothesis | bibliographic data only |
+| J. D. Bekenstein, *Black Holes and Entropy*, [Phys. Rev. D 7, 2333 (1973)](https://doi.org/10.1103/PhysRevD.7.2333) | The entropy | bibliographic data only |
+| S. W. Hawking, *Particle creation by black holes*, [Commun. Math. Phys. 43, 199 (1975)](https://doi.org/10.1007/BF02345020) | The temperature, an input here, and the evaporation | bibliographic data only |
+| P. C. W. Davies, *The thermodynamic theory of black holes*, [Proc. R. Soc. Lond. A 353, 499 (1977)](https://doi.org/10.1098/rspa.1977.0047) | The heat capacity at fixed charge | bibliographic data only |
+| G. W. Gibbons, S. W. Hawking, *Action integrals and partition functions in quantum gravity*, [Phys. Rev. D 15, 2752 (1977)](https://doi.org/10.1103/PhysRevD.15.2752) | The period of imaginary time | bibliographic data only |
+| W. G. Unruh, *Notes on black-hole evaporation*, [Phys. Rev. D 14, 870 (1976)](https://doi.org/10.1103/PhysRevD.14.870) | The accelerated detector | bibliographic data only |
+
 ### Stars
 
 | Source | Used for | Read |

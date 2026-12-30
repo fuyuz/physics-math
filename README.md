@@ -68,6 +68,8 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Invariance of the interval | Poincaré transformations, time dilation, length contraction, addition of velocities |
 | Stationary action for freely falling bodies and for the metric | Geodesics, Einstein's equation, conservation of energy and momentum, Newton's law of gravitation as a limit, the constant `8πG/c⁴`, the Schwarzschild and de Sitter solutions, Birkhoff's theorem, the Friedmann equations, orbits and redshift, gravitational waves: their speed, their two polarizations, exact solutions |
 | Einstein's equation for a static sphere of a perfect fluid (an input that describes the system) | The equation of Tolman, Oppenheimer and Volkoff, Schwarzschild's interior solution; no star with `2GM/(c²R) ≥ 8/9` (Buchdahl) |
+| Stationary action for the metric and for the electromagnetic potential, and signals on causal curves | The equations of Einstein and Maxwell in curved spacetime; the charged black hole (Reissner and Nordström), also with a cosmological constant, as the only spherical solution with a radial electric field; coordinates that are regular at the horizon, from below which nothing escapes, and at most the time `π r_s/(2c)` to the end inside an uncharged black hole; a falling body passes the horizon after a finite proper time, while the time of an observer far away grows beyond all bounds; the first law of black hole mechanics and Smarr's formula |
+| The temperature of a horizon is the one for which imaginary time closes smoothly there (Gibbons and Hawking), it radiates like a black body, the area of horizons does not decrease, and the correlations of a massless field in the vacuum (inputs) | Hawking's temperature `ħc³/(8πGM)`; from it and the first law the entropy `Ac³/(4Għ)`, up to a constant the only function of the area with this property; without charge a negative heat capacity; the lifetime `5120πG²M³/(ħc⁴)`; at most the fraction `1 − 1/√2` of the energy is radiated when two black holes without charge and rotation merge into one; the response of an accelerated detector is thermal with the temperature `ħa/(2πc)` (Unruh) |
 | Einstein's equation for a homogeneous and isotropic universe that contains fluids or a scalar field (inputs that describe the system), and signals on causal curves | The horizon and the flatness problem; accelerated expansion exactly if `φ'² < V(φ)`, an exact inflating solution, solutions whose field moves in the same direction approach each other, the approach to de Sitter space with a cosmological constant (Wald's theorem in the isotropic case); universes of matter and radiation, of dust with a cosmological constant, and the closed one that collapses; in equilibrium the expansion conserves the entropy, which makes the neutrino background colder than the light by the factor `(4/11)^(1/3)` |
 | Newton's law for a spherical shell that keeps its mass, and the equations of a fluid in its own gravity (inputs that describe the system) | The equation for the acceleration of an expanding universe of dust, the same as Einstein's; Jeans' instability; density perturbations grow like the scale factor in a universe of dust and hardly at all before matter dominates (Meszaros); the exact collapse of a uniform sphere and the threshold `1.686` of the linear theory |
 | Balance of momentum of an ideal fluid in the Newtonian gravity of its own mass, with an equation of state (an input that describes the system) | Hydrostatic equilibrium of stars, bounds on the central pressure, the virial theorem, polytropes; from the pressure of cold electrons, a maximum mass of white dwarfs |
@@ -255,10 +257,14 @@ PhysicsMath/
 │   └── Nonlocality/                 Bell's theorem, Tsirelson's bound, Fine's theorem, contextuality
 ├── Relativity/
 │   ├── BlackHoles/                  orbits, redshift and mass of the Schwarzschild spacetime, Birkhoff's theorem
+│   │   ├── Charged/                 the Reissner–Nordström solution and its uniqueness
+│   │   ├── Horizons/                regular coordinates at the horizon, nothing escapes, free fall
+│   │   └── Thermodynamics/          first law, temperature, entropy, evaporation, Unruh effect
 │   ├── Cosmology/                   Friedmann equations, age, redshift, horizons, flatness, inflation, neutrinos
 │   ├── Dynamics/                    relativistic particle, energy and momentum, Newtonian limit
 │   ├── General/                     free fall, Newtonian limit, exact solutions
-│   │   └── Action/                  Einstein's equation from stationary action
+│   │   ├── Action/                  Einstein's equation from stationary action
+│   │   └── Electromagnetism/        the electromagnetic field in curved spacetime
 │   ├── GravitationalWaves/          linearized gravity, plane waves and their polarizations, exact waves
 │   └── Special/                     Poincaré transformations, time dilation, twin paradox
 ├── SoftMatter/
