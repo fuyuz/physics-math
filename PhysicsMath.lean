@@ -254,6 +254,14 @@ public import PhysicsMath.CondensedMatter.QuantumSpins.AKLT
 public import PhysicsMath.CondensedMatter.QuantumSpins.Basic
 public import PhysicsMath.CondensedMatter.QuantumSpins.Bogoliubov
 public import PhysicsMath.CondensedMatter.QuantumSpins.GroundState
+public import PhysicsMath.CondensedMatter.QuantumSpins.HaldaneGap.Bond
+public import PhysicsMath.CondensedMatter.QuantumSpins.HaldaneGap.EdgeSpins
+public import PhysicsMath.CondensedMatter.QuantumSpins.HaldaneGap.Excitation
+public import PhysicsMath.CondensedMatter.QuantumSpins.HaldaneGap.FourSpins
+public import PhysicsMath.CondensedMatter.QuantumSpins.HaldaneGap.Gap
+public import PhysicsMath.CondensedMatter.QuantumSpins.HaldaneGap.GroundStates
+public import PhysicsMath.CondensedMatter.QuantumSpins.HaldaneGap.SpinSectors
+public import PhysicsMath.CondensedMatter.QuantumSpins.HaldaneGap.StringOrder
 public import PhysicsMath.CondensedMatter.QuantumSpins.Heisenberg
 public import PhysicsMath.CondensedMatter.QuantumSpins.LiebMattis
 public import PhysicsMath.CondensedMatter.QuantumSpins.LiebSchultzMattis
@@ -655,6 +663,7 @@ public import PhysicsMath.Mathematics.JacobiAmplitude
 public import PhysicsMath.Mathematics.JumpFunction
 public import PhysicsMath.Mathematics.KaramataTauberian
 public import PhysicsMath.Mathematics.KatoRellich
+public import PhysicsMath.Mathematics.KnabeCriterion
 public import PhysicsMath.Mathematics.L2Laplacian
 public import PhysicsMath.Mathematics.L2NormIntegral
 public import PhysicsMath.Mathematics.LadderSpectrum

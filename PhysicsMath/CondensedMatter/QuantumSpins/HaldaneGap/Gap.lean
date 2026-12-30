@@ -15,8 +15,10 @@ bonds satisfy `h² ≥ (4/9) h`, and `4/9 > 1/3` gives `H² ≥ (3/2) (4/9 - 1/3
 This is the opposite of what happens for spins one half: by the theorem of Lieb, Schultz and Mattis
 (`LiebSchultzMattis.lean`) a Heisenberg ring of length `L` with a unique ground state has a further
 state within `C/L` above it. That chains of integer spins differ was Haldane's prediction (1983).
-For the Heisenberg chain of spins `1` itself the gap is not proven, by nobody; the AKLT Hamiltonian
-is the Heisenberg Hamiltonian with an added biquadratic term.
+The AKLT Hamiltonian is the Heisenberg Hamiltonian with an added biquadratic term. For the
+Heisenberg chain of spins `1` itself the argument below does not work, because its bond terms do
+not have a common ground state; a computer-assisted proof of its gap was published only in 2026
+(see Lu, who verifies and sharpens it).
 
 ## Physical assumptions
 None beyond the postulates of quantum mechanics; the Hamiltonian describes the system.
@@ -34,6 +36,8 @@ The best constant: numerically the gap of long rings is `0.350`.
 - I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, Phys. Rev. Lett. 59, 799 (1987)
 - I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, Commun. Math. Phys. 115, 477 (1988)
 - S. Knabe, J. Stat. Phys. 52, 627 (1988)
+- S. Lu, *Bridging Gaps with Tensor Networks: From the Haldane Gap and Beyond*, arXiv:2611.11049
+  (2026)
 -/
 
 @[expose] public section
