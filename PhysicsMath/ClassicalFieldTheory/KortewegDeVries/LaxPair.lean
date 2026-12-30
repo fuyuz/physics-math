@@ -273,16 +273,58 @@ theorem kdv_eigenvalue_soliton {κ x₀ : ℝ} (u ψ : smoothPlane)
   rw [X2, vψ, vu]
   ring
 
+/-- The solitary wave and its first two space derivatives are bounded at every time. -/
+private theorem exists_bound_kdvSoliton {c : ℝ} (hc : 0 < c) (x₀ t : ℝ) {u : smoothPlane}
+    (hu : u.1 = kdvSoliton c x₀) :
+    ∃ M, ∀ x, |u.1 (x, t)| ≤ M ∧ |(dX u).1 (x, t)| ≤ M ∧ |(dX (dX u)).1 (x, t)| ≤ M := by
+  obtain ⟨g, -, -, -, ⟨M, hM⟩, hb⟩ := hasKdVDecay_kdvSoliton hc x₀ |t|
+  refine ⟨M, fun x => ⟨?_, ?_, ?_⟩⟩
+  · rw [hu]
+    exact (hb x t le_rfl 0 (by norm_num)).trans (hM x)
+  · rw [coe_dX, hu]
+    exact (hb x t le_rfl 1 (by norm_num)).trans (hM x)
+  · rw [coe_dX, coe_dX, hu]
+    exact (hb x t le_rfl 2 (by norm_num)).trans (hM x)
+
+/-- The derivatives of the bound state `1/cosh (κ (x - 4κ²t))`: it travels with the speed `4κ²`. -/
+private theorem dX_dT_inv_cosh {κ : ℝ} (ψ : smoothPlane)
+    (hψ : ∀ p, ψ.1 p = (cosh (κ * (p.1 - 4 * κ ^ 2 * p.2)))⁻¹) :
+    (∀ p, (dX ψ).1 p = -κ * tanh (κ * (p.1 - 4 * κ ^ 2 * p.2)) * ψ.1 p) ∧
+      dT ψ = -(algebraMap ℝ smoothPlane (4 * κ ^ 2) * dX ψ) := by
+  set y := fun p : ℝ × ℝ => κ * (p.1 - 4 * κ ^ 2 * p.2) with hy
+  have e : ψ.1 = fun p => (cosh (y p))⁻¹ := funext hψ
+  have X1 : ∀ p, (dX ψ).1 p = -κ * tanh (y p) * ψ.1 p := by
+    intro p
+    have dy : HasDerivAt (fun x => y (x, p.2)) κ p.1 := by
+      simpa [hy] using ((hasDerivAt_id p.1).sub_const (4 * κ ^ 2 * p.2)).const_mul κ
+    rw [coe_dX]
+    refine fstDeriv_eq_of_hasDerivAt (smoothPlane_differentiable ψ _) ?_
+    rw [e]
+    refine (dy.cosh.inv (cosh_pos _).ne').congr_deriv ?_
+    simp only [tanh_eq_sinh_div_cosh, Prod.mk.eta]
+    ring
+  refine ⟨X1, Subtype.ext (funext fun p => ?_)⟩
+  have dt : HasDerivAt (fun s => y (p.1, s)) (-(κ * (4 * κ ^ 2))) p.2 := by
+    simpa [hy] using (((hasDerivAt_id p.2).const_mul (4 * κ ^ 2)).const_sub p.1).const_mul κ
+  have h : (dT ψ).1 p = -(4 * κ ^ 2 * (dX ψ).1 p) := by
+    rw [X1 p, coe_dT]
+    refine sndDeriv_eq_of_hasDerivAt (smoothPlane_differentiable ψ _) ?_
+    rw [e]
+    refine (dt.cosh.inv (cosh_pos _).ne').congr_deriv ?_
+    simp only [tanh_eq_sinh_div_cosh, Prod.mk.eta]
+    ring
+  simpa using h
+
 /-- The assumptions of `kdv_eigenvalue_const` can be satisfied: the solitary wave with its bound
 state does so, with the eigenvalue `-κ²`. -/
-theorem kdv_eigenvalue_assumptions_soliton {κ : ℝ} (hκ : 0 < κ) :
+theorem kdv_eigenvalue_assumptions_soliton {κ : ℝ} (hκ : κ ≠ 0) :
     ∃ u ψ : smoothPlane, IsKdVSolution u ∧
       (∀ x t, (kdvLaxL u ψ).1 (x, t) = -κ ^ 2 * ψ.1 (x, t)) ∧
       (∀ t, ∃ M, ∀ x, |u.1 (x, t)| ≤ M ∧ |(dX u).1 (x, t)| ≤ M ∧ |(dX (dX u)).1 (x, t)| ≤ M) ∧
       (∀ t, ∀ f ∈ [ψ, dX ψ, dT ψ, dX (dT ψ)],
         Tendsto (fun x => f.1 (x, t)) (cocompact ℝ) (𝓝 0)) ∧
       ∀ t, ∃ x, ψ.1 (x, t) ≠ 0 := by
-  have c0 : (0 : ℝ) < 4 * κ ^ 2 := by positivity
+  have c0 : (0 : ℝ) < 4 * κ ^ 2 := mul_pos four_pos (sq_pos_of_ne_zero hκ)
   set y := fun p : ℝ × ℝ => κ * (p.1 - 4 * κ ^ 2 * p.2 - 0) with hy
   have ys : ContDiff ℝ ∞ y := contDiff_const.mul
     ((contDiff_fst.sub (contDiff_const.mul contDiff_snd)).sub contDiff_const)
@@ -293,52 +335,25 @@ theorem kdv_eigenvalue_assumptions_soliton {κ : ℝ} (hκ : 0 < κ) :
   have eig : ∀ p, (kdvLaxL u ψ).1 p = -κ ^ 2 * ψ.1 p :=
     kdv_eigenvalue_soliton u ψ (x₀ := 0) (fun _ => rfl) (fun _ => rfl)
   have sol : IsKdVSolution u := isKdVSolution_kdvSoliton c0.le 0
-  have bounded : ∀ t, ∃ M, ∀ x, |u.1 (x, t)| ≤ M ∧ |(dX u).1 (x, t)| ≤ M ∧
-      |(dX (dX u)).1 (x, t)| ≤ M := by
-    intro t
-    obtain ⟨g, -, -, -, ⟨M, hM⟩, hb⟩ := hasKdVDecay_kdvSoliton c0 0 |t|
-    refine ⟨M, fun x => ⟨(hb x t le_rfl 0 (by norm_num)).trans (hM x), ?_, ?_⟩⟩
-    · rw [coe_dX]
-      exact (hb x t le_rfl 1 (by norm_num)).trans (hM x)
-    · rw [coe_dX, coe_dX]
-      exact (hb x t le_rfl 2 (by norm_num)).trans (hM x)
+  have bounded := fun t => exists_bound_kdvSoliton c0 0 t (u := u) rfl
   refine ⟨u, ψ, sol, fun x t => eig (x, t), bounded, fun t => ?_,
     fun t => ⟨0, inv_ne_zero (cosh_pos _).ne'⟩⟩
   have lψ : Tendsto (fun x => ψ.1 (x, t)) (cocompact ℝ) (𝓝 0) := by
     have h := tendsto_inv_cosh_cocompact.comp
       ((Homeomorph.addRight (-(4 * κ ^ 2 * t))).trans
-        (Homeomorph.mulLeft₀ κ hκ.ne')).isClosedEmbedding.tendsto_cocompact
+        (Homeomorph.mulLeft₀ κ hκ)).isClosedEmbedding.tendsto_cocompact
     refine h.congr fun x => ?_
     simp [hψ, hy, ← sub_eq_add_neg]
-  have X1 : ∀ p, (dX ψ).1 p = -κ * tanh (y p) * ψ.1 p := by
-    intro p
-    have dy : HasDerivAt (fun x => y (x, p.2)) κ p.1 := by
-      simpa [hy] using ((hasDerivAt_id p.1).sub_const (4 * κ ^ 2 * p.2)).const_mul κ
-    rw [coe_dX]
-    refine fstDeriv_eq_of_hasDerivAt (smoothPlane_differentiable ψ _) ?_
-    refine (dy.cosh.inv (cosh_pos _).ne').congr_deriv ?_
-    change -(sinh (y p) * κ) / cosh (y p) ^ 2 = -κ * tanh (y p) * (cosh (y p))⁻¹
-    rw [tanh_eq_sinh_div_cosh]
-    ring
+  have hd := dX_dT_inv_cosh (κ := κ) ψ fun p => by simp [hψ, hy]
+  have X1 : ∀ p, (dX ψ).1 p = -κ * tanh (y p) * ψ.1 p := fun p => by
+    simpa [hy] using hd.1 p
+  have T := hd.2
   have lX : Tendsto (fun x => (dX ψ).1 (x, t)) (cocompact ℝ) (𝓝 0) := by
     simp only [X1]
-    refine isBoundedUnder_le_mul_tendsto_zero (isBoundedUnder_of ⟨κ, fun x => ?_⟩) lψ
-    rw [Function.comp_apply, norm_mul, norm_neg, Real.norm_of_nonneg hκ.le]
-    exact mul_le_of_le_one_right hκ.le
+    refine isBoundedUnder_le_mul_tendsto_zero (isBoundedUnder_of ⟨|κ|, fun x => ?_⟩) lψ
+    rw [Function.comp_apply, norm_mul, norm_neg, Real.norm_eq_abs]
+    exact mul_le_of_le_one_right (abs_nonneg _)
       (abs_le.2 ⟨(neg_one_lt_tanh _).le, (tanh_lt_one _).le⟩)
-  -- `ψ` travels with the speed `4κ²`
-  have T : dT ψ = -(algebraMap ℝ smoothPlane (4 * κ ^ 2) * dX ψ) := by
-    refine Subtype.ext (funext fun p => ?_)
-    change (dT ψ).1 p = -(4 * κ ^ 2 * (dX ψ).1 p)
-    have dt : HasDerivAt (fun s => y (p.1, s)) (-(κ * (4 * κ ^ 2))) p.2 := by
-      simpa [hy] using (((hasDerivAt_id p.2).const_mul (4 * κ ^ 2)).const_sub p.1).const_mul κ
-    rw [X1 p, coe_dT]
-    refine sndDeriv_eq_of_hasDerivAt (smoothPlane_differentiable ψ _) ?_
-    refine (dt.cosh.inv (cosh_pos _).ne').congr_deriv ?_
-    change -(sinh (y p) * -(κ * (4 * κ ^ 2))) / cosh (y p) ^ 2
-      = -(4 * κ ^ 2 * (-κ * tanh (y p) * (cosh (y p))⁻¹))
-    rw [tanh_eq_sinh_div_cosh]
-    ring
   have lT : Tendsto (fun x => (dT ψ).1 (x, t)) (cocompact ℝ) (𝓝 0) := by
     have h := (lX.const_mul (4 * κ ^ 2)).neg
     rw [mul_zero, neg_zero] at h
