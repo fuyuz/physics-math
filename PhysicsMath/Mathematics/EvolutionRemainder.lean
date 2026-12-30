@@ -19,6 +19,7 @@ the first terms of the Magnus expansion. Pure analysis; no physical assumption i
 - `norm_sub_exp_average_le`: `‖Y T - exp (T K)‖ ≤ (a T)²` for the average `K` of `A`
 - `norm_sub_exp_magnus_le`: `‖Y T - exp (∫ A + Ω₂)‖ ≤ 2 (a T)³`
 - `norm_pow_sub_pow_le_of_norm_le_one`: `‖xⁿ - yⁿ‖ ≤ n ‖x - y‖` for contractions
+- `norm_star_mul_mul_sub_le_of_norm_le_one`: `‖x† a x - y† a y‖ ≤ 2 ‖a‖ ‖x - y‖`
 -/
 
 @[expose] public section
@@ -45,6 +46,23 @@ theorem norm_pow_sub_pow_le_of_norm_le_one {R : Type*} [SeminormedRing R] {x y :
     rw [e, Nat.cast_succ, add_one_mul]
     refine (norm_add_le _ _).trans (add_le_add ?_ (h1 n))
     exact (norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) hx).trans ih)
+
+/-- For contractions, `‖x† a x - y† a y‖ ≤ 2 ‖a‖ ‖x - y‖`. -/
+theorem norm_star_mul_mul_sub_le_of_norm_le_one {R : Type*} [SeminormedRing R] [StarRing R]
+    [NormedStarGroup R] {x y : R} (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) (a : R) :
+    ‖star x * a * x - star y * a * y‖ ≤ 2 * ‖a‖ * ‖x - y‖ := by
+  have e : star x * a * x - star y * a * y = star (x - y) * a * x + star y * a * (x - y) := by
+    rw [star_sub, sub_mul, sub_mul, mul_sub, sub_add_sub_cancel]
+  have h1 : ‖star (x - y) * a * x‖ ≤ ‖x - y‖ * ‖a‖ := by
+    refine (norm_mul_le _ _).trans ((mul_le_of_le_one_right (norm_nonneg _) hx).trans ?_)
+    exact (norm_mul_le _ _).trans_eq (by rw [norm_star])
+  have h2 : ‖star y * a * (x - y)‖ ≤ ‖a‖ * ‖x - y‖ := by
+    refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+    exact (norm_mul_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _)
+      ((norm_star y).trans_le hy))
+  rw [e]
+  refine (norm_add_le _ _).trans ((add_le_add h1 h2).trans_eq ?_)
+  ring
 
 section Dyson
 

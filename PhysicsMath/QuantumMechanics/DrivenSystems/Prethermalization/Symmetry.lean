@@ -108,6 +108,36 @@ private theorem conjPotential_exp (hX : X ∈ unitary (Op Q)) (s : ℝ) (A Φ : 
     = s • (I • ad (conjPotential hloc A) (conjPotential hloc Ψ))
   rw [(conjPotential hloc).map_smul_of_tower, map_smul, conjPotential_ad hloc hX]
 
+/-- A solution of `W' = -i (H + E t) W`, `W 0 = 1`, with `‖E t‖ ≤ w` stays within `w t` of
+`e^{-itH}`. -/
+private theorem norm_sub_propagator_le (Hs : selfAdjoint (Op Q)) {E W : ℝ → Op Q} {w t : ℝ}
+    (hE : ∀ t, IsSelfAdjoint (E t)) (hw : ∀ t, ‖E t‖ ≤ w) (hW0 : W 0 = 1)
+    (hW : ∀ t, HasDerivAt W ((-I) • (((Hs : Op Q) + E t) * W t)) t) (ht : 0 ≤ t) :
+    ‖W t - (ManyBody.propagator Hs (-t) : Op Q)‖ ≤ w * t := by
+  set P : ℝ → Op Q := fun t => (ManyBody.propagator Hs t : Op Q) with hP
+  have hPu : ∀ t, P t ∈ unitary (Op Q) := fun t => (ManyBody.propagator Hs t).2
+  have hPW : ∀ t, HasDerivAt (fun s => P s * W s) ((-I) • (P t * E t * W t)) t := by
+    intro t
+    refine ((hasDerivAt_propagator Hs t).mul (hW t)).congr_deriv ?_
+    change P t * I • (Hs : Op Q) * W t + P t * (-I) • (((Hs : Op Q) + E t) * W t) = _
+    simp only [mul_smul_comm, smul_mul_assoc, neg_smul, mul_neg, add_mul, mul_add, smul_add,
+      mul_assoc, add_neg_cancel_left]
+  have hWu : ∀ t, W t ∈ unitary (Op Q) :=
+    mem_unitary_of_hasDerivAt (fun t => Hs.2.add (hE t)) hW0 hW
+  have h1 := norm_image_sub_le_of_norm_deriv_le_segment' (C := w) (f := fun s => P s * W s)
+    (a := 0) (b := t) (fun s _ => (hPW s).hasDerivWithinAt) (fun s _ => by
+      rw [norm_smul, norm_neg, Complex.norm_I, one_mul,
+        CStarRing.norm_mul_mem_unitary _ (hWu s), CStarRing.norm_mem_unitary_mul _ (hPu s)]
+      exact hw s) t (Set.right_mem_Icc.2 ht)
+  have hP0 : P 0 = 1 := by simp [hP, ManyBody.propagator_zero]
+  rw [hP0, hW0, mul_one, sub_zero] at h1
+  have e : W t - P (-t) = star (P t) * (P t * W t - 1) := by
+    rw [mul_sub, ← mul_assoc, Unitary.star_mul_self_of_mem (hPu _), one_mul, mul_one]
+    simp only [hP, ManyBody.star_propagator]
+  change ‖W t - P (-t)‖ ≤ w * t
+  rw [e, CStarRing.norm_mem_unitary_mul _ (Unitary.star_mem (hPu _))]
+  exact h1
+
 namespace IsDrive
 
 variable {T : ℝ} {D : LocalPotential Q} {V : ℝ → LocalPotential Q} (h : IsDrive T D V)
@@ -274,30 +304,12 @@ theorem norm_kicked_sub_le (hT : 0 < T) {N : ℕ} {U : ℝ → Op Q} (hU0 : U 0 
   -- Duhamel: `W` is close to `e^{-i D* t}`
   set P : ℝ → Op Q := fun t => (ManyBody.propagator Hs t : Op Q) with hP
   have hPu : ∀ t, P t ∈ unitary (Op Q) := fun t => (ManyBody.propagator Hs t).2
-  have hPW : ∀ t, HasDerivAt (fun s => P s * W s) ((-I) • (P t * total (Vn t) * W t)) t := by
-    intro t
-    refine ((hasDerivAt_propagator Hs t).mul (hWd t)).congr_deriv ?_
-    change P t * I • (Hs : Op Q) * W t + P t * (-I) • (((Hs : Op Q) + total (Vn t)) * W t) = _
-    simp only [mul_smul_comm, smul_mul_assoc, neg_smul, mul_neg, add_mul, mul_add, smul_add,
-      mul_assoc, add_neg_cancel_left]
   have hWu : ∀ t, W t ∈ unitary (Op Q) :=
     mem_unitary_of_hasDerivAt (fun t => Hs.2.add
       (hstage.drive_hermitian t).isSelfAdjoint_total) hW0 hWd
-  have hw0 : 0 ≤ w := (norm_nonneg _).trans (hw 0)
-  have hD1 : ‖W (T / 2) - P (-(T / 2))‖ ≤ w * (T / 2) := by
-    have h1 := norm_image_sub_le_of_norm_deriv_le_segment' (C := w)
-      (f := fun s => P s * W s) (a := 0) (b := T / 2)
-      (fun s _ => (hPW s).hasDerivWithinAt) (fun s _ => by
-        rw [norm_smul, norm_neg, Complex.norm_I, one_mul,
-          CStarRing.norm_mul_mem_unitary _ (hWu s), CStarRing.norm_mem_unitary_mul _ (hPu s)]
-        exact hw s) (T / 2) (Set.right_mem_Icc.2 (by positivity))
-    have hP0 : P 0 = 1 := by simp [hP, ManyBody.propagator_zero]
-    rw [hP0, hW0, mul_one, sub_zero] at h1
-    have e : W (T / 2) - P (-(T / 2)) = star (P (T / 2)) * (P (T / 2) * W (T / 2) - 1) := by
-      rw [mul_sub, ← mul_assoc, Unitary.star_mul_self_of_mem (hPu _), one_mul, mul_one]
-      simp only [hP, ManyBody.star_propagator]
-    rw [e, CStarRing.norm_mem_unitary_mul _ (Unitary.star_mem (hPu _))]
-    exact h1
+  have hD1 : ‖W (T / 2) - P (-(T / 2))‖ ≤ w * (T / 2) :=
+    norm_sub_propagator_le Hs (fun t => (hstage.drive_hermitian t).isSelfAdjoint_total) hw hW0 hWd
+      (by positivity)
   -- the kicked system in the frame `Y0`
   set G : Op Q := X * W (T / 2) with hG
   set G0 : Op Q := X * P (-(T / 2)) with hG0
@@ -367,20 +379,10 @@ theorem norm_kicked_sub_le (hT : 0 < T) {N : ℕ} {U : ℝ → Op Q} (hU0 : U 0 
     simp only [star_mul, star_star, mul_assoc, hc]
   rw [hconj, CStarRing.norm_mul_mem_unitary _ (Unitary.star_mem hY0u),
     CStarRing.norm_mem_unitary_mul _ hY0u]
-  have hsplit : star (G ^ n) * O * G ^ n - star (G0 ^ n) * O * G0 ^ n
-      = star (G ^ n - G0 ^ n) * O * G ^ n + star (G0 ^ n) * O * (G ^ n - G0 ^ n) := by
-    rw [star_sub, sub_mul, sub_mul, mul_sub, sub_add_sub_cancel]
-  rw [hsplit]
-  have h1 : ‖star (G ^ n - G0 ^ n) * O * G ^ n‖ ≤ n * (w * (T / 2)) * ‖O‖ := by
-    rw [CStarRing.norm_mul_mem_unitary _ (pow_mem hGu n)]
-    refine (norm_mul_le _ _).trans ?_
-    rw [norm_star]
-    exact mul_le_mul_of_nonneg_right hGG (norm_nonneg _)
-  have h2 : ‖star (G0 ^ n) * O * (G ^ n - G0 ^ n)‖ ≤ ‖O‖ * (n * (w * (T / 2))) := by
-    refine (norm_mul_le _ _).trans ?_
-    rw [CStarRing.norm_mem_unitary_mul _ (Unitary.star_mem (pow_mem hG0u n))]
-    exact mul_le_mul_of_nonneg_left hGG (norm_nonneg _)
-  refine (norm_add_le _ _).trans ((add_le_add h1 h2).trans_eq ?_)
+  refine (norm_star_mul_mul_sub_le_of_norm_le_one
+    (CStarRing.norm_le_one_of_mem_unitary (pow_mem hGu n))
+    (CStarRing.norm_le_one_of_mem_unitary (pow_mem hG0u n)) O).trans ?_
+  refine (mul_le_mul_of_nonneg_left hGG (by positivity)).trans_eq ?_
   ring
 
 end IsDrive

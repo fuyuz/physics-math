@@ -47,6 +47,84 @@ open PhysicsMath.QuantumMechanics.ManyBody PhysicsMath.Mathematics LocalPotentia
 variable {Λ : Type*} [Fintype Λ] [DecidableEq Λ] [PseudoMetricSpace Λ]
 variable {Q : Λ → Type*} [∀ x, Fintype (Q x)] [∀ x, DecidableEq (Q x)]
 
+/-- The commutator of one term `W_Z` with `τ_u O`: a set that meets the neighbourhood of radius
+`R` of `X` is bounded by the norms, one outside by the bound of Lieb and Robinson. -/
+private theorem norm_commutator_term_le {Φ : Interaction Q} {μ s R u : ℝ} (hΦ : Φ.IsLocal μ s)
+    (hμ : 0 ≤ μ) (W : LocalPotential Q) (hR : 0 ≤ R) (hs : 0 ≤ s) {X : Finset Λ} {O : Op Q}
+    (hO : IsSupportedOn X O) (Z : Finset Λ) :
+    ‖W.1 Z * ManyBody.heisenberg Φ.hamiltonian u O
+        - ManyBody.heisenberg Φ.hamiltonian u O * W.1 Z‖
+      ≤ 2 * ‖O‖ * ((∑ y ∈ neighbourhood X R, if y ∈ Z then ‖W.1 Z‖ else 0)
+          + Real.exp (2 * s * |u|) * Real.exp (-(μ * R / 2)) * ∑ x ∈ X, ∑ y,
+            if y ∈ Z then Real.exp (-(μ / 2) * dist x y) * ‖W.1 Z‖ else 0) := by
+  set B := neighbourhood X R with hB
+  set E : ℝ := Real.exp (2 * s * |u|) * Real.exp (-(μ * R / 2)) with hE
+  set A := ManyBody.heisenberg Φ.hamiltonian u O with hA
+  have hnear : 0 ≤ ∑ y ∈ B, if y ∈ Z then ‖W.1 Z‖ else 0 := sum_nonneg fun y _ => by
+    split_ifs
+    exacts [norm_nonneg _, le_rfl]
+  have hfar : 0 ≤ ∑ x ∈ X, ∑ y,
+      if y ∈ Z then Real.exp (-(μ / 2) * dist x y) * ‖W.1 Z‖ else 0 :=
+    sum_nonneg fun x _ => sum_nonneg fun y _ => by
+      split_ifs
+      exacts [by positivity, le_rfl]
+  have hE0 : 0 ≤ E := by positivity
+  by_cases hZ : Disjoint Z B
+  swap
+  · obtain ⟨y, hyZ, hyB⟩ := not_disjoint_iff.1 hZ
+    have h2 : ‖W.1 Z‖ ≤ ∑ y ∈ B, if y ∈ Z then ‖W.1 Z‖ else 0 := by
+      refine le_trans ?_ (single_le_sum (fun z _ => ?_) hyB)
+      · rw [ite_eq_left hyZ]
+      · split_ifs
+        exacts [norm_nonneg _, le_rfl]
+    refine (norm_commutator_le _ _).trans ?_
+    rw [hA, norm_heisenberg]
+    refine le_trans (le_of_eq (by ring)) (mul_le_mul_of_nonneg_left
+      (le_add_of_le_of_nonneg h2 (mul_nonneg hE0 hfar)) (by positivity))
+  have hdist : ∀ x ∈ X, ∀ y ∈ Z, R ≤ dist x y := by
+    intro x hx y hy
+    by_contra hc
+    refine disjoint_left.1 hZ hy ?_
+    exact mem_filter.2 ⟨mem_univ _, x, hx, (not_le.1 hc).le⟩
+  have hXZ : Disjoint X Z := by
+    refine disjoint_left.2 fun x hx hxZ => disjoint_left.1 hZ hxZ ?_
+    exact mem_filter.2 ⟨mem_univ _, x, hx, by rwa [dist_self]⟩
+  have h3 : decaySum μ X Z * ‖W.1 Z‖
+      ≤ Real.exp (-(μ * R / 2)) * ∑ x ∈ X, ∑ y,
+          if y ∈ Z then Real.exp (-(μ / 2) * dist x y) * ‖W.1 Z‖ else 0 := by
+    rw [decaySum, sum_mul, mul_sum]
+    refine sum_le_sum fun x hx => ?_
+    rcases Z.eq_empty_or_nonempty with rfl | hne
+    · simp [W.apply_empty]
+    obtain ⟨y, hy, hxy⟩ := Z.finite_toSet.isCompact.exists_infDist_eq_dist
+      (coe_nonempty.2 hne) x
+    have h4 : Real.exp (-μ * Metric.infDist x (Z : Set Λ))
+        ≤ Real.exp (-(μ * R / 2)) * Real.exp (-(μ / 2) * dist x y) := by
+      rw [← Real.exp_add, Real.exp_le_exp, hxy]
+      nlinarith [mul_le_mul_of_nonneg_left (hdist x hx y hy) hμ]
+    refine (mul_le_mul_of_nonneg_right h4 (norm_nonneg _)).trans ?_
+    rw [mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
+    refine le_trans ?_ (single_le_sum (fun z _ => ?_) (mem_univ y))
+    · rw [ite_eq_left (mem_coe.1 hy)]
+    · split_ifs
+      exacts [by positivity, le_rfl]
+  have h5 := norm_commutator_heisenberg_le_sum Φ hΦ hμ hO (W.supported Z) u
+  rw [ite_eq_left hXZ, zero_add, ← hA] at h5
+  have e : ‖W.1 Z * A - A * W.1 Z‖ = ‖A * W.1 Z - W.1 Z * A‖ := norm_sub_rev _ _
+  rw [e]
+  refine h5.trans ?_
+  have h6 : decaySum μ X Z * ‖W.1 Z‖ * (Real.exp (2 * s * |u|) - 1)
+      ≤ E * ∑ x ∈ X, ∑ y,
+          if y ∈ Z then Real.exp (-(μ / 2) * dist x y) * ‖W.1 Z‖ else 0 := by
+    refine (mul_le_mul h3 (sub_le_self _ zero_le_one)
+      (sub_nonneg.2 (Real.one_le_exp (by positivity)))
+      (mul_nonneg (Real.exp_pos _).le hfar)).trans_eq ?_
+    rw [hE]
+    ring
+  refine le_trans (le_of_eq (by ring)) (mul_le_mul_of_nonneg_left
+    (le_add_of_nonneg_of_le hnear h6) (by positivity))
+
 /-- The commutators of the terms of a potential with `τ_u O`: inside the radius `R` bounded by the
 norms, outside by the bound of Lieb and Robinson. -/
 private theorem sum_norm_commutator_le {Φ : Interaction Q} {μ s v R K u : ℝ}
@@ -62,75 +140,8 @@ private theorem sum_norm_commutator_le {Φ : Interaction Q} {μ s v R K u : ℝ}
   set A := ManyBody.heisenberg Φ.hamiltonian u O with hA
   have hterm : ∀ y, ∑ Z with y ∈ Z, ‖W.1 Z‖ ≤ v := fun y => by
     simpa using hW y
-  -- every set is near (it meets `B`) or far (all its sites are farther than `R` from `X`)
-  have h1 : ∀ Z : Finset Λ, ‖W.1 Z * A - A * W.1 Z‖
-      ≤ 2 * ‖O‖ * ((∑ y ∈ B, if y ∈ Z then ‖W.1 Z‖ else 0)
-          + E * ∑ x ∈ X, ∑ y, if y ∈ Z then Real.exp (-(μ / 2) * dist x y) * ‖W.1 Z‖ else 0) := by
-    intro Z
-    have hnear : 0 ≤ ∑ y ∈ B, if y ∈ Z then ‖W.1 Z‖ else 0 := sum_nonneg fun y _ => by
-      split_ifs
-      exacts [norm_nonneg _, le_rfl]
-    have hfar : 0 ≤ ∑ x ∈ X, ∑ y,
-        if y ∈ Z then Real.exp (-(μ / 2) * dist x y) * ‖W.1 Z‖ else 0 :=
-      sum_nonneg fun x _ => sum_nonneg fun y _ => by
-        split_ifs
-        exacts [by positivity, le_rfl]
-    have hE0 : 0 ≤ E := by positivity
-    by_cases hZ : Disjoint Z B
-    swap
-    · obtain ⟨y, hyZ, hyB⟩ := not_disjoint_iff.1 hZ
-      have h2 : ‖W.1 Z‖ ≤ ∑ y ∈ B, if y ∈ Z then ‖W.1 Z‖ else 0 := by
-        refine le_trans ?_ (single_le_sum (fun z _ => ?_) hyB)
-        · rw [ite_eq_left hyZ]
-        · split_ifs
-          exacts [norm_nonneg _, le_rfl]
-      refine (norm_commutator_le _ _).trans ?_
-      rw [hA, norm_heisenberg]
-      refine le_trans (le_of_eq (by ring)) (mul_le_mul_of_nonneg_left
-        (le_add_of_le_of_nonneg h2 (mul_nonneg hE0 hfar)) (by positivity))
-    have hdist : ∀ x ∈ X, ∀ y ∈ Z, R ≤ dist x y := by
-      intro x hx y hy
-      by_contra hc
-      refine disjoint_left.1 hZ hy ?_
-      exact mem_filter.2 ⟨mem_univ _, x, hx, (not_le.1 hc).le⟩
-    have hXZ : Disjoint X Z := by
-      refine disjoint_left.2 fun x hx hxZ => disjoint_left.1 hZ hxZ ?_
-      exact mem_filter.2 ⟨mem_univ _, x, hx, by rwa [dist_self]⟩
-    have h3 : decaySum μ X Z * ‖W.1 Z‖
-        ≤ Real.exp (-(μ * R / 2)) * ∑ x ∈ X, ∑ y,
-            if y ∈ Z then Real.exp (-(μ / 2) * dist x y) * ‖W.1 Z‖ else 0 := by
-      rw [decaySum, sum_mul, mul_sum]
-      refine sum_le_sum fun x hx => ?_
-      rcases Z.eq_empty_or_nonempty with rfl | hne
-      · simp [W.apply_empty]
-      obtain ⟨y, hy, hxy⟩ := Z.finite_toSet.isCompact.exists_infDist_eq_dist
-        (coe_nonempty.2 hne) x
-      have h4 : Real.exp (-μ * Metric.infDist x (Z : Set Λ))
-          ≤ Real.exp (-(μ * R / 2)) * Real.exp (-(μ / 2) * dist x y) := by
-        rw [← Real.exp_add, Real.exp_le_exp, hxy]
-        nlinarith [mul_le_mul_of_nonneg_left (hdist x hx y hy) hμ]
-      refine (mul_le_mul_of_nonneg_right h4 (norm_nonneg _)).trans ?_
-      rw [mul_assoc]
-      refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
-      refine le_trans ?_ (single_le_sum (fun z _ => ?_) (mem_univ y))
-      · rw [ite_eq_left (mem_coe.1 hy)]
-      · split_ifs
-        exacts [by positivity, le_rfl]
-    have h5 := norm_commutator_heisenberg_le_sum Φ hΦ hμ hO (W.supported Z) u
-    rw [ite_eq_left hXZ, zero_add, ← hA] at h5
-    have e : ‖W.1 Z * A - A * W.1 Z‖ = ‖A * W.1 Z - W.1 Z * A‖ := norm_sub_rev _ _
-    rw [e]
-    refine h5.trans ?_
-    have h6 : decaySum μ X Z * ‖W.1 Z‖ * (Real.exp (2 * s * |u|) - 1)
-        ≤ E * ∑ x ∈ X, ∑ y,
-            if y ∈ Z then Real.exp (-(μ / 2) * dist x y) * ‖W.1 Z‖ else 0 := by
-      refine (mul_le_mul h3 (sub_le_self _ zero_le_one)
-        (sub_nonneg.2 (Real.one_le_exp (by positivity)))
-        (mul_nonneg (Real.exp_pos _).le hfar)).trans_eq ?_
-      rw [hE]
-      ring
-    refine le_trans (le_of_eq (by ring)) (mul_le_mul_of_nonneg_left
-      (le_add_of_nonneg_of_le hnear h6) (by positivity))
+  have h1 := norm_commutator_term_le (u := u) hΦ hμ W hR hs hO
+  rw [← hB, ← hE, ← hA] at h1
   refine (sum_le_sum fun Z _ => h1 Z).trans ?_
   rw [← mul_sum, sum_add_distrib, ← mul_sum]
   have h2 : ∑ Z : Finset Λ, ∑ y ∈ B, (if y ∈ Z then ‖W.1 Z‖ else 0) ≤ B.card * v := by
@@ -162,6 +173,31 @@ variable {T : ℝ} {D : LocalPotential Q} {V : ℝ → LocalPotential Q} (h : Is
 
 include h
 
+/-- The effective static part of a clustered drive is a local interaction, with the decay rate
+`κ₀ / (4a)` and the strength `3J / κ₀`. -/
+private theorem isLocal_effective (hT : 0 < T) (hJ : 0 ≤ J) (hκ : 0 < κ₀) (hN : 1 ≤ N)
+    (hfast : 256 * N * T * J ≤ κ₀) (hD : D.HasStrength κ₀ J)
+    (hV : ∀ t, (V t).HasStrength κ₀ J) (ha : 0 < a)
+    (hc : (rotationStage false T D V (N + 1)).1.IsClustered a)
+    (hH : (rotationStage false T D V (N + 1)).1.IsHermitian) :
+    ((rotationStage false T D V (N + 1)).1.toInteraction hH).IsLocal (κ₀ / (4 * a))
+      (3 * J / κ₀) := by
+  have h3 := isLocal_toInteraction hH hc ha (half_pos hκ)
+    (h.hasStrength_effective false hT hJ hκ hN hfast hD hV)
+  have e : κ₀ / 2 / (2 * a) = κ₀ / (4 * a) := by ring
+  rw [e] at h3
+  have hu : 128 * T * J ^ 2 / κ₀ ≤ J / 2 := effective_change_le_half hT.le hJ hκ hN hfast
+  have he : 2 ≤ Real.exp 1 := by
+    have := Real.add_one_le_exp 1
+    linarith
+  refine fun x => (h3 x).trans ?_
+  have h4 : 2 / (Real.exp 1 * (κ₀ / 2)) ≤ 2 / κ₀ :=
+    div_le_div_of_nonneg_left zero_le_two hκ (by nlinarith)
+  calc 2 / (Real.exp 1 * (κ₀ / 2)) * (J + 128 * T * J ^ 2 / κ₀)
+      ≤ 2 / κ₀ * (J + J / 2) := mul_le_mul h4 (add_le_add le_rfl hu)
+        (add_nonneg hJ (by positivity)) (by positivity)
+    _ = 3 * J / κ₀ := by ring
+
 /-- **Local observables follow the effective Hamiltonian**: for clustered potentials, any
 solution of `U' = -i H U`, `U 0 = 1`, the effective Hamiltonian `H* = D*`, an operator `O` of the
 sites `X` and every `R ≥ 0`, at the time `t = m T`
@@ -187,42 +223,15 @@ theorem norm_observable_sub_le (hT : 0 < T) (hJ : 0 ≤ J) (hκ : 0 < κ₀) (hN
   set s : ℝ := 3 * J / κ₀ with hs
   have hstage := h.isDrive_rotationStage false hT.ne' (N + 1)
   have hframe := h.isFrame_rotationStage false hT.ne' (N + 1)
-  obtain ⟨h1, h2⟩ := h.hasStrength_rotationStage false hT hJ hκ hN hfast hD hV
+  have h2 := (h.hasStrength_rotationStage false hT hJ hκ hN hfast hD hV).2
   have hv0 : 0 ≤ v := by positivity
   have hμ0 : 0 ≤ μ := by positivity
   have hs0 : 0 ≤ s := by positivity
   -- `D*` is a local interaction
   have hDnc := (h.isClustered_rotationStage false hT.ne' hDc hVc (N + 1)).1
-  have hDs : Dn.HasStrength (κ₀ / 2) (J + 128 * T * J ^ 2 / κ₀) := by
-    have h3 := (hD.mono (κ' := κ₀ / 2) (by linarith) le_rfl).add h1
-    rwa [add_sub_cancel] at h3
   set Φ := Dn.toInteraction hstage.static_hermitian with hΦdef
-  have hΦ : Φ.IsLocal μ s := by
-    have h3 := isLocal_toInteraction hstage.static_hermitian hDnc ha (half_pos hκ) hDs
-    have e : κ₀ / 2 / (2 * a) = μ := by
-      rw [hμ]
-      ring
-    rw [e, ← hΦdef] at h3
-    have hfast1 : 256 * (T * J) ≤ κ₀ := by
-      refine le_trans ?_ hfast
-      have := mul_le_mul_of_nonneg_right (show (1 : ℝ) ≤ N by exact_mod_cast hN)
-        (mul_nonneg hT.le hJ)
-      nlinarith
-    have hu : 128 * T * J ^ 2 / κ₀ ≤ J / 2 := by
-      rw [div_le_iff₀ hκ]
-      nlinarith [mul_le_mul_of_nonneg_left hfast1 hJ]
-    have he : 2 ≤ Real.exp 1 := by
-      have := Real.add_one_le_exp 1
-      linarith
-    refine fun x => (h3 x).trans ?_
-    have h4 : 2 / (Real.exp 1 * (κ₀ / 2)) ≤ 2 / κ₀ :=
-      div_le_div_of_nonneg_left zero_le_two hκ (by nlinarith)
-    calc 2 / (Real.exp 1 * (κ₀ / 2)) * (J + 128 * T * J ^ 2 / κ₀)
-        ≤ 2 / κ₀ * (J + J / 2) := mul_le_mul h4 (add_le_add le_rfl hu)
-          (add_nonneg hJ (by positivity)) (by positivity)
-      _ = s := by
-          rw [hs]
-          ring
+  have hΦ : Φ.IsLocal μ s :=
+    h.isLocal_effective hT hJ hκ hN hfast hD hV ha hDnc hstage.static_hermitian
   have hHΦ : Φ.hamiltonian = Hs :=
     Subtype.ext ((hamiltonian_toInteraction hstage.static_hermitian).trans hHs.symm)
   -- the evolution in the rotating frame
