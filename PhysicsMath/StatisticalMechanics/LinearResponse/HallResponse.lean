@@ -48,6 +48,7 @@ by `k ↦ k + (e/ħ) a`, and the filled states of `H(k)` as the initial state.
 - `staticResponse`: `M_cb`
 
 ## Main results
+The first limits are in `HallResponse/FieldDerivative.lean` and `HallResponse/TimeLimits.lean`.
 - `hasDerivAt_current`, `tendsto_conductivityAt`: the first two limits
 - `tendsto_adiabaticConductivity_xy`, `tendsto_adiabaticConductivity_yx`: the third
 - `tendsto_antisymm_adiabaticConductivity`: the antisymmetric part

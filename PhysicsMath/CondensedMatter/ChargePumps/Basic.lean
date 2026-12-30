@@ -34,8 +34,8 @@ Hamiltonian is an input.
 - `exists_abs_transportedCharge_sub_chernNumber_le`: **Thouless's theorem**,
   `|Q(T) - C| ≤ K ħ / T`
 - `tendsto_transportedCharge`: `Q → C` for slow driving
-- `chernNumber_filledBand_eq_of_continuousOn`: the integer does not change along a continuous
-  family of pumps with an open gap
+- `chernNumber_filledBand_eq_of_continuousOn` (`Robustness.lean`): the integer does not change
+  along a continuous family of pumps with an open gap
 
 ## Not covered
 Interactions, disorder, finite temperature, boundaries of the sample (where the pumped charge is

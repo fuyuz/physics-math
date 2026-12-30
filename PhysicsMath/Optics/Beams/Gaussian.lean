@@ -118,7 +118,7 @@ theorem isParaxialOn_gaussianBeam (k : ℝ) {q₀ : ℂ} (hq : q₀.im ≠ 0) :
   rw [hD 2, hx 0 (by decide) rfl, hx 1 (by decide) rfl]
   simp only [hc, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
     Matrix.tail_cons, Matrix.head_cons]
-  linear_combination (-(gaussianBeam k q₀ v) * k ^ 2 * (Z v)⁻¹ ^ 2 * 0) * I_sq
+  ring
 
 /-! ### The waist -/
 
@@ -131,11 +131,11 @@ noncomputable def beamWidth (k w₀ z : ℝ) : ℝ :=
 noncomputable def waistBeam (k w₀ : ℝ) : (Fin 3 → ℝ) → ℂ :=
   gaussianBeam k (-(I * (k * w₀ ^ 2 / 2 : ℝ)))
 
-theorem isParaxialOn_waistBeam {k w₀ : ℝ} (hk : 0 < k) (hw : w₀ ≠ 0) :
+theorem isParaxialOn_waistBeam {k w₀ : ℝ} (hk : k ≠ 0) (hw : w₀ ≠ 0) :
     IsParaxialOn k (waistBeam k w₀) Set.univ := by
   refine isParaxialOn_gaussianBeam k ?_
-  have : 0 < k * w₀ ^ 2 / 2 := by positivity
-  simpa [← ofReal_pow] using this.ne'
+  have : k * w₀ ^ 2 / 2 ≠ 0 := div_ne_zero (mul_ne_zero hk (pow_ne_zero 2 hw)) two_ne_zero
+  simpa [← ofReal_pow] using this
 
 /-- **The intensity of a Gaussian beam**: `(w₀/w)² e^{-2ρ²/w²}`. -/
 theorem normSq_gaussianBeam_waist {k w₀ : ℝ} (hk : 0 < k) (hw : 0 < w₀) (x y z : ℝ) :

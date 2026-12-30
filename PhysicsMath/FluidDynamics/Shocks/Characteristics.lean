@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.DecayBound
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -101,35 +102,20 @@ theorem eq_along_characteristic (hc : ContDiff ℝ 1 c)
         ((abs_nonneg _).trans hlip)).trans_eq ?_
       rw [hK]
       ring
-  -- Gronwall: `w² exp (-2Kt)` does not increase and vanishes at `t = 0`.
-  set g : ℝ → ℝ := fun t => w t ^ 2 * exp (-(2 * K) * t) with hg
-  have hgc : ContinuousOn g (Icc 0 t₁) :=
-    ((hucurve.sub continuousOn_const).pow 2).mul (by fun_prop)
-  have hanti : AntitoneOn g (Icc 0 t₁) := by
-    have key : ∀ t ∈ Ioo 0 t₁, ∃ g', HasDerivAt g g' t ∧ g' ≤ 0 := by
-      intro t ht
-      obtain ⟨w', hw', hle⟩ := hderiv t ht
-      refine ⟨_, (hw'.fun_pow 2).fun_mul (((hasDerivAt_id t).const_mul (-(2 * K))).exp), ?_⟩
-      have h1 : w t * w' ≤ K * w t ^ 2 := by
+  -- Gronwall for `w²`, which vanishes at `t = 0`
+  choose! w' hw' hle using hderiv
+  have h1 := le_mul_exp_neg_of_hasDerivAt_Ioo (E := fun t => w t ^ 2) (c := -(2 * K))
+    ((hucurve.sub continuousOn_const).pow 2) (fun t ht => (hw' t ht).fun_pow 2)
+    (fun t ht => by
+      have h1 : w t * w' t ≤ K * w t ^ 2 := by
         refine (le_abs_self _).trans ?_
         rw [abs_mul, ← sq_abs (w t), sq, ← mul_assoc, mul_comm K, mul_assoc]
-        exact mul_le_mul_of_nonneg_left hle (abs_nonneg _)
-      have h2 := mul_le_mul_of_nonneg_right h1 (exp_pos (-(2 * K) * t)).le
-      simp only [id, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, mul_one]
-      linarith
-    refine antitoneOn_of_deriv_nonpos (convex_Icc _ _) hgc ?_ ?_
-    · rw [interior_Icc]
-      intro t ht
-      obtain ⟨g', h, -⟩ := key t ht
-      exact h.differentiableAt.differentiableWithinAt
-    · rw [interior_Icc]
-      intro t ht
-      obtain ⟨g', h, h'⟩ := key t ht
-      rwa [h.deriv]
-  have h0 : g 0 = 0 := by simp [hg, hw, hγ]
-  have h1 : g t₁ ≤ 0 := h0 ▸ hanti (left_mem_Icc.2 ht₁.1) (right_mem_Icc.2 ht₁.1) ht₁.1
-  have h2 : w t₁ ^ 2 = 0 :=
-    le_antisymm (nonpos_of_mul_nonpos_left h1 (exp_pos _)) (sq_nonneg _)
+        exact mul_le_mul_of_nonneg_left (hle t ht) (abs_nonneg _)
+      simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
+      linarith) (right_mem_Icc.2 ht₁.1)
+  have h0 : w 0 = 0 := by simp [hw, hγ]
+  rw [h0, zero_pow two_ne_zero, zero_mul] at h1
+  have h2 : w t₁ ^ 2 = 0 := le_antisymm h1 (sq_nonneg _)
   exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h2)
 
 /-- **Crossing characteristics**: if the characteristic that starts at `x₁ < x₂` is faster than the

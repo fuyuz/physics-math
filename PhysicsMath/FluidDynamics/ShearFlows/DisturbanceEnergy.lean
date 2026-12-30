@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ProductRule
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import PhysicsMath.FluidDynamics.Layers.Flow
@@ -21,6 +22,8 @@ Those of `IsLayerFlow`, with no slip at both plates.
 
 ## Main results
 - `hasDerivAt_disturbanceEnergy`: the equation of Reynolds and Orr
+- `spatialDiv_sub_parallelFlow`, `isCellPeriodic_sub_parallelFlow`: the disturbance of a parallel
+  flow keeps the divergence and the periods
 
 ## References
 - O. Reynolds, *On the dynamical theory of incompressible viscous fluids and the determination of
@@ -65,6 +68,41 @@ theorem partialDeriv_comp_height {V : ℝ → ℝ} (hV : Differentiable ℝ V) (
 
 variable {lam mu ρ₀ h L₁ L₂ G S T : ℝ} {V : ℝ → ℝ} {v : VectorField} {p : ScalarField}
 
+theorem isCellPeriodic_sub_parallelFlow (hv : IsCellPeriodic L₁ L₂ v) :
+    IsCellPeriodic L₁ L₂ fun x i => v x i - parallelFlow V x i := by
+  intro x
+  refine ⟨funext fun i => ?_, funext fun i => ?_⟩
+  · simp [(hv x).1, parallelFlow]
+  · simp [(hv x).2, parallelFlow]
+
+/-- A parallel flow has no divergence: the disturbance has that of the whole flow. -/
+theorem spatialDiv_sub_parallelFlow (hV : Differentiable ℝ V) (hv : Differentiable ℝ v)
+    (x : Event) :
+    spatialDiv (fun x i => v x i - parallelFlow V x i) x = spatialDiv v x := by
+  refine Finset.sum_congr rfl fun j _ => ?_
+  have hP : DifferentiableAt ℝ (fun y => parallelFlow V y j) x := by
+    fin_cases j
+    · exact (hV _).comp x (differentiableAt_apply (3 : Fin 4) x)
+    · exact differentiableAt_const _
+    · exact differentiableAt_const _
+  have zero : partialDeriv j.succ (fun y => parallelFlow V y j) x = 0 := by
+    fin_cases j
+    · have e : (0 : Fin 3).succ = 1 := rfl
+      have s1 : (Pi.single 1 1 : Event) 3 = 0 := Pi.single_eq_of_ne (by decide) _
+      simp only [Fin.zero_eta, e]
+      change partialDeriv 1 (fun y : Event => V (y 3)) _ = 0
+      rw [partialDeriv_comp_height hV, s1, mul_zero]
+    · exact partialDeriv_const _ (0 : ℝ) _
+    · exact partialDeriv_const _ (0 : ℝ) _
+  rw [partialDeriv_sub (differentiableAt_pi.1 (hv x) j) hP, zero, sub_zero]
+
+/-- At a wall that moves with the basic flow the disturbance vanishes. -/
+theorem sub_parallelFlow_layerPoint {S : Set ℝ} {t z : ℝ}
+    (hv : NoSlip S v z ![V z, 0, 0]) (ht : t ∈ S) (x y : ℝ) :
+    (fun i => v (layerPoint t x y z) i - parallelFlow V (layerPoint t x y z) i) = 0 := by
+  funext i
+  simp only [hv.layerPoint ht, parallelFlow, layerPoint_apply_three, sub_self, Pi.zero_apply]
+
 /-- **The balance of the energy of a disturbance** (Reynolds, Orr):
 `d/dt E = −ν ∫|∇w|² − ∫ V' w₁ w₃` for `w = v − V e₁`. -/
 theorem hasDerivAt_disturbanceEnergy
@@ -85,12 +123,7 @@ theorem hasDerivAt_disturbanceEnergy
   have hv := H.contDiff_velocity
   have hP : ContDiff ℝ 2 (parallelFlow V) := contDiff_parallelFlow hV
   have hwc : ContDiff ℝ 2 w := hv.sub hP
-  have pw : IsCellPeriodic L₁ L₂ w := by
-    have pP : IsCellPeriodic L₁ L₂ (parallelFlow V) := by
-      intro x
-      simp [parallelFlow]
-    exact fun x => ⟨funext fun i => by simp only [hw, (H.periodic_velocity x).1, (pP x).1],
-      funext fun i => by simp only [hw, (H.periodic_velocity x).2, (pP x).2]⟩
+  have pw : IsCellPeriodic L₁ L₂ w := isCellPeriodic_sub_parallelFlow H.periodic_velocity
   have hw1 : ContDiff ℝ 1 w := hwc.of_le one_le_two
   have hwj : ∀ j, ContDiff ℝ 2 fun y => w y j := contDiff_pi.1 hwc
   have hwj1 : ∀ j, ContDiff ℝ 1 fun y => w y j := contDiff_pi.1 hw1
@@ -152,57 +185,30 @@ theorem hasDerivAt_disturbanceEnergy
       simp only [Fin.reduceFinMk, h3, mul_one, ite_true]
       rw [partialDeriv_comp_height (hV1.differentiable one_ne_zero)]
       rw [h3, mul_one]
-  have hdivw : ∀ x y, ∀ z ∈ Icc 0 h, spatialDiv w (layerPoint t x y z) = 0 := by
-    intro x y z hz
-    have h0 := H.div_eq_zero ht x y z hz
-    rw [spatialDiv] at h0 ⊢
-    rw [← h0]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [dv j, dP]
-    fin_cases j
-    · simp
-    · simp
-    · simp
-  have wall0 : ∀ x y, w (layerPoint t x y 0) = 0 := fun x y => by
-    funext i
-    simp only [hw, lower.layerPoint ht, parallelFlow, layerPoint_apply_three, sub_self,
-      Pi.zero_apply]
-  have wallh : ∀ x y, w (layerPoint t x y h) = 0 := fun x y => by
-    funext i
-    simp only [hw, upper.layerPoint ht, parallelFlow, layerPoint_apply_three, sub_self,
-      Pi.zero_apply]
-  -- the terms of `∫ w · ∂ₜw`
-  set A : ScalarField := fun x => ∑ i : Fin 3, w x i
-    * ∑ j : Fin 3, w x j * partialDeriv j.succ (fun y => w y i) x with hA
-  set B : ScalarField := fun x => ∑ i : Fin 3, w x i * partialDeriv i.succ p x with hB
-  set C : ScalarField := fun x => ∑ i : Fin 3, w x i * spatialLaplacian (fun y => w y i) x
-    with hC
+  have hdivw : ∀ x y, ∀ z ∈ Icc 0 h, spatialDiv w (layerPoint t x y z) = 0 := fun x y z hz =>
+    (spatialDiv_sub_parallelFlow hVd (hv.differentiable two_ne_zero) _).trans
+      (H.div_eq_zero ht x y z hz)
+  have wall0 : ∀ x y, w (layerPoint t x y 0) = 0 := sub_parallelFlow_layerPoint lower ht
+  have wallh : ∀ x y, w (layerPoint t x y h) = 0 := sub_parallelFlow_layerPoint upper ht
+  -- the force that the basic flow exerts on the disturbance
+  set f : VectorField := fun x i => -(V (x 3) * partialDeriv 1 (fun y => w y i) x)
+    + -(if i = 0 then deriv V (x 3) * w x 2 else 0) with hf
   set E : ScalarField := fun x => ∑ i : Fin 3, w x i * partialDeriv 1 (fun y => w y i) x with hE
   set K : ScalarField := fun x => V (x 3) * E x with hK
   set R : ScalarField := fun x => deriv V (x 3) * (w x 0 * w x 2) with hR
-  have cA : Continuous A := continuous_finsetSum _ fun i _ => (hwn i).mul
-    (continuous_finsetSum _ fun j _ => (hwn j).mul (hd _ _))
-  have cB : Continuous B := continuous_finsetSum _ fun i _ =>
-    (hwn i).mul (continuous_partialDeriv H.contDiff_pressure)
-  have cC : Continuous C := continuous_finsetSum _ fun i _ => (hwn i).mul
-    (continuous_finsetSum _ fun j _ => continuous_partialDeriv
-      (contDiff_partialDeriv (n := 1) (hwj i)))
-  have cE : Continuous E := continuous_finsetSum _ fun i _ => (hwn i).mul (hd _ _)
-  have cK : Continuous K := hVx.continuous.mul cE
-  have cR : Continuous R := cV'.mul ((hwn 0).mul (hwn 2))
-  have key : layerIntegral L₁ L₂ h (fun x => ∑ i : Fin 3, w x i * partialDeriv 0 (fun y => w y i) x)
-      t = layerIntegral L₁ L₂ h
-        (fun x => -A x + -(ρ₀⁻¹) * B x + mu / ρ₀ * C x + -K x + -R x) t := by
-    refine layerIntegral_congr hh.le fun x y z hz => ?_
-    set q := layerPoint t x y z with hq
-    have qz : q 3 = z := rfl
-    have hns : ∀ i : Fin 3, partialDeriv 0 (fun y => w y i) q
-        = -(∑ j : Fin 3, w q j * partialDeriv j.succ (fun y => w y i) q)
-          + -(ρ₀⁻¹) * partialDeriv i.succ p q
-          + mu / ρ₀ * spatialLaplacian (fun y => w y i) q
-          + -(V z * partialDeriv 1 (fun y => w y i) q)
-          + -(if i = 0 then deriv V z * w q 2 else 0) := by
-      intro i
+  have cf : Continuous f := by
+    refine continuous_pi fun i => Continuous.add (hVx.continuous.mul (hd _ _)).neg
+      (Continuous.neg ?_)
+    by_cases hi : i = 0
+    · simp only [hi, ite_true]
+      exact cV'.mul (hwn 2)
+    · simp only [hi, ite_false]
+      exact continuous_const
+  have key := hasDerivAt_layerIntegral_energy (L₁ := L₁) (L₂ := L₂) (a := ρ₀⁻¹) (ν := mu / ρ₀)
+    (f := f) (h := h) hh.le hwc H.contDiff_pressure cf pw H.periodic_pressure hdivw
+    (fun x y => by rw [wall0]; rfl) (fun x y => by rw [wallh]; rfl) fun x y z hz i => by
+      set q := layerPoint t x y z with hq
+      have qz : q 3 = z := rfl
       have h1 := H.navierStokes ht x y hz i
       rw [materialDeriv, ← hq, dv i 0, dP i 0] at h1
       have h30 : (Pi.single 0 1 : Event) 3 = 0 := Pi.single_eq_of_ne (by decide) _
@@ -232,6 +238,7 @@ theorem hasDerivAt_disturbanceEnergy
         fin_cases i <;> simp
       rw [adv, lap, force] at h1
       have base := hbase z hz
+      simp only [hf, qz]
       split at h1
       · rename_i hi
         rw [ite_eq_left hi]
@@ -239,34 +246,20 @@ theorem hasDerivAt_disturbanceEnergy
       · rename_i hi
         rw [ite_eq_right hi]
         linear_combination h1
-    simp only [hA, hB, hC, hE, hK, hR, hns, Fin.sum_univ_three, qz]
-    simp only [ite_true, Fin.reduceEq, ite_false]
+  have wall : ∀ a, (∀ x y, w (layerPoint t x y a) = 0) → planeIntegral L₁ L₂
+      (fun x => ∑ i : Fin 3, w x i * partialDeriv 3 (fun y => w y i) x) t a = 0 := by
+    intro a ha
+    rw [planeIntegral_congr (g := fun _ => 0) fun x y => by simp [ha], planeIntegral_const,
+      mul_zero]
+  have cE : Continuous E := continuous_finsetSum _ fun i _ => (hwn i).mul (hd _ _)
+  have cK : Continuous K := hVx.continuous.mul cE
+  have cR : Continuous R := cV'.mul ((hwn 0).mul (hwn 2))
+  have work : (fun x => ∑ i : Fin 3, f x i * w x i) = fun x => -K x - R x := by
+    funext x
+    simp only [hf, hK, hE, hR, Fin.sum_univ_three, ite_true, Fin.reduceEq, ite_false]
     ring
-  have c1 : Continuous fun x => -A x := cA.neg
-  have c2 : Continuous fun x => -(ρ₀⁻¹) * B x := continuous_const.mul cB
-  have c3 : Continuous fun x => mu / ρ₀ * C x := continuous_const.mul cC
-  have c4 : Continuous fun x => -K x := cK.neg
-  have c5 : Continuous fun x => -R x := cR.neg
-  have c12 := c1.fun_add c2
-  have c123 := c12.fun_add c3
-  have c1234 := c123.fun_add c4
-  rw [layerIntegral_add c1234 c5, layerIntegral_add c123 c4, layerIntegral_add c12 c3,
-    layerIntegral_add c1 c2, layerIntegral_neg, layerIntegral_const_mul,
-    layerIntegral_const_mul, layerIntegral_neg, layerIntegral_neg] at key
-  have eA : layerIntegral L₁ L₂ h A t = 0 := layerIntegral_inner_convective hh.le hwc pw hdivw
-    (fun x y => by rw [wall0]; rfl) (fun x y => by rw [wallh]; rfl)
-  have eB : layerIntegral L₁ L₂ h B t = 0 := layerIntegral_inner_gradient hh.le
-    H.contDiff_pressure hw1 H.periodic_pressure pw hdivw
-    (fun x y => by rw [wall0]; rfl) (fun x y => by rw [wallh]; rfl)
-  have eC : layerIntegral L₁ L₂ h C t = -layerIntegral L₁ L₂ h (gradSq w) t := by
-    have h1 := layerIntegral_inner_laplacian (h := h) hwc pw t
-    have z : ∀ a, (∀ x y, w (layerPoint t x y a) = 0) → planeIntegral L₁ L₂
-        (fun x => ∑ i : Fin 3, w x i * partialDeriv 3 (fun y => w y i) x) t a = 0 := by
-      intro a ha
-      rw [planeIntegral_congr (g := fun _ => 0) fun x y => by simp [ha], planeIntegral_const,
-        mul_zero]
-    rw [z h wallh, z 0 wall0, sub_zero, zero_sub] at h1
-    exact h1
+  have cK' : Continuous fun x => -K x := cK.neg
+  rw [wall h wallh, wall 0 wall0, work, layerIntegral_sub cK' cR, layerIntegral_neg] at key
   -- the transport by the basic flow integrates to zero
   have eK : layerIntegral L₁ L₂ h K t = 0 := by
     set F : ScalarField := fun x => V (x 3) * ∑ i : Fin 3, w x i ^ 2 with hF
@@ -278,35 +271,25 @@ theorem hasDerivAt_disturbanceEnergy
       simp
     have dF : partialDeriv 1 F = fun x => 2 * K x := by
       funext x
-      have h1 : HasFDerivAt (fun x : Event => V (x 3))
-          (deriv V (x 3) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 3) x :=
-        (hVd (x 3)).hasDerivAt.comp_hasFDerivAt x (hasFDerivAt_apply (𝕜 := ℝ) (3 : Fin 4) x)
-      have h2 := HasFDerivAt.fun_sum (u := Finset.univ) fun i (_ : i ∈ Finset.univ) =>
-        ((hwj1 i).differentiable one_ne_zero x).hasFDerivAt.pow 2
-      have h3 := (h1.mul h2).fderiv
-      unfold partialDeriv
-      change fderiv ℝ ((fun x : Event => V (x 3)) * fun x => ∑ i : Fin 3, w x i ^ 2) x _ = _
-      rw [h3]
+      have d1 := (hVx.differentiable one_ne_zero) x
+      have dsq : ∀ i : Fin 3, partialDeriv 1 (fun y => w y i ^ 2) x
+          = 2 * (w x i * partialDeriv 1 (fun y => w y i) x) := fun i => by
+        have d := (hwj1 i).differentiable one_ne_zero x
+        simp only [pow_two]
+        rw [partialDeriv_mul d d]
+        ring
       have s1 : (Pi.single 1 1 : Event) 3 = 0 := Pi.single_eq_of_ne (by decide) _
-      simp only [_root_.add_apply, _root_.smul_apply,
-        ContinuousLinearMap.proj_apply, s1, smul_eq_mul, mul_zero, add_zero, hK, hE,
-        Fin.sum_univ_three, partialDeriv, Nat.add_one_sub_one, pow_one, nsmul_eq_mul,
-        Nat.cast_ofNat]
+      rw [hF, partialDeriv_mul d1 (hsq.differentiable one_ne_zero x),
+        partialDeriv_comp_height hVd, s1, mul_zero, zero_mul, zero_add,
+        partialDeriv_sum (f := fun i y => w y i ^ 2) fun i _ =>
+          (((hwj1 i).pow 2).differentiable one_ne_zero) x]
+      simp only [dsq, hK, hE, ← Finset.mul_sum]
       ring
     have h1 := layerIntegral_partialDeriv_one (h := h) hFc pF t
     rw [dF, layerIntegral_const_mul] at h1
     linarith
-  simp only [eA, eB, eC, eK, neg_zero, mul_zero, add_zero, zero_add] at key
-  have hsq : ∀ s, layerIntegral L₁ L₂ h (fun x => ∑ i : Fin 3, w x i ^ 2) s
-      = ∑ i : Fin 3, layerIntegral L₁ L₂ h (fun x => w x i ^ 2) s := fun s =>
-    layerIntegral_sum _ fun i _ => (hwn i).pow 2
-  have hder := (HasDerivAt.fun_sum (u := Finset.univ) fun i (_ : i ∈ Finset.univ) =>
-    hasDerivAt_layerIntegral_sq (L₁ := L₁) (L₂ := L₂) (h := h) (hwj1 i) t).const_mul (1 / 2 : ℝ)
-  simp only [← hsq] at hder
-  refine hder.congr_deriv ?_
-  have cT : ∀ i : Fin 3, Continuous fun x => w x i * partialDeriv 0 (fun y => w y i) x :=
-    fun i => (hwn i).mul (hd _ _)
-  rw [← Finset.mul_sum, ← layerIntegral_sum _ fun i _ => cT i, key]
+  refine key.congr_deriv ?_
+  rw [eK]
   ring
 
 end PhysicsMath.FluidDynamics.ShearFlows

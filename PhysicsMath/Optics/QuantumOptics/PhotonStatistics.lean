@@ -26,6 +26,7 @@ means here: the photon distribution of a statistical mixture of coherent states.
 - `IsCoherentMixture P μ`: `p n = ∫ e^{-|α|²} |α|^{2n}/n! dμ(α)`
 
 ## Main results
+`IsCoherentMixture` and the theorems on it are in `ClassicalLight.lean`.
 - `secondOrderCoherence_coherentStatistics`, `secondOrderCoherence_thermalStatistics`,
   `secondOrderCoherence_numberStatistics`
 - `IsCoherentMixture.meanPhotonNumber_le_photonVariance`: super-Poissonian statistics

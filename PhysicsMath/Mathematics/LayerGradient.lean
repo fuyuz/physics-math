@@ -11,7 +11,6 @@ Green's identities in the cell of a periodic layer, for scalar fields and for fi
 `div v = 0`. Pure analysis; no physical assumption is used.
 
 ## Main definitions
-- `LayerEq L₃ t f g`: `f = g` at the time `t` for `0 ≤ x₃ ≤ h`
 - `gradSq v`: `|∇v|² = ∑ᵢⱼ (∂ⱼvᵢ)²`
 
 ## Main results
@@ -21,6 +20,8 @@ Green's identities in the cell of a periodic layer, for scalar fields and for fi
 - `layerIntegral_transport`: `∫ v · ∇F = walls` if `div v = 0`
 - `layerIntegral_cross_gradient`: `∫ ∑ᵢⱼ ∂ⱼvᵢ ∂ᵢvⱼ = walls` if `div v = 0`
 - `le_layerIntegral_gradSq`: `∫ |∇v|² ≥ ∫ (2 (∂₃v₃)² + (∂₃v₁)² + (∂₃v₂)²)` if `div v = 0`
+- `hasDerivAt_layerIntegral_energy`: the balance of `½∫|v|²` for a field with a given equation of
+  motion, from which the balances of the fluid flows follow
 -/
 
 @[expose] public section
@@ -421,5 +422,88 @@ theorem hasDerivAt_layerIntegral_sq (hf : ContDiff ℝ 1 f) (t : ℝ) :
       smul_eq_mul]
     ring
   rwa [e, layerIntegral_const_mul] at key
+
+/-- The time derivative of `½ ∫ |v|²`. -/
+theorem hasDerivAt_layerIntegral_norm_sq (hv : ContDiff ℝ 1 v) (t : ℝ) :
+    HasDerivAt (fun s => 1 / 2 * layerIntegral L₁ L₂ h (fun x => ∑ i : Fin 3, v x i ^ 2) s)
+      (layerIntegral L₁ L₂ h (fun x => ∑ i : Fin 3, v x i * partialDeriv 0 (fun y => v y i) x) t)
+      t := by
+  have hvj : ∀ j, ContDiff ℝ 1 fun y => v y j := contDiff_pi.1 hv
+  have hsq : ∀ s, layerIntegral L₁ L₂ h (fun x => ∑ i : Fin 3, v x i ^ 2) s
+      = ∑ i : Fin 3, layerIntegral L₁ L₂ h (fun x => v x i ^ 2) s := fun s =>
+    layerIntegral_sum _ fun i _ => (hvj i).continuous.pow 2
+  have hder := (HasDerivAt.fun_sum (u := Finset.univ) fun i (_ : i ∈ Finset.univ) =>
+    hasDerivAt_layerIntegral_sq (L₁ := L₁) (L₂ := L₂) (h := h) (hvj i) t).const_mul (1 / 2 : ℝ)
+  simp only [← hsq] at hder
+  refine hder.congr_deriv ?_
+  rw [layerIntegral_sum (F := fun i x => v x i * partialDeriv 0 (fun y => v y i) x) _ fun i _ =>
+    (hvj i).continuous.mul (continuous_partialDeriv (hvj i)), ← Finset.mul_sum]
+  ring
+
+/-- **The energy identity** of a divergence-free periodic field that does not cross the walls and
+obeys `∂ₜvᵢ + v · ∇vᵢ = −a ∂ᵢp + ν Δvᵢ + fᵢ` in the layer at the time `t`:
+`d/dt ½∫|v|² = ν [∫∫ v · ∂₃v]₀ʰ − ν ∫|∇v|² + ∫ f · v`. -/
+theorem hasDerivAt_layerIntegral_energy (hh : 0 ≤ h) {f : (Fin 4 → ℝ) → Fin 3 → ℝ}
+    {p : (Fin 4 → ℝ) → ℝ} {a ν : ℝ} (hv : ContDiff ℝ 2 v) (hp : ContDiff ℝ 1 p)
+    (hf : Continuous f) (pv : IsCellPeriodic L₁ L₂ v) (pp : IsCellPeriodic L₁ L₂ p)
+    (hdiv : ∀ x y, ∀ z ∈ Icc 0 h, spatialDiv v (layerPoint t x y z) = 0)
+    (h0 : ∀ x y, v (layerPoint t x y 0) 2 = 0) (h1 : ∀ x y, v (layerPoint t x y h) 2 = 0)
+    (heq : ∀ x y, ∀ z ∈ Icc 0 h, ∀ i : Fin 3,
+      partialDeriv 0 (fun w => v w i) (layerPoint t x y z)
+        = -(∑ j : Fin 3, v (layerPoint t x y z) j
+            * partialDeriv j.succ (fun w => v w i) (layerPoint t x y z))
+          + -a * partialDeriv i.succ p (layerPoint t x y z)
+          + ν * spatialLaplacian (fun w => v w i) (layerPoint t x y z)
+          + f (layerPoint t x y z) i) :
+    HasDerivAt (fun s => 1 / 2 * layerIntegral L₁ L₂ h (fun x => ∑ i : Fin 3, v x i ^ 2) s)
+      (ν * (planeIntegral L₁ L₂
+            (fun x => ∑ i : Fin 3, v x i * partialDeriv 3 (fun y => v y i) x) t h
+          - planeIntegral L₁ L₂
+            (fun x => ∑ i : Fin 3, v x i * partialDeriv 3 (fun y => v y i) x) t 0)
+        - ν * layerIntegral L₁ L₂ h (gradSq v) t
+        + layerIntegral L₁ L₂ h (fun x => ∑ i : Fin 3, f x i * v x i) t) t := by
+  have hv1 : ContDiff ℝ 1 v := hv.of_le one_le_two
+  have hvj : ∀ j, ContDiff ℝ 1 fun y => v y j := contDiff_pi.1 hv1
+  have hvc : ∀ j, Continuous fun y => v y j := fun j => (hvj j).continuous
+  have hd : ∀ (κ : Fin 4) (j : Fin 3), Continuous (partialDeriv κ fun y => v y j) :=
+    fun _ j => continuous_partialDeriv (hvj j)
+  -- the four terms of `∫ v · ∂ₜv`
+  set A : (Fin 4 → ℝ) → ℝ := fun x => ∑ i : Fin 3, v x i
+    * ∑ j : Fin 3, v x j * partialDeriv j.succ (fun y => v y i) x with hA
+  set B : (Fin 4 → ℝ) → ℝ := fun x => ∑ i : Fin 3, v x i * partialDeriv i.succ p x with hB
+  set C : (Fin 4 → ℝ) → ℝ := fun x => ∑ i : Fin 3, v x i * spatialLaplacian (fun y => v y i) x
+    with hC
+  set D : (Fin 4 → ℝ) → ℝ := fun x => ∑ i : Fin 3, f x i * v x i with hD
+  have cA : Continuous A := continuous_finsetSum _ fun i _ => (hvc i).mul
+    (continuous_finsetSum _ fun j _ => (hvc j).mul (hd _ _))
+  have cB : Continuous B := continuous_finsetSum _ fun i _ =>
+    (hvc i).mul (continuous_partialDeriv hp)
+  have cC : Continuous C := continuous_finsetSum _ fun i _ => (hvc i).mul
+    (continuous_finsetSum _ fun j _ => continuous_partialDeriv
+      (contDiff_partialDeriv (n := 1) (contDiff_pi.1 hv i)))
+  have cD : Continuous D := continuous_finsetSum _ fun i _ =>
+    ((continuous_apply i).comp hf).mul (hvc i)
+  have key : layerIntegral L₁ L₂ h (fun x => ∑ i : Fin 3, v x i * partialDeriv 0 (fun y => v y i) x)
+      t = layerIntegral L₁ L₂ h (fun x => -A x + -a * B x + ν * C x + D x) t := by
+    refine layerIntegral_congr hh fun x y z hz => ?_
+    simp only [hA, hB, hC, hD, heq x y z hz, Fin.sum_univ_three]
+    ring
+  have c1 : Continuous fun x => -A x := cA.neg
+  have c2 : Continuous fun x => -a * B x := continuous_const.mul cB
+  have c3 : Continuous fun x => ν * C x := continuous_const.mul cC
+  have c12 := c1.fun_add c2
+  have c123 := c12.fun_add c3
+  rw [layerIntegral_add c123 cD, layerIntegral_add c12 c3, layerIntegral_add c1 c2,
+    layerIntegral_neg, layerIntegral_const_mul, layerIntegral_const_mul] at key
+  have eA : layerIntegral L₁ L₂ h A t = 0 :=
+    layerIntegral_inner_convective hh hv pv hdiv h0 h1
+  have eB : layerIntegral L₁ L₂ h B t = 0 :=
+    layerIntegral_inner_gradient hh hp hv1 pp pv hdiv h0 h1
+  have eC := layerIntegral_inner_laplacian (h := h) hv pv t
+  rw [← hC] at eC
+  rw [eA, eB, eC, neg_zero, mul_zero, add_zero, zero_add] at key
+  refine (hasDerivAt_layerIntegral_norm_sq hv1 t).congr_deriv ?_
+  rw [key]
+  ring
 
 end PhysicsMath.Mathematics

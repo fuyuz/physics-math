@@ -17,6 +17,7 @@ assumption is used.
 ## Main results
 - `integral_comp_radius_fin_two`
 - `integral_poissonKernel`: the Poisson kernel of the half space has mass one
+- `tendsto_integral_poissonKernel_smul`: the Poisson integral takes the boundary values
 -/
 
 @[expose] public section
@@ -86,5 +87,28 @@ theorem integral_poissonKernel : ∫ y, poissonKernel y = 1 := by
 
 theorem integrable_poissonKernel : Integrable poissonKernel :=
   Integrable.of_integral_ne_zero (by rw [integral_poissonKernel]; exact one_ne_zero)
+
+/-- **The Poisson integral takes the boundary values**: for a bounded `U` that is continuous at
+`x₀`, `∫ P(w) U(x₀ - z w) dw → U(x₀)` as `z → 0`. -/
+theorem tendsto_integral_poissonKernel_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {U : (Fin 2 → ℝ) → E} (hU : AEStronglyMeasurable U volume) {C : ℝ}
+    (hC : ∀ y, ‖U y‖ ≤ C) {x₀ : Fin 2 → ℝ} (hc : ContinuousAt U x₀) :
+    Tendsto (fun z : ℝ => ∫ w, poissonKernel w • U (x₀ - z • w)) (𝓝 0) (𝓝 (U x₀)) := by
+  have hlim : ∫ w, poissonKernel w • U x₀ = U x₀ := by
+    rw [integral_smul_const, integral_poissonKernel, one_smul]
+  rw [← hlim]
+  refine tendsto_integral_filter_of_dominated_convergence (fun w => poissonKernel w * C)
+    (Eventually.of_forall fun z => ?_) (Eventually.of_forall fun z => ae_of_all _ fun w => ?_)
+    (integrable_poissonKernel.mul_const C) (ae_of_all _ fun w => ?_)
+  · refine continuous_poissonKernel.aestronglyMeasurable.smul ?_
+    rcases eq_or_ne z 0 with rfl | hz
+    · simpa using aestronglyMeasurable_const
+    exact hU.comp_quasiMeasurePreserving <|
+      (Measure.measurePreserving_sub_left volume x₀).quasiMeasurePreserving.comp
+        (Measure.quasiMeasurePreserving_smul volume hz)
+  · rw [norm_smul, Real.norm_of_nonneg (poissonKernel_nonneg w)]
+    exact mul_le_mul_of_nonneg_left (hC _) (poissonKernel_nonneg w)
+  · refine tendsto_const_nhds.smul (hc.tendsto.comp ?_)
+    exact (by fun_prop : Continuous fun z : ℝ => x₀ - z • w).tendsto' 0 x₀ (by simp)
 
 end PhysicsMath.Mathematics

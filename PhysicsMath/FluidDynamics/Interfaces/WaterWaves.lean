@@ -79,48 +79,31 @@ theorem isWaterWave_mode_iff {ρ g γ d k : ℝ} (hρ : ρ ≠ 0) (hd : 0 < d) (
   have dC : ∀ z, HasDerivAt C (k * S z) z := fun z => (hasDerivAt_hyperbolic k d z).1
   have dS : ∀ z, HasDerivAt S (k * C z) z := fun z => (hasDerivAt_hyperbolic k d z).2
   have d0 : ∀ z : ℝ, HasDerivAt (fun _ : ℝ => (1 : ℂ)) 0 z := fun z => hasDerivAt_const z 1
-  have n03 : (0 : Fin 4) ≠ 3 := by decide
-  have n13 : (1 : Fin 4) ≠ 3 := by decide
-  have n01 : (0 : Fin 4) ≠ 1 := by decide
-  have n23 : (2 : Fin 4) ≠ 3 := by decide
-  have n21 : (2 : Fin 4) ≠ 1 := by decide
-  have n20 : (2 : Fin 4) ≠ 0 := by decide
-  have n31 : (3 : Fin 4) ≠ 1 := by decide
-  have n30 : (3 : Fin 4) ≠ 0 := by decide
   set W : Event → ℂ := fun x => Complex.exp (I * (k * x 1 - ω * x 0)) with hW
   have W0 : ∀ x, W x ≠ 0 := fun x => Complex.exp_ne_zero _
   have s0 : 0 < Real.sinh (k * d) := Real.sinh_pos_iff.2 (mul_pos hk hd)
   have c0 : 0 < Real.cosh (k * d) := Real.cosh_pos _
   have hkS : (k : ℂ) * (Real.sinh (k * d) : ℝ) ≠ 0 :=
     mul_ne_zero (ofReal_ne_zero.2 hk.ne') (ofReal_ne_zero.2 s0.ne')
-  have val : ∀ (a ω' B : ℂ) (Z : ℝ → ℂ) (x : Event), a = ω' → interfaceWave k ω B Z x
-      = B * Z (x 3) * W x := fun _ _ _ _ _ _ => rfl
   have v : ∀ (B : ℂ) (Z : ℝ → ℂ) (x : Event), interfaceWave k ω B Z x = B * Z (x 3) * W x :=
     fun _ _ _ => rfl
   have φ0 : ∀ x, partialDeriv 0 (interfaceWave k ω A C) x = -(I * ω) * (A * C (x 3) * W x) := by
     intro x
-    rw [partialDeriv_interfaceWave k ω A dC]
-    simp only [n03, n01, ite_true, ite_false, zero_add, v]
+    rw [partialDeriv_zero_interfaceWave dC, v]
+    ring
   have φ3 : partialDeriv 3 (interfaceWave k ω A C) = interfaceWave k ω (A * k) S := by
-    rw [partialDeriv_interfaceWave k ω A dC]
+    rw [partialDeriv_three_interfaceWave dC]
     funext x
-    simp only [n31, n30, ite_true, ite_false, zero_mul, add_zero, v]
+    simp only [v]
     ring
   have η0 : ∀ x, partialDeriv 0 (interfaceWave k ω η₀ fun _ => 1) x = -(I * ω) * (η₀ * W x) := by
     intro x
-    rw [partialDeriv_interfaceWave k ω η₀ d0]
-    simp only [n03, n01, ite_true, ite_false, zero_add, v, mul_one]
-  have η1 : partialDeriv 1 (interfaceWave k ω η₀ fun _ => 1)
-      = interfaceWave k ω (I * k * η₀) fun _ => 1 := by
-    rw [partialDeriv_interfaceWave k ω η₀ d0]
-    funext x
-    simp only [n13, ite_true, ite_false, zero_add, v]
+    rw [partialDeriv_zero_interfaceWave d0, v]
     ring
   have η11 : ∀ x, partialDeriv 1 (partialDeriv 1 (interfaceWave k ω η₀ fun _ => 1)) x
       = -k ^ 2 * (η₀ * W x) := by
     intro x
-    rw [η1, partialDeriv_interfaceWave k ω _ d0]
-    simp only [n13, ite_true, ite_false, zero_add, v, mul_one]
+    rw [partialDeriv_one_interfaceWave d0, partialDeriv_one_interfaceWave d0, v]
     linear_combination ((k : ℂ) ^ 2 * η₀ * W x) * I_sq
   have C0 : C 0 = (Real.cosh (k * d) : ℝ) := by simp only [hC, zero_add]
   have S0 : S 0 = (Real.sinh (k * d) : ℝ) := by simp only [hS, zero_add]
@@ -170,25 +153,8 @@ theorem isWaterWave_mode_iff {ρ g γ d k : ℝ} (hρ : ρ ≠ 0) (hd : 0 < d) (
         bottom := fun x hx => ?_
         kinematic := fun x hx => ?_
         dynamic := fun x hx => ?_ }
-    · have d1 : partialDeriv 1 (interfaceWave k ω A C) = interfaceWave k ω (A * (I * k)) C := by
-        rw [partialDeriv_interfaceWave k ω A dC]
-        funext y
-        simp only [n13, ite_true, ite_false, zero_add, v]
-        ring
-      have d2 : partialDeriv 2 (interfaceWave k ω A C) = fun _ => 0 := by
-        rw [partialDeriv_interfaceWave k ω A dC]
-        funext y
-        simp only [n23, n21, n20, ite_false, zero_mul, add_zero]
-      have e0 : (0 : Fin 3).succ = 1 := rfl
-      have e1 : (1 : Fin 3).succ = 2 := rfl
-      have e2 : (2 : Fin 3).succ = 3 := rfl
-      have d11 := congrFun (partialDeriv_interfaceWave k ω (A * (I * k)) dC 1) x
-      have d33 := congrFun (partialDeriv_interfaceWave k ω (A * k) dS 3) x
-      simp only [n13, ite_true, ite_false, zero_add, v] at d11
-      simp only [n31, n30, ite_true, ite_false, zero_mul, add_zero, v] at d33
-      rw [spatialLaplacian, Fin.sum_univ_three, e0, e1, e2, d1, d2, φ3, d11, d33,
-        partialDeriv_const, add_zero]
-      linear_combination (A * (k : ℂ) ^ 2 * C (x 3) * W x) * I_sq
+    · refine spatialLaplacian_interfaceWave dC (fun z => ?_) x
+      exact ((dS z).const_mul (k : ℂ)).congr_deriv (by ring)
     · rw [φ3, v, hx]
       simp only [hS, neg_add_cancel, mul_zero, Real.sinh_zero, ofReal_zero, zero_mul]
     · rw [η0, φ3, v, hx]

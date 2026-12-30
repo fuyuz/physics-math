@@ -24,7 +24,7 @@ the electrons at one site is an input that describes the system.
 - `commute_exchange_electronSpin`
 - `exchange_eq_flip`: `S_x · S_y = (S_x^+ S_y^- + S_x^- S_y^+)/2 + S_x^z S_y^z`
 - `flip_mulVec_occupationKet`: the exchange of two spins has no sign among occupation states
-- `pairSign_exchange`: its sign in the ordering with all up electrons first
+- `exchangeSign_swap_first`: its sign in the ordering with all up electrons first
 
 ## References
 - D. C. Mattis, *Symmetry of Ground State in a Dilute Magnetic Metal Alloy*, Phys. Rev. Lett. 19,

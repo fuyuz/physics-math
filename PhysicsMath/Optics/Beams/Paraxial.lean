@@ -383,7 +383,7 @@ theorem isParaxialOn_paraxialField {k : ℝ} (hk : k ≠ 0) (f : 𝓢(ℝ, ℂ))
       simp only [hβdef]
       push_cast
       field_simp
-      linear_combination (0 : ℂ) * I_sq
+      ring
     linear_combination (exp (waveForm (2 * π * ξ) (β ξ) v) * g ξ) * e
   · exact (integrable_superposition hβm hre (measurable_const.mul hβm) g hz hv).const_mul _
   · exact (integrable_superposition hβm hre measurable_transverse_sq g norm_transverse_sq_le

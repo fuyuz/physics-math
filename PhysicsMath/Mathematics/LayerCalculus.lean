@@ -4,8 +4,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.MeasureTheory.Integral.Prod
-public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import PhysicsMath.Mathematics.PartialDeriv
+public import PhysicsMath.Mathematics.PlaneDerivatives
 
 /-!
 # Integrals over a cell of a periodic layer
@@ -21,6 +21,7 @@ cell `[0, L₁] × [0, L₂] × [0, h]`. Pure analysis; no physical assumption i
 ## Main results
 - `hasDerivAt_planeIntegral_height`, `hasDerivAt_planeIntegral_time`,
   `hasDerivAt_layerIntegral_time`: derivatives may be taken under the integrals
+- `hasDerivAt_integral_mul_planeIntegral`: the same with a weight that depends on the height
 - `planeIntegral_partialDeriv_one`, `planeIntegral_partialDeriv_two`: the integral of a horizontal
   derivative of a periodic function vanishes
 - `layerIntegral_div`: the divergence theorem in the cell
@@ -157,18 +158,8 @@ theorem hasDerivAt_intervalIntegral_of_continuous_uncurry {E : Type*} [NormedAdd
     [NormedSpace ℝ E] {F F' : ℝ → ℝ → E} (hF : Continuous F.uncurry)
     (hF' : Continuous F'.uncurry) (hd : ∀ s x, HasDerivAt (fun r => F r x) (F' s x) s)
     (a b s : ℝ) :
-    HasDerivAt (fun r => ∫ x in a..b, F r x) (∫ x in a..b, F' s x) s := by
-  have hc : ∀ r, Continuous (F r) := fun r => hF.comp (Continuous.prodMk_right r)
-  obtain ⟨C, hC⟩ := ((isCompact_closedBall s 1).prod
-    (isCompact_uIcc (a := a) (b := b))).exists_bound_of_continuousOn hF'.continuousOn
-  exact (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume)
-    (F := F) (F' := F') (bound := fun _ => C) (s := Metric.closedBall s 1)
-    (Metric.closedBall_mem_nhds s one_pos)
-    (Filter.Eventually.of_forall fun r => (hc r).aestronglyMeasurable)
-    ((hc s).intervalIntegrable _ _)
-    (hF'.comp (Continuous.prodMk_right s)).aestronglyMeasurable
-    (ae_of_all _ fun x hx r hr => hC (r, x) ⟨hr, uIoc_subset_uIcc hx⟩)
-    intervalIntegrable_const (ae_of_all _ fun x _ r _ => hd r x)).2
+    HasDerivAt (fun r => ∫ x in a..b, F r x) (∫ x in a..b, F' s x) s :=
+  hasDerivAt_intervalIntegral_of_continuous (fun r => hF.comp (Continuous.prodMk_right r)) hF' hd s
 
 /-! ### The cross-section -/
 
@@ -398,6 +389,19 @@ theorem hasDerivAt_layerIntegral_time (hf : ContDiff ℝ 1 f) (t : ℝ) :
     (F' := planeIntegral L₁ L₂ (partialDeriv 0 f)) (continuous_planeIntegral hf.continuous)
     (continuous_planeIntegral (continuous_partialDeriv hf))
     (fun t z => hasDerivAt_planeIntegral_time hf t z) _ _ t
+
+/-- The time derivative of the integral of the cross-sections with a weight that depends on the
+height. -/
+theorem hasDerivAt_integral_mul_planeIntegral {g : ℝ → ℝ} (hg : Continuous g)
+    (hf : ContDiff ℝ 1 f) (a b t : ℝ) :
+    HasDerivAt (fun s => ∫ z in a..b, g z * planeIntegral L₁ L₂ f s z)
+      (∫ z in a..b, g z * planeIntegral L₁ L₂ (partialDeriv 0 f) t z) t :=
+  hasDerivAt_intervalIntegral_of_continuous_uncurry
+    (F := fun s z => g z * planeIntegral L₁ L₂ f s z)
+    (F' := fun s z => g z * planeIntegral L₁ L₂ (partialDeriv 0 f) s z)
+    ((hg.comp continuous_snd).mul (continuous_planeIntegral hf.continuous))
+    ((hg.comp continuous_snd).mul (continuous_planeIntegral (continuous_partialDeriv hf)))
+    (fun s z => (hasDerivAt_planeIntegral_time hf s z).const_mul _) a b t
 
 /-- The integral of `∂₃ f` over the cell is the difference of the integrals over the walls. -/
 theorem layerIntegral_partialDeriv_three (hf : ContDiff ℝ 1 f) (t : ℝ) :

@@ -125,11 +125,15 @@ theorem setBernoulli_real_biInter {κ : Type*} {E : κ → Set ι} {A : κ → S
 
 /-! ### Images and couplings -/
 
+/-- Taking preimages is a measurable operation on sets. -/
+@[fun_prop]
+theorem measurable_set_preimage (g : κ → ι) : Measurable fun s : Set ι => g ⁻¹' s :=
+  measurable_set_iff.2 fun a => measurable_set_mem (g a)
+
 /-- The preimage of the random set under an injective map is again such a random set. -/
 theorem setBernoulli_map_preimage {g : κ → ι} (hg : Function.Injective g) (u : Set ι) (p : I) :
     setBer(u, p).map (fun s => g ⁻¹' s) = setBer(g ⁻¹' u, p) := by
-  have hm : Measurable fun s : Set ι => g ⁻¹' s :=
-    measurable_set_iff.2 fun a => measurable_set_mem (g a)
+  have hm := measurable_set_preimage g
   have hsι : Measurable fun q : ι → Prop => {i | q i} :=
     measurable_set_iff.2 fun a => measurable_pi_apply a
   have hsκ : Measurable fun q : κ → Prop => {i | q i} :=

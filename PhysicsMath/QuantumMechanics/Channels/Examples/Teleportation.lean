@@ -20,7 +20,7 @@ postulate.
 - `teleportState ψ`: the initial state of the three qubits
 
 ## Main results
-- `bellMeasurement_proj_teleportState`: the component of the outcome `m` is `βₘ ⊗ (½ Uₘ† ψ)`
+- `bellMeasurement_proj_teleportVec`: the component of the outcome `m` is `βₘ ⊗ (½ Uₘ† ψ)`
 - `correction_bellMeasurement_proj`: after the correction it is `βₘ ⊗ (½ ψ)`
 - `isBornDistribution_bellOutcome`: each outcome has probability `1/4`
 - `born_after_correction`: joint probabilities after the correction are `¼` times those of `ψ`

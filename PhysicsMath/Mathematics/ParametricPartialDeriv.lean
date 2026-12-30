@@ -13,7 +13,7 @@ physical assumption is used.
 
 ## Main results
 - `partialDeriv_intervalIntegral`: `∂_i ∫₀¹ f (p, s) ds = ∫₀¹ ∂_i f (p, s) ds`
-- `partialDeriv_integral_weight_smul`: `∂_i ∫ w(y) F(p - L y) dy = ∫ w(y) ∂_i F(p - L y) dy`
+- `partialDeriv_integral_weight`: `∂_i ∫ w(y) F(p - L y) dy = ∫ w(y) ∂_i F(p - L y) dy`
 -/
 
 @[expose] public section

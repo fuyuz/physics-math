@@ -25,8 +25,8 @@ the covariant components of the potential transform as `A'_μ(x) = (Λ⁻¹)^ν_
 - `rotationSpinor1`, `rotationSpinor2`, `rotationSpinor3`, `boostSpinor`: `S` for the generators
 
 ## Main results
-- `isSpinLift_rotation1` (and `2`, `3`), `isSpinLift_boost`, `isSpinLift_spaceInversion`,
-  `isSpinLift_totalInversion`
+- `exists_isSpinLift_rotation1` (and `2`, `3`), `exists_isSpinLift_boost`,
+  `exists_isSpinLift_spaceInversion`, `exists_isSpinLift_totalInversion`
 - `spinSubgroup_eq_top`: every Lorentz transformation has a lift
 - `SolvesDirac.lorentz`: covariance of the equation
 - `rotationSpinor3_two_pi`: the rotation by `2π` is `1` on vectors and `-1` on spinors

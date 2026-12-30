@@ -24,7 +24,7 @@ with a small Dirichlet form is forgotten slowly. Pure mathematics; no physical a
 - `spectralGap_mul_variance_le`, `spectralGap_le_div`, `le_spectralGap`
 - `chainDirichletForm_indicator`: the Dirichlet form of a set is the flux out of it
 - `weightedVariance_le_exp`
-- `exp_mul_le_correlation`
+- `chainDirichletForm_le_mul_sum_sq`, `exp_mul_le_correlation`
 -/
 
 @[expose] public section
@@ -187,6 +187,41 @@ theorem sum_mul_chainGenerator_one (f : ι → ℝ) : ∑ i, π i * chainGenerat
 
 end Reversible
 
+/-- The Dirichlet form is bounded by the square of the norm in `ℓ²(π)`. -/
+theorem chainDirichletForm_le_mul_sum_sq (hrev : ∀ i j, π i * r i j = π j * r j i)
+    (hπ : ∀ i, 0 ≤ π i) (f : ι → ℝ) :
+    chainDirichletForm r π f ≤ 2 * (∑ i, ∑ j, |r i j|) * ∑ i, π i * f i * f i := by
+  set C : ℝ := ∑ i, ∑ j, |r i j| with hC
+  have hC0 : ∀ i, ∑ j, |r i j| ≤ C := fun i => by
+    rw [hC]
+    exact Finset.single_le_sum (f := fun i => ∑ j, |r i j|)
+      (fun i _ => Finset.sum_nonneg fun j _ => abs_nonneg _) (Finset.mem_univ i)
+  have hterm : ∀ i j, π i * r i j * (f j - f i) ^ 2
+      ≤ 2 * (π i * |r i j| * f i ^ 2) + 2 * (π j * |r j i| * f j ^ 2) := fun i j => by
+    have h1 : π i * r i j * (f j - f i) ^ 2 ≤ π i * |r i j| * (2 * f i ^ 2 + 2 * f j ^ 2) := by
+      refine mul_le_mul (mul_le_mul_of_nonneg_left (le_abs_self _) (hπ i)) ?_
+        (sq_nonneg _) (mul_nonneg (hπ i) (abs_nonneg _))
+      nlinarith [sq_nonneg (f i + f j)]
+    have h2 : π i * |r i j| = π j * |r j i| := by
+      have := congrArg abs (hrev i j)
+      rwa [abs_mul, abs_mul, abs_of_nonneg (hπ i), abs_of_nonneg (hπ j)] at this
+    calc _ ≤ π i * |r i j| * (2 * f i ^ 2 + 2 * f j ^ 2) := h1
+      _ = 2 * (π i * |r i j| * f i ^ 2) + 2 * (π i * |r i j| * f j ^ 2) := by ring
+      _ = _ := by rw [h2]
+  have hsum : ∑ i, ∑ j, π i * |r i j| * f i ^ 2 ≤ C * ∑ i, π i * f i * f i := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ => ?_
+    rw [← Finset.sum_mul, ← Finset.mul_sum]
+    calc π i * (∑ j, |r i j|) * f i ^ 2 ≤ π i * C * f i ^ 2 :=
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hC0 i) (hπ i)) (sq_nonneg _)
+      _ = C * (π i * f i * f i) := by ring
+  have h := Finset.sum_le_sum (s := Finset.univ) fun i _ =>
+    Finset.sum_le_sum (s := Finset.univ) fun j _ => hterm i j
+  simp only [Finset.sum_add_distrib, ← Finset.mul_sum] at h
+  rw [Finset.sum_comm (f := fun i j => π j * |r j i| * f j ^ 2)] at h
+  unfold chainDirichletForm
+  linarith
+
 /-! ### Solutions of `u' = L u` -/
 
 section Evolution
@@ -305,7 +340,7 @@ private theorem correlation_eq {t : ℝ} (ht : 0 ≤ t) :
 
 /-- **A function with a small Dirichlet form is forgotten slowly**: along the solutions of
 `u' = L u`, `⟨u 0, u t⟩ ≥ ‖u 0‖² e^{-t D(u 0) / ‖u 0‖²}`. -/
-theorem exp_mul_le_correlation (hπ : ∀ i, 0 < π i)
+theorem exp_mul_le_correlation (hπ : ∀ i, 0 ≤ π i)
     (h0 : 0 < ∑ i, π i * u 0 i * u 0 i) {t : ℝ} (ht : 0 ≤ t) :
     (∑ i, π i * u 0 i * u 0 i)
         * Real.exp (-(chainDirichletForm r π (u 0) / ∑ i, π i * u 0 i * u 0 i) * t)
@@ -329,38 +364,8 @@ theorem exp_mul_le_correlation (hπ : ∀ i, 0 < π i)
     ring
   -- `g` stays positive
   set C : ℝ := ∑ i, ∑ j, |r i j| with hC
-  have hDg : ∀ s, D s ≤ 2 * C * g s := by
-    intro s
-    have hC0 : ∀ i, ∑ j, |r i j| ≤ C := fun i => by
-      rw [hC]
-      exact Finset.single_le_sum (f := fun i => ∑ j, |r i j|)
-        (fun i _ => Finset.sum_nonneg fun j _ => abs_nonneg _) (Finset.mem_univ i)
-    have hterm : ∀ i j, π i * r i j * (u s j - u s i) ^ 2
-        ≤ 2 * (π i * |r i j| * u s i ^ 2) + 2 * (π j * |r j i| * u s j ^ 2) := fun i j => by
-      have h1 : π i * r i j * (u s j - u s i) ^ 2
-          ≤ π i * |r i j| * (2 * u s i ^ 2 + 2 * u s j ^ 2) := by
-        refine mul_le_mul (mul_le_mul_of_nonneg_left (le_abs_self _) (hπ i).le) ?_
-          (sq_nonneg _) (mul_nonneg (hπ i).le (abs_nonneg _))
-        nlinarith [sq_nonneg (u s i + u s j)]
-      have h2 : π i * |r i j| = π j * |r j i| := by
-        have := congrArg abs (hrev i j)
-        rwa [abs_mul, abs_mul, abs_of_pos (hπ i), abs_of_pos (hπ j)] at this
-      calc _ ≤ π i * |r i j| * (2 * u s i ^ 2 + 2 * u s j ^ 2) := h1
-        _ = 2 * (π i * |r i j| * u s i ^ 2) + 2 * (π i * |r i j| * u s j ^ 2) := by ring
-        _ = _ := by rw [h2]
-    have hsum : ∑ i, ∑ j, π i * |r i j| * u s i ^ 2 ≤ C * g s := by
-      rw [hg, Finset.mul_sum]
-      refine Finset.sum_le_sum fun i _ => ?_
-      rw [← Finset.sum_mul, ← Finset.mul_sum]
-      calc π i * (∑ j, |r i j|) * u s i ^ 2 ≤ π i * C * u s i ^ 2 :=
-            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hC0 i) (hπ i).le) (sq_nonneg _)
-        _ = C * (π i * u s i * u s i) := by ring
-    have h := Finset.sum_le_sum (s := Finset.univ) fun i _ =>
-      Finset.sum_le_sum (s := Finset.univ) fun j _ => hterm i j
-    simp only [Finset.sum_add_distrib, ← Finset.mul_sum] at h
-    rw [Finset.sum_comm (f := fun i j => π j * |r j i| * u s j ^ 2)] at h
-    simp only [hD, chainDirichletForm]
-    linarith
+  have hDg : ∀ s, D s ≤ 2 * C * g s := fun s =>
+    chainDirichletForm_le_mul_sum_sq hrev hπ (u s)
   have hgpos : ∀ s, 0 ≤ s → 0 < g s := by
     intro s hs
     have hd : ∀ x, 0 ≤ x → HasDerivWithinAt (fun x => Real.exp (4 * C * x) * g x)
@@ -386,10 +391,10 @@ theorem exp_mul_le_correlation (hπ : ∀ i, 0 < π i)
       (g := fun i => π i * chainGenerator r (u s) i * chainGenerator r (u s) i)
       (fun i _ => by
         rw [mul_assoc]
-        exact mul_nonneg (hπ i).le (mul_self_nonneg _))
+        exact mul_nonneg (hπ i) (mul_self_nonneg _))
       (fun i _ => by
         rw [mul_assoc]
-        exact mul_nonneg (hπ i).le (mul_self_nonneg _))
+        exact mul_nonneg (hπ i) (mul_self_nonneg _))
       (fun i _ => le_of_eq (by ring))
     rw [sum_mul_chainGenerator_self hrev, neg_sq] at h
     exact h

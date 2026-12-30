@@ -58,11 +58,12 @@ theorem eventually_not_boundedCrystalWave {ω₀ : ℝ} (hω₀ : ω₀ ≠ 0) (
   set G : ℝ → ℝ := fun w => Real.cos (P K₁.M w * K₁.d) * Real.cos (P K₂.M w * K₂.d)
     - (Y K₁.M w / Y K₂.M w + Y K₂.M w / Y K₁.M w) / 2
       * (Real.sin (P K₁.M w * K₁.d) * Real.sin (P K₂.M w * K₂.d)) with hG
-  have hκ0 : ∀ M : Medium, κ M ≠ 0 := by
+  have hκp : ∀ M : Medium, 0 < κ M := by
     intro M
     cases σ
-    · exact M.μ_pos.ne'
-    · exact M.ε_pos.ne'
+    · exact M.μ_pos
+    · exact M.ε_pos
+  have hκ0 : ∀ M : Medium, κ M ≠ 0 := fun M => (hκp M).ne'
   have hadm : ∀ {w : ℝ} (R : Region w q), R.Propagating → admittance σ R = (Y R.M w : ℝ) := by
     intro w R hR
     cases σ
@@ -94,7 +95,15 @@ theorem eventually_not_boundedCrystalWave {ω₀ : ℝ} (hω₀ : ω₀ ≠ 0) (
     exact hd
   have hG0 : 1 < |G ω₀| := by
     set x := Y K₁.M ω₀ / Y K₂.M ω₀ with hx
-    have hx0 : x ≠ 0 := div_ne_zero (hY0 K₁ hK₁) (hY0 K₂ hK₂)
+    have hx0 : 0 < x := by
+      have e : x = P K₁.M ω₀ * κ K₂.M / (P K₂.M ω₀ * κ K₁.M) := by
+        rw [hx, hYdef]
+        have := (hP0 K₂ hK₂).ne'
+        have := hκ0 K₁.M
+        have := hκ0 K₂.M
+        field_simp
+      rw [e]
+      exact div_pos (mul_pos (hP0 K₁ hK₁) (hκp _)) (mul_pos (hP0 K₂ hK₂) (hκp _))
     have hx1 : x ≠ 1 := by
       intro h
       apply hY
@@ -104,50 +113,13 @@ theorem eventually_not_boundedCrystalWave {ω₀ : ℝ} (hω₀ : ω₀ ≠ 0) (
       simp only [hG, hφ K₁ hK₁ h₁, hφ K₂ hK₂ h₂, Real.cos_pi_div_two, Real.sin_pi_div_two, hx,
         inv_div]
       ring
-    have h2 : 2 < |x + x⁻¹| := by
-      have h : 0 < (x - 1) ^ 2 := by
-        have := sub_ne_zero.2 hx1
-        positivity
-      rcases lt_or_gt_of_ne hx0 with hn | hp
-      · have : x + x⁻¹ ≤ -2 - 0 := by
-          have e : x + x⁻¹ + 2 = (x + 1) ^ 2 / x := by
-            field_simp
-            ring
-          have := div_nonpos_of_nonneg_of_nonpos (sq_nonneg (x + 1)) hn.le
-          linarith
-        have h3 : x + x⁻¹ ≠ -2 := by
-          intro h3
-          have : x * x⁻¹ = 1 := mul_inv_cancel₀ hx0
-          have : (x + 1) ^ 2 = 0 := by linear_combination x * h3 - this
-          have hx' : x = -1 := by
-            have := pow_eq_zero_iff two_ne_zero |>.1 this
-            linarith
-          -- `x = -1` is impossible: both admittances have the sign of `ω₀`
-          have hpos : 0 < x := by
-            have e : x = P K₁.M ω₀ * κ K₂.M / (P K₂.M ω₀ * κ K₁.M) := by
-              rw [hx, hYdef]
-              have := (hP0 K₂ hK₂).ne'
-              have := hκ0 K₁.M
-              have := hκ0 K₂.M
-              field_simp
-            have hκp : ∀ M : Medium, 0 < κ M := by
-              intro M
-              cases σ
-              · exact M.μ_pos
-              · exact M.ε_pos
-            rw [e]
-            exact div_pos (mul_pos (hP0 K₁ hK₁) (hκp _)) (mul_pos (hP0 K₂ hK₂) (hκp _))
-          linarith
-        have : x + x⁻¹ < -2 := lt_of_le_of_ne (by linarith) h3
-        rw [abs_of_neg (by linarith)]
-        linarith
-      · have e : x + x⁻¹ - 2 = (x - 1) ^ 2 / x := by
-          field_simp
-          ring
-        have := div_pos h hp
-        rw [abs_of_pos (by linarith)]
-        linarith
-    rw [e, abs_neg, abs_div, abs_two]
+    have h2 : 2 < x + x⁻¹ := by
+      have e : x + x⁻¹ - 2 = (x - 1) ^ 2 / x := by
+        field_simp
+        ring
+      have := div_pos (sq_pos_of_ne_zero (sub_ne_zero.2 hx1)) hx0
+      linarith
+    rw [e, abs_neg, abs_of_pos (by linarith)]
     linarith
   -- continuity
   have hc : ContinuousAt G ω₀ := by
@@ -178,150 +150,41 @@ theorem exists_norm_transmission_le_geometric (hω : 0 < ω) (σ : Polarization)
   obtain ⟨y0, hy0, e0⟩ := admittance_propagating hω σ hR
   obtain ⟨ys, hys, es⟩ := admittance_propagating hω σ hS
   set M := stackMatrix σ [L₁, L₂] with hM
-  have hl := isLossless_stackMatrix hω.ne' σ [L₁, L₂]
-  rw [← hM] at hl
+  have hl : IsLossless M := isLossless_stackMatrix hω.ne' σ [L₁, L₂]
   have h2 : 2 < |2 * (halfTrace σ L₁ L₂).re| := by
     rw [abs_mul, abs_two]
     linarith
-  have htr := trace_eq_halfTrace hω.ne' σ L₁ L₂
-  rw [← hM] at htr
+  have htr : M.trace = (2 * (halfTrace σ L₁ L₂).re : ℝ) := trace_eq_halfTrace hω.ne' σ L₁ L₂
   obtain ⟨l, hl1, hs⟩ := exists_eigenvalues_of_two_lt htr h2
-  have hl0 : l ≠ 0 := by
-    rintro rfl
-    norm_num at hl1
-  have hlc : (l : ℂ) ≠ 0 := ofReal_ne_zero.2 hl0
-  have hp : (l : ℂ) * (l : ℂ)⁻¹ = 1 := mul_inv_cancel₀ hlc
-  -- the denominators
-  set D : ℕ → ℂ := fun N => denominator σ (periodic [L₁, L₂] N) R S with hD
-  set F : Matrix (Fin 2) (Fin 2) ℂ → ℂ := fun A => y0 * inputU A ys + inputV A ys with hF
-  have hDF : ∀ N, D N = F (M ^ N) := fun N => by
-    simp only [hD, hF, denominator, stackMatrix_periodic, e0, es, hM]
-  have hF1 : F 1 = y0 + ys := by
-    simp [hF, inputU, inputV]
-  -- the coefficient of the growing part
-  set α : ℂ := F M - (l : ℂ)⁻¹ * F 1 with hα
-  set β : ℂ := F M - (l : ℂ) * F 1 with hβ
-  have hDN : ∀ N, ((l : ℂ) - (l : ℂ)⁻¹) * D N = (l : ℂ) ^ N * α - ((l : ℂ)⁻¹) ^ N * β := by
-    intro N
-    have h := sub_smul_pow_eq hl.det_eq_one hs hp N
-    have hlin : ∀ (c d : ℂ) (A B : Matrix (Fin 2) (Fin 2) ℂ),
-        F (c • A - d • B) = c * F A - d * F B := by
-      intro c d A B
-      simp only [hF, inputU, inputV, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
-      ring
-    have h1 : F (((l : ℂ) - (l : ℂ)⁻¹) • M ^ N) = ((l : ℂ) - (l : ℂ)⁻¹) * F (M ^ N) := by
-      simp only [hF, inputU, inputV, Matrix.smul_apply, smul_eq_mul]
-      ring
-    have h3 : ∀ c : ℂ, F (M - c • 1) = F M - c * F 1 := fun c => by
-      have := hlin 1 c M 1
-      rwa [one_smul, one_mul] at this
-    rw [hDF, ← h1, h, hlin, h3, h3]
-  have hα0 : α ≠ 0 := by
-    intro h0
-    have h00 := hl.im_zero_zero
-    have h11 := hl.im_one_one
-    have h01 := hl.re_zero_one
-    have h10 := hl.re_one_zero
-    set a := (M 0 0).re with ha
-    set b := (M 0 1).im with hb
-    set c := (M 1 0).im with hc
-    set d := (M 1 1).re with hd
-    have m00 : M 0 0 = a := Complex.ext rfl (by simp [h00])
-    have m11 : M 1 1 = d := Complex.ext rfl (by simp [h11])
-    have m01 : M 0 1 = b * I := Complex.ext (by simp [h01]) (by simp [hb])
-    have m10 : M 1 0 = c * I := Complex.ext (by simp [h10]) (by simp [hc])
-    have hdet : a * d + b * c = 1 := by
-      have h := hl.det_eq_one
-      rw [Matrix.det_fin_two, m00, m11, m01, m10] at h
-      have h' : (((a * d + b * c : ℝ)) : ℂ) = 1 := by
-        push_cast
-        linear_combination h + (b : ℂ) * c * I_sq
-      exact_mod_cast h'
-    have htrace : a + d = l + l⁻¹ := by
-      have h := hs
-      rw [Matrix.trace_fin_two, m00, m11] at h
-      exact_mod_cast h.symm
-    have e : α = (((a - l⁻¹) * y0 + (d - l⁻¹) * ys : ℝ) : ℂ)
-        + ((b * y0 * ys + c : ℝ) : ℂ) * I := by
-      simp only [hα, hF1]
-      simp only [hF, inputU, inputV, m00, m11, m01, m10]
-      push_cast
-      ring
-    rw [e] at h0
-    have hre := congrArg Complex.re h0
-    have him := congrArg Complex.im h0
-    simp only [add_re, add_im, ofReal_re, ofReal_im, re_ofReal_mul, im_ofReal_mul, I_re, I_im,
-      mul_zero, mul_one, add_zero, zero_add, zero_re, zero_im] at hre him
-    have hc' : c = -(b * y0 * ys) := by linear_combination him
-    have hroot : l⁻¹ ^ 2 - (a + d) * l⁻¹ + 1 = 0 := by
-      rw [htrace]
-      field_simp
-      ring
-    have hprod : (a - l⁻¹) * (d - l⁻¹) = b ^ 2 * y0 * ys := by
-      linear_combination hroot + hdet - b * hc'
-    have hsq : y0 * (a - l⁻¹) ^ 2 + ys * (b ^ 2 * y0 * ys) = 0 := by
-      linear_combination (a - l⁻¹) * hre - ys * hprod
-    have h1 : 0 ≤ y0 * (a - l⁻¹) ^ 2 := by positivity
-    have h3 : 0 ≤ ys * (b ^ 2 * y0 * ys) := by positivity
-    have hb0 : b = 0 := by
-      have h4 : ys * (b ^ 2 * y0 * ys) = 0 := by linarith
-      simpa [hys.ne', hy0.ne'] using h4
-    have ha0 : a = l⁻¹ := by
-      have h4 : y0 * (a - l⁻¹) ^ 2 = 0 := by linarith
-      simpa [hy0.ne', sub_eq_zero] using h4
-    have hd0 : d = l⁻¹ := by
-      rw [ha0, sub_self, zero_mul, zero_add, mul_eq_zero, or_iff_left hys.ne', sub_eq_zero] at hre
-      exact hre
-    have : l = l⁻¹ := by linear_combination hd0 + ha0 - htrace
-    have h5 : |l| * |l| = 1 := by
-      rw [← abs_mul]
-      nth_rw 2 [this]
-      rw [mul_inv_cancel₀ hl0, abs_one]
-    nlinarith
-  -- the lower bound `c |l|^N ≤ |D N|`
-  set u : ℕ → ℝ := fun N => ‖D N‖ / |l| ^ N with hu
-  have hl' : 0 < |l| := by positivity
-  have hne : (l : ℂ) - (l : ℂ)⁻¹ ≠ 0 := by
-    rw [sub_ne_zero]
-    intro h
-    have h' : l = l⁻¹ := by exact_mod_cast h
-    have h5 : |l| * |l| = 1 := by
-      rw [← abs_mul]
-      nth_rw 2 [h']
-      rw [mul_inv_cancel₀ hl0, abs_one]
-    nlinarith
-  have hupos : ∀ N, 0 < u N := fun N =>
-    div_pos (norm_pos_iff.2 (denominator_ne_zero hω σ _ hR hS)) (pow_pos hl' N)
-  have hlim : Tendsto u atTop (𝓝 (‖α‖ / ‖(l : ℂ) - (l : ℂ)⁻¹‖)) := by
-    have hsmall : Tendsto (fun N : ℕ => (((l : ℂ)⁻¹) ^ 2) ^ N) atTop (𝓝 0) := by
-      refine tendsto_pow_atTop_nhds_zero_of_norm_lt_one ?_
-      rw [norm_pow, norm_inv, norm_real, Real.norm_eq_abs]
-      exact pow_lt_one₀ (inv_nonneg.2 hl'.le) (inv_lt_one_of_one_lt₀ hl1) two_ne_zero
-    have h : Tendsto (fun N : ℕ => ‖α - (((l : ℂ)⁻¹) ^ 2) ^ N * β‖ / ‖(l : ℂ) - (l : ℂ)⁻¹‖)
-        atTop (𝓝 (‖α‖ / ‖(l : ℂ) - (l : ℂ)⁻¹‖)) := by
-      have := ((tendsto_const_nhds (x := α)).sub (hsmall.mul_const β)).norm.div_const
-        ‖(l : ℂ) - (l : ℂ)⁻¹‖
-      simpa using this
-    refine h.congr fun N => ?_
-    have e : α - (((l : ℂ)⁻¹) ^ 2) ^ N * β = ((l : ℂ) - (l : ℂ)⁻¹) * D N / (l : ℂ) ^ N := by
-      rw [hDN, eq_div_iff (pow_ne_zero _ hlc)]
-      have : (l : ℂ)⁻¹ ^ N * (l : ℂ) ^ N = 1 := by
-        rw [← mul_pow, inv_mul_cancel₀ hlc, one_pow]
-      rw [← pow_mul, two_mul, pow_add]
-      linear_combination (-((l : ℂ)⁻¹ ^ N * β)) * this
-    rw [e, norm_div, norm_mul, norm_pow, norm_real, Real.norm_eq_abs, hu]
-    rw [mul_div_assoc, mul_div_cancel_left₀ _ (norm_pos_iff.2 hne).ne']
-  obtain ⟨c, hc, hcu⟩ : ∃ c, 0 < c ∧ ∀ N, c ≤ u N := by
-    have hpos : 0 < ‖α‖ / ‖(l : ℂ) - (l : ℂ)⁻¹‖ :=
-      div_pos (norm_pos_iff.2 hα0) (norm_pos_iff.2 hne)
-    have hinv : Tendsto (fun N => (u N)⁻¹) atTop (𝓝 (‖α‖ / ‖(l : ℂ) - (l : ℂ)⁻¹‖)⁻¹) :=
-      hlim.inv₀ hpos.ne'
-    obtain ⟨B, hB⟩ := hinv.bddAbove_range
-    have hB0 : 0 < B := (inv_pos.2 (hupos 0)).trans_le (hB ⟨0, rfl⟩)
-    refine ⟨B⁻¹, inv_pos.2 hB0, fun N => ?_⟩
-    exact inv_le_of_inv_le₀ (hupos N) (hB ⟨N, rfl⟩)
+  have hlc : (l : ℂ) ≠ 0 := by
+    refine ofReal_ne_zero.2 fun h => ?_
+    rw [h, abs_zero] at hl1
+    linarith
+  have hln : ‖(l : ℂ)‖ = |l| := by rw [norm_real, Real.norm_eq_abs]
+  -- the denominator as a linear function of the matrix
+  set F : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] ℂ :=
+    (y0 : ℂ) • (Matrix.entryLinearMap ℂ ℂ 0 0 + (ys : ℂ) • Matrix.entryLinearMap ℂ ℂ 0 1)
+      + (Matrix.entryLinearMap ℂ ℂ 1 0 + (ys : ℂ) • Matrix.entryLinearMap ℂ ℂ 1 1) with hF
+  have hFA : ∀ A, F A = y0 * (A 0 0 + A 0 1 * ys) + (A 1 0 + A 1 1 * ys) := by
+    intro A
+    simp only [hF, LinearMap.add_apply, LinearMap.smul_apply, Matrix.entryLinearMap_apply,
+      smul_eq_mul]
+    ring
+  have hFD : ∀ N, denominator σ (periodic [L₁, L₂] N) R S = F (M ^ N) := fun N => by
+    rw [hFA]
+    simp only [denominator, inputU, inputV, stackMatrix_periodic, e0, es, hM]
+  have hFM : F (M - (l : ℂ)⁻¹ • 1) ≠ 0 := by
+    have h1 : F 1 = y0 + ys := by simp [hFA]
+    rw [map_sub, map_smul, h1, smul_eq_mul, sub_ne_zero, hFA]
+    exact hl.input_ne_inv_mul hl1 hs.symm hy0 hys
+  obtain ⟨c, hc, hcF⟩ := exists_mul_pow_le_norm_apply_pow hl.det_eq_one hs
+    (mul_inv_cancel₀ hlc) (hln ▸ hl1) F hFM
+    fun N => hFD N ▸ denominator_ne_zero hω σ _ hR hS
+  have hl' : 0 < |l| := one_pos.trans hl1
   refine ⟨2 * y0 / c, |l|⁻¹, inv_nonneg.2 hl'.le, inv_lt_one_of_one_lt₀ hl1, fun N => ?_⟩
-  have h1 : c * |l| ^ N ≤ ‖D N‖ := (le_div_iff₀ (pow_pos hl' N)).1 (hcu N)
+  have h1 : c * |l| ^ N ≤ ‖denominator σ (periodic [L₁, L₂] N) R S‖ := by
+    rw [hFD, ← hln]
+    exact hcF N
   have h2 : ‖(2 : ℂ) * y0‖ = 2 * y0 := by
     rw [norm_mul, norm_real, Real.norm_of_nonneg hy0.le, RCLike.norm_ofNat]
   rw [transmissionAmplitude, norm_div, e0, h2]

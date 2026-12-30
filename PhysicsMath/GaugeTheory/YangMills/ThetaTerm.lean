@@ -22,7 +22,7 @@ is not covered here.
 
 ## Main results
 - `pseudoscalarContract_eq_sum_partialDeriv`: the total derivative
-- `integral_pseudoscalarContract_add_sub`: `∫ (P(A + a) - P(A)) d⁴x = 0`
+- `integrable_and_integral_pseudoscalarContract_add_sub`: `∫ (P(A + a) - P(A)) d⁴x = 0`
 - `actionChange_add_theta`: the θ term does not change the change of the action
 
 ## References

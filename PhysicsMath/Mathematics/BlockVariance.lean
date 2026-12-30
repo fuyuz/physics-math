@@ -15,6 +15,7 @@ optimal constant `1/(1 - √(1 - p))`. Pure mathematics; no physical assumption 
 ## Main results
 - `blockAverage_union`, `blockAverage_blockAverage_of_subset`
 - `blockAverage_blockVariance_le`: conditional variances are at most the variance
+- `sum_sum_sq_sub_mean_eq`: the law of total variance for two independent variables
 - `two_block_poincare`, `blockVariance_le_two_block`
 
 ## References
@@ -29,6 +30,42 @@ open Finset
 namespace PhysicsMath.Mathematics
 
 /-! ### The inequality for two blocks -/
+
+/-- **The law of total variance** for two independent variables: the variance is the average
+variance in `x` for fixed `y`, plus the variance of the conditional mean. -/
+theorem sum_sum_sq_sub_mean_eq {X Y : Type*} [Fintype X] [Fintype Y] {μ : X → ℝ} {ν : Y → ℝ}
+    (hμ1 : ∑ x, μ x = 1) (F : X → Y → ℝ) :
+    ∑ x, ∑ y, μ x * ν y * (F x y - ∑ x', ∑ y', μ x' * ν y' * F x' y') ^ 2
+      = (∑ y, ν y * ∑ x, μ x * (F x y - ∑ x', μ x' * F x' y) ^ 2)
+        + ∑ y, ν y * ((∑ x, μ x * F x y) - ∑ x', ∑ y', μ x' * ν y' * F x' y') ^ 2 := by
+  set m : ℝ := ∑ x', ∑ y', μ x' * ν y' * F x' y' with hm
+  set h : Y → ℝ := fun y => ∑ x, μ x * F x y with hh
+  have hw0 : ∀ y, ∑ x, μ x * (F x y - h y) = 0 := fun y => by
+    simp only [mul_sub, sum_sub_distrib, ← sum_mul, hμ1, one_mul, hh, sub_self]
+  have h1 : ∀ y, ∑ x, μ x * ν y * (F x y - m) ^ 2
+      = (∑ x, μ x * (ν y * (F x y - h y) ^ 2)) + ν y * (h y - m) ^ 2 := fun y => by
+    have h2 : ∀ x, μ x * ν y * (F x y - m) ^ 2 = μ x * (ν y * (F x y - h y) ^ 2)
+        + (2 * ν y * (h y - m)) * (μ x * (F x y - h y))
+        + (ν y * (h y - m) ^ 2) * μ x := fun x => by ring
+    simp only [h2, sum_add_distrib, ← mul_sum, hw0, hμ1, mul_zero, add_zero, mul_one]
+  rw [sum_comm]
+  simp only [h1, sum_add_distrib]
+  refine congrArg (· + _) (sum_congr rfl fun y _ => ?_)
+  rw [mul_sum]
+  exact sum_congr rfl fun x _ => by ring
+
+/-- Cauchy-Schwarz for a weighted sum of functions, in the mean square with the weights `ν`. -/
+theorem sum_mul_sq_sum_le {X Y : Type*} [Fintype Y] {μ : X → ℝ} {ν : Y → ℝ} (hμ : ∀ x, 0 ≤ μ x)
+    (hν : ∀ y, 0 ≤ ν y) (H : Finset X) (v : X → Y → ℝ) :
+    ∑ y, ν y * (∑ x ∈ H, μ x * v x y) ^ 2
+      ≤ (∑ x ∈ H, μ x) * ∑ x ∈ H, μ x * ∑ y, ν y * v x y ^ 2 := by
+  have h1 : ∀ y, (∑ x ∈ H, μ x * v x y) ^ 2 ≤ (∑ x ∈ H, μ x) * ∑ x ∈ H, μ x * v x y ^ 2 :=
+    fun y => sum_sq_le_sum_mul_sum_of_sq_le_mul H (fun x _ => hμ x)
+      (fun x _ => mul_nonneg (hμ x) (sq_nonneg _)) fun x _ => le_of_eq (by ring)
+  refine (sum_le_sum fun y _ => mul_le_mul_of_nonneg_left (h1 y) (hν y)).trans_eq ?_
+  simp only [mul_sum]
+  rw [sum_comm]
+  exact sum_congr rfl fun x _ => sum_congr rfl fun y _ => by ring
 
 /-- **Poincaré's inequality for two independent variables, the second refreshed only if the first
 lies in `G`**, a set of probability `p < 1`:
@@ -58,22 +95,12 @@ theorem two_block_poincare {X Y : Type*} [Fintype X] [Fintype Y] {μ : X → ℝ
     simp only [hk, mul_sub, sum_sub_distrib, ← sum_mul, hν1, one_mul, ← hm, sub_self]
   set W : ℝ := ∑ x, μ x * ∑ y, ν y * w x y ^ 2 with hW
   set V : ℝ := ∑ y, ν y * k y ^ 2 with hV
-  have htot : ∑ x, ∑ y, μ x * ν y * (F x y - m) ^ 2 = W + V := by
-    have h1 : ∀ y, ∑ x, μ x * ν y * (F x y - m) ^ 2
-        = (∑ x, μ x * (ν y * w x y ^ 2)) + ν y * k y ^ 2 := fun y => by
-      have h2 : ∀ x, μ x * ν y * (F x y - m) ^ 2 = μ x * (ν y * w x y ^ 2)
-          + (2 * ν y * k y) * (μ x * w x y) + (ν y * k y ^ 2) * μ x := fun x => by
-        simp only [hw, hk]
-        ring
-      simp only [h2, sum_add_distrib, ← mul_sum, hw0, hμ1, mul_zero, add_zero, mul_one]
-    rw [sum_comm]
-    simp only [h1, sum_add_distrib]
-    rw [sum_comm, hW, hV]
-    simp only [mul_sum]
   have hfirst : ∑ y, ν y * ∑ x, μ x * (F x y - ∑ x', μ x' * F x' y) ^ 2 = W := by
     simp only [hW, mul_sum]
     rw [sum_comm]
     exact sum_congr rfl fun x _ => sum_congr rfl fun y _ => by simp only [hw, hh]; ring
+  have htot : ∑ x, ∑ y, μ x * ν y * (F x y - m) ^ 2 = W + V := by
+    rw [← hmean, sum_sum_sq_sub_mean_eq hμ1, hfirst, hmean]
   have hsecond : ∀ x, ∑ y, ν y * (F x y - ∑ y', ν y' * F x y') ^ 2
       = V + 2 * (∑ y, ν y * k y * v x y) + ∑ y, ν y * v x y ^ 2 := fun x => by
     have hax : a x = (∑ y', ν y' * F x y') - m := by
@@ -115,22 +142,12 @@ theorem two_block_poincare {X Y : Type*} [Fintype X] [Fintype Y] {μ : X → ℝ
       ring
     simp only [h1, sum_add_distrib, sum_sub_distrib, ← mul_sum, hν1]
     nlinarith [sq_nonneg (a x)]
-  -- Cauchy-Schwarz on `G` and on its complement
-  have hCS : ∀ (H : Finset X), ∑ y, ν y * (∑ x ∈ H, μ x * v x y) ^ 2
-      ≤ (∑ x ∈ H, μ x) * ∑ x ∈ H, μ x * ∑ y, ν y * v x y ^ 2 := fun H => by
-    have h1 : ∀ y, (∑ x ∈ H, μ x * v x y) ^ 2 ≤ (∑ x ∈ H, μ x) * ∑ x ∈ H, μ x * v x y ^ 2 :=
-      fun y => sum_sq_le_sum_mul_sum_of_sq_le_mul H (fun x _ => hμ x)
-        (fun x _ => mul_nonneg (hμ x) (sq_nonneg _)) fun x _ => le_of_eq (by ring)
-    refine (sum_le_sum fun y _ => mul_le_mul_of_nonneg_left (h1 y) (hν y)).trans_eq ?_
-    simp only [mul_sum]
-    rw [sum_comm]
-    exact sum_congr rfl fun x _ => sum_congr rfl fun y _ => by ring
   set Z : ℝ := ∑ y, ν y * z y ^ 2 with hZ
   have hZA : Z ≤ p * A := by
-    have h1 := hCS G
+    have h1 := sum_mul_sq_sum_le hμ hν G v
     rwa [hp] at h1
   have hZB : Z ≤ (1 - p) * B := by
-    have h1 := hCS Gᶜ
+    have h1 := sum_mul_sq_sum_le hμ hν Gᶜ v
     simp only [hzc, neg_sq, hcompl] at h1
     exact h1
   set s := √(1 - p) with hs

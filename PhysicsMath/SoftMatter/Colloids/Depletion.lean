@@ -31,7 +31,7 @@ particles other than the hard cores.
 - `depletionPotential`: `-T z` times the volume of the overlap of the two enlarged balls
 
 ## Main results
-- `gasPartitionFunction_eq`: `log Ξ = z · (free volume)`
+- `log_gasPartitionFunction`: `log Ξ = z · (free volume)`
 - `isEquilibrium_gas`: the grand canonical density maximizes the entropy
 - `grandPotential_eq_of_no_triple`: if no point lies in three enlarged balls, the grand potential
   is a constant plus a **sum over pairs** of depletion potentials

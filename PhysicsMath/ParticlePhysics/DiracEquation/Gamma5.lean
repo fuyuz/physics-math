@@ -14,7 +14,7 @@ matrices cannot be `2 × 2` or `3 × 3`. Pure algebra; nothing is assumed about 
 - `chiralPlus`, `chiralMinus`: the projections `(1 ± γ⁵)/2` on the two chiralities
 
 ## Main results
-- `IsClifford.gamma5_mul_self`, `gamma5_mul_gamma`, `IsGammaFamily.conjTranspose_gamma5`
+- `IsClifford.gamma5_mul_self`, `gamma_mul_gamma5`, `IsGammaFamily.conjTranspose_gamma5`
 - `IsClifford.slash_mul_gamma5`: `p̸ γ⁵ = -γ⁵ p̸`
 - `IsClifford.four_dvd_card`: the dimension is a multiple of `4`
 - `IsDiracFamily.four_dvd_card`: the same for Dirac's matrices `α`, `β`

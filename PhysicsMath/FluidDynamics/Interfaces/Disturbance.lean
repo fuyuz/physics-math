@@ -26,6 +26,7 @@ equation differ by the surface tension times the curvature, `p₁ − p₂ = −
 - `IsInterfaceDisturbance`, `interfaceWave`, `InterfaceDispersion`
 
 ## Main results
+- `spatialLaplacian_interfaceWave`: a wave with a profile `Z'' = k²Z` is harmonic
 - `isInterfaceDisturbance_mode_iff`
 
 ## References
@@ -94,6 +95,49 @@ theorem contDiff_interfaceWave (k : ℝ) (ω A : ℂ) {Z : ℝ → ℂ} (hZ : Co
   exact (contDiff_const.mul (hZ.comp (contDiff_pi.1 contDiff_id 3))).mul
     (contDiff_const.mul ((contDiff_const.mul (xc 1)).sub (contDiff_const.mul (xc 0)))).cexp
 
+section Derivatives
+
+variable {k : ℝ} {ω A : ℂ} {Z Z' : ℝ → ℂ}
+
+theorem partialDeriv_zero_interfaceWave (hZ : ∀ z, HasDerivAt Z (Z' z) z) :
+    partialDeriv 0 (interfaceWave k ω A Z) = interfaceWave k ω (-(I * ω) * A) Z := by
+  funext x
+  simp [partialDeriv_interfaceWave k ω A hZ, interfaceWave]
+  ring
+
+theorem partialDeriv_one_interfaceWave (hZ : ∀ z, HasDerivAt Z (Z' z) z) :
+    partialDeriv 1 (interfaceWave k ω A Z) = interfaceWave k ω (I * k * A) Z := by
+  funext x
+  simp [partialDeriv_interfaceWave k ω A hZ, interfaceWave]
+  ring
+
+theorem partialDeriv_two_interfaceWave (hZ : ∀ z, HasDerivAt Z (Z' z) z) :
+    partialDeriv 2 (interfaceWave k ω A Z) = fun _ => 0 := by
+  funext x
+  simp [partialDeriv_interfaceWave k ω A hZ, show (2 : Fin 4) ≠ 3 by decide,
+    show (2 : Fin 4) ≠ 1 by decide, show (2 : Fin 4) ≠ 0 by decide]
+
+theorem partialDeriv_three_interfaceWave (hZ : ∀ z, HasDerivAt Z (Z' z) z) :
+    partialDeriv 3 (interfaceWave k ω A Z) = interfaceWave k ω A Z' := by
+  funext x
+  simp [partialDeriv_interfaceWave k ω A hZ, show (3 : Fin 4) ≠ 1 by decide,
+    show (3 : Fin 4) ≠ 0 by decide]
+
+/-- A wave whose profile satisfies `Z'' = k²Z` is harmonic. -/
+theorem spatialLaplacian_interfaceWave (hZ : ∀ z, HasDerivAt Z (Z' z) z)
+    (hZ' : ∀ z, HasDerivAt Z' ((k : ℂ) ^ 2 * Z z) z) (x : Event) :
+    spatialLaplacian (interfaceWave k ω A Z) x = 0 := by
+  have e0 : (0 : Fin 3).succ = 1 := rfl
+  have e1 : (1 : Fin 3).succ = 2 := rfl
+  have e2 : (2 : Fin 3).succ = 3 := rfl
+  rw [spatialLaplacian, Fin.sum_univ_three, e0, e1, e2, partialDeriv_one_interfaceWave hZ,
+    partialDeriv_one_interfaceWave hZ, partialDeriv_two_interfaceWave hZ, partialDeriv_const,
+    partialDeriv_three_interfaceWave hZ, partialDeriv_three_interfaceWave hZ', add_zero]
+  simp only [interfaceWave]
+  linear_combination ((k : ℂ) ^ 2 * A * Z (x 3) * Complex.exp (I * (k * x 1 - ω * x 0))) * I_sq
+
+end Derivatives
+
 /-- The derivatives of the exponential profile. -/
 private theorem hasDerivAt_exponential (a : ℝ) (z : ℝ) :
     HasDerivAt (fun z : ℝ => Complex.exp (a * z)) (a * Complex.exp (a * z)) z := by
@@ -103,47 +147,11 @@ private theorem hasDerivAt_exponential (a : ℝ) (z : ℝ) :
 /-- `Δ` of a wave with the profile `e^{±kx₃}` vanishes. -/
 private theorem laplacian_exponential (k a : ℝ) (ha : a ^ 2 = k ^ 2) (ω A : ℂ) (x : Event) :
     spatialLaplacian (interfaceWave k ω A fun z => Complex.exp (a * z)) x = 0 := by
-  have e0 : (0 : Fin 3).succ = 1 := rfl
-  have e1 : (1 : Fin 3).succ = 2 := rfl
-  have e2 : (2 : Fin 3).succ = 3 := rfl
-  have d : ∀ z : ℝ, HasDerivAt (fun z : ℝ => Complex.exp (a * z)) (a * Complex.exp (a * z)) z :=
-    hasDerivAt_exponential a
-  have scale : ∀ (B : ℂ), (interfaceWave k ω A fun z => B * Complex.exp (a * z))
-      = interfaceWave k ω (A * B) fun z => Complex.exp (a * z) := fun B => by
-    funext y
-    simp only [interfaceWave]
-    ring
-  have n13 : (1 : Fin 4) ≠ 3 := by decide
-  have n23 : (2 : Fin 4) ≠ 3 := by decide
-  have n21 : (2 : Fin 4) ≠ 1 := by decide
-  have n20 : (2 : Fin 4) ≠ 0 := by decide
-  have n31 : (3 : Fin 4) ≠ 1 := by decide
-  have n30 : (3 : Fin 4) ≠ 0 := by decide
-  have d1 : partialDeriv 1 (interfaceWave k ω A fun z => Complex.exp (a * z))
-      = interfaceWave k ω (A * (I * k)) fun z => Complex.exp (a * z) := by
-    rw [partialDeriv_interfaceWave k ω A d]
-    funext y
-    simp only [n13, ite_true, ite_false, zero_add, interfaceWave]
-    ring
-  have d2 : partialDeriv 2 (interfaceWave k ω A fun z => Complex.exp (a * z)) = fun _ => 0 := by
-    rw [partialDeriv_interfaceWave k ω A d]
-    funext y
-    simp only [n23, n21, n20, ite_false, zero_mul, add_zero]
-  have d3 : partialDeriv 3 (interfaceWave k ω A fun z => Complex.exp (a * z))
-      = interfaceWave k ω (A * a) fun z => Complex.exp (a * z) := by
-    rw [partialDeriv_interfaceWave k ω A d, ← scale]
-    funext y
-    simp only [n31, n30, ite_true, ite_false, zero_mul, add_zero]
-  have d11 := congrFun (partialDeriv_interfaceWave k ω (A * (I * k)) d 1) x
-  have d33 := congrFun (partialDeriv_interfaceWave k ω (A * a) d 3) x
-  simp only [n13, ite_true, ite_false, zero_add] at d11
-  simp only [n31, n30, ite_true, ite_false, zero_mul, add_zero] at d33
-  rw [spatialLaplacian, Fin.sum_univ_three, e0, e1, e2, d1, d2, d3, d11, d33, partialDeriv_const,
-    add_zero]
-  have ha' : (a : ℂ) ^ 2 = (k : ℂ) ^ 2 := by exact_mod_cast ha
-  simp only [interfaceWave]
-  linear_combination (A * Complex.exp (a * x 3) * Complex.exp (I * (k * x 1 - ω * x 0))) * ha'
-    + ((k : ℂ) ^ 2 * A * Complex.exp (a * x 3) * Complex.exp (I * (k * x 1 - ω * x 0))) * I_sq
+  refine spatialLaplacian_interfaceWave (hasDerivAt_exponential a) (fun z => ?_) x
+  refine ((hasDerivAt_exponential a z).const_mul (a : ℂ)).congr_deriv ?_
+  rw [← mul_assoc, ← pow_two]
+  congr 1
+  exact_mod_cast ha
 
 /-- **The waves on the interface**: the mode with `φ₁ = A₁ e^{kx₃}`, `φ₂ = A₂ e^{−kx₃}`,
 `η = η₀`, each times `e^{i(kx₁ − ωt)}`, with `k > 0`, is a disturbance iff the amplitudes of the
@@ -157,51 +165,39 @@ theorem isInterfaceDisturbance_mode_iff {ρ₁ ρ₂ V₁ V₂ g γ k : ℝ} (hk
       ↔ A₁ = -I * (ω - k * V₁) * η₀ / k ∧ A₂ = I * (ω - k * V₂) * η₀ / k
         ∧ (η₀ = 0 ∨ InterfaceDispersion ρ₁ ρ₂ V₁ V₂ g γ k ω) := by
   have hk' : (k : ℂ) ≠ 0 := ofReal_ne_zero.2 hk.ne'
-  have d1 := hasDerivAt_exponential k
-  have d2 := hasDerivAt_exponential (-k)
   have d0 : ∀ z : ℝ, HasDerivAt (fun _ : ℝ => (1 : ℂ)) 0 z := fun z => hasDerivAt_const z 1
-  have n03 : (0 : Fin 4) ≠ 3 := by decide
-  have n13 : (1 : Fin 4) ≠ 3 := by decide
-  have n01 : (0 : Fin 4) ≠ 1 := by decide
-  have n31 : (3 : Fin 4) ≠ 1 := by decide
-  have n30 : (3 : Fin 4) ≠ 0 := by decide
   -- derivatives at the interface
   set W : Event → ℂ := fun x => Complex.exp (I * (k * x 1 - ω * x 0)) with hW
   have W0 : ∀ x, W x ≠ 0 := fun x => Complex.exp_ne_zero _
   have η0 : ∀ x, partialDeriv 0 (interfaceWave k ω η₀ fun _ => 1) x = -(I * ω) * (η₀ * W x) := by
     intro x
-    rw [partialDeriv_interfaceWave k ω η₀ d0]
-    simp only [n03, n01, ite_true, ite_false, zero_add, interfaceWave, mul_one, hW]
-  have η1f : partialDeriv 1 (interfaceWave k ω η₀ fun _ => 1)
-      = interfaceWave k ω (I * k * η₀) fun _ => 1 := by
-    rw [partialDeriv_interfaceWave k ω η₀ d0]
-    funext x
-    simp only [n13, ite_true, ite_false, zero_add, interfaceWave]
-    ring
+    rw [partialDeriv_zero_interfaceWave d0]
+    simp only [interfaceWave, mul_one, hW, mul_assoc]
   have η1 : ∀ x, partialDeriv 1 (interfaceWave k ω η₀ fun _ => 1) x = I * k * (η₀ * W x) := by
     intro x
-    rw [η1f]
-    simp only [interfaceWave, mul_one, hW]
-    ring
+    rw [partialDeriv_one_interfaceWave d0]
+    simp only [interfaceWave, mul_one, hW, mul_assoc]
   have η11 : ∀ x, partialDeriv 1 (partialDeriv 1 (interfaceWave k ω η₀ fun _ => 1)) x
       = -k ^ 2 * (η₀ * W x) := by
     intro x
-    rw [η1f, partialDeriv_interfaceWave k ω _ d0]
-    simp only [n13, ite_true, ite_false, zero_add, interfaceWave, mul_one, hW]
+    rw [partialDeriv_one_interfaceWave d0, partialDeriv_one_interfaceWave d0]
+    simp only [interfaceWave, mul_one, hW]
     linear_combination ((k : ℂ) ^ 2 * η₀ * Complex.exp (I * (k * x 1 - ω * x 0))) * I_sq
+  have val : ∀ (a : ℝ) (A : ℂ) (x : Event), x 3 = 0 →
+      (interfaceWave k ω A fun z => Complex.exp (a * z)) x = A * W x := fun a A x hx => by
+    simp only [interfaceWave, hx, Complex.ofReal_zero, mul_zero, Complex.exp_zero, mul_one, hW]
   have pot : ∀ (a : ℝ) (A : ℂ) (x : Event), x 3 = 0 →
       partialDeriv 0 (interfaceWave k ω A fun z => Complex.exp (a * z)) x = -(I * ω) * (A * W x)
       ∧ partialDeriv 1 (interfaceWave k ω A fun z => Complex.exp (a * z)) x = I * k * (A * W x)
       ∧ partialDeriv 3 (interfaceWave k ω A fun z => Complex.exp (a * z)) x = a * (A * W x) := by
     intro a A x hx
     have d := hasDerivAt_exponential a
-    refine ⟨?_, ?_, ?_⟩ <;> rw [partialDeriv_interfaceWave k ω A d] <;>
-      simp only [n03, n13, n01, n31, n30, ite_true, ite_false, zero_add, zero_mul, add_zero,
-        interfaceWave, hx, Complex.ofReal_zero, mul_zero, Complex.exp_zero, mul_one, hW]
-    ring
-  have val : ∀ (a : ℝ) (A : ℂ) (x : Event), x 3 = 0 →
-      (interfaceWave k ω A fun z => Complex.exp (a * z)) x = A * W x := fun a A x hx => by
-    simp only [interfaceWave, hx, Complex.ofReal_zero, mul_zero, Complex.exp_zero, mul_one, hW]
+    rw [partialDeriv_zero_interfaceWave d, partialDeriv_one_interfaceWave d,
+      partialDeriv_three_interfaceWave d]
+    refine ⟨?_, ?_, ?_⟩ <;>
+      simp only [interfaceWave, hx, Complex.ofReal_zero, mul_zero, Complex.exp_zero, mul_one,
+        hW] <;>
+      ring
   have vη : ∀ x, (interfaceWave k ω η₀ fun _ => 1) x = η₀ * W x := fun x => by
     simp only [interfaceWave, mul_one, hW]
   -- the three conditions at the interface as equations for the amplitudes

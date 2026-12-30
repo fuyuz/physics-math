@@ -77,9 +77,7 @@ theorem measurableSet_frozenEvent (k f n : ℕ) : MeasurableSet (frozenEvent k f
     have hm : Measurable fun s : Set (List (Fin k)) =>
         {a : Fin k | (List.cons a) ⁻¹' s ∉ frozenEvent k f n} := by
       refine measurable_set_iff.2 fun a => ?_
-      have h : Measurable fun s : Set (List (Fin k)) => (List.cons a) ⁻¹' s :=
-        measurable_set_iff.2 fun u => measurable_set_mem (a :: u)
-      exact measurableSet_setOfPred.1 (h ih.compl)
+      exact measurableSet_setOfPred.1 (measurable_set_preimage (List.cons a) ih.compl)
     exact (measurableSet_setOf_mem []).inter
       (hm (MeasurableSet.of_discrete (s := {t : Set (Fin k) | t.ncard < f})))
 
@@ -138,7 +136,7 @@ theorem setBernoulli_real_root_and_children (n : ℕ) (p : I) (Q : Set (Set (Fin
   set child : Set (List (Fin k)) → Set (Fin k) := fun s => {a | (List.cons a) ⁻¹' s ∈ X}
     with hchild
   have hsub : ∀ a : Fin k, Measurable fun s : Set (List (Fin k)) => (List.cons a) ⁻¹' s :=
-    fun a => measurable_set_iff.2 fun u => measurable_set_mem (a :: u)
+    fun a => measurable_set_preimage _
   have hm : Measurable child := measurable_set_iff.2 fun a =>
     measurableSet_setOfPred.1 (hsub a hXm)
   have hlaw : μ.map child = setBer((univ : Set (Fin k)),

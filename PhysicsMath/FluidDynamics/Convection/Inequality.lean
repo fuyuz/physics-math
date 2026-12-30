@@ -106,6 +106,150 @@ private theorem two_mul_re_le {a f : ℂ} {α β c : ℝ} (hα : 0 < α) (hc : 0
   have := mul_le_mul_of_nonneg_right h3 (sq_nonneg ‖f‖)
   linear_combination 2 * h1 + h2 + this
 
+/-- **The inequality for one horizontal Fourier mode** with the wave vector `(κ₁, κ₂)`: velocity
+amplitudes `(U₀, U₁, W)` without divergence and a temperature amplitude `f`, with `W` and `f`
+vanishing on both plates. -/
+private theorem mode_inequality {κ₁ κ₂ : ℝ} {U₀ U₁ U₀' U₁' W W' W'' f f' f'' : ℝ → ℂ}
+    (dU₀ : ∀ z, HasDerivAt U₀ (U₀' z) z) (dU₁ : ∀ z, HasDerivAt U₁ (U₁' z) z)
+    (cU₀' : Continuous U₀') (cU₁' : Continuous U₁')
+    (dW : ∀ z, HasDerivAt W (W' z) z) (dW' : ∀ z, HasDerivAt W' (W'' z) z) (cW'' : Continuous W'')
+    (df : ∀ z, HasDerivAt f (f' z) z) (df' : ∀ z, HasDerivAt f' (f'' z) z) (cf'' : Continuous f'')
+    (W0 : W 0 = 0) (W1 : W 1 = 0) (f0 : f 0 = 0) (f1 : f 1 = 0)
+    (div : ∀ z ∈ Icc (0 : ℝ) 1, (κ₁ : ℂ) * I * U₀ z + (κ₂ : ℂ) * I * U₁ z + W' z = 0) :
+    ∫ z in (0 : ℝ)..1, 2 * (conj (W z) * f z).re
+      ≤ (√(27 * π ^ 4 / 4))⁻¹ * ∫ z in (0 : ℝ)..1,
+        ((κ₁ ^ 2 + κ₂ ^ 2) * (‖U₀ z‖ ^ 2 + ‖U₁ z‖ ^ 2 + ‖W z‖ ^ 2)
+          + (‖U₀' z‖ ^ 2 + ‖U₁' z‖ ^ 2 + ‖W' z‖ ^ 2)
+          + ((κ₁ ^ 2 + κ₂ ^ 2) * ‖f z‖ ^ 2 + ‖f' z‖ ^ 2)) := by
+  set c := (√(27 * π ^ 4 / 4))⁻¹ with hc
+  have hπ := pi_pos
+  have hc0 : 0 < c := inv_pos.2 (sqrt_pos.2 (by positivity))
+  have hc2 : c ^ 2 * (27 * π ^ 4 / 4) = 1 := by
+    rw [hc, inv_pow, sq_sqrt (by positivity), inv_mul_cancel₀ (by positivity)]
+  set K := κ₁ ^ 2 + κ₂ ^ 2 with hK
+  set G : ℝ → ℝ := fun z => K * (‖U₀ z‖ ^ 2 + ‖U₁ z‖ ^ 2 + ‖W z‖ ^ 2)
+    + (‖U₀' z‖ ^ 2 + ‖U₁' z‖ ^ 2 + ‖W' z‖ ^ 2) + (K * ‖f z‖ ^ 2 + ‖f' z‖ ^ 2) with hG
+  have cont : ∀ {g g' : ℝ → ℂ}, (∀ z, HasDerivAt g (g' z) z) → Continuous g := fun h =>
+    continuous_iff_continuousAt.2 fun z => (h z).continuousAt
+  have cU₀ := cont dU₀
+  have cU₁ := cont dU₁
+  have cW := cont dW
+  have cW' := cont dW'
+  have cf := cont df
+  have cf' := cont df'
+  have cG : Continuous G := by fun_prop
+  have G0 : ∀ z, 0 ≤ G z := fun z => by
+    have : 0 ≤ K := by positivity
+    simp only [hG]
+    positivity
+  rcases (show 0 ≤ K by positivity).eq_or_lt with hκ | K0
+  · obtain ⟨h1, h2⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 hκ.symm
+    rw [pow_eq_zero_iff two_ne_zero] at h1 h2
+    have zero : ∀ z ∈ Icc (0 : ℝ) 1, W z = 0 := by
+      intro z hz
+      have h := constant_of_has_deriv_right_zero (f := W) (a := 0) (b := 1) cW.continuousOn
+        (fun w hw => by
+          have h := div w (Ico_subset_Icc_self hw)
+          simp only [h1, h2, Complex.ofReal_zero, zero_mul, zero_add] at h
+          have d := dW w
+          rw [h] at d
+          exact d.hasDerivWithinAt) z hz
+      rw [h, W0]
+    have : ∫ z in (0 : ℝ)..1, 2 * (conj (W z) * f z).re = 0 := by
+      rw [integral_congr (g := fun _ => (0 : ℝ)) fun z hz => by
+        rw [uIcc_of_le zero_le_one] at hz
+        simp [zero z hz]]
+      exact intervalIntegral.integral_zero
+    rw [this]
+    exact mul_nonneg hc0.le (integral_nonneg zero_le_one fun z _ => G0 z)
+  have w := wirtinger_complex (a := W) (a' := W') (a'' := W'') dW dW' cW'' W0 W1
+  have wf := (wirtinger_complex (a := f) (a' := f') (a'' := f'') df df' cf'' f0 f1).1
+  -- the horizontal velocity bounds the derivatives of the vertical one
+  have hb : ∀ z ∈ Icc (0 : ℝ) 1, ‖W' z‖ ^ 2 ≤ K * (‖U₀ z‖ ^ 2 + ‖U₁ z‖ ^ 2) := by
+    intro z hz
+    have : W' z = -I * ((κ₁ : ℂ) * U₀ z + (κ₂ : ℂ) * U₁ z) := by
+      linear_combination div z hz
+    rw [this, norm_mul, norm_neg, Complex.norm_I, one_mul]
+    exact norm_sq_add_le _ _ _ _
+  have hb' : ∀ z ∈ Icc (0 : ℝ) 1, ‖W'' z‖ ^ 2 ≤ K * (‖U₀' z‖ ^ 2 + ‖U₁' z‖ ^ 2) := by
+    -- differentiate the relation inside the layer and extend by continuity
+    have inner : EqOn W'' (fun z => -I * ((κ₁ : ℂ) * U₀' z + (κ₂ : ℂ) * U₁' z)) (Ioo 0 1) := by
+      intro z hz
+      have h1 : HasDerivAt (fun w => -I * ((κ₁ : ℂ) * U₀ w + (κ₂ : ℂ) * U₁ w))
+          (-I * ((κ₁ : ℂ) * U₀' z + (κ₂ : ℂ) * U₁' z)) z :=
+        (((dU₀ z).const_mul _).add ((dU₁ z).const_mul _)).const_mul _
+      have h2 : W' =ᶠ[nhds z] fun w => -I * ((κ₁ : ℂ) * U₀ w + (κ₂ : ℂ) * U₁ w) := by
+        filter_upwards [Ioo_mem_nhds hz.1 hz.2] with w hw
+        linear_combination div w (Ioo_subset_Icc_self hw)
+      exact (dW' z).unique (h1.congr_of_eventuallyEq h2)
+    have cl : EqOn W'' (fun z => -I * ((κ₁ : ℂ) * U₀' z + (κ₂ : ℂ) * U₁' z)) (Icc 0 1) := by
+      have h := inner.closure cW'' (by fun_prop)
+      rwa [closure_Ioo zero_ne_one] at h
+    intro z hz
+    rw [cl hz, norm_mul, norm_neg, Complex.norm_I, one_mul]
+    exact norm_sq_add_le _ _ _ _
+  -- the lower bound for the gradients
+  set α := (π ^ 2 + K) ^ 2 / K with hα
+  set β := π ^ 2 + K with hβ
+  have low : ∀ z ∈ Icc (0 : ℝ) 1, K⁻¹ * ‖W'' z‖ ^ 2 + 2 * ‖W' z‖ ^ 2 + K * ‖W z‖ ^ 2
+      + (K * ‖f z‖ ^ 2 + ‖f' z‖ ^ 2) ≤ G z := by
+    intro z hz
+    have p1 : K⁻¹ * ‖W'' z‖ ^ 2 ≤ ‖U₀' z‖ ^ 2 + ‖U₁' z‖ ^ 2 := by
+      rw [inv_mul_le_iff₀ K0]
+      exact hb' z hz
+    have p2 := hb z hz
+    simp only [hG]
+    linear_combination p1 + p2
+  have c1 : Continuous fun z => K⁻¹ * ‖W'' z‖ ^ 2 := by fun_prop
+  have c2 : Continuous fun z => 2 * ‖W' z‖ ^ 2 := by fun_prop
+  have c3 : Continuous fun z => K * ‖W z‖ ^ 2 := by fun_prop
+  have c4 : Continuous fun z => K * ‖f z‖ ^ 2 := by fun_prop
+  have c5 : Continuous fun z => ‖f' z‖ ^ 2 := by fun_prop
+  have c12 := c1.fun_add c2
+  have c123 := c12.fun_add c3
+  have c45 := c4.fun_add c5
+  have i := fun {g : ℝ → ℝ} (hg : Continuous g) => hg.intervalIntegrable (μ := volume) 0 1
+  have grad := integral_mono_on zero_le_one (i (c123.fun_add c45)) (i cG) low
+  rw [intervalIntegral.integral_add (i c123) (i c45),
+    intervalIntegral.integral_add (i c12) (i c3), intervalIntegral.integral_add (i c1) (i c2),
+    intervalIntegral.integral_add (i c4) (i c5), intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul] at grad
+  set A := ∫ z in (0 : ℝ)..1, ‖W z‖ ^ 2 with hA
+  set B := ∫ z in (0 : ℝ)..1, ‖f z‖ ^ 2 with hB
+  have low' : α * A + β * B ≤ ∫ z in (0 : ℝ)..1, G z := by
+    have h1 := mul_le_mul_of_nonneg_left w.2 (inv_nonneg.2 K0.le)
+    have e : α * A = K⁻¹ * (π ^ 4 * A) + 2 * (π ^ 2 * A) + K * A := by
+      rw [hα]
+      field_simp
+      ring
+    rw [e, hβ]
+    linear_combination h1 + 2 * w.1 + wf + grad
+  -- Rayleigh's number
+  have crit : 27 * π ^ 4 / 4 ≤ α * β := by
+    have hs : √K ^ 2 = K := sq_sqrt K0.le
+    have h := (PhysicsMath.StatisticalMechanics.SelfOrganization.critical_rayleigh
+      (k := √K) (sqrt_pos.2 K0).ne').1
+    rw [hs] at h
+    refine h.trans_eq ?_
+    rw [hα, hβ]
+    ring
+  have hα0 : 0 < α := div_pos (pow_pos (by positivity) 2) K0
+  have one : 1 ≤ c ^ 2 * (α * β) := by
+    have := mul_le_mul_of_nonneg_left crit (sq_nonneg c)
+    rwa [hc2] at this
+  have c6 : Continuous fun z => 2 * (conj (W z) * f z).re :=
+    continuous_const.mul (continuous_re.comp ((continuous_conj.comp cW).mul cf))
+  have c7 : Continuous fun z => α * ‖W z‖ ^ 2 := by fun_prop
+  have c8 : Continuous fun z => β * ‖f z‖ ^ 2 := by fun_prop
+  have c9 : Continuous fun z => c * (α * ‖W z‖ ^ 2 + β * ‖f z‖ ^ 2) :=
+    continuous_const.mul (c7.add c8)
+  refine (integral_mono_on zero_le_one (i c6) (i c9)
+    fun z _ => two_mul_re_le hα0 hc0 one).trans ?_
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_add (i c7) (i c8),
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
+  exact mul_le_mul_of_nonneg_left low' hc0.le
+
 /-- **The inequality of the threshold**: for periodic fields in the layer `0 ≤ x₃ ≤ 1` with
 `div u = 0` and `u₃ = φ = 0` at the walls,
 `2 ∫ u₃ φ ≤ (27π⁴/4)^{−1/2} (∫|∇u|² + ∫|∇φ|²)`. -/
@@ -121,8 +265,6 @@ theorem two_mul_layerIntegral_le {L₁ L₂ t : ℝ} (hL₁ : 0 < L₁) (hL₂ :
   set c := (√(27 * π ^ 4 / 4))⁻¹ with hc
   have hπ := pi_pos
   have hc0 : 0 < c := inv_pos.2 (sqrt_pos.2 (by positivity))
-  have hc2 : c ^ 2 * (27 * π ^ 4 / 4) = 1 := by
-    rw [hc, inv_pow, sq_sqrt (by positivity), inv_mul_cancel₀ (by positivity)]
   have huj : ∀ j, ContDiff ℝ 2 fun y => u y j := contDiff_pi.1 hu
   have huj1 : ∀ j, ContDiff ℝ 1 fun y => u y j := fun j => (huj j).of_le one_le_two
   have hφ1 : ContDiff ℝ 1 φ := hφ.of_le one_le_two
@@ -165,8 +307,6 @@ theorem two_mul_layerIntegral_le {L₁ L₂ t : ℝ} (hL₁ : 0 < L₁) (hL₂ :
       layerCoeff_partialDeriv_two hL₂ (huj1 i) (pj i) t z k
     have dU : ∀ (i : Fin 3) z, HasDerivAt (U i k) (D i 2 k z) z := fun i z =>
       hasDerivAt_layerCoeff (huj1 i) _ _ _ z k
-    have U0 : U 2 k 0 = 0 := layerCoeff_eq_zero u0 k
-    have U1 : U 2 k 1 = 0 := layerCoeff_eq_zero u1 k
     -- `div u = 0` for the coefficients
     have div : ∀ z ∈ Icc (0 : ℝ) 1, D 0 0 k z + D 1 1 k z + D 2 2 k z = 0 := by
       intro z hz
@@ -180,169 +320,35 @@ theorem two_mul_layerIntegral_le {L₁ L₂ t : ℝ} (hL₁ : 0 < L₁) (hL₂ :
         rwa [spatialDiv, Fin.sum_univ_three, e0, e1, e2] at h) k
       rw [layerCoeff_add (c1.fun_add c2) c3, layerCoeff_add c1 c2] at h
       exact h
-    have hGz : ∀ z, G k z = (∑ i : Fin 3, ∑ j : Fin 3, ‖D i j k z‖ ^ 2)
-        + ∑ j : Fin 3, ‖E j k z‖ ^ 2 := fun _ => rfl
-    have G0 : ∀ z, 0 ≤ G k z := fun z => by
-      rw [hGz]
-      positivity
-    by_cases hk : k = 0
-    · have h1 : κ₁ = 0 := by simp [hκ1, hk]
-      have h2 : κ₂ = 0 := by simp [hκ2, hk]
-      have zero : ∀ z ∈ Icc (0 : ℝ) 1, U 2 k z = 0 := by
-        intro z hz
-        have h := constant_of_has_deriv_right_zero (f := U 2 k) (a := 0) (b := 1)
-          (cU 2 k).continuousOn (fun w hw => by
-            have h := div w (Ico_subset_Icc_self hw)
-            rw [D0, D1, h1, h2] at h
-            simp only [Complex.ofReal_zero, zero_mul, zero_add] at h
-            have d := dU 2 w
-            rw [h] at d
-            exact d.hasDerivWithinAt) z hz
-        rw [h, U0]
-      have : ∫ z in (0 : ℝ)..1, 2 * (conj (U 2 k z) * f k z).re = 0 := by
-        rw [integral_congr (g := fun _ => (0 : ℝ)) fun z hz => by
-          rw [uIcc_of_le zero_le_one] at hz
-          simp [zero z hz]]
-        exact intervalIntegral.integral_zero
-      rw [this]
-      exact mul_nonneg hc0.le (integral_nonneg zero_le_one fun z _ => G0 z)
-    have hκ : κ₁ ^ 2 + κ₂ ^ 2 ≠ 0 := by
-      intro h
-      obtain ⟨h1, h2⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 h
-      have z : ∀ (L : ℝ) (m : ℤ), 0 < L → 2 * π * m / L = 0 → m = 0 := by
-        intro L m hL h
-        rw [div_eq_zero_iff, or_iff_left hL.ne', mul_eq_zero,
-          or_iff_right (by positivity : (2 : ℝ) * π ≠ 0)] at h
-        exact_mod_cast h
-      exact hk (Prod.ext (z L₁ k.1 hL₁ (pow_eq_zero_iff two_ne_zero |>.1 h1))
-        (z L₂ k.2 hL₂ (pow_eq_zero_iff two_ne_zero |>.1 h2)))
-    set K := κ₁ ^ 2 + κ₂ ^ 2 with hK
-    have K0 : 0 < K := lt_of_le_of_ne (by positivity) (Ne.symm hκ)
-    -- the derivative of the vertical velocity
-    set a' : ℝ → ℂ := D 2 2 k with ha'
-    set a'' : ℝ → ℂ := fun z => layerCoeff L₁ L₂ (partialDeriv 3 (partialDeriv 3 fun y => u y 2))
-      t z k with ha''
-    have da' : ∀ z, HasDerivAt a' (a'' z) z := fun z => by
-      have h := hasDerivAt_layerCoeff (hd 3 2) L₁ L₂ t z k
-      rw [ha', hD]
-      simpa only [e2] using h
-    have ca'' : Continuous a'' := continuous_layerCoeff
-      (continuous_partialDeriv (hd 3 2)) _ _ _ k
-    have w := wirtinger_complex (a := U 2 k) (a' := a') (a'' := a'') (dU 2) da' ca'' U0 U1
-    have wf := (wirtinger_complex (a := f k) (a' := E 2 k)
-      (a'' := fun z => layerCoeff L₁ L₂ (partialDeriv 3 (partialDeriv 3 φ)) t z k)
-      (fun z => hasDerivAt_layerCoeff hφ1 _ _ _ z k)
-      (fun z => by
-        have h := hasDerivAt_layerCoeff (hdφ 3) L₁ L₂ t z k
-        simpa only [hE, e2] using h)
-      (continuous_layerCoeff (continuous_partialDeriv (hdφ 3)) _ _ _ k)
-      (layerCoeff_eq_zero φ0 k) (layerCoeff_eq_zero φ1 k)).1
-    -- the horizontal velocity bounds the derivatives of the vertical one
-    have hb : ∀ z ∈ Icc (0 : ℝ) 1,
-        ‖a' z‖ ^ 2 ≤ K * (‖U 0 k z‖ ^ 2 + ‖U 1 k z‖ ^ 2) := by
-      intro z hz
-      have h := div z hz
-      rw [D0, D1] at h
-      have : a' z = -I * ((κ₁ : ℂ) * U 0 k z + (κ₂ : ℂ) * U 1 k z) := by
-        rw [ha']
-        linear_combination h
-      rw [this, norm_mul, norm_neg, Complex.norm_I, one_mul]
-      exact norm_sq_add_le _ _ _ _
-    have hb' : ∀ z ∈ Icc (0 : ℝ) 1,
-        ‖a'' z‖ ^ 2 ≤ K * (‖D 0 2 k z‖ ^ 2 + ‖D 1 2 k z‖ ^ 2) := by
-      -- differentiate the relation inside the layer and extend by continuity
-      have inner : EqOn a'' (fun z => -I * ((κ₁ : ℂ) * D 0 2 k z + (κ₂ : ℂ) * D 1 2 k z))
-          (Ioo 0 1) := by
-        intro z hz
-        have h1 : HasDerivAt (fun w => -I * ((κ₁ : ℂ) * U 0 k w + (κ₂ : ℂ) * U 1 k w))
-            (-I * ((κ₁ : ℂ) * D 0 2 k z + (κ₂ : ℂ) * D 1 2 k z)) z :=
-          (((dU 0 z).const_mul _).add ((dU 1 z).const_mul _)).const_mul _
-        have h2 : a' =ᶠ[nhds z] fun w => -I * ((κ₁ : ℂ) * U 0 k w + (κ₂ : ℂ) * U 1 k w) := by
-          filter_upwards [Ioo_mem_nhds hz.1 hz.2] with w hw
-          have h := div w (Ioo_subset_Icc_self hw)
-          rw [D0, D1] at h
-          rw [ha']
-          linear_combination h
-        exact (da' z).unique (h1.congr_of_eventuallyEq h2)
-      have cl : EqOn a'' (fun z => -I * ((κ₁ : ℂ) * D 0 2 k z + (κ₂ : ℂ) * D 1 2 k z))
-          (Icc 0 1) := by
-        have h := inner.closure ca'' (continuous_const.mul
-          ((continuous_const.mul (cD 0 2 k)).add (continuous_const.mul (cD 1 2 k))))
-        rwa [closure_Ioo zero_ne_one] at h
-      intro z hz
-      rw [cl hz, norm_mul, norm_neg, Complex.norm_I, one_mul]
-      exact norm_sq_add_le _ _ _ _
-    -- the lower bound for the gradients
-    set α := (π ^ 2 + K) ^ 2 / K with hα
-    set β := π ^ 2 + K with hβ
-    have low : ∀ z ∈ Icc (0 : ℝ) 1, K⁻¹ * ‖a'' z‖ ^ 2 + 2 * ‖a' z‖ ^ 2 + K * ‖U 2 k z‖ ^ 2
-        + (K * ‖f k z‖ ^ 2 + ‖E 2 k z‖ ^ 2) ≤ G k z := by
-      intro z hz
-      have sq : ∀ (m : ℝ) (w : ℂ), ‖(m : ℂ) * I * w‖ ^ 2 = m ^ 2 * ‖w‖ ^ 2 := fun m w => by
-        rw [norm_mul, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, mul_pow,
-          Real.norm_eq_abs, sq_abs]
+    have sq : ∀ (m : ℝ) (w : ℂ), ‖(m : ℂ) * I * w‖ ^ 2 = m ^ 2 * ‖w‖ ^ 2 := fun m w => by
+      rw [norm_mul, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, mul_pow,
+        Real.norm_eq_abs, sq_abs]
+    have hGz : ∀ z, G k z = (κ₁ ^ 2 + κ₂ ^ 2)
+          * (‖U 0 k z‖ ^ 2 + ‖U 1 k z‖ ^ 2 + ‖U 2 k z‖ ^ 2)
+        + (‖D 0 2 k z‖ ^ 2 + ‖D 1 2 k z‖ ^ 2 + ‖D 2 2 k z‖ ^ 2)
+        + ((κ₁ ^ 2 + κ₂ ^ 2) * ‖f k z‖ ^ 2 + ‖E 2 k z‖ ^ 2) := fun z => by
       have E0 : E 0 k z = (κ₁ : ℂ) * I * f k z :=
         layerCoeff_partialDeriv_one hL₁ hφ1 pφ t z k
       have E1 : E 1 k z = (κ₂ : ℂ) * I * f k z :=
         layerCoeff_partialDeriv_two hL₂ hφ1 pφ t z k
-      have p1 : K⁻¹ * ‖a'' z‖ ^ 2 ≤ ‖D 0 2 k z‖ ^ 2 + ‖D 1 2 k z‖ ^ 2 := by
-        rw [inv_mul_le_iff₀ K0]
-        exact hb' z hz
-      have p2 := hb z hz
-      rw [hGz]
-      simp only [Fin.sum_univ_three, D0, D1, E0, E1, sq]
-      rw [← ha']
-      linear_combination p1 + p2
-    have c1 : Continuous fun z => K⁻¹ * ‖a'' z‖ ^ 2 := continuous_const.mul (ca''.norm.pow 2)
-    have ca' : Continuous a' := cD 2 2 k
-    have c2 : Continuous fun z => 2 * ‖a' z‖ ^ 2 := continuous_const.mul (ca'.norm.pow 2)
-    have c3 : Continuous fun z => K * ‖U 2 k z‖ ^ 2 := continuous_const.mul ((cU 2 k).norm.pow 2)
-    have c4 : Continuous fun z => K * ‖f k z‖ ^ 2 := continuous_const.mul ((cf k).norm.pow 2)
-    have c5 : Continuous fun z => ‖E 2 k z‖ ^ 2 := (cE 2 k).norm.pow 2
-    have c12 := c1.fun_add c2
-    have c123 := c12.fun_add c3
-    have c45 := c4.fun_add c5
-    have i := fun {g : ℝ → ℝ} (hg : Continuous g) => hg.intervalIntegrable (μ := volume) 0 1
-    have grad := integral_mono_on zero_le_one (i (c123.fun_add c45)) (i (cG k)) low
-    rw [intervalIntegral.integral_add (i c123) (i c45),
-      intervalIntegral.integral_add (i c12) (i c3), intervalIntegral.integral_add (i c1) (i c2),
-      intervalIntegral.integral_add (i c4) (i c5), intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_const_mul] at grad
-    set A := ∫ z in (0 : ℝ)..1, ‖U 2 k z‖ ^ 2 with hA
-    set B := ∫ z in (0 : ℝ)..1, ‖f k z‖ ^ 2 with hB
-    have low' : α * A + β * B ≤ ∫ z in (0 : ℝ)..1, G k z := by
-      have h1 := mul_le_mul_of_nonneg_left w.2 (inv_nonneg.2 K0.le)
-      have e : α * A = K⁻¹ * (π ^ 4 * A) + 2 * (π ^ 2 * A) + K * A := by
-        rw [hα]
-        field_simp
-        ring
-      rw [e, hβ]
-      linear_combination h1 + 2 * w.1 + wf + grad
-    -- Rayleigh's number
-    have crit : 27 * π ^ 4 / 4 ≤ α * β := by
-      have hs : √K ^ 2 = K := sq_sqrt K0.le
-      have h := (PhysicsMath.StatisticalMechanics.SelfOrganization.critical_rayleigh
-        (k := √K) (sqrt_pos.2 K0).ne').1
-      rw [hs] at h
-      refine h.trans_eq ?_
-      rw [hα, hβ]
+      simp only [hG, Fin.sum_univ_three, D0, D1, E0, E1, sq]
       ring
-    have hα0 : 0 < α := div_pos (pow_pos (by positivity) 2) K0
-    have one : 1 ≤ c ^ 2 * (α * β) := by
-      have := mul_le_mul_of_nonneg_left crit (sq_nonneg c)
-      rwa [hc2] at this
-    have c6 : Continuous fun z => 2 * (conj (U 2 k z) * f k z).re :=
-      continuous_const.mul (continuous_re.comp ((continuous_conj.comp (cU 2 k)).mul (cf k)))
-    have c7 : Continuous fun z => α * ‖U 2 k z‖ ^ 2 := continuous_const.mul ((cU 2 k).norm.pow 2)
-    have c8 : Continuous fun z => β * ‖f k z‖ ^ 2 := continuous_const.mul ((cf k).norm.pow 2)
-    have c9 : Continuous fun z => c * (α * ‖U 2 k z‖ ^ 2 + β * ‖f k z‖ ^ 2) :=
-      continuous_const.mul (c7.add c8)
-    refine (integral_mono_on zero_le_one (i c6) (i c9)
-      fun z _ => two_mul_re_le hα0 hc0 one).trans ?_
-    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_add (i c7) (i c8),
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
-    exact mul_le_mul_of_nonneg_left low' hc0.le
+    simp only [hGz]
+    refine mode_inequality (W'' := fun z =>
+        layerCoeff L₁ L₂ (partialDeriv 3 (partialDeriv 3 fun y => u y 2)) t z k)
+      (f'' := fun z => layerCoeff L₁ L₂ (partialDeriv 3 (partialDeriv 3 φ)) t z k)
+      (dU 0) (dU 1) (cD 0 2 k) (cD 1 2 k) (dU 2) (fun z => ?_)
+      (continuous_layerCoeff (continuous_partialDeriv (hd 3 2)) _ _ _ k)
+      (fun z => hasDerivAt_layerCoeff hφ1 _ _ _ z k) (fun z => ?_)
+      (continuous_layerCoeff (continuous_partialDeriv (hdφ 3)) _ _ _ k)
+      (layerCoeff_eq_zero u0 k) (layerCoeff_eq_zero u1 k)
+      (layerCoeff_eq_zero φ0 k) (layerCoeff_eq_zero φ1 k) (fun z hz => ?_)
+    · have h := hasDerivAt_layerCoeff (hd 3 2) L₁ L₂ t z k
+      simpa only [hD, e2] using h
+    · have h := hasDerivAt_layerCoeff (hdφ 3) L₁ L₂ t z k
+      simpa only [hE, e2] using h
+    · rw [← D0, ← D1]
+      exact div z hz
   -- summation over the wave numbers
   set N := (L₁ * L₂)⁻¹ with hN
   have N0 : 0 < N := inv_pos.2 (mul_pos hL₁ hL₂)

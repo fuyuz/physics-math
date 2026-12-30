@@ -266,9 +266,8 @@ theorem le_measureReal_mem_frozenCore (hf : 2 ≤ f) (v : TreeSite k n)
     have hm : Measurable fun t : Set (List (Fin k)) =>
         {a : Fin k | (List.cons a) ⁻¹' t ∈ frozenEvent k f d} := by
       refine measurable_set_iff.2 fun a => ?_
-      have h : Measurable fun s : Set (List (Fin k)) => (List.cons a) ⁻¹' s :=
-        measurable_set_iff.2 fun u => measurable_set_mem (a :: u)
-      exact measurableSet_setOfPred.1 (h (measurableSet_frozenEvent k f d))
+      exact measurableSet_setOfPred.1
+        (measurable_set_preimage (List.cons a) (measurableSet_frozenEvent k f d))
     exact hm (measurableSet_singleton _)
   have hsub : (fun s => (v.1 ++ ·) ⁻¹' s) ⁻¹' X
       ⊆ {s | v ∈ frozenCore (treeSiteGraph k n) f (treeBoundary k n) (emptySites n s)} := by
@@ -313,9 +312,7 @@ theorem le_measureReal_mem_frozenCore (hf : 2 ≤ f) (v : TreeSite k n)
       rw [huv.eq_of_length (le_antisymm huv.length_le hvu.length_le)]
       exact hvf
   refine le_trans ?_ (measureReal_mono hsub)
-  have hshift : Measurable fun s : Set (List (Fin k)) => (v.1 ++ ·) ⁻¹' s :=
-    measurable_set_iff.2 fun u => measurable_set_mem (v.1 ++ u)
-  rw [← map_measureReal_apply hshift hXm,
+  rw [← map_measureReal_apply (measurable_set_preimage _) hXm,
     setBernoulli_map_preimage (List.append_right_injective v.1), preimage_univ, hX,
     setBernoulli_real_root_and_children, setBernoulli_real_singleton _ (subset_univ _) finite_univ,
     Set.sdiff_self, ncard_empty, pow_zero, mul_one, ncard_univ, Nat.card_eq_fintype_card,

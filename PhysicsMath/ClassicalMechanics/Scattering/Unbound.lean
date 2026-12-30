@@ -54,6 +54,120 @@ theorem neg_potentialSign_mul (k : ℝ) : -potentialSign k * k = |k| := by
   · rw [abs_of_nonneg (not_lt.1 h)]
     ring
 
+/-- **From the polar to the parametric form** of a branch of a hyperbola: a point `(α, β)` at the
+distance `r > 0` from the focus with `r − σeα = −σa(e² − 1)` is
+`(a(e + σ cosh u), a√(e² − 1) sinh u)` for some `u`. -/
+private theorem exists_anomaly {a e σ r α β : ℝ} (ha : 0 < a) (he : 1 < e) (hσ : σ = 1 ∨ σ = -1)
+    (hr : 0 < r) (horb : r - σ * e * α = -σ * (a * √(e ^ 2 - 1) ^ 2))
+    (hαβ : α ^ 2 + β ^ 2 = r ^ 2) :
+    ∃ u, α = a * (e + σ * cosh u) ∧ β = a * √(e ^ 2 - 1) * sinh u ∧ r = a * (e * cosh u + σ) := by
+  have hσ2 : σ ^ 2 = 1 := by rcases hσ with h | h <;> rw [h] <;> norm_num
+  have hσ1 : |σ| ≤ 1 := by rcases hσ with h | h <;> rw [h] <;> norm_num
+  have he2 : 0 < e ^ 2 - 1 := by nlinarith
+  set b := √(e ^ 2 - 1) with hb
+  have hb2 : b ^ 2 = e ^ 2 - 1 := sq_sqrt he2.le
+  have hb0 : 0 < b := sqrt_pos.2 he2
+  set cs := σ * (α / a - e) with hcs
+  set sn := β / (a * b) with hsn
+  have ha' := ha.ne'
+  have hb' := hb0.ne'
+  have hα' : α = a * (e + σ * cs) := by
+    rw [hcs]
+    field_simp
+    linear_combination (e * a - α) * hσ2
+  have hβ' : β = a * b * sn := by
+    rw [hsn]
+    field_simp
+  have hrc : r = a * (e * cs + σ) := by
+    linear_combination horb + (σ * e) * hα' + (a * e * cs) * hσ2 - σ * a * hb2
+  have hcirc : cs ^ 2 = sn ^ 2 + 1 := by
+    have h : (a * (e * cs + σ)) ^ 2 = (a * (e + σ * cs)) ^ 2 + (a * b * sn) ^ 2 := by
+      rw [← hrc, ← hα', ← hβ', hαβ]
+    have h' : (a * b) ^ 2 * (cs ^ 2 - (sn ^ 2 + 1)) = 0 := by
+      linear_combination h + (a ^ 2 * (cs ^ 2 - 1)) * hb2 + (a ^ 2 * (cs ^ 2 - 1)) * hσ2
+    exact sub_eq_zero.1 ((mul_eq_zero.1 h').resolve_left (by positivity))
+  have hcs0 : 0 < cs := by
+    have h1 : 0 < e * cs + σ := by
+      have : 0 < a * (e * cs + σ) := hrc ▸ hr
+      exact pos_of_mul_pos_right this ha.le
+    refine lt_of_not_ge fun hle => ?_
+    have h2 : cs ≤ -1 := by nlinarith [sq_nonneg sn]
+    have h3 : e * cs ≤ e * (-1) := mul_le_mul_of_nonneg_left h2 (by linarith)
+    linarith [le_of_abs_le hσ1]
+  have hcu : cosh (arsinh sn) = cs := by
+    rw [cosh_arsinh, add_comm, ← hcirc, sqrt_sq hcs0.le]
+  refine ⟨arsinh sn, ?_, ?_, ?_⟩
+  · rwa [hcu]
+  · rwa [sinh_arsinh]
+  · rwa [hcu]
+
+/-- The components `(γ, δ/√(e² − 1))` of the velocity on a hyperbola, from the two components of the
+eccentricity vector. -/
+private theorem velocity_components {m k a e σ ω r α β γ δ D u : ℝ} (hm : 0 < m) (ha : 0 < a)
+    (hω : 0 < ω) (he : 1 < e) (hσ : σ = 1 ∨ σ = -1) (h3 : ω ^ 2 * a ^ 3 = -σ * k / m)
+    (hD : D = √(e ^ 2 - 1) * a ^ 2 * ω) (hα : α = a * (e + σ * cosh u))
+    (hβ : β = a * √(e ^ 2 - 1) * sinh u) (hr : r = a * (e * cosh u + σ))
+    (hden : e * cosh u + σ ≠ 0) (hγ : m / k * -(D * γ) - β / r = 0)
+    (hδ : m / k * (D * δ) - α / r = -σ * e) :
+    γ = a * ω / (e * cosh u + σ) * (σ * sinh u)
+      ∧ δ = a * ω / (e * cosh u + σ) * (√(e ^ 2 - 1) * cosh u) := by
+  have hσ2 : σ ^ 2 = 1 := by rcases hσ with h | h <;> rw [h] <;> norm_num
+  have he2 : 0 < e ^ 2 - 1 := by nlinarith
+  set b := √(e ^ 2 - 1) with hb
+  have hb2 : b ^ 2 = e ^ 2 - 1 := sq_sqrt he2.le
+  have hb0 : 0 < b := sqrt_pos.2 he2
+  set cs := cosh u
+  set sn := sinh u
+  have hm' := hm.ne'
+  have hω' := hω.ne'
+  have ha' := ha.ne'
+  have hb' := hb0.ne'
+  have hσ0 : σ ≠ 0 := by rcases hσ with h | h <;> rw [h] <;> norm_num
+  have hmk : m / k = -σ / (ω ^ 2 * a ^ 3) := by
+    have hk3 : k = -σ * m * (ω ^ 2 * a ^ 3) := by
+      rw [h3]
+      field_simp
+      linear_combination (-k) * hσ2
+    conv_lhs => rw [hk3]
+    field_simp
+    linear_combination hσ2
+  constructor
+  · have h := hγ
+    rw [hD, hβ, hr, hmk] at h
+    have h' : σ * b * γ / (ω * a) = b * sn / (e * cs + σ) := by
+      have e1 : -σ / (ω ^ 2 * a ^ 3) * -(b * a ^ 2 * ω * γ) = σ * b * γ / (ω * a) := by
+        field_simp
+      have e2 : a * b * sn / (a * (e * cs + σ)) = b * sn / (e * cs + σ) := by
+        field_simp
+      rw [e1, e2] at h
+      linear_combination h
+    have h'' : σ * γ = a * ω * sn / (e * cs + σ) := by
+      have h4 := congrArg (fun y => y * (ω * a) / b) h'
+      have e1 : σ * b * γ / (ω * a) * (ω * a) / b = σ * γ := by field_simp
+      have e2 : b * sn / (e * cs + σ) * (ω * a) / b = a * ω * sn / (e * cs + σ) := by field_simp
+      simpa only [e1, e2] using h4
+    calc γ = σ * (σ * γ) := by linear_combination (-γ) * hσ2
+      _ = a * ω / (e * cs + σ) * (σ * sn) := by rw [h'']; ring
+  · have h := hδ
+    rw [hD, hα, hr, hmk] at h
+    have h' : -σ * b * δ / (ω * a) = -(σ * cs * b ^ 2) / (e * cs + σ) := by
+      have e1 : -σ / (ω ^ 2 * a ^ 3) * (b * a ^ 2 * ω * δ) = -σ * b * δ / (ω * a) := by
+        field_simp
+      have e2 : a * (e + σ * cs) / (a * (e * cs + σ)) - σ * e
+          = -(σ * cs * b ^ 2) / (e * cs + σ) := by
+        rw [eq_div_iff hden, sub_mul, div_mul_eq_mul_div, mul_assoc a (e + σ * cs),
+          mul_div_mul_left _ _ ha', mul_div_assoc, div_self hden, mul_one, hb2]
+        linear_combination (-e) * hσ2
+      rw [e1] at h
+      rw [← e2]
+      linear_combination h
+    have h'' := congrArg (fun y => y * (-σ) * (ω * a) / b) h'
+    have e1 : -σ * b * δ / (ω * a) * (-σ) * (ω * a) / b = σ ^ 2 * δ := by field_simp
+    have e2 : -(σ * cs * b ^ 2) / (e * cs + σ) * (-σ) * (ω * a) / b
+        = σ ^ 2 * (a * ω / (e * cs + σ) * (b * cs)) := by field_simp
+    simp only [e1, e2, hσ2, one_mul] at h''
+    exact h''
+
 /-- **Matching a hyperbola to initial conditions**: a state of positive energy with nonzero angular
 momentum is the state of a hyperbolic motion at the time `t₁`. -/
 theorem exists_hyperbola_state {m k : ℝ} (hm : 0 < m) (hk : k ≠ 0) {x v : E} (hx : x ≠ 0)
@@ -154,46 +268,12 @@ theorem exists_hyperbola_state {m k : ℝ} (hm : 0 < m) (hk : k ≠ 0) {x v : E}
     have h := hdata.inner_comb α β α β
     rw [← hxdec, real_inner_self_eq_norm_sq] at h
     linear_combination -h
-  -- the hyperbolic anomaly
-  set cs := σ * (α / a - e) with hcs
-  set sn := β / (a * b) with hsn
-  have hα' : α = a * (e + σ * cs) := by
-    have ha' := ha0.ne'
-    rw [hcs]
-    field_simp
-    linear_combination (e * a - α) * hσ2
-  have hβ' : β = a * b * sn := by
-    have ha' := ha0.ne'
-    have hb' := hb0.ne'
-    rw [hsn]
-    field_simp
-  have hrc : ‖x‖ = a * (e * cs + σ) := by
-    linear_combination horb + (σ * e) * hα' + (a * e * cs) * hσ2 - σ * a * hb2
-  have hcirc : cs ^ 2 = sn ^ 2 + 1 := by
-    have h : (a * (e * cs + σ)) ^ 2 = (a * (e + σ * cs)) ^ 2 + (a * b * sn) ^ 2 := by
-      rw [← hrc, ← hα', ← hβ', hαβ]
-    have h' : (a * b) ^ 2 * (cs ^ 2 - (sn ^ 2 + 1)) = 0 := by
-      linear_combination h + (a ^ 2 * (cs ^ 2 - 1)) * hb2 + (a ^ 2 * (cs ^ 2 - 1)) * hσ2
-    exact sub_eq_zero.1 ((mul_eq_zero.1 h').resolve_left (by positivity))
-  have hcs0 : 0 < cs := by
-    have h1 : 0 < e * cs + σ := by
-      have : 0 < a * (e * cs + σ) := hrc ▸ hr
-      exact pos_of_mul_pos_right this ha0.le
-    refine lt_of_not_ge fun hle => ?_
-    have h2 : cs ≤ -1 := by nlinarith [sq_nonneg sn]
-    have h3 : e * cs ≤ e * (-1) := mul_le_mul_of_nonneg_left h2 (norm_nonneg _)
-    linarith [le_of_abs_le hσ1]
-  set u := arsinh sn with hu
-  have hsu : sinh u = sn := sinh_arsinh sn
-  have hcu : cosh u = cs := by
-    rw [hu, cosh_arsinh, add_comm, ← hcirc, sqrt_sq hcs0.le]
+  obtain ⟨u, hα', hβ', hrc⟩ := exists_anomaly ha0 he1 hσ hr horb hαβ
+  rw [← hb] at hβ'
   set t₀ := t₁ - (e * sinh u + σ * u) / ω with ht₀
   have huA : hyperbolicAnomaly e σ (ω * (t₁ - t₀)) = u := by
     refine hyperbolicAnomaly_eq he1 hσ1 ?_
     rw [ht₀, sub_sub_cancel, mul_div_cancel₀ _ hω0.ne']
-  have hden : e * cs + σ ≠ 0 := by
-    rw [← hcu]
-    exact (hdata.denom_pos u).ne'
   -- the components of the velocity
   have hsD : √D = b * a ^ 2 * ω := by
     have h : D = (b * a ^ 2 * ω) ^ 2 := by
@@ -239,66 +319,11 @@ theorem exists_hyperbola_state {m k : ℝ} (hm : 0 < m) (hk : k ≠ 0) {x v : E}
     rw [one_smul, zero_smul, zero_add, mul_one, mul_zero, zero_add, ← hev'', hevQ] at h
     rw [h]
     ring
-  clear_value a ω b α β γ δ cs sn u
-  have hmk : m / k = -σ / (ω ^ 2 * a ^ 3) := by
-    have hm' := hm.ne'
-    have hω' := hω0.ne'
-    have ha' := ha0.ne'
-    have hk3 : k = -σ * m * (ω ^ 2 * a ^ 3) := by
-      rw [h3]
-      field_simp
-      linear_combination -hσ2
-    conv_lhs => rw [hk3]
-    field_simp
-    linear_combination hσ2
-  have hγ'' : γ = a * ω / (e * cs + σ) * (σ * sn) := by
-    have hm' := hm.ne'
-    have hω' := hω0.ne'
-    have ha' := ha0.ne'
-    have hb' := hb0.ne'
-    have h := hγ'
-    rw [hsD, hβ', hrc, hmk] at h
-    have h' : σ * b * γ / (ω * a) = b * sn / (e * cs + σ) := by
-      have e1 : -σ / (ω ^ 2 * a ^ 3) * -(b * a ^ 2 * ω * γ) = σ * b * γ / (ω * a) := by
-        field_simp
-      have e2 : a * b * sn / (a * (e * cs + σ)) = b * sn / (e * cs + σ) := by
-        field_simp
-      rw [e1, e2] at h
-      linear_combination h
-    have h'' : σ * γ = a * ω * sn / (e * cs + σ) := by
-      have h4 := congrArg (fun y => y * (ω * a) / b) h'
-      have e1 : σ * b * γ / (ω * a) * (ω * a) / b = σ * γ := by field_simp
-      have e2 : b * sn / (e * cs + σ) * (ω * a) / b = a * ω * sn / (e * cs + σ) := by field_simp
-      simpa only [e1, e2] using h4
-    calc γ = σ * (σ * γ) := by linear_combination (-γ) * hσ2
-      _ = a * ω / (e * cs + σ) * (σ * sn) := by rw [h'']; ring
-  have hδ'' : δ = a * ω / (e * cs + σ) * (b * cs) := by
-    have hm' := hm.ne'
-    have hω' := hω0.ne'
-    have ha' := ha0.ne'
-    have hb' := hb0.ne'
-    have h := hδ'
-    rw [hsD, hα', hrc, hmk] at h
-    have h' : -σ * b * δ / (ω * a) = -(σ * cs * b ^ 2) / (e * cs + σ) := by
-      have e1 : -σ / (ω ^ 2 * a ^ 3) * (b * a ^ 2 * ω * δ) = -σ * b * δ / (ω * a) := by
-        field_simp
-      have e2 : a * (e + σ * cs) / (a * (e * cs + σ)) - σ * e
-          = -(σ * cs * b ^ 2) / (e * cs + σ) := by
-        rw [eq_div_iff hden, sub_mul, div_mul_eq_mul_div, mul_assoc a (e + σ * cs),
-          mul_div_mul_left _ _ ha', mul_div_assoc, div_self hden, mul_one, hb2]
-        linear_combination (-e) * hσ2
-      rw [e1] at h
-      rw [← e2]
-      linear_combination h
-    have h'' := congrArg (fun y => y * (-σ) * (ω * a) / b) h'
-    have e1 : -σ * b * δ / (ω * a) * (-σ) * (ω * a) / b = σ ^ 2 * δ := by field_simp
-    have e2 : -(σ * cs * b ^ 2) / (e * cs + σ) * (-σ) * (ω * a) / b
-        = σ ^ 2 * (a * ω / (e * cs + σ) * (b * cs)) := by field_simp
-    simp only [e1, e2, hσ2, one_mul] at h''
-    exact h''
+  obtain ⟨hγ'', hδ''⟩ := velocity_components (D := √D) hm ha0 hω0 he1 hσ h3 hsD hα' hβ' hrc
+    (hdata.denom_pos u).ne' hγ' hδ'
   refine ⟨e, ω, t₀, P, Q, hdata, h3, ?_, ?_⟩
-  · rw [hyperbolicPosition, huA, hcu, hsu, ← hb, ← hα', ← hβ', ← hxdec]
-  · rw [hyperbolicVelocity, huA, hcu, hsu, ← hb]
+  · rw [hyperbolicPosition, huA, ← hb, ← hα', ← hβ', ← hxdec]
+  · rw [hyperbolicVelocity, huA, ← hb]
     conv_rhs => rw [hvdec, hγ'', hδ'']
     module
 

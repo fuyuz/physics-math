@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ProductRule
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import PhysicsMath.FluidDynamics.ShearFlows.Couette
 public import PhysicsMath.Mathematics.BoundaryLayers
@@ -21,6 +22,10 @@ Those of `IsCouetteFlow`.
 
 ## Main results
 - `IsCouetteFlow.deriv_deviation_le`
+
+## Identity
+`IsCouetteFlow.hasDerivAt_backgroundDeviation` is the identity of the method for any width of the
+layers; `deriv_deviation_le` chooses the width and fixes the sign.
 
 ## References
 - C. R. Doering, P. Constantin, *Variational bounds on energy dissipation in incompressible flows:
@@ -127,13 +132,8 @@ private theorem planeIntegral_time (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U
         = partialDeriv κ (fun y => v y j) q * v q 0
           + v q j * partialDeriv κ (fun y => v y 0) q := by
       intro j κ
-      have h3 := (((hv1 j).differentiable one_ne_zero q).hasFDerivAt.mul
-        ((hv1 0).differentiable one_ne_zero q).hasFDerivAt).fderiv
-      unfold partialDeriv
-      change fderiv ℝ ((fun y => v y j) * fun y => v y 0) q _ = _
-      rw [h3]
-      simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul]
-      ring
+      exact partialDeriv_mul ((hv1 j).differentiable one_ne_zero q)
+        ((hv1 0).differentiable one_ne_zero q)
     simp only [materialDeriv, spatialDiv, spatialLaplacian, Fin.sum_univ_three, e0, e1, e2,
       Pi.zero_apply, add_zero, ← hν] at hns h0
     simp only [hR]
@@ -168,6 +168,86 @@ private theorem planeIntegral_time (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U
     planeIntegral_partialDeriv_two (hd 2) ((pv 0).partialDeriv 2)]
   ring
 
+/-- **The identity of the background method** for the profile with two layers of thickness `δ`:
+`d/dt ∫|v − φe₁|² = (U/δ) J(ν ∂₃v̄₁ − v̄₃v̄₁) − 2ν ∫|∇v|²`, where `J` is the integral over the two
+layers and the bars denote integrals over a cross-section. -/
+theorem hasDerivAt_backgroundDeviation (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U S v p) {t : ℝ}
+    (ht : t ∈ S) {δ : ℝ} (hδ0 : 0 < δ) (h2δ : 2 * δ ≤ h) :
+    HasDerivAt (backgroundDeviation L₁ L₂ h (fun z => U / (2 * δ) * twoLayerRamp h δ z) v)
+      (U / δ * ((∫ z in (0 : ℝ)..δ,
+              (-planeIntegral L₁ L₂ (fun y => v y 2 * v y 0) t z
+                + mu / ρ₀ * planeIntegral L₁ L₂ (partialDeriv 3 fun y => v y 0) t z))
+            + ∫ z in (h - δ)..h,
+              (-planeIntegral L₁ L₂ (fun y => v y 2 * v y 0) t z
+                + mu / ρ₀ * planeIntegral L₁ L₂ (partialDeriv 3 fun y => v y 0) t z))
+        - 2 * (mu / ρ₀) * layerIntegral L₁ L₂ h (gradSq v) t) t := by
+  have hh := H.height_pos
+  have hρ := H.density_pos
+  set ν := mu / ρ₀ with hν
+  set c := U / (2 * δ) with hc
+  set φ : ℝ → ℝ := fun z => c * twoLayerRamp h δ z with hφ
+  have hφc : Continuous φ := continuous_const.mul (continuous_twoLayerRamp _ _)
+  have hv := H.contDiff_velocity
+  have hvj : ∀ j, ContDiff ℝ 2 fun y => v y j := contDiff_pi.1 hv
+  have hv1 : ∀ j, ContDiff ℝ 1 fun y => v y j := fun j => (hvj j).of_le one_le_two
+  have hd3 : ContDiff ℝ 1 (partialDeriv 3 fun y => v y 0) := contDiff_partialDeriv (n := 1) (hvj 0)
+  have hG : ContDiff ℝ 1 fun y => v y 2 * v y 0 := (hv1 2).mul (hv1 0)
+  -- the cross-section averages
+  set G : ℝ → ℝ := planeIntegral L₁ L₂ (fun y => v y 2 * v y 0) t with hGdef
+  set F' : ℝ → ℝ := planeIntegral L₁ L₂ (partialDeriv 3 fun y => v y 0) t with hFdef
+  have Gtop : G h = 0 := by
+    rw [hGdef, planeIntegral_congr (g := fun _ => 0) fun x y => by
+      rw [H.normal_upper ht, zero_mul], planeIntegral_const, mul_zero]
+  set D := layerIntegral L₁ L₂ h (gradSq v) t with hD
+  -- the derivative of `∫ φ ∫∫ v₁`
+  have hcross := hasDerivAt_integral_mul_planeIntegral (L₁ := L₁) (L₂ := L₂) hφc (hv1 0) 0 h t
+  have hcrossval : (∫ z in (0 : ℝ)..h,
+      φ z * planeIntegral L₁ L₂ (partialDeriv 0 fun y => v y 0) t z)
+      = ν * U * F' h - c * ((∫ z in (0 : ℝ)..δ, (-G z + ν * F' z))
+          + ∫ z in (h - δ)..h, (-G z + ν * F' z)) := by
+    set K' : ℝ → ℝ := fun z => -planeIntegral L₁ L₂ (partialDeriv 3 fun y => v y 2 * v y 0) t z
+      + ν * planeIntegral L₁ L₂ (partialDeriv 3 (partialDeriv 3 fun y => v y 0)) t z with hK'
+    have hK : ∀ z, HasDerivAt (fun z => -G z + ν * F' z) (K' z) z := fun z =>
+      (hasDerivAt_planeIntegral_height hG t z).neg.add
+        ((hasDerivAt_planeIntegral_height hd3 t z).const_mul ν)
+    have K'c : Continuous K' :=
+      (continuous_planeIntegral_height (continuous_partialDeriv hG) t).neg.add
+        (continuous_const.mul (continuous_planeIntegral_height (continuous_partialDeriv hd3) t))
+    have e : (∫ z in (0 : ℝ)..h, φ z * planeIntegral L₁ L₂ (partialDeriv 0 fun y => v y 0) t z)
+        = c * ∫ z in (0 : ℝ)..h, twoLayerRamp h δ z * K' z := by
+      rw [← intervalIntegral.integral_const_mul]
+      refine intervalIntegral.integral_congr fun z hz => ?_
+      rw [uIcc_of_le hh.le] at hz
+      rw [H.planeIntegral_time ht hz, hK', hφ, mul_assoc]
+    rw [e, integral_twoLayerRamp_mul_deriv hK K'c hδ0.le h2δ, Gtop, neg_zero, zero_add]
+    have : c * (2 * δ) = U := by
+      rw [hc]
+      field_simp
+    linear_combination (ν * F' h) * this
+  have henergy : HasDerivAt
+      (fun s => layerIntegral L₁ L₂ h (fun x => ∑ i : Fin 3, v x i ^ 2) s)
+      (2 * (ν * U * F' h - ν * D)) t := by
+    have h1 := (H.hasDerivAt_energy ht).const_mul (2 / ρ₀)
+    have e : ∀ a : ℝ, 2 / ρ₀ * (ρ₀ / 2 * a) = a := fun a => by field_simp
+    simp only [e] at h1
+    refine h1.congr_deriv ?_
+    rw [hν, hFdef, ← hD]
+    field_simp
+  have e : backgroundDeviation L₁ L₂ h φ v = fun s =>
+      layerIntegral L₁ L₂ h (fun x => ∑ i : Fin 3, v x i ^ 2) s
+        - 2 * (∫ z in (0 : ℝ)..h, φ z * planeIntegral L₁ L₂ (fun x => v x 0) s z)
+        + layerIntegral L₁ L₂ h (fun x => φ (x 3) ^ 2) 0 :=
+    funext fun s => by
+      rw [backgroundDeviation_eq hφc hv.continuous]
+      rfl
+  rw [e]
+  refine ((henergy.sub (hcross.const_mul 2)).add_const _).congr_deriv ?_
+  have e' : U / δ = 2 * c := by
+    rw [hc]
+    field_simp
+  rw [hcrossval, e']
+  ring
+
 /-- **The identity of the background method** and the sign of its bracket: for `Re ≥ 8√2`,
 `d/dt ∫|v − φe₁|² ≤ L₁L₂ U³/(8√2) − ν ∫|∇v|²`. -/
 theorem deriv_deviation_le (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U S v p) {t : ℝ}
@@ -195,79 +275,18 @@ theorem deriv_deviation_le (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U S v p) 
     rw [this, div_le_iff₀ hU]
     linarith
   set c := U / (2 * δ) with hc
-  set φ := couetteBackground U ν h with hφ
-  have hφc : Continuous φ := continuous_couetteBackground _ _ _
   have hv := H.contDiff_velocity
   have hvj : ∀ j, ContDiff ℝ 2 fun y => v y j := contDiff_pi.1 hv
   have hv1 : ∀ j, ContDiff ℝ 1 fun y => v y j := fun j => (hvj j).of_le one_le_two
   have hd3 : ContDiff ℝ 1 (partialDeriv 3 fun y => v y 0) := contDiff_partialDeriv (n := 1) (hvj 0)
   have hG : ContDiff ℝ 1 fun y => v y 2 * v y 0 := (hv1 2).mul (hv1 0)
-  -- the cross-section averages
   set G : ℝ → ℝ := planeIntegral L₁ L₂ (fun y => v y 2 * v y 0) t with hGdef
   set F' : ℝ → ℝ := planeIntegral L₁ L₂ (partialDeriv 3 fun y => v y 0) t with hFdef
   have Gc : Continuous G := continuous_planeIntegral_height hG.continuous t
   have F'c : Continuous F' := continuous_planeIntegral_height hd3.continuous t
-  have Gtop : G h = 0 := by
-    rw [hGdef, planeIntegral_congr (g := fun _ => 0) fun x y => by
-      rw [H.normal_upper ht, zero_mul], planeIntegral_const, mul_zero]
   set D := layerIntegral L₁ L₂ h (gradSq v) t with hD
-  -- the derivative of `∫ φ ∫∫ v₁`
-  have hcross : HasDerivAt
-      (fun s => ∫ z in (0 : ℝ)..h, φ z * planeIntegral L₁ L₂ (fun x => v x 0) s z)
-      (∫ z in (0 : ℝ)..h, φ z * planeIntegral L₁ L₂ (partialDeriv 0 fun y => v y 0) t z) t := by
-    refine hasDerivAt_intervalIntegral_of_continuous_uncurry
-      (F := fun s z => φ z * planeIntegral L₁ L₂ (fun x => v x 0) s z)
-      (F' := fun s z => φ z * planeIntegral L₁ L₂ (partialDeriv 0 fun y => v y 0) s z)
-      ?_ ?_ (fun s z => ?_) _ _ t
-    · exact (hφc.comp continuous_snd).mul (continuous_planeIntegral (hv1 0).continuous)
-    · exact (hφc.comp continuous_snd).mul
-        (continuous_planeIntegral (continuous_partialDeriv (hv1 0)))
-    · exact (hasDerivAt_planeIntegral_time (hv1 0) s z).const_mul _
-  have hcrossval : (∫ z in (0 : ℝ)..h,
-      φ z * planeIntegral L₁ L₂ (partialDeriv 0 fun y => v y 0) t z)
-      = ν * U * F' h - c * ((∫ z in (0 : ℝ)..δ, (-G z + ν * F' z))
-          + ∫ z in (h - δ)..h, (-G z + ν * F' z)) := by
-    set K' : ℝ → ℝ := fun z => -planeIntegral L₁ L₂ (partialDeriv 3 fun y => v y 2 * v y 0) t z
-      + ν * planeIntegral L₁ L₂ (partialDeriv 3 (partialDeriv 3 fun y => v y 0)) t z with hK'
-    have hK : ∀ z, HasDerivAt (fun z => -G z + ν * F' z) (K' z) z := fun z =>
-      (hasDerivAt_planeIntegral_height hG t z).neg.add
-        ((hasDerivAt_planeIntegral_height hd3 t z).const_mul ν)
-    have K'c : Continuous K' :=
-      (continuous_planeIntegral_height (continuous_partialDeriv hG) t).neg.add
-        (continuous_const.mul (continuous_planeIntegral_height (continuous_partialDeriv hd3) t))
-    have e : (∫ z in (0 : ℝ)..h, φ z * planeIntegral L₁ L₂ (partialDeriv 0 fun y => v y 0) t z)
-        = c * ∫ z in (0 : ℝ)..h, twoLayerRamp h δ z * K' z := by
-      rw [← intervalIntegral.integral_const_mul]
-      refine intervalIntegral.integral_congr fun z hz => ?_
-      rw [uIcc_of_le hh.le] at hz
-      rw [H.planeIntegral_time ht hz, hK', hφ, hc, hδ, couetteBackground, mul_assoc]
-    rw [e, integral_twoLayerRamp_mul_deriv hK K'c hδ0.le h2δ, Gtop, neg_zero, zero_add]
-    have : c * (2 * δ) = U := by
-      rw [hc]
-      field_simp
-    linear_combination (ν * F' h) * this
-  have henergy : HasDerivAt
-      (fun s => layerIntegral L₁ L₂ h (fun x => ∑ i : Fin 3, v x i ^ 2) s)
-      (2 * (ν * U * F' h - ν * D)) t := by
-    have h1 := (H.hasDerivAt_energy ht).const_mul (2 / ρ₀)
-    have e : ∀ a : ℝ, 2 / ρ₀ * (ρ₀ / 2 * a) = a := fun a => by field_simp
-    simp only [e] at h1
-    refine h1.congr_deriv ?_
-    rw [hν, hFdef, ← hD]
-    field_simp
-  set W' := 2 * (ν * U * F' h - ν * D) - 2 * (∫ z in (0 : ℝ)..h,
-    φ z * planeIntegral L₁ L₂ (partialDeriv 0 fun y => v y 0) t z) with hW'
-  have hW : HasDerivAt (backgroundDeviation L₁ L₂ h φ v) W' t := by
-    have e : backgroundDeviation L₁ L₂ h φ v = fun s =>
-        layerIntegral L₁ L₂ h (fun x => ∑ i : Fin 3, v x i ^ 2) s
-          - 2 * (∫ z in (0 : ℝ)..h, φ z * planeIntegral L₁ L₂ (fun x => v x 0) s z)
-          + layerIntegral L₁ L₂ h (fun x => φ (x 3) ^ 2) 0 :=
-      funext fun s => by
-        rw [backgroundDeviation_eq hφc hv.continuous]
-        rfl
-    rw [e]
-    exact (henergy.sub (hcross.const_mul 2)).add_const _
-  refine ⟨W', hW, ?_⟩
+  refine ⟨_, H.hasDerivAt_backgroundDeviation ht hδ0 h2δ, ?_⟩
+  rw [← hGdef, ← hFdef, ← hν, ← hD]
   -- the parts in the two layers
   set w₃ : ScalarField := fun x => v x 2 with hw₃
   set fb : ScalarField := fun x => v x 0 - c * x 3 with hfb
@@ -276,22 +295,23 @@ theorem deriv_deviation_le (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U S v p) 
   have cfb : ContDiff ℝ 1 fb := (hv1 0).sub (contDiff_const.mul h3)
   have cft : ContDiff ℝ 1 ft :=
     ((hv1 0).sub contDiff_const).add (contDiff_const.mul (contDiff_const.sub h3))
+  have d3 : ∀ x : Event, DifferentiableAt ℝ (fun y : Event => y 3) x := fun x =>
+    h3.differentiable one_ne_zero x
+  have e3 : ∀ x : Event, partialDeriv 3 (fun y : Event => y 3) x = 1 := fun x => by
+    rw [partialDeriv_coord, Pi.single_eq_same]
   have dfb : partialDeriv 3 fb = fun x => partialDeriv 3 (fun y => v y 0) x - c := by
     funext x
-    have h4 := (((hv1 0).differentiable one_ne_zero x).hasFDerivAt.sub
-      ((hasFDerivAt_apply (𝕜 := ℝ) (3 : Fin 4) x).const_mul c)).fderiv
-    unfold partialDeriv
-    change fderiv ℝ ((fun y => v y 0) - fun y : Event => c * y 3) x _ = _
-    rw [h4]
-    simp
+    rw [hfb, partialDeriv_sub ((hv1 0).differentiable one_ne_zero x) ((d3 x).const_mul c),
+      partialDeriv_const_mul c (d3 x), e3, mul_one]
   have dft : partialDeriv 3 ft = fun x => partialDeriv 3 (fun y => v y 0) x - c := by
     funext x
-    have h4 := ((((hv1 0).differentiable one_ne_zero x).hasFDerivAt.sub_const U).add
-      (((hasFDerivAt_apply (𝕜 := ℝ) (3 : Fin 4) x).const_sub h).const_mul c)).fderiv
-    unfold partialDeriv
-    change fderiv ℝ ((fun y => v y 0 - U) + fun y : Event => c * (h - y 3)) x _ = _
-    rw [h4]
-    simp [sub_eq_add_neg]
+    have d0 := (hv1 0).differentiable one_ne_zero x
+    have dh : DifferentiableAt ℝ (fun y : Event => h - y 3) x := (d3 x).const_sub h
+    rw [hft, partialDeriv_add (d0.sub_const U) (dh.const_mul c),
+      partialDeriv_sub d0 (differentiableAt_const _), partialDeriv_const_mul c dh,
+      partialDeriv_sub (differentiableAt_const _) (d3 x), partialDeriv_const, partialDeriv_const,
+      e3]
+    ring
   -- the mean of `v₃` vanishes, so the background drops out of the products
   have mean3 : ∀ z ∈ Icc 0 h, planeIntegral L₁ L₂ w₃ t z = 0 := fun z hz =>
     planeIntegral_normal_eq_zero (hv.of_le one_le_two) H.periodic_velocity (H.div_eq_zero ht)
@@ -436,7 +456,7 @@ theorem deriv_deviation_le (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U S v p) 
   have m1 := mul_le_mul_of_nonneg_left (add_le_add parts
     (mul_le_mul_of_nonneg_left partsB zero_le_two)) hν0.le
   have m2 := mul_le_mul_of_nonneg_left grad hν0.le
-  rw [hW', hcrossval, split, split, ← hK]
+  rw [split, split, hcU, ← hK]
   linarith
 
 end IsCouetteFlow

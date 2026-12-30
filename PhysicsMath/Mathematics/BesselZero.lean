@@ -1,9 +1,8 @@
 module
 
 public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
-public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.SeriesBounds
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import PhysicsMath.Mathematics.CosineMoments
 
 /-!
 # Bessel's integral of order zero and its first zero
@@ -88,12 +87,6 @@ theorem integral_cos_sub_mul_sin (k K : ℝ) :
 
 /-! ### The first zero -/
 
-private theorem integral_sin_pow_add_two (n : ℕ) :
-    ∫ θ in (0 : ℝ)..2 * π, sin θ ^ (n + 2)
-      = (n + 1) / (n + 2) * ∫ θ in (0 : ℝ)..2 * π, sin θ ^ n := by
-  rw [integral_sin_pow]
-  simp
-
 private theorem integral_sin_pows :
     (∫ θ in (0 : ℝ)..2 * π, sin θ ^ 2) = π
     ∧ (∫ θ in (0 : ℝ)..2 * π, sin θ ^ 4) = 3 * π / 4
@@ -101,28 +94,26 @@ private theorem integral_sin_pows :
     ∧ (∫ θ in (0 : ℝ)..2 * π, sin θ ^ 8) = 35 * π / 64 := by
   have h0 : ∫ θ in (0 : ℝ)..2 * π, sin θ ^ 0 = 2 * π := by simp
   have h2 : ∫ θ in (0 : ℝ)..2 * π, sin θ ^ 2 = π := by
-    rw [integral_sin_pow_add_two 0, h0]
+    rw [integral_sin_pow_add_two_two_pi 0, h0]
     push_cast
     ring
   have h4 : ∫ θ in (0 : ℝ)..2 * π, sin θ ^ 4 = 3 * π / 4 := by
-    rw [integral_sin_pow_add_two 2, h2]
+    rw [integral_sin_pow_add_two_two_pi 2, h2]
     push_cast
     ring
   have h6 : ∫ θ in (0 : ℝ)..2 * π, sin θ ^ 6 = 5 * π / 8 := by
-    rw [integral_sin_pow_add_two 4, h4]
+    rw [integral_sin_pow_add_two_two_pi 4, h4]
     push_cast
     ring
   have h8 : ∫ θ in (0 : ℝ)..2 * π, sin θ ^ 8 = 35 * π / 64 := by
-    rw [integral_sin_pow_add_two 6, h6]
+    rw [integral_sin_pow_add_two_two_pi 6, h6]
     push_cast
     ring
   exact ⟨h2, h4, h6, h8⟩
 
 private theorem taylor_six_le_cos (x : ℝ) :
     1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720 ≤ cos x := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  have h := sum_lt_cos hx (n := 4) (by decide) (by norm_num)
+  have h := sum_le_cos x (n := 4) (by decide) (by norm_num)
   norm_num [Finset.sum_range_succ, Nat.factorial] at h
   linarith
 

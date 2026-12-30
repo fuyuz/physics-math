@@ -266,11 +266,81 @@ theorem eq_zero_of_const_second_deriv (H : IsRayleighSolution h k c V φ) (hc : 
   rw [hV w hw] at h2
   exact lt_asymm h1 h2
 
-/-- **Howard's semicircle theorem**: if a mode with `Im c ≠ 0` exists and `a ≤ V ≤ b` in the layer,
-then `c` lies in the disc with the diameter `[a, b]`. -/
-theorem howard (H : IsRayleighSolution h k c V φ) (hc : c.im ≠ 0) (hφ : ∃ z ∈ Icc 0 h, φ z ≠ 0)
-    {a b : ℝ} (hV : ∀ z ∈ Icc 0 h, V z ∈ Icc a b) :
+/-- A disc from a vanishing weighted mean: if `∫ (V − c)² Q = 0` with a weight `Q ≥ 0` of positive
+integral, `Im c ≠ 0` and `a ≤ V ≤ b`, then `c` lies in the disc with the diameter `[a, b]`. -/
+private theorem norm_sub_le_of_integral_sq_sub_mul_eq_zero {a b : ℝ} (hh : 0 < h) (hc : c.im ≠ 0)
+    {Q : ℝ → ℝ} (cV : Continuous V) (cQ : Continuous Q) (Q0 : ∀ z, 0 ≤ Q z)
+    (I0pos : 0 < ∫ z in (0 : ℝ)..h, Q z) (hV : ∀ z ∈ Icc 0 h, V z ∈ Icc a b)
+    (zero : (∫ z in (0 : ℝ)..h, ((V z : ℂ) - c) ^ 2 * (Q z : ℂ)) = 0) :
     ‖c - ((a + b) / 2 : ℝ)‖ ≤ (b - a) / 2 := by
+  -- the real and the imaginary part
+  set I0 := ∫ z in (0 : ℝ)..h, Q z with hI0
+  set I1 := ∫ z in (0 : ℝ)..h, V z * Q z with hI1
+  set I2 := ∫ z in (0 : ℝ)..h, V z ^ 2 * Q z with hI2
+  have i0 : IntervalIntegrable Q volume 0 h := cQ.intervalIntegrable _ _
+  have i1 : IntervalIntegrable (fun z => V z * Q z) volume 0 h :=
+    (cV.mul cQ).intervalIntegrable _ _
+  have i2 : IntervalIntegrable (fun z => V z ^ 2 * Q z) volume 0 h :=
+    ((cV.pow 2).mul cQ).intervalIntegrable _ _
+  have expand : (∫ z in (0 : ℝ)..h, ((V z : ℂ) - c) ^ 2 * (Q z : ℂ))
+      = (I2 : ℂ) - 2 * c * (I1 : ℂ) + c ^ 2 * (I0 : ℂ) := by
+    have j0 : IntervalIntegrable (fun z => c ^ 2 * (Q z : ℂ)) volume 0 h :=
+      (continuous_const.mul (continuous_ofReal.comp cQ)).intervalIntegrable _ _
+    have j1 : IntervalIntegrable (fun z => 2 * c * ((V z * Q z : ℝ) : ℂ)) volume 0 h :=
+      (continuous_const.mul (continuous_ofReal.comp
+        (cV.mul cQ))).intervalIntegrable _ _
+    have j2 : IntervalIntegrable (fun z => ((V z ^ 2 * Q z : ℝ) : ℂ)) volume 0 h :=
+      (continuous_ofReal.comp ((cV.pow 2).mul cQ)).intervalIntegrable _ _
+    rw [integral_congr (g := fun z => ((V z ^ 2 * Q z : ℝ) : ℂ) - 2 * c * ((V z * Q z : ℝ) : ℂ)
+        + c ^ 2 * (Q z : ℂ)) fun z _ => by
+          push_cast
+          ring,
+      intervalIntegral.integral_add (j2.sub j1) j0, intervalIntegral.integral_sub j2 j1,
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_ofReal, intervalIntegral.integral_ofReal,
+      intervalIntegral.integral_ofReal]
+  rw [expand] at zero
+  have im := congrArg Complex.im zero
+  have re := congrArg Complex.re zero
+  simp only [pow_two c, add_re, add_im, sub_re, sub_im, mul_re, mul_im, ofReal_re, ofReal_im,
+    re_ofNat, im_ofNat, mul_zero, zero_mul, sub_zero, add_zero, zero_add, zero_re,
+    zero_im] at re im
+  have E1 : I1 = c.re * I0 := by
+    have : c.im * (I1 - c.re * I0) = 0 := by linear_combination (-1 / 2 : ℝ) * im
+    linear_combination (mul_eq_zero.1 this).resolve_left hc
+  have E2 : I2 = (c.re ^ 2 + c.im ^ 2) * I0 := by
+    linear_combination re + 2 * c.re * E1
+  -- `∫(V − a)(V − b) Q ≤ 0`
+  have neg : I2 - (a + b) * I1 + a * b * I0 ≤ 0 := by
+    have le : (∫ z in (0 : ℝ)..h, (V z ^ 2 * Q z - (a + b) * (V z * Q z) + a * b * Q z))
+        ≤ ∫ z in (0 : ℝ)..h, (0 : ℝ) := by
+      refine integral_mono_on hh.le ((i2.sub (i1.const_mul _)).add (i0.const_mul _))
+        intervalIntegrable_const fun z hz => ?_
+      have := mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 (hV z hz).1)
+        (sub_nonpos.2 (hV z hz).2)
+      have := mul_nonpos_of_nonpos_of_nonneg this (Q0 z)
+      linear_combination this
+    rwa [intervalIntegral.integral_add (i2.sub (i1.const_mul _)) (i0.const_mul _),
+      intervalIntegral.integral_sub i2 (i1.const_mul _), intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_zero] at le
+  have disc : c.re ^ 2 + c.im ^ 2 - (a + b) * c.re + a * b ≤ 0 := by
+    refine nonpos_of_mul_nonpos_left ?_ I0pos
+    rw [E1, E2] at neg
+    linear_combination neg
+  have ab : a ≤ b := by
+    have := hV 0 (left_mem_Icc.2 hh.le)
+    exact this.1.trans this.2
+  refine le_of_sq_le_sq ?_ (by linarith)
+  rw [Complex.sq_norm, normSq_apply]
+  simp only [sub_re, sub_im, ofReal_re, ofReal_im, sub_zero]
+  linear_combination disc
+
+/-- **Howard's identity**: `F = φ/(V − c)` satisfies `∫ (V − c)² (|F'|² + k²|F|²) = 0`, and the
+weight `|F'|² + k²|F|²` has a positive integral. -/
+private theorem exists_howard_weight (H : IsRayleighSolution h k c V φ) (hc : c.im ≠ 0)
+    (hφ : ∃ z ∈ Icc 0 h, φ z ≠ 0) :
+    ∃ Q : ℝ → ℝ, Continuous Q ∧ (∀ z, 0 ≤ Q z) ∧ (0 < ∫ z in (0 : ℝ)..h, Q z)
+      ∧ (∫ z in (0 : ℝ)..h, ((V z : ℂ) - c) ^ 2 * (Q z : ℂ)) = 0 := by
   obtain ⟨ne, dV, dφ, ddV, ddφ, cV, cφ⟩ := H.facts hc
   have hh := H.height_pos
   have cVc : Continuous fun z => (V z : ℂ) - c :=
@@ -329,79 +399,26 @@ theorem howard (H : IsRayleighSolution h k c V φ) (hc : c.im ≠ 0) (hφ : ∃ 
       rw [m, m]
       ring
     rw [integral_congr pt, intervalIntegral.integral_add i1 i2, ibp, neg_add_cancel]
-  -- the real and the imaginary part
-  set I0 := ∫ z in (0 : ℝ)..h, Q z with hI0
-  set I1 := ∫ z in (0 : ℝ)..h, V z * Q z with hI1
-  set I2 := ∫ z in (0 : ℝ)..h, V z ^ 2 * Q z with hI2
-  have i0 : IntervalIntegrable Q volume 0 h := cQ.intervalIntegrable _ _
-  have i1 : IntervalIntegrable (fun z => V z * Q z) volume 0 h :=
-    (dV.continuous.mul cQ).intervalIntegrable _ _
-  have i2 : IntervalIntegrable (fun z => V z ^ 2 * Q z) volume 0 h :=
-    ((dV.continuous.pow 2).mul cQ).intervalIntegrable _ _
-  have expand : (∫ z in (0 : ℝ)..h, ((V z : ℂ) - c) ^ 2 * (Q z : ℂ))
-      = (I2 : ℂ) - 2 * c * (I1 : ℂ) + c ^ 2 * (I0 : ℂ) := by
-    have j0 : IntervalIntegrable (fun z => c ^ 2 * (Q z : ℂ)) volume 0 h :=
-      (continuous_const.mul (continuous_ofReal.comp cQ)).intervalIntegrable _ _
-    have j1 : IntervalIntegrable (fun z => 2 * c * ((V z * Q z : ℝ) : ℂ)) volume 0 h :=
-      (continuous_const.mul (continuous_ofReal.comp
-        (dV.continuous.mul cQ))).intervalIntegrable _ _
-    have j2 : IntervalIntegrable (fun z => ((V z ^ 2 * Q z : ℝ) : ℂ)) volume 0 h :=
-      (continuous_ofReal.comp ((dV.continuous.pow 2).mul cQ)).intervalIntegrable _ _
-    rw [integral_congr (g := fun z => ((V z ^ 2 * Q z : ℝ) : ℂ) - 2 * c * ((V z * Q z : ℝ) : ℂ)
-        + c ^ 2 * (Q z : ℂ)) fun z _ => by
-          push_cast
-          ring,
-      intervalIntegral.integral_add (j2.sub j1) j0, intervalIntegral.integral_sub j2 j1,
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_ofReal, intervalIntegral.integral_ofReal,
-      intervalIntegral.integral_ofReal]
-  rw [expand] at zero
-  have im := congrArg Complex.im zero
-  have re := congrArg Complex.re zero
-  simp only [pow_two c, add_re, add_im, sub_re, sub_im, mul_re, mul_im, ofReal_re, ofReal_im,
-    re_ofNat, im_ofNat, mul_zero, zero_mul, sub_zero, add_zero, zero_add, zero_re,
-    zero_im] at re im
-  have E1 : I1 = c.re * I0 := by
-    have : c.im * (I1 - c.re * I0) = 0 := by linear_combination (-1 / 2 : ℝ) * im
-    linear_combination (mul_eq_zero.1 this).resolve_left hc
-  have E2 : I2 = (c.re ^ 2 + c.im ^ 2) * I0 := by
-    linear_combination re + 2 * c.re * E1
-  -- `∫ Q > 0`
-  have I0pos : 0 < I0 := by
-    refine lt_of_le_of_ne (integral_nonneg hh.le fun z _ => Q0 z) fun e => ?_
-    have F0 : ∀ z ∈ Icc 0 h, F' z = 0 := by
-      intro z hz
-      have h0 := eq_zero_of_integral_eq_zero hh cQ (fun z _ => Q0 z) e.symm z hz
-      have := (add_eq_zero_iff_of_nonneg (normSq_nonneg _)
-        (mul_nonneg (sq_nonneg k) (normSq_nonneg _))).1 h0
-      exact normSq_eq_zero.1 this.1
-    have Fz := eq_zero_of_deriv_eq_zero dF (by simp only [hF, H.lower, zero_div]) F0
-    obtain ⟨z, hz, hz0⟩ := hφ
-    exact hz0 ((div_eq_zero_iff.1 (Fz z hz)).resolve_right (ne z))
-  -- `∫(V − a)(V − b) Q ≤ 0`
-  have neg : I2 - (a + b) * I1 + a * b * I0 ≤ 0 := by
-    have le : (∫ z in (0 : ℝ)..h, (V z ^ 2 * Q z - (a + b) * (V z * Q z) + a * b * Q z))
-        ≤ ∫ z in (0 : ℝ)..h, (0 : ℝ) := by
-      refine integral_mono_on hh.le ((i2.sub (i1.const_mul _)).add (i0.const_mul _))
-        intervalIntegrable_const fun z hz => ?_
-      have := mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 (hV z hz).1)
-        (sub_nonpos.2 (hV z hz).2)
-      have := mul_nonpos_of_nonpos_of_nonneg this (Q0 z)
-      linear_combination this
-    rwa [intervalIntegral.integral_add (i2.sub (i1.const_mul _)) (i0.const_mul _),
-      intervalIntegral.integral_sub i2 (i1.const_mul _), intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_zero] at le
-  have disc : c.re ^ 2 + c.im ^ 2 - (a + b) * c.re + a * b ≤ 0 := by
-    refine nonpos_of_mul_nonpos_left ?_ I0pos
-    rw [E1, E2] at neg
-    linear_combination neg
-  have ab : a ≤ b := by
-    have := hV 0 (left_mem_Icc.2 hh.le)
-    exact this.1.trans this.2
-  refine le_of_sq_le_sq ?_ (by linarith)
-  rw [Complex.sq_norm, normSq_apply]
-  simp only [sub_re, sub_im, ofReal_re, ofReal_im, sub_zero]
-  linear_combination disc
+  refine ⟨Q, cQ, Q0, ?_, zero⟩
+  refine lt_of_le_of_ne (integral_nonneg hh.le fun z _ => Q0 z) fun e => ?_
+  have F0 : ∀ z ∈ Icc 0 h, F' z = 0 := by
+    intro z hz
+    have h0 := eq_zero_of_integral_eq_zero hh cQ (fun z _ => Q0 z) e.symm z hz
+    have := (add_eq_zero_iff_of_nonneg (normSq_nonneg _)
+      (mul_nonneg (sq_nonneg k) (normSq_nonneg _))).1 h0
+    exact normSq_eq_zero.1 this.1
+  have Fz := eq_zero_of_deriv_eq_zero dF (by simp only [hF, H.lower, zero_div]) F0
+  obtain ⟨z, hz, hz0⟩ := hφ
+  exact hz0 ((div_eq_zero_iff.1 (Fz z hz)).resolve_right (ne z))
+
+/-- **Howard's semicircle theorem**: if a mode with `Im c ≠ 0` exists and `a ≤ V ≤ b` in the layer,
+then `c` lies in the disc with the diameter `[a, b]`. -/
+theorem howard (H : IsRayleighSolution h k c V φ) (hc : c.im ≠ 0) (hφ : ∃ z ∈ Icc 0 h, φ z ≠ 0)
+    {a b : ℝ} (hV : ∀ z ∈ Icc 0 h, V z ∈ Icc a b) :
+    ‖c - ((a + b) / 2 : ℝ)‖ ≤ (b - a) / 2 := by
+  obtain ⟨Q, cQ, Q0, Qpos, zero⟩ := H.exists_howard_weight hc hφ
+  exact norm_sub_le_of_integral_sq_sub_mul_eq_zero H.height_pos hc
+    H.contDiff_profile.continuous cQ Q0 Qpos hV zero
 
 /-- The growth rate `|k Im c|` of a mode is at most `|k| (b − a)/2` if `a ≤ V ≤ b`. -/
 theorem growth_rate_le (H : IsRayleighSolution h k c V φ) (hc : c.im ≠ 0)

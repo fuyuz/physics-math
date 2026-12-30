@@ -18,6 +18,7 @@ The bisection is in `EastBisection.lean`; here it is applied to the chain of `L`
 The East model (`East.lean`), a model; see there about real liquids.
 
 ## Main results
+- `weightedVariance_le_of_eastPoincare`: the chain of length `L` has the inequality of `(0, L]`
 - `exists_le_spectralGap_eastRates`: the gap is bounded below uniformly in the length
 - `exists_weightedVariance_le_exp_eastRates`: correlations decay exponentially, uniformly
 
@@ -91,26 +92,50 @@ private theorem chainDirichletForm_eastRates (q : ℝ) (f : Finset (Fin L) → �
   change (∑ A, g A) / 2 = ∑ A, d A
   linarith
 
-/-- **The East model has no transition at a positive temperature**: for `0 < q < 1` the spectral
-gap is at least a positive constant that does not depend on the length. -/
-theorem exists_le_spectralGap_eastRates (hq : 0 < q) (hq1 : q < 1) :
-    ∃ γ > 0, ∀ L, 1 ≤ L → γ ≤ spectralGap (eastRates q L) (productWeight q) := by
-  obtain ⟨C, hC, h⟩ := exists_eastPoincare hq hq1
-  refine ⟨C⁻¹, inv_pos.2 hC, fun L hL => ?_⟩
-  refine le_spectralGap (fun f => ?_) ?_
-  swap
-  · refine ⟨fun A => if A ∈ ({∅} : Finset (Finset (Fin L))) then 1 else 0, ?_⟩
-    rw [weightedVariance_indicator (sum_productWeight q L), sum_singleton]
-    have hw : productWeight q (∅ : Finset (Fin L)) = (1 - q) ^ L := by
-      simp [productWeight]
-    rw [hw]
-    have h1 : (1 - q) ^ L < 1 := pow_lt_one₀ (sub_pos.2 hq1).le (by linarith) (by omega)
-    exact mul_pos (pow_pos (sub_pos.2 hq1) _) (sub_pos.2 h1)
-  rw [inv_mul_le_iff₀ hC]
+/-- The average over the block `(0, L]` to the right of the empty site `0` is the equilibrium mean
+of the chain of length `L`. -/
+private theorem blockAverage_Ioc_eq_sum (q : ℝ) (L : ℕ) (G : Finset ℕ → ℝ) :
+    blockAverage q (Ioc 0 L) G {0}
+      = ∑ A : Finset (Fin L), productWeight q A * G (insert 0 (A.image fun x => x.val + 1)) := by
+  set num : Fin L → ℕ := fun x => x.val + 1 with hnum
+  have hinj : Function.Injective num := fun a b h => Fin.ext (Nat.add_right_cancel h)
+  have h0 : ({0} : Finset ℕ) \ Ioc 0 L = {0} :=
+    sdiff_eq_self_of_disjoint (disjoint_singleton_left.2 (by simp))
+  have hsub : ∀ A : Finset (Fin L), A.image num ⊆ Ioc 0 L := fun A a ha => by
+    obtain ⟨x, _, rfl⟩ := mem_image.1 ha
+    rw [mem_Ioc]
+    have := x.isLt
+    simp only [hnum]
+    omega
+  rw [blockAverage, h0]
+  symm
+  refine sum_bij' (fun A _ => A.image num) (fun T _ => univ.filter fun x => num x ∈ T)
+    (fun A _ => mem_powerset.2 (hsub A)) (fun _ _ => mem_univ _) (fun A _ => ?_)
+    (fun T hT => ?_) (fun A _ => ?_)
+  · ext x
+    simp [hinj.eq_iff]
+  · rw [mem_powerset] at hT
+    ext a
+    simp only [mem_image, mem_filter, mem_univ, true_and]
+    refine ⟨fun ⟨x, hx, h⟩ => h ▸ hx, fun ha => ?_⟩
+    have := mem_Ioc.1 (hT ha)
+    have e : num ⟨a - 1, by omega⟩ = a := by
+      simp only [hnum]
+      omega
+    exact ⟨⟨a - 1, by omega⟩, by rwa [e], e⟩
+  · have hcard : #(A.image num) = #A := card_image_of_injective _ hinj
+    rw [productWeight, blockWeight, hcard, Nat.card_Ioc, Nat.sub_zero, ← insert_eq]
+
+/-- **Poincaré's inequality for the chain of length `L`** is the one of the interval `(0, L]` to the
+right of an empty site. -/
+theorem weightedVariance_le_of_eastPoincare {C : ℝ} (h : EastPoincare q L C)
+    (f : Finset (Fin L) → ℝ) :
+    weightedVariance (productWeight q) f
+      ≤ C * chainDirichletForm (eastRates q L) (productWeight q) f := by
   -- the chain as the block `(0, L]` to the right of the empty site `0`
   set num : Fin L → ℕ := fun x => x.val + 1 with hnum
   have hinj : Function.Injective num := fun a b h => Fin.ext (Nat.add_right_cancel h)
-  set Λ := Ioc 0 (0 + L) with hΛ
+  set Λ := Ioc 0 L with hΛ
   set F : Finset ℕ → ℝ := fun U => f (univ.filter fun x => num x ∈ U) with hF
   set conf : Finset (Fin L) → Finset ℕ := fun A => insert 0 (A.image num) with hconf
   have himage : ∀ (A : Finset (Fin L)) x, num x ∈ conf A ↔ x ∈ A := fun A x => by
@@ -120,37 +145,8 @@ theorem exists_le_spectralGap_eastRates (hq : 0 < q) (hq1 : q < 1) :
     ext x
     rw [mem_filter, himage]
     simp
-  have hsub : ∀ A : Finset (Fin L), A.image num ⊆ Λ := fun A a ha => by
-    obtain ⟨x, _, rfl⟩ := mem_image.1 ha
-    rw [hΛ, mem_Ioc]
-    have := x.isLt
-    simp only [hnum]
-    omega
-  have h0 : ({0} : Finset ℕ) \ Λ = {0} :=
-    sdiff_eq_self_of_disjoint (disjoint_singleton_left.2 (by simp [hΛ]))
   have havg : ∀ G : Finset ℕ → ℝ, blockAverage q Λ G {0}
-      = ∑ A : Finset (Fin L), productWeight q A * G (conf A) := by
-    intro G
-    rw [blockAverage, h0]
-    symm
-    refine sum_bij' (fun A _ => A.image num) (fun T _ => univ.filter fun x => num x ∈ T)
-      (fun A _ => ?_)
-      (fun _ _ => mem_univ _) (fun A _ => ?_) (fun T hT => ?_) (fun A _ => ?_)
-    · exact mem_powerset.2 (hsub A)
-    · ext x
-      simp [hinj.eq_iff]
-    · rw [mem_powerset] at hT
-      ext a
-      simp only [mem_image, mem_filter, mem_univ, true_and]
-      refine ⟨fun ⟨x, hx, h⟩ => h ▸ hx, fun ha => ?_⟩
-      have := mem_Ioc.1 (hΛ ▸ hT ha)
-      have e : num ⟨a - 1, by omega⟩ = a := by
-        simp only [hnum]
-        omega
-      exact ⟨⟨a - 1, by omega⟩, by rwa [e], e⟩
-    · have hcard : #(A.image num) = #A := card_image_of_injective _ hinj
-      have hΛcard : #Λ = L := by simp [hΛ]
-      rw [productWeight, blockWeight, hcard, hΛcard, ← insert_eq]
+      = ∑ A : Finset (Fin L), productWeight q A * G (conf A) := blockAverage_Ioc_eq_sum q L
   have hflip : ∀ (A : Finset (Fin L)) x,
       blockVariance q {num x} F (conf A) = q * (1 - q) * (f (flipSite A x) - f A) ^ 2 := by
     intro A x
@@ -206,7 +202,26 @@ theorem exists_le_spectralGap_eastRates (hq : 0 < q) (hq1 : q < 1) :
     rw [eastTerm, hflip]
     simp only [hfree, mul_ite, mul_zero]
   rw [hV, ← hD]
-  exact h L 0 F {0} (mem_singleton_self 0)
+  have key := h 0 F {0} (mem_singleton_self 0)
+  rwa [zero_add, ← hΛ] at key
+
+/-- **The East model has no transition at a positive temperature**: for `0 < q < 1` the spectral
+gap is at least a positive constant that does not depend on the length. -/
+theorem exists_le_spectralGap_eastRates (hq : 0 < q) (hq1 : q < 1) :
+    ∃ γ > 0, ∀ L, 1 ≤ L → γ ≤ spectralGap (eastRates q L) (productWeight q) := by
+  obtain ⟨C, hC, h⟩ := exists_eastPoincare hq hq1
+  refine ⟨C⁻¹, inv_pos.2 hC, fun L hL => ?_⟩
+  refine le_spectralGap (fun f => ?_) ?_
+  swap
+  · refine ⟨fun A => if A ∈ ({∅} : Finset (Finset (Fin L))) then 1 else 0, ?_⟩
+    rw [weightedVariance_indicator (sum_productWeight q L), sum_singleton]
+    have hw : productWeight q (∅ : Finset (Fin L)) = (1 - q) ^ L := by
+      simp [productWeight]
+    rw [hw]
+    have h1 : (1 - q) ^ L < 1 := pow_lt_one₀ (sub_pos.2 hq1).le (by linarith) (by omega)
+    exact mul_pos (pow_pos (sub_pos.2 hq1) _) (sub_pos.2 h1)
+  rw [inv_mul_le_iff₀ hC]
+  exact weightedVariance_le_of_eastPoincare (h L) f
 
 /-- **Correlations decay exponentially, uniformly in the length**: along the solutions of
 `u' = L u` the variance decays at least like `e^{-2γt}` with a `γ > 0` that does not depend on

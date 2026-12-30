@@ -20,6 +20,8 @@ For a field `U₀` in the plane `z = 0`, the integral `U(x) = ∫ K(x - y) U₀(
 
 ## Main results
 - `isHelmholtzOn_screenField`: `ΔU + k² U = 0` for `z > 0`
+- `norm_diffractionKernel_sub_le`: `K` is the Poisson kernel of the half space up to a bounded
+  function
 - `tendsto_screenField`: **the boundary values** `U → U₀` at the points where `U₀` is continuous
 - `isHelmholtzOn_apertureField`, `tendsto_apertureField_of_mem_interior`,
   `tendsto_apertureField_of_notMem_closure`: a bounded opening
@@ -128,6 +130,32 @@ theorem isHelmholtzOn_screenField (k : ℝ) {K : Set (Fin 2 → ℝ)} (hK : IsCo
 
 /-! ### The boundary values -/
 
+/-- The kernel differs from the Poisson kernel `z/(2πr³)` of the half space by a bounded
+function. -/
+theorem norm_diffractionKernel_sub_le (k : ℝ) {x : Fin 3 → ℝ} (hx : x ≠ 0) :
+    ‖diffractionKernel k x - (x 2 / (2 * π * radius x ^ 3) : ℝ)‖ ≤ k ^ 2 / (4 * π) := by
+  have hr0 : 0 < radius x := radius_pos hx
+  have hr : (radius x : ℂ) ≠ 0 := ofReal_ne_zero.2 hr0.ne'
+  have h2 : |x 2| ≤ radius x := Real.abs_le_sqrt
+    (Finset.single_le_sum (f := fun i => x i ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ 2))
+  have e : diffractionKernel k x - (x 2 / (2 * π * radius x ^ 3) : ℝ)
+      = (x 2 / (2 * π * radius x ^ 3) : ℝ)
+        * ((1 - I * (k * radius x : ℝ)) * exp (I * (k * radius x : ℝ)) - 1) := by
+    rw [diffractionKernel_eq k hx]
+    push_cast
+    field_simp
+  rw [e, norm_mul, norm_real, Real.norm_eq_abs, abs_div,
+    abs_of_pos (a := 2 * π * radius x ^ 3) (by positivity)]
+  refine (mul_le_mul_of_nonneg_left (norm_one_sub_mul_exp_sub_one_le (k * radius x))
+    (by positivity)).trans ?_
+  have h : |x 2| / (2 * π * radius x ^ 3) * ((k * radius x) ^ 2 / 2)
+      = k ^ 2 / (4 * π) * (|x 2| / radius x) := by
+    field_simp
+    ring
+  rw [h]
+  exact mul_le_of_le_one_right (by positivity) ((div_le_one hr0).2 h2)
+
+
 /-- `z/(2π r³)`: the Poisson kernel at height `z`. -/
 private noncomputable def heightKernel (z : ℝ) (y : Fin 2 → ℝ) : ℝ :=
   z / (2 * π * √(radiusSq y + z ^ 2) ^ 3)
@@ -150,7 +178,7 @@ private theorem heightKernel_eq {z : ℝ} (hz : 0 < z) (y : Fin 2 → ℝ) :
 private theorem integral_heightKernel_mul {z : ℝ} (hz : 0 < z) (U₀ : (Fin 2 → ℝ) → ℂ)
     (x₀ : Fin 2 → ℝ) :
     ∫ y, (heightKernel z (x₀ - y) : ℂ) * U₀ y
-      = ∫ w, (poissonKernel w : ℂ) * U₀ (x₀ - z • w) := by
+      = ∫ w, poissonKernel w • U₀ (x₀ - z • w) := by
   -- substitute `y = x₀ - z w`
   rw [← integral_sub_left_eq_self (fun y => (heightKernel z (x₀ - y) : ℂ) * U₀ y) volume x₀]
   simp only [sub_sub_cancel]
@@ -158,9 +186,9 @@ private theorem integral_heightKernel_mul {z : ℝ} (hz : 0 < z) (U₀ : (Fin 2 
     (fun t => (heightKernel z t : ℂ) * U₀ (x₀ - t)) z
   rw [Module.finrank_fin_fun, abs_of_pos (inv_pos.2 (pow_pos hz 2))] at h
   have e : ∀ w : Fin 2 → ℝ, (heightKernel z (z • w) : ℂ) * U₀ (x₀ - z • w)
-      = (z ^ 2)⁻¹ • ((poissonKernel w : ℂ) * U₀ (x₀ - z • w)) := by
+      = (z ^ 2)⁻¹ • (poissonKernel w • U₀ (x₀ - z • w)) := by
     intro w
-    rw [heightKernel_eq hz, inv_smul_smul₀ hz.ne', ofReal_mul, real_smul, mul_assoc]
+    rw [heightKernel_eq hz, inv_smul_smul₀ hz.ne', ofReal_mul, real_smul, real_smul, mul_assoc]
   simp only [e, integral_smul] at h
   exact (smul_right_injective ℂ (inv_ne_zero (pow_ne_zero 2 hz.ne')) h).symm
 
@@ -170,42 +198,29 @@ theorem tendsto_screenField (k : ℝ) {U₀ : (Fin 2 → ℝ) → ℂ} (hU : Int
     (hC : ∀ y, ‖U₀ y‖ ≤ C) {x₀ : Fin 2 → ℝ} (hc : ContinuousAt U₀ x₀) :
     Tendsto (fun z : ℝ => screenField k U₀ ![x₀ 0, x₀ 1, z]) (𝓝[>] 0) (𝓝 (U₀ x₀)) := by
   -- the field is the Poisson integral plus a remainder
+  set v : ℝ → (Fin 2 → ℝ) → Fin 3 → ℝ := fun z y => ![x₀ 0, x₀ 1, z] - screenPoint y with hv
   set rest : ℝ → (Fin 2 → ℝ) → ℂ := fun z y =>
-    let r := √(radiusSq (x₀ - y) + z ^ 2)
-    (heightKernel z (x₀ - y) : ℂ) * ((1 - I * (k * r : ℝ)) * exp (I * (k * r : ℝ)) - 1) * U₀ y
-    with hrest
+    (diffractionKernel k (v z y) - (heightKernel z (x₀ - y) : ℂ)) * U₀ y with hrest
   have hpos : ∀ z : ℝ, 0 < z → ∀ t : Fin 2 → ℝ, 0 < √(radiusSq t + z ^ 2) := fun z hz t =>
     Real.sqrt_pos.2 (add_pos_of_nonneg_of_pos (radiusSq_nonneg t) (pow_pos hz 2))
-  have hrad : ∀ (z : ℝ) (y : Fin 2 → ℝ),
-      radius (![x₀ 0, x₀ 1, z] - screenPoint y) = √(radiusSq (x₀ - y) + z ^ 2) := by
+  have hrad : ∀ (z : ℝ) (y : Fin 2 → ℝ), radius (v z y) = √(radiusSq (x₀ - y) + z ^ 2) := by
     intro z y
     rw [radius]
     congr 1
-    simp [radiusSq, screenPoint, Fin.sum_univ_three, Fin.sum_univ_two]
-  have hK : ∀ z : ℝ, 0 < z → ∀ y, diffractionKernel k (![x₀ 0, x₀ 1, z] - screenPoint y) * U₀ y
-      = (heightKernel z (x₀ - y) : ℂ) * U₀ y + rest z y := by
-    intro z hz y
-    have hne : (![x₀ 0, x₀ 1, z] - screenPoint y : Fin 3 → ℝ) ≠ 0 :=
-      sub_screenPoint_ne_zero (x := ![x₀ 0, x₀ 1, z]) (by simpa using hz.ne') y
-    have h2 : (![x₀ 0, x₀ 1, z] - screenPoint y : Fin 3 → ℝ) 2 = z := by
-      rw [sub_screenPoint_apply_two]
-      simp
-    rw [diffractionKernel_eq k hne, h2, hrad]
-    have hr := (hpos z hz (x₀ - y)).ne'
-    have hr' : (√(radiusSq (x₀ - y) + z ^ 2) : ℂ) ≠ 0 := ofReal_ne_zero.2 hr
-    simp only [hrest, heightKernel]
-    push_cast
-    field_simp
-    ring
+    simp [hv, radiusSq, screenPoint, Fin.sum_univ_three, Fin.sum_univ_two]
+  have hv2 : ∀ z y, v z y 2 = z := fun z y => by simp [hv, screenPoint]
+  have hne : ∀ z : ℝ, 0 < z → ∀ y, v z y ≠ 0 := fun z hz y =>
+    sub_screenPoint_ne_zero (x := ![x₀ 0, x₀ 1, z]) (by simpa using hz.ne') y
+  have hH : ∀ z : ℝ, 0 < z → Continuous fun y => (heightKernel z (x₀ - y) : ℂ) := by
+    intro z hz
+    refine continuous_ofReal.comp ?_
+    unfold heightKernel
+    refine continuous_const.div (by fun_prop) fun y => ?_
+    have := hpos z hz (x₀ - y)
+    positivity
   have hHint : ∀ z : ℝ, 0 < z → Integrable fun y => (heightKernel z (x₀ - y) : ℂ) * U₀ y := by
     intro z hz
-    have hcont : Continuous fun y => (heightKernel z (x₀ - y) : ℂ) := by
-      refine continuous_ofReal.comp ?_
-      unfold heightKernel
-      refine continuous_const.div (by fun_prop) fun y => ?_
-      have := hpos z hz (x₀ - y)
-      positivity
-    refine hU.bdd_mul (c := z / (2 * π * z ^ 3)) hcont.aestronglyMeasurable
+    refine hU.bdd_mul (c := z / (2 * π * z ^ 3)) (hH z hz).aestronglyMeasurable
       (ae_of_all _ fun y => ?_)
     have hle : z ≤ √(radiusSq (x₀ - y) + z ^ 2) :=
       Real.le_sqrt_of_sq_le (le_add_of_nonneg_left (radiusSq_nonneg _))
@@ -214,52 +229,23 @@ theorem tendsto_screenField (k : ℝ) {U₀ : (Fin 2 → ℝ) → ℂ} (hU : Int
       (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hz.le hle 3) Real.two_pi_pos.le)
   have hbound : ∀ z : ℝ, 0 < z → ∀ y, ‖rest z y‖ ≤ k ^ 2 / (4 * π) * ‖U₀ y‖ := by
     intro z hz y
-    simp only [hrest]
-    set r := √(radiusSq (x₀ - y) + z ^ 2) with hr
-    have hr0 : 0 < r := hpos z hz _
-    have hzr : z ≤ r := Real.le_sqrt_of_sq_le (le_add_of_nonneg_left (radiusSq_nonneg _))
-    rw [norm_mul, norm_mul, norm_real, Real.norm_of_nonneg
-      (show 0 ≤ heightKernel z (x₀ - y) from div_nonneg hz.le (by positivity))]
+    rw [hrest]
+    dsimp only
+    rw [norm_mul, heightKernel, ← hrad]
     refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-    refine (mul_le_mul_of_nonneg_left (norm_one_sub_mul_exp_sub_one_le (k * r))
-      (div_nonneg hz.le (by positivity))).trans ?_
-    have h : z / (2 * π * r ^ 3) * ((k * r) ^ 2 / 2) = k ^ 2 / (4 * π) * (z / r) := by
-      field_simp
-      ring
-    rw [h]
-    exact mul_le_of_le_one_right (by positivity) ((div_le_one hr0).2 hzr)
+    have h := norm_diffractionKernel_sub_le k (hne z hz y)
+    rwa [hv2] at h
   have hmeas : ∀ z : ℝ, 0 < z → AEStronglyMeasurable (rest z) volume := by
     intro z hz
-    have hcont : Continuous fun y => (heightKernel z (x₀ - y) : ℂ)
-        * ((1 - I * (k * √(radiusSq (x₀ - y) + z ^ 2) : ℝ))
-          * exp (I * (k * √(radiusSq (x₀ - y) + z ^ 2) : ℝ)) - 1) := by
-      refine (continuous_ofReal.comp ?_).mul (by fun_prop)
-      unfold heightKernel
-      refine continuous_const.div (by fun_prop) fun y => ?_
-      have := hpos z hz (x₀ - y)
-      positivity
-    exact hcont.aestronglyMeasurable.mul hU.aestronglyMeasurable
+    have hK : Continuous fun y => diffractionKernel k (v z y) :=
+      (contDiffOn_diffractionKernel k (n := 0)).continuousOn.comp_continuous
+        (by simp only [hv]; fun_prop) (hne z hz)
+    exact (hK.sub (hH z hz)).aestronglyMeasurable.mul hU.aestronglyMeasurable
   -- the two limits
-  have h1 : Tendsto (fun z : ℝ => ∫ w, (poissonKernel w : ℂ) * U₀ (x₀ - z • w)) (𝓝[>] 0)
-      (𝓝 (U₀ x₀)) := by
-    have hlim : ∫ w, (poissonKernel w : ℂ) * U₀ x₀ = U₀ x₀ := by
-      rw [integral_mul_const, integral_complex_ofReal, integral_poissonKernel, ofReal_one,
-        one_mul]
-    rw [← hlim]
-    refine tendsto_integral_filter_of_dominated_convergence (fun w => poissonKernel w * C)
-      (Eventually.of_forall fun z => ?_) (Eventually.of_forall fun z => ae_of_all _ fun w => ?_)
-      (integrable_poissonKernel.mul_const C) (ae_of_all _ fun w => ?_)
-    · refine (continuous_ofReal.comp continuous_poissonKernel).aestronglyMeasurable.mul ?_
-      rcases eq_or_ne z 0 with rfl | hz
-      · simpa using aestronglyMeasurable_const
-      refine hU.aestronglyMeasurable.comp_quasiMeasurePreserving ?_
-      refine (Measure.measurePreserving_sub_left volume x₀).quasiMeasurePreserving.comp ?_
-      exact Measure.quasiMeasurePreserving_smul volume hz
-    · rw [norm_mul, norm_real, Real.norm_of_nonneg (poissonKernel_nonneg w)]
-      exact mul_le_mul_of_nonneg_left (hC _) (poissonKernel_nonneg w)
-    · refine tendsto_const_nhds.mul (hc.tendsto.comp ?_)
-      refine Tendsto.mono_left ?_ nhdsWithin_le_nhds
-      exact (by fun_prop : Continuous fun z : ℝ => x₀ - z • w).tendsto' 0 x₀ (by simp)
+  have h1 : Tendsto (fun z : ℝ => ∫ w, poissonKernel w • U₀ (x₀ - z • w)) (𝓝[>] 0)
+      (𝓝 (U₀ x₀)) :=
+    (tendsto_integral_poissonKernel_smul hU.aestronglyMeasurable hC hc).mono_left
+      nhdsWithin_le_nhds
   have h2 : Tendsto (fun z : ℝ => ∫ y, rest z y) (𝓝[>] 0) (𝓝 0) := by
     rw [← integral_zero (Fin 2 → ℝ) ℂ]
     refine tendsto_integral_filter_of_dominated_convergence (fun y => k ^ 2 / (4 * π) * ‖U₀ y‖)
@@ -269,22 +255,25 @@ theorem tendsto_screenField (k : ℝ) {U₀ : (Fin 2 → ℝ) → ℂ} (hU : Int
     have hae : ∀ᵐ y : Fin 2 → ℝ, y ≠ x₀ := by
       simp [ae_iff, measure_singleton]
     filter_upwards [hae] with y hy
-    have hρ : 0 < radiusSq (x₀ - y) := radiusSq_pos (sub_ne_zero.2 (Ne.symm hy))
-    have hcont : ContinuousAt (fun z : ℝ => (heightKernel z (x₀ - y) : ℂ)
-        * ((1 - I * (k * √(radiusSq (x₀ - y) + z ^ 2) : ℝ))
-          * exp (I * (k * √(radiusSq (x₀ - y) + z ^ 2) : ℝ)) - 1) * U₀ y) 0 := by
-      refine ((continuous_ofReal.continuousAt.comp ?_).mul
-        (by fun_prop : Continuous fun z : ℝ => (1 - I * (k * √(radiusSq (x₀ - y) + z ^ 2) : ℝ))
-          * exp (I * (k * √(radiusSq (x₀ - y) + z ^ 2) : ℝ)) - 1).continuousAt).mul_const _
+    have hρ : 0 < √(radiusSq (x₀ - y) + 0 ^ 2) := by
+      rw [zero_pow two_ne_zero, add_zero]
+      exact Real.sqrt_pos.2 (radiusSq_pos (sub_ne_zero.2 (Ne.symm hy)))
+    have h0 : v 0 y ≠ 0 := fun h => by
+      rw [← hrad, h, radius_eq_zero.2 rfl] at hρ
+      exact hρ.false
+    have hK0 : ContinuousAt (diffractionKernel k) (v 0 y) :=
+      (contDiffOn_diffractionKernel k (n := 0)).continuousOn.continuousAt (isOpen_ne.mem_nhds h0)
+    have hK : ContinuousAt (fun z => diffractionKernel k (v z y)) 0 :=
+      hK0.comp (f := fun z => v z y) (by simp only [hv]; fun_prop)
+    have hHc : ContinuousAt (fun z => (heightKernel z (x₀ - y) : ℂ)) 0 := by
+      refine continuous_ofReal.continuousAt.comp ?_
       unfold heightKernel
       refine continuousAt_id.div (by fun_prop) ?_
-      have : 0 < √(radiusSq (x₀ - y) + 0 ^ 2) := by
-        rw [zero_pow two_ne_zero, add_zero]
-        exact Real.sqrt_pos.2 hρ
       positivity
-    have h0 := hcont.tendsto
-    simp only [heightKernel, zero_div, ofReal_zero, zero_mul] at h0
-    exact h0.mono_left nhdsWithin_le_nhds
+    have e : (diffractionKernel k (v 0 y) - (heightKernel 0 (x₀ - y) : ℂ)) * U₀ y = 0 := by
+      simp [diffractionKernel_eq k h0, hv2, heightKernel]
+    rw [← e]
+    exact ((hK.sub hHc).mul_const _).tendsto.mono_left nhdsWithin_le_nhds
   have h := h1.add h2
   rw [add_zero] at h
   refine h.congr' ?_
@@ -294,7 +283,9 @@ theorem tendsto_screenField (k : ℝ) {U₀ : (Fin 2 → ℝ) → ℂ} (hU : Int
   dsimp only
   unfold screenField
   rw [← integral_heightKernel_mul hz, ← integral_add (hHint z hz) hr]
-  exact integral_congr_ae (ae_of_all _ fun y => (hK z hz y).symm)
+  refine integral_congr_ae (ae_of_all _ fun y => ?_)
+  simp only [hrest, hv]
+  ring
 
 /-! ### A bounded opening -/
 

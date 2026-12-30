@@ -24,7 +24,7 @@ every jump.
 ## Main results
 - `integral_jumpNumber`: `⟨N(t)⟩ = U([0,t]) - 1`
 - `tendsto_integral_jumpNumber_below`, `tendsto_integral_jumpNumber_above`
-- `integral_position_sq`: `⟨x(t)²⟩ = a² ⟨N(t)⟩`
+- `integrable_and_integral_position_sq`: `⟨x(t)²⟩ = a² ⟨N(t)⟩`
 - `tendsto_integral_position_sq_below`, `tendsto_integral_position_sq_above`
 
 ## References

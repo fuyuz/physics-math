@@ -80,13 +80,8 @@ theorem gt_of_fixedPoint (h : IsModeCouplingSolution F φ φ') (hF : IsMemoryKer
       (h.continuousOn_fun.mono (hcl ▸ Icc_subset_Ici_self)) (hcl ▸ hs)
   -- there the derivative would not be negative
   have hφT : φ T = g := le_antisymm hT.2 (habove T ⟨hT0, le_rfl⟩)
-  have hφ'i : IntervalIntegrable φ' volume 0 T :=
-    (h.continuousOn.mono Icc_subset_Ici_self).intervalIntegrable_of_Icc hT0
-  have hint : ∫ s in 0..T, φ' s = g - 1 := by
-    rw [← hφT, ← h.initial]
-    refine integral_eq_sub_of_hasDeriv_right_of_le hT0
-      (h.continuousOn_fun.mono Icc_subset_Ici_self) (fun s hs => ?_) hφ'i
-    exact ((h.hasDerivWithinAt s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)).hasDerivWithinAt
+  have hφ'i := h.intervalIntegrable_deriv hT0
+  have hint : ∫ s in 0..T, φ' s = g - 1 := by rw [h.integral_deriv hT0, hφT]
   have hle' : ∫ s in 0..T, F (φ (T - s)) * φ' s ≤ ∫ s in 0..T, F g * φ' s := by
     refine integral_mono_on hT0 (h.intervalIntegrable_memory hF.contDiff.continuous hT0)
       (hφ'i.const_mul _) fun s hs => ?_
@@ -105,13 +100,6 @@ private theorem tendsto_memory (h : IsModeCouplingSolution F φ φ') (hF : IsMem
     (hf : Tendsto φ atTop (𝓝 f)) :
     Tendsto (fun t => ∫ s in 0..t, F (φ (t - s)) * φ' s) atTop (𝓝 (F f * (f - 1))) := by
   have hFc := hF.contDiff.continuous
-  have hφ'i : ∀ t, 0 ≤ t → IntervalIntegrable φ' volume 0 t := fun t ht =>
-    (h.continuousOn.mono Icc_subset_Ici_self).intervalIntegrable_of_Icc ht
-  have hint : ∀ t, 0 ≤ t → ∫ s in 0..t, φ' s = φ t - 1 := fun t ht => by
-    rw [← h.initial]
-    refine integral_eq_sub_of_hasDeriv_right_of_le ht
-      (h.continuousOn_fun.mono Icc_subset_Ici_self) (fun s hs => ?_) (hφ'i t ht)
-    exact ((h.hasDerivWithinAt s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)).hasDerivWithinAt
   have hIoi : IntegrableOn φ' (Ioi 0) := by
     refine integrableOn_Ioi_of_intervalIntegral_norm_bounded 1 0 (l := atTop) (b := id)
       (fun t => ?_) tendsto_id ?_
@@ -122,13 +110,13 @@ private theorem tendsto_memory (h : IsModeCouplingSolution F φ φ') (hF : IsMem
         refine integral_congr fun s hs => ?_
         rw [uIcc_of_le ht] at hs
         exact Real.norm_of_nonpos (h.deriv_neg hF hs.1).le
-      rw [id, e, intervalIntegral.integral_neg, hint t ht]
+      rw [id, e, intervalIntegral.integral_neg, h.integral_deriv ht]
       linarith [h.pos hF ht]
   have htot : ∫ s in Ioi 0, φ' s = f - 1 := by
     refine tendsto_nhds_unique (intervalIntegral_tendsto_integral_Ioi 0 hIoi tendsto_id) ?_
     refine (hf.sub_const 1).congr' ?_
     filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-    exact (hint t ht).symm
+    exact (h.integral_deriv ht).symm
   have hlim : Tendsto (fun t => ∫ s in Ioi 0, (Iic t).indicator (fun s => F (φ (t - s)) * φ' s) s)
       atTop (𝓝 (∫ s in Ioi 0, F f * φ' s)) := by
     refine tendsto_integral_filter_of_dominated_convergence (fun s => F 1 * ‖φ' s‖) ?_ ?_

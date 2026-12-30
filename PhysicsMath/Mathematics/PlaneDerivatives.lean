@@ -95,8 +95,10 @@ theorem iteratedDeriv_slice (hf : ContDiff ℝ n f) (t : ℝ) :
     rw [iteratedDeriv_succ', h1, ih (contDiff_sndDeriv hf)]
     simp only [Function.iterate_succ_apply]
 
-/-- Differentiation under the integral sign for a jointly continuous derivative. -/
-theorem hasDerivAt_intervalIntegral_of_continuous {F F' : ℝ → ℝ → ℝ} {a b : ℝ}
+/-- Differentiation under an interval integral of a function that is continuous in the variable of
+integration, with a jointly continuous derivative in the parameter. -/
+theorem hasDerivAt_intervalIntegral_of_continuous {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {F F' : ℝ → ℝ → E} {a b : ℝ}
     (hF : ∀ s, Continuous (F s)) (hF' : Continuous (Function.uncurry F'))
     (hd : ∀ s x, HasDerivAt (fun s => F s x) (F' s x) s) (t : ℝ) :
     HasDerivAt (fun s => ∫ x in a..b, F s x) (∫ x in a..b, F' t x) t := by

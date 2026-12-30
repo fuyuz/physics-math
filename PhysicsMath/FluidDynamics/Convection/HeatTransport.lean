@@ -2,6 +2,7 @@ module
 
 public import PhysicsMath.FluidDynamics.Convection.HeatBackground
 public import PhysicsMath.Mathematics.DecayBound
+public import PhysicsMath.Mathematics.TimeAverage
 
 /-!
 # A bound on the heat carried by convection
@@ -279,8 +280,6 @@ theorem limsup_mean_nusselt_le (H : IsBoussinesqFlow Pr Ra L₁ L₂ (Ici 0) u �
       + layerIntegral L₁ L₂ 1 (fun x => ∑ i : Fin 3, u x i ^ 2) 0 / (6 * Pr * Ra))
     / (2 * (L₁ * L₂))
   set C' := layerIntegral L₁ L₂ 1 (fun x => ∑ i : Fin 3, u x i ^ 2) 0 / (2 * Pr * Ra * (L₁ * L₂))
-  have lim : Tendsto (fun T : ℝ => B + C / T) atTop (nhds B) := by
-    simpa using (tendsto_const_nhds (x := B)).add (Tendsto.const_div_atTop tendsto_id C)
   have lim' : Tendsto (fun T : ℝ => 1 - C' / T) atTop (nhds 1) := by
     simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub (Tendsto.const_div_atTop tendsto_id C')
   have mono : ∀ T : ℝ, IsBoussinesqFlow Pr Ra L₁ L₂ (Icc 0 T) u θ p := fun T =>
@@ -292,8 +291,7 @@ theorem limsup_mean_nusselt_le (H : IsBoussinesqFlow Pr Ra L₁ L₂ (Ici 0) u �
     filter_upwards [eventually_gt_atTop 0,
       lim'.eventually (eventually_ge_nhds zero_lt_one)] with T hT h
     exact h.trans ((mono T).le_mean_nusselt hT Ra0)
-  exact (limsup_le_limsup le (isCoboundedUnder_le_of_eventually_le _ ge)
-    lim.isBoundedUnder_le).trans_eq lim.limsup_eq
+  exact limsup_le_of_eventually_le_add_div ge le
 
 end IsBoussinesqFlow
 

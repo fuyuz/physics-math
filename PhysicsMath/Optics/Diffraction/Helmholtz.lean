@@ -59,24 +59,27 @@ theorem IsHelmholtzOn.sub {k : ℝ} {U V : (Fin 3 → ℝ) → ℂ} {s : Set (Fi
     (hU : IsHelmholtzOn k U s) (hV : IsHelmholtzOn k V s) :
     IsHelmholtzOn k (fun x => U x - V x) s := by
   intro x hx
-  have h1 := (hU x hx).1
-  have h2 := (hV x hx).1
-  have h : vecLaplacian (fun y => U y - V y) x = vecLaplacian U x - vecLaplacian V x := by
-    have ev : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ U y ∧ DifferentiableAt ℝ V y := by
-      filter_upwards [h1.eventually (by simp), h2.eventually (by simp)] with y a b
-      exact ⟨a.differentiableAt two_ne_zero, b.differentiableAt two_ne_zero⟩
-    rw [vecLaplacian, vecLaplacian, vecLaplacian, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    have e : partialDeriv i (fun y => U y - V y)
-        =ᶠ[𝓝 x] fun y => partialDeriv i U y - partialDeriv i V y := by
-      filter_upwards [ev] with y hy
-      exact partialDeriv_sub hy.1 hy.2
-    rw [partialDeriv_congr_of_eventuallyEq e,
-      partialDeriv_sub (differentiableAt_partialDeriv_of_contDiffAt h1 i)
-        (differentiableAt_partialDeriv_of_contDiffAt h2 i)]
-  refine ⟨h1.sub h2, ?_⟩
-  rw [h]
+  refine ⟨(hU x hx).1.sub (hV x hx).1, ?_⟩
+  rw [vecLaplacian_sub (hU x hx).1 (hV x hx).1]
   linear_combination (hU x hx).2 - (hV x hx).2
+
+/-- **Superposition** of finitely many solutions. -/
+theorem IsHelmholtzOn.sum {ι : Type*} {k : ℝ} {U : ι → (Fin 3 → ℝ) → ℂ} {s : Set (Fin 3 → ℝ)}
+    {t : Finset ι} (h : ∀ j ∈ t, IsHelmholtzOn k (U j) s) :
+    IsHelmholtzOn k (fun x => ∑ j ∈ t, U j x) s := by
+  intro x hx
+  refine ⟨ContDiffAt.sum fun j hj => (h j hj x hx).1, ?_⟩
+  rw [vecLaplacian_sum fun j hj => (h j hj x hx).1, Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_eq_zero fun j hj => (h j hj x hx).2
+
+/-- A translated solution solves the equation on the translated set. -/
+theorem IsHelmholtzOn.comp_sub {k : ℝ} {U : (Fin 3 → ℝ) → ℂ} {s : Set (Fin 3 → ℝ)}
+    (h : IsHelmholtzOn k U s) (a : Fin 3 → ℝ) :
+    IsHelmholtzOn k (fun x => U (x - a)) {x | x - a ∈ s} := by
+  intro x hx
+  refine ⟨(h _ hx).1.comp x (contDiffAt_id.sub contDiffAt_const), ?_⟩
+  rw [vecLaplacian_comp_sub]
+  exact (h _ hx).2
 
 /-! ### From Maxwell's equations -/
 
@@ -349,6 +352,15 @@ theorem diffractionKernel_eq (k : ℝ) {x : Fin 3 → ℝ} (hx : x ≠ 0) :
   push_cast
   field_simp
   ring
+
+/-- `K = (z/(2πr)) (1/r - ik) e^{ikr}/r`: the kernel as a multiple of the spherical wave. -/
+theorem diffractionKernel_eq_mul_pointWave (k : ℝ) {x : Fin 3 → ℝ} (hx : x ≠ 0) :
+    diffractionKernel k x
+      = (x 2 / (2 * π * radius x) : ℝ) * (((radius x)⁻¹ : ℝ) - I * k) * pointWave k x := by
+  have hr : (radius x : ℂ) ≠ 0 := ofReal_ne_zero.2 (radius_pos hx).ne'
+  rw [diffractionKernel_eq k hx, pointWave]
+  push_cast
+  field_simp
 
 theorem contDiffOn_diffractionKernel (k : ℝ) {n : WithTop ℕ∞} :
     ContDiffOn ℝ n (diffractionKernel k) {x | x ≠ 0} := by
