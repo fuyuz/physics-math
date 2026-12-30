@@ -144,7 +144,12 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | W. Pauli, *Über Gasentartung und Paramagnetismus*, [Z. Phys. 41, 81 (1927)](https://doi.org/10.1007/BF01391920) | Paramagnetism of the electron gas | bibliographic data only |
 | P. R. Wallace, *The band theory of graphite*, [Phys. Rev. 71, 622 (1947)](https://doi.org/10.1103/PhysRev.71.622) | Bands of graphene | bibliographic data only |
 | G. W. Semenoff, *Condensed-matter simulation of a three-dimensional anomaly*, [Phys. Rev. Lett. 53, 2449 (1984)](https://doi.org/10.1103/PhysRevLett.53.2449) | Massless Dirac fermions in graphene | bibliographic data only |
-| W. P. Su, J. R. Schrieffer, A. J. Heeger, *Solitons in polyacetylene*, [Phys. Rev. Lett. 42, 1698 (1979)](https://doi.org/10.1103/PhysRevLett.42.1698) | The chain with alternating hoppings | bibliographic data only |
+| W. P. Su, J. R. Schrieffer, A. J. Heeger, *Solitons in polyacetylene*, [Phys. Rev. Lett. 42, 1698 (1979)](https://doi.org/10.1103/PhysRevLett.42.1698) | The chain with alternating hoppings, the model of Peierls's instability | bibliographic data only |
+| T. Kennedy, E. H. Lieb, *Proof of the Peierls instability in one dimension*, [Phys. Rev. Lett. 59, 1309 (1987)](https://doi.org/10.1103/PhysRevLett.59.1309) | The ground state has period two: `CondensedMatter/PeierlsInstability/` | bibliographic data only |
+| J. Lindhard, *On the properties of a gas of charged particles*, Mat. Fys. Medd. Dan. Vid. Selsk. 28, no. 8 (1954) | The response of free electrons: `CondensedMatter/ElectronResponse/` | bibliographic data only |
+| M. A. Ruderman, C. Kittel, *Indirect Exchange Coupling of Nuclear Magnetic Moments by Conduction Electrons*, [Phys. Rev. 96, 99 (1954)](https://doi.org/10.1103/PhysRev.96.99); T. Kasuya, [Prog. Theor. Phys. 16, 45 (1956)](https://doi.org/10.1143/PTP.16.45); K. Yosida, [Phys. Rev. 106, 893 (1957)](https://doi.org/10.1103/PhysRev.106.893) | The coupling of localized spins through electrons | bibliographic data only |
+| W. Kohn, *Image of the Fermi Surface in the Vibration Spectrum of a Metal*, [Phys. Rev. Lett. 2, 393 (1959)](https://doi.org/10.1103/PhysRevLett.2.393) | The anomaly at `2k_F` | bibliographic data only |
+| E. C. Stoner, *Collective electron ferromagnetism*, [Proc. R. Soc. Lond. A 165, 372 (1938)](https://doi.org/10.1098/rspa.1938.0066) | Stoner's criterion: `CondensedMatter/Electrons/Stoner.lean` | bibliographic data only |
 
 ### Disordered crystals
 
@@ -315,7 +320,9 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | E. H. Lieb, *Two theorems on the Hubbard model*, [Phys. Rev. Lett. 62, 1201 (1989)](https://doi.org/10.1103/PhysRevLett.62.1201) | Uniqueness and spin of the ground state | bibliographic data only |
 | C. N. Yang, *η pairing and off-diagonal long-range order in a Hubbard model*, [Phys. Rev. Lett. 63, 2144 (1989)](https://doi.org/10.1103/PhysRevLett.63.2144) | Exact eigenstates | bibliographic data only |
 | C. N. Yang, S. C. Zhang, *SO4 symmetry in a Hubbard model*, [Mod. Phys. Lett. B 4, 759 (1990)](https://doi.org/10.1142/S0217984990000933) | Exchange of particles and holes | bibliographic data only |
-| H. Tasaki, *Ferromagnetism in the Hubbard models with degenerate single-electron ground states*, [Phys. Rev. Lett. 69, 1608 (1992)](https://doi.org/10.1103/PhysRevLett.69.1608) | Flat bands, which are not treated here | bibliographic data only |
+| H. Tasaki, *Ferromagnetism in the Hubbard models with degenerate single-electron ground states*, [Phys. Rev. Lett. 69, 1608 (1992)](https://doi.org/10.1103/PhysRevLett.69.1608) | Flat bands: `CondensedMatter/HubbardModel/FlatBand/` | bibliographic data only |
+| A. Mielke, *Ferromagnetic ground states for the Hubbard model on line graphs*, [J. Phys. A 24, L73 (1991)](https://doi.org/10.1088/0305-4470/24/2/005) | The same | bibliographic data only |
+| A. Mielke, H. Tasaki, *Ferromagnetism in the Hubbard model*, [Commun. Math. Phys. 158, 341 (1993)](https://doi.org/10.1007/BF02108079) | The same | bibliographic data only |
 | H. Tasaki, *From Nagaoka's ferromagnetism to flat-band ferromagnetism and beyond: an introduction to ferromagnetism in the Hubbard model*, [Prog. Theor. Phys. 99, 489 (1998)](https://doi.org/10.1143/PTP.99.489) | Overview for planning | bibliographic data only |
 | E. H. Lieb, F. Y. Wu, *Absence of Mott transition in an exact solution of the short-range, one-band model in one dimension*, [Phys. Rev. Lett. 20, 1445 (1968)](https://doi.org/10.1103/PhysRevLett.20.1445) | The chain, which is not treated here | bibliographic data only |
 

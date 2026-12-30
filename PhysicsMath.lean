@@ -140,6 +140,11 @@ public import PhysicsMath.CondensedMatter.ChernInsulators.Examples.QiWuZhang.Bas
 public import PhysicsMath.CondensedMatter.ChernInsulators.Examples.QiWuZhang.PositivePhase
 public import PhysicsMath.CondensedMatter.ChernInsulators.HallConductance
 public import PhysicsMath.CondensedMatter.ChernInsulators.TwoBand
+public import PhysicsMath.CondensedMatter.ElectronResponse.Bipartite
+public import PhysicsMath.CondensedMatter.ElectronResponse.DensityMatrix
+public import PhysicsMath.CondensedMatter.ElectronResponse.Lindhard
+public import PhysicsMath.CondensedMatter.ElectronResponse.Lindhard3D
+public import PhysicsMath.CondensedMatter.ElectronResponse.LindhardFunction
 public import PhysicsMath.CondensedMatter.Electrons.AlternatingChain
 public import PhysicsMath.CondensedMatter.Electrons.Bloch
 public import PhysicsMath.CondensedMatter.Electrons.BlochOscillations
@@ -149,10 +154,15 @@ public import PhysicsMath.CondensedMatter.Electrons.Graphene
 public import PhysicsMath.CondensedMatter.Electrons.Hill
 public import PhysicsMath.CondensedMatter.Electrons.HillFree
 public import PhysicsMath.CondensedMatter.Electrons.Paramagnetism
+public import PhysicsMath.CondensedMatter.Electrons.Stoner
 public import PhysicsMath.CondensedMatter.Electrons.TightBinding
 public import PhysicsMath.CondensedMatter.Electrons.TwoOrbital
 public import PhysicsMath.CondensedMatter.HubbardModel.Basic
 public import PhysicsMath.CondensedMatter.HubbardModel.EtaPairing
+public import PhysicsMath.CondensedMatter.HubbardModel.FlatBand.Ferromagnetism
+public import PhysicsMath.CondensedMatter.HubbardModel.FlatBand.Lattice
+public import PhysicsMath.CondensedMatter.HubbardModel.FlatBand.OrbitalStates
+public import PhysicsMath.CondensedMatter.HubbardModel.FlatBand.VertexAmplitudes
 public import PhysicsMath.CondensedMatter.HubbardModel.LiebAttraction
 public import PhysicsMath.CondensedMatter.HubbardModel.LiebRepulsion
 public import PhysicsMath.CondensedMatter.HubbardModel.LiebSinglet
@@ -183,6 +193,11 @@ public import PhysicsMath.CondensedMatter.LatticeVibrations.LowFrequency
 public import PhysicsMath.CondensedMatter.LatticeVibrations.MinMax
 public import PhysicsMath.CondensedMatter.LatticeVibrations.ModeCounting
 public import PhysicsMath.CondensedMatter.LatticeVibrations.SoundWaves
+public import PhysicsMath.CondensedMatter.PeierlsInstability.GapEquation
+public import PhysicsMath.CondensedMatter.PeierlsInstability.KennedyLieb
+public import PhysicsMath.CondensedMatter.PeierlsInstability.LongChain
+public import PhysicsMath.CondensedMatter.PeierlsInstability.PlaneWaves
+public import PhysicsMath.CondensedMatter.PeierlsInstability.Ring
 public import PhysicsMath.CondensedMatter.QuantumHall.Basic
 public import PhysicsMath.CondensedMatter.QuantumHall.FilledLevel
 public import PhysicsMath.CondensedMatter.QuantumHall.HallConductance
@@ -501,6 +516,7 @@ public import PhysicsMath.Mathematics.DirichletIntegral
 public import PhysicsMath.Mathematics.DrivenEquation
 public import PhysicsMath.Mathematics.DysonSeries
 public import PhysicsMath.Mathematics.EigenprojectionFamily
+public import PhysicsMath.Mathematics.EigenvalueAbsSum
 public import PhysicsMath.Mathematics.ElementaryIntegrals
 public import PhysicsMath.Mathematics.EmpiricalMeasure
 public import PhysicsMath.Mathematics.EnergyEstimate
@@ -602,6 +618,7 @@ public import PhysicsMath.Mathematics.LinearODE
 public import PhysicsMath.Mathematics.LinearODENonvanishing
 public import PhysicsMath.Mathematics.LinearODEUnique
 public import PhysicsMath.Mathematics.LinearOscillator
+public import PhysicsMath.Mathematics.LipschitzRiemannSum
 public import PhysicsMath.Mathematics.LogCosIntegral
 public import PhysicsMath.Mathematics.LogMeanInequality
 public import PhysicsMath.Mathematics.LogSumExp
@@ -679,6 +696,7 @@ public import PhysicsMath.Mathematics.PositivePowers
 public import PhysicsMath.Mathematics.PositiveSpectrum
 public import PhysicsMath.Mathematics.PowerSeriesAtOne
 public import PhysicsMath.Mathematics.PrimitiveAlongCurve
+public import PhysicsMath.Mathematics.PrimitiveBounds
 public import PhysicsMath.Mathematics.ProductIntegral
 public import PhysicsMath.Mathematics.ProductRule
 public import PhysicsMath.Mathematics.ProjectionFrameFamily
@@ -721,6 +739,7 @@ public import PhysicsMath.Mathematics.RandomTimes
 public import PhysicsMath.Mathematics.RankOneSmooth
 public import PhysicsMath.Mathematics.RealSymmetricSpectrum
 public import PhysicsMath.Mathematics.ReducedResolvent
+public import PhysicsMath.Mathematics.ReflectionIntegral
 public import PhysicsMath.Mathematics.RestrictedResolvent
 public import PhysicsMath.Mathematics.RetardedPotential
 public import PhysicsMath.Mathematics.RetardedPotentialSmooth

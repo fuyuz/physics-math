@@ -17,7 +17,8 @@ Hamiltonian, with real hoppings.
 
 ## Not covered
 The topological properties of the two insulating phases (winding number and edge states) are in
-`TopologicalChains/`. The dimerization is given; why a chain dimerizes (Peierls) is not derived.
+`TopologicalChains/`. The dimerization is given; why a chain
+dimerizes is shown in `PeierlsInstability/`.
 
 ## Main results
 - `charpoly_alternatingChain`: the spectrum of the finite chain

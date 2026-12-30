@@ -6,9 +6,10 @@ public import PhysicsMath.CondensedMatter.HubbardModel.FlatBand.VertexAmplitudes
 # Ferromagnetism in a flat band (Mielke, Tasaki)
 
 The model of `FlatBand/Lattice.lean` on a finite connected graph with the vertices `V`, filled with
-`|V|` electrons: as many as the flat band has one-particle states. For `τ, U > 0` and every `ν`
-the lowest energy is `0`, and **every ground state has the largest total spin** `|V|/2`: the
-ground states form one multiplet of dimension `|V| + 1`, for **every** repulsion `U > 0`. Without
+`|V|` electrons: as many as the flat band has one-particle states. For `τ, U > 0` the
+lowest energy is `0`, and for `ν ≠ 0` **every ground state has the largest total spin** `|V|/2`:
+the ground states form one multiplet of dimension `|V| + 1`, for **every** repulsion `U > 0`. For
+`ν = 0` the spins of the vertices are independent of each other. Without
 repulsion there are also ground states with a smaller spin: the ferromagnetism comes from the
 interaction.
 

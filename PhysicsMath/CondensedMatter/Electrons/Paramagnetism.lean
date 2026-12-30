@@ -21,7 +21,7 @@ potential or the particle number is kept fixed.
 
 ## Not covered
 The action of the field on the orbital motion (Landau diamagnetism, Landau levels), the
-temperature dependence of `χ`, interactions (Stoner).
+temperature dependence of `χ`. For interactions see `Stoner.lean`.
 
 ## Main results
 - `tendsto_magnetization_zero_temperature`: the formula above as the limit `T → 0`
