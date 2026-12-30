@@ -45,7 +45,7 @@ renormalization of the charge, and higher orders.
 - R. P. Feynman, *Space-Time Approach to Quantum Electrodynamics*, Phys. Rev. 76, 769 (1949)
 - W. Pauli, F. Villars, *On the Invariant Regularization in Relativistic Quantum Theory*,
   Rev. Mod. Phys. 21, 434 (1949)
-- M. E. Peskin, D. V. Schroeder, *An Introduction to Quantum Field Theory*, §6.2, §6.3, §7.5
+- M. E. Peskin, D. V. Schroeder, *An Introduction to Quantum Field Theory*, §6.2, §6.3
 -/
 
 @[expose] public section

@@ -485,6 +485,17 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | D. J. Gross, F. Wilczek, *Asymptotically free gauge theories. II*, [Phys. Rev. D 9, 980 (1974)](https://doi.org/10.1103/PhysRevD.9.980) | The violation of scaling | bibliographic data only |
 | M. Gell-Mann, *Symmetries of Baryons and Mesons*, [Phys. Rev. 125, 1067 (1962)](https://doi.org/10.1103/PhysRev.125.1067) | The eight matrices of the colour factor | bibliographic data only |
 
+### Radiative corrections
+
+| Source | Used for | Read |
+|---|---|---|
+| J. Schwinger, *On Quantum-Electrodynamics and the Magnetic Moment of the Electron*, [Phys. Rev. 73, 416 (1948)](https://doi.org/10.1103/PhysRev.73.416) | The result `α/2π`: `ParticlePhysics/RadiativeCorrections/` | bibliographic data only |
+| P. Kusch, H. M. Foley, *The Magnetic Moment of the Electron*, [Phys. Rev. 74, 250 (1948)](https://doi.org/10.1103/PhysRev.74.250) | The first measurement | bibliographic data only |
+| R. P. Feynman, *Space-Time Approach to Quantum Electrodynamics*, [Phys. Rev. 76, 769 (1949)](https://doi.org/10.1103/PhysRev.76.769) | The rules for the amplitude, parameters for the denominators | bibliographic data only |
+| W. Pauli, F. Villars, *On the Invariant Regularization in Relativistic Quantum Theory*, [Rev. Mod. Phys. 21, 434 (1949)](https://doi.org/10.1103/RevModPhys.21.434) | The regularization | bibliographic data only |
+| X. Fan, T. G. Myers, B. A. D. Sukra, G. Gabrielse, *Measurement of the Electron Magnetic Moment*, [Phys. Rev. Lett. 130, 071801 (2023)](https://doi.org/10.1103/PhysRevLett.130.071801) | The measured value for the electron | bibliographic data only |
+| Muon g−2 Collaboration, *Measurement of the Positive Muon Anomalous Magnetic Moment to 0.20 ppm*, [Phys. Rev. Lett. 131, 161802 (2023)](https://doi.org/10.1103/PhysRevLett.131.161802); *… to 127 ppb*, [Phys. Rev. Lett. 135 (2025)](https://doi.org/10.1103/7clf-sm2v) | The measured value for the muon | bibliographic data only |
+
 ### Tunnelling and nuclei
 
 | Source | Used for | Read |

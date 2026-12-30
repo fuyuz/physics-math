@@ -520,9 +520,11 @@ public import PhysicsMath.Mathematics.CommutingProjections
 public import PhysicsMath.Mathematics.CompactGroupHaar
 public import PhysicsMath.Mathematics.CompactMatrixGroups
 public import PhysicsMath.Mathematics.CompactParametricDeriv
+public import PhysicsMath.Mathematics.ComplexDenominators
 public import PhysicsMath.Mathematics.ComplexExpSlope
 public import PhysicsMath.Mathematics.ComplexFields
 public import PhysicsMath.Mathematics.ComplexPartialDeriv
+public import PhysicsMath.Mathematics.ComplexRadialIntegrals
 public import PhysicsMath.Mathematics.ComplexSphereMoments
 public import PhysicsMath.Mathematics.ConcaveLines
 public import PhysicsMath.Mathematics.ConeEnergy
@@ -593,6 +595,7 @@ public import PhysicsMath.Mathematics.FermionModes
 public import PhysicsMath.Mathematics.FermionPair
 public import PhysicsMath.Mathematics.FermionParity
 public import PhysicsMath.Mathematics.FermionSpectrum
+public import PhysicsMath.Mathematics.FeynmanParameters
 public import PhysicsMath.Mathematics.FinFourIntegral
 public import PhysicsMath.Mathematics.FiniteSteps
 public import PhysicsMath.Mathematics.FinsuppSeries
@@ -842,6 +845,7 @@ public import PhysicsMath.Mathematics.SectorTrace
 public import PhysicsMath.Mathematics.SegmentAverage
 public import PhysicsMath.Mathematics.SewingSign
 public import PhysicsMath.Mathematics.ShearVolume
+public import PhysicsMath.Mathematics.SigmaDot
 public import PhysicsMath.Mathematics.SignSums
 public import PhysicsMath.Mathematics.SignValue
 public import PhysicsMath.Mathematics.SignedPermutationTwirl
@@ -1077,6 +1081,15 @@ public import PhysicsMath.ParticlePhysics.QuarkModel.Multiplets
 public import PhysicsMath.ParticlePhysics.QuarkModel.Postulates
 public import PhysicsMath.ParticlePhysics.QuarkModel.Quarks
 public import PhysicsMath.ParticlePhysics.QuarkModel.SpinForces
+public import PhysicsMath.ParticlePhysics.RadiativeCorrections.Examples.Numbers
+public import PhysicsMath.ParticlePhysics.RadiativeCorrections.FormFactors
+public import PhysicsMath.ParticlePhysics.RadiativeCorrections.HeavyBoson
+public import PhysicsMath.ParticlePhysics.RadiativeCorrections.LoopIntegral
+public import PhysicsMath.ParticlePhysics.RadiativeCorrections.LoopSpace
+public import PhysicsMath.ParticlePhysics.RadiativeCorrections.MagneticMoment
+public import PhysicsMath.ParticlePhysics.RadiativeCorrections.Numerator
+public import PhysicsMath.ParticlePhysics.RadiativeCorrections.Schwinger
+public import PhysicsMath.ParticlePhysics.RadiativeCorrections.Vertex
 public import PhysicsMath.ParticlePhysics.Unification.BetaCoefficients
 public import PhysicsMath.ParticlePhysics.Unification.CouplingTest
 public import PhysicsMath.ParticlePhysics.Unification.RunningCoupling
