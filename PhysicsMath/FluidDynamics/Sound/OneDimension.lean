@@ -242,7 +242,8 @@ theorem isWave1D_dAlembert (hc : c ≠ 0) {u₀ u₁ : ℝ → ℝ} (h0 : ContDi
   · rw [hw]
     exact isWave1D_add c (f := fun y => u₀ y / 2 - (2 * c)⁻¹ * G y)
       (g := fun y => u₀ y / 2 + (2 * c)⁻¹ * G y)
-      ((h0.div_const 2).sub (contDiff_const.mul hG2)) ((h0.div_const 2).add (contDiff_const.mul hG2))
+      ((h0.div_const 2).sub (contDiff_const.mul hG2))
+      ((h0.div_const 2).add (contDiff_const.mul hG2))
   · simp only [w, mul_zero, sub_zero, add_zero, intervalIntegral.integral_same]
     ring
   · have hm : HasDerivAt (fun s => x - c * s) (-c) 0 := by
