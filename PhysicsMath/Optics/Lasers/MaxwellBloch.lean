@@ -338,7 +338,7 @@ theorem maxwellBloch_stable_iff (hκ : 0 < κ) (hp : 0 < γp) (hl : 0 < γl) (hl
 
 /-- **Above the second threshold the state of laser light is unstable**: an eigenvalue has a
 positive real part. -/
-theorem maxwellBloch_unstable (hκ : 0 < κ) (hp : 0 < γp) (hl : 0 < γl) (hlam : 1 < lam) {ε : ℝ}
+theorem maxwellBloch_unstable (hκ : 0 < κ) (hp : 0 < γp) (hl : 0 < γl) {ε : ℝ}
     (hε : ε ^ 2 = 1) (hbad : γp + γl < κ)
     (h2 : κ / γp * (κ / γp + γl / γp + 3) / (κ / γp - γl / γp - 1) < lam) :
     ∃ z : ℂ, (z • (1 : Matrix (Fin 3) (Fin 3) ℂ)
@@ -355,6 +355,11 @@ theorem maxwellBloch_unstable (hκ : 0 < κ) (hp : 0 < γp) (hl : 0 < γl) (hlam
       ring
     rw [e]
     exact div_pos (sub_pos.2 hbad) hp
+  -- the second threshold lies above the first
+  have hlam : 1 < lam := by
+    refine lt_of_le_of_lt ((one_le_div h1).2 ?_) h2
+    have : 0 ≤ σ * (σ + b + 2) := by positivity
+    linarith
   simp only [det_convection hlam hb hε]
   refine exists_re_pos_of_cubic (by positivity) (mul_pos hb (by linarith))
     (mul_pos (by positivity) (sub_pos.2 hlam)) ?_

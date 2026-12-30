@@ -320,13 +320,22 @@ theorem photonVariance_lambStatistics (hx : 0 ≤ x) (hs : 0 ≤ s) :
   linear_combination h3 - meanPhotonNumber P * hmean
 
 /-- **The second order coherence** of the laser. -/
-theorem secondOrderCoherence_lambStatistics (hx : 0 < x) (hs : 0 ≤ s)
-    (hm : meanPhotonNumber (lambStatistics x s hx.le hs) ≠ 0) :
+theorem secondOrderCoherence_lambStatistics (hx : 0 < x) (hs : 0 ≤ s) :
     secondOrderCoherence (lambStatistics x s hx.le hs)
       = 1 + (x - s * (lambStatistics x s hx.le hs).prob 0
             * meanPhotonNumber (lambStatistics x s hx.le hs)
           - meanPhotonNumber (lambStatistics x s hx.le hs))
           / meanPhotonNumber (lambStatistics x s hx.le hs) ^ 2 := by
+  have h1 : 0 < (lambStatistics x s hx.le hs).prob 1 := by
+    have h := lambStatistics_prob_succ hx.le hs 0
+    rw [lambStatistics_prob_zero, Nat.cast_zero, zero_add, zero_add] at h
+    exact pos_of_mul_pos_right (h ▸ mul_pos hx (inv_pos.2 (lambSum_pos hx.le hs)))
+      (by positivity)
+  have hm : meanPhotonNumber (lambStatistics x s hx.le hs) ≠ 0 := by
+    refine (h1.trans_le ?_).ne'
+    have := (summable_mean (lambStatistics x s hx.le hs)).le_tsum 1 fun n _ =>
+      mul_nonneg (Nat.cast_nonneg n) ((lambStatistics x s hx.le hs).prob_nonneg n)
+    rwa [Nat.cast_one, one_mul] at this
   rw [← photonVariance_lambStatistics, secondOrderCoherence, photonVariance_eq]
   field_simp
   ring

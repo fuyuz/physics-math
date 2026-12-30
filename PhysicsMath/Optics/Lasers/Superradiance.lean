@@ -82,7 +82,8 @@ private theorem raise_lower_apply (v : EuclideanSpace ℂ (Fin (N + 1))) (k : Fi
   simp only [mul_apply_eq_comp, _root_.add_apply, _root_.sub_apply,
     _root_.smul_apply] at h
   rw [h, hsq]
-  simp only [_root_.smul_apply, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply, PiLp.add_apply,
+  simp only [_root_.smul_apply, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply,
+    PiLp.add_apply,
     PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, h3, casimir]
   push_cast
   ring
