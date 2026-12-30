@@ -232,94 +232,97 @@ private theorem sum_neighbours {m i : ℕ} (hi : i < m) (f : ℕ → ℝ) :
   · simp only [Nat.add_right_cancel_iff, sum_ite_eq', mem_range, Nat.add_sub_cancel]
     rw [ite_eq_left (by omega), ite_eq_left (by omega)]
 
+private theorem add_ladderResistance_pos (hR : 0 < R) (k : ℕ) : 0 < R + ladderResistance R k :=
+  add_pos hR (hR.trans_le (ladderResistance_ge hR k))
+
+/-- The potential falls along the series resistor after the node `i` by `R` times its current. -/
+private theorem ladderPotential_succ (hR : 0 < R) {n i : ℕ} (hi : i ≤ n) :
+    ladderPotential R n (i + 1) = ladderPotential R n i - R * ladderCurrent R n i := by
+  rcases lt_or_eq_of_le hi with h | rfl
+  · have e : n - i = (n - i - 1) + 1 := by omega
+    have e' : n - (i + 1) = n - i - 1 := by omega
+    rw [ladderPotential, ladderPotential, ite_eq_left (by omega : i + 1 ≤ n), ite_eq_left hi,
+      e', ladderCurrent]
+    conv_rhs => rw [e, ladderResistance]
+    have := (add_ladderResistance_pos hR (n - i - 1)).ne'
+    field_simp
+    ring
+  · rw [ladderPotential, ladderPotential, ite_eq_right (by omega : ¬i + 1 ≤ i),
+      ite_eq_left le_rfl, Nat.sub_self, ladderResistance]
+    ring
+/-- **The balance of the currents** at every node of the upper line. -/
+private theorem sum_current_ladder (hR : 0 < R) (n : ℕ) (i : Fin (n + 2)) :
+    ∑ w, (ladderNetwork hR n).current (fun u => u.elim 0 fun i => ladderPotential R n i.val)
+        (some i) w
+      = unitSource (some (0 : Fin (n + 2))) none (some i) := by
+  set V : Option (Fin (n + 2)) → ℝ := fun u => u.elim 0 fun i => ladderPotential R n i.val with hV0
+  have hsum : ∑ j : Fin (n + 2), (ladderNetwork hR n).current V (some i) (some j)
+      = ∑ j : Fin (n + 2), if i.val + 1 = j.val ∨ j.val + 1 = i.val then
+        R⁻¹ * (ladderPotential R n i.val - ladderPotential R n j.val) else 0 := by
+    refine sum_congr rfl fun j _ => ?_
+    simp only [current, ladderNetwork, hV0, Option.elim_some, ite_mul, zero_mul]
+  have hsrc : unitSource (some (0 : Fin (n + 2))) none (some i)
+      = if i.val = 0 then 1 else 0 := by
+    simp only [unitSource, Pi.sub_apply, Pi.single_apply, Option.some.injEq, reduceCtorEq,
+      ↓reduceIte, sub_zero, Fin.ext_iff, Fin.val_zero]
+  have hret : (ladderNetwork hR n).current V (some i) none
+      = if i.val = 0 then 0 else R⁻¹ * ladderPotential R n i.val := by
+    simp only [current, ladderNetwork, hV0, Option.elim_some, Option.elim_none, sub_zero,
+      ite_mul, zero_mul]
+  rw [Fintype.sum_option, hsum, hsrc, hret,
+    sum_neighbours i.isLt fun j => R⁻¹ * (ladderPotential R n i.val - ladderPotential R n j)]
+  have hR0 := hR.ne'
+  obtain ⟨k, hk⟩ := i
+  dsimp only
+  rcases k with _ | k
+  · rw [ite_eq_left rfl, ite_eq_left (by omega : 0 + 1 < n + 2), ite_eq_right (lt_irrefl 0),
+      ite_eq_left rfl, ladderPotential_succ hR n.zero_le, ladderCurrent]
+    field_simp
+    ring
+  · have hk' : k ≤ n := by omega
+    rw [ite_eq_right k.succ_ne_zero, ite_eq_left k.succ_pos, ite_eq_right k.succ_ne_zero,
+      Nat.add_sub_cancel]
+    have h1 := ladderPotential_succ hR hk'
+    rcases lt_or_eq_of_le hk' with h | rfl
+    · rw [ite_eq_left (by omega : k + 1 + 1 < n + 2), ladderPotential_succ hR (by omega : k + 1 ≤ n)]
+      have hVk : ladderPotential R n (k + 1)
+          = ladderCurrent R n (k + 1) * ladderResistance R (n - (k + 1)) := by
+        rw [ladderPotential, ite_eq_left (by omega : k + 1 ≤ n)]
+      have hJ : ladderCurrent R n (k + 1)
+          = ladderCurrent R n k * R / (R + ladderResistance R (n - (k + 1))) := by
+        rw [ladderCurrent, Nat.sub_sub]
+      have h2 : ladderPotential R n k = ladderPotential R n (k + 1)
+          + R * ladderCurrent R n k := by
+        rw [h1]
+        ring
+      rw [h2, hVk, hJ]
+      have := (add_ladderResistance_pos hR (n - (k + 1))).ne'
+      field_simp
+      ring
+    · rw [ite_eq_right (by omega : ¬k + 1 + 1 < k + 2)]
+      have hVk : ladderPotential R k (k + 1) = ladderCurrent R k k * R := by
+        rw [ladderPotential, ite_eq_right (by omega : ¬k + 1 ≤ k)]
+      have h2 : ladderPotential R k k = ladderPotential R k (k + 1)
+          + R * ladderCurrent R k k := by
+        rw [h1]
+        ring
+      rw [h2, hVk]
+      field_simp
+      ring
 /-- **The ladder**: the resistance between the input and the return line of `n + 1` sections is
 `ladderResistance R n`. -/
 theorem effectiveResistance_ladder (hR : 0 < R) (n : ℕ) :
     (ladderNetwork hR n).effectiveResistance (some 0) none = ladderResistance R n := by
   set V : Option (Fin (n + 2)) → ℝ := fun u => u.elim 0 fun i => ladderPotential R n i.val with hV0
-  have hr : ∀ k, 0 < R + ladderResistance R k := fun k =>
-    add_pos hR (hR.trans_le (ladderResistance_ge hR k))
-  -- the potential below a node
-  have hstep : ∀ i, i ≤ n →
-      ladderPotential R n (i + 1) = ladderPotential R n i - R * ladderCurrent R n i := by
-    intro i hi
-    rcases lt_or_eq_of_le hi with h | rfl
-    · have e : n - i = (n - i - 1) + 1 := by omega
-      have e' : n - (i + 1) = n - i - 1 := by omega
-      rw [ladderPotential, ladderPotential, ite_eq_left (by omega : i + 1 ≤ n), ite_eq_left hi,
-        e', ladderCurrent]
-      conv_rhs => rw [e, ladderResistance]
-      have := (hr (n - i - 1)).ne'
-      field_simp
-      ring
-    · rw [ladderPotential, ladderPotential, ite_eq_right (by omega : ¬i + 1 ≤ i),
-        ite_eq_left le_rfl, Nat.sub_self, ladderResistance]
-      ring
-  have hnode : ∀ i : Fin (n + 2), ∑ w, (ladderNetwork hR n).current V (some i) w
-      = unitSource (some (0 : Fin (n + 2))) none (some i) := by
-    intro i
-    have hsum : ∑ j : Fin (n + 2), (ladderNetwork hR n).current V (some i) (some j)
-        = ∑ j : Fin (n + 2), if i.val + 1 = j.val ∨ j.val + 1 = i.val then
-          R⁻¹ * (ladderPotential R n i.val - ladderPotential R n j.val) else 0 := by
-      refine sum_congr rfl fun j _ => ?_
-      simp only [current, ladderNetwork, hV0, Option.elim_some, ite_mul, zero_mul]
-    have hsrc : unitSource (some (0 : Fin (n + 2))) none (some i)
-        = if i.val = 0 then 1 else 0 := by
-      simp only [unitSource, Pi.sub_apply, Pi.single_apply, Option.some.injEq, reduceCtorEq,
-        ↓reduceIte, sub_zero, Fin.ext_iff, Fin.val_zero]
-    have hret : (ladderNetwork hR n).current V (some i) none
-        = if i.val = 0 then 0 else R⁻¹ * ladderPotential R n i.val := by
-      simp only [current, ladderNetwork, hV0, Option.elim_some, Option.elim_none, sub_zero,
-        ite_mul, zero_mul]
-    rw [Fintype.sum_option, hsum, hsrc, hret,
-      sum_neighbours i.isLt fun j => R⁻¹ * (ladderPotential R n i.val - ladderPotential R n j)]
-    have hR0 := hR.ne'
-    obtain ⟨k, hk⟩ := i
-    dsimp only
-    rcases k with _ | k
-    · rw [ite_eq_left rfl, ite_eq_left (by omega : 0 + 1 < n + 2), ite_eq_right (lt_irrefl 0),
-        ite_eq_left rfl, hstep 0 n.zero_le, ladderCurrent]
-      field_simp
-      ring
-    · have hk' : k ≤ n := by omega
-      rw [ite_eq_right k.succ_ne_zero, ite_eq_left k.succ_pos, ite_eq_right k.succ_ne_zero,
-        Nat.add_sub_cancel]
-      have h1 := hstep k hk'
-      rcases lt_or_eq_of_le hk' with h | rfl
-      · rw [ite_eq_left (by omega : k + 1 + 1 < n + 2), hstep (k + 1) (by omega)]
-        have hVk : ladderPotential R n (k + 1)
-            = ladderCurrent R n (k + 1) * ladderResistance R (n - (k + 1)) := by
-          rw [ladderPotential, ite_eq_left (by omega : k + 1 ≤ n)]
-        have hJ : ladderCurrent R n (k + 1)
-            = ladderCurrent R n k * R / (R + ladderResistance R (n - (k + 1))) := by
-          rw [ladderCurrent, Nat.sub_sub]
-        have h2 : ladderPotential R n k = ladderPotential R n (k + 1)
-            + R * ladderCurrent R n k := by
-          rw [h1]
-          ring
-        rw [h2, hVk, hJ]
-        have := (hr (n - (k + 1))).ne'
-        field_simp
-        ring
-      · rw [ite_eq_right (by omega : ¬k + 1 + 1 < k + 2)]
-        have hVk : ladderPotential R k (k + 1) = ladderCurrent R k k * R := by
-          rw [ladderPotential, ite_eq_right (by omega : ¬k + 1 ≤ k)]
-        have h2 : ladderPotential R k k = ladderPotential R k (k + 1)
-            + R * ladderCurrent R k k := by
-          rw [h1]
-          ring
-        rw [h2, hVk]
-        field_simp
-        ring
   have h : (ladderNetwork hR n).IsSolution (unitSource (some 0) none) V := by
     rintro (_ | i)
     · have h1 := sum_balance_eq_zero _ ((ladderNetwork hR n).isFlow_current
         (ι := fun v => ∑ w, (ladderNetwork hR n).current V v w) fun _ => rfl)
       have h2 := sum_unitSource (some (0 : Fin (n + 2))) none
       rw [Fintype.sum_option] at h1 h2
-      simp only [hnode] at h1
+      simp only [V, sum_current_ladder] at h1
       exact add_right_cancel (h1.trans h2.symm)
-    · exact hnode i
+    · exact sum_current_ladder hR n i
   rw [(ladderNetwork hR n).effectiveResistance_eq h]
   simp only [hV0, Option.elim_some, Option.elim_none, sub_zero, ladderPotential, Fin.val_zero,
     Nat.zero_le, ↓reduceIte, ladderCurrent, one_mul, Nat.sub_zero]

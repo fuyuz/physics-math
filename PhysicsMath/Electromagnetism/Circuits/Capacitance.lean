@@ -305,7 +305,7 @@ theorem spherical_capacitor {a b V : ℝ} (ha : 0 < a) (hab : a < b) {φ : Space
 /-- **Parallel plates** at the distance `d`, at the potentials `V` and `0`: the only potential
 that depends on `z` alone is `V (1 - z/d)`, with the field `V/d`, which is the surface charge per
 area of the first plate. -/
-theorem plate_capacitor {d V : ℝ} (hd : 0 < d) {φ E : ℝ → ℝ}
+theorem plate_capacitor {d V : ℝ} (hd : d ≠ 0) {φ E : ℝ → ℝ}
     (hφ : ∀ z, HasDerivAt φ (-E z) z) (hE : ∀ z, HasDerivAt E 0 z) (h0 : φ 0 = V)
     (h1 : φ d = 0) : (∀ z, E z = V / d) ∧ ∀ z, φ z = V * (1 - z / d) := by
   have hEc : ∀ z, E z = E 0 := fun z =>
@@ -322,7 +322,7 @@ theorem plate_capacitor {d V : ℝ} (hd : 0 < d) {φ E : ℝ → ℝ}
   have hE0 : E 0 = V / d := by
     have := hlin d
     rw [h1] at this
-    rw [eq_div_iff hd.ne']
+    rw [eq_div_iff hd]
     linarith
   refine ⟨fun z => (hEc z).trans hE0, fun z => ?_⟩
   rw [hlin, hE0]
