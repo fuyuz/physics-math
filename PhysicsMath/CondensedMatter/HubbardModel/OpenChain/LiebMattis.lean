@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.CondensedMatter.HubbardModel.OpenChain.Hopping
+public import PhysicsMath.CondensedMatter.HubbardModel.OpenChain.Connectivity
 public import PhysicsMath.CondensedMatter.HubbardModel.OpenChain.SectorGround
 
 /-!
@@ -220,9 +220,13 @@ theorem lieb_mattis_singlet (ht : IsOpenChain t 0)
   have hfilter : ((range (2 * k + 1)).filter
       fun a : ℕ => |(a : ℝ) - (2 * k - a : ℕ)| ≤ 2 * (((2 * k % 2 : ℕ) : ℝ) / 2)) = {k} := by
     ext a
-    rw [mem_filter, mem_range, mem_singleton, h0, mul_zero, abs_nonpos_iff, sub_eq_zero,
-      Nat.cast_inj]
-    omega
+    rw [mem_filter, mem_range, mem_singleton, h0, mul_zero, ← Nat.cast_zero (R := ℝ)]
+    constructor
+    · rintro ⟨ha, h⟩
+      rw [abs_sub_natCast_le_iff (by omega)] at h
+      omega
+    · intro h
+      exact ⟨by omega, (abs_sub_natCast_le_iff (by omega)).2 (by omega)⟩
   have hmem := mem_singleton_self k
   rw [← hfilter, mem_filter, mem_range] at hmem
   have hψk := hψ k (by omega) hmem.2
@@ -251,26 +255,13 @@ theorem lieb_mattis_doublet (ht : IsOpenChain t 0)
       |(a : ℝ) - (2 * k + 1 - a : ℕ)| ≤ 2 * ((((2 * k + 1) % 2 : ℕ) : ℝ) / 2)) = {k + 1, k} := by
     ext a
     rw [mem_filter, mem_range, mem_insert, mem_singleton, h0, mul_one_div_cancel two_ne_zero,
-      abs_le]
+      ← Nat.cast_one (R := ℝ)]
     constructor
-    · rintro ⟨ha, h1, h2⟩
-      have e : ((2 * k + 1 - a : ℕ) : ℝ) = 2 * k + 1 - a := by
-        rw [Nat.cast_sub (by omega)]
-        push_cast
-        ring
-      rw [e] at h1 h2
-      have h3 : (2 * k : ℝ) ≤ 2 * a := by linarith
-      have h4 : (2 * a : ℝ) ≤ 2 * k + 2 := by linarith
-      have h3' : 2 * k ≤ 2 * a := by exact_mod_cast h3
-      have h4' : 2 * a ≤ 2 * k + 2 := by exact_mod_cast h4
+    · rintro ⟨ha, h⟩
+      rw [abs_sub_natCast_le_iff (by omega)] at h
       omega
-    · rintro (rfl | rfl)
-      · rw [show 2 * k + 1 - (k + 1) = k by omega]
-        push_cast
-        refine ⟨by omega, by linarith, by linarith⟩
-      · rw [show 2 * a + 1 - a = a + 1 by omega]
-        push_cast
-        refine ⟨by omega, by linarith, by linarith⟩
+    · intro h
+      exact ⟨by omega, (abs_sub_natCast_le_iff (by omega)).2 (by omega)⟩
   have hmem : ∀ a ∈ ({k + 1, k} : Finset ℕ),
       IsSpinState (chainHamiltonian t v) (fun _ => True) a (2 * k + 1 - a) E (1 / 2) (ψ a) := by
     intro a ha

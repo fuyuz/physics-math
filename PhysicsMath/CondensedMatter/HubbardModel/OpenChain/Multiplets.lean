@@ -185,7 +185,8 @@ private theorem IsSpinState.lower (h : IsSpinState H P (a + 1) b E j ψ)
     push_cast
     ring
   refine ⟨fun h0 => ?_, ?_, ?_, ?_⟩
-  · have h1 : (spinRaise * spinLower : HubbardOp N) *ᵥ ψ = (((j + m) * (j - m + 1) : ℝ) : ℂ) • ψ := by
+  · have h1 : (spinRaise * spinLower : HubbardOp N) *ᵥ ψ
+        = (((j + m) * (j - m + 1) : ℝ) : ℂ) • ψ := by
       rw [spinRaise_mul_spinLower, add_mulVec, sub_mulVec, ← mulVec_mulVec, hz, mulVec_smul, hz,
         h.spin, smul_smul, ← sub_smul, ← add_smul]
       congr 1
@@ -213,7 +214,8 @@ private theorem IsSpinState.raise (h : IsSpinState H P a (b + 1) E j ψ)
     push_cast
     ring
   refine ⟨fun h0 => ?_, ?_, ?_, ?_⟩
-  · have h1 : (spinLower * spinRaise : HubbardOp N) *ᵥ ψ = (((j - m) * (j + m + 1) : ℝ) : ℂ) • ψ := by
+  · have h1 : (spinLower * spinRaise : HubbardOp N) *ᵥ ψ
+        = (((j - m) * (j + m + 1) : ℝ) : ℂ) • ψ := by
       have e : (spinLower * spinRaise : HubbardOp N)
           = electronSpinSq N - electronSpin 2 * electronSpin 2 - electronSpin 2 := by
         rw [electronSpinSq_eq_lower_mul_raise]
@@ -273,6 +275,20 @@ theorem exists_eigenvector_of_multiplet (hc : ∀ i, Commute H (electronSpin i))
       exact ⟨φ, by rwa [show a + (k + 1) = a + 1 + k by omega]⟩
 
 /-! ### The ground state of a shell -/
+
+/-- Which sectors of `n` electrons have `|N_↑ - N_↓| ≤ m`. -/
+theorem abs_sub_natCast_le_iff {a n m : ℕ} (h : a ≤ n) :
+    |(a : ℝ) - (n - a : ℕ)| ≤ m ↔ 2 * a ≤ n + m ∧ n ≤ 2 * a + m := by
+  rw [abs_le, Nat.cast_sub h]
+  constructor
+  · rintro ⟨h1, h2⟩
+    have h3 : (2 * a : ℝ) ≤ n + m := by linarith
+    have h4 : (n : ℝ) ≤ 2 * a + m := by linarith
+    exact ⟨by exact_mod_cast h3, by exact_mod_cast h4⟩
+  · rintro ⟨h1, h2⟩
+    have h3 : (2 * a : ℝ) ≤ n + m := by exact_mod_cast h1
+    have h4 : (n : ℝ) ≤ 2 * a + m := by exact_mod_cast h2
+    constructor <;> linarith
 
 /-- **The ground states form one multiplet.** Let `H` conserve the numbers of electrons and commute
 with the total spin. Suppose that in every sector `(a, b)` of `n` electrons the ground state
@@ -341,7 +357,8 @@ theorem ground_multiplet (hH : H.IsHermitian) (hc : ∀ i, Commute H (electronSp
   -- the members of the multiplet are the ground states of their sectors
   have hmem : ∀ a ≤ n, |(a : ℝ) - (n - a : ℕ)| ≤ 2 * s →
       ∃ ψ, IsSpinState H P a (n - a) E₀ s ψ ∧
-        ∀ φ, IsSupported (SpinSector P a (n - a)) φ → H *ᵥ φ = (E₀ : ℂ) • φ → ∃ c : ℂ, φ = c • ψ := by
+        ∀ φ, IsSupported (SpinSector P a (n - a)) φ → H *ᵥ φ = (E₀ : ℂ) • φ →
+          ∃ c : ℂ, φ = c • ψ := by
     intro a ha has
     obtain ⟨φ, hφ⟩ := exists_eigenvector_of_multiplet hc hψ₀ hs₀ (a' := a) (b' := n - a)
       (by omega) has
