@@ -102,11 +102,28 @@ theorem meanOf_uniform_particlesIn (hN : N ≤ L) (s : Finset (ZMod L)) :
   simp only [h, meanOf_uniform_occupation hN, sum_const, nsmul_eq_mul]
 
 /-- **The fluctuations of the number of particles** on `x` sites:
-`x (L - x)/(L - 1) ρ (1 - ρ)`. -/
-theorem variance_particlesIn (hL : 2 ≤ L) (hN : N ≤ L) (s : Finset (ZMod L)) :
+`x (L - x)/(L - 1) ρ (1 - ρ)`. On a ring of one site there are no fluctuations, and both sides
+vanish. -/
+theorem variance_particlesIn (hN : N ≤ L) (s : Finset (ZMod L)) :
     meanOf (uniform L N) (fun η => (particlesIn s η - #s * (N / L)) ^ 2)
       = #s * (L - #s) / (L - 1) * (N / L * (1 - N / L)) := by
   have hsum : ∑ η, uniform L N η = 1 := (isDistribution_uniform hN).2
+  by_cases hL : 2 ≤ L
+  swap
+  · obtain rfl : L = 1 := by
+      have := NeZero.ne L
+      omega
+    have h : ∀ η : Sector 1 N, particlesIn s η - #s * (N / (1 : ℕ)) = 0 := fun η => by
+      rcases s.eq_empty_or_nonempty with rfl | hs
+      · simp [particlesIn]
+      · obtain rfl : s = univ := eq_univ_of_forall fun i => by
+          obtain ⟨j, hj⟩ := hs
+          rwa [Subsingleton.elim i j]
+        have htot := sum_occupation η.1
+        rw [Fintype.sum_unique, η.2] at htot
+        simp [particlesIn, htot]
+    simp only [meanOf, h]
+    simp
   have hsq : meanOf (uniform L N) (fun η => particlesIn s η ^ 2)
       = ∑ i ∈ s, ∑ j ∈ s,
         meanOf (uniform L N) (fun η => occupation η.1 i * occupation η.1 j) := by
@@ -186,7 +203,7 @@ theorem meanOf_height (hp : 0 < p) (hq : 0 < q) (hN : N ≤ L) {P : Sector L N �
 
 /-- **The roughness of the surface**: in every stationary distribution (`p, q > 0`) the variance of
 the height difference over `x` sites is `4ρ(1-ρ) x (L - x)/(L - 1)`. -/
-theorem variance_height (hp : 0 < p) (hq : 0 < q) (hL : 2 ≤ L) (hN : N ≤ L)
+theorem variance_height (hp : 0 < p) (hq : 0 < q) (hN : N ≤ L)
     {P : Sector L N → ℝ} (hP : IsDistribution P)
     (hstat : IsStationaryDistribution (ringRates p q) P) (i : ZMod L) {x : ℕ} (hx : x ≤ L) :
     meanOf P (fun η => height η i x ^ 2)
@@ -197,7 +214,7 @@ theorem variance_height (hp : 0 < p) (hq : 0 < q) (hL : 2 ≤ L) (hN : N ≤ L)
         (fun η => (particlesIn (sites i x) η - #(sites i x) * (N / L)) ^ 2) := by
     simp only [meanOf, height_eq _ i hx, card_sites i hx, mul_sum]
     exact sum_congr rfl fun η _ => by ring
-  rw [h, variance_particlesIn hL hN, card_sites i hx]
+  rw [h, variance_particlesIn hN, card_sites i hx]
   ring
 
 end PhysicsMath.StatisticalMechanics.InterfaceGrowth
