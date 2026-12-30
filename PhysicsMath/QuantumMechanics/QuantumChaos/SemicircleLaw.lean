@@ -2,7 +2,7 @@ module
 
 public import PhysicsMath.Mathematics.SemicircleTransform
 public import PhysicsMath.Mathematics.StieltjesConvergence
-public import PhysicsMath.QuantumMechanics.QuantumChaos.ResolventMoments
+public import PhysicsMath.QuantumMechanics.QuantumChaos.ResolventVariance
 
 /-!
 # Wigner's semicircle law

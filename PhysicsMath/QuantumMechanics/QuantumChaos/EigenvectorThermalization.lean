@@ -199,7 +199,8 @@ theorem integral_sq_offDiagonal_element (hμ : IsInvariantUnitaryMeasure μ)
       rw [← hsym, norm_inner_symm]
     have e : ⟪eigenbasis b U i, (T * T) (eigenbasis b U i)⟫_ℂ
         = ((‖T (eigenbasis b U i)‖ ^ 2 : ℝ) : ℂ) := by
-      rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, ← hsym, inner_self_eq_norm_sq_to_K, Complex.ofReal_pow]
+      rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, ← hsym,
+        inner_self_eq_norm_sq_to_K, Complex.ofReal_pow]
       rfl
     rw [e, Complex.ofReal_re]
     simp only [h]
@@ -339,8 +340,8 @@ theorem sq_equilibrium_sub_le (Ham : Observable H) (c : OrthonormalBasis ι ℂ 
     intro n X Y
     have h : ∀ k, ⟪c k, (rankOne ℂ (c n) (c n) * X * rankOne ℂ (c n) (c n) * Y) (c k)⟫_ℂ
         = if k = n then ⟪c n, X (c n)⟫_ℂ * ⟪c n, Y (c n)⟫_ℂ else 0 := fun k => by
-      simp only [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, rankOne_apply, map_smul, inner_smul_right,
-        OrthonormalBasis.inner_eq_ite c k n]
+      simp only [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply,
+        rankOne_apply, map_smul, inner_smul_right, OrthonormalBasis.inner_eq_ite c k n]
       split_ifs with hk
       · subst hk
         ring
@@ -351,13 +352,15 @@ theorem sq_equilibrium_sub_le (Ham : Observable H) (c : OrthonormalBasis ι ℂ 
   have hpop : ∀ n, population Ham ρ (e n) = (⟪c n, ρ.op (c n)⟫_ℂ).re := fun n => by
     have h := tr_eigenProj_conj Ham ρ (e n)
     have h1 := htr n ρ.op 1
-    rw [mul_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply, c.inner_eq_one, mul_one] at h1
+    rw [mul_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply,
+      c.inner_eq_one, mul_one] at h1
     rw [hP, h1] at h
     rw [h, Complex.ofReal_re]
   have hpopC : ∀ n, ⟪c n, ρ.op (c n)⟫_ℂ = (population Ham ρ (e n) : ℂ) := fun n => by
     have h := tr_eigenProj_conj Ham ρ (e n)
     have h1 := htr n ρ.op 1
-    rw [mul_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply, c.inner_eq_one, mul_one] at h1
+    rw [mul_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply,
+      c.inner_eq_one, mul_one] at h1
     rwa [hP, h1] at h
   have hω : tr ((equilibriumState Ham ρ).op * A)
       = ∑ n, (population Ham ρ (e n) : ℂ) * ⟪c n, A (c n)⟫_ℂ := by

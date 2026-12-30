@@ -116,7 +116,8 @@ theorem integral_eval_mul_eval_stdGaussianPi [DecidableEq κ] (k l : κ) :
   · rw [ite_eq_right h]
     have h1 : iIndepFun (fun (i : κ) (g : κ → ℝ) => g i) (stdGaussianPi κ) :=
       iIndepFun_pi (X := fun _ x => x) fun _ => aemeasurable_id
-    rw [(h1.indepFun h).integral_fun_mul_eq_mul_integral (measurable_pi_apply k).aestronglyMeasurable
+    rw [(h1.indepFun h).integral_fun_mul_eq_mul_integral
+      (measurable_pi_apply k).aestronglyMeasurable
       (measurable_pi_apply l).aestronglyMeasurable,
       integral_eval_stdGaussianPi, zero_mul]
 

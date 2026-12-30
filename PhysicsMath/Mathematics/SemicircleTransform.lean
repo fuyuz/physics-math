@@ -88,7 +88,8 @@ theorem integral_semicircleMeasure_cos [CompleteSpace E] {f : ℝ → E} (hf : C
 instance : IsProbabilityMeasure semicircleMeasure := by
   have h : semicircleMeasure.real univ = 1 := by
     have h := integral_semicircleMeasure_cos (f := fun _ => (1 : ℝ)) continuous_const
-    simp only [MeasureTheory.integral_const, smul_eq_mul, mul_one, integral_sin_sq, sin_zero, sin_pi,
+    simp only [MeasureTheory.integral_const, smul_eq_mul, mul_one, integral_sin_sq,
+      sin_zero, sin_pi,
       zero_mul, sub_zero, zero_add] at h
     rw [h]
     field_simp
@@ -171,7 +172,8 @@ theorem integral_inv_sub_semicircleMeasure {z m : ℂ} (hz : z.im ≠ 0)
     have hp : ‖m * e'‖ < 1 := by rwa [norm_mul, hne', mul_one]
     have hsin : ∀ n : ℕ, (sin ((n + 1 : ℕ) * θ) : ℂ)
         = (e ^ (n + 1) - e' ^ (n + 1)) * (-Complex.I / 2) := fun n => by
-      rw [Complex.ofReal_sin, Complex.sin, he, he', ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]
+      rw [Complex.ofReal_sin, Complex.sin, he, he', ← Complex.exp_natCast_mul,
+        ← Complex.exp_natCast_mul]
       push_cast
       ring_nf
     have h1 := (hasSum_geometric_of_norm_lt_one hq).mul_left (m * e)
