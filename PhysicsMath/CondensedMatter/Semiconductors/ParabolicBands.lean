@@ -216,6 +216,119 @@ theorem electronDensity_eq_holeDensity_middle (T : ℝ) :
   simp only [parabolicBands]
   ring_nf
 
+/-- `e^{-d/T} → 0` as `T → 0+`. -/
+private theorem tendsto_exp_neg_div {d : ℝ} (d0 : 0 < d) :
+    Tendsto (fun T : ℝ => exp (-(d / T))) (𝓝[>] 0) (𝓝 0) := by
+  refine tendsto_exp_neg_atTop_nhds_zero.comp ?_
+  exact (tendsto_inv_nhdsGT_zero.const_mul_atTop d0).congr fun T => (div_eq_mul_inv d T).symm
+
+/-- `log (n_B/p_B)` of two parabolic bands: a constant and twice the distance of the chemical
+potential from the middle of the gap in units of `T`. -/
+private theorem log_boltzmann_div {T : ℝ} (hT : 0 < T) (ν : ℝ) :
+    log (boltzmannElectronDensity (parabolicBands me mh ħ Ec Ev hme hmh hħ gap) ν T
+        / boltzmannHoleDensity (parabolicBands me mh ħ Ec Ev hme hmh hħ gap) ν T)
+      = log (effectiveDensity me ħ 1 / effectiveDensity mh ħ 1)
+        + 2 * ((ν - (Ec + Ev) / 2) / T) := by
+  have scale : ∀ m : ℝ, effectiveDensity m ħ T = effectiveDensity m ħ 1 * √T ^ 3 := by
+    intro m
+    rw [effectiveDensity, effectiveDensity, show m * T / (2 * π * ħ ^ 2)
+        = m * 1 / (2 * π * ħ ^ 2) * T by ring, sqrt_mul' _ hT.le]
+    ring
+  have hs : √T ^ 3 ≠ 0 := pow_ne_zero _ (sqrt_pos.2 hT).ne'
+  have he := (effectiveDensity_pos hme hħ one_pos).ne'
+  have hh := (effectiveDensity_pos hmh hħ one_pos).ne'
+  rw [boltzmannElectronDensity_parabolic ν hT, boltzmannHoleDensity_parabolic ν hT, scale,
+    scale, mul_div_mul_comm, mul_div_mul_right _ _ hs, ← exp_sub,
+    log_mul (div_ne_zero he hh) (exp_pos _).ne', log_exp]
+  ring
+
+/-- The ratio of the effective densities of states is `(m_h/m_e)^{-3/2}`. -/
+private theorem log_effectiveDensity_div {me mh ħ : ℝ} (hme : 0 < me) (hmh : 0 < mh)
+    (hħ : 0 < ħ) :
+    log (effectiveDensity me ħ 1 / effectiveDensity mh ħ 1) = -(3 / 2) * log (mh / me) := by
+  have e : effectiveDensity me ħ 1 / effectiveDensity mh ħ 1 = √(mh / me) ^ (-3 : ℤ) := by
+    have h1 : √(me * 1 / (2 * π * ħ ^ 2)) = √me * √(1 / (2 * π * ħ ^ 2)) := by
+      rw [← sqrt_mul hme.le]
+      ring_nf
+    have h2 : √(mh * 1 / (2 * π * ħ ^ 2)) = √mh * √(1 / (2 * π * ħ ^ 2)) := by
+      rw [← sqrt_mul hmh.le]
+      ring_nf
+    have h3 : 0 < √(1 / (2 * π * ħ ^ 2)) := sqrt_pos.2 (by positivity)
+    have h4 := sqrt_pos.2 hme
+    have h5 := sqrt_pos.2 hmh
+    rw [effectiveDensity, effectiveDensity, h1, h2, sqrt_div hmh.le, zpow_neg,
+      show (3 : ℤ) = (3 : ℕ) from rfl, zpow_natCast]
+    field_simp
+  rw [e, log_zpow, log_sqrt (div_pos hmh hme).le]
+  push_cast
+  ring
+
+/-- In a pure semiconductor at low temperature the chemical potential stays in the middle half of
+the gap. -/
+private theorem eventually_abs_sub_midgap_le {μ : ℝ → ℝ}
+    (h : ∀ᶠ T in 𝓝[>] 0, electronDensity (parabolicBands me mh ħ Ec Ev hme hmh hħ gap) (μ T) T
+      = holeDensity (parabolicBands me mh ħ Ec Ev hme hmh hħ gap) (μ T) T) :
+    ∀ᶠ T in 𝓝[>] 0, |μ T - (Ec + Ev) / 2| ≤ (Ec - Ev) / 4 := by
+  set B := parabolicBands me mh ħ Ec Ev hme hmh hħ gap
+  set d := (Ec - Ev) / 4 with hd
+  have d0 : 0 < d := by linarith
+  set r := log (effectiveDensity me ħ 1 / effectiveDensity mh ħ 1) with hr
+  have ratio : ∀ T ν : ℝ, 0 < T →
+      log (boltzmannElectronDensity B ν T / boltzmannHoleDensity B ν T)
+        = r + 2 * ((ν - (Ec + Ev) / 2) / T) := fun _ ν hT => log_boltzmann_div hT ν
+  have large : Tendsto (fun T : ℝ => 2 * (d / T)) (𝓝[>] 0) atTop := by
+    exact ((tendsto_inv_nhdsGT_zero.const_mul_atTop d0).congr fun T =>
+      (div_eq_mul_inv d T).symm).const_mul_atTop two_pos
+  have big := large.eventually_gt_atTop (|r| + log 2)
+  have half := (tendsto_exp_neg_div d0).eventually_le_const (show (0 : ℝ) < 1 / 2 by norm_num)
+  filter_upwards [h, big, half, self_mem_nhdsWithin] with T heq hbig hhalf (hT : 0 < T)
+  have edge : ∀ a b : ℝ, 0 < b → (1 - exp (-(d / T))) * a ≤ b → 0 < a →
+      log (a / b) ≤ log 2 := by
+    intro a b hb hab ha
+    refine log_le_log (div_pos ha hb) ?_
+    rw [div_le_iff₀ hb]
+    nlinarith
+  have hlog2 : (0 : ℝ) ≤ log 2 := log_nonneg one_le_two
+  rw [abs_le]
+  constructor
+  · by_contra hc
+    have low : μ T ≤ (Ec + Ev) / 2 - d := by linarith [not_le.1 hc]
+    set ν := (Ec + Ev) / 2 - d with hν
+    have np : electronDensity B ν T ≥ holeDensity B ν T :=
+      calc holeDensity B ν T ≤ holeDensity B (μ T) T :=
+            (strictAnti_holeDensity B hT).antitone low
+        _ = electronDensity B (μ T) T := heq.symm
+        _ ≤ _ := (strictMono_electronDensity B hT).monotone low
+    have err := boltzmannHoleDensity_sub_le B ν hT
+    have le : exp (-((ν - B.Ev) / T)) = exp (-(d / T)) := by
+      rw [show B.Ev = Ev from rfl, hν, hd]
+      ring_nf
+    rw [le] at err
+    have := edge (boltzmannHoleDensity B ν T) (boltzmannElectronDensity B ν T)
+      (boltzmannElectronDensity_pos B ν hT)
+      (by linarith [electronDensity_le_boltzmann B ν hT]) (boltzmannHoleDensity_pos B ν hT)
+    rw [← inv_div, log_inv, ratio T ν hT,
+      show (ν - (Ec + Ev) / 2) / T = -(d / T) by rw [hν]; ring] at this
+    linarith [le_abs_self r]
+  · by_contra hc
+    have high : (Ec + Ev) / 2 + d ≤ μ T := by linarith [not_le.1 hc]
+    set ν := (Ec + Ev) / 2 + d with hν
+    have pn : holeDensity B ν T ≥ electronDensity B ν T :=
+      calc electronDensity B ν T ≤ electronDensity B (μ T) T :=
+            (strictMono_electronDensity B hT).monotone high
+        _ = holeDensity B (μ T) T := heq
+        _ ≤ _ := (strictAnti_holeDensity B hT).antitone high
+    have err := boltzmannElectronDensity_sub_le B ν hT
+    have le : exp (-((B.Ec - ν) / T)) = exp (-(d / T)) := by
+      rw [show B.Ec = Ec from rfl, hν, hd]
+      ring_nf
+    rw [le] at err
+    have := edge (boltzmannElectronDensity B ν T) (boltzmannHoleDensity B ν T)
+      (boltzmannHoleDensity_pos B ν hT)
+      (by linarith [holeDensity_le_boltzmann B ν hT]) (boltzmannElectronDensity_pos B ν hT)
+    rw [ratio T ν hT, show (ν - (Ec + Ev) / 2) / T = d / T by rw [hν]; ring] at this
+    linarith [neg_abs_le r]
+
 /-- **The chemical potential of a pure semiconductor**:
 `(μ_i - (E_c + E_v)/2)/T → (3/4) log(m_h/m_e)`. -/
 theorem tendsto_intrinsicPotential {μ : ℝ → ℝ}
@@ -225,98 +338,13 @@ theorem tendsto_intrinsicPotential {μ : ℝ → ℝ}
   set B := parabolicBands me mh ħ Ec Ev hme hmh hħ gap
   set d := (Ec - Ev) / 4 with hd
   have d0 : 0 < d := by linarith
-  have small : Tendsto (fun T : ℝ => exp (-(d / T))) (𝓝[>] 0) (𝓝 0) := by
-    refine tendsto_exp_neg_atTop_nhds_zero.comp ?_
-    exact (tendsto_inv_nhdsGT_zero.const_mul_atTop d0).congr fun T => (div_eq_mul_inv d T).symm
+  have small := tendsto_exp_neg_div d0
   set r := log (effectiveDensity me ħ 1 / effectiveDensity mh ħ 1) with hr
-  -- `log (n_B/p_B)`, the same for every temperature up to the term with `μ`
   have ratio : ∀ T ν : ℝ, 0 < T →
       log (boltzmannElectronDensity B ν T / boltzmannHoleDensity B ν T)
-        = r + 2 * ((ν - (Ec + Ev) / 2) / T) := by
-    intro T ν hT
-    have scale : ∀ m : ℝ, effectiveDensity m ħ T = effectiveDensity m ħ 1 * √T ^ 3 := by
-      intro m
-      rw [effectiveDensity, effectiveDensity, show m * T / (2 * π * ħ ^ 2)
-          = m * 1 / (2 * π * ħ ^ 2) * T by ring, sqrt_mul' _ hT.le]
-      ring
-    have hs : √T ^ 3 ≠ 0 := pow_ne_zero _ (sqrt_pos.2 hT).ne'
-    have he := (effectiveDensity_pos hme hħ one_pos).ne'
-    have hh := (effectiveDensity_pos hmh hħ one_pos).ne'
-    rw [boltzmannElectronDensity_parabolic ν hT, boltzmannHoleDensity_parabolic ν hT, scale,
-      scale, mul_div_mul_comm, mul_div_mul_right _ _ hs, ← exp_sub,
-      log_mul (div_ne_zero he hh) (exp_pos _).ne', log_exp]
-    ring
-  have masses : r = -(3 / 2) * log (mh / me) := by
-    have e : effectiveDensity me ħ 1 / effectiveDensity mh ħ 1 = √(mh / me) ^ (-3 : ℤ) := by
-      have h1 : √(me * 1 / (2 * π * ħ ^ 2)) = √me * √(1 / (2 * π * ħ ^ 2)) := by
-        rw [← sqrt_mul hme.le]
-        ring_nf
-      have h2 : √(mh * 1 / (2 * π * ħ ^ 2)) = √mh * √(1 / (2 * π * ħ ^ 2)) := by
-        rw [← sqrt_mul hmh.le]
-        ring_nf
-      have h3 : 0 < √(1 / (2 * π * ħ ^ 2)) := sqrt_pos.2 (by positivity)
-      have h4 := sqrt_pos.2 hme
-      have h5 := sqrt_pos.2 hmh
-      rw [effectiveDensity, effectiveDensity, h1, h2, sqrt_div hmh.le, zpow_neg,
-        show (3 : ℤ) = (3 : ℕ) from rfl, zpow_natCast]
-      field_simp
-    rw [hr, e, log_zpow, log_sqrt (div_pos hmh hme).le]
-    push_cast
-    ring
-  -- the chemical potential stays in the middle half of the gap
-  have large : Tendsto (fun T : ℝ => 2 * (d / T)) (𝓝[>] 0) atTop := by
-    exact ((tendsto_inv_nhdsGT_zero.const_mul_atTop d0).congr fun T =>
-      (div_eq_mul_inv d T).symm).const_mul_atTop two_pos
-  have inside : ∀ᶠ T in 𝓝[>] 0, |μ T - (Ec + Ev) / 2| ≤ d := by
-    have big := large.eventually_gt_atTop (|r| + log 2)
-    have half := small.eventually_le_const (show (0 : ℝ) < 1 / 2 by norm_num)
-    filter_upwards [h, big, half, self_mem_nhdsWithin] with T heq hbig hhalf (hT : 0 < T)
-    have edge : ∀ a b : ℝ, 0 < b → (1 - exp (-(d / T))) * a ≤ b → 0 < a →
-        log (a / b) ≤ log 2 := by
-      intro a b hb hab ha
-      refine log_le_log (div_pos ha hb) ?_
-      rw [div_le_iff₀ hb]
-      nlinarith
-    have hlog2 : (0 : ℝ) ≤ log 2 := log_nonneg one_le_two
-    rw [abs_le]
-    constructor
-    · by_contra hc
-      have low : μ T ≤ (Ec + Ev) / 2 - d := by linarith [not_le.1 hc]
-      set ν := (Ec + Ev) / 2 - d with hν
-      have np : electronDensity B ν T ≥ holeDensity B ν T :=
-        calc holeDensity B ν T ≤ holeDensity B (μ T) T :=
-              (strictAnti_holeDensity B hT).antitone low
-          _ = electronDensity B (μ T) T := heq.symm
-          _ ≤ _ := (strictMono_electronDensity B hT).monotone low
-      have err := boltzmannHoleDensity_sub_le B ν hT
-      have le : exp (-((ν - B.Ev) / T)) = exp (-(d / T)) := by
-        rw [show B.Ev = Ev from rfl, hν, hd]
-        ring_nf
-      rw [le] at err
-      have := edge (boltzmannHoleDensity B ν T) (boltzmannElectronDensity B ν T)
-        (boltzmannElectronDensity_pos B ν hT)
-        (by linarith [electronDensity_le_boltzmann B ν hT]) (boltzmannHoleDensity_pos B ν hT)
-      rw [← inv_div, log_inv, ratio T ν hT,
-        show (ν - (Ec + Ev) / 2) / T = -(d / T) by rw [hν]; ring] at this
-      linarith [le_abs_self r]
-    · by_contra hc
-      have high : (Ec + Ev) / 2 + d ≤ μ T := by linarith [not_le.1 hc]
-      set ν := (Ec + Ev) / 2 + d with hν
-      have pn : holeDensity B ν T ≥ electronDensity B ν T :=
-        calc electronDensity B ν T ≤ electronDensity B (μ T) T :=
-              (strictMono_electronDensity B hT).monotone high
-          _ = holeDensity B (μ T) T := heq
-          _ ≤ _ := (strictAnti_holeDensity B hT).antitone high
-      have err := boltzmannElectronDensity_sub_le B ν hT
-      have le : exp (-((B.Ec - ν) / T)) = exp (-(d / T)) := by
-        rw [show B.Ec = Ec from rfl, hν, hd]
-        ring_nf
-      rw [le] at err
-      have := edge (boltzmannElectronDensity B ν T) (boltzmannHoleDensity B ν T)
-        (boltzmannHoleDensity_pos B ν hT)
-        (by linarith [holeDensity_le_boltzmann B ν hT]) (boltzmannElectronDensity_pos B ν hT)
-      rw [ratio T ν hT, show (ν - (Ec + Ev) / 2) / T = d / T by rw [hν]; ring] at this
-      linarith [neg_abs_le r]
+        = r + 2 * ((ν - (Ec + Ev) / 2) / T) := fun _ ν hT => log_boltzmann_div hT ν
+  have masses : r = -(3 / 2) * log (mh / me) := log_effectiveDensity_div hme hmh hħ
+  have inside : ∀ᶠ T in 𝓝[>] 0, |μ T - (Ec + Ev) / 2| ≤ d := eventually_abs_sub_midgap_le h
   -- hence both densities approach Boltzmann's values
   have one : ∀ a b : ℝ → ℝ, (∀ᶠ T in 𝓝[>] 0, 0 < b T ∧ a T ≤ b T
       ∧ b T - a T ≤ exp (-(d / T)) * b T) → Tendsto (fun T => a T / b T) (𝓝[>] 0) (𝓝 1) := by
