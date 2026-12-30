@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import PhysicsMath.QuantumMechanics.ManyBody.Support
 
@@ -17,6 +18,7 @@ sum over configurations of products of local traces. This file contains no physi
 ## Main results
 - `siteProduct_mul`, `trace_siteProduct`, `prod_ofFn_siteProduct`
 - `siteProduct_sum`: a product of sums is a sum of product operators
+- `exp_sum_onSite`: the exponential of a sum of operators of different sites
 - `hasDerivAt_siteProduct`: the derivative at a point where all factors are `1`
 -/
 
@@ -89,6 +91,40 @@ theorem siteProduct_update_one (x : Λ) (a : Matrix α α ℂ) :
       rw [Function.update_of_ne (ne_of_mem_erase hy), Matrix.one_apply], prod_boole]
     simp only [mem_erase, mem_univ, and_true]
   rw [h, mul_ite, mul_one, mul_zero]
+
+/-- The product of operators of the sites in `s` is a product operator. -/
+private theorem noncommProd_onSite (s : Finset Λ) (M : Λ → Matrix α α ℂ) (hc) :
+    s.noncommProd (fun x => onSite (Q := fun _ => α) x (M x)) hc
+      = siteProduct fun x => if x ∈ s then M x else 1 := by
+  induction s using Finset.induction_on with
+  | empty => simp only [noncommProd_empty, notMem_empty, ite_false, siteProduct_one]
+  | insert y s hy ih =>
+    rw [noncommProd_insert_of_notMem _ _ _ _ hy, ih, ← siteProduct_update_one, siteProduct_mul]
+    congr 1
+    funext x
+    rcases eq_or_ne x y with rfl | h
+    · rw [Function.update_self, ite_eq_right hy, Matrix.mul_one,
+        ite_eq_left (mem_insert_self _ _)]
+    · simp only [Function.update_of_ne h, Matrix.one_mul, mem_insert, h, false_or]
+
+/-- The exponential of a sum of operators of different sites is the product operator of the
+exponentials. -/
+theorem exp_sum_onSite (M : Λ → Matrix α α ℂ) :
+    NormedSpace.exp (∑ x, onSite (Q := fun _ => α) x (M x))
+      = siteProduct fun x => NormedSpace.exp (M x) := by
+  have hexp : ∀ x, NormedSpace.exp (onSite (Q := fun _ => α) x (M x))
+      = onSite (Q := fun _ => α) x (NormedSpace.exp (M x)) := fun x => by
+    open scoped Matrix.Norms.L2Operator in
+    have : NormedAlgebra ℚ (Matrix α α ℂ) := NormedAlgebra.restrictScalars ℚ ℂ _
+    open scoped Matrix.Norms.L2Operator in
+    exact (NormedSpace.map_exp (onSite (Q := fun _ => α) x)
+      (LinearMap.continuous_of_finiteDimensional
+        (onSite (Q := fun _ => α) x).toAlgHom.toLinearMap) (M x)).symm
+  rw [Matrix.exp_sum_of_commute univ _ fun x _ y _ hxy =>
+    (isSupportedOn_onSite x _).commute (isSupportedOn_onSite y _) (disjoint_singleton.2 hxy)]
+  simp only [hexp]
+  rw [noncommProd_onSite]
+  simp only [mem_univ, ite_true]
 
 /-- The derivative of `⊗_x M_x(t)` at a point where all factors are `1` is the sum of the
 derivatives, each acting at its site. -/
