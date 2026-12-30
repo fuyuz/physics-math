@@ -26,7 +26,8 @@ None beyond the postulates of quantum mechanics and the canonical state.
   field, uniformly in the size of the torus
 
 ## Not covered
-Order in the sense of long-range correlations at `h = 0` is not treated.
+Order in the sense of long-range correlations at `h = 0` is not treated here; for classical spins
+with a continuous symmetry see `StatisticalMechanics/VectorSpins/LowDimensions.lean`.
 
 ## References
 - N. D. Mermin, H. Wagner, Phys. Rev. Lett. 17, 1133 (1966)

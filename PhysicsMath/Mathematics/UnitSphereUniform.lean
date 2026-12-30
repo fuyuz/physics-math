@@ -2,6 +2,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import PhysicsMath.Mathematics.SphereMeasure
 
 /-!
 # The uniform measure of the unit sphere as a measure on the space
@@ -73,5 +74,12 @@ theorem measurePreserving_unitSphereMeasure
       refine ⟨r, hr, R.symm y, ⟨by rwa [R.symm.norm_map], by rwa [R.apply_symm_apply]⟩, ?_⟩
       rw [← map_smul, h, R.symm_apply_apply]
   rw [hcone, R.measurePreserving.measure_preimage_emb R.toHomeomorph.measurableEmbedding]
+
+/-- The surface measure of `SphereMeasure.lean`, on `ℝⁿ` as functions, is the image of this
+one. -/
+theorem sphereMeasure_eq_map_unitSphereMeasure :
+    sphereMeasure n = (unitSphereMeasure n).map WithLp.ofLp := by
+  rw [unitSphereMeasure, Measure.map_map (WithLp.measurable_ofLp 2 _) measurable_subtypeVal]
+  rfl
 
 end PhysicsMath.Mathematics

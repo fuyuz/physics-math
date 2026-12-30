@@ -303,7 +303,7 @@ private theorem integral_betheIntegrand_zero {a : ℝ} (h : P.IsScatteringLength
     rw [cc_zero, hs0]
     field_simp
   simp only [betheIntegrand, zero_mul, cos_zero, sinc_zero, mul_one, e]
-  rw [P.clamp_of_mem hr, sc_zero]
+  rw [P.clamp_of_mem hr, zero_pow two_ne_zero, sc_zero]
   ring
 
 /-- Where `A sin δ ≠ 0`, Bethe's formula in terms of the continuous integrand. -/

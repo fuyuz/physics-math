@@ -16,6 +16,9 @@ where `M` bounds the second moment `L^{-d} ∑_{x,y} |J_xy| |y - x|²` of the co
 the momenta `k` diverges as `h → 0` for `d ≤ 2`, which `NoLongRangeOrder` turns into bounds on
 `m`.
 
+The corresponding statement for classical spins is in
+`StatisticalMechanics/VectorSpins/LowDimensions.lean`.
+
 ## Physical assumptions
 None beyond the postulates of quantum mechanics and the canonical state. The Hamiltonian describes
 the system. The couplings need neither be translation invariant nor have a sign.

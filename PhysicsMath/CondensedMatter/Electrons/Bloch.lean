@@ -91,6 +91,22 @@ theorem sum_conj_planeWave_mul (κ l : Site d N) :
       neg_add_eq_sub]
   simp only [h, sum_planeWave, sub_eq_zero, eq_comm]
 
+/-- **The completeness of the plane waves**: `∑_k ∑_{x y} e^{-ikx} e^{iky} F_{xy}
+= N^d ∑_x F_{xx}`. -/
+theorem sum_sum_conj_planeWave_mul_smul {E : Type*} [AddCommMonoid E] [Module ℂ E]
+    (F : Site d N → Site d N → E) :
+    ∑ k, ∑ x, ∑ y, (conj (planeWave k x) * planeWave k y) • F x y
+      = (N : ℂ) ^ d • ∑ x, F x x := by
+  have horth : ∀ x y : Site d N,
+      ∑ k, conj (planeWave k x) * planeWave k y = if x = y then (N : ℂ) ^ d else 0 := by
+    intro x y
+    simp only [planeWave_comm _ x, planeWave_comm _ y, sum_conj_planeWave_mul]
+  rw [Finset.sum_comm, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [Finset.sum_comm]
+  simp only [← Finset.sum_smul, horth, ite_smul, zero_smul, Finset.sum_ite_eq, Finset.mem_univ,
+    ite_true]
+
 /-- **The Hamiltonian commutes with all translations** exactly if its matrix elements are
 translation invariant. -/
 theorem isTranslationInvariant_iff [Fintype ι] (H : Matrix (Site d N × ι) (Site d N × ι) ℂ) :

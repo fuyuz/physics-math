@@ -86,16 +86,17 @@ theorem planeWave_add (k x y : Site d N) :
 
 theorem planeWave_step (k : Site d N) (i : Fin d) :
     planeWave k (step i) = ZMod.stdAddChar (k i) := by
-  rw [planeWave, Finset.sum_eq_single i, step, Pi.single_eq_same, mul_one]
+  rw [planeWave, Finset.sum_eq_single i, step, Mathematics.torusStep, Pi.single_eq_same, mul_one]
   · intro j _ hj
-    rw [step, Pi.single_eq_of_ne hj, mul_zero]
+    rw [step, Mathematics.torusStep, Pi.single_eq_of_ne hj, mul_zero]
   · exact fun h => absurd (Finset.mem_univ i) h
 
 theorem planeWave_neg_step (k : Site d N) (i : Fin d) :
     planeWave k (-step i) = ZMod.stdAddChar (-k i) := by
-  rw [planeWave, Finset.sum_eq_single i, step, Pi.neg_apply, Pi.single_eq_same, mul_neg, mul_one]
+  rw [planeWave, Finset.sum_eq_single i, step, Mathematics.torusStep, Pi.neg_apply,
+    Pi.single_eq_same, mul_neg, mul_one]
   · intro j _ hj
-    rw [step, Pi.neg_apply, Pi.single_eq_of_ne hj, neg_zero, mul_zero]
+    rw [step, Mathematics.torusStep, Pi.neg_apply, Pi.single_eq_of_ne hj, neg_zero, mul_zero]
   · exact fun h => absurd (Finset.mem_univ i) h
 
 /-- The plane waves are eigenfunctions of the lattice Laplacian. -/
