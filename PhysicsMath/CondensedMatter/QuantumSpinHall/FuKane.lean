@@ -324,7 +324,8 @@ theorem z2Invariant_eq_fuKane (hP : IsKramersFamily W P) (hI : IsInversionSymmet
         exact (hV.frame (-x) (-y) hny).conjTranspose_mul_unitary h'
       have h := homot U (((hV.continuous.comp continuous_neg).matrix_conjTranspose.matrix_mul
           continuous_const).matrix_mul (hV.continuous.matrix_map continuous_conj))
-        (fun x y => by simp only [hU, Prod.neg_mk, hV.periodic_neg, hV.periodic]) hUu π hpi (-π) hmpi
+        (fun x y => by
+          simp only [hU, Prod.neg_mk, hV.periodic_neg, hV.periodic]) hUu π hpi (-π) hmpi
       have e1 : (fun x => (U (x, π)).det)
           = fun x => conj (g (-x)).det * (sewing W V π x).det := by
         funext x
@@ -344,7 +345,8 @@ theorem z2Invariant_eq_fuKane (hP : IsKramersFamily W P) (hI : IsInversionSymmet
       rw [e1, e2, loopWinding_mul hgcn hwπ.isLoop_det, loopWinding_mul hwπ.isLoop_det hgc,
         hwind_gcn, loopWinding_conj hgl] at h
       omega
-    have h := homot F hFc (fun x y => by simp only [hF, Prod.neg_mk, hV.periodic_neg, hV.periodic]) hFu
+    have h := homot F hFc (fun x y => by
+      simp only [hF, Prod.neg_mk, hV.periodic_neg, hV.periodic]) hFu
       0 h0 π hpi
     have e0 : (fun x => (F (x, 0)).det) = fun x => ((V (-x, 0))ᴴ * Par * V (x, 0)).det := by
       funext x
