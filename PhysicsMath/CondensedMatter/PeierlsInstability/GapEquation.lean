@@ -249,7 +249,8 @@ private theorem sin_sq_div_bandEnergy_le_near {X D u : ℝ} (hD : 0 < D) (hDX : 
     have h0 : A = 0 := le_antisymm (not_lt.1 h) hA0
     rw [h0, mul_zero] at hAlow
     linarith
-  have h1 : Real.sin (π / 2 - u) ^ 2 / A ≤ 1 / A := div_le_div_of_nonneg_right (Real.sin_sq_le_one _) hA0
+  have h1 : Real.sin (π / 2 - u) ^ 2 / A ≤ 1 / A :=
+    div_le_div_of_nonneg_right (Real.sin_sq_le_one _) hA0
   refine h1.trans ?_
   rw [← div_eq_mul_inv, div_le_div_iff₀ hApos hden, one_mul]
   exact hAlow

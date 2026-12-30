@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.Contractions
+public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.NeutralCurrent
 
 /-!
 # Traces and sums over the spins for chiral vertices
@@ -12,7 +12,6 @@ two particles. Pure algebra of the gamma matrices; nothing is assumed about natu
 - `chiralVertex γ c_L c_R`
 
 ## Main results
-- `trace_antichiral`: the trace of two currents with `1 + γ⁵`
 - `trace_chiral_antichiral`, `trace_antichiral_chiral`: the mixed traces vanish
 - `sum_normSq_chiralVertex`: `∑ |ū x̸ (c_L P_L + c_R P_R) v|²` for particles without mass
 
@@ -26,6 +25,7 @@ namespace PhysicsMath.ParticlePhysics.WeakBosons
 
 open Matrix Complex PhysicsMath.SpaceTime.Minkowski PhysicsMath.ParticlePhysics.DiracEquation
   PhysicsMath.ParticlePhysics.DecaysAndCollisions
+open PhysicsMath.ParticlePhysics.DecaysAndCollisions
 open scoped ComplexConjugate
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {γ : Fin 4 → Matrix n n ℂ}
@@ -44,48 +44,6 @@ theorem diracAdjoint_slash_antichiral (h : IsGammaFamily γ) (x : FourVector) :
     module
   rw [e, diracAdjoint_add, diracAdjoint_smul, diracAdjoint_smul, diracAdjoint_slash h,
     diracAdjoint_slash_chiral h]
-
-/-- **Two currents with `1 + γ⁵`** and particles without mass: the trace is that of two currents
-with `1 - γ⁵`, with the momenta exchanged. -/
-theorem trace_antichiral (h : IsClifford γ) (hcard : Fintype.card n = 4)
-    (a b p k : FourVector) :
-    (slash γ a * (1 + gamma5 γ) * slash γ p * (slash γ b * (1 + gamma5 γ)) * slash γ k).trace
-      = (slash γ a * (1 - gamma5 γ) * (slash γ k + (0 : ℂ) • 1) * (slash γ b * (1 - gamma5 γ))
-        * (slash γ p + (0 : ℂ) • 1)).trace := by
-  set G := gamma5 γ with hG
-  have hsw : ∀ x, slash γ x * G = -(G * slash γ x) := h.slash_mul_gamma5
-  have hPS : (1 + G) * slash γ p = slash γ p * (1 - G) := by
-    rw [Matrix.add_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, hsw, sub_neg_eq_add]
-  have hQS : (1 - G) * slash γ b = slash γ b * (1 + G) := by
-    rw [Matrix.sub_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, hsw, sub_eq_add_neg]
-  have hPK : (1 + G) * slash γ k = slash γ k * (1 - G) := by
-    rw [Matrix.add_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, hsw, sub_neg_eq_add]
-  have hsq : (1 + G) * (1 + G) = (2 : ℂ) • (1 + G) := by
-    rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, h.gamma5_mul_self]
-    simp only [Matrix.one_mul, Matrix.mul_one]
-    module
-  have h1 : slash γ a * (1 + G) * slash γ p * (slash γ b * (1 + G)) * slash γ k
-      = (2 : ℂ) • (slash γ a * slash γ p * slash γ b * slash γ k * (1 - G)) := by
-    have e1 : slash γ a * (1 + G) * slash γ p * (slash γ b * (1 + G))
-        = slash γ a * slash γ p * ((1 - G) * slash γ b) * (1 + G) := by
-      rw [Matrix.mul_assoc (slash γ a) (1 + G), hPS]
-      simp only [Matrix.mul_assoc]
-    have e3 : slash γ a * slash γ p * (slash γ b * (1 + G)) * (1 + G)
-        = (2 : ℂ) • (slash γ a * slash γ p * slash γ b * (1 + G)) := by
-      rw [Matrix.mul_assoc (slash γ a * slash γ p), Matrix.mul_assoc (slash γ b), hsq,
-        Matrix.mul_smul, Matrix.mul_smul, ← Matrix.mul_assoc (slash γ a * slash γ p)]
-    rw [e1, hQS, e3, Matrix.smul_mul, Matrix.mul_assoc (slash γ a * slash γ p * slash γ b), hPK,
-      ← Matrix.mul_assoc]
-  have htr : ∀ X : Matrix n n ℂ, (X * (1 - G)).trace = X.trace - (G * X).trace := fun X => by
-    rw [Matrix.mul_sub, Matrix.mul_one, trace_sub, trace_mul_comm X G]
-  rw [h1, trace_smul, htr, trace_four_slash h hcard, trace_gamma5_four_slash h hcard,
-    trace_chiral_current h hcard]
-  have hdet : fourDet a k b p = -fourDet a p b k := by
-    simp [fourDet, Matrix.det_succ_row_zero, Fin.sum_univ_succ, Fin.succAbove]
-    ring
-  rw [hdet, smul_eq_mul, minkowski_comm k p, minkowski_comm b p, minkowski_comm k b]
-  push_cast
-  ring
 
 /-- `x̸ (1 - γ⁵) k̸ y̸ (1 + γ⁵) = 0`: the two chiralities do not interfere if the particle of
 momentum `k` has no mass. -/

@@ -11,14 +11,13 @@ public import PhysicsMath.ParticlePhysics.WeakBosons.ZResonance
 /-!
 # The measured numbers: widths, the number of neutrinos and the limits of unitarity
 
-With the measured Fermi constant and masses the lowest order gives
-`Γ(W → ℓν) ≈ 227 MeV`, `Γ(Z → νν̄) ≈ 165.9 MeV`, `Γ(t → bW) ≈ 1.49 GeV` (with `|V_tb| = 1`) with
-about `70%` longitudinal W bosons, `Γ(H → ττ) ≈ 0.26 MeV` and `Γ(H → bb̄) ≈ 1.93 MeV`: the Higgs
-boson prefers heavy fermions. Fermi's theory breaks down below `618 GeV`; the bound on the
-mass of the Higgs boson is `1008 GeV`. The measured ratio of the invisible width of the Z boson to
-the width into one charged lepton, `5.943 ± 0.016`, excludes two and four light neutrinos by far.
-The numbers
-are data, not results. All energies are in `GeV`.
+With the measured Fermi constant and masses the lowest order gives `Γ(W → ℓν) ≈ 227 MeV`, `Γ(Z →
+νν̄) ≈ 165.9 MeV`, `Γ(t → bW) ≈ 1.49 GeV` (with `|V_tb| = 1`) with about `70%` longitudinal W
+bosons, `Γ(H → ττ) ≈ 0.26 MeV` and `Γ(H → bb̄) ≈ 1.93 MeV`: the Higgs boson prefers heavy fermions.
+Fermi's theory breaks down below `618 GeV`; the bound on the mass of the Higgs boson is `1008 GeV`.
+The measured ratio of the invisible width of the Z boson to the width into one charged lepton,
+`5.943 ± 0.016`, excludes two and four light neutrinos by far. The numbers are data, not results.
+All energies are in `GeV`.
 
 For `0.2 ≤ sin²θ_W ≤ 0.3` the ratio `N Γ_ν/Γ_ℓ` of lowest order is at most `4` for two
 neutrinos and at least `7.6` for four, so that a tolerance of `1`, more than sixty standard
