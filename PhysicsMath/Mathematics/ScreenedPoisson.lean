@@ -17,6 +17,8 @@ assumption is used.
 - `abs_le_mul_exp_of_halfSpace`: a bounded solution on a half-space decays at least as
   `M exp(-κ x_i)`, where `M` bounds it on the boundary
 - `laplacian_sq`: `Δ(f²) = 2 |∇f|² + 2 f Δf`
+- `eq_zero_of_laplacian_eq_of_sum_sq_eventually_eq`: with `Δv = c v`, `c > 0`, and `|v|` constant
+  near a point, `v` and its first derivatives vanish there
 
 ## References
 - L. C. Evans, *Partial Differential Equations*, §6.4
@@ -281,5 +283,39 @@ theorem laplacian_sq (hf : ContDiffAt ℝ 2 f x) :
     simp only [partialDeriv, _root_.add_apply, _root_.smul_apply, smul_eq_mul]
     ring
   simp only [laplacian, h, Finset.sum_add_distrib, ← Finset.mul_sum]
+
+/-- If `Δv_i = c v_i` at `x` with `c > 0` and `∑ v_i²` is constant near `x`, then all `v_i` and
+their first derivatives vanish at `x`. -/
+theorem eq_zero_of_laplacian_eq_of_sum_sq_eventually_eq {d : ℕ} {ι : Type*} [Fintype ι]
+    {v : ι → (Fin d → ℝ) → ℝ} {x : Fin d → ℝ} {c C : ℝ} (hv : ∀ i, ContDiff ℝ 2 (v i))
+    (hc : 0 < c) (hΔ : ∀ i, laplacian (v i) x = c * v i x)
+    (hsum : (fun y => ∑ i, v i y ^ 2) =ᶠ[𝓝 x] fun _ => C) (i : ι) :
+    v i x = 0 ∧ ∀ k, partialDeriv k (v i) x = 0 := by
+  have h0 := laplacian_congr_of_eventuallyEq hsum
+  rw [laplacian_const] at h0
+  have hlap : laplacian (fun y => ∑ i, v i y ^ 2) x = ∑ i, laplacian (fun y => v i y ^ 2) x := by
+    simp only [laplacian]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun k _ =>
+      partialDeriv_partialDeriv_sum (fun i => (hv i).pow 2) k x
+  have hterm : ∀ i, laplacian (fun y => v i y ^ 2) x
+      = 2 * ∑ k, partialDeriv k (v i) x ^ 2 + 2 * c * v i x ^ 2 := by
+    intro i
+    rw [laplacian_sq (hv i).contDiffAt, hΔ i]
+    ring
+  rw [hlap] at h0
+  have hc' : 0 < 2 * c := mul_pos two_pos hc
+  have hnn : ∀ i, 0 ≤ 2 * ∑ k, partialDeriv k (v i) x ^ 2 := fun i =>
+    mul_nonneg zero_le_two (Finset.sum_nonneg fun k _ => sq_nonneg _)
+  have hz := (Finset.sum_eq_zero_iff_of_nonneg fun i _ => by
+    rw [hterm]
+    exact add_nonneg (hnn i) (mul_nonneg hc'.le (sq_nonneg _))).1 h0
+  have h := hz i (Finset.mem_univ i)
+  rw [hterm] at h
+  have h1 := (add_eq_zero_iff_of_nonneg (hnn i) (mul_nonneg hc'.le (sq_nonneg _))).1 h
+  refine ⟨eq_zero_of_pow_eq_zero ((mul_eq_zero.1 h1.2).resolve_left hc'.ne'), fun k => ?_⟩
+  have h2 := (mul_eq_zero.1 h1.1).resolve_left two_ne_zero
+  exact eq_zero_of_pow_eq_zero
+    ((Finset.sum_eq_zero_iff_of_nonneg fun k _ => sq_nonneg _).1 h2 k (Finset.mem_univ k))
 
 end PhysicsMath.Mathematics

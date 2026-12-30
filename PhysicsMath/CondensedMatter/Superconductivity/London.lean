@@ -181,6 +181,114 @@ theorem laplacian_magneticField (hψ : ContDiff ℝ 2 ψ) (hA : ContDiff ℝ 3 A
   simp only [Pi.smul_apply, smul_eq_mul, neg_mul, neg_inj] at h2
   exact h2.symm
 
+/-- With `|ψ|² = n` on an open set the kinetic momentum is a multiple of `ψ`,
+`Pψ = (m/(q n)) j ψ`. -/
+private theorem kineticMomentum_eq_of_norm_sq_eq (hψ2 : ContDiff ℝ 2 ψ) (hA1 : ContDiff ℝ 1 A)
+    (hU : IsOpen U) (hn : ∀ y ∈ U, ‖ψ y‖ ^ 2 = n) (hn0 : 0 < n) (i : Fin 3) {y : Space}
+    (hy : y ∈ U) :
+    kineticMomentum M A ψ i y = (M.m / (M.q * n) * supercurrent M ψ A y i : ℝ) * ψ y := by
+  have hm := M.m_pos.ne'
+  have hq := M.q_ne_zero
+  have hħ := M.ħ_pos.ne'
+  set j := supercurrent M ψ A with hjdef
+  set p : Fin 3 → Space → ℝ := fun i y => M.m / (M.q * n) * j y i with hp
+  have hL := curl_supercurrent_of_norm_sq_eq (M := M) hψ2 hA1 hU hn hn0.ne' hy
+  have hre : (conj (ψ y) * kineticMomentum M A ψ i y).im = 0 := by
+    have h : (fun z => ‖ψ z‖ ^ 2) =ᶠ[𝓝 y] fun _ => n := by
+      filter_upwards [hU.mem_nhds hy] with z hz
+      exact hn z hz
+    have h0 : partialDeriv i (fun z => ‖ψ z‖ ^ 2) y = 0 := by
+      rw [partialDeriv_congr_of_eventuallyEq h, partialDeriv_const]
+    have h1 := (hψ2.differentiable two_ne_zero y).hasFDerivAt.norm_sq
+    rw [partialDeriv, h1.fderiv] at h0
+    have h2 : (conj (ψ y) * partialDeriv i ψ y).re = 0 := by
+      have h3 : (conj (ψ y) * partialDeriv i ψ y).re
+          = inner ℝ (ψ y) (fderiv ℝ ψ y (Pi.single i 1)) := by
+        rw [Complex.inner, mul_comm, partialDeriv]
+      rw [h3]
+      simp [Complex.inner] at h0 ⊢
+      linarith
+    have h4 : (conj (ψ y) * kineticMomentum M A ψ i y).im
+        = -M.ħ * (conj (ψ y) * partialDeriv i ψ y).re := by
+      simp only [kineticMomentum, Complex.mul_re, Complex.mul_im, Complex.sub_re,
+        Complex.sub_im, Complex.neg_re, Complex.neg_im, Complex.I_re, Complex.I_im,
+        Complex.ofReal_re, Complex.ofReal_im, Complex.conj_re, Complex.conj_im]
+      ring
+    rw [h4, h2, mul_zero]
+  have hcr : conj (ψ y) * kineticMomentum M A ψ i y = ((M.m / M.q * j y i : ℝ) : ℂ) := by
+    refine Complex.ext ?_ (by rw [hre, Complex.ofReal_im])
+    rw [Complex.ofReal_re, hjdef, supercurrent]
+    field_simp
+  have hψψ : ψ y * conj (ψ y) = (n : ℂ) := by
+    rw [Complex.mul_conj', ← hn y hy, Complex.ofReal_pow]
+  have hnC : (n : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hn0.ne'
+  have hqC : (M.q : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hq
+  have h := congrArg (ψ y * ·) hcr
+  simp only [← mul_assoc, hψψ] at h
+  refine mul_left_cancel₀ hnC (h.trans ?_)
+  push_cast
+  field_simp
+
+/-- The first Ginzburg–Landau equation fixes `|j|` where `|ψ|` is constant. -/
+private theorem sum_supercurrent_sq_of_norm_sq_eq (hψ2 : ContDiff ℝ 2 ψ) (hA : ContDiff ℝ 2 A)
+    (hψ : ContDiff ℝ 3 ψ) (hU : IsOpen U) (hn : ∀ y ∈ U, ‖ψ y‖ ^ 2 = n) (hn0 : 0 < n)
+    (hgl : ∀ y ∈ U, glOperator M ψ A y = 0) {y : Space} (hy : y ∈ U) :
+    ∑ i, supercurrent M ψ A y i ^ 2
+      = -(2 * M.m * (M.α + M.β * n)) * (M.q * n / M.m) ^ 2 := by
+  have hm := M.m_pos.ne'
+  have hq := M.q_ne_zero
+  set j := supercurrent M ψ A with hjdef
+  have hj : ContDiff ℝ 2 j := contDiff_supercurrent hA (by norm_num [hψ])
+  have hjk : ∀ k, ContDiff ℝ 2 fun y => j y k := contDiff_pi.1 hj
+  set p : Fin 3 → Space → ℝ := fun i y => M.m / (M.q * n) * j y i with hp
+  have hpd : ∀ i, Differentiable ℝ (p i) := fun i =>
+    ((hjk i).differentiable two_ne_zero).const_mul _
+  have hP : ∀ i, ∀ y ∈ U, kineticMomentum M A ψ i y = p i y * ψ y := fun i y hy =>
+    kineticMomentum_eq_of_norm_sq_eq hψ2 (hA.of_le one_le_two) hU hn hn0 i hy
+  have hPP : ∀ i, kineticMomentum M A (kineticMomentum M A ψ i) i y
+      = -(Complex.I * M.ħ) * (partialDeriv i (p i) y : ℝ) * ψ y + (p i y ^ 2 : ℝ) * ψ y := by
+    intro i
+    have h : kineticMomentum M A ψ i =ᶠ[𝓝 y] fun z => (p i z : ℂ) * ψ z := by
+      filter_upwards [hU.mem_nhds hy] with z hz
+      exact hP i z hz
+    have hd : HasFDerivAt (fun z => (p i z : ℂ) * ψ z)
+        ((p i y : ℂ) • fderiv ℝ ψ y
+          + ψ y • Complex.ofRealCLM.comp (fderiv ℝ (p i) y)) y :=
+      (Complex.ofRealCLM.hasFDerivAt.comp y (hpd i y).hasFDerivAt).mul
+        (hψ2.differentiable two_ne_zero y).hasFDerivAt
+    have h1 : partialDeriv i (kineticMomentum M A ψ i) y
+        = (p i y : ℂ) * partialDeriv i ψ y + ψ y * (partialDeriv i (p i) y : ℝ) := by
+      rw [partialDeriv_congr_of_eventuallyEq h]
+      simp [partialDeriv, hd.fderiv]
+    have h2 := hP i y hy
+    rw [kineticMomentum, h1, h2]
+    rw [kineticMomentum] at h2
+    push_cast at h2 ⊢
+    linear_combination (p i y : ℂ) * h2
+  have h := hgl y hy
+  have he : glOperator M ψ A y
+      = ((M.α + M.β * n + (∑ i, p i y ^ 2) / (2 * M.m) : ℝ)
+          - Complex.I * (M.ħ * (∑ i, partialDeriv i (p i) y) / (2 * M.m) : ℝ)) * ψ y := by
+    simp only [glOperator, hPP, hn y hy, Fin.sum_univ_three]
+    push_cast
+    ring
+  have hψ0 : ψ y ≠ 0 := by
+    intro h0
+    have := hn y hy
+    rw [h0, norm_zero, zero_pow two_ne_zero] at this
+    exact hn0.ne this
+  rw [he, mul_eq_zero, or_iff_left hψ0] at h
+  have h' := congrArg Complex.re h
+  simp only [Complex.sub_re, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_re,
+    Complex.ofReal_im, Complex.zero_re, zero_mul, mul_zero, sub_self, sub_zero] at h'
+  have hsum : ∑ i, p i y ^ 2 = (M.m / (M.q * n)) ^ 2 * ∑ i, j y i ^ 2 := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => by rw [← mul_pow]
+  have hn' := hn0.ne'
+  rw [hsum] at h'
+  field_simp at h' ⊢
+  linear_combination h'
+
 /-- **No exact solution with constant `|ψ|` carries a current or a field.** If the
 Ginzburg–Landau equations hold on an open set on which `|ψ|² = n > 0`, then `j = 0`, `∇×A = 0` and
 `n = -α/β` there. -/
@@ -193,98 +301,11 @@ theorem field_eq_zero_of_norm_sq_eq (hψ : ContDiff ℝ 3 ψ) (hA : ContDiff ℝ
   set j := supercurrent M ψ A with hjdef
   have hj : ContDiff ℝ 2 j := contDiff_supercurrent hA (by norm_num [hψ])
   have hjk : ∀ k, ContDiff ℝ 2 fun y => j y k := contDiff_pi.1 hj
-  set p : Fin 3 → Space → ℝ := fun i y => M.m / (M.q * n) * j y i with hp
-  have hpd : ∀ i, Differentiable ℝ (p i) := fun i =>
-    ((hjk i).differentiable two_ne_zero).const_mul _
   have hm := M.m_pos.ne'
   have hq := M.q_ne_zero
-  have hħ := M.ħ_pos.ne'
-  -- the kinetic momentum is a multiple of `ψ`
-  have hP : ∀ i, ∀ y ∈ U, kineticMomentum M A ψ i y = p i y * ψ y := by
-    intro i y hy
-    have hL := curl_supercurrent_of_norm_sq_eq (M := M) hψ2 hA1 hU hn hn0.ne' hy
-    have hre : (conj (ψ y) * kineticMomentum M A ψ i y).im = 0 := by
-      have h : (fun z => ‖ψ z‖ ^ 2) =ᶠ[𝓝 y] fun _ => n := by
-        filter_upwards [hU.mem_nhds hy] with z hz
-        exact hn z hz
-      have h0 : partialDeriv i (fun z => ‖ψ z‖ ^ 2) y = 0 := by
-        rw [partialDeriv_congr_of_eventuallyEq h, partialDeriv_const]
-      have h1 := (hψ2.differentiable two_ne_zero y).hasFDerivAt.norm_sq
-      rw [partialDeriv, h1.fderiv] at h0
-      have h2 : (conj (ψ y) * partialDeriv i ψ y).re = 0 := by
-        have h3 : (conj (ψ y) * partialDeriv i ψ y).re
-            = inner ℝ (ψ y) (fderiv ℝ ψ y (Pi.single i 1)) := by
-          rw [Complex.inner, mul_comm, partialDeriv]
-        rw [h3]
-        simp [Complex.inner] at h0 ⊢
-        linarith
-      have h4 : (conj (ψ y) * kineticMomentum M A ψ i y).im
-          = -M.ħ * (conj (ψ y) * partialDeriv i ψ y).re := by
-        simp only [kineticMomentum, Complex.mul_re, Complex.mul_im, Complex.sub_re,
-          Complex.sub_im, Complex.neg_re, Complex.neg_im, Complex.I_re, Complex.I_im,
-          Complex.ofReal_re, Complex.ofReal_im, Complex.conj_re, Complex.conj_im]
-        ring
-      rw [h4, h2, mul_zero]
-    have hcr : conj (ψ y) * kineticMomentum M A ψ i y = ((M.m / M.q * j y i : ℝ) : ℂ) := by
-      refine Complex.ext ?_ (by rw [hre, Complex.ofReal_im])
-      rw [Complex.ofReal_re, hjdef, supercurrent]
-      field_simp
-    have hψψ : ψ y * conj (ψ y) = (n : ℂ) := by
-      rw [Complex.mul_conj', ← hn y hy, Complex.ofReal_pow]
-    have hnC : (n : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hn0.ne'
-    have hqC : (M.q : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hq
-    have h := congrArg (ψ y * ·) hcr
-    simp only [← mul_assoc, hψψ] at h
-    refine mul_left_cancel₀ hnC (h.trans ?_)
-    simp only [hp]
-    push_cast
-    field_simp
   -- hence `|j|` is constant
-  have hjsq : ∀ y ∈ U, ∑ i, j y i ^ 2 = -(2 * M.m * (M.α + M.β * n)) * (M.q * n / M.m) ^ 2 := by
-    intro y hy
-    have hPP : ∀ i, kineticMomentum M A (kineticMomentum M A ψ i) i y
-        = -(Complex.I * M.ħ) * (partialDeriv i (p i) y : ℝ) * ψ y + (p i y ^ 2 : ℝ) * ψ y := by
-      intro i
-      have h : kineticMomentum M A ψ i =ᶠ[𝓝 y] fun z => (p i z : ℂ) * ψ z := by
-        filter_upwards [hU.mem_nhds hy] with z hz
-        exact hP i z hz
-      have hd : HasFDerivAt (fun z => (p i z : ℂ) * ψ z)
-          ((p i y : ℂ) • fderiv ℝ ψ y
-            + ψ y • Complex.ofRealCLM.comp (fderiv ℝ (p i) y)) y :=
-        (Complex.ofRealCLM.hasFDerivAt.comp y (hpd i y).hasFDerivAt).mul
-          (hψ2.differentiable two_ne_zero y).hasFDerivAt
-      have h1 : partialDeriv i (kineticMomentum M A ψ i) y
-          = (p i y : ℂ) * partialDeriv i ψ y + ψ y * (partialDeriv i (p i) y : ℝ) := by
-        rw [partialDeriv_congr_of_eventuallyEq h]
-        simp [partialDeriv, hd.fderiv]
-      have h2 := hP i y hy
-      rw [kineticMomentum, h1, h2]
-      rw [kineticMomentum] at h2
-      push_cast at h2 ⊢
-      linear_combination (p i y : ℂ) * h2
-    have h := hgl y hy
-    have he : glOperator M ψ A y
-        = ((M.α + M.β * n + (∑ i, p i y ^ 2) / (2 * M.m) : ℝ)
-            - Complex.I * (M.ħ * (∑ i, partialDeriv i (p i) y) / (2 * M.m) : ℝ)) * ψ y := by
-      simp only [glOperator, hPP, hn y hy, Fin.sum_univ_three]
-      push_cast
-      ring
-    have hψ0 : ψ y ≠ 0 := by
-      intro h0
-      have := hn y hy
-      rw [h0, norm_zero, zero_pow two_ne_zero] at this
-      exact hn0.ne this
-    rw [he, mul_eq_zero, or_iff_left hψ0] at h
-    have h' := congrArg Complex.re h
-    simp only [Complex.sub_re, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_re,
-      Complex.ofReal_im, Complex.zero_re, zero_mul, mul_zero, sub_self, sub_zero] at h'
-    have hsum : ∑ i, p i y ^ 2 = (M.m / (M.q * n)) ^ 2 * ∑ i, j y i ^ 2 := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun i _ => by rw [← mul_pow]
-    have hn' := hn0.ne'
-    rw [hsum] at h'
-    field_simp at h' ⊢
-    linear_combination h'
+  have hjsq : ∀ y ∈ U, ∑ i, j y i ^ 2 = -(2 * M.m * (M.α + M.β * n)) * (M.q * n / M.m) ^ 2 :=
+    fun y hy => sum_supercurrent_sq_of_norm_sq_eq hψ2 hA hψ hU hn hn0 hgl hy
   -- `Δj = j/λ²`
   have hlam : ∀ i, ∀ y ∈ U,
       laplacian (fun z => j z i) y = M.q ^ 2 * n / M.m * j y i := by
@@ -302,41 +323,11 @@ theorem field_eq_zero_of_norm_sq_eq (hψ : ContDiff ℝ 3 ψ) (hA : ContDiff ℝ
     rw [partialDeriv_congr_of_eventuallyEq hdiv, partialDeriv_const, zero_sub, h1,
       Pi.smul_apply, smul_eq_mul, hmax y hy] at h2
     linear_combination h2
-  have hj0 : ∀ i, j x i = 0 ∧ ∀ k, partialDeriv k (fun z => j z i) x = 0 := by
-    have hconst : (fun y => ∑ i, j y i ^ 2) =ᶠ[𝓝 x]
-        fun _ => -(2 * M.m * (M.α + M.β * n)) * (M.q * n / M.m) ^ 2 := by
-      filter_upwards [hU.mem_nhds hx] with y hy
-      exact hjsq y hy
-    have h0 := laplacian_congr_of_eventuallyEq hconst
-    rw [laplacian_const] at h0
-    have hsum : laplacian (fun y => ∑ i, j y i ^ 2) x
-        = ∑ i, laplacian (fun y => j y i ^ 2) x := by
-      simp only [laplacian]
-      rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl fun k _ =>
-        partialDeriv_partialDeriv_sum (fun i => (hjk i).pow 2) k x
-    have hterm : ∀ i, laplacian (fun y => j y i ^ 2) x
-        = 2 * ∑ k, partialDeriv k (fun z => j z i) x ^ 2
-          + 2 * (M.q ^ 2 * n / M.m) * j x i ^ 2 := by
-      intro i
-      rw [laplacian_sq (hjk i).contDiffAt, hlam i x hx]
-      ring
-    rw [hsum] at h0
-    have hc : 0 < 2 * (M.q ^ 2 * n / M.m) :=
-      mul_pos two_pos (div_pos (mul_pos (sq_pos_of_ne_zero hq) hn0) M.m_pos)
-    have hnn : ∀ i, 0 ≤ 2 * ∑ k, partialDeriv k (fun z => j z i) x ^ 2 := fun i =>
-      mul_nonneg zero_le_two (Finset.sum_nonneg fun k _ => sq_nonneg _)
-    have hz := (Finset.sum_eq_zero_iff_of_nonneg fun i _ => by
-      rw [hterm]
-      exact add_nonneg (hnn i) (mul_nonneg hc.le (sq_nonneg _))).1 h0
-    intro i
-    have h := hz i (Finset.mem_univ i)
-    rw [hterm] at h
-    have h1 := (add_eq_zero_iff_of_nonneg (hnn i) (mul_nonneg hc.le (sq_nonneg _))).1 h
-    refine ⟨eq_zero_of_pow_eq_zero ((mul_eq_zero.1 h1.2).resolve_left hc.ne'), fun k => ?_⟩
-    have h2 := (mul_eq_zero.1 h1.1).resolve_left two_ne_zero
-    exact eq_zero_of_pow_eq_zero
-      ((Finset.sum_eq_zero_iff_of_nonneg fun k _ => sq_nonneg _).1 h2 k (Finset.mem_univ k))
+  have hc : 0 < M.q ^ 2 * n / M.m :=
+    div_pos (mul_pos (sq_pos_of_ne_zero hq) hn0) M.m_pos
+  have hj0 : ∀ i, j x i = 0 ∧ ∀ k, partialDeriv k (fun z => j z i) x = 0 :=
+    eq_zero_of_laplacian_eq_of_sum_sq_eventually_eq hjk hc (fun i => hlam i x hx)
+      (by filter_upwards [hU.mem_nhds hx] with y hy using hjsq y hy)
   have hjx : j x = 0 := funext fun i => (hj0 i).1
   refine ⟨hjx, ?_, ?_⟩
   · have hcurl : curl j x = 0 := by
