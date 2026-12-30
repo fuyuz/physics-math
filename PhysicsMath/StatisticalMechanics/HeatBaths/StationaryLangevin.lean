@@ -75,6 +75,14 @@ private theorem noiseIntegral_add {κ : ℝ} {w : ℝ → ℝ} (hw : Continuous 
   rw [noiseIntegral_eq, noiseIntegral_eq, noiseIntegral_eq, ← hn, ← this, hv]
   ring
 
+/-- The noise integral up to time `t` depends only on the driving function on `[0, t]`. -/
+private theorem noiseIntegral_congr {κ t : ℝ} {w w' : ℝ → ℝ} (h : EqOn w w' (uIcc 0 t)) :
+    noiseIntegral κ w t = noiseIntegral κ w' t := by
+  rw [noiseIntegral_eq, noiseIntegral_eq, dampedSolution, dampedSolution, expConvolution,
+    expConvolution, h right_mem_uIcc]
+  congr 2
+  exact intervalIntegral.integral_congr fun u hu => by simp only [h hu]
+
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {S : Particle} {T : ℝ}
 
 /-- The equilibrium correlation `(T/m) e^{-κ|t - u|}` summed with the weights `l`. -/
@@ -156,16 +164,137 @@ private theorem velocity_restart (E : Ensemble P) (S : Particle) {a b : ℝ≥0}
       rw [uIcc_of_le hr] at hu
       simp only [path]
       rw [Real.toNNReal_add b.coe_nonneg hu.1, Real.toNNReal_coe]
-    rw [noiseIntegral_eq, noiseIntegral_eq, dampedSolution, dampedSolution, expConvolution,
-      expConvolution, heq right_mem_uIcc]
-    congr 2
-    exact intervalIntegral.integral_congr fun u hu => by simp only [heq hu]
+    exact noiseIntegral_congr heq
   rw [E.velocity_zero_force, E.velocity_zero_force, hpath, hn]
   have hexp : exp (-S.rate * a) = exp (-S.rate * (a - b)) * exp (-S.rate * b) := by
     rw [← exp_add]
     ring_nf
   rw [hexp]
   ring
+
+/-- **The noise collected after the time `b`** is Gaussian with the variance
+`(T/m) (1 - e^{-2κΔ})`, where `Δ` is the time that has passed. -/
+private theorem hasLaw_noise_after (E : Ensemble P)
+    (hσ : S.noise ^ 2 = 2 * S.friction * T) (b : ℝ≥0) {Δ : ℝ} (hΔ : 0 ≤ Δ) :
+    HasLaw (fun ω => S.noise / S.mass
+        * noiseIntegral S.rate (path (fun r ω => E.force (b + r) ω - E.force b ω) ω) Δ)
+      (gaussianReal 0 (T / S.mass * (1 - exp (-S.rate * Δ) ^ 2)).toNNReal) P := by
+  set W' : ℝ≥0 → Ω → ℝ := fun r ω => E.force (b + r) ω - E.force b ω with hW'
+  have hR := E.isRandomForce
+  have hW'pre : IsPreBrownianReal W' P := hR.brownian.toIsPreBrownianReal.shift b
+  have hW'c : ∀ ω, Continuous (W' · ω) := fun ω =>
+    ((hR.continuous ω).comp (continuous_const.add continuous_id)).sub continuous_const
+  have hW'0 : ∀ ω, W' 0 ω = 0 := fun ω => by simp [hW']
+  have hder : ∀ s : ℝ, HasDerivAt (fun s => exp (-S.rate * (Δ - s)))
+      (S.rate * exp (-S.rate * (Δ - s))) s := fun s => by
+    refine ((((hasDerivAt_id s).const_sub Δ).const_mul (-S.rate)).exp).congr_deriv ?_
+    simp only [id]
+    ring
+  set e := exp (-S.rate * Δ) with he
+  have h := Mathematics.hasLaw_wienerIntegral hW'pre hW'c hW'0 hder (by fun_prop) hΔ
+  have hint : ∫ s in 0..Δ, exp (-S.rate * (Δ - s)) ^ 2 = (1 - e ^ 2) / (2 * S.rate) := by
+    have hd : ∀ s, HasDerivAt (fun s => exp (-S.rate * (Δ - s)) ^ 2 / (2 * S.rate))
+        (exp (-S.rate * (Δ - s)) ^ 2) s := fun s => by
+      refine (((hder s).pow 2).div_const _).congr_deriv ?_
+      have := S.rate_pos.ne'
+      push_cast
+      field_simp
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hd s)
+      (Continuous.intervalIntegrable (by fun_prop) _ _), sub_self, mul_zero, exp_zero,
+      sub_zero, ← he]
+    ring
+  have hvar : T / S.mass * (1 - e ^ 2)
+      = (S.noise / S.mass) ^ 2 * ((1 - e ^ 2) / (2 * S.rate)) := by
+    have := S.mass_pos.ne'
+    have := S.friction_pos.ne'
+    rw [div_pow, hσ, Particle.rate]
+    field_simp
+  rw [hint] at h
+  have h' := gaussianReal_const_mul h (S.noise / S.mass)
+  rw [mul_zero] at h'
+  rw [hvar, Real.toNNReal_mul (sq_nonneg _), Real.toNNReal_of_nonneg (sq_nonneg _)]
+  exact h'
+
+/-- The initial velocity together with the random force up to the time `b` is independent of the
+increments of the random force after `b`. -/
+private theorem indepFun_past_increments (E : Ensemble P) (b : ℝ≥0) :
+    IndepFun (fun ω => (E.initialVelocity ω, fun u : Set.Iic b => E.force u ω))
+      (fun ω r => E.force (b + r) ω - E.force b ω) P := by
+  have := E.isProbabilityMeasure
+  have hR := E.isRandomForce
+  set A : Ω → Set.Iic b → ℝ := fun ω u => E.force u ω with hA
+  set D : Ω → ℝ≥0 → ℝ := fun ω r => E.force (b + r) ω - E.force b ω with hD
+  have hAm : Measurable A := Measurable.of_eval fun u => hR.measurable u
+  have hDm : Measurable D := Measurable.of_eval fun r =>
+    (hR.measurable _).sub (hR.measurable _)
+  have hv0 := E.aemeasurable_initialVelocity
+  have hDA : IndepFun D A P := hR.brownian.toIsPreBrownianReal.indepFun_shift b
+  have hv0AD : IndepFun E.initialVelocity (fun ω => (A ω, D ω)) P := by
+    have hΨ : Measurable fun f : ℝ≥0 → ℝ =>
+        ((fun u : Set.Iic b => f u), fun r => f (b + r) - f b) :=
+      Measurable.prodMk (Measurable.of_eval fun u => measurable_pi_apply _)
+        (Measurable.of_eval fun r => (measurable_pi_apply _).sub (measurable_pi_apply _))
+    exact E.independent.comp measurable_snd hΨ
+  refine (indepFun_iff_map_prod_eq_prod_map_map (hv0.prodMk hAm.aemeasurable)
+    hDm.aemeasurable).2 ?_
+  have h1 := (indepFun_iff_map_prod_eq_prod_map_map hv0
+    (hAm.prodMk hDm).aemeasurable).1 hv0AD
+  have h2 := (indepFun_iff_map_prod_eq_prod_map_map hAm.aemeasurable
+    hDm.aemeasurable).1 hDA.symm
+  have h3 := (indepFun_iff_map_prod_eq_prod_map_map hv0 hAm.aemeasurable).1
+    (hv0AD.comp measurable_id measurable_fst)
+  rw [h2, ← Measure.prodAssoc_prod, ← h3] at h1
+  have h4 := congrArg (Measure.map MeasurableEquiv.prodAssoc.symm) h1
+  rw [MeasurableEquiv.map_symm_map] at h4
+  rw [← h4, AEMeasurable.map_map_of_aemeasurable
+    MeasurableEquiv.prodAssoc.symm.measurable.aemeasurable
+    (hv0.prodMk (hAm.prodMk hDm).aemeasurable)]
+  rfl
+
+/-- A linear combination of velocities at times up to `b` is a measurable function of the initial
+velocity and of the random force up to `b`. -/
+private theorem exists_measurable_sum_velocity (E : Ensemble P) (S : Particle) {I : Finset ℝ≥0}
+    {b : ℝ≥0} (hmax : ∀ t ∈ I, t ≤ b) (l : ℝ≥0 → ℝ) :
+    ∃ Ψ : ℝ × (Set.Iic b → ℝ) → ℝ, Measurable Ψ ∧
+      (fun ω => ∑ t ∈ I, l t * E.velocity S 0 t ω)
+        = fun ω => Ψ (E.initialVelocity ω, fun u : Set.Iic b => E.force u ω) := by
+  have hR := E.isRandomForce
+  have hder : ∀ t s : ℝ, HasDerivAt (fun s => exp (-S.rate * (t - s)))
+      (S.rate * exp (-S.rate * (t - s))) s := fun t s => by
+    refine ((((hasDerivAt_id s).const_sub t).const_mul (-S.rate)).exp).congr_deriv ?_
+    simp only [id]
+    ring
+  have hcont : ∀ t : ℝ, Continuous fun s => S.rate * exp (-S.rate * (t - s)) := fun t => by
+    fun_prop
+  have hΦ : ∀ t : ℝ, ∃ Φ : (ℝ≥0 → ℝ) → ℝ, 0 ≤ t → Measurable Φ ∧
+      ∀ (W : ℝ≥0 → Ω → ℝ) (ω : Ω), Continuous (W · ω) → W 0 ω = 0 →
+        wienerIntegral (fun s => exp (-S.rate * (t - s)))
+          (fun s => S.rate * exp (-S.rate * (t - s))) (path W ω) t = Φ fun s => W s ω := by
+    intro t
+    by_cases ht : 0 ≤ t
+    · obtain ⟨Φ, h⟩ := exists_measurable_wienerIntegral (Ω := Ω) (hder t) (hcont t) ht
+      exact ⟨Φ, fun _ => h⟩
+    · exact ⟨0, fun h => (ht h).elim⟩
+  choose Φ hΦ using hΦ
+  refine ⟨fun z => ∑ t ∈ I, l t * (exp (-S.rate * t) * z.1
+    + S.noise / S.mass * Φ t fun u => z.2 ⟨min u b, min_le_right u b⟩), ?_, ?_⟩
+  · refine Finset.measurable_fun_sum _ fun t _ => ?_
+    refine ((measurable_fst.const_mul _).add (Measurable.const_mul ?_ _)).const_mul _
+    exact (hΦ t t.2).1.comp (Measurable.of_eval fun u =>
+      (measurable_pi_apply _).comp measurable_snd)
+  funext ω
+  refine Finset.sum_congr rfl fun t ht => ?_
+  rw [E.velocity_zero_force]
+  congr 3
+  set Ws : ℝ≥0 → Ω → ℝ := fun u ω => E.force (min u b) ω with hWs
+  have h := (hΦ t t.2).2 Ws ω ((hR.continuous ω).comp (continuous_id.min continuous_const))
+    (by simp [hWs, hR.start])
+  have heq : EqOn (path E.force ω) (path Ws ω) (uIcc 0 (t : ℝ)) := by
+    intro u hu
+    rw [uIcc_of_le t.coe_nonneg] at hu
+    have h1 : u.toNNReal ≤ b := (Real.toNNReal_le_iff_le_coe.2 hu.2).trans (hmax t ht)
+    simp only [path, hWs, min_eq_left h1]
+  exact (noiseIntegral_congr heq).trans h
 
 /-- **The joint distributions of the stationary velocity** of Langevin's equation: with
 `σ² = 2γT` and a Maxwell distributed initial velocity every linear combination of the velocities
@@ -205,20 +334,8 @@ private theorem hasLaw_sum_velocity_finset (E : Ensemble P) (hT : 0 ≤ T)
     set l' := l + Pi.single b (l a * e) with hl'
     obtain ⟨hpast, hQ⟩ := ih l'
     -- the increments of the random force after the time `b`
-    set W' : ℝ≥0 → Ω → ℝ := fun r ω => E.force (b + r) ω - E.force b ω with hW'
-    have hR := E.isRandomForce
-    have hW'pre : IsPreBrownianReal W' P := hR.brownian.toIsPreBrownianReal.shift b
-    have hW'c : ∀ ω, Continuous (W' · ω) := fun ω =>
-      ((hR.continuous ω).comp (continuous_const.add continuous_id)).sub continuous_const
-    have hW'0 : ∀ ω, W' 0 ω = 0 := fun ω => by simp [hW']
     have hΔ : (0 : ℝ) ≤ (a : ℝ) - b := sub_nonneg.2 (by exact_mod_cast hab.le)
-    have hder : ∀ t s : ℝ, HasDerivAt (fun s => exp (-S.rate * (t - s)))
-        (S.rate * exp (-S.rate * (t - s))) s := fun t s => by
-      refine ((((hasDerivAt_id s).const_sub t).const_mul (-S.rate)).exp).congr_deriv ?_
-      simp only [id]
-      ring
-    have hcont : ∀ t : ℝ, Continuous fun s => S.rate * exp (-S.rate * (t - s)) := fun t => by
-      fun_prop
+    set W' : ℝ≥0 → Ω → ℝ := fun r ω => E.force (b + r) ω - E.force b ω with hW'
     set N : Ω → ℝ := fun ω => S.noise / S.mass * noiseIntegral S.rate (path W' ω) (a - b : ℝ)
       with hN
     set V : ℝ := T / S.mass * (1 - e ^ 2) with hV
@@ -226,110 +343,26 @@ private theorem hasLaw_sum_velocity_finset (E : Ensemble P) (hT : 0 ≤ T)
       have h1 : e ≤ 1 := exp_le_one_iff.2 (by nlinarith [S.rate_pos])
       have h2 : e ^ 2 ≤ 1 := pow_le_one₀ (exp_pos _).le h1
       exact mul_nonneg hu (by linarith)
-    have hNlaw : HasLaw N (gaussianReal 0 V.toNNReal) P := by
-      have h := Mathematics.hasLaw_wienerIntegral hW'pre hW'c hW'0 (hder ((a : ℝ) - b))
-        (hcont _) hΔ
-      have hint : ∫ s in 0..(a : ℝ) - b, exp (-S.rate * ((a : ℝ) - b - s)) ^ 2
-          = (1 - e ^ 2) / (2 * S.rate) := by
-        have hd : ∀ s, HasDerivAt
-            (fun s => exp (-S.rate * ((a : ℝ) - b - s)) ^ 2 / (2 * S.rate))
-            (exp (-S.rate * ((a : ℝ) - b - s)) ^ 2) s := fun s => by
-          refine (((hder _ s).pow 2).div_const _).congr_deriv ?_
-          have := S.rate_pos.ne'
-          push_cast
-          field_simp
-        rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hd s)
-          (Continuous.intervalIntegrable (by fun_prop) _ _), sub_self, mul_zero, exp_zero,
-          sub_zero, ← he]
-        ring
-      have hvar : V = (S.noise / S.mass) ^ 2 * ((1 - e ^ 2) / (2 * S.rate)) := by
-        have := hm.ne'
-        have := S.friction_pos.ne'
-        rw [hV, div_pow, hσ, Particle.rate]
-        field_simp
-      rw [hint] at h
-      have h' := gaussianReal_const_mul h (S.noise / S.mass)
-      rw [mul_zero] at h'
-      rw [hvar, Real.toNNReal_mul (sq_nonneg _), Real.toNNReal_of_nonneg (sq_nonneg _)]
-      exact h'
+    have hNlaw : HasLaw N (gaussianReal 0 V.toNNReal) P := hasLaw_noise_after E hσ b hΔ
     -- the past is independent of these increments
-    set A : Ω → Set.Iic b → ℝ := fun ω u => E.force u ω with hA
-    set D : Ω → ℝ≥0 → ℝ := fun ω r => W' r ω with hD
-    have hAm : Measurable A := Measurable.of_eval fun u => hR.measurable u
-    have hDm : Measurable D := Measurable.of_eval fun r =>
-      (hR.measurable _).sub (hR.measurable _)
-    have hv0 := E.aemeasurable_initialVelocity
-    have hDA : IndepFun D A P := hR.brownian.toIsPreBrownianReal.indepFun_shift b
-    have hv0AD : IndepFun E.initialVelocity (fun ω => (A ω, D ω)) P := by
-      have hΨ : Measurable fun f : ℝ≥0 → ℝ =>
-          ((fun u : Set.Iic b => f u), fun r => f (b + r) - f b) :=
-        Measurable.prodMk (Measurable.of_eval fun u => measurable_pi_apply _)
-          (Measurable.of_eval fun r => (measurable_pi_apply _).sub (measurable_pi_apply _))
-      exact E.independent.comp measurable_snd hΨ
-    have hind : IndepFun (fun ω => (E.initialVelocity ω, A ω)) D P := by
-      refine (indepFun_iff_map_prod_eq_prod_map_map (hv0.prodMk hAm.aemeasurable)
-        hDm.aemeasurable).2 ?_
-      have h1 := (indepFun_iff_map_prod_eq_prod_map_map hv0
-        (hAm.prodMk hDm).aemeasurable).1 hv0AD
-      have h2 := (indepFun_iff_map_prod_eq_prod_map_map hAm.aemeasurable
-        hDm.aemeasurable).1 hDA.symm
-      have h3 := (indepFun_iff_map_prod_eq_prod_map_map hv0 hAm.aemeasurable).1
-        (hv0AD.comp measurable_id measurable_fst)
-      rw [h2, ← Measure.prodAssoc_prod, ← h3] at h1
-      have h4 := congrArg (Measure.map MeasurableEquiv.prodAssoc.symm) h1
-      rw [MeasurableEquiv.map_symm_map] at h4
-      rw [← h4, AEMeasurable.map_map_of_aemeasurable
-        MeasurableEquiv.prodAssoc.symm.measurable.aemeasurable
-        (hv0.prodMk (hAm.prodMk hDm).aemeasurable)]
-      rfl
-    -- the combination of the earlier velocities is a function of the past
-    have hΦ : ∀ t : ℝ, ∃ Φ : (ℝ≥0 → ℝ) → ℝ, 0 ≤ t → Measurable Φ ∧
-        ∀ (W : ℝ≥0 → Ω → ℝ) (ω : Ω), Continuous (W · ω) → W 0 ω = 0 →
-          wienerIntegral (fun s => exp (-S.rate * (t - s)))
-            (fun s => S.rate * exp (-S.rate * (t - s))) (path W ω) t = Φ fun s => W s ω := by
-      intro t
-      by_cases ht : 0 ≤ t
-      · obtain ⟨Φ, h⟩ := exists_measurable_wienerIntegral (Ω := Ω) (hder t) (hcont t) ht
-        exact ⟨Φ, fun _ => h⟩
-      · exact ⟨0, fun h => (ht h).elim⟩
-    choose Φ hΦ using hΦ
-    set Ψ : ℝ × (Set.Iic b → ℝ) → ℝ := fun z => ∑ t ∈ I, l' t * (exp (-S.rate * t) * z.1
-      + S.noise / S.mass * Φ t fun u => z.2 ⟨min u b, min_le_right u b⟩) with hΨ
-    have hΨm : Measurable Ψ := by
-      refine Finset.measurable_fun_sum _ fun t _ => ?_
-      refine ((measurable_fst.const_mul _).add (Measurable.const_mul ?_ _)).const_mul _
-      exact (hΦ t t.2).1.comp (Measurable.of_eval fun u =>
-        (measurable_pi_apply _).comp measurable_snd)
-    have hpastΨ : (fun ω => ∑ t ∈ I, l' t * E.velocity S 0 t ω)
-        = fun ω => Ψ (E.initialVelocity ω, A ω) := by
-      funext ω
-      refine Finset.sum_congr rfl fun t ht => ?_
-      rw [E.velocity_zero_force]
-      congr 3
-      set Ws : ℝ≥0 → Ω → ℝ := fun u ω => E.force (min u b) ω with hWs
-      have h := (hΦ t t.2).2 Ws ω ((hR.continuous ω).comp (continuous_id.min continuous_const))
-        (by simp [hWs, hR.start])
-      have heq : EqOn (path E.force ω) (path Ws ω) (uIcc 0 (t : ℝ)) := by
-        intro u hu
-        rw [uIcc_of_le t.coe_nonneg] at hu
-        have h1 : u.toNNReal ≤ b :=
-          (Real.toNNReal_le_iff_le_coe.2 hu.2).trans (hmax t ht)
-        simp only [path, hWs, min_eq_left h1]
-      change _ = Φ t fun u => Ws u ω
-      rw [← h]
-      change noiseIntegral _ _ _ = noiseIntegral _ _ _
-      rw [noiseIntegral_eq, noiseIntegral_eq, dampedSolution, dampedSolution, expConvolution,
-        expConvolution, heq right_mem_uIcc]
-      congr 2
-      exact intervalIntegral.integral_congr fun u hu => by simp only [heq hu]
-    obtain ⟨ΦN, hΦNm, hΦN⟩ := exists_measurable_wienerIntegral (Ω := Ω) (hder ((a : ℝ) - b))
-      (hcont _) hΔ
-    have hNΦ : N = fun ω => S.noise / S.mass * ΦN (D ω) :=
-      funext fun ω => congrArg (S.noise / S.mass * ·) (hΦN W' ω (hW'c ω) (hW'0 ω))
+    obtain ⟨Ψ, hΨm, hpastΨ⟩ := exists_measurable_sum_velocity E S hmax l'
+    have hR := E.isRandomForce
+    obtain ⟨ΦN, hΦNm, hΦN⟩ := exists_measurable_wienerIntegral (Ω := Ω)
+      (f := fun s => exp (-S.rate * ((a : ℝ) - b - s)))
+      (f' := fun s => S.rate * exp (-S.rate * ((a : ℝ) - b - s))) (fun s => by
+        refine ((((hasDerivAt_id s).const_sub ((a : ℝ) - b)).const_mul (-S.rate)).exp).congr_deriv
+          ?_
+        simp only [id]
+        ring) (by fun_prop) hΔ
+    have hNΦ : N = fun ω => S.noise / S.mass * ΦN fun r => W' r ω :=
+      funext fun ω => congrArg (S.noise / S.mass * ·) (hΦN W' ω
+        (((hR.continuous ω).comp (continuous_const.add continuous_id)).sub continuous_const)
+        (by simp [hW']))
     have hindN : IndepFun (fun ω => ∑ t ∈ I, l' t * E.velocity S 0 t ω)
         (fun ω => l a * N ω) P := by
       rw [hpastΨ, hNΦ]
-      exact hind.comp hΨm ((hΦNm.const_mul (S.noise / S.mass)).const_mul (l a))
+      exact (indepFun_past_increments E b).comp hΨm
+        ((hΦNm.const_mul (S.noise / S.mass)).const_mul (l a))
     have hlaN := gaussianReal_const_mul hNlaw (l a)
     rw [mul_zero] at hlaN
     have hadd := gaussianReal_add_gaussianReal_of_indepFun hindN hpast hlaN

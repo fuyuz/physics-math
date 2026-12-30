@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.PiShear
 public import PhysicsMath.StatisticalMechanics.HardSpheres.PhaseSpace
 
 /-!

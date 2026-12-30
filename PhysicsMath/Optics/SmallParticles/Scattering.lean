@@ -26,7 +26,8 @@ nine times as strongly as red light of `700 nm`.
 Heaviside–Lorentz units with `c = 1`. Monochromatic quantities are `Re (p e^{-iωt})`.
 
 ## Main definitions
-- `realField ω p`, `meanScatteredPower p ω r`, `incidentIntensity E₀`
+- `meanScatteredPower p ω r`, `incidentIntensity E₀`; the real field `realField ω p` of an
+  amplitude is that of `GuidedWaves/MeanValues.lean`
 - `crossSection α ω`, `spherePolarizability a ε`
 
 ## Main results

@@ -15,6 +15,9 @@ For an attractive Coulomb potential and every `n ≥ 1` the number `E_n = E₁/n
 `2l + 1`. The multiplicity of `E_n` is at least `n²`. The assumptions are those of
 `Hamiltonian.lean`.
 
+That the rule of Bohr and Sommerfeld with Langer's replacement gives the levels of hydrogen is
+shown in `QuantumMechanics/Semiclassics/ExactQuantization.lean`.
+
 ## Main definitions
 - `HydrogenAtom.energyLevel n`: `E_n = E₁/n²`
 - `HydrogenAtom.radialProfile n l`: the radial factor

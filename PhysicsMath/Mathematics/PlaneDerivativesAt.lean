@@ -14,6 +14,7 @@ derivatives are written with `deriv`, and the hypotheses are local. Pure analysi
 assumption is used.
 
 ## Main results
+- `hasDerivAt_slice_time`, `hasDerivAt_slice_space`: the derivatives of the slices
 - `hasDerivAt_along_curve`: `d/dt h(t, γ(t)) = ∂ₜh + γ' ∂ₓh`
 - `hasDerivAt_time_deriv_space`: `∂ₜ∂ₓh = ∂ₓ∂ₜh` for a `C²` function
 - `contDiffAt_deriv`: the derivative of a `Cⁿ⁺¹` function is `Cⁿ`
@@ -28,12 +29,14 @@ namespace PhysicsMath.Mathematics
 
 variable {h : ℝ → ℝ → ℝ} {t x : ℝ} {n : ℕ∞ω}
 
-private theorem hasDerivAt_slice_time (hd : DifferentiableAt ℝ ↿h (t, x)) :
+/-- The derivative of `s ↦ h(s, x)` is the derivative of `h` in the direction `(1, 0)`. -/
+theorem hasDerivAt_slice_time (hd : DifferentiableAt ℝ ↿h (t, x)) :
     HasDerivAt (fun s => h s x) (fderiv ℝ ↿h (t, x) (1, 0)) t :=
   hd.hasFDerivAt.comp_hasDerivAt (f := fun s => (s, x)) t
     ((hasDerivAt_id t).prodMk (hasDerivAt_const t x))
 
-private theorem hasDerivAt_slice_space (hd : DifferentiableAt ℝ ↿h (t, x)) :
+/-- The derivative of `y ↦ h(t, y)` is the derivative of `h` in the direction `(0, 1)`. -/
+theorem hasDerivAt_slice_space (hd : DifferentiableAt ℝ ↿h (t, x)) :
     HasDerivAt (h t) (fderiv ℝ ↿h (t, x) (0, 1)) x :=
   hd.hasFDerivAt.comp_hasDerivAt (f := fun y => (t, y)) x
     ((hasDerivAt_const x t).prodMk (hasDerivAt_id x))

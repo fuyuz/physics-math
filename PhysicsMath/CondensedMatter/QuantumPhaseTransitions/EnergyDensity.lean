@@ -94,10 +94,9 @@ theorem tendsto_ringGroundEnergy_div (hJ : 0 < J) (hh : 0 ≤ h) :
   simp only [isingDispersion, ← mul_sum, sum_neg_distrib]
   ring
 
-omit [NeZero N] in
 /-- Changing the couplings of the bonds changes the energy expectation by at most the sum of the
 changes. -/
-theorem abs_chainForm_sub_le [NeZero N] (J J' h : Fin N → ℝ) (v : Finset (Fin N) → ℝ) :
+theorem abs_chainForm_sub_le (J J' h : Fin N → ℝ) (v : Finset (Fin N) → ℝ) :
     |v ⬝ᵥ (chainHamiltonian J h *ᵥ v) - v ⬝ᵥ (chainHamiltonian J' h *ᵥ v)|
       ≤ (∑ j, |J j - J' j|) * (v ⬝ᵥ v) := by
   have hbond : ∀ T, |bondEnergy J T - bondEnergy J' T| ≤ ∑ j, |J j - J' j| := by

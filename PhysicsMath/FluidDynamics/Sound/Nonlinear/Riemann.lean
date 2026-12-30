@@ -83,18 +83,6 @@ theorem hasDerivAt_localSoundSpeed {K γ ρ : ℝ} (hK : 0 < K) (hγ : 0 < γ) (
   field_simp
   linear_combination (-(γ - 1)) * hsq
 
-private theorem hasDerivAt_slice_time {f : ℝ → ℝ → ℝ} {t x : ℝ}
-    (hf : DifferentiableAt ℝ ↿f (t, x)) :
-    HasDerivAt (fun τ => f τ x) (fderiv ℝ ↿f (t, x) (1, 0)) t :=
-  hf.hasFDerivAt.comp_hasDerivAt (f := fun τ => (τ, x)) t
-    ((hasDerivAt_id t).prodMk (hasDerivAt_const t x))
-
-private theorem hasDerivAt_slice_space {f : ℝ → ℝ → ℝ} {t x : ℝ}
-    (hf : DifferentiableAt ℝ ↿f (t, x)) :
-    HasDerivAt (f t) (fderiv ℝ ↿f (t, x) (0, 1)) x :=
-  hf.hasFDerivAt.comp_hasDerivAt (f := fun y => (t, y)) x
-    ((hasDerivAt_const x t).prodMk (hasDerivAt_id x))
-
 namespace IsGasFlow
 
 variable {K γ t x : ℝ} {s : Set (ℝ × ℝ)} {ρ u : ℝ → ℝ → ℝ}

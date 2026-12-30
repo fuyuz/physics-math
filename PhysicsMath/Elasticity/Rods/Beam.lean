@@ -269,26 +269,6 @@ theorem exists_clampedFreeMode_iff (hm : 0 < m) (hB : 0 < B) (hL : 0 < L) (hk : 
 
 /-! ### The lowest root -/
 
-private theorem strictAntiOn_cos_mul_cosh : StrictAntiOn (fun x => cos x * cosh x) (Icc 0 π) := by
-  -- the derivative is `-(sin cosh - cos sinh)`, and this difference increases from `0`
-  have hmono : StrictMonoOn (fun x => sin x * cosh x - cos x * sinh x) (Icc 0 π) := by
-    refine strictMonoOn_of_deriv_pos (convex_Icc _ _) (by fun_prop) fun x hx => ?_
-    rw [interior_Icc] at hx
-    have h := ((hasDerivAt_sin x).mul (hasDerivAt_cosh x)).sub
-      ((hasDerivAt_cos x).mul (hasDerivAt_sinh x))
-    have h' : HasDerivAt (fun x => sin x * cosh x - cos x * sinh x) (2 * sin x * sinh x) x :=
-      h.congr_deriv (by ring)
-    rw [h'.deriv]
-    exact mul_pos (mul_pos two_pos (sin_pos_of_pos_of_lt_pi hx.1 hx.2)) (sinh_pos_iff.2 hx.1)
-  refine strictAntiOn_of_deriv_neg (convex_Icc _ _) (by fun_prop) fun x hx => ?_
-  rw [interior_Icc] at hx
-  have h' : HasDerivAt (fun x => cos x * cosh x) (-sin x * cosh x + cos x * sinh x) x :=
-    (hasDerivAt_cos x).mul (hasDerivAt_cosh x)
-  rw [h'.deriv]
-  have h := hmono (left_mem_Icc.2 pi_pos.le) (Ioo_subset_Icc_self hx) hx.1
-  simp only [sin_zero, sinh_zero, zero_mul, mul_zero, sub_zero] at h
-  linarith
-
 private theorem neg_one_lt_at : -1 < cos 1.875 * cosh 1.875 := by
   have h1 := abs_le.1 (abs_cos_sub_taylor_le (x := 1.875) (by norm_num))
   have h2 := abs_le.1 (abs_cosh_sub_taylor_le (x := 1.875) (by norm_num))

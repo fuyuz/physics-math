@@ -88,11 +88,10 @@ theorem Icc_node_subset {N j : ℕ} (hj : j < N) :
     exact sub_le_sub_left (mul_le_mul_of_nonneg_right this hΔ) _
   · exact sub_le_self _ (mul_nonneg (Nat.cast_nonneg j) hΔ)
 
-/-- On the barrier, `χ` agrees with a classical solution of the equation with the continuous
-coefficient `2m(V - E)/ħ²`. -/
-private theorem exists_classical :
-    ∃ η ξ : ℝ → ℂ, (∀ x, HasDerivAt η (ξ x) x) ∧
-      (∀ x, HasDerivAt ξ (waveCoefficient S.mass ħ S.inner E x • η x) x) ∧
+/-- The solution that is `e^{ik(x-b)}` to the right of the barrier agrees on the barrier with a
+solution `η` of the equation with the continuous potential `V` of the barrier. -/
+theorem exists_stationaryState_inner :
+    ∃ η ξ : ℝ → ℂ, IsStationaryState S.mass ħ S.inner E η ξ ∧
       η S.right = 1 ∧ ξ S.right = I * S.wavenumber ħ E ∧
       η S.left = S.rightSolution ħ E S.left ∧ ξ S.left = S.rightDeriv ħ E S.left := by
   have hc := continuous_waveCoefficient S.continuous_inner S.mass ħ E
@@ -104,8 +103,8 @@ private theorem exists_classical :
       rw [waveCoefficient, waveCoefficient, potential,
         indicator_of_mem (Ioo_subset_Icc_self hx)])
     ((S.rightSolution_right ħ E).trans h0.symm) ((S.rightDeriv_right ħ E).trans h1.symm)
-  exact ⟨η, ξ, h.hasDerivAt, h.hasDerivAt_deriv hc, h0, h1,
-    (e.1 ⟨le_rfl, S.left_le_right⟩).symm, (e.2 ⟨le_rfl, S.left_le_right⟩).symm⟩
+  exact ⟨η, ξ, h, h0, h1, (e.1 ⟨le_rfl, S.left_le_right⟩).symm,
+    (e.2 ⟨le_rfl, S.left_le_right⟩).symm⟩
 
 variable {ħ E}
 
@@ -133,7 +132,9 @@ theorem le_inv_transmission {N : ℕ} (hN : N ≠ 0) (p : ℕ → ℝ) (hp0 : �
     (hp : ∀ j < N, ∀ x ∈ Icc (S.node N (j + 1)) (S.node N j), p j ≤ S.momentum E x) :
     (∏ j ∈ range N, Real.cosh (p j / ħ * ((S.right - S.left) / N))) ^ 2 / 4
       ≤ (S.transmission ħ E)⁻¹ := by
-  obtain ⟨η, ξ, d1, d2, h0, h1, ha, -⟩ := S.exists_classical ħ E
+  obtain ⟨η, ξ, h, h0, h1, ha, -⟩ := S.exists_stationaryState_inner ħ E
+  have d1 := h.hasDerivAt
+  have d2 := h.hasDerivAt_deriv (continuous_waveCoefficient S.continuous_inner S.mass ħ E)
   set Δ := (S.right - S.left) / N with hΔ
   have r1 : ∀ x, HasDerivAt (fun x => (η x).re) (ξ x).re x := fun x =>
     Complex.reCLM.hasFDerivAt.comp_hasDerivAt x (d1 x)
@@ -195,7 +196,9 @@ theorem inv_transmission_le {N : ℕ} (hN : N ≠ 0) (P : ℕ → ℝ) {ε B : �
           * (1 + 2 * S.mass * E)) / 4
         * Real.exp (2 * ((S.right - S.left) / N * ∑ j ∈ range N, P j) / ħ) := by
   have hm := S.mass_pos
-  obtain ⟨η, ξ, d1, d2, h0, h1, ha, hb⟩ := S.exists_classical ħ E
+  obtain ⟨η, ξ, h, h0, h1, ha, hb⟩ := S.exists_stationaryState_inner ħ E
+  have d1 := h.hasDerivAt
+  have d2 := h.hasDerivAt_deriv (continuous_waveCoefficient S.continuous_inner S.mass ħ E)
   set Δ := (S.right - S.left) / N with hΔ
   have hΔ0 : 0 ≤ Δ := S.step_nonneg N
   set G : ℝ → ℝ := fun x => ‖η x‖ ^ 2 + ħ ^ 2 * ‖ξ x‖ ^ 2 with hG

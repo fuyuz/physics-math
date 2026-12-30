@@ -160,6 +160,90 @@ private theorem integral_two_mul_pow_mul_exp_neg_sq (k : ℕ) :
   rw [integral_const_mul, h]
   ring
 
+/-- The position of `n √x`, where `n = a ⌊s / (a √x)⌋ + p`: it is within `a √x` of `s` from
+below and within `p √x` from above. -/
+private theorem index_mul_sqrt_bounds {a p : ℕ} (ha : 0 < a) {x s : ℝ} (hx : 0 < x)
+    (hs : 0 ≤ s) :
+    s - a * √x ≤ (a * ⌊s * (a * √x)⁻¹⌋₊ + p : ℕ) * √x ∧
+      ((a * ⌊s * (a * √x)⁻¹⌋₊ + p : ℕ) : ℝ) * √x ≤ s + p * √x := by
+  have ha' : (0 : ℝ) < a := Nat.cast_pos.2 ha
+  have hy0 : 0 < √x := sqrt_pos.2 hx
+  set t := s * (a * √x)⁻¹ with ht
+  have ht0 : 0 ≤ t := by positivity
+  have e : t * (a * √x) = s := by
+    rw [ht]
+    field_simp
+  have hay : 0 ≤ a * √x := by positivity
+  have h3 := mul_le_mul_of_nonneg_right (Nat.floor_le ht0) hay
+  have h4 := mul_le_mul_of_nonneg_right (Nat.lt_floor_add_one t).le hay
+  have h7 : 0 ≤ (p : ℝ) * √x := by positivity
+  have en : ((a * ⌊t⌋₊ + p : ℕ) : ℝ) * √x = (⌊t⌋₊ : ℝ) * (a * √x) + p * √x := by
+    push_cast
+    ring
+  constructor <;> rw [en] <;> linarith
+
+/-- A bound that does not depend on `x ∈ (0, 1)` for the term of the sum with `n √x` near `s`. -/
+private theorem rotor_term_le_dominating {a p k : ℕ} {x s m : ℝ} (hx : 0 < x) (hx1 : x < 1)
+    (hm0 : 0 ≤ m) (h1 : s - a ≤ m * √x) (h2 : m * √x ≤ s + p) :
+    (x * (m * (m + 1))) ^ k * (√x * (2 * m + 1)) * exp (-(m * (m + 1) * x))
+      ≤ ((s + p) * (s + p + 1)) ^ k * (2 * (s + p) + 1) * (exp (a + 1) * exp (-s)) := by
+  have hy1 : √x ≤ 1 := by
+    rw [sqrt_le_left zero_le_one]
+    linarith
+  have hy2 : √x ^ 2 = x := sq_sqrt hx.le
+  have hu0 : 0 ≤ m * √x := by positivity
+  have hxm : x * (m * (m + 1)) = (m * √x) * (m * √x + √x) := by
+    linear_combination (-(m * (m + 1))) * hy2
+  have hA : x * (m * (m + 1)) ≤ (s + p) * (s + p + 1) := by
+    rw [hxm]
+    exact mul_le_mul h2 (add_le_add h2 hy1) (by positivity) (hu0.trans h2)
+  have hB : √x * (2 * m + 1) ≤ 2 * (s + p) + 1 := by linear_combination 2 * h2 + hy1
+  have hE : exp (-(m * (m + 1) * x)) ≤ exp (a + 1) * exp (-s) := by
+    rw [← exp_add]
+    refine exp_le_exp.2 ?_
+    have h3 : (m * √x) ^ 2 ≤ m * (m + 1) * x := by
+      have : m ^ 2 ≤ m * (m + 1) := by
+        rw [sq]
+        exact mul_le_mul_of_nonneg_left (by linarith) hm0
+      have := mul_le_mul_of_nonneg_right this hx.le
+      rwa [mul_pow, hy2]
+    have h4 : s - a - 1 ≤ (m * √x) ^ 2 := by
+      rcases le_or_gt (s - a) 0 with h | h
+      · linarith [sq_nonneg (m * √x)]
+      · have := pow_le_pow_left₀ h.le h1 2
+        have : s - a - 1 ≤ (s - a) ^ 2 := by nlinarith [sq_nonneg (s - a - 1 / 2)]
+        linarith
+    linarith
+  have h0 : 0 ≤ x * (m * (m + 1)) := by positivity
+  have hsp : 0 ≤ (s + p) * (s + p + 1) := h0.trans hA
+  exact mul_le_mul (mul_le_mul (pow_le_pow_left₀ h0 hA k) hB (by positivity)
+    (pow_nonneg hsp k)) hE (exp_pos _).le
+    (mul_nonneg (pow_nonneg hsp k)
+      ((mul_nonneg (sqrt_nonneg x) (by linarith : (0 : ℝ) ≤ 2 * m + 1)).trans hB))
+
+/-- The term of the sum with `n √x → s` tends to the integrand `2 s^{2k+1} e^{-s²}`. -/
+private theorem tendsto_rotor_term {l : Filter ℝ} {m : ℝ → ℝ} {s : ℝ} (k : ℕ)
+    (hl : ∀ᶠ x in l, 0 < x) (hy : Tendsto (fun x => √x) l (𝓝 0))
+    (hu : Tendsto (fun x => m x * √x) l (𝓝 s)) :
+    Tendsto (fun x => (x * (m x * (m x + 1))) ^ k * (√x * (2 * m x + 1))
+        * exp (-(m x * (m x + 1) * x))) l (𝓝 (2 * s ^ (2 * k + 1) * exp (-s ^ 2))) := by
+  have h1 := (((hu.mul (hu.add hy)).pow k).mul ((hu.const_mul 2).add hy)).mul
+    (hu.mul (hu.add hy)).neg.rexp
+  have e : (s * (s + 0)) ^ k * (2 * s + 0) * exp (-(s * (s + 0)))
+      = 2 * s ^ (2 * k + 1) * exp (-s ^ 2) := by
+    rw [add_zero, add_zero, ← sq, ← pow_mul, pow_succ]
+    ring
+  rw [e] at h1
+  refine h1.congr' ?_
+  filter_upwards [hl] with x hx
+  have hy2 : √x ^ 2 = x := sq_sqrt hx.le
+  have e1 : m x * √x * (m x * √x + √x) = x * (m x * (m x + 1)) := by
+    linear_combination (m x * (m x + 1)) * hy2
+  have e2 : 2 * (m x * √x) + √x = √x * (2 * m x + 1) := by ring
+  have e3 : x * (m x * (m x + 1)) = m x * (m x + 1) * x := by ring
+  simp only [e1, e2]
+  rw [e3]
+
 /-- **The behaviour for small `x`**: `x^{k+1} M_k(x) → k!/a`. -/
 theorem tendsto_pow_mul_rotorMoment {a : ℕ} (ha : 0 < a) (p k : ℕ) :
     Tendsto (fun x => x ^ (k + 1) * rotorMoment a p k x) (𝓝[>] 0)
@@ -173,32 +257,6 @@ theorem tendsto_pow_mul_rotorMoment {a : ℕ} (ha : 0 < a) (p k : ℕ) :
   have hsmall : ∀ᶠ x : ℝ in 𝓝[>] 0, 0 < x ∧ x < 1 := by
     filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (gt_mem_nhds one_pos)] with x h1 h2
     exact ⟨h1, h2⟩
-  -- the position of `n √x`
-  have hpos : ∀ x s : ℝ, 0 < x → x < 1 → 0 < s →
-      s - a ≤ n x s * √x ∧ (n x s : ℝ) * √x ≤ s + p := by
-    intro x s hx hx1 hs
-    have hy : 0 < √x := sqrt_pos.2 hx
-    have hy1 : √x ≤ 1 := by
-      rw [sqrt_le_left zero_le_one]
-      linarith
-    set t := s * (a * √x)⁻¹ with ht
-    have ht0 : 0 ≤ t := by positivity
-    have e : s = t * (a * √x) := by
-      rw [ht]
-      field_simp
-    have h1 := Nat.floor_le ht0
-    have h2 := Nat.lt_floor_add_one t
-    have hay : 0 ≤ a * √x := by positivity
-    have h3 := mul_le_mul_of_nonneg_right h1 hay
-    have h4 := mul_le_mul_of_nonneg_right h2.le hay
-    have h5 : (p : ℝ) * √x ≤ p := mul_le_of_le_one_right (Nat.cast_nonneg p) hy1
-    have h6 : (a : ℝ) * √x ≤ a := mul_le_of_le_one_right ha'.le hy1
-    have h7 : 0 ≤ (p : ℝ) * √x := by positivity
-    have en : (n x s : ℝ) * √x = (⌊t⌋₊ : ℝ) * (a * √x) + p * √x := by
-      simp only [hn, ← ht]
-      push_cast
-      ring
-    constructor <;> rw [en] <;> linarith
   have hFm : ∀ x, Measurable (F x) := by
     intro x
     have h0 : Measurable fun s : ℝ => ⌊s * (a * √x)⁻¹⌋₊ :=
@@ -212,43 +270,14 @@ theorem tendsto_pow_mul_rotorMoment {a : ℕ} (ha : 0 < a) (p k : ℕ) :
     have hy1 : √x ≤ 1 := by
       rw [sqrt_le_left zero_le_one]
       linarith
-    have hy2 : √x ^ 2 = x := sq_sqrt hx.le
-    obtain ⟨h1, h2⟩ := hpos x s hx hx1 hs
-    set m : ℝ := (n x s : ℝ) with hm
-    have hm0 : 0 ≤ m := Nat.cast_nonneg _
-    have hu0 : 0 ≤ m * √x := by positivity
-    have hxm : x * (m * (m + 1)) = (m * √x) * (m * √x + √x) := by
-      linear_combination (-(m * (m + 1))) * hy2
-    have hA : x * (m * (m + 1)) ≤ (s + p) * (s + p + 1) := by
-      rw [hxm]
-      exact mul_le_mul h2 (add_le_add h2 hy1) (by positivity) (hu0.trans h2)
-    have hB : √x * (2 * m + 1) ≤ 2 * (s + p) + 1 := by linear_combination 2 * h2 + hy1
-    have hE : exp (-(m * (m + 1) * x)) ≤ exp (a + 1) * exp (-s) := by
-      rw [← exp_add]
-      refine exp_le_exp.2 ?_
-      have h3 : (m * √x) ^ 2 ≤ m * (m + 1) * x := by
-        have : m ^ 2 ≤ m * (m + 1) := by
-          rw [sq]
-          exact mul_le_mul_of_nonneg_left (by linarith) hm0
-        have := mul_le_mul_of_nonneg_right this hx.le
-        rwa [mul_pow, hy2]
-      have h4 : s - a - 1 ≤ (m * √x) ^ 2 := by
-        rcases le_or_gt (s - a) 0 with h | h
-        · linarith [sq_nonneg (m * √x)]
-        · have := pow_le_pow_left₀ h.le h1 2
-          have : s - a - 1 ≤ (s - a) ^ 2 := by nlinarith [sq_nonneg (s - a - 1 / 2)]
-          linarith
-      linarith
-    have h0 : 0 ≤ x * (m * (m + 1)) := by positivity
-    have h01 : 0 ≤ (x * (m * (m + 1))) ^ k * (√x * (2 * m + 1)) := by positivity
+    obtain ⟨h1, h2⟩ := index_mul_sqrt_bounds (p := p) ha hx hs.le
+    have h := rotor_term_le_dominating (a := a) (p := p) (k := k) (s := s) (m := n x s) hx hx1
+      (Nat.cast_nonneg _)
+      ((sub_le_sub_left (mul_le_of_le_one_right ha'.le hy1) s).trans h1)
+      (h2.trans (add_le_add_right (mul_le_of_le_one_right (Nat.cast_nonneg p) hy1) s))
     rw [hF, hD]
-    simp only [← hm]
-    rw [norm_of_nonneg (div_nonneg (mul_nonneg h01 (exp_pos _).le) ha'.le)]
-    refine div_le_div_of_nonneg_right ?_ ha'.le
-    have hsp : 0 ≤ (s + p) * (s + p + 1) := h0.trans hA
-    exact mul_le_mul (mul_le_mul (pow_le_pow_left₀ h0 hA k) hB (by positivity)
-      (pow_nonneg hsp k)) hE (exp_pos _).le
-      (mul_nonneg (pow_nonneg hsp k) (by positivity))
+    rw [norm_of_nonneg (div_nonneg (by positivity) ha'.le)]
+    exact div_le_div_of_nonneg_right h ha'.le
   have hDint : IntegrableOn D (Ioi 0) := by
     have h := (integrableOn_polynomial_mul_exp_neg
       (((Polynomial.X + Polynomial.C (p : ℝ)) * (Polynomial.X + Polynomial.C (p : ℝ) + 1)) ^ k
@@ -273,45 +302,10 @@ theorem tendsto_pow_mul_rotorMoment {a : ℕ} (ha : 0 < a) (p k : ℕ) :
       have hb : ∀ᶠ x : ℝ in 𝓝[>] 0, s - a * √x ≤ n x s * √x ∧
           (n x s : ℝ) * √x ≤ s + p * √x := by
         filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
-        have hy0 : 0 < √x := sqrt_pos.2 hx
-        set t := s * (a * √x)⁻¹ with ht
-        have ht0 : 0 ≤ t := by
-          have : (0 : ℝ) < s := hs
-          positivity
-        have e : t * (a * √x) = s := by
-          rw [ht]
-          field_simp
-        have hay : 0 ≤ a * √x := by positivity
-        have h3 := mul_le_mul_of_nonneg_right (Nat.floor_le ht0) hay
-        have h4 := mul_le_mul_of_nonneg_right (Nat.lt_floor_add_one t).le hay
-        have h7 : 0 ≤ (p : ℝ) * √x := by positivity
-        have en : (n x s : ℝ) * √x = (⌊t⌋₊ : ℝ) * (a * √x) + p * √x := by
-          simp only [hn, ← ht]
-          push_cast
-          ring
-        constructor <;> rw [en] <;> linarith
+        exact index_mul_sqrt_bounds ha hx (le_of_lt hs)
       exact tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo hhi (hb.mono fun _ h => h.1)
         (hb.mono fun _ h => h.2)
-    have h1 : Tendsto (fun x => ((n x s : ℝ) * √x * ((n x s : ℝ) * √x + √x)) ^ k
-        * (2 * ((n x s : ℝ) * √x) + √x)
-        * exp (-((n x s : ℝ) * √x * ((n x s : ℝ) * √x + √x))) / a) (𝓝[>] 0)
-        (𝓝 ((s * (s + 0)) ^ k * (2 * s + 0) * exp (-(s * (s + 0))) / a)) :=
-      ((((hu.mul (hu.add hy)).pow k).mul ((hu.const_mul 2).add hy)).mul
-        (hu.mul (hu.add hy)).neg.rexp).div_const _
-    have e : (s * (s + 0)) ^ k * (2 * s + 0) * exp (-(s * (s + 0))) / a
-        = 2 * s ^ (2 * k + 1) * exp (-s ^ 2) / a := by
-      rw [add_zero, add_zero, ← sq, ← pow_mul, pow_succ]
-      ring
-    rw [e] at h1
-    refine h1.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
-    have hy2 : √x ^ 2 = x := sq_sqrt hx.le
-    have e1 : (n x s : ℝ) * √x * ((n x s : ℝ) * √x + √x) = x * ((n x s : ℝ) * (n x s + 1)) := by
-      linear_combination ((n x s : ℝ) * (n x s + 1)) * hy2
-    have e2 : 2 * ((n x s : ℝ) * √x) + √x = √x * (2 * n x s + 1) := by ring
-    have e3 : x * ((n x s : ℝ) * (n x s + 1)) = (n x s : ℝ) * (n x s + 1) * x := by ring
-    simp only [hF, e1, e2]
-    rw [e3]
+    exact (tendsto_rotor_term k self_mem_nhdsWithin hy hu).div_const _
   have hdct : Tendsto (fun x => ∫ s in Ioi (0 : ℝ), F x s) (𝓝[>] 0)
       (𝓝 (∫ s in Ioi (0 : ℝ), 2 * s ^ (2 * k + 1) * exp (-s ^ 2) / a)) := by
     refine tendsto_integral_filter_of_dominated_convergence D

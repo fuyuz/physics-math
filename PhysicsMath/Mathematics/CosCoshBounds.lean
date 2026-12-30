@@ -1,17 +1,22 @@
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-!
-# Numerical bounds for cos and cosh
+# Bounds for cos and cosh
 
 Taylor polynomials of degree ten of `cos` and `cosh` with the error `2|x|¹²/12!`, valid for
-`|x| ≤ 6`. Pure analysis; no physical assumption is used.
+`|x| ≤ 6`, and the monotonicity of their product. Pure analysis; no physical assumption is used.
 
 ## Main results
 - `abs_cos_sub_taylor_le`, `abs_cosh_sub_taylor_le`
+- `strictAntiOn_cos_mul_cosh`
 -/
 
 @[expose] public section
@@ -19,6 +24,31 @@ Taylor polynomials of degree ten of `cos` and `cosh` with the error `2|x|¹²/12
 open Complex Finset
 
 namespace PhysicsMath.Mathematics
+
+/-- `cos x cosh x` decreases strictly on `[0, π]`. -/
+theorem strictAntiOn_cos_mul_cosh :
+    StrictAntiOn (fun x => Real.cos x * Real.cosh x) (Set.Icc 0 Real.pi) := by
+  -- the derivative is `-(sin cosh - cos sinh)`, and this difference increases from `0`
+  have hmono : StrictMonoOn (fun x => Real.sin x * Real.cosh x - Real.cos x * Real.sinh x)
+      (Set.Icc 0 Real.pi) := by
+    refine strictMonoOn_of_deriv_pos (convex_Icc _ _) (by fun_prop) fun x hx => ?_
+    rw [interior_Icc] at hx
+    have h := ((Real.hasDerivAt_sin x).mul (Real.hasDerivAt_cosh x)).sub
+      ((Real.hasDerivAt_cos x).mul (Real.hasDerivAt_sinh x))
+    have h' : HasDerivAt (fun x => Real.sin x * Real.cosh x - Real.cos x * Real.sinh x)
+        (2 * Real.sin x * Real.sinh x) x := h.congr_deriv (by ring)
+    rw [h'.deriv]
+    exact mul_pos (mul_pos two_pos (Real.sin_pos_of_pos_of_lt_pi hx.1 hx.2))
+      (Real.sinh_pos_iff.2 hx.1)
+  refine strictAntiOn_of_deriv_neg (convex_Icc _ _) (by fun_prop) fun x hx => ?_
+  rw [interior_Icc] at hx
+  have h' : HasDerivAt (fun x => Real.cos x * Real.cosh x)
+      (-Real.sin x * Real.cosh x + Real.cos x * Real.sinh x) x :=
+    (Real.hasDerivAt_cos x).mul (Real.hasDerivAt_cosh x)
+  rw [h'.deriv]
+  have h := hmono (Set.left_mem_Icc.2 Real.pi_pos.le) (Set.Ioo_subset_Icc_self hx) hx.1
+  simp only [Real.sin_zero, Real.sinh_zero, zero_mul, mul_zero, sub_zero] at h
+  linarith
 
 private theorem norm_exp_sub_sum_le {z : ℂ} (hz : ‖z‖ ≤ 6) :
     ‖exp z - ∑ m ∈ range 12, z ^ m / (m.factorial : ℂ)‖

@@ -1,7 +1,6 @@
 module
 
 public import PhysicsMath.StatisticalMechanics.HardSpheres.NearTriples
-public import PhysicsMath.Mathematics.PiShear
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import PhysicsMath.StatisticalMechanics.HardSpheres.MatchedFlow
 

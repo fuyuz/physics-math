@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Topology.Algebra.Order.Floor
 public import PhysicsMath.StatisticalMechanics.LorentzGas.GainTerm
 
 /-!

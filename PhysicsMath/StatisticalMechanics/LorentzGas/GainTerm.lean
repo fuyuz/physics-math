@@ -1,10 +1,5 @@
 module
 
-public import Mathlib.Analysis.Calculus.ParametricIntegral
-public import Mathlib.Analysis.Normed.Group.FunctionSeries
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-public import Mathlib.MeasureTheory.Integral.DominatedConvergence
-public import Mathlib.Topology.Algebra.Order.Floor
 public import PhysicsMath.StatisticalMechanics.LorentzGas.RandomFlight
 
 

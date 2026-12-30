@@ -94,6 +94,129 @@ private theorem abs_le_of_weak {K ε B : ℝ} (hT : 0 ≤ T) (hK : ∀ t ∈ Icc
   have h5 : |y t| ≤ M := max ht
   linarith
 
+private theorem exists_primitive_zero {g : ℝ → ℝ} (hg : Continuous g) (T : ℝ) :
+    ∃ G : ℝ → ℝ, (∀ t, HasDerivAt G (g t) t) ∧ G 0 = 0 ∧ Continuous G ∧
+      G T = ∫ t in (0 : ℝ)..T, g t := by
+  have d : ∀ t, HasDerivAt (fun t => ∫ s in (0 : ℝ)..t, g s) (g t) t := fun t =>
+    (hg.integral_hasStrictDerivAt 0 t).hasDerivAt
+  exact ⟨_, d, integral_same, continuous_iff_continuousAt.2 fun t => (d t).continuousAt, rfl⟩
+
+/-- **The expansion to second order in `ε`** of the solution of `y'' = -ε V y` with the initial
+values `α` and `β`: `W'' = V (α + β t)` and `Z'' = V W` with vanishing initial values give the
+first two orders, and the remainder is of third order. -/
+private theorem abs_sub_expansion_le {W W' Z Z' : ℝ → ℝ} {K ε B α β : ℝ} (hT : 0 ≤ T)
+    (hK : ∀ t ∈ Icc 0 T, |V t| ≤ K) (hsmall : |ε| * K * T ^ 2 ≤ 1 / 2)
+    (hy : ∀ t, HasDerivAt y (y' t) t) (hy' : ∀ t, HasDerivAt y' (-ε * V t * y t) t)
+    (h0 : y 0 = α) (h1 : y' 0 = β) (hB : ∀ t ∈ Icc 0 T, |α + β * t| ≤ B)
+    (dW : ∀ t, HasDerivAt W (W' t) t) (dW' : ∀ t, HasDerivAt W' (V t * (α + β * t)) t)
+    (W0 : W 0 = 0) (W0' : W' 0 = 0)
+    (dZ : ∀ t, HasDerivAt Z (Z' t) t) (dZ' : ∀ t, HasDerivAt Z' (V t * W t) t)
+    (Z0 : Z 0 = 0) (Z0' : Z' 0 = 0) :
+    |y T - (α + β * T - ε * W T + ε ^ 2 * Z T)| ≤ |ε| ^ 3 * (2 * B * K ^ 3 * T ^ 6) ∧
+      |y' T - (β - ε * W' T + ε ^ 2 * Z' T)| ≤ |ε| ^ 3 * (2 * B * K ^ 3 * T ^ 5) := by
+  have h0m : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT⟩
+  have hTm : T ∈ Icc 0 T := ⟨hT, le_rfl⟩
+  have hK0 : 0 ≤ K := (abs_nonneg _).trans (hK 0 h0m)
+  have mulV : ∀ (r : ℝ → ℝ) (B : ℝ), (∀ t ∈ Icc 0 T, |r t| ≤ B) →
+      ∀ t ∈ Icc 0 T, |-ε * V t * r t| ≤ |ε| * K * B := fun r B hr t ht => by
+    rw [abs_mul, abs_mul, abs_neg]
+    exact mul_le_mul (mul_le_mul_of_nonneg_left (hK t ht) (abs_nonneg ε)) (hr t ht)
+      (abs_nonneg _) (mul_nonneg (abs_nonneg ε) hK0)
+  have b : ∀ t ∈ Icc 0 T, |y t| ≤ 2 * B :=
+    abs_le_of_weak hT hK hsmall hy hy' fun t ht => by
+      rw [h0, h1]
+      exact hB t ht
+  have dz : ∀ t, HasDerivAt (fun t => α + β * t) β t := fun t => by
+    simpa using ((hasDerivAt_id t).const_mul β).const_add α
+  have a1 : ∀ t ∈ Icc 0 T, |y t - (α + β * t)| ≤ |ε| * K * (2 * B) * T ^ 2 := by
+    intro t ht
+    have h := (abs_sub_le_of_second_deriv (y := fun t => y t - (α + β * t))
+      (y' := fun t => y' t - β) (fun t => (hy t).sub (dz t)) (fun t => (hy' t).sub_const β)
+      (mulV _ _ b) t ht).1
+    simpa [h0, h1] using h
+  have a2 : ∀ t ∈ Icc 0 T,
+      |y t - (α + β * t) + ε * W t| ≤ |ε| * K * (|ε| * K * (2 * B) * T ^ 2) * T ^ 2 := by
+    intro t ht
+    have h := (abs_sub_le_of_second_deriv (y := fun t => y t - (α + β * t) + ε * W t)
+      (y' := fun t => y' t - β + ε * W' t) (f := fun t => -ε * V t * (y t - (α + β * t)))
+      (fun t => ((hy t).sub (dz t)).add ((dW t).const_mul ε))
+      (fun t => (((hy' t).sub_const β).add ((dW' t).const_mul ε)).congr_deriv (by ring))
+      (mulV _ _ a1) t ht).1
+    simpa [h0, h1, W0, W0'] using h
+  have h := abs_sub_le_of_second_deriv
+    (y := fun t => y t - (α + β * t) + ε * W t - ε ^ 2 * Z t)
+    (y' := fun t => y' t - β + ε * W' t - ε ^ 2 * Z' t)
+    (f := fun t => -ε * V t * (y t - (α + β * t) + ε * W t))
+    (fun t => (((hy t).sub (dz t)).add ((dW t).const_mul ε)).sub ((dZ t).const_mul (ε ^ 2)))
+    (fun t => ((((hy' t).sub_const β).add ((dW' t).const_mul ε)).sub
+      ((dZ' t).const_mul (ε ^ 2))).congr_deriv (by ring))
+    (mulV _ _ a2) T hTm
+  simp only [h0, h1, W0, W0', Z0, Z0', mul_zero, add_zero, sub_zero, sub_self, zero_mul] at h
+  constructor
+  · rw [show y T - (α + β * T - ε * W T + ε ^ 2 * Z T)
+      = y T - (α + β * T) + ε * W T - ε ^ 2 * Z T by ring]
+    exact h.1.trans (le_of_eq (by ring))
+  · rw [show y' T - (β - ε * W' T + ε ^ 2 * Z' T)
+      = y' T - β + ε * W' T - ε ^ 2 * Z' T by ring]
+    exact h.2.trans (le_of_eq (by ring))
+
+/-- The second order of the trace: with `P' = U`, `W₁'' = V t`, `W₂'' = V (P - U(0) t)` and
+`W₃'' = V W₁`, one has `W₂(T) + W₃'(T) = -T ∫₀ᵀ U²`. -/
+private theorem second_order_trace {P W1 W2 W2' W3' : ℝ → ℝ}
+    (hU : ∀ t, HasDerivAt U (V t) t) (dP : ∀ t, HasDerivAt P (U t) t)
+    (P0 : P 0 = 0) (PT : P T = 0) (U_T : U T = U 0)
+    (dW1 : ∀ t, HasDerivAt W1 (t * U t - P t) t) (W10 : W1 0 = 0)
+    (dW2' : ∀ t, HasDerivAt W2' (V t * (P t - U 0 * t)) t) (W2'0 : W2' 0 = 0)
+    (dW2 : ∀ t, HasDerivAt W2 (W2' t) t) (W20 : W2 0 = 0)
+    (dW3' : ∀ t, HasDerivAt W3' (V t * W1 t) t) (W3'0 : W3' 0 = 0) :
+    W2 T + W3' T = -(T * ∫ t in (0 : ℝ)..T, U t ^ 2) := by
+  have cU : Continuous U := continuous_iff_continuousAt.2 fun t => (hU t).continuousAt
+  obtain ⟨Q, dQ, Q0, -, QT⟩ :=
+    exists_primitive_zero (g := fun t => U t ^ 2) (cU.pow 2) T
+  obtain ⟨R, dR, R0, -, -⟩ :=
+    exists_primitive_zero (g := fun t => t * U t) (continuous_id.mul cU) T
+  set g : ℝ → ℝ := fun t => (T - t) * (P t - U 0 * t) + W1 t with hg
+  have dg : ∀ t, HasDerivAt g (-2 * P t + T * U t - T * U 0 + 2 * U 0 * t) t := fun t => by
+    refine ((((hasDerivAt_id t).const_sub T).mul
+      ((dP t).sub ((hasDerivAt_id t).const_mul (U 0)))).add (dW1 t)).congr_deriv ?_
+    simp only [id_eq, Pi.sub_apply]
+    ring
+  set J1 : ℝ → ℝ := fun t => (T - t) * W2' t + W2 t + W3' t with hJ1
+  set J2 : ℝ → ℝ := fun t =>
+    U t * g t - (-(P t) ^ 2 + T * Q t - T * U 0 * P t + 2 * U 0 * R t) with hJ2
+  have d1 : ∀ t, HasDerivAt J1 (V t * g t) t := fun t => by
+    refine (((((hasDerivAt_id t).const_sub T).mul (dW2' t)).add (dW2 t)).add
+      (dW3' t)).congr_deriv ?_
+    simp only [hg, id_eq]
+    ring
+  have d2 : ∀ t, HasDerivAt J2 (V t * g t) t := fun t => by
+    have h := ((hU t).mul (dg t)).sub
+      ((((((dP t).pow 2).neg).add ((dQ t).const_mul T)).sub ((dP t).const_mul (T * U 0))).add
+        ((dR t).const_mul (2 * U 0)))
+    refine h.congr_deriv ?_
+    push_cast
+    ring
+  have d : ∀ t, HasDerivAt (fun t => J1 t - J2 t) 0 t := fun t =>
+    ((d1 t).sub (d2 t)).congr_deriv (sub_self _)
+  have eq := is_const_of_deriv_eq_zero (fun t => (d t).differentiableAt)
+    (fun t => (d t).deriv) T 0
+  have gT : g T = 2 * R T := by
+    have d : ∀ t, HasDerivAt (fun t => W1 t - (2 * R t - t * P t)) 0 t := fun t => by
+      refine ((dW1 t).sub (((dR t).const_mul 2).sub
+        ((hasDerivAt_id t).mul (dP t)))).congr_deriv ?_
+      simp only [id_eq]
+      ring
+    have h := is_const_of_deriv_eq_zero (fun t => (d t).differentiableAt)
+      (fun t => (d t).deriv) T 0
+    simp only [W10, R0, P0, PT, mul_zero, sub_zero] at h
+    simp only [hg, sub_self, zero_mul, zero_add]
+    linarith
+  have g0 : g 0 = 0 := by
+    simp only [hg, P0, W10, mul_zero, sub_zero, add_zero]
+  simp only [hJ1, hJ2, gT, g0, U_T, PT, P0, Q0, R0, W20, W2'0, W3'0, QT, sub_self,
+    zero_mul, zero_add, mul_zero, sub_zero, add_zero] at eq
+  linear_combination eq
+
 /-- **The trace of the period map for a weak coefficient**:
 `(2 - (C_ε(T) + S_ε'(T)))/ε² → T ∫₀ᵀ U²`. -/
 theorem tendsto_two_sub_trace_div_sq {C C' S S' : ℝ → ℝ → ℝ} (hV : Continuous V) (hT : 0 < T)
@@ -108,14 +231,7 @@ theorem tendsto_two_sub_trace_div_sq {C C' S S' : ℝ → ℝ → ℝ} (hV : Con
     Tendsto (fun ε => (2 - (C ε T + S' ε T)) / ε ^ 2) (𝓝[≠] 0)
       (𝓝 (T * ∫ t in (0 : ℝ)..T, U t ^ 2)) := by
   have cU : Continuous U := continuous_iff_continuousAt.2 fun t => (hU t).continuousAt
-  -- primitives
-  have prim : ∀ g : ℝ → ℝ, Continuous g → ∃ G : ℝ → ℝ, (∀ t, HasDerivAt G (g t) t) ∧
-      G 0 = 0 ∧ Continuous G ∧ G T = ∫ t in (0 : ℝ)..T, g t := by
-    intro g hg
-    have d : ∀ t, HasDerivAt (fun t => ∫ s in (0 : ℝ)..t, g s) (g t) t := fun t =>
-      (hg.integral_hasStrictDerivAt 0 t).hasDerivAt
-    exact ⟨_, d, integral_same, continuous_iff_continuousAt.2 fun t => (d t).continuousAt, rfl⟩
-  obtain ⟨P, dP, P0, cP, PT⟩ := prim U cU
+  obtain ⟨P, dP, P0, cP, PT⟩ := exists_primitive_zero cU T
   rw [hU0] at PT
   -- the first order: `W₀'' = V` and `W₁'' = V t`
   set W0 : ℝ → ℝ := fun t => P t - U 0 * t with hW0
@@ -131,11 +247,14 @@ theorem tendsto_two_sub_trace_div_sq {C C' S S' : ℝ → ℝ → ℝ} (hV : Con
     refine (((hasDerivAt_id t).mul (hU t)).sub (dP t)).congr_deriv ?_
     simp only [id_eq]
     ring
-  obtain ⟨W1, dW1, W10, cW1, W1T⟩ := prim W1' cW1'
+  obtain ⟨W1, dW1, W10, cW1, -⟩ := exists_primitive_zero cW1' T
   -- the second order: `W₂'' = V W₀` and `W₃'' = V W₁`
-  obtain ⟨W2', dW2', W2'0, cW2', -⟩ := prim (fun t => V t * W0 t) (hV.mul cW0)
-  obtain ⟨W2, dW2, W20, -, -⟩ := prim W2' cW2'
-  obtain ⟨W3', dW3', W3'0, -, -⟩ := prim (fun t => V t * W1 t) (hV.mul cW1)
+  obtain ⟨W2', dW2', W2'0, cW2', -⟩ :=
+    exists_primitive_zero (g := fun t => V t * W0 t) (hV.mul cW0) T
+  obtain ⟨W2, dW2, W20, -, -⟩ := exists_primitive_zero cW2' T
+  obtain ⟨W3', dW3', W3'0, cW3', -⟩ :=
+    exists_primitive_zero (g := fun t => V t * W1 t) (hV.mul cW1) T
+  obtain ⟨W3, dW3, W30, -, -⟩ := exists_primitive_zero cW3' T
   have U_T : U T = U 0 := by
     have h := integral_eq_sub_of_hasDerivAt (a := 0) (b := T) (fun t _ => hU t)
       (hV.intervalIntegrable _ _)
@@ -144,140 +263,29 @@ theorem tendsto_two_sub_trace_div_sq {C C' S S' : ℝ → ℝ → ℝ} (hV : Con
   have first : W0 T + W1' T = 0 := by
     simp only [hW0, hW1', PT, U_T]
     ring
-  have second : W2 T + W3' T = -(T * ∫ t in (0 : ℝ)..T, U t ^ 2) := by
-    obtain ⟨Q, dQ, Q0, -, QT⟩ := prim (fun t => U t ^ 2) (cU.pow 2)
-    obtain ⟨R, dR, R0, -, RT⟩ := prim (fun t => t * U t) (continuous_id.mul cU)
-    set g : ℝ → ℝ := fun t => (T - t) * W0 t + W1 t with hg
-    have dg : ∀ t, HasDerivAt g (-2 * P t + T * U t - T * U 0 + 2 * U 0 * t) t := fun t => by
-      refine ((((hasDerivAt_id t).const_sub T).mul (dW0 t)).add (dW1 t)).congr_deriv ?_
-      simp only [hW0, hW0', hW1', id_eq]
-      ring
-    set J1 : ℝ → ℝ := fun t => (T - t) * W2' t + W2 t + W3' t with hJ1
-    set J2 : ℝ → ℝ := fun t =>
-      U t * g t - (-(P t) ^ 2 + T * Q t - T * U 0 * P t + 2 * U 0 * R t) with hJ2
-    have d1 : ∀ t, HasDerivAt J1 (V t * g t) t := fun t => by
-      refine (((((hasDerivAt_id t).const_sub T).mul (dW2' t)).add (dW2 t)).add
-        (dW3' t)).congr_deriv ?_
-      simp only [hg, id_eq]
-      ring
-    have d2 : ∀ t, HasDerivAt J2 (V t * g t) t := fun t => by
-      have h := ((hU t).mul (dg t)).sub
-        ((((((dP t).pow 2).neg).add ((dQ t).const_mul T)).sub ((dP t).const_mul (T * U 0))).add
-          ((dR t).const_mul (2 * U 0)))
-      refine h.congr_deriv ?_
-      push_cast
-      ring
-    have d : ∀ t, HasDerivAt (fun t => J1 t - J2 t) 0 t := fun t =>
-      ((d1 t).sub (d2 t)).congr_deriv (sub_self _)
-    have eq := is_const_of_deriv_eq_zero (fun t => (d t).differentiableAt)
-      (fun t => (d t).deriv) T 0
-    have gT : g T = 2 * R T := by
-      have d : ∀ t, HasDerivAt (fun t => W1 t - (2 * R t - t * P t)) 0 t := fun t => by
-        refine ((dW1 t).sub (((dR t).const_mul 2).sub
-          ((hasDerivAt_id t).mul (dP t)))).congr_deriv ?_
-        simp only [hW1', id_eq]
-        ring
-      have h := is_const_of_deriv_eq_zero (fun t => (d t).differentiableAt)
-        (fun t => (d t).deriv) T 0
-      simp only [W10, R0, P0, PT, mul_zero, sub_zero] at h
-      simp only [hg, sub_self, zero_mul, zero_add]
-      linarith
-    have g0 : g 0 = 0 := by
-      simp only [hg, hW0, P0, W10, mul_zero, sub_zero, add_zero]
-    simp only [hJ1, hJ2, gT, g0, U_T, PT, P0, Q0, R0, W20, W2'0, W3'0, QT, sub_self,
-      zero_mul, zero_add, mul_zero, sub_zero, add_zero] at eq
-    linear_combination eq
+  have second : W2 T + W3' T = -(T * ∫ t in (0 : ℝ)..T, U t ^ 2) :=
+    second_order_trace hU dP P0 PT U_T dW1 W10 dW2' W2'0 dW2 W20 dW3' W3'0
   -- the remainders
   obtain ⟨K, hK⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc (0 : ℝ) T)
     hV.continuousOn
   simp only [Real.norm_eq_abs] at hK
-  have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT.le⟩
-  have hTm : T ∈ Icc 0 T := ⟨hT.le, le_rfl⟩
-  have hK0 : 0 ≤ K := (abs_nonneg _).trans (hK 0 h0)
+  have hK0 : 0 ≤ K := (abs_nonneg _).trans (hK 0 ⟨le_rfl, hT.le⟩)
   set M := 2 * K ^ 3 * T ^ 6 with hM
   have bound : ∀ ε : ℝ, |ε| * K * T ^ 2 ≤ 1 / 2 →
       |C ε T - (1 - ε * W0 T + ε ^ 2 * W2 T)| ≤ |ε| ^ 3 * M ∧
       |S' ε T - (1 - ε * W1' T + ε ^ 2 * W3' T)| ≤ |ε| ^ 3 * M := by
     intro ε hε
-    have mulV : ∀ (r : ℝ → ℝ) (B : ℝ), (∀ t ∈ Icc 0 T, |r t| ≤ B) →
-        ∀ t ∈ Icc 0 T, |-ε * V t * r t| ≤ |ε| * K * B := fun r B hr t ht => by
-      rw [abs_mul, abs_mul, abs_neg]
-      exact mul_le_mul (mul_le_mul_of_nonneg_left (hK t ht) (abs_nonneg ε)) (hr t ht)
-        (abs_nonneg _) (mul_nonneg (abs_nonneg ε) hK0)
-    have bC : ∀ t ∈ Icc 0 T, |C ε t| ≤ 2 * 1 :=
-      abs_le_of_weak hT.le hK hε (hC ε) (hC' ε) fun t _ => by simp [c0, c1]
-    have bS : ∀ t ∈ Icc 0 T, |S ε t| ≤ 2 * T :=
-      abs_le_of_weak hT.le hK hε (hS ε) (hS' ε) fun t ht => by
-        rw [s0, s1, zero_add, one_mul, abs_of_nonneg ht.1]
-        exact ht.2
-    constructor
-    · have a1 : ∀ t ∈ Icc 0 T, |C ε t - 1| ≤ |ε| * K * (2 * 1) * T ^ 2 := by
-        intro t ht
-        have h := (abs_sub_le_of_second_deriv (hC ε) (hC' ε) (mulV _ _ bC) t ht).1
-        rwa [c0, c1, zero_mul, sub_zero] at h
-      have a2 : ∀ t ∈ Icc 0 T, |C ε t - 1 + ε * W0 t|
-          ≤ |ε| * K * (|ε| * K * (2 * 1) * T ^ 2) * T ^ 2 := by
-        intro t ht
-        have h := (abs_sub_le_of_second_deriv (y := fun t => C ε t - 1 + ε * W0 t)
-          (y' := fun t => C' ε t + ε * W0' t) (f := fun t => -ε * V t * (C ε t - 1))
-          (fun t => ((hC ε t).sub_const 1).add ((dW0 t).const_mul ε))
-          (fun t => ((hC' ε t).add ((dW0' t).const_mul ε)).congr_deriv (by ring))
-          (mulV _ _ a1) t ht).1
-        have e0 : W0 0 = 0 := by simp [hW0, P0]
-        have e1 : W0' 0 = 0 := by simp [hW0']
-        simpa [c0, c1, e0, e1] using h
-      have h := (abs_sub_le_of_second_deriv
-        (y := fun t => C ε t - 1 + ε * W0 t - ε ^ 2 * W2 t)
-        (y' := fun t => C' ε t + ε * W0' t - ε ^ 2 * W2' t)
-        (f := fun t => -ε * V t * (C ε t - 1 + ε * W0 t))
-        (fun t => (((hC ε t).sub_const 1).add ((dW0 t).const_mul ε)).sub
-          ((dW2 t).const_mul (ε ^ 2)))
-        (fun t => (((hC' ε t).add ((dW0' t).const_mul ε)).sub
-          ((dW2' t).const_mul (ε ^ 2))).congr_deriv (by ring))
-        (mulV _ _ a2) T hTm).1
-      have e0 : W0 0 = 0 := by simp [hW0, P0]
-      have e1 : W0' 0 = 0 := by simp [hW0']
-      simp only [c0, c1, e0, e1, W20, W2'0, mul_zero, sub_self, add_zero, sub_zero,
-        zero_mul] at h
-      rw [show C ε T - (1 - ε * W0 T + ε ^ 2 * W2 T)
-        = C ε T - 1 + ε * W0 T - ε ^ 2 * W2 T by ring]
-      refine h.trans (le_of_eq ?_)
-      rw [hM]
-      ring
-    · have a1 : ∀ t ∈ Icc 0 T, |S ε t - t| ≤ |ε| * K * (2 * T) * T ^ 2 := by
-        intro t ht
-        have h := (abs_sub_le_of_second_deriv (hS ε) (hS' ε) (mulV _ _ bS) t ht).1
-        rwa [s0, s1, one_mul, sub_zero] at h
-      have a2 : ∀ t ∈ Icc 0 T, |S ε t - t + ε * W1 t|
-          ≤ |ε| * K * (|ε| * K * (2 * T) * T ^ 2) * T ^ 2 := by
-        intro t ht
-        have h := (abs_sub_le_of_second_deriv (y := fun t => S ε t - t + ε * W1 t)
-          (y' := fun t => S' ε t - 1 + ε * W1' t) (f := fun t => -ε * V t * (S ε t - t))
-          (fun t => ((hS ε t).sub (hasDerivAt_id t)).add ((dW1 t).const_mul ε))
-          (fun t => (((hS' ε t).sub_const 1).add ((dW1' t).const_mul ε)).congr_deriv (by ring))
-          (mulV _ _ a1) t ht).1
-        have e1 : W1' 0 = 0 := by simp [hW1', P0]
-        simpa [s0, s1, W10, e1] using h
-      have h := (abs_sub_le_of_second_deriv
-        (y := fun t => S ε t - t + ε * W1 t - ε ^ 2 * ∫ s in (0 : ℝ)..t, W3' s)
-        (y' := fun t => S' ε t - 1 + ε * W1' t - ε ^ 2 * W3' t)
-        (f := fun t => -ε * V t * (S ε t - t + ε * W1 t))
-        (fun t => (((hS ε t).sub (hasDerivAt_id t)).add ((dW1 t).const_mul ε)).sub
-          (((continuous_iff_continuousAt.2 fun s => (dW3' s).continuousAt).integral_hasStrictDerivAt
-            0 t).hasDerivAt.const_mul (ε ^ 2)))
-        (fun t => ((((hS' ε t).sub_const 1).add ((dW1' t).const_mul ε)).sub
-          ((dW3' t).const_mul (ε ^ 2))).congr_deriv (by ring))
-        (mulV _ _ a2) T hTm).2
-      have e1 : W1' 0 = 0 := by simp [hW1', P0]
-      simp only [s1, e1, W3'0, mul_zero, sub_self, add_zero, sub_zero] at h
-      rw [show S' ε T - (1 - ε * W1' T + ε ^ 2 * W3' T)
-        = S' ε T - 1 + ε * W1' T - ε ^ 2 * W3' T by ring]
-      refine h.trans ?_
-      have e : |ε| * K * (|ε| * K * (|ε| * K * (2 * T) * T ^ 2) * T ^ 2) * T
-          = |ε| ^ 3 * M := by
-        rw [hM]
-        ring
-      exact e.le
+    have c := (abs_sub_expansion_le (α := 1) (β := 0) (B := 1) (W := W0) (W' := W0') (Z := W2)
+      (Z' := W2') hT.le hK hε (hC ε) (hC' ε) (c0 ε) (c1 ε) (fun t _ => by simp) dW0
+      (fun t => by simpa using dW0' t) (by simp [hW0, P0]) (by simp [hW0']) dW2 dW2' W20 W2'0).1
+    have s := (abs_sub_expansion_le (α := 0) (β := 1) (B := T) (W := W1) (W' := W1') (Z := W3)
+      (Z' := W3') hT.le hK hε (hS ε) (hS' ε) (s0 ε) (s1 ε)
+      (fun t ht => by
+        rw [zero_add, one_mul, abs_of_nonneg ht.1]
+        exact ht.2)
+      dW1 (fun t => by simpa using dW1' t) W10 (by simp [hW1', P0]) dW3 dW3' W30 W3'0).2
+    rw [zero_mul, add_zero] at c
+    refine ⟨c.trans (le_of_eq ?_), s.trans (le_of_eq ?_)⟩ <;> rw [hM] <;> ring
   -- the limit
   have small : ∀ᶠ ε : ℝ in 𝓝[≠] 0, |ε| * K * T ^ 2 ≤ 1 / 2 ∧ ε ≠ 0 := by
     have h : Tendsto (fun ε : ℝ => |ε| * K * T ^ 2) (𝓝 0) (𝓝 0) := by

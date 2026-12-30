@@ -1,6 +1,5 @@
 module
 
-public import PhysicsMath.Mathematics.PiShear
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import PhysicsMath.StatisticalMechanics.HardSpheres.MatchedFlow
 

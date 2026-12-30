@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import PhysicsMath.Mathematics.CycleAverage
 public import PhysicsMath.Optics.Interfaces.Fresnel
 
 /-!
@@ -38,51 +39,8 @@ theorem timeAverage_re_mul_re {ω : ℝ} (hω : ω ≠ 0) (a b : ℂ) :
     (2 * π / ω)⁻¹ * ∫ t in (0 : ℝ)..2 * π / ω,
         (a * exp (-(I * ω * t))).re * (b * exp (-(I * ω * t))).re
       = (a * conj b).re / 2 := by
-  set c : ℂ := -(2 * I * ω) with hc
-  have hc0 : c ≠ 0 := by
-    rw [hc, neg_ne_zero]
-    exact mul_ne_zero (mul_ne_zero two_ne_zero I_ne_zero) (ofReal_ne_zero.2 hω)
-  have h : ∀ t : ℝ, (a * exp (-(I * ω * t))).re * (b * exp (-(I * ω * t))).re
-      = (a * conj b).re / 2 + (a * b * exp (c * t)).re / 2 := by
-    intro t
-    set z := exp (-(I * ω * t)) with hz
-    have h1 : exp (c * t) = z * z := by
-      rw [hz, ← exp_add, hc]
-      ring_nf
-    have h2 : normSq z = 1 := by
-      rw [normSq_eq_norm_sq, hz, norm_exp]
-      simp
-    have h3 : (a * conj b).re = (a * z * conj (b * z)).re := by
-      have : a * z * conj (b * z) = a * conj b * (z * conj z) := by
-        rw [map_mul]
-        ring
-      rw [this, mul_conj, h2, ofReal_one, mul_one]
-    have h4 : a * b * (z * z) = a * z * (b * z) := by ring
-    rw [h3, h1, h4]
-    simp only [mul_re (a * z), conj_re, conj_im]
-    ring
-  have hint : ∫ t in (0 : ℝ)..2 * π / ω, (a * b * exp (c * t)).re = 0 := by
-    have hi : IntervalIntegrable (fun t : ℝ => a * b * exp (c * t)) MeasureTheory.volume 0
-        (2 * π / ω) := (by fun_prop : Continuous fun t : ℝ => a * b * exp (c * t))
-          |>.intervalIntegrable _ _
-    have h1 := reCLM.intervalIntegral_comp_comm hi
-    simp only [reCLM_apply] at h1
-    rw [h1, intervalIntegral.integral_const_mul, integral_exp_mul_complex hc0]
-    have h2 : c * ((2 * π / ω : ℝ) : ℂ) = (-2 : ℤ) * (2 * π * I) := by
-      have : (ω : ℂ) ≠ 0 := ofReal_ne_zero.2 hω
-      rw [hc]
-      push_cast
-      field_simp
-    rw [h2, exp_int_mul_two_pi_mul_I]
-    simp
-  simp only [h]
-  rw [intervalIntegral.integral_add intervalIntegrable_const
-    ((by fun_prop : Continuous fun t : ℝ => (a * b * exp (c * t)).re / 2).intervalIntegrable _ _),
-    intervalIntegral.integral_div, intervalIntegral.integral_div, hint,
-    intervalIntegral.integral_const]
-  have := Real.pi_pos.ne'
-  rw [zero_div, add_zero, sub_zero, smul_eq_mul]
-  field_simp
+  have h := cycleAverage_re_mul_re hω a b
+  rwa [cycleAverage, ← inv_div (2 * π)] at h
 
 /-- The time-averaged flux `½ Re(E × H*)_z` through the interface, `H = B/μ`, of the amplitudes
 `e`, `b`. -/
