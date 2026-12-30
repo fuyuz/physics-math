@@ -657,6 +657,7 @@ public import PhysicsMath.Mathematics.ApproximateEigenvector
 public import PhysicsMath.Mathematics.ArccosExpansion
 public import PhysicsMath.Mathematics.ArcsinLimit
 public import PhysicsMath.Mathematics.ArsinhBounds
+public import PhysicsMath.Mathematics.AsymptoticOscillation
 public import PhysicsMath.Mathematics.BallOverlap
 public import PhysicsMath.Mathematics.BallotBulk
 public import PhysicsMath.Mathematics.BallotNumbers
@@ -713,6 +714,7 @@ public import PhysicsMath.Mathematics.ComplexPlaneWaves
 public import PhysicsMath.Mathematics.ComplexRadialIntegrals
 public import PhysicsMath.Mathematics.ComplexSecondOrderUnique
 public import PhysicsMath.Mathematics.ComplexSphereMoments
+public import PhysicsMath.Mathematics.ComplexificationRank
 public import PhysicsMath.Mathematics.ConcaveLines
 public import PhysicsMath.Mathematics.ConeEnergy
 public import PhysicsMath.Mathematics.ConjugationFlow
@@ -821,6 +823,7 @@ public import PhysicsMath.Mathematics.Fragmentation
 public import PhysicsMath.Mathematics.FragmentationExistence
 public import PhysicsMath.Mathematics.FragmentationSolutions
 public import PhysicsMath.Mathematics.FrequencyAlgebra
+public import PhysicsMath.Mathematics.FrozenSolutions
 public import PhysicsMath.Mathematics.GammaModulus
 public import PhysicsMath.Mathematics.GaugedSectorGround
 public import PhysicsMath.Mathematics.GaussianDecay
@@ -986,6 +989,7 @@ public import PhysicsMath.Mathematics.PeriodicContourShift
 public import PhysicsMath.Mathematics.PeriodicHeat
 public import PhysicsMath.Mathematics.PeriodicLinearEquation
 public import PhysicsMath.Mathematics.PeriodicSums
+public import PhysicsMath.Mathematics.PermutationSumFour
 public import PhysicsMath.Mathematics.PerronFrobenius
 public import PhysicsMath.Mathematics.PerronGroundState
 public import PhysicsMath.Mathematics.Pfaffian
@@ -1084,6 +1088,7 @@ public import PhysicsMath.Mathematics.ReducedResolvent
 public import PhysicsMath.Mathematics.ReflectionIntegral
 public import PhysicsMath.Mathematics.RegulatedLimits
 public import PhysicsMath.Mathematics.RegulatedRadialIntegrals
+public import PhysicsMath.Mathematics.RelativisticRadialIntegrals
 public import PhysicsMath.Mathematics.RenewalEquation
 public import PhysicsMath.Mathematics.RestrictedResolvent
 public import PhysicsMath.Mathematics.RetardedPotential
@@ -1155,6 +1160,7 @@ public import PhysicsMath.Mathematics.SpinFlavourTensors
 public import PhysicsMath.Mathematics.SpinorCalculus
 public import PhysicsMath.Mathematics.SpinorHarmonics
 public import PhysicsMath.Mathematics.SqrtExpansion
+public import PhysicsMath.Mathematics.SqrtOneSubBound
 public import PhysicsMath.Mathematics.SqrtResolventPositivity
 public import PhysicsMath.Mathematics.SqrtSqAdd
 public import PhysicsMath.Mathematics.SqrtTwoPow
@@ -1169,6 +1175,7 @@ public import PhysicsMath.Mathematics.SweptSphere
 public import PhysicsMath.Mathematics.SwitchingLemma
 public import PhysicsMath.Mathematics.SymmetricTensors
 public import PhysicsMath.Mathematics.SymmetricWalk
+public import PhysicsMath.Mathematics.SymmetrizationDiagonal
 public import PhysicsMath.Mathematics.SzegoLimit
 public import PhysicsMath.Mathematics.TakagiFactorization
 public import PhysicsMath.Mathematics.TanhIntegral
@@ -1209,6 +1216,7 @@ public import PhysicsMath.Mathematics.UnitarityCircle
 public import PhysicsMath.Mathematics.UnitaryDiagonalization
 public import PhysicsMath.Mathematics.UnitaryLogarithm
 public import PhysicsMath.Mathematics.UpperHalfPlaneRoots
+public import PhysicsMath.Mathematics.VariableFrequency
 public import PhysicsMath.Mathematics.VariationalLemma
 public import PhysicsMath.Mathematics.VectorBrownian
 public import PhysicsMath.Mathematics.VectorLaplacian
@@ -1295,6 +1303,19 @@ public import PhysicsMath.ParticlePhysics.Anomalies.Representation
 public import PhysicsMath.ParticlePhysics.Anomalies.Solution
 public import PhysicsMath.ParticlePhysics.Anomalies.Symmetrized
 public import PhysicsMath.ParticlePhysics.Anomalies.Yukawa
+public import PhysicsMath.ParticlePhysics.ChiralSymmetry.AxialCurrent
+public import PhysicsMath.ParticlePhysics.ChiralSymmetry.ChiralGroup
+public import PhysicsMath.ParticlePhysics.ChiralSymmetry.LightMesons
+public import PhysicsMath.ParticlePhysics.ChiralSymmetry.LinearSigmaModel
+public import PhysicsMath.ParticlePhysics.ChiralSymmetry.NambuHeat
+public import PhysicsMath.ParticlePhysics.ChiralSymmetry.NambuJonaLasinio
+public import PhysicsMath.ParticlePhysics.ChiralSymmetry.NambuPion
+public import PhysicsMath.ParticlePhysics.ChiralSymmetry.NambuQuarkMass
+public import PhysicsMath.ParticlePhysics.ChiralSymmetry.NonlinearModel
+public import PhysicsMath.ParticlePhysics.ChiralSymmetry.PionQuartic
+public import PhysicsMath.ParticlePhysics.ChiralSymmetry.QuarticAmplitude
+public import PhysicsMath.ParticlePhysics.ChiralSymmetry.SigmaExchange
+public import PhysicsMath.ParticlePhysics.ChiralSymmetry.Weinberg
 public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.ColourRatio
 public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.ComptonAmplitude
 public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.ComptonCrossSection
@@ -1508,6 +1529,8 @@ public import PhysicsMath.QuantumFieldTheory.FreeField.Locality
 public import PhysicsMath.QuantumFieldTheory.FreeField.Net
 public import PhysicsMath.QuantumFieldTheory.FreeField.OneParticle
 public import PhysicsMath.QuantumFieldTheory.FreeField.Symmetries
+public import PhysicsMath.QuantumFieldTheory.GoldstoneModes.Counting
+public import PhysicsMath.QuantumFieldTheory.GoldstoneModes.PlaneWaves
 public import PhysicsMath.QuantumFieldTheory.Postulates
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Bands
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Basic
@@ -1776,6 +1799,18 @@ public import PhysicsMath.Relativity.Cosmology.Examples.Flat
 public import PhysicsMath.Relativity.Cosmology.Examples.Static
 public import PhysicsMath.Relativity.Cosmology.FLRW
 public import PhysicsMath.Relativity.Cosmology.Flatness
+public import PhysicsMath.Relativity.Cosmology.Fluctuations.AfterInflation
+public import PhysicsMath.Relativity.Cosmology.Fluctuations.ConformalMetric
+public import PhysicsMath.Relativity.Cosmology.Fluctuations.CurvatureCoupling
+public import PhysicsMath.Relativity.Cosmology.Fluctuations.DeSitterModes
+public import PhysicsMath.Relativity.Cosmology.Fluctuations.FieldEquation
+public import PhysicsMath.Relativity.Cosmology.Fluctuations.Freezing
+public import PhysicsMath.Relativity.Cosmology.Fluctuations.GravitationalWaves
+public import PhysicsMath.Relativity.Cosmology.Fluctuations.ModeEquation
+public import PhysicsMath.Relativity.Cosmology.Fluctuations.ModeOscillator
+public import PhysicsMath.Relativity.Cosmology.Fluctuations.Stochastic
+public import PhysicsMath.Relativity.Cosmology.Fluctuations.Tilt
+public import PhysicsMath.Relativity.Cosmology.Fluctuations.WaveMetric
 public import PhysicsMath.Relativity.Cosmology.Friedmann
 public import PhysicsMath.Relativity.Cosmology.Horizons.DustAndDeSitter
 public import PhysicsMath.Relativity.Cosmology.Horizons.LightCone

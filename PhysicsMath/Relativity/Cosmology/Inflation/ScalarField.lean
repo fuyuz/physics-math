@@ -34,7 +34,8 @@ homogeneous. Units of `φ` and `V` are such that the action is as above.
 
 ## Not covered
 The field equation where `φ' = 0`, which does not follow from Einstein's equation; inhomogeneous
-fields and their perturbations.
+fields together with the perturbations of the metric. A free inhomogeneous field in a given
+expansion is in `Cosmology/Fluctuations/`.
 
 ## References
 - A. H. Guth, *Inflationary universe: A possible solution to the horizon and flatness problems*,

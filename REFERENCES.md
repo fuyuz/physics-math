@@ -591,6 +591,19 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | G. L. Kane, G. A. Ladinsky, C.-P. Yuan, *Using the top quark for testing standard-model polarization and CP predictions*, [Phys. Rev. D 45, 124 (1992)](https://doi.org/10.1103/PhysRevD.45.124) | The longitudinal W bosons | bibliographic data only |
 | The ALEPH, DELPHI, L3, OPAL and SLD Collaborations and others, *Precision electroweak measurements on the Z resonance*, [Phys. Rep. 427, 257 (2006)](https://doi.org/10.1016/j.physrep.2005.12.006) | The measured widths and the number of light neutrinos | bibliographic data only |
 
+### Chiral symmetry and Goldstone modes
+
+| Source | Used for | Read |
+|---|---|---|
+| M. L. Goldberger, S. B. Treiman, *Decay of the Pi Meson*, [Phys. Rev. 110, 1178 (1958)](https://doi.org/10.1103/PhysRev.110.1178) | Axial current of the nucleon: `ParticlePhysics/ChiralSymmetry/` | bibliographic data only |
+| M. Gell-Mann, M. Lévy, *The axial vector current in beta decay*, [Nuovo Cimento 16, 705 (1960)](https://doi.org/10.1007/BF02859738) | The linear and the nonlinear sigma model | bibliographic data only |
+| Y. Nambu, G. Jona-Lasinio, *Dynamical Model of Elementary Particles Based on an Analogy with Superconductivity. I*, [Phys. Rev. 122, 345 (1961)](https://doi.org/10.1103/PhysRev.122.345) | Mass from the interaction, the massless pion | bibliographic data only |
+| J. Goldstone, A. Salam, S. Weinberg, *Broken Symmetries*, [Phys. Rev. 127, 965 (1962)](https://doi.org/10.1103/PhysRev.127.965) | Massless modes of a broken symmetry | bibliographic data only |
+| S. L. Adler, *Consistency Conditions on the Strong Interactions Implied by a Partially Conserved Axial-Vector Current*, [Phys. Rev. 137, B1022 (1965)](https://doi.org/10.1103/PhysRev.137.B1022); S. Weinberg, *Pion Scattering Lengths*, [Phys. Rev. Lett. 17, 616 (1966)](https://doi.org/10.1103/PhysRevLett.17.616); S. Weinberg, *Phenomenological Lagrangians*, [Physica A 96, 327 (1979)](https://doi.org/10.1016/0378-4371%2879%2990223-1) | Scattering of pions at low energy | bibliographic data only |
+| S. Coleman, J. Wess, B. Zumino, *Structure of Phenomenological Lagrangians. I*, [Phys. Rev. 177, 2239 (1969)](https://doi.org/10.1103/PhysRev.177.2239) | Independence of the choice of the field | bibliographic data only |
+| M. Gell-Mann, R. J. Oakes, B. Renner, *Behavior of Current Divergences under SU3×SU3*, [Phys. Rev. 175, 2195 (1968)](https://doi.org/10.1103/PhysRev.175.2195); R. Dashen, *Chiral SU(3)⊗SU(3) as a Symmetry of the Strong Interactions*, [Phys. Rev. 183, 1245 (1969)](https://doi.org/10.1103/PhysRev.183.1245); S. Weinberg, *The Problem of Mass*, [Trans. N. Y. Acad. Sci. 38, 185 (1977)](https://doi.org/10.1111/j.2164-0947.1977.tb02958.x) | Masses of the light mesons and quarks | bibliographic data only |
+| H. B. Nielsen, S. Chadha, *On how to count Goldstone bosons*, [Nucl. Phys. B 105, 445 (1976)](https://doi.org/10.1016/0550-3213%2876%2990025-0); H. Watanabe, H. Murayama, *Unified Description of Nambu-Goldstone Bosons without Lorentz Invariance*, [Phys. Rev. Lett. 108, 251602 (2012)](https://doi.org/10.1103/PhysRevLett.108.251602); Y. Hidaka, *Counting Rule for Nambu-Goldstone Modes in Nonrelativistic Systems*, [Phys. Rev. Lett. 110, 091601 (2013)](https://doi.org/10.1103/PhysRevLett.110.091601) | The number of modes: `QuantumFieldTheory/GoldstoneModes/` | bibliographic data only |
+
 ### Quarks and gluons in the proton
 
 | Source | Used for | Read |
@@ -731,6 +744,18 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | J. H. Jeans, *The stability of a spherical nebula*, [Phil. Trans. R. Soc. Lond. A 199, 1 (1902)](https://doi.org/10.1098/rsta.1902.0012) | The instability of a medium in its own gravity | bibliographic data only |
 | J. E. Gunn, J. R. Gott, *On the Infall of Matter Into Clusters of Galaxies and Some Effects on Their Evolution*, [Astrophys. J. 176, 1 (1972)](https://doi.org/10.1086/151605) | Spherical collapse | bibliographic data only |
 | P. Meszaros, *The behaviour of point masses in an expanding cosmological substratum*, [Astron. Astrophys. 37, 225 (1974)](https://ui.adsabs.harvard.edu/abs/1974A%26A....37..225M/abstract) | Growth of perturbations before matter dominates | abstract only |
+
+### Quantum fluctuations in an expanding universe
+
+| Source | Used for | Read |
+|---|---|---|
+| E. Lifshitz, *On the gravitational stability of the expanding universe*, J. Phys. (USSR) 10, 116 (1946) | Gravitational waves in an expanding universe: `Relativity/Cosmology/Fluctuations/` | bibliographic data only |
+| L. Parker, *Particle Creation in Expanding Universes*, [Phys. Rev. Lett. 21, 562 (1968)](https://doi.org/10.1103/PhysRevLett.21.562); *Quantized Fields and Particle Creation in Expanding Universes. I*, [Phys. Rev. 183, 1057 (1969)](https://doi.org/10.1103/PhysRev.183.1057) | Modes with a frequency that depends on time, creation of particles, conformal coupling | bibliographic data only |
+| T. S. Bunch, P. C. W. Davies, *Quantum field theory in de Sitter space: renormalization by point-splitting*, [Proc. R. Soc. Lond. A 360, 117 (1978)](https://doi.org/10.1098/rspa.1978.0060) | The vacuum of de Sitter spacetime | bibliographic data only |
+| A. Vilenkin, L. H. Ford, *Gravitational effects upon cosmological phase transitions*, [Phys. Rev. D 26, 1231 (1982)](https://doi.org/10.1103/PhysRevD.26.1231); A. D. Linde, *Scalar field fluctuations in the expanding universe and the new inflationary universe scenario*, [Phys. Lett. B 116, 335 (1982)](https://doi.org/10.1016/0370-2693%2882%2990293-3); A. A. Starobinsky, *Dynamics of phase transition in the new inflationary universe scenario and generation of perturbations*, [Phys. Lett. B 117, 175 (1982)](https://doi.org/10.1016/0370-2693%2882%2990541-X) | Growth of the fluctuations, the stochastic approximation | bibliographic data only |
+| V. A. Rubakov, M. V. Sazhin, A. V. Veryaskin, *Graviton creation in the inflationary universe and the grand unification scale*, [Phys. Lett. B 115, 189 (1982)](https://doi.org/10.1016/0370-2693%2882%2990641-4) | Gravitational waves from inflation | bibliographic data only |
+| L. F. Abbott, M. B. Wise, *Constraints on generalized inflationary cosmologies*, [Nucl. Phys. B 244, 541 (1984)](https://doi.org/10.1016/0550-3213%2884%2990329-8); F. Lucchin, S. Matarrese, *Power-law inflation*, [Phys. Rev. D 32, 1316 (1985)](https://doi.org/10.1103/PhysRevD.32.1316) | Tilt of the spectrum, frozen waves | bibliographic data only |
+| D. Polarski, A. A. Starobinsky, *Semiclassicality and decoherence of cosmological perturbations*, [Class. Quantum Grav. 13, 377 (1996)](https://doi.org/10.1088/0264-9381/13/3/006) | How the fluctuations become classical | bibliographic data only |
 
 ### The hot universe
 

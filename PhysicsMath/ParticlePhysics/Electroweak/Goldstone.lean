@@ -13,7 +13,8 @@ public import PhysicsMath.Mathematics.ExponentialOrbit
 Scalar fields take values in a real space `E`; the potential `V` is invariant under a symmetry with
 infinitesimal generator `T`. At a critical point `φ₀` the direction `T φ₀` along the symmetry
 costs no energy to second order: it is in the kernel of the Hessian (Goldstone's theorem at the
-classical level). If the symmetry is gauged, with generators `ρ S`, the gauge bosons get the mass
+classical level); `QuantumFieldTheory/GoldstoneModes/` counts the modes without Lorentz
+invariance. If the symmetry is gauged, with generators `ρ S`, the gauge bosons get the mass
 form `(S, T) ↦ ⟪ρ S φ₀, ρ T φ₀⟫` from the term `|D_μ φ|²`. It is positive semidefinite, and it
 vanishes exactly on the generators that leave `φ₀` invariant.
 
