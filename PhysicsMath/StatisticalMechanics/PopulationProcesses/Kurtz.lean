@@ -188,8 +188,8 @@ theorem kurtz_massAction (hN : IsConservedMass N m) (hc : N.ObeysMassAction c)
   obtain ⟨K, hK⟩ := exists_lipschitz_massActionField N (zero_le_one.trans hB)
   refine ⟨(C₀ + T * (C₁ ^ 2 + C₂)) * exp ((2 * K + 1) * T), fun V hV p hp h0 hinit t ht => ?_⟩
   have hV0 : 0 < V := one_pos.trans_le hV
-  have hS : ∀ n ∈ massStates m (M₀ * V), ∀ r, reactionRate N V n r ≠ 0 → jump N r n ∈ massStates m (M₀ * V) :=
-    fun n hn r hr =>
+  have hS : ∀ n ∈ massStates m (M₀ * V), ∀ r, reactionRate N V n r ≠ 0 →
+      jump N r n ∈ massStates m (M₀ * V) := fun n hn r hr =>
     jump_mem_massStates hN hn hr
   have hbox : ∀ n ∈ massStates m (M₀ * V), ∀ s, (n s : ℝ) / V ≤ B := fun n hn s => by
     rw [mem_massStates hN.1] at hn
@@ -224,7 +224,8 @@ theorem kurtz_massAction (hN : IsConservedMass N m) (hc : N.ObeysMassAction c)
     rw [abs_of_nonneg (by positivity)]
     exact hbox n.1 n.2 s
   have key := meanSquare_error_le (isRateMatrix_countingRates hV0.le _) hp h0
-    (X := fun n : massStates m (M₀ * V) => conc V n.1) (F := fun y => WithLp.toLp 2 (N.massActionField y.ofLp)) hx
+    (X := fun n : massStates m (M₀ * V) => conc V n.1)
+    (F := fun y => WithLp.toLp 2 (N.massActionField y.ofLp)) hx
     (fun n => (hbound V hV0 _ hS hbox n).1) (fun n => (hbound V hV0 _ hS hbox n).2) hL
     (by positivity) ht
   simp only [hnorm] at key
