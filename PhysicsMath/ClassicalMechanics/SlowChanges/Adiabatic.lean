@@ -6,6 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import PhysicsMath.Mathematics.AdiabaticOscillator
 
 /-!
 # The adiabatic invariant of an oscillator whose parameters change slowly
@@ -38,7 +39,8 @@ approximation); the length is changed by pulling the string through a fixed poin
 
 @[expose] public section
 
-open Real Set
+open Real Set PhysicsMath.Mathematics
+open scoped InnerProductSpace
 
 namespace PhysicsMath.ClassicalMechanics.SlowChanges
 
@@ -61,23 +63,10 @@ theorem isSlowOscillation_zero (m ω : ℝ → ℝ) (ε : ℝ) : IsSlowOscillati
   · exact (hasDerivWithinAt_const t _ (0 : ℝ)).congr_deriv (by simp)
   · exact (hasDerivWithinAt_const t _ (0 : ℝ)).congr_deriv (by simp)
 
-private theorem abs_mul_le_action {k x p : ℝ} (hk : 0 < k) : |x * p| ≤ action k x p := by
-  have h : ∀ y : ℝ, y ^ 2 = x ^ 2 → y * p ≤ action k x p := fun y hy => by
-    have : action k x p - y * p = (p - k * y) ^ 2 / (2 * k) := by
-      rw [action, ← hy]
-      field_simp
-      ring
-    linarith [div_nonneg (sq_nonneg (p - k * y)) (by positivity : (0 : ℝ) ≤ 2 * k)]
-  exact abs_le.2 ⟨by linarith [h (-x) (neg_sq x)], h x rfl⟩
-
-/-- A differential inequality `|f'| ≤ b` bounds the change of `f`. -/
-private theorem abs_sub_le_of_abs_deriv_le {f f' : ℝ → ℝ} {T b t : ℝ}
-    (hf : ∀ s ∈ Icc 0 T, HasDerivWithinAt f (f' s) (Icc 0 T) s) (hb : ∀ s ∈ Icc 0 T, |f' s| ≤ b)
-    (ht : t ∈ Icc 0 T) : |f t - f 0| ≤ b * t := by
-  have h0 : (0 : ℝ) ∈ Icc 0 T := left_mem_Icc.2 (ht.1.trans ht.2)
-  have := (convex_Icc 0 T).norm_image_sub_le_of_norm_hasDerivWithin_le hf
-    (fun s hs => (norm_eq_abs _).trans_le (hb s hs)) h0 ht
-  rwa [norm_eq_abs, norm_eq_abs, sub_zero, abs_of_nonneg ht.1] at this
+/-- The action of one coordinate is the action of `Mathematics/AdiabaticOscillator.lean`. -/
+theorem action_eq_oscillatorAction (k x p : ℝ) : action k x p = oscillatorAction k x p := by
+  rw [action, oscillatorAction, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]
+  ring
 
 /-- **The adiabatic invariant**: with `k = mω`, `h = k'/(2kω)` and bounds `|k'/k| ≤ K`,
 `|h| ≤ G`, `|h'| ≤ H` on `[0, 1]`, every motion keeps its action during `0 ≤ t ≤ 1/ε` up to
@@ -94,116 +83,87 @@ theorem abs_action_sub_le {m ω k' h' : ℝ → ℝ} {ε K G H t : ℝ} {x p : �
     |action (m (ε * t) * ω (ε * t)) (x t) (p t) - action (m 0 * ω 0) (x 0) (p 0)|
       ≤ (exp K * (G + H) + G) * ε * action (m 0 * ω 0) (x 0) (p 0) := by
   set T := 1 / ε with hT
-  have hT0 : 0 ≤ T := by positivity
-  have h0 : (0 : ℝ) ∈ Icc 0 T := left_mem_Icc.2 hT0
+  have h0 : (0 : ℝ) ∈ Icc 0 T := left_mem_Icc.2 (by positivity)
   have maps : MapsTo (fun s => ε * s) (Icc 0 T) (Icc 0 1) := fun s hs =>
     ⟨mul_nonneg hε.le hs.1, by
       have := mul_le_mul_of_nonneg_left hs.2 hε.le
       rwa [hT, mul_one_div_cancel hε.ne'] at this⟩
-  set k := fun s => m s * ω s with hkd
-  have kpos : ∀ s ∈ Icc (0 : ℝ) 1, 0 < k s := fun s hs => mul_pos (hm s hs) (hω s hs)
-  set J := fun s => action (k (ε * s)) (x s) (p s) with hJ
-  set g := fun s => k' s / (2 * k s * ω s) with hg
   have h01 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
   have K0 : 0 ≤ K := (abs_nonneg _).trans (hK 0 h01)
-  have G0 : 0 ≤ G := (abs_nonneg _).trans (hG 0 h01)
   have H0 : 0 ≤ H := (abs_nonneg _).trans (hH 0 h01)
-  have J0 : ∀ s ∈ Icc 0 T, 0 ≤ J s := fun s hs =>
-    (abs_nonneg _).trans (abs_mul_le_action (kpos _ (maps hs)))
+  -- the parameters as functions of the time
+  set k := fun s => m (ε * s) * ω (ε * s) with hkd
+  set w := fun s => ω (ε * s) with hwd
+  set dk := fun s => k' (ε * s) * ε with hdkd
+  have kpos : ∀ s ∈ Icc 0 T, 0 < k s := fun s hs => mul_pos (hm _ (maps hs)) (hω _ (maps hs))
+  have wne : ∀ s ∈ Icc 0 T, w s ≠ 0 := fun s hs => (hω _ (maps hs)).ne'
+  have eg : ∀ s, dk s / (2 * k s * w s)
+      = ε * (k' (ε * s) / (2 * (m (ε * s) * ω (ε * s)) * ω (ε * s))) := fun s => by
+    simp only [hdkd, hkd, hwd]
+    ring
   have inner : ∀ s ∈ Icc 0 T, HasDerivWithinAt (fun s => ε * s) ε (Icc 0 T) s := fun s _ => by
     simpa using ((hasDerivAt_id s).const_mul ε).hasDerivWithinAt
-  have dk : ∀ s ∈ Icc 0 T, HasDerivWithinAt (fun s => k (ε * s)) (k' (ε * s) * ε) (Icc 0 T) s :=
+  have hkt : ∀ s ∈ Icc 0 T, HasDerivWithinAt k (dk s) (Icc 0 T) s :=
     fun s hs => (hk _ (maps hs)).comp s (inner s hs) maps
-  have dg : ∀ s ∈ Icc 0 T, HasDerivWithinAt (fun s => g (ε * s)) (h' (ε * s) * ε) (Icc 0 T) s :=
-    fun s hs => (hh _ (maps hs)).comp s (inner s hs) maps
-  -- the derivative of the action
-  set J' := fun s => ε * k' (ε * s) * (x s ^ 2 - p s ^ 2 / k (ε * s) ^ 2) / 2 with hJ'
-  have dJ : ∀ s ∈ Icc 0 T, HasDerivWithinAt J (J' s) (Icc 0 T) s := fun s hs => by
-    have k0 := (kpos _ (maps hs)).ne'
+  have hg : ∀ s ∈ Icc 0 T, HasDerivWithinAt (fun s => dk s / (2 * k s * w s))
+      (ε * (h' (ε * s) * ε)) (Icc 0 T) s := fun s hs => by
+    simp only [eg]
+    exact ((hh _ (maps hs)).comp s (inner s hs) maps).const_mul ε
+  have hxd : ∀ s ∈ Icc 0 T, HasDerivWithinAt x ((w s / k s) • p s) (Icc 0 T) s := fun s hs => by
+    refine (hx.hasDerivWithinAt_position s hs).congr_deriv ?_
     have m0 := (hm _ (maps hs)).ne'
     have w0 := (hω _ (maps hs)).ne'
-    refine (((((hx.hasDerivWithinAt_momentum s hs).pow 2).div (dk s hs) k0).add
-      ((dk s hs).mul ((hx.hasDerivWithinAt_position s hs).pow 2))).div_const 2).congr_deriv ?_
-    simp only [hJ', hkd, Pi.pow_apply]
+    simp only [hwd, hkd, smul_eq_mul]
     field_simp
+  have hpd : ∀ s ∈ Icc 0 T, HasDerivWithinAt p (-(w s * k s) • x s) (Icc 0 T) s := fun s hs => by
+    refine (hx.hasDerivWithinAt_momentum s hs).congr_deriv ?_
+    simp only [hwd, hkd, smul_eq_mul]
     ring
-  have J'le : ∀ s ∈ Icc 0 T, |J' s| ≤ ε * K * J s := fun s hs => by
-    have k0 := kpos _ (maps hs)
-    have e : J' s = ε * (k' (ε * s) / k (ε * s))
-        * ((k (ε * s) * x s ^ 2 - p s ^ 2 / k (ε * s)) / 2) := by
-      simp only [hJ']
-      have := k0.ne'
-      field_simp
-    have b : |(k (ε * s) * x s ^ 2 - p s ^ 2 / k (ε * s)) / 2| ≤ J s := by
-      have a1 : 0 ≤ k (ε * s) * x s ^ 2 := mul_nonneg k0.le (sq_nonneg _)
-      have a2 : 0 ≤ p s ^ 2 / k (ε * s) := div_nonneg (sq_nonneg _) k0.le
-      simp only [hJ, action]
-      rw [abs_le]
-      constructor <;> linarith
-    rw [e, abs_mul, abs_mul, abs_of_pos hε]
-    exact mul_le_mul (mul_le_mul_of_nonneg_left (hK _ (maps hs)) hε.le) b (abs_nonneg _)
-      (mul_nonneg hε.le K0)
+  set J := fun s => oscillatorAction (k s) (x s) (p s) with hJ
+  have J0 : 0 ≤ J 0 := oscillatorAction_nonneg (kpos 0 h0) _ _
   have Jle : ∀ s ∈ Icc 0 T, J s ≤ exp K * J 0 := fun s hs => by
-    have dE : ∀ r ∈ Icc 0 T, HasDerivWithinAt (fun r => J r * exp (-(ε * K * r)))
-        ((J' r - ε * K * J r) * exp (-(ε * K * r))) (Icc 0 T) r := fun r hr => by
-      have he : HasDerivAt (fun r => exp (-(ε * K * r))) (exp (-(ε * K * r)) * -(ε * K)) r := by
-        simpa using (((hasDerivAt_id r).const_mul (ε * K)).neg).exp
-      refine ((dJ r hr).mul he.hasDerivWithinAt).congr_deriv ?_
-      ring
-    have anti : AntitoneOn (fun r => J r * exp (-(ε * K * r))) (Icc 0 T) :=
-      antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 T)
-        (fun r hr => (dE r hr).continuousWithinAt)
-        (fun r hr => (dE r (interior_subset hr)).mono interior_subset)
-        fun r hr => mul_nonpos_of_nonpos_of_nonneg
-          (sub_nonpos.2 ((le_abs_self _).trans (J'le r (interior_subset hr)))) (exp_pos _).le
-    have h := anti h0 hs hs.1
-    simp only [mul_zero, neg_zero, exp_zero, mul_one] at h
-    rw [exp_neg, ← div_eq_mul_inv, div_le_iff₀ (exp_pos _)] at h
+    have h := le_mul_exp_of_abs_deriv_le (c := ε * K)
+      (fun r hr => hasDerivWithinAt_oscillatorAction (hxd r hr) (hpd r hr) (hkt r hr)
+        (kpos r hr).ne')
+      (fun r hr => by
+        refine (abs_deriv_oscillatorAction_le (kpos r hr) _ _ _).trans
+          (mul_le_mul_of_nonneg_right ?_ (oscillatorAction_nonneg (kpos r hr) _ _))
+        have e : dk r / k r = ε * (k' (ε * r) / (m (ε * r) * ω (ε * r))) := by
+          simp only [hdkd, hkd]
+          ring
+        rw [e, abs_mul, abs_of_pos hε]
+        exact mul_le_mul_of_nonneg_left (hK _ (maps hr)) hε.le)
+      (mul_nonneg hε.le K0) J0 hs
     refine h.trans ?_
     rw [mul_comm (exp K)]
-    refine mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) (J0 0 h0)
+    refine mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) J0
     have := mul_le_mul_of_nonneg_left (maps hs).2 K0
     linarith
-  -- the corrected action
-  have dI : ∀ s ∈ Icc 0 T, HasDerivWithinAt (fun s => J s + ε * g (ε * s) * (x s * p s))
-      (ε * (h' (ε * s) * ε) * (x s * p s)) (Icc 0 T) s := fun s hs => by
-    have k0 := (kpos _ (maps hs)).ne'
-    have m0 := (hm _ (maps hs)).ne'
-    have w0 := (hω _ (maps hs)).ne'
-    refine ((dJ s hs).add (((dg s hs).const_mul ε).mul ((hx.hasDerivWithinAt_position s hs).mul
-      (hx.hasDerivWithinAt_momentum s hs)))).congr_deriv ?_
-    simp only [hJ', hg, hkd, Pi.mul_apply]
-    field_simp
-    ring
-  have I'le : ∀ s ∈ Icc 0 T, |ε * (h' (ε * s) * ε) * (x s * p s)|
-      ≤ ε ^ 2 * H * (exp K * J 0) := fun s hs => by
-    rw [abs_mul, abs_mul, abs_mul, abs_of_pos hε,
-      show ε * (|h' (ε * s)| * ε) = ε ^ 2 * |h' (ε * s)| by ring]
-    exact mul_le_mul (mul_le_mul_of_nonneg_left (hH _ (maps hs)) (sq_nonneg _))
-      ((abs_mul_le_action (kpos _ (maps hs))).trans (Jle s hs)) (abs_nonneg _)
-      (mul_nonneg (sq_nonneg _) H0)
-  have corr : ∀ s ∈ Icc 0 T, |ε * g (ε * s) * (x s * p s)| ≤ ε * G * J s := fun s hs => by
-    rw [abs_mul, abs_mul, abs_of_pos hε]
-    exact mul_le_mul (mul_le_mul_of_nonneg_left (hG _ (maps hs)) hε.le)
-      (abs_mul_le_action (kpos _ (maps hs))) (abs_nonneg _) (mul_nonneg hε.le G0)
-  have main := abs_sub_le_of_abs_deriv_le dI I'le ht
-  have c0 := corr 0 h0
-  have ct := (corr t ht).trans
-    (mul_le_mul_of_nonneg_left (Jle t ht) (mul_nonneg hε.le G0))
+  have main := abs_oscillatorAction_sub_le_of_le (γ := ε * G) (κ := ε ^ 2 * H) hxd hpd hkt hg
+    kpos wne
+    (fun s hs => by
+      rw [eg, abs_mul, abs_of_pos hε]
+      exact mul_le_mul_of_nonneg_left (hG _ (maps hs)) hε.le)
+    (fun s hs => by
+      rw [abs_mul, abs_mul, abs_of_pos hε,
+        show ε * (|h' (ε * s)| * ε) = ε ^ 2 * |h' (ε * s)| by ring]
+      exact mul_le_mul_of_nonneg_left (hH _ (maps hs)) (sq_nonneg _)) Jle ht
   have main' : ε ^ 2 * H * (exp K * J 0) * t ≤ ε * H * (exp K * J 0) := by
     have h1 : ε * t ≤ 1 := (maps ht).2
     have nn : 0 ≤ ε * H * (exp K * J 0) :=
-      mul_nonneg (mul_nonneg hε.le H0) (mul_nonneg (exp_pos _).le (J0 0 h0))
+      mul_nonneg (mul_nonneg hε.le H0) (mul_nonneg (exp_pos _).le J0)
     calc ε ^ 2 * H * (exp K * J 0) * t = ε * H * (exp K * J 0) * (ε * t) := by ring
       _ ≤ ε * H * (exp K * J 0) := mul_le_of_le_one_right nn h1
-  have e0 : action (m 0 * ω 0) (x 0) (p 0) = J 0 := by simp only [hJ, hkd, mul_zero]
-  have et : action (m (ε * t) * ω (ε * t)) (x t) (p t) = J t := rfl
+  have e0 : action (m 0 * ω 0) (x 0) (p 0) = J 0 := by
+    simp only [action_eq_oscillatorAction, hJ, hkd, mul_zero]
+  have et : action (m (ε * t) * ω (ε * t)) (x t) (p t) = J t := by
+    rw [action_eq_oscillatorAction]
   rw [e0, et]
-  have a := abs_le.1 (main.trans main')
-  have b := abs_le.1 c0
-  have c := abs_le.1 ct
-  rw [abs_le]
-  constructor <;> linarith [a.1, a.2, b.1, b.2, c.1, c.2]
+  have G0 : 0 ≤ ε * G := mul_nonneg hε.le ((abs_nonneg _).trans (hG 0 h01))
+  have h1 := mul_le_mul_of_nonneg_left (Jle t ht) G0
+  refine main.trans ?_
+  change ε * G * (J t + J 0) + ε ^ 2 * H * (exp K * J 0) * t ≤ _
+  linarith
 
 /-- **The adiabatic invariant** for every mass and frequency which are positive and twice
 continuously differentiable on `[0, 1]`: the action changes by `O(ε)` during `0 ≤ t ≤ 1/ε`,
