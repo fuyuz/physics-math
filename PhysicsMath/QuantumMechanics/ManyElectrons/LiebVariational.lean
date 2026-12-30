@@ -270,7 +270,8 @@ theorem exists_orbitals_hartreeFockEnergy_le (hW : ∀ x y, W x y = W y x)
       · rw [ite_eq_left e, e]
     exact_mod_cast this
   set f : Fin N → X := fun i => (equivFinOfCardEq card).symm i with hf
-  have finj : Function.Injective f := Subtype.val_injective.comp (equivFinOfCardEq card).symm.injective
+  have finj : Function.Injective f :=
+    Subtype.val_injective.comp (equivFinOfCardEq card).symm.injective
   have orth : (U.submatrix id f)ᴴ * U.submatrix id f = 1 := by
     rw [conjTranspose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id, U1,
       submatrix_one _ finj]
