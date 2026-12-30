@@ -43,17 +43,86 @@ open Kepler
 
 variable {I : Space →L[ℝ] Space} {J : Fin 3 → ℝ}
 
+/-- A sum over the three axes, starting at any of them. -/
+private theorem sum_from_axis (f : Fin 3 → ℝ) (k : Fin 3) :
+    f 0 + f 1 + f 2 = f k + f (k + 1) + f (k + 2) := by
+  simpa [Fin.sum_univ_three] using (Equiv.sum_comp (Equiv.addLeft k) f).symm
+
 /-- The squared norm in coordinates, starting at any axis. -/
 theorem norm_sq_eq (a : Space) (k : Fin 3) :
     ‖a‖ ^ 2 = a k ^ 2 + a (k + 1) ^ 2 + a (k + 2) ^ 2 := by
   rw [← real_inner_self_eq_norm_sq, inner_eq]
-  fin_cases k
-  · change _ = a 0 ^ 2 + a 1 ^ 2 + a 2 ^ 2
+  linear_combination sum_from_axis (fun l => a l ^ 2) k
+
+/-- A free rotation conserves twice the energy, `∑ J l Ω l²`, and the squared angular momentum,
+`∑ J l² Ω l²`. -/
+private theorem sum_moment_sq_conserved (hI : HasPrincipalMoments I J) {s : Set ℝ}
+    {Ω : ℝ → Space} (h : IsFreeRotation I s Ω) (hs : IsOpen s) (hs' : IsPreconnected s)
+    {r t₀ : ℝ} (hr : r ∈ s) (h₀ : t₀ ∈ s) (k : Fin 3) :
+    J k * Ω r k ^ 2 + J (k + 1) * Ω r (k + 1) ^ 2 + J (k + 2) * Ω r (k + 2) ^ 2
+        = J k * Ω t₀ k ^ 2 + J (k + 1) * Ω t₀ (k + 1) ^ 2 + J (k + 2) * Ω t₀ (k + 2) ^ 2 ∧
+      J k ^ 2 * Ω r k ^ 2 + J (k + 1) ^ 2 * Ω r (k + 1) ^ 2 + J (k + 2) ^ 2 * Ω r (k + 2) ^ 2
+        = J k ^ 2 * Ω t₀ k ^ 2 + J (k + 1) ^ 2 * Ω t₀ (k + 1) ^ 2
+          + J (k + 2) ^ 2 * Ω t₀ (k + 2) ^ 2 := by
+  have hE : ∀ a : Space, ⟪a, I a⟫_ℝ
+      = J k * a k ^ 2 + J (k + 1) * a (k + 1) ^ 2 + J (k + 2) * a (k + 2) ^ 2 := fun a => by
+    rw [inner_eq, hI.apply, hI.apply, hI.apply]
+    linear_combination sum_from_axis (fun l => J l * a l ^ 2) k
+  have hL : ∀ a : Space, ‖I a‖ ^ 2
+      = J k ^ 2 * a k ^ 2 + J (k + 1) ^ 2 * a (k + 1) ^ 2 + J (k + 2) ^ 2 * a (k + 2) ^ 2 :=
+    fun a => by
+      rw [← real_inner_self_eq_norm_sq, inner_eq, hI.apply, hI.apply, hI.apply]
+      linear_combination sum_from_axis (fun l => J l ^ 2 * a l ^ 2) k
+  have h1 := h.energy_eq hI.isSymmetric hs hs' hr h₀
+  rw [hE, hE] at h1
+  refine ⟨by linarith, ?_⟩
+  rw [← hL, ← hL, h.norm_sq_angularMomentum_eq hs hs' hr h₀]
+
+/-- The two conserved quantities control the distance from the rotation about an extremal axis:
+`x` is the component of the angular velocity along that axis, `y` and `z` are the others, `T` is
+twice the energy and `K` the conserved quantity that does not involve `x`. -/
+private theorem sq_le_of_conserved {Jx Jy Jz ρ w x y z : ℝ} (hJx : 0 < Jx) (hJy : 0 < Jy)
+    (hJz : 0 < Jz) (hρ : 0 < ρ) :
+    let T := Jx * x ^ 2 + Jy * y ^ 2 + Jz * z ^ 2
+    let K := Jy * y ^ 2 + Jz * ρ * z ^ 2
+    let μ := min Jy (Jz * ρ)
+    let g := |T - Jx * w ^ 2| / Jx + (Jy + Jz) / Jx * (K / μ) + K / μ
+    y ^ 2 + z ^ 2 ≤ g ∧ |x ^ 2 - w ^ 2| ≤ g := by
+  intro T K μ g
+  have hμ0 : 0 < μ := lt_min hJy (mul_pos hJz hρ)
+  have hKi : μ * (y ^ 2 + z ^ 2) ≤ K := by
+    rw [mul_add]
+    exact add_le_add (mul_le_mul_of_nonneg_right (min_le_left _ _) (sq_nonneg _))
+      (mul_le_mul_of_nonneg_right (min_le_right _ _) (sq_nonneg _))
+  have h1 : y ^ 2 + z ^ 2 ≤ K / μ := by
+    rw [le_div_iff₀ hμ0, mul_comm]
+    exact hKi
+  have hK0 : 0 ≤ K / μ := (add_nonneg (sq_nonneg _) (sq_nonneg _)).trans h1
+  have hrest : 0 ≤ (Jy + Jz) / Jx * (K / μ) :=
+    mul_nonneg (div_nonneg (add_nonneg hJy.le hJz.le) hJx.le) hK0
+  have habs : 0 ≤ |T - Jx * w ^ 2| / Jx := div_nonneg (abs_nonneg _) hJx.le
+  refine ⟨h1.trans (le_add_of_nonneg_left (add_nonneg habs hrest)), ?_⟩
+  have h2 : Jy * y ^ 2 + Jz * z ^ 2 ≤ (Jy + Jz) * (K / μ) := by
+    rw [add_mul]
+    exact add_le_add (mul_le_mul_of_nonneg_left
+        ((le_add_of_nonneg_right (sq_nonneg _)).trans h1) hJy.le)
+      (mul_le_mul_of_nonneg_left ((le_add_of_nonneg_left (sq_nonneg _)).trans h1) hJz.le)
+  have h3 : x ^ 2 - w ^ 2 = (T - Jx * w ^ 2) / Jx - (Jy * y ^ 2 + Jz * z ^ 2) / Jx := by
+    simp only [T]
+    field_simp
     ring
-  · change _ = a 1 ^ 2 + a 2 ^ 2 + a 0 ^ 2
-    ring
-  · change _ = a 2 ^ 2 + a 0 ^ 2 + a 1 ^ 2
-    ring
+  have h4 : |(Jy * y ^ 2 + Jz * z ^ 2) / Jx| ≤ (Jy + Jz) / Jx * (K / μ) := by
+    rw [abs_of_nonneg (div_nonneg (add_nonneg (mul_nonneg hJy.le (sq_nonneg _))
+      (mul_nonneg hJz.le (sq_nonneg _))) hJx.le), div_mul_eq_mul_div]
+    exact div_le_div_of_nonneg_right h2 hJx.le
+  calc |x ^ 2 - w ^ 2|
+      ≤ |(T - Jx * w ^ 2) / Jx| + |(Jy * y ^ 2 + Jz * z ^ 2) / Jx| := by
+        rw [h3]
+        exact abs_sub _ _
+    _ ≤ |T - Jx * w ^ 2| / Jx + (Jy + Jz) / Jx * (K / μ) := by
+        rw [abs_div, abs_of_pos hJx]
+        exact add_le_add le_rfl h4
+    _ ≤ g := le_add_of_nonneg_right hK0
 
 /-- **Rotation about the axis of the largest or smallest moment of inertia is stable**: if `J k` is
 larger than the other two moments, or smaller than both, then a free rotation that starts close
@@ -65,24 +134,13 @@ theorem stable_of_extremal_moment (hI : HasPrincipalMoments I J) (hJ : ∀ k, 0 
   set i := k + 1 with hi
   set j := k + 2 with hj
   have hik : i ≠ k := by
-    revert hi
-    generalize i = i
-    rintro rfl
+    rw [hi]
+    clear_value i j
     fin_cases k <;> decide
   have hjk : j ≠ k := by
-    revert hj
-    generalize j = j
-    rintro rfl
+    rw [hj]
+    clear_value i j
     fin_cases k <;> decide
-  have hsum : ∀ f : Fin 3 → ℝ, f 0 + f 1 + f 2 = f k + f i + f j := by
-    intro f
-    rw [hi, hj]
-    fin_cases k
-    · rfl
-    · change f 0 + f 1 + f 2 = f 1 + f 2 + f 0
-      ring
-    · change f 0 + f 1 + f 2 = f 2 + f 0 + f 1
-      ring
   have hdi : J i - J k ≠ 0 := left_ne_zero_of_mul hext.ne'
   have hr : 0 < (J j - J k) / (J i - J k) := by
     have : (J j - J k) / (J i - J k) = (J i - J k) * (J j - J k) / (J i - J k) ^ 2 := by
@@ -114,68 +172,23 @@ theorem stable_of_extremal_moment (hI : HasPrincipalMoments I J) (hJ : ∀ k, 0 
   -- `g` bounds the distance from the uniform rotation
   set η : ℝ := min (w ^ 2 / 2) (ε ^ 2 / 2) with hη
   have hη0 : 0 < η := lt_min (by positivity) (by positivity)
-  have hbound : ∀ a : Space, a i ^ 2 + a j ^ 2 ≤ g a ∧ |a k ^ 2 - w ^ 2| ≤ g a := by
-    intro a
-    have hKi : μ * (a i ^ 2 + a j ^ 2) ≤ K a := by
-      rw [mul_add, hK]
-      exact add_le_add (mul_le_mul_of_nonneg_right (min_le_left _ _) (sq_nonneg _))
-        (mul_le_mul_of_nonneg_right (min_le_right _ _) (sq_nonneg _))
-    have h1 : a i ^ 2 + a j ^ 2 ≤ K a / μ := by
-      rw [le_div_iff₀ hμ0, mul_comm]
-      exact hKi
-    have hK0 : 0 ≤ K a / μ := (add_nonneg (sq_nonneg _) (sq_nonneg _)).trans h1
-    have hJk := hJ k
-    have hrest : 0 ≤ (J i + J j) / J k * (K a / μ) :=
-      mul_nonneg (div_nonneg (add_nonneg (hJ i).le (hJ j).le) hJk.le) hK0
-    have habs : 0 ≤ |T a - J k * w ^ 2| / J k := div_nonneg (abs_nonneg _) hJk.le
-    refine ⟨h1.trans (le_add_of_nonneg_left (add_nonneg habs hrest)), ?_⟩
-    have h2 : J i * a i ^ 2 + J j * a j ^ 2 ≤ (J i + J j) * (K a / μ) := by
-      rw [add_mul]
-      exact add_le_add (mul_le_mul_of_nonneg_left
-          ((le_add_of_nonneg_right (sq_nonneg _)).trans h1) (hJ i).le)
-        (mul_le_mul_of_nonneg_left ((le_add_of_nonneg_left (sq_nonneg _)).trans h1) (hJ j).le)
-    have h3 : a k ^ 2 - w ^ 2
-        = (T a - J k * w ^ 2) / J k - (J i * a i ^ 2 + J j * a j ^ 2) / J k := by
-      rw [hT]
-      field_simp
-      ring
-    have h4 : |(J i * a i ^ 2 + J j * a j ^ 2) / J k| ≤ (J i + J j) / J k * (K a / μ) := by
-      rw [abs_of_nonneg (div_nonneg (add_nonneg (mul_nonneg (hJ i).le (sq_nonneg _))
-        (mul_nonneg (hJ j).le (sq_nonneg _))) hJk.le), div_mul_eq_mul_div]
-      exact div_le_div_of_nonneg_right h2 hJk.le
-    calc |a k ^ 2 - w ^ 2|
-        ≤ |(T a - J k * w ^ 2) / J k| + |(J i * a i ^ 2 + J j * a j ^ 2) / J k| := by
-          rw [h3]
-          exact abs_sub _ _
-      _ ≤ |T a - J k * w ^ 2| / J k + (J i + J j) / J k * (K a / μ) := by
-          rw [abs_div, abs_of_pos hJk]
-          exact add_le_add le_rfl h4
-      _ ≤ g a := le_add_of_nonneg_right hK0
+  have hbound : ∀ a : Space, a i ^ 2 + a j ^ 2 ≤ g a ∧ |a k ^ 2 - w ^ 2| ≤ g a := fun a =>
+    sq_le_of_conserved (hJ k) (hJ i) (hJ j) hr
   have hnear : ∀ᶠ a in 𝓝 (w • unitVec k : Space), g a < η :=
     hgc.continuousAt.eventually_lt continuousAt_const (by rw [hg0]; exact hη0)
   obtain ⟨δ₁, hδ₁, hsub⟩ := Metric.eventually_nhds_iff.1 hnear
   refine ⟨min δ₁ |w|, lt_min hδ₁ (abs_pos.2 hw), fun s Ω hs hs' h t₀ h₀ hclose t ht => ?_⟩
   -- conservation laws
-  have hE : ∀ r ∈ s, T (Ω r) = T (Ω t₀) := by
-    intro r hr
-    have h1 := h.energy_eq hI.isSymmetric hs hs' hr h₀
-    have h2 : ∀ a : Space, ⟪a, I a⟫_ℝ = T a := fun a => by
-      rw [inner_eq, hI.apply, hI.apply, hI.apply, hT]
-      have := hsum fun l => J l * a l ^ 2
-      linear_combination this
-    rw [h2, h2] at h1
-    linarith
+  have hE : ∀ r ∈ s, T (Ω r) = T (Ω t₀) := fun r hr =>
+    (sum_moment_sq_conserved hI h hs hs' hr h₀ k).1
   have hL : ∀ r ∈ s, K (Ω r) = K (Ω t₀) := by
     intro r hr
-    have h2 : ∀ a : Space, K a = (‖I a‖ ^ 2 - J k * T a) / (J i - J k) := fun a => by
-      have hn : ‖I a‖ ^ 2 = J k ^ 2 * a k ^ 2 + J i ^ 2 * a i ^ 2 + J j ^ 2 * a j ^ 2 := by
-        rw [← real_inner_self_eq_norm_sq, inner_eq, hI.apply, hI.apply, hI.apply]
-        have := hsum fun l => J l ^ 2 * a l ^ 2
-        linear_combination this
-      rw [hn, hK, hT]
+    have h2 : ∀ a : Space, K a = (J k ^ 2 * a k ^ 2 + J i ^ 2 * a i ^ 2 + J j ^ 2 * a j ^ 2
+        - J k * T a) / (J i - J k) := fun a => by
+      rw [hK, hT]
       field_simp
       ring
-    rw [h2, h2, hE r hr, h.norm_sq_angularMomentum_eq hs hs' hr h₀]
+    rw [h2, h2, hE r hr, (sum_moment_sq_conserved hI h hs hs' hr h₀ k).2]
   have hgconst : ∀ r ∈ s, g (Ω r) = g (Ω t₀) := fun r hr => by
     simp only [hg, hE r hr, hL r hr]
   have hg₀ : g (Ω t₀) < η := hsub (by
@@ -319,17 +332,14 @@ theorem isFreeRotation_flip (hI : HasPrincipalMoments I J) (h0 : 0 < J 0) (h01 :
       |>.hasFDerivAt.comp_hasDerivAt t h
   · have habs : |u| ^ 2 = u ^ 2 := sq_abs u
     fin_cases k
-    · change J 0 * (-(u * α * (sinh θ * (|u| * κ))) / cosh θ ^ 2)
-        = (J 1 - J 2) * (u * tanh θ) * (|u| * γ / cosh θ)
+    · simp only [flip, hW, Fin.reduceFinMk, Fin.reduceAdd, Fin.isValue, Matrix.cons_val, ← hα, ← hγ, ← hκ, ← hθ]
       rw [tanh_eq_sinh_div_cosh]
       field_simp
       linear_combination (-(u * sinh θ * |u|)) * r0
-    · change J 1 * (u * (|u| * κ) / cosh θ ^ 2)
-        = (J 2 - J 0) * (|u| * γ / cosh θ) * (u * α / cosh θ)
+    · simp only [flip, hW, Fin.reduceFinMk, Fin.reduceAdd, Fin.isValue, Matrix.cons_val, ← hα, ← hγ, ← hκ, ← hθ]
       field_simp
       linear_combination (u * |u|) * r1
-    · change J 2 * (-(|u| * γ * (sinh θ * (|u| * κ))) / cosh θ ^ 2)
-        = (J 0 - J 1) * (u * α / cosh θ) * (u * tanh θ)
+    · simp only [flip, hW, Fin.reduceFinMk, Fin.reduceAdd, Fin.isValue, Matrix.cons_val, ← hα, ← hγ, ← hκ, ← hθ]
       rw [tanh_eq_sinh_div_cosh]
       field_simp
       linear_combination (-(sinh θ * |u| ^ 2)) * r2 - (J 1 - J 0) * α * sinh θ * habs
