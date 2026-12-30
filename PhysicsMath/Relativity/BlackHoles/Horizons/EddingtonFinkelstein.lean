@@ -23,6 +23,7 @@ is negative. Pure geometry; no physical assumption is used.
 - `eddingtonMetric`
 
 ## Main results
+- `christoffel_eddingtonMetric_radial`
 - `ricci_eddingtonMetric`
 - `einstein_eddingtonMetric`
 
@@ -181,6 +182,18 @@ private theorem christoffel_eddington (hf : ContDiffOn ℝ ∞ f (Set.Ioi 0))
       fin_cases c <;> fin_cases a <;> fin_cases b <;>
         simp [metricDeriv, symbols, eddingtonMatrix] <;> field_simp <;> ring)
   rw [← h]
+
+/-- The Christoffel symbols `Γ^a_vc u^c` and `Γ^a_rc u^c` on a radial vector `u = (u^v, u^r, 0, 0)`,
+with `p = f'(r)`. -/
+theorem christoffel_eddingtonMetric_radial (hf : ContDiffOn ℝ ∞ f (Set.Ioi 0))
+    (hy : y ∈ eddingtonDomain) (a b : ℝ) :
+    (eddingtonMetric f hf).christoffel y 0 *ᵥ ![a, b, 0, 0]
+        = ![deriv f (y 1) * a / 2, f (y 1) * deriv f (y 1) * a / 2 - deriv f (y 1) * b / 2, 0, 0]
+      ∧ (eddingtonMetric f hf).christoffel y 1 *ᵥ ![a, b, 0, 0]
+        = ![0, -(deriv f (y 1) * a / 2), 0, 0] := by
+  rw [christoffel_eddington hf hy, christoffel_eddington hf hy]
+  constructor <;> ext i <;> fin_cases i <;>
+    simp [symbols, Matrix.mulVec, dotProduct, Fin.sum_univ_four] <;> ring
 
 /-! ### The curvature -/
 
