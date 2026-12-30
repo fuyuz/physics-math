@@ -159,6 +159,20 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | W. Shockley, *Effect of Magnetic Fields on Conduction—"Tube Integrals"*, [Phys. Rev. 79, 191 (1950)](https://doi.org/10.1103/PhysRev.79.191.2) | The period of an orbit | bibliographic data only |
 | L. Onsager, *Interpretation of the de Haas-van Alphen effect*, [Philos. Mag. 43, 1006 (1952)](https://doi.org/10.1080/14786440908521019) | Area and quantization of the orbits | bibliographic data only |
 
+### Semiconductors
+
+| Source | Used for | Read |
+|---|---|---|
+| A. H. Wilson, *The theory of electronic semi-conductors*, [Proc. R. Soc. Lond. A 133, 458 (1931)](https://doi.org/10.1098/rspa.1931.0162) | Electrons and holes, donors: `CondensedMatter/Semiconductors/` | bibliographic data only |
+| G. H. Wannier, *The Structure of Electronic Excitation Levels in Insulating Crystals*, [Phys. Rev. 52, 191 (1937)](https://doi.org/10.1103/PhysRev.52.191); W. Kohn, J. M. Luttinger, *Theory of Donor States in Silicon*, [Phys. Rev. 98, 915 (1955)](https://doi.org/10.1103/PhysRev.98.915) | Excitons and donors as atoms of hydrogen | bibliographic data only |
+| W. Schottky, *Zur Halbleitertheorie der Sperrschicht- und Spitzengleichrichter*, [Z. Phys. 113, 367 (1939)](https://doi.org/10.1007/BF01340116) | The depletion approximation | bibliographic data only |
+| W. Shockley, *The Theory of p-n Junctions in Semiconductors and p-n Junction Transistors*, [Bell Syst. Tech. J. 28, 435 (1949)](https://doi.org/10.1002/j.1538-7305.1949.tb03645.x) | Junction, diode, transistor: `CondensedMatter/Semiconductors/Junctions/` | bibliographic data only |
+| W. van Roosbroeck, *Theory of the Flow of Electrons and Holes in Germanium and Other Semiconductors*, [Bell Syst. Tech. J. 29, 560 (1950)](https://doi.org/10.1002/j.1538-7305.1950.tb03653.x) | The equations of drift and diffusion | bibliographic data only |
+| W. van Roosbroeck, W. Shockley, *Photon-Radiative Recombination of Electrons and Holes in Germanium*, [Phys. Rev. 94, 1558 (1954)](https://doi.org/10.1103/PhysRev.94.1558) | Emission from detailed balance, for planning | bibliographic data only |
+| M. G. A. Bernard, G. Duraffourg, *Laser Conditions in Semiconductors*, [Phys. Status Solidi 1, 699 (1961)](https://doi.org/10.1002/pssb.19610010703) | The condition for a laser: `CondensedMatter/Semiconductors/Light/` | bibliographic data only |
+| W. Shockley, H. J. Queisser, *Detailed Balance Limit of Efficiency of p-n Junction Solar Cells*, [J. Appl. Phys. 32, 510 (1961)](https://doi.org/10.1063/1.1736034) | The limit of the solar cell | bibliographic data only |
+| P. Würfel, *The chemical potential of radiation*, [J. Phys. C 15, 3967 (1982)](https://doi.org/10.1088/0022-3719/15/18/012) | Light with a chemical potential | bibliographic data only |
+
 ### Disordered crystals
 
 | Source | Used for | Read |

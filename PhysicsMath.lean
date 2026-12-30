@@ -295,6 +295,25 @@ public import PhysicsMath.CondensedMatter.QuantumSpins.WeaklyCoupled.Examples.Ru
 public import PhysicsMath.CondensedMatter.QuantumSpins.WeaklyCoupled.Examples.TransverseIsing
 public import PhysicsMath.CondensedMatter.QuantumSpins.WeaklyCoupled.Ring
 public import PhysicsMath.CondensedMatter.QuantumSpins.WeaklyCoupled.SpinUnits
+public import PhysicsMath.CondensedMatter.Semiconductors.Carriers
+public import PhysicsMath.CondensedMatter.Semiconductors.Dopants
+public import PhysicsMath.CondensedMatter.Semiconductors.EffectiveMass
+public import PhysicsMath.CondensedMatter.Semiconductors.Examples.GalliumArsenide
+public import PhysicsMath.CondensedMatter.Semiconductors.Examples.Silicon
+public import PhysicsMath.CondensedMatter.Semiconductors.Ionization
+public import PhysicsMath.CondensedMatter.Semiconductors.Junctions.Abrupt
+public import PhysicsMath.CondensedMatter.Semiconductors.Junctions.Depletion
+public import PhysicsMath.CondensedMatter.Semiconductors.Junctions.Diffusion
+public import PhysicsMath.CondensedMatter.Semiconductors.Junctions.Diode
+public import PhysicsMath.CondensedMatter.Semiconductors.Junctions.Equilibrium
+public import PhysicsMath.CondensedMatter.Semiconductors.Junctions.Poisson
+public import PhysicsMath.CondensedMatter.Semiconductors.Junctions.Transistor
+public import PhysicsMath.CondensedMatter.Semiconductors.Light.BoltzmannCell
+public import PhysicsMath.CondensedMatter.Semiconductors.Light.Emission
+public import PhysicsMath.CondensedMatter.Semiconductors.Light.Laser
+public import PhysicsMath.CondensedMatter.Semiconductors.Light.ShockleyQueisser
+public import PhysicsMath.CondensedMatter.Semiconductors.Light.SolarCell
+public import PhysicsMath.CondensedMatter.Semiconductors.ParabolicBands
 public import PhysicsMath.CondensedMatter.Superconductivity.BCS.ConstantDensity
 public import PhysicsMath.CondensedMatter.Superconductivity.BCS.CriticalTemperature
 public import PhysicsMath.CondensedMatter.Superconductivity.BCS.Diagonalization
@@ -527,6 +546,7 @@ public import PhysicsMath.Mathematics.Antiunitary
 public import PhysicsMath.Mathematics.ApproximateEigenvector
 public import PhysicsMath.Mathematics.ArccosExpansion
 public import PhysicsMath.Mathematics.ArcsinLimit
+public import PhysicsMath.Mathematics.ArsinhBounds
 public import PhysicsMath.Mathematics.BallOverlap
 public import PhysicsMath.Mathematics.BallotBulk
 public import PhysicsMath.Mathematics.BallotNumbers
@@ -546,7 +566,9 @@ public import PhysicsMath.Mathematics.BlockCommutator
 public import PhysicsMath.Mathematics.BlockVariance
 public import PhysicsMath.Mathematics.BoseFunction
 public import PhysicsMath.Mathematics.BoseIntegrals
+public import PhysicsMath.Mathematics.BoseOccupation
 public import PhysicsMath.Mathematics.BoundaryLayers
+public import PhysicsMath.Mathematics.BoundedConvex
 public import PhysicsMath.Mathematics.BoundedDifference
 public import PhysicsMath.Mathematics.BoundedTransfer
 public import PhysicsMath.Mathematics.BoxIntegral
@@ -645,6 +667,7 @@ public import PhysicsMath.Mathematics.FermiDifferences
 public import PhysicsMath.Mathematics.FermiIntegrals
 public import PhysicsMath.Mathematics.FermiMellin
 public import PhysicsMath.Mathematics.FermiMoments
+public import PhysicsMath.Mathematics.FermiMonotone
 public import PhysicsMath.Mathematics.FermiTail
 public import PhysicsMath.Mathematics.FermionBilinear
 public import PhysicsMath.Mathematics.FermionModes
@@ -712,6 +735,7 @@ public import PhysicsMath.Mathematics.ImplicitMonotone
 public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.IntervalHalves
 public import PhysicsMath.Mathematics.IntervalMeasure
+public import PhysicsMath.Mathematics.InverseBranch
 public import PhysicsMath.Mathematics.InverseOnOpen
 public import PhysicsMath.Mathematics.InverseSqrtIntegrals
 public import PhysicsMath.Mathematics.InverseSquareSums
@@ -827,6 +851,7 @@ public import PhysicsMath.Mathematics.PiecewiseAffinePath
 public import PhysicsMath.Mathematics.PiecewiseGluing
 public import PhysicsMath.Mathematics.Pinsker
 public import PhysicsMath.Mathematics.PlanarContours
+public import PhysicsMath.Mathematics.PlanckTail
 public import PhysicsMath.Mathematics.PlaneDerivatives
 public import PhysicsMath.Mathematics.PlaneDerivativesAt
 public import PhysicsMath.Mathematics.PlaneFourier

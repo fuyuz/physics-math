@@ -23,8 +23,8 @@ Shockley and Queisser; emission of the cell lowers it further (`SolarCell.lean`)
 - `efficiency_le`: **the efficiency is at most `u(E_g/T_s)`, and below `0.445`**
 
 ## Not covered
-Cells with several gaps, concentration of light beyond the full half space, non-radiative
-recombination, the absorption of the atmosphere (the sun is a black body here).
+Cells with several gaps, non-radiative recombination, the absorption of the atmosphere (the sun is a
+black body here), and the lower limit that the emission of the cell gives for known `f` and `T_c`.
 
 ## References
 - W. Shockley, H. J. Queisser, *Detailed Balance Limit of Efficiency of p-n Junction Solar Cells*,
