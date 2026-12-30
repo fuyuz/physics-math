@@ -73,6 +73,12 @@ theorem uehlingPotential_nonpos (hZ : 0 ≤ Z) (α m : ℝ) (x : EuclideanSpace 
   have := Real.pi_pos
   exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (mul_nonneg hZ (by positivity))) h
 
+theorem uehlingPotential_neg (hZ : 0 < Z) (hα : 0 < α) (hm : 0 < m)
+    {x : EuclideanSpace ℝ (Fin 3)} (hx : x ≠ 0) : uehlingPotential Z α m x < 0 := by
+  have hn : 0 < ‖x‖ := norm_pos_iff.2 hx
+  exact mul_neg_of_neg_of_pos (neg_neg_of_pos (div_pos (mul_pos hZ hα) hn))
+    (uehlingFunction_pos hα hm hn)
+
 /-- The first moment: `∫ |x| (-V_U) d³x ≤ (1/m) ∫ (-V_U) d³x`. -/
 private theorem integral_norm_mul_uehlingPotential (hm : 0 < m) (hZ : 0 ≤ Z) (α : ℝ) :
     Integrable (fun x => ‖x‖ * uehlingPotential Z α m x) ∧

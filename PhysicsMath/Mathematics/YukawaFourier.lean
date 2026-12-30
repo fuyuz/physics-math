@@ -6,6 +6,8 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+public import PhysicsMath.Mathematics.ComplexRadialIntegrals
+public import PhysicsMath.Mathematics.PolarCoordinatesThree
 public import PhysicsMath.Mathematics.SphereZonal
 
 /-!
@@ -13,10 +15,10 @@ public import PhysicsMath.Mathematics.SphereZonal
 
 `∫ e^{-i k·x} e^{-μ|x|}/|x| d³x = 4π/(|k|² + μ²)` and `∫ |x|^n e^{-μ|x|} d³x = 4π (n+2)!/μ^{n+3}`,
 for `μ > 0`. The first follows from polar coordinates, the integral of a plane wave over the
-sphere and a Laplace integral. Pure mathematics; no physical assumption is used.
+sphere and a Laplace integral; polar coordinates are in
+`PolarCoordinatesThree.lean`. Pure mathematics; no physical assumption is used.
 
 ## Main results
-- `integral_eq_integral_Ioi_sphereMeasure`: polar coordinates
 - `integral_sphere_cexp`: `∫ e^{-it n·a} dn = 4π sin t/t` for a unit vector `a`
 - `integral_norm_pow_mul_exp_neg_norm`
 - `integrable_exp_neg_div_norm`, `integral_cexp_inner_mul_exp_neg_div_norm`
@@ -30,46 +32,6 @@ open Complex MeasureTheory Set Filter Metric
 open scoped Real Topology
 
 local notation "E₃" => EuclideanSpace ℝ (Fin 3)
-
-/-- **Polar coordinates** in `ℝ³`: `d³x = r² dr dn`. -/
-theorem integral_eq_integral_Ioi_sphereMeasure {F : EuclideanSpace ℝ (Fin 3) → ℂ}
-    (hF : Integrable F) :
-    ∫ x, F x = ∫ r in Ioi (0 : ℝ), (r : ℂ) ^ 2
-      * ∫ n, F (r • WithLp.toLp 2 n) ∂sphereMeasure 3 := by
-  have hdim : Module.finrank ℝ E₃ - 1 = 2 := by simp
-  have h0 : ∫ x, F x = ∫ x : ({0}ᶜ : Set E₃), F x ∂(volume.comap Subtype.val) := by
-    rw [integral_subtype_comap (measurableSet_singleton _).compl, restrict_compl_singleton]
-  have hmp := (volume : Measure E₃).measurePreserving_homeomorphUnitSphereProd
-  rw [hdim] at hmp
-  set G : sphere (0 : E₃) 1 × Ioi (0 : ℝ) → ℂ := fun p => F ((p.2 : ℝ) • (p.1 : E₃)) with hG
-  have hGh : ∀ x : ({0}ᶜ : Set E₃), G (homeomorphUnitSphereProd E₃ x) = F x := fun x => by
-    have hx : ‖(x : E₃)‖ ≠ 0 := norm_ne_zero_iff.2 x.2
-    simp [hG, smul_smul, hx]
-  have hemb := (homeomorphUnitSphereProd E₃).measurableEmbedding
-  have h1 : ∫ x, F x = ∫ p, G p
-      ∂((volume : Measure E₃).toSphere.prod (Measure.volumeIoiPow 2)) := by
-    rw [h0, ← hmp.integral_comp hemb]
-    exact integral_congr_ae (Eventually.of_forall fun x => (hGh x).symm)
-  have hGi : Integrable G ((volume : Measure E₃).toSphere.prod (Measure.volumeIoiPow 2)) := by
-    rw [← hmp.integrable_comp_emb hemb]
-    have : Integrable (fun x : ({0}ᶜ : Set E₃) => F x) (volume.comap Subtype.val) := by
-      have h := hF.integrableOn (s := ({0}ᶜ : Set E₃))
-      rw [integrableOn_iff_comap_subtypeVal (measurableSet_singleton _).compl] at h
-      exact h
-    exact this.congr (Eventually.of_forall fun x => (hGh x).symm)
-  rw [h1, integral_prod_symm _ hGi, Measure.volumeIoiPow,
-    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-      (Eventually.of_forall fun _ => ENNReal.ofReal_lt_top),
-    ← integral_subtype_comap measurableSet_Ioi]
-  refine integral_congr_ae (Eventually.of_forall fun r => ?_)
-  have hr : (0 : ℝ) ≤ r.1 := le_of_lt r.2
-  have hs : ∫ n, F (r.1 • WithLp.toLp 2 n) ∂sphereMeasure 3
-      = ∫ n : sphere (0 : E₃) 1, G (n, r) ∂(volume : Measure E₃).toSphere := by
-    have hm : MeasurableEmbedding fun n : sphere (0 : E₃) 1 => WithLp.ofLp (n : E₃) := by
-      refine Measurable.measurableEmbedding measurable_ofLp_sphere fun a b h => ?_
-      exact Subtype.ext (WithLp.ofLp_injective 2 h)
-    rw [sphereMeasure, hm.integral_map]
-  simp only [ENNReal.toReal_ofReal (pow_nonneg hr 2), real_smul, hs, ofReal_pow]
 
 /-- The integral of a plane wave over the unit sphere,
 `∫ e^{-it n·a} dn = 4π sin t/t`. -/
@@ -128,12 +90,10 @@ theorem integrable_norm_pow_mul_exp_neg_norm {μ : ℝ} (hμ : 0 < μ) (n : ℕ)
 
 private theorem integral_norm_eq (f : ℝ → ℝ) :
     ∫ x : EuclideanSpace ℝ (Fin 3), f ‖x‖ = 4 * π * ∫ r in Ioi (0 : ℝ), r ^ 2 * f r := by
-  have hvol : volume.real (ball (0 : EuclideanSpace ℝ (Fin 3)) 1) = π * 4 / 3 := by
-    rw [measureReal_def, EuclideanSpace.volume_ball_fin_three, ENNReal.ofReal_one, one_pow,
-      one_mul, ENNReal.toReal_ofReal (by positivity)]
-  rw [integral_fun_norm_addHaar volume f, hvol, finrank_euclideanSpace, Fintype.card_fin]
-  simp only [smul_eq_mul, nsmul_eq_mul]
-  ring
+  apply ofReal_injective
+  rw [← integral_complex_ofReal, integral_norm_eq_four_pi_mul fun r => (f r : ℂ), ofReal_mul,
+    ofReal_mul, ofReal_ofNat, ← integral_complex_ofReal]
+  simp only [ofReal_mul, ofReal_pow]
 
 /-- `∫ |x|^n e^{-μ|x|} d³x = 4π (n+2)!/μ^{n+3}`. -/
 theorem integral_norm_pow_mul_exp_neg_norm {μ : ℝ} (hμ : 0 < μ) (n : ℕ) :
@@ -187,6 +147,7 @@ theorem integral_cexp_inner_mul_exp_neg_div_norm {μ : ℝ} (hμ : 0 < μ)
     rw [norm_exp]
     simp
   rw [integral_eq_integral_Ioi_sphereMeasure hF]
+  simp only [real_smul, ofReal_pow]
   have hint : ∀ r ∈ Ioi (0 : ℝ),
       (r : ℂ) ^ 2 * ∫ n, cexp (-(I * (inner ℝ k (r • WithLp.toLp 2 n) : ℝ)))
           * (Real.exp (-(μ * ‖r • WithLp.toLp 2 n‖)) / ‖r • WithLp.toLp 2 n‖ : ℝ) ∂sphereMeasure 3

@@ -14,6 +14,8 @@ physical assumption is used.
 - `exists_norm_sum_shifted_cpow_le`, `exists_norm_sum_shifted_cpow_le_two`: the decay
 - `integral_sum_shifted_cpow_neg_three_halves`:
   `∫ d³x ∑ c_i (|x|² + Δ_i - iε)^(-3/2) = -2π ∑ c_i log (Δ_i - iε)`
+- `integrable_shiftedCpowSum`, `integrable_shiftedCpowSum_two`,
+  `integrable_sq_mul_shiftedCpowSum`: integrability over `ℝ³`
 - `integral_sum_shifted_surface`:
   `∫ d³x ∑ c_i [(|x|² + Δ_i - iε)^(-1/2) - (|x|²/3) (|x|² + Δ_i - iε)^(-3/2)] = 0`
 -/
@@ -185,6 +187,69 @@ theorem exists_norm_sum_shifted_cpow_le_two (hc : ∑ i, c i = 0) (hε : 0 < ε)
 
 end sums
 
+/-! ### Integrability over `ℝ³` -/
+
+section integrability
+
+variable {ι : Type*} [Fintype ι] (c Δ : ι → ℝ) {ε : ℝ}
+
+/-- A function on `ℝ³` of `|x|` that is bounded by `C (1 + |x|²)^e`, `e < -3/2`. -/
+private theorem integrable_radial_of_le {f : ℝ → ℂ} (hf : Continuous f) {C e : ℝ}
+    (he : e < -(3 / 2)) (h : ∀ r, ‖f r‖ ≤ C * (1 + r ^ 2) ^ e) :
+    Integrable fun x : EuclideanSpace ℝ (Fin 3) => f ‖x‖ := by
+  refine integrable_of_norm_le_one_add_sq_rpow (hf.comp continuous_norm) (C := C) (r := -2 * e)
+    (by linarith) fun x => ?_
+  rw [show -(-2 * e) / 2 = e by ring]
+  exact h ‖x‖
+
+private theorem abs_le_sum_abs (i : ι) : |Δ i| ≤ ∑ j, |Δ j| :=
+  Finset.single_le_sum (f := fun j => |Δ j|) (fun _ _ => abs_nonneg _) (Finset.mem_univ i)
+
+/-- With one subtraction the sum is integrable over `ℝ³` for `e < -1/2`. -/
+theorem integrable_shiftedCpowSum (hc : ∑ i, c i = 0) (hε : 0 < ε) {e : ℝ} (he : e < -(1 / 2)) :
+    Integrable fun x : EuclideanSpace ℝ (Fin 3) => shiftedCpowSum c Δ ε e ‖x‖ := by
+  obtain ⟨C, h⟩ := exists_norm_sum_shifted_cpow_le c hc hε (e := e) (by linarith) (∑ j, |Δ j|)
+  exact integrable_radial_of_le (continuous_shiftedCpowSum c Δ hε e) (by linarith)
+    (h Δ (abs_le_sum_abs Δ))
+
+/-- With two subtractions the sum is integrable over `ℝ³` for `e < 1/2`. -/
+theorem integrable_shiftedCpowSum_two (hc : ∑ i, c i = 0) (hΔ : ∑ i, c i * Δ i = 0)
+    (hε : 0 < ε) {e : ℝ} (he : e < 1 / 2) :
+    Integrable fun x : EuclideanSpace ℝ (Fin 3) => shiftedCpowSum c Δ ε e ‖x‖ := by
+  obtain ⟨C, h⟩ := exists_norm_sum_shifted_cpow_le_two c hc hε (e := e) (by linarith)
+    (∑ j, |Δ j|)
+  exact integrable_radial_of_le (continuous_shiftedCpowSum c Δ hε e) (by linarith)
+    (h Δ (abs_le_sum_abs Δ) hΔ)
+
+/-- With two subtractions also `|x|²` times the sum is integrable, for `e < -1/2`. -/
+theorem integrable_sq_mul_shiftedCpowSum (hc : ∑ i, c i = 0) (hΔ : ∑ i, c i * Δ i = 0)
+    (hε : 0 < ε) {e : ℝ} (he : e < -(1 / 2)) :
+    Integrable fun x : EuclideanSpace ℝ (Fin 3) =>
+      (‖x‖ : ℂ) ^ 2 * shiftedCpowSum c Δ ε e ‖x‖ := by
+  obtain ⟨C, h⟩ := exists_norm_sum_shifted_cpow_le_two c hc hε (e := e) (by linarith)
+    (∑ j, |Δ j|)
+  have hC := h Δ (abs_le_sum_abs Δ) hΔ
+  refine integrable_radial_of_le (f := fun r => (r : ℂ) ^ 2 * shiftedCpowSum c Δ ε e r)
+    ((by fun_prop : Continuous fun r : ℝ => (r : ℂ) ^ 2).mul
+      (continuous_shiftedCpowSum c Δ hε _)) (C := C) (e := e - 1) (by linarith) fun r => ?_
+  have hw : (0 : ℝ) < 1 + r ^ 2 := by positivity
+  have h1 := hC r
+  rw [show e - 2 = e - 1 + -1 by ring, Real.rpow_add hw, Real.rpow_neg_one] at h1
+  have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans h1)
+    (mul_pos (Real.rpow_pos_of_pos hw _) (inv_pos.2 hw))
+  rw [norm_mul, norm_pow, norm_real, Real.norm_eq_abs, sq_abs]
+  refine (mul_le_mul (show r ^ 2 ≤ 1 + r ^ 2 by linarith) h1 (norm_nonneg _) hw.le).trans_eq ?_
+  field_simp
+
+private theorem integrableOn_Ioi_sq_mul {f : ℝ → ℂ}
+    (h : Integrable fun x : EuclideanSpace ℝ (Fin 3) => f ‖x‖) :
+    IntegrableOn (fun r : ℝ => (r : ℂ) ^ 2 * f r) (Ioi 0) := by
+  refine ((integrable_fun_norm_addHaar volume (f := f)).1 h).congr_fun (fun r _ => ?_)
+    measurableSet_Ioi
+  simp only [finrank_euclideanSpace_fin, Nat.add_one_sub_one, real_smul, ofReal_pow]
+
+end integrability
+
 /-! ### The two integrals -/
 
 section integrals
@@ -218,162 +283,147 @@ private theorem ofReal_mul_cpow {a : ℝ} (ha : 0 < a) {z : ℂ} (hz : z ≠ 0) 
   rw [cpow_def_of_ne_zero (mul_ne_zero ha0 hz), log_ofReal_mul ha hz, add_mul, exp_add,
     ← cpow_def_of_ne_zero hz, ofReal_log ha.le, ← cpow_def_of_ne_zero ha0]
 
+/-- The primitive of `r² (r² + w)^(-3/2)` for `w` in the lower half plane. -/
+private noncomputable def primitive (w : ℂ) (r : ℝ) : ℂ :=
+  -((r : ℂ) * ((r : ℂ) ^ 2 + w) ^ (-(1 / 2) : ℂ))
+    + log ((r : ℂ) + ((r : ℂ) ^ 2 + w) ^ ((1 / 2 : ℝ) : ℂ))
+
+private theorem im_sq_add_neg {w : ℂ} (hw : w.im < 0) (r : ℝ) : ((r : ℂ) ^ 2 + w).im < 0 := by
+  simpa [← ofReal_pow] using hw
+
+private theorem im_add_cpow_half_neg {w : ℂ} (hw : w.im < 0) (r : ℝ) :
+    ((r : ℂ) + ((r : ℂ) ^ 2 + w) ^ ((1 / 2 : ℝ) : ℂ)).im < 0 := by
+  rw [add_im, ofReal_im, zero_add]
+  exact im_cpow_half_neg (im_sq_add_neg hw r)
+
+private theorem hasDerivAt_primitive {w : ℂ} (hw : w.im < 0) (r : ℝ) :
+    HasDerivAt (primitive w) ((r : ℂ) ^ 2 * ((r : ℂ) ^ 2 + w) ^ (-(3 / 2) : ℂ)) r := by
+  have hsim := im_sq_add_neg hw r
+  have hslit : (r : ℂ) ^ 2 + w ∈ slitPlane := Or.inr hsim.ne
+  have hrim := im_add_cpow_half_neg hw r
+  have h1 := (hasDerivAt_pow 2 (r : ℂ)).add_const (w)
+  have hid := hasDerivAt_id (r : ℂ)
+  have hm := HasDerivAt.cpow_const (f := fun z : ℂ => z ^ 2 + w) (x := (r : ℂ))
+    (c := (-(1 / 2) : ℂ)) h1 hslit
+  have hp := HasDerivAt.cpow_const (f := fun z : ℂ => z ^ 2 + w) (x := (r : ℂ))
+    (c := ((1 / 2 : ℝ) : ℂ)) h1 hslit
+  have hl := (hid.add hp).clog (Or.inr hrim.ne)
+  refine (((hid.mul hm).neg.add hl).comp_ofReal).congr_deriv ?_
+  set s : ℂ := (r : ℂ) ^ 2 + w with hs
+  have hs' : s ≠ 0 := slitPlane_ne_zero hslit
+  set q : ℂ := s ^ ((1 / 2 : ℝ) : ℂ) with hq
+  have hq0 : q ≠ 0 := by
+    rw [hq]
+    exact fun h => by
+      have := im_cpow_half_neg hsim
+      rw [h] at this
+      simp at this
+  have hqq : q * q = s := by
+    rw [hq, ← cpow_add _ _ hs']
+    norm_num
+  have e1 : s ^ (-(1 / 2) : ℂ) = q⁻¹ := by
+    rw [hq, ← cpow_neg]
+    norm_num
+  have e2 : s ^ (-(1 / 2) - 1 : ℂ) = q⁻¹ * q⁻¹ * q⁻¹ := by
+    rw [← e1, ← cpow_add _ _ hs', ← cpow_add _ _ hs']
+    norm_num
+  have e3 : s ^ (((1 / 2 : ℝ) : ℂ) - 1) = q⁻¹ := by
+    rw [← e1]
+    norm_num
+  have e4 : s ^ (-(3 / 2) : ℂ) = q⁻¹ * q⁻¹ * q⁻¹ := by
+    rw [← e2]
+    norm_num
+  have hsum : (r : ℂ) + q ≠ 0 := fun h => by
+    have := hrim
+    rw [h] at this
+    simp at this
+  simp only [Pi.add_apply, id, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, one_mul]
+  have e5 : ((r : ℂ) ^ 2 + w) ^ (1 / 2 : ℂ) = q := by
+    rw [hq, hs]
+    norm_num
+  rw [e1, e2, e3, e4]
+  push_cast
+  rw [e5]
+  field_simp
+  ring
+
+/-- For weights of vanishing sum the primitives cancel at infinity. -/
+private theorem tendsto_sum_primitive (c : ι → ℝ) (hc : ∑ i, c i = 0) {w : ι → ℂ}
+    (hw : ∀ i, (w i).im < 0) :
+    Tendsto (fun r : ℝ => ∑ i, (c i : ℂ) * primitive (w i) r) atTop (𝓝 0) := by
+  set u : ι → ℝ → ℂ := fun i r => 1 + w i * ((r : ℂ) ^ 2)⁻¹ with hu
+  have hinv : Tendsto (fun r : ℝ => ((r : ℂ) ^ 2)⁻¹) atTop (𝓝 0) := by
+    have := (continuous_ofReal.tendsto 0).comp (tendsto_inv_atTop_zero.comp
+      (tendsto_pow_atTop (α := ℝ) two_ne_zero))
+    simpa [Function.comp_def, ofReal_inv, ofReal_pow] using this
+  have hu1 : ∀ i, Tendsto (u i) atTop (𝓝 1) := fun i => by
+    simpa [hu] using (hinv.const_mul (w i)).const_add 1
+  have hcp : ∀ (i : ι) (e : ℂ), Tendsto (fun r => u i r ^ e) atTop (𝓝 1) := fun i e => by
+    have := (hu1 i).cpow (tendsto_const_nhds (x := e)) one_mem_slitPlane
+    rwa [one_cpow] at this
+  have hG : Tendsto (fun r : ℝ => ∑ i, (c i : ℂ)
+      * (-(u i r ^ (-(1 / 2) : ℂ)) + log (1 + u i r ^ ((1 / 2 : ℝ) : ℂ)))) atTop
+      (𝓝 (∑ i, (c i : ℂ) * (-1 + log (1 + 1)))) := by
+    refine tendsto_finsetSum _ fun i _ => Tendsto.const_mul _ ((hcp i _).neg.add ?_)
+    exact ((hcp i _).const_add 1).clog (Or.inl (by norm_num))
+  rw [sum_ofReal_mul_const hc] at hG
+  refine hG.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with r hr
+  have hr0 : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
+  have h2 : (0 : ℝ) < r ^ 2 := pow_pos hr 2
+  have key : ∀ i, primitive (w i) r = -(u i r ^ (-(1 / 2) : ℂ))
+      + log (1 + u i r ^ ((1 / 2 : ℝ) : ℂ)) + Real.log r := by
+    intro i
+    have hfac : (r : ℂ) ^ 2 + w i = ((r ^ 2 : ℝ) : ℂ) * u i r := by
+      simp only [hu]
+      push_cast
+      field_simp
+    have hu0 : u i r ≠ 0 := fun h => slitPlane_ne_zero
+      (Or.inr (im_sq_add_neg (hw i) r).ne) (by rw [hfac, h, mul_zero])
+    have hpow : ∀ e : ℝ, ((r ^ 2 : ℝ) : ℂ) ^ (e : ℂ) = ((r ^ (2 * e) : ℝ) : ℂ) := by
+      intro e
+      rw [← ofReal_cpow h2.le, ← Real.rpow_natCast r 2, ← Real.rpow_mul hr.le]
+      norm_num
+    have hm : ((r : ℂ) ^ 2 + w i) ^ (-(1 / 2) : ℂ)
+        = (r : ℂ)⁻¹ * u i r ^ (-(1 / 2) : ℂ) := by
+      rw [hfac, ofReal_mul_cpow h2 hu0]
+      have := hpow (-(1 / 2))
+      rw [show (((-(1 / 2) : ℝ)) : ℂ) = -(1 / 2) by push_cast; ring] at this
+      rw [this, show (2 : ℝ) * -(1 / 2) = -1 by ring, Real.rpow_neg_one, ofReal_inv]
+    have hp : ((r : ℂ) ^ 2 + w i) ^ ((1 / 2 : ℝ) : ℂ)
+        = (r : ℂ) * u i r ^ ((1 / 2 : ℝ) : ℂ) := by
+      rw [hfac, ofReal_mul_cpow h2 hu0, hpow, show (2 : ℝ) * (1 / 2) = 1 by ring, Real.rpow_one]
+    have h1u : 1 + u i r ^ ((1 / 2 : ℝ) : ℂ) ≠ 0 := fun h => by
+      have h3 := im_add_cpow_half_neg (hw i) r
+      rw [hp, show (r : ℂ) + (r : ℂ) * u i r ^ ((1 / 2 : ℝ) : ℂ)
+        = (r : ℂ) * (1 + u i r ^ ((1 / 2 : ℝ) : ℂ)) by ring, h, mul_zero, zero_im] at h3
+      exact lt_irrefl _ h3
+    simp only [primitive]
+    rw [hm, hp, show (r : ℂ) + (r : ℂ) * u i r ^ ((1 / 2 : ℝ) : ℂ)
+      = (r : ℂ) * (1 + u i r ^ ((1 / 2 : ℝ) : ℂ)) by ring, log_ofReal_mul hr h1u,
+      mul_inv_cancel_left₀ hr0]
+    ring
+  simp only [key, mul_add _ _ (Real.log r : ℂ), Finset.sum_add_distrib,
+    sum_ofReal_mul_const hc, add_zero]
+
 /-- The radial integral of `r² ∑ c_i (r² + Δ_i - iε)^(-3/2)`. -/
 private theorem integral_Ioi_sq_mul_sum (hc : ∑ i, c i = 0) (hε : 0 < ε) :
     ∫ r in Ioi (0 : ℝ), (r : ℂ) ^ 2 * shiftedCpowSum c Δ ε (-(3 / 2)) r
       = -(1 / 2) * ∑ i, (c i : ℂ) * log ((Δ i : ℂ) - ε * I) := by
   set w : ι → ℂ := fun i => (Δ i : ℂ) - ε * I with hw
-  have hwim : ∀ i, (w i).im = -ε := fun i => by simp [hw]
-  have hsim : ∀ (i : ι) (r : ℝ), ((r : ℂ) ^ 2 + w i).im < 0 := fun i r => by
-    simp [hw, ← ofReal_pow, hε]
-  have hs0 : ∀ (i : ι) (r : ℝ), (r : ℂ) ^ 2 + w i ≠ 0 := fun i r h => by
-    simpa [h] using hsim i r
-  have hslit : ∀ (i : ι) (r : ℝ), (r : ℂ) ^ 2 + w i ∈ slitPlane := fun i r =>
-    Or.inr (hsim i r).ne
-  set F : ι → ℝ → ℂ := fun i r =>
-    -((r : ℂ) * ((r : ℂ) ^ 2 + w i) ^ (-(1 / 2) : ℂ))
-      + log ((r : ℂ) + ((r : ℂ) ^ 2 + w i) ^ ((1 / 2 : ℝ) : ℂ)) with hF
-  have hrim : ∀ (i : ι) (r : ℝ), ((r : ℂ) + ((r : ℂ) ^ 2 + w i) ^ ((1 / 2 : ℝ) : ℂ)).im < 0 :=
-    fun i r => by
-      rw [add_im, ofReal_im, zero_add]
-      exact im_cpow_half_neg (hsim i r)
-  have hderiv : ∀ (i : ι) (r : ℝ), HasDerivAt (F i)
-      ((r : ℂ) ^ 2 * ((r : ℂ) ^ 2 + w i) ^ (-(3 / 2) : ℂ)) r := by
-    intro i r
-    have h1 := (hasDerivAt_pow 2 (r : ℂ)).add_const (w i)
-    have hid := hasDerivAt_id (r : ℂ)
-    have hm := HasDerivAt.cpow_const (f := fun z : ℂ => z ^ 2 + w i) (x := (r : ℂ))
-      (c := (-(1 / 2) : ℂ)) h1 (hslit i r)
-    have hp := HasDerivAt.cpow_const (f := fun z : ℂ => z ^ 2 + w i) (x := (r : ℂ))
-      (c := ((1 / 2 : ℝ) : ℂ)) h1 (hslit i r)
-    have hl := (hid.add hp).clog (Or.inr (hrim i r).ne)
-    refine (((hid.mul hm).neg.add hl).comp_ofReal).congr_deriv ?_
-    set s : ℂ := (r : ℂ) ^ 2 + w i with hs
-    have hs' : s ≠ 0 := hs0 i r
-    set q : ℂ := s ^ ((1 / 2 : ℝ) : ℂ) with hq
-    have hq0 : q ≠ 0 := by
-      rw [hq]
-      exact fun h => by
-        have := im_cpow_half_neg (hsim i r)
-        rw [← hs, h] at this
-        simp at this
-    have hqq : q * q = s := by
-      rw [hq, ← cpow_add _ _ hs']
-      norm_num
-    have e1 : s ^ (-(1 / 2) : ℂ) = q⁻¹ := by
-      rw [hq, ← cpow_neg]
-      norm_num
-    have e2 : s ^ (-(1 / 2) - 1 : ℂ) = q⁻¹ * q⁻¹ * q⁻¹ := by
-      rw [← e1, ← cpow_add _ _ hs', ← cpow_add _ _ hs']
-      norm_num
-    have e3 : s ^ (((1 / 2 : ℝ) : ℂ) - 1) = q⁻¹ := by
-      rw [← e1]
-      norm_num
-    have e4 : s ^ (-(3 / 2) : ℂ) = q⁻¹ * q⁻¹ * q⁻¹ := by
-      rw [← e2]
-      norm_num
-    have hsum : (r : ℂ) + q ≠ 0 := fun h => by
-      have := hrim i r
-      rw [← hs, ← hq, h] at this
-      simp at this
-    simp only [Pi.add_apply, id, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, one_mul]
-    have e5 : ((r : ℂ) ^ 2 + w i) ^ (1 / 2 : ℂ) = q := by
-      rw [hq, hs]
-      norm_num
-    rw [e1, e2, e3, e4]
-    push_cast
-    rw [e5]
-    field_simp
-    ring
-  have hF0 : ∀ i, F i 0 = log (w i) / 2 := fun i => by
+  have hwim : ∀ i, (w i).im < 0 := fun i => by simp [hw, hε]
+  have hF0 : ∀ i, primitive (w i) 0 = log (w i) / 2 := fun i => by
     have h0 : w i ≠ 0 := fun h => by
       have := hwim i
       rw [h, zero_im] at this
-      linarith
-    simp only [hF, ofReal_zero, zero_mul, neg_zero, zero_add, zero_pow two_ne_zero]
+      exact lt_irrefl _ this
+    simp only [primitive, ofReal_zero, zero_mul, neg_zero, zero_add, zero_pow two_ne_zero]
     exact log_cpow_half h0
-  have hlim : Tendsto (fun r : ℝ => ∑ i, (c i : ℂ) * F i r) atTop (𝓝 0) := by
-    set u : ι → ℝ → ℂ := fun i r => 1 + w i * ((r : ℂ) ^ 2)⁻¹ with hu
-    have hinv : Tendsto (fun r : ℝ => ((r : ℂ) ^ 2)⁻¹) atTop (𝓝 0) := by
-      have := (continuous_ofReal.tendsto 0).comp (tendsto_inv_atTop_zero.comp
-        (tendsto_pow_atTop (α := ℝ) two_ne_zero))
-      simpa [Function.comp_def, ofReal_inv, ofReal_pow] using this
-    have hu1 : ∀ i, Tendsto (u i) atTop (𝓝 1) := fun i => by
-      simpa [hu] using (hinv.const_mul (w i)).const_add 1
-    have hcp : ∀ (i : ι) (e : ℂ), Tendsto (fun r => u i r ^ e) atTop (𝓝 1) := fun i e => by
-      have := (hu1 i).cpow (tendsto_const_nhds (x := e)) one_mem_slitPlane
-      rwa [one_cpow] at this
-    have hG : Tendsto (fun r : ℝ => ∑ i, (c i : ℂ)
-        * (-(u i r ^ (-(1 / 2) : ℂ)) + log (1 + u i r ^ ((1 / 2 : ℝ) : ℂ)))) atTop
-        (𝓝 (∑ i, (c i : ℂ) * (-1 + log (1 + 1)))) := by
-      refine tendsto_finsetSum _ fun i _ => Tendsto.const_mul _ ((hcp i _).neg.add ?_)
-      exact ((hcp i _).const_add 1).clog (Or.inl (by norm_num))
-    rw [sum_ofReal_mul_const hc] at hG
-    refine hG.congr' ?_
-    filter_upwards [eventually_gt_atTop 0] with r hr
-    have hr0 : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
-    have h2 : (0 : ℝ) < r ^ 2 := pow_pos hr 2
-    have key : ∀ i, F i r = -(u i r ^ (-(1 / 2) : ℂ))
-        + log (1 + u i r ^ ((1 / 2 : ℝ) : ℂ)) + Real.log r := by
-      intro i
-      have hfac : (r : ℂ) ^ 2 + w i = ((r ^ 2 : ℝ) : ℂ) * u i r := by
-        simp only [hu]
-        push_cast
-        field_simp
-      have hu0 : u i r ≠ 0 := fun h => hs0 i r (by rw [hfac, h, mul_zero])
-      have hpow : ∀ e : ℝ, ((r ^ 2 : ℝ) : ℂ) ^ (e : ℂ) = ((r ^ (2 * e) : ℝ) : ℂ) := by
-        intro e
-        rw [← ofReal_cpow h2.le, ← Real.rpow_natCast r 2, ← Real.rpow_mul hr.le]
-        norm_num
-      have hm : ((r : ℂ) ^ 2 + w i) ^ (-(1 / 2) : ℂ)
-          = (r : ℂ)⁻¹ * u i r ^ (-(1 / 2) : ℂ) := by
-        rw [hfac, ofReal_mul_cpow h2 hu0]
-        have := hpow (-(1 / 2))
-        rw [show (((-(1 / 2) : ℝ)) : ℂ) = -(1 / 2) by push_cast; ring] at this
-        rw [this, show (2 : ℝ) * -(1 / 2) = -1 by ring, Real.rpow_neg_one, ofReal_inv]
-      have hp : ((r : ℂ) ^ 2 + w i) ^ ((1 / 2 : ℝ) : ℂ)
-          = (r : ℂ) * u i r ^ ((1 / 2 : ℝ) : ℂ) := by
-        rw [hfac, ofReal_mul_cpow h2 hu0, hpow, show (2 : ℝ) * (1 / 2) = 1 by ring, Real.rpow_one]
-      have h1u : 1 + u i r ^ ((1 / 2 : ℝ) : ℂ) ≠ 0 := fun h => by
-        have h3 := hrim i r
-        rw [hp, show (r : ℂ) + (r : ℂ) * u i r ^ ((1 / 2 : ℝ) : ℂ)
-          = (r : ℂ) * (1 + u i r ^ ((1 / 2 : ℝ) : ℂ)) by ring, h, mul_zero, zero_im] at h3
-        exact lt_irrefl _ h3
-      simp only [hF]
-      rw [hm, hp, show (r : ℂ) + (r : ℂ) * u i r ^ ((1 / 2 : ℝ) : ℂ)
-        = (r : ℂ) * (1 + u i r ^ ((1 / 2 : ℝ) : ℂ)) by ring, log_ofReal_mul hr h1u,
-        mul_inv_cancel_left₀ hr0]
-      ring
-    simp only [key, mul_add _ _ (Real.log r : ℂ), Finset.sum_add_distrib,
-      sum_ofReal_mul_const hc, add_zero]
-  have hint : IntegrableOn (fun r : ℝ => (r : ℂ) ^ 2 * shiftedCpowSum c Δ ε (-(3 / 2)) r)
-      (Ioi 0) := by
-    obtain ⟨C, h⟩ := exists_norm_sum_shifted_cpow_le c hc hε (e := -(3 / 2)) (by norm_num)
-      (∑ j, |Δ j|)
-    have hC := h Δ fun i => Finset.single_le_sum (f := fun j => |Δ j|) (fun _ _ => abs_nonneg _)
-      (Finset.mem_univ i)
-    refine (integrable_inv_one_add_sq.const_mul C).integrableOn.mono'
-      ((by fun_prop : Continuous fun r : ℝ => (r : ℂ) ^ 2).mul
-        (continuous_shiftedCpowSum c Δ hε _)).aestronglyMeasurable (ae_of_all _ fun r => ?_)
-    have h1 : (0 : ℝ) < 1 + r ^ 2 := by positivity
-    have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC r))
-      (Real.rpow_pos_of_pos h1 _)
-    have h2 : r ^ 2 * (1 + r ^ 2) ^ (-(3 / 2) - 1 : ℝ) ≤ (1 + r ^ 2)⁻¹ := by
-      refine (mul_le_mul_of_nonneg_right (show r ^ 2 ≤ 1 + r ^ 2 by linarith)
-        (Real.rpow_nonneg h1.le _)).trans ?_
-      rw [← Real.rpow_neg_one]
-      nth_rewrite 1 [← Real.rpow_one (1 + r ^ 2)]
-      rw [← Real.rpow_add h1]
-      exact Real.rpow_le_rpow_of_exponent_le (by nlinarith) (by norm_num)
-    rw [norm_mul, norm_pow, norm_real, Real.norm_eq_abs, sq_abs]
-    refine (mul_le_mul_of_nonneg_left (hC r) (sq_nonneg r)).trans ?_
-    rw [mul_left_comm]
-    exact mul_le_mul_of_nonneg_left h2 hC0
-  have hsumderiv : ∀ r : ℝ, HasDerivAt (fun r : ℝ => ∑ i, (c i : ℂ) * F i r)
+  have hsumderiv : ∀ r : ℝ, HasDerivAt (fun r : ℝ => ∑ i, (c i : ℂ) * primitive (w i) r)
       ((r : ℂ) ^ 2 * shiftedCpowSum c Δ ε (-(3 / 2)) r) r := by
     intro r
     refine (HasDerivAt.fun_sum (u := Finset.univ) fun i _ =>
-      (hderiv i r).const_mul (c i : ℂ)).congr_deriv ?_
+      (hasDerivAt_primitive (hwim i) r).const_mul (c i : ℂ)).congr_deriv ?_
     simp only [shiftedCpowSum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     have : ((r ^ 2 + Δ i : ℝ) : ℂ) - ε * I = (r : ℂ) ^ 2 + w i := by
@@ -382,25 +432,11 @@ private theorem integral_Ioi_sq_mul_sum (hc : ∑ i, c i = 0) (hε : 0 < ε) :
       ring
     rw [this, show (((-(3 / 2) : ℝ)) : ℂ) = -(3 / 2) by push_cast; ring]
     ring
-  rw [integral_Ioi_of_hasDerivAt_of_tendsto' (fun r _ => hsumderiv r) hint hlim, zero_sub,
+  rw [integral_Ioi_of_hasDerivAt_of_tendsto' (fun r _ => hsumderiv r)
+    (integrableOn_Ioi_sq_mul (integrable_shiftedCpowSum c Δ hc hε (by norm_num)))
+    (tendsto_sum_primitive c hc hwim), zero_sub,
     neg_mul, neg_inj, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ => by rw [hF0]; ring
-
-/-- A function on `ℝ³` of `|x|` that is bounded by `C (1 + |x|²)^(-r/2)`, `r > 3`. -/
-private theorem integrable_radial_of_le {f : ℝ → ℂ} (hf : Continuous f) {C e : ℝ}
-    (he : e < -(3 / 2)) (h : ∀ r, ‖f r‖ ≤ C * (1 + r ^ 2) ^ e) :
-    Integrable fun x : EuclideanSpace ℝ (Fin 3) => f ‖x‖ := by
-  refine integrable_of_norm_le_one_add_sq_rpow (hf.comp continuous_norm) (C := C) (r := -2 * e)
-    (by linarith) fun x => ?_
-  rw [show -(-2 * e) / 2 = e by ring]
-  exact h ‖x‖
-
-theorem integrable_shiftedCpowSum (hc : ∑ i, c i = 0) (hε : 0 < ε) {e : ℝ} (he : e < -(1 / 2)) :
-    Integrable fun x : EuclideanSpace ℝ (Fin 3) => shiftedCpowSum c Δ ε e ‖x‖ := by
-  obtain ⟨C, h⟩ := exists_norm_sum_shifted_cpow_le c hc hε (e := e) (by linarith) (∑ j, |Δ j|)
-  have hC := h Δ fun i => Finset.single_le_sum (f := fun j => |Δ j|) (fun _ _ => abs_nonneg _)
-    (Finset.mem_univ i)
-  exact integrable_radial_of_le (continuous_shiftedCpowSum c Δ hε e) (by linarith) hC
 
 /-- **The logarithm**: `∫ d³x ∑ c_i (|x|² + Δ_i - iε)^(-3/2) = -2π ∑ c_i log (Δ_i - iε)` for
 `∑ c_i = 0` and real `Δ_i` of any sign, with the principal logarithm. -/
@@ -416,14 +452,9 @@ private theorem integral_Ioi_surface (hc : ∑ i, c i = 0) (hΔ : ∑ i, c i * �
     (hε : 0 < ε) :
     ∫ r in Ioi (0 : ℝ), (r : ℂ) ^ 2 * (shiftedCpowSum c Δ ε (-(1 / 2)) r
       - (r : ℂ) ^ 2 / 3 * shiftedCpowSum c Δ ε (-(3 / 2)) r) = 0 := by
-  have hB : ∀ i, |Δ i| ≤ ∑ j, |Δ j| := fun i =>
-    Finset.single_le_sum (f := fun j => |Δ j|) (fun _ _ => abs_nonneg _) (Finset.mem_univ i)
   obtain ⟨C₁, h1'⟩ := exists_norm_sum_shifted_cpow_le_two c hc hε (e := -(1 / 2))
     (by norm_num) (∑ j, |Δ j|)
-  obtain ⟨C₃, h3'⟩ := exists_norm_sum_shifted_cpow_le_two c hc hε (e := -(3 / 2))
-    (by norm_num) (∑ j, |Δ j|)
-  have h1 := h1' Δ hB hΔ
-  have h3 := h3' Δ hB hΔ
+  have h1 := h1' Δ (abs_le_sum_abs Δ) hΔ
   set F : ℝ → ℂ := fun r => (r : ℂ) ^ 3 / 3 * shiftedCpowSum c Δ ε (-(1 / 2)) r with hF
   have hderiv : ∀ r : ℝ, HasDerivAt F ((r : ℂ) ^ 2 * (shiftedCpowSum c Δ ε (-(1 / 2)) r
       - (r : ℂ) ^ 2 / 3 * shiftedCpowSum c Δ ε (-(3 / 2)) r)) r := by
@@ -476,45 +507,13 @@ private theorem integral_Ioi_surface (hc : ∑ i, c i = 0) (hΔ : ∑ i, c i * �
     exact mul_le_mul_of_nonneg_left h2 hC0
   have hint : IntegrableOn (fun r : ℝ => (r : ℂ) ^ 2 * (shiftedCpowSum c Δ ε (-(1 / 2)) r
       - (r : ℂ) ^ 2 / 3 * shiftedCpowSum c Δ ε (-(3 / 2)) r)) (Ioi 0) := by
-    refine (integrable_inv_one_add_sq.const_mul (C₁ + C₃)).integrableOn.mono'
-      ((by fun_prop : Continuous fun r : ℝ => (r : ℂ) ^ 2).mul
-        ((continuous_shiftedCpowSum c Δ hε _).sub ((by fun_prop : Continuous fun r : ℝ =>
-          (r : ℂ) ^ 2 / 3).mul (continuous_shiftedCpowSum c Δ hε _)))).aestronglyMeasurable
-      (ae_of_all _ fun r => ?_)
-    have h1r : (0 : ℝ) < 1 + r ^ 2 := by positivity
-    have hC1 : 0 ≤ C₁ := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (h1 r))
-      (Real.rpow_pos_of_pos h1r _)
-    have hC3 : 0 ≤ C₃ := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (h3 r))
-      (Real.rpow_pos_of_pos h1r _)
-    have hr2 : r ^ 2 ≤ 1 + r ^ 2 := by linarith
-    have hA : r ^ 2 * (1 + r ^ 2) ^ (-(1 / 2) - 2 : ℝ) ≤ (1 + r ^ 2)⁻¹ := by
-      refine (mul_le_mul_of_nonneg_right hr2 (Real.rpow_nonneg h1r.le _)).trans ?_
-      rw [← Real.rpow_neg_one]
-      nth_rewrite 1 [← Real.rpow_one (1 + r ^ 2)]
-      rw [← Real.rpow_add h1r]
-      exact Real.rpow_le_rpow_of_exponent_le (by nlinarith) (by norm_num)
-    have hB : r ^ 2 * (r ^ 2 / 3 * (1 + r ^ 2) ^ (-(3 / 2) - 2 : ℝ)) ≤ (1 + r ^ 2)⁻¹ := by
-      have h4 : r ^ 2 * (r ^ 2 / 3) ≤ (1 + r ^ 2) ^ (2 : ℝ) := by
-        rw [Real.rpow_two]
-        nlinarith [sq_nonneg r, sq_nonneg (r ^ 2)]
-      rw [← mul_assoc]
-      refine (mul_le_mul_of_nonneg_right h4 (Real.rpow_nonneg h1r.le _)).trans ?_
-      rw [← Real.rpow_add h1r, ← Real.rpow_neg_one]
-      exact Real.rpow_le_rpow_of_exponent_le (by nlinarith) (by norm_num)
-    have e : ‖(r : ℂ) ^ 2 / 3‖ = r ^ 2 / 3 := by
-      rw [norm_div, norm_pow, norm_real, Real.norm_eq_abs, sq_abs, RCLike.norm_ofNat]
-    rw [norm_mul, norm_pow, norm_real, Real.norm_eq_abs, sq_abs]
-    refine (mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans (add_le_add (h1 r)
-      (show ‖(r : ℂ) ^ 2 / 3 * shiftedCpowSum c Δ ε (-(3 / 2)) r‖
-          ≤ r ^ 2 / 3 * (C₃ * (1 + r ^ 2) ^ (-(3 / 2) - 2 : ℝ)) by
-        rw [norm_mul, e]
-        exact mul_le_mul_of_nonneg_left (h3 r) (by positivity)))) (sq_nonneg r)).trans ?_
-    rw [mul_add, add_mul]
-    refine add_le_add ?_ ?_
-    · rw [mul_left_comm]
-      exact mul_le_mul_of_nonneg_left hA hC1
-    · rw [mul_left_comm (r ^ 2 / 3), mul_left_comm (r ^ 2)]
-      exact mul_le_mul_of_nonneg_left hB hC3
+    refine integrableOn_Ioi_sq_mul (f := fun r => shiftedCpowSum c Δ ε (-(1 / 2)) r
+      - (r : ℂ) ^ 2 / 3 * shiftedCpowSum c Δ ε (-(3 / 2)) r) ?_
+    refine (integrable_shiftedCpowSum_two c Δ hc hΔ hε (e := -(1 / 2)) (by norm_num)).sub ?_
+    refine ((integrable_sq_mul_shiftedCpowSum c Δ hc hΔ hε (e := -(3 / 2))
+      (by norm_num)).div_const 3).congr
+      (ae_of_all _ fun x => ?_)
+    ring
   have hF0 : F 0 = 0 := by simp [hF]
   rw [integral_Ioi_of_hasDerivAt_of_tendsto' (fun r _ => hderiv r) hint hlim, hF0, sub_zero]
 

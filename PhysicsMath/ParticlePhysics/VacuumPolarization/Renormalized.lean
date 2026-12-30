@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import PhysicsMath.Mathematics.BetaMoments
 public import PhysicsMath.ParticlePhysics.VacuumPolarization.Tensor
 
 /-!
@@ -97,12 +98,10 @@ theorem intervalIntegrable_log_one_sub (hM : M ≠ 0) (hq : q2 < 4 * M ^ 2) :
   exact (one_sub_mul_div_pos hM hq hx).ne'
 
 theorem integral_mul_one_sub : ∫ x in (0 : ℝ)..1, x * (1 - x) = 1 / 6 := by
-  have e : ∀ x : ℝ, x * (1 - x) = x - x ^ 2 := fun x => by ring
-  simp only [e]
-  rw [intervalIntegral.integral_sub (f := fun x : ℝ => x) (g := fun x => x ^ 2)
-    (continuous_id.intervalIntegrable _ _) ((continuous_pow 2).intervalIntegrable _ _),
-    integral_id, integral_pow]
-  norm_num
+  have h := integral_mul_one_sub_pow_self 1
+  simp only [pow_one] at h
+  rw [h]
+  norm_num [Nat.factorial]
 
 /-! ### The limit `ε → 0⁺` -/
 

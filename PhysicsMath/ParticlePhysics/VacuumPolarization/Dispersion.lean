@@ -199,6 +199,82 @@ private theorem setIntegral_above_threshold (hs : 4 * m ^ 2 < s) :
   push_cast
   ring
 
+/-- The argument of the logarithm in `Π̂(s + iη)`. -/
+private noncomputable def cutArg (m s η x : ℝ) : ℂ :=
+  1 - ((x * (1 - x) : ℝ) : ℂ) * (s + η * I) / (m : ℂ) ^ 2
+
+private theorem cutArg_eq (m s η x : ℝ) :
+    cutArg m s η x = ((1 - x * (1 - x) * s / m ^ 2 : ℝ) : ℂ)
+      + ((-(x * (1 - x) * η / m ^ 2) : ℝ) : ℂ) * I := by
+  unfold cutArg
+  push_cast
+  ring
+
+private theorem continuous_cutArg (m s x : ℝ) : Continuous fun η => cutArg m s η x := by
+  unfold cutArg
+  fun_prop
+
+private theorem im_complexPolarization_add (α s : ℝ) (hm : m ≠ 0) {η : ℝ} (hη : 0 < η) :
+    (complexPolarization α m (s + η * I)).im
+      = 2 * α / π * ∫ x in (0 : ℝ)..1, x * (1 - x) * (cutArg m s η x).arg := by
+  have hint : IntervalIntegrable
+      (fun x => ((x * (1 - x) : ℝ) : ℂ) * log (cutArg m s η x)) volume 0 1 := by
+    refine ContinuousOn.intervalIntegrable ?_
+    rw [uIcc_of_le zero_le_one]
+    refine ContinuousOn.mul (by fun_prop) (ContinuousOn.clog ?_ fun x hx => ?_)
+    · unfold cutArg
+      fun_prop
+    · refine arg_mem_slitPlane hm (Or.inl ?_) hx
+      simpa using hη.ne'
+  have e : (2 * α / π : ℂ) = ((2 * α / π : ℝ) : ℂ) := by
+    rw [ofReal_div, ofReal_mul, ofReal_ofNat]
+  have h := Complex.imCLM.intervalIntegral_comp_comm hint
+  simp only [Complex.imCLM_apply, im_ofReal_mul, log_im] at h
+  rw [complexPolarization, e, im_ofReal_mul]
+  unfold cutArg at h ⊢
+  rw [h]
+
+/-- The imaginary part of the integrand has the limit `-π x (1-x)` above the threshold and `0`
+below it. -/
+private theorem tendsto_mul_arg_cutArg (hm : m ≠ 0) (hs0 : 0 < s)
+    (hx : x * (1 - x) * s ≠ m ^ 2) :
+    Tendsto (fun η => x * (1 - x) * (cutArg m s η x).arg) (𝓝[>] 0)
+      (𝓝 (-π * {x | m ^ 2 < x * (1 - x) * s}.indicator (fun x => x * (1 - x)) x)) := by
+  have hm2 : 0 < m ^ 2 := by positivity
+  have hre0 : Tendsto (fun η => cutArg m s η x) (𝓝[>] 0)
+      (𝓝 ((1 - x * (1 - x) * s / m ^ 2 : ℝ) : ℂ)) := by
+    have h0 : cutArg m s 0 x = ((1 - x * (1 - x) * s / m ^ 2 : ℝ) : ℂ) := by
+      rw [cutArg_eq]
+      simp
+    rw [← h0]
+    exact ((continuous_cutArg m s x).tendsto 0).mono_left nhdsWithin_le_nhds
+  rcases lt_or_gt_of_ne hx with h | h
+  · have hpos : 0 < 1 - x * (1 - x) * s / m ^ 2 := sub_pos.2 ((div_lt_one hm2).2 h)
+    have harg := (continuousAt_arg (ofReal_mem_slitPlane.2 hpos)).tendsto.comp hre0
+    rw [arg_ofReal_of_nonneg hpos.le] at harg
+    have e : -π * {x | m ^ 2 < x * (1 - x) * s}.indicator (fun x => x * (1 - x)) x
+        = x * (1 - x) * 0 := by
+      rw [indicator_of_notMem (show x ∉ {x : ℝ | m ^ 2 < x * (1 - x) * s} from
+        not_lt.2 h.le), mul_zero, mul_zero]
+    rw [e]
+    exact harg.const_mul _
+  · have hneg : 1 - x * (1 - x) * s / m ^ 2 < 0 := sub_neg.2 ((one_lt_div hm2).2 h)
+    have hy : 0 < x * (1 - x) := pos_of_mul_pos_left (hm2.trans h) hs0.le
+    have hwithin : Tendsto (fun η => cutArg m s η x) (𝓝[>] 0)
+        (𝓝[{z : ℂ | z.im < 0}] ((1 - x * (1 - x) * s / m ^ 2 : ℝ) : ℂ)) := by
+      refine tendsto_nhdsWithin_iff.2 ⟨hre0, ?_⟩
+      filter_upwards [self_mem_nhdsWithin] with η (hη : 0 < η)
+      rw [cutArg_eq, add_im, im_ofReal_mul, ofReal_im, I_im, mul_one, zero_add]
+      exact neg_neg_of_pos (div_pos (mul_pos hy hη) hm2)
+    have harg := (tendsto_arg_nhdsWithin_im_neg_of_re_neg_of_im_zero
+      (z := ((1 - x * (1 - x) * s / m ^ 2 : ℝ) : ℂ))
+      (by rwa [ofReal_re]) (ofReal_im _)).comp hwithin
+    have e : -π * {x | m ^ 2 < x * (1 - x) * s}.indicator (fun x => x * (1 - x)) x
+        = x * (1 - x) * -π := by
+      rw [indicator_of_mem (show x ∈ {x : ℝ | m ^ 2 < x * (1 - x) * s} from h), mul_comm]
+    rw [e]
+    exact harg.const_mul _
+
 /-- **The value of `Im Π̂` above the cut**: for `s > 4 m²`,
 `Im Π̂(s + iη) → -(α/3) √(1 - 4m²/s) (1 + 2m²/s)` as `η → 0⁺`. -/
 theorem tendsto_im_complexPolarization (α : ℝ) (hm : m ≠ 0) (hs : 4 * m ^ 2 < s) :
@@ -206,43 +282,16 @@ theorem tendsto_im_complexPolarization (α : ℝ) (hm : m ≠ 0) (hs : 4 * m ^ 2
       (𝓝 (absorptivePart α m s)) := by
   have hm2 : 0 < m ^ 2 := by positivity
   have hs0 : 0 < s := (by positivity : (0 : ℝ) ≤ 4 * m ^ 2).trans_lt hs
-  set w : ℝ → ℝ → ℂ := fun η x =>
-    1 - ((x * (1 - x) : ℝ) : ℂ) * (s + η * I) / (m : ℂ) ^ 2 with hw
-  have hwe : ∀ η x, w η x = ((1 - x * (1 - x) * s / m ^ 2 : ℝ) : ℂ)
-      + ((-(x * (1 - x) * η / m ^ 2) : ℝ) : ℂ) * I := fun η x => by
-    simp only [hw]
-    push_cast
-    ring
-  have hwre : ∀ η x, (w η x).re = 1 - x * (1 - x) * s / m ^ 2 := fun η x => by
-    rw [hwe, add_re, re_ofReal_mul, ofReal_re, I_re, mul_zero, add_zero]
-  have hwim : ∀ η x, (w η x).im = -(x * (1 - x) * η / m ^ 2) := fun η x => by
-    rw [hwe, add_im, im_ofReal_mul, ofReal_im, I_im, mul_one, zero_add]
-  have him : ∀ η : ℝ, 0 < η → (complexPolarization α m (s + η * I)).im
-      = 2 * α / π * ∫ x in (0 : ℝ)..1, x * (1 - x) * (w η x).arg := by
-    intro η hη
-    have hint : IntervalIntegrable
-        (fun x => ((x * (1 - x) : ℝ) : ℂ) * log (w η x)) volume 0 1 := by
-      refine ContinuousOn.intervalIntegrable ?_
-      rw [uIcc_of_le zero_le_one]
-      refine ContinuousOn.mul (by fun_prop) (ContinuousOn.clog ?_ fun x hx => ?_)
-      · simp only [hw]
-        fun_prop
-      · refine arg_mem_slitPlane hm (Or.inl ?_) hx
-        simpa using hη.ne'
-    have e : (2 * α / π : ℂ) = ((2 * α / π : ℝ) : ℂ) := by
-      rw [ofReal_div, ofReal_mul, ofReal_ofNat]
-    have h := Complex.imCLM.intervalIntegral_comp_comm hint
-    simp only [Complex.imCLM_apply, im_ofReal_mul, log_im] at h
-    rw [complexPolarization, e, im_ofReal_mul, h]
-  have hlim : Tendsto (fun η => ∫ x in (0 : ℝ)..1, x * (1 - x) * (w η x).arg) (𝓝[>] 0)
+  have hs0 : 0 < s := (by positivity : (0 : ℝ) ≤ 4 * m ^ 2).trans_lt hs
+  have hlim : Tendsto (fun η => ∫ x in (0 : ℝ)..1, x * (1 - x) * (cutArg m s η x).arg) (𝓝[>] 0)
       (𝓝 (∫ x in (0 : ℝ)..1,
         -π * {x | m ^ 2 < x * (1 - x) * s}.indicator (fun x => x * (1 - x)) x)) := by
     refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ => π)
       ?_ ?_ intervalIntegrable_const ?_
     · refine Eventually.of_forall fun η => ?_
-      have : Measurable fun x => x * (1 - x) * (w η x).arg := by
+      have : Measurable fun x => x * (1 - x) * (cutArg m s η x).arg := by
         refine Measurable.mul (by fun_prop) (measurable_arg.comp ?_)
-        simp only [hw]
+        unfold cutArg
         fun_prop
       exact this.aestronglyMeasurable
     · refine Eventually.of_forall fun η => ae_of_all _ fun x hx => ?_
@@ -266,44 +315,8 @@ theorem tendsto_im_complexPolarization (α : ℝ) (hm : m ≠ 0) (hs : 4 * m ^ 2
           · exact Or.inl (sub_eq_zero.1 h3)
           · exact Or.inr (sub_eq_zero.1 h3)
         simpa using h.countable.ae_notMem volume
-      filter_upwards [hfin] with x hx hxm
-      rw [uIoc_of_le zero_le_one] at hxm
-      have hre0 : Tendsto (fun η => w η x) (𝓝[>] 0)
-          (𝓝 ((1 - x * (1 - x) * s / m ^ 2 : ℝ) : ℂ)) := by
-        have hc : Continuous fun η => w η x := by
-          simp only [hw]
-          fun_prop
-        have h0 : w 0 x = ((1 - x * (1 - x) * s / m ^ 2 : ℝ) : ℂ) := by
-          rw [hwe]
-          simp
-        rw [← h0]
-        exact (hc.tendsto 0).mono_left nhdsWithin_le_nhds
-      rcases lt_or_gt_of_ne hx with h | h
-      · have hpos : 0 < 1 - x * (1 - x) * s / m ^ 2 := sub_pos.2 ((div_lt_one hm2).2 h)
-        have harg := (continuousAt_arg (ofReal_mem_slitPlane.2 hpos)).tendsto.comp hre0
-        rw [arg_ofReal_of_nonneg hpos.le] at harg
-        have e : -π * {x | m ^ 2 < x * (1 - x) * s}.indicator (fun x => x * (1 - x)) x
-            = x * (1 - x) * 0 := by
-          rw [indicator_of_notMem (show x ∉ {x : ℝ | m ^ 2 < x * (1 - x) * s} from
-            not_lt.2 h.le), mul_zero, mul_zero]
-        rw [e]
-        exact harg.const_mul _
-      · have hneg : 1 - x * (1 - x) * s / m ^ 2 < 0 := sub_neg.2 ((one_lt_div hm2).2 h)
-        have hy : 0 < x * (1 - x) := pos_of_mul_pos_left (hm2.trans h) hs0.le
-        have hwithin : Tendsto (fun η => w η x) (𝓝[>] 0)
-            (𝓝[{z : ℂ | z.im < 0}] ((1 - x * (1 - x) * s / m ^ 2 : ℝ) : ℂ)) := by
-          refine tendsto_nhdsWithin_iff.2 ⟨hre0, ?_⟩
-          filter_upwards [self_mem_nhdsWithin] with η (hη : 0 < η)
-          rw [hwim]
-          exact neg_neg_of_pos (div_pos (mul_pos hy hη) hm2)
-        have harg := (tendsto_arg_nhdsWithin_im_neg_of_re_neg_of_im_zero
-          (z := ((1 - x * (1 - x) * s / m ^ 2 : ℝ) : ℂ))
-          (by rwa [ofReal_re]) (ofReal_im _)).comp hwithin
-        have e : -π * {x | m ^ 2 < x * (1 - x) * s}.indicator (fun x => x * (1 - x)) x
-            = x * (1 - x) * -π := by
-          rw [indicator_of_mem (show x ∈ {x : ℝ | m ^ 2 < x * (1 - x) * s} from h), mul_comm]
-        rw [e]
-        exact harg.const_mul _
+      filter_upwards [hfin] with x hx _
+      exact tendsto_mul_arg_cutArg hm hs0 hx
   have hval : 2 * α / π * ∫ x in (0 : ℝ)..1,
         -π * {x | m ^ 2 < x * (1 - x) * s}.indicator (fun x => x * (1 - x)) x
       = absorptivePart α m s := by
@@ -315,7 +328,7 @@ theorem tendsto_im_complexPolarization (α : ℝ) (hm : m ≠ 0) (hs : 4 * m ^ 2
   rw [← hval]
   refine (hlim.const_mul _).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with η (hη : 0 < η)
-  exact (him η hη).symm
+  exact (im_complexPolarization_add α s hm hη).symm
 
 /-! ### The dispersion relation -/
 
