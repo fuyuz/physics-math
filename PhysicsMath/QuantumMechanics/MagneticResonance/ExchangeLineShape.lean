@@ -231,7 +231,7 @@ theorem twoSiteLine_eq (hk : 0 < k) (hδ : δ ≠ 0) (ω : ℝ) :
       = (∫ t in Ioi 0, F t * Real.cos (ω * t)).re := by
     rw [← RCLike.re_eq_complex_re, ← integral_re hint]
     refine setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
-    rw [twoSiteSignal_eq_of_solves hk.le hδ hF hF' h0 h1 (le_of_lt ht), RCLike.re_eq_complex_re,
+    rw [twoSiteSignal_eq_of_solves hk.le hF hF' h0 h1 (le_of_lt ht), RCLike.re_eq_complex_re,
       re_mul_ofReal]
   rw [twoSiteLine, hre, hcos, ofReal_re, exchangeLine]
   field_simp
@@ -251,7 +251,7 @@ theorem integral_exchangeLine (hk : 0 < k) (hδ : δ ≠ 0) : ∫ ω, exchangeLi
     intro ω
     rw [← twoSiteLine_eq hk hδ, twoSiteLine, mul_inv_cancel_left₀ Real.pi_ne_zero]
     refine setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
-    rw [twoSiteSignal_eq_of_solves hk.le hδ hF hF' h0 h1 (le_of_lt ht)]
+    rw [twoSiteSignal_eq_of_solves hk.le hF hF' h0 h1 (le_of_lt ht)]
   have hint : Integrable (exchangeLine k δ) := by
     set c : ℝ := min (min (δ ^ 4 / 4) (2 * k ^ 2 * δ ^ 2)) (δ ^ 4) / (1 + 2 * δ ^ 2) with hc
     have hδ2 := pow_two_pos_of_ne_zero hδ

@@ -48,11 +48,31 @@ noncomputable def twoSiteSignal (k δ t : ℝ) : ℂ :=
   jumpSignal (fun _ _ : Fin 2 => k) ![δ, -δ] (fun _ => 1 / 2) t
 
 /-- **The signal is the solution of `F'' + 2k F' + δ² F = 0`** with `F 0 = 1`, `F' 0 = 0`. -/
-theorem twoSiteSignal_eq_of_solves (hk : 0 ≤ k) (hδ : δ ≠ 0) {F F' : ℝ → ℂ}
+theorem twoSiteSignal_eq_of_solves (hk : 0 ≤ k) {F F' : ℝ → ℂ}
     (hF : ∀ t, HasDerivAt F (F' t) t)
     (hF' : ∀ t, HasDerivAt F' (-(2 * k) * F' t - (δ : ℂ) ^ 2 * F t) t)
     (h0 : F 0 = 1) (h1 : F' 0 = 0) (ht : 0 ≤ t) : twoSiteSignal k δ t = F t := by
   have hr : IsRateMatrix fun _ _ : Fin 2 => k := fun _ _ _ => hk
+  rcases eq_or_ne δ 0 with rfl | hδ
+  · -- without a frequency the derivative stays zero and the signal stays `1`
+    have hF'0 : ∀ t, F' t = 0 := fun t => by
+      have hd : ∀ t, HasDerivAt (fun t : ℝ => F' t * cexp (2 * k * t)) 0 t := fun t => by
+        have h := (((hasDerivAt_id (t : ℂ)).const_mul (2 * k : ℂ)).cexp).comp_ofReal
+        refine ((hF' t).mul h).congr_deriv ?_
+        simp only [ofReal_zero, id_eq]
+        ring
+      have h := is_const_of_deriv_eq_zero (fun t => (hd t).differentiableAt)
+        (fun t => (hd t).deriv) t 0
+      rw [h1, zero_mul] at h
+      exact (mul_eq_zero.1 h).resolve_right (Complex.exp_ne_zero _)
+    have hF1 : F t = 1 := h0 ▸ is_const_of_deriv_eq_zero (fun t => (hF t).differentiableAt)
+      (fun t => (hF t).deriv.trans (hF'0 t)) t 0
+    have h := fun i => meanPhase_eq_of_solves (Ω := ![0, -0]) (g := fun _ _ => 1) hr
+      (fun _ => rfl) (fun i t => (hasDerivAt_const t (1 : ℂ)).congr_deriv (by
+        fin_cases i <;> simp [phaseExponent, exitRate])) i ht
+    simp only [twoSiteSignal, jumpSignal, Fin.sum_univ_two, h, hF1]
+    push_cast
+    ring
   have hd : (δ : ℂ) * I ≠ 0 := mul_ne_zero (ofReal_ne_zero.2 hδ) I_ne_zero
   set g : Fin 2 → ℝ → ℂ := ![fun t => F t + F' t / (δ * I), fun t => F t - F' t / (δ * I)] with hg
   have g0 : ∀ i, g i 0 = 1 := fun i => by
@@ -147,17 +167,17 @@ theorem solves_critical (h : k ^ 2 = δ ^ 2) :
     ring
 
 /-- **The signal**, `e^{-kt} (cosh st + (k/s) sinh st)` with `s² = k² - δ²`. -/
-theorem twoSiteSignal_eq (hk : 0 ≤ k) (hδ : δ ≠ 0) {s : ℂ}
+theorem twoSiteSignal_eq (hk : 0 ≤ k) {s : ℂ}
     (hs : s ^ 2 = (k : ℂ) ^ 2 - (δ : ℂ) ^ 2) (hs0 : s ≠ 0) (ht : 0 ≤ t) :
     twoSiteSignal k δ t
       = cexp (-(k * t)) * (Complex.cosh (s * t) + k / s * Complex.sinh (s * t)) :=
-  twoSiteSignal_eq_of_solves hk hδ (solves_hyperbolic hs hs0).1 (solves_hyperbolic hs hs0).2
+  twoSiteSignal_eq_of_solves hk (solves_hyperbolic hs hs0).1 (solves_hyperbolic hs hs0).2
     (by simp) (by simp) ht
 
 /-- At the critical rate `k² = δ²` the signal is `e^{-kt} (1 + kt)`. -/
-theorem twoSiteSignal_eq_critical (hk : 0 ≤ k) (hδ : δ ≠ 0) (h : k ^ 2 = δ ^ 2) (ht : 0 ≤ t) :
+theorem twoSiteSignal_eq_critical (hk : 0 ≤ k) (h : k ^ 2 = δ ^ 2) (ht : 0 ≤ t) :
     twoSiteSignal k δ t = cexp (-(k * t)) * (1 + k * t) :=
-  twoSiteSignal_eq_of_solves hk hδ (solves_critical h).1 (solves_critical h).2
+  twoSiteSignal_eq_of_solves hk (solves_critical h).1 (solves_critical h).2
     (by simp) (by simp) ht
 
 end PhysicsMath.QuantumMechanics.MagneticResonance
