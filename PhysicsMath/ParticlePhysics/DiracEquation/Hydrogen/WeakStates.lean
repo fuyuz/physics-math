@@ -199,13 +199,15 @@ private theorem contDiffOn_div_pow {h : ℝ → ℝ} (hh : ContDiffOn ℝ 1 h (I
 /-- **The states of the form `minusWave` are eigenfunctions on the whole space**, in the weak
 sense, if the radial functions are bounded by `C r^s` with `s > 0`. -/
 theorem weak_minusWave (hp : IsSpinorHarmonic l p)
-    (h : IsDiracRadialSolution M ζ E (-(l + 1 : ℝ)) G F) (hs0 : 0 < s) (hC : 0 ≤ C)
+    (h : IsDiracRadialSolution M ζ E (-(l + 1 : ℝ)) G F) (hs0 : 0 < s)
     (hb : ∀ r, 0 < r → |G r| ≤ C * r ^ s ∧ |F r| ≤ C * r ^ s)
     (hφ : ContDiff ℝ 1 φ) (hs : HasCompactSupport φ) :
     Integrable (fun y => star (diracCoulombHamiltonian M ζ φ y) ⬝ᵥ minusWave l p G F y) ∧
       Integrable (fun y => star (φ y) ⬝ᵥ minusWave l p G F y) ∧
       ∫ y, star (diracCoulombHamiltonian M ζ φ y) ⬝ᵥ minusWave l p G F y
         = (E : ℂ) * ∫ y, star (φ y) ⬝ᵥ minusWave l p G F y := by
+  have hC : 0 ≤ C := by
+    simpa using (abs_nonneg _).trans (hb 1 one_pos).1
   have hc := contDiffOn_radial h
   have hu : ContDiffOn ℝ 1 (minusWave l p G F) {0}ᶜ :=
     contDiffOn_spinorWave (contDiffOn_div_pow hc.1 _) (contDiffOn_div_pow hc.2 _) _ _
@@ -225,13 +227,15 @@ theorem weak_minusWave (hp : IsSpinorHarmonic l p)
 
 /-- **The same for the states of the form `plusWave`**. -/
 theorem weak_plusWave (hp : IsSpinorHarmonic l p)
-    (h : IsDiracRadialSolution M ζ E (l + 1 : ℝ) G F) (hs0 : 0 < s) (hC : 0 ≤ C)
+    (h : IsDiracRadialSolution M ζ E (l + 1 : ℝ) G F) (hs0 : 0 < s)
     (hb : ∀ r, 0 < r → |G r| ≤ C * r ^ s ∧ |F r| ≤ C * r ^ s)
     (hφ : ContDiff ℝ 1 φ) (hs : HasCompactSupport φ) :
     Integrable (fun y => star (diracCoulombHamiltonian M ζ φ y) ⬝ᵥ plusWave l p G F y) ∧
       Integrable (fun y => star (φ y) ⬝ᵥ plusWave l p G F y) ∧
       ∫ y, star (diracCoulombHamiltonian M ζ φ y) ⬝ᵥ plusWave l p G F y
         = (E : ℂ) * ∫ y, star (φ y) ⬝ᵥ plusWave l p G F y := by
+  have hC : 0 ≤ C := by
+    simpa using (abs_nonneg _).trans (hb 1 one_pos).1
   have hc := contDiffOn_radial h
   have hu : ContDiffOn ℝ 1 (plusWave l p G F) {0}ᶜ :=
     contDiffOn_spinorWave (contDiffOn_div_pow hc.1 _) (contDiffOn_div_pow hc.2 _) _ _
@@ -265,8 +269,8 @@ theorem weak_minusState (hM : 0 < M) (hζ : 0 < ζ) (hζ1 : ζ < 1) (hJ : 1 ≤ 
     rw [radialEnergy, diracAtomEnergy, diracExponent, neg_sq, Nat.cast_sub hJn]
   have hsol := isDiracRadialSolution_radial hM hζ h1 (n - J)
   rw [hE] at hsol
-  obtain ⟨C, hC, hb⟩ := exists_abs_radial_le_rpow (N := n - J) hM hζ h1
-  exact weak_minusWave hp (hl.symm ▸ hsol) (diracExponent_pos hζ.le h1) hC hb hφ hs
+  obtain ⟨C, -, hb⟩ := exists_abs_radial_le_rpow (N := n - J) hM hζ h1
+  exact weak_minusWave hp (hl.symm ▸ hsol) (diracExponent_pos hζ.le h1) hb hφ hs
 
 /-- **The states with `κ = +J` are eigenfunctions on the whole space**, in the weak sense. -/
 theorem weak_plusState (hM : 0 < M) (hζ : 0 < ζ) (hζ1 : ζ < 1) (hJ : 1 ≤ J) (hJn : J ≤ n)
@@ -284,7 +288,7 @@ theorem weak_plusState (hM : 0 < M) (hζ : 0 < ζ) (hζ1 : ζ < 1) (hJ : 1 ≤ J
     rw [radialEnergy, diracAtomEnergy, diracExponent, Nat.cast_sub hJn]
   have hsol := isDiracRadialSolution_radial hM hζ h1 (n - J)
   rw [hE] at hsol
-  obtain ⟨C, hC, hb⟩ := exists_abs_radial_le_rpow (N := n - J) hM hζ h1
-  exact weak_plusWave hp (hl.symm ▸ hsol) (diracExponent_pos hζ.le h1) hC hb hφ hs
+  obtain ⟨C, -, hb⟩ := exists_abs_radial_le_rpow (N := n - J) hM hζ h1
+  exact weak_plusWave hp (hl.symm ▸ hsol) (diracExponent_pos hζ.le h1) hb hφ hs
 
 end PhysicsMath.ParticlePhysics.DiracEquation
