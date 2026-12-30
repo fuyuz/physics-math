@@ -71,7 +71,7 @@ theorem weinbergQuartic_diagonal (f m : ℝ) (p : Fin 3 → ℝ) (dp : Fin 4 →
     weinbergQuartic f m (fun _ => realJet p dp) = quarticLagrangian f m p dp := by
   rw [weinbergQuartic, _root_.add_apply, _root_.smul_apply, _root_.smul_apply,
     pionDerivCurrent_diagonal, pionQuartic_diagonal, quarticLagrangian, minkowski_eq_sum]
-  simp only [realJet, pionCurrent, smul_eq_mul]
+  simp only [realJet, pionCurrent, smul_eq_mul, Fin.sum_univ_three, Fin.sum_univ_four]
   push_cast
   ring
 
