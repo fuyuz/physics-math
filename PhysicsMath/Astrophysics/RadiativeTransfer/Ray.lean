@@ -129,7 +129,8 @@ noncomputable def layerIntensity (I₀ S t : ℝ) : ℝ := S + (I₀ - S) * exp 
 /-- For a constant source function, `I = S + (I₀ - S) e^{-t}`. -/
 theorem IsRaySolution.eq_layerIntensity {S₀ : ℝ} (h : IsRaySolution κ (fun _ => S₀) I)
     (hκ : Continuous κ) (s : ℝ) : I s = layerIntensity (I 0) S₀ (opticalDepth κ s) := by
-  have h' : IsRaySolution κ (fun _ => S₀) (fun s => layerIntensity (I 0) S₀ (opticalDepth κ s)) := by
+  have h' : IsRaySolution κ (fun _ => S₀)
+      (fun s => layerIntensity (I 0) S₀ (opticalDepth κ s)) := by
     intro u
     refine (((hasDerivAt_opticalDepth hκ u).neg.exp.const_mul (I 0 - S₀)).const_add S₀).congr_deriv
       ?_

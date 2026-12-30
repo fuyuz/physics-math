@@ -278,7 +278,8 @@ theorem hasDerivAt_lightFlux (h : IsHopfFunction c q) (hτ : 0 < τ) :
     intervalIntegrable_const
     (fun t μ hμ => by
       refine (((hasDerivAt_outLight hM hμ.1 t).add
-        ((hasDerivAt_inLight h.continuous c hμ.1 t).const_mul (-1))).const_mul (μ ^ 1)).congr_deriv ?_
+        ((hasDerivAt_inLight h.continuous c hμ.1 t).const_mul (-1))).const_mul
+          (μ ^ 1)).congr_deriv ?_
       have := hμ.1.ne'
       field_simp
       ring)

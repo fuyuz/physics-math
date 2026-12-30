@@ -155,7 +155,8 @@ theorem sourceGrowth_bcf (f : ℝ →ᵇ ℝ) : SourceGrowth f ‖f‖ 0 :=
 /-- The map `S ↦ (1 - ε) ΛS + ε B` on the bounded continuous functions. -/
 private noncomputable def scatteringMap (ε B : ℝ) (f : ℝ →ᵇ ℝ) : ℝ →ᵇ ℝ :=
   .ofNormedAddCommGroup (fun τ => (1 - ε) * lambdaOp f (max τ 0) + ε * B)
-    ((continuous_const.mul ((isHolderHalf_lambdaOp (sourceGrowth_bcf f)).continuousOn.comp_continuous
+    ((continuous_const.mul ((isHolderHalf_lambdaOp
+      (sourceGrowth_bcf f)).continuousOn.comp_continuous
       (by fun_prop) fun _ => le_max_right _ _)).add continuous_const)
     (|1 - ε| * ‖f‖ + |ε * B|) fun τ => by
       refine (norm_add_le _ _).trans (add_le_add ?_ le_rfl)

@@ -45,9 +45,11 @@ theorem inward_add (h : Continuous S) (h' : Continuous T) (τ μ : ℝ) :
     inward (fun t => S t + T t) τ μ = inward S τ μ + inward T τ μ := by
   simp only [inward, add_mul]
   exact intervalIntegral.integral_add
-    (((h.comp (by fun_prop)).mul (by fun_prop : Continuous fun s : ℝ => exp (-s))).intervalIntegrable
+    (((h.comp (by fun_prop)).mul
+      (by fun_prop : Continuous fun s : ℝ => exp (-s))).intervalIntegrable
       _ _)
-    (((h'.comp (by fun_prop)).mul (by fun_prop : Continuous fun s : ℝ => exp (-s))).intervalIntegrable
+    (((h'.comp (by fun_prop)).mul
+      (by fun_prop : Continuous fun s : ℝ => exp (-s))).intervalIntegrable
       _ _)
 
 theorem outward_const_mul (c : ℝ) (S : ℝ → ℝ) (τ μ : ℝ) :
@@ -197,7 +199,8 @@ theorem lambdaOp_eq_integral_intensity (h : SourceGrowth S a b) (hτ : 0 ≤ τ)
   have h2 : ∀ᵐ μ : ℝ, μ ∈ Ι (0 : ℝ) 1 → intensity S τ (-μ) = inward S τ μ :=
     ae_of_all _ fun μ hμ => by
       rw [uIoc_of_le zero_le_one] at hμ
-      rw [intensity, ite_eq_right (not_lt.2 (neg_nonpos.2 hμ.1.le)), ite_eq_left (neg_lt_zero.2 hμ.1),
+      rw [intensity, ite_eq_right (not_lt.2 (neg_nonpos.2 hμ.1.le)),
+        ite_eq_left (neg_lt_zero.2 hμ.1),
         neg_neg]
   have i1 : IntervalIntegrable (intensity S τ) volume 0 1 :=
     (intervalIntegrable_outward h hτ).congr h1.symm
@@ -208,7 +211,8 @@ theorem lambdaOp_eq_integral_intensity (h : SourceGrowth S a b) (hτ : 0 ≤ τ)
     have := (IntervalIntegrable.iff_comp_neg (by simp)).1 i2
     simpa using this.symm
   rw [lambdaOp, ← intervalIntegral.integral_add_adjacent_intervals i3 i1,
-    intervalIntegral.integral_add (intervalIntegrable_outward h hτ) (intervalIntegrable_inward h hτ)]
+    intervalIntegral.integral_add (intervalIntegrable_outward h hτ)
+      (intervalIntegrable_inward h hτ)]
   have e1 : ∫ μ in (0 : ℝ)..1, intensity S τ μ = ∫ μ in (0 : ℝ)..1, outward S τ μ :=
     intervalIntegral.integral_congr_ae (ae_of_all _ fun μ hμ => h1 hμ)
   have e2 : ∫ μ in (-1 : ℝ)..0, intensity S τ μ = ∫ μ in (0 : ℝ)..1, inward S τ μ := by
