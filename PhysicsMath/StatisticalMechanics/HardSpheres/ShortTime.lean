@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.StatisticalMechanics.HardSpheres.NearTriples
 public import PhysicsMath.Mathematics.PiShear
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import PhysicsMath.StatisticalMechanics.HardSpheres.MatchedFlow
@@ -10,13 +11,13 @@ public import PhysicsMath.StatisticalMechanics.HardSpheres.MatchedFlow
 For a time step `δ` and a bound `R` of the speeds, spheres that are further apart than
 `ε + 2 R δ` cannot meet within `δ`. If no sphere has two others that close, the motion is that of
 separate pairs (`stepFlow`). The step is measurable, injective and does not increase the volume.
-The states in which it cannot be used have a volume of order `δ²`.
+The states in which it cannot be used have a volume of order `δ²` (`NearTriples.lean`; the phase
+space is defined in `PhaseSpace.lean`).
 
 ## Physical assumptions
 Those of `Postulates.lean` (`IsHardSphereMotion`).
 
 ## Main definitions
-- `phaseSpace ε N`: the states in which no spheres overlap; `separated ε N`: none touch
 - `closePairs ε R δ z`, `stepFlow ε R δ z`
 - `preStep ε R δ`, `goodStep ε R δ`, `goodSteps ε R δ n`: where the step, or `n` steps, can be
   used
@@ -24,7 +25,6 @@ Those of `Postulates.lean` (`IsHardSphereMotion`).
 ## Main results
 - `exists_motion_of_goodSteps`: there the spheres have a motion for the time `n δ`
 - `volume_goodSteps_inter_preimage_le`: the steps do not increase the volume
-- `exists_volume_nearTriples_le`: close triples have a volume of order `δ²`
 
 ## References
 - R. K. Alexander, *Time evolution for infinitely many hard spheres*, Commun. Math. Phys. **49**
@@ -41,80 +41,6 @@ open scoped Topology ENNReal
 namespace PhysicsMath.StatisticalMechanics.HardSpheres
 
 variable {N n : ℕ} {ε R δ T : ℝ} {z : State N} {i j k : Fin N}
-
-/-! ## The phase space -/
-
-/-- The states in which no two spheres overlap. -/
-def phaseSpace (ε : ℝ) (N : ℕ) : Set (State N) :=
-  {z | ∀ i j, i ≠ j → ε ^ 2 ≤ radiusSq ((z i).1 - (z j).1)}
-
-/-- The states in which no two spheres overlap or touch. -/
-def separated (ε : ℝ) (N : ℕ) : Set (State N) :=
-  {z | ∀ i j, i ≠ j → ε ^ 2 < radiusSq ((z i).1 - (z j).1)}
-
-theorem separated_subset_phaseSpace : separated ε N ⊆ phaseSpace ε N :=
-  fun _ hz i j h => (hz i j h).le
-
-theorem measurable_radiusSq_sub (i j : Fin N) :
-    Measurable fun z : State N => radiusSq ((z i).1 - (z j).1) :=
-  continuous_radiusSq.measurable.comp
-    ((measurable_fst.comp (measurable_pi_apply i)).sub
-      (measurable_fst.comp (measurable_pi_apply j)))
-
-private theorem measurableSet_forall_pairs {P : Fin N → Fin N → State N → Prop}
-    (h : ∀ i j, MeasurableSet {z | P i j z}) :
-    MeasurableSet {z : State N | ∀ i j, i ≠ j → P i j z} := by
-  have : {z : State N | ∀ i j, i ≠ j → P i j z} = ⋂ i, ⋂ j, ⋂ _ : i ≠ j, {z | P i j z} := by
-    ext z
-    simp
-  rw [this]
-  exact .iInter fun i => .iInter fun j => .iInter fun _ => h i j
-
-theorem measurableSet_phaseSpace (ε : ℝ) (N : ℕ) : MeasurableSet (phaseSpace ε N) :=
-  measurableSet_forall_pairs fun i j =>
-    measurableSet_le measurable_const (measurable_radiusSq_sub i j)
-
-theorem measurableSet_separated (ε : ℝ) (N : ℕ) : MeasurableSet (separated ε N) :=
-  measurableSet_forall_pairs fun i j =>
-    measurableSet_lt measurable_const (measurable_radiusSq_sub i j)
-
-private theorem volume_sphere_particle (hε : 0 < ε) (c : Space3) :
-    volume {a : Particle | radiusSq (a.1 - c) = ε ^ 2} = 0 := by
-  have h : {a : Particle | radiusSq (a.1 - c) = ε ^ 2}
-      = ((fun y : Space3 => -c + y) ⁻¹' {r | r ⬝ᵥ r = ε ^ 2}) ×ˢ univ := by
-    ext a
-    simp [radiusSq_eq_dotProduct_self, neg_add_eq_sub]
-  rw [h, Measure.volume_eq_prod, Measure.prod_prod, measure_preimage_add,
-    volume_dotProduct_self_eq hε, zero_mul]
-
-/-- **Touching states have no volume.** -/
-theorem volume_phaseSpace_diff_separated (hε : 0 < ε) :
-    volume (phaseSpace ε N \ separated ε N) = 0 := by
-  have h : phaseSpace ε N \ separated ε N ⊆ ⋃ i, ⋃ j, ⋃ _ : i ≠ j,
-      {z : State N | radiusSq ((z i).1 - (z j).1) = ε ^ 2} := by
-    rintro z ⟨h1, h2⟩
-    simp only [separated, mem_ofPred_eq, not_forall, not_lt] at h2
-    obtain ⟨i, j, hij, h3⟩ := h2
-    simp only [mem_iUnion]
-    exact ⟨i, j, hij, le_antisymm h3 (h1 i j hij)⟩
-  refine measure_mono_null h (measure_iUnion_null fun i => measure_iUnion_null fun j =>
-    measure_iUnion_null fun hij => ?_)
-  set E : Set (State N) := {z | radiusSq ((z i).1 - (z j).1) = ε ^ 2} with hE
-  have hEm : MeasurableSet E := measurableSet_eq_fun (measurable_radiusSq_sub i j)
-    measurable_const
-  have hm : Measurable (E.indicator (1 : State N → ℝ≥0∞)) := measurable_one.indicator hEm
-  rw [← lintegral_indicator_one hEm, ← lintegral_zero (μ := (volume : Measure (State N))),
-    volume_pi]
-  refine lintegral_eq_of_lmarginal_eq {i} hm measurable_const (funext fun z => ?_)
-  rw [lmarginal_singleton, lmarginal_singleton]
-  dsimp only
-  rw [lintegral_zero]
-  have h0 : ∀ᵐ a : Particle, a ∉ {a : Particle | radiusSq (a.1 - (z j).1) = ε ^ 2} :=
-    measure_eq_zero_iff_ae_notMem.1 (volume_sphere_particle hε _)
-  refine (lintegral_congr_ae (h0.mono fun a ha => ?_)).trans lintegral_zero
-  refine indicator_of_notMem (fun h => ha ?_) _
-  have h' : radiusSq ((Function.update z i a i).1 - (Function.update z i a j).1) = ε ^ 2 := h
-  rwa [Function.update_self, Function.update_of_ne hij.symm] at h'
 
 /-! ## The step -/
 
@@ -499,160 +425,5 @@ theorem volume_preStep_diff_goodStep (hε : 0 < ε) (hR : 0 ≤ R) (hδ : 0 ≤ 
     ((measurableSet_phaseSpace ε N).diff (measurableSet_separated ε N)).nullMeasurableSet]
   exact le_antisymm ((Measure.restrict_le_self _).trans_eq
     (volume_phaseSpace_diff_separated hε)) (zero_le)
-
-/-! ## Close triples -/
-
-/-- The states with coordinates at most `L` in which some sphere is within `ε + h` of two
-others. -/
-def nearTriples (ε L h : ℝ) : Set (State N) :=
-  {z | (∀ i, radius (z i).1 ≤ L ∧ radius (z i).2 ≤ L) ∧ z ∈ phaseSpace ε N ∧
-    ∃ i j k, i ≠ j ∧ i ≠ k ∧ j ≠ k ∧ radiusSq ((z i).1 - (z j).1) ≤ (ε + h) ^ 2
-      ∧ radiusSq ((z i).1 - (z k).1) ≤ (ε + h) ^ 2}
-
-/-- The spherical shell `ε ≤ |y| ≤ ε + h`. -/
-def shell (ε h : ℝ) : Set Space3 :=
-  {y | ε ^ 2 ≤ radiusSq y ∧ radiusSq y ≤ (ε + h) ^ 2}
-
-theorem measurableSet_shell (ε h : ℝ) : MeasurableSet (shell ε h) :=
-  (measurableSet_le measurable_const continuous_radiusSq.measurable).inter
-    (measurableSet_le continuous_radiusSq.measurable measurable_const)
-
-theorem volume_shell_le {h : ℝ} (hε : 0 < ε) (h0 : 0 ≤ h) (h1 : h ≤ 1) :
-    volume (shell ε h)
-      ≤ sphereMeasure 3 univ * ENNReal.ofReal ((ε + 1) ^ 2) * ENNReal.ofReal h := by
-  have hm := measurableSet_shell ε h
-  rw [← lintegral_indicator_one hm, lintegral_eq_lintegral_sphereMeasure
-    (measurable_one.indicator hm)]
-  have h2 : ∀ᵐ n ∂sphereMeasure 3, ∫⁻ r in Ioi (0 : ℝ),
-      ENNReal.ofReal (r ^ 2) * (shell ε h).indicator 1 (r • n)
-        ≤ ENNReal.ofReal ((ε + 1) ^ 2) * ENNReal.ofReal h := by
-    filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with n hn
-    have h3 : ∀ r ∈ Ioi (0 : ℝ), ENNReal.ofReal (r ^ 2) * (shell ε h).indicator 1 (r • n)
-        ≤ (Icc ε (ε + h)).indicator (fun _ => ENNReal.ofReal ((ε + 1) ^ 2)) r := by
-      intro r (hr : 0 < r)
-      by_cases hmem : r • n ∈ shell ε h
-      swap
-      · rw [indicator_of_notMem hmem, mul_zero]
-        exact zero_le
-      have e : radiusSq (r • n) = r ^ 2 := by
-        rw [radiusSq_eq_dotProduct_self, smul_dotProduct, dotProduct_smul, hn, smul_eq_mul,
-          smul_eq_mul, mul_one, sq]
-      have hmem' : ε ^ 2 ≤ r ^ 2 ∧ r ^ 2 ≤ (ε + h) ^ 2 := e ▸ hmem
-      have h4 : ε ≤ r := le_of_pow_le_pow_left₀ two_ne_zero hr.le hmem'.1
-      have h5 : r ≤ ε + h := le_of_pow_le_pow_left₀ two_ne_zero (by linarith) hmem'.2
-      rw [indicator_of_mem hmem, indicator_of_mem (show r ∈ Icc ε (ε + h) from ⟨h4, h5⟩),
-        Pi.one_apply, mul_one]
-      exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ hr.le (by linarith) 2)
-    refine (setLIntegral_mono' measurableSet_Ioi h3).trans ((setLIntegral_le_lintegral _ _).trans
-      (le_of_eq ?_))
-    rw [lintegral_indicator_const measurableSet_Icc, Real.volume_Icc, add_sub_cancel_left]
-  refine (lintegral_mono_ae h2).trans_eq ?_
-  rw [lintegral_const]
-  ring
-
-/-- **Close triples are rare**: their volume is of order `h²`. -/
-theorem exists_volume_nearTriples_le (hε : 0 < ε) (L : ℝ) :
-    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ h : ℝ, 0 ≤ h → h ≤ 1 →
-      volume (nearTriples (N := N) ε L h) ≤ C * ENNReal.ofReal h ^ 2 := by
-  set ball : Set Space3 := {y | radius y ≤ L} with hball
-  set box : Set Particle := ball ×ˢ ball with hbox
-  have hballm : MeasurableSet ball :=
-    measurableSet_le continuous_radius.measurable measurable_const
-  have hballfin : volume ball ≠ ⊤ := by
-    refine (measure_mono (t := Metric.closedBall 0 L) fun y hy => ?_).trans_lt
-      (isCompact_closedBall _ _).measure_lt_top |>.ne
-    rw [mem_closedBall_zero_iff]
-    exact (norm_le_radius y).trans hy
-  have hboxfin : volume box ≠ ⊤ := by
-    rw [hbox, Measure.volume_eq_prod, Measure.prod_prod]
-    exact ENNReal.mul_ne_top hballfin hballfin
-  set a : ℝ≥0∞ := sphereMeasure 3 univ * ENNReal.ofReal ((ε + 1) ^ 2) * volume ball with ha
-  have hafin : a ≠ ⊤ :=
-    ENNReal.mul_ne_top (ENNReal.mul_ne_top (measure_ne_top _ _) ENNReal.ofReal_ne_top) hballfin
-  set c : Fin N → Fin N → Fin N → ℝ≥0∞ := fun j k l =>
-    if l = j ∨ l = k then a else volume box with hc
-  refine ⟨∑ _i : Fin N, ∑ j, ∑ k, ∏ l, c j k l, ?_, fun h h0 h1 => ?_⟩
-  · refine ENNReal.sum_ne_top.2 fun _ _ => ENNReal.sum_ne_top.2 fun j _ =>
-      ENNReal.sum_ne_top.2 fun k _ => ENNReal.prod_ne_top fun l _ => ?_
-    simp only [hc]
-    split
-    exacts [hafin, hboxfin]
-  set E : Fin N → Fin N → Fin N → Set (State N) := fun i j k =>
-    {z | i ≠ j ∧ i ≠ k ∧ j ≠ k ∧ (∀ l, l ≠ j → l ≠ k → z l ∈ box)
-      ∧ (z j).1 - (z i).1 ∈ shell ε h ∧ (z j).2 ∈ ball
-      ∧ (z k).1 - (z i).1 ∈ shell ε h ∧ (z k).2 ∈ ball} with hE
-  have hsub : nearTriples ε L h ⊆ ⋃ i, ⋃ j, ⋃ k, E i j k := by
-    rintro z ⟨hL, hD, i, j, k, hij, hik, hjk, h2, h3⟩
-    have e : ∀ p q : Fin N, radiusSq ((z q).1 - (z p).1) = radiusSq ((z p).1 - (z q).1) :=
-      fun p q => by
-        rw [← neg_sub, radiusSq_eq_dotProduct_self, neg_dotProduct_neg,
-          ← radiusSq_eq_dotProduct_self]
-    simp only [mem_iUnion]
-    exact ⟨i, j, k, hij, hik, hjk, fun l _ _ => ⟨(hL l).1, (hL l).2⟩,
-      ⟨(e i j).symm ▸ hD i j hij, (e i j).symm ▸ h2⟩, (hL j).2,
-      ⟨(e i k).symm ▸ hD i k hik, (e i k).symm ▸ h3⟩, (hL k).2⟩
-  have hbound : ∀ i j k, volume (E i j k) ≤ (∏ l, c j k l) * ENNReal.ofReal h ^ 2 := by
-    intro i j k
-    by_cases hne : i ≠ j ∧ i ≠ k ∧ j ≠ k
-    swap
-    · have : E i j k = ∅ :=
-        eq_empty_of_forall_notMem fun z hz => hne ⟨hz.1, hz.2.1, hz.2.2.1⟩
-      rw [this, measure_empty]
-      exact zero_le
-    obtain ⟨hij, hik, hjk⟩ := hne
-    -- the product set with the shells around the origin
-    set S : Fin N → Set Particle := fun l =>
-      if l = j ∨ l = k then shell ε h ×ˢ ball else box with hS
-    have hSm : ∀ l, MeasurableSet (S l) := fun l => by
-      simp only [hS]
-      split
-      exacts [(measurableSet_shell ε h).prod hballm, hballm.prod hballm]
-    set F : Set (State N) := univ.pi S with hF
-    have hFm : MeasurableSet F := .univ_pi hSm
-    have hle : volume (E i j k) ≤ volume F := by
-      -- translate the positions of `j` and `k` by the position of `i`
-      have : (volume : Measure Particle).IsAddRightInvariant := by
-        rw [Measure.volume_eq_prod]
-        infer_instance
-      have hT := measurePreserving_pi_sub_apply (volume : Measure Particle)
-        (fun l : Fin N => l = j ∨ l = k) (i := i) (by simp [hij, hik])
-        (τ := fun q => (q.1, 0)) (by fun_prop)
-      refine (measure_mono (fun z hz => ?_)).trans_eq
-        (hT.measure_preimage hFm.nullMeasurableSet)
-      obtain ⟨-, -, -, hb, h5, h6, h7, h8⟩ := hz
-      intro l _
-      by_cases hl : l = j ∨ l = k
-      · simp only [hS, hl, ite_true]
-        rcases hl with rfl | rfl
-        · exact ⟨h5, by simpa using h6⟩
-        · exact ⟨h7, by simpa using h8⟩
-      · simp only [hS, hl, ite_false]
-        exact hb l (fun h => hl (Or.inl h)) fun h => hl (Or.inr h)
-    refine hle.trans ?_
-    have hS1 : ∀ l, volume (S l) ≤ c j k l * (if l = j ∨ l = k then ENNReal.ofReal h else 1) := by
-      intro l
-      by_cases hl : l = j ∨ l = k
-      · simp only [hS, hc, hl, ite_true]
-        rw [Measure.volume_eq_prod, Measure.prod_prod]
-        refine (mul_le_mul_left (volume_shell_le hε h0 h1) _).trans_eq ?_
-        rw [ha]
-        ring
-      · simp only [hS, hc, hl, ite_false, mul_one, le_refl]
-    have htwo : ∏ l : Fin N, (if l = j ∨ l = k then ENNReal.ofReal h else 1)
-        = ENNReal.ofReal h ^ 2 := by
-      have : (Finset.univ.filter fun l : Fin N => l = j ∨ l = k) = {j, k} := by
-        ext l
-        simp
-      rw [Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const, this,
-        Finset.card_pair hjk]
-    rw [hF, volume_pi_pi, ← htwo, ← Finset.prod_mul_distrib]
-    exact Finset.prod_le_prod fun l _ => hS1 l
-  refine (measure_mono hsub).trans ((measure_iUnion_fintype_le _ _).trans ?_)
-  rw [Finset.sum_mul]
-  refine Finset.sum_le_sum fun i _ => (measure_iUnion_fintype_le _ _).trans ?_
-  rw [Finset.sum_mul]
-  refine Finset.sum_le_sum fun j _ => (measure_iUnion_fintype_le _ _).trans ?_
-  rw [Finset.sum_mul]
-  exact Finset.sum_le_sum fun k _ => hbound i j k
 
 end PhysicsMath.StatisticalMechanics.HardSpheres
