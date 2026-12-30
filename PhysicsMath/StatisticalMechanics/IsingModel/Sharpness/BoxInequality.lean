@@ -218,6 +218,214 @@ private theorem continuous_fieldDeriv : Continuous fun t => fieldDeriv d n t h :
   continuous_finsetSum _ fun _ _ => (continuous_fieldCorr _).sub
     ((continuous_fieldCorr _).mul (continuous_fieldCorr _))
 
+/-- The edges of the lattice with both ends in `Λ`. -/
+private def insideEdges (Λ : Finset (Site d)) : Finset (LatticeEdge Λ) :=
+  (univ.filter fun b : bonds Λ => b.1.1 ∈ Λ ∧ b.1.head ∈ Λ).image Sum.inl
+
+/-- The sites of `Λ` outside of the cluster `C`. -/
+private def outsideCluster (Λ : Finset (Site d)) (C : Finset (Option Λ)) : Finset (Site d) :=
+  Λ.filter fun x => latticeVertex Λ x ∉ C
+
+/-- **The bound for one cluster** of the ghost vertex that does not contain the origin: `1/β` is at
+most the sum over the crossing edges inside `Λ` plus the two-point functions at the bonds that
+leave `Λ`. The two-point functions of the sites outside of the cluster are current correlations. -/
+private theorem one_div_le_crossing_add_boundary (hβ : 0 < β)
+    (hφ : ∀ S : Finset (Site d), (0 : Site d) ∈ S → 1 ≤ phi β S) {Λ : Finset (Site d)}
+    (h0 : (0 : Site d) ∈ Λ) {C : Finset (Option Λ)}
+    (hC : C ∈ separating (none : Option Λ) (latticeVertex Λ 0)) :
+    1 / β ≤ (∑ e ∈ insideEdges Λ with Crosses (latticeEnds Λ) C e,
+          currentCorr (latticeEnds Λ) (innerCoupling (latticeEnds Λ) Cᶜ
+              (latticeCoupling Λ (insideCoupling Λ β) h))
+            ({latticeVertex Λ 0} ∆ {innerEnd (latticeEnds Λ) Cᶜ e}))
+        + ∑ b ∈ boundaryBonds Λ, (if insideEnd Λ b ∈ outsideCluster Λ C then
+            twoPoint (outsideCluster Λ C) β 0 (insideEnd Λ b) else 0)
+      ∧ ∀ x ∈ outsideCluster Λ C, twoPoint (outsideCluster Λ C) β 0 x
+          = currentCorr (latticeEnds Λ) (innerCoupling (latticeEnds Λ) Cᶜ
+              (latticeCoupling Λ (insideCoupling Λ β) h))
+            ({latticeVertex Λ 0} ∆ {latticeVertex Λ x}) := by
+  set ends := latticeEnds Λ with hends
+  set J := latticeCoupling Λ (insideCoupling Λ β) h with hJ
+  set F : Finset (LatticeEdge Λ) := insideEdges Λ with hF
+  set o := latticeVertex Λ 0 with ho
+  set out : Finset (Bond d) := (boundaryBonds Λ) with hout
+  set S : Finset (Option Λ) → Finset (Site d) := fun C => outsideCluster Λ C with hS
+  set bdry : Finset (Option Λ) → ℝ := fun C =>
+    ∑ b ∈ out, if insideEnd Λ b ∈ S C then twoPoint (S C) β 0 (insideEnd Λ b) else 0 with hbdry
+  obtain ⟨hg, hoC⟩ := mem_separating.mp hC
+  have hSΛ : S C ⊆ Λ := filter_subset _ _
+  have h0S : (0 : Site d) ∈ S C := mem_filter.mpr ⟨h0, hoC⟩
+  have hmem : ∀ x, latticeVertex Λ x ∈ Cᶜ ↔ x ∈ S C := fun x => by
+    by_cases hx : x ∈ Λ
+    · simp [hS, outsideCluster, hx]
+    · simp [hS, outsideCluster, hx, latticeVertex_of_notMem hx, hg]
+  have hin : innerCoupling ends Cᶜ J = latticeCoupling Λ (insideCoupling (S C) β) 0 := by
+    funext e
+    cases e with
+    | inl b =>
+      have hiff : (.inl b : LatticeEdge Λ) ∈ innerEdges ends Cᶜ
+          ↔ b.1.1 ∈ S C ∧ b.1.head ∈ S C := by
+        rw [innerEdges, mem_filter]
+        simp only [hends, latticeEnds, Sum.elim_inl, mem_univ, true_and, hmem]
+      unfold innerCoupling restrictCoupling
+      simp only [hiff, hJ, latticeCoupling, Sum.elim_inl, insideCoupling]
+      split_ifs with h1 h2
+      exacts [rfl, absurd ⟨hSΛ h1.1, hSΛ h1.2⟩ h2, rfl]
+    | inr x =>
+      have hnot : (.inr x : LatticeEdge Λ) ∉ innerEdges ends Cᶜ := fun hx => by
+        rw [innerEdges, mem_filter] at hx
+        exact mem_compl.mp hx.2.2 hg
+      unfold innerCoupling restrictCoupling
+      rw [ite_eq_right hnot]
+      rfl
+  have htp : ∀ x ∈ S C, twoPoint (S C) β 0 x
+      = currentCorr ends (innerCoupling ends Cᶜ J) ({o} ∆ {latticeVertex Λ x}) := by
+    intro x hx
+    rw [hin, ← latticeCorr_inner hSΛ hβ.le h0S hx]
+    rfl
+  refine ⟨?_, htp⟩
+  have hcross : ∀ b : bonds Λ, b.1.1 ∈ Λ → b.1.head ∈ Λ →
+      (Crosses ends C (.inl b) ↔ b.1 ∈ boundaryBonds (S C)) := fun b _ _ => by
+    rw [mem_boundaryBonds, ← hmem, ← hmem]
+    simp only [Crosses, hends, latticeEnds, Sum.elim_inl, mem_compl]
+    tauto
+  -- The sum over the edges is the part of `φ` inside the box.
+  have hsum : ∑ e ∈ F with Crosses ends C e,
+        currentCorr ends (innerCoupling ends Cᶜ J) ({o} ∆ {innerEnd ends Cᶜ e})
+      = ∑ b ∈ boundaryBonds (S C) with b.1 ∈ Λ ∧ Bond.head b ∈ Λ,
+          twoPoint (S C) β 0 (insideEnd (S C) b) := by
+    have hsub : (boundaryBonds (S C)).filter (fun b => b.1 ∈ Λ ∧ Bond.head b ∈ Λ) ⊆ bonds Λ :=
+      fun b hb => mem_bonds.mpr (.inl (mem_filter.mp hb).2.1)
+    have hterm : ∀ b : bonds Λ,
+        (if b.1.1 ∈ Λ ∧ b.1.head ∈ Λ then
+          (if Crosses ends C (.inl b) then
+            currentCorr ends (innerCoupling ends Cᶜ J) ({o} ∆ {innerEnd ends Cᶜ (.inl b)})
+          else 0) else 0)
+        = if b.1 ∈ (boundaryBonds (S C)).filter (fun b => b.1 ∈ Λ ∧ Bond.head b ∈ Λ) then
+            twoPoint (S C) β 0 (insideEnd (S C) b.1) else 0 := by
+      intro b
+      by_cases hbΛ : b.1.1 ∈ Λ ∧ b.1.head ∈ Λ
+      swap
+      · rw [ite_eq_right hbΛ, ite_eq_right fun hc : b.1 ∈ (boundaryBonds (S C)).filter
+          (fun b => b.1 ∈ Λ ∧ Bond.head b ∈ Λ) => hbΛ (mem_filter.mp hc).2]
+      rw [ite_eq_left hbΛ]
+      have hiff := hcross b hbΛ.1 hbΛ.2
+      by_cases hb : b.1 ∈ boundaryBonds (S C)
+      swap
+      · rw [ite_eq_right (mt hiff.mp hb), ite_eq_right fun hc => hb (mem_filter.mp hc).1]
+      have he : innerEnd ends Cᶜ (.inl b) = latticeVertex Λ (insideEnd (S C) b.1) := by
+        simp only [innerEnd, hends, latticeEnds, Sum.elim_inl, hmem, insideEnd]
+        split <;> rfl
+      rw [ite_eq_left (hiff.mpr hb), ite_eq_left (mem_filter.mpr ⟨hb, hbΛ⟩), he,
+        htp _ (insideEnd_mem hb)]
+    rw [sum_filter, hF, insideEdges, sum_image fun a _ b _ hab => Sum.inl_injective hab, sum_filter,
+      sum_congr rfl fun b _ => hterm b,
+      sum_coe_sort (bonds Λ) fun b =>
+        if b ∈ (boundaryBonds (S C)).filter (fun b => b.1 ∈ Λ ∧ Bond.head b ∈ Λ) then
+          twoPoint (S C) β 0 (insideEnd (S C) b) else 0,
+      sum_ite_mem, inter_eq_right.mpr hsub]
+  -- The rest of `φ` consists of bonds that leave the box.
+  have hrest : ∑ b ∈ boundaryBonds (S C) with ¬(b.1 ∈ Λ ∧ Bond.head b ∈ Λ),
+        twoPoint (S C) β 0 (insideEnd (S C) b) ≤ bdry C := by
+    have hsame : ∀ b ∈ (boundaryBonds (S C)).filter (fun b => ¬(b.1 ∈ Λ ∧ Bond.head b ∈ Λ)),
+        b ∈ out ∧ insideEnd Λ b = insideEnd (S C) b ∧ insideEnd Λ b ∈ S C := by
+      intro b hb
+      obtain ⟨hb, hnot⟩ := mem_filter.mp hb
+      have hin' := insideEnd_mem hb
+      have hinΛ := hSΛ hin'
+      have h1 := mem_boundaryBonds.mp hb
+      have hbΛ : ¬(b.1 ∈ Λ ↔ b.head ∈ Λ) := fun hiff => by
+        refine hnot ?_
+        unfold insideEnd at hinΛ
+        split_ifs at hinΛ
+        exacts [⟨hinΛ, hiff.mp hinΛ⟩, ⟨hiff.mpr hinΛ, hinΛ⟩]
+      have heq : insideEnd Λ b = insideEnd (S C) b := by
+        unfold insideEnd at hinΛ ⊢
+        by_cases hbS : b.1 ∈ S C
+        · rw [ite_eq_left hbS, ite_eq_left (hSΛ hbS)]
+        · rw [ite_eq_right hbS] at hinΛ ⊢
+          exact ite_eq_right fun hc => hbΛ (iff_of_true hc hinΛ)
+      exact ⟨mem_boundaryBonds.mpr hbΛ, heq, heq ▸ hin'⟩
+    rw [hbdry]
+    dsimp only
+    refine le_trans (le_of_eq (sum_congr rfl fun b hb => ?_))
+      (sum_le_sum_of_subset_of_nonneg (fun b hb => (hsame b hb).1) fun b _ _ => ?_)
+    · obtain ⟨-, heq, hmemS⟩ := hsame b hb
+      rw [ite_eq_left hmemS, heq]
+    · split
+      exacts [twoPoint_nonneg hβ.le _ _ _, le_rfl]
+  have hphi := hφ (S C) h0S
+  rw [phi, ← mul_sum,
+    ← sum_filter_add_sum_filter_not (boundaryBonds (S C)) (fun b => b.1 ∈ Λ ∧ Bond.head b ∈ Λ)]
+    at hphi
+  rw [hsum, div_le_iff₀ hβ]
+  have hnn : ∀ P : Bond d → Prop, [DecidablePred P] →
+      0 ≤ ∑ b ∈ boundaryBonds (S C) with P b, twoPoint (S C) β 0 (insideEnd (S C) b) :=
+    fun P _ => sum_nonneg fun _ _ => twoPoint_nonneg hβ.le _ _ _
+  refine hphi.trans ((mul_le_mul (tanh_le_self hβ.le) (add_le_add_right hrest _)
+    (add_nonneg (hnn _) (hnn _)) hβ.le).trans_eq (mul_comm _ _))
+
+/-- **The boundary terms** of the clusters are bounded by the truncated correlations of the origin
+with the sites of the boundary of the box. -/
+private theorem sum_boundary_mul_clusterProb_le
+    (htp : ∀ C ∈ separating (none : Option (box d (n + 1))) (latticeVertex (box d (n + 1)) 0),
+      ∀ x ∈ outsideCluster (box d (n + 1)) C, twoPoint (outsideCluster (box d (n + 1)) C) β 0 x
+        = currentCorr (latticeEnds (box d (n + 1)))
+            (innerCoupling (latticeEnds (box d (n + 1))) Cᶜ
+              (latticeCoupling (box d (n + 1)) (insideCoupling (box d (n + 1)) β) h))
+            ({latticeVertex (box d (n + 1)) 0} ∆ {latticeVertex (box d (n + 1)) x})) :
+    ∑ C ∈ separating (none : Option (box d (n + 1))) (latticeVertex (box d (n + 1)) 0),
+        (∑ b ∈ boundaryBonds (box d (n + 1)),
+          (if insideEnd (box d (n + 1)) b ∈ outsideCluster (box d (n + 1)) C then
+            twoPoint (outsideCluster (box d (n + 1)) C) β 0 (insideEnd (box d (n + 1)) b) else 0))
+          * clusterProb (latticeEnds (box d (n + 1)))
+              (latticeCoupling (box d (n + 1)) (insideCoupling (box d (n + 1)) β) h) none C
+      ≤ 2 * d * ∑ x ∈ box d (n + 1) \ box d n, fieldCov d (n + 1) β h x := by
+  set N := n + 1 with hN
+  set Λ := box d N with hΛ
+  set ends := latticeEnds Λ with hends
+  set J := latticeCoupling Λ (insideCoupling Λ β) h with hJ
+  set o := latticeVertex Λ 0 with ho
+  set out : Finset (Bond d) := (boundaryBonds Λ) with hout
+  set S : Finset (Option Λ) → Finset (Site d) := fun C => outsideCluster Λ C with hS
+  set bdry : Finset (Option Λ) → ℝ := fun C =>
+    ∑ b ∈ out, if insideEnd Λ b ∈ S C then twoPoint (S C) β 0 (insideEnd Λ b) else 0 with hbdry
+  have hle : ∀ b ∈ out, ∑ C ∈ separating (none : Option Λ) o,
+        (if insideEnd Λ b ∈ S C then twoPoint (S C) β 0 (insideEnd Λ b) else 0)
+          * clusterProb ends J none C
+      ≤ fieldCov d N β h (insideEnd Λ b) := by
+    intro b hb
+    set x := insideEnd Λ b with hx
+    have hxΛ : x ∈ Λ := insideEnd_mem hb
+    have hmain := sum_clusterProb_mul_corr_le (ends := ends) (J := J) none o
+      (latticeVertex Λ x)
+    refine le_trans (le_of_eq ?_) hmain
+    rw [sum_filter]
+    refine sum_congr rfl fun C hC => ?_
+    have hiff : x ∈ S C ↔ latticeVertex Λ x ∉ C := by simp [hS, outsideCluster, hxΛ]
+    by_cases hxS : x ∈ S C
+    · rw [ite_eq_left hxS, ite_eq_left (hiff.mp hxS), htp C hC x hxS]
+    · rw [ite_eq_right hxS, ite_eq_right (mt hiff.mpr hxS), zero_mul]
+  have hcomm : ∑ C ∈ separating (none : Option Λ) o, bdry C * clusterProb ends J none C
+      = ∑ b ∈ out, ∑ C ∈ separating (none : Option Λ) o,
+        (if insideEnd Λ b ∈ S C then twoPoint (S C) β 0 (insideEnd Λ b) else 0)
+          * clusterProb ends J none C := by
+    simp only [hbdry, sum_mul]
+    exact Finset.sum_comm
+  rw [hcomm]
+  refine (sum_le_sum hle).trans ?_
+  set f : Site d → ℝ := fun x => if x ∈ box d N \ box d n then fieldCov d N β h x else 0 with hf
+  have hf0 : ∀ x, 0 ≤ f x := fun x => by
+    simp only [hf]; split
+    exacts [fieldCov_nonneg x, le_rfl]
+  have h1 : ∑ b ∈ out, fieldCov d N β h (insideEnd Λ b) = ∑ b ∈ out, f (insideEnd Λ b) :=
+    sum_congr rfl fun b hb => by
+      have := insideEnd_box_mem (L := n) hb
+      simp only [hf]
+      exact (ite_eq_left this).symm
+  rw [h1]
+  refine (sum_boundaryBonds_le _ f hf0).trans_eq ?_
+  rw [hf, sum_ite_mem, inter_eq_right.mpr sdiff_subset]
+
 /-- The differential inequality in a box of side `2n`, with the boundary terms. -/
 theorem one_sub_sq_div_le (hβ : 0 < β)
     (hφ : ∀ S : Finset (Site d), (0 : Site d) ∈ S → 1 ≤ phi β S) :
@@ -228,14 +436,13 @@ theorem one_sub_sq_div_le (hβ : 0 < β)
   set Λ := box d N with hΛ
   set ends := latticeEnds Λ with hends
   set J := latticeCoupling Λ (insideCoupling Λ β) h with hJ
-  set F : Finset (LatticeEdge Λ) :=
-    (univ.filter fun b : bonds Λ => b.1.1 ∈ Λ ∧ b.1.head ∈ Λ).image Sum.inl with hF
+  set F : Finset (LatticeEdge Λ) := insideEdges Λ with hF
   set o := latticeVertex Λ 0 with ho
   have h0 : (0 : Site d) ∈ Λ := zero_mem_box d N
   -- The mean spins at the ends of the bonds are at most that of the origin in the double box.
   have hineq := sum_clusterProb_le_deriv (ends := ends) (J := J) none o F
     (c := fieldMagnetization d (2 * N) β h) fieldMagnetization_nonneg fun e he v hv => by
-      obtain ⟨b, hb, rfl⟩ := mem_image.mp he
+      obtain ⟨b, hb, rfl⟩ := mem_image.mp (show e ∈ insideEdges Λ from he)
       have hb := (mem_filter.mp hb).2
       have hend : ∀ y ∈ Λ, currentCorr ends J ({latticeVertex Λ y} ∆ {none})
           ≤ fieldMagnetization d (2 * N) β h := fun y hy =>
@@ -250,168 +457,15 @@ theorem one_sub_sq_div_le (hβ : 0 < β)
       exacts [hend _ hb.1, hend _ hb.2]
   -- The bonds that leave the box.
   set out : Finset (Bond d) := (boundaryBonds Λ) with hout
-  set S : Finset (Option Λ) → Finset (Site d) := fun C =>
-    Λ.filter fun x => latticeVertex Λ x ∉ C with hS
+  set S : Finset (Option Λ) → Finset (Site d) := outsideCluster Λ with hS
   set bdry : Finset (Option Λ) → ℝ := fun C =>
     ∑ b ∈ out, if insideEnd Λ b ∈ S C then twoPoint (S C) β 0 (insideEnd Λ b) else 0 with hbdry
-  have hcluster : ∀ C ∈ separating (none : Option Λ) o,
-      1 / β ≤ (∑ e ∈ F with Crosses ends C e,
-          currentCorr ends (innerCoupling ends Cᶜ J) ({o} ∆ {innerEnd ends Cᶜ e}))
-        + bdry C
-      ∧ ∀ x ∈ S C, twoPoint (S C) β 0 x
-          = currentCorr ends (innerCoupling ends Cᶜ J) ({o} ∆ {latticeVertex Λ x}) := by
-    intro C hC
-    obtain ⟨hg, hoC⟩ := mem_separating.mp hC
-    have hSΛ : S C ⊆ Λ := filter_subset _ _
-    have h0S : (0 : Site d) ∈ S C := mem_filter.mpr ⟨h0, hoC⟩
-    have hmem : ∀ x, latticeVertex Λ x ∈ Cᶜ ↔ x ∈ S C := fun x => by
-      by_cases hx : x ∈ Λ
-      · simp [hS, hx]
-      · simp [hS, hx, latticeVertex_of_notMem hx, hg]
-    have hin : innerCoupling ends Cᶜ J = latticeCoupling Λ (insideCoupling (S C) β) 0 := by
-      funext e
-      cases e with
-      | inl b =>
-        have hiff : (.inl b : LatticeEdge Λ) ∈ innerEdges ends Cᶜ
-            ↔ b.1.1 ∈ S C ∧ b.1.head ∈ S C := by
-          rw [innerEdges, mem_filter]
-          simp only [hends, latticeEnds, Sum.elim_inl, mem_univ, true_and, hmem]
-        unfold innerCoupling restrictCoupling
-        simp only [hiff, hJ, latticeCoupling, Sum.elim_inl, insideCoupling]
-        split_ifs with h1 h2
-        exacts [rfl, absurd ⟨hSΛ h1.1, hSΛ h1.2⟩ h2, rfl]
-      | inr x =>
-        have hnot : (.inr x : LatticeEdge Λ) ∉ innerEdges ends Cᶜ := fun hx => by
-          rw [innerEdges, mem_filter] at hx
-          exact mem_compl.mp hx.2.2 hg
-        unfold innerCoupling restrictCoupling
-        rw [ite_eq_right hnot]
-        rfl
-    have htp : ∀ x ∈ S C, twoPoint (S C) β 0 x
-        = currentCorr ends (innerCoupling ends Cᶜ J) ({o} ∆ {latticeVertex Λ x}) := by
-      intro x hx
-      rw [hin, ← latticeCorr_inner hSΛ hβ.le h0S hx]
-      rfl
-    refine ⟨?_, htp⟩
-    have hcross : ∀ b : bonds Λ, b.1.1 ∈ Λ → b.1.head ∈ Λ →
-        (Crosses ends C (.inl b) ↔ b.1 ∈ boundaryBonds (S C)) := fun b _ _ => by
-      rw [mem_boundaryBonds, ← hmem, ← hmem]
-      simp only [Crosses, hends, latticeEnds, Sum.elim_inl, mem_compl]
-      tauto
-    -- The sum over the edges is the part of `φ` inside the box.
-    have hsum : ∑ e ∈ F with Crosses ends C e,
-          currentCorr ends (innerCoupling ends Cᶜ J) ({o} ∆ {innerEnd ends Cᶜ e})
-        = ∑ b ∈ boundaryBonds (S C) with b.1 ∈ Λ ∧ Bond.head b ∈ Λ,
-            twoPoint (S C) β 0 (insideEnd (S C) b) := by
-      have hsub : (boundaryBonds (S C)).filter (fun b => b.1 ∈ Λ ∧ Bond.head b ∈ Λ) ⊆ bonds Λ :=
-        fun b hb => mem_bonds.mpr (.inl (mem_filter.mp hb).2.1)
-      have hterm : ∀ b : bonds Λ,
-          (if b.1.1 ∈ Λ ∧ b.1.head ∈ Λ then
-            (if Crosses ends C (.inl b) then
-              currentCorr ends (innerCoupling ends Cᶜ J) ({o} ∆ {innerEnd ends Cᶜ (.inl b)})
-            else 0) else 0)
-          = if b.1 ∈ (boundaryBonds (S C)).filter (fun b => b.1 ∈ Λ ∧ Bond.head b ∈ Λ) then
-              twoPoint (S C) β 0 (insideEnd (S C) b.1) else 0 := by
-        intro b
-        by_cases hbΛ : b.1.1 ∈ Λ ∧ b.1.head ∈ Λ
-        swap
-        · rw [ite_eq_right hbΛ, ite_eq_right fun hc : b.1 ∈ (boundaryBonds (S C)).filter
-            (fun b => b.1 ∈ Λ ∧ Bond.head b ∈ Λ) => hbΛ (mem_filter.mp hc).2]
-        rw [ite_eq_left hbΛ]
-        have hiff := hcross b hbΛ.1 hbΛ.2
-        by_cases hb : b.1 ∈ boundaryBonds (S C)
-        swap
-        · rw [ite_eq_right (mt hiff.mp hb), ite_eq_right fun hc => hb (mem_filter.mp hc).1]
-        have he : innerEnd ends Cᶜ (.inl b) = latticeVertex Λ (insideEnd (S C) b.1) := by
-          simp only [innerEnd, hends, latticeEnds, Sum.elim_inl, hmem, insideEnd]
-          split <;> rfl
-        rw [ite_eq_left (hiff.mpr hb), ite_eq_left (mem_filter.mpr ⟨hb, hbΛ⟩), he,
-          htp _ (insideEnd_mem hb)]
-      rw [sum_filter, hF, sum_image fun a _ b _ hab => Sum.inl_injective hab, sum_filter,
-        sum_congr rfl fun b _ => hterm b,
-        sum_coe_sort (bonds Λ) fun b =>
-          if b ∈ (boundaryBonds (S C)).filter (fun b => b.1 ∈ Λ ∧ Bond.head b ∈ Λ) then
-            twoPoint (S C) β 0 (insideEnd (S C) b) else 0,
-        sum_ite_mem, inter_eq_right.mpr hsub]
-    -- The rest of `φ` consists of bonds that leave the box.
-    have hrest : ∑ b ∈ boundaryBonds (S C) with ¬(b.1 ∈ Λ ∧ Bond.head b ∈ Λ),
-          twoPoint (S C) β 0 (insideEnd (S C) b) ≤ bdry C := by
-      have hsame : ∀ b ∈ (boundaryBonds (S C)).filter (fun b => ¬(b.1 ∈ Λ ∧ Bond.head b ∈ Λ)),
-          b ∈ out ∧ insideEnd Λ b = insideEnd (S C) b ∧ insideEnd Λ b ∈ S C := by
-        intro b hb
-        obtain ⟨hb, hnot⟩ := mem_filter.mp hb
-        have hin' := insideEnd_mem hb
-        have hinΛ := hSΛ hin'
-        have h1 := mem_boundaryBonds.mp hb
-        have hbΛ : ¬(b.1 ∈ Λ ↔ b.head ∈ Λ) := fun hiff => by
-          refine hnot ?_
-          unfold insideEnd at hinΛ
-          split_ifs at hinΛ
-          exacts [⟨hinΛ, hiff.mp hinΛ⟩, ⟨hiff.mpr hinΛ, hinΛ⟩]
-        have heq : insideEnd Λ b = insideEnd (S C) b := by
-          unfold insideEnd at hinΛ ⊢
-          by_cases hbS : b.1 ∈ S C
-          · rw [ite_eq_left hbS, ite_eq_left (hSΛ hbS)]
-          · rw [ite_eq_right hbS] at hinΛ ⊢
-            exact ite_eq_right fun hc => hbΛ (iff_of_true hc hinΛ)
-        exact ⟨mem_boundaryBonds.mpr hbΛ, heq, heq ▸ hin'⟩
-      rw [hbdry]
-      dsimp only
-      refine le_trans (le_of_eq (sum_congr rfl fun b hb => ?_))
-        (sum_le_sum_of_subset_of_nonneg (fun b hb => (hsame b hb).1) fun b _ _ => ?_)
-      · obtain ⟨-, heq, hmemS⟩ := hsame b hb
-        rw [ite_eq_left hmemS, heq]
-      · split
-        exacts [twoPoint_nonneg hβ.le _ _ _, le_rfl]
-    have hphi := hφ (S C) h0S
-    rw [phi, ← mul_sum,
-      ← sum_filter_add_sum_filter_not (boundaryBonds (S C)) (fun b => b.1 ∈ Λ ∧ Bond.head b ∈ Λ)]
-      at hphi
-    rw [hsum, div_le_iff₀ hβ]
-    have hnn : ∀ P : Bond d → Prop, [DecidablePred P] →
-        0 ≤ ∑ b ∈ boundaryBonds (S C) with P b, twoPoint (S C) β 0 (insideEnd (S C) b) :=
-      fun P _ => sum_nonneg fun _ _ => twoPoint_nonneg hβ.le _ _ _
-    refine hphi.trans ((mul_le_mul (tanh_le_self hβ.le) (add_le_add_right hrest _)
-      (add_nonneg (hnn _) (hnn _)) hβ.le).trans_eq (mul_comm _ _))
+  have hcluster := fun C (hC : C ∈ separating (none : Option Λ) o) =>
+    one_div_le_crossing_add_boundary (h := h) hβ hφ h0 hC
   -- The boundary terms are truncated correlations of the origin with the sites of the boundary.
   have hbound : ∑ C ∈ separating (none : Option Λ) o, bdry C * clusterProb ends J none C
-      ≤ 2 * d * ∑ x ∈ box d N \ box d n, fieldCov d N β h x := by
-    have hle : ∀ b ∈ out, ∑ C ∈ separating (none : Option Λ) o,
-          (if insideEnd Λ b ∈ S C then twoPoint (S C) β 0 (insideEnd Λ b) else 0)
-            * clusterProb ends J none C
-        ≤ fieldCov d N β h (insideEnd Λ b) := by
-      intro b hb
-      set x := insideEnd Λ b with hx
-      have hxΛ : x ∈ Λ := insideEnd_mem hb
-      have hmain := sum_clusterProb_mul_corr_le (ends := ends) (J := J) none o
-        (latticeVertex Λ x)
-      refine le_trans (le_of_eq ?_) hmain
-      rw [sum_filter]
-      refine sum_congr rfl fun C hC => ?_
-      have hiff : x ∈ S C ↔ latticeVertex Λ x ∉ C := by simp [hS, hxΛ]
-      by_cases hxS : x ∈ S C
-      · rw [ite_eq_left hxS, ite_eq_left (hiff.mp hxS), (hcluster C hC).2 x hxS]
-      · rw [ite_eq_right hxS, ite_eq_right (mt hiff.mpr hxS), zero_mul]
-    have hcomm : ∑ C ∈ separating (none : Option Λ) o, bdry C * clusterProb ends J none C
-        = ∑ b ∈ out, ∑ C ∈ separating (none : Option Λ) o,
-          (if insideEnd Λ b ∈ S C then twoPoint (S C) β 0 (insideEnd Λ b) else 0)
-            * clusterProb ends J none C := by
-      simp only [hbdry, sum_mul]
-      exact Finset.sum_comm
-    rw [hcomm]
-    refine (sum_le_sum hle).trans ?_
-    set f : Site d → ℝ := fun x => if x ∈ box d N \ box d n then fieldCov d N β h x else 0 with hf
-    have hf0 : ∀ x, 0 ≤ f x := fun x => by
-      simp only [hf]; split
-      exacts [fieldCov_nonneg x, le_rfl]
-    have h1 : ∑ b ∈ out, fieldCov d N β h (insideEnd Λ b) = ∑ b ∈ out, f (insideEnd Λ b) :=
-      sum_congr rfl fun b hb => by
-        have := insideEnd_box_mem (L := n) hb
-        simp only [hf]
-        exact (ite_eq_left this).symm
-    rw [h1]
-    refine (sum_boundaryBonds_le _ f hf0).trans_eq ?_
-    rw [hf, sum_ite_mem, inter_eq_right.mpr sdiff_subset]
+      ≤ 2 * d * ∑ x ∈ box d N \ box d n, fieldCov d N β h x :=
+    sum_boundary_mul_clusterProb_le fun C hC => (hcluster C hC).2
   have hsum := sum_le_sum fun C (hC : C ∈ separating (none : Option Λ) o) =>
     mul_le_mul_of_nonneg_right (hcluster C hC).1 (clusterProb_nonneg (ends := ends) (J := J) none C)
   simp only [add_mul] at hsum
