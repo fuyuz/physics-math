@@ -27,7 +27,8 @@ inputs is any real inner product space; no property of a nervous system enters.
   classified correctly
 
 ## Not covered
-Examples that cannot be separated; Cover's count of the separable labellings.
+Examples that cannot be separated. For the number of separable labellings see
+`NeuralNetworks/Cover.lean`.
 
 ## References
 - T. M. Cover, *Geometrical and Statistical Properties of Systems of Linear Inequalities with
