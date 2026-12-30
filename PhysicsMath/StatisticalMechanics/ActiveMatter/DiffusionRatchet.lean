@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.PeriodicDeriv
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import PhysicsMath.Mathematics.PeriodicLinearEquation
@@ -229,9 +230,6 @@ theorem IsStationaryRatchet.unique (h₁ : IsStationaryRatchet f T ℓ P₁ J₁
   · exact ⟨funext fun x => sub_eq_zero.1 (hP x), sub_eq_zero.1 hJ⟩
 
 /-! ### Equilibrium: a constant temperature -/
-
-private theorem periodic_deriv (hV : Periodic V ℓ) : Periodic (deriv V) ℓ := fun x => by
-  rw [← deriv_comp_add_const, funext hV]
 
 private theorem integral_deriv_period (hV : ContDiff ℝ 1 V) (hper : Periodic V ℓ) (x : ℝ) :
     ∫ y in 0..ℓ, deriv V y = 0 ∧ ∫ y in 0..x, deriv V y = V x - V 0 := by

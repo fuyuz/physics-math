@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.PeriodicDeriv
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
@@ -46,7 +47,7 @@ Existence of solutions; the nonlinear stages of the decomposition.
 
 @[expose] public section
 
-open Real Function Set Filter MeasureTheory
+open Real Function Set Filter MeasureTheory PhysicsMath.Mathematics
 open scoped Topology ContDiff
 
 namespace PhysicsMath.StatisticalMechanics.Nucleation
@@ -242,10 +243,6 @@ theorem spinodalRate_le_max {M κ : ℝ} (hM : 0 < M) (hκ : 0 < κ) (c q : ℝ)
 namespace IsCahnHilliardSolution
 
 variable {M κ L : ℝ} {f : ℝ → ℝ} {u : ℝ → ℝ → ℝ}
-
-private theorem periodic_deriv {g : ℝ → ℝ} (hg : Periodic g L) : Periodic (deriv g) L :=
-  fun x => by
-    rw [← deriv_comp_add_const g L x, funext hg]
 
 private theorem smooth_slice (h : IsCahnHilliardSolution M κ f u) (t : ℝ) :
     ContDiff ℝ 4 fun x => u x t :=

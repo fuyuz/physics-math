@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.PeriodicDeriv
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.FDeriv.Extend
@@ -264,10 +265,6 @@ private theorem periodic_gaussianAverage (hg : Periodic g 1) (s : ℝ) :
 private theorem exists_bound (hg : Periodic g 1) (hc : Continuous g) : ∃ C, ∀ x, |g x| ≤ C := by
   obtain ⟨C, hC⟩ := (hg.isBounded_of_continuous one_ne_zero hc).exists_norm_le
   exact ⟨C, fun x => hC _ (mem_range_self x)⟩
-
-private theorem periodic_deriv (hg : Periodic g 1) : Periodic (deriv g) 1 := fun x => by
-  have h : (fun y => g (y + 1)) = g := funext hg
-  rw [← deriv_comp_add_const, h]
 
 /-- **Every initial value with period `1` and four continuous derivatives has a periodic solution of
 the heat equation** with a bounded fourth derivative. -/
