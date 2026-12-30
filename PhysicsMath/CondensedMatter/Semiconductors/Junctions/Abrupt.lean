@@ -31,6 +31,7 @@ since the fields of the two sides have to agree there.
 - `abruptDoping`, `junctionValue`
 
 ## Main results
+- `IsPoissonSolution.isJunctionPotential`: the properties of every bounded potential
 - `existsUnique_abruptJunction`: **the potential exists, is unique among the bounded ones,
   increases from `u_p` to `u_n`, has the value `u₀` at the junction and satisfies the first
   integrals**
@@ -162,6 +163,71 @@ private theorem exists_half {u₀ : ℝ} (ha : 0 < a) (h : u₀ < ub) (lo : ℝ)
       rw [sqrt_mul' _ (sq_nonneg _), sqrt_sq (sub_nonneg.2 hy.2.le)], mul_assoc (2 * a)]
     exact sqrt_le_sqrt (mul_le_mul_of_nonneg_left (hL y ⟨hy.1, hy.2.le⟩) (by positivity))
 
+/-- A differentiable function between the two bulk values that obeys the first integral of
+Poisson's equation on each half line solves Poisson's equation. -/
+private theorem isPoissonSolution_of_deriv_eq (ha : 0 < a) (h : up < un) {u : ℝ → ℝ}
+    (diff : Differentiable ℝ u) (bounded : ∀ x, u x ∈ Ioo up un)
+    (u0 : u 0 = junctionValue un up)
+    (derivR : ∀ x, 0 ≤ x → deriv u x = √(2 * a * junctionEnergy un (u x)))
+    (derivL : ∀ x, x ≤ 0 → deriv u x = √(2 * a * junctionEnergy up (u x))) :
+    IsPoissonSolution a (abruptDoping un up) u := by
+  have join : √(2 * a * junctionEnergy un (junctionValue un up))
+      = √(2 * a * junctionEnergy up (junctionValue un up)) := by
+    rw [junctionEnergy_junctionValue h]
+  -- Gauss's law
+  have second : ∀ x, x ≠ 0 →
+      HasDerivAt (deriv u) (a * (sinh (u x) - abruptDoping un up x)) x := by
+    have half : ∀ b x : ℝ, u x ≠ b → HasDerivAt u (√(2 * a * junctionEnergy b (u x))) x →
+        HasDerivAt (fun y => √(2 * a * junctionEnergy b (u y))) (a * (sinh (u x) - sinh b)) x := by
+      intro b x hne d
+      have pos : 0 < 2 * a * junctionEnergy b (u x) :=
+        mul_pos (by positivity) (junctionEnergy_pos hne)
+      have inner := ((hasDerivAt_junctionEnergy b (u x)).comp x d).const_mul (2 * a)
+      refine (inner.sqrt pos.ne').congr_deriv ?_
+      have := (sqrt_pos.2 pos).ne'
+      dsimp only [Function.comp_apply]
+      field_simp
+    intro x hx
+    rcases hx.lt_or_gt with hx | hx
+    · rw [abruptDoping, ite_eq_right (not_lt.2 hx.le)]
+      refine (half up x (bounded x).1.ne'
+        (derivL x hx.le ▸ (diff x).hasDerivAt)).congr_of_eventuallyEq
+        ?_
+      filter_upwards [Iio_mem_nhds hx] with y hy
+      exact derivL y (le_of_lt hy)
+    · rw [abruptDoping, ite_eq_left hx]
+      refine (half un x (bounded x).2.ne
+        (derivR x hx.le ▸ (diff x).hasDerivAt)).congr_of_eventuallyEq
+        ?_
+      filter_upwards [Ioi_mem_nhds hx] with y hy
+      exact derivR y (le_of_lt hy)
+  have cont : Continuous (deriv u) := by
+    have c : ∀ b, Continuous fun x => √(2 * a * junctionEnergy b (u x)) := fun b =>
+      (continuous_const.mul ((continuous_junctionEnergy b).comp diff.continuous)).sqrt
+    have e : deriv u = fun x => if 0 ≤ x then √(2 * a * junctionEnergy un (u x))
+        else √(2 * a * junctionEnergy up (u x)) := by
+      funext x
+      split_ifs with hx
+      · exact derivR x hx
+      · exact derivL x (not_le.1 hx).le
+    rw [e]
+    refine Continuous.if_le (c un) (c up) continuous_const continuous_id fun x hx => ?_
+    rw [← hx, u0, join]
+  have integrable : ∀ x y, IntervalIntegrable (abruptDoping un up) volume x y := by
+    intro x y
+    have m : Measurable (abruptDoping un up) :=
+      Measurable.ite measurableSet_Ioi measurable_const measurable_const
+    refine (intervalIntegrable_const (c := max |sinh un| |sinh up|)).mono_fun'
+      m.aestronglyMeasurable (ae_of_all _ fun t => ?_)
+    dsimp only [abruptDoping]
+    split_ifs
+    exacts [le_max_left _ _, le_max_right _ _]
+  refine ⟨diff, integrable, fun x y => ?_⟩
+  refine (integral_eq_of_hasDerivAt_off_countable (deriv u) _ (countable_singleton 0)
+    cont.continuousOn (fun t ht => second t ht.2) ?_).symm
+  exact (((continuous_sinh.comp diff.continuous).intervalIntegrable x y).sub
+    (integrable x y)).const_mul a
+
 /-- **The abrupt p–n junction**: Poisson's equation has exactly one bounded solution. It increases
 strictly from `u_p` to `u_n`, has the value `u₀` at the junction, and `½ u'² = a G(u, u_b)` on
 each side. -/
@@ -249,56 +315,8 @@ theorem existsUnique_abruptJunction (ha : 0 < a) (h : up < un) :
     have hy' : y ≤ 0 := hy
     exact neg_lt_neg (Lm (by rw [mem_Ioi]; linarith) (by rw [mem_Ioi]; linarith)
       (neg_lt_neg hxy))
-  -- Gauss's law
-  have second : ∀ x, x ≠ 0 →
-      HasDerivAt (deriv u) (a * (sinh (u x) - abruptDoping un up x)) x := by
-    have half : ∀ b x : ℝ, u x ≠ b → HasDerivAt u (√(2 * a * junctionEnergy b (u x))) x →
-        HasDerivAt (fun y => √(2 * a * junctionEnergy b (u y))) (a * (sinh (u x) - sinh b)) x := by
-      intro b x hne d
-      have pos : 0 < 2 * a * junctionEnergy b (u x) :=
-        mul_pos (by positivity) (junctionEnergy_pos hne)
-      have inner := ((hasDerivAt_junctionEnergy b (u x)).comp x d).const_mul (2 * a)
-      refine (inner.sqrt pos.ne').congr_deriv ?_
-      have := (sqrt_pos.2 pos).ne'
-      dsimp only [Function.comp_apply]
-      field_simp
-    intro x hx
-    rcases hx.lt_or_gt with hx | hx
-    · rw [abruptDoping, ite_eq_right (not_lt.2 hx.le)]
-      refine (half up x (mL x hx.le).2 (dneg x hx)).congr_of_eventuallyEq ?_
-      filter_upwards [Iio_mem_nhds hx] with y hy
-      exact derivL y (le_of_lt hy)
-    · rw [abruptDoping, ite_eq_left hx]
-      refine (half un x (mR x hx.le).2 (dpos x hx)).congr_of_eventuallyEq ?_
-      filter_upwards [Ioi_mem_nhds hx] with y hy
-      exact derivR y (le_of_lt hy)
-  have cont : Continuous (deriv u) := by
-    have c : ∀ b, Continuous fun x => √(2 * a * junctionEnergy b (u x)) := fun b =>
-      (continuous_const.mul ((continuous_junctionEnergy b).comp diff.continuous)).sqrt
-    have e : deriv u = fun x => if 0 ≤ x then √(2 * a * junctionEnergy un (u x))
-        else √(2 * a * junctionEnergy up (u x)) := by
-      funext x
-      split_ifs with hx
-      · exact derivR x hx
-      · exact derivL x (not_le.1 hx).le
-    rw [e]
-    refine Continuous.if_le (c un) (c up) continuous_const continuous_id fun x hx => ?_
-    rw [← hx, u0, join]
-  have integrable : ∀ x y, IntervalIntegrable (abruptDoping un up) volume x y := by
-    intro x y
-    have m : Measurable (abruptDoping un up) :=
-      Measurable.ite measurableSet_Ioi measurable_const measurable_const
-    refine (intervalIntegrable_const (c := max |sinh un| |sinh up|)).mono_fun'
-      m.aestronglyMeasurable (ae_of_all _ fun t => ?_)
-    dsimp only [abruptDoping]
-    split_ifs
-    exacts [le_max_left _ _, le_max_right _ _]
-  have sol : IsPoissonSolution a (abruptDoping un up) u := by
-    refine ⟨diff, integrable, fun x y => ?_⟩
-    refine (integral_eq_of_hasDerivAt_off_countable (deriv u) _ (countable_singleton 0)
-      cont.continuousOn (fun t ht => second t ht.2) ?_).symm
-    exact (((continuous_sinh.comp diff.continuous).intervalIntegrable x y).sub
-      (integrable x y)).const_mul a
+  have sol : IsPoissonSolution a (abruptDoping un up) u :=
+    isPoissonSolution_of_deriv_eq ha h diff bounded u0 derivR derivL
   have absle : ∀ x, |u x| ≤ max |up| |un| := fun x =>
     abs_le_max_abs_abs (bounded x).1.le (bounded x).2.le
   refine ⟨u, sol, ?_, bounded, u0, ?_, ?_, derivR, derivL, fun v hv ⟨M, hM⟩ => ?_⟩
@@ -308,6 +326,31 @@ theorem existsUnique_abruptJunction (ha : 0 < a) (h : up < un) :
     rw [neg_neg] at this
     exact this.congr' ((eventually_le_atBot 0).mono fun x hx => (uL x hx).symm)
   · exact hv.eq_of_bounded ha sol hM absle
+
+/-- The properties of the potential of an abrupt junction. -/
+structure IsJunctionPotential (a un up : ℝ) (u : ℝ → ℝ) : Prop where
+  /-- It rises from the `p` side to the `n` side. -/
+  strictMono : StrictMono u
+  /-- It lies between the two bulk values. -/
+  mem_Ioo : ∀ x, u x ∈ Ioo up un
+  /-- Its value at the junction. -/
+  apply_zero : u 0 = junctionValue un up
+  /-- It tends to the bulk value of the `n` side. -/
+  tendsto_atTop : Tendsto u atTop (𝓝 un)
+  /-- It tends to the bulk value of the `p` side. -/
+  tendsto_atBot : Tendsto u atBot (𝓝 up)
+  /-- The first integral on the `n` side: the field there. -/
+  deriv_of_nonneg : ∀ x, 0 ≤ x → deriv u x = √(2 * a * junctionEnergy un (u x))
+  /-- The first integral on the `p` side. -/
+  deriv_of_nonpos : ∀ x, x ≤ 0 → deriv u x = √(2 * a * junctionEnergy up (u x))
+
+/-- **Every bounded potential of the junction** has these properties: there is only one. -/
+theorem IsPoissonSolution.isJunctionPotential (ha : 0 < a) (h : up < un) {u : ℝ → ℝ}
+    (hu : IsPoissonSolution a (abruptDoping un up) u) (hb : ∃ M, ∀ x, |u x| ≤ M) :
+    IsJunctionPotential a un up u := by
+  obtain ⟨v, -, mono, mem, zero, top, bot, dR, dL, unique⟩ := existsUnique_abruptJunction ha h
+  rw [unique u hu hb]
+  exact ⟨mono, mem, zero, top, bot, dR, dL⟩
 
 /-- **The voltage across the junction is the built-in voltage**: with the densities `N_d` of
 donors on the right and `N_a` of acceptors on the left, the potential `φ = T u/e` of every bounded
@@ -320,8 +363,7 @@ theorem tendsto_abruptJunction_voltage (ha : 0 < a) (e T : ℝ) {ni Nd Na : ℝ}
     Tendsto (fun x => T / e * (u x - u (-x))) atTop (𝓝 (builtInVoltage e T ni Nd Na)) := by
   have lt : arsinh (-Na / (2 * ni)) < arsinh (Nd / (2 * ni)) :=
     arsinh_lt_arsinh.2 (div_lt_div_of_pos_right (by linarith) (by positivity))
-  obtain ⟨v, -, -, -, -, top, bot, -, -, unique⟩ := existsUnique_abruptJunction ha lt
-  rw [unique u hu hb]
-  exact (top.sub (bot.comp tendsto_neg_atTop_atBot)).const_mul (T / e)
+  have P := hu.isJunctionPotential ha lt hb
+  exact (P.tendsto_atTop.sub (P.tendsto_atBot.comp tendsto_neg_atTop_atBot)).const_mul (T / e)
 
 end PhysicsMath.CondensedMatter.Semiconductors

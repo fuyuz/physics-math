@@ -6,6 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.Data.Nat.Choose.Cast
+public import PhysicsMath.Mathematics.BoseOccupation
 public import PhysicsMath.Mathematics.PiSeries
 public import PhysicsMath.StatisticalMechanics.GrandCanonical.Gibbs
 
@@ -60,6 +61,13 @@ def bosonNumber (n : κ → ℕ) : ℝ :=
 if `β (ε k - μ) > 0`. -/
 noncomputable def boseOccupation (ε : κ → ℝ) (β μ : ℝ) (k : κ) : ℝ :=
   1 / (exp (β * (ε k - μ)) - 1)
+
+/-- The occupation of a state is `1/(eˣ - 1)` at `x = β(ε - μ)`, the function also used for
+photons (`Mathematics/BoseOccupation.lean`). -/
+theorem boseOccupation_eq_bose {κ : Type*}
+    (ε : κ → ℝ) (β μ : ℝ) (k : κ) :
+    boseOccupation ε β μ k = bose (β * (ε k - μ)) :=
+  one_div _
 
 /-- The grand canonical distribution of the Bose gas, as a density for the counting measure. -/
 noncomputable def boseDistribution (ε : κ → ℝ) (β μ : ℝ) : (κ → ℕ) → ℝ :=

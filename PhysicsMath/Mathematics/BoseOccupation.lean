@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import PhysicsMath.Mathematics.BoseFunction
 
 /-!
 # The function `1/(eˣ - 1)` and its moments above a threshold
@@ -9,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 Pure analysis; no physical assumption is used.
 
 ## Main results
+- `bose_eq_boseFunction`
 - `strictAntiOn_bose`, `bose_le`
 - `integrableOn_pow_mul_bose`: `Eᵏ/(e^{(E - μ)/T} - 1)` is integrable above `E_g > μ`
 -/
@@ -24,6 +26,18 @@ noncomputable def bose (x : ℝ) : ℝ := (exp x - 1)⁻¹
 
 theorem bose_pos {x : ℝ} (hx : 0 < x) : 0 < bose x :=
   inv_pos.2 (sub_pos.2 (one_lt_exp_iff.2 hx))
+
+/-- `1/(eˣ - 1)` is the Bose function of order `0` at `e^{-x}`. -/
+theorem bose_eq_boseFunction {x : ℝ} (hx : 0 < x) : bose x = boseFunction 0 (exp (-x)) := by
+  have r1 : exp (-x) < 1 := exp_lt_one_iff.2 (neg_neg_of_pos hx)
+  have e : (fun n : ℕ => exp (-x) ^ (n + 1) / ((n : ℝ) + 1) ^ (0 : ℝ))
+      = fun n => exp (-x) * exp (-x) ^ n := by
+    funext n
+    rw [rpow_zero, div_one, pow_succ']
+  have h1 : exp x - 1 ≠ 0 := (sub_pos.2 (one_lt_exp_iff.2 hx)).ne'
+  have h2 := (exp_pos x).ne'
+  rw [bose, boseFunction, e, tsum_mul_left, tsum_geometric_of_lt_one (exp_pos _).le r1, exp_neg]
+  field_simp
 
 theorem strictAntiOn_bose : StrictAntiOn bose (Ioi 0) := fun _ hx _ _ h =>
   inv_strictAnti₀ (sub_pos.2 (one_lt_exp_iff.2 hx)) (sub_lt_sub_right (exp_lt_exp.2 h) 1)
