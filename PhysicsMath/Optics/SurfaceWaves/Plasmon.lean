@@ -135,7 +135,8 @@ private theorem condition_iff (hp : 0 < ωp) (hω : 0 < ω) (hβ : β ≠ 0) :
     linarith
 
 /-- **Exactly one frequency** for each wave number `β ≠ 0`: a bound wave between the vacuum and a
-metal without friction exists exactly at the frequency of the surface plasmon. -/
+metal without friction exists exactly at the frequency of the surface plasmon. The frequency `ω_p`,
+at which the permittivity vanishes, is left out. -/
 theorem exists_isBoundWave_plasma_iff (hp : 0 < ωp) (hω : 0 < ω) (hres : ω ≠ ωp)
     (hβ : β ≠ 0) :
     (∃ a₁ b₁ a₂ b₂, IsBoundWave 1 (plasmaPermittivity ωp ω) ω β a₁ b₁ a₂ b₂ ∧

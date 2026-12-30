@@ -21,7 +21,7 @@ without a magnetic field for every wave vector; a transverse wave has `k² = ω�
 
 ## Main results
 - `IonicCrystal.solvesAt_planeWave_iff`
-- `IonicCrystal.solvesAt_longitudinal`, `IonicCrystal.permittivity_eq_zero_of_longitudinal`
+- `IonicCrystal.solvesAt_longitudinal`, `IonicCrystal.sq_eq_of_longitudinal`
 - `IonicCrystal.dispersion_of_transverse`
 
 ## References
@@ -163,7 +163,7 @@ theorem solvesAt_longitudinal (k : Fin 3 → ℂ) (s : ℂ) (x : FourVector) :
 
 /-- Conversely, a wave with a nonzero field `E` and without a magnetic field, of nonzero frequency
 away from the resonance, has the frequency `ω_L`. -/
-theorem permittivity_eq_zero_of_longitudinal {k a e : Fin 3 → ℂ} {ω : ℝ} {x : FourVector}
+theorem sq_eq_of_longitudinal {k a e : Fin 3 → ℂ} {ω : ℝ} {x : FourVector}
     (h : C.SolvesAt (planeWave k ω a) (planeWave k ω e) (planeWave k ω 0) x)
     (hω : ω ≠ 0) (hres : ω ^ 2 ≠ C.ωT ^ 2) (he : e ≠ 0) :
     ω ^ 2 = C.longitudinalFrequency ^ 2 := by

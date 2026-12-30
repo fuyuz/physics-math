@@ -24,7 +24,7 @@ With the energy `κ P'²/2 + F(P) - F(P_s)` per volume, `F = α P²/2 + b P⁴/4
 
 ## References
 - V. L. Ginzburg, *Phase transitions in ferroelectrics: some historical remarks*,
-  Phys. Usp. **44**, 1037 (2001)
+  Phys. Usp. **44**, 1037 (2001), doi 10.1070/PU2001v044n10ABEH001021
 -/
 
 @[expose] public section

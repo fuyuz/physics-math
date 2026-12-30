@@ -29,7 +29,7 @@ for every coupling at zero temperature (Kohn's anomaly in one dimension, Peierls
 
 ## References
 - W. Kohn, *Image of the Fermi Surface in the Vibration Spectrum of a Metal*,
-  Phys. Rev. Lett. **2**, 393 (1959)
+  Phys. Rev. Lett. **2**, 393 (1959), doi 10.1103/PhysRevLett.2.393
 -/
 
 @[expose] public section

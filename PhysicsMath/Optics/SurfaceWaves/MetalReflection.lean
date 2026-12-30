@@ -21,7 +21,7 @@ depth: nothing comes in from the far side.
 - `totalReflection_tm`, `totalReflection_te`
 
 ## References
-- J. D. Jackson, *Classical Electrodynamics*, §7.5
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section

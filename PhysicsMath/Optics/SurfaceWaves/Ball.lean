@@ -34,7 +34,7 @@ and the absorption cross section of the ball; the colour of gold in glass is the
 reading of the line.
 
 ## References
-- J. D. Jackson, *Classical Electrodynamics*, §4.4
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section
@@ -141,8 +141,8 @@ theorem exists_isBallMode_iff (hp : IsSolidHarmonic l p) (hp0 : p ≠ 0) (hl : l
         exact mul_inv_cancel₀ han
       linear_combination polyFun p y * h + (l + 1 : ℂ) * polyFun p y * h1
 
-/-- **The plasmons of a metal ball**: `ω_l² = ω_p² l/(2l+1)`, from `ω_p/√3` for the dipole up to
-`ω_p/√2`. -/
+/-- **The plasmons of a metal ball**: `ω_l² = ω_p² l/(2l+1)`, that is `ω_p/√3` for the dipole,
+and close to `ω_p/√2` for large `l`. -/
 theorem exists_isBallMode_plasma_iff {ωp ω : ℝ} (hω : 0 < ω) (hp : IsSolidHarmonic l p)
     (hp0 : p ≠ 0) (hl : l ≠ 0) (ha : 0 < a) :
     (∃ α β, IsBallMode (plasmaPermittivity ωp ω) a l p α β ∧ α ≠ 0) ↔

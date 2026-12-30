@@ -23,7 +23,7 @@ equations are those for one frequency.
 - `maxwellEps_surfaceField_iff`: the equations for the profiles
 
 ## References
-- J. D. Jackson, *Classical Electrodynamics*, §7.3, §8.2
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section

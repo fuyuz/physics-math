@@ -27,6 +27,10 @@ modulus `1`: everything is reflected.
 - `IonicCrystal.solvesAt_crystal`
 - `surfaceContinuity_iff`
 - `IonicCrystal.totalReflection`
+
+## References
+- K. Huang, *Lattice Vibrations and Optical Waves in Ionic Crystals*, Nature **167**, 779
+  (1951), doi 10.1038/167779b0
 -/
 
 @[expose] public section

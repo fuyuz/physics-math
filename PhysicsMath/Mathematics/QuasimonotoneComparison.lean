@@ -15,7 +15,7 @@ the linearized system need not be continuous. Pure analysis; no physical assumpt
 - `nonneg_of_deriv_ge_at_min`
 
 ## References
-- H. L. Smith, *Monotone Dynamical Systems* (1995), Ch. 4
+- H. L. Smith, *Monotone Dynamical Systems* (1995)
 -/
 
 @[expose] public section

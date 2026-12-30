@@ -28,8 +28,8 @@ relaxation without inertia and without noise, in units in which the kinetic coef
 - `exists_isRelaxation`, `IsRelaxation.tendsto_switched`
 
 ## References
-- W. Cochran, *Crystal Stability and the Theory of Ferroelectricity*,
-  Phys. Rev. Lett. **3**, 412 (1959), doi 10.1103/PhysRevLett.3.412
+- A. F. Devonshire, *Theory of barium titanate*, Phil. Mag. **40**, 1040 (1949),
+  doi 10.1080/14786444908561372
 -/
 
 @[expose] public section
