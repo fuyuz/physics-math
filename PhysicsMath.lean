@@ -951,6 +951,7 @@ public import PhysicsMath.Mathematics.PeriodBoxDeriv
 public import PhysicsMath.Mathematics.PeriodicBox
 public import PhysicsMath.Mathematics.PeriodicContourShift
 public import PhysicsMath.Mathematics.PeriodicHeat
+public import PhysicsMath.Mathematics.PeriodicLinearEquation
 public import PhysicsMath.Mathematics.PeriodicSums
 public import PhysicsMath.Mathematics.PerronFrobenius
 public import PhysicsMath.Mathematics.PerronGroundState
@@ -970,6 +971,7 @@ public import PhysicsMath.Mathematics.PlanckTail
 public import PhysicsMath.Mathematics.PlaneDerivatives
 public import PhysicsMath.Mathematics.PlaneDerivativesAt
 public import PhysicsMath.Mathematics.PlaneFourier
+public import PhysicsMath.Mathematics.PlaneKernel
 public import PhysicsMath.Mathematics.PlaneRadialIntegrals
 public import PhysicsMath.Mathematics.PlaneWaveDerivatives
 public import PhysicsMath.Mathematics.PointwiseErgodic
@@ -1040,6 +1042,7 @@ public import PhysicsMath.Mathematics.RandomTimes
 public import PhysicsMath.Mathematics.RankOneSmooth
 public import PhysicsMath.Mathematics.RayleighIdentity
 public import PhysicsMath.Mathematics.RealSymmetricSpectrum
+public import PhysicsMath.Mathematics.RectangleCirculation
 public import PhysicsMath.Mathematics.ReducedResolvent
 public import PhysicsMath.Mathematics.ReflectionIntegral
 public import PhysicsMath.Mathematics.RegulatedLimits
@@ -1808,6 +1811,22 @@ public import PhysicsMath.SpaceTime.Minkowski.Causal
 public import PhysicsMath.SpaceTime.Minkowski.Inequalities
 public import PhysicsMath.SpaceTime.Minkowski.Lorentz
 public import PhysicsMath.SpaceTime.Minkowski.Nondegenerate
+public import PhysicsMath.StatisticalMechanics.ActiveMatter.ActiveBrownian
+public import PhysicsMath.StatisticalMechanics.ActiveMatter.Chemotaxis
+public import PhysicsMath.StatisticalMechanics.ActiveMatter.ChemotaxisDensities
+public import PhysicsMath.StatisticalMechanics.ActiveMatter.ColouredNoise
+public import PhysicsMath.StatisticalMechanics.ActiveMatter.CycleCurrent
+public import PhysicsMath.StatisticalMechanics.ActiveMatter.DiffusionRatchet
+public import PhysicsMath.StatisticalMechanics.ActiveMatter.MotilityInduced
+public import PhysicsMath.StatisticalMechanics.ActiveMatter.MotorCycle
+public import PhysicsMath.StatisticalMechanics.ActiveMatter.Parrondo
+public import PhysicsMath.StatisticalMechanics.ActiveMatter.RunAndTumble
+public import PhysicsMath.StatisticalMechanics.ActiveMatter.RunAndTumbleDisplacement
+public import PhysicsMath.StatisticalMechanics.ActiveMatter.RunAndTumbleStationary
+public import PhysicsMath.StatisticalMechanics.ActiveMatter.RunAndTumbleTrap
+public import PhysicsMath.StatisticalMechanics.ActiveMatter.RunAndTumbleWalls
+public import PhysicsMath.StatisticalMechanics.ActiveMatter.Swimming
+public import PhysicsMath.StatisticalMechanics.ActiveMatter.ThreeSphereSwimmer
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.Diffusion
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.Examples.Langevin
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.Examples.Sedimentation

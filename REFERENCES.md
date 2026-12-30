@@ -753,6 +753,23 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | P. Hänggi, P. Talkner, M. Borkovec, *Reaction-rate theory: fifty years after Kramers*, [Rev. Mod. Phys. 62, 251 (1990)](https://doi.org/10.1103/RevModPhys.62.251) | Overview; the backward equation of the mean first passage time | bibliographic data only |
 | D. Bakry, M. Émery, *Diffusions hypercontractives*, [Lecture Notes in Mathematics 1123, 177 (1985)](https://doi.org/10.1007/BFb0075847) | Convex potentials: `BrownianMotion/Relaxation/`; the proof there compares two particles with the same noise instead | bibliographic data only |
 
+### Active matter and molecular motors
+
+| Source | Used for | Read |
+|---|---|---|
+| S. Goldstein, *On diffusion by discontinuous movements, and on the telegraph equation*, [Q. J. Mech. Appl. Math. 4, 129 (1951)](https://doi.org/10.1093/qjmam/4.2.129) | The telegraph equation and the mean square displacement: `StatisticalMechanics/ActiveMatter/` | bibliographic data only |
+| M. J. Schnitzer, *Theory of continuum random walks and application to chemotaxis*, [Phys. Rev. E 48, 2553 (1993)](https://doi.org/10.1103/PhysRevE.48.2553) | Particles accumulate where they are slow | bibliographic data only |
+| J. Tailleur, M. E. Cates, *Statistical Mechanics of Interacting Run-and-Tumble Bacteria*, [Phys. Rev. Lett. 100, 218103 (2008)](https://doi.org/10.1103/PhysRevLett.100.218103); M. E. Cates, J. Tailleur, *Motility-Induced Phase Separation*, [Annu. Rev. Condens. Matter Phys. 6, 219 (2015)](https://doi.org/10.1146/annurev-conmatphys-031214-014710) | Stationary states, phase separation, active Brownian particles | bibliographic data only |
+| A. Dhar, A. Kundu, S. N. Majumdar, S. Sabhapandit, G. Schehr, *Run-and-tumble particle in one-dimensional confining potentials: Steady-state, relaxation, and first-passage properties*, [Phys. Rev. E 99, 032132 (2019)](https://doi.org/10.1103/PhysRevE.99.032132) | The density in a harmonic trap | bibliographic data only |
+| G. Szamel, *Self-propelled particle in an external potential: Existence of an effective temperature*, [Phys. Rev. E 90, 012111 (2014)](https://doi.org/10.1103/PhysRevE.90.012111) | A trap with noise that has a memory | bibliographic data only |
+| J. Schnakenberg, *Network theory of microscopic and macroscopic behavior of master equation systems*, [Rev. Mod. Phys. 48, 571 (1976)](https://doi.org/10.1103/RevModPhys.48.571) | Currents and affinities on a ring | bibliographic data only |
+| M. Büttiker, *Transport as a consequence of state-dependent diffusion*, [Z. Phys. B 68, 161 (1987)](https://doi.org/10.1007/BF01304221); M. O. Magnasco, *Forced thermal ratchets*, [Phys. Rev. Lett. 71, 1477 (1993)](https://doi.org/10.1103/PhysRevLett.71.1477) | Ratchets | bibliographic data only |
+| G. P. Harmer, D. Abbott, *Losing strategies can win by Parrondo's paradox*, [Nature 402, 864 (1999)](https://doi.org/10.1038/47220) | The two games | bibliographic data only |
+| M. E. Fisher, A. B. Kolomeisky, *The force exerted by a molecular motor*, [Proc. Natl. Acad. Sci. USA 96, 6597 (1999)](https://doi.org/10.1073/pnas.96.12.6597) | Velocity and stall force of a motor | bibliographic data only |
+| E. M. Purcell, *Life at low Reynolds number*, [Am. J. Phys. 45, 3 (1977)](https://doi.org/10.1119/1.10903); A. Shapere, F. Wilczek, *Geometry of self-propulsion at low Reynolds number*, [J. Fluid Mech. 198, 557 (1989)](https://doi.org/10.1017/S002211208900025X) | Swimming without inertia | bibliographic data only |
+| A. Najafi, R. Golestanian, *Simple swimmer at low Reynolds number: Three linked spheres*, [Phys. Rev. E 69, 062901 (2004)](https://doi.org/10.1103/PhysRevE.69.062901) | The swimmer of three spheres | bibliographic data only |
+| E. F. Keller, L. A. Segel, *Initiation of slime mold aggregation viewed as an instability*, [J. Theor. Biol. 26, 399 (1970)](https://doi.org/10.1016/0022-5193%2870%2990092-5) | Aggregation; the second moment in the plane is a standard argument | bibliographic data only |
+
 ### Growth of order in time
 
 | Source | Used for | Read |
