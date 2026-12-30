@@ -946,6 +946,7 @@ public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.Mathematics.PathSpeed
 public import PhysicsMath.Mathematics.PauliExchange
 public import PhysicsMath.Mathematics.PauliMatrices
+public import PhysicsMath.Mathematics.PendulumProfile
 public import PhysicsMath.Mathematics.PeriodBoxDeriv
 public import PhysicsMath.Mathematics.PeriodicBox
 public import PhysicsMath.Mathematics.PeriodicContourShift
@@ -985,6 +986,7 @@ public import PhysicsMath.Mathematics.PositiveInvariance
 public import PhysicsMath.Mathematics.PositiveOperators
 public import PhysicsMath.Mathematics.PositivePowers
 public import PhysicsMath.Mathematics.PositiveSpectrum
+public import PhysicsMath.Mathematics.PowerExponentialIntegrals
 public import PhysicsMath.Mathematics.PowerSeriesAtOne
 public import PhysicsMath.Mathematics.PowerSumLike
 public import PhysicsMath.Mathematics.PrimitiveAlongCurve
@@ -1040,6 +1042,7 @@ public import PhysicsMath.Mathematics.RayleighIdentity
 public import PhysicsMath.Mathematics.RealSymmetricSpectrum
 public import PhysicsMath.Mathematics.ReducedResolvent
 public import PhysicsMath.Mathematics.ReflectionIntegral
+public import PhysicsMath.Mathematics.RegulatedLimits
 public import PhysicsMath.Mathematics.RegulatedRadialIntegrals
 public import PhysicsMath.Mathematics.RenewalEquation
 public import PhysicsMath.Mathematics.RestrictedResolvent
@@ -1316,6 +1319,7 @@ public import PhysicsMath.ParticlePhysics.ElectronSelfEnergy.MasslessPhoton
 public import PhysicsMath.ParticlePhysics.ElectronSelfEnergy.Propagator
 public import PhysicsMath.ParticlePhysics.ElectronSelfEnergy.Slope
 public import PhysicsMath.ParticlePhysics.ElectronSelfEnergy.Takahashi
+public import PhysicsMath.ParticlePhysics.ElectronSelfEnergy.VertexDenominators
 public import PhysicsMath.ParticlePhysics.ElectronSelfEnergy.VertexIntegrals
 public import PhysicsMath.ParticlePhysics.ElectronSelfEnergy.Ward
 public import PhysicsMath.ParticlePhysics.Electroweak.Doublet
