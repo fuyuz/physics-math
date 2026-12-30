@@ -111,7 +111,7 @@ structure IsState (ψ : (Fin N → X) → ℂ) : Prop where
 noncomputable def density [DecidableEq X] (ψ : (Fin N → X) → ℂ) (x : X) : ℝ :=
   ∑ c, ‖ψ c‖ ^ 2 * #{j | c j = x}
 
-/-- The one-particle part `∑_j h_j + ½ ∑_{i ≠ j} W(x_i, x_j)` applied to a wave function. -/
+/-- The **Hamiltonian** `∑_j h_j + ½ ∑_{i ≠ j} W(x_i, x_j)` applied to a wave function. -/
 noncomputable def hamiltonian [DecidableEq X] (h : Matrix X X ℂ) (W : X → X → ℝ)
     (ψ : (Fin N → X) → ℂ) (c : Fin N → X) : ℂ :=
   ∑ j, ∑ y, h (c j) y * ψ (Function.update c j y) + (interaction W c : ℂ) * ψ c

@@ -226,6 +226,11 @@ public import PhysicsMath.CondensedMatter.HubbardModel.Superexchange
 public import PhysicsMath.CondensedMatter.HubbardModel.Symmetry
 public import PhysicsMath.CondensedMatter.HubbardModel.TwoSites
 public import PhysicsMath.CondensedMatter.HubbardModel.TwoSitesSpin
+public import PhysicsMath.CondensedMatter.InteractingElectrons.ExchangeEnergy
+public import PhysicsMath.CondensedMatter.InteractingElectrons.ExchangeHole
+public import PhysicsMath.CondensedMatter.InteractingElectrons.ExchangeSelfEnergy
+public import PhysicsMath.CondensedMatter.InteractingElectrons.PlasmaOscillations
+public import PhysicsMath.CondensedMatter.InteractingElectrons.Screening
 public import PhysicsMath.CondensedMatter.KondoEffect.Amplitude
 public import PhysicsMath.CondensedMatter.KondoEffect.Anderson
 public import PhysicsMath.CondensedMatter.KondoEffect.ComparisonState
@@ -728,6 +733,7 @@ public import PhysicsMath.Mathematics.CosineLaplace
 public import PhysicsMath.Mathematics.CosineMoments
 public import PhysicsMath.Mathematics.CosineRootSums
 public import PhysicsMath.Mathematics.CoulombHalfLine
+public import PhysicsMath.Mathematics.CoulombKernelPositivity
 public import PhysicsMath.Mathematics.CoulombSingularity
 public import PhysicsMath.Mathematics.CrossCurl
 public import PhysicsMath.Mathematics.CrossProductCalculus
@@ -772,6 +778,7 @@ public import PhysicsMath.Mathematics.ExpExpansion
 public import PhysicsMath.Mathematics.ExpGram
 public import PhysicsMath.Mathematics.ExpRemainder
 public import PhysicsMath.Mathematics.ExpTaylorBound
+public import PhysicsMath.Mathematics.ExponentialCoulomb
 public import PhysicsMath.Mathematics.ExponentialDecay
 public import PhysicsMath.Mathematics.ExponentialIntegral
 public import PhysicsMath.Mathematics.ExponentialLaw
@@ -992,6 +999,7 @@ public import PhysicsMath.Mathematics.PiecewiseAffinePath
 public import PhysicsMath.Mathematics.PiecewiseGluing
 public import PhysicsMath.Mathematics.Pinsker
 public import PhysicsMath.Mathematics.PlanarContours
+public import PhysicsMath.Mathematics.PlancherelSpace
 public import PhysicsMath.Mathematics.PlanckTail
 public import PhysicsMath.Mathematics.PlaneDerivatives
 public import PhysicsMath.Mathematics.PlaneDerivativesAt
@@ -1637,6 +1645,21 @@ public import PhysicsMath.QuantumMechanics.ManyBody.SpectralGap.Examples.SpinSta
 public import PhysicsMath.QuantumMechanics.ManyBody.SpectralGap.ExponentialDecay
 public import PhysicsMath.QuantumMechanics.ManyBody.SpectralGap.GroundState
 public import PhysicsMath.QuantumMechanics.ManyBody.Support
+public import PhysicsMath.QuantumMechanics.ManyElectrons.Basic
+public import PhysicsMath.QuantumMechanics.ManyElectrons.DensityFunctionals
+public import PhysicsMath.QuantumMechanics.ManyElectrons.Exchange
+public import PhysicsMath.QuantumMechanics.ManyElectrons.GroundState
+public import PhysicsMath.QuantumMechanics.ManyElectrons.HartreeFock
+public import PhysicsMath.QuantumMechanics.ManyElectrons.HartreeFockEquation
+public import PhysicsMath.QuantumMechanics.ManyElectrons.HohenbergKohn
+public import PhysicsMath.QuantumMechanics.ManyElectrons.Koopmans
+public import PhysicsMath.QuantumMechanics.ManyElectrons.LiebVariational
+public import PhysicsMath.QuantumMechanics.ManyElectrons.ScreeningFunction
+public import PhysicsMath.QuantumMechanics.ManyElectrons.Slater
+public import PhysicsMath.QuantumMechanics.ManyElectrons.ThomasFermi
+public import PhysicsMath.QuantumMechanics.ManyElectrons.ThomasFermiConvexity
+public import PhysicsMath.QuantumMechanics.ManyElectrons.ThomasFermiEquation
+public import PhysicsMath.QuantumMechanics.ManyElectrons.TwoElectronAtom
 public import PhysicsMath.QuantumMechanics.MixedStates.Basic
 public import PhysicsMath.QuantumMechanics.MixedStates.Born
 public import PhysicsMath.QuantumMechanics.MixedStates.Examples.BellState

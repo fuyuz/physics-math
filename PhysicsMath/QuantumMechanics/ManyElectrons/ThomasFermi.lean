@@ -116,7 +116,8 @@ structure IsAdmissibleDensity (ρ : E₃ → ℝ) : Prop where
   /-- The repulsion is finite. -/
   integrable_pair : Integrable fun p : E₃ × E₃ => ρ p.1 * ρ p.2 / ‖p.1 - p.2‖
 
-/-- The **minimum over all densities**, of every number of electrons: the neutral atom. -/
+/-- The **minimum over all densities**, of every number of electrons: the neutral atom (that the
+number of electrons is `Z` is not proven here). -/
 structure IsThomasFermiMinimizer (c Z : ℝ) (ρ : E₃ → ℝ) : Prop
     extends IsAdmissibleDensity ρ where
   /-- No admissible density has a lower energy. -/

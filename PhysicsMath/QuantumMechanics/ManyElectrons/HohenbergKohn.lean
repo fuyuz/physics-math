@@ -13,7 +13,10 @@ The first part needs no assumption: if ground states for `v` and `v'` have the s
 of them is a ground state for both potentials and `E(v') - E(v) = ∑ (v' - v) ρ`. That `v - v'` is
 constant needs that the wave function connects all basis states (`IsLinked`). Without such a
 condition it is false: if there are as many electrons as basis states, every state has the density
-one and is a ground state for every potential (`IsGroundState.of_card_eq`).
+one and is a ground state for every potential (`IsGroundState.of_card_eq`). It also fails for a
+state with a definite spin along an axis if the basis states have both spins: moving an electron to
+a state of the other spin changes the total spin. Then the density of both spins determines the
+potential at best up to one constant for each spin.
 
 ## Physical assumptions
 Those of `Basic.lean`.

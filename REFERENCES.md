@@ -182,6 +182,19 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | W. Shockley, *Effect of Magnetic Fields on Conduction—"Tube Integrals"*, [Phys. Rev. 79, 191 (1950)](https://doi.org/10.1103/PhysRev.79.191.2) | The period of an orbit | bibliographic data only |
 | L. Onsager, *Interpretation of the de Haas-van Alphen effect*, [Philos. Mag. 43, 1006 (1952)](https://doi.org/10.1080/14786440908521019) | Area and quantization of the orbits | bibliographic data only |
 
+### Many electrons
+
+| Source | Used for | Read |
+|---|---|---|
+| L. H. Thomas, *The calculation of atomic fields*, [Proc. Camb. Philos. Soc. 23, 542 (1927)](https://doi.org/10.1017/S0305004100011683); E. Fermi, *Eine statistische Methode zur Bestimmung einiger Eigenschaften des Atoms und ihre Anwendung auf die Theorie des periodischen Systems der Elemente*, [Z. Phys. 48, 73 (1928)](https://doi.org/10.1007/BF01351576) | The atom of Thomas and Fermi: `QuantumMechanics/ManyElectrons/` | bibliographic data only |
+| V. Fock, *Näherungsmethode zur Lösung des quantenmechanischen Mehrkörperproblems*, [Z. Phys. 61, 126 (1930)](https://doi.org/10.1007/BF01340294); T. Koopmans, *Über die Zuordnung von Wellenfunktionen und Eigenwerten zu den einzelnen Elektronen eines Atoms*, [Physica 1, 104 (1934)](https://doi.org/10.1016/S0031-8914%2834%2990011-2) | Hartree–Fock | bibliographic data only |
+| F. Bloch, *Bemerkung zur Elektronentheorie des Ferromagnetismus und der elektrischen Leitfähigkeit*, [Z. Phys. 57, 545 (1929)](https://doi.org/10.1007/BF01340281); P. A. M. Dirac, *Note on Exchange Phenomena in the Thomas Atom*, [Proc. Camb. Philos. Soc. 26, 376 (1930)](https://doi.org/10.1017/S0305004100016108) | Exchange in the electron gas: `CondensedMatter/InteractingElectrons/` | bibliographic data only |
+| D. Bohm, D. Pines, *A Collective Description of Electron Interactions: III. Coulomb Interactions in a Degenerate Electron Gas*, [Phys. Rev. 92, 609 (1953)](https://doi.org/10.1103/PhysRev.92.609) | Plasma oscillations | bibliographic data only |
+| P. Hohenberg, W. Kohn, *Inhomogeneous Electron Gas*, [Phys. Rev. 136, B864 (1964)](https://doi.org/10.1103/PhysRev.136.B864); W. Kohn, L. J. Sham, *Self-Consistent Equations Including Exchange and Correlation Effects*, [Phys. Rev. 140, A1133 (1965)](https://doi.org/10.1103/PhysRev.140.A1133) | The density as the basic variable | bibliographic data only |
+| M. Levy, *Universal variational functionals of electron densities, first-order density matrices, and natural spin-orbitals and solution of the v-representability problem*, [Proc. Natl. Acad. Sci. USA 76, 6062 (1979)](https://doi.org/10.1073/pnas.76.12.6062); E. H. Lieb, *Density functionals for Coulomb systems*, [Int. J. Quantum Chem. 24, 243 (1983)](https://doi.org/10.1002/qua.560240302) | The two functionals | bibliographic data only |
+| E. H. Lieb, *Variational Principle for Many-Fermion Systems*, [Phys. Rev. Lett. 46, 457 (1981)](https://doi.org/10.1103/PhysRevLett.46.457); V. Bach, E. H. Lieb, M. Loss, J. P. Solovej, *There are no unfilled shells in unrestricted Hartree-Fock theory*, [Phys. Rev. Lett. 72, 2981 (1994)](https://doi.org/10.1103/PhysRevLett.72.2981) | Properties of the minimum of Hartree and Fock | bibliographic data only |
+| E. H. Lieb, B. Simon, *The Thomas-Fermi theory of atoms, molecules and solids*, [Adv. Math. 23, 22 (1977)](https://doi.org/10.1016/0001-8708%2877%2990108-6); E. H. Lieb, *Thomas-Fermi and related theories of atoms and molecules*, [Rev. Mod. Phys. 53, 603 (1981)](https://doi.org/10.1103/RevModPhys.53.603) | Convexity, uniqueness and scaling | bibliographic data only |
+
 ### Semiconductors
 
 | Source | Used for | Read |

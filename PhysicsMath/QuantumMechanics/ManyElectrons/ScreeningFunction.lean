@@ -105,7 +105,8 @@ private theorem secondDeriv_nonpos_of_isLocalMax {d d' : ℝ → ℝ} {x₀ c : 
   have slope : ∀ᶠ x in 𝓝[>] x₀, 0 < d' x := by
     have t := (hasDerivAt_iff_tendsto_slope.1 hd').mono_left
       (nhdsWithin_mono x₀ (show Ioi x₀ ⊆ {x₀}ᶜ from fun _ hx => ne_of_gt hx))
-    filter_upwards [t.eventually (eventually_gt_nhds hc), self_mem_nhdsWithin] with x h (hx : x₀ < x)
+    filter_upwards [t.eventually (eventually_gt_nhds hc), self_mem_nhdsWithin]
+      with x h (hx : x₀ < x)
     rw [slope_def_field, z, sub_zero] at h
     exact (div_pos_iff_of_pos_right (sub_pos.2 hx)).1 h
   have all : ∀ᶠ x in 𝓝[>] x₀, 0 < d' x ∧ HasDerivAt d (d' x) x ∧ d x ≤ d x₀ :=
