@@ -75,116 +75,239 @@ theorem IsRayFrom.eq_zero_or_one (h : IsRayFrom α d l k x) (hα : 1 / 2 < α) :
   rw [abs_lt] at h4
   omega
 
+/-! #### A straight line of the unrolled plane as a curve on the cone -/
+
+/-- The point of the cone over the straight line `(a + s u, b + s v)` of the unrolled plane, with
+`h = a v - b u`, the time `s T` and the height `z`. -/
+private noncomputable def linePath (α a b u v θ₀ h T z s : ℝ) : Fin 4 → ℝ :=
+  ![s * T, √((a + s * u) ^ 2 + (b + s * v) ^ 2),
+    θ₀ + (arctan (((u ^ 2 + v ^ 2) * s + (a * u + b * v)) / h)
+      - arctan ((a * u + b * v) / h)) / α, z]
+
+/-- The velocity of `linePath`. -/
+private noncomputable def lineVelocity (α a b u v h T s : ℝ) : Fin 4 → ℝ :=
+  ![T, ((a + s * u) * u + (b + s * v) * v) / √((a + s * u) ^ 2 + (b + s * v) ^ 2),
+    h / (α * √((a + s * u) ^ 2 + (b + s * v) ^ 2) ^ 2), 0]
+
+variable {a b u v θ₀ h T s : ℝ}
+
+/-- A line with `h ≠ 0` does not meet the string. -/
+private theorem line_sq_pos (hh : h = a * v - b * u) (h0 : h ≠ 0) (s : ℝ) :
+    0 < (a + s * u) ^ 2 + (b + s * v) ^ 2 := by
+  refine lt_of_le_of_ne (by positivity) fun hz => h0 ?_
+  have h1 : a + s * u = 0 := by nlinarith [sq_nonneg (a + s * u), sq_nonneg (b + s * v)]
+  have h2 : b + s * v = 0 := by nlinarith [sq_nonneg (a + s * u), sq_nonneg (b + s * v)]
+  rw [hh]
+  linear_combination v * h1 - u * h2
+
+/-- Lagrange's identity for the line. -/
+private theorem line_lagrange (hh : h = a * v - b * u) (h0 : h ≠ 0) (s : ℝ) :
+    h ^ 2 + ((u ^ 2 + v ^ 2) * s + (a * u + b * v)) ^ 2
+      = (u ^ 2 + v ^ 2) * √((a + s * u) ^ 2 + (b + s * v) ^ 2) ^ 2 := by
+  rw [sq_sqrt (line_sq_pos hh h0 s).le, hh]
+  ring
+
+private theorem hasDerivAt_add_mul (p q s : ℝ) : HasDerivAt (fun s => p + s * q) q s := by
+  simpa using ((hasDerivAt_id s).mul_const q).const_add p
+
+private theorem hasDerivAt_lineRadius (hh : h = a * v - b * u) (h0 : h ≠ 0) (s : ℝ) :
+    HasDerivAt (fun s => √((a + s * u) ^ 2 + (b + s * v) ^ 2))
+      (((a + s * u) * u + (b + s * v) * v) / √((a + s * u) ^ 2 + (b + s * v) ^ 2)) s := by
+  have hsq := line_sq_pos hh h0 s
+  refine ((((hasDerivAt_add_mul a u s).fun_pow 2).add
+    ((hasDerivAt_add_mul b v s).fun_pow 2)).sqrt hsq.ne').congr_deriv ?_
+  have := (sqrt_pos.2 hsq).ne'
+  simp only [Pi.add_apply]
+  push_cast
+  field_simp
+
+private theorem hasDerivAt_lineAngle (hh : h = a * v - b * u) (h0 : h ≠ 0) (s : ℝ) :
+    HasDerivAt (fun s => θ₀ + (arctan (((u ^ 2 + v ^ 2) * s + (a * u + b * v)) / h)
+      - arctan ((a * u + b * v) / h)) / α)
+      (h / (α * √((a + s * u) ^ 2 + (b + s * v) ^ 2) ^ 2)) s := by
+  have key := line_lagrange hh h0 s
+  have hr := (sqrt_pos.2 (line_sq_pos hh h0 s)).ne'
+  set c := a * u + b * v
+  set V := u ^ 2 + v ^ 2
+  set ρ := √((a + s * u) ^ 2 + (b + s * v) ^ 2)
+  have h1 := (((((hasDerivAt_id s).const_mul V).add_const c).div_const h).arctan.sub_const
+    (arctan (c / h))).div_const α |>.const_add θ₀
+  refine h1.congr_deriv ?_
+  have hV0 : V ≠ 0 := fun hz => by
+    rw [hz, zero_mul, zero_mul, zero_add] at key
+    exact h0 (by nlinarith [sq_nonneg h, sq_nonneg c])
+  have e : 1 + ((V * s + c) / h) ^ 2 = V * ρ ^ 2 / h ^ 2 := by
+    rw [← key]
+    field_simp
+  simp only [id_eq]
+  rw [e]
+  field_simp
+
+private theorem hasDerivAt_linePath (hh : h = a * v - b * u) (h0 : h ≠ 0) (s : ℝ) :
+    HasDerivAt (linePath α a b u v θ₀ h T z) (lineVelocity α a b u v h T s) s := by
+  refine hasDerivAt_pi.2 fun i => ?_
+  fin_cases i
+  · exact ((hasDerivAt_id s).mul_const T).congr_deriv (one_mul T)
+  · exact hasDerivAt_lineRadius hh h0 s
+  · exact hasDerivAt_lineAngle hh h0 s
+  · exact hasDerivAt_const _ _
+
+private theorem contDiff_linePath (hh : h = a * v - b * u) (h0 : h ≠ 0) :
+    ContDiff ℝ 2 (linePath α a b u v θ₀ h T z) := by
+  have hρc : ContDiff ℝ 2 fun s => √((a + s * u) ^ 2 + (b + s * v) ^ 2) := by
+    refine ContDiff.sqrt ?_ fun s => (line_sq_pos hh h0 s).ne'
+    fun_prop
+  refine contDiff_pi.2 fun i => ?_
+  fin_cases i
+  · exact contDiff_id.mul contDiff_const
+  · exact hρc
+  · exact contDiff_const.add
+      ((((contDiff_const.mul contDiff_id).add contDiff_const).div_const h).arctan.sub
+        contDiff_const |>.div_const α)
+  · exact contDiff_const
+
+/-- `linePath` satisfies the geodesic equation of the cone. -/
+private theorem hasDerivAt_lineVelocity (hα : α ≠ 0) (hh : h = a * v - b * u) (h0 : h ≠ 0) (s : ℝ) :
+    HasDerivAt (lineVelocity α a b u v h T)
+      (-geodesicTerm (coneMetric α) (linePath α a b u v θ₀ h T z s)
+        (lineVelocity α a b u v h T s)) s := by
+  have hr := (sqrt_pos.2 (line_sq_pos hh h0 s)).ne'
+  have dρ := hasDerivAt_lineRadius hh h0 s
+  have hm : linePath α a b u v θ₀ h T z s ∈ stringDomain fun r => α * r := mul_ne_zero hα hr
+  have hd1 : deriv (fun r : ℝ => α * r) = fun _ => α :=
+    funext fun r => ((hasDerivAt_id r).const_mul α).deriv.trans (mul_one α)
+  rw [coneMetric, geodesicTerm_stringMetric (contDiff_coneProfile α) hm, hd1]
+  refine hasDerivAt_pi.2 fun i => ?_
+  fin_cases i
+  · exact (hasDerivAt_const s T).congr_deriv (by simp [lineVelocity])
+  · have hn : HasDerivAt (fun s => (a + s * u) * u + (b + s * v) * v) (u ^ 2 + v ^ 2) s :=
+      (((hasDerivAt_add_mul a u s).mul_const u).add
+        ((hasDerivAt_add_mul b v s).mul_const v)).congr_deriv (by ring)
+    refine (hn.fun_div dρ hr).congr_deriv ?_
+    have hl : (u ^ 2 + v ^ 2) * √((a + s * u) ^ 2 + (b + s * v) ^ 2) ^ 2
+        - ((a + s * u) * u + (b + s * v) * v) ^ 2 = h ^ 2 := by
+      rw [← line_lagrange hh h0 s]
+      ring
+    simp only [Fin.mk_one, Fin.isValue, Pi.neg_apply, Matrix.cons_val_one, Matrix.cons_val_zero,
+      linePath, lineVelocity, Matrix.cons_val]
+    generalize √((a + s * u) ^ 2 + (b + s * v) ^ 2) = ρ at hr hl ⊢
+    field_simp
+    linear_combination hl
+  · refine ((hasDerivAt_const s h).fun_div ((dρ.fun_pow 2).const_mul α)
+      (mul_ne_zero hα (pow_ne_zero 2 hr))).congr_deriv ?_
+    simp only [Fin.reduceFinMk, Fin.isValue, Pi.neg_apply, linePath, lineVelocity,
+      Matrix.cons_val, Matrix.cons_val_one, Matrix.cons_val_zero]
+    generalize √((a + s * u) ^ 2 + (b + s * v) ^ 2) = ρ at hr ⊢
+    push_cast
+    field_simp
+    ring
+  · exact (hasDerivAt_const s (0 : ℝ)).congr_deriv (by simp [lineVelocity])
+
+/-- The length of the velocity of `linePath`: `T² - (u² + v²)`, as in the unrolled plane. -/
+private theorem lineVelocity_dotProduct (hα : α ≠ 0) (hh : h = a * v - b * u) (h0 : h ≠ 0)
+    (s : ℝ) :
+    lineVelocity α a b u v h T s ⬝ᵥ ((coneMetric α).toFun (linePath α a b u v θ₀ h T z s)
+      *ᵥ lineVelocity α a b u v h T s) = T ^ 2 - (u ^ 2 + v ^ 2) := by
+  have hr := (sqrt_pos.2 (line_sq_pos hh h0 s)).ne'
+  have hlag : ((a + s * u) * u + (b + s * v) * v) ^ 2 + h ^ 2
+      = (u ^ 2 + v ^ 2) * √((a + s * u) ^ 2 + (b + s * v) ^ 2) ^ 2 := by
+    rw [sq_sqrt (line_sq_pos hh h0 s).le, hh]
+    ring
+  rw [coneMetric, stringMetric_toFun]
+  simp only [dotProduct, Matrix.mulVec_diagonal, Fin.sum_univ_four, stringDiagonal, linePath,
+    lineVelocity, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+  field_simp
+  linear_combination -hlag
+
 /-- A straight line of the unrolled plane that does not meet the string is a geodesic. -/
-private theorem exists_geodesic_of_line (hα : α ≠ 0) {a b u v θ₀ h T z : ℝ} (hh : h = a * v - b * u)
-    (h0 : h ≠ 0) :
+private theorem exists_geodesic_of_line (hα : α ≠ 0) (hh : h = a * v - b * u) (h0 : h ≠ 0) :
     ∃ x : ℝ → Fin 4 → ℝ, IsGeodesic (coneMetric α) x ∧
       (∀ s, x s 0 = s * T ∧ x s 1 = √((a + s * u) ^ 2 + (b + s * v) ^ 2) ∧
         x s 2 = θ₀ + (arctan (((u ^ 2 + v ^ 2) * s + (a * u + b * v)) / h)
           - arctan ((a * u + b * v) / h)) / α ∧ x s 3 = z) ∧
       (∀ s, deriv x s 0 = T ∧
         deriv x s 1 = ((a + s * u) * u + (b + s * v) * v) / x s 1 ∧
-        deriv x s 2 = h / (α * x s 1 ^ 2) ∧ deriv x s 3 = 0) := by
-  set c := a * u + b * v with hc
-  set V := u ^ 2 + v ^ 2 with hV
-  set ρ : ℝ → ℝ := fun s => √((a + s * u) ^ 2 + (b + s * v) ^ 2) with hρ
-  have hsq : ∀ s, 0 < (a + s * u) ^ 2 + (b + s * v) ^ 2 := by
-    intro s
-    refine lt_of_le_of_ne (by positivity) fun hz => h0 ?_
-    have h1 : a + s * u = 0 := by nlinarith [sq_nonneg (a + s * u), sq_nonneg (b + s * v)]
-    have h2 : b + s * v = 0 := by nlinarith [sq_nonneg (a + s * u), sq_nonneg (b + s * v)]
-    rw [hh]
-    linear_combination v * h1 - u * h2
-  have hρ0 : ∀ s, 0 < ρ s := fun s => sqrt_pos.2 (hsq s)
-  have hρ2 : ∀ s, ρ s ^ 2 = (a + s * u) ^ 2 + (b + s * v) ^ 2 := fun s => sq_sqrt (hsq s).le
-  have key : ∀ s, h ^ 2 + (V * s + c) ^ 2 = V * ρ s ^ 2 := fun s => by
-    rw [hρ2, hh, hV, hc]
-    ring
-  set x : ℝ → Fin 4 → ℝ := fun s => ![s * T, ρ s,
-    θ₀ + (arctan ((V * s + c) / h) - arctan (c / h)) / α, z] with hx
-  set x' : ℝ → Fin 4 → ℝ := fun s => ![T, ((a + s * u) * u + (b + s * v) * v) / ρ s,
-    h / (α * ρ s ^ 2), 0] with hx'
-  have hline : ∀ (p q s : ℝ), HasDerivAt (fun s => p + s * q) q s := fun p q s => by
-    simpa using ((hasDerivAt_id s).mul_const q).const_add p
-  have dρ : ∀ s, HasDerivAt ρ (((a + s * u) * u + (b + s * v) * v) / ρ s) s := by
-    intro s
-    refine ((((hline a u s).fun_pow 2).add ((hline b v s).fun_pow 2)).sqrt
-      (hsq s).ne').congr_deriv ?_
-    have := (hρ0 s).ne'
-    simp only [hρ, Pi.add_apply] at this ⊢
-    push_cast
-    field_simp
-  have dθ : ∀ s, HasDerivAt (fun s => θ₀ + (arctan ((V * s + c) / h) - arctan (c / h)) / α)
-      (h / (α * ρ s ^ 2)) s := by
-    intro s
-    have h1 := (((((hasDerivAt_id s).const_mul V).add_const c).div_const h).arctan.sub_const
-      (arctan (c / h))).div_const α |>.const_add θ₀
-    refine h1.congr_deriv ?_
-    have hV0 : V ≠ 0 := fun hz => by
-      have := key s
-      rw [hz, zero_mul, zero_mul, zero_add] at this
-      exact h0 (by nlinarith [sq_nonneg h, sq_nonneg c])
-    have e : 1 + ((V * s + c) / h) ^ 2 = V * ρ s ^ 2 / h ^ 2 := by
-      rw [← key]
-      field_simp
-    simp only [id_eq]
-    rw [e]
-    have := (hρ0 s).ne'
-    field_simp
-  have dx : ∀ s, HasDerivAt x (x' s) s := by
-    intro s
-    refine hasDerivAt_pi.2 fun i => ?_
-    fin_cases i
-    · exact ((hasDerivAt_id s).mul_const T).congr_deriv (one_mul T)
-    · exact dρ s
-    · exact dθ s
-    · exact hasDerivAt_const _ _
-  have hdx : deriv x = x' := funext fun s => (dx s).deriv
-  have hm : ∀ s, x s ∈ stringDomain fun r => α * r := fun s => mul_ne_zero hα (hρ0 s).ne'
-  have hsmooth : ContDiff ℝ 2 x := by
-    have hρc : ContDiff ℝ 2 ρ := by
-      refine ContDiff.sqrt ?_ fun s => (hsq s).ne'
-      fun_prop
-    refine contDiff_pi.2 fun i => ?_
-    fin_cases i
-    · exact contDiff_id.mul contDiff_const
-    · exact hρc
-    · exact contDiff_const.add
-        ((((contDiff_const.mul contDiff_id).add contDiff_const).div_const h).arctan.sub
-          contDiff_const |>.div_const α)
-    · exact contDiff_const
-  have heq : ∀ s, HasDerivAt x' (-geodesicTerm (coneMetric α) (x s) (x' s)) s := by
-    intro s
-    have hr := (hρ0 s).ne'
-    have hd1 : deriv (fun r : ℝ => α * r) = fun _ => α :=
-      funext fun r => ((hasDerivAt_id r).const_mul α).deriv.trans (mul_one α)
-    rw [coneMetric, geodesicTerm_stringMetric (contDiff_coneProfile α) (hm s), hd1]
-    refine hasDerivAt_pi.2 fun i => ?_
-    fin_cases i
-    · exact (hasDerivAt_const s T).congr_deriv (by simp)
-    · have hn : HasDerivAt (fun s => (a + s * u) * u + (b + s * v) * v) V s :=
-        (((hline a u s).mul_const u).add ((hline b v s).mul_const v)).congr_deriv (by rw [hV]; ring)
-      refine (hn.fun_div (dρ s) hr).congr_deriv ?_
-      have hl : V * ρ s ^ 2 - ((a + s * u) * u + (b + s * v) * v) ^ 2 = h ^ 2 := by
-        rw [← key s, hV, hc]
-        ring
-      simp only [Fin.mk_one, Fin.isValue, Pi.neg_apply, Matrix.cons_val_one, Matrix.cons_val_zero,
-        hx, hx', Matrix.cons_val]
-      field_simp
-      linear_combination hl
-    · refine ((hasDerivAt_const s h).fun_div (((dρ s).fun_pow 2).const_mul α)
-        (mul_ne_zero hα (pow_ne_zero 2 hr))).congr_deriv ?_
-      simp only [Fin.reduceFinMk, Fin.isValue, Pi.neg_apply, hx, hx', Matrix.cons_val,
-        Matrix.cons_val_one, Matrix.cons_val_zero]
-      push_cast
-      field_simp
-      ring
-    · exact (hasDerivAt_const s (0 : ℝ)).congr_deriv (by simp)
-  refine ⟨x, ⟨hsmooth, hm, fun s => ?_⟩, fun s => ⟨rfl, rfl, rfl, rfl⟩, fun s => ?_⟩
+        deriv x s 2 = h / (α * x s 1 ^ 2) ∧ deriv x s 3 = 0) ∧
+      ∀ s, deriv x s ⬝ᵥ ((coneMetric α).toFun (x s) *ᵥ deriv x s) = T ^ 2 - (u ^ 2 + v ^ 2) := by
+  have hdx : deriv (linePath α a b u v θ₀ h T z) = lineVelocity α a b u v h T :=
+    funext fun s => (hasDerivAt_linePath hh h0 s).deriv
+  have hm : ∀ s, linePath α a b u v θ₀ h T z s ∈ stringDomain fun r => α * r := fun s =>
+    mul_ne_zero hα (sqrt_pos.2 (line_sq_pos hh h0 s)).ne'
+  refine ⟨linePath α a b u v θ₀ h T z, ⟨contDiff_linePath hh h0, hm, fun s => ?_⟩,
+    fun s => ⟨rfl, rfl, rfl, rfl⟩, fun s => ?_, fun s => ?_⟩
   · rw [hdx]
-    exact heq s
+    exact hasDerivAt_lineVelocity hα hh h0 s
   · rw [hdx]
     exact ⟨rfl, rfl, rfl, rfl⟩
+  · rw [hdx]
+    exact lineVelocity_dotProduct hα hh h0 s
+
+/-- A geodesic from the source that starts towards the observer's point of the unrolled plane
+arrives at the angle `π`. -/
+private theorem angle_at_observer (hg : IsGeodesic (coneMetric α) x) (hα : 1 / 2 < α) (hα1 : α < 1)
+    (hd : 0 < d) (hl : 0 < l) (hk : k = 0 ∨ k = 1) (h0r : x 0 1 = l) (h0θ : x 0 2 = 2 * π * k)
+    (h1r : x 1 1 = d)
+    (hr' : l * deriv x 0 1 = l * cos (α * (2 * π * k)) * (d * cos (α * π)
+          - l * cos (α * (2 * π * k)))
+        + l * sin (α * (2 * π * k)) * (d * sin (α * π) - l * sin (α * (2 * π * k))))
+    (hθ' : α * l ^ 2 * deriv x 0 2 = l * cos (α * (2 * π * k)) * (d * sin (α * π)
+          - l * sin (α * (2 * π * k)))
+        - l * sin (α * (2 * π * k)) * (d * cos (α * π) - l * cos (α * (2 * π * k)))) :
+    x 1 2 = π := by
+  have hα0 : 0 < α := one_half_pos.trans hα
+  set φ := α * (2 * π * k) with hφ
+  set a := l * cos φ with ha
+  set b := l * sin φ with hb
+  set u := d * cos (α * π) - a with hu
+  set v := d * sin (α * π) - b with hv
+  have hun : unrolled α x 1 = (a + u, b + v) := by
+    have hPV : unrolled α x 0 = (a, b) := by
+      rw [unrolled, h0r, h0θ, ← hφ, ha, hb]
+    have hV : unrolledVelocity α x 0 = (u, v) := by
+      have h1 : deriv x 0 1 = (a * u + b * v) / l := by
+        rw [← hr', mul_div_cancel_left₀ _ hl.ne']
+      have h2 : α * x 0 1 * deriv x 0 2 = (a * v - b * u) / l := by
+        rw [← hθ', h0r]
+        have := hl.ne'
+        field_simp
+      have hcs := sin_sq_add_cos_sq φ
+      rw [unrolledVelocity, h0θ, ← hφ, h1, h2]
+      have := hl.ne'
+      refine Prod.ext ?_ ?_
+      · rw [ha, hb]
+        field_simp
+        linear_combination u * hcs
+      · rw [ha, hb]
+        field_simp
+        linear_combination v * hcs
+    rw [(IsGeodesic.unrolled_eq hg hα0.ne' 1).1, hPV, hV, one_smul, Prod.mk_add_mk]
+  have hau : a + u = d * cos (α * π) := by rw [hu]; ring
+  have hbv : b + v = d * sin (α * π) := by rw [hv]; ring
+  rw [unrolled, h1r, hau, hbv] at hun
+  have hc : cos (α * x 1 2) = cos (α * π) := mul_left_cancel₀ hd.ne' (congrArg Prod.fst hun)
+  have hs : sin (α * x 1 2) = sin (α * π) := mul_left_cancel₀ hd.ne' (congrArg Prod.snd hun)
+  have hcos : cos (α * x 1 2 - α * π) = 1 := by
+    rw [cos_sub, hc, hs]
+    linear_combination sin_sq_add_cos_sq (α * π)
+  have hbound : |α * x 1 2 - α * π| < 2 * π := by
+    have h1 := IsGeodesic.abs_theta_sub_lt hg hα0.ne' 1 0
+    rw [h0θ, abs_of_pos hα0, lt_div_iff₀ hα0] at h1
+    have h2 : |α * x 1 2 - φ| < π := by
+      rw [hφ, ← mul_sub, abs_mul, abs_of_pos hα0, mul_comm]
+      exact h1
+    have h3 : |φ - α * π| < π := by
+      have h4 : α * π < π := mul_lt_of_lt_one_left pi_pos hα1
+      have h5 : |φ - α * π| = α * π := by
+        have h6 : 0 < α * π := mul_pos hα0 pi_pos
+        rcases hk with rfl | rfl
+        · rw [hφ, Int.cast_zero, mul_zero, mul_zero, zero_sub, abs_neg, abs_of_pos h6]
+        · rw [hφ, Int.cast_one, show α * (2 * π * 1) - α * π = α * π by ring, abs_of_pos h6]
+      rwa [h5]
+    calc |α * x 1 2 - α * π| ≤ |α * x 1 2 - φ| + |φ - α * π| := abs_sub_le _ _ _
+      _ < 2 * π := by linarith
+  have hz := (cos_eq_one_iff_of_lt_of_lt (abs_lt.1 hbound).1 (abs_lt.1 hbound).2).1 hcos
+  rw [sub_eq_zero] at hz
+  exact mul_left_cancel₀ hα0.ne' hz
 
 /-- **The two images exist**: for `k = 0` and `k = 1` there is a light ray, a null geodesic, from
 the source to the observer. -/
@@ -202,31 +325,25 @@ theorem exists_null_ray (hα : 1 / 2 < α) (hα1 : α < 1) (hd : 0 < d) (hl : 0 
   set u := d * cos (α * π) - a with hu
   set v := d * sin (α * π) - b with hv
   set h := a * v - b * u with hh
-  have hhsin : h = l * d * sin (α * π - φ) := by
-    rw [hh, hu, hv, ha, hb, sin_sub]
-    ring
-  have hgap : α * π - φ = α * π ∨ α * π - φ = -(α * π) := by
-    rcases hk with rfl | rfl
-    · left
-      simp [hφ]
-    · right
-      rw [hφ]
-      push_cast
-      ring
   have h0 : h ≠ 0 := by
+    have hhsin : h = l * d * sin (α * π - φ) := by
+      rw [hh, hu, hv, ha, hb, sin_sub]
+      ring
+    have hgap : sin (α * π - φ) ≠ 0 := by
+      rcases hk with rfl | rfl
+      · rw [hφ, Int.cast_zero, mul_zero, mul_zero, sub_zero]
+        exact hsin.ne'
+      · rw [hφ, Int.cast_one, show α * π - α * (2 * π * 1) = -(α * π) by ring, sin_neg]
+        exact neg_ne_zero.2 hsin.ne'
     rw [hhsin]
-    refine mul_ne_zero (mul_pos hl hd).ne' ?_
-    rcases hgap with e | e <;> rw [e]
-    · exact hsin.ne'
-    · rw [sin_neg]
-      exact neg_ne_zero.2 hsin.ne'
+    exact mul_ne_zero (mul_pos hl hd).ne' hgap
   have huv : 0 < u ^ 2 + v ^ 2 := by
     refine lt_of_le_of_ne (by positivity) fun hz => h0 ?_
     have h1 : u = 0 := by nlinarith [sq_nonneg u, sq_nonneg v]
     have h2 : v = 0 := by nlinarith [sq_nonneg u, sq_nonneg v]
     rw [hh, h1, h2]
     ring
-  obtain ⟨x, hg, hx, hx'⟩ := exists_geodesic_of_line hα0.ne' (θ₀ := 2 * π * k)
+  obtain ⟨x, hg, hx, hx', hnull⟩ := exists_geodesic_of_line hα0.ne' (θ₀ := 2 * π * k)
     (T := √(u ^ 2 + v ^ 2)) (z := z) hh h0
   have hrad0 : x 0 1 = l := by
     rw [(hx 0).2.1, ← sqrt_sq hl.le]
@@ -241,74 +358,18 @@ theorem exists_null_ray (hα : 1 / 2 < α) (hα1 : α < 1) (hd : 0 < d) (hl : 0 
   have hang0 : x 0 2 = 2 * π * k := by
     rw [(hx 0).2.2.1]
     simp
-  -- the unrolled point of the geodesic is the point of the line
-  have hun : unrolled α x 1 = (a + u, b + v) := by
-    have hPV : unrolled α x 0 = (a, b) := by
-      rw [unrolled, hrad0, hang0, ← hφ, ha, hb]
-    have hV : unrolledVelocity α x 0 = (u, v) := by
-      have hr : x 0 1 = l := hrad0
-      have h1 : deriv x 0 1 = (a * u + b * v) / l := by
-        rw [(hx' 0).2.1, hr]
-        simp
-      have h2 : α * x 0 1 * deriv x 0 2 = h / l := by
-        rw [(hx' 0).2.2.1, hr]
-        field_simp
-      have hcs := sin_sq_add_cos_sq φ
-      rw [unrolledVelocity, hang0, ← hφ, h1, h2, hh]
-      have := hl.ne'
-      refine Prod.ext ?_ ?_
-      · rw [ha, hb]
-        field_simp
-        linear_combination u * hcs
-      · rw [ha, hb]
-        field_simp
-        linear_combination v * hcs
-    rw [(IsGeodesic.unrolled_eq hg hα0.ne' 1).1, hPV, hV, one_smul, Prod.mk_add_mk]
   have hang1 : x 1 2 = π := by
-    have hau : a + u = d * cos (α * π) := by rw [hu]; ring
-    have hbv : b + v = d * sin (α * π) := by rw [hv]; ring
-    rw [unrolled, hrad1, hau, hbv] at hun
-    have hc : cos (α * x 1 2) = cos (α * π) := mul_left_cancel₀ hd.ne' (congrArg Prod.fst hun)
-    have hs : sin (α * x 1 2) = sin (α * π) := mul_left_cancel₀ hd.ne' (congrArg Prod.snd hun)
-    have hcos : cos (α * x 1 2 - α * π) = 1 := by
-      rw [cos_sub, hc, hs]
-      linear_combination sin_sq_add_cos_sq (α * π)
-    have hbound : |α * x 1 2 - α * π| < 2 * π := by
-      have h1 := IsGeodesic.abs_theta_sub_lt hg hα0.ne' 1 0
-      rw [hang0, abs_of_pos hα0, lt_div_iff₀ hα0] at h1
-      have h2 : |α * x 1 2 - φ| < π := by
-        rw [hφ, ← mul_sub, abs_mul, abs_of_pos hα0, mul_comm]
-        exact h1
-      have h3 : |φ - α * π| < π := by
-        have h4 : α * π < π := mul_lt_of_lt_one_left pi_pos hα1
-        rw [abs_sub_comm]
-        rcases hgap with e | e <;> rw [e]
-        · rwa [abs_of_pos (mul_pos hα0 pi_pos)]
-        · rwa [abs_neg, abs_of_pos (mul_pos hα0 pi_pos)]
-      calc |α * x 1 2 - α * π| ≤ |α * x 1 2 - φ| + |φ - α * π| := abs_sub_le _ _ _
-        _ < 2 * π := by linarith
-    have hz := (cos_eq_one_iff_of_lt_of_lt (abs_lt.1 hbound).1 (abs_lt.1 hbound).2).1 hcos
-    rw [sub_eq_zero] at hz
-    exact mul_left_cancel₀ hα0.ne' hz
+    refine angle_at_observer hg hα hα1 hd hl hk hrad0 hang0 hrad1 ?_ ?_
+    · rw [(hx' 0).2.1, hrad0, mul_div_cancel₀ _ hl.ne', zero_mul, zero_mul, add_zero, add_zero]
+    · rw [(hx' 0).2.2.1, hrad0]
+      change _ = h
+      have := hα0.ne'
+      have := hl.ne'
+      field_simp
   refine ⟨x, ⟨hg, hrad0, hang0, hrad1, hang1⟩, fun s => (hx s).2.2.2, ?_, fun s => ?_⟩
   · rw [(hx' 0).1]
     exact sqrt_pos.2 huv
-  · have hr : x s 1 ≠ 0 := by
-      have := hg.mem_domain s
-      exact right_ne_zero_of_mul this
-    have hsum : x s 1 ^ 2 = (a + s * u) ^ 2 + (b + s * v) ^ 2 := by
-      rw [(hx s).2.1, sq_sqrt (by positivity)]
-    have hlag : ((a + s * u) * u + (b + s * v) * v) ^ 2 + h ^ 2 = (u ^ 2 + v ^ 2) * x s 1 ^ 2 := by
-      rw [hsum, hh]
-      ring
-    have hT : √(u ^ 2 + v ^ 2) ^ 2 = u ^ 2 + v ^ 2 := sq_sqrt huv.le
-    rw [coneMetric, stringMetric_toFun]
-    simp only [dotProduct, Matrix.mulVec_diagonal, Fin.sum_univ_four, stringDiagonal,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, (hx' s).1, (hx' s).2.1,
-      (hx' s).2.2.1, (hx' s).2.2.2]
-    have := hα0.ne'
-    field_simp
-    linear_combination x s 1 ^ 2 * hT - hlag
+  · rw [hnull, sq_sqrt huv.le, sub_self]
 
 /-! ### The angle between the images -/
 
