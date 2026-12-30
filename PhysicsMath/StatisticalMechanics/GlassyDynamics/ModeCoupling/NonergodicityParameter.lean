@@ -158,8 +158,9 @@ private theorem tendsto_memory (h : IsModeCouplingSolution F φ φ') (hF : IsMem
   rw [MeasureTheory.integral_const_mul, htot] at hlim
   refine hlim.congr' ?_
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-  rw [MeasureTheory.integral_indicator measurableSet_Iic, Measure.restrict_restrict measurableSet_Iic,
-    inter_comm, Ioi_inter_Iic, intervalIntegral.integral_of_le ht]
+  rw [MeasureTheory.integral_indicator measurableSet_Iic,
+    Measure.restrict_restrict measurableSet_Iic, inter_comm, Ioi_inter_Iic,
+    intervalIntegral.integral_of_le ht]
 
 /-- **The correlation tends to the nonergodicity parameter**, the largest solution of
 `f = (1 - f) F(f)`. -/

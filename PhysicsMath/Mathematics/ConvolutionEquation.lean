@@ -187,7 +187,8 @@ theorem exists_eq_add_integral_convolution (hG : LipschitzWith K G) (a : E) :
         fun_prop
       simp only [hI]
       rw [add_sub_add_left_eq_sub, ← integral_sub ((hc ψ).intervalIntegrable _ _)
-          ((hc χ).intervalIntegrable _ _), ← integral_exp_add_exp hl0.ne', ← intervalIntegral.integral_const_mul]
+          ((hc χ).intervalIntegrable _ _), ← integral_exp_add_exp hl0.ne',
+        ← intervalIntegral.integral_const_mul]
       refine norm_integral_le_of_norm_le ht0 (Filter.Eventually.of_forall fun s _ => ?_)
         (Continuous.intervalIntegrable (by fun_prop) _ _)
       have h : ∀ r, ‖u ψ r - u χ r‖ ≤ d * Real.exp (l * r) := fun r => by

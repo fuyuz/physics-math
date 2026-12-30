@@ -204,8 +204,9 @@ theorem root_mem_frozenCore_iff (s : Set (List (Fin k))) :
       have hcard := ((relFrozen_iff (w := []) (by simpa)).1 h).2
       set bad : Finset (Fin k) := {a | ¬RelFrozen f n s [a]} with hbad
       have hbadc : bad.card < f := by
-        rwa [ncard_eq_toFinset_card', show ({a | ¬RelFrozen f n s ([] ++ [a])} : Set (Fin k)).toFinset
-          = bad by ext; simp [hbad]] at hcard
+        rwa [ncard_eq_toFinset_card',
+          show ({a | ¬RelFrozen f n s ([] ++ [a])} : Set (Fin k)).toFinset = bad by
+            ext; simp [hbad]] at hcard
       set child : Fin k → TreeSite k n := fun a => ⟨[a], by simp; omega⟩ with hchild
       refine (Finset.card_le_card (t := bad.image child) fun y hy => ?_).trans_lt
         (Finset.card_image_le.trans_lt hbadc)
