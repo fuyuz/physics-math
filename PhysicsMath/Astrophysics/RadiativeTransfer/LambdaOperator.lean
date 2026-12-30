@@ -35,7 +35,7 @@ namespace PhysicsMath.Astrophysics.RadiativeTransfer
 variable {S T : ℝ → ℝ} {a b a' b' τ μ : ℝ}
 
 
-theorem outward_add_mono (h : SourceGrowth S a b) (h' : SourceGrowth T a' b') (hτ : 0 ≤ τ)
+theorem outward_add (h : SourceGrowth S a b) (h' : SourceGrowth T a' b') (hτ : 0 ≤ τ)
     (hμ : μ ∈ Icc (0 : ℝ) 1) :
     outward (fun t => S t + T t) τ μ = outward S τ μ + outward T τ μ := by
   simp only [outward, add_mul]
@@ -70,7 +70,7 @@ theorem lambdaOp_add (h : SourceGrowth S a b) (h' : SourceGrowth T a' b') (hτ :
       ((intervalIntegrable_outward h' hτ).add (intervalIntegrable_inward h' hτ))]
     refine intervalIntegral.integral_congr fun μ hμ => ?_
     rw [uIcc_of_le zero_le_one] at hμ
-    simp only [outward_add_mono h h' hτ hμ, inward_add h.continuous h'.continuous]
+    simp only [outward_add h h' hτ hμ, inward_add h.continuous h'.continuous]
     ring
   simp only [lambdaOp, e, add_div]
 

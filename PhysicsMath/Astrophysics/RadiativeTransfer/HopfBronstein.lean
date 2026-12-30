@@ -54,7 +54,7 @@ private theorem abs_product_le (hM : SourceGrowth q M 0) (c : ℝ) (hτ : 0 ≤ 
 
 private theorem intervalIntegrable_product (hM : SourceGrowth q M 0) (c : ℝ) (hτ : 0 ≤ τ) :
     IntervalIntegrable (fun μ => outLight q τ μ * inLight c q τ μ) volume 0 1 :=
-  intervalIntegrable_light ((continuousOn_outLight hM hτ).mul
+  intervalIntegrable_of_continuousOn_Ioc ((continuousOn_outLight hM hτ).mul
     (continuousOn_inLight hM.continuous c τ)) fun _ => abs_product_le hM c hτ
 
 /-- **The quadratic integral of Milne's problem**: `q² = ∫₀¹ i(τ, μ) i(τ, -μ) dμ` at every

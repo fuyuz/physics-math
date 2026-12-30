@@ -150,7 +150,7 @@ theorem outward_zero (h : IsGreyEquilibrium H S) (hH : H ≠ 0) (hq : IsHopfFunc
     refine setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) => ?_
     dsimp only
     rw [h.eq_hopf hH hq (by rw [zero_add]; exact mul_nonneg hμ.1 hs.le)]
-  rw [e, outward_const_mul, outward_add_mono sourceGrowth_id hM le_rfl hμ, outward_id,
+  rw [e, outward_const_mul, outward_add sourceGrowth_id hM le_rfl hμ, outward_id,
     zero_add]
 
 /-- **At the limb**, `μ → 0`, the emergent intensity tends to `√3 H`. -/
@@ -192,10 +192,10 @@ theorem limb_ratio (h : IsGreyEquilibrium H S) (hH : 0 < H) :
       rw [integral_const_mul, integral_exp_neg_Ioi_zero, mul_one]
     constructor
     · rw [← hc (1 / 2)]
-      exact setIntegral_mono_on (integrableOn_exp_neg'.const_mul _) hi measurableSet_Ioi
+      exact setIntegral_mono_on ((integrableOn_exp_neg_Ioi 0).const_mul _) hi measurableSet_Ioi
         fun s _ => mul_le_mul_of_nonneg_right (hmem _).1 (exp_pos _).le
     · refine le_of_le_of_eq ?_ (hc 1)
-      exact setIntegral_mono_on hi (integrableOn_exp_neg'.const_mul _) measurableSet_Ioi
+      exact setIntegral_mono_on hi ((integrableOn_exp_neg_Ioi 0).const_mul _) measurableSet_Ioi
         fun s _ => mul_le_mul_of_nonneg_right (hmem _).2 (exp_pos _).le
   rw [h.outward_zero hH.ne' hq h1m]
   set a := outward q 0 1

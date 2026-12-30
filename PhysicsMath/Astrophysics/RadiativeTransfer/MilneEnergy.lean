@@ -57,7 +57,7 @@ theorem abs_light_le (hM : SourceGrowth q M 0) (c : ℝ) (hτ : 0 ≤ τ)
 theorem intervalIntegrable_anisotropy (hM : SourceGrowth q M 0) (c : ℝ) (hτ : 0 ≤ τ) :
     IntervalIntegrable
       (fun μ => (outLight q τ μ - q τ) ^ 2 + (inLight c q τ μ - q τ) ^ 2) volume 0 1 := by
-  refine intervalIntegrable_light (C := (M + |c| + M) ^ 2 + (M + |c| + M) ^ 2)
+  refine intervalIntegrable_of_continuousOn_Ioc (C := (M + |c| + M) ^ 2 + (M + |c| + M) ^ 2)
     ((((continuousOn_outLight hM hτ).sub continuousOn_const).pow 2).add
       (((continuousOn_inLight hM.continuous c τ).sub continuousOn_const).pow 2)) fun μ hμ => ?_
   have h := abs_light_le hM c hτ hμ
@@ -87,7 +87,8 @@ private theorem abs_energy_le (hM : SourceGrowth q M 0) (c : ℝ) (hτ : 0 ≤ �
 
 theorem intervalIntegrable_energy (hM : SourceGrowth q M 0) (c : ℝ) (hτ : 0 ≤ τ) :
     IntervalIntegrable (fun μ => μ * (outLight q τ μ ^ 2 - inLight c q τ μ ^ 2)) volume 0 1 :=
-  intervalIntegrable_light (continuousOn_id.mul (((continuousOn_outLight hM hτ).pow 2).sub
+  intervalIntegrable_of_continuousOn_Ioc (continuousOn_id.mul
+      (((continuousOn_outLight hM hτ).pow 2).sub
     ((continuousOn_inLight hM.continuous c τ).pow 2))) fun _ => abs_energy_le hM c hτ
 
 theorem continuousOn_lightEnergy (h : IsHopfFunction c q) :

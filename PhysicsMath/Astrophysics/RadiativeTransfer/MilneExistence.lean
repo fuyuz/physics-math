@@ -113,7 +113,7 @@ private theorem tendsto_lambdaOp_of_tendsto {f : ℕ → ℝ → ℝ} {g : ℝ �
     refine tendsto_integral_of_dominated_convergence (fun s => exp (-s))
       (fun n => (((hf n).continuous.comp (by fun_prop)).mul
         (by fun_prop : Continuous fun s : ℝ => exp (-s))).aestronglyMeasurable)
-      integrableOn_exp_neg' (fun n => (ae_restrict_mem measurableSet_Ioi).mono
+      (integrableOn_exp_neg_Ioi 0) (fun n => (ae_restrict_mem measurableSet_Ioi).mono
         fun s (hs : 0 < s) => ?_) (ae_of_all _ fun s => (h _).mul_const _)
     rw [norm_mul, Real.norm_of_nonneg (exp_pos _).le, Real.norm_eq_abs]
     exact mul_le_of_le_one_left (exp_pos _).le
