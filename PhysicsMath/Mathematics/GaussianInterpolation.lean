@@ -9,7 +9,7 @@ public import PhysicsMath.Mathematics.GaussianLogSum
 
 Interpolation between two families of Gaussian variables compares the values of
 `E log ∑ w σ exp (X σ)` of `GaussianLogSum.lean` through the difference of the covariances
-(Slepian, Kahane, Guerra and Toninelli). Pure probability theory; no physical assumption is used.
+(Guerra and Toninelli). Pure probability theory; no physical assumption is used.
 
 ## Main results
 - `hasDerivAt_gaussianLogSum_interp`: `φ' = sin θ cos θ E[∑ P σ (C - D) σσ - ∑ P σ P τ (C - D) στ]`
@@ -18,8 +18,6 @@ Interpolation between two families of Gaussian variables compares the values of
 - `gaussianLogSum_sumElim_const`: a common Gaussian term does not change the value
 
 ## References
-- J.-P. Kahane, *Une inégalité du type de Slepian et Gordon sur les processus gaussiens*, Israel
-  J. Math. **55**, 109 (1986)
 - F. Guerra, F. L. Toninelli, *The thermodynamic limit in mean field spin glass models*, Commun.
   Math. Phys. **230**, 71 (2002)
 -/

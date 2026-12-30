@@ -11,9 +11,6 @@ where the limit is differentiable. Pure real analysis; no physical assumption is
 
 ## Main results
 - `tendsto_hasDerivAt_of_convexOn`
-
-## References
-- R. T. Rockafellar, *Convex Analysis*, Princeton University Press (1970), Theorem 25.7
 -/
 
 @[expose] public section

@@ -9,7 +9,7 @@ A message of spins `σ i = ±1`, all equally likely, is not sent itself: what is
 products `σ_b` over the sets `b` of a family of bonds, and each arrives with the wrong sign with a
 probability `1 / (1 + e^{2K})`. The received signs `J b` are the couplings of a random-bond model,
 and Bayes' rule says that the distribution of the message given `J` is the Gibbs distribution of
-that model *at `β = K`* (Sourlas). Hence among all estimates of `σ_A` from `J`, the sign of the
+that model *at `β = K`*. Hence among all estimates of `σ_A` from `J`, the sign of the
 thermal mean `⟨σ_A⟩_K` has the smallest probability of error: decoding at any other temperature is
 not better.
 
@@ -37,7 +37,6 @@ ground state of the model is the most likely message).
 ## References
 - H. Nishimori, *Internal energy, specific heat and correlation function of the bond-random Ising
   model*, Prog. Theor. Phys. **66**, 1169 (1981)
-- N. Sourlas, *Spin-glass models as error-correcting codes*, Nature **339**, 693 (1989)
 -/
 
 @[expose] public section

@@ -20,10 +20,6 @@ partial derivative in `g k` exists, with `F` and the derivative of at most expon
 ## Main results
 - `HasExponentialGrowth.integrable`: such a function is integrable
 - `integral_eval_mul_stdGaussianPi`: integration by parts
-
-## References
-- C. M. Stein, *Estimation of the mean of a multivariate normal distribution*, Ann. Statist.
-  **9**, 1135 (1981)
 -/
 
 @[expose] public section

@@ -22,10 +22,6 @@ used.
 - `variance_le_of_sum_sq_deriv_le`
 - `memLp_two_log_expSum`: `log ∑ w σ exp (X σ)` is square integrable
 - `variance_log_expSum_le`: the variance of `log ∑ w σ exp (X σ)` is at most `max C σ σ`
-
-## References
-- H. Chernoff, *A note on an inequality involving the normal distribution*, Ann. Probab. **9**,
-  533 (1981)
 -/
 
 @[expose] public section
