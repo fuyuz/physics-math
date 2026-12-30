@@ -32,6 +32,8 @@ changed by the particles (an approximation, an input). Units `ħ = c = 1`.
   the phase of `f`
 - `IsModeSolution.createdNumber_eq_of_const`: `N` is constant while the frequency is constant
 - `exists_isModeSolution`: mode functions exist for every continuous frequency
+- `IsModeSolution.createdNumber_eq_of_vacuum`: the vacuum of the past determines the numbers
+- `IsModeSolution.rescale`: a linear change of the time keeps the number of quanta
 
 ## Not covered
 Fields that oscillate (E. Brezin, C. Itzykson, Phys. Rev. D 2, 1191 (1970)); the reaction of the
@@ -44,8 +46,8 @@ particles on the external field.
 
 @[expose] public section
 
-open Complex MeasureTheory Set PhysicsMath.Mathematics
-open scoped ComplexConjugate
+open Complex Filter MeasureTheory Set PhysicsMath.Mathematics
+open scoped ComplexConjugate Topology
 
 namespace PhysicsMath.QuantumFieldTheory.ParticleCreation
 
@@ -253,5 +255,129 @@ theorem IsModeSolution.createdNumber_eq_of_const {ω : ℝ → ℝ} {q p : ℝ �
     rw [real_smul, hω t ht.1, Pi.sub_apply]
     push_cast
     linear_combination (w : ℂ) * p t * cexp (I * -w * t) * I_mul_I
+
+/-- **Rescaling of the time**: a mode function `q` of the frequency `ω(τ)` gives the mode function
+`F^(-1/4) q((k + F t)/√F)` of the frequency `√F ω((k + F t)/√F)`, with the same number of
+quanta. -/
+theorem IsModeSolution.rescale {ω : ℝ → ℝ} {q p : ℝ → ℂ} (h : IsModeSolution ω q p) {F : ℝ}
+    (hF : 0 < F) (k : ℝ) :
+    ∃ Q P : ℝ → ℂ, IsModeSolution (fun t => √F * ω ((k + F * t) / √F)) Q P ∧
+      ∀ t, createdNumber (√F * ω ((k + F * t) / √F)) (Q t) (P t)
+        = createdNumber (ω ((k + F * t) / √F)) (q ((k + F * t) / √F)) (p ((k + F * t) / √F)) := by
+  set r := √F with hr
+  have hr0 : 0 < r := Real.sqrt_pos.2 hF
+  have hr2 : r ^ 2 = F := Real.sq_sqrt hF.le
+  set τ : ℝ → ℝ := fun t => (k + F * t) / r with hτ
+  set a := √r with ha
+  have ha0 : 0 < a := Real.sqrt_pos.2 hr0
+  have ha2 : a ^ 2 = r := Real.sq_sqrt hr0.le
+  have haC : (a : ℂ) ≠ 0 := ofReal_ne_zero.2 ha0.ne'
+  have hr3 : (r : ℂ) = (a : ℂ) ^ 2 := by exact_mod_cast ha2.symm
+  have hτd : ∀ t, HasDerivAt τ r t := fun t => by
+    refine ((((hasDerivAt_id t).const_mul F).const_add k).div_const r).congr_deriv ?_
+    rw [mul_one, ← hr2]
+    field_simp
+  obtain ⟨s, hs, he⟩ := h.equation
+  have hτinj : τ.Injective := fun x y hxy => by
+    have h1 := congrArg (· * r) hxy
+    simp only [hτ, div_mul_cancel₀ _ hr0.ne'] at h1
+    exact mul_left_cancel₀ hF.ne' (add_left_cancel h1)
+  set Q : ℝ → ℂ := fun t => (a⁻¹ : ℝ) * q (τ t) with hQ
+  set P : ℝ → ℂ := fun t => (a : ℝ) * p (τ t) with hP
+  have hQd : ∀ t, HasDerivAt Q (P t) t := fun t => by
+    refine (((h.hasDerivAt (τ t)).scomp t (hτd t)).const_mul _).congr_deriv ?_
+    have e : a⁻¹ * r = a := by
+      rw [← ha2]
+      field_simp
+    rw [real_smul, ← mul_assoc, ← ofReal_mul, e]
+  refine ⟨Q, P, ⟨⟨hQd, continuous_const.mul (h.continuous_deriv.comp
+    (continuous_iff_continuousAt.2 fun t => (hτd t).continuousAt)), τ ⁻¹' s,
+    hs.preimage hτinj, fun t ht => ?_⟩, fun t => ?_⟩, fun t => ?_⟩
+  · refine (((he (τ t) ht).scomp t (hτd t)).const_mul _).congr_deriv ?_
+    simp only [hQ, hτ, real_smul]
+    push_cast
+    rw [hr3]
+    field_simp
+  · have hw := h.wronskian (τ t)
+    simp only [hQ, hP, map_mul, conj_ofReal, ofReal_inv, map_inv₀]
+    field_simp
+    linear_combination hw
+  · set w := ω (τ t) with hw
+    have hsq : √(2 * (r * w)) = a * √(2 * w) := by
+      rw [mul_left_comm, Real.sqrt_mul hr0.le]
+    have hnum : ((r * w : ℝ) : ℂ) * Q t - I * P t
+        = a * ((w : ℂ) * q (τ t) - I * p (τ t)) := by
+      simp only [hQ, hP]
+      push_cast
+      rw [hr3]
+      field_simp
+    rw [createdNumber, createdNumber, negativeAmplitude, negativeAmplitude, hnum, hsq, ofReal_mul,
+      mul_div_mul_left _ _ haC]
+
+/-- **The vacuum of the past fixes the mode function up to a phase**: two mode functions without
+quanta for `t → -∞` differ by a factor of modulus `1`, so they count the same quanta at all
+times. -/
+theorem IsModeSolution.createdNumber_eq_of_vacuum {ω : ℝ → ℝ} {q p u v : ℝ → ℂ}
+    (h : IsModeSolution ω q p) (h' : IsModeSolution ω u v) (hω : Continuous ω)
+    (hpos : ∀ᶠ t in atBot, 0 < ω t)
+    (hq : Tendsto (fun t => createdNumber (ω t) (q t) (p t)) atBot (𝓝 0))
+    (hu : Tendsto (fun t => createdNumber (ω t) (u t) (v t)) atBot (𝓝 0)) (w t : ℝ) :
+    createdNumber w (q t) (p t) = createdNumber w (u t) (v t) := by
+  have hc := h'.toIsSecondOrderSolution.map (Complex.conjCLE : ℂ →L[ℝ] ℂ)
+  simp only [ContinuousLinearEquiv.coe_coe, conjCLE_apply] at hc
+  set α : ℂ := -I * (q 0 * conj (v 0) - p 0 * conj (u 0)) with hα
+  set β : ℂ := -I * (u 0 * p 0 - v 0 * q 0) with hβ
+  have hW := h'.wronskian 0
+  have hcomb := (h'.toIsSecondOrderSolution.map
+    ((ContinuousLinearMap.mul ℂ ℂ α).restrictScalars ℝ)).add
+    (hc.map ((ContinuousLinearMap.mul ℂ ℂ β).restrictScalars ℝ))
+  simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.mul_apply'] at hcomb
+  have h0 : q 0 = α * u 0 + β * conj (u 0) := by
+    rw [hα, hβ]
+    linear_combination (I * q 0) * hW + (q 0) * I_mul_I
+  have h1 : p 0 = α * v 0 + β * conj (v 0) := by
+    rw [hα, hβ]
+    linear_combination (I * p 0) * hW + (p 0) * I_mul_I
+  have hext := h.toIsSecondOrderSolution.ext hcomb
+    (isRegularCoefficient_of_continuous (hω.pow 2).neg) (x₀ := 0) h0 h1
+  have e1 : ∀ t, q t = α * u t + β * conj (u t) := fun t => congrFun hext.1 t
+  have e2 : ∀ t, p t = α * v t + β * conj (v t) := fun t => congrFun hext.2 t
+  have hneg : ∀ (w t : ℝ), negativeAmplitude w (q t) (p t)
+      = α * negativeAmplitude w (u t) (v t) + β * conj (positiveAmplitude w (u t) (v t)) := by
+    intro w t
+    rw [negativeAmplitude, negativeAmplitude, positiveAmplitude, e1, e2, map_div₀, map_add,
+      map_mul, map_mul, conj_ofReal, conj_ofReal, conj_I]
+    ring
+  have hnorm : ∀ {x : ℝ → ℂ} {y : ℝ → ℂ},
+      Tendsto (fun t => createdNumber (ω t) (x t) (y t)) atBot (𝓝 0) →
+      Tendsto (fun t => negativeAmplitude (ω t) (x t) (y t)) atBot (𝓝 0) := fun hx => by
+    rw [tendsto_zero_iff_norm_tendsto_zero]
+    have := hx.sqrt
+    rw [Real.sqrt_zero] at this
+    exact this.congr fun t => Real.sqrt_sq (norm_nonneg _)
+  have hpa : Tendsto (fun t => ‖positiveAmplitude (ω t) (u t) (v t)‖) atBot (𝓝 1) := by
+    have := (hu.const_add 1).sqrt
+    rw [add_zero, Real.sqrt_one] at this
+    refine this.congr' ?_
+    filter_upwards [hpos] with t ht
+    rw [← normSq_positiveAmplitude_sub ht (h'.wronskian t), sub_add_cancel,
+      Real.sqrt_sq (norm_nonneg _)]
+  have hβ0 : β = 0 := by
+    have h1 := ((hnorm hq).sub ((hnorm hu).const_mul α)).norm
+    rw [mul_zero, sub_zero, norm_zero] at h1
+    have h2 : Tendsto (fun t => ‖β‖ * ‖positiveAmplitude (ω t) (u t) (v t)‖) atBot (𝓝 0) := by
+      refine h1.congr fun t => ?_
+      rw [hneg, add_sub_cancel_left, norm_mul, norm_conj]
+    exact norm_eq_zero.1 (mul_one ‖β‖ ▸ tendsto_nhds_unique (hpa.const_mul ‖β‖) h2)
+  have hα1 : ‖α‖ ^ 2 = 1 := by
+    have h2 := h.wronskian 0
+    rw [e1, e2, hβ0] at h2
+    simp only [zero_mul, add_zero, map_mul] at h2
+    have h3 : ((‖α‖ ^ 2 : ℝ) : ℂ) * I = 1 * I := by
+      rw [ofReal_pow, ← mul_conj']
+      linear_combination h2 - (α * conj α) * hW
+    exact_mod_cast mul_right_cancel₀ I_ne_zero h3
+  rw [createdNumber, createdNumber, hneg, hβ0, zero_mul, add_zero, norm_mul, mul_pow, hα1,
+    one_mul]
 
 end PhysicsMath.QuantumFieldTheory.ParticleCreation
