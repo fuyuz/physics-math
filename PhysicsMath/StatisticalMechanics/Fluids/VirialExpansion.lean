@@ -21,7 +21,8 @@ such as `ℝ^d` with its volume.
 
 ## Main definitions
 - `mayerIntegral`: `C = ∫ |f|`
-- `virialCoefficient`: `b₂(Λ) = (1/2V) ∫∫_{Λ²} f`
+- `clusterIntegral`: Mayer's integral `b₂(Λ) = (1/2V) ∫∫_{Λ²} f`; the second virial coefficient of
+  the region is `-b₂(Λ)`
 
 ## Main results
 - `density_mem_Icc`, `pairDensity_le`: `0 ≤ ρ(x) ≤ z` and `0 ≤ ρ₂(x, y) ≤ z² e(x - y)`
@@ -51,8 +52,9 @@ variable {X : Type*} [AddCommGroup X] [MeasureSpace X] {e : X → ℝ} {z : ℝ}
 noncomputable def mayerIntegral (e : X → ℝ) : ℝ :=
   ∫ t, |e t - 1|
 
-/-- The second virial coefficient of the region `Λ`: `b₂(Λ) = (1/2V) ∫∫_{Λ²} (e(x - y) - 1)`. -/
-noncomputable def virialCoefficient (e : X → ℝ) (Λ : Set X) : ℝ :=
+/-- **Mayer's cluster integral** of two particles in the region `Λ`:
+`b₂(Λ) = (1/2V) ∫∫_{Λ²} (e(x - y) - 1)`. The second virial coefficient of the region is `-b₂(Λ)`. -/
+noncomputable def clusterIntegral (e : X → ℝ) (Λ : Set X) : ℝ :=
   (∫ x in Λ, ∫ y in Λ, (e (x - y) - 1)) / (2 * volume.real Λ)
 
 /-- A repulsive pair interaction with a short range: `0 ≤ e ≤ 1`, and `e - 1` is integrable. -/

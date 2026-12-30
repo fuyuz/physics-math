@@ -21,7 +21,7 @@ As in `VirialEquation.lean`.
 - `cube`: the cube `[0, L]^d`
 
 ## Main results
-- `tendsto_virialCoefficient`: `b₂(Λ_n) → -B₂` if `vol (Λ_n ∩ (Λ_n + t)) / vol Λ_n → 1`
+- `tendsto_clusterIntegral`: `b₂(Λ_n) → -B₂` if `vol (Λ_n ∩ (Λ_n + t)) / vol Λ_n → 1`
 - `tendsto_volume_cube_inter`: cubes have this property
 - `eventually_abs_virial_le`: `|p/T - ρ - B₂ ρ²| ≤ 12 C² ρ³ + ε ρ²` in large cubes
 
@@ -77,20 +77,20 @@ private theorem setIntegral_setIntegral_sub {f : X → ℝ} (hf : Integrable f) 
   rw [integral_mul_const, integral_indicator_const _ hmt, measureReal_restrict_apply hmt,
     Set.inter_comm, smul_eq_mul, mul_one, mul_comm]
 
-/-- **The virial coefficient of large regions**: if the part of the region that stays inside
+/-- **The cluster integral of large regions**: if the part of the region that stays inside
 after a shift by `t` tends to the whole, then `b₂(Λ_n) → -B₂`. -/
-theorem tendsto_virialCoefficient (h : IsRepulsive e) {ι : Type*} {l : Filter ι}
+theorem tendsto_clusterIntegral (h : IsRepulsive e) {ι : Type*} {l : Filter ι}
     [l.IsCountablyGenerated] {Λ : ι → Set X} (hm : ∀ n, MeasurableSet (Λ n))
     (hΛ : ∀ n, volume (Λ n) ≠ ⊤)
     (hF : ∀ t, Tendsto (fun n => volume.real (Λ n ∩ (fun x => x - t) ⁻¹' Λ n)
       / volume.real (Λ n)) l (𝓝 1)) :
-    Tendsto (fun n => virialCoefficient e (Λ n)) l (𝓝 (-secondVirialCoefficient e)) := by
+    Tendsto (fun n => clusterIntegral e (Λ n)) l (𝓝 (-secondVirialCoefficient e)) := by
   have hlim : -secondVirialCoefficient e = (∫ t, (e t - 1)) / 2 := by
     rw [secondVirialCoefficient]; ring
-  have heq : ∀ n, virialCoefficient e (Λ n)
+  have heq : ∀ n, clusterIntegral e (Λ n)
       = (∫ t, (e t - 1) * (volume.real (Λ n ∩ (fun x => x - t) ⁻¹' Λ n)
           / volume.real (Λ n))) / 2 := fun n => by
-    rw [virialCoefficient, setIntegral_setIntegral_sub h.integrable
+    rw [clusterIntegral, setIntegral_setIntegral_sub h.integrable
       (h.measurable.sub_const 1) (hm n) (hΛ n)]
     simp only [mul_div_assoc']
     rw [integral_div, div_div, mul_comm]
@@ -192,7 +192,7 @@ theorem eventually_abs_virial_le {d : ℕ} {e : EuclideanSpace ℝ (Fin d) → �
           + ε * meanDensity (volume.restrict (cube d L)) e (L ^ d) z ^ 2 := by
   have hfin : ∀ L : ℝ, volume (cube d L) ≠ ⊤ := fun L => by
     rw [volume_cube]; exact ENNReal.pow_ne_top ENNReal.ofReal_ne_top
-  have hlim := tendsto_virialCoefficient h (l := atTop) (measurableSet_cube d) hfin
+  have hlim := tendsto_clusterIntegral h (l := atTop) (measurableSet_cube d) hfin
     (tendsto_volume_cube_inter d)
   filter_upwards [(Metric.tendsto_nhds.1 hlim) ε hε, eventually_gt_atTop 0] with L hL hL0
   intro z hz hzC
@@ -202,7 +202,7 @@ theorem eventually_abs_virial_le {d : ℕ} {e : EuclideanSpace ℝ (Fin d) → �
   rw [volume_real_cube d hL0.le] at h1
   set ρ := meanDensity (volume.restrict (cube d L)) e (L ^ d) z
   set P := log (partitionSum (volume.restrict (cube d L)) e z) / L ^ d
-  set b := virialCoefficient e (cube d L)
+  set b := clusterIntegral e (cube d L)
   set B := secondVirialCoefficient e
   rw [Real.dist_eq, sub_neg_eq_add] at hL
   have h2 : |(b + B) * ρ ^ 2| ≤ ε * ρ ^ 2 := by

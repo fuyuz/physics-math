@@ -62,7 +62,7 @@ omit [MeasurableSub₂ X] [SigmaFinite (volume : Measure X)] [MeasurableAdd₂ X
 /-- `∫∫_{Λ²} |f| = -2 b₂(Λ) V`. -/
 private theorem IsRepulsive.integral_mayer (h : IsRepulsive e) (hV : volume Λ ≠ 0)
     (hΛ : volume Λ ≠ ⊤) :
-    ∫ x in Λ, ∫ y in Λ, |e (x - y) - 1| = -(2 * virialCoefficient e Λ * volume.real Λ) := by
+    ∫ x in Λ, ∫ y in Λ, |e (x - y) - 1| = -(2 * clusterIntegral e Λ * volume.real Λ) := by
   have hV' : volume.real Λ ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨hV, hΛ⟩
   have h1 : ∫ x in Λ, ∫ y in Λ, |e (x - y) - 1| = -∫ x in Λ, ∫ y in Λ, (e (x - y) - 1) := by
     rw [← integral_neg]
@@ -71,13 +71,13 @@ private theorem IsRepulsive.integral_mayer (h : IsRepulsive e) (hV : volume Λ �
     rw [← integral_neg]
     exact integral_congr_ae (ae_of_all _ fun y =>
       abs_of_nonpos (sub_nonpos.2 (h.le_one _)))
-  rw [h1, virialCoefficient]
+  rw [h1, clusterIntegral]
   field_simp
 
-/-- **The virial coefficient is negative and bounded** by the integral of Mayer's function, in
+/-- **The cluster integral is not positive and bounded** by the integral of Mayer's function, in
 every region: `-C/2 ≤ b₂(Λ) ≤ 0`. -/
-theorem virialCoefficient_mem_Icc (h : IsRepulsive e) (hV : volume Λ ≠ 0) (hΛ : volume Λ ≠ ⊤) :
-    virialCoefficient e Λ ∈ Set.Icc (-(mayerIntegral e / 2)) 0 := by
+theorem clusterIntegral_mem_Icc (h : IsRepulsive e) (hV : volume Λ ≠ 0) (hΛ : volume Λ ≠ ⊤) :
+    clusterIntegral e Λ ∈ Set.Icc (-(mayerIntegral e / 2)) 0 := by
   have : Fact (volume Λ < ⊤) := ⟨hΛ.lt_top⟩
   have hV' : 0 < volume.real Λ := ENNReal.toReal_pos hV hΛ
   have h1 := h.integral_mayer hV hΛ
@@ -95,7 +95,7 @@ theorem virialCoefficient_mem_Icc (h : IsRepulsive e) (hV : volume Λ ≠ 0) (h�
 theorem meanDensity_expansion (h : IsRepulsive e) (hz : 0 ≤ z) (hV : volume Λ ≠ 0)
     (hΛ : volume Λ ≠ ⊤) :
     meanDensity (volume.restrict Λ) e (volume.real Λ) z
-        - (z + 2 * virialCoefficient e Λ * z ^ 2)
+        - (z + 2 * clusterIntegral e Λ * z ^ 2)
       ∈ Set.Icc 0 (3 / 2 * mayerIntegral e ^ 2 * z ^ 3) := by
   have : Fact (volume Λ < ⊤) := ⟨hΛ.lt_top⟩
   have hV' : 0 < volume.real Λ := ENNReal.toReal_pos hV hΛ
@@ -109,24 +109,24 @@ theorem meanDensity_expansion (h : IsRepulsive e) (hz : 0 ≤ z) (hV : volume Λ
   have hg : Integrable (fun x => z - z ^ 2 * ∫ y in Λ, |e (x - y) - 1|) μ :=
     (integrable_const z).sub (hm.const_mul _)
   have hgi : ∫ x, (z - z ^ 2 * ∫ y in Λ, |e (x - y) - 1|) ∂μ
-      = V * (z + 2 * virialCoefficient e Λ * z ^ 2) := by
+      = V * (z + 2 * clusterIntegral e Λ * z ^ 2) := by
     rw [integral_sub (integrable_const z) (hm.const_mul _), integral_const, integral_const_mul,
       h.integral_mayer hV hΛ, measureReal_restrict_apply_univ, smul_eq_mul, ← hVdef]
     ring
-  have hr : meanNumber μ e z - V * (z + 2 * virialCoefficient e Λ * z ^ 2)
+  have hr : meanNumber μ e z - V * (z + 2 * clusterIntegral e Λ * z ^ 2)
       = ∫ x, (correlationDensity μ e z ![x] - (z - z ^ 2 * ∫ y in Λ, |e (x - y) - 1|)) ∂μ := by
     rw [integral_sub hρ hg, hN, hgi]
-  have h0 : 0 ≤ meanNumber μ e z - V * (z + 2 * virialCoefficient e Λ * z ^ 2) := by
+  have h0 : 0 ≤ meanNumber μ e z - V * (z + 2 * clusterIntegral e Λ * z ^ 2) := by
     rw [hr]
     exact integral_nonneg fun x => (density_expansion h hz hΛ x).1.1
-  have h1 : meanNumber μ e z - V * (z + 2 * virialCoefficient e Λ * z ^ 2)
+  have h1 : meanNumber μ e z - V * (z + 2 * clusterIntegral e Λ * z ^ 2)
       ≤ V * (3 / 2 * mayerIntegral e ^ 2 * z ^ 3) := by
     rw [hr]
     refine (integral_mono (hρ.sub hg) (integrable_const _)
       fun x => (density_expansion h hz hΛ x).1.2).trans_eq ?_
     rw [integral_const, measureReal_restrict_apply_univ, smul_eq_mul]
-  have h2 : meanDensity μ e V z - (z + 2 * virialCoefficient e Λ * z ^ 2)
-      = (meanNumber μ e z - V * (z + 2 * virialCoefficient e Λ * z ^ 2)) / V := by
+  have h2 : meanDensity μ e V z - (z + 2 * clusterIntegral e Λ * z ^ 2)
+      = (meanNumber μ e z - V * (z + 2 * clusterIntegral e Λ * z ^ 2)) / V := by
     rw [meanDensity]; field_simp
   rw [h2]
   exact ⟨div_nonneg h0 hV'.le, (div_le_iff₀ hV').2 (h1.trans_eq (mul_comm _ _))⟩
@@ -136,13 +136,13 @@ theorem meanDensity_expansion (h : IsRepulsive e) (hz : 0 ≤ z) (hV : volume Λ
 theorem pressure_expansion (h : IsRepulsive e) (hz : 0 ≤ z) (hV : volume Λ ≠ 0)
     (hΛ : volume Λ ≠ ⊤) :
     log (partitionSum (volume.restrict Λ) e z) / volume.real Λ
-        - (z + virialCoefficient e Λ * z ^ 2)
+        - (z + clusterIntegral e Λ * z ^ 2)
           ∈ Set.Icc 0 (1 / 2 * mayerIntegral e ^ 2 * z ^ 3) := by
   have : Fact (volume Λ < ⊤) := ⟨hΛ.lt_top⟩
   have hV' : 0 < volume.real Λ := ENNReal.toReal_pos hV hΛ
   set μ := volume.restrict Λ with hμ
   set V := volume.real Λ with hVdef
-  set b := virialCoefficient e Λ with hb
+  set b := clusterIntegral e Λ with hb
   set C := mayerIntegral e with hC
   have hs := h.isStableFactor
   set g : ℝ → ℝ := fun t => log (partitionSum μ e t) - V * (t + b * t ^ 2) with hg
@@ -216,13 +216,13 @@ theorem abs_virial_le (h : IsRepulsive e) (hz : 0 ≤ z) (hzC : z * mayerIntegra
     (hV : volume Λ ≠ 0) (hΛ : volume Λ ≠ ⊤) :
     |log (partitionSum (volume.restrict Λ) e z) / volume.real Λ
         - meanDensity (volume.restrict Λ) e (volume.real Λ) z
-        + virialCoefficient e Λ * meanDensity (volume.restrict Λ) e (volume.real Λ) z ^ 2|
+        + clusterIntegral e Λ * meanDensity (volume.restrict Λ) e (volume.real Λ) z ^ 2|
       ≤ 12 * mayerIntegral e ^ 2 * meanDensity (volume.restrict Λ) e (volume.real Λ) z ^ 3 := by
   have : Fact (volume Λ < ⊤) := ⟨hΛ.lt_top⟩
   have hV' : 0 < volume.real Λ := ENNReal.toReal_pos hV hΛ
   have hr := meanDensity_expansion h hz hV hΛ
   have hsP := pressure_expansion h hz hV hΛ
-  have hb := virialCoefficient_mem_Icc h hV hΛ
+  have hb := clusterIntegral_mem_Icc h hV hΛ
   have hs := h.isStableFactor
   -- `z (1 - z C) ≤ ρ ≤ z`
   have hρm := hs.integrable_density (μ := volume.restrict Λ) z
@@ -238,7 +238,7 @@ theorem abs_virial_le (h : IsRepulsive e) (hz : 0 ≤ z) (hzC : z * mayerIntegra
       rw [integral_const, measureReal_restrict_apply_univ, smul_eq_mul, mul_comm]
   set ρ := meanDensity (volume.restrict Λ) e (volume.real Λ) z with hρ
   set P := log (partitionSum (volume.restrict Λ) e z) / volume.real Λ with hP
-  set b := virialCoefficient e Λ with hbdef
+  set b := clusterIntegral e Λ with hbdef
   set C := mayerIntegral e with hC
   have hC0 : 0 ≤ C := mayerIntegral_nonneg e
   have hzρ : z ≤ 2 * ρ := by nlinarith [hmean.1, mul_le_mul_of_nonneg_left hzC hz]

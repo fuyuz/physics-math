@@ -119,7 +119,8 @@ private theorem ae_eq_const_of_probability (hk : Measurable fun p : X × X => k 
     filter_upwards [ae_ae_cons hy] with z hz
     obtain ⟨hi, hv⟩ := integral_row_sum (ν := ν) hk hM y n
     obtain ⟨hi', hv'⟩ := integral_row_sum (ν := ν) hk hM z n
-    have heq : ∀ x : Fin n → X, recursivePairSum k (n + 2) (Fin.cons y (Fin.cons z x : Fin (n + 1) → X))
+    have heq : ∀ x : Fin n → X,
+        recursivePairSum k (n + 2) (Fin.cons y (Fin.cons z x : Fin (n + 1) → X))
         = k y z + ((∑ i, k y (x i)) + (∑ i, k z (x i)) + recursivePairSum k n x) := fun x => by
       rw [recursivePairSum_cons, recursivePairSum_cons, Fin.sum_univ_succ]
       simp only [Fin.cons_zero, Fin.cons_succ]
