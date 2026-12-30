@@ -24,7 +24,8 @@ cell `[0, L₁] × [0, L₂] × [0, h]`. Pure analysis; no physical assumption i
 - `planeIntegral_partialDeriv_one`, `planeIntegral_partialDeriv_two`: the integral of a horizontal
   derivative of a periodic function vanishes
 - `layerIntegral_div`: the divergence theorem in the cell
-- `layerIntegral_eq_column`: the cell integral is the integral of the integrals over the columns
+- `integral_planeIntegral_eq_column`: an integral over a slab of the cell is the integral of the
+  integrals over the columns
 -/
 
 @[expose] public section
@@ -426,17 +427,18 @@ theorem layerIntegral_div {F : Fin 3 → (Fin 4 → ℝ) → ℝ} (hF : ∀ i, C
     layerIntegral_partialDeriv_two (hF 1) (hp 1), layerIntegral_partialDeriv_three (hF 2),
     zero_add, zero_add]
 
-/-- The cell integral as the integral over `(x₁, x₂)` of the integrals over the columns. -/
-theorem layerIntegral_eq_column (hf : Continuous f) (t : ℝ) :
-    layerIntegral L₁ L₂ h f t
-      = ∫ x in (0 : ℝ)..L₁, ∫ y in (0 : ℝ)..L₂, ∫ z in (0 : ℝ)..h, f (layerPoint t x y z) := by
+/-- The integral over a slab `a ≤ x₃ ≤ b` of the cell as the integral over `(x₁, x₂)` of the
+integrals over the columns. -/
+theorem integral_planeIntegral_eq_column (hf : Continuous f) (t a b : ℝ) :
+    ∫ z in a..b, planeIntegral L₁ L₂ f t z
+      = ∫ x in (0 : ℝ)..L₁, ∫ y in (0 : ℝ)..L₂, ∫ z in a..b, f (layerPoint t x y z) := by
   have swap : ∀ {F : ℝ → ℝ → ℝ}, Continuous F.uncurry → ∀ a b c d : ℝ,
       ∫ x in a..b, ∫ y in c..d, F x y = ∫ y in c..d, ∫ x in a..b, F x y := by
     intro F hF a b c d
     exact intervalIntegral_intervalIntegral_swap
       ((hF.continuousOn.integrableOn_compact (isCompact_uIcc.prod isCompact_uIcc)).mono_set
         (prod_mono uIoc_subset_uIcc uIoc_subset_uIcc))
-  unfold layerIntegral planeIntegral
+  unfold planeIntegral
   rw [swap (F := fun z x => ∫ y in (0 : ℝ)..L₂, f (layerPoint t x y z))]
   · refine integral_congr fun x _ => ?_
     exact swap (F := fun z y => f (layerPoint t x y z))
