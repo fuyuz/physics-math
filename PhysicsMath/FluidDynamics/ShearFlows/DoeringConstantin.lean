@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Topology.Algebra.Order.LiminfLimsup
 public import PhysicsMath.FluidDynamics.ShearFlows.BackgroundMethod
+public import PhysicsMath.Mathematics.TimeAverage
 
 /-!
 # The bound of Doering and Constantin on the dissipation between two plates
@@ -124,15 +125,11 @@ theorem limsup_dissipationRate_le (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U 
     (hRe : 8 * √2 ≤ U * h / (mu / ρ₀)) :
     limsup (fun T => (∫ t in (0 : ℝ)..T, dissipationRate lam mu ρ₀ h L₁ L₂ v t) / T) atTop
       ≤ U ^ 3 / (8 * √2 * h) := by
-  set C := backgroundDeviation L₁ L₂ h (couetteBackground U (mu / ρ₀) h) v 0 / (h * L₁ * L₂)
-    with hC
-  have lim : Tendsto (fun T : ℝ => U ^ 3 / (8 * √2 * h) + C / T) atTop
-      (nhds (U ^ 3 / (8 * √2 * h))) := by
-    simpa using (tendsto_const_nhds (x := U ^ 3 / (8 * √2 * h))).add
-      (Tendsto.const_div_atTop tendsto_id C)
   have le : ∀ᶠ T in atTop,
       (∫ t in (0 : ℝ)..T, dissipationRate lam mu ρ₀ h L₁ L₂ v t) / T
-        ≤ U ^ 3 / (8 * √2 * h) + C / T := by
+        ≤ U ^ 3 / (8 * √2 * h)
+          + backgroundDeviation L₁ L₂ h (couetteBackground U (mu / ρ₀) h) v 0
+            / (h * L₁ * L₂) / T := by
     filter_upwards [eventually_gt_atTop 0] with T hT
     exact (H.mono (Icc_subset_Ici_self : Icc (0 : ℝ) T ⊆ Ici 0)).integral_dissipationRate_le hT hRe
   have nonneg : ∀ᶠ T in atTop,
@@ -146,8 +143,7 @@ theorem limsup_dissipationRate_le (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U 
         fun _ => gradSq_nonneg _ _))
       (mul_nonneg (mul_nonneg (mul_nonneg H.density_pos.le H.height_pos.le) H.period_one_pos.le)
         H.period_two_pos.le)
-  refine (limsup_le_limsup le (isCoboundedUnder_le_of_eventually_le _ nonneg)
-    lim.isBoundedUnder_le).trans_eq lim.limsup_eq
+  exact limsup_le_of_eventually_le_add_div nonneg le
 
 /-- **The force on the plate**: its mean over `[0, T]` per area is at most `ρ₀U²/(8√2)` plus a term
 that decays like `1/T`, given by the initial velocity. -/

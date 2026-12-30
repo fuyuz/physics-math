@@ -25,6 +25,8 @@ used.
 - `timeAverage_sq_norm_sum_le`: an explicit bound for finite times
 - `limsup_fraction_le`: Chebyshev's inequality in time
 - `timeAverage_sqrt_le`: `⟨√g⟩ ≤ √⟨g⟩`
+- `limsup_le_of_eventually_le_add_div`: a bound up to `C / T` bounds the upper limit
+
 -/
 
 @[expose] public section
@@ -372,5 +374,13 @@ theorem limsup_fraction_le {f : ℝ → ℝ} (hf : Continuous f) {ε L B : ℝ} 
   refine (limsup_le_limsup hle hco h.isBoundedUnder_le).trans ?_
   rw [h.limsup_eq]
   gcongr
+
+/-- If eventually `m ≤ f T ≤ B + C / T`, the upper limit of `f` is at most `B`. -/
+theorem limsup_le_of_eventually_le_add_div {f : ℝ → ℝ} {m B C : ℝ} (hm : ∀ᶠ T in atTop, m ≤ f T)
+    (hle : ∀ᶠ T in atTop, f T ≤ B + C / T) : limsup f atTop ≤ B := by
+  have lim : Tendsto (fun T : ℝ => B + C / T) atTop (𝓝 B) := by
+    simpa using (tendsto_const_nhds (x := B)).add (Tendsto.const_div_atTop tendsto_id C)
+  exact (limsup_le_limsup hle (isCoboundedUnder_le_of_eventually_le _ hm)
+    lim.isBoundedUnder_le).trans_eq lim.limsup_eq
 
 end PhysicsMath.Mathematics
