@@ -42,6 +42,23 @@ public import PhysicsMath.Astrophysics.StructureFormation.Meszaros
 public import PhysicsMath.Astrophysics.StructureFormation.NewtonianCosmology
 public import PhysicsMath.Astrophysics.StructureFormation.Shell
 public import PhysicsMath.Astrophysics.StructureFormation.SphericalCollapse
+public import PhysicsMath.AtomicPhysics.AtomsInFields.BreitRabi
+public import PhysicsMath.AtomicPhysics.AtomsInFields.HydrogenStates
+public import PhysicsMath.AtomicPhysics.AtomsInFields.Lande
+public import PhysicsMath.AtomicPhysics.AtomsInFields.StarkLinear
+public import PhysicsMath.AtomicPhysics.AtomsInFields.StarkQuadratic
+public import PhysicsMath.AtomicPhysics.Molecules.HydrogenDispersion
+public import PhysicsMath.AtomicPhysics.Molecules.HydrogenMoleculeIon
+public import PhysicsMath.AtomicPhysics.Molecules.London
+public import PhysicsMath.AtomicPhysics.Molecules.Morse
+public import PhysicsMath.AtomicPhysics.Molecules.Rotation
+public import PhysicsMath.AtomicPhysics.Molecules.TwoCentreOrbitals
+public import PhysicsMath.AtomicPhysics.Transitions.LightEmission
+public import PhysicsMath.AtomicPhysics.Transitions.Multiplets
+public import PhysicsMath.AtomicPhysics.Transitions.ProjectionTheorem
+public import PhysicsMath.AtomicPhysics.Transitions.SelectionRules
+public import PhysicsMath.AtomicPhysics.Transitions.TensorOperators
+public import PhysicsMath.AtomicPhysics.Transitions.WignerEckart
 public import PhysicsMath.ClassicalFieldTheory.KortewegDeVries.Basic
 public import PhysicsMath.ClassicalFieldTheory.KortewegDeVries.Collision
 public import PhysicsMath.ClassicalFieldTheory.KortewegDeVries.ConservationLaws
@@ -550,6 +567,17 @@ public import PhysicsMath.Electromagnetism.GaugeSymmetry.Postulates
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.PotentialField
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.StationaryAction
 public import PhysicsMath.Electromagnetism.GaugeSymmetry.TotalDerivative
+public import PhysicsMath.Electromagnetism.GuidedWaves.Cavity
+public import PhysicsMath.Electromagnetism.GuidedWaves.Coax
+public import PhysicsMath.Electromagnetism.GuidedWaves.Cutoff
+public import PhysicsMath.Electromagnetism.GuidedWaves.Line
+public import PhysicsMath.Electromagnetism.GuidedWaves.Load
+public import PhysicsMath.Electromagnetism.GuidedWaves.MeanValues
+public import PhysicsMath.Electromagnetism.GuidedWaves.NoTem
+public import PhysicsMath.Electromagnetism.GuidedWaves.Rectangle
+public import PhysicsMath.Electromagnetism.GuidedWaves.RectangleModes
+public import PhysicsMath.Electromagnetism.GuidedWaves.Slab
+public import PhysicsMath.Electromagnetism.GuidedWaves.Tube
 public import PhysicsMath.Electromagnetism.Matter.Conductor
 public import PhysicsMath.Electromagnetism.Matter.DielectricSphere
 public import PhysicsMath.Electromagnetism.Matter.Energy
@@ -581,6 +609,12 @@ public import PhysicsMath.Electromagnetism.MovingCharge.RetardedTime
 public import PhysicsMath.Electromagnetism.MovingCharge.Source
 public import PhysicsMath.Electromagnetism.MovingCharge.UniformMotion
 public import PhysicsMath.Electromagnetism.MovingCharge.VacuumEquations
+public import PhysicsMath.Electromagnetism.Multipoles.Antenna
+public import PhysicsMath.Electromagnetism.Multipoles.Expansion
+public import PhysicsMath.Electromagnetism.Multipoles.ExternalField
+public import PhysicsMath.Electromagnetism.Multipoles.LongWave
+public import PhysicsMath.Electromagnetism.Multipoles.MagneticMoment
+public import PhysicsMath.Electromagnetism.Multipoles.Sources
 public import PhysicsMath.Electromagnetism.Radiation.Dipole
 public import PhysicsMath.Electromagnetism.Radiation.DipoleSource
 public import PhysicsMath.Electromagnetism.Radiation.Larmor
@@ -697,6 +731,7 @@ public import PhysicsMath.Mathematics.AlgebraicIntegrals
 public import PhysicsMath.Mathematics.AnchoredSets
 public import PhysicsMath.Mathematics.AngleAveraging
 public import PhysicsMath.Mathematics.AngularBallIntegrals
+public import PhysicsMath.Mathematics.AngularPolySquare
 public import PhysicsMath.Mathematics.AnnulusIntegrals
 public import PhysicsMath.Mathematics.AnomalyTraces
 public import PhysicsMath.Mathematics.Anticommute
@@ -795,7 +830,9 @@ public import PhysicsMath.Mathematics.CoordinateRotation
 public import PhysicsMath.Mathematics.CoordinateVectors
 public import PhysicsMath.Mathematics.CosCoshBounds
 public import PhysicsMath.Mathematics.CoshCosRemainder
+public import PhysicsMath.Mathematics.CosineCompleteness
 public import PhysicsMath.Mathematics.CosineFrullani
+public import PhysicsMath.Mathematics.CosineIntegralBound
 public import PhysicsMath.Mathematics.CosineInversion
 public import PhysicsMath.Mathematics.CosineLaplace
 public import PhysicsMath.Mathematics.CosineMoments
@@ -1006,6 +1043,7 @@ public import PhysicsMath.Mathematics.LayerGradient
 public import PhysicsMath.Mathematics.LayerInequalities
 public import PhysicsMath.Mathematics.LazyWalkSurvival
 public import PhysicsMath.Mathematics.LeeYang
+public import PhysicsMath.Mathematics.LegendreGenerating
 public import PhysicsMath.Mathematics.LegendrePolynomials
 public import PhysicsMath.Mathematics.LegendreTransform
 public import PhysicsMath.Mathematics.LeibnizRule
@@ -1034,6 +1072,7 @@ public import PhysicsMath.Mathematics.MatrixCalculus
 public import PhysicsMath.Mathematics.MatrixElements
 public import PhysicsMath.Mathematics.MatrixExp
 public import PhysicsMath.Mathematics.MatrixFieldCalculus
+public import PhysicsMath.Mathematics.MatrixGaussianEnergy
 public import PhysicsMath.Mathematics.MatrixOperatorDerivative
 public import PhysicsMath.Mathematics.MatrixSiteMeasure
 public import PhysicsMath.Mathematics.MaximumPrinciple
@@ -1139,6 +1178,7 @@ public import PhysicsMath.Mathematics.ProcessSecondMoment
 public import PhysicsMath.Mathematics.ProductBounds
 public import PhysicsMath.Mathematics.ProductFormula
 public import PhysicsMath.Mathematics.ProductIntegral
+public import PhysicsMath.Mathematics.ProductModes
 public import PhysicsMath.Mathematics.ProductRule
 public import PhysicsMath.Mathematics.ProjectionFrameFamily
 public import PhysicsMath.Mathematics.ProjectionIndex
@@ -1188,6 +1228,7 @@ public import PhysicsMath.Mathematics.RadialRetraction
 public import PhysicsMath.Mathematics.Radius
 public import PhysicsMath.Mathematics.RadiusBounds
 public import PhysicsMath.Mathematics.RandomCurrents
+public import PhysicsMath.Mathematics.RandomPhases
 public import PhysicsMath.Mathematics.RandomTimes
 public import PhysicsMath.Mathematics.RandomUnitVectors
 public import PhysicsMath.Mathematics.RankOneSmooth
@@ -1195,6 +1236,7 @@ public import PhysicsMath.Mathematics.RayleighIdentity
 public import PhysicsMath.Mathematics.RealStructure
 public import PhysicsMath.Mathematics.RealSymmetricSpectrum
 public import PhysicsMath.Mathematics.RectangleCirculation
+public import PhysicsMath.Mathematics.RectangleEigenfunctions
 public import PhysicsMath.Mathematics.ReducedResolvent
 public import PhysicsMath.Mathematics.ReflectionIntegral
 public import PhysicsMath.Mathematics.RegulatedLimits
@@ -1215,6 +1257,7 @@ public import PhysicsMath.Mathematics.RingKernel
 public import PhysicsMath.Mathematics.RisingProductSum
 public import PhysicsMath.Mathematics.RotationDiagonal
 public import PhysicsMath.Mathematics.RotationInvariantDensity
+public import PhysicsMath.Mathematics.RotorSums
 public import PhysicsMath.Mathematics.RouthHurwitzCubic
 public import PhysicsMath.Mathematics.ScalarAutonomousODE
 public import PhysicsMath.Mathematics.ScalarLinearODE
@@ -1229,6 +1272,7 @@ public import PhysicsMath.Mathematics.SecondOrderGrowth
 public import PhysicsMath.Mathematics.SecondOrderLinear
 public import PhysicsMath.Mathematics.SecondOrderODE
 public import PhysicsMath.Mathematics.SecondOrderParameter
+public import PhysicsMath.Mathematics.SecondOrderRegular
 public import PhysicsMath.Mathematics.SectorMinimum
 public import PhysicsMath.Mathematics.SectorTrace
 public import PhysicsMath.Mathematics.SegmentAverage
@@ -1255,6 +1299,7 @@ public import PhysicsMath.Mathematics.SinhProfiles
 public import PhysicsMath.Mathematics.Slices
 public import PhysicsMath.Mathematics.SmoothPlaneAlgebra
 public import PhysicsMath.Mathematics.SmulVanishing
+public import PhysicsMath.Mathematics.SolidHarmonicOrthogonality
 public import PhysicsMath.Mathematics.SolidHarmonics
 public import PhysicsMath.Mathematics.Sommerfeld
 public import PhysicsMath.Mathematics.SortedRoots
@@ -1307,6 +1352,7 @@ public import PhysicsMath.Mathematics.TakagiFactorization
 public import PhysicsMath.Mathematics.TanhIntegral
 public import PhysicsMath.Mathematics.TanhPartialFractions
 public import PhysicsMath.Mathematics.Tanhc
+public import PhysicsMath.Mathematics.TaylorSecondOrder
 public import PhysicsMath.Mathematics.TensorMatrix
 public import PhysicsMath.Mathematics.TensorPowerOperators
 public import PhysicsMath.Mathematics.ThooftSymbols
@@ -1330,6 +1376,7 @@ public import PhysicsMath.Mathematics.TreeFunction
 public import PhysicsMath.Mathematics.TriangleFourier
 public import PhysicsMath.Mathematics.TridiagonalMatrices
 public import PhysicsMath.Mathematics.TrigTaylor
+public import PhysicsMath.Mathematics.TwoCentreIntegral
 public import PhysicsMath.Mathematics.TwoDenominators
 public import PhysicsMath.Mathematics.TwoLevelHeat
 public import PhysicsMath.Mathematics.UhrigTimes
@@ -1428,6 +1475,9 @@ public import PhysicsMath.Optics.QuantumOptics.PhotonStatistics
 public import PhysicsMath.Optics.QuantumOptics.RabiOscillations
 public import PhysicsMath.Optics.QuantumOptics.SqueezedStates
 public import PhysicsMath.Optics.QuantumOptics.StatePhotonStatistics
+public import PhysicsMath.Optics.SmallParticles.BoundCharge
+public import PhysicsMath.Optics.SmallParticles.Gas
+public import PhysicsMath.Optics.SmallParticles.Scattering
 public import PhysicsMath.ParticlePhysics.Anomalies.Charge
 public import PhysicsMath.ParticlePhysics.Anomalies.Examples.Independence
 public import PhysicsMath.ParticlePhysics.Anomalies.Examples.StandardModel

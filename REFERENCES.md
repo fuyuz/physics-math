@@ -208,6 +208,20 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | E. H. Lieb, *Variational Principle for Many-Fermion Systems*, [Phys. Rev. Lett. 46, 457 (1981)](https://doi.org/10.1103/PhysRevLett.46.457); V. Bach, E. H. Lieb, M. Loss, J. P. Solovej, *There are no unfilled shells in unrestricted Hartree-Fock theory*, [Phys. Rev. Lett. 72, 2981 (1994)](https://doi.org/10.1103/PhysRevLett.72.2981) | Properties of the minimum of Hartree and Fock | bibliographic data only |
 | E. H. Lieb, B. Simon, *The Thomas-Fermi theory of atoms, molecules and solids*, [Adv. Math. 23, 22 (1977)](https://doi.org/10.1016/0001-8708%2877%2990108-6); E. H. Lieb, *Thomas-Fermi and related theories of atoms and molecules*, [Rev. Mod. Phys. 53, 603 (1981)](https://doi.org/10.1103/RevModPhys.53.603) | Convexity, uniqueness and scaling | bibliographic data only |
 
+### Atoms and molecules
+
+| Source | Used for | Read |
+|---|---|---|
+| E. Wigner, *Einige Folgerungen aus der Schrödingerschen Theorie für die Termstrukturen*, [Z. Phys. 43, 624 (1927)](https://doi.org/10.1007/BF01397327); C. Eckart, *The Application of Group theory to the Quantum Dynamics of Monatomic Systems*, [Rev. Mod. Phys. 2, 305 (1930)](https://doi.org/10.1103/RevModPhys.2.305) | `AtomicPhysics/Transitions/WignerEckart.lean` | bibliographic data only |
+| P. A. M. Dirac, *The quantum theory of the emission and absorption of radiation*, [Proc. R. Soc. Lond. A 114, 243 (1927)](https://doi.org/10.1098/rspa.1927.0039) | The rate of emission, here an input: `AtomicPhysics/Transitions/LightEmission.lean` | bibliographic data only |
+| G. Breit, I. I. Rabi, *Measurement of Nuclear Spin*, [Phys. Rev. 38, 2082 (1931)](https://doi.org/10.1103/PhysRev.38.2082.2) | `AtomicPhysics/AtomsInFields/BreitRabi.lean` | bibliographic data only |
+| P. S. Epstein, *The Stark Effect from the Point of View of Schroedinger's Quantum Theory*, [Phys. Rev. 28, 695 (1926)](https://doi.org/10.1103/PhysRev.28.695) | `AtomicPhysics/AtomsInFields/StarkLinear.lean`, `StarkQuadratic.lean` | bibliographic data only |
+| A. Dalgarno, J. T. Lewis, *The exact calculation of long-range forces between atoms by perturbation theory*, [Proc. R. Soc. Lond. A 233, 70 (1955)](https://doi.org/10.1098/rspa.1955.0246) | The solution of the equation of first order in closed form | bibliographic data only |
+| R. Eisenschitz, F. London, *Über das Verhältnis der van der Waalsschen Kräfte zu den homöopolaren Bindungskräften*, [Z. Phys. 60, 491 (1930)](https://doi.org/10.1007/BF01341258); F. London, *Zur Theorie und Systematik der Molekularkräfte*, [Z. Phys. 63, 245 (1930)](https://doi.org/10.1007/BF01421741); J. C. Slater, J. G. Kirkwood, *The Van Der Waals Forces in Gases*, [Phys. Rev. 37, 682 (1931)](https://doi.org/10.1103/PhysRev.37.682) | `AtomicPhysics/Molecules/London.lean`, `HydrogenDispersion.lean` | bibliographic data only |
+| M. Born, R. Oppenheimer, *Zur Quantentheorie der Molekeln*, [Ann. Phys. 389, 457 (1927)](https://doi.org/10.1002/andp.19273892002) | Nuclei at rest, here an input: `AtomicPhysics/Molecules/HydrogenMoleculeIon.lean` | bibliographic data only |
+| D. M. Dennison, *A note on the specific heat of the hydrogen molecule*, [Proc. R. Soc. Lond. A 115, 483 (1927)](https://doi.org/10.1098/rspa.1927.0105) | Ortho- and parahydrogen: `AtomicPhysics/Molecules/Rotation.lean` | bibliographic data only |
+| P. M. Morse, *Diatomic Molecules According to the Wave Mechanics. II. Vibrational Levels*, [Phys. Rev. 34, 57 (1929)](https://doi.org/10.1103/PhysRev.34.57) | `AtomicPhysics/Molecules/Morse.lean` | bibliographic data only |
+
 ### Electrons and lattice vibrations
 
 | Source | Used for | Read |
@@ -434,6 +448,15 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | A. Liénard, *Champ électrique et magnétique produit par une charge électrique concentrée en un point et animée d'un mouvement quelconque*, L'Éclairage Électrique 16, 5 (1898) | Potentials, fields and radiated power: `Electromagnetism/MovingCharge/` | bibliographic data only |
 | E. Wiechert, *Elektrodynamische Elementargesetze*, [Ann. Phys. 309, 667 (1901)](https://doi.org/10.1002/andp.19013090403) | The potentials | bibliographic data only |
 | J. Schwinger, *On the Classical Radiation of Accelerated Electrons*, [Phys. Rev. 75, 1912 (1949)](https://doi.org/10.1103/PhysRev.75.1912) | Losses in a ring, the cone of the radiation | bibliographic data only |
+
+### Guided waves and light scattered by small particles
+
+| Source | Used for | Read |
+|---|---|---|
+| Lord Rayleigh, *On the passage of electric waves through tubes, or the vibrations of dielectric cylinders*, [Philos. Mag. 43, 125 (1897)](https://doi.org/10.1080/14786449708620969) | Modes and cutoff: `Electromagnetism/GuidedWaves/Tube.lean`, `Rectangle.lean` | bibliographic data only |
+| D. Hondros, P. Debye, *Elektromagnetische Wellen an dielektrischen Drähten*, [Ann. Phys. 337, 465 (1910)](https://doi.org/10.1002/andp.19103370802); K. C. Kao, G. A. Hockham, *Dielectric-fibre surface waveguides for optical frequencies*, [Proc. IEE 113, 1151 (1966)](https://doi.org/10.1049/piee.1966.0189) | Waves guided by a dielectric; here a slab: `Electromagnetism/GuidedWaves/Slab.lean` | bibliographic data only |
+| J. W. Strutt (Lord Rayleigh), *On the light from the sky, its polarization and colour*, [Philos. Mag. 41, 107 (1871)](https://doi.org/10.1080/14786447108640452) | `Optics/SmallParticles/Scattering.lean` | bibliographic data only |
+| Lord Rayleigh, *On the transmission of light through an atmosphere containing small particles in suspension, and on the origin of the blue of the sky*, [Philos. Mag. 47, 375 (1899)](https://doi.org/10.1080/14786449908621276) | The number of molecules: `Optics/SmallParticles/Gas.lean` | bibliographic data only |
 
 ### Wave optics
 

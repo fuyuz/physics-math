@@ -19,14 +19,15 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Electrostatics, reflection and refraction | done |
 | Retarded potentials, energy of the field, dipole radiation | done |
 | Fields and radiation of a point charge in any motion (Liénard, Wiechert), losses in a storage ring | done |
-| Far field of a general source, spectrum of synchrotron radiation, radiation reaction, Cherenkov radiation | later |
+| Multipoles of charges and currents, far field and power of monochromatic sources, half-wave antenna; rectangular waveguides and cavities, transmission lines, the coaxial cable, a dielectric slab; scattering by small particles (Rayleigh, Thomson) and by a bound charge | done |
+| Far field of sources that are not monochromatic, spectrum of synchrotron radiation, radiation reaction from the field of the particle, Cherenkov radiation; losses in the walls of waveguides, circular guides and fibres, completeness of the modes of a cavity, the current in an antenna as a boundary value problem | later |
 | Electromagnetic fields in matter: polarization, interfaces, conductors, dispersion | done |
 | Averaging of the singular fields of point charges | later |
 | Quantum optics: coherent and squeezed light, photon statistics, interference of two photons, an atom in a cavity | done |
 | Lasers: Einstein's coefficients, saturated amplification, the threshold with global convergence, relaxation oscillations, the photon statistics of Scully and Lamb and its limit of large systems, the field near threshold, the line of a diffusing phase, the equations of Maxwell and Bloch as those of Lorenz, superradiance of symmetric states | done |
 | Lasers: the quantum master equation of the field and the noise from it, the diffusion of the phase from the noisy field, relaxation times near threshold, several modes and short pulses, detuning, superradiance of extended samples | later |
 | Wave optics: films, mirrors and crystals made of layers; interference and partial coherence; the solution of Rayleigh and Sommerfeld behind a screen, Fraunhofer's limit, Airy's pattern, Poisson's spot, Laue, Bragg, Debye and Waller; paraxial beams with the error of the equation, resonators | done |
-| Wave optics: absorbing layers and evanescent waves in layers, crystals for light in two and three dimensions, uniqueness of the field behind a screen (radiation condition) and the error of Kirchhoff's assumption, diffraction of vector fields, edges (Sommerfeld's exact solution), scattering by spheres (Mie), guided waves and fibres, scattering of X-rays with multiple scattering | later |
+| Wave optics: absorbing layers and evanescent waves in layers, crystals for light in two and three dimensions, uniqueness of the field behind a screen (radiation condition) and the error of Kirchhoff's assumption, diffraction of vector fields, edges (Sommerfeld's exact solution), scattering by spheres (Mie), scattering of X-rays with multiple scattering | later |
 | Special relativity, relativistic particles | done |
 | Canonical distribution, two-level system | done |
 | Thermodynamics: engines, entropy, equilibrium, potentials | done |
@@ -44,6 +45,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Quantum harmonic oscillator | done |
 | Hydrogen atom: self-adjointness, stability, ground state, energy levels, virial theorem | done |
 | Hydrogen atom: completeness of the energy levels, continuous spectrum, Runge–Lenz vector | later |
+| Atoms and molecules: vector and tensor operators, theorem of Wigner and Eckart, selection rules, lifetime of `2p` in the dipole approximation; Landé's factor, levels of Breit and Rabi, Stark effect of hydrogen; London's dispersion force, trial states for `H₂⁺`, rotation of diatomic molecules, the potential of Morse | done |
+| Atoms and molecules: Clebsch–Gordan coefficients, unbounded vector operators, resonances of an atom in an electric field, the exact coefficient of the attraction of two hydrogen atoms, retardation (Casimir and Polder), the approximation of Born and Oppenheimer with its error, the molecule `H₂`, completeness of the levels of the rotor and of the potential of Morse | later |
 | Many electrons with repulsion: theorem of Hohenberg and Kohn, functionals of Levy and Lieb, Hartree and Fock with Koopmans' theorem and Lieb's variational principle, for finitely many one-particle states; exchange, screening and plasma oscillations of the electron gas; the atom of Thomas and Fermi; a bound for helium | done |
 | Many electrons: the Hamiltonian of atoms on `L²` and the existence of ground states, existence of the atom of Thomas and Fermi, molecules (Teller's theorem), stability of matter, correlation energy, the scheme of Kohn and Sham, Wigner's crystal, the limit of heavy atoms (Lieb and Simon) | later |
 | One dimension: scattering, tunnelling through any barrier, box, square well, weak binding, two attracting points | done |
