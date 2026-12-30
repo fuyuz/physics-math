@@ -45,16 +45,17 @@ noncomputable def radius (x : Event) : ℝ := √(∑ i : Fin 3, x i.succ ^ 2)
 noncomputable def radialDisp (g : ℝ → ℝ) : VectorField :=
   fun x i => g (radius x) * x i.succ
 
-private theorem radius_sq (x : Event) : radius x ^ 2 = x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2 := by
+/-- `r² = x₁² + x₂² + x₃²`. -/
+theorem radius_sq (x : Event) : radius x ^ 2 = x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2 := by
   rw [radius, Real.sq_sqrt (Finset.sum_nonneg fun i _ => sq_nonneg _), Fin.sum_univ_three]
   rfl
 
-private theorem contDiffAt_radius (hx : 0 < radius x) {n : WithTop ℕ∞} : ContDiffAt ℝ n radius x := by
+theorem contDiffAt_radius (hx : 0 < radius x) {n : WithTop ℕ∞} : ContDiffAt ℝ n radius x := by
   have h : ContDiffAt ℝ n (fun y : Event => ∑ i : Fin 3, y i.succ ^ 2) x :=
     ContDiffAt.sum fun i _ => (contDiff_apply ℝ (fun _ : Fin 4 => ℝ) i.succ).contDiffAt.pow 2
   exact h.sqrt (Real.sqrt_pos.1 hx).ne'
 
-private theorem hasFDerivAt_radius (hx : 0 < radius x) :
+theorem hasFDerivAt_radius (hx : 0 < radius x) :
     HasFDerivAt radius ((radius x)⁻¹ • ∑ i : Fin 3, x i.succ
       • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) i.succ) x := by
   have h : HasFDerivAt (fun y : Event => ∑ i : Fin 3, y i.succ ^ 2)
