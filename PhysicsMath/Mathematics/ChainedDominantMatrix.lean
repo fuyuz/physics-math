@@ -158,7 +158,8 @@ theorem isUnit_det [DecidableEq V] (hA : IsChainedDominant A) : IsUnit A.det :=
 /-- **The inverse is nonnegative**, entry by entry. -/
 theorem inv_nonneg [DecidableEq V] (hA : IsChainedDominant A) (x y : V) : 0 ≤ A⁻¹ x y := by
   refine hA.nonneg_of_mulVec_nonneg (f := fun a => A⁻¹ a y) (fun a => ?_) x
-  have h : (A *ᵥ fun b => A⁻¹ b y) a = (A * A⁻¹) a y := rfl
+  have h : (A *ᵥ fun b => A⁻¹ b y) a = (A * A⁻¹) a y := by
+    simp only [mulVec, dotProduct, Matrix.mul_apply]
   rw [h, mul_nonsing_inv _ hA.isUnit_det, Matrix.one_apply]
   split_ifs <;> norm_num
 

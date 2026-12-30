@@ -189,7 +189,7 @@ private theorem sum_boxStep (g : (Fin d → ℤ) → ℝ) (a : Fin d → ℤ) :
     ∑ q, g (a + boxStep q)
       = ∑ i, (g (a + Pi.single i 1) + g (a + Pi.single i (-1))) := by
   rw [Fintype.sum_prod_type]
-  exact sum_congr rfl fun i _ => by rw [Fintype.sum_bool]; rfl
+  exact sum_congr rfl fun i _ => by simp [boxStep]
 
 /-- One step changes only one coordinate, and by one. -/
 private theorem boxStep_apply (q : Fin d × Bool) (i : Fin d) :

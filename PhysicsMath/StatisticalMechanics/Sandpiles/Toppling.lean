@@ -230,8 +230,9 @@ theorem IsLegal.length_le (hΔ : IsTopplingMatrix Δ) (hη : 0 ≤ η) (h : IsLe
     exact sum_nonneg fun x _ => mul_nonneg (Int.cast_nonneg (hη x)) (hΔ.meanSize_nonneg x)
   | cons x l ih =>
     have h1 := ih (sub_row_nonneg hΔ.offDiag_nonpos hη h.1) h.2
-    have h2 : ∑ y, (Δ x y : ℝ) * meanSize Δ y = 1 :=
-      congrFun hΔ.realMatrix_mulVec_meanSize x
+    have h2 : ∑ y, (Δ x y : ℝ) * meanSize Δ y = 1 := by
+      simpa only [mulVec, dotProduct, realMatrix_apply, Pi.one_apply]
+        using congrFun hΔ.realMatrix_mulVec_meanSize x
     simp only [Pi.sub_apply, Int.cast_sub, sub_mul, sum_sub_distrib, h2] at h1
     rw [List.length_cons, Nat.cast_add_one]
     linarith

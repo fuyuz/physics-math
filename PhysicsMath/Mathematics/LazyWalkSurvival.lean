@@ -124,7 +124,8 @@ theorem iterate_lazyStep_survival (t n : ℕ) :
       = (∑ i ∈ range (2 * n),
           if 0 ≤ (t - n + 1 + i : ℤ) then ((2 * t).choose (t - n + 1 + i : ℤ).toNat : ℝ) else 0)
         / 4 ^ t := by
-  change _ = middle t n / 4 ^ t
+  suffices lazyStep^[t] (fun m => if m = 0 then 0 else 1) n = middle t n / 4 ^ t by
+    simpa only [middle, evenChoose] using this
   induction t generalizing n with
   | zero =>
     cases n with

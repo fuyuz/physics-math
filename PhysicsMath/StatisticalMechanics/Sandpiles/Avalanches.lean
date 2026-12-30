@@ -129,7 +129,8 @@ theorem IsTopplingMatrix.green_le (hΔ : IsTopplingMatrix Δ) (y : V) {f : V →
     (h : Pi.single y 1 ≤ realMatrix Δ *ᵥ f) (x : V) : green Δ x y ≤ f x := by
   refine hΔ.le_of_mulVec_le (f := fun a => green Δ a y) ?_ x
   refine le_of_eq_of_le (funext fun a => ?_) h
-  have e : (realMatrix Δ *ᵥ fun b => green Δ b y) a = (realMatrix Δ * green Δ) a y := rfl
+  have e : (realMatrix Δ *ᵥ fun b => green Δ b y) a = (realMatrix Δ * green Δ) a y := by
+    simp only [mulVec, dotProduct, Matrix.mul_apply]
   rw [e, hΔ.realMatrix_mul_green, Matrix.one_apply, Pi.single_apply]
 
 /-- **With a loss at every toppling there is no large avalanche**: if every toppling takes at
@@ -138,8 +139,7 @@ theorem IsTopplingMatrix.meanSize_le_inv (hΔ : IsTopplingMatrix Δ) {m : ℝ} (
     (h : ∀ x, m ≤ ∑ y, (Δ x y : ℝ)) (x : V) : meanSize Δ x ≤ m⁻¹ := by
   refine hΔ.meanSize_le (f := fun _ => m⁻¹) (fun a => ?_) x
   have e : (realMatrix Δ *ᵥ fun _ => m⁻¹) a = (∑ y, (Δ a y : ℝ)) * m⁻¹ := by
-    rw [sum_mul]
-    rfl
+    simp only [mulVec, dotProduct, realMatrix_apply, sum_mul]
   rw [e, Pi.one_apply, ← mul_inv_cancel₀ hm.ne']
   exact mul_le_mul_of_nonneg_right (h a) (inv_nonneg.2 hm.le)
 
