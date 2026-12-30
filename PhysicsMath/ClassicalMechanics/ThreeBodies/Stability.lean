@@ -9,8 +9,8 @@ public import PhysicsMath.Mathematics.GyroscopicLinearSystem
 Near an equilibrium `p` the equations of the restricted three-body problem are, to first order,
 `ξ'' + 2i ξ' = DF(p) ξ`. At the triangular points the characteristic polynomial is
 `λ⁴ + λ² + (27/4) μ(1 - μ)`, and every solution is bounded exactly if `27 μ(1 - μ) < 1`
-(**Routh's** condition), that is for `μ < 0.0385…`, a mass ratio above about `24.96`. The collinear points are
-unstable for every `μ`.
+(**Routh's** condition), that is for `μ < 0.0385…`, a mass ratio above about `24.96`.
+The collinear points are unstable for every `μ`.
 
 This is **linear** stability only. That the triangular points are stable for the full equations
 (for most `μ` below Routh's value, by the theory of Kolmogorov, Arnold and Moser) is not claimed.
