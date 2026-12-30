@@ -30,6 +30,7 @@ solutions of the geodesic equation.
 - `isGeodesic_iff_isGeodesicOn_univ`: on all of `ℝ` this is `IsGeodesic`
 - `IsGeodesicOn.contDiffOn`: on an open set, a geodesic is `C²`
 - `IsGeodesicOn.metric_velocity_eq`: `g_μν u^μ u^ν` is constant on an interval
+- `hasDerivAt_covariant_velocity`: `d(g_kμ u^μ)/dλ = ½ (∂_k g_μν) u^μ u^ν`
 - `IsGeodesicOn.eqOn_of_initial`: a geodesic is fixed by position and velocity at one value
 - `exists_isGeodesicOn`: for every point of the chart and every velocity there is a geodesic
 
@@ -181,6 +182,57 @@ theorem IsGeodesicOn.metric_velocity_eq (hx : IsGeodesicOn g x s) (hs : IsOpen s
   hs.is_const_of_deriv_eq_zero hs'
     (fun _ hl => (hx.hasDerivAt_metric_velocity hl).differentiableAt.differentiableWithinAt)
     (fun _ hl => (hx.hasDerivAt_metric_velocity hl).deriv) h₁ h₂
+
+/-- **The covariant velocity** changes along a geodesic by
+`d(g_kμ u^μ)/dλ = ½ (∂_k g_μν) u^μ u^ν`. -/
+theorem hasDerivAt_covariant_velocity (hx : IsGeodesicOn g x s) {l : ℝ} (hl : l ∈ s)
+    (k : Fin n) :
+    HasDerivAt (fun t => (g.toFun (x t) *ᵥ deriv x t) k)
+      (deriv x l ⬝ᵥ (matrixDeriv k g.toFun (x l) *ᵥ deriv x l) / 2) l := by
+  have hmem := hx.mem_domain l hl
+  set v := deriv x l with hv
+  set G := geodesicTerm g (x l) v with hG
+  set D := ∑ c, v c • matrixDeriv c g.toFun (x l) with hD
+  have hvel : ∀ i, HasDerivAt (fun t => deriv x t i) (-G i) l := fun i =>
+    hasDerivAt_pi.1 (hx.equation l hl) i
+  have h : HasDerivAt (fun t => (g.toFun (x t) *ᵥ deriv x t) k)
+      (∑ b, (D k b * v b + g.toFun (x l) k b * (-G b))) l := by
+    have h := HasDerivAt.fun_sum (u := Finset.univ) fun b _ =>
+      (hasDerivAt_metric_comp (hx.differentiableAt l hl) hmem k b).fun_mul (hvel b)
+    exact h
+  refine h.congr_deriv ?_
+  have hDg : ∀ c, matrixDeriv c g.toFun (x l) = (g.christoffel (x l) c)ᵀ * g.toFun (x l)
+      + g.toFun (x l) * g.christoffel (x l) c := fun c => g.matrixDeriv_metric hmem c
+  have hDv : D *ᵥ v - g.toFun (x l) *ᵥ G
+      = ∑ c, v c • ((g.christoffel (x l) c)ᵀ *ᵥ (g.toFun (x l) *ᵥ v)) := by
+    rw [hD, hG, geodesicTerm, Matrix.sum_mulVec, Matrix.mulVec_sum, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun c _ => ?_
+    rw [hDg, Matrix.smul_mulVec, Matrix.mulVec_smul, ← smul_sub, Matrix.add_mulVec,
+      Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, add_sub_cancel_right]
+  have hsum : ∑ b, (D k b * v b + g.toFun (x l) k b * (-G b))
+      = (D *ᵥ v - g.toFun (x l) *ᵥ G) k := by
+    simp only [Pi.sub_apply, Matrix.mulVec, dotProduct, mul_neg, Finset.sum_add_distrib,
+      Finset.sum_neg_distrib, sub_eq_add_neg]
+  have hsw : (∑ c, v c • ((g.christoffel (x l) c)ᵀ *ᵥ (g.toFun (x l) *ᵥ v))) k
+      = v ⬝ᵥ (((g.christoffel (x l) k)ᵀ * g.toFun (x l)) *ᵥ v) := by
+    rw [Finset.sum_apply, dotProduct]
+    refine Finset.sum_congr rfl fun c _ => ?_
+    rw [Pi.smul_apply, smul_eq_mul, ← Matrix.mulVec_mulVec]
+    have e : (fun e => (g.christoffel (x l) c)ᵀ k e) = fun e => (g.christoffel (x l) k)ᵀ c e :=
+      funext fun e => by
+        rw [Matrix.transpose_apply, Matrix.transpose_apply, g.christoffel_symm hmem]
+    exact congrArg (v c * ·) (congrArg (· ⬝ᵥ (g.toFun (x l) *ᵥ v)) e)
+  rw [hsum, hDv, hsw]
+  -- the quadratic form of `Γ_kᵀ g` is half of that of `∂_k g`
+  set N := (g.christoffel (x l) k)ᵀ * g.toFun (x l) with hN
+  have hNt : Nᵀ = g.toFun (x l) * g.christoffel (x l) k := by
+    rw [hN, Matrix.transpose_mul, Matrix.transpose_transpose, g.transpose_eq hmem]
+  have hNN : N + Nᵀ = matrixDeriv k g.toFun (x l) := by
+    rw [hNt, hN, ← hDg]
+  have hq : v ⬝ᵥ (Nᵀ *ᵥ v) = v ⬝ᵥ (N *ᵥ v) := by
+    rw [Matrix.mulVec_transpose, dotProduct_comm, ← Matrix.dotProduct_mulVec]
+  rw [← hNN, Matrix.add_mulVec, dotProduct_add, hq]
+  ring
 
 /-- The vector field `(x, v) ↦ (v, -Γ(x) v v)` of the geodesic equation is `C¹` over the
 chart. -/
