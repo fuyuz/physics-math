@@ -267,6 +267,22 @@ private noncomputable def planeCLM (s : ℝ) : (Fin 2 → ℝ) →L[ℝ] ℂ :=
 private theorem planeCLM_apply (s : ℝ) (x : Fin 2 → ℝ) : planeCLM s x = ⟨x 0, s * x 1⟩ := by
   apply Complex.ext <;> simp [planeCLM]
 
+/-- The chain rule for `stereographic`. -/
+theorem partialDeriv_stereographic_comp {g : (Fin 2 → ℝ) → ℂ} {L : (Fin 2 → ℝ) →L[ℝ] ℂ}
+    {x : Fin 2 → ℝ} (hg : HasFDerivAt g L x) (i : Fin 2) :
+    partialDeriv i (fun y => stereographic (g y)) x
+      = stereographicDeriv (g x) (L (Pi.single i 1)) := by
+  have hF : DifferentiableAt ℝ (fun y => stereographic (g y)) x :=
+    DifferentiableAt.comp (g := stereographic) x
+      ((contDiff_stereographic (n := 1)).differentiable one_ne_zero _) hg.differentiableAt
+  have h1 : HasDerivAt (fun t : ℝ => x + t • Pi.single i 1) (Pi.single i 1) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (Pi.single i (1 : ℝ))).const_add x
+  have h2 : HasDerivAt (fun t : ℝ => g (x + t • Pi.single i 1)) (L (Pi.single i 1)) 0 :=
+    hg.comp_hasDerivAt_of_eq 0 h1 (by simp)
+  have h3 := hasDerivAt_stereographic h2
+  simp only [zero_smul, add_zero] at h3
+  exact (hF.hasFDerivAt.hasLineDerivAt (Pi.single i 1)).unique h3
+
 /-- The partial derivatives of the stereographic image of a holomorphic function of `z` or `z̄`. -/
 private theorem partialDeriv_stereographic {w : ℂ → ℂ} {w' : ℂ} {x : Fin 2 → ℝ} (s : ℝ)
     (hw : HasDerivAt w w' ⟨x 0, s * x 1⟩) :
@@ -279,22 +295,10 @@ private theorem partialDeriv_stereographic {w : ℂ → ℂ} {w' : ℂ} {x : Fin
   have hwL : HasFDerivAt w L (planeCLM s x) := hw.hasFDerivAt.restrictScalars ℝ
   have hc : HasFDerivAt (fun y => w (planeCLM s y)) (L ∘L planeCLM s) x :=
     hwL.comp x (planeCLM s).hasFDerivAt
-  have hst : DifferentiableAt ℝ stereographic (w (planeCLM s x)) :=
-    (contDiff_stereographic (n := 1)).differentiable one_ne_zero _
-  have hF : DifferentiableAt ℝ (fun y => stereographic (w (planeCLM s y))) x :=
-    DifferentiableAt.comp (g := stereographic) x hst hc.differentiableAt
   have key : ∀ i : Fin 2, partialDeriv i (fun y => stereographic (w (planeCLM s y))) x
       = stereographicDeriv (w (planeCLM s x)) (planeCLM s (Pi.single i 1) * w') := fun i => by
-    have h1 : HasDerivAt (fun t : ℝ => x + t • Pi.single i 1) (Pi.single i 1) 0 := by
-      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (Pi.single i (1 : ℝ))).const_add x
-    have h2 : HasDerivAt (fun t : ℝ => w (planeCLM s (x + t • Pi.single i 1)))
-        (planeCLM s (Pi.single i 1) * w') 0 := by
-      have h3 := hc.comp_hasDerivAt_of_eq 0 h1 (by simp)
-      refine h3.congr_deriv ?_
-      simp [hL]
-    have h4 := hasDerivAt_stereographic h2
-    simp only [zero_smul, add_zero] at h4
-    exact (hF.hasFDerivAt.hasLineDerivAt (Pi.single i 1)).unique h4
+    rw [partialDeriv_stereographic_comp hc i]
+    simp [hL]
   refine ⟨?_, ?_⟩
   · rw [key 0]
     congr 1
@@ -374,7 +378,7 @@ theorem contDiff_powerSkyrmion (s lam : ℝ) (n : ℕ) {k : ℕ∞ω} :
   exact contDiff_stereographic.comp h
 
 /-- The radial profile of the densities of `powerSkyrmion`. -/
-private noncomputable def powerDensity (lam : ℝ) (n : ℕ) (r : ℝ) : ℝ :=
+noncomputable def powerDensity (lam : ℝ) (n : ℕ) (r : ℝ) : ℝ :=
   4 * n ^ 2 * (r / lam) ^ (2 * (n - 1)) / lam ^ 2 / (1 + (r / lam) ^ (2 * n)) ^ 2
 
 private theorem densities_powerSkyrmion {lam : ℝ} (hs : s = 1 ∨ s = -1) (n : ℕ)
@@ -407,7 +411,7 @@ private theorem densities_powerSkyrmion {lam : ℝ} (hs : s = 1 ∨ s = -1) (n :
     ring
 
 /-- `∫ f(|x|)` over the plane for the radial profile: `4πn`. -/
-private theorem integral_powerDensity {lam : ℝ} (hlam : 0 < lam) {n : ℕ} (hn : 0 < n) :
+theorem integral_powerDensity {lam : ℝ} (hlam : 0 < lam) {n : ℕ} (hn : 0 < n) :
     ∫ x : Fin 2 → ℝ, powerDensity lam n (radius x) = 4 * π * n := by
   have hd : ∀ r : ℝ, HasDerivAt (fun r => -(2 * n / (1 + (r / lam) ^ (2 * n))))
       (r * powerDensity lam n r) r := fun r => by
@@ -447,7 +451,7 @@ private theorem integral_powerDensity {lam : ℝ} (hlam : 0 < lam) {n : ℕ} (hn
   rw [hint, zero_div, zero_pow (by omega), add_zero]
   ring
 
-private theorem integrable_powerDensity {lam : ℝ} (hlam : 0 < lam) {n : ℕ} (hn : 0 < n) :
+theorem integrable_powerDensity {lam : ℝ} (hlam : 0 < lam) {n : ℕ} (hn : 0 < n) :
     Integrable fun x : Fin 2 → ℝ => powerDensity lam n (radius x) := by
   refine Integrable.of_integral_ne_zero ?_
   rw [integral_powerDensity hlam hn]
