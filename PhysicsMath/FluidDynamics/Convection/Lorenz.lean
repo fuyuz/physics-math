@@ -316,7 +316,8 @@ private theorem heatResidual_roll {k : ℝ} {A B C B' C' : ℝ → ℝ} {J : Set
   have u2 : rollVelocity k A x 2 = A (x 0) * k * cos (k * x 1) * sin (π * x 3) := rfl
   have pyth := sin_sq_add_cos_sq (k * x 1)
   have s2 : sin (2 * π * x 3) = 2 * sin (π * x 3) * cos (π * x 3) := by rw [mul_assoc, sin_two_mul]
-  have c2 : cos (2 * π * x 3) = cos (π * x 3) ^ 2 - sin (π * x 3) ^ 2 := by rw [mul_assoc, cos_two_mul']
+  have c2 : cos (2 * π * x 3) = cos (π * x 3) ^ 2 - sin (π * x 3) ^ 2 := by
+    rw [mul_assoc, cos_two_mul']
   have s3 : sin (3 * π * x 3) = sin (π * x 3) * (cos (π * x 3) ^ 2 - sin (π * x 3) ^ 2)
         + cos (π * x 3) * (2 * sin (π * x 3) * cos (π * x 3)) := by
     rw [show 3 * π * x 3 = π * x 3 + 2 * π * x 3 by ring, sin_add, s2, c2]
