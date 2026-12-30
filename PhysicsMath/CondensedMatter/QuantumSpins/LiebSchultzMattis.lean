@@ -249,6 +249,79 @@ private theorem sum_twist_groundState (hL : Even L) (hn : Odd n)
     rw [hsign σ h0, hcψ, map_mul, mul_mul_mul_comm (conj c), hcc, one_mul, mul_neg]
   exact CharZero.eq_neg_self_iff.1 hsum
 
+/-- The transverse exchange of the ring in a normalized state is at least `-L s (s+1)`. -/
+private theorem neg_le_re_sum_transverse (hbond : ∀ x : ZMod L, x ≠ x + 1)
+    {ψ : Config (fun _ : ZMod L => Fin (n + 1)) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) :
+    -((L : ℝ) * (n / 2 * (n / 2 + 1)))
+      ≤ (star ψ ⬝ᵥ ((∑ x : ZMod L, transverse n x (x + 1)) *ᵥ ψ)).re := by
+  have h : ∀ x : ZMod L, -(n / 2 * (n / 2 + 1))
+      ≤ (star ψ ⬝ᵥ (transverse n x (x + 1) *ᵥ ψ)).re := by
+    intro x
+    have hpos := posSemidef_transverse n (hbond x) (e := -1) (by norm_num)
+      (a₁ := 0) (a₂ := 1) (c := 2) fun F => Fin.sum_univ_three F
+    have h := (Complex.nonneg_iff.1 (hpos.dotProduct_mulVec_nonneg ψ)).1
+    rw [← transverse, sub_mulVec, dotProduct_sub, smul_mulVec, smul_mulVec, one_mulVec,
+      dotProduct_smul, dotProduct_smul, hψ] at h
+    simp only [smul_eq_mul, mul_one, Complex.ofReal_neg, Complex.ofReal_one, neg_one_mul,
+      sub_neg_eq_add, Complex.add_re, Complex.ofReal_re] at h
+    linarith
+  rw [sum_mulVec, dotProduct_sum, Complex.re_sum]
+  refine le_trans (le_of_eq ?_) (sum_le_sum fun x _ => h x)
+  rw [sum_const, card_univ, ZMod.card, nsmul_eq_mul, mul_neg]
+
+/-- **The energy of the twisted states**: the mean energies of an eigenstate twisted in the two
+directions exceed its energy by at most `2π² J s (s+1) / L` on average. -/
+private theorem re_twisted_energy_add_le (hbond : ∀ x : ZMod L, x ≠ x + 1) (hJ : 0 ≤ J)
+    {ψ : Config (fun _ : ZMod L => Fin (n + 1)) → ℂ}
+    (heigen : heisenberg n (ringCoupling (L := L) J) *ᵥ ψ = (E : ℂ) • ψ)
+    (hψ : star ψ ⬝ᵥ ψ = 1) :
+    (star (twist n * ψ) ⬝ᵥ (heisenberg n (ringCoupling (L := L) J) *ᵥ (twist n * ψ))).re
+      + (star (star (twist n) * ψ)
+          ⬝ᵥ (heisenberg n (ringCoupling (L := L) J) *ᵥ (star (twist n) * ψ))).re
+      ≤ 2 * (E + 2 * Real.pi ^ 2 * J * (n / 2 * (n / 2 + 1)) / L) := by
+  set H := heisenberg n (ringCoupling (L := L) J) with hH
+  have hLne : (L : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne L)
+  set X : SpinOp (ZMod L) n := ∑ x : ZMod L, transverse n x (x + 1) with hX
+  have hexp : star (twist n * ψ) ⬝ᵥ (H *ᵥ (twist n * ψ))
+        + star (star (twist n) * ψ) ⬝ᵥ (H *ᵥ (star (twist n) * ψ))
+      = 2 * (star ψ ⬝ᵥ (H *ᵥ ψ))
+        + (2 * J * (Real.cos (2 * Real.pi / L) - 1) : ℝ) * (star ψ ⬝ᵥ (X *ᵥ ψ)) := by
+    have hentry : ∀ σ τ, (conj (twist n σ) * twist n τ + twist n σ * conj (twist n τ)) * H σ τ
+        = 2 * H σ τ + (2 * J * (Real.cos (2 * Real.pi / L) - 1) : ℝ) * X σ τ := by
+      intro σ τ
+      rw [hH, heisenberg_ringCoupling, hX]
+      simp only [Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul, mul_sum, ← sum_add_distrib]
+      refine sum_congr rfl fun x _ => ?_
+      rw [mul_left_comm, spinDot_twist n (hbond x) rfl]
+      push_cast
+      ring
+    simp only [dotProduct, mulVec, mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun σ _ => sum_congr rfl fun τ _ => ?_
+    simp only [Pi.star_apply, Pi.mul_apply, Complex.star_def, map_mul, Complex.conj_conj]
+    linear_combination (conj (ψ σ) * ψ τ) * hentry σ τ
+  have henergy : star ψ ⬝ᵥ (H *ᵥ ψ) = (E : ℂ) := by
+    rw [heigen, dotProduct_smul, hψ, smul_eq_mul, mul_one]
+  have hX_ge : -((L : ℝ) * (n / 2 * (n / 2 + 1))) ≤ (star ψ ⬝ᵥ (X *ᵥ ψ)).re :=
+    neg_le_re_sum_transverse n hbond hψ
+  rw [← Complex.add_re, hexp, henergy, Complex.add_re, Complex.re_ofReal_mul]
+  have h2 : ((2 : ℂ) * (E : ℂ)).re = 2 * E := by
+    rw [← Complex.ofReal_ofNat, ← Complex.ofReal_mul, Complex.ofReal_re]
+  rw [h2]
+  set c := Real.cos (2 * Real.pi / L) with hc
+  have hc1 : c ≤ 1 := Real.cos_le_one _
+  have hc2 : 1 - (2 * Real.pi / L) ^ 2 / 2 ≤ c := Real.one_sub_sq_div_two_le_cos
+  have hS : (0 : ℝ) ≤ n / 2 * (n / 2 + 1) := by positivity
+  have h3 := mul_le_mul_of_nonneg_left hX_ge
+    (mul_nonneg (mul_nonneg zero_le_two hJ) (sub_nonneg.2 hc1))
+  have h4 := mul_le_mul_of_nonneg_left (show 1 - c ≤ (2 * Real.pi / L) ^ 2 / 2 by linarith)
+    (mul_nonneg (mul_nonneg zero_le_two hJ) (mul_nonneg (Nat.cast_nonneg L) hS))
+  have h5 : 2 * J * (L * (n / 2 * (n / 2 + 1))) * ((2 * Real.pi / L) ^ 2 / 2)
+      = 4 * Real.pi ^ 2 * J * (n / 2 * (n / 2 + 1)) / L := by
+    field_simp
+    ring
+  rw [h5] at h4
+  linear_combination h3 + h4
+
 /-- **Lieb–Schultz–Mattis**: for half-odd-integer spins on a ring of even length with a unique
 ground state there is a normalized state orthogonal to the ground state whose energy is at most
 `2π² J s (s+1) / L` higher. -/
@@ -258,7 +331,6 @@ theorem liebSchultzMattis (hL : Even L) (hn : Odd n) (hJ : 0 ≤ J)
       ∧ (star φ ⬝ᵥ (heisenberg n (ringCoupling (L := L) J) *ᵥ φ)).re
         ≤ E + 2 * Real.pi ^ 2 * J * (n / 2 * (n / 2 + 1)) / L := by
   set H := heisenberg n (ringCoupling (L := L) J) with hH
-  have hLne : (L : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne L)
   have : Fact (1 < L) := ⟨by
     obtain ⟨M, hM⟩ := hL
     have := NeZero.ne L
@@ -286,62 +358,8 @@ theorem liebSchultzMattis (hL : Even L) (hn : Odd n) (hJ : 0 ≤ J)
       refine sum_congr rfl fun σ _ => ?_
       simp only [Pi.star_apply, Pi.mul_apply, Complex.star_def, map_mul, Complex.conj_conj]
       ring
-  set X : SpinOp (ZMod L) n := ∑ x : ZMod L, transverse n x (x + 1) with hX
-  have hexp : star (twist n * ψ) ⬝ᵥ (H *ᵥ (twist n * ψ))
-        + star (star (twist n) * ψ) ⬝ᵥ (H *ᵥ (star (twist n) * ψ))
-      = 2 * (star ψ ⬝ᵥ (H *ᵥ ψ))
-        + (2 * J * (Real.cos (2 * Real.pi / L) - 1) : ℝ) * (star ψ ⬝ᵥ (X *ᵥ ψ)) := by
-    have hentry : ∀ σ τ, (conj (twist n σ) * twist n τ + twist n σ * conj (twist n τ)) * H σ τ
-        = 2 * H σ τ + (2 * J * (Real.cos (2 * Real.pi / L) - 1) : ℝ) * X σ τ := by
-      intro σ τ
-      rw [hH, heisenberg_ringCoupling, hX]
-      simp only [Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul, mul_sum, ← sum_add_distrib]
-      refine sum_congr rfl fun x _ => ?_
-      rw [mul_left_comm, spinDot_twist n (hbond x) rfl]
-      push_cast
-      ring
-    simp only [dotProduct, mulVec, mul_sum, ← sum_add_distrib]
-    refine sum_congr rfl fun σ _ => sum_congr rfl fun τ _ => ?_
-    simp only [Pi.star_apply, Pi.mul_apply, Complex.star_def, map_mul, Complex.conj_conj]
-    linear_combination (conj (ψ σ) * ψ τ) * hentry σ τ
-  have henergy : star ψ ⬝ᵥ (H *ᵥ ψ) = (E : ℂ) := by
-    rw [hψ.eigen, dotProduct_smul, hψ.normalized, smul_eq_mul, mul_one]
-  have hX_ge : -((L : ℝ) * (n / 2 * (n / 2 + 1))) ≤ (star ψ ⬝ᵥ (X *ᵥ ψ)).re := by
-    have h : ∀ x : ZMod L, -(n / 2 * (n / 2 + 1))
-        ≤ (star ψ ⬝ᵥ (transverse n x (x + 1) *ᵥ ψ)).re := by
-      intro x
-      have hpos := posSemidef_transverse n (hbond x) (e := -1) (by norm_num)
-        (a₁ := 0) (a₂ := 1) (c := 2) fun F => Fin.sum_univ_three F
-      have h := (Complex.nonneg_iff.1 (hpos.dotProduct_mulVec_nonneg ψ)).1
-      rw [← transverse, sub_mulVec, dotProduct_sub, smul_mulVec, smul_mulVec, one_mulVec,
-        dotProduct_smul, dotProduct_smul, hψ.normalized] at h
-      simp only [smul_eq_mul, mul_one, Complex.ofReal_neg, Complex.ofReal_one, neg_one_mul,
-        sub_neg_eq_add, Complex.add_re, Complex.ofReal_re] at h
-      linarith
-    rw [hX, sum_mulVec, dotProduct_sum, Complex.re_sum]
-    refine le_trans (le_of_eq ?_) (sum_le_sum fun x _ => h x)
-    rw [sum_const, card_univ, ZMod.card, nsmul_eq_mul, mul_neg]
-  have htot : (star (twist n * ψ) ⬝ᵥ (H *ᵥ (twist n * ψ))).re
-        + (star (star (twist n) * ψ) ⬝ᵥ (H *ᵥ (star (twist n) * ψ))).re
-      ≤ 2 * (E + 2 * Real.pi ^ 2 * J * (n / 2 * (n / 2 + 1)) / L) := by
-    rw [← Complex.add_re, hexp, henergy, Complex.add_re, Complex.re_ofReal_mul]
-    have h2 : ((2 : ℂ) * (E : ℂ)).re = 2 * E := by
-      rw [← Complex.ofReal_ofNat, ← Complex.ofReal_mul, Complex.ofReal_re]
-    rw [h2]
-    set c := Real.cos (2 * Real.pi / L) with hc
-    have hc1 : c ≤ 1 := Real.cos_le_one _
-    have hc2 : 1 - (2 * Real.pi / L) ^ 2 / 2 ≤ c := Real.one_sub_sq_div_two_le_cos
-    have hS : (0 : ℝ) ≤ n / 2 * (n / 2 + 1) := by positivity
-    have h3 := mul_le_mul_of_nonneg_left hX_ge
-      (mul_nonneg (mul_nonneg zero_le_two hJ) (sub_nonneg.2 hc1))
-    have h4 := mul_le_mul_of_nonneg_left (show 1 - c ≤ (2 * Real.pi / L) ^ 2 / 2 by linarith)
-      (mul_nonneg (mul_nonneg zero_le_two hJ) (mul_nonneg (Nat.cast_nonneg L) hS))
-    have h5 : 2 * J * (L * (n / 2 * (n / 2 + 1))) * ((2 * Real.pi / L) ^ 2 / 2)
-        = 4 * Real.pi ^ 2 * J * (n / 2 * (n / 2 + 1)) / L := by
-      field_simp
-      ring
-    rw [h5] at h4
-    linear_combination h3 + h4
+  have htot := re_twisted_energy_add_le n hbond hJ hψ.eigen hψ.normalized
+  rw [← hH] at htot
   have htw : ∀ σ : Config fun _ : ZMod L => Fin (n + 1), conj (twist n σ) * twist n σ = 1 :=
     fun σ => conj_twist_mul n σ
   have htw' : ∀ σ, conj (star (twist n) σ) * (star (twist n) : _ → ℂ) σ = 1 := fun σ => by
