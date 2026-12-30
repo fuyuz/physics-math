@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.ClassicalFieldTheory.VacuumDecay.Bounce
+public import PhysicsMath.Mathematics.RadialIntegralFour
 
 /-!
 # The bounce of Fubini
@@ -186,12 +187,7 @@ theorem bounceAction_fubini (hl : 0 < l) (hR : 0 < R) :
     have := hl.ne'
     field_simp
     ring
-  have hV : volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin 4)) 1) = π ^ 2 / 2 := by
-    rw [measureReal_def, InnerProductSpace.volume_ball_of_dim_even (k := 2) (by simp),
-      finrank_euclideanSpace_fin, ENNReal.ofReal_one, one_pow, one_mul,
-      ENNReal.toReal_ofReal (by positivity)]
-    norm_num [Nat.factorial]
-  rw [hI, hV]
+  rw [hI, PhysicsMath.Mathematics.volume_real_unit_ball_fin_four]
   have := hl.ne'
   push_cast
   field_simp

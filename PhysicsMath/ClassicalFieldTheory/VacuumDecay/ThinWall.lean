@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.ClassicalFieldTheory.Solitons.Quartic
+public import PhysicsMath.Mathematics.RadialIntegralFour
 public import PhysicsMath.StatisticalMechanics.Nucleation.Avrami
 public import PhysicsMath.StatisticalMechanics.Nucleation.Barrier
 
@@ -110,16 +111,10 @@ theorem thinWallAction_radius (hd : 1 ≤ d) (hε : ε ≠ 0) :
   field_simp
   ring
 
-private theorem unitBallVolume_four : unitBallVolume 4 = π ^ 2 / 2 := by
-  rw [unitBallVolume, measureReal_def, InnerProductSpace.volume_ball_of_dim_even (k := 2) (by simp),
-    finrank_euclideanSpace_fin, ENNReal.ofReal_one, one_pow, one_mul,
-    ENNReal.toReal_ofReal (by positivity)]
-  norm_num [Nat.factorial]
-
 /-- In four dimensions the action is `2π² R³ σ - π² R⁴ ε/2`. -/
 theorem thinWallAction_four (σ ε R : ℝ) :
     thinWallAction 4 σ ε R = 2 * π ^ 2 * R ^ 3 * σ - π ^ 2 / 2 * R ^ 4 * ε := by
-  rw [thinWallAction, unitBallVolume_four, show 4 - 1 = 3 from rfl, Nat.cast_ofNat]
+  rw [thinWallAction, unitBallVolume, PhysicsMath.Mathematics.volume_real_unit_ball_fin_four, show 4 - 1 = 3 from rfl, Nat.cast_ofNat]
   ring
 
 /-- **The action of Coleman's bubble** `27 π² σ⁴/(2 ε³)`, at `R₀ = 3σ/ε`. -/
@@ -129,7 +124,7 @@ theorem thinWallAction_radius_four (hε : ε ≠ 0) :
     rw [thinWallRadius]
     push_cast
     ring
-  rw [← h, thinWallAction_radius (by norm_num) hε, unitBallVolume_four,
+  rw [← h, thinWallAction_radius (by norm_num) hε, unitBallVolume, PhysicsMath.Mathematics.volume_real_unit_ball_fin_four,
     show 4 - 1 = 3 from rfl, Nat.cast_ofNat]
   field_simp
   ring

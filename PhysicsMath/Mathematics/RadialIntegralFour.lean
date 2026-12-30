@@ -12,6 +12,7 @@ public import PhysicsMath.Mathematics.Radius
 `radius`, and `∫ ρ⁴ / (|y|² + ρ²)⁴ dy = π²/6`. Pure analysis; no physical assumption is used.
 
 ## Main results
+- `volume_real_unit_ball_fin_four`
 - `integral_comp_radius_fin_four`
 - `integral_inv_radiusSq_add_pow_four`, `integrable_inv_radiusSq_add_pow_four`
 -/
@@ -23,16 +24,19 @@ open scoped Topology
 
 namespace PhysicsMath.Mathematics
 
+/-- The unit ball of `ℝ⁴` has the volume `π²/2`. -/
+theorem volume_real_unit_ball_fin_four :
+    volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin 4)) 1) = π ^ 2 / 2 := by
+  rw [measureReal_def, InnerProductSpace.volume_ball_of_dim_even (k := 2) (by simp),
+    finrank_euclideanSpace_fin, ENNReal.ofReal_one, one_pow, one_mul,
+    ENNReal.toReal_ofReal (by positivity)]
+  norm_num [Nat.factorial]
+
 /-- **Polar coordinates**: `∫ f(|y|) dy = 2π² ∫_0^∞ r³ f(r) dr` in four dimensions. -/
 theorem integral_comp_radius_fin_four {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (f : ℝ → E) :
     ∫ y : Fin 4 → ℝ, f (radius y) = (2 * π ^ 2) • ∫ r in Ioi (0 : ℝ), r ^ 3 • f r := by
-  have hball : volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin 4)) 1) = π ^ 2 / 2 := by
-    rw [measureReal_def, InnerProductSpace.volume_ball_of_dim_even (k := 2) (by simp),
-      finrank_euclideanSpace_fin, ENNReal.ofReal_one, one_pow, one_mul]
-    rw [ENNReal.toReal_ofReal (by positivity)]
-    norm_num [Nat.factorial]
-  rw [integral_comp_radius, hball, show (4 : ℕ) - 1 = 3 from rfl]
+  rw [integral_comp_radius, volume_real_unit_ball_fin_four, show (4 : ℕ) - 1 = 3 from rfl]
   congr 1
   push_cast
   ring

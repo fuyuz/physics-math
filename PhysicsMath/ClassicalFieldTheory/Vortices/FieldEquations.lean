@@ -64,21 +64,14 @@ structure SolvesBogomolny (s : ℝ) (A : (Fin 2 → ℝ) → Fin 2 → ℝ) (φ 
   covariant : ∀ x ∈ U, covDeriv A φ 0 x + I * s * covDeriv A φ 1 x = 0
   magnetic : ∀ x ∈ U, magneticField A x = s * (1 - normSq (φ x)) / 2
 
-private theorem partialDeriv_eq_line {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : (Fin 2 → ℝ) → E} (hf : DifferentiableAt ℝ f x) (i : Fin 2) :
-    HasDerivAt (fun t : ℝ => f (x + t • Pi.single i 1)) (partialDeriv i f x) 0 := by
-  have h0 : x + (0 : ℝ) • (Pi.single i 1 : Fin 2 → ℝ) = x := by simp
-  have h := hasDerivAt_line_partialDeriv (f := f) (x := x) (i := i) (t := 0) (by rwa [h0])
-  rwa [h0] at h
-
 private theorem partialDeriv_normSq (hφ : DifferentiableAt ℝ φ x) (i : Fin 2) :
     partialDeriv i (fun y => normSq (φ y)) x = 2 * (conj (φ x) * partialDeriv i φ x).re := by
-  have h := partialDeriv_eq_line hφ i
+  have h := hasDerivAt_line_partialDeriv_zero hφ i
   have h1 := h.norm_sq
   have hd : DifferentiableAt ℝ (fun y => normSq (φ y)) x := by
     simp only [normSq_eq_norm_sq]
     exact hφ.norm_sq ℝ
-  refine (partialDeriv_eq_line hd i).unique ?_
+  refine (hasDerivAt_line_partialDeriv_zero hd i).unique ?_
   simp only [normSq_eq_norm_sq]
   refine h1.congr_deriv ?_
   simp only [zero_smul, add_zero, Complex.inner, mul_re, conj_re, conj_im]
@@ -107,12 +100,12 @@ private theorem covDeriv_covDeriv (hφ : ContDiffAt ℝ 2 φ x)
         - I * A x i * covDeriv A φ j x := by
   have hd : DifferentiableAt ℝ φ x := hφ.differentiableAt two_ne_zero
   have hdj := differentiableAt_partialDeriv_of_contDiffAt hφ j
-  have hAj := (partialDeriv_eq_line (hA j) i).ofReal_comp
-  have h := (partialDeriv_eq_line hdj i).sub ((hAj.const_mul I).mul (partialDeriv_eq_line hd i))
+  have hAj := (hasDerivAt_line_partialDeriv_zero (hA j) i).ofReal_comp
+  have h := (hasDerivAt_line_partialDeriv_zero hdj i).sub ((hAj.const_mul I).mul (hasDerivAt_line_partialDeriv_zero hd i))
   have e : partialDeriv i (covDeriv A φ j) x
       = partialDeriv i (partialDeriv j φ) x
         - I * (partialDeriv i (fun y => A y j) x * φ x + A x j * partialDeriv i φ x) := by
-    refine (partialDeriv_eq_line (differentiableAt_covDeriv hφ hA j) i).unique
+    refine (hasDerivAt_line_partialDeriv_zero (differentiableAt_covDeriv hφ hA j) i).unique
       ((h.congr_deriv ?_).congr_of_eventuallyEq (Filter.Eventually.of_forall fun t => rfl))
     simp only [zero_smul, add_zero]
     ring
@@ -131,8 +124,8 @@ theorem covDeriv_commutator (hφ : ContDiffAt ℝ 2 φ x)
 private theorem covDeriv_const_mul {ψ : (Fin 2 → ℝ) → ℂ} (c : ℂ) (hψ : DifferentiableAt ℝ ψ x)
     (i : Fin 2) : covDeriv A (fun y => c * ψ y) i x = c * covDeriv A ψ i x := by
   have h : partialDeriv i (fun y => c * ψ y) x = c * partialDeriv i ψ x := by
-    refine (partialDeriv_eq_line (hψ.const_mul c) i).unique ?_
-    exact (partialDeriv_eq_line hψ i).const_mul c
+    refine (hasDerivAt_line_partialDeriv_zero (hψ.const_mul c) i).unique ?_
+    exact (hasDerivAt_line_partialDeriv_zero hψ i).const_mul c
   rw [covDeriv, covDeriv, h]
   ring
 
@@ -167,14 +160,14 @@ theorem SolvesBogomolny.solvesVortexEquations (h : SolvesBogomolny s A φ U) (hs
     have hd : DifferentiableAt ℝ (fun y => normSq (φ y)) x := by
       simp only [normSq_eq_norm_sq]
       exact ((hφ x hx).differentiableAt two_ne_zero).norm_sq ℝ
-    have hl := (((partialDeriv_eq_line hd i).const_sub 1).const_mul s).div_const 2
+    have hl := (((hasDerivAt_line_partialDeriv_zero hd i).const_sub 1).const_mul s).div_const 2
     have hd' : DifferentiableAt ℝ (fun y => s * (1 - normSq (φ y)) / 2) x :=
       by
         simp only [div_eq_mul_inv]
         exact ((hd.const_sub 1).const_mul s).mul_const _
     have h3 : partialDeriv i (fun y => s * (1 - normSq (φ y)) / 2) x
         = s * -partialDeriv i (fun y => normSq (φ y)) x / 2 :=
-      (partialDeriv_eq_line hd' i).unique hl
+      (hasDerivAt_line_partialDeriv_zero hd' i).unique hl
     rw [partialDeriv, e.fderiv_eq, ← partialDeriv, h3]
     ring
   refine ⟨h.contDiffOn_field, h.contDiffOn_potential, fun x hx => ?_, fun x hx => ?_,

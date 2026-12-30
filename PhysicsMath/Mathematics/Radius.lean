@@ -135,6 +135,14 @@ theorem hasDerivAt_line_partialDeriv {E : Type*} [NormedAddCommGroup E] [NormedS
     simpa using ((hasDerivAt_id t).smul_const (Pi.single i 1 : Fin d → ℝ)).const_add x
   exact hf.hasFDerivAt.comp_hasDerivAt t h
 
+/-- At the point itself: the partial derivative is the derivative along the coordinate line. -/
+theorem hasDerivAt_line_partialDeriv_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : (Fin d → ℝ) → E} {x : Fin d → ℝ} (hf : DifferentiableAt ℝ f x) (i : Fin d) :
+    HasDerivAt (fun s : ℝ => f (x + s • Pi.single i 1)) (partialDeriv i f x) 0 := by
+  have h0 : x + (0 : ℝ) • (Pi.single i 1 : Fin d → ℝ) = x := by simp
+  have h := hasDerivAt_line_partialDeriv (f := f) (x := x) (i := i) (t := 0) (by rwa [h0])
+  rwa [h0] at h
+
 theorem contDiffAt_radiusSq_add_rpow {c p : ℝ} {n : ℕ∞ω} (h : radiusSq x + c ≠ 0) :
     ContDiffAt ℝ n (fun y : Fin d → ℝ => (radiusSq y + c) ^ p) x :=
   (contDiff_radiusSq.contDiffAt.add contDiffAt_const).rpow_const_of_ne h

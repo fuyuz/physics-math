@@ -120,18 +120,13 @@ private theorem partialDeriv_current (hφ : ContDiffAt ℝ 2 φ x)
             - I * A x j * partialDeriv i φ x)).im := by
   have hd : DifferentiableAt ℝ φ x := hφ.differentiableAt two_ne_zero
   have hdj := differentiableAt_partialDeriv_of_contDiffAt hφ j
-  have h0 : x + (0 : ℝ) • (Pi.single i 1 : Fin 2 → ℝ) = x := by simp
-  have line : ∀ {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : (Fin 2 → ℝ) → E},
-      DifferentiableAt ℝ f x → HasDerivAt (fun s : ℝ => f (x + s • Pi.single i 1))
-        (partialDeriv i f x) 0 := by
-    intro E _ _ f hf
-    have h := hasDerivAt_line_partialDeriv (f := f) (x := x) (i := i) (t := 0) (by rwa [h0])
-    rwa [h0] at h
   have hc : HasDerivAt (fun s : ℝ => conj (φ (x + s • Pi.single i 1)))
       (conj (partialDeriv i φ x)) 0 :=
-    conjCLE.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt 0 (line hd)
-  have hAj := (line (hA j)).ofReal_comp
-  have hD := (line hdj).sub ((hAj.const_mul I).mul (line hd))
+    conjCLE.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt 0
+      (hasDerivAt_line_partialDeriv_zero hd i)
+  have hAj := (hasDerivAt_line_partialDeriv_zero (hA j) i).ofReal_comp
+  have hD := (hasDerivAt_line_partialDeriv_zero hdj i).sub
+    ((hAj.const_mul I).mul (hasDerivAt_line_partialDeriv_zero hd i))
   have h := imCLM.hasFDerivAt.comp_hasDerivAt 0 (hc.mul hD)
   have hdc : DifferentiableAt ℝ (current A φ j) x := by
     have hconj : DifferentiableAt ℝ (fun y => conj (φ y)) x :=
@@ -140,9 +135,9 @@ private theorem partialDeriv_current (hφ : ContDiffAt ℝ 2 φ x)
       ofRealCLM.differentiableAt.comp x (hA j)
     exact imCLM.differentiableAt.comp x
       (hconj.mul (hdj.sub (((differentiableAt_const I).mul hAc).mul hd)))
-  refine (line hdc).unique ((h.congr_deriv ?_).congr_of_eventuallyEq
+  refine (hasDerivAt_line_partialDeriv_zero hdc i).unique ((h.congr_deriv ?_).congr_of_eventuallyEq
     (Filter.Eventually.of_forall fun s => rfl))
-  simp only [imCLM_apply, Pi.sub_apply, Pi.mul_apply, h0, covDeriv]
+  simp only [imCLM_apply, Pi.sub_apply, Pi.mul_apply, zero_smul, add_zero, covDeriv]
   ring_nf
 
 /-- **The identity of Bogomolny**:
