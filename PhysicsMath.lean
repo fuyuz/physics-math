@@ -369,6 +369,7 @@ public import PhysicsMath.CondensedMatter.OrbitalMagnetism.DiluteGas
 public import PhysicsMath.CondensedMatter.OrbitalMagnetism.LandauDiamagnetism
 public import PhysicsMath.CondensedMatter.OrbitalMagnetism.LevelPotential
 public import PhysicsMath.CondensedMatter.OrbitalMagnetism.Levels
+public import PhysicsMath.CondensedMatter.OrbitalMagnetism.OrbitArea
 public import PhysicsMath.CondensedMatter.OrbitalMagnetism.Orbits
 public import PhysicsMath.CondensedMatter.OrbitalMagnetism.Quantization
 public import PhysicsMath.CondensedMatter.PeierlsInstability.GapEquation
@@ -952,6 +953,7 @@ public import PhysicsMath.Mathematics.EntrywiseMatrixDerivative
 public import PhysicsMath.Mathematics.EscapeTime
 public import PhysicsMath.Mathematics.EuclideanCross
 public import PhysicsMath.Mathematics.EvolutionRemainder
+public import PhysicsMath.Mathematics.ExhaustingCutoff
 public import PhysicsMath.Mathematics.ExpAbsDoubleIntegral
 public import PhysicsMath.Mathematics.ExpExpansion
 public import PhysicsMath.Mathematics.ExpGram
@@ -1360,7 +1362,6 @@ public import PhysicsMath.Mathematics.SecondOrderGrowth
 public import PhysicsMath.Mathematics.SecondOrderLinear
 public import PhysicsMath.Mathematics.SecondOrderODE
 public import PhysicsMath.Mathematics.SecondOrderParameter
-public import PhysicsMath.Mathematics.SecondOrderRegular
 public import PhysicsMath.Mathematics.SectorMinimum
 public import PhysicsMath.Mathematics.SectorTrace
 public import PhysicsMath.Mathematics.SegmentAverage
@@ -2486,6 +2487,7 @@ public import PhysicsMath.StatisticalMechanics.HardSpheres.CollisionCount
 public import PhysicsMath.StatisticalMechanics.HardSpheres.CollisionRate
 public import PhysicsMath.StatisticalMechanics.HardSpheres.CollisionSums
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Collisions
+public import PhysicsMath.StatisticalMechanics.HardSpheres.Conservation
 public import PhysicsMath.StatisticalMechanics.HardSpheres.ContactMeasure
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Examples.HeadOn
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Hierarchy
@@ -2493,7 +2495,9 @@ public import PhysicsMath.StatisticalMechanics.HardSpheres.Liouville
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Marginals
 public import PhysicsMath.StatisticalMechanics.HardSpheres.MatchedFlow
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Motion
+public import PhysicsMath.StatisticalMechanics.HardSpheres.NearTriples
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Pair
+public import PhysicsMath.StatisticalMechanics.HardSpheres.PhaseSpace
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Postulates
 public import PhysicsMath.StatisticalMechanics.HardSpheres.ShortTime
 public import PhysicsMath.StatisticalMechanics.HardSpheres.Trace
@@ -2614,8 +2618,10 @@ public import PhysicsMath.StatisticalMechanics.LorentzGas.CollisionParameters
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Convergence
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Densities
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Examples.HeadOnCollision
+public import PhysicsMath.StatisticalMechanics.LorentzGas.GainTerm
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Genericity
 public import PhysicsMath.StatisticalMechanics.LorentzGas.GoodPaths
+public import PhysicsMath.StatisticalMechanics.LorentzGas.IntegralEquation
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Irreversibility
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Isotropy
 public import PhysicsMath.StatisticalMechanics.LorentzGas.Motion
