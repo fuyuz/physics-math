@@ -72,6 +72,12 @@ theorem measurable_expWeight (σ : S) : Measurable (fun g => expWeight w c g σ)
   unfold expWeight
   fun_prop
 
+/-- One coefficient is at most the sum of the absolute values of all of them. -/
+theorem abs_apply_le_sum_abs (c : S → J → ℝ) (σ : S) (j : J) : |c σ j| ≤ ∑ σ, ∑ j, |c σ j| :=
+  (single_le_sum (f := fun j => |c σ j|) (fun _ _ => abs_nonneg _) (mem_univ j)).trans
+    (single_le_sum (f := fun σ => ∑ j, |c σ j|)
+      (fun _ _ => sum_nonneg fun _ _ => abs_nonneg _) (mem_univ σ))
+
 /-! ### Exponential moments -/
 
 omit [Fintype S] in
@@ -158,14 +164,10 @@ theorem abs_log_expSum_le {M : ℝ} (hM : ∀ σ j, |c σ j| ≤ M) (g : J → �
 /-- The logarithm of the sum is integrable, so that `gaussianLogSum` is its mean. -/
 theorem integrable_log_expSum :
     Integrable (fun g => log (expSum w c g)) (stdGaussianPi J) := by
-  have hM : ∀ σ j, |c σ j| ≤ ∑ σ, ∑ j, |c σ j| := fun σ j =>
-    (single_le_sum (f := fun j => |c σ j|) (fun _ _ => abs_nonneg _) (mem_univ j)).trans
-      (single_le_sum (f := fun σ => ∑ j, |c σ j|)
-        (fun _ _ => sum_nonneg fun _ _ => abs_nonneg _) (mem_univ σ))
   have h0 : 0 ≤ ∑ σ, ∑ j, |c σ j| :=
     sum_nonneg fun _ _ => sum_nonneg fun _ _ => abs_nonneg _
   refine (HasExponentialGrowth.of_le_add_mul_sum (abs_nonneg _) h0
-    (abs_log_expSum_le hw hM)).integrable ?_
+    (abs_log_expSum_le hw (abs_apply_le_sum_abs c))).integrable ?_
   exact measurable_expSum.log.aestronglyMeasurable
 
 /-- The derivative of a weight with respect to one of the Gaussian variables. -/

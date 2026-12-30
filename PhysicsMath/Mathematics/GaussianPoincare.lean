@@ -286,12 +286,8 @@ theorem memLp_two_log_expSum {S : Type*} [Fintype S] [Nonempty S] {w : S → ℝ
     MemLp (fun g => log (expSum w c g)) 2 (stdGaussianPi κ) := by
   have hm : Measurable (fun g => log (expSum w c g)) := measurable_expSum.log
   refine (memLp_two_iff_integrable_sq hm.aestronglyMeasurable).2 ?_
-  have hM : ∀ σ j, |c σ j| ≤ ∑ σ, ∑ j, |c σ j| := fun σ j =>
-    (single_le_sum (f := fun j => |c σ j|) (fun _ _ => abs_nonneg _) (mem_univ j)).trans
-      (single_le_sum (f := fun σ => ∑ j, |c σ j|)
-        (fun _ _ => sum_nonneg fun _ _ => abs_nonneg _) (mem_univ σ))
   have hg : HasExponentialGrowth (fun g => log (expSum w c g)) := .of_le_add_mul_sum (abs_nonneg _)
-    (sum_nonneg fun _ _ => sum_nonneg fun _ _ => abs_nonneg _) (abs_log_expSum_le hw hM)
+    (sum_nonneg fun _ _ => sum_nonneg fun _ _ => abs_nonneg _) (abs_log_expSum_le hw (abs_apply_le_sum_abs c))
   simp only [sq]
   exact (hg.mul hg).integrable (hm.mul hm).aestronglyMeasurable
 
@@ -305,10 +301,6 @@ theorem variance_log_expSum_le {S : Type*} [Fintype S] [Nonempty S] {w : S → �
   set D : κ → (κ → ℝ) → ℝ := fun j g => ∑ σ, expWeight w c g σ * c σ j with hD
   set D2 : κ → (κ → ℝ) → ℝ := fun j g =>
     ∑ σ, expWeight w c g σ * (c σ j - ∑ τ, expWeight w c g τ * c τ j) * c σ j with hD2
-  have hM : ∀ σ j, |c σ j| ≤ ∑ σ, ∑ j, |c σ j| := fun σ j =>
-    (single_le_sum (f := fun j => |c σ j|) (fun _ _ => abs_nonneg _) (mem_univ j)).trans
-      (single_le_sum (f := fun σ => ∑ j, |c σ j|)
-        (fun _ _ => sum_nonneg fun _ _ => abs_nonneg _) (mem_univ σ))
   refine variance_le_of_sum_sq_deriv_le (F := fun g => log (expSum w c g)) (D := D) (D2 := D2)
     (fun g => ?_) (fun j g => ?_) (fun j => by fun_prop) (fun j => by fun_prop) ?_
     (fun j => ?_) (fun g => ?_)
@@ -334,7 +326,7 @@ theorem variance_log_expSum_le {S : Type*} [Fintype S] [Nonempty S] {w : S → �
     simp only [mul_sum]
   · exact HasDerivAt.fun_sum fun σ _ => (hasDerivAt_expWeight_update hw g j σ).mul_const (c σ j)
   · exact .of_le_add_mul_sum (abs_nonneg (log (∑ σ, w σ)))
-      (sum_nonneg fun _ _ => sum_nonneg fun _ _ => abs_nonneg _) (abs_log_expSum_le hw hM)
+      (sum_nonneg fun _ _ => sum_nonneg fun _ _ => abs_nonneg _) (abs_log_expSum_le hw (abs_apply_le_sum_abs c))
   · refine .sum _ fun σ _ => .mul (.mul (hasExponentialGrowth_expWeight hw σ) ?_) (.const _)
     have h : HasExponentialGrowth (fun g => ∑ τ, expWeight w c g τ * c τ j) :=
       .sum _ fun τ _ => (hasExponentialGrowth_expWeight hw τ).mul (.const _)
