@@ -32,8 +32,9 @@ and their derivatives that occur converge absolutely, so do Newton's integrals a
 integral of the interaction, and the time derivative of the mass and of the second moment can be
 taken under the integral. No existence of solutions is proved here.
 
-Not covered: existence of solutions, in particular below the critical mass; that decaying
-densities other than `0` satisfy `IsDecayingDensity` (a Gaussian should) is not proved.
+Not covered: existence of solutions in time, in particular below the critical mass. That there
+are densities with every positive mass that decay fast enough at one time is shown in
+`ChemotaxisDensities.lean`.
 
 ## Main definitions
 - `IsKellerSegelWave`, `chemicalGradient`, `IsDecayingKellerSegel`
