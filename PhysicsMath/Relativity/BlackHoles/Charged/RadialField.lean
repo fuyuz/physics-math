@@ -1,6 +1,6 @@
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import PhysicsMath.Mathematics.ConstantOfDerivZero
 public import PhysicsMath.Mathematics.CoordinateLine
 public import PhysicsMath.Relativity.BlackHoles.SphericalMetric
 public import PhysicsMath.Relativity.General.Electromagnetism.Field
@@ -247,16 +247,9 @@ theorem solvesVacuumMaxwell_radialField_iff (hI : IsPreconnected P.times)
       rw [h1] at ht'
       rw [h0] at hr'
       exact ⟨by simpa [hy] using ht', by simpa [hy] using hr'⟩
-    refine ⟨P.radialFlux E t₀ r₀, fun t ht r hr => ?_⟩
-    have h1 : P.radialFlux E t r = P.radialFlux E t r₀ := P.isOpen_radii.is_const_of_deriv_eq_zero
-      (f := fun s => P.radialFlux E t s) hJ
-      (fun s hs => (key t ht s hs).2.differentiableAt.differentiableWithinAt)
-      (fun s hs => (key t ht s hs).2.deriv) hr hr₀
-    have h2 : P.radialFlux E t r₀ = P.radialFlux E t₀ r₀ :=
-      P.isOpen_times.is_const_of_deriv_eq_zero (f := fun s => P.radialFlux E s r₀) hI
-        (fun s hs => (key s hs r₀ hr₀).1.differentiableAt.differentiableWithinAt)
-        (fun s hs => (key s hs r₀ hr₀).1.deriv) ht ht₀
-    rw [h1, h2]
+    exact ⟨P.radialFlux E t₀ r₀, fun t ht r hr =>
+      eq_of_hasDerivAt_zero_prod (f := P.radialFlux E) P.isOpen_times hI P.isOpen_radii hJ ht₀ hr₀
+        (fun s hs => (key s hs r₀ hr₀).1) (fun t ht s hs => (key t ht s hs).2) ht hr⟩
   · rintro ⟨c, hc⟩
     exact solvesVacuumMaxwell_radialField P hE hc
 
