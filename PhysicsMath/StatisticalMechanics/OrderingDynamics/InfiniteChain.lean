@@ -272,7 +272,7 @@ theorem tendsto_responseKernel_spin
   refine h.congr' ?_
   filter_upwards [eventually_ge_atTop 2] with n hn
   have hinv : IsTranslationInvariant (p n 0) := h0 n ▸ isTranslationInvariant_uniformSpins
-  have hsum := (isDistribution_of_solves_Ici (isRateMatrix_chainRates zero_le_one le_rfl) (hp n)
+  have hsum := (isDistribution_of_solves_Ici (isRateMatrix_chainRates (by norm_num) le_rfl) (hp n)
     (h0 n ▸ isDistribution_uniformSpins) hs).sum_eq_one
   have h2 : (2 : ZMod (n + 1)).val = 2 := by
     have e : (2 : ZMod (n + 1)) = ((2 : ℕ) : ZMod (n + 1)) := by rw [Nat.cast_ofNat]
@@ -335,7 +335,7 @@ theorem hasSum_chainCorrelation {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
   -- the correlations on the rings are at most `1`
   have hC : ∀ (n : ℕ) (k : ZMod (n + 1)), |1 - ringSolution (n + 1) s k.val| ≤ 1 := by
     intro n k
-    have hd := isDistribution_of_solves_Ici (isRateMatrix_chainRates zero_le_one le_rfl) (hp n)
+    have hd := isDistribution_of_solves_Ici (isRateMatrix_chainRates (by norm_num) le_rfl) (hp n)
       (h0 n ▸ isDistribution_uniformSpins) hs
     rw [← one_sub_pairCorrelation_eq (hp n) (h0 n) hs, sub_sub_cancel]
     exact hd.abs_sum_mul_le fun σ => by rw [abs_mul, abs_spin, abs_spin, mul_one]
