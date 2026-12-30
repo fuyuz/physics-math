@@ -130,21 +130,18 @@ private theorem exists_norm_taylor_le (B : ℝ) (hB : 0 ≤ B) {ε : ℝ} (hε :
 
 section sums
 
-variable {ι : Type*} [Fintype ι] (c Δ : ι → ℝ) {ε : ℝ}
+variable {ι : Type*} [Fintype ι] (c : ι → ℝ) {ε : ℝ}
 
 /-- The sum of the powers `(r² + Δ_i - iε)^e` with the weights `c_i`. -/
-noncomputable def shiftedCpowSum (ε e r : ℝ) : ℂ :=
+noncomputable def shiftedCpowSum (c Δ : ι → ℝ) (ε e r : ℝ) : ℂ :=
   ∑ i, (c i : ℂ) * (((r ^ 2 + Δ i : ℝ) : ℂ) - ε * I) ^ (e : ℂ)
 
-theorem continuous_shiftedCpowSum (hε : 0 < ε) (e : ℝ) :
+theorem continuous_shiftedCpowSum (Δ : ι → ℝ) (hε : 0 < ε) (e : ℝ) :
     Continuous (shiftedCpowSum c Δ ε e) := by
   unfold shiftedCpowSum
   refine continuous_finsetSum _ fun i _ => continuous_const.mul ?_
   exact Continuous.cpow (by fun_prop) continuous_const fun r =>
     ofReal_sub_mul_I_mem_slitPlane _ hε
-
-private theorem abs_le_sum_abs (i : ι) : |Δ i| ≤ ∑ j, |Δ j| :=
-  Finset.single_le_sum (f := fun j => |Δ j|) (fun _ _ => abs_nonneg _) (Finset.mem_univ i)
 
 private theorem sum_ofReal_mul_const {c : ι → ℝ} (hc : ∑ i, c i = 0) (z : ℂ) :
     ∑ i, (c i : ℂ) * z = 0 := by
@@ -153,10 +150,10 @@ private theorem sum_ofReal_mul_const {c : ι → ℝ} (hc : ∑ i, c i = 0) (z :
 /-- **One subtraction**: if `∑ c_i = 0`, the sum decays by one power of `1 + r²` more than its
 terms. -/
 theorem exists_norm_sum_shifted_cpow_le (hc : ∑ i, c i = 0) (hε : 0 < ε) {e : ℝ}
-    (he : e ≤ 1) : ∃ C : ℝ, ∀ r : ℝ, ‖shiftedCpowSum c Δ ε e r‖ ≤ C * (1 + r ^ 2) ^ (e - 1) := by
-  obtain ⟨C, hC⟩ := exists_norm_taylor_le (∑ j, |Δ j|)
-    (Finset.sum_nonneg fun _ _ => abs_nonneg _) hε he
-  refine ⟨∑ i, |c i| * C, fun r => ?_⟩
+    (he : e ≤ 1) (B : ℝ) : ∃ C : ℝ, ∀ Δ : ι → ℝ, (∀ i, |Δ i| ≤ B) → ∀ r : ℝ,
+      ‖shiftedCpowSum c Δ ε e r‖ ≤ C * (1 + r ^ 2) ^ (e - 1) := by
+  obtain ⟨C, hC⟩ := exists_norm_taylor_le (max B 0) (le_max_right _ _) hε he
+  refine ⟨∑ i, |c i| * C, fun Δ hB r => ?_⟩
   have e0 : shiftedCpowSum c Δ ε e r = ∑ i, (c i : ℂ)
       * ((((r ^ 2 + Δ i : ℝ) : ℂ) - ε * I) ^ (e : ℂ)
         - (((r ^ 2 + 0 : ℝ) : ℂ) - ε * I) ^ (e : ℂ)) := by
@@ -164,15 +161,14 @@ theorem exists_norm_sum_shifted_cpow_le (hc : ∑ i, c i = 0) (hε : 0 < ε) {e 
   rw [e0, Finset.sum_mul]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
   rw [norm_mul, norm_real, Real.norm_eq_abs, mul_assoc]
-  exact mul_le_mul_of_nonneg_left (hC r _ (abs_le_sum_abs Δ i)).1 (abs_nonneg _)
+  exact mul_le_mul_of_nonneg_left (hC r _ ((hB i).trans (le_max_left _ _))).1 (abs_nonneg _)
 
 /-- **Two subtractions**: if also `∑ c_i Δ_i = 0`, it decays by two powers more. -/
-theorem exists_norm_sum_shifted_cpow_le_two (hc : ∑ i, c i = 0) (hΔ : ∑ i, c i * Δ i = 0)
-    (hε : 0 < ε) {e : ℝ} (he : e ≤ 1) :
-    ∃ C : ℝ, ∀ r : ℝ, ‖shiftedCpowSum c Δ ε e r‖ ≤ C * (1 + r ^ 2) ^ (e - 2) := by
-  obtain ⟨C, hC⟩ := exists_norm_taylor_le (∑ j, |Δ j|)
-    (Finset.sum_nonneg fun _ _ => abs_nonneg _) hε he
-  refine ⟨∑ i, |c i| * C, fun r => ?_⟩
+theorem exists_norm_sum_shifted_cpow_le_two (hc : ∑ i, c i = 0) (hε : 0 < ε) {e : ℝ}
+    (he : e ≤ 1) (B : ℝ) : ∃ C : ℝ, ∀ Δ : ι → ℝ, (∀ i, |Δ i| ≤ B) → ∑ i, c i * Δ i = 0 →
+      ∀ r : ℝ, ‖shiftedCpowSum c Δ ε e r‖ ≤ C * (1 + r ^ 2) ^ (e - 2) := by
+  obtain ⟨C, hC⟩ := exists_norm_taylor_le (max B 0) (le_max_right _ _) hε he
+  refine ⟨∑ i, |c i| * C, fun Δ hB hΔ r => ?_⟩
   set z : ℂ := (((r ^ 2 + 0 : ℝ) : ℂ) - ε * I) with hz
   have e0 : shiftedCpowSum c Δ ε e r = ∑ i, (c i : ℂ)
       * ((((r ^ 2 + Δ i : ℝ) : ℂ) - ε * I) ^ (e : ℂ) - z ^ (e : ℂ)
@@ -185,7 +181,7 @@ theorem exists_norm_sum_shifted_cpow_le_two (hc : ∑ i, c i = 0) (hΔ : ∑ i, 
   rw [e0, Finset.sum_mul]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
   rw [norm_mul, norm_real, Real.norm_eq_abs, mul_assoc]
-  exact mul_le_mul_of_nonneg_left (hC r _ (abs_le_sum_abs Δ i)).2 (abs_nonneg _)
+  exact mul_le_mul_of_nonneg_left (hC r _ ((hB i).trans (le_max_left _ _))).2 (abs_nonneg _)
 
 end sums
 
@@ -352,7 +348,10 @@ private theorem integral_Ioi_sq_mul_sum (hc : ∑ i, c i = 0) (hε : 0 < ε) :
       sum_ofReal_mul_const hc, add_zero]
   have hint : IntegrableOn (fun r : ℝ => (r : ℂ) ^ 2 * shiftedCpowSum c Δ ε (-(3 / 2)) r)
       (Ioi 0) := by
-    obtain ⟨C, hC⟩ := exists_norm_sum_shifted_cpow_le c Δ hc hε (e := -(3 / 2)) (by norm_num)
+    obtain ⟨C, h⟩ := exists_norm_sum_shifted_cpow_le c hc hε (e := -(3 / 2)) (by norm_num)
+      (∑ j, |Δ j|)
+    have hC := h Δ fun i => Finset.single_le_sum (f := fun j => |Δ j|) (fun _ _ => abs_nonneg _)
+      (Finset.mem_univ i)
     refine (integrable_inv_one_add_sq.const_mul C).integrableOn.mono'
       ((by fun_prop : Continuous fun r : ℝ => (r : ℂ) ^ 2).mul
         (continuous_shiftedCpowSum c Δ hε _)).aestronglyMeasurable (ae_of_all _ fun r => ?_)
@@ -398,7 +397,9 @@ private theorem integrable_radial_of_le {f : ℝ → ℂ} (hf : Continuous f) {C
 
 theorem integrable_shiftedCpowSum (hc : ∑ i, c i = 0) (hε : 0 < ε) {e : ℝ} (he : e < -(1 / 2)) :
     Integrable fun x : EuclideanSpace ℝ (Fin 3) => shiftedCpowSum c Δ ε e ‖x‖ := by
-  obtain ⟨C, hC⟩ := exists_norm_sum_shifted_cpow_le c Δ hc hε (e := e) (by linarith)
+  obtain ⟨C, h⟩ := exists_norm_sum_shifted_cpow_le c hc hε (e := e) (by linarith) (∑ j, |Δ j|)
+  have hC := h Δ fun i => Finset.single_le_sum (f := fun j => |Δ j|) (fun _ _ => abs_nonneg _)
+    (Finset.mem_univ i)
   exact integrable_radial_of_le (continuous_shiftedCpowSum c Δ hε e) (by linarith) hC
 
 /-- **The logarithm**: `∫ d³x ∑ c_i (|x|² + Δ_i - iε)^(-3/2) = -2π ∑ c_i log (Δ_i - iε)` for
@@ -415,10 +416,14 @@ private theorem integral_Ioi_surface (hc : ∑ i, c i = 0) (hΔ : ∑ i, c i * �
     (hε : 0 < ε) :
     ∫ r in Ioi (0 : ℝ), (r : ℂ) ^ 2 * (shiftedCpowSum c Δ ε (-(1 / 2)) r
       - (r : ℂ) ^ 2 / 3 * shiftedCpowSum c Δ ε (-(3 / 2)) r) = 0 := by
-  obtain ⟨C₁, h1⟩ := exists_norm_sum_shifted_cpow_le_two c Δ hc hΔ hε (e := -(1 / 2))
-    (by norm_num)
-  obtain ⟨C₃, h3⟩ := exists_norm_sum_shifted_cpow_le_two c Δ hc hΔ hε (e := -(3 / 2))
-    (by norm_num)
+  have hB : ∀ i, |Δ i| ≤ ∑ j, |Δ j| := fun i =>
+    Finset.single_le_sum (f := fun j => |Δ j|) (fun _ _ => abs_nonneg _) (Finset.mem_univ i)
+  obtain ⟨C₁, h1'⟩ := exists_norm_sum_shifted_cpow_le_two c hc hε (e := -(1 / 2))
+    (by norm_num) (∑ j, |Δ j|)
+  obtain ⟨C₃, h3'⟩ := exists_norm_sum_shifted_cpow_le_two c hc hε (e := -(3 / 2))
+    (by norm_num) (∑ j, |Δ j|)
+  have h1 := h1' Δ hB hΔ
+  have h3 := h3' Δ hB hΔ
   set F : ℝ → ℂ := fun r => (r : ℂ) ^ 3 / 3 * shiftedCpowSum c Δ ε (-(1 / 2)) r with hF
   have hderiv : ∀ r : ℝ, HasDerivAt F ((r : ℂ) ^ 2 * (shiftedCpowSum c Δ ε (-(1 / 2)) r
       - (r : ℂ) ^ 2 / 3 * shiftedCpowSum c Δ ε (-(3 / 2)) r)) r := by
