@@ -153,7 +153,8 @@ theorem IsCellPeriodic.layerPoint_two {E : Type*} {F : (Fin 4 → ℝ) → E}
 
 /-- Differentiation under an interval integral for a function and a derivative that are jointly
 continuous. -/
-theorem hasDerivAt_intervalIntegral_of_continuous {F F' : ℝ → ℝ → ℝ} (hF : Continuous F.uncurry)
+theorem hasDerivAt_intervalIntegral_of_continuous {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {F F' : ℝ → ℝ → E} (hF : Continuous F.uncurry)
     (hF' : Continuous F'.uncurry) (hd : ∀ s x, HasDerivAt (fun r => F r x) (F' s x) s)
     (a b s : ℝ) :
     HasDerivAt (fun r => ∫ x in a..b, F r x) (∫ x in a..b, F' s x) s := by
