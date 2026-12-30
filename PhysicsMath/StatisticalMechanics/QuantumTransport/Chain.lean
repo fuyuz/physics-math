@@ -124,7 +124,8 @@ private theorem chainWave_one_sub_ne (hk : k ∈ Set.Ioo 0 π) :
   have := Real.sin_pos_of_mem_Ioo hk
   linarith
 
-private theorem chainEnergy_eq (J k : ℝ) :
+/-- The energy of the waves in terms of the waves themselves. -/
+theorem chainEnergy_eq (J k : ℝ) :
     (chainEnergy J k : ℂ) = -(J : ℂ) * (chainWave k 1 + chainWave (-k) 1) := by
   have h : chainWave k 1 + chainWave (-k) 1 = 2 * (Real.cos k : ℂ) := by
     rw [Complex.ofReal_cos, Complex.two_cos, chainWave, chainWave]
@@ -134,7 +135,7 @@ private theorem chainEnergy_eq (J k : ℝ) :
   ring
 
 /-- The waves solve the equation where there is no potential. -/
-private theorem free_wave (J k : ℝ) (A B : ℂ) (n : ℤ) :
+theorem free_wave (J k : ℝ) (A B : ℂ) (n : ℤ) :
     -(J : ℂ) * ((A * chainWave k (n + 1) + B * chainWave (-k) (n + 1))
         + (A * chainWave k (n - 1) + B * chainWave (-k) (n - 1)))
       = (chainEnergy J k : ℂ) * (A * chainWave k n + B * chainWave (-k) n) := by
