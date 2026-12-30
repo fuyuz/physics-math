@@ -23,6 +23,8 @@ No physical assumption is made.
 - `one_sub_gaussianSine_nonneg`, `one_sub_gaussianSine_le`: `0 ≤ 1 - S(ω) ≤ e^{-ω²/(4α)}` for
   `ω ≥ 0`
 - `integral_Ioi_exp_neg_mul_sq_div_le`: `∫_T^∞ e^{-αt²}/t dt ≤ e^{-αT²}/(2αT²)`
+- `integral_gaussian_div_mul_sub_eq`, `norm_sum_mul_one_sub_gaussianSine_le`: the filter
+  `e^{-αt²}/(πt)` on a finite sum of oscillations, and its error above a gap
 -/
 
 @[expose] public section
@@ -228,5 +230,65 @@ theorem integral_Ioi_exp_neg_mul_sq_div_le (hα : 0 < α) {T : ℝ} (hT : 0 < T)
     (integrable_mul_exp_neg_mul_sq hα).integrableOn hlim]
   field_simp
   ring
+
+/-- **The filter `e^{-αt²}/(πt)` picks out the smoothed sign of the frequencies**: its integral
+against `C(t) - C(-t)`, where `C(t) = ∑ᵢ (e^{-iωᵢt} aᵢ - e^{iωᵢt} cᵢ)`, is
+`-i ∑ᵢ (aᵢ + cᵢ) S(ωᵢ)`. -/
+theorem integral_gaussian_div_mul_sub_eq {ι : Type*} [Fintype ι] (hα : 0 < α) (ω : ι → ℝ)
+    (a c : ι → ℂ) (C : ℝ → ℂ)
+    (hC : ∀ t : ℝ, C t = ∑ i, (Complex.exp (-(Complex.I * ω i * t)) * a i
+      - Complex.exp (Complex.I * ω i * t) * c i)) :
+    ∫ t in Ioi (0 : ℝ), ((exp (-α * t ^ 2) / t / π : ℝ) : ℂ) * (C t - C (-t))
+      = -Complex.I * ∑ i, (a i + c i) * (gaussianSine α (ω i) : ℂ) := by
+  have hdiff : ∀ t : ℝ, C t - C (-t)
+      = ∑ i, (-2 * Complex.I * (a i + c i)) * (Real.sin (ω i * t) : ℂ) := by
+    intro t
+    rw [hC, hC, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    have h1 : Complex.exp (Complex.I * ω i * t)
+        = Complex.cos ((ω i : ℂ) * t) + Complex.sin ((ω i : ℂ) * t) * Complex.I := by
+      rw [← Complex.exp_mul_I]
+      congr 1
+      ring
+    have h2 : Complex.exp (-(Complex.I * ω i * t))
+        = Complex.cos ((ω i : ℂ) * t) - Complex.sin ((ω i : ℂ) * t) * Complex.I := by
+      have h : -(Complex.I * ω i * t) = -((ω i : ℂ) * t) * Complex.I := by ring
+      rw [h, Complex.exp_mul_I, Complex.cos_neg, Complex.sin_neg, neg_mul, ← sub_eq_add_neg]
+    have h3 : -(Complex.I * ω i * (-t : ℝ)) = Complex.I * ω i * t := by push_cast; ring
+    have h4 : Complex.I * ω i * (-t : ℝ) = -(Complex.I * ω i * t) := by push_cast; ring
+    rw [h3, h4, h1, h2, Complex.ofReal_sin, Complex.ofReal_mul]
+    ring
+  have hterm : ∀ (t : ℝ) (i), ((exp (-α * t ^ 2) / t / π : ℝ) : ℂ)
+        * ((-2 * Complex.I * (a i + c i)) * (Real.sin (ω i * t) : ℂ))
+      = (-2 * Complex.I * (a i + c i) / π)
+        * ((exp (-α * t ^ 2) * (Real.sin (ω i * t) / t) : ℝ) : ℂ) := by
+    intro t i
+    simp only [Complex.ofReal_div, Complex.ofReal_mul]
+    ring
+  simp only [hdiff, Finset.mul_sum, hterm]
+  rw [integral_finsetSum _ fun i _ => ((integrableOn_gaussianSine hα (ω i)).ofReal).const_mul _]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [integral_const_mul, integral_complex_ofReal, gaussianSine]
+  have hπ : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 pi_ne_zero
+  push_cast
+  ring
+
+/-- The error of the smoothed sign function on frequencies above `γ`. -/
+theorem norm_sum_mul_one_sub_gaussianSine_le {ι : Type*} [Fintype ι] (hα : 0 < α) {γ : ℝ}
+    (hγ : 0 ≤ γ) (ω : ι → ℝ) (a c : ι → ℂ) (h : ∀ i, (a i = 0 ∧ c i = 0) ∨ γ ≤ ω i) :
+    ‖∑ i, (a i + c i) * ((1 - gaussianSine α (ω i) : ℝ) : ℂ)‖
+      ≤ (∑ i, ‖a i‖ + ∑ i, ‖c i‖) * exp (-γ ^ 2 / (4 * α)) := by
+  have h1 : ∀ i, ‖(a i + c i) * ((1 - gaussianSine α (ω i) : ℝ) : ℂ)‖
+      ≤ (‖a i‖ + ‖c i‖) * exp (-γ ^ 2 / (4 * α)) := by
+    intro i
+    rcases h i with ⟨h1, h2⟩ | h
+    · simp [h1, h2]
+    rw [norm_mul, Complex.norm_of_nonneg (one_sub_gaussianSine_nonneg hα _)]
+    refine mul_le_mul (norm_add_le _ _) ?_ (one_sub_gaussianSine_nonneg hα _)
+      (add_nonneg (norm_nonneg _) (norm_nonneg _))
+    refine (one_sub_gaussianSine_le hα (hγ.trans h)).trans (exp_le_exp.2 ?_)
+    exact div_le_div_of_nonneg_right (neg_le_neg (pow_le_pow_left₀ hγ h 2)) (by positivity)
+  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ => h1 i).trans_eq ?_)
+  rw [← Finset.sum_mul, Finset.sum_add_distrib]
 
 end PhysicsMath.Mathematics

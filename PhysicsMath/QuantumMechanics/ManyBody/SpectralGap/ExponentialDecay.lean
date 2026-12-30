@@ -158,60 +158,14 @@ theorem norm_correlation_le_exp (Φ : Interaction Q) {μ s E₀ γ : ℝ} (hΦ :
   set K := 4 * (‖A‖ * ‖B‖) * X.card * exp (-μ * r) with hK
   have hK0 : 0 ≤ K := by positivity
   have hshort : ∫ t in Ioc 0 T, g t ≤ K * exp (2 * s * T) := by
-    have hbound : ∀ t ∈ Ioc 0 T, g t ≤ K * (2 * s * exp (2 * s * t)) := by
-      intro t ht
-      have ht0 : 0 < t := ht.1
-      have h1 := lieb_robinson Φ hΦ hμ.le hA hB hXY hr t
-      have h2 := lieb_robinson Φ hΦ hμ.le hA hB hXY hr (-t)
-      rw [abs_of_pos ht0] at h1
-      rw [abs_neg, abs_of_pos ht0] at h2
-      have hexp : exp (2 * s * t) - 1 ≤ 2 * s * t * exp (2 * s * t) := by
-        have h := add_one_le_exp (-(2 * s * t))
-        have h' := mul_le_mul_of_nonneg_right h (exp_pos (2 * s * t)).le
-        rw [← exp_add, neg_add_cancel, exp_zero] at h'
-        linarith
-      have hle1 : exp (-α * t ^ 2) ≤ 1 := by
-        refine exp_le_one_iff.2 ?_
-        rw [neg_mul]
-        exact neg_nonpos.2 (mul_nonneg hα0.le (sq_nonneg _))
-      have hsum : commutatorNorm H A B t + commutatorNorm H A B (-t)
-          ≤ K * (exp (2 * s * t) - 1) := by
-        refine (add_le_add h1 h2).trans_eq ?_
-        rw [hK]
-        ring
-      have hnn : 0 ≤ commutatorNorm H A B t + commutatorNorm H A B (-t) :=
-        add_nonneg (norm_nonneg _) (norm_nonneg _)
-      calc g t ≤ 1 / t * (K * (2 * s * t * exp (2 * s * t))) := by
-            refine mul_le_mul (div_le_div_of_nonneg_right hle1 ht0.le)
-              (hsum.trans (mul_le_mul_of_nonneg_left hexp hK0)) hnn (by positivity)
-        _ = K * (2 * s * exp (2 * s * t)) := by field_simp
-    have hc : Continuous fun t => K * (2 * s * exp (2 * s * t)) := by fun_prop
-    refine (setIntegral_mono_on (hgi.mono_set Ioc_subset_Ioi_self)
-      (hc.integrableOn_Ioc) measurableSet_Ioc hbound).trans ?_
-    have hd : ∀ t : ℝ, HasDerivAt (fun t => K * exp (2 * s * t))
-        (K * (2 * s * exp (2 * s * t))) t := by
-      intro t
-      refine (((hasDerivAt_id t).const_mul (2 * s)).exp.const_mul K).congr_deriv ?_
-      rw [id_eq]
-      ring
-    rw [← intervalIntegral.integral_of_le hT0.le,
-      intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hd t)
-        (hc.intervalIntegrable _ _)]
-    exact sub_le_self _ (mul_nonneg hK0 (exp_pos _).le)
+    refine (setIntegral_Ioc_commutatorNorm_le H hAB hα0 (div_nonneg hK0 zero_le_two) hT0.le
+      (v := 2 * s) fun t => ?_).trans_eq (by ring)
+    refine (lieb_robinson Φ hΦ hμ.le hA hB hXY hr t).trans_eq ?_
+    rw [hK]
+    ring
   -- long times: the Gaussian
-  have hlong : ∫ t in Ioi T, g t ≤ 4 * (‖A‖ * ‖B‖) * (exp (-α * T ^ 2) / (2 * α * T ^ 2)) := by
-    obtain ⟨hi, hle⟩ := integral_Ioi_exp_neg_mul_sq_div_le hα0 hT0
-    refine (setIntegral_mono_on (hgi.mono_set (Ioi_subset_Ioi hT0.le))
-      (hi.const_mul (4 * (‖A‖ * ‖B‖)))
-      measurableSet_Ioi fun t ht => ?_).trans ?_
-    · have ht0 : 0 < t := hT0.trans ht
-      have h1 := commutatorNorm_le H A B t
-      have h2 := commutatorNorm_le H A B (-t)
-      refine (mul_le_mul_of_nonneg_left (add_le_add h1 h2)
-        (div_nonneg (exp_pos _).le ht0.le)).trans_eq ?_
-      ring
-    · rw [integral_const_mul]
-      exact mul_le_mul_of_nonneg_left hle (by positivity)
+  have hlong : ∫ t in Ioi T, g t ≤ 4 * (‖A‖ * ‖B‖) * (exp (-α * T ^ 2) / (2 * α * T ^ 2)) :=
+    setIntegral_Ioi_commutatorNorm_le H hAB hα0 hT0
   have hsplit : ∫ t in Ioi (0 : ℝ), g t = (∫ t in Ioc 0 T, g t) + ∫ t in Ioi T, g t := by
     rw [← Ioc_union_Ioi_eq_Ioi hT0.le,
       setIntegral_union (Ioc_disjoint_Ioi le_rfl) measurableSet_Ioi
