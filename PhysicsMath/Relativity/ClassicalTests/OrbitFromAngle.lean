@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import PhysicsMath.Mathematics.InverseOnOpen
+public import PhysicsMath.Mathematics.PrimitiveOnInterval
 public import PhysicsMath.Relativity.ClassicalTests.Equatorial
 
 /-!
@@ -30,15 +31,6 @@ open Filter Set Function intervalIntegral PhysicsMath.Mathematics
 open PhysicsMath.Relativity.General PhysicsMath.Relativity.BlackHoles
 
 namespace PhysicsMath.Relativity.ClassicalTests
-
-/-- The derivative of `t ↦ ∫₀ᵗ f` for a function that is continuous on an open interval around
-`0`. -/
-private theorem hasDerivAt_primitive {I : Set ℝ} (hI : IsOpen I) (hI' : IsPreconnected I)
-    (h0 : (0 : ℝ) ∈ I) {f : ℝ → ℝ} (hf : ContinuousOn f I) {t : ℝ} (ht : t ∈ I) :
-    HasDerivAt (fun t => ∫ a in (0 : ℝ)..t, f a) (f t) t := by
-  have hsub : uIcc 0 t ⊆ I := hI'.ordConnected.uIcc_subset h0 ht
-  exact integral_hasDerivAt_right (hf.mono hsub).intervalIntegrable
-    (hf.stronglyMeasurableAtFilter hI t ht) (hf.continuousAt (hI.mem_nhds ht))
 
 /-- **Geodesics from orbits**: let `u`, `v`, `w` on an open interval `I` around `0` describe an
 orbit, with `du/dt = v w`, `dv/dt` given by the equation of the orbit, the first integral, and such
@@ -76,9 +68,9 @@ theorem exists_isEquatorialGeodesic_of_angle {rs η E L : ℝ} (hrs : 0 ≤ rs) 
       (continuousOn_const.sub (continuousOn_const.mul huc))) fun t ht => ?_
     exact mul_ne_zero (hden t ht) (hf t ht).ne'
   have hdlam : ∀ t ∈ I, HasDerivAt lam (g t) t := fun t ht =>
-    hasDerivAt_primitive hI hI' h0 hgc ht
-  have hdφ : ∀ t ∈ I, HasDerivAt φ (w t) t := fun t ht => hasDerivAt_primitive hI hI' h0 hwc ht
-  have hdT : ∀ t ∈ I, HasDerivAt T (k t) t := fun t ht => hasDerivAt_primitive hI hI' h0 hkc ht
+    hasDerivAt_integral_of_continuousOn hI hI' h0 hgc ht
+  have hdφ : ∀ t ∈ I, HasDerivAt φ (w t) t := fun t ht => hasDerivAt_integral_of_continuousOn hI hI' h0 hwc ht
+  have hdT : ∀ t ∈ I, HasDerivAt T (k t) t := fun t ht => hasDerivAt_integral_of_continuousOn hI hI' h0 hkc ht
   have hmono : StrictMonoOn lam I := by
     refine strictMonoOn_of_deriv_pos hI'.ordConnected.convex
       (fun t ht => (hdlam t ht).continuousAt.continuousWithinAt) fun t ht => ?_
