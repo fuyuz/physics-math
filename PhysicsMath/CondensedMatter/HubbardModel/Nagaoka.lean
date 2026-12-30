@@ -19,7 +19,8 @@ Those of `HubbardModel/Basic.lean`, at `U = ∞` (see `HubbardModel/OneHole.lean
 - `holeHopping_isLeastEnergy`: the lowest energy of the hole is the lowest eigenvalue of `t`
 - `nagaoka_ground_state`: there is a ground state with `S² = S (S + 1)`, `S = (N-1)/2`
 
-Uniqueness up to the spin multiplet is in `HubbardModel/NagaokaUnique.lean`.
+Uniqueness up to the spin multiplet is in `HubbardModel/NagaokaUnique.lean`. On an open chain the
+spin of the ground state is the smallest one instead (`HubbardModel/OpenChain/LiebMattis.lean`).
 
 ## References
 - Y. Nagaoka, Phys. Rev. **147**, 392 (1966)

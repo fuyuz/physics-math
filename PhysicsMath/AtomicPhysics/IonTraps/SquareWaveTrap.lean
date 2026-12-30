@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.CosCoshBounds
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Real.Pi.Bounds
@@ -38,7 +39,7 @@ open Set Real
 
 namespace PhysicsMath.AtomicPhysics.IonTraps
 
-open ClassicalMechanics.Oscillations
+open ClassicalMechanics.Oscillations Mathematics
 
 variable {k s : ℝ}
 
@@ -54,40 +55,6 @@ theorem trace_squareWave (hk : 0 < k) (s : ℝ) :
     rw [shakenFrequency, zero_pow two_ne_zero, sub_zero, sqrt_sq hk.le]
   rw [trace_periodMatrix h, g, f]
   ring
-
-private theorem strictAntiOn_cos_mul_cosh :
-    StrictAntiOn (fun x => cos x * cosh x) (Icc 0 π) := by
-  refine strictAntiOn_of_deriv_neg (convex_Icc _ _) (by fun_prop) fun x hx => ?_
-  rw [interior_Icc] at hx
-  have d : HasDerivAt (fun x => cos x * cosh x) (-sin x * cosh x + cos x * sinh x) x :=
-    (hasDerivAt_cos x).mul (hasDerivAt_cosh x)
-  rw [d.deriv]
-  have hs : 0 < sin x := sin_pos_of_pos_of_lt_pi hx.1 hx.2
-  have hc := cosh_pos x
-  have hsh : 0 < sinh x := sinh_pos_iff.2 hx.1
-  rcases lt_or_ge x (π / 2) with h | h
-  · have hcos : 0 < cos x := cos_pos_of_mem_Ioo ⟨by linarith [hx.1, pi_pos], h⟩
-    have h1 : x * cos x < sin x := by
-      have := lt_tan hx.1 h
-      rwa [tan_eq_sin_div_cos, lt_div_iff₀ hcos] at this
-    have h2 : sinh x ≤ x * cosh x := by
-      have d : ∀ y, HasDerivAt (fun y => y * cosh y - sinh y) (y * sinh y) y := fun y => by
-        refine (((hasDerivAt_id y).mul (hasDerivAt_cosh y)).sub
-          (hasDerivAt_sinh y)).congr_deriv ?_
-        simp only [id_eq]
-        ring
-      have m : MonotoneOn (fun y => y * cosh y - sinh y) (Ici 0) := by
-        refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
-          (fun y _ => (d y).continuousAt.continuousWithinAt)
-          (fun y _ => (d y).hasDerivWithinAt) fun y hy => ?_
-        rw [interior_Ici] at hy
-        exact mul_nonneg (le_of_lt hy) (sinh_nonneg_iff.2 (le_of_lt hy))
-      have := m self_mem_Ici (mem_Ici.2 hx.1.le) hx.1.le
-      simp only [zero_mul, sinh_zero, sub_zero] at this
-      linarith
-    nlinarith [mul_le_mul_of_nonneg_left h2 hcos.le, mul_lt_mul_of_pos_right h1 hc]
-  · have hcos : cos x ≤ 0 := cos_nonpos_of_pi_div_two_le_of_le h (by linarith [hx.2, pi_pos])
-    nlinarith [mul_pos hs hc, mul_nonpos_of_nonpos_of_nonneg hcos hsh.le]
 
 private theorem exp_bounds {x a b : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1)
     (ha : a ≤ ∑ m ∈ Finset.range 7, x ^ m / m.factorial)
