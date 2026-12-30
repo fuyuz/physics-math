@@ -28,6 +28,7 @@ The form of the metric and of the field is an assumption about the chart, as in 
 radial magnetic field is not included.
 
 ## Main results
+- `einsteinMaxwell_equations`: the equations at a point
 - `birkhoff_charged`
 
 ## References
@@ -48,7 +49,7 @@ variable (P : SphericalProfile) {E : ℝ → ℝ → ℝ} {y : Fin 4 → ℝ} {�
 
 /-- The content of the Einstein–Maxwell equations at a point, for the flux `c` of the field:
 `∂_t λ = 0`, `∂_r (ν + λ) = 0` and `∂_r (r e^{-λ}) = 1 - κ c²/(2 r²) - Λ r²`. -/
-private theorem einsteinMaxwell_equations
+theorem einsteinMaxwell_equations
     (hflux : ∀ t ∈ P.times, ∀ r ∈ P.radii, P.radialFlux E t r = c)
     (h : SatisfiesEinsteinEquation (sphericalMetric P) Λ κ
       (electromagneticStressEnergy (sphericalMetric P) (radialField E)))

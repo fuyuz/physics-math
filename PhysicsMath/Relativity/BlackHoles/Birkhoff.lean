@@ -1,12 +1,11 @@
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
-public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import PhysicsMath.Mathematics.CoordinateLine
 public import PhysicsMath.Mathematics.PseudoRiemannian.CoordinateChange
-public import PhysicsMath.Relativity.BlackHoles.SphericalMetric
+public import PhysicsMath.Relativity.BlackHoles.Charged.Uniqueness
 public import PhysicsMath.Relativity.General.Examples.Schwarzschild
 
 /-!
@@ -42,8 +41,8 @@ timelike and `dr` is spacelike. In particular the region inside a horizon is not
 
 ## Not covered
 That every spherically symmetric spacetime has coordinates of this form, and the maximal extension.
-For a cosmological constant and electric charge see `Charged/Uniqueness.lean`, for the interior of
-black holes `Horizons/`.
+For the interior of black holes see `Horizons/`. The theorem `birkhoff` is the case without charge
+and cosmological constant of `birkhoff_charged` (`Charged/Uniqueness.lean`).
 
 ## References
 - G. D. Birkhoff, *Relativity and Modern Physics* (1923)
@@ -75,15 +74,18 @@ private theorem hasDerivAt_time {F : ℝ → ℝ → ℝ}
   have h := hasDerivAt_comp_update hF 0
   simpa [equatorPoint] using h
 
-/-- `∂_r F(t, r)` is the partial derivative with respect to the coordinate `1`. -/
-private theorem hasDerivAt_radius {F : ℝ → ℝ → ℝ}
-    (hF : DifferentiableAt ℝ (fun z : Fin 4 → ℝ => F (z 0) (z 1)) (equatorPoint t r)) :
-    HasDerivAt (fun s => F t s)
-      (partialDeriv 1 (fun z => F (z 0) (z 1)) (equatorPoint t r)) r := by
-  have h := hasDerivAt_comp_update hF 1
-  simpa [equatorPoint] using h
-
 /-! ### The vacuum equation implies the Schwarzschild form -/
+
+/-- A vacuum solution is a solution of the Einstein–Maxwell equations with the field zero, for
+`Λ = 0` and every `κ`. -/
+private theorem einstein_zero_radialField
+    (h : ∀ y ∈ P.domain, (sphericalMetric P).ricci y = 0) (κ : ℝ) :
+    SatisfiesEinsteinEquation (sphericalMetric P) 0 κ
+      (electromagneticStressEnergy (sphericalMetric P) (radialField fun _ _ => 0)) := by
+  intro y hy
+  have h0 := (satisfiesEinsteinEquation_vacuum_iff (κ := κ)).2 h y hy
+  rw [electromagneticStressEnergy_radialField P hy]
+  simpa using h0
 
 /-- The content of the vacuum equation at a point: `∂_t λ = 0`, `∂_r (ν + λ) = 0` and
 `∂_r (r e^{-λ}) = 1`. -/
@@ -93,33 +95,8 @@ private theorem vacuum_equations (h : ∀ y ∈ P.domain, (sphericalMetric P).ri
       ∧ partialDeriv 1 P.timeExponent y + partialDeriv 1 P.radialExponent y = 0
       ∧ 1 + Real.exp (-P.radialExponent y) * (y 1 * partialDeriv 1 P.radialExponent y - 1)
         = 0 := by
-  have hr : y 1 ≠ 0 := (P.radii_pos _ hy.2.1).ne'
-  have hqt : ∀ z ∈ P.domain, partialDeriv 0 P.radialExponent z = 0 := fun z hz => by
-    have h01 := congrFun (congrFun (h z hz) 0) 1
-    rw [ricci_sphericalMetric P hz] at h01
-    have h2 : partialDeriv 0 P.radialExponent z / z 1 = 0 := by simpa using h01
-    exact (div_eq_zero_iff.1 h2).resolve_right (P.radii_pos _ hz.2.1).ne'
-  have hqtt : partialDeriv 0 (partialDeriv 0 P.radialExponent) y = 0 := by
-    have h0 : partialDeriv 0 P.radialExponent =ᶠ[𝓝 y] fun _ => 0 :=
-      Filter.eventually_of_mem (P.isOpen_domain.mem_nhds hy) hqt
-    rw [partialDeriv_congr h0, partialDeriv_const]
-  have hE := (Real.exp_pos (P.timeExponent y - P.radialExponent y)).ne'
-  have h00 := congrFun (congrFun (h y hy) 0) 0
-  have h11 := congrFun (congrFun (h y hy) 1) 1
-  have h22 := congrFun (congrFun (h y hy) 2) 2
-  rw [ricci_sphericalMetric P hy] at h00 h11 h22
-  simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val, Matrix.cons_val_fin_one, Matrix.zero_apply, hqt y hy, hqtt, zero_div,
-    ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, add_zero, sub_zero]
-    at h00 h11 h22
-  have hA := (mul_eq_zero.1 h00).resolve_left hE
-  rw [hA, neg_zero, zero_add, div_eq_zero_iff] at h11
-  have hsum := h11.resolve_right hr
-  refine ⟨hqt y hy, hsum, ?_⟩
-  have hp : partialDeriv 1 P.timeExponent y = -partialDeriv 1 P.radialExponent y := by
-    linear_combination hsum
-  rw [hp] at h22
-  linear_combination h22
+  simpa using einsteinMaxwell_equations P (E := fun _ _ => 0) (c := 0) (κ := 0)
+    (fun _ _ _ _ => by simp [SphericalProfile.radialFlux]) (einstein_zero_radialField P h 0) hy
 
 /-- In the vacuum `λ` does not depend on the time: `∂_t λ = 0`. -/
 theorem hasDerivAt_lam_time (h : ∀ y ∈ P.domain, (sphericalMetric P).ricci y = 0)
@@ -135,63 +112,11 @@ theorem birkhoff (hI : IsPreconnected P.times) (hJ : IsPreconnected P.radii)
     (h : ∀ y ∈ P.domain, (sphericalMetric P).ricci y = 0) :
     ∃ rs : ℝ, ∃ f : ℝ → ℝ, ContDiffOn ℝ ∞ f P.times ∧ ∀ t ∈ P.times, ∀ r ∈ P.radii,
       Real.exp (-P.lam t r) = 1 - rs / r ∧ P.nu t r = -P.lam t r + f t := by
-  rcases P.radii.eq_empty_or_nonempty with hJ0 | ⟨r₀, hr₀⟩
-  · exact ⟨0, fun _ => 0, contDiffOn_const, fun t _ r hr => by simp [hJ0] at hr⟩
-  rcases P.times.eq_empty_or_nonempty with hI0 | ⟨t₀, ht₀⟩
-  · exact ⟨0, fun _ => 0, contDiffOn_const, fun t ht => by simp [hI0] at ht⟩
-  -- the derivatives in `t` and `r`
-  have hlt : ∀ t ∈ P.times, ∀ r ∈ P.radii, HasDerivAt (fun s => P.lam s r) 0 t :=
-    fun t ht r hr => hasDerivAt_lam_time P h ht hr
-  have hlr : ∀ t ∈ P.times, ∀ r ∈ P.radii, ∃ p q : ℝ,
-      HasDerivAt (fun s => P.nu t s) p r ∧ HasDerivAt (fun s => P.lam t s) q r ∧ p + q = 0
-        ∧ 1 + Real.exp (-P.lam t r) * (r * q - 1) = 0 := fun t ht r hr => by
-    have hy := equatorPoint_mem P ht hr
-    exact ⟨_, _, hasDerivAt_radius (F := P.nu)
-        (differentiableAt_of_smooth (P.smooth_timeExponent hy)),
-      hasDerivAt_radius (F := P.lam)
-        (differentiableAt_of_smooth (P.smooth_radialExponent hy)),
-      (vacuum_equations P h hy).2.1, (vacuum_equations P h hy).2.2⟩
-  -- `r (1 - e^{-λ})` is constant
-  set m : ℝ → ℝ → ℝ := fun t r => r * (1 - Real.exp (-P.lam t r)) with hm
-  have hmr : ∀ t ∈ P.times, ∀ r ∈ P.radii, HasDerivAt (fun s => m t s) 0 r :=
-    fun t ht r hr => by
-      obtain ⟨p, q, -, hq, -, he⟩ := hlr t ht r hr
-      refine ((hasDerivAt_id r).fun_mul (hq.fun_neg.exp.const_sub 1)).congr_deriv ?_
-      simp only [id_eq]
-      linear_combination he
-  have hmt : ∀ t ∈ P.times, HasDerivAt (fun s => m s r₀) 0 t := fun t ht => by
-    refine (((hlt t ht r₀ hr₀).fun_neg.exp.const_sub 1).const_mul r₀).congr_deriv ?_
-    ring
-  have hmconst : ∀ t ∈ P.times, ∀ r ∈ P.radii, m t r = m t₀ r₀ := fun t ht r hr => by
-    have h1 : m t r = m t r₀ := P.isOpen_radii.is_const_of_deriv_eq_zero hJ
-      (fun s hs => (hmr t ht s hs).differentiableAt.differentiableWithinAt)
-      (fun s hs => (hmr t ht s hs).deriv) hr hr₀
-    have h2 : m t r₀ = m t₀ r₀ :=
-      P.isOpen_times.is_const_of_deriv_eq_zero (f := fun s => m s r₀) hI
-        (fun s hs => (hmt s hs).differentiableAt.differentiableWithinAt)
-        (fun s hs => (hmt s hs).deriv) ht ht₀
-    rw [h1, h2]
-  -- `ν + λ` depends on `t` only
-  have hsum : ∀ t ∈ P.times, ∀ r ∈ P.radii,
-      P.nu t r + P.lam t r = P.nu t r₀ + P.lam t r₀ := fun t ht r hr => by
-    have hd : ∀ s ∈ P.radii, HasDerivAt (fun u => P.nu t u + P.lam t u) 0 s := fun s hs => by
-      obtain ⟨p, q, hp, hq, hpq, -⟩ := hlr t ht s hs
-      exact (hp.add hq).congr_deriv hpq
-    exact P.isOpen_radii.is_const_of_deriv_eq_zero (f := fun u => P.nu t u + P.lam t u) hJ
-      (fun s hs => (hd s hs).differentiableAt.differentiableWithinAt)
-      (fun s hs => (hd s hs).deriv) hr hr₀
-  have hsm : ContDiffOn ℝ ∞ (fun t => P.nu t r₀ + P.lam t r₀) P.times := by
-    have hline : ContDiffOn ℝ ∞ (fun t : ℝ => (t, r₀)) P.times :=
-      contDiffOn_id.prodMk contDiffOn_const
-    have hmaps : Set.MapsTo (fun t : ℝ => (t, r₀)) P.times (P.times ×ˢ P.radii) :=
-      fun t ht => Set.mk_mem_prod ht hr₀
-    exact (P.smooth_nu.comp hline hmaps).add (P.smooth_lam.comp hline hmaps)
-  refine ⟨m t₀ r₀, fun t => P.nu t r₀ + P.lam t r₀, hsm, fun t ht r hr => ⟨?_, ?_⟩⟩
-  · have hr0 : r ≠ 0 := (P.radii_pos r hr).ne'
-    rw [← hmconst t ht r hr, hm]
-    field_simp
-    ring
-  · linear_combination hsum t ht r hr
+  obtain ⟨Q, rs, f, hf, hform⟩ := birkhoff_charged P (E := fun _ _ => 0) (κ := 0) hI hJ
+    contDiffOn_const (solvesVacuumMaxwell_radialField P contDiffOn_const (c := 0)
+      fun _ _ _ _ => by simp [SphericalProfile.radialFlux]) (einstein_zero_radialField P h 0)
+  exact ⟨rs, f, hf, fun t ht r hr => ⟨by simpa using (hform t ht r hr).2.1,
+    (hform t ht r hr).2.2⟩⟩
 
 /-! ### The converse -/
 
