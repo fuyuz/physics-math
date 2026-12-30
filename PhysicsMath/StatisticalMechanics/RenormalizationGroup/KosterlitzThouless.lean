@@ -15,12 +15,12 @@ scaled, `dx/dl = y²`, `dy/dl = x y`, where `e^l` is the factor by which the sca
 grown. The quantity `x² - y²` is conserved. For `x(0) ≤ -|y(0)|`, at low temperature, the flow
 exists for all `l` and ends on the line of fixed points `y = 0`, `x ≤ 0`: the vortices disappear.
 Otherwise, if `y(0) ≠ 0`, there is no solution for all `l`: the couplings leave the region in which
-the equations are meant to hold, which is read as the unbinding of the vortices. With `y² - x² = c² > 0` the scale needed to go from `x = -1` to `x = 1` is
-`(2/c) arctan(1/c)`, so that the correlation length behaves like `log ξ ~ π / c`; with
-`c² ∝ T - T_c` it grows faster than any power of `1/(T - T_c)`. The stiffness of the large scales,
-`K_∞ = lim (2 - x)/π`, is at least `2/π` in the whole low-temperature phase and equals `2/π` at the
-transition. Since it is taken to vanish above, this is the universal jump of Nelson and
-Kosterlitz.
+the equations are meant to hold, which is read as the unbinding of the vortices. With `y² - x² = c²
+> 0` the scale needed to go from `x = -1` to `x = 1` is `(2/c) arctan(1/c)`, so that the correlation
+length behaves like `log ξ ~ π / c`; with `c² ∝ T - T_c` it grows faster than any power of `1/(T -
+T_c)`. The stiffness of the large scales, `K_∞ = lim (2 - x)/π`, is at least `2/π` in the whole
+low-temperature phase and equals `2/π` at the transition. Since it is taken to vanish above, this is
+the universal jump of Nelson and Kosterlitz.
 
 ## Physical assumptions
 The two flow equations are inputs that describe the system. They are the approximation of the
