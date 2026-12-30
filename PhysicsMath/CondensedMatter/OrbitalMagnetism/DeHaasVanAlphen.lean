@@ -385,12 +385,16 @@ theorem tendsto_planeMagnetization_right {p : ℕ} (hg : 0 < g) (hμ : 0 < μ) (
 
 /-- **The period in `1/B`**: with `g = m/2πħ²` states per energy and area, `μ* = eħ/2m` and the
 density `πk_F²/(2π)²` of a Fermi circle, `p` levels are full at `1/B = 2πe p/(ħ πk_F²)`. -/
-theorem inv_field_full_levels {e m ħ k : ℝ} (hm : m ≠ 0) (hħ : ħ ≠ 0) (hk : k ≠ 0) (p : ℕ) :
+theorem inv_field_full_levels {m : ℝ} (hm : m ≠ 0) (e ħ k : ℝ) (p : ℕ) :
     (Real.pi * k ^ 2 / (2 * Real.pi) ^ 2
           / (2 * (m / (2 * Real.pi * ħ ^ 2)) * (e * ħ / (2 * m)) * p))⁻¹
       = 2 * Real.pi * e / (ħ * (Real.pi * k ^ 2)) * p := by
-  rw [inv_div]
   have := Real.pi_ne_zero
+  rcases eq_or_ne ħ 0 with rfl | hħ
+  · simp
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp
+  rw [inv_div]
   field_simp
 
 end PhysicsMath.CondensedMatter.OrbitalMagnetism
