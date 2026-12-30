@@ -20,11 +20,16 @@ electrons and positrons are so at temperatures far above their rest energy.
 ## Physical assumptions
 - Equilibrium statistical mechanics: the mean occupation of a mode is that of Bose or Fermi.
 - The fundamental relation of thermodynamics (`IsFundamentalRelation`).
-- **Adiabatic expansion**: the entropy of light, electrons and positrons in a comoving volume is the
-  same before and after the annihilation (a hypothesis of `neutrino_temperature_ratio`).
-- The neutrinos have decoupled before the annihilation, with the temperature of the other particles,
-  and expand freely afterwards: `T_ν a` is constant (a hypothesis; see
-  `fermiOccupation_redshift`).
+
+## Inputs
+All particles are massless gases; `hadiabatic` in `neutrino_temperature_ratio`, that light,
+electrons and positrons keep their entropy in a comoving volume through the annihilation; and that
+the neutrinos have decoupled before, with the temperature of the other particles, and keep `T_ν a`
+constant (see `fermiOccupation_redshift`).
+
+`hadiabatic` is what the continuity equation gives if the gas stays in equilibrium during the
+annihilation: then `s a³` is constant, `s = P'(T)` (`ThermalHistory/Adiabatic.lean`, which also
+derives the continuity equation from the Friedmann equations).
 
 ## Main definitions
 - `bosonEnergyDensity`, `fermionEnergyDensity`, `relativisticEntropyDensity`
