@@ -21,6 +21,8 @@ open scoped Topology
 
 namespace PhysicsMath.Mathematics
 
+/-- Two solutions of `y' = V (y)` on the whole line, with `V` continuously differentiable, that
+agree at one time are equal. -/
 theorem eq_of_hasDerivAt_contDiff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {V : E → E}
     (hV : ContDiff ℝ 1 V) {f g : ℝ → E} (hf : ∀ t, HasDerivAt f (V (f t)) t)
     (hg : ∀ t, HasDerivAt g (V (g t)) t) {t₀ : ℝ} (h : f t₀ = g t₀) : f = g := by
