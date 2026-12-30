@@ -166,26 +166,26 @@ theorem rate_eq_cos_sin (h : IsSecondOrderSolution q u v) (hq : Continuous q) (h
   field_simp
   ring
 
-/-- **Comparison**: for `θ' = α cos² θ + β sin² θ` with the same start, a larger `β` gives a
-larger angle. -/
-theorem le_of_angle_equations {f₁ f₂ β₁ β₂ : ℝ → ℝ} {α : ℝ}
+/-- **Comparison**: for `θ' = α cos² θ + β sin² θ` with an ordered start, a larger `β` keeps
+the angle larger. -/
+theorem le_of_angle_equations {f₁ f₂ β₁ β₂ : ℝ → ℝ} {α b c : ℝ}
     (h₁ : ∀ x, HasDerivAt f₁ (α * cos (f₁ x) ^ 2 + β₁ x * sin (f₁ x) ^ 2) x)
     (h₂ : ∀ x, HasDerivAt f₂ (α * cos (f₂ x) ^ 2 + β₂ x * sin (f₂ x) ^ 2) x)
-    (hβ₁ : Continuous β₁) {a : ℝ} (hle : ∀ x ∈ Icc 0 a, β₁ x ≤ β₂ x) (h0 : f₁ 0 = f₂ 0) :
-    ∀ x ∈ Icc 0 a, f₁ x ≤ f₂ x := by
+    (hβ₁ : Continuous β₁) (hle : ∀ x ∈ Ioo b c, β₁ x ≤ β₂ x) (h0 : f₁ b ≤ f₂ b) :
+    ∀ x ∈ Icc b c, f₁ x ≤ f₂ x := by
   have hc₁ : Continuous f₁ := continuous_iff_continuousAt.2 fun x => (h₁ x).continuousAt
   have hc₂ : Continuous f₂ := continuous_iff_continuousAt.2 fun x => (h₂ x).continuousAt
   set w : ℝ → ℝ := fun x => f₂ x - f₁ x with hw
-  set c : ℝ → ℝ := fun x => (β₁ x - α) * sin (f₂ x + f₁ x) * sinc (w x) with hc
-  have hcc : Continuous c :=
+  set d : ℝ → ℝ := fun x => (β₁ x - α) * sin (f₂ x + f₁ x) * sinc (w x) with hd
+  have hdc : Continuous d :=
     ((hβ₁.sub continuous_const).mul (continuous_sin.comp (hc₂.add hc₁))).mul
       (continuous_sinc.comp (hc₂.sub hc₁))
-  set C : ℝ → ℝ := fun x => ∫ t in (0 : ℝ)..x, c t
-  have hC : ∀ x, HasDerivAt C (c x) x := fun x => (hcc.integral_hasStrictDerivAt 0 x).hasDerivAt
-  set z : ℝ → ℝ := fun x => w x * exp (-C x)
-  have key : ∀ x, HasDerivAt z ((β₂ x - β₁ x) * sin (f₂ x) ^ 2 * exp (-C x)) x := by
+  set D : ℝ → ℝ := fun x => ∫ t in b..x, d t
+  have hD : ∀ x, HasDerivAt D (d x) x := fun x => (hdc.integral_hasStrictDerivAt b x).hasDerivAt
+  set z : ℝ → ℝ := fun x => w x * exp (-D x)
+  have key : ∀ x, HasDerivAt z ((β₂ x - β₁ x) * sin (f₂ x) ^ 2 * exp (-D x)) x := by
     intro x
-    refine (((h₂ x).sub (h₁ x)).mul (hC x).neg.exp).congr_deriv ?_
+    refine (((h₂ x).sub (h₁ x)).mul (hD x).neg.exp).congr_deriv ?_
     have hsinc : w x * sinc (w x) = sin (w x) := by
       by_cases h : w x = 0
       · simp [h]
@@ -194,24 +194,23 @@ theorem le_of_angle_equations {f₁ f₂ β₁ β₂ : ℝ → ℝ} {α : ℝ}
       rw [sin_add, sin_sub]
       linear_combination sin (f₁ x) ^ 2 * sin_sq_add_cos_sq (f₂ x)
         - sin (f₂ x) ^ 2 * sin_sq_add_cos_sq (f₁ x)
-    have hcw : c x * w x = (β₁ x - α) * (sin (f₂ x) ^ 2 - sin (f₁ x) ^ 2) := by
+    have hdw : d x * w x = (β₁ x - α) * (sin (f₂ x) ^ 2 - sin (f₁ x) ^ 2) := by
       rw [hsq, show f₂ x - f₁ x = w x from rfl, ← hsinc]
-      simp only [hc]
+      simp only [hd]
       ring
     simp only [Pi.sub_apply, Pi.neg_apply]
     rw [cos_sq' (f₁ x), cos_sq' (f₂ x), show f₂ x - f₁ x = w x from rfl]
-    linear_combination -exp (-C x) * hcw
-  have mono : MonotoneOn z (Icc 0 a) := by
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 a)
+    linear_combination -exp (-D x) * hdw
+  have mono : MonotoneOn z (Icc b c) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc b c)
       (fun x _ => (key x).continuousAt.continuousWithinAt)
       (fun x _ => (key x).hasDerivWithinAt) fun x hx => ?_
-    have := hle x (interior_subset hx)
-    exact mul_nonneg (mul_nonneg (sub_nonneg.2 this) (sq_nonneg _)) (exp_pos _).le
+    rw [interior_Icc] at hx
+    exact mul_nonneg (mul_nonneg (sub_nonneg.2 (hle x hx)) (sq_nonneg _)) (exp_pos _).le
   intro x hx
   have h := mono ⟨le_rfl, hx.1.trans hx.2⟩ hx hx.1
-  have z0 : z 0 = 0 := by simp [z, hw, h0]
-  rw [z0] at h
-  exact sub_nonneg.1 (nonneg_of_mul_nonneg_left h (exp_pos _))
+  have zb : 0 ≤ z b := mul_nonneg (sub_nonneg.2 h0) (exp_pos _).le
+  exact sub_nonneg.1 (nonneg_of_mul_nonneg_left (zb.trans h) (exp_pos _))
 
 /-! ### Counting the zeros -/
 
