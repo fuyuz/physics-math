@@ -2,6 +2,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
+public import PhysicsMath.Mathematics.PolarCoordinatesThree
 public import PhysicsMath.Mathematics.Radius
 public import PhysicsMath.Mathematics.SphereMoments
 public import PhysicsMath.Mathematics.SphereZonal
@@ -15,6 +16,7 @@ inside it is constant. This holds on the sphere itself as well.
 ## Main results
 - `map_dotProduct_sphereMeasure`: `n · a` is uniformly distributed on `[-1, 1]`
 - `integral_inv_radius_sub_sphere`
+- `integral_radial_div_radius_sub`: the same for a density in `ℝ³` that depends on `|y|` only
 -/
 
 @[expose] public section
@@ -86,18 +88,6 @@ private theorem integrableOn_and_integral_inv_sqrt {r R : ℝ} (hr : 0 < r) (hR 
     field_simp
     ring
 
-private theorem ae_dotProduct_self : ∀ᵐ n ∂sphereMeasure 3, n ⬝ᵥ n = 1 := by
-  have hm : MeasurableSet {n : Fin 3 → ℝ | n ⬝ᵥ n = 1} := by
-    refine (isClosed_eq ?_ continuous_const).measurableSet
-    unfold dotProduct
-    fun_prop
-  rw [sphereMeasure, ae_map_iff measurable_ofLp_sphere.aemeasurable hm]
-  refine ae_of_all _ fun n => ?_
-  have h := EuclideanSpace.real_norm_sq_eq (n : EuclideanSpace ℝ (Fin 3))
-  rw [norm_eq_of_mem_sphere n, one_pow] at h
-  simp only [dotProduct, ← sq]
-  exact h.symm
-
 /-- **Newton's shell theorem**: `∫ dn/|x - R n| = 4π / max(|x|, R)`. -/
 theorem integral_inv_radius_sub_sphere {R : ℝ} (hR : 0 < R) (x : Fin 3 → ℝ) :
     Integrable (fun n => (radius (x - R • n))⁻¹) (sphereMeasure 3) ∧
@@ -115,7 +105,7 @@ theorem integral_inv_radius_sub_sphere {R : ℝ} (hR : 0 < R) (x : Fin 3 → ℝ
   rcases eq_or_ne x 0 with rfl | hx
   · have h0 : radius (0 : Fin 3 → ℝ) = 0 := radius_eq_zero.2 rfl
     have e : (fun n => (radius (0 - R • n))⁻¹) =ᵐ[sphereMeasure 3] fun _ => R⁻¹ := by
-      filter_upwards [ae_dotProduct_self] with n hn
+      filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with n hn
       rw [radius, hsq n hn, h0, dotProduct_zero, zero_pow two_ne_zero, zero_add, mul_zero,
         sub_zero, Real.sqrt_sq hR.le]
     refine ⟨(integrable_const _).congr e.symm, ?_⟩
@@ -137,7 +127,7 @@ theorem integral_inv_radius_sub_sphere {R : ℝ} (hR : 0 < R) (x : Fin 3 → ℝ
       unfold dotProduct
       fun_prop
     have e : (fun n => (radius (x - R • n))⁻¹) =ᵐ[sphereMeasure 3] fun n => g (n ⬝ᵥ a) := by
-      filter_upwards [ae_dotProduct_self] with n hn
+      filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with n hn
       have h1 : radius x * (n ⬝ᵥ a) = n ⬝ᵥ x := by
         rw [ha, dotProduct_smul, smul_eq_mul, mul_inv_cancel_left₀ hr.ne']
       simp only [hg]
@@ -154,5 +144,50 @@ theorem integral_inv_radius_sub_sphere {R : ℝ} (hR : 0 < R) (x : Fin 3 → ℝ
       integral_smul_measure, ENNReal.toReal_ofReal (by positivity),
       ← intervalIntegral.integral_of_le (by norm_num), hg, hv, smul_eq_mul]
     ring
+
+/-- Polar coordinates for a function on `Fin 3 → ℝ`. -/
+private theorem integral_eq_integral_Ioi_radius {F : (Fin 3 → ℝ) → ℝ} (hF : Integrable F) :
+    ∫ y, F y = ∫ s in Ioi (0 : ℝ), s ^ 2 * ∫ n, F (s • n) ∂sphereMeasure 3 := by
+  have hmp := PiLp.volume_preserving_ofLp (Fin 3)
+  have hemb := (MeasurableEquiv.toLp 2 (Fin 3 → ℝ)).symm.measurableEmbedding
+  rw [← hmp.integral_comp hemb F,
+    integral_eq_integral_Ioi_sphereMeasure (F := fun z => F (WithLp.ofLp z))
+      ((hmp.integrable_comp_emb hemb).2 hF)]
+  simp only [WithLp.ofLp_smul, smul_eq_mul]
+
+private theorem ae_radius_smul {s : ℝ} (hs : 0 < s) :
+    ∀ᵐ n ∂sphereMeasure 3, radius (s • n) = s := by
+  filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with n hn
+  have h : radius n = 1 := by
+    have e : radiusSq n = 1 := by
+      rw [← hn]
+      simp only [radiusSq, dotProduct, sq]
+    rw [radius, e, Real.sqrt_one]
+  rw [radius_smul, abs_of_pos hs, h, mul_one]
+
+/-- The integral over `ℝ³` of a function of the distance from the origin. -/
+theorem integral_radial {f : ℝ → ℝ} (hf : Integrable fun y : Fin 3 → ℝ => f (radius y)) :
+    ∫ y : Fin 3 → ℝ, f (radius y) = 4 * π * ∫ s in Ioi (0 : ℝ), s ^ 2 * f s := by
+  rw [integral_eq_integral_Ioi_radius hf, ← integral_const_mul]
+  refine setIntegral_congr_fun measurableSet_Ioi fun s hs => ?_
+  have e : (fun n => f (radius (s • n))) =ᵐ[sphereMeasure 3] fun _ => f s := by
+    filter_upwards [ae_radius_smul hs] with n hn
+    rw [hn]
+  simp only [integral_congr_ae e, integral_const, sphereMeasure_three_real_univ, smul_eq_mul]
+  ring
+
+/-- **The shells of a radial density**: `∫ f(|y|)/|x - y| d³y = 4π ∫ s² f(s)/max(|x|, s) ds`. -/
+theorem integral_radial_div_radius_sub {f : ℝ → ℝ} (x : Fin 3 → ℝ)
+    (hf : Integrable fun y : Fin 3 → ℝ => f (radius y) / radius (x - y)) :
+    ∫ y : Fin 3 → ℝ, f (radius y) / radius (x - y)
+      = 4 * π * ∫ s in Ioi (0 : ℝ), s ^ 2 * f s / max (radius x) s := by
+  rw [integral_eq_integral_Ioi_radius hf, ← integral_const_mul]
+  refine setIntegral_congr_fun measurableSet_Ioi fun s hs => ?_
+  have e : (fun n => f (radius (s • n)) / radius (x - s • n))
+      =ᵐ[sphereMeasure 3] fun n => f s * (radius (x - s • n))⁻¹ := by
+    filter_upwards [ae_radius_smul hs] with n hn
+    rw [hn, div_eq_mul_inv]
+  simp only [integral_congr_ae e, integral_const_mul, (integral_inv_radius_sub_sphere hs x).2]
+  ring
 
 end PhysicsMath.Mathematics

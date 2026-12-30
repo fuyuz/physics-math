@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Inverse
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import Mathlib.Topology.Order.IntermediateValue
 
@@ -91,5 +92,27 @@ theorem exists_periodicPhase {g : ℝ → ℝ} (hg : Continuous g) (hpos : ∀ u
       ring
     change e.symm (Φ θ₀ + ω * (t + Φ P / ω)) = _
     rw [h1, hse]
+
+/-- The integral over one period of a function of a phase with `θ' = ω g(θ)` is an integral over
+the angle: `∫₀^T f(θ(t)) dt = (∫₀^P f/g du)/ω`. -/
+theorem integral_comp_periodicPhase {g f θ : ℝ → ℝ} (hg : Continuous g) (hpos : ∀ u, 0 < g u)
+    (hf : Continuous f) {P : ℝ} (hgP : Function.Periodic g P) (hfP : Function.Periodic f P)
+    {ω T : ℝ} (hω : ω ≠ 0) (hθ : ∀ t, HasDerivAt θ (ω * g (θ t)) t) (hT : θ T = θ 0 + P) :
+    ∫ t in (0 : ℝ)..T, f (θ t) = (∫ u in (0 : ℝ)..P, f u * (g u)⁻¹) / ω := by
+  have hθc : Continuous θ := continuous_iff_continuousAt.2 fun t => (hθ t).continuousAt
+  set F : ℝ → ℝ := fun u => f u * (g u)⁻¹ / ω with hF
+  have hFc : Continuous F := (hf.mul (hg.inv₀ fun u => (hpos u).ne')).div_const ω
+  have hFP : Function.Periodic F P := fun u => by simp only [hF, hfP u, hgP u]
+  have h1 := intervalIntegral.integral_comp_mul_deriv (a := 0) (b := T) (f := θ)
+    (f' := fun t => ω * g (θ t)) (g := F) (fun t _ => hθ t)
+    ((continuous_const.mul (hg.comp hθc)).continuousOn) hFc
+  have h2 : ∀ t, (F ∘ θ) t * (ω * g (θ t)) = f (θ t) := fun t => by
+    have := (hpos (θ t)).ne'
+    simp only [hF, Function.comp_apply]
+    field_simp
+  simp only [h2, hT] at h1
+  rw [h1, hFP.intervalIntegral_add_eq (θ 0) 0, zero_add]
+  simp only [hF]
+  rw [intervalIntegral.integral_div]
 
 end PhysicsMath.Mathematics

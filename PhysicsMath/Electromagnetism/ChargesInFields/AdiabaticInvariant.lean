@@ -71,6 +71,100 @@ theorem axialFields_uniform (hb : Differentiable ℝ b) (ε t : ℝ) (y : Space)
     funext i
     fin_cases i <;> simp; ring
 
+/-! ### The turning frame
+
+In the plane across the field the position is `z = x + i y`, the velocity `w = z'`, and half the
+gyration frequency is `θ' = q b(εt)/(2m)`. In the frame that turns by `θ`, `η = e^{iθ} z`, the
+motion is that of an oscillator. -/
+
+/-- The components of Newton's equation across the field: `w' = -i θ'' z - 2 i θ' w`. -/
+private theorem hasDerivAt_velocity_uniform (hm : m ≠ 0) (hb : Differentiable ℝ b)
+    (hmot : IsChargeMotion q m (axialElectric fun t _ _ => b (ε * t) / 2)
+      (axialMagnetic fun t _ _ => b (ε * t) / 2) x v) (s : ℝ) :
+    HasDerivAt (fun s => v s 0) (q * (ε * deriv b (ε * s)) / (2 * m) * x s 1
+        + 2 * (q * b (ε * s) / (2 * m)) * v s 1) s ∧
+      HasDerivAt (fun s => v s 1) (-(q * (ε * deriv b (ε * s)) / (2 * m) * x s 0)
+        - 2 * (q * b (ε * s) / (2 * m)) * v s 0) s := by
+  have h1 := hasDerivAt_pi.1 (hmot.hasDerivAt_velocity hm s)
+  obtain ⟨hE, hB⟩ := axialFields_uniform hb ε s (x s)
+  constructor
+  · refine (h1 0).congr_deriv ?_
+    simp only [hE, hB, Pi.smul_apply, Pi.add_apply, smul_eq_mul, cross_apply,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, mul_zero, sub_zero]
+    field_simp
+  · refine (h1 1).congr_deriv ?_
+    simp only [hE, hB, Pi.smul_apply, Pi.add_apply, smul_eq_mul, cross_apply,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, mul_zero, zero_sub]
+    field_simp
+    ring
+
+/-- In the turning frame the motion is that of an oscillator: `η' = p` and `p' = -θ'² η`. -/
+private theorem exists_turningFrame (hm : m ≠ 0) (hb : Differentiable ℝ b)
+    (hmot : IsChargeMotion q m (axialElectric fun t _ _ => b (ε * t) / 2)
+      (axialMagnetic fun t _ _ => b (ε * t) / 2) x v) :
+    ∃ η p : ℝ → ℂ, (∀ s, HasDerivAt η (p s) s) ∧
+      (∀ s, HasDerivAt p (-((q * b (ε * s) / (2 * m)) ^ 2) • η s) s) ∧
+      (∀ s, ‖η s‖ ^ 2 = x s 0 ^ 2 + x s 1 ^ 2) ∧
+      (∀ s, ‖p s‖ ^ 2 = (v s 0 - q * b (ε * s) / (2 * m) * x s 1) ^ 2
+        + (v s 1 + q * b (ε * s) / (2 * m) * x s 0) ^ 2) ∧
+      η 0 = x 0 0 + x 0 1 * Complex.I ∧
+      p 0 = (v 0 0 - q * b 0 / (2 * m) * x 0 1 : ℝ)
+        + (v 0 1 + q * b 0 / (2 * m) * x 0 0 : ℝ) * Complex.I := by
+  set θ' : ℝ → ℝ := fun s => q * b (ε * s) / (2 * m) with hθ'
+  set θ'' : ℝ → ℝ := fun s => q * (ε * deriv b (ε * s)) / (2 * m) with hθ''
+  have hθ'c : Continuous θ' :=
+    (continuous_const.mul (hb.continuous.comp (continuous_const_mul ε))).div_const _
+  have hθ'd : ∀ s, HasDerivAt θ' (θ'' s) s := fun s => by
+    refine ((((hb (ε * s)).hasDerivAt.comp s ((hasDerivAt_id' s).const_mul ε)).const_mul
+      q).div_const (2 * m)).congr_deriv ?_
+    simp only [hθ'']
+    ring
+  set θ : ℝ → ℝ := fun s => ∫ u in (0 : ℝ)..s, θ' u with hθ
+  have hθd : ∀ s, HasDerivAt θ (θ' s) s := fun s =>
+    intervalIntegral.integral_hasDerivAt_right (hθ'c.intervalIntegrable _ _)
+      (hθ'c.stronglyMeasurableAtFilter _ _) hθ'c.continuousAt
+  have hθ0 : θ 0 = 0 := by simp [hθ]
+  set R : ℝ → ℂ := fun s => Complex.exp (θ s * Complex.I) with hR
+  have hRd : ∀ s, HasDerivAt R (R s * (θ' s * Complex.I)) s := fun s =>
+    ((hθd s).ofReal_comp.mul_const Complex.I).cexp
+  have hRn : ∀ s, ‖R s‖ = 1 := fun s => Complex.norm_exp_ofReal_mul_I _
+  set z : ℝ → ℂ := fun s => x s 0 + x s 1 * Complex.I with hz
+  set w : ℝ → ℂ := fun s => v s 0 + v s 1 * Complex.I with hw
+  have hzd : ∀ s, HasDerivAt z (w s) s := fun s =>
+    ((hasDerivAt_pi.1 (hmot.position s) 0).ofReal_comp).add
+      ((hasDerivAt_pi.1 (hmot.position s) 1).ofReal_comp.mul_const _)
+  have hwd : ∀ s, HasDerivAt w
+      (-(Complex.I * θ'' s * z s) - 2 * Complex.I * θ' s * w s) s := fun s => by
+    obtain ⟨h0, h1⟩ := hasDerivAt_velocity_uniform hm hb hmot s
+    refine (h0.ofReal_comp.add (h1.ofReal_comp.mul_const Complex.I)).congr_deriv ?_
+    simp only [hz, hw, hθ', hθ'']
+    push_cast
+    linear_combination (q * (ε * deriv b (ε * s)) / (2 * m) * x s 1
+      + 2 * (q * b (ε * s) / (2 * m)) * v s 1 : ℂ) * Complex.I_sq
+  have hn : ∀ a b : ℝ, ‖(a : ℂ) + b * Complex.I‖ ^ 2 = a ^ 2 + b ^ 2 := fun a b => by
+    rw [Complex.sq_norm, Complex.normSq_add_mul_I]
+  have hP : ∀ s, w s + Complex.I * θ' s * z s
+      = (v s 0 - θ' s * x s 1 : ℝ) + (v s 1 + θ' s * x s 0 : ℝ) * Complex.I := fun s => by
+    simp only [hz, hw]
+    push_cast
+    linear_combination (θ' s * x s 1 : ℂ) * Complex.I_sq
+  refine ⟨fun s => R s * z s, fun s => R s * (w s + Complex.I * θ' s * z s),
+    fun s => ?_, fun s => ?_, fun s => ?_, fun s => ?_, ?_, ?_⟩
+  · refine ((hRd s).mul (hzd s)).congr_deriv ?_
+    ring
+  · refine ((hRd s).mul ((hwd s).add
+      (((hθ'd s).ofReal_comp.const_mul Complex.I).mul (hzd s)))).congr_deriv ?_
+    change _ = -(θ' s ^ 2) • (R s * z s)
+    simp only [Pi.add_apply, Pi.mul_apply, Complex.real_smul]
+    push_cast
+    linear_combination (R s * θ' s ^ 2 * z s) * Complex.I_sq
+  · rw [norm_mul, hRn, one_mul, hn]
+  · rw [norm_mul, hRn, one_mul, hP, hn]
+  · simp only [hR, hθ0, hz]
+    simp
+  · simp only [hP, hR, hθ0]
+    simp [hθ']
+
 /-- **The magnetic moment is an adiabatic invariant**: for a field `b(εt)` with a `C²` positive
 `b`, fixed initial data and a fixed `T`, there is a constant `C` such that for all small `ε` and
 all times up to `T/ε` the magnetic moment of the motion differs from its initial value by at most
@@ -115,73 +209,16 @@ theorem adiabatic_magneticMoment (hm : 0 < m) (hq : q ≠ 0) (hb : ContDiff ℝ 
     have h1 := hε₀.trans (min_le_right _ _)
     rw [le_div_iff₀ (by positivity)] at h1
     linarith [mul_nonneg hε.le ha0]
-  -- the turning frame
-  set θ' : ℝ → ℝ := fun s => q * b (ε * s) / (2 * m) with hθ'
-  have hθ'c : Continuous θ' :=
-    (continuous_const.mul (hbd.continuous.comp (continuous_const_mul ε))).div_const _
-  set θ : ℝ → ℝ := fun s => ∫ u in (0 : ℝ)..s, θ' u with hθ
-  have hθd : ∀ s, HasDerivAt θ (θ' s) s := fun s =>
-    intervalIntegral.integral_hasDerivAt_right (hθ'c.intervalIntegrable _ _)
-      (hθ'c.stronglyMeasurableAtFilter _ _) hθ'c.continuousAt
-  have hθ0 : θ 0 = 0 := by simp [hθ]
+  obtain ⟨η, p, hηd, hpd, hηn, hpn, hη0, hp0⟩ := exists_turningFrame hm.ne' hbd hmot
   have hbε : ∀ s, HasDerivAt (fun s => b (ε * s)) (ε * deriv b (ε * s)) s := fun s => by
     refine ((hbd (ε * s)).hasDerivAt.comp s ((hasDerivAt_id' s).const_mul ε)).congr_deriv ?_
     ring
-  set θ'' : ℝ → ℝ := fun s => q * (ε * deriv b (ε * s)) / (2 * m) with hθ''
-  have hθ'd : ∀ s, HasDerivAt θ' (θ'' s) s := fun s => ((hbε s).const_mul q).div_const _
-  set η0 : ℝ → ℝ := fun s => Real.cos (θ s) * x s 0 - Real.sin (θ s) * x s 1 with hη0
-  set η1 : ℝ → ℝ := fun s => Real.sin (θ s) * x s 0 + Real.cos (θ s) * x s 1 with hη1
-  set p0 : ℝ → ℝ := fun s => Real.cos (θ s) * v s 0 - Real.sin (θ s) * v s 1 - θ' s * η1 s
-    with hp0
-  set p1 : ℝ → ℝ := fun s => Real.sin (θ s) * v s 0 + Real.cos (θ s) * v s 1 + θ' s * η0 s
-    with hp1
-  have hxd := fun s => hasDerivAt_pi.1 (hmot.position s)
-  have hη0d : ∀ s, HasDerivAt η0 (p0 s) s := fun s => by
-    refine (((hθd s).cos.mul (hxd s 0)).sub ((hθd s).sin.mul (hxd s 1))).congr_deriv ?_
-    simp only [hp0, hη1]
-    ring
-  have hη1d : ∀ s, HasDerivAt η1 (p1 s) s := fun s => by
-    refine (((hθd s).sin.mul (hxd s 0)).add ((hθd s).cos.mul (hxd s 1))).congr_deriv ?_
-    simp only [hp1, hη0]
-    ring
-  have hvd : ∀ s, HasDerivAt (fun s => v s 0) (θ'' s * x s 1 + 2 * θ' s * v s 1) s ∧
-      HasDerivAt (fun s => v s 1) (-(θ'' s * x s 0) - 2 * θ' s * v s 0) s := by
-    intro s
-    have h1 := hasDerivAt_pi.1 (hmot.hasDerivAt_velocity hm.ne' s)
-    obtain ⟨hE, hB⟩ := axialFields_uniform hbd ε s (x s)
-    have hm' := hm.ne'
-    constructor
-    · refine (h1 0).congr_deriv ?_
-      simp only [hE, hB, hθ', hθ'', Pi.smul_apply, Pi.add_apply, smul_eq_mul, cross_apply,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, mul_zero, sub_zero]
-      field_simp
-    · refine (h1 1).congr_deriv ?_
-      simp only [hE, hB, hθ', hθ'', Pi.smul_apply, Pi.add_apply, smul_eq_mul, cross_apply,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, mul_zero, zero_sub]
-      field_simp
-      ring
-  have hp0d : ∀ s, HasDerivAt p0 (-(θ' s ^ 2) * η0 s) s := fun s => by
-    refine ((((hθd s).cos.mul (hvd s).1).sub ((hθd s).sin.mul (hvd s).2)).sub
-      ((hθ'd s).mul (hη1d s))).congr_deriv ?_
-    simp only [hp1, hη0, hη1]
-    ring
-  have hp1d : ∀ s, HasDerivAt p1 (-(θ' s ^ 2) * η1 s) s := fun s => by
-    refine ((((hθd s).sin.mul (hvd s).1).add ((hθd s).cos.mul (hvd s).2)).add
-      ((hθ'd s).mul (hη0d s))).congr_deriv ?_
-    simp only [hp0, hη0, hη1]
-    ring
-  set η : ℝ → ℂ := fun s => (η0 s : ℂ) + η1 s * Complex.I with hη
-  set p : ℝ → ℂ := fun s => (p0 s : ℂ) + p1 s * Complex.I with hp
-  have hηd : ∀ s, HasDerivAt η (p s) s := fun s =>
-    (hη0d s).ofReal_comp.add ((hη1d s).ofReal_comp.mul_const _)
   set Ω : ℝ → ℝ := fun s => |q| * b (ε * s) / (2 * m) with hΩ
-  have hΩsq : ∀ s, Ω s ^ 2 = θ' s ^ 2 := fun s => by
-    simp only [hΩ, hθ', div_pow, mul_pow, sq_abs]
-  have hpd : ∀ s, HasDerivAt p (-(Ω s ^ 2) • η s) s := fun s => by
-    refine ((hp0d s).ofReal_comp.add ((hp1d s).ofReal_comp.mul_const _)).congr_deriv ?_
-    rw [hΩsq, Complex.real_smul, hη]
-    push_cast
-    ring
+  have hΩsq : ∀ s, Ω s ^ 2 = (q * b (ε * s) / (2 * m)) ^ 2 := fun s => by
+    simp only [hΩ, div_pow, mul_pow, sq_abs]
+  have hpd' : ∀ s, HasDerivAt p (-(Ω s ^ 2) • η s) s := fun s => by
+    rw [hΩsq]
+    exact hpd s
   have hΩ0 : ∀ s, 0 < Ω s := fun s => div_pos (mul_pos hq' (hb0 _)) (mul_pos two_pos hm)
   have hΩd : ∀ s, HasDerivAt Ω (|q| * (ε * deriv b (ε * s)) / (2 * m)) s := fun s =>
     ((hbε s).const_mul |q|).div_const _
@@ -203,7 +240,7 @@ theorem adiabatic_magneticMoment (hm : 0 < m) (hq : q ≠ 0) (hb : ContDiff ℝ 
       have := (le_div_iff₀ hε).1 hs.2
       linarith⟩
   have hmq : 0 ≤ m / |q| := div_nonneg hm.le hq'.le
-  have key := abs_oscillatorAction_sub_le (τ := T / ε) (γ := ε * a) (κ := ε ^ 2 * k) hηd hpd
+  have key := abs_oscillatorAction_sub_le (τ := T / ε) (γ := ε * a) (κ := ε ^ 2 * k) hηd hpd'
     (fun s _ => hΩ0 s) (fun s _ => hΩd s) (fun s _ => hgd s)
     (fun s hs => by
       rw [hg, abs_mul, abs_of_nonneg (mul_nonneg hε.le hmq), ha, ← mul_assoc]
@@ -217,33 +254,27 @@ theorem adiabatic_magneticMoment (hm : 0 < m) (hq : q ≠ 0) (hb : ContDiff ℝ 
     ht
   -- the initial values do not depend on `ε`
   have hinit : oscillatorAction (Ω 0) (η 0) (p 0) = I₀ := by
-    have hxc : x 0 0 = x₀ 0 ∧ x 0 1 = x₀ 1 := by rw [hx]; exact ⟨rfl, rfl⟩
-    have hvc : v 0 0 = v₀ 0 ∧ v 0 1 = v₀ 1 := by rw [hv]; exact ⟨rfl, rfl⟩
-    simp only [hI₀, hΩ, hη, hp, hp0, hp1, hη0, hη1, hθ', hθ0, mul_zero, Real.cos_zero,
-      Real.sin_zero, one_mul, zero_mul, sub_zero, zero_add, hxc.1, hxc.2, hvc.1,
-      hvc.2, ← hw₀, ← hΩ₀]
-  -- the angular momentum in the turning frame is constant
-  set Λ : ℝ → ℝ := fun s => η0 s * p1 s - η1 s * p0 s with hΛ
-  have hΛd : ∀ s, HasDerivAt Λ 0 s := fun s => by
-    refine (((hη0d s).mul (hp1d s)).sub ((hη1d s).mul (hp0d s))).congr_deriv ?_
-    ring
-  have hΛc : Λ t = Λ 0 :=
-    is_const_of_deriv_eq_zero (fun s => (hΛd s).differentiableAt) (fun s => (hΛd s).deriv) t 0
+    simp only [hI₀, hΩ, mul_zero, hη0, hp0, hx, hv, ← hw₀, ← hΩ₀]
+  -- the canonical angular momentum is constant
+  set Λ : ℝ → ℝ := fun s => x s 0 * v s 1 - x s 1 * v s 0
+    + q * b (ε * s) / (2 * m) * (x s 0 ^ 2 + x s 1 ^ 2) with hΛ
+  have hΛc : Λ t = Λ 0 := by
+    have e : ∀ s, m * (x s 0 * v s 1 - x s 1 * v s 0)
+        + q * (b (ε * s) / 2 * (x s 0 ^ 2 + x s 1 ^ 2)) = m * Λ s := fun s => by
+      have := hm.ne'
+      simp only [hΛ]
+      field_simp
+    have h1 := hmot.canonicalAngularMomentum_const (α := fun t _ _ => b (ε * t) / 2) hm.ne'
+      (by fun_prop) t
+    exact mul_left_cancel₀ hm.ne' (by simpa only [e] using h1)
   have hμ : ∀ s, magneticMomentOf m (b (ε * s)) (v s)
       = |q| / 2 * oscillatorAction (Ω s) (η s) (p s) - q / 2 * Λ s := by
     intro s
-    have hn : ∀ a b : ℝ, ‖(a : ℂ) + b * Complex.I‖ ^ 2 = a ^ 2 + b ^ 2 := fun a b => by
-      rw [Complex.sq_norm, Complex.normSq_add_mul_I]
-    have hv2 : v s 0 ^ 2 + v s 1 ^ 2
-        = p0 s ^ 2 + p1 s ^ 2 + θ' s ^ 2 * (η0 s ^ 2 + η1 s ^ 2) - 2 * θ' s * Λ s := by
-      simp only [hΛ, hp0, hp1, hη0, hη1]
-      linear_combination (-(v s 0 ^ 2 + v s 1 ^ 2)) * Real.cos_sq_add_sin_sq (θ s)
     have h1 := (hb0 (ε * s)).ne'
     have h2 := hm.ne'
     have h3 := hq'.ne'
-    rw [magneticMomentOf, hv2, oscillatorAction, hη, hp]
-    simp only [hn, ← hΩsq]
-    simp only [hΩ, hθ', div_pow, mul_pow, sq_abs]
+    rw [magneticMomentOf, oscillatorAction, hηn, hpn]
+    simp only [hΩ, hΛ]
     field_simp
     rw [sq_abs]
     ring

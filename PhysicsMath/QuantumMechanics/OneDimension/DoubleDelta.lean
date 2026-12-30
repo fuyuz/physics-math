@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ScaledDerivatives
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Complex.RealDeriv
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -52,13 +53,6 @@ noncomputable def moleculeMode (d κ σ x : ℝ) : ℝ :=
 
 /-! ### Solutions of `ψ'' = κ²ψ` on an interval -/
 
-private theorem hasDerivAt_cexp_mul (c x : ℝ) :
-    HasDerivAt (fun y : ℝ => exp (c * y)) (c * exp (c * x)) x := by
-  have := ((hasDerivAt_id x).const_mul c).ofReal_comp.cexp
-  simp only [id, mul_one] at this
-  push_cast at this
-  rwa [mul_comm]
-
 private theorem exists_exp_eq {κ : ℝ} (hκ : κ ≠ 0) {ψ φ : ℝ → ℂ} {s : Set ℝ} (hs : IsOpen s)
     (hs' : IsPreconnected s)
     (h : ∀ x ∈ s, HasDerivAt ψ (φ x) x ∧ HasDerivAt φ ((κ ^ 2 : ℝ) • ψ x) x) :
@@ -70,7 +64,7 @@ private theorem exists_exp_eq {κ : ℝ} (hκ : κ ≠ 0) {ψ φ : ℝ → ℂ} 
     have d : ∀ x ∈ s, HasDerivAt (fun y : ℝ => (φ y + c * ψ y) * exp ((-c : ℝ) * y)) 0 x := by
       intro x hx
       refine (((h x hx).2.add ((h x hx).1.const_mul (c : ℂ))).mul
-        (hasDerivAt_cexp_mul (-c) x)).congr_deriv ?_
+        (Mathematics.hasDerivAt_cexp_const_mul ((-c : ℝ) : ℂ) x)).congr_deriv ?_
       have : (κ : ℂ) ^ 2 = (c : ℂ) ^ 2 := by exact_mod_cast hc.symm
       rw [real_smul, Pi.add_apply]
       push_cast
@@ -158,8 +152,8 @@ private theorem level_of_isMoleculeLevel {g d κ : ℝ} (hd : 0 < d) (hκ : 0 < 
       (∀ x ∈ t, ψ x = P * exp (κ * x) + Q * exp (-(κ * x))) →
       HasDerivWithinAt ψ (κ * (P * exp (κ * c) - Q * exp (-(κ * c)))) t c := by
     intro P Q t c hc h
-    have := ((hasDerivAt_cexp_mul κ c).const_mul P).add ((hasDerivAt_cexp_mul (-κ) c).const_mul Q)
-    push_cast at this
+    have := ((Mathematics.hasDerivAt_cexp_const_mul κ c).const_mul P).add
+      ((Mathematics.hasDerivAt_cexp_const_mul (-κ) c).const_mul Q)
     simp only [neg_mul] at this
     refine (this.hasDerivWithinAt.congr_of_mem h hc).congr_deriv ?_
     ring

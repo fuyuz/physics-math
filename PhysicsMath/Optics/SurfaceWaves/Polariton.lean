@@ -148,6 +148,13 @@ private theorem tm_lower (hε : ε₁ ≠ 0) (hω : ω ≠ 0) (h : IsBoundWave �
   · unfold decayRate
     linear_combination -h2
 
+/-- The profile of a TM wave below the surface, which does not involve the medium above it. -/
+theorem tm_profile_lower (hε₁ : ε₁ ≠ 0) (hω : ω ≠ 0) (h : IsBoundWave ε₁ ε₂ ω β a₁ b₁ a₂ b₂)
+    (htm : IsTM b₁ b₂) :
+    ∃ c : ℂ, (∀ z ≤ 0, b₁ z 1 = c * Real.exp (decayRate ε₁ ω β * z)) ∧
+      I * ω * ε₁ * a₁ 0 0 = (decayRate ε₁ ω β : ℂ) * c ∧ b₁ 0 1 = c :=
+  ⟨b₁ 0 1, (tm_lower hε₁ hω h htm).1, (tm_lower hε₁ hω h htm).2.1, rfl⟩
+
 /-- **The fields of a bound TM wave** are determined by one constant, the value of `b_y` at the
 surface: they decay with the rates `κ₁, κ₂`, which satisfy `κ₁/ε₁ + κ₂/ε₂ = 0` unless the wave
 vanishes. -/

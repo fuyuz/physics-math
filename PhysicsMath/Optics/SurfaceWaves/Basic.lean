@@ -103,6 +103,21 @@ theorem partialDeriv_surfaceField_coords (ha : DifferentiableAt ℝ (fun z => a 
   · rw [h2, Pi.single_eq_of_ne (by decide), zero_smul, zero_add, mul_zero, zero_mul]
   · rw [h3, Pi.single_eq_same, one_smul, mul_zero, add_zero]
 
+/-- The curl of a surface field. -/
+theorem spatialCurl_surfaceField {c : ℝ → Fin 3 → ℂ}
+    (hc : ∀ i, DifferentiableAt ℝ (fun z => c z i) (x 3)) :
+    spatialCurl (surfaceField β ω c) x
+      = ![(-deriv (fun z => c z 1) (x 3)) * phase ![(β : ℂ), 0, 0] ω x,
+        (deriv (fun z => c z 0) (x 3) - I * β * c (x 3) 2) * phase ![(β : ℂ), 0, 0] ω x,
+        (I * β * c (x 3) 1) * phase ![(β : ℂ), 0, 0] ω x] := by
+  have d := fun i => partialDeriv_surfaceField_coords (β := β) (ω := ω) (hc i)
+  funext i
+  fin_cases i
+  · simp [spatialCurl, (d _).2.2.1, (d _).2.2.2]
+  · simp [spatialCurl, (d _).2.1, (d _).2.2.2]
+    ring
+  · simp [spatialCurl, (d _).2.1, (d _).2.2.1]
+
 /-- **The equations for the profiles**: the eight equations of Maxwell for
 `a(z) e^{i(βx - ωt)}`, `b(z) e^{i(βx - ωt)}`, at the height of the event `x`. -/
 theorem maxwellEps_surfaceField_iff {ε : ℝ} (hε : ε ≠ 0) {b : ℝ → Fin 3 → ℂ}
@@ -133,19 +148,6 @@ theorem maxwellEps_surfaceField_iff {ε : ℝ} (hε : ε ≠ 0) {b : ℝ → Fin
       show (1 : Fin 3).succ = 2 from rfl, show (2 : Fin 3).succ = 3 from rfl,
       (d 0).2.1, (d 1).2.2.1, (d 2).2.2.2, ← hP]
     ring
-  have curl : ∀ (c : ℝ → Fin 3 → ℂ), (∀ i, DifferentiableAt ℝ (fun z => c z i) (x 3)) →
-      spatialCurl (surfaceField β ω c) x
-        = ![(-deriv (fun z => c z 1) (x 3)) * P,
-          (deriv (fun z => c z 0) (x 3) - I * β * c (x 3) 2) * P, (I * β * c (x 3) 1) * P] :=
-    fun c hc => by
-      have d := fun i => partialDeriv_surfaceField_coords (β := β) (ω := ω) (hc i)
-      simp only [← hP] at d
-      funext i
-      fin_cases i
-      · simp [spatialCurl, (d _).2.2.1, (d _).2.2.2]
-      · simp [spatialCurl, (d _).2.1, (d _).2.2.2]
-        ring
-      · simp [spatialCurl, (d _).2.1, (d _).2.2.1]
   have g : ε • spatialDiv (surfaceField β ω a) x = 0
       ↔ I * β * a (x 3) 0 + deriv (fun z => a z 2) (x 3) = 0 := by
     rw [smul_eq_zero_iff_right hε, diva a ha, mul_eq_zero, or_iff_left hP0]
@@ -166,12 +168,12 @@ theorem maxwellEps_surfaceField_iff {ε : ℝ} (hε : ε ≠ 0) {b : ℝ → Fin
     refine cancel hu ?_
     rw [(db i).1]
     ring
-  have a0 := am 0 _ (congrFun (curl b hb) 0)
-  have a1 := am 1 _ (congrFun (curl b hb) 1)
-  have a2 := am 2 _ (congrFun (curl b hb) 2)
-  have f0 := fa 0 _ (congrFun (curl a ha) 0)
-  have f1 := fa 1 _ (congrFun (curl a ha) 1)
-  have f2 := fa 2 _ (congrFun (curl a ha) 2)
+  have a0 := am 0 _ (congrFun (spatialCurl_surfaceField hb) 0)
+  have a1 := am 1 _ (congrFun (spatialCurl_surfaceField hb) 1)
+  have a2 := am 2 _ (congrFun (spatialCurl_surfaceField hb) 2)
+  have f0 := fa 0 _ (congrFun (spatialCurl_surfaceField ha) 0)
+  have f1 := fa 1 _ (congrFun (spatialCurl_surfaceField ha) 1)
+  have f2 := fa 2 _ (congrFun (spatialCurl_surfaceField ha) 2)
   constructor
   · intro h
     exact ⟨g.1 h.gauss, a0.1 (h.ampere 0), a1.1 (h.ampere 1), a2.1 (h.ampere 2),

@@ -209,28 +209,12 @@ theorem exists_gradientMotion (hm : m ≠ 0) (hω : q * B₀ / m ≠ 0)
         (hcc.intervalIntegrable _ _) (hcc.intervalIntegrable _ _), h1]
     have hsubst : ∫ τ in (0 : ℝ)..T, V * Real.cos (θ τ)
         = V * (∫ u in (0 : ℝ)..2 * π, Real.cos u * (s u)⁻¹) / ω := by
-      set g : ℝ → ℝ := fun u => V * (Real.cos u * (s u)⁻¹) / ω with hg
-      have hgc : Continuous g :=
-        (continuous_const.mul (Real.continuous_cos.mul (hsc.inv₀ fun u => (hspos u).ne'))).div_const
-          ω
-      have hgper : Function.Periodic g (2 * π) := fun u => by
-        simp only [hg, Real.cos_add_two_pi, hsper u]
-      have h1 := intervalIntegral.integral_comp_mul_deriv (a := 0) (b := T) (f := θ)
-        (f' := fun t => ω * s (θ t)) (g := g) (fun t _ => hθd t)
-        ((continuous_const.mul (hsc.comp hθc)).continuousOn) hgc
-      have h2 : ∀ τ, (g ∘ θ) τ * (ω * s (θ τ)) = V * Real.cos (θ τ) := fun τ => by
-        have := (hspos (θ τ)).ne'
-        simp only [hg, Function.comp_apply]
-        field_simp
-      have h3 : θ T = θ₀ + 2 * π := by
+      have h3 : θ T = θ 0 + 2 * π := by
         have := hθT 0
-        rwa [zero_add, hθ0] at this
-      have h4 := hgper.intervalIntegral_add_eq θ₀ 0
-      rw [zero_add] at h4
-      simp only [h2, hθ0, h3] at h1
-      rw [h1, h4]
-      simp only [hg]
-      rw [intervalIntegral.integral_div, intervalIntegral.integral_const_mul]
+        rwa [zero_add] at this
+      rw [intervalIntegral.integral_const_mul,
+        integral_comp_periodicPhase hsc hspos Real.continuous_cos hsper Real.cos_periodic hω
+          hθd h3, mul_div_assoc]
     simp only [hX, Matrix.cons_val_one, Matrix.cons_val_zero]
     rw [hstep, hsubst]
 
@@ -325,153 +309,88 @@ theorem tendsto_meanDrift (hω : ω₀ ≠ 0) (x₀ : Space) (hv : perpSpeed v�
   have hDN : ∀ ε u, D ε u = 1 + ε * N ε u := fun ε u => by
     simp only [hD, hN]
     ring
-  set G : ℝ → ℝ → ℝ := fun ε u =>
-    -(Real.cos u * N ε u / (√(D ε u) * (1 + √(D ε u)))) with hG
-  set M : ℝ := 2 * |x₀ 0| + x₀ 0 ^ 2 + 2 * (|v₀ 1| + |V|) / |ω₀| with hM
-  have hM0 : 0 ≤ M := by positivity
-  have hNb : ∀ ε u, |ε| ≤ 1 → |N ε u| ≤ M := by
-    intro ε u hε
-    have h1 : |v₀ 1 - V * Real.cos u| ≤ |v₀ 1| + |V| := by
-      refine (abs_sub _ _).trans (add_le_add_right ?_ _)
-      rw [abs_mul]
-      exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one u)
-    simp only [hN, hM]
-    refine (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add ?_ ?_)) ?_)
-    · rw [abs_mul, abs_two]
-    · rw [abs_mul, abs_of_nonneg (sq_nonneg _)]
-      exact mul_le_of_le_one_right (sq_nonneg _) hε
-    · rw [abs_div, abs_mul, abs_two]
-      exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left h1 zero_le_two) (abs_nonneg _)
-  have hsmall : ∀ᶠ ε in 𝓝 (0 : ℝ), |ε| ≤ 1 ∧ ∀ u, 1 / 4 ≤ D ε u := by
-    have h1 : ∀ᶠ ε in 𝓝 (0 : ℝ), |ε| < 1 :=
-      (continuous_abs.tendsto' (0 : ℝ) 0 abs_zero).eventually_lt_const one_pos
-    have h2 : ∀ᶠ ε in 𝓝 (0 : ℝ), |ε| * M < 3 / 4 := by
-      have : Tendsto (fun ε : ℝ => |ε| * M) (𝓝 0) (𝓝 0) :=
-        (by fun_prop : Continuous fun ε : ℝ => |ε| * M).tendsto' 0 0 (by simp)
-      exact this.eventually_lt_const (by norm_num)
-    filter_upwards [h1, h2] with ε a b
-    refine ⟨a.le, fun u => ?_⟩
-    have h3 : |ε * N ε u| ≤ 3 / 4 := by
-      rw [abs_mul]
-      exact (mul_le_mul_of_nonneg_left (hNb ε u a.le) (abs_nonneg _)).trans b.le
-    rw [hDN]
-    linarith [(abs_le.1 h3).1]
-  have hDc : ∀ ε, Continuous (D ε) := fun ε => by
-    simp only [hD]
+  -- `r` is `√D` near `ε = 0`, and continuous and positive everywhere
+  set r : ℝ → ℝ → ℝ := fun ε u => √(max (D ε u) (1 / 4)) with hr
+  have hrpos : ∀ ε u, 0 < r ε u := fun ε u =>
+    Real.sqrt_pos.2 (lt_of_lt_of_le (by norm_num) (le_max_right _ _))
+  have hDc : Continuous (Function.uncurry D) := by
+    simp only [hD, Function.uncurry_def]
     fun_prop
+  have hNc : Continuous (Function.uncurry N) := by
+    simp only [hN, Function.uncurry_def]
+    fun_prop
+  have hrc : Continuous (Function.uncurry r) := (hDc.max continuous_const).sqrt
+  set G : ℝ → ℝ → ℝ := fun ε u => -(Real.cos u * N ε u / (r ε u * (1 + r ε u))) with hG
+  have hGc : Continuous (Function.uncurry G) :=
+    (((Real.continuous_cos.comp continuous_snd).mul hNc).div
+      (hrc.mul (continuous_const.add hrc)) fun p =>
+        (mul_pos (hrpos p.1 p.2) (add_pos one_pos (hrpos p.1 p.2))).ne').neg
   have hD0 : ∀ u, D 0 u = 1 := fun u => by simp [hD]
-  have hsqrt : ∀ {ε u}, 1 / 4 ≤ D ε u → 1 / 2 ≤ √(D ε u) := by
-    intro ε u h
-    exact Real.le_sqrt_of_sq_le (le_trans (by norm_num) h)
+  have hr0 : ∀ u, r 0 u = 1 := fun u => by
+    simp only [hr, hD0]
+    rw [max_eq_left (by norm_num), Real.sqrt_one]
+  have hsmall : ∀ᶠ ε in 𝓝 (0 : ℝ), ∀ u ∈ uIcc 0 (2 * π), 1 / 4 ≤ D ε u := by
+    refine isCompact_uIcc.eventually_forall_of_forall_eventually fun u _ => ?_
+    have h : (1 : ℝ) / 4 < Function.uncurry D (0, u) := by
+      rw [Function.uncurry_apply_pair, hD0]
+      norm_num
+    exact (hDc.continuousAt.eventually_const_lt h).mono fun p hp => hp.le
   -- the limit of the two integrals
-  have hK : Tendsto (fun ε => ∫ u in (0 : ℝ)..2 * π, (√(D ε u))⁻¹) (𝓝 0) (𝓝 (2 * π)) := by
-    have h1 : ∫ u in (0 : ℝ)..2 * π, (√(D 0 u))⁻¹ = 2 * π := by
-      simp [hD0]
-    refine (show Tendsto (fun ε => ∫ u in (0 : ℝ)..2 * π, (√(D ε u))⁻¹) (𝓝 0)
-      (𝓝 (∫ u in (0 : ℝ)..2 * π, (√(D 0 u))⁻¹)) from ?_).mono_right (le_of_eq (congrArg 𝓝 h1))
-    refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ => 2)
-      ?_ ?_ ?_ ?_
-    · exact Eventually.of_forall fun ε =>
-        ((hDc ε).measurable.sqrt.inv).aestronglyMeasurable
-    · filter_upwards [hsmall] with ε hε
-      filter_upwards with u _
-      have h2 := hsqrt (hε.2 u)
-      rw [Real.norm_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _))]
-      exact (inv_anti₀ (by norm_num) h2).trans_eq (by norm_num)
-    · exact intervalIntegrable_const
-    · filter_upwards with u _
-      have hc : ContinuousAt (fun ε => (√(D ε u))⁻¹) 0 := by
-        refine ContinuousAt.inv₀ (by simp only [hD]; fun_prop) ?_
-        rw [hD0, Real.sqrt_one]
-        exact one_ne_zero
-      exact hc
+  have hK : Tendsto (fun ε => ∫ u in (0 : ℝ)..2 * π, (r ε u)⁻¹) (𝓝 0) (𝓝 (2 * π)) :=
+    (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+      (f := fun ε u => (r ε u)⁻¹) (hrc.inv₀ fun p => (hrpos p.1 p.2).ne') 0 (2 * π)).tendsto'
+      _ _ (by simp [hr0])
   have hJ : Tendsto (fun ε => ∫ u in (0 : ℝ)..2 * π, G ε u) (𝓝 0) (𝓝 (π * V / ω₀)) := by
-    have h1 : ∫ u in (0 : ℝ)..2 * π, G 0 u = π * V / ω₀ := by
-      have e : ∀ u, G 0 u = -((x₀ 0 + v₀ 1 / ω₀) * Real.cos u) + V / ω₀ * Real.cos u ^ 2 := by
-        intro u
-        simp only [hG, hD0, Real.sqrt_one, hN]
-        ring
-      simp only [e]
-      rw [intervalIntegral.integral_add ((by fun_prop : Continuous _).intervalIntegrable _ _)
-        ((by fun_prop : Continuous _).intervalIntegrable _ _), intervalIntegral.integral_neg,
-        intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, integral_cos,
-        integral_cos_sq]
-      simp only [Real.sin_two_pi, Real.sin_zero, Real.cos_two_pi, Real.cos_zero]
+    refine (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hGc 0
+      (2 * π)).tendsto' _ _ ?_
+    have e : ∀ u, G 0 u = -((x₀ 0 + v₀ 1 / ω₀) * Real.cos u) + V / ω₀ * Real.cos u ^ 2 := by
+      intro u
+      simp only [hG, hr0, hN]
       ring
-    rw [← h1]
-    refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ => 4 * M) ?_ ?_
-      ?_ ?_
-    · refine Eventually.of_forall fun ε => Measurable.aestronglyMeasurable ?_
-      have hDm := (hDc ε).measurable.sqrt
-      have hNm : Measurable (N ε) := by
-        simp only [hN]
-        fun_prop
-      exact ((Real.measurable_cos.mul hNm).div (hDm.mul (measurable_const.add hDm))).neg
-    · filter_upwards [hsmall] with ε hε
-      filter_upwards with u _
-      have h2 := hsqrt (hε.2 u)
-      have h3 : 1 / 4 ≤ √(D ε u) * (1 + √(D ε u)) := by nlinarith
-      simp only [hG]
-      rw [norm_neg, norm_div, norm_mul, Real.norm_of_nonneg (le_trans (by norm_num) h3),
-        div_le_iff₀ (lt_of_lt_of_le (by norm_num) h3)]
-      rw [Real.norm_eq_abs, Real.norm_eq_abs]
-      have h4 : |Real.cos u| * |N ε u| ≤ M :=
-        (mul_le_mul (Real.abs_cos_le_one u) (hNb ε u hε.1) (abs_nonneg _)
-          zero_le_one).trans_eq (one_mul M)
-      nlinarith
-    · exact intervalIntegrable_const
-    · filter_upwards with u _
-      have hc : ContinuousAt (fun ε => G ε u) 0 := by
-        have h1 : ContinuousAt (fun ε => D ε u) 0 := by
-          simp only [hD]
-          fun_prop
-        have h2 : ContinuousAt (fun ε => N ε u) 0 := by
-          simp only [hN]
-          fun_prop
-        refine ((continuousAt_const.mul h2).div (h1.sqrt.mul (continuousAt_const.add h1.sqrt))
-          ?_).neg
-        simp only [Pi.mul_apply, Pi.add_apply]
-        rw [hD0, Real.sqrt_one]
-        norm_num
-      exact hc
-  -- `J(ε) = ε ∫ G`
-  have hid : ∀ᶠ ε in 𝓝 (0 : ℝ), ∫ u in (0 : ℝ)..2 * π, Real.cos u * (√(D ε u))⁻¹
+    simp only [e]
+    rw [intervalIntegral.integral_add ((by fun_prop : Continuous _).intervalIntegrable _ _)
+      ((by fun_prop : Continuous _).intervalIntegrable _ _), intervalIntegral.integral_neg,
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, integral_cos,
+      integral_cos_sq]
+    simp only [Real.sin_two_pi, Real.sin_zero, Real.cos_two_pi, Real.cos_zero]
+    ring
+  have hsqrt : ∀ᶠ ε in 𝓝 (0 : ℝ), ∀ u ∈ uIcc 0 (2 * π), √(D ε u) = r ε u :=
+    hsmall.mono fun ε h u hu => by simp only [hr, max_eq_left (h u hu)]
+  -- `∫ cos u/√D = ε ∫ G`
+  have hid : ∀ᶠ ε in 𝓝 (0 : ℝ), ∫ u in (0 : ℝ)..2 * π, Real.cos u * (r ε u)⁻¹
       = ε * ∫ u in (0 : ℝ)..2 * π, G ε u := by
     filter_upwards [hsmall] with ε hε
-    have hne : ∀ u, √(D ε u) ≠ 0 := fun u =>
-      (lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1 / 2) (hsqrt (hε.2 u))).ne'
-    have e : ∀ u, Real.cos u * (√(D ε u))⁻¹ = ε * G ε u + Real.cos u := by
-      intro u
-      have h1 := Real.sq_sqrt (le_trans (by norm_num) (hε.2 u) : 0 ≤ D ε u)
-      have h2 : 1 + √(D ε u) ≠ 0 := by positivity
-      rw [hDN] at h1 h2
-      have h3 := hne u
-      rw [hDN] at h3
-      simp only [hG, hDN]
+    have e : EqOn (fun u => Real.cos u * (r ε u)⁻¹) (fun u => ε * G ε u + Real.cos u)
+        (uIcc 0 (2 * π)) := fun u hu => by
+      have h1 : r ε u ^ 2 = 1 + ε * N ε u := by
+        rw [hr, Real.sq_sqrt (le_trans (by norm_num) (le_max_right (D ε u) (1 / 4))),
+          max_eq_left (hε u hu), hDN]
+      have h2 := (hrpos ε u).ne'
+      have h3 := (add_pos one_pos (hrpos ε u)).ne'
+      simp only [hG]
       field_simp
       linear_combination (-Real.cos u) * h1
-    have hGc : Continuous (G ε) := by
-      have hNc : Continuous (N ε) := by
-        simp only [hN]
-        fun_prop
-      have hsc := (hDc ε).sqrt
-      exact ((Real.continuous_cos.mul hNc).div (hsc.mul (continuous_const.add hsc)) fun u =>
-        mul_ne_zero (hne u) (add_pos_of_pos_of_nonneg one_pos (Real.sqrt_nonneg _)).ne').neg
-    simp only [e]
-    rw [intervalIntegral.integral_add
-      (f := fun u => ε * G ε u) ((continuous_const.mul hGc).intervalIntegrable _ _)
+    have hGε : Continuous (G ε) := hGc.uncurry_left ε
+    rw [intervalIntegral.integral_congr e, intervalIntegral.integral_add
+      (f := fun u => ε * G ε u) ((continuous_const.mul hGε).intervalIntegrable _ _)
       (Real.continuous_cos.intervalIntegrable _ _), intervalIntegral.integral_const_mul,
       integral_cos, Real.sin_two_pi, Real.sin_zero, sub_self, add_zero]
   have hlim : Tendsto (fun ε => (2 * ω₀ / V) * (∫ u in (0 : ℝ)..2 * π, G ε u)
-      / ∫ u in (0 : ℝ)..2 * π, (√(D ε u))⁻¹) (𝓝 0) (𝓝 1) := by
+      / ∫ u in (0 : ℝ)..2 * π, (r ε u)⁻¹) (𝓝 0) (𝓝 1) := by
     have h := (hJ.const_mul (2 * ω₀ / V)).div hK Real.two_pi_pos.ne'
     have e : 2 * ω₀ / V * (π * V / ω₀) / (2 * π) = 1 := by
       have := Real.pi_ne_zero
       field_simp
     rwa [e] at h
   refine (hlim.comp tendsto_inv_atTop_zero).congr' ?_
-  filter_upwards [tendsto_inv_atTop_zero.eventually hid, eventually_gt_atTop 0] with ℓ h1 hℓ
-  simp only [Function.comp_apply, meanDrift, hDf, h1, ← hV]
+  filter_upwards [tendsto_inv_atTop_zero.eventually hid, tendsto_inv_atTop_zero.eventually hsqrt,
+    eventually_gt_atTop 0] with ℓ h1 h2 hℓ
+  have e1 : ∫ u in (0 : ℝ)..2 * π, Real.cos u * (√(D ℓ⁻¹ u))⁻¹
+      = ∫ u in (0 : ℝ)..2 * π, Real.cos u * (r ℓ⁻¹ u)⁻¹ :=
+    intervalIntegral.integral_congr fun u hu => by simp only [h2 u hu]
+  have e2 : ∫ u in (0 : ℝ)..2 * π, (√(D ℓ⁻¹ u))⁻¹ = ∫ u in (0 : ℝ)..2 * π, (r ℓ⁻¹ u)⁻¹ :=
+    intervalIntegral.integral_congr fun u hu => by simp only [h2 u hu]
+  simp only [Function.comp_apply, meanDrift, hDf, e1, e2, h1, ← hV]
   have := hℓ.ne'
   field_simp
 

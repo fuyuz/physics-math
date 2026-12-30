@@ -134,15 +134,39 @@ private theorem condition_iff (hp : 0 < ωp) (hω : 0 < ω) (hβ : β ≠ 0) :
     rw [one_mul]
     linarith
 
+/-- At the frequency `ω_p`, where the permittivity of the metal vanishes, Ampère's law leaves no
+TM wave: `β b_y = 0` in the metal, and then `b_y = 0` in the vacuum as well. -/
+private theorem magnetic_eq_zero_of_permittivity_zero {a₁ b₁ a₂ b₂ : ℝ → Fin 3 → ℂ}
+    (hω : ω ≠ 0) (hβ : β ≠ 0) (h : IsBoundWave 1 0 ω β a₁ b₁ a₂ b₂)
+    (htm : IsBoundWave.IsTM b₁ b₂) : (∀ z ≤ 0, b₁ z 1 = 0) ∧ ∀ z, 0 ≤ z → b₂ z 1 = 0 := by
+  have h2 : ∀ z, 0 ≤ z → b₂ z 1 = 0 := fun z hz => by
+    have hm := (h.maxwell₂ (fun _ => z) hz).ampere 2
+    rw [spatialCurl_surfaceField fun i => differentiable_pi.1 h.diff_b₂ i _, zero_smul] at hm
+    simpa [hβ, Interfaces.phase_ne_zero, Complex.I_ne_zero] using hm
+  obtain ⟨c, h1, -, hc⟩ := IsBoundWave.tm_profile_lower one_ne_zero hω h htm
+  have hc0 : c = 0 := by rw [← hc, h.continuity.2.2.2, h2 0 le_rfl]
+  exact ⟨fun z hz => by rw [h1 z hz, hc0, zero_mul], h2⟩
+
 /-- **Exactly one frequency** for each wave number `β ≠ 0`: a bound wave between the vacuum and a
-metal without friction exists exactly at the frequency of the surface plasmon. The frequency `ω_p`,
-at which the permittivity vanishes, is left out. -/
-theorem exists_isBoundWave_plasma_iff (hp : 0 < ωp) (hω : 0 < ω) (hres : ω ≠ ωp)
-    (hβ : β ≠ 0) :
+metal without friction exists exactly at the frequency of the surface plasmon. -/
+theorem exists_isBoundWave_plasma_iff (hp : 0 < ωp) (hω : 0 < ω) (hβ : β ≠ 0) :
     (∃ a₁ b₁ a₂ b₂, IsBoundWave 1 (plasmaPermittivity ωp ω) ω β a₁ b₁ a₂ b₂ ∧
         IsBoundWave.IsTM b₁ b₂ ∧
         ((∃ z ≤ 0, b₁ z 1 ≠ 0) ∨ ∃ z, 0 ≤ z ∧ b₂ z 1 ≠ 0)) ↔
       ω = plasmonFrequency ωp β := by
+  rcases eq_or_ne ω ωp with rfl | hres
+  · have e : plasmaPermittivity ω ω = 0 := by
+      rw [plasmaPermittivity, div_self (pow_ne_zero 2 hω.ne'), sub_self]
+    have hlt : plasmonFrequency ω β ≠ ω := fun h => by
+      have h1 := condition_iff hp hω hβ |>.2 h.symm
+      rw [e, mul_zero] at h1
+      exact lt_irrefl _ h1.1
+    refine iff_of_false ?_ fun h => hlt h.symm
+    rintro ⟨a₁, b₁, a₂, b₂, hw, htm, hne⟩
+    rw [e] at hw
+    obtain ⟨h1, h2⟩ := magnetic_eq_zero_of_permittivity_zero hω.ne' hβ hw htm
+    rcases hne with ⟨z, hz, h⟩ | ⟨z, hz, h⟩
+    exacts [h (h1 z hz), h (h2 z hz)]
   have h2 : plasmaPermittivity ωp ω ≠ 0 := by
     rw [plasmaPermittivity, sub_ne_zero, ne_comm, Ne,
       div_eq_one_iff_eq (pow_ne_zero 2 hω.ne'), pow_left_inj₀ hp.le hω.le two_ne_zero]

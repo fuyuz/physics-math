@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ScaledDerivatives
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -94,18 +95,6 @@ theorem hasDerivAt_sinh_mul (a k x : ℝ) :
 theorem hasDerivAt_cosh_mul (a k x : ℝ) :
     HasDerivAt (fun y => a * cosh (k * y)) (a * k * sinh (k * x)) x := by
   refine ((((hasDerivAt_id x).const_mul k).cosh).const_mul a).congr_deriv ?_
-  simp only [id]
-  ring
-
-theorem hasDerivAt_sin_mul (a k x : ℝ) :
-    HasDerivAt (fun y => a * sin (k * y)) (a * k * cos (k * x)) x := by
-  refine ((((hasDerivAt_id x).const_mul k).sin).const_mul a).congr_deriv ?_
-  simp only [id]
-  ring
-
-theorem hasDerivAt_cos_mul (a k x : ℝ) :
-    HasDerivAt (fun y => a * cos (k * y)) (-(a * k) * sin (k * x)) x := by
-  refine ((((hasDerivAt_id x).const_mul k).cos).const_mul a).congr_deriv ?_
   simp only [id]
   ring
 

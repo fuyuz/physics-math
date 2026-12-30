@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ScaledDerivatives
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
@@ -68,27 +69,19 @@ noncomputable def steadyVelocity (γ ω₀ f ω t : ℝ) : ℝ :=
   f / resonanceDenom γ ω₀ ω * ω
     * (-(ω₀ ^ 2 - ω ^ 2) * sin (ω * t) + 2 * γ * ω * cos (ω * t))
 
-private theorem hasDerivAt_cos_mul (ω t : ℝ) :
-    HasDerivAt (fun s => cos (ω * s)) (-(sin (ω * t)) * ω) t := by
-  simpa using ((hasDerivAt_id' t).const_mul ω).cos
-
-private theorem hasDerivAt_sin_mul (ω t : ℝ) :
-    HasDerivAt (fun s => sin (ω * s)) (cos (ω * t) * ω) t := by
-  simpa using ((hasDerivAt_id' t).const_mul ω).sin
-
 /-- The steady oscillation is a motion. -/
 theorem isOscillatorMotion_steady (hγ : 0 < γ) (hω₀ : 0 < ω₀) (f ω : ℝ) :
     IsOscillatorMotion γ ω₀ (cosineDrive f ω) (steadyPosition γ ω₀ f ω)
       (steadyVelocity γ ω₀ f ω) := by
   have hD := (resonanceDenom_pos hγ hω₀ ω).ne'
   refine ⟨fun t => ?_, fun t => ?_⟩
-  · refine ((((hasDerivAt_cos_mul ω t).const_mul (ω₀ ^ 2 - ω ^ 2)).add
-      ((hasDerivAt_sin_mul ω t).const_mul (2 * γ * ω))).const_mul
+  · refine ((((Mathematics.hasDerivAt_cos_const_mul ω t).const_mul (ω₀ ^ 2 - ω ^ 2)).add
+      ((Mathematics.hasDerivAt_sin_const_mul ω t).const_mul (2 * γ * ω))).const_mul
       (f / resonanceDenom γ ω₀ ω)).congr_deriv ?_
     simp only [steadyVelocity]
     ring
-  · refine ((((hasDerivAt_sin_mul ω t).const_mul (-(ω₀ ^ 2 - ω ^ 2))).add
-      ((hasDerivAt_cos_mul ω t).const_mul (2 * γ * ω))).const_mul
+  · refine ((((Mathematics.hasDerivAt_sin_const_mul ω t).const_mul (-(ω₀ ^ 2 - ω ^ 2))).add
+      ((Mathematics.hasDerivAt_cos_const_mul ω t).const_mul (2 * γ * ω))).const_mul
       (f / resonanceDenom γ ω₀ ω * ω)).congr_deriv ?_
     have e : f * cos (ω * t)
         = f / resonanceDenom γ ω₀ ω * resonanceDenom γ ω₀ ω * cos (ω * t) := by

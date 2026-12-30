@@ -147,6 +147,11 @@ noncomputable def loopIntegral (N : FourVector → ℂ) (p p' : FourVector) (m M
 def feynmanMass (m M q2 y z : ℝ) : ℝ :=
   -((1 - y - z) * y * q2) + (1 - z) ^ 2 * m ^ 2 + z * M ^ 2
 
+theorem continuous_feynmanMass (m M q2 : ℝ) :
+    Continuous fun r : ℝ × ℝ => feynmanMass m M q2 r.1 r.2 := by
+  unfold feynmanMass
+  fun_prop
+
 theorem feynmanMass_nonneg (m M : ℝ) {q2 : ℝ} (hq : q2 ≤ 0) {y z : ℝ}
     (h : (y, z) ∈ unitTriangle) : 0 ≤ feynmanMass m M q2 y z := by
   obtain ⟨hy, hz, hyz⟩ := h

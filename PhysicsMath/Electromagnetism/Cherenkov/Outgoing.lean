@@ -159,6 +159,55 @@ theorem normSq_outgoingAmplitude (hs : 0 < s) :
   field_simp
   ring
 
+/-- Two solutions of Bessel's equation that both have the outgoing form at infinity have a
+vanishing Wronskian: `ρ (ψ Φ' - ψ' Φ)` is constant and tends to zero. -/
+private theorem wronskian_eq_zero_of_outgoing {Φ Φ' : ℝ → ℂ} {b : ℂ}
+    (h : ∀ ρ : ℝ, 0 < ρ → HasDerivAt ψ (ψ' ρ) ρ)
+    (h' : ∀ ρ : ℝ, 0 < ρ → HasDerivAt ψ' (-ψ' ρ / ρ - (s ^ 2 : ℝ) * ψ ρ) ρ)
+    (hd : ∀ ρ : ℝ, 0 < ρ → HasDerivAt Φ (Φ' ρ) ρ)
+    (hd' : ∀ ρ : ℝ, 0 < ρ → HasDerivAt Φ' (-Φ' ρ / ρ - (s ^ 2 : ℝ) * Φ ρ) ρ)
+    (ha : Tendsto (fun ρ => (√ρ : ℂ) * ψ ρ * cexp (-(I * s * ρ))) atTop (𝓝 a))
+    (ha' : Tendsto (fun ρ => (√ρ : ℂ) * ψ' ρ * cexp (-(I * s * ρ))) atTop (𝓝 (I * s * a)))
+    (hb : Tendsto (fun ρ => (√ρ : ℂ) * Φ ρ * cexp (-(I * s * ρ))) atTop (𝓝 b))
+    (hb' : Tendsto (fun ρ => (√ρ : ℂ) * Φ' ρ * cexp (-(I * s * ρ))) atTop (𝓝 (I * s * b))) :
+    ∀ r : ℝ, 0 < r → ψ r * Φ' r - ψ' r * Φ r = 0 := by
+  set W : ℝ → ℂ := fun r => (r : ℂ) * (ψ r * Φ' r - ψ' r * Φ r) with hW
+  have hWd : ∀ r : ℝ, 0 < r → HasDerivAt W 0 r := by
+    intro r hr
+    have h1 : HasDerivAt (fun r : ℝ => (r : ℂ)) 1 r := by
+      simpa using (hasDerivAt_id r).ofReal_comp
+    refine (h1.mul (((h r hr).mul (hd' r hr)).sub ((h' r hr).mul (hd r hr)))).congr_deriv ?_
+    have : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
+    simp only [Pi.sub_apply, Pi.mul_apply]
+    field_simp
+    ring
+  intro r hr
+  have hW0 : W r = 0 := by
+    have hconst : ∀ t : ℝ, 0 < t → W t = W r := fun t ht =>
+      isOpen_Ioi.is_const_of_deriv_eq_zero (convex_Ioi (0 : ℝ)).isPreconnected
+        (fun x hx => (hWd x hx).differentiableAt.differentiableWithinAt)
+        (fun x hx => (hWd x hx).deriv) ht hr
+    have hbr := (ha.mul hb').sub (ha'.mul hb)
+    have e : a * (I * s * b) - I * s * a * b = 0 := by ring
+    rw [e] at hbr
+    have h0 : Tendsto W atTop (𝓝 0) := by
+      refine squeeze_zero_norm' ?_ (by simpa using hbr.norm)
+      filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
+      have h1 : (√t : ℂ) * (√t : ℂ) = t := by rw [← ofReal_mul, Real.mul_self_sqrt ht]
+      have h2 : ‖cexp (-(I * s * t))‖ = 1 := by
+        rw [show -(I * s * t) = ((-(s * t) : ℝ) : ℂ) * I by push_cast; ring,
+          norm_exp_ofReal_mul_I]
+      have e2 : √t * ψ t * cexp (-(I * s * t)) * (√t * Φ' t * cexp (-(I * s * t)))
+            - √t * ψ' t * cexp (-(I * s * t)) * (√t * Φ t * cexp (-(I * s * t)))
+          = W t * cexp (-(I * s * t)) ^ 2 := by
+        simp only [hW]
+        rw [← h1]
+        ring
+      rw [e2, norm_mul (W t), norm_pow, h2, one_pow, mul_one]
+    refine tendsto_nhds_unique (tendsto_const_nhds.congr' ?_) h0
+    filter_upwards [eventually_gt_atTop 0] with t ht using (hconst t ht).symm
+  exact (mul_eq_zero.1 hW0).resolve_left (ofReal_ne_zero.2 hr.ne')
+
 /-- **Uniqueness**: a solution of Bessel's equation with the source `q` and the outgoing form at
 infinity is `outgoingWave q s`. -/
 theorem eq_outgoingWave (hs : 0 < s) (h : ∀ ρ : ℝ, 0 < ρ → HasDerivAt ψ (ψ' ρ) ρ)
@@ -181,48 +230,12 @@ theorem eq_outgoingWave (hs : 0 < s) (h : ∀ ρ : ℝ, 0 < ρ → HasDerivAt ψ
       normSq_outgoingAmplitude hs] at h1
     have : (0 : ℝ) < 2 * s ^ 2 / (1 * 1 ^ 2) * (s * (1 ^ 2 / (8 * π * s))) := by positivity
     exact this.ne h1
-  -- the Wronskian vanishes
-  set W : ℝ → ℂ := fun r => (r : ℂ) * (ψ r * Φ' r - ψ' r * Φ r) with hW
-  have hWd : ∀ r : ℝ, 0 < r → HasDerivAt W 0 r := by
-    intro r hr
-    have h1 : HasDerivAt (fun r : ℝ => (r : ℂ)) 1 r := by
-      simpa using (hasDerivAt_id r).ofReal_comp
-    refine (h1.mul (((h r hr).mul (hd' r hr)).sub ((h' r hr).mul (hd r hr)))).congr_deriv ?_
-    have : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
-    simp only [Pi.sub_apply, Pi.mul_apply]
-    field_simp
-    ring
-  have hW0 : ∀ r : ℝ, 0 < r → W r = 0 := by
-    intro r hr
-    have hconst : ∀ t : ℝ, 0 < t → W t = W r := fun t ht =>
-      isOpen_Ioi.is_const_of_deriv_eq_zero (convex_Ioi (0 : ℝ)).isPreconnected
-        (fun x hx => (hWd x hx).differentiableAt.differentiableWithinAt)
-        (fun x hx => (hWd x hx).deriv) ht hr
-    have hbr := (ha.mul hb').sub (ha'.mul hb)
-    have e : a * (I * s * outgoingAmplitude 1 s) - I * s * a * outgoingAmplitude 1 s = 0 := by ring
-    rw [e] at hbr
-    have h0 : Tendsto W atTop (𝓝 0) := by
-      refine squeeze_zero_norm' ?_ (by simpa using hbr.norm)
-      filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-      have h1 : (√t : ℂ) * (√t : ℂ) = t := by rw [← ofReal_mul, Real.mul_self_sqrt ht]
-      have h2 : ‖cexp (-(I * s * t))‖ = 1 := by
-        rw [show -(I * s * t) = ((-(s * t) : ℝ) : ℂ) * I by push_cast; ring,
-          norm_exp_ofReal_mul_I]
-      have e2 : √t * ψ t * cexp (-(I * s * t)) * (√t * Φ' t * cexp (-(I * s * t)))
-            - √t * ψ' t * cexp (-(I * s * t)) * (√t * Φ t * cexp (-(I * s * t)))
-          = W t * cexp (-(I * s * t)) ^ 2 := by
-        simp only [hW]
-        rw [← h1]
-        ring
-      rw [e2, norm_mul (W t), norm_pow, h2, one_pow, mul_one]
-    refine tendsto_nhds_unique (tendsto_const_nhds.congr' ?_) h0
-    filter_upwards [eventually_gt_atTop 0] with t ht using (hconst t ht).symm
+  have hW0 := wronskian_eq_zero_of_outgoing h h' hd hd' ha ha' hb hb'
   -- hence `ψ` is a multiple of `Φ`
   have hquot : ∀ r : ℝ, 0 < r → HasDerivAt (fun r => ψ r / Φ r) 0 r := by
     intro r hr
     refine ((h r hr).div (hd r hr) (hne r hr)).congr_deriv ?_
     have h0 := hW0 r hr
-    rw [hW, mul_eq_zero, or_iff_right (ofReal_ne_zero.2 hr.ne')] at h0
     rw [div_eq_zero_iff]
     exact Or.inl (by linear_combination -h0)
   set c : ℂ := ψ 1 / Φ 1 with hc

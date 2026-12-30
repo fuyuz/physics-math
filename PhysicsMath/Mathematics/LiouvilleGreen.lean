@@ -284,6 +284,127 @@ theorem norm_sub_wave_le [CompleteSpace E] {ħ K : ℝ} (hħ : 0 < ħ)
   rw [za, ya, intervalIntegral.integral_const_mul] at main
   exact main
 
+/-- **The estimate for the two amplitudes**: if `A' = -g` and `B' = e^{2θ} g` with
+`‖g‖ = μ ‖A + e^{-2θ} B‖` and `θ` increasing from `0`, then `A ± e^{-2θ} B` stays close to
+`α ± e^{-2θ} β`, the value without the source. -/
+private theorem norm_amplitudes_sub_le [CompleteSpace E] {θ μ : ℝ → ℝ} {A B g : ℝ → E}
+    {α β : E} (hθc : Continuous θ) (hθm : MonotoneOn θ (Icc a b)) (e0 : θ a = 0)
+    (hμc : ContinuousOn μ (Icc a b)) (hμ0 : ∀ t, 0 ≤ μ t)
+    (dA : ∀ t ∈ Icc a b, HasDerivAt A (-g t) t)
+    (dB : ∀ t ∈ Icc a b, HasDerivAt B (exp (2 * θ t) • g t) t)
+    (hgc : ContinuousOn g (Icc a b))
+    (hgn : ∀ t, ‖g t‖ = μ t * ‖A t + exp (-(2 * θ t)) • B t‖)
+    (Aa : A a = α) (Ba : B a = β) {x : ℝ} (hx : x ∈ Icc a b) :
+    ‖(A x + exp (-(2 * θ x)) • B x) - (α + exp (-(2 * θ x)) • β)‖
+        ≤ (‖α‖ + ‖β‖) * (exp (∫ t in a..x, μ t) - 1) ∧
+      ‖(A x - exp (-(2 * θ x)) • B x) - (α - exp (-(2 * θ x)) • β)‖
+        ≤ 2 * ((‖α‖ + ‖β‖) * (exp (∫ t in a..x, μ t) - 1)) := by
+  have hab : a ≤ b := hx.1.trans hx.2
+  set U := fun t => A t + exp (-(2 * θ t)) • B t with hU
+  have hUc : ContinuousOn U (Icc a b) := fun t ht =>
+    ((dA t ht).continuousAt.add (((hθc.const_mul 2).neg.rexp).continuousAt.smul
+      (dB t ht).continuousAt)).continuousWithinAt
+  have hgU : ∀ t, ‖g t‖ = μ t * ‖U t‖ := hgn
+  set z := fun t => U t - (α + exp (-(2 * θ t)) • β) with hz
+  -- the integral equations
+  have eqs : ∀ u ∈ Icc a b, ∀ σ : ℝ,
+      (A u + σ • exp (-(2 * θ u)) • B u) - (α + σ • exp (-(2 * θ u)) • β)
+        = ∫ t in a..u, (σ * exp (-(2 * (θ u - θ t))) - 1) • g t := by
+    intro u hu σ
+    have hsub : uIcc a u ⊆ Icc a b := by
+      rw [uIcc_of_le hu.1]
+      exact Icc_subset_Icc_right hu.2
+    have i1 : IntervalIntegrable (fun t => -g t) volume a u :=
+      (hgc.mono hsub).neg.intervalIntegrable
+    have i2 : IntervalIntegrable (fun t => exp (2 * θ t) • g t) volume a u :=
+      ((continuous_const.mul hθc).rexp.continuousOn.smul (hgc.mono hsub)).intervalIntegrable
+    have eA := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t ht => dA t (hsub ht)) i1
+    have eB := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t ht => dB t (hsub ht)) i2
+    have e : (A u + σ • exp (-(2 * θ u)) • B u) - (α + σ • exp (-(2 * θ u)) • β)
+        = (A u - A a) + (σ * exp (-(2 * θ u))) • (B u - B a) := by
+      rw [Aa, Ba]
+      module
+    rw [e, ← eA, ← eB, ← intervalIntegral.integral_smul,
+      ← intervalIntegral.integral_add i1 (i2.fun_smul _)]
+    refine intervalIntegral.integral_congr fun t _ => ?_
+    have ee : σ * exp (-(2 * θ u)) * exp (2 * θ t) = σ * exp (-(2 * (θ u - θ t))) := by
+      rw [mul_assoc, ← exp_add]
+      ring_nf
+    rw [smul_smul, ee]
+    module
+  have mono : ∀ u ∈ Icc a b, ∀ t ∈ Icc a u, exp (-(2 * (θ u - θ t))) ≤ 1 := by
+    intro u hu t ht
+    have : θ t ≤ θ u := hθm ⟨ht.1, ht.2.trans hu.2⟩ hu ht.2
+    exact exp_le_one_iff.2 (by linarith)
+  have bound : ∀ u ∈ Icc a b, ∀ σ : ℝ, ∀ k : ℝ,
+      (∀ t ∈ Icc a u, |σ * exp (-(2 * (θ u - θ t))) - 1| ≤ k) →
+      ‖∫ t in a..u, (σ * exp (-(2 * (θ u - θ t))) - 1) • g t‖
+        ≤ k * ∫ t in a..u, μ t * ((‖α‖ + ‖β‖) + ‖z t‖) := by
+    intro u hu σ k hk
+    have hsub : Icc a u ⊆ Icc a b := Icc_subset_Icc_right hu.2
+    have hzc : ContinuousOn z (Icc a b) :=
+      hUc.sub (continuousOn_const.add
+        ((continuous_const.mul hθc).fun_neg.rexp.continuousOn.smul continuousOn_const))
+    have hF : ContinuousOn (fun t => μ t * ((‖α‖ + ‖β‖) + ‖z t‖)) (Icc a u) :=
+      (hμc.mul (continuousOn_const.add hzc.norm)).mono hsub
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.norm_integral_le_of_norm_le hu.1
+      (Filter.Eventually.of_forall fun t ht => ?_)
+      ((hF.intervalIntegrable_of_Icc hu.1).const_mul k)
+    have ht' : t ∈ Icc a u := Ioc_subset_Icc_self ht
+    have hk0 : 0 ≤ k := (abs_nonneg _).trans (hk t ht')
+    rw [norm_smul, Real.norm_eq_abs, hgU]
+    refine mul_le_mul (hk t ht') (mul_le_mul_of_nonneg_left ?_ (hμ0 t))
+      (mul_nonneg (hμ0 t) (norm_nonneg _)) hk0
+    have hθ0 : 0 ≤ θ t := e0 ▸ hθm ⟨le_rfl, hab⟩ (hsub ht') ht'.1
+    have e : U t = (α + exp (-(2 * θ t)) • β) + z t := by
+      simp only [hz]
+      abel
+    rw [e]
+    refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans
+      (add_le_add le_rfl ?_)) le_rfl)
+    rw [norm_smul, Real.norm_eq_abs, abs_exp]
+    exact mul_le_of_le_one_left (norm_nonneg _) (exp_le_one_iff.2 (by linarith))
+  have int_le : ∀ u ∈ Icc a b,
+      ∫ t in a..u, μ t * ((‖α‖ + ‖β‖) + ‖z t‖)
+        ≤ (‖α‖ + ‖β‖) * (exp (∫ t in a..u, μ t) - 1) := by
+    have hzc : ContinuousOn z (Icc a b) :=
+      hUc.sub (continuousOn_const.add
+        ((continuous_const.mul hθc).fun_neg.rexp.continuousOn.smul continuousOn_const))
+    have h : ∀ u ∈ Icc a b, ‖z u‖ ≤ 0 + ∫ t in a..u, μ t * ((‖α‖ + ‖β‖) + ‖z t‖) := by
+      intro u hu
+      have e : z u = ∫ t in a..u, (1 * exp (-(2 * (θ u - θ t))) - 1) • g t := by
+        rw [← eqs u hu 1]
+        simp only [hz, hU, one_smul]
+      rw [e, zero_add]
+      refine (bound u hu 1 1 fun t ht => ?_).trans_eq (one_mul _)
+      rw [one_mul, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (mono u hu t ht))]
+      exact sub_le_self _ (exp_nonneg _)
+    intro u hu
+    have := integral_mul_add_le_exp (c := ‖α‖ + ‖β‖) (δ := 0) hμc hzc.norm
+      (fun t _ => hμ0 t) h u hu
+    rwa [add_zero] at this
+  constructor
+  · have e : A x + exp (-(2 * θ x)) • B x - (α + exp (-(2 * θ x)) • β)
+        = ∫ t in a..x, (1 * exp (-(2 * (θ x - θ t))) - 1) • g t := by
+      rw [← eqs x hx 1]
+      simp only [one_smul]
+    rw [e]
+    refine (bound x hx 1 1 fun t ht => ?_).trans ((one_mul _).trans_le (int_le x hx))
+    rw [one_mul, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (mono x hx t ht))]
+    exact sub_le_self _ (exp_nonneg _)
+  · have e : A x - exp (-(2 * θ x)) • B x - (α - exp (-(2 * θ x)) • β)
+        = ∫ t in a..x, ((-1) * exp (-(2 * (θ x - θ t))) - 1) • g t := by
+      rw [← eqs x hx (-1)]
+      simp only [neg_one_smul, ← sub_eq_add_neg]
+    rw [e]
+    refine (bound x hx (-1) 2 fun t ht => ?_).trans
+      (mul_le_mul_of_nonneg_left (int_le x hx) zero_le_two)
+    have h1 := mono x hx t ht
+    have h2 := exp_nonneg (-(2 * (θ x - θ t)))
+    rw [abs_le]
+    constructor <;> linarith
+
 /-- **The exponential case**: a solution of `ψ'' = (p/ħ)² ψ` compared with
 `p^{-1/2} (e^{S/ħ} α + e^{-S/ħ} β)`, where `α` and `β` are read off from the values at `a`. -/
 theorem norm_sub_exponential_le [CompleteSpace E] {ħ : ℝ} (hħ : 0 < ħ)
@@ -358,33 +479,6 @@ theorem norm_sub_exponential_le [CompleteSpace E] {ħ : ℝ} (hħ : 0 < ħ)
   have Ba : B a = β := by
     simp only [hB, e0, h0, h1, exp_zero]
     module
-  set z := fun t => U t - (α + exp (-(2 * θ t)) • β) with hz
-  -- the integral equations
-  have eqs : ∀ u ∈ Icc a b, ∀ σ : ℝ,
-      (A u + σ • exp (-(2 * θ u)) • B u) - (α + σ • exp (-(2 * θ u)) • β)
-        = ∫ t in a..u, (σ * exp (-(2 * (θ u - θ t))) - 1) • g t := by
-    intro u hu σ
-    have hsub : uIcc a u ⊆ Icc a b := by
-      rw [uIcc_of_le hu.1]
-      exact Icc_subset_Icc_right hu.2
-    have i1 : IntervalIntegrable (fun t => -g t) volume a u :=
-      (hgc.mono hsub).neg.intervalIntegrable
-    have i2 : IntervalIntegrable (fun t => exp (2 * θ t) • g t) volume a u :=
-      ((continuous_const.mul hθc).rexp.continuousOn.smul (hgc.mono hsub)).intervalIntegrable
-    have eA := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t ht => dA t (hsub ht)) i1
-    have eB := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t ht => dB t (hsub ht)) i2
-    have e : (A u + σ • exp (-(2 * θ u)) • B u) - (α + σ • exp (-(2 * θ u)) • β)
-        = (A u - A a) + (σ * exp (-(2 * θ u))) • (B u - B a) := by
-      rw [Aa, Ba]
-      module
-    rw [e, ← eA, ← eB, ← intervalIntegral.integral_smul,
-      ← intervalIntegral.integral_add i1 (i2.fun_smul _)]
-    refine intervalIntegral.integral_congr fun t _ => ?_
-    have ee : σ * exp (-(2 * θ u)) * exp (2 * θ t) = σ * exp (-(2 * (θ u - θ t))) := by
-      rw [mul_assoc, ← exp_add]
-      ring_nf
-    rw [smul_smul, ee]
-    module
   have UAB : ∀ u, U u = A u + exp (-(2 * θ u)) • B u := fun u => by
     have e : exp (-(2 * θ u)) * exp (θ u) = exp (-θ u) := by
       rw [← exp_add]
@@ -395,94 +489,22 @@ theorem norm_sub_exponential_le [CompleteSpace E] {ħ : ℝ} (hħ : 0 < ħ)
     simp only [hU, hA, hB]
     rw [smul_smul, e']
     module
-  have mono : ∀ u ∈ Icc a b, ∀ t ∈ Icc a u, exp (-(2 * (θ u - θ t))) ≤ 1 := by
-    intro u hu t ht
-    have : θ t ≤ θ u := div_le_div_of_nonneg_right
-      (P.action_mono ⟨ht.1, ht.2.trans hu.2⟩ hu ht.2) hħ.le
-    exact exp_le_one_iff.2 (by linarith)
-  have bound : ∀ u ∈ Icc a b, ∀ σ : ℝ, ∀ k : ℝ,
-      (∀ t ∈ Icc a u, |σ * exp (-(2 * (θ u - θ t))) - 1| ≤ k) →
-      ‖∫ t in a..u, (σ * exp (-(2 * (θ u - θ t))) - 1) • g t‖
-        ≤ k * ∫ t in a..u, μ t * ((‖α‖ + ‖β‖) + ‖z t‖) := by
-    intro u hu σ k hk
-    have hsub : Icc a u ⊆ Icc a b := Icc_subset_Icc_right hu.2
-    have hzc : ContinuousOn z (Icc a b) :=
-      hUc.sub (continuousOn_const.add
-        ((continuous_const.mul hθc).fun_neg.rexp.continuousOn.smul continuousOn_const))
-    have hF : ContinuousOn (fun t => μ t * ((‖α‖ + ‖β‖) + ‖z t‖)) (Icc a u) :=
-      (hμc.mul (continuousOn_const.add hzc.norm)).mono hsub
-    rw [← intervalIntegral.integral_const_mul]
-    refine intervalIntegral.norm_integral_le_of_norm_le hu.1
-      (Filter.Eventually.of_forall fun t ht => ?_)
-      ((hF.intervalIntegrable_of_Icc hu.1).const_mul k)
-    have ht' : t ∈ Icc a u := Ioc_subset_Icc_self ht
-    have hk0 : 0 ≤ k := (abs_nonneg _).trans (hk t ht')
-    rw [norm_smul, Real.norm_eq_abs, hgn]
-    refine mul_le_mul (hk t ht') (mul_le_mul_of_nonneg_left ?_ (hμ0 t))
-      (mul_nonneg (hμ0 t) (norm_nonneg _)) hk0
-    have hθ0 : 0 ≤ θ t := div_nonneg (by
-      rw [← P.action_left]
-      exact P.action_mono ⟨le_rfl, hab⟩ (hsub ht') ht'.1) hħ.le
-    have e : U t = (α + exp (-(2 * θ t)) • β) + z t := by
-      simp only [hz]
-      abel
-    rw [e]
-    refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans
-      (add_le_add le_rfl ?_)) le_rfl)
-    rw [norm_smul, Real.norm_eq_abs, abs_exp]
-    exact mul_le_of_le_one_left (norm_nonneg _) (exp_le_one_iff.2 (by linarith))
-  have int_le : ∀ u ∈ Icc a b,
-      ∫ t in a..u, μ t * ((‖α‖ + ‖β‖) + ‖z t‖)
-        ≤ (‖α‖ + ‖β‖) * (exp (ħ / 2 * P.control u) - 1) := by
-    have hzc : ContinuousOn z (Icc a b) :=
-      hUc.sub (continuousOn_const.add
-        ((continuous_const.mul hθc).fun_neg.rexp.continuousOn.smul continuousOn_const))
-    have h : ∀ u ∈ Icc a b, ‖z u‖ ≤ 0 + ∫ t in a..u, μ t * ((‖α‖ + ‖β‖) + ‖z t‖) := by
-      intro u hu
-      have e : z u = ∫ t in a..u, (1 * exp (-(2 * (θ u - θ t))) - 1) • g t := by
-        rw [← eqs u hu 1]
-        simp only [hz, UAB, one_smul]
-      rw [e, zero_add]
-      refine (bound u hu 1 1 fun t ht => ?_).trans_eq (one_mul _)
-      rw [one_mul, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (mono u hu t ht))]
-      exact sub_le_self _ (exp_nonneg _)
-    intro u hu
-    have := integral_mul_add_le_exp (c := ‖α‖ + ‖β‖) (δ := 0) hμc hzc.norm
-      (fun t _ => hμ0 t) h u hu
-    rwa [add_zero, hμd, intervalIntegral.integral_const_mul] at this
-  constructor
-  · have e : exp (-(P.action x / ħ)) • P.scaled ψ x - (α + exp (-(2 * (P.action x / ħ))) • β)
-        = ∫ t in a..x, (1 * exp (-(2 * (θ x - θ t))) - 1) • g t := by
-      rw [← eqs x hx 1]
-      simp only [one_smul, ← UAB]
-      rfl
-    rw [e]
-    refine (bound x hx 1 1 fun t ht => ?_).trans ((one_mul _).trans_le (int_le x hx))
-    rw [one_mul, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (mono x hx t ht))]
-    exact sub_le_self _ (exp_nonneg _)
-  · have e : exp (-(P.action x / ħ)) • ħ • P.scaledDeriv ψ φ x
-          - (α - exp (-(2 * (P.action x / ħ))) • β)
-        = ∫ t in a..x, ((-1) * exp (-(2 * (θ x - θ t))) - 1) • g t := by
-      rw [← eqs x hx (-1)]
-      have e1 : exp (-(2 * θ x)) * exp (θ x) = exp (-θ x) := by
-        rw [← exp_add]
-        congr 1
-        ring
-      have e2 : exp (-(2 * θ x)) * (exp (θ x) / 2) = exp (-θ x) / 2 := by
-        rw [← mul_div_assoc, e1]
-      have e3 : A x + (-1 : ℝ) • exp (-(2 * θ x)) • B x
-          = exp (-θ x) • ħ • P.scaledDeriv ψ φ x := by
-        simp only [hA, hB]
-        rw [smul_smul (exp (-(2 * θ x))), e2]
-        module
-      rw [e3, neg_one_smul, ← sub_eq_add_neg]
-    rw [e]
-    refine (bound x hx (-1) 2 fun t ht => ?_).trans
-      (mul_le_mul_of_nonneg_left (int_le x hx) zero_le_two)
-    have h1 := mono x hx t ht
-    have h2 := exp_nonneg (-(2 * (θ x - θ t)))
-    rw [abs_le]
-    constructor <;> linarith
+  have h := norm_amplitudes_sub_le (A := A) (B := B) (g := g) (μ := μ) hθc
+    (fun s hs t ht hst => div_le_div_of_nonneg_right (P.action_mono hs ht hst) hħ.le) e0 hμc hμ0
+    dA dB hgc (fun t => by rw [← UAB]; exact hgn t) Aa Ba hx
+  have eμ : ∫ t in a..x, μ t = ħ / 2 * P.control x := intervalIntegral.integral_const_mul _ _
+  have e1 : exp (-(2 * θ x)) * exp (θ x) = exp (-θ x) := by
+    rw [← exp_add]
+    congr 1
+    ring
+  have e2 : exp (-(2 * θ x)) * (exp (θ x) / 2) = exp (-θ x) / 2 := by
+    rw [← mul_div_assoc, e1]
+  have e3 : A x - exp (-(2 * θ x)) • B x = exp (-θ x) • ħ • P.scaledDeriv ψ φ x := by
+    simp only [hA, hB]
+    rw [smul_smul (exp (-(2 * θ x))), e2]
+    module
+  rw [← UAB, e3, eμ] at h
+  exact h
 
 /-- The mirror image `x ↦ p (-x)` on `[-b, -a]`. -/
 def reflect : SmoothPositive (-b) (-a) where

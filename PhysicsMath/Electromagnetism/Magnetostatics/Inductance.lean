@@ -189,7 +189,7 @@ theorem mutualInductance_comm (hj : SmoothCurrent j) (hk : SmoothCurrent k) :
   simp only [mul_comm]
 
 /-- `L_jk = ∫∫ j(x) · k(y) / (4π |x - y|)`. -/
-theorem mutualInductance_eq_integral (hk : SmoothCurrent k) (j : Space → Space) :
+theorem mutualInductance_eq_integral (hk : IsStationaryCurrent k) (j : Space → Space) :
     mutualInductance j k
       = ∫ x, ∫ y, (∑ i, j x i * k y i) / (4 * π * radius (x - y)) := by
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
