@@ -60,7 +60,7 @@ private theorem natAbs_valMinAbs_one_le [NeZero L] : (1 : ZMod L).valMinAbs.natA
     rw [h1, Nat.cast_one, Int.natAbs_one]
   · exact (ZMod.natAbs_valMinAbs_le _).trans (by omega)
 
-private theorem torusRadius_add_unit_le [NeZero L] (x : Fin d → ZMod L) (i : Fin d)
+private theorem torusRadius_add_unit_le (x : Fin d → ZMod L) (i : Fin d)
     {u : ZMod L} (hu : u.valMinAbs.natAbs ≤ 1) :
     torusRadius (x + Pi.single i u) ≤ torusRadius x + 1 := by
   refine torusRadius_le_iff.2 fun j => ?_

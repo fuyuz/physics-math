@@ -201,8 +201,15 @@ private theorem momentumSum_succ (d L : ℕ) [NeZero L] :
   rfl
 
 /-- **The momentum sum is bounded**: `L^{-d} ∑_{k≠0} 1/E(k) ≤ 1` in three dimensions and more. -/
-theorem sum_inv_laplaceEigenvalue_le (hd : 3 ≤ d) (hL : 2 ≤ L) :
+theorem sum_inv_laplaceEigenvalue_le (hd : 3 ≤ d) :
     ((L : ℝ) ^ d)⁻¹ * ∑ k ∈ univ.erase (0 : Site d L), (laplaceEigenvalue k)⁻¹ ≤ 1 := by
+  rcases Nat.lt_or_ge L 2 with hL | hL
+  · -- on the torus with one site there is no momentum but zero
+    obtain rfl : L = 1 := by
+      have := NeZero.ne L
+      omega
+    rw [sum_eq_zero fun k hk => absurd (Subsingleton.elim k 0) (ne_of_mem_erase hk), mul_zero]
+    exact zero_le_one
   have hL' : (2 : ℝ) ≤ L := by exact_mod_cast hL
   have hL0 : (0 : ℝ) < L := by linarith
   have key : ∀ m : ℕ, momentumSum (m + 3) L
@@ -296,13 +303,9 @@ theorem le_torusMean_norm_sq_magnetization_sum (hL : Even L) (hν : ∀ᵐ v ∂
 theorem le_torusMean_norm_sq_magnetization (hd : 3 ≤ d) (hL : Even L) (hν : ∀ᵐ v ∂ν, ‖v‖ = 1)
     (hβ : 0 < β) :
     1 - N / β ≤ torusMean ν β (fun φ : Site d L → Spin N => ‖magnetization φ‖ ^ 2) := by
-  have hL2 : 2 ≤ L := by
-    obtain ⟨M, hM⟩ := hL
-    have := NeZero.ne L
-    omega
   refine le_trans ?_ (le_torusMean_norm_sq_magnetization_sum hL hν hβ)
   exact sub_le_sub_left (mul_le_of_le_one_right (by positivity)
-    (sum_inv_laplaceEigenvalue_le hd hL2)) 1
+    (sum_inv_laplaceEigenvalue_le hd)) 1
 
 omit [NeZero ν] in
 /-- **The magnetization and the correlations**: `⟨‖M‖²⟩ = L^{-d} ∑_x ⟨φ_0 · φ_x⟩`. -/
