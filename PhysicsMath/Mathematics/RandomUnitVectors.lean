@@ -17,6 +17,7 @@ this distribution. Pure mathematics; no physical assumption is used.
 ## Main results
 - `IsInvariantSphereMeasure.unique`
 - `isInvariantSphereMeasure_gaussianUnitVector`
+- `IsInvariantSphereMeasure.map`
 -/
 
 @[expose] public section
@@ -113,6 +114,28 @@ theorem IsInvariantSphereMeasure.unique {μ ν : Measure (EuclideanSpace ℂ ι)
   obtain ⟨e, he⟩ := hμ.ae_norm_eq_one.exists
   exact ext_of_forall_integral_eq_of_IsFiniteMeasure fun f => by
     rw [integral_eq_integral_haar hμ f he, integral_eq_integral_haar hν f he]
+
+/-- A linear isometry carries the random unit vector of one space to that of another one. -/
+theorem IsInvariantSphereMeasure.map {K K' : Type*} [NormedAddCommGroup K]
+    [InnerProductSpace ℂ K] [MeasurableSpace K] [BorelSpace K] [NormedAddCommGroup K']
+    [InnerProductSpace ℂ K'] [MeasurableSpace K'] [BorelSpace K'] {μ : Measure K}
+    (hμ : IsInvariantSphereMeasure μ) (e : K ≃ₗᵢ[ℂ] K') :
+    IsInvariantSphereMeasure (μ.map e) := by
+  have := hμ.isProbabilityMeasure
+  have hm : Measurable e := e.continuous.measurable
+  refine ⟨(Measure.isProbabilityMeasure_map_iff hm.aemeasurable).2 this, ?_, fun W =>
+    ⟨W.continuous.measurable, ?_⟩⟩
+  · have hS : MeasurableSet {x : K' | ‖x‖ = 1} :=
+      (isClosed_eq continuous_norm continuous_const).measurableSet
+    refine (ae_map_iff hm.aemeasurable hS).2 ?_
+    filter_upwards [hμ.ae_norm_eq_one] with ψ hψ
+    rw [e.norm_map, hψ]
+  · set V : K ≃ₗᵢ[ℂ] K := (e.trans W).trans e.symm with hV
+    have h : W ∘ e = e ∘ V := by
+      funext ψ
+      simp [hV]
+    rw [Measure.map_map W.continuous.measurable hm, h,
+      ← Measure.map_map hm V.continuous.measurable, (hμ.measurePreserving V).map_eq]
 
 /-- The vector with the real and imaginary parts `g`, divided by its length. -/
 noncomputable def gaussianUnitVector (g : ι × Fin 2 → ℝ) : EuclideanSpace ℂ ι :=

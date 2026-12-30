@@ -251,22 +251,8 @@ theorem probability_lt_sq_norm_inner {K ι : Type*} [NormedAddCommGroup K]
     μ.real {ψ | x < ‖⟪b i, ψ⟫_ℂ‖ ^ 2} = (1 - x) ^ (Fintype.card ι - 1) := by
   classical
   have : Nonempty ι := ⟨i⟩
-  have := hμ.isProbabilityMeasure
   have hm : Measurable b.repr := b.repr.continuous.measurable
-  have hinv : IsInvariantSphereMeasure (μ.map b.repr) := by
-    refine ⟨(Measure.isProbabilityMeasure_map_iff hm.aemeasurable).2 this, ?_, fun W =>
-      ⟨W.continuous.measurable, ?_⟩⟩
-    · have hS : MeasurableSet {x : EuclideanSpace ℂ ι | ‖x‖ = 1} :=
-        (isClosed_eq continuous_norm continuous_const).measurableSet
-      refine (ae_map_iff hm.aemeasurable hS).2 ?_
-      filter_upwards [hμ.ae_norm_eq_one] with ψ hψ
-      rw [b.repr.norm_map, hψ]
-    · set V : K ≃ₗᵢ[ℂ] K := (b.repr.trans W).trans b.repr.symm with hV
-      have e : W ∘ b.repr = b.repr ∘ V := by
-        funext ψ
-        simp [hV]
-      rw [Measure.map_map W.continuous.measurable hm, e,
-        ← Measure.map_map hm V.continuous.measurable, (hμ.measurePreserving V).map_eq]
+  have hinv : IsInvariantSphereMeasure (μ.map b.repr) := hμ.map b.repr
   have hset : MeasurableSet {z : EuclideanSpace ℂ ι | x < ‖z i‖ ^ 2} :=
     measurableSet_lt measurable_const
       (((PiLp.continuous_apply 2 _ i).norm.pow 2).measurable)
