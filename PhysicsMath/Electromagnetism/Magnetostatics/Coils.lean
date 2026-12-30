@@ -180,7 +180,8 @@ theorem tendsto_solenoidField (n I z : ℝ) (ha : a ≠ 0) :
   have h1 := (tendsto_mul_inv_sqrt_add_sq_atTop (a ^ 2)).comp
     (tendsto_atTop_add_const_left atTop z tendsto_id)
   have h2 := (tendsto_mul_inv_sqrt_add_sq_atBot (a ^ 2)).comp
-    (tendsto_atBot_add_const_left atTop z (tendsto_neg_atTop_atBot : Tendsto (Neg.neg : ℝ → ℝ) atTop atBot))
+    (tendsto_atBot_add_const_left atTop z
+      (tendsto_neg_atTop_atBot : Tendsto (Neg.neg : ℝ → ℝ) atTop atBot))
   have h := (h1.sub h2).const_mul (n * I / 2)
   rw [show n * I / 2 * (1 - -1) = n * I by ring] at h
   refine h.congr fun l => ?_

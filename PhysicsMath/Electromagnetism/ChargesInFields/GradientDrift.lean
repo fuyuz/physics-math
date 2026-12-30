@@ -366,7 +366,8 @@ theorem tendsto_meanDrift (hω : ω₀ ≠ 0) (x₀ : Space) (hv : perpSpeed v�
       simp [hD0]
     refine (show Tendsto (fun ε => ∫ u in (0 : ℝ)..2 * π, (√(D ε u))⁻¹) (𝓝 0)
       (𝓝 (∫ u in (0 : ℝ)..2 * π, (√(D 0 u))⁻¹)) from ?_).mono_right (le_of_eq (congrArg 𝓝 h1))
-    refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ => 2) ?_ ?_ ?_ ?_
+    refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ => 2)
+      ?_ ?_ ?_ ?_
     · exact Eventually.of_forall fun ε =>
         ((hDc ε).measurable.sqrt.inv).aestronglyMeasurable
     · filter_upwards [hsmall] with ε hε
