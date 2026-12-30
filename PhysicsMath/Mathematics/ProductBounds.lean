@@ -4,6 +4,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Order.Interval.Finset.Fin
 public import Mathlib.Tactic.Linarith
+public import PhysicsMath.Mathematics.PairSums
 public import Mathlib.Basic.Real.Basic
 
 /-!
@@ -55,17 +56,10 @@ theorem prod_one_sub_le (h0 : ∀ i, 0 ≤ a i) (h1 : ∀ i, a i ≤ 1) :
 /-- The sum over unordered pairs is half the sum over ordered pairs. -/
 theorem sum_Ioi_eq_half_sum_erase {f : Fin n → Fin n → ℝ} (hf : ∀ i j, f i j = f j i) :
     ∑ i, ∑ j ∈ Ioi i, f i j = (∑ i, ∑ j ∈ univ.erase i, f i j) / 2 := by
-  have h1 : ∀ i : Fin n, ∑ j ∈ univ.erase i, f i j
-      = ∑ j ∈ Ioi i, f i j + ∑ j ∈ Iio i, f i j := by
+  have h : ∀ i : Fin n, (∑ j, if i = j then 0 else f i j) = ∑ j ∈ univ.erase i, f i j := by
     intro i
-    rw [← sum_union (disjoint_left.2 fun j h1 h2 => lt_asymm (mem_Ioi.1 h1) (mem_Iio.1 h2))]
-    congr 1
-    ext j
-    simp [lt_or_lt_iff_ne, ne_comm]
-  have h2 : ∑ i : Fin n, ∑ j ∈ Iio i, f i j = ∑ i, ∑ j ∈ Ioi i, f i j := by
-    rw [sum_comm' (s' := fun j => Ioi j) (t' := univ) (fun i j => by simp)]
-    exact sum_congr rfl fun j _ => sum_congr rfl fun i _ => hf _ _
-  simp only [h1, sum_add_distrib, h2]
-  ring
+    rw [sum_ite, sum_const_zero, zero_add, filter_ne]
+  rw [eq_div_iff (two_ne_zero' ℝ), mul_comm, two_mul_sum_Ioi f hf]
+  exact sum_congr rfl fun i _ => h i
 
 end PhysicsMath.Mathematics
