@@ -210,8 +210,9 @@ theorem transportCoefficient_even_nonneg (μ : ℝ) (hT : 0 < T) (n : ℕ) :
   rw [pow_mul]
   positivity
 
-/-- `(1/2π) ∫ 𝒯 (E - μ - c)² w/T = c² L 0 - 2 c L 1 + L 2`. -/
-private theorem integral_sq_shift (μ c : ℝ) (hT : 0 < T) :
+/-- The second moment about the energy `μ + c`: `(1/2π) ∫ 𝒯 (E - μ - c)² w/T` equals
+`c² L 0 - 2 c L 1 + L 2`, and its integrand is integrable. -/
+theorem transportCoefficient_shift (μ c : ℝ) (hT : 0 < T) :
     (2 * π)⁻¹ * ∫ E, 𝒯 E * (E - μ - c) ^ 2 * (fermiWeight ((E - μ) / T) / T)
       = transportCoefficient 𝒯 μ T 0 * (c * c) + (-2 * transportCoefficient 𝒯 μ T 1) * c
         + transportCoefficient 𝒯 μ T 2 ∧
@@ -241,7 +242,7 @@ theorem transportCoefficient_sq_le (μ : ℝ) (hT : 0 < T) :
   have h : discrim (transportCoefficient 𝒯 μ T 0) (-2 * transportCoefficient 𝒯 μ T 1)
       (transportCoefficient 𝒯 μ T 2) ≤ 0 := by
     refine discrim_le_zero fun c => ?_
-    rw [← (integral_sq_shift hm h0 h1 μ c hT).1]
+    rw [← (transportCoefficient_shift hm h0 h1 μ c hT).1]
     refine mul_nonneg (inv_nonneg.2 two_pi_pos.le) (integral_nonneg fun E => ?_)
     exact mul_nonneg (mul_nonneg (h0 E) (sq_nonneg _))
       (div_nonneg (fermiWeight_pos _).le hT.le)
@@ -286,8 +287,8 @@ theorem transportCoefficient_sq_lt (ht : 0 < volume {E | 0 < 𝒯 E}) (μ : ℝ)
   have hpos := transportCoefficient_zero_pos hm h0 h1 ht μ hT
   set c := transportCoefficient 𝒯 μ T 1 / transportCoefficient 𝒯 μ T 0 with hc
   have h := mul_pos (inv_pos.2 two_pi_pos) (integral_shift_pos h0 ht μ c hT 1
-    (by simpa using (integral_sq_shift hm h0 h1 μ c hT).2))
-  rw [mul_one, (integral_sq_shift hm h0 h1 μ c hT).1] at h
+    (by simpa using (transportCoefficient_shift hm h0 h1 μ c hT).2))
+  rw [mul_one, (transportCoefficient_shift hm h0 h1 μ c hT).1] at h
   have e : transportCoefficient 𝒯 μ T 0 * (c * c)
         + -2 * transportCoefficient 𝒯 μ T 1 * c + transportCoefficient 𝒯 μ T 2
       = (transportCoefficient 𝒯 μ T 0 * transportCoefficient 𝒯 μ T 2
