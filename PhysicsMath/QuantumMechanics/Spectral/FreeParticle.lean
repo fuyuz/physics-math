@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.FourierLpTwo
 public import PhysicsMath.QuantumMechanics.Spectral.Conservation
 public import PhysicsMath.QuantumMechanics.Spectral.Momentum
 
@@ -22,11 +23,11 @@ not a postulate; the time evolution is the Schrödinger equation of
 - `momentum_distribution_free`: the distribution of the momentum is constant
 - `toL2_freeSchwartz`: a Schwartz function stays a Schwartz function
 - `position_mean_free`: **`⟨x⟩(t) = ⟨x⟩(0) + t ⟨p⟩/m`**
+- `integral_sq_mul_freeSchwartz`: **the spreading of wave packets**, `⟨x²⟩` is quadratic in `t`;
+  `integral_norm_sq_freeSchwartz`: the probability is constant
 
 ## Not covered
-Initial states that are not Schwartz functions, for which the mean position need not exist. The
-spreading of wave packets is proved in `Optics/Beams/Widths.lean` for beams of light, which obey
-the same equation (`paraxialField_eq_freeSchwartz`).
+Initial states that are not Schwartz functions, for which the mean position need not exist.
 
 ## References
 - J. J. Sakurai, *Modern Quantum Mechanics*, §2.2
@@ -302,6 +303,99 @@ theorem position_mean_free (t : ℝ) (f : 𝓢(ℝ, ℂ)) :
   ring_nf
   simp only [Complex.I_sq]
   ring
+
+/-! ### The spreading of wave packets -/
+
+/-- The probability `∫ |ψ_t|²` of a Schwartz wave packet does not change in time. -/
+theorem integral_norm_sq_freeSchwartz (t : ℝ) (f : 𝓢(ℝ, ℂ)) :
+    ∫ x, ‖freeSchwartz o t f x‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 := by
+  rw [← SchwartzMap.integral_norm_sq_fourier (freeSchwartz o t f),
+    ← SchwartzMap.integral_norm_sq_fourier f]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun ξ => ?_)
+  simp only
+  rw [fourier_freeSchwartz_apply, norm_mul, freePhase, Complex.norm_exp_ofReal_mul_I, one_mul]
+
+/-- `x ψ_t` has the same norm as `x f - i (ħt/m) f'`. -/
+private theorem integral_sq_mul_freeSchwartz_eq (t : ℝ) (f : 𝓢(ℝ, ℂ)) :
+    ∫ x, x ^ 2 * ‖freeSchwartz o t f x‖ ^ 2
+      = ∫ x : ℝ, ‖(x : ℂ) * f x - Complex.I * (o.hbar * t / o.mass : ℝ) * deriv f x‖ ^ 2 := by
+  set u := freeSchwartz o t f with hu
+  set w : 𝓢(ℝ, ℂ) :=
+    positionOp f - (Complex.I * (o.hbar * t / o.mass : ℝ)) • derivCLM ℂ ℂ f with hw
+  have h1 : ∀ x, x ^ 2 * ‖u x‖ ^ 2 = ‖positionOp u x‖ ^ 2 := by
+    intro x
+    rw [positionOp_apply, norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
+  have h2 : ∀ x : ℝ, (x : ℂ) * f x - Complex.I * (o.hbar * t / o.mass : ℝ) * deriv f x = w x := by
+    intro x
+    simp only [hw, _root_.sub_apply, _root_.smul_apply, positionOp_apply, derivCLM_apply,
+      smul_eq_mul]
+  simp only [h1, h2]
+  rw [← SchwartzMap.integral_norm_sq_fourier (positionOp u),
+    ← SchwartzMap.integral_norm_sq_fourier w]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun ξ => ?_)
+  simp only
+  have h3 : (𝓕 w : 𝓢(ℝ, ℂ)) ξ = (𝓕 (positionOp f) : 𝓢(ℝ, ℂ)) ξ
+      - Complex.I * (o.hbar * t / o.mass : ℝ)
+        * ((2 * π * Complex.I * ξ) * (𝓕 f : 𝓢(ℝ, ℂ)) ξ) := by
+    have e : (𝓕 w : 𝓢(ℝ, ℂ))
+        = 𝓕 (positionOp f) - (Complex.I * (o.hbar * t / o.mass : ℝ)) • 𝓕 (derivCLM ℂ ℂ f) := by
+      change fourierCLM ℂ 𝓢(ℝ, ℂ) w = _
+      rw [hw, map_sub, map_smul]
+      rfl
+    rw [e, _root_.sub_apply, _root_.smul_apply, fourier_derivCLM_apply, smul_eq_mul]
+  have h4 : (𝓕 (positionOp u) : 𝓢(ℝ, ℂ)) ξ = freePhase o t ξ * (𝓕 w : 𝓢(ℝ, ℂ)) ξ := by
+    rw [h3, fourier_positionOp, fourier_positionOp, _root_.smul_apply, _root_.smul_apply,
+      hu, derivOp_fourier_freeSchwartz]
+    have hπ : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+    have hm : (o.mass : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 o.mass_pos.ne'
+    simp only [smul_eq_mul]
+    push_cast
+    field_simp
+  rw [h4, norm_mul, freePhase, Complex.norm_exp_ofReal_mul_I, one_mul]
+
+/-- **The spreading of a wave packet**: `⟨x²⟩(t)` is a quadratic polynomial in `t`, with the
+leading coefficient `(ħ/m)² ∫ |f'|²`, for a Schwartz wave packet (not normalised). -/
+theorem integral_sq_mul_freeSchwartz (t : ℝ) (f : 𝓢(ℝ, ℂ)) :
+    ∫ x, x ^ 2 * ‖freeSchwartz o t f x‖ ^ 2
+      = (∫ x, x ^ 2 * ‖f x‖ ^ 2)
+        + (o.hbar * t / o.mass) * (∫ x, 2 * x * (conj (f x) * deriv f x).im)
+        + (o.hbar * t / o.mass) ^ 2 * ∫ x, ‖deriv f x‖ ^ 2 := by
+  have hsq : ∀ u : 𝓢(ℝ, ℂ), Integrable fun x => ‖u x‖ ^ 2 := fun u =>
+    (u.memLp 2 two_ne_zero volume).integrable_norm_pow two_ne_zero
+  have h1 : Integrable fun x : ℝ => x ^ 2 * ‖f x‖ ^ 2 := by
+    refine (hsq (positionOp f)).congr (Filter.Eventually.of_forall fun x => ?_)
+    simp only
+    rw [positionOp_apply, norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
+  have h2 : Integrable fun x : ℝ => ‖deriv f x‖ ^ 2 := by
+    refine (hsq (derivCLM ℂ ℂ f)).congr (Filter.Eventually.of_forall fun x => ?_)
+    simp only [derivCLM_apply]
+  have h3 : Integrable fun x : ℝ => 2 * x * (conj (f x) * deriv f x).im := by
+    refine (h1.add h2).mono' ?_ (Filter.Eventually.of_forall fun x => ?_)
+    · have hd : Continuous (deriv f) := by
+        have e : ⇑(derivCLM ℂ ℂ f) = deriv f := funext fun x => derivCLM_apply ℂ f x
+        exact e ▸ (derivCLM ℂ ℂ f).continuous
+      exact ((continuous_const.mul continuous_id).mul (Complex.continuous_im.comp
+        ((Complex.continuous_conj.comp f.continuous).mul hd))).aestronglyMeasurable
+    · have h := Complex.abs_im_le_norm (conj (f x) * deriv f x)
+      rw [norm_mul, RCLike.norm_conj] at h
+      rw [norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs, abs_two,
+        Pi.add_apply, ← sq_abs x]
+      refine (mul_le_mul_of_nonneg_left h (by positivity)).trans ?_
+      nlinarith [two_mul_le_add_sq (|x| * ‖f x‖) ‖deriv f x‖]
+  have e : ∀ x : ℝ, ‖(x : ℂ) * f x - Complex.I * (o.hbar * t / o.mass : ℝ) * deriv f x‖ ^ 2
+      = x ^ 2 * ‖f x‖ ^ 2 + (o.hbar * t / o.mass) * (2 * x * (conj (f x) * deriv f x).im)
+        + (o.hbar * t / o.mass) ^ 2 * ‖deriv f x‖ ^ 2 := by
+    intro x
+    simp only [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
+      Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, Complex.ofReal_re,
+      Complex.ofReal_im, Complex.conj_re, Complex.conj_im]
+    ring
+  rw [integral_sq_mul_freeSchwartz_eq]
+  simp only [e]
+  have h12 : Integrable fun x : ℝ => x ^ 2 * ‖f x‖ ^ 2
+      + (o.hbar * t / o.mass) * (2 * x * (conj (f x) * deriv f x).im) := h1.add (h3.const_mul _)
+  rw [integral_add h12 (h2.const_mul _), integral_add h1 (h3.const_mul _), integral_const_mul,
+    integral_const_mul]
 
 /-- **The Hamiltonian on Schwartz functions** is `p²/(2m) = -(ħ²/2m) d²/dx²`. -/
 theorem freeHamiltonian_toL2 (f : 𝓢(ℝ, ℂ)) :

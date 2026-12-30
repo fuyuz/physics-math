@@ -38,94 +38,19 @@ variable {k : ℝ}
 /-- The power `∫ |A|² dx` of a paraxial beam does not depend on `z`. -/
 theorem integral_normSq_paraxialField (hk : 0 < k) (f : 𝓢(ℝ, ℂ)) (y z : ℝ) :
     ∫ x, ‖paraxialField k f ![x, y, z]‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 := by
-  set p : FreeParticle := ⟨k, 1, hk, one_pos⟩ with hp
-  simp only [paraxialField_eq_freeSchwartz hk, ← hp]
-  rw [← SchwartzMap.integral_norm_sq_fourier (freeSchwartz p z f),
-    ← SchwartzMap.integral_norm_sq_fourier f]
-  refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
-  simp only
-  rw [fourier_freeSchwartz_apply, norm_mul, freePhase, norm_exp_ofReal_mul_I, one_mul]
-
-/-- `x A(z)` has the same norm as `x f - i (z/k) f'`. -/
-private theorem integral_sq_mul_paraxialField_eq (hk : 0 < k) (f : 𝓢(ℝ, ℂ)) (y z : ℝ) :
-    ∫ x, x ^ 2 * ‖paraxialField k f ![x, y, z]‖ ^ 2
-      = ∫ x : ℝ, ‖(x : ℂ) * f x - I * (z / k : ℝ) * deriv f x‖ ^ 2 := by
-  set p : FreeParticle := ⟨k, 1, hk, one_pos⟩ with hp
-  set u := freeSchwartz p z f with hu
-  set w : 𝓢(ℝ, ℂ) := positionOp f - (I * (z / k : ℝ)) • derivCLM ℂ ℂ f with hw
-  have h1 : ∀ x, x ^ 2 * ‖paraxialField k f ![x, y, z]‖ ^ 2 = ‖positionOp u x‖ ^ 2 := by
-    intro x
-    rw [paraxialField_eq_freeSchwartz hk, ← hp, ← hu, positionOp_apply, norm_mul, norm_real,
-      Real.norm_eq_abs, mul_pow, sq_abs]
-  have h2 : ∀ x : ℝ, (x : ℂ) * f x - I * (z / k : ℝ) * deriv f x = w x := by
-    intro x
-    simp only [hw, _root_.sub_apply, _root_.smul_apply, positionOp_apply, derivCLM_apply,
-      smul_eq_mul]
-  simp only [h1, h2]
-  rw [← SchwartzMap.integral_norm_sq_fourier (positionOp u),
-    ← SchwartzMap.integral_norm_sq_fourier w]
-  refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
-  simp only
-  have h3 : (𝓕 w : 𝓢(ℝ, ℂ)) ξ = (𝓕 (positionOp f) : 𝓢(ℝ, ℂ)) ξ
-      - I * (z / k : ℝ) * ((2 * π * I * ξ) * (𝓕 f : 𝓢(ℝ, ℂ)) ξ) := by
-    have e : (𝓕 w : 𝓢(ℝ, ℂ))
-        = 𝓕 (positionOp f) - (I * (z / k : ℝ)) • 𝓕 (derivCLM ℂ ℂ f) := by
-      change fourierCLM ℂ 𝓢(ℝ, ℂ) w = _
-      rw [hw, map_sub, map_smul]
-      rfl
-    rw [e, _root_.sub_apply, _root_.smul_apply, fourier_derivCLM_apply, smul_eq_mul]
-  have h4 : (𝓕 (positionOp u) : 𝓢(ℝ, ℂ)) ξ = freePhase p z ξ * (𝓕 w : 𝓢(ℝ, ℂ)) ξ := by
-    rw [h3, fourier_positionOp, fourier_positionOp, _root_.smul_apply, _root_.smul_apply,
-      hu, derivOp_fourier_freeSchwartz]
-    have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-    have hk' : (k : ℂ) ≠ 0 := ofReal_ne_zero.2 hk.ne'
-    simp only [smul_eq_mul, hp]
-    push_cast
-    field_simp
-  rw [h4, norm_mul, freePhase, norm_exp_ofReal_mul_I, one_mul]
+  simp only [paraxialField_eq_freeSchwartz hk]
+  exact integral_norm_sq_freeSchwartz _ z f
 
 /-- **The second moment of a paraxial beam** is a quadratic polynomial in `z`, with the leading
-coefficient `∫ |f'|²/k²`. -/
+coefficient `∫ |f'|²/k²`: the spreading of a free wave packet, with `ħ t/m = z/k`. -/
 theorem integral_sq_mul_paraxialField (hk : 0 < k) (f : 𝓢(ℝ, ℂ)) (y z : ℝ) :
     ∫ x, x ^ 2 * ‖paraxialField k f ![x, y, z]‖ ^ 2
       = (∫ x, x ^ 2 * ‖f x‖ ^ 2)
         + (z / k) * (∫ x, 2 * x * (conj (f x) * deriv f x).im)
         + (z / k) ^ 2 * ∫ x, ‖deriv f x‖ ^ 2 := by
-  have hsq : ∀ u : 𝓢(ℝ, ℂ), Integrable fun x => ‖u x‖ ^ 2 := fun u =>
-    (u.memLp 2 two_ne_zero volume).integrable_norm_pow two_ne_zero
-  have h1 : Integrable fun x : ℝ => x ^ 2 * ‖f x‖ ^ 2 := by
-    refine (hsq (positionOp f)).congr (ae_of_all _ fun x => ?_)
-    simp only
-    rw [positionOp_apply, norm_mul, norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
-  have h2 : Integrable fun x : ℝ => ‖deriv f x‖ ^ 2 := by
-    refine (hsq (derivCLM ℂ ℂ f)).congr (ae_of_all _ fun x => ?_)
-    simp only [derivCLM_apply]
-  have h3 : Integrable fun x : ℝ => 2 * x * (conj (f x) * deriv f x).im := by
-    refine (h1.add h2).mono' ?_ (ae_of_all _ fun x => ?_)
-    · have hd : Continuous (deriv f) := by
-        have e : ⇑(derivCLM ℂ ℂ f) = deriv f := funext fun x => derivCLM_apply ℂ f x
-        exact e ▸ (derivCLM ℂ ℂ f).continuous
-      exact ((continuous_const.mul continuous_id).mul (continuous_im.comp
-        ((continuous_conj.comp f.continuous).mul hd))).aestronglyMeasurable
-    · have h := abs_im_le_norm (conj (f x) * deriv f x)
-      rw [norm_mul, RCLike.norm_conj] at h
-      rw [norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs, abs_two,
-        Pi.add_apply, ← sq_abs x]
-      refine (mul_le_mul_of_nonneg_left h (by positivity)).trans ?_
-      nlinarith [two_mul_le_add_sq (|x| * ‖f x‖) ‖deriv f x‖]
-  have e : ∀ x : ℝ, ‖(x : ℂ) * f x - I * (z / k : ℝ) * deriv f x‖ ^ 2
-      = x ^ 2 * ‖f x‖ ^ 2 + (z / k) * (2 * x * (conj (f x) * deriv f x).im)
-        + (z / k) ^ 2 * ‖deriv f x‖ ^ 2 := by
-    intro x
-    simp only [← normSq_eq_norm_sq, normSq_apply, sub_re, sub_im, mul_re, mul_im, I_re, I_im,
-      ofReal_re, ofReal_im, conj_re, conj_im]
-    ring
-  rw [integral_sq_mul_paraxialField_eq hk]
-  simp only [e]
-  have h12 : Integrable fun x : ℝ => x ^ 2 * ‖f x‖ ^ 2
-      + (z / k) * (2 * x * (conj (f x) * deriv f x).im) := h1.add (h3.const_mul _)
-  rw [integral_add h12 (h2.const_mul _), integral_add h1 (h3.const_mul _), integral_const_mul,
-    integral_const_mul]
+  simp only [paraxialField_eq_freeSchwartz hk]
+  rw [integral_sq_mul_freeSchwartz]
+  simp only [one_mul]
 
 /-- **The divergence**: the width of the beam grows like `z √(∫ |f'|²)/k`. -/
 theorem tendsto_width_div (hk : 0 < k) (f : 𝓢(ℝ, ℂ)) (y : ℝ) :
