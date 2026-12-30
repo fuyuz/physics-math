@@ -18,7 +18,8 @@ state within `C/L` above it. That chains of integer spins differ was Haldane's p
 The AKLT Hamiltonian is the Heisenberg Hamiltonian with an added biquadratic term. For the
 Heisenberg chain of spins `1` itself the argument below does not work, because its bond terms do
 not have a common ground state; a computer-assisted proof of its gap was published only in 2026
-(see Lu, who verifies and sharpens it).
+(see Lu, who verifies and sharpens it). The reduction of such a gap to two short rings is in
+`WeaklyCoupled/Ring.lean`.
 
 ## Physical assumptions
 None beyond the postulates of quantum mechanics; the Hamiltonian describes the system.

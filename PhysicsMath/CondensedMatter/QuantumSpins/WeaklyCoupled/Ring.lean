@@ -27,10 +27,10 @@ None beyond the postulates of quantum mechanics. The Hamiltonian describes the s
 - `not_heisenberg_ring_purity_of_odd`: for half-odd-integer spin the assumption never holds
 
 ## Not covered
-For spin `1` the assumption does hold, which proves Haldane's conjecture that the Heisenberg chain
-of spin `1` has a gap (OpenAI, preprint of 24 September 2026). It was verified by large numerical
-computations with error bounds, outside the reach of this library. No statement about spin `1`
-is made here beyond the conditional one. Rings of an odd number of sites.
+Whether the assumption holds for spin `1`: a preprint of OpenAI (24 September 2026) reports a
+verification by large numerical computations with error bounds, which would prove Haldane's
+conjecture that the Heisenberg chain of spin `1` has a gap. This is not checked here; no statement
+about spin `1` is made beyond the conditional one. Rings of an odd number of sites.
 
 ## References
 - OpenAI, *The periodic spin-one Haldane gap*, preprint (24 September 2026),

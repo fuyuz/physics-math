@@ -271,6 +271,12 @@ public import PhysicsMath.CondensedMatter.QuantumSpins.NoLongRangeOrder
 public import PhysicsMath.CondensedMatter.QuantumSpins.SpinWaves
 public import PhysicsMath.CondensedMatter.QuantumSpins.SublatticeSinglet
 public import PhysicsMath.CondensedMatter.QuantumSpins.TorusSpins
+public import PhysicsMath.CondensedMatter.QuantumSpins.WeaklyCoupled.Examples.Dimers
+public import PhysicsMath.CondensedMatter.QuantumSpins.WeaklyCoupled.Examples.Ladder
+public import PhysicsMath.CondensedMatter.QuantumSpins.WeaklyCoupled.Examples.Rung
+public import PhysicsMath.CondensedMatter.QuantumSpins.WeaklyCoupled.Examples.TransverseIsing
+public import PhysicsMath.CondensedMatter.QuantumSpins.WeaklyCoupled.Ring
+public import PhysicsMath.CondensedMatter.QuantumSpins.WeaklyCoupled.SpinUnits
 public import PhysicsMath.CondensedMatter.Superconductivity.BCS.ConstantDensity
 public import PhysicsMath.CondensedMatter.Superconductivity.BCS.CriticalTemperature
 public import PhysicsMath.CondensedMatter.Superconductivity.BCS.Diagonalization
@@ -777,8 +783,10 @@ public import PhysicsMath.Mathematics.PositiveOperators
 public import PhysicsMath.Mathematics.PositivePowers
 public import PhysicsMath.Mathematics.PositiveSpectrum
 public import PhysicsMath.Mathematics.PowerSeriesAtOne
+public import PhysicsMath.Mathematics.PowerSumLike
 public import PhysicsMath.Mathematics.PrimitiveAlongCurve
 public import PhysicsMath.Mathematics.PrimitiveBounds
+public import PhysicsMath.Mathematics.ProductFormula
 public import PhysicsMath.Mathematics.ProductIntegral
 public import PhysicsMath.Mathematics.ProductRule
 public import PhysicsMath.Mathematics.ProjectionFrameFamily
@@ -804,6 +812,8 @@ public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Divergence
 public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Family
 public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.FirstVariation
 public import PhysicsMath.Mathematics.PseudoRiemannian.Variation.Perturbation
+public import PhysicsMath.Mathematics.PurityBootstrap
+public import PhysicsMath.Mathematics.PurityGap
 public import PhysicsMath.Mathematics.QuadraticGrowth
 public import PhysicsMath.Mathematics.QuadraticMeasures
 public import PhysicsMath.Mathematics.QuadraticRoots
@@ -1279,6 +1289,10 @@ public import PhysicsMath.QuantumMechanics.ManyBody.Evolution
 public import PhysicsMath.QuantumMechanics.ManyBody.Examples.AllToAll
 public import PhysicsMath.QuantumMechanics.ManyBody.Examples.IsingChain
 public import PhysicsMath.QuantumMechanics.ManyBody.Examples.SpinSystem
+public import PhysicsMath.QuantumMechanics.ManyBody.FiniteSizeCriterion.Chain
+public import PhysicsMath.QuantumMechanics.ManyBody.FiniteSizeCriterion.Criterion
+public import PhysicsMath.QuantumMechanics.ManyBody.FiniteSizeCriterion.SiteProducts
+public import PhysicsMath.QuantumMechanics.ManyBody.FiniteSizeCriterion.WeaklyCoupled
 public import PhysicsMath.QuantumMechanics.ManyBody.Interaction
 public import PhysicsMath.QuantumMechanics.ManyBody.LiebRobinson
 public import PhysicsMath.QuantumMechanics.ManyBody.LocalApproximation
