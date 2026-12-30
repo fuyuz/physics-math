@@ -13,7 +13,8 @@ A finite connected network with the conductances `c u v` between its nodes. For 
 `ι v` fed into the nodes with `∑ ι v = 0` Ohm's law and Kirchhoff's rules have exactly one
 distribution of currents, with potentials that are unique up to a constant. The currents minimize
 the dissipated power among all currents with the same balance at the nodes (Thomson), and the
-potentials minimize `½ D(ψ) - ∑ ι ψ` with the dissipated power `D(ψ)` (Dirichlet). More conductance never increases
+potentials minimize `½ D(ψ) - ∑ ι ψ` with the dissipated power `D(ψ)` (Dirichlet). More
+conductance never increases
 the effective resistance (Rayleigh).
 
 ## Physical assumptions
