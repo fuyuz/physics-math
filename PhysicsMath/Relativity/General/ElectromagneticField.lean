@@ -28,7 +28,7 @@ are a definition here: they are not derived from the action in curved spacetime.
 - `electromagneticStressEnergy_apply`: the tensor in components
 - `isStressEnergy_electromagneticField`
 - `isStationaryAction_electromagneticField_iff`
-- `trace_electromagneticStressEnergy`
+- `trace_electromagneticStressEnergy`, `SatisfiesEinsteinEquation.ricci_eq_of_electromagneticField`
 
 ## Not covered
 Charges and currents, and stationarity in the potential.
@@ -300,5 +300,24 @@ theorem trace_electromagneticStressEnergy {g : ChartMetric 4}
   simp only [← Matrix.mul_assoc, Fintype.card_fin, smul_eq_mul]
   push_cast
   ring
+
+/-- Because the trace vanishes, Einstein's equation with the electromagnetic field says
+`R_ab = κ T_ab - Λ g_ab`. -/
+theorem SatisfiesEinsteinEquation.ricci_eq_of_electromagneticField {g : ChartMetric 4}
+    {F : (Fin 4 → ℝ) → Matrix (Fin 4) (Fin 4) ℝ} {Λ κ : ℝ}
+    (h : SatisfiesEinsteinEquation g Λ κ (electromagneticStressEnergy g F)) {x : Fin 4 → ℝ}
+    (hx : x ∈ g.domain) :
+    g.ricci x = κ • electromagneticStressEnergy g F x - Λ • g.toFun x := by
+  have h1 := h x hx
+  have htr := congrArg (fun M => (g.inverse x * M).trace) h1
+  simp only [Matrix.mul_sub, Matrix.mul_smul, Matrix.trace_sub, Matrix.trace_smul,
+    trace_inverse_mul_einstein hx, trace_electromagneticStressEnergy F hx, g.inverse_mul hx,
+    Matrix.trace_one, Fintype.card_fin, smul_eq_mul, mul_zero] at htr
+  have hR : g.scalarCurvature x = -(4 * Λ) := by
+    push_cast at htr
+    linear_combination -htr
+  rw [ChartMetric.einstein, hR] at h1
+  rw [← h1]
+  module
 
 end PhysicsMath.Relativity.General
