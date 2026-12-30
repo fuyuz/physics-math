@@ -24,6 +24,10 @@ None beyond quantum mechanics. The angular momentum is an input (`AngularMomentu
 - `Multiplet.space_eq_top`: in a space of dimension `2j + 1` it spans everything, e.g.
   `exists_multiplet_spanning_spinRep`
 
+## Not covered
+Infinite-dimensional spaces and unbounded operators; the orbital angular momentum of
+`L²(ℝ³)` is not built here.
+
 ## References
 - J. J. Sakurai, *Modern Quantum Mechanics*
 -/

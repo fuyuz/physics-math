@@ -22,6 +22,10 @@ The hydrogen atom is that of `QuantumMechanics/Hydrogen/` with `ħ = m = κ = 1`
 - `hamiltonian_radial_source`: `H (P g) = P k` with `k = -(g'' + (2l+2)/r g')/2 - g/r`
 - `integral_coord_sq_radial`: `∫ x_i x_j f(|x|) dx = δ_ij (4π/3) ∫ r⁴ f(r) dr`
 - `integral_radial`: `∫ f(|x|) dx = 4π ∫ r² f(r) dr`
+
+## Not covered
+Only the states needed for external fields and light: exponential `e^{-|x|}` times a
+polynomial in `|x|` and a solid harmonic; no other decay rates for the states.
 -/
 
 @[expose] public section

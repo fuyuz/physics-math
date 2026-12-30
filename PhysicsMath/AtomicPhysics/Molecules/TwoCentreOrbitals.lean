@@ -19,6 +19,9 @@ The states are those of the hydrogen atom of `QuantumMechanics/Hydrogen/`; no po
 - `integral_sq_orbital_div`: `J = 1/R - e^{-2R}(1 + 1/R)`
 - `integral_orbital_mul_cos`: the integral of the cross term of the kinetic energy, `2K - S`
 
+## Not covered
+Only the `1s` orbital of nuclear charge `1`; no screened or excited orbitals.
+
 ## References
 - L. D. Landau, E. M. Lifshitz, *Quantum Mechanics*, §81
 -/
