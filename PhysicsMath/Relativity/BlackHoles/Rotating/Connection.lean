@@ -98,7 +98,8 @@ theorem hasDerivAt_kerrMatrix_cosine (hS : kerrSigma a r u ≠ 0) (hu : 1 - u ^ 
   all_goals field_simp
   all_goals ring
 
-private theorem differentiableAt_kerrMatrix (hS : kerrSigma a r u ≠ 0) (hu : 1 - u ^ 2 ≠ 0)
+/-- The components of Kerr's metric are differentiable in `(r, u)`. -/
+theorem differentiableAt_kerrMatrix (hS : kerrSigma a r u ≠ 0) (hu : 1 - u ^ 2 ≠ 0)
     (i j : Fin 4) :
     DifferentiableAt ℝ (fun p : ℝ × ℝ => kerrMatrix M a p.1 p.2 i j) (r, u) := by
   have hS' : r ^ 2 + a ^ 2 * u ^ 2 ≠ 0 := hS
