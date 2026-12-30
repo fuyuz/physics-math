@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import PhysicsMath.CondensedMatter.ElectronPhonon.LiebYamazaki
-public import PhysicsMath.Mathematics.RadialIntegralThree
+public import PhysicsMath.Mathematics.RadialNormThree
 
 /-!
 # Fröhlich's coupling
@@ -51,6 +51,7 @@ ground state energy, and the theorem of Lieb and Thomas on strong coupling.
 @[expose] public section
 
 open MeasureTheory Set Real
+open PhysicsMath.Mathematics
 open scoped InnerProductSpace
 
 namespace PhysicsMath.CondensedMatter.ElectronPhonon
@@ -58,13 +59,6 @@ namespace PhysicsMath.CondensedMatter.ElectronPhonon
 /-- The density `v(k)² = 2√2 π α/((2π)³ |k|²)` of Fröhlich's coupling. -/
 noncomputable def froehlichDensity (α : ℝ) (k : EuclideanSpace ℝ (Fin 3)) : ℝ :=
   2 * √2 * π * α / (2 * π) ^ 3 / ‖k‖ ^ 2
-
-private theorem integral_radial (f : ℝ → ℝ) :
-    ∫ k : EuclideanSpace ℝ (Fin 3), f ‖k‖ = 4 * π * ∫ r in Ioi (0 : ℝ), r ^ 2 * f r := by
-  have h := PhysicsMath.Mathematics.integral_comp_radius_fin_three f
-  rw [← (PiLp.volume_preserving_toLp (Fin 3)).integral_comp
-    (MeasurableEquiv.toLp 2 (Fin 3 → ℝ)).measurableEmbedding]
-  simpa only [PhysicsMath.Mathematics.radius_eq_norm, smul_eq_mul] using h
 
 /-- **The bound of Lee, Low and Pines for Fröhlich's coupling** has the value `α`:
 `∫ v(k)²/(1 + k²/2) d³k = α`. -/
@@ -75,7 +69,8 @@ theorem integral_froehlich_llp (α : ℝ) :
     have h3 := integral_comp_mul_left_Ioi (fun x : ℝ => (1 + x ^ 2)⁻¹) 0 h2
     rw [mul_zero, integral_Ioi_inv_one_add_sq, arctan_zero, sub_zero, inv_inv, smul_eq_mul] at h3
     simpa only [div_eq_inv_mul] using h3
-  have e := integral_radial fun r => 2 * √2 * π * α / (2 * π) ^ 3 / r ^ 2 / (1 + r ^ 2 / 2)
+  have e := integral_comp_norm_fin_three
+    fun r => 2 * √2 * π * α / (2 * π) ^ 3 / r ^ 2 / (1 + r ^ 2 / 2)
   unfold froehlichDensity
   rw [e]
   have h4 : ∫ r in Ioi (0 : ℝ), r ^ 2 * (2 * √2 * π * α / (2 * π) ^ 3 / r ^ 2 / (1 + r ^ 2 / 2))
@@ -98,7 +93,8 @@ theorem setIntegral_froehlich_low (α : ℝ) {L : ℝ} (hL : 0 ≤ L) :
     ∫ k in {k : EuclideanSpace ℝ (Fin 3) | ‖k‖ ≤ L}, froehlichDensity α k = √2 * α * L / π := by
   have hm : MeasurableSet {k : EuclideanSpace ℝ (Fin 3) | ‖k‖ ≤ L} :=
     measurableSet_le measurable_norm measurable_const
-  have e := integral_radial (indicator (Iic L) fun r => 2 * √2 * π * α / (2 * π) ^ 3 / r ^ 2)
+  have e := integral_comp_norm_fin_three
+    (indicator (Iic L) fun r => 2 * √2 * π * α / (2 * π) ^ 3 / r ^ 2)
   have h0 : ∀ k : EuclideanSpace ℝ (Fin 3),
       indicator {k : EuclideanSpace ℝ (Fin 3) | ‖k‖ ≤ L} (froehlichDensity α) k
         = indicator (Iic L) (fun r => 2 * √2 * π * α / (2 * π) ^ 3 / r ^ 2) ‖k‖ := fun k => by
@@ -127,7 +123,7 @@ theorem setIntegral_froehlich_high (α : ℝ) {L : ℝ} (hL : 0 < L) :
       = √2 * α / (π * L) := by
   have hm : MeasurableSet {k : EuclideanSpace ℝ (Fin 3) | L < ‖k‖} :=
     measurableSet_lt measurable_const measurable_norm
-  have e := integral_radial
+  have e := integral_comp_norm_fin_three
     (indicator (Ioi L) fun r => 2 * √2 * π * α / (2 * π) ^ 3 / r ^ 2 / r ^ 2)
   have h0 : ∀ k : EuclideanSpace ℝ (Fin 3),
       indicator {k : EuclideanSpace ℝ (Fin 3) | L < ‖k‖}

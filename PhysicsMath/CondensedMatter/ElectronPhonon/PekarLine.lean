@@ -33,8 +33,8 @@ postulate. `ħ = m = 1`.
 - `lineEnergy_eq_iff`: **equality holds exactly for the translates of `±` the soliton**
 
 ## Not covered
-Why the lattice follows the electron for strong coupling (Pekar's approximation is not derived here),
-the higher stationary states.
+Why the lattice follows the electron for strong coupling (Pekar's approximation is not derived
+here), the higher stationary states.
 
 ## References
 - E. H. Lieb, *Existence and Uniqueness of the Minimizing Solution of Choquard's Nonlinear
