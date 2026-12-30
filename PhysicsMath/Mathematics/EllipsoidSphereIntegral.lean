@@ -63,7 +63,8 @@ theorem integral_sphereMeasure_inv_radius_mulVec_pow_three {A : Matrix (Fin 3) (
   set L : (Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ) := LinearMap.toContinuousLinearMap A.toLin' with hL
   have hLA : ∀ x, L x = A *ᵥ x := fun x => by simp [hL]
   have hdet : L.det = A.det := by
-    rw [hL, ContinuousLinearMap.det, LinearMap.coe_toContinuousLinearMap, Matrix.toLin'_apply', Matrix.det_mulVecLin]
+    rw [hL, ContinuousLinearMap.det, LinearMap.coe_toContinuousLinearMap, Matrix.toLin'_apply',
+      Matrix.det_mulVecLin]
   have hinj : Function.Injective fun x => A *ᵥ x :=
     mulVec_injective_iff_isUnit.2 ((isUnit_iff_isUnit_det A).2 hA.isUnit)
   have hsurj : Function.Surjective fun x => A *ᵥ x :=

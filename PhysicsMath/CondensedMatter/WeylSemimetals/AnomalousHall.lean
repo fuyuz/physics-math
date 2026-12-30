@@ -90,7 +90,8 @@ private theorem card_between {κ : ℝ} (h0 : 0 < κ) (hπ : κ < π) {N : ℕ} 
       rw [hz, div_lt_iff₀ hN']
       exact mul_lt_mul_of_pos_left (Nat.cast_lt.2 hl) h2π
     have e1 : (l < ⌈a⌉₊) ↔ z < κ := by
-      rw [Nat.lt_ceil, ha, hz, div_lt_iff₀ hN', div_mul_eq_mul_div, lt_div_iff₀ h2π, mul_comm (l : ℝ)]
+      rw [Nat.lt_ceil, ha, hz, div_lt_iff₀ hN', div_mul_eq_mul_div, lt_div_iff₀ h2π,
+        mul_comm (l : ℝ)]
     have e2 : (N - l < ⌈a⌉₊) ↔ 2 * π - z < κ := by
       have e : 2 * π - z = 2 * π * ((N - l : ℕ) : ℝ) / N := by
         rw [hz, Nat.cast_sub hl.le]

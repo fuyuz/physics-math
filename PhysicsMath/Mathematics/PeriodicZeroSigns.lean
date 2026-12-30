@@ -149,7 +149,8 @@ private theorem sum_sign_det_eq_zero_of_interior (hd : ContDiff ℝ 1 d)
       ⟨(hk.2 i (mem_univ i)).1.le, (hk.2 i (mem_univ i)).2⟩, he ▸ e.injOn.mono hUs, ?_,
       he ▸ e.isOpen_image_of_subset_source hUo hUs⟩
     intro k hk
-    rcases pos_and_pos_or_neg_and_neg_of_mul_pos (show 0 < J z * J k from hk.1.2) with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    rcases pos_and_pos_or_neg_and_neg_of_mul_pos (show 0 < J z * J k from hk.1.2) with
+      ⟨h1, h2⟩ | ⟨h1, h2⟩
     · rw [sign_pos h1, sign_pos h2]
     · rw [sign_neg h1, sign_neg h2]
   choose! U hUo hzU hUW hUbox hUinj hUsign hUim using hU

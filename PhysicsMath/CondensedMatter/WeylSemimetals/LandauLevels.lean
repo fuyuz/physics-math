@@ -218,16 +218,16 @@ private theorem number_eq {u w : torusStates p L₁ L₂ θ₁ θ₂}
 
 /-- **There are no other energies**: an eigenvalue of the Weyl Hamiltonian in a magnetic field is
 `χvħk` or `±v√(ħ²k² + 2nħqB)` with `n ≥ 1`. -/
-theorem eigenvalue_landauHamiltonian (h₁ : 0 < L₁) (h₂ : 0 < L₂) (hχ : χ ^ 2 = 1) (hv : 0 < v)
+theorem eigenvalue_landauHamiltonian (h₁ : 0 < L₁) (h₂ : 0 < L₂) (hχ : χ ^ 2 = 1) (hv : v ≠ 0)
     {ψ : torusStates p L₁ L₂ θ₁ θ₂ × torusStates p L₁ L₂ θ₁ θ₂} (h0 : ψ ≠ 0) {E : ℂ}
     (h : landauHamiltonian p χ v k L₁ L₂ θ₁ θ₂ ψ = E • ψ) :
     E = ((χ * v * p.hbar * k : ℝ) : ℂ) ∨ ∃ n : ℕ, 1 ≤ n ∧
       (E = (landauEnergy p v n k : ℂ) ∨ E = -(landauEnergy p v n k : ℂ)) := by
   obtain ⟨u, w⟩ := ψ
   have hχ0 : χ ≠ 0 := fun h => by simp [h] at hχ
-  have hχv : χ * v ≠ 0 := mul_ne_zero hχ0 hv.ne'
+  have hχv : χ * v ≠ 0 := mul_ne_zero hχ0 hv
   have hc : (coupling p : ℂ) ≠ 0 := ofReal_ne_zero.2 (coupling_pos p).ne'
-  -- the energies are real, since `H²` is positive
+  -- `λ = E/(χv)`
   set lC : ℂ := E / ((χ * v : ℝ) : ℂ) with hlC
   have hE : E = ((χ * v : ℝ) : ℂ) * lC := by
     rw [hlC, mul_div_cancel₀ _ (ofReal_ne_zero.2 hχv)]
@@ -363,19 +363,19 @@ theorem finrank_eigenspace_zeroLevel {N : ℕ} (h₁ : 0 < L₁) (h₂ : 0 < L�
 /-- **The levels `±v√(ħ²k² + 2nħqB)`**, `n ≥ 1`, have one state per flux quantum. The
 eigenfunctions are `((λ + ħk) φ, c a φ)` with `a†a φ = n φ` and `λ = E/(χv)`. -/
 theorem finrank_eigenspace_landauLevel {N n : ℕ} (h₁ : 0 < L₁) (h₂ : 0 < L₂)
-    (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2) (hχ : χ ^ 2 = 1) (hv : 0 < v)
+    (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2) (hχ : χ ^ 2 = 1) (hv : v ≠ 0)
     (hn : 1 ≤ n) {E : ℝ} (hE : E ^ 2 = landauEnergy p v n k ^ 2) :
     Module.finrank ℂ (Module.End.eigenspace (R := ℂ)
       (M := torusStates p L₁ L₂ θ₁ θ₂ × torusStates p L₁ L₂ θ₁ θ₂)
       (landauHamiltonian p χ v k L₁ L₂ θ₁ θ₂) (E : ℂ)) = N := by
   have hχ0 : χ ≠ 0 := fun h => by simp [h] at hχ
-  have hχv : χ * v ≠ 0 := mul_ne_zero hχ0 hv.ne'
+  have hχv : χ * v ≠ 0 := mul_ne_zero hχ0 hv
   have hc : (coupling p : ℂ) ≠ 0 := ofReal_ne_zero.2 (coupling_pos p).ne'
   set l : ℝ := E / (χ * v) with hl
   have hEl : (E : ℂ) = ((χ * v * l : ℝ) : ℂ) := by rw [hl, mul_div_cancel₀ _ hχv]
   have hsq : l ^ 2 = (p.hbar * k) ^ 2 + n * coupling p ^ 2 := by
     rw [hl, div_pow, hE, landauEnergy_sq, mul_pow χ v, hχ, one_mul,
-      mul_div_cancel_left₀ _ (pow_ne_zero 2 hv.ne')]
+      mul_div_cancel_left₀ _ (pow_ne_zero 2 hv)]
   have hm : ((l + p.hbar * k : ℝ) : ℂ) ≠ 0 := by
     refine ofReal_ne_zero.2 fun h => ?_
     have h' : l = -(p.hbar * k) := by linear_combination h
