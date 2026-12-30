@@ -132,7 +132,7 @@ theorem levelShift_groundState_mem (hm : 0 < m) (hZ : 0 < Z) (hα : 0 < α) :
     push_cast
     ring
   have hint : ∫ x : ℝ³, Real.exp (-(2 * κ * ‖x‖)) = π / κ ^ 3 := by
-    have h := integral_norm_pow_mul_exp_neg (μ := 2 * κ) (by positivity) 0
+    have h := integral_norm_pow_mul_exp_neg_norm (μ := 2 * κ) (by positivity) 0
     simp only [pow_zero, one_mul] at h
     rw [h]
     norm_num [Nat.factorial]
@@ -187,7 +187,7 @@ theorem levelShift_twoS_mem (hm : 0 < m) (hZ : 0 < Z) (hα : 0 < α) :
     push_cast
     ring
   have hint : ∫ x, F x = 8 * π / κ ^ 3 := by
-    have hi := fun n => integrable_norm_pow_mul_exp_neg hκ0 n
+    have hi := fun n => integrable_norm_pow_mul_exp_neg_norm hκ0 n
     have e : F = fun x => ‖x‖ ^ 0 * Real.exp (-(κ * ‖x‖))
         - κ * (‖x‖ ^ 1 * Real.exp (-(κ * ‖x‖)))
         + κ ^ 2 / 4 * (‖x‖ ^ 2 * Real.exp (-(κ * ‖x‖))) := by
@@ -199,8 +199,8 @@ theorem levelShift_twoS_mem (hm : 0 < m) (hZ : 0 < Z) (hα : 0 < α) :
         - κ * (‖x‖ ^ 1 * Real.exp (-(κ * ‖x‖))) := (hi 0).sub ((hi 1).const_mul _)
     rw [integral_add h01 ((hi 2).const_mul _),
       integral_sub (hi 0) ((hi 1).const_mul _), integral_const_mul, integral_const_mul,
-      integral_norm_pow_mul_exp_neg hκ0, integral_norm_pow_mul_exp_neg hκ0,
-      integral_norm_pow_mul_exp_neg hκ0]
+      integral_norm_pow_mul_exp_neg_norm hκ0, integral_norm_pow_mul_exp_neg_norm hκ0,
+      integral_norm_pow_mul_exp_neg_norm hκ0]
     norm_num [Nat.factorial]
     field_simp
     ring
@@ -281,7 +281,8 @@ private theorem integral_sq_exp_mul_uehlingPotential_mem (hm : 0 < m) (hZ : 0 < 
     have hμ : 0 < 2 * m * u := by positivity
     refine (integral_mono_of_nonneg (ae_of_all _ fun x => mul_nonneg (h0 x)
       (div_nonneg (Real.exp_pos _).le (norm_nonneg _)))
-      ((integrable_norm_pow_mul_exp_neg hμ 1).const_mul κ) (ae_of_all _ fun x => ?_)).trans_eq ?_
+      ((integrable_norm_pow_mul_exp_neg_norm hμ 1).const_mul κ)
+      (ae_of_all _ fun x => ?_)).trans_eq ?_
     · rcases eq_or_ne ‖x‖ 0 with hx | hx
       · simp [hh, hx]
       have e : h x * (Real.exp (-(2 * m * u * ‖x‖)) / ‖x‖)
@@ -292,7 +293,7 @@ private theorem integral_sq_exp_mul_uehlingPotential_mem (hm : 0 < m) (hZ : 0 < 
       rw [e]
       refine mul_le_of_le_one_right (by positivity) (Real.exp_le_one_iff.2 ?_)
       exact neg_nonpos.2 (mul_nonneg hκ.le (norm_nonneg _))
-    · rw [integral_const_mul, integral_norm_pow_mul_exp_neg hμ 1]
+    · rw [integral_const_mul, integral_norm_pow_mul_exp_neg_norm hμ 1]
       norm_num [Nat.factorial]
       field_simp
       ring
@@ -375,11 +376,11 @@ theorem levelShift_twoP_mem (hm : 0 < m) (hZ : 0 < Z) (hα : 0 < α) (c : Fin 3 
     (f := fun r => Real.exp (-(κ * r)) * (-(Z * α / r) * uehlingFunction α m r)) hV0
     (by simpa only [uehlingPotential, mul_assoc] using hV.1)
   have hi0 : Integrable fun x : ℝ³ => Real.exp (-(κ * ‖x‖)) := by
-    simpa using integrable_norm_pow_mul_exp_neg hκ0 0
-  have hi2 := integrable_norm_pow_mul_exp_neg hκ0 2
+    simpa using integrable_norm_pow_mul_exp_neg_norm hκ0 0
+  have hi2 := integrable_norm_pow_mul_exp_neg_norm hκ0 2
   have hden := integral_norm_sq_linearForm_mul_radial c
     (f := fun r => Real.exp (-(κ * r))) hi0 hi2
-  rw [integral_norm_pow_mul_exp_neg hκ0 2] at hden
+  rw [integral_norm_pow_mul_exp_neg_norm hκ0 2] at hden
   have en : ∫ x, L x * Real.exp (-(κ * ‖x‖)) * uehlingPotential Z α m x
       = (∑ i, ‖c i‖ ^ 2) / 3
         * ∫ x : ℝ³, ‖x‖ ^ 2 * Real.exp (-(κ * ‖x‖)) * uehlingPotential Z α m x := by

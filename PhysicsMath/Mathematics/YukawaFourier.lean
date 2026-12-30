@@ -18,7 +18,7 @@ sphere and a Laplace integral. Pure mathematics; no physical assumption is used.
 ## Main results
 - `integral_eq_integral_Ioi_sphereMeasure`: polar coordinates
 - `integral_sphere_cexp`: `∫ e^{-it n·a} dn = 4π sin t/t` for a unit vector `a`
-- `integral_norm_pow_mul_exp_neg`
+- `integral_norm_pow_mul_exp_neg_norm`
 - `integrable_exp_neg_div_norm`, `integral_cexp_inner_mul_exp_neg_div_norm`
 -/
 
@@ -119,7 +119,7 @@ private theorem integrableOn_pow_mul_exp_neg {μ : ℝ} (hμ : 0 < μ) (n : ℕ)
     div_pos (Nat.cast_pos.2 n.factorial_pos) (pow_pos hμ _)
   exact this.ne' h0
 
-theorem integrable_norm_pow_mul_exp_neg {μ : ℝ} (hμ : 0 < μ) (n : ℕ) :
+theorem integrable_norm_pow_mul_exp_neg_norm {μ : ℝ} (hμ : 0 < μ) (n : ℕ) :
     Integrable fun x : EuclideanSpace ℝ (Fin 3) => ‖x‖ ^ n * Real.exp (-(μ * ‖x‖)) := by
   rw [integrable_fun_norm_addHaar volume (f := fun r => r ^ n * Real.exp (-(μ * r)))]
   refine (integrableOn_pow_mul_exp_neg hμ (n + 2)).congr_fun (fun r _ => ?_) measurableSet_Ioi
@@ -136,7 +136,7 @@ private theorem integral_norm_eq (f : ℝ → ℝ) :
   ring
 
 /-- `∫ |x|^n e^{-μ|x|} d³x = 4π (n+2)!/μ^{n+3}`. -/
-theorem integral_norm_pow_mul_exp_neg {μ : ℝ} (hμ : 0 < μ) (n : ℕ) :
+theorem integral_norm_pow_mul_exp_neg_norm {μ : ℝ} (hμ : 0 < μ) (n : ℕ) :
     ∫ x : EuclideanSpace ℝ (Fin 3), ‖x‖ ^ n * Real.exp (-(μ * ‖x‖))
       = 4 * π * ((n + 2).factorial / μ ^ (n + 3)) := by
   rw [integral_norm_eq fun r => r ^ n * Real.exp (-(μ * r)), ← integral_Ioi_pow_mul_exp_neg hμ]

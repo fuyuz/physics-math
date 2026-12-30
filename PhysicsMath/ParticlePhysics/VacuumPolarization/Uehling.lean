@@ -292,8 +292,8 @@ theorem integral_mul_uehlingPotential {m : ℝ} (hm : 0 < m) (Z α : ℝ) {n : �
         filter_upwards [Measure.ae_ne volume 0] with x hx
         have := norm_ne_zero_iff.2 hx
         field_simp
-      refine ⟨(integrable_norm_pow_mul_exp_neg hμ 0).congr e.symm, ?_⟩
-      rw [integral_congr_ae e, integral_norm_pow_mul_exp_neg hμ]
+      refine ⟨(integrable_norm_pow_mul_exp_neg_norm hμ 0).congr e.symm, ?_⟩
+      rw [integral_congr_ae e, integral_norm_pow_mul_exp_neg_norm hμ]
       have e2 : 4 * π * (((0 + 2).factorial : ℝ) / (2 * m * u) ^ (0 + 3))
           = π / m ^ 3 / u ^ 2 * u⁻¹ := by
         rw [Nat.factorial_two]

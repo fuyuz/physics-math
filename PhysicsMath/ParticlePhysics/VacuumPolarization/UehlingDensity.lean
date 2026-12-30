@@ -102,7 +102,7 @@ private theorem integral_norm_mul_uehlingPotential (hm : 0 < m) (hZ : 0 ≤ Z) (
       rw [← ofReal_mul]
       congr 1
       field_simp
-    rw [e, integral_norm_pow_mul_exp_neg hμ, ← ofReal_mul, Nat.factorial_two]
+    rw [e, integral_norm_pow_mul_exp_neg_norm hμ, ← ofReal_mul, Nat.factorial_two]
     congr 1
     push_cast
     field_simp
