@@ -79,6 +79,21 @@ private theorem backgroundDeviation_eq {L₁ L₂ h : ℝ} {φ : ℝ → ℝ} (h
     layerIntegral_const_mul]
   ring
 
+/-- `∫∫ (g − c)² = ∫∫ g² − 2c ∫∫ g + c² L₁L₂` over a cross-section. -/
+private theorem planeIntegral_sub_const_sq {L₁ L₂ : ℝ} {g : ScalarField} (hg : Continuous g)
+    (c t z : ℝ) :
+    planeIntegral L₁ L₂ (fun x => (g x - c) ^ 2) t z
+      = planeIntegral L₁ L₂ (fun x => g x ^ 2) t z - 2 * c * planeIntegral L₁ L₂ g t z
+        + c ^ 2 * (L₁ * L₂) := by
+  have c2 : Continuous fun x => g x ^ 2 := hg.pow 2
+  have c3 : Continuous fun x => (-(2 * c)) * g x := continuous_const.mul hg
+  have c4 : Continuous fun x => g x ^ 2 + (-(2 * c)) * g x := c2.add c3
+  have c5 : Continuous fun _ : Event => c ^ 2 := continuous_const
+  rw [planeIntegral_congr (g := fun x => g x ^ 2 + (-(2 * c)) * g x + c ^ 2) fun x y => by ring,
+    planeIntegral_add c4 c5, planeIntegral_add c2 c3, planeIntegral_const_mul,
+    planeIntegral_const]
+  ring
+
 theorem backgroundDeviation_nonneg {L₁ L₂ h : ℝ} (hL₁ : 0 ≤ L₁) (hL₂ : 0 ≤ L₂) (hh : 0 ≤ h)
     (φ : ℝ → ℝ) (v : VectorField) (t : ℝ) : 0 ≤ backgroundDeviation L₁ L₂ h φ v t :=
   layerIntegral_nonneg hL₁ hL₂ hh fun _ => by positivity
@@ -248,6 +263,99 @@ theorem hasDerivAt_backgroundDeviation (H : IsCouetteFlow lam mu ρ₀ h L₁ L�
   rw [hcrossval, e']
   ring
 
+/-- The shear `∂₃v₁` and the stretching `∂₃v₃` are a part of the dissipation:
+`∫ (∂₃v₁)² + 2 ∫ (∂₃v₃)² ≤ ∫ |∇v|²`. -/
+private theorem integral_shear_add_le_gradSq (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U S v p)
+    {t : ℝ} (ht : t ∈ S) :
+    (∫ z in (0 : ℝ)..h,
+          planeIntegral L₁ L₂ (fun x => partialDeriv 3 (fun y => v y 0) x ^ 2) t z)
+        + 2 * (∫ z in (0 : ℝ)..h,
+          planeIntegral L₁ L₂ (fun x => partialDeriv 3 (fun y => v y 2) x ^ 2) t z)
+      ≤ layerIntegral L₁ L₂ h (gradSq v) t := by
+  have hh := H.height_pos.le
+  have hL₁ := H.period_one_pos.le
+  have hL₂ := H.period_two_pos.le
+  have hv := H.contDiff_velocity
+  have hv1 : ∀ j, ContDiff ℝ 1 fun y => v y j := fun j =>
+    (contDiff_pi.1 hv j).of_le one_le_two
+  have cd : ∀ j, Continuous fun x => partialDeriv 3 (fun y => v y j) x ^ 2 := fun j =>
+    (continuous_partialDeriv (hv1 j)).pow 2
+  have cB2 : Continuous fun x => 2 * partialDeriv 3 (fun y => v y 2) x ^ 2 :=
+    continuous_const.mul (cd 2)
+  have csum : Continuous fun x => 2 * partialDeriv 3 (fun y => v y 2) x ^ 2
+      + partialDeriv 3 (fun y => v y 0) x ^ 2 + partialDeriv 3 (fun y => v y 1) x ^ 2 :=
+    (cB2.add (cd 0)).add (cd 1)
+  have Pc := continuous_planeIntegral_height (L₁ := L₁) (L₂ := L₂) (cd 0) t
+  have Bc := continuous_planeIntegral_height (L₁ := L₁) (L₂ := L₂) (cd 2) t
+  have c2B : Continuous fun z => 2 * planeIntegral L₁ L₂
+      (fun x => partialDeriv 3 (fun y => v y 2) x ^ 2) t z := continuous_const.mul Bc
+  rw [← intervalIntegral.integral_const_mul,
+    ← intervalIntegral.integral_add (Pc.intervalIntegrable _ _) (c2B.intervalIntegrable _ _)]
+  refine le_trans (intervalIntegral.integral_mono_on hh
+    ((Pc.add c2B).intervalIntegrable _ _)
+    ((continuous_planeIntegral_height csum t).intervalIntegrable _ _) fun z _ => ?_)
+    (le_layerIntegral_gradSq hh hL₁ hL₂ hv H.periodic_velocity (H.div_eq_zero ht))
+  rw [← planeIntegral_const_mul, ← planeIntegral_add (cd 0) cB2]
+  refine planeIntegral_mono hL₁ hL₂ ((cd 0).add cB2) csum fun x y => ?_
+  linarith [sq_nonneg (partialDeriv 3 (fun y => v y 1) (layerPoint t x y z))]
+
+/-- **The estimate for one boundary layer** of width `δ = 4√2 ν/U`: if `f` differs from `v₁` by a
+function of the height with slope `c` and vanishes, like `v₃`, at one end of the layer, then the
+Reynolds stress `v₃v₁` in the layer is bounded by the dissipation there. -/
+private theorem abs_integral_stress_le (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U S v p) {t : ℝ}
+    (ht : t ∈ S) {f : ScalarField} {g : ℝ → ℝ} {c a b δ : ℝ} (hf : ContDiff ℝ 1 f)
+    (hfg : ∀ x y z, f (layerPoint t x y z) = v (layerPoint t x y z) 0 - g z)
+    (hdf : partialDeriv 3 f = fun x => partialDeriv 3 (fun y => v y 0) x - c)
+    (hδ0 : 0 < δ) (hUδ : U * δ = 4 * √2 * (mu / ρ₀)) (hba : b - a = δ) (ha : 0 ≤ a)
+    (hb : b ≤ h)
+    (h0 : (∀ x y, f (layerPoint t x y a) = 0 ∧ v (layerPoint t x y a) 2 = 0)
+      ∨ ∀ x y, f (layerPoint t x y b) = 0 ∧ v (layerPoint t x y b) 2 = 0) :
+    U / δ * |∫ z in a..b, planeIntegral L₁ L₂ (fun y => v y 2 * v y 0) t z|
+      ≤ mu / ρ₀
+        * ((∫ z in a..b,
+              planeIntegral L₁ L₂ (fun x => (partialDeriv 3 (fun y => v y 0) x - c) ^ 2) t z)
+          + 2 * ∫ z in a..b,
+              planeIntegral L₁ L₂ (fun x => partialDeriv 3 (fun y => v y 2) x ^ 2) t z) := by
+  have hL₁ := H.period_one_pos.le
+  have hL₂ := H.period_two_pos.le
+  have hU := H.speed_pos
+  have hv := H.contDiff_velocity
+  have hv1 : ∀ j, ContDiff ℝ 1 fun y => v y j := fun j =>
+    (contDiff_pi.1 hv j).of_le one_le_two
+  have hab : a ≤ b := by linarith
+  -- the mean of `v₃` vanishes, so the background drops out of the product
+  have prod : ∀ z ∈ Icc a b, planeIntegral L₁ L₂ (fun x => f x * v x 2) t z
+      = planeIntegral L₁ L₂ (fun y => v y 2 * v y 0) t z := by
+    intro z hz
+    have mean3 : planeIntegral L₁ L₂ (fun x => v x 2) t z = 0 :=
+      planeIntegral_normal_eq_zero (hv.of_le one_le_two) H.periodic_velocity (H.div_eq_zero ht)
+        (H.normal_lower ht) ⟨ha.trans hz.1, hz.2.trans hb⟩
+    have cG : Continuous fun x => v x 2 * v x 0 := (hv1 2).continuous.mul (hv1 0).continuous
+    have c3 : Continuous fun x => (-g z) * v x 2 := continuous_const.mul (hv1 2).continuous
+    rw [planeIntegral_congr (g := fun x => v x 2 * v x 0 + (-g z) * v x 2) fun x y => by
+        rw [hfg]
+        ring,
+      planeIntegral_add cG c3, planeIntegral_const_mul, mean3, mul_zero, add_zero]
+  have key := abs_integral_planeIntegral_mul_le hL₁ hL₂ hf (hv1 2) hab h0
+    (s := √2 / 2) (by positivity)
+  rw [intervalIntegral.integral_congr (g := planeIntegral L₁ L₂ (fun y => v y 2 * v y 0) t)
+    (fun z hz => by
+      rw [uIcc_of_le hab] at hz
+      exact prod z hz), hdf, hba] at key
+  refine (mul_le_mul_of_nonneg_left key (div_nonneg hU.le hδ0.le)).trans_eq ?_
+  have ss : √2 * √2 = 2 := Real.mul_self_sqrt (by norm_num)
+  have e1 : U / δ * (δ ^ 2 / 4) * (√2 / 2) = mu / ρ₀ := by
+    field_simp
+    linear_combination √2 * hUδ + 4 * (mu / ρ₀) * ss
+  have e2 : U / δ * (δ ^ 2 / 4) * (√2 / 2)⁻¹ = 2 * (mu / ρ₀) := by
+    field_simp
+    linear_combination hUδ
+  linear_combination
+    (∫ z in a..b,
+        planeIntegral L₁ L₂ (fun x => (partialDeriv 3 (fun y => v y 0) x - c) ^ 2) t z) * e1
+      + (∫ z in a..b,
+        planeIntegral L₁ L₂ (fun x => partialDeriv 3 (fun y => v y 2) x ^ 2) t z) * e2
+
 /-- **The identity of the background method** and the sign of its bracket: for `Re ≥ 8√2`,
 `d/dt ∫|v − φe₁|² ≤ L₁L₂ U³/(8√2) − ν ∫|∇v|²`. -/
 theorem deriv_deviation_le (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U S v p) {t : ℝ}
@@ -263,10 +371,11 @@ theorem deriv_deviation_le (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U S v p) 
   have hL₂ := H.period_two_pos.le
   set ν := mu / ρ₀ with hν
   have hν0 : 0 < ν := div_pos hmu hρ
-  have s2 : (0 : ℝ) < √2 := by positivity
-  have ss : √2 * √2 = 2 := Real.mul_self_sqrt (by norm_num)
   set δ := 4 * √2 * ν / U with hδ
   have hδ0 : 0 < δ := by positivity
+  have hUδ : U * δ = 4 * √2 * ν := by
+    rw [hδ]
+    field_simp
   have h2δ : 2 * δ ≤ h := by
     rw [le_div_iff₀ hν0] at hRe
     have : 2 * δ = 8 * √2 * ν / U := by
@@ -276,19 +385,13 @@ theorem deriv_deviation_le (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U S v p) 
     linarith
   set c := U / (2 * δ) with hc
   have hv := H.contDiff_velocity
-  have hvj : ∀ j, ContDiff ℝ 2 fun y => v y j := contDiff_pi.1 hv
-  have hv1 : ∀ j, ContDiff ℝ 1 fun y => v y j := fun j => (hvj j).of_le one_le_two
-  have hd3 : ContDiff ℝ 1 (partialDeriv 3 fun y => v y 0) := contDiff_partialDeriv (n := 1) (hvj 0)
-  have hG : ContDiff ℝ 1 fun y => v y 2 * v y 0 := (hv1 2).mul (hv1 0)
-  set G : ℝ → ℝ := planeIntegral L₁ L₂ (fun y => v y 2 * v y 0) t with hGdef
-  set F' : ℝ → ℝ := planeIntegral L₁ L₂ (partialDeriv 3 fun y => v y 0) t with hFdef
-  have Gc : Continuous G := continuous_planeIntegral_height hG.continuous t
-  have F'c : Continuous F' := continuous_planeIntegral_height hd3.continuous t
-  set D := layerIntegral L₁ L₂ h (gradSq v) t with hD
+  have hv1 : ∀ j, ContDiff ℝ 1 fun y => v y j := fun j =>
+    (contDiff_pi.1 hv j).of_le one_le_two
+  have hd3 : ContDiff ℝ 1 (partialDeriv 3 fun y => v y 0) :=
+    contDiff_partialDeriv (n := 1) (contDiff_pi.1 hv 0)
   refine ⟨_, H.hasDerivAt_backgroundDeviation ht hδ0 h2δ, ?_⟩
-  rw [← hGdef, ← hFdef, ← hν, ← hD]
-  -- the parts in the two layers
-  set w₃ : ScalarField := fun x => v x 2 with hw₃
+  rw [← hν]
+  -- the flow minus the background in the two layers
   set fb : ScalarField := fun x => v x 0 - c * x 3 with hfb
   set ft : ScalarField := fun x => v x 0 - U + c * (h - x 3) with hft
   have h3 : ContDiff ℝ 1 fun x : Event => x 3 := contDiff_pi.1 contDiff_id (3 : Fin 4)
@@ -312,123 +415,52 @@ theorem deriv_deviation_le (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U S v p) 
       partialDeriv_sub (differentiableAt_const _) (d3 x), partialDeriv_const, partialDeriv_const,
       e3]
     ring
-  -- the mean of `v₃` vanishes, so the background drops out of the products
-  have mean3 : ∀ z ∈ Icc 0 h, planeIntegral L₁ L₂ w₃ t z = 0 := fun z hz =>
-    planeIntegral_normal_eq_zero (hv.of_le one_le_two) H.periodic_velocity (H.div_eq_zero ht)
-      (H.normal_lower ht) hz
-  have prod : ∀ (f : ScalarField) (g : ℝ → ℝ), ContDiff ℝ 1 f →
-      (∀ x y z, f (layerPoint t x y z) = v (layerPoint t x y z) 0 - g z) →
-      ∀ z ∈ Icc 0 h, planeIntegral L₁ L₂ (fun x => f x * w₃ x) t z = G z := by
-    intro f g hf hfg z hz
-    have cG : Continuous fun x => w₃ x * v x 0 := hG.continuous
-    have c3 : Continuous fun x => (-g z) * w₃ x := continuous_const.mul (hv1 2).continuous
-    rw [planeIntegral_congr (g := fun x => w₃ x * v x 0 + (-g z) * w₃ x) fun x y => by
-        rw [hfg]
-        ring,
-      planeIntegral_add cG c3, planeIntegral_const_mul, mean3 z hz, mul_zero, add_zero]
-  set s : ℝ := √2 / 2 with hs
-  have hs0 : 0 < s := by positivity
-  set A : ℝ → ℝ := planeIntegral L₁ L₂ (fun x => (partialDeriv 3 (fun y => v y 0) x - c) ^ 2) t
-    with hA
-  set B : ℝ → ℝ := planeIntegral L₁ L₂ (fun x => partialDeriv 3 w₃ x ^ 2) t with hB
-  have cA : Continuous fun x => (partialDeriv 3 (fun y => v y 0) x - c) ^ 2 :=
-    (hd3.continuous.sub continuous_const).pow 2
-  have cB : Continuous fun x => partialDeriv 3 w₃ x ^ 2 := (continuous_partialDeriv (hv1 2)).pow 2
-  have layer : ∀ (a b : ℝ) (f : ScalarField), ContDiff ℝ 1 f → a ≤ b → b - a = δ → 0 ≤ a →
-      b ≤ h → ((∀ x y, f (layerPoint t x y a) = 0 ∧ w₃ (layerPoint t x y a) = 0)
-        ∨ ∀ x y, f (layerPoint t x y b) = 0 ∧ w₃ (layerPoint t x y b) = 0) →
-      (∀ z ∈ Icc a b, planeIntegral L₁ L₂ (fun x => f x * w₃ x) t z = G z) →
-      partialDeriv 3 f = (fun x => partialDeriv 3 (fun y => v y 0) x - c) →
-      U / δ * |∫ z in a..b, G z| ≤ ν * ((∫ z in a..b, A z) + 2 * ∫ z in a..b, B z) := by
-    intro a b f hf hab hba ha hb h0 hfG hdf
-    have key := abs_integral_planeIntegral_mul_le hL₁ hL₂ hf (hv1 2) hab h0 hs0
-    rw [intervalIntegral.integral_congr (g := G) (fun z hz => by
-      rw [uIcc_of_le hab] at hz
-      exact hfG z hz), hdf, hba] at key
-    refine (mul_le_mul_of_nonneg_left key (div_nonneg hU.le hδ0.le)).trans_eq ?_
-    have e1 : U / δ * (δ ^ 2 / 4) * s = ν := by
-      rw [hδ, hs]
-      field_simp
-      linear_combination ss
-    have e2 : U / δ * (δ ^ 2 / 4) * s⁻¹ = 2 * ν := by
-      rw [hδ, hs]
-      field_simp
-    linear_combination (∫ z in a..b, A z) * e1 + (∫ z in a..b, B z) * e2
-  have bot := layer 0 δ fb cfb hδ0.le (sub_zero δ) le_rfl (by linarith)
+  have bot := H.abs_integral_stress_le ht (g := fun z => c * z) (a := 0) (b := δ) cfb
+    (fun _ _ _ => rfl) dfb hδ0 hUδ (sub_zero δ) le_rfl (by linarith)
     (Or.inl fun x y => ⟨by
       simp only [hfb, H.lower.layerPoint ht, layerPoint_apply_three]
       simp, H.normal_lower ht x y⟩)
-    (fun z hz => prod fb (fun z => c * z) cfb (fun _ _ _ => rfl) z ⟨hz.1, hz.2.trans (by linarith)⟩)
-    dfb
-  have top := layer (h - δ) h ft cft (by linarith) (by ring) (by linarith) le_rfl
+  have top := H.abs_integral_stress_le ht (g := fun z => U - c * (h - z)) (a := h - δ) (b := h) cft
+    (fun _ _ _ => by
+      simp only [hft, layerPoint_apply_three]
+      ring) dft hδ0 hUδ (by ring) (by linarith) le_rfl
     (Or.inr fun x y => ⟨by
       simp only [hft, H.upper.layerPoint ht, layerPoint_apply_three]
       simp, H.normal_upper ht x y⟩)
-    (fun z hz => prod ft (fun z => U - c * (h - z)) cft
-      (fun _ _ _ => by
-        simp only [hft, layerPoint_apply_three]
-        ring) z ⟨le_trans (by linarith) hz.1, hz.2⟩)
-    dft
-  -- the gradient controls `A` and `B`
-  have cd2 : Continuous fun x => partialDeriv 3 (fun y => v y 0) x ^ 2 := hd3.continuous.pow 2
-  have cB2 : Continuous fun x => 2 * partialDeriv 3 w₃ x ^ 2 := continuous_const.mul cB
+  set G : ℝ → ℝ := planeIntegral L₁ L₂ (fun y => v y 2 * v y 0) t with hGdef
+  set F' : ℝ → ℝ := planeIntegral L₁ L₂ (partialDeriv 3 fun y => v y 0) t with hFdef
   set P : ℝ → ℝ := planeIntegral L₁ L₂ (fun x => partialDeriv 3 (fun y => v y 0) x ^ 2) t with hP
-  have Pc : Continuous P := continuous_planeIntegral_height cd2 t
-  have Bc : Continuous B := continuous_planeIntegral_height cB t
+  set B : ℝ → ℝ := planeIntegral L₁ L₂ (fun x => partialDeriv 3 (fun y => v y 2) x ^ 2) t with hB
+  set D := layerIntegral L₁ L₂ h (gradSq v) t with hD
+  have Gc : Continuous G :=
+    continuous_planeIntegral_height ((hv1 2).mul (hv1 0)).continuous t
+  have F'c : Continuous F' := continuous_planeIntegral_height hd3.continuous t
+  have Pc : Continuous P := continuous_planeIntegral_height (hd3.continuous.pow 2) t
+  have Bc : Continuous B :=
+    continuous_planeIntegral_height ((continuous_partialDeriv (hv1 2)).pow 2) t
   have P0 : ∀ z, 0 ≤ P z := fun z => planeIntegral_nonneg hL₁ hL₂ fun _ _ => sq_nonneg _
   have B0 : ∀ z, 0 ≤ B z := fun z => planeIntegral_nonneg hL₁ hL₂ fun _ _ => sq_nonneg _
-  have grad : (∫ z in (0 : ℝ)..h, (P z + 2 * B z)) ≤ D := by
-    have h1 := le_layerIntegral_gradSq hh.le hL₁ hL₂ hv H.periodic_velocity (H.div_eq_zero ht)
-    refine le_trans (intervalIntegral.integral_mono_on hh.le
-      ((Pc.add (continuous_const.mul Bc)).intervalIntegrable _ _) ?_ fun z _ => ?_) h1
-    · refine (continuous_planeIntegral_height ?_ t).intervalIntegrable _ _
-      exact ((continuous_const.mul ((continuous_partialDeriv (hv1 2)).pow 2)).add
-        ((continuous_partialDeriv (hv1 0)).pow 2)).add ((continuous_partialDeriv (hv1 1)).pow 2)
-    · have e : P z + 2 * B z = planeIntegral L₁ L₂
-          (fun x => partialDeriv 3 (fun y => v y 0) x ^ 2 + 2 * partialDeriv 3 w₃ x ^ 2) t z := by
-        rw [planeIntegral_add cd2 cB2, planeIntegral_const_mul]
-      rw [e]
-      refine planeIntegral_mono hL₁ hL₂ (cd2.add cB2) ?_ fun x y => ?_
-      · exact ((continuous_const.mul ((continuous_partialDeriv (hv1 2)).pow 2)).add
-          ((continuous_partialDeriv (hv1 0)).pow 2)).add ((continuous_partialDeriv (hv1 1)).pow 2)
-      · simp only [hw₃]
-        linarith [sq_nonneg (partialDeriv 3 (fun y => v y 1) (layerPoint t x y z))]
-  have Aeq : ∀ z, A z = P z - 2 * c * F' z + c ^ 2 * (L₁ * L₂) := by
-    intro z
-    have c3 : Continuous fun x => (-(2 * c)) * partialDeriv 3 (fun y => v y 0) x :=
-      continuous_const.mul hd3.continuous
-    have c4 : Continuous fun x => partialDeriv 3 (fun y => v y 0) x ^ 2
-        + (-(2 * c)) * partialDeriv 3 (fun y => v y 0) x := cd2.add c3
-    have c5 : Continuous fun _ : Event => c ^ 2 := continuous_const
-    rw [hA]
-    rw [planeIntegral_congr (g := fun x => partialDeriv 3 (fun y => v y 0) x ^ 2
-      + (-(2 * c)) * partialDeriv 3 (fun y => v y 0) x + c ^ 2) fun x y => by ring,
-      planeIntegral_add c4 c5, planeIntegral_add cd2 c3, planeIntegral_const_mul,
-      planeIntegral_const, ← hP, ← hFdef]
-    ring
-  have Ac : Continuous A := continuous_planeIntegral_height cA t
   have i : ∀ {g : ℝ → ℝ}, Continuous g → ∀ a b, IntervalIntegrable g volume a b :=
     fun hg a b => hg.intervalIntegrable a b
-  have Asum : ∀ a b : ℝ, (∫ z in a..b, A z)
+  -- the square of the shear in excess of the background
+  have Asum : ∀ a b : ℝ, (∫ z in a..b,
+        planeIntegral L₁ L₂ (fun x => (partialDeriv 3 (fun y => v y 0) x - c) ^ 2) t z)
       = (∫ z in a..b, P z) - 2 * c * (∫ z in a..b, F' z) + c ^ 2 * (L₁ * L₂) * (b - a) := by
     intro a b
     have c6 : Continuous fun z => 2 * c * F' z := continuous_const.mul F'c
     rw [intervalIntegral.integral_congr (g := fun z => P z - 2 * c * F' z + c ^ 2 * (L₁ * L₂))
-        fun z _ => Aeq z,
+        fun z _ => planeIntegral_sub_const_sq hd3.continuous c t z,
       intervalIntegral.integral_add ((i Pc a b).sub (i c6 a b)) intervalIntegrable_const,
       intervalIntegral.integral_sub (i Pc a b) (i c6 a b), intervalIntegral.integral_const_mul,
       intervalIntegral.integral_const, smul_eq_mul, mul_comm (b - a)]
-  have parts : (∫ z in (0 : ℝ)..δ, P z) + (∫ z in (h - δ)..h, P z) ≤ ∫ z in (0 : ℝ)..h, P z := by
-    rw [← intervalIntegral.integral_add_adjacent_intervals (i Pc 0 (h - δ)) (i Pc (h - δ) h)]
-    refine add_le_add (intervalIntegral.integral_mono_interval le_rfl hδ0.le (by linarith)
-      (ae_of_all _ P0) (i Pc _ _)) le_rfl
-  have partsB : (∫ z in (0 : ℝ)..δ, B z) + (∫ z in (h - δ)..h, B z) ≤ ∫ z in (0 : ℝ)..h, B z := by
-    rw [← intervalIntegral.integral_add_adjacent_intervals (i Bc 0 (h - δ)) (i Bc (h - δ) h)]
-    refine add_le_add (intervalIntegral.integral_mono_interval le_rfl hδ0.le (by linarith)
-      (ae_of_all _ B0) (i Bc _ _)) le_rfl
-  have c7 : Continuous fun z => 2 * B z := continuous_const.mul Bc
-  rw [intervalIntegral.integral_add (i Pc 0 h) (i c7 0 h),
-    intervalIntegral.integral_const_mul] at grad
+  have two : ∀ {g : ℝ → ℝ}, Continuous g → (∀ z, 0 ≤ g z) →
+      (∫ z in (0 : ℝ)..δ, g z) + (∫ z in (h - δ)..h, g z) ≤ ∫ z in (0 : ℝ)..h, g z := by
+    intro g hg g0
+    rw [← intervalIntegral.integral_add_adjacent_intervals (i hg 0 (h - δ)) (i hg (h - δ) h)]
+    exact add_le_add (intervalIntegral.integral_mono_interval le_rfl hδ0.le (by linarith)
+      (ae_of_all _ g0) (i hg _ _)) le_rfl
+  have grad : (∫ z in (0 : ℝ)..h, P z) + 2 * (∫ z in (0 : ℝ)..h, B z) ≤ D :=
+    H.integral_shear_add_le_gradSq ht
   have split : ∀ a b : ℝ, (∫ z in a..b, (-G z + ν * F' z))
       = -(∫ z in a..b, G z) + ν * ∫ z in a..b, F' z := by
     intro a b
@@ -436,9 +468,6 @@ theorem deriv_deviation_le (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U S v p) 
     have c9 : Continuous fun z => ν * F' z := continuous_const.mul F'c
     rw [intervalIntegral.integral_add (i c8 a b) (i c9 a b), intervalIntegral.integral_neg,
       intervalIntegral.integral_const_mul]
-  have hcδ : c * (2 * δ) = U := by
-    rw [hc]
-    field_simp
   have hcU : U / δ = 2 * c := by
     rw [hc]
     field_simp
@@ -446,15 +475,13 @@ theorem deriv_deviation_le (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U S v p) 
     rw [hc, hδ]
     field_simp
     ring
-  rw [hcU] at bot top
-  rw [Asum, sub_zero] at bot
-  rw [Asum, sub_sub_cancel] at top
-  have b1 := mul_le_mul_of_nonneg_left (neg_le_abs (∫ z in (0 : ℝ)..δ, G z))
-    (show 0 ≤ 2 * c by positivity)
-  have t1 := mul_le_mul_of_nonneg_left (neg_le_abs (∫ z in (h - δ)..h, G z))
-    (show 0 ≤ 2 * c by positivity)
-  have m1 := mul_le_mul_of_nonneg_left (add_le_add parts
-    (mul_le_mul_of_nonneg_left partsB zero_le_two)) hν0.le
+  rw [hcU, Asum, sub_zero] at bot
+  rw [hcU, Asum, sub_sub_cancel] at top
+  have hc0 : 0 ≤ 2 * c := by positivity
+  have b1 := mul_le_mul_of_nonneg_left (neg_le_abs (∫ z in (0 : ℝ)..δ, G z)) hc0
+  have t1 := mul_le_mul_of_nonneg_left (neg_le_abs (∫ z in (h - δ)..h, G z)) hc0
+  have m1 := mul_le_mul_of_nonneg_left (add_le_add (two Pc P0)
+    (mul_le_mul_of_nonneg_left (two Bc B0) zero_le_two)) hν0.le
   have m2 := mul_le_mul_of_nonneg_left grad hν0.le
   rw [split, split, hcU, ← hK]
   linarith
