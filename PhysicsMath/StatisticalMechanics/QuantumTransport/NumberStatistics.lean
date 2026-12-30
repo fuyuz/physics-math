@@ -114,6 +114,27 @@ theorem isHermitian_mul_mul_modeProjection (hC : C.IsHermitian) (U : Matrix ι �
   have h := isHermitian_mul_mul_conjTranspose (modeProjection U M) hC
   rwa [(isHermitian_modeProjection U M).eq] at h
 
+/-- The one-particle matrix `Z`: multiplication by `z` on the modes `M` of the lead. -/
+def countingMatrix (M : Finset ι) (z : ℂ) : Matrix ι ι ℂ :=
+  diagonal fun i => if i ∈ M then z else 1
+
+omit [Fintype ι] in
+theorem exteriorMatrix_countingMatrix (M : Finset ι) (z : ℂ) :
+    exteriorMatrix (countingMatrix M z) = diagonal fun S : Finset ι => z ^ (S ∩ M).card := by
+  rw [countingMatrix, exteriorMatrix_diagonal]
+  congr 1
+  funext S
+  rw [prod_ite_mem, prod_const]
+
+omit [Fintype ι] in
+theorem countingMatrix_eq_one_add (M : Finset ι) (z : ℂ) :
+    countingMatrix M z = 1 + (z - 1) • diagonal fun i => if i ∈ M then 1 else 0 := by
+  rw [countingMatrix, ← diagonal_one, ← diagonal_smul, diagonal_add]
+  congr 1
+  funext i
+  rw [Pi.smul_apply, smul_eq_mul]
+  split_ifs <;> ring
+
 /-- The generating function of the number of fermions in the modes. -/
 theorem sum_numberProbability_mul_pow (hC : C.IsHermitian) (hU : U * Uᴴ = 1) (M : Finset ι)
     (z : ℂ) :
@@ -121,16 +142,11 @@ theorem sum_numberProbability_mul_pow (hC : C.IsHermitian) (hU : U * Uᴴ = 1) (
       = (1 + (z - 1) • (modeProjection U M * C * modeProjection U M)).det := by
   have hU' : Uᴴ * U = 1 := mul_eq_one_comm.1 hU
   set q := modeProjection U M with hq
-  set W : Matrix ι ι ℂ := diagonal fun i => if i ∈ M then z else 1 with hW
-  have hZ : exteriorMatrix W = diagonal fun S : Finset ι => z ^ (S ∩ M).card := by
-    rw [hW, exteriorMatrix_diagonal]
-    congr 1
-    funext S
-    rw [prod_ite_mem, prod_const]
+  set W : Matrix ι ι ℂ := countingMatrix M z with hW
   have h1 : ∑ n ∈ range (Fintype.card ι + 1), numberProbability (fermionState C) U M n * z ^ n
       = ((exteriorMatrix U)ᴴ * fermionState C * exteriorMatrix U * exteriorMatrix W).trace := by
     simp only [numberProbability, sum_mul]
-    rw [hZ, Matrix.trace]
+    rw [hW, exteriorMatrix_countingMatrix, Matrix.trace]
     simp only [diag_apply, mul_diagonal]
     rw [← sum_fiberwise_of_maps_to (g := fun S => (S ∩ M).card)
       (t := range (Fintype.card ι + 1)) (fun S _ => mem_range.2
@@ -138,13 +154,7 @@ theorem sum_numberProbability_mul_pow (hC : C.IsHermitian) (hU : U * Uᴴ = 1) (
     refine sum_congr rfl fun n _ => sum_congr rfl fun S hS => ?_
     rw [(mem_filter.1 hS).2]
   have h2 : U * W * Uᴴ - 1 = (z - 1) • q := by
-    have hd : W = 1 + (z - 1) • diagonal (fun i => if i ∈ M then (1 : ℂ) else 0) := by
-      rw [hW, ← diagonal_one, ← diagonal_smul, diagonal_add]
-      congr 1
-      funext i
-      rw [Pi.smul_apply, smul_eq_mul]
-      split_ifs <;> ring
-    rw [hd, Matrix.mul_add, Matrix.mul_one, Matrix.add_mul, hU, add_sub_cancel_left,
+    rw [hW, countingMatrix_eq_one_add, Matrix.mul_add, Matrix.mul_one, Matrix.add_mul, hU, add_sub_cancel_left,
       Matrix.mul_smul, Matrix.smul_mul, hq, modeProjection]
   have h3 : ((exteriorMatrix U)ᴴ * fermionState C * exteriorMatrix U * exteriorMatrix W).trace
       = (fermionState C * exteriorMatrix (U * W * Uᴴ)).trace := by
@@ -311,9 +321,8 @@ theorem vonNeumannEntropy_fermionDensityOperator (hC : IsOccupationMatrix C) :
   have hb : ∀ S, b S = v S := fun S => congrFun (OrthonormalBasis.coe_mk hon _) S
   have heig : ∀ S, (fermionDensityOperator hC).op (b S) = ((coinWeight p S : ℝ) : ℂ) • b S := by
     intro S
-    have hw : (coinWeight fun i => (p i : ℂ)) S = ((coinWeight p S : ℝ) : ℂ) := by
-      simp only [coinWeight, Complex.ofReal_mul, Complex.ofReal_prod, Complex.ofReal_sub,
-        Complex.ofReal_one]
+    have hw : (coinWeight fun i => (p i : ℂ)) S = ((coinWeight p S : ℝ) : ℂ) :=
+      (map_coinWeight Complex.ofRealHom p S).symm
     have h2 : fermionState C * G = G * diagonal (coinWeight fun i => (p i : ℂ)) := by
       rw [fermionState_eq_of_diagonal hU p h, Matrix.mul_assoc, ← hG, hG', Matrix.mul_one]
     have h3 : toEuclideanCLM (𝕜 := ℂ) (diagonal (coinWeight fun i => (p i : ℂ)))
