@@ -326,26 +326,29 @@ theorem satisfiesEinsteinEquation_bianchi_iff {Λ κ : ℝ} {ε p : ℝ → ℝ}
   · intro h y hy
     exact (key y hy).2 (h _ hy)
 
+/-- `V' = (H₁ + H₂ + H₃) V`. -/
+theorem hasDerivAt_bianchiVolume {t : ℝ} (ht : t ∈ bianchiTimes a) :
+    HasDerivAt (bianchiVolume a) (bianchiVolume a t
+      * (bianchiHubble a 0 t + bianchiHubble a 1 t + bianchiHubble a 2 t)) t := by
+  have n : ∀ i : Fin 3, (a i).toFun t ≠ 0 := fun i => (a i).ne_zero (mem_iInter.1 ht i)
+  have e : bianchiVolume a = fun s => (a 0).toFun s * (a 1).toFun s * (a 2).toFun s :=
+    funext fun s => Fin.prod_univ_three fun i => (a i).toFun s
+  rw [e]
+  have d := fun i => (a i).hasDerivAt (mem_iInter.1 ht i)
+  refine (((d 0).mul (d 1)).mul (d 2)).congr_deriv ?_
+  have ea : ∀ i, deriv (a i).toFun t = bianchiHubble a i t * (a i).toFun t := fun i =>
+    (div_mul_cancel₀ _ (n i)).symm
+  simp only [Pi.mul_apply, ea]
+  ring
+
 /-- **The anisotropy falls like one over the volume**: `(V (H_i - H_j))' = 0`. -/
 theorem BianchiEquations.hasDerivAt_volume_mul_sub {Λ κ t : ℝ} {ε p : ℝ → ℝ}
     (h : BianchiEquations a Λ κ ε p t) (ht : t ∈ bianchiTimes a) (i j : Fin 3) :
     HasDerivAt (fun s => bianchiVolume a s * (bianchiHubble a i s - bianchiHubble a j s)) 0 t := by
-  have n : ∀ i : Fin 3, (a i).toFun t ≠ 0 := fun i => (a i).ne_zero (mem_iInter.1 ht i)
   have hd : ∀ i, HasDerivAt (bianchiHubble a i)
       (deriv (deriv (a i).toFun) t / (a i).toFun t - bianchiHubble a i t ^ 2) t := fun i =>
     hasDerivAt_hubbleRate (a i) (mem_iInter.1 ht i)
-  have hV : HasDerivAt (bianchiVolume a) (bianchiVolume a t
-      * (bianchiHubble a 0 t + bianchiHubble a 1 t + bianchiHubble a 2 t)) t := by
-    have e : bianchiVolume a = fun s => (a 0).toFun s * (a 1).toFun s * (a 2).toFun s :=
-      funext fun s => Fin.prod_univ_three fun i => (a i).toFun s
-    rw [e]
-    have d := fun i => (a i).hasDerivAt (mem_iInter.1 ht i)
-    refine (((d 0).mul (d 1)).mul (d 2)).congr_deriv ?_
-    have ea : ∀ i, deriv (a i).toFun t = bianchiHubble a i t * (a i).toFun t := fun i =>
-      (div_mul_cancel₀ _ (n i)).symm
-    simp only [Pi.mul_apply, ea]
-    ring
-  refine (hV.mul ((hd i).sub (hd j))).congr_deriv ?_
+  refine ((hasDerivAt_bianchiVolume ht).mul ((hd i).sub (hd j))).congr_deriv ?_
   have s0 : _ = _ := h.second 0
   have s1 : _ = _ := h.second 1
   have s2 : _ = _ := h.second 2

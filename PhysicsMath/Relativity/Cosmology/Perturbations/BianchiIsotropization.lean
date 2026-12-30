@@ -51,19 +51,6 @@ theorem BianchiEquations.sq_hubbleMean (h : BianchiEquations a Λ κ ε p t) :
   rw [bianchiHubbleMean, Fin.sum_univ_three]
   linear_combination h.first
 
-private theorem hasDerivAt_bianchiVolume (ht : t ∈ bianchiTimes a) :
-    HasDerivAt (bianchiVolume a) (3 * bianchiHubbleMean a t * bianchiVolume a t) t := by
-  have n : ∀ i : Fin 3, (a i).toFun t ≠ 0 := fun i => (a i).ne_zero (mem_iInter.1 ht i)
-  have e : bianchiVolume a = fun s => (a 0).toFun s * (a 1).toFun s * (a 2).toFun s :=
-    funext fun s => Fin.prod_univ_three fun i => (a i).toFun s
-  have d := fun i => (a i).hasDerivAt (mem_iInter.1 ht i)
-  rw [e]
-  refine (((d 0).mul (d 1)).mul (d 2)).congr_deriv ?_
-  have ea : ∀ i, deriv (a i).toFun t = bianchiHubble a i t * (a i).toFun t := fun i =>
-    (div_mul_cancel₀ _ (n i)).symm
-  simp only [Pi.mul_apply, ea, bianchiHubbleMean, Fin.sum_univ_three]
-  ring
-
 private theorem continuousOn_bianchiHubbleMean :
     ContinuousOn (bianchiHubbleMean a) (bianchiTimes a) := by
   have h : ∀ i, ContinuousOn (bianchiHubble a i) (bianchiTimes a) := fun i t ht =>
@@ -108,7 +95,7 @@ theorem abs_bianchiHubble_sub_le (hΛ : 0 < Λ) (hκ : 0 ≤ κ) (hI : Ici t₀ 
       intro s hs
       refine ((hasDerivAt_bianchiVolume (hI hs)).mul
         ((hasDerivAt_id s).const_mul (-c)).exp).congr_deriv ?_
-      simp only [id_eq]
+      simp only [id_eq, bianchiHubbleMean, Fin.sum_univ_three]
       ring
     have hm : MonotoneOn (fun s => bianchiVolume a s * Real.exp (-c * s)) (Ici t₀) := by
       refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici t₀)
