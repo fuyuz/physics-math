@@ -307,7 +307,8 @@ private theorem akltBond_mulVec_akltState {N : ℕ} (x : Fin (N + 2)) :
         (Function.update (Function.update σ x k) (x + 1) l))
       = fun k l => trace (akltMatrix k * akltMatrix l * R) := by
     funext k l
-    rw [akltState, akltWord, ← trace_prod_ofFn_rotate _ x, List.ofFn_succ, List.ofFn_succ, List.prod_cons,
+    rw [akltState, akltWord, ← trace_prod_ofFn_rotate _ x, List.ofFn_succ, List.ofFn_succ,
+      List.prod_cons,
       List.prod_cons, ← mul_assoc, hR]
     congr 4
     · rw [zero_add, Function.update_of_ne hxy, Function.update_self]
