@@ -22,6 +22,7 @@ no physical assumption is used.
 - `le_of_angle_equations`: a comparison theorem
 - `lt_of_sin_eq_zero`, `ncard_sin_eq_zero`: an angle that crosses the multiples of `π` upwards
   counts them
+- `tendsto_zero_of_tendsto_sin`, `hasDerivAt_of_sin_sub_eq`: an angle from its sine
 
 ## References
 - H. Prüfer, *Neue Herleitung der Sturm-Liouvilleschen Reihenentwicklung stetiger Funktionen*,
@@ -74,8 +75,8 @@ theorem hasDerivAt_prueferAngle (h : IsSecondOrderSolution q u v) (hq : Continuo
   ((continuous_prueferRate h hq h1 hs).integral_hasStrictDerivAt 0 x).hasDerivAt
 
 /-- **The polar form**: `u = ρ sin θ` and `s u' = ρ cos θ` with `ρ > 0`. -/
-theorem exists_polar_prueferAngle (h : IsSecondOrderSolution q u v) (hq : Continuous q) (h0 : u 0 = 0)
-    (h1 : v 0 = 1) (hs : 0 < s) (x : ℝ) :
+theorem exists_polar_prueferAngle (h : IsSecondOrderSolution q u v) (hq : Continuous q)
+    (h0 : u 0 = 0) (h1 : v 0 = 1) (hs : 0 < s) (x : ℝ) :
     ∃ ρ, 0 < ρ ∧ u x = ρ * sin (prueferAngle q s u v x)
       ∧ s * v x = ρ * cos (prueferAngle q s u v x) := by
   set g : ℝ → ℂ := fun t => (s * v t : ℝ) + (u t : ℝ) * Complex.I with hg

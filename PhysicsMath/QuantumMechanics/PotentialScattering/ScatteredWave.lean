@@ -24,6 +24,8 @@ Those of `LippmannSchwinger.lean`.
 ## Main results
 - `IsScatteringWave.isHelmholtzOn_scattered`, `IsScatteringWave.isHelmholtzOn`
 - `IsScatteringWave.far_field`
+- `greenKernel_eq_pointWave`, `isHelmholtzOn_greenKernel`: the Green function is `1/(4π)` times
+  the spherical wave of `Optics/Diffraction/Helmholtz.lean`
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *Quantum Mechanics*, §123

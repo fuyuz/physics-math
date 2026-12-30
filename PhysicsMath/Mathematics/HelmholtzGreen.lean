@@ -19,6 +19,10 @@ follows from the theorem that the retarded potential solves the wave equation, a
 
 ## Main results
 - `integral_greenKernel_mul_helmholtz`
+- `conj_greenKernel_sub_greenKernel`: the imaginary part is `(k/4π) sinc(k|z|)`
+- `norm_greenKernel_smul_sub_sub_le`: the expansion far away
+- `integral_mul_add_sq_eq_zero`: solutions of the Helmholtz equation are orthogonal to
+  `(Δ + k²) φ`
 - `integrable_greenKernel_prod`: the kernel `G_k(x - y)` is integrable on bounded sets of
   `ℝ³ × ℝ³` against bounded functions
 
@@ -152,11 +156,12 @@ theorem hasCompactSupport_laplacian_add (k : ℝ) {φ : ℝ³ → ℝ} (hφs : H
 /-! ### Waves -/
 
 /-- The waves `cos(k n·x + c)` solve the Helmholtz equation for a unit vector `n`. -/
-theorem sum_partialDeriv_partialDeriv_cos_wave {k : ℝ} {n : ℝ³} (hn : n ⬝ᵥ n = 1) (c : ℝ) (x : ℝ³) :
+theorem sum_partialDeriv_partialDeriv_cos_wave {k : ℝ} {n : ℝ³} (hn : n ⬝ᵥ n = 1) (c : ℝ)
+    (x : ℝ³) :
     ∑ i, partialDeriv i (partialDeriv i fun x => Real.cos (k * (n ⬝ᵥ x) + c)) x
       = -k ^ 2 * Real.cos (k * (n ⬝ᵥ x) + c) := by
-  have hd : ∀ (i : Fin 3) (x : ℝ³), HasDerivAt (fun s : ℝ => k * (n ⬝ᵥ (x + s • Pi.single i 1)) + c)
-      (k * n i) 0 := by
+  have hd : ∀ (i : Fin 3) (x : ℝ³),
+      HasDerivAt (fun s : ℝ => k * (n ⬝ᵥ (x + s • Pi.single i 1)) + c) (k * n i) 0 := by
     intro i x
     have e : (fun s : ℝ => k * (n ⬝ᵥ (x + s • Pi.single i 1)) + c)
         = fun s => k * (n ⬝ᵥ x) + c + s * (k * n i) := by

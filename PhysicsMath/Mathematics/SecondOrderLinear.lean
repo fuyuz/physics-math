@@ -20,6 +20,7 @@ a countable set of points. Pure analysis; no physical assumption is used.
 - `HasSecondOrderSolutions q`: there is a solution for all initial values at all points
 
 ## Main results
+- `isSecondOrderSolution_zero`: the zero solution
 - `IsSecondOrderSolution.ext`: uniqueness for a regular coefficient
 - `IsSecondOrderSolution.eqOn_Ici`, `eqOn_Iic`, `eqOn_Icc`: uniqueness on a half-line or an
   interval

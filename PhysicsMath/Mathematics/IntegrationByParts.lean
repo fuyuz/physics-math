@@ -17,6 +17,7 @@ physical assumption is used.
 
 ## Main results
 - `integral_mul_partialDeriv`: `∫ f ∂_i g = -∫ (∂_i f) g` if `g` has compact support
+- `integral_mul_sum_partialDeriv_partialDeriv`: `∫ f Δg = ∫ (Δf) g` (Green's second identity)
 - `eq_zero_of_integral_mul_eq_zero`: a continuous function whose integral against every smooth
   compactly supported function is zero vanishes
 -/

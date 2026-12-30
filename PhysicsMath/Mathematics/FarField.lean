@@ -12,6 +12,9 @@ assumption is used.
 - `abs_radius_smul_sub_sub_le`: `| |R s - y| - R | ≤ |y|`
 - `tendsto_radius_smul_sub_div`: `|R s - y|/R → 1`
 - `tendsto_radius_smul_sub_sub`: `|R s - y| - R → -s·y`
+- `abs_radius_smul_sub_sub_dotProduct_le`: `|R s - y| = R - s·y + O(1/R)`
+- `exists_radiusSq_sub_mem_Ioo`: a compact set is seen from near a point outside it under
+  distances between two positive bounds
 -/
 
 @[expose] public section
@@ -81,8 +84,9 @@ theorem tendsto_radius_smul_sub_sub (hs : radius s = 1) (y : Fin d → ℝ) :
   linear_combination h2
 
 /-- `|R s - y| = R - s·y + O(1/R)` for `|y| ≤ b ≤ R/2`. -/
-theorem abs_radius_smul_sub_sub_dotProduct_le {y : Fin d → ℝ} (hs : radius s = 1) {R b : ℝ} (hy : radius y ≤ b)
-    (hR : 2 * b ≤ R) (hR0 : 0 < R) : |radius (R • s - y) - (R - s ⬝ᵥ y)| ≤ b ^ 2 / R := by
+theorem abs_radius_smul_sub_sub_dotProduct_le {y : Fin d → ℝ} (hs : radius s = 1) {R b : ℝ}
+    (hy : radius y ≤ b) (hR : 2 * b ≤ R) (hR0 : 0 < R) :
+    |radius (R • s - y) - (R - s ⬝ᵥ y)| ≤ b ^ 2 / R := by
   have hsq := radiusSq_smul_sub hs R y
   have hy0 := radius_nonneg y
   have hsy : |s ⬝ᵥ y| ≤ radius y := by
