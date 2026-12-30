@@ -263,11 +263,7 @@ private theorem integral_mul_helmholtz {f φ : ℝ³ → ℝ} (hf : ContDiff ℝ
     ∫ x, f x * ((∑ i, partialDeriv i (partialDeriv i φ) x) + k ^ 2 * φ x) = 0 := by
   have hc : Continuous fun x => ∑ i, partialDeriv i (partialDeriv i φ) x :=
     continuous_finsetSum _ fun i _ => continuous_partialDeriv (contDiff_partialDeriv (n := 1) hφ)
-  have hcs : HasCompactSupport fun x => ∑ i, partialDeriv i (partialDeriv i φ) x := by
-    simp only [Fin.sum_univ_three]
-    exact ((hasCompactSupport_partialDeriv (hasCompactSupport_partialDeriv hφs)).add
-      (hasCompactSupport_partialDeriv (hasCompactSupport_partialDeriv hφs))).add
-      (hasCompactSupport_partialDeriv (hasCompactSupport_partialDeriv hφs))
+  have hcs := hasCompactSupport_laplacian hφs
   have i1 := integrable_mul_of_hasCompactSupport hf.continuous hc hcs
   have i2 : Integrable fun x => f x * (k ^ 2 * φ x) :=
     integrable_mul_of_hasCompactSupport hf.continuous (continuous_const.mul hφ.continuous)
@@ -335,16 +331,8 @@ private theorem integral_planeWave_mul (hn : n ⬝ᵥ n = 1) {φ : ℝ³ → ℝ
     ∫ x, planeWave k n x
       * (((∑ i, partialDeriv i (partialDeriv i φ) x) + k ^ 2 * φ x : ℝ) : ℂ) = 0 := by
   set L : ℝ³ → ℝ := fun x => (∑ i, partialDeriv i (partialDeriv i φ) x) + k ^ 2 * φ x with hL
-  have hLc : Continuous L :=
-    (continuous_finsetSum _ fun i _ => continuous_partialDeriv
-      (contDiff_partialDeriv (n := 1) hφ)).add (continuous_const.mul hφ.continuous)
-  have hLs : HasCompactSupport L := by
-    have hd : HasCompactSupport fun x => ∑ i : Fin 3, partialDeriv i (partialDeriv i φ) x := by
-      simp only [Fin.sum_univ_three]
-      exact ((hasCompactSupport_partialDeriv (hasCompactSupport_partialDeriv hφs)).add
-        (hasCompactSupport_partialDeriv (hasCompactSupport_partialDeriv hφs))).add
-        (hasCompactSupport_partialDeriv (hasCompactSupport_partialDeriv hφs))
-    exact hd.add hφs.mul_left
+  have hLc : Continuous L := continuous_laplacian_add k hφ
+  have hLs : HasCompactSupport L := hasCompactSupport_laplacian_add k hφs
   have wave : ∀ c : ℝ, ∫ x, Real.cos (k * (n ⬝ᵥ x) + c) * L x = 0 := fun c =>
     integral_mul_helmholtz (contDiff_cos_wave k n c) (laplacian_cos hn c) hφ hφs
   have i1 : ∀ c : ℝ, Integrable fun x => ((Real.cos (k * (n ⬝ᵥ x) + c) * L x : ℝ) : ℂ) := fun c =>
@@ -375,35 +363,11 @@ theorem IsScatteringWave.weak_schrodinger (h : IsScatteringWave U k n ψ) (hU : 
   set g : ℝ³ → ℂ := fun y => (U y : ℂ) * ψ y with hg
   have hgc : Continuous g := continuous_source hU h.continuous
   have hgs : HasCompactSupport g := hasCompactSupport_source hs ψ
-  have hLc : Continuous L :=
-    (continuous_finsetSum _ fun i _ => continuous_partialDeriv
-      (contDiff_partialDeriv (n := 1) hφ)).add (continuous_const.mul hφ.continuous)
-  have hLs : HasCompactSupport L := by
-    have hd : HasCompactSupport fun x => ∑ i : Fin 3, partialDeriv i (partialDeriv i φ) x := by
-      simp only [Fin.sum_univ_three]
-      exact ((hasCompactSupport_partialDeriv (hasCompactSupport_partialDeriv hφs)).add
-        (hasCompactSupport_partialDeriv (hasCompactSupport_partialDeriv hφs))).add
-        (hasCompactSupport_partialDeriv (hasCompactSupport_partialDeriv hφs))
-    exact hd.add hφs.mul_left
+  have hLc : Continuous L := continuous_laplacian_add k hφ
+  have hLs : HasCompactSupport L := hasCompactSupport_laplacian_add k hφs
   have hLc' : Continuous fun x => (L x : ℂ) := continuous_ofReal.comp hLc
   have hLs' : HasCompactSupport fun x => (L x : ℂ) := hLs.comp_left ofReal_zero
-  -- the kernel is integrable on the product
-  obtain ⟨R₁, hR₁⟩ := hLs'.isCompact.isBounded.subset_closedBall (0 : ℝ³)
-  obtain ⟨R₂, hR₂⟩ := hgs.isCompact.isBounded.subset_closedBall (0 : ℝ³)
-  obtain ⟨C₁, hC₁⟩ := hLc'.bounded_above_of_compact_support hLs'
-  obtain ⟨C₂, hC₂⟩ := hgc.bounded_above_of_compact_support hgs
-  have zero : ∀ {f : ℝ³ → ℂ} {R : ℝ}, tsupport f ⊆ closedBall 0 R → ∀ x : ℝ³, R < ‖x‖ → f x = 0 :=
-    fun hR x hx => image_eq_zero_of_notMem_tsupport fun hm =>
-      not_le.2 hx (mem_closedBall_zero_iff.1 (hR hm))
-  have hprod : Integrable (Function.uncurry fun x y => greenKernel k (x - y) * (g y * (L x : ℂ)))
-      (volume.prod volume) := by
-    refine integrable_greenKernel_prod (F := fun p => g p.2 * (L p.1 : ℂ))
-      ((hgc.comp continuous_snd).mul (hLc'.comp continuous_fst)).aestronglyMeasurable
-      (R₁ := R₁) (R₂ := R₂) (C := C₂ * C₁) (fun p => ?_) (fun p hp => ?_) (fun p hp => ?_) k
-    · rw [norm_mul]
-      exact mul_le_mul (hC₂ _) (hC₁ _) (norm_nonneg _) ((norm_nonneg _).trans (hC₂ p.2))
-    · rw [zero hR₁ p.1 hp, mul_zero]
-    · rw [zero hR₂ p.2 hp, zero_mul]
+  have hprod := integrable_greenKernel_mul_mul k hgc hgs hLc' hLs'
   have swap : ∫ x, (∫ y, greenKernel k (x - y) * g y) * (L x : ℂ)
       = -∫ y, g y * (φ y : ℂ) := by
     have e1 : ∀ x, (∫ y, greenKernel k (x - y) * g y) * (L x : ℂ)

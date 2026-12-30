@@ -43,25 +43,6 @@ variable {U : ℝ³ → ℝ} {k : ℝ} {n : ℝ³} {ψ : ℝ³ → ℂ}
 
 /-! ### The Green function between two sources -/
 
-private theorem integrable_greenKernel_mul_mul (k : ℝ) {a b : ℝ³ → ℂ} (ha : Continuous a)
-    (has : HasCompactSupport a) (hb : Continuous b) (hbs : HasCompactSupport b) :
-    Integrable (Function.uncurry fun x y => greenKernel k (x - y) * (a y * b x))
-      (volume.prod volume) := by
-  obtain ⟨R₁, hR₁⟩ := hbs.isCompact.isBounded.subset_closedBall (0 : ℝ³)
-  obtain ⟨R₂, hR₂⟩ := has.isCompact.isBounded.subset_closedBall (0 : ℝ³)
-  obtain ⟨C₁, hC₁⟩ := hb.bounded_above_of_compact_support hbs
-  obtain ⟨C₂, hC₂⟩ := ha.bounded_above_of_compact_support has
-  have zero : ∀ {f : ℝ³ → ℂ} {R : ℝ}, tsupport f ⊆ closedBall 0 R → ∀ x : ℝ³, R < ‖x‖ → f x = 0 :=
-    fun hR x hx => image_eq_zero_of_notMem_tsupport fun hm =>
-      not_le.2 hx (mem_closedBall_zero_iff.1 (hR hm))
-  refine integrable_greenKernel_prod (F := fun p => a p.2 * b p.1)
-    ((ha.comp continuous_snd).mul (hb.comp continuous_fst)).aestronglyMeasurable
-    (R₁ := R₁) (R₂ := R₂) (C := C₂ * C₁) (fun p => ?_) (fun p hp => ?_) (fun p hp => ?_) k
-  · rw [norm_mul]
-    exact mul_le_mul (hC₂ _) (hC₁ _) (norm_nonneg _) ((norm_nonneg _).trans (hC₂ p.2))
-  · rw [zero hR₁ p.1 hp, mul_zero]
-  · rw [zero hR₂ p.2 hp, zero_mul]
-
 /-- The Green function is symmetric between two sources. -/
 private theorem integral_greenKernel_symm (k : ℝ) {a b : ℝ³ → ℂ} (ha : Continuous a)
     (has : HasCompactSupport a) (hb : Continuous b) (hbs : HasCompactSupport b) :

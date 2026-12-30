@@ -98,6 +98,37 @@ theorem integrable_greenKernel_prod {F : ℝ³ × ℝ³ → ℂ} (hF : AEStrongl
   rw [indicator_of_mem hz, indicator_of_mem (mem_closedBall_zero_iff.2 hy)]
   exact mul_le_mul_of_nonneg_left (hC p) (newtonKernel_nonneg _)
 
+/-- `G_k(x - y)` between two continuous sources with compact support is integrable. -/
+theorem integrable_greenKernel_mul_mul (k : ℝ) {a b : ℝ³ → ℂ} (ha : Continuous a)
+    (has : HasCompactSupport a) (hb : Continuous b) (hbs : HasCompactSupport b) :
+    Integrable (Function.uncurry fun x y => greenKernel k (x - y) * (a y * b x))
+      (volume.prod volume) := by
+  obtain ⟨R₁, hR₁⟩ := hbs.isCompact.isBounded.subset_closedBall (0 : ℝ³)
+  obtain ⟨R₂, hR₂⟩ := has.isCompact.isBounded.subset_closedBall (0 : ℝ³)
+  obtain ⟨C₁, hC₁⟩ := hb.bounded_above_of_compact_support hbs
+  obtain ⟨C₂, hC₂⟩ := ha.bounded_above_of_compact_support has
+  have zero : ∀ {f : ℝ³ → ℂ} {R : ℝ}, tsupport f ⊆ closedBall 0 R → ∀ x : ℝ³, R < ‖x‖ → f x = 0 :=
+    fun hR x hx => image_eq_zero_of_notMem_tsupport fun hm =>
+      not_le.2 hx (mem_closedBall_zero_iff.1 (hR hm))
+  refine integrable_greenKernel_prod (F := fun p => a p.2 * b p.1)
+    ((ha.comp continuous_snd).mul (hb.comp continuous_fst)).aestronglyMeasurable
+    (R₁ := R₁) (R₂ := R₂) (C := C₂ * C₁) (fun p => ?_) (fun p hp => ?_) (fun p hp => ?_) k
+  · rw [norm_mul]
+    exact mul_le_mul (hC₂ _) (hC₁ _) (norm_nonneg _) ((norm_nonneg _).trans (hC₂ p.2))
+  · rw [zero hR₁ p.1 hp, mul_zero]
+  · rw [zero hR₂ p.2 hp, zero_mul]
+
+/-! ### The operator `Δ + k²` on test functions -/
+
+theorem continuous_laplacian_add (k : ℝ) {φ : ℝ³ → ℝ} (hφ : ContDiff ℝ 2 φ) :
+    Continuous fun x => (∑ i, partialDeriv i (partialDeriv i φ) x) + k ^ 2 * φ x :=
+  (continuous_finsetSum _ fun _ _ => continuous_partialDeriv
+    (contDiff_partialDeriv (n := 1) hφ)).add (continuous_const.mul hφ.continuous)
+
+theorem hasCompactSupport_laplacian_add (k : ℝ) {φ : ℝ³ → ℝ} (hφs : HasCompactSupport φ) :
+    HasCompactSupport fun x => (∑ i, partialDeriv i (partialDeriv i φ) x) + k ^ 2 * φ x :=
+  (hasCompactSupport_laplacian hφs).add hφs.mul_left
+
 /-! ### The Green function -/
 
 private theorem contDiff_wave {h : ℝ → ℝ} (hh : ContDiff ℝ 2 h) {φ : ℝ³ → ℝ}
@@ -220,16 +251,8 @@ theorem integral_greenKernel_mul_helmholtz (k : ℝ) {φ : ℝ³ → ℝ} (hφ :
   have hs := integral_newtonKernel_mul_trig (h := fun t => Real.sin (k * t)) (k := k)
     (by fun_prop) (deriv_deriv_sin_mul k) hφ hφs y
   simp only [mul_zero, Real.cos_zero, one_mul, Real.sin_zero, zero_mul, neg_zero] at hc hs
-  have hLc : Continuous L := by
-    refine (continuous_finsetSum _ fun i _ => ?_).add (continuous_const.mul hφ.continuous)
-    exact continuous_partialDeriv (contDiff_partialDeriv (n := 1) hφ)
-  have hLs : HasCompactSupport L := by
-    have hd : HasCompactSupport fun x => ∑ i : Fin 3, partialDeriv i (partialDeriv i φ) x := by
-      simp only [Fin.sum_univ_three]
-      exact ((hasCompactSupport_partialDeriv (hasCompactSupport_partialDeriv hφs)).add
-        (hasCompactSupport_partialDeriv (hasCompactSupport_partialDeriv hφs))).add
-        (hasCompactSupport_partialDeriv (hasCompactSupport_partialDeriv hφs))
-    exact hd.add hφs.mul_left
+  have hLc : Continuous L := continuous_laplacian_add k hφ
+  have hLs : HasCompactSupport L := hasCompactSupport_laplacian_add k hφs
   have hint : ∀ f : ℝ → ℝ, Continuous f →
       Integrable fun z => newtonKernel z * (f (radius z) * L (z + y)) := fun f hf =>
     integrable_newtonKernel_mul ((hf.comp continuous_radius).mul
