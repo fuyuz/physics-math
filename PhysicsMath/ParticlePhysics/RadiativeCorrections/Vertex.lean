@@ -36,8 +36,9 @@ in momentum space, with momenta on the mass shell with positive energy.
   converge absolutely
 
 ## Not covered
-The self-energy of the electron, and higher orders. The self-energy of the photon and the
-renormalization of the charge are in `ParticlePhysics/VacuumPolarization/`.
+Higher orders. The self-energy of the electron is in `ParticlePhysics/ElectronSelfEnergy/`, the
+infrared divergence of `F₁` in `ParticlePhysics/InfraredPhotons/`; the self-energy of the photon
+and the renormalization of the charge are in `ParticlePhysics/VacuumPolarization/`.
 
 ## References
 - J. Schwinger, *On Quantum-Electrodynamics and the Magnetic Moment of the Electron*,

@@ -29,11 +29,11 @@ vanishes in the limit **for all `p`, `q`**.
 Those of `Vertex.lean` and `Loop.lean`; no postulate is added.
 
 ## Main definitions
-- `vertexOperator γ e m M Λ ε p q μ = V^μ`
+- `vertexOperator γ e m M Λ ε p q μ = V^μ`, defined in `VertexIntegrals.lean`
 - `inversePropagator γ α m M Λ p = S⁻¹(p)` (the limit `ε → 0+`)
 
 ## Main results
-- `slash_mul_slash_mul_slash`: the identity of the numerators
+- `slash_mul_slash_mul_slash` (`VertexIntegrals.lean`): the identity of the numerators
 - `integrable_vertexOperator_energy`, `integrable_vertexOperator_space`: absolute convergence
 - `diracBar_vertexOperator`: `ū' V^μ u` is `vertexCorrection`
 - `tendsto_takahashi`: `q_μ V^μ - (Σ(p) - Σ(p+q)) → 0` for all `p`, `q`

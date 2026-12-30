@@ -571,6 +571,12 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | F. J. Dyson, *The S Matrix in Quantum Electrodynamics*, [Phys. Rev. 75, 1736 (1949)](https://doi.org/10.1103/PhysRev.75.1736) | The chain of loops and the renormalized charge | bibliographic data only |
 | M. Gell-Mann, F. E. Low, *Quantum Electrodynamics at Small Distances*, [Phys. Rev. 95, 1300 (1954)](https://doi.org/10.1103/PhysRev.95.1300) | The charge as a function of the momentum | bibliographic data only |
 | T. Appelquist, J. Carazzone, *Infrared singularities and massive fields*, [Phys. Rev. D 11, 2856 (1975)](https://doi.org/10.1103/PhysRevD.11.2856) | Heavy fields decouple | bibliographic data only |
+| F. Bloch, A. Nordsieck, *Note on the Radiation Field of the Electron*, [Phys. Rev. 52, 54 (1937)](https://doi.org/10.1103/PhysRev.52.54) | Soft photons and the resolution of the detector: `ParticlePhysics/InfraredPhotons/` | bibliographic data only |
+| V. F. Weisskopf, *On the Self-Energy and the Electromagnetic Field of the Electron*, [Phys. Rev. 56, 72 (1939)](https://doi.org/10.1103/PhysRev.56.72) | The logarithm in the shift of the mass: `ParticlePhysics/ElectronSelfEnergy/` | bibliographic data only |
+| H. A. Bethe, *The Electromagnetic Shift of Energy Levels*, [Phys. Rev. 72, 339 (1947)](https://doi.org/10.1103/PhysRev.72.339) | The shift of a level by its self-energy | bibliographic data only |
+| F. J. Dyson, *The Radiation Theories of Tomonaga, Schwinger, and Feynman*, [Phys. Rev. 75, 486 (1949)](https://doi.org/10.1103/PhysRev.75.486); J. Schwinger, *Quantum Electrodynamics. III. The Electromagnetic Properties of the Electron—Radiative Corrections to Scattering*, [Phys. Rev. 76, 790 (1949)](https://doi.org/10.1103/PhysRev.76.790) | The propagator with its corrections; radiative corrections to scattering | bibliographic data only |
+| J. C. Ward, *An Identity in Quantum Electrodynamics*, [Phys. Rev. 78, 182 (1950)](https://doi.org/10.1103/PhysRev.78.182); Y. Takahashi, *On the generalized Ward identity*, [Nuovo Cimento 6, 371 (1957)](https://doi.org/10.1007/BF02832514) | The identities of the vertex and the self-energy | bibliographic data only |
+| D. R. Yennie, S. C. Frautschi, H. Suura, *The infrared divergence phenomena and high-energy processes*, [Ann. Phys. 13, 379 (1961)](https://doi.org/10.1016/0003-4916%2861%2990151-8); S. Weinberg, *Infrared Photons and Gravitons*, [Phys. Rev. 140, B516 (1965)](https://doi.org/10.1103/PhysRev.140.B516) | The soft factor and the infrared divergences | bibliographic data only |
 
 ### Tunnelling and nuclei
 
@@ -803,6 +809,18 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | W. Thomson (Lord Kelvin), *Hydrokinetic solutions and observations*, [Philos. Mag. 42, 362 (1871)](https://doi.org/10.1080/14786447108640585) | Wind over water: `FluidDynamics/Interfaces/` | bibliographic data only |
 | G. I. Taylor, *The instability of liquid surfaces when accelerated in a direction perpendicular to their planes. I*, [Proc. R. Soc. Lond. A 201, 192 (1950)](https://doi.org/10.1098/rspa.1950.0052) | A heavy fluid above a light one | bibliographic data only |
 | B. Saltzman, *Finite Amplitude Free Convection as an Initial Value Problem—I*, [J. Atmos. Sci. 19, 329 (1962)](https://doi.org/10.1175/1520-0469%281962%29019%3C0329:FAFCAA%3E2.0.CO;2) | The modes from which Lorenz took three | bibliographic data only |
+
+### Rotating fluids, atmosphere and oceans
+
+| Source | Used for | Read |
+|---|---|---|
+| V. W. Ekman, *On the influence of the earth's rotation on ocean-currents*, Ark. Mat. Astr. Fys. 2, no. 11 (1905) | The boundary layer: `FluidDynamics/Rotating/` | bibliographic data only |
+| J. Proudman, *On the motion of solids in a liquid possessing vorticity*, [Proc. R. Soc. Lond. A 92, 408 (1916)](https://doi.org/10.1098/rspa.1916.0026); G. I. Taylor, *Experiments on the motion of solid bodies in rotating fluids*, [Proc. R. Soc. Lond. A 104, 213 (1923)](https://doi.org/10.1098/rspa.1923.0103) | Columns in a rotating fluid | bibliographic data only |
+| W. Thomson (Lord Kelvin), *On Gravitational Oscillations of Rotating Water*, [Proc. R. Soc. Edinb. 10, 92 (1880)](https://doi.org/10.1017/S0370164600043467) | The wave along a wall | bibliographic data only |
+| C.-G. Rossby, *Relation between variations in the intensity of the zonal circulation of the atmosphere and the displacements of the semi-permanent centers of action*, [J. Mar. Res. 2, 38 (1939)](https://doi.org/10.1357/002224039806649023) | Rossby waves | bibliographic data only |
+| E. T. Eady, *Long Waves and Cyclone Waves*, [Tellus 1, 33 (1949)](https://doi.org/10.3402/tellusa.v1i3.8507); J. G. Charney, *The dynamics of long waves in a baroclinic westerly current*, [J. Meteorol. 4, 136 (1947)](https://doi.org/10.1175/1520-0469%281947%29004%3C0136:TDOLWI%3E2.0.CO;2) | The instability of a flow that grows with the height | bibliographic data only |
+| H.-L. Kuo, *Dynamic instability of two-dimensional nondivergent flow in a barotropic atmosphere*, [J. Meteorol. 6, 105 (1949)](https://doi.org/10.1175/1520-0469%281949%29006%3C0105:DIOTDN%3E2.0.CO;2); J. G. Charney, M. E. Stern, *On the Stability of Internal Baroclinic Jets in a Rotating Atmosphere*, [J. Atmos. Sci. 19, 159 (1962)](https://doi.org/10.1175/1520-0469%281962%29019%3C0159:OTSOIB%3E2.0.CO;2) | Criteria of stability | bibliographic data only |
+| R. Fjørtoft, *On the Changes in the Spectral Distribution of Kinetic Energy for Twodimensional, Nondivergent Flow*, [Tellus 5, 225 (1953)](https://doi.org/10.3402/tellusa.v5i3.8647) | Energy and enstrophy in two dimensions | bibliographic data only |
 
 ### Synchronization, reactions and patterns
 

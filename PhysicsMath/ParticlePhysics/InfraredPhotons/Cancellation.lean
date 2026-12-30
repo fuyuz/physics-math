@@ -22,7 +22,7 @@ Those of `FormFactor.lean` and `Emission.lean`. The massive photon has the three
 a vector meson; their sum is `-j·j` because `j·k = 0`, which is an input here.
 
 ## Main definitions
-- `softPhotonProbability e m M p p' E`
+- `softPhotonProbability e m M p p' E`, defined in `SoftPhotonProbability.lean`
 
 ## Main results
 - `tendsto_softPhotonProbability_sub_log`: `P - (α/π) f log(E²/M²)` converges, and the limit

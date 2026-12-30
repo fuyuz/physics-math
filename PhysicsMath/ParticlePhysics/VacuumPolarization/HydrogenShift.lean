@@ -15,8 +15,8 @@ Uehling, for the states of the nonrelativistic atom with the Bohr radius `1/(Zα
 
 So the polarization of the vacuum separates `2s` from `2p`, which have the same energy in
 Schrödinger's and in Dirac's theory, and lowers `2s`; for hydrogen by about `27 MHz`. The measured
-splitting of `+1058 MHz`, with `2s` above `2p`, comes mostly from the self-energy of the electron,
-which is not calculated here.
+splitting of `+1058 MHz`, with `2s` above `2p`, comes mostly from the self-energy of the electron;
+the coefficient of its logarithm is in `ElectronSelfEnergy/CoulombSumRule.lean`.
 
 ## Physical assumptions
 Those of `Uehling.lean`; Schrödinger's equation for the atom (`QuantumMechanics/Hydrogen`); first
@@ -32,7 +32,8 @@ order perturbation theory, `δ = ⟨ψ, V_U ψ⟩/⟨ψ, ψ⟩`, is an input. No
 - `twoS_frequency_mem`
 
 ## Not covered
-The self-energy of the electron, fine structure, the motion and size of the nucleus.
+The finite part of the self-energy of the electron (Bethe's logarithm), fine structure, the motion
+and size of the nucleus.
 
 ## References
 - E. A. Uehling, *Polarization Effects in the Positron Theory*, Phys. Rev. 48, 55 (1935)

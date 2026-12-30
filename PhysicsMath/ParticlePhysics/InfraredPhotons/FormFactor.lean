@@ -7,8 +7,7 @@ public import PhysicsMath.ParticlePhysics.ElectronSelfEnergy.Ward
 
 The form factor `F₁(q²)` of one loop (`Vertex.lean`), computed with a photon of mass `M`. The
 difference `F₁(q²) - F₁(0)`, which is the renormalized form factor, has a limit for `ε → 0+` and
-then `Λ → ∞`, but not for `M → 0`:
-which is shown in `FormFactorDivergence.lean`.
+then `Λ → ∞`, but not for `M → 0` (`FormFactorDivergence.lean`).
 
 ## Physical assumptions
 Those of `Vertex.lean`.

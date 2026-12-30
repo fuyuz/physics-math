@@ -30,7 +30,8 @@ condition `F₁(0) = 1` that `e` is the measured charge, `(g - 2)/2 = α/2π`.
 * **Renormalization of the charge**: the total form factor of the charge is `F₁(0) = 1`, that is,
   `e` is the measured charge. It is an input and is not derived here: the form factor `F₁` of
   `Vertex.lean` grows with `Λ`, and for a photon without mass it has no limit `ε → 0` for
-  `q ≠ 0` (neither statement is proven here).
+  `q ≠ 0` (neither statement is proven here). For a photon with mass and to the order `α`,
+  `ElectronSelfEnergy/Ward.lean` derives `Z₂ F₁(0) = 1` from the self-energy of the electron.
 
 ## Main definitions
 - `boostedSpinor m 𝐩 ξ`
@@ -44,7 +45,7 @@ condition `F₁(0) = 1` that `e` is the measured charge, `(g - 2)/2 = α/2π`.
 - `electron_magnetic_moment`: **`g = 2 (1 + α/2π)`**
 
 ## Not covered
-The self-energy diagrams and the renormalization that lead to `F₁(0) = 1`; terms of order `α²`.
+Terms of order `α²`. For the self-energy diagrams see `ParticlePhysics/ElectronSelfEnergy/`.
 
 ## References
 - J. Schwinger, *On Quantum-Electrodynamics and the Magnetic Moment of the Electron*,
