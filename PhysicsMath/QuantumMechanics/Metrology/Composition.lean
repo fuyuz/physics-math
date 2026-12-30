@@ -20,7 +20,7 @@ maps (`QuantumMechanics/Channels`) that do not depend on the parameter.
 - `quantumFisher_tmul`, `quantumFisher_tmul_rotation`: additivity
 
 ## Not covered
-Channels that depend on the parameter; strong superadditivity (false in general).
+Channels that depend on the parameter; correlated systems.
 
 ## References
 - S. L. Braunstein, C. M. Caves, *Statistical distance and the geometry of quantum states*,

@@ -20,7 +20,7 @@ Schwartz wave packet.
 - `standardQuantumLimit_free`
 
 ## Not covered
-Contractive states and measurements that avoid the limit by back action, the measurement process.
+Contractive states, measurements that evade the back action, the measurement process.
 
 ## References
 - C. M. Caves, K. S. Thorne, R. W. P. Drever, V. D. Sandberg, M. Zimmermann, *On the measurement of

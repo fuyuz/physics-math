@@ -503,7 +503,7 @@ theorem isGreatest_rate_plusProbes (ω : ℝ) {γ T : ℝ} (hγ : 0 < γ) (hT : 
   rwa [e] at h
 
 /-- **Runs with the entangled state** give at most the same information `N T/(2eγ)`, reached for
-the `N` times shorter runs `t = 1/(2Nγ)`: the entanglement is of no use. -/
+the `N` times shorter runs `t = 1/(2Nγ)`: the entanglement of this state is of no use. -/
 theorem isGreatest_rate_ghzProbes (hN : 0 < N) (ω : ℝ) {γ T : ℝ} (hγ : 0 < γ) (hT : 0 ≤ T)
     {F : ℝ → ℝ} (hF : ∀ t (ht : 0 < t), F t
       = quantumFisher (frequencyState (ghzProbes N hN) ω γ t (mul_pos hγ ht).le)
