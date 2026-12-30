@@ -823,6 +823,7 @@ public import PhysicsMath.Mathematics.RankOneSmooth
 public import PhysicsMath.Mathematics.RealSymmetricSpectrum
 public import PhysicsMath.Mathematics.ReducedResolvent
 public import PhysicsMath.Mathematics.ReflectionIntegral
+public import PhysicsMath.Mathematics.RenewalEquation
 public import PhysicsMath.Mathematics.RestrictedResolvent
 public import PhysicsMath.Mathematics.RetardedPotential
 public import PhysicsMath.Mathematics.RetardedPotentialSmooth
@@ -843,6 +844,7 @@ public import PhysicsMath.Mathematics.SecondOrderLinear
 public import PhysicsMath.Mathematics.SectorMinimum
 public import PhysicsMath.Mathematics.SectorTrace
 public import PhysicsMath.Mathematics.SegmentAverage
+public import PhysicsMath.Mathematics.SetSums
 public import PhysicsMath.Mathematics.SewingSign
 public import PhysicsMath.Mathematics.ShearVolume
 public import PhysicsMath.Mathematics.SigmaDot
@@ -1006,6 +1008,7 @@ public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.Postulates
 public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.SpinSums
 public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.TimeDilation
 public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.Traces
+public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.TwoBodyPhaseSpace
 public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.VMinusA
 public import PhysicsMath.ParticlePhysics.DiracEquation.Algebra
 public import PhysicsMath.ParticlePhysics.DiracEquation.ChargeConjugation
