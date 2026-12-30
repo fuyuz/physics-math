@@ -99,7 +99,8 @@ private theorem recDisc_sq (h J s : ℝ) :
   rw [recDisc, sq_sqrt (by positivity)]
   ring
 
-private theorem rootP_add_rootM (h J s : ℝ) : rootP h J s + rootM h J s = h ^ 2 + J ^ 2 + s ^ 2 := by
+private theorem rootP_add_rootM (h J s : ℝ) :
+    rootP h J s + rootM h J s = h ^ 2 + J ^ 2 + s ^ 2 := by
   simp only [rootP, rootM]
   ring
 
