@@ -44,8 +44,6 @@ structure IsSkyrmionProfile (θ : ℝ → ℝ) (θ₀ θinf δ R : ℝ) : Prop w
   contDiff : ContDiff ℝ 2 θ
   /-- The radius of the core is positive. -/
   δ_pos : 0 < δ
-  /-- The outer radius is positive. -/
-  R_pos : 0 < R
   /-- Near the centre the profile is constant. -/
   eq_zero : ∀ r ≤ δ, θ r = θ₀
   /-- Beyond `R` the profile is constant. -/
@@ -363,18 +361,20 @@ theorem charge_radialField {θ : ℝ → ℝ} {θ₀ θinf δ R : ℝ}
   · have hcd : ContDiff ℝ 1 (radialField θ n φ₀) :=
       (contDiff_radialField h n φ₀).of_le one_le_two
     refine (continuous_chargeDensity hcd).integrable_of_hasCompactSupport
-      (HasCompactSupport.intro (isCompact_closedBall (0 : Fin 2 → ℝ) (R + 1)) fun x hx => ?_)
+      (HasCompactSupport.intro (isCompact_closedBall (0 : Fin 2 → ℝ) (max R 0 + 1)) fun x hx => ?_)
     rw [mem_closedBall_zero_iff, not_le] at hx
     have hrx : R < radius x := by
       have h1 : ‖x‖ ≤ radius x := by
         refine (pi_norm_le_iff_of_nonneg (radius_nonneg x)).2 fun i => ?_
         rw [Real.norm_eq_abs]
         exact abs_apply_le_radius x i
-      linarith
+      linarith [le_max_left R 0]
     have hx0 : x ≠ 0 := by
       intro e
       rw [e, radius_zero] at hrx
-      exact absurd hrx (not_lt.2 h.R_pos.le)
+      have h1 : ‖(0 : Fin 2 → ℝ)‖ = 0 := norm_zero
+      rw [e, h1] at hx
+      linarith [le_max_right R 0]
     rw [chargeDensity_radialField h n φ₀ hx0, hzero _ hrx, mul_zero, zero_div]
   · rw [charge, hval]
     field_simp

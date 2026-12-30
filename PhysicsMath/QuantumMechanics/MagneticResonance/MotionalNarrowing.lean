@@ -306,7 +306,7 @@ theorem tendsto_meanPhase_fast (hr : IsRateMatrix r) (hirr : IsIrreducible r)
       (𝓝 (cexp ((∑ k, π k * Ω k : ℝ) * t * I))) := by
   have hpos := pos_of_stationary hr hirr hd hπ
   set Ωb : ℝ := ∑ k, π k * Ω k with hΩb
-  obtain ⟨γ, hγ, hP⟩ := exists_poincare_of_connected hpos hd.sum_eq_one hr hirr
+  obtain ⟨γ, hγ, hP⟩ := exists_poincare_of_connected hpos hr hirr
   set M : ℝ := ∑ k, |Ω k| with hM
   have hM0 : 0 ≤ M := Finset.sum_nonneg fun _ _ => abs_nonneg _
   have hΩM : ∀ k, |Ω k| ≤ M := fun k =>
