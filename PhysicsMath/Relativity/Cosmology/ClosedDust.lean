@@ -81,8 +81,7 @@ noncomputable def closedDustScaleFactor (C : ℝ) (hC : 0 < C) : ScaleFactor whe
   times := cycloidTime C '' Ioo 0 (2 * π)
   isOpen_times :=
     have h := cycloidTime_properties hC
-    isOpen_image_of_hasStrictDerivAt isOpen_Ioo
-      (fun _ _ => h.1.contDiffAt.hasStrictDerivAt_deriv (by simp)) h.2.2
+    isOpen_image_of_injOn isOpen_Ioo h.1.continuous.continuousOn h.2.1
   toFun t := C / 2 * (1 - cos (invFunOn (cycloidTime C) (Ioo 0 (2 * π)) t))
   smooth :=
     have h := cycloidTime_properties hC
@@ -98,10 +97,9 @@ theorem closedDustScaleFactor_cycloidTime (hC : 0 < C) (hθ : θ ∈ Ioo 0 (2 * 
 
 private theorem hasDerivAt_parameter (hC : 0 < C) (ht : t ∈ cycloidTime C '' Ioo 0 (2 * π)) :
     HasDerivAt (parameter C) (C / 2 * (1 - cos (parameter C t)))⁻¹ t := by
-  have h := cycloidTime_properties hC
-  have h1 := hasDerivAt_invFunOn isOpen_Ioo h.2.1
-    (fun _ _ => h.1.contDiffAt.hasStrictDerivAt_deriv (by simp)) h.2.2 ht
-  rwa [(hasDerivAt_cycloidTime C _).deriv] at h1
+  exact hasDerivAt_invFunOn isOpen_Ioo (cycloidTime_properties hC).2.1
+    (fun θ _ => hasDerivAt_cycloidTime C θ)
+    (fun θ hθ => (mul_pos (half_pos hC) (one_sub_cos_pos hθ)).ne') ht
 
 private theorem hasDerivAt_closedDust (hC : 0 < C) (ht : t ∈ (closedDustScaleFactor C hC).times) :
     HasDerivAt (closedDustScaleFactor C hC).toFun

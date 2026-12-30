@@ -182,8 +182,7 @@ noncomputable def matterRadiationScaleFactor (K : ℝ) (hK : 0 < K) : ScaleFacto
   times := matterRadiationTime K '' Ioi 0
   isOpen_times :=
     have h := matterRadiationTime_properties hK
-    isOpen_image_of_hasStrictDerivAt isOpen_Ioi
-      (fun y hy => (h.1.contDiffAt (isOpen_Ioi.mem_nhds hy)).hasStrictDerivAt_deriv (by simp)) h.2.2
+    isOpen_image_of_injOn isOpen_Ioi h.1.continuousOn h.2.1
   toFun := invFunOn (matterRadiationTime K) (Ioi 0)
   smooth :=
     have h := matterRadiationTime_properties hK
@@ -198,11 +197,10 @@ private theorem hasDerivAt_matterRadiationScaleFactor (hK : 0 < K) {t : ℝ}
   have h := matterRadiationTime_properties hK
   have hy : 0 < y := (matterRadiationScaleFactor K hK).pos t ht
   have h1 := hasDerivAt_invFunOn isOpen_Ioi h.2.1
-    (fun y hy => (h.1.contDiffAt (isOpen_Ioi.mem_nhds hy)).hasStrictDerivAt_deriv (by simp))
-    h.2.2 ht
-  refine h1.congr_deriv ?_
-  change (deriv (matterRadiationTime K) y)⁻¹ = _
-  rw [(hasDerivAt_matterRadiationTime hK (by linarith)).deriv, inv_div]
+    (fun y (hy : 0 < y) => hasDerivAt_matterRadiationTime hK (by linarith))
+    (fun y (hy : 0 < y) => (div_pos hy (mul_pos (sqrt_pos.2 hK)
+      (sqrt_pos.2 (by linarith)))).ne') ht
+  exact h1.congr_deriv (inv_div _ _)
 
 /-- **The universe of matter and radiation solves Einstein's equation**, with `a_eq = 1` and the
 energy density `E` of matter at equality, `K = κ E/3`. -/

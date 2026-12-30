@@ -1,6 +1,8 @@
 module
 
+public import Mathlib.Analysis.Calculus.Darboux
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import PhysicsMath.Mathematics.InverseOnOpen
@@ -31,6 +33,7 @@ The symmetric form of the metric and a homogeneous scalar field with the potenti
 - `hubbleOfField`, `efoldsPerField`, `IsHamiltonJacobi`
 
 ## Main results
+- `continuousOn_deriv_scalarField`: `φ'` is continuous for `κ ≠ 0`
 - `hubbleOfField_isHamiltonJacobi`
 - `integral_efoldsPerField_eq_log`: `∫ dN/dφ = log (a₂/a₁)`
 - `IsHamiltonJacobi.sub_eq_mul_exp`
@@ -47,7 +50,7 @@ Spatial curvature, turning points of the field and perturbations that depend on 
 @[expose] public section
 
 open Set Real Filter Function MeasureTheory intervalIntegral PhysicsMath.Mathematics
-open scoped Topology Interval
+open scoped Topology Interval ContDiff
 
 namespace PhysicsMath.Relativity.Cosmology
 
@@ -67,43 +70,66 @@ variable {a : ScaleFactor} {κ t t₁ t₂ : ℝ} {V φ : ℝ → ℝ} {s : Set 
 
 /-! ### From the Friedmann equations to the Hamilton–Jacobi equation -/
 
-private theorem field_properties (hs : IsOpen s) (hs' : IsPreconnected s)
-    (hφ : ∀ t ∈ s, DifferentiableAt ℝ φ t) (hφc : ContinuousOn (deriv φ) s)
-    (h0 : ∀ t ∈ s, deriv φ t ≠ 0) :
-    InjOn φ s ∧ ∀ t ∈ s, HasStrictDerivAt φ (deriv φ t) t := by
-  refine ⟨fun x hx y hy hxy => ?_, fun t ht => ?_⟩
-  · -- Rolle's theorem
-    by_contra hne
-    have key : ∀ x ∈ s, ∀ y ∈ s, x < y → φ x = φ y → False := fun x hx y hy hlt h => by
-      have hsub : Icc x y ⊆ s := hs'.Icc_subset hx hy
-      obtain ⟨c, hc, hd⟩ := exists_deriv_eq_zero hlt
-        (fun t ht => (hφ t (hsub ht)).continuousAt.continuousWithinAt) h
-      exact h0 c (hsub (Ioo_subset_Icc_self hc)) hd
-    rcases lt_or_gt_of_ne hne with h | h
-    · exact key x hx y hy h hxy
-    · exact key y hy x hx h hxy.symm
-  · exact hasStrictDerivAt_of_hasDerivAt_of_continuousAt
-      (eventually_of_mem (hs.mem_nhds ht) fun u hu => (hφ u hu).hasDerivAt)
-      (hφc.continuousAt (hs.mem_nhds ht))
+-- by Rolle's theorem a field with `φ' ≠ 0` takes no value twice
+private theorem injOn_field (hs' : IsPreconnected s) (hφ : ∀ t ∈ s, DifferentiableAt ℝ φ t)
+    (h0 : ∀ t ∈ s, deriv φ t ≠ 0) : InjOn φ s := by
+  intro x hx y hy hxy
+  by_contra hne
+  have key : ∀ x ∈ s, ∀ y ∈ s, x < y → φ x = φ y → False := fun x hx y hy hlt h => by
+    have hsub : Icc x y ⊆ s := hs'.Icc_subset hx hy
+    obtain ⟨c, hc, hd⟩ := exists_deriv_eq_zero hlt
+      (fun t ht => (hφ t (hsub ht)).continuousAt.continuousWithinAt) h
+    exact h0 c (hsub (Ioo_subset_Icc_self hc)) hd
+  rcases lt_or_gt_of_ne hne with h | h
+  · exact key x hx y hy h hxy
+  · exact key y hy x hx h hxy.symm
+
+/-- The Friedmann equations make `φ'` continuous for `κ ≠ 0`: `φ'² = -2 H'/κ`, and the sign of
+`φ'` is constant. -/
+theorem continuousOn_deriv_scalarField (hs' : IsPreconnected s) (hsa : s ⊆ a.times)
+    (hF : ∀ t ∈ s, FriedmannEquations a 0 0 κ (fieldEnergyDensity V φ) (fieldPressure V φ) t)
+    (hφ : ∀ t ∈ s, DifferentiableAt ℝ φ t) (h0 : ∀ t ∈ s, deriv φ t ≠ 0) (hκ : κ ≠ 0) :
+    ContinuousOn (deriv φ) s := by
+  set c : ℝ → ℝ := fun t => -(2 / κ) * (deriv (deriv a.toFun) t / a.toFun t - hubbleRate a t ^ 2)
+    with hc
+  have hcc : ContinuousOn c s := by
+    have h1 : ContinuousOn (deriv (deriv a.toFun)) a.times :=
+      (a.contDiffOn_deriv.deriv_of_isOpen (m := ∞) a.isOpen_times le_rfl).continuousOn
+    have h2 : ContinuousOn (hubbleRate a) a.times :=
+      HasDerivAt.continuousOn fun t ht => hasDerivAt_hubbleRate a ht
+    exact (continuousOn_const.mul (((h1.div a.smooth.continuousOn fun t ht => a.ne_zero ht).sub
+      (h2.pow 2)).mono hsa))
+  have hsq : ∀ t ∈ s, deriv φ t ^ 2 = c t := fun t ht => by
+    have h := hasDerivAt_hubbleRate_scalarField (hF t ht) (hsa ht)
+    rw [zero_div, add_zero] at h
+    simp only [hc, (hasDerivAt_hubbleRate a (hsa ht)).unique h]
+    field_simp
+  have hsign := hasDerivWithinAt_forall_lt_or_forall_gt_of_forall_ne hs'.ordConnected.convex
+    (fun t ht => (hφ t ht).hasDerivAt.hasDerivWithinAt) h0
+  rcases hsign with h | h
+  · refine hcc.sqrt.neg.congr fun t ht => ?_
+    simp only [Pi.neg_apply, ← hsq t ht, sqrt_sq_eq_abs, abs_of_neg (h t ht), neg_neg]
+  · refine hcc.sqrt.congr fun t ht => ?_
+    simp only [← hsq t ht, sqrt_sq (h t ht).le]
 
 /-- **The Hubble rate as a function of the field** satisfies `𝓗_φ = -κ φ'/2`, that is,
 `φ' = -(2/κ) 𝓗_φ`, and the Hamilton–Jacobi equation on the values of the field. -/
 theorem hubbleOfField_isHamiltonJacobi (hs : IsOpen s) (hs' : IsPreconnected s)
     (hsa : s ⊆ a.times)
     (hF : ∀ t ∈ s, FriedmannEquations a 0 0 κ (fieldEnergyDensity V φ) (fieldPressure V φ) t)
-    (hφ : ∀ t ∈ s, DifferentiableAt ℝ φ t) (hφc : ContinuousOn (deriv φ) s)
-    (h0 : ∀ t ∈ s, deriv φ t ≠ 0) :
+    (hφ : ∀ t ∈ s, DifferentiableAt ℝ φ t) (h0 : ∀ t ∈ s, deriv φ t ≠ 0) :
     IsOpen (φ '' s) ∧ (∀ t ∈ s, hubbleOfField a φ s (φ t) = hubbleRate a t) ∧
       IsHamiltonJacobi κ V (hubbleOfField a φ s)
         (fun u => -(κ * deriv φ (invFunOn φ s u)) / 2) (φ '' s) := by
-  obtain ⟨hinj, hstrict⟩ := field_properties hs hs' hφ hφc h0
-  refine ⟨isOpen_image_of_hasStrictDerivAt hs hstrict h0, fun t ht => ?_, ?_⟩
+  have hinj := injOn_field hs' hφ h0
+  have hd : ∀ t ∈ s, HasDerivAt φ (deriv φ t) t := fun t ht => (hφ t ht).hasDerivAt
+  refine ⟨isOpen_image_of_injOn hs (HasDerivAt.continuousOn hd) hinj, fun t ht => ?_, ?_⟩
   · rw [hubbleOfField, hinj.leftInvOn_invFunOn ht]
   rintro _ ⟨t, ht, rfl⟩
   have hinv : invFunOn φ s (φ t) = t := hinj.leftInvOn_invFunOn ht
   have hH := hasDerivAt_hubbleRate_scalarField (hF t ht) (hsa ht)
   rw [zero_div, add_zero] at hH
-  have hi := hasDerivAt_invFunOn hs hinj hstrict h0 (mem_image_of_mem φ ht)
+  have hi := hasDerivAt_invFunOn hs hinj hd h0 (mem_image_of_mem φ ht)
   rw [hinv] at hi
   refine ⟨?_, ?_⟩
   · have h := HasDerivAt.comp (φ t) (h₂ := hubbleRate a) (h := invFunOn φ s)
@@ -122,18 +148,19 @@ theorem hubbleOfField_isHamiltonJacobi (hs : IsOpen s) (hs' : IsPreconnected s)
 theorem integral_efoldsPerField_eq_log (hs : IsOpen s) (hs' : IsPreconnected s)
     (hsa : s ⊆ a.times)
     (hF : ∀ t ∈ s, FriedmannEquations a 0 0 κ (fieldEnergyDensity V φ) (fieldPressure V φ) t)
-    (hφ : ∀ t ∈ s, DifferentiableAt ℝ φ t) (hφc : ContinuousOn (deriv φ) s)
-    (hne : ∀ t ∈ s, deriv φ t ≠ 0) (hκ : κ ≠ 0) (h₁ : t₁ ∈ s) (h₂ : t₂ ∈ s) :
+    (hφ : ∀ t ∈ s, DifferentiableAt ℝ φ t) (hne : ∀ t ∈ s, deriv φ t ≠ 0) (hκ : κ ≠ 0) (h₁ : t₁ ∈ s) (h₂ : t₂ ∈ s) :
     ∫ u in φ t₁..φ t₂,
         efoldsPerField κ (hubbleOfField a φ s) (fun u => -(κ * deriv φ (invFunOn φ s u)) / 2) u
       = log (a.toFun t₂) - log (a.toFun t₁) := by
-  obtain ⟨hinj, hstrict⟩ := field_properties hs hs' hφ hφc hne
-  obtain ⟨hopen, -, hHJ⟩ := hubbleOfField_isHamiltonJacobi hs hs' hsa hF hφ hφc hne
+  have hinj := injOn_field hs' hφ hne
+  obtain ⟨hopen, -, hHJ⟩ := hubbleOfField_isHamiltonJacobi hs hs' hsa hF hφ hne
+  have hφc := continuousOn_deriv_scalarField hs' hsa hF hφ hne hκ
   set n := efoldsPerField κ (hubbleOfField a φ s)
     (fun u => -(κ * deriv φ (invFunOn φ s u)) / 2) with hn
   have hnc : ContinuousOn n (φ '' s) := by
     have hinvc : ContinuousOn (invFunOn φ s) (φ '' s) := fun u hu =>
-      (hasDerivAt_invFunOn hs hinj hstrict hne hu).continuousAt.continuousWithinAt
+      (continuousAt_invFunOn hs (fun t ht => (hφ t ht).continuousAt.continuousWithinAt) hinj
+        hu).continuousWithinAt
     have hDc : ContinuousOn (fun u => -(κ * deriv φ (invFunOn φ s u)) / 2) (φ '' s) :=
       ((hφc.comp hinvc fun u hu => invFunOn_mem hu).const_smul κ).neg.div_const 2
     refine ((HasDerivAt.continuousOn fun u hu => (hHJ u hu).1).const_smul κ).neg.div
