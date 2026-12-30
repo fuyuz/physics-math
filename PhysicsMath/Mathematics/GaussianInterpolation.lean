@@ -5,6 +5,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Pi
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.ParametricIntegral
+public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Analysis.MeanInequalities
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import PhysicsMath.Mathematics.GaussianIntegrationByParts
@@ -31,6 +33,7 @@ probability theory; no physical assumption is used.
 - `gaussianLogSum_sub_le`, `le_gaussianLogSum_sub`: the comparison of two families
 - `gaussianLogSum_congr`: only the covariances matter
 - `gaussianLogSum_le_log`: `E log ≤ log E`
+- `convexOn_gaussianLogSum_mul`: convexity in a common factor of the coefficients
 
 ## References
 - J.-P. Kahane, *Une inégalité du type de Slepian et Gordon sur les processus gaussiens*, Israel
@@ -191,15 +194,13 @@ theorem integral_eval_mul_expWeight (j : J) (σ : S) :
     .sum _ fun τ _ => (hasExpGrowth_expWeight hw τ).mul (.const _)
   exact .of_abs_le (fun g => (abs_neg _).le) h
 
-/-- **The derivative of `E log ∑ w σ exp (X σ)`** when the coefficients depend on a parameter
-with a bounded derivative: `E[∑ P σ K σ σ - ∑ P σ P τ K σ τ]` with `K σ τ = E[X' σ X τ]`. -/
-theorem hasDerivAt_gaussianLogSum {c c' : ℝ → S → J → ℝ} {M : ℝ}
+/-- The derivative of `E log ∑ w σ exp (X σ)` with respect to a parameter of the coefficients,
+when they have a bounded derivative, is the mean of `∑ P σ X' σ`. -/
+theorem hasDerivAt_gaussianLogSum_mean {c c' : ℝ → S → J → ℝ} {M : ℝ}
     (hc : ∀ θ σ j, HasDerivAt (fun θ => c θ σ j) (c' θ σ j) θ)
     (hM : ∀ θ σ j, |c' θ σ j| ≤ M) (θ : ℝ) :
     HasDerivAt (fun θ => gaussianLogSum w (c θ))
-      (∫ g, (∑ σ, expWeight w (c θ) g σ * (∑ j, c' θ σ j * c θ σ j)
-          - ∑ σ, ∑ τ, expWeight w (c θ) g σ * expWeight w (c θ) g τ
-              * (∑ j, c' θ σ j * c θ τ j)) ∂stdGaussianPi J) θ := by
+      (∫ g, ∑ σ, expWeight w (c θ) g σ * (∑ j, c' θ σ j * g j) ∂stdGaussianPi J) θ := by
   set F' : ℝ → (J → ℝ) → ℝ := fun θ g =>
     ∑ σ, expWeight w (c θ) g σ * ∑ j, c' θ σ j * g j with hF'
   have hdiff : ∀ g θ, HasDerivAt (fun θ => log (expSum w (c θ) g)) (F' θ g) θ := by
@@ -224,14 +225,24 @@ theorem hasDerivAt_gaussianLogSum {c c' : ℝ → S → J → ℝ} {M : ℝ}
       (Continuous.aestronglyMeasurable (by fun_prop))
     rw [zero_add, abs_of_nonneg
       (mul_nonneg (abs_nonneg M) (sum_nonneg fun _ _ => abs_nonneg _))]
-  have key := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := stdGaussianPi J)
+  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := stdGaussianPi J)
     (F := fun θ g => log (expSum w (c θ) g)) (F' := F') (x₀ := θ) (s := Set.univ)
     (bound := fun g => |M| * ∑ j, |g j|) Filter.univ_mem
     (.of_forall fun _ => measurable_expSum.log.aestronglyMeasurable)
     (integrable_log_expSum hw) (Measurable.aestronglyMeasurable (by fun_prop))
     (.of_forall fun g θ _ => hbound g θ) hbi
     (.of_forall fun g θ _ => hdiff g θ)).2
-  refine key.congr_deriv ?_
+
+/-- **The derivative of `E log ∑ w σ exp (X σ)`** when the coefficients depend on a parameter
+with a bounded derivative: `E[∑ P σ K σ σ - ∑ P σ P τ K σ τ]` with `K σ τ = E[X' σ X τ]`. -/
+theorem hasDerivAt_gaussianLogSum {c c' : ℝ → S → J → ℝ} {M : ℝ}
+    (hc : ∀ θ σ j, HasDerivAt (fun θ => c θ σ j) (c' θ σ j) θ)
+    (hM : ∀ θ σ j, |c' θ σ j| ≤ M) (θ : ℝ) :
+    HasDerivAt (fun θ => gaussianLogSum w (c θ))
+      (∫ g, (∑ σ, expWeight w (c θ) g σ * (∑ j, c' θ σ j * c θ σ j)
+          - ∑ σ, ∑ τ, expWeight w (c θ) g σ * expWeight w (c θ) g τ
+              * (∑ j, c' θ σ j * c θ τ j)) ∂stdGaussianPi J) θ := by
+  refine (hasDerivAt_gaussianLogSum_mean hw hc hM θ).congr_deriv ?_
   have hgP : ∀ σ j, Integrable (fun g => c' θ σ j * (g j * expWeight w (c θ) g σ))
       (stdGaussianPi J) := fun σ j =>
     (((HasExpGrowth.eval j).mul (hasExpGrowth_expWeight hw σ)).integrable
@@ -245,7 +256,7 @@ theorem hasDerivAt_gaussianLogSum {c c' : ℝ → S → J → ℝ} {M : ℝ}
       (HasExpGrowth.const (c θ σ j)).add (.of_abs_le (fun g => (abs_neg _).le) h)
     exact (((hasExpGrowth_expWeight hw σ).mul h').integrable
       (Measurable.aestronglyMeasurable (by fun_prop))).const_mul _
-  calc ∫ g, F' θ g ∂stdGaussianPi J
+  calc ∫ g, ∑ σ, expWeight w (c θ) g σ * (∑ j, c' θ σ j * g j) ∂stdGaussianPi J
       = ∫ g, ∑ σ, ∑ j, c' θ σ j * (g j * expWeight w (c θ) g σ) ∂stdGaussianPi J := by
         refine integral_congr_ae (.of_forall fun g => sum_congr rfl fun σ _ => ?_)
         rw [mul_sum]
@@ -315,6 +326,59 @@ theorem gaussianLogSum_le_log :
   rw [integral_add h1 (integrable_const _), integral_sub (hZint.div_const m) (integrable_const 1),
     integral_div, hZ, div_self hm0.ne']
   simp
+
+/-- `log ∑ w σ exp (β x σ)` is convex in `β`. -/
+theorem convexOn_log_expSum_mul (g : J → ℝ) :
+    ConvexOn ℝ Set.univ (fun β => log (expSum w (fun σ j => β * c σ j) g)) := by
+  set x : S → ℝ := fun σ => ∑ j, c σ j * g j with hx
+  set Z : ℝ → ℝ := fun β => ∑ σ, w σ * exp (β * x σ) with hZ
+  have hZe : (fun β => log (expSum w (fun σ j => β * c σ j) g)) = fun β => log (Z β) := by
+    funext β
+    simp only [hZ, hx, expSum, mul_sum, mul_assoc]
+  have hZ0 : ∀ β, 0 < Z β := fun β =>
+    sum_pos (fun σ _ => mul_pos (hw σ) (exp_pos _)) univ_nonempty
+  rw [hZe]
+  refine ⟨convex_univ, fun β _ γ _ a b ha hb hab => ?_⟩
+  simp only [smul_eq_mul]
+  set m := a * log (Z β) + b * log (Z γ) with hm
+  have key : Z (a * β + b * γ) / exp m ≤ 1 := by
+    have h1 : ∀ σ, w σ * exp ((a * β + b * γ) * x σ) / exp m
+        ≤ a * (w σ * exp (β * x σ) / Z β) + b * (w σ * exp (γ * x σ) / Z γ) := by
+      intro σ
+      have hp : ∀ δ, 0 < w σ * exp (δ * x σ) / Z δ := fun δ =>
+        div_pos (mul_pos (hw σ) (exp_pos _)) (hZ0 δ)
+      refine le_of_eq_of_le ?_ (geom_mean_le_arith_mean2_weighted ha hb (hp β).le (hp γ).le hab)
+      rw [rpow_def_of_pos (hp β), rpow_def_of_pos (hp γ), ← exp_add]
+      conv_lhs => rw [← exp_log (hw σ)]
+      rw [← exp_add, ← exp_sub]
+      congr 1
+      rw [log_div (mul_pos (hw σ) (exp_pos _)).ne' (hZ0 β).ne',
+        log_div (mul_pos (hw σ) (exp_pos _)).ne' (hZ0 γ).ne',
+        log_mul (hw σ).ne' (exp_ne_zero _), log_mul (hw σ).ne' (exp_ne_zero _), log_exp, log_exp,
+        hm]
+      linear_combination (-log (w σ)) * hab
+    have hs : ∀ δ, ∑ σ, w σ * exp (δ * x σ) / Z δ = 1 := fun δ => by
+      rw [← sum_div]
+      exact div_self (hZ0 δ).ne'
+    have hsum : Z (a * β + b * γ) / exp m
+        = ∑ σ, w σ * exp ((a * β + b * γ) * x σ) / exp m := by
+      rw [← sum_div]
+    rw [hsum]
+    refine (sum_le_sum fun σ _ => h1 σ).trans_eq ?_
+    rw [sum_add_distrib, ← mul_sum, ← mul_sum, hs, hs, mul_one, mul_one, hab]
+  rw [div_le_one (exp_pos _)] at key
+  exact (log_le_log (hZ0 _) key).trans_eq (log_exp m)
+
+theorem convexOn_gaussianLogSum_mul :
+    ConvexOn ℝ Set.univ (fun β => gaussianLogSum w (fun σ j => β * c σ j)) := by
+  refine ⟨convex_univ, fun β _ γ _ a b ha hb hab => ?_⟩
+  simp only [gaussianLogSum, smul_eq_mul]
+  have hi : ∀ β, Integrable (fun g => log (expSum w (fun σ j => β * c σ j) g))
+      (stdGaussianPi J) := fun β => integrable_log_expSum hw
+  rw [← integral_const_mul, ← integral_const_mul,
+    ← integral_add ((hi β).const_mul a) ((hi γ).const_mul b)]
+  exact integral_mono (hi _) (((hi β).const_mul a).add ((hi γ).const_mul b)) fun g =>
+    (convexOn_log_expSum_mul hw g).2 (Set.mem_univ β) (Set.mem_univ γ) ha hb hab
 
 end Nonempty
 
