@@ -511,6 +511,7 @@ public import PhysicsMath.Mathematics.ExponentialMoments
 public import PhysicsMath.Mathematics.ExponentialOrbit
 public import PhysicsMath.Mathematics.ExponentialSeriesAsymptotics
 public import PhysicsMath.Mathematics.ExteriorMatrix
+public import PhysicsMath.Mathematics.FallingFactorial
 public import PhysicsMath.Mathematics.FermiBose
 public import PhysicsMath.Mathematics.FermiDifferences
 public import PhysicsMath.Mathematics.FermiIntegrals
@@ -609,6 +610,7 @@ public import PhysicsMath.Mathematics.MatrixFieldCalculus
 public import PhysicsMath.Mathematics.MatrixOperatorDerivative
 public import PhysicsMath.Mathematics.MatrixSiteMeasure
 public import PhysicsMath.Mathematics.MaximumPrinciple
+public import PhysicsMath.Mathematics.MeanSquareLimit
 public import PhysicsMath.Mathematics.MidpointSum
 public import PhysicsMath.Mathematics.MixedDerivative
 public import PhysicsMath.Mathematics.MovingTwoBodyPhaseSpace
@@ -662,6 +664,7 @@ public import PhysicsMath.Mathematics.PoissonBracket
 public import PhysicsMath.Mathematics.PoissonConfigurations
 public import PhysicsMath.Mathematics.PoissonKernelIntegral
 public import PhysicsMath.Mathematics.PoissonMeasureBound
+public import PhysicsMath.Mathematics.PoissonWeightLimit
 public import PhysicsMath.Mathematics.PosSemidefMatrix
 public import PhysicsMath.Mathematics.PositiveCauchySchwarz
 public import PhysicsMath.Mathematics.PositiveInvariance
@@ -1510,6 +1513,15 @@ public import PhysicsMath.StatisticalMechanics.Percolation.Sharpness.Derivative
 public import PhysicsMath.StatisticalMechanics.Percolation.Tree
 public import PhysicsMath.StatisticalMechanics.Percolation.TreeExponents
 public import PhysicsMath.StatisticalMechanics.Percolation.ZeroOne
+public import PhysicsMath.StatisticalMechanics.PopulationProcesses.ContactProcessLimit
+public import PhysicsMath.StatisticalMechanics.PopulationProcesses.CountingProcess
+public import PhysicsMath.StatisticalMechanics.PopulationProcesses.Epidemic
+public import PhysicsMath.StatisticalMechanics.PopulationProcesses.Kurtz
+public import PhysicsMath.StatisticalMechanics.PopulationProcesses.LinearNetworks
+public import PhysicsMath.StatisticalMechanics.PopulationProcesses.MassActionExistence
+public import PhysicsMath.StatisticalMechanics.PopulationProcesses.MeanSquare
+public import PhysicsMath.StatisticalMechanics.PopulationProcesses.Multinomial
+public import PhysicsMath.StatisticalMechanics.PopulationProcesses.StationaryDistribution
 public import PhysicsMath.StatisticalMechanics.QuantumTransport.Chain
 public import PhysicsMath.StatisticalMechanics.QuantumTransport.Conductor
 public import PhysicsMath.StatisticalMechanics.QuantumTransport.CountingStatistics

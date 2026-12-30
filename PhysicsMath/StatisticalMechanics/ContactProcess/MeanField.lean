@@ -14,14 +14,13 @@ not (`CompleteGraph.lean`), but it survives for an exponentially long time
 ## Physical assumptions
 - The contact process on the complete graph (`ContactProcess/Basic.lean`).
 - For `tendsto_of_solvesMeanField`: the fraction of infected sites obeys the mean-field equation,
-  `SolvesMeanField`, which neglects its fluctuations. This approximation is not derived here; the
-  exact equation for the mean is `hasDerivWithinAt_meanFraction`.
+  `SolvesMeanField`, which neglects its fluctuations. The exact equation for the mean is
+  `hasDerivWithinAt_meanFraction`. That the mean-field equation is the limit `N → ∞` of the process
+  on every finite time interval is proved in `PopulationProcesses/ContactProcessLimit.lean`.
 
 ## Main results
 - `hasDerivWithinAt_meanFraction`: `d/dt E x = lam E[x (1 - x)] - E x` for every `N`
 - `tendsto_of_solvesMeanField`: the infected fraction tends to `1 - 1/lam`
-
-Not covered: the limit `N → ∞` of the process (the theorem of Kurtz).
 -/
 
 @[expose] public section

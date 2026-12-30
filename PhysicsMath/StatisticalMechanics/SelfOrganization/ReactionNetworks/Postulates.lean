@@ -18,9 +18,13 @@ reactions are elementary steps. Substances that are fed in or removed at a fixed
 by reactions with an empty reactant or product complex, and substances held at a fixed
 concentration are absorbed into the rate constants.
 
-Not derived: the limit of large numbers of molecules of the jump process that counts them (Kurtz's
-theorem) is not in this library. Not covered: fluctuations, space (see `Patterns/`), rate laws of
-effective reactions such as those of enzymes, and concentrated mixtures.
+For networks with a conserved mass this law is a theorem about the jump process that counts the
+molecules, in the limit of a large volume, if every choice of the reacting molecules is equally
+likely (`PopulationProcesses/Kurtz.lean`). It remains an assumption for the other networks, among
+them those with a supply of molecules. For fluctuations see `PopulationProcesses/`.
+
+Not covered: space (see `Patterns/`), rate laws of effective reactions such as those of enzymes, and
+concentrated mixtures.
 
 Satisfiability: `Examples/Isomerization.lean`, and `exists_obeysMassAction_of_complexBalanced`.
 

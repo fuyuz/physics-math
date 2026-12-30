@@ -70,8 +70,10 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Renormalization group: the flow equations from the models (perturbation theory with a cutoff), the magnetic exponents and the free energy of hierarchical lattices, uniqueness of their critical point, Dyson's hierarchical model, critical exponents of the Ising model in two dimensions | later | |
 | Percolation: monotonicity, zero-one law, inequality of Harris, formula of Russo, the exact solution on trees, two phases on the lattice in two and more dimensions, sharpness of the transition | done | |
 | Contact process on finite graphs: certain extinction, monotonicity, the time to extinction on the complete graph below and above the threshold | done | |
+| Random reactions: the law of mass action and the mean-field equation of the contact process as limits of large systems (Kurtz), stationary distributions of complex balanced networks, exact mean and covariance for reactions of single molecules, the epidemic of Kermack and McKendrick | done | |
+| Random reactions: networks without a conserved mass, the largest deviation during a time interval, the central limit theorem for the fluctuations, the time to rare events | later | infinitely many states; martingale inequalities |
 | Percolation: the critical probability one half of the square lattice (Kesten), uniqueness of the infinite cluster, percolation of sites; whether there is an infinite cluster at the critical probability is open in dimensions 3 to 10 | later | |
-| Contact process on infinite graphs and its critical rate, duality; the mean-field equation as a limit of the process (Kurtz); directed percolation | later | |
+| Contact process on infinite graphs and its critical rate, duality; directed percolation | later | |
 | Gibbs measures on the infinite lattice | later | |
 | Brownian motion on a line: Langevin equation, Einstein's relation, diffusion as the limit of random walks | done | |
 | Langevin's equation from a particle coupled to a bath of oscillators; exponential decay and Fermi's golden rule from the Schrödinger equation | done | |
@@ -160,7 +162,7 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Quantum transport | independent electrons: current from the transmission, thermal and shot noise, distribution of the transferred charge, fluctuation relation, scattering matrix of a chain | done |
 | | resonant level (Breit and Wigner), thermoelectric effects and Onsager's symmetry, the steady state from separate leads, distribution of the net charge at long times, driven conductors, interactions (Kondo effect, Coulomb blockade) | later |
 | Self-organization | synchronization of oscillators (Adler, Kuramoto), reaction networks with complex balance, Turing's instability, the onset of convection | done |
-| | stability of the incoherent state, deficiency zero theorem, fluctuations in reaction networks, nonlinear patterns | later |
+| | stability of the incoherent state, deficiency zero theorem, nonlinear patterns | later |
 | Soft matter | liquid crystals (first-order transition of Maier and Saupe, Onsager's rods, transition of Fréedericksz, energy of defects), polymers (elasticity of chains and rubber, worm-like chain, Flory and Huggins, melting of DNA), depletion attraction between colloids | done |
 | | uniaxiality of the ordered states, the upper bound for the excluded volume of rods, coexistence of densities in Onsager's theory, smectic and crystalline order; self-avoiding chains and Flory's exponent, dynamics of polymers; charged colloids | later |
 | Topological order | toric code: ground states that no local measurement distinguishes, error correction, anyons, topological entanglement entropy | done |
