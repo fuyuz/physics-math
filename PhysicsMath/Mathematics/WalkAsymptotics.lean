@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.MeasureTheory.Integral.Gamma
 public import PhysicsMath.Mathematics.CosineLaplace
-public import PhysicsMath.Mathematics.RiemannSum
+public import PhysicsMath.Mathematics.MidpointSum
 public import PhysicsMath.Mathematics.WalkKernel
 
 /-!
@@ -254,35 +254,8 @@ mean over `[0, π]`. -/
 theorem tendsto_sum_angles {f : ℝ → ℝ} (hf : Continuous f) (hsym : ∀ θ, f (2 * π - θ) = f θ) :
     Tendsto (fun N : ℕ => (∑ m ∈ range N, f (2 * π * m / N)) / N) atTop
       (𝓝 (π⁻¹ * ∫ θ in (0 : ℝ)..π, f θ)) := by
-  have h := tendsto_cubeRiemannSum (d := 1) (f := fun y => f (2 * π * y 0)) (by fun_prop)
-  have hint : ∫ y in Icc (0 : Fin 1 → ℝ) 1, f (2 * π * y 0)
-      = ∫ x in (0 : ℝ)..1, f (2 * π * x) := by
-    have hmp := volume_preserving_funUnique (Fin 1) ℝ
-    have hpre : (MeasurableEquiv.funUnique (Fin 1) ℝ) ⁻¹' Icc 0 1
-        = Icc (0 : Fin 1 → ℝ) 1 := by
-      ext y
-      simp [Pi.le_def, Fin.forall_fin_one]
-    rw [integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc,
-      ← hmp.setIntegral_preimage_emb (MeasurableEquiv.measurableEmbedding _), hpre]
-    refine setIntegral_congr_fun measurableSet_Icc fun y _ => ?_
-    rw [MeasurableEquiv.funUnique_apply, Fin.default_eq_zero]
-  have e : ∫ x in (0 : ℝ)..1, f (2 * π * x) = π⁻¹ * ∫ θ in (0 : ℝ)..π, f θ := by
-    rw [integral_comp_mul_left _ (by positivity : (2 * π : ℝ) ≠ 0), mul_zero, mul_one,
-      ← integral_add_adjacent_intervals (hf.intervalIntegrable 0 π)
-        (hf.intervalIntegrable π (2 * π))]
-    have h2 : ∫ θ in π..(2 * π), f θ = ∫ θ in (0 : ℝ)..π, f θ := by
-      have h3 := integral_comp_sub_left f (2 * π) (a := 0) (b := π)
-      have e1 : (2 : ℝ) * π - π = π := by ring
-      rw [e1, sub_zero] at h3
-      rw [← h3]
-      exact integral_congr fun θ _ => hsym θ
-    rw [h2, smul_eq_mul, mul_inv]
-    ring
-  rw [hint, e] at h
-  refine h.congr fun N => ?_
-  rw [pow_one, ← Fin.sum_univ_eq_sum_range]
-  congr 1
-  refine Fintype.sum_equiv (Equiv.funUnique (Fin 1) (Fin N)) _ _ fun x => ?_
-  rw [Equiv.funUnique_apply, Fin.default_eq_zero, mul_div_assoc]
+  have h := tendsto_equidistantSum (f := fun x => f (2 * π * x)) (by fun_prop) 0
+  rw [integral_comp_two_pi_mul hf hsym] at h
+  exact h.congr fun N => by simp only [add_zero, mul_div_assoc]
 
 end PhysicsMath.Mathematics

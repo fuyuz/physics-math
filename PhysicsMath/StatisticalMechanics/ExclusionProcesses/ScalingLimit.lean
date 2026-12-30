@@ -2,7 +2,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import PhysicsMath.Mathematics.PeriodicHeat
-public import PhysicsMath.Mathematics.RiemannSum
+public import PhysicsMath.Mathematics.MidpointSum
 public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.Hydrodynamics
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MasterEquation
 
@@ -197,26 +197,12 @@ private theorem isDistribution_stirring {p : ℝ → (ZMod L → Bool) → ℝ}
 private theorem tendsto_sum_sites {f : ℝ → ℝ} (hf : Continuous f) :
     Tendsto (fun n : ℕ => (∑ x : ZMod (n + 1), f (x.val / (n + 1 : ℕ))) / (n + 1 : ℕ)) atTop
       (𝓝 (∫ y in (0 : ℝ)..1, f y)) := by
-  have h := (tendsto_cubeRiemannSum (d := 1) (f := fun y => f (y 0))
-    (hf.comp (continuous_apply 0))).comp (tendsto_add_atTop_nat 1)
-  have hint : ∫ y in Set.Icc (0 : Fin 1 → ℝ) 1, f (y 0) = ∫ y in (0 : ℝ)..1, f y := by
-    have hpre : (MeasurableEquiv.funUnique (Fin 1) ℝ) ⁻¹' Set.Icc 0 1
-        = Set.Icc (0 : Fin 1 → ℝ) 1 := by
-      ext y
-      simp [Pi.le_def, Fin.forall_fin_one]
-    have h1 := (volume_preserving_funUnique (Fin 1) ℝ).setIntegral_preimage_emb
-      (MeasurableEquiv.funUnique (Fin 1) ℝ).measurableEmbedding f (Set.Icc 0 1)
-    rw [hpre] at h1
-    rw [intervalIntegral.integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc, ← h1]
-    exact setIntegral_congr_fun measurableSet_Icc fun y _ => by
-      rw [MeasurableEquiv.funUnique_apply, Fin.default_eq_zero]
-  rw [hint] at h
-  refine h.congr fun n => ?_
-  have hsum : ∑ x : Fin 1 → Fin (n + 1), f ((x 0 : ℝ) / (n + 1 : ℕ))
-      = ∑ x : ZMod (n + 1), f (x.val / (n + 1 : ℕ)) :=
-    Equiv.sum_comp (Equiv.funUnique (Fin 1) (Fin (n + 1)))
-      fun k : Fin (n + 1) => f ((k : ℕ) / (n + 1 : ℕ))
-  rw [comp_apply, pow_one, hsum]
+  refine ((tendsto_equidistantSum hf 0).comp (tendsto_add_atTop_nat 1)).congr fun n => ?_
+  have hsum : ∑ k ∈ Finset.range (n + 1), f (((k : ℝ) + 0) / (n + 1 : ℕ))
+      = ∑ x : ZMod (n + 1), f (x.val / (n + 1 : ℕ)) := by
+    simp only [add_zero]
+    exact (Fin.sum_univ_eq_sum_range (fun k : ℕ => f (k / (n + 1 : ℕ))) (n + 1)).symm
+  rw [comp_apply, hsum]
 
 /-- The empirical density of the particles weighted with `φ`. -/
 noncomputable def empiricalDensity (φ : ℝ → ℝ) (η : ZMod L → Bool) : ℝ :=

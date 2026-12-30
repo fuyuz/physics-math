@@ -11,6 +11,7 @@ symmetric interval `[-ω, ω]`, tends to its mean over the interval. Pure analys
 assumption is used.
 
 ## Main results
+- `tendsto_equidistantSum`: the points `(k + c) / N` of `[0, 1]`
 - `tendsto_midpointSum`: the interval `[0, 1]`
 - `tendsto_sum_midpoints`: the interval `[-ω, ω]`
 -/
@@ -22,13 +23,14 @@ open scoped Topology
 
 namespace PhysicsMath.Mathematics
 
-/-- The midpoint sums of a continuous function tend to its integral. -/
-theorem tendsto_midpointSum {f : ℝ → ℝ} (hf : Continuous f) :
-    Tendsto (fun N : ℕ => (∑ k : Fin N, f ((2 * k + 1) / (2 * N))) / N) atTop
+/-- **Sums over equidistant points**: the mean of a continuous function over the points
+`(k + c) / N`, `k < N`, tends to its integral over `[0, 1]`, whatever the shift `c`. -/
+theorem tendsto_equidistantSum {f : ℝ → ℝ} (hf : Continuous f) (c : ℝ) :
+    Tendsto (fun N : ℕ => (∑ k ∈ Finset.range N, f ((k + c) / N)) / N) atTop
       (𝓝 (∫ x in (0 : ℝ)..1, f x)) := by
   have h := tendsto_cubeRiemannSum_family (d := 1)
-    (Φ := fun p => f (p.2 0 + p.1 / 2)) (by fun_prop)
-  have hint : ∫ y in Icc (0 : Fin 1 → ℝ) 1, f (y 0 + 0 / 2) = ∫ x in (0 : ℝ)..1, f x := by
+    (Φ := fun p => f (p.2 0 + c * p.1)) (by fun_prop)
+  have hint : ∫ y in Icc (0 : Fin 1 → ℝ) 1, f (y 0 + c * 0) = ∫ x in (0 : ℝ)..1, f x := by
     have hmp := volume_preserving_funUnique (Fin 1) ℝ
     have hpre : (MeasurableEquiv.funUnique (Fin 1) ℝ) ⁻¹' Icc 0 1
         = Icc (0 : Fin 1 → ℝ) 1 := by
@@ -37,14 +39,23 @@ theorem tendsto_midpointSum {f : ℝ → ℝ} (hf : Continuous f) :
     rw [intervalIntegral.integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc,
       ← hmp.setIntegral_preimage_emb (MeasurableEquiv.measurableEmbedding _), hpre]
     refine setIntegral_congr_fun measurableSet_Icc fun y _ => ?_
-    rw [MeasurableEquiv.funUnique_apply, Fin.default_eq_zero, zero_div, add_zero]
+    rw [MeasurableEquiv.funUnique_apply, Fin.default_eq_zero, mul_zero, add_zero]
   rw [hint] at h
   refine h.congr fun N => ?_
-  rw [pow_one]
+  rw [pow_one, ← Fin.sum_univ_eq_sum_range]
   congr 1
   refine Fintype.sum_equiv (Equiv.funUnique (Fin 1) (Fin N)) _ _ fun x => ?_
+  rw [Equiv.funUnique_apply, Fin.default_eq_zero, add_div, mul_one_div]
+
+/-- The midpoint sums of a continuous function tend to its integral. -/
+theorem tendsto_midpointSum {f : ℝ → ℝ} (hf : Continuous f) :
+    Tendsto (fun N : ℕ => (∑ k : Fin N, f ((2 * k + 1) / (2 * N))) / N) atTop
+      (𝓝 (∫ x in (0 : ℝ)..1, f x)) := by
+  refine (tendsto_equidistantSum hf (1 / 2)).congr fun N => ?_
+  rw [← Fin.sum_univ_eq_sum_range fun k => f ((k + 1 / 2) / N)]
   congr 1
-  rw [Equiv.funUnique_apply, Fin.default_eq_zero]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  congr 1
   ring
 
 variable {ω : ℝ}
