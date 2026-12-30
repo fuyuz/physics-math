@@ -71,6 +71,203 @@ theorem IsForceFieldMotion.momentum_eq (h : IsForceFieldMotion S F w x v) (hF : 
   rw [hvel, hconv]
   field_simp
 
+/-- A damped integral of a function bounded by `M` is at most `M` over the damping rate. -/
+private theorem norm_integral_exp_mul_le {r M u : ℝ} (hr : 0 < r) (hM : 0 ≤ M) (hu : 0 ≤ u)
+    {f : ℝ → ℝ} (hf : ∀ s ∈ Ioc 0 u, ‖f s‖ ≤ M) :
+    ‖∫ s in 0..u, exp (-r * (u - s)) * f s‖ ≤ M / r := by
+  have hle : ‖∫ s in 0..u, exp (-r * (u - s)) * f s‖
+      ≤ ∫ s in 0..u, M * exp (-r * (u - s)) := by
+    refine intervalIntegral.norm_integral_le_of_norm_le hu (ae_of_all _ fun s hs => ?_)
+      (Continuous.intervalIntegrable (by fun_prop) _ _)
+    rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_comm]
+    exact mul_le_mul_of_nonneg_right (hf s hs) (Real.exp_pos _).le
+  have hint : ∫ s in 0..u, exp (-r * (u - s)) = (1 - exp (-r * u)) / r := by
+    have h1 : ∀ s, HasDerivAt (fun s => exp (-r * (u - s)) / r) (exp (-r * (u - s))) s := by
+      intro s
+      have := ((((hasDerivAt_id s).const_sub u).const_mul (-r)).exp).div_const r
+      refine this.congr_deriv ?_
+      simp only [id]
+      field_simp
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => h1 s)
+      (Continuous.intervalIntegrable (by fun_prop) _ _)]
+    simp only [sub_self, mul_zero, exp_zero, sub_zero]
+    ring
+  rw [intervalIntegral.integral_const_mul, hint] at hle
+  refine hle.trans ?_
+  rw [mul_div_assoc', div_le_div_iff_of_pos_right hr]
+  exact mul_le_of_le_one_right hM (by linarith [Real.exp_pos (-r * u)])
+
+/-- The momentum, for bounds on the initial momentum, on the damped integral of the noise and on
+the force along the path. -/
+private theorem norm_momentum_le (hmot : IsForceFieldMotion S F w x v) (hF : Continuous F)
+    (hw : Continuous w) {P₀ ν M u : ℝ} (hP₀ : 0 ≤ P₀) (hν : 0 ≤ ν) (hM : 0 ≤ M) (hu : 0 ≤ u)
+    (h0 : ∀ i, |S.mass * v 0 i| ≤ P₀)
+    (hdamp : ∀ i, |dampedSolution S.rate (fun s => w s i) u| ≤ ν)
+    (hFx : ∀ s ∈ Icc 0 u, ‖F (x s)‖ ≤ M) :
+    ‖S.mass • v u‖ ≤ P₀ + |S.noise| * ν + M / S.rate := by
+  have hr := S.rate_pos
+  refine (pi_norm_le_iff_of_nonneg
+    (add_nonneg (add_nonneg hP₀ (mul_nonneg (abs_nonneg _) hν))
+      (div_nonneg hM hr.le))).2 fun i => ?_
+  rw [Pi.smul_apply, smul_eq_mul, Real.norm_eq_abs, hmot.momentum_eq hF hw i hu]
+  refine (abs_add_three _ _ _).trans (add_le_add (add_le_add ?_ ?_) ?_)
+  · rw [mul_left_comm, abs_mul, abs_of_pos (Real.exp_pos _)]
+    refine (mul_le_of_le_one_left (abs_nonneg _) ?_).trans (h0 i)
+    exact Real.exp_le_one_iff.2 (by have := mul_nonneg hr.le hu; linarith)
+  · rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left (hdamp i) (abs_nonneg _)
+  · rw [← Real.norm_eq_abs]
+    exact norm_integral_exp_mul_le hr hM hu fun s hs =>
+      (norm_le_pi_norm (F (x s)) i).trans (hFx s ⟨hs.1.le, hs.2⟩)
+
+/-- **A bound on the positions that does not depend on a small mass**, by Gronwall's inequality:
+`P₀` bounds the initial momentum, `P + M/r` the momentum if `M` bounds the force along the path,
+and `N` the noise. -/
+private theorem norm_position_le (hF : LipschitzWith K F) (hmot : IsForceFieldMotion S F w x v)
+    {T P₀ P N : ℝ} (hT : 0 ≤ T) (hP₀ : 0 ≤ P₀) (hP : 0 ≤ P)
+    (h0 : ∀ i, |S.mass * v 0 i| ≤ P₀) (hN : ∀ u ∈ Icc 0 T, ‖S.noise • w u‖ ≤ N)
+    (hmom : ∀ M, 0 ≤ M → (∀ s ∈ Icc 0 T, ‖F (x s)‖ ≤ M) → ∀ u ∈ Icc 0 T,
+      ‖S.mass • v u‖ ≤ P + S.mass / S.friction * M)
+    (hm1 : S.mass ≤ 1)
+    (hsmall : S.mass * K * Real.exp (K / S.friction * T) ≤ S.friction ^ 2 / 2) :
+    ∀ u ∈ Icc 0 T, ‖x u‖ ≤ 2 * (‖x 0‖ + (P₀ + P + N) / S.friction + T * ‖F 0‖ / S.friction
+      + ‖F 0‖ / S.friction ^ 2) * Real.exp (K / S.friction * T) := by
+  set γ := S.friction with hγdef
+  have hγ : 0 < γ := S.friction_pos
+  have hm := S.mass_pos
+  set F0 := ‖F 0‖ with hF0
+  have hF00 : 0 ≤ F0 := norm_nonneg _
+  have hFg : ∀ z, ‖F z‖ ≤ F0 + K * ‖z‖ := by
+    intro z
+    have h1 := hF.norm_sub_le z 0
+    rw [sub_zero] at h1
+    have h2 := norm_le_norm_add_norm_sub' (F z) (F 0)
+    linarith
+  have hN0 : 0 ≤ N := (norm_nonneg _).trans (hN 0 ⟨le_rfl, hT⟩)
+  set E := Real.exp (K / γ * T) with hE
+  have hE0 : 0 < E := Real.exp_pos _
+  set B := ‖x 0‖ + (P₀ + P + N) / γ + T * F0 / γ + F0 / γ ^ 2 with hB
+  have hB0 : 0 ≤ B := by positivity
+  have hsub : Icc 0 T ⊆ Ici (0 : ℝ) := fun _ hs => hs.1
+  have hxc : ContinuousOn x (Ici 0) := ((isForceFieldMotion_iff hF.continuous).1 hmot).1
+  obtain ⟨u₀, hu₀, hmax⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 hT)
+    ((hxc.mono hsub).norm)
+  set Sx := ‖x u₀‖ with hSx
+  have hSx0 : 0 ≤ Sx := norm_nonneg _
+  set M := F0 + K * Sx with hM
+  have hM0 : 0 ≤ M := by positivity
+  have hMb : ∀ s ∈ Icc 0 T, ‖F (x s)‖ ≤ M := fun s hs =>
+    (hFg _).trans (add_le_add le_rfl (mul_le_mul_of_nonneg_left (hmax hs) K.coe_nonneg))
+  set A := ‖x 0‖ + (P₀ + P + N + S.mass / γ * M) / γ + T * F0 / γ with hA
+  have hineq : ∀ u ∈ Icc 0 T, ‖x u‖ ≤ A + ∫ s in (0 : ℝ)..u, K / γ * ‖x s‖ := by
+    intro u hu
+    have hxu : ContinuousOn x (uIcc 0 u) := by
+      rw [uIcc_of_le hu.1]
+      exact hxc.mono Icc_subset_Ici_self
+    have hFi : IntervalIntegrable (fun s => ‖F (x s)‖) volume 0 u :=
+      ((hF.continuous.comp_continuousOn hxu).norm).intervalIntegrable
+    have hxi : IntervalIntegrable (fun s => K * ‖x s‖) volume 0 u :=
+      (continuousOn_const.mul hxu.norm).intervalIntegrable
+    have hFint : ∫ s in 0..u, ‖F (x s)‖ ≤ T * F0 + ∫ s in 0..u, K * ‖x s‖ := by
+      refine (intervalIntegral.integral_mono_on hu.1 hFi (intervalIntegrable_const.add hxi)
+        fun s _ => hFg (x s)).trans ?_
+      rw [intervalIntegral.integral_add intervalIntegrable_const hxi,
+        intervalIntegral.integral_const, sub_zero, smul_eq_mul]
+      exact add_le_add (mul_le_mul_of_nonneg_right hu.2 hF00) le_rfl
+    set I := ∫ s in 0..u, K * ‖x s‖ with hI
+    have hI0 : 0 ≤ I := intervalIntegral.integral_nonneg hu.1 fun _ _ => by positivity
+    set c := P₀ + P + N + S.mass / γ * M + T * F0 with hc
+    have hcomp : ‖x u - x 0‖ ≤ (c + I) / γ := by
+      refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => ?_
+      have hp := (hmot i).position u hu.1
+      have hmo := (hmot i).momentum u hu.1
+      rw [← hγdef] at hmo
+      have heq : x u i - x 0 i = (S.mass * v 0 i - S.mass * v u i
+          + (∫ s in 0..u, F (x s) i) + S.noise * w u i) / γ := by
+        rw [eq_div_iff hγ.ne', hp, add_sub_cancel_left, hmo]
+        ring
+      have h1 : |S.mass * v u i| ≤ P + S.mass / γ * M := by
+        have := (norm_le_pi_norm (S.mass • v u) i).trans (hmom M hM0 hMb u hu)
+        rwa [Pi.smul_apply, smul_eq_mul, Real.norm_eq_abs] at this
+      have h2 : |∫ s in 0..u, F (x s) i| ≤ T * F0 + I := by
+        rw [← Real.norm_eq_abs]
+        refine le_trans ?_ hFint
+        refine intervalIntegral.norm_integral_le_of_norm_le hu.1
+          (ae_of_all _ fun s _ => norm_le_pi_norm (F (x s)) i) hFi
+      have h3 : |S.noise * w u i| ≤ N := by
+        have := (norm_le_pi_norm (S.noise • w u) i).trans (hN u hu)
+        rwa [Pi.smul_apply, smul_eq_mul, Real.norm_eq_abs] at this
+      rw [Pi.sub_apply, Real.norm_eq_abs, heq, abs_div, abs_of_pos hγ]
+      refine div_le_div_of_nonneg_right ?_ hγ.le
+      have h4 := abs_add_le (S.mass * v 0 i - S.mass * v u i + ∫ s in 0..u, F (x s) i)
+        (S.noise * w u i)
+      have h5 := abs_add_le (S.mass * v 0 i - S.mass * v u i) (∫ s in 0..u, F (x s) i)
+      have h6 := abs_sub (S.mass * v 0 i) (S.mass * v u i)
+      have h7 := h0 i
+      rw [hc]
+      linarith
+    have hint : ∫ s in (0 : ℝ)..u, K / γ * ‖x s‖ = I / γ := by
+      rw [hI, ← intervalIntegral.integral_div]
+      exact intervalIntegral.integral_congr fun s _ => by ring
+    have h1 := norm_le_norm_add_norm_sub' (x u) (x 0)
+    have h3 : (c + I) / γ = (P₀ + P + N + S.mass / γ * M) / γ + T * F0 / γ + I / γ := by
+      rw [hc, add_div, add_div _ (T * F0)]
+    rw [hint, hA]
+    linarith
+  have hgr := le_mul_exp_of_le_add_integral_Icc (f := fun s => ‖x s‖) (A := A) (c := K / γ)
+    (T := T) (hxc.mono hsub).norm (div_nonneg K.coe_nonneg hγ.le)
+    (fun _ _ => norm_nonneg _) hineq hu₀
+  have hexp : Real.exp (K / γ * u₀) ≤ E :=
+    Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hu₀.2 (div_nonneg K.coe_nonneg hγ.le))
+  have hA0 : 0 ≤ A := by positivity
+  have hAB : A ≤ B + S.mass * K / γ ^ 2 * Sx := by
+    have h1 : S.mass / γ * M / γ ≤ F0 / γ ^ 2 + S.mass * K / γ ^ 2 * Sx := by
+      have h2 : S.mass / γ * M / γ = S.mass * F0 / γ ^ 2 + S.mass * K / γ ^ 2 * Sx := by
+        rw [hM]
+        field_simp
+      rw [h2]
+      exact add_le_add (div_le_div_of_nonneg_right
+        (mul_le_of_le_one_left hF00 hm1) (by positivity)) le_rfl
+    rw [hA, hB, add_div _ (S.mass / γ * M)]
+    linarith
+  have hSxR : Sx ≤ 2 * B * E := by
+    have h1 : Sx ≤ (B + S.mass * K / γ ^ 2 * Sx) * E :=
+      hgr.trans ((mul_le_mul_of_nonneg_left hexp hA0).trans
+        (mul_le_mul_of_nonneg_right hAB hE0.le))
+    have h2 : S.mass * K / γ ^ 2 * Sx * E ≤ 1 / 2 * Sx := by
+      have h3 : S.mass * K * E / γ ^ 2 ≤ 1 / 2 := by
+        rw [div_le_iff₀ (by positivity)]
+        linarith
+      have h4 := mul_le_mul_of_nonneg_right h3 hSx0
+      refine le_of_eq_of_le ?_ h4
+      ring
+    linear_combination 2 * h1 + 2 * h2
+  exact fun u hu => (hmax hu).trans hSxR
+
+/-- The positions of the Langevin equation solve the overdamped equation, with a noise that
+differs from `(σ/γ) w` by the change of the momentum. -/
+private theorem isDrivenSolution_position (hF : Continuous F)
+    (hmot : IsForceFieldMotion S F w x v) :
+    IsDrivenSolution (fun z => S.friction⁻¹ • F z)
+      (fun s => (S.noise / S.friction) • w s - (S.mass / S.friction) • (v s - v 0)) (x 0) x := by
+  have hxc : ContinuousOn x (Ici 0) := ((isForceFieldMotion_iff hF).1 hmot).1
+  refine ⟨hxc, fun u hu => funext fun i => ?_⟩
+  have hxu : ContinuousOn x (uIcc 0 u) := by
+    rw [uIcc_of_le hu]
+    exact hxc.mono Icc_subset_Ici_self
+  have hFi : IntervalIntegrable (fun s => S.friction⁻¹ • F (x s)) volume 0 u :=
+    ((hF.comp_continuousOn hxu).const_smul S.friction⁻¹ :).intervalIntegrable
+  have hcomp := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin d => ℝ)
+    i).intervalIntegral_comp_comm hFi
+  simp only [ContinuousLinearMap.proj_apply, Pi.smul_apply, smul_eq_mul,
+    intervalIntegral.integral_const_mul] at hcomp
+  have hp := (hmot i).position u hu
+  have hmo := (hmot i).momentum u hu
+  simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, ← hcomp]
+  have hγ' := S.friction_pos.ne'
+  field_simp
+  linear_combination S.friction * hp + hmo
+
 /-- **The limit of strong friction**: for every `ε > 0` the positions of all particles with friction
 `γ`, noise strength `σ`, a small enough mass `m` and a small enough initial momentum `m v(0)` stay
 within `ε` of the overdamped motion on `[0, T]`, for the same path `w` of the noise. -/
@@ -128,179 +325,43 @@ theorem exists_norm_sub_le_of_mass_le (hF : LipschitzWith K F) (hγ : 0 < γ) (h
     have := (le_div_iff₀ hκ0).1 (hSm.trans hηκ)
     linarith
   have hr0 : 0 < S.rate := S.rate_pos
-  have hsub : Icc 0 T ⊆ Ici (0 : ℝ) := fun _ hs => hs.1
-  have hxc : ContinuousOn x (Ici 0) := ((isForceFieldMotion_iff hF.continuous).1 hmot).1
   -- the momentum, for a bound `M` on the force along the path
   have hmom : ∀ M, 0 ≤ M → (∀ s ∈ Icc 0 T, ‖F (x s)‖ ≤ M) → ∀ u ∈ Icc 0 T,
       ‖S.mass • v u‖ ≤ η + |σ| * ν + S.mass / γ * M := by
     intro M hM0 hM u hu
-    refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => ?_
-    rw [Pi.smul_apply, smul_eq_mul, Real.norm_eq_abs,
-      hmot.momentum_eq hF.continuous hw i hu.1, hSσ]
-    refine (abs_add_three _ _ _).trans (add_le_add (add_le_add ?_ ?_) ?_)
-    · rw [mul_left_comm, abs_mul, abs_of_pos (Real.exp_pos _)]
-      refine (mul_le_of_le_one_left (abs_nonneg _) ?_).trans (hSv i)
-      exact Real.exp_le_one_iff.2 (by have := mul_nonneg hr0.le hu.1; linarith)
-    · rw [abs_mul]
-      exact mul_le_mul_of_nonneg_left (hdamp i _ ((hκi i).trans hrate) u hu) (abs_nonneg _)
-    · have hle : ‖∫ s in 0..u, exp (-S.rate * (u - s)) * F (x s) i‖
-          ≤ ∫ s in 0..u, M * exp (-S.rate * (u - s)) := by
-        refine intervalIntegral.norm_integral_le_of_norm_le hu.1 (ae_of_all _ fun s hs => ?_)
-          (Continuous.intervalIntegrable (by fun_prop) _ _)
-        rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_comm]
-        exact mul_le_mul_of_nonneg_right ((norm_le_pi_norm (F (x s)) i).trans
-          (hM s ⟨hs.1.le, hs.2.trans hu.2⟩)) (Real.exp_pos _).le
-      have hint : ∫ s in 0..u, exp (-S.rate * (u - s)) = (1 - exp (-S.rate * u)) / S.rate := by
-        have h1 : ∀ s, HasDerivAt (fun s => exp (-S.rate * (u - s)) / S.rate)
-            (exp (-S.rate * (u - s))) s := by
-          intro s
-          have := ((((hasDerivAt_id s).const_sub u).const_mul (-S.rate)).exp).div_const S.rate
-          refine this.congr_deriv ?_
-          simp only [id]
-          field_simp
-        rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => h1 s)
-          (Continuous.intervalIntegrable (by fun_prop) _ _)]
-        simp only [sub_self, mul_zero, exp_zero, sub_zero]
-        ring
-      rw [intervalIntegral.integral_const_mul, hint, Real.norm_eq_abs] at hle
-      refine hle.trans ?_
-      have h1 : (1 - exp (-S.rate * u)) / S.rate ≤ S.mass / γ := by
-        rw [div_le_iff₀ hr0, Particle.rate, hSγ, div_mul_div_cancel₀ hγ.ne', div_self hm.ne']
-        linarith [Real.exp_pos (-(γ / S.mass) * u)]
-      rw [mul_comm]
-      exact mul_le_mul_of_nonneg_right h1 hM0
+    have h := norm_momentum_le hmot hF.continuous hw hη0.le hν0.le hM0 hu.1 hSv
+      (fun i => hdamp i _ ((hκi i).trans hrate) u hu)
+      fun s hs => hM s ⟨hs.1, hs.2.trans hu.2⟩
+    have h' : M / S.rate = S.mass / γ * M := by
+      rw [Particle.rate, hSγ]
+      field_simp
+    rwa [hSσ, h'] at h
   -- a bound on the positions that does not depend on the mass
   have hRb : ∀ u ∈ Icc 0 T, ‖x u‖ ≤ R := by
-    obtain ⟨u₀, hu₀, hmax⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 hT)
-      ((hxc.mono hsub).norm)
-    set Sx := ‖x u₀‖ with hSx
-    have hSx0 : 0 ≤ Sx := norm_nonneg _
-    set M := F0 + K * Sx with hM
-    have hM0 : 0 ≤ M := by positivity
-    have hMb : ∀ s ∈ Icc 0 T, ‖F (x s)‖ ≤ M := fun s hs =>
-      (hFg _).trans (add_le_add le_rfl (mul_le_mul_of_nonneg_left (hmax hs) K.coe_nonneg))
-    set A := ‖x₀‖ + (2 + |σ| + |σ| * Mw + S.mass / γ * M) / γ + T * F0 / γ with hA
-    have hineq : ∀ u ∈ Icc 0 T, ‖x u‖ ≤ A + ∫ s in (0 : ℝ)..u, K / γ * ‖x s‖ := by
-      intro u hu
-      have hxu : ContinuousOn x (uIcc 0 u) := by
-        rw [uIcc_of_le hu.1]
-        exact hxc.mono Icc_subset_Ici_self
-      have hFi : IntervalIntegrable (fun s => ‖F (x s)‖) volume 0 u :=
-        ((hF.continuous.comp_continuousOn hxu).norm).intervalIntegrable
-      have hxi : IntervalIntegrable (fun s => K * ‖x s‖) volume 0 u :=
-        (continuousOn_const.mul hxu.norm).intervalIntegrable
-      have hFint : ∫ s in 0..u, ‖F (x s)‖ ≤ T * F0 + ∫ s in 0..u, K * ‖x s‖ := by
-        refine (intervalIntegral.integral_mono_on hu.1 hFi (intervalIntegrable_const.add hxi)
-          fun s _ => hFg (x s)).trans ?_
-        rw [intervalIntegral.integral_add intervalIntegrable_const hxi,
-          intervalIntegral.integral_const, sub_zero, smul_eq_mul]
-        exact add_le_add (mul_le_mul_of_nonneg_right hu.2 hF00) le_rfl
-      set I := ∫ s in 0..u, K * ‖x s‖ with hI
-      have hI0 : 0 ≤ I := intervalIntegral.integral_nonneg hu.1 fun _ _ => by positivity
-      set c := η + |σ| * ν + S.mass / γ * M + η + T * F0 + |σ| * Mw with hc
-      have hcomp : ‖x u - x₀‖ ≤ (c + I) / γ := by
-        refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => ?_
-        have hFci : ContinuousOn (fun s => F (x s) i) (uIcc 0 u) :=
-          (continuous_apply i).comp_continuousOn (hF.continuous.comp_continuousOn hxu)
-        have hp := (hmot i).position u hu.1
-        have hmo := (hmot i).momentum u hu.1
-        have heq : x u i - x₀ i = (S.mass * v 0 i - S.mass * v u i
-            + (∫ s in 0..u, F (x s) i) + σ * w u i) / γ := by
-          rw [← hx0, eq_div_iff hγ.ne', hp, add_sub_cancel_left, ← hSγ, ← hSσ, hmo]
-          ring
-        have h1 : |S.mass * v u i| ≤ η + |σ| * ν + S.mass / γ * M := by
-          have := (norm_le_pi_norm (S.mass • v u) i).trans (hmom M hM0 hMb u hu)
-          rwa [Pi.smul_apply, smul_eq_mul, Real.norm_eq_abs] at this
-        have h2 : |∫ s in 0..u, F (x s) i| ≤ T * F0 + I := by
-          rw [← Real.norm_eq_abs]
-          refine le_trans ?_ hFint
-          refine intervalIntegral.norm_integral_le_of_norm_le hu.1
-            (ae_of_all _ fun s _ => norm_le_pi_norm (F (x s)) i) hFi
-        have h3 : |σ * w u i| ≤ |σ| * Mw := by
-          rw [abs_mul]
-          refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-          rw [← Real.norm_eq_abs]
-          exact (norm_le_pi_norm (w u) i).trans (hMw u hu)
-        rw [Pi.sub_apply, Real.norm_eq_abs, heq, abs_div, abs_of_pos hγ]
-        refine div_le_div_of_nonneg_right ?_ hγ.le
-        have h4 := abs_add_le (S.mass * v 0 i - S.mass * v u i + ∫ s in 0..u, F (x s) i)
-          (σ * w u i)
-        have h5 := abs_add_le (S.mass * v 0 i - S.mass * v u i) (∫ s in 0..u, F (x s) i)
-        have h6 := abs_sub (S.mass * v 0 i) (S.mass * v u i)
-        have h7 := hSv i
-        rw [hc]
-        linarith
-      have hint : ∫ s in (0 : ℝ)..u, K / γ * ‖x s‖ = I / γ := by
-        rw [hI, ← intervalIntegral.integral_div]
-        exact intervalIntegral.integral_congr fun s _ => by ring
-      have hc2 : c ≤ 2 + |σ| + |σ| * Mw + S.mass / γ * M + T * F0 := by
-        have h1 : |σ| * ν ≤ |σ| := mul_le_of_le_one_right (abs_nonneg _) (min_le_left _ _)
-        rw [hc]
-        linarith
-      have h1 := norm_le_norm_add_norm_sub' (x u) x₀
-      have h2 : (c + I) / γ ≤ (2 + |σ| + |σ| * Mw + S.mass / γ * M + T * F0) / γ + I / γ := by
-        rw [← add_div]
-        exact div_le_div_of_nonneg_right (add_le_add hc2 le_rfl) hγ.le
-      rw [hint, hA]
-      have h3 : (2 + |σ| + |σ| * Mw + S.mass / γ * M + T * F0) / γ
-          = (2 + |σ| + |σ| * Mw + S.mass / γ * M) / γ + T * F0 / γ := add_div _ _ _
-      linarith
-    have hgr := le_mul_exp_of_le_add_integral_Icc (f := fun s => ‖x s‖) (A := A) (c := K / γ)
-      (T := T) (hxc.mono hsub).norm (div_nonneg K.coe_nonneg hγ.le)
-      (fun _ _ => norm_nonneg _) hineq hu₀
-    have hexp : Real.exp (K / γ * u₀) ≤ E :=
-      Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hu₀.2 (div_nonneg K.coe_nonneg hγ.le))
-    have hA0 : 0 ≤ A := by positivity
     have hsmall : S.mass * K * E ≤ γ ^ 2 / 2 := by
       have h1 := (le_div_iff₀ (by positivity : (0 : ℝ) < 2 * (K + 1) * E)).1 (hSm.trans hηE)
       nlinarith [mul_nonneg hm.le hE0.le]
-    have hAB : A ≤ B + S.mass * K / γ ^ 2 * Sx := by
-      have h1 : S.mass / γ * M / γ ≤ F0 / γ ^ 2 + S.mass * K / γ ^ 2 * Sx := by
-        have h2 : S.mass / γ * M / γ = S.mass * F0 / γ ^ 2 + S.mass * K / γ ^ 2 * Sx := by
-          rw [hM]
-          field_simp
-        rw [h2]
-        exact add_le_add (div_le_div_of_nonneg_right
-          (mul_le_of_le_one_left hF00 (hSm.trans hη1)) (by positivity)) le_rfl
-      rw [hA, hB, add_div _ (S.mass / γ * M)]
-      linarith
-    have hSxR : Sx ≤ R := by
-      have h1 : Sx ≤ (B + S.mass * K / γ ^ 2 * Sx) * E :=
-        hgr.trans ((mul_le_mul_of_nonneg_left hexp hA0).trans
-          (mul_le_mul_of_nonneg_right hAB hE0.le))
-      have h2 : S.mass * K / γ ^ 2 * Sx * E ≤ 1 / 2 * Sx := by
-        have h3 : S.mass * K * E / γ ^ 2 ≤ 1 / 2 := by
-          rw [div_le_iff₀ (by positivity)]
-          linarith
-        have h4 := mul_le_mul_of_nonneg_right h3 hSx0
-        refine le_of_eq_of_le ?_ h4
-        ring
-      rw [hR]
-      linear_combination 2 * h1 + 2 * h2
-    exact fun u hu => (hmax hu).trans hSxR
+    have hN : ∀ u ∈ Icc 0 T, ‖S.noise • w u‖ ≤ |σ| * Mw := fun u hu => by
+      rw [norm_smul, hSσ, Real.norm_eq_abs]
+      exact mul_le_mul_of_nonneg_left (hMw u hu) (abs_nonneg _)
+    have hmom' : ∀ M, 0 ≤ M → (∀ s ∈ Icc 0 T, ‖F (x s)‖ ≤ M) → ∀ u ∈ Icc 0 T,
+        ‖S.mass • v u‖ ≤ (1 + |σ|) + S.mass / S.friction * M := fun M hM0 hM u hu => by
+      have h1 : |σ| * ν ≤ |σ| := mul_le_of_le_one_right (abs_nonneg _) (min_le_left _ _)
+      rw [hSγ]
+      exact (hmom M hM0 hM u hu).trans (by linarith)
+    intro u hu
+    have h := norm_position_le hF hmot hT zero_le_one (by positivity : (0 : ℝ) ≤ 1 + |σ|)
+      (fun i => (hSv i).trans hη1) hN hmom' (hSm.trans hη1) (by rw [hSγ]; exact hsmall) u hu
+    rw [hSγ, hx0] at h
+    have e : 1 + (1 + |σ|) + |σ| * Mw = 2 + |σ| + |σ| * Mw := by ring
+    rwa [e] at h
   have hGb : ∀ s ∈ Icc 0 T, ‖F (x s)‖ ≤ G := fun s hs =>
     (hFg _).trans (add_le_add le_rfl (mul_le_mul_of_nonneg_left (hRb s hs) K.coe_nonneg))
   -- the positions solve the overdamped equation up to the momentum
   set n' : ℝ → Fin d → ℝ := fun s => (σ / γ) • w s - (S.mass / γ) • (v s - v 0) with hn'
   have hx' : IsDrivenSolution (fun z => γ⁻¹ • F z) n' x₀ x := by
-    refine ⟨hxc, fun u hu => funext fun i => ?_⟩
-    have hxu : ContinuousOn x (uIcc 0 u) := by
-      rw [uIcc_of_le hu]
-      exact hxc.mono Icc_subset_Ici_self
-    have hFi : IntervalIntegrable (fun s => γ⁻¹ • F (x s)) volume 0 u :=
-      ((hF.continuous.comp_continuousOn hxu).const_smul γ⁻¹ :).intervalIntegrable
-    have hcomp := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin d => ℝ)
-      i).intervalIntegral_comp_comm hFi
-    simp only [ContinuousLinearMap.proj_apply, Pi.smul_apply, smul_eq_mul,
-      intervalIntegral.integral_const_mul] at hcomp
-    have hp := (hmot i).position u hu
-    have hmo := (hmot i).momentum u hu
-    rw [hSγ, hSσ] at hmo
-    simp only [hn', Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, ← hcomp]
-    rw [hx0] at hp
-    have hγ' := hγ.ne'
-    field_simp
-    linear_combination γ * hp + hmo
+    have h := isDrivenSolution_position hF.continuous hmot
+    rwa [hSγ, hSσ, hx0] at h
   obtain ⟨K', hK'⟩ : ∃ K' : ℝ≥0, (K' : ℝ) = K / γ ∧ LipschitzWith K' fun z => γ⁻¹ • F z := by
     refine ⟨NNReal.mk (K / γ) (div_nonneg K.coe_nonneg hγ.le), NNReal.coe_mk _ _,
       LipschitzWith.of_dist_le_mul fun a b => ?_⟩
