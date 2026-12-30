@@ -264,7 +264,8 @@ theorem variance_generator_prodState (A : ∀ β, Observable (EuclideanSpace ℂ
 /-! ### Bounds on the quantum Fisher information -/
 
 /-- A state is **separable** between the parts if it is a mixture of products of pure states of the
-parts. Mixtures of products of mixed states are of this form. -/
+parts. A mixture of products of mixed states is of this form after its factors are decomposed
+into pure states; that step is not proved here. -/
 def IsSeparable (ρ : DensityOperator (ProbeSpace Q)) : Prop :=
   ∃ (n : ℕ) (p : Fin n → ℝ) (hp : ∀ k, 0 ≤ p k) (hsum : ∑ k, p k = 1)
     (φ : Fin n → ∀ β, State (EuclideanSpace ℂ (Q β))),
