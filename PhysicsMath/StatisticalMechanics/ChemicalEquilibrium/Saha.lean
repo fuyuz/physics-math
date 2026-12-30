@@ -3,7 +3,7 @@ module
 public import PhysicsMath.Mathematics.ImplicitMonotone
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecificLimits.Basic
-public import PhysicsMath.StatisticalMechanics.ChemicalEquilibrium.MassAction
+public import PhysicsMath.StatisticalMechanics.ChemicalEquilibrium.VantHoff
 
 /-!
 # Saha's equation
