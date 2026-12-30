@@ -748,7 +748,8 @@ theorem intervalIntegrable_selfEnergyLog {m M Λ p2 : ℝ} (hm : 0 < m) (hM : 0 
   refine ((h Λ (hM.trans hΛ) hpΛ).sub (h M hM hp)).congr_fun (fun x _ => ?_) measurableSet_Ioc
   simp only [Pi.sub_apply, selfEnergyLog, mul_sub]
 
-private theorem tendsto_integral_selfEnergyLogEps {m M Λ p2 : ℝ} (hm : 0 < m) (hM : 0 ≤ M)
+/-- `∫ f [log(Δ_Λ - iε) - log(Δ_M - iε)] → ∫ f log(Δ_Λ/Δ_M)`. -/
+theorem tendsto_integral_selfEnergyLogEps {m M Λ p2 : ℝ} (hm : 0 < m) (hM : 0 ≤ M)
     (hΛ : M ≤ Λ) (hp : p2 < (m + M) ^ 2 ∨ p2 = m ^ 2) {f : ℝ → ℝ} (hf : Continuous f) :
     Tendsto (fun ε => ∫ x in Ioc (0 : ℝ) 1, (f x : ℂ) * selfEnergyLogEps m M Λ ε p2 x)
       (𝓝[>] 0) (𝓝 ((∫ x in (0 : ℝ)..1, f x * selfEnergyLog m M Λ p2 x : ℝ) : ℂ)) := by
