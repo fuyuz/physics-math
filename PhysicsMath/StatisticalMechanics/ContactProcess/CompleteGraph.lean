@@ -186,10 +186,7 @@ theorem integral_survival_birthDeath (hN : N ≠ 0) (hlam : 0 ≤ lam)
   have hr := isRateMatrix_birthDeathRate (N := N) hlam
   have hdist : IsDistribution (q 0) := by
     rw [h0]
-    exact ⟨fun i => by
-      rw [Pi.single_apply]
-      split_ifs
-      exacts [zero_le_one, le_rfl], by simp [Finset.sum_pi_single']⟩
+    exact isDistribution_single _
   set g : Fin (N + 1) → ℝ := fun i => timeFrom N lam i.val with hg
   have hmono : ∀ m, timeFrom N lam m ≤ timeFrom N lam (m + 1) := fun m => by
     rw [timeFrom, timeFrom, sum_Ico_succ_top (b := m + 1) (by omega)]

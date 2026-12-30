@@ -189,10 +189,7 @@ theorem limits_do_not_commute_contact (hlam : 1 < lam)
     isRateMatrix_contactRate (div_nonneg hlam0 (Nat.cast_nonneg _))
   have hstart : ∀ n, IsDistribution (p n 0) := fun n => by
     rw [h0]
-    exact ⟨fun A => by
-      rw [Pi.single_apply]
-      split_ifs
-      exacts [zero_le_one, le_rfl], by simp⟩
+    exact isDistribution_single _
   have hd : ∀ n, ∀ t, 0 ≤ t → IsDistribution (p n t) := fun n t ht =>
     isDistribution_of_solves_Ici (hrate n) (hp n) (hstart n) ht
   have hfrac : ∀ (n : ℕ) (A : Finset (Fin (n + 1))), (A.card : ℝ) / (n + 1 : ℕ) ≤ 1 := fun n A => by

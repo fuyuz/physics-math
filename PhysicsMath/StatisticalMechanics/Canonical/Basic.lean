@@ -42,6 +42,11 @@ structure IsDistribution (p : ι → ℝ) : Prop where
   nonneg : ∀ i, 0 ≤ p i
   sum_eq_one : ∑ i, p i = 1
 
+/-- The distribution concentrated on one state. -/
+theorem isDistribution_single [DecidableEq ι] (i : ι) :
+    IsDistribution (Pi.single i (1 : ℝ)) :=
+  ⟨Pi.single_nonneg.2 zero_le_one, Fintype.sum_pi_single' i 1⟩
+
 /-- The mean energy `∑ pᵢ Eᵢ` of the distribution `p`. -/
 def meanEnergy (E p : ι → ℝ) : ℝ :=
   ∑ i, p i * E i

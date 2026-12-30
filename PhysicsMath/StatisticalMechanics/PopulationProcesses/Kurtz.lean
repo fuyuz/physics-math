@@ -270,12 +270,9 @@ theorem exists_countingProcess_near (hN : IsConservedMass N m) (hc₀ : ∀ s, 0
     refine sum_le_sum fun s _ => ?_
     rw [mul_assoc, mul_comm (c₀ s)]
     exact mul_le_mul_of_nonneg_left (hfloor s) (hN.1 s).le
-  set p₀ : massStates m ((∑ s, m s * c₀ s) * V) → ℝ := Pi.single ⟨n₀, hmem⟩ 1 with hp₀
-  have h₀ : IsDistribution p₀ := ⟨fun n => by
-    rw [hp₀, Pi.single_apply]
-    split_ifs
-    exacts [zero_le_one, le_rfl], by simp [hp₀]⟩
-  obtain ⟨p, h0, hp, hd⟩ := exists_countingProcess (N := N) hV0.le _ h₀
+  obtain ⟨p, h0, hp, hd⟩ :=
+    exists_countingProcess (N := N) hV0.le _ (isDistribution_single (⟨n₀, hmem⟩ :
+      massStates m ((∑ s, m s * c₀ s) * V)))
   refine ⟨p, hp, hd, ?_⟩
   have hsq : ∀ s, ((n₀ s : ℝ) / V - c₀ s) ^ 2 ≤ 1 / V := fun s => by
     have h1 : V * c₀ s < n₀ s + 1 := Nat.lt_floor_add_one _
@@ -291,7 +288,7 @@ theorem exists_countingProcess_near (hN : IsConservedMass N m) (hc₀ : ∀ s, 0
     exact (mul_le_mul h2 (h2.trans h4) (abs_nonneg _) (by positivity)).trans_eq (mul_one _)
   have heval : ∑ n, p 0 n * ∑ s, ((n.1 s : ℝ) / V - c₀ s) ^ 2
       = ∑ s, ((n₀ s : ℝ) / V - c₀ s) ^ 2 := by
-    rw [h0, hp₀, sum_eq_single ⟨n₀, hmem⟩]
+    rw [h0, sum_eq_single ⟨n₀, hmem⟩]
     · rw [Pi.single_eq_same, one_mul]
     · exact fun b _ hb => by rw [Pi.single_eq_of_ne hb, zero_mul]
     · exact fun h => absurd (Finset.mem_univ _) h
