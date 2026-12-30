@@ -1,6 +1,6 @@
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import PhysicsMath.Mathematics.DerivativeSandwich
 public import PhysicsMath.StatisticalMechanics.Fluids.VirialExpansion
 
 /-!
@@ -176,34 +176,12 @@ theorem pressure_expansion (h : IsRepulsive e) (hz : 0 ≤ z) (hV : volume Λ �
       rw [partitionSum, tsum_eq_single 0 fun N hN => by rw [zero_pow hN, zero_div, zero_mul]]
       simp [configIntegral_zero]
     simp [hg, this]
-  have hcont : ∀ t ∈ Ici (0 : ℝ), ContinuousAt g t := fun t ht => (hd t ht).continuousAt
-  -- `g` increases, and `g - (V/2) C² t³` decreases
-  have hmono : MonotoneOn g (Ici 0) := by
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := g') (convex_Ici 0)
-      (fun t ht => (hcont t ht).continuousWithinAt) (fun t ht => ?_) fun t ht => ?_
-    · rw [interior_Ici] at ht ⊢
-      exact (hd t (mem_Ioi.1 ht).le).hasDerivWithinAt
-    · rw [interior_Ici] at ht
-      exact (hb' t ht).1
-  have hanti : AntitoneOn (fun t => g t - V * (1 / 2 * C ^ 2 * t ^ 3)) (Ici 0) := by
-    have hd' : ∀ t, HasDerivAt (fun t : ℝ => V * (1 / 2 * C ^ 2 * t ^ 3))
-        (V * (3 / 2 * C ^ 2 * t ^ 2)) t := fun t => by
-      refine (((hasDerivAt_pow 3 t).const_mul (1 / 2 * C ^ 2)).const_mul V).congr_deriv ?_
-      push_cast
-      ring
-    refine antitoneOn_of_hasDerivWithinAt_nonpos (f' := fun t => g' t - V * (3 / 2 * C ^ 2 * t ^ 2))
-      (convex_Ici 0)
-      (fun t ht => ((hcont t ht).sub (hd' t).continuousAt).continuousWithinAt)
-      (fun t ht => ?_) fun t ht => ?_
-    · rw [interior_Ici] at ht ⊢
-      exact ((hd t (mem_Ioi.1 ht).le).sub (hd' t)).hasDerivWithinAt
-    · rw [interior_Ici] at ht
-      exact sub_nonpos.2 (hb' t ht).2
-  have h1 : 0 ≤ g z := h0.symm.trans_le (hmono self_mem_Ici hz hz)
-  have h2 : g z ≤ V * (1 / 2 * C ^ 2 * z ^ 3) := by
-    have := hanti self_mem_Ici hz hz
-    simp only [h0] at this
-    nlinarith
+  have hd' : ∀ t : ℝ, HasDerivAt (fun t : ℝ => V * (1 / 2 * C ^ 2 * t ^ 3))
+      (V * (3 / 2 * C ^ 2 * t ^ 2)) t := fun t => by
+    refine (((hasDerivAt_pow 3 t).const_mul (1 / 2 * C ^ 2)).const_mul V).congr_deriv ?_
+    push_cast
+    ring
+  obtain ⟨h1, h2⟩ := mem_Icc_of_hasDerivAt hd (fun t _ => hd' t) h0 (by simp) hb' hz
   have h3 : log (partitionSum μ e z) / V - (z + b * z ^ 2) = g z / V := by
     simp only [hg]; field_simp
   rw [h3]
