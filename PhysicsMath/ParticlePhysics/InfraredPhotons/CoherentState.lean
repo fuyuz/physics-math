@@ -314,20 +314,6 @@ noncomputable def softState (e : ℝ) {m : ℝ} (hm : 0 < m) (p p' : Momentum) {
     (E : ℝ) : Fock PhotonSpace :=
   weyl ((memLp_softAmplitude e hm p p' hκ E).toLp _) (vacuum PhotonSpace)
 
-/-- For a coherent state `⟨W(J)Ω, Γ(U) W(J)Ω⟩ = exp(⟪J, U J⟫ - ‖J‖²)`. -/
-private theorem inner_coherent_secondQuant {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] (J : H) (U : H ≃ₗᵢ[ℂ] H) :
-    ⟪weyl J (vacuum H), secondQuant U (weyl J (vacuum H))⟫_ℂ
-      = Complex.exp (⟪J, U J⟫_ℂ - ((‖J‖ ^ 2 : ℝ) : ℂ)) := by
-  have h : ∀ f : H, weyl f (vacuum H) = Complex.exp (-((‖f‖ : ℂ) ^ 2 / 2)) • expVec f := by
-    intro f
-    rw [vacuum, weyl_expVec, weylFactor, add_zero, inner_zero_right, sub_zero]
-  rw [secondQuant_weyl, secondQuant_vacuum, h, h, U.norm_map, inner_smul_left, inner_smul_right,
-    inner_expVec, ← Complex.exp_conj, ← Complex.exp_add, ← Complex.exp_add]
-  congr 1
-  simp only [map_neg, map_div₀, map_pow, conj_ofReal, map_ofNat, ofReal_pow]
-  ring
-
 /-- **The matrix element of the second quantization of a phase** `u(k)`:
 `exp ∫ (u - 1) |J|²`. -/
 theorem inner_softState_secondQuant (e : ℝ) (hm : 0 < m) (p p' : Momentum) (hκ : 0 < κ) (E : ℝ)
@@ -358,7 +344,7 @@ theorem inner_softState_secondQuant (e : ℝ) (hm : 0 < m) (p p' : Momentum) (h�
         - ∫ k, ((‖softAmplitude e m p p' κ E k‖ ^ 2 : ℝ) : ℂ) := by
     rw [← integral_sub hi1 hi2]
     simp only [sub_mul, one_mul]
-  rw [softState, ← hJ, inner_coherent_secondQuant, h1, h2, h3]
+  rw [softState, ← hJ, inner_weyl_secondQuant, ← Complex.ofReal_pow, h1, h2, h3]
 
 private theorem norm_exp_phase (θ : ℝ) : ‖Complex.exp (θ * I)‖ = 1 := norm_exp_ofReal_mul_I θ
 

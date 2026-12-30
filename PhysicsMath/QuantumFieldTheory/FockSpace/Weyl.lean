@@ -24,6 +24,8 @@ with bounded operators.
 - `weyl_weyl`: `W(f) W(g) = e^{-i Im⟪f, g⟫} W(f + g)`
 - `weyl_commute_iff`: `W(f)` and `W(g)` commute iff `Im⟪f, g⟫ ∈ πℤ`
 - `continuous_weyl`: strong continuity
+- `weyl_vacuum`: `W(f) Ω = e^{-‖f‖²/2} e(f)`
+- `inner_weyl_secondQuant`: `⟨W(f)Ω, Γ(U) W(f)Ω⟩ = e^{⟨f, Uf⟩ - ‖f‖²}`
 - `inner_vacuum_weyl_vacuum`: `⟪Ω, W(f) Ω⟫ = e^{-‖f‖²/2}`
 - `secondQuant_weyl`: `Γ(U) W(f) = W(U f) Γ(U)`
 - `continuous_secondQuant`
@@ -194,12 +196,15 @@ theorem continuous_weyl (ψ : Fock 𝓗) : Continuous fun f : 𝓗 => weyl f ψ 
     fun_prop
   exact h.smul (continuous_expVec.comp (continuous_add_const g))
 
+/-- **The displaced vacuum is a coherent state**: `W(f) Ω = e^{-‖f‖²/2} e(f)`. -/
+theorem weyl_vacuum (f : 𝓗) :
+    weyl f (vacuum 𝓗) = Complex.exp (-((‖f‖ : ℂ) ^ 2 / 2)) • expVec f := by
+  rw [vacuum, weyl_expVec, weylFactor, inner_zero_right, sub_zero, add_zero]
+
 /-- `⟪Ω, W(f) Ω⟫ = e^{-‖f‖²/2}`. -/
 theorem inner_vacuum_weyl_vacuum (f : 𝓗) :
     ⟪vacuum 𝓗, weyl f (vacuum 𝓗)⟫_ℂ = Complex.exp (-((‖f‖ : ℂ) ^ 2 / 2)) := by
-  nth_rw 2 [vacuum]
-  rw [weyl_expVec, inner_smul_right, inner_vacuum_expVec, mul_one, weylFactor,
-    inner_zero_right, sub_zero]
+  rw [weyl_vacuum, inner_smul_right, inner_vacuum_expVec, mul_one]
 
 /-! ### Second quantization -/
 
@@ -229,6 +234,17 @@ noncomputable def secondQuant : (𝓗 ≃ₗᵢ[ℂ] 𝓗) →* (Fock 𝓗 ≃�
 theorem secondQuant_expVec (U : 𝓗 ≃ₗᵢ[ℂ] 𝓗) (f : 𝓗) :
     secondQuant U (expVec f) = expVec (U f) :=
   secondQuantEquiv_expVec U f
+
+/-- `⟨W(f)Ω, Γ(U) W(f)Ω⟩ = e^{⟨f, Uf⟩ - ‖f‖²}`: the amplitude of a coherent state after a time
+evolution `U`. -/
+theorem inner_weyl_secondQuant (U : 𝓗 ≃ₗᵢ[ℂ] 𝓗) (f : 𝓗) :
+    ⟪weyl f (vacuum 𝓗), secondQuant U (weyl f (vacuum 𝓗))⟫_ℂ
+      = Complex.exp (⟪f, U f⟫_ℂ - (‖f‖ : ℂ) ^ 2) := by
+  rw [weyl_vacuum, map_smul, secondQuant_expVec, inner_smul_left, inner_smul_right, inner_expVec,
+    ← Complex.exp_conj, ← Complex.exp_add, ← Complex.exp_add]
+  congr 1
+  rw [map_neg, map_div₀, map_pow, Complex.conj_ofReal, map_ofNat]
+  ring
 
 /-- `Γ(U) Ω = Ω`. -/
 @[simp]
