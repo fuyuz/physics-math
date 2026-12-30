@@ -254,7 +254,8 @@ theorem existsUnique_rayleighRoot (hκ : κ < 1) : ∃! ξ, ξ ∈ Ioo 0 1 ∧ r
   have h1 : rayleighCubic κ 1 = 1 := by unfold rayleighCubic; ring
   have hcont : Continuous (rayleighCubic κ) := by unfold rayleighCubic; fun_prop
   obtain ⟨ξ, hξ, hr⟩ := intermediate_value_Ioo zero_le_one hcont.continuousOn
-    (show (0 : ℝ) ∈ Ioo (rayleighCubic κ 0) (rayleighCubic κ 1) from ⟨h0, by rw [h1]; exact one_pos⟩)
+    (show (0 : ℝ) ∈ Ioo (rayleighCubic κ 0) (rayleighCubic κ 1) from
+      ⟨h0, by rw [h1]; exact one_pos⟩)
   refine ⟨ξ, ⟨hξ, hr⟩, fun y ⟨hy, hyr⟩ => ?_⟩
   by_contra hne
   -- with two roots `ξ` and `y` the third one is `8 - ξ - y > 1`, and the cubic is negative at `1`

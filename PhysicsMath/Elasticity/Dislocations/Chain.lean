@@ -139,12 +139,15 @@ theorem contDiff_kinkProfile : ContDiff ℝ 2 kinkProfile := by
   unfold kinkProfile
   exact contDiff_const.mul (contDiff_exp.arctan)
 
+/-- The kink starts at `0`. -/
 theorem tendsto_kinkProfile_atBot : Tendsto kinkProfile atBot (𝓝 0) := by
   have h := ((continuous_arctan.tendsto 0).comp tendsto_exp_atBot).const_mul 4
   rwa [arctan_zero, mul_zero] at h
 
+/-- The kink ends at `2π`. -/
 theorem tendsto_kinkProfile_atTop : Tendsto kinkProfile atTop (𝓝 (2 * π)) := by
-  have h := ((tendsto_arctan_atTop.mono_right nhdsWithin_le_nhds).comp tendsto_exp_atTop).const_mul 4
+  have h := ((tendsto_arctan_atTop.mono_right nhdsWithin_le_nhds).comp
+    tendsto_exp_atTop).const_mul 4
   rwa [show 4 * (π / 2) = 2 * π by ring] at h
 
 private theorem hasDerivAt_shifted (g γ c u : ℝ) :

@@ -19,8 +19,9 @@ ordinary differential equations for the profiles.
 - `SatisfiesProfileEquations ρ lam mu k c U V W z`
 
 ## Main results
-- `isSolutionAt_surfaceWave`, `isSolutionAt_surfaceWave_iff`: the equations of motion at all events at the depth `z` are the
-  equations of the profiles at `z`
+- `isSolutionAt_surfaceWave`, `isSolutionAt_surfaceWave_iff`: the equations of motion at all
+  events at the depth `z` are the equations
+  of the profiles at `z`
 - `stress_surfaceWave`: the traction on the planes `z = const`
 
 ## References

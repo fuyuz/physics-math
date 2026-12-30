@@ -32,7 +32,8 @@ private theorem norm_exp_sub_sum_le {z : ℂ} (hz : ‖z‖ ≤ 6) :
 theorem abs_cos_sub_taylor_le {x : ℝ} (hx : |x| ≤ 6) :
     |Real.cos x - (1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720 + x ^ 8 / 40320 - x ^ 10 / 3628800)|
       ≤ |x| ^ 12 / 239500800 := by
-  have hn : ‖(x : ℂ) * I‖ = |x| := by rw [Complex.norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs]
+  have hn : ‖(x : ℂ) * I‖ = |x| := by
+    rw [Complex.norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs]
   have h := (abs_re_le_norm _).trans (norm_exp_sub_sum_le (z := (x : ℂ) * I) (hn.le.trans hx))
   have hsum : (∑ m ∈ range 12, ((x : ℂ) * I) ^ m / (m.factorial : ℂ)).re
       = 1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720 + x ^ 8 / 40320 - x ^ 10 / 3628800 := by

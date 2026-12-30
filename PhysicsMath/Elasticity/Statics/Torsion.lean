@@ -130,7 +130,8 @@ theorem stress_torsionDisp (lam mu φ : ℝ) (x : Event) :
   unfold stress
   rw [gradient_torsionDisp]
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [isotropicStress, Matrix.trace_fin_three, Matrix.vecHead, Matrix.vecTail, mul_assoc]
+  fin_cases i <;> fin_cases j <;> 
+    simp [isotropicStress, Matrix.trace_fin_three, Matrix.vecHead, Matrix.vecTail, mul_assoc]
 
 /-- **The sides are free**: the traction on a cylinder around the axis vanishes. -/
 theorem torsion_sides_free (lam mu φ : ℝ) (x : Event) (i : Fin 3) :

@@ -261,7 +261,8 @@ theorem stress_kolosovDisp (hmu : mu ≠ 0) (h : lam + mu ≠ 0) (hφ : Differen
   have hk : gradient (kolosovDisp lam mu φ ψ) x = _ := hg
   unfold stress
   rw [hk]
-  simp only [isotropicStress, kolosovPsi, Matrix.add_apply, Matrix.smul_apply, Matrix.transpose_apply,
+  simp only [isotropicStress, kolosovPsi, Matrix.add_apply, Matrix.smul_apply,
+    Matrix.transpose_apply,
     Matrix.trace_fin_three, Matrix.one_apply, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val,
     Matrix.empty_val', Matrix.cons_val_fin_one, _root_.smul_apply, reCLM_apply, imCLM_apply,
     smul_eq_mul, add_re, sub_re, mul_re, add_im, sub_im, mul_im, conj_re, conj_im, I_re, I_im,

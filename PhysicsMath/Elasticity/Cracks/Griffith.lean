@@ -70,6 +70,7 @@ private theorem integral_sqrt_sq_sub_sq (ha : 0 ≤ a) :
   field_simp at h1
   linear_combination -(1 / 2 : ℝ) * h1
 
+/-- The work released by the crack is `π τ² a²/(2 mu)`. -/
 theorem crackWork_eq (mu τ : ℝ) (ha : 0 ≤ a) : crackWork mu τ a = π * τ ^ 2 * a ^ 2 / (2 * mu) := by
   rw [crackWork, intervalIntegral.integral_const_mul, integral_sqrt_sq_sub_sq ha]
   ring
@@ -133,6 +134,7 @@ theorem strictAntiOn_crackEnergy (hΓ : 0 ≤ Γ) (hmu : 0 < mu) (hτ : τ ≠ 0
     pow_lt_pow_left₀ (sub_lt_sub_right hxy _) (sub_nonneg.2 hx) two_ne_zero
   linarith [mul_lt_mul_of_pos_left h hk]
 
+/-- The energy of a long crack falls without bound: the body breaks. -/
 theorem tendsto_crackEnergy_atTop (hΓ : 0 ≤ Γ) (hmu : 0 < mu) (hτ : τ ≠ 0) :
     Tendsto (crackEnergy Γ mu τ) atTop atBot := by
   have hk : 0 < π * τ ^ 2 / (2 * mu) := by positivity

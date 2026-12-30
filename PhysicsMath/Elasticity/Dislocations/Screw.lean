@@ -195,6 +195,7 @@ theorem not_exists_screwDisplacement (hb : b ≠ 0) :
 noncomputable def screwEnergy (lam mu b r₀ R : ℝ) : ℝ :=
   ∫ z in annulus r₀ R, hookeEnergy lam mu (screwDistortion b z)
 
+/-- The energy density `mu b²/(8π² r²)` of a screw dislocation. -/
 theorem hookeEnergy_screwDistortion (lam mu b : ℝ) (z : ℂ) :
     hookeEnergy lam mu (screwDistortion b z) = mu * b ^ 2 / (8 * π ^ 2) * (‖z‖ ^ 2)⁻¹ := by
   have h : hookeEnergy lam mu (screwDistortion b z) = mu / 2 * normSq (screwGradient b z) := by

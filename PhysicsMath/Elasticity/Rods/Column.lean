@@ -142,9 +142,11 @@ private theorem mem_greenhillSet_iff : c ∈ greenhillSet ↔ c ≤ greenhillCon
   ⟨fun h => le_csSup bddAbove_greenhillSet h, fun h φ hφ =>
     (mul_le_mul_of_nonneg_right h (weighted_nonneg φ)).trans (greenhillConstant_mem φ hφ)⟩
 
+/-- The lower bound `π²/4` for Greenhill's constant. -/
 theorem pi_sq_div_four_le_greenhillConstant : π ^ 2 / 4 ≤ greenhillConstant :=
   mem_greenhillSet_iff.1 pi_sq_div_four_mem
 
+/-- The upper bound `8.31` for Greenhill's constant, from a trial shape. -/
 theorem greenhillConstant_le : greenhillConstant ≤ 8.31 :=
   le_of_mem_greenhillSet greenhillConstant_mem
 
