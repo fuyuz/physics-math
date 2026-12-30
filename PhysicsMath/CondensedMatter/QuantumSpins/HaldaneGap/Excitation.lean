@@ -48,13 +48,8 @@ noncomputable def akltSpinWave (N : ℕ) : Config (fun _ : Fin N => Fin (2 + 1))
 private theorem akltBond_relabel {Λ : Type*} [Fintype Λ] [DecidableEq Λ] (e : Λ ≃ Λ) {i j : Λ}
     (hij : i ≠ j) (σ τ : Config fun _ : Λ => Fin (2 + 1)) :
     akltBond (e i) (e j) σ τ = akltBond i j (σ ∘ e) (τ ∘ e) := by
-  have h : (∀ z, z ≠ e i → z ≠ e j → σ z = τ z) ↔ ∀ z, z ≠ i → z ≠ j → σ (e z) = τ (e z) := by
-    refine ⟨fun h z hi hj => h _ (e.injective.ne hi) (e.injective.ne hj), fun h z hi hj => ?_⟩
-    have := h (e.symm z) (fun h => hi (by rw [← h, e.apply_symm_apply]))
-      fun h => hj (by rw [← h, e.apply_symm_apply])
-    rwa [e.apply_symm_apply] at this
-  rw [akltBond_apply hij, akltBond_apply (e.injective.ne hij)]
-  simp only [Function.comp_apply, h]
+  rw [← embedSites_akltBond e.injective hij, embedSites_apply,
+    ite_eq_left fun z hz => absurd (e.apply_symm_apply z) (hz _)]
 
 /-- A sum over the configurations of the ring is invariant under rotations. -/
 private theorem sum_rotate {L : ℕ} [NeZero L] (x : Fin L) (f : (Fin L → Fin 3) → ℂ) :
@@ -87,10 +82,13 @@ private theorem star_akltSpinWave (N : ℕ) : star (akltSpinWave N) = akltSpinWa
   rw [mz, star_mul', star_pow, star_neg, star_one, star_sub, star_one, star_natCast]
 
 /-- **The spin wave is orthogonal to the ground state.** -/
-theorem akltState_dotProduct_akltSpinWave (m : ℕ) :
-    star (akltState (2 * m + 4)) ⬝ᵥ akltSpinWave (2 * m + 4) = 0 := by
-  set ψ := akltState (2 * m + 4) with hψ
-  have h : ∀ x : Fin (2 * m + 4), star ψ ⬝ᵥ (spin 2 x 2 *ᵥ ψ)
+theorem akltState_dotProduct_akltSpinWave {N : ℕ} (hN : Even N) :
+    star (akltState N) ⬝ᵥ akltSpinWave N = 0 := by
+  rcases eq_or_ne N 0 with rfl | hN0
+  · simp [akltSpinWave]
+  have : NeZero N := ⟨hN0⟩
+  set ψ := akltState N with hψ
+  have h : ∀ x : Fin N, star ψ ⬝ᵥ (spin 2 x 2 *ᵥ ψ)
       = star ψ ⬝ᵥ (spin 2 0 2 *ᵥ ψ) := by
     intro x
     rw [hψ, star_akltState]
@@ -101,7 +99,7 @@ theorem akltState_dotProduct_akltSpinWave (m : ℕ) :
       rw [akltState_rotate, zero_add]
   rw [akltSpinWave, dotProduct_sum]
   simp only [← hψ, dotProduct_smul, h, smul_eq_mul]
-  rw [← sum_mul, Fin.sum_neg_one_pow, ite_eq_left ⟨m + 2, by omega⟩, zero_mul]
+  rw [← sum_mul, Fin.sum_neg_one_pow, ite_eq_left hN, zero_mul]
 
 /-- The sum over the distances of the staggered correlations. -/
 private theorem sum_pow_three (n : ℕ) :
@@ -190,32 +188,18 @@ theorem akltSpinWave_dotProduct_self (m : ℕ) :
   have hcorr : ∀ a : Fin (2 * m + 3), (-1) ^ ((a.succ : Fin (2 * m + 4)) : ℕ) * c 0 a.succ
       = 4 / 3 * (3 ^ (2 * m + 3 - (a : ℕ)) + 3 ^ ((a : ℕ) + 1)) := by
     intro a
-    obtain ⟨β, hβ⟩ : ∃ β, 2 * m + 4 = a + β + 2 := ⟨2 * m + 2 - a, by omega⟩
-    have h := akltState_correlation a β
     have hc0 : c 0 a.succ = 4 / 3 * (-1) ^ ((a : ℕ) + 1)
-        * (3 ^ (β + 1) + (-1) ^ ((a : ℕ) + β + 2) * 3 ^ ((a : ℕ) + 1)) := by
-      rw [← h]
-      have key : ∀ (L : ℕ) [NeZero L] (r : Fin L), star (akltState L) ⬝ᵥ
-          ((spin 2 0 2 * spin 2 r 2) *ᵥ akltState L)
-          = ∑ σ : Fin L → Fin 3, mz (σ 0) * mz (σ r) * (akltState L σ * akltState L σ) := by
-        intro L _ r
-        rw [star_akltState, dotProduct]
-        refine sum_congr rfl fun σ _ => ?_
-        rw [← mulVec_mulVec, spin_two_mulVec_apply, spin_two_mulVec_apply]
-        ring
-      have : ∀ (L : ℕ) [NeZero L] (hL : 2 * m + 4 = L) (r : Fin L), (r : ℕ) = a + 1 →
-          c 0 a.succ = ∑ σ : Fin L → Fin 3,
-            mz (σ 0) * mz (σ r) * (akltState L σ * akltState L σ) := by
-        rintro L _ rfl r hr
-        rw [show r = a.succ from Fin.ext (hr.trans (Fin.val_succ a).symm)]
-      rw [key]
-      exact this _ hβ _ rfl
-    have heven : (-1 : ℂ) ^ ((a : ℕ) + β + 2) = 1 := by
-      rw [← hβ]
-      exact Even.neg_one_pow ⟨m + 2, by omega⟩
+        * (3 ^ (2 * m + 3 - (a : ℕ)) + 3 ^ ((a : ℕ) + 1)) := by
+      have h := akltState_correlation (Fin.succ_ne_zero a)
+      have heven : (-1 : ℂ) ^ (2 * m + 3 + 1) = 1 := Even.neg_one_pow ⟨m + 2, by ring⟩
+      rw [Fin.val_succ, heven, one_mul, Nat.add_sub_add_right] at h
+      rw [← h, star_akltState, dotProduct]
+      refine sum_congr rfl fun σ _ => ?_
+      rw [← mulVec_mulVec, spin_two_mulVec_apply, spin_two_mulVec_apply]
+      ring
     have hsq : (-1 : ℂ) ^ ((a : ℕ) + 1) * (-1) ^ ((a : ℕ) + 1) = 1 := by
       rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-    rw [Fin.val_succ, hc0, heven, one_mul, show β + 1 = 2 * m + 3 - (a : ℕ) by omega]
+    rw [Fin.val_succ, hc0]
     linear_combination (4 / 3 * (3 ^ (2 * m + 3 - (a : ℕ)) + 3 ^ ((a : ℕ) + 1)) : ℂ) * hsq
   rw [hexp]
   simp only [hdist, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
@@ -299,25 +283,19 @@ private theorem sqNorm_bond_zero (m : ℕ)
   have hreal : ∀ (a b : Fin 3) (τ : Fin (2 * m + 2) → Fin 3),
       star (trace (bondMatrix a b * akltWord τ)) = trace (bondMatrix a b * akltWord τ) := by
     intro a b τ
-    have hA : ∀ a, (akltMatrix a).map (starRingEnd ℂ) = akltMatrix a := by
-      intro a
-      ext i j
-      fin_cases a <;> fin_cases i <;> fin_cases j <;> simp [akltMatrix, map_ofNat]
-    have hW : (starRingEnd ℂ).mapMatrix (akltWord τ) = akltWord τ := by
-      rw [akltWord, map_list_prod, List.map_ofFn]
-      simp only [Function.comp_def, RingHom.mapMatrix_apply, hA]
     have hC : (starRingEnd ℂ).mapMatrix (bondMatrix a b) = bondMatrix a b := by
       ext i j
-      have hA' : ∀ k, (starRingEnd ℂ).mapMatrix (akltMatrix k) = akltMatrix k := hA
       simp only [bondMatrix, RingHom.mapMatrix_apply, map_apply, Matrix.smul_apply,
         Matrix.sum_apply, smul_eq_mul, map_mul, map_sum]
       refine congrArg₂ _ (by rw [map_inv₀, map_ofNat]) (sum_congr rfl fun k _ =>
         sum_congr rfl fun l _ => ?_)
       have h := congrFun (congrFun (show (starRingEnd ℂ).mapMatrix (akltMatrix k * akltMatrix l)
-        = akltMatrix k * akltMatrix l by rw [map_mul, hA', hA']) i) j
+        = akltMatrix k * akltMatrix l by
+          rw [map_mul, map_conj_akltMatrix, map_conj_akltMatrix]) i) j
       rw [RingHom.mapMatrix_apply, map_apply] at h
       rw [h, map_intCast, mz, mz, map_sub, map_sub, map_sub, map_one, map_natCast, map_natCast]
-    rw [← starRingEnd_apply, AddMonoidHom.map_trace, ← RingHom.mapMatrix_apply, map_mul, hC, hW]
+    rw [← starRingEnd_apply, AddMonoidHom.map_trace, ← RingHom.mapMatrix_apply, map_mul, hC,
+      map_conj_akltWord]
   have hsum : ∀ f : (Fin (2 * m + 4) → Fin 3) → ℂ, ∑ σ, f σ
       = ∑ a, ∑ b, ∑ τ : Fin (2 * m + 2) → Fin 3,
           f (Fin.cons (α := fun _ => Fin 3) a (Fin.cons (α := fun _ => Fin 3) b τ)) := by
@@ -330,11 +308,7 @@ private theorem sqNorm_bond_zero (m : ℕ)
       trace (C * akltWord τ) * trace (C * akltWord τ)
         = trace ((C ⊗ₖ C) * akltTransfer ^ (2 * m + 2)) := by
     intro C
-    have h : akltTransfer ^ (2 * m + 2)
-        = ∑ τ : Fin (2 * m + 2) → Fin 3, akltWord τ ⊗ₖ akltWord τ := by
-      rw [akltTransfer, ← List.prod_replicate, ← List.ofFn_const, ← sum_prod_ofFn]
-      exact sum_congr rfl fun τ _ => prod_ofFn_kronecker _ _
-    rw [h, mul_sum, trace_sum]
+    rw [akltTransfer_pow_eq_sum, mul_sum, trace_sum]
     exact sum_congr rfl fun τ _ => by rw [← mul_kronecker_mul, trace_kronecker]
   have heven : (-1 : ℂ) ^ (2 * m + 2) = 1 := Even.neg_one_pow ⟨m + 1, by ring⟩
   obtain ⟨t1, t2⟩ := trace_sum_bondMatrix
@@ -351,8 +325,7 @@ private theorem akltSpinWave_dotProduct_hamiltonian (m : ℕ) :
     star (akltSpinWave (2 * m + 4)) ⬝ᵥ
         (akltHamiltonian (2 * m + 4) *ᵥ akltSpinWave (2 * m + 4))
       = (2 * m + 4) * (20 / 3 * (3 ^ (2 * m + 2) - 1)) := by
-  have hne : ∀ x : Fin (2 * m + 4), x ≠ x + 1 := fun x h =>
-    one_ne_zero (add_left_cancel (h.symm.trans (add_zero x).symm))
+  have hne : ∀ x : Fin (2 * m + 4), x ≠ x + 1 := fun x => left_eq_add.not.2 one_ne_zero
   set ψ := akltState (2 * m + 4) with hψ
   set v : Fin (2 * m + 4) → Config (fun _ : Fin (2 * m + 4) => Fin (2 + 1)) → ℂ :=
     fun b σ => (mz (σ b) - mz (σ (b + 1))) * ψ σ with hv
@@ -361,9 +334,8 @@ private theorem akltSpinWave_dotProduct_hamiltonian (m : ℕ) :
       = (-1 : ℂ) ^ (b : ℕ) • (akltBond b (b + 1) *ᵥ v b) := by
     intro b
     have hzero : akltBond b (b + 1) *ᵥ ψ = 0 := by
-      have h := akltHamiltonian_mulVec_akltState (2 * m + 2)
-      exact mulVec_eq_zero_of_sum_posSemidef (fun y _ => posSemidef_akltBond (hne y)) h
-        (mem_univ b)
+      exact mulVec_eq_zero_of_sum_posSemidef (fun _ _ => posSemidef_akltBond _ _)
+        (akltHamiltonian_mulVec_akltState _) (mem_univ b)
     have hsign : (-1 : ℂ) ^ ((b + 1 : Fin (2 * m + 4)) : ℕ) = -(-1) ^ (b : ℕ) := by
       have h : (-1 : ℂ) ^ (((b : ℕ) + 1) % (2 * m + 4)) = (-1) ^ ((b : ℕ) + 1) := by
         rw [neg_one_pow_eq_pow_mod_two, Nat.mod_mod_of_dvd _ ⟨m + 2, by ring⟩,
@@ -471,9 +443,10 @@ theorem exists_akltHamiltonian_excitation (m : ℕ) :
       → star v ⬝ᵥ akltSpinWave (2 * m + 4) = 0 := by
     intro v hv
     obtain ⟨c, rfl⟩ := (akltHamiltonian_mulVec_eq_zero_iff (2 * m + 1) v).1 hv
-    rw [star_smul, smul_dotProduct, akltState_dotProduct_akltSpinWave, smul_zero]
+    rw [star_smul, smul_dotProduct,
+      akltState_dotProduct_akltSpinWave ⟨m + 2, by ring⟩, smul_zero]
   obtain ⟨E, v, hv, hE, hE0, hle⟩ := exists_eigenvalue_of_quadForm_le
-    (posSemidef_akltHamiltonian (2 * m + 2)).isHermitian hu hker (akltSpinWave_energy m).le
+    (posSemidef_akltHamiltonian _).isHermitian hu hker (akltSpinWave_energy m).le
   refine ⟨E, v, hv, hE,
     (akltHamiltonian_eigenvalue_eq_zero_or_le (2 * m) hv hE).resolve_left hE0, hle.trans_lt ?_⟩
   rw [div_lt_iff₀ (by linarith)]

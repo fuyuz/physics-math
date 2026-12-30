@@ -87,7 +87,7 @@ theorem akltState_alternating {L : ℕ} {σ : Fin L → Fin 3} (h : akltState L 
   have hzero : akltMatrix (σ i) * akltMatrix 1 ^ (j - i - 1 : ℕ) * akltMatrix (σ j) = 0 := by
     rw [← he]
     exact akltMatrix_mul_pow_mul hi _
-  rw [akltState, ← hl, hsplit, List.prod_append, List.prod_append, List.prod_cons,
+  rw [akltState, akltWord, ← hl, hsplit, List.prod_append, List.prod_append, List.prod_cons,
     List.prod_cons, List.prod_replicate, ← mul_assoc (akltMatrix (σ i) * _), hzero, zero_mul,
     mul_zero, trace_zero]
 
@@ -200,9 +200,7 @@ private theorem trace_string :
       Matrix.add_apply, kroneckerMap_apply, Matrix.sub_apply, Matrix.smul_apply]
     norm_num
 
-/-- **The string order of the AKLT state** on the ring of `α + β + 2` sites, between sites at the
-distance `r = α + 1`: the expectation value does not depend on the distance. -/
-theorem akltState_stringOrder (α β : ℕ) :
+private theorem akltState_stringOrder_aux (α β : ℕ) :
     star (akltState (α + β + 2)) ⬝ᵥ (akltStringOperator (⟨α + 1, by omega⟩ : Fin (α + β + 2))
         *ᵥ akltState (α + β + 2))
       = -(4 / 9) * (3 ^ (α + β + 2) + 9 * (-1) ^ (α + β + 2)) := by
@@ -243,14 +241,23 @@ theorem akltState_stringOrder (α β : ℕ) :
     t4, smul_eq_mul]
   ring
 
+/-- **The string order of the AKLT state** on the ring of `L` sites, between sites at the distance
+`r ≠ 0`: the expectation value does not depend on the distance. -/
+theorem akltState_stringOrder {L : ℕ} [NeZero L] {r : Fin L} (hr : r ≠ 0) :
+    star (akltState L) ⬝ᵥ (akltStringOperator r *ᵥ akltState L)
+      = -(4 / 9) * (3 ^ L + 9 * (-1) ^ L) := by
+  obtain ⟨α, hα⟩ := Nat.exists_eq_succ_of_ne_zero (Fin.val_ne_zero_iff.2 hr)
+  obtain ⟨β, rfl⟩ : ∃ β, L = α + β + 2 := ⟨L - α - 2, by omega⟩
+  have hlt : α + 1 < α + β + 2 := by omega
+  obtain rfl : r = ⟨α + 1, hlt⟩ := Fin.ext hα
+  exact akltState_stringOrder_aux α β
+
 /-- The string order parameter as the quotient by the norm of the state. -/
-theorem akltState_stringOrder_div (α β : ℕ) :
-    star (akltState (α + β + 2)) ⬝ᵥ (akltStringOperator (⟨α + 1, by omega⟩ : Fin (α + β + 2))
-          *ᵥ akltState (α + β + 2))
-        / (star (akltState (α + β + 2)) ⬝ᵥ akltState (α + β + 2))
-      = -(4 / 9) * (3 ^ (α + β + 2) + 9 * (-1) ^ (α + β + 2))
-        / (3 ^ (α + β + 2) + 3 * (-1) ^ (α + β + 2)) := by
-  rw [akltState_stringOrder, akltState_dotProduct_self]
+theorem akltState_stringOrder_div {L : ℕ} [NeZero L] {r : Fin L} (hr : r ≠ 0) :
+    star (akltState L) ⬝ᵥ (akltStringOperator r *ᵥ akltState L)
+        / (star (akltState L) ⬝ᵥ akltState L)
+      = -(4 / 9) * (3 ^ L + 9 * (-1) ^ L) / (3 ^ L + 3 * (-1) ^ L) := by
+  rw [akltState_stringOrder hr, akltState_dotProduct_self]
 
 /-- **The string order does not decay**: for every distance `r = α + 1` it tends to `-4/9` on long
 rings, while the spin correlation decays as `(-1/3)^r`. -/
@@ -259,10 +266,8 @@ theorem tendsto_akltState_stringOrder (α : ℕ) :
           ⬝ᵥ (akltStringOperator (⟨α + 1, by omega⟩ : Fin (α + β + 2)) *ᵥ akltState (α + β + 2))
         / (star (akltState (α + β + 2)) ⬝ᵥ akltState (α + β + 2)))
       atTop (𝓝 (-(4 / 9))) := by
-  have hq : Tendsto (fun N : ℕ => (-1 / 3 : ℂ) ^ N) atTop (𝓝 0) := by
-    refine tendsto_pow_atTop_nhds_zero_of_norm_lt_one ?_
-    rw [norm_div, norm_neg, norm_one, RCLike.norm_ofNat]
-    norm_num
+  have hq : Tendsto (fun N : ℕ => (-1 / 3 : ℂ) ^ N) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_norm_lt_one norm_neg_one_third_lt_one
   have h : Tendsto (fun N : ℕ => -(4 / 9) * (1 + 9 * (-1 / 3 : ℂ) ^ N) / (1 + 3 * (-1 / 3) ^ N))
       atTop (𝓝 (-(4 / 9) * (1 + 9 * 0) / (1 + 3 * 0))) :=
     (((hq.const_mul 9).const_add 1).const_mul _).div ((hq.const_mul 3).const_add 1)
@@ -271,7 +276,7 @@ theorem tendsto_akltState_stringOrder (α : ℕ) :
   have hN : Tendsto (fun β : ℕ => α + β + 2) atTop atTop :=
     tendsto_atTop_mono (fun β => by simp only [id]; omega) tendsto_id
   refine (h.comp hN).congr fun β => ?_
-  rw [Function.comp_apply, akltState_stringOrder_div]
+  rw [Function.comp_apply, akltState_stringOrder_div fun h => by simpa using congrArg Fin.val h]
   have h3 : (3 : ℂ) ^ (α + β + 2) ≠ 0 := pow_ne_zero _ three_ne_zero
   have e : (-1 / 3 : ℂ) ^ (α + β + 2) = (-1) ^ (α + β + 2) / 3 ^ (α + β + 2) := div_pow _ _ _
   have h1 : (1 : ℂ) + 9 * (-1 / 3) ^ (α + β + 2)

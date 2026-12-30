@@ -16,7 +16,6 @@ depends on whether the chain is closed.
 None beyond the postulates of quantum mechanics; the Hamiltonian describes the system.
 
 ## Main definitions
-- `akltWord σ`: the ordered product `A_{σ_1} ⋯ A_{σ_n}`
 - `akltOpenState n B`: the state `σ ↦ tr(B · akltWord σ)`
 - `akltOpenHamiltonian n`: the Hamiltonian of the open chain of `n + 1` sites
 
@@ -43,23 +42,6 @@ namespace PhysicsMath.CondensedMatter.QuantumSpins
 open PhysicsMath.QuantumMechanics.ManyBody PhysicsMath.Mathematics
 
 /-! ### Words in the matrices -/
-
-/-- The ordered product of the matrices of the matrix product state along a configuration. -/
-def akltWord {n : ℕ} (σ : Fin n → Fin 3) : Matrix (Fin 2) (Fin 2) ℂ :=
-  (List.ofFn fun i => akltMatrix (σ i)).prod
-
-/-- A word of which the last letter is split off. -/
-theorem akltWord_snoc {n : ℕ} (σ : Fin n → Fin 3) (s : Fin 3) :
-    akltWord (Fin.snoc σ s : Fin (n + 1) → Fin 3) = akltWord σ * akltMatrix s := by
-  rw [akltWord, List.ofFn_succ', List.concat_eq_append, List.prod_append, List.prod_singleton,
-    Fin.snoc_last]
-  simp only [Fin.snoc_castSucc, akltWord]
-
-/-- A word of which the first letter is split off. -/
-theorem akltWord_cons {n : ℕ} (s : Fin 3) (σ : Fin n → Fin 3) :
-    akltWord (Fin.cons s σ : Fin (n + 1) → Fin 3) = akltMatrix s * akltWord σ := by
-  rw [akltWord, List.ofFn_succ, List.prod_cons, Fin.cons_zero]
-  simp only [Fin.cons_succ, akltWord]
 
 /-- The word of `n` sites with `S^z = 0` is `A_1ⁿ`. -/
 theorem akltWord_const_one (n : ℕ) :
@@ -227,6 +209,50 @@ private theorem exists_eq_akltMatrix_mul {n : ℕ} (B : Fin 3 → Matrix (Fin 2)
   fin_cases s <;> fin_cases i <;> fin_cases j <;>
     simp [akltMatrix, Matrix.mul_apply, Fin.sum_univ_two, b0, b1, b1', b2] <;> ring
 
+/-- The case of two sites of `forall_akltBond_iff`. -/
+private theorem forall_akltBond_iff_two (v : Config (fun _ : Fin 2 => Fin (2 + 1)) → ℂ) :
+    (∀ x : Fin 1, akltBond x.castSucc x.succ *ᵥ v = 0) ↔ ∃ B, akltOpenState 2 B = v := by
+  have hlast := akltBond_last_iff (n := 0) v
+  constructor
+  · intro h
+    have h2 := (hlast.1 (h 0)) Fin.elim0
+    -- the two letters are `tr(B A_a A_b)`
+    set g : Fin 3 → Fin 3 → ℂ := fun k l => v (Fin.snoc (α := fun _ => Fin 3)
+      (Fin.snoc (α := fun _ => Fin 3) Fin.elim0 k) l) with hg
+    refine ⟨!![-(g 0 2) / 2, g 2 1; g 0 1 / 2, -(g 2 0) / 2], funext fun σ => ?_⟩
+    have hσ : σ = Fin.snoc (α := fun _ => Fin 3)
+        (Fin.snoc (α := fun _ => Fin 3) Fin.elim0 (σ 0)) (σ 1) := by
+      funext i
+      fin_cases i <;> rfl
+    have hv : v σ = g (σ 0) (σ 1) := congrArg v hσ
+    have hw : akltWord σ = akltMatrix (σ 0) * akltMatrix (σ 1) := by
+      rw [akltWord, List.ofFn_succ, List.ofFn_succ, List.ofFn_zero, List.prod_cons,
+        List.prod_cons, List.prod_nil, mul_one]
+      rfl
+    have e10 : g 1 0 = -g 0 1 := by linear_combination h2.one
+    have e11 : g 1 1 = -(g 0 2 + g 2 0) / 2 := by linear_combination (1 / 2 : ℂ) * h2.zero
+    have e12 : g 1 2 = -g 2 1 := by linear_combination h2.negOne
+    rw [akltOpenState_apply, hv, hw]
+    generalize σ 0 = a
+    generalize σ 1 = b
+    fin_cases a <;> fin_cases b <;>
+      simp [akltMatrix, trace_fin_two,
+        h2.two, h2.negTwo, e10, e11, e12]
+    ring
+  · rintro ⟨B, rfl⟩ x
+    obtain rfl : x = 0 := Fin.fin_one_eq_zero x
+    refine hlast.2 fun τ => ?_
+    have h := isSpinTwoFree_trace B
+    have e : (fun k l => akltOpenState 2 B (Fin.snoc (α := fun _ => Fin 3)
+        (Fin.snoc (α := fun _ => Fin 3) τ k) l))
+        = fun k l => trace (akltMatrix k * akltMatrix l * B) := by
+      funext k l
+      rw [akltOpenState_apply, akltWord_snoc, akltWord_snoc, trace_mul_comm,
+        Subsingleton.elim τ Fin.elim0]
+      simp [akltWord]
+    rw [e]
+    exact h
+
 /-- A function is annihilated by all bond terms of the open chain exactly if it is a matrix product
 state with some matrix at the boundary. -/
 private theorem forall_akltBond_iff (n : ℕ)
@@ -243,47 +269,7 @@ private theorem forall_akltBond_iff (n : ℕ)
     rw [hC, ← akltOpenState_snoc, Fin.snoc_init_self] at this
     exact this
   induction n with
-  | zero =>
-    have hlast := akltBond_last_iff (n := 0) v
-    constructor
-    · intro h
-      have h2 := (hlast.1 (h 0)) Fin.elim0
-      -- the two letters are `tr(B A_a A_b)`
-      set g : Fin 3 → Fin 3 → ℂ := fun k l => v (Fin.snoc (α := fun _ => Fin 3)
-        (Fin.snoc (α := fun _ => Fin 3) Fin.elim0 k) l) with hg
-      refine ⟨!![-(g 0 2) / 2, g 2 1; g 0 1 / 2, -(g 2 0) / 2], funext fun σ => ?_⟩
-      have hσ : σ = Fin.snoc (α := fun _ => Fin 3)
-          (Fin.snoc (α := fun _ => Fin 3) Fin.elim0 (σ 0)) (σ 1) := by
-        funext i
-        fin_cases i <;> rfl
-      have hv : v σ = g (σ 0) (σ 1) := congrArg v hσ
-      have hw : akltWord σ = akltMatrix (σ 0) * akltMatrix (σ 1) := by
-        rw [akltWord, List.ofFn_succ, List.ofFn_succ, List.ofFn_zero, List.prod_cons,
-          List.prod_cons, List.prod_nil, mul_one]
-        rfl
-      have e10 : g 1 0 = -g 0 1 := by linear_combination h2.one
-      have e11 : g 1 1 = -(g 0 2 + g 2 0) / 2 := by linear_combination (1 / 2 : ℂ) * h2.zero
-      have e12 : g 1 2 = -g 2 1 := by linear_combination h2.negOne
-      rw [akltOpenState_apply, hv, hw]
-      generalize σ 0 = a
-      generalize σ 1 = b
-      fin_cases a <;> fin_cases b <;>
-        simp [akltMatrix, trace_fin_two,
-          h2.two, h2.negTwo, e10, e11, e12]
-      ring
-    · rintro ⟨B, rfl⟩ x
-      obtain rfl : x = 0 := Fin.fin_one_eq_zero x
-      refine hlast.2 fun τ => ?_
-      have h := isSpinTwoFree_trace B
-      have e : (fun k l => akltOpenState 2 B (Fin.snoc (α := fun _ => Fin 3)
-          (Fin.snoc (α := fun _ => Fin 3) τ k) l))
-          = fun k l => trace (akltMatrix k * akltMatrix l * B) := by
-        funext k l
-        rw [akltOpenState_apply, akltWord_snoc, akltWord_snoc, trace_mul_comm,
-          Subsingleton.elim τ Fin.elim0]
-        simp [akltWord]
-      rw [e]
-      exact h
+  | zero => exact forall_akltBond_iff_two v
   | succ n ih =>
     have hbond : ∀ x : Fin (n + 1), akltBond x.castSucc.castSucc x.castSucc.succ *ᵥ v = 0
         ↔ ∀ s : Fin 3, akltBond x.castSucc x.succ
@@ -327,7 +313,7 @@ noncomputable def akltOpenHamiltonian (n : ℕ) : SpinOp (Fin (n + 1)) 2 :=
 
 /-- The Hamiltonian of the open chain is nonnegative. -/
 theorem posSemidef_akltOpenHamiltonian (n : ℕ) : (akltOpenHamiltonian n).PosSemidef :=
-  posSemidef_sum univ fun _ _ => posSemidef_akltBond Fin.castSucc_lt_succ.ne
+  posSemidef_sum univ fun _ _ => posSemidef_akltBond _ _
 
 /-- A state of the open chain has the energy zero exactly if every bond term annihilates it. -/
 private theorem akltOpenHamiltonian_mulVec_eq_zero_iff_bonds (n : ℕ)
@@ -335,7 +321,7 @@ private theorem akltOpenHamiltonian_mulVec_eq_zero_iff_bonds (n : ℕ)
     akltOpenHamiltonian n *ᵥ v = 0 ↔ ∀ x : Fin n, akltBond x.castSucc x.succ *ᵥ v = 0 := by
   refine ⟨fun h x => ?_, fun h => ?_⟩
   · exact mulVec_eq_zero_of_sum_posSemidef
-      (fun _ _ => posSemidef_akltBond Fin.castSucc_lt_succ.ne) h (mem_univ x)
+      (fun _ _ => posSemidef_akltBond _ _) h (mem_univ x)
   · rw [akltOpenHamiltonian, sum_mulVec]
     exact sum_eq_zero fun x _ => h x
 
@@ -364,12 +350,10 @@ the energy zero exactly if it is a multiple of the matrix product state. -/
 theorem akltHamiltonian_mulVec_eq_zero_iff (N : ℕ)
     (ψ : Config (fun _ : Fin (N + 3) => Fin (2 + 1)) → ℂ) :
     akltHamiltonian (N + 3) *ᵥ ψ = 0 ↔ ∃ c : ℂ, ψ = c • akltState (N + 3) := by
-  have hne : ∀ x : Fin (N + 3), x ≠ x + 1 := fun x h =>
-    one_ne_zero (add_left_cancel (h.symm.trans (add_zero x).symm))
   constructor
   · intro h
     have hbond : ∀ x : Fin (N + 3), akltBond x (x + 1) *ᵥ ψ = 0 := fun x =>
-      mulVec_eq_zero_of_sum_posSemidef (fun y _ => posSemidef_akltBond (hne y)) h (mem_univ x)
+      mulVec_eq_zero_of_sum_posSemidef (fun _ _ => posSemidef_akltBond _ _) h (mem_univ x)
     obtain ⟨B, hB⟩ := (forall_akltBond_iff (N + 1) ψ).1 fun x => by
       rw [← Fin.coeSucc_eq_succ]
       exact hbond x.castSucc
@@ -419,6 +403,6 @@ theorem akltHamiltonian_mulVec_eq_zero_iff (N : ℕ)
       fin_cases i <;> fin_cases j <;> simp [b01, b10, b11]
     exact ⟨B 0 0, by rw [← hB, hBc, map_smul, akltOpenState_one]; simp⟩
   · rintro ⟨c, rfl⟩
-    rw [mulVec_smul, akltHamiltonian_mulVec_akltState (N + 1), smul_zero]
+    rw [mulVec_smul, akltHamiltonian_mulVec_akltState, smul_zero]
 
 end PhysicsMath.CondensedMatter.QuantumSpins

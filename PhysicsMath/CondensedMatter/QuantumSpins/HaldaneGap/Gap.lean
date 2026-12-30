@@ -79,8 +79,7 @@ theorem posSemidef_akltHamiltonian_sq_sub (N : ℕ) :
     (akltHamiltonian (N + 4) * akltHamiltonian (N + 4)
       - (6⁻¹ : ℂ) • akltHamiltonian (N + 4)).PosSemidef := by
   have : Fact (1 < N + 4) := ⟨by omega⟩
-  have hne : ∀ i : ZMod (N + 4), i ≠ i + 1 := fun i h =>
-    one_ne_zero (add_left_cancel (h.symm.trans (add_zero i).symm))
+  have hne : ∀ i : ZMod (N + 4), i ≠ i + 1 := fun i => left_eq_add.not.2 one_ne_zero
   have h := posSemidef_knabe (N := N + 4) (n := 3) (by omega) (by omega)
     (fun i => akltBond (Λ := ZMod (N + 4)) i (i + 1)) (fun i => isHermitian_akltBond _ _)
     (fun i => akltBond_mul_self (hne i)) (fun i j h1 h2 => ?_) (posSemidef_akltWindow N)
@@ -98,7 +97,7 @@ theorem posSemidef_akltHamiltonian_sq_sub (N : ℕ) :
 theorem akltHamiltonian_eigenvalue_eq_zero_or_le (N : ℕ) {E : ℝ}
     {v : Config (fun _ : Fin (N + 4) => Fin (2 + 1)) → ℂ} (hv : v ≠ 0)
     (h : akltHamiltonian (N + 4) *ᵥ v = (E : ℂ) • v) : E = 0 ∨ 6⁻¹ ≤ E := by
-  refine eq_zero_or_le_of_posSemidef_sq_sub (posSemidef_akltHamiltonian (N + 2)) ?_ hv h
+  refine eq_zero_or_le_of_posSemidef_sq_sub (posSemidef_akltHamiltonian _) ?_ hv h
   rw [Complex.ofReal_inv, Complex.ofReal_ofNat]
   exact posSemidef_akltHamiltonian_sq_sub N
 
@@ -107,7 +106,7 @@ orthogonal to the ground state has at least the energy `1/6`. -/
 theorem akltHamiltonian_gap (N : ℕ) {ψ : Config (fun _ : Fin (N + 4) => Fin (2 + 1)) → ℂ}
     (hψ : star (akltState (N + 4)) ⬝ᵥ ψ = 0) :
     6⁻¹ * sqNorm ψ ≤ quadForm (akltHamiltonian (N + 4)) ψ := by
-  refine le_quadForm_of_posSemidef_sq_sub (posSemidef_akltHamiltonian (N + 2)) ?_ fun v hv => ?_
+  refine le_quadForm_of_posSemidef_sq_sub (posSemidef_akltHamiltonian _) ?_ fun v hv => ?_
   · rw [Complex.ofReal_inv, Complex.ofReal_ofNat]
     exact posSemidef_akltHamiltonian_sq_sub N
   · obtain ⟨c, rfl⟩ := (akltHamiltonian_mulVec_eq_zero_iff (N + 1) v).1 hv

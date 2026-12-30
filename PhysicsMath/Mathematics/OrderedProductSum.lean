@@ -11,7 +11,7 @@ ordered products of matrices. Both are used for matrix product states.
 
 ## Main results
 - `sum_prod_ofFn`: the sum over all choices of an ordered product is the ordered product of the sums
-- `prod_ofFn_kronecker`
+- `prod_ofFn_kronecker`, `prod_ofFn_smul`
 -/
 
 @[expose] public section
@@ -43,5 +43,15 @@ theorem prod_ofFn_kronecker {m n R : Type*} [Fintype m] [DecidableEq m] [Fintype
   | succ L ih =>
     simp only [List.ofFn_succ, List.prod_cons]
     rw [ih, mul_kronecker_mul]
+
+/-- Scalar factors can be taken out of an ordered product. -/
+theorem prod_ofFn_smul {R A : Type*} [CommMonoid R] [Monoid A] [MulAction R A]
+    [IsScalarTower R A A] [SMulCommClass R A A] {L : ℕ} (c : Fin L → R) (B : Fin L → A) :
+    (List.ofFn fun i => c i • B i).prod = (∏ i, c i) • (List.ofFn B).prod := by
+  induction L with
+  | zero => simp
+  | succ L ih =>
+    rw [List.ofFn_succ, List.prod_cons, ih, List.ofFn_succ, List.prod_cons, Fin.prod_univ_succ,
+      smul_mul_smul_comm]
 
 end PhysicsMath.Mathematics
