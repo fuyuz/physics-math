@@ -1,8 +1,7 @@
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-public import Mathlib.MeasureTheory.Integral.ExpDecay
 public import PhysicsMath.ClassicalFieldTheory.VacuumDecay.Bounce
+public import PhysicsMath.Mathematics.ExponentialBounds
 public import PhysicsMath.Mathematics.RadialShooting
 
 /-!
@@ -37,10 +36,124 @@ limit of bounces.
 
 @[expose] public section
 
-open MeasureTheory Set Filter Real Asymptotics PhysicsMath.Mathematics
+open MeasureTheory Set Filter Real PhysicsMath.Mathematics
 open scoped Topology ContDiff NNReal
 
 namespace PhysicsMath.ClassicalFieldTheory.VacuumDecay
+
+/-! ### The steps of the proof -/
+
+/-- A bounded Lipschitz force that agrees with `U'` on `[φp - 1, φm]`, with a primitive that agrees
+with `U` there. -/
+private theorem exists_bounded_force {U : ℝ → ℝ} {φp φm : ℝ} (hU : ContDiff ℝ 2 U) (h0 : U φp = 0)
+    (h : φp ≤ φm) :
+    ∃ (G W : ℝ → ℝ) (K : ℝ≥0) (M : ℝ), LipschitzWith K G ∧ (∀ u, |G u| ≤ M) ∧
+      (∀ u, HasDerivAt W (G u) u) ∧ (∀ u ∈ Icc (φp - 1) φm, G u = deriv U u) ∧
+      ∀ u ∈ Icc (φp - 1) φm, W u = U u := by
+  have hdU : ContDiff ℝ 1 (deriv U) := hU.deriv'
+  have hlu : φp - 1 ≤ φm := by linarith
+  set G : ℝ → ℝ := fun u => deriv U (projIcc (φp - 1) φm hlu u) with hGdef
+  obtain ⟨K, hK⟩ := hdU.contDiffOn.exists_lipschitzOnWith one_ne_zero (convex_Icc (φp - 1) φm)
+    isCompact_Icc
+  have hG : LipschitzWith K G := by
+    have h := hK.to_restrict.comp (LipschitzWith.projIcc hlu)
+    rwa [mul_one] at h
+  obtain ⟨M, hM⟩ := (isCompact_Icc (a := φp - 1) (b := φm)).exists_bound_of_continuousOn
+    hdU.continuous.continuousOn
+  have hGU : ∀ u ∈ Icc (φp - 1) φm, G u = deriv U u := fun u hu => by
+    rw [hGdef]
+    simp only [projIcc_of_mem hlu hu]
+  have hmemp : φp ∈ Icc (φp - 1) φm := ⟨by linarith, h⟩
+  refine ⟨G, fun u => ∫ s in φp..u, G s, K, M, hG, fun u => hM _ (projIcc (φp - 1) φm hlu u).2,
+    fun u => (hG.continuous.integral_hasStrictDerivAt φp u).hasDerivAt, hGU, fun u hu => ?_⟩
+  have e : ∫ s in φp..u, G s = ∫ s in φp..u, deriv U s :=
+    intervalIntegral.integral_congr fun s hs => hGU s (uIcc_subset_Icc hmemp hu hs)
+  dsimp only
+  rw [e, intervalIntegral.integral_deriv_eq_sub (fun s _ => hU.differentiable two_ne_zero s)
+    (hdU.continuous.intervalIntegrable _ _), h0, sub_zero]
+
+/-- A motion that comes to rest at an equilibrium `φp` at which the force grows linearly does so
+exponentially fast, together with its velocity. -/
+private theorem exists_exp_bounds {d : ℕ} (hd : 1 ≤ d) {G f : ℝ → ℝ} {φp a μ : ℝ}
+    (hG : Continuous G) (hf : IsRadialOrbit d G a f) (hμ : 0 < μ)
+    (hforce : ∀ᶠ u in 𝓝[>] φp, μ * (u - φp) ≤ G u)
+    (hlt : ∀ r, φp < f r) (hm : ∀ r, 0 ≤ r → radialMean d G f r ≤ 0)
+    (hL : Tendsto f atTop (𝓝 φp)) (hvt : Tendsto (fun r => r * radialMean d G f r) atTop (𝓝 0)) :
+    ∃ C, ∀ᶠ r in atTop, f r - φp ≤ C * exp (-√μ * r) ∧
+      |r * radialMean d G f r| ≤ C * exp (-√μ * r) := by
+  have hfp : Tendsto f atTop (𝓝[>] φp) :=
+    tendsto_nhdsWithin_iff.2 ⟨hL, Eventually.of_forall hlt⟩
+  obtain ⟨r₀, hr₀⟩ := eventually_atTop.1 ((hfp.eventually hforce).and (eventually_ge_atTop 0))
+  have hr₀0 : 0 ≤ r₀ := (hr₀ r₀ le_rfl).2
+  set y := fun r => f r - φp with hy
+  set v := fun r => r * radialMean d G f r with hv
+  have hdy : ∀ r, HasDerivAt y (v r) r := fun r => (hf.hasDerivAt hG r).sub_const φp
+  have hdv : ∀ r, HasDerivAt v (G (f r) - (d - 1) * radialMean d G f r) r := fun r =>
+    hf.hasDerivAt_velocity hG hd r
+  have hy0 : ∀ r, r₀ ≤ r → 0 < y r := fun r _ => sub_pos.2 (hlt r)
+  have hv0 : ∀ r, r₀ ≤ r → v r ≤ 0 := fun r hr =>
+    mul_nonpos_of_nonneg_of_nonpos (hr₀0.trans hr) (hm r (hr₀0.trans hr))
+  have hacc : ∀ r, r₀ ≤ r → μ * y r ≤ G (f r) - (d - 1) * radialMean d G f r := by
+    intro r hr
+    have hd' : (0 : ℝ) ≤ d - 1 := by
+      have : (1 : ℝ) ≤ d := by exact_mod_cast hd
+      linarith
+    have h1 := mul_nonpos_of_nonneg_of_nonpos hd' (hm r (hr₀0.trans hr))
+    have h2 := (hr₀ r hr).1
+    simp only [hy]
+    linarith
+  have hyt : Tendsto y atTop (𝓝 0) := by simpa [hy] using hL.sub_const φp
+  have hyexp : ∀ r, r₀ ≤ r → y r ≤ y r₀ * exp (√μ * r₀) * exp (-√μ * r) := fun r hr =>
+    le_exp_of_mul_le_deriv_deriv hdy hdv hμ hv0 hacc hyt hvt hr
+  set C := y r₀ * exp (√μ * r₀) with hC
+  have hC0 : 0 ≤ C := (mul_pos (hy0 _ le_rfl) (exp_pos _)).le
+  refine ⟨C * exp √μ, ?_⟩
+  filter_upwards [eventually_ge_atTop (r₀ + 1)] with r hr
+  have hr' : r₀ ≤ r := by linarith
+  refine ⟨(hyexp r hr').trans (mul_le_mul_of_nonneg_right
+    (le_mul_of_one_le_right hC0 (one_le_exp (sqrt_nonneg _))) (exp_pos _).le), ?_⟩
+  have h1 := neg_deriv_le_of_deriv_deriv_nonneg hdy hdv hy0
+    (fun s hs => (mul_nonneg hμ.le (hy0 s hs).le).trans (hacc s hs)) hr
+  have e : C * exp (-√μ * (r - 1)) = C * exp √μ * exp (-√μ * r) := by
+    rw [mul_assoc C, ← exp_add]
+    congr 2
+    ring
+  rw [abs_of_nonpos (hv0 r hr'), ← e]
+  exact h1.trans (hyexp (r - 1) (by linarith))
+
+/-- The kinetic and the potential term of such a motion have finite integrals. -/
+private theorem integrable_terms {d : ℕ} {G W f : ℝ → ℝ} {φp a κ C M : ℝ} (hG : Continuous G)
+    (hGM : ∀ u, |G u| ≤ M) (hW : ∀ u, HasDerivAt W (G u) u) (hWp : W φp = 0)
+    (hf : IsRadialOrbit d G a f) (hlt : ∀ r, φp < f r) (hκ : 0 < κ)
+    (hb : ∀ᶠ r in atTop, f r - φp ≤ C * exp (-κ * r) ∧
+      |r * radialMean d G f r| ≤ C * exp (-κ * r)) :
+    IntegrableOn (fun r => r ^ (d - 1) * (r * radialMean d G f r) ^ 2) (Ioi 0) ∧
+      IntegrableOn (fun r => r ^ (d - 1) * W (f r)) (Ioi 0) := by
+  have hWc : Continuous W := continuous_iff_continuousAt.2 fun u => (hW u).continuousAt
+  constructor
+  · refine integrableOn_pow_mul_of_abs_le_exp
+      (F := fun r => (r * radialMean d G f r) ^ 2) (D := C ^ 2)
+      ((continuous_id.mul (continuous_radialMean hG hf.continuous)).pow 2) hκ ?_ _
+    filter_upwards [hb, eventually_ge_atTop 0] with r h h0
+    have h1 : exp (-κ * r) ≤ 1 := exp_le_one_iff.2 (by
+      rw [neg_mul]
+      exact neg_nonpos.2 (mul_nonneg hκ.le h0))
+    rw [abs_pow]
+    refine (pow_le_pow_left₀ (abs_nonneg _) h.2 2).trans ?_
+    rw [mul_pow]
+    exact mul_le_mul_of_nonneg_left
+      (by rw [sq]; exact mul_le_of_le_one_right (exp_pos _).le h1) (sq_nonneg _)
+  · refine integrableOn_pow_mul_of_abs_le_exp (F := fun r => W (f r)) (D := M * C)
+      (hWc.comp hf.continuous) hκ ?_ _
+    filter_upwards [hb] with r h
+    have h1 : |W (f r)| ≤ M * (f r - φp) := by
+      have h := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (C := M)
+        (fun u _ => (hW u).hasDerivWithinAt) (fun u _ => hGM u) convex_univ (mem_univ φp)
+        (mem_univ (f r))
+      rwa [hWp, sub_zero, Real.norm_eq_abs, Real.norm_of_nonneg (sub_pos.2 (hlt r)).le] at h
+    refine h1.trans ?_
+    rw [mul_assoc]
+    exact mul_le_mul_of_nonneg_left h.1 ((abs_nonneg _).trans (hGM 0))
 
 /-! ### The theorem -/
 
@@ -52,262 +165,58 @@ theorem exists_isFiniteActionBounce {d : ℕ} (hd : 2 ≤ d) {U : ℝ → ℝ} {
     (hneg : ∀ u ∈ Ico φ1 φm, deriv U u < 0) (hm : deriv U φm = 0) :
     ∃ φ, IsFiniteActionBounce d U φp φ ∧ (∀ r, φ r ∈ Ioo φp φm) ∧ ∀ r, 0 < r → deriv φ r < 0 := by
   have hd1 : 1 ≤ d := one_le_two.trans hd
-  have hd1' : (1 : ℝ) ≤ d - 1 := by
-    have : (2 : ℝ) ≤ d := by exact_mod_cast hd
-    linarith
   have hdU : ContDiff ℝ 1 (deriv U) := hU.deriv'
-  have hUd : Differentiable ℝ U := hU.differentiable two_ne_zero
-  -- a bounded Lipschitz force that agrees with `U'` where it matters
-  have hlu : φp - 1 ≤ φm := by linarith
-  set G : ℝ → ℝ := fun u => deriv U (projIcc (φp - 1) φm hlu u) with hGdef
-  obtain ⟨K, hK⟩ := hdU.contDiffOn.exists_lipschitzOnWith one_ne_zero (convex_Icc (φp - 1) φm)
-    isCompact_Icc
-  have hG : LipschitzWith K G := by
-    have h := hK.to_restrict.comp (LipschitzWith.projIcc hlu)
-    rwa [mul_one] at h
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := φp - 1) (b := φm)).exists_bound_of_continuousOn
-    hdU.continuous.continuousOn
-  have hGM : ∀ u, |G u| ≤ M := fun u => hM _ (projIcc (φp - 1) φm hlu u).2
+  obtain ⟨G, W, K, M, hG, hGM, hW, hGU, hWU⟩ := exists_bounded_force (φm := φm) hU h0
+    (h12.trans h13).le
   have hGc := hG.continuous
-  have hGU : ∀ u ∈ Icc (φp - 1) φm, G u = deriv U u := fun u hu => by
-    rw [hGdef]
-    simp only [projIcc_of_mem hlu hu]
-  have hmemp : φp ∈ Icc (φp - 1) φm := ⟨by linarith, by linarith⟩
+  have hmemp : φp ∈ Icc (φp - 1) φm := ⟨by linarith, (h12.trans h13).le⟩
   have hGp : G φp = 0 := (hGU _ hmemp).trans h1
-  have hGm : G φm = 0 := (hGU _ (right_mem_Icc.2 hlu)).trans hm
+  have hGm : G φm = 0 := (hGU _ (right_mem_Icc.2 (by linarith))).trans hm
   have hGneg : ∀ u ∈ Ico φ1 φm, G u < 0 := fun u hu => by
     rw [hGU u ⟨by linarith [hu.1], hu.2.le⟩]
     exact hneg u hu
-  -- its primitive, which agrees with `U`
-  set W : ℝ → ℝ := fun u => ∫ s in φp..u, G s with hWdef
-  have hW : ∀ u, HasDerivAt W (G u) u := fun u => (hGc.integral_hasStrictDerivAt φp u).hasDerivAt
-  have hWU : ∀ u ∈ Icc (φp - 1) φm, W u = U u := by
-    intro u hu
-    have h : ∫ s in φp..u, G s = ∫ s in φp..u, deriv U s :=
-      intervalIntegral.integral_congr fun s hs => hGU s (uIcc_subset_Icc hmemp hu hs)
-    rw [hWdef]
-    dsimp only
-    rw [h, intervalIntegral.integral_deriv_eq_sub (fun s _ => hUd s)
-      (hdU.continuous.intervalIntegrable _ _), h0, sub_zero]
   have hWp : W φp = 0 := (hWU _ hmemp).trans h0
   have hW1 : W φ1 = 0 := (hWU _ ⟨by linarith, h13.le⟩).trans hU1
   obtain ⟨a, haI, f, hf, hall, hL, hvt⟩ := exists_isRadialOrbit_tendsto hd hG hGM hW h12 h13 hWp
     hW1 (fun u hu => by
       rw [hWU u ⟨by linarith [hu.1], by linarith [hu.2]⟩]
       exact hpos u hu) hGneg hGp hGm
-  have hWc : Continuous W := continuous_iff_continuousAt.2 fun u => (hW u).continuousAt
-  have hfr := hf.continuous
-  set m : ℝ → ℝ := radialMean d G f with hmdef
-  have hmr : Continuous m := continuous_radialMean hGc hfr
-  have hfa0 : f 0 = a := hf.apply_zero
   -- the field is even in `r`, so it lies between the vacua everywhere
-  have heven : ∀ r, f (-r) = f r := by
-    have h : IsRadialOrbit d G a fun r => f (-r) := by
-      refine ⟨hfr.comp continuous_neg, fun r => ?_⟩
-      have hodd : ∀ s, radialMean d G (fun r => f (-r)) s = m (-s) := fun s => by
-        simp only [hmdef, radialMean, neg_mul]
-      rw [hf.eq (-r)]
-      simp only [hodd]
-      have h := intervalIntegral.integral_comp_neg (a := 0) (b := r) fun s => s * m s
-      rw [neg_zero] at h
-      rw [intervalIntegral.integral_symm (-r) 0, ← h, ← intervalIntegral.integral_neg]
-      simp only [neg_mul, neg_neg]
-    intro r
-    have h' := h.abs_sub_le hf hG hGM r
-    rw [sub_self, abs_zero, zero_mul] at h'
-    exact sub_eq_zero.1 (abs_nonpos_iff.1 h')
   have hrange : ∀ r, f r ∈ Ioo φp φm := by
     have h : ∀ r, 0 ≤ r → f r ∈ Ioo φp φm := fun r hr =>
       ⟨(hall r hr).2.1, (hall r hr).2.2.trans_lt haI.2⟩
     intro r
     rcases le_total 0 r with hr | hr
     · exact h r hr
-    · rw [← heven]
+    · rw [← hf.apply_neg hG hGM]
       exact h _ (neg_nonneg.2 hr)
   have hrI : ∀ r, f r ∈ Icc (φp - 1) φm := fun r =>
     ⟨by linarith [(hrange r).1], (hrange r).2.le⟩
-  -- the derivatives
-  have hd1f : deriv (f) = fun r => r * m r := funext fun r => (hf.hasDerivAt hGc r).deriv
-  have hd2f : deriv (deriv (f)) = fun r => G (f r) - (d - 1) * m r := by
-    rw [hd1f]
-    exact funext fun r => (hf.hasDerivAt_velocity hGc hd1 r).deriv
-  have hC2 : ContDiff ℝ 2 (f) := by
-    rw [show (2 : ℕ∞ω) = 1 + 1 from rfl, contDiff_succ_iff_deriv]
-    refine ⟨fun r => (hf.hasDerivAt hGc r).differentiableAt, by simp, ?_⟩
-    rw [contDiff_one_iff_deriv]
-    refine ⟨fun r => ?_, ?_⟩
-    · rw [hd1f]
-      exact (hf.hasDerivAt_velocity hGc hd1 r).differentiableAt
-    · rw [hd2f]
-      exact (hGc.comp hfr).sub (continuous_const.mul hmr)
-  have hb : IsBounce d U φp (f) := by
-    refine ⟨hUd, h0, hC2, fun r hr => ?_, by simp [hd1f], hL, 0, le_rfl, ?_⟩
-    · rw [hd2f, hd1f]
+  have hd1f := hf.deriv_eq hGc
+  have hb : IsBounce d U φp f := by
+    refine ⟨hU.differentiable two_ne_zero, h0, hf.contDiff_two hGc hd1, fun r hr => ?_,
+      by simp [hd1f], hL, 0, le_rfl, ?_⟩
+    · rw [hf.deriv_deriv_eq hGc hd1, hd1f]
       dsimp only
       rw [← hGU _ (hrI r), ← mul_assoc, div_mul_cancel₀ _ hr.ne']
       ring
-    · rw [hfa0]
+    · rw [hf.apply_zero]
       linarith [haI.1]
   -- the field and its derivative decay exponentially
-  set μ := deriv (deriv U) φp / 2 with hμ
-  have hμ0 : 0 < μ := half_pos h2
-  set κ := √μ with hκ
-  have hκ0 : 0 < κ := sqrt_pos.2 hμ0
-  have hforce : ∀ᶠ u in 𝓝[>] φp, μ * (u - φp) ≤ deriv U u := by
-    have h := hasDerivAt_iff_tendsto_slope.1
-      ((hdU.differentiable one_ne_zero) φp).hasDerivAt
-    have h' : ∀ᶠ u in 𝓝[>] φp, μ < slope (deriv U) φp u :=
-      (h.mono_left (nhdsGT_le_nhdsNE φp)).eventually_const_lt (half_lt_self h2)
-    filter_upwards [h', self_mem_nhdsWithin] with u hu hu'
-    rw [slope_def_field, h1, sub_zero, lt_div_iff₀ (sub_pos.2 hu')] at hu
-    exact hu.le
-  have hfp : Tendsto (f) atTop (𝓝[>] φp) :=
-    tendsto_nhdsWithin_iff.2 ⟨hL, Eventually.of_forall fun r => (hrange r).1⟩
-  obtain ⟨r₀, hr₀⟩ := eventually_atTop.1 ((hfp.eventually hforce).and (eventually_ge_atTop 0))
-  have hr₀0 : 0 ≤ r₀ := (hr₀ r₀ le_rfl).2
-  set y := fun r => f r - φp with hy
-  set v := fun r => r * m r with hv
-  have hdy : ∀ r, HasDerivAt y (v r) r := fun r => (hf.hasDerivAt hGc r).sub_const φp
-  have hdv : ∀ r, HasDerivAt v (G (f r) - (d - 1) * m r) r := fun r =>
-    hf.hasDerivAt_velocity hGc hd1 r
-  have hy0 : ∀ r, 0 < y r := fun r => sub_pos.2 (hrange r).1
-  have hvneg : ∀ r, 0 ≤ r → v r ≤ 0 := fun r hr =>
-    mul_nonpos_of_nonneg_of_nonpos hr (hall r hr).1.le
-  have hacc : ∀ r, r₀ ≤ r → μ * y r ≤ G (f r) - (d - 1) * m r := by
-    intro r hr
-    rw [hGU _ (hrI r)]
-    have h3 := (hr₀ r hr).1
-    have h4 : (d - 1) * m r ≤ 0 :=
-      mul_nonpos_of_nonneg_of_nonpos (by linarith) (hall r (hr₀0.trans hr)).1.le
-    simp only [hy]
-    linarith
-  have hyt : Tendsto y atTop (𝓝 0) := by
-    have h := hL.sub_const φp
-    rwa [sub_self] at h
-  have hsq : ∀ r, r₀ ≤ r → μ * y r ^ 2 ≤ v r ^ 2 := by
-    have hdq : ∀ r, HasDerivAt (fun r => v r ^ 2 - μ * y r ^ 2)
-        (2 * v r * (G (f r) - (d - 1) * m r - μ * y r)) r := fun r => by
-      refine (((hdv r).pow 2).sub (((hdy r).pow 2).const_mul μ)).congr_deriv ?_
-      push_cast
-      ring
-    have hanti : AntitoneOn (fun r => v r ^ 2 - μ * y r ^ 2) (Ici r₀) := by
-      refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici _)
-        (fun r _ => (hdq r).continuousAt.continuousWithinAt)
-        (fun r _ => (hdq r).hasDerivWithinAt) fun r hr => ?_
-      rw [interior_Ici] at hr
-      exact mul_nonpos_of_nonpos_of_nonneg
-        (mul_nonpos_of_nonneg_of_nonpos zero_le_two (hvneg r (hr₀0.trans hr.out.le)))
-        (sub_nonneg.2 (hacc r hr.out.le))
-    have hlim : Tendsto (fun r => v r ^ 2 - μ * y r ^ 2) atTop (𝓝 0) := by
-      have h := (hvt.pow 2).sub ((hyt.pow 2).const_mul μ)
-      simpa using h
-    intro r hr
-    have h : 0 ≤ v r ^ 2 - μ * y r ^ 2 := le_of_tendsto hlim (by
-      filter_upwards [eventually_ge_atTop r] with s hs
-      exact hanti hr (hr.trans hs : s ∈ Ici r₀) hs)
-    linarith
-  have hyexp : ∀ r, r₀ ≤ r → y r ≤ y r₀ * exp (κ * r₀) * exp (-κ * r) := by
-    have hdq : ∀ r, HasDerivAt (fun r => y r * exp (κ * r)) ((v r + κ * y r) * exp (κ * r)) r := by
-      intro r
-      refine ((hdy r).mul ((hasDerivAt_id r).const_mul κ).exp).congr_deriv ?_
-      simp only [id_eq]
-      ring
-    have hanti : AntitoneOn (fun r => y r * exp (κ * r)) (Ici r₀) := by
-      refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici _)
-        (fun r _ => (hdq r).continuousAt.continuousWithinAt)
-        (fun r _ => (hdq r).hasDerivWithinAt) fun r hr => ?_
-      rw [interior_Ici] at hr
-      refine mul_nonpos_of_nonpos_of_nonneg ?_ (exp_pos _).le
-      have h3 : (κ * y r) ^ 2 ≤ v r ^ 2 := by
-        rw [mul_pow, hκ, sq_sqrt hμ0.le]
-        exact hsq r hr.out.le
-      have h4 := abs_le_abs_of_nonneg (mul_nonneg hκ0.le (hy0 r).le)
-        (le_of_sq_le_sq (by rwa [← neg_sq (v r)] at h3)
-          (neg_nonneg.2 (hvneg r (hr₀0.trans hr.out.le))))
-      have h5 := le_of_sq_le_sq (by rwa [← neg_sq (v r)] at h3 : (κ * y r) ^ 2 ≤ (-v r) ^ 2)
-        (neg_nonneg.2 (hvneg r (hr₀0.trans hr.out.le)))
-      linarith
-    intro r hr
-    have h := hanti (self_mem_Ici : r₀ ∈ Ici r₀) (hr : r ∈ Ici r₀) hr
-    have e : y r₀ * exp (κ * r₀) * exp (-κ * r) = y r₀ * exp (κ * r₀) / exp (κ * r) := by
-      rw [neg_mul, exp_neg, ← div_eq_mul_inv]
-    rw [e, le_div_iff₀ (exp_pos _)]
-    exact h
-  set C := y r₀ * exp (κ * r₀) with hC
-  have hC0 : 0 < C := mul_pos (hy0 _) (exp_pos _)
-  have hvexp : ∀ r, r₀ + 1 ≤ r → |v r| ≤ C * exp κ * exp (-κ * r) := by
-    intro r hr
-    have hmono : MonotoneOn v (Ici r₀) := by
-      refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici _)
-        (fun s _ => (hdv s).continuousAt.continuousWithinAt)
-        (fun s _ => (hdv s).hasDerivWithinAt) fun s hs => ?_
-      rw [interior_Ici] at hs
-      exact le_trans (mul_nonneg hμ0.le (hy0 s).le) (hacc s hs.out.le)
-    obtain ⟨c, hc, e⟩ := exists_hasDerivAt_eq_slope y v (sub_one_lt r)
-      (fun s _ => (hdy s).continuousAt.continuousWithinAt) fun s _ => hdy s
-    rw [sub_sub_cancel, div_one] at e
-    have hc0 : r₀ ≤ c := by linarith [hc.1]
-    have h3 := hmono (hc0 : c ∈ Ici r₀) (show r₀ ≤ r by linarith : r ∈ Ici r₀) hc.2.le
-    have h4 := hyexp (r - 1) (by linarith)
-    have e' : C * exp (-κ * (r - 1)) = C * exp κ * exp (-κ * r) := by
-      rw [mul_assoc C, ← exp_add]
-      congr 2
-      ring
-    rw [e'] at h4
-    rw [abs_of_nonpos (hvneg r (by linarith))]
-    linarith [hy0 r]
-  -- hence the two parts of the action are finite
-  have hpow : ∀ᶠ r : ℝ in atTop, r ^ (d - 1) * exp (-(κ / 2) * r) ≤ 1 := by
-    have h := tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero ((d - 1 : ℕ) : ℝ) (κ / 2)
-      (half_pos hκ0)
-    filter_upwards [h.eventually_le_const one_pos] with r hr
-    rwa [rpow_natCast] at hr
-  have hdecay : ∀ (F : ℝ → ℝ) (D : ℝ), Continuous F →
-      (∀ᶠ r in atTop, |F r| ≤ D * exp (-κ * r)) →
-      IntegrableOn (fun r => r ^ (d - 1) * F r) (Ioi 0) := by
-    intro F D hF hle'
-    refine integrable_of_isBigO_exp_neg (half_pos hκ0)
-      ((continuous_pow (d - 1)).mul hF).continuousOn (IsBigO.of_bound D ?_)
-    filter_upwards [hle', hpow, eventually_ge_atTop 0] with r h3 h4 h5
-    have hD : 0 ≤ D := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans h3) (exp_pos _)
-    have e : exp (-κ * r) = exp (-(κ / 2) * r) * exp (-(κ / 2) * r) := by
-      rw [← exp_add]
-      ring_nf
-    rw [norm_mul, norm_pow, Real.norm_of_nonneg h5, Real.norm_of_nonneg (exp_pos _).le,
-      Real.norm_eq_abs]
-    refine (mul_le_mul_of_nonneg_left h3 (pow_nonneg h5 _)).trans ?_
-    rw [e]
-    have h6 := mul_le_mul_of_nonneg_right h4
-      (mul_nonneg hD (exp_pos (-(κ / 2) * r)).le)
-    linarith
-  refine ⟨f, ⟨hb, ?_, ?_⟩, hrange, fun r hr => ?_⟩
-  · rw [hd1f]
-    refine hdecay (fun r => v r ^ 2) ((C * exp κ) ^ 2) ((continuous_id.mul hmr).pow 2) ?_
-    filter_upwards [eventually_ge_atTop (r₀ + 1), eventually_ge_atTop 0] with r h3 h4
-    have h5 := hvexp r h3
-    have h6 : exp (-κ * r) ≤ 1 := exp_le_one_iff.2 (by
-      rw [neg_mul]
-      exact neg_nonpos.2 (mul_nonneg hκ0.le h4))
-    rw [abs_pow]
-    refine (pow_le_pow_left₀ (abs_nonneg _) h5 2).trans ?_
-    rw [mul_pow]
-    exact mul_le_mul_of_nonneg_left
-      (by rw [sq]; exact mul_le_of_le_one_right (exp_pos _).le h6) (sq_nonneg _)
-  · have hUW : (fun r => r ^ (d - 1) * U (f r)) = fun r => r ^ (d - 1) * W (f r) :=
-      funext fun r => by rw [hWU _ (hrI r)]
-    rw [hUW]
-    refine hdecay (fun r => W (f r)) (M * C) (hWc.comp hfr) ?_
-    filter_upwards [eventually_ge_atTop r₀] with r h3
-    have h4 : |W (f r)| ≤ M * y r := by
-      have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := φp) (b := f r) (C := M)
-        (f := G) fun s _ => hGM s
-      rwa [Real.norm_eq_abs, abs_of_pos (hy0 r)] at h
-    have hM0 : 0 ≤ M := (abs_nonneg _).trans (hGM 0)
-    refine h4.trans ?_
-    rw [mul_assoc]
-    exact mul_le_mul_of_nonneg_left (hyexp r h3) hM0
-  · rw [hd1f]
-    exact mul_neg_of_pos_of_neg hr (hall r hr.le).1
+  have hforce : ∀ᶠ u in 𝓝[>] φp, deriv (deriv U) φp / 2 * (u - φp) ≤ G u := by
+    have h := eventually_mul_sub_le ((hdU.differentiable one_ne_zero) φp).hasDerivAt h1
+      (half_lt_self h2)
+    filter_upwards [h, Ioo_mem_nhdsGT (h12.trans h13)] with u hu hu'
+    rwa [hGU u ⟨by linarith [hu'.1], hu'.2.le⟩]
+  obtain ⟨C, hbounds⟩ := exists_exp_bounds hd1 hGc hf (half_pos h2) hforce
+    (fun r => (hrange r).1) (fun r hr => (hall r hr).1.le) hL hvt
+  obtain ⟨hkin, hpot⟩ := integrable_terms hGc hGM hW hWp hf (fun r => (hrange r).1)
+    (sqrt_pos.2 (half_pos h2)) hbounds
+  have hUW : (fun r => r ^ (d - 1) * U (f r)) = fun r => r ^ (d - 1) * W (f r) :=
+    funext fun r => by rw [hWU _ (hrI r)]
+  refine ⟨f, ⟨hb, by rwa [hd1f], by rwa [hUW]⟩, hrange, fun r hr => ?_⟩
+  rw [hd1f]
+  exact mul_neg_of_pos_of_neg hr (hall r hr.le).1
 
 /-- An example: the potential `3φ⁴ - 5φ³ + (3/2)φ²` with the false vacuum `0` and the true vacuum
 `1` has a bounce in four dimensions. -/

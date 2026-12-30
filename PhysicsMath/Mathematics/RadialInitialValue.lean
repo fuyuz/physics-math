@@ -7,6 +7,7 @@ public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.MetricSpace.Contracting
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 
 /-!
 # The initial value problem of a radial equation at its singular point
@@ -26,6 +27,7 @@ on the whole real line, is even, is twice continuously differentiable and depend
 - `isRadialOrbit_radialOrbit`
 - `IsRadialOrbit.abs_sub_le`: uniqueness and dependence on the initial value
 - `IsRadialOrbit.hasDerivAt`, `IsRadialOrbit.hasDerivAt_velocity`: the differential equation
+- `IsRadialOrbit.apply_neg`, `IsRadialOrbit.contDiff_two`: it is even and twice differentiable
 -/
 
 @[expose] public section
@@ -383,6 +385,47 @@ theorem IsRadialOrbit.hasDerivAt_velocity (hf : IsRadialOrbit d G a f) (hG : Con
       push_cast
       field_simp
       ring
+
+/-- A solution is even: the equation is invariant under `r ↦ -r`, and the solution is unique. -/
+theorem IsRadialOrbit.apply_neg (hf : IsRadialOrbit d G a f) (hG : LipschitzWith K G)
+    (hM : ∀ u, |G u| ≤ M) (r : ℝ) : f (-r) = f r := by
+  have h : IsRadialOrbit d G a fun r => f (-r) := by
+    refine ⟨hf.continuous.comp continuous_neg, fun r => ?_⟩
+    have hodd : ∀ s, radialMean d G (fun r => f (-r)) s = radialMean d G f (-s) := fun s => by
+      simp only [radialMean, neg_mul]
+    rw [hf.eq (-r)]
+    simp only [hodd]
+    have h := intervalIntegral.integral_comp_neg (a := 0) (b := r) fun s => s * radialMean d G f s
+    rw [neg_zero] at h
+    rw [intervalIntegral.integral_symm (-r) 0, ← h, ← intervalIntegral.integral_neg]
+    simp only [neg_mul, neg_neg]
+  have h' := h.abs_sub_le hf hG hM r
+  rw [sub_self, abs_zero, zero_mul] at h'
+  exact sub_eq_zero.1 (abs_nonpos_iff.1 h')
+
+/-- The derivative of a solution. -/
+theorem IsRadialOrbit.deriv_eq (hf : IsRadialOrbit d G a f) (hG : Continuous G) :
+    deriv f = fun r => r * radialMean d G f r :=
+  funext fun r => (hf.hasDerivAt hG r).deriv
+
+/-- The second derivative of a solution: the differential equation. -/
+theorem IsRadialOrbit.deriv_deriv_eq (hf : IsRadialOrbit d G a f) (hG : Continuous G)
+    (hd : 1 ≤ d) : deriv (deriv f) = fun r => G (f r) - (d - 1) * radialMean d G f r := by
+  rw [hf.deriv_eq hG]
+  exact funext fun r => (hf.hasDerivAt_velocity hG hd r).deriv
+
+/-- A solution is twice continuously differentiable, also at the singular point. -/
+theorem IsRadialOrbit.contDiff_two (hf : IsRadialOrbit d G a f) (hG : Continuous G)
+    (hd : 1 ≤ d) : ContDiff ℝ 2 f := by
+  rw [show (2 : WithTop ℕ∞) = 1 + 1 from rfl, contDiff_succ_iff_deriv]
+  refine ⟨fun r => (hf.hasDerivAt hG r).differentiableAt, by simp, ?_⟩
+  rw [contDiff_one_iff_deriv]
+  refine ⟨fun r => ?_, ?_⟩
+  · rw [hf.deriv_eq hG]
+    exact (hf.hasDerivAt_velocity hG hd r).differentiableAt
+  · rw [hf.deriv_deriv_eq hG hd]
+    exact (hG.comp hf.continuous).sub
+      (continuous_const.mul (continuous_radialMean hG hf.continuous))
 
 /-- **An equilibrium is not reached in finite radius**: a solution that is at rest at a zero `c` of
 `G` at some `r₀ > 0` started there. -/

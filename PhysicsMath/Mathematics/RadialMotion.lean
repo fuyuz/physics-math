@@ -18,6 +18,8 @@ Pure analysis; no physical assumption is used.
 ## Main results
 - `antitoneOn_radialEnergyAlong`
 - `false_of_velocity_zero`
+- `exists_lt_of_velocity_neg`: a falling field can be followed further
+- `sub_le_radialEnergyAlong`: friction takes little energy at large radii
 - `exists_tendsto_of_decreasing`
 -/
 
@@ -121,6 +123,67 @@ theorem false_of_velocity_zero (hf : IsRadialOrbit d G a f) (hG : Continuous G)
     exact div_nonneg_of_nonpos (mul_nonpos_of_nonneg_of_nonpos ht.1.le
       (h t ⟨ht.1.le, ht.2⟩).le) (sub_nonpos.2 ht.2.le)
   exact not_le.2 hF (ge_of_tendsto h1 h2)
+
+/-- While the velocity is negative, the field can be followed past its present value. -/
+theorem exists_lt_of_velocity_neg (hf : IsRadialOrbit d G a f) (hG : Continuous G) {t : ℝ}
+    (ht : 0 < t) (h : ∀ s ∈ Icc 0 t, radialMean d G f s < 0) :
+    ∃ r, t < r ∧ f r < f t ∧ ∀ s ∈ Icc 0 r, radialMean d G f s < 0 := by
+  have h' : ∀ᶠ s in 𝓝 t, radialMean d G f s < 0 :=
+    (continuous_radialMean hG hf.continuous).continuousAt.eventually_lt_const
+      (h t (right_mem_Icc.2 ht.le))
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.1 h'
+  have hneg : ∀ s ∈ Icc 0 (t + ε / 2), radialMean d G f s < 0 := by
+    intro s hs
+    rcases le_or_gt s t with hst | hst
+    · exact h s ⟨hs.1, hst⟩
+    · refine hball ?_
+      rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hst.le)]
+      linarith [hs.2]
+  have hanti : StrictAntiOn f (Icc t (t + ε / 2)) := by
+    refine strictAntiOn_of_hasDerivWithinAt_neg (convex_Icc _ _) hf.continuous.continuousOn
+      (fun s _ => (hf.hasDerivAt hG s).hasDerivWithinAt) fun s hs => ?_
+    rw [interior_Icc] at hs
+    exact mul_neg_of_pos_of_neg (ht.trans hs.1) (hneg s ⟨(ht.trans hs.1).le, hs.2.le⟩)
+  have hlt := lt_add_of_pos_right t (half_pos hε)
+  exact ⟨t + ε / 2, hlt, hanti (left_mem_Icc.2 hlt.le) (right_mem_Icc.2 hlt.le) hlt, hneg⟩
+
+/-- **Friction takes little energy at large radii**: from a radius `R` on, a particle whose speed
+is at most `V` loses at most `(d - 1) V / R` times the distance it moves down. -/
+theorem sub_le_radialEnergyAlong (hf : IsRadialOrbit d G a f) (hG : Continuous G) (hd : 1 ≤ d)
+    (hW : ∀ u, HasDerivAt W (G u) u) {R V r₁ r : ℝ} (hR : 0 < R) (hRr : R ≤ r₁) (hr : r₁ ≤ r)
+    (hm : ∀ s ∈ Icc r₁ r, radialMean d G f s ≤ 0)
+    (hV : ∀ s ∈ Icc r₁ r, -(s * radialMean d G f s) ≤ V) :
+    radialEnergyAlong d G W f r₁ - (d - 1) * V / R * (f r₁ - f r)
+      ≤ radialEnergyAlong d G W f r := by
+  have hd' : (0 : ℝ) ≤ d - 1 := by
+    have : (1 : ℝ) ≤ d := by exact_mod_cast hd
+    linarith
+  set κ := (d - 1) * V / R with hκ
+  have hmono : MonotoneOn (fun s => radialEnergyAlong d G W f s - κ * f s) (Icc r₁ r) := by
+    have hdF : ∀ s, HasDerivAt (fun s => radialEnergyAlong d G W f s - κ * f s)
+        (-((d - 1) * s * radialMean d G f s ^ 2) - κ * (s * radialMean d G f s)) s := fun s =>
+      (hasDerivAt_radialEnergyAlong hf hG hd hW s).sub ((hf.hasDerivAt hG s).const_mul κ)
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc _ _)
+      (fun s _ => (hdF s).continuousAt.continuousWithinAt)
+      (fun s _ => (hdF s).hasDerivWithinAt) fun s hs => ?_
+    rw [interior_Icc] at hs
+    have hs' := Ioo_subset_Icc_self hs
+    have hs0 : 0 < s := hR.trans_le (hRr.trans hs'.1)
+    have hms := hm s hs'
+    have h1 : -(radialMean d G f s) * R ≤ V := by
+      refine le_trans ?_ (hV s hs')
+      rw [← mul_neg, mul_comm s]
+      exact mul_le_mul_of_nonneg_left (hRr.trans hs'.1) (neg_nonneg.2 hms)
+    have h2 : -(radialMean d G f s) ≤ V / R := (le_div_iff₀ hR).2 h1
+    have e : -((d - 1) * s * radialMean d G f s ^ 2) - κ * (s * radialMean d G f s)
+        = (d - 1) * s * -(radialMean d G f s) * (V / R - -(radialMean d G f s)) := by
+      rw [hκ]
+      ring
+    rw [e]
+    exact mul_nonneg (mul_nonneg (mul_nonneg hd' hs0.le) (neg_nonneg.2 hms)) (sub_nonneg.2 h2)
+  have h := hmono (left_mem_Icc.2 hr) (right_mem_Icc.2 hr) hr
+  dsimp only at h
+  linarith
 
 /-- **A decreasing motion that stays above a level** comes to rest at an equilibrium. -/
 theorem exists_tendsto_of_decreasing (hf : IsRadialOrbit d G a f) (hG : Continuous G)
