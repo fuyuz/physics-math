@@ -416,7 +416,7 @@ theorem le_probability_barrierSet (hq : 0 < q) (hq4 : q ≤ 1 / 4) (hm : m = ⌊
     refine hD.trans_eq ?_
     rw [hvarP]
     field_simp
-  have hcorr := exp_mul_le_correlation (eastRates_reversible q) hsol hπ
+  have hcorr := exp_mul_le_correlation (eastRates_reversible q) hsol (fun S => (hπ S).le)
     (hg ▸ div_pos hP1 hP0) ht
   have hsum : ∑ S, p t S = 1 := by
     have hp' : SolvesMasterEquation (fun _ => eastRates q L) p (Set.Icc 0 t) := fun s hs i =>
