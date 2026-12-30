@@ -225,7 +225,8 @@ private theorem einsteinEquation_reissnerNordstrom_iff_at {rs rq Λ κ Q : ℝ}
     (hpos := fun _ h => h.2) hd hy hd'
   have hg : (sphericalMetric P).toFun y
       = Matrix.diagonal ![reissnerNordstromFunction rs rq Λ (y 1),
-          -(reissnerNordstromFunction rs rq Λ (y 1))⁻¹, -(y 1) ^ 2, -(y 1) ^ 2 * Real.sin (y 2) ^ 2] := by
+          -(reissnerNordstromFunction rs rq Λ (y 1))⁻¹, -(y 1) ^ 2,
+          -(y 1) ^ 2 * Real.sin (y 2) ^ 2] := by
     rw [sphericalMetric_toFun]
     exact congrArg _ (sphericalDiagonal_staticProfile hy)
   have hT : electromagneticStressEnergy (sphericalMetric P) (coulombField Q) y
