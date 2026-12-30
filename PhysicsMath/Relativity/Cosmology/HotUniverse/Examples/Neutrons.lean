@@ -1,20 +1,27 @@
 module
 
 public import PhysicsMath.Relativity.Cosmology.HotUniverse.NeutronBounds
+public import PhysicsMath.Relativity.Cosmology.HotUniverse.NeutronExpansion
 public import Mathlib.Analysis.Complex.ExponentialBounds
+public import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
 # Between an eighth and a sixth of the baryons are left as neutrons
 
 For `0.25 ≤ b ≤ 0.26` the fraction of neutrons that is left over lies between `0.125` and `0.17`.
+The measured numbers give such a `b`: `Q = 1.29333 MeV`, `g_* = 10.75`, `τ_n = 879 s`,
+`ħ = 6.582119569·10⁻²² MeV s` and `G = ħ/M_P²` with `M_P = 1.220890·10²² MeV` (`c = 1`).
+
 The bounds use the values of the integrand at the multiples of `1/4` only
 (`NeutronBounds.lean`); all of them follow from `e^{-1/4}`.
 
 ## Inputs
-Those of `NeutronFraction.lean`.
+The rate of Bernstein, Brown and Feinberg with its factor `255`, `g_*` and the measured numbers.
 
 ## Main results
 - `neutronFreezeOut_mem_Ioo`
+- `neutronParameter_measured_mem`: `b ∈ [0.25, 0.26]`
+- `neutronFreezeOut_measured_mem`
 
 ## References
 - J. Bernstein, L. S. Brown, G. Feinberg, *Cosmological helium production simplified*, Rev. Mod.
@@ -375,5 +382,47 @@ theorem neutronFreezeOut_mem_Ioo {b : ℝ} (hb : b ∈ Icc (0.25 : ℝ) 0.26) :
   have h26 : (0.26 : ℝ) ∈ Ici (0 : ℝ) := mem_Ici.2 (by norm_num)
   exact ⟨lower_026.trans_le (strictAntiOn_neutronFreezeOut.antitoneOn h0 h26 hb.2),
     (strictAntiOn_neutronFreezeOut.antitoneOn h25 h0 hb.1).trans_lt upper_025⟩
+
+/-- **The measured numbers give `b ∈ [0.25, 0.26]`** (about `0.256`). -/
+theorem neutronParameter_measured_mem :
+    neutronParameter 879 (hubbleAtThreshold (6.582119569e-22 / 1.220890e22 ^ 2)
+      6.582119569e-22 10.75 1.29333) ∈ Icc (0.25 : ℝ) 0.26 := by
+  set H := hubbleAtThreshold (6.582119569e-22 / 1.220890e22 ^ 2) 6.582119569e-22 10.75 1.29333
+    with hH
+  have hsq : H ^ 2 = 8 * π ^ 3 * 10.75 * 1.29333 ^ 4
+      / (90 * 6.582119569e-22 ^ 2 * 1.220890e22 ^ 2) := by
+    rw [hH, hubbleAtThreshold_sq (by positivity) (by norm_num) (by norm_num) (by norm_num)]
+    ring
+  have h1 : (3.14 : ℝ) ^ 3 ≤ π ^ 3 := pow_le_pow_left₀ (by norm_num) pi_gt_d2.le 3
+  have h2 : π ^ 3 ≤ (3.15 : ℝ) ^ 3 := pow_le_pow_left₀ pi_pos.le pi_lt_d2.le 3
+  have h0 : 0 ≤ H := sqrt_nonneg _
+  have hlo : (1.117 : ℝ) ≤ H := by
+    refine le_of_pow_le_pow_left₀ two_ne_zero h0 ?_
+    rw [hsq]
+    refine le_trans ?_ (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h1 (by norm_num)) (by norm_num))
+      (by norm_num)) (by positivity))
+    norm_num
+  have hhi : H ≤ 1.16 := by
+    refine le_of_pow_le_pow_left₀ two_ne_zero (by norm_num) ?_
+    rw [hsq]
+    refine le_trans (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h2 (by norm_num)) (by norm_num))
+      (by norm_num)) (by positivity)) ?_
+    norm_num
+  have hH0 : 0 < H := lt_of_lt_of_le (by norm_num) hlo
+  unfold neutronParameter
+  constructor
+  · rw [le_div_iff₀ (by positivity)]
+    linarith
+  · rw [div_le_iff₀ (by positivity)]
+    linarith
+
+/-- The fraction of neutrons that is left over, for the measured numbers. -/
+theorem neutronFreezeOut_measured_mem :
+    neutronFreezeOut (neutronParameter 879 (hubbleAtThreshold
+      (6.582119569e-22 / 1.220890e22 ^ 2) 6.582119569e-22 10.75 1.29333))
+      ∈ Ioo (0.125 : ℝ) 0.17 :=
+  neutronFreezeOut_mem_Ioo neutronParameter_measured_mem
 
 end PhysicsMath.Relativity.Cosmology
