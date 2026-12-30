@@ -11,7 +11,12 @@ hot bath or `ε_c` from the cold one; the difference is work. The rates are `1` 
 `e^{-β ε}` upwards. For `ε_c < ε_h` and `β_h ε_h < β_c ε_c` the engine goes up with the hot bath
 and down with the cold one more often than the other way round: it has a positive power, the
 efficiency `1 - ε_c/ε_h` below Carnot's, and satisfies all hypotheses of `Tradeoff` and
-`TradeoffCycle` (the three-level maser of Scovil and Schulz-DuBois reduced to two states).
+`TradeoffCycle`.
+
+## Physical assumptions
+Those of `Tradeoff`; the two states and the rates are inputs that describe the engine.
+
+Not covered: the mechanism that takes up the work.
 
 ## Main results
 - `isBath_twoStateRates`, `isStationaryDistribution_twoState`

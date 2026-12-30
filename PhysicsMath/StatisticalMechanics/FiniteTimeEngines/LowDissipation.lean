@@ -67,7 +67,7 @@ noncomputable def optimalColdTime (Th Tc S a b : ℝ) : ℝ :=
 variable {Th Tc S a b t₁ t₂ : ℝ}
 
 /-- The distance of the power from its bound as a sum of two squares. -/
-private theorem deficit {α β W : ℝ} (hα : α ^ 2 = Th * a) (hβ : β ^ 2 = Tc * b)
+private theorem powerBound_sub_eq {α β W : ℝ} (hα : α ^ 2 = Th * a) (hβ : β ^ 2 = Tc * b)
     (hW : W = (Th - Tc) * S) (h0 : α + β ≠ 0) (h1 : 0 < t₁) (h2 : 0 < t₂) :
     W ^ 2 / (4 * (α + β) ^ 2) - lowDissipationPower Th Tc S a b t₁ t₂
       = (W * (t₁ + t₂) - 2 * (α + β) ^ 2) ^ 2 / (4 * (α + β) ^ 2 * (t₁ + t₂) ^ 2)
@@ -106,7 +106,7 @@ private theorem lowDissipationPower_optimal :
       = ((Th - Tc) * S) ^ 2 / (4 * (√(Th * a) + √(Tc * b)) ^ 2) := by
   obtain ⟨α0, β0, W0, hα, hβ⟩ := facts hTc hT hS ha hb
   have s0 := (add_pos α0 β0).ne'
-  have h := deficit (S := S) hα hβ rfl s0 (optimalHotTime_pos hTc hT hS ha hb)
+  have h := powerBound_sub_eq (S := S) hα hβ rfl s0 (optimalHotTime_pos hTc hT hS ha hb)
     (optimalColdTime_pos hTc hT hS ha hb)
   have z1 : (Th - Tc) * S * (optimalHotTime Th Tc S a b + optimalColdTime Th Tc S a b)
       - 2 * (√(Th * a) + √(Tc * b)) ^ 2 = 0 := by
@@ -130,7 +130,7 @@ theorem isGreatest_lowDissipationPower :
   rintro _ ⟨t₁, t₂, h1, h2, rfl⟩
   obtain ⟨α0, β0, -, hα, hβ⟩ := facts hTc hT hS ha hb
   rw [lowDissipationPower_optimal hTc hT hS ha hb, ← sub_nonneg,
-    deficit (S := S) hα hβ rfl (add_pos α0 β0).ne' h1 h2]
+    powerBound_sub_eq (S := S) hα hβ rfl (add_pos α0 β0).ne' h1 h2]
   have := add_pos h1 h2
   positivity
 
@@ -143,7 +143,7 @@ theorem eq_of_lowDissipationPower_eq (h1 : 0 < t₁) (h2 : 0 < t₂)
   obtain ⟨α0, β0, W0, hα, hβ⟩ := facts hTc hT hS ha hb
   have s0 := add_pos α0 β0
   have t0 := add_pos h1 h2
-  have d := deficit (S := S) hα hβ rfl s0.ne' h1 h2
+  have d := powerBound_sub_eq (S := S) hα hβ rfl s0.ne' h1 h2
   rw [h, lowDissipationPower_optimal hTc hT hS ha hb, sub_self, eq_comm,
     add_eq_zero_iff_of_nonneg (by positivity) (by positivity), div_eq_zero_iff,
     or_iff_left (by positivity), pow_eq_zero_iff two_ne_zero, div_eq_zero_iff,

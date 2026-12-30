@@ -17,6 +17,8 @@ The limit follows from the moments of `-f'`: `L 0 → 𝒯(μ)/(2π)` and
 Those of `Conductor`; a transmission that is differentiable at the Fermi energy `μ` and positive
 there.
 
+Not covered: the corrections of higher order in `T`, a transmission that jumps at `μ`.
+
 ## Main results
 - `tendsto_seebeckCoefficient_div`: Mott's formula
 

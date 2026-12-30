@@ -14,6 +14,7 @@ one. Unlike `fermiIntegral`, `g` need not vanish below some point, because only 
 the two Fermi functions is integrated. Pure analysis; no physical assumption is used.
 
 ## Main results
+- `integrable_mul_fermi_sub_of_growth`
 - `hasStrictFDerivAt_integral_mul_fermi_sub`
 - `tendsto_thermalMoment_one_div_of_bounded`: the moment of order one of a bounded function at low
   temperature, `∫ g(μ + Tx) x w = (π²/3) g'(μ) T + o(T)`
@@ -90,7 +91,7 @@ private theorem integral_mul_fermi_sub_eq (hm : Measurable g)
   rw [integral_congr_ae (ae_of_all _ hpt), integral_sub i1 i2,
     integral_neg_eq_self (fun E => gn E * fermi ((E - -m) / t) - gn E * fermi ((E - -ν) / T)),
     integral_sub h1 h2, integral_sub h3 h4]
-  rfl
+  simp only [fermiIntegral]
 
 /-- The integrand is integrable. -/
 theorem integrable_mul_fermi_sub_of_growth (hm : Measurable g)

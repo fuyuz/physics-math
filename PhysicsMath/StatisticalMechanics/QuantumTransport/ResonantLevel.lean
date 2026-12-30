@@ -105,7 +105,7 @@ private theorem energy_eq (J k : ℝ) :
   ring
 
 /-- The waves solve the equation of the free chain. -/
-private theorem free_wave (J k : ℝ) (A B : ℂ) (n : ℤ) :
+private theorem resonant_free_wave (J k : ℝ) (A B : ℂ) (n : ℤ) :
     -((J : ℂ) * (A * chainWave k (n + 1) + B * chainWave (-k) (n + 1))
         + (J : ℂ) * (A * chainWave k (n - 1) + B * chainWave (-k) (n - 1)))
       = (chainEnergy J k : ℂ) * (A * chainWave k n + B * chainWave (-k) n) := by
@@ -157,14 +157,14 @@ private theorem amplitudes_of_isResonantScattering (hJ : J ≠ 0) (hL : JL ≠ 0
   -- the site `-1`
   have eL : (JL : ℂ) * ψ 0 = J * (1 + r) := by
     have e := hsol (-1)
-    have f := free_wave J k 1 r (-1)
+    have f := resonant_free_wave J k 1 r (-1)
     norm_num [resonantHopping, resonantEnergy] at e f
     rw [left (-1) le_rfl, left (-2) (by norm_num), one_mul] at e
     linear_combination f - e
   -- the site `1`
   have eR : (JR : ℂ) * ψ 0 = J * t := by
     have e := hsol 1
-    have f := free_wave J k t 0 1
+    have f := resonant_free_wave J k t 0 1
     norm_num [resonantHopping, resonantEnergy] at e f
     rw [right 1 le_rfl, right 2 (by norm_num), zero_mul, add_zero, zero_mul, add_zero] at e
     linear_combination f - e
@@ -195,12 +195,10 @@ private theorem amplitudes_of_isResonantScattering (hJ : J ≠ 0) (hL : JL ≠ 0
     linear_combination -eR
 
 /-- **A scattering solution exists.** -/
-theorem exists_isResonantScattering (hJ : J ≠ 0) (hL : JL ≠ 0) (hR : JR ≠ 0)
+theorem exists_isResonantScattering (hJ : J ≠ 0) (hL : JL ≠ 0)
     (hk : k ∈ Set.Ioo 0 π) :
     ∃ (ψ : ℤ → ℂ) (r t : ℂ), IsResonantScattering J JL JR ε k ψ r t := by
   have hJ' : (J : ℂ) ≠ 0 := ofReal_ne_zero.2 hJ
-  have hL' : (JL : ℂ) ≠ 0 := ofReal_ne_zero.2 hL
-  have hR' : (JR : ℂ) ≠ 0 := ofReal_ne_zero.2 hR
   set c := levelAmplitude J JL JR ε k with hc
   set r := JL * c / J - 1 with hr
   set t := JR * c / J with ht
@@ -224,7 +222,7 @@ theorem exists_isResonantScattering (hJ : J ≠ 0) (hL : JL ≠ 0) (hR : JR ≠ 
     ring
   refine ⟨ψ, r, t, fun n => ?_, left, right⟩
   rcases lt_trichotomy n 0 with hn | rfl | hn
-  · have f := free_wave J k 1 r n
+  · have f := resonant_free_wave J k 1 r n
     have e0 : resonantEnergy ε n = 0 := ite_eq_right hn.ne
     rw [e0, ofReal_zero, zero_mul, add_zero, left n (by omega)]
     rcases eq_or_lt_of_le (show n ≤ -1 by omega) with rfl | h
@@ -254,7 +252,7 @@ theorem exists_isResonantScattering (hJ : J ≠ 0) (hL : JL ≠ 0) (hR : JR ≠ 
     rw [w1, w2, hr, ht]
     field_simp
     linear_combination (J : ℂ) * cd - c * d - J * JL * w
-  · have f := free_wave J k t 0 n
+  · have f := resonant_free_wave J k t 0 n
     have e0 : resonantEnergy ε n = 0 := ite_eq_right hn.ne'
     rw [e0, ofReal_zero, zero_mul, add_zero, right n (by omega)]
     rcases eq_or_lt_of_le (show 1 ≤ n by omega) with rfl | h
@@ -332,24 +330,21 @@ theorem normSq_add_normSq_resonant (hJ : J ≠ 0) (hL : JL ≠ 0) (hk : k ∈ Se
     normSq_denominator, ← add_div, div_eq_one_iff_eq D0]
   ring
 
-private theorem width_mul_pos (hJ : J ≠ 0) (hL : JL ≠ 0) (hR : JR ≠ 0)
-    (hk : k ∈ Set.Ioo 0 π) : 0 < resonanceWidth J JL k * resonanceWidth J JR k := by
-  have e : resonanceWidth J JL k * resonanceWidth J JR k = (JL * JR * Real.sin k / J) ^ 2 := by
-    rw [resonanceWidth, resonanceWidth]
-    ring
-  rw [e]
-  exact pow_two_pos_of_ne_zero
-    (div_ne_zero (mul_ne_zero (mul_ne_zero hL hR) (Real.sin_pos_of_mem_Ioo hk).ne') hJ)
-
 /-- **The transmission is at most** `4 γ_L γ_R/(γ_L + γ_R)²`, its value at resonance. -/
-theorem normSq_transmission_resonant_le (hJ : J ≠ 0) (hL : JL ≠ 0) (hR : JR ≠ 0)
-    (hk : k ∈ Set.Ioo 0 π) (h : IsResonantScattering J JL JR ε k ψ r t) :
+theorem normSq_transmission_resonant_le (hJ : J ≠ 0) (hL : JL ≠ 0) (hk : k ∈ Set.Ioo 0 π)
+    (h : IsResonantScattering J JL JR ε k ψ r t) :
     normSq t ≤ 4 * resonanceWidth J JL k * resonanceWidth J JR k
       / (resonanceWidth J JL k + resonanceWidth J JR k) ^ 2 := by
   rw [normSq_transmission_resonant hJ hL hk h]
-  have p := width_mul_pos hJ hL hR hk
-  refine div_le_div_of_nonneg_left (by linarith)
-    (pow_two_pos_of_ne_zero (width_sum_ne_zero hJ hL hk)) (le_add_of_nonneg_left (sq_nonneg _))
+  have p : 0 ≤ 4 * resonanceWidth J JL k * resonanceWidth J JR k := by
+    have e : 4 * resonanceWidth J JL k * resonanceWidth J JR k
+        = (2 * (JL * JR * Real.sin k / J)) ^ 2 := by
+      rw [resonanceWidth, resonanceWidth]
+      ring
+    rw [e]
+    exact sq_nonneg _
+  exact div_le_div_of_nonneg_left p (pow_two_pos_of_ne_zero (width_sum_ne_zero hJ hL hk))
+    (le_add_of_nonneg_left (sq_nonneg _))
 
 /-- **Complete transmission** happens exactly at resonance for a symmetric coupling,
 `J_L² = J_R²`, however weak it is. -/

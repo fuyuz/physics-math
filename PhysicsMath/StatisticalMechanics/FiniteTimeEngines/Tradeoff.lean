@@ -79,6 +79,19 @@ noncomputable def tradeoffCoefficient (q r : ι → ι → ℝ) (p : ι → ℝ)
 
 variable {r rh rc q qh qc : ι → ι → ℝ} {p : ι → ℝ} {β βh βc : ℝ}
 
+/-- The heat taken from a bath is the sum over all jumps of the heat of the jump times how often
+it happens: the heat of the reverse jump is the opposite one. -/
+theorem IsBath.bathHeat_eq_sum_flux (h : IsBath β q r) (p : ι → ℝ) :
+    bathHeat q r p = ∑ i, ∑ j, flux r p i j * q i j := by
+  have swap : ∑ i, ∑ j, flux r p j i * q i j = -∑ i, ∑ j, flux r p i j * q i j := by
+    rw [sum_comm, ← sum_neg_distrib]
+    refine sum_congr rfl fun i _ => ?_
+    rw [← sum_neg_distrib]
+    refine sum_congr rfl fun j _ => ?_
+    rw [h.antisymm, mul_neg]
+  simp only [bathHeat, current, sub_mul, sum_sub_distrib, swap]
+  ring
+
 omit [Fintype ι] in
 theorem activity_nonneg (hr : IsRateMatrix r) (hp : ∀ i, 0 ≤ p i) (i j : ι) :
     0 ≤ activity r p i j := add_nonneg (flux_nonneg hr hp i j) (flux_nonneg hr hp j i)

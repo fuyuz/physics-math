@@ -130,20 +130,30 @@ theorem exists_greatest_endoreversiblePower (hh : 0 < κh) (hc : 0 < κc) (hTh :
 /-- **The efficiency at the greatest power** is `1 - √(T_c/T_h)`, the efficiency of Curzon and
 Ahlborn. -/
 theorem efficiency_at_greatest_power_curzonAhlborn (hh : 0 < κh) (hc : 0 < κc) (hTh : 0 < Th)
-    (hTc : 0 < Tc) (hne : Th ≠ Tc) (h : IsEndoreversible κh κc Th Tc x y)
+    (hTc : 0 < Tc) (h : IsEndoreversible κh κc Th Tc x y)
     (hmax : endoreversiblePower κh κc Th Tc x y
       = κh * κc / (κh + κc) * (√Th - √Tc) ^ 2) :
     endoreversiblePower κh κc Th Tc x y / (κh * (Th - x)) = 1 - √(Tc / Th) := by
   have r := (endoreversiblePower_le hh hc hTh hTc h).2.1 hmax
-  have P := (heat_eq hh hc h).2
-  have P0 : 0 < endoreversiblePower κh κc Th Tc x y := by
-    rw [hmax]
-    refine mul_pos (div_pos (mul_pos hh hc) (add_pos hh hc))
-      (pow_two_pos_of_ne_zero (sub_ne_zero.2 fun e => hne ?_))
-    exact (sqrt_inj hTh.le hTc.le).1 e
-  have q0 : κh * (Th - x) ≠ 0 := fun e => by
-    rw [P, e, zero_mul] at P0
-    exact lt_irrefl _ P0
-  rw [P, mul_div_cancel_left₀ _ q0, r]
+  obtain ⟨q, P⟩ := heat_eq hh hc h
+  rw [P, ← r]
+  by_cases q0 : κh * (Th - x) = 0
+  · -- no heat flows only for equal temperatures, where the ratio is one
+    have κ0 : κh * κc / (κh + κc) ≠ 0 := (div_pos (mul_pos hh hc) (add_pos hh hc)).ne'
+    have r0 : 0 < y / x := div_pos h.cold_pos h.hot_pos
+    have e : Th = Tc / (y / x) := by
+      rw [q0, eq_comm, mul_eq_zero, sub_eq_zero] at q
+      exact q.resolve_left κ0
+    have hsq : (y / x) ^ 2 = Tc / Th := by
+      rw [r, sq_sqrt (div_pos hTc hTh).le]
+    have r1 : y / x = 1 := by
+      have e' : Tc / Th = y / x := by
+        rw [div_eq_iff hTh.ne']
+        rw [eq_div_iff r0.ne'] at e
+        linear_combination -e
+      rw [e', pow_two] at hsq
+      exact mul_right_cancel₀ r0.ne' (hsq.trans (one_mul _).symm)
+    rw [q0, zero_mul, zero_div, r1, sub_self]
+  · rw [mul_div_cancel_left₀ _ q0]
 
 end PhysicsMath.StatisticalMechanics.FiniteTimeEngines
