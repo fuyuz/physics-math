@@ -34,7 +34,8 @@ The form of the metric and the matter. All results are exact.
 Other types of Bianchi, anisotropic stresses, rotation.
 
 ## References
-- E. Kasner, *Geometrical theorems on Einstein's cosmological equations*, Am. J. Math. 43, 217 (1921)
+- E. Kasner, *Geometrical theorems on Einstein's cosmological equations*, Am. J. Math. 43, 217
+  (1921)
 - R. M. Wald, *Asymptotic behavior of homogeneous cosmological models in the presence of a
   positive cosmological constant*, Phys. Rev. D 28, 2118 (1983)
 -/
