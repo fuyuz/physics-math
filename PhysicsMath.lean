@@ -47,12 +47,26 @@ public import PhysicsMath.AtomicPhysics.AtomsInFields.HydrogenStates
 public import PhysicsMath.AtomicPhysics.AtomsInFields.Lande
 public import PhysicsMath.AtomicPhysics.AtomsInFields.StarkLinear
 public import PhysicsMath.AtomicPhysics.AtomsInFields.StarkQuadratic
+public import PhysicsMath.AtomicPhysics.IonTraps.IdealPenningTrap
+public import PhysicsMath.AtomicPhysics.IonTraps.PaulTrap
+public import PhysicsMath.AtomicPhysics.IonTraps.PenningTrap
+public import PhysicsMath.AtomicPhysics.IonTraps.SquareWaveTrap
+public import PhysicsMath.AtomicPhysics.LaserCooling.DarkState
+public import PhysicsMath.AtomicPhysics.LaserCooling.Doppler
+public import PhysicsMath.AtomicPhysics.LaserCooling.DopplerLimit
+public import PhysicsMath.AtomicPhysics.LaserCooling.ScatteringForce
 public import PhysicsMath.AtomicPhysics.Molecules.HydrogenDispersion
 public import PhysicsMath.AtomicPhysics.Molecules.HydrogenMoleculeIon
 public import PhysicsMath.AtomicPhysics.Molecules.London
 public import PhysicsMath.AtomicPhysics.Molecules.Morse
 public import PhysicsMath.AtomicPhysics.Molecules.Rotation
 public import PhysicsMath.AtomicPhysics.Molecules.TwoCentreOrbitals
+public import PhysicsMath.AtomicPhysics.ResonantCollisions.ContactInteraction
+public import PhysicsMath.AtomicPhysics.ResonantCollisions.EfimovExponent
+public import PhysicsMath.AtomicPhysics.ResonantCollisions.EfimovSpectrum
+public import PhysicsMath.AtomicPhysics.ResonantCollisions.FaddeevAnsatz
+public import PhysicsMath.AtomicPhysics.ResonantCollisions.FaddeevContact
+public import PhysicsMath.AtomicPhysics.ResonantCollisions.Feshbach
 public import PhysicsMath.AtomicPhysics.Transitions.LightEmission
 public import PhysicsMath.AtomicPhysics.Transitions.Multiplets
 public import PhysicsMath.AtomicPhysics.Transitions.ProjectionTheorem
@@ -344,6 +358,8 @@ public import PhysicsMath.CondensedMatter.Micromagnetism.ThermalReversal
 public import PhysicsMath.CondensedMatter.Micromagnetism.Thiele
 public import PhysicsMath.CondensedMatter.Micromagnetism.TopologicalProtection
 public import PhysicsMath.CondensedMatter.Micromagnetism.WallMotion
+public import PhysicsMath.CondensedMatter.OpticalLattices.MottBoundary
+public import PhysicsMath.CondensedMatter.OpticalLattices.MottLobes
 public import PhysicsMath.CondensedMatter.OrbitalMagnetism.ClassicalMagnetism
 public import PhysicsMath.CondensedMatter.OrbitalMagnetism.DeHaasVanAlphen
 public import PhysicsMath.CondensedMatter.OrbitalMagnetism.DiluteGas
@@ -804,6 +820,7 @@ public import PhysicsMath.Mathematics.CoinAveraging
 public import PhysicsMath.Mathematics.CoinEvents
 public import PhysicsMath.Mathematics.CoinParity
 public import PhysicsMath.Mathematics.CoinTosses
+public import PhysicsMath.Mathematics.CollectiveSpin
 public import PhysicsMath.Mathematics.ColourDecompositions
 public import PhysicsMath.Mathematics.CommonTangent
 public import PhysicsMath.Mathematics.CommutatorEquality
@@ -1010,6 +1027,7 @@ public import PhysicsMath.Mathematics.HermiteGaussianAverage
 public import PhysicsMath.Mathematics.HermitianEvolution
 public import PhysicsMath.Mathematics.HermitianLevels
 public import PhysicsMath.Mathematics.HermitianResolvent
+public import PhysicsMath.Mathematics.HillWeakCoefficient
 public import PhysicsMath.Mathematics.HomogeneousFunctions
 public import PhysicsMath.Mathematics.HomogeneousPolarCoordinates
 public import PhysicsMath.Mathematics.HorizontalLineIntegrals
@@ -1026,6 +1044,7 @@ public import PhysicsMath.Mathematics.InverseBranch
 public import PhysicsMath.Mathematics.InverseOnOpen
 public import PhysicsMath.Mathematics.InverseSqrtExpansion
 public import PhysicsMath.Mathematics.InverseSqrtIntegrals
+public import PhysicsMath.Mathematics.InverseSquareForm
 public import PhysicsMath.Mathematics.InverseSquareSums
 public import PhysicsMath.Mathematics.IsometryRecurrence
 public import PhysicsMath.Mathematics.ItoMean
@@ -1087,6 +1106,7 @@ public import PhysicsMath.Mathematics.LorentzDecomposition
 public import PhysicsMath.Mathematics.LorentzianFourier
 public import PhysicsMath.Mathematics.LosslessMatrix
 public import PhysicsMath.Mathematics.LowerBound
+public import PhysicsMath.Mathematics.MacdonaldImaginary
 public import PhysicsMath.Mathematics.MassShellMeasure
 public import PhysicsMath.Mathematics.MatrixCalculus
 public import PhysicsMath.Mathematics.MatrixElements
@@ -1282,6 +1302,7 @@ public import PhysicsMath.Mathematics.RingKernel
 public import PhysicsMath.Mathematics.RisingProductSum
 public import PhysicsMath.Mathematics.RotationDiagonal
 public import PhysicsMath.Mathematics.RotationInvariantDensity
+public import PhysicsMath.Mathematics.RotationLaplacian
 public import PhysicsMath.Mathematics.RotorSums
 public import PhysicsMath.Mathematics.RouthHurwitzCubic
 public import PhysicsMath.Mathematics.ScalarAutonomousODE
@@ -1450,6 +1471,8 @@ public import PhysicsMath.Optics.Beams.Paraxial
 public import PhysicsMath.Optics.Beams.ParaxialError
 public import PhysicsMath.Optics.Beams.Resonator
 public import PhysicsMath.Optics.Beams.Widths
+public import PhysicsMath.Optics.DickeModel.GroundState
+public import PhysicsMath.Optics.DickeModel.PhotonNumber
 public import PhysicsMath.Optics.Diffraction.Apertures
 public import PhysicsMath.Optics.Diffraction.Axis
 public import PhysicsMath.Optics.Diffraction.Crystal
