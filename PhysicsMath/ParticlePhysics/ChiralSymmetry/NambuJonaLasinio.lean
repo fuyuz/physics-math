@@ -222,6 +222,15 @@ theorem dynamicalMass_of_le (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
     (h : G ≤ criticalCoupling nu L) : dynamicalMass nu G L = 0 :=
   (dynamicalMass_spec hnu hL hG).2 h.not_gt
 
+/-- The gap equation has solutions only for a positive coupling. -/
+theorem coupling_pos_of_solvesGap (hnu : 0 < nu) (hL : 0 < L)
+    (h : SolvesGap nu G L M) : 0 < G := by
+  have hI : 0 < inverseRootIntegral L (M ^ 2) :=
+    (inverseRootIntegral_nonneg hL.le (M ^ 2 + 1)).trans_lt (strictAntiOn_inverseRootIntegral hL
+      (sq_nonneg M) (add_nonneg (sq_nonneg M) zero_le_one) (lt_add_one _))
+  have h' : 0 < 1 / (2 * G) := h ▸ mul_pos (by positivity) hI
+  exact pos_of_mul_pos_right (one_div_pos.1 h') zero_le_two
+
 /-- **A positive solution of the gap equation exists exactly for `G > G_c`.** -/
 theorem exists_solvesGap_iff (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G) :
     (∃ M, 0 < M ∧ SolvesGap nu G L M) ↔ criticalCoupling nu L < G := by
@@ -232,8 +241,9 @@ theorem exists_solvesGap_iff (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G) :
     (pow_pos hM 2)) (by positivity)
 
 /-- **The positive solution is unique.** -/
-theorem eq_dynamicalMass (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G) (hM : 0 < M)
+theorem eq_dynamicalMass (hnu : 0 < nu) (hL : 0 < L) (hM : 0 < M)
     (h : SolvesGap nu G L M) : M = dynamicalMass nu G L := by
+  have hG := coupling_pos_of_solvesGap hnu hL h
   have hc := (exists_solvesGap_iff hnu hL hG).1 ⟨M, hM, h⟩
   have h' := solvesGap_dynamicalMass hnu hL hG hc
   have hc0 : nu / (2 * π ^ 2) ≠ 0 := by positivity

@@ -394,12 +394,11 @@ theorem thresholdMomenta_spec (m : ℝ) :
   ring
 
 /-- **The amplitudes at threshold**: `T⁰ = 3A(s) + A(t) + A(u) = 7m²/f²`,
-`T¹ = A(t) - A(u) = 0` and `T² = A(t) + A(u) = -2m²/f²`. -/
+and `T² = A(t) + A(u) = -2m²/f²`; `T¹ = A(t) - A(u)` vanishes as `t = u`. -/
 theorem isospin_amplitudes_threshold (f m : ℝ) :
     3 * weinbergA f m (4 * m ^ 2) + weinbergA f m 0 + weinbergA f m 0 = 7 * m ^ 2 / f ^ 2
-      ∧ weinbergA f m 0 - weinbergA f m 0 = 0
       ∧ weinbergA f m 0 + weinbergA f m 0 = -(2 * m ^ 2) / f ^ 2 := by
-  refine ⟨?_, sub_self _, ?_⟩ <;> simp only [weinbergA] <;> ring
+  refine ⟨?_, ?_⟩ <;> simp only [weinbergA] <;> ring
 
 /-- The scattering of two pions at rest in the state of isospin 0: the amplitude is `7m²/f²`. -/
 theorem pipiAmplitude_threshold_zero (f m : ℝ) (c d : Fin 3) :
@@ -418,7 +417,7 @@ theorem pipiAmplitude_threshold_two (f m : ℝ) {v : Fin 3 → Fin 3 → ℂ}
       = (-(2 * m ^ 2) / f ^ 2 : ℝ) * v c d := by
   obtain ⟨hp, -, -, hT, hU⟩ := thresholdMomenta_spec m
   simp only [pipiAmplitude_eq f m hp]
-  rw [isospin_two _ _ _ hv ht, hT, hU, ← (isospin_amplitudes_threshold f m).2.2]
+  rw [isospin_two _ _ _ hv ht, hT, hU, ← (isospin_amplitudes_threshold f m).2]
   push_cast
   ring
 

@@ -143,9 +143,10 @@ theorem pion_zero_iff (hL : 0 ≤ L) (hG : G ≠ 0) (hM : 0 < M) :
 
 /-- **The pion is massless**: for a solution `M > 0` of the gap equation, the only bound state of
 energy `ω < 2M` in the pseudoscalar channel is at `ω = 0`. -/
-theorem pion_iff_eq_zero (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G) (hM : 0 < M)
+theorem pion_iff_eq_zero (hnu : 0 < nu) (hL : 0 < L) (hM : 0 < M)
     (hgap : SolvesGap nu G L M) (hω : ω ^ 2 < 4 * M ^ 2) :
     2 * G * pseudoscalarLoop nu L M ω = 1 ↔ ω = 0 := by
+  have hG := coupling_pos_of_solvesGap hnu hL hgap
   have hc : 0 < nu / (2 * π ^ 2) := by positivity
   have h1 : 2 * G * (nu / (2 * π ^ 2) * inverseRootIntegral L (M ^ 2)) = 1 := by
     rw [← show 1 / (2 * G) = _ from hgap]
@@ -160,9 +161,10 @@ theorem pion_iff_eq_zero (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G) (hM : 0 < M)
 
 /-- **The scalar has the mass `2M`**: for a solution `M > 0` of the gap equation, the only
 solution in `0 ≤ ω ≤ 2M` of the scalar channel is `ω = 2M`. -/
-theorem scalar_iff_eq_two_mul (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G) (hM : 0 < M)
+theorem scalar_iff_eq_two_mul (hnu : 0 < nu) (hL : 0 < L) (hM : 0 < M)
     (hgap : SolvesGap nu G L M) (hω0 : 0 ≤ ω) (hω : ω ≤ 2 * M) :
     2 * G * scalarLoop nu L M ω = 1 ↔ ω = 2 * M := by
+  have hG := coupling_pos_of_solvesGap hnu hL hgap
   have hc : 0 < nu / (2 * π ^ 2) := by positivity
   have h1 : 2 * G * (nu / (2 * π ^ 2) * inverseRootIntegral L (M ^ 2)) = 1 := by
     rw [← show 1 / (2 * G) = _ from hgap]

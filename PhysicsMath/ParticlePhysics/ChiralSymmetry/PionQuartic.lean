@@ -8,9 +8,9 @@ public import PhysicsMath.ParticlePhysics.ChiralSymmetry.QuarticAmplitude
 /-!
 # The three isospin-invariant quartic terms of the pion field and their amplitudes
 
-With three fields `π_a` there are three quartic terms with at most two derivatives that are
-invariant under isospin and Lorentz transformations: `(π²)²`, `(π·∂_μπ)(π·∂^μπ)` and
-`π² (∂_μπ·∂^μπ)`. Their tree amplitudes for any four momenta have the form
+For three fields `π_a` there are the terms `(π²)²`, `(π·∂_μπ)(π·∂^μπ)` and `π² (∂_μπ·∂^μπ)`,
+invariant under isospin and Lorentz transformations.
+Their tree amplitudes for any four momenta have the form
 `δ_ab δ_cd X_{ab,cd} + δ_ac δ_bd X_{ac,bd} + δ_ad δ_bc X_{ad,bc}`.
 
 ## Physical assumptions
