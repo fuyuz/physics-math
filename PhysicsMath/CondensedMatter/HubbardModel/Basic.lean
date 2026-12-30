@@ -225,6 +225,11 @@ theorem interaction_eq_diagonal (N : ℕ) :
     simp only [hx, sum_boole, filter_univ_mem, doubleCount]
   · exact sum_const_zero
 
+theorem interaction_mulVec_ket (S : ModeSet N) :
+    interaction N *ᵥ occupationKet S = (doubleCount S : ℂ) • occupationKet S := by
+  rw [interaction_eq_diagonal, occupationKet, diagonal_mulVec_single, mul_one, ← Pi.single_smul,
+    smul_eq_mul, mul_one]
+
 theorem isHermitian_interaction (N : ℕ) : (interaction N).IsHermitian := by
   rw [interaction_eq_diagonal]
   exact isHermitian_diagonal_of_self_adjoint _ (funext fun S => star_natCast _)
