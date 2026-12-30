@@ -5,6 +5,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Topology.Order.MonotoneConvergence
 public import PhysicsMath.Mathematics.AutonomousUniqueness
 public import PhysicsMath.Mathematics.GlobalFlow
+public import PhysicsMath.Mathematics.HalfLineODE
 public import PhysicsMath.Mathematics.SphereArchimedes
 
 /-!
@@ -121,6 +122,119 @@ theorem IsMirrorMotion.sq_velocity (h : IsMirrorMotion B B₀ v α z w) (hB : Di
   rw [hz, hw, h0, div_mul_cancel₀ _ hB0] at h1
   linear_combination h1 + v ^ 2 * Real.sin_sq_add_cos_sq α
 
+/-- If `sin² α ≤ B₀/Bmax`, the velocity never becomes negative: where it vanishes the field has its
+largest value, and the particle rests there for all times. -/
+private theorem IsMirrorMotion.velocity_nonneg (hF : IsMirrorField B L B₀ Bmax)
+    (h : IsMirrorMotion B B₀ v α z w) (hv : v ≠ 0) (hs : 0 < Real.sin α ^ 2) (hw0 : 0 < w 0)
+    (henergy : ∀ t, w t ^ 2 = v ^ 2 * (1 - B (z t) * Real.sin α ^ 2 / B₀))
+    (hle : Real.sin α ^ 2 * Bmax ≤ B₀) {t : ℝ} (ht : 0 ≤ t) : 0 ≤ w t := by
+  by_contra hneg
+  rw [not_le] at hneg
+  have hB' : ContDiff ℝ 1 (deriv B) := ((contDiff_succ_iff_deriv (n := 1)).1 hF.contDiff).2.2
+  have hwc : Continuous w :=
+    continuous_iff_continuousAt.2 fun t => (h.force t).continuousAt
+  -- the velocity vanishes somewhere
+  obtain ⟨t₂, -, ht₂⟩ := intermediate_value_Icc' ht hwc.continuousOn
+    (show (0 : ℝ) ∈ Icc (w t) (w 0) from ⟨hneg.le, hw0.le⟩)
+  have h1 := henergy t₂
+  rw [ht₂, zero_pow two_ne_zero, zero_eq_mul,
+    or_iff_right (pow_ne_zero 2 hv), sub_eq_zero, eq_div_iff hF.center_pos.ne', one_mul] at h1
+  -- there the field is largest
+  have hmax : B (z t₂) = Bmax := by
+    refine le_antisymm (hF.le_max _) (le_of_mul_le_mul_right ?_ hs)
+    rwa [← h1, mul_comm]
+  have hd0 : deriv B (z t₂) = 0 :=
+    IsLocalMax.deriv_eq_zero (Eventually.of_forall fun y => hmax ▸ hF.le_max y)
+  set k := v ^ 2 * Real.sin α ^ 2 / (2 * B₀) with hk
+  set V : ℝ × ℝ → ℝ × ℝ := fun p => (p.2, -(k * deriv B p.1)) with hV
+  have hVc : ContDiff ℝ 1 V :=
+    contDiff_snd.prodMk (contDiff_const.mul (hB'.comp contDiff_fst)).neg
+  have hsol : ∀ t, HasDerivAt (fun t => (z t, w t)) (V (z t, w t)) t := fun t =>
+    (h.position t).prodMk (h.force t)
+  have hrest : ∀ t : ℝ, HasDerivAt (fun _ : ℝ => (z t₂, (0 : ℝ))) (V (z t₂, 0)) t := fun t => by
+    have : V (z t₂, 0) = 0 := by
+      simp [hV, hd0]
+    rw [this]
+    exact hasDerivAt_const t _
+  have heq := eq_of_hasDerivAt_contDiff hVc hsol hrest (t₀ := t₂) (by rw [ht₂])
+  exact hw0.ne' (congrArg Prod.snd (congrFun heq 0))
+
+/-- If `sin² α > B₀/Bmax`, the velocity cannot stay nonnegative: the particle would stay before the
+throat, and position and velocity would have limits at which the force does not vanish. -/
+private theorem IsMirrorMotion.not_forall_velocity_nonneg (hF : IsMirrorField B L B₀ Bmax)
+    (h : IsMirrorMotion B B₀ v α z w) (hv : v ≠ 0) (hs : 0 < Real.sin α ^ 2)
+    (hs1 : Real.sin α ^ 2 < 1) (hz : z 0 = 0)
+    (henergy : ∀ t, w t ^ 2 = v ^ 2 * (1 - B (z t) * Real.sin α ^ 2 / B₀))
+    (hlt : B₀ < Real.sin α ^ 2 * Bmax) : ¬∀ t, 0 ≤ t → 0 ≤ w t := by
+  intro hcon
+  have hB' : ContDiff ℝ 1 (deriv B) := ((contDiff_succ_iff_deriv (n := 1)).1 hF.contDiff).2.2
+  have hB0 := hF.center_pos
+  set s := Real.sin α ^ 2 with hsd
+  have hzc : Continuous z :=
+    continuous_iff_continuousAt.2 fun t => (h.position t).continuousAt
+  have hmono : MonotoneOn z (Ici 0) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0) hzc.continuousOn
+      (fun t _ => (h.position t).hasDerivWithinAt) fun t ht => ?_
+    exact hcon t (interior_subset ht)
+  -- the field at the particle stays below `B₀/s`
+  have hbound : ∀ t, B (z t) * s ≤ B₀ := fun t => by
+    have h1 := henergy t
+    have h2 : 0 ≤ v ^ 2 * (1 - B (z t) * s / B₀) := h1 ▸ sq_nonneg _
+    have h3 := nonneg_of_mul_nonneg_right h2 (sq_pos_of_ne_zero hv)
+    rwa [sub_nonneg, div_le_one hB0] at h3
+  have hzL : ∀ t, 0 ≤ t → z t < L := by
+    intro t ht
+    by_contra hge
+    obtain ⟨t₁, -, ht₁⟩ := intermediate_value_Icc ht hzc.continuousOn
+      (show L ∈ Icc (z 0) (z t) from ⟨by rw [hz]; exact hF.throat_pos.le, not_lt.1 hge⟩)
+    have := hbound t₁
+    rw [ht₁, hF.throat, mul_comm] at this
+    linarith
+  -- so it has a limit
+  set y : ℝ → ℝ := fun t => z (max t 0) with hy
+  have hymono : Monotone y := fun a b hab =>
+    hmono (mem_Ici.2 (le_max_right _ _)) (mem_Ici.2 (le_max_right _ _)) (max_le_max_right 0 hab)
+  have hybdd : BddAbove (range y) :=
+    ⟨L, by rintro _ ⟨t, rfl⟩; exact (hzL _ (le_max_right _ _)).le⟩
+  set zl := ⨆ t, y t with hzl
+  have hlim : Tendsto z atTop (𝓝 zl) := by
+    refine (tendsto_atTop_ciSup hymono hybdd).congr' ?_
+    filter_upwards [eventually_ge_atTop 0] with t ht
+    simp only [hy, max_eq_left ht]
+  have hzl0 : 0 ≤ zl := by
+    refine le_trans ?_ (le_ciSup hybdd 0)
+    simp [hy, hz]
+  have hzlL : zl ≤ L := ciSup_le fun t => (hzL _ (le_max_right _ _)).le
+  -- and the velocity tends to zero
+  set c := v ^ 2 * (1 - B zl * s / B₀) with hc
+  have hw2 : Tendsto (fun t => w t ^ 2) atTop (𝓝 c) := by
+    simp only [henergy]
+    exact ((((hF.contDiff.continuous.tendsto zl).comp hlim).mul_const s).div_const
+      B₀ |>.const_sub 1).const_mul _
+  have hwlim : Tendsto w atTop (𝓝 √c) := by
+    refine hw2.sqrt.congr' ?_
+    filter_upwards [eventually_ge_atTop 0] with t ht
+    exact Real.sqrt_sq (hcon t ht)
+  have hsq : √c = 0 := eq_zero_of_tendsto_of_tendsto_deriv h.position hlim hwlim
+  -- so the limit is the turning point, where the force is backwards
+  have hzs : B zl * s = B₀ := by
+    have hcz : c = 0 :=
+      (Real.sqrt_eq_zero (ge_of_tendsto' hw2 fun t => sq_nonneg _)).1 hsq
+    rw [hc, mul_eq_zero, or_iff_right (pow_ne_zero 2 hv), sub_eq_zero, eq_div_iff hB0.ne',
+      one_mul] at hcz
+    exact hcz.symm
+  have hmem : zl ∈ Ioo 0 L := by
+    refine ⟨hzl0.lt_of_ne fun h0 => ?_, hzlL.lt_of_ne fun hL => ?_⟩
+    · rw [← h0, hF.center] at hzs
+      nlinarith [mul_pos hB0 (sub_pos.2 hs1)]
+    · rw [hL, hF.throat, mul_comm] at hzs
+      linarith
+  have hforce := eq_zero_of_tendsto_of_tendsto_deriv h.force (hsq ▸ hwlim)
+    ((((hB'.continuous.tendsto zl).comp hlim).const_mul (v ^ 2 * s / (2 * B₀))).neg)
+  have hk : 0 < v ^ 2 * s / (2 * B₀) :=
+    div_pos (mul_pos (sq_pos_of_ne_zero hv) hs) (mul_pos two_pos hB0)
+  exact (mul_pos hk (hF.increasing zl hmem)).ne' (neg_eq_zero.1 hforce)
+
 /-- **The mirror**: a particle that starts at the centre towards the throat turns back exactly if
 `sin² α > B₀/Bmax`. -/
 theorem IsMirrorMotion.reflected_iff (hF : IsMirrorField B L B₀ Bmax)
@@ -143,140 +257,16 @@ theorem IsMirrorMotion.reflected_iff (hF : IsMirrorField B L B₀ Bmax)
   have henergy := h.sq_velocity hBd hB0.ne' hF.center hz hw
   rw [← hs] at henergy
   have hw0 : 0 < w 0 := hw ▸ mul_pos hv hcos
-  have hwc : Continuous w :=
-    continuous_iff_continuousAt.2 fun t => (h.force t).continuousAt
-  have hzc : Continuous z :=
-    continuous_iff_continuousAt.2 fun t => (h.position t).continuousAt
-  set k := v ^ 2 * s / (2 * B₀) with hk
-  have hk0 : 0 < k := div_pos (mul_pos (pow_pos hv 2) hs0) (mul_pos two_pos hB0)
   constructor
   · rintro ⟨t₁, ht₁, hneg⟩
     by_contra hle
     rw [not_lt, le_div_iff₀ hBmax] at hle
-    -- the velocity vanishes somewhere
-    obtain ⟨t₂, -, ht₂⟩ := intermediate_value_Icc' ht₁ hwc.continuousOn
-      (show (0 : ℝ) ∈ Icc (w t₁) (w 0) from ⟨hneg.le, hw0.le⟩)
-    have h1 := henergy t₂
-    rw [ht₂, zero_pow two_ne_zero, zero_eq_mul,
-      or_iff_right (pow_ne_zero 2 hv.ne'), sub_eq_zero, eq_div_iff hB0.ne', one_mul] at h1
-    -- there the field is largest, so the particle rests there for all times
-    have hmax : B (z t₂) = Bmax := by
-      refine le_antisymm (hF.le_max _) (le_of_mul_le_mul_right ?_ hs0)
-      rwa [← h1, mul_comm]
-    have hd0 : deriv B (z t₂) = 0 :=
-      IsLocalMax.deriv_eq_zero (Eventually.of_forall fun y => hmax ▸ hF.le_max y)
-    set V : ℝ × ℝ → ℝ × ℝ := fun p => (p.2, -(k * deriv B p.1)) with hV
-    have hVc : ContDiff ℝ 1 V :=
-      contDiff_snd.prodMk (contDiff_const.mul (hB'.comp contDiff_fst)).neg
-    have hsol : ∀ t, HasDerivAt (fun t => (z t, w t)) (V (z t, w t)) t := fun t =>
-      (h.position t).prodMk (h.force t)
-    have hrest : ∀ t : ℝ, HasDerivAt (fun _ : ℝ => (z t₂, (0 : ℝ))) (V (z t₂, 0)) t := fun t => by
-      have : V (z t₂, 0) = 0 := by
-        simp [hV, hd0]
-      rw [this]
-      exact hasDerivAt_const t _
-    have heq := eq_of_hasDerivAt_contDiff hVc hsol hrest (t₀ := t₂) (by rw [ht₂])
-    have h2 := congrArg Prod.snd (congrFun heq 0)
-    exact hw0.ne' h2
+    exact hneg.not_ge (h.velocity_nonneg hF hv.ne' hs0 hw0 henergy hle ht₁)
   · intro hlt
     rw [div_lt_iff₀ hBmax] at hlt
     by_contra hcon
     push Not at hcon
-    have hmono : MonotoneOn z (Ici 0) := by
-      refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0) hzc.continuousOn
-        (fun t _ => (h.position t).hasDerivWithinAt) fun t ht => ?_
-      exact hcon t (interior_subset ht)
-    -- the field at the particle stays below `B₀/s`
-    have hbound : ∀ t, B (z t) * s ≤ B₀ := fun t => by
-      have h1 := henergy t
-      have h2 : 0 ≤ v ^ 2 * (1 - B (z t) * s / B₀) := h1 ▸ sq_nonneg _
-      have h3 := nonneg_of_mul_nonneg_right h2 (pow_pos hv 2)
-      rwa [sub_nonneg, div_le_one hB0] at h3
-    have hzL : ∀ t, 0 ≤ t → z t < L := by
-      intro t ht
-      by_contra hge
-      obtain ⟨t₁, -, ht₁⟩ := intermediate_value_Icc ht hzc.continuousOn
-        (show L ∈ Icc (z 0) (z t) from ⟨by rw [hz]; exact hF.throat_pos.le, not_lt.1 hge⟩)
-      have := hbound t₁
-      rw [ht₁, hF.throat, mul_comm] at this
-      linarith
-    -- so it has a limit
-    set y : ℝ → ℝ := fun t => z (max t 0) with hy
-    have hymono : Monotone y := fun a b hab =>
-      hmono (mem_Ici.2 (le_max_right _ _)) (mem_Ici.2 (le_max_right _ _)) (max_le_max_right 0 hab)
-    have hybdd : BddAbove (range y) :=
-      ⟨L, by rintro _ ⟨t, rfl⟩; exact (hzL _ (le_max_right _ _)).le⟩
-    set zl := ⨆ t, y t with hzl
-    have hlim : Tendsto z atTop (𝓝 zl) := by
-      refine (tendsto_atTop_ciSup hymono hybdd).congr' ?_
-      filter_upwards [eventually_ge_atTop 0] with t ht
-      simp only [hy, max_eq_left ht]
-    have hzl0 : 0 ≤ zl := by
-      refine le_trans ?_ (le_ciSup hybdd 0)
-      simp [hy, hz]
-    have hzlL : zl ≤ L := ciSup_le fun t => (hzL _ (le_max_right _ _)).le
-    -- and the velocity tends to zero
-    set c := v ^ 2 * (1 - B zl * s / B₀) with hc
-    have hw2 : Tendsto (fun t => w t ^ 2) atTop (𝓝 c) := by
-      simp only [henergy]
-      exact ((((hF.contDiff.continuous.tendsto zl).comp hlim).mul_const s).div_const
-        B₀ |>.const_sub 1).const_mul _
-    have hc0 : 0 ≤ c := ge_of_tendsto' hw2 fun t => sq_nonneg _
-    have hwlim : Tendsto w atTop (𝓝 √c) := by
-      refine hw2.sqrt.congr' ?_
-      filter_upwards [eventually_ge_atTop 0] with t ht
-      exact Real.sqrt_sq (hcon t ht)
-    have hcz : c = 0 := by
-      refine hc0.antisymm' (not_lt.1 fun hpos => ?_)
-      have hsq : 0 < √c := Real.sqrt_pos.2 hpos
-      obtain ⟨T, hT⟩ := eventually_atTop.1
-        ((hwlim.eventually_const_lt (half_lt_self hsq)).and (eventually_ge_atTop 0))
-      set t := T + (L + 1) / (√c / 2) with ht
-      have hL := hF.throat_pos
-      have htT : T ≤ t := le_add_of_nonneg_right (by positivity)
-      have h1 := (convex_Ici T).mul_sub_le_image_sub_of_le_deriv hzc.continuousOn
-        (fun u _ => (h.position u).differentiableAt.differentiableWithinAt)
-        (C := √c / 2) (fun u hu => by
-          rw [(h.position u).deriv]
-          exact (hT u (interior_subset hu)).1.le) T self_mem_Ici t htT htT
-      have h2 : √c / 2 * (t - T) = L + 1 := by
-        rw [ht, add_sub_cancel_left, mul_div_cancel₀ _ (half_pos hsq).ne']
-      have h3 := hzL t ((hT T le_rfl).2.trans htT)
-      have h4 : 0 ≤ z T := by
-        have := hmono self_mem_Ici (mem_Ici.2 (hT T le_rfl).2) (hT T le_rfl).2
-        rwa [hz] at this
-      linarith
-    -- so the limit is the turning point, where the force is backwards
-    have hzs : B zl * s = B₀ := by
-      rw [hc, mul_eq_zero, or_iff_right (pow_ne_zero 2 hv.ne'), sub_eq_zero, eq_div_iff hB0.ne',
-        one_mul] at hcz
-      exact hcz.symm
-    have hmem : zl ∈ Ioo 0 L := by
-      refine ⟨hzl0.lt_of_ne fun h0 => ?_, hzlL.lt_of_ne fun hL => ?_⟩
-      · rw [← h0, hF.center] at hzs
-        nlinarith [mul_pos hB0 (sub_pos.2 hs1)]
-      · rw [hL, hF.throat, mul_comm] at hzs
-        linarith
-    have hd := hF.increasing zl hmem
-    set δ := k * deriv B zl / 2 with hδ
-    have hδ0 : 0 < δ := half_pos (mul_pos hk0 hd)
-    have hev : ∀ᶠ t in atTop, k * deriv B (z t) > δ := by
-      have h1 : Tendsto (fun t => k * deriv B (z t)) atTop (𝓝 (k * deriv B zl)) :=
-        ((hB'.continuous.tendsto zl).comp hlim).const_mul k
-      exact h1.eventually_const_lt (half_lt_self (mul_pos hk0 hd))
-    obtain ⟨T, hT⟩ := eventually_atTop.1 (hev.and (eventually_ge_atTop 0))
-    set t := T + (w T + 1) / δ with ht
-    have hwT := hcon T (hT T le_rfl).2
-    have htT : T ≤ t := le_add_of_nonneg_right (by positivity)
-    have h1 := (convex_Ici T).image_sub_le_mul_sub_of_deriv_le hwc.continuousOn
-      (fun u _ => (h.force u).differentiableAt.differentiableWithinAt)
-      (C := -δ) (fun u hu => by
-        rw [(h.force u).deriv]
-        exact neg_le_neg (hT u (interior_subset hu)).1.le) T self_mem_Ici t htT htT
-    have h2 : -δ * (t - T) = -(w T + 1) := by
-      rw [ht, add_sub_cancel_left, neg_mul, mul_div_cancel₀ _ hδ0.ne']
-    have h3 := hcon t ((hT T le_rfl).2.trans htT)
-    linarith
+    exact h.not_forall_velocity_nonneg hF hv.ne' hs0 hs1 hz henergy hlt hcon
 
 /-! ### The part that escapes -/
 

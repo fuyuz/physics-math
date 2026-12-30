@@ -95,6 +95,13 @@ theorem tendsto_div_self_of_tendsto_deriv {f f' : ℝ → ℝ} {L : ℝ}
   field_simp
   ring
 
+/-- A function that has a limit and whose derivative has a limit: the latter limit is zero. -/
+theorem eq_zero_of_tendsto_of_tendsto_deriv {f f' : ℝ → ℝ} {a b : ℝ}
+    (hf : ∀ l, HasDerivAt f (f' l) l) (ha : Tendsto f atTop (𝓝 a))
+    (hb : Tendsto f' atTop (𝓝 b)) : b = 0 :=
+  tendsto_nhds_unique (tendsto_div_self_of_tendsto_deriv (fun l _ => (hf l).hasDerivWithinAt) hb)
+    (ha.div_atTop tendsto_id)
+
 /-- A function that does not increase above the level `M` stays below it. -/
 theorem le_of_deriv_nonpos_above {f f' : ℝ → ℝ} {M t : ℝ}
     (hd : ∀ t, 0 ≤ t → HasDerivWithinAt f (f' t) (Ici 0) t) (h0 : f 0 ≤ M)
