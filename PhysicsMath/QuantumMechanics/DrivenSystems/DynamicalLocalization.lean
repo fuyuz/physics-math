@@ -37,7 +37,8 @@ the potential `∝ n cos ωt` of the field.
 - `propagator_drivenChain`: the propagator
 - `propagator_drivenChain_periods`: after `n` periods it is that of the hopping `τ J₀(K)`
 - `dynamical_localization`, `exists_perfect_localization`
-- `hasSum_meanSquareDisplacement`, `meanSquareDisplacement_eq`, `tendsto_meanSquareDisplacement_div_sq`,
+- `hasSum_meanSquareDisplacement`, `meanSquareDisplacement_eq`,
+  `tendsto_meanSquareDisplacement_div_sq`,
   `meanSquareDisplacement_bounded_iff`
 
 ## Not covered
