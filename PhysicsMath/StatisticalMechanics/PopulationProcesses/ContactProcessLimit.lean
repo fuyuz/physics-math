@@ -128,23 +128,13 @@ theorem kurtz_birthDeath (hlam : 0 ≤ lam) (hx : SolvesMeanField lam x) (h0 : 0
     rw [h]
     exact sub_le_self _ (mul_nonneg (add_nonneg (mul_nonneg hlam (add_nonneg ha0 hxt))
       zero_le_one) (sq_nonneg _))
-  have key := meanSquare_error_le (isRateMatrix_birthDeathRate hlam) hq hq0
+  have key := meanSquare_error_le_div (isRateMatrix_birthDeathRate hlam) hq hq0
     (X := fun k : Fin (N + 1) => (k.val : ℝ) / N) (F := fun y => lam * y * (1 - y) - y)
-    (fun t ht => (hx t ht.1).mono Icc_subset_Ici_self) hdrift hdisp hL (by positivity) ht
-  simp only [hsq, zero_pow two_ne_zero, zero_add] at key
-  refine key.trans ?_
-  have h00 : 0 ≤ ∑ k, q 0 k * ((k.val : ℝ) / N - x 0) ^ 2 :=
-    sum_nonneg fun k _ => mul_nonneg (hq0.nonneg k) (sq_nonneg _)
-  have hη : 0 ≤ (1 + lam) / N := div_nonneg (add_nonneg zero_le_one hlam) hN0.le
-  have htot : ∑ k, q 0 k * ((k.val : ℝ) / N - x 0) ^ 2 + t * ((1 + lam) / N)
-      ≤ (C₀ + T * (1 + lam)) / N := by
-    rw [add_div C₀, mul_div_assoc]
-    exact add_le_add hinit (mul_le_mul_of_nonneg_right ht.2 hη)
-  have hexp : exp ((2 * lam + 1) * t) ≤ exp ((2 * lam + 1) * T) :=
-    exp_le_exp.2 (mul_le_mul_of_nonneg_left ht.2 (by positivity))
-  rw [mul_div_right_comm]
-  exact mul_le_mul htot hexp (exp_pos _).le
-    ((add_nonneg h00 (mul_nonneg ht.1 hη)).trans htot)
+    (fun t ht => (hx t ht.1).mono Icc_subset_Ici_self) (C₁ := 0)
+    (V := N) (Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hN))
+    (fun i => (hdrift i).trans_eq (zero_div _).symm) hdisp (by simpa only [hsq] using hinit) hL
+    (by positivity) ht
+  simpa only [hsq, zero_pow two_ne_zero, zero_add] using key
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 

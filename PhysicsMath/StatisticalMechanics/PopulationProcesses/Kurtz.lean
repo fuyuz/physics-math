@@ -223,39 +223,12 @@ theorem kurtz_massAction (hN : IsConservedMass N m) (hc : N.ObeysMassAction c)
     simp only [conc]
     rw [abs_of_nonneg (by positivity)]
     exact hbox n.1 n.2 s
-  have key := meanSquare_error_le (isRateMatrix_countingRates hV0.le _) hp h0
+  have key := meanSquare_error_le_div (isRateMatrix_countingRates hV0.le _) hp h0
     (X := fun n : massStates m (M₀ * V) => conc V n.1)
-    (F := fun y => WithLp.toLp 2 (N.massActionField y.ofLp)) hx
-    (fun n => (hbound V hV0 _ hS hbox n).1) (fun n => (hbound V hV0 _ hS hbox n).2) hL
-    (by positivity) ht
-  simp only [hnorm] at key
-  refine key.trans ?_
-  -- all terms are of order `1/V`
-  have hC₂ : 0 ≤ C₂ / V := by
-    obtain ⟨n, -, -⟩ := exists_ne_zero_of_sum_ne_zero
-      (h0.sum_eq_one.symm ▸ one_ne_zero : ∑ n, p 0 n ≠ 0)
-    refine le_trans (sum_nonneg fun k _ => ?_) (hbound V hV0 _ hS hbox n).2
-    exact mul_nonneg (sum_nonneg fun r _ => by
-      split_ifs
-      exacts [reactionRate_nonneg hV0.le _ _, le_rfl]) (sq_nonneg _)
-  have hsq : (C₁ / V) ^ 2 ≤ C₁ ^ 2 / V := by
-    rw [div_pow]
-    exact div_le_div_of_nonneg_left (sq_nonneg _) hV0 (le_self_pow₀ hV two_ne_zero)
-  have hsum : (C₁ / V) ^ 2 + C₂ / V ≤ (C₁ ^ 2 + C₂) / V := by
-    rw [add_div]
-    exact add_le_add hsq le_rfl
-  have htot : ∑ n, p 0 n * ∑ s, ((n.1 s : ℝ) / V - c 0 s) ^ 2
-      + t * ((C₁ / V) ^ 2 + C₂ / V) ≤ (C₀ + T * (C₁ ^ 2 + C₂)) / V := by
-    rw [add_div, mul_div_assoc]
-    exact add_le_add hinit (mul_le_mul ht.2 hsum (add_nonneg (sq_nonneg _) hC₂)
-      (ht.1.trans ht.2))
-  have h00 : 0 ≤ ∑ n, p 0 n * ∑ s, ((n.1 s : ℝ) / V - c 0 s) ^ 2 :=
-    sum_nonneg fun n _ => mul_nonneg (h0.nonneg n) (sum_nonneg fun s _ => sq_nonneg _)
-  have hlhs := add_nonneg h00 (mul_nonneg ht.1 (add_nonneg (sq_nonneg (C₁ / V)) hC₂))
-  have hexp : exp ((2 * K + 1) * t) ≤ exp ((2 * K + 1) * T) :=
-    exp_le_exp.2 (mul_le_mul_of_nonneg_left ht.2 (by positivity))
-  rw [mul_div_right_comm]
-  exact mul_le_mul htot hexp (exp_pos _).le (hlhs.trans htot)
+    (F := fun y => WithLp.toLp 2 (N.massActionField y.ofLp)) hx hV
+    (fun n => (hbound V hV0 _ hS hbox n).1) (fun n => (hbound V hV0 _ hS hbox n).2)
+    (by simpa only [hnorm] using hinit) hL (by positivity) ht
+  simpa only [hnorm] using key
 
 /-- **Deviations are rare**: under the assumptions of `kurtz_massAction`, the probability that
 `|n(t)/V - c(t)| ≥ δ` is at most `C/(V δ²)`. -/

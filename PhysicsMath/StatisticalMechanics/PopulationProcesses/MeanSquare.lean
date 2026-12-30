@@ -22,6 +22,8 @@ The system is a Markov jump process with rates that do not depend on time
 
 ## Main results
 - `meanSquare_error_le`: `E|X - x(t)|² ≤ (E|X - x(0)|² + t (ε² + η)) e^{(2L+1) t}`
+- `meanSquare_error_le_div`: if drift, dispersion and initial error are of order `1/V`, so is the
+  error on a finite time interval
 - `probability_error_le`: the probability of a deviation of at least `δ` (Chebyshev)
 
 Not covered: bounds on the largest deviation during a time interval, infinitely many states.
@@ -49,6 +51,13 @@ def drift (r : ι → ι → ℝ) (X : ι → E) (i : ι) : E := ∑ j, r i j �
 
 /-- The **dispersion** of the observable `X` in the state `i`: its mean square change per time. -/
 def dispersion (r : ι → ι → ℝ) (X : ι → E) (i : ι) : ℝ := ∑ j, r i j * ‖X j - X i‖ ^ 2
+
+omit [DecidableEq ι] [InnerProductSpace ℝ E] in
+theorem dispersion_nonneg (hr : IsRateMatrix r) (X : ι → E) (i : ι) : 0 ≤ dispersion r X i :=
+  sum_nonneg fun j _ => by
+    rcases eq_or_ne i j with rfl | hij
+    · simp
+    · exact mul_nonneg (hr i j hij) (sq_nonneg _)
 
 omit [DecidableEq ι] in
 /-- The mean square distance changes by the drift towards or away from `y`, and the
@@ -83,10 +92,7 @@ theorem meanSquare_error_le (hr : IsRateMatrix r)
   have hb0 : 0 ≤ b := by
     obtain ⟨i, -, -⟩ := exists_ne_zero_of_sum_ne_zero
       (h0.sum_eq_one.symm ▸ one_ne_zero : ∑ i, p 0 i ≠ 0)
-    refine add_nonneg (sq_nonneg _) (le_trans (sum_nonneg fun j _ => ?_) (hdisp i))
-    rcases eq_or_ne i j with rfl | hij
-    · simp
-    · exact mul_nonneg (hr i j hij) (sq_nonneg _)
+    exact add_nonneg (sq_nonneg _) ((dispersion_nonneg hr X i).trans (hdisp i))
   -- the rate of change of the mean square error
   set u' : ℝ → ℝ := fun s => ∑ i, p s i
     * (2 * ⟪X i - x s, drift r X i - F (x s)⟫ + dispersion r X i) with hu'
@@ -151,6 +157,38 @@ theorem meanSquare_error_le (hr : IsRateMatrix r)
     rw [mul_comm t]
     linarith
   rwa [neg_mul, exp_neg, inv_mul_eq_div, div_le_iff₀ (exp_pos _)] at h1
+
+/-- **Errors of order `1/V` stay of order `1/V`**: if for `V ≥ 1` the drift differs from `F ∘ X`
+by at most `C₁/V`, the dispersion is at most `C₂/V` and the mean square error is at most `C₀/V` at
+the start, then it is at most `(C₀ + T (C₁² + C₂)) e^{(2L+1) T} / V` on `[0, T]`. -/
+theorem meanSquare_error_le_div (hr : IsRateMatrix r)
+    (h : SolvesMasterEquation (fun _ => r) p (Icc 0 T)) (h0 : IsDistribution (p 0))
+    (hx : ∀ t ∈ Icc 0 T, HasDerivWithinAt x (F (x t)) (Icc 0 T) t) {C₀ C₁ C₂ V : ℝ} (hV : 1 ≤ V)
+    (hdrift : ∀ i, ‖drift r X i - F (X i)‖ ≤ C₁ / V) (hdisp : ∀ i, dispersion r X i ≤ C₂ / V)
+    (hinit : ∑ i, p 0 i * ‖X i - x 0‖ ^ 2 ≤ C₀ / V)
+    (hL : ∀ t ∈ Icc 0 T, ∀ i, ⟪X i - x t, F (X i) - F (x t)⟫ ≤ L * ‖X i - x t‖ ^ 2)
+    (hL0 : 0 ≤ 2 * L + 1) (ht : t ∈ Icc 0 T) :
+    ∑ i, p t i * ‖X i - x t‖ ^ 2 ≤ (C₀ + T * (C₁ ^ 2 + C₂)) * exp ((2 * L + 1) * T) / V := by
+  have hV0 : 0 < V := one_pos.trans_le hV
+  have hη : 0 ≤ C₂ / V := by
+    obtain ⟨i, -, -⟩ := exists_ne_zero_of_sum_ne_zero
+      (h0.sum_eq_one.symm ▸ one_ne_zero : ∑ i, p 0 i ≠ 0)
+    exact (dispersion_nonneg hr X i).trans (hdisp i)
+  have hsum : (C₁ / V) ^ 2 + C₂ / V ≤ (C₁ ^ 2 + C₂) / V := by
+    rw [add_div, div_pow]
+    exact add_le_add (div_le_div_of_nonneg_left (sq_nonneg _) hV0 (le_self_pow₀ hV two_ne_zero))
+      le_rfl
+  have hb : 0 ≤ (C₁ / V) ^ 2 + C₂ / V := add_nonneg (sq_nonneg _) hη
+  have htot : ∑ i, p 0 i * ‖X i - x 0‖ ^ 2 + t * ((C₁ / V) ^ 2 + C₂ / V)
+      ≤ (C₀ + T * (C₁ ^ 2 + C₂)) / V := by
+    rw [add_div, mul_div_assoc]
+    exact add_le_add hinit (mul_le_mul ht.2 hsum hb (ht.1.trans ht.2))
+  have h00 : 0 ≤ ∑ i, p 0 i * ‖X i - x 0‖ ^ 2 :=
+    sum_nonneg fun i _ => mul_nonneg (h0.nonneg i) (sq_nonneg _)
+  refine (meanSquare_error_le hr h h0 hx hdrift hdisp hL hL0 ht).trans ?_
+  rw [mul_div_right_comm]
+  exact mul_le_mul htot (exp_le_exp.2 (mul_le_mul_of_nonneg_left ht.2 hL0)) (exp_pos _).le
+    ((add_nonneg h00 (mul_nonneg ht.1 hb)).trans htot)
 
 omit [DecidableEq ι] [InnerProductSpace ℝ E] in
 /-- **Chebyshev**: the probability that the observable differs from `y` by at least `δ` is at most
