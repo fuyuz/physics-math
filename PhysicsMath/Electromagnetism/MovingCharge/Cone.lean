@@ -1,8 +1,8 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 public import PhysicsMath.Electromagnetism.MovingCharge.Radiation
+public import PhysicsMath.Mathematics.ArcsinLimit
 
 /-!
 # The cone of the radiation of a fast charge
@@ -132,24 +132,14 @@ theorem isMaxOn_coneProfile (hβ : 0 < β) (hβ1 : β < 1) :
       exact mul_nonneg (sub_nonneg.2 hx.2.le) (h2 x hx').le
   · have hsub : Icc m 1 ⊆ Icc (-1 : ℝ) 1 := Icc_subset_Icc_left (by linarith)
     refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc m 1) (hcont.mono hsub)
-      (fun x hx => (hasDerivAt_coneProfile (hpos x (hsub (interior_subset hx))).ne').hasDerivWithinAt)
+      (fun x hx =>
+        (hasDerivAt_coneProfile (hpos x (hsub (interior_subset hx))).ne').hasDerivWithinAt)
       (fun x hx => ?_) ⟨le_rfl, h1.le⟩ ⟨h, hc.2⟩ h
     rw [interior_Icc] at hx
     have hx' := hsub (Ioo_subset_Icc_self hx)
     refine mul_nonpos_of_nonpos_of_nonneg ?_ (pow_nonneg (inv_nonneg.2 (hpos x hx').le) _)
     rw [hfac, neg_nonpos]
     exact mul_nonneg (sub_nonneg.2 hx.1.le) (h2 x hx').le
-
-/-- `arcsin x / x → 1`. -/
-private theorem tendsto_arcsin_div : Tendsto (fun x => Real.arcsin x / x) (𝓝[≠] 0) (𝓝 1) := by
-  have h : HasDerivAt Real.arcsin 1 0 := by
-    simpa using Real.hasDerivAt_arcsin (x := 0) (by norm_num) (by norm_num)
-  refine h.tendsto_slope.congr fun x => ?_
-  simp [slope_def_field]
-
-private theorem tendsto_arcsin_div_comp {g : ℝ → ℝ} {l : Filter ℝ} (h0 : Tendsto g l (𝓝 0))
-    (h : ∀ᶠ x in l, g x ≠ 0) : Tendsto (fun x => Real.arcsin (g x) / g x) l (𝓝 1) :=
-  tendsto_arcsin_div.comp (tendsto_nhdsWithin_iff.2 ⟨h0, h⟩)
 
 private theorem eventually_mem_Ioo : ∀ᶠ β : ℝ in 𝓝[<] 1, β ∈ Ioo (0 : ℝ) 1 :=
   Ioo_mem_nhdsLT one_pos

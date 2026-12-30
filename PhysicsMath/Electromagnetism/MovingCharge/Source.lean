@@ -5,6 +5,7 @@ public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Integral.Prod
 public import PhysicsMath.Electromagnetism.Maxwell.Wave
 public import PhysicsMath.Electromagnetism.MovingCharge.Fields
+public import PhysicsMath.Mathematics.FinFourIntegral
 public import PhysicsMath.Mathematics.RetardedPotential
 
 /-!
@@ -190,18 +191,6 @@ private theorem volume_spatial_eq_zero : volume {y : FourVector | spatial y = 0}
 
 /-! ### The integral of the potential against a function -/
 
-theorem integral_fourVector (f : FourVector → ℝ) :
-    ∫ y, f y = ∫ p : ℝ × Space, f (Fin.cons p.1 p.2) := by
-  have hm := (volume_preserving_piFinSuccAbove (fun _ : Fin 4 => ℝ) 0).symm
-  rw [← hm.integral_comp' f]
-  simp [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv]
-
-theorem integrable_fourVector_iff (f : FourVector → ℝ) :
-    Integrable f ↔ Integrable fun p : ℝ × Space => f (Fin.cons p.1 p.2) := by
-  have hm := (volume_preserving_piFinSuccAbove (fun _ : Fin 4 => ℝ) 0).symm
-  rw [← hm.integrable_comp_emb (MeasurableEquiv.measurableEmbedding _)]
-  simp [Function.comp_def, MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv]
-
 /-- Only times of emission and separations from a bounded set reach a bounded set of events. -/
 theorem SlowerThanLight.exists_bound_coneMap (h : SlowerThanLight r β) {g : FourVector → ℝ}
     (hg : HasCompactSupport g) :
@@ -338,11 +327,11 @@ theorem SlowerThanLight.integral_movingPotential_mul (h : SlowerThanLight r β) 
   set G : FourVector → ℝ := fun y =>
     newtonKernel (spatial y) * (w (y 0) μ * g (coneMap r y)) with hG
   have hGint : Integrable G := by
-    rw [integrable_fourVector_iff]
+    rw [integrable_fin_four_iff]
     simpa only [hG, spatial_cons, Fin.cons_zero] using hint
   have hGeq : ∫ y, G y = ∫ p : ℝ × Space, newtonKernel p.2
       * (w p.1 μ * g (coneMap r (Fin.cons p.1 p.2))) := by
-    rw [integral_fourVector]
+    rw [integral_fin_four_eq_prod]
     simp only [hG, spatial_cons, Fin.cons_zero]
   set s : Set FourVector := {y | spatial y ≠ 0} with hs
   have hsm : MeasurableSet s :=

@@ -162,15 +162,16 @@ theorem integral_radiationIntensity_mul_dotProduct (q : ℝ) (hv : radius v < 1)
   field_simp
   ring
 
+private theorem continuous_radiationVector (v a : Space) :
+    Continuous (radiationVector v a) := by
+  unfold radiationVector
+  refine continuous_pi fun i => ?_
+  fin_cases i <;> simp [cross_apply] <;> fun_prop
+
 theorem integrable_radiationIntensity (q : ℝ) (hv : radius v < 1) (a : Space) :
     Integrable (radiationIntensity q v a) (sphereMeasure 3) := by
-  have hc : Continuous fun n => q ^ 2 / (16 * π ^ 2) * radiusSq (radiationVector v a n) := by
-    have h : Continuous fun n => radiationVector v a n := by
-      unfold radiationVector
-      refine continuous_pi fun i => ?_
-      fin_cases i <;> simp [cross_apply] <;> fun_prop
-    exact continuous_const.mul (continuous_radiusSq.comp h)
-  exact integrable_sphere_doppler hv hc 5
+  exact integrable_sphere_doppler hv
+    (continuous_const.mul (continuous_radiusSq.comp (continuous_radiationVector v a))) 5
 
 /-- **The radiated momentum** is `P v`. -/
 theorem integral_radiationIntensity_smul (q : ℝ) (hv : radius v < 1) (a : Space) :
@@ -204,11 +205,7 @@ theorem tendsto_totalFlux (h : SlowerThanLight r β) (q s : ℝ) :
   set v := deriv r s with hvdef
   set a := deriv (deriv r) s with hadef
   set X : Space → Space := radiationVector v a with hX
-  have hXc : Continuous X := by
-    rw [hX]
-    unfold radiationVector
-    refine continuous_pi fun i => ?_
-    fin_cases i <;> simp [cross_apply] <;> fun_prop
+  have hXc : Continuous X := continuous_radiationVector v a
   have hnv : Continuous fun n : Space => n - v := continuous_id.sub continuous_const
   set f1 : Space → ℝ := fun n => q ^ 2 / (16 * π ^ 2) * (2 * (1 - v ⬝ᵥ v) * (X n ⬝ᵥ (n - v)))
   set f2 : Space → ℝ := fun n => q ^ 2 / (16 * π ^ 2)
