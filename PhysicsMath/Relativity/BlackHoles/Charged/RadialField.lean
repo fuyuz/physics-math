@@ -14,7 +14,8 @@ Maxwell's equations without charges exactly if `r² E e^(-(ν+λ)/2)` is constan
 charge inside the sphere divided by `4π` (Gauss's law).
 
 ## Physical assumptions
-- Maxwell's equations without charges, `SolvesVacuumMaxwell`.
+- Maxwell's equations without charges, `SolvesVacuumMaxwell`. For a field with a potential they
+  follow from stationary action (`General/MaxwellAction.lean`).
 
 ## Main definitions
 - `radialField`

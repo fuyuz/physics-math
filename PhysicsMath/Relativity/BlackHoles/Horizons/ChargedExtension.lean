@@ -17,7 +17,8 @@ black hole.
 ## Physical assumptions
 - Einstein's equation, `SatisfiesEinsteinEquation`, which follows from stationary action
   (`General/Action/StationaryAction.lean`), and Maxwell's equations without charges,
-  `SolvesVacuumMaxwell`.
+  `SolvesVacuumMaxwell`, which for a field with a potential follow from stationary action
+  (`General/MaxwellAction.lean`).
 
 ## Main results
 - `solvesVacuumMaxwell_eddington`

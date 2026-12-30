@@ -18,7 +18,8 @@ Heaviside–Lorentz units, as in `Electromagnetism/Maxwell/`.
 
 ## Inputs
 The action of the electromagnetic field. Maxwell's equations without charges, `SolvesVacuumMaxwell`,
-are a definition here: they are not derived from the action in curved spacetime.
+are stated here; `MaxwellAction.lean` derives them, for a field with a potential, from stationary
+action in the potential.
 
 ## Main definitions
 - `electromagneticLagrangian`, `electromagneticStressEnergy`, `electromagneticActionChange`
@@ -31,7 +32,7 @@ are a definition here: they are not derived from the action in curved spacetime.
 - `trace_electromagneticStressEnergy`, `SatisfiesEinsteinEquation.ricci_eq_of_electromagneticField`
 
 ## Not covered
-Charges and currents, and stationarity in the potential.
+Charges and currents.
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*, §90, §94
