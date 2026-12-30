@@ -320,14 +320,15 @@ theorem singlet_eq_fermi {g v lam mH : ℝ} (hg : g ≠ 0) (hv : v ≠ 0)
 
 /-- **The bound of Lee, Quigg and Thacker**: if the partial wave of lowest order in the channel
 `½ ∑ |aa⟩` satisfies `|a₀| ≤ 1`, then `m_H² ≤ 8√2 π/(3G)`. -/
-theorem higgs_mass_bound {g v lam mH a : ℝ} (hg : g ≠ 0) (hv : v ≠ 0)
-    (hm : mH ^ 2 = 2 * lam * v ^ 2) (ha : a = singletState ⬝ᵥ channelMatrix lam *ᵥ singletState)
-    (hu : |a| ≤ 1) : mH ^ 2 ≤ 8 * √2 * π / (3 * fermiCouplingOfW g v) := by
+theorem higgs_mass_bound {g v lam mH : ℝ} (hg : g ≠ 0) (hv : v ≠ 0)
+    (hm : mH ^ 2 = 2 * lam * v ^ 2)
+    (hu : |singletState ⬝ᵥ channelMatrix lam *ᵥ singletState| ≤ 1) :
+    mH ^ 2 ≤ 8 * √2 * π / (3 * fermiCouplingOfW g v) := by
   have h2 : (0 : ℝ) < √2 := sqrt_pos.2 two_pos
   have hG : 0 < fermiCouplingOfW g v := by
     rw [fermiCouplingOfW_eq hg]
     exact div_pos one_pos (mul_pos h2 (pow_two_pos_of_ne_zero hv))
-  rw [ha, expectation_singletState, abs_neg] at hu
+  rw [expectation_singletState, abs_neg] at hu
   have h1 := (le_abs_self _).trans hu
   rw [singlet_eq_fermi hg hv hm, div_le_one (by positivity)] at h1
   rw [le_div_iff₀ (mul_pos (by norm_num) hG)]

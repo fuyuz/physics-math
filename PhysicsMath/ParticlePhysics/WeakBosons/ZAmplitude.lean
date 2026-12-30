@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ContractionSums
 public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.MuonPairs
 public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.NeutralCurrent
 public import PhysicsMath.ParticlePhysics.WeakBosons.Chirality
@@ -21,6 +22,7 @@ The free Dirac equation for the four fermions. The amplitude `resonanceAmplitude
 - `chiralProjector γ i`, `resonanceAmplitude γ A`
 
 ## Main results
+- `chiralVertex_eq_projectors`: the vertex of the decays is built from the same projectors
 - `resonanceAmplitude_const`: equal coefficients give the amplitude of one vector boson
 - `sum_normSq_resonanceAmplitude`: **the sum over the spins**
 
@@ -56,6 +58,12 @@ noncomputable def currentProduct (γ : Fin 4 → Matrix n n ℂ) (V W : Matrix n
 noncomputable def resonanceAmplitude (γ : Fin 4 → Matrix n n ℂ) (A : Fin 2 → Fin 2 → ℂ)
     (vb ua uc vd : n → ℂ) : ℂ :=
   ∑ i, ∑ j, A i j * currentProduct γ (chiralProjector γ i) (chiralProjector γ j) vb ua uc vd
+
+/-- The vertex `c_L P_L + c_R P_R` of the decays is made of the same projectors. -/
+theorem chiralVertex_eq_projectors (cL cR : ℝ) :
+    chiralVertex γ cL cR = (cL : ℂ) • chiralProjector γ 0 + (cR : ℂ) • chiralProjector γ 1 := by
+  simp only [chiralVertex, chiralProjector, chiralMatrix, cons_val_zero, cons_val_one,
+    cons_val_fin_one, smul_smul, div_eq_mul_inv, ofReal_mul, ofReal_inv, ofReal_ofNat]
 
 omit [DecidableEq n] in
 theorem currentProduct_smul (c d : ℂ) (V W : Matrix n n ℂ) (vb ua uc vd : n → ℂ) :
@@ -114,25 +122,6 @@ private theorem sum_current_mul_conj_eq_zero (h : IsGammaFamily γ) {i k : Fin 2
     · exact trace_antichiral_chiral h.toIsClifford _ _ _ _
     · exact absurd rfl hik
   rw [hz, smul_zero, smul_zero]
-
-/-- A sum over two pairs of a product of two contractions factorizes. -/
-private theorem sum_contraction_mul {κ X Y : Type*} [Fintype κ] [Fintype X] [Fintype Y]
-    (s : κ → ℂ) (f f' : κ → X → ℂ) (g g' : κ → Y → ℂ) :
-    ∑ x, ∑ y, (∑ α, s α * f α x * g α y) * (∑ β, s β * f' β x * g' β y)
-      = ∑ α, ∑ β, s α * s β * (∑ x, f α x * f' β x) * (∑ y, g α y * g' β y) := by
-  have h : ∀ x y, (∑ α, s α * f α x * g α y) * (∑ β, s β * f' β x * g' β y)
-      = ∑ α, ∑ β, s α * s β * (f α x * f' β x) * (g α y * g' β y) := fun x y => by
-    rw [Finset.sum_mul_sum]
-    exact Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun β _ => by ring
-  have hfac : ∀ α β, s α * s β * (∑ x, f α x * f' β x) * (∑ y, g α y * g' β y)
-      = ∑ x, ∑ y, s α * s β * (f α x * f' β x) * (g α y * g' β y) := fun α β => by
-    rw [mul_assoc, Finset.sum_mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun y _ => by ring
-  simp only [h, hfac, ← Fintype.sum_prod_type']
-  exact Finset.sum_bij' (fun z _ => (z.2.2.1, z.2.2.2, z.1, z.2.1))
-    (fun z _ => (z.2.2.1, z.2.2.2, z.1, z.2.1)) (by simp) (by simp) (by simp) (by simp) (by simp)
 
 /-- The square of one product of currents of fixed chiralities, summed over the spins. -/
 private theorem sum_normSq_currentProduct (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
@@ -200,7 +189,7 @@ theorem sum_normSq_resonanceAmplitude (h : IsGammaFamily γ) (hcard : Fintype.ca
           * (∑ y : Fin 2 × Fin 2,
               diracBar γ (uc y.1) (γ α * chiralMatrix γ ij.2) (vd y.2)
                 * conj (diracBar γ (uc y.1) (γ β * chiralMatrix γ kl.2) (vd y.2))) := by
-      rw [← sum_contraction_mul, Fintype.sum_prod_type]
+      rw [← Mathematics.sum_contraction_mul, Fintype.sum_prod_type]
       refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
       rw [Fintype.sum_prod_type]
       refine Finset.sum_congr rfl fun z _ => Finset.sum_congr rfl fun w _ => ?_

@@ -128,10 +128,9 @@ theorem isDecayRate_vectorFermion_iff (h : IsGammaFamily γ) (hcard : Fintype.ca
   rw [show M * (K * (2 / 3 * (cL ^ 2 + cR ^ 2))) / (16 * π)
     = K * (M * (cL ^ 2 + cR ^ 2) / (24 * π)) by ring]
 
-omit [DecidableEq n] in
 /-- The vertex does not change the colour: the sum over the `N` colours of the fermion and of the
 antifermion multiplies the square by `N`. -/
-theorem sum_vectorFermionSquare_colour [DecidableEq n] (cL cR : ℝ) (N : ℕ)
+theorem sum_vectorFermionSquare_colour (cL cR : ℝ) (N : ℕ)
     (ε : Fin 3 → FourVector) (u v : Momentum → Fin 2 → n → ℂ) (p q : Momentum) :
     ∑ i : Fin N, ∑ j : Fin N, vectorFermionSquare γ (if i = j then cL else 0)
         (if i = j then cR else 0) ε u v p q

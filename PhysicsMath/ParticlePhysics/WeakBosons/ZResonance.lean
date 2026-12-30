@@ -32,6 +32,7 @@ are those of `neutralCoupling`, the charge of the photon is `elementaryCharge`
 - `isCrossSection_resonance_iff`: **`σ = (s/(48π)) ∑ |A_ij|²`**
 - `isCrossSection_forward_iff`, `isCrossSection_backward_iff`
 - `resonance_peak`: **`σ = 12π Γ_e Γ_f/(M² Γ²)`**; `resonance_peak_le`: `σ ≤ 3π/M²`
+- `isCrossSection_resonance_photon_iff`: `4πα²/(3s)` for the photon alone
 - `partialWidth_of_peak`: the height and the width of the peak give the partial width
 - `forwardBackward_asymmetry`: **`A_FB = ¾ 𝒜_e 𝒜_f`**
 - `chiralAsymmetry_lepton_eq_zero_iff`: for charged leptons `𝒜 = 0` iff `sin²θ_W = ¼`
@@ -305,6 +306,28 @@ theorem isCrossSection_backward_iff (h : IsGammaFamily γ) (hcard : Fintype.card
     split_ifs
     · exact resonanceSquare_angle A h hcard hs hk hua hvb huc hvd hp
     · rw [mul_zero]
+
+/-- **The photon alone**: `A_ij = e²/s` for all chiralities gives `σ = 4πα²/(3s)` with
+`α = e²/(4π)`, as in `MuonPairs.lean`. -/
+theorem isCrossSection_resonance_photon_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
+    (e M Γ : ℝ) (hs : 0 < s) (hk : ‖k‖ = √s / 2)
+    (hua : IsSpinorPair γ 0 (fourMomentum 0 k) ua)
+    (hvb : IsSpinorPair γ 0 (fourMomentum 0 (-k)) vb)
+    (huc : ∀ p, IsSpinorPair γ 0 (fourMomentum 0 p) (uc p))
+    (hvd : ∀ q, IsSpinorPair γ 0 (fourMomentum 0 q) (vd q)) {σ : ℝ} :
+    IsCrossSection s 0 0 (resonanceSquare γ
+        (exchangeCoefficient e (-1) (-1) 0 0 s M Γ) vb ua uc vd) σ
+      ↔ σ = 4 * π * (e ^ 2 / (4 * π)) ^ 2 / (3 * s) := by
+  have hA : ∀ i j, exchangeCoefficient e (-1) (-1) 0 0 s M Γ i j = ((e ^ 2 / s : ℝ) : ℂ) := by
+    intro i j
+    simp [exchangeCoefficient]
+  rw [isCrossSection_resonance_iff _ h hcard hs hk hua hvb huc hvd]
+  simp only [sameChirality, oppositeChirality, hA, normSq_ofReal]
+  refine Eq.congr_right ?_
+  have := pi_ne_zero
+  have := hs.ne'
+  field_simp
+  ring
 
 /-! ### At the resonance -/
 
