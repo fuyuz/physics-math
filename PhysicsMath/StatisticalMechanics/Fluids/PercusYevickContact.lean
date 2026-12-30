@@ -259,7 +259,8 @@ private theorem exists_volterra {q : ℝ → ℝ} {M : ℝ} (hq : Measurable q) 
     exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hs.2 hκ0.le)
   refine ⟨φ, measurable_of_tendsto_metrizable hm (tendsto_pi_nhds.2 hlim), fun s hs => ?_,
     fun R => ?_, fun s hs => ?_⟩
-  · exact tendsto_nhds_unique (hlim s) (by simp only [hφn, pyIterate_of_lt _ hs]; exact tendsto_const_nhds)
+  · exact tendsto_nhds_unique (hlim s) 
+      (by simp only [hφn, pyIterate_of_lt _ hs]; exact tendsto_const_nhds)
   · obtain ⟨B, hB⟩ := hbR R
     exact ⟨B, fun s hs => le_of_tendsto' (hlim s).abs fun n => hB n s hs⟩
   · obtain ⟨B, hB⟩ := hbR s

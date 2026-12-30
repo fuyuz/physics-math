@@ -118,9 +118,11 @@ private theorem ite_weight_cons_eq_indicator {N : ℕ} (ha : 0 < a) (y : ℝ) (x
 `k`. -/
 private theorem integral_ite_last_rod {N : ℕ} (μ : Measure ℝ) [SigmaFinite μ] (a : ℝ)
     (k : Fin (N + 1)) :
-    ∫ x : Fin (N + 1) → ℝ, (if ∀ i, i ≠ k → x i < x k then boltzmannWeight (hardSphereFactor a) x else 0)
+    ∫ x : Fin (N + 1) → ℝ,
+        (if ∀ i, i ≠ k → x i < x k then boltzmannWeight (hardSphereFactor a) x else 0)
         ∂(Measure.pi fun _ => μ)
-      = ∫ x : Fin (N + 1) → ℝ, (if ∀ i, i ≠ 0 → x i < x 0 then boltzmannWeight (hardSphereFactor a) x else 0)
+      = ∫ x : Fin (N + 1) → ℝ,
+        (if ∀ i, i ≠ 0 → x i < x 0 then boltzmannWeight (hardSphereFactor a) x else 0)
         ∂(Measure.pi fun _ => μ) := by
   have hs := isStableFactor_rods a
   rw [← PhysicsMath.Mathematics.integral_pi_comp_perm (Equiv.swap 0 k)
