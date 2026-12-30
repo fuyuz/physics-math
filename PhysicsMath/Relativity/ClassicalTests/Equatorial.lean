@@ -80,9 +80,8 @@ theorem lt_radius (hl : l ∈ s) : rs < x l 1 := (h.geodesic.mem_domain l hl).1
 
 theorem radius_pos (hl : l ∈ s) : 0 < x l 1 := lt_of_le_of_lt hrs (h.lt_radius hl)
 
-theorem lapse_pos (hl : l ∈ s) : 0 < 1 - rs / x l 1 := by
-  rw [sub_pos, div_lt_one (h.radius_pos hl)]
-  exact h.lt_radius hl
+theorem lapse_pos (hl : l ∈ s) : 0 < 1 - rs / x l 1 :=
+  one_sub_div_pos_of_lt (h.radius_pos hl) (h.lt_radius hl)
 
 theorem mono {t : Set ℝ} (ht : t ⊆ s) (ho : IsOpen t) (hc : IsPreconnected t) :
     IsEquatorialGeodesic rs hrs η x t :=
@@ -181,9 +180,7 @@ theorem isEquatorialGeodesic_of_equations (hrs : 0 ≤ rs) (hs : IsOpen s)
   set x : ℝ → Fin 4 → ℝ := fun l => ![T l, r l, Real.pi / 2, φ l] with hx
   set v : ℝ → Fin 4 → ℝ := fun l => ![E / (1 - rs / r l), p l, 0, L / r l ^ 2] with hv
   have hpos : ∀ l ∈ s, 0 < r l := fun l hl => lt_of_le_of_lt hrs (hr l hl)
-  have hf : ∀ l ∈ s, 0 < 1 - rs / r l := fun l hl => by
-    rw [sub_pos, div_lt_one (hpos l hl)]
-    exact hr l hl
+  have hf : ∀ l ∈ s, 0 < 1 - rs / r l := fun l hl => one_sub_div_pos_of_lt (hpos l hl) (hr l hl)
   have hdx : ∀ l ∈ s, HasDerivAt x (v l) l := fun l hl => by
     refine hasDerivAt_pi.2 fun a => ?_
     fin_cases a

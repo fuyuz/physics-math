@@ -159,7 +159,7 @@ theorem deflection (h : IsEquatorialGeodesic rs hrs 0 x univ)
     have := pi_pos
     rw [hΦ]
     linarith
-  obtain ⟨htop, hbot⟩ := hy.tendsto_angle hx0 hx'
+  obtain ⟨htop, hbot⟩ := hy.tendsto_angle hx'
   have hσ1 : |σ| = 1 := by
     rw [← sq_eq_sq₀ (abs_nonneg _) zero_le_one, sq_abs, hσ, one_pow]
   have hdiff : ∀ a : ℝ, |a| = 2 * Φ → |σ * a| = π + deflectionAngle (rs / r₀) := fun a ha => by
@@ -178,14 +178,14 @@ theorem deflection (h : IsEquatorialGeodesic rs hrs 0 x univ)
     refine ⟨h₀, ?_, hE, hb, _, _, hr3 ▸ ((htop.comp h2).const_mul σ).const_add φ₀,
       hr3 ▸ ((hbot.comp h1).const_mul σ).const_add φ₀, ?_⟩
     · rw [hr1]
-      exact (hy.tendsto_radius_atBot hr₀).comp h1
+      exact (hy.tendsto_radius_atBot).comp h1
     · have e : φ₀ + σ * -Φ - (φ₀ + σ * Φ) = σ * -(2 * Φ) := by ring
       rw [e]
       exact hdiff _ (by rw [abs_neg, h2Φ])
   · refine ⟨h₀, ?_, hE, hb, _, _, hr3 ▸ ((hbot.comp (affine_bot E hEpos)).const_mul σ).const_add φ₀,
       hr3 ▸ ((htop.comp (affine_top E hEpos)).const_mul σ).const_add φ₀, ?_⟩
     · rw [hr1]
-      exact (hy.tendsto_radius_atTop hr₀).comp (affine_top E hEpos)
+      exact (hy.tendsto_radius_atTop).comp (affine_top E hEpos)
     · have e : φ₀ + σ * Φ - (φ₀ + σ * -Φ) = σ * (2 * Φ) := by ring
       rw [e]
       exact hdiff _ h2Φ
@@ -198,8 +198,8 @@ theorem exists_deflected_ray (hrs : 0 ≤ rs) {r₀ : ℝ} (h₀ : 3 * rs / 2 < 
       ∧ x 0 1 = r₀ ∧ ∀ l, x 0 1 ≤ x l 1 := by
   obtain ⟨hr, -, -⟩ := closestApproach_bounds hrs h₀
   obtain ⟨y, τ, hy⟩ := exists_isLightRay hrs h₀
-  exact ⟨y, hy.geodesic, hy.tendsto_radius_atBot hr, hy.tendsto_radius_atTop hr, hy.radius_zero,
-    fun l => hy.radius_zero.le.trans (hy.le_radius hr l)⟩
+  exact ⟨y, hy.geodesic, hy.tendsto_radius_atBot, hy.tendsto_radius_atTop, hy.radius_zero,
+    fun l => hy.radius_zero.le.trans (hy.le_radius l)⟩
 
 /-! ### In terms of the impact parameter -/
 

@@ -67,8 +67,7 @@ theorem exists_closestApproach (hrs : 0 < rs) (hb : criticalImpact rs < b) :
     nlinarith
   have hpos : ∀ r ∈ Icc (3 * rs / 2) b, 0 < 1 - rs / r := fun r hr => by
     have hr0 : 0 < r := lt_of_lt_of_le (by positivity) hr.1
-    rw [sub_pos, div_lt_one hr0]
-    linarith [hr.1]
+    exact one_sub_div_pos_of_lt hr0 (by linarith [hr.1])
   have hcont : ContinuousOn (impactParameter rs) (Icc (3 * rs / 2) b) := by
     have h1 : ContinuousOn (fun r => 1 - rs / r) (Icc (3 * rs / 2) b) :=
       continuousOn_const.sub (continuousOn_const.div continuousOn_id fun r hr =>
@@ -309,15 +308,15 @@ theorem returns (h : IsEquatorialGeodesic rs hrs 0 x univ) (hrs0 : 0 < rs)
   have hboth : Tendsto (fun l => x l 1) atBot atTop ∧ Tendsto (fun l => x l 1) atTop atTop := by
     rw [hr1]
     rcases lt_or_gt_of_ne hE with hEneg | hEpos
-    · refine ⟨(hy.tendsto_radius_atTop hr₀).comp ?_, (hy.tendsto_radius_atBot hr₀).comp ?_⟩
+    · refine ⟨(hy.tendsto_radius_atTop).comp ?_, (hy.tendsto_radius_atBot).comp ?_⟩
       · exact tendsto_atTop_add_const_right _ c (tendsto_id.const_mul_atBot_of_neg hEneg)
       · exact tendsto_atBot_add_const_right _ c (tendsto_id.const_mul_atTop_of_neg hEneg)
-    · refine ⟨(hy.tendsto_radius_atBot hr₀).comp ?_, (hy.tendsto_radius_atTop hr₀).comp ?_⟩
+    · refine ⟨(hy.tendsto_radius_atBot).comp ?_, (hy.tendsto_radius_atTop).comp ?_⟩
       · exact tendsto_atBot_add_const_right _ c (tendsto_id.const_mul_atBot hEpos)
       · exact tendsto_atTop_add_const_right _ c (tendsto_id.const_mul_atTop hEpos)
   refine ⟨hboth.1, hboth.2, -c / E, by rw [h0]; exact h₀, by rw [h0, hr₀b], fun l => ?_⟩
   rw [h0, hxl]
-  exact hy.le_radius hr₀ _
+  exact hy.le_radius _
 
 end IsEquatorialGeodesic
 
@@ -363,7 +362,7 @@ theorem captureImpacts_eq (hrs : 0 < rs) :
         have e : x l 1 = y (energy rs x l₁ * l + c) 1 := by
           rw [heq hl]
           simp [copyCurve]
-        exact h3.le.trans (e ▸ hy.le_radius hr₀ _)
+        exact h3.le.trans (e ▸ hy.le_radius _)
     obtain ⟨l, hl, hlt'⟩ := hdown (3 * rs / 2) (by linarith)
     exact absurd (hout l hl) (not_le.2 hlt')
   · intro hβ

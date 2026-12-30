@@ -192,10 +192,10 @@ theorem det_fderiv_isothermalLensMap (θE : ℝ) {z : ℂ} (hz : z ≠ 0) :
   ring
 
 /-- The outer image has the magnification `1 + θ_E/|β|`. -/
-theorem isothermal_magnification_outer (hθE : 0 < θE) {b : ℂ} (hb : b ≠ 0) :
+theorem isothermal_magnification_outer (hθE : 0 ≤ θE) {b : ℂ} (hb : b ≠ 0) :
     ((fderiv ℝ (isothermalLensMap θE) (((‖b‖ + θE) / ‖b‖) • b)).det)⁻¹ = 1 + θE / ‖b‖ := by
   have hb0 : 0 < ‖b‖ := norm_pos_iff.2 hb
-  have ht : 0 < ‖b‖ + θE := add_pos hb0 hθE
+  have ht : 0 < ‖b‖ + θE := add_pos_of_pos_of_nonneg hb0 hθE
   have hn : ‖((‖b‖ + θE) / ‖b‖) • b‖ = ‖b‖ + θE := by
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos (div_pos ht hb0), div_mul_cancel₀ _ hb0.ne']
   rw [det_fderiv_isothermalLensMap θE (smul_ne_zero (div_ne_zero ht.ne' hb0.ne') hb), hn,

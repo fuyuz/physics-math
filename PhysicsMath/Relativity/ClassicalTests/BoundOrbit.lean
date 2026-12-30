@@ -78,7 +78,7 @@ noncomputable def boundAngularMomentum (rs u₁ u₂ : ℝ) : ℝ :=
 noncomputable def boundEnergy (rs u₁ u₂ : ℝ) : ℝ :=
   √(1 - rs * u₁ * u₂ * thirdRoot rs u₁ u₂ * boundAngularMomentum rs u₁ u₂ ^ 2)
 
-theorem boundInverseRadius_mem (h : u₁ < u₂) (t : ℝ) :
+theorem boundInverseRadius_mem (h : u₁ ≤ u₂) (t : ℝ) :
     boundInverseRadius u₁ u₂ t ∈ Icc u₁ u₂ := by
   have h1 := neg_one_le_cos t
   have h2 := cos_le_one t
@@ -103,10 +103,10 @@ variable (h : IsBoundData rs u₁ u₂)
 include h
 
 theorem inverseRadius_pos (t : ℝ) : 0 < boundInverseRadius u₁ u₂ t :=
-  h.pos.trans_le (boundInverseRadius_mem h.lt t).1
+  h.pos.trans_le (boundInverseRadius_mem h.lt.le t).1
 
 theorem boundLapse_pos (t : ℝ) : 0 < boundLapse rs u₁ u₂ t := by
-  have h1 := mul_le_mul_of_nonneg_left (boundInverseRadius_mem h.lt t).2 h.rs_pos.le
+  have h1 := mul_le_mul_of_nonneg_left (boundInverseRadius_mem h.lt.le t).2 h.rs_pos.le
   have h2 := h.stable
   unfold boundLapse
   nlinarith
@@ -240,7 +240,7 @@ theorem exists_isBoundOrbit (h : IsBoundData rs u₁ u₂) (hrs : 0 ≤ rs) :
   have hc0 : 0 < c := inv_pos.2 (mul_pos hL (pow_pos hu2 2))
   have hcg : ∀ a, c ≤ g a := fun a => by
     have h1 : L * u a ^ 2 ≤ L * u₂ ^ 2 := mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ (hu0 a).le (boundInverseRadius_mem h.lt a).2 2) hL.le
+      (pow_le_pow_left₀ (hu0 a).le (boundInverseRadius_mem h.lt.le a).2 2) hL.le
     have h2 : 0 < L * u a ^ 2 := mul_pos hL (pow_pos (hu0 a) 2)
     calc c ≤ (L * u a ^ 2)⁻¹ := inv_anti₀ h2 h1
       _ = 1 / (L * u a ^ 2) := inv_eq_one_div _
