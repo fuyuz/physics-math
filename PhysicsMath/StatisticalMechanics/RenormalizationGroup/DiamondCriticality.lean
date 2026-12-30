@@ -18,7 +18,8 @@ for the coupling `K = J / T` in place of `t`.
 
 ## Physical assumptions
 As in `DiamondLattice.lean`. That `ξ = 2^{n(t)}` is the correlation length is the meaning given to
-it here: the distance of the end sites of the lattice of step `n` is `2^n`.
+it here: `2^n` is the distance of the end sites of the lattice of step `n` (`dist_endSite` in
+`DiamondDistance.lean`).
 
 ## Main definitions
 - `diamondCritical`: the fixed point `t*`; `diamondCriticalCoupling = artanh t*`

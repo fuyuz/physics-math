@@ -4,7 +4,7 @@ public import Mathlib.Algebra.Order.Floor.Ring
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-public import PhysicsMath.Mathematics.SignValue
+public import PhysicsMath.Mathematics.SignSums
 public import PhysicsMath.Mathematics.TracePower
 
 /-!
@@ -54,10 +54,6 @@ open scoped Topology
 
 namespace PhysicsMath.StatisticalMechanics.RenormalizationGroup
 
-/-- A sum over the two values of a spin. -/
-theorem sum_spin (f : ℤˣ → ℝ) : ∑ s, f s = f 1 + f (-1) := by
-  rw [show (univ : Finset ℤˣ) = {1, -1} from by decide, sum_pair (by decide)]
-
 /-- The partition function of a ring of `N` spins with coupling `K` and field `h`. -/
 noncomputable def ringPartitionFunction (N : ℕ) [NeZero N] (K h : ℝ) : ℝ :=
   ∑ s : Fin N → ℤˣ,
@@ -101,7 +97,7 @@ theorem transferMatrix_sq (K h : ℝ) :
   have hlog : ∀ x, exp (log (2 * cosh x)) = exp x + exp (-x) := fun x => by
     rw [exp_log (mul_pos two_pos (cosh_pos x)), cosh_eq]; ring
   ext s s'
-  rw [sq, Matrix.mul_apply, sum_spin, Matrix.smul_apply, smul_eq_mul]
+  rw [sq, Matrix.mul_apply, sum_units_int, Matrix.smul_apply, smul_eq_mul]
   simp only [transferMatrix, Matrix.of_apply, decimationFactor, decimationCoupling, decimationField]
   rw [← exp_add, ← exp_add, ← exp_add]
   set x := log (2 * cosh (2 * K + h)) with hx
@@ -187,7 +183,7 @@ theorem transferMatrix_pow_apply (K : ℝ) (n : ℕ) (s s' : ℤˣ) :
   induction n generalizing s' with
   | zero => simp [transferMatrix_zero_field]
   | succ n ih =>
-    rw [pow_succ, Matrix.mul_apply, sum_spin, ih, ih, transferMatrix_zero_field,
+    rw [pow_succ, Matrix.mul_apply, sum_units_int, ih, ih, transferMatrix_zero_field,
       transferMatrix_zero_field]
     simp only [signValue_one, signValue_neg_one]
     ring
@@ -269,10 +265,10 @@ theorem chain_end_correlation (K : ℝ) (n : ℕ) :
   | zero =>
     have h1 : (1 : Matrix ℤˣ ℤˣ ℝ) 1 (-1) = 0 := Matrix.one_apply_ne (by decide)
     have h2 : (1 : Matrix ℤˣ ℤˣ ℝ) (-1) 1 = 0 := Matrix.one_apply_ne (by decide)
-    simp only [pow_zero, sum_spin, Matrix.one_apply_eq, h1, h2, signValue_one, signValue_neg_one]
+    simp only [pow_zero, sum_units_int, Matrix.one_apply_eq, h1, h2, signValue_one, signValue_neg_one]
     norm_num
   | succ m => ?_
-  simp only [transferMatrix_pow_apply, sum_spin, signValue_one,
+  simp only [transferMatrix_pow_apply, sum_units_int, signValue_one,
     signValue_neg_one]
   have := cosh_pos K
   field_simp

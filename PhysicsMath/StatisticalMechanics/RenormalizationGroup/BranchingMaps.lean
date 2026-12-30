@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.StatisticalMechanics.IsingModel.Sharpness.MeanField
 public import PhysicsMath.StatisticalMechanics.RenormalizationGroup.DiamondLattice
 
 /-!
@@ -97,20 +98,6 @@ theorem exists_fixedPoint_branchingMap {b c : ℕ} (hb : 2 ≤ b) (hc : 2 ≤ c)
     have hx16 : s ^ b ≤ 1 / 16 := hx2.trans (by nlinarith)
     have ha : artanh (s ^ b) ≤ s ^ b / (1 - (s ^ b) ^ 2) := by
       simpa using artanh_le_sum_range_add hx0 (hmem s hsI).2 0
-    have htanh : ∀ y : ℝ, 0 ≤ y → tanh y ≤ y := fun y hy => by
-      have hmono : Monotone fun z => z - tanh z := by
-        have hd : ∀ z, HasDerivAt (fun z => z - tanh z) (1 - 1 / cosh z ^ 2) z := fun z => by
-          have h := (hasDerivAt_sinh z).div (hasDerivAt_cosh z) (cosh_pos z).ne'
-          rw [show tanh = sinh / cosh from funext tanh_eq_sinh_div_cosh]
-          refine (hasDerivAt_id z).sub (h.congr_deriv ?_)
-          rw [← cosh_sq_sub_sinh_sq z]
-          ring
-        refine monotone_of_deriv_nonneg (fun z => (hd z).differentiableAt) fun z => ?_
-        rw [(hd z).deriv, sub_nonneg, div_le_one (pow_pos (cosh_pos z) 2)]
-        exact one_le_pow₀ (one_le_cosh z)
-      have h := hmono hy
-      simp only [tanh_zero, sub_zero] at h
-      linarith
     have h0 : 0 ≤ c * artanh (s ^ b) :=
       mul_nonneg (Nat.cast_nonneg _) (artanh_nonneg hx0)
     have hden : (0 : ℝ) < 1 - (s ^ b) ^ 2 := by nlinarith
@@ -118,7 +105,7 @@ theorem exists_fixedPoint_branchingMap {b c : ℕ} (hb : 2 ≤ b) (hc : 2 ≤ c)
       rw [div_lt_iff₀ hden]
       have : 0 < s ^ 2 := by positivity
       nlinarith
-    refine (htanh _ h0).trans_lt ?_
+    refine (IsingModel.tanh_le_self h0).trans_lt ?_
     calc (c : ℝ) * artanh (s ^ b) < c * (2 * s ^ 2) :=
           mul_lt_mul_of_pos_left (ha.trans_lt hlt) (by positivity)
       _ = s := by

@@ -28,13 +28,15 @@ exponents are defined.
 - `HasCriticalExponent F x`
 
 ## Main results
+- `scaling_relations`: homogeneity implies `α + 2β + γ = 2` and `γ = β (δ - 1)` for the
+  measured exponents
 - `freeEnergy_exponent`: `2 - α = d / y_t`
 - `specificHeat_exponent`: the same for the second derivative in `τ`
 - `magnetization_exponent`: `β = (d - y_h) / y_t`
 - `susceptibility_exponent`: `γ = (2 y_h - d) / y_t`
 - `isotherm_exponent`: `1 / δ = (d - y_h) / y_h`
 - `correlationLength_exponent`: `ν = 1 / y_t`
-- `rushbrooke_equality`, `widom_relation`, `josephson_relation`
+- `rushbrooke_equality`, `widom_relation`, `josephson_relation`: the single relations
 
 ## Not covered
 Logarithmic corrections, corrections to scaling, the regular part of the free energy.
@@ -201,6 +203,30 @@ theorem widom_relation {M X N : ℝ → ℝ} {β γ δ : ℝ} (hβ : HasCritical
     ring
   rw [h2, h4, h]
   linarith
+
+/-- **The scaling laws from homogeneity**: on a side `s` of the critical point let `α, β, γ` be
+measured exponents of the free energy, of the derivative `M` with respect to the field and of its
+derivative `X`, and `δ` that of the critical isotherm `N`. Then `α + 2β + γ = 2` and
+`γ = β (δ - 1)`. The other hypotheses say that the derivatives of `f` exist and that the
+amplitudes do not vanish. -/
+theorem scaling_relations (hf : IsHomogeneousOfDegree f yt yh d) (hyt : yt ≠ 0) (hyh : yh ≠ 0)
+    (hdy : d ≠ yh) (hA : f s 0 ≠ 0) {m : ℝ → ℝ} {χ₀ n₀ : ℝ}
+    (hm : ∀ h ∈ Ici (0 : ℝ), HasDerivWithinAt (f s) (m h) (Ici 0) h) (hm0 : m 0 ≠ 0)
+    (hχ : HasDerivWithinAt m χ₀ (Ici 0) 0) (hχ0 : χ₀ ≠ 0)
+    (hn : HasDerivAt (f 0) n₀ 1) (hn0 : n₀ ≠ 0) {M : ℝ → ℝ → ℝ} {X N : ℝ → ℝ}
+    (hM : ∀ t, 0 < t → ∀ h ∈ Ici (0 : ℝ), HasDerivWithinAt (f (t * s)) (M t h) (Ici 0) h)
+    (hX : ∀ t, 0 < t → HasDerivWithinAt (M t) (X t) (Ici 0) 0)
+    (hN : ∀ h, 0 < h → HasDerivAt (f 0) (N h) h) {α β γ δ : ℝ}
+    (hα : HasCriticalExponent (fun t => f (t * s) 0) (2 - α))
+    (hβ : HasCriticalExponent (fun t => M t 0) β) (hγ : HasCriticalExponent X (-γ))
+    (hδ : HasCriticalExponent N δ⁻¹) : α + 2 * β + γ = 2 ∧ γ = β * (δ - 1) := by
+  have hF := freeEnergy_exponent hf hyt hA
+  have hMe := magnetization_exponent hf hyt (hm 0 self_mem_Ici) hm0
+    (M := fun t => M t 0) fun t ht => hM t ht 0 self_mem_Ici
+  have hXe := susceptibility_exponent hf hyt hm hχ hχ0 hM hX
+  have hNe := isotherm_exponent hf hyh hn hn0 hN
+  exact ⟨rushbrooke_equality hα hβ hγ hF hMe hXe,
+    widom_relation hβ hγ hδ hMe hXe hNe hyh hdy⟩
 
 /-- **Josephson's relation** `d ν = 2 - α`. -/
 theorem josephson_relation {F L : ℝ → ℝ} {α ν : ℝ} (hα : HasCriticalExponent F (2 - α))

@@ -138,7 +138,7 @@ private theorem sum_branches (K : ℝ) (x y : ℤˣ) :
   have hc := cosh_pos (2 * K)
   have h2 : exp (K * 2) + exp (-(K * 2)) = 2 * cosh (2 * K) := by
     rw [cosh_eq, mul_comm K]; ring
-  rw [sum_spin]
+  rw [sum_units_int]
   rcases Int.units_eq_one_or x with rfl | rfl <;> rcases Int.units_eq_one_or y with rfl | rfl <;>
     simp only [signValue_one, signValue_neg_one, diamondFactor, diamondCoupling]
   · rw [show K * (1 * (1 + 1)) = K * 2 by ring, show K * (-1 * (1 + 1)) = -(K * 2) by ring, h2,
@@ -249,14 +249,14 @@ theorem diamondPartition_zero (K : ℝ) : diamondPartition 0 K = 4 * cosh K := b
   have h := diamond_zero K fun _ _ => 1
   simp only [one_mul] at h
   rw [diamondPartition, h]
-  simp only [sum_spin, signValue_one, signValue_neg_one, mul_one, mul_neg, neg_neg]
+  simp only [sum_units_int, signValue_one, signValue_neg_one, mul_one, mul_neg, neg_neg]
   rw [cosh_eq]
   ring
 
 theorem diamondCorrelation_zero (K : ℝ) : diamondCorrelation 0 K = tanh K := by
   have h := diamond_zero K fun x y => signValue x * signValue y
   rw [diamondCorrelation, h, diamondPartition_zero]
-  simp only [sum_spin, signValue_one, signValue_neg_one, mul_one, mul_neg, neg_neg]
+  simp only [sum_units_int, signValue_one, signValue_neg_one, mul_one, mul_neg, neg_neg]
   rw [tanh_eq_sinh_div_cosh, sinh_eq]
   have := cosh_pos K
   field_simp
