@@ -128,8 +128,8 @@ theorem reflectionlessWave_eq (k x : ℝ) :
 theorem tendsto_reflectionlessWave_atTop (k : ℝ) :
     Tendsto (fun x => reflectionlessWave k x * Complex.exp (-(k * x * I))) atTop
       (𝓝 (1 - k * I)) := by
-  have h := ((Complex.continuous_ofReal.tendsto 1).comp PhysicsMath.Mathematics.tendsto_tanh_atTop).sub_const
-    ((k : ℂ) * I)
+  have h := ((Complex.continuous_ofReal.tendsto 1).comp
+    PhysicsMath.Mathematics.tendsto_tanh_atTop).sub_const ((k : ℂ) * I)
   rw [Complex.ofReal_one] at h
   refine h.congr fun x => ?_
   rw [Function.comp_apply, reflectionlessWave, mul_right_comm, ← Complex.exp_add,

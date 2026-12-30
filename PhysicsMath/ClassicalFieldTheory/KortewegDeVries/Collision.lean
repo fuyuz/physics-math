@@ -43,7 +43,7 @@ open scoped ContDiff Topology
 
 namespace PhysicsMath.ClassicalFieldTheory.KortewegDeVries
 
-/-- **Hirota's method**: if a positive smooth `F` solves the bilinear equation
+/-- **Hirota's method**: if a smooth `F` without zeros solves the bilinear equation
 `F F_xt - F_x F_t + F F_xxxx - 4 F_x F_xxx + 3 F_xx² = 0` and `G = 1/F`, then
 `u = (2 F_x/F)_x` solves the equation of Korteweg and de Vries. -/
 theorem isKdVSolution_of_bilinear {F G : smoothPlane} (hFG : F * G = 1)
