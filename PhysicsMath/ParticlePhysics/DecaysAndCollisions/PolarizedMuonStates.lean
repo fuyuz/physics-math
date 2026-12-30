@@ -131,18 +131,12 @@ theorem polarized_states_integral (h : IsGammaFamily γ) (hcard : Fintype.card m
           mul_le_mul (mul_le_mul_of_nonneg_left (hin x).2 hk0) h1 (hsq x) (by positivity)
       _ = k * (8 * ‖x.1‖ * ‖x.2‖ * ‖x.1 + x.2‖) := by ring
   have hint : IntegrableOn density {x | total x ≤ E} := by
-    have hsub : {x | total x ≤ E} ⊆ closedBall (0 : Momentum × Momentum) E := by
-      intro x hx
-      have h1 : ‖x.1‖ + ‖x.2‖ + ‖-x.1 - x.2‖ ≤ E := by
-        simpa only [htotal, particleEnergy_massless, mem_ofPred_eq] using hx
-      have h2 := norm_nonneg x.1
-      have h3 := norm_nonneg x.2
-      have h4 := norm_nonneg (-x.1 - x.2)
-      rw [mem_closedBall_zero_iff, Prod.norm_def]
-      exact max_le (by linarith) (by linarith)
-    refine IntegrableOn.mono_set ?_ hsub
-    exact Measure.integrableOn_of_bounded measure_closedBall_lt_top.ne hdm.aestronglyMeasurable
-      (ae_of_all _ hbound)
+    refine integrableOn_sublevel_of_bounded (fun x => ?_) hdm hbound E
+    simp only [htotal, particleEnergy_massless, Prod.norm_def]
+    have h1 := norm_nonneg x.1
+    have h2 := norm_nonneg x.2
+    have h3 := norm_nonneg (-x.1 - x.2)
+    exact max_le (by linarith) (by linarith)
   refine ⟨hint, ?_⟩
   rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ h0) hdm.aestronglyMeasurable,
     ← ENNReal.toReal_ofReal_mul _ _ (sq_nonneg π)]

@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Complex.Module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-public import PhysicsMath.SpaceTime.Minkowski.Basic
+public import PhysicsMath.SpaceTime.Minkowski.Nondegenerate
 
 /-!
 # The two vectors transverse to a null vector
@@ -52,14 +52,8 @@ private theorem sq_add_sq_transverse (hk : k ≠ 0) (hkk : minkowski k k = 0)
     fin_cases i
     exacts [e0, e1, e2]
   have hker : Module.finrank ℝ (LinearMap.ker (minkowski k)) = 3 := by
-    have h0 : minkowski k ≠ 0 := by
-      intro h
-      refine hk (funext fun μ => ?_)
-      have := LinearMap.congr_fun h (Pi.single μ 1)
-      rw [minkowski_eq_sum, Finset.sum_eq_single μ (fun ν _ hν => by
-        rw [Pi.single_eq_of_ne hν, mul_zero]) (by simp), Pi.single_eq_same, mul_one] at this
-      have hm : metricSign μ ≠ 0 := by fin_cases μ <;> simp [metricSign]
-      exact (mul_eq_zero.1 this).resolve_left hm
+    have h0 : minkowski k ≠ 0 := fun h => hk <| eq_of_minkowski_eq fun w => by
+      rw [h, map_zero]
     have := Module.Dual.finrank_ker_add_one_of_ne_zero h0
     rw [Module.finrank_fin_fun] at this
     exact Nat.add_right_cancel this

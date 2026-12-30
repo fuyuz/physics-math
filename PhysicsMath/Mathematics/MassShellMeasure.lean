@@ -34,20 +34,13 @@ noncomputable def shellBoost (m φ : ℝ) (p : EuclideanSpace ℝ (Fin 3)) :
     EuclideanSpace ℝ (Fin 3) :=
   p + ((cosh φ - 1) * p 2 + sinh φ * shellEnergy m ‖p‖) • EuclideanSpace.single 2 1
 
-private theorem norm_sq_fin_three (p : EuclideanSpace ℝ (Fin 3)) :
-    ‖p‖ ^ 2 = p 0 ^ 2 + p 1 ^ 2 + p 2 ^ 2 := by
-  rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_three]
-  simp only [norm_eq_abs, sq_abs]
-
 private theorem shellEnergy_norm_sq (m : ℝ) (p : EuclideanSpace ℝ (Fin 3)) :
     shellEnergy m ‖p‖ ^ 2 = p 0 ^ 2 + p 1 ^ 2 + p 2 ^ 2 + m ^ 2 := by
-  rw [shellEnergy_sq, norm_sq_fin_three]
+  rw [shellEnergy_sq, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
 
 private theorem abs_third_le_shellEnergy (m : ℝ) (p : EuclideanSpace ℝ (Fin 3)) :
-    |p 2| ≤ shellEnergy m ‖p‖ := by
-  refine abs_le_of_sq_le_sq ?_ (shellEnergy_nonneg _ _)
-  rw [shellEnergy_norm_sq]
-  nlinarith [sq_nonneg (p 0), sq_nonneg (p 1), sq_nonneg m]
+    |p 2| ≤ shellEnergy m ‖p‖ :=
+  (PiLp.norm_apply_le p 2).trans (le_shellEnergy _ _)
 
 private theorem shellBoost_apply (m φ : ℝ) (p : EuclideanSpace ℝ (Fin 3)) :
     shellBoost m φ p 0 = p 0 ∧ shellBoost m φ p 1 = p 1
@@ -58,16 +51,12 @@ private theorem shellBoost_apply (m φ : ℝ) (p : EuclideanSpace ℝ (Fin 3)) :
 /-- The energy transforms as the fourth component: `E' = cosh φ E + sinh φ p₃`. -/
 theorem shellEnergy_norm_shellBoost (m φ : ℝ) (p : EuclideanSpace ℝ (Fin 3)) :
     shellEnergy m ‖shellBoost m φ p‖ = cosh φ * shellEnergy m ‖p‖ + sinh φ * p 2 := by
-  have h3 := abs_le.1 (abs_third_le_shellEnergy m p)
   have hE := shellEnergy_nonneg m ‖p‖
   have h0 : 0 ≤ cosh φ * shellEnergy m ‖p‖ + sinh φ * p 2 := by
-    have h1 : |sinh φ| ≤ cosh φ := by
-      have h := sinh_lt_cosh (-φ)
-      rw [sinh_neg, cosh_neg] at h
-      exact abs_le.2 ⟨by linarith, (sinh_lt_cosh _).le⟩
     have h2 : |sinh φ * p 2| ≤ cosh φ * shellEnergy m ‖p‖ := by
       rw [abs_mul]
-      exact mul_le_mul h1 (abs_le.2 h3) (abs_nonneg _) (cosh_pos φ).le
+      exact mul_le_mul (abs_sinh_lt_cosh φ).le (abs_third_le_shellEnergy m p) (abs_nonneg _)
+        (cosh_pos φ).le
     linarith [(abs_le.1 h2).1]
   refine (sq_eq_sq₀ (shellEnergy_nonneg _ _) h0).1 ?_
   obtain ⟨b0, b1, b2⟩ := shellBoost_apply m φ p
