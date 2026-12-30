@@ -132,7 +132,8 @@ private theorem eq_union_quadrants {P : ℝ → Prop} {p q : ℝ} (hp : p ≠ 0)
     · exact ⟨⟨by linarith [hφ.2], by linarith [hφ.1]⟩, h⟩
 
 private theorem criticalAngles_quadrants {p q : ℝ} (hp : p ≠ 0) (hq : q ≠ 0) :
-    criticalAngles p q = quadrantCritical p q ∪ (π - ·) '' quadrantCritical (-p) q ∪ (· - π) '' quadrantCritical (-p) (-q)
+    criticalAngles p q = quadrantCritical p q ∪ (π - ·) '' quadrantCritical (-p) q
+        ∪ (· - π) '' quadrantCritical (-p) (-q)
       ∪ Neg.neg '' quadrantCritical p (-q) := by
   have key : ∀ (f : ℝ → ℝ) (p' q' : ℝ) (d : ℝ → ℝ),
       (∀ φ, HasDerivAt f (d φ) φ) → (∀ φ, d φ ≠ 0) →
@@ -163,7 +164,8 @@ private theorem isLocalMin_comp_homeomorph {f g : ℝ → ℝ} (e : ℝ ≃ₜ �
   rfl
 
 private theorem minimumAngles_quadrants {p q : ℝ} (hp : p ≠ 0) (hq : q ≠ 0) :
-    minimumAngles p q = quadrantMinima p q ∪ (π - ·) '' quadrantMinima (-p) q ∪ (· - π) '' quadrantMinima (-p) (-q)
+    minimumAngles p q = quadrantMinima p q ∪ (π - ·) '' quadrantMinima (-p) q
+        ∪ (· - π) '' quadrantMinima (-p) (-q)
       ∪ Neg.neg '' quadrantMinima p (-q) := by
   have key : ∀ (e : ℝ ≃ₜ ℝ) (p' q' : ℝ),
       (∀ φ, stonerWohlfarth p q (e φ) = stonerWohlfarth p' q' φ) →
@@ -173,11 +175,14 @@ private theorem minimumAngles_quadrants {p q : ℝ} (hp : p ≠ 0) (hq : q ≠ 0
     exact and_congr_right fun _ => isLocalMin_comp_homeomorph e he φ
   rw [minimumAngles, eq_union_quadrants (P := IsLocalMin (stonerWohlfarth p q)) hp hq
     fun θ h => h.deriv_eq_zero]
-  rw [show {φ | φ ∈ Ioo 0 (π / 2) ∧ IsLocalMin (stonerWohlfarth p q) (π - φ)} = quadrantMinima (-p) q from
+  rw [show {φ | φ ∈ Ioo 0 (π / 2) ∧ IsLocalMin (stonerWohlfarth p q) (π - φ)} =
+      quadrantMinima (-p) q from
       key (Homeomorph.subLeft π) (-p) q (fun φ => (energy_reflect p q φ).1),
-    show {φ | φ ∈ Ioo 0 (π / 2) ∧ IsLocalMin (stonerWohlfarth p q) (φ - π)} = quadrantMinima (-p) (-q) from
+    show {φ | φ ∈ Ioo 0 (π / 2) ∧ IsLocalMin (stonerWohlfarth p q) (φ - π)} =
+        quadrantMinima (-p) (-q) from
       key (Homeomorph.subRight π) (-p) (-q) (fun φ => (energy_reflect p q φ).2.1),
-    show {φ | φ ∈ Ioo 0 (π / 2) ∧ IsLocalMin (stonerWohlfarth p q) (-φ)} = quadrantMinima p (-q) from
+    show {φ | φ ∈ Ioo 0 (π / 2) ∧ IsLocalMin (stonerWohlfarth p q) (-φ)} =
+        quadrantMinima p (-q) from
       key (Homeomorph.neg ℝ) p (-q) (fun φ => (energy_reflect p q φ).2.2)]
   rfl
 
@@ -191,7 +196,8 @@ private theorem counts {p q : ℝ} (hp : p ≠ 0) (hq : q ≠ 0) {n m : ℕ}
   obtain ⟨c₁, hS1, hM1⟩ := quadrant_pos_pos hp' hq'
   obtain ⟨c₂, hS2, hM2⟩ := quadrant_neg_neg hp' hq'
   have hS3 := quadrantCritical_pos_neg hp' hq'
-  have hM3 : quadrantMinima |p| (-|q|) = ∅ := eq_empty_of_subset_empty ((quadrantMinima_subset _ _).trans hS3.subset)
+  have hM3 : quadrantMinima |p| (-|q|) = ∅ :=
+    eq_empty_of_subset_empty ((quadrantMinima_subset _ _).trans hS3.subset)
   have hSsub : ∀ a b, quadrantCritical a b ⊆ Ioo 0 (π / 2) := fun a b _ h => h.1
   have hMsub : ∀ a b, quadrantMinima a b ⊆ Ioo 0 (π / 2) := fun a b _ h => h.1
   have f1 : ∀ {s : Set ℝ} {c : ℝ}, s = {c} → s.Finite ∧ s.ncard = 1 := fun h => by
@@ -255,10 +261,12 @@ private theorem counts_outside {p q : ℝ} (hp : p ≠ 0) (hq : q ≠ 0)
     (criticalAngles p q).ncard = 2 ∧ (minimumAngles p q).ncard = 1 := by
   obtain ⟨hp3, hp2, hp0⟩ := cube_rpow_third hp
   obtain ⟨hq3, hq2, hq0⟩ := cube_rpow_third hq
-  have hS := quadrantCritical_neg_pos_empty (p := |q| ^ (1 / 3 : ℝ)) (q := |p| ^ (1 / 3 : ℝ)) hq0 hp0
+  have hS := quadrantCritical_neg_pos_empty (p := |q| ^ (1 / 3 : ℝ))
+      (q := |p| ^ (1 / 3 : ℝ)) hq0 hp0
     (by rw [hp2, hq2]; linarith)
   rw [hp3, hq3] at hS
-  have hM : quadrantMinima (-|p|) |q| = ∅ := eq_empty_of_subset_empty ((quadrantMinima_subset _ _).trans hS.subset)
+  have hM : quadrantMinima (-|p|) |q| = ∅ :=
+    eq_empty_of_subset_empty ((quadrantMinima_subset _ _).trans hS.subset)
   exact counts hp hq (n := 0) (m := 0) (by rw [hS, ncard_empty])
     (by rw [hS]; exact finite_empty) (by rw [hM, ncard_empty]) (by rw [hM]; exact finite_empty)
 

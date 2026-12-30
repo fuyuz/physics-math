@@ -191,7 +191,8 @@ theorem IsPassageTime.eq_passageTime (h : IsPassageTime D U τ) (hU : Continuous
         (fun w hw => (hgd w hw).deriv) hx hy
     have h1 : Tendsto g (𝓝[>] (-1)) (𝓝 (g y)) := by
       refine tendsto_const_nhds.congr' ?_
-      filter_upwards [Ioo_mem_nhdsGT (by norm_num : (-1 : ℝ) < 0)] with x hx using (hconst x hx).symm
+      filter_upwards [Ioo_mem_nhdsGT (by norm_num : (-1 : ℝ) < 0)] with x hx using
+        (hconst x hx).symm
     exact tendsto_nhds_unique h1 hglim
   have hd : ∀ y ∈ Ioo (-1 : ℝ) 0, HasDerivAt (fun y => τ y - passageTime D U y) 0 y := by
     intro y hy

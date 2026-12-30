@@ -151,8 +151,8 @@ theorem IsAxialSolution.tendsto_north (hα : α ≠ 0) (h : IsAxialSolution γ �
   obtain ⟨u, ψ₀, hu, hz, hx⟩ := exists_coordinate hα h h1 h0
   have hA : (0 : ℝ) < 1 + α ^ 2 := by positivity
   have hmono : Monotone u := by
-    refine (monotone_or_antitone_of_autonomous (lipschitzWith_axialRate γ α B BK a) hu).resolve_right
-      fun hanti => ?_
+    refine (monotone_or_antitone_of_autonomous (lipschitzWith_axialRate γ α B BK a)
+      hu).resolve_right fun hanti => ?_
     have h2 := hanti.deriv_nonpos (x := 0)
     rw [(hu 0).deriv, axialRate, ← hz] at h2
     exact absurd h2 (not_le.2 (div_pos hκ0 hA))

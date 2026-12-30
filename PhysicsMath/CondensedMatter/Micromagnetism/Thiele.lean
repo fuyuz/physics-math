@@ -118,9 +118,11 @@ private theorem integral_laplacian_dot (hm : ContDiff ℝ 2 m)
       dotProduct_comm (partialDeriv j (partialDeriv i m) x)]
     ring
   have hFi : Integrable (partialDeriv j F) :=
-    (continuous_partialDeriv hFc).integrable_of_hasCompactSupport (hasCompactSupport_partialDeriv hFs)
+    (continuous_partialDeriv hFc).integrable_of_hasCompactSupport
+      (hasCompactSupport_partialDeriv hFs)
   have hGi : Integrable (partialDeriv i G) :=
-    (continuous_partialDeriv hGc).integrable_of_hasCompactSupport (hasCompactSupport_partialDeriv hGs)
+    (continuous_partialDeriv hGc).integrable_of_hasCompactSupport
+      (hasCompactSupport_partialDeriv hGs)
   simp only [e]
   rw [integral_sub hFi (hGi.div_const 2), integral_div, integral_partialDeriv_eq_zero hFc hFs,
     integral_partialDeriv_eq_zero hGc hGs, zero_div, sub_zero]

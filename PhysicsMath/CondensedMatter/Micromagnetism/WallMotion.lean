@@ -22,8 +22,8 @@ grows just above `B_W`.
 ## Physical assumptions
 The equation of motion, the energy of the texture and, for the motion above `B_W`, the equations of
 Slonczewski at fixed width (`IsSlonczewskiSolution`) are inputs that describe the model. That the
-equations of Slonczewski approximate the equation of motion is not derived; `isGilbert_movingWall_iff`
-shows which term of the exact equation they drop.
+equations of Slonczewski approximate the equation of motion is not derived;
+`isGilbert_movingWall_iff` shows which term of the exact equation they drop.
 
 Not covered: stability of these solutions, the demagnetizing field other than `K_⊥`, walls that are
 not flat, pinning, and the motion driven by currents (see `Currents.lean`).

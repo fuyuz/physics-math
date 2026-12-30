@@ -110,7 +110,8 @@ theorem im_inner_spinorUp (hg : DifferentiableAt ℝ g x) (i : Fin 2) :
     (hN.sqrt (h0 x).ne').inv (sqrt_ne_zero'.2 (h0 x))
   have hx0 : x + (0 : ℝ) • Pi.single i 1 = x := by rw [zero_smul, add_zero]
   have hcl := hasDerivAt_line hcd i
-  have hc1 : HasDerivAt (fun t : ℝ => (c (x + t • Pi.single i 1) : ℂ)) ((partialDeriv i c x : ℝ) : ℂ) 0 :=
+  have hc1 : HasDerivAt (fun t : ℝ => (c (x + t • Pi.single i 1) : ℂ))
+      ((partialDeriv i c x : ℝ) : ℂ) 0 :=
     Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt 0 hcl
   have h2 : HasDerivAt (fun t : ℝ => (c (x + t • Pi.single i 1) : ℂ) * g (x + t • Pi.single i 1))
       (((partialDeriv i c x : ℝ) : ℂ) * g x + c x * partialDeriv i g x) 0 := by

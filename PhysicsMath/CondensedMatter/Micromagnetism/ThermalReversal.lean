@@ -353,7 +353,8 @@ theorem isBrownSolution_free (D c a : ℝ) :
   have e : brownFlux D c (fun _ => 0) (fun y => 1 / 2 + a * y * exp (-(2 * D * t)))
       = fun y => (1 - y ^ 2) * (D * (a * exp (-(2 * D * t)))) := by
     funext y
-    have h : HasDerivAt (fun y => 1 / 2 + a * y * exp (-(2 * D * t))) (a * exp (-(2 * D * t))) y := by
+    have h : HasDerivAt (fun y => 1 / 2 + a * y * exp (-(2 * D * t)))
+          (a * exp (-(2 * D * t))) y := by
       simpa using (((hasDerivAt_id y).const_mul a).mul_const (exp (-(2 * D * t)))).const_add (1 / 2)
     simp only [brownFlux, h.deriv, deriv_const', mul_zero, zero_mul, add_zero]
   have h1 : HasDerivAt (fun y => (1 - y ^ 2) * (D * (a * exp (-(2 * D * t)))))

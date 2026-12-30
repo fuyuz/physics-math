@@ -406,7 +406,8 @@ private theorem densities_criticalSkyrmion (hκ : κ ≠ 0) (x : Fin 2 → ℝ) 
       (conjCLM κ) x := by
     refine (conjCLM κ).hasFDerivAt.congr_of_eventuallyEq (Eventually.of_forall fun y => ?_)
     exact (conjCLM_apply κ y).symm
-  have d : ∀ i, partialDeriv i (criticalSkyrmion κ) x = inverseDeriv g (conjCLM κ (Pi.single i 1)) :=
+  have d : ∀ i, partialDeriv i (criticalSkyrmion κ) x
+      = inverseDeriv g (conjCLM κ (Pi.single i 1)) :=
     fun i => partialDeriv_inverseStereographic hgd i
   have d0 : conjCLM κ (Pi.single 0 1) = ⟨0, κ / 2⟩ := by
     apply Complex.ext <;> simp [conjCLM]

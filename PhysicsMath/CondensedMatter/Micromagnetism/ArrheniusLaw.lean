@@ -67,19 +67,22 @@ private theorem tendsto_inner_total :
   have hrest : ∀ σ : ℝ, 0 < σ → 0 ≤ (∫ u in (0 : ℝ)..1, u * exp (-(σ * (2 * u - u ^ 2)))) ∧
       (∫ u in (0 : ℝ)..1, u * exp (-(σ * (2 * u - u ^ 2)))) ≤ 1 / σ ^ 2 := by
     intro σ hσ
-    refine ⟨intervalIntegral.integral_nonneg zero_le_one fun u hu => mul_nonneg hu.1 (exp_pos _).le, ?_⟩
+    refine ⟨intervalIntegral.integral_nonneg zero_le_one fun u hu =>
+        mul_nonneg hu.1 (exp_pos _).le, ?_⟩
     have h : ∀ u : ℝ, HasDerivAt (fun u => -((u / σ + 1 / σ ^ 2) * exp (-(σ * u))))
         (u * exp (-(σ * u))) u := fun u => by
       have h1 : HasDerivAt (fun u : ℝ => -(σ * u)) (-σ) u := by
         simpa using ((hasDerivAt_id u).const_mul σ).fun_neg
-      refine ((((hasDerivAt_id u).div_const σ).add_const (1 / σ ^ 2)).mul h1.exp).fun_neg.congr_deriv
+      refine ((((hasDerivAt_id u).div_const σ).add_const (1 / σ ^ 2)).mul
+        h1.exp).fun_neg.congr_deriv
         ?_
       simp only [id]
       field_simp
       ring
     have hle : ∫ u in (0 : ℝ)..1, u * exp (-(σ * (2 * u - u ^ 2)))
         ≤ ∫ u in (0 : ℝ)..1, u * exp (-(σ * u)) := by
-      refine intervalIntegral.integral_mono_on zero_le_one (Continuous.intervalIntegrable (by fun_prop) _ _)
+      refine intervalIntegral.integral_mono_on zero_le_one
+        (Continuous.intervalIntegrable (by fun_prop) _ _)
         (Continuous.intervalIntegrable (by fun_prop) _ _) fun u hu => ?_
       refine mul_le_mul_of_nonneg_left (exp_le_exp.2 (neg_le_neg
         (mul_le_mul_of_nonneg_left ?_ hσ.le))) hu.1
@@ -128,7 +131,8 @@ private theorem tendsto_outer :
   have hG : ∀ σ : ℝ, 0 < σ → √σ * ∫ y in (-(1 / 2) : ℝ)..0, exp (-(σ * y ^ 2))
       = ∫ s in (0 : ℝ)..(√σ / 2), exp (-1 * s ^ 2) := by
     intro σ hσ
-    have h1 := intervalIntegral.integral_comp_neg (a := 0) (b := 1 / 2) fun y : ℝ => exp (-(σ * y ^ 2))
+    have h1 := intervalIntegral.integral_comp_neg (a := 0) (b := 1 / 2)
+      fun y : ℝ => exp (-(σ * y ^ 2))
     rw [neg_zero] at h1
     simp only [neg_sq] at h1
     have h2 := smul_integral_comp_mul_left (a := 0) (b := 1 / 2)
@@ -189,9 +193,11 @@ private theorem tendsto_outer :
         refine le_trans ?_ (mul_le_mul_of_nonneg_left h34 (by positivity))
         rw [h5]
         exact div_le_div_of_nonneg_right one_le_two hσ.le
-      refine ⟨mul_nonneg (sqrt_nonneg _) (intervalIntegral.integral_nonneg (by norm_num) fun y hy => (hpt y hy).1),
+      refine ⟨mul_nonneg (sqrt_nonneg _) (intervalIntegral.integral_nonneg (by norm_num)
+          fun y hy => (hpt y hy).1),
         mul_le_mul_of_nonneg_left ?_ (sqrt_nonneg _)⟩
-      refine (intervalIntegral.integral_mono_on (g := fun _ => 4 / (3 * σ) * 2) (by norm_num) (hiq.sub hi)
+      refine (intervalIntegral.integral_mono_on (g := fun _ => 4 / (3 * σ) * 2) (by norm_num)
+        (hiq.sub hi)
         intervalIntegrable_const fun y hy => (hpt y hy).2).trans_eq ?_
       rw [intervalIntegral.integral_const, smul_eq_mul]
       ring
@@ -244,7 +250,8 @@ private theorem tendsto_barrier_integral :
       exact Icc_subset_Icc_left (by norm_num)
     have h1 := (hint.mono_set hsub1).const_mul (exp (-σ))
     have h2 := (hint.mono_set hsub2).const_mul (exp (-σ))
-    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_add_adjacent_intervals h1 h2]
+    rw [← intervalIntegral.integral_const_mul,
+      ← intervalIntegral.integral_add_adjacent_intervals h1 h2]
     have hI0 : ∀ y : ℝ, -1 ≤ y → 0 ≤ I σ y := fun y hy =>
       intervalIntegral.integral_nonneg hy fun _ _ => (exp_pos _).le
     -- near the pole
@@ -258,7 +265,8 @@ private theorem tendsto_barrier_integral :
         have h1 := one_sub_sq_pos_of_mem hy0
         have hIle : I σ y ≤ 1 - y ^ 2 := by
           have h3 : I σ y ≤ y + 1 := by
-            have h := intervalIntegral.integral_mono_on (g := fun _ => (1 : ℝ)) (μ := volume) hy.1.le
+            have h := intervalIntegral.integral_mono_on (g := fun _ => (1 : ℝ)) (μ := volume)
+              hy.1.le
               ((hw σ).intervalIntegrable _ _) intervalIntegrable_const fun x hx => by
                 have hx1 : 0 ≤ (1 - x) * (1 + x) :=
                   mul_nonneg (by linarith [hx.2, hy0.2]) (by linarith [hx.1])
@@ -310,7 +318,9 @@ private theorem tendsto_barrier_integral :
         have hR0 : 0 ≤ ∫ x in y..0, exp (-(σ * (1 - x ^ 2))) :=
           intervalIntegral.integral_nonneg hy.2 fun _ _ => (exp_pos _).le
         have hR1 : ∫ x in y..0, exp (-(σ * (1 - x ^ 2))) ≤ exp (-(σ * (3 / 4))) * (1 / 2) := by
-          have h := intervalIntegral.integral_mono_on (g := fun _ => exp (-(σ * (3 / 4)))) (μ := volume) hy.2
+          have h := intervalIntegral.integral_mono_on (g := fun _ => exp (-(σ * (3 / 4))))
+              (μ := volume)
+            hy.2
             ((hw σ).intervalIntegrable _ _) intervalIntegrable_const fun x hx =>
               exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_left
                 (hden x ⟨hy'.1.trans hx.1, hx.2⟩) hσ.le))
@@ -378,7 +388,8 @@ theorem isEquivalent_passageTime_barrier (hD : D ≠ 0) :
   · filter_upwards [eventually_gt_atTop 0] with σ hσ
     have h1 := (rpow_pos_of_pos hσ (3 / 2)).ne'
     have h2 := (sqrt_pos.2 pi_pos).ne'
-    exact div_ne_zero (mul_ne_zero h2 (exp_pos _).ne') (mul_ne_zero (mul_ne_zero four_ne_zero hD) h1)
+    exact div_ne_zero (mul_ne_zero h2 (exp_pos _).ne')
+      (mul_ne_zero (mul_ne_zero four_ne_zero hD) h1)
   · have h := tendsto_barrier_integral.const_mul (4 / √π)
     have h2 := (sqrt_pos.2 pi_pos).ne'
     rw [show 4 / √π * (√π / 4) = 1 by field_simp] at h

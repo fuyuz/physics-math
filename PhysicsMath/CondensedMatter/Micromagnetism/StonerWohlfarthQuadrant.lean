@@ -132,7 +132,8 @@ private theorem not_isLocalMin_of_sign (a b : ℝ) {c r : ℝ} (hcr : c < r)
   obtain ⟨x, hx1, hx2⟩ := (h2.and h3).exists
   exact absurd (h1 ⟨le_rfl, hcr⟩ ⟨hx2.1.le, hx2.2⟩ hx2.1) (not_lt.2 hx1)
 
-theorem quadrantMinima_subset (a b : ℝ) : quadrantMinima a b ⊆ quadrantCritical a b := fun _ h => ⟨h.1, h.2.deriv_eq_zero⟩
+theorem quadrantMinima_subset (a b : ℝ) : quadrantMinima a b ⊆ quadrantCritical a b :=
+  fun _ h => ⟨h.1, h.2.deriv_eq_zero⟩
 
 private theorem pi_div_two_pos' : (0 : ℝ) < π / 2 := by positivity
 
@@ -201,7 +202,8 @@ private theorem exists_near_pi_div_two {P : ℝ → Prop} (h : ∀ᶠ φ in 𝓝
 /-! ### The four patterns of signs -/
 
 /-- Both `h` of the sign that opposes the quadrant: no critical point. -/
-theorem quadrantCritical_pos_neg {a b : ℝ} (ha : 0 < a) (hb : 0 < b) : quadrantCritical a (-b) = ∅ := by
+theorem quadrantCritical_pos_neg {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    quadrantCritical a (-b) = ∅ := by
   refine eq_empty_of_forall_notMem fun φ ⟨hφ, h⟩ => ?_
   obtain ⟨hs, hc⟩ := sin_cos_pos hφ
   rw [deriv_eq_zero_iff_G _ _ hφ, quadrantG, neg_div] at h
@@ -392,7 +394,8 @@ theorem quadrantCritical_neg_pos_empty {p q : ℝ} (hp : 0 < p) (hq : 0 < q) (h 
 
 /-- Inside the astroid it has a minimum followed by a maximum. -/
 theorem quadrant_neg_pos_pair {p q : ℝ} (hp : 0 < p) (hq : 0 < q) (h : p ^ 2 + q ^ 2 < 1) :
-    ∃ c d, c < d ∧ quadrantCritical (-q ^ 3) (p ^ 3) = {c, d} ∧ quadrantMinima (-q ^ 3) (p ^ 3) = {c} := by
+    ∃ c d, c < d ∧ quadrantCritical (-q ^ 3) (p ^ 3) = {c, d} ∧
+        quadrantMinima (-q ^ 3) (p ^ 3) = {c} := by
   obtain ⟨φs, hI, hval, hanti, hmono⟩ := exists_min_of_G hp hq
   have hlt : quadrantG (-q ^ 3) (p ^ 3) φs < 1 := by
     have h1 : √(p ^ 2 + q ^ 2) < 1 := by
