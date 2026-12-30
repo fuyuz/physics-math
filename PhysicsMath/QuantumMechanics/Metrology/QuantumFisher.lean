@@ -405,12 +405,12 @@ theorem IsTangent.exists_fisherInformation_eq {ρ : DensityOperator H} {D : Op H
 
 /-- **The precision of a quantum measurement**: `N` copies of the state `ρ(θ)` are measured one by
 one, each with its own generalized measurement, and the estimate `est` of the outcomes is unbiased
-near `θ`. Then `Var ≥ 1/(N F)`. -/
+near `θ`. Then `F > 0` and `Var ≥ 1/(N F)`. -/
 theorem inv_mul_quantumFisher_le_variance {ρ : ℝ → DensityOperator H} {D : Op H} {θ : ℝ}
     (hd : HasDerivAt (fun t => (ρ t).op) D θ) {N : ℕ} (M : Fin N → EffectMeasurement H μ)
     {est : (Fin N → μ) → ℝ}
     (hest : ∀ᶠ t in 𝓝 θ, ∑ x, (∏ k, (M k).prob (ρ t) (x k)) * est x = t) :
-    (N * quantumFisher (ρ θ) D)⁻¹
+    0 < N * quantumFisher (ρ θ) D ∧ (N * quantumFisher (ρ θ) D)⁻¹
       ≤ outcomeVariance (fun x => ∏ k, (M k).prob (ρ θ) (x k)) est := by
   have htan := isTangent_of_hasDerivAt hd
   have hdp : ∀ (k : Fin N) (y : μ),
@@ -421,8 +421,10 @@ theorem inv_mul_quantumFisher_le_variance {ρ : ℝ → DensityOperator H} {D : 
     exact h1
   obtain ⟨hpos, hle⟩ := inv_sum_fisherInformation_le_variance
     (p := fun t k => (M k).prob (ρ t)) (fun k => htan.isFisherTangent (M k)) hdp hest
-  refine le_trans (inv_anti₀ hpos ?_) hle
-  refine (sum_le_sum fun k _ => htan.fisherInformation_le (M k)).trans_eq ?_
-  rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+  have hF : ∑ k, fisherInformation ((M k).prob (ρ θ)) (effectDeriv (M k) D)
+      ≤ N * quantumFisher (ρ θ) D := by
+    refine (sum_le_sum fun k _ => htan.fisherInformation_le (M k)).trans_eq ?_
+    rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+  exact ⟨hpos.trans_le hF, (inv_anti₀ hpos hF).trans hle⟩
 
 end PhysicsMath.QuantumMechanics.Metrology
