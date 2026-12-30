@@ -343,6 +343,19 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | F. Bloch, *Nuclear induction*, [Phys. Rev. 70, 460 (1946)](https://doi.org/10.1103/PhysRev.70.460) | The two relaxation times | bibliographic data only |
 | H.-P. Breuer, F. Petruccione, *The Theory of Open Quantum Systems* (2002), [doi:10.1093/acprof:oso/9780199213900.001.0001](https://doi.org/10.1093/acprof:oso/9780199213900.001.0001) | Overview | bibliographic data only |
 
+### Magnetic resonance
+
+| Source | Used for | Read |
+|---|---|---|
+| F. Bloch, *Nuclear Induction*, [Phys. Rev. 70, 460 (1946)](https://doi.org/10.1103/PhysRev.70.460); R. R. Ernst, W. A. Anderson, *Application of Fourier Transform Spectroscopy to Magnetic Resonance*, [Rev. Sci. Instrum. 37, 93 (1966)](https://doi.org/10.1063/1.1719961) | Bloch's equations and pulses: `QuantumMechanics/MagneticResonance/{Bloch,Stationary,Pulses}.lean` | bibliographic data only |
+| E. L. Hahn, *Spin Echoes*, [Phys. Rev. 80, 580 (1950)](https://doi.org/10.1103/PhysRev.80.580); H. Y. Carr, E. M. Purcell, *Effects of Diffusion on Free Precession in Nuclear Magnetic Resonance Experiments*, [Phys. Rev. 94, 630 (1954)](https://doi.org/10.1103/PhysRev.94.630) | Echoes: `QuantumMechanics/MagneticResonance/{Echoes,SpinDiffusionEcho}.lean` | bibliographic data only |
+| P. C. Lauterbur, *Image Formation by Induced Local Interactions: Examples Employing Nuclear Magnetic Resonance*, [Nature 242, 190 (1973)](https://doi.org/10.1038/242190a0) | Images: `QuantumMechanics/MagneticResonance/Imaging.lean` | bibliographic data only |
+| P. W. Anderson, *A Mathematical Model for the Narrowing of Spectral Lines by Exchange or Motion*, [J. Phys. Soc. Jpn. 9, 316 (1954)](https://doi.org/10.1143/JPSJ.9.316); R. Kubo, *Note on the Stochastic Theory of Resonance Absorption*, [J. Phys. Soc. Jpn. 9, 935 (1954)](https://doi.org/10.1143/JPSJ.9.935) | Narrowing by motion: `QuantumMechanics/MagneticResonance/{GaussianNarrowing,MotionalNarrowing,ExchangeNarrowing,ExchangeLineShape}.lean` | bibliographic data only |
+| N. Bloembergen, E. M. Purcell, R. V. Pound, *Relaxation Effects in Nuclear Magnetic Resonance Absorption*, [Phys. Rev. 73, 679 (1948)](https://doi.org/10.1103/PhysRev.73.679) | Relaxation by a fluctuating field: `QuantumMechanics/MagneticResonance/FluctuatingField.lean` | bibliographic data only |
+| J. H. Van Vleck, *The Dipolar Broadening of Magnetic Resonance Lines in Crystals*, [Phys. Rev. 74, 1168 (1948)](https://doi.org/10.1103/PhysRev.74.1168) | The second moment: `QuantumMechanics/MagneticResonance/{InductionSignal,VanVleck,IsingSolid}.lean` | bibliographic data only |
+| L. Viola, E. Knill, S. Lloyd, *Dynamical Decoupling of Open Quantum Systems*, [Phys. Rev. Lett. 82, 2417 (1999)](https://doi.org/10.1103/PhysRevLett.82.2417); G. S. Uhrig, *Keeping a Quantum Bit Alive by Optimized π-Pulse Sequences*, [Phys. Rev. Lett. 98, 100504 (2007)](https://doi.org/10.1103/PhysRevLett.98.100504) | Pulses that protect a spin: `QuantumMechanics/MagneticResonance/DynamicalDecoupling.lean` | bibliographic data only |
+| F. Bloch, A. Siegert, *Magnetic Resonance for Nonrotating Fields*, [Phys. Rev. 57, 522 (1940)](https://doi.org/10.1103/PhysRev.57.522); R. K. Wangsness, F. Bloch, *The Dynamical Theory of Nuclear Induction*, [Phys. Rev. 89, 728 (1953)](https://doi.org/10.1103/PhysRev.89.728) | Not formalized; cited as the next steps | bibliographic data only |
+
 ### Friction, noise and decay from reversible motion
 
 | Source | Used for | Read |
@@ -722,6 +735,18 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | W. Pauli, *The connection between spin and statistics*, [Phys. Rev. 58, 716 (1940)](https://doi.org/10.1103/PhysRev.58.716) | Spin and statistics: `QuantumFieldTheory/DiracField/SpinStatistics.lean` | bibliographic data only |
 | H. B. G. Casimir, [*On the attraction between two perfectly conducting plates*](https://www.ph.nat.tum.de/fileadmin/w00bya/t75/pdf/Casimir1948.pdf), Proc. K. Ned. Akad. Wet. 51, 793 (1948) | The force between plates: `QuantumFieldTheory/Casimir/` | bibliographic data only |
 
+### Particles from external fields
+
+| Source | Used for | Read |
+|---|---|---|
+| L. Parker, *Quantized Fields and Particle Creation in Expanding Universes. I*, [Phys. Rev. 183, 1057 (1969)](https://doi.org/10.1103/PhysRev.183.1057) | Modes whose frequency changes: `QuantumFieldTheory/ParticleCreation/{Modes,SuddenChange,FrequencyChange,FermionMode}.lean` | bibliographic data only |
+| F. Sauter, *Über das Verhalten eines Elektrons im homogenen elektrischen Feld nach der relativistischen Theorie Diracs*, [Z. Phys. 69, 742 (1931)](https://doi.org/10.1007/BF01339461); J. Schwinger, *On Gauge Invariance and Vacuum Polarization*, [Phys. Rev. 82, 664 (1951)](https://doi.org/10.1103/PhysRev.82.664) | Pairs in a constant field: `QuantumFieldTheory/ParticleCreation/{ElectricCrossing,ElectricField,PairRate,ScalarPairs}.lean` | bibliographic data only |
+| O. Klein, *Die Reflexion von Elektronen an einem Potentialsprung nach der relativistischen Dynamik von Dirac*, [Z. Phys. 53, 157 (1929)](https://doi.org/10.1007/BF01339716) | The potential step: `QuantumFieldTheory/ParticleCreation/{KleinStep,KleinScalar}.lean` | bibliographic data only |
+| M. I. Katsnelson, K. S. Novoselov, A. K. Geim, *Chiral tunnelling and the Klein paradox in graphene*, [Nat. Phys. 2, 620 (2006)](https://doi.org/10.1038/nphys384); V. V. Cheianov, V. I. Fal'ko, *Selective transmission of Dirac electrons and ballistic magnetoresistance of n-p junctions in graphene*, [Phys. Rev. B 74, 041403 (2006)](https://doi.org/10.1103/PhysRevB.74.041403); D. Allor, T. D. Cohen, D. A. McGady, *Schwinger mechanism and graphene*, [Phys. Rev. D 78, 096009 (2008)](https://doi.org/10.1103/PhysRevD.78.096009) | Massless electrons in the plane: `QuantumFieldTheory/ParticleCreation/{KleinGraphene,GrapheneField}.lean` | bibliographic data only |
+| S. A. Fulling, P. C. W. Davies, *Radiation from a moving mirror in two dimensional space-time: conformal anomaly*, [Proc. R. Soc. Lond. A 348, 393 (1976)](https://doi.org/10.1098/rspa.1976.0045); P. C. W. Davies, S. A. Fulling, *Radiation from moving mirrors and from black holes*, [Proc. R. Soc. Lond. A 356, 237 (1977)](https://doi.org/10.1098/rspa.1977.0130) | Moving mirrors: `QuantumFieldTheory/ParticleCreation/{MovingMirror,MirrorSpectrum}.lean` | bibliographic data only |
+| S. W. Hawking, *Black hole explosions?*, [Nature 248, 30 (1974)](https://doi.org/10.1038/248030a0) | The light of a falling body: `Relativity/BlackHoles/Thermodynamics/HawkingRadiation.lean` | bibliographic data only |
+| W. Heisenberg, H. Euler, *Folgerungen aus der Diracschen Theorie des Positrons*, [Z. Phys. 98, 714 (1936)](https://doi.org/10.1007/BF01343663); E. Brezin, C. Itzykson, *Pair Production in Vacuum by an Alternating Field*, [Phys. Rev. D 2, 1191 (1970)](https://doi.org/10.1103/PhysRevD.2.1191) | Named as not covered | bibliographic data only |
+
 ### Gravitational waves
 
 | Source | Used for | Read |
@@ -904,6 +929,17 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | J. W. Cahn, J. E. Hilliard, *Free Energy of a Nonuniform System. I. Interfacial Free Energy*, [J. Chem. Phys. 28, 258 (1958)](https://doi.org/10.1063/1.1744102); J. W. Cahn, *On spinodal decomposition*, [Acta Metall. 9, 795 (1961)](https://doi.org/10.1016/0001-6160%2861%2990182-1) | Spinodal decomposition | bibliographic data only |
 | I. M. Lifshitz, V. V. Slyozov, *The kinetics of precipitation from supersaturated solid solutions*, [J. Phys. Chem. Solids 19, 35 (1961)](https://doi.org/10.1016/0022-3697%2861%2990054-3); C. Wagner, *Theorie der Alterung von Niederschlägen durch Umlösen (Ostwald-Reifung)*, [Z. Elektrochem. 65, 581 (1961)](https://doi.org/10.1002/bbpc.19610650704) | Coarsening of grains and its scaling solution | bibliographic data only |
 | R. V. Kohn, F. Otto, *Upper bounds on coarsening rates*, [Commun. Math. Phys. 229, 375 (2002)](https://doi.org/10.1007/s00220-002-0693-4); S. Dai, R. L. Pego, *Universal bounds on coarsening rates for mean-field models of phase transitions*, [SIAM J. Math. Anal. 37, 347 (2005)](https://doi.org/10.1137/040618047) | The bound `t^(1/3)` | bibliographic data only |
+
+### Sandpiles and self-organized criticality
+
+| Source | Used for | Read |
+|---|---|---|
+| P. Bak, C. Tang, K. Wiesenfeld, *Self-organized criticality: An explanation of the 1/f noise*, [Phys. Rev. Lett. 59, 381 (1987)](https://doi.org/10.1103/PhysRevLett.59.381); *Self-organized criticality*, [Phys. Rev. A 38, 364 (1988)](https://doi.org/10.1103/PhysRevA.38.364) | The model: `StatisticalMechanics/Sandpiles/Toppling.lean` | bibliographic data only |
+| D. Dhar, *Self-organized critical state of sandpile automaton models*, [Phys. Rev. Lett. 64, 1613 (1990)](https://doi.org/10.1103/PhysRevLett.64.1613); *Theoretical studies of self-organized criticality*, [Physica A 369, 29 (2006)](https://doi.org/10.1016/j.physa.2006.04.004) | The abelian property, the stationary state and the mean avalanche: `StatisticalMechanics/Sandpiles/{Abelian,Operators,Stationary,Avalanches,Counting}.lean` | bibliographic data only |
+| D. Dhar, R. Ramaswamy, *Exactly solved model of self-organized critical phenomena*, [Phys. Rev. Lett. 63, 1659 (1989)](https://doi.org/10.1103/PhysRevLett.63.1659) | The directed model: `StatisticalMechanics/Sandpiles/{Directed,DirectedPowerLaw}.lean` | bibliographic data only |
+| P. Ruelle, S. Sen, *Toppling distributions in one-dimensional Abelian sandpiles*, [J. Phys. A 25, L1257 (1992)](https://doi.org/10.1088/0305-4470/25/22/006) | One dimension: `StatisticalMechanics/Sandpiles/ChainAvalanches.lean` | bibliographic data only |
+| S. N. Majumdar, D. Dhar, *Equivalence between the Abelian sandpile model and the q→0 limit of the Potts model*, [Physica A 185, 129 (1992)](https://doi.org/10.1016/0378-4371%2892%2990447-X); G. Kirchhoff, *Ueber die Auflösung der Gleichungen, auf welche man bei der Untersuchung der linearen Vertheilung galvanischer Ströme geführt wird*, [Ann. Phys. 148, 497 (1847)](https://doi.org/10.1002/andp.18471481202) | Burning test and spanning trees: `StatisticalMechanics/Sandpiles/{Burning,SpanningTrees}.lean` | bibliographic data only |
+| A. Björner, L. Lovász, P. W. Shor, *Chip-firing Games on Graphs*, [Eur. J. Comb. 12, 283 (1991)](https://doi.org/10.1016/S0195-6698%2813%2980111-4); A. E. Holroyd, L. Levine, K. Mészáros, Y. Peres, J. Propp, D. B. Wilson, *Chip-Firing and Rotor-Routing on Directed Graphs*, [Progress in Probability 60, 331 (2008)](https://doi.org/10.1007/978-3-7643-8786-0_17); A. Fey, L. Levine, Y. Peres, *Growth Rates and Explosions in Sandpiles*, [J. Stat. Phys. 138, 143 (2010)](https://doi.org/10.1007/s10955-009-9899-6) | The smallest number of topplings, matrices that are not symmetric | bibliographic data only |
 
 ### Traps and glassy dynamics
 
