@@ -25,7 +25,6 @@ namespace PhysicsMath.ParticlePhysics.WeakBosons
 
 open Matrix Complex PhysicsMath.SpaceTime.Minkowski PhysicsMath.ParticlePhysics.DiracEquation
   PhysicsMath.ParticlePhysics.DecaysAndCollisions
-open PhysicsMath.ParticlePhysics.DecaysAndCollisions
 open scoped ComplexConjugate
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {γ : Fin 4 → Matrix n n ℂ}

@@ -194,10 +194,11 @@ theorem voterRate_eq_zero_of_consensus {σ : V → ℤˣ} (h : ∀ i j, σ i = �
 variable {p : ℝ → (V → ℤˣ) → ℝ}
 
 /-- **Agreement is reached with probability one.** -/
-theorem tendsto_consensus [Nonempty V] (ha : ∀ i j, 0 ≤ a i j) (hirr : IsIrreducible a)
+theorem tendsto_consensus (ha : ∀ i j, 0 ≤ a i j) (hirr : IsIrreducible a)
     (hp : SolvesMasterEquation (fun _ => voterRates a) p (Ici 0)) (h0 : ∀ σ, 0 ≤ p 0 σ) :
     Tendsto (fun t => ∑ σ with ¬∀ i j, σ i = σ j, p t σ) atTop (𝓝 0) := by
-  obtain ⟨v⟩ := ‹Nonempty V›
+  rcases isEmpty_or_nonempty V with hV | ⟨⟨v⟩⟩
+  · simp
   refine tendsto_sum_of_absorbing (isRateMatrix_voterRates ha) (fun σ => ∀ i j, σ i = σ j)
     (fun σ τ hσ _ _ => ?_) (fun σ => exists_consensus_reachable ha hirr v σ) hp h0
   refine sum_eq_zero fun m _ => ?_
@@ -205,11 +206,12 @@ theorem tendsto_consensus [Nonempty V] (ha : ∀ i j, 0 ≤ a i j) (hirr : IsIrr
 
 /-- **The probability that the opinion `+` wins** is `∑_i π_i (1 + m_i(0))/2 `, where `π` is the
 stationary distribution of `a` and `m_i(0)` the initial mean opinion of the site `i`. -/
-theorem tendsto_prob_all_up [Nonempty V] (ha : ∀ i j, 0 ≤ a i j) (ha1 : ∀ i, ∑ j, a i j = 1)
+theorem tendsto_prob_all_up (ha : ∀ i j, 0 ≤ a i j) (ha1 : ∀ i, ∑ j, a i j = 1)
     (hirr : IsIrreducible a) (hd : IsDistribution π) (hπ : IsStationaryDistribution a π)
     (hp : SolvesMasterEquation (fun _ => voterRates a) p (Ici 0)) (h0 : IsDistribution (p 0)) :
     Tendsto (fun t => p t fun _ => 1) atTop
       (𝓝 ((1 + ∑ i, π i * meanOf (p 0) fun σ => spin σ i) / 2)) := by
+  have : Nonempty V := not_isEmpty_iff.1 fun _ => by simpa using hd.sum_eq_one
   set M := ∑ i, π i * meanOf (p 0) fun σ => spin σ i with hM
   set up : V → ℤˣ := fun _ => 1 with hup
   set dn : V → ℤˣ := fun _ => -1 with hdn

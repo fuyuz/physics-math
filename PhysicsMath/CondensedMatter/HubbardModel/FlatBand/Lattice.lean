@@ -162,9 +162,11 @@ theorem bondVector_dotProduct (ν : ℝ) (e : G.edgeSet) (v : Fin N → ℝ) :
   simp only [bondVector_edge, bondVector_vertex, ite_mul, one_mul, zero_mul, sum_ite_eq',
     mem_univ, ite_true, mul_ite, mul_zero]
 
+omit [Fintype V] in
 /-- The localized states are orthogonal to every `β_e`. -/
-theorem bondVector_dotProduct_localizedState (ν : ℝ) (e : G.edgeSet) (p : V) :
+theorem bondVector_dotProduct_localizedState [Finite V] (ν : ℝ) (e : G.edgeSet) (p : V) :
     bondVector G ε ν e ⬝ᵥ localizedState G ε ν p = 0 := by
+  have := Fintype.ofFinite V
   have h : ∀ q, (if q ∈ (e : Sym2 V) then (if q = p then (1 : ℝ) else 0) else 0)
       = if q = p then (if p ∈ (e : Sym2 V) then 1 else 0) else 0 := fun q => by
     by_cases hq : q = p
@@ -284,9 +286,10 @@ theorem hubbard_flatHopping_mulVec_eq_zero_iff {τ U : ℝ} (hτ : 0 < τ) (hU :
 
 /-! ### The flat band -/
 
-omit [DecidableRel G.Adj] in
-theorem linearIndependent_localizedState (ν : ℝ) :
+omit [Fintype V] [DecidableRel G.Adj] in
+theorem linearIndependent_localizedState [Finite V] (ν : ℝ) :
     LinearIndependent ℝ (localizedState G ε ν) := by
+  have := Fintype.ofFinite V
   refine Fintype.linearIndependent_iff.2 fun g hg p => ?_
   have h := congrFun hg (ε (Sum.inl p))
   simpa [Finset.sum_apply] using h

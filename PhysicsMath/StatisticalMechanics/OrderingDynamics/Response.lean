@@ -263,12 +263,14 @@ omit [DecidableEq ι] in
 /-- **The fluctuation–dissipation theorem** for jump processes: if the rates `r h` are in detailed
 balance with the canonical distribution of the energy `E - h g`, then in equilibrium without field
 the response of `f` to the field is `R(t, s) = β ∂_s ⟨f(t) g(s)⟩`. -/
-theorem fluctuation_dissipation [Nonempty ι] {r : ℝ → ι → ι → ℝ} {r' : ι → ι → ℝ} {E g : ι → ℝ}
+theorem fluctuation_dissipation {r : ℝ → ι → ι → ℝ} {r' : ι → ι → ℝ} {E g : ι → ℝ}
     {β : ℝ} (hr' : ∀ x y, HasDerivAt (fun h => r h x y) (r' x y) 0)
     (hdb : ∀ h x y, canonical (fun z => E z - h * g z) β x * r h x y
       = canonical (fun z => E z - h * g z) β y * r h y x) (f : ι → ℝ) (t s : ℝ) :
     HasDerivAt (fun s => β * twoTime (r 0) (fun _ => canonical E β) f g t s)
       (responseKernel (r 0) r' (fun _ => canonical E β) f t s) s := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simpa [twoTime, responseKernel] using hasDerivAt_const s (0 : ℝ)
   set μ := canonical E β with hμ
   set u := transitionOp (r 0) (t - s) f with hu
   have hE : (fun z => E z - 0 * g z) = E := funext fun z => by rw [zero_mul, sub_zero]

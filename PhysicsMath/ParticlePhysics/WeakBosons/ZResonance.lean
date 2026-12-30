@@ -395,7 +395,8 @@ theorem partialWidth_of_peak {M Γ Γℓ σ : ℝ} (hM : 0 < M) (hΓ : 0 < Γ) (
     field_simp
   rw [h1, sqrt_sq (div_nonneg hℓ (mul_pos hM hΓ).le), mul_div_cancel₀ _ (mul_pos hM hΓ).ne']
 
-/-- The asymmetry `𝒜 = (c_L² - c_R²)/(c_L² + c_R²)` of the couplings of a fermion. -/
+/-- The asymmetry `𝒜 = (c_L² - c_R²)/(c_L² + c_R²)` of the couplings of a fermion. It is `0`, with
+no meaning, if both couplings vanish. -/
 noncomputable def chiralAsymmetry (c : Fin 2 → ℝ) : ℝ := (c 0 ^ 2 - c 1 ^ 2) / (c 0 ^ 2 + c 1 ^ 2)
 
 /-- **The asymmetry between forwards and backwards at the resonance**:

@@ -261,9 +261,11 @@ theorem isStationary_canonical (hJ : ∀ i j, J i j = J j i) :
     IsStationaryDistribution (glauberRates J h β) (canonical (isingEnergy J h) β) :=
   isStationary_of_flux_eq (flux_canonical_eq J h β hJ)
 
+omit [Fintype V] in
 /-- Every configuration can be reached from every other one by reversals of single spins. -/
-theorem reflTransGen_flipSpin (σ τ : V → ℤˣ) :
+theorem reflTransGen_flipSpin [Finite V] (σ τ : V → ℤˣ) :
     Relation.ReflTransGen (fun a b => ∃ i, flipSpin i a = b) σ τ := by
+  have := Fintype.ofFinite V
   suffices H : ∀ (s : Finset V) (σ : V → ℤˣ), (∀ i ∉ s, σ i = τ i) →
       Relation.ReflTransGen (fun a b => ∃ i, flipSpin i a = b) σ τ from
     H univ σ (by simp)

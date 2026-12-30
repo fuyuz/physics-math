@@ -93,7 +93,7 @@ theorem eq_of_linear (hoff : ∀ i j, i ≠ j → 0 ≤ K i j)
 
 section Coupled
 
-variable {S μ : Type*} [Fintype S] [Fintype μ] {c : ι → μ → S → ℝ} {f : μ → S → S}
+variable {S μ : Type*} [Finite S] [Fintype μ] {c : ι → μ → S → ℝ} {f : μ → S → S}
   {b : ι → ι → S → ℝ} {w : ℝ → ι → S → ℝ} {v : ℝ → ι → ℝ}
 
 /-- **Comparison for a coupled system.** Let `w_j' = L_j w_j + ∑_i b_ji w_i`, where
@@ -109,6 +109,7 @@ theorem abs_le_of_coupled (hc : ∀ j m σ, 0 ≤ c j m σ) (hb : ∀ j i σ, j 
     (h0 : ∀ j σ, |w 0 j σ| ≤ v 0 j) {t : ℝ} (ht : 0 ≤ t) (j : ι) (σ : S) :
     |w t j σ| ≤ v t j := by
   classical
+  have := Fintype.ofFinite S
   -- `v ∓ w` satisfies a cooperative system
   set sgn : Bool → ℝ := fun ε => if ε then 1 else -1 with hsgn
   have hsgnnot : ∀ ε, sgn (!ε) = -sgn ε := fun ε => by cases ε <;> simp [hsgn]
@@ -180,7 +181,7 @@ theorem abs_le_of_coupled (hc : ∀ j m σ, 0 ≤ c j m σ) (hb : ∀ j i σ, j 
 `abs_le_of_coupled`, if every column of `K` adds up to at most `-a` and `|w_j(0, σ)| ≤ v₀_j`, then
 at every later time there are bounds `d_j` of `|w_j(t, ·)|` whose sum is at most
 `e^{-at} ∑_j v₀_j`. -/
-theorem exists_bound_sum_le_exp_of_coupled [Nonempty S] {v₀ : ι → ℝ}
+theorem exists_bound_sum_le_exp_of_coupled {v₀ : ι → ℝ}
     (hc : ∀ j m σ, 0 ≤ c j m σ) (hb : ∀ j i σ, j ≠ i → |b j i σ| ≤ K j i)
     (hdiag : ∀ j σ, b j j σ = K j j) (hcol : ∀ i, ∑ j, K j i ≤ -a)
     (hw : ∀ t ∈ Ici (0 : ℝ), ∀ j σ, HasDerivWithinAt (fun u => w u j σ)
@@ -188,6 +189,9 @@ theorem exists_bound_sum_le_exp_of_coupled [Nonempty S] {v₀ : ι → ℝ}
     (h0 : ∀ j σ, |w 0 j σ| ≤ v₀ j) {t : ℝ} (ht : 0 ≤ t) :
     ∃ d : ι → ℝ, (∀ j σ, |w t j σ| ≤ d j) ∧ ∑ j, d j ≤ exp (-a * t) * ∑ j, v₀ j := by
   classical
+  rcases isEmpty_or_nonempty S with hS | hS
+  · refine ⟨fun j => exp (-a * t) * v₀ j, fun _ σ => isEmptyElim σ, ?_⟩
+    rw [Finset.mul_sum]
   set A : (ι → ℝ) →L[ℝ] (ι → ℝ) :=
     LinearMap.toContinuousLinearMap (Matrix.toLin' (Matrix.of K)) with hA
   set v : ℝ → ι → ℝ := fun τ => NormedSpace.exp (τ • A) v₀ with hv

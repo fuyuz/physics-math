@@ -404,7 +404,8 @@ private theorem matrixDeriv_symbolsAt (hy : y ∈ P.domain) (c d : Fin 4) :
     simp only [symbolsAt, symbols, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
       Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val, Matrix.cons_val_fin_one, partialDeriv_const, hDz,
-      partialDeriv_div_const (dN _), partialDeriv_div_const (dΛ _), e10, e01, e12, e13, eri, ecot, esc, eD,
+      partialDeriv_div_const (dN _), partialDeriv_div_const (dΛ _),
+      e10, e01, e12, e13, eri, ecot, esc, eD,
       eN 0 (Or.inl rfl), eN 1 (Or.inr rfl), eΛ 0 (Or.inl rfl), eΛ 1 (Or.inr rfl)] <;>
     fin_cases c <;> simp [symbolsDeriv, hN2, hN3, hΛ2, hΛ3] <;>
     ring_nf
