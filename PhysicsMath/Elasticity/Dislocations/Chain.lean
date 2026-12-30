@@ -35,7 +35,8 @@ kink: it behaves like a relativistic particle of mass `8`, which costs nothing t
 
 ## Not covered
 The discreteness of the chain, which makes a kink feel a periodic barrier (Peierls and Nabarro).
-Collisions of kinks and the breather are in `ClassicalFieldTheory/Solitons/`.
+Collisions of kinks and the breather are in `ClassicalFieldTheory/Solitons/`, a chain with a misfit
+in `CondensedMatter/ChargeDensityWaves/Commensurability.lean`.
 
 ## References
 - J. Frenkel, *Zur Theorie der Elastizitätsgrenze und der Festigkeit kristallinischer Körper*,

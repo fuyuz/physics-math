@@ -14,6 +14,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Hamiltonian mechanics, small oscillations | done |
 | Kepler problem, free rigid bodies | done |
 | Rutherford scattering, the heavy top | done |
+| Forced and damped oscillations, resonance; the pendulum at any amplitude, cycloid, curve of fastest descent; rotating frames, Foucault's pendulum, falling bodies; tides; the restricted three-body problem with the points of Lagrange and their linear stability; adiabatic invariants; the rocket | done |
+| Dry friction, a fall through air, chains; the general theorem that the period is the derivative of the area in phase space, adiabatic invariants to higher orders; nonlinear stability of the points of Lagrange, periodic orbits of three bodies; tides of an ocean that moves, friction by tides | later |
 | Scattering by other central forces | later |
 | Maxwell's equations, gauge invariance, plane waves | done |
 | Electrostatics, reflection and refraction | done |
@@ -28,6 +30,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Lasers: the quantum master equation of the field and the noise from it, the diffusion of the phase from the noisy field, relaxation times near threshold, several modes and short pulses, detuning, superradiance of extended samples | later |
 | Wave optics: films, mirrors and crystals made of layers; interference and partial coherence; the solution of Rayleigh and Sommerfeld behind a screen, Fraunhofer's limit, Airy's pattern, Poisson's spot, Laue, Bragg, Debye and Waller; paraxial beams with the error of the equation, resonators | done |
 | Wave optics: absorbing layers and evanescent waves in layers, crystals for light in two and three dimensions, uniqueness of the field behind a screen (radiation condition) and the error of Kirchhoff's assumption, diffraction of vector fields, edges (Sommerfeld's exact solution), scattering by spheres (Mie), scattering of X-rays with multiple scattering | later |
+| Surface waves of light: the condition for a wave bound to a plane surface and its uniqueness, plasmons of a surface, a film and a small ball, the surface wave of an ionic crystal, total reflection by a metal without friction | done |
+| Surface waves of light: losses, coupling through a prism (Otto, Kretschmann), completeness of the modes of a ball and its field with retardation (Mie), nonlocal response | later |
 | Special relativity, relativistic particles | done |
 | Canonical distribution, two-level system | done |
 | Thermodynamics: engines, entropy, equilibrium, potentials | done |
@@ -118,6 +122,10 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | The same for forces that are not linear and for whole paths, quantum baths, a general system weakly coupled to a bath (Davies) | later | |
 | Electrons in solids: Bloch's theorem, energy bands, graphene, the electron gas at low temperature; Peierls's instability of a chain, the response to a static potential with Lindhard's function, Stoner's criterion | done | |
 | Electrons in solids: solitons of the dimerized chain, the energy of localized spins in second order and its dependence on the distance, spin waves of a metal | later | |
+| Ferroelectrics: Landau's theory of continuous and of first-order transitions, hysteresis, walls between domains, the depolarizing field of a layer, protons that tunnel (de Gennes); ionic crystals: the relation of Lyddane, Sachs and Teller, polaritons, the soft mode | done | mean-field theory; the equations of the materials are inputs |
+| Ferroelectrics: fluctuations and the logarithms at three dimensions, the soft mode from anharmonic forces, domain patterns, the polarization of a crystal from its electrons for real materials | later | |
+| Charge density waves: the response of electrons on a line, pinned phases with their threshold and sliding velocity, narrow-band noise, commensurate and incommensurate structures | done | models with inputs |
+| Charge density waves: critical behaviour at the threshold, random pinning in large systems (Fukuyama, Lee and Rice), discrete substrates (devil's staircase), the density wave as the ground state of electrons and lattice in more than one dimension | later | |
 | Conduction in metals: the Boltzmann equation with a relaxation time, Drude's law, Hall effect, several kinds of carriers, holes, the conductivity of a band, the laws of Matthiessen and of Wiedemann and Franz, Mott's formula; magnetism of the orbital motion: theorem of Bohr and van Leeuwen, period and quantization of orbits, Landau's diamagnetism, oscillations of de Haas and van Alphen in the plane | done | |
 | Conduction in metals: a collision integral with impurities and phonons (the temperature dependence of the resistance), the Hall conductivity of a general band, open orbits, magnetic breakdown; oscillations of de Haas and van Alphen in three dimensions and at finite temperature, oscillations of the resistance (Shubnikov, de Haas) | later | |
 | Electrons and lattice vibrations: localized electrons and their attraction through the lattice, Franck–Condon factors, emission without recoil at zero temperature, bounds for the polarons of Fröhlich and of Holstein, Pekar's functional, loss of coherence without transitions | done | |

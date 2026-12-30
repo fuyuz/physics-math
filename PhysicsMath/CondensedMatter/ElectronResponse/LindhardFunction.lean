@@ -28,7 +28,8 @@ Those of `Lindhard3D.lean`.
 
 ## Not covered
 The screening of a charge by interacting electrons, the length `1/k_TF` with
-`k_TF² = e² g(ε_F)`, and Friedel's oscillations.
+`k_TF² = e² g(ε_F)`, and Friedel's oscillations. Electrons on a line, where the anomaly is a
+divergence, are in `ChargeDensityWaves/LineResponse.lean`.
 
 ## References
 - W. Kohn, Phys. Rev. Lett. **2**, 393 (1959)

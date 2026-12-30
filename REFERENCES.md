@@ -253,6 +253,20 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | W. E. Lamb, *Capture of Neutrons by Atoms in a Crystal*, [Phys. Rev. 55, 190 (1939)](https://doi.org/10.1103/PhysRev.55.190); R. L. Mössbauer, *Kernresonanzfluoreszenz von Gammastrahlung in Ir191*, [Z. Phys. 151, 124 (1958)](https://doi.org/10.1007/BF01344210); H. J. Lipkin, *Some simple features of the Mössbauer effect*, [Ann. Phys. 9, 332 (1960)](https://doi.org/10.1016/0003-4916%2860%2990035-X) | Emission without recoil: `CondensedMatter/LatticeVibrations/RecoilFreeEmission.lean` | bibliographic data only |
 | G. M. Palma, K.-A. Suominen, A. K. Ekert, *Quantum computers and dissipation*, [Proc. R. Soc. Lond. A 452, 567 (1996)](https://doi.org/10.1098/rspa.1996.0029) | Loss of coherence: `QuantumMechanics/OpenSystems/PureDephasing.lean` | bibliographic data only |
 
+### Ferroelectrics, density waves and surface plasmons
+
+| Source | Used for | Read |
+|---|---|---|
+| R. H. Lyddane, R. G. Sachs, E. Teller, *On the Polar Vibrations of Alkali Halides*, [Phys. Rev. 59, 673 (1941)](https://doi.org/10.1103/PhysRev.59.673); K. Huang, *Lattice Vibrations and Optical Waves in Ionic Crystals*, [Nature 167, 779 (1951)](https://doi.org/10.1038/167779b0) | `CondensedMatter/Ferroelectrics/{IonicCrystal,CrystalWaves,Polaritons,SeveralModes}.lean` | bibliographic data only |
+| A. F. Devonshire, *Theory of barium titanate*, [Phil. Mag. 40, 1040 (1949)](https://doi.org/10.1080/14786444908561372); V. L. Ginzburg, *Phase transitions in ferroelectrics: some historical remarks*, [Phys. Usp. 44, 1037 (2001)](https://doi.org/10.1070/PU2001v044n10ABEH001021) | Landau's theory of ferroelectrics | bibliographic data only |
+| W. Cochran, *Crystal Stability and the Theory of Ferroelectricity*, [Phys. Rev. Lett. 3, 412 (1959)](https://doi.org/10.1103/PhysRevLett.3.412) | The soft mode | bibliographic data only |
+| P. G. de Gennes, *Collective motions of hydrogen bonds*, [Solid State Commun. 1, 132 (1963)](https://doi.org/10.1016/0038-1098%2863%2990212-6) | `CondensedMatter/Ferroelectrics/HydrogenBonds.lean` | bibliographic data only |
+| W. Kohn, *Image of the Fermi Surface in the Vibration Spectrum of a Metal*, [Phys. Rev. Lett. 2, 393 (1959)](https://doi.org/10.1103/PhysRevLett.2.393) | The response of electrons on a line at `2k_F` | bibliographic data only |
+| G. Grüner, A. Zawadowski, P. M. Chaikin, *Nonlinear Conductivity and Noise due to Charge-Density-Wave Depinning in NbSe₃*, [Phys. Rev. Lett. 46, 511 (1981)](https://doi.org/10.1103/PhysRevLett.46.511) | `CondensedMatter/ChargeDensityWaves/OnePhase.lean` | bibliographic data only |
+| D. S. Fisher, *Sliding charge-density waves as a dynamic critical phenomenon*, [Phys. Rev. B 31, 1396 (1985)](https://doi.org/10.1103/PhysRevB.31.1396); A. A. Middleton, *Asymptotic uniqueness of the sliding state for charge-density waves*, [Phys. Rev. Lett. 68, 670 (1992)](https://doi.org/10.1103/PhysRevLett.68.670) | Pinned phases: no passing, threshold, sliding velocity | bibliographic data only |
+| F. C. Frank, J. H. van der Merwe, *One-dimensional dislocations. II. Misfitting monolayers and oriented overgrowth*, [Proc. R. Soc. Lond. A 198, 216 (1949)](https://doi.org/10.1098/rspa.1949.0096) | `CondensedMatter/ChargeDensityWaves/Commensurability.lean` | bibliographic data only |
+| R. H. Ritchie, *Plasma Losses by Fast Electrons in Thin Films*, [Phys. Rev. 106, 874 (1957)](https://doi.org/10.1103/PhysRev.106.874) | `Optics/SurfaceWaves/` | bibliographic data only |
+
 ### Semiconductors
 
 | Source | Used for | Read |
@@ -460,6 +474,16 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | M. V. Berry, M. Tabor, *Level clustering in the regular spectrum*, [Proc. R. Soc. Lond. A 356, 375 (1977)](https://doi.org/10.1098/rspa.1977.0140); O. Bohigas, M. J. Giannoni, C. Schmit, *Characterization of Chaotic Quantum Spectra and Universality of Level Fluctuation Laws*, [Phys. Rev. Lett. 52, 1 (1984)](https://doi.org/10.1103/PhysRevLett.52.1) | The conjectures for regular and for chaotic systems; not formalized | bibliographic data only |
 | H. U. Baranger, P. A. Mello, *Mesoscopic transport through chaotic cavities: A random S-matrix theory approach*, [Phys. Rev. Lett. 73, 142 (1994)](https://doi.org/10.1103/PhysRevLett.73.142); R. A. Jalabert, J.-L. Pichard, C. W. J. Beenakker, *Universal Quantum Signatures of Chaos in Ballistic Transport*, [Europhys. Lett. 27, 255 (1994)](https://doi.org/10.1209/0295-5075/27/4/001); C. W. J. Beenakker, *Random-matrix theory of quantum transport*, [Rev. Mod. Phys. 69, 731 (1997)](https://doi.org/10.1103/RevModPhys.69.731) | Conductance and noise of a cavity: `QuantumMechanics/QuantumChaos/ChaoticCavity.lean`, `CavityNoise.lean` | bibliographic data only |
 | L. D'Alessio, Y. Kafri, A. Polkovnikov, M. Rigol, *From quantum chaos and eigenstate thermalization to statistical mechanics and thermodynamics*, [Adv. Phys. 65, 239 (2016)](https://doi.org/10.1080/00018732.2016.1198134) | Random eigenvectors: `QuantumMechanics/QuantumChaos/EigenvectorThermalization.lean` (with the article of Deutsch cited above) | bibliographic data only |
+
+### Pendulum, three bodies and slow changes
+
+| Source | Used for | Read |
+|---|---|---|
+| G. Almkvist, B. Berndt, *Gauss, Landen, Ramanujan, the Arithmetic-Geometric Mean, Ellipses, π, and the Ladies Diary*, [Am. Math. Mon. 95, 585 (1988)](https://doi.org/10.2307/2323302) | The period of the pendulum: `ClassicalMechanics/Pendulum/Period.lean`, `Mathematics/GaussAGM.lean` | bibliographic data only |
+| L. Foucault, *Démonstration physique du mouvement de rotation de la Terre au moyen du pendule*, C. R. Acad. Sci. Paris 32, 135 (1851) | `ClassicalMechanics/RotatingFrames/Foucault.lean` | bibliographic data only |
+| G. W. Hill, *Researches in the Lunar Theory*, [Am. J. Math. 1, 5 (1878)](https://doi.org/10.2307/2369430) | `ClassicalMechanics/ThreeBodies/Restricted.lean` | bibliographic data only |
+| E. J. Routh, *On Laplace's Three Particles, with a Supplement on the Stability of Steady Motion*, [Proc. Lond. Math. Soc. s1-6, 86 (1874)](https://doi.org/10.1112/plms/s1-6.1.86) | `ClassicalMechanics/ThreeBodies/Stability.lean` | bibliographic data only |
+| Lord Rayleigh, *On the pressure of vibrations*, [Philos. Mag. 3, 338 (1902)](https://doi.org/10.1080/14786440209462769); M. Kruskal, *Asymptotic Theory of Hamiltonian and other Systems with all Solutions Nearly Periodic*, [J. Math. Phys. 3, 806 (1962)](https://doi.org/10.1063/1.1724285) | `ClassicalMechanics/SlowChanges/Adiabatic.lean` | bibliographic data only |
 
 ### Radiation of moving charges
 

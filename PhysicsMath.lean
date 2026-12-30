@@ -100,6 +100,10 @@ public import PhysicsMath.ClassicalMechanics.Chaos.LogisticFour
 public import PhysicsMath.ClassicalMechanics.Chaos.LogisticPeriodTwo
 public import PhysicsMath.ClassicalMechanics.Chaos.Lorenz
 public import PhysicsMath.ClassicalMechanics.Chaos.LorenzEquilibria
+public import PhysicsMath.ClassicalMechanics.ForcedMotion.Oscillator
+public import PhysicsMath.ClassicalMechanics.ForcedMotion.Resonance
+public import PhysicsMath.ClassicalMechanics.ForcedMotion.Rocket
+public import PhysicsMath.ClassicalMechanics.ForcedMotion.Undamped
 public import PhysicsMath.ClassicalMechanics.Galilean.Examples.Independence
 public import PhysicsMath.ClassicalMechanics.Galilean.Examples.StationaryAction
 public import PhysicsMath.ClassicalMechanics.Galilean.FreeParticle
@@ -165,6 +169,11 @@ public import PhysicsMath.ClassicalMechanics.Oscillations.ShakenPendulum
 public import PhysicsMath.ClassicalMechanics.Oscillations.ShakenPendulumEquation
 public import PhysicsMath.ClassicalMechanics.Oscillations.ShakenPendulumStability
 public import PhysicsMath.ClassicalMechanics.Oscillations.Stability
+public import PhysicsMath.ClassicalMechanics.Pendulum.Brachistochrone
+public import PhysicsMath.ClassicalMechanics.Pendulum.Cycloid
+public import PhysicsMath.ClassicalMechanics.Pendulum.DescentField
+public import PhysicsMath.ClassicalMechanics.Pendulum.Motion
+public import PhysicsMath.ClassicalMechanics.Pendulum.Period
 public import PhysicsMath.ClassicalMechanics.RigidBodies.EquationsOfMotion
 public import PhysicsMath.ClassicalMechanics.RigidBodies.Examples.SixParticles
 public import PhysicsMath.ClassicalMechanics.RigidBodies.FreeRotation
@@ -183,6 +192,9 @@ public import PhysicsMath.ClassicalMechanics.RigidBodies.Postulates
 public import PhysicsMath.ClassicalMechanics.RigidBodies.Rotation
 public import PhysicsMath.ClassicalMechanics.RigidBodies.TennisRacket
 public import PhysicsMath.ClassicalMechanics.RigidBodies.Variation
+public import PhysicsMath.ClassicalMechanics.RotatingFrames.FallingBody
+public import PhysicsMath.ClassicalMechanics.RotatingFrames.Foucault
+public import PhysicsMath.ClassicalMechanics.RotatingFrames.Frame
 public import PhysicsMath.ClassicalMechanics.Scattering.Asymptotics
 public import PhysicsMath.ClassicalMechanics.Scattering.CrossSection
 public import PhysicsMath.ClassicalMechanics.Scattering.HyperbolicAnomaly
@@ -191,6 +203,13 @@ public import PhysicsMath.ClassicalMechanics.Scattering.HyperbolicMotion
 public import PhysicsMath.ClassicalMechanics.Scattering.InverseStereographic
 public import PhysicsMath.ClassicalMechanics.Scattering.TwoBody
 public import PhysicsMath.ClassicalMechanics.Scattering.Unbound
+public import PhysicsMath.ClassicalMechanics.SlowChanges.Adiabatic
+public import PhysicsMath.ClassicalMechanics.SlowChanges.PhaseArea
+public import PhysicsMath.ClassicalMechanics.SlowChanges.Walls
+public import PhysicsMath.ClassicalMechanics.ThreeBodies.Equilibria
+public import PhysicsMath.ClassicalMechanics.ThreeBodies.Restricted
+public import PhysicsMath.ClassicalMechanics.ThreeBodies.Stability
+public import PhysicsMath.ClassicalMechanics.ThreeBodies.Tides
 public import PhysicsMath.CondensedMatter.AndersonLocalization.Basic
 public import PhysicsMath.CondensedMatter.AndersonLocalization.CubicLattice
 public import PhysicsMath.CondensedMatter.AndersonLocalization.Dynamics
@@ -208,6 +227,13 @@ public import PhysicsMath.CondensedMatter.BoseCondensate.MeanField.Depletion
 public import PhysicsMath.CondensedMatter.BoseCondensate.MeanField.Existence
 public import PhysicsMath.CondensedMatter.BoseCondensate.MeanField.Observables
 public import PhysicsMath.CondensedMatter.BoseCondensate.TwoSites.SelfTrapping
+public import PhysicsMath.CondensedMatter.ChargeDensityWaves.Commensurability
+public import PhysicsMath.CondensedMatter.ChargeDensityWaves.LineResponse
+public import PhysicsMath.CondensedMatter.ChargeDensityWaves.OnePhase
+public import PhysicsMath.CondensedMatter.ChargeDensityWaves.PinnedPhases
+public import PhysicsMath.CondensedMatter.ChargeDensityWaves.SinePinning
+public import PhysicsMath.CondensedMatter.ChargeDensityWaves.SlidingVelocity
+public import PhysicsMath.CondensedMatter.ChargeDensityWaves.Threshold
 public import PhysicsMath.CondensedMatter.ChargePumps.Basic
 public import PhysicsMath.CondensedMatter.ChargePumps.Current
 public import PhysicsMath.CondensedMatter.ChargePumps.Displacement
@@ -267,6 +293,18 @@ public import PhysicsMath.CondensedMatter.Electrons.StonerCriterion
 public import PhysicsMath.CondensedMatter.Electrons.StonerEnergy
 public import PhysicsMath.CondensedMatter.Electrons.TightBinding
 public import PhysicsMath.CondensedMatter.Electrons.TwoOrbital
+public import PhysicsMath.CondensedMatter.Ferroelectrics.CrystalWaves
+public import PhysicsMath.CondensedMatter.Ferroelectrics.DomainWall
+public import PhysicsMath.CondensedMatter.Ferroelectrics.FirstOrder
+public import PhysicsMath.CondensedMatter.Ferroelectrics.HydrogenBonds
+public import PhysicsMath.CondensedMatter.Ferroelectrics.Hysteresis
+public import PhysicsMath.CondensedMatter.Ferroelectrics.IonicCrystal
+public import PhysicsMath.CondensedMatter.Ferroelectrics.Landau
+public import PhysicsMath.CondensedMatter.Ferroelectrics.Layer
+public import PhysicsMath.CondensedMatter.Ferroelectrics.Polaritons
+public import PhysicsMath.CondensedMatter.Ferroelectrics.SeveralModes
+public import PhysicsMath.CondensedMatter.Ferroelectrics.Softening
+public import PhysicsMath.CondensedMatter.Ferroelectrics.TotalReflection
 public import PhysicsMath.CondensedMatter.HubbardModel.Basic
 public import PhysicsMath.CondensedMatter.HubbardModel.EtaPairing
 public import PhysicsMath.CondensedMatter.HubbardModel.FlatBand.Ferromagnetism
@@ -842,6 +880,7 @@ public import PhysicsMath.Mathematics.BoxIntegral
 public import PhysicsMath.Mathematics.BoxIntegralNonneg
 public import PhysicsMath.Mathematics.BrownianIntegral
 public import PhysicsMath.Mathematics.BrownianMotionExistence
+public import PhysicsMath.Mathematics.CauchySchlomilch
 public import PhysicsMath.Mathematics.CentralBinomialLimit
 public import PhysicsMath.Mathematics.ChainedDominantMatrix
 public import PhysicsMath.Mathematics.ChernFrames
@@ -917,6 +956,7 @@ public import PhysicsMath.Mathematics.CurrentMaps
 public import PhysicsMath.Mathematics.CurveDerivatives
 public import PhysicsMath.Mathematics.CycleAverage
 public import PhysicsMath.Mathematics.CycleSteps
+public import PhysicsMath.Mathematics.CycloidFunctions
 public import PhysicsMath.Mathematics.DalitzTriangle
 public import PhysicsMath.Mathematics.DampedIntegralEquation
 public import PhysicsMath.Mathematics.DampedIntegralLimit
@@ -924,6 +964,7 @@ public import PhysicsMath.Mathematics.DampedSquareSeries
 public import PhysicsMath.Mathematics.DecayBound
 public import PhysicsMath.Mathematics.DecayChain
 public import PhysicsMath.Mathematics.DecayingExponential
+public import PhysicsMath.Mathematics.DecayingSolutions
 public import PhysicsMath.Mathematics.DefiningSU
 public import PhysicsMath.Mathematics.DegenerateGaps
 public import PhysicsMath.Mathematics.DenseSpanLimit
@@ -974,6 +1015,7 @@ public import PhysicsMath.Mathematics.ExteriorMatrix
 public import PhysicsMath.Mathematics.FactorialSeries
 public import PhysicsMath.Mathematics.FallingFactorial
 public import PhysicsMath.Mathematics.FarField
+public import PhysicsMath.Mathematics.FeketeReal
 public import PhysicsMath.Mathematics.FermiBose
 public import PhysicsMath.Mathematics.FermiDerivative
 public import PhysicsMath.Mathematics.FermiDifferences
@@ -1016,6 +1058,7 @@ public import PhysicsMath.Mathematics.FrozenSolutions
 public import PhysicsMath.Mathematics.GammaModulus
 public import PhysicsMath.Mathematics.GardnerRecursion
 public import PhysicsMath.Mathematics.GaugedSectorGround
+public import PhysicsMath.Mathematics.GaussAGM
 public import PhysicsMath.Mathematics.GaussianCosine
 public import PhysicsMath.Mathematics.GaussianDecay
 public import PhysicsMath.Mathematics.GaussianFisher
@@ -1051,6 +1094,7 @@ public import PhysicsMath.Mathematics.GraphSwaps
 public import PhysicsMath.Mathematics.GriffithsHurstSherman
 public import PhysicsMath.Mathematics.GriffithsInequalities
 public import PhysicsMath.Mathematics.GroundStateTransformation
+public import PhysicsMath.Mathematics.GyroscopicLinearSystem
 public import PhysicsMath.Mathematics.HalfLineLimits
 public import PhysicsMath.Mathematics.HalfLineODE
 public import PhysicsMath.Mathematics.HalfSpaceWeak
@@ -1070,6 +1114,7 @@ public import PhysicsMath.Mathematics.HomogeneousPolarCoordinates
 public import PhysicsMath.Mathematics.HorizontalLineIntegrals
 public import PhysicsMath.Mathematics.HyperbolicBounds
 public import PhysicsMath.Mathematics.HyperbolicLimits
+public import PhysicsMath.Mathematics.ImaginaryRatio
 public import PhysicsMath.Mathematics.ImplicitDerivative
 public import PhysicsMath.Mathematics.ImplicitMonotone
 public import PhysicsMath.Mathematics.InfraredIntegrals
@@ -1089,10 +1134,12 @@ public import PhysicsMath.Mathematics.ItoMean
 public import PhysicsMath.Mathematics.ItoNoiseSize
 public import PhysicsMath.Mathematics.ItoStep
 public import PhysicsMath.Mathematics.JacobiAmplitude
+public import PhysicsMath.Mathematics.JacobiAmplitudePeriod
 public import PhysicsMath.Mathematics.JacobianIntegral
 public import PhysicsMath.Mathematics.JumpFunction
 public import PhysicsMath.Mathematics.KaramataTauberian
 public import PhysicsMath.Mathematics.KatoRellich
+public import PhysicsMath.Mathematics.KelvinHarmonic
 public import PhysicsMath.Mathematics.KnabeCriterion
 public import PhysicsMath.Mathematics.L2Laplacian
 public import PhysicsMath.Mathematics.L2NormIntegral
@@ -1188,6 +1235,7 @@ public import PhysicsMath.Mathematics.OrthonormalFrame
 public import PhysicsMath.Mathematics.OrthonormalPair
 public import PhysicsMath.Mathematics.OscillatorHeat
 public import PhysicsMath.Mathematics.OscillatorInterval
+public import PhysicsMath.Mathematics.OscillatorModeSymmetry
 public import PhysicsMath.Mathematics.OscillatorTrial
 public import PhysicsMath.Mathematics.OscillatorVolterra
 public import PhysicsMath.Mathematics.OtherPair
@@ -1204,6 +1252,7 @@ public import PhysicsMath.Mathematics.PauliExchange
 public import PhysicsMath.Mathematics.PauliMatrices
 public import PhysicsMath.Mathematics.PendulumProfile
 public import PhysicsMath.Mathematics.PeriodBoxDeriv
+public import PhysicsMath.Mathematics.PeriodicAsymptotics
 public import PhysicsMath.Mathematics.PeriodicBox
 public import PhysicsMath.Mathematics.PeriodicContourShift
 public import PhysicsMath.Mathematics.PeriodicDeriv
@@ -1300,6 +1349,7 @@ public import PhysicsMath.Mathematics.QuadraticMeasures
 public import PhysicsMath.Mathematics.QuadraticRoots
 public import PhysicsMath.Mathematics.QuarticRoot
 public import PhysicsMath.Mathematics.QuasiPeriodicEntire
+public import PhysicsMath.Mathematics.QuasimonotoneComparison
 public import PhysicsMath.Mathematics.QuaternionicStructure
 public import PhysicsMath.Mathematics.RadialBallIntegrals
 public import PhysicsMath.Mathematics.RadialDerivative
@@ -1364,6 +1414,7 @@ public import PhysicsMath.Mathematics.SecondOrderODE
 public import PhysicsMath.Mathematics.SecondOrderParameter
 public import PhysicsMath.Mathematics.SectorMinimum
 public import PhysicsMath.Mathematics.SectorTrace
+public import PhysicsMath.Mathematics.SecularZeros
 public import PhysicsMath.Mathematics.SegmentAverage
 public import PhysicsMath.Mathematics.SemicircleIntegral
 public import PhysicsMath.Mathematics.SemicircleTransform
@@ -1501,6 +1552,7 @@ public import PhysicsMath.Mathematics.WaveFields
 public import PhysicsMath.Mathematics.WeakFokkerPlanck
 public import PhysicsMath.Mathematics.WeaklyHarmonic
 public import PhysicsMath.Mathematics.WeightedCommutator
+public import PhysicsMath.Mathematics.WeightedGraphPoincare
 public import PhysicsMath.Mathematics.WidthInequality
 public import PhysicsMath.Mathematics.Wielandt
 public import PhysicsMath.Mathematics.WienerCovariance
@@ -1576,6 +1628,13 @@ public import PhysicsMath.Optics.QuantumOptics.StatePhotonStatistics
 public import PhysicsMath.Optics.SmallParticles.BoundCharge
 public import PhysicsMath.Optics.SmallParticles.Gas
 public import PhysicsMath.Optics.SmallParticles.Scattering
+public import PhysicsMath.Optics.SurfaceWaves.Ball
+public import PhysicsMath.Optics.SurfaceWaves.Basic
+public import PhysicsMath.Optics.SurfaceWaves.Film
+public import PhysicsMath.Optics.SurfaceWaves.IonicSurface
+public import PhysicsMath.Optics.SurfaceWaves.MetalReflection
+public import PhysicsMath.Optics.SurfaceWaves.Plasmon
+public import PhysicsMath.Optics.SurfaceWaves.Polariton
 public import PhysicsMath.ParticlePhysics.Anomalies.Charge
 public import PhysicsMath.ParticlePhysics.Anomalies.Examples.Independence
 public import PhysicsMath.ParticlePhysics.Anomalies.Examples.StandardModel
