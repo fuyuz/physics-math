@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 public import Mathlib.Analysis.Fourier.Inversion
 public import Mathlib.Analysis.Fourier.LpSpace
 
@@ -12,6 +13,7 @@ transform of `g`, so it has the same `L²` norm (Plancherel). Pure analysis; no 
 is used.
 
 ## Main results
+- `fourier_derivCLM_apply`
 - `fourierInv_toLp_ae_eq`
 - `integral_norm_sq_fourierInv`: **Plancherel for the integral** of a function in `L¹ ∩ L²`
 -/
@@ -24,6 +26,16 @@ open scoped ContDiff SchwartzMap ENNReal Real
 namespace PhysicsMath.Mathematics
 
 variable {g : ℝ → ℂ}
+
+/-- The Fourier transform of the derivative of a Schwartz function. -/
+theorem fourier_derivCLM_apply (g : 𝓢(ℝ, ℂ)) (ξ : ℝ) :
+    (𝓕 (derivCLM ℂ ℂ g) : 𝓢(ℝ, ℂ)) ξ
+      = (2 * π * Complex.I * ξ) * (𝓕 g : 𝓢(ℝ, ℂ)) ξ := by
+  have e : ⇑(derivCLM ℂ ℂ g) = deriv g := funext fun x => derivCLM_apply ℂ g x
+  have hd : Integrable (deriv g) := e ▸ (derivCLM ℂ ℂ g).integrable
+  rw [SchwartzMap.fourier_coe, SchwartzMap.fourier_coe, e,
+    Real.fourier_deriv g.integrable g.differentiable hd]
+  simp only [smul_eq_mul]
 
 /-- The Fourier integral of an integrable function is continuous. -/
 theorem continuous_fourierInv_of_integrable (hg : Integrable g) : Continuous (𝓕⁻ g) := by

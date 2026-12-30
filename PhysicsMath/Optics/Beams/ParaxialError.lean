@@ -83,14 +83,6 @@ theorem norm_exactPhase_sub_le {k z : ℝ} (hk : 0 < k) (hz : 0 ≤ z) (κ : ℝ
     rw [norm_exp_I_mul_ofReal, add_mul]
     linarith [mul_nonneg hz3 h4]
 
-private theorem fourier_derivCLM (g : 𝓢(ℝ, ℂ)) (ξ : ℝ) :
-    (𝓕 (derivCLM ℂ ℂ g) : 𝓢(ℝ, ℂ)) ξ = (2 * π * I * ξ) * (𝓕 g : 𝓢(ℝ, ℂ)) ξ := by
-  have e : ⇑(derivCLM ℂ ℂ g) = deriv g := funext fun x => derivCLM_apply ℂ g x
-  have hd : Integrable (deriv g) := e ▸ (derivCLM ℂ ℂ g).integrable
-  rw [SchwartzMap.fourier_coe, SchwartzMap.fourier_coe, e,
-    Real.fourier_deriv g.integrable g.differentiable hd]
-  simp only [smul_eq_mul]
-
 /-- The beam `A e^{ikz}` of the paraxial equation. -/
 noncomputable def paraxialBeam (k : ℝ) (f : 𝓢(ℝ, ℂ)) (v : Fin 3 → ℝ) : ℂ :=
   paraxialField k f v * planeWaveZ k v
@@ -178,7 +170,7 @@ theorem integral_normSq_exactField_sub_le {k z : ℝ} (hk : 0 < k) (hz : 0 ≤ z
       rw [show (2 * π * I * ξ : ℂ) = I * ((2 * π * ξ : ℝ) : ℂ) by push_cast; ring, norm_mul,
         norm_I, one_mul, norm_real, Real.norm_eq_abs]
     have h4 : |2 * π * ξ| ^ 4 = (2 * π * ξ) ^ 4 := (show Even 4 by decide).pow_abs _
-    rw [hD, fourier_derivCLM, fourier_derivCLM, fourier_derivCLM, fourier_derivCLM, ← hF]
+    rw [hD, fourier_derivCLM_apply, fourier_derivCLM_apply, fourier_derivCLM_apply, fourier_derivCLM_apply, ← hF]
     generalize (2 * π * I * ξ : ℂ) = c at hn ⊢
     rw [norm_mul, norm_mul, norm_mul, norm_mul, hn, ← h4]
     ring
