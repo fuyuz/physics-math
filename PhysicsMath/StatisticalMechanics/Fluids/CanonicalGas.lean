@@ -22,6 +22,7 @@ its mean with the weight `∏_{i<j} exp (-β u(q i - q j))`. These relations are
 - `pairEnergy`, `interactingEnergy`: `U` and `H`
 
 ## Main results
+- `interactingEnergy_zero`: without potential this is the classical ideal gas
 - `interactingPartitionFunction_eq`: `Z = Q_N/(N! λ^{3N})`
 - `expectation_positions`: the mean of a function of the positions
 - `isGibbsIntegrable_interacting`, `isEquilibrium_interacting`: the canonical density maximizes
@@ -59,6 +60,12 @@ noncomputable def interactingEnergy (M : ℝ) (u : (Fin 3 → ℝ) → ℝ)
     (x : Coordinates N × Coordinates N) : ℝ :=
   gasEnergy M x + pairEnergy u x.1
 
+/-- The classical ideal gas is the case without potential. -/
+theorem interactingEnergy_zero (M : ℝ) :
+    (interactingEnergy M 0 : Coordinates N × Coordinates N → ℝ) = gasEnergy M := by
+  funext x
+  simp [interactingEnergy, pairEnergy]
+
 theorem boltzmannWeight_boltzmannFactor {X : Type*} [AddCommGroup X] (β : ℝ) (u : X → ℝ)
     (q : Fin N → X) :
     boltzmannWeight (boltzmannFactor β u) q = exp (-β * pairEnergy u q) := by
@@ -83,20 +90,6 @@ private theorem exp_interactingEnergy (x : Coordinates N × Coordinates N) :
   rw [boltzmannWeight_boltzmannFactor, ← exp_add, interactingEnergy]
   ring_nf
 
-/-- The integral of the momentum part of the Boltzmann factor. -/
-private theorem integral_momenta (hM : 0 < M) (hh : 0 < h) (hβ : 0 < β) :
-    ∫ p : Coordinates N, ∏ i, ∏ a, exp (-(β / (2 * M)) * p i a ^ 2)
-      = (h / thermalWavelength M h β) ^ (3 * N) := by
-  have h1 : h / thermalWavelength M h β = √(π / (β / (2 * M))) := by
-    rw [thermalWavelength, div_div_cancel₀ hh.ne']
-    congr 1
-    field_simp
-  rw [h1, integral_fintype_prod_volume_eq_pow (ι := Fin N)
-      (f := fun v : Fin 3 → ℝ => ∏ a, exp (-(β / (2 * M)) * v a ^ 2)),
-    integral_fintype_prod_volume_eq_pow (ι := Fin 3)
-      (f := fun y : ℝ => exp (-(β / (2 * M)) * y ^ 2)),
-    integral_gaussian, ← pow_mul, Fintype.card_fin, Fintype.card_fin]
-
 /-- The integral over phase space of a function of the positions times the Boltzmann factor of
 the momenta. -/
 private theorem integral_gasMeasure_positions (hM : 0 < M) (hh : 0 < h) (hβ : 0 < β)
@@ -107,17 +100,13 @@ private theorem integral_gasMeasure_positions (hM : 0 < M) (hh : 0 < h) (hβ : 0
   have hr : volume.restrict (Set.univ.pi fun _ : Fin N => Λ)
       = Measure.pi fun _ : Fin N => volume.restrict Λ := by
     rw [volume_pi, Measure.restrict_pi_pi]
-  have hexp : ∀ x : Coordinates N × Coordinates N, exp (-β * gasEnergy M x)
-      = ∏ i, ∏ a, exp (-(β / (2 * M)) * x.2 i a ^ 2) := fun x => by
-    simp only [← exp_sum, gasEnergy, mul_sum]
-    exact congrArg _ (sum_congr rfl fun i _ => sum_congr rfl fun a _ => by ring)
-  have hc : (0 : ℝ) ≤ ((N.factorial : ℝ) * h ^ (3 * N))⁻¹ := by positivity
   have hl := (thermalWavelength_pos hM hh hβ).ne'
-  simp only [hexp]
-  rw [gasMeasure, integral_smul_measure, ENNReal.toReal_ofReal hc, hr,
-    integral_prod_mul F (fun p : Coordinates N => ∏ i, ∏ a, exp (-(β / (2 * M)) * p i a ^ 2)),
-    integral_momenta hM hh hβ, smul_eq_mul, div_pow]
+  simp only [exp_gasEnergy]
+  rw [integral_gasMeasure_prod hh F fun p => ∏ i, ∏ a, exp (-(β / (2 * M)) * p i a ^ 2),
+    integral_momentum_weight, hr]
+  have hs : √(2 * π * M / β) ≠ 0 := (sqrt_pos.mpr (div_pos (by positivity) hβ)).ne'
   have := hh.ne'
+  rw [thermalWavelength, div_pow]
   field_simp
 
 /-- **The partition function of the interacting gas** is `Z = Q_N/(N! λ^{3N})`. -/

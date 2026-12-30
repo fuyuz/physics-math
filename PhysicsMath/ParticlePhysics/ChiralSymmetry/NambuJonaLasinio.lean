@@ -162,22 +162,25 @@ private theorem hasDerivAt_njlPotential (nu G L : ℝ) {x : ℝ} (hx : 0 < x) :
 private theorem njlEnergy_eq_potential (hL : 0 ≤ L) (M : ℝ) :
     njlEnergy nu G L M = njlPotential nu G L (M ^ 2) := njlEnergy_eq hL nu G M
 
+theorem criticalCoupling_pos (hnu : 0 < nu) (hL : 0 < L) : 0 < criticalCoupling nu L := by
+  unfold criticalCoupling
+  positivity
+
 /-- `G > G_c` exactly if the right side of the gap equation at `M = 0` exceeds the left side. -/
 theorem criticalCoupling_lt_iff (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G) :
     criticalCoupling nu L < G ↔ 1 / (2 * G) < nu / (2 * π ^ 2) * inverseRootIntegral L 0 := by
   have h : nu / (2 * π ^ 2) * (L ^ 2 / 2) = 1 / (2 * criticalCoupling nu L) / 1 := by
     rw [criticalCoupling]
     field_simp
-  have hc : 0 < criticalCoupling nu L := by
-    unfold criticalCoupling
-    positivity
+  have hc := criticalCoupling_pos hnu hL
   rw [inverseRootIntegral_zero hL.le, h, div_one,
     one_div_lt_one_div (mul_pos two_pos hG) (mul_pos two_pos hc),
     mul_lt_mul_iff_of_pos_left two_pos]
 
-private theorem exists_sq_solution (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
+private theorem exists_sq_solution (hnu : 0 < nu) (hL : 0 < L)
     (h : criticalCoupling nu L < G) :
     ∃ x, 0 < x ∧ 1 / (2 * G) = nu / (2 * π ^ 2) * inverseRootIntegral L x := by
+  have hG : 0 < G := (criticalCoupling_pos hnu hL).trans h
   have hc : 0 < nu / (2 * π ^ 2) := by positivity
   set t := 1 / (2 * G) / (nu / (2 * π ^ 2)) with ht
   have ht0 : 0 < t := by positivity
@@ -197,7 +200,7 @@ noncomputable def dynamicalMass (nu G L : ℝ) : ℝ :=
   Classical.epsilon fun M => (criticalCoupling nu L < G → 0 < M ∧ SolvesGap nu G L M)
     ∧ (¬criticalCoupling nu L < G → M = 0)
 
-private theorem dynamicalMass_spec (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G) :
+private theorem dynamicalMass_spec (hnu : 0 < nu) (hL : 0 < L) :
     (criticalCoupling nu L < G → 0 < dynamicalMass nu G L
         ∧ SolvesGap nu G L (dynamicalMass nu G L))
       ∧ (¬criticalCoupling nu L < G → dynamicalMass nu G L = 0) := by
@@ -205,38 +208,52 @@ private theorem dynamicalMass_spec (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G) :
     (criticalCoupling nu L < G → 0 < M ∧ SolvesGap nu G L M)
       ∧ (¬criticalCoupling nu L < G → M = 0)) ?_
   by_cases h : criticalCoupling nu L < G
-  · obtain ⟨x, hx, he⟩ := exists_sq_solution hnu hL hG h
+  · obtain ⟨x, hx, he⟩ := exists_sq_solution hnu hL h
     refine ⟨√x, fun _ => ⟨Real.sqrt_pos.2 hx, ?_⟩, fun h' => absurd h h'⟩
     rwa [SolvesGap, Real.sq_sqrt hx.le]
   · exact ⟨0, fun h' => absurd h' h, fun _ => rfl⟩
 
-theorem dynamicalMass_pos (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
+theorem dynamicalMass_pos (hnu : 0 < nu) (hL : 0 < L)
     (h : criticalCoupling nu L < G) : 0 < dynamicalMass nu G L :=
-  ((dynamicalMass_spec hnu hL hG).1 h).1
+  ((dynamicalMass_spec hnu hL).1 h).1
 
-theorem solvesGap_dynamicalMass (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
+theorem solvesGap_dynamicalMass (hnu : 0 < nu) (hL : 0 < L)
     (h : criticalCoupling nu L < G) : SolvesGap nu G L (dynamicalMass nu G L) :=
-  ((dynamicalMass_spec hnu hL hG).1 h).2
+  ((dynamicalMass_spec hnu hL).1 h).2
 
-theorem dynamicalMass_of_le (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
+theorem dynamicalMass_of_le (hnu : 0 < nu) (hL : 0 < L)
     (h : G ≤ criticalCoupling nu L) : dynamicalMass nu G L = 0 :=
-  (dynamicalMass_spec hnu hL hG).2 h.not_gt
+  (dynamicalMass_spec hnu hL).2 h.not_gt
 
-/-- The gap equation has solutions only for a positive coupling. -/
-theorem coupling_pos_of_solvesGap (hnu : 0 < nu) (hL : 0 < L)
-    (h : SolvesGap nu G L M) : 0 < G := by
+/-- For a solution of the gap equation the coupling has the sign of the degeneracy. -/
+theorem mul_pos_of_solvesGap (hnu : nu ≠ 0) (hL : 0 < L) (h : SolvesGap nu G L M) :
+    0 < G * nu := by
   have hI : 0 < inverseRootIntegral L (M ^ 2) :=
     (inverseRootIntegral_nonneg hL.le (M ^ 2 + 1)).trans_lt (strictAntiOn_inverseRootIntegral hL
       (sq_nonneg M) (add_nonneg (sq_nonneg M) zero_le_one) (lt_add_one _))
-  have h' : 0 < 1 / (2 * G) := h ▸ mul_pos (by positivity) hI
-  exact pos_of_mul_pos_right (one_div_pos.1 h') zero_le_two
+  have hG : G ≠ 0 := by
+    rintro rfl
+    rw [SolvesGap, mul_zero, div_zero, eq_comm] at h
+    exact mul_ne_zero (div_ne_zero hnu (by positivity)) hI.ne' h
+  have e : G * nu = π ^ 2 / inverseRootIntegral L (M ^ 2) := by
+    rw [SolvesGap] at h
+    field_simp at h ⊢
+    linear_combination -h
+  rw [e]
+  exact div_pos (by positivity) hI
+
+/-- The gap equation has solutions only for a positive coupling. -/
+theorem coupling_pos_of_solvesGap (hnu : 0 < nu) (hL : 0 < L)
+    (h : SolvesGap nu G L M) : 0 < G :=
+  pos_of_mul_pos_left (mul_pos_of_solvesGap hnu.ne' hL h) hnu.le
 
 /-- **A positive solution of the gap equation exists exactly for `G > G_c`.** -/
-theorem exists_solvesGap_iff (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G) :
+theorem exists_solvesGap_iff (hnu : 0 < nu) (hL : 0 < L) :
     (∃ M, 0 < M ∧ SolvesGap nu G L M) ↔ criticalCoupling nu L < G := by
-  refine ⟨fun ⟨M, hM, h⟩ => ?_, fun h => ⟨_, dynamicalMass_pos hnu hL hG h,
-    solvesGap_dynamicalMass hnu hL hG h⟩⟩
-  rw [criticalCoupling_lt_iff hnu hL hG, show 1 / (2 * G) = _ from h]
+  refine ⟨fun ⟨M, hM, h⟩ => ?_, fun h => ⟨_, dynamicalMass_pos hnu hL h,
+    solvesGap_dynamicalMass hnu hL h⟩⟩
+  rw [criticalCoupling_lt_iff hnu hL (coupling_pos_of_solvesGap hnu hL h),
+    show 1 / (2 * G) = _ from h]
   exact mul_lt_mul_of_pos_left (strictAntiOn_inverseRootIntegral hL self_mem_Ici (sq_nonneg M)
     (pow_pos hM 2)) (by positivity)
 
@@ -244,12 +261,12 @@ theorem exists_solvesGap_iff (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G) :
 theorem eq_dynamicalMass (hnu : 0 < nu) (hL : 0 < L) (hM : 0 < M)
     (h : SolvesGap nu G L M) : M = dynamicalMass nu G L := by
   have hG := coupling_pos_of_solvesGap hnu hL h
-  have hc := (exists_solvesGap_iff hnu hL hG).1 ⟨M, hM, h⟩
-  have h' := solvesGap_dynamicalMass hnu hL hG hc
+  have hc := (exists_solvesGap_iff hnu hL).1 ⟨M, hM, h⟩
+  have h' := solvesGap_dynamicalMass hnu hL hc
   have hc0 : nu / (2 * π ^ 2) ≠ 0 := by positivity
   have e := mul_left_cancel₀ hc0 (h.symm.trans h')
   have e2 := (strictAntiOn_inverseRootIntegral hL).injOn (sq_nonneg M) (sq_nonneg _) e
-  exact (sq_eq_sq₀ hM.le (dynamicalMass_pos hnu hL hG hc).le).1 e2
+  exact (sq_eq_sq₀ hM.le (dynamicalMass_pos hnu hL hc).le).1 e2
 
 /-! ### The minima -/
 
@@ -266,7 +283,7 @@ private theorem njlPotential_dynamicalMass_lt (hnu : 0 < nu) (hL : 0 < L) (hG : 
     intro y hy hxy
     rw [sub_pos]
     by_cases h : criticalCoupling nu L < G
-    · rw [show 1 / (2 * G) = _ from solvesGap_dynamicalMass hnu hL hG h, ← hx0]
+    · rw [show 1 / (2 * G) = _ from solvesGap_dynamicalMass hnu hL h, ← hx0]
       exact mul_lt_mul_of_pos_left (strictAntiOn_inverseRootIntegral hL hx00 hy.le hxy) hc
     · have h0 := not_lt.1 (mt (criticalCoupling_lt_iff hnu hL hG).2 h)
       exact (mul_lt_mul_of_pos_left (strictAntiOn_inverseRootIntegral hL self_mem_Ici hy.le hy)
@@ -274,14 +291,14 @@ private theorem njlPotential_dynamicalMass_lt (hnu : 0 < nu) (hL : 0 < L) (hG : 
   rcases hne.lt_or_gt with hlt | hgt
   · have h : criticalCoupling nu L < G := by
       by_contra h
-      rw [hx0, dynamicalMass_of_le hnu hL hG (not_lt.1 h), zero_pow two_ne_zero] at hlt
+      rw [hx0, dynamicalMass_of_le hnu hL (not_lt.1 h), zero_pow two_ne_zero] at hlt
       exact hlt.not_ge hx
     have hanti : StrictAntiOn (njlPotential nu G L) (Icc 0 x0) := by
       refine strictAntiOn_of_deriv_neg (convex_Icc 0 x0)
         (continuous_njlPotential nu G L).continuousOn fun y hy => ?_
       rw [interior_Icc] at hy
       rw [(hasDerivAt_njlPotential nu G L hy.1).deriv,
-        show 1 / (2 * G) = _ from solvesGap_dynamicalMass hnu hL hG h, ← hx0]
+        show 1 / (2 * G) = _ from solvesGap_dynamicalMass hnu hL h, ← hx0]
       exact div_neg_of_neg_of_pos (sub_neg.2 (mul_lt_mul_of_pos_left
         (strictAntiOn_inverseRootIntegral hL hy.1.le hx00 hy.2) hc)) two_pos
     exact hanti ⟨hx, hlt.le⟩ (right_mem_Icc.2 hx00) hlt
@@ -309,7 +326,7 @@ theorem isMin_njlEnergy_iff (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G) (M : ℝ) :
 
 /-- For `G > G_c` the symmetric point `M = 0` lies higher than the masses up to the dynamical
 mass: it is a local maximum. -/
-theorem njlEnergy_lt_zero (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
+theorem njlEnergy_lt_zero (hnu : 0 < nu) (hL : 0 < L)
     (h : criticalCoupling nu L < G) (hM : M ≠ 0) (hlt : |M| ≤ dynamicalMass nu G L) :
     njlEnergy nu G L M < njlEnergy nu G L 0 := by
   have hc : 0 < nu / (2 * π ^ 2) := by positivity
@@ -319,7 +336,7 @@ theorem njlEnergy_lt_zero (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
       (continuous_njlPotential nu G L).continuousOn fun y hy => ?_
     rw [interior_Icc] at hy
     rw [(hasDerivAt_njlPotential nu G L hy.1).deriv,
-      show 1 / (2 * G) = _ from solvesGap_dynamicalMass hnu hL hG h, ← hx0]
+      show 1 / (2 * G) = _ from solvesGap_dynamicalMass hnu hL h, ← hx0]
     exact div_neg_of_neg_of_pos (sub_neg.2 (mul_lt_mul_of_pos_left
       (strictAntiOn_inverseRootIntegral hL hy.1.le (sq_nonneg _) hy.2) hc)) two_pos
   have hMx : M ^ 2 ≤ x0 := by
@@ -328,21 +345,19 @@ theorem njlEnergy_lt_zero (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
   rw [njlEnergy_eq_potential hL.le, njlEnergy_eq_potential hL.le, zero_pow two_ne_zero]
   exact hanti ⟨le_rfl, sq_nonneg _⟩ ⟨sq_nonneg _, hMx⟩ (pow_two_pos_of_ne_zero hM)
 
-theorem isLocalMax_njlEnergy_zero (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
+theorem isLocalMax_njlEnergy_zero (hnu : 0 < nu) (hL : 0 < L)
     (h : criticalCoupling nu L < G) : IsLocalMax (njlEnergy nu G L) 0 := by
-  have hpos := dynamicalMass_pos hnu hL hG h
+  have hpos := dynamicalMass_pos hnu hL h
   filter_upwards [Ioo_mem_nhds (neg_lt_zero.2 hpos) hpos] with M hM
   rcases eq_or_ne M 0 with rfl | hM0
   · exact le_rfl
-  · exact (njlEnergy_lt_zero hnu hL hG h hM0 (abs_le.2 ⟨hM.1.le, hM.2.le⟩)).le
+  · exact (njlEnergy_lt_zero hnu hL h hM0 (abs_le.2 ⟨hM.1.le, hM.2.le⟩)).le
 
 /-- **`M → 0` for `G → G_c`.** -/
 theorem tendsto_dynamicalMass (hnu : 0 < nu) (hL : 0 < L) :
     Tendsto (fun G => dynamicalMass nu G L) (𝓝[>] criticalCoupling nu L) (𝓝 0) := by
   have hc : 0 < nu / (2 * π ^ 2) := by positivity
-  have hGc : 0 < criticalCoupling nu L := by
-    unfold criticalCoupling
-    positivity
+  have hGc := criticalCoupling_pos hnu hL
   refine Metric.tendsto_nhds.2 fun ε hε => ?_
   have hlt : nu / (2 * π ^ 2) * inverseRootIntegral L (ε ^ 2)
       < 1 / (2 * criticalCoupling nu L) := by
@@ -358,13 +373,13 @@ theorem tendsto_dynamicalMass (hnu : 0 < nu) (hL : 0 < L) :
   filter_upwards [(hcont.eventually_const_lt hlt).filter_mono nhdsWithin_le_nhds,
     self_mem_nhdsWithin] with G h1 (h2 : criticalCoupling nu L < G)
   have hG := hGc.trans h2
-  have hpos := dynamicalMass_pos hnu hL hG h2
+  have hpos := dynamicalMass_pos hnu hL h2
   rw [Real.dist_eq, sub_zero, abs_of_pos hpos]
   by_contra hge
   rw [not_lt] at hge
   have h3 := (strictAntiOn_inverseRootIntegral hL).antitoneOn (sq_nonneg ε) (sq_nonneg _)
     (pow_le_pow_left₀ hε.le hge 2)
-  rw [show 1 / (2 * G) = _ from solvesGap_dynamicalMass hnu hL hG h2] at h1
+  rw [show 1 / (2 * G) = _ from solvesGap_dynamicalMass hnu hL h2] at h1
   exact h1.not_ge (mul_le_mul_of_nonneg_left h3 hc.le)
 
 end PhysicsMath.ParticlePhysics.ChiralSymmetry

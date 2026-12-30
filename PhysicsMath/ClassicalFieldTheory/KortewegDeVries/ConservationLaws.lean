@@ -38,10 +38,6 @@ open scoped ContDiff Topology
 
 namespace PhysicsMath.ClassicalFieldTheory.KortewegDeVries
 
-private theorem derivation_ofNat (D : Derivation ℝ smoothPlane smoothPlane) (n : ℕ)
-    [n.AtLeastTwo] : D (ofNat(n) : smoothPlane) = 0 :=
-  D.map_natCast n
-
 /-! ### The local identities -/
 
 /-- **Conservation of `u`**: `u_t + (3u² + u_xx)_x = 0`. -/
@@ -199,6 +195,186 @@ private theorem integral_line_const {ρ j : smoothPlane} (h : dT ρ + dX j = 0)
   obtain ⟨g, hg, -, -, hb⟩ := bound |s|
   exact int ρ g s hg fun x => (hb x s le_rfl).1
 
+/-! ### Bounds of the densities and fluxes -/
+
+private theorem abs_mul_le_mul {a b A B : ℝ} (ha : |a| ≤ A) (hb : |b| ≤ B) : |a * b| ≤ A * B := by
+  rw [abs_mul]
+  exact mul_le_mul ha hb (abs_nonneg _) ((abs_nonneg _).trans ha)
+
+private theorem abs_add_le_add {a b A B : ℝ} (ha : |a| ≤ A) (hb : |b| ≤ B) : |a + b| ≤ A + B :=
+  (abs_add_le _ _).trans (add_le_add ha hb)
+
+private theorem abs_sub_le_add {a b A B : ℝ} (ha : |a| ≤ A) (hb : |b| ≤ B) : |a - b| ≤ A + B :=
+  (abs_sub _ _).trans (add_le_add ha hb)
+
+private theorem abs_natCast_le (n : ℕ) [n.AtLeastTwo] : |(ofNat(n) : ℝ)| ≤ ofNat(n) :=
+  (Nat.abs_ofNat n).le
+
+/-- If `u` and its first four derivatives in `x` are bounded by `G ≤ M` at a point, then each of
+the derivatives is bounded by both. -/
+private theorem abs_dX_le (u : smoothPlane) {p : ℝ × ℝ} {G M : ℝ} (hGM : G ≤ M)
+    (hG : ∀ k ≤ 4, |fstDeriv^[k] u p| ≤ G) :
+    0 ≤ G ∧ 0 ≤ M ∧ (|u.1 p| ≤ G ∧ |u.1 p| ≤ M) ∧
+      (|(dX u).1 p| ≤ G ∧ |(dX u).1 p| ≤ M) ∧
+      (|(dX (dX u)).1 p| ≤ G ∧ |(dX (dX u)).1 p| ≤ M) ∧
+      (|(dX (dX (dX u))).1 p| ≤ G ∧ |(dX (dX (dX u))).1 p| ≤ M) ∧
+      |(dX (dX (dX (dX u)))).1 p| ≤ G := by
+  -- the derivatives of `u` as functions
+  have v1 : ∀ p, (dX u).1 p = fstDeriv^[1] u p := fun p => by
+    rw [coe_dX]
+    rfl
+  have v2 : ∀ p, (dX (dX u)).1 p = fstDeriv^[2] u p := fun p => by
+    rw [coe_dX, coe_dX]
+    rfl
+  have v3 : ∀ p, (dX (dX (dX u))).1 p = fstDeriv^[3] u p := fun p => by
+    rw [coe_dX, coe_dX, coe_dX]
+    rfl
+  have v4 : ∀ p, (dX (dX (dX (dX u)))).1 p = fstDeriv^[4] u p := fun p => by
+    rw [coe_dX, coe_dX, coe_dX, coe_dX]
+    rfl
+  have h0 : |u.1 p| ≤ G := hG 0 (by norm_num)
+  have h1 : |(dX u).1 p| ≤ G := v1 p ▸ hG 1 (by norm_num)
+  have h2 : |(dX (dX u)).1 p| ≤ G := v2 p ▸ hG 2 (by norm_num)
+  have h3 : |(dX (dX (dX u))).1 p| ≤ G := v3 p ▸ hG 3 (by norm_num)
+  have h4 : |(dX (dX (dX (dX u)))).1 p| ≤ G := v4 p ▸ hG 4 le_rfl
+  have G0 : 0 ≤ G := (abs_nonneg _).trans h0
+  exact ⟨G0, G0.trans hGM, ⟨h0, h0.trans hGM⟩, ⟨h1, h1.trans hGM⟩, ⟨h2, h2.trans hGM⟩,
+    ⟨h3, h3.trans hGM⟩, h4⟩
+
+/-- The density and flux of the mass law are bounded by a multiple of the bound of `u` and
+its derivatives. -/
+private theorem exists_mass_bounds (u : smoothPlane) (M : ℝ) :
+    ∃ C : ℝ, ∀ p : ℝ × ℝ, ∀ G ≤ M, (∀ k ≤ 4, |fstDeriv^[k] u p| ≤ G) →
+      |(u : smoothPlane).1 p| ≤ C * G ∧
+        |(dX (3 * u ^ 2 + dX (dX u))).1 p| ≤ C * G ∧
+        |(3 * u ^ 2 + dX (dX u) : smoothPlane).1 p| ≤ C * G := by
+  refine ⟨6 * M + 3 * M + 1, fun p G hGM hG => ?_⟩
+  obtain ⟨G0, M0, ⟨a0, b0⟩, ⟨a1, b1⟩, ⟨a2, b2⟩, ⟨a3, b3⟩, a4⟩ := abs_dX_le u hGM hG
+  have eflux : (dX (3 * u ^ 2 + dX (dX u))).1 p
+      = 6 * (u.1 p * (dX u).1 p) + (dX (dX (dX u))).1 p := by
+    have e : dX (3 * u ^ 2 + dX (dX u)) = 6 * (u * dX u) + dX (dX (dX u)) := by
+      simp only [map_add, Derivation.leibniz, Derivation.leibniz_pow, smul_eq_mul,
+        nsmul_eq_mul, derivation_ofNat, mul_zero, add_zero]
+      push_cast
+      ring
+    rw [e]
+    rfl
+  have MG : 0 ≤ M * G := mul_nonneg M0 G0
+  refine ⟨?_, ?_, ?_⟩
+  · nlinarith [a0]
+  · rw [eflux]
+    refine (abs_add_le_add (abs_mul_le_mul (abs_natCast_le 6) (abs_mul_le_mul b0 a1)) a3).trans ?_
+    nlinarith
+  · change |3 * u.1 p ^ 2 + (dX (dX u)).1 p| ≤ _
+    rw [pow_two]
+    refine (abs_add_le_add (abs_mul_le_mul (abs_natCast_le 3) (abs_mul_le_mul b0 a0)) a2).trans ?_
+    nlinarith
+
+/-- The density and flux of the momentum law are bounded by a multiple of the bound of `u` and
+its derivatives. -/
+private theorem exists_momentum_bounds (u : smoothPlane) (M : ℝ) :
+    ∃ C : ℝ, ∀ p : ℝ × ℝ, ∀ G ≤ M, (∀ k ≤ 4, |fstDeriv^[k] u p| ≤ G) →
+      |(u ^ 2 : smoothPlane).1 p| ≤ C * G ∧
+        |(dX (4 * u ^ 3 + 2 * u * dX (dX u) - dX u ^ 2)).1 p| ≤ C * G ∧
+        |(4 * u ^ 3 + 2 * u * dX (dX u) - dX u ^ 2 : smoothPlane).1 p| ≤ C * G := by
+  refine ⟨12 * M ^ 2 + 6 * M + 1, fun p G hGM hG => ?_⟩
+  obtain ⟨G0, M0, ⟨a0, b0⟩, ⟨a1, b1⟩, ⟨a2, b2⟩, ⟨a3, b3⟩, a4⟩ := abs_dX_le u hGM hG
+  have eflux : (dX (4 * u ^ 3 + 2 * u * dX (dX u) - dX u ^ 2)).1 p
+      = 12 * (u.1 p * (u.1 p * (dX u).1 p)) + 2 * (u.1 p * (dX (dX (dX u))).1 p) := by
+    have e : dX (4 * u ^ 3 + 2 * u * dX (dX u) - dX u ^ 2)
+        = 12 * (u * (u * dX u)) + 2 * (u * dX (dX (dX u))) := by
+      simp only [map_add, map_sub, Derivation.leibniz, Derivation.leibniz_pow, smul_eq_mul,
+        nsmul_eq_mul, derivation_ofNat, mul_zero, add_zero]
+      push_cast
+      ring
+    rw [e]
+    rfl
+  have MG : 0 ≤ M * G := mul_nonneg M0 G0
+  have MMG : 0 ≤ M ^ 2 * G := mul_nonneg (sq_nonneg _) G0
+  refine ⟨?_, ?_, ?_⟩
+  · change |u.1 p ^ 2| ≤ _
+    rw [pow_two]
+    refine (abs_mul_le_mul b0 a0).trans ?_
+    nlinarith
+  · rw [eflux]
+    refine
+      (abs_add_le_add
+        (abs_mul_le_mul (abs_natCast_le 12) (abs_mul_le_mul b0 (abs_mul_le_mul b0 a1)))
+      (abs_mul_le_mul (abs_natCast_le 2) (abs_mul_le_mul b0 a3))).trans ?_
+    nlinarith
+  · change |4 * u.1 p ^ 3 + 2 * u.1 p * (dX (dX u)).1 p - (dX u).1 p ^ 2| ≤ _
+    rw [show 4 * u.1 p ^ 3 = 4 * (u.1 p * (u.1 p * u.1 p)) by ring, pow_two, mul_assoc 2]
+    refine
+      (abs_sub_le_add
+        (abs_add_le_add
+          (abs_mul_le_mul (abs_natCast_le 4) (abs_mul_le_mul b0 (abs_mul_le_mul b0 a0)))
+      (abs_mul_le_mul (abs_natCast_le 2) (abs_mul_le_mul b0 a2))) (abs_mul_le_mul b1 a1)).trans ?_
+    nlinarith
+
+/-- The density and flux of the energy law are bounded by a multiple of the bound of `u` and
+its derivatives. -/
+private theorem exists_energy_bounds (u : smoothPlane) (M : ℝ) :
+    ∃ C : ℝ, ∀ p : ℝ × ℝ, ∀ G ≤ M, (∀ k ≤ 4, |fstDeriv^[k] u p| ≤ G) →
+      |(2 * u ^ 3 - dX u ^ 2 : smoothPlane).1 p| ≤ C * G ∧
+        |(dX (9 * u ^ 4 + 6 * u ^ 2 * dX (dX u) - 12 * u * dX u ^ 2
+      - 2 * dX u * dX (dX (dX u)) + dX (dX u) ^ 2)).1 p| ≤ C * G ∧
+        |(9 * u ^ 4 + 6 * u ^ 2 * dX (dX u) - 12 * u * dX u ^ 2
+      - 2 * dX u * dX (dX (dX u)) + dX (dX u) ^ 2 : smoothPlane).1 p| ≤ C * G := by
+  refine ⟨100 * M ^ 3 + 100 * M ^ 2 + 100 * M + 1, fun p G hGM hG => ?_⟩
+  obtain ⟨G0, M0, ⟨a0, b0⟩, ⟨a1, b1⟩, ⟨a2, b2⟩, ⟨a3, b3⟩, a4⟩ := abs_dX_le u hGM hG
+  have eflux : (dX (9 * u ^ 4 + 6 * u ^ 2 * dX (dX u) - 12 * u * dX u ^ 2
+        - 2 * dX u * dX (dX (dX u)) + dX (dX u) ^ 2)).1 p
+      = 36 * (u.1 p * (u.1 p * (u.1 p * (dX u).1 p)))
+        + 6 * (u.1 p * (u.1 p * (dX (dX (dX u))).1 p))
+        - 12 * (u.1 p * ((dX u).1 p * (dX (dX u)).1 p))
+        - 12 * ((dX u).1 p * ((dX u).1 p * (dX u).1 p))
+        - 2 * ((dX u).1 p * (dX (dX (dX (dX u)))).1 p) := by
+    have e : dX (9 * u ^ 4 + 6 * u ^ 2 * dX (dX u) - 12 * u * dX u ^ 2
+          - 2 * dX u * dX (dX (dX u)) + dX (dX u) ^ 2)
+        = 36 * (u * (u * (u * dX u))) + 6 * (u * (u * dX (dX (dX u))))
+          - 12 * (u * (dX u * dX (dX u))) - 12 * (dX u * (dX u * dX u))
+          - 2 * (dX u * dX (dX (dX (dX u)))) := by
+      simp only [map_add, map_sub, Derivation.leibniz, Derivation.leibniz_pow, smul_eq_mul,
+        nsmul_eq_mul, derivation_ofNat, mul_zero, add_zero]
+      push_cast
+      ring
+    rw [e]
+    rfl
+  have MG : 0 ≤ M * G := mul_nonneg M0 G0
+  have MMG : 0 ≤ M ^ 2 * G := mul_nonneg (sq_nonneg _) G0
+  have MMMG : 0 ≤ M ^ 3 * G := mul_nonneg (pow_nonneg M0 _) G0
+  refine ⟨?_, ?_, ?_⟩
+  · change |2 * u.1 p ^ 3 - (dX u).1 p ^ 2| ≤ _
+    rw [show 2 * u.1 p ^ 3 = 2 * (u.1 p * (u.1 p * u.1 p)) by ring, pow_two]
+    refine
+      (abs_sub_le_add (abs_mul_le_mul (abs_natCast_le 2) (abs_mul_le_mul b0 (abs_mul_le_mul b0 a0)))
+        (abs_mul_le_mul b1 a1)).trans ?_
+    nlinarith
+  · rw [eflux]
+    refine (abs_sub_le_add (abs_sub_le_add (abs_sub_le_add (abs_add_le_add
+      (abs_mul_le_mul (abs_natCast_le 36)
+        (abs_mul_le_mul b0 (abs_mul_le_mul b0 (abs_mul_le_mul b0 a1))))
+      (abs_mul_le_mul (abs_natCast_le 6) (abs_mul_le_mul b0 (abs_mul_le_mul b0 a3))))
+      (abs_mul_le_mul (abs_natCast_le 12) (abs_mul_le_mul b0 (abs_mul_le_mul b1 a2))))
+      (abs_mul_le_mul (abs_natCast_le 12) (abs_mul_le_mul b1 (abs_mul_le_mul b1 a1))))
+      (abs_mul_le_mul (abs_natCast_le 2) (abs_mul_le_mul b1 a4))).trans ?_
+    nlinarith
+  · change |9 * u.1 p ^ 4 + 6 * u.1 p ^ 2 * (dX (dX u)).1 p
+        - 12 * u.1 p * (dX u).1 p ^ 2
+        - 2 * (dX u).1 p * (dX (dX (dX u))).1 p + (dX (dX u)).1 p ^ 2| ≤ _
+    rw [show 9 * u.1 p ^ 4 = 9 * (u.1 p * (u.1 p * (u.1 p * u.1 p))) by ring,
+      show 6 * u.1 p ^ 2 * (dX (dX u)).1 p
+        = 6 * (u.1 p * (u.1 p * (dX (dX u)).1 p)) by ring,
+      show 12 * u.1 p * (dX u).1 p ^ 2 = 12 * (u.1 p * ((dX u).1 p * (dX u).1 p)) by ring,
+      mul_assoc 2, pow_two]
+    refine (abs_add_le_add (abs_sub_le_add (abs_sub_le_add (abs_add_le_add
+      (abs_mul_le_mul (abs_natCast_le 9)
+        (abs_mul_le_mul b0 (abs_mul_le_mul b0 (abs_mul_le_mul b0 a0))))
+      (abs_mul_le_mul (abs_natCast_le 6) (abs_mul_le_mul b0 (abs_mul_le_mul b0 a2))))
+      (abs_mul_le_mul (abs_natCast_le 12) (abs_mul_le_mul b0 (abs_mul_le_mul b1 a1))))
+      (abs_mul_le_mul (abs_natCast_le 2) (abs_mul_le_mul b1 a3))) (abs_mul_le_mul b2 a2)).trans ?_
+    nlinarith
+
 /-- **The integrals over the whole line are constant** for solutions that decay; the integrals
 exist. -/
 theorem kdv_integrals_decaying (u : smoothPlane) (h : IsKdVSolution u) (hu : HasKdVDecay u)
@@ -219,149 +395,9 @@ theorem kdv_integrals_decaying (u : smoothPlane) (h : IsKdVSolution u) (hu : Has
     obtain ⟨C, hC⟩ := hC M
     refine ⟨fun x => C * g x, hg.const_mul C, by simpa using htop.const_mul C,
       by simpa using hbot.const_mul C, fun x t ht => hC (x, t) (g x) (hM x) (hb x t ht)⟩
-  -- the derivatives of `u` as functions
-  have v1 : ∀ p, (dX u).1 p = fstDeriv^[1] u p := fun p => by
-    rw [coe_dX]
-    rfl
-  have v2 : ∀ p, (dX (dX u)).1 p = fstDeriv^[2] u p := fun p => by
-    rw [coe_dX, coe_dX]
-    rfl
-  have v3 : ∀ p, (dX (dX (dX u))).1 p = fstDeriv^[3] u p := fun p => by
-    rw [coe_dX, coe_dX, coe_dX]
-    rfl
-  have v4 : ∀ p, (dX (dX (dX (dX u)))).1 p = fstDeriv^[4] u p := fun p => by
-    rw [coe_dX, coe_dX, coe_dX, coe_dX]
-    rfl
-  -- bounds of monomials
-  have mono : ∀ {a b A B : ℝ}, |a| ≤ A → |b| ≤ B → |a * b| ≤ A * B := fun ha hb => by
-    rw [abs_mul]
-    exact mul_le_mul ha hb (abs_nonneg _) ((abs_nonneg _).trans ha)
-  have pw : ∀ {a A : ℝ} (n : ℕ), |a| ≤ A → |a ^ n| ≤ A ^ n := fun n ha => by
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) ha n
-  have num : ∀ (c : ℝ), 0 ≤ c → |c| ≤ c := fun c hc => (abs_of_nonneg hc).le
-  have add : ∀ {a b A B : ℝ}, |a| ≤ A → |b| ≤ B → |a + b| ≤ A + B := fun ha hb =>
-    (abs_add_le _ _).trans (add_le_add ha hb)
-  have sub : ∀ {a b A B : ℝ}, |a| ≤ A → |b| ≤ B → |a - b| ≤ A + B := fun ha hb =>
-    (abs_sub _ _).trans (add_le_add ha hb)
-  -- every derivative is bounded by `G`, and `G` by `M`
-  have data : ∀ (p : ℝ × ℝ) (G M : ℝ), G ≤ M → (∀ k ≤ 4, |fstDeriv^[k] u p| ≤ G) →
-      0 ≤ G ∧ 0 ≤ M ∧ (|u.1 p| ≤ G ∧ |u.1 p| ≤ M) ∧
-        (|(dX u).1 p| ≤ G ∧ |(dX u).1 p| ≤ M) ∧
-        (|(dX (dX u)).1 p| ≤ G ∧ |(dX (dX u)).1 p| ≤ M) ∧
-        (|(dX (dX (dX u))).1 p| ≤ G ∧ |(dX (dX (dX u))).1 p| ≤ M) ∧
-        |(dX (dX (dX (dX u)))).1 p| ≤ G := by
-    intro p G M hGM hG
-    have h0 : |u.1 p| ≤ G := hG 0 (by norm_num)
-    have h1 : |(dX u).1 p| ≤ G := v1 p ▸ hG 1 (by norm_num)
-    have h2 : |(dX (dX u)).1 p| ≤ G := v2 p ▸ hG 2 (by norm_num)
-    have h3 : |(dX (dX (dX u))).1 p| ≤ G := v3 p ▸ hG 3 (by norm_num)
-    have h4 : |(dX (dX (dX (dX u)))).1 p| ≤ G := v4 p ▸ hG 4 le_rfl
-    have G0 : 0 ≤ G := (abs_nonneg _).trans h0
-    exact ⟨G0, G0.trans hGM, ⟨h0, h0.trans hGM⟩, ⟨h1, h1.trans hGM⟩, ⟨h2, h2.trans hGM⟩,
-      ⟨h3, h3.trans hGM⟩, h4⟩
-  refine ⟨?_, ?_, ?_⟩
-  · refine common u _ (kdv_mass_law u h) fun M => ⟨6 * M + 3 * M + 1, fun p G hGM hG => ?_⟩
-    obtain ⟨G0, M0, ⟨a0, b0⟩, ⟨a1, b1⟩, ⟨a2, b2⟩, ⟨a3, b3⟩, a4⟩ := data p G M hGM hG
-    have eflux : (dX (3 * u ^ 2 + dX (dX u))).1 p
-        = 6 * (u.1 p * (dX u).1 p) + (dX (dX (dX u))).1 p := by
-      have e : dX (3 * u ^ 2 + dX (dX u)) = 6 * (u * dX u) + dX (dX (dX u)) := by
-        simp only [map_add, Derivation.leibniz, Derivation.leibniz_pow, smul_eq_mul,
-          nsmul_eq_mul, derivation_ofNat, mul_zero, add_zero]
-        push_cast
-        ring
-      rw [e]
-      rfl
-    have MG : 0 ≤ M * G := mul_nonneg M0 G0
-    refine ⟨?_, ?_, ?_⟩
-    · nlinarith [a0]
-    · rw [eflux]
-      refine (add (mono (num 6 (by norm_num)) (mono b0 a1)) a3).trans ?_
-      nlinarith
-    · change |3 * u.1 p ^ 2 + (dX (dX u)).1 p| ≤ _
-      rw [pow_two]
-      refine (add (mono (num 3 (by norm_num)) (mono b0 a0)) a2).trans ?_
-      nlinarith
-  · refine common (u ^ 2) _ (kdv_momentum_law u h)
-      fun M => ⟨12 * M ^ 2 + 6 * M + 1, fun p G hGM hG => ?_⟩
-    obtain ⟨G0, M0, ⟨a0, b0⟩, ⟨a1, b1⟩, ⟨a2, b2⟩, ⟨a3, b3⟩, a4⟩ := data p G M hGM hG
-    have eflux : (dX (4 * u ^ 3 + 2 * u * dX (dX u) - dX u ^ 2)).1 p
-        = 12 * (u.1 p * (u.1 p * (dX u).1 p)) + 2 * (u.1 p * (dX (dX (dX u))).1 p) := by
-      have e : dX (4 * u ^ 3 + 2 * u * dX (dX u) - dX u ^ 2)
-          = 12 * (u * (u * dX u)) + 2 * (u * dX (dX (dX u))) := by
-        simp only [map_add, map_sub, Derivation.leibniz, Derivation.leibniz_pow, smul_eq_mul,
-          nsmul_eq_mul, derivation_ofNat, mul_zero, add_zero]
-        push_cast
-        ring
-      rw [e]
-      rfl
-    have MG : 0 ≤ M * G := mul_nonneg M0 G0
-    have MMG : 0 ≤ M ^ 2 * G := mul_nonneg (sq_nonneg _) G0
-    refine ⟨?_, ?_, ?_⟩
-    · change |u.1 p ^ 2| ≤ _
-      rw [pow_two]
-      refine (mono b0 a0).trans ?_
-      nlinarith
-    · rw [eflux]
-      refine (add (mono (num 12 (by norm_num)) (mono b0 (mono b0 a1)))
-        (mono (num 2 (by norm_num)) (mono b0 a3))).trans ?_
-      nlinarith
-    · change |4 * u.1 p ^ 3 + 2 * u.1 p * (dX (dX u)).1 p - (dX u).1 p ^ 2| ≤ _
-      rw [show 4 * u.1 p ^ 3 = 4 * (u.1 p * (u.1 p * u.1 p)) by ring, pow_two, mul_assoc 2]
-      refine (sub (add (mono (num 4 (by norm_num)) (mono b0 (mono b0 a0)))
-        (mono (num 2 (by norm_num)) (mono b0 a2))) (mono b1 a1)).trans ?_
-      nlinarith
-  · refine common _ _ (kdv_energy_law u h)
-      fun M => ⟨100 * M ^ 3 + 100 * M ^ 2 + 100 * M + 1, fun p G hGM hG => ?_⟩
-    obtain ⟨G0, M0, ⟨a0, b0⟩, ⟨a1, b1⟩, ⟨a2, b2⟩, ⟨a3, b3⟩, a4⟩ := data p G M hGM hG
-    have eflux : (dX (9 * u ^ 4 + 6 * u ^ 2 * dX (dX u) - 12 * u * dX u ^ 2
-          - 2 * dX u * dX (dX (dX u)) + dX (dX u) ^ 2)).1 p
-        = 36 * (u.1 p * (u.1 p * (u.1 p * (dX u).1 p)))
-          + 6 * (u.1 p * (u.1 p * (dX (dX (dX u))).1 p))
-          - 12 * (u.1 p * ((dX u).1 p * (dX (dX u)).1 p))
-          - 12 * ((dX u).1 p * ((dX u).1 p * (dX u).1 p))
-          - 2 * ((dX u).1 p * (dX (dX (dX (dX u)))).1 p) := by
-      have e : dX (9 * u ^ 4 + 6 * u ^ 2 * dX (dX u) - 12 * u * dX u ^ 2
-            - 2 * dX u * dX (dX (dX u)) + dX (dX u) ^ 2)
-          = 36 * (u * (u * (u * dX u))) + 6 * (u * (u * dX (dX (dX u))))
-            - 12 * (u * (dX u * dX (dX u))) - 12 * (dX u * (dX u * dX u))
-            - 2 * (dX u * dX (dX (dX (dX u)))) := by
-        simp only [map_add, map_sub, Derivation.leibniz, Derivation.leibniz_pow, smul_eq_mul,
-          nsmul_eq_mul, derivation_ofNat, mul_zero, add_zero]
-        push_cast
-        ring
-      rw [e]
-      rfl
-    have MG : 0 ≤ M * G := mul_nonneg M0 G0
-    have MMG : 0 ≤ M ^ 2 * G := mul_nonneg (sq_nonneg _) G0
-    have MMMG : 0 ≤ M ^ 3 * G := mul_nonneg (pow_nonneg M0 _) G0
-    refine ⟨?_, ?_, ?_⟩
-    · change |2 * u.1 p ^ 3 - (dX u).1 p ^ 2| ≤ _
-      rw [show 2 * u.1 p ^ 3 = 2 * (u.1 p * (u.1 p * u.1 p)) by ring, pow_two]
-      refine (sub (mono (num 2 (by norm_num)) (mono b0 (mono b0 a0))) (mono b1 a1)).trans ?_
-      nlinarith
-    · rw [eflux]
-      refine (sub (sub (sub (add
-        (mono (num 36 (by norm_num)) (mono b0 (mono b0 (mono b0 a1))))
-        (mono (num 6 (by norm_num)) (mono b0 (mono b0 a3))))
-        (mono (num 12 (by norm_num)) (mono b0 (mono b1 a2))))
-        (mono (num 12 (by norm_num)) (mono b1 (mono b1 a1))))
-        (mono (num 2 (by norm_num)) (mono b1 a4))).trans ?_
-      nlinarith
-    · change |9 * u.1 p ^ 4 + 6 * u.1 p ^ 2 * (dX (dX u)).1 p
-          - 12 * u.1 p * (dX u).1 p ^ 2
-          - 2 * (dX u).1 p * (dX (dX (dX u))).1 p + (dX (dX u)).1 p ^ 2| ≤ _
-      rw [show 9 * u.1 p ^ 4 = 9 * (u.1 p * (u.1 p * (u.1 p * u.1 p))) by ring,
-        show 6 * u.1 p ^ 2 * (dX (dX u)).1 p
-          = 6 * (u.1 p * (u.1 p * (dX (dX u)).1 p)) by ring,
-        show 12 * u.1 p * (dX u).1 p ^ 2 = 12 * (u.1 p * ((dX u).1 p * (dX u).1 p)) by ring,
-        mul_assoc 2, pow_two]
-      refine (add (sub (sub (add
-        (mono (num 9 (by norm_num)) (mono b0 (mono b0 (mono b0 a0))))
-        (mono (num 6 (by norm_num)) (mono b0 (mono b0 a2))))
-        (mono (num 12 (by norm_num)) (mono b0 (mono b1 a1))))
-        (mono (num 2 (by norm_num)) (mono b1 a3))) (mono b2 a2)).trans ?_
-      nlinarith
+  exact ⟨common u _ (kdv_mass_law u h) (exists_mass_bounds u),
+    common (u ^ 2) _ (kdv_momentum_law u h) (exists_momentum_bounds u),
+    common _ _ (kdv_energy_law u h) (exists_energy_bounds u)⟩
 
 /-! ### The solitary waves decay -/
 
@@ -388,13 +424,6 @@ private theorem iterate_fstDeriv_kdvSoliton (c x₀ : ℝ) (k : ℕ) :
       rw [iteratedDeriv_succ, pow_succ]
       ring
 
-private theorem tendsto_inv_cosh_sq {a : ℝ} (ha : a ≠ 0) :
-    Tendsto (fun x => (cosh (a * x) ^ 2)⁻¹) (cocompact ℝ) (𝓝 0) := by
-  have h := (tendsto_inv_cosh_cocompact.comp
-    (Homeomorph.mulLeft₀ a ha).isClosedEmbedding.tendsto_cocompact).pow 2
-  rw [zero_pow two_ne_zero] at h
-  simpa [Function.comp_def, inv_pow] using h
-
 /-- **The solitary waves decay** in the sense of `HasKdVDecay`. -/
 theorem hasKdVDecay_kdvSoliton {c : ℝ} (hc : 0 < c) (x₀ : ℝ) : HasKdVDecay (kdvSoliton c x₀) := by
   intro T
@@ -412,8 +441,8 @@ theorem hasKdVDecay_kdvSoliton {c : ℝ} (hc : 0 < c) (x₀ : ℝ) : HasKdVDecay
   · refine ((integrable_inv_cosh_sq (inv_pos.2 κ0) 0).const_mul K).congr
       (Eventually.of_forall fun x => ?_)
     simp only [sub_zero, div_inv_eq_mul, mul_comm x]
-  · simpa using ((tendsto_inv_cosh_sq κ0.ne').mono_left atTop_le_cocompact).const_mul K
-  · simpa using ((tendsto_inv_cosh_sq κ0.ne').mono_left atBot_le_cocompact).const_mul K
+  · simpa using ((tendsto_inv_cosh_sq_cocompact κ0.ne').mono_left atTop_le_cocompact).const_mul K
+  · simpa using ((tendsto_inv_cosh_sq_cocompact κ0.ne').mono_left atBot_le_cocompact).const_mul K
   · exact mul_le_of_le_one_right (mul_nonneg B0 (sq_nonneg _))
       (inv_le_one_of_one_le₀ (one_le_pow₀ (one_le_cosh _)))
   · set a := κ * (c * t + x₀) with ha

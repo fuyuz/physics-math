@@ -80,6 +80,69 @@ private theorem sum_last_rod (ha : 0 < a) (x : Fin (N + 1) → ℝ) :
   · exact fun j _ hj => ite_eq_right fun hc => (hc k hj.symm).not_gt (hlt j hj)
   · exact fun hc => (hc (Finset.mem_univ _)).elim
 
+/-- With the rod `0` last, at `y`, the weight of `N + 1` rods is the weight of `N` rods, and it
+vanishes unless these are all below `y - a`. -/
+private theorem ite_weight_cons_eq_indicator {N : ℕ} (ha : 0 < a) (y : ℝ) (x : Fin N → ℝ) :
+    (if ∀ i : Fin (N + 1), i ≠ 0 → (Fin.cons y x : Fin (N + 1) → ℝ) i
+          < (Fin.cons y x : Fin (N + 1) → ℝ) 0
+        then boltzmannWeight (hardSphereFactor a) (Fin.cons y x : Fin (N + 1) → ℝ) else 0)
+      = (univ.pi fun _ => Iic (y - a)).indicator (boltzmannWeight (hardSphereFactor a)) x := by
+  have h1 : (∀ i : Fin (N + 1), i ≠ 0 → (Fin.cons y x : Fin (N + 1) → ℝ) i
+      < (Fin.cons y x : Fin (N + 1) → ℝ) 0) ↔ ∀ i, x i < y := by
+    constructor
+    · intro h i
+      simpa using h i.succ (Fin.succ_ne_zero i)
+    · intro h i hi
+      obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.2 hi
+      simpa using h j
+  have h2 : x ∈ univ.pi (fun _ => Iic (y - a)) ↔ ∀ i, x i ≤ y - a := by
+    simp [Pi.le_def]
+  simp only [h1, boltzmannWeight_cons]
+  by_cases h3 : ∀ i, x i ≤ y - a
+  · have h4 : ∀ i, x i < y := fun i => (h3 i).trans_lt (sub_lt_self _ ha)
+    have h5 : ∏ i, hardSphereFactor a (y - x i) = 1 := by
+      refine Finset.prod_eq_one fun i _ => ite_eq_right (not_lt.2 ?_)
+      rw [Real.norm_eq_abs, abs_of_pos (sub_pos.2 (h4 i))]
+      linarith [h3 i]
+    rw [ite_eq_left h4, indicator_of_mem (h2.2 h3), h5, one_mul]
+  · rw [indicator_of_notMem (mt h2.1 h3)]
+    split_ifs with h4
+    · obtain ⟨i, hi⟩ := not_forall.1 h3
+      rw [Finset.prod_eq_zero (Finset.mem_univ i), zero_mul]
+      refine ite_eq_left ?_
+      rw [Real.norm_eq_abs, abs_of_pos (sub_pos.2 (h4 i))]
+      linarith [not_le.1 hi]
+    · rfl
+
+/-- The configurations in which the rod `k` is the last one have the same weight for every
+`k`. -/
+private theorem integral_ite_last_rod {N : ℕ} (μ : Measure ℝ) [SigmaFinite μ] (a : ℝ)
+    (k : Fin (N + 1)) :
+    ∫ x : Fin (N + 1) → ℝ,
+        (if ∀ i, i ≠ k → x i < x k then boltzmannWeight (hardSphereFactor a) x else 0)
+        ∂(Measure.pi fun _ => μ)
+      = ∫ x : Fin (N + 1) → ℝ,
+        (if ∀ i, i ≠ 0 → x i < x 0 then boltzmannWeight (hardSphereFactor a) x else 0)
+        ∂(Measure.pi fun _ => μ) := by
+  have hs := isStableFactor_rods a
+  rw [← PhysicsMath.Mathematics.integral_pi_comp_perm (Equiv.swap 0 k)
+    (fun x => if ∀ i, i ≠ 0 → x i < x 0 then boltzmannWeight (hardSphereFactor a) x else 0)]
+  refine integral_congr_ae (ae_of_all _ fun x => ?_)
+  have hiff : (∀ i, i ≠ 0 → (x ∘ Equiv.swap 0 k) i < (x ∘ Equiv.swap 0 k) 0)
+      ↔ ∀ i, i ≠ k → x i < x k := by
+    simp only [Function.comp_apply, Equiv.swap_apply_left]
+    constructor
+    · intro h i hi
+      have := h (Equiv.swap 0 k i) fun hc => hi (by
+        have := congrArg (Equiv.swap 0 k) hc
+        simpa using this)
+      simpa using this
+    · intro h i hi
+      exact h _ fun hc => hi (by
+        have := congrArg (Equiv.swap 0 k) hc
+        simpa using this)
+  simp only [hiff, boltzmannWeight_comp_perm hs.nonneg hs.even]
+
 /-- **The last rod is split off**: if it is at `y`, the other rods are on `[0, y - a]`. -/
 private theorem configIntegral_rods_succ (ha : 0 < a) (N : ℕ) (L : ℝ) :
     configIntegral (volume.restrict (Icc 0 L)) (hardSphereFactor a) (N + 1)
@@ -102,64 +165,16 @@ private theorem configIntegral_rods_succ (ha : 0 < a) (N : ℕ) (L : ℝ) :
     · exact le_rfl
     · simp
   -- every rod may be the last one
-  have hsym : ∀ k, ∫ x, F k x ∂(Measure.pi fun _ => μ) = ∫ x, F 0 x ∂(Measure.pi fun _ => μ) := by
-    intro k
-    rw [← PhysicsMath.Mathematics.integral_pi_comp_perm (Equiv.swap 0 k) (F 0)]
-    refine integral_congr_ae (ae_of_all _ fun x => ?_)
-    have hiff : (∀ i, i ≠ 0 → (x ∘ Equiv.swap 0 k) i < (x ∘ Equiv.swap 0 k) 0)
-        ↔ ∀ i, i ≠ k → x i < x k := by
-      simp only [Function.comp_apply, Equiv.swap_apply_left]
-      constructor
-      · intro h i hi
-        have := h (Equiv.swap 0 k i) fun hc => hi (by
-          have := congrArg (Equiv.swap 0 k) hc
-          simpa using this)
-        simpa using this
-      · intro h i hi
-        exact h _ fun hc => hi (by
-          have := congrArg (Equiv.swap 0 k) hc
-          simpa using this)
-    have hcp : boltzmannWeight e (x ∘ Equiv.swap 0 k) = boltzmannWeight e x :=
-      boltzmannWeight_comp_perm hs.nonneg hs.even _ _
-    simp only [hF, hiff, hcp]
   have hsum : configIntegral μ e (N + 1) = (N + 1) * ∫ x, F 0 x ∂(Measure.pi fun _ => μ) := by
     have h1 : configIntegral μ e (N + 1)
         = ∫ x, ∑ k, F k x ∂(Measure.pi fun _ : Fin (N + 1) => μ) :=
       integral_congr_ae (ae_of_all _ fun x => sum_last_rod ha x)
-    rw [h1, integral_finsetSum _ fun k _ => hFi k, Finset.sum_congr rfl fun k _ => hsym k,
+    rw [h1, integral_finsetSum _ fun k _ => hFi k,
+      Finset.sum_congr rfl fun k _ => integral_ite_last_rod μ a k,
       Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_succ]
   rw [hsum, PhysicsMath.Mathematics.integral_pi_fin_cons (hFi 0)]
   congr 1
   refine setIntegral_congr_fun measurableSet_Icc fun y hy => ?_
-  have hF0 : ∀ x : Fin N → ℝ, F 0 (Fin.cons y x)
-      = (univ.pi fun _ => Iic (y - a)).indicator (boltzmannWeight e) x := by
-    intro x
-    have h1 : (∀ i : Fin (N + 1), i ≠ 0 → (Fin.cons y x : Fin (N + 1) → ℝ) i
-        < (Fin.cons y x : Fin (N + 1) → ℝ) 0) ↔ ∀ i, x i < y := by
-      constructor
-      · intro h i
-        simpa using h i.succ (Fin.succ_ne_zero i)
-      · intro h i hi
-        obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.2 hi
-        simpa using h j
-    have h2 : x ∈ univ.pi (fun _ => Iic (y - a)) ↔ ∀ i, x i ≤ y - a := by
-      simp [Pi.le_def]
-    simp only [hF, h1, boltzmannWeight_cons]
-    by_cases h3 : ∀ i, x i ≤ y - a
-    · have h4 : ∀ i, x i < y := fun i => (h3 i).trans_lt (sub_lt_self _ ha)
-      have h5 : ∏ i, e (y - x i) = 1 := by
-        refine Finset.prod_eq_one fun i _ => ite_eq_right (not_lt.2 ?_)
-        rw [Real.norm_eq_abs, abs_of_pos (sub_pos.2 (h4 i))]
-        linarith [h3 i]
-      rw [ite_eq_left h4, indicator_of_mem (h2.2 h3), h5, one_mul]
-    · rw [indicator_of_notMem (mt h2.1 h3)]
-      split_ifs with h4
-      · obtain ⟨i, hi⟩ := not_forall.1 h3
-        rw [Finset.prod_eq_zero (Finset.mem_univ i), zero_mul]
-        refine ite_eq_left ?_
-        rw [Real.norm_eq_abs, abs_of_pos (sub_pos.2 (h4 i))]
-        linarith [not_le.1 hi]
-      · rfl
   have hrestr : μ.restrict (Iic (y - a)) = volume.restrict (Icc 0 (y - a)) := by
     rw [hμ, Measure.restrict_restrict measurableSet_Iic]
     congr 1
@@ -170,7 +185,7 @@ private theorem configIntegral_rods_succ (ha : 0 < a) (N : ℕ) (L : ℝ) :
       exact ⟨h2, h1⟩
     · rintro ⟨h1, h2⟩
       exact ⟨h2, h1, h2.trans (by linarith [hy.2])⟩
-  simp only [hF0]
+  simp only [hF, he, ite_weight_cons_eq_indicator ha]
   rw [integral_indicator (MeasurableSet.univ_pi fun _ => measurableSet_Iic),
     Measure.restrict_pi_pi, hrestr, configIntegral]
 

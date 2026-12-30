@@ -246,6 +246,201 @@ private theorem sum_first_moment (hanti : ∀ i j, d j i = -d i j) {m1 m2 : ℝ 
   simp only [hm.initial_first, Finset.sum_const_zero, mul_zero, sub_self] at h
   exact sub_eq_zero.mp h
 
+/-- The mean increment of the current per time out of the state `i`. -/
+private def driftOut (r d : ι → ι → ℝ) (i : ι) : ℝ := ∑ j, (if i = j then 0 else r i j) * d i j
+
+/-- The mean increment per time of the jumps into the state `i`. -/
+private def gainIn (r d : ι → ι → ℝ) (π : ι → ℝ) (i : ι) : ℝ := ∑ j, flux r π j i * d j i
+
+private theorem sum_flux_mul_increment (v : ι → ℝ) :
+    ∑ i, ∑ j, flux r v j i * d j i = ∑ j, v j * driftOut r d j := by
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [driftOut, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  unfold flux
+  split_ifs <;> ring
+
+/-- The equation of Poisson, solved for the jumps out of one state. -/
+private theorem sub_driftOut {F : ι → ℝ} {c : ℝ}
+    (hFP : ∀ i, ∑ j, (if i = j then 0 else r i j) * (d i j + F j - F i) = c) (i : ι) :
+    c - driftOut r d i = ∑ j, (if i = j then 0 else r i j) * (F j - F i) := by
+  rw [← hFP i, driftOut, ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun j _ => by ring
+
+/-- The second moment in terms of the first one. -/
+private theorem sum_second_moment (hanti : ∀ i j, d j i = -d i j) {m1 m2 : ℝ → ι → ℝ}
+    (hm : IsCurrentMoments r d π m1 m2) {F : ι → ℝ} {c : ℝ}
+    (hFP : ∀ i, ∑ j, (if i = j then 0 else r i j) * (d i j + F j - F i) = c)
+    (hc : c = meanCurrent r π d) (t : ℝ) :
+    ∑ i, m2 t i = c ^ 2 * t ^ 2
+      + (2 * ∑ i, F i * gainIn r d π i + ∑ i, ∑ j, flux r π j i * d j i ^ 2) * t
+      - 2 * ∑ i, F i * m1 t i := by
+  set K := ∑ i, F i * gainIn r d π i with hK
+  set A2 := ∑ i, ∑ j, flux r π j i * d j i ^ 2 with hA2
+  have hM1 : ∀ t, ∑ i, m1 t i = c * t := fun t => hc ▸ sum_first_moment hanti hm t
+  -- the derivative of `∑ F m1`
+  have hLF : ∀ v : ι → ℝ, ∑ i, F i * masterRHS r v i
+      = ∑ j, v j * (c - driftOut r d j) := fun v => by
+    have h1 : ∑ i, F i * masterRHS r v i = ∑ i, ∑ j, flux r v i j * (F j - F i) := by
+      simp only [mul_comm (F _), sum_masterRHS_mul_eq]
+    rw [h1]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [sub_driftOut hFP, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    unfold flux
+    split_ifs <;> ring
+  have hGd : ∀ t, HasDerivAt (fun u => ∑ i, F i * m1 u i)
+      (c * (c * t) - ∑ j, m1 t j * driftOut r d j + K) t := fun t => by
+    have h := HasDerivAt.fun_sum (u := Finset.univ) fun i _ => (hm.first t i).const_mul (F i)
+    have e : ∑ i, F i * (masterRHS r (m1 t) i + ∑ j, flux r π j i * d j i)
+        = c * (c * t) - ∑ j, m1 t j * driftOut r d j + K := by
+      simp only [mul_add, Finset.sum_add_distrib, hLF, mul_sub, Finset.sum_sub_distrib,
+        ← Finset.sum_mul, hM1]
+      rw [hK]
+      simp only [gainIn]
+      ring
+    rwa [e] at h
+  have hz : ∀ s, HasDerivAt (fun u => ∑ i, m2 u i - c ^ 2 * u ^ 2 - (2 * K + A2) * u
+      + 2 * ∑ i, F i * m1 u i) 0 s := fun s => by
+    have h2 := HasDerivAt.fun_sum (u := Finset.univ) fun i _ => hm.second s i
+    have e : ∑ i, (masterRHS r (m2 s) i + 2 * ∑ j, flux r (m1 s) j i * d j i
+          + ∑ j, flux r π j i * d j i ^ 2)
+        = 2 * (∑ j, m1 s j * driftOut r d j) + A2 := by
+      simp only [Finset.sum_add_distrib, sum_masterRHS, zero_add, ← Finset.mul_sum,
+        sum_flux_mul_increment, hA2]
+    rw [e] at h2
+    have h := ((h2.sub ((hasDerivAt_pow 2 s).const_mul (c ^ 2))).sub
+      ((hasDerivAt_id s).const_mul (2 * K + A2))).add ((hGd s).const_mul 2)
+    have e0 : 2 * ∑ j, m1 s j * driftOut r d j + A2 - c ^ 2 * (((2 : ℕ) : ℝ) * s ^ (2 - 1))
+        - (2 * K + A2) * 1 + 2 * (c * (c * s) - ∑ j, m1 s j * driftOut r d j + K) = 0 := by
+      norm_num
+      ring
+    rw [e0] at h
+    exact h
+  have h := is_const_of_deriv_eq_zero (fun s => (hz s).differentiableAt)
+    (fun s => (hz s).deriv) t 0
+  simp only [hm.initial_first, hm.initial_second, Finset.sum_const_zero, mul_zero,
+    zero_pow two_ne_zero, sub_self, add_zero] at h
+  linarith
+
+/-- The variance of the current in terms of a solution of Poisson's equation of mean zero. -/
+private theorem currentVariance_eq_of_poisson (hπ : IsStationaryDistribution r π) {F : ι → ℝ}
+    {c : ℝ} (hFmean : ∑ i, π i * F i = 0)
+    (hFP : ∀ i, ∑ j, (if i = j then 0 else r i j) * (d i j + F j - F i) = c) :
+    currentVariance r π d F
+      = (∑ i, ∑ j, flux r π j i * d j i ^ 2) + 2 * ∑ i, F i * gainIn r d π i := by
+  set K := ∑ i, F i * gainIn r d π i with hK
+  set A2 := ∑ i, ∑ j, flux r π j i * d j i ^ 2 with hA2
+  have h1 : ∑ i, ∑ j, flux r π i j * d i j ^ 2 = A2 := by
+    rw [hA2, Finset.sum_comm]
+  have h2 : ∑ i, ∑ j, flux r π i j * (d i j * F j) = K := by
+    rw [hK, Finset.sum_comm]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [gainIn, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => by ring
+  have h3 : ∑ i, ∑ j, flux r π i j * (d i j * F i) = ∑ i, π i * F i * driftOut r d i := by
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [driftOut, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    unfold flux
+    split_ifs <;> ring
+  have h4 : ∑ i, ∑ j, flux r π i j * (F j - F i) ^ 2 = 2 * ∑ i, π i * F i * driftOut r d i := by
+    have e : ∀ i j, flux r π i j * (F j - F i) ^ 2
+        = flux r π i j * (F j ^ 2 - F i ^ 2)
+          - 2 * (flux r π i j * (F i * (F j - F i))) := fun i j => by ring
+    have h5 : ∑ i, ∑ j, flux r π i j * (F i * (F j - F i))
+        = ∑ i, π i * F i * (c - driftOut r d i) := by
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [sub_driftOut hFP, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      unfold flux
+      split_ifs <;> ring
+    simp only [e, Finset.sum_sub_distrib (s := Finset.univ), ← Finset.mul_sum]
+    rw [sum_flux_mul_sub hπ fun i => F i ^ 2, h5]
+    have h6 : ∑ i, π i * F i * (c - driftOut r d i) = -∑ i, π i * F i * driftOut r d i := by
+      simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hFmean, zero_mul, zero_sub]
+    rw [h6]
+    ring
+  have e : ∀ i j, flux r π i j * (d i j + F j - F i) ^ 2
+      = flux r π i j * d i j ^ 2 + 2 * (flux r π i j * (d i j * F j))
+        - 2 * (flux r π i j * (d i j * F i)) + flux r π i j * (F j - F i) ^ 2 := fun i j => by
+    ring
+  simp only [currentVariance, e, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+    ← Finset.mul_sum]
+  rw [h1, h2, h3, h4]
+  ring
+
+/-- The sum of the first moments, weighted with a function of mean zero that solves Poisson's
+equation, stays bounded. The equation for the remainder of the first moment has a solution although
+the chain need not be irreducible: a function that the generator maps to `0` is constant along the
+jumps, so that `F` gives it the same current as to the whole system. -/
+private theorem exists_abs_sum_mul_moment_le (hr : IsRateMatrix r) (hd : IsDistribution π)
+    (hπ : IsStationaryDistribution r π) {m1 m2 : ℝ → ι → ℝ} (hm : IsCurrentMoments r d π m1 m2)
+    {F : ι → ℝ} {c : ℝ} (hFmean : ∑ i, π i * F i = 0)
+    (hFP : ∀ i, ∑ j, (if i = j then 0 else r i j) * (d i j + F j - F i) = c) :
+    ∃ C, ∀ t, 0 ≤ t → |∑ i, F i * m1 t i| ≤ C := by
+  have horth : ∀ h : ι → ℝ, (∀ i, ∑ j, (if i = j then 0 else r i j) * (h j - h i) = 0) →
+      ∑ i, h i * (c * π i - gainIn r d π i) = 0 := by
+    intro h hh
+    have h0 := flux_mul_sub_eq_zero hr hd.nonneg hπ hh
+    have h1 : ∑ i, h i * gainIn r d π i = ∑ j, π j * h j * driftOut r d j := by
+      simp only [gainIn, Finset.mul_sum]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [driftOut, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      have e : flux r π j i = π j * (if j = i then 0 else r j i) := by
+        unfold flux
+        split_ifs <;> ring
+      linear_combination d j i * h0 j i + h j * d j i * e
+    have h2 : ∑ j, π j * h j * (c - driftOut r d j) = 0 := by
+      rw [← sum_flux_mul_sub hπ fun i => h i * F i]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [sub_driftOut hFP, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      have e' : flux r π j i = π j * (if j = i then 0 else r j i) := by
+        unfold flux
+        split_ifs <;> ring
+      linear_combination (-F i) * h0 j i - h j * (F i - F j) * e'
+    have h3 : ∑ i, h i * (c * π i - gainIn r d π i) = ∑ j, π j * h j * (c - driftOut r d j) := by
+      simp only [mul_sub, Finset.sum_sub_distrib, h1]
+      congr 1
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [h3, h2]
+  obtain ⟨estar, hestar⟩ := exists_masterRHS_eq horth
+  set w : ℝ → ι → ℝ := fun t i => m1 t i - c * t * π i - estar i with hw
+  have hwd : ∀ t i, HasDerivAt (fun u => w u i) (masterRHS r (w t) i) t := fun t i => by
+    have h := ((hm.first t i).sub (((hasDerivAt_id t).const_mul c).mul_const (π i))).sub_const
+      (estar i)
+    have hlin : masterRHS r (w t) i
+        = masterRHS r (m1 t) i - c * t * masterRHS r π i - masterRHS r estar i := by
+      simp only [masterRHS, Finset.mul_sum, ← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      simp only [flux, hw]
+      split_ifs <;> ring
+    have e : masterRHS r (m1 t) i + ∑ j, flux r π j i * d j i - c * 1 * π i
+        = masterRHS r (w t) i := by
+      rw [hlin, hπ i, hestar i]
+      simp only [gainIn]
+      ring
+    rw [e] at h
+    exact h
+  refine ⟨∑ i, |F i| * (∑ j, |w 0 j| + |estar i|), fun t ht => ?_⟩
+  have h1 : ∑ i, F i * m1 t i = ∑ i, F i * (w t i + estar i) := by
+    have h2 : ∑ i, F i * (c * t * π i) = 0 := by
+      have e : ∀ i, F i * (c * t * π i) = c * t * (π i * F i) := fun i => by ring
+      simp only [e, ← Finset.mul_sum, hFmean, mul_zero]
+    have e : ∀ i, F i * m1 t i = F i * (w t i + estar i) + F i * (c * t * π i) := fun i => by
+      simp only [hw]
+      ring
+    simp only [e, Finset.sum_add_distrib, h2, add_zero]
+  rw [h1]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [abs_mul]
+  refine mul_le_mul_of_nonneg_left ((abs_add_le _ _).trans ?_) (abs_nonneg _)
+  exact add_le_add_left (abs_le_of_solves hr hwd ht i) _
+
 /-- **The variance of the accumulated current grows like `V t`**: `Var(J_t) / t → V`. The rates
 need not be irreducible: it is enough that the Poisson equation has a solution. -/
 theorem tendsto_variance_div (hr : IsRateMatrix r) (hd : IsDistribution π)
@@ -270,180 +465,7 @@ theorem tendsto_variance_div (hr : IsRateMatrix r) (hd : IsDistribution π)
     Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by
       rw [add_sub_assoc, hsub, ← add_sub_assoc]
   rw [← hV]
-  set b : ι → ℝ := fun i => ∑ j, (if i = j then 0 else r i j) * d i j with hb
-  set gain : ι → ℝ := fun i => ∑ j, flux r π j i * d j i with hgain
-  set K := ∑ i, F i * gain i with hK
-  set A2 := ∑ i, ∑ j, flux r π j i * d j i ^ 2 with hA2
-  have hjump : ∀ v : ι → ℝ, ∑ i, ∑ j, flux r v j i * d j i = ∑ j, v j * b j := fun v => by
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [hb, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    unfold flux
-    split_ifs <;> ring
-  have hpb : ∑ j, π j * b j = c := by
-    rw [← hjump, hc, meanCurrent_eq hanti, Finset.sum_comm]
-  have hgsum : ∑ i, gain i = c := by rw [hgain, hjump, hpb]
-  have hM1 : ∀ t, ∑ i, m1 t i = c * t := fun t => sum_first_moment hanti hm t
-  -- the derivative of `∑ F m1`
-  have hLF : ∀ v : ι → ℝ, ∑ i, F i * masterRHS r v i = ∑ j, v j * (c - b j) := fun v => by
-    have h1 : ∑ i, F i * masterRHS r v i = ∑ i, ∑ j, flux r v i j * (F j - F i) := by
-      simp only [mul_comm (F _), sum_masterRHS_mul_eq]
-    rw [h1]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    have h2 : c - b i = ∑ j, (if i = j then 0 else r i j) * (F j - F i) := by
-      rw [← hFP i, hb, ← Finset.sum_sub_distrib]
-      exact Finset.sum_congr rfl fun j _ => by ring
-    rw [h2, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    unfold flux
-    split_ifs <;> ring
-  have hGd : ∀ t, HasDerivAt (fun u => ∑ i, F i * m1 u i)
-      (c * (c * t) - ∑ j, m1 t j * b j + K) t := fun t => by
-    have h := HasDerivAt.fun_sum (u := Finset.univ) fun i _ => (hm.first t i).const_mul (F i)
-    have e : ∑ i, F i * (masterRHS r (m1 t) i + ∑ j, flux r π j i * d j i)
-        = c * (c * t) - ∑ j, m1 t j * b j + K := by
-      simp only [mul_add, Finset.sum_add_distrib, hLF, mul_sub, Finset.sum_sub_distrib,
-        ← Finset.sum_mul, hM1]
-      rw [hK, hgain]
-      ring
-    rwa [e] at h
-  -- the variance is `V t - 2 ∑ F m1`
-  have hM2 : ∀ t, ∑ i, m2 t i
-      = c ^ 2 * t ^ 2 + (2 * K + A2) * t - 2 * ∑ i, F i * m1 t i := by
-    intro t
-    have hz : ∀ s, HasDerivAt (fun u => ∑ i, m2 u i - c ^ 2 * u ^ 2 - (2 * K + A2) * u
-        + 2 * ∑ i, F i * m1 u i) 0 s := fun s => by
-      have h2 := HasDerivAt.fun_sum (u := Finset.univ) fun i _ => hm.second s i
-      have e : ∑ i, (masterRHS r (m2 s) i + 2 * ∑ j, flux r (m1 s) j i * d j i
-            + ∑ j, flux r π j i * d j i ^ 2)
-          = 2 * (∑ j, m1 s j * b j) + A2 := by
-        simp only [Finset.sum_add_distrib, sum_masterRHS, zero_add, ← Finset.mul_sum, hjump, hA2]
-      rw [e] at h2
-      have h := ((h2.sub ((hasDerivAt_pow 2 s).const_mul (c ^ 2))).sub
-        ((hasDerivAt_id s).const_mul (2 * K + A2))).add ((hGd s).const_mul 2)
-      have e0 : 2 * ∑ j, m1 s j * b j + A2 - c ^ 2 * (((2 : ℕ) : ℝ) * s ^ (2 - 1))
-          - (2 * K + A2) * 1 + 2 * (c * (c * s) - ∑ j, m1 s j * b j + K) = 0 := by
-        norm_num
-        ring
-      rw [e0] at h
-      exact h
-    have h := is_const_of_deriv_eq_zero (fun s => (hz s).differentiableAt)
-      (fun s => (hz s).deriv) t 0
-    simp only [hm.initial_first, hm.initial_second, Finset.sum_const_zero, mul_zero,
-      zero_pow two_ne_zero, sub_self, add_zero] at h
-    linarith
-  -- `V = A2 + 2 K`
-  have hVK : currentVariance r π d F = A2 + 2 * K := by
-    have h1 : ∑ i, ∑ j, flux r π i j * d i j ^ 2 = A2 := by
-      rw [hA2, Finset.sum_comm]
-    have h2 : ∑ i, ∑ j, flux r π i j * (d i j * F j) = K := by
-      rw [hK, Finset.sum_comm]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [hgain, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun j _ => by ring
-    have h3 : ∑ i, ∑ j, flux r π i j * (d i j * F i) = ∑ i, π i * F i * b i := by
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [hb, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      unfold flux
-      split_ifs <;> ring
-    have h4 : ∑ i, ∑ j, flux r π i j * (F j - F i) ^ 2 = 2 * ∑ i, π i * F i * b i := by
-      have e : ∀ i j, flux r π i j * (F j - F i) ^ 2
-          = flux r π i j * (F j ^ 2 - F i ^ 2)
-            - 2 * (flux r π i j * (F i * (F j - F i))) := fun i j => by ring
-      have h5 : ∑ i, ∑ j, flux r π i j * (F i * (F j - F i))
-          = ∑ i, π i * F i * (c - b i) := by
-        refine Finset.sum_congr rfl fun i _ => ?_
-        have h2 : c - b i = ∑ j, (if i = j then 0 else r i j) * (F j - F i) := by
-          rw [← hFP i, hb, ← Finset.sum_sub_distrib]
-          exact Finset.sum_congr rfl fun j _ => by ring
-        rw [h2, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        unfold flux
-        split_ifs <;> ring
-      simp only [e, Finset.sum_sub_distrib (s := Finset.univ), ← Finset.mul_sum]
-      rw [sum_flux_mul_sub hπ fun i => F i ^ 2, h5]
-      have h6 : ∑ i, π i * F i * (c - b i) = -∑ i, π i * F i * b i := by
-        simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hFmean, zero_mul, zero_sub]
-      rw [h6]
-      ring
-    have e : ∀ i j, flux r π i j * (d i j + F j - F i) ^ 2
-        = flux r π i j * d i j ^ 2 + 2 * (flux r π i j * (d i j * F j))
-          - 2 * (flux r π i j * (d i j * F i)) + flux r π i j * (F j - F i) ^ 2 := fun i j => by
-      ring
-    simp only [currentVariance, e, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-      ← Finset.mul_sum]
-    rw [h1, h2, h3, h4]
-    ring
-  -- `∑ F m1` stays bounded
-  -- the equation for `e` has a solution although the chain need not be irreducible: a function
-  -- that the generator maps to `0` is constant along the jumps, so that `f` gives it the same
-  -- current as to the whole system
-  have horth : ∀ h : ι → ℝ, (∀ i, ∑ j, (if i = j then 0 else r i j) * (h j - h i) = 0) →
-      ∑ i, h i * (c * π i - gain i) = 0 := by
-    intro h hh
-    have h0 := flux_mul_sub_eq_zero hr hd.nonneg hπ hh
-    have h1 : ∑ i, h i * gain i = ∑ j, π j * h j * b j := by
-      simp only [hgain, Finset.mul_sum]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [hb, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      have e : flux r π j i = π j * (if j = i then 0 else r j i) := by
-        unfold flux
-        split_ifs <;> ring
-      linear_combination d j i * h0 j i + h j * d j i * e
-    have h2 : ∑ j, π j * h j * (c - b j) = 0 := by
-      rw [← sum_flux_mul_sub hπ fun i => h i * F i]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      have e : c - b j = ∑ i, (if j = i then 0 else r j i) * (F i - F j) := by
-        rw [← hFP j, hb, ← Finset.sum_sub_distrib]
-        exact Finset.sum_congr rfl fun i _ => by ring
-      rw [e, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      have e' : flux r π j i = π j * (if j = i then 0 else r j i) := by
-        unfold flux
-        split_ifs <;> ring
-      linear_combination (-F i) * h0 j i - h j * (F i - F j) * e'
-    have h3 : ∑ i, h i * (c * π i - gain i) = ∑ j, π j * h j * (c - b j) := by
-      simp only [mul_sub, Finset.sum_sub_distrib, h1]
-      congr 1
-      exact Finset.sum_congr rfl fun i _ => by ring
-    rw [h3, h2]
-  obtain ⟨estar, hestar⟩ := exists_masterRHS_eq horth
-  set w : ℝ → ι → ℝ := fun t i => m1 t i - c * t * π i - estar i with hw
-  have hwd : ∀ t i, HasDerivAt (fun u => w u i) (masterRHS r (w t) i) t := fun t i => by
-    have h := ((hm.first t i).sub (((hasDerivAt_id t).const_mul c).mul_const (π i))).sub_const
-      (estar i)
-    have hlin : masterRHS r (w t) i
-        = masterRHS r (m1 t) i - c * t * masterRHS r π i - masterRHS r estar i := by
-      simp only [masterRHS, Finset.mul_sum, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      simp only [flux, hw]
-      split_ifs <;> ring
-    have e : masterRHS r (m1 t) i + ∑ j, flux r π j i * d j i - c * 1 * π i
-        = masterRHS r (w t) i := by
-      rw [hlin, hπ i, hestar i, hgain]
-      ring
-    rw [e] at h
-    exact h
-  set C := ∑ i, |F i| * (∑ j, |w 0 j| + |estar i|) with hC
-  have hbound : ∀ t, 0 ≤ t → |∑ i, F i * m1 t i| ≤ C := by
-    intro t ht
-    have h1 : ∑ i, F i * m1 t i = ∑ i, F i * (w t i + estar i) := by
-      have h2 : ∑ i, F i * (c * t * π i) = 0 := by
-        have e : ∀ i, F i * (c * t * π i) = c * t * (π i * F i) := fun i => by ring
-        simp only [e, ← Finset.mul_sum, hFmean, mul_zero]
-      have e : ∀ i, F i * m1 t i = F i * (w t i + estar i) + F i * (c * t * π i) := fun i => by
-        simp only [hw]
-        ring
-      simp only [e, Finset.sum_add_distrib, h2, add_zero]
-    rw [h1]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-    rw [abs_mul]
-    refine mul_le_mul_of_nonneg_left ((abs_add_le _ _).trans ?_) (abs_nonneg _)
-    exact add_le_add_left (abs_le_of_solves hr hwd ht i) _
+  obtain ⟨C, hbound⟩ := exists_abs_sum_mul_moment_le hr hd hπ hm hFmean hFP
   have hlim : Tendsto (fun t => (∑ i, F i * m1 t i) / t) atTop (𝓝 0) := by
     refine squeeze_zero_norm' (a := fun t => C / t) ?_ (tendsto_id.const_div_atTop C)
     filter_upwards [eventually_gt_atTop 0] with t ht
@@ -454,7 +476,8 @@ theorem tendsto_variance_div (hr : IsRateMatrix r) (hd : IsDistribution π)
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with t ht
   have ht' := ht.ne'
-  rw [accumulatedVariance, hM1, hM2, hVK]
+  rw [accumulatedVariance, sum_first_moment hanti hm, ← hc,
+    sum_second_moment hanti hm hFP hc, currentVariance_eq_of_poisson hπ hFmean hFP]
   field_simp
   ring
 

@@ -72,9 +72,6 @@ noncomputable def curvaturePerturbation (a : ScaleFactor) (φ₀ A D : ℝ → �
 
 variable {a : ScaleFactor} {κ k η : ℝ} {V φ₀ A D R π : ℝ → ℝ}
 
-theorem contDiffOn_hubbleRate (a : ScaleFactor) : ContDiffOn ℝ ∞ (hubbleRate a) a.times :=
-  a.contDiffOn_deriv.div a.smooth fun _ h => a.ne_zero h
-
 /-- `z = a φ₀'/ℋ` is smooth. -/
 theorem contDiffOn_mukhanovRatio (hb : IsRollingBackground a κ V φ₀) :
     ContDiffOn ℝ ∞ (fun η => a.toFun η * deriv φ₀ η / hubbleRate a η) a.times :=

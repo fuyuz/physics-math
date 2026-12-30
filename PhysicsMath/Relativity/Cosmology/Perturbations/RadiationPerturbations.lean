@@ -56,14 +56,16 @@ variable {κ k Φ₀ η C : ℝ} {A E W : ℝ → ℝ}
 noncomputable def radiationPotential (k Φ₀ η : ℝ) : ℝ :=
   3 * Φ₀ * ((Real.sin (k * η / √3) - k * η / √3 * Real.cos (k * η / √3)) / (k * η / √3) ^ 3)
 
-/-- `ℋ = 1/η` for `a = C η`. -/
-theorem hubbleRate_linear (hC : 0 < C) (η : ℝ) :
-    hubbleRate (linearScaleFactor C hC) η = 1 / η := by
-  have h : HasDerivAt (linearScaleFactor C hC).toFun C η := by
-    simpa using! (hasDerivAt_id η).const_mul C
-  rw [hubbleRate, h.deriv]
-  change C / (C * η) = 1 / η
-  rw [div_mul_cancel_left₀ hC.ne', one_div]
+/-- The potential does not depend on the sign of the wave number. -/
+private theorem radiationPotential_neg (k Φ₀ : ℝ) :
+    radiationPotential (-k) Φ₀ = radiationPotential k Φ₀ := by
+  funext η
+  have h : -k * η / √3 = -(k * η / √3) := by ring
+  rw [radiationPotential, radiationPotential, h]
+  generalize k * η / √3 = x
+  rw [Real.sin_neg, Real.cos_neg, neg_mul,
+    show -Real.sin x - -(x * Real.cos x) = -(Real.sin x - x * Real.cos x) by ring,
+    Odd.neg_pow (by decide : Odd 3), neg_div_neg_eq]
 
 private theorem deriv_hubbleRate_linear (hC : 0 < C) (hη : 0 < η) :
     deriv (hubbleRate (linearScaleFactor C hC)) η = -(1 / η ^ 2) := by
@@ -298,11 +300,14 @@ theorem IsFluidPotential.eqOn_radiationPotential {hC : 0 < C}
 
 /-- **The potential far inside the horizon** is a sound wave that decays like `x⁻²`:
 `x² Φ + 3 Φ₀ cos x → 0`. -/
-theorem tendsto_sq_mul_radiationPotential (hk : 0 < k) (Φ₀ : ℝ) :
+theorem tendsto_sq_mul_radiationPotential (hk : k ≠ 0) (Φ₀ : ℝ) :
     Tendsto (fun η => (k * η / √3) ^ 2 * radiationPotential k Φ₀ η
       + 3 * Φ₀ * Real.cos (k * η / √3)) atTop (𝓝 0) := by
+  wlog hk0 : 0 < k generalizing k
+  · refine (this (neg_ne_zero.2 hk) (neg_pos.2 (hk.lt_or_gt.resolve_right hk0))).congr fun η => ?_
+    rw [radiationPotential_neg, neg_mul, neg_div, neg_sq, Real.cos_neg]
   have hx : Tendsto (fun η => k * η / √3) atTop atTop :=
-    (tendsto_id.const_mul_atTop hk).atTop_div_const (Real.sqrt_pos.2 three_pos)
+    (tendsto_id.const_mul_atTop hk0).atTop_div_const (Real.sqrt_pos.2 three_pos)
   have h : Tendsto (fun η => Real.sin (k * η / √3) / (k * η / √3)) atTop (𝓝 0) := by
     refine squeeze_zero_norm' ?_ (tendsto_inv_atTop_zero.comp hx)
     filter_upwards [hx.eventually_gt_atTop 0] with η hη
@@ -320,10 +325,13 @@ theorem tendsto_sq_mul_radiationPotential (hk : 0 < k) (Φ₀ : ℝ) :
 
 /-- **The sound wave decays**: the potential tends to zero long after the wave has entered the
 horizon. -/
-theorem tendsto_radiationPotential_atTop (hk : 0 < k) (Φ₀ : ℝ) :
+theorem tendsto_radiationPotential_atTop (hk : k ≠ 0) (Φ₀ : ℝ) :
     Tendsto (radiationPotential k Φ₀) atTop (𝓝 0) := by
+  wlog hk0 : 0 < k generalizing k
+  · refine (this (neg_ne_zero.2 hk) (neg_pos.2 (hk.lt_or_gt.resolve_right hk0))).congr fun η => ?_
+    rw [radiationPotential_neg]
   have hx : Tendsto (fun η => k * η / √3) atTop atTop :=
-    (tendsto_id.const_mul_atTop hk).atTop_div_const (Real.sqrt_pos.2 three_pos)
+    (tendsto_id.const_mul_atTop hk0).atTop_div_const (Real.sqrt_pos.2 three_pos)
   have h2 : Tendsto (fun η => ((k * η / √3) ^ 2)⁻¹) atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp hx)
   have hc : Tendsto (fun η => ((k * η / √3) ^ 2)⁻¹ * Real.cos (k * η / √3)) atTop (𝓝 0) := by
@@ -362,15 +370,22 @@ theorem radiation_densityContrast (hκ : κ ≠ 0) {hC : 0 < C}
 `δρ/ρ - 6 Φ₀ cos x → 0`. -/
 theorem tendsto_radiation_densityContrast (hκ : κ ≠ 0) {hC : 0 < C}
     (h : IsFluidWaveSolution (linearScaleFactor C hC) κ (fun η => 3 / (κ * C ^ 2 * η ^ 4))
-      (fun η => 3 / (κ * C ^ 2 * η ^ 4) / 3) (fun _ => 1 / 3) k A E W) (hk : 0 < k)
+      (fun η => 3 / (κ * C ^ 2 * η ^ 4) / 3) (fun _ => 1 / 3) k A E W) (hk : k ≠ 0)
     (hA : EqOn A (radiationPotential k Φ₀) (Ioi 0)) :
     Tendsto (fun η => E η / (3 / (κ * C ^ 2 * η ^ 4)) - 6 * Φ₀ * Real.cos (k * η / √3))
       atTop (𝓝 0) := by
-  set q := k / √3 with hqdef
-  have hq : 0 < q := div_pos hk (Real.sqrt_pos.2 three_pos)
-  have hx : ∀ η, k * η / √3 = q * η := fun η => (div_mul_eq_mul_div _ _ _).symm
+  have hkabs : 0 < |k| := abs_pos.2 hk
+  have hR : radiationPotential k Φ₀ = radiationPotential |k| Φ₀ := by
+    rcases abs_choice k with e | e <;> rw [e]
+    rw [radiationPotential_neg]
+  have hcos : ∀ η, Real.cos (k * η / √3) = Real.cos (|k| * η / √3) := fun η => by
+    rcases abs_choice k with e | e <;> rw [e]
+    rw [neg_mul, neg_div, Real.cos_neg]
+  set q := |k| / √3 with hqdef
+  have hq : 0 < q := div_pos hkabs (Real.sqrt_pos.2 three_pos)
+  have hx : ∀ η, |k| * η / √3 = q * η := fun η => (div_mul_eq_mul_div _ _ _).symm
   have hk2 : k ^ 2 = 3 * q ^ 2 := by
-    rw [hqdef, div_pow, Real.sq_sqrt zero_le_three]
+    rw [hqdef, div_pow, Real.sq_sqrt zero_le_three, sq_abs]
     ring
   have hxt : Tendsto (fun η => q * η) atTop atTop := tendsto_id.const_mul_atTop hq
   have hinv := tendsto_inv_atTop_zero.comp hxt
@@ -384,15 +399,16 @@ theorem tendsto_radiation_densityContrast (hκ : κ ≠ 0) {hC : 0 < C}
   have hs := bound Real.sin Real.abs_sin_le_one
   have hc := bound Real.cos Real.abs_cos_le_one
   -- `δ - 6 Φ₀ cos x` in terms of quantities that tend to zero
-  have key : Tendsto (fun η => -(2 * ((q * η) ^ 2 * radiationPotential k Φ₀ η
+  have key : Tendsto (fun η => -(2 * ((q * η) ^ 2 * radiationPotential |k| Φ₀ η
         + 3 * Φ₀ * Real.cos (q * η)))
-      - 2 * radiationPotential k Φ₀ η
+      - 2 * radiationPotential |k| Φ₀ η
       - 6 * Φ₀ * (Real.sin (q * η) * (q * η)⁻¹ - 3 * (Real.sin (q * η) * (q * η)⁻¹) * (q * η)⁻¹
           ^ 2 + 3 * (Real.cos (q * η) * (q * η)⁻¹) * (q * η)⁻¹)) atTop
       (𝓝 (-(2 * 0) - 2 * 0 - 6 * Φ₀ * (0 - 3 * 0 * 0 ^ 2 + 3 * 0 * 0))) := by
-    have h1 := tendsto_sq_mul_radiationPotential hk Φ₀
+    have h1 := tendsto_sq_mul_radiationPotential hkabs.ne' Φ₀
     simp only [hx] at h1
-    exact (((h1.const_mul 2).neg).sub ((tendsto_radiationPotential_atTop hk Φ₀).const_mul 2)).sub
+    exact (((h1.const_mul 2).neg).sub
+      ((tendsto_radiationPotential_atTop hkabs.ne' Φ₀).const_mul 2)).sub
       (((hs.sub ((hs.const_mul 3).mul (hinv.pow 2))).add ((hc.const_mul 3).mul hinv)).const_mul _)
   have e0 : (-(2 * 0) - 2 * 0 - 6 * Φ₀ * (0 - 3 * 0 * 0 ^ 2 + 3 * 0 * 0) : ℝ) = 0 := by ring
   rw [e0] at key
@@ -400,14 +416,14 @@ theorem tendsto_radiation_densityContrast (hκ : κ ≠ 0) {hC : 0 < C}
   filter_upwards [eventually_gt_atTop 0] with η hη
   have h0 := hη.ne'
   have hq0 := hq.ne'
-  have hd : HasDerivAt (radiationPotential k Φ₀)
+  have hd : HasDerivAt (radiationPotential |k| Φ₀)
       (3 * Φ₀ * (q * (Real.sin (q * η) / (q * η) ^ 2 - 3 * Real.sin (q * η) / (q * η) ^ 4
         + 3 * Real.cos (q * η) / (q * η) ^ 3))) η := by
     rw [radiationPotential_eq]
     exact (solutions_radiation hq0 h0).1.const_mul _
   have dA : deriv A η = _ :=
-    (hd.congr_of_eventuallyEq (hA.eventuallyEq_of_mem (Ioi_mem_nhds hη))).deriv
-  rw [radiation_densityContrast hκ h hη, dA, hA hη, hk2, hx]
+    (hd.congr_of_eventuallyEq ((hR ▸ hA).eventuallyEq_of_mem (Ioi_mem_nhds hη))).deriv
+  rw [radiation_densityContrast hκ h hη, dA, hA hη, hR, hk2, hcos, hx]
   field_simp
   ring
 

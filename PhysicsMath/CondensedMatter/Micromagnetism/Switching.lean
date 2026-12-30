@@ -135,13 +135,6 @@ private theorem exists_coordinate (hα : α ≠ 0) (h : IsAxialSolution γ α B 
   conv_lhs => rw [hx t]
   rfl
 
-private theorem tendsto_inv_cosh {u : ℝ → ℝ} (hu : Tendsto u atTop atTop) :
-    Tendsto (fun t => (cosh (u t))⁻¹) atTop (𝓝 0) := by
-  refine Tendsto.inv_tendsto_atTop ?_
-  refine tendsto_atTop_mono (fun t => ?_) (tendsto_exp_atTop.comp hu |>.atTop_div_const two_pos)
-  rw [Function.comp_apply, cosh_eq]
-  linarith [exp_pos (-u t)]
-
 /-- **Reversal**: if `κ(m_z(0)) > 0` and `κ(1) > 0`, where `κ(z) = αγ(B + B_K z) - a`, then `m`
 tends to `e_z`. -/
 theorem IsAxialSolution.tendsto_north (hα : α ≠ 0) (h : IsAxialSolution γ α B BK a x)
@@ -184,7 +177,7 @@ theorem IsAxialSolution.tendsto_north (hα : α ≠ 0) (h : IsAxialSolution γ �
     refine tendsto_atTop_mono' atTop ?_
       (tendsto_atTop_add_const_left atTop (u 0) (tendsto_id.const_mul_atTop hc0))
     filter_upwards [eventually_ge_atTop 0] with t ht using hlow t ht
-  have hinv := tendsto_inv_cosh hut
+  have hinv := tendsto_inv_cosh_atTop.comp hut
   refine tendsto_pi_nhds.2 fun i => ?_
   fin_cases i <;> simp only [Fin.reduceFinMk, cons_val]
   · refine squeeze_zero_norm (fun t => ?_) hinv

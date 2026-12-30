@@ -79,10 +79,10 @@ noncomputable def curvatureSpectrum (hb : IsRollingBackground a κ V φ₀) (v :
 /-! ### A constant ratio `φ₀'/ℋ` -/
 
 theorem curvatureScaleFactor_of_const (hb : IsRollingBackground a κ V φ₀)
-    (hc : ∀ η ∈ a.times, deriv φ₀ η / hubbleRate a η = c) (hη : η ∈ a.times) :
+    (hc : deriv φ₀ η / hubbleRate a η = c) (hη : η ∈ a.times) :
     (curvatureScaleFactor hb).toFun η = |c| * a.toFun η := by
   change |a.toFun η * deriv φ₀ η / hubbleRate a η| = _
-  rw [mul_div_assoc, hc η hη, abs_mul, abs_of_pos (a.pos η hη), mul_comm]
+  rw [mul_div_assoc, hc, abs_mul, abs_of_pos (a.pos η hη), mul_comm]
 
 /-- If `φ₀'/ℋ` is constant, the modes of `v` are those of a massless field. -/
 theorem modeCoefficient_curvature_of_const (hb : IsRollingBackground a κ V φ₀)
@@ -93,18 +93,18 @@ theorem modeCoefficient_curvature_of_const (hb : IsRollingBackground a κ V φ�
     exact div_ne_zero (hb.rolling η hη) (hb.hubble_ne η hη)
   have e : ∀ s ∈ a.times, (curvatureScaleFactor hb).toFun =ᶠ[𝓝 s] fun t => |c| * a.toFun t :=
     fun s hs => Filter.eventuallyEq_of_mem (a.isOpen_times.mem_nhds hs) fun t ht =>
-      curvatureScaleFactor_of_const hb hc ht
+      curvatureScaleFactor_of_const hb (hc t ht) ht
   have e1 : deriv (curvatureScaleFactor hb).toFun =ᶠ[𝓝 η] fun t => |c| * deriv a.toFun t :=
     Filter.eventuallyEq_of_mem (a.isOpen_times.mem_nhds hη) fun s hs =>
       (e s hs).deriv_eq.trans (deriv_const_mul_field _)
   have e2 : deriv (deriv (curvatureScaleFactor hb).toFun) η = |c| * deriv (deriv a.toFun) η :=
     e1.deriv_eq.trans (deriv_const_mul_field _)
   simp only [modeCoefficient, Pi.zero_apply, mul_zero, e2,
-    curvatureScaleFactor_of_const hb hc hη, mul_div_mul_left _ _ hc0]
+    curvatureScaleFactor_of_const hb (hc η hη) hη, mul_div_mul_left _ _ hc0]
 
 /-- **For a constant `φ₀'/ℋ = c` the spectrum of `ℛ` is that of the massless field over `c²`.** -/
 theorem curvatureSpectrum_of_const (hb : IsRollingBackground a κ V φ₀)
-    (hc : ∀ η ∈ a.times, deriv φ₀ η / hubbleRate a η = c) (hη : η ∈ a.times) (v : ℝ → ℂ) :
+    (hc : deriv φ₀ η / hubbleRate a η = c) (hη : η ∈ a.times) (v : ℝ → ℂ) :
     curvatureSpectrum hb v k η = fluctuationSpectrum a v k η / c ^ 2 := by
   rw [curvatureSpectrum, fluctuationSpectrum, fluctuationSpectrum,
     curvatureScaleFactor_of_const hb hc hη, Complex.ofReal_mul, Complex.normSq_div,
@@ -263,7 +263,7 @@ private theorem powerLawConformal_ratio_sq (hp : 1 < p) (hκ : 0 < κ) :
 theorem powerLaw_curvatureSpectrum_eq (hp : 1 < p) (hκ : 0 < κ) (hη : η < 0) (v : ℝ → ℂ) :
     curvatureSpectrum (isRollingBackground_powerLaw hp hκ) v k η
       = κ * p / 2 * fluctuationSpectrum (powerLawConformalScaleFactor p hp) v k η := by
-  rw [curvatureSpectrum_of_const _ (fun s hs => powerLawConformal_ratio hp hs) hη,
+  rw [curvatureSpectrum_of_const _ (powerLawConformal_ratio hp hη) hη,
     powerLawConformal_ratio_sq hp hκ, div_div_eq_mul_div]
   ring
 

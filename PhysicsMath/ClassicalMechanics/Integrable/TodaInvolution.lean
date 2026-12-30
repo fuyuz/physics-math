@@ -157,128 +157,167 @@ private theorem fderiv_todaInvariant (n : ℕ) (x v : Phase (Fin N → ℝ)) :
   simp only [zero_smul, add_zero] at h2
   exact h1.unique h2
 
+private theorem isSymm_todaL_pow (q p : Fin N → ℝ) (n : ℕ) : (todaL q p ^ n).IsSymm := by
+  have Ls : (todaL q p).IsSymm := by
+    ext i k
+    simp [todaL, tridiagonal, tridiagonalEntry_comm (k : ℕ)]
+  exact Ls.pow _
+
+/-- The differential of `tr Lⁿ` in terms of the entries of `Lⁿ⁻¹`. -/
+private theorem fderiv_todaInvariant_sum (n : ℕ) (x v : Phase (Fin N → ℝ)) :
+    fderiv ℝ (todaInvariant N n) x v = n * ∑ k ∈ range N,
+      (entryExtend (todaL x.1 (todaMomentum x) ^ (n - 1)) k k
+          * (-extendZero (todaMomentum v) k / 2)
+        + 2 * (flaschkaA x.1 k * (extendZero v.1 (k - 1) - extendZero v.1 k) / 2
+          * entryExtend (todaL x.1 (todaMomentum x) ^ (n - 1)) (k - 1) k)) := by
+  set L := todaL x.1 (todaMomentum x) with hL
+  set M := L ^ (n - 1) with hM
+  set a := flaschkaA x.1 with ha
+  have a0 : a 0 = 0 := flaschkaA_zero _
+  have aN : a N = 0 := by simp [ha, flaschkaA, todaBond_length]
+  have Ms : M.IsSymm := isSymm_todaL_pow _ _ _
+  rw [fderiv_todaInvariant, ← hL, ← hM, todaLDeriv,
+    trace_mul_tridiagonal Ms (by simp [← ha, a0]) (by simp [← ha, aN])]
+  rfl
+
+/-- The velocities of the flow of `tr Lⁿ`. -/
+private theorem poissonTensor_todaInvariant_fst (n : ℕ) (x : Phase (Fin N → ℝ)) (i : Fin N) :
+    (poissonTensor (fderiv ℝ (todaInvariant N n) x)).1 i
+      = -(n * (todaL x.1 (todaMomentum x) ^ (n - 1)) i i) / 2 := by
+  set M := todaL x.1 (todaMomentum x) ^ (n - 1) with hM
+  set V := poissonTensor (fderiv ℝ (todaInvariant N n) x) with hV
+  have h : V.1 i = fderiv ℝ (todaInvariant N n) x (0, ContinuousLinearMap.proj i) := by
+    have := apply_evalDual_symm
+      ((fderiv ℝ (todaInvariant N n) x).comp (.inr ℝ (Fin N → ℝ) (StrongDual ℝ (Fin N → ℝ))))
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N => ℝ) i)
+    rw [hV, poissonTensor_apply]
+    exact this
+  have mom : ∀ k ∈ range N, extendZero (todaMomentum
+      ((0, ContinuousLinearMap.proj i) : Phase (Fin N → ℝ))) k
+        = if k = i then 1 else 0 := by
+    intro k hk
+    rw [mem_range] at hk
+    simp only [extendZero, dite_eq_left hk, todaMomentum, ContinuousLinearMap.proj_apply,
+      Pi.single_apply, Fin.ext_iff, eq_comm]
+  have z : ∀ k : ℕ, extendZero (0 : Fin N → ℝ) k = 0 := fun k => by simp [extendZero]
+  rw [h, fderiv_todaInvariant_sum, ← hM]
+  simp only [z, sub_self, mul_zero, zero_div, zero_mul, add_zero]
+  rw [sum_congr rfl fun k hk => by rw [mom k hk], sum_eq_single (i : ℕ)]
+  · rw [ite_eq_left rfl, entryExtend_fin]
+    ring
+  · intro k _ hk
+    rw [ite_eq_right hk]
+    ring
+  · exact fun h => absurd (mem_range.2 i.2) h
+
+/-- The forces of the flow of `tr Lⁿ`. -/
+private theorem todaMomentum_poissonTensor_todaInvariant (n : ℕ) (x : Phase (Fin N → ℝ))
+    (i : Fin N) :
+    todaMomentum (poissonTensor (fderiv ℝ (todaInvariant N n) x)) i
+      = -(n * (flaschkaA x.1 (i + 1)
+          * entryExtend (todaL x.1 (todaMomentum x) ^ (n - 1)) i (i + 1)
+        - flaschkaA x.1 i * entryExtend (todaL x.1 (todaMomentum x) ^ (n - 1)) (i - 1) i)) := by
+  set L := todaL x.1 (todaMomentum x) with hL
+  set M := L ^ (n - 1) with hM
+  set a := flaschkaA x.1 with ha
+  have a0 : a 0 = 0 := flaschkaA_zero _
+  have aN : a N = 0 := by simp [ha, flaschkaA, todaBond_length]
+  set V := poissonTensor (fderiv ℝ (todaInvariant N n) x) with hV
+  have h : todaMomentum V i = -fderiv ℝ (todaInvariant N n) x (Pi.single i 1, 0) := by
+    rw [todaMomentum, hV, poissonTensor_apply]
+    rfl
+  have z : ∀ k : ℕ, extendZero (todaMomentum
+      ((Pi.single i 1, 0) : Phase (Fin N → ℝ))) k = 0 := fun k => by
+    simp [extendZero, todaMomentum]
+  have pos : ∀ k : ℕ, extendZero (Pi.single i (1 : ℝ)) k = if k = i then 1 else 0 := by
+    intro k
+    unfold extendZero
+    split_ifs with h1 h2 h2
+    · simp [h2]
+    · simp [Fin.ext_iff, h2]
+    · exact absurd i.2 (h2 ▸ h1)
+    · rfl
+  -- only the two bonds of the particle `i` contribute
+  have term : ∀ k, 2 * (a k * ((if k - 1 = (i : ℕ) then 1 else 0)
+        - if k = (i : ℕ) then 1 else 0) / 2 * entryExtend M (k - 1) k)
+      = (if k = i + 1 then a k * entryExtend M (k - 1) k else 0)
+        - if k = i then a k * entryExtend M (k - 1) k else 0 := by
+    intro k
+    rcases k with _ | k
+    · simp [a0]
+    · simp only [add_tsub_cancel_right, Nat.add_right_cancel_iff]
+      split_ifs <;> ring
+  have high : ∑ k ∈ range N, (if k = (i : ℕ) + 1 then a k * entryExtend M (k - 1) k else 0)
+      = a (i + 1) * entryExtend M i (i + 1) := by
+    rw [sum_ite_eq']
+    split_ifs with h1
+    · rw [add_tsub_cancel_right]
+    · have : (i : ℕ) + 1 = N := by
+        rw [mem_range] at h1
+        omega
+      rw [this, aN, zero_mul]
+  rw [h, fderiv_todaInvariant_sum, ← hL, ← hM, ← ha]
+  simp only [z, neg_zero, zero_div, mul_zero, zero_add, pos, term]
+  rw [sum_sub_distrib, high, sum_ite_eq', ite_eq_left (mem_range.2 i.2)]
+
+/-- The flow of `tr Lⁿ` is a Lax equation: along it `L` moves by a commutator with the
+antisymmetric part of `Lⁿ⁻¹`. -/
+private theorem todaLDeriv_poissonTensor_todaInvariant (n : ℕ) (x : Phase (Fin N → ℝ)) :
+    todaLDeriv x (poissonTensor (fderiv ℝ (todaInvariant N n) x))
+      = (n / 4 : ℝ) • (upperSubLower (todaL x.1 (todaMomentum x) ^ (n - 1))
+          * todaL x.1 (todaMomentum x)
+        - todaL x.1 (todaMomentum x)
+          * upperSubLower (todaL x.1 (todaMomentum x) ^ (n - 1))) := by
+  set L := todaL x.1 (todaMomentum x) with hL
+  set M := L ^ (n - 1) with hM
+  set a := flaschkaA x.1 with ha
+  have a0 : a 0 = 0 := flaschkaA_zero _
+  have aN : a N = 0 := by simp [ha, flaschkaA, todaBond_length]
+  set V := poissonTensor (fderiv ℝ (todaInvariant N n) x) with hV
+  have Ms : M.IsSymm := isSymm_todaL_pow _ _ _
+  have Mc : Commute M (tridiagonal N a (flaschkaB (todaMomentum x))) :=
+    (Commute.refl L).pow_left _
+  have V1 : ∀ i : Fin N, V.1 i = -(n * M i i) / 2 := poissonTensor_todaInvariant_fst n x
+  have V2 : ∀ i : Fin N, todaMomentum V i
+      = -(n * (a (i + 1) * entryExtend M i (i + 1) - a i * entryExtend M (i - 1) i)) :=
+    todaMomentum_poissonTensor_todaInvariant n x
+  have C := commutator_upperSubLower_tridiagonal Ms Mc a0 aN
+  change _ = (n / 4 : ℝ) • (upperSubLower M * tridiagonal N a (flaschkaB (todaMomentum x))
+    - tridiagonal N a (flaschkaB (todaMomentum x)) * upperSubLower M)
+  rw [C, todaLDeriv, ← ha]
+  have alpha : ∀ k, a k * (extendZero V.1 (k - 1) - extendZero V.1 k) / 2
+      = n / 4 * (a k * (entryExtend M k k - entryExtend M (k - 1) (k - 1))) := by
+    intro k
+    by_cases h : 0 < k ∧ k < N
+    · have hk : k - 1 < N := by omega
+      have e1 := V1 ⟨k - 1, hk⟩
+      have e2 := V1 ⟨k, h.2⟩
+      rw [← entryExtend_fin M] at e1 e2
+      simp only [extendZero, dite_eq_left hk, dite_eq_left h.2, e1, e2]
+      ring
+    · have : a k = 0 := by
+        rw [ha, flaschkaA, todaBond, dite_eq_right h, Real.sqrt_zero, zero_div]
+      simp [this]
+  have beta : ∀ k < N, flaschkaB (todaMomentum V) k
+      = n / 4 * (2 * (a (k + 1) * entryExtend M k (k + 1)
+        - a k * entryExtend M (k - 1) k)) := by
+    intro k hk
+    have e := V2 ⟨k, hk⟩
+    rw [flaschkaB, extendZero, dite_eq_left hk, e]
+    ring
+  ext i k
+  simp only [Matrix.smul_apply, tridiagonal, of_apply, tridiagonalEntry, smul_eq_mul, alpha]
+  split_ifs
+  exacts [beta _ i.2, rfl, rfl, (mul_zero _).symm]
+
 /-- **The conserved quantities of the open Toda chain are in involution**: `{tr Lᵐ, tr Lⁿ} = 0`. -/
 theorem poissonBracket_todaInvariant (m n : ℕ) (x : Phase (Fin N → ℝ)) :
     poissonBracket (todaInvariant N m) (todaInvariant N n) x = 0 := by
   set L := todaL x.1 (todaMomentum x) with hL
   set M := L ^ (n - 1) with hM
-  set V := poissonTensor (fderiv ℝ (todaInvariant N n) x) with hV
-  set a := flaschkaA x.1 with ha
-  change fderiv ℝ (todaInvariant N m) x V = 0
-  have a0 : a 0 = 0 := flaschkaA_zero _
-  have aN : a N = 0 := by simp [ha, flaschkaA, todaBond_length]
-  have Ms : M.IsSymm := by
-    have Ls : L.IsSymm := by
-      ext i k
-      simp [hL, todaL, tridiagonal, tridiagonalEntry_comm (k : ℕ)]
-    exact Ls.pow _
-  have Mc : Commute M (tridiagonal N a (flaschkaB (todaMomentum x))) :=
-    (Commute.refl L).pow_left _
-  -- the gradient of `tr Lⁿ`
-  have dF : ∀ v, fderiv ℝ (todaInvariant N n) x v = n * ∑ k ∈ range N,
-      (entryExtend M k k * (-extendZero (todaMomentum v) k / 2)
-        + 2 * (a k * (extendZero v.1 (k - 1) - extendZero v.1 k) / 2
-          * entryExtend M (k - 1) k)) := by
-    intro v
-    rw [fderiv_todaInvariant, ← hL, ← hM, todaLDeriv,
-      trace_mul_tridiagonal Ms (by simp [← ha, a0]) (by simp [← ha, aN])]
-    rfl
-  -- the velocities of the flow of `tr Lⁿ`
-  have V1 : ∀ i : Fin N, V.1 i = -(n * M i i) / 2 := by
-    intro i
-    have h : V.1 i = fderiv ℝ (todaInvariant N n) x (0, ContinuousLinearMap.proj i) := by
-      have := apply_evalDual_symm
-        ((fderiv ℝ (todaInvariant N n) x).comp (.inr ℝ (Fin N → ℝ) (StrongDual ℝ (Fin N → ℝ))))
-        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N => ℝ) i)
-      rw [hV, poissonTensor_apply]
-      exact this
-    have mom : ∀ k ∈ range N, extendZero (todaMomentum
-        ((0, ContinuousLinearMap.proj i) : Phase (Fin N → ℝ))) k
-          = if k = i then 1 else 0 := by
-      intro k hk
-      rw [mem_range] at hk
-      simp only [extendZero, dite_eq_left hk, todaMomentum, ContinuousLinearMap.proj_apply,
-        Pi.single_apply, Fin.ext_iff, eq_comm]
-    have z : ∀ k : ℕ, extendZero (0 : Fin N → ℝ) k = 0 := fun k => by simp [extendZero]
-    rw [h, dF]
-    simp only [z, sub_self, mul_zero, zero_div, zero_mul, add_zero]
-    rw [sum_congr rfl fun k hk => by rw [mom k hk], sum_eq_single (i : ℕ)]
-    · rw [ite_eq_left rfl, entryExtend_fin]
-      ring
-    · intro k _ hk
-      rw [ite_eq_right hk]
-      ring
-    · exact fun h => absurd (mem_range.2 i.2) h
-  have V2 : ∀ i : Fin N, todaMomentum V i
-      = -(n * (a (i + 1) * entryExtend M i (i + 1) - a i * entryExtend M (i - 1) i)) := by
-    intro i
-    have h : todaMomentum V i = -fderiv ℝ (todaInvariant N n) x (Pi.single i 1, 0) := by
-      rw [todaMomentum, hV, poissonTensor_apply]
-      rfl
-    have z : ∀ k : ℕ, extendZero (todaMomentum
-        ((Pi.single i 1, 0) : Phase (Fin N → ℝ))) k = 0 := fun k => by
-      simp [extendZero, todaMomentum]
-    have pos : ∀ k : ℕ, extendZero (Pi.single i (1 : ℝ)) k = if k = i then 1 else 0 := by
-      intro k
-      unfold extendZero
-      split_ifs with h1 h2 h2
-      · simp [h2]
-      · simp [Fin.ext_iff, h2]
-      · exact absurd i.2 (h2 ▸ h1)
-      · rfl
-    -- only the two bonds of the particle `i` contribute
-    have term : ∀ k, 2 * (a k * ((if k - 1 = (i : ℕ) then 1 else 0)
-          - if k = (i : ℕ) then 1 else 0) / 2 * entryExtend M (k - 1) k)
-        = (if k = i + 1 then a k * entryExtend M (k - 1) k else 0)
-          - if k = i then a k * entryExtend M (k - 1) k else 0 := by
-      intro k
-      rcases k with _ | k
-      · simp [a0]
-      · simp only [add_tsub_cancel_right, Nat.add_right_cancel_iff]
-        split_ifs <;> ring
-    have high : ∑ k ∈ range N, (if k = (i : ℕ) + 1 then a k * entryExtend M (k - 1) k else 0)
-        = a (i + 1) * entryExtend M i (i + 1) := by
-      rw [sum_ite_eq']
-      split_ifs with h1
-      · rw [add_tsub_cancel_right]
-      · have : (i : ℕ) + 1 = N := by
-          rw [mem_range] at h1
-          omega
-        rw [this, aN, zero_mul]
-    rw [h, dF]
-    simp only [z, neg_zero, zero_div, mul_zero, zero_add, pos, term]
-    rw [sum_sub_distrib, high, sum_ite_eq', ite_eq_left (mem_range.2 i.2)]
-  -- so `L` moves by a commutator
-  have flow : todaLDeriv x V = (n / 4 : ℝ) • (upperSubLower M * L - L * upperSubLower M) := by
-    have C := commutator_upperSubLower_tridiagonal Ms Mc a0 aN
-    change _ = (n / 4 : ℝ) • (upperSubLower M * tridiagonal N a (flaschkaB (todaMomentum x))
-      - tridiagonal N a (flaschkaB (todaMomentum x)) * upperSubLower M)
-    rw [C, todaLDeriv, ← ha]
-    have alpha : ∀ k, a k * (extendZero V.1 (k - 1) - extendZero V.1 k) / 2
-        = n / 4 * (a k * (entryExtend M k k - entryExtend M (k - 1) (k - 1))) := by
-      intro k
-      by_cases h : 0 < k ∧ k < N
-      · have hk : k - 1 < N := by omega
-        have e1 := V1 ⟨k - 1, hk⟩
-        have e2 := V1 ⟨k, h.2⟩
-        rw [← entryExtend_fin M] at e1 e2
-        simp only [extendZero, dite_eq_left hk, dite_eq_left h.2, e1, e2]
-        ring
-      · have : a k = 0 := by
-          rw [ha, flaschkaA, todaBond, dite_eq_right h, Real.sqrt_zero, zero_div]
-        simp [this]
-    have beta : ∀ k < N, flaschkaB (todaMomentum V) k
-        = n / 4 * (2 * (a (k + 1) * entryExtend M k (k + 1)
-          - a k * entryExtend M (k - 1) k)) := by
-      intro k hk
-      have e := V2 ⟨k, hk⟩
-      rw [flaschkaB, extendZero, dite_eq_left hk, e]
-      ring
-    ext i k
-    simp only [Matrix.smul_apply, tridiagonal, of_apply, tridiagonalEntry, smul_eq_mul, alpha]
-    split_ifs
-    exacts [beta _ i.2, rfl, rfl, (mul_zero _).symm]
-  rw [fderiv_todaInvariant, ← hL, flow, Matrix.mul_smul, trace_smul, Matrix.mul_sub,
+  change fderiv ℝ (todaInvariant N m) x (poissonTensor (fderiv ℝ (todaInvariant N n) x)) = 0
+  rw [fderiv_todaInvariant, todaLDeriv_poissonTensor_todaInvariant, ← hL, ← hM, Matrix.mul_smul,
+    trace_smul, Matrix.mul_sub,
     trace_sub]
   have cyc : (L ^ (m - 1) * (upperSubLower M * L)).trace
       = (L ^ (m - 1) * (L * upperSubLower M)).trace := by

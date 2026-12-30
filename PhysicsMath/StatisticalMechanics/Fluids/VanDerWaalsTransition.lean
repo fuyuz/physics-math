@@ -287,8 +287,13 @@ private theorem strictMonoOn_kacSlope (ha : 0 < a) {D : Set ℝ} (hD : Convex �
     lt_div_iff₀ (spread_pos ha hr')]
   exact h r hr
 
-private theorem strictMonoOn_kacSlope_above (ha : 0 < a) (hα : 0 < α) (hβ : 0 < β)
+private theorem strictMonoOn_kacSlope_above (ha : 0 < a) (hβ : 0 < β)
     (hc : β * α * 8 ≤ 27 * a) : StrictMonoOn (kacSlope a α β) (Ioo 0 a⁻¹) := by
+  rcases le_or_gt α 0 with hα | hα
+  · refine strictMonoOn_kacSlope ha (convex_Ioo _ _) subset_rfl fun r hr => ?_
+    rw [interior_Ioo] at hr
+    exact (mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos
+      (by positivity) hα) (spread_pos ha hr).le).trans_lt one_pos
   have h3 : 0 < (3 * a)⁻¹ := by positivity
   have hlt := third_lt_inv ha
   have key : ∀ r, spread a r < spread a (3 * a)⁻¹ → 2 * β * α * spread a r < 1 := by
@@ -373,24 +378,27 @@ private theorem le_critical_iff (ha : 0 < a) (hT : 0 < T) :
 
 /-- **Above the critical temperature** `T_c = 8α/(27a)` there is exactly one density at every
 fugacity. -/
-theorem existsUnique_isKacDensity (ha : 0 < a) (hα : 0 < α) (hT : 0 < T)
+theorem existsUnique_isKacDensity (ha : 0 < a) (hT : 0 < T)
     (hc : 8 * α / (27 * a) ≤ T) (z : ℝ) : ∃! ρ, IsKacDensity a α T⁻¹ z ρ := by
   simp only [isKacDensity_iff ha]
   exact existsUnique_isTiltMaximizer (isSteepAtEnds_kac ha α T⁻¹)
-    (strictMonoOn_kacSlope_above ha hα (inv_pos.2 hT) ((le_critical_iff ha hT).1 hc)) _
+    (strictMonoOn_kacSlope_above ha (inv_pos.2 hT) ((le_critical_iff ha hT).1 hc)) _
 
-private theorem exists_concave_of_lt (ha : 0 < a) (hα : 0 < α) (hT : 0 < T)
-    (hc : T < 8 * α / (27 * a)) :
-    ∃ r₁ r₂, HasOneConcavePart a⁻¹ r₁ r₂ (kacSlope a α T⁻¹) :=
-  exists_hasOneConcavePart ha hα (inv_pos.2 hT)
+/-- Below a positive critical temperature there is an attraction. -/
+private theorem exists_concave_of_lt (ha : 0 < a) (hT : 0 < T) (hc : T < 8 * α / (27 * a)) :
+    ∃ r₁ r₂, HasOneConcavePart a⁻¹ r₁ r₂ (kacSlope a α T⁻¹) := by
+  have hα : 0 < α := by
+    have := (lt_div_iff₀ (by positivity : 0 < 27 * a)).1 hc
+    nlinarith [mul_pos hT ha]
+  exact exists_hasOneConcavePart ha hα (inv_pos.2 hT)
     (not_le.1 (mt (le_critical_iff ha hT).2 hc.not_ge))
 
 /-- **Below the critical temperature** there is exactly one fugacity with two densities,
 `ρ_g < ρ_l`: vapour and liquid coexist. -/
-theorem existsUnique_coexistence (ha : 0 < a) (hα : 0 < α) (hT : 0 < T)
+theorem existsUnique_coexistence (ha : 0 < a) (hT : 0 < T)
     (hc : T < 8 * α / (27 * a)) :
     ∃! z, 0 < z ∧ ∃ ρg ρl, ρg < ρl ∧ IsKacDensity a α T⁻¹ z ρg ∧ IsKacDensity a α T⁻¹ z ρl := by
-  obtain ⟨r₁, r₂, hd⟩ := exists_concave_of_lt ha hα hT hc
+  obtain ⟨r₁, r₂, hd⟩ := exists_concave_of_lt ha hT hc
   obtain ⟨h, ⟨x, y, hxy, hx, hy⟩, huniq⟩ :=
     existsUnique_two_maximizers (isSteepAtEnds_kac ha α T⁻¹) hd
   refine ⟨exp h, ⟨exp_pos _, x, y, hxy, ?_, ?_⟩, ?_⟩
@@ -401,11 +409,11 @@ theorem existsUnique_coexistence (ha : 0 < a) (hα : 0 < α) (hT : 0 < T)
       (isKacDensity_iff ha).1 hy'⟩]
 
 /-- At the coexistence fugacity there are only these two densities. -/
-theorem eq_or_eq_of_coexistence (ha : 0 < a) (hα : 0 < α) (hT : 0 < T)
+theorem eq_or_eq_of_coexistence (ha : 0 < a) (hT : 0 < T)
     (hc : T < 8 * α / (27 * a)) (hg : IsKacDensity a α T⁻¹ z ρg)
     (hl : IsKacDensity a α T⁻¹ z ρl) (h : ρg < ρl) (hρ : IsKacDensity a α T⁻¹ z ρ) :
     ρ = ρg ∨ ρ = ρl := by
-  obtain ⟨r₁, r₂, hd⟩ := exists_concave_of_lt ha hα hT hc
+  obtain ⟨r₁, r₂, hd⟩ := exists_concave_of_lt ha hT hc
   rw [isKacDensity_iff ha] at hg hl hρ
   exact eq_or_eq_of_isTiltMaximizer (isSteepAtEnds_kac ha α T⁻¹) hd hg hl h hρ
 
@@ -503,11 +511,11 @@ private theorem kacLimitPressure_eq (ha : 0 < a) (α β : ℝ) :
 
 /-- **The slope of the pressure from the right** at the coexistence point is the density of the
 liquid. -/
-theorem hasDerivWithinAt_limit_pressure_right (ha : 0 < a) (hα : 0 < α) (hT : 0 < T)
+theorem hasDerivWithinAt_limit_pressure_right (ha : 0 < a) (hT : 0 < T)
     (hc : T < 8 * α / (27 * a)) (hg : IsKacDensity a α T⁻¹ z ρg)
     (hl : IsKacDensity a α T⁻¹ z ρl) (h : ρg < ρl) :
     HasDerivWithinAt (kacLimitPressure a α T⁻¹) ρl (Ici (log z)) (log z) := by
-  obtain ⟨r₁, r₂, hd⟩ := exists_concave_of_lt ha hα hT hc
+  obtain ⟨r₁, r₂, hd⟩ := exists_concave_of_lt ha hT hc
   have hs := isSteepAtEnds_kac ha α T⁻¹
   rw [isKacDensity_iff ha] at hg hl
   have hr : r₂ < ρl := by
@@ -521,11 +529,11 @@ theorem hasDerivWithinAt_limit_pressure_right (ha : 0 < a) (hα : 0 < α) (hT : 
 
 /-- **The slope of the pressure from the left** at the coexistence point is the density of the
 vapour. -/
-theorem hasDerivWithinAt_limit_pressure_left (ha : 0 < a) (hα : 0 < α) (hT : 0 < T)
+theorem hasDerivWithinAt_limit_pressure_left (ha : 0 < a) (hT : 0 < T)
     (hc : T < 8 * α / (27 * a)) (hg : IsKacDensity a α T⁻¹ z ρg)
     (hl : IsKacDensity a α T⁻¹ z ρl) (h : ρg < ρl) :
     HasDerivWithinAt (kacLimitPressure a α T⁻¹) ρg (Iic (log z)) (log z) := by
-  obtain ⟨r₁, r₂, hd⟩ := exists_concave_of_lt ha hα hT hc
+  obtain ⟨r₁, r₂, hd⟩ := exists_concave_of_lt ha hT hc
   have hs := isSteepAtEnds_kac ha α T⁻¹
   rw [isKacDensity_iff ha] at hg hl
   have hr : ρg < r₁ := by

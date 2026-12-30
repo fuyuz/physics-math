@@ -265,6 +265,38 @@ theorem sigmaLagrangian_sub {f m : ℝ} (hf : 0 < f) {p : Fin 3 → ℝ} (dp : F
   field_simp
   ring
 
+private theorem sum_sq_smul (ε : ℝ) (p : Fin 3 → ℝ) :
+    ∑ a, (ε • p) a ^ 2 = ε ^ 2 * ∑ a, p a ^ 2 := by
+  simp only [Pi.smul_apply, smul_eq_mul, mul_pow, Finset.mul_sum]
+
+private theorem minkowski_pionCurrent_smul (ε : ℝ) (p : Fin 3 → ℝ) (dp : Fin 4 → Fin 3 → ℝ) :
+    minkowski (pionCurrent (ε • p) (ε • dp)) (pionCurrent (ε • p) (ε • dp))
+      = ε ^ 4 * minkowski (pionCurrent p dp) (pionCurrent p dp) := by
+  have h : pionCurrent (ε • p) (ε • dp) = ε ^ 2 • pionCurrent p dp := by
+    funext μ
+    simp only [pionCurrent, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun a _ => by ring
+  rw [h]
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
+  ring
+
+private theorem quadraticLagrangian_smul (m ε : ℝ) (p : Fin 3 → ℝ) (dp : Fin 4 → Fin 3 → ℝ) :
+    quadraticLagrangian m (ε • p) (ε • dp) = ε ^ 2 * quadraticLagrangian m p dp := by
+  simp only [quadraticLagrangian, minkowski_eq_sum, Pi.smul_apply, smul_eq_mul,
+    Fin.sum_univ_three, Fin.sum_univ_four]
+  ring
+
+private theorem quarticLagrangian_smul (f m ε : ℝ) (p : Fin 3 → ℝ) (dp : Fin 4 → Fin 3 → ℝ) :
+    quarticLagrangian f m (ε • p) (ε • dp) = ε ^ 4 * quarticLagrangian f m p dp := by
+  rw [quarticLagrangian, quarticLagrangian, minkowski_pionCurrent_smul, sum_sq_smul]
+  ring
+
+/-- `ε⁶` times a function that is continuous at `0` is `O(ε⁶)`. -/
+private theorem isBigO_pow_six_mul {g : ℝ → ℝ} (hg : ContinuousAt g 0) :
+    (fun ε => ε ^ 6 * g ε) =O[𝓝 0] fun ε => ε ^ 6 := by
+  have h := (isBigO_refl (fun ε : ℝ => ε ^ 6) (𝓝 0)).mul (hg.tendsto.isBigO_one ℝ)
+  simpa only [mul_one] using h
+
 /-- **The expansion to fourth order**, along `ε π` with fields that may depend on `ε`: the
 remainder is of sixth order. -/
 theorem sigmaLagrangian_expansion_of_continuousAt {f : ℝ} (hf : 0 < f) (m : ℝ)
@@ -289,31 +321,16 @@ theorem sigmaLagrangian_expansion_of_continuousAt {f : ℝ} (hf : 0 < f) (m : �
   have hsmall : ∀ᶠ ε in 𝓝 (0 : ℝ), ε ^ 2 * P ε < f ^ 2 := by
     have h : ContinuousAt (fun ε => ε ^ 2 * P ε) 0 := (continuousAt_id.pow 2).mul hP
     exact h.eventually_lt_const (by simpa using pow_pos hf 2)
-  have hP2 : ∀ ε, ∑ a, (ε • p ε) a ^ 2 = ε ^ 2 * P ε := by
-    intro ε
-    simp only [hPdef, Pi.smul_apply, smul_eq_mul, mul_pow, Finset.mul_sum]
+  have hP2 : ∀ ε, ∑ a, (ε • p ε) a ^ 2 = ε ^ 2 * P ε := fun ε => sum_sq_smul ε (p ε)
   have hC2 : ∀ ε, minkowski (pionCurrent (ε • p ε) (ε • dp ε))
-      (pionCurrent (ε • p ε) (ε • dp ε)) = ε ^ 4 * C ε := by
-    intro ε
-    have h : pionCurrent (ε • p ε) (ε • dp ε) = ε ^ 2 • pionCurrent (p ε) (dp ε) := by
-      funext μ
-      simp only [pionCurrent, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun a _ => by ring
-    rw [h]
-    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hCdef]
-    ring
+      (pionCurrent (ε • p ε) (ε • dp ε)) = ε ^ 4 * C ε := fun ε =>
+    minkowski_pionCurrent_smul ε (p ε) (dp ε)
   have h2 : ∀ ε, quadraticLagrangian m (ε • p ε) (ε • dp ε)
-      = ε ^ 2 * quadraticLagrangian m (p ε) (dp ε) := by
-    intro ε
-    simp only [quadraticLagrangian, minkowski_eq_sum, Pi.smul_apply, smul_eq_mul,
-      Fin.sum_univ_three, Fin.sum_univ_four]
-    ring
+      = ε ^ 2 * quadraticLagrangian m (p ε) (dp ε) := fun ε =>
+    quadraticLagrangian_smul m ε (p ε) (dp ε)
   have h4 : ∀ ε, quarticLagrangian f m (ε • p ε) (ε • dp ε)
-      = ε ^ 4 * quarticLagrangian f m (p ε) (dp ε) := by
-    intro ε
-    rw [quarticLagrangian, quarticLagrangian, hC2, hP2]
-    simp only [hCdef, hPdef]
-    ring
+      = ε ^ 4 * quarticLagrangian f m (p ε) (dp ε) := fun ε =>
+    quarticLagrangian_smul f m ε (p ε) (dp ε)
   -- the first part of the remainder
   have hA : (fun ε => ε ^ 4 * C ε * (ε ^ 2 * P ε) / (2 * f ^ 2 * (f ^ 2 - ε ^ 2 * P ε)))
       =O[𝓝 0] fun ε => ε ^ 6 := by
@@ -321,9 +338,7 @@ theorem sigmaLagrangian_expansion_of_continuousAt {f : ℝ} (hf : 0 < f) (m : �
       refine (hC.mul hP).div (continuousAt_const.mul
         (continuousAt_const.sub ((continuousAt_id.pow 2).mul hP))) ?_
       simp [hf.ne']
-    have h := (isBigO_refl (fun ε : ℝ => ε ^ 6) (𝓝 0)).mul (hg.tendsto.isBigO_one ℝ)
-    simp only [mul_one] at h
-    refine h.congr_left fun ε => ?_
+    refine (isBigO_pow_six_mul hg).congr_left fun ε => ?_
     ring
   have hB : (fun ε => f ^ 2 * m ^ 2 * (√(1 - ε ^ 2 * P ε / f ^ 2)
       - (1 - ε ^ 2 * P ε / f ^ 2 / 2 - (ε ^ 2 * P ε / f ^ 2) ^ 2 / 8)))
@@ -331,9 +346,7 @@ theorem sigmaLagrangian_expansion_of_continuousAt {f : ℝ} (hf : 0 < f) (m : �
     refine IsBigO.const_mul_left ?_ _
     have hbig : (fun ε => (ε ^ 2 * P ε / f ^ 2) ^ 3) =O[𝓝 0] fun ε => ε ^ 6 := by
       have hg : ContinuousAt (fun ε => (P ε / f ^ 2) ^ 3) 0 := (hP.div_const _).pow 3
-      have h := (isBigO_refl (fun ε : ℝ => ε ^ 6) (𝓝 0)).mul (hg.tendsto.isBigO_one ℝ)
-      simp only [mul_one] at h
-      refine h.congr_left fun ε => ?_
+      refine (isBigO_pow_six_mul hg).congr_left fun ε => ?_
       ring
     refine IsBigO.trans (IsBigO.of_bound 1 ?_) hbig
     filter_upwards [hsmall] with ε hε

@@ -28,6 +28,7 @@ is the volume restricted to `Λ`. Everything in this file is exact.
 
 ## Main results
 - `insertion_succ`: one particle is split off
+- `boltzmannWeight_cons_cons`: the weight with two particles split off
 - `integral_sum_mul_weight`, `integral_sum_pair_mul_weight`: integrals of one-body and two-body
   sums are integrals over one and two fixed particles
 
@@ -67,6 +68,15 @@ theorem boltzmannWeight_cons (e : X → ℝ) (t : X) (x : Fin N → X) :
     boltzmannWeight e (Fin.cons t x : Fin (N + 1) → X)
       = (∏ i, e (t - x i)) * boltzmannWeight e x := by
   simp [boltzmannWeight, Fin.prod_univ_succ (n := N), Fin.prod_Ioi_succ]
+
+/-- Two particles are split off. -/
+theorem boltzmannWeight_cons_cons (e : X → ℝ) (t s : X) (x : Fin N → X) :
+    boltzmannWeight e (Fin.cons t (Fin.cons s x : Fin (N + 1) → X) : Fin (N + 2) → X)
+      = e (t - s) * (insertionWeight e ![s, t] x * boltzmannWeight e x) := by
+  rw [boltzmannWeight_cons, boltzmannWeight_cons]
+  simp only [Fin.prod_univ_succ (n := N), Fin.cons_zero, Fin.cons_succ, insertionWeight,
+    Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
+  ring
 
 theorem insertionWeight_one (e : X → ℝ) (t : X) (x : Fin N → X) :
     insertionWeight e ![t] x = ∏ i, e (t - x i) := by
@@ -296,22 +306,78 @@ theorem integral_sum_mul_weight (h : IsStableFactor e b) {g : X → ℝ} (hg : M
 
 omit [MeasurableSub₂ X] in
 /-- Any two different particles can be numbered `0` and `1`. -/
-private theorem integral_apply_two_mul_weight (h : IsStableFactor e b) (g : X → X → ℝ)
-    {i j : Fin (N + 2)} (hij : i ≠ j) :
-    ∫ x, g (x i) (x j) * boltzmannWeight e x ∂(Measure.pi fun _ : Fin (N + 2) => μ)
-      = ∫ x, g (x 0) (x 1) * boltzmannWeight e x ∂(Measure.pi fun _ : Fin (N + 2) => μ) := by
+private theorem exists_perm_zero_one {i j : Fin (N + 2)} (hij : i ≠ j) :
+    ∃ σ : Equiv.Perm (Fin (N + 2)), σ 0 = i ∧ σ 1 = j := by
   set j' := Equiv.swap 0 i j with hj'
   have hj0 : j' ≠ 0 := fun h0 => hij <| by
     have := congrArg (Equiv.swap 0 i) h0
     simpa [hj'] using this.symm
-  set σ : Equiv.Perm (Fin (N + 2)) := (Equiv.swap 1 j').trans (Equiv.swap 0 i) with hσ
-  have h0 : σ 0 = i := by
-    rw [hσ, Equiv.trans_apply, Equiv.swap_apply_of_ne_of_ne zero_ne_one hj0.symm,
+  refine ⟨(Equiv.swap 1 j').trans (Equiv.swap 0 i), ?_, ?_⟩
+  · rw [Equiv.trans_apply, Equiv.swap_apply_of_ne_of_ne zero_ne_one hj0.symm,
       Equiv.swap_apply_left]
-  have h1 : σ 1 = j := by
-    rw [hσ, Equiv.trans_apply, Equiv.swap_apply_left, hj', Equiv.swap_apply_self]
-  rw [← integral_pi_comp_perm σ fun x => g (x 0) (x 1) * boltzmannWeight e x]
+  · rw [Equiv.trans_apply, Equiv.swap_apply_left, hj', Equiv.swap_apply_self]
+
+omit [MeasurableSub₂ X] in
+/-- For a function `g` of two positions with `g(t, s) e(t - s)` bounded, `g(t, s)` times the
+weight of the configuration with particles at `t` and `s` is bounded. -/
+private theorem norm_mul_weight_cons_cons_le (h : IsStableFactor e b) {g : X → X → ℝ} {M : ℝ}
+    (hM : ∀ t s, |g t s| * e (t - s) ≤ M) (t s : X) (x : Fin N → X) :
+    ‖g t s * boltzmannWeight e (Fin.cons t (Fin.cons s x : Fin (N + 1) → X) : Fin (N + 2) → X)‖
+      ≤ M * (Real.exp (b * 2) ^ (2 * N) * Real.exp (b * N)) := by
+  have h0 := mul_nonneg (insertionWeight_nonneg h.nonneg ![s, t] x)
+    (boltzmannWeight_nonneg h.nonneg x)
+  rw [boltzmannWeight_cons_cons, Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (h.nonneg _),
+    abs_of_nonneg h0, ← mul_assoc]
+  refine mul_le_mul (hM t s) ?_ h0 ((mul_nonneg (abs_nonneg _) (h.nonneg _)).trans (hM t s))
+  exact mul_le_mul (h.insertionWeight_le _ _) (h.weight_le _ _)
+    (boltzmannWeight_nonneg h.nonneg _) (by positivity)
+
+private theorem integrable_pair_mul_weight (h : IsStableFactor e b) {g : X → X → ℝ}
+    (hg : Measurable fun p : X × X => g p.1 p.2) {M : ℝ} (hM : ∀ t s, |g t s| * e (t - s) ≤ M)
+    {i j : Fin (N + 2)} (hij : i ≠ j) :
+    Integrable (fun x => g (x i) (x j) * boltzmannWeight e x) (Measure.pi fun _ => μ) := by
+  have h01 : Integrable (fun x : Fin (N + 2) → X => g (x 0) (x 1) * boltzmannWeight e x)
+      (Measure.pi fun _ => μ) := by
+    have hm : Measurable fun x : Fin (N + 2) → X => g (x 0) (x 1) * boltzmannWeight e x :=
+      (hg.comp ((measurable_pi_apply 0).prodMk (measurable_pi_apply 1))).mul h.measurable_weight
+    refine .of_bound hm.aestronglyMeasurable
+      (M * (Real.exp (b * 2) ^ (2 * N) * Real.exp (b * N))) (ae_of_all _ fun x => ?_)
+    have := norm_mul_weight_cons_cons_le h hM (x 0) (x 1) (Fin.tail (Fin.tail x))
+    rwa [show x 1 = Fin.tail x 0 from rfl, Fin.cons_self_tail, Fin.cons_self_tail] at this
+  obtain ⟨σ, h0, h1⟩ := exists_perm_zero_one hij
+  refine (integrable_pi_comp_perm σ h01).congr (ae_of_all _ fun x => ?_)
   simp only [boltzmannWeight_comp_perm h.nonneg h.even, Function.comp_apply, h0, h1]
+
+/-- The integral over the particles `0` and `1` is an integral over two fixed particles. -/
+private theorem integral_pair_mul_weight (h : IsStableFactor e b) {g : X → X → ℝ}
+    (hg : Measurable fun p : X × X => g p.1 p.2) {M : ℝ} (hM : ∀ t s, |g t s| * e (t - s) ≤ M) :
+    ∫ x, g (x 0) (x 1) * boltzmannWeight e x ∂(Measure.pi fun _ : Fin (N + 2) => μ)
+      = ∫ t, ∫ s, g t s * e (t - s) * insertion μ e N ![s, t] ∂μ ∂μ := by
+  rw [integral_pi_fin_cons (integrable_pair_mul_weight h hg hM zero_ne_one)]
+  refine integral_congr_ae (ae_of_all _ fun t => ?_)
+  have hcons : ∀ x : Fin (N + 1) → X,
+      g ((Fin.cons t x : Fin (N + 2) → X) 0) ((Fin.cons t x : Fin (N + 2) → X) 1)
+          * boltzmannWeight e (Fin.cons t x : Fin (N + 2) → X)
+        = g t (x 0) * boltzmannWeight e (Fin.cons t x : Fin (N + 2) → X) := fun x => by
+    rw [Fin.cons_zero, ← Fin.succ_zero_eq_one, Fin.cons_succ]
+  have hi : Integrable (fun x : Fin (N + 1) → X =>
+      g t (x 0) * boltzmannWeight e (Fin.cons t x : Fin (N + 2) → X)) (Measure.pi fun _ => μ) := by
+    have hm : Measurable fun x : Fin (N + 1) → X =>
+        g t (x 0) * boltzmannWeight e (Fin.cons t x : Fin (N + 2) → X) := by
+      refine (hg.comp (measurable_const.prodMk (measurable_pi_apply 0))).mul
+        (h.measurable_weight.comp (Measurable.of_eval fun i => ?_))
+      induction i using Fin.cases with
+      | zero => simp
+      | succ i => simpa using measurable_pi_apply i
+    refine .of_bound hm.aestronglyMeasurable
+      (M * (Real.exp (b * 2) ^ (2 * N) * Real.exp (b * N))) (ae_of_all _ fun x => ?_)
+    have := norm_mul_weight_cons_cons_le h hM t (x 0) (Fin.tail x)
+    rwa [Fin.cons_self_tail] at this
+  simp only [hcons]
+  rw [integral_pi_fin_cons hi]
+  refine integral_congr_ae (ae_of_all _ fun s => ?_)
+  simp only [Fin.cons_zero, boltzmannWeight_cons_cons, ← mul_assoc]
+  simp only [mul_assoc (g t s * e (t - s)), integral_const_mul, insertion]
 
 /-- **Two-body sums**: for a function `g` of two positions with `g(t, s) e(t - s)` bounded, the
 integral of `∑_{i ≠ j} g(x i, x j)` is `(N+2)(N+1)` times the integral over two fixed
@@ -322,116 +388,28 @@ theorem integral_sum_pair_mul_weight (h : IsStableFactor e b) {g : X → X → �
         ∂(Measure.pi fun _ : Fin (N + 2) => μ)
       = (N + 2) * (N + 1)
         * ∫ t, ∫ s, g t s * e (t - s) * insertion μ e N ![s, t] ∂μ ∂μ := by
-  have hM0 : 0 ≤ M := (mul_nonneg (abs_nonneg _) (h.nonneg _)).trans (hM 0 0)
-  -- the weight contains the factor `e (x i - x j)`, which bounds `g`
-  have hint : ∀ i j : Fin (N + 2), i ≠ j → Integrable
-      (fun x => g (x i) (x j) * boltzmannWeight e x) (Measure.pi fun _ => μ) := by
-    have key : Integrable (fun x : Fin (N + 2) → X => g (x 0) (x 1) * boltzmannWeight e x)
-        (Measure.pi fun _ => μ) := by
-      set w' : (Fin (N + 2) → X) → ℝ := fun x =>
-        (∏ i : Fin N, e (x 0 - x i.succ.succ)) * (∏ i : Fin N, e (x 1 - x i.succ.succ))
-          * boltzmannWeight e (fun i : Fin N => x i.succ.succ) with hw'
-      have hsplit : ∀ x : Fin (N + 2) → X, boltzmannWeight e x = e (x 0 - x 1) * w' x := by
-        intro x
-        conv_lhs => rw [← Fin.cons_self_tail x, ← Fin.cons_self_tail (Fin.tail x)]
-        rw [boltzmannWeight_cons, boltzmannWeight_cons, Fin.prod_univ_succ]
-        simp only [hw', Fin.cons_zero, Fin.cons_succ, Fin.tail_def, Fin.succ_zero_eq_one]
-        ring
-      have hm : Measurable fun x : Fin (N + 2) → X => g (x 0) (x 1) * boltzmannWeight e x :=
-        (hg.comp ((measurable_pi_apply 0).prodMk (measurable_pi_apply 1))).mul h.measurable_weight
-      refine .of_bound hm.aestronglyMeasurable
-        (M * (Real.exp (b * 2) ^ N * Real.exp (b * 2) ^ N * Real.exp (b * N)))
-        (ae_of_all _ fun x => ?_)
-      have hp : ∀ t : X, ∏ i : Fin N, e (t - x i.succ.succ) ≤ Real.exp (b * 2) ^ N := fun t => by
-        refine (prod_le_prod₀ (fun _ _ => h.nonneg _) fun _ _ => h.le_exp _).trans_eq ?_
-        simp
-      have hp0 : ∀ t : X, 0 ≤ ∏ i : Fin N, e (t - x i.succ.succ) := fun t =>
-        prod_nonneg fun _ _ => h.nonneg _
-      have hw0 : 0 ≤ w' x :=
-        mul_nonneg (mul_nonneg (hp0 _) (hp0 _)) (boltzmannWeight_nonneg h.nonneg _)
-      rw [hsplit x, Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (h.nonneg _),
-        abs_of_nonneg hw0, ← mul_assoc]
-      refine mul_le_mul (hM _ _) ?_ hw0 hM0
-      exact mul_le_mul (mul_le_mul (hp _) (hp _) (hp0 _) (by positivity)) (h.weight_le _ _)
-        (boltzmannWeight_nonneg h.nonneg _) (by positivity)
-    intro i j hij
-    -- by symmetry the same holds for every pair
-    set j' := Equiv.swap 0 i j with hj'
-    have hj0 : j' ≠ 0 := fun h0 => hij <| by
-      have := congrArg (Equiv.swap 0 i) h0
-      simpa [hj'] using this.symm
-    set σ : Equiv.Perm (Fin (N + 2)) := (Equiv.swap 1 j').trans (Equiv.swap 0 i) with hσ
-    have h0 : σ 0 = i := by
-      rw [hσ, Equiv.trans_apply, Equiv.swap_apply_of_ne_of_ne zero_ne_one hj0.symm,
-        Equiv.swap_apply_left]
-    have h1 : σ 1 = j := by
-      rw [hσ, Equiv.trans_apply, Equiv.swap_apply_left, hj', Equiv.swap_apply_self]
-    have hmp := measurePreserving_piCongrLeft (α := fun _ : Fin (N + 2) => X) (fun _ => μ) σ.symm
-    refine (hmp.integrable_comp_of_integrable key).congr (ae_of_all _ fun x => ?_)
-    have hx : (MeasurableEquiv.piCongrLeft (fun _ => X) σ.symm) x = x ∘ σ := by
-      funext k
-      rw [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply]
-      simp
-    simp only [Function.comp_apply, hx, boltzmannWeight_comp_perm h.nonneg h.even, h0, h1]
-  have h01 : ∫ x, g (x 0) (x 1) * boltzmannWeight e x ∂(Measure.pi fun _ : Fin (N + 2) => μ)
-      = ∫ t, ∫ s, g t s * e (t - s) * insertion μ e N ![s, t] ∂μ ∂μ := by
-    rw [integral_pi_fin_cons (hint 0 1 zero_ne_one)]
-    refine integral_congr_ae (ae_of_all _ fun t => ?_)
-    have hi : Integrable (fun x : Fin (N + 1) → X =>
-        g t (x 0) * (insertionWeight e ![t] x * boltzmannWeight e x)) (Measure.pi fun _ => μ) := by
-      have hm : Measurable fun x : Fin (N + 1) → X =>
-          g t (x 0) * (insertionWeight e ![t] x * boltzmannWeight e x) :=
-        (hg.comp (measurable_const.prodMk (measurable_pi_apply 0))).mul
-          ((h.measurable_insertionWeight.comp (measurable_const.prodMk measurable_id)).mul
-            h.measurable_weight)
-      refine .of_bound hm.aestronglyMeasurable
-        (M * (Real.exp (b * 2) ^ N * Real.exp (b * (N + 1 : ℕ)))) (ae_of_all _ fun x => ?_)
-      have hsplit : insertionWeight e ![t] x
-          = e (t - x 0) * ∏ i : Fin N, e (t - x i.succ) := by
-        rw [insertionWeight_one, Fin.prod_univ_succ]
-      have hp : ∏ i : Fin N, e (t - x i.succ) ≤ Real.exp (b * 2) ^ N := by
-        refine (prod_le_prod₀ (fun _ _ => h.nonneg _) fun _ _ => h.le_exp _).trans_eq ?_
-        simp
-      have hp0 : 0 ≤ ∏ i : Fin N, e (t - x i.succ) := prod_nonneg fun _ _ => h.nonneg _
-      have hw0 := boltzmannWeight_nonneg h.nonneg x
-      rw [hsplit, Real.norm_eq_abs, abs_mul, abs_mul, abs_mul, abs_of_nonneg (h.nonneg _),
-        abs_of_nonneg hp0, abs_of_nonneg hw0, ← mul_assoc, ← mul_assoc,
-        mul_assoc (|g t (x 0)| * e (t - x 0))]
-      exact mul_le_mul (hM _ _) (mul_le_mul hp (h.weight_le _ _) hw0 (by positivity))
-        (mul_nonneg hp0 hw0) hM0
-    have hcons : ∀ x : Fin (N + 1) → X,
-        g ((Fin.cons t x : Fin (N + 2) → X) 0) ((Fin.cons t x : Fin (N + 2) → X) 1)
-            * boltzmannWeight e (Fin.cons t x : Fin (N + 2) → X)
-          = g t (x 0) * (insertionWeight e ![t] x * boltzmannWeight e x) := fun x => by
-      rw [boltzmannWeight_cons, insertionWeight_one, Fin.cons_zero, ← Fin.succ_zero_eq_one,
-        Fin.cons_succ]
-    simp only [hcons]
-    rw [integral_pi_fin_cons hi]
-    refine integral_congr_ae (ae_of_all _ fun s => ?_)
-    have hcons' : ∀ x : Fin N → X,
-        g t ((Fin.cons s x : Fin (N + 1) → X) 0)
-            * (insertionWeight e ![t] (Fin.cons s x : Fin (N + 1) → X)
-              * boltzmannWeight e (Fin.cons s x : Fin (N + 1) → X))
-          = g t s * e (t - s) * (insertionWeight e ![s, t] x * boltzmannWeight e x) := fun x => by
-      have hst : (Fin.cons s ![t] : Fin 2 → X) = ![s, t] := rfl
-      rw [insertionWeight_mul_weight_cons, Fin.cons_zero, hst, Fin.prod_univ_one,
-        Matrix.cons_val_zero, mul_assoc]
-    simp only [hcons', integral_const_mul, insertion]
   simp only [sum_mul]
   have hi : ∀ i : Fin (N + 2), ∀ j ∈ univ.erase i,
       Integrable (fun x => g (x i) (x j) * boltzmannWeight e x) (Measure.pi fun _ => μ) :=
-    fun i j hj => hint i j (ne_of_mem_erase hj).symm
+    fun i j hj => integrable_pair_mul_weight h hg hM (ne_of_mem_erase hj).symm
+  have hv : ∀ i : Fin (N + 2), ∀ j ∈ univ.erase i,
+      ∫ x, g (x i) (x j) * boltzmannWeight e x ∂(Measure.pi fun _ => μ)
+        = ∫ t, ∫ s, g t s * e (t - s) * insertion μ e N ![s, t] ∂μ ∂μ := by
+    intro i j hj
+    rw [← integral_pair_mul_weight h hg hM]
+    obtain ⟨σ, h0, h1⟩ := exists_perm_zero_one (ne_of_mem_erase hj).symm
+    rw [← integral_pi_comp_perm σ fun x => g (x 0) (x 1) * boltzmannWeight e x]
+    simp only [boltzmannWeight_comp_perm h.nonneg h.even, Function.comp_apply, h0, h1]
   rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ (hi i)]
-  have hv : ∀ i : Fin (N + 2),
+  have hrow : ∀ i : Fin (N + 2),
       ∫ x, ∑ j ∈ univ.erase i, g (x i) (x j) * boltzmannWeight e x ∂(Measure.pi fun _ => μ)
         = (N + 1) * ∫ t, ∫ s, g t s * e (t - s) * insertion μ e N ![s, t] ∂μ ∂μ := by
     intro i
-    rw [integral_finsetSum _ (hi i), sum_congr rfl fun j hj =>
-      (integral_apply_two_mul_weight h g (ne_of_mem_erase hj).symm), h01, sum_const,
+    rw [integral_finsetSum _ (hi i), sum_congr rfl (hv i), sum_const,
       card_erase_of_mem (mem_univ i), card_univ, Fintype.card_fin, nsmul_eq_mul]
     push_cast [Nat.add_sub_cancel]
     ring
-  simp only [hv, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+  simp only [hrow, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
   push_cast
   ring
 

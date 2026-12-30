@@ -198,11 +198,12 @@ private theorem exists_solvesThermalGap_iff (hnu : 0 < nu) (hL : 0 < L) (hG : 0 
 /-- **The critical temperature**: for `G > G_c` there is a `T_c > 0` with a solution `M > 0` of
 the gap equation exactly for `0 < T < T_c`; it is the only positive solution of the equation at
 `M = 0`. -/
-theorem exists_criticalTemperature (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
+theorem exists_criticalTemperature (hnu : 0 < nu) (hL : 0 < L)
     (hc : criticalCoupling nu L < G) :
     ∃ Tc, 0 < Tc ∧ SolvesThermalGap nu G L Tc 0
       ∧ (∀ T, 0 < T → SolvesThermalGap nu G L T 0 → T = Tc)
       ∧ ∀ T, 0 < T → ((∃ M, 0 < M ∧ SolvesThermalGap nu G L T M) ↔ T < Tc) := by
+  have hG : 0 < G := (criticalCoupling_pos hnu hL).trans hc
   have hk : 0 < nu / (2 * π ^ 2) := by positivity
   set t := 1 / (2 * G) / (nu / (2 * π ^ 2)) with ht
   have ht0 : 0 < t := by positivity
@@ -235,11 +236,19 @@ theorem exists_criticalTemperature (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
   exact hanti.lt_iff_gt hTc0 hT
 
 /-- For `G ≤ G_c` there is no mass at any temperature. -/
-theorem not_solvesThermalGap_of_le (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
-    (hc : G ≤ criticalCoupling nu L) (hT : 0 < T) (hM : 0 < M) :
+theorem not_solvesThermalGap_of_le (hnu : 0 < nu) (hL : 0 < L) (hc : G ≤ criticalCoupling nu L)
+    (hT : 0 < T) (hM : 0 < M) :
     ¬SolvesThermalGap nu G L T M := by
   intro h
   have hk : 0 < nu / (2 * π ^ 2) := by positivity
+  -- the integral is positive, so a solution needs a positive coupling
+  have hG : 0 < G := by
+    have hI : 0 < thermalIntegral L T (M ^ 2) :=
+      intervalIntegral.intervalIntegral_pos_of_pos_on
+        ((continuous_thermalIntegrand T _).intervalIntegrable 0 L)
+        (fun p hp => mul_pos (pow_pos hp.1 2) (pairKernel_pos hT _)) hL
+    have h' : 0 < 1 / (2 * G) := h ▸ mul_pos hk hI
+    exact pos_of_mul_pos_right (one_div_pos.1 h') zero_le_two
   have h0 := not_lt.1 (mt (criticalCoupling_lt_iff hnu hL hG).2 hc.not_gt)
   have h1 := (exists_solvesThermalGap_iff hnu hL hG hT).1 ⟨M, hM, h⟩
   rw [div_lt_iff₀' hk] at h1

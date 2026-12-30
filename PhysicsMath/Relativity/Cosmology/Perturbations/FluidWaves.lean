@@ -167,7 +167,7 @@ theorem IsFluidPotential.exists_waveSolution (h : IsFluidPotential a c2 k A) (h�
 
 /-- **The rate of change of the curvature perturbation**: `ℛ' = -c² k² ℋ A/(ℋ² - ℋ')`. -/
 theorem IsFluidPotential.hasDerivAt_curvature (h : IsFluidPotential a c2 k A)
-    (hb : IsFluidBackground a κ ρ pr c2) (hκ : κ ≠ 0) (hρ : ∀ s ∈ a.times, ρ s + pr s ≠ 0)
+    (hb : IsFluidBackground a κ ρ pr c2) (hκ : κ ≠ 0) (hρ : ρ η + pr η ≠ 0)
     (hη : η ∈ a.times) :
     HasDerivAt (fluidCurvature a A)
       (-(c2 η * k ^ 2 * hubbleRate a η * A η)
@@ -182,7 +182,7 @@ theorem IsFluidPotential.hasDerivAt_curvature (h : IsFluidPotential a c2 k A)
   have hN0 : N η ≠ 0 := by
     rw [hN]
     exact mul_ne_zero (div_ne_zero hκ two_ne_zero)
-      (mul_ne_zero (pow_ne_zero 2 (a.ne_zero hη)) (hρ η hη))
+      (mul_ne_zero (pow_ne_zero 2 (a.ne_zero hη)) hρ)
   -- `N' = -ℋ (1 + 3c²) N`
   have hdN : HasDerivAt N (-(hubbleRate a η * (1 + 3 * c2 η) * N η)) η := by
     have e : N =ᶠ[𝓝 η] fun s => κ / 2 * (a.toFun s ^ 2 * (ρ s + pr s)) :=
@@ -212,11 +212,11 @@ theorem IsFluidPotential.hasDerivAt_curvature (h : IsFluidPotential a c2 k A)
 
 /-- **For `k = 0` the curvature perturbation is constant**, through every change of the matter. -/
 theorem IsFluidPotential.curvature_eq_of_wavenumber_zero (h : IsFluidPotential a c2 0 A)
-    (hb : IsFluidBackground a κ ρ pr c2) (hκ : κ ≠ 0) (hρ : ∀ s ∈ a.times, ρ s + pr s ≠ 0)
-    {I : Set ℝ} (hI : IsOpen I) (hI' : IsPreconnected I) (hsub : I ⊆ a.times) {η₁ η₂ : ℝ}
+    (hb : IsFluidBackground a κ ρ pr c2) (hκ : κ ≠ 0) {I : Set ℝ} (hρ : ∀ s ∈ I, ρ s + pr s ≠ 0)
+    (hI : IsOpen I) (hI' : IsPreconnected I) (hsub : I ⊆ a.times) {η₁ η₂ : ℝ}
     (h1 : η₁ ∈ I) (h2 : η₂ ∈ I) : fluidCurvature a A η₁ = fluidCurvature a A η₂ := by
   have hd : ∀ s ∈ I, HasDerivAt (fluidCurvature a A) 0 s := fun s hs => by
-    refine (h.hasDerivAt_curvature hb hκ hρ (hsub hs)).congr_deriv ?_
+    refine (h.hasDerivAt_curvature hb hκ (hρ s hs) (hsub hs)).congr_deriv ?_
     ring
   exact hI.is_const_of_deriv_eq_zero hI'
     (fun s hs => (hd s hs).differentiableAt.differentiableWithinAt) (fun s hs => (hd s hs).deriv)

@@ -8,6 +8,8 @@ public import Mathlib.Topology.Algebra.Order.LiminfLimsup
 public import Mathlib.Topology.Order.Compact
 public import PhysicsMath.ClassicalFieldTheory.KortewegDeVries.Basic
 public import PhysicsMath.Mathematics.SechDerivatives
+public import PhysicsMath.Mathematics.AutonomousUniqueness
+public import PhysicsMath.Mathematics.VanishingAtInfinity
 
 /-!
 # The solitary waves of the equation of Korteweg and de Vries
@@ -224,37 +226,13 @@ private theorem eq_zero_of_tendsto_of_deriv_zero {G : ℝ → ℝ} (hG : ∀ x, 
     is_const_of_deriv_eq_zero (fun z => (hG z).differentiableAt) (fun z => (hG z).deriv) y x
   exact tendsto_nhds_unique (tendsto_const_nhds.congr fun y => (c y).symm) h
 
-/-- A function that tends to zero on both sides and is not zero has a point where its absolute
-value is largest. -/
-private theorem exists_isMaxOn_abs {f : ℝ → ℝ} (hf : Continuous f) (h0 : f ≠ 0)
-    (ht : Tendsto f atTop (𝓝 0)) (hb : Tendsto f atBot (𝓝 0)) :
-    ∃ x₁, f x₁ ≠ 0 ∧ ∀ x, |f x| ≤ |f x₁| := by
-  obtain ⟨y, hy⟩ := Function.ne_iff.1 h0
-  have h : ∀ᶠ x in cocompact ℝ, |f x| ≤ |f y| := by
-    rw [cocompact_eq_atBot_atTop]
-    have : ∀ l : Filter ℝ, Tendsto f l (𝓝 0) → ∀ᶠ x in l, |f x| ≤ |f y| := fun l hl => by
-      have := hl.abs
-      rw [abs_zero] at this
-      exact this.eventually_le_const (abs_pos.2 hy)
-    exact eventually_sup.2 ⟨this _ hb, this _ ht⟩
-  obtain ⟨x₁, hx₁⟩ := hf.abs.exists_forall_ge' y h
-  refine ⟨x₁, fun e => hy ?_, hx₁⟩
-  have := hx₁ y
-  rw [e, abs_zero] at this
-  exact abs_nonpos_iff.1 this
-
-/-- **There are no other solitary waves**: if a travelling wave `f (x - c t)`, not zero, solves
-the equation and `f`, `f'`, `f''` vanish far away, then `c > 0` and `f` is the profile
-of a solitary wave. -/
-theorem eq_kdvSoliton_of_travelling {f : ℝ → ℝ} {c : ℝ}
-    (hsol : IsKdVSolution fun p => f (p.1 - c * p.2)) (h0 : f ≠ 0)
-    (ht : Tendsto f atTop (𝓝 0)) (hb : Tendsto f atBot (𝓝 0))
+/-- A travelling wave that vanishes far away solves `f'' = c f - 3 f²` and
+`f'² = c f² - 2 f³`: the two integrals of the travelling equation. -/
+private theorem travelling_first_integrals {f : ℝ → ℝ} {c : ℝ} (hf : ContDiff ℝ 3 f)
+    (hsol : IsKdVSolution fun p => f (p.1 - c * p.2)) (ht : Tendsto f atTop (𝓝 0))
     (ht1 : Tendsto (deriv f) atTop (𝓝 0)) (ht2 : Tendsto (deriv (deriv f)) atTop (𝓝 0)) :
-    0 < c ∧ ∃ x₀, ∀ x, f x = c / 2 / cosh (√c / 2 * (x - x₀)) ^ 2 := by
-  have hf : ContDiff ℝ 3 f := by
-    have h := hsol.contDiff.comp
-      (contDiff_id.prodMk (contDiff_const (c := (0 : ℝ))) : ContDiff ℝ 3 fun x : ℝ => (x, (0 : ℝ)))
-    simpa [Function.comp_def] using h
+    (∀ x, deriv (deriv f) x = c * f x - 3 * f x ^ 2) ∧
+      ∀ x, deriv f x ^ 2 = c * f x ^ 2 - 2 * f x ^ 3 := by
   have ode := (isKdVSolution_travelling_iff hf c).1 hsol
   have d1 : ∀ x, HasDerivAt f (deriv f x) x := fun x =>
     (hf.differentiable (by simp) x).hasDerivAt
@@ -291,7 +269,17 @@ theorem eq_kdvSoliton_of_travelling {f : ℝ → ℝ} {c : ℝ}
         have := ((ht1.pow 2).sub ((ht.pow 2).const_mul c)).add ((ht.pow 3).const_mul 2)
         simpa using this) x
     linear_combination h
-  obtain ⟨x₁, hx1, hmax⟩ := exists_isMaxOn_abs hf.continuous h0 ht hb
+  exact ⟨second, first⟩
+
+/-- Where the absolute value of a solitary wave is largest, the slope vanishes, the value is
+`c / 2`, and the speed is positive. -/
+private theorem travelling_max {f : ℝ → ℝ} {c x₁ : ℝ} (hf : ContDiff ℝ 3 f)
+    (second : ∀ x, deriv (deriv f) x = c * f x - 3 * f x ^ 2)
+    (first : ∀ x, deriv f x ^ 2 = c * f x ^ 2 - 2 * f x ^ 3)
+    (hx1 : f x₁ ≠ 0) (hmax : ∀ x, |f x| ≤ |f x₁|) :
+    deriv f x₁ = 0 ∧ f x₁ = c / 2 ∧ 0 < c := by
+  have d1 : ∀ x, HasDerivAt f (deriv f x) x := fun x =>
+    (hf.differentiable (by simp) x).hasDerivAt
   -- at the largest value the slope vanishes and `f = c/2`
   have slope : deriv f x₁ = 0 := by
     have : IsLocalMax (fun x => f x ^ 2) x₁ :=
@@ -335,6 +323,23 @@ theorem eq_kdvSoliton_of_travelling {f : ℝ → ℝ} {c : ℝ}
       rw [const.deriv.deriv_eq]
       simp
     exact curv.ne this
+  exact ⟨slope, value, hc⟩
+
+/-- **There are no other solitary waves**: if a travelling wave `f (x - c t)`, not zero, solves
+the equation and `f`, `f'`, `f''` vanish far away, then `c > 0` and `f` is the profile
+of a solitary wave. -/
+theorem eq_kdvSoliton_of_travelling {f : ℝ → ℝ} {c : ℝ}
+    (hsol : IsKdVSolution fun p => f (p.1 - c * p.2)) (h0 : f ≠ 0)
+    (ht : Tendsto f atTop (𝓝 0)) (hb : Tendsto f atBot (𝓝 0))
+    (ht1 : Tendsto (deriv f) atTop (𝓝 0)) (ht2 : Tendsto (deriv (deriv f)) atTop (𝓝 0)) :
+    0 < c ∧ ∃ x₀, ∀ x, f x = c / 2 / cosh (√c / 2 * (x - x₀)) ^ 2 := by
+  have hf : ContDiff ℝ 3 f := by
+    have h := hsol.contDiff.comp
+      (contDiff_id.prodMk (contDiff_const (c := (0 : ℝ))) : ContDiff ℝ 3 fun x : ℝ => (x, (0 : ℝ)))
+    simpa [Function.comp_def] using h
+  obtain ⟨second, first⟩ := travelling_first_integrals hf hsol ht ht1 ht2
+  obtain ⟨x₁, hx1, hmax⟩ := exists_isMaxOn_abs hf.continuous h0 ht hb
+  obtain ⟨slope, value, hc⟩ := travelling_max hf second first hx1 hmax
   refine ⟨hc, x₁, fun x => ?_⟩
   -- uniqueness for `y'' = c y - 3 y²`
   set g := profile (√c / 2) x₁ with hg
@@ -352,47 +357,12 @@ theorem eq_kdvSoliton_of_travelling {f : ℝ → ℝ} {c : ℝ}
     rw [g2, gy]
     simp only [h4]
     ring
-  set V : ℝ × ℝ → ℝ × ℝ := fun y => (y.2, c * y.1 - 3 * y.1 ^ 2) with hV
-  obtain ⟨R, hR⟩ : ∃ R, ∀ y, ‖(f y, deriv f y)‖ ≤ R ∧ ‖(g y, deriv g y)‖ ≤ R := by
-    have fb : ∀ y, |f y| ≤ |c / 2| := fun y => value ▸ hmax y
-    have db : ∀ y, |deriv f y| ≤ √(|c| * |c / 2| ^ 2 + 2 * |c / 2| ^ 3) := by
-      intro y
-      refine abs_le_sqrt ?_
-      rw [first]
-      have h1 : c * f y ^ 2 ≤ |c| * |c / 2| ^ 2 := by
-        refine mul_le_mul (le_abs_self c) ?_ (sq_nonneg _) (abs_nonneg _)
-        exact sq_le_sq.2 (by rw [abs_abs]; exact fb y)
-      have h2 : -f y ^ 3 ≤ |c / 2| ^ 3 := by
-        refine (neg_le_abs _).trans ?_
-        rw [abs_pow]
-        exact pow_le_pow_left₀ (abs_nonneg _) (fb y) 3
-      linarith
-    have gb : ∀ y, |g y| ≤ |c / 2| ∧ |deriv g y| ≤ 4 * (√c / 2) ^ 3 := by
-      intro y
-      have c1 : (cosh (√c / 2 * (y - x₁)) ^ 2)⁻¹ ≤ 1 :=
-        inv_le_one_of_one_le₀ (one_le_pow₀ (one_le_cosh _))
-      have c0 : 0 ≤ (cosh (√c / 2 * (y - x₁)) ^ 2)⁻¹ := inv_nonneg.2 (sq_nonneg _)
-      constructor
-      · rw [hg, profile_eq c x₁ hc.le, div_eq_mul_inv, abs_mul, abs_of_nonneg c0]
-        exact mul_le_of_le_one_right (abs_nonneg _) c1
-      · have t1 : |tanh (√c / 2 * (y - x₁))| ≤ 1 :=
-          abs_le.2 ⟨(neg_one_lt_tanh _).le, (tanh_lt_one _).le⟩
-        have k0 : 0 ≤ (√c / 2) ^ 3 := by positivity
-        rw [g1]
-        simp only [abs_mul, abs_of_nonneg k0, abs_of_nonneg c0, abs_neg, Nat.abs_ofNat]
-        calc 4 * (√c / 2) ^ 3 * |tanh (√c / 2 * (y - x₁))|
-              * (cosh (√c / 2 * (y - x₁)) ^ 2)⁻¹
-            ≤ 4 * (√c / 2) ^ 3 * 1 * 1 := by gcongr
-          _ = 4 * (√c / 2) ^ 3 := by ring
-    refine ⟨max |c / 2| (max (√(|c| * |c / 2| ^ 2 + 2 * |c / 2| ^ 3)) (4 * (√c / 2) ^ 3)),
-      fun y => ⟨?_, ?_⟩⟩
-    · exact max_le_max (fb y) ((db y).trans (le_max_left _ _))
-    · exact max_le_max (gb y).1 ((gb y).2.trans (le_max_right _ _))
-  have hVs : ContDiff ℝ 1 V :=
-    contDiff_snd.prodMk ((contDiff_const.mul contDiff_fst).sub
-      (contDiff_const.mul (contDiff_fst.pow 2)))
-  obtain ⟨K, hK⟩ := hVs.contDiffOn.exists_lipschitzOnWith one_ne_zero
-    (convex_closedBall (0 : ℝ × ℝ) R) (isCompact_closedBall _ _)
+  have d1 : ∀ y, HasDerivAt f (deriv f y) y := fun y =>
+    (hf.differentiable (by simp) y).hasDerivAt
+  have d2 : ∀ y, HasDerivAt (deriv f) (deriv (deriv f) y) y := fun y => by
+    have := hf.differentiable_iteratedDeriv 1 (by norm_num)
+    rw [iteratedDeriv_one] at this
+    exact (this y).hasDerivAt
   have dg1 : ∀ y, HasDerivAt g (deriv g y) y := fun y =>
     ((contDiff_profile _ _ (n := 1)).differentiable one_ne_zero y).hasDerivAt
   have dg2 : ∀ y, HasDerivAt (deriv g) (deriv (deriv g) y) y := fun y => by
@@ -405,16 +375,14 @@ theorem eq_kdvSoliton_of_travelling {f : ℝ → ℝ} {c : ℝ}
   have gs : deriv g x₁ = 0 := by
     rw [g1]
     simp
-  have uniq := ODE_solution_unique_univ (v := fun _ => V) (s := fun _ => Metric.closedBall 0 R)
-    (K := K) (f := fun y => (f y, deriv f y)) (g := fun y => (g y, deriv g y)) (t₀ := x₁)
-    (fun _ => hK)
-    (fun y => ⟨(d1 y).prodMk ((d2 y).congr_deriv (second y)),
-      mem_closedBall_zero_iff.2 (hR y).1⟩)
-    (fun y => ⟨(dg1 y).prodMk ((dg2 y).congr_deriv (gsecond y)),
-      mem_closedBall_zero_iff.2 (hR y).2⟩)
+  have uniq := eq_of_hasDerivAt_contDiff (V := fun y : ℝ × ℝ => (y.2, c * y.1 - 3 * y.1 ^ 2))
+    (contDiff_snd.prodMk ((contDiff_const.mul contDiff_fst).sub
+      (contDiff_const.mul (contDiff_fst.pow 2))))
+    (f := fun y => (f y, deriv f y)) (g := fun y => (g y, deriv g y)) (t₀ := x₁)
+    (fun y => (d1 y).prodMk ((d2 y).congr_deriv (second y)))
+    (fun y => (dg1 y).prodMk ((dg2 y).congr_deriv (gsecond y)))
     (by rw [value, slope, g0, gs])
-  have h := congrArg Prod.fst (congrFun uniq x)
-  change f x = g x at h
+  have h : f x = g x := congrArg Prod.fst (congrFun uniq x)
   rw [h, hg, profile_eq c x₁ hc.le]
 
 end PhysicsMath.ClassicalFieldTheory.KortewegDeVries

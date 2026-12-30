@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.AutonomousUniqueness
 public import PhysicsMath.Mathematics.HalfLineODE
 public import PhysicsMath.Mathematics.GlobalFlow
 public import PhysicsMath.Mathematics.PositiveInvariance
@@ -150,39 +151,9 @@ theorem exists_isRateSolution (hP : 0 ≤ P) (hΓ : 0 < Γ) (G : ℝ) (hκ : 0 <
       linarith
   exact hclip ▸ hd t ht
 
-/-- **The solution is unique**: two solutions with the same nonnegative initial values agree for
-`t ≥ 0`. -/
+/-- **The solution is unique**: two solutions with the same initial values agree for `t ≥ 0`. -/
 theorem IsRateSolution.eqOn (hc : IsRateSolution P Γ G κ c) (hd : IsRateSolution P Γ G κ d)
-    (hP : 0 ≤ P) (hΓ : 0 < Γ) (hκ : 0 < κ) (h0 : ∀ i, 0 ≤ c 0 i) (he : c 0 = d 0) :
-    EqOn c d (Ici 0) := by
-  intro T hT
-  set M := max (c 0 0 + c 0 1) (P / min Γ κ) with hM
-  have hd0 : ∀ i, 0 ≤ d 0 i := he ▸ h0
-  have hM0 : 0 ≤ M := (add_nonneg (h0 0) (h0 1)).trans (le_max_left _ _)
-  obtain ⟨L, hL⟩ := exists_lipschitzWith_comp_boxClip
-    (contDiff_rateField P Γ G κ).locallyLipschitz hM0
-  have key : ∀ e : ℝ → Fin 2 → ℝ, IsRateSolution P Γ G κ e → e 0 = c 0 →
-      ∀ t ∈ Ico 0 T,
-        HasDerivWithinAt e (rateField P Γ G κ (boxClip M (e t))) (Ici t) t := by
-    intro e h he0 t ht
-    have hn : ∀ i, 0 ≤ e 0 i := he0 ▸ h0
-    have hs := h.add_le hP hΓ hκ hn ht.1
-    rw [he0, ← hM] at hs
-    have n0 := h.nonneg hP hn ht.1 0
-    have n1 := h.nonneg hP hn ht.1 1
-    have hclip : boxClip M (e t) = e t := by
-      refine boxClip_eq_self (h.nonneg hP hn ht.1) fun i => ?_
-      fin_cases i
-      · change e t 0 ≤ M
-        linarith
-      · change e t 1 ≤ M
-        linarith
-    rw [hclip]
-    exact (h t ht.1).mono (Ici_subset_Ici.2 ht.1)
-  exact ODE_solution_unique (v := fun _ x => rateField P Γ G κ (boxClip M x)) (K := L)
-    (fun _ => hL)
-    (fun t ht => (hc t ht.1).continuousWithinAt.mono Icc_subset_Ici_self) (key c hc rfl)
-    (fun t ht => (hd t ht.1).continuousWithinAt.mono Icc_subset_Ici_self) (key d hd he.symm)
-    he ⟨hT, le_rfl⟩
+    (he : c 0 = d 0) : EqOn c d (Ici 0) :=
+  eqOn_Ici_of_locallyLipschitz (contDiff_rateField P Γ G κ).locallyLipschitz hc hd he
 
 end PhysicsMath.Optics.Lasers

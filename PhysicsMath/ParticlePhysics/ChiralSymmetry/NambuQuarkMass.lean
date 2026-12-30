@@ -56,17 +56,18 @@ private theorem continuousOn_gapFunction (hL : 0 ≤ L) :
   exact continuousOn_id.mul (continuousOn_const.sub (continuousOn_const.mul h))
 
 /-- Beyond the dynamical mass the gap function is positive and increasing. -/
-private theorem gapFunction_facts (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
+private theorem gapFunction_facts (hnu : 0 < nu) (hL : 0 < L)
     (hc : criticalCoupling nu L < G) :
     gapFunction nu G L (dynamicalMass nu G L) = 0
       ∧ (∀ M, 0 < M → M ≤ dynamicalMass nu G L → gapFunction nu G L M ≤ 0)
       ∧ StrictMonoOn (gapFunction nu G L) (Ici (dynamicalMass nu G L))
       ∧ ∀ M, dynamicalMass nu G L < M → 0 < gapFunction nu G L M := by
+  have hG : 0 < G := (criticalCoupling_pos hnu hL).trans hc
   have hk : 0 < nu / (2 * π ^ 2) := by positivity
   set M0 := dynamicalMass nu G L with hM0
-  have hM0pos : 0 < M0 := dynamicalMass_pos hnu hL hG hc
+  have hM0pos : 0 < M0 := dynamicalMass_pos hnu hL hc
   have hgap : 1 / (2 * G) = nu / (2 * π ^ 2) * inverseRootIntegral L (M0 ^ 2) :=
-    solvesGap_dynamicalMass hnu hL hG hc
+    solvesGap_dynamicalMass hnu hL hc
   have hanti := strictAntiOn_inverseRootIntegral hL
   have hle : ∀ a b : ℝ, 0 ≤ a → a ≤ b →
       inverseRootIntegral L (b ^ 2) ≤ inverseRootIntegral L (a ^ 2) := fun a b ha hab =>
@@ -92,14 +93,15 @@ noncomputable def constituentMass (nu G L m0 : ℝ) : ℝ :=
 
 /-- For `G > G_c` and `m₀ > 0` the constituent mass solves the gap equation and is larger than
 the dynamical mass. -/
-theorem constituentMass_spec (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
+theorem constituentMass_spec (hnu : 0 < nu) (hL : 0 < L)
     (hc : criticalCoupling nu L < G) (hm : 0 < m0) :
     dynamicalMass nu G L < constituentMass nu G L m0
       ∧ SolvesMassiveGap nu G L m0 (constituentMass nu G L m0) := by
+  have hG : 0 < G := (criticalCoupling_pos hnu hL).trans hc
   have hk : 0 < nu / (2 * π ^ 2) := by positivity
-  obtain ⟨h0, hneg, hmono, hpos⟩ := gapFunction_facts hnu hL hG hc
+  obtain ⟨h0, hneg, hmono, hpos⟩ := gapFunction_facts hnu hL hc
   set M0 := dynamicalMass nu G L with hM0
-  have hM0pos : 0 < M0 := dynamicalMass_pos hnu hL hG hc
+  have hM0pos : 0 < M0 := dynamicalMass_pos hnu hL hc
   have ht : 0 < m0 / (2 * G) := by positivity
   have hex : ∃ M, 0 < M ∧ SolvesMassiveGap nu G L m0 M := by
     -- for large `M` the integral is small
@@ -129,11 +131,12 @@ theorem constituentMass_spec (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
   exact ht.not_ge (hM.symm.trans_le (hneg _ hMpos (not_lt.1 hle)))
 
 /-- The positive solution of the massive gap equation is unique. -/
-theorem eq_constituentMass (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
+theorem eq_constituentMass (hnu : 0 < nu) (hL : 0 < L)
     (hc : criticalCoupling nu L < G) (hm : 0 < m0) (hM : 0 < M)
     (h : SolvesMassiveGap nu G L m0 M) : M = constituentMass nu G L m0 := by
-  obtain ⟨-, hneg, hmono, -⟩ := gapFunction_facts hnu hL hG hc
-  obtain ⟨h1, h2⟩ := constituentMass_spec hnu hL hG hc hm
+  have hG : 0 < G := (criticalCoupling_pos hnu hL).trans hc
+  obtain ⟨-, hneg, hmono, -⟩ := gapFunction_facts hnu hL hc
+  obtain ⟨h1, h2⟩ := constituentMass_spec hnu hL hc hm
   have ht : 0 < m0 / (2 * G) := by positivity
   have hM0 : dynamicalMass nu G L < M := by
     by_contra hle
@@ -141,14 +144,15 @@ theorem eq_constituentMass (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
   exact hmono.injOn hM0.le h1.le (h.trans h2.symm)
 
 /-- **The constituent mass is the minimum** of the energy with a quark mass. -/
-theorem isMin_njlEnergyMassive (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
+theorem isMin_njlEnergyMassive (hnu : 0 < nu) (hL : 0 < L)
     (hc : criticalCoupling nu L < G) (hm : 0 < m0) (M : ℝ)
     (hne : M ≠ constituentMass nu G L m0) :
     njlEnergyMassive nu G L m0 (constituentMass nu G L m0) < njlEnergyMassive nu G L m0 M := by
-  obtain ⟨h1, h2⟩ := constituentMass_spec hnu hL hG hc hm
-  obtain ⟨-, hneg, hmono, -⟩ := gapFunction_facts hnu hL hG hc
+  have hG : 0 < G := (criticalCoupling_pos hnu hL).trans hc
+  obtain ⟨h1, h2⟩ := constituentMass_spec hnu hL hc hm
+  obtain ⟨-, hneg, hmono, -⟩ := gapFunction_facts hnu hL hc
   set M1 := constituentMass nu G L m0 with hM1
-  have hM0pos := dynamicalMass_pos hnu hL hG hc
+  have hM0pos := dynamicalMass_pos hnu hL hc
   have hM1pos : 0 < M1 := hM0pos.trans h1
   have ht : 0 < m0 / (2 * G) := by positivity
   have hsplit : ∀ x, njlEnergyMassive nu G L m0 x
@@ -209,18 +213,19 @@ theorem isMin_njlEnergyMassive (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
   · exact (hpos (-M) (neg_nonneg.2 hM.le) e).trans hflip
 
 /-- **The chiral limit**: `M(m₀)` tends to the dynamical mass for `m₀ → 0`. -/
-theorem tendsto_constituentMass (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
+theorem tendsto_constituentMass (hnu : 0 < nu) (hL : 0 < L)
     (hc : criticalCoupling nu L < G) :
     Tendsto (constituentMass nu G L) (𝓝[>] 0) (𝓝 (dynamicalMass nu G L)) := by
-  obtain ⟨-, -, hmono, hpos⟩ := gapFunction_facts hnu hL hG hc
+  have hG : 0 < G := (criticalCoupling_pos hnu hL).trans hc
+  obtain ⟨-, -, hmono, hpos⟩ := gapFunction_facts hnu hL hc
   refine tendsto_order.2 ⟨fun a ha => ?_, fun b hb => ?_⟩
   · filter_upwards [self_mem_nhdsWithin] with m0 (hm : 0 < m0)
-    exact ha.trans (constituentMass_spec hnu hL hG hc hm).1
+    exact ha.trans (constituentMass_spec hnu hL hc hm).1
   · have hb' := hpos b hb
     have ht : ∀ᶠ m0 in 𝓝[>] (0 : ℝ), m0 < 2 * G * gapFunction nu G L b :=
       nhdsWithin_le_nhds (Iio_mem_nhds (by positivity))
     filter_upwards [ht, self_mem_nhdsWithin] with m0 h1 (hm : 0 < m0)
-    obtain ⟨hgt, hsol⟩ := constituentMass_spec hnu hL hG hc hm
+    obtain ⟨hgt, hsol⟩ := constituentMass_spec hnu hL hc hm
     by_contra hle
     have h2 := hmono.monotoneOn hb.le hgt.le (not_lt.1 hle)
     refine h2.not_gt (hsol.trans_lt ?_)
@@ -229,7 +234,7 @@ theorem tendsto_constituentMass (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
 
 /-- **The equation of the massive pion**: at the constituent mass, a bound state with `ω² < 4M²`
 solves `ω² · 2G (ν/2π²) ∫ p²/(E (4E² - ω²)) = m₀/M`. In particular `ω² > 0`. -/
-theorem pion_massive_iff (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
+theorem pion_massive_iff (hnu : 0 < nu) (hL : 0 < L)
     (hc : criticalCoupling nu L < G) (hm : 0 < m0)
     (hω : ω ^ 2 < 4 * constituentMass nu G L m0 ^ 2) :
     2 * G * pseudoscalarLoop nu L (constituentMass nu G L m0) ω = 1
@@ -237,9 +242,10 @@ theorem pion_massive_iff (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
           p ^ 2 / (√(p ^ 2 + constituentMass nu G L m0 ^ 2)
             * (4 * (p ^ 2 + constituentMass nu G L m0 ^ 2) - ω ^ 2)))
         = m0 / constituentMass nu G L m0 := by
-  obtain ⟨h1, h2⟩ := constituentMass_spec hnu hL hG hc hm
+  have hG : 0 < G := (criticalCoupling_pos hnu hL).trans hc
+  obtain ⟨h1, h2⟩ := constituentMass_spec hnu hL hc hm
   set M := constituentMass nu G L m0 with hM
-  have hMpos : 0 < M := (dynamicalMass_pos hnu hL hG hc).trans h1
+  have hMpos : 0 < M := (dynamicalMass_pos hnu hL hc).trans h1
   have h3 : 2 * G * (nu / (2 * π ^ 2) * inverseRootIntegral L (M ^ 2)) = 1 - m0 / M := by
     have h := h2
     unfold SolvesMassiveGap at h
@@ -252,13 +258,55 @@ theorem pion_massive_iff (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
   rw [h4, ← boundStateIntegral]
   constructor <;> intro h <;> linear_combination h
 
+/-- The integral of the pion equation at `ω = 0` is, up to a factor of `8`, not smaller for a mass
+below twice the given one. -/
+private theorem boundStateIntegral_div_eight_le {M0 M : ℝ} (hL : 0 < L) (hM0pos : 0 < M0)
+    (hMpos : 0 < M) (hlt : M < 2 * M0) :
+    boundStateIntegral L M0 0 / 8 ≤ boundStateIntegral L M 0 := by
+  have h0M0 : (0 : ℝ) < 4 * M0 ^ 2 := by positivity
+  have h0M : (0 : ℝ) < 4 * M ^ 2 := by positivity
+  have h := intervalIntegral.integral_mono_on hL.le
+    (((continuous_boundStateIntegrand hM0pos h0M0).intervalIntegrable 0 L).div_const 8)
+    ((continuous_boundStateIntegrand hMpos h0M).intervalIntegrable (μ := volume) 0 L)
+    fun p _ => ?_
+  · rw [intervalIntegral.integral_div] at h
+    exact h
+  have hE : √(p ^ 2 + M ^ 2) ≤ 2 * √(p ^ 2 + M0 ^ 2) := by
+    refine (Real.sqrt_le_left (by positivity)).2 ?_
+    rw [mul_pow, Real.sq_sqrt (by positivity)]
+    nlinarith [sq_nonneg p, pow_le_pow_left₀ hMpos.le hlt.le 2]
+  have hD : 4 * (p ^ 2 + M ^ 2) - 0 ≤ 4 * (4 * (p ^ 2 + M0 ^ 2) - 0) := by
+    nlinarith [sq_nonneg p, pow_le_pow_left₀ hMpos.le hlt.le 2]
+  have h8 : √(p ^ 2 + M ^ 2) * (4 * (p ^ 2 + M ^ 2) - 0)
+      ≤ 8 * (√(p ^ 2 + M0 ^ 2) * (4 * (p ^ 2 + M0 ^ 2) - 0)) := by
+    refine (mul_le_mul hE hD (by nlinarith [sq_nonneg p])
+      (by positivity)).trans_eq ?_
+    ring
+  rw [div_div, mul_comm _ (8 : ℝ)]
+  exact div_le_div_of_nonneg_left (sq_nonneg p) (boundStateDenom_pos hMpos h0M p) h8
+
+/-- The integral of the pion equation is continuous in `ω²` below the threshold. -/
+private theorem continuousOn_boundStateIntegral {M w0 : ℝ} (L : ℝ) (hMpos : 0 < M)
+    (hw0M : w0 < 4 * M ^ 2) : ContinuousOn (boundStateIntegral L M) (Icc 0 w0) := by
+  have h' : Continuous fun w => ∫ p in (0 : ℝ)..L,
+      p ^ 2 / (√(p ^ 2 + M ^ 2) * (4 * (p ^ 2 + M ^ 2) - min w w0)) := by
+    refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ 0 L
+    change Continuous fun q : ℝ × ℝ =>
+      q.2 ^ 2 / (√(q.2 ^ 2 + M ^ 2) * (4 * (q.2 ^ 2 + M ^ 2) - min q.1 w0))
+    exact (by fun_prop : Continuous fun q : ℝ × ℝ => q.2 ^ 2).div (by fun_prop)
+      fun q => (boundStateDenom_pos hMpos ((min_le_right _ _).trans_lt hw0M) q.2).ne'
+  refine h'.continuousOn.congr fun w hw => ?_
+  beta_reduce
+  rw [boundStateIntegral, min_eq_left hw.2]
+
 /-- **For a small quark mass there is a light pion**: a solution `0 < ω < 2M`. -/
-theorem exists_pion_massive (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
+theorem exists_pion_massive (hnu : 0 < nu) (hL : 0 < L)
     (hc : criticalCoupling nu L < G) :
     ∀ᶠ m0 in 𝓝[>] (0 : ℝ), ∃ ω, 0 < ω ∧ ω < 2 * constituentMass nu G L m0
       ∧ 2 * G * pseudoscalarLoop nu L (constituentMass nu G L m0) ω = 1 := by
+  have hG : 0 < G := (criticalCoupling_pos hnu hL).trans hc
   set M0 := dynamicalMass nu G L with hM0
-  have hM0pos : 0 < M0 := dynamicalMass_pos hnu hL hG hc
+  have hM0pos : 0 < M0 := dynamicalMass_pos hnu hL hc
   have hk : 0 < nu / (2 * π ^ 2) := by positivity
   set w0 := M0 ^ 2 with hw0
   have hw0pos : 0 < w0 := pow_pos hM0pos 2
@@ -267,45 +315,25 @@ theorem exists_pion_massive (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
     have := boundStateIntegral_pos hL hM0pos (w := 0) (by positivity)
     positivity
   have hlim : Tendsto (fun m0 => m0 / constituentMass nu G L m0) (𝓝[>] 0) (𝓝 (0 / M0)) :=
-    (tendsto_id.mono_left nhdsWithin_le_nhds).div (tendsto_constituentMass hnu hL hG hc)
+    (tendsto_id.mono_left nhdsWithin_le_nhds).div (tendsto_constituentMass hnu hL hc)
       hM0pos.ne'
   rw [zero_div] at hlim
   -- a lower bound of the integral that does not depend on the mass
   have hlow : ∀ᶠ m0 in 𝓝[>] (0 : ℝ),
       boundStateIntegral L M0 0 / 8 ≤ boundStateIntegral L (constituentMass nu G L m0) 0 := by
     have h2 : ∀ᶠ m0 in 𝓝[>] (0 : ℝ), constituentMass nu G L m0 < 2 * M0 :=
-      (tendsto_constituentMass hnu hL hG hc).eventually_lt_const (by linarith)
+      (tendsto_constituentMass hnu hL hc).eventually_lt_const (by linarith)
     filter_upwards [h2, self_mem_nhdsWithin] with m0 hlt (hm : 0 < m0)
-    have hgt := (constituentMass_spec hnu hL hG hc hm).1
+    have hgt := (constituentMass_spec hnu hL hc hm).1
     rw [← hM0] at hgt
     set M := constituentMass nu G L m0
     have hMpos : 0 < M := hM0pos.trans hgt
-    have h0M0 : (0 : ℝ) < 4 * M0 ^ 2 := by positivity
-    have h0M : (0 : ℝ) < 4 * M ^ 2 := by positivity
-    have h := intervalIntegral.integral_mono_on hL.le
-      (((continuous_boundStateIntegrand hM0pos h0M0).intervalIntegrable 0 L).div_const 8)
-      ((continuous_boundStateIntegrand hMpos h0M).intervalIntegrable (μ := volume) 0 L)
-      fun p _ => ?_
-    · rw [intervalIntegral.integral_div] at h
-      exact h
-    have hE : √(p ^ 2 + M ^ 2) ≤ 2 * √(p ^ 2 + M0 ^ 2) := by
-      refine (Real.sqrt_le_left (by positivity)).2 ?_
-      rw [mul_pow, Real.sq_sqrt (by positivity)]
-      nlinarith [sq_nonneg p, pow_le_pow_left₀ hMpos.le hlt.le 2]
-    have hD : 4 * (p ^ 2 + M ^ 2) - 0 ≤ 4 * (4 * (p ^ 2 + M0 ^ 2) - 0) := by
-      nlinarith [sq_nonneg p, pow_le_pow_left₀ hMpos.le hlt.le 2]
-    have h8 : √(p ^ 2 + M ^ 2) * (4 * (p ^ 2 + M ^ 2) - 0)
-        ≤ 8 * (√(p ^ 2 + M0 ^ 2) * (4 * (p ^ 2 + M0 ^ 2) - 0)) := by
-      refine (mul_le_mul hE hD (by nlinarith [sq_nonneg p])
-        (by positivity)).trans_eq ?_
-      ring
-    rw [div_div, mul_comm _ (8 : ℝ)]
-    exact div_le_div_of_nonneg_left (sq_nonneg p) (boundStateDenom_pos hMpos h0M p) h8
+    exact boundStateIntegral_div_eight_le hL hM0pos hMpos hlt
   filter_upwards [hlow, hlim.eventually_lt_const (show 0 < c / 8 by positivity),
     self_mem_nhdsWithin] with m0 hlow hsmall (hm : 0 < m0)
-  obtain ⟨hgt, -⟩ := constituentMass_spec hnu hL hG hc hm
+  obtain ⟨hgt, -⟩ := constituentMass_spec hnu hL hc hm
   rw [← hM0] at hgt
-  have hiff := fun ω => pion_massive_iff (ω := ω) hnu hL hG hc hm
+  have hiff := fun ω => pion_massive_iff (ω := ω) hnu hL hc hm
   set M := constituentMass nu G L m0
   have hMpos : 0 < M := hM0pos.trans hgt
   have hw0M : w0 < 4 * M ^ 2 := by
@@ -313,18 +341,8 @@ theorem exists_pion_massive (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
     nlinarith
   set F : ℝ → ℝ := fun w => w * (2 * G * (nu / (2 * π ^ 2)) * boundStateIntegral L M w) with hF
   have hFcont : ContinuousOn F (Icc 0 w0) := by
-    have h : ContinuousOn (boundStateIntegral L M) (Icc 0 w0) := by
-      have h' : Continuous fun w => ∫ p in (0 : ℝ)..L,
-          p ^ 2 / (√(p ^ 2 + M ^ 2) * (4 * (p ^ 2 + M ^ 2) - min w w0)) := by
-        refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ 0 L
-        change Continuous fun q : ℝ × ℝ =>
-          q.2 ^ 2 / (√(q.2 ^ 2 + M ^ 2) * (4 * (q.2 ^ 2 + M ^ 2) - min q.1 w0))
-        exact (by fun_prop : Continuous fun q : ℝ × ℝ => q.2 ^ 2).div (by fun_prop)
-          fun q => (boundStateDenom_pos hMpos ((min_le_right _ _).trans_lt hw0M) q.2).ne'
-      refine h'.continuousOn.congr fun w hw => ?_
-      beta_reduce
-      rw [boundStateIntegral, min_eq_left hw.2]
-    exact continuousOn_id.mul (continuousOn_const.mul h)
+    exact continuousOn_id.mul
+      (continuousOn_const.mul (continuousOn_boundStateIntegral L hMpos hw0M))
   have hF0 : F 0 = 0 := zero_mul _
   have hFw0 : m0 / M < F w0 := by
     have h1 : boundStateIntegral L M0 0 / 8 ≤ boundStateIntegral L M w0 :=
@@ -377,17 +395,18 @@ private theorem continuousAt_boundStateIntegral (L : ℝ) (hM : 0 < M) :
 
 /-- **The square of the mass of the pion is proportional to the quark mass**: for any solutions
 `ω(m₀)` of the pion equation below `2M`, `ω²/m₀` has a positive finite limit. -/
-theorem tendsto_pion_sq_div (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
+theorem tendsto_pion_sq_div (hnu : 0 < nu) (hL : 0 < L)
     (hc : criticalCoupling nu L < G) {ω : ℝ → ℝ}
     (hω : ∀ᶠ m0 in 𝓝[>] (0 : ℝ), ω m0 ^ 2 < 4 * constituentMass nu G L m0 ^ 2
       ∧ 2 * G * pseudoscalarLoop nu L (constituentMass nu G L m0) (ω m0) = 1) :
     ∃ A, 0 < A ∧ Tendsto (fun m0 => ω m0 ^ 2 / m0) (𝓝[>] 0) (𝓝 A) := by
+  have hG : 0 < G := (criticalCoupling_pos hnu hL).trans hc
   set M0 := dynamicalMass nu G L with hM0
-  have hM0pos : 0 < M0 := dynamicalMass_pos hnu hL hG hc
+  have hM0pos : 0 < M0 := dynamicalMass_pos hnu hL hc
   have hk : 0 < 2 * G * (nu / (2 * π ^ 2)) := by positivity
   have h00 : (0 : ℝ) < 4 * M0 ^ 2 := by positivity
   have hK0 : 0 < boundStateIntegral L M0 0 := boundStateIntegral_pos hL hM0pos h00
-  have hMt := tendsto_constituentMass hnu hL hG hc
+  have hMt := tendsto_constituentMass hnu hL hc
   have hK : ∀ v : ℝ → ℝ, Tendsto v (𝓝[>] 0) (𝓝 0) → Tendsto
       (fun m0 => boundStateIntegral L (constituentMass nu G L m0) (v m0)) (𝓝[>] 0)
       (𝓝 (boundStateIntegral L M0 0)) := fun v hv =>
@@ -399,7 +418,7 @@ theorem tendsto_pion_sq_div (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
       * boundStateIntegral L (constituentMass nu G L m0) (ω m0 ^ 2))
       = m0 / constituentMass nu G L m0 := by
     filter_upwards [hω, self_mem_nhdsWithin] with m0 h (hm : 0 < m0)
-    exact (pion_massive_iff hnu hL hG hc hm h.1).1 h.2
+    exact (pion_massive_iff hnu hL hc hm h.1).1 h.2
   have hsq : Tendsto (fun m0 => ω m0 ^ 2) (𝓝[>] 0) (𝓝 0) := by
     have hlim : Tendsto (fun m0 => m0 / constituentMass nu G L m0
         / (2 * G * (nu / (2 * π ^ 2)) * boundStateIntegral L (constituentMass nu G L m0) 0))
@@ -411,7 +430,7 @@ theorem tendsto_pion_sq_div (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
       (Eventually.of_forall fun _ => sq_nonneg _) ?_
     filter_upwards [hω, heq, self_mem_nhdsWithin] with m0 h he (hm : 0 < m0)
     have hMpos : 0 < constituentMass nu G L m0 :=
-      hM0pos.trans (constituentMass_spec hnu hL hG hc hm).1
+      hM0pos.trans (constituentMass_spec hnu hL hc hm).1
     have hpos := boundStateIntegral_pos hL hMpos (w := 0) (by positivity)
     rw [le_div_iff₀ (mul_pos hk hpos), ← he]
     exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
@@ -424,7 +443,7 @@ theorem tendsto_pion_sq_div (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
   refine hlim.congr' ?_
   filter_upwards [hω, heq, self_mem_nhdsWithin] with m0 h he (hm : 0 < m0)
   have hMpos : 0 < constituentMass nu G L m0 :=
-    hM0pos.trans (constituentMass_spec hnu hL hG hc hm).1
+    hM0pos.trans (constituentMass_spec hnu hL hc hm).1
   have hpos := boundStateIntegral_pos hL hMpos h.1
   rw [eq_div_iff hMpos.ne'] at he
   simp only [Pi.div_apply]

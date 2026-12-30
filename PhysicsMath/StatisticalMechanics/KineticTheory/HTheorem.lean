@@ -6,6 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import PhysicsMath.ContinuumMechanics.Foundations.BalanceLaw
+public import PhysicsMath.Mathematics.GibbsInequality
 public import PhysicsMath.StatisticalMechanics.KineticTheory.CollisionInvariants
 public import PhysicsMath.StatisticalMechanics.KineticTheory.Transport
 
@@ -51,18 +52,6 @@ variable {B : Velocity → Velocity → ℝ} {f : Velocity → ℝ}
 
 /-! ### The collision operator -/
 
-/-- `(y - x)(log x - log y) ≤ 0` for positive `x` and `y`, with equality only for `x = y`. -/
-private theorem sub_mul_log_sub_log {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
-    (y - x) * (log x - log y) ≤ 0 ∧ ((y - x) * (log x - log y) = 0 → y = x) := by
-  rcases lt_trichotomy x y with h | h | h
-  · have hl := log_lt_log hx h
-    have : (y - x) * (log x - log y) < 0 := mul_neg_of_pos_of_neg (by linarith) (by linarith)
-    exact ⟨this.le, fun h0 => absurd h0 this.ne⟩
-  · subst h; simp
-  · have hl := log_lt_log hy h
-    have : (y - x) * (log x - log y) < 0 := mul_neg_of_neg_of_pos (by linarith) (by linarith)
-    exact ⟨this.le, fun h0 => absurd h0 this.ne⟩
-
 /-- The integrand of the entropy production in the weak form. -/
 private theorem rate_mul_log_eq (hf0 : ∀ v, 0 < f v) (p : CollisionSpace) :
     collisionRate B f p * (log (f p.1.1) + log (f p.1.2)
@@ -79,8 +68,10 @@ private theorem rate_mul_log_nonpos (hB : IsCollisionKernel B) (hf0 : ∀ v, 0 <
     collisionRate B f p * (log (f p.1.1) + log (f p.1.2)
         - log (f (collide p.2 p.1.1 p.1.2).1) - log (f (collide p.2 p.1.1 p.1.2).2)) ≤ 0 := by
   rw [rate_mul_log_eq hf0]
-  exact mul_nonpos_of_nonneg_of_nonpos (hB.nonneg _ _)
-    (sub_mul_log_sub_log (mul_pos (hf0 _) (hf0 _)) (mul_pos (hf0 _) (hf0 _))).1
+  refine mul_nonpos_of_nonneg_of_nonpos (hB.nonneg _ _) ?_
+  linear_combination
+    sub_mul_log_sub_log_nonneg (mul_pos (hf0 p.1.1) (hf0 p.1.2))
+      (mul_pos (hf0 (collide p.2 p.1.1 p.1.2).1) (hf0 (collide p.2 p.1.1 p.1.2).2))
 
 /-- **The H-theorem** for the collision operator: `∫ Q(f,f) log f dv ≤ 0`. -/
 theorem integral_collisionOperator_mul_log_nonpos (hB : IsCollisionKernel B)
@@ -224,8 +215,8 @@ theorem integral_collisionOperator_mul_log_eq_zero_iff (hB : IsCollisionKernel B
     filter_upwards [h1, hBpos] with p hp hpos
     simp only [Pi.zero_apply, neg_eq_zero] at hp
     rw [rate_mul_log_eq hf0, mul_eq_zero] at hp
-    exact (sub_mul_log_sub_log (mul_pos (hf0 _) (hf0 _)) (mul_pos (hf0 _) (hf0 _))).2
-      (hp.resolve_left hpos.ne')
+    exact (eq_of_sub_mul_log_sub_log_eq_zero (mul_pos (hf0 _) (hf0 _))
+      (mul_pos (hf0 _) (hf0 _)) (by linear_combination -(hp.resolve_left hpos.ne'))).symm
   -- and by continuity for all of them
   have hc : Continuous fun p : CollisionSpace =>
       f (collide p.2 p.1.1 p.1.2).1 * f (collide p.2 p.1.1 p.1.2).2 :=

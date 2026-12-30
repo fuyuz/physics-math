@@ -10,7 +10,7 @@ may be permuted.
 
 ## Main results
 - `integral_pi_fin_cons`
-- `integral_pi_comp_perm`
+- `integral_pi_comp_perm`, `integrable_pi_comp_perm`
 -/
 
 @[expose] public section
@@ -47,6 +47,17 @@ theorem integral_pi_comp_perm (σ : Equiv.Perm (Fin n)) (F : (Fin n → X) → G
   have h := measurePreserving_piCongrLeft (α := fun _ : Fin n => X) (fun _ => μ) σ.symm
   rw [← h.integral_comp' F]
   refine integral_congr_ae (ae_of_all _ fun x => congrArg F (funext fun i => ?_))
+  rw [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply]
+  simp
+
+omit [NormedSpace ℝ G] in
+/-- A permutation of the variables preserves integrability. -/
+theorem integrable_pi_comp_perm (σ : Equiv.Perm (Fin n)) {F : (Fin n → X) → G}
+    (hF : Integrable F (Measure.pi fun _ => μ)) :
+    Integrable (fun x => F (x ∘ σ)) (Measure.pi fun _ => μ) := by
+  have h := measurePreserving_piCongrLeft (α := fun _ : Fin n => X) (fun _ => μ) σ.symm
+  refine (h.integrable_comp_of_integrable hF).congr (ae_of_all _ fun x => congrArg F
+    (funext fun i => ?_))
   rw [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply]
   simp
 

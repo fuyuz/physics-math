@@ -113,6 +113,45 @@ theorem pairDensity_le (h : IsRepulsive e) (hz : 0 ≤ z) (x y : X) :
   simpa [boltzmannWeight, Fin.prod_univ_two, show Finset.Ioi (0 : Fin 2) = {1} by decide,
     show Finset.Ioi (1 : Fin 2) = ∅ by decide] using density_le (μ := μ) h hz ![x, y]
 
+/-- The pairs of the other particles that reach `x`: the sum of `f(x - x_i) f(x - x_j)` over the
+pairs of `N + 2` particles is at most `(N+2)(N+1)/2 (∫ |f|)² Q_N`. -/
+private theorem integral_sum_Ioi_mul_weight_le (h : IsRepulsive e) {a : X → ℝ}
+    (ham : Measurable a) (ha0 : ∀ t, 0 ≤ a t) (ha1 : ∀ t, a t ≤ 1) (N : ℕ) :
+    ∫ q, (∑ i, ∑ j ∈ Finset.Ioi i, a (q i) * a (q j)) * boltzmannWeight e q
+        ∂(Measure.pi fun _ : Fin (N + 2) => μ)
+      ≤ (N + 2) * (N + 1) / 2 * ((∫ t, a t ∂μ) ^ 2 * configIntegral μ e N) := by
+  have hs := h.isStableFactor
+  have haM : ∀ t, |a t| ≤ 1 := fun t => (abs_of_nonneg (ha0 t)).trans_le (ha1 t)
+  have h2 := integral_sum_pair_mul_weight (μ := μ) (N := N) hs (g := fun t s => a t * a s)
+    (M := 1) ((ham.comp measurable_fst).mul (ham.comp measurable_snd)) fun t s => by
+      rw [abs_mul]
+      exact (mul_le_of_le_one_left (h.nonneg _)
+        ((mul_le_of_le_one_left (abs_nonneg _) (haM _)).trans (haM _))).trans (h.le_one _)
+  have h3 : ∀ q : Fin (N + 2) → X, ∑ i, ∑ j ∈ Finset.Ioi i, a (q i) * a (q j)
+      = (∑ i, ∑ j ∈ univ.erase i, a (q i) * a (q j)) / 2 := fun q =>
+    sum_Ioi_eq_half_sum_erase fun i j => mul_comm _ _
+  simp only [h3, div_mul_eq_mul_div, integral_div, h2]
+  refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ (by positivity)) zero_le_two
+  have hQ := configIntegral_nonneg (μ := μ) (N := N) h.nonneg
+  have hin : ∀ t s, a t * a s * e (t - s) * insertion μ e N ![s, t]
+      ∈ Set.Icc 0 (a t * a s * configIntegral μ e N) := by
+    intro t s
+    have h5 := insertion_nonneg (μ := μ) (N := N) h.nonneg ![s, t]
+    have h6 := mul_nonneg (ha0 t) (ha0 s)
+    refine ⟨mul_nonneg (mul_nonneg h6 (h.nonneg _)) h5, ?_⟩
+    exact mul_le_mul (mul_le_of_le_one_right h6 (h.le_one _))
+      (insertion_le_configIntegral h _ _) h5 h6
+  have hai : Integrable a μ := .of_bound ham.aestronglyMeasurable 1 (ae_of_all _ haM)
+  have hinner : ∀ t, ∫ s, a t * a s * e (t - s) * insertion μ e N ![s, t] ∂μ
+      ≤ a t * (∫ s, a s ∂μ) * configIntegral μ e N := by
+    intro t
+    refine (integral_mono_of_nonneg (ae_of_all _ fun s => (hin t s).1)
+      ((hai.const_mul (a t)).mul_const _) (ae_of_all _ fun s => (hin t s).2)).trans_eq ?_
+    rw [integral_mul_const, integral_const_mul]
+  refine (integral_mono_of_nonneg (ae_of_all _ fun t => integral_nonneg fun s => (hin t s).1)
+    ((hai.mul_const _).mul_const _) (ae_of_all _ hinner)).trans_eq ?_
+  rw [integral_mul_const, integral_mul_const, sq]
+
 /-- Bounds of `Ξ_x` by sums over one and two of the other particles. -/
 private theorem grandSum_one_bounds (h : IsRepulsive e) (hz : 0 ≤ z) (x : X) :
     partitionSum μ e z - z * ∫ t, (1 - e (x - t)) * grandSum μ e z ![t] ∂μ
@@ -127,7 +166,6 @@ private theorem grandSum_one_bounds (h : IsRepulsive e) (hz : 0 ≤ z) (x : X) :
   have ha0 : ∀ t, 0 ≤ a t := fun t => sub_nonneg.2 (h.le_one _)
   have ha1 : ∀ t, a t ≤ 1 := fun t => sub_le_self _ (h.nonneg _)
   have haM : ∀ t, |a t| ≤ 1 := fun t => (abs_of_nonneg (ha0 t)).trans_le (ha1 t)
-  set A : ℝ := ∫ t, a t ∂μ with hA
   set S1 : ℕ → ℝ := fun N => ∫ q, (∑ i, a (q i)) * boltzmannWeight e q
     ∂(Measure.pi fun _ : Fin N => μ) with hS1
   set S2 : ℕ → ℝ := fun N => ∫ q, (∑ i, ∑ j ∈ Finset.Ioi i, a (q i) * a (q j)) * boltzmannWeight e q
@@ -135,32 +173,31 @@ private theorem grandSum_one_bounds (h : IsRepulsive e) (hz : 0 ≤ z) (x : X) :
   have hint : ∀ (N : ℕ) (F : (Fin N → X) → ℝ), Measurable F → ∀ M : ℝ, (∀ q, |F q| ≤ M) →
       Integrable (fun q => F q * boltzmannWeight e q) (Measure.pi fun _ => μ) :=
     fun N F hF M hM => hs.integrable_weight.bdd_mul hF.aestronglyMeasurable (ae_of_all _ hM)
-  have hm1 : ∀ N, Measurable fun q : Fin N → X => ∑ i, a (q i) := fun N =>
-    Finset.measurable_sum _ fun i _ => ham.comp (measurable_pi_apply i)
-  have hm2 : ∀ N, Measurable fun q : Fin N → X => ∑ i, ∑ j ∈ Finset.Ioi i, a (q i) * a (q j) :=
-    fun N => Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun j _ =>
-      (ham.comp (measurable_pi_apply i)).mul (ham.comp (measurable_pi_apply j))
   have hi1 : ∀ N, Integrable (fun q : Fin N → X => (∑ i, a (q i)) * boltzmannWeight e q)
       (Measure.pi fun _ => μ) := fun N =>
-    hint N _ (hm1 N) (∑ _i : Fin N, 1) fun q =>
-      (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => haM _)
+    hint N _ (Finset.measurable_sum _ fun i _ => ham.comp (measurable_pi_apply i))
+      (∑ _i : Fin N, 1) fun q => (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => haM _)
   have hi2 : ∀ N, Integrable (fun q : Fin N → X =>
       (∑ i, ∑ j ∈ Finset.Ioi i, a (q i) * a (q j)) * boltzmannWeight e q) (Measure.pi fun _ => μ) :=
-    fun N => hint N _ (hm2 N) (∑ i : Fin N, ∑ _j ∈ Finset.Ioi i, 1) fun q =>
+    fun N => hint N _ (Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun j _ =>
+        (ham.comp (measurable_pi_apply i)).mul (ham.comp (measurable_pi_apply j)))
+      (∑ i : Fin N, ∑ _j ∈ Finset.Ioi i, 1) fun q =>
       (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => (abs_sum_le_sum_abs _ _).trans
         (sum_le_sum fun j _ => by
           rw [abs_mul]
           exact (mul_le_of_le_one_left (abs_nonneg _) (haM _)).trans (haM _)))
   -- the two Bonferroni bounds, integrated
-  have hI : ∀ N, insertion μ e N ![x]
-      = ∫ q, (∏ i, (1 - a (q i))) * boltzmannWeight e q ∂(Measure.pi fun _ : Fin N => μ) := by
-    intro N
-    refine integral_congr_ae (ae_of_all _ fun q => ?_)
+  have hw : ∀ (N : ℕ) (q : Fin N → X), insertionWeight e ![x] q = ∏ i, (1 - a (q i)) := by
+    intro N q
     simp only [insertionWeight_one, ha, sub_sub_cancel]
   have hip : ∀ N, Integrable (fun q : Fin N → X => (∏ i, (1 - a (q i))) * boltzmannWeight e q)
       (Measure.pi fun _ => μ) := fun N => by
-    refine (hs.integrable_insertion ![x]).congr (ae_of_all _ fun q => ?_)
-    simp only [insertionWeight_one, ha, sub_sub_cancel]
+    simp only [← hw]
+    exact hs.integrable_insertion ![x]
+  have hI : ∀ N, insertion μ e N ![x]
+      = ∫ q, (∏ i, (1 - a (q i))) * boltzmannWeight e q ∂(Measure.pi fun _ : Fin N => μ) := by
+    intro N
+    simp only [insertion, hw]
   have hlow : ∀ N, configIntegral μ e N - S1 N ≤ insertion μ e N ![x] := by
     intro N
     rw [hI, configIntegral, ← integral_sub hs.integrable_weight (hi1 N)]
@@ -181,86 +218,19 @@ private theorem grandSum_one_bounds (h : IsRepulsive e) (hz : 0 ≤ z) (x : X) :
       (boltzmannWeight_nonneg h.nonneg q)
     linarith
   -- the series of the one-body sums
-  have hS1succ : ∀ N, S1 (N + 1) = (N + 1) * ∫ t, a t * insertion μ e N ![t] ∂μ := fun N =>
-    integral_sum_mul_weight hs ham haM
-  have hS10 : S1 0 = 0 := by simp [hS1]
-  have hterm1 : ∀ N, z ^ (N + 1) / (N + 1)! * S1 (N + 1)
-      = z * (z ^ N / N ! * ∫ t, a t * insertion μ e N ![t] ∂μ) := fun N => by
-    rw [hS1succ, Nat.factorial_succ, pow_succ]
-    push_cast
-    field_simp
-  have hm : ∀ N, Measurable fun t : X => insertion μ e N ![t] := fun N =>
-    hs.measurable_insertion.comp (Measurable.of_eval fun i => by
-      simpa [Fin.fin_one_eq_zero i] using measurable_id')
-  have hbound : ∀ N t, |a t * insertion μ e N ![t]|
-      ≤ 1 * (exp (0 * 2) ^ 1 * exp 0 * μ.real Set.univ) ^ N := fun N t => by
-    rw [abs_mul]
-    exact (mul_le_of_le_one_left (abs_nonneg _) (haM t)).trans (hs.abs_insertion_le _ _)
-  have hseries1 : ∑' N, z ^ N / N ! * ∫ t, a t * insertion μ e N ![t] ∂μ
-      = ∫ t, a t * grandSum μ e z ![t] ∂μ := by
-    rw [← integral_tsum_pow_div_factorial_mul (f := fun N t => a t * insertion μ e N ![t])
-      (fun N => (ham.mul (hm N)).aestronglyMeasurable) hbound z]
-    refine integral_congr_ae (ae_of_all _ fun t => ?_)
-    simp only [grandSum, ← tsum_mul_left]
-    exact tsum_congr fun N => by ring
-  have hsum1' : Summable fun N => z ^ (N + 1) / (N + 1)! * S1 (N + 1) := by
-    simp only [hterm1]
-    refine (summable_pow_div_factorial_mul (C := 1 * μ.real Set.univ)
-      (K := exp (0 * 2) ^ 1 * exp 0 * μ.real Set.univ) (fun N => ?_) z).mul_left z
-    rw [← Real.norm_eq_abs]
-    refine (norm_integral_le_of_norm_le_const (ae_of_all _ fun t => hbound N t)).trans_eq ?_
-    ring
-  have hsum1 : Summable fun N => z ^ N / N ! * S1 N := (summable_nat_add_iff 1).1 hsum1'
-  have htot1 : ∑' N, z ^ N / N ! * S1 N = z * ∫ t, a t * grandSum μ e z ![t] ∂μ := by
-    rw [hsum1.tsum_eq_zero_add]
-    simp only [hterm1, hS10, mul_zero, zero_add]
-    rw [tsum_mul_left, hseries1]
-  -- the two-body sums are bounded term by term
-  have hS2le : ∀ N, S2 (N + 2)
-      ≤ (N + 2) * (N + 1) / 2 * (A ^ 2 * configIntegral μ e N) := by
-    intro N
-    have h2 := integral_sum_pair_mul_weight (μ := μ) (N := N) hs (g := fun t s => a t * a s)
-      (M := 1) ((ham.comp measurable_fst).mul (ham.comp measurable_snd)) fun t s => by
-        rw [abs_mul]
-        exact (mul_le_of_le_one_left (h.nonneg _)
-          ((mul_le_of_le_one_left (abs_nonneg _) (haM _)).trans (haM _))).trans (h.le_one _)
-    have h3 : ∀ q : Fin (N + 2) → X, ∑ i, ∑ j ∈ Finset.Ioi i, a (q i) * a (q j)
-        = (∑ i, ∑ j ∈ univ.erase i, a (q i) * a (q j)) / 2 := fun q =>
-      sum_Ioi_eq_half_sum_erase fun i j => mul_comm _ _
-    have h4 : S2 (N + 2)
-        = (N + 2) * (N + 1) / 2
-          * ∫ t, ∫ s, a t * a s * e (t - s) * insertion μ e N ![s, t] ∂μ ∂μ := by
-      simp only [hS2, h3, div_mul_eq_mul_div, integral_div, h2]
-    rw [h4]
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    have hQ := configIntegral_nonneg (μ := μ) (N := N) h.nonneg
-    have hin : ∀ t s, a t * a s * e (t - s) * insertion μ e N ![s, t]
-        ∈ Set.Icc 0 (a t * a s * configIntegral μ e N) := by
-      intro t s
-      have h5 := insertion_nonneg (μ := μ) (N := N) h.nonneg ![s, t]
-      have h6 := mul_nonneg (ha0 t) (ha0 s)
-      refine ⟨mul_nonneg (mul_nonneg h6 (h.nonneg _)) h5, ?_⟩
-      exact mul_le_mul (mul_le_of_le_one_right h6 (h.le_one _))
-        (insertion_le_configIntegral h _ _) h5 h6
-    have hai : Integrable a μ := .of_bound ham.aestronglyMeasurable 1 (ae_of_all _ haM)
-    have hinner : ∀ t, ∫ s, a t * a s * e (t - s) * insertion μ e N ![s, t] ∂μ
-        ≤ a t * A * configIntegral μ e N := by
-      intro t
-      refine (integral_mono_of_nonneg (ae_of_all _ fun s => (hin t s).1)
-        ((hai.const_mul (a t)).mul_const _) (ae_of_all _ fun s => (hin t s).2)).trans_eq ?_
-      rw [integral_mul_const, integral_const_mul, hA]
-    refine (integral_mono_of_nonneg (ae_of_all _ fun t => integral_nonneg fun s => (hin t s).1)
-      ((hai.mul_const A).mul_const _) (ae_of_all _ hinner)).trans_eq ?_
-    rw [integral_mul_const, integral_mul_const, ← hA, sq]
+  have h1 : HasSum (fun N => z ^ N / N ! * S1 N) (z * ∫ t, a t * grandSum μ e z ![t] ∂μ) :=
+    hasSum_sum_mul_weight hs ham haM z
+  -- the series of the two-body sums is bounded term by term
   have hS20 : S2 0 = 0 := by simp [hS2]
   have hS21 : S2 1 = 0 := by simp [hS2]
   have hS2nn : ∀ N, 0 ≤ S2 N := fun N => integral_nonneg fun q =>
     mul_nonneg (sum_nonneg fun i _ => sum_nonneg fun j _ => mul_nonneg (ha0 _) (ha0 _))
       (boltzmannWeight_nonneg h.nonneg q)
-  set c : ℝ := z ^ 2 / 2 * A ^ 2 with hc
+  set c : ℝ := z ^ 2 / 2 * (∫ t, a t ∂μ) ^ 2 with hc
   have hterm2 : ∀ N, z ^ (N + 2) / (N + 2)! * S2 (N + 2)
       ≤ c * (z ^ N / N ! * configIntegral μ e N) := fun N => by
-    refine (mul_le_mul_of_nonneg_left (hS2le N) (by positivity)).trans_eq ?_
+    refine (mul_le_mul_of_nonneg_left (integral_sum_Ioi_mul_weight_le h ham ha0 ha1 N)
+      (by positivity)).trans_eq ?_
     rw [hc, Nat.factorial_succ, Nat.factorial_succ, pow_add]
     push_cast
     field_simp
@@ -276,11 +246,11 @@ private theorem grandSum_one_bounds (h : IsRepulsive e) (hz : 0 ≤ z) (x : X) :
     rw [partitionSum, ← tsum_mul_left]
     exact hsum2'.tsum_le_tsum hterm2 (hsZ.mul_left c)
   have hsx := hs.summable_grandSum (μ := μ) ![x] z
-  have hsd := hsZ.sub hsum1
+  have hsd := hsZ.sub h1.summable
   have hz' : ∀ N : ℕ, 0 ≤ z ^ N / (N ! : ℝ) := fun N => by positivity
   have hdiff : ∑' N, (z ^ N / N ! * configIntegral μ e N - z ^ N / N ! * S1 N)
       = partitionSum μ e z - z * ∫ t, a t * grandSum μ e z ![t] ∂μ := by
-    rw [hsZ.tsum_sub hsum1, htot1, partitionSum]
+    rw [hsZ.tsum_sub h1.summable, h1.tsum_eq, partitionSum]
   constructor
   · rw [← hdiff]
     refine hsd.tsum_le_tsum (fun N => ?_) hsx
@@ -293,6 +263,34 @@ private theorem grandSum_one_bounds (h : IsRepulsive e) (hz : 0 ≤ z) (x : X) :
       exact mul_le_mul_of_nonneg_left (hup N) (hz' N)
     rw [hsd.tsum_add hsum2, hdiff] at hle
     linarith
+
+/-- The density at `x` is bounded by its own integrals over one and two other particles. -/
+private theorem density_one_bounds (h : IsRepulsive e) (hz : 0 ≤ z) (x : X) :
+    z * (1 - ∫ t, (1 - e (x - t)) * correlationDensity μ e z ![t] ∂μ)
+        ≤ correlationDensity μ e z ![x] ∧
+      correlationDensity μ e z ![x]
+        ≤ z * (1 - (∫ t, (1 - e (x - t)) * correlationDensity μ e z ![t] ∂μ)
+          + z ^ 2 / 2 * (∫ t, (1 - e (x - t)) ∂μ) ^ 2) := by
+  have hZ := h.isStableFactor.partitionSum_pos (μ := μ) hz
+  have hρ : ∀ t, correlationDensity μ e z ![t] = z * grandSum μ e z ![t] / partitionSum μ e z :=
+    fun t => by simp [correlationDensity, boltzmannWeight]
+  have hb := grandSum_one_bounds (μ := μ) h hz x
+  have hint : ∫ t, (1 - e (x - t)) * correlationDensity μ e z ![t] ∂μ
+      = z * (∫ t, (1 - e (x - t)) * grandSum μ e z ![t] ∂μ) / partitionSum μ e z := by
+    rw [← integral_const_mul, ← integral_div]
+    exact integral_congr_ae (ae_of_all _ fun t => by simp only [hρ]; ring)
+  rw [hint, hρ x]
+  set S := ∫ t, (1 - e (x - t)) * grandSum μ e z ![t] ∂μ
+  set A := ∫ t, (1 - e (x - t)) ∂μ
+  set Z := partitionSum μ e z
+  rw [mul_div_assoc z (grandSum μ e z ![x])]
+  constructor
+  · refine mul_le_mul_of_nonneg_left ?_ hz
+    rw [le_div_iff₀ hZ, sub_mul, one_mul, div_mul_cancel₀ _ hZ.ne']
+    exact hb.1
+  · refine mul_le_mul_of_nonneg_left ?_ hz
+    rw [div_le_iff₀ hZ, add_mul, sub_mul, one_mul, div_mul_cancel₀ _ hZ.ne']
+    exact hb.2
 
 end Bounds
 
@@ -337,33 +335,7 @@ theorem density_expansion (h : IsRepulsive e) (hz : 0 ≤ z) (hΛ : volume Λ �
   set C := mayerIntegral e with hC
   have hC0 : 0 ≤ C := mayerIntegral_nonneg e
   have hs := h.isStableFactor
-  have hZ := hs.partitionSum_pos (μ := μ) hz
-  have hρ : ∀ t, correlationDensity μ e z ![t] = z * grandSum μ e z ![t] / partitionSum μ e z :=
-    fun t => by simp [correlationDensity, boltzmannWeight]
-  -- the bounds of `ρ(x)/z` in terms of the density itself
-  have key : ∀ x, z * (1 - ∫ t, (1 - e (x - t)) * correlationDensity μ e z ![t] ∂μ)
-        ≤ correlationDensity μ e z ![x] ∧
-      correlationDensity μ e z ![x]
-        ≤ z * (1 - (∫ t, (1 - e (x - t)) * correlationDensity μ e z ![t] ∂μ)
-          + z ^ 2 / 2 * (∫ t, (1 - e (x - t)) ∂μ) ^ 2) := by
-    intro x
-    have hb := grandSum_one_bounds (μ := μ) h hz x
-    have hint : ∫ t, (1 - e (x - t)) * correlationDensity μ e z ![t] ∂μ
-        = z * (∫ t, (1 - e (x - t)) * grandSum μ e z ![t] ∂μ) / partitionSum μ e z := by
-      rw [← integral_const_mul, ← integral_div]
-      exact integral_congr_ae (ae_of_all _ fun t => by simp only [hρ]; ring)
-    rw [hint, hρ x]
-    set S := ∫ t, (1 - e (x - t)) * grandSum μ e z ![t] ∂μ
-    set A := ∫ t, (1 - e (x - t)) ∂μ
-    set Z := partitionSum μ e z
-    rw [mul_div_assoc z (grandSum μ e z ![x])]
-    constructor
-    · refine mul_le_mul_of_nonneg_left ?_ hz
-      rw [le_div_iff₀ hZ, sub_mul, one_mul, div_mul_cancel₀ _ hZ.ne']
-      exact hb.1
-    · refine mul_le_mul_of_nonneg_left ?_ hz
-      rw [div_le_iff₀ hZ, add_mul, sub_mul, one_mul, div_mul_cancel₀ _ hZ.ne']
-      exact hb.2
+  have key := fun x => density_one_bounds (μ := μ) h hz x
   have hA : ∀ x, ∫ t, (1 - e (x - t)) ∂μ = ∫ y in Λ, |e (x - y) - 1| := fun x =>
     h.integral_eq x
   have hAC : ∀ x, ∫ y in Λ, |e (x - y) - 1| ≤ C := fun x => h.setIntegral_le x
@@ -374,13 +346,9 @@ theorem density_expansion (h : IsRepulsive e) (hz : 0 ≤ z) (hΛ : volume Λ �
       (measurable_const.sub measurable_id))).aestronglyMeasurable 1 (ae_of_all _ fun t => by
         rw [Real.norm_of_nonneg (sub_nonneg.2 (h.le_one _))]
         exact sub_le_self _ (h.nonneg _))
-  have hρm : Measurable fun t => correlationDensity μ e z ![t] := by
-    simp only [hρ]
-    exact (((hs.measurable_grandSum z).comp (Measurable.of_eval fun i => by
-      simpa [Fin.fin_one_eq_zero i] using measurable_id')).const_mul z).div_const _
   have haρ : ∀ x, Integrable (fun t => (1 - e (x - t)) * correlationDensity μ e z ![t]) μ :=
-    fun x => (hai x).mul_bdd (c := z) hρm.aestronglyMeasurable (ae_of_all _ fun t => by
-      rw [Real.norm_of_nonneg (hmem t).1]; exact (hmem t).2)
+    fun x => (hai x).mul_bdd (c := z) (hs.integrable_density z).aestronglyMeasurable
+      (ae_of_all _ fun t => by rw [Real.norm_of_nonneg (hmem t).1]; exact (hmem t).2)
   have haρ_le : ∀ x, ∫ t, (1 - e (x - t)) * correlationDensity μ e z ![t] ∂μ
       ≤ z * ∫ y in Λ, |e (x - y) - 1| := by
     intro x

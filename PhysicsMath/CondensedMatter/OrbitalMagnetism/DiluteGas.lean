@@ -5,6 +5,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.SpecificLimits.Basic
+public import PhysicsMath.Mathematics.HyperbolicBounds
 
 /-!
 # The diamagnetism of a dilute gas in Landau levels
@@ -37,7 +38,7 @@ which `log Z` gives the free energy per particle.
 
 @[expose] public section
 
-open Real Filter Set MeasureTheory
+open Real Filter Set MeasureTheory PhysicsMath.Mathematics
 open scoped Topology
 
 namespace PhysicsMath.CondensedMatter.OrbitalMagnetism
@@ -160,20 +161,6 @@ theorem hasDerivAt_log_landauPartition (he : 0 < e) (hm : 0 < m) (hħ : 0 < ħ) 
   rw [mT]
   field_simp
   ring
-
-private theorem sinh_lt_mul_cosh {x : ℝ} (hx : 0 < x) : sinh x < x * cosh x := by
-  have d : ∀ t, HasDerivAt (fun t => t * cosh t - sinh t) (t * sinh t) t := by
-    intro t
-    exact (((hasDerivAt_id t).mul (hasDerivAt_cosh t)).sub (hasDerivAt_sinh t)).congr_deriv
-      (by simp only [id_eq]; ring)
-  have mono : StrictMonoOn (fun t => t * cosh t - sinh t) (Ici 0) := by
-    refine strictMonoOn_of_deriv_pos (convex_Ici 0) (by fun_prop) fun t ht => ?_
-    rw [interior_Ici] at ht
-    rw [(d t).deriv]
-    exact mul_pos ht (sinh_pos_iff.2 ht)
-  have h := mono self_mem_Ici (mem_Ici.2 hx.le) hx
-  simp only [zero_mul, sinh_zero, sub_zero] at h
-  exact sub_pos.1 h
 
 /-- **Diamagnetism**: the moment points against the field. -/
 theorem diluteMoment_neg (he : 0 < e) (hm : 0 < m) (hħ : 0 < ħ) (hT : 0 < T) (hB : 0 < B) :

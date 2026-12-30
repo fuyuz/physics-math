@@ -8,6 +8,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.ODE.Gronwall
 public import Mathlib.MeasureTheory.Function.Jacobian
+public import PhysicsMath.Mathematics.AutonomousUniqueness
 public import PhysicsMath.Mathematics.DetDerivative
 public import PhysicsMath.Mathematics.FlowVariation
 public import PhysicsMath.Mathematics.GlobalFlow
@@ -382,25 +383,10 @@ theorem volume_lorenzSolutions (hσ : 0 < σ) (hr : 0 < r) (hb : 0 < b) {A : Set
     exact eq_inv_of_mul_eq_one_left hconst
   -- the states at time `t` are the image of `A` under the flow
   have himage : {w | ∃ x, IsLorenzSolution σ r b x ∧ x 0 ∈ A ∧ x t = w} = Z t '' A := by
-    have huniq : ∀ x, IsLorenzSolution σ r b x → x 0 ∈ A → x t = Z t (x 0) := by
-      intro x hx hx0
-      have hV0 := hAC _ hx0
-      have h1 := (hsol (x 0) hV0).1
-      -- uniqueness for the cut off field
-      have h : EqOn x (fun s => Z s (x 0)) (Icc 0 t) := by
-        have hG : ∀ y : ℝ → Fin 3 → ℝ, IsLorenzSolution σ r b y →
-            lorenzEnergy σ r (y 0) ≤ C → ∀ s ∈ Ico (0 : ℝ) t,
-              HasDerivWithinAt y (G (y s)) (Ici s) s := by
-          intro y hy hy0 s hs
-          have hV := hy.lorenzEnergy_le hσ hr hb (le_max_left _ M) le_rfl hy0 hs.1
-          rw [(heq _ hV).eq_of_nhds]
-          exact (hy s hs.1).mono (Ici_subset_Ici.2 hs.1)
-        refine ODE_solution_unique (v := fun _ => G) (fun _ => hK)
-          (fun s hs => (hx s hs.1).continuousWithinAt.mono Icc_subset_Ici_self)
-          (hG x hx hV0)
-          (fun s hs => (h1 s hs.1).continuousWithinAt.mono Icc_subset_Ici_self)
-          (hG _ h1 (by rwa [hZ.zero])) (by rw [hZ.zero])
-      exact h ⟨ht, le_rfl⟩
+    have huniq : ∀ x, IsLorenzSolution σ r b x → x 0 ∈ A → x t = Z t (x 0) := fun x hx hx0 =>
+      eqOn_Ici_of_locallyLipschitz
+        ((contDiff_lorenzField σ r b).of_le (by norm_num : (1 : ℕ∞ω) ≤ ∞)).locallyLipschitz hx
+        (hsol (x 0) (hAC _ hx0)).1 (by rw [hZ.zero]) ht
     ext w
     constructor
     · rintro ⟨x, hx, hx0, rfl⟩

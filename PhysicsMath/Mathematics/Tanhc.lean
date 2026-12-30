@@ -5,6 +5,8 @@ public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+public import Mathlib.Analysis.Calculus.LHopital
+public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -28,6 +30,7 @@ Pure analysis; no physical assumption is used.
 - `hasDerivAt_logCoshSqrt`, `analyticAt_logCoshSqrt`
 - `deriv_deriv_logCoshSqrt_neg`, `deriv_deriv_logCoshSqrt_zero`
 - the limits of `tanh`, `cosh` and `1 / cosh` at infinity
+- `hasDerivAt_inv_cosh`, `lipschitzWith_tanh`, `tendsto_tanh_sub_div_cube`
 -/
 
 @[expose] public section
@@ -56,6 +59,21 @@ theorem one_sub_tanh_sq (x : ℝ) : 1 - Real.tanh x ^ 2 = 1 / cosh x ^ 2 := by
 /-- The derivative of `tanh` in terms of `tanh`. -/
 theorem hasDerivAt_tanh_one_sub_sq (x : ℝ) : HasDerivAt Real.tanh (1 - Real.tanh x ^ 2) x :=
   (hasDerivAt_tanh x).congr_deriv (one_sub_tanh_sq x).symm
+
+/-- The derivative of `1 / cosh`. -/
+theorem hasDerivAt_inv_cosh (x : ℝ) :
+    HasDerivAt (fun x => (cosh x)⁻¹) (-Real.tanh x * (cosh x)⁻¹) x := by
+  have c := (cosh_pos x).ne'
+  refine ((hasDerivAt_cosh x).inv c).congr_deriv ?_
+  rw [Real.tanh_eq_sinh_div_cosh]
+  field_simp
+
+theorem inv_cosh_sq (x : ℝ) : (cosh x)⁻¹ ^ 2 = 1 - Real.tanh x ^ 2 := by
+  rw [one_sub_tanh_sq, one_div, inv_pow]
+
+/-- The derivative of `tanh` as the square of `1 / cosh`. -/
+theorem hasDerivAt_tanh_inv_cosh_sq (x : ℝ) : HasDerivAt Real.tanh ((cosh x)⁻¹ ^ 2) x :=
+  (hasDerivAt_tanh_one_sub_sq x).congr_deriv (inv_cosh_sq x).symm
 
 theorem continuous_tanh : Continuous Real.tanh :=
   continuous_iff_continuousAt.2 fun x => (hasDerivAt_tanh x).continuousAt
@@ -341,5 +359,38 @@ theorem tendsto_inv_cosh_atBot : Tendsto (fun x => (cosh x)⁻¹) atBot (𝓝 0)
 theorem tendsto_tanh_atBot : Tendsto tanh atBot (𝓝 (-1)) := by
   have h := (tendsto_tanh_atTop.comp tendsto_neg_atBot_atTop).neg
   simpa only [Function.comp_def, tanh_neg, neg_neg] using h
+
+/-- `tanh` is Lipschitz with the constant `1`. -/
+theorem lipschitzWith_tanh : LipschitzWith 1 Real.tanh := by
+  refine lipschitzWith_of_nnNorm_deriv_le (fun x => (hasDerivAt_tanh x).differentiableAt)
+    fun x => ?_
+  rw [(hasDerivAt_tanh x).deriv, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one,
+    Real.norm_of_nonneg (by positivity), div_le_one (pow_pos (cosh_pos x) 2)]
+  exact one_le_pow₀ (one_le_cosh x)
+
+/-- `tanh y = y - y³/3 + o(y³)`. -/
+theorem tendsto_tanh_sub_div_cube :
+    Tendsto (fun y => (Real.tanh y - y) / y ^ 3) (𝓝[>] 0) (𝓝 (-(1 / 3))) := by
+  have slope : Tendsto (fun y => Real.tanh y / y) (𝓝[>] 0) (𝓝 1) := by
+    have d : HasDerivAt Real.tanh 1 0 := by simpa using hasDerivAt_tanh 0
+    refine (d.tendsto_slope_zero_right).congr fun y => ?_
+    rw [zero_add, Real.tanh_zero, sub_zero, smul_eq_mul, inv_mul_eq_div]
+  have left : ∀ {f : ℝ → ℝ}, Continuous f → f 0 = 0 → Tendsto f (𝓝[>] 0) (𝓝 0) :=
+    fun {f} hf h0 => by
+      have := (hf.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
+      rwa [h0] at this
+  refine HasDerivAt.lhopital_zero_nhdsGT (f' := fun y => -Real.tanh y ^ 2)
+    (g' := fun y => 3 * y ^ 2) (Eventually.of_forall fun y => ?_)
+    (Eventually.of_forall fun y => ?_) ?_
+    (left (continuous_tanh.sub continuous_id) (by simp)) (left (continuous_pow 3) (by simp)) ?_
+  · refine ((hasDerivAt_tanh_one_sub_sq y).sub (hasDerivAt_id y)).congr_deriv ?_
+    ring
+  · simpa using hasDerivAt_pow 3 y
+  · exact eventually_mem_nhdsWithin.mono fun y (hy : 0 < y) => by positivity
+  · have h := ((slope.pow 2).div_const 3).neg
+    rw [one_pow] at h
+    refine h.congr fun y => ?_
+    rw [div_pow]
+    ring
 
 end PhysicsMath.Mathematics

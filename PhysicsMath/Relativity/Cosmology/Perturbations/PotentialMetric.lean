@@ -149,6 +149,66 @@ private theorem christoffel_potentialMetric (hy : y ∈ conformalDomain a) (c : 
   fin_cases c <;> fin_cases i <;> fin_cases b <;>
     simp [potChristoffel, potentialDiagonal, Real.exp_sub] <;> field_simp
 
+/-- The derivatives of the two products with `q = e^(2G - 2F)` among the Christoffel symbols. -/
+private theorem partialDeriv_potential_products (hF : ContDiffOn ℝ ∞ (fun p : ℝ × ℝ => F p.1 p.2)
+    (a.times ×ˢ univ)) (hG : ContDiffOn ℝ ∞ (fun p : ℝ × ℝ => G p.1 p.2) (a.times ×ˢ univ))
+    (hy : y ∈ conformalDomain a) (c : Fin 4) :
+    let Ft := timeDeriv F (y 0) (y 3)
+    let Fz := spaceDeriv F (y 0) (y 3)
+    let Gt := timeDeriv G (y 0) (y 3)
+    let Gz := spaceDeriv G (y 0) (y 3)
+    let q := Real.exp (2 * G (y 0) (y 3) - 2 * F (y 0) (y 3))
+    partialDeriv c (fun w : Fin 4 → ℝ =>
+          Real.exp (2 * G (w 0) (w 3) - 2 * F (w 0) (w 3)) * timeDeriv G (w 0) (w 3)) y
+        = ![q * (timeDeriv (timeDeriv G) (y 0) (y 3) + 2 * (Gt - Ft) * Gt), 0, 0,
+            q * (spaceDeriv (timeDeriv G) (y 0) (y 3) + 2 * (Gz - Fz) * Gt)] c
+      ∧ partialDeriv c (fun w : Fin 4 → ℝ =>
+          (Real.exp (2 * G (w 0) (w 3) - 2 * F (w 0) (w 3)))⁻¹ * spaceDeriv F (w 0) (w 3)) y
+        = ![q⁻¹ * (spaceDeriv (timeDeriv F) (y 0) (y 3) - 2 * (Gt - Ft) * Fz), 0, 0,
+            q⁻¹ * (spaceDeriv (spaceDeriv F) (y 0) (y 3) - 2 * (Gz - Fz) * Fz)] c := by
+  intro Ft Fz Gt Gz q
+  obtain ⟨⟨f0, ft, fz⟩, -, ⟨f2, fzt, fzz⟩⟩ := planeFunction_derivatives (z := y 3) hF hy
+  obtain ⟨⟨g0, gt, gz⟩, ⟨g1, gtt, gtz⟩, -⟩ := planeFunction_derivatives (z := y 3) hG hy
+  have eq1 : HasDerivAt (fun s => Real.exp (2 * G s (y 3) - 2 * F s (y 3)))
+      (q * (2 * (Gt - Ft))) (y 0) := by
+    refine ((gt.const_mul 2).sub (ft.const_mul 2)).exp.congr_deriv ?_
+    simp only [Pi.sub_apply, q, Gt, Ft]
+    ring
+  have eq2 : HasDerivAt (fun t => Real.exp (2 * G (y 0) t - 2 * F (y 0) t))
+      (q * (2 * (Gz - Fz))) (y 3) := by
+    refine ((gz.const_mul 2).sub (fz.const_mul 2)).exp.congr_deriv ?_
+    simp only [Pi.sub_apply, q, Gz, Fz]
+    ring
+  have dq := ((g0.const_mul 2).sub (f0.const_mul 2)).exp
+  have pqG : partialDeriv c (fun w : Fin 4 → ℝ =>
+        Real.exp (2 * G (w 0) (w 3) - 2 * F (w 0) (w 3)) * timeDeriv G (w 0) (w 3)) y
+      = ![q * (timeDeriv (timeDeriv G) (y 0) (y 3) + 2 * (Gt - Ft) * Gt), 0, 0,
+          q * (spaceDeriv (timeDeriv G) (y 0) (y 3) + 2 * (Gz - Fz) * Gt)] c := by
+    refine partialDeriv_planeFunction
+      (f := fun s t => Real.exp (2 * G s t - 2 * F s t) * timeDeriv G s t) (dq.mul g1)
+      ((eq1.mul gtt).congr_deriv ?_) ((eq2.mul gtz).congr_deriv ?_) c
+    · simp only [q, Gt]
+      ring
+    · simp only [q, Gt]
+      ring
+  have pqF : partialDeriv c (fun w : Fin 4 → ℝ =>
+        (Real.exp (2 * G (w 0) (w 3) - 2 * F (w 0) (w 3)))⁻¹ * spaceDeriv F (w 0) (w 3)) y
+      = ![q⁻¹ * (spaceDeriv (timeDeriv F) (y 0) (y 3) - 2 * (Gt - Ft) * Fz), 0, 0,
+          q⁻¹ * (spaceDeriv (spaceDeriv F) (y 0) (y 3) - 2 * (Gz - Fz) * Fz)] c := by
+    have hq : q ≠ 0 := Real.exp_ne_zero _
+    refine partialDeriv_planeFunction
+      (f := fun s t => (Real.exp (2 * G s t - 2 * F s t))⁻¹ * spaceDeriv F s t)
+      ((dq.inv (Real.exp_ne_zero _)).mul f2)
+      (((eq1.inv (Real.exp_ne_zero _)).mul fzt).congr_deriv ?_)
+      (((eq2.inv (Real.exp_ne_zero _)).mul fzz).congr_deriv ?_) c
+    · change -(q * (2 * (Gt - Ft))) / q ^ 2 * Fz + q⁻¹ * _ = _
+      field_simp
+      ring
+    · change -(q * (2 * (Gz - Fz))) / q ^ 2 * Fz + q⁻¹ * _ = _
+      field_simp
+      ring
+  exact ⟨pqG, pqF⟩
+
 /-- The **Ricci tensor** of the metric with two potentials. -/
 private theorem ricci_potentialMetric (hy : y ∈ conformalDomain a) :
     let Ft := timeDeriv F (y 0) (y 3)
@@ -207,50 +267,12 @@ private theorem ricci_potentialMetric (hy : y ∈ conformalDomain a) :
         = -![spaceDeriv (timeDeriv G) (y 0) (y 3), 0, 0,
             spaceDeriv (spaceDeriv G) (y 0) (y 3)] c := by
       rw [partialDeriv_neg, pGz]
-    -- the two products with `q`
-    have eq1 : HasDerivAt (fun s => Real.exp (2 * G s (y 3) - 2 * F s (y 3)))
-        (q * (2 * (Gt - Ft))) (y 0) := by
-      refine ((gt.const_mul 2).sub (ft.const_mul 2)).exp.congr_deriv ?_
-      simp only [Pi.sub_apply, q, Gt, Ft]
-      ring
-    have eq2 : HasDerivAt (fun t => Real.exp (2 * G (y 0) t - 2 * F (y 0) t))
-        (q * (2 * (Gz - Fz))) (y 3) := by
-      refine ((gz.const_mul 2).sub (fz.const_mul 2)).exp.congr_deriv ?_
-      simp only [Pi.sub_apply, q, Gz, Fz]
-      ring
-    have dq := ((g0.const_mul 2).sub (f0.const_mul 2)).exp
-    have pqG : partialDeriv c (fun w : Fin 4 → ℝ =>
-          Real.exp (2 * G (w 0) (w 3) - 2 * F (w 0) (w 3)) * timeDeriv G (w 0) (w 3)) y
-        = ![q * (timeDeriv (timeDeriv G) (y 0) (y 3) + 2 * (Gt - Ft) * Gt), 0, 0,
-            q * (spaceDeriv (timeDeriv G) (y 0) (y 3) + 2 * (Gz - Fz) * Gt)] c := by
-      refine partialDeriv_planeFunction
-        (f := fun s t => Real.exp (2 * G s t - 2 * F s t) * timeDeriv G s t) (dq.mul g1)
-        ((eq1.mul gtt).congr_deriv ?_) ((eq2.mul gtz).congr_deriv ?_) c
-      · simp only [q, Gt]
-        ring
-      · simp only [q, Gt]
-        ring
-    have pqF : partialDeriv c (fun w : Fin 4 → ℝ =>
-          (Real.exp (2 * G (w 0) (w 3) - 2 * F (w 0) (w 3)))⁻¹ * spaceDeriv F (w 0) (w 3)) y
-        = ![q⁻¹ * (spaceDeriv (timeDeriv F) (y 0) (y 3) - 2 * (Gt - Ft) * Fz), 0, 0,
-            q⁻¹ * (spaceDeriv (spaceDeriv F) (y 0) (y 3) - 2 * (Gz - Fz) * Fz)] c := by
-      have hq : q ≠ 0 := Real.exp_ne_zero _
-      refine partialDeriv_planeFunction
-        (f := fun s t => (Real.exp (2 * G s t - 2 * F s t))⁻¹ * spaceDeriv F s t)
-        ((dq.inv (Real.exp_ne_zero _)).mul f2)
-        (((eq1.inv (Real.exp_ne_zero _)).mul fzt).congr_deriv ?_)
-        (((eq2.inv (Real.exp_ne_zero _)).mul fzz).congr_deriv ?_) c
-      · change -(q * (2 * (Gt - Ft))) / q ^ 2 * Fz + q⁻¹ * _ = _
-        field_simp
-        ring
-      · change -(q * (2 * (Gz - Fz))) / q ^ 2 * Fz + q⁻¹ * _ = _
-        field_simp
-        ring
+    obtain ⟨pqG, pqF⟩ := partialDeriv_potential_products hF hG hy c
     ext i j
     rw [matrixDeriv_apply]
     fin_cases d <;> fin_cases i <;> fin_cases j <;>
       simp [potChristoffel, potChristoffelDeriv, partialDeriv_const, pFt, pFz, pGt, pGz, pnGz,
-        pqG, pqF]
+        pqG, pqF, q, Ft, Fz, Gt, Gz]
   ext b d
   rw [ChartMetric.ricci, Matrix.of_apply, Matrix.of_apply]
   refine Finset.sum_congr rfl fun i _ => ?_
