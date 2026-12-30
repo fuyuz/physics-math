@@ -105,76 +105,57 @@ private theorem sum_mul_force (v : Fin N → ℝ) (b : ℕ → ℝ) (h0 : b 0 = 
   rw [shift, sum_congr rfl fun i (_ : i ∈ range N) => mul_comm (extendZero v i) (b i)]
   ring
 
-/-- **The open Toda chain has a solution for all times** with any given positions and momenta at
-`t = 0`. -/
-theorem exists_isTodaSolution (q₀ p₀ : Fin N → ℝ) :
-    ∃ q p : ℝ → Fin N → ℝ, IsTodaSolution q p ∧ q 0 = q₀ ∧ p 0 = p₀ := by
-  set E := todaEnergy q₀ p₀ with hE
-  have hE0 : 0 ≤ E := (todaBond_nonneg q₀ 0).trans (by
-    rw [todaBond_zero, hE, todaEnergy]
-    exact add_nonneg (div_nonneg (sum_nonneg fun _ _ => sq_nonneg _) zero_le_two)
-      (sum_nonneg fun _ _ => todaBond_nonneg _ _))
-  set M := log (E + 1) + ∑ k ∈ range N, |gap q₀ k| with hM
-  have hlog : 0 ≤ log (E + 1) := log_nonneg (by linarith)
-  have hsum : 0 ≤ ∑ k ∈ range N, |gap q₀ k| := sum_nonneg fun _ _ => abs_nonneg _
-  have hM0 : 0 ≤ M := add_nonneg hlog hsum
-  have hEM : E < exp M := by
-    have : exp (log (E + 1)) ≤ exp M := exp_le_exp.2 (le_add_of_nonneg_right hsum)
-    rw [exp_log (by linarith)] at this
-    linarith
-  have hgap0 : ∀ k < N, gap q₀ k ≤ M := fun k hk =>
-    (le_abs_self _).trans ((single_le_sum (f := fun k => |gap q₀ k|) (fun _ _ => abs_nonneg _)
-      (mem_range.2 hk)).trans (le_add_of_nonneg_left hlog))
-  -- the flow of the system with the cut-off
-  set F : (Fin N → ℝ) × (Fin N → ℝ) → (Fin N → ℝ) × (Fin N → ℝ) := fun z =>
-    (z.2, fun i => cutBond M z.1 i - cutBond M z.1 (i + 1)) with hF
-  have lip : ∃ K, LipschitzWith K F := by
-    have hext : ∀ k, ∃ K, LipschitzWith K fun q : Fin N → ℝ => extendZero q k := by
-      intro k
-      by_cases h : k < N
-      · have e : (fun q : Fin N → ℝ => extendZero q k) = fun q => q ⟨k, h⟩ :=
-          funext fun q => dite_eq_left h
-        exact ⟨1, e ▸ LipschitzWith.eval _⟩
-      · have e : (fun q : Fin N → ℝ => extendZero q k) = fun _ => 0 :=
-          funext fun q => dite_eq_right h
-        exact ⟨0, e ▸ LipschitzWith.const 0⟩
-    have hb : ∀ k, ∃ K, LipschitzWith K fun q : Fin N → ℝ => cutBond M q k := by
-      intro k
-      by_cases h : 0 < k ∧ k < N
-      · obtain ⟨K₁, h₁⟩ := hext (k - 1)
-        obtain ⟨K₂, h₂⟩ := hext k
-        have e : (fun q : Fin N → ℝ => cutBond M q k) = fun q => cutExp M (gap q k) :=
-          funext fun q => ite_eq_left h
-        refine ⟨(exp M).toNNReal * (K₁ + K₂), ?_⟩
-        rw [e]
-        exact (lipschitzWith_cutExp M).comp (h₁.sub h₂)
-      · have e : (fun q : Fin N → ℝ => cutBond M q k) = fun _ => 0 :=
-          funext fun q => ite_eq_right h
-        exact ⟨0, e ▸ LipschitzWith.const 0⟩
-    choose K hK using hb
-    set C := ∑ i : Fin N, (K i + K (i + 1)) with hC
-    have hforce : LipschitzWith C fun q : Fin N → ℝ =>
-        fun i : Fin N => cutBond M q i - cutBond M q (i + 1) := by
-      refine LipschitzWith.of_dist_le_mul fun x y => ?_
-      refine (dist_pi_le_iff (by positivity)).2 fun i => ?_
-      refine ((hK i).sub (hK (i + 1))).dist_le_mul x y |>.trans ?_
-      gcongr
-      exact single_le_sum (f := fun i : Fin N => K i + K (i + 1)) (fun _ _ => zero_le)
-        (mem_univ i)
-    exact ⟨_, LipschitzWith.prod_snd.prodMk (hforce.comp LipschitzWith.prod_fst)⟩
-  obtain ⟨K, hK⟩ := lip
-  obtain ⟨Z, -, hZ0, hZ⟩ := exists_isTame_flow (b := fun _ => F) (K := K)
-    (hK.continuous.comp continuous_snd) fun _ => hK
-  set q := fun t => (Z t (q₀, p₀)).1 with hq
-  set p := fun t => (Z t (q₀, p₀)).2 with hp
-  have dq : ∀ t i, HasDerivAt (fun s => q s i) (p t i) t := fun t i =>
-    hasDerivAt_pi.1 (hZ (q₀, p₀) t).fst i
-  have dp : ∀ t i, HasDerivAt (fun s => p s i)
-      (cutBond M (q t) i - cutBond M (q t) (i + 1)) t := fun t i =>
-    hasDerivAt_pi.1 (hZ (q₀, p₀) t).snd i
-  have q0 : q 0 = q₀ := by simp only [hq, hZ0]
-  have p0 : p 0 = p₀ := by simp only [hp, hZ0]
-  -- conservation of the energy of the system with the cut-off
+/-- The vector field of the chain with the cut-off force. -/
+private noncomputable def cutField (M : ℝ) (z : (Fin N → ℝ) × (Fin N → ℝ)) :
+    (Fin N → ℝ) × (Fin N → ℝ) :=
+  (z.2, fun i => cutBond M z.1 i - cutBond M z.1 (i + 1))
+
+private theorem exists_lipschitzWith_cutField (M : ℝ) :
+    ∃ K, LipschitzWith K (cutField (N := N) M) := by
+  have hext : ∀ k, ∃ K, LipschitzWith K fun q : Fin N → ℝ => extendZero q k := by
+    intro k
+    by_cases h : k < N
+    · have e : (fun q : Fin N → ℝ => extendZero q k) = fun q => q ⟨k, h⟩ :=
+        funext fun q => dite_eq_left h
+      exact ⟨1, e ▸ LipschitzWith.eval _⟩
+    · have e : (fun q : Fin N → ℝ => extendZero q k) = fun _ => 0 :=
+        funext fun q => dite_eq_right h
+      exact ⟨0, e ▸ LipschitzWith.const 0⟩
+  have hb : ∀ k, ∃ K, LipschitzWith K fun q : Fin N → ℝ => cutBond M q k := by
+    intro k
+    by_cases h : 0 < k ∧ k < N
+    · obtain ⟨K₁, h₁⟩ := hext (k - 1)
+      obtain ⟨K₂, h₂⟩ := hext k
+      have e : (fun q : Fin N → ℝ => cutBond M q k) = fun q => cutExp M (gap q k) :=
+        funext fun q => ite_eq_left h
+      refine ⟨(exp M).toNNReal * (K₁ + K₂), ?_⟩
+      rw [e]
+      exact (lipschitzWith_cutExp M).comp (h₁.sub h₂)
+    · have e : (fun q : Fin N → ℝ => cutBond M q k) = fun _ => 0 :=
+        funext fun q => ite_eq_right h
+      exact ⟨0, e ▸ LipschitzWith.const 0⟩
+  choose K hK using hb
+  set C := ∑ i : Fin N, (K i + K (i + 1)) with hC
+  have hforce : LipschitzWith C fun q : Fin N → ℝ =>
+      fun i : Fin N => cutBond M q i - cutBond M q (i + 1) := by
+    refine LipschitzWith.of_dist_le_mul fun x y => ?_
+    refine (dist_pi_le_iff (by positivity)).2 fun i => ?_
+    refine ((hK i).sub (hK (i + 1))).dist_le_mul x y |>.trans ?_
+    gcongr
+    exact single_le_sum (f := fun i : Fin N => K i + K (i + 1)) (fun _ _ => zero_le)
+      (mem_univ i)
+  exact ⟨_, LipschitzWith.prod_snd.prodMk (hforce.comp LipschitzWith.prod_fst)⟩
+
+/-- The energy of the chain with the cut-off force. -/
+private noncomputable def cutEnergy (M : ℝ) (q p : Fin N → ℝ) : ℝ :=
+  (∑ i, p i ^ 2) / 2
+    + ∑ k ∈ range N, if 0 < k ∧ k < N then cutPrim M (gap q k) else 0
+
+/-- The chain with the cut-off force conserves its energy. -/
+private theorem cutEnergy_eq {M : ℝ} {q p : ℝ → Fin N → ℝ}
+    (dq : ∀ t i, HasDerivAt (fun s => q s i) (p t i) t)
+    (dp : ∀ t i, HasDerivAt (fun s => p s i) (cutBond M (q t) i - cutBond M (q t) (i + 1)) t)
+    (t : ℝ) : cutEnergy M (q t) (p t) = cutEnergy M (q 0) (p 0) := by
   set W : ℝ → ℕ → ℝ := fun t k => if 0 < k ∧ k < N then cutPrim M (gap (q t) k) else 0 with hW
   set H := fun t => (∑ i, p t i ^ 2) / 2 + ∑ k ∈ range N, W t k with hH
   have dext : ∀ t k, HasDerivAt (fun s => extendZero (q s) k) (extendZero (p t) k) t := by
@@ -205,32 +186,64 @@ theorem exists_isTodaSolution (q₀ p₀ : Fin N → ℝ) :
         ring
     rw [e]
     exact sum_mul_force (p t) _ (by simp [cutBond]) (by simp [cutBond])
-  have Hconst : ∀ t, H t = H 0 := fun t =>
-    is_const_of_deriv_eq_zero (fun s => (dH s).differentiableAt) (fun s => (dH s).deriv) t 0
-  have H0 : H 0 = E := by
-    rw [hE, todaEnergy, todaPotential]
-    simp only [hH, p0]
+  exact is_const_of_deriv_eq_zero (fun s => (dH s).differentiableAt) (fun s => (dH s).deriv) t 0
+
+/-- **The open Toda chain has a solution for all times** with any given positions and momenta at
+`t = 0`. -/
+theorem exists_isTodaSolution (q₀ p₀ : Fin N → ℝ) :
+    ∃ q p : ℝ → Fin N → ℝ, IsTodaSolution q p ∧ q 0 = q₀ ∧ p 0 = p₀ := by
+  set E := todaEnergy q₀ p₀ with hE
+  have hE0 : 0 ≤ E := (todaBond_nonneg q₀ 0).trans (by
+    rw [todaBond_zero, hE, todaEnergy]
+    exact add_nonneg (div_nonneg (sum_nonneg fun _ _ => sq_nonneg _) zero_le_two)
+      (sum_nonneg fun _ _ => todaBond_nonneg _ _))
+  set M := log (E + 1) + ∑ k ∈ range N, |gap q₀ k| with hM
+  have hlog : 0 ≤ log (E + 1) := log_nonneg (by linarith)
+  have hsum : 0 ≤ ∑ k ∈ range N, |gap q₀ k| := sum_nonneg fun _ _ => abs_nonneg _
+  have hM0 : 0 ≤ M := add_nonneg hlog hsum
+  have hEM : E < exp M := by
+    have : exp (log (E + 1)) ≤ exp M := exp_le_exp.2 (le_add_of_nonneg_right hsum)
+    rw [exp_log (by linarith)] at this
+    linarith
+  have hgap0 : ∀ k < N, gap q₀ k ≤ M := fun k hk =>
+    (le_abs_self _).trans ((single_le_sum (f := fun k => |gap q₀ k|) (fun _ _ => abs_nonneg _)
+      (mem_range.2 hk)).trans (le_add_of_nonneg_left hlog))
+  -- the flow of the system with the cut-off
+  obtain ⟨K, hK⟩ := exists_lipschitzWith_cutField (N := N) M
+  obtain ⟨Z, -, hZ0, hZ⟩ := exists_isTame_flow (b := fun _ => cutField M) (K := K)
+    (hK.continuous.comp continuous_snd) fun _ => hK
+  set q := fun t => (Z t (q₀, p₀)).1 with hq
+  set p := fun t => (Z t (q₀, p₀)).2 with hp
+  have dq : ∀ t i, HasDerivAt (fun s => q s i) (p t i) t := fun t i =>
+    hasDerivAt_pi.1 (hZ (q₀, p₀) t).fst i
+  have dp : ∀ t i, HasDerivAt (fun s => p s i)
+      (cutBond M (q t) i - cutBond M (q t) (i + 1)) t := fun t i =>
+    hasDerivAt_pi.1 (hZ (q₀, p₀) t).snd i
+  have q0 : q 0 = q₀ := by simp only [hq, hZ0]
+  have p0 : p 0 = p₀ := by simp only [hp, hZ0]
+  have H0 : cutEnergy M (q 0) (p 0) = E := by
+    rw [hE, todaEnergy, todaPotential, cutEnergy, q0, p0]
     congr 1
     refine sum_congr rfl fun k hk => ?_
     rw [todaBond_eq_gap]
-    simp only [hW, q0]
     split_ifs
     exacts [cutPrim_of_le hM0 (hgap0 k (mem_range.1 hk)), rfl]
   have below : ∀ t k, 0 < k → k < N → gap (q t) k ≤ M := by
     intro t k h0 hk
     by_contra hc
-    have h1 : exp M ≤ W t k := by
+    set W : ℕ → ℝ := fun j => if 0 < j ∧ j < N then cutPrim M (gap (q t) j) else 0 with hW
+    have h1 : exp M ≤ W k := by
       simp only [hW, ite_eq_left (And.intro h0 hk)]
       rw [← cutPrim_of_le hM0 le_rfl]
       exact monotone_cutPrim M (le_of_not_ge hc)
-    have h2 : W t k ≤ ∑ j ∈ range N, W t j :=
-      single_le_sum (f := fun j => W t j) (fun j _ => by
+    have h2 : W k ≤ ∑ j ∈ range N, W j :=
+      single_le_sum (fun j _ => by
         simp only [hW]
         split_ifs
         exacts [cutPrim_nonneg hM0 _, le_rfl]) (mem_range.2 hk)
-    have h3 : ∑ j ∈ range N, W t j ≤ H t :=
+    have h3 : ∑ j ∈ range N, W j ≤ cutEnergy M (q t) (p t) :=
       le_add_of_nonneg_left (div_nonneg (sum_nonneg fun _ _ => sq_nonneg _) zero_le_two)
-    rw [Hconst, H0] at h3
+    rw [cutEnergy_eq dq dp, H0] at h3
     linarith
   have bond : ∀ t k, cutBond M (q t) k = todaBond (q t) k := by
     intro t k
