@@ -276,8 +276,6 @@ private theorem integrable_combined (hε : 0 < ε) :
     rw [norm_inv, ← div_eq_mul_inv, le_div_iff₀ h1, inv_mul_le_iff₀ h2, mul_comm]
     exact hD
   have hA0 : 0 ≤ A := by positivity
-  change ‖loopTrace γ m q μ ν (timeSpace t k)
-    * (((((t + x * q 0 : ℝ)) : ℂ) ^ 2 - ((u x : ℂ) - ε * I))⁻¹) ^ 2‖ ≤ _
   rw [norm_mul, norm_pow, mul_one]
   calc _ ≤ A * (1 + t ^ 2) * (K * (1 + t ^ 2)⁻¹) ^ 2 :=
         mul_le_mul hNb (pow_le_pow_left₀ (norm_nonneg _) hz 2) (by positivity)

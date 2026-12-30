@@ -466,9 +466,6 @@ theorem vacuumPolarizationTensor_eq (hc : ∑ i, c i = 0) (hm : ∑ i, c i * m i
     intervalIntegral.integral_add (h1.const_mul _) (h2.const_mul _),
     intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, polarization]
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  change _ = (transverseTensor q μ ν : ℂ) * (2 * ((e ^ 2 / (4 * π) : ℝ) : ℂ) / π
-      * ∫ x in (0 : ℝ)..1, ((x * (1 - x) : ℝ) : ℂ) * L x)
-    + I * (e : ℂ) ^ 2 * ε / (4 * π ^ 2) * metric μ ν * ∫ x in (0 : ℝ)..1, L x
   generalize (∫ x in (0 : ℝ)..1, ((x * (1 - x) : ℝ) : ℂ) * L x) = J
   generalize (∫ x in (0 : ℝ)..1, L x) = K
   rw [ofReal_div, ofReal_pow, ofReal_mul, ofReal_ofNat]

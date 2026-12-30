@@ -78,7 +78,7 @@ theorem complexPolarization_ofReal (α : ℝ) (hm : m ≠ 0) (hq : q2 < 4 * m ^ 
 private theorem arg_mem_slitPlane (hm : m ≠ 0) {z : ℂ} (hz : z.im ≠ 0 ∨ z.re < 4 * m ^ 2)
     (hx : x ∈ Icc (0 : ℝ) 1) :
     1 - ((x * (1 - x) : ℝ) : ℂ) * z / (m : ℂ) ^ 2 ∈ slitPlane := by
-  have hm2 : (m : ℂ) ^ 2 = ((m ^ 2 : ℝ) : ℂ) := by push_cast; rfl
+  have hm2 : (m : ℂ) ^ 2 = ((m ^ 2 : ℝ) : ℂ) := (ofReal_pow m 2).symm
   have hre : (1 - ((x * (1 - x) : ℝ) : ℂ) * z / (m : ℂ) ^ 2).re
       = 1 - x * (1 - x) * z.re / m ^ 2 := by
     rw [hm2, sub_re, one_re, div_ofReal_re, re_ofReal_mul]
@@ -229,7 +229,8 @@ theorem tendsto_im_complexPolarization (α : ℝ) (hm : m ≠ 0) (hs : 4 * m ^ 2
         fun_prop
       · refine arg_mem_slitPlane hm (Or.inl ?_) hx
         simpa using hη.ne'
-    have e : (2 * α / π : ℂ) = ((2 * α / π : ℝ) : ℂ) := by push_cast; rfl
+    have e : (2 * α / π : ℂ) = ((2 * α / π : ℝ) : ℂ) := by
+      rw [ofReal_div, ofReal_mul, ofReal_ofNat]
     have h := Complex.imCLM.intervalIntegral_comp_comm hint
     simp only [Complex.imCLM_apply, im_ofReal_mul, log_im] at h
     rw [complexPolarization, e, im_ofReal_mul, h]

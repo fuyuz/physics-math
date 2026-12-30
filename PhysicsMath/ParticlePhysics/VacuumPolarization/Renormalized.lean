@@ -26,6 +26,7 @@ inputs that describe the interaction; no postulate is added.
 - `tendsto_polarization_nhdsGT_zero`: the limit `ε → 0⁺` for `q² < 4 m²`
 - `tendsto_regulatedPolarization_sub`: `Π(q²) - Π(0) → Π̂(q²)`
 - `tendsto_regulatedPolarization_zero_add_log`: `Π(0) + (α/3π) log (Λ²/m²)` converges
+- `tendsto_regulatedPolarization_zero_atBot`: `Π(0) → -∞`
 
 ## References
 - J. Schwinger, *Quantum Electrodynamics. II. Vacuum Polarization and Self-Energy*, Phys. Rev.
@@ -175,7 +176,7 @@ theorem existsUnique_regulators (me : ℝ) {M₁ M₂ : ℝ} (h : M₁ ^ 2 ≠ M
       rw [eq_div_iff h']
       linear_combination h2 - M₂ ^ 2 * h1
     refine Prod.ext e1 ?_
-    change w.2 = (me ^ 2 - M₁ ^ 2) / (M₁ ^ 2 - M₂ ^ 2)
+    dsimp only
     rw [eq_div_iff h']
     linear_combination -h2 + M₁ ^ 2 * h1
 
@@ -316,5 +317,19 @@ theorem tendsto_regulatedPolarization_zero_add_log {me a b : ℝ} (hme : me ≠ 
   rw [Real.log_mul ha.ne' hΛ2, Real.log_mul hb.ne' hΛ2, Real.log_div hΛ2 (pow_ne_zero 2 hme)]
   field_simp
   ring
+
+/-- **`Π(0) → -∞`** as the masses of the regulators tend to infinity, for `α > 0`. -/
+theorem tendsto_regulatedPolarization_zero_atBot {me a b : ℝ} (hme : me ≠ 0) (ha : 0 < a)
+    (hb : 0 < b) (hab : a ≠ b) {α : ℝ} (hα : 0 < α) :
+    Tendsto (fun Λ : ℝ => speciesPolarization α me 0 + regulatedPolarization α
+        ![(b * Λ ^ 2 - me ^ 2) / (a * Λ ^ 2 - b * Λ ^ 2),
+          (me ^ 2 - a * Λ ^ 2) / (a * Λ ^ 2 - b * Λ ^ 2)] ![√a * Λ, √b * Λ] 0) atTop atBot := by
+  have h := tendsto_regulatedPolarization_zero_add_log hme ha hb hab α
+  have hlog : Tendsto (fun Λ : ℝ => α / (3 * π) * Real.log (Λ ^ 2 / me ^ 2)) atTop atTop := by
+    have hme2 : 0 < me ^ 2 := by positivity
+    exact (Real.tendsto_log_atTop.comp ((tendsto_pow_atTop two_ne_zero).atTop_div_const
+      hme2)).const_mul_atTop (div_pos hα (by positivity))
+  refine (h.add_atBot (tendsto_neg_atTop_atBot.comp hlog)).congr fun Λ => ?_
+  rw [Function.comp_apply, add_neg_cancel_right]
 
 end PhysicsMath.ParticlePhysics.VacuumPolarization

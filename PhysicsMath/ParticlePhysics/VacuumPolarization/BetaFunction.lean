@@ -26,7 +26,7 @@ Those of `RunningCharge.lean`; no postulate is added.
   `tendsto_screeningRate`
 - `hasDerivAt_charge`: `Q de/dQ = b e³/(16π²)`
 - `hasDerivAt_fieldsCharge`: the same for several fields, with `runningCoefficient`
-- `tendsto_runningCharge_of_mass_zero`, `isOneLoopRunning_massless`
+- `tendsto_runningCharge_fixed_reference`, `isOneLoopRunning_massless`
 
 ## References
 - M. Gell-Mann, F. E. Low, *Quantum Electrodynamics at Small Distances*, Phys. Rev. 95, 1300
@@ -379,6 +379,19 @@ theorem tendsto_runningCharge_of_mass_zero {Q₀ a₀ : ℝ} (hQ₀ : 0 < Q₀) 
     exact this.ne'
   have h := ((tendsto_vacuumShift_sub_mass_zero hQ₀ hQ).const_sub a₀⁻¹).inv₀ hne
   rwa [← e, inv_inv] at h
+
+/-- **Massless limit of the running charge**: if the coupling `α m` at long distances is chosen
+such that the charge at `Q₀` is `a₀` for every mass, the running charge at `Q` tends to the
+solution of the one-loop equation with `b = 4/3`. -/
+theorem tendsto_runningCharge_fixed_reference {Q₀ a₀ : ℝ} (hQ₀ : 0 < Q₀) (ha : 0 < a₀)
+    (hQ : 0 < Q) (hQΛ : Q < scaleLambda (4 / 3) Q₀ a₀) {α : ℝ → ℝ}
+    (h : ∀ᶠ m in 𝓝[>] 0, runningCharge (α m) m Q₀ = a₀) :
+    Tendsto (fun m => runningCharge (α m) m Q) (𝓝[>] 0)
+      (𝓝 (Unification.alpha (runningSolution (4 / 3) (scaleLambda (4 / 3) Q₀ a₀) Q))) := by
+  refine (tendsto_runningCharge_of_mass_zero hQ₀ ha hQ hQΛ).congr' ?_
+  filter_upwards [h] with m hm
+  have hα : α m ≠ 0 := fun h0 => ha.ne' (by rw [← hm, h0, runningCharge, zero_div])
+  rw [runningCharge_eq_of_reference hα m Q₀ Q, hm]
 
 /-- The limit solves the one-loop equation with `b = 4/3`. -/
 theorem isOneLoopRunning_massless {Q₀ : ℝ} (hQ₀ : 0 < Q₀) (a₀ : ℝ) :

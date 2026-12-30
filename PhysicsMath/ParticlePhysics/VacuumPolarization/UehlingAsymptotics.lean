@@ -119,13 +119,11 @@ private theorem abs_integral_exp_mul_uehlingWeight_sub_log {a : ℝ} (ha : 0 < a
     have h0 : (0 : ℝ) ∉ uIcc 1 a⁻¹ := fun h => hne 0 h rfl
     have e : (fun u : ℝ => u⁻¹ ^ 3) = fun u => u ^ (-3 : ℤ) := by
       funext u
-      rw [inv_pow, zpow_neg]
-      rfl
+      rw [inv_pow, zpow_neg, zpow_ofNat]
     rw [e, integral_zpow (Or.inr ⟨by norm_num, h0⟩)]
     have e2 : (-3 : ℤ) + 1 = -2 := by norm_num
     have e3 : a⁻¹ ^ (-2 : ℤ) = a ^ 2 := by
-      rw [zpow_neg, inv_zpow, inv_inv]
-      rfl
+      rw [zpow_neg, inv_zpow, inv_inv, zpow_ofNat]
     rw [e2, e3, one_zpow]
     norm_num
     linarith [sq_nonneg a]
