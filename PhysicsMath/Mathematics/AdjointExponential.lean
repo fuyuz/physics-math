@@ -13,8 +13,8 @@ For an element `a` of a Banach algebra, `adOp a` is the operator `b ↦ a b - b 
 no physical assumption is used.
 
 ## Main results
-- `exp_intertwine`: a continuous real-linear map that intertwines `M` and `N` intertwines `exp M` and
-  `exp N`
+- `exp_intertwine`: a continuous real-linear map that intertwines `M` and `N` intertwines
+  `exp M` and `exp N`
 - `exp_adOp_apply`: `exp (adOp a) b = exp a * b * exp (-a)`
 - `hasSum_exp_sub_self`, `hasSum_integral_exp_smul_sub_self`: the series of `exp M x - x` and of
   `∫₀¹ exp (s M) x ds - x`
