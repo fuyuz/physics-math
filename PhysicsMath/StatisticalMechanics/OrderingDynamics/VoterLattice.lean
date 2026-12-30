@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.Mathematics.LatticeGreen
+public import PhysicsMath.Mathematics.LatticeRecurrence
 public import PhysicsMath.StatisticalMechanics.OrderingDynamics.VoterModel
 
 /-!
@@ -229,7 +229,8 @@ theorem hasDerivWithinAt_torusDisagreement
   -- the neighbours come in pairs `±e`
   have hsym : ∑ e : Fin d × Bool, torusDisagreement (p t) (z - torusStep L e)
       = ∑ e : Fin d × Bool, torusDisagreement (p t) (z + torusStep L e) := by
-    refine Fintype.sum_equiv ((Equiv.refl (Fin d)).prodCongr (Bool.involutive_not.toPerm _)) _ _ fun e => ?_
+    refine Fintype.sum_equiv ((Equiv.refl (Fin d)).prodCongr (Bool.involutive_not.toPerm _))
+      _ _ fun e => ?_
     have h : torusStep L ((Equiv.refl (Fin d)).prodCongr (Bool.involutive_not.toPerm _) e)
         = -torusStep L e := by
       obtain ⟨i, b⟩ := e

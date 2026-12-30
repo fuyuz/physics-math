@@ -169,7 +169,8 @@ theorem isingEnergy_flipSpin (hJ : ∀ i j, J i j = J j i) (σ : V → ℤˣ) (i
     ring
   have h2 : ∑ a, h a * spin (flipSpin i σ) a
       = (∑ a, h a * spin σ a) - 2 * spin σ i * h i := by
-    simp only [hs, mul_sub, sum_sub_distrib, mul_ite, mul_zero, sum_ite_eq', Finset.mem_univ, ite_true]
+    simp only [hs, mul_sub, sum_sub_distrib, mul_ite, mul_zero, sum_ite_eq', Finset.mem_univ,
+      ite_true]
     ring
   rw [isingEnergy, isingEnergy, h1, h2, localField]
   ring

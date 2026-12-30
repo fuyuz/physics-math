@@ -107,7 +107,8 @@ theorem walkKernel_zero_le {τ : ℝ} (hτ : 0 < τ) : walkKernel τ 0 ≤ 1 / �
       ((by fun_prop : Continuous fun θ => exp (-τ * (1 - cos θ))).integrableOn_Ioc)
       ((integrable_exp_neg_mul_sq hb).integrableOn) measurableSet_Ioc fun θ hθ => ?_).trans
       (setIntegral_mono_set (integrable_exp_neg_mul_sq hb).integrableOn
-        (Eventually.of_forall fun _ => (exp_pos _).le) (Eventually.of_forall fun _ hx => Ioc_subset_Ioi_self hx))
+        (Eventually.of_forall fun _ => (exp_pos _).le)
+        (Eventually.of_forall fun _ hx => Ioc_subset_Ioi_self hx))
     have hc := cos_le_one_sub_mul_cos_sq (x := θ) (by
       rw [abs_of_nonneg hθ.1.le]; exact hθ.2)
     have h := mul_le_mul_of_nonneg_left

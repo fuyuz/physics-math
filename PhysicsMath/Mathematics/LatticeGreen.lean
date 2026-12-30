@@ -16,15 +16,12 @@ public import PhysicsMath.Mathematics.LatticeWalk
 With `φ(k) = d⁻¹ ∑_i cos k_i` and `G_λ(x) = (2π)^{-d} ∫ cos(k·x)/(1 - φ(k) + λ) dk` over
 `[-π, π]^d`, the Laplace transform of the absorbed walk is `1 - G_λ(x)/G_λ(0)`. Hence the limit of
 the absorbed walk at large times: `0` for `d = 1, 2`, where `1/(1 - φ)` is not integrable, and
-positive for `d ≥ 3`. Pure analysis; no physical assumption is used.
+positive for `d ≥ 3`: see `LatticeRecurrence.lean`. Pure analysis; no physical assumption is used.
 
 ## Main results
 - `latticeGreen_resolvent`: `(1 + λ) G - P G = δ`
 - `tendsto_absorbedSolution_of_tendsto_ratio`
-- `tendsto_absorbedSolution_recurrent`: `d ≤ 2`
-- `integrable_inv_one_sub_latticeSymbol`, `tendsto_absorbedSolution_transient`: `d ≥ 3`
-- `tendsto_absorbedSolution_neighbour`: the limit at a neighbour is `1/G_0(0)`
-- `integral_inv_one_sub_latticeSymbol_pos`, `latticeGreen_zero_zero`
+- `latticeGreen_zero_pos`
 -/
 
 @[expose] public section
@@ -43,11 +40,11 @@ noncomputable def waveCube (d : ℕ) : Set (Fin d → ℝ) := univ.pi fun _ => I
 noncomputable def latticeSymbol (k : Fin d → ℝ) : ℝ := (d : ℝ)⁻¹ * ∑ i, cos (k i)
 
 /-- `k · x`. -/
-def wavePhase (k : Fin d → ℝ) (x : Fin d → ℤ) : ℝ := ∑ i, k i * x i
+def latticePhase (k : Fin d → ℝ) (x : Fin d → ℤ) : ℝ := ∑ i, k i * x i
 
 /-- Green's function `G_λ(x)` of the walk. -/
 noncomputable def latticeGreen (d : ℕ) (lam : ℝ) (x : Fin d → ℤ) : ℝ :=
-  (∫ k in waveCube d, cos (wavePhase k x) / (1 - latticeSymbol k + lam)) / (2 * π) ^ d
+  (∫ k in waveCube d, cos (latticePhase k x) / (1 - latticeSymbol k + lam)) / (2 * π) ^ d
 
 theorem isCompact_waveCube : IsCompact (waveCube d) := isCompact_univ_pi fun _ => isCompact_Icc
 
@@ -70,8 +67,8 @@ theorem continuous_latticeSymbol : Continuous (latticeSymbol (d := d)) := by
   fun_prop
 
 @[fun_prop]
-theorem continuous_wavePhase (x : Fin d → ℤ) : Continuous fun k => wavePhase k x := by
-  unfold wavePhase
+theorem continuous_latticePhase (x : Fin d → ℤ) : Continuous fun k => latticePhase k x := by
+  unfold latticePhase
   fun_prop
 
 theorem latticeSymbol_le_one (k : Fin d → ℝ) : latticeSymbol k ≤ 1 := by
@@ -86,21 +83,21 @@ theorem one_sub_latticeSymbol [NeZero d] (k : Fin d → ℝ) :
   rw [latticeSymbol, sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
     mul_one, mul_sub, inv_mul_cancel₀ this]
 
-private theorem denom_pos {lam : ℝ} (hl : 0 < lam) (k : Fin d → ℝ) :
+theorem latticeDenom_pos {lam : ℝ} (hl : 0 < lam) (k : Fin d → ℝ) :
     0 < 1 - latticeSymbol k + lam := by
   linarith [latticeSymbol_le_one k]
 
 theorem integrableOn_cos_div {lam : ℝ} (hl : 0 < lam) (x : Fin d → ℤ) :
-    IntegrableOn (fun k => cos (wavePhase k x) / (1 - latticeSymbol k + lam)) (waveCube d) :=
-  (Continuous.div (by fun_prop) (by fun_prop) fun k => (denom_pos hl k).ne').continuousOn
+    IntegrableOn (fun k => cos (latticePhase k x) / (1 - latticeSymbol k + lam)) (waveCube d) :=
+  (Continuous.div (by fun_prop) (by fun_prop) fun k => (latticeDenom_pos hl k).ne').continuousOn
     |>.integrableOn_compact (isCompact_waveCube (d := d))
 
 /-- **Orthogonality**: `∫ cos(k·x) dk = (2π)^d δ_{x0}`. -/
-theorem integral_cos_wavePhase (x : Fin d → ℤ) :
-    ∫ k in waveCube d, cos (wavePhase k x) = if x = 0 then (2 * π) ^ d else 0 := by
+theorem integral_cos_latticePhase (x : Fin d → ℤ) :
+    ∫ k in waveCube d, cos (latticePhase k x) = if x = 0 then (2 * π) ^ d else 0 := by
   split_ifs with hx
   · subst hx
-    simp [wavePhase, volume_real_waveCube]
+    simp [latticePhase, volume_real_waveCube]
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hx
   have h1 : ∀ n : ℤ, n ≠ 0 →
       ∫ t in Icc (-π) π, Complex.exp (Complex.I * n * t) = 0 := by
@@ -121,10 +118,10 @@ theorem integral_cos_wavePhase (x : Fin d → ℤ) :
     (by fun_prop : Continuous fun k : Fin d → ℝ => ∏ j, Complex.exp (Complex.I * x j * k j))
       |>.continuousOn.integrableOn_compact (isCompact_waveCube (d := d))
   have hre : ∀ k : Fin d → ℝ, (∏ j, Complex.exp (Complex.I * x j * k j)).re
-      = cos (wavePhase k x) := by
+      = cos (latticePhase k x) := by
     intro k
-    have e : ∑ j, Complex.I * x j * k j = (wavePhase k x : ℂ) * Complex.I := by
-      rw [wavePhase, Complex.ofReal_sum, sum_mul]
+    have e : ∑ j, Complex.I * x j * k j = (latticePhase k x : ℂ) * Complex.I := by
+      rw [latticePhase, Complex.ofReal_sum, sum_mul]
       refine sum_congr rfl fun j _ => ?_
       push_cast
       ring
@@ -134,20 +131,20 @@ theorem integral_cos_wavePhase (x : Fin d → ℤ) :
   simpa only [RCLike.re_to_complex, hre, Complex.zero_re] using h
 
 private theorem sum_cos_step (k : Fin d → ℝ) (x : Fin d → ℤ) [NeZero d] :
-    ∑ e : Fin d × Bool, cos (wavePhase k (x + latticeStep e))
-      = 2 * d * latticeSymbol k * cos (wavePhase k x) := by
-  have hphase : ∀ e : Fin d × Bool, wavePhase k (x + latticeStep e)
-      = wavePhase k x + k e.1 * (if e.2 then 1 else -1) := by
+    ∑ e : Fin d × Bool, cos (latticePhase k (x + latticeStep e))
+      = 2 * d * latticeSymbol k * cos (latticePhase k x) := by
+  have hphase : ∀ e : Fin d × Bool, latticePhase k (x + latticeStep e)
+      = latticePhase k x + k e.1 * (if e.2 then 1 else -1) := by
     intro e
-    have h : wavePhase k (latticeStep e) = k e.1 * (if e.2 then 1 else -1) := by
-      unfold wavePhase latticeStep
+    have h : latticePhase k (latticeStep e) = k e.1 * (if e.2 then 1 else -1) := by
+      unfold latticePhase latticeStep
       rw [sum_eq_single e.1]
       · cases e.2 <;> simp
       · intro i _ hi
         simp [hi]
       · simp
     rw [← h]
-    unfold wavePhase
+    unfold latticePhase
     rw [← sum_add_distrib]
     exact sum_congr rfl fun i _ => by
       rw [Pi.add_apply, Int.cast_add, mul_add]
@@ -166,30 +163,30 @@ theorem latticeGreen_resolvent [NeZero d] {lam : ℝ} (hl : 0 < lam) (x : Fin d 
       = if x = 0 then 1 else 0 := by
   have hd : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
   have hπ : (2 * π) ^ d ≠ 0 := pow_ne_zero _ (by positivity)
-  have h : ∫ k in waveCube d, cos (wavePhase k x)
-      = (1 + lam) * (∫ k in waveCube d, cos (wavePhase k x) / (1 - latticeSymbol k + lam))
+  have h : ∫ k in waveCube d, cos (latticePhase k x)
+      = (1 + lam) * (∫ k in waveCube d, cos (latticePhase k x) / (1 - latticeSymbol k + lam))
         - (2 * d : ℝ)⁻¹ * ∑ e : Fin d × Bool, ∫ k in waveCube d,
-          cos (wavePhase k (x + latticeStep e)) / (1 - latticeSymbol k + lam) := by
+          cos (latticePhase k (x + latticeStep e)) / (1 - latticeSymbol k + lam) := by
     rw [← integral_finsetSum _ fun e _ => integrableOn_cos_div hl _, ← integral_const_mul,
       ← integral_const_mul, ← integral_sub ((integrableOn_cos_div hl x).const_mul _)
         ((integrable_finsetSum _ fun e _ => integrableOn_cos_div hl _).const_mul _)]
     refine integral_congr_ae (Eventually.of_forall fun k => ?_)
-    have := (denom_pos hl k).ne'
+    have := (latticeDenom_pos hl k).ne'
     simp only [← sum_div, sum_cos_step]
     field_simp
     ring
   unfold latticeGreen
-  rw [← sum_div, mul_div_assoc', mul_div_assoc', ← sub_div, ← h, integral_cos_wavePhase]
+  rw [← sum_div, mul_div_assoc', mul_div_assoc', ← sub_div, ← h, integral_cos_latticePhase]
   split_ifs
   · exact div_self hπ
   · exact zero_div _
 
 theorem latticeGreen_zero_pos {lam : ℝ} (hl : 0 < lam) : 0 < latticeGreen d lam 0 := by
   refine div_pos ?_ (by positivity)
-  have h0 : ∀ k : Fin d → ℝ, cos (wavePhase k 0) = 1 := fun k => by simp [wavePhase]
+  have h0 : ∀ k : Fin d → ℝ, cos (latticePhase k 0) = 1 := fun k => by simp [latticePhase]
   have hle : ∀ k : Fin d → ℝ, 1 / (2 + lam) ≤ 1 / (1 - latticeSymbol k + lam) := by
     intro k
-    refine one_div_le_one_div_of_le (denom_pos hl k) ?_
+    refine one_div_le_one_div_of_le (latticeDenom_pos hl k) ?_
     have h : -1 ≤ latticeSymbol k := by
       have h := mul_le_mul_of_nonneg_left (sum_le_sum (s := univ) (f := fun _ : Fin d => (-1 : ℝ))
         (g := fun i => cos (k i)) fun i _ => neg_one_le_cos _) (inv_nonneg.2 (Nat.cast_nonneg d))
@@ -331,7 +328,7 @@ private theorem laplace_absorbed_eq {lam : ℝ} (hl : 0 < lam) (x : Fin d → �
         (latticeGreen_zero_pos hl).le) _
     · intro x
       have hpos : ∀ k : Fin d → ℝ, 0 ≤ 1 / (1 - latticeSymbol k + lam) := fun k =>
-        (one_div_pos.2 (denom_pos hl k)).le
+        (one_div_pos.2 (latticeDenom_pos hl k)).le
       have h1 : |latticeGreen d lam x|
           ≤ (∫ k in waveCube d, 1 / (1 - latticeSymbol k + lam)) / (2 * π) ^ d := by
         unfold latticeGreen
@@ -339,9 +336,9 @@ private theorem laplace_absorbed_eq {lam : ℝ} (hl : 0 < lam) (x : Fin d → �
         refine div_le_div_of_nonneg_right ?_ (by positivity)
         refine abs_integral_le_integral_abs.trans (setIntegral_mono_on
           (integrableOn_cos_div hl x).abs ?_ measurableSet_waveCube fun k _ => ?_)
-        · simpa [wavePhase] using integrableOn_cos_div hl (0 : Fin d → ℤ)
-        · rw [abs_div, abs_of_pos (denom_pos hl k)]
-          exact div_le_div_of_nonneg_right (abs_cos_le_one _) (denom_pos hl k).le
+        · simpa [latticePhase] using integrableOn_cos_div hl (0 : Fin d → ℤ)
+        · rw [abs_div, abs_of_pos (latticeDenom_pos hl k)]
+          exact div_le_div_of_nonneg_right (abs_cos_le_one _) (latticeDenom_pos hl k).le
       refine h1.trans (div_le_self (setIntegral_nonneg measurableSet_waveCube fun k _ => hpos k)
         (one_le_pow₀ ?_))
       linarith [pi_gt_three]
@@ -431,454 +428,5 @@ theorem tendsto_absorbedSolution_of_tendsto_ratio (x : Fin d → ℤ) {L : ℝ}
     rw [e] at h
     rw [h, mul_inv_cancel_left₀ hl0.ne']
   exact tendsto_nhds_unique hL h ▸ hL'
-
-/-! ### Recurrence in one and two dimensions -/
-
-private theorem le_integral_inv_denom (hd : d ≤ 2) (n : ℕ) {lam : ℝ} (hl : 0 < lam)
-    (hln : lam ≤ (1 / 4) ^ n) :
-    (n : ℝ) / 3 ≤ ∫ k in waveCube d, 1 / (1 - latticeSymbol k + lam) := by
-  set C : ℕ → Set (Fin d → ℝ) := fun j => univ.pi fun _ => Icc 0 ((1 / 2) ^ j) with hC
-  set S : ℕ → Set (Fin d → ℝ) := fun j => C j \ C (j + 1) with hS
-  have hmono : Antitone C := fun a b h => pi_mono fun _ _ => Icc_subset_Icc le_rfl
-    (pow_le_pow_of_le_one (by norm_num) (by norm_num) h)
-  have hCm : ∀ j, MeasurableSet (C j) := fun j => MeasurableSet.univ_pi fun _ => measurableSet_Icc
-  have hvol : ∀ j, volume.real (C j) = ((1 / 2 : ℝ) ^ j) ^ d := by
-    intro j
-    have h : volume (C j) = ∏ _i : Fin d, volume (Icc (0 : ℝ) ((1 / 2) ^ j)) := volume_pi_pi _
-    rw [Measure.real, h, prod_const, card_univ, Fintype.card_fin, ENNReal.toReal_pow,
-      Real.volume_Icc, sub_zero, ENNReal.toReal_ofReal (by positivity)]
-  have hsub : ∀ j, S j ⊆ waveCube d := fun j => sdiff_subset.trans (pi_mono fun _ _ =>
-    Icc_subset_Icc (by linarith [pi_pos])
-      ((pow_le_one₀ (by norm_num) (by norm_num)).trans (by linarith [pi_gt_three])))
-  have hdisj : (↑(range n) : Set ℕ).PairwiseDisjoint S := by
-    intro a _ b _ hab
-    rcases lt_or_gt_of_ne hab with h | h
-    · exact disjoint_left.2 fun k hk hk' => hk.2 (hmono (show a + 1 ≤ b by omega) hk'.1)
-    · exact disjoint_left.2 fun k hk hk' => hk'.2 (hmono (show b + 1 ≤ a by omega) hk.1)
-  have hint : IntegrableOn (fun k : Fin d → ℝ => 1 / (1 - latticeSymbol k + lam)) (waveCube d) := by
-    simpa [wavePhase] using integrableOn_cos_div hl (0 : Fin d → ℤ)
-  have hpiece : ∀ j ∈ range n, (1 : ℝ) / 3 ≤ ∫ k in S j, 1 / (1 - latticeSymbol k + lam) := by
-    intro j hj
-    set r : ℝ := (1 / 2) ^ j with hr
-    have hr0 : 0 < r := by positivity
-    have hr1 : r ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
-    have hlr : lam ≤ r ^ 2 := by
-      refine hln.trans ?_
-      rw [hr, ← pow_mul, mul_comm, pow_mul, show ((1 : ℝ) / 2) ^ 2 = 1 / 4 by norm_num]
-      exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (Finset.mem_range.1 hj).le
-    have hlow : ∀ k ∈ S j, 2 / (3 * r ^ 2) ≤ 1 / (1 - latticeSymbol k + lam) := by
-      intro k hk
-      have h1 : 1 - latticeSymbol k ≤ r ^ 2 / 2 := by
-        rw [one_sub_latticeSymbol]
-        refine (mul_le_mul_of_nonneg_left (sum_le_sum (g := fun _ => r ^ 2 / 2) fun i _ => ?_)
-          (inv_nonneg.2 (Nat.cast_nonneg d))).trans_eq ?_
-        · have hki := hk.1 i (mem_univ i)
-          have h2 := one_sub_sq_div_two_le_cos (x := k i)
-          have h3 : k i ^ 2 ≤ r ^ 2 := pow_le_pow_left₀ hki.1 hki.2 2
-          linarith
-        · have : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
-          rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, inv_mul_cancel_left₀ this]
-      rw [div_le_div_iff₀ (by positivity) (denom_pos hl k)]
-      linarith
-    have hSm : MeasurableSet (S j) := (hCm j).diff (hCm _)
-    have hfin : volume (S j) ≠ ⊤ :=
-      ((measure_mono (hsub j)).trans_lt isCompact_waveCube.measure_lt_top).ne
-    have h := setIntegral_mono_on (integrableOn_const hfin) (hint.mono_set (hsub j)) hSm hlow
-    rw [setIntegral_const, smul_eq_mul] at h
-    refine le_trans ?_ h
-    have hv : volume.real (S j) = r ^ d - (r / 2) ^ d := by
-      rw [hS]
-      dsimp only
-      rw [measureReal_sdiff (hmono (Nat.le_succ j)) (hCm _)
-        ((measure_mono ((hmono (Nat.zero_le j)))).trans_lt
-          (isCompact_univ_pi fun _ => isCompact_Icc).measure_lt_top).ne, hvol, hvol, pow_succ,
-        mul_one_div]
-    have hrd : r ^ 2 ≤ r ^ d := pow_le_pow_of_le_one hr0.le hr1 hd
-    have hhalf : (r / 2) ^ d ≤ r ^ d / 2 := by
-      rw [div_pow]
-      exact div_le_div_of_nonneg_left (by positivity) two_pos
-        (le_self_pow₀ one_le_two (NeZero.ne d))
-    have h2 : r ^ 2 / 2 ≤ volume.real (S j) := by
-      rw [hv]
-      linarith
-    refine le_trans ?_ (mul_le_mul_of_nonneg_right h2 (by positivity))
-    have := hr0.ne'
-    field_simp
-    norm_num
-  calc (n : ℝ) / 3 = ∑ _j ∈ range n, (1 : ℝ) / 3 := by
-        rw [sum_const, card_range, nsmul_eq_mul, mul_one_div]
-    _ ≤ ∑ j ∈ range n, ∫ k in S j, 1 / (1 - latticeSymbol k + lam) := sum_le_sum hpiece
-    _ = ∫ k in ⋃ j ∈ Finset.range n, S j, 1 / (1 - latticeSymbol k + lam) :=
-        (integral_biUnion_finset _ (fun j _ => (hCm j).diff (hCm _)) hdisj
-          fun j _ => hint.mono_set (hsub j)).symm
-    _ ≤ ∫ k in waveCube d, 1 / (1 - latticeSymbol k + lam) :=
-        setIntegral_mono_set hint ((ae_restrict_iff' measurableSet_waveCube).2
-          (Eventually.of_forall fun k _ => (one_div_pos.2 (denom_pos hl k)).le))
-          (Eventually.of_forall fun k hk => by
-            obtain ⟨j, _, hk⟩ := mem_iUnion₂.1 hk
-            exact hsub j hk)
-
-private theorem one_sub_cos_wavePhase_le (k : Fin d → ℝ) (hk : k ∈ waveCube d)
-    (x : Fin d → ℤ) :
-    1 - cos (wavePhase k x) ≤ (π ^ 2 * d / 4 * ∑ i, (x i : ℝ) ^ 2) * (1 - latticeSymbol k) := by
-  have h1 : 1 - cos (wavePhase k x) ≤ (∑ i, (x i : ℝ) ^ 2) * (∑ i, k i ^ 2) / 2 := by
-    have h := one_sub_sq_div_two_le_cos (x := wavePhase k x)
-    have h2 := sum_mul_sq_le_sq_mul_sq univ k fun i => (x i : ℝ)
-    rw [mul_comm] at h2
-    unfold wavePhase at h ⊢
-    linarith
-  have h2 : ∑ i, k i ^ 2 ≤ π ^ 2 * d / 2 * (1 - latticeSymbol k) := by
-    have hd : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
-    have h3 : ∑ i, 2 / π ^ 2 * k i ^ 2 ≤ ∑ i, (1 - cos (k i)) := sum_le_sum fun i _ => by
-      have h := cos_le_one_sub_mul_cos_sq (x := k i) (abs_le.2 (hk i (mem_univ i)))
-      linarith
-    rw [← mul_sum] at h3
-    rw [one_sub_latticeSymbol]
-    have h4 := mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ π ^ 2 / 2)
-    have e1 : π ^ 2 / 2 * (2 / π ^ 2 * ∑ i, k i ^ 2) = ∑ i, k i ^ 2 := by
-      have := pi_pos.ne'
-      field_simp
-    have e2 : π ^ 2 * d / 2 * ((d : ℝ)⁻¹ * ∑ i, (1 - cos (k i)))
-        = π ^ 2 / 2 * ∑ i, (1 - cos (k i)) := by
-      field_simp
-    rw [e1] at h4
-    rwa [e2]
-  refine h1.trans ?_
-  have h3 := mul_le_mul_of_nonneg_left h2 (sum_nonneg (s := univ) fun i _ => sq_nonneg (x i : ℝ))
-  linarith
-
-/-- **In one and two dimensions the absorbed walk tends to `0`**: the walk is recurrent. -/
-theorem tendsto_absorbedSolution_recurrent (hd : d ≤ 2) (x : Fin d → ℤ) :
-    Tendsto (fun t => absorbedSolution d t x) atTop (𝓝 0) := by
-  refine tendsto_absorbedSolution_of_tendsto_ratio x ?_
-  set D : ℝ → ℝ := fun lam => ∫ k in waveCube d, 1 / (1 - latticeSymbol k + lam) with hD
-  set C := π ^ 2 * d / 4 * ∑ i, (x i : ℝ) ^ 2 with hC
-  have hC0 : 0 ≤ C := mul_nonneg (by positivity) (sum_nonneg fun i _ => sq_nonneg _)
-  have hDtop : Tendsto D (𝓝[>] 0) atTop := by
-    refine tendsto_atTop.2 fun M => ?_
-    obtain ⟨n, hn⟩ := exists_nat_ge (3 * M)
-    filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < (1 / 4) ^ n by positivity)] with lam hl
-    have h := le_integral_inv_denom hd n hl.1 hl.2.le
-    exact le_trans (by linarith) h
-  have hG0 : ∀ lam, latticeGreen d lam 0 = D lam / (2 * π) ^ d := by
-    intro lam
-    simp [latticeGreen, hD, wavePhase]
-  refine squeeze_zero_norm' (a := fun lam => C * (2 * π) ^ d / D lam) ?_
-    (hDtop.const_div_atTop _)
-  filter_upwards [self_mem_nhdsWithin, hDtop.eventually_gt_atTop 0] with lam hl hDpos
-  have hl0 : 0 < lam := hl
-  have hint : IntegrableOn (fun k : Fin d → ℝ => 1 / (1 - latticeSymbol k + lam)) (waveCube d) := by
-    simpa [wavePhase] using integrableOn_cos_div hl0 (0 : Fin d → ℤ)
-  set N := ∫ k in waveCube d, cos (wavePhase k x) / (1 - latticeSymbol k + lam) with hN
-  have hdiff : D lam - N = ∫ k in waveCube d,
-      (1 - cos (wavePhase k x)) / (1 - latticeSymbol k + lam) := by
-    rw [hD, hN, ← integral_sub hint (integrableOn_cos_div hl0 x)]
-    simp only [← sub_div]
-  have h0 : 0 ≤ D lam - N := by
-    rw [hdiff]
-    exact setIntegral_nonneg measurableSet_waveCube fun k _ =>
-      div_nonneg (sub_nonneg.2 (cos_le_one _)) (denom_pos hl0 k).le
-  have h1 : D lam - N ≤ C * (2 * π) ^ d := by
-    rw [hdiff]
-    have h := setIntegral_mono_on (μ := volume) (s := waveCube d)
-      (f := fun k => (1 - cos (wavePhase k x)) / (1 - latticeSymbol k + lam)) (g := fun _ => C)
-      (by
-        refine (Continuous.div (by fun_prop) (by fun_prop)
-          fun k => (denom_pos hl0 k).ne').continuousOn.integrableOn_compact isCompact_waveCube)
-      (integrableOn_const (isCompact_waveCube (d := d)).measure_lt_top.ne) measurableSet_waveCube
-      fun k hk => by
-        rw [div_le_iff₀ (denom_pos hl0 k)]
-        refine (one_sub_cos_wavePhase_le k hk x).trans ?_
-        exact mul_le_mul_of_nonneg_left (by linarith) hC0
-    rwa [setIntegral_const, volume_real_waveCube, smul_eq_mul, mul_comm] at h
-  have hratio : 1 - latticeGreen d lam x / latticeGreen d lam 0 = (D lam - N) / D lam := by
-    have hπ : (2 * π) ^ d ≠ 0 := pow_ne_zero _ (by positivity)
-    rw [hG0, latticeGreen, ← hN, div_div_div_cancel_right₀ hπ, sub_div, div_self hDpos.ne']
-  rw [hratio, Real.norm_of_nonneg (div_nonneg h0 hDpos.le)]
-  exact div_le_div_of_nonneg_right h1 hDpos.le
-
-/-! ### Transience in three and more dimensions -/
-
-private theorem integrableOn_abs_rpow :
-    IntegrableOn (fun t : ℝ => |t| ^ (-(2 / 3) : ℝ)) (Icc (-π) π) := by
-  have h1 : IntervalIntegrable (fun t : ℝ => |t| ^ (-(2 / 3) : ℝ)) volume 0 π := by
-    refine (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := π)
-      (r := -(2 / 3)) (by norm_num)).congr fun t ht => ?_
-    rw [uIoc_of_le pi_pos.le] at ht
-    rw [abs_of_pos ht.1]
-  have h2 : IntervalIntegrable (fun t : ℝ => |t| ^ (-(2 / 3) : ℝ)) volume (-π) 0 := by
-    have h := ((IntervalIntegrable.iff_comp_neg).1 h1).symm
-    simpa only [abs_neg, neg_zero] using h
-  exact (intervalIntegrable_iff_integrableOn_Icc_of_le (by linarith [pi_pos])).1 (h2.trans h1)
-
-private theorem three_mul_le_sum_sq {a b c : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0) :
-    3 * ((|a| ^ (-(2 / 3) : ℝ) * |b| ^ (-(2 / 3) : ℝ) * |c| ^ (-(2 / 3) : ℝ))⁻¹)
-      ≤ a ^ 2 + b ^ 2 + c ^ 2 := by
-  have key : ∀ t : ℝ, t ≠ 0 → (|t| ^ (-(2 / 3) : ℝ))⁻¹ = (|t| ^ (2 / 3 : ℝ))
-      ∧ (|t| ^ (2 / 3 : ℝ)) ^ 3 = t ^ 2 := by
-    intro t _
-    refine ⟨by rw [rpow_neg (abs_nonneg t), inv_inv], ?_⟩
-    rw [← rpow_natCast, ← rpow_mul (abs_nonneg t),
-      show (2 / 3 : ℝ) * ((3 : ℕ) : ℝ) = ((2 : ℕ) : ℝ) by norm_num, rpow_natCast, sq_abs]
-  rw [mul_inv, mul_inv, (key a ha).1, (key b hb).1, (key c hc).1, ← (key a ha).2,
-    ← (key b hb).2, ← (key c hc).2]
-  set x := |a| ^ (2 / 3 : ℝ)
-  set y := |b| ^ (2 / 3 : ℝ)
-  set z := |c| ^ (2 / 3 : ℝ)
-  have hx : 0 ≤ x := rpow_nonneg (abs_nonneg _) _
-  have hy : 0 ≤ y := rpow_nonneg (abs_nonneg _) _
-  have hz : 0 ≤ z := rpow_nonneg (abs_nonneg _) _
-  nlinarith [mul_nonneg (add_nonneg (add_nonneg hx hy) hz)
-    (add_nonneg (add_nonneg (sq_nonneg (x - y)) (sq_nonneg (y - z))) (sq_nonneg (z - x)))]
-
-omit [NeZero d] in
-private theorem ae_ne_zero_waveCube :
-    ∀ᵐ k ∂volume.restrict (waveCube d), ∀ i, k i ≠ 0 := by
-  refine ae_restrict_of_ae (ae_all_iff.2 fun i => ?_)
-  have h : volume {k : Fin d → ℝ | k i = 0} = 0 := by
-    rw [volume_pi]
-    exact Measure.pi_hyperplane _ i 0
-  exact compl_mem_ae_iff.2 h |> fun h => by
-    filter_upwards [h] with k hk
-    exact hk
-
-/-- **In three and more dimensions `1/(1 - φ)` is integrable.** -/
-theorem integrable_inv_one_sub_latticeSymbol (hd : 3 ≤ d) :
-    IntegrableOn (fun k : Fin d → ℝ => (1 - latticeSymbol k)⁻¹) (waveCube d) := by
-  set i₀ : Fin d := ⟨0, by omega⟩ with h₀
-  set i₁ : Fin d := ⟨1, by omega⟩ with h₁
-  set i₂ : Fin d := ⟨2, by omega⟩ with h₂
-  have h01 : i₀ ≠ i₁ := by simp [h₀, h₁]
-  have h02 : i₀ ≠ i₂ := by simp [h₀, h₂]
-  have h12 : i₁ ≠ i₂ := by simp [h₁, h₂]
-  set s : Finset (Fin d) := {i₀, i₁, i₂} with hs
-  set g : Fin d → ℝ → ℝ := fun i t => if i ∈ s then |t| ^ (-(2 / 3) : ℝ) else 1 with hg
-  have hgint : Integrable (fun k : Fin d → ℝ => ∏ i, g i (k i)) (volume.restrict (waveCube d)) := by
-    rw [volume_restrict_waveCube]
-    refine Integrable.fintype_prod fun i => ?_
-    simp only [hg]
-    split_ifs
-    exacts [integrableOn_abs_rpow, integrableOn_const (measure_Icc_lt_top.ne)]
-  refine Integrable.mono' (hgint.const_mul (π ^ 2 * d / 6))
-    ((by fun_prop : Measurable fun k : Fin d → ℝ => (1 - latticeSymbol k)⁻¹).aestronglyMeasurable)
-    ?_
-  filter_upwards [ae_ne_zero_waveCube, ae_restrict_mem measurableSet_waveCube] with k hk hkc
-  have hprod : ∏ i, g i (k i) = |k i₀| ^ (-(2 / 3) : ℝ) * |k i₁| ^ (-(2 / 3) : ℝ)
-      * |k i₂| ^ (-(2 / 3) : ℝ) := by
-    simp only [hg]
-    rw [Finset.prod_ite_mem, Finset.univ_inter, hs, Finset.prod_insert (by simp [h01, h02]),
-      Finset.prod_insert (by simpa using h12)]
-    simp [mul_assoc]
-  set P := ∏ i, g i (k i) with hP
-  have hP0 : 0 < P := by
-    rw [hprod]
-    have := abs_pos.2 (hk i₀)
-    have := abs_pos.2 (hk i₁)
-    have := abs_pos.2 (hk i₂)
-    positivity
-  have h3 : 3 * P⁻¹ ≤ ∑ i, k i ^ 2 := by
-    rw [hprod]
-    refine (three_mul_le_sum_sq (hk i₀) (hk i₁) (hk i₂)).trans ?_
-    have h := sum_le_sum_of_subset_of_nonneg (subset_univ s) fun i _ _ => sq_nonneg (k i)
-    rwa [hs, sum_insert (by simp [h01, h02]), sum_insert (by simpa using h12), sum_singleton,
-      ← add_assoc] at h
-  have hd0 : (0 : ℝ) < d := by
-    have : 0 < d := by omega
-    exact_mod_cast this
-  have h4 : 2 / π ^ 2 / d * ∑ i, k i ^ 2 ≤ 1 - latticeSymbol k := by
-    have h5 : ∑ i, 2 / π ^ 2 * k i ^ 2 ≤ ∑ i, (1 - cos (k i)) := sum_le_sum fun i _ => by
-      have h := cos_le_one_sub_mul_cos_sq (x := k i) (abs_le.2 (hkc i (mem_univ i)))
-      linarith
-    rw [← mul_sum] at h5
-    rw [one_sub_latticeSymbol, div_mul_eq_mul_div, div_eq_inv_mul]
-    exact mul_le_mul_of_nonneg_left h5 (inv_nonneg.2 hd0.le)
-  have h6 : 6 / (π ^ 2 * d) * P⁻¹ ≤ 1 - latticeSymbol k := by
-    refine le_trans (le_of_eq ?_) ((mul_le_mul_of_nonneg_left h3 (by positivity)).trans h4)
-    have := pi_pos.ne'
-    field_simp
-    ring
-  have h7 : 0 < 6 / (π ^ 2 * d) * P⁻¹ := by
-    have := pi_pos
-    positivity
-  rw [norm_inv, Real.norm_of_nonneg (h7.le.trans h6)]
-  refine (inv_anti₀ h7 h6).trans_eq ?_
-  rw [mul_inv, inv_inv, inv_div]
-
-/-- `φ < 1` almost everywhere. -/
-theorem ae_one_sub_latticeSymbol_pos :
-    ∀ᵐ k ∂volume.restrict (waveCube d), 0 < 1 - latticeSymbol k := by
-  filter_upwards [ae_ne_zero_waveCube, ae_restrict_mem measurableSet_waveCube] with k hk hkc
-  have hi : 0 < d := Nat.pos_of_neZero d
-  rw [one_sub_latticeSymbol]
-  refine mul_pos (inv_pos.2 (Nat.cast_pos.2 hi)) (sum_pos' (fun i _ =>
-    sub_nonneg.2 (cos_le_one _)) ⟨⟨0, hi⟩, Finset.mem_univ _, ?_⟩)
-  have h := cos_le_one_sub_mul_cos_sq (x := k ⟨0, hi⟩) (abs_le.2 (hkc _ (mem_univ _)))
-  have hk2 : 0 < 2 / π ^ 2 * k ⟨0, hi⟩ ^ 2 := by
-    have := pi_pos
-    have := hk ⟨0, hi⟩
-    positivity
-  linarith
-
-theorem integral_inv_one_sub_latticeSymbol_pos (hd : 3 ≤ d) :
-    0 < ∫ k in waveCube d, (1 - latticeSymbol k)⁻¹ := by
-  have h := setIntegral_mono_ae_restrict (μ := volume) (s := waveCube d)
-    (f := fun _ => (1 / 2 : ℝ))
-    (integrableOn_const (isCompact_waveCube (d := d)).measure_lt_top.ne)
-    (integrable_inv_one_sub_latticeSymbol hd) (by
-      filter_upwards [ae_one_sub_latticeSymbol_pos (d := d)] with k hk
-      have h : -1 ≤ latticeSymbol k := by
-        have h := mul_le_mul_of_nonneg_left (sum_le_sum (s := univ)
-          (f := fun _ : Fin d => (-1 : ℝ)) (g := fun i => cos (k i))
-          fun i _ => neg_one_le_cos _) (inv_nonneg.2 (Nat.cast_nonneg d))
-        rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_neg_one, mul_neg] at h
-        exact (neg_le_neg inv_mul_le_one).trans h
-      rw [one_div]
-      exact inv_anti₀ hk (by linarith))
-  rw [setIntegral_const, volume_real_waveCube, smul_eq_mul] at h
-  exact lt_of_lt_of_le (by positivity) h
-
-omit [NeZero d] in
-theorem latticeGreen_zero_zero :
-    latticeGreen d 0 0 = (∫ k in waveCube d, (1 - latticeSymbol k)⁻¹) / (2 * π) ^ d := by
-  simp [latticeGreen, wavePhase, one_div]
-
-/-- **In three and more dimensions** the limit of the absorbed walk is
-`∫ (1 - cos k·x)/(1 - φ) / ∫ 1/(1 - φ)`: the walk is transient. -/
-theorem tendsto_absorbedSolution_transient (hd : 3 ≤ d) (x : Fin d → ℤ) :
-    Tendsto (fun t => absorbedSolution d t x) atTop
-      (𝓝 ((∫ k in waveCube d, (1 - cos (wavePhase k x)) / (1 - latticeSymbol k))
-        / ∫ k in waveCube d, (1 - latticeSymbol k)⁻¹)) := by
-  have hI := integrable_inv_one_sub_latticeSymbol hd
-  have hnull := ae_one_sub_latticeSymbol_pos (d := d)
-  have hlim : ∀ f : (Fin d → ℝ) → ℝ, Continuous f → (∀ k, |f k| ≤ 2) →
-      Tendsto (fun lam => ∫ k in waveCube d, f k / (1 - latticeSymbol k + lam)) (𝓝[>] 0)
-        (𝓝 (∫ k in waveCube d, f k / (1 - latticeSymbol k))) := by
-    intro f hf hf2
-    refine tendsto_integral_filter_of_dominated_convergence
-      (fun k => 2 * (1 - latticeSymbol k)⁻¹)
-      (Eventually.of_forall fun lam => (hf.measurable.div
-        (by fun_prop : Measurable fun k : Fin d → ℝ =>
-          1 - latticeSymbol k + lam)).aestronglyMeasurable) ?_ (hI.const_mul 2) ?_
-    · filter_upwards [self_mem_nhdsWithin] with lam hl
-      have hl0 : 0 < lam := hl
-      filter_upwards [hnull] with k hk
-      rw [norm_div, Real.norm_of_nonneg (denom_pos hl0 k).le, ← div_eq_mul_inv]
-      exact div_le_div₀ zero_le_two (hf2 k) hk (by linarith)
-    · filter_upwards [hnull] with k hk
-      have h : Tendsto (fun lam : ℝ => 1 - latticeSymbol k + lam) (𝓝[>] 0)
-          (𝓝 (1 - latticeSymbol k + 0)) :=
-        (tendsto_const_nhds.add tendsto_id).mono_left nhdsWithin_le_nhds
-      rw [add_zero] at h
-      exact tendsto_const_nhds.div h hk.ne'
-  have hpos := integral_inv_one_sub_latticeSymbol_pos hd
-  refine tendsto_absorbedSolution_of_tendsto_ratio x ?_
-  have hden := hlim (fun _ => 1) continuous_const fun _ => by norm_num
-  have hnum := hlim (fun k => 1 - cos (wavePhase k x)) (by fun_prop) fun k => by
-    rw [abs_of_nonneg (sub_nonneg.2 (cos_le_one _))]
-    linarith [neg_one_le_cos (wavePhase k x)]
-  simp only [one_div] at hden
-  refine (hnum.div hden hpos.ne').congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with lam hl
-  have hl0 : 0 < lam := hl
-  have hint : IntegrableOn (fun k : Fin d → ℝ => (1 - latticeSymbol k + lam)⁻¹) (waveCube d) := by
-    simpa [wavePhase, one_div] using integrableOn_cos_div hl0 (0 : Fin d → ℤ)
-  have hD : latticeGreen d lam 0 = (∫ k in waveCube d, (1 - latticeSymbol k + lam)⁻¹)
-      / (2 * π) ^ d := by
-    simp [latticeGreen, wavePhase, one_div]
-  have hsplit : ∫ k in waveCube d, (1 - cos (wavePhase k x)) / (1 - latticeSymbol k + lam)
-      = (∫ k in waveCube d, (1 - latticeSymbol k + lam)⁻¹)
-        - ∫ k in waveCube d, cos (wavePhase k x) / (1 - latticeSymbol k + lam) := by
-    rw [← integral_sub hint (integrableOn_cos_div hl0 x)]
-    simp only [sub_div, one_div]
-  have hDne : ∫ k in waveCube d, (1 - latticeSymbol k + lam)⁻¹ ≠ 0 := by
-    have h := latticeGreen_zero_pos (d := d) hl0
-    rw [hD] at h
-    intro h0
-    rw [h0, zero_div] at h
-    exact lt_irrefl _ h
-  have hπ : (2 * π) ^ d ≠ 0 := pow_ne_zero _ (by positivity)
-  rw [Pi.div_apply, hsplit, hD, latticeGreen, div_div_div_cancel_right₀ hπ, sub_div,
-    div_self hDne]
-
-/-- **At a neighbour of the origin** the limit is `1/G(0)`, with
-`G(0) = (2π)^{-d} ∫ dk/(1 - φ(k))`. -/
-theorem tendsto_absorbedSolution_neighbour (hd : 3 ≤ d) (e : Fin d × Bool) :
-    Tendsto (fun t => absorbedSolution d t (latticeStep e)) atTop
-      (𝓝 ((2 * π) ^ d / ∫ k in waveCube d, (1 - latticeSymbol k)⁻¹)) := by
-  refine (tendsto_absorbedSolution_transient hd (latticeStep e)).trans_eq ?_
-  congr 2
-  have hcos : ∀ k : Fin d → ℝ, cos (wavePhase k (latticeStep e)) = cos (k e.1) := by
-    intro k
-    have h : wavePhase k (latticeStep e) = k e.1 * (if e.2 then 1 else -1) := by
-      unfold wavePhase latticeStep
-      rw [sum_eq_single e.1]
-      · cases e.2 <;> simp
-      · intro i _ hi
-        simp [hi]
-      · simp
-    rw [h]
-    cases e.2 <;> simp
-  set N : Fin d → ℝ := fun i => ∫ k in waveCube d, (1 - cos (k i)) / (1 - latticeSymbol k) with hN
-  have hI := integrable_inv_one_sub_latticeSymbol hd
-  have hNint : ∀ i, IntegrableOn (fun k : Fin d → ℝ => (1 - cos (k i)) / (1 - latticeSymbol k))
-      (waveCube d) := by
-    intro i
-    refine Integrable.mono' (hI.norm.const_mul 2)
-      ((by fun_prop : Measurable fun k : Fin d → ℝ =>
-        (1 - cos (k i)) / (1 - latticeSymbol k)).aestronglyMeasurable)
-      (Eventually.of_forall fun k => ?_)
-    rw [norm_div, norm_inv, ← div_eq_mul_inv]
-    refine div_le_div_of_nonneg_right ?_ (norm_nonneg _)
-    rw [Real.norm_of_nonneg (sub_nonneg.2 (cos_le_one _))]
-    linarith [neg_one_le_cos (k i)]
-  have hsym : ∀ i j, N i = N j := by
-    intro i j
-    set σ := Equiv.swap i j with hσ
-    have hmp := volume_measurePreserving_piCongrLeft (fun _ : Fin d => ℝ) σ
-    have happ : ∀ (k : Fin d → ℝ) (a : Fin d),
-        (MeasurableEquiv.piCongrLeft (fun _ : Fin d => ℝ) σ) k a = k (σ a) := by
-      intro k a
-      have h := MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ : Fin d => ℝ) σ k (σ a)
-      rwa [show σ (σ a) = a from Equiv.swap_apply_self _ _ _] at h
-    have hpre : (MeasurableEquiv.piCongrLeft (fun _ : Fin d => ℝ) σ) ⁻¹' waveCube d
-        = waveCube d := by
-      ext k
-      simp only [waveCube, Set.mem_preimage, Set.mem_univ_pi, happ]
-      exact ⟨fun h a => by simpa [σ] using h (σ a), fun h a => h (σ a)⟩
-    have hsymm : ∀ k : Fin d → ℝ, latticeSymbol (fun a => k (σ a)) = latticeSymbol k :=
-      fun k => congrArg ((d : ℝ)⁻¹ * ·) (Equiv.sum_comp σ fun a => cos (k a))
-    have h := hmp.setIntegral_preimage_emb (MeasurableEquiv.measurableEmbedding _)
-      (fun k => (1 - cos (k i)) / (1 - latticeSymbol k)) (waveCube d)
-    rw [hpre] at h
-    have e1 : ∀ k : Fin d → ℝ, (MeasurableEquiv.piCongrLeft (fun _ : Fin d => ℝ) σ) k
-        = fun a => k (σ a) := fun k => funext (happ k)
-    simp only [e1, hsymm] at h
-    rw [show σ i = j from Equiv.swap_apply_left _ _] at h
-    exact h.symm
-  have hsum : ∑ i, N i = d * (2 * π) ^ d := by
-    rw [← integral_finsetSum _ fun i _ => hNint i]
-    have h : ∀ᵐ k ∂volume.restrict (waveCube d),
-        ∑ i, (1 - cos (k i)) / (1 - latticeSymbol k) = (d : ℝ) := by
-      filter_upwards [ae_ne_zero_waveCube, ae_restrict_mem measurableSet_waveCube] with k hk hkc
-      have hd0 : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
-      have hne : ∑ i, (1 - cos (k i)) ≠ 0 := by
-        have hi : (0 : ℕ) < d := by omega
-        refine (sum_pos' (fun i _ => sub_nonneg.2 (cos_le_one _))
-          ⟨⟨0, hi⟩, Finset.mem_univ _, ?_⟩).ne'
-        have h := cos_le_one_sub_mul_cos_sq (x := k ⟨0, hi⟩) (abs_le.2 (hkc _ (mem_univ _)))
-        have hk2 : 0 < 2 / π ^ 2 * k ⟨0, hi⟩ ^ 2 := by
-          have := pi_pos
-          have := hk ⟨0, hi⟩
-          positivity
-        linarith
-      rw [← sum_div, one_sub_latticeSymbol]
-      field_simp
-    rw [integral_congr_ae h, setIntegral_const, volume_real_waveCube, smul_eq_mul, mul_comm]
-  have hall : ∑ i, N i = d * N e.1 := by
-    rw [sum_congr rfl fun i _ => hsym i e.1, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-  have hNe : N e.1 = (2 * π) ^ d :=
-    mul_left_cancel₀ (Nat.cast_ne_zero.2 (NeZero.ne d)) (hall.symm.trans hsum)
-  simp only [hcos]
-  exact hNe
 
 end PhysicsMath.Mathematics

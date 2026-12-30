@@ -1,7 +1,7 @@
 module
 
-public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import PhysicsMath.Mathematics.RingKernel
 public import PhysicsMath.StatisticalMechanics.OrderingDynamics.Chain
 public import PhysicsMath.StatisticalMechanics.OrderingDynamics.Response
 
@@ -9,7 +9,8 @@ public import PhysicsMath.StatisticalMechanics.OrderingDynamics.Response
 # Two-time functions and response of the Ising chain
 
 On the ring the mean of a spin evolved for the time `τ` is `∑_k q_τ(i - k) σ_k`, where `q` is the
-distribution of a walk on the ring. Hence the two-time correlation of translation-invariant states,
+distribution of a walk on the ring (`ringKernel`). Hence the two-time
+correlation of translation-invariant states,
 and the response of a spin to a magnetic field at one site, for every `γ ∈ [0, 1]`.
 
 ## Physical assumptions
@@ -18,11 +19,9 @@ Those of `Chain.lean` and `Response.lean`. The rates with a field at the site `j
 (`fieldRate`).
 
 ## Main definitions
-- `ringKernel N γ τ k`: `q_τ(k)`
 - `fieldRate γ j H i σ`, `fieldRates γ j H`, `fieldRatesDeriv γ j`
 
 ## Main results
-- `hasDerivAt_ringKernel`: `q' = -q + (γ/2)(q(k-1) + q(k+1))`, `q_0 = δ`
 - `transitionOp_spin`: `P_τ σ_i = ∑_k q_τ(i - k) σ_k`
 - `twoTime_spin`: `⟨σ_i(t) σ_j(s)⟩ = ∑_k q_{t-s}(i - k) C_{k-j}(s)`
 - `glauberRate_field_eq`: `fieldRate` is Glauber's rate with a field
@@ -45,53 +44,6 @@ namespace PhysicsMath.StatisticalMechanics.OrderingDynamics
 open Mathematics Canonical StochasticThermodynamics ExclusionProcesses
 
 variable {N : ℕ} [NeZero N] {γ τ : ℝ}
-
-/-! ### The walk on the ring -/
-
-/-- The distribution `q_τ(k)` of the walk on the ring that satisfies `q' = -q + (γ/2)(q(k-1) +
-q(k+1))` and starts at `0`. -/
-noncomputable def ringKernel (N : ℕ) [NeZero N] (γ τ : ℝ) (k : ZMod N) : ℝ :=
-  (∑ m : ZMod N, (ZMod.stdAddChar (m * k)).re
-    * exp (-τ * (1 - γ * (ZMod.stdAddChar m).re))) / N
-
-theorem ringKernel_time_zero (γ : ℝ) (k : ZMod N) :
-    ringKernel N γ 0 k = if k = 0 then 1 else 0 := by
-  have h := AddChar.sum_mulShift k (ZMod.isPrimitive_stdAddChar N)
-  unfold ringKernel
-  simp only [neg_zero, zero_mul, exp_zero, mul_one]
-  rw [← Complex.re_sum, h, ZMod.card]
-  split_ifs
-  · rw [Complex.natCast_re, div_self (Nat.cast_ne_zero.2 (NeZero.ne N))]
-  · simp
-
-theorem re_stdAddChar_neighbours (a b : ZMod N) :
-    (ZMod.stdAddChar (a - b)).re + (ZMod.stdAddChar (a + b)).re
-      = 2 * (ZMod.stdAddChar b).re * (ZMod.stdAddChar a).re := by
-  have hconj : ZMod.stdAddChar (-b) = (starRingEnd ℂ) (ZMod.stdAddChar b) :=
-    AddChar.map_neg_eq_conj _ _
-  rw [sub_eq_add_neg, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul, hconj, Complex.mul_re,
-    Complex.mul_re, Complex.conj_re, Complex.conj_im]
-  ring
-
-theorem hasDerivAt_ringKernel (γ τ : ℝ) (k : ZMod N) :
-    HasDerivAt (fun τ => ringKernel N γ τ k)
-      (-ringKernel N γ τ k + γ / 2 * (ringKernel N γ τ (k - 1) + ringKernel N γ τ (k + 1))) τ := by
-  have h : ∀ m : ZMod N, HasDerivAt
-      (fun τ => (ZMod.stdAddChar (m * k)).re * exp (-τ * (1 - γ * (ZMod.stdAddChar m).re)))
-      ((ZMod.stdAddChar (m * k)).re * (exp (-τ * (1 - γ * (ZMod.stdAddChar m).re))
-        * -(1 - γ * (ZMod.stdAddChar m).re))) τ := fun m => by
-    have he := (((hasDerivAt_id τ).neg).mul_const (1 - γ * (ZMod.stdAddChar m).re)).exp
-    simp only [id, Pi.neg_apply, neg_one_mul] at he
-    exact he.const_mul _
-  unfold ringKernel
-  refine ((HasDerivAt.fun_sum fun m _ => h m).div_const _).congr_deriv ?_
-  simp only [← add_div, mul_div_assoc', ← neg_div]
-  congr 1
-  rw [← sum_add_distrib, mul_sum, ← sum_neg_distrib, ← sum_add_distrib]
-  refine sum_congr rfl fun m _ => ?_
-  have hn := re_stdAddChar_neighbours (m * k) m
-  rw [show m * (k - 1) = m * k - m by ring, show m * (k + 1) = m * k + m by ring]
-  linear_combination (-(γ / 2) * exp (-τ * (1 - γ * (ZMod.stdAddChar m).re))) * hn
 
 /-- **The evolved spin**: `P_τ σ_i = ∑_k q_τ(i - k) σ_k`. -/
 theorem transitionOp_spin (γ τ : ℝ) (i : ZMod N) :
@@ -225,7 +177,8 @@ theorem fieldRates_zero (γ : ℝ) (j : ZMod N) : fieldRates γ j 0 = chainRates
     ring
   · rfl
 
-private theorem tanh_add_eq (x y : ℝ) : tanh (x + y) = (tanh x + tanh y) / (1 + tanh x * tanh y) := by
+private theorem tanh_add_eq (x y : ℝ) :
+    tanh (x + y) = (tanh x + tanh y) / (1 + tanh x * tanh y) := by
   have hx := (cosh_pos x).ne'
   have hy := (cosh_pos y).ne'
   have h : cosh x * cosh y + sinh x * sinh y ≠ 0 := by

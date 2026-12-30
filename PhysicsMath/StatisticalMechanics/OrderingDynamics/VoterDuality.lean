@@ -106,12 +106,15 @@ theorem hasDerivWithinAt_pairSpin {p : ℝ → (V → ℤˣ) → ℝ} {s : Set �
 positions of two coalescing walkers run for the time `t`. -/
 theorem pairSpin_eq_transitionOp {p : ℝ → (V → ℤˣ) → ℝ}
     (hp : SolvesMasterEquation (fun _ => voterRates a) p (Ici 0))
-    (hsum : ∀ u ∈ Ici (0 : ℝ), ∑ σ, p u σ = 1) {t : ℝ} (ht : 0 ≤ t) (i j : V) :
+    (h0 : ∑ σ, p 0 σ = 1) {t : ℝ} (ht : 0 ≤ t) (i j : V) :
     (meanOf (p t) fun σ => spin σ i * spin σ j)
       = transitionOp (coalescingRates a) t
         (fun y => meanOf (p 0) fun σ => spin σ y.1 * spin σ y.2) (i, j) := by
   set C : ℝ → V × V → ℝ := fun u y => meanOf (p u) fun σ => spin σ y.1 * spin σ y.2 with hC
   set L := backwardOp (coalescingRates a) with hL
+  have hsum : ∀ u ∈ Ici (0 : ℝ), ∑ σ, p u σ = 1 := fun u hu =>
+    (sum_eq_of_solves (r := fun _ => voterRates a) (τ := u)
+      (fun v hv σ => (hp v hv.1 σ).mono Icc_subset_Ici_self) u ⟨hu, le_rfl⟩).trans h0
   have hCd : ∀ u ∈ Ici (0 : ℝ), HasDerivWithinAt C (L (C u)) (Ici 0) u := fun u hu =>
     hasDerivWithinAt_pi.2 fun y => hasDerivWithinAt_pairSpin hp hu hsum y
   set G : ℝ → V × V → ℝ := fun u => transitionOp (coalescingRates a) (t - u) (C u) with hG
