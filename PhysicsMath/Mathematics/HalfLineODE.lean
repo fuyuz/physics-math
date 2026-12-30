@@ -1,0 +1,85 @@
+module
+
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+
+/-!
+# Differential equations on the half line `[0, ∞)`
+
+Two facts for equations that hold from the initial time `0` on, with one-sided derivatives there.
+Pure analysis; no physical assumption is used.
+
+## Main results
+- `eq_mul_exp_of_hasDerivWithinAt`: the solution of `w' = c(l) w` is `w 0 exp (∫ c)`
+- `tendsto_div_self_of_tendsto_deriv`: if `f' → L`, then `f(l) / l → L`
+-/
+
+@[expose] public section
+
+open Real Set Filter Asymptotics
+open scoped Topology
+
+namespace PhysicsMath.Mathematics
+
+/-- The solution of the linear equation `w' = c w` on `[0, ∞)`. The coefficient is continued
+constantly to negative times. -/
+theorem eq_mul_exp_of_hasDerivWithinAt {c w : ℝ → ℝ} (hc : ContinuousOn c (Ici 0))
+    (hw : ∀ l ∈ Ici (0 : ℝ), HasDerivWithinAt w (c l * w l) (Ici 0) l) {l : ℝ} (hl : 0 ≤ l) :
+    w l = w 0 * exp (∫ t in (0 : ℝ)..l, c (max t 0)) := by
+  have hc' : Continuous fun t => c (max t 0) :=
+    hc.comp_continuous (continuous_id.max continuous_const) fun t => le_max_right t 0
+  set F : ℝ → ℝ := fun s => ∫ t in (0 : ℝ)..s, c (max t 0) with hF
+  have hd : ∀ s, HasDerivAt F (c (max s 0)) s := fun s =>
+    (hc'.integral_hasStrictDerivAt 0 s).hasDerivAt
+  have h : ∀ s ∈ Icc 0 l, w s * exp (-F s) = w 0 * exp (-F 0) := by
+    refine constant_of_has_deriv_right_zero (ContinuousOn.mul (fun s hs => ?_)
+      (continuous_iff_continuousAt.2 fun s => (hd s).continuousAt).neg.rexp.continuousOn)
+      fun s hs => ?_
+    · exact ((hw s hs.1).continuousWithinAt).mono Icc_subset_Ici_self
+    have h := ((hw s hs.1).mono (Ici_subset_Ici.2 hs.1)).mul (hd s).neg.exp.hasDerivWithinAt
+    refine h.congr_deriv ?_
+    rw [max_eq_left hs.1, Pi.neg_apply]
+    ring
+  have h1 := h l (right_mem_Icc.2 hl)
+  have h0 : F 0 = 0 := intervalIntegral.integral_same
+  rw [h0, neg_zero, exp_zero, mul_one, exp_neg, ← div_eq_mul_inv,
+    div_eq_iff (exp_pos _).ne'] at h1
+  exact h1
+
+/-- If the derivative tends to `L`, the function grows like `L l`. -/
+theorem tendsto_div_self_of_tendsto_deriv {f f' : ℝ → ℝ} {L : ℝ}
+    (hf : ∀ l ∈ Ici (0 : ℝ), HasDerivWithinAt f (f' l) (Ici 0) l)
+    (h : Tendsto f' atTop (𝓝 L)) : Tendsto (fun l => f l / l) atTop (𝓝 L) := by
+  have ho : (fun l => f l - L * l) =o[atTop] fun l => l := by
+    refine isLittleO_iff.2 fun e he => ?_
+    obtain ⟨A, hA⟩ := eventually_atTop.1
+      ((h.eventually (Metric.closedBall_mem_nhds L (half_pos he))).and (eventually_ge_atTop 0))
+    have hA0 : 0 ≤ A := (hA A le_rfl).2
+    have hbound : ∀ l, A ≤ l → ‖(f l - L * l) - (f A - L * A)‖ ≤ e / 2 * ‖l - A‖ := by
+      intro l hl
+      refine (convex_Ici A).norm_image_sub_le_of_norm_hasDerivWithin_le
+        (f' := fun s => f' s - L) (f := fun s => f s - L * s) (fun s hs => ?_) (fun s hs => ?_)
+        self_mem_Ici hl
+      · have h1 := (hf s (hA0.trans hs)).mono (Ici_subset_Ici.2 hA0)
+        have h2 := ((hasDerivAt_id s).const_mul L).hasDerivWithinAt (s := Ici A)
+        exact (h1.sub h2).congr_deriv (by rw [mul_one])
+      · have h1 := (hA s hs).1
+        rwa [dist_eq_norm] at h1
+    filter_upwards [eventually_ge_atTop A,
+      eventually_ge_atTop (2 * ‖f A - L * A‖ / e)] with l hl hl2
+    have h1 := hbound l hl
+    have h2 := norm_le_norm_add_norm_sub' (f l - L * l) (f A - L * A)
+    rw [norm_eq_abs (l - A), abs_of_nonneg (sub_nonneg.2 hl)] at h1
+    rw [norm_eq_abs l, abs_of_nonneg (hA0.trans hl)]
+    rw [div_le_iff₀ he] at hl2
+    have h3 := mul_nonneg he.le hA0
+    linarith
+  have h0 := ho.tendsto_div_nhds_zero.add_const L
+  rw [zero_add] at h0
+  refine h0.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with l hl
+  field_simp
+  ring
+
+end PhysicsMath.Mathematics
