@@ -284,7 +284,8 @@ theorem exists_pion_massive (hnu : 0 < nu) (hL : 0 < L) (hG : 0 < G)
     have h0M : (0 : ℝ) < 4 * M ^ 2 := by positivity
     have h := intervalIntegral.integral_mono_on hL.le
       (((continuous_boundStateIntegrand hM0pos h0M0).intervalIntegrable 0 L).div_const 8)
-      ((continuous_boundStateIntegrand hMpos h0M).intervalIntegrable (μ := volume) 0 L) fun p _ => ?_
+      ((continuous_boundStateIntegrand hMpos h0M).intervalIntegrable (μ := volume) 0 L)
+      fun p _ => ?_
     · rw [intervalIntegral.integral_div] at h
       exact h
     have hE : √(p ^ 2 + M ^ 2) ≤ 2 * √(p ^ 2 + M0 ^ 2) := by
