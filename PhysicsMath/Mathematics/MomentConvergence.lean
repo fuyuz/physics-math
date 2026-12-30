@@ -9,6 +9,11 @@ public import Mathlib.Topology.ContinuousMap.Weierstrass
 If all moments of finite measures on a compact interval converge to those of a finite measure, then
 so do the integrals of every continuous function (Weierstrass). If this holds for all continuous
 functions, it holds on a half line `[b, ∞)` whose end point carries no mass of the limit.
+
+## Main results
+- `integral_polynomial_eval`: the integral of a polynomial in terms of the moments
+- `tendsto_integral_of_tendsto_moments`
+- `tendsto_setIntegral_Ici_of_tendsto_integral`
 -/
 
 @[expose] public section
@@ -27,6 +32,28 @@ theorem integrable_of_continuousOn_of_ae_mem_Icc {μ : Measure ℝ} [IsFiniteMea
   have h : IntegrableOn f (Icc a b) μ := hf.integrableOn_compact isCompact_Icc
   rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem hμ] at h
 
+/-- Functions that differ by at most `C` on `[a, b]` have integrals that differ by at most
+`C` times the total mass. -/
+theorem abs_integral_sub_integral_le {μ : Measure ℝ} [IsFiniteMeasure μ] {a b : ℝ}
+    (hμ : ∀ᵐ x ∂μ, x ∈ Icc a b) {f g : ℝ → ℝ} (hf : ContinuousOn f (Icc a b))
+    (hg : ContinuousOn g (Icc a b)) {C : ℝ} (h : ∀ x ∈ Icc a b, |f x - g x| ≤ C) :
+    |(∫ x, f x ∂μ) - ∫ x, g x ∂μ| ≤ C * μ.real univ := by
+  rw [← integral_sub (integrable_of_continuousOn_of_ae_mem_Icc hμ hf)
+    (integrable_of_continuousOn_of_ae_mem_Icc hμ hg), ← Real.norm_eq_abs]
+  refine norm_integral_le_of_norm_le_const ?_
+  filter_upwards [hμ] with x hx
+  exact h x hx
+
+/-- The integral of a polynomial is the combination of the moments. -/
+theorem integral_polynomial_eval {μ : Measure ℝ} [IsFiniteMeasure μ] {a b : ℝ}
+    (hμ : ∀ᵐ x ∂μ, x ∈ Icc a b) (p : ℝ[X]) :
+    ∫ x, p.eval x ∂μ = ∑ m ∈ Finset.range (p.natDegree + 1), p.coeff m * ∫ x, x ^ m ∂μ := by
+  simp only [Polynomial.eval_eq_sum_range]
+  have h : ∀ m : ℕ, Integrable (fun x : ℝ => x ^ m) μ := fun m =>
+    integrable_of_continuousOn_of_ae_mem_Icc hμ (by fun_prop)
+  rw [integral_finsetSum _ fun m _ => (h m).const_mul _]
+  exact Finset.sum_congr rfl fun m _ => integral_const_mul _ _
+
 /-- **Convergence of the moments implies convergence of the integrals of continuous functions**,
 for finite measures on a compact interval. -/
 theorem tendsto_integral_of_tendsto_moments {a b : ℝ} [IsFiniteMeasure ν₀]
@@ -35,24 +62,15 @@ theorem tendsto_integral_of_tendsto_moments {a b : ℝ} [IsFiniteMeasure ν₀]
     (h : ∀ k : ℕ, Tendsto (fun i => ∫ x, x ^ k ∂ν i) l (𝓝 (∫ x, x ^ k ∂ν₀)))
     {f : ℝ → ℝ} (hf : ContinuousOn f (Icc a b)) :
     Tendsto (fun i => ∫ x, f x ∂ν i) l (𝓝 (∫ x, f x ∂ν₀)) := by
-  have hmono : ∀ (μ : Measure ℝ) [IsFiniteMeasure μ], (∀ᵐ x ∂μ, x ∈ Icc a b) → ∀ k : ℕ,
-      Integrable (fun x : ℝ => x ^ k) μ := fun μ _ hμ k =>
-    integrable_of_continuousOn_of_ae_mem_Icc hμ (by fun_prop)
   have hpoly : ∀ p : ℝ[X], Tendsto (fun i => ∫ x, p.eval x ∂ν i) l (𝓝 (∫ x, p.eval x ∂ν₀)) := by
     intro p
-    have hsum : ∀ (μ : Measure ℝ) [IsFiniteMeasure μ], (∀ᵐ x ∂μ, x ∈ Icc a b) →
-        ∫ x, p.eval x ∂μ = ∑ k ∈ Finset.range (p.natDegree + 1), p.coeff k * ∫ x, x ^ k ∂μ := by
-      intro μ _ hμ
-      simp only [Polynomial.eval_eq_sum_range]
-      rw [integral_finsetSum _ fun k _ => (hmono μ hμ k).const_mul _]
-      exact Finset.sum_congr rfl fun k _ => integral_const_mul _ _
     have hlim := tendsto_finsetSum (Finset.range (p.natDegree + 1)) fun k _ =>
       (h k).const_mul (p.coeff k)
-    rw [← hsum ν₀ hν₀] at hlim
+    rw [← integral_polynomial_eval hν₀] at hlim
     refine hlim.congr' ?_
     filter_upwards [hν] with i hi
     have := hi.1
-    exact (hsum (ν i) hi.2).symm
+    exact (integral_polynomial_eval hi.2 p).symm
   set M : ℝ := ν₀.real univ + 1 with hM
   have hM0 : 0 < M := by positivity
   have hmass : ∀ᶠ i in l, (ν i).real univ ≤ M := by
@@ -65,14 +83,11 @@ theorem tendsto_integral_of_tendsto_moments {a b : ℝ} [IsFiniteMeasure ν₀]
   have happrox : ∀ (μ : Measure ℝ) [IsFiniteMeasure μ], (∀ᵐ x ∂μ, x ∈ Icc a b) →
       μ.real univ ≤ M → |(∫ x, f x ∂μ) - ∫ x, p.eval x ∂μ| ≤ ε / 3 := by
     intro μ _ hμ hμM
-    rw [← integral_sub (integrable_of_continuousOn_of_ae_mem_Icc hμ hf)
-      (integrable_of_continuousOn_of_ae_mem_Icc hμ (by fun_prop)), ← Real.norm_eq_abs]
-    refine (norm_integral_le_of_norm_le_const (C := ε / (3 * M)) ?_).trans ?_
-    · filter_upwards [hμ] with x hx
-      rw [Real.norm_eq_abs, abs_sub_comm]
-      exact (hp x hx).le
-    · refine (mul_le_mul_of_nonneg_left hμM (by positivity)).trans_eq ?_
-      field_simp
+    refine (abs_integral_sub_integral_le hμ hf (by fun_prop) (C := ε / (3 * M)) fun x hx => by
+      rw [abs_sub_comm]
+      exact (hp x hx).le).trans ?_
+    refine (mul_le_mul_of_nonneg_left hμM (by positivity)).trans_eq ?_
+    field_simp
   filter_upwards [hν, hmass, Metric.tendsto_nhds.mp (hpoly p) (ε / 3) (by positivity)]
     with i hi hiM hip
   have := hi.1
