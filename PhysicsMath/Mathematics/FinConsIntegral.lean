@@ -50,4 +50,33 @@ theorem integral_pi_comp_perm (σ : Equiv.Perm (Fin n)) (F : (Fin n → X) → G
   rw [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply]
   simp
 
+/-- **The first `k` variables are integrated last**:
+`∫ F = ∫ s, ∫ x, F (s, x)` for an integrable function of `k + m` variables. -/
+theorem integral_pi_fin_append {k m : ℕ} {F : (Fin (k + m) → X) → G}
+    (hF : Integrable F (Measure.pi fun _ => μ)) :
+    ∫ x, F x ∂(Measure.pi fun _ : Fin (k + m) => μ)
+      = ∫ s, ∫ x, F (Fin.append s x) ∂(Measure.pi fun _ : Fin m => μ)
+          ∂(Measure.pi fun _ : Fin k => μ) := by
+  have h := (measurePreserving_piCongrLeft (α := fun _ : Fin (k + m) => X) (fun _ => μ)
+    finSumFinEquiv).comp (measurePreserving_sumPiEquivProdPi_symm
+      (X := fun _ : Fin k ⊕ Fin m => X) (fun _ => μ))
+  have he : ∀ p : (Fin k → X) × (Fin m → X),
+      MeasurableEquiv.piCongrLeft (fun _ : Fin (k + m) => X) finSumFinEquiv
+        ((MeasurableEquiv.sumPiEquivProdPi fun _ : Fin k ⊕ Fin m => X).symm p)
+        = Fin.append p.1 p.2 := fun p => by
+    funext i
+    obtain ⟨j, rfl⟩ := finSumFinEquiv.surjective i
+    rw [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
+    cases j with
+    | inl a => rw [finSumFinEquiv_apply_left, Fin.append_left]; rfl
+    | inr b => rw [finSumFinEquiv_apply_right, Fin.append_right]; rfl
+  have hi := h.integrable_comp_of_integrable hF
+  have hemb : MeasurableEmbedding
+      (MeasurableEquiv.piCongrLeft (fun _ : Fin (k + m) => X) finSumFinEquiv
+        ∘ (MeasurableEquiv.sumPiEquivProdPi fun _ : Fin k ⊕ Fin m => X).symm) :=
+    (MeasurableEquiv.measurableEmbedding _).comp (MeasurableEquiv.measurableEmbedding _)
+  rw [← h.integral_comp hemb F]
+  simp only [Function.comp_def, he] at hi ⊢
+  exact integral_prod _ hi
+
 end PhysicsMath.Mathematics
