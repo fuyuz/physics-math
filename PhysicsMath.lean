@@ -654,6 +654,7 @@ public import PhysicsMath.GaugeTheory.YangMills.Postulates
 public import PhysicsMath.GaugeTheory.YangMills.StationaryAction
 public import PhysicsMath.GaugeTheory.YangMills.ThetaTerm
 public import PhysicsMath.GaugeTheory.YangMills.TraceForm
+public import PhysicsMath.Mathematics.AbelIdentity
 public import PhysicsMath.Mathematics.AdjointComposition
 public import PhysicsMath.Mathematics.AdjointExponential
 public import PhysicsMath.Mathematics.AdjointSU
@@ -783,6 +784,7 @@ public import PhysicsMath.Mathematics.Dilation
 public import PhysicsMath.Mathematics.DipoleHarmonic
 public import PhysicsMath.Mathematics.DirichletIntegral
 public import PhysicsMath.Mathematics.DiscIntegrals
+public import PhysicsMath.Mathematics.DissipationLengthBound
 public import PhysicsMath.Mathematics.DrivenEquation
 public import PhysicsMath.Mathematics.DualTwoForm
 public import PhysicsMath.Mathematics.DysonSeries
@@ -830,10 +832,12 @@ public import PhysicsMath.Mathematics.FermionSpectrum
 public import PhysicsMath.Mathematics.FeynmanParameters
 public import PhysicsMath.Mathematics.FinConsIntegral
 public import PhysicsMath.Mathematics.FinFourIntegral
+public import PhysicsMath.Mathematics.FiniteExceptions
 public import PhysicsMath.Mathematics.FiniteSteps
 public import PhysicsMath.Mathematics.FinsuppSeries
 public import PhysicsMath.Mathematics.FixedPointStability
 public import PhysicsMath.Mathematics.FlatFunctions
+public import PhysicsMath.Mathematics.FlatPowers
 public import PhysicsMath.Mathematics.FlowDerivative
 public import PhysicsMath.Mathematics.FlowVariation
 public import PhysicsMath.Mathematics.FluxSolutionSmooth
@@ -1041,6 +1045,7 @@ public import PhysicsMath.Mathematics.PointwiseErgodic
 public import PhysicsMath.Mathematics.PoissonAverage
 public import PhysicsMath.Mathematics.PoissonBracket
 public import PhysicsMath.Mathematics.PoissonConfigurations
+public import PhysicsMath.Mathematics.PoissonCovering
 public import PhysicsMath.Mathematics.PoissonKernelIntegral
 public import PhysicsMath.Mathematics.PoissonMeasureBound
 public import PhysicsMath.Mathematics.PoissonMoments
@@ -1156,6 +1161,7 @@ public import PhysicsMath.Mathematics.SimonLieb
 public import PhysicsMath.Mathematics.SimultaneousDiagonalization
 public import PhysicsMath.Mathematics.SincIntegral
 public import PhysicsMath.Mathematics.SineBasis
+public import PhysicsMath.Mathematics.SineComparison
 public import PhysicsMath.Mathematics.SineSquaredLaplace
 public import PhysicsMath.Mathematics.SingletTensors
 public import PhysicsMath.Mathematics.SingularValueDecomposition
@@ -1231,6 +1237,7 @@ public import PhysicsMath.Mathematics.TracePower
 public import PhysicsMath.Mathematics.TraceProduct
 public import PhysicsMath.Mathematics.TransportDistance
 public import PhysicsMath.Mathematics.TransversePolarizations
+public import PhysicsMath.Mathematics.TreeFunction
 public import PhysicsMath.Mathematics.TriangleFourier
 public import PhysicsMath.Mathematics.TridiagonalMatrices
 public import PhysicsMath.Mathematics.TrigTaylor
@@ -2262,6 +2269,19 @@ public import PhysicsMath.StatisticalMechanics.MeanField.Examples.Harmonic
 public import PhysicsMath.StatisticalMechanics.MeanField.ExistenceUniqueness
 public import PhysicsMath.StatisticalMechanics.MeanField.MeanFieldLimit
 public import PhysicsMath.StatisticalMechanics.MeanField.Particles
+public import PhysicsMath.StatisticalMechanics.Nucleation.Avrami
+public import PhysicsMath.StatisticalMechanics.Nucleation.Barrier
+public import PhysicsMath.StatisticalMechanics.Nucleation.ClusterStationary
+public import PhysicsMath.StatisticalMechanics.Nucleation.ClusterSystem
+public import PhysicsMath.StatisticalMechanics.Nucleation.Coagulation
+public import PhysicsMath.StatisticalMechanics.Nucleation.Coarsening
+public import PhysicsMath.StatisticalMechanics.Nucleation.Condensation
+public import PhysicsMath.StatisticalMechanics.Nucleation.Fronts
+public import PhysicsMath.StatisticalMechanics.Nucleation.Gelation
+public import PhysicsMath.StatisticalMechanics.Nucleation.GelationSolution
+public import PhysicsMath.StatisticalMechanics.Nucleation.ScalingSolution
+public import PhysicsMath.StatisticalMechanics.Nucleation.SpinodalDecomposition
+public import PhysicsMath.StatisticalMechanics.Nucleation.WallNucleation
 public import PhysicsMath.StatisticalMechanics.OrderingDynamics.Absorption
 public import PhysicsMath.StatisticalMechanics.OrderingDynamics.Ageing
 public import PhysicsMath.StatisticalMechanics.OrderingDynamics.Chain

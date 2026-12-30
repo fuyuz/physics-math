@@ -870,6 +870,18 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | P. Clifford, A. Sudbury, *A model for spatial conflict*, [Biometrika 60, 581 (1973)](https://doi.org/10.1093/biomet/60.3.581) | The voter model | bibliographic data only |
 | R. A. Holley, T. M. Liggett, *Ergodic Theorems for Weakly Interacting Infinite Systems and the Voter Model*, [Ann. Probab. 3, 643 (1975)](https://doi.org/10.1214/aop/1176996306) | Agreement for `d ≤ 2`, coexistence for `d ≥ 3` | bibliographic data only |
 
+### Nucleation and growth of a new phase
+
+| Source | Used for | Read |
+|---|---|---|
+| R. Becker, W. Döring, *Kinetische Behandlung der Keimbildung in übersättigten Dämpfen*, [Ann. Phys. 416, 719 (1935)](https://doi.org/10.1002/andp.19354160806); J. M. Ball, J. Carr, O. Penrose, *The Becker–Döring cluster equations: basic properties and asymptotic behaviour of solutions*, [Commun. Math. Phys. 104, 657 (1986)](https://doi.org/10.1007/BF01211070) | Barrier, cluster equations, saturation: `StatisticalMechanics/Nucleation/` | bibliographic data only |
+| M. von Smoluchowski, *Drei Vorträge über Diffusion, Brownsche Bewegung und Koagulation von Kolloidteilchen*, Phys. Z. 17, 557 (1916); J. B. McLeod, *On an infinite set of non-linear differential equations*, [Q. J. Math. 13, 119 (1962)](https://doi.org/10.1093/qmath/13.1.119) | Coagulation and gelation | bibliographic data only |
+| M. Avrami, *Kinetics of Phase Change. I. General Theory*, [J. Chem. Phys. 7, 1103 (1939)](https://doi.org/10.1063/1.1750380) | The transformed fraction | bibliographic data only |
+| R. A. Fisher, *The wave of advance of advantageous genes*, [Ann. Eugenics 7, 355 (1937)](https://doi.org/10.1111/j.1469-1809.1937.tb02153.x); S. M. Allen, J. W. Cahn, *A microscopic theory for antiphase boundary motion and its application to antiphase domain coarsening*, [Acta Metall. 27, 1085 (1979)](https://doi.org/10.1016/0001-6160%2879%2990196-2); M. J. Ablowitz, A. Zeppetella, *Explicit solutions of Fisher's equation for a special wave speed*, [Bull. Math. Biol. 41, 835 (1979)](https://doi.org/10.1007/BF02462380) | Fronts | bibliographic data only |
+| J. W. Cahn, J. E. Hilliard, *Free Energy of a Nonuniform System. I. Interfacial Free Energy*, [J. Chem. Phys. 28, 258 (1958)](https://doi.org/10.1063/1.1744102); J. W. Cahn, *On spinodal decomposition*, [Acta Metall. 9, 795 (1961)](https://doi.org/10.1016/0001-6160%2861%2990182-1) | Spinodal decomposition | bibliographic data only |
+| I. M. Lifshitz, V. V. Slyozov, *The kinetics of precipitation from supersaturated solid solutions*, [J. Phys. Chem. Solids 19, 35 (1961)](https://doi.org/10.1016/0022-3697%2861%2990054-3); C. Wagner, *Theorie der Alterung von Niederschlägen durch Umlösen (Ostwald-Reifung)*, [Z. Elektrochem. 65, 581 (1961)](https://doi.org/10.1002/bbpc.19610650704) | Coarsening of grains and its scaling solution | bibliographic data only |
+| R. V. Kohn, F. Otto, *Upper bounds on coarsening rates*, [Commun. Math. Phys. 229, 375 (2002)](https://doi.org/10.1007/s00220-002-0693-4); S. Dai, R. L. Pego, *Universal bounds on coarsening rates for mean-field models of phase transitions*, [SIAM J. Math. Anal. 37, 347 (2005)](https://doi.org/10.1137/040618047) | The bound `t^(1/3)` | bibliographic data only |
+
 ### Traps and glassy dynamics
 
 | Source | Used for | Read |
