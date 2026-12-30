@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Topology.Order.MonotoneConvergence
 public import PhysicsMath.ClassicalFieldTheory.KortewegDeVries.ConservationLaws
+public import PhysicsMath.Mathematics.SechDerivatives
 
 /-!
 # The Lax pair of the equation of Korteweg and de Vries
@@ -19,6 +20,7 @@ inverse scattering method. All statements are exact statements about smooth solu
 - `kdv_lax_identity`, `isKdVSolution_iff_lax`
 - `kdv_eigenvalue_const`: bound states keep their energy
 - `kdv_eigenvalue_soliton`: the bound state of the solitary wave
+- `kdv_eigenvalue_assumptions_soliton`: the assumptions of the theorem can be satisfied
 
 ## Not covered
 The construction of the operators on a Hilbert space and their spectra, the evolution of the
@@ -235,7 +237,7 @@ theorem kdv_eigenvalue_const (u ψ : smoothPlane) (hu : IsKdVSolution u) (lam : 
 
 /-- **The bound state of the solitary wave** with `c = 4κ²` is `1 / cosh (κ (x - 4κ² t - x₀))`,
 with the eigenvalue `-κ²`. -/
-theorem kdv_eigenvalue_soliton {κ x₀ : ℝ} (hκ : 0 ≤ κ) (u ψ : smoothPlane)
+theorem kdv_eigenvalue_soliton {κ x₀ : ℝ} (u ψ : smoothPlane)
     (hu : ∀ p, u.1 p = kdvSoliton (4 * κ ^ 2) x₀ p)
     (hψ : ∀ p, ψ.1 p = (cosh (κ * (p.1 - 4 * κ ^ 2 * p.2 - x₀)))⁻¹) (p : ℝ × ℝ) :
     (kdvLaxL u ψ).1 p = -κ ^ 2 * ψ.1 p := by
@@ -263,9 +265,12 @@ theorem kdv_eigenvalue_soliton {κ x₀ : ℝ} (hκ : 0 ≤ κ) (u ψ : smoothPl
     rw [coe_dX]
     exact fstDeriv_eq_of_hasDerivAt (smoothPlane_differentiable _ _)
       ((d2 p.1).congr_of_eventuallyEq (Eventually.of_forall X1))
-  have hs : √(4 * κ ^ 2) / 2 = κ := by
-    rw [show 4 * κ ^ 2 = (2 * κ) ^ 2 by ring, sqrt_sq (by positivity)]
-    ring
+  have hs : cosh (√(4 * κ ^ 2) / 2 * (p.1 - 4 * κ ^ 2 * p.2 - x₀)) = cosh (y p.1) := by
+    have e : √(4 * κ ^ 2) / 2 = |κ| := by
+      rw [show 4 * κ ^ 2 = (2 * κ) ^ 2 by ring, sqrt_sq_eq_abs, abs_mul, Nat.abs_ofNat]
+      ring
+    rw [e, hy]
+    rcases abs_choice κ with h | h <;> simp only [h, neg_mul, cosh_neg]
   change -(dX (dX ψ)).1 p - u.1 p * ψ.1 p = -κ ^ 2 * ψ.1 p
   have vψ : ψ.1 p = (cosh (y p.1))⁻¹ := hψ p
   have vu : u.1 p = 2 * κ ^ 2 * (cosh (y p.1))⁻¹ ^ 2 := by
@@ -273,5 +278,101 @@ theorem kdv_eigenvalue_soliton {κ x₀ : ℝ} (hκ : 0 ≤ κ) (u ψ : smoothPl
     ring
   rw [X2, vψ, vu]
   ring
+
+/-- The assumptions of `kdv_eigenvalue_const` can be satisfied: the solitary wave with its bound
+state does so, with the eigenvalue `-κ²`. -/
+theorem kdv_eigenvalue_assumptions_soliton {κ : ℝ} (hκ : 0 < κ) :
+    ∃ u ψ : smoothPlane, IsKdVSolution u ∧
+      (∀ x t, (kdvLaxL u ψ).1 (x, t) = -κ ^ 2 * ψ.1 (x, t)) ∧
+      (∀ t, ∃ M, ∀ x, |u.1 (x, t)| ≤ M ∧ |(dX u).1 (x, t)| ≤ M ∧ |(dX (dX u)).1 (x, t)| ≤ M) ∧
+      (∀ t, ∀ f ∈ [ψ, dX ψ, dT ψ, dX (dT ψ)],
+        Tendsto (fun x => f.1 (x, t)) (cocompact ℝ) (𝓝 0)) ∧
+      ∀ t, ∃ x, ψ.1 (x, t) ≠ 0 := by
+  have c0 : (0 : ℝ) < 4 * κ ^ 2 := by positivity
+  set y := fun p : ℝ × ℝ => κ * (p.1 - 4 * κ ^ 2 * p.2 - 0) with hy
+  have ys : ContDiff ℝ ∞ y := contDiff_const.mul
+    ((contDiff_fst.sub (contDiff_const.mul contDiff_snd)).sub contDiff_const)
+  set u : smoothPlane := ⟨kdvSoliton (4 * κ ^ 2) 0,
+    mem_smoothPlane.2 (contDiff_kdvSoliton _ _)⟩ with hu
+  set ψ : smoothPlane := ⟨fun p => (cosh (y p))⁻¹,
+    mem_smoothPlane.2 (ys.cosh.inv fun p => (cosh_pos _).ne')⟩ with hψ
+  have eig : ∀ p, (kdvLaxL u ψ).1 p = -κ ^ 2 * ψ.1 p :=
+    kdv_eigenvalue_soliton u ψ (x₀ := 0) (fun _ => rfl) (fun _ => rfl)
+  have sol : IsKdVSolution u := isKdVSolution_kdvSoliton c0.le 0
+  have bounded : ∀ t, ∃ M, ∀ x, |u.1 (x, t)| ≤ M ∧ |(dX u).1 (x, t)| ≤ M ∧
+      |(dX (dX u)).1 (x, t)| ≤ M := by
+    intro t
+    obtain ⟨g, -, -, -, ⟨M, hM⟩, hb⟩ := hasKdVDecay_kdvSoliton c0 0 |t|
+    refine ⟨M, fun x => ⟨(hb x t le_rfl 0 (by norm_num)).trans (hM x), ?_, ?_⟩⟩
+    · rw [coe_dX]
+      exact (hb x t le_rfl 1 (by norm_num)).trans (hM x)
+    · rw [coe_dX, coe_dX]
+      exact (hb x t le_rfl 2 (by norm_num)).trans (hM x)
+  refine ⟨u, ψ, sol, fun x t => eig (x, t), bounded, fun t => ?_,
+    fun t => ⟨0, inv_ne_zero (cosh_pos _).ne'⟩⟩
+  have lψ : Tendsto (fun x => ψ.1 (x, t)) (cocompact ℝ) (𝓝 0) := by
+    have h := tendsto_inv_cosh_cocompact.comp
+      ((Homeomorph.addRight (-(4 * κ ^ 2 * t))).trans
+        (Homeomorph.mulLeft₀ κ hκ.ne')).isClosedEmbedding.tendsto_cocompact
+    refine h.congr fun x => ?_
+    simp [hψ, hy, ← sub_eq_add_neg]
+  have X1 : ∀ p, (dX ψ).1 p = -κ * tanh (y p) * ψ.1 p := by
+    intro p
+    have dy : HasDerivAt (fun x => y (x, p.2)) κ p.1 := by
+      simpa [hy] using ((hasDerivAt_id p.1).sub_const (4 * κ ^ 2 * p.2)).const_mul κ
+    rw [coe_dX]
+    refine fstDeriv_eq_of_hasDerivAt (smoothPlane_differentiable ψ _) ?_
+    refine (dy.cosh.inv (cosh_pos _).ne').congr_deriv ?_
+    change -(sinh (y p) * κ) / cosh (y p) ^ 2 = -κ * tanh (y p) * (cosh (y p))⁻¹
+    rw [tanh_eq_sinh_div_cosh]
+    ring
+  have lX : Tendsto (fun x => (dX ψ).1 (x, t)) (cocompact ℝ) (𝓝 0) := by
+    simp only [X1]
+    refine isBoundedUnder_le_mul_tendsto_zero (isBoundedUnder_of ⟨κ, fun x => ?_⟩) lψ
+    rw [Function.comp_apply, norm_mul, norm_neg, Real.norm_of_nonneg hκ.le]
+    exact mul_le_of_le_one_right hκ.le
+      (abs_le.2 ⟨(neg_one_lt_tanh _).le, (tanh_lt_one _).le⟩)
+  -- `ψ` travels with the speed `4κ²`
+  have T : dT ψ = -(algebraMap ℝ smoothPlane (4 * κ ^ 2) * dX ψ) := by
+    refine Subtype.ext (funext fun p => ?_)
+    change (dT ψ).1 p = -(4 * κ ^ 2 * (dX ψ).1 p)
+    have dt : HasDerivAt (fun s => y (p.1, s)) (-(κ * (4 * κ ^ 2))) p.2 := by
+      simpa [hy] using (((hasDerivAt_id p.2).const_mul (4 * κ ^ 2)).const_sub p.1).const_mul κ
+    rw [X1 p, coe_dT]
+    refine sndDeriv_eq_of_hasDerivAt (smoothPlane_differentiable ψ _) ?_
+    refine (dt.cosh.inv (cosh_pos _).ne').congr_deriv ?_
+    change -(sinh (y p) * -(κ * (4 * κ ^ 2))) / cosh (y p) ^ 2
+      = -(4 * κ ^ 2 * (-κ * tanh (y p) * (cosh (y p))⁻¹))
+    rw [tanh_eq_sinh_div_cosh]
+    ring
+  have lT : Tendsto (fun x => (dT ψ).1 (x, t)) (cocompact ℝ) (𝓝 0) := by
+    have h := (lX.const_mul (4 * κ ^ 2)).neg
+    rw [mul_zero, neg_zero] at h
+    rw [T]
+    exact h
+  have lXT : Tendsto (fun x => (dX (dT ψ)).1 (x, t)) (cocompact ℝ) (𝓝 0) := by
+    have e : ∀ x, (dX (dT ψ)).1 (x, t)
+        = 4 * κ ^ 2 * ((u.1 (x, t) - κ ^ 2) * ψ.1 (x, t)) := by
+      intro x
+      have h1 : dX (dT ψ) = -(algebraMap ℝ smoothPlane (4 * κ ^ 2) * dX (dX ψ)) := by
+        rw [T, map_neg, Derivation.leibniz, Derivation.map_algebraMap, smul_zero, add_zero,
+          smul_eq_mul]
+      have h2 := eig (x, t)
+      change -(dX (dX ψ)).1 (x, t) - u.1 (x, t) * ψ.1 (x, t) = -κ ^ 2 * ψ.1 (x, t) at h2
+      rw [h1]
+      change -(4 * κ ^ 2 * (dX (dX ψ)).1 (x, t)) = _
+      linear_combination (4 * κ ^ 2) * h2
+    obtain ⟨M, hM⟩ := bounded t
+    simp only [e]
+    have h : Tendsto (fun x => (u.1 (x, t) - κ ^ 2) * ψ.1 (x, t)) (cocompact ℝ) (𝓝 0) := by
+      refine isBoundedUnder_le_mul_tendsto_zero
+        (isBoundedUnder_of ⟨M + κ ^ 2, fun x => ?_⟩) lψ
+      refine (norm_sub_le _ _).trans (add_le_add (hM x).1 ?_)
+      rw [Real.norm_of_nonneg (sq_nonneg _)]
+    simpa using h.const_mul (4 * κ ^ 2)
+  intro f hf
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+  rcases hf with rfl | rfl | rfl | rfl
+  exacts [lψ, lX, lT, lXT]
 
 end PhysicsMath.ClassicalFieldTheory.KortewegDeVries

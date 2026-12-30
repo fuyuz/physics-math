@@ -15,12 +15,14 @@ fast as the function itself. Pure analysis; no physical assumption is used.
 ## Main results
 - `iteratedDeriv_inv_cosh_pow`
 - `exists_abs_iteratedDeriv_inv_cosh_pow_le`: `|∂ⁿ (cosh x)^(-m)| ≤ C (cosh x)^(-m)`
-- `inv_cosh_add_le`: a shift changes `1 / cosh` by at most a bounded factor
+- `inv_cosh_sub_le`: a shift changes `1 / cosh` by at most a bounded factor
+- `tendsto_inv_cosh_cocompact`: `1 / cosh x` vanishes far away
 -/
 
 @[expose] public section
 
-open Real Polynomial
+open Real Polynomial Filter
+open scoped Topology
 
 namespace PhysicsMath.Mathematics
 
@@ -85,5 +87,18 @@ theorem inv_cosh_sub_le (x a : ℝ) : (cosh (x - a))⁻¹ ≤ 2 * cosh a * (cosh
     linarith
   rw [← div_eq_mul_inv, le_div_iff₀ (cosh_pos x), inv_mul_le_iff₀ (cosh_pos _), mul_comm _ (2 * _)]
   exact h
+
+/-- `1 / cosh x` vanishes far away on both sides. -/
+theorem tendsto_inv_cosh_cocompact :
+    Tendsto (fun x => (cosh x)⁻¹) (cocompact ℝ) (𝓝 0) := by
+  have h : Tendsto cosh atTop atTop := by
+    refine tendsto_atTop_mono (fun y => ?_) (tendsto_exp_atTop.atTop_div_const two_pos)
+    rw [cosh_eq]
+    linarith [exp_pos (-y)]
+  have t : Tendsto (fun x => (cosh x)⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_zero.comp h
+  rw [cocompact_eq_atBot_atTop, tendsto_sup]
+  refine ⟨?_, t⟩
+  have := t.comp tendsto_neg_atBot_atTop
+  simpa [Function.comp_def, cosh_neg] using this
 
 end PhysicsMath.Mathematics

@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import PhysicsMath.ClassicalFieldTheory.KortewegDeVries.Collision
+public import PhysicsMath.Mathematics.SechDerivatives
 
 /-!
 # Potentials without reflection
@@ -69,18 +70,6 @@ private theorem inv_cosh_sq_eq (x : ℝ) : (Real.cosh x)⁻¹ ^ 2 = 1 - Real.tan
 private theorem hasDerivAt_tanh' (x : ℝ) : HasDerivAt Real.tanh ((Real.cosh x)⁻¹ ^ 2) x := by
   have h := PhysicsMath.Mathematics.hasDerivAt_tanh x
   rwa [one_div, ← inv_pow] at h
-
-private theorem tendsto_inv_cosh :
-    Tendsto (fun x => (Real.cosh x)⁻¹) (cocompact ℝ) (𝓝 0) := by
-  have h : Tendsto Real.cosh atTop atTop := by
-    refine tendsto_atTop_mono (fun y => ?_) (Real.tendsto_exp_atTop.atTop_div_const two_pos)
-    rw [Real.cosh_eq]
-    linarith [Real.exp_pos (-y)]
-  have t : Tendsto (fun x => (Real.cosh x)⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_zero.comp h
-  rw [cocompact_eq_atBot_atTop, tendsto_sup]
-  refine ⟨?_, t⟩
-  have := t.comp tendsto_neg_atBot_atTop
-  simpa [Function.comp_def, Real.cosh_neg] using this
 
 private theorem abs_tanh_le_one (x : ℝ) : |Real.tanh x| ≤ 1 :=
   abs_le.2 ⟨(Real.neg_one_lt_tanh _).le, (Real.tanh_lt_one _).le⟩
@@ -343,7 +332,7 @@ private theorem isBoundState_inv_cosh_pow {ℓ : ℕ} (hℓ : ℓ = 1 ∨ ℓ = 
     simp only [Nat.succ_eq_add_one, add_tsub_cancel_right, pow_succ, Pi.pow_apply]
     ring
   have decay : Tendsto (fun x => (Real.cosh x)⁻¹ ^ ℓ) (cocompact ℝ) (𝓝 0) := by
-    have := tendsto_inv_cosh.pow ℓ
+    have := PhysicsMath.Mathematics.tendsto_inv_cosh_cocompact.pow ℓ
     rwa [zero_pow l0] at this
   refine ⟨fun x => (d1 x).differentiableAt, ?_, fun x => ?_, ?_, ?_, fun h => ?_⟩
   · rw [e1]
@@ -369,7 +358,7 @@ private theorem lower_decay {ℓ E : ℝ} {ψ : ℝ → ℝ} (l1 : Tendsto ψ (c
     rw [abs_mul]
     exact mul_le_of_le_one_right (abs_nonneg _) (abs_tanh_le_one x)
   have S : Tendsto (fun x => (Real.cosh x)⁻¹ ^ 2) (cocompact ℝ) (𝓝 0) := by
-    simpa using tendsto_inv_cosh.pow 2
+    simpa using PhysicsMath.Mathematics.tendsto_inv_cosh_cocompact.pow 2
   constructor
   · simpa using l2.add (tendsto_bounded_mul t l1)
   · have a := (((S.const_mul (ℓ ^ 2)).const_add E).neg.mul l1)
@@ -430,7 +419,7 @@ theorem isPoschlTellerBoundState_two_tanh_sech :
       (hasDerivAt_inv_cosh x)).congr_deriv ?_
     push_cast
     ring
-  have S := tendsto_inv_cosh
+  have S := PhysicsMath.Mathematics.tendsto_inv_cosh_cocompact
   refine ⟨fun x => (d1 x).differentiableAt, ?_, fun x => ?_,
     tendsto_bounded_mul abs_tanh_le_one S, ?_, fun h => ?_⟩
   · rw [e1]
