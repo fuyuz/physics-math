@@ -15,6 +15,7 @@ For `a i ∈ [0, 1]`,
 ## Main results
 - `one_sub_sum_le_prod_one_sub`
 - `prod_one_sub_le`
+- `sum_Ioi_eq_half_sum_erase`: a sum over unordered pairs
 -/
 
 @[expose] public section
@@ -50,5 +51,21 @@ theorem prod_one_sub_le (h0 : ∀ i, 0 ≤ a i) (h1 : ∀ i, a i ≤ 1) :
     simp only [Fin.sum_Ioi_zero, Fin.sum_Ioi_succ]
     rw [← mul_sum]
     nlinarith [mul_le_mul_of_nonneg_left hlow (h0 0)]
+
+/-- The sum over unordered pairs is half the sum over ordered pairs. -/
+theorem sum_Ioi_eq_half_sum_erase {f : Fin n → Fin n → ℝ} (hf : ∀ i j, f i j = f j i) :
+    ∑ i, ∑ j ∈ Ioi i, f i j = (∑ i, ∑ j ∈ univ.erase i, f i j) / 2 := by
+  have h1 : ∀ i : Fin n, ∑ j ∈ univ.erase i, f i j
+      = ∑ j ∈ Ioi i, f i j + ∑ j ∈ Iio i, f i j := by
+    intro i
+    rw [← sum_union (disjoint_left.2 fun j h1 h2 => lt_asymm (mem_Ioi.1 h1) (mem_Iio.1 h2))]
+    congr 1
+    ext j
+    simp [lt_or_lt_iff_ne, ne_comm]
+  have h2 : ∑ i : Fin n, ∑ j ∈ Iio i, f i j = ∑ i, ∑ j ∈ Ioi i, f i j := by
+    rw [sum_comm' (s' := fun j => Ioi j) (t' := univ) (fun i j => by simp)]
+    exact sum_congr rfl fun j _ => sum_congr rfl fun i _ => hf _ _
+  simp only [h1, sum_add_distrib, h2]
+  ring
 
 end PhysicsMath.Mathematics

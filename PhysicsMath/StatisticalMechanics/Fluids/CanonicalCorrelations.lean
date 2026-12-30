@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+public import PhysicsMath.Mathematics.ProductBounds
 public import PhysicsMath.StatisticalMechanics.Fluids.Configurations
 
 /-!
@@ -34,7 +35,7 @@ Everything here is exact.
 
 @[expose] public section
 
-open MeasureTheory Finset Real
+open MeasureTheory Finset Real PhysicsMath.Mathematics
 
 namespace PhysicsMath.StatisticalMechanics.Fluids
 
@@ -80,22 +81,6 @@ theorem canonicalMean_sum_pair (h : IsStableFactor e b) {g : X → X → ℝ}
   refine integral_congr_ae (ae_of_all _ fun s => ?_)
   simp only [canonicalPairDensity, Nat.add_sub_cancel]
   push_cast
-  ring
-
-/-- The sum over unordered pairs is half the sum over ordered pairs. -/
-theorem sum_Ioi_eq_half_sum_erase {f : Fin N → Fin N → ℝ} (hf : ∀ i j, f i j = f j i) :
-    ∑ i, ∑ j ∈ Ioi i, f i j = (∑ i, ∑ j ∈ univ.erase i, f i j) / 2 := by
-  have h1 : ∀ i : Fin N, ∑ j ∈ univ.erase i, f i j
-      = ∑ j ∈ Ioi i, f i j + ∑ j ∈ Iio i, f i j := by
-    intro i
-    rw [← sum_union (disjoint_left.2 fun j h1 h2 => lt_asymm (mem_Ioi.1 h1) (mem_Iio.1 h2))]
-    congr 1
-    ext j
-    simp [lt_or_lt_iff_ne, ne_comm]
-  have h2 : ∑ i : Fin N, ∑ j ∈ Iio i, f i j = ∑ i, ∑ j ∈ Ioi i, f i j := by
-    rw [sum_comm' (s' := fun j => Ioi j) (t' := univ) (fun i j => by simp)]
-    exact sum_congr rfl fun j _ => sum_congr rfl fun i _ => hf _ _
-  simp only [h1, sum_add_distrib, h2]
   ring
 
 /-- **The potential energy**: `⟨∑_{i<j} u(x i - x j)⟩ = ½ ∫∫ u(t - s) ρ₂(t, s)`, for a pair
