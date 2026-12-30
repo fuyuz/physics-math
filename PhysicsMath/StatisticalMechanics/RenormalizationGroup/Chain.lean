@@ -265,7 +265,8 @@ theorem chain_end_correlation (K : ℝ) (n : ℕ) :
   | zero =>
     have h1 : (1 : Matrix ℤˣ ℤˣ ℝ) 1 (-1) = 0 := Matrix.one_apply_ne (by decide)
     have h2 : (1 : Matrix ℤˣ ℤˣ ℝ) (-1) 1 = 0 := Matrix.one_apply_ne (by decide)
-    simp only [pow_zero, sum_units_int, Matrix.one_apply_eq, h1, h2, signValue_one, signValue_neg_one]
+    simp only [pow_zero, sum_units_int, Matrix.one_apply_eq, h1, h2, signValue_one,
+      signValue_neg_one]
     norm_num
   | succ m => ?_
   simp only [transferMatrix_pow_apply, sum_units_int, signValue_one,
