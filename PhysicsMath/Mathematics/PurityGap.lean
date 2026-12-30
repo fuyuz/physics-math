@@ -23,6 +23,7 @@ assumption is used.
 - `exists_isGroundStateWithGap`: from an isolated eigenvalue to a ground state with a gap
 - `card_eigenvalues_lt_of_isolated`: only one level lies below `E + γ`
 - `IsGroundStateWithGap.posSemidef`, `.eq_smul`: it is the lowest energy, and it is not degenerate
+- `IsGroundStateWithGap.add_le_of_eigenvector`: no energy lies inside the gap
 -/
 
 @[expose] public section
@@ -231,24 +232,6 @@ theorem IsGroundStateWithGap.exists_isolated (hH : H.IsHermitian) {E γ : ℝ} {
   refine ⟨i₀, hi₀, fun i hi => not_lt.1 fun hlt => ?_⟩
   exact hlow i i₀ hi hlt (by rw [hi₀]; linarith)
 
-/-- Renaming the basis of a Hermitian matrix, also by an equivalence between two index types,
-does not change sums over its eigenvalues. -/
-theorem sum_eigenvalues_submatrix_equiv {n : Type*} [Fintype n] [DecidableEq n]
-    (hH : H.IsHermitian) (e : n ≃ m) (hH' : (H.submatrix e e).IsHermitian) (f : ℝ → ℝ) :
-    ∑ i, f (hH'.eigenvalues i) = ∑ i, f (hH.eigenvalues i) := by
-  set b : Module.Basis m ℂ (n → ℂ) :=
-    (hH.eigenvectorBasis.toBasis.map (WithLp.linearEquiv 2 ℂ (m → ℂ))).map
-      (LinearEquiv.funCongrLeft ℂ ℂ e) with hb
-  refine sum_eigenvalues_eq_of_basis hH' b hH.eigenvalues (fun k => ?_) f
-  have h1 : b k = (hH.eigenvectorBasis k).ofLp ∘ e := by
-    rw [hb, Module.Basis.map_apply, Module.Basis.map_apply, OrthonormalBasis.coe_toBasis]
-    rfl
-  have h2 : ((hH.eigenvectorBasis k).ofLp ∘ e) ∘ e.symm = (hH.eigenvectorBasis k).ofLp := by
-    funext x
-    simp
-  rw [h1, submatrix_mulVec_equiv, h2, hH.mulVec_eigenvectorBasis, ← Complex.coe_smul]
-  rfl
-
 namespace IsGroundStateWithGap
 
 variable {E γ : ℝ} {ψ : m → ℂ}
@@ -346,6 +329,22 @@ theorem eq_smul (h : IsGroundStateWithGap H E γ ψ) (hH : H.IsHermitian) (hγ :
   have h5 : star w ⬝ᵥ w = 0 := Complex.ext h4
     (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg w)).2.symm
   rwa [dotProduct_star_self_eq_zero.1 h5, add_zero] at hsplit
+
+omit [DecidableEq m] in
+/-- No energy lies between that of the ground state and the gap above it. -/
+theorem add_le_of_eigenvector (h : IsGroundStateWithGap H E γ ψ) (hH : H.IsHermitian) {F : ℝ}
+    (hF : E ≠ F) {v : m → ℂ} (hv0 : v ≠ 0) (hv : H *ᵥ v = (F : ℂ) • v) : E + γ ≤ F := by
+  have horth : star ψ ⬝ᵥ v = 0 := by
+    have h1 : star ψ ⬝ᵥ (H *ᵥ v) = (E : ℂ) * (star ψ ⬝ᵥ v) := by
+      have h2 : star ψ ᵥ* H = star (H *ᵥ ψ) := by rw [star_mulVec, hH.eq]
+      rw [dotProduct_mulVec, h2, h.eigen, star_smul, smul_dotProduct, Complex.star_def,
+        Complex.conj_ofReal, smul_eq_mul]
+    rw [hv, dotProduct_smul, smul_eq_mul] at h1
+    by_contra h3
+    exact hF (Complex.ofReal_injective (mul_right_cancel₀ h3 h1)).symm
+  have h1 := h.above v horth
+  rw [hv, dotProduct_smul, smul_eq_mul, Complex.re_ofReal_mul] at h1
+  exact le_of_mul_le_mul_right h1 (Complex.pos_iff.1 (dotProduct_star_self_pos_iff.2 hv0)).1
 
 end IsGroundStateWithGap
 

@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.PurityGap
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
 public import PhysicsMath.QuantumMechanics.ManyBody.Evolution
 
@@ -37,7 +38,7 @@ topologically ordered phase), infinite lattices and thermal states.
 
 @[expose] public section
 
-open Matrix Module
+open Matrix Module PhysicsMath.Mathematics
 open scoped Matrix.Norms.L2Operator InnerProductSpace
 
 namespace PhysicsMath.QuantumMechanics.ManyBody
@@ -60,6 +61,34 @@ structure IsGappedGroundState (H : selfAdjoint (Op Q)) (E₀ γ : ℝ) (ψ : Sta
   /-- Every state orthogonal to `ψ` has an energy of at least `E₀ + γ`. -/
   gap : ∀ φ : StateSpace Q, ⟪ψ, φ⟫_ℂ = 0 →
     (E₀ + γ) * ‖φ‖ ^ 2 ≤ (⟪φ, toEuclideanCLM (𝕜 := ℂ) (H : Op Q) φ⟫_ℂ).re
+
+/-- `IsGappedGroundState` is `IsGroundStateWithGap` with a positive gap, for state vectors in the
+Euclidean space. -/
+theorem isGappedGroundState_iff {H : selfAdjoint (Op Q)} {E₀ γ : ℝ} {ψ : StateSpace Q} :
+    IsGappedGroundState H E₀ γ ψ ↔ 0 < γ ∧ IsGroundStateWithGap (H : Op Q) E₀ γ ψ.ofLp := by
+  have hinner : ∀ a b : StateSpace Q, ⟪a, b⟫_ℂ = star a.ofLp ⬝ᵥ b.ofLp := fun a b => by
+    rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+  have happ : ∀ a : StateSpace Q,
+      (toEuclideanCLM (𝕜 := ℂ) (H : Op Q) a).ofLp = (H : Op Q) *ᵥ a.ofLp := fun _ => rfl
+  have hsq : ∀ a : StateSpace Q, (star a.ofLp ⬝ᵥ a.ofLp).re = ‖a‖ ^ 2 := fun a => by
+    rw [← hinner, ← RCLike.re_to_complex, ← norm_sq_eq_re_inner]
+  have hone : ‖ψ‖ = 1 ↔ star ψ.ofLp ⬝ᵥ ψ.ofLp = 1 := by
+    rw [← hinner, inner_self_eq_norm_sq_to_K]
+    refine ⟨fun h => by rw [h]; simp, fun h => ?_⟩
+    have h' : ‖ψ‖ ^ 2 = 1 :=
+      Complex.ofReal_injective (by rw [Complex.ofReal_pow, Complex.ofReal_one]; exact h)
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h'
+  have heig : toEuclideanCLM (𝕜 := ℂ) (H : Op Q) ψ = (E₀ : ℂ) • ψ
+      ↔ (H : Op Q) *ᵥ ψ.ofLp = (E₀ : ℂ) • ψ.ofLp := by
+    rw [← (WithLp.ofLp_injective 2).eq_iff]
+    rfl
+  constructor
+  · refine fun h => ⟨h.gap_pos, hone.1 h.norm_eq_one, heig.1 h.eigen, fun v hv => ?_⟩
+    have h1 := h.gap (WithLp.toLp 2 v) (by rwa [hinner])
+    rwa [← hsq, hinner, happ] at h1
+  · refine fun ⟨hγ, h⟩ => ⟨hγ, hone.2 h.normalized, heig.2 h.eigen, fun φ hφ => ?_⟩
+    rw [← hsq, hinner, happ]
+    exact h.above _ (by rwa [← hinner])
 
 /-- The mean value `⟨ψ, A ψ⟩` of the operator `A` in the state `ψ`. -/
 noncomputable def mean (ψ : StateSpace Q) (A : Op Q) : ℂ := ⟪ψ, toEuclideanCLM (𝕜 := ℂ) A ψ⟫_ℂ

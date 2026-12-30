@@ -73,13 +73,24 @@ theorem sum_eigenvalues_eq_of_mul_eq (hA : A.IsHermitian) (hB : B.IsHermitian)
   rfl
 
 /-- Renaming the basis of a Hermitian matrix does not change sums over its eigenvalues. -/
-theorem sum_eigenvalues_eq_of_submatrix (hA : A.IsHermitian) (hB : B.IsHermitian) (e : m ≃ m)
+theorem sum_eigenvalues_eq_of_submatrix {n : Type*} [Fintype n] [DecidableEq n]
+    {B : Matrix n n ℂ} (hA : A.IsHermitian) (hB : B.IsHermitian) (e : n ≃ m)
     (h : A.submatrix e e = B) (f : ℝ → ℝ) :
     ∑ i, f (hA.eigenvalues i) = ∑ i, f (hB.eigenvalues i) := by
-  refine sum_eigenvalues_eq_of_charpoly hA ?_ f
   have h1 : (A.submatrix e e).charpoly = A.charpoly := charpoly_reindex e.symm A
-  rw [← h1, h, hB.charpoly_eq]
-  rfl
+  have h2 : A.charpoly = ∏ i, (Polynomial.X - Polynomial.C ((hB.eigenvalues i : ℝ) : ℂ)) := by
+    rw [← h1, h, hB.charpoly_eq]
+    rfl
+  have h3 : univ.val.map hA.eigenvalues = univ.val.map hB.eigenvalues := by
+    have h4 := hA.roots_charpoly_eq_eigenvalues
+    rw [h2, Polynomial.roots_prod _ _ (prod_ne_zero_iff.2 fun i _ => Polynomial.X_sub_C_ne_zero _)]
+      at h4
+    simp only [Polynomial.roots_X_sub_C, Multiset.bind_singleton] at h4
+    refine Multiset.map_injective Complex.ofReal_injective ?_
+    rw [Multiset.map_map, Multiset.map_map]
+    exact h4.symm
+  have h5 := congrArg (fun s : Multiset ℝ => (s.map f).sum) h3
+  simpa only [Multiset.map_map, Function.comp_def, sum_eq_multiset_sum] using h5
 
 /-- **Comparison of partition sums**: if `⟨v, A v⟩ ≤ ⟨v, B v⟩ + c ⟨v, v⟩` for all `v`, then
 `tr e^(-β B) ≤ e^(β c) tr e^(-β A)` for `β ≥ 0`. -/

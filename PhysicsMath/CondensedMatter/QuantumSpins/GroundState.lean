@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.Spectrum
+public import PhysicsMath.Mathematics.PurityGap
 
 /-!
 # Unique ground states of finite systems
@@ -16,6 +17,8 @@ None. A ground state is an eigenvector of the Hamiltonian matrix with the smalle
 ## Main results
 - `IsUniqueGroundState.exists_level_le`: a state orthogonal to the ground state with the mean
   energy `c` shows that there is an energy level in `(E, c]`
+- `isUniqueGroundState_iff_exists_gap`: for a Hermitian matrix, a ground state is unique exactly
+  if there is a gap above it (`IsGroundStateWithGap`)
 
 ## References
 - H. Tasaki, *Physics and Mathematics of Quantum Many-Body Systems* (2020), ch. 2
@@ -25,6 +28,7 @@ None. A ground state is an eigenvector of the Hamiltonian matrix with the smalle
 
 open Matrix Finset
 open scoped ComplexOrder
+open PhysicsMath.Mathematics
 
 namespace PhysicsMath.CondensedMatter.QuantumSpins
 
@@ -113,5 +117,65 @@ theorem IsUniqueGroundState.exists_level_le {H : Matrix ι ι ℂ} {E c : ℝ} {
     · exact mul_le_mul_of_nonneg_right (hbig j h).le (sq_nonneg _)
   rw [← mul_sum, hsum, mul_one, ← hmean] at hstrict
   exact hstrict.not_ge hc
+
+/-- A ground state with a gap `γ > 0` is a unique ground state. -/
+theorem _root_.PhysicsMath.Mathematics.IsGroundStateWithGap.isUniqueGroundState
+    {H : Matrix ι ι ℂ} {E γ : ℝ} {ψ : ι → ℂ} (h : IsGroundStateWithGap H E γ ψ)
+    (hH : H.IsHermitian) (hγ : 0 < γ) : IsUniqueGroundState H E ψ :=
+  ⟨h.normalized, h.eigen, h.posSemidef hH hγ.le, fun _ hv => h.eq_smul hH hγ hv⟩
+
+/-- A unique ground state of a finite system has a gap above it. -/
+theorem IsUniqueGroundState.exists_gap {H : Matrix ι ι ℂ} {E : ℝ} {ψ : ι → ℂ}
+    (h : IsUniqueGroundState H E ψ) (hH : H.IsHermitian) :
+    ∃ γ > 0, IsGroundStateWithGap H E γ ψ := by
+  -- the smallest distance of an energy level above `E`, or `1` if there is none
+  set s : Finset ℝ :=
+    insert 1 ((univ.image fun i => hH.eigenvalues i - E).filter (0 < ·)) with hs
+  have hne : s.Nonempty := insert_nonempty _ _
+  have hpos : 0 < s.min' hne := (lt_min'_iff _ _).2 fun x hx => by
+    rcases mem_insert.1 hx with rfl | hx
+    · exact one_pos
+    · exact (mem_filter.1 hx).2
+  refine ⟨s.min' hne, hpos, h.normalized, h.eigen, fun v hv => ?_⟩
+  by_contra hlt
+  have hv0 : v ≠ 0 := by
+    rintro rfl
+    simp at hlt
+  set r : ℝ := (star v ⬝ᵥ v).re with hr
+  have hr0 : 0 < r := (Complex.pos_iff.1 (dotProduct_star_self_pos_iff.2 hv0)).1
+  have hnorm : star ((√r)⁻¹ • v) ⬝ᵥ ((√r)⁻¹ • v) = 1 := by
+    have hvv : star v ⬝ᵥ v = (r : ℂ) :=
+      Complex.ext rfl (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg v)).2.symm
+    rw [← Complex.coe_smul, star_smul, smul_dotProduct, dotProduct_smul, smul_smul, hvv,
+      Complex.star_def, Complex.conj_ofReal, smul_eq_mul, ← Complex.ofReal_mul,
+      ← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt hr0.le, inv_mul_cancel₀ hr0.ne',
+      Complex.ofReal_one]
+  have horth : star ψ ⬝ᵥ ((√r)⁻¹ • v) = 0 := by rw [dotProduct_smul, hv, smul_zero]
+  have hmean : (star ((√r)⁻¹ • v) ⬝ᵥ (H *ᵥ ((√r)⁻¹ • v))).re
+      = (star v ⬝ᵥ (H *ᵥ v)).re / r := by
+    rw [← Complex.coe_smul, mulVec_smul, star_smul, smul_dotProduct, dotProduct_smul, smul_smul,
+      Complex.star_def, Complex.conj_ofReal, smul_eq_mul, ← Complex.ofReal_mul,
+      Complex.re_ofReal_mul, ← mul_inv, Real.mul_self_sqrt hr0.le, inv_mul_eq_div]
+  have hc : (star v ⬝ᵥ (H *ᵥ v)).re / r < E + s.min' hne :=
+    (div_lt_iff₀ hr0).2 (not_le.1 hlt)
+  obtain ⟨F, hEF, hF, w, hw0, hw⟩ := h.exists_level_le hH hnorm horth hmean.le
+  obtain ⟨i, hi⟩ : ∃ i, hH.eigenvalues i = F := by
+    have : F ∈ spectrum ℝ H := by
+      rw [← spectrum.algebraMap_mem_iff ℂ, ← Matrix.spectrum_mulVecLin]
+      refine Module.End.HasEigenvalue.mem_spectrum
+        (Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.2 ?_, hw0⟩)
+      rw [Matrix.mulVecLin_apply, hw]
+      rfl
+    rwa [hH.spectrum_real_eq_range_eigenvalues] at this
+  have : s.min' hne ≤ F - E := by
+    refine min'_le _ _ (mem_insert_of_mem (mem_filter.2 ⟨mem_image.2 ⟨i, mem_univ _, ?_⟩, ?_⟩))
+    · rw [hi]
+    · exact sub_pos.2 hEF
+  linarith
+
+/-- **A ground state is unique exactly if there is a gap above it**, for a finite system. -/
+theorem isUniqueGroundState_iff_exists_gap {H : Matrix ι ι ℂ} (hH : H.IsHermitian) {E : ℝ}
+    {ψ : ι → ℂ} : IsUniqueGroundState H E ψ ↔ ∃ γ > 0, IsGroundStateWithGap H E γ ψ :=
+  ⟨fun h => h.exists_gap hH, fun ⟨_, hγ, h⟩ => h.isUniqueGroundState hH hγ⟩
 
 end PhysicsMath.CondensedMatter.QuantumSpins
