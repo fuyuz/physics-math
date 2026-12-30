@@ -136,6 +136,30 @@ theorem IsSoundPhasor.eq_waves (h : IsSoundPhasor ρ c ω p u) (hρ : 0 < ρ) (h
   have h' := IsPhasor.eq_waves hρ (by positivity : 0 < 1 / (ρ * c ^ 2)) h z
   rwa [impedance_sound hρ hc, wavenumber_sound hρ hc] at h'
 
+/-- Two waves `A e^{ikz}` and `B e^{-ikz}` are a solution. -/
+theorem isSoundPhasor_waves (hρ : ρ ≠ 0) (hc : c ≠ 0) (A B : ℂ) :
+    IsSoundPhasor ρ c ω
+      (fun z => A * exp (I * (ω / c : ℝ) * z) + B * exp (-(I * (ω / c : ℝ) * z)))
+      (fun z => (A * exp (I * (ω / c : ℝ) * z) - B * exp (-(I * (ω / c : ℝ) * z)))
+        / (ρ * c : ℝ)) := by
+  intro z
+  have h0 := (hasDerivAt_id' z).ofReal_comp.const_mul (I * (ω / c : ℝ))
+  have h1 := (h0.cexp.const_mul A)
+  have h2 := (h0.neg.cexp.const_mul B)
+  have h1' : (ρ : ℂ) ≠ 0 := ofReal_ne_zero.2 hρ
+  have h2' : (c : ℂ) ≠ 0 := ofReal_ne_zero.2 hc
+  constructor
+  · refine (h1.add h2).congr_deriv ?_
+    simp only [Pi.neg_apply, ofReal_one, mul_one]
+    push_cast
+    field_simp
+    ring
+  · refine ((h1.sub h2).div_const _).congr_deriv ?_
+    simp only [Pi.neg_apply, ofReal_one, mul_one]
+    push_cast
+    field_simp
+    ring
+
 /-! ### A surface between two media -/
 
 /-- A wave with the amplitude `a` falls from the medium `1` on the surface `z = 0` to the medium
@@ -180,6 +204,25 @@ theorem IsInterface.transmitted (h : IsInterface ρ₁ c₁ ρ₂ c₂ ω a p₁
   rw [← h.pressure_continuous, ← h.velocity_continuous] at e2
   rw [← h.pressure_continuous]
   linear_combination 2 * ((ρ₂ * c₂ : ℝ) : ℂ) * e1 + ((ρ₁ * c₁ : ℝ) : ℂ) * e2
+
+/-- The problem of the surface has a solution for every incident amplitude. -/
+theorem exists_isInterface (hρ₁ : 0 < ρ₁) (hc₁ : 0 < c₁) (hρ₂ : 0 < ρ₂) (hc₂ : 0 < c₂)
+    (ω : ℝ) (a : ℂ) : ∃ p₁ u₁ p₂ u₂, IsInterface ρ₁ c₁ ρ₂ c₂ ω a p₁ u₁ p₂ u₂ := by
+  have hs := sum_ne_zero hρ₁ hc₁ hρ₂ hc₂
+  have hZ1 : ((ρ₁ * c₁ : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (mul_pos hρ₁ hc₁).ne'
+  have hZ2 : ((ρ₂ * c₂ : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (mul_pos hρ₂ hc₂).ne'
+  set r : ℂ := ((ρ₂ * c₂ : ℝ) - (ρ₁ * c₁ : ℝ)) / ((ρ₂ * c₂ : ℝ) + (ρ₁ * c₁ : ℝ)) with hr
+  refine ⟨_, _, _, _, isSoundPhasor_waves hρ₁.ne' hc₁.ne' a (r * a),
+    isSoundPhasor_waves hρ₂.ne' hc₂.ne' ((1 + r) * a) 0, ?_, ?_, ?_, ?_⟩
+  all_goals simp only [ofReal_zero, mul_zero, neg_zero, Complex.exp_zero, mul_one,
+    add_zero, sub_zero]
+  · ring
+  · rw [div_eq_div_iff hZ1 hZ2, hr]
+    field_simp
+    ring
+  · rw [mul_div_cancel₀ _ hZ1]
+    ring
+  · rw [mul_div_cancel₀ _ hZ2, sub_self]
 
 /-- **The transmitted intensity**: the mean flux `Re (p ū)/2` behind the surface is
 `4Z₁Z₂/(Z₁ + Z₂)²` times the incident flux `|a|²/(2Z₁)`. -/

@@ -183,6 +183,108 @@ theorem IsDoubleWall.incident_eq (h : IsDoubleWall ρ c σ ω d a p₁ u₁ p₂
   linear_combination ((2 - m * I) / 4 : ℂ) * hA' + (m * I / 4 : ℂ) * hB'
     + (p₃ d * ((m : ℂ) * S - (m : ℂ) ^ 2 * S * I / 2)) * Complex.I_sq
 
+/-- The problem of the single wall has a solution for every incident amplitude. -/
+theorem exists_isSingleWall (hρ : 0 < ρ) (hc : 0 < c) (σ ω : ℝ) (a : ℂ) :
+    ∃ p₁ u₁ p₂ u₂, IsSingleWall ρ c σ ω a p₁ u₁ p₂ u₂ := by
+  have hZ : ((ρ * c : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (mul_pos hρ hc).ne'
+  set m : ℝ := ω * σ / (2 * (ρ * c)) with hm
+  have hmZ : (ω : ℂ) * σ = 2 * m * (ρ * c : ℝ) := by
+    have h : ω * σ = 2 * m * (ρ * c) := by
+      rw [hm]
+      have := (mul_pos hρ hc).ne'
+      field_simp
+    exact_mod_cast h
+  have h1 : (1 : ℂ) - m * I ≠ 0 := fun h => by
+    have := congrArg Complex.re h
+    simp at this
+  set P : ℂ := a / (1 - m * I) with hP
+  have haP : a = P * (1 - m * I) := (div_mul_cancel₀ _ h1).symm
+  refine ⟨_, _, _, _, isSoundPhasor_waves hρ.ne' hc.ne' a (a - P),
+    isSoundPhasor_waves hρ.ne' hc.ne' P 0, ⟨?_, ?_⟩, ?_, ?_⟩
+  all_goals simp only [Complex.ofReal_zero, mul_zero, neg_zero, Complex.exp_zero, mul_one,
+    add_zero, sub_zero]
+  · rw [show a - (a - P) = P by ring]
+  · rw [show a - (a - P) = P by ring]
+    have e : I * ω * σ * (P / (ρ * c : ℝ)) = 2 * m * I * P := by
+      rw [mul_assoc I, hmZ]
+      field_simp
+    rw [e]
+    linear_combination (-2 : ℂ) * haP
+  · rw [mul_div_cancel₀ _ hZ]
+    ring
+  · rw [mul_div_cancel₀ _ hZ, sub_self]
+
+/-- The problem of the two walls has a solution for every incident amplitude. -/
+theorem exists_isDoubleWall (hρ : 0 < ρ) (hc : 0 < c) (σ ω d : ℝ) (a : ℂ) :
+    ∃ p₁ u₁ p₂ u₂ p₃ u₃, IsDoubleWall ρ c σ ω d a p₁ u₁ p₂ u₂ p₃ u₃ := by
+  have hZ : ((ρ * c : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (mul_pos hρ hc).ne'
+  set m : ℝ := ω * σ / (ρ * c) with hm
+  have hmZ : (ω : ℂ) * σ = m * (ρ * c : ℝ) := by
+    have h : ω * σ = m * (ρ * c) := (div_mul_cancel₀ _ (mul_pos hρ hc).ne').symm
+    exact_mod_cast h
+  -- the solution with a given transmitted wave `P`
+  have build : ∀ P : ℂ, ∃ a p₁ u₁ p₂ u₂ p₃ u₃,
+      IsDoubleWall ρ c σ ω d a p₁ u₁ p₂ u₂ p₃ u₃ ∧ p₃ d = P := by
+    intro P
+    set E : ℂ := exp (I * (ω / c : ℝ) * d) with hE
+    have hE' : exp (-(I * (ω / c : ℝ) * d)) = E⁻¹ := Complex.exp_neg _
+    have hE0 : E ≠ 0 := Complex.exp_ne_zero _
+    set α : ℂ := P * (2 - m * I) / 2 / E with hα
+    set β : ℂ := -(P * (m * I) / 2) * E with hβ
+    set p0 : ℂ := α + β with hp0
+    set v0 : ℂ := (α - β) / (ρ * c : ℝ) with hv0
+    set pl : ℂ := p0 - I * ω * σ * v0 with hpl
+    set A : ℂ := (pl + (ρ * c : ℝ) * v0) / 2 with hA
+    set B : ℂ := (pl - (ρ * c : ℝ) * v0) / 2 with hB
+    refine ⟨A, _, _, _, _, _, _, ⟨isSoundPhasor_waves hρ.ne' hc.ne' A B,
+      isSoundPhasor_waves hρ.ne' hc.ne' α β, isSoundPhasor_waves hρ.ne' hc.ne' (P / E) 0,
+      ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩, ?_⟩
+    all_goals simp only [Complex.ofReal_zero, mul_zero, neg_zero, Complex.exp_zero, mul_one,
+      zero_mul, add_zero, sub_zero, ← hE, hE']
+    · rw [show A - B = (ρ * c : ℝ) * v0 by rw [hA, hB]; ring, mul_div_cancel_left₀ _ hZ]
+    · rw [show A - B = (ρ * c : ℝ) * v0 by rw [hA, hB]; ring, mul_div_cancel_left₀ _ hZ,
+        show A + B = pl by rw [hA, hB]; ring, ← hp0, hpl]
+      ring
+    · congr 1
+      rw [hα, hβ]
+      field_simp
+      ring
+    · have e1 : α * E - β * E⁻¹ = P := by
+        rw [hα, hβ]
+        field_simp
+        ring
+      have e2 : α * E + β * E⁻¹ = P * (1 - m * I) := by
+        rw [hα, hβ]
+        field_simp
+        ring
+      rw [e1, e2, div_mul_cancel₀ _ hE0, mul_assoc I, mul_assoc I, hmZ]
+      field_simp
+      ring
+    · rw [show A - B = (ρ * c : ℝ) * v0 by rw [hA, hB]; ring, mul_div_cancel_left₀ _ hZ,
+        show A + B = pl by rw [hA, hB]; ring, hA]
+    · rw [mul_div_cancel₀ _ hZ, sub_self]
+    · exact div_mul_cancel₀ _ hE0
+  -- the incident wave is proportional to the transmitted one
+  set C := Real.cos (ω / c * d)
+  set S := Real.sin (ω / c * d)
+  set D : ℂ := ((C - m * S : ℝ) : ℂ) - ((m * C + S - m ^ 2 * S / 2 : ℝ) : ℂ) * I with hD
+  have hD0 : D ≠ 0 := fun h => by
+    have h1 : C - m * S = 0 := by simpa [hD, -Complex.ofReal_sub] using congrArg Complex.re h
+    have h2 : m ^ 2 * S / 2 - (m * C + S) = 0 := by
+      simpa [hD, -Complex.ofReal_sub, -Complex.ofReal_add] using congrArg Complex.im h
+    have hCS : C ^ 2 + S ^ 2 = 1 := Real.cos_sq_add_sin_sq _
+    have hC : C = m * S := by linarith
+    rw [hC] at h2 hCS
+    have h3 : S * (1 + m ^ 2 / 2) = 0 := by linear_combination -h2
+    have hS : S = 0 := (mul_eq_zero.1 h3).resolve_right (by positivity)
+    rw [hS] at hCS
+    norm_num at hCS
+  obtain ⟨a', p₁, u₁, p₂, u₂, p₃, u₃, h, hP⟩ := build (a / D)
+  have e := h.incident_eq hρ hc
+  dsimp only at e
+  rw [hP, ← hm, ← hD, div_mul_cancel₀ _ hD0] at e
+  exact ⟨p₁, u₁, p₂, u₂, p₃, u₃, e ▸ h⟩
+
 /-- **Two walls**: the part `1/(1 + m²((m/2) sin kd - cos kd)²)` of the intensity passes,
 `m = ωσ/Z`, `k = ω/c`. -/
 theorem IsDoubleWall.transmission (h : IsDoubleWall ρ c σ ω d a p₁ u₁ p₂ u₂ p₃ u₃) (hρ : 0 < ρ)
