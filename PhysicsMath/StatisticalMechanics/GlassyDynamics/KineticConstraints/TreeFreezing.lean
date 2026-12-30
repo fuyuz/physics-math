@@ -20,7 +20,7 @@ Sites filled independently with the probability `p`; the constraint of `FrozenCo
 filled boundary.
 
 ## Main definitions
-- `TreeSite k n`, `treeGraph`, `treeBoundary`, `emptySites`
+- `TreeSite k n`, `treeSiteGraph`, `treeBoundary`, `emptySites`
 
 ## Main results
 - `root_mem_frozenCore_iff`
@@ -126,7 +126,8 @@ private theorem isBlockedSet_chain {s : Set (List (Fin k))} {v : List (Fin k)}
   -- the neighbours outside are children that are not frozen
   set bad : Finset (Fin k) := {a | ¬RelFrozen f n s (x.1 ++ [a])} with hbad
   have hbadc : bad.card < f := by
-    rwa [ncard_eq_toFinset_card', show ({a | ¬RelFrozen f n s (x.1 ++ [a])} : Set (Fin k)).toFinset
+    rwa [ncard_eq_toFinset_card',
+          show ({a | ¬RelFrozen f n s (x.1 ++ [a])} : Set (Fin k)).toFinset
       = bad by ext; simp [hbad]] at hcard
   set child : Fin k → TreeSite k n := fun a => ⟨x.1 ++ [a], by simp; omega⟩ with hchild
   refine (Finset.card_le_card (t := bad.image child) fun y hy => ?_).trans_lt

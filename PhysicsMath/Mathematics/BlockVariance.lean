@@ -364,22 +364,26 @@ theorem blockVariance_le_two_block (hq : 0 ≤ q) (hq1 : q ≤ 1) (h : Disjoint 
     have h4 : a ∈ x.1 → a ∉ Λ₂ := fun ha => disjoint_left.1 h (hsub1 x ha)
     simp only [mem_sdiff, mem_union]
     tauto
-  have havg1 : ∀ (x : Λ₁.powerset) (y : Λ₂.powerset), blockAverage q Λ₁ f (S \ (Λ₁ ∪ Λ₂) ∪ (x.1 ∪ y.1))
+  have havg1 : ∀ (x : Λ₁.powerset) (y : Λ₂.powerset),
+      blockAverage q Λ₁ f (S \ (Λ₁ ∪ Λ₂) ∪ (x.1 ∪ y.1))
       = ∑ x' : Λ₁.powerset, μ x' * F x' y := fun x y => by
     rw [blockAverage, h1, ← hsum Λ₁]
     refine sum_congr rfl fun x' _ => ?_
     rw [hF, union_assoc, union_comm y.1]
-  have havg2 : ∀ (x : Λ₁.powerset) (y : Λ₂.powerset), blockAverage q Λ₂ f (S \ (Λ₁ ∪ Λ₂) ∪ (x.1 ∪ y.1))
+  have havg2 : ∀ (x : Λ₁.powerset) (y : Λ₂.powerset),
+      blockAverage q Λ₂ f (S \ (Λ₁ ∪ Λ₂) ∪ (x.1 ∪ y.1))
       = ∑ y' : Λ₂.powerset, ν y' * F x y' := fun x y => by
     rw [blockAverage, h2, ← hsum Λ₂]
     refine sum_congr rfl fun y' _ => ?_
     rw [hF, union_assoc]
-  have hvar1 : ∀ (x : Λ₁.powerset) (y : Λ₂.powerset), blockVariance q Λ₁ f (S \ (Λ₁ ∪ Λ₂) ∪ (x.1 ∪ y.1))
+  have hvar1 : ∀ (x : Λ₁.powerset) (y : Λ₂.powerset),
+      blockVariance q Λ₁ f (S \ (Λ₁ ∪ Λ₂) ∪ (x.1 ∪ y.1))
       = ∑ x' : Λ₁.powerset, μ x' * (F x' y - ∑ x'', μ x'' * F x'' y) ^ 2 := fun x y => by
     rw [blockVariance, havg1, blockAverage, h1, ← hsum Λ₁]
     refine sum_congr rfl fun x' _ => ?_
     rw [hF, union_assoc, union_comm y.1]
-  have hvar2 : ∀ (x : Λ₁.powerset) (y : Λ₂.powerset), blockVariance q Λ₂ f (S \ (Λ₁ ∪ Λ₂) ∪ (x.1 ∪ y.1))
+  have hvar2 : ∀ (x : Λ₁.powerset) (y : Λ₂.powerset),
+      blockVariance q Λ₂ f (S \ (Λ₁ ∪ Λ₂) ∪ (x.1 ∪ y.1))
       = ∑ y' : Λ₂.powerset, ν y' * (F x y' - ∑ y'', ν y'' * F x y'') ^ 2 := fun x y => by
     rw [blockVariance, havg2, blockAverage, h2, ← hsum Λ₂]
     refine sum_congr rfl fun y' _ => ?_

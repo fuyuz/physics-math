@@ -60,7 +60,8 @@ theorem gt_of_fixedPoint (h : IsModeCouplingSolution F φ φ') (hF : IsMemoryKer
   by_contra hle
   -- the first time at which `φ` is down at `g`
   set S : Set ℝ := Icc 0 t ∩ φ ⁻¹' Iic g with hS
-  have hSc : IsClosed S := (h.continuousOn_fun.mono Icc_subset_Ici_self).preimage_isClosed_of_isClosed
+  have hSc : IsClosed S := (h.continuousOn_fun.mono
+    Icc_subset_Ici_self).preimage_isClosed_of_isClosed
     isClosed_Icc isClosed_Iic
   have hbdd : BddBelow S := ⟨0, fun x hx => hx.1.1⟩
   have hT := hSc.csInf_mem ⟨t, ⟨ht, le_rfl⟩, not_lt.1 hle⟩ hbdd
@@ -134,7 +135,8 @@ private theorem tendsto_memory (h : IsModeCouplingSolution F φ φ') (hF : IsMem
       (hIoi.norm.const_mul _) ?_
     · filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
       rw [aestronglyMeasurable_indicator_iff measurableSet_Iic,
-        Measure.restrict_restrict measurableSet_Iic, inter_comm, Ioi_inter_Iic]
+        Measure.restrict_restrict
+    measurableSet_Iic, inter_comm, Ioi_inter_Iic]
       exact ((h.intervalIntegrable_memory hFc ht).1).aestronglyMeasurable
     · filter_upwards with t
       refine (ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall fun s hs => ?_)

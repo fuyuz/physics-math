@@ -235,7 +235,8 @@ private theorem reach_initial (n : ℕ) (hn : n ≤ L) :
   induction n with
   | zero => simpa using Relation.ReflTransGen.refl
   | succ n ih =>
-    refine (ih (by omega)).tail ⟨⟨n, by omega⟩, isFree_of_forall_lt fun y hy => by simpa using hy, ?_⟩
+    refine (ih (by omega)).tail ⟨⟨n, by omega⟩, isFree_of_forall_lt
+      fun y hy => by simpa using hy, ?_⟩
     rw [flipSite_of_notMem (by simp)]
     ext y
     simp [Fin.ext_iff]

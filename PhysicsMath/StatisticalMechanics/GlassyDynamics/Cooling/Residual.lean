@@ -21,8 +21,9 @@ rate `r > 0`**, increases with `r` and tends to `0` for `r → 0`: the system ca
 state, and slower cooling leaves less. On heating at the same rate the curve is another one: it lies
 strictly below the cooling curve (hysteresis).
 
-The same holds for a two-level system, `x_eq = 1 / (1 + e^{Δ/T})`, since only the fact that `x_eq`
-increases from `0` matters; it is not proved here. This is a model of a single relaxation time.
+For a two-level system one would take `x_eq = 1 / (1 + e^{Δ/T})`, which also increases from `0`;
+it is not treated here. This is a model with a single relaxation time, not a theory of real
+glasses.
 
 ## Physical assumptions (inputs that describe the system)
 The rate equation above with an Arrhenius relaxation time and a linear cooling protocol.

@@ -16,7 +16,7 @@ the sites of the core stay filled for ever, however long one waits.
 
 ## Physical assumptions (inputs that describe the system)
 The constraint above. No rates are needed: the statements are about which configurations can be
-reached.
+reached. This is a model; it is not a statement about real liquids.
 
 ## Main definitions
 - `CanMove`, `FacilitatedStep`, `IsBlockedSet`, `frozenCore`, `CullStep`

@@ -76,7 +76,8 @@ theorem eqOn_of_eq_add_integral_convolution (hG : LipschitzWith K G) {u v : ℝ 
     rw [hue t ht.1, hve t ht.1, add_sub_add_left_eq_sub,
       ← integral_sub (Continuous.intervalIntegrable (by have := hG.continuous; fun_prop) _ _)
         (Continuous.intervalIntegrable (by have := hG.continuous; fun_prop) _ _),
-      ← integral_exp_add_exp hl0.ne', ← intervalIntegral.integral_const_mul]
+      ← integral_exp_add_exp hl0.ne',
+            ← intervalIntegral.integral_const_mul]
     refine norm_integral_le_of_norm_le ht.1 (Filter.Eventually.of_forall fun s hs => ?_)
       (Continuous.intervalIntegrable (by fun_prop) _ _)
     have h1 := hbound s ⟨hs.1.le, hs.2.trans ht.2⟩
@@ -143,7 +144,8 @@ theorem exists_eq_add_integral_convolution (hG : LipschitzWith K G) (a : E) :
           = ‖G 0‖ * t + K * ‖ψ‖ * (2 * (Real.exp (l * t) - 1) / l) := by
         rw [integral_add intervalIntegrable_const
             (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const,
-          intervalIntegral.integral_const_mul, integral_exp_add_exp hl0.ne', sub_zero, smul_eq_mul, mul_comm t]
+          intervalIntegral.integral_const_mul, integral_exp_add_exp hl0.ne', sub_zero,
+            smul_eq_mul, mul_comm t]
       rw [← h]
       refine norm_integral_le_of_norm_le ht0 (Filter.Eventually.of_forall fun s _ => ?_)
         (Continuous.intervalIntegrable (by fun_prop) _ _)
