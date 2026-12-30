@@ -212,7 +212,8 @@ theorem exists_abs_transportedCharge_sub_le [FiniteDimensional ℂ H] (h : IsSep
     have hPP : P (k, 0) * P (k, 0) = P (k, 0) := (h.proj _).isIdempotentElem.eq
     rw [hρU]
     simp only [mul_assoc]
-    rw [← mul_assoc (star _) (propagator ħ (pumpHamiltonian K T k) t), hU, one_mul, ← mul_assoc (P (k, 0)), hPP]
+    rw [← mul_assoc (star _) (propagator ħ (pumpHamiltonian K T k) t), hU, one_mul,
+      ← mul_assoc (P (k, 0)), hPP]
   -- the integrand of the current, continuous for `t ≥ 0`
   set g : ℝ → ℝ → ℂ := fun k t => tr (ρ k (max t 0)
     * fderiv ℝ (fun q => (K q : H →L[ℂ] H)) (k, 2 * π * max t 0 / T) (1, 0)) with hg

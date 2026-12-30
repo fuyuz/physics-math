@@ -93,8 +93,8 @@ theorem sphereIntegral_transverseSq (v : EuclideanSpace ℂ (Fin 3)) :
     rw [e]
     exact integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
       (integrable_sphereMeasure_mul i j).const_mul _
-  rw [sphereIntegral, integral_congr_ae h2, integral_add (hi a) (hi b), integral_sphereMeasure_transverse,
-    integral_sphereMeasure_transverse, hv]
+  rw [sphereIntegral, integral_congr_ae h2, integral_add (hi a) (hi b),
+    integral_sphereMeasure_transverse, integral_sphereMeasure_transverse, hv]
   ring
 
 /-! ### The shift of a level -/
