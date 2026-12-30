@@ -117,8 +117,8 @@ theorem inner_kicked_neg_vacuum_kicked_vacuum (U : 𝓗 ≃ₗᵢ[ℂ] 𝓗) (d 
   have hn : ⟪-d, d⟫_ℂ = -(‖d‖ : ℂ) ^ 2 := by
     rw [inner_neg_left, inner_self_eq_norm_sq_to_K]
     norm_cast
-  rw [kickedEvolution_apply, kickedEvolution_apply, secondQuant_vacuum, weyl_vacuum, weyl_vacuum, norm_neg,
-    inner_smul_left, inner_smul_right, inner_expVec, ← Complex.exp_conj, ← Complex.exp_add,
+  rw [kickedEvolution_apply, kickedEvolution_apply, secondQuant_vacuum, weyl_vacuum, weyl_vacuum,
+    norm_neg, inner_smul_left, inner_smul_right, inner_expVec, ← Complex.exp_conj, ← Complex.exp_add,
     ← Complex.exp_add, hc, hn, Complex.ofReal_exp]
   congr 1
   push_cast
