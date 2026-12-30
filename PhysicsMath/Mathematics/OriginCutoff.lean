@@ -49,7 +49,8 @@ theorem exists_abs_deriv_smoothTransition_le :
 noncomputable def originCutoff (ε : ℝ) (y : Fin d → ℝ) : ℝ :=
   Real.smoothTransition (radius y / ε - 1)
 
-theorem originCutoff_eventuallyEq_zero {ε : ℝ} (hε : 0 < ε) : originCutoff (d := d) ε =ᶠ[𝓝 0] 0 := by
+theorem originCutoff_eventuallyEq_zero {ε : ℝ} (hε : 0 < ε) :
+    originCutoff (d := d) ε =ᶠ[𝓝 0] 0 := by
   have h : ∀ᶠ y : Fin d → ℝ in 𝓝 0, radius y < ε :=
     continuous_radius.continuousAt.eventually_lt_const (by rwa [radius_zero])
   filter_upwards [h] with y hy
@@ -89,7 +90,8 @@ theorem tendsto_originCutoff {ε : ℕ → ℝ} (hε0 : ∀ n, 0 < ε n) (hε : 
       filter_upwards [Ioi_mem_nhds h1] with x hx
         using Real.smoothTransition.one_of_one_le (le_of_lt hx)
     rw [he.deriv_eq, deriv_const]
-  rw [partialDeriv, (hasFDerivAt_originCutoff hy).fderiv, h2, zero_mul, zero_smul, _root_.zero_apply]
+  rw [partialDeriv, (hasFDerivAt_originCutoff hy).fderiv, h2, zero_mul, zero_smul,
+    _root_.zero_apply]
 
 /-- `|∂ᵢ χ_ε| ≤ C/r`, uniformly in `ε`. -/
 theorem exists_abs_partialDeriv_originCutoff_le :

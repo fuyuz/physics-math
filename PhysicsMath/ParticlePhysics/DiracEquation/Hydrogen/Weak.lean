@@ -198,7 +198,8 @@ private theorem integrable_star_dotProduct {u v : Space → SpinorIndex → ℂ}
   · rw [h0 y (not_le.1 h), indicator_of_notMem (show y ∉ {y : Space | radius y ≤ R} from h),
       star_zero, zero_dotProduct, norm_zero, mul_zero]
 
-private theorem hamiltonian_originCutoff_smul {φ : Space → SpinorIndex → ℂ} {χ : Space → ℝ} {y : Space}
+private theorem hamiltonian_originCutoff_smul {φ : Space → SpinorIndex → ℂ} {χ : Space → ℝ}
+    {y : Space}
     (hχ : DifferentiableAt ℝ χ y) (hφ : DifferentiableAt ℝ φ y) :
     diracCoulombHamiltonian M ζ (fun z => (χ z : ℂ) • φ z) y
       = (χ y : ℂ) • diracCoulombHamiltonian M ζ φ y
@@ -346,7 +347,8 @@ theorem weak_eigenfunction {u φ : Space → SpinorIndex → ℂ} (hu : ContDiff
       rw [h1, norm_zero, zero_div, indicator_of_notMem
         (show y ∉ {y : Space | radius y ≤ R} from h), mul_zero]
   obtain ⟨C, hC0, hC⟩ := exists_abs_partialDeriv_originCutoff_le
-  have hcut : ∀ n, ∫ y, ((originCutoff (ε n) y : ℂ) * (star (diracCoulombHamiltonian M ζ φ y) ⬝ᵥ u y)
+  have hcut : ∀ n, ∫ y, ((originCutoff (ε n) y : ℂ)
+          * (star (diracCoulombHamiltonian M ζ φ y) ⬝ᵥ u y)
         + ∑ i, I * (partialDeriv i (originCutoff (ε n)) y : ℝ) * c i y)
       = ∫ y, (E : ℂ) * ((originCutoff (ε n) y : ℂ) * (star (φ y) ⬝ᵥ u y)) := by
     intro n
