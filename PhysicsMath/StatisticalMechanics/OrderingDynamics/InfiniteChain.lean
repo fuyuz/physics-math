@@ -200,15 +200,6 @@ theorem tendsto_ringKernel (τ : ℝ) (k : ℤ) :
     * exp (-τ * (1 - cos (2 * π * ((m.val : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ)))) = _
   rw [e1]
 
-private theorem ringKernel_le_one {τ : ℝ} (hτ : 0 ≤ τ) : |ringKernel N 1 τ 0| ≤ 1 := by
-  have hN : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_neZero N)
-  rw [abs_of_nonneg (ringKernel_nonneg zero_le_one hτ 0), ringKernel, div_le_one hN]
-  refine (sum_le_sum (g := fun _ => (1 : ℝ)) fun m _ => ?_).trans_eq
-    (by rw [sum_const, card_univ, ZMod.card, nsmul_eq_mul, mul_one])
-  rw [mul_zero, AddChar.map_zero_eq_one, Complex.one_re, one_mul, one_mul, re_stdAddChar]
-  exact exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hτ)
-    (sub_nonneg.2 (cos_le_one _)))
-
 omit [NeZero N] in
 private theorem abs_ringSolution_one_le {u : ℝ} (hu : 0 ≤ u) {n : ℕ} :
     |ringSolution N u n| ≤ 2 * n := by
@@ -218,11 +209,7 @@ private theorem abs_ringSolution_one_le {u : ℝ} (hu : 0 ≤ u) {n : ℕ} :
   rw [ringSolution_eq_sum_wallKernel, abs_div, abs_of_pos hN, div_le_iff₀ hN]
   refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum (g := fun _ => 2 * (n : ℝ))
     fun m _ => ?_).trans_eq (by rw [sum_const, card_range, nsmul_eq_mul, mul_comm]))
-  have hw : |wallKernel n (oddAngle N m)| ≤ 2 * n := by
-    refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun j _ => (abs_add_le _ _).trans
-      (add_le_add (abs_cos_le_one _) (abs_cos_le_one _))).trans_eq ?_)
-    rw [sum_const, card_range, nsmul_eq_mul]
-    ring
+  have hw := abs_wallKernel_le n (oddAngle N m)
   rw [abs_mul, abs_of_pos (exp_pos _)]
   refine (mul_le_of_le_one_right (abs_nonneg _) (exp_le_one_iff.2 ?_)).trans hw
   exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (sub_nonneg.2 (cos_le_one _))
@@ -248,8 +235,9 @@ private theorem tendsto_ringCorrelation {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ 
     rw [uIoc_of_le hs] at hu
     have : Fact (1 < n + 1) := ⟨by omega⟩
     have hτ : 0 ≤ t + s - 2 * u := by linarith [hu.2]
-    rw [norm_mul, ZMod.val_one]
-    refine (mul_le_mul (ringKernel_le_one (N := n + 1) hτ)
+    rw [norm_mul, ZMod.val_one,
+      Real.norm_of_nonneg (ringKernel_nonneg (N := n + 1) zero_le_one hτ 0)]
+    refine (mul_le_mul (ringKernel_le_one (N := n + 1) hτ 0)
       (abs_ringSolution_one_le (N := n + 1) hu.1.le (n := 1)) (abs_nonneg _)
       zero_le_one).trans_eq ?_
     rw [Nat.cast_one, mul_one, one_mul]
@@ -295,6 +283,41 @@ theorem tendsto_responseKernel_spin
   rw [responseKernel_spin (hp n) hinv hs hsum, sub_zero, Function.comp_apply, ← hD2]
   ring
 
+/-- The probabilities of the walk on `ℤ` are nonnegative and can be summed. -/
+private theorem summable_walkKernel {τ : ℝ} (hτ : 0 ≤ τ) :
+    (∀ j : ℤ, 0 ≤ walkKernel τ j) ∧ Summable fun j : ℤ => walkKernel τ j := by
+  have hq : ∀ j : ℤ, Tendsto (fun n : ℕ => ringKernel (n + 1) 1 τ (j : ZMod (n + 1))) atTop
+      (𝓝 (walkKernel τ j)) := fun j => tendsto_ringKernel τ j
+  have hq0 : ∀ j : ℤ, 0 ≤ walkKernel τ j := fun j =>
+    ge_of_tendsto' (hq j) fun n => ringKernel_nonneg zero_le_one hτ _
+  refine ⟨hq0, summable_of_sum_le (c := 1) (fun j => hq0 j) fun u => ?_⟩
+  refine le_of_tendsto (tendsto_finsetSum u fun j _ => hq j) ?_
+  filter_upwards [eventually_ge_atTop (2 * u.sup Int.natAbs)] with n hn
+  have hinj : Set.InjOn (fun j : ℤ => (j : ZMod (n + 1))) u :=
+    injOn_intCast_zmod fun a ha b hb => by
+      have ha' := Finset.le_sup (f := Int.natAbs) ha
+      have hb' := Finset.le_sup (f := Int.natAbs) hb
+      rw [abs_lt]
+      omega
+  rw [← sum_image (f := fun k => ringKernel (n + 1) 1 τ k) hinj]
+  refine (sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun k _ _ => ?_).trans_eq
+    (sum_ringKernel (N := n + 1) τ)
+  exact ringKernel_nonneg zero_le_one hτ k
+
+/-- `D_n → D_{|j|}` for the integers `j`, taken modulo the size of the ring. -/
+private theorem tendsto_ringSolution_intCast (s : ℝ) (j : ℤ) :
+    Tendsto (fun n : ℕ => ringSolution (n + 1) s (j : ZMod (n + 1)).val) atTop
+      (𝓝 (limitDefect s j.natAbs)) := by
+  refine ((tendsto_ringSolution s j.natAbs).comp (tendsto_add_atTop_nat 1)).congr' ?_
+  filter_upwards [eventually_ge_atTop j.natAbs] with n hn
+  have hm : ringSolution (n + 1) s ((j.natAbs : ZMod (n + 1))).val
+      = ringSolution (n + 1) s j.natAbs := by
+    rw [ZMod.val_cast_of_lt (by omega)]
+  rw [Function.comp_apply, ← hm]
+  rcases Int.natAbs_eq j with h | h
+  · conv_rhs => rw [h, Int.cast_natCast]
+  · conv_rhs => rw [h, Int.cast_neg, Int.cast_natCast, ringSolution_val_neg]
+
 /-- **The series of the correlation**:
 `C(t,s) = ∑_{k ∈ ℤ} q_{t-s}(k) (1 - D_{|k|}(s))`. -/
 theorem hasSum_chainCorrelation {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
@@ -316,10 +339,7 @@ theorem hasSum_chainCorrelation {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
     have hd := isDistribution_of_solves_Ici (isRateMatrix_chainRates zero_le_one le_rfl) (hp n)
       (h0 n ▸ isDistribution_uniformSpins) hs
     rw [← one_sub_pairCorrelation_eq (hp n) (h0 n) hs, sub_sub_cancel]
-    refine (abs_sum_le_sum_abs _ _).trans_eq ?_
-    rw [← hd.sum_eq_one]
-    exact sum_congr rfl fun σ _ => by
-      rw [abs_mul, abs_mul, abs_spin, abs_spin, mul_one, mul_one, abs_of_nonneg (hd.nonneg σ)]
+    exact hd.abs_sum_mul_le fun σ => by rw [abs_mul, abs_spin, abs_spin, mul_one]
   -- the window `|k| ≤ K` of the ring
   set W : ℕ → ℕ → ℝ := fun K n => ∑ j ∈ Finset.Icc (-(K : ℤ)) K,
     ringKernel (n + 1) 1 τ (j : ZMod (n + 1))
@@ -329,78 +349,16 @@ theorem hasSum_chainCorrelation {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
   have hAlim : Tendsto A atTop (𝓝 (chainCorrelation t s)) :=
     (tendsto_ringCorrelation hs hst).congr fun n =>
       (twoTime_spin_quench (hp n) (h0 n) hs t).2.symm
-  have hq : ∀ j : ℤ, Tendsto (fun n : ℕ => ringKernel (n + 1) 1 τ (j : ZMod (n + 1))) atTop
-      (𝓝 (walkKernel τ j)) := fun j => tendsto_ringKernel τ j
-  have hD : ∀ j : ℤ, Tendsto (fun n : ℕ => ringSolution (n + 1) s (j : ZMod (n + 1)).val) atTop
-      (𝓝 (limitDefect s j.natAbs)) := by
-    intro j
-    refine ((tendsto_ringSolution s j.natAbs).comp (tendsto_add_atTop_nat 1)).congr' ?_
-    filter_upwards [eventually_ge_atTop j.natAbs] with n hn
-    have hm : ringSolution (n + 1) s ((j.natAbs : ZMod (n + 1))).val
-        = ringSolution (n + 1) s j.natAbs := by
-      rw [ZMod.val_cast_of_lt (by omega)]
-    rw [Function.comp_apply, ← hm]
-    rcases Int.natAbs_eq j with h | h
-    · conv_rhs => rw [h, Int.cast_natCast]
-    · conv_rhs => rw [h, Int.cast_neg, Int.cast_natCast, ringSolution_val_neg]
   have hWlim : ∀ K, Tendsto (W K) atTop (𝓝 (∑ j ∈ Finset.Icc (-(K : ℤ)) K, f j)) := fun K =>
-    tendsto_finsetSum _ fun j _ => (hq j).mul ((hD j).const_sub 1)
+    tendsto_finsetSum _ fun j _ =>
+      (tendsto_ringKernel τ j).mul ((tendsto_ringSolution_intCast s j).const_sub 1)
   have htail : ∀ K : ℕ, ∀ᶠ n in atTop, |A n - W K n| ≤ π ^ 2 * τ / 4 / (K + 1) := by
     intro K
     filter_upwards [eventually_ge_atTop (2 * K + 1)] with n hn
-    set S := (Finset.Icc (-(K : ℤ)) K).image (fun j : ℤ => (j : ZMod (n + 1))) with hS
-    have hinj : Set.InjOn (fun j : ℤ => (j : ZMod (n + 1))) (Finset.Icc (-(K : ℤ)) K) := by
-      intro a ha b hb hab
-      simp only [Finset.coe_Icc, Set.mem_Icc] at ha hb
-      have h := (ZMod.intCast_eq_intCast_iff_dvd_sub a b (n + 1)).1 hab
-      have h0 := Int.eq_zero_of_abs_lt_dvd h (by rw [abs_lt]; omega)
-      omega
-    have hWS : W K n = ∑ k ∈ S, ringKernel (n + 1) 1 τ k * (1 - ringSolution (n + 1) s k.val) :=
-      (sum_image (f := fun k => ringKernel (n + 1) 1 τ k * (1 - ringSolution (n + 1) s k.val))
-        hinj).symm
-    have hfar : ∀ k ∈ Finset.univ \ S, ((K : ℝ) + 1) ≤ (k.valMinAbs : ℝ) ^ 2 := by
-      intro k hk
-      have h : (K : ℤ) + 1 ≤ |k.valMinAbs| := by
-        by_contra hc
-        have hc' := abs_le.1 (show |k.valMinAbs| ≤ K by omega)
-        exact (Finset.mem_sdiff.1 hk).2 (Finset.mem_image.2
-          ⟨k.valMinAbs, Finset.mem_Icc.2 hc', ZMod.coe_valMinAbs k⟩)
-      have h2 : (K : ℤ) + 1 ≤ k.valMinAbs ^ 2 := by
-        rw [← sq_abs]
-        exact h.trans (le_self_pow₀ (by omega) two_ne_zero)
-      exact_mod_cast h2
-    have hsplit : A n - W K n
-        = ∑ k ∈ Finset.univ \ S, ringKernel (n + 1) 1 τ k * (1 - ringSolution (n + 1) s k.val) := by
-      rw [hWS, hA, sum_sdiff_eq_sub (Finset.subset_univ S)]
-    rw [hsplit, le_div_iff₀ (by positivity)]
-    refine le_trans ?_ (sum_ringKernel_mul_sq_le (N := n + 1) hτ0)
-    refine (mul_le_mul_of_nonneg_right (abs_sum_le_sum_abs _ _) (by positivity)).trans ?_
-    rw [sum_mul]
-    refine (sum_le_sum fun k hk => ?_).trans (sum_le_sum_of_subset_of_nonneg sdiff_subset
-      fun k _ _ => mul_nonneg (ringKernel_nonneg zero_le_one hτ0 k) (sq_nonneg _))
-    rw [abs_mul, abs_of_nonneg (ringKernel_nonneg zero_le_one hτ0 k)]
-    exact mul_le_mul (mul_le_of_le_one_right (ringKernel_nonneg zero_le_one hτ0 k) (hC n k))
-      (hfar k hk) (by positivity) (ringKernel_nonneg zero_le_one hτ0 k)
-  -- the walk on `ℤ` and the bound of the correlation
-  have hq0 : ∀ j : ℤ, 0 ≤ walkKernel τ j := fun j =>
-    ge_of_tendsto' (hq j) fun n => ringKernel_nonneg zero_le_one hτ0 _
+    exact abs_sum_ringKernel_sub_window_le (N := n + 1) hτ0 (hC n) (by omega)
   have hD1 : ∀ j : ℤ, |1 - limitDefect s j.natAbs| ≤ 1 := fun j =>
-    le_of_tendsto' ((hD j).const_sub 1).abs fun n => hC n _
-  have hqsum : Summable fun j : ℤ => walkKernel τ j := by
-    refine summable_of_sum_le (c := 1) (fun j => hq0 j) fun u => ?_
-    refine le_of_tendsto (tendsto_finsetSum u fun j _ => hq j) ?_
-    filter_upwards [eventually_ge_atTop (2 * u.sup Int.natAbs)] with n hn
-    have hinj : Set.InjOn (fun j : ℤ => (j : ZMod (n + 1))) u := by
-      intro a ha b hb hab
-      have ha' := Finset.le_sup (f := Int.natAbs) ha
-      have hb' := Finset.le_sup (f := Int.natAbs) hb
-      have h := (ZMod.intCast_eq_intCast_iff_dvd_sub a b (n + 1)).1 hab
-      have h0 := Int.eq_zero_of_abs_lt_dvd h (by rw [abs_lt]; omega)
-      omega
-    rw [← sum_image (f := fun k => ringKernel (n + 1) 1 τ k) hinj]
-    refine (sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun k _ _ => ?_).trans_eq
-      (sum_ringKernel (N := n + 1) τ)
-    exact ringKernel_nonneg zero_le_one hτ0 k
+    le_of_tendsto' ((tendsto_ringSolution_intCast s j).const_sub 1).abs fun n => hC n _
+  obtain ⟨hq0, hqsum⟩ := summable_walkKernel hτ0
   have hfsum : Summable f := by
     refine Summable.of_norm_bounded hqsum fun j => ?_
     rw [hf, norm_mul, Real.norm_of_nonneg (hq0 j)]

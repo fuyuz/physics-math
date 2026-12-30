@@ -86,8 +86,7 @@ theorem tendsto_mul_wallDensity_atTop : Tendsto (fun t => t * wallDensity t) atT
   rw [← mul_assoc, mul_self_sqrt ht]
 
 /-- `|wallKernel n y| ≤ 2n`. -/
-private theorem abs_wallKernel_le (n : ℕ) (y : ℝ) :
-    |wallKernel n y| ≤ 2 * n := by
+theorem abs_wallKernel_le (n : ℕ) (y : ℝ) : |wallKernel n y| ≤ 2 * n := by
   refine (abs_sum_le_sum_abs _ _).trans ?_
   refine (sum_le_sum fun j _ => (abs_add_le _ _).trans
     (add_le_add (abs_cos_le_one _) (abs_cos_le_one _))).trans_eq ?_
@@ -100,7 +99,7 @@ theorem tendsto_limitDefect_scaling {α : Type*} {l : Filter α} [l.IsCountablyG
     {T : α → ℝ} {R : α → ℕ} {x : ℝ} (hT : Tendsto T l atTop)
     (hR : Tendsto (fun a => R a / √(T a)) l (𝓝 x)) :
     Tendsto (fun a => limitDefect (T a) (R a)) l
-      (𝓝 (∫ u in (0 : ℝ)..x, exp (-u ^ 2 / (4 * 1)) / √(π * 1))) := by
+      (𝓝 (∫ u in (0 : ℝ)..x, exp (-u ^ 2 / 4) / √π)) := by
   set F : α → ℝ → ℝ := fun a u => (Ioc 0 (π * √(T a))).indicator
     (fun u => wallKernel (R a) (u / √(T a)) / √(T a)
       * exp (-(2 * T a) * (1 - cos (u / √(T a))))) u with hF
@@ -206,6 +205,7 @@ theorem tendsto_limitDefect_scaling {α : Type*} {l : Filter α} [l.IsCountablyG
     rw [MeasureTheory.integral_const_mul, gaussianSine]
     ring
   rw [e, gaussianSine_eq_integral one_pos] at h
+  simp only [mul_one] at h
   refine h.congr' ?_
   filter_upwards [hT.eventually_gt_atTop 0] with a ha using heq a ha
 
