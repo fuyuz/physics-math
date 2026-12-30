@@ -115,7 +115,8 @@ theorem norm_le_of_perturbed_oscillator [CompleteSpace E] {θ θ' μ : ℝ → �
         ((hθ t ht').cos.smul (hy t ht'))).congr_deriv ?_
       module
     have iP : IntervalIntegrable (fun t => -(sin (θ t) • f t)) volume a x :=
-      (((continuous_sin.comp_continuousOn (hθc.mono hsub)).smul (hf.mono hsub)).neg).intervalIntegrable
+      (((continuous_sin.comp_continuousOn (hθc.mono hsub)).smul
+        (hf.mono hsub)).neg).intervalIntegrable
     have iQ : IntervalIntegrable (fun t => cos (θ t) • f t) volume a x :=
       ((continuous_cos.comp_continuousOn (hθc.mono hsub)).smul (hf.mono hsub)).intervalIntegrable
     have eP := intervalIntegral.integral_eq_sub_of_hasDerivAt dP iP

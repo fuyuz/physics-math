@@ -176,9 +176,6 @@ theorem action_mono {t x : ℝ} (ht : t ∈ Icc a b) (hx : x ∈ Icc a b) (htx :
   rw [← h] at h0
   exact sub_nonneg.1 h0
 
-theorem control_nonneg {x : ℝ} (hx : a ≤ x) : 0 ≤ P.control x :=
-  intervalIntegral.integral_nonneg hx fun _ _ => abs_nonneg _
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- `u = √p ψ`. -/
@@ -189,10 +186,6 @@ noncomputable def scaledDeriv (ψ φ : ℝ → E) (x : ℝ) : E := P.amp x • �
 
 theorem scaled_eq_inv_amp (ψ : ℝ → E) (x : ℝ) : P.scaled ψ x = (P.amp x)⁻¹ • ψ x := by
   rw [scaled, amp, inv_inv]
-
-theorem amp_smul_scaled (ψ : ℝ → E) {x : ℝ} (hx : x ∈ Icc a b) :
-    P.amp x • P.scaled ψ x = ψ x := by
-  rw [scaled_eq_inv_amp, smul_smul, mul_inv_cancel₀ (P.amp_pos hx).ne', one_smul]
 
 variable {ψ φ : ℝ → E}
 

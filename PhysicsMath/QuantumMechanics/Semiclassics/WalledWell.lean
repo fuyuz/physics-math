@@ -157,6 +157,7 @@ private theorem zeros_eq {ħ E : ℝ} {ψ φ : ℝ → ℂ} (h : IsStationarySta
 noncomputable def endAngle (ħ E : ℝ) : ℝ :=
   prueferAngle (waveCoefficient W.mass ħ W.V E) 1 (W.sol ħ E) (W.solDeriv ħ E) W.width
 
+/-- Zeros of the real solution in terms of Prüfer's angle. -/
 theorem pruefer_facts (ħ E : ℝ) :
     (∀ x, Real.sin (prueferAngle (waveCoefficient W.mass ħ W.V E) 1 (W.sol ħ E)
         (W.solDeriv ħ E) x) = 0 ↔ W.sol ħ E x = 0) ∧

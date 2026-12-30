@@ -491,10 +491,14 @@ theorem continuous_endAngle (W : WalledWell) (ħ : ℝ) : Continuous (W.endAngle
 `[S(E₁), S(E₂)]`, there is exactly one energy in `[E₁, E₂]` with a wave function with `n`
 zeros. -/
 theorem existsUnique_hasLevel {ħ E₁ E₂ C : ℝ} {n : ℕ} (hħ : 0 < ħ) (h12 : E₁ ≤ E₂)
-    (h₁ : ∀ x ∈ Icc 0 W.width, W.V x < E₁) (h₂ : ∀ x ∈ Icc 0 W.width, W.V x < E₂)
-    (C₁ : (W.momentum h₁).control W.width ≤ C) (C₂ : (W.momentum h₂).control W.width ≤ C)
+    (h₁ : ∀ x ∈ Icc 0 W.width, W.V x < E₁)
+    (hC : ∀ (E : ℝ) (_ : E₁ ≤ E) (hE : ∀ x ∈ Icc 0 W.width, W.V x < E),
+      (W.momentum hE).control W.width ≤ C)
     (low : W.action E₁ ≤ n * π * ħ - C * ħ ^ 2) (high : n * π * ħ + C * ħ ^ 2 ≤ W.action E₂) :
     ∃! E, E ∈ Icc E₁ E₂ ∧ W.HasLevel ħ E n := by
+  have h₂ : ∀ x ∈ Icc 0 W.width, W.V x < E₂ := fun x hx => (h₁ x hx).trans_le h12
+  have C₁ := hC E₁ le_rfl h₁
+  have C₂ := hC E₂ h12 h₂
   have est : ∀ (E : ℝ) (hE : ∀ x ∈ Icc 0 W.width, W.V x < E),
       (W.momentum hE).control W.width ≤ C →
       |W.phase ħ (W.momentum hE) E - W.action E / ħ| ≤ C * ħ := fun E hE hC => by
@@ -549,8 +553,7 @@ theorem existsUnique_eigenvalue_near {ħ E₁ E₂ C : ℝ} {n : ℕ} (hħ : 0 <
     ∃! E, E ∈ Icc E₁ E₂ ∧ W.IsEigenvalue ħ E ∧ |W.action E - n * π * ħ| ≤ C * ħ ^ 2 := by
   have above : ∀ E, E₁ ≤ E → ∀ x ∈ Icc 0 W.width, W.V x < E := fun E h x hx =>
     (h₁ x hx).trans_le h
-  obtain ⟨E, ⟨hE, hl⟩, uniq⟩ := existsUnique_hasLevel (C := C) hħ h12 h₁ (above E₂ h12)
-    (hC E₁ le_rfl h₁) (hC E₂ h12 (above E₂ h12)) low high
+  obtain ⟨E, ⟨hE, hl⟩, uniq⟩ := existsUnique_hasLevel (C := C) hħ h12 h₁ hC low high
   refine ⟨E, ⟨hE, (W.isEigenvalue_iff_exists_hasLevel ħ E).2 ⟨n, hl⟩,
     abs_action_sub_le hħ (above E hE.1) (hC E hE.1 (above E hE.1)) hl⟩,
     fun E' ⟨hE', ev, near⟩ => ?_⟩

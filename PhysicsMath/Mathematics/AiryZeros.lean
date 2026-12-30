@@ -114,9 +114,6 @@ theorem airyZeta_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ airyZeta x :=
 theorem airyZeta_strictMonoOn : StrictMonoOn airyZeta (Ici 0) := fun _ ha _ _ hab =>
   mul_lt_mul_of_pos_left (Real.rpow_lt_rpow ha hab (by norm_num)) (by norm_num)
 
-theorem continuous_airyZeta : Continuous airyZeta :=
-  continuous_const.mul (Real.continuous_rpow_const (by norm_num))
-
 /-- `ζ² = (4/9) x³`. -/
 theorem airyZeta_sq {x : ℝ} (hx : 0 ≤ x) : airyZeta x ^ 2 = 4 / 9 * x ^ 3 := by
   have e : (x ^ (3 / 2 : ℝ)) ^ 2 = x ^ 3 := by

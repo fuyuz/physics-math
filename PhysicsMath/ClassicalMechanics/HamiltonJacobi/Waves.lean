@@ -58,7 +58,8 @@ noncomputable def phaseResidual (m : ℝ) (V S : (Fin (d + 1) → ℝ) → ℝ) 
 /-- The left-hand side of the **transport equation**, `∂_t A + ∇A·∇S/m + A ΔS/2m`. -/
 noncomputable def transport (m : ℝ) (S : (Fin (d + 1) → ℝ) → ℝ)
     (A : (Fin (d + 1) → ℝ) → ℂ) (x : Fin (d + 1) → ℝ) : ℂ :=
-  partialDeriv 0 A x + (∑ i : Fin d, partialDeriv i.succ A x * ((partialDeriv i.succ S x : ℝ) : ℂ)) / m
+  partialDeriv 0 A x
+    + (∑ i : Fin d, partialDeriv i.succ A x * ((partialDeriv i.succ S x : ℝ) : ℂ)) / m
     + A x * ((spatialLaplacian S x : ℝ) : ℂ) / (2 * m)
 
 /-- **The residual of Schrödinger's equation** for `A e^{iS/ħ}`, ordered by powers of `ħ`. -/
@@ -102,14 +103,16 @@ theorem residual_semiclassicalWave (hħ : ħ ≠ 0) (hm : m ≠ 0) (hS : ContDif
     have b : DifferentiableAt ℝ (fun y => ((partialDeriv i θ y : ℝ) : ℂ)) x :=
       ofRealCLM.differentiable.comp (dpθ i) x
     have c : DifferentiableAt ℝ (fun y => I * ((partialDeriv i θ y : ℝ) : ℂ)) x := b.const_mul _
-    have e : DifferentiableAt ℝ (fun y => I * ((partialDeriv i θ y : ℝ) : ℂ) * A y) x := c.mul (dA x)
+    have e : DifferentiableAt ℝ (fun y => I * ((partialDeriv i θ y : ℝ) : ℂ) * A y) x :=
+      c.mul (dA x)
     rw [h1, partialDeriv_mul_exp_I ((dpA i x).fun_add e) (dθ x), partialDeriv_add (dpA i x) e,
       partialDeriv_mul c (dA x), partialDeriv_mul (differentiableAt_const _) b,
       partialDeriv_const, zero_mul, zero_add, partialDeriv_ofReal (dpθ i x)]
     linear_combination ((partialDeriv i θ x : ℝ) : ℂ) ^ 2 * A x * exp ((θ x : ℂ) * I) * I_sq
   have lap : spatialLaplacian (semiclassicalWave ħ S A) x
       = (spatialLaplacian A x
-          + I * (2 * ((∑ i : Fin d, partialDeriv i.succ A x * ((partialDeriv i.succ S x : ℝ) : ℂ)) / ħ)
+          + I * (2 * ((∑ i : Fin d,
+              partialDeriv i.succ A x * ((partialDeriv i.succ S x : ℝ) : ℂ)) / ħ)
             + A x * (((spatialLaplacian S x : ℝ) : ℂ) / ħ))
           - A x * ((∑ i : Fin d, ((partialDeriv i.succ S x : ℝ) : ℂ) ^ 2) / (ħ : ℂ) ^ 2))
         * exp ((θ x : ℂ) * I) := by
