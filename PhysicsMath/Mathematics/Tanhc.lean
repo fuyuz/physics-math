@@ -23,7 +23,7 @@ Pure analysis; no physical assumption is used.
 
 ## Main results
 - `strictAntiOn_tanhc`, `continuous_tanhc`, `abs_mul_tanhc_lt_one`
-- `strictMono_tanh`, `tanh_le_self`
+- `strictMono_tanh`, `tanh_le_self`, `abs_tanh_sub_tanh_le`
 - `hasDerivAt_logCoshSqrt`, `analyticAt_logCoshSqrt`
 - `deriv_deriv_logCoshSqrt_neg`, `deriv_deriv_logCoshSqrt_zero`
 - the limits of `tanh`, `cosh` and `1 / cosh` at infinity
@@ -51,6 +51,38 @@ theorem strictMono_tanh : StrictMono Real.tanh :=
     rw [(hasDerivAt_tanh x).deriv]
     have := cosh_pos x
     positivity
+
+/-- **`tanh` changes by at most `2 tanh(|x - y| / 2)`** between `x` and `y`: the change is largest
+if the two points lie symmetrically about `0`. -/
+theorem abs_tanh_sub_tanh_le (x y : ℝ) : |tanh x - tanh y| ≤ 2 * tanh (|x - y| / 2) := by
+  wlog hyx : y ≤ x generalizing x y with H
+  · rw [abs_sub_comm, abs_sub_comm x]
+    exact H y x (le_of_not_ge hyx)
+  obtain ⟨a, m, hx, hy⟩ : ∃ a m : ℝ, x = m + a ∧ y = m - a :=
+    ⟨(x - y) / 2, (x + y) / 2, by ring, by ring⟩
+  have ha : 0 ≤ a := by linarith
+  have hd : |x - y| / 2 = a := by
+    rw [abs_of_nonneg (sub_nonneg.2 hyx), hx, hy]
+    ring
+  rw [abs_of_nonneg (sub_nonneg.2 (strictMono_tanh.monotone hyx)), hd, hx, hy]
+  have hc1 := cosh_pos (m + a)
+  have hc2 := cosh_pos (m - a)
+  have hca := cosh_pos a
+  have hdiff : tanh (m + a) - tanh (m - a) = sinh (2 * a) / (cosh (m + a) * cosh (m - a)) := by
+    have e : 2 * a = (m + a) - (m - a) := by ring
+    rw [tanh_eq_sinh_div_cosh, tanh_eq_sinh_div_cosh, div_sub_div _ _ hc1.ne' hc2.ne', e,
+      sinh_sub (m + a) (m - a)]
+  have hprod : cosh a ^ 2 ≤ cosh (m + a) * cosh (m - a) := by
+    have e : cosh (m + a) * cosh (m - a) = cosh a ^ 2 + sinh m ^ 2 := by
+      rw [cosh_add, cosh_sub]
+      linear_combination (cosh a ^ 2) * cosh_sq_sub_sinh_sq m
+        + (sinh m ^ 2) * cosh_sq_sub_sinh_sq a
+    rw [e]
+    linarith [sq_nonneg (sinh m)]
+  rw [hdiff, sinh_two_mul, tanh_eq_sinh_div_cosh]
+  refine (div_le_div_of_nonneg_left (mul_nonneg (mul_nonneg zero_le_two
+    (sinh_nonneg_iff.2 ha)) hca.le) (pow_pos hca 2) hprod).trans_eq ?_
+  field_simp
 
 /-- `tanh x → 1` as `x → ∞`. -/
 theorem tendsto_tanh_atTop : Tendsto Real.tanh atTop (𝓝 1) := by

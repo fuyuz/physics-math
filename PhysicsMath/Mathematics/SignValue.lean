@@ -51,4 +51,27 @@ theorem exp_mul_signValue (k : ℝ) (u : ℤˣ) :
   · simp [cosh_add_sinh]
   · simp [← sub_eq_add_neg, cosh_sub_sinh]
 
+/-- A function of finitely many signs that changes by at most `d_j` when the sign `j` is reversed
+changes by at most `∑_j d_j` between any two configurations. -/
+theorem abs_sub_le_sum_of_update_neg {V : Type*} [Fintype V] [DecidableEq V]
+    {f : (V → ℤˣ) → ℝ} {d : V → ℝ} (h : ∀ j σ, |f (Function.update σ j (-σ j)) - f σ| ≤ d j)
+    (σ τ : V → ℤˣ) : |f τ - f σ| ≤ ∑ j, d j := by
+  have key : ∀ s : Finset V, |f (s.piecewise τ σ) - f σ| ≤ ∑ j ∈ s, d j := by
+    intro s
+    induction s using Finset.induction with
+    | empty => simp
+    | insert j s hj ih =>
+      rw [Finset.sum_insert hj, Finset.piecewise_insert]
+      refine (abs_sub_le _ (f (s.piecewise τ σ)) _).trans (add_le_add ?_ ih)
+      have hσ : s.piecewise τ σ j = σ j := s.piecewise_eq_of_notMem _ _ hj
+      rcases eq_or_ne (τ j) (σ j) with e | e
+      · rw [e, ← hσ, Function.update_eq_self, sub_self, abs_zero]
+        exact (abs_nonneg _).trans (h j σ)
+      · have e' : τ j = -s.piecewise τ σ j := by
+          rw [hσ]
+          exact Int.units_ne_iff_eq_neg.1 e
+        rw [e']
+        exact h j _
+  simpa using key Finset.univ
+
 end PhysicsMath.Mathematics

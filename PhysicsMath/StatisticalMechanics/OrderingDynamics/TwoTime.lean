@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
+public import PhysicsMath.StatisticalMechanics.ExclusionProcesses.Moves
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Expectations
 
 /-!
@@ -24,6 +25,8 @@ property of the process; it is the definition `twoTime` here.
 
 ## Main results
 - `hasDerivAt_transitionOp`, `transitionOp_unique`
+- `backwardOp_moveRates`: the generator of rates given by moves
+- `transitionOp_comp_of_invariant`: a symmetry of the rates commutes with the semigroup
 - `sum_mul_eq_transitionOp`: `∑ p_t f = ∑ p_s (P_{t-s} f)`
 -/
 
@@ -54,6 +57,13 @@ noncomputable def backwardOp (r : ι → ι → ℝ) : (ι → ℝ) →L[ℝ] (�
 theorem backwardOp_apply (r : ι → ι → ℝ) (f : ι → ℝ) (x : ι) :
     backwardOp r f x = ∑ y, r x y * (f y - f x) := (rfl)
 
+/-- The generator of rates that are given by moves. -/
+theorem backwardOp_moveRates {μ : Type*} [Fintype μ] [DecidableEq ι] (f : μ → ι → ι)
+    (c : μ → ι → ℝ) (g : ι → ℝ) (x : ι) :
+    backwardOp (ExclusionProcesses.moveRates f c) g x
+      = ExclusionProcesses.generatorOn f c g x := by
+  rw [backwardOp_apply, ExclusionProcesses.sum_moveRates_mul_sub]
+
 /-- The semigroup `P_τ = e^{τL}` of the observables. -/
 noncomputable def transitionOp (r : ι → ι → ℝ) (τ : ℝ) : (ι → ℝ) →L[ℝ] (ι → ℝ) :=
   exp (τ • backwardOp r)
@@ -77,6 +87,17 @@ theorem transitionOp_unique {r : ι → ι → ℝ} {u : ℝ → ι → ℝ} {f 
     (fun _ => (backwardOp r).lipschitzWith.lipschitzOnWith) (fun τ => ⟨hu τ, mem_univ _⟩)
     (g := fun τ => transitionOp r τ f) (fun τ => ⟨hasDerivAt_transitionOp r f τ, mem_univ _⟩)
     (by rw [h0, transitionOp_zero])) τ
+
+/-- **A symmetry of the rates commutes with the semigroup.** -/
+theorem transitionOp_comp_of_invariant {r : ι → ι → ℝ} (e : ι ≃ ι)
+    (he : ∀ x y, r (e x) (e y) = r x y) (f : ι → ℝ) (τ : ℝ) :
+    transitionOp r τ (f ∘ e) = transitionOp r τ f ∘ e := by
+  refine (transitionOp_unique (u := fun τ => transitionOp r τ f ∘ e)
+    (by simp only [transitionOp_zero]) (fun τ => hasDerivAt_pi.2 fun x => ?_) τ).symm
+  refine (hasDerivAt_pi.1 (hasDerivAt_transitionOp r f τ) (e x)).congr_deriv ?_
+  simp only [backwardOp_apply, Function.comp_apply]
+  rw [← Equiv.sum_comp e]
+  simp only [he]
 
 variable [DecidableEq ι]
 

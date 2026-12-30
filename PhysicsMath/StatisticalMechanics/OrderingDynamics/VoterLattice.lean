@@ -120,12 +120,8 @@ private theorem solves_torusShift
   have hσ : σ = torusShift k τ := by rw [hτ, Equiv.apply_symm_apply]
   have hgen : ∀ (σ : (Fin d → ZMod L) → ℤˣ) (f : ((Fin d → ZMod L) → ℤˣ) → ℝ),
       ∑ σ', voterRates (torusCouplings d L) σ σ' * (f σ' - f σ)
-        = ∑ x, voterRate (torusCouplings d L) x σ * (f (flipSpin x σ) - f σ) := by
-    intro σ f
-    unfold voterRates moveRates
-    simp only [sum_mul, ite_mul, zero_mul]
-    rw [sum_comm]
-    exact sum_congr rfl fun x _ => by rw [sum_ite_eq, ite_eq_left (Finset.mem_univ _)]
+        = ∑ x, voterRate (torusCouplings d L) x σ * (f (flipSpin x σ) - f σ) := fun σ f =>
+    sum_moveRates_mul_sub flipSpin (voterRate _) f σ
   have hflip : ∀ x, (torusShift k).symm (flipSpin x σ) = flipSpin (x + k) τ := by
     intro x
     rw [Equiv.symm_apply_eq, torusShift_flipSpin, add_sub_cancel_right, ← hσ]

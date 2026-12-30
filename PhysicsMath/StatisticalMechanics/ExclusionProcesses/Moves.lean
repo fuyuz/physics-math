@@ -59,7 +59,8 @@ theorem isRateMatrix_moveRates (hc : ∀ m η, 0 ≤ c m η) : IsRateMatrix (mov
     split_ifs
     exacts [hc m η, le_rfl]
 
-private theorem sum_moveRates_mul_sub (η : S) :
+/-- The generator on observables of the rate matrix of the moves is `generatorOn`. -/
+theorem sum_moveRates_mul_sub (f : μ → S → S) (c : μ → S → ℝ) (g : S → ℝ) (η : S) :
     ∑ η', moveRates f c η η' * (g η' - g η) = generatorOn f c g η := by
   simp only [moveRates, sum_mul, ite_mul, zero_mul]
   rw [sum_comm]

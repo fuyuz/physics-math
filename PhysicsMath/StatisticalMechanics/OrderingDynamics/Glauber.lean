@@ -89,6 +89,30 @@ theorem flipSpin_involutive (i : V) : Function.Involutive (flipSpin i) := fun σ
   · simp [flipSpin]
   · simp [flipSpin, Function.update_of_ne h]
 
+omit [Fintype V] [DecidableEq V] in
+@[simp] theorem spin_neg (σ : V → ℤˣ) (i : V) : spin (-σ) i = -spin σ i := by
+  simp [spin, signValue_neg]
+
+omit [Fintype V] in
+theorem flipSpin_comm (i j : V) (σ : V → ℤˣ) :
+    flipSpin i (flipSpin j σ) = flipSpin j (flipSpin i σ) := by
+  rcases eq_or_ne i j with rfl | hij
+  · rfl
+  funext k
+  unfold flipSpin
+  simp only [Function.update_apply, hij, hij.symm, ite_false]
+  split_ifs with h1 h2
+  · exact absurd (h1.symm.trans h2) hij
+  all_goals rfl
+
+omit [Fintype V] in
+theorem flipSpin_neg (i : V) (σ : V → ℤˣ) : flipSpin i (-σ) = -flipSpin i σ := by
+  funext j
+  unfold flipSpin
+  rcases eq_or_ne j i with rfl | h
+  · simp
+  · simp [Function.update_of_ne h]
+
 variable (J : V → V → ℝ) (h : V → ℝ) (β : ℝ)
 
 /-- The **local field** `∑_{j ≠ i} J_ij σ_j + h_i` at the site `i`. -/
@@ -119,6 +143,13 @@ theorem glauberRate_pos (i : V) (σ : V → ℤˣ) : 0 < glauberRate J h β i σ
   have h2 := (abs_lt.1 h1).2
   unfold glauberRate
   linarith
+
+/-- Without a field the rates do not change if all spins are reversed. -/
+theorem glauberRate_neg (i : V) (σ : V → ℤˣ) :
+    glauberRate J 0 β i (-σ) = glauberRate J 0 β i σ := by
+  have hf : localField J 0 (-σ) i = -localField J 0 σ i := by
+    simp [localField]
+  simp [glauberRate, hf]
 
 theorem isRateMatrix_glauberRates : IsRateMatrix (glauberRates J h β) :=
   isRateMatrix_moveRates fun i σ => (glauberRate_pos J h β i σ).le

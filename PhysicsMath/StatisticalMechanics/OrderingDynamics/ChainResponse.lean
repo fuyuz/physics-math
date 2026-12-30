@@ -61,14 +61,8 @@ theorem transitionOp_spin (γ τ : ℝ) (i : ZMod N) :
       = ∑ k, q (i - k) * (-spin σ k + γ / 2 * (spin σ (k - 1) + spin σ (k + 1))) := by
     have h1 : ∀ k, ∑ τ', chainRates γ σ τ' * (spin τ' k - spin σ k)
         = -spin σ k + γ / 2 * (spin σ (k - 1) + spin σ (k + 1)) := fun k => by
-      have h2 : ∑ τ', chainRates γ σ τ' * (spin τ' k - spin σ k)
-          = generatorOn flipSpin (chainRate γ) (fun σ => spin σ k) σ := by
-        unfold chainRates moveRates generatorOn
-        simp only [sum_mul, ite_mul, zero_mul]
-        rw [sum_comm]
-        exact sum_congr rfl fun m _ => by
-          rw [sum_ite_eq univ (flipSpin m σ), ite_eq_left (Finset.mem_univ _)]
-      rw [h2, generatorOn_spin, chainRate]
+      rw [chainRates, sum_moveRates_mul_sub flipSpin (chainRate γ) (fun σ => spin σ k),
+        generatorOn_spin, chainRate]
       linear_combination (γ / 2) * (spin σ (k - 1) + spin σ (k + 1)) * spin_mul_self σ k
     rw [backwardOp_apply]
     simp only [← sum_sub_distrib, ← mul_sub, mul_sum]
@@ -295,12 +289,10 @@ theorem responseKernel_spin (hp : SolvesMasterEquation (fun _ => chainRates γ) 
     have h2 : ∑ τ', fieldRatesDeriv γ j σ τ' * (u τ' - u σ)
         = (-(spin σ j / 2) * (1 - (γ / 2 * (spin σ (j - 1) + spin σ (j + 1))) ^ 2))
           * (u (flipSpin j σ) - u σ) := by
-      unfold fieldRatesDeriv moveRates
-      simp only [sum_mul, ite_mul, zero_mul]
-      rw [sum_comm, sum_eq_single j]
-      · simp only [ite_true, sum_ite_eq, Finset.mem_univ]
+      rw [fieldRatesDeriv, sum_moveRates_mul_sub, generatorOn, sum_eq_single j]
+      · simp only [ite_true]
       · intro m _ hm
-        simp only [ite_eq_right hm, ite_self, sum_const_zero]
+        rw [ite_eq_right hm, zero_mul]
       · exact fun h => absurd (Finset.mem_univ j) h
     have h3 : u (flipSpin j σ) - u σ = -2 * q * spin σ j := by
       simp only [hu, ← sum_sub_distrib, ← mul_sub]
