@@ -186,8 +186,11 @@ theorem meanSignal_periodicDistribution (α ε ω t : ℝ) :
   ring
 
 /-- The periodic mean is at most `1` in absolute value if `|ε| ≤ α₀`. -/
-theorem abs_periodicMean_le_one (hα : 0 < α) (h : |ε| ≤ α) (ω t : ℝ) :
+theorem abs_periodicMean_le_one (h : |ε| ≤ α) (ω t : ℝ) :
     |periodicMean α ε ω t| ≤ 1 := by
+  rcases ((abs_nonneg ε).trans h).eq_or_lt with hα | hα
+  · have hε : ε = 0 := abs_nonpos_iff.1 (h.trans_eq hα.symm)
+    simp [periodicMean, hε]
   have hle : α ≤ √(α ^ 2 + ω ^ 2) := by
     conv_lhs => rw [← sqrt_sq hα.le]
     exact sqrt_le_sqrt (le_add_of_nonneg_right (sq_nonneg ω))
@@ -195,12 +198,12 @@ theorem abs_periodicMean_le_one (hα : 0 < α) (h : |ε| ≤ α) (ω t : ℝ) :
   rw [periodicMean_eq_cos hα, abs_div, abs_mul, abs_of_pos hpos, div_le_one hpos]
   exact (mul_le_of_le_one_right (abs_nonneg _) (abs_cos_le_one _)).trans (h.trans hle)
 
-theorem isDistribution_periodicDistribution (hα : 0 < α) (h : |ε| ≤ α) (ω t : ℝ) :
+theorem isDistribution_periodicDistribution (h : |ε| ≤ α) (ω t : ℝ) :
     IsDistribution (periodicDistribution α ε ω t) := by
   refine ⟨fun x => ?_, sum_periodicDistribution α ε ω t⟩
   have h1 : |signValue x * periodicMean α ε ω t| ≤ 1 := by
     rw [abs_mul, abs_signValue, one_mul]
-    exact abs_periodicMean_le_one hα h ω t
+    exact abs_periodicMean_le_one h ω t
   have h2 := (abs_le.1 h1).1
   unfold periodicDistribution
   linarith
