@@ -262,12 +262,13 @@ theorem exists_forall_norm_gt_of_one_lt (hσ : 0 < σ) (hr1 : 1 < r) :
 noncomputable def lorenzConvection (r b ε : ℝ) : Fin 3 → ℝ :=
   ![ε * √(b * (r - 1)), ε * √(b * (r - 1)), r - 1]
 
-/-- **The steady states** for `r > 1`: rest, and convection in either sense. -/
-theorem lorenzField_eq_zero_iff (hσ : σ ≠ 0) (hr : 1 < r) (hb : 0 < b) (w : Fin 3 → ℝ) :
+/-- **The steady states** for `r ≥ 1`: rest, and convection in either sense (both equal to rest at
+`r = 1`). -/
+theorem lorenzField_eq_zero_iff (hσ : σ ≠ 0) (hr : 1 ≤ r) (hb : 0 < b) (w : Fin 3 → ℝ) :
     lorenzField σ r b w = 0
       ↔ w = 0 ∨ w = lorenzConvection r b 1 ∨ w = lorenzConvection r b (-1) := by
   set s := √(b * (r - 1)) with hs
-  have hs2 : s ^ 2 = b * (r - 1) := sq_sqrt (mul_nonneg hb.le (sub_nonneg.2 hr.le))
+  have hs2 : s ^ 2 = b * (r - 1) := sq_sqrt (mul_nonneg hb.le (sub_nonneg.2 hr))
   have hvec : w = ![w 0, w 1, w 2] := by
     funext i
     fin_cases i <;> rfl
