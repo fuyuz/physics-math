@@ -96,7 +96,7 @@ private theorem integrable_prod_coordinates {φ : Fin N → Fin 3 → ℝ → �
     fun i => Integrable.fintype_prod_dep (hφ i)
 
 /-- The Boltzmann factor factorizes over the momentum components. -/
-private theorem exp_gasEnergy (M β : ℝ) (x : Coordinates N × Coordinates N) :
+theorem exp_gasEnergy (M β : ℝ) (x : Coordinates N × Coordinates N) :
     exp (-β * gasEnergy M x) = ∏ i, ∏ a, exp (-(β / (2 * M)) * x.2 i a ^ 2) := by
   simp only [← exp_sum, gasEnergy, Finset.mul_sum]
   exact congrArg _ (Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun a _ => by ring)
@@ -111,6 +111,16 @@ private theorem isFiniteMeasure_region (hΛ : volume Λ ≠ ⊤) :
   refine ⟨?_⟩
   rw [Measure.restrict_apply_univ, volume_pi_pi]
   exact ENNReal.prod_lt_top fun _ _ => hΛ.lt_top
+
+/-- The integral over phase space of a function of the positions times a function of the
+momenta. -/
+theorem integral_gasMeasure_prod (hh : 0 < h) (F G : Coordinates N → ℝ) :
+    ∫ x, F x.1 * G x.2 ∂gasMeasure N h Λ
+      = (∫ q in Set.univ.pi fun _ : Fin N => Λ, F q) * (∫ p, G p)
+        / (N.factorial * h ^ (3 * N)) := by
+  have hc : (0 : ℝ) ≤ ((N.factorial : ℝ) * h ^ (3 * N))⁻¹ := by positivity
+  rw [gasMeasure, integral_smul_measure, ENNReal.toReal_ofReal hc, integral_prod_mul,
+    smul_eq_mul, inv_mul_eq_div]
 
 /-- An integral over phase space of a function of the momenta. -/
 private theorem integral_gasMeasure_snd (hh : 0 < h) (hΛ : volume Λ ≠ ⊤)
@@ -130,21 +140,26 @@ private theorem integrable_gasMeasure_snd (hΛ : volume Λ ≠ ⊤) {g : Coordin
 
 /-! ### The partition function -/
 
+/-- The integral of the momentum part of the Boltzmann factor. -/
+theorem integral_momentum_weight (M β : ℝ) :
+    ∫ p : Coordinates N, ∏ i, ∏ a, exp (-(β / (2 * M)) * p i a ^ 2)
+      = √(2 * π * M / β) ^ (3 * N) := by
+  have hb : π / (β / (2 * M)) = 2 * π * M / β := by
+    rw [div_div_eq_mul_div]
+    ring
+  rw [integral_prod_coordinates fun _ _ y => exp (-(β / (2 * M)) * y ^ 2)]
+  simp only [integral_gaussian, hb, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
+    ← pow_mul]
+
 /-- **The partition function of the classical ideal gas** is `Z = V^N/(N! λ^{3N})`. -/
 theorem classicalPartitionFunction_eq (hM : 0 < M) (hh : 0 < h) (hβ : 0 < β)
     (hΛ : volume Λ ≠ ⊤) :
     classicalPartitionFunction N M h β Λ
       = volume.real Λ ^ N / (N.factorial * thermalWavelength M h β ^ (3 * N)) := by
-  have hb : π / (β / (2 * M)) = 2 * π * M / β := by field_simp
   have hs : √(2 * π * M / β) ≠ 0 := (sqrt_pos.mpr (div_pos (by positivity) hβ)).ne'
-  have hI : ∫ p : Coordinates N, ∏ i, ∏ a, exp (-(β / (2 * M)) * p i a ^ 2)
-      = √(2 * π * M / β) ^ (3 * N) := by
-    rw [integral_prod_coordinates fun _ _ y => exp (-(β / (2 * M)) * y ^ 2)]
-    simp only [integral_gaussian, hb, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-      ← pow_mul]
   simp only [classicalPartitionFunction, statePartitionFunction, exp_gasEnergy]
-  rw [integral_gasMeasure_snd hh hΛ fun p => ∏ i, ∏ a, exp (-(β / (2 * M)) * p i a ^ 2), hI,
-    thermalWavelength, div_pow]
+  rw [integral_gasMeasure_snd hh hΛ fun p => ∏ i, ∏ a, exp (-(β / (2 * M)) * p i a ^ 2),
+    integral_momentum_weight, thermalWavelength, div_pow]
   field_simp
 
 /-- The measure of the gas does not vanish if the volume does not. -/
