@@ -470,7 +470,8 @@ theorem integral_norm_sq_mul_sub_cpow {a b ε : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ 
 
 /-! ### The integral over `ℝ × ℝ³` -/
 
-/-- **`∫ d³x ∫ dt (t² - |x|² - Δ + i ε)⁻³ = -i π²/(2 (Δ - i ε))`** for every real `Δ` and `ε > 0`. -/
+/-- **`∫ d³x ∫ dt (t² - |x|² - Δ + i ε)⁻³ = -i π²/(2 (Δ - i ε))`** for all real `Δ` and
+`ε > 0`. -/
 theorem integral_integral_inv_sq_sub_norm_sq_pow_three (Δ : ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∫ x : EuclideanSpace ℝ (Fin 3), ∫ t : ℝ,
         ((((t ^ 2 - ‖x‖ ^ 2 - Δ : ℝ) : ℂ) + ε * I)⁻¹) ^ 3

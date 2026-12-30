@@ -79,7 +79,8 @@ theorem exists_mul_one_add_sq_le_norm_sq_add {w : ℂ} (hw : w ∈ slitPlane) :
     linarith
   have key : (k * (t ^ 2 + ‖w‖)) ^ 2 ≤ ‖(t : ℂ) ^ 2 + w‖ ^ 2 := by
     have hn : ‖(t : ℂ) ^ 2 + w‖ ^ 2 = t ^ 4 + ‖w‖ ^ 2 + 2 * t ^ 2 * w.re := by
-      rw [← ofReal_pow, ← normSq_eq_norm_sq, ← normSq_eq_norm_sq, normSq_apply, normSq_apply, add_re, add_im,
+      rw [← ofReal_pow, ← normSq_eq_norm_sq, ← normSq_eq_norm_sq, normSq_apply,
+        normSq_apply, add_re, add_im,
         ofReal_re, ofReal_im]
       ring
     have hre : w.re ≤ ‖w‖ := re_le_norm w
@@ -88,6 +89,24 @@ theorem exists_mul_one_add_sq_le_norm_sq_add {w : ℂ} (hw : w ∈ slitPlane) :
   calc k * min 1 ‖w‖ * (1 + t ^ 2) = k * (min 1 ‖w‖ * (1 + t ^ 2)) := by ring
     _ ≤ k * (t ^ 2 + ‖w‖) := mul_le_mul_of_nonneg_left hmin hk0.le
     _ ≤ ‖(t : ℂ) ^ 2 + w‖ := (sq_le_sq₀ (by positivity) (norm_nonneg _)).1 key
+
+/-- `‖t² - (u - ε i)‖` grows at least like `1 + t²`, uniformly for `u ≤ B`. -/
+theorem one_add_sq_le_mul_norm_sq_sub {t u B ε : ℝ} (hu : u ≤ B) (hB : 0 ≤ B) (hε : 0 < ε) :
+    1 + t ^ 2 ≤ max ((2 * B + 2) / ε) 2 * ‖(t : ℂ) ^ 2 - ((u : ℂ) - ε * I)‖ := by
+  have h1 : t ^ 2 - u ≤ ‖(t : ℂ) ^ 2 - ((u : ℂ) - ε * I)‖ := by
+    refine le_trans (le_of_eq ?_) (re_le_norm _)
+    simp [← ofReal_pow]
+  have h2 : ε ≤ ‖(t : ℂ) ^ 2 - ((u : ℂ) - ε * I)‖ := by
+    have := abs_im_le_norm ((t : ℂ) ^ 2 - ((u : ℂ) - ε * I))
+    simpa [← ofReal_pow, abs_of_pos hε] using this
+  have hK : 0 ≤ max ((2 * B + 2) / ε) 2 := zero_le_two.trans (le_max_right _ _)
+  rcases le_total (t ^ 2) (2 * B + 1) with h | h
+  · calc 1 + t ^ 2 ≤ (2 * B + 2) / ε * ε := by
+          rw [div_mul_cancel₀ _ hε.ne']
+          linarith
+      _ ≤ _ := mul_le_mul (le_max_left _ _) h2 hε.le hK
+  · calc 1 + t ^ 2 ≤ 2 * (t ^ 2 - u) := by linarith
+      _ ≤ _ := mul_le_mul (le_max_right _ _) h1 (by linarith) hK
 
 /-- The powers of `-s` for `s` in the lower half plane. -/
 theorem neg_cpow_of_im_neg {s : ℂ} (hs : s.im < 0) (c : ℂ) :
