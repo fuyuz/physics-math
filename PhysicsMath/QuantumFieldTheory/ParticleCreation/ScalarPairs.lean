@@ -28,6 +28,10 @@ modes). The field is not changed by the particles. Units `ħ = c = 1`.
 - `IsModeSolution.tendsto_createdNumber_constantField`: every mode function with no quanta in the
   past has this number in the future
 
+## Not covered
+The rate of pairs for scalar particles and the probability that the vacuum stays, and fields
+that depend on time.
+
 ## References
 - F. Sauter, *Über das Verhalten eines Elektrons im homogenen elektrischen Feld nach der
   relativistischen Theorie Diracs*, Z. Phys. 69, 742 (1931)

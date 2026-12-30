@@ -29,6 +29,9 @@ here. Units `ħ = c = 1`.
 - `IsKleinGordonStep.klein_zone`: `R - |T| = 1` with `R > 1`
 - `IsKleinGordonStep.incoming_eq_zero`: the resonance `V = 2E`
 
+## Not covered
+Wave packets, total reflection for `|E - V| < m`, and the second quantized field.
+
 ## References
 - O. Klein, *Die Reflexion von Elektronen an einem Potentialsprung nach der relativistischen
   Dynamik von Dirac*, Z. Phys. 53, 157 (1929)

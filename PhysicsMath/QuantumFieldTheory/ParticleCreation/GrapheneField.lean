@@ -26,6 +26,9 @@ that is linear everywhere. Units `ħ = v = 1`.
   from the right has the transmission `e^(-π k²/F)`
 - `exists_isGrapheneEquation_constant_field`: there is such a solution with a nonzero wave
 
+## Not covered
+Junctions of finite width, where the potential is linear only near the crossing.
+
 ## References
 - V. V. Cheianov, V. I. Fal'ko, *Selective transmission of Dirac electrons and ballistic
   magnetoresistance of n-p junctions in graphene*, Phys. Rev. B 74, 041403 (2006)

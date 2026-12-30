@@ -31,6 +31,9 @@ that reading is not proved here. Units `ħ = c = 1`.
 - `IsDiracStep.total_reflection`
 - `tendsto_kleinTransmission`: `T → 2p/(E + p)` for `V → ∞`
 
+## Not covered
+Wave packets and the second quantized field: the creation of pairs at the step.
+
 ## References
 - O. Klein, *Die Reflexion von Elektronen an einem Potentialsprung nach der relativistischen
   Dynamik von Dirac*, Z. Phys. 53, 157 (1929)

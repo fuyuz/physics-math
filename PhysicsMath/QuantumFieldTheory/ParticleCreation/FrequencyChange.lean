@@ -27,6 +27,10 @@ times; the external field `ω(t)` is given and not changed by the particles (an 
 - `sqrt_createdNumber_le_sinh_integral`, `sqrt_createdNumber_le_sinh_integral_univ`
 - `createdNumber_le_of_monotone`, `tendsto_createdNumber_sudden`
 
+## Not covered
+Asymptotic formulas for slow changes (the exponent of the small number of quanta), and
+frequencies that are not continuously differentiable.
+
 ## References
 - L. Parker, *Quantized Fields and Particle Creation in Expanding Universes. I*, Phys. Rev. 183,
   1057 (1969)

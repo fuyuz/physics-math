@@ -25,6 +25,9 @@ external field is given and not changed by the particles (an input). Units `ħ =
 - `occupation_add_occupation`: `|α|² + |β|² = 1`, so at most one pair in every mode
 - `norm_sq_field_fockVacuum`: the number of particles that the vacuum contains after an evolution
 
+## Not covered
+The field with infinitely many modes and its vacuum after the external field is switched off.
+
 ## References
 - L. Parker, *Quantized Fields and Particle Creation in Expanding Universes. I*, Phys. Rev. 183,
   1057 (1969)

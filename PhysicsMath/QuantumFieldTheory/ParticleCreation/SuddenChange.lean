@@ -19,6 +19,9 @@ times; the external field `ω(t)` is given and not changed by the particles (an 
 - `createdNumber_of_vacuum`
 - `isModeSolution_suddenMode`, `createdNumber_sudden`
 
+## Not covered
+Changes of the frequency that take a finite time are in `FrequencyChange.lean`.
+
 ## References
 - L. Parker, *Quantized Fields and Particle Creation in Expanding Universes. I*, Phys. Rev. 183,
   1057 (1969)

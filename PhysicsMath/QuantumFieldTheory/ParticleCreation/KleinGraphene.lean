@@ -29,6 +29,9 @@ limit of the lattice; here it is an input), in a given potential. Units `ħ = v 
 - `IsGrapheneStep.scattering`, `exists_isGrapheneStep`: the transmission of a step
 - `grapheneTransmission_self`: `cos² φ`
 
+## Not covered
+Disorder, the second point of the lattice and scattering between the two.
+
 ## References
 - M. I. Katsnelson, K. S. Novoselov, A. K. Geim, *Chiral tunnelling and the Klein paradox in
   graphene*, Nat. Phys. 2, 620 (2006)

@@ -25,6 +25,10 @@ input), and the Born rule. Units `ħ = c = 1`.
 - `tendsto_norm_positiveEnergyPart`: **the probability of a pair in one mode**
 - `exists_fieldMode_start_negative`: such solutions exist
 
+## Not covered
+Fields that depend on time, the number of pairs at finite times, and the second quantized
+field of all modes together (the product over the modes is taken in `PairRate.lean`).
+
 ## References
 - F. Sauter, *Über das Verhalten eines Elektrons im homogenen elektrischen Feld nach der
   relativistischen Theorie Diracs*, Z. Phys. 69, 742 (1931)
@@ -283,7 +287,8 @@ theorem tendsto_norm_positiveEnergyPart (hP : IsSelfAdjoint P) (hP2 : P * P = 1)
         (𝓝 0) := by
       refine squeeze_zero_norm (fun t => ?_) h1
       have e : Pp (χ t) = (1 / 2 : ℂ) • (χ t + ((1 : ℝ) : ℂ) • P (χ t)) := by
-        simp only [hPp, _root_.smul_apply, _root_.add_apply, one_apply_eq_self, ofReal_one, one_smul]
+        simp only [hPp, _root_.smul_apply, _root_.add_apply, one_apply_eq_self, ofReal_one,
+          one_smul]
       rw [e, Real.norm_eq_abs]
       exact abs_norm_sub_norm_le _ _
     have h3 : Tendsto (fun t => ‖Pp (χ t)‖) atTop (𝓝 √(pairProbability F M)) := by
