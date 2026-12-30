@@ -59,26 +59,6 @@ theorem heisenberg_ladderCoupling (Jr J : ℝ) :
   simp only [Fintype.sum_prod_type, Fin.sum_univ_two, Fin.isValue, ite_true, one_ne_zero,
     ite_false, add_zero, smul_add, smul_sum, sum_add_distrib]
 
-private theorem sum_rungs_eq (Jr c : ℝ) (hc : c = Jr * (3 / 2 * L)) :
-    (Jr : ℂ) • ∑ j : ZMod L, ∑ b : Fin 2,
-        (spinDot 1 (rungSites (j, b, 0)) (rungSites (j, b, 1)) + (3 / 4 : ℂ) • 1)
-      = (Jr : ℂ) • ∑ x : ZMod (2 * L), spinDot 1 (x, 0) (x, 1) + (c : ℂ) • 1 := by
-  have hconst : (Jr : ℂ) • ∑ _j : ZMod L, ∑ _b : Fin 2,
-        (3 / 4 : ℂ) • (1 : SpinOp (ZMod (2 * L) × Fin 2) 1) = (c : ℂ) • 1 := by
-    simp only [sum_const, card_univ, ZMod.card, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℂ,
-      smul_smul]
-    congr 1
-    rw [hc]
-    push_cast
-    ring
-  have h := sum_ringSites (L := L) fun x => spinDot 1 (x, (0 : Fin 2)) (x, 1)
-  refine Eq.trans ?_ (congrArg (fun S => (Jr : ℂ) • S + (c : ℂ) • 1) h.symm)
-  rw [← hconst, ← smul_add]
-  simp only [rungSites_apply, Fin.sum_univ_two (f := fun b : Fin 2 => _ + _),
-    Fin.sum_univ_two (f := fun _ : Fin 2 => _), sum_add_distrib]
-  congr 1
-  abel
-
 private theorem sum_legs_eq (J : ℝ) :
     (J : ℂ) • ∑ x : ZMod (2 * L), ∑ a : Fin 2, spinDot 1 (x, a) (x + 1, a)
       = (J : ℂ) • ∑ j : ZMod L, ∑ s : Fin 2,
@@ -110,16 +90,13 @@ theorem ladder_gap {Jr J : ℝ} (hJr : 0 < Jr) (hJ : 0 ≤ J)
     exact mul_le_mul_of_nonneg_right hweak (by norm_num)
   obtain ⟨E₀, ψ, hg⟩ := exists_isGroundStateWithGap_rungBonds (L := L) hJr hJ (Equiv.refl _)
     (Se := univ) (So := univ) (m := 2) le_rfl le_rfl hw hL
-  set c : ℝ := Jr * (3 / 2 * L) with hc
   have e : ((spinBonds 1 (rungTerm Jr) (isHermitian_rungTerm Jr) (Equiv.refl _) univ univ
         J).hamiltonian L).submatrix (pairConfig 1 rungSites) (pairConfig 1 rungSites)
-      = heisenberg 1 (ladderCoupling (L := L) Jr J) + (c : ℂ) • 1 := by
-    rw [h, heisenberg_ladderCoupling, sum_rungs_eq Jr c rfl, sum_legs_eq]
+      = heisenberg 1 (ladderCoupling (L := L) Jr J) + ((Jr * (3 / 2 * L) : ℝ) : ℂ) • 1 := by
+    rw [h, heisenberg_ladderCoupling, sum_rungSites_rungs Jr, sum_legs_eq]
     simp only [Equiv.refl_apply]
     abel
   rw [e] at hg
-  have h' := hg.add_smul_one (-c)
-  rw [ofReal_neg, neg_smul, add_neg_cancel_right] at h'
-  exact ⟨_, _, h'⟩
+  exact ⟨_, _, hg.of_add_smul_one⟩
 
 end PhysicsMath.CondensedMatter.QuantumSpins

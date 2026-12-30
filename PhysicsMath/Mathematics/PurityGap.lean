@@ -246,6 +246,12 @@ theorem add_smul_one (h : IsGroundStateWithGap H E γ ψ) (c : ℝ) :
   · rw [e, dotProduct_add, dotProduct_smul, smul_eq_mul, Complex.add_re, Complex.re_ofReal_mul]
     linear_combination h.above v hv
 
+/-- Removing a multiple of the identity shifts the energy back. -/
+theorem of_add_smul_one {c : ℝ} (h : IsGroundStateWithGap (H + (c : ℂ) • 1) E γ ψ) :
+    IsGroundStateWithGap H (E - c) γ ψ := by
+  have h' := h.add_smul_one (-c)
+  rwa [Complex.ofReal_neg, neg_smul, add_neg_cancel_right, ← sub_eq_add_neg] at h'
+
 omit [DecidableEq m] in
 /-- Renaming the basis keeps the ground state and the gap. -/
 theorem submatrix {n : Type*} [Fintype n] (h : IsGroundStateWithGap H E γ ψ) (e : n ≃ m) :

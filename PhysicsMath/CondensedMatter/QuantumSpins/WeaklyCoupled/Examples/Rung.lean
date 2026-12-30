@@ -21,7 +21,7 @@ None beyond the postulates of quantum mechanics. The Hamiltonian describes the s
 ## Main results
 - `isGroundStateWithGap_rungTerm`
 - `norm_spin_kronecker_le`: the norm of a product of two spin components is at most `¼`
-- `rungBonds_hamiltonian_submatrix`
+- `sum_rungSites_rungs`, `rungBonds_hamiltonian_submatrix`
 - `exists_isGroundStateWithGap_rungBonds`: a gap for weak bonds between the units
 
 ## References
@@ -139,6 +139,29 @@ theorem sum_rungSites {M : Type*} [AddCommMonoid M] (F : ZMod (2 * L) × Fin 2 �
     ∑ x, F x = ∑ j : ZMod L, ∑ s, F (ringSites (j, 0), s)
       + ∑ j : ZMod L, ∑ s, F (ringSites (j, 1), s) := by
   rw [Fintype.sum_prod_type, sum_ringSites]
+
+/-- The strong bonds `J' (S · S + ¾)` of all units, as a sum over the rungs of the sites. -/
+theorem sum_rungSites_rungs (J' : ℝ) :
+    (J' : ℂ) • ∑ j : ZMod L, ∑ b : Fin 2,
+        (spinDot 1 (rungSites (j, b, 0)) (rungSites (j, b, 1)) + (3 / 4 : ℂ) • 1)
+      = (J' : ℂ) • ∑ x : ZMod (2 * L), spinDot 1 (x, 0) (x, 1)
+        + ((J' * (3 / 2 * L) : ℝ) : ℂ) • 1 := by
+  have hconst : (J' : ℂ) • ∑ _j : ZMod L, ∑ _b : Fin 2,
+        (3 / 4 : ℂ) • (1 : SpinOp (ZMod (2 * L) × Fin 2) 1)
+      = ((J' * (3 / 2 * L) : ℝ) : ℂ) • 1 := by
+    simp only [sum_const, card_univ, ZMod.card, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℂ,
+      smul_smul]
+    congr 1
+    push_cast
+    ring
+  have h := sum_ringSites (L := L) fun x => spinDot 1 (x, (0 : Fin 2)) (x, 1)
+  refine Eq.trans ?_ (congrArg
+    (fun S => (J' : ℂ) • S + ((J' * (3 / 2 * L) : ℝ) : ℂ) • 1) h.symm)
+  rw [← hconst, ← smul_add]
+  simp only [rungSites_apply, Fin.sum_univ_two (f := fun b : Fin 2 => _ + _),
+    Fin.sum_univ_two (f := fun _ : Fin 2 => _), sum_add_distrib]
+  congr 1
+  abel
 
 /-- The mirror image of a rung is a rung, whether or not the two spins are exchanged. -/
 theorem mirror_rungTerm (π : Equiv.Perm (Fin 2)) (J' : ℝ) :

@@ -127,33 +127,19 @@ private theorem bond_eq {J : ℝ} (hJ : 0 ≤ J) :
 
 variable {L : ℕ} [NeZero L]
 
-/-- The chain of units is the Ising ring, up to the constant `2 L h`. -/
-private theorem isingBonds_hamiltonian_submatrix {J : ℝ} (hJ : 0 ≤ J) (h : ℝ) :
-    ((isingBonds J h).hamiltonian L).submatrix (pairConfig 1 ringUnitSites)
-        (pairConfig 1 ringUnitSites)
-      = transverseIsingRing J h (N := 2 * L) + ((2 * L * h : ℝ) : ℂ) • 1 := by
+/-- The on-site terms are the field, up to the constant `2 L h`. -/
+private theorem sum_onSite_submatrix (J h : ℝ) :
+    (∑ j : ZMod L, onSite j (isingBonds J h).pairOnSite).submatrix
+        (pairConfig 1 ringUnitSites) (pairConfig 1 ringUnitSites)
+      = ((2 * L * h : ℝ) : ℂ) • 1 - ((2 * h : ℝ) : ℂ) • ∑ x : ZMod (2 * L), spin 1 x 0 := by
   set f : ZMod L × Fin 2 × Unit ≃ ZMod (2 * L) := ringUnitSites with hf
-  have hl : ∀ j : ZMod L, f (j, 0, ()) = ringSites (j, 0) := fun _ => rfl
-  have hr : ∀ j : ZMod L, f (j, 1, ()) = ringSites (j, 1) := fun _ => rfl
-  set T : ∀ g : ZMod L × Fin 2 × Unit ≃ ZMod (2 * L),
-      Op (fun _ : ZMod L => (Config fun _ : Unit => Fin (1 + 1))
-        × Config fun _ : Unit => Fin (1 + 1)) →ₗ[ℂ] SpinOp (ZMod (2 * L)) 1 := fun g =>
-    { toFun := fun M => M.submatrix (pairConfig 1 g) (pairConfig 1 g)
+  -- renaming the basis, as a linear map
+  let T : Op (fun _ : ZMod L => (Config fun _ : Unit => Fin (1 + 1))
+        × Config fun _ : Unit => Fin (1 + 1)) →ₗ[ℂ] SpinOp (ZMod (2 * L)) 1 :=
+    { toFun := fun M => M.submatrix (pairConfig 1 f) (pairConfig 1 f)
       map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl } with hT
-  have hT1 : ∀ g, T g 1 = 1 := fun g => submatrix_one_equiv (pairConfig 1 g)
-  have hleft : ∀ g j a, T g (onSite j (spin 1 () a ⊗ₖ 1)) = spin 1 (g (j, 0, ())) a :=
-    fun g j a => onSite_left_submatrix_pairConfig 1 g j () a
-  have hright : ∀ g j a, T g (onSite j (1 ⊗ₖ spin 1 () a)) = spin 1 (g (j, 1, ())) a :=
-    fun g j a => onSite_right_submatrix_pairConfig 1 g j () a
-  have hbond : ∀ g j, T g (onSite j (spin 1 () 2 ⊗ₖ spin 1 () 2))
-      = spin 1 (g (j, 0, ())) 2 * spin 1 (g (j, 1, ())) 2 := by
-    intro g j
-    have e : spin 1 () 2 ⊗ₖ spin 1 () 2 = (spin 1 () 2 ⊗ₖ 1) * (1 ⊗ₖ spin 1 () 2) := by
-      rw [← mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]
-    rw [e, map_mul, ← hleft, ← hright]
-    exact (submatrix_mul_equiv _ _ _ (pairConfig 1 g) _).symm
-  -- the field
+      map_smul' := fun _ _ => rfl }
+  have hT1 : T 1 = 1 := submatrix_one_equiv (pairConfig 1 f)
   have hsite : (isingBonds J h).pairOnSite
       = (h : ℂ) • (1 - (2 : ℂ) • (spin 1 () 0 ⊗ₖ 1))
         + (h : ℂ) • (1 - (2 : ℂ) • (1 ⊗ₖ spin 1 () 0)) := by
@@ -163,59 +149,76 @@ private theorem isingBonds_hamiltonian_submatrix {J : ℝ} (hJ : 0 ≤ J) (h : �
     simp only [fieldTerm, Matrix.add_apply, kroneckerMap_apply, Matrix.smul_apply,
       Matrix.sub_apply, smul_eq_mul, ← one_kronecker_one]
     ring
-  have hfield : T f (∑ j, onSite j (isingBonds J h).pairOnSite)
-      = ((2 * L * h : ℝ) : ℂ) • 1 - ((2 * h : ℝ) : ℂ) • ∑ x : ZMod (2 * L), spin 1 x 0 := by
-    have h1 : ∀ j : ZMod L, T f (onSite j (isingBonds J h).pairOnSite)
-        = ((2 * h : ℝ) : ℂ) • 1
-          - ((2 * h : ℝ) : ℂ) • (spin 1 (f (j, 0, ())) 0 + spin 1 (f (j, 1, ())) 0) := by
-      intro j
-      rw [hsite]
-      simp only [map_add, map_smul, map_sub, map_one, hT1, hleft, hright]
-      push_cast
-      module
-    rw [map_sum]
-    simp only [h1, hl, hr]
-    rw [sum_sub_distrib, sum_const, card_univ, ZMod.card, ← smul_sum, sum_add_distrib,
-      ← sum_ringSites (fun x => spin 1 x 0), ← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
-    congr 2
+  have h1 : ∀ j : ZMod L, T (onSite j (isingBonds J h).pairOnSite)
+      = ((2 * h : ℝ) : ℂ) • 1
+        - ((2 * h : ℝ) : ℂ) • (spin 1 (ringSites (j, 0)) 0 + spin 1 (ringSites (j, 1)) 0) := by
+    intro j
+    have hl : T (onSite j (spin 1 () 0 ⊗ₖ 1)) = spin 1 (ringSites (j, 0)) 0 :=
+      onSite_left_submatrix_pairConfig 1 f j () 0
+    have hr : T (onSite j (1 ⊗ₖ spin 1 () 0)) = spin 1 (ringSites (j, 1)) 0 :=
+      onSite_right_submatrix_pairConfig 1 f j () 0
+    rw [hsite]
+    simp only [map_add, map_smul, map_sub, map_one, hT1, hl, hr]
     push_cast
-    ring
+    module
+  change T _ = _
+  rw [map_sum]
+  simp only [h1]
+  rw [sum_sub_distrib, sum_const, card_univ, ZMod.card, ← smul_sum, sum_add_distrib,
+    ← sum_ringSites (fun x => spin 1 x 0), ← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
+  congr 2
+  push_cast
+  ring
+
+/-- The bonds of the two kinds are all the bonds of the ring. -/
+private theorem sum_bonds_submatrix {J : ℝ} (hJ : 0 ≤ J) (h : ℝ) :
+    (∑ j : ZMod L, onSite j (isingBonds J h).evenBond).submatrix
+        (pairConfig 1 ringUnitSites) (pairConfig 1 ringUnitSites)
+      + (∑ j : ZMod L, onSite j (isingBonds J h).oddBond).submatrix
+          (pairConfig 1 (shiftSites.trans ringUnitSites))
+          (pairConfig 1 (shiftSites.trans ringUnitSites))
+      = ((4 * J : ℝ) : ℂ) • ∑ x : ZMod (2 * L), spin 1 x 2 * spin 1 (x + 1) 2 := by
+  have hbond : ∀ g : ZMod L × Fin 2 × Unit ≃ ZMod (2 * L),
+      (∑ j : ZMod L, onSite j (((4 * J : ℝ) : ℂ) • (spin 1 () 2 ⊗ₖ spin 1 () 2))).submatrix
+          (pairConfig 1 g) (pairConfig 1 g)
+        = ((4 * J : ℝ) : ℂ) • ∑ j : ZMod L, spin 1 (g (j, 0, ())) 2 * spin 1 (g (j, 1, ())) 2 := by
+    intro g
+    ext c d
+    simp only [map_smul, submatrix_apply, Matrix.sum_apply, Matrix.smul_apply, ← smul_sum]
+    congr 1
+    exact sum_congr rfl fun j _ =>
+      congrFun (congrFun (onSite_kronecker_submatrix_pairConfig 1 g j () () 2 2) c) d
   have heven : (isingBonds J h).evenBond = ((4 * J : ℝ) : ℂ) • (spin 1 () 2 ⊗ₖ spin 1 () 2) := by
     rw [ReflectionBonds.evenBond, Fintype.sum_unique]
     exact bond_eq hJ
   have hodd : (isingBonds J h).oddBond = ((4 * J : ℝ) : ℂ) • (spin 1 () 2 ⊗ₖ spin 1 () 2) := by
     rw [ReflectionBonds.oddBond, Fintype.sum_unique]
     exact bond_eq hJ
-  set g : ZMod L × Fin 2 × Unit ≃ ZMod (2 * L) := shiftSites.trans f with hg
-  have hshift : ∀ M : Op (fun _ : ZMod L => (Config fun _ : Unit => Fin (1 + 1))
-        × Config fun _ : Unit => Fin (1 + 1)),
-      T f (M.submatrix ReflectionBonds.oddPairs ReflectionBonds.oddPairs) = T g M := by
-    intro M
-    have e := pairConfig_trans_oddPairs 1 f
-    change (M.submatrix _ _).submatrix _ _ = M.submatrix (pairConfig 1 g) (pairConfig 1 g)
-    rw [submatrix_submatrix, hg, ← e]
-    rfl
-  have hbonds : T f (∑ j, onSite j (isingBonds J h).evenBond)
-        + T g (∑ j, onSite j (isingBonds J h).oddBond)
-      = ((4 * J : ℝ) : ℂ) • ∑ x : ZMod (2 * L), spin 1 x 2 * spin 1 (x + 1) 2 := by
-    have hgl : ∀ j : ZMod L, g (j, 0, ()) = ringSites (j + 1, 0) := fun _ => rfl
-    have hgr : ∀ j : ZMod L, g (j, 1, ()) = ringSites (j, 1) := fun _ => rfl
-    have hsum := sum_ringSites (L := L) fun x => spin 1 x 2 * spin 1 (x + 1) 2
-    have h1 : ∀ j : ZMod L, spin 1 (ringSites (j, 1)) 2 * spin 1 (ringSites (j, 1) + 1) 2
-        = spin 1 (ringSites (j + 1, 0)) 2 * spin 1 (ringSites (j, 1)) 2 := fun j => by
-      have hne : ringSites (j + 1, 0) ≠ ringSites (j, 1) := fun he =>
-        zero_ne_one (congrArg Prod.snd (ringSites.injective he))
-      rw [ringSites_add_one_right, (spin_commute 1 hne 2 2).eq]
-    simp only [ringSites_add_one_left, h1] at hsum
-    rw [heven, hodd]
-    simp only [map_sum, map_smul, hbond, hl, hr, hgl, hgr]
-    rw [hsum, smul_add, smul_sum, smul_sum]
-  have key : T f ((isingBonds J h).hamiltonian L)
+  have hgl : ∀ j : ZMod L, (shiftSites.trans ringUnitSites) (j, 0, ()) = ringSites (j + 1, 0) :=
+    fun _ => rfl
+  have hgr : ∀ j : ZMod L, (shiftSites.trans ringUnitSites) (j, 1, ()) = ringSites (j, 1) :=
+    fun _ => rfl
+  have hl : ∀ j : ZMod L, ringUnitSites (j, 0, ()) = ringSites (j, 0) := fun _ => rfl
+  have hr : ∀ j : ZMod L, ringUnitSites (j, 1, ()) = ringSites (j, 1) := fun _ => rfl
+  have hsum := sum_ringSites (L := L) fun x => spin 1 x 2 * spin 1 (x + 1) 2
+  have h1 : ∀ j : ZMod L, spin 1 (ringSites (j, 1)) 2 * spin 1 (ringSites (j, 1) + 1) 2
+      = spin 1 (ringSites (j + 1, 0)) 2 * spin 1 (ringSites (j, 1)) 2 := fun j => by
+    have hne : ringSites (j + 1, 0) ≠ ringSites (j, 1) := fun he =>
+      zero_ne_one (congrArg Prod.snd (ringSites.injective he))
+    rw [ringSites_add_one_right, (spin_commute 1 hne 2 2).eq]
+  simp only [ringSites_add_one_left, h1] at hsum
+  rw [heven, hodd, hbond, hbond]
+  simp only [hl, hr, hgl, hgr]
+  rw [hsum, smul_add]
+
+/-- The chain of units is the Ising ring, up to the constant `2 L h`. -/
+private theorem isingBonds_hamiltonian_submatrix {J : ℝ} (hJ : 0 ≤ J) (h : ℝ) :
+    ((isingBonds J h).hamiltonian L).submatrix (pairConfig 1 ringUnitSites)
+        (pairConfig 1 ringUnitSites)
       = transverseIsingRing J h (N := 2 * L) + ((2 * L * h : ℝ) : ℂ) • 1 := by
-    rw [ReflectionBonds.hamiltonian, map_sub, map_sub, hshift, hfield, sub_sub, hbonds,
-      transverseIsingRing, neg_smul]
-    abel
-  exact key
+  rw [hamiltonian_submatrix_pairConfig, sub_sub, sum_onSite_submatrix, sum_bonds_submatrix hJ,
+    transverseIsingRing, neg_smul]
+  abel
 
 /-- **The Ising ring in a strong field has a gap**: for `0 ≤ J ≤ h / (1600 log 1600)` every ring
 of `2L ≥ 4` spins has a unique ground state and a gap of at least `2h log 19 / log 1600`. -/
@@ -252,8 +255,6 @@ theorem transverseIsingRing_gap {J h : ℝ} (hh : 0 < h) (hJ : 0 ≤ J)
   rw [hcard, show ((2 - 1 : ℕ) : ℝ) = 1 by norm_num, mul_one] at hg
   have h' := hg.submatrix (pairConfig 1 (ringUnitSites (L := L)))
   rw [isingBonds_hamiltonian_submatrix hJ] at h'
-  have h'' := h'.add_smul_one (-(2 * L * h))
-  rw [ofReal_neg, neg_smul, add_neg_cancel_right] at h''
-  exact ⟨_, _, h''⟩
+  exact ⟨_, _, h'.of_add_smul_one⟩
 
 end PhysicsMath.CondensedMatter.QuantumSpins

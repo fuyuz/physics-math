@@ -22,6 +22,7 @@ assumption is used.
 ## Main results
 - `IsPureAt.double`: `IsPureAt Z u L j → IsPureAt Z (5u²) (2L) (j+1)`
 - `IsPureAt.iterate`: the deviation at `(2^k L, k)` is at most `(5u)^(2^k) / 5`
+- `IsPowerSumLike.log_secant_le`: `log F` lies below its secants
 - `IsPureAt.interpolate`: all lengths between `2L` and `4L`
 - `IsPureAt.exists_level`: every length `ℓ ≥ 2L₀` has a level `j` with
   `Z ℓ (j+1) ≥ (1 - (5u)^(2^j)) (Z ℓ j)²`
@@ -35,7 +36,7 @@ open Finset Real
 
 /-- If `b ≥ (1 - 3u) a²` and the defect `b² - c` is at most half the square of the defect
 `a² - b`, then `c ≥ (1 - 5u²) b²`. -/
-theorem one_sub_sq_mul_le_of_defect {a b c u : ℝ} (ha : 0 < a) (hle : b ≤ a ^ 2)
+theorem one_sub_sq_mul_le_of_defect {a b c u : ℝ} (hle : b ≤ a ^ 2)
     (hsq : b ^ 2 - c ≤ (a ^ 2 - b) ^ 2 / 2) (hu : u ≤ 1 / 100)
     (h : (1 - 3 * u) * a ^ 2 ≤ b) : (1 - 5 * u ^ 2) * b ^ 2 ≤ c := by
   have h1 : (a ^ 2 - b) ^ 2 ≤ (3 * u * a ^ 2) ^ 2 :=
@@ -88,7 +89,7 @@ theorem IsPureAt.double (hZ : IsBootstrapArray Z) (h : IsPureAt Z u L j) (hL : 1
       _ ≤ (1 - u) * Z (2 * L) j ^ 2 := mul_le_mul_of_nonneg_left a hv
       _ ≤ Z (2 * L) (j + 1) := h.level
   have hS : (1 - 5 * u ^ 2) * Z (2 * L) (j + 1) ^ 2 ≤ Z (2 * (2 * L)) (j + 1) :=
-    one_sub_sq_mul_le_of_defect ((hZ.space _).pos L hL) ((hZ.space _).le_sq L hL)
+    one_sub_sq_mul_le_of_defect ((hZ.space _).le_sq L hL)
       ((hZ.space _).sq_sub_le L hL) hu h1
   -- the length `4L` at the level `j`
   have h3 : (1 - 3 * u) * Z (2 * (2 * L)) j ^ 2 ≤ Z (2 * (2 * L)) (j + 1) := by
@@ -106,7 +107,7 @@ theorem IsPureAt.double (hZ : IsBootstrapArray Z) (h : IsPureAt Z u L j) (hL : 1
       _ = (1 - 5 * u ^ 2) * ((1 - u) * Z (2 * L) j ^ 2) ^ 2 := by ring
       _ ≤ (1 - 5 * u ^ 2) * Z (2 * L) (j + 1) ^ 2 := mul_le_mul_of_nonneg_left a h5
       _ ≤ _ := hS
-  exact ⟨hS, one_sub_sq_mul_le_of_defect ((hZ.space j).pos _ h4L) (hZ.le_sq _ h4L j)
+  exact ⟨hS, one_sub_sq_mul_le_of_defect (hZ.le_sq _ h4L j)
     (hZ.sq_sub_le _ h4L j) hu h3⟩
 
 /-- Quadratic convergence: along `(2^k L, k)` the deviation is at most `(5u)^(2^k) / 5`. -/
@@ -154,6 +155,17 @@ private theorem secant_le {g : ℕ → ℝ}
     _ = ((c : ℝ) - b) * d b * ((b : ℝ) - a) := by ring
     _ ≤ (g c - g b) * ((b : ℝ) - a) := mul_le_mul_of_nonneg_right h2 hba
 
+/-- **Convexity of `log F`** for a power-sum-like `F`: it lies below its secants. -/
+theorem IsPowerSumLike.log_secant_le {F : ℕ → ℝ} (hF : IsPowerSumLike F) {a b c : ℕ}
+    (ha : 1 ≤ a) (hab : a ≤ b) (hbc : b ≤ c) :
+    (log (F b) - log (F a)) * ((c : ℝ) - b) ≤ (log (F c) - log (F b)) * ((b : ℝ) - a) := by
+  refine secant_le (g := fun n => log (F n)) (fun n hn => ?_) ha hab hbc
+  have h0 := hF.pos n hn
+  have h2 := hF.pos (n + 2) (by omega)
+  have h := log_le_log (pow_pos (hF.pos (n + 1) (by omega)) 2) (hF.sq_le_mul n hn)
+  rw [log_pow, log_mul h0.ne' h2.ne', Nat.cast_ofNat] at h
+  linarith
+
 /-- **All lengths in between**: purity `1 - u` at `(L, j)` bounds the purity in the direction of
 the level at every length `ℓ` between `2L` and `4L`. -/
 theorem IsPureAt.interpolate (hZ : IsBootstrapArray Z) (h : IsPureAt Z u L j) (hL : 1 ≤ L)
@@ -173,14 +185,6 @@ theorem IsPureAt.interpolate (hZ : IsBootstrapArray Z) (h : IsPureAt Z u L j) (h
   have logle : ∀ {a b : ℝ}, 0 < a → 0 < b → a ≤ b ^ 2 → log a ≤ 2 * log b := fun ha _ h => by
     have := log_le_log ha h
     rwa [log_pow, Nat.cast_ofNat] at this
-  have conv : ∀ k n, 1 ≤ n → log (Z (n + 1) k) - log (Z n k)
-      ≤ log (Z (n + 2) k) - log (Z (n + 1) k) := fun k n hn => by
-    have a := pos hn k
-    have c := pos (show 1 ≤ n + 2 by omega) k
-    have h := log_le_log (pow_pos (pos (show 1 ≤ n + 1 by omega) k) 2)
-      ((hZ.space k).sq_le_mul n hn)
-    rw [log_pow, log_mul a.ne' c.ne', Nat.cast_ofNat] at h
-    linarith
   have hs : log (1 - u) + 2 * log (Z L j) ≤ log (Z (2 * L) j) :=
     logsq hv (pos hL _) (pos h2L _) h.space
   have ht : log (1 - u) + 2 * log (Z (2 * L) j) ≤ log (Z (2 * L) (j + 1)) :=
@@ -189,8 +193,8 @@ theorem IsPureAt.interpolate (hZ : IsBootstrapArray Z) (h : IsPureAt Z u L j) (h
     logle (pos hL _) (pos hL _) (hZ.le_sq L hL j)
   have hs2 : log (Z (4 * L) j) ≤ 2 * log (Z (2 * L) j) :=
     logle (pos h4L _) (pos h2L _) (e4 ▸ (hZ.space j).le_sq _ h2L)
-  have c1 := secant_le (g := fun n => log (Z n (j + 1))) (conv (j + 1)) hL (by omega : L ≤ 2 * L) h1
-  have c2 := secant_le (g := fun n => log (Z n j)) (conv j) h2L h1 h2
+  have c1 := (hZ.space (j + 1)).log_secant_le hL (by omega : L ≤ 2 * L) h1
+  have c2 := (hZ.space j).log_secant_le h2L h1 h2
   have hL0 : (0 : ℝ) < L := by exact_mod_cast hL
   set θ : ℝ := ((ℓ : ℝ) - 2 * L) / (2 * L) with hθ
   have hℓθ : (ℓ : ℝ) = 2 * L + 2 * L * θ := by

@@ -24,6 +24,8 @@ None beyond the postulates of quantum mechanics. The units and their bonds descr
 
 ## Main results
 - `mirror_timeReversal_spinMatrix`, `mirror_unitReversal_spin`
+- `hamiltonian_submatrix_pairConfig`, `onSite_kronecker_submatrix_pairConfig`: any chain of such
+  units on the sites
 - `spinBonds_hamiltonian_submatrix`: the Hamiltonian as a sum of spin operators on the sites
 
 ## References
@@ -371,13 +373,22 @@ theorem onSite_right_submatrix_pairConfig (f : ZMod L × Fin 2 × σ ≃ Λ) (j 
     ite_and, ite_mul, one_mul, zero_mul]
   split_ifs <;> rfl
 
+/-- A product of an operator of `(j, 0)` and one of `(j, 1)` sits on the two sites. -/
+theorem onSite_kronecker_submatrix_pairConfig (f : ZMod L × Fin 2 × σ ≃ Λ) (j : ZMod L)
+    (s t : σ) (a b : Fin 3) :
+    (onSite (Q := fun _ => (Config fun _ : σ => Fin (n + 1)) × Config fun _ : σ => Fin (n + 1)) j
+        (spin n s a ⊗ₖ spin n t b)).submatrix (pairConfig n f) (pairConfig n f)
+      = spin n (f (j, 0, s)) a * spin n (f (j, 1, t)) b := by
+  have h : spin n s a ⊗ₖ spin n t b = (spin n s a ⊗ₖ 1) * (1 ⊗ₖ spin n t b) := by
+    rw [← mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]
+  rw [h, map_mul, ← submatrix_mul_equiv _ _ _ (pairConfig n f),
+    onSite_left_submatrix_pairConfig, onSite_right_submatrix_pairConfig]
+
 /-- A bond between a spin of `(j, 0)` and a spin of `(j, 1)`. -/
 private theorem onSite_bond_submatrix (f : ZMod L × Fin 2 × σ ≃ Λ) (j : ZMod L) (s t : σ) :
     (onSite (Q := fun _ => (Config fun _ : σ => Fin (n + 1)) × Config fun _ : σ => Fin (n + 1)) j
         (∑ a, spin n s a ⊗ₖ spin n t a)).submatrix (pairConfig n f) (pairConfig n f)
       = spinDot n (f (j, 0, s)) (f (j, 1, t)) := by
-  have h : ∀ a, spin n s a ⊗ₖ spin n t a = (spin n s a ⊗ₖ 1) * (1 ⊗ₖ spin n t a) := fun a => by
-    rw [← mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]
   have hsum : ∀ F : Fin 3 → Op fun _ : ZMod L =>
         (Config fun _ : σ => Fin (n + 1)) × Config fun _ : σ => Fin (n + 1),
       (∑ a, F a).submatrix (pairConfig n f) (pairConfig n f)
@@ -385,9 +396,7 @@ private theorem onSite_bond_submatrix (f : ZMod L × Fin 2 × σ ≃ Λ) (j : ZM
     ext c d
     simp only [submatrix_apply, Matrix.sum_apply]
   rw [map_sum, hsum, spinDot]
-  refine sum_congr rfl fun a _ => ?_
-  rw [h, map_mul, ← submatrix_mul_equiv _ _ _ (pairConfig n f),
-    onSite_left_submatrix_pairConfig, onSite_right_submatrix_pairConfig]
+  exact sum_congr rfl fun a _ => onSite_kronecker_submatrix_pairConfig n f j s t a a
 
 /-- The regrouping of the units for the odd bonds, on the sites. -/
 def shiftSites : ZMod L × Fin 2 × σ ≃ ZMod L × Fin 2 × σ where
@@ -405,6 +414,25 @@ omit [Fintype σ] [DecidableEq σ] [Fintype Λ] [DecidableEq Λ] [NeZero L] in
 theorem pairConfig_trans_oddPairs (f : ZMod L × Fin 2 × σ ≃ Λ) :
     (pairConfig n f).trans ReflectionBonds.oddPairs = pairConfig n (shiftSites.trans f) :=
   Equiv.ext fun _ => funext fun _ => rfl
+
+omit [Fintype Λ] [DecidableEq Λ] in
+/-- The Hamiltonian of any chain of such units on the sites: the odd bonds are the even ones of
+the shifted sites. -/
+theorem hamiltonian_submatrix_pairConfig {K K' : Type*} [Fintype K] [Fintype K']
+    (B : ReflectionBonds (Config fun _ : σ => Fin (n + 1)) K K') (f : ZMod L × Fin 2 × σ ≃ Λ) :
+    (B.hamiltonian L).submatrix (pairConfig n f) (pairConfig n f)
+      = (∑ j : ZMod L, onSite (Q := fun _ =>
+            (Config fun _ : σ => Fin (n + 1)) × Config fun _ : σ => Fin (n + 1)) j
+            B.pairOnSite).submatrix (pairConfig n f) (pairConfig n f)
+        - (∑ j : ZMod L, onSite (Q := fun _ =>
+            (Config fun _ : σ => Fin (n + 1)) × Config fun _ : σ => Fin (n + 1)) j
+            B.evenBond).submatrix (pairConfig n f) (pairConfig n f)
+        - (∑ j : ZMod L, onSite (Q := fun _ =>
+            (Config fun _ : σ => Fin (n + 1)) × Config fun _ : σ => Fin (n + 1)) j
+            B.oddBond).submatrix (pairConfig n (shiftSites.trans f))
+              (pairConfig n (shiftSites.trans f)) := by
+  rw [← pairConfig_trans_oddPairs]
+  rfl
 
 /-- **The Hamiltonian on the sites**: the on-site terms of all units and the antiferromagnetic
 bonds `J S · S` of the two kinds. -/
@@ -431,13 +459,12 @@ theorem spinBonds_hamiltonian_submatrix (hJ : 0 ≤ J) (f : ZMod L × Fin 2 × �
     refine sum_congr rfl fun j _ => sum_congr rfl fun s _ => ?_
     exact congrFun (congrFun (hb j s) c) d
   have h1 := hsub (pairConfig n f) Se f rfl
-  have h2 := hsub _ So (shiftSites.trans f) (pairConfig_trans_oddPairs n f)
+  have h2 := hsub _ So (shiftSites.trans f) rfl
   rw [← spinBonds_evenBond n D hD π Se So hJ] at h1
   rw [← spinBonds_oddBond n D hD π Se So hJ] at h2
   have h3 : ∀ j : ZMod L, ∀ s : σ, (shiftSites.trans f) (j, 0, s) = f (j + 1, 0, s)
       ∧ (shiftSites.trans f) (j, 1, π s) = f (j, 1, π s) := fun j s => ⟨rfl, rfl⟩
   simp only [(h3 _ _).1, (h3 _ _).2] at h2
-  rw [ReflectionBonds.hamiltonian, ← sub_neg_eq_add, ← sub_neg_eq_add, ← h1, ← h2]
-  rfl
+  rw [hamiltonian_submatrix_pairConfig, h1, h2, sub_neg_eq_add, sub_neg_eq_add]
 
 end PhysicsMath.CondensedMatter.QuantumSpins

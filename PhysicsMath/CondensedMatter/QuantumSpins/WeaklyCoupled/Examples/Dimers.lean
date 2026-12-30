@@ -84,26 +84,6 @@ private theorem sum_weak_eq (J : ℝ) :
   simp only [h0, h1] at h
   rw [h, smul_add]
 
-private theorem sum_strong_eq (J' c : ℝ) (hc : c = J' * (3 / 2 * L)) :
-    (J' : ℂ) • ∑ j : ZMod L, ∑ b : Fin 2,
-        (spinDot 1 (rungSites (j, b, 0)) (rungSites (j, b, 1)) + (3 / 4 : ℂ) • 1)
-      = (J' : ℂ) • ∑ x : ZMod (2 * L), spinDot 1 (x, 0) (x, 1) + (c : ℂ) • 1 := by
-  have hconst : (J' : ℂ) • ∑ _j : ZMod L, ∑ _b : Fin 2,
-        (3 / 4 : ℂ) • (1 : SpinOp (ZMod (2 * L) × Fin 2) 1) = (c : ℂ) • 1 := by
-    simp only [sum_const, card_univ, ZMod.card, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℂ,
-      smul_smul]
-    congr 1
-    rw [hc]
-    push_cast
-    ring
-  have h := sum_ringSites (L := L) fun x => spinDot 1 (x, (0 : Fin 2)) (x, 1)
-  refine Eq.trans ?_ (congrArg (fun S => (J' : ℂ) • S + (c : ℂ) • 1) h.symm)
-  rw [← hconst, ← smul_add]
-  simp only [rungSites_apply, Fin.sum_univ_two (f := fun b : Fin 2 => _ + _),
-    Fin.sum_univ_two (f := fun _ : Fin 2 => _), sum_add_distrib]
-  congr 1
-  abel
-
 /-- The gap of the dimerized chain, with the sites labelled by dimer and spin. -/
 theorem dimer_gap {J' J : ℝ} (hJ' : 0 < J') (hJ : 0 ≤ J)
     (hweak : J ≤ J' / (2400 * Real.log 4800)) (hL : 2 ≤ L) :
@@ -117,19 +97,16 @@ theorem dimer_gap {J' J : ℝ} (hJ' : 0 < J') (hJ : 0 ≤ J)
     exact mul_le_mul_of_nonneg_right hweak (by norm_num)
   obtain ⟨E₀, ψ, hg⟩ := exists_isGroundStateWithGap_rungBonds (L := L) hJ' hJ π
     (Se := {1}) (So := {0}) (m := 1) (card_singleton _).le (card_singleton _).le hw hL
-  set c : ℝ := J' * (3 / 2 * L) with hc
   have e : ((spinBonds 1 (rungTerm J') (isHermitian_rungTerm J') π {1} {0}
         J).hamiltonian L).submatrix (pairConfig 1 rungSites) (pairConfig 1 rungSites)
-      = heisenberg 1 (dimerCoupling (L := L) J' J) + (c : ℂ) • 1 := by
+      = heisenberg 1 (dimerCoupling (L := L) J' J) + ((J' * (3 / 2 * L) : ℝ) : ℂ) • 1 := by
     have h0 : π 0 = 1 := Equiv.swap_apply_left _ _
     have h1 : π 1 = 0 := Equiv.swap_apply_right _ _
-    rw [h, heisenberg_dimerCoupling, sum_strong_eq J' c rfl, sum_weak_eq]
+    rw [h, heisenberg_dimerCoupling, sum_rungSites_rungs J', sum_weak_eq]
     simp only [sum_singleton, h0, h1]
     abel
   rw [e] at hg
-  have h' := hg.add_smul_one (-c)
-  rw [ofReal_neg, neg_smul, add_neg_cancel_right] at h'
-  exact ⟨_, _, h'⟩
+  exact ⟨_, _, hg.of_add_smul_one⟩
 
 /-! ### The ring -/
 
