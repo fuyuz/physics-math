@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.ParticlePhysics.ElectronSelfEnergy.MassShift
+public import PhysicsMath.ParticlePhysics.ElectronSelfEnergy.Slope
 public import PhysicsMath.ParticlePhysics.RadiativeCorrections.Vertex
 
 /-!

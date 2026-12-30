@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.Complex.MeanValue
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 public import PhysicsMath.Mathematics.PhaseMultiplication
-public import PhysicsMath.ParticlePhysics.InfraredPhotons.Emission
+public import PhysicsMath.ParticlePhysics.InfraredPhotons.PhotonNumber
 public import PhysicsMath.QuantumFieldTheory.FockSpace.Weyl
 
 /-!
@@ -115,7 +115,8 @@ private theorem measurable_transverseCurrent (m : ℝ) (p p' : Momentum) :
     fin_cases i
     exacts [(measurable_pi_apply 1).comp hj, (measurable_pi_apply 2).comp hj,
       (measurable_pi_apply 3).comp hj]
-  exact hJ.sub (((Measurable.inner (𝕜 := ℝ) measurable_id hJ).div (measurable_norm.pow_const 2)).smul measurable_id)
+  exact hJ.sub (((Measurable.inner (𝕜 := ℝ) measurable_id hJ).div
+    (measurable_norm.pow_const 2)).smul measurable_id)
 
 theorem measurable_softAmplitude (e m : ℝ) (p p' : Momentum) (κ E : ℝ) :
     Measurable (softAmplitude e m p p' κ E) := by
