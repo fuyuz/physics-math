@@ -50,8 +50,9 @@ namespace PhysicsMath.AtomicPhysics.ResonantCollisions
 
 open QuantumMechanics.PotentialScattering
 
-/-- A solution of `-u'' = E u` with the condition `u'(0) = -u(0)/a` at contact. It means something
-only for `a ≠ 0`: for `a = 0` the division gives `u'(0) = 0`, the condition of the resonance. -/
+/-- A solution of `-u'' = E u` with the condition `u'(0) = -u(0)/a` at contact. The equation is
+asked for all real `r`, since every solution on `(0, ∞)` extends. The condition means something only
+for `a ≠ 0`: for `a = 0` the division gives `u'(0) = 0`, the condition of the resonance. -/
 structure IsContactSolution (a E : ℝ) (u : ℝ → ℝ) : Prop where
   /-- `u` is differentiable. -/
   hasDerivAt : ∀ r, HasDerivAt u (deriv u r) r

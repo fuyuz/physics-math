@@ -47,8 +47,10 @@ theorem contDiffOn_two_of_hasDerivAt {u u' u'' : ℝ → ℝ} {s : Set ℝ} (hs 
 /-- The linear map `(x, y) ↦ (a x + b y, -b x + a y)`. -/
 def mixVariables (a b : ℝ) :
     (Fin d → ℝ) × (Fin d → ℝ) →L[ℝ] (Fin d → ℝ) × (Fin d → ℝ) :=
-  (a • ContinuousLinearMap.fst ℝ (Fin d → ℝ) (Fin d → ℝ) + b • ContinuousLinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ)).prod
-    ((-b) • ContinuousLinearMap.fst ℝ (Fin d → ℝ) (Fin d → ℝ) + a • ContinuousLinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ))
+  (a • ContinuousLinearMap.fst ℝ (Fin d → ℝ) (Fin d → ℝ)
+      + b • ContinuousLinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ)).prod
+    ((-b) • ContinuousLinearMap.fst ℝ (Fin d → ℝ) (Fin d → ℝ)
+      + a • ContinuousLinearMap.snd ℝ (Fin d → ℝ) (Fin d → ℝ))
 
 @[simp]
 theorem mixVariables_apply (a b : ℝ) (p : (Fin d → ℝ) × (Fin d → ℝ)) :

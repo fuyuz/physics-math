@@ -14,7 +14,7 @@ This is the derivative of `e` with respect to `ω`, and the proof compares with 
 slightly different frequency.
 
 **The term `A²`** (Rzażewski, Wódkiewicz and Żakowicz). With the additional energy `κ(a + a†)²`
-the lower bound holds with `4λ²/(ω + 4κ)` in place of `4λ²/ω`. For atoms at rest that couple to
+the lower bound holds with `λ²/(ω + 4κ)` in place of `λ²/ω`. For atoms at rest that couple to
 the field by their dipoles the sum rule of Thomas, Reiche and Kuhn gives `κ ≥ λ²/ω₀`, and then
 there is no transition for any `λ`: `E_N/N → -ω₀/2`. Whether this argument applies depends on the
 system (on the gauge, on the two-level truncation and on what drives the atoms); the transition of
@@ -201,7 +201,7 @@ private theorem norm_sq_field_le (ψ : DickeStates N) :
   have h2 := norm_sq_raise ψ
   linarith [sq_nonneg ‖lower ψ - raise ψ‖]
 
-/-- **The lower bound with the term `A²`**: the coupling acts with `4λ²/(ω + 4κ)`, and the error
+/-- **The lower bound with the term `A²`**: `λ²/(ω + 4κ)` takes the place of `λ²/ω`, and the error
 does not grow with `N`. -/
 theorem le_dickeEnergyWithSquare (hω : 0 < ω) (h₀ : 0 ≤ ω₀) (hκ : 0 ≤ κ) (hN : N ≠ 0)
     (ψ : DickeStates N) :

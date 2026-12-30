@@ -21,8 +21,8 @@ The coupling is symmetric. Then `k cot δ = -1/a_bg + g²/(E - ν)`, at zero ene
 `a(B) = a_bg (1 - Δ/(B - B₀))`, `Δ = g² a_bg/μ`, `B₀ = B₁ - Δ`:
 
 `|a| → ∞` at `B₀` and `a = 0` at `B₀ + Δ`. Near the resonance, on the side with `a → +∞`, there is a
-bound state with `κ a → 1`: its energy is `-1/a²`, like that of a contact interaction, whatever `g`
-and `a_bg` are (**universality**).
+bound state with `κ a → 1`: its energy approaches `-1/a²`, that of a contact interaction, whatever
+`g` and `a_bg` are (**universality**).
 
 ## Physical assumptions
 - Input: the two-channel model with one bound state of the closed channel and a coupling of zero
@@ -136,7 +136,8 @@ theorem channel_symmetric {u u' u'' v v' v'' : ℝ → ℂ} {c d : ℂ}
 
 /-! ### Stationary states -/
 
-/-- A stationary state of the two channels with the energy `E`. -/
+/-- A stationary state of the two channels with the energy `E`. As for `IsContactSolution`, the
+equation is asked for all real `r`. -/
 structure IsFeshbachSolution (abg g ν E : ℝ) (u : ℝ → ℝ) (c : ℝ) : Prop where
   /-- `u` is differentiable. -/
   hasDerivAt : ∀ r, HasDerivAt u (deriv u r) r
