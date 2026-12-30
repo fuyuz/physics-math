@@ -74,6 +74,170 @@ include hW
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
+omit hW [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- A continuous function with compact support of a random state is integrable. -/
+private theorem integrable_comp_of_hasCompactSupport [IsFiniteMeasure P] {g : E → ℝ}
+    (hg : Continuous g)
+    (hgc : HasCompactSupport g) {X : Ω → E} (hX : AEMeasurable X P) :
+    Integrable (fun ω => g (X ω)) P := by
+  obtain ⟨B, hB⟩ := hgc.exists_bound_of_continuous hg
+  exact Integrable.of_bound (hg.measurable.comp_aemeasurable hX).aestronglyMeasurable B
+    (ae_of_all _ fun ω => hB _)
+
+omit [FiniteDimensional ℝ E] in
+/-- **The term of first order in the noise has mean zero**: for a state `Y` independent of the
+increment of the noise, `E D(Y) (L ΔW) = 0`. -/
+private theorem integral_apply_increment (t h : ℝ≥0) {Y : Ω → E} (hY : AEMeasurable Y P)
+    (hind : IndepFun Y (fun ω => W (t + h) ω - W t ω) P) {D : E → E →L[ℝ] ℝ} (hD : Continuous D)
+    (hDc : HasCompactSupport D) :
+    Integrable (fun ω => D (Y ω) (L (W (t + h) ω - W t ω))) P
+      ∧ ∫ ω, D (Y ω) (L (W (t + h) ω - W t ω)) ∂P = 0 := by
+  have := hW.isProbabilityMeasure
+  set G : Fin k → E → ℝ := fun i y => D y (L (Pi.single i 1)) with hG
+  have hGc : ∀ i, Continuous (G i) := fun i => hD.clm_apply continuous_const
+  have h1i : ∀ i, Integrable (fun ω => G i (Y ω) * (W (t + h) ω i - W t ω i)) P := fun i => by
+    obtain ⟨B, hB⟩ := (hDc.comp_left (g := fun A : E →L[ℝ] ℝ => A (L (Pi.single i 1)))
+      rfl).exists_bound_of_continuous (hGc i)
+    have hΔ : MemLp (fun ω => W (t + h) ω i - W t ω i) 2 P := by
+      exact_mod_cast hW.memLp_increment t h i 2
+    exact (hΔ.integrable one_le_two).bdd_mul
+      ((hGc i).measurable.comp_aemeasurable hY).aestronglyMeasurable (ae_of_all _ fun ω => hB _)
+  have h1e : (fun ω => D (Y ω) (L (W (t + h) ω - W t ω)))
+      = fun ω => ∑ i, G i (Y ω) * (W (t + h) ω i - W t ω i) := by
+    funext ω
+    conv_lhs => rw [pi_eq_sum_univ' (W (t + h) ω - W t ω)]
+    rw [map_sum, map_sum]
+    exact Finset.sum_congr rfl fun i _ => by
+      rw [map_smul, map_smul, smul_eq_mul, mul_comm, Pi.sub_apply]
+  rw [h1e]
+  refine ⟨integrable_finsetSum _ fun i _ => h1i i, ?_⟩
+  rw [MeasureTheory.integral_finsetSum _ fun i _ => h1i i]
+  refine Finset.sum_eq_zero fun i _ => ?_
+  have hi := hind.integral_fun_comp_mul_comp (f := G i) (g := fun v : Fin k → ℝ => v i) hY
+    (hW.measurable_increment t h).aemeasurable (hGc i).measurable.aestronglyMeasurable
+    (measurable_pi_apply i).aestronglyMeasurable
+  simp only [Pi.sub_apply] at hi
+  rw [hi, hW.integral_increment, mul_zero]
+
+omit [FiniteDimensional ℝ E] in
+/-- **The term of second order in the noise has the mean of the Itô correction**:
+`E H(Y) (L ΔW, L ΔW) = h ∑ⱼ E H(Y) (L eⱼ, L eⱼ)` for a state `Y` independent of the increment
+over a time `h`. -/
+private theorem integral_apply_increment_increment (t h : ℝ≥0) {Y : Ω → E}
+    (hY : AEMeasurable Y P) (hind : IndepFun Y (fun ω => W (t + h) ω - W t ω) P)
+    {H : E → E →L[ℝ] E →L[ℝ] ℝ} (hH : Continuous H) (hHc : HasCompactSupport H) :
+    Integrable (fun ω => H (Y ω) (L (W (t + h) ω - W t ω)) (L (W (t + h) ω - W t ω))) P
+      ∧ ∫ ω, H (Y ω) (L (W (t + h) ω - W t ω)) (L (W (t + h) ω - W t ω)) ∂P
+        = h * ∑ i, ∫ ω, H (Y ω) (L (Pi.single i 1)) (L (Pi.single i 1)) ∂P := by
+  have := hW.isProbabilityMeasure
+  set c : Fin k → E := fun j => L (Pi.single j 1) with hc
+  set G : Fin k → Fin k → E → ℝ := fun i j y => H y (c i) (c j) with hG
+  have hGc : ∀ i j, Continuous (G i j) := fun i j =>
+    (hH.clm_apply continuous_const).clm_apply continuous_const
+  set Δ : Fin k → Ω → ℝ := fun i ω => W (t + h) ω i - W t ω i with hΔ
+  have hΔ2 : ∀ i, MemLp (Δ i) 2 P := fun i => by
+    have := hW.memLp_increment t h i 2
+    exact_mod_cast this
+  have h2i : ∀ i j, Integrable (fun ω => G i j (Y ω) * (Δ i ω * Δ j ω)) P := fun i j => by
+    have hs : HasCompactSupport (G i j) :=
+      (hHc.comp_left (g := fun A : E →L[ℝ] E →L[ℝ] ℝ => A (c i)) rfl).comp_left
+        (g := fun A : E →L[ℝ] ℝ => A (c j)) rfl
+    obtain ⟨B, hB⟩ := hs.exists_bound_of_continuous (hGc i j)
+    exact ((hΔ2 i).integrable_mul (hΔ2 j)).bdd_mul
+      ((hGc i j).measurable.comp_aemeasurable hY).aestronglyMeasurable
+      (ae_of_all _ fun ω => hB _)
+  have h2e : (fun ω => H (Y ω) (L (W (t + h) ω - W t ω)) (L (W (t + h) ω - W t ω)))
+      = fun ω => ∑ i, ∑ j, G i j (Y ω) * (Δ i ω * Δ j ω) := by
+    funext ω
+    have hN : L (W (t + h) ω - W t ω) = ∑ i, Δ i ω • c i := by
+      conv_lhs => rw [pi_eq_sum_univ' (W (t + h) ω - W t ω)]
+      rw [map_sum]
+      exact Finset.sum_congr rfl fun i _ => by rw [map_smul, Pi.sub_apply]
+    rw [Finset.sum_comm, hN, map_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [map_smul, map_sum, sum_apply, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [map_smul, smul_apply, smul_eq_mul, smul_eq_mul]
+    simp only [hG]
+    ring
+  rw [h2e]
+  refine ⟨integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => h2i i j, ?_⟩
+  rw [MeasureTheory.integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => h2i i j,
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [MeasureTheory.integral_finsetSum _ fun j _ => h2i i j]
+  have hij : ∀ j, ∫ ω, G i j (Y ω) * (Δ i ω * Δ j ω) ∂P
+      = (∫ ω, G i j (Y ω) ∂P) * if i = j then (h : ℝ) else 0 := by
+    intro j
+    have hj := hind.integral_fun_comp_mul_comp (f := G i j)
+      (g := fun v : Fin k → ℝ => v i * v j) hY (hW.measurable_increment t h).aemeasurable
+      (hGc i j).measurable.aestronglyMeasurable
+      ((measurable_pi_apply i).mul (measurable_pi_apply j)).aestronglyMeasurable
+    simp only [Pi.sub_apply] at hj
+    rw [hj, hW.integral_increment_mul]
+  simp only [hij, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  rw [mul_comm]
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- **One time step of a path**: `Y_{t+h} = Y_t + R + L ΔW`, where the drift part `R` differs from
+`h b(Y_t)` by a term of higher order. -/
+private theorem exists_sdeSolution_step (hb : LipschitzWith K b) (t : ℝ≥0) {h : ℝ≥0} (hh : 0 < h)
+    (hh1 : h ≤ 1) (ω : Ω) :
+    ∃ R : E, sdeSolution b L W y₀ (t + h : ℝ≥0) ω
+        = sdeSolution b L W y₀ t ω + R + L (W (t + h) ω - W t ω)
+      ∧ ‖R - (h : ℝ) • b (sdeSolution b L W y₀ t ω)‖ ≤ K * Real.exp K * h
+        * (h * ‖b (sdeSolution b L W y₀ t ω)‖ + ‖L‖ * meanIncrementSize W t h ω)
+      ∧ ‖L (W (t + h) ω - W t ω)‖ ≤ ‖L‖ * IsVectorBrownian.incrementSize W t h ω := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have hhr : (0 : ℝ) < h := hh
+  set R := ∫ s in (t : ℝ)..t + h, b (sdeSolution b L W y₀ s ω) with hR
+  have hsol := hW.isDrivenSolution_sdeSolution (y₀ := y₀) (L := L) hb ω
+  have hYc := hW.continuous_sdeSolution (y₀ := y₀) (L := L) hb ω
+  have hbY : Continuous fun s => b (sdeSolution b L W y₀ s ω) := hb.continuous.comp hYc
+  have hLsum : ∀ v : Fin k → ℝ, ‖L v‖ ≤ ‖L‖ * ∑ i, |v i| := fun v =>
+    (L.le_opNorm v).trans (mul_le_mul_of_nonneg_left
+      ((pi_norm_le_iff_of_nonneg (Finset.sum_nonneg fun _ _ => abs_nonneg _)).2 fun i =>
+        Finset.single_le_sum (f := fun i => |v i|) (fun _ _ => abs_nonneg _)
+          (Finset.mem_univ i)) (norm_nonneg _))
+  refine ⟨R, ?_, ?_, hLsum _⟩
+  · have e1 := hsol.eq ((t + h : ℝ≥0) : ℝ) (t + h).coe_nonneg
+    have e0 := hsol.eq (t : ℝ) t.coe_nonneg
+    have e2 := integral_add_adjacent_intervals (a := 0) (b := (t : ℝ)) (c := t + h)
+      (μ := volume) (hbY.intervalIntegrable _ _) (hbY.intervalIntegrable _ _)
+    have n1 : noisePath L W ω ((t + h : ℝ≥0) : ℝ) = L (W (t + h) ω) := by
+      simp only [noisePath, Real.toNNReal_coe]
+    have n0 : noisePath L W ω (t : ℝ) = L (W t ω) := by
+      simp only [noisePath, Real.toNNReal_coe]
+    simp only [hR]
+    rw [e1, e0, n1, n0, NNReal.coe_add, ← e2, map_sub]
+    abel
+  have hng : ∀ s ∈ Icc (t : ℝ) (t + h), ‖noisePath L W ω s - noisePath L W ω t‖
+      ≤ ‖L‖ * ∑ i, |W s.toNNReal ω i - W t ω i| := by
+    intro s _
+    rw [noisePath, noisePath, Real.toNNReal_coe, ← map_sub]
+    exact hLsum _
+  have hgc : Continuous fun s : ℝ => ∑ i, |W s.toNNReal ω i - W t ω i| :=
+    continuous_finsetSum _ fun i _ => ((((continuous_apply i).comp
+      ((hW.continuous ω).comp continuous_real_toNNReal))).sub continuous_const).abs
+  have hR' := hsol.norm_drift_sub_le hb hYc (t := t) (h := h) t.coe_nonneg h.coe_nonneg
+    (g := fun s => ‖L‖ * ∑ i, |W s.toNNReal ω i - W t ω i|) (continuous_const.mul hgc)
+    (fun s => mul_nonneg (norm_nonneg _) (Finset.sum_nonneg fun _ _ => abs_nonneg _)) hng
+  have hA : ∫ s in (t : ℝ)..t + h, ‖L‖ * ∑ i, |W s.toNNReal ω i - W t ω i|
+      = h * (‖L‖ * meanIncrementSize W t h ω) := by
+    rw [intervalIntegral.integral_const_mul, meanIncrementSize, mul_left_comm (h : ℝ),
+      mul_inv_cancel_left₀ hhr.ne']
+  refine hR'.trans ?_
+  rw [hA]
+  have he : Real.exp (K * (h : ℝ)) ≤ Real.exp K :=
+    Real.exp_le_exp.2 (mul_le_of_le_one_right K.coe_nonneg (by exact_mod_cast hh1))
+  have h0 : (0 : ℝ) ≤ h * (h * ‖b (sdeSolution b L W y₀ t ω)‖)
+      + h * (‖L‖ * meanIncrementSize W t h ω) :=
+    add_nonneg (mul_nonneg h.coe_nonneg (mul_nonneg h.coe_nonneg (norm_nonneg _)))
+      (mul_nonneg h.coe_nonneg (mul_nonneg (norm_nonneg _) (meanIncrementSize_nonneg t h ω)))
+  refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right he h0)
+    K.coe_nonneg).trans_eq ?_
+  ring
+
 /-- **One time step in the mean**: `E φ(Y_{t+h}) = E φ(Y_t) + h E (𝓛φ)(Y_t) + o(h)`, uniformly in
 `t`. -/
 theorem integral_comp_sdeSolution_step (hb : LipschitzWith K b) (hy : AEMeasurable y₀ P)
@@ -109,107 +273,36 @@ theorem integral_comp_sdeSolution_step (hb : LipschitzWith K b) (hy : AEMeasurab
   have hYm : AEMeasurable Y P := hW.aemeasurable_sdeSolution hb hy t.coe_nonneg
   have hY'm : AEMeasurable Y' P := hW.aemeasurable_sdeSolution hb hy (t + h).coe_nonneg
   set D := fderiv ℝ φ with hD
-  set c : Fin k → E := fun j => L (Pi.single j 1) with hc
   -- the measurable bounded functions of the state
   have hDc : ContDiff ℝ 1 D := hφ.fderiv_right (by norm_num)
   have hHc : Continuous (fderiv ℝ D) := hDc.continuous_fderiv one_ne_zero
   have hbdd : ∀ {g : E → ℝ}, Continuous g → HasCompactSupport g → ∀ {X : Ω → E},
-      AEMeasurable X P → Integrable (fun ω => g (X ω)) P := by
-    intro g hg hgc X hX
-    obtain ⟨B, hB⟩ := hgc.exists_bound_of_continuous hg
-    exact Integrable.of_bound (hg.measurable.comp_aemeasurable hX).aestronglyMeasurable B
-      (ae_of_all _ fun ω => hB _)
-  set G : Fin k → E → ℝ := fun i y => D y (c i) with hG
-  set H : Fin k → Fin k → E → ℝ := fun i j y => fderiv ℝ D y (c i) (c j) with hH
-  have hGc : ∀ i, Continuous (G i) := fun i => hDc.continuous.clm_apply continuous_const
-  have hHcc : ∀ i j, Continuous (H i j) := fun i j =>
-    (hHc.clm_apply continuous_const).clm_apply continuous_const
-  have hGs : ∀ i, HasCompactSupport (G i) := fun i => hφc.fderiv_apply ℝ (c i)
-  have hHs : ∀ i j, HasCompactSupport (H i j) := fun i j =>
-    ((hφc.fderiv ℝ).fderiv_apply ℝ (c i)).comp_left (g := fun A : E →L[ℝ] ℝ => A (c j)) rfl
-  have hL : ∀ v : Fin k → ℝ, L v = ∑ i, v i • c i := by
-    intro v
-    conv_lhs => rw [pi_eq_sum_univ' v]
-    rw [map_sum]
-    exact Finset.sum_congr rfl fun i _ => by rw [map_smul]
-  set Δ : Fin k → Ω → ℝ := fun i ω => W (t + h) ω i - W t ω i with hΔ
-  have hΔm : ∀ i, Measurable (Δ i) := fun i =>
-    (hW.measurable_eval _ i).sub (hW.measurable_eval _ i)
-  have hΔ2 : ∀ i, MemLp (Δ i) 2 P := fun i => by
-    have := hW.memLp_increment t h i 2
-    exact_mod_cast this
+      AEMeasurable X P → Integrable (fun ω => g (X ω)) P := fun hg hgc _ hX =>
+    integrable_comp_of_hasCompactSupport hg hgc hX
+  set H : Fin k → E → ℝ :=
+    fun i y => fderiv ℝ D y (L (Pi.single i 1)) (L (Pi.single i 1)) with hH
   have hindY : IndepFun Y (fun ω => W (t + h) ω - W t ω) P :=
     hW.indepFun_sdeSolution_increment hb hy hind t h
-  have hNsum : ∀ ω, N ω = ∑ i, Δ i ω • c i := fun ω => by
-    rw [hN]
-    exact hL _
-  -- the term of first order in the noise has mean zero
-  have h1i : ∀ i, Integrable (fun ω => G i (Y ω) * Δ i ω) P := fun i => by
-    obtain ⟨B, hB⟩ := (hGs i).exists_bound_of_continuous (hGc i)
-    exact ((hΔ2 i).integrable one_le_two).bdd_mul
-      ((hGc i).measurable.comp_aemeasurable hYm).aestronglyMeasurable (ae_of_all _ fun ω => hB _)
-  have h1e : (fun ω => D (Y ω) (N ω)) = fun ω => ∑ i, G i (Y ω) * Δ i ω := by
-    funext ω
-    rw [hNsum, map_sum]
-    exact Finset.sum_congr rfl fun i _ => by rw [map_smul, smul_eq_mul, mul_comm]
-  have h1 : Integrable (fun ω => D (Y ω) (N ω)) P ∧ ∫ ω, D (Y ω) (N ω) ∂P = 0 := by
-    rw [h1e]
-    refine ⟨integrable_finsetSum _ fun i _ => h1i i, ?_⟩
-    rw [MeasureTheory.integral_finsetSum _ fun i _ => h1i i]
-    refine Finset.sum_eq_zero fun i _ => ?_
-    have hi := hindY.integral_fun_comp_mul_comp (f := G i) (g := fun v : Fin k → ℝ => v i) hYm
-      (hW.measurable_increment t h).aemeasurable (hGc i).measurable.aestronglyMeasurable
-      (measurable_pi_apply i).aestronglyMeasurable
-    simp only [Pi.sub_apply] at hi
-    rw [hi, hW.integral_increment, mul_zero]
-  -- the term of second order in the noise has the mean of the Itô correction
-  have h2i : ∀ i j, Integrable (fun ω => H i j (Y ω) * (Δ i ω * Δ j ω)) P := fun i j => by
-    obtain ⟨B, hB⟩ := (hHs i j).exists_bound_of_continuous (hHcc i j)
-    exact ((hΔ2 i).integrable_mul (hΔ2 j)).bdd_mul
-      ((hHcc i j).measurable.comp_aemeasurable hYm).aestronglyMeasurable
-      (ae_of_all _ fun ω => hB _)
-  have h2e : (fun ω => fderiv ℝ D (Y ω) (N ω) (N ω))
-      = fun ω => ∑ i, ∑ j, H i j (Y ω) * (Δ i ω * Δ j ω) := by
-    funext ω
-    rw [Finset.sum_comm, hNsum, map_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [map_smul, map_sum, sum_apply, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [map_smul, smul_apply, smul_eq_mul, smul_eq_mul]
-    simp only [hH]
-    ring
-  have h2 : Integrable (fun ω => fderiv ℝ D (Y ω) (N ω) (N ω)) P
-      ∧ ∫ ω, fderiv ℝ D (Y ω) (N ω) (N ω) ∂P = h * ∑ i, ∫ ω, H i i (Y ω) ∂P := by
-    rw [h2e]
-    refine ⟨integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => h2i i j, ?_⟩
-    rw [MeasureTheory.integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => h2i i j,
-      Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [MeasureTheory.integral_finsetSum _ fun j _ => h2i i j]
-    have hij : ∀ j, ∫ ω, H i j (Y ω) * (Δ i ω * Δ j ω) ∂P
-        = (∫ ω, H i j (Y ω) ∂P) * if i = j then (h : ℝ) else 0 := by
-      intro j
-      have hj := hindY.integral_fun_comp_mul_comp (f := H i j)
-        (g := fun v : Fin k → ℝ => v i * v j) hYm (hW.measurable_increment t h).aemeasurable
-        (hHcc i j).measurable.aestronglyMeasurable
-        ((measurable_pi_apply i).mul (measurable_pi_apply j)).aestronglyMeasurable
-      simp only [Pi.sub_apply] at hj
-      rw [hj, hW.integral_increment_mul]
-    simp only [hij, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-    rw [mul_comm]
+  have h1 := integral_apply_increment hW (L := L) t h hYm hindY hDc.continuous (hφc.fderiv ℝ)
+  have h2 := integral_apply_increment_increment hW (L := L) t h hYm hindY hHc
+    ((hφc.fderiv ℝ).fderiv ℝ)
   -- the three integrals in the statement
   have hDb : Integrable (fun ω => D (Y ω) (b (Y ω))) P := by
     refine hbdd (g := fun y => D y (b y)) (hDc.continuous.clm_apply hb.continuous) ?_ hYm
     refine HasCompactSupport.intro hφc.isCompact fun x hx => ?_
     have h1 : D x = 0 := fderiv_of_notMem_tsupport ℝ hx
     simp [h1]
-  have hHd : ∀ i, Integrable (fun ω => H i i (Y ω)) P := fun i => hbdd (hHcc i i) (hHs i i) hYm
+  have hHd : ∀ i, Integrable (fun ω => H i (Y ω)) P := fun i => by
+    refine hbdd ((hHc.clm_apply continuous_const).clm_apply continuous_const) ?_ hYm
+    exact (((hφc.fderiv ℝ).fderiv ℝ).comp_left
+      (g := fun A : E →L[ℝ] E →L[ℝ] ℝ => A (L (Pi.single i 1))) rfl).comp_left
+        (g := fun A : E →L[ℝ] ℝ => A (L (Pi.single i 1))) rfl
   have hφ1 : Integrable (fun ω => φ (Y' ω)) P := hbdd hφ.continuous hφc hY'm
   have hφ0 : Integrable (fun ω => φ (Y ω)) P := hbdd hφ.continuous hφc hYm
   have hgen : ∫ ω, noiseGenerator b L φ (Y ω) ∂P
-      = (∫ ω, D (Y ω) (b (Y ω)) ∂P) + 1 / 2 * ∑ i, ∫ ω, H i i (Y ω) ∂P := by
+      = (∫ ω, D (Y ω) (b (Y ω)) ∂P) + 1 / 2 * ∑ i, ∫ ω, H i (Y ω) ∂P := by
     have : (fun ω => noiseGenerator b L φ (Y ω))
-        = fun ω => D (Y ω) (b (Y ω)) + 1 / 2 * ∑ i, H i i (Y ω) := rfl
+        = fun ω => D (Y ω) (b (Y ω)) + 1 / 2 * ∑ i, H i (Y ω) := rfl
     rw [this, MeasureTheory.integral_add hDb
       ((integrable_finsetSum _ fun i _ => hHd i).const_mul _),
       MeasureTheory.integral_const_mul, MeasureTheory.integral_finsetSum _ fun i _ => hHd i]
@@ -234,56 +327,7 @@ theorem integral_comp_sdeSolution_step (hb : LipschitzWith K b) (hy : AEMeasurab
     + (h + Z ω) ^ 3 / δ) with hB
   have hQB : ∀ ω, |Q ω| ≤ B ω := by
     intro ω
-    set R := ∫ s in (t : ℝ)..t + h, b (sdeSolution b L W y₀ s ω) with hR
-    have hsol := hW.isDrivenSolution_sdeSolution (y₀ := y₀) (L := L) hb ω
-    have hYc := hW.continuous_sdeSolution (y₀ := y₀) (L := L) hb ω
-    have hbY : Continuous fun s => b (sdeSolution b L W y₀ s ω) := hb.continuous.comp hYc
-    have hdiff : Y' ω = Y ω + R + N ω := by
-      have e1 := hsol.eq ((t + h : ℝ≥0) : ℝ) (t + h).coe_nonneg
-      have e0 := hsol.eq (t : ℝ) t.coe_nonneg
-      have e2 := integral_add_adjacent_intervals (a := 0) (b := (t : ℝ)) (c := t + h)
-        (μ := volume) (hbY.intervalIntegrable _ _) (hbY.intervalIntegrable _ _)
-      have n1 : noisePath L W ω ((t + h : ℝ≥0) : ℝ) = L (W (t + h) ω) := by
-        simp only [noisePath, Real.toNNReal_coe]
-      have n0 : noisePath L W ω (t : ℝ) = L (W t ω) := by
-        simp only [noisePath, Real.toNNReal_coe]
-      simp only [hY', hY, hN, hR]
-      rw [e1, e0, n1, n0, NNReal.coe_add, ← e2, map_sub]
-      abel
-    have hLsum : ∀ v : Fin k → ℝ, ‖L v‖ ≤ ‖L‖ * ∑ i, |v i| := fun v =>
-      (L.le_opNorm v).trans (mul_le_mul_of_nonneg_left
-        ((pi_norm_le_iff_of_nonneg (Finset.sum_nonneg fun _ _ => abs_nonneg _)).2 fun i =>
-          Finset.single_le_sum (f := fun i => |v i|) (fun _ _ => abs_nonneg _)
-            (Finset.mem_univ i)) (norm_nonneg _))
-    have hng : ∀ s ∈ Icc (t : ℝ) (t + h), ‖noisePath L W ω s - noisePath L W ω t‖
-        ≤ ‖L‖ * ∑ i, |W s.toNNReal ω i - W t ω i| := by
-      intro s _
-      rw [noisePath, noisePath, Real.toNNReal_coe, ← map_sub]
-      exact hLsum _
-    have hgc : Continuous fun s : ℝ => ∑ i, |W s.toNNReal ω i - W t ω i| :=
-      continuous_finsetSum _ fun i _ => ((((continuous_apply i).comp
-        ((hW.continuous ω).comp continuous_real_toNNReal))).sub continuous_const).abs
-    have hR' := hsol.norm_drift_sub_le hb hYc (t := t) (h := h) t.coe_nonneg h.coe_nonneg
-      (g := fun s => ‖L‖ * ∑ i, |W s.toNNReal ω i - W t ω i|) (continuous_const.mul hgc)
-      (fun s => mul_nonneg (norm_nonneg _) (Finset.sum_nonneg fun _ _ => abs_nonneg _)) hng
-    have hA : ∫ s in (t : ℝ)..t + h, ‖L‖ * ∑ i, |W s.toNNReal ω i - W t ω i|
-        = h * (‖L‖ * meanIncrementSize W t h ω) := by
-      rw [intervalIntegral.integral_const_mul, meanIncrementSize, mul_left_comm (h : ℝ),
-        mul_inv_cancel_left₀ hhr.ne']
-    have hRb : ‖R - (h : ℝ) • b (Y ω)‖ ≤ K * Real.exp K * h
-        * (h * ‖b (Y ω)‖ + ‖L‖ * meanIncrementSize W t h ω) := by
-      refine hR'.trans ?_
-      rw [hA]
-      have he : Real.exp (K * (h : ℝ)) ≤ Real.exp K :=
-        Real.exp_le_exp.2 (mul_le_of_le_one_right K.coe_nonneg (by exact_mod_cast hh1))
-      have h0 : (0 : ℝ) ≤ h * (h * ‖b (Y ω)‖) + h * (‖L‖ * meanIncrementSize W t h ω) :=
-        add_nonneg (mul_nonneg h.coe_nonneg (mul_nonneg h.coe_nonneg (norm_nonneg _)))
-          (mul_nonneg h.coe_nonneg (mul_nonneg (norm_nonneg _) (meanIncrementSize_nonneg t h ω)))
-      refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right he h0)
-        K.coe_nonneg).trans_eq ?_
-      simp only [hY]
-      ring
-    have hNb : ‖N ω‖ ≤ ‖L‖ * IsVectorBrownian.incrementSize W t h ω := hLsum _
+    obtain ⟨R, hdiff, hRb, hNb⟩ := exists_sdeSolution_step hW (y₀ := y₀) (L := L) hb t hh hh1 ω
     have := hstep (Y ω) R (N ω) h (meanIncrementSize W t h ω)
       (IsVectorBrownian.incrementSize W t h ω) h.coe_nonneg hhh₀ (meanIncrementSize_nonneg t h ω)
       (IsVectorBrownian.incrementSize_nonneg t h ω) hNb hRb
