@@ -23,7 +23,7 @@ Pure analysis; no physical assumption is used.
 
 ## Main results
 - `strictAntiOn_tanhc`, `continuous_tanhc`, `abs_mul_tanhc_lt_one`
-- `strictMono_tanh`, `tanh_le_self`, `abs_tanh_sub_tanh_le`
+- `tanh_add`, `tanh_two_mul`, `strictMono_tanh`, `tanh_le_self`, `abs_tanh_sub_tanh_le`
 - `hasDerivAt_logCoshSqrt`, `analyticAt_logCoshSqrt`
 - `deriv_deriv_logCoshSqrt_neg`, `deriv_deriv_logCoshSqrt_zero`
 - the limits of `tanh`, `cosh` and `1 / cosh` at infinity
@@ -45,6 +45,24 @@ theorem hasDerivAt_tanh (x : ℝ) : HasDerivAt Real.tanh (1 / cosh x ^ 2) x := b
   rw [he]
   refine h.congr_deriv ?_
   rw [← sq, ← sq, cosh_sq_sub_sinh_sq]
+
+theorem continuous_tanh : Continuous Real.tanh :=
+  continuous_iff_continuousAt.2 fun x => (hasDerivAt_tanh x).continuousAt
+
+/-- The addition theorem of `tanh`. -/
+theorem tanh_add (x y : ℝ) :
+    Real.tanh (x + y) = (Real.tanh x + Real.tanh y) / (1 + Real.tanh x * Real.tanh y) := by
+  have hx := (cosh_pos x).ne'
+  have hy := (cosh_pos y).ne'
+  have h : cosh x * cosh y + sinh x * sinh y ≠ 0 := by
+    rw [← cosh_add]
+    exact (cosh_pos _).ne'
+  rw [tanh_eq_sinh_div_cosh, tanh_eq_sinh_div_cosh, tanh_eq_sinh_div_cosh, sinh_add, cosh_add]
+  field_simp
+
+theorem tanh_two_mul (x : ℝ) :
+    Real.tanh (2 * x) = 2 * Real.tanh x / (1 + Real.tanh x ^ 2) := by
+  rw [two_mul, tanh_add, ← two_mul, ← sq]
 
 theorem strictMono_tanh : StrictMono Real.tanh :=
   strictMono_of_deriv_pos fun x => by

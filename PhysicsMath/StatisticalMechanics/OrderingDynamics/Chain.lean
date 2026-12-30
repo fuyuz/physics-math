@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.Mathematics.CycleSteps
 public import PhysicsMath.Mathematics.LinearComparison
 public import PhysicsMath.StatisticalMechanics.OrderingDynamics.Glauber
@@ -409,14 +410,6 @@ theorem isTranslationInvariant_canonical_chain (J β : ℝ) :
   unfold canonical
   rw [isingEnergy_chain_shift]
 
-private theorem tanh_two_mul_eq (x : ℝ) : tanh (2 * x) = 2 * tanh x / (1 + tanh x ^ 2) := by
-  have hc := (cosh_pos x).ne'
-  have : cosh x ^ 2 + sinh x ^ 2 ≠ 0 := by
-    have := pow_pos (cosh_pos x) 2
-    positivity
-  rw [tanh_eq_sinh_div_cosh, tanh_eq_sinh_div_cosh, sinh_two_mul, cosh_two_mul]
-  field_simp
-
 /-- **The equilibrium correlations of the ring**: `C_r = (η^r + η^{N-r})/(1 + η^N)` with
 `η = tanh(βJ)`. -/
 theorem pairCorrelation_canonical (hN : 3 ≤ N) (J β : ℝ) {r : ℕ} (hr : r ≤ N) :
@@ -464,7 +457,7 @@ theorem pairCorrelation_canonical (hN : 3 ≤ N) (J β : ℝ) {r : ℕ} (hr : r 
     have e3 : N - (m + 1 + 1) = n := by omega
     have h2 : (1 : ℝ) + η ^ 2 ≠ 0 := by positivity
     simp only [hg, hm, Nat.succ_eq_add_one, Nat.add_sub_cancel, e1, e2, e3]
-    rw [hγ, tanh_two_mul_eq, ← hη]
+    rw [hγ, tanh_two_mul, ← hη]
     field_simp
     ring
   set e : ZMod N → ℝ := fun a => pairCorrelation μ a - g a.val with he
