@@ -258,10 +258,11 @@ theorem firstOrder_einsteinEquation_waveMetric_iff
 
 /-- **The background equations are satisfiable**: de Sitter spacetime with `Λ = 3 H²` and no
 matter. -/
-theorem satisfiesEinsteinEquation_waveMetric_deSitter {H κ : ℝ} (hH : 0 < H)
-    (h0 : ContDiffOn ℝ ∞ (fun _ : ℝ × ℝ => (0 : ℝ)) ((deSitterScaleFactor H hH).times ×ˢ univ)) :
-    SatisfiesEinsteinEquation (waveMetric (deSitterScaleFactor H hH) (fun _ _ => 0) h0)
-      (3 * H ^ 2) κ (fun _ => 0) := by
+theorem satisfiesEinsteinEquation_waveMetric_deSitter {H κ : ℝ} (hH : 0 < H) :
+    SatisfiesEinsteinEquation (waveMetric (deSitterScaleFactor H hH) (fun _ _ => 0)
+      contDiffOn_const) (3 * H ^ 2) κ (fun _ => 0) := by
+  have h0 : ContDiffOn ℝ ∞ (fun _ : ℝ × ℝ => (0 : ℝ))
+      ((deSitterScaleFactor H hH).times ×ˢ univ) := contDiffOn_const
   intro y hy
   have hη : y 0 < 0 := hy
   have ht : timeDeriv (fun _ _ => 0) = fun _ _ => 0 := by

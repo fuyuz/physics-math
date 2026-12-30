@@ -383,9 +383,8 @@ theorem einstein_waveMetric (hy : y ∈ conformalDomain a) :
     field_simp <;> ring
 
 /-- The metric of the wave with `h = 0` is that of the universe without it. -/
-theorem waveMetric_zero
-    (h0 : ContDiffOn ℝ ∞ (fun _ : ℝ × ℝ => (0 : ℝ)) (a.times ×ˢ univ)) :
-    waveMetric a (fun _ _ => 0) h0 = conformalMetric a := by
+theorem waveMetric_zero :
+    waveMetric a (fun _ _ => 0) contDiffOn_const = conformalMetric a := by
   have e : waveDiagonal a (fun _ _ => 0) = conformalDiagonal a := by
     funext i y
     rw [waveDiagonal, mul_zero, Real.exp_zero, mul_one]
@@ -396,7 +395,6 @@ conventions of this library `R = -12 H²` in de Sitter spacetime. -/
 theorem scalarCurvature_conformalMetric (hy : y ∈ conformalDomain a) :
     (conformalMetric a).scalarCurvature y
       = -(6 * deriv (deriv a.toFun) (y 0)) / a.toFun (y 0) ^ 3 := by
-  have h0 : ContDiffOn ℝ ∞ (fun _ : ℝ × ℝ => (0 : ℝ)) (a.times ×ˢ univ) := contDiffOn_const
   have ht : timeDeriv (fun _ _ => 0) = fun _ _ => 0 := by
     funext s t
     rw [timeDeriv, deriv_const]
@@ -404,7 +402,7 @@ theorem scalarCurvature_conformalMetric (hy : y ∈ conformalDomain a) :
     funext s t
     rw [spaceDeriv, deriv_const]
   have ha := a.ne_zero hy
-  rw [← waveMetric_zero h0, scalarCurvature_waveMetric hy, ht, hz,
+  rw [← waveMetric_zero, scalarCurvature_waveMetric hy, ht, hz,
     (Cosmology.hasDerivAt_hubbleRate a hy).deriv]
   simp only [sub_add_cancel, zero_pow two_ne_zero, sub_zero, zero_div, add_zero]
   field_simp
