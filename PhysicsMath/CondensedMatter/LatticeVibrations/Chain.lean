@@ -125,6 +125,133 @@ theorem chainCount_shift_le (b : ℝ) (k : ZMod N → ℝ) (t : ℝ) :
   rw [hK, hM]
   exact hq
 
+/-- The forces `kⱼ (qⱼ₊₁ - qⱼ)` of the springs. -/
+private def ringForce (k : ZMod N → ℝ) : (Site 1 N → ℝ) →ₗ[ℝ] (Site 1 N → ℝ) where
+  toFun q x := k (x 0) * (q (x + step 0) - q x)
+  map_add' q r := funext fun x => by simp only [Pi.add_apply]; ring
+  map_smul' s q := funext fun x => by
+    simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring
+
+omit [NeZero N] in
+private theorem ringForce_apply (q : Site 1 N → ℝ) (j : ZMod N) :
+    ringForce k q (ringSite j) = k j * (q (ringSite (j + 1)) - q (ringSite j)) := by
+  change k j * (q (ringSite j + step 0) - q (ringSite j)) = _
+  rw [ringSite_add_step]
+
+/-- With the masses `1/kⱼ`, the kinetic energy of the shifted forces is the energy of the springs
+plus that of the shift. -/
+private theorem ringMass_inv_ringForce_add (hk : ∀ j, k j ≠ 0) (q : Site 1 N → ℝ) (s : ℝ) :
+    ringMass (fun j => (k j)⁻¹) (fun x => ringForce k q x + s)
+      = ringStiffness k q + s ^ 2 * ∑ j, (k j)⁻¹ := by
+  have hcross : ∑ j : ZMod N, (q (ringSite (j + 1)) - q (ringSite j)) = 0 := by
+    rw [Finset.sum_sub_distrib, sub_eq_zero]
+    exact Equiv.sum_comp (Equiv.addRight (1 : ZMod N)) fun j => q (ringSite j)
+  have e : ∀ j, (k j)⁻¹ * (ringForce k q (ringSite j) + s) ^ 2
+      = k j * (q (ringSite (j + 1)) - q (ringSite j)) ^ 2
+        + 2 * s * (q (ringSite (j + 1)) - q (ringSite j)) + s ^ 2 * (k j)⁻¹ := by
+    intro j
+    have := hk j
+    rw [ringForce_apply]
+    field_simp
+    ring
+  simp only [ringMass, ringStiffness, e]
+  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
+    hcross, mul_zero, add_zero]
+
+/-- With the springs `1/aⱼ₊₁`, the energy of the shifted forces is that of the net forces. -/
+private theorem ringStiffness_ringForce_add (q : Site 1 N → ℝ) (s : ℝ) :
+    ringStiffness (fun j => (a (j + 1))⁻¹) (fun x => ringForce k q x + s)
+      = ∑ j, (a j)⁻¹
+          * (ringForce k q (ringSite j) - ringForce k q (ringSite (j - 1))) ^ 2 := by
+  simp only [ringStiffness, add_sub_add_right_eq_sub]
+  rw [← Equiv.sum_comp (Equiv.addRight (1 : ZMod N))
+    fun j => (a j)⁻¹ * (ringForce k q (ringSite j) - ringForce k q (ringSite (j - 1))) ^ 2]
+  simp [add_sub_cancel_right]
+
+/-- **The equation of motion at one site** in normal coordinates: the net force on the site `j` is
+`-aⱼ ∑ᵢ μᵢ qᵢ eᵢ(j)`. -/
+private theorem ringForce_sub_ringForce (ha : ∀ j, 0 < a j) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (n : NormalModes (ringSystem a ha k) ι) (q : Site 1 N → ℝ) (j : ZMod N) :
+    ringForce k q (ringSite j) - ringForce k q (ringSite (j - 1))
+      = -(a j * ∑ i, n.basis.repr q i * n.eigenvalue i * n.basis i (ringSite j)) := by
+  -- test the equation `K q = ∑ μᵢ qᵢ M eᵢ` on the displacement of the site `j` alone
+  set δ : Site 1 N → ℝ := Pi.single (ringSite j) 1 with hδ
+  have hinj : ∀ i : ZMod N, ringSite i = ringSite j ↔ i = j := fun i =>
+    ⟨fun h => congrFun h 0, congrArg _⟩
+  have h1 : (ringSystem a ha k).stiffness q δ
+      = -(ringForce k q (ringSite j) - ringForce k q (ringSite (j - 1))) := by
+    rw [ringSystem, latticeSystem_stiffness_apply, sum_site_one]
+    have e : ∀ i : ZMod N, ∑ d : Fin 1, k (ringSite i 0)
+          * (q (ringSite i + step d) - q (ringSite i))
+          * (δ (ringSite i + step d) - δ (ringSite i))
+        = ringForce k q (ringSite i)
+          * ((if i + 1 = j then 1 else 0) - if i = j then 1 else 0) := by
+      intro i
+      rw [Fin.sum_univ_one, ringSite_add_step, ringForce_apply]
+      simp only [hδ, Pi.single_apply, hinj]
+      rfl
+    rw [Finset.sum_congr rfl fun i _ => e i]
+    simp only [mul_sub, mul_ite, mul_one, mul_zero]
+    rw [Finset.sum_sub_distrib, Finset.sum_ite_eq' Finset.univ j]
+    have : ∑ i : ZMod N, (if i + 1 = j then ringForce k q (ringSite i) else 0)
+        = ringForce k q (ringSite (j - 1)) := by
+      simp only [← eq_sub_iff_add_eq]
+      rw [Finset.sum_ite_eq' Finset.univ (j - 1)]
+      simp
+    rw [this]
+    simp
+  have h2 : (ringSystem a ha k).stiffness q δ
+      = a j * ∑ i, n.basis.repr q i * n.eigenvalue i * n.basis i (ringSite j) := by
+    have hM : ∀ i, (ringSystem a ha k).mass (n.basis i) δ = a j * n.basis i (ringSite j) := by
+      intro i
+      change ∑ x : Site 1 N, a (x 0) * n.basis i x * δ x = _
+      rw [sum_site_one]
+      change ∑ i' : ZMod N, a i' * n.basis i (ringSite i') * δ (ringSite i') = _
+      simp only [hδ, Pi.single_apply, hinj, mul_ite, mul_one, mul_zero]
+      rw [Finset.sum_ite_eq' Finset.univ j]
+      simp
+    conv_lhs => rw [← n.basis.sum_repr q]
+    rw [map_sum, _root_.sum_apply, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [map_smul, _root_.smul_apply, n.stiffness_basis, _root_.smul_apply, hM]
+    simp only [smul_eq_mul]
+    ring
+  rw [← h2, h1, neg_neg]
+
+/-- **A ring with positive springs has at most one zero mode**: a zero mode is a constant. -/
+private theorem zeroMode_unique (ha : ∀ j, 0 < a j) (hk : ∀ j, 0 < k j) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (n : NormalModes (ringSystem a ha k) ι) {i j : ι} (hi : n.eigenvalue i = 0)
+    (hj : n.eigenvalue j = 0) : i = j := by
+  have hval : ∀ i, n.eigenvalue i = 0 → ∀ x, n.basis i x = n.basis i (ringSite 0) := by
+    intro i hi x
+    have h := n.stiffness_eq i i
+    rw [ite_eq_left rfl, ringSystem_stiffness, hi] at h
+    have h' := (Finset.sum_eq_zero_iff_of_nonneg fun j _ =>
+      mul_nonneg (hk j).le (sq_nonneg _)).1 h
+    have hstep : ∀ j : ZMod N,
+        n.basis i (ringSite (j + 1)) = n.basis i (ringSite j) := fun j => by
+      have := h' j (Finset.mem_univ j)
+      rw [mul_eq_zero, or_iff_right (hk j).ne', sq_eq_zero_iff, sub_eq_zero] at this
+      exact this
+    have hnat : ∀ m : ℕ, n.basis i (ringSite (m : ZMod N)) = n.basis i (ringSite 0) := by
+      intro m
+      induction m with
+      | zero => rw [Nat.cast_zero]
+      | succ m ih => rw [Nat.cast_succ, hstep, ih]
+    obtain ⟨m, hm⟩ := ZMod.natCast_zmod_surjective (x 0)
+    rw [← ringSite_apply_zero x, ← hm, hnat m]
+  by_contra hij
+  have hne : n.basis i (ringSite 0) ≠ 0 := fun h => n.basis.ne_zero i <| funext fun x => by
+    rw [hval i hi, h, Pi.zero_apply]
+  have e : n.basis j (ringSite 0) • n.basis i = n.basis i (ringSite 0) • n.basis j :=
+    funext fun x => by
+      rw [Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, hval i hi x, hval j hj x,
+        mul_comm]
+  have h := congrArg (fun v => n.basis.repr v j) e
+  simp only [map_smul, n.basis.repr_self, _root_.smul_apply, Finsupp.single_eq_of_ne' hij,
+    Finsupp.single_eq_same, smul_eq_mul, mul_zero, mul_one] at h
+  exact hne h.symm
+
 /-- **Duality of masses and springs**: the ring with masses `a` and springs `k` has at most as many
 modes below any `t ≥ 0` as the ring with masses `1/kⱼ` and springs `1/aⱼ₊₁`, whose displacements
 are the forces `kⱼ (qⱼ₊₁ - qⱼ)` of the first. -/
@@ -140,43 +267,7 @@ theorem chainCount_le_chainCount_dual (ha : ∀ j, 0 < a j) (hk : ∀ j, 0 < k j
     rw [ite_eq_left rfl, ringSystem_stiffness] at h
     rw [hμ, ← h]
     exact Finset.sum_nonneg fun j _ => mul_nonneg (hk j).le (sq_nonneg _)
-  -- a zero mode is a constant, so there is at most one
-  have hconst : ∀ i, μ i = 0 → ∀ j : ZMod N,
-      n.basis i (ringSite j) = n.basis i (ringSite 0) := by
-    intro i hi
-    have h := n.stiffness_eq i i
-    rw [ite_eq_left rfl, ringSystem_stiffness, ← hμ, hi] at h
-    have h' := (Finset.sum_eq_zero_iff_of_nonneg fun j _ =>
-      mul_nonneg (hk j).le (sq_nonneg _)).1 h
-    have hstep : ∀ j : ZMod N,
-        n.basis i (ringSite (j + 1)) = n.basis i (ringSite j) := fun j => by
-      have := h' j (Finset.mem_univ j)
-      rw [mul_eq_zero, or_iff_right (hk j).ne', sq_eq_zero_iff, sub_eq_zero] at this
-      exact this
-    have hnat : ∀ m : ℕ, n.basis i (ringSite (m : ZMod N)) = n.basis i (ringSite 0) := by
-      intro m
-      induction m with
-      | zero => rw [Nat.cast_zero]
-      | succ m ih => rw [Nat.cast_succ, hstep, ih]
-    intro j
-    obtain ⟨m, rfl⟩ := ZMod.natCast_zmod_surjective j
-    exact hnat m
-  have hzero : ∀ i j, μ i = 0 → μ j = 0 → i = j := by
-    intro i j hi hj
-    by_contra hij
-    have hval : ∀ i, μ i = 0 → ∀ x, n.basis i x = n.basis i (ringSite 0) := fun i hi x => by
-      conv_lhs => rw [← ringSite_apply_zero x]
-      exact hconst i hi _
-    have hne : n.basis i (ringSite 0) ≠ 0 := fun h => n.basis.ne_zero i <| funext fun x => by
-      rw [hval i hi, h, Pi.zero_apply]
-    have e : n.basis j (ringSite 0) • n.basis i = n.basis i (ringSite 0) • n.basis j :=
-      funext fun x => by
-        rw [Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, hval i hi x, hval j hj x,
-          mul_comm]
-    have h := congrArg (fun v => n.basis.repr v j) e
-    simp only [map_smul, n.basis.repr_self, _root_.smul_apply, Finsupp.single_eq_of_ne' hij,
-      Finsupp.single_eq_same, smul_eq_mul, mul_zero, mul_one] at h
-    exact hne h.symm
+  have hzero := fun i j => zeroMode_unique (i := i) (j := j) ha hk n
   -- the span of the modes with `0 < μ ≤ t`
   set p : ι → Prop := fun i => μ i ≤ t ∧ μ i ≠ 0 with hp
   set V : Submodule ℝ (Site 1 N → ℝ) := Submodule.span ℝ (n.basis '' {i | p i}) with hV
@@ -201,96 +292,19 @@ theorem chainCount_le_chainCount_dual (ha : ∀ j, 0 < a j) (hk : ∀ j, 0 < k j
         ≤ Fintype.card {i // p i} + Fintype.card {i // μ i = 0} := by
       convert Fintype.card_subtype_or p fun i => μ i = 0
     omega
-  -- the forces
-  set F : (Site 1 N → ℝ) →ₗ[ℝ] (Site 1 N → ℝ) :=
-    { toFun := fun q x => k (x 0) * (q (x + step 0) - q x)
-      map_add' := fun q r => funext fun x => by simp only [Pi.add_apply]; ring
-      map_smul' := fun s q => funext fun x => by
-        simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring } with hF
-  have hFq : ∀ q j, F q (ringSite j) = k j * (q (ringSite (j + 1)) - q (ringSite j)) := by
-    intro q j
-    change k j * (q (ringSite j + step 0) - q (ringSite j)) = _
-    rw [ringSite_add_step]
+  -- the forces, shifted by a constant
+  set F := ringForce (N := N) k with hF
   set T : V × ℝ →ₗ[ℝ] (Site 1 N → ℝ) :=
     (F.comp V.subtype).coprod (LinearMap.toSpanSingleton ℝ _ 1) with hT
-  have hTv : ∀ (v : V) (s : ℝ) (j : ZMod N), T (v, s) (ringSite j)
-      = F v (ringSite j) + s := by
-    intro v s j
-    simp [hT]
-  -- the dual energies of `F q + s`
+  have hTv : ∀ (v : V) (s : ℝ), T (v, s) = fun x => F v x + s := fun v s =>
+    funext fun x => by simp [hT]
   have hM : ∀ (v : V) (s : ℝ), ringMass (fun j => (k j)⁻¹) (T (v, s))
-      = ringStiffness k v + s ^ 2 * ∑ j, (k j)⁻¹ := by
-    intro v s
-    have hcross : ∑ j : ZMod N, (v.1 (ringSite (j + 1)) - v.1 (ringSite j)) = 0 := by
-      rw [Finset.sum_sub_distrib, sub_eq_zero]
-      exact Equiv.sum_comp (Equiv.addRight (1 : ZMod N)) fun j => v.1 (ringSite j)
-    have e : ∀ j, (k j)⁻¹ * T (v, s) (ringSite j) ^ 2
-        = k j * (v.1 (ringSite (j + 1)) - v.1 (ringSite j)) ^ 2
-          + 2 * s * (v.1 (ringSite (j + 1)) - v.1 (ringSite j)) + s ^ 2 * (k j)⁻¹ := by
-      intro j
-      have := (hk j).ne'
-      rw [hTv, hFq]
-      field_simp
-      ring
-    simp only [ringMass, ringStiffness, e]
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
-      hcross, mul_zero, add_zero]
-  have hK : ∀ (v : V) (s : ℝ), ringStiffness (fun j => (a (j + 1))⁻¹) (T (v, s))
-      = ∑ j, (a j)⁻¹ * (F v (ringSite j) - F v (ringSite (j - 1))) ^ 2 := by
-    intro v s
-    simp only [ringStiffness, hTv, add_sub_add_right_eq_sub]
-    rw [← Equiv.sum_comp (Equiv.addRight (1 : ZMod N))
-      fun j => (a j)⁻¹ * (F v (ringSite j) - F v (ringSite (j - 1))) ^ 2]
-    simp [add_sub_cancel_right]
+      = ringStiffness k v + s ^ 2 * ∑ j, (k j)⁻¹ := fun v s => by
+    rw [hTv]
+    exact ringMass_inv_ringForce_add (fun j => (hk j).ne') v.1 s
   -- in normal coordinates
   have hKv : ∀ v : V, ringStiffness k v = ∑ i, μ i * n.basis.repr v.1 i ^ 2 := fun v => by
     rw [← ringSystem_stiffness ha, stiffness_self_eq_sum n]
-  have hdiv : ∀ (v : V) (j : ZMod N), F v (ringSite j) - F v (ringSite (j - 1))
-      = -(a j * ∑ i, n.basis.repr v.1 i * μ i * n.basis i (ringSite j)) := by
-    intro v j
-    -- test the equation `K v = ∑ μᵢ vᵢ M eᵢ` on the displacement of the site `j` alone
-    set δ : Site 1 N → ℝ := Pi.single (ringSite j) 1 with hδ
-    have hinj : ∀ i : ZMod N, ringSite i = ringSite j ↔ i = j := fun i =>
-      ⟨fun h => congrFun h 0, congrArg _⟩
-    have h1 : (ringSystem a ha k).stiffness v.1 δ
-        = -(F v (ringSite j) - F v (ringSite (j - 1))) := by
-      rw [ringSystem, latticeSystem_stiffness_apply, sum_site_one]
-      have e : ∀ i : ZMod N, ∑ d : Fin 1, k (ringSite i 0)
-            * (v.1 (ringSite i + step d) - v.1 (ringSite i))
-            * (δ (ringSite i + step d) - δ (ringSite i))
-          = F v (ringSite i) * ((if i + 1 = j then 1 else 0) - if i = j then 1 else 0) := by
-        intro i
-        rw [Fin.sum_univ_one, ringSite_add_step, hFq]
-        simp only [hδ, Pi.single_apply, hinj]
-        rfl
-      rw [Finset.sum_congr rfl fun i _ => e i]
-      simp only [mul_sub, mul_ite, mul_one, mul_zero]
-      rw [Finset.sum_sub_distrib, Finset.sum_ite_eq' Finset.univ j]
-      have : ∑ i : ZMod N, (if i + 1 = j then F v (ringSite i) else 0)
-          = F v (ringSite (j - 1)) := by
-        simp only [← eq_sub_iff_add_eq]
-        rw [Finset.sum_ite_eq' Finset.univ (j - 1)]
-        simp
-      rw [this]
-      simp
-    have h2 : (ringSystem a ha k).stiffness v.1 δ
-        = a j * ∑ i, n.basis.repr v.1 i * μ i * n.basis i (ringSite j) := by
-      have hM : ∀ i, (ringSystem a ha k).mass (n.basis i) δ
-          = a j * n.basis i (ringSite j) := by
-        intro i
-        change ∑ x : Site 1 N, a (x 0) * n.basis i x * δ x = _
-        rw [sum_site_one]
-        change ∑ i' : ZMod N, a i' * n.basis i (ringSite i') * δ (ringSite i') = _
-        simp only [hδ, Pi.single_apply, hinj, mul_ite, mul_one, mul_zero]
-        rw [Finset.sum_ite_eq' Finset.univ j]
-        simp
-      conv_lhs => rw [← n.basis.sum_repr v.1]
-      rw [map_sum, _root_.sum_apply, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [map_smul, _root_.smul_apply, n.stiffness_basis, _root_.smul_apply, hM, hμ]
-      simp only [smul_eq_mul]
-      ring
-    rw [← h2, h1, neg_neg]
   have hKsum : ∀ (v : V) (s : ℝ), ringStiffness (fun j => (a (j + 1))⁻¹) (T (v, s))
       = ∑ i, μ i ^ 2 * n.basis.repr v.1 i ^ 2 := by
     intro v s
@@ -302,10 +316,10 @@ theorem chainCount_le_chainCount_dual (ha : ∀ j, 0 < a j) (hk : ∀ j, 0 < k j
     have h : ringMass a w = ∑ i, μ i ^ 2 * n.basis.repr v.1 i ^ 2 := by
       rw [← ringSystem_mass (k := k) ha, mass_self_eq_sum n]
       exact Finset.sum_congr rfl fun i _ => by rw [hwr]; ring
-    rw [hK, ← h, ringMass]
+    rw [hTv, ringStiffness_ringForce_add, ← h, ringMass]
     refine Finset.sum_congr rfl fun j _ => ?_
     have := (ha j).ne'
-    rw [hdiv, hwx]
+    rw [ringForce_sub_ringForce ha n, hwx, ← hμ]
     field_simp
   -- `T` is injective
   have hinj : Function.Injective T := by
