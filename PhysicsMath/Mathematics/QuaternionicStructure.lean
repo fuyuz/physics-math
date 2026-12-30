@@ -143,13 +143,17 @@ private theorem star_mulVec_star (A : Matrix n n ℂ) (x : n → ℂ) :
   funext i
   simp [mulVec, dotProduct]
 
+/-- `Θ² = c` if `W W̄ = c`. -/
+theorem matrixAntiunitary_sq {c : ℂ} (h : W * W.map (starRingEnd ℂ) = c • 1)
+    (x : EuclideanSpace ℂ n) : matrixAntiunitary W hW (matrixAntiunitary W hW x) = c • x := by
+  ext1
+  rw [matrixAntiunitary_apply, matrixAntiunitary_apply, star_mulVec_star, mulVec_mulVec, h,
+    smul_mulVec, one_mulVec, WithLp.ofLp_smul]
+
 /-- `Θ² = -1` if `W W̄ = -1`. -/
 theorem matrixAntiunitary_sq_neg (h : W * W.map (starRingEnd ℂ) = -1)
     (x : EuclideanSpace ℂ n) : matrixAntiunitary W hW (matrixAntiunitary W hW x) = -x := by
-  ext1
-  rw [matrixAntiunitary_apply, matrixAntiunitary_apply, star_mulVec_star, mulVec_mulVec, h,
-    neg_mulVec, one_mulVec]
-  rfl
+  rw [matrixAntiunitary_sq hW (c := -1) (by rw [h, neg_one_smul]), neg_one_smul]
 
 /-- **`Θ` commutes with the matrix `A`** exactly if `W Ā = A W`. -/
 theorem matrixAntiunitary_commute_iff (A : Matrix n n ℂ) :

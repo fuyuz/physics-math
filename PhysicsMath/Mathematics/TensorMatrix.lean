@@ -52,6 +52,25 @@ theorem tensorMatrix_one : tensorMatrix (fun _ : ι => (1 : Matrix α α R)) = 1
   · obtain ⟨i, hi⟩ := Function.ne_iff.1 h
     exact Finset.prod_eq_zero (Finset.mem_univ i) (Matrix.one_apply_ne hi)
 
+omit [DecidableEq α] [Fintype α] [DecidableEq ι] in
+theorem tensorMatrix_smul (c : ι → R) (M : ι → Matrix α α R) :
+    tensorMatrix (fun i => c i • M i) = (∏ i, c i) • tensorMatrix M := by
+  ext a b
+  simp only [tensorMatrix_apply, Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib]
+
+omit [DecidableEq α] [Fintype α] [DecidableEq ι] in
+/-- A ring homomorphism acts on a tensor product factor by factor. -/
+theorem map_tensorMatrix {S : Type*} [CommRing S] (f : R →+* S) (M : ι → Matrix α α R) :
+    (tensorMatrix M).map f = tensorMatrix fun i => (M i).map f := by
+  ext a b
+  simp [tensorMatrix_apply]
+
+omit [DecidableEq α] [Fintype α] [DecidableEq ι] in
+theorem conjTranspose_tensorMatrix [StarRing R] (M : ι → Matrix α α R) :
+    (tensorMatrix M)ᴴ = tensorMatrix fun i => (M i)ᴴ := by
+  ext a b
+  simp [tensorMatrix_apply, conjTranspose_apply]
+
 /-- The **Levi-Civita tensor**: the determinant of the rows `a` of the identity matrix. It is the
 sign of `a` if `a` is a permutation, and zero otherwise. -/
 def leviCivita (a : ι → ι) : R :=
