@@ -1,15 +1,15 @@
 module
 
-public import PhysicsMath.Mathematics.Fragmentation
+public import PhysicsMath.Mathematics.FragmentationExistence
 public import PhysicsMath.ParticlePhysics.Partons.QuarksGluons
 
 /-!
 # The equations of quarks and gluons have exactly one solution
 
 The equations of `QuarksGluons.lean` are those of a fragmentation in two parts
-(`Mathematics/Fragmentation.lean`), with the species "gluon" and one species for each kind of
-quark, and the branchings `q → q g`, `g → g g` and `g → q q̄`. Hence for all initial momentum
-distributions there is a solution, and only one.
+(`Mathematics/Fragmentation.lean`, solved in `FragmentationExistence.lean`), with the species
+"gluon" and one species for each kind of quark, and the branchings `q → q g`, `g → g g` and
+`g → q q̄`. Hence for all initial momentum distributions there is a solution, and only one.
 
 ## Physical assumptions
 Those of `QuarksGluons.lean`; this file only shows that they are consistent and complete.

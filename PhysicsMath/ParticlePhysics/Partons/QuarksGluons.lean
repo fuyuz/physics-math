@@ -35,6 +35,7 @@ The rates of the branchings (inputs; only that of `q → q g` is derived from th
 - `IsPartonEvolution.pair`: the sum over the flavours obeys the equations of the pair
 - `IsPairEvolution.momentum_eq`: **the momentum is conserved**
 - `QuarksGluonsSolutions.lean`: **existence and uniqueness** for all initial distributions
+- `GluonLimit.lean`: the weak limits at large scales
 
 ## Not covered
 The derivation of the rates of the gluon branchings, higher orders.
