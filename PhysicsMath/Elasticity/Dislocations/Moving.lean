@@ -297,14 +297,8 @@ private theorem integral_screwGradient_sq (h0 : 0 < r₀) (h : r₀ ≤ R) :
   have hm : Measurable (screwGradient b) := by
     unfold screwGradient
     fun_prop
-  have hn : ∀ z, ‖screwGradient b z‖ = |b / (2 * π)| / ‖z‖ := by
-    intro z
-    rcases eq_or_ne z 0 with rfl | hz
-    · simp [screwGradient]
-    have hz' : ‖z‖ ≠ 0 := norm_ne_zero_iff.2 hz
-    rw [screwGradient, Complex.norm_mul, norm_div, Complex.norm_mul, norm_I, one_mul, norm_real,
-      norm_real, Real.norm_eq_abs, Real.norm_of_nonneg (normSq_nonneg z), normSq_eq_norm_sq]
-    field_simp
+  have hn : ∀ z, ‖screwGradient b z‖ = |b / (2 * π)| / ‖z‖ := fun z => by
+    rw [norm_screwGradient, div_eq_mul_inv _ ‖z‖]
   have h1 : IntegrableOn (fun z => (screwGradient b z).re ^ 2) (annulus r₀ R) :=
     integrableOn_sq_of_le h0 (measurable_re.comp hm)
     fun z => (abs_re_le_norm _).trans_eq (hn z)
@@ -343,16 +337,7 @@ private theorem integral_screwGradient_sq (h0 : 0 < r₀) (h : r₀ ≤ R) :
         rw [← normSq_eq_norm_sq, normSq_apply, sq, sq]
       rw [← h4, hn, div_pow, sq_abs, div_eq_mul_inv]
     simp only [h3]
-    rw [integral_const_mul, integral_annulus (fun r => (r ^ 2)⁻¹) h0.le h]
-    have h5 : ∫ r in r₀..R, r * (r ^ 2)⁻¹ = Real.log (R / r₀) := by
-      have h6 : ∀ r : ℝ, r * (r ^ 2)⁻¹ = r⁻¹ := by
-        intro r
-        rcases eq_or_ne r 0 with rfl | hr
-        · simp
-        · field_simp
-      simp only [h6]
-      exact integral_inv_of_pos h0 (h0.trans_le h)
-    rw [h5]
+    rw [integral_const_mul, integral_annulus_inv_sq h0 h]
     field_simp
   refine ⟨h1, h2, ?_, ?_⟩
   · linear_combination (hsum + heq) / 2

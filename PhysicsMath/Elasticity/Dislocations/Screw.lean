@@ -64,6 +64,16 @@ noncomputable def screwGradient (b : ℝ) (z : ℂ) : ℂ := (b / (2 * π) : ℝ
 noncomputable def screwDistortion (b : ℝ) (z : ℂ) : Matrix (Fin 3) (Fin 3) ℝ :=
   !![0, 0, 0; 0, 0, 0; (screwGradient b z).re, (screwGradient b z).im, 0]
 
+/-- The displacement gradient falls off as `1/r`. -/
+theorem norm_screwGradient (b : ℝ) (z : ℂ) :
+    ‖screwGradient b z‖ = |b / (2 * π)| * ‖z‖⁻¹ := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp [screwGradient]
+  have hz' : ‖z‖ ≠ 0 := norm_ne_zero_iff.2 hz
+  rw [screwGradient, Complex.norm_mul, norm_div, Complex.norm_mul, norm_I, one_mul, norm_real,
+    norm_real, Real.norm_eq_abs, Real.norm_of_nonneg (normSq_nonneg z), normSq_eq_norm_sq]
+  field_simp
+
 theorem screwGradient_re (b : ℝ) (z : ℂ) :
     (screwGradient b z).re = -(b / (2 * π) * z.im / normSq z) := by
   rw [screwGradient, re_ofReal_mul, div_ofReal_re, mul_re, I_re, I_im]
@@ -215,18 +225,8 @@ theorem hookeEnergy_screwDistortion (lam mu b : ℝ) (z : ℂ) :
 `(mu b² / 4π) log (R / r₀)`. -/
 theorem screwEnergy_eq (h0 : 0 < r₀) (h : r₀ ≤ R) :
     screwEnergy lam mu b r₀ R = mu * b ^ 2 / (4 * π) * Real.log (R / r₀) := by
-  have hR : 0 < R := h0.trans_le h
   simp only [screwEnergy, hookeEnergy_screwDistortion]
-  rw [integral_const_mul, integral_annulus (fun r => (r ^ 2)⁻¹) h0.le h]
-  have h1 : ∫ r in r₀..R, r * (r ^ 2)⁻¹ = Real.log (R / r₀) := by
-    have h2 : ∀ r : ℝ, r * (r ^ 2)⁻¹ = r⁻¹ := by
-      intro r
-      rcases eq_or_ne r 0 with rfl | hr
-      · simp
-      · field_simp
-    simp only [h2]
-    exact integral_inv_of_pos h0 hR
-  rw [h1]
+  rw [integral_const_mul, integral_annulus_inv_sq h0 h]
   field_simp
   ring
 

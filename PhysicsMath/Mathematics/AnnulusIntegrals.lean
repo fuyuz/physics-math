@@ -49,4 +49,16 @@ theorem integral_annulus (g : ℝ → ℝ) {r₀ R : ℝ} (h0 : 0 ≤ r₀) (h :
     Complex.finrank_real_complex]
   simp [smul_eq_mul, mul_assoc]
 
+/-- The integral of the inverse square of the distance over an annulus. -/
+theorem integral_annulus_inv_sq {r₀ R : ℝ} (h0 : 0 < r₀) (h : r₀ ≤ R) :
+    ∫ z in annulus r₀ R, (‖z‖ ^ 2)⁻¹ = 2 * π * Real.log (R / r₀) := by
+  rw [integral_annulus (fun r => (r ^ 2)⁻¹) h0.le h]
+  have h2 : ∀ r : ℝ, r * (r ^ 2)⁻¹ = r⁻¹ := by
+    intro r
+    rcases eq_or_ne r 0 with rfl | hr
+    · simp
+    · field_simp
+  simp only [h2]
+  rw [integral_inv_of_pos h0 (h0.trans_le h)]
+
 end PhysicsMath.Mathematics

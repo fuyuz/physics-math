@@ -66,15 +66,6 @@ theorem hookeEnergy_screwDistortion_add (lam mu b₁ b₂ : ℝ) (w z : ℂ) :
   simp [screwDistortion]
   ring
 
-private theorem norm_screwGradient (b : ℝ) (z : ℂ) :
-    ‖screwGradient b z‖ = |b / (2 * π)| * ‖z‖⁻¹ := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp [screwGradient]
-  have hz' : ‖z‖ ≠ 0 := norm_ne_zero_iff.2 hz
-  rw [screwGradient, Complex.norm_mul, norm_div, Complex.norm_mul, norm_I, one_mul, norm_real,
-    norm_real, Real.norm_eq_abs, Real.norm_of_nonneg (normSq_nonneg z), normSq_eq_norm_sq]
-  field_simp
-
 private theorem measurable_screwInteractionDensity (mu b₁ b₂ : ℝ) (w : ℂ) :
     Measurable (screwInteractionDensity mu b₁ b₂ w) := by
   unfold screwInteractionDensity screwGradient
@@ -249,8 +240,10 @@ theorem screw_free_surface (b d : ℝ) (hz : z.re = 0) :
 
 /-- **The image force**: the stress of the image at the dislocation pulls it towards the free
 surface with `mu b²/(4πd)` per length. -/
-theorem screw_image_force (hd : d ≠ 0) (mu b : ℝ) :
+theorem screw_image_force (d mu b : ℝ) :
     b * (mu * (screwGradient (-b) (d + d)).im) = -(mu * b ^ 2 / (4 * π * d)) := by
+  rcases eq_or_ne d 0 with rfl | hd
+  · simp [screwGradient]
   rw [screwGradient_im, normSq_apply]
   simp
   field_simp
