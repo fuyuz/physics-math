@@ -73,7 +73,7 @@ private theorem continuousOn_pairing (hμ : 0 < μ) (hτ₀ : 0 < τ₀) {T : �
     exact mul_le_mul h1.1 (mul_le_mul h1.2 h2.2 (norm_nonneg _) (by positivity))
       (by positivity) (inv_nonneg.mpr hτ₀.le)
   · filter_upwards [ae_trapMeasure_mem μ] with v hv
-    have hg := continuousOn_occupationDensity hμ hτ₀ hv.1.le hT
+    have hg := continuousOn_occupationDensity hμ hτ₀ hv.1.le T
     exact (((hg.comp ha has) x hx).mul ((hg.comp hb hbs) x hx)).const_mul _
 
 /-- The derivative of `pairing` along times that move with the speeds `α` and `β`. -/
@@ -139,9 +139,10 @@ private theorem hasDerivAt_pairing (hμ : 0 < μ) (hτ₀ : 0 < τ₀) {a b : �
     exact (h1.mul h2).const_mul _
 
 /-- `m(a+b) = ∫ g_a g_b / τ dP`. -/
-private theorem pairing_eq_jumpRate (hμ : 0 < μ) (hτ₀ : 0 < τ₀) {T : ℝ} (hT : 0 ≤ T) {a : ℝ}
-    (ha : a ∈ Icc 0 T) : pairing μ τ₀ a (T - a) = jumpRate μ τ₀ T := by
+private theorem pairing_eq_jumpRate (hμ : 0 < μ) (hτ₀ : 0 < τ₀) {T a : ℝ} (ha : a ∈ Icc 0 T) :
+    pairing μ τ₀ a (T - a) = jumpRate μ τ₀ T := by
   have := isProbabilityMeasure_trapMeasure hμ
+  have hT : 0 ≤ T := ha.1.trans ha.2
   have h0 : pairing μ τ₀ 0 (T - 0) = jumpRate μ τ₀ T := by
     refine integral_congr_ae ?_
     filter_upwards [ae_trapMeasure_mem μ] with v hv
@@ -197,7 +198,7 @@ theorem antitoneOn_jumpRate (hμ : 0 < μ) (hτ₀ : 0 < τ₀) :
   have hcont : ContinuousOn (fun x => pairing μ τ₀ x x) (Icc 0 T) :=
     continuousOn_pairing hμ hτ₀ ht continuousOn_id continuousOn_id hmaps hmaps
   have hrep : ∀ u, 0 ≤ u → jumpRate μ τ₀ u = pairing μ τ₀ (u / 2) (u / 2) := fun u hu => by
-    rw [← pairing_eq_jumpRate hμ hτ₀ hu (a := u / 2) ⟨by linarith, by linarith⟩, sub_half]
+    rw [← pairing_eq_jumpRate hμ hτ₀ (T := u) (a := u / 2) ⟨by linarith, by linarith⟩, sub_half]
   have hanti : AntitoneOn (fun x => pairing μ τ₀ x x) (Icc 0 T) := by
     refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 T) hcont
       (f' := fun x => 2 * (jumpRate μ τ₀ x ^ 2

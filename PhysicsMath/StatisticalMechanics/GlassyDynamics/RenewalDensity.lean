@@ -2,6 +2,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import PhysicsMath.Mathematics.RenewalEquation
 public import PhysicsMath.StatisticalMechanics.GlassyDynamics.Renewal
 
 /-!
@@ -146,70 +147,35 @@ private theorem measurable_rateKernel (hμ : 0 < μ) (τ₀ : ℝ) :
       ENNReal.ofReal (p.2 / τ₀ * exp (-(p.2 * p.1 / τ₀))) := by fun_prop
   exact h.lintegral_prod_right'
 
+private theorem sFinite_renewalMeasure (hμ : 0 < μ) (τ₀ : ℝ) :
+    SFinite (renewalMeasure μ τ₀) := by
+  have := isProbabilityMeasure_walkLaw hμ
+  unfold renewalMeasure
+  infer_instance
+
+/-- The renewal equation of the trap model, with the density of the time spent in a new trap. -/
+private theorem renewalEquation (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (φ : ℝ → ℝ≥0∞) (hφ : Measurable φ) :
+    ∫⁻ x, φ x ∂renewalMeasure μ τ₀
+      = φ 0 + ∫⁻ x, (∫⁻ u in Ioi 0, φ (x + u)
+          * ∫⁻ v, ENNReal.ofReal (v / τ₀ * exp (-(v * u / τ₀))) ∂trapMeasure μ)
+        ∂renewalMeasure μ τ₀ := by
+  rw [lintegral_renewalMeasure_eq hμ hφ]
+  exact congrArg _ (lintegral_congr fun x => lintegral_stayTime hμ hτ₀
+    (show Measurable fun z => φ (x + z) from hφ.comp (measurable_const_add x)))
+
 private theorem lintegral_renewalMeasure_eq_density (hμ : 0 < μ) (hτ₀ : 0 < τ₀) {φ : ℝ → ℝ≥0∞}
     (hφ : Measurable φ) :
     ∫⁻ x, φ x ∂renewalMeasure μ τ₀ = φ 0 + ∫⁻ t in Ioi 0, φ t * rateAux μ τ₀ t := by
-  have : SFinite (renewalMeasure μ τ₀) := by
-    have := isProbabilityMeasure_walkLaw hμ
-    unfold renewalMeasure
-    infer_instance
-  set k : ℝ → ℝ≥0∞ := fun u =>
-    ∫⁻ v, ENNReal.ofReal (v / τ₀ * exp (-(v * u / τ₀))) ∂trapMeasure μ with hk
-  have hkm : Measurable k := measurable_rateKernel hμ τ₀
-  set F : ℝ → ℝ → ℝ≥0∞ := fun x t => (Ioi x).indicator (fun t => φ t * k (t - x)) t with hF
-  have hFm : Measurable (Function.uncurry F) := by
-    have h : Function.uncurry F = {p : ℝ × ℝ | p.1 < p.2}.indicator
-        fun p => φ p.2 * k (p.2 - p.1) := by
-      funext p
-      simp only [Function.uncurry, hF, indicator, mem_Ioi, mem_ofPred_eq]
-    rw [h]
-    exact ((hφ.comp measurable_snd).mul (hkm.comp (measurable_snd.sub measurable_fst))).indicator
-      (measurableSet_lt measurable_fst measurable_snd)
-  have hinner : ∀ x, ∫⁻ z, φ (x + stayTime τ₀ z) ∂stepLaw μ = ∫⁻ t, F x t := fun x => by
-    rw [lintegral_stayTime hμ hτ₀ (show Measurable fun z => φ (x + z) from
-      hφ.comp (measurable_const_add x)), ← lintegral_indicator measurableSet_Ioi,
-      ← lintegral_sub_right_eq_self _ x]
-    refine lintegral_congr fun t => ?_
-    have hiff : t - x ∈ Ioi (0 : ℝ) ↔ t ∈ Ioi x := sub_pos
-    simp only [hF]
-    by_cases ht : t ∈ Ioi x
-    · rw [indicator_of_mem (hiff.mpr ht), indicator_of_mem ht, add_sub_cancel]
-    · rw [indicator_of_notMem (mt hiff.mp ht), indicator_of_notMem ht]
-  rw [lintegral_renewalMeasure_eq hμ hφ, lintegral_congr hinner,
-    lintegral_lintegral_swap hFm.aemeasurable]
-  congr 1
-  have h : ∀ t, ∫⁻ x, F x t ∂renewalMeasure μ τ₀ = φ t * rateAux μ τ₀ t := fun t => by
-    have h1 : ∀ x, F x t = (Iio t).indicator (fun x => φ t * k (t - x)) x := fun x => by
-      simp only [hF, indicator, mem_Ioi, mem_Iio]
-    rw [lintegral_congr h1, lintegral_indicator measurableSet_Iio,
-      lintegral_const_mul _ (show Measurable fun x => k (t - x) from
-        hkm.comp (measurable_const.sub measurable_id))]
-    rfl
-  rw [lintegral_congr h, ← lintegral_indicator measurableSet_Ioi]
-  refine lintegral_congr_ae (ae_of_all _ fun t => ?_)
-  by_cases ht : t ∈ Ioi (0 : ℝ)
-  · rw [indicator_of_mem ht]
-  rw [indicator_of_notMem ht]
-  -- there are no jumps before the start
-  have h0 : rateAux μ τ₀ t = 0 := by
-    refine setLIntegral_measure_zero _ _ (measure_mono_null ?_
-      (ae_iff.mp (ae_renewalMeasure_nonneg hμ hτ₀)))
-    exact fun x (hx : x < t) => not_le.mpr (hx.trans_le (not_lt.mp ht))
-  dsimp only
-  rw [h0, mul_zero]
+  have := sFinite_renewalMeasure hμ τ₀
+  exact lintegral_eq_of_renewalEquation (measurable_rateKernel hμ τ₀)
+    (ae_renewalMeasure_nonneg hμ hτ₀) (renewalEquation hμ hτ₀) hφ
 
 /-- The renewal measure has no atoms after the start. -/
 theorem renewalMeasure_singleton (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (ht : t ≠ 0) :
     renewalMeasure μ τ₀ {t} = 0 := by
-  rw [← lintegral_indicator_one (measurableSet_singleton t),
-    lintegral_renewalMeasure_eq_density hμ hτ₀
-      (measurable_one.indicator (measurableSet_singleton t)),
-    indicator_of_notMem (by simpa using ht.symm), zero_add]
-  refine (lintegral_congr_ae ?_).trans lintegral_zero
-  have h : ∀ᵐ x ∂volume.restrict (Ioi (0 : ℝ)), x ≠ t :=
-    ae_restrict_of_ae (by simp [ae_iff])
-  filter_upwards [h] with x hx
-  rw [indicator_of_notMem (by simpa using hx), zero_mul]
+  have := sFinite_renewalMeasure hμ τ₀
+  exact measure_singleton_of_renewalEquation (measurable_rateKernel hμ τ₀)
+    (ae_renewalMeasure_nonneg hμ hτ₀) (renewalEquation hμ hτ₀) ht
 
 /-! ### The occupation of the traps -/
 
@@ -226,10 +192,7 @@ theorem occupationDensity_nonneg (μ τ₀ t v : ℝ) : 0 ≤ occupationDensity 
 
 theorem measurable_occupationDensity (hμ : 0 < μ) (τ₀ t : ℝ) :
     Measurable (occupationDensity μ τ₀ t) := by
-  have : SFinite (renewalMeasure μ τ₀) := by
-    have := isProbabilityMeasure_walkLaw hμ
-    unfold renewalMeasure
-    infer_instance
+  have := sFinite_renewalMeasure hμ τ₀
   have h : StronglyMeasurable (Function.uncurry fun v x : ℝ => exp (-(v * (t - x) / τ₀))) := by
     refine Measurable.stronglyMeasurable ?_
     unfold Function.uncurry
@@ -344,10 +307,7 @@ theorem renewalMeasure_eq (hμ : 0 < μ) (hτ₀ : 0 < τ₀) :
 
 theorem measurable_jumpRate (hμ : 0 < μ) (τ₀ : ℝ) : Measurable (jumpRate μ τ₀) := by
   have := isProbabilityMeasure_trapMeasure hμ
-  have : SFinite (renewalMeasure μ τ₀) := by
-    have := isProbabilityMeasure_walkLaw hμ
-    unfold renewalMeasure
-    infer_instance
+  have := sFinite_renewalMeasure hμ τ₀
   have h1 : StronglyMeasurable fun p : ℝ × ℝ => occupationDensity μ τ₀ p.1 p.2 := by
     set F : ℝ × ℝ → ℝ → ℝ := fun p x => {q : (ℝ × ℝ) × ℝ | 0 ≤ q.2 ∧ q.2 ≤ q.1.1}.indicator
       (fun q => exp (-(q.1.2 * (q.1.1 - q.2) / τ₀))) (p, x) with hF
@@ -451,8 +411,11 @@ private theorem intervalIntegrable_exp_mul_jumpRate (hμ : 0 < μ) (hτ₀ : 0 <
   (intervalIntegrable_jumpRate hμ hτ₀ ha hb).continuousOn_mul
     (Continuous.continuousOn (by fun_prop))
 
-theorem continuousOn_occupationDensity (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (hv : 0 ≤ v) {T : ℝ}
-    (hT : 0 ≤ T) : ContinuousOn (fun t => occupationDensity μ τ₀ t v) (Icc 0 T) := by
+theorem continuousOn_occupationDensity (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (hv : 0 ≤ v) (T : ℝ) :
+    ContinuousOn (fun t => occupationDensity μ τ₀ t v) (Icc 0 T) := by
+  rcases lt_or_ge T 0 with hT | hT
+  · rw [Icc_eq_empty hT.not_ge]
+    exact continuousOn_empty _
   have h := intervalIntegral.continuousOn_primitive_interval'
     (intervalIntegrable_exp_mul_jumpRate hμ hτ₀ v le_rfl hT) left_mem_uIcc
   rw [uIcc_of_le hT] at h
@@ -462,7 +425,7 @@ theorem continuousOn_occupationDensity (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (hv :
     fun t ht => occupationDensity_eq hμ hτ₀ ht.1 hv
 
 /-- The rate of the jumps is a continuous function of the time. -/
-theorem continuousOn_jumpRate (hμ : 0 < μ) (hτ₀ : 0 < τ₀) {T : ℝ} (hT : 0 ≤ T) :
+theorem continuousOn_jumpRate (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (T : ℝ) :
     ContinuousOn (jumpRate μ τ₀) (Icc 0 T) := by
   have := isProbabilityMeasure_trapMeasure hμ
   intro t ht
@@ -480,14 +443,14 @@ theorem continuousOn_jumpRate (hμ : 0 < μ) (hτ₀ : 0 < τ₀) {T : ℝ} (hT 
       exact div_le_div_of_nonneg_right hv.2 hτ₀.le
     · exact add_le_add le_rfl (mul_le_mul_of_nonneg_right hs.2 (inv_nonneg.mpr hτ₀.le))
   · filter_upwards [ae_trapMeasure_mem μ] with v hv
-    exact (continuousOn_occupationDensity hμ hτ₀ hv.1.le hT t ht).const_mul _
+    exact (continuousOn_occupationDensity hμ hτ₀ hv.1.le T t ht).const_mul _
 
 /-- **The equation of the trap model**: `∂_t g_t = -g_t/τ + m(t)`. -/
 theorem hasDerivAt_occupationDensity (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (ht : 0 < t) (hv : 0 ≤ v) :
     HasDerivAt (fun s => occupationDensity μ τ₀ s v)
       (-(v / τ₀) * occupationDensity μ τ₀ t v + jumpRate μ τ₀ t) t := by
   have hmc : ContinuousOn (jumpRate μ τ₀) (Ioo 0 (t + 1)) :=
-    (continuousOn_jumpRate hμ hτ₀ (by linarith : (0 : ℝ) ≤ t + 1)).mono Ioo_subset_Icc_self
+    (continuousOn_jumpRate hμ hτ₀ (t + 1)).mono Ioo_subset_Icc_self
   have htm : t ∈ Ioo 0 (t + 1) := ⟨ht, lt_add_one t⟩
   have hfc : ContinuousOn (fun x => exp (v / τ₀ * x) * jumpRate μ τ₀ x) (Ioo 0 (t + 1)) :=
     (Continuous.continuousOn (by fun_prop)).mul hmc

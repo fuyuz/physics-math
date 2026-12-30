@@ -169,11 +169,7 @@ theorem chainSign_flipSet (hη : ∀ x, η x * η x = 1) {T : ModeSet (N + 2)} (
   have hB1 : (1 : Fin (N + 2)) ∉ B := fun h => h2 (mem_of_mem_erase h)
   have hβ' : spinSet (flipSet 0 1 T) 1 = insert 1 B := by
     rw [e1, erase_insert_of_ne zero_ne_one_site.symm]
-  have hsq : (exchangeSign (insert 1 A) (insert 0 B)).re
-      * (exchangeSign (insert 1 A) (insert 0 B)).re = 1 := by
-    have h := exchangeSign_mul_self (insert 1 A) (insert 0 B)
-    rw [← ofReal_re_exchangeSign] at h
-    exact_mod_cast h
+  have hsq := re_exchangeSign_mul_self (insert 1 A) (insert 0 B)
   have hp : ∀ s : Finset (Fin (N + 2)), (∏ x ∈ s, η x) * ∏ x ∈ s, η x = 1 := fun s => by
     rw [← prod_mul_distrib]
     exact prod_eq_one fun x _ => hη x

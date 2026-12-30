@@ -210,6 +210,124 @@ private theorem of_ket_dotProduct_hop_ne_zero {a b : Fin n × Fin 2} {S T : Mode
     exact hT (mem_insert_of_mem (mem_erase.2 ⟨hne, hS⟩))
   · exact (mem_insert.1 hT).resolve_right fun h => hS (mem_of_mem_erase h)
 
+private theorem particle_eq {g : Fin n × Fin 2} (hg : g.1 ∉ F) :
+    (electron g)ᴴ *ᵥ occupationKet (pairedSet F)
+      = jwSign (mode g) (pairedSet F) • occupationKet (insert (mode g) (pairedSet F)) := by
+  rw [conjTranspose_electron_mulVec_ket, ite_eq_right (by rwa [mode_mem_pairedSet])]
+
+private theorem star_particle_dotProduct_self {g : Fin n × Fin 2} (hg : g.1 ∉ F) :
+    star ((electron g)ᴴ *ᵥ occupationKet (pairedSet F))
+      ⬝ᵥ ((electron g)ᴴ *ᵥ occupationKet (pairedSet F)) = 1 := by
+  rw [particle_eq hg, star_smul, smul_dotProduct, dotProduct_smul, star_occupationKet_dotProduct,
+    occupationKet, Pi.single_eq_same, smul_eq_mul, smul_eq_mul, mul_one, star_jwSign,
+    jwSign_mul_self]
+
+/-- Two hops through an empty mode `c`, after which the electron of the mode `g` has moved on:
+the only way is `g → c → g'`. -/
+private theorem two_hop_particle {g' c : Fin n × Fin 2} (hg' : g'.1 ∉ F)
+    (hcF : c.1 ∉ F) (hcg : c ≠ g') (a b : Fin n × Fin 2) :
+    star ((electron g')ᴴ *ᵥ occupationKet (pairedSet F))
+        ⬝ᵥ (((electron a)ᴴ * electron b) *ᵥ ((electron c)ᴴ *ᵥ occupationKet (pairedSet F)))
+      = if a = g' ∧ b = c then 1 else 0 := by
+  have hg'P : mode g' ∉ pairedSet F := by rwa [mode_mem_pairedSet]
+  have hcP : mode c ∉ pairedSet F := by rwa [mode_mem_pairedSet]
+  have hmode : ∀ x y : Fin n × Fin 2, mode x = mode y ↔ x = y := fun x y =>
+    finProdFinEquiv.injective.eq_iff
+  split_ifs with h
+  · rw [h.1, h.2, ← mulVec_mulVec, annihilate_create_ket hcP,
+      star_particle_dotProduct_self hg']
+  by_contra hne
+  rw [particle_eq hcF, particle_eq hg', mulVec_smul, dotProduct_smul, star_smul,
+    smul_dotProduct, smul_eq_mul, smul_eq_mul] at hne
+  have hm := of_ket_dotProduct_hop_ne_zero (right_ne_zero_of_mul (right_ne_zero_of_mul hne))
+  have hb := hm.1 (mode c) (mem_insert_self _ _) (by
+    rw [mem_insert, not_or]
+    exact ⟨mt (hmode _ _).1 hcg, hcP⟩)
+  have ha := hm.2 (mode g') (mem_insert_self _ _) (by
+    rw [mem_insert, not_or]
+    exact ⟨mt (hmode _ _).1 hcg.symm, hg'P⟩)
+  exact h ⟨((hmode _ _).1 ha).symm, ((hmode _ _).1 hb).symm⟩
+
+/-- Two hops that begin with an electron of a filled mode `d`, which goes into the empty mode
+`c`: the only way is `d → c = g'`, then `g → d`, with the opposite sign. -/
+private theorem two_hop_hole {g g' c d : Fin n × Fin 2} (hg : g.1 ∉ F) (hg' : g'.1 ∉ F)
+    (hgg : g ≠ g') (hcd : c ≠ d) (hcg : c ≠ g) (hcF : c.1 ∉ F) (hdF : d.1 ∈ F)
+    (a b : Fin n × Fin 2) :
+    star ((electron g')ᴴ *ᵥ occupationKet (pairedSet F))
+        ⬝ᵥ (((electron a)ᴴ * electron b) *ᵥ (((electron c)ᴴ * electron d)
+          *ᵥ ((electron g)ᴴ *ᵥ occupationKet (pairedSet F))))
+      = -if a = d ∧ b = g ∧ c = g' then 1 else 0 := by
+  set P := pairedSet F with hP
+  have hgP : mode g ∉ P := by rwa [hP, mode_mem_pairedSet]
+  have hg'P : mode g' ∉ P := by rwa [hP, mode_mem_pairedSet]
+  have hdP : mode d ∈ P := by rwa [hP, mode_mem_pairedSet]
+  have hmode : ∀ x y : Fin n × Fin 2, mode x = mode y ↔ x = y := fun x y =>
+    finProdFinEquiv.injective.eq_iff
+  have hfe := particle_eq hg'
+  have hie := particle_eq hg
+  have hnorm := star_particle_dotProduct_self hg'
+  rw [← hP] at hfe hie hnorm
+  have hdg : d ≠ g := fun h => hg (h ▸ hdF)
+  have hw : mode d ∈ insert (mode g) P ∧ mode c ∉ (insert (mode g) P).erase (mode d) := by
+    refine ⟨mem_insert_of_mem hdP, fun h => ?_⟩
+    rcases mem_insert.1 (mem_of_mem_erase h) with h | h
+    · exact hcg ((hmode _ _).1 h)
+    · exact hcF ((mode_mem_pairedSet c F).1 h)
+  have hcP : mode c ∉ P := by rwa [hP, mode_mem_pairedSet]
+  by_cases h : a = d ∧ b = g ∧ c = g'
+  · obtain ⟨rfl, rfl, rfl⟩ := h
+    rw [ite_eq_left ⟨rfl, rfl, rfl⟩]
+    set u := occupationKet P with hu
+    have hbu : electron b *ᵥ (electron a *ᵥ u) = 0 := by
+      rw [hu, electron_mulVec_ket a, ite_eq_left hdP, mulVec_smul, electron_mulVec_ket b,
+        ite_eq_right fun h => hgP (mem_of_mem_erase h), smul_zero]
+    have hnum : (electron a)ᴴ *ᵥ (electron a *ᵥ u) = u := create_annihilate_ket hdP
+    have hgv : electron b *ᵥ ((electron b)ᴴ *ᵥ (electron a *ᵥ u)) = electron a *ᵥ u := by
+      have h := congrArg (· *ᵥ (electron a *ᵥ u))
+        (isAnticommuting_electron.annihilate_mul_create b b)
+      simp only [ite_eq_left, sub_mulVec, one_mulVec, ← mulVec_mulVec] at h
+      rw [h, hbu, mulVec_zero, sub_zero]
+    have swap : ∀ (p q : Fin n × Fin 2), p ≠ q → ∀ v : ModeSet n → ℂ,
+        electron p *ᵥ ((electron q)ᴴ *ᵥ v) = -((electron q)ᴴ *ᵥ (electron p *ᵥ v)) := by
+      intro p q hpq v
+      have h := congrArg (· *ᵥ v) (isAnticommuting_electron.annihilate_mul_create p q)
+      simpa only [ite_eq_right hpq, zero_sub, neg_mulVec, ← mulVec_mulVec] using h
+    have cc : ∀ (p q : Fin n × Fin 2) (v : ModeSet n → ℂ),
+        (electron p)ᴴ *ᵥ ((electron q)ᴴ *ᵥ v) = -((electron q)ᴴ *ᵥ ((electron p)ᴴ *ᵥ v)) := by
+      intro p q v
+      have h := congrArg (· *ᵥ v) (eq_neg_of_add_eq_zero_left
+        (isAnticommuting_electron.anticomm_conjTranspose p q))
+      simpa only [neg_mulVec, ← mulVec_mulVec] using h
+    have main : ((electron a)ᴴ * electron b) *ᵥ (((electron c)ᴴ * electron a)
+        *ᵥ ((electron b)ᴴ *ᵥ u)) = -((electron c)ᴴ *ᵥ u) := by
+      simp only [← mulVec_mulVec]
+      rw [swap a b hdg, mulVec_neg, mulVec_neg, mulVec_neg, swap b c hgg, mulVec_neg, neg_neg,
+        hgv, cc a c, hnum]
+    rw [main, dotProduct_neg, hnorm]
+  · rw [ite_eq_right h, neg_zero]
+    by_contra hne
+    rw [hie, mulVec_smul, hop_ket, ite_eq_left hw, hfe] at hne
+    simp only [mulVec_smul, dotProduct_smul, star_smul, smul_dotProduct, smul_eq_mul] at hne
+    have hm := of_ket_dotProduct_hop_ne_zero (right_ne_zero_of_mul
+      (right_ne_zero_of_mul (right_ne_zero_of_mul hne)))
+    have hgW : mode g ∈ insert (mode c) ((insert (mode g) P).erase (mode d)) :=
+      mem_insert_of_mem (mem_erase.2 ⟨mt (hmode _ _).1 hdg.symm, mem_insert_self _ _⟩)
+    have hgT : mode g ∉ insert (mode g') P := by
+      rw [mem_insert, not_or]
+      exact ⟨mt (hmode _ _).1 hgg, hgP⟩
+    have hb := hm.1 _ hgW hgT
+    have hdW : mode d ∉ insert (mode c) ((insert (mode g) P).erase (mode d)) := by
+      rw [mem_insert, not_or]
+      exact ⟨mt (hmode _ _).1 hcd.symm, notMem_erase _ _⟩
+    have ha := hm.2 _ (mem_insert_of_mem hdP) hdW
+    by_cases hcg'' : c = g'
+    · exact h ⟨((hmode _ _).1 ha).symm, ((hmode _ _).1 hb).symm, hcg''⟩
+    have hcT : mode c ∉ insert (mode g') P := by
+      rw [mem_insert, not_or]
+      exact ⟨mt (hmode _ _).1 hcg'', hcP⟩
+    have hb' := hm.1 _ (mem_insert_self _ _) hcT
+    exact hcg ((hmode _ _).1 (hb'.trans hb.symm))
+
 /-- The matrix element of two hops from the mode `g` to the mode `g'`, for a first hop `d → c`
 that changes the energy: the electron passes through an empty mode `c`, or an electron of a filled
 mode `d` goes first, with the opposite sign. -/
@@ -227,17 +345,8 @@ private theorem two_hop_element {g g' c d : Fin n × Fin 2} (hg : g.1 ∉ F) (hg
   have hP' : ∀ x : Fin n × Fin 2, mode x ∈ P ↔ x.1 ∈ F := fun x => mode_mem_pairedSet x F
   have hmode : ∀ x y : Fin n × Fin 2, mode x = mode y ↔ x = y := fun x y =>
     finProdFinEquiv.injective.eq_iff
-  have hfe : (electron g')ᴴ *ᵥ occupationKet P
-      = jwSign (mode g') P • occupationKet (insert (mode g') P) := by
-    rw [conjTranspose_electron_mulVec_ket, ite_eq_right hg'P]
-  have hie : (electron g)ᴴ *ᵥ occupationKet P
-      = jwSign (mode g) P • occupationKet (insert (mode g) P) := by
-    rw [conjTranspose_electron_mulVec_ket, ite_eq_right hgP]
-  have hnorm : star ((electron g')ᴴ *ᵥ occupationKet P) ⬝ᵥ ((electron g')ᴴ *ᵥ occupationKet P)
-      = 1 := by
-    rw [hfe, star_smul, smul_dotProduct, dotProduct_smul, star_occupationKet_dotProduct,
-      occupationKet, Pi.single_eq_same, smul_eq_mul, smul_eq_mul, mul_one, star_jwSign,
-      jwSign_mul_self]
+  have hie := particle_eq hg
+  rw [← hP] at hie
   -- the first hop
   by_cases hw : mode d ∈ insert (mode g) P ∧ mode c ∉ (insert (mode g) P).erase (mode d)
   swap
@@ -266,105 +375,22 @@ private theorem two_hop_element {g g' c d : Fin n × Fin 2} (hg : g.1 ∉ F) (hg
     obtain rfl := (hmode _ _).1 hdg
     have hdF : d.1 ∉ F := hg
     have hcg'' : c ≠ g' := fun h => hE (by rw [h, hcg])
-    have hcP : mode c ∉ P := by rwa [hP']
     have hfirst : ((electron c)ᴴ * electron d) *ᵥ ((electron d)ᴴ *ᵥ occupationKet P)
         = (electron c)ᴴ *ᵥ occupationKet P := by
       rw [← mulVec_mulVec, annihilate_create_ket hgP]
-    rw [hfirst]
     have h2 : (if a = d ∧ b = d then if c = g' then if d.1 ∈ F then (1 : ℂ) else 0 else 0 else 0)
         = 0 := by simp [hdF]
-    rw [h2, sub_zero, ite_eq_left rfl, ite_eq_left hcF]
-    split_ifs with h
-    · rw [h.1, h.2, ← mulVec_mulVec, annihilate_create_ket hcP, hnorm]
-    · by_contra hne
-      rw [conjTranspose_electron_mulVec_ket c P, ite_eq_right hcP, mulVec_smul, hfe,
-        dotProduct_smul, star_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul] at hne
-      have hm := of_ket_dotProduct_hop_ne_zero (right_ne_zero_of_mul (right_ne_zero_of_mul hne))
-      have hb := hm.1 (mode c) (mem_insert_self _ _) (by
-        rw [mem_insert, not_or]
-        exact ⟨mt (hmode _ _).1 hcg'', hcP⟩)
-      have ha := hm.2 (mode g') (mem_insert_self _ _) (by
-        rw [mem_insert, not_or]
-        exact ⟨mt (hmode _ _).1 hcg''.symm, hg'P⟩)
-      exact h ⟨((hmode _ _).1 ha).symm, ((hmode _ _).1 hb).symm⟩
+    rw [hfirst, h2, sub_zero, ite_eq_left rfl, ite_eq_left hcF,
+      two_hop_particle hg' hcF hcg'']
   · -- an electron of the filled mode `d` goes first
     have hdF : d.1 ∈ F := (hP' d).1 hdP
     have hdg : d ≠ g := fun h => hg (h ▸ hdF)
-    have hdg' : d ≠ g' := fun h => hg' (h ▸ hdF)
     have h1 : (if a = g' ∧ b = c then if d = g then if c.1 ∉ F then (1 : ℂ) else 0 else 0 else 0)
         = 0 := by simp [hdg]
-    rw [h1, zero_sub, ite_eq_left hdF]
-    have hcP : mode c ∉ P := by rwa [hP']
-    by_cases h : a = d ∧ b = g ∧ c = g'
-    · obtain ⟨rfl, rfl, rfl⟩ := h
-      rw [ite_eq_left ⟨rfl, rfl⟩, ite_eq_left rfl]
-      set u := occupationKet P with hu
-      have hbu : electron b *ᵥ (electron a *ᵥ u) = 0 := by
-        rw [hu, electron_mulVec_ket a, ite_eq_left hdP, mulVec_smul, electron_mulVec_ket b,
-          ite_eq_right fun h => hgP (mem_of_mem_erase h), smul_zero]
-      have hnum : (electron a)ᴴ *ᵥ (electron a *ᵥ u) = u := create_annihilate_ket hdP
-      have hgv : electron b *ᵥ ((electron b)ᴴ *ᵥ (electron a *ᵥ u)) = electron a *ᵥ u := by
-        have h := congrArg (· *ᵥ (electron a *ᵥ u))
-          (isAnticommuting_electron.annihilate_mul_create b b)
-        simp only [ite_eq_left, sub_mulVec, one_mulVec, ← mulVec_mulVec] at h
-        rw [h, hbu, mulVec_zero, sub_zero]
-      have swap : ∀ (p q : Fin n × Fin 2), p ≠ q → ∀ v : ModeSet n → ℂ,
-          electron p *ᵥ ((electron q)ᴴ *ᵥ v) = -((electron q)ᴴ *ᵥ (electron p *ᵥ v)) := by
-        intro p q hpq v
-        have h := congrArg (· *ᵥ v) (isAnticommuting_electron.annihilate_mul_create p q)
-        simpa only [ite_eq_right hpq, zero_sub, neg_mulVec, ← mulVec_mulVec] using h
-      have cc : ∀ (p q : Fin n × Fin 2) (v : ModeSet n → ℂ),
-          (electron p)ᴴ *ᵥ ((electron q)ᴴ *ᵥ v) = -((electron q)ᴴ *ᵥ ((electron p)ᴴ *ᵥ v)) := by
-        intro p q v
-        have h := congrArg (· *ᵥ v) (eq_neg_of_add_eq_zero_left
-          (isAnticommuting_electron.anticomm_conjTranspose p q))
-        simpa only [neg_mulVec, ← mulVec_mulVec] using h
-      have main : ((electron a)ᴴ * electron b) *ᵥ (((electron c)ᴴ * electron a)
-          *ᵥ ((electron b)ᴴ *ᵥ u)) = -((electron c)ᴴ *ᵥ u) := by
-        simp only [← mulVec_mulVec]
-        rw [swap a b hdg, mulVec_neg, mulVec_neg, mulVec_neg, swap b c hgg, mulVec_neg, neg_neg,
-          hgv, cc a c, hnum]
-      rw [main, dotProduct_neg, hnorm]
-    · have h0 : (if a = d ∧ b = g then if c = g' then (1 : ℂ) else 0 else 0) = 0 := by
-        split_ifs with h1 h2
-        exacts [absurd ⟨h1.1, h1.2, h2⟩ h, rfl, rfl]
-      rw [h0, neg_zero]
-      by_contra hne
-      rw [hie, mulVec_smul, hop_ket, ite_eq_left hw, hfe] at hne
-      simp only [mulVec_smul, dotProduct_smul, star_smul, smul_dotProduct, smul_eq_mul] at hne
-      have hm := of_ket_dotProduct_hop_ne_zero (right_ne_zero_of_mul
-        (right_ne_zero_of_mul (right_ne_zero_of_mul hne)))
-      have hgW : mode g ∈ insert (mode c) ((insert (mode g) P).erase (mode d)) :=
-        mem_insert_of_mem (mem_erase.2 ⟨mt (hmode _ _).1 hdg.symm, mem_insert_self _ _⟩)
-      have hgT : mode g ∉ insert (mode g') P := by
-        rw [mem_insert, not_or]
-        exact ⟨mt (hmode _ _).1 hgg, hgP⟩
-      have hb := hm.1 _ hgW hgT
-      have hdW : mode d ∉ insert (mode c) ((insert (mode g) P).erase (mode d)) := by
-        rw [mem_insert, not_or]
-        exact ⟨mt (hmode _ _).1 hcd.symm, notMem_erase _ _⟩
-      have ha := hm.2 _ (mem_insert_of_mem hdP) hdW
-      by_cases hcg'' : c = g'
-      · exact h ⟨((hmode _ _).1 ha).symm, ((hmode _ _).1 hb).symm, hcg''⟩
-      have hcT : mode c ∉ insert (mode g') P := by
-        rw [mem_insert, not_or]
-        exact ⟨mt (hmode _ _).1 hcg'', hcP⟩
-      have hb' := hm.1 _ (mem_insert_self _ _) hcT
-      exact hcg' ((hmode _ _).1 (hb'.trans hb.symm))
+    rw [h1, zero_sub, ite_eq_left hdF, two_hop_hole hg hg' hgg hcd hcg' hcF hdF]
+    simp only [ite_and]
 
 /-! ### The amplitudes -/
-private theorem particle_eq {g : Fin n × Fin 2} (hg : g.1 ∉ F) :
-    (electron g)ᴴ *ᵥ occupationKet (pairedSet F)
-      = jwSign (mode g) (pairedSet F) • occupationKet (insert (mode g) (pairedSet F)) := by
-  rw [conjTranspose_electron_mulVec_ket, ite_eq_right (by rwa [mode_mem_pairedSet])]
-
-private theorem star_particle_dotProduct_self {g : Fin n × Fin 2} (hg : g.1 ∉ F) :
-    star ((electron g)ᴴ *ᵥ occupationKet (pairedSet F))
-      ⬝ᵥ ((electron g)ᴴ *ᵥ occupationKet (pairedSet F)) = 1 := by
-  rw [particle_eq hg, star_smul, smul_dotProduct, dotProduct_smul, star_occupationKet_dotProduct,
-    occupationKet, Pi.single_eq_same, smul_eq_mul, smul_eq_mul, mul_one, star_jwSign,
-    jwSign_mul_self]
-
 private theorem mulVec_mulVec_single (A B : Matrix ι ι ℂ) (s s' : ι) :
     (A *ᵥ (B *ᵥ Pi.single s 1)) s' = (A * B) s' s := by
   rw [mulVec_mulVec, mulVec_single_one, col_apply]

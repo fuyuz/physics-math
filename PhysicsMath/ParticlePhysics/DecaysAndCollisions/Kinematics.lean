@@ -21,6 +21,7 @@ equation, for the spinors.
 - `fourMomentum m p = (√(|p|² + m²), p)`
 
 ## Main results
+- `IsGoldenRate.iff_eq`: once one rate is known, the rule holds for no other
 - `exists_spinorFamily`: a pair of spinors for every momentum
 - `isGoldenRate_two_body`: the rule for two particles, if the states below the energy `E` form
   the ball of radius `R E`
@@ -58,6 +59,13 @@ theorem particleEnergy_at_rest {m : ℝ} (hm : 0 ≤ m) : particleEnergy m 0 = m
 theorem continuous_particleEnergy (m : ℝ) : Continuous (particleEnergy m) := by
   unfold particleEnergy
   fun_prop
+
+/-- Once the golden rule is known to hold for `Γ₀`, it holds exactly for `Γ₀`: a derivative is
+unique. -/
+theorem IsGoldenRate.iff_eq {X : Type*} [MeasureSpace X] {n : ℕ} {F E₀ Γ₀ Γ : ℝ}
+    {total density : X → ℝ} (h : IsGoldenRate n F E₀ total density Γ₀) :
+    IsGoldenRate n F E₀ total density Γ ↔ Γ = Γ₀ :=
+  ⟨fun h' => h'.hasDerivAt.unique h.hasDerivAt, fun h' => h' ▸ h⟩
 
 /-- A particle without mass and one of mass `m`, with opposite momenta, have at most the total
 energy `E` exactly in the ball of radius `(E² - m²)/(2E)`. -/

@@ -76,14 +76,15 @@ theorem ofReal_re_exchangeSign (α β : Finset (Fin N)) :
     ((exchangeSign α β).re : ℂ) = exchangeSign α β :=
   Complex.conj_eq_iff_re.1 (star_exchangeSign α β)
 
+theorem re_exchangeSign_mul_self (α β : Finset (Fin N)) :
+    (exchangeSign α β).re * (exchangeSign α β).re = 1 := by
+  have h := exchangeSign_mul_self α β
+  rw [← ofReal_re_exchangeSign] at h
+  exact_mod_cast h
+
 theorem chainSign_mul_self {η : Fin N → ℝ} (hη : ∀ x, η x * η x = 1) (S : ModeSet N) :
     chainSign η S * chainSign η S = 1 := by
-  have h1 : (exchangeSign (spinSet S 0) (spinSet S 1)).re
-      * (exchangeSign (spinSet S 0) (spinSet S 1)).re = 1 := by
-    have h := exchangeSign_mul_self (spinSet S 0) (spinSet S 1)
-    rw [← ofReal_re_exchangeSign] at h
-    exact_mod_cast h
-  rw [chainSign, mul_mul_mul_comm, h1, one_mul, ← prod_mul_distrib]
+  rw [chainSign, mul_mul_mul_comm, re_exchangeSign_mul_self, one_mul, ← prod_mul_distrib]
   exact prod_eq_one fun j _ => hη _
 
 /-! ### The sign of a hop -/
@@ -292,18 +293,13 @@ private theorem chainSign_hop {η : Fin N → ℝ} (hη : ∀ x, η x * η x = 1
       rw [hc, ← prod_mul_distrib]
       exact prod_eq_one fun j _ => hη _
     linear_combination (η x * η y) * hc2
-  have he : ∀ α β : Finset (Fin N), (exchangeSign α β).re * (exchangeSign α β).re = 1 := by
-    intro α β
-    have h := exchangeSign_mul_self α β
-    rw [← ofReal_re_exchangeSign] at h
-    exact_mod_cast h
   rw [← ofReal_re_exchangeSign (spinSet T 0),
     ← ofReal_re_exchangeSign (spinSet (hopSet x y σ T) 0), ← Complex.ofReal_mul,
     Complex.ofReal_re, chainSign, chainSign]
   set e := (exchangeSign (spinSet T 0) (spinSet T 1)).re with hee
   set e' := (exchangeSign (spinSet (hopSet x y σ T) 0) (spinSet (hopSet x y σ T) 1)).re with hee'
-  have h1 : e * e = 1 := he _ _
-  have h2 : e' * e' = 1 := he _ _
+  have h1 : e * e = 1 := re_exchangeSign_mul_self _ _
+  have h2 : e' * e' = 1 := re_exchangeSign_mul_self _ _
   linear_combination hprod
     + ((∏ j ∈ hopSet x y σ T, η (finProdFinEquiv.symm j).1)
         * ∏ j ∈ T, η (finProdFinEquiv.symm j).1) * (h1 * e' * e' + h2)

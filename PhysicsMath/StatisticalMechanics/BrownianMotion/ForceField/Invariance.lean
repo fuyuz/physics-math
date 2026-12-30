@@ -224,6 +224,132 @@ theorem IsVectorRandomForce.comp_measurePreserving {Ω Ω' : Type*} {mΩ : Measu
     congr 1
     exact funext fun i => (hmap _ (hm i)).symm
 
+/-- The square root in the strength of the Gaussian kick is close to `1` for a short step. -/
+private theorem abs_sqrt_noiseFactor_sub_one_le {y : ℝ} (hy0 : 0 < y) (hy1 : y ≤ 1) :
+    |√((1 - Real.exp (-y)) / y) - 1| ≤ y := by
+  set q := (1 - Real.exp (-y)) / y with hq
+  have hq0 : 0 ≤ q := div_nonneg (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith))) hy0.le
+  have hq1 : |q - 1| ≤ y := by
+    have h1 := Real.abs_exp_sub_one_sub_id_le (x := -y) (by rwa [abs_neg, abs_of_pos hy0])
+    rw [neg_sq, sub_neg_eq_add] at h1
+    have h2 : q - 1 = -(Real.exp (-y) - 1 + y) / y := by
+      rw [hq]
+      field_simp
+      ring
+    rw [h2, abs_div, abs_neg, abs_of_pos hy0, div_le_iff₀ hy0]
+    nlinarith
+  have h1 : q - 1 = (√q - 1) * (√q + 1) := by
+    nlinarith [Real.sq_sqrt hq0]
+  refine le_trans ?_ hq1
+  rw [h1, abs_mul]
+  refine le_mul_of_one_le_right (abs_nonneg _) ?_
+  rw [abs_of_nonneg (by positivity)]
+  linarith [Real.sqrt_nonneg q]
+
+/-- **The variance of the velocity is kept**: damping by `e^{-κh}` and a Gaussian kick of the
+strength `(σ/m) √((1 - e^{-2κh})/(2κh))` over a time `h` preserve the variance `T/m`, if
+`σ² = 2γT`. -/
+private theorem sq_damping_add_sq_kick (S : Particle) (hσ : S.noise ^ 2 = 2 * S.friction * T)
+    (h : ℝ≥0) :
+    Real.exp (-S.rate * h) ^ 2 * (T / S.mass)
+        + (S.noise / S.mass * √((1 - Real.exp (-(2 * S.rate * h))) / (2 * S.rate * h))) ^ 2 * h
+      = T / S.mass := by
+  have hκ0 := S.rate_pos
+  have h2 : Real.exp (-S.rate * h) ^ 2 = Real.exp (-(2 * S.rate * h)) := by
+    rw [sq, ← Real.exp_add]
+    congr 1
+    ring
+  rcases eq_or_ne h 0 with h0 | h0
+  · simp [h0]
+  have hhpos : (0 : ℝ) < h := NNReal.coe_pos.2 (pos_iff_ne_zero.2 h0)
+  have hu : 0 < 2 * S.rate * h := by positivity
+  have h1 : 0 ≤ (1 - Real.exp (-(2 * S.rate * h))) / (2 * S.rate * h) :=
+    div_nonneg (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith))) hu.le
+  have h3 : (S.noise / S.mass * √((1 - Real.exp (-(2 * S.rate * h))) / (2 * S.rate * h))) ^ 2 * h
+      = T / S.mass * (1 - Real.exp (-(2 * S.rate * h))) := by
+    rw [mul_pow, Real.sq_sqrt h1, div_pow, hσ, Particle.rate]
+    have := hhpos.ne'
+    have := S.friction_pos.ne'
+    have := S.mass_pos.ne'
+    field_simp
+  rw [h2, h3]
+  ring
+
+/-- **Consistency of the splitting step**: the motion of the Hamiltonian flow followed by the
+damping of the velocity agrees with an Euler step of the drift up to an error of second order. -/
+private theorem exists_norm_dampedFlow_sub_le {G : (Fin d → ℝ) → Fin d → ℝ} {L : ℝ≥0}
+    (hG : LipschitzWith L G) {κ : ℝ} (hκ0 : 0 ≤ κ) :
+    ∃ C', 0 ≤ C' ∧ ∀ u : ℝ, 0 ≤ u → u ≤ 1 → κ * u ≤ 1 → ∀ x : (Fin d → ℝ) × (Fin d → ℝ),
+      ‖((hamiltonianFlow G u x).1, Real.exp (-(κ * u)) • (hamiltonianFlow G u x).2) - x
+          - u • (x.2, G x.1 - κ • x.2)‖ ≤ C' * u ^ 2 * (1 + ‖x‖) := by
+  obtain ⟨C, hC0, hC⟩ := exists_norm_hamiltonianFlow_sub_le hG
+  set B := ‖hamiltonianDrift G 0‖ + (exists_lipschitzWith_hamiltonianDrift hG).choose with hB
+  have hBK := (exists_lipschitzWith_hamiltonianDrift hG).choose_spec
+  have hB0 : 0 ≤ B := by positivity
+  have hC' : 0 ≤ C + κ ^ 2 + κ * C + κ * B := by positivity
+  refine ⟨_, hC', fun u hu0 hτ1 hκu1 x => ?_⟩
+  obtain ⟨a, haN⟩ : ∃ a, a = Real.exp (-(κ * u)) := ⟨_, rfl⟩
+  rw [← haN]
+  have hκu0 : 0 ≤ κ * u := mul_nonneg hκ0 hu0
+  have hΦ := hC u hu0 hτ1 x
+  set Φ := hamiltonianFlow G u x with hΦdef
+  set e := Φ - x - u • hamiltonianDrift G x with he
+  have he1 : ‖e.1‖ ≤ C * u ^ 2 * (1 + ‖x‖) := (norm_fst_le e).trans hΦ
+  have he2 : ‖e.2‖ ≤ C * u ^ 2 * (1 + ‖x‖) := (norm_snd_le e).trans hΦ
+  have hx2 : ‖x.2‖ ≤ 1 + ‖x‖ := (norm_snd_le x).trans (by linarith)
+  have hGx : ‖G x.1‖ ≤ B * (1 + ‖x‖) := by
+    have h1 := hBK.norm_sub_le x 0
+    rw [sub_zero] at h1
+    have h2 := norm_le_norm_add_norm_sub' (hamiltonianDrift G x) (hamiltonianDrift G 0)
+    have h3 : ‖G x.1‖ ≤ ‖hamiltonianDrift G x‖ := norm_snd_le (hamiltonianDrift G x)
+    rw [hB]
+    nlinarith [norm_nonneg x, norm_nonneg (hamiltonianDrift G 0),
+      (exists_lipschitzWith_hamiltonianDrift hG).choose.coe_nonneg,
+      mul_nonneg (norm_nonneg (hamiltonianDrift G 0)) (norm_nonneg x)]
+  have ha1 : |a - 1| ≤ κ * u := by
+    rw [haN, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith)))]
+    linarith [Real.add_one_le_exp (-(κ * u))]
+  have ha2 : |a - 1 + κ * u| ≤ (κ * u) ^ 2 := by
+    have := Real.abs_exp_sub_one_sub_id_le (x := -(κ * u))
+          (by rwa [abs_neg, abs_of_nonneg hκu0])
+    rwa [neg_sq, sub_neg_eq_add, ← haN] at this
+  have haa : ‖a‖ ≤ 1 := by
+    rw [haN, Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact Real.exp_le_one_iff.2 (by linarith)
+  rw [Prod.norm_def]
+  refine max_le ?_ ?_
+  · have h1 : ((Φ.1, a • Φ.2) - x - u • (x.2, G x.1 - κ • x.2)).1 = e.1 := rfl
+    rw [h1]
+    refine he1.trans ?_
+    have : C ≤ C + κ ^ 2 + κ * C + κ * B := by
+      have := mul_nonneg hκ0 hC0
+      have := mul_nonneg hκ0 hB0
+      nlinarith [sq_nonneg κ]
+    gcongr
+  · have h1 : ((Φ.1, a • Φ.2) - x - u • (x.2, G x.1 - κ • x.2)).2
+        = (a - 1 + κ * u) • x.2 + a • e.2 + ((a - 1) * u) • G x.1 := by
+      have h2 : e.2 = Φ.2 - x.2 - u • G x.1 := rfl
+      rw [h2]
+      change a • Φ.2 - x.2 - u • (G x.1 - κ • x.2) = _
+      module
+    rw [h1]
+    refine (norm_add₃_le).trans ?_
+    have t1 : ‖(a - 1 + κ * u) • x.2‖ ≤ κ ^ 2 * u ^ 2 * (1 + ‖x‖) := by
+      rw [norm_smul, Real.norm_eq_abs, ← mul_pow]
+      exact mul_le_mul ha2 hx2 (norm_nonneg _) (sq_nonneg _)
+    have t2 : ‖a • e.2‖ ≤ C * u ^ 2 * (1 + ‖x‖) := by
+      rw [norm_smul]
+      exact (mul_le_of_le_one_left (norm_nonneg _) haa).trans he2
+    have t3 : ‖((a - 1) * u) • G x.1‖ ≤ κ * B * u ^ 2 * (1 + ‖x‖) := by
+      rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_of_nonneg hu0]
+      calc |a - 1| * u * ‖G x.1‖ ≤ (κ * u) * u * (B * (1 + ‖x‖)) := by gcongr
+        _ = κ * B * u ^ 2 * (1 + ‖x‖) := by ring
+    refine (add_le_add (add_le_add t1 t2) t3).trans ?_
+    have : 0 ≤ κ * C * (u ^ 2 * (1 + ‖x‖)) := by
+      have := mul_nonneg hκ0 hC0
+      positivity
+    nlinarith
+
 namespace VectorEnsemble
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
@@ -268,122 +394,23 @@ theorem hasLaw_state_of_hasLaw_gibbs (E : VectorEnsemble P d) (S : Particle) (hT
     with hX
   set Z : ℕ → ℕ → Ω → (Fin d → ℝ) × (Fin d → ℝ) := fun N =>
     Nat.rec X fun n Zn ω => kick N (hamiltonianFlow G (h N) (Zn ω), Δ N n ω) with hZ
-  have hZ0 : ∀ N, Z N 0 = X := fun N => rfl
   have hZs : ∀ N n ω, Z N (n + 1) ω = kick N (hamiltonianFlow G (h N) (Z N n ω), Δ N n ω) :=
     fun N n ω => rfl
-  have hΦm : ∀ N, Measurable (hamiltonianFlow G (h N)) := fun N =>
-    (continuous_hamiltonianFlow hG (h N).coe_nonneg).measurable
-  have hkickm : ∀ N, Measurable (kick N) := fun N => by
-    simp only [hkick]
-    fun_prop
-  -- `Z N n` depends only on the initial state and on the path up to time `n h`
-  have hdep : ∀ N n : ℕ, ∃ Ψ : ((Fin d → ℝ) × (Fin d → ℝ)) × (Iic ((n : ℝ≥0) * h N) → Fin d → ℝ)
-        → (Fin d → ℝ) × (Fin d → ℝ),
-      Measurable Ψ ∧ ∀ ω, Z N n ω = Ψ (X ω, fun s => E.force s ω) := by
-    intro N n
-    induction n with
-    | zero => exact ⟨Prod.fst, measurable_fst, fun ω => rfl⟩
-    | succ n ih =>
-      obtain ⟨Ψ, hΨ, hrep⟩ := ih
-      have hle : (n : ℝ≥0) * h N ≤ ((n + 1 : ℕ) : ℝ≥0) * h N := by
-        gcongr
-        exact n.le_succ
-      have hle' : (n : ℝ≥0) * h N + h N ≤ ((n + 1 : ℕ) : ℝ≥0) * h N := by
-        rw [Nat.cast_add, Nat.cast_one, add_mul, one_mul]
-      set r : (Iic (((n + 1 : ℕ) : ℝ≥0) * h N) → Fin d → ℝ)
-          → (Iic ((n : ℝ≥0) * h N) → Fin d → ℝ) :=
-        fun p s => p ⟨s.1, le_trans s.2 hle⟩ with hr
-      have hrm : Measurable r := Measurable.of_eval fun _ => measurable_pi_apply _
-      refine ⟨fun q => kick N (hamiltonianFlow G (h N) (Ψ (q.1, r q.2)),
-        q.2 ⟨_, hle'⟩ - q.2 ⟨_, hle⟩), ?_, fun ω => ?_⟩
-      · refine (hkickm N).comp (Measurable.prodMk ?_ ?_)
-        · exact (hΦm N).comp (hΨ.comp (measurable_fst.prodMk (hrm.comp measurable_snd)))
-        · exact ((measurable_pi_apply _).comp measurable_snd).sub
-            ((measurable_pi_apply _).comp measurable_snd)
-      · rw [hZs, hrep]
-  -- hence the law is the Boltzmann distribution after every step
+  -- the law is the Boltzmann distribution after every step
   have hlaw : ∀ N n : ℕ, HasLaw (Z N n) (phaseSpaceGibbs S T U) P := by
-    intro N n
-    rcases eq_or_ne N 0 with hN | hN
-    · -- for `N = 0` the steps have length `0`
-      induction n with
-      | zero => exact h0
-      | succ n ih =>
-        have h00 : h N = 0 := by simp [hh, hN]
-        refine ih.congr (ae_of_all _ fun ω => ?_)
-        have hΦ0 : ∀ z, hamiltonianFlow G (h N) z = z := fun z => by
-          have := (isDrivenSolution_hamiltonianFlow hG z).eq 0 le_rfl
-          simpa [h00] using this
-        have hΔ0 : Δ N n ω = 0 := by simp [hΔ, h00]
-        rw [hZs, hΦ0, hΔ0]
-        simp [hkick, ha, h00]
-    have hhpos : (0 : ℝ) < h N := by
-      rw [hhr]
-      exact div_pos htpos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN))
-    induction n with
-    | zero => exact h0
-    | succ n ih =>
-      obtain ⟨Ψ, hΨ, hrep⟩ := hdep N n
-      have hind : IndepFun (Z N n) (Δ N n) P := by
-        have h1 := hW.indepFun_prod_increment (X := X)
-          (E.aemeasurable_initialPosition.prodMk E.aemeasurable_initialVelocity) E.independent
-          ((n : ℝ≥0) * h N) (h N)
-        have h2 := h1.comp hΨ measurable_id
-        have h3 : Z N n = Ψ ∘ fun ω => (X ω, fun s : Iic ((n : ℝ≥0) * h N) => E.force s ω) :=
-          funext hrep
-        rw [h3]
-        exact h2
-      have hΔm : Measurable (Δ N n) := (hW.measurable _).sub (hW.measurable _)
-      have hΔlaw : HasLaw (Δ N n) (Measure.pi fun _ => gaussianReal 0 (h N)) P := by
-        have hi : iIndepFun (fun i ω => Δ N n ω i) P :=
-          hW.independent.comp (fun _ (p : ℝ≥0 → ℝ) => p ((n : ℝ≥0) * h N + h N)
-            - p ((n : ℝ≥0) * h N)) fun _ => (measurable_pi_apply _).sub (measurable_pi_apply _)
-        have hmi : ∀ i, AEMeasurable (fun ω => Δ N n ω i) P := fun i =>
-          ((measurable_pi_apply i).comp hΔm).aemeasurable
-        refine ⟨hΔm.aemeasurable, ?_⟩
-        rw [(iIndepFun_iff_map_fun_eq_pi_map hmi).1 hi]
-        congr 1
-        exact funext fun i => (hW.hasLaw_increment _ _ i).map_eq
-      have hjoint : HasLaw (fun ω => (Z N n ω, Δ N n ω))
-          ((phaseSpaceGibbs S T U).prod (Measure.pi fun _ => gaussianReal 0 (h N))) P := by
-        refine ⟨ih.aemeasurable.prodMk hΔm.aemeasurable, ?_⟩
-        rw [(indepFun_iff_map_prod_eq_prod_map_map ih.aemeasurable hΔm.aemeasurable).1 hind,
-          ih.map_eq, hΔlaw.map_eq]
-      have hflow := (measurePreserving_hamiltonianFlow_gibbs S hT hU hF hFU hint
-        (h N).coe_nonneg).prod
-        (MeasurePreserving.id (Measure.pi fun _ : Fin d => gaussianReal 0 (h N)))
-      have hac : a N ^ 2 * (T / S.mass) + c N ^ 2 * h N = T / S.mass := by
-        have hu : 0 < 2 * κ * h N := by positivity
-        have h1 : 0 ≤ (1 - Real.exp (-(2 * κ * h N))) / (2 * κ * h N) :=
-          div_nonneg (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith))) hu.le
-        have h2 : a N ^ 2 = Real.exp (-(2 * κ * h N)) := by
-          simp only [ha]
-          rw [sq, ← Real.exp_add]
-          congr 1
-          ring
-        have h3 : c N ^ 2 * h N = T / S.mass * (1 - Real.exp (-(2 * κ * h N))) := by
-          simp only [hc]
-          rw [mul_pow, Real.sq_sqrt h1, div_pow, hσ, hκ, Particle.rate]
-          have := hhpos.ne'
-          have := S.friction_pos.ne'
-          field_simp
-        rw [h2, h3]
-        ring
-      have hstep := (measurePreserving_kick (d := d) (U := U) S hT hint hac).comp hflow
-      refine ⟨(hstep.measurable.comp_aemeasurable hjoint.aemeasurable), ?_⟩
-      have h4 : Z N (n + 1) = (kick N ∘ Prod.map (hamiltonianFlow G (h N)) id)
-          ∘ fun ω => (Z N n ω, Δ N n ω) := rfl
-      rw [h4, ← AEMeasurable.map_map_of_aemeasurable hstep.measurable.aemeasurable
-        hjoint.aemeasurable, hjoint.map_eq]
-      exact hstep.map_eq
+    intro N
+    have hflow := (measurePreserving_hamiltonianFlow_gibbs S hT hU hF hFU hint
+      (h N).coe_nonneg).prod
+      (MeasurePreserving.id (Measure.pi fun _ : Fin d => gaussianReal 0 (h N)))
+    have hstep := (measurePreserving_kick (d := d) (U := U) S hT hint
+      (sq_damping_add_sq_kick S hσ (h N))).comp hflow
+    exact hW.hasLaw_recursion (h N) hstep (Z := Z N) h0 E.independent (fun n ω => rfl)
   -- convergence of the scheme for every path of the noise
   have hconv : ∀ ω, Tendsto (fun N => Z N N ω) atTop
       (𝓝 (E.position S F t ω, E.velocity S F t ω)) := by
     intro ω
     obtain ⟨K', hK'⟩ := exists_lipschitzWith_langevinDrift S hF
-    obtain ⟨C, hC0, hC⟩ := exists_norm_hamiltonianFlow_sub_le hG
-    set B := ‖hamiltonianDrift G 0‖ + (exists_lipschitzWith_hamiltonianDrift hG).choose with hB
-    have hBK := (exists_lipschitzWith_hamiltonianDrift hG).choose_spec
+    obtain ⟨C', hC'0, hC'⟩ := exists_norm_dampedFlow_sub_le hG hκ0.le
     have hsol := isDrivenSolution_forceFieldState S hF (E.continuous_noisePath ω) (X ω)
     have hsmall : Tendsto (fun N : ℕ => t / N) atTop (𝓝 0) :=
       tendsto_const_div_atTop_nhds_zero_nat t
@@ -391,82 +418,19 @@ theorem hasLaw_state_of_hasLaw_gibbs (E : VectorEnsemble P d) (S : Particle) (hT
       simpa using hsmall.const_mul (2 * κ)
     refine tendsto_of_oneStepScheme hsol hK' ht (by simp [E.noisePath_zero])
       (G := fun N x => ((hamiltonianFlow G (h N) x).1, a N • (hamiltonianFlow G (h N) x).2))
-      (η := fun N i => (0, c N • Δ N i ω)) (z := fun N i => Z N i ω)
-      (C := C + κ ^ 2 + κ * C + κ * B) (by positivity) ?_ ?_ (fun _ => rfl) ?_
+      (η := fun N i => (0, c N • Δ N i ω)) (z := fun N i => Z N i ω) (C := C') hC'0 ?_ ?_
+      (fun _ => rfl) ?_
     · filter_upwards [hsmall.eventually_le_const one_pos, hsmallκ.eventually_le_const one_pos]
         with N hτ1 hτκ x
-      set u := t / N with hu
-      have hu0 : 0 ≤ u := div_nonneg ht N.cast_nonneg
-      have haN : a N = Real.exp (-(κ * u)) := by simp [ha, hhr, ← hu]
-      have hhN : (h N : ℝ) = u := hhr N
-      have hκu0 : 0 ≤ κ * u := mul_nonneg hκ0.le hu0
-      have hκu1 : κ * u ≤ 1 := by linarith
-      have hΦ := hC u hu0 hτ1 x
-      set Φ := hamiltonianFlow G u x with hΦdef
-      set e := Φ - x - u • hamiltonianDrift G x with he
-      have he1 : ‖e.1‖ ≤ C * u ^ 2 * (1 + ‖x‖) := (norm_fst_le e).trans hΦ
-      have he2 : ‖e.2‖ ≤ C * u ^ 2 * (1 + ‖x‖) := (norm_snd_le e).trans hΦ
-      have hx2 : ‖x.2‖ ≤ 1 + ‖x‖ := (norm_snd_le x).trans (by linarith)
-      have hGx : ‖G x.1‖ ≤ B * (1 + ‖x‖) := by
-        have h1 := hBK.norm_sub_le x 0
-        rw [sub_zero] at h1
-        have h2 := norm_le_norm_add_norm_sub' (hamiltonianDrift G x) (hamiltonianDrift G 0)
-        have h3 : ‖G x.1‖ ≤ ‖hamiltonianDrift G x‖ := norm_snd_le (hamiltonianDrift G x)
-        rw [hB]
-        nlinarith [norm_nonneg x, norm_nonneg (hamiltonianDrift G 0),
-          (exists_lipschitzWith_hamiltonianDrift hG).choose.coe_nonneg,
-          mul_nonneg (norm_nonneg (hamiltonianDrift G 0)) (norm_nonneg x)]
-      have ha1 : |a N - 1| ≤ κ * u := by
-        rw [haN, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith)))]
-        linarith [Real.add_one_le_exp (-(κ * u))]
-      have ha2 : |a N - 1 + κ * u| ≤ (κ * u) ^ 2 := by
-        have := Real.abs_exp_sub_one_sub_id_le (x := -(κ * u))
-              (by rwa [abs_neg, abs_of_nonneg hκu0])
-        rwa [neg_sq, sub_neg_eq_add, ← haN] at this
-      have haa : ‖a N‖ ≤ 1 := by
-        rw [haN, Real.norm_of_nonneg (Real.exp_pos _).le]
-        exact Real.exp_le_one_iff.2 (by linarith)
-      have hC' : 0 ≤ C + κ ^ 2 + κ * C + κ * B := by
-        have : 0 ≤ B := by positivity
-        positivity
-      have hB0 : 0 ≤ B := by positivity
-      rw [hhN, ← hΦdef]
+      have hu0 : 0 ≤ t / N := div_nonneg ht N.cast_nonneg
+      have haN : a N = Real.exp (-(κ * (t / N))) := by simp [ha, hhr]
       have hdrift : langevinDrift S F x = (x.2, G x.1 - κ • x.2) := by
         refine Prod.ext rfl ?_
         simp only [langevinDrift, hGdef, hκ, Particle.rate, smul_sub, smul_smul, div_eq_inv_mul]
-      rw [hdrift, Prod.norm_def]
-      refine max_le ?_ ?_
-      · have h1 : ((Φ.1, a N • Φ.2) - x - u • (x.2, G x.1 - κ • x.2)).1 = e.1 := rfl
-        rw [h1]
-        refine he1.trans ?_
-        have : C ≤ C + κ ^ 2 + κ * C + κ * B := by
-          have := mul_nonneg hκ0.le hC0
-          have := mul_nonneg hκ0.le hB0
-          nlinarith [sq_nonneg κ]
-        gcongr
-      · have h1 : ((Φ.1, a N • Φ.2) - x - u • (x.2, G x.1 - κ • x.2)).2
-            = (a N - 1 + κ * u) • x.2 + a N • e.2 + ((a N - 1) * u) • G x.1 := by
-          have h2 : e.2 = Φ.2 - x.2 - u • G x.1 := rfl
-          rw [h2]
-          change a N • Φ.2 - x.2 - u • (G x.1 - κ • x.2) = _
-          module
-        rw [h1]
-        refine (norm_add₃_le).trans ?_
-        have t1 : ‖(a N - 1 + κ * u) • x.2‖ ≤ κ ^ 2 * u ^ 2 * (1 + ‖x‖) := by
-          rw [norm_smul, Real.norm_eq_abs, ← mul_pow]
-          exact mul_le_mul ha2 hx2 (norm_nonneg _) (sq_nonneg _)
-        have t2 : ‖a N • e.2‖ ≤ C * u ^ 2 * (1 + ‖x‖) := by
-          rw [norm_smul]
-          exact (mul_le_of_le_one_left (norm_nonneg _) haa).trans he2
-        have t3 : ‖((a N - 1) * u) • G x.1‖ ≤ κ * B * u ^ 2 * (1 + ‖x‖) := by
-          rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_of_nonneg hu0]
-          calc |a N - 1| * u * ‖G x.1‖ ≤ (κ * u) * u * (B * (1 + ‖x‖)) := by gcongr
-            _ = κ * B * u ^ 2 * (1 + ‖x‖) := by ring
-        refine (add_le_add (add_le_add t1 t2) t3).trans ?_
-        have : 0 ≤ κ * C * (u ^ 2 * (1 + ‖x‖)) := by
-          have := mul_nonneg hκ0.le hC0
-          positivity
-        nlinarith
+      rw [hhr, haN, hdrift]
+      refine hC' _ hu0 hτ1 ?_ x
+      have := mul_nonneg hκ0.le hu0
+      linarith
     · intro ε hε
       set M := |S.noise / S.mass| * (2 * κ) with hM
       have hM0 : 0 ≤ M := by positivity
@@ -508,27 +472,11 @@ theorem hasLaw_state_of_hasLaw_gibbs (E : VectorEnsemble P d) (S : Particle) (hT
       have hr : |c N - S.noise / S.mass| ≤ M * u := by
         set y := 2 * κ * u with hy
         have hy0 : 0 < y := by positivity
-        set q := (1 - Real.exp (-y)) / y with hq
-        have hq0 : 0 ≤ q := div_nonneg (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith))) hy0.le
-        have hq1 : |q - 1| ≤ y := by
-          have h1 := Real.abs_exp_sub_one_sub_id_le (x := -y) (by rwa [abs_neg, abs_of_pos hy0])
-          rw [neg_sq, sub_neg_eq_add] at h1
-          have h2 : q - 1 = -(Real.exp (-y) - 1 + y) / y := by
-            rw [hq]
-            field_simp
-            ring
-          rw [h2, abs_div, abs_neg, abs_of_pos hy0, div_le_iff₀ hy0]
-          nlinarith
-        have hsq : |√q - 1| ≤ |q - 1| := by
-          have h1 : q - 1 = (√q - 1) * (√q + 1) := by
-            nlinarith [Real.sq_sqrt hq0]
-          rw [h1, abs_mul]
-          refine le_mul_of_one_le_right (abs_nonneg _) ?_
-          rw [abs_of_nonneg (by positivity)]
-          linarith [Real.sqrt_nonneg q]
-        have hcN : c N = S.noise / S.mass * √q := by simp only [hc, hhr, ← hu, ← hy, ← hq]
+        have hcN : c N = S.noise / S.mass * √((1 - Real.exp (-y)) / y) := by
+          simp only [hc, hhr, ← hu, ← hy]
         rw [hcN, ← mul_sub_one, abs_mul, hM, mul_assoc]
-        exact mul_le_mul_of_nonneg_left (hsq.trans hq1) (abs_nonneg _)
+        exact mul_le_mul_of_nonneg_left (abs_sqrt_noiseFactor_sub_one_le hy0 (by linarith))
+          (abs_nonneg _)
       rw [hnoise, Prod.norm_def, norm_zero, max_eq_right (norm_nonneg _), norm_smul,
         Real.norm_eq_abs]
       calc |c N - S.noise / S.mass| * ‖Δ N i ω‖ ≤ M * u * (ε / (M + 1)) :=

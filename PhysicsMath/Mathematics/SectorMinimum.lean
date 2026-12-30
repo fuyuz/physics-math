@@ -69,16 +69,46 @@ theorem quadForm_of_mulVec_eq (h : M *ᵥ ψ = (E : ℂ) • ψ) : quadForm M ψ
 theorem sqNorm_smul (c : ℂ) (ψ : m → ℂ) : sqNorm (c • ψ) = Complex.normSq c * sqNorm ψ := by
   simp only [sqNorm_eq_sum, Pi.smul_apply, smul_eq_mul, map_mul, mul_sum]
 
+/-- No eigenvalue of a vector of the sector lies below the lowest energy. -/
+theorem IsLeastEnergy.le_of_eigenvector {F : ℝ} (h : IsLeastEnergy M p E) (hs : IsSupported p ψ)
+    (h0 : ψ ≠ 0) (he : M *ᵥ ψ = (F : ℂ) • ψ) : E ≤ F := by
+  have := h.le_quadForm ψ hs
+  rw [quadForm_of_mulVec_eq he] at this
+  exact le_of_mul_le_mul_right this (sqNorm_pos h0)
+
 /-- The lowest energy is unique. -/
 theorem IsLeastEnergy.unique {E' : ℝ} (h : IsLeastEnergy M p E) (h' : IsLeastEnergy M p E') :
     E = E' := by
   have key : ∀ F F' : ℝ, IsLeastEnergy M p F → IsLeastEnergy M p F' → F ≤ F' := by
     intro F F' hF hF'
     obtain ⟨v, hv, hvs, hvE⟩ := hF'.exists_eigenvector
-    have h := hF.le_quadForm v hvs
-    rw [quadForm_of_mulVec_eq hvE] at h
-    exact le_of_mul_le_mul_right h (sqNorm_pos hv)
+    exact hF.le_of_eigenvector hvs hv hvE
   exact le_antisymm (key _ _ h h') (key _ _ h' h)
+
+/-- **The part of a vector on a set of basis states that `M` does not leave**, in either direction,
+is mapped like the vector itself. -/
+theorem mulVec_ite_of_iff {r : m → Prop} [DecidablePred r] (hM : ∀ i j, M i j ≠ 0 → (r i ↔ r j))
+    (ψ : m → ℂ) :
+    (M *ᵥ fun i => if r i then ψ i else 0) = fun i => if r i then (M *ᵥ ψ) i else 0 := by
+  funext i
+  simp only [Matrix.mulVec, dotProduct]
+  split_ifs with hi
+  · refine sum_congr rfl fun j _ => ?_
+    by_cases h : M i j = 0
+    · rw [h, zero_mul, zero_mul]
+    · rw [ite_eq_left ((hM i j h).1 hi)]
+  · refine sum_eq_zero fun j _ => ?_
+    by_cases h : M i j = 0
+    · rw [h, zero_mul]
+    · rw [ite_eq_right fun hj => hi ((hM i j h).2 hj), mul_zero]
+
+/-- An eigenvector stays one when restricted to such a set of basis states. -/
+theorem mulVec_ite_eq_smul_of_iff {r : m → Prop} [DecidablePred r]
+    (hM : ∀ i j, M i j ≠ 0 → (r i ↔ r j)) {c : ℂ} (h : M *ᵥ ψ = c • ψ) :
+    (M *ᵥ fun i => if r i then ψ i else 0) = c • fun i => if r i then ψ i else 0 := by
+  rw [mulVec_ite_of_iff hM, h]
+  funext i
+  simp only [Pi.smul_apply, smul_eq_mul, mul_ite, mul_zero]
 
 /-- `|Re ⟨a, b⟩| ≤ (⟨a, a⟩ + ⟨b, b⟩) / 2`. -/
 theorem abs_re_star_dotProduct_le (a b : m → ℂ) :

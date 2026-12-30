@@ -152,6 +152,37 @@ private theorem tendsto_moment_expImage (hρ : 0 < ρ) (hc : 0 ≤ c)
   push_cast
   ring
 
+/-- The integral of the limit measure over `[e⁻¹, 1]`, for a function that is `f z eᶻ` at
+`e^{-z}`. -/
+private theorem setIntegral_gammaImage (hρ : 0 < ρ) (hc : 0 ≤ c) {f g : ℝ → ℝ}
+    (hg : Measurable g) (hgexp : ∀ z : ℝ, 0 ≤ z → z ≤ 1 → g (exp (-z)) = f z * exp z) :
+    ∫ y in Ici (exp (-1)), g y ∂gammaImage ρ c
+      = c / Gamma (1 + ρ) * ∫ x in (0 : ℝ)..1, f x * (ρ * x ^ (ρ - 1)) := by
+  rw [← integral_indicator measurableSet_Ici]
+  rw [integral_gammaImage hρ hc (hg.indicator measurableSet_Ici)]
+  have h1 : ∫ x in Ioi 0, x ^ (ρ - 1) * exp (-x) / Gamma ρ
+        * (Ici (exp (-1))).indicator g (exp (-x))
+      = ∫ x in Ioc 0 1, f x * x ^ (ρ - 1) / Gamma ρ := by
+    rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi
+      (show Ioc (0 : ℝ) 1 ⊆ Ioi 0 from Ioc_subset_Ioi_self)]
+    · refine setIntegral_congr_fun measurableSet_Ioc fun x hx => ?_
+      have hmem : exp (-x) ∈ Ici (exp (-1)) := exp_le_exp.mpr (neg_le_neg hx.2)
+      have he : exp (-x) * exp x = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
+      rw [indicator_of_mem hmem, hgexp x hx.1.le hx.2]
+      linear_combination (f x * x ^ (ρ - 1) / Gamma ρ) * he
+    · rintro x ⟨hx, hx'⟩
+      have hmem : exp (-x) ∉ Ici (exp (-1)) := fun hle => by
+        rw [mem_Ici, exp_le_exp, neg_le_neg_iff] at hle
+        exact hx' ⟨hx, hle⟩
+      rw [indicator_of_notMem hmem, mul_zero]
+  have h2 : ∫ x in (0 : ℝ)..1, f x * (ρ * x ^ (ρ - 1))
+      = ρ * ∫ x in Ioc 0 1, f x * x ^ (ρ - 1) := by
+    rw [intervalIntegral.integral_of_le zero_le_one, ← integral_const_mul]
+    exact setIntegral_congr_fun measurableSet_Ioc fun x _ => by ring
+  rw [h1, h2, integral_div, add_comm, Gamma_add_one hρ.ne']
+  have := (Gamma_pos_of_pos hρ).ne'
+  field_simp
+
 /-- **Karamata's Tauberian theorem** with a weight: if `s^ρ Û(s) → c` for `s → 0+` with `ρ > 0`,
 then `t^{-ρ} ∫_{[0,t]} f(x/t) U(dx) → (c/Γ(1+ρ)) ∫₀¹ f(x) ρ x^{ρ-1} dx` for every continuous
 `f` on `[0, 1]`. -/
@@ -214,33 +245,8 @@ theorem tendsto_setIntegral_comp_div_of_tendsto_laplace (hρ : 0 < ρ) (hU : ∀
     hcont hgc hgb
   -- the limit
   have hval : ∫ y in Ici (exp (-1)), g y ∂gammaImage ρ c
-      = c / Gamma (1 + ρ) * ∫ x in (0 : ℝ)..1, f x * (ρ * x ^ (ρ - 1)) := by
-    rw [← integral_indicator measurableSet_Ici]
-    have hae : AEMeasurable ((Ici (exp (-1))).indicator g) (gammaImage ρ c) :=
-      (hgc.measurable.indicator measurableSet_Ici).aemeasurable
-    rw [integral_gammaImage hρ hc (hgc.measurable.indicator measurableSet_Ici)]
-    have h1 : ∫ x in Ioi 0, x ^ (ρ - 1) * exp (-x) / Gamma ρ
-          * (Ici (exp (-1))).indicator g (exp (-x))
-        = ∫ x in Ioc 0 1, f x * x ^ (ρ - 1) / Gamma ρ := by
-      rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi
-        (show Ioc (0 : ℝ) 1 ⊆ Ioi 0 from Ioc_subset_Ioi_self)]
-      · refine setIntegral_congr_fun measurableSet_Ioc fun x hx => ?_
-        have hmem : exp (-x) ∈ Ici (exp (-1)) := exp_le_exp.mpr (neg_le_neg hx.2)
-        have he : exp (-x) * exp x = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
-        rw [indicator_of_mem hmem, hgexp x hx.1.le hx.2]
-        linear_combination (f x * x ^ (ρ - 1) / Gamma ρ) * he
-      · rintro x ⟨hx, hx'⟩
-        have hmem : exp (-x) ∉ Ici (exp (-1)) := fun hle => by
-          rw [mem_Ici, exp_le_exp, neg_le_neg_iff] at hle
-          exact hx' ⟨hx, hle⟩
-        rw [indicator_of_notMem hmem, mul_zero]
-    have h2 : ∫ x in (0 : ℝ)..1, f x * (ρ * x ^ (ρ - 1))
-        = ρ * ∫ x in Ioc 0 1, f x * x ^ (ρ - 1) := by
-      rw [intervalIntegral.integral_of_le zero_le_one, ← integral_const_mul]
-      exact setIntegral_congr_fun measurableSet_Ioc fun x _ => by ring
-    rw [h1, h2, integral_div, add_comm, Gamma_add_one hρ.ne']
-    have := (Gamma_pos_of_pos hρ).ne'
-    field_simp
+      = c / Gamma (1 + ρ) * ∫ x in (0 : ℝ)..1, f x * (ρ * x ^ (ρ - 1)) :=
+    setIntegral_gammaImage hρ hc hgc.measurable hgexp
   rw [hval] at hIci
   have hinv : Tendsto (fun t : ℝ => t⁻¹) atTop (𝓝[>] 0) := tendsto_inv_atTop_nhdsGT_zero
   refine (hIci.comp hinv).congr' ?_

@@ -59,7 +59,7 @@ theorem five_mul_minTemperature_pow (ha : 0 < a) (hc : 0 ≤ c) (hR : 0 ≤ R₀
 /-- **The resistance has its minimum at `T_min`**, and only there, if the coupling is
 antiferromagnetic. -/
 theorem resistance_minTemperature_lt (ha : 0 < a) (hc : 0 < c) (hR : 0 < R₀) (hg : 0 < g)
-    (hD : 0 < D) (hT : 0 < T) (hne : T ≠ minTemperature a c R₀ g) :
+    (hD : D ≠ 0) (hT : 0 < T) (hne : T ≠ minTemperature a c R₀ g) :
     resistance a c R₀ g D (minTemperature a c R₀ g) < resistance a c R₀ g D T := by
   set m := minTemperature a c R₀ g with hm
   have hm0 : 0 < m := minTemperature_pos ha hc hR hg
@@ -71,7 +71,7 @@ theorem resistance_minTemperature_lt (ha : 0 < a) (hc : 0 < c) (hR : 0 < R₀) (
     have h' : T / m = 1 := (pow_eq_one_iff_of_nonneg (div_pos hT hm0).le (by norm_num)).1 h
     rwa [div_eq_one_iff_eq hm0.ne'] at h')
   have hlog : log u = 5 * (log (D / m) - log (D / T)) := by
-    rw [hu, log_pow, log_div hT.ne' hm0.ne', log_div hD.ne' hm0.ne', log_div hD.ne' hT.ne',
+    rw [hu, log_pow, log_div hT.ne' hm0.ne', log_div hD hm0.ne', log_div hD hT.ne',
       Nat.cast_ofNat]
     ring
   have hTu : T ^ 5 = u * m ^ 5 := by

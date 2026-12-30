@@ -171,9 +171,8 @@ private theorem sector_unique {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSymm)
           rw [← h1, h2, Pi.smul_apply, smul_eq_mul, ← congrFun hwu ⟨c, h⟩]
         · rw [Pi.smul_apply, hw, holeHopping_mulVec]
           simp only [card_downSites_move, h, dite_false, mul_zero, sum_const_zero, smul_zero]
-      have h := (holeHopping_isLeastEnergy ht0 he).le_quadForm w fun _ h => absurd trivial h
-      rw [quadForm_of_mulVec_eq hHw] at h
-      exact le_of_mul_le_mul_right h (sqNorm_pos hw0)
+      exact (holeHopping_isLeastEnergy ht0 he).le_of_eigenvector (fun _ h => absurd trivial h)
+        hw0 hHw
   obtain ⟨a, ha⟩ := huniq _ (hEe ▸ hΨ)
   obtain ⟨b, hb⟩ := huniq (fun d => v d.1) (by
     funext c

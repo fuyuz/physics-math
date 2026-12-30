@@ -90,7 +90,8 @@ private theorem sum_bandLevel (g : ℝ → ℝ → ℝ) (h0 : ∀ s, g 0 s = 0) 
   simp only [bandLevel, Fin.snoc_castSucc, Fin.snoc_last, Fin.append_left, Fin.append_right, h0,
     add_zero, ite_eq_left (hl _), ite_eq_right (hr _)]
 
-private theorem level_pos (hδ : 0 < δ) (j : ℕ) : 0 < ((j : ℝ) + 1 / 2) * δ := by positivity
+private theorem level_ne_zero (hδ : δ ≠ 0) (j : ℕ) : ((j : ℝ) + 1 / 2) * δ ≠ 0 :=
+  mul_ne_zero (by positivity) hδ
 
 /-! ### Zero temperature -/
 
@@ -99,7 +100,7 @@ noncomputable def bandCorrection (J δ : ℝ) (K : ℕ) : ℝ := J * ∑ j ∈ r
 
 /-- **The second-order amplitude in the band** is `bandCorrection` times the first-order one,
 `J / 2`. -/
-theorem kondo_band_second_order (hδ : 0 < δ) :
+theorem kondo_band_second_order (hδ : δ ≠ 0) :
     star (scatteringState (bandSea K) (bandOut K, 0) 1) ⬝ᵥ (scatteringOp (kondoVertex J) *ᵥ
         (reducedResolvent (bandLevel δ K) (levelEnergy (bandLevel δ K) (pairedSet (bandSea K))) *ᵥ
           (scatteringOp (kondoVertex J) *ᵥ scatteringState (bandSea K) (bandIn K, 1) 0)))
@@ -113,13 +114,13 @@ theorem kondo_band_second_order (hδ : 0 < δ) :
     (fun _ => ite_eq_left rfl), bandCorrection,
     ← Fin.sum_univ_eq_sum_range fun j => 1 / (((j : ℝ) + 1 / 2) * δ), mul_sum, mul_sum, mul_sum]
   refine sum_congr rfl fun j _ => ?_
-  have hx := (level_pos hδ j.val).ne'
+  have hx := level_ne_zero hδ j.val
   rw [ite_eq_right (neg_ne_zero.2 hx), ite_eq_right hx, zero_sub, neg_neg, zero_sub,
     neg_div_neg_eq]
   ring
 
 /-- **For a potential the second order vanishes** in the symmetric band. -/
-theorem potential_band_eq_zero (hδ : 0 < δ) (U : ℝ) :
+theorem potential_band_eq_zero (δ U : ℝ) :
     star (scatteringState (bandSea K) (bandOut K, 1) 0) ⬝ᵥ (scatteringOp (potentialVertex U) *ᵥ
         (reducedResolvent (bandLevel δ K) (levelEnergy (bandLevel δ K) (pairedSet (bandSea K))) *ᵥ
           (scatteringOp (potentialVertex U) *ᵥ scatteringState (bandSea K) (bandIn K, 1) 0)))
@@ -130,43 +131,17 @@ theorem potential_band_eq_zero (hδ : 0 < δ) (U : ℝ) :
   rw [h, sum_bandLevel (fun x _ => if x = 0 then 0 else (0 - x)⁻¹) (fun _ => ite_eq_left rfl),
     sum_eq_zero, mul_zero, Complex.ofReal_zero]
   intro j _
-  have hx := (level_pos hδ j.val).ne'
+  rcases eq_or_ne (((j : ℝ) + 1 / 2) * δ) 0 with hx | hx
+  · rw [hx, neg_zero, ite_eq_left rfl, add_zero]
   rw [ite_eq_right (neg_ne_zero.2 hx), ite_eq_right hx, zero_sub, zero_sub, neg_neg, inv_neg,
     add_neg_cancel]
-
-private theorem sum_inv_add_half_eq (N : ℕ) :
-    ∑ n ∈ range N, 1 / ((n : ℝ) + 1 / 2) = 2 * harmonic (2 * N) - harmonic N := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    have h : 2 * (N + 1) = 2 * N + 1 + 1 := by ring
-    rw [sum_range_succ, ih, h, harmonic_succ, harmonic_succ, harmonic_succ]
-    push_cast
-    field_simp
-    ring
-
-private theorem tendsto_sum_inv_add_half_sub_log :
-    Tendsto (fun N : ℕ => ∑ n ∈ range N, 1 / ((n : ℝ) + 1 / 2) - log N) atTop
-      (𝓝 (eulerMascheroniConstant + 2 * log 2)) := by
-  have h1 := tendsto_harmonic_sub_log
-  have h2 := h1.comp (tendsto_id.const_mul_atTop' two_pos)
-  have h := ((h2.const_mul 2).sub h1).add_const (2 * log 2)
-  have e : 2 * eulerMascheroniConstant - eulerMascheroniConstant + 2 * log 2
-      = eulerMascheroniConstant + 2 * log 2 := by ring
-  rw [e] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with N hN
-  have hN' : (N : ℝ) ≠ 0 := (Nat.cast_pos.2 hN).ne'
-  simp only [Function.comp_apply, id]
-  rw [sum_inv_add_half_eq, Nat.cast_mul, Nat.cast_ofNat, log_mul two_ne_zero hN']
-  ring
 
 /-- **Kondo's logarithm**: with `δ = D / K` and the exchange `J ρ δ` between two levels, the
 relative correction is `ρ J (log (D/δ) + γ + 2 log 2 + o(1))`, where `D / δ = K`. -/
 theorem tendsto_bandCorrection_sub_log (hD : D ≠ 0) :
     Tendsto (fun K : ℕ => bandCorrection (J * ρ * (D / K)) (D / K) K - ρ * J * log K) atTop
       (𝓝 (ρ * J * (eulerMascheroniConstant + 2 * log 2))) := by
-  refine (tendsto_sum_inv_add_half_sub_log.const_mul (ρ * J)).congr' ?_
+  refine (tendsto_sum_inv_add_half.const_mul (ρ * J)).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with K hK
   have hδ : D / (K : ℝ) ≠ 0 := div_ne_zero hD (Nat.cast_pos.2 hK).ne'
   have h : ∑ j ∈ range K, 1 / (((j : ℝ) + 1 / 2) * (D / K))
@@ -201,7 +176,7 @@ noncomputable def thermalCorrection (J δ T : ℝ) (K : ℕ) : ℝ :=
 
 /-- **The second-order amplitude at the temperature `T`**: the average over the fillings of the
 band, the two levels at the Fermi energy being empty. -/
-theorem kondo_band_thermal (hδ : 0 < δ) (T : ℝ) :
+theorem kondo_band_thermal (hδ : δ ≠ 0) (T : ℝ) :
     let f : Fin (K + K + 1 + 1) → ℝ := fun r =>
       if bandLevel δ K r = 0 then 0 else fermiOccupation T (bandLevel δ K r)
     ∑ F : Finset (Fin (K + K + 1 + 1)), (((∏ r ∈ F, f r) * ∏ r ∈ Fᶜ, (1 - f r) : ℝ) : ℂ)
@@ -230,19 +205,19 @@ theorem kondo_band_thermal (hδ : 0 < δ) (T : ℝ) :
       fun j => Real.tanh (((j : ℝ) + 1 / 2) * δ / (2 * T)) / (((j : ℝ) + 1 / 2) * δ),
     mul_sum, mul_sum, mul_sum]
   refine sum_congr rfl fun j _ => ?_
-  have hx := (level_pos hδ j.val).ne'
+  have hx := level_ne_zero hδ j.val
   rw [ite_eq_right (neg_ne_zero.2 hx), ite_eq_right hx, neg_div, Real.tanh_neg, neg_div_neg_eq]
   ring
 
 /-- **The limit of many sites** at a fixed temperature. -/
-theorem tendsto_thermalCorrection (hD : 0 < D) (hT : 0 < T) :
+theorem tendsto_thermalCorrection (hD : D ≠ 0) (hT : T ≠ 0) :
     Tendsto (fun K : ℕ => thermalCorrection (J * ρ * (D / K)) (D / K) T K) atTop
       (𝓝 (ρ * J * tanhIntegral (D / (2 * T)))) := by
   set g : ℝ → ℝ := fun t => tanhc (D / (2 * T) * t) / (2 * T) with hg
   have hgc : Continuous g := by
     have := continuous_tanhc
     fun_prop
-  have hDT : D / (2 * T) ≠ 0 := (div_pos hD (by positivity)).ne'
+  have hDT : D / (2 * T) ≠ 0 := div_ne_zero hD (mul_ne_zero two_ne_zero hT)
   have hint : ∫ t in (0 : ℝ)..1, g t = tanhIntegral (D / (2 * T)) / D := by
     rw [hg, intervalIntegral.integral_div, intervalIntegral.integral_comp_mul_left _ hDT,
       mul_zero, mul_one, smul_eq_mul, tanhIntegral]
@@ -250,7 +225,7 @@ theorem tendsto_thermalCorrection (hD : 0 < D) (hT : 0 < T) :
   have h := (tendsto_midpointSum hgc).const_mul (ρ * J * D)
   rw [hint] at h
   have e : ρ * J * D * (tanhIntegral (D / (2 * T)) / D) = ρ * J * tanhIntegral (D / (2 * T)) := by
-    rw [mul_assoc, mul_div_cancel₀ _ hD.ne']
+    rw [mul_assoc, mul_div_cancel₀ _ hD]
   rw [e] at h
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with K hK
@@ -260,11 +235,11 @@ theorem tendsto_thermalCorrection (hD : 0 < D) (hT : 0 < T) :
       fun j => Real.tanh (((j : ℝ) + 1 / 2) * (D / K) / (2 * T)) / (((j : ℝ) + 1 / 2) * (D / K)),
     sum_div, mul_sum, mul_sum]
   refine sum_congr rfl fun j _ => ?_
-  have hx := (level_pos (div_pos hD hK') j.val).ne'
+  have hx := level_ne_zero (div_ne_zero hD hK'.ne') j.val
   have harg : D / (2 * T) * ((2 * (j : ℝ) + 1) / (2 * K))
       = ((j : ℝ) + 1 / 2) * (D / K) / (2 * T) := by
     field_simp
-  have hy : ((j : ℝ) + 1 / 2) * (D / K) / (2 * T) ≠ 0 := div_ne_zero hx (by positivity)
+  have hy : ((j : ℝ) + 1 / 2) * (D / K) / (2 * T) ≠ 0 := div_ne_zero hx (mul_ne_zero two_ne_zero hT)
   rw [hg]
   dsimp only
   rw [harg, tanhc_of_ne_zero hy]

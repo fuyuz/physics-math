@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Analysis.SpecificLimits.Normed
+public import PhysicsMath.Mathematics.SetSums
 public import PhysicsMath.QuantumMechanics.ManyBody.Interaction
 
 /-!
@@ -45,7 +46,7 @@ open scoped Matrix.Norms.L2Operator InnerProductSpace Nat
 
 namespace PhysicsMath.QuantumMechanics.DrivenSystems
 
-open PhysicsMath.QuantumMechanics.ManyBody
+open PhysicsMath.QuantumMechanics.ManyBody PhysicsMath.Mathematics
 
 variable {Λ : Type*} [Fintype Λ] [DecidableEq Λ]
 variable {Q : Λ → Type*} [∀ x, Fintype (Q x)] [∀ x, DecidableEq (Q x)]
@@ -54,21 +55,10 @@ variable {Φ : Interaction Q} {J : ℝ} {r : ℕ}
 /-- The terms that meet the set `X` have a total norm of at most `|X| J`. -/
 theorem sum_norm_term_of_not_disjoint_le (hJ : ∀ x, ∑ Z with x ∈ Z, ‖Φ.term Z‖ ≤ J)
     (X : Finset Λ) : ∑ Z with ¬Disjoint Z X, ‖Φ.term Z‖ ≤ X.card * J := by
-  have h : ∀ Z ∈ univ.filter (fun Z => ¬Disjoint Z X),
-      ‖Φ.term Z‖ ≤ ∑ x ∈ X, if x ∈ Z then ‖Φ.term Z‖ else 0 := fun Z hZ => by
-    obtain ⟨x, hxZ, hxX⟩ := not_disjoint_iff.1 (mem_filter.1 hZ).2
-    refine le_trans ?_ (single_le_sum (fun y _ => ?_) hxX)
-    · rw [ite_eq_left hxZ]
-    · split_ifs
-      exacts [norm_nonneg _, le_rfl]
-  refine (sum_le_sum h).trans ((sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
-    fun Z _ _ => sum_nonneg fun y _ => ?_).trans ?_)
-  · split_ifs
-    exacts [norm_nonneg _, le_rfl]
-  rw [sum_comm, ← nsmul_eq_mul]
-  refine sum_le_card_nsmul X _ J fun x _ => ?_
-  rw [← sum_filter]
-  exact hJ x
+  simp only [disjoint_comm (b := X)]
+  refine (sum_filter_not_disjoint_le (fun _ => norm_nonneg _) X).trans ?_
+  rw [← nsmul_eq_mul]
+  exact sum_le_card_nsmul X _ J fun x _ => hJ x
 
 /-- The commutator with `H` as a linear map, `ad_H A = H A - A H`. -/
 noncomputable def commutatorMap (H : Op Q) : Op Q →ₗ[ℂ] Op Q :=

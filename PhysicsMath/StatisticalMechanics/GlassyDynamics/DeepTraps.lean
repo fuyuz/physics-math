@@ -123,6 +123,47 @@ private theorem tendsto_occupied_deep (hμ : 0 < μ) (hμ1 : μ < 1) (hτ₀ : 0
   rw [setIntegral_const, smul_eq_mul, hpow]
   ring
 
+/-- The traps with `v ≥ t_w^(ε-1)` cannot be entered before `(1 - η) t_w` and still be occupied
+at `t_w`, except with exponentially small probability. -/
+private theorem integral_survivalOn_early_le (hμ : 0 < μ) (hτ₀ : 0 < τ₀) {ε η tw : ℝ}
+    (hη0 : 0 < η) (htw : 0 < tw) :
+    ∫ x in Icc 0 ((1 - η) * tw), survivalOn μ τ₀ (Ici (tw ^ (-(1 - ε)))) (tw - x)
+        ∂renewalMeasure μ τ₀
+      ≤ exp (-(η / τ₀) * tw ^ ε) * (renewalMeasure μ τ₀).real (Icc 0 tw) := by
+  have := isProbabilityMeasure_trapMeasure hμ
+  set δ := tw ^ (-(1 - ε)) with hδ
+  set s := (1 - η) * tw with hs
+  have hstw : s ≤ tw := mul_le_of_le_one_left htw.le (by linarith)
+  have hA := integrableOn_survivalOn hμ hτ₀ tw (Ici δ)
+  have := isFiniteMeasure_restrict.mpr (renewalMeasure_Icc_lt_top hμ hτ₀ s).ne
+  have hδ0 : 0 ≤ δ := rpow_nonneg htw.le _
+  have hδtw : δ * tw = tw ^ ε := by
+    rw [hδ]
+    conv_lhs => arg 2; rw [← rpow_one tw]
+    rw [← rpow_add htw]
+    congr 1
+    ring
+  have hbound : ∀ x ∈ Icc 0 s,
+      survivalOn μ τ₀ (Ici δ) (tw - x) ≤ exp (-(η / τ₀) * tw ^ ε) := fun x hx => by
+    have hu : η * tw ≤ tw - x := by
+      have := hx.2
+      linarith
+    have hu0 : 0 ≤ tw - x := (mul_pos hη0 htw).le.trans hu
+    refine (setIntegral_mono_on (integrable_exp_trapMeasure hμ hτ₀ hu0).integrableOn
+      (integrable_const (exp (-(η / τ₀) * tw ^ ε))).integrableOn measurableSet_Ici
+      fun v (hv : δ ≤ v) => ?_).trans ?_
+    · refine exp_le_exp.mpr ?_
+      rw [← hδtw, show -(η / τ₀) * (δ * tw) = -(δ * (η * tw) / τ₀) by ring]
+      refine neg_le_neg (div_le_div_of_nonneg_right ?_ hτ₀.le)
+      exact mul_le_mul hv hu (mul_pos hη0 htw).le (hδ0.trans hv)
+    · rw [setIntegral_const, smul_eq_mul]
+      exact mul_le_of_le_one_left (exp_pos _).le measureReal_le_one
+  refine (setIntegral_mono_on (hA.mono_set (Icc_subset_Icc le_rfl hstw)) (integrable_const _)
+    measurableSet_Icc hbound).trans ?_
+  rw [setIntegral_const, smul_eq_mul, mul_comm]
+  exact mul_le_mul_of_nonneg_left (measureReal_mono (Icc_subset_Icc le_rfl hstw)
+    (renewalMeasure_Icc_lt_top hμ hτ₀ tw).ne) (exp_pos _).le
+
 /-- A trap shallower than `T (1-ε) log t_w` is unlikely. -/
 private theorem tendsto_occupied_shallow (hμ : 0 < μ) (hμ1 : μ < 1) (hτ₀ : 0 < τ₀) {ε : ℝ}
     (hε : 0 < ε) :
@@ -203,36 +244,8 @@ private theorem tendsto_occupied_shallow (hμ : 0 < μ) (hμ1 : μ < 1) (hτ₀ 
       (hfull.mono_set subset_union_right) measurableSet_Ioc fun x hx => ?_
     exact survivalOn_le_survival hμ hτ₀ (sub_nonneg.mpr hx.2) _
   have hfirst : ∫ x in Icc 0 s, survivalOn μ τ₀ (Ici δ) (tw - x) ∂renewalMeasure μ τ₀
-      ≤ exp (-(η / τ₀) * tw ^ ε) * (renewalMeasure μ τ₀).real (Icc 0 tw) := by
-    have := isFiniteMeasure_restrict.mpr (renewalMeasure_Icc_lt_top hμ hτ₀ s).ne
-    have hδ0 : 0 ≤ δ := rpow_nonneg htw.le _
-    have hδtw : δ * tw = tw ^ ε := by
-      rw [hδ]
-      conv_lhs => arg 2; rw [← rpow_one tw]
-      rw [← rpow_add htw]
-      congr 1
-      ring
-    have hbound : ∀ x ∈ Icc 0 s,
-        survivalOn μ τ₀ (Ici δ) (tw - x) ≤ exp (-(η / τ₀) * tw ^ ε) := fun x hx => by
-      have hu : η * tw ≤ tw - x := by
-        have := hx.2
-        rw [hs] at this
-        linarith
-      have hu0 : 0 ≤ tw - x := (mul_pos hη0 htw).le.trans hu
-      refine (setIntegral_mono_on (integrable_exp_trapMeasure hμ hτ₀ hu0).integrableOn
-        (integrable_const (exp (-(η / τ₀) * tw ^ ε))).integrableOn measurableSet_Ici
-        fun v (hv : δ ≤ v) => ?_).trans ?_
-      · refine exp_le_exp.mpr ?_
-        rw [← hδtw, show -(η / τ₀) * (δ * tw) = -(δ * (η * tw) / τ₀) by ring]
-        refine neg_le_neg (div_le_div_of_nonneg_right ?_ hτ₀.le)
-        exact mul_le_mul hv hu (mul_pos hη0 htw).le (hδ0.trans hv)
-      · rw [setIntegral_const, smul_eq_mul]
-        exact mul_le_of_le_one_left (exp_pos _).le measureReal_le_one
-    refine (setIntegral_mono_on (hA.mono_set subset_union_left) (integrable_const _)
-      measurableSet_Icc hbound).trans ?_
-    rw [setIntegral_const, smul_eq_mul, mul_comm]
-    exact mul_le_mul_of_nonneg_left (measureReal_mono (Icc_subset_Icc le_rfl hstw)
-      (renewalMeasure_Icc_lt_top hμ hτ₀ tw).ne) (exp_pos _).le
+      ≤ exp (-(η / τ₀) * tw ^ ε) * (renewalMeasure μ τ₀).real (Icc 0 tw) :=
+    integral_survivalOn_early_le hμ hτ₀ hη0 htw
   have he' : exp (-(η / τ₀) * tw ^ ε) * (renewalMeasure μ τ₀).real (Icc 0 tw) < κ / 3 := by
     have h : (tw ^ ε) ^ (μ / ε) = tw ^ μ := by
       rw [← rpow_mul htw.le, mul_div_cancel₀ _ hε.ne']

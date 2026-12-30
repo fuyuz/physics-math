@@ -226,27 +226,16 @@ private theorem andersonShift_spec (hε : ε < 0) (hU : -ε < U) (V : ℝ) :
   rw [andersonShift, dite_eq_left h]
   exact h.choose_spec
 
-/-- **The lowest state of two electrons is a singlet below the triplet**: its energy is
-`ε - andersonShift ε U V`, and it is unique. -/
-theorem anderson_singlet (hε : ε < 0) (hU : -ε < U) (hV : V ≠ 0) :
-    0 < andersonShift ε U V ∧ ∃ ψ : ModeSet 2 → ℂ,
-      IsLeastEnergy (andersonHamiltonian ε U V) (SpinShell (fun _ => True) 2)
-        (ε - andersonShift ε U V)
-      ∧ ψ ≠ 0 ∧ IsSupported (SpinShell (fun _ => True) 2) ψ
-      ∧ andersonHamiltonian ε U V *ᵥ ψ = ((ε - andersonShift ε U V : ℝ) : ℂ) • ψ
-      ∧ electronSpinSq 2 *ᵥ ψ = 0
-      ∧ ∀ φ, IsSupported (SpinShell (fun _ => True) 2) φ →
-          andersonHamiltonian ε U V *ᵥ φ = ((ε - andersonShift ε U V : ℝ) : ℂ) • φ →
-            ∃ c : ℂ, φ = c • ψ := by
+/-- In the sector with one up and one down electron the lowest energy is
+`ε - andersonShift ε U V`: the singlet `s + p D + q Z` has this energy, and it overlaps with the
+ground state of the sector, whose amplitudes have known signs. -/
+private theorem isLeastEnergy_anderson_sector (hε : ε < 0) (hU : -ε < U) (hV : V ≠ 0) :
+    IsLeastEnergy (andersonHamiltonian ε U V) (SpinSector (fun _ => True) 1 1)
+      (ε - andersonShift ε U V) := by
   obtain ⟨hδ0, -, hδ⟩ := andersonShift_spec hε hU V
   set δ := andersonShift ε U V with hδd
   have h1 : 0 < U + ε + δ := by linarith
   have h2 : 0 < δ - ε := by linarith
-  have hV2 : 0 < V ^ 2 := by positivity
-  have hδpos : 0 < δ := by
-    have : 0 < 2 * V ^ 2 * (1 / (U + ε + δ) + 1 / (δ - ε)) := by positivity
-    linarith
-  refine ⟨hδpos, ?_⟩
   -- the singlet `s + p D + q Z`
   set p : ℝ := 2 * V / (U + ε + δ) with hp
   set q : ℝ := 2 * V / (δ - ε) with hq
@@ -371,33 +360,45 @@ theorem anderson_singlet (hε : ε < 0) (hU : -ε < U) (hV : V ≠ 0) :
     have h5 : ((E₀ : ℂ) - ((ε - δ : ℝ) : ℂ)) * (star ψ ⬝ᵥ g) = 0 := by
       rw [sub_mul, ← h3, ← h4, sub_self]
     exact (mul_eq_zero.1 h5).resolve_left (sub_ne_zero.2 (by exact_mod_cast hne))
+  exact hEE ▸ hmin
+
+/-- **The lowest state of two electrons is a singlet below the triplet**: its energy is
+`ε - andersonShift ε U V`, and it is unique. -/
+theorem anderson_singlet (hε : ε < 0) (hU : -ε < U) (hV : V ≠ 0) :
+    0 < andersonShift ε U V ∧ ∃ ψ : ModeSet 2 → ℂ,
+      IsLeastEnergy (andersonHamiltonian ε U V) (SpinShell (fun _ => True) 2)
+        (ε - andersonShift ε U V)
+      ∧ ψ ≠ 0 ∧ IsSupported (SpinShell (fun _ => True) 2) ψ
+      ∧ andersonHamiltonian ε U V *ᵥ ψ = ((ε - andersonShift ε U V : ℝ) : ℂ) • ψ
+      ∧ electronSpinSq 2 *ᵥ ψ = 0
+      ∧ ∀ φ, IsSupported (SpinShell (fun _ => True) 2) φ →
+          andersonHamiltonian ε U V *ᵥ φ = ((ε - andersonShift ε U V : ℝ) : ℂ) • φ →
+            ∃ c : ℂ, φ = c • ψ := by
+  have hδpos : 0 < andersonShift ε U V := by
+    obtain ⟨hδ0, -, hδ⟩ := andersonShift_spec hε hU V
+    have h1 : 0 < U + ε + andersonShift ε U V := by linarith
+    have h2 : 0 < andersonShift ε U V - ε := by linarith
+    have hV2 : 0 < V ^ 2 := by positivity
+    have : 0 < 2 * V ^ 2 * (1 / (U + ε + andersonShift ε U V)
+        + 1 / (andersonShift ε U V - ε)) := by positivity
+    linarith
+  refine ⟨hδpos, ?_⟩
   -- the sector and the shell of two electrons have the same ground energy
+  have ht := isOpenChain_anderson hV
+  have hv := commute_andersonPotential (ε := ε) (U := U)
+  have hsector := isLeastEnergy_anderson_sector hε hU hV
   obtain ⟨E₁, φ, hE₁, hφ, -⟩ := lieb_mattis_multiplet (n := 2) (v := andersonPotential ε U) ht hv
     (by norm_num)
   have hφ1 := hφ 1 one_le_two (by norm_num)
-  have h01 : E₁ = E₀ := by
-    refine le_antisymm ?_ ?_
-    · have h := hE₁.le_quadForm g fun S hS => hg0.supported S fun h => hS h.shell
-      rw [quadForm_of_mulVec_eq hg0.energy] at h
-      exact le_of_mul_le_mul_right h (sqNorm_pos hg0.ne_zero)
-    · have h := hmin.le_quadForm _ hφ1.supported
-      rw [quadForm_of_mulVec_eq hφ1.energy] at h
-      exact le_of_mul_le_mul_right h (sqNorm_pos hφ1.ne_zero)
-  rw [h01, hEE] at hE₁
+  obtain ⟨g, hg0, hgs, hgE⟩ := hsector.exists_eigenvector
+  have h01 : E₁ = ε - andersonShift ε U V := le_antisymm
+    (hE₁.le_of_eigenvector (hgs.shell rfl) hg0 hgE)
+    (hsector.le_of_eigenvector hφ1.supported hφ1.ne_zero hφ1.energy)
+  rw [h01] at hE₁
   obtain ⟨E₂, χ, hE₂, hχ0, hχs, hχE, hχS, hχu⟩ := lieb_mattis_singlet (k := 1)
     (v := andersonPotential ε U) ht hv one_le_two
-  rw [show chainHamiltonian (andersonHopping V) (andersonPotential ε U)
-    = andersonHamiltonian ε U V from rfl] at hE₁ hE₂ hχE hχu
-  have h2E : E₂ = ε - δ := by
-    refine le_antisymm ?_ ?_
-    · obtain ⟨w, hw0, hws, hwE⟩ := hE₁.exists_eigenvector
-      have h := hE₂.le_quadForm w hws
-      rw [quadForm_of_mulVec_eq hwE] at h
-      exact le_of_mul_le_mul_right h (sqNorm_pos hw0)
-    · have h := hE₁.le_quadForm χ hχs
-      rw [quadForm_of_mulVec_eq hχE] at h
-      exact le_of_mul_le_mul_right h (sqNorm_pos hχ0)
-  refine ⟨χ, hE₁, hχ0, hχs, h2E ▸ hχE, hχS, fun φ' hs h => hχu φ' hs (h2E ▸ h)⟩
+  obtain rfl : E₂ = ε - andersonShift ε U V := hE₂.unique hE₁
+  exact ⟨χ, hE₁, hχ0, hχs, hχE, hχS, hχu⟩
 
 /-- **Schrieffer and Wolff**: for weak hybridization the singlet lies below the triplet by
 `2 V² (1/(-ε) + 1/(U + ε))`. -/

@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.Mathematics.AdjointExponential
+public import PhysicsMath.Mathematics.SetSums
 public import PhysicsMath.QuantumMechanics.DrivenSystems.Prethermalization.Potential
 public import PhysicsMath.QuantumMechanics.ManyBody.LiebRobinson
 
@@ -150,21 +151,6 @@ theorem adjoint_ad : adjoint (ad A Φ) = -ad (adjoint A) (adjoint Φ) := by
   · simp [star_sub, star_mul]
   · simp
 
-/-- The sum over the sets that meet `X` is at most the sum over the sites of `X`. -/
-private theorem sum_not_disjoint_le {f : Finset Λ → ℝ} (hf : ∀ Z, 0 ≤ f Z) (X : Finset Λ) :
-    ∑ Y, (if ¬Disjoint X Y then f Y else 0) ≤ ∑ x ∈ X, ∑ Y with x ∈ Y, f Y := by
-  simp only [sum_filter]
-  rw [sum_comm]
-  refine sum_le_sum fun Y _ => ?_
-  have h0 : ∀ x ∈ X, 0 ≤ if x ∈ Y then f Y else 0 := fun x _ => by
-    split_ifs
-    exacts [hf Y, le_rfl]
-  split_ifs with h
-  · exact sum_nonneg h0
-  · obtain ⟨x, hxX, hxY⟩ := not_disjoint_iff.1 h
-    refine le_trans ?_ (single_le_sum h0 hxX)
-    rw [ite_eq_left hxY]
-
 /-- One half of the bound of the commutator: the sets `X` that contain `x` and the sets `Y` that
 meet `X`. -/
 private theorem sum_half_le {a b δ : ℝ} (hδ : 0 < δ) (hκ : κ' + δ = κ)
@@ -193,7 +179,8 @@ private theorem sum_half_le {a b δ : ℝ} (hδ : 0 < δ) (hκ : κ' + δ = κ)
     simp only [hx, true_and, ite_true]
     have h2 : ∑ Y, (if ¬Disjoint X Y then Real.exp (κ' * Y.card) * ‖Φ.1 Y‖ else 0)
         ≤ X.card * b := by
-      refine (sum_not_disjoint_le (fun _ => by positivity) X).trans ?_
+      rw [← sum_filter]
+      refine (sum_filter_not_disjoint_le (fun _ => by positivity) X).trans ?_
       rw [← nsmul_eq_mul]
       exact sum_le_card_nsmul _ _ _ fun y _ => hy y
     have h3 := mul_le_mul_of_nonneg_left h2
@@ -235,30 +222,21 @@ theorem HasStrength.ad {a b : ℝ} (hA : A.HasStrength κ a) (hΦ : Φ.HasStreng
         ≤ 2 * ((if x ∈ X ∧ ¬Disjoint X Y then f X Y else 0)
           + if x ∈ Y ∧ ¬Disjoint X Y then f X Y else 0) := by
     intro X Y
-    have hn : ∀ p : Prop, [Decidable p] → 0 ≤ if p then f X Y else 0 := fun p _ => by
-      split_ifs
-      exacts [hf0 X Y, le_rfl]
-    split_ifs with h
-    swap
-    all_goals try exact mul_nonneg zero_le_two (add_nonneg le_rfl le_rfl)
-    all_goals try exact mul_nonneg zero_le_two (add_nonneg (hf0 X Y) le_rfl)
-    all_goals try exact mul_nonneg zero_le_two (add_nonneg le_rfl (hf0 X Y))
-    all_goals try exact mul_nonneg zero_le_two (add_nonneg (hf0 X Y) (hf0 X Y))
-    all_goals
-      have hu : w (X ∪ Y) ≤ w X * w Y := by
-        rw [hw]
-        simp only [← Real.exp_add, ← mul_add]
-        exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left
-          (by exact_mod_cast card_union_le X Y) hκ')
-      have h3 : w (X ∪ Y) * (2 * ‖A.1 X‖ * ‖Φ.1 Y‖) ≤ 2 * f X Y := by
-        refine (mul_le_mul_of_nonneg_right hu (by positivity)).trans_eq ?_
-        rw [hf]
-        ring
-      have hx : x ∈ X ∨ x ∈ Y := mem_union.1 (mem_filter.1 h.1).2
-    all_goals
-      first
-        | linarith [hf0 X Y]
-        | exact absurd hx (not_or.2 ⟨fun hX => by tauto, fun hY => by tauto⟩)
+    by_cases hd : Disjoint X Y
+    · simp [hd]
+    have h0 := hf0 X Y
+    have hu : w (X ∪ Y) ≤ w X * w Y := by
+      simp only [hw, ← Real.exp_add, ← mul_add]
+      exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left
+        (by exact_mod_cast card_union_le X Y) hκ')
+    have h3 : w (X ∪ Y) * (2 * ‖A.1 X‖ * ‖Φ.1 Y‖) ≤ 2 * f X Y := by
+      refine (mul_le_mul_of_nonneg_right hu (by positivity)).trans_eq ?_
+      simp only [hf]
+      ring
+    simp only [hd, not_false_eq_true, and_true, mem_filter, mem_univ, true_and, mem_union]
+    by_cases hX : x ∈ X <;> by_cases hY : x ∈ Y <;>
+      simp only [hX, hY, or_self, or_true, true_or, ite_true, ite_false, add_zero, zero_add,
+        mul_zero, le_refl] <;> linarith
   refine (sum_le_sum fun Z _ => h1 Z).trans ?_
   rw [sum_sum_sum_ite (univ.filter fun Z => x ∈ Z) fun X Y Z => w Z * (2 * ‖A.1 X‖ * ‖Φ.1 Y‖)]
   refine (sum_le_sum fun X _ => sum_le_sum fun Y _ => h2 X Y).trans ?_

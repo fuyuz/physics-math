@@ -130,6 +130,61 @@ per `d³k/(2π)³`. -/
 noncomputable def emissionProbability (P W E E' ω : ℝ) : ℝ :=
   π * P / (2 * π) ^ 3 * (W / (8 * E * E' * ω * (E' + ω - E) ^ 2))
 
+private theorem norm_vec_xz (a b : ℝ) : ‖(!₂[a, 0, b] : Momentum)‖ = √(a ^ 2 + b ^ 2) := by
+  rw [EuclideanSpace.norm_eq, Fin.sum_univ_three]
+  simp [sq_abs]
+
+/-- The energy of a particle without mass above its momentum `a` along the axis. -/
+private theorem sqrt_sq_add_sq_sub {a : ℝ} (ha : 0 < a) (kT : ℝ) :
+    √(kT ^ 2 + a ^ 2) - a = kT ^ 2 / (√(kT ^ 2 + a ^ 2) + a) := by
+  rw [eq_div_iff (add_pos_of_nonneg_of_pos (sqrt_nonneg _) ha).ne']
+  linear_combination sq_sqrt (show 0 ≤ kT ^ 2 + a ^ 2 by positivity)
+
+/-- The sum over the spins and polarizations at the momenta of the branching: it vanishes like
+`k_T²`. -/
+private theorem emissionSquare_branching (h : IsGammaFamily γ) (hcard : Fintype.card m = 4)
+    (e : ℝ) {P z : ℝ} (hP : 0 < P) (hz : z ∈ Ioo (0 : ℝ) 1) (kT : ℝ) {ε : Fin 2 → Momentum}
+    (hε : Orthonormal ℝ ε) (htr : ∀ l, ⟪ε l, !₂[-kT, 0, (1 - z) * P]⟫ = 0)
+    {u u' : Fin 2 → m → ℂ} (hu : IsSpinorPair γ 0 (fourMomentum 0 !₂[0, 0, P]) u)
+    (hu' : IsSpinorPair γ 0 (fourMomentum 0 !₂[kT, 0, z * P]) u') :
+    emissionSquare γ e ε u u'
+      = 4 * e ^ 2 * (kT ^ 2 * (P ^ 2 / √(kT ^ 2 + ((1 - z) * P) ^ 2) ^ 2
+          + P / (√(kT ^ 2 + (z * P) ^ 2) + z * P))) := by
+  obtain ⟨hz0, hz1⟩ := hz
+  have h1P : 0 < (1 - z) * P := mul_pos (sub_pos.2 hz1) hP
+  have hzP : 0 < z * P := mul_pos hz0 hP
+  set E' : ℝ := √(kT ^ 2 + (z * P) ^ 2) with hE'
+  set ω : ℝ := √(kT ^ 2 + ((1 - z) * P) ^ 2) with hω
+  have hE'0 : 0 < E' := sqrt_pos.2 (by positivity)
+  have hω0 : 0 < ω := sqrt_pos.2 (by positivity)
+  have hE : ‖(!₂[0, 0, P] : Momentum)‖ = P := by
+    rw [norm_vec_xz, zero_pow two_ne_zero, zero_add, sqrt_sq hP.le]
+  have hE1 : ‖(!₂[kT, 0, z * P] : Momentum)‖ = E' := norm_vec_xz _ _
+  have hω1 : ‖(!₂[-kT, 0, (1 - z) * P] : Momentum)‖ = ω := by rw [norm_vec_xz, neg_sq]
+  have hk : (!₂[-kT, 0, (1 - z) * P] : Momentum) ≠ 0 := by
+    rw [← norm_ne_zero_iff, hω1]
+    exact hω0.ne'
+  have hin : ∀ a b c d : ℝ, ⟪(!₂[a, 0, b] : Momentum), !₂[c, 0, d]⟫ = a * c + b * d :=
+    fun a b c d => by
+      rw [PiLp.inner_apply, Fin.sum_univ_three]
+      simp [mul_comm]
+  have hω2 : ω ^ 2 = kT ^ 2 + ((1 - z) * P) ^ 2 := sq_sqrt (by positivity)
+  have eE : P * E' - z * P * P = P * (kT ^ 2 / (E' + z * P)) := by
+    rw [← sqrt_sq_add_sq_sub hzP kT, ← hE']
+    ring
+  have eT : z * P * P - (1 - z) * P * P * ((1 - z) * P * (z * P) - kT ^ 2) / ω ^ 2
+      = P ^ 2 * kT ^ 2 / ω ^ 2 := by
+    have := hω0.ne'
+    field_simp
+    rw [hω2]
+    ring
+  rw [emissionSquare_eq h hcard e hk hε htr hu hu', hin, hin, hin, hE, hE1, hω1]
+  have e3 : (0 : ℝ) * kT + P * (z * P) = z * P * P := by ring
+  have e4 : -kT * 0 + (1 - z) * P * P = (1 - z) * P * P := by ring
+  have e5 : -kT * kT + (1 - z) * P * (z * P) = (1 - z) * P * (z * P) - kT ^ 2 := by ring
+  rw [e3, e4, e5, eT, eE]
+  ring
+
 /-- **The rate of the branching**: a quark of momentum `(0, 0, P)` goes over into a quark of
 momentum `(k_T, 0, zP)` and a photon of momentum `(-k_T, 0, (1-z)P)`. Then
 `k_T² · probability → (α/2π) (1 + z²)/(1 - z)` for `k_T → 0`, `α = e²/(4π)`. -/
@@ -195,48 +250,16 @@ theorem tendsto_emissionProbability (h : IsGammaFamily γ) (hcard : Fintype.card
   rw [← hG0]
   refine (hGc.tendsto 0).mono_left nhdsWithin_le_nhds |>.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with kT (hkT : kT ≠ 0)
-  have hnorm : ∀ a b : ℝ, ‖(!₂[a, 0, b] : Momentum)‖ = √(a ^ 2 + b ^ 2) := fun a b => by
-    rw [EuclideanSpace.norm_eq, Fin.sum_univ_three]
-    simp [sq_abs]
   have hE : ‖(!₂[0, 0, P] : Momentum)‖ = P := by
-    rw [hnorm, zero_pow two_ne_zero, zero_add, sqrt_sq hP.le]
-  have hE1 : ‖(!₂[kT, 0, z * P] : Momentum)‖ = E' kT := hnorm _ _
-  have hω1 : ‖(!₂[-kT, 0, (1 - z) * P] : Momentum)‖ = ω kT := by rw [hnorm, neg_sq]
-  have hk : (!₂[-kT, 0, (1 - z) * P] : Momentum) ≠ 0 := by
-    rw [← norm_ne_zero_iff, hω1]
-    exact (hω0 kT).ne'
-  have hin : ∀ a b c d : ℝ, ⟪(!₂[a, 0, b] : Momentum), !₂[c, 0, d]⟫ = a * c + b * d :=
-    fun a b c d => by
-      rw [PiLp.inner_apply, Fin.sum_univ_three]
-      simp [mul_comm]
-  have hE'2 : E' kT ^ 2 = kT ^ 2 + (z * P) ^ 2 := sq_sqrt (by positivity)
-  have hω2 : ω kT ^ 2 = kT ^ 2 + ((1 - z) * P) ^ 2 := sq_sqrt (by positivity)
+    rw [norm_vec_xz, zero_pow two_ne_zero, zero_add, sqrt_sq hP.le]
+  have hE1 : ‖(!₂[kT, 0, z * P] : Momentum)‖ = E' kT := norm_vec_xz _ _
+  have hω1 : ‖(!₂[-kT, 0, (1 - z) * P] : Momentum)‖ = ω kT := by rw [norm_vec_xz, neg_sq]
   have hW : emissionSquare γ e (ε kT) u (u' kT)
-      = 4 * e ^ 2 * (kT ^ 2 * (P ^ 2 / ω kT ^ 2 + P / (E' kT + z * P))) := by
-    have eE : P * E' kT - z * P * P = P * (kT ^ 2 / (E' kT + z * P)) := by
-      rw [mul_div_assoc', eq_div_iff (add_pos (hE'0 kT) hzP).ne']
-      linear_combination P * hE'2
-    have eT : z * P * P - (1 - z) * P * P * ((1 - z) * P * (z * P) - kT ^ 2) / ω kT ^ 2
-        = P ^ 2 * kT ^ 2 / ω kT ^ 2 := by
-      have := (hω0 kT).ne'
-      field_simp
-      rw [hω2]
-      ring
-    rw [emissionSquare_eq h hcard e hk (hε kT) (htr kT) hu (hu' kT), hin, hin, hin, hE, hE1, hω1]
-    have e3 : (0 : ℝ) * kT + P * (z * P) = z * P * P := by ring
-    have e4 : -kT * 0 + (1 - z) * P * P = (1 - z) * P * P := by ring
-    have e5 : -kT * kT + (1 - z) * P * (z * P) = (1 - z) * P * (z * P) - kT ^ 2 := by ring
-    rw [e3, e4, e5, eT, eE]
-    ring
+      = 4 * e ^ 2 * (kT ^ 2 * (P ^ 2 / ω kT ^ 2 + P / (E' kT + z * P))) :=
+    emissionSquare_branching h hcard e hP ⟨hz0, hz1⟩ kT (hε kT) (htr kT) hu (hu' kT)
   have hΔ : E' kT + ω kT - P = kT ^ 2 * A kT := by
-    have h1 := (add_pos (hE'0 kT) hzP).ne'
-    have h2 := (add_pos (hω0 kT) h1P).ne'
-    have e1 : E' kT - z * P = kT ^ 2 / (E' kT + z * P) := by
-      rw [eq_div_iff h1]
-      linear_combination hE'2
-    have e2 : ω kT - (1 - z) * P = kT ^ 2 / (ω kT + (1 - z) * P) := by
-      rw [eq_div_iff h2]
-      linear_combination hω2
+    have e1 : E' kT - z * P = kT ^ 2 / (E' kT + z * P) := sqrt_sq_add_sq_sub hzP kT
+    have e2 : ω kT - (1 - z) * P = kT ^ 2 / (ω kT + (1 - z) * P) := sqrt_sq_add_sq_sub h1P kT
     simp only [hA, mul_add, mul_one_div, ← e1, ← e2]
     ring
   rw [emissionProbability, hE, hE1, hω1, hW, hΔ]

@@ -102,15 +102,33 @@ private theorem spinSet_turn {y : Fin (N + 2)} {σ τ ρ : Fin 2} (h : τ ≠ ρ
     simp [h1]
   · simp [h1, h2]
 
-/-- The state `e₁ - c e₂` is a singlet for `c = 1` and a triplet for `c = -1`. -/
-theorem electronSpinSq_mulVec_unpaired (hm : 1 ≤ m) (hm' : m ≤ N + 1) {c j : ℂ}
-    (h : c = 1 ∧ j = 0 ∨ c = -1 ∧ j = 1) :
-    electronSpinSq (N + 2) *ᵥ
-        (occupationKet (unpairedSet N m) - c • occupationKet (unpairedSetSwap N m))
-      = (j * (j + 1)) •
-        (occupationKet (unpairedSet N m) - c • occupationKet (unpairedSetSwap N m)) := by
+/-- Both sites `0` and `1` hold an up electron: the state that raising the spin of `e₁` or `e₂`
+gives. -/
+private def raisedSet (N m : ℕ) : ModeSet (N + 2) :=
+  pairSet (insert 0 (insert 1 (pairedSites N m))) (pairedSites N m)
+
+private theorem spinSet_raisedSet (N m : ℕ) :
+    spinSet (raisedSet N m) 0 = insert 0 (insert 1 (pairedSites N m))
+      ∧ spinSet (raisedSet N m) 1 = pairedSites N m :=
+  ⟨spinSet_pairSet_zero _ _, spinSet_pairSet_one _ _⟩
+
+/-- Two basis states with the same sites for each spin are equal. -/
+private theorem modeSet_ext {A B : ModeSet (N + 2)} (h0 : spinSet A 0 = spinSet B 0)
+    (h1 : spinSet A 1 = spinSet B 1) : A = B := by
+  rw [← pairSet_spinSet A, ← pairSet_spinSet B, h0, h1]
+
+private theorem spinFlip_mulVec {σ τ : Fin 2} (h : σ ≠ τ) (x : Fin (N + 2))
+    (A : ModeSet (N + 2)) :
+    ((electron (x, σ))ᴴ * electron (x, τ)) *ᵥ occupationKet A
+      = if mode (x, τ) ∈ A ∧ mode (x, σ) ∉ A then
+          occupationKet (insert (mode (x, σ)) (A.erase (mode (x, τ)))) else 0 := by
+  rw [← siteBilinear_single, siteFlip_mulVec_occupationKet x h]
+
+private theorem spinRaise_mulVec_unpaired :
+    spinRaise *ᵥ occupationKet (unpairedSet N m) = occupationKet (raisedSet N m)
+      ∧ spinRaise *ᵥ occupationKet (unpairedSetSwap N m) = occupationKet (raisedSet N m) := by
   set D := pairedSites N m with hD
-  set U : ModeSet (N + 2) := pairSet (insert 0 (insert 1 D)) D with hU
+  set U := raisedSet N m with hU
   have h0D : (0 : Fin (N + 2)) ∉ D := zero_notMem_pairedSites
   have h1D : (1 : Fin (N + 2)) ∉ D := one_notMem_pairedSites
   have h01 : (0 : Fin (N + 2)) ≠ 1 := zero_ne_one_site
@@ -118,12 +136,8 @@ theorem electronSpinSq_mulVec_unpaired (hm : 1 ≤ m) (hm' : m ≤ N + 1) {c j :
   have S11 : spinSet (unpairedSet N m) 1 = insert 1 D := spinSet_pairSet_one _ _
   have S20 : spinSet (unpairedSetSwap N m) 0 = insert 1 D := spinSet_pairSet_zero _ _
   have S21 : spinSet (unpairedSetSwap N m) 1 = insert 0 D := spinSet_pairSet_one _ _
-  have U0 : spinSet U 0 = insert 0 (insert 1 D) := spinSet_pairSet_zero _ _
-  have U1 : spinSet U 1 = D := spinSet_pairSet_one _ _
-  -- equality of basis states, spin by spin
-  have ext2 : ∀ A B : ModeSet (N + 2), spinSet A 0 = spinSet B 0 → spinSet A 1 = spinSet B 1 →
-      A = B := fun A B h0 h1 => by
-    rw [← pairSet_spinSet A, ← pairSet_spinSet B, h0, h1]
+  obtain ⟨U0, U1⟩ : spinSet U 0 = insert 0 (insert 1 D) ∧ spinSet U 1 = D :=
+    spinSet_raisedSet N m
   have one_of : ∀ (x y z : Fin (N + 2)), y ∉ D → y ≠ z →
       (x ∈ insert y D ∧ x ∉ insert z D ↔ x = y) := by
     intro x y z hy hyz
@@ -133,36 +147,82 @@ theorem electronSpinSq_mulVec_unpaired (hm : 1 ≤ m) (hm' : m ≤ N + 1) {c j :
       exacts [h, absurd h h']
     · rintro rfl
       exact ⟨Or.inl rfl, hyz, hy⟩
-  have hcan : ∀ (σ τ : Fin 2) (x : Fin (N + 2)) (A : ModeSet (N + 2)), σ ≠ τ →
-      ((electron (x, σ))ᴴ * electron (x, τ)) *ᵥ occupationKet A
-        = if mode (x, τ) ∈ A ∧ mode (x, σ) ∉ A then
-            occupationKet (insert (mode (x, σ)) (A.erase (mode (x, τ)))) else 0 :=
-    fun σ τ x A h => by
-      rw [← siteBilinear_single, siteFlip_mulVec_occupationKet x h]
   have raise : ∀ (A : ModeSet (N + 2)) (y : Fin (N + 2)),
       (∀ x, mode (x, 1) ∈ A ∧ mode (x, 0) ∉ A ↔ x = y) →
       insert (mode (y, 0)) (A.erase (mode (y, 1))) = U →
       spinRaise *ᵥ occupationKet A = occupationKet U := by
     intro A y hy hAU
     rw [spinRaise, spinBilinear_single, sum_mulVec, sum_eq_single y]
-    · rw [hcan 0 1 y A zero_ne_one, ite_eq_left ((hy y).2 rfl), hAU]
+    · rw [spinFlip_mulVec zero_ne_one y A, ite_eq_left ((hy y).2 rfl), hAU]
     · intro x _ hx
-      rw [hcan 0 1 x A zero_ne_one, ite_eq_right (mt (hy x).1 hx)]
+      rw [spinFlip_mulVec zero_ne_one x A, ite_eq_right (mt (hy x).1 hx)]
     · simp
   have e1 : spinRaise *ᵥ occupationKet (unpairedSet N m) = occupationKet U := by
-    refine raise _ 1 (fun x => ?_) (ext2 _ _ ?_ ?_)
+    refine raise _ 1 (fun x => ?_) (modeSet_ext ?_ ?_)
     · rw [← mem_spinSet, ← mem_spinSet, S11, S10]
       exact one_of x 1 0 h1D h01.symm
     · rw [spinSet_turn zero_ne_one, ite_eq_left rfl, S10, U0, insert_comm]
     · rw [spinSet_turn zero_ne_one, ite_eq_right one_ne_zero, ite_eq_left rfl, S11, U1,
         erase_insert h1D]
   have e2 : spinRaise *ᵥ occupationKet (unpairedSetSwap N m) = occupationKet U := by
-    refine raise _ 0 (fun x => ?_) (ext2 _ _ ?_ ?_)
+    refine raise _ 0 (fun x => ?_) (modeSet_ext ?_ ?_)
     · rw [← mem_spinSet, ← mem_spinSet, S21, S20]
       exact one_of x 0 1 h0D h01
     · rw [spinSet_turn zero_ne_one, ite_eq_left rfl, S20, U0]
     · rw [spinSet_turn zero_ne_one, ite_eq_right one_ne_zero, ite_eq_left rfl, S21, U1,
         erase_insert h0D]
+  exact ⟨e1, e2⟩
+
+private theorem spinLower_mulVec_raised :
+    spinLower *ᵥ occupationKet (raisedSet N m)
+      = occupationKet (unpairedSet N m) + occupationKet (unpairedSetSwap N m) := by
+  set D := pairedSites N m with hD
+  set U := raisedSet N m with hU
+  have h0D : (0 : Fin (N + 2)) ∉ D := zero_notMem_pairedSites
+  have h1D : (1 : Fin (N + 2)) ∉ D := one_notMem_pairedSites
+  have h01 : (0 : Fin (N + 2)) ≠ 1 := zero_ne_one_site
+  have S10 : spinSet (unpairedSet N m) 0 = insert 0 D := spinSet_pairSet_zero _ _
+  have S11 : spinSet (unpairedSet N m) 1 = insert 1 D := spinSet_pairSet_one _ _
+  have S20 : spinSet (unpairedSetSwap N m) 0 = insert 1 D := spinSet_pairSet_zero _ _
+  have S21 : spinSet (unpairedSetSwap N m) 1 = insert 0 D := spinSet_pairSet_one _ _
+  obtain ⟨U0, U1⟩ : spinSet U 0 = insert 0 (insert 1 D) ∧ spinSet U 1 = D :=
+    spinSet_raisedSet N m
+  have l1 : insert (mode (1, 1)) (U.erase (mode (1, 0))) = unpairedSet N m := by
+    refine modeSet_ext ?_ ?_
+    · rw [spinSet_turn one_ne_zero, ite_eq_right zero_ne_one, ite_eq_left rfl, U0, S10,
+        insert_comm, erase_insert]
+      rw [mem_insert, not_or]
+      exact ⟨h01.symm, h1D⟩
+    · rw [spinSet_turn one_ne_zero, ite_eq_left rfl, U1, S11]
+  have l0 : insert (mode (0, 1)) (U.erase (mode (0, 0))) = unpairedSetSwap N m := by
+    refine modeSet_ext ?_ ?_
+    · rw [spinSet_turn one_ne_zero, ite_eq_right zero_ne_one, ite_eq_left rfl, U0, S20,
+        erase_insert]
+      rw [mem_insert, not_or]
+      exact ⟨h01, h0D⟩
+    · rw [spinSet_turn one_ne_zero, ite_eq_left rfl, U1, S21]
+  have hcond : ∀ x, mode (x, 0) ∈ U ∧ mode (x, 1) ∉ U ↔ x = 0 ∨ x = 1 := fun x => by
+    rw [← mem_spinSet, ← mem_spinSet, U0, U1, mem_insert, mem_insert]
+    constructor
+    · rintro ⟨h | h | h, h'⟩
+      exacts [Or.inl h, Or.inr h, absurd h h']
+    · rintro (rfl | rfl)
+      exacts [⟨Or.inl rfl, h0D⟩, ⟨Or.inr (Or.inl rfl), h1D⟩]
+  rw [spinLower, spinBilinear_single, sum_mulVec,
+    ← sum_subset (subset_univ {1, 0}), sum_pair h01.symm,
+    spinFlip_mulVec one_ne_zero 1 U, spinFlip_mulVec one_ne_zero 0 U,
+    ite_eq_left ((hcond 1).2 (Or.inr rfl)), ite_eq_left ((hcond 0).2 (Or.inl rfl)), l1, l0]
+  intro x _ hx
+  rw [mem_insert, mem_singleton] at hx
+  rw [spinFlip_mulVec one_ne_zero x U, ite_eq_right fun h => hx ((hcond x).1 h).symm]
+
+/-- The state `e₁ - c e₂` is a singlet for `c = 1` and a triplet for `c = -1`. -/
+theorem electronSpinSq_mulVec_unpaired (hm : 1 ≤ m) (hm' : m ≤ N + 1) {c j : ℂ}
+    (h : c = 1 ∧ j = 0 ∨ c = -1 ∧ j = 1) :
+    electronSpinSq (N + 2) *ᵥ
+        (occupationKet (unpairedSet N m) - c • occupationKet (unpairedSetSwap N m))
+      = (j * (j + 1)) •
+        (occupationKet (unpairedSet N m) - c • occupationKet (unpairedSetSwap N m)) := by
   have hz : electronSpin 2 *ᵥ
       (occupationKet (unpairedSet N m) - c • occupationKet (unpairedSetSwap N m))
       = (0 : ℂ) • (occupationKet (unpairedSet N m) - c • occupationKet (unpairedSetSwap N m)) := by
@@ -179,45 +239,17 @@ theorem electronSpinSq_mulVec_unpaired (hm : 1 ≤ m) (hm' : m ≤ N + 1) {c j :
       hz0 _ (hsec.2.1.trans hsec.2.2.1.symm), smul_zero, sub_zero, zero_smul]
   have hr : spinRaise *ᵥ
       (occupationKet (unpairedSet N m) - c • occupationKet (unpairedSetSwap N m))
-      = (1 - c) • occupationKet U := by
-    rw [mulVec_sub, mulVec_smul, e1, e2, sub_smul, one_smul]
+      = (1 - c) • occupationKet (raisedSet N m) := by
+    rw [mulVec_sub, mulVec_smul, spinRaise_mulVec_unpaired.1, spinRaise_mulVec_unpaired.2,
+      sub_smul, one_smul]
   rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · rw [sub_self, zero_smul] at hr
     exact electronSpinSq_mulVec_of_raise hr hz
-  have low : spinLower *ᵥ occupationKet U
-      = occupationKet (unpairedSet N m) + occupationKet (unpairedSetSwap N m) := by
-    have l1 : insert (mode (1, 1)) (U.erase (mode (1, 0))) = unpairedSet N m := by
-      refine ext2 _ _ ?_ ?_
-      · rw [spinSet_turn one_ne_zero, ite_eq_right zero_ne_one, ite_eq_left rfl, U0, S10,
-          insert_comm, erase_insert]
-        rw [mem_insert, not_or]
-        exact ⟨h01.symm, h1D⟩
-      · rw [spinSet_turn one_ne_zero, ite_eq_left rfl, U1, S11]
-    have l0 : insert (mode (0, 1)) (U.erase (mode (0, 0))) = unpairedSetSwap N m := by
-      refine ext2 _ _ ?_ ?_
-      · rw [spinSet_turn one_ne_zero, ite_eq_right zero_ne_one, ite_eq_left rfl, U0, S20,
-          erase_insert]
-        rw [mem_insert, not_or]
-        exact ⟨h01, h0D⟩
-      · rw [spinSet_turn one_ne_zero, ite_eq_left rfl, U1, S21]
-    have hcond : ∀ x, mode (x, 0) ∈ U ∧ mode (x, 1) ∉ U ↔ x = 0 ∨ x = 1 := fun x => by
-      rw [← mem_spinSet, ← mem_spinSet, U0, U1, mem_insert, mem_insert]
-      constructor
-      · rintro ⟨h | h | h, h'⟩
-        exacts [Or.inl h, Or.inr h, absurd h h']
-      · rintro (rfl | rfl)
-        exacts [⟨Or.inl rfl, h0D⟩, ⟨Or.inr (Or.inl rfl), h1D⟩]
-    rw [spinLower, spinBilinear_single, sum_mulVec,
-      ← sum_subset (subset_univ {1, 0}), sum_pair h01.symm,
-      hcan 1 0 1 U one_ne_zero, hcan 1 0 0 U one_ne_zero,
-      ite_eq_left ((hcond 1).2 (Or.inr rfl)), ite_eq_left ((hcond 0).2 (Or.inl rfl)), l1, l0]
-    intro x _ hx
-    rw [mem_insert, mem_singleton] at hx
-    rw [hcan 1 0 x U one_ne_zero, ite_eq_right fun h => hx ((hcond x).1 h).symm]
   have esq : electronSpinSq (N + 2)
       = spinLower * spinRaise + electronSpin 2 * electronSpin 2 + electronSpin 2 :=
     electronSpinSq_eq_lower_mul_raise
-  rw [esq, add_mulVec, add_mulVec, ← mulVec_mulVec, hr, mulVec_smul, low, ← mulVec_mulVec, hz,
+  rw [esq, add_mulVec, add_mulVec, ← mulVec_mulVec, hr, mulVec_smul, spinLower_mulVec_raised,
+    ← mulVec_mulVec, hz,
     zero_smul, mulVec_zero, add_zero, add_zero, neg_one_smul, sub_neg_eq_add]
   module
 

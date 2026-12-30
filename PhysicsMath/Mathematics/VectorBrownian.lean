@@ -24,6 +24,8 @@ probability; no physical assumption is used.
 
 ## Main results
 - `exists_vectorBrownian`: such a process exists
+- `IsVectorBrownian.hasLaw_recursion`: a recursion driven by the increments keeps an invariant
+  distribution
 - `IsVectorBrownian.indepFun_prod_increment`: the increments after `t` are independent of the path
   up to `t` and of anything that is independent of the whole path
 - `IsVectorBrownian.indepFun_sdeSolution_increment`: the same for the solution at time `t`
@@ -205,6 +207,74 @@ theorem memLp_increment (t h : ℝ≥0) (i : Fin k) (p : ℝ≥0) :
   have h2 := memLp_id_gaussianReal (μ := 0) (v := h) p
   rw [← h1.map_eq] at h2
   exact (memLp_map_measure_iff aestronglyMeasurable_id h1.aemeasurable).1 h2
+
+/-- The increment of vector Brownian motion over a time `h` is a Gaussian vector with independent
+components of variance `h`. -/
+theorem hasLaw_increment_pi (t h : ℝ≥0) :
+    HasLaw (fun ω => W (t + h) ω - W t ω) (Measure.pi fun _ => gaussianReal 0 h) P := by
+  have := hW.isProbabilityMeasure
+  have hm : Measurable fun ω => W (t + h) ω - W t ω := (hW.measurable _).sub (hW.measurable _)
+  have hi : iIndepFun (fun i ω => (W (t + h) ω - W t ω) i) P :=
+    hW.independent.comp (fun _ (p : ℝ≥0 → ℝ) => p (t + h) - p t)
+      fun _ => (measurable_pi_apply _).sub (measurable_pi_apply _)
+  have hmi : ∀ i, AEMeasurable (fun ω => (W (t + h) ω - W t ω) i) P := fun i =>
+    ((measurable_pi_apply i).comp hm).aemeasurable
+  refine ⟨hm.aemeasurable, ?_⟩
+  rw [(iIndepFun_iff_map_fun_eq_pi_map hmi).1 hi]
+  congr 1
+  exact funext fun i => (hW.hasLaw_increment _ _ i).map_eq
+
+/-- **A recursion driven by the increments keeps an invariant distribution**: let
+`Z (n+1) = f (Z n, W ((n+1) h) - W (n h))`, with `Z 0` independent of `W` and of the law `μ`, and
+let `f` map the product of `μ` and the law of an increment to `μ`. Then every `Z n` has the law
+`μ`. -/
+theorem hasLaw_recursion {α : Type*} [MeasurableSpace α] {μ : Measure α} (h : ℝ≥0)
+    {f : α × (Fin k → ℝ) → α}
+    (hf : MeasurePreserving f (μ.prod (Measure.pi fun _ => gaussianReal 0 h)) μ)
+    {Z : ℕ → Ω → α} (h0 : HasLaw (Z 0) μ P) (hind : IndepFun (Z 0) (fun ω t => W t ω) P)
+    (hZ : ∀ n ω, Z (n + 1) ω = f (Z n ω, W (n * h + h) ω - W (n * h) ω)) (n : ℕ) :
+    HasLaw (Z n) μ P := by
+  have := hW.isProbabilityMeasure
+  -- `Z n` depends only on the initial value and on the path up to time `n h`
+  have hdep : ∀ n : ℕ, ∃ Ψ : α × (Iic ((n : ℝ≥0) * h) → Fin k → ℝ) → α,
+      Measurable Ψ ∧ ∀ ω, Z n ω = Ψ (Z 0 ω, fun s => W s ω) := by
+    intro n
+    induction n with
+    | zero => exact ⟨Prod.fst, measurable_fst, fun ω => rfl⟩
+    | succ n ih =>
+      obtain ⟨Ψ, hΨ, hrep⟩ := ih
+      have hle : (n : ℝ≥0) * h ≤ ((n + 1 : ℕ) : ℝ≥0) * h := by
+        gcongr
+        exact n.le_succ
+      have hle' : (n : ℝ≥0) * h + h ≤ ((n + 1 : ℕ) : ℝ≥0) * h := by
+        rw [Nat.cast_add, Nat.cast_one, add_mul, one_mul]
+      set r : (Iic (((n + 1 : ℕ) : ℝ≥0) * h) → Fin k → ℝ) → (Iic ((n : ℝ≥0) * h) → Fin k → ℝ) :=
+        fun p s => p ⟨s.1, le_trans s.2 hle⟩ with hr
+      have hrm : Measurable r := Measurable.of_eval fun _ => measurable_pi_apply _
+      refine ⟨fun q => f (Ψ (q.1, r q.2), q.2 ⟨_, hle'⟩ - q.2 ⟨_, hle⟩), ?_, fun ω => ?_⟩
+      · refine hf.measurable.comp (Measurable.prodMk ?_ ?_)
+        · exact hΨ.comp (measurable_fst.prodMk (hrm.comp measurable_snd))
+        · exact ((measurable_pi_apply _).comp measurable_snd).sub
+            ((measurable_pi_apply _).comp measurable_snd)
+      · rw [hZ, hrep]
+  induction n with
+  | zero => exact h0
+  | succ n ih =>
+    obtain ⟨Ψ, hΨ, hrep⟩ := hdep n
+    set Δ : Ω → Fin k → ℝ := fun ω => W (n * h + h) ω - W (n * h) ω with hΔ
+    have hindn : IndepFun (Z n) Δ P := by
+      have h1 := (hW.indepFun_prod_increment h0.aemeasurable hind (n * h) h).comp hΨ measurable_id
+      rwa [show Z n = Ψ ∘ fun ω => (Z 0 ω, fun s : Iic ((n : ℝ≥0) * h) => W s ω) from
+        funext hrep]
+    have hΔlaw : HasLaw Δ (Measure.pi fun _ => gaussianReal 0 h) P := hW.hasLaw_increment_pi _ _
+    have hjoint : HasLaw (fun ω => (Z n ω, Δ ω))
+        (μ.prod (Measure.pi fun _ => gaussianReal 0 h)) P := by
+      refine ⟨ih.aemeasurable.prodMk hΔlaw.aemeasurable, ?_⟩
+      rw [(indepFun_iff_map_prod_eq_prod_map_map ih.aemeasurable hΔlaw.aemeasurable).1 hindn,
+        ih.map_eq, hΔlaw.map_eq]
+    have hstep : HasLaw f μ (μ.prod (Measure.pi fun _ => gaussianReal 0 h)) :=
+      ⟨hf.measurable.aemeasurable, hf.map_eq⟩
+    exact (hstep.comp hjoint).congr (ae_of_all _ fun ω => hZ n ω)
 
 /-- `E ΔWᵢ ΔWⱼ = h δᵢⱼ`. -/
 theorem integral_increment_mul (t h : ℝ≥0) (i j : Fin k) :

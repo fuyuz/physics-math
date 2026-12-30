@@ -286,6 +286,6 @@ theorem isDecayRate_muon_electronMass_iff (h : IsGammaFamily γ) (hcard : Fintyp
     field_simp
     ring
   rw [hval] at hrule
-  exact ⟨fun h1 => h1.hasDerivAt.unique hrule.hasDerivAt, fun h1 => h1 ▸ hrule⟩
+  exact hrule.iff_eq
 
 end PhysicsMath.ParticlePhysics.DecaysAndCollisions

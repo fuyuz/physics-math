@@ -84,18 +84,12 @@ theorem integral_quarkPair_pow (m : ℕ) :
       intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, hs]
     ring
 
-/-- The part of `g → g g` in the loss. -/
-theorem integral_gluonPair_loss (m : ℕ) :
-    IntegrableOn (fun z => gluonPairRate z * (1 - z ^ (m + 1) - (1 - z) ^ (m + 1)))
-      (Ioo (0 : ℝ) 1) ∧
-    ∫ z in Ioo (0 : ℝ) 1, gluonPairRate z * (1 - z ^ (m + 1) - (1 - z) ^ (m + 1))
-      = 2 * gluonColour * ((harmonic (m + 2) : ℝ) - 1 - 1 / (((m : ℝ) + 1) * ((m : ℝ) + 2))
-          - 1 / (((m : ℝ) + 3) * ((m : ℝ) + 4)) + 1 / 12) := by
-  set d : ℝ → ℝ := fun z => 1 - z ^ (m + 1) - (1 - z) ^ (m + 1) with hd
-  have hsymm : ∀ z, d (1 - z) = d z := fun z => by
-    simp only [hd, sub_sub_cancel]
-    ring
-  -- the two poles
+/-- The part of one pole of `g → g g`. -/
+private theorem integral_gluonPair_pole (m : ℕ) :
+    IntervalIntegrable (fun z : ℝ => z * (1 - z ^ (m + 1)) / (1 - z) - z * (1 - z) ^ m)
+      volume 0 1 ∧
+    ∫ z in (0 : ℝ)..1, (z * (1 - z ^ (m + 1)) / (1 - z) - z * (1 - z) ^ m)
+      = (harmonic (m + 2) : ℝ) - 1 - 1 / (((m : ℝ) + 1) * ((m : ℝ) + 2)) := by
   set a : ℝ → ℝ := fun z => z * (1 - z ^ (m + 1)) / (1 - z) - z * (1 - z) ^ m with ha
   have hai : IntervalIntegrable a volume 0 1 := by
     have : EqOn (fun z : ℝ => z * ∑ j ∈ Finset.range (m + 1), z ^ j - z * (1 - z) ^ m) a
@@ -115,6 +109,61 @@ theorem integral_gluonPair_loss (m : ℕ) :
     simp only [ha]
     rw [intervalIntegral.integral_sub h2 h1, integral_mul_one_sub_pow_div,
       integral_mul_one_sub_pow]
+  exact ⟨hai, hA⟩
+
+/-- The regular part of `g → g g`. -/
+private theorem integral_gluonPair_regular (m : ℕ) :
+    ∫ z in (0 : ℝ)..1, z * (1 - z) * (1 - z ^ (m + 1) - (1 - z) ^ (m + 1))
+      = 1 / 6 - 2 / (((m : ℝ) + 3) * ((m : ℝ) + 4)) := by
+  have h1 : ∫ z in (0 : ℝ)..1, z * (1 - z) = 1 / 6 := by
+    have := integral_mul_one_sub_pow 1
+    simp only [pow_one, Nat.cast_one] at this
+    rw [this]
+    norm_num
+  have h2 : ∫ z in (0 : ℝ)..1, z ^ (m + 2) * (1 - z) = 1 / (((m : ℝ) + 3) * ((m : ℝ) + 4)) := by
+    have e : ∀ z : ℝ, z ^ (m + 2) * (1 - z) = z ^ (m + 2) - z ^ (m + 3) := fun z => by ring
+    simp only [e]
+    rw [intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
+      (Continuous.intervalIntegrable (by fun_prop) _ _), integral_pow, integral_pow]
+    have e1 : (m : ℝ) + 3 ≠ 0 := by positivity
+    have e2 : (m : ℝ) + 4 ≠ 0 := by positivity
+    have e3 : ((m + 2 : ℕ) : ℝ) + 1 = m + 3 := by push_cast; ring
+    have e4 : ((m + 3 : ℕ) : ℝ) + 1 = m + 4 := by push_cast; ring
+    rw [e3, e4]
+    simp only [one_pow]
+    field_simp
+    ring
+  have h3 : ∫ z in (0 : ℝ)..1, z * (1 - z) ^ (m + 2)
+      = ∫ z in (0 : ℝ)..1, z ^ (m + 2) * (1 - z) := by
+    have h := intervalIntegral.integral_comp_sub_left (a := 0) (b := 1)
+      (fun w : ℝ => w ^ (m + 2) * (1 - w)) 1
+    simp only [sub_sub_cancel, sub_self, sub_zero] at h
+    rw [← h]
+    exact intervalIntegral.integral_congr fun w _ => by ring
+  have e : ∀ z : ℝ, z * (1 - z) * (1 - z ^ (m + 1) - (1 - z) ^ (m + 1))
+      = z * (1 - z) - z ^ (m + 2) * (1 - z) - z * (1 - z) ^ (m + 2) := fun z => by ring
+  simp only [e]
+  have i : ∀ g : ℝ → ℝ, Continuous g → IntervalIntegrable g volume 0 1 :=
+    fun g hg => hg.intervalIntegrable _ _
+  rw [intervalIntegral.integral_sub ((i _ (by fun_prop)).sub (i _ (by fun_prop)))
+    (i _ (by fun_prop)), intervalIntegral.integral_sub (i _ (by fun_prop)) (i _ (by fun_prop)),
+    h1, h3, h2]
+  ring
+
+/-- The part of `g → g g` in the loss. -/
+theorem integral_gluonPair_loss (m : ℕ) :
+    IntegrableOn (fun z => gluonPairRate z * (1 - z ^ (m + 1) - (1 - z) ^ (m + 1)))
+      (Ioo (0 : ℝ) 1) ∧
+    ∫ z in Ioo (0 : ℝ) 1, gluonPairRate z * (1 - z ^ (m + 1) - (1 - z) ^ (m + 1))
+      = 2 * gluonColour * ((harmonic (m + 2) : ℝ) - 1 - 1 / (((m : ℝ) + 1) * ((m : ℝ) + 2))
+          - 1 / (((m : ℝ) + 3) * ((m : ℝ) + 4)) + 1 / 12) := by
+  set d : ℝ → ℝ := fun z => 1 - z ^ (m + 1) - (1 - z) ^ (m + 1) with hd
+  -- the two poles
+  set a : ℝ → ℝ := fun z => z * (1 - z ^ (m + 1)) / (1 - z) - z * (1 - z) ^ m with ha
+  have hai : IntervalIntegrable a volume 0 1 := (integral_gluonPair_pole m).1
+  have hA : ∫ z in (0 : ℝ)..1, a z
+      = (harmonic (m + 2) : ℝ) - 1 - 1 / (((m : ℝ) + 1) * ((m : ℝ) + 2)) :=
+    (integral_gluonPair_pole m).2
   have hb : ∫ z in (0 : ℝ)..1, a (1 - z) = ∫ z in (0 : ℝ)..1, a z := by
     rw [intervalIntegral.integral_comp_sub_left, sub_self, sub_zero]
   have hbi : IntervalIntegrable (fun z => a (1 - z)) volume 0 1 := by
@@ -122,43 +171,8 @@ theorem integral_gluonPair_loss (m : ℕ) :
     rwa [sub_self, sub_zero] at this
   -- the regular part
   set c : ℝ → ℝ := fun z => z * (1 - z) * d z with hc
-  have hC : ∫ z in (0 : ℝ)..1, c z = 1 / 6 - 2 / (((m : ℝ) + 3) * ((m : ℝ) + 4)) := by
-    have h1 : ∫ z in (0 : ℝ)..1, z * (1 - z) = 1 / 6 := by
-      have := integral_mul_one_sub_pow 1
-      simp only [pow_one, Nat.cast_one] at this
-      rw [this]
-      norm_num
-    have h2 : ∫ z in (0 : ℝ)..1, z ^ (m + 2) * (1 - z) = 1 / (((m : ℝ) + 3) * ((m : ℝ) + 4)) := by
-      have e : ∀ z : ℝ, z ^ (m + 2) * (1 - z) = z ^ (m + 2) - z ^ (m + 3) := fun z => by ring
-      simp only [e]
-      rw [intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
-        (Continuous.intervalIntegrable (by fun_prop) _ _), integral_pow, integral_pow]
-      have e1 : (m : ℝ) + 3 ≠ 0 := by positivity
-      have e2 : (m : ℝ) + 4 ≠ 0 := by positivity
-      have e3 : ((m + 2 : ℕ) : ℝ) + 1 = m + 3 := by push_cast; ring
-      have e4 : ((m + 3 : ℕ) : ℝ) + 1 = m + 4 := by push_cast; ring
-      rw [e3, e4]
-      simp only [one_pow]
-      field_simp
-      ring
-    have h3 : ∫ z in (0 : ℝ)..1, z * (1 - z) ^ (m + 2)
-        = ∫ z in (0 : ℝ)..1, z ^ (m + 2) * (1 - z) := by
-      have h := intervalIntegral.integral_comp_sub_left (a := 0) (b := 1)
-        (fun w : ℝ => w ^ (m + 2) * (1 - w)) 1
-      simp only [sub_sub_cancel, sub_self, sub_zero] at h
-      rw [← h]
-      exact intervalIntegral.integral_congr fun w _ => by ring
-    have e : ∀ z : ℝ, c z = z * (1 - z) - z ^ (m + 2) * (1 - z) - z * (1 - z) ^ (m + 2) :=
-      fun z => by
-        simp only [hc, hd]
-        ring
-    simp only [e]
-    have i : ∀ g : ℝ → ℝ, Continuous g → IntervalIntegrable g volume 0 1 :=
-      fun g hg => hg.intervalIntegrable _ _
-    rw [intervalIntegral.integral_sub ((i _ (by fun_prop)).sub (i _ (by fun_prop)))
-      (i _ (by fun_prop)), intervalIntegral.integral_sub (i _ (by fun_prop)) (i _ (by fun_prop)),
-      h1, h3, h2]
-    ring
+  have hC : ∫ z in (0 : ℝ)..1, c z = 1 / 6 - 2 / (((m : ℝ) + 3) * ((m : ℝ) + 4)) :=
+    integral_gluonPair_regular m
   have hci : IntervalIntegrable c volume 0 1 := by
     refine Continuous.intervalIntegrable ?_ _ _
     simp only [hc, hd]
@@ -370,6 +384,32 @@ theorem IsPairEvolution.tendsto_gluonShare (h : IsPairEvolution nf S G)
 
 /-! ### Quarks minus antiquarks -/
 
+/-- The gluons make no difference between a quark and an antiquark: test functions that are
+opposite on them are not produced. -/
+private theorem gluonBranching_opposite (i : Fin nf) (m : ℕ) :
+    gluonBranching (fun j b x => if j = i then (if b then -x ^ m else x ^ m) else 0)
+      (fun _ => 0) = fun _ => 0 := by
+  set f : Fin nf → Bool → ℝ → ℝ := fun j b x =>
+    if j = i then (if b then -x ^ m else x ^ m) else 0 with hf
+  funext y
+  set w : ℝ → ℝ := fun z => quarkPairRate z * (z * (z * y) ^ m) with hw
+  have e : ∀ z : ℝ, gluonPairRate z * (z * 0 + (1 - z) * 0 - 0)
+      + ∑ j, quarkPairRate z * (z * f j false (z * y) + (1 - z) * f j true ((1 - z) * y) - 0)
+      = w z - w (1 - z) := by
+    intro z
+    rw [Fintype.sum_eq_single i fun j hj => by simp [hf, hj]]
+    simp only [hf, hw, ite_true, Bool.false_eq_true, ite_false, quarkPairRate, sub_sub_cancel]
+    ring
+  have hwc : Continuous w := by
+    simp only [hw, quarkPairRate]
+    fun_prop
+  have hwc' : Continuous fun z => w (1 - z) := hwc.comp (by fun_prop)
+  simp only [gluonBranching, e]
+  rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one,
+    intervalIntegral.integral_sub (hwc.intervalIntegrable _ _)
+      (hwc'.intervalIntegrable _ _),
+    intervalIntegral.integral_comp_sub_left, sub_self, sub_zero, sub_self]
+
 /-- **Quarks minus antiquarks**: let the momentum distributions of a flavour `i` differ at the
 start by `x (ρ₊ - ρ₋)`, `ρ₊`, `ρ₋` finite distributions of the number of quarks. Then at all
 scales they differ by `x (μ - ν)`, where `(μ, ν)` obeys the equation of the number densities, in
@@ -426,25 +466,7 @@ theorem IsPartonEvolution.netNumber {Q : Fin nf → Bool → ℝ → Measure ℝ
       · exact key
       · funext y
         simp [quarkBranching]
-    have hg : gluonBranching f (fun _ => 0) = fun _ => 0 := by
-      funext y
-      set w : ℝ → ℝ := fun z => quarkPairRate z * (z * (z * y) ^ m) with hw
-      have e : ∀ z : ℝ, gluonPairRate z * (z * 0 + (1 - z) * 0 - 0)
-          + ∑ j, quarkPairRate z * (z * f j false (z * y) + (1 - z) * f j true ((1 - z) * y) - 0)
-          = w z - w (1 - z) := by
-        intro z
-        rw [Fintype.sum_eq_single i fun j hj => by simp [hf, hj]]
-        simp only [hf, hw, ite_true, Bool.false_eq_true, ite_false, quarkPairRate, sub_sub_cancel]
-        ring
-      have hwc : Continuous w := by
-        simp only [hw, quarkPairRate]
-        fun_prop
-      have hwc' : Continuous fun z => w (1 - z) := hwc.comp (by fun_prop)
-      simp only [gluonBranching, e]
-      rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one,
-        intervalIntegral.integral_sub (hwc.intervalIntegrable _ _)
-          (hwc'.intervalIntegrable _ _),
-        intervalIntegral.integral_comp_sub_left, sub_self, sub_zero, sub_self]
+    have hg : gluonBranching f (fun _ => 0) = fun _ => 0 := gluonBranching_opposite i m
     have hL : ∀ t, ∑ j, ∑ b, ∫ x, f j b x ∂Q j b t = D t := fun t => by
       rw [hsum _ fun j b hj => by simp [hf, hj]]
       simp [hf, hD, integral_neg, sub_eq_add_neg]

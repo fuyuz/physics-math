@@ -77,6 +77,110 @@ theorem tendsto_renewalMeasure_Icc_div_rpow (hμ : 0 < μ) (hμ1 : μ < 1) (hτ�
     (ae_renewalMeasure_nonneg hμ hτ₀) (fun s hs => integrable_exp_renewalMeasure hμ hτ₀ hs)
     (tendsto_rpow_mul_integral_exp_renewalMeasure hμ hμ1 hτ₀)
 
+/-- The persistence is close to `Γ(1+μ) τ₀^μ` times the integral of `(1 + r - x/t_w)^(-μ)` against
+the renewal measure, divided by `t_w^μ`, if the latter stays bounded. -/
+private theorem tendsto_persistence_sub_integral (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (hr : 0 < r)
+    {C : ℝ} (hA : ∀ᶠ tw in atTop,
+      tw ^ (-μ) * ∫ x in Icc 0 tw, (1 + r - x / tw) ^ (-μ) ∂renewalMeasure μ τ₀ ≤ C) :
+    Tendsto (fun tw => persistence μ τ₀ tw (r * tw) - Gamma (1 + μ) * τ₀ ^ μ
+      * (tw ^ (-μ) * ∫ x in Icc 0 tw, (1 + r - x / tw) ^ (-μ) ∂renewalMeasure μ τ₀))
+      atTop (𝓝 0) := by
+  set f : ℝ → ℝ := fun x => (1 + r - x) ^ (-μ) with hf
+  set A : ℝ → ℝ := fun tw => tw ^ (-μ) * ∫ x in Icc 0 tw, f (x / tw) ∂renewalMeasure μ τ₀
+    with hAdef
+  change ∀ᶠ tw in atTop, A tw ≤ C at hA
+  change Tendsto (fun tw => persistence μ τ₀ tw (r * tw) - Gamma (1 + μ) * τ₀ ^ μ * A tw)
+    atTop (𝓝 0)
+  have hτμ := rpow_pos_of_pos hτ₀ μ
+  refine Metric.tendsto_nhds.mpr fun ε hε => ?_
+  set M := τ₀ ^ μ * (|C| + 1) with hM
+  have hM0 : 0 < M := mul_pos hτμ (by positivity)
+  have hS := Metric.tendsto_nhds.mp (tendsto_survival_mul_rpow hμ hτ₀) (ε / (2 * M))
+    (by positivity)
+  obtain ⟨u₀, hu₀⟩ := eventually_atTop.mp hS
+  filter_upwards [eventually_gt_atTop 0, eventually_ge_atTop (u₀ / r),
+    hA] with tw htw htwu hAle
+  replace hAle : A tw ≤ |C| + 1 := hAle.trans ((le_abs_self C).trans (le_add_of_nonneg_right
+    zero_le_one))
+  have hfin := (renewalMeasure_Icc_lt_top hμ hτ₀ tw).ne
+  have := isFiniteMeasure_restrict.mpr hfin
+  have hbase : ∀ x ∈ Icc 0 tw, 0 < 1 + r - x / tw := fun x hx => by
+    have : x / tw ≤ 1 := (div_le_one htw).mpr hx.2
+    linarith
+  have hfi : IntegrableOn (fun x => f (x / tw)) (Icc 0 tw) (renewalMeasure μ τ₀) := by
+    refine Integrable.of_bound (Measurable.aestronglyMeasurable (by fun_prop)) (r ^ (-μ)) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Icc] with x hx
+    rw [norm_of_nonneg (rpow_nonneg (hbase x hx).le _)]
+    refine rpow_le_rpow_of_nonpos hr ?_ (neg_nonpos.mpr hμ.le)
+    have : x / tw ≤ 1 := (div_le_one htw).mpr hx.2
+    linarith
+  have hSi : IntegrableOn (fun x => survival μ τ₀ (tw + r * tw - x)) (Icc 0 tw)
+      (renewalMeasure μ τ₀) := by
+    refine Integrable.of_bound
+      ((measurable_survival hμ τ₀).comp (by fun_prop)).aestronglyMeasurable 1 ?_
+    filter_upwards [ae_restrict_mem measurableSet_Icc] with x hx
+    rw [norm_of_nonneg (survival_nonneg _ _ _)]
+    refine survival_le_one hμ hτ₀ ?_
+    linarith [hx.2, (mul_pos hr htw).le]
+  have hptw : ∀ x ∈ Icc 0 tw,
+      ‖survival μ τ₀ (tw + r * tw - x)
+          - Gamma (1 + μ) * τ₀ ^ μ * tw ^ (-μ) * f (x / tw)‖
+        ≤ ε / (2 * M) * (τ₀ ^ μ * tw ^ (-μ)) * f (x / tw) := by
+    intro x hx
+    set u := tw + r * tw - x with hu
+    have hu1 : r * tw ≤ u := by linarith [hx.2]
+    have hu0 : 0 < u := (mul_pos hr htw).trans_le hu1
+    have huu : u₀ ≤ u := by
+      refine le_trans ?_ hu1
+      rw [mul_comm]
+      exact (div_le_iff₀ hr).mp htwu
+    have hux : u = tw * (1 + r - x / tw) := by
+      rw [hu]
+      field_simp
+    have hpow : (u / τ₀) ^ μ * (τ₀ ^ μ * tw ^ (-μ) * f (x / tw)) = 1 := by
+      have h1 := (rpow_pos_of_pos htw μ).ne'
+      have h2 := (rpow_pos_of_pos (hbase x hx) μ).ne'
+      have h3 := hτμ.ne'
+      simp only [hf]
+      rw [div_rpow hu0.le hτ₀.le, hux, mul_rpow htw.le (hbase x hx).le, rpow_neg htw.le,
+        rpow_neg (hbase x hx).le]
+      field_simp
+      have h4 : ((1 + r) * tw - x) / tw = 1 + r - x / tw := by field_simp
+      rw [h4, div_self h2]
+    have hsplit : survival μ τ₀ u - Gamma (1 + μ) * τ₀ ^ μ * tw ^ (-μ) * f (x / tw)
+        = (survival μ τ₀ u * (u / τ₀) ^ μ - Gamma (1 + μ))
+          * (τ₀ ^ μ * tw ^ (-μ) * f (x / tw)) := by
+      linear_combination (-survival μ τ₀ u) * hpow
+    have hfac : 0 ≤ τ₀ ^ μ * tw ^ (-μ) * f (x / tw) :=
+      mul_nonneg (mul_nonneg hτμ.le (rpow_nonneg htw.le _)) (rpow_nonneg (hbase x hx).le _)
+    rw [hsplit, norm_mul, norm_of_nonneg hfac, mul_assoc (ε / (2 * M))]
+    refine mul_le_mul_of_nonneg_right ?_ hfac
+    have := hu₀ u huu
+    rw [Real.dist_eq] at this
+    exact this.le
+  have heq : persistence μ τ₀ tw (r * tw) - Gamma (1 + μ) * τ₀ ^ μ * A tw
+      = ∫ x in Icc 0 tw, (survival μ τ₀ (tw + r * tw - x)
+        - Gamma (1 + μ) * τ₀ ^ μ * tw ^ (-μ) * f (x / tw)) ∂renewalMeasure μ τ₀ := by
+    rw [integral_sub hSi (hfi.const_mul _), integral_const_mul,
+      persistence_eq_integral hμ hτ₀ htw.le (mul_pos hr htw).le]
+    simp only [hAdef]
+    ring
+  have hbound : ‖persistence μ τ₀ tw (r * tw) - Gamma (1 + μ) * τ₀ ^ μ * A tw‖
+      ≤ ε / (2 * M) * (τ₀ ^ μ * A tw) := by
+    rw [heq]
+    refine (norm_integral_le_of_norm_le
+      (hfi.const_mul (ε / (2 * M) * (τ₀ ^ μ * tw ^ (-μ)))) ?_).trans_eq ?_
+    · filter_upwards [ae_restrict_mem measurableSet_Icc] with x hx using hptw x hx
+    · rw [integral_const_mul]
+      simp only [hAdef]
+      ring
+  rw [dist_zero_right]
+  refine hbound.trans_lt ?_
+  have h1 : τ₀ ^ μ * A tw ≤ M := mul_le_mul_of_nonneg_left hAle hτμ.le
+  refine (mul_le_mul_of_nonneg_left h1 (by positivity)).trans_lt ?_
+  rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+  exact mul_lt_mul_of_pos_left (by linarith) hε
+
 /-- **Aging** (Dynkin, Lamperti; Bouchaud): below the glass transition the probability to stay in
 the trap from `t_w` to `t_w + r t_w` tends to `H_μ(r)`. -/
 theorem tendsto_persistence_aging (hμ : 0 < μ) (hμ1 : μ < 1) (hτ₀ : 0 < τ₀) (hr : 0 < r) :
@@ -107,92 +211,9 @@ theorem tendsto_persistence_aging (hμ : 0 < μ) (hμ1 : μ < 1) (hτ₀ : 0 < �
     field_simp
   -- the persistence is close to `Γ(1+μ) τ₀^μ A`
   have herr : Tendsto (fun tw => persistence μ τ₀ tw (r * tw) - Gamma (1 + μ) * τ₀ ^ μ * A tw)
-      atTop (𝓝 0) := by
-    refine Metric.tendsto_nhds.mpr fun ε hε => ?_
-    set M := τ₀ ^ μ * (|L| + 1) with hM
-    have hM0 : 0 < M := mul_pos hτμ (by positivity)
-    have hS := Metric.tendsto_nhds.mp (tendsto_survival_mul_rpow hμ hτ₀) (ε / (2 * M))
-      (by positivity)
-    obtain ⟨u₀, hu₀⟩ := eventually_atTop.mp hS
-    filter_upwards [eventually_gt_atTop 0, eventually_ge_atTop (u₀ / r),
-      hA.eventually_le_const (show L < |L| + 1 from (le_abs_self L).trans_lt (lt_add_one _))]
-      with tw htw htwu hAle
-    have hfin := (renewalMeasure_Icc_lt_top hμ hτ₀ tw).ne
-    have := isFiniteMeasure_restrict.mpr hfin
-    have hbase : ∀ x ∈ Icc 0 tw, 0 < 1 + r - x / tw := fun x hx => by
-      have : x / tw ≤ 1 := (div_le_one htw).mpr hx.2
-      linarith
-    have hfi : IntegrableOn (fun x => f (x / tw)) (Icc 0 tw) (renewalMeasure μ τ₀) := by
-      refine Integrable.of_bound (Measurable.aestronglyMeasurable (by fun_prop)) (r ^ (-μ)) ?_
-      filter_upwards [ae_restrict_mem measurableSet_Icc] with x hx
-      rw [norm_of_nonneg (rpow_nonneg (hbase x hx).le _)]
-      refine rpow_le_rpow_of_nonpos hr ?_ (neg_nonpos.mpr hμ.le)
-      have : x / tw ≤ 1 := (div_le_one htw).mpr hx.2
-      linarith
-    have hSi : IntegrableOn (fun x => survival μ τ₀ (tw + r * tw - x)) (Icc 0 tw)
-        (renewalMeasure μ τ₀) := by
-      refine Integrable.of_bound
-        ((measurable_survival hμ τ₀).comp (by fun_prop)).aestronglyMeasurable 1 ?_
-      filter_upwards [ae_restrict_mem measurableSet_Icc] with x hx
-      rw [norm_of_nonneg (survival_nonneg _ _ _)]
-      refine survival_le_one hμ hτ₀ ?_
-      linarith [hx.2, (mul_pos hr htw).le]
-    have hptw : ∀ x ∈ Icc 0 tw,
-        ‖survival μ τ₀ (tw + r * tw - x)
-            - Gamma (1 + μ) * τ₀ ^ μ * tw ^ (-μ) * f (x / tw)‖
-          ≤ ε / (2 * M) * (τ₀ ^ μ * tw ^ (-μ)) * f (x / tw) := by
-      intro x hx
-      set u := tw + r * tw - x with hu
-      have hu1 : r * tw ≤ u := by linarith [hx.2]
-      have hu0 : 0 < u := (mul_pos hr htw).trans_le hu1
-      have huu : u₀ ≤ u := by
-        refine le_trans ?_ hu1
-        rw [mul_comm]
-        exact (div_le_iff₀ hr).mp htwu
-      have hux : u = tw * (1 + r - x / tw) := by
-        rw [hu]
-        field_simp
-      have hpow : (u / τ₀) ^ μ * (τ₀ ^ μ * tw ^ (-μ) * f (x / tw)) = 1 := by
-        have h1 := (rpow_pos_of_pos htw μ).ne'
-        have h2 := (rpow_pos_of_pos (hbase x hx) μ).ne'
-        have h3 := hτμ.ne'
-        simp only [hf]
-        rw [div_rpow hu0.le hτ₀.le, hux, mul_rpow htw.le (hbase x hx).le, rpow_neg htw.le,
-          rpow_neg (hbase x hx).le]
-        field_simp
-        have h4 : ((1 + r) * tw - x) / tw = 1 + r - x / tw := by field_simp
-        rw [h4, div_self h2]
-      have hsplit : survival μ τ₀ u - Gamma (1 + μ) * τ₀ ^ μ * tw ^ (-μ) * f (x / tw)
-          = (survival μ τ₀ u * (u / τ₀) ^ μ - Gamma (1 + μ))
-            * (τ₀ ^ μ * tw ^ (-μ) * f (x / tw)) := by
-        linear_combination (-survival μ τ₀ u) * hpow
-      have hfac : 0 ≤ τ₀ ^ μ * tw ^ (-μ) * f (x / tw) :=
-        mul_nonneg (mul_nonneg hτμ.le (rpow_nonneg htw.le _)) (rpow_nonneg (hbase x hx).le _)
-      rw [hsplit, norm_mul, norm_of_nonneg hfac, mul_assoc (ε / (2 * M))]
-      refine mul_le_mul_of_nonneg_right ?_ hfac
-      have := hu₀ u huu
-      rw [Real.dist_eq] at this
-      exact this.le
-    have heq : persistence μ τ₀ tw (r * tw) - Gamma (1 + μ) * τ₀ ^ μ * A tw
-        = ∫ x in Icc 0 tw, (survival μ τ₀ (tw + r * tw - x)
-          - Gamma (1 + μ) * τ₀ ^ μ * tw ^ (-μ) * f (x / tw)) ∂renewalMeasure μ τ₀ := by
-      rw [integral_sub hSi (hfi.const_mul _), integral_const_mul,
-        persistence_eq_integral hμ hτ₀ htw.le (mul_pos hr htw).le, hAdef]
-      ring
-    have hbound : ‖persistence μ τ₀ tw (r * tw) - Gamma (1 + μ) * τ₀ ^ μ * A tw‖
-        ≤ ε / (2 * M) * (τ₀ ^ μ * A tw) := by
-      rw [heq]
-      refine (norm_integral_le_of_norm_le
-        (hfi.const_mul (ε / (2 * M) * (τ₀ ^ μ * tw ^ (-μ)))) ?_).trans_eq ?_
-      · filter_upwards [ae_restrict_mem measurableSet_Icc] with x hx using hptw x hx
-      · rw [integral_const_mul, hAdef]
-        ring
-    rw [dist_zero_right]
-    refine hbound.trans_lt ?_
-    have h1 : τ₀ ^ μ * A tw ≤ M := mul_le_mul_of_nonneg_left hAle hτμ.le
-    refine (mul_le_mul_of_nonneg_left h1 (by positivity)).trans_lt ?_
-    rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-    exact mul_lt_mul_of_pos_left (by linarith) hε
+      atTop (𝓝 0) :=
+    tendsto_persistence_sub_integral hμ hτ₀ hr
+      (hA.eventually_le_const (lt_add_one L))
   have h := herr.add (hA.const_mul (Gamma (1 + μ) * τ₀ ^ μ))
   rw [zero_add, hlimit] at h
   exact h.congr fun tw => sub_add_cancel _ _

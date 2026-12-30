@@ -130,21 +130,13 @@ private theorem norm_commutator_stage_le (t : ℝ) :
     ‖adOp (total ((rotationStage false T D V (N + 1)).2 t))
         (total (rotationStage false T D V (N + 1)).1)‖
       ≤ Fintype.card Λ * (3 * (J ^ 2 / κ₀) * (1 / 2) ^ N) := by
-  obtain ⟨h1, h2⟩ := h.hasStrength_rotationStage false hT hJ hκ hN hfast hD hV
+  have h2 := (h.hasStrength_rotationStage false hT hJ hκ hN hfast hD hV).2
   set Dn := (rotationStage false T D V (N + 1)).1 with hDn
-  have hfast1 : 256 * (T * J) ≤ κ₀ := by
-    refine le_trans ?_ hfast
-    have := mul_le_mul_of_nonneg_right (show (1 : ℝ) ≤ N by exact_mod_cast hN)
-      (mul_nonneg hT.le hJ)
-    nlinarith
   set u : ℝ := 128 * T * J ^ 2 / κ₀ with hu
   have hu0 : 0 ≤ u := by positivity
-  have huJ : 2 * u ≤ J := by
-    rw [hu, ← mul_div_assoc, div_le_iff₀ hκ]
-    nlinarith [mul_le_mul_of_nonneg_left hfast1 hJ]
-  have hDs : Dn.HasStrength (κ₀ / 2) (J + u) := by
-    have h3 := (hD.mono (κ' := κ₀ / 2) (by linarith) le_rfl).add h1
-    rwa [add_sub_cancel] at h3
+  have huJ : u ≤ J / 2 := effective_change_le_half hT.le hJ hκ hN hfast
+  have hDs : Dn.HasStrength (κ₀ / 2) (J + u) :=
+    h.hasStrength_effective false hT hJ hκ hN hfast hD hV
   have h4 := ((h2 t).ad hDs le_rfl (by positivity : (0 : ℝ) < κ₀ / 2)).norm_total_le le_rfl
   rw [total_ad] at h4
   refine h4.trans (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _))
@@ -159,7 +151,7 @@ private theorem norm_commutator_stage_le (t : ℝ) :
     nlinarith
   calc 4 / (Real.exp 1 * (κ₀ / 2 - 0)) * (p * u) * (J + u)
       ≤ 4 / κ₀ * (p * (J / 2)) * (J + J / 2) := by
-        gcongr <;> linarith
+        gcongr
     _ = 3 * (J ^ 2 / κ₀) * p := by ring
 
 /-- **The effective Hamiltonian is nearly conserved**, for every solution of `U' = -i H U`,
@@ -273,7 +265,7 @@ private theorem exists_solution :
   have h1 := (f.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
     (hasDerivAt_propagator (ħ := ħ) h.continuous_observable t)
   refine h1.congr_deriv ?_
-  change e.symm (generator ħ h.observable t * propagator ħ h.observable t) = _
+  rw [ContinuousLinearMap.coe_restrictScalars', hfe]
   have e1 : e.symm (generator ħ h.observable t)
       = (-I) • total (ħ⁻¹ • D + ħ⁻¹ • V t) := by
     rw [generator, coe_observable, map_smul, ← he, e.symm_apply_apply, ← smul_add,

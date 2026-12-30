@@ -41,6 +41,92 @@ private theorem abs_le_two_mul {F : ℝ → ℝ} {M : ℝ}
   have h3 := abs_sub_abs_le_abs_sub (F x) (F 0)
   linarith
 
+/-! ### The change of the test functions in the three branchings -/
+
+private theorem mul_mem_unit_fraction {z y : ℝ} (hz : z ∈ Icc (0 : ℝ) 1)
+    (hy : y ∈ Icc (0 : ℝ) 1) : z * y ∈ Icc (0 : ℝ) 1 :=
+  ⟨mul_nonneg hz.1 hy.1, (mul_le_mul hz.2 hy.2 hy.1 zero_le_one).trans_eq (one_mul 1)⟩
+
+private theorem abs_convex_combination_le {z : ℝ} (hz : z ∈ Ioo (0 : ℝ) 1) (a b : ℝ) :
+    |z * a + (1 - z) * b| ≤ z * |a| + (1 - z) * |b| := by
+  refine (abs_add_le _ _).trans_eq ?_
+  rw [abs_mul, abs_mul, abs_of_pos hz.1, abs_of_pos (sub_pos.2 hz.2)]
+
+/-- A Lipschitz function changes by at most `M (1 - z)` from `y` to `z y`. -/
+private theorem abs_sub_fraction_le {F : ℝ → ℝ} {M : ℝ}
+    (hL : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, |F x - F y| ≤ M * |x - y|)
+    {z y : ℝ} (hz : z ∈ Icc (0 : ℝ) 1) (hy : y ∈ Icc (0 : ℝ) 1) :
+    |F (z * y) - F y| ≤ M * (1 - z) := by
+  have h1 : 0 ≤ 1 - z := sub_nonneg.2 hz.2
+  have hM : 0 ≤ M := by
+    have h := hL 1 (right_mem_Icc.2 zero_le_one) 0 (left_mem_Icc.2 zero_le_one)
+    rw [sub_zero, abs_one, mul_one] at h
+    exact (abs_nonneg _).trans h
+  refine (hL _ (mul_mem_unit_fraction hz hy) _ hy).trans (mul_le_mul_of_nonneg_left ?_ hM)
+  rw [show z * y - y = -((1 - z) * y) by ring, abs_neg, abs_of_nonneg (mul_nonneg h1 hy.1)]
+  exact mul_le_of_le_one_right h1 hy.2
+
+/-- `q → q g`: the change is at most `5 M (1 - z)`. -/
+private theorem abs_quarkGluon_le {A B : ℝ → ℝ} {M : ℝ}
+    (hA : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, |A x - A y| ≤ M * |x - y|)
+    (hA0 : |A 0| ≤ M)
+    (hB : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, |B x - B y| ≤ M * |x - y|)
+    (hB0 : |B 0| ≤ M) {z y : ℝ} (hz : z ∈ Ioo (0 : ℝ) 1) (hy : y ∈ Icc (0 : ℝ) 1) :
+    |z * A (z * y) + (1 - z) * B ((1 - z) * y) - A y| ≤ M * (5 * (1 - z)) := by
+  have h1 : 0 < 1 - z := sub_pos.2 hz.2
+  have hzy' : (1 - z) * y ∈ Icc (0 : ℝ) 1 :=
+    mul_mem_unit_fraction ⟨h1.le, sub_le_self _ hz.1.le⟩ hy
+  have e : z * A (z * y) + (1 - z) * B ((1 - z) * y) - A y
+      = z * (A (z * y) - A y) + (1 - z) * (B ((1 - z) * y) - A y) := by ring
+  have h2 : |B ((1 - z) * y) - A y| ≤ 4 * M :=
+    (abs_sub _ _).trans ((add_le_add (abs_le_two_mul hB hB0 hzy')
+      (abs_le_two_mul hA hA0 hy)).trans_eq (by ring))
+  have h3 : z * |A (z * y) - A y| ≤ M * (1 - z) :=
+    (mul_le_of_le_one_left (abs_nonneg _) hz.2.le).trans
+      (abs_sub_fraction_le hA (Ioo_subset_Icc_self hz) hy)
+  rw [e]
+  refine (abs_convex_combination_le hz _ _).trans ?_
+  refine (add_le_add h3 (mul_le_mul_of_nonneg_left h2 h1.le)).trans_eq ?_
+  ring
+
+/-- `g → g g`: the change is at most `2 M z (1 - z)`. -/
+private theorem abs_gluonPair_le {B : ℝ → ℝ} {M : ℝ}
+    (hB : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, |B x - B y| ≤ M * |x - y|)
+    {z y : ℝ} (hz : z ∈ Ioo (0 : ℝ) 1) (hy : y ∈ Icc (0 : ℝ) 1) :
+    |z * B (z * y) + (1 - z) * B ((1 - z) * y) - B y| ≤ M * (2 * (z * (1 - z))) := by
+  have h1 : 0 < 1 - z := sub_pos.2 hz.2
+  have hd1 := abs_sub_fraction_le hB (Ioo_subset_Icc_self hz) hy
+  have hd2 : |B ((1 - z) * y) - B y| ≤ M * z := by
+    have h := abs_sub_fraction_le hB (z := 1 - z) ⟨h1.le, sub_le_self _ hz.1.le⟩ hy
+    rwa [sub_sub_cancel] at h
+  have e : z * B (z * y) + (1 - z) * B ((1 - z) * y) - B y
+      = z * (B (z * y) - B y) + (1 - z) * (B ((1 - z) * y) - B y) := by ring
+  rw [e]
+  refine (abs_convex_combination_le hz _ _).trans ?_
+  refine (add_le_add (mul_le_mul_of_nonneg_left hd1 hz.1.le)
+    (mul_le_mul_of_nonneg_left hd2 h1.le)).trans_eq ?_
+  ring
+
+/-- `g → q q̄`: the change is at most `4 M`. -/
+private theorem abs_quarkPair_le {A B C : ℝ → ℝ} {M : ℝ}
+    (hA : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, |A x - A y| ≤ M * |x - y|)
+    (hA0 : |A 0| ≤ M)
+    (hB : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, |B x - B y| ≤ M * |x - y|)
+    (hB0 : |B 0| ≤ M)
+    (hC : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, |C x - C y| ≤ M * |x - y|)
+    (hC0 : |C 0| ≤ M) {z y : ℝ} (hz : z ∈ Ioo (0 : ℝ) 1) (hy : y ∈ Icc (0 : ℝ) 1) :
+    |z * A (z * y) + (1 - z) * B ((1 - z) * y) - C y| ≤ M * 4 := by
+  have h1 : 0 < 1 - z := sub_pos.2 hz.2
+  have hzy := mul_mem_unit_fraction (Ioo_subset_Icc_self hz) hy
+  have hzy' : (1 - z) * y ∈ Icc (0 : ℝ) 1 :=
+    mul_mem_unit_fraction ⟨h1.le, sub_le_self _ hz.1.le⟩ hy
+  refine (abs_sub _ _).trans ?_
+  refine (add_le_add (abs_convex_combination_le hz _ _) (abs_le_two_mul hC hC0 hy)).trans ?_
+  refine (add_le_add (add_le_add
+    (mul_le_mul_of_nonneg_left (abs_le_two_mul hA hA0 hzy) hz.1.le)
+    (mul_le_mul_of_nonneg_left (abs_le_two_mul hB hB0 hzy') h1.le)) le_rfl).trans_eq ?_
+  ring
+
 /-- The branchings of quarks and gluons: the species `none` is the gluon, `some k` a kind of
 quark, and `species i false`, `species i true` are the quark and antiquark of flavour `i`. -/
 noncomputable def partonFragmentation (species : Fin nf → Bool → κ) :
@@ -84,54 +170,10 @@ noncomputable def partonFragmentation (species : Fin nf → Bool → κ) :
       positivity
   abs_le := by
     intro F M hL h0 j z hz y hy
-    have hz0 := hz.1
-    have h1 : 0 < 1 - z := sub_pos.2 hz.2
-    have hM : 0 ≤ M := (abs_nonneg _).trans (h0 none)
-    have hzy : z * y ∈ Icc (0 : ℝ) 1 := ⟨mul_nonneg hz0.le hy.1,
-      (mul_le_mul hz.2.le hy.2 hy.1 zero_le_one).trans_eq (one_mul 1)⟩
-    have hzy' : (1 - z) * y ∈ Icc (0 : ℝ) 1 := ⟨mul_nonneg h1.le hy.1,
-      (mul_le_mul (by linarith) hy.2 hy.1 zero_le_one).trans_eq (one_mul 1)⟩
-    have hb : ∀ a, ∀ x ∈ Icc (0 : ℝ) 1, |F a x| ≤ 2 * M := fun a x hx =>
-      abs_le_two_mul (hL a) (h0 a) hx
-    have hd1 : ∀ a, |F a (z * y) - F a y| ≤ M * (1 - z) := fun a => by
-      refine (hL a _ hzy _ hy).trans (mul_le_mul_of_nonneg_left ?_ hM)
-      rw [show z * y - y = -((1 - z) * y) by ring, abs_neg, abs_of_nonneg hzy'.1]
-      exact mul_le_of_le_one_right h1.le hy.2
-    have hd2 : ∀ a, |F a ((1 - z) * y) - F a y| ≤ M * z := fun a => by
-      refine (hL a _ hzy' _ hy).trans (mul_le_mul_of_nonneg_left ?_ hM)
-      rw [show (1 - z) * y - y = -(z * y) by ring, abs_neg, abs_of_nonneg hzy.1]
-      exact mul_le_of_le_one_right hz0.le hy.2
-    have hsum : ∀ a b : ℝ, |z * a + (1 - z) * b| ≤ z * |a| + (1 - z) * |b| := fun a b => by
-      refine (abs_add_le _ _).trans_eq ?_
-      rw [abs_mul, abs_mul, abs_of_pos hz0, abs_of_pos h1]
     rcases j with k | u | i
-    · simp only [Sum.elim_inl]
-      have e : z * F (some k) (z * y) + (1 - z) * F none ((1 - z) * y) - F (some k) y
-          = z * (F (some k) (z * y) - F (some k) y)
-            + (1 - z) * (F none ((1 - z) * y) - F (some k) y) := by ring
-      have h2 : |F none ((1 - z) * y) - F (some k) y| ≤ 4 * M :=
-        (abs_sub _ _).trans ((add_le_add (hb _ _ hzy') (hb _ _ hy)).trans_eq (by ring))
-      have h3 : z * |F (some k) (z * y) - F (some k) y| ≤ M * (1 - z) :=
-        (mul_le_of_le_one_left (abs_nonneg _) hz.2.le).trans (hd1 _)
-      rw [e]
-      refine (hsum _ _).trans ?_
-      refine (add_le_add h3 (mul_le_mul_of_nonneg_left h2 h1.le)).trans_eq ?_
-      ring
-    · simp only [Sum.elim_inr, Sum.elim_inl]
-      have e : z * F none (z * y) + (1 - z) * F none ((1 - z) * y) - F none y
-          = z * (F none (z * y) - F none y) + (1 - z) * (F none ((1 - z) * y) - F none y) := by
-        ring
-      rw [e]
-      refine (hsum _ _).trans ?_
-      refine (add_le_add (mul_le_mul_of_nonneg_left (hd1 _) hz0.le)
-        (mul_le_mul_of_nonneg_left (hd2 _) h1.le)).trans_eq ?_
-      ring
-    · simp only [Sum.elim_inr]
-      refine (abs_sub _ _).trans ?_
-      refine (add_le_add (hsum _ _) (hb _ _ hy)).trans ?_
-      refine (add_le_add (add_le_add (mul_le_mul_of_nonneg_left (hb _ _ hzy) hz0.le)
-        (mul_le_mul_of_nonneg_left (hb _ _ hzy') h1.le)) le_rfl).trans_eq ?_
-      ring
+    · exact abs_quarkGluon_le (hL _) (h0 _) (hL _) (h0 _) hz hy
+    · exact abs_gluonPair_le (hL _) hz hy
+    · exact abs_quarkPair_le (hL _) (h0 _) (hL _) (h0 _) (hL _) (h0 _) hz hy
   integrable := by
     have hc : ∀ f : ℝ → ℝ, Continuous f → IntegrableOn f (Ioo (0 : ℝ) 1) := fun f hf =>
       (hf.continuousOn.integrableOn_compact (μ := volume)

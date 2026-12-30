@@ -175,19 +175,13 @@ theorem structureForm_injective (hp : IsTimelike p) (hq : minkowski q q ≠ 0)
     add_right_inj] at e2
   exact mul_right_cancel₀ (mul_ne_zero hph hph) e2
 
-/-- **Two structure functions**: the tensor of a target of momentum `p` (`p² > 0`), for a momentum
-transfer `q` with `q² ≠ 0` that is not parallel to `p`, is
-`W₁ (-η + q q/q²) + W₂ p̂ p̂` with unique numbers `W₁`, `W₂`. -/
-theorem IsHadronicTensor.existsUnique_structureForm (h : IsHadronicTensor p q W)
-    (hp : IsTimelike p) (hq : minkowski q q ≠ 0) (hpq : ∀ c : ℝ, q ≠ c • p) :
-    ∃! w : ℝ × ℝ, W = structureForm p q w.1 w.2 := by
-  set ph := transverseMomentum p q with hph
-  have hph0 : minkowski ph ph ≠ 0 := minkowski_transverseMomentum_ne_zero hp hq hpq
-  have hphq : minkowski ph q = 0 := minkowski_transverseMomentum_q hq
-  have hqph : minkowski q ph = 0 := (minkowski_comm _ _).trans hphq
-  have hpe : p = ph + (minkowski p q / minkowski q q) • q := by
-    rw [hph, transverseMomentum, sub_add_cancel]
-  -- the vectors orthogonal to `p` and `q`
+/-- On the vectors orthogonal to `p` and `q` the tensor is a multiple of the metric, and it has
+no components between them and `p`. -/
+private theorem IsHadronicTensor.exists_on_orthogonal (h : IsHadronicTensor p q W)
+    (hp : IsTimelike p) :
+    ∃ c : ℝ, (∀ n, minkowski n p = 0 → minkowski n q = 0 → W p n = 0) ∧
+      ∀ n m, minkowski n p = 0 → minkowski n q = 0 → minkowski m p = 0 → minkowski m q = 0 →
+        W n m = c * minkowski n m := by
   set V : FourVector → Prop := fun n => minkowski n p = 0 ∧ minkowski n q = 0 with hV
   have hrefl : ∀ n, V n → ∀ hn : minkowski n n ≠ 0, ∀ a b : FourVector,
       W ((minkowskiReflection n hn).1 a) ((minkowskiReflection n hn).1 b) = W a b :=
@@ -203,7 +197,6 @@ theorem IsHadronicTensor.existsUnique_structureForm (h : IsHadronicTensor p q W)
     have e := hrefl n hn hnn p n
     rw [minkowskiReflection_of_orthogonal hnn hn.1, minkowskiReflection_self, map_neg] at e
     linarith
-  -- on those vectors `W` is a multiple of the metric
   obtain ⟨n₀, hn₀, hn₀p, hn₀q⟩ := exists_ne_zero_orthogonal p q
   have hV₀ : V n₀ := ⟨hn₀p, hn₀q⟩
   set c : ℝ := W n₀ n₀ / minkowski n₀ n₀ with hc
@@ -245,6 +238,27 @@ theorem IsHadronicTensor.existsUnique_structureForm (h : IsHadronicTensor p q W)
     simp only [map_add, LinearMap.add_apply, hdiag n hn, hdiag m hm, h.symm m n,
       minkowski_comm m n] at e
     linear_combination e / 2
+  exact ⟨c, fun n h1 h2 => hpn n ⟨h1, h2⟩,
+    fun n m h1 h2 h3 h4 => hVW n m ⟨h1, h2⟩ ⟨h3, h4⟩⟩
+
+/-- **Two structure functions**: the tensor of a target of momentum `p` (`p² > 0`), for a momentum
+transfer `q` with `q² ≠ 0` that is not parallel to `p`, is
+`W₁ (-η + q q/q²) + W₂ p̂ p̂` with unique numbers `W₁`, `W₂`. -/
+theorem IsHadronicTensor.existsUnique_structureForm (h : IsHadronicTensor p q W)
+    (hp : IsTimelike p) (hq : minkowski q q ≠ 0) (hpq : ∀ c : ℝ, q ≠ c • p) :
+    ∃! w : ℝ × ℝ, W = structureForm p q w.1 w.2 := by
+  set ph := transverseMomentum p q with hph
+  have hph0 : minkowski ph ph ≠ 0 := minkowski_transverseMomentum_ne_zero hp hq hpq
+  have hphq : minkowski ph q = 0 := minkowski_transverseMomentum_q hq
+  have hqph : minkowski q ph = 0 := (minkowski_comm _ _).trans hphq
+  have hpe : p = ph + (minkowski p q / minkowski q q) • q := by
+    rw [hph, transverseMomentum, sub_add_cancel]
+  -- on the vectors orthogonal to `p` and `q` the tensor is a multiple of the metric
+  set V : FourVector → Prop := fun n => minkowski n p = 0 ∧ minkowski n q = 0 with hV
+  obtain ⟨c, hpn', hVW'⟩ := h.exists_on_orthogonal hp
+  have hpn : ∀ n, V n → W p n = 0 := fun n hn => hpn' n hn.1 hn.2
+  have hVW : ∀ n m, V n → V m → W n m = c * minkowski n m := fun n m hn hm =>
+    hVW' n m hn.1 hn.2 hm.1 hm.2
   -- decomposition of an arbitrary vector
   set α : FourVector → ℝ := fun a => minkowski ph a / minkowski ph ph with hα
   set β : FourVector → ℝ := fun a => minkowski q a / minkowski q q with hβ

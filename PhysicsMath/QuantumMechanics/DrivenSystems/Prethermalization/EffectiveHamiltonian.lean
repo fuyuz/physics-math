@@ -84,6 +84,17 @@ theorem rotationFrame_zero (T : ℝ) (D : LocalPotential Q) (V : ℝ → LocalPo
       simp [primitive]
     rw [rotationFrame, ih, one_mul, frameUnitary, e, map_zero, smul_zero, NormedSpace.exp_zero]
 
+/-- For a fast drive the effective Hamiltonian changes little: `128 T J² / κ₀ ≤ J / 2`. -/
+theorem effective_change_le_half {T J κ₀ : ℝ} {N : ℕ} (hT : 0 ≤ T) (hJ : 0 ≤ J) (hκ : 0 < κ₀)
+    (hN : 1 ≤ N) (hfast : 256 * N * T * J ≤ κ₀) : 128 * T * J ^ 2 / κ₀ ≤ J / 2 := by
+  have hfast1 : 256 * (T * J) ≤ κ₀ := by
+    refine le_trans ?_ hfast
+    have := mul_le_mul_of_nonneg_right (show (1 : ℝ) ≤ N by exact_mod_cast hN)
+      (mul_nonneg hT hJ)
+    nlinarith
+  rw [div_le_iff₀ hκ]
+  nlinarith [mul_le_mul_of_nonneg_left hfast1 hJ]
+
 namespace IsDrive
 
 variable {T : ℝ} {D : LocalPotential Q} {V : ℝ → LocalPotential Q} (h : IsDrive T D V)
@@ -146,6 +157,29 @@ private theorem hasStrength_step (hT : 0 < T) {κ κ' d v : ℝ} (hd : 0 ≤ d) 
   · rw [two_mul]
     exact (hW t).sub havg
 
+/-- A further step with the weight reduced by `δ ≥ 64 T J` halves the drive: if the static part
+has the strength `d`, the drive the strength `v ≤ J`, and `d + v ≤ 2J`, the static part changes
+by at most `v / 4` and the new drive has the strength `v / 2`. -/
+private theorem hasStrength_halving_step (hT : 0 < T) {J κ κ' d v : ℝ} (hd : 0 ≤ d) (hv : 0 ≤ v)
+    (hvJ : v ≤ J) (hdv : d + v ≤ 2 * J) (hD : D.HasStrength κ d)
+    (hV : ∀ t, (V t).HasStrength κ v) (hκ' : 0 ≤ κ') (hκ : κ' < κ)
+    (hfast : 64 * T * J ≤ κ - κ') :
+    ((DrivenSystems.rotationStep centred T (D, V)).1 - D).HasStrength κ' (v / 4) ∧
+      ∀ t, ((DrivenSystems.rotationStep centred T (D, V)).2 t).HasStrength κ' (v / 2) := by
+  have hδ : 0 < κ - κ' := sub_pos.2 hκ
+  have hJ : 0 ≤ J := hv.trans hvJ
+  have h8 : 8 * T * v ≤ κ - κ' := by
+    have h1 := mul_le_mul_of_nonneg_left hvJ (show 0 ≤ 8 * T by positivity)
+    have h2 := mul_nonneg hT.le hJ
+    linarith
+  have step := h.hasStrength_step centred hT hd hv hD hV hκ' hκ h8
+  have hw : 8 * T * v / (κ - κ') * (d + v) ≤ v / 4 := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ hδ]
+    have h1 := mul_le_mul_of_nonneg_left hdv (show 0 ≤ 8 * T * v by positivity)
+    have h2 := mul_le_mul_of_nonneg_left hfast (show 0 ≤ v / 4 by positivity)
+    nlinarith
+  exact ⟨step.1.mono le_rfl hw, fun t => (step.2 t).mono le_rfl (by linarith)⟩
+
 /-- **The effective Hamiltonian.** If `‖D‖_κ₀ ≤ J`, `‖V t‖_κ₀ ≤ J` and `256 N T J ≤ κ₀` with
 `N ≥ 1`, then after `N + 1` steps the drive has the strength `2^(-N) · 128 T J² / κ₀` and the
 static part has moved by at most `128 T J² / κ₀`, both with the weight `κ₀ / 2`. -/
@@ -166,8 +200,11 @@ theorem hasStrength_rotationStage (hT : 0 < T) {J κ₀ : ℝ} (hJ : 0 ≤ J) (h
   have hw₀0 : 0 ≤ w₀ := by positivity
   set v₁ : ℝ := 2 * w₀ with hv₁
   have hw₀J : 4 * w₀ ≤ J := by
-    rw [hw₀, ← mul_div_assoc, div_le_iff₀ hκ]
-    nlinarith [mul_le_mul_of_nonneg_left hfast1 hJ]
+    have h1 := effective_change_le_half hT.le hJ hκ hN hfast
+    have e : 4 * w₀ = 2 * (128 * T * J ^ 2 / κ₀) := by
+      rw [hw₀]
+      ring
+    linarith
   have hv₁T : 32 * N * T * v₁ ≤ κ₀ := by
     have h1 : 32 * N * T * v₁ ≤ 32 * N * T * J :=
       mul_le_mul_of_nonneg_left (by linarith) (by positivity)
@@ -220,52 +257,30 @@ theorem hasStrength_rotationStage (hT : 0 < T) {J κ₀ : ℝ} (hJ : 0 ≤ J) (h
         rw [add_sub_cancel] at h1
         refine h1.mono le_rfl (le_of_eq ?_)
         rw [hd, add_assoc]
-      have hvT : 32 * N * T * v ≤ κ₀ :=
-        (mul_le_mul_of_nonneg_left hvv (by positivity)).trans hv₁T
-      have hfastn : 8 * T * v ≤ δ := by
-        rw [hδ, le_div_iff₀ (by positivity)]
-        linarith
-      have step := (h.isDrive_rotationStage centred hT.ne' (n + 1)).hasStrength_step centred hT
-        (κ := 3 * κ₀ / 4 - n * δ) (κ' := 3 * κ₀ / 4 - (n + 1 : ℕ) * δ) hd0 hv0 hDd hVn
-        (by push_cast; linarith) (by push_cast; linarith)
-        (by push_cast; linarith)
-      rw [Prod.mk.eta, ← rotationStage_succ] at step
-      have e2 : 3 * κ₀ / 4 - n * δ - (3 * κ₀ / 4 - (n + 1 : ℕ) * δ) = δ := by
-        push_cast
-        ring
-      rw [e2] at step
-      -- the new drive is at most half of the old one
       have hsum : d + v ≤ 2 * J := by
-        have h1 : d + v ≤ J + w₀ + v₁ := by
-          have : v₁ / 2 * (1 - (1 / 2) ^ n) + v₁ * (1 / 2) ^ n ≤ v₁ := by
-            have h2 := mul_le_mul_of_nonneg_left hpow1 (show 0 ≤ v₁ by positivity)
-            nlinarith
-          rw [hd, hv]
+        have h1 : v₁ / 2 * (1 - (1 / 2) ^ n) + v ≤ v₁ := by
+          have h2 := mul_le_mul_of_nonneg_left hpow1 (show 0 ≤ v₁ by positivity)
+          rw [hv]
           linarith
         linarith
-      have hw : 8 * T * v / δ * (d + v) ≤ v / 4 := by
-        have h1 : 8 * T * v / δ = 32 * N * T * v / κ₀ := by
-          rw [hδ]
-          field_simp
-          ring
-        rw [h1, div_mul_eq_mul_div, div_le_iff₀ hκ]
-        have h2 := mul_le_mul_of_nonneg_left hsum (show 0 ≤ 32 * N * T * v by positivity)
-        have h3 := mul_le_mul_of_nonneg_left hfast (show 0 ≤ v / 4 by positivity)
-        nlinarith
+      have hfastn : 64 * T * J ≤ δ := by
+        rw [hδ, le_div_iff₀ (by positivity)]
+        linarith
+      have step := (h.isDrive_rotationStage centred hT.ne' (n + 1)).hasStrength_halving_step
+        centred hT (J := J) (κ := 3 * κ₀ / 4 - n * δ) (κ' := 3 * κ₀ / 4 - (n + 1 : ℕ) * δ)
+        hd0 hv0 (by linarith) hsum hDd hVn (by push_cast; linarith) (by push_cast; linarith)
+        (by push_cast; linarith)
+      rw [Prod.mk.eta, ← rotationStage_succ] at step
       have hlow : 3 * κ₀ / 4 - (n + 1 : ℕ) * δ ≤ 3 * κ₀ / 4 - n * δ := by
         push_cast
         linarith
-      have hhalf : v / 4 = v₁ / 2 * (1 / 2) ^ (n + 1) := by
-        rw [hv, pow_succ]
-        ring
-      refine ⟨?_, fun t => (step.2 t).mono le_rfl ?_⟩
+      refine ⟨?_, fun t => (step.2 t).mono le_rfl (le_of_eq ?_)⟩
       · have h1 := step.1.add (hDn.mono hlow le_rfl)
         rw [sub_add_sub_cancel] at h1
-        refine h1.mono le_rfl ((add_le_add hw le_rfl).trans (le_of_eq ?_))
-        rw [hhalf, pow_succ]
-        ring
-      · refine (mul_le_mul_of_nonneg_left hw zero_le_two).trans (le_of_eq ?_)
+        refine h1.mono le_rfl (le_of_eq ?_)
         rw [hv, pow_succ]
+        ring
+      · rw [hv, pow_succ]
         ring
   obtain ⟨hDN, hVN⟩ := main N le_rfl
   have eκ : 3 * κ₀ / 4 - N * (κ₀ / (4 * N)) = κ₀ / 2 := by
@@ -280,6 +295,16 @@ theorem hasStrength_rotationStage (hT : 0 < T) {J κ₀ : ℝ} (hJ : 0 ≤ J) (h
     have : (0 : ℝ) ≤ (1 / 2) ^ N := by positivity
     nlinarith
   · rw [ev, mul_comm]
+
+/-- The effective static part has the strength `J + 128 T J² / κ₀` with the weight `κ₀ / 2`. -/
+theorem hasStrength_effective (hT : 0 < T) {J κ₀ : ℝ} (hJ : 0 ≤ J) (hκ : 0 < κ₀) {N : ℕ}
+    (hN : 1 ≤ N) (hfast : 256 * N * T * J ≤ κ₀) (hD : D.HasStrength κ₀ J)
+    (hV : ∀ t, (V t).HasStrength κ₀ J) :
+    (rotationStage centred T D V (N + 1)).1.HasStrength (κ₀ / 2)
+      (J + 128 * T * J ^ 2 / κ₀) := by
+  have h1 := (h.hasStrength_rotationStage centred hT hJ hκ hN hfast hD hV).1
+  have h2 := (hD.mono (κ' := κ₀ / 2) (by linarith) le_rfl).add h1
+  rwa [add_sub_cancel] at h2
 
 end IsDrive
 

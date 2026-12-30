@@ -58,6 +58,6 @@ theorem isCrossSection_massless_angle_iff {s σ : ℝ} (hs : 0 < s) {u : Momentu
     unfold IsCrossSection
     simp only [particleEnergy_massless, norm_neg]
     exact h
-  exact ⟨fun h => h.hasDerivAt.unique hrule.hasDerivAt, fun h => h ▸ hrule⟩
+  exact hrule.iff_eq
 
 end PhysicsMath.ParticlePhysics.DecaysAndCollisions
