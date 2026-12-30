@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.InformationTheory.KullbackLeibler.KLFun
 public import PhysicsMath.StatisticalMechanics.FluctuationTheorems.Basic
 
 /-!
@@ -14,6 +15,7 @@ This file contains no physical assumption.
 ## Main results
 - `sum_mul_log_div_le`: the log sum inequality
 - `relEntropy_nonneg`: `D (p ‖ q) ≥ 0`
+- `eq_of_relEntropy_eq_zero`: it vanishes only for equal distributions
 - `relEntropy_push_le`: a Markov step does not increase the relative entropy to a positive
   stationary distribution
 
@@ -78,6 +80,28 @@ theorem relEntropy_nonneg {p q : ι → ℝ} (hp : IsDistribution p) (hq : IsDis
     (hpq : ∀ i, q i = 0 → p i = 0) : 0 ≤ relEntropy p q := by
   have h := sum_mul_log_div_le hp.nonneg hq.nonneg hpq
   rwa [hp.sum_eq_one, hq.sum_eq_one, div_one, log_one, mul_zero] at h
+
+/-- For `q > 0` and two weights of the same total, the relative entropy vanishes only if the
+weights are equal. -/
+theorem eq_of_relEntropy_eq_zero {p q : ι → ℝ} (hp : ∀ i, 0 ≤ p i) (hq : ∀ i, 0 < q i)
+    (hsum : ∑ i, p i = ∑ i, q i) (h : relEntropy p q = 0) : p = q := by
+  have e : ∀ i, q i * InformationTheory.klFun (p i / q i)
+      = p i * log (p i / q i) + (q i - p i) := fun i => by
+    have := (hq i).ne'
+    rw [InformationTheory.klFun]
+    field_simp
+    ring
+  have h0 : ∑ i, q i * InformationTheory.klFun (p i / q i) = 0 := by
+    rw [Finset.sum_congr rfl fun i _ => e i, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+      hsum, sub_self, add_zero]
+    exact h
+  funext i
+  have hpq : 0 ≤ p i / q i := div_nonneg (hp i) (hq i).le
+  have hi := (Finset.sum_eq_zero_iff_of_nonneg fun i _ =>
+    mul_nonneg (hq i).le (InformationTheory.klFun_nonneg (div_nonneg (hp i) (hq i).le))).1 h0 i
+    (Finset.mem_univ i)
+  have h1 := (InformationTheory.klFun_eq_zero_iff hpq).1 ((mul_eq_zero.1 hi).resolve_left (hq i).ne')
+  rwa [div_eq_one_iff_eq (hq i).ne'] at h1
 
 /-- **H-theorem**: a Markov step does not increase the relative entropy to a stationary
 distribution `q` whose support contains that of `p`. -/

@@ -100,21 +100,6 @@ private theorem sum_sq_sum_signValue (m : P → ℝ) :
   simp only [h, mul_ite, mul_zero, sum_ite_eq, Finset.mem_univ, ite_true]
   ring
 
-private theorem tanh_lt_self {y : ℝ} (hy : 0 < y) : tanh y < y := by
-  have hmono : StrictMonoOn (fun x => x * cosh x - sinh x) (Ici 0) := by
-    refine strictMonoOn_of_deriv_pos (convex_Ici 0) (by fun_prop) fun x hx => ?_
-    rw [interior_Ici, Set.mem_Ioi] at hx
-    have h : HasDerivAt (fun x => x * cosh x - sinh x) (x * sinh x) x :=
-      (((hasDerivAt_id x).mul (hasDerivAt_cosh x)).sub (hasDerivAt_sinh x)).congr_deriv (by
-        simp only [id_eq]
-        ring)
-    rw [h.deriv]
-    exact mul_pos hx (sinh_pos_iff.2 hx)
-  have h := hmono self_mem_Ici hy.le hy
-  simp only [zero_mul, sinh_zero, sub_zero] at h
-  rw [tanh_eq_sinh_div_cosh, div_lt_iff₀ (cosh_pos y)]
-  linarith
-
 private theorem mul_tanh_lt_sq {β x : ℝ} (hβ : β ≤ 1) (hx : x ≠ 0) :
     x * tanh (β * x) < x ^ 2 := by
   wlog h : 0 < x generalizing x with H

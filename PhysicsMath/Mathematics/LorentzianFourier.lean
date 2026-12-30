@@ -14,6 +14,7 @@ public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
 ## Main results
 - `integrable_lorentzian`, `integral_exp_mul_lorentzian`
+- `integral_exp_neg_mul_abs_mul_cos`: the transform of `e^{-w|u|}`
 - `isProbabilityMeasure_withDensity_lorentzian`, `integral_cos_mul_withDensity_lorentzian`
 -/
 
@@ -98,6 +99,18 @@ private theorem integrable_and_integral_exp_abs (hw : 0 < w) (η : ℝ) :
   push_cast
   rw [ha, hb]
   ring
+
+/-- **The Fourier transform of `e^{-w|u|}`** is the Lorentzian `2w/(w² + η²)`. -/
+theorem integral_exp_neg_mul_abs_mul_cos (hw : 0 < w) (η : ℝ) :
+    ∫ u : ℝ, Real.exp (-(w * |u|)) * Real.cos (η * u) = 2 * w / (w ^ 2 + η ^ 2) := by
+  obtain ⟨hint, h⟩ := integrable_and_integral_exp_abs hw η
+  have hre := integral_re hint
+  simp only [RCLike.re_to_complex] at hre
+  rw [h, ofReal_re] at hre
+  rw [← hre]
+  congr 1 with u
+  rw [re_mul_ofReal, show -(I * η * u) = ((-(η * u) : ℝ) : ℂ) * I by push_cast; ring,
+    exp_ofReal_mul_I_re, Real.cos_neg, neg_mul, mul_comm]
 
 /-- **The Fourier transform of the Lorentzian**: `∫ e^{-iuv} (w/π)/(v² + w²) dv = e^{-w|u|}`. -/
 theorem integral_exp_mul_lorentzian (hw : 0 < w) (u : ℝ) :

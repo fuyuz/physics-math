@@ -3,7 +3,6 @@ module
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-public import Mathlib.InformationTheory.KullbackLeibler.KLFun
 public import PhysicsMath.Mathematics.LogSumExpConvex
 public import PhysicsMath.StatisticalMechanics.FluctuationTheorems.RelativeEntropy
 public import PhysicsMath.StatisticalMechanics.NeuralNetworks.Hopfield
@@ -318,26 +317,6 @@ theorem isMinOn_learningError_iff (hp : ∑ s, p s = 1) (hβ : β ≠ 0) :
     exact le_add_of_nonneg_right (relEntropy_nonneg (isDistribution_machine w)
       (isDistribution_machine w') fun s hs => absurd hs (canonical_pos _ _ _).ne')
 
-omit [DecidableEq S] in
-/-- The relative entropy of two positive distributions vanishes only if they are equal. -/
-private theorem eq_of_relEntropy_eq_zero {a b : S → ℝ} (ha : ∀ s, 0 < a s) (hb : ∀ s, 0 < b s)
-    (ha1 : ∑ s, a s = 1) (hb1 : ∑ s, b s = 1) (h : relEntropy a b = 0) : a = b := by
-  have e : ∀ s, b s * klFun (a s / b s) = a s * log (a s / b s) + (b s - a s) := fun s => by
-    have := (hb s).ne'
-    rw [klFun]
-    field_simp
-    ring
-  have h0 : ∑ s, b s * klFun (a s / b s) = 0 := by
-    rw [sum_congr rfl fun s _ => e s, sum_add_distrib, sum_sub_distrib, ha1, hb1, sub_self,
-      add_zero]
-    exact h
-  funext s
-  have hs := (sum_eq_zero_iff_of_nonneg fun s _ =>
-    mul_nonneg (hb s).le (klFun_nonneg (div_pos (ha s) (hb s)).le)).1 h0 s (mem_univ s)
-  have h1 := (klFun_eq_zero_iff (div_pos (ha s) (hb s)).le).1
-    ((mul_eq_zero.1 hs).resolve_left (hb s).ne')
-  rwa [div_eq_one_iff_eq (hb s).ne'] at h1
-
 /-- **The optimal distribution is unique**: two optimal choices of the couplings give the same
 distribution. -/
 theorem machine_eq_of_isMinOn (hp : ∑ s, p s = 1) (hβ : β ≠ 0)
@@ -349,8 +328,8 @@ theorem machine_eq_of_isMinOn (hp : ∑ s, p s = 1) (hβ : β ≠ 0)
   have h1 : learningError β f id p w' ≤ learningError β f id p w := h' (Set.mem_univ w)
   have h2 := relEntropy_nonneg (isDistribution_machine (β := β) (f := f) w)
     (isDistribution_machine (β := β) (f := f) w') fun s hs => absurd hs (canonical_pos _ _ _).ne'
-  exact eq_of_relEntropy_eq_zero (fun s => canonical_pos _ _ _) (fun s => canonical_pos _ _ _)
-    (sum_canonical _ _) (sum_canonical _ _) (le_antisymm (by linarith) h2)
+  exact eq_of_relEntropy_eq_zero (fun s => (canonical_pos _ _ _).le) (fun s => canonical_pos _ _ _)
+    ((sum_canonical _ _).trans (sum_canonical _ _).symm) (le_antisymm (by linarith) h2)
 
 /-! ### Neurons with pair couplings -/
 

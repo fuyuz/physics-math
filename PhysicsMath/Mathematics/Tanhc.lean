@@ -26,7 +26,8 @@ Pure analysis; no physical assumption is used.
 ## Main results
 - `hasDerivAt_tanh`, `hasDerivAt_tanh_one_sub_sq`, `one_sub_tanh_sq`
 - `strictAntiOn_tanhc`, `continuous_tanhc`, `abs_mul_tanhc_lt_one`
-- `tanh_add`, `tanh_two_mul`, `strictMono_tanh`, `tanh_le_self`, `abs_tanh_sub_tanh_le`
+- `tanh_add`, `tanh_two_mul`, `strictMono_tanh`, `tanh_le_self`, `tanh_lt_self`,
+  `abs_tanh_sub_tanh_le`
 - `hasDerivAt_logCoshSqrt`, `analyticAt_logCoshSqrt`
 - `deriv_deriv_logCoshSqrt_neg`, `deriv_deriv_logCoshSqrt_zero`
 - the limits of `tanh`, `cosh` and `1 / cosh` at infinity
@@ -224,6 +225,11 @@ theorem abs_mul_tanhc_lt_one (x : ℝ) : |x| * tanhc x < 1 := by
 theorem tanh_le_self {x : ℝ} (hx : 0 ≤ x) : Real.tanh x ≤ x := by
   rw [← mul_tanhc]
   exact mul_le_of_le_one_right hx (tanhc_le_one x)
+
+/-- `tanh x < x` for `x > 0`. -/
+theorem tanh_lt_self {x : ℝ} (hx : 0 < x) : Real.tanh x < x := by
+  rw [← mul_tanhc]
+  exact mul_lt_of_lt_one_right hx (tanhc_zero ▸ strictAntiOn_tanhc self_mem_Ici hx.le hx)
 
 /-! ### `log (cosh √y)` -/
 
