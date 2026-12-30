@@ -69,11 +69,12 @@ theorem contDiff_thermalVariance (hd : HasGaussianDecay f)
     rw [thermalVariance, specificEnergy]
     ring
   rw [e]
-  exact contDiff_const.mul (contDiff_specificEnergy hd hn)
+  exact contDiff_const.mul (contDiff_specificEnergy hd fun y => (hn y).ne')
 
 theorem hasGaussianDecay_localMaxwellian (hd : HasGaussianDecay f) (hf0 : ∀ y v, 0 ≤ f y v)
     (hn : ∀ y, 0 < numberDensity f y) : HasGaussianDecay (localMaxwellian f) :=
-  hasGaussianDecay_maxwellian (contDiff_numberDensity hd) (contDiff_meanVelocity hd hn)
+  hasGaussianDecay_maxwellian (contDiff_numberDensity hd)
+    (contDiff_meanVelocity hd fun y => (hn y).ne')
     (contDiff_thermalVariance hd hn) (thermalVariance_pos hd hf0 hn)
 
 /-- The mean of a collision invariant is given by the density, the velocity and the internal
@@ -166,6 +167,7 @@ theorem SolvesRelaxationTime.balance_laws (hf : SolvesRelaxationTime τ g f)
       IsEnergyBalanced (massDensity m f) (specificEnergy f) (meanVelocity f) (kineticStress m f)
         (heatFlux m f) g 0 := by
   have hC := conservesCollisionInvariants_relaxation hd hf.nonneg hn τ
+  replace hn := fun y => (hn y).ne'
   exact ⟨isMassConserved hd hn hf.eq hC m, isMomentumBalanced hd hn hf.eq hC hg,
     isAngularMomentumBalanced hd hn hf.eq hC hg, isEnergyBalanced hd hn hf.eq hC hg⟩
 
@@ -176,6 +178,16 @@ section H
 variable (hd : HasGaussianDecay f) (hl : HasGaussianLowerBound f)
   (hn : ∀ y, 0 < numberDensity f y)
 include hd hl hn
+
+private theorem integrable_sub_mul_log (y : Event) :
+    Integrable fun v => (localMaxwellian f y v - f y v) * log (f y v) := by
+  have hMd := hasGaussianDecay_localMaxwellian hd (fun y v => (hl.pos y v).le) hn
+  have hpoly := hl.isPolyBounded_log hd y
+  have hcont : Continuous fun v => log (f y v) :=
+    (hd.continuous_right y).log fun v => (hl.pos y v).ne'
+  simp only [sub_mul]
+  exact ((hMd.isGaussianBounded y).integrable_mul (hMd.continuous_right y) hpoly hcont).sub
+    ((hd.isGaussianBounded y).integrable_mul (hd.continuous_right y) hpoly hcont)
 
 /-- `∫ (M_f - f) log f` is the integral of `(M_f - f)(log f - log M_f) ≤ 0`. -/
 private theorem integral_sub_mul_log (y : Event) :
@@ -208,13 +220,7 @@ private theorem integral_sub_mul_log (y : Event) :
     rw [integral_sub (integrable_mul_quadratic hMd y a b c)
       (integrable_mul_quadratic hd y a b c), integral_localMaxwellian_mul_quadratic hd hf0 hn,
       sub_self]
-  have hpoly := hl.isPolyBounded_log hd y
-  have hcont : Continuous fun v => log (f y v) :=
-    (hd.continuous_right y).log fun v => (hl.pos y v).ne'
-  have i1 : Integrable fun v => (localMaxwellian f y v - f y v) * log (f y v) := by
-    simp only [sub_mul]
-    exact ((hMd.isGaussianBounded y).integrable_mul (hMd.continuous_right y) hpoly hcont).sub
-      ((hd.isGaussianBounded y).integrable_mul (hd.continuous_right y) hpoly hcont)
+  have i1 := integrable_sub_mul_log hd hl hn y
   have i2 : Integrable fun v => (localMaxwellian f y v - f y v)
       * log (localMaxwellian f y v) := by
     simp only [hlog, sub_mul]
@@ -223,15 +229,11 @@ private theorem integral_sub_mul_log (y : Event) :
   simp only [mul_sub]
   rw [integral_sub i1 i2, hzero, sub_zero]
 
-omit hd in
 private theorem sub_mul_log_nonpos (y : Event) (v : Velocity) :
-    (localMaxwellian f y v - f y v) * (log (f y v) - log (localMaxwellian f y v)) ≤ 0 ∨
-      thermalVariance f y ≤ 0 := by
-  rcases le_or_gt (thermalVariance f y) 0 with h | h
-  · exact Or.inr h
-  refine Or.inl ?_
+    (localMaxwellian f y v - f y v) * (log (f y v) - log (localMaxwellian f y v)) ≤ 0 := by
   have hx := hl.pos y v
-  have hM : 0 < localMaxwellian f y v := maxwellian_pos (hn y) h _ _
+  have hM : 0 < localMaxwellian f y v :=
+    maxwellian_pos (hn y) (thermalVariance_pos hd (fun y v => (hl.pos y v).le) hn y) _ _
   rcases le_total (f y v) (localMaxwellian f y v) with h' | h'
   · exact mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 h') (sub_nonpos.2 (log_le_log hx h'))
   · exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 h') (sub_nonneg.2 (log_le_log hM h'))
@@ -240,9 +242,7 @@ private theorem sub_mul_log_nonpos (y : Event) (v : Velocity) :
 theorem integral_relaxation_mul_log_nonpos (y : Event) :
     ∫ v, (localMaxwellian f y v - f y v) * log (f y v) ≤ 0 := by
   rw [(integral_sub_mul_log hd hl hn y).2]
-  refine integral_nonpos fun v => ?_
-  exact (sub_mul_log_nonpos hl hn y v).resolve_right
-    (not_le.2 (thermalVariance_pos hd (fun y v => (hl.pos y v).le) hn y))
+  exact integral_nonpos (sub_mul_log_nonpos hd hl hn y)
 
 /-- Equality holds exactly in local equilibrium. -/
 theorem integral_relaxation_mul_log_eq_zero_iff (y : Event) :
@@ -257,8 +257,8 @@ theorem integral_relaxation_mul_log_eq_zero_iff (y : Event) :
   have hMc : Continuous (localMaxwellian f y) := continuous_maxwellian _ _ _
   have hMpos : ∀ v, 0 < localMaxwellian f y v := fun v => maxwellian_pos (hn y) hθ _ _
   obtain ⟨hi, he⟩ := integral_sub_mul_log hd hl hn y
-  have hz := (integral_eq_zero_iff_of_nonneg (fun v => neg_nonneg.2
-    ((sub_mul_log_nonpos hl hn y v).resolve_right (not_le.2 hθ))) hi.neg).1
+  have hz := (integral_eq_zero_iff_of_nonneg
+    (fun v => neg_nonneg.2 (sub_mul_log_nonpos hd hl hn y v)) hi.neg).1
     (by
       change ∫ v, -((localMaxwellian f y v - f y v)
         * (log (f y v) - log (localMaxwellian f y v))) = 0
@@ -277,13 +277,7 @@ theorem SolvesRelaxationTime.entropy_balance_nonpos (hf : SolvesRelaxationTime �
   have hf0 := hf.nonneg
   have hMd := hasGaussianDecay_localMaxwellian hd hf0 hn
   obtain ⟨_, h⟩ := entropy_balance_eq hf.eq hd hl y
-  have hpoly := hl.isPolyBounded_log hd y
-  have hcont : Continuous fun v => log (f y v) :=
-    (hd.continuous_right y).log fun v => (hl.pos y v).ne'
-  have i1 : Integrable fun v => (localMaxwellian f y v - f y v) * log (f y v) := by
-    simp only [sub_mul]
-    exact ((hMd.isGaussianBounded y).integrable_mul (hMd.continuous_right y) hpoly hcont).sub
-      ((hd.isGaussianBounded y).integrable_mul (hd.continuous_right y) hpoly hcont)
+  have i1 := integrable_sub_mul_log hd hl hn y
   have i2 : Integrable fun v => localMaxwellian f y v - f y v := by
     have h1 := (integrable_moment hMd (isPolyTest_const 1) y).sub
       (integrable_moment hd (isPolyTest_const 1) y)

@@ -183,7 +183,7 @@ private theorem partialDeriv_maxwellian {n θ : ℝ} (u v : Velocity) (i : Fin 3
 /-- **The first-order term**, with the time derivatives eliminated by Euler's equations:
 `f₁ = -τ M [(c_i c_j - |c|² δ_ij/3) ∂_j u_i / θ + (|c|²/(2θ) - 5/2) c_i ∂_i θ / θ]`
 with `c = v - u`. -/
-theorem firstOrderTerm_eq (hm : 0 < m) (h : SolvesEulerFields m g n u θ) (y : Event)
+theorem firstOrderTerm_eq (hm : m ≠ 0) (h : SolvesEulerFields m g n u θ) (y : Event)
     (v : Velocity) :
     firstOrderTerm τ g (maxwellianField n u θ) y v
       = -(τ y) * maxwellianField n u θ y v
@@ -194,7 +194,6 @@ theorem firstOrderTerm_eq (hm : 0 < m) (h : SolvesEulerFields m g n u θ) (y : E
   have hu := h.continuity.contDiff_velocity
   have hn0 := (h.density_pos y).ne'
   have hθ0 := (h.variance_pos y).ne'
-  have hm0 := hm.ne'
   -- the free motion is the material derivative with the velocity of the particle
   have hdir : ∀ F : ScalarField, partialDeriv 0 F y + ∑ i, v i * partialDeriv i.succ F y
       = materialDeriv u F y + ∑ i, (v i - u y i) * partialDeriv i.succ F y := by
@@ -231,7 +230,7 @@ theorem firstOrderTerm_eq (hm : 0 < m) (h : SolvesEulerFields m g n u θ) (y : E
       rw [← h1, materialDeriv]
       simp only [Fin.sum_univ_three]
       ring
-    have h7 := (mul_eq_zero.1 h6).resolve_left hm0
+    have h7 := (mul_eq_zero.1 h6).resolve_left hm
     linear_combination h7
   have hDu : ∀ i, materialDeriv u (fun z => u z i) y
       = -(θ y * partialDeriv i.succ n y + n y * partialDeriv i.succ θ y) / n y + g y i := by
@@ -245,7 +244,7 @@ theorem firstOrderTerm_eq (hm : 0 < m) (h : SolvesEulerFields m g n u θ) (y : E
       ring
     rw [h2] at h1
     field_simp
-    refine mul_left_cancel₀ hm0 ?_
+    refine mul_left_cancel₀ hm ?_
     linear_combination h1
   have hvel : ∀ i, partialDeriv i (maxwellianField n u θ y) v
       = maxwellianField n u θ y v * (-(v i - u y i) / θ y) := fun i =>
@@ -263,7 +262,7 @@ theorem firstOrderTerm_eq (hm : 0 < m) (h : SolvesEulerFields m g n u θ) (y : E
   ring
 
 /-- `f₁` in terms of the traceless velocity gradient and the temperature gradient. -/
-private theorem firstOrderTerm_eq_parts (hm : 0 < m) (h : SolvesEulerFields m g n u θ)
+private theorem firstOrderTerm_eq_parts (hm : m ≠ 0) (h : SolvesEulerFields m g n u θ)
     (y : Event) (v : Velocity) :
     firstOrderTerm τ g (maxwellianField n u θ) y v
       = -(τ y) * ((shearPart (shearMatrix u θ y) (v - u y)
@@ -288,7 +287,7 @@ private theorem firstOrderTerm_eq_parts (hm : 0 < m) (h : SolvesEulerFields m g 
 
 /-- **The first-order term carries no particles, momentum or energy**: `f₁` does not change the
 density, the velocity and the temperature that define `M`. -/
-theorem integral_firstOrderTerm_quadratic (hm : 0 < m) (h : SolvesEulerFields m g n u θ)
+theorem integral_firstOrderTerm_quadratic (hm : m ≠ 0) (h : SolvesEulerFields m g n u θ)
     (y : Event) (a : ℝ) (b : Velocity) (c : ℝ) :
     ∫ v, firstOrderTerm τ g (maxwellianField n u θ) y v
       * (a + b ⬝ᵥ v + c * radiusSq v) = 0 := by
@@ -366,7 +365,7 @@ theorem integral_firstOrderTerm_quadratic (hm : 0 < m) (h : SolvesEulerFields m 
 
 /-- **The viscous stress**: the momentum flux of `f₁` gives
 `σ_ij = p τ (∂_j u_i + ∂_i u_j - (2/3) δ_ij ∇·u)`. -/
-theorem stress_firstOrderTerm (hm : 0 < m) (h : SolvesEulerFields m g n u θ) (y : Event)
+theorem stress_firstOrderTerm (hm : m ≠ 0) (h : SolvesEulerFields m g n u θ) (y : Event)
     (i j : Fin 3) :
     -(m * ∫ v, (v i - u y i) * (v j - u y j)
         * firstOrderTerm τ g (maxwellianField n u θ) y v)
@@ -397,7 +396,7 @@ theorem stress_firstOrderTerm (hm : 0 < m) (h : SolvesEulerFields m g n u θ) (y
 the stress of `f₁` is the stress of a Newtonian fluid (`FluidDynamics/Viscous/`) with the shear
 viscosity `μ = p τ` and `lam = -(2/3) μ`, so that the bulk viscosity `lam + (2/3) μ` vanishes.
 The viscosities depend on the event. -/
-theorem newtonianStress_firstOrderTerm (hm : 0 < m) (h : SolvesEulerFields m g n u θ)
+theorem newtonianStress_firstOrderTerm (hm : m ≠ 0) (h : SolvesEulerFields m g n u θ)
     (y : Event) :
     kineticStress m (maxwellianField n u θ) y
         + Matrix.of (fun i j => -(m * ∫ v, (v i - u y i) * (v j - u y j)
@@ -415,14 +414,13 @@ theorem newtonianStress_firstOrderTerm (hm : 0 < m) (h : SolvesEulerFields m g n
 
 /-- **Fourier's law from kinetic theory**: the heat flux of `f₁` is `q = -κ ∇T` with the
 temperature `T = m θ` and the heat conductivity `κ = (5/2) p τ / m`. -/
-theorem heatFlux_firstOrderTerm (hm : 0 < m) (h : SolvesEulerFields m g n u θ) (y : Event)
+theorem heatFlux_firstOrderTerm (hm : m ≠ 0) (h : SolvesEulerFields m g n u θ) (y : Event)
     (i : Fin 3) :
     m / 2 * ∫ v, (v i - u y i) * radiusSq (v - u y)
         * firstOrderTerm τ g (maxwellianField n u θ) y v
       = -(5 / 2 * (m * n y * θ y * τ y) / m) * spatialGradient (fun z => m * θ z) y i := by
   have hθ := h.variance_pos y
   have hθ0 := hθ.ne'
-  have hm0 := hm.ne'
   have hr := continuous_radiusSq_sub (u y)
   have h1 := integral_odd_corr (n := n y) hθ (u y) (shearMatrix u θ y) (heatVector θ y)
     (fun v => (v i - u y i) * radiusSq (v - u y))
@@ -444,7 +442,7 @@ theorem heatFlux_firstOrderTerm (hm : 0 < m) (h : SolvesEulerFields m g n u θ) 
   field_simp
 
 /-- The heat flux of `f₁` obeys **Fourier's law** as `ContinuumMechanics` states it. -/
-theorem isFourierHeatFlux_firstOrderTerm (hm : 0 < m) (h : SolvesEulerFields m g n u θ) :
+theorem isFourierHeatFlux_firstOrderTerm (hm : m ≠ 0) (h : SolvesEulerFields m g n u θ) :
     IsFourierHeatFlux
       (fun y => (-(5 / 2 * (m * n y * θ y * τ y) / m)) • LinearMap.id)
       (fun y => m * θ y)

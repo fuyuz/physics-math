@@ -237,7 +237,7 @@ end Central
 
 /-! ### Regularity of the fields -/
 
-variable (hd : HasGaussianDecay f) (hn : ∀ y, 0 < numberDensity f y)
+variable (hd : HasGaussianDecay f) (hn : ∀ y, numberDensity f y ≠ 0)
 include hd
 
 theorem contDiff_numberDensity : ContDiff ℝ 1 (numberDensity f) := by
@@ -255,10 +255,10 @@ theorem contDiff_meanVelocity : ContDiff ℝ 1 (meanVelocity f) := by
   have e : (fun y => meanVelocity f y i)
       = fun y => moment f (fun v => v i) y / numberDensity f y := by
     funext y
-    rw [moment_apply_eq (hn y).ne', mul_div_cancel_left₀ _ (hn y).ne']
+    rw [moment_apply_eq (hn y), mul_div_cancel_left₀ _ (hn y)]
   rw [e]
   exact (contDiff_moment hd (isPolyTest_apply i)).div (contDiff_numberDensity hd)
-    fun y => (hn y).ne'
+    hn
 
 theorem contDiff_kineticStress (i j : Fin 3) :
     ContDiff ℝ 1 fun y => kineticStress m f y i j := by
@@ -266,7 +266,7 @@ theorem contDiff_kineticStress (i j : Fin 3) :
       = fun y => -(m * (moment f (fun v => v i * v j) y
           - numberDensity f y * meanVelocity f y i * meanVelocity f y j)) := by
     funext y
-    rw [moment_apply_mul_apply_eq hd (hn y).ne', kineticStress, Matrix.of_apply]
+    rw [moment_apply_mul_apply_eq hd (hn y), kineticStress, Matrix.of_apply]
     ring
   rw [e]
   have hu := fun k => contDiff_pi.1 (contDiff_meanVelocity hd hn) k
@@ -278,12 +278,12 @@ theorem contDiff_specificEnergy : ContDiff ℝ 1 (specificEnergy f) := by
       (moment f radiusSq y - numberDensity f y * radiusSq (meanVelocity f y))
         / (2 * numberDensity f y) := by
     funext y
-    rw [moment_radiusSq_eq hd (hn y).ne', specificEnergy, add_sub_cancel_left]
+    rw [moment_radiusSq_eq hd (hn y), specificEnergy, add_sub_cancel_left]
   rw [e]
   refine ((contDiff_moment hd isPolyTest_radiusSq).sub ((contDiff_numberDensity hd).mul
     (contDiff_radiusSq.comp (contDiff_meanVelocity hd hn)))).div
     (contDiff_const.mul (contDiff_numberDensity hd)) fun y => ?_
-  exact mul_ne_zero two_ne_zero (hn y).ne'
+  exact mul_ne_zero two_ne_zero (hn y)
 
 theorem contDiff_heatFlux : ContDiff ℝ 1 (heatFlux m f) := by
   refine contDiff_pi.2 fun j => ?_
@@ -295,8 +295,8 @@ theorem contDiff_heatFlux : ContDiff ℝ 1 (heatFlux m f) := by
         - 2 * ∑ i, meanVelocity f y i * (moment f (fun v => v i * v j) y
           - numberDensity f y * meanVelocity f y i * meanVelocity f y j)) := by
     funext y
-    simp only [moment_apply_mul_radiusSq_eq hd (hn y).ne', moment_radiusSq_eq hd (hn y).ne',
-      moment_apply_mul_apply_eq hd (hn y).ne', add_sub_cancel_left, heatFlux]
+    simp only [moment_apply_mul_radiusSq_eq hd (hn y), moment_radiusSq_eq hd (hn y),
+      moment_apply_mul_apply_eq hd (hn y), add_sub_cancel_left, heatFlux]
     ring
   rw [e]
   have hu := fun k => contDiff_pi.1 (contDiff_meanVelocity hd hn) k
@@ -329,7 +329,7 @@ theorem isMassConserved (m : ℝ) : IsMassConserved (massDensity m f) (meanVeloc
   have e0 : (moment f fun _ => 1) = numberDensity f := funext fun z => moment_one_eq
   have ej : ∀ j : Fin 3, (moment f fun v => v j)
       = fun z => numberDensity f z * meanVelocity f z j := fun j =>
-    funext fun z => moment_apply_eq (hn z).ne' j
+    funext fun z => moment_apply_eq (hn z) j
   simp only [h3, e0, mul_zero, Finset.sum_const_zero, zero_add, mul_one, hC.mass] at h
   simp only [ej] at h
   have d0 : partialDeriv 0 (massDensity m f) y = m * partialDeriv 0 (numberDensity f) y :=
@@ -352,14 +352,14 @@ theorem isMomentumBalanced (hg : Continuous g) :
   have e1 : (fun x => massDensity m f x * meanVelocity f x i)
       = fun x => m * moment f (fun v => v i) x := by
     funext x
-    rw [moment_apply_eq (hn x).ne', massDensity, mul_assoc]
+    rw [moment_apply_eq (hn x), massDensity, mul_assoc]
   have e2 : (fun x j => massDensity m f x * meanVelocity f x i * meanVelocity f x j
         - kineticStress m f x i j)
       = fun x j => m * moment f (fun v => v j * v i) x := by
     funext x j
     have h : (moment f fun v => v j * v i) = moment f fun v => v i * v j := by
       simp only [mul_comm]
-    rw [h, moment_apply_mul_apply_eq hd (hn x).ne', massDensity, kineticStress, Matrix.of_apply]
+    rw [h, moment_apply_mul_apply_eq hd (hn x), massDensity, kineticStress, Matrix.of_apply]
     ring
   have hM : ContDiff ℝ 1 fun x => m * moment f (fun v => v i) x :=
     contDiff_const.mul (contDiff_moment hd (isPolyTest_apply i))
@@ -418,7 +418,7 @@ theorem isEnergyBalanced (hg : Continuous g) :
         * (specificEnergy f x + 1 / 2 * ∑ i, meanVelocity f x i ^ 2))
       = fun x => m / 2 * moment f radiusSq x := by
     funext x
-    have h0 := (hn x).ne'
+    have h0 := hn x
     have hr : ∑ i, meanVelocity f x i ^ 2 = radiusSq (meanVelocity f x) := rfl
     rw [moment_radiusSq_eq hd h0, massDensity, specificEnergy, hr]
     field_simp
@@ -428,7 +428,7 @@ theorem isEnergyBalanced (hg : Continuous g) :
         - ∑ i, meanVelocity f x i * kineticStress m f x i j + heatFlux m f x j)
       = fun x j => m / 2 * moment f (fun v => v j * radiusSq v) x := by
     funext x j
-    have h0 := (hn x).ne'
+    have h0 := hn x
     have he := congrFun e1 x
     rw [he]
     have hσ : ∑ i, meanVelocity f x i * kineticStress m f x i j
@@ -460,7 +460,7 @@ theorem isEnergyBalanced (hg : Continuous g) :
     intro k
     have e : partialDeriv k (radiusSq (d := 3)) = fun v => 2 * v k :=
       funext fun v => partialDeriv_radiusSq k v
-    rw [e, ← moment_apply_eq (hn y).ne']
+    rw [e, ← moment_apply_eq (hn y)]
     simp only [moment, ← integral_const_mul]
     exact integral_congr_ae (Eventually.of_forall fun v => by ring)
   simp only [h3, hC.energy, add_zero] at h
@@ -486,7 +486,7 @@ theorem kineticPressure_eq (y : Event) :
     rw [← integral_finsetSum _ fun i _ => (integrable_central hd (y := y) i i _).2.2.1]
     refine integral_congr_ae (Eventually.of_forall fun v => ?_)
     simp only [radiusSq, Finset.sum_mul, sq, Pi.sub_apply]
-  have h0 := (hn y).ne'
+  have h0 := hn y
   have htr : (kineticStress m f y).trace = -(m * ∫ v, radiusSq (v - meanVelocity f y) * f y v) := by
     rw [h, Finset.mul_sum, ← Finset.sum_neg_distrib]
     rfl
