@@ -11,16 +11,16 @@ public import PhysicsMath.QuantumMechanics.ManyBody.Interaction
 A *local potential* of a finite lattice system is a family of operators `Φ Z`, one for every set
 `Z` of sites, with `Φ Z` supported on `Z` and `Φ ∅ = 0`; its operator is `∑ Z, Φ Z`. It is an
 `Interaction` without the condition that the terms are self-adjoint, so that commutators (see
-`Commutator.lean`) and antiderivatives of interactions are again potentials. It describes a particular system: it is an
-input, not a physical law.
+`Commutator.lean`) and antiderivatives of interactions are again potentials. It describes a
+particular system: it is an input, not a physical law.
 
 The *strength* of a potential with the weight `κ ≥ 0` is at most `c` if at every site `x`
 
   `∑_{Z ∋ x} e^{κ|Z|} ‖Φ Z‖ ≤ c`.
 
-Below `‖Φ‖_κ ≤ c` means this. The content is that `κ` and `c` can be chosen
-**independently of the number of sites**; all constants of this file are independent of it. Only the number of sites of a
-term is weighted, not its diameter, so no distance on the lattice is needed.
+Below `‖Φ‖_κ ≤ c` means this. The content is that `κ` and `c` can be chosen **independently of the
+number of sites**; all constants of this file are independent of it. Only the number of sites of
+a term is weighted, not its diameter, so no distance on the lattice is needed.
 
 ## Main definitions
 - `LocalPotential Q`: the potentials, a finite-dimensional normed space
@@ -63,6 +63,12 @@ variable (Q) in
 abbrev LocalPotential := ↥(localPotentials Q)
 
 namespace LocalPotential
+
+/-- The norm of the subspace; named so that it is found before the norms of subalgebras. -/
+noncomputable instance : NormedAddCommGroup (LocalPotential Q) :=
+  (localPotentials Q).normedAddCommGroup
+
+noncomputable instance : NormedSpace ℂ (LocalPotential Q) := (localPotentials Q).normedSpace
 
 /-- The potentials form a complete space. -/
 instance : CompleteSpace (LocalPotential Q) := FiniteDimensional.completeSpace ℂ _
@@ -122,6 +128,14 @@ theorem HasStrength.smul (a : ℂ) (h : Φ.HasStrength κ c) : (a • Φ).HasStr
     rw [mul_sum]
     refine sum_congr rfl fun Z _ => ?_
     rw [Submodule.coe_smul, Pi.smul_apply, norm_smul, mul_left_comm]
+
+theorem HasStrength.rsmul (r : ℝ) (h : Φ.HasStrength κ c) : (r • Φ).HasStrength κ (|r| * c) :=
+  fun x => by
+    refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left (h x) (abs_nonneg r))
+    rw [mul_sum]
+    refine sum_congr rfl fun Z _ => ?_
+    have e : (r • Φ).1 Z = r • Φ.1 Z := rfl
+    rw [e, norm_smul, Real.norm_eq_abs, mul_left_comm]
 
 theorem HasStrength.neg (h : Φ.HasStrength κ c) : (-Φ).HasStrength κ c := fun x => by
   simpa using h x
