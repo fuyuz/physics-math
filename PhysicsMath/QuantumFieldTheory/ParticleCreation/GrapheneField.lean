@@ -343,10 +343,19 @@ variable {F k : ℝ} {ψ₁ ψ₂ : ℝ → ℂ}
 comes in from the right, `ψ₁ - ψ₂ → 0` for `x → ∞`, has an incoming intensity `N` on the left and
 the intensity `e^(-π k²/F) N` on the right. -/
 theorem IsGrapheneEquation.transmission_constant_field
-    (h : IsGrapheneEquation k (fun x => F * x) ψ₁ ψ₂ univ) (hF : 0 < F) (hk : k ≠ 0)
+    (h : IsGrapheneEquation k (fun x => F * x) ψ₁ ψ₂ univ) (hF : 0 < F)
     (hout : Tendsto (fun x => ψ₁ x - ψ₂ x) atTop (𝓝 0)) :
     ∃ N : ℝ, Tendsto (fun x => ‖ψ₁ x + ψ₂ x‖ ^ 2) atBot (𝓝 N) ∧
       Tendsto (fun x => ‖ψ₁ x + ψ₂ x‖ ^ 2) atTop (𝓝 (pairProbability F k * N)) := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · -- at normal incidence the intensity is the same everywhere
+    have hc : ∀ x, ‖ψ₁ x + ψ₂ x‖ ^ 2 = ‖ψ₁ 0 + ψ₂ 0‖ ^ 2 := fun x => by
+      rw [h.norm_add_eq (by fun_prop) x]
+    have h1 : pairProbability F 0 = 1 := by simp [pairProbability]
+    refine ⟨‖ψ₁ 0 + ψ₂ 0‖ ^ 2, ?_, ?_⟩
+    · exact tendsto_const_nhds.congr fun x => (hc x).symm
+    · rw [h1, one_mul]
+      exact tendsto_const_nhds.congr fun x => (hc x).symm
   set r := √F with hr
   have hr0 : 0 < r := Real.sqrt_pos.2 hF
   have hr2 : r ^ 2 = F := Real.sq_sqrt hF.le

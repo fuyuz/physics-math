@@ -261,7 +261,7 @@ end Smooth
 /-- **The sudden approximation**: for monotone changes from `ω₁` to `ω₂` during times `ε → 0`, of
 a mode that is in the vacuum before, the number of quanta tends to `(ω₂ - ω₁)² / (4 ω₁ ω₂)`, the
 upper bound of `createdNumber_le_of_monotone`. -/
-theorem tendsto_createdNumber_sudden {ι : Type*} {l : Filter ι} (h₁ : 0 < w₁) (h₂ : 0 < w₂)
+theorem tendsto_createdNumber_sudden {ι : Type*} {l : Filter ι}
     {ω ω' : ι → ℝ → ℝ} {q p : ι → ℝ → ℂ} {ε : ι → ℝ} (hε : Tendsto ε l (𝓝 0))
     (hε0 : ∀ i, 0 ≤ ε i) (hω : ∀ i t, HasDerivAt (ω i) (ω' i t) t)
     (hω' : ∀ i, Continuous (ω' i)) (hpos : ∀ i t, 0 < ω i t)
@@ -270,6 +270,11 @@ theorem tendsto_createdNumber_sudden {ι : Type*} {l : Filter ι} (h₁ : 0 < w�
     (h0 : ∀ i, createdNumber w₁ (q i 0) (p i 0) = 0) :
     Tendsto (fun i => createdNumber w₂ (q i (ε i)) (p i (ε i))) l
       (𝓝 ((w₂ - w₁) ^ 2 / (4 * w₁ * w₂))) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  obtain ⟨i₀⟩ := l.nonempty_of_neBot
+  have h₁ : 0 < w₁ := ha i₀ ▸ hpos i₀ 0
+  have h₂ : 0 < w₂ := hb i₀ ▸ hpos i₀ (ε i₀)
   set m := min w₁ w₂ with hm
   set M := max w₁ w₂ with hM
   have hm0 : 0 < m := lt_min h₁ h₂
