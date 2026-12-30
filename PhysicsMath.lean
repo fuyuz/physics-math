@@ -39,6 +39,17 @@ public import PhysicsMath.Astrophysics.StructureFormation.Meszaros
 public import PhysicsMath.Astrophysics.StructureFormation.NewtonianCosmology
 public import PhysicsMath.Astrophysics.StructureFormation.Shell
 public import PhysicsMath.Astrophysics.StructureFormation.SphericalCollapse
+public import PhysicsMath.ClassicalFieldTheory.Solitons.Backlund
+public import PhysicsMath.ClassicalFieldTheory.Solitons.Boost
+public import PhysicsMath.ClassicalFieldTheory.Solitons.Derrick
+public import PhysicsMath.ClassicalFieldTheory.Solitons.JackiwRebbi
+public import PhysicsMath.ClassicalFieldTheory.Solitons.Quartic
+public import PhysicsMath.ClassicalFieldTheory.Solitons.QuarticFluctuations
+public import PhysicsMath.ClassicalFieldTheory.Solitons.ScalarField
+public import PhysicsMath.ClassicalFieldTheory.Solitons.SineGordonCollision
+public import PhysicsMath.ClassicalFieldTheory.Solitons.SineGordonEnergy
+public import PhysicsMath.ClassicalFieldTheory.Solitons.SineGordonSolutions
+public import PhysicsMath.ClassicalFieldTheory.Solitons.Stability
 public import PhysicsMath.ClassicalMechanics.Chaos.CatMap
 public import PhysicsMath.ClassicalMechanics.Chaos.CatMapMixing
 public import PhysicsMath.ClassicalMechanics.Chaos.Doubling
@@ -586,6 +597,13 @@ public import PhysicsMath.FluidDynamics.Viscous.Energy
 public import PhysicsMath.FluidDynamics.Viscous.Examples.ShearFlow
 public import PhysicsMath.FluidDynamics.Viscous.NavierStokes
 public import PhysicsMath.FluidDynamics.Viscous.Postulates
+public import PhysicsMath.GaugeTheory.Instantons.Ansatz
+public import PhysicsMath.GaugeTheory.Instantons.Bound
+public import PhysicsMath.GaugeTheory.Instantons.Duality
+public import PhysicsMath.GaugeTheory.Instantons.Instanton
+public import PhysicsMath.GaugeTheory.Instantons.PureGauge
+public import PhysicsMath.GaugeTheory.Instantons.Su2Fields
+public import PhysicsMath.GaugeTheory.Instantons.Theta
 public import PhysicsMath.GaugeTheory.Lattice.AreaLaw
 public import PhysicsMath.GaugeTheory.Lattice.Basic
 public import PhysicsMath.GaugeTheory.Lattice.Box
@@ -596,6 +614,9 @@ public import PhysicsMath.GaugeTheory.Lattice.IsingGauge
 public import PhysicsMath.GaugeTheory.Lattice.StrongCoupling
 public import PhysicsMath.GaugeTheory.Lattice.TwoDimensions.Peeling
 public import PhysicsMath.GaugeTheory.Lattice.TwoDimensions.Wilson
+public import PhysicsMath.GaugeTheory.Monopoles.Ansatz
+public import PhysicsMath.GaugeTheory.Monopoles.Bogomolny
+public import PhysicsMath.GaugeTheory.Monopoles.PrasadSommerfield
 public import PhysicsMath.GaugeTheory.YangMills.Basic
 public import PhysicsMath.GaugeTheory.YangMills.Classification
 public import PhysicsMath.GaugeTheory.YangMills.Conservation
@@ -736,6 +757,7 @@ public import PhysicsMath.Mathematics.DipoleHarmonic
 public import PhysicsMath.Mathematics.DirichletIntegral
 public import PhysicsMath.Mathematics.DiscIntegrals
 public import PhysicsMath.Mathematics.DrivenEquation
+public import PhysicsMath.Mathematics.DualTwoForm
 public import PhysicsMath.Mathematics.DysonSeries
 public import PhysicsMath.Mathematics.EigenprojectionFamily
 public import PhysicsMath.Mathematics.EigenvalueAbsSum
@@ -779,9 +801,11 @@ public import PhysicsMath.Mathematics.FinFourIntegral
 public import PhysicsMath.Mathematics.FiniteSteps
 public import PhysicsMath.Mathematics.FinsuppSeries
 public import PhysicsMath.Mathematics.FixedPointStability
+public import PhysicsMath.Mathematics.FlatFunctions
 public import PhysicsMath.Mathematics.FlowDerivative
 public import PhysicsMath.Mathematics.FlowVariation
 public import PhysicsMath.Mathematics.FormCounting
+public import PhysicsMath.Mathematics.FourArctan
 public import PhysicsMath.Mathematics.FourPointInequality
 public import PhysicsMath.Mathematics.FourierLpTwo
 public import PhysicsMath.Mathematics.FractionalSingularity
@@ -835,6 +859,7 @@ public import PhysicsMath.Mathematics.HomogeneousFunctions
 public import PhysicsMath.Mathematics.HomogeneousPolarCoordinates
 public import PhysicsMath.Mathematics.HorizontalLineIntegrals
 public import PhysicsMath.Mathematics.HyperbolicBounds
+public import PhysicsMath.Mathematics.HyperbolicLimits
 public import PhysicsMath.Mathematics.ImplicitMonotone
 public import PhysicsMath.Mathematics.InfraredIntegrals
 public import PhysicsMath.Mathematics.IntegralExponentials
@@ -980,6 +1005,7 @@ public import PhysicsMath.Mathematics.PoissonBracket
 public import PhysicsMath.Mathematics.PoissonConfigurations
 public import PhysicsMath.Mathematics.PoissonKernelIntegral
 public import PhysicsMath.Mathematics.PoissonMeasureBound
+public import PhysicsMath.Mathematics.PoissonMoments
 public import PhysicsMath.Mathematics.PoissonWeightLimit
 public import PhysicsMath.Mathematics.PolarCoordinatesThree
 public import PhysicsMath.Mathematics.PosSemidefMatrix
@@ -1031,6 +1057,8 @@ public import PhysicsMath.Mathematics.QuaternionicStructure
 public import PhysicsMath.Mathematics.RadialBallIntegrals
 public import PhysicsMath.Mathematics.RadialDerivative
 public import PhysicsMath.Mathematics.RadialFunctions
+public import PhysicsMath.Mathematics.RadialIntegralFour
+public import PhysicsMath.Mathematics.RadialIntegralThree
 public import PhysicsMath.Mathematics.RadialLaplacian
 public import PhysicsMath.Mathematics.RadialLaplacianPointwise
 public import PhysicsMath.Mathematics.RadialLintegralThree
@@ -1089,6 +1117,7 @@ public import PhysicsMath.Mathematics.SineBasis
 public import PhysicsMath.Mathematics.SineSquaredLaplace
 public import PhysicsMath.Mathematics.SingletTensors
 public import PhysicsMath.Mathematics.SingularValueDecomposition
+public import PhysicsMath.Mathematics.SinhProfiles
 public import PhysicsMath.Mathematics.Slices
 public import PhysicsMath.Mathematics.SmulVanishing
 public import PhysicsMath.Mathematics.SolidHarmonics
@@ -1138,6 +1167,7 @@ public import PhysicsMath.Mathematics.TanhPartialFractions
 public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.Mathematics.TensorMatrix
 public import PhysicsMath.Mathematics.TensorPowerOperators
+public import PhysicsMath.Mathematics.ThooftSymbols
 public import PhysicsMath.Mathematics.ThreeMomentumPhaseSpace
 public import PhysicsMath.Mathematics.TiltedGaussianMoments
 public import PhysicsMath.Mathematics.TimeAverage

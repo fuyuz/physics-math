@@ -43,7 +43,8 @@ namespace PhysicsMath.GaugeTheory.Monopoles
 
 variable {n : ℕ} {A : Potential n} {x : FourVector}
 
-/-- A potential that does not depend on `x⁰`. -/
+/-- A **static** potential: its derivative in `x⁰` vanishes. A differentiable potential then does
+not depend on `x⁰`. -/
 def IsStatic (A : Potential n) : Prop := ∀ x μ, partialDeriv 0 (fun y => A y μ) x = 0
 
 /-- The **Higgs field** `Φ = A₀`. -/

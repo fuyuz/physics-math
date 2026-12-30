@@ -72,6 +72,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Rotating black holes, maximal extensions, singularity theorems, Hawking's area theorem; emission of gravitational waves (quadrupole formula) and their energy | later | causal structure of Lorentzian manifolds |
 | Quantum fields in curved spacetime: Hawking's radiation from the field equation, the generalized second law | later | quantization on globally hyperbolic spacetimes |
 | Classical Yang–Mills theory with matrix gauge groups | done | |
+| Kinks, instantons and monopoles as classical fields: Bogomolny's bound, the kinks of the quartic and the sine-Gordon potential, their collisions, the breather, Derrick's theorem, the zero mode of Jackiw and Rebbi; self-dual fields, the instanton, 't Hooft's solutions with many centres, the vacuum angle in the dilute gas; the monopole of Prasad and Sommerfield | done | the field equations, the energies and the dilute gas are inputs |
+| Kinks, instantons and monopoles: the charge is an integer for every field of finite action, all self-dual fields (Atiyah, Drinfeld, Hitchin, Manin), the determinant of the fluctuations, vortices with gauge fields, monopoles with a Higgs potential, dyons, the fermion number of a kink, quantum corrections to masses | later | degree of maps between spheres; regularized determinants |
 | Unbounded observables, existence of the time evolution (Stone's theorem) | done | |
 | Continuous spectra, measurement of position and momentum, free particle on a line | done | |
 | Several commuting observables, particles in three dimensions | later | joint spectral measures |

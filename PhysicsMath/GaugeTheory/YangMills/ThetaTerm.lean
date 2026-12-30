@@ -13,8 +13,8 @@ Hence adding it to the Lagrangian density, with any constant factor `θ` (the "�
 change the action under variations of compact support, and so not the field equations. No physical
 assumption is used.
 
-In the quantum theory and for topologically nontrivial fields the θ term has physical effects; that
-is not covered here.
+In the quantum theory and for topologically nontrivial fields the θ term has physical effects; for
+a dilute gas of instantons see `Instantons/Theta.lean`.
 
 ## Main definitions
 - `pseudoscalarContract F`: `ε^μνρσ Re tr (F_μν F_ρσ)` with `ε^0123 = 1`

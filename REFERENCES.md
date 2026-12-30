@@ -483,6 +483,20 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | A. Kitaev, J. Preskill, *Topological entanglement entropy*, [Phys. Rev. Lett. 96, 110404 (2006)](https://doi.org/10.1103/PhysRevLett.96.110404) | The constant in the entropy | bibliographic data only |
 | M. Levin, X.-G. Wen, *Detecting topological order in a ground state wave function*, [Phys. Rev. Lett. 96, 110405 (2006)](https://doi.org/10.1103/PhysRevLett.96.110405) | The same | bibliographic data only |
 
+### Kinks, instantons and monopoles
+
+| Source | Used for | Read |
+|---|---|---|
+| E. B. Bogomolny, *The stability of classical solutions*, Sov. J. Nucl. Phys. 24, 449 (1976) | The bound of the energy and first-order equations: `ClassicalFieldTheory/Solitons/`, `GaugeTheory/Monopoles/` | bibliographic data only |
+| G. H. Derrick, *Comments on Nonlinear Wave Equations as Models for Elementary Particles*, [J. Math. Phys. 5, 1252 (1964)](https://doi.org/10.1063/1.1704233) | No static solitons of scalar fields in three dimensions | bibliographic data only |
+| J. K. Perring, T. H. R. Skyrme, *A model unified field equation*, [Nucl. Phys. 31, 550 (1962)](https://doi.org/10.1016/0029-5582%2862%2990774-5); M. J. Ablowitz, D. J. Kaup, A. C. Newell, H. Segur, *Method for Solving the Sine-Gordon Equation*, [Phys. Rev. Lett. 30, 1262 (1973)](https://doi.org/10.1103/PhysRevLett.30.1262) | Collisions of kinks, the Bäcklund transformation | bibliographic data only |
+| R. F. Dashen, B. Hasslacher, A. Neveu, *Nonperturbative methods and extended-hadron models in field theory. II. Two-dimensional models and extended hadrons*, [Phys. Rev. D 10, 4130 (1974)](https://doi.org/10.1103/PhysRevD.10.4130) | The quartic kink, its small oscillations, the breather | bibliographic data only |
+| R. Jackiw, C. Rebbi, *Solitons with fermion number ½*, [Phys. Rev. D 13, 3398 (1976)](https://doi.org/10.1103/PhysRevD.13.3398) | The state bound to a kink | bibliographic data only |
+| A. A. Belavin, A. M. Polyakov, A. S. Schwartz, Yu. S. Tyupkin, *Pseudoparticle solutions of the Yang-Mills equations*, [Phys. Lett. B 59, 85 (1975)](https://doi.org/10.1016/0370-2693%2875%2990163-X); G. 't Hooft, *Computation of the quantum effects due to a four-dimensional pseudoparticle*, [Phys. Rev. D 14, 3432 (1976)](https://doi.org/10.1103/PhysRevD.14.3432) | The instanton and the bound of the action: `GaugeTheory/Instantons/` | bibliographic data only |
+| R. Jackiw, C. Nohl, C. Rebbi, *Conformal properties of pseudoparticle configurations*, [Phys. Rev. D 15, 1642 (1977)](https://doi.org/10.1103/PhysRevD.15.1642) | Solutions with many centres | bibliographic data only |
+| C. G. Callan, R. F. Dashen, D. J. Gross, *The structure of the gauge theory vacuum*, [Phys. Lett. B 63, 334 (1976)](https://doi.org/10.1016/0370-2693%2876%2990277-X); R. Jackiw, C. Rebbi, *Vacuum Periodicity in a Yang-Mills Quantum Theory*, [Phys. Rev. Lett. 37, 172 (1976)](https://doi.org/10.1103/PhysRevLett.37.172) | The vacuum angle and the dilute gas | bibliographic data only |
+| G. 't Hooft, *Magnetic monopoles in unified gauge theories*, [Nucl. Phys. B 79, 276 (1974)](https://doi.org/10.1016/0550-3213%2874%2990486-6); M. K. Prasad, C. M. Sommerfield, *Exact Classical Solution for the 't Hooft Monopole and the Julia-Zee Dyon*, [Phys. Rev. Lett. 35, 760 (1975)](https://doi.org/10.1103/PhysRevLett.35.760) | The monopole | bibliographic data only |
+
 ### Lattice gauge theory
 
 | Source | Used for | Read |

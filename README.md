@@ -32,6 +32,9 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Stationary action under rigid motions of a body | Euler's equations, conservation of energy and angular momentum of a free body, stable and unstable axes of rotation; with gravity, precession and stability of the heavy top |
 | Stationary action for a pendulum whose support moves up and down; then small angles and a support with piecewise constant acceleration (inputs that describe the system) | The equation of the pendulum; fast shaking makes the upper position stable above a certain strength and not below it (Kapitza's criterion) |
 | Stationary action, with gauge symmetry or general covariance | Maxwell's equations, the Yang–Mills equations, Einstein's equations; from Maxwell's equations, the laws of electrostatics, retarded potentials, Poynting's theorem, propagation of the fields at the speed of light, Larmor's formula for the radiation of a dipole; the fields of a point charge in any motion slower than light (Liénard, Wiechert), the power and the momentum that it radiates, the loss of energy in a storage ring |
+| The field equation and the energy of a scalar field on a line with a given potential; a Dirac fermion whose mass depends on the place (inputs that describe the system) | Conservation of energy; the bound of Bogomolny; kinks move like relativistic particles and are stable to second order; for the quartic potential they are the only minimizers, can vibrate and let waves pass without reflection; no static solitons of scalar fields alone in three dimensions (Derrick); for the sine-Gordon equation two kinks that pass each other with a shift, and the breather; the state of zero energy bound to a kink (Jackiw and Rebbi) |
+| The Euclidean action of Yang and Mills, and the energy of static fields of Yang, Mills and Higgs without a potential (inputs that describe the system) | Self-dual and anti-self-dual fields solve the field equations; the action is at least `8π²/g²` times the absolute value of the charge, with equality exactly for these fields; the instanton of any size, solutions with many centres; the smooth monopole of Prasad and Sommerfield with the mass `4πv/g` |
+| Instantons as a dilute gas of independent events with a given fugacity (an approximation); an axion field with a given periodic potential | The energy of the vacuum as a function of the angle `θ`, its susceptibility, the splitting of two levels by tunnelling; the axion removes the angle |
 | Stationary action for the Dirac Lagrangian density, with matrices for which `(α·p + βm)² = p² + m²` | The Dirac equation, its gauge and Lorentz covariance, spin ½, a conserved current with a positive density, charge conjugation, the magnetic moment `g = 2` of the electron; in the field of a point charge (an input that describes the system) the bound states of the hydrogen atom with Sommerfeld's formula for the energies, the fine structure, and Schrödinger's levels as the nonrelativistic limit |
 | Gauge invariance survives quantization, in the form that the traces of the anomaly vanish, for a generation of quarks and leptons with couplings to a Higgs doublet (inputs that describe the system) | The hypercharges and electric charges of the Standard Model, up to the unit; the hydrogen atom is neutral |
 | Stationary action for a massive vector field, with the masses given by a Higgs field (an input that describes the system) | The Proca and Klein–Gordon equations; the ratio of the masses of the W and Z bosons, a massless photon, Goldstone's theorem for classical fields |
@@ -185,6 +188,8 @@ PhysicsMath/
 │   ├── RelativisticStars/           theory: equation of Tolman, Oppenheimer and Volkoff, Buchdahl's bound
 │   ├── StellarStructure/            hydrostatic equilibrium, polytropes, white dwarfs, Eddington's model
 │   └── StructureFormation/          Newtonian cosmology, Jeans' instability, growth of perturbations, collapse
+├── ClassicalFieldTheory/
+│   └── Solitons/                    kinks, Derrick's theorem, sine-Gordon collisions, a fermion bound to a kink
 ├── ClassicalMechanics/
 │   ├── Chaos/                       doubling, cat map, logistic map, equations of Lorenz, kicked rotor
 │   ├── Galilean/                    theory: L = a‖v‖² + b from Galilean symmetry
@@ -266,7 +271,9 @@ PhysicsMath/
 │   ├── Shocks/                      conservation laws, Rankine–Hugoniot, Burgers' equation
 │   └── Viscous/                     Navier–Stokes equations, viscous dissipation
 ├── GaugeTheory/
+│   ├── Instantons/                  self-dual fields, the bound of the action, the instanton, the vacuum angle
 │   ├── Lattice/                     Wilson's model, Elitzur's theorem, area law, two dimensions, Ising spins
+│   ├── Monopoles/                   static fields, Bogomolny's equation, the monopole of Prasad and Sommerfield
 │   └── YangMills/                   gauge fields, the Yang–Mills equations from stationary action
 ├── Mathematics/                     partial derivatives, integration by parts, integrals over boxes
 │   └── PseudoRiemannian/            metrics of any signature, covariant derivative, curvature
@@ -409,6 +416,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `Mathematics/` | Mathematical lemmas missing from Mathlib |
 | `Units/` | Units and dimensions |
 | `SpaceTime/` | Space and time |
+| `ClassicalFieldTheory/` | `Solitons/` |
 | `ClassicalMechanics/` | `Newtonian/`, `Lagrangian/`, `Hamiltonian/`, `Kepler/`, `Scattering/`, `Oscillations/`, `RigidBodies/`, `Chaos/` |
 | `ContinuumMechanics/` | What elastic bodies and fluids share |
 | `Elasticity/` | Elastic bodies |
@@ -420,7 +428,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `Relativity/` | `Special/`, `Dynamics/`, `General/`, `BlackHoles/`, `GravitationalWaves/`, `Cosmology/` |
 | `Astrophysics/` | `StellarStructure/`, `RadiativeTransfer/`, `RelativisticStars/`, `StructureFormation/` |
 | `QuantumMechanics/` | Quantum mechanics |
-| `GaugeTheory/` | Gauge theories, classical and on a lattice |
+| `GaugeTheory/` | `YangMills/`, `Instantons/`, `Monopoles/`, `Lattice/` |
 | `QuantumFieldTheory/` | `FockSpace/`, `FreeField/`, `Casimir/`, `FermionicFock/`, `DiracField/` |
 | `ParticlePhysics/` | `DiracEquation/`, `DecaysAndCollisions/`, `Anomalies/`, `ElectronSelfEnergy/`, `Electroweak/`, `FlavourMixing/`, `InfraredPhotons/`, `NeutralMesons/`, `Partons/`, `QuarkModel/`, `RadiativeCorrections/`, `Unification/`, `VacuumPolarization/`, `WeakBosons/` |
 | `NuclearPhysics/` | Nuclear physics |
