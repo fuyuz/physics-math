@@ -96,6 +96,72 @@ private theorem hasDerivAt_log_selfEnergyDelta_sq (m M x V : ℝ)
     ring
   exact (h1.log h).congr_deriv (div_eq_mul_inv _ _)
 
+private theorem selfEnergyDelta_pos_of_lt_threshold (hm : 0 < m) (hM : 0 ≤ M) {P : ℝ}
+    (hP : P < (m + M) ^ 2) {M' : ℝ} (hM' : M ≤ M') {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+    0 < selfEnergyDelta m M' P x := by
+  obtain ⟨c, hc, hlow⟩ := exists_mul_sq_le_selfEnergyDelta hm hM (Or.inl hP)
+  exact (mul_pos hc (pow_pos (sub_pos.2 hx.2) 2)).trans_le
+    ((hlow x (Ioo_subset_Icc_self hx)).trans (selfEnergyDelta_mono_mass _ _ hM hM' hx.1.le))
+
+/-- A bound on the derivative of the integrand of `σ(W)` that holds for all `V² < P₁`. -/
+private theorem norm_deriv_selfEnergyIntegrand_le (hm : 0 < m) (hM : 0 ≤ M) (hΛ : M ≤ Λ)
+    {P₁ P₂ V x : ℝ} (h12 : P₁ < P₂) (h2T : P₂ < (m + M) ^ 2) (hV : V ^ 2 < P₁)
+    (hx0 : x ∈ Ioo (0 : ℝ) 1) :
+    ‖-x * selfEnergyLog m M Λ (V ^ 2) x + (2 * m - x * V) * (2 * V * (x * (1 - x)))
+        * ((selfEnergyDelta m M (V ^ 2) x)⁻¹ - (selfEnergyDelta m Λ (V ^ 2) x)⁻¹)‖
+      ≤ (|Real.log (selfEnergyDelta m Λ P₁ x)| + |Real.log (selfEnergyDelta m Λ 0 x)|)
+        + (|Real.log (selfEnergyDelta m M P₁ x)| + |Real.log (selfEnergyDelta m M 0 x)|)
+        + (2 * m + √P₁) * (2 * √P₁) * (2 * (P₂ - P₁)⁻¹) := by
+  set L : ℝ → ℝ → ℝ := fun M' x => |Real.log (selfEnergyDelta m M' P₁ x)|
+      + |Real.log (selfEnergyDelta m M' 0 x)| with hL
+  change _ ≤ L Λ x + L M x + (2 * m + √P₁) * (2 * √P₁) * (2 * (P₂ - P₁)⁻¹)
+  set R : ℝ := Real.sqrt P₁ with hR
+  have hpos : ∀ M' : ℝ, M ≤ M' → 0 < selfEnergyDelta m M' P₁ x := fun M' hM' =>
+    selfEnergyDelta_pos_of_lt_threshold hm hM (h12.trans h2T) hM' hx0
+  have hx' := Ioo_subset_Icc_self hx0
+  have hxx : 0 ≤ x * (1 - x) := mul_nonneg hx'.1 (sub_nonneg.2 hx'.2)
+  have hVR : |V| ≤ R := by
+    rw [hR, ← Real.sqrt_sq_eq_abs]
+    exact Real.sqrt_le_sqrt hV.le
+  have hR0 : 0 ≤ R := Real.sqrt_nonneg _
+  have hΔ : ∀ M' : ℝ, M ≤ M' → 0 < selfEnergyDelta m M' (V ^ 2) x := fun M' hM' =>
+    (hpos M' hM').trans_le (selfEnergyDelta_anti _ _ hx' hV.le)
+  have hlogb : ∀ M' : ℝ, M ≤ M' → |Real.log (selfEnergyDelta m M' (V ^ 2) x)| ≤ L M' x :=
+    fun M' hM' => abs_log_le_add_abs_log (hpos M' hM')
+      (selfEnergyDelta_anti _ _ hx' hV.le) (selfEnergyDelta_anti _ _ hx' (sq_nonneg V))
+  have hinv : ∀ M' : ℝ, M ≤ M' →
+      x * (1 - x) * |(selfEnergyDelta m M' (V ^ 2) x)⁻¹| ≤ (P₂ - P₁)⁻¹ := by
+    intro M' hM'
+    have hP2 : P₂ < (m + M') ^ 2 :=
+      h2T.trans_le (pow_le_pow_left₀ (by linarith) (by linarith) 2)
+    rw [abs_of_pos (inv_pos.2 (hΔ M' hM'))]
+    exact (mul_inv_selfEnergyDelta_le hm (hM.trans hM') hP2 (hV.trans h12) hx'
+      (hΔ M' hM')).trans (inv_anti₀ (sub_pos.2 h12) (by linarith))
+  rw [Real.norm_eq_abs]
+  refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+  · rw [abs_mul, abs_neg, abs_of_nonneg hx'.1, selfEnergyLog]
+    refine (mul_le_of_le_one_left (abs_nonneg _) hx'.2).trans ((abs_sub _ _).trans ?_)
+    exact add_le_add (hlogb Λ hΛ) (hlogb M le_rfl)
+  · have h2m : |2 * m - x * V| ≤ 2 * m + R := by
+      refine (abs_sub _ _).trans (add_le_add (abs_of_pos (by positivity)).le ?_)
+      rw [abs_mul, abs_of_nonneg hx'.1]
+      exact (mul_le_of_le_one_left (abs_nonneg _) hx'.2).trans hVR
+    have hdiff : x * (1 - x) * |(selfEnergyDelta m M (V ^ 2) x)⁻¹
+        - (selfEnergyDelta m Λ (V ^ 2) x)⁻¹| ≤ 2 * (P₂ - P₁)⁻¹ := by
+      refine (mul_le_mul_of_nonneg_left (abs_sub _ _) hxx).trans ?_
+      rw [mul_add, two_mul]
+      exact add_le_add (hinv M le_rfl) (hinv Λ hΛ)
+    have e : |(2 * m - x * V) * (2 * V * (x * (1 - x)))
+        * ((selfEnergyDelta m M (V ^ 2) x)⁻¹ - (selfEnergyDelta m Λ (V ^ 2) x)⁻¹)|
+        = |2 * m - x * V| * (2 * |V|) * (x * (1 - x) * |(selfEnergyDelta m M (V ^ 2) x)⁻¹
+          - (selfEnergyDelta m Λ (V ^ 2) x)⁻¹|) := by
+      rw [abs_mul, abs_mul, abs_mul (2 * V), abs_mul 2 V, abs_of_nonneg hxx,
+        abs_two]
+      ring
+    rw [e]
+    exact mul_le_mul (mul_le_mul h2m (mul_le_mul_of_nonneg_left hVR two_pos.le)
+      (by positivity) (by positivity)) hdiff (mul_nonneg hxx (abs_nonneg _)) (by positivity)
+
 /-- **`σ` is differentiable below the threshold**, with the derivative `selfEnergySlope`. -/
 theorem hasDerivAt_selfEnergyOnShell (α : ℝ) (hm : 0 < m) (hM : 0 ≤ M) (hΛ : M ≤ Λ) {W : ℝ}
     (hW : W ^ 2 < (m + M) ^ 2) :
@@ -116,11 +182,8 @@ theorem hasDerivAt_selfEnergyOnShell (α : ℝ) (hm : 0 < m) (hM : 0 ≤ M) (hΛ
       selfEnergyOnShell_eq_integral α hm hM hΛ (Or.inl (hV.trans hP₁T))
   refine HasDerivAt.congr_of_eventuallyEq ?_ (Filter.eventually_of_mem hsn hF)
   refine HasDerivAt.const_mul (α / (2 * π)) ?_
-  have hpos : ∀ M' : ℝ, M ≤ M' → ∀ x ∈ Ioo (0 : ℝ) 1, 0 < selfEnergyDelta m M' P₁ x := by
-    intro M' hM' x hx
-    obtain ⟨c, hc, hlow⟩ := exists_mul_sq_le_selfEnergyDelta hm hM (Or.inl hP₁T)
-    exact (mul_pos hc (pow_pos (sub_pos.2 hx.2) 2)).trans_le
-      ((hlow x (Ioo_subset_Icc_self hx)).trans (selfEnergyDelta_mono_mass _ _ hM hM' hx.1.le))
+  have hpos : ∀ M' : ℝ, M ≤ M' → ∀ x ∈ Ioo (0 : ℝ) 1, 0 < selfEnergyDelta m M' P₁ x :=
+    fun M' hM' x hx => selfEnergyDelta_pos_of_lt_threshold hm hM hP₁T hM' hx
   set G : ℝ → ℝ → ℝ := fun V x => -x * selfEnergyLog m M Λ (V ^ 2) x
     + (2 * m - x * V) * (2 * V * (x * (1 - x)))
       * ((selfEnergyDelta m M (V ^ 2) x)⁻¹ - (selfEnergyDelta m Λ (V ^ 2) x)⁻¹) with hG
@@ -154,50 +217,7 @@ theorem hasDerivAt_selfEnergyOnShell (α : ℝ) (hm : 0 < m) (hM : 0 ≤ M) (hΛ
     (intervalIntegrable_selfEnergyLog hm hM hΛ (Or.inl hW) (by fun_prop))
     hGm.aestronglyMeasurable ?_ hbi ?_).2
   · filter_upwards [ae_Ioo_of_uIoc (zero_le_one' ℝ)] with x hx h V (hV : V ^ 2 < P₁)
-    have hx0 := hx h
-    have hx' := Ioo_subset_Icc_self hx0
-    have hxx : 0 ≤ x * (1 - x) := mul_nonneg hx'.1 (sub_nonneg.2 hx'.2)
-    have hVR : |V| ≤ R := by
-      rw [hR, ← Real.sqrt_sq_eq_abs]
-      exact Real.sqrt_le_sqrt hV.le
-    have hR0 : 0 ≤ R := Real.sqrt_nonneg _
-    have hΔ : ∀ M' : ℝ, M ≤ M' → 0 < selfEnergyDelta m M' (V ^ 2) x := fun M' hM' =>
-      (hpos M' hM' x hx0).trans_le (selfEnergyDelta_anti _ _ hx' hV.le)
-    have hlogb : ∀ M' : ℝ, M ≤ M' → |Real.log (selfEnergyDelta m M' (V ^ 2) x)| ≤ L M' x :=
-      fun M' hM' => abs_log_le_add_abs_log (hpos M' hM' x hx0)
-        (selfEnergyDelta_anti _ _ hx' hV.le) (selfEnergyDelta_anti _ _ hx' (sq_nonneg V))
-    have hinv : ∀ M' : ℝ, M ≤ M' →
-        x * (1 - x) * |(selfEnergyDelta m M' (V ^ 2) x)⁻¹| ≤ (P₂ - P₁)⁻¹ := by
-      intro M' hM'
-      have hP2 : P₂ < (m + M') ^ 2 :=
-        h2T.trans_le (pow_le_pow_left₀ (by linarith) (by linarith) 2)
-      rw [abs_of_pos (inv_pos.2 (hΔ M' hM'))]
-      exact (mul_inv_selfEnergyDelta_le hm (hM.trans hM') hP2 (hV.trans h12) hx'
-        (hΔ M' hM')).trans (inv_anti₀ (sub_pos.2 h12) (by linarith))
-    rw [Real.norm_eq_abs, hG, hbound]
-    refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-    · rw [abs_mul, abs_neg, abs_of_nonneg hx'.1, selfEnergyLog]
-      refine (mul_le_of_le_one_left (abs_nonneg _) hx'.2).trans ((abs_sub _ _).trans ?_)
-      exact add_le_add (hlogb Λ hΛ) (hlogb M le_rfl)
-    · have h2m : |2 * m - x * V| ≤ 2 * m + R := by
-        refine (abs_sub _ _).trans (add_le_add (abs_of_pos (by positivity)).le ?_)
-        rw [abs_mul, abs_of_nonneg hx'.1]
-        exact (mul_le_of_le_one_left (abs_nonneg _) hx'.2).trans hVR
-      have hdiff : x * (1 - x) * |(selfEnergyDelta m M (V ^ 2) x)⁻¹
-          - (selfEnergyDelta m Λ (V ^ 2) x)⁻¹| ≤ 2 * (P₂ - P₁)⁻¹ := by
-        refine (mul_le_mul_of_nonneg_left (abs_sub _ _) hxx).trans ?_
-        rw [mul_add, two_mul]
-        exact add_le_add (hinv M le_rfl) (hinv Λ hΛ)
-      have e : |(2 * m - x * V) * (2 * V * (x * (1 - x)))
-          * ((selfEnergyDelta m M (V ^ 2) x)⁻¹ - (selfEnergyDelta m Λ (V ^ 2) x)⁻¹)|
-          = |2 * m - x * V| * (2 * |V|) * (x * (1 - x) * |(selfEnergyDelta m M (V ^ 2) x)⁻¹
-            - (selfEnergyDelta m Λ (V ^ 2) x)⁻¹|) := by
-        rw [abs_mul, abs_mul, abs_mul (2 * V), abs_mul 2 V, abs_of_nonneg hxx,
-          abs_two]
-        ring
-      rw [e]
-      exact mul_le_mul (mul_le_mul h2m (mul_le_mul_of_nonneg_left hVR two_pos.le)
-        (by positivity) (by positivity)) hdiff (mul_nonneg hxx (abs_nonneg _)) (by positivity)
+    exact norm_deriv_selfEnergyIntegrand_le hm hM hΛ h12 h2T hV (hx h)
   · filter_upwards [ae_Ioo_of_uIoc (zero_le_one' ℝ)] with x hx h V (hV : V ^ 2 < P₁)
     have hx0 := hx h
     have hd : ∀ M' : ℝ, M ≤ M' → HasDerivAt
