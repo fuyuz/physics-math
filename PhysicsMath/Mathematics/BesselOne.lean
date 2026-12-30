@@ -1,8 +1,7 @@
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.SeriesBounds
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import PhysicsMath.Mathematics.CosineMoments
 
 /-!
 # Bessel's integral of order one, and its first zero
@@ -81,12 +80,8 @@ private theorem integral_cos_sq_mul_sin_pow (n : ℕ) :
     refine integral_congr fun θ _ => ?_
     rw [cos_sq']
     ring
-  have h2 : ∫ θ in (0 : ℝ)..2 * π, sin θ ^ (n + 2)
-      = (n + 1) / (n + 2) * ∫ θ in (0 : ℝ)..2 * π, sin θ ^ n := by
-    rw [integral_sin_pow]
-    simp
   have hn : (n : ℝ) + 2 ≠ 0 := by positivity
-  rw [h, h2]
+  rw [h, integral_sin_pow_add_two_two_pi]
   field_simp
   ring
 
@@ -100,10 +95,8 @@ private theorem integral_moments :
     ∧ (∫ θ in (0 : ℝ)..2 * π, cos θ ^ 2 * sin θ ^ 10) = 21 * π / 512
     ∧ (∫ θ in (0 : ℝ)..2 * π, cos θ ^ 2 * sin θ ^ 12) = 33 * π / 1024 := by
   have step : ∀ (n : ℕ) (c : ℝ), ∫ θ in (0 : ℝ)..2 * π, sin θ ^ n = c →
-      ∫ θ in (0 : ℝ)..2 * π, sin θ ^ (n + 2) = (n + 1) / (n + 2) * c := by
-    intro n c h
-    rw [integral_sin_pow, h]
-    simp
+      ∫ θ in (0 : ℝ)..2 * π, sin θ ^ (n + 2) = (n + 1) / (n + 2) * c := fun n c h => by
+    rw [integral_sin_pow_add_two_two_pi, h]
   have h0 : ∫ θ in (0 : ℝ)..2 * π, sin θ ^ 0 = 2 * π := by simp
   have h2 : ∫ θ in (0 : ℝ)..2 * π, sin θ ^ 2 = π :=
     (step 0 _ h0).trans (by push_cast; ring)
@@ -130,12 +123,9 @@ private theorem integral_cos_sq_mul_polynomial (a : ℕ → ℝ) (N : ℕ) :
   exact integral_congr fun θ _ => by ring
 
 private theorem taylor_ten_le_cos (x : ℝ) :
-    ∑ m ∈ Finset.range 6, (-1) ^ m / (2 * m)! * x ^ (2 * m) ≤ cos x := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp [Finset.sum_range_succ]
-  have h := sum_lt_cos hx (n := 6) (by decide) (by norm_num)
-  refine le_of_eq_of_le (Finset.sum_congr rfl fun m _ => ?_) h.le
-  ring
+    ∑ m ∈ Finset.range 6, (-1) ^ m / (2 * m)! * x ^ (2 * m) ≤ cos x :=
+  le_of_eq_of_le (Finset.sum_congr rfl fun m _ => by ring)
+    (sum_le_cos x (by decide) (by norm_num))
 
 private theorem cos_le_taylor_twelve (x : ℝ) :
     cos x ≤ ∑ m ∈ Finset.range 7, (-1) ^ m / (2 * m)! * x ^ (2 * m) := by
