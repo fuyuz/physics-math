@@ -172,6 +172,19 @@ private theorem tendsto_of_pos (hħ : 0 < ħ) (hv : 0 < v) (hE : Continuous E₀
 
 namespace IsLinearSweep
 
+/-- **The total probability is conserved.** -/
+theorem norm_eq (hχ : IsLinearSweep ħ v V E₀ χ₁ χ₂) (t u : ℝ) :
+    ‖χ₁ t‖ ^ 2 + ‖χ₂ t‖ ^ 2 = ‖χ₁ u‖ ^ 2 + ‖χ₂ u‖ ^ 2 := by
+  have h : ∀ x, HasDerivAt (fun t => conj (χ₁ t) * χ₁ t + conj (χ₂ t) * χ₂ t) 0 x := fun x => by
+    refine (((hχ.first x).star.mul (hχ.first x)).add
+      ((hχ.second x).star.mul (hχ.second x))).congr_deriv ?_
+    simp only [star_def, map_mul, map_neg, map_add, map_sub, conj_I, conj_conj, map_div₀,
+      conj_ofReal, map_ofNat]
+    ring
+  have hc := is_const_of_deriv_eq_zero (fun x => (h x).differentiableAt) (fun x => (h x).deriv) t u
+  simp only [conj_mul'] at hc
+  exact_mod_cast hc
+
 /-- **The formula of Landau and Zener**: a system that starts in the first state stays in it with
 the probability `e^(-2π|V|²/(ħ|v|))`. -/
 theorem tendsto_of_start_first (hχ : IsLinearSweep ħ v V E₀ χ₁ χ₂) (hħ : 0 < ħ) (hv : v ≠ 0)
