@@ -293,7 +293,21 @@ theorem isFaddeevComponent_hyperProduct {s E : ℝ} (hs : s ≠ 0)
     have h : HasDerivAt (fun θ => s * θ) s θ := by
       simpa using (hasDerivAt_id θ).const_mul s
     exact (h.cosh.const_mul s).congr_deriv (by ring)
-  refine ⟨fun p hp => ContDiffAt.contDiffWithinAt ?_, fun a b ha hb => ?_⟩
+  refine ⟨fun p hp => ContDiffAt.contDiffWithinAt ?_, fun a b ha hb => ?_, fun a ha => ?_⟩
+  rotate_left 2
+  · have r : ContinuousAt (fun b : ℝ => √(a ^ 2 + b ^ 2)) 0 := by fun_prop
+    have e : √(a ^ 2 + (0 : ℝ) ^ 2) = a := by
+      rw [zero_pow two_ne_zero, add_zero, sqrt_sq ha.le]
+    have cf : ContinuousAt f (√(a ^ 2 + (0 : ℝ) ^ 2)) := by
+      rw [e]
+      exact (hf a ha).continuousAt
+    have t : ContinuousAt (fun b : ℝ => sinh (s * arctan (b / a))) 0 :=
+      continuous_sinh.continuousAt.comp (continuousAt_const.mul
+        (continuous_arctan.continuousAt.comp (continuousAt_id.div_const a)))
+    have h := ((cf.comp_of_eq r rfl).mul t).tendsto
+    simp only [Pi.mul_apply, Function.comp_apply, zero_div, arctan_zero, mul_zero, sinh_zero]
+      at h
+    exact h.mono_left nhdsWithin_le_nhds
   · have h1 : 0 < p.1 := hp.1
     have h0 : 0 < p.1 ^ 2 + p.2 ^ 2 := by positivity
     have r : ContDiffAt ℝ 2 (fun p : ℝ × ℝ => √(p.1 ^ 2 + p.2 ^ 2)) p :=

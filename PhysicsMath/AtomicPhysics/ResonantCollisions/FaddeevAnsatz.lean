@@ -141,18 +141,26 @@ theorem faddeevWave_exchange (χ : ℝ → ℝ → ℝ) (x₁ x₂ x₃ : Fin 3 
 /-! ### The free equation -/
 
 /-- A function `χ(a, b)` of the two lengths that is twice continuously differentiable for
-`a, b > 0` and solves `χ_aa + χ_bb = -Eχ` there. -/
+`a, b > 0`, solves `χ_aa + χ_bb = -Eχ` there and vanishes as `b → 0`, so that `ψ` has no source at
+`ρ = 0`. -/
 structure IsFaddeevComponent (E : ℝ) (χ : ℝ → ℝ → ℝ) : Prop where
   /-- `χ` is twice continuously differentiable. -/
   contDiffOn : ContDiffOn ℝ 2 (Function.uncurry χ) (Ioi 0 ×ˢ Ioi 0)
   /-- The equation in the two lengths. -/
   equation : ∀ a b, 0 < a → 0 < b →
     deriv (deriv fun x => χ x b) a + deriv (deriv fun y => χ a y) b = -E * χ a b
+  /-- The regularity condition `χ(a, 0) = 0`. -/
+  boundary : ∀ a, 0 < a → Tendsto (χ a) (𝓝[>] 0) (𝓝 0)
 
 /-- An example: a product of two sine waves. -/
 theorem isFaddeevComponent_sin (k q : ℝ) :
     IsFaddeevComponent (k ^ 2 + q ^ 2) fun a b => sin (k * a) * sin (q * b) := by
-  refine ⟨by unfold Function.uncurry; fun_prop, fun a b _ _ => ?_⟩
+  refine ⟨by unfold Function.uncurry; fun_prop, fun a b _ _ => ?_, fun a _ => ?_⟩
+  swap
+  · have c : Continuous fun b => sin (k * a) * sin (q * b) := by fun_prop
+    have h := c.tendsto 0
+    rw [mul_zero, sin_zero, mul_zero] at h
+    exact h.mono_left nhdsWithin_le_nhds
   have s : ∀ c x : ℝ, HasDerivAt (fun x => sin (c * x)) (c * cos (c * x)) x := fun c x => by
     have h : HasDerivAt (fun x => c * x) c x := by
       simpa using (hasDerivAt_id x).const_mul c
