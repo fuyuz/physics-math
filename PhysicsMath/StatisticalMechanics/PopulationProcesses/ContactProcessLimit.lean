@@ -227,7 +227,8 @@ theorem limits_do_not_commute_contact (hlam : 1 < lam)
         rw [sub_zero]
         exact mul_le_of_le_one_right ((hd n t ht).nonneg A) (hfrac n A)
       refine (sum_le_sum fun A _ => h1 A).trans_eq ?_
-      rw [sum_sub_distrib, (hd n t ht).sum_eq_one, sum_ite_eq' Finset.univ ∅, ite_eq_left (Finset.mem_univ _)]
+      rw [sum_sub_distrib, (hd n t ht).sum_eq_one, sum_ite_eq' Finset.univ ∅,
+        ite_eq_left (Finset.mem_univ _)]
   · obtain ⟨C, hC⟩ := kurtz_contact hlam0 (solvesMeanField_meanFieldSolution hlam one_pos)
       (hx0.symm ▸ zero_le_one) 0 t
     refine tendsto_sum_mul_of_sum_mul_sq_le (C := C) (V := fun n : ℕ => ((n + 1 : ℕ) : ℝ))
