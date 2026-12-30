@@ -72,6 +72,24 @@ noncomputable def diracCoulombHamiltonian (M ζ : ℝ) (u : Space → SpinorInde
   (∑ i, (diracGamma 0 * spatialGamma i) *ᵥ ((-I) • partialDeriv i u y))
     + (M : ℂ) • (diracGamma 0 *ᵥ u y) - ((ζ / radius y : ℝ) : ℂ) • u y
 
+theorem diracCoulombHamiltonian_add {u v : Space → SpinorIndex → ℂ} {y : Space}
+    (hu : DifferentiableAt ℝ u y) (hv : DifferentiableAt ℝ v y) :
+    diracCoulombHamiltonian M ζ (u + v) y
+      = diracCoulombHamiltonian M ζ u y + diracCoulombHamiltonian M ζ v y := by
+  have h : ∀ i, partialDeriv i (u + v) y = partialDeriv i u y + partialDeriv i v y := fun i =>
+    partialDeriv_add hu hv
+  simp only [diracCoulombHamiltonian, h, Pi.add_apply, smul_add, mulVec_add,
+    Finset.sum_add_distrib]
+  abel
+
+theorem diracCoulombHamiltonian_const_smul {u : Space → SpinorIndex → ℂ} {y : Space}
+    (hu : DifferentiableAt ℝ u y) (c : ℂ) :
+    diracCoulombHamiltonian M ζ (c • u) y = c • diracCoulombHamiltonian M ζ u y := by
+  have h : ∀ i, partialDeriv i (c • u) y = c • partialDeriv i u y := fun i => by
+    rw [partialDeriv, fderiv_const_smul hu, _root_.smul_apply, partialDeriv]
+  simp only [diracCoulombHamiltonian, h, Pi.smul_apply, smul_comm _ c, mulVec_smul,
+    ← Finset.smul_sum, smul_sub, smul_add]
+
 /-- The Dirac equation in the Coulomb field depends on the charges only through their product:
 `q Q = -4π ζ`, for the electron and a nucleus of charge `Z e` this is `ζ = Z e²/4π = Z α`. -/
 theorem diracResidual_coulomb_eq {m : Type*} [Fintype m] (γ : Fin 4 → Matrix m m ℂ) {q Q : ℝ}
