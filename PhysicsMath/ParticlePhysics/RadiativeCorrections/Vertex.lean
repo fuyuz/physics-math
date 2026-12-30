@@ -149,7 +149,8 @@ theorem vertexCorrection_eq {γ : Fin 4 → Matrix n n ℂ} (h : IsGammaFamily �
   set P : FourVector := fourMomentum m p with hP
   set P' : FourVector := fourMomentum m p' with hP'
   set q2 : ℝ := momentumTransfer m p p' with hq2
-  have hq2' : minkowski (P' - P) (P' - P) = q2 := rfl
+  have hq2' : minkowski (P' - P) (P' - P) = q2 := by
+    rw [hq2, momentumTransfer, hP, hP']
   set V := diracBar γ u' (γ μ) u with hV
   set S := diracBar γ u' 1 u with hS
   set G := diracBar γ u' ((2 * (m : ℂ))⁻¹ • pauliMatrixOf γ (P' - P) μ) u with hG
@@ -194,7 +195,8 @@ theorem vertexCorrection_eq {γ : Fin 4 → Matrix n n ℂ} (h : IsGammaFamily �
         = -2 * V * A₁ r - 2 * G * A₂ r - 2 * ((m : ℂ) * ((P' μ - P μ : ℝ) : ℂ) * S) * A₃ r := by
     intro r
     have hdr : ((feynmanMass m M q2 r.1 r.2 : ℂ) - ε * I)⁻¹
-        - ((feynmanMass m Λ q2 r.1 r.2 : ℂ) - ε * I)⁻¹ = d r := rfl
+        - ((feynmanMass m Λ q2 r.1 r.2 : ℂ) - ε * I)⁻¹ = d r := by
+      simp only [hd, regulatedPole]
     rw [hdr, vertexAmplitude_loopShift h hu hu', hq2', ← hV, ← hS]
     simp only [hA₁, hA₂, hA₃]
     push_cast at gordon ⊢
