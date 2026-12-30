@@ -3,8 +3,7 @@ module
 public import PhysicsMath.FluidDynamics.Shocks.Burgers
 public import PhysicsMath.FluidDynamics.Shocks.Characteristics
 public import PhysicsMath.FluidDynamics.Sound.Nonlinear.Riemann
-public import PhysicsMath.Mathematics.ImplicitDerivative
-public import PhysicsMath.Mathematics.UniqueZero
+public import PhysicsMath.Mathematics.CharacteristicFoot
 
 /-!
 # Simple waves: a wave of finite amplitude with a falling part breaks
@@ -36,7 +35,7 @@ Waves with both invariants varying, the shock after the time of breaking.
 
 @[expose] public section
 
-open Set Real Filter Asymptotics PhysicsMath.Mathematics
+open Set Real Filter PhysicsMath.Mathematics
 open PhysicsMath.FluidDynamics.Shocks
 open scoped Topology
 
@@ -264,132 +263,17 @@ theorem exists_simpleWave {c₀ M : ℝ} {F : ℝ → ℝ} (hK : 0 < K) (hγ : 1
   have hd : ∀ y, HasDerivAt w₀ (w₀' y) y := fun y =>
     (((hF.differentiable one_ne_zero y).hasDerivAt).const_mul _).const_add _
   have hdc : Continuous w₀' := continuous_const.mul (hF.continuous_deriv le_rfl)
-  have hwc : Continuous w₀ := continuous_iff_continuousAt.2 fun y => (hd y).continuousAt
   have hbound : ∀ y, |w₀' y| ≤ (γ + 1) / 2 * M := fun y => by
     rw [hw₀', abs_mul, abs_of_pos (by linarith : 0 < (γ + 1) / 2)]
     exact mul_le_mul_of_nonneg_left (hF' y) (by linarith)
-  -- the slope of `y ↦ y + t w₀ y`
-  set m : ℝ → ℝ := fun t => 1 - |t| * ((γ + 1) / 2 * M) with hm
-  have hm0 : ∀ t ∈ Ioo (-τ) τ, 0 < m t := fun t ht => by
-    have h1 : |t| < τ := abs_lt.2 ht
-    have h2 := mul_lt_mul_of_pos_right h1 (show 0 < (γ + 1) / 2 * M by positivity)
-    have h3 : τ * ((γ + 1) / 2 * M) = 1 := by
-      simp only [τ]
-      field_simp
-    exact sub_pos.2 (h2.trans_eq h3)
-  have hden : ∀ t ∈ Ioo (-τ) τ, ∀ y, 0 < 1 + t * w₀' y := fun t ht y => by
-    have h1 : |t * w₀' y| ≤ |t| * ((γ + 1) / 2 * M) := by
-      rw [abs_mul]
-      exact mul_le_mul_of_nonneg_left (hbound y) (abs_nonneg _)
-    have h2 := hm0 t ht
-    simp only [hm] at h2
-    linarith [neg_abs_le (t * w₀' y)]
-  have hslope : ∀ t a b, a ≤ b → m t * (b - a) ≤ (b + t * w₀ b) - (a + t * w₀ a) := by
-    intro t a b hab
-    have hlip : |w₀ b - w₀ a| ≤ (γ + 1) / 2 * M * (b - a) := by
-      have h := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (s := univ) (f := w₀)
-        (f' := w₀') (C := (γ + 1) / 2 * M) (fun y _ => (hd y).hasDerivWithinAt)
-        (fun y _ => hbound y) convex_univ (mem_univ a) (mem_univ b)
-      rwa [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 hab)] at h
-    have h1 : |t * (w₀ b - w₀ a)| ≤ |t| * ((γ + 1) / 2 * M * (b - a)) := by
-      rw [abs_mul]
-      exact mul_le_mul_of_nonneg_left hlip (abs_nonneg _)
-    simp only [hm]
-    linarith [neg_abs_le (t * (w₀ b - w₀ a))]
-  have hex : ∀ p : ℝ × ℝ, p.1 ∈ Ioo (-τ) τ → ∃! y, y + p.1 * w₀ y - p.2 = 0 := fun p hp =>
-    existsUnique_eq_zero_of_le_slope (hm0 _ hp)
-      ((continuous_id.add (continuous_const.mul hwc)).sub continuous_const)
-      fun a b hab => (hslope p.1 a b hab).trans_eq (by ring)
-  -- the foot of the characteristic
-  set Y : ℝ × ℝ → ℝ := fun p => Classical.epsilon fun y => y + p.1 * w₀ y - p.2 = 0 with hY
-  have hYs : ∀ p : ℝ × ℝ, p.1 ∈ Ioo (-τ) τ → Y p + p.1 * w₀ (Y p) - p.2 = 0 := fun p hp =>
-    Classical.epsilon_spec (hex p hp).exists
-  have hYu : ∀ p : ℝ × ℝ, p.1 ∈ Ioo (-τ) τ → ∀ y, y + p.1 * w₀ y = p.2 → Y p = y :=
-    fun p hp y hy => (hex p hp).unique (hYs p hp) (sub_eq_zero.2 hy)
+  have hL : 0 < (γ + 1) / 2 * M := by positivity
+  have hLτ : ((γ + 1) / 2 * M)⁻¹ = τ := by
+    simp only [τ]
+    field_simp
+  obtain ⟨Y, hYs, hYu, hden, hYd, hY1⟩ := exists_characteristicFoot hd hdc hL hbound
+  rw [hLτ] at hYs hYu hden hYd hY1
   set S : Set (ℝ × ℝ) := Ioo (-τ) τ ×ˢ univ with hS
   have hSo : IsOpen S := isOpen_Ioo.prod isOpen_univ
-  set DY : ℝ × ℝ → (ℝ × ℝ →L[ℝ] ℝ) := fun p =>
-    (1 + p.1 * w₀' (Y p))⁻¹ • (ContinuousLinearMap.snd ℝ ℝ ℝ
-      - w₀ (Y p) • ContinuousLinearMap.fst ℝ ℝ ℝ) with hDY
-  have hYd : ∀ p ∈ S, HasFDerivAt Y (DY p) p := by
-    intro p hp
-    have hp1 : p.1 ∈ Ioo (-τ) τ := hp.1
-    have hev : ∀ᶠ q : ℝ × ℝ in 𝓝 p, q.1 ∈ Ioo (-τ) τ :=
-      continuous_fst.continuousAt.eventually_mem (isOpen_Ioo.mem_nhds hp1)
-    have hO : (fun q => Y q - Y p) =O[𝓝 p] fun q => q - p := by
-      have hmc : Continuous m := by fun_prop
-      have hmev : ∀ᶠ q : ℝ × ℝ in 𝓝 p, m p.1 / 2 < m q.1 :=
-        (hmc.comp continuous_fst).continuousAt.eventually_const_lt
-          (half_lt_self (hm0 _ hp1))
-      refine IsBigO.of_bound ((|w₀ (Y p)| + 1) / (m p.1 / 2)) ?_
-      filter_upwards [hev, hmev] with q hq hmq
-      have h1 : m q.1 * |Y q - Y p| ≤ |(Y p + q.1 * w₀ (Y p)) - q.2| := by
-        have hq0 := hYs q hq
-        have hm' := (hm0 _ hq).le
-        rcases le_total (Y p) (Y q) with h | h
-        · have h2 := hslope q.1 _ _ h
-          rw [abs_of_nonneg (sub_nonneg.2 h)]
-          exact h2.trans ((by linarith : _ = -(Y p + q.1 * w₀ (Y p) - q.2)).le.trans
-            (neg_le_abs _))
-        · have h2 := hslope q.1 _ _ h
-          rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 h)]
-          exact h2.trans ((by linarith : _ = Y p + q.1 * w₀ (Y p) - q.2).le.trans (le_abs_self _))
-      have h3 : |(Y p + q.1 * w₀ (Y p)) - q.2| ≤ (|w₀ (Y p)| + 1) * ‖q - p‖ := by
-        have e : (Y p + q.1 * w₀ (Y p)) - q.2 = (q.1 - p.1) * w₀ (Y p) - (q.2 - p.2) := by
-          linear_combination hYs p hp1
-        have ha : |q.1 - p.1| ≤ ‖q - p‖ := norm_fst_le (q - p)
-        have hb : |q.2 - p.2| ≤ ‖q - p‖ := norm_snd_le (q - p)
-        rw [e]
-        refine (abs_sub _ _).trans ?_
-        rw [abs_mul, add_mul, one_mul, mul_comm |w₀ (Y p)|]
-        exact add_le_add (mul_le_mul_of_nonneg_right ha (abs_nonneg _)) hb
-      rw [Real.norm_eq_abs, div_mul_eq_mul_div, le_div_iff₀ (half_pos (hm0 _ hp1)), mul_comm]
-      exact (mul_le_mul_of_nonneg_right hmq.le (abs_nonneg _)).trans (h1.trans h3)
-    have hG : HasFDerivAt (fun q : (ℝ × ℝ) × ℝ => q.2 + q.1.1 * w₀ q.2 - q.1.2)
-        (ContinuousLinearMap.snd ℝ (ℝ × ℝ) ℝ
-          + (p.1 • (w₀' (Y p) • ContinuousLinearMap.snd ℝ (ℝ × ℝ) ℝ)
-            + w₀ (Y p) • (ContinuousLinearMap.fst ℝ ℝ ℝ).comp
-              (ContinuousLinearMap.fst ℝ (ℝ × ℝ) ℝ))
-          - (ContinuousLinearMap.snd ℝ ℝ ℝ).comp (ContinuousLinearMap.fst ℝ (ℝ × ℝ) ℝ))
-        (p, Y p) := by
-      have h1 : HasFDerivAt (fun q : (ℝ × ℝ) × ℝ => q.1.1)
-          ((ContinuousLinearMap.fst ℝ ℝ ℝ).comp (ContinuousLinearMap.fst ℝ (ℝ × ℝ) ℝ))
-          (p, Y p) := (hasFDerivAt_fst (𝕜 := ℝ)).comp (p, Y p) hasFDerivAt_fst
-      have h2 : HasFDerivAt (fun q : (ℝ × ℝ) × ℝ => q.1.2)
-          ((ContinuousLinearMap.snd ℝ ℝ ℝ).comp (ContinuousLinearMap.fst ℝ (ℝ × ℝ) ℝ))
-          (p, Y p) := (hasFDerivAt_snd (𝕜 := ℝ)).comp (p, Y p) hasFDerivAt_fst
-      have h3 : HasFDerivAt (fun q : (ℝ × ℝ) × ℝ => w₀ q.2)
-          (w₀' (Y p) • ContinuousLinearMap.snd ℝ (ℝ × ℝ) ℝ) (p, Y p) :=
-        HasDerivAt.comp_hasFDerivAt (f := Prod.snd) (h₂ := w₀) (p, Y p) (hd (Y p))
-          hasFDerivAt_snd
-      exact (hasFDerivAt_snd.add (h1.mul h3)).sub h2
-    have hL : ∀ (v : ℝ × ℝ) (y : ℝ), (ContinuousLinearMap.snd ℝ (ℝ × ℝ) ℝ
-          + (p.1 • (w₀' (Y p) • ContinuousLinearMap.snd ℝ (ℝ × ℝ) ℝ)
-            + w₀ (Y p) • (ContinuousLinearMap.fst ℝ ℝ ℝ).comp
-              (ContinuousLinearMap.fst ℝ (ℝ × ℝ) ℝ))
-          - (ContinuousLinearMap.snd ℝ ℝ ℝ).comp (ContinuousLinearMap.fst ℝ (ℝ × ℝ) ℝ))
-        (v, y) = (1 + p.1 * w₀' (Y p)) * y + w₀ (Y p) * v.1 - v.2 := fun v y => by
-      simp
-      ring
-    have hL1 := hL 0 1
-    simp only [mul_one, Prod.fst_zero, Prod.snd_zero, mul_zero, add_zero, sub_zero] at hL1
-    have h := hasFDerivAt_of_implicit (Y := Y) hG hO (hev.mono fun q hq => hYs q hq)
-      (hL1.trans_ne (hden _ hp1 _).ne')
-    refine h.congr_fderiv (ContinuousLinearMap.ext fun v => ?_)
-    rw [smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply, hL1, hL]
-    simp only [hDY, mul_zero, zero_add, smul_apply, sub_apply,
-      ContinuousLinearMap.coe_snd', ContinuousLinearMap.coe_fst', smul_eq_mul]
-    ring
-  have hYc : ContinuousOn Y S := fun p hp => (hYd p hp).continuousAt.continuousWithinAt
-  have hY1 : ContDiffOn ℝ 1 Y S := by
-    rw [show (1 : WithTop ℕ∞) = 0 + 1 from rfl, contDiffOn_succ_iff_fderiv_of_isOpen hSo]
-    refine ⟨fun p hp => (hYd p hp).differentiableAt.differentiableWithinAt, by simp,
-      contDiffOn_zero.2 ?_⟩
-    refine ContinuousOn.congr (f := DY) ?_ fun p hp => (hYd p hp).fderiv
-    have h1 : ContinuousOn (fun p => w₀' (Y p)) S := hdc.comp_continuousOn hYc
-    have h2 : ContinuousOn (fun p => w₀ (Y p)) S := hwc.comp_continuousOn hYc
-    exact ((continuousOn_const.add (continuousOn_fst.mul h1)).inv₀
-      fun p hp => (hden _ hp.1 _).ne').smul (continuousOn_const.sub (h2.smul continuousOn_const))
   set w : ℝ → ℝ → ℝ := fun t x => w₀ (Y (t, x)) with hw
   have hwC : ContDiffOn ℝ 1 ↿w S := by
     have h : ContDiff ℝ 1 w₀ := contDiff_const.add (contDiff_const.mul hF)
@@ -413,9 +297,9 @@ theorem exists_simpleWave {c₀ M : ℝ} {F : ℝ → ℝ} (hK : 0 < K) (hγ : 1
       ((hasDerivAt_const x t).prodMk (hasDerivAt_id x))
     constructor
     · refine ((hd _).comp t h1).congr_deriv ?_
-      simp [hDY]
+      simp
     · refine ((hd _).comp x h2).congr_deriv ?_
-      simp [hDY]
+      simp
   have hb : ∀ t x, (t, x) ∈ S → BurgersAt 0 0 w t x := fun t x hm => by
     obtain ⟨h1, h2⟩ := hwt t x hm
     simp only [BurgersAt, h1.deriv, h2.deriv, zero_mul, Pi.zero_apply, add_zero]
@@ -425,7 +309,7 @@ theorem exists_simpleWave {c₀ M : ℝ} {F : ℝ → ℝ} (hK : 0 < K) (hγ : 1
     (fun t x _ => hFY _) hb
   refine ⟨_, _, hflow, fun x => ?_, fun t x hm => (hprop t x hm).2.1, fun x₀ hx₀ => ?_⟩
   · have h0 : Y (0, x) = x :=
-      hYu (0, x) ⟨neg_neg_of_pos hτ, hτ⟩ x (by simp)
+      hYu (0, x) ⟨⟨neg_neg_of_pos hτ, hτ⟩, mem_univ _⟩ x (by simp)
     simp only [hw, h0, hw₀, hJ]
     field_simp
     ring
@@ -438,7 +322,7 @@ theorem exists_simpleWave {c₀ M : ℝ} {F : ℝ → ℝ} (hK : 0 < K) (hγ : 1
           (x₀ + t * w₀ x₀) := by
       filter_upwards [hmem] with t ht
       have htI : t ∈ Ioo (-τ) τ := ⟨(neg_neg_of_pos hτ).trans ht.1, ht.2⟩
-      have hY0 : Y (t, x₀ + t * w₀ x₀) = x₀ := hYu (t, x₀ + t * w₀ x₀) htI x₀ rfl
+      have hY0 : Y (t, x₀ + t * w₀ x₀) = x₀ := hYu (t, x₀ + t * w₀ x₀) ⟨htI, mem_univ _⟩ x₀ rfl
       have h := (hwt t (x₀ + t * w₀ x₀) ⟨htI, mem_univ _⟩).2
       rw [hY0] at h
       have h' := ((((h.sub_const J).const_mul ((γ - 1) / (γ + 1))).const_mul 2).div_const
