@@ -41,6 +41,82 @@ namespace PhysicsMath.FluidDynamics.ShearFlows
 
 variable {lam mu ρ₀ h L₁ L₂ G S T : ℝ} {V : ℝ → ℝ} {v : VectorField} {p : ScalarField}
 
+/-- The production by a shear `V'` with `|V'| ≤ S` between two walls is bounded by the dissipation
+of the disturbance: `|∫ V' w₁w₃| ≤ S h²/(2√2π²) ∫ ((∂₃w₁)² + 2 (∂₃w₃)²)` if `w₁, w₃ = 0` at the
+walls. -/
+private theorem abs_layerIntegral_shear_le {w : VectorField} {s : ℝ} (hL₁ : 0 ≤ L₁)
+    (hL₂ : 0 ≤ L₂) (hh : 0 < h) (hV : ContDiff ℝ 1 V) (hwj : ∀ j, ContDiff ℝ 1 fun y => w y j)
+    (w00 : ∀ x y, w (layerPoint s x y 0) 0 = 0) (w0h : ∀ x y, w (layerPoint s x y h) 0 = 0)
+    (w20 : ∀ x y, w (layerPoint s x y 0) 2 = 0) (w2h : ∀ x y, w (layerPoint s x y h) 2 = 0)
+    (hS : ∀ z ∈ Icc 0 h, |deriv V z| ≤ S) :
+    |layerIntegral L₁ L₂ h (fun x => deriv V (x 3) * (w x 0 * w x 2)) s|
+      ≤ S * h ^ 2 / (2 * √2 * π ^ 2)
+        * (layerIntegral L₁ L₂ h (fun x => partialDeriv 3 (fun y => w y 0) x ^ 2) s
+          + 2 * layerIntegral L₁ L₂ h (fun x => partialDeriv 3 (fun y => w y 2) x ^ 2) s) := by
+  have s2 : (0 : ℝ) < √2 := by positivity
+  have ss : √2 * √2 = 2 := Real.mul_self_sqrt (by norm_num)
+  have hS0 : 0 ≤ S := (abs_nonneg _).trans (hS 0 (left_mem_Icc.2 hh.le))
+  have cn : ∀ j : Fin 3, Continuous fun x => w x j ^ 2 := fun j => (hwj j).continuous.pow 2
+  set A := layerIntegral L₁ L₂ h (fun x => partialDeriv 3 (fun y => w y 0) x ^ 2) s with hA
+  set B := layerIntegral L₁ L₂ h (fun x => partialDeriv 3 (fun y => w y 2) x ^ 2) s with hB
+  set N := fun j : Fin 3 => layerIntegral L₁ L₂ h (fun x => w x j ^ 2) s with hN
+  have wir : ∀ j : Fin 3, (∀ x y, w (layerPoint s x y 0) j = 0) →
+      (∀ x y, w (layerPoint s x y h) j = 0) → (π / h) ^ 2 * N j
+        ≤ layerIntegral L₁ L₂ h (fun x => partialDeriv 3 (fun y => w y j) x ^ 2) s :=
+    fun j b0 bh => wirtinger_layer hL₁ hL₂ hh (hwj j) b0 bh
+  set σ : ℝ := √2 / 2 with hσ
+  have hσ0 : 0 < σ := by positivity
+  have prod : |layerIntegral L₁ L₂ h (fun x => deriv V (x 3) * (w x 0 * w x 2)) s|
+      ≤ S / 2 * (σ * N 0 + σ⁻¹ * N 2) := by
+    have cR : Continuous fun x : Event => deriv V (x 3) * (w x 0 * w x 2) :=
+      ((hV.continuous_deriv le_rfl).comp (continuous_apply 3)).mul
+        ((hwj 0).continuous.mul (hwj 2).continuous)
+    have c0 : Continuous fun x => σ * w x 0 ^ 2 := continuous_const.mul (cn 0)
+    have c2 : Continuous fun x => σ⁻¹ * w x 2 ^ 2 := continuous_const.mul (cn 2)
+    have cM : Continuous fun x => S / 2 * (σ * w x 0 ^ 2 + σ⁻¹ * w x 2 ^ 2) :=
+      continuous_const.mul (c0.add c2)
+    have eM : layerIntegral L₁ L₂ h (fun x => S / 2 * (σ * w x 0 ^ 2 + σ⁻¹ * w x 2 ^ 2)) s
+        = S / 2 * (σ * N 0 + σ⁻¹ * N 2) := by
+      rw [layerIntegral_const_mul, layerIntegral_add c0 c2, layerIntegral_const_mul,
+        layerIntegral_const_mul]
+    have pt : ∀ x y, ∀ z ∈ Icc 0 h,
+        |deriv V (layerPoint s x y z 3) * (w (layerPoint s x y z) 0 * w (layerPoint s x y z) 2)|
+          ≤ S / 2 * (σ * w (layerPoint s x y z) 0 ^ 2 + σ⁻¹ * w (layerPoint s x y z) 2 ^ 2) := by
+      intro x y z hz
+      set a := w (layerPoint s x y z) 0
+      set b := w (layerPoint s x y z) 2
+      have young : |a * b| ≤ (σ * a ^ 2 + σ⁻¹ * b ^ 2) / 2 := by
+        have e : (σ * a ^ 2 + σ⁻¹ * b ^ 2) / 2 - |a * b|
+            = (σ * |a| - |b|) ^ 2 / (2 * σ) := by
+          rw [abs_mul, ← sq_abs a, ← sq_abs b]
+          field_simp
+          ring
+        have : 0 ≤ (σ * |a| - |b|) ^ 2 / (2 * σ) := by positivity
+        linarith
+      rw [abs_mul]
+      refine (mul_le_mul (hS z hz) young (abs_nonneg _) hS0).trans_eq ?_
+      ring
+    have m1 := layerIntegral_mono (t := s) hL₁ hL₂ hh.le cR cM fun x y z hz =>
+      (le_abs_self _).trans (pt x y z hz)
+    have cR' : Continuous fun x : Event => -(deriv V (x 3) * (w x 0 * w x 2)) := cR.neg
+    have m2 := layerIntegral_mono (t := s) hL₁ hL₂ hh.le cR' cM fun x y z hz =>
+      (neg_le_abs _).trans (pt x y z hz)
+    rw [layerIntegral_neg] at m2
+    rw [eM] at m1 m2
+    exact abs_le.2 ⟨by linarith, m1⟩
+  have hk : 0 < (π / h) ^ 2 := by positivity
+  have h0 := mul_le_mul_of_nonneg_left (wir 0 w00 w0h) hσ0.le
+  have h2 := mul_le_mul_of_nonneg_left (wir 2 w20 w2h) (inv_nonneg.2 hσ0.le)
+  have h3 : (π / h) ^ 2 * (S / 2 * (σ * N 0 + σ⁻¹ * N 2)) ≤ S / 2 * (σ * A + σ⁻¹ * B) := by
+    have := mul_le_mul_of_nonneg_left (add_le_add h0 h2) (show 0 ≤ S / 2 by positivity)
+    linear_combination this
+  have e : S / 2 * (σ * A + σ⁻¹ * B)
+      = (π / h) ^ 2 * (S * h ^ 2 / (2 * √2 * π ^ 2) * (A + 2 * B)) := by
+    rw [hσ]
+    field_simp
+    linear_combination (S * A) * ss
+  exact prod.trans (le_of_mul_le_mul_left (h3.trans_eq e) hk)
+
 /-- **Serrin's theorem** for a parallel flow between plates: if `|V'| ≤ S` and
 `S h²/ν < 2√2π²`, every other solution with the same force and the same velocities of the plates
 approaches `V e₁` exponentially in the mean square, however far from it it starts. -/
@@ -61,7 +137,6 @@ theorem serrin_decay
   set ν := mu / ρ₀ with hν
   have hν0 : 0 < ν := div_pos hmu hρ
   have s2 : (0 : ℝ) < √2 := by positivity
-  have ss : √2 * √2 = 2 := Real.mul_self_sqrt (by norm_num)
   have hS0 : 0 ≤ S := (abs_nonneg _).trans (hS 0 (left_mem_Icc.2 hh.le))
   set r := S * h ^ 2 / ν / (2 * √2 * π ^ 2) with hr
   have hr1 : r < 1 := by
@@ -105,60 +180,15 @@ theorem serrin_decay
     have h1 := le_layerIntegral_gradSq hh.le hL₁ hL₂ hwc pw hdivw
     rwa [layerIntegral_add (c2B.fun_add (c3 0)) (c3 1), layerIntegral_add c2B (c3 0),
       layerIntegral_const_mul] at h1
-  -- the production of the disturbance by the shear
-  set σ : ℝ := √2 / 2 with hσ
-  have hσ0 : 0 < σ := by positivity
-  have prod : |layerIntegral L₁ L₂ h (fun x => deriv V (x 3) * (w x 0 * w x 2)) s|
-      ≤ S / 2 * (σ * N 0 + σ⁻¹ * N 2) := by
-    have cR : Continuous fun x : Event => deriv V (x 3) * (w x 0 * w x 2) :=
-      ((hV.continuous_deriv one_le_two).comp (continuous_apply 3)).mul
-        ((hwj 0).continuous.mul (hwj 2).continuous)
-    have c0 : Continuous fun x => σ * w x 0 ^ 2 := continuous_const.mul (cn 0)
-    have c2 : Continuous fun x => σ⁻¹ * w x 2 ^ 2 := continuous_const.mul (cn 2)
-    have cM : Continuous fun x => S / 2 * (σ * w x 0 ^ 2 + σ⁻¹ * w x 2 ^ 2) :=
-      continuous_const.mul (c0.add c2)
-    have eM : layerIntegral L₁ L₂ h (fun x => S / 2 * (σ * w x 0 ^ 2 + σ⁻¹ * w x 2 ^ 2)) s
-        = S / 2 * (σ * N 0 + σ⁻¹ * N 2) := by
-      rw [layerIntegral_const_mul, layerIntegral_add c0 c2, layerIntegral_const_mul,
-        layerIntegral_const_mul]
-    have pt : ∀ x y, ∀ z ∈ Icc 0 h,
-        |deriv V (layerPoint s x y z 3) * (w (layerPoint s x y z) 0 * w (layerPoint s x y z) 2)|
-          ≤ S / 2 * (σ * w (layerPoint s x y z) 0 ^ 2 + σ⁻¹ * w (layerPoint s x y z) 2 ^ 2) := by
-      intro x y z hz
-      set a := w (layerPoint s x y z) 0
-      set b := w (layerPoint s x y z) 2
-      have young : |a * b| ≤ (σ * a ^ 2 + σ⁻¹ * b ^ 2) / 2 := by
-        have e : (σ * a ^ 2 + σ⁻¹ * b ^ 2) / 2 - |a * b|
-            = (σ * |a| - |b|) ^ 2 / (2 * σ) := by
-          rw [abs_mul, ← sq_abs a, ← sq_abs b]
-          field_simp
-          ring
-        have : 0 ≤ (σ * |a| - |b|) ^ 2 / (2 * σ) := by positivity
-        linarith
-      rw [abs_mul]
-      refine (mul_le_mul (hS z hz) young (abs_nonneg _) hS0).trans_eq ?_
-      ring
-    have m1 := layerIntegral_mono (t := s) hL₁ hL₂ hh.le cR cM fun x y z hz =>
-      (le_abs_self _).trans (pt x y z hz)
-    have cR' : Continuous fun x : Event => -(deriv V (x 3) * (w x 0 * w x 2)) := cR.neg
-    have m2 := layerIntegral_mono (t := s) hL₁ hL₂ hh.le cR' cM fun x y z hz =>
-      (neg_le_abs _).trans (pt x y z hz)
-    rw [layerIntegral_neg] at m2
-    rw [eM] at m1 m2
-    exact abs_le.2 ⟨by linarith, m1⟩
-  have hk : 0 < (π / h) ^ 2 := by positivity
   have prod' : |layerIntegral L₁ L₂ h (fun x => deriv V (x 3) * (w x 0 * w x 2)) s|
       ≤ r * ν * (A + 2 * B) := by
-    have h0 := mul_le_mul_of_nonneg_left (wir 0) hσ0.le
-    have h2 := mul_le_mul_of_nonneg_left (wir 2) (inv_nonneg.2 hσ0.le)
-    have h3 : (π / h) ^ 2 * (S / 2 * (σ * N 0 + σ⁻¹ * N 2)) ≤ S / 2 * (σ * A + σ⁻¹ * B) := by
-      have := mul_le_mul_of_nonneg_left (add_le_add h0 h2) (show 0 ≤ S / 2 by positivity)
-      linear_combination this
-    have e : S / 2 * (σ * A + σ⁻¹ * B) = (π / h) ^ 2 * (r * ν * (A + 2 * B)) := by
-      rw [hσ, hr]
+    have e : r * ν = S * h ^ 2 / (2 * √2 * π ^ 2) := by
+      rw [hr]
       field_simp
-      linear_combination (S * A) * ss
-    exact prod.trans (le_of_mul_le_mul_left (h3.trans_eq e) hk)
+    rw [e]
+    exact abs_layerIntegral_shear_le hL₁ hL₂ hh (hV.of_le one_le_two) hwj
+      (fun x y => wall0 x y 0) (fun x y => wallh x y 0) (fun x y => wall0 x y 2)
+      (fun x y => wallh x y 2) hS
   have norm : (π / h) ^ 2 * (N 0 + N 1 + N 2) ≤ layerIntegral L₁ L₂ h (gradSq w) s := by
     have h1 := wir 0
     have h2 := wir 1
