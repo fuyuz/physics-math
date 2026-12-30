@@ -171,7 +171,7 @@ private theorem exists_poisson (K : σ → σ → Measure ℝ) [∀ a b, IsFinit
       funext a
       rw [hTs, matrixOp_apply, integral_finsetSum_measure fun b _ => ?_]
       · exact Finset.sum_congr rfl fun b _ => integral_pow_product _ _ _
-      exact integrable_of_continuousOn_unit (ae_product (hK a b) (hTn n b).2) (by fun_prop)
+      exact integrable_of_continuousOn_of_ae_mem_Icc (ae_product (hK a b) (hTn n b).2) (by fun_prop)
   set w : ℕ → ℝ := fun n => Real.exp (-lam * t) * (t ^ n / n.factorial) with hw
   have hw0 : ∀ n, 0 ≤ w n := fun n => by
     simp only [hw]
@@ -214,7 +214,7 @@ private theorem exists_poisson (K : σ → σ → Measure ℝ) [∀ a b, IsFinit
   refine ⟨q, hfin, hsupp, fun m => funext fun a => ?_⟩
   have := hfin a
   have hi : Integrable (fun x : ℝ => x ^ m) (q a) :=
-    integrable_of_continuousOn_unit (hsupp a) (by fun_prop)
+    integrable_of_continuousOn_of_ae_mem_Icc (hsupp a) (by fun_prop)
   have h1 := hasSum_integral_measure (μ := fun n => ENNReal.ofReal (w n) • T n a)
     (f := fun x : ℝ => x ^ m) hi
   have h2 : HasSum (fun n => ∫ x, x ^ m ∂(ENNReal.ofReal (w n) • T n a))
@@ -265,7 +265,7 @@ theorem exists_cascade [DecidableEq σ] (K : σ → σ → Measure ℝ) [∀ a b
       have := Measure.smul_finite (Measure.dirac (1 : ℝ))
         (c := ENNReal.ofReal (if a = b then lam - ℓ a else 0)) ENNReal.ofReal_ne_top
       simp only [hK']
-      rw [integral_add_measure (integrable_of_continuousOn_unit (hK a b) (by fun_prop))
+      rw [integral_add_measure (integrable_of_continuousOn_of_ae_mem_Icc (hK a b) (by fun_prop))
         ((integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top),
         integral_smul_measure, integral_dirac, one_pow, ENNReal.toReal_ofReal h2, smul_eq_mul,
         mul_one]

@@ -12,9 +12,10 @@ only on the ratio `r` of the two times:
 
 `Π(t_w, r t_w) → H_μ(r)` for `t_w → ∞`
 
-(Dynkin, Lamperti; Bouchaud). The longer one has waited, the longer the system stays. Neither a
-function of `t` alone nor the order of the limits can be chosen: for fixed `t`, `Π(t_w, t) → 1` as
-`t_w → ∞`, while for fixed `t_w`, `Π(t_w, t) → 0` as `t → ∞` (**weak breaking of ergodicity**).
+(Dynkin, Lamperti; Bouchaud). The longer one has waited, the longer the system stays, so
+`Π(t_w, t)` does not become a function of `t` alone, and the two limits cannot be exchanged: for
+fixed `t`, `Π(t_w, t) → 1` as `t_w → ∞`, while for fixed `t_w`, `Π(t_w, t) → 0` as `t → ∞` (**weak
+breaking of ergodicity**).
 
 ## Physical assumptions (inputs that describe the system)
 Those of `Renewal`: the trap model with infinitely many traps, started in a new trap.

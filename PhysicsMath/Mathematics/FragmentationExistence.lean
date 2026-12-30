@@ -136,7 +136,7 @@ private theorem cutKernel_spec (k : ℕ) (a b : σ) :
     exact Finset.sum_eq_zero fun j _ => mem_ae_iff.1 (hae j)
   refine ⟨by rw [e]; infer_instance, hsupp, fun m => ?_⟩
   have hi : ∀ j, Integrable (fun z : ℝ => z ^ m) (s j) := fun j =>
-    integrable_of_continuousOn_unit (hae j) (by fun_prop)
+    integrable_of_continuousOn_of_ae_mem_Icc (hae j) (by fun_prop)
   have hr : ∀ j, IntegrableOn (S.rate j) (cut k) := fun j =>
     (((S.continuousOn_rate j).mono (cut_subset k)).integrableOn_compact (μ := volume)
       isCompact_Icc).mono_set Ioo_subset_Icc_self
@@ -297,7 +297,7 @@ theorem exists_solution (q₀ : σ → Measure ℝ) [∀ a, IsFiniteMeasure (q�
         = ∑ m ∈ Finset.range N, c m * ∫ x, x ^ m ∂q s a := by
     intro s a c
     have h : ∀ m : ℕ, Integrable (fun x : ℝ => x ^ m) (q s a) := fun m =>
-      integrable_of_continuousOn_unit (hsupp s a) (by fun_prop)
+      integrable_of_continuousOn_of_ae_mem_Icc (hsupp s a) (by fun_prop)
     rw [integral_finsetSum _ fun m _ => (h m).const_mul _]
     exact Finset.sum_congr rfl fun m _ => integral_const_mul _ _
   have hd : ∀ (a : σ) (m : ℕ), HasDerivWithinAt (fun t => ∫ x, x ^ m ∂q t a)
@@ -329,7 +329,7 @@ theorem exists_solution (q₀ : σ → Measure ℝ) [∀ a, IsFiniteMeasure (q�
           (P a).coeff m * S.matrix m a b * ∫ x, x ^ m ∂q t b := by
       intro b
       have h1 : ∀ m : ℕ, Integrable (fun x : ℝ => x ^ m) (q t b) := fun m =>
-        integrable_of_continuousOn_unit (hsupp t b) (by fun_prop)
+        integrable_of_continuousOn_of_ae_mem_Icc (hsupp t b) (by fun_prop)
       simp only [hP, S.op_polynomial]
       rw [integral_finsetSum _ fun a _ => integrable_finsetSum _ fun m _ => (h1 m).const_mul _]
       refine Finset.sum_congr rfl fun a _ => ?_

@@ -606,6 +606,17 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | P. Clifford, A. Sudbury, *A model for spatial conflict*, [Biometrika 60, 581 (1973)](https://doi.org/10.1093/biomet/60.3.581) | The voter model | bibliographic data only |
 | R. A. Holley, T. M. Liggett, *Ergodic Theorems for Weakly Interacting Infinite Systems and the Voter Model*, [Ann. Probab. 3, 643 (1975)](https://doi.org/10.1214/aop/1176996306) | Agreement for `d ≤ 2`, coexistence for `d ≥ 3` | bibliographic data only |
 
+### Traps and glassy dynamics
+
+| Source | Used for | Read |
+|---|---|---|
+| J. P. Bouchaud, *Weak ergodicity breaking and aging in disordered systems*, [J. Phys. I France 2, 1705 (1992)](https://doi.org/10.1051/jp1:1992238) | The model and its aging: `StatisticalMechanics/GlassyDynamics/` | bibliographic data only |
+| C. Monthus, J. P. Bouchaud, *Models of traps and glass phenomenology*, [J. Phys. A: Math. Gen. 29, 3847 (1996)](https://doi.org/10.1088/0305-4470/29/14/012) | The same, and the depth of the occupied trap | bibliographic data only |
+| J. Lamperti, *An occupation time theorem for a class of stochastic processes*, [Trans. Amer. Math. Soc. 88, 380 (1958)](https://doi.org/10.1090/S0002-9947-1958-0094863-X) | The limit law of the aging function | bibliographic data only |
+| E. W. Montroll, G. H. Weiss, *Random Walks on Lattices. II*, [J. Math. Phys. 6, 167 (1965)](https://doi.org/10.1063/1.1704269) | Random walks with waiting times | bibliographic data only |
+| H. Scher, E. W. Montroll, *Anomalous transit-time dispersion in amorphous solids*, [Phys. Rev. B 12, 2455 (1975)](https://doi.org/10.1103/PhysRevB.12.2455) | Subdiffusion | bibliographic data only |
+| G. Ben Arous, A. Bovier, V. Gayrard, *Aging in the Random Energy Model*, [Phys. Rev. Lett. 88, 087201 (2002)](https://doi.org/10.1103/PhysRevLett.88.087201) | That the model describes the random energy model; not used in proofs | bibliographic data only |
+
 ### Quantum transport
 
 | Source | Used for | Read |

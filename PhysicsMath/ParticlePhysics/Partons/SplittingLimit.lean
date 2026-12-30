@@ -67,12 +67,10 @@ theorem IsQuarkEvolution.tendsto_integral (h : IsQuarkEvolution μ (fun _ => 0))
   have hmass : ∀ τ, 0 ≤ τ → (μ τ).real univ = N := fun τ hτ => by
     simpa [anomalousDimension_one] using hmom 0 τ hτ
   rw [← hint]
-  refine tendsto_integral_of_tendsto_moments (l := atTop) (C := N)
-    (Eventually.of_forall h.supported_pos) ?_ ?_ (fun m => ?_) hφ
+  refine tendsto_integral_of_tendsto_moments (l := atTop)
+    (Eventually.of_forall fun τ => ⟨h.finite_pos τ, h.supported_pos τ⟩) ?_ (fun m => ?_) hφ
   · rw [hρ]
     exact Measure.ae_smul_measure (by simp) _
-  · filter_upwards [eventually_ge_atTop (0 : ℝ)] with τ hτ
-    exact (hmass τ hτ).le
   rw [hint]
   rcases eq_or_ne m 0 with h0 | h0
   · subst h0
@@ -103,7 +101,7 @@ theorem IsQuarkEvolution.unique (h : IsQuarkEvolution μ ν) (h' : IsQuarkEvolut
     (ae_add_measure_iff.2 ⟨h'.supported_pos τ, h.supported_neg τ⟩) fun m => ?_
   have hi : ∀ (ρ : Measure ℝ) [IsFiniteMeasure ρ], (∀ᵐ x ∂ρ, x ∈ Icc (0 : ℝ) 1) →
       Integrable (fun x : ℝ => x ^ m) ρ := fun ρ _ hρ =>
-    integrable_of_continuousOn_unit hρ (by fun_prop)
+    integrable_of_continuousOn_of_ae_mem_Icc hρ (by fun_prop)
   rw [integral_add_measure (hi _ (h.supported_pos τ)) (hi _ (h'.supported_neg τ)),
     integral_add_measure (hi _ (h'.supported_pos τ)) (hi _ (h.supported_neg τ))]
   have e : quarkMoment μ ν (m + 1) τ = quarkMoment μ' ν' (m + 1) τ := by

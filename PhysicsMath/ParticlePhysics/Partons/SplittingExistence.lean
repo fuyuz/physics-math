@@ -123,7 +123,7 @@ theorem isQuarkEvolution_of_moments [∀ τ, IsFiniteMeasure (μ τ)]
     set p := P default with hp
     set c : ℕ → ℝ := fun m => p.coeff m * N m with hc
     have hi : ∀ (s : ℝ) (m : ℕ), Integrable (fun x : ℝ => x ^ m) (μ s) := fun s m =>
-      integrable_of_continuousOn_unit (hμ s) (by fun_prop)
+      integrable_of_continuousOn_of_ae_mem_Icc (hμ s) (by fun_prop)
     have hPm : ∀ s ∈ Ici (0 : ℝ), ∫ x, p.eval x ∂μ s = ∑ m ∈ Finset.range (p.natDegree + 1),
         c m * exp (-anomalousDimension (m + 1) * s) := by
       intro s (hs : 0 ≤ s)
@@ -226,7 +226,7 @@ private theorem tendsto_cutRate (m : ℕ) :
   rw [hU, hval] at h
   refine h.congr fun k => ?_
   have hi : ∀ j : ℕ, Integrable (fun x : ℝ => x ^ j) (cutRate k) := fun j =>
-    integrable_of_continuousOn_unit (ae_cutRate k) (by fun_prop)
+    integrable_of_continuousOn_of_ae_mem_Icc (ae_cutRate k) (by fun_prop)
   rw [← integral_sub (by simp) (hi m), integral_cutRate]
 
 /-- The limit of the cut off cascades at one time. -/

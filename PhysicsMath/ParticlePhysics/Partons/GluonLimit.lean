@@ -182,8 +182,8 @@ theorem IsPairEvolution.moments_le (h : IsPairEvolution nf S G) {m : ℕ} (hm : 
 
 /-- A momentum distribution whose mass tends to `c` and whose moments `m ≥ 1` tend to `0` tends
 weakly to `c δ₀`. -/
-private theorem tendsto_integral_of_soft {μ : ℝ → Measure ℝ} (hμ : IsDensityFamily μ) {c C : ℝ}
-    (hc : 0 ≤ c) (hC : ∀ t, 0 ≤ t → (μ t).real univ ≤ C)
+private theorem tendsto_integral_of_soft {μ : ℝ → Measure ℝ} (hμ : IsDensityFamily μ) {c : ℝ}
+    (hc : 0 ≤ c)
     (h0 : Tendsto (fun t => (μ t).real univ) atTop (𝓝 c))
     (hm : ∀ m : ℕ, 1 ≤ m → Tendsto (fun t => ∫ x, x ^ m ∂μ t) atTop (𝓝 0)) {φ : ℝ → ℝ}
     (hφ : ContinuousOn φ (Icc 0 1)) :
@@ -194,8 +194,8 @@ private theorem tendsto_integral_of_soft {μ : ℝ → Measure ℝ} (hμ : IsDen
   have hint : ∀ f : ℝ → ℝ, ∫ x, f x ∂ρ = c * f 0 := fun f => by
     rw [hρ, integral_smul_measure, integral_dirac, ENNReal.toReal_ofReal hc, smul_eq_mul]
   rw [← hint]
-  refine tendsto_integral_of_tendsto_moments (C := C) (Eventually.of_forall hμ.supported) ?_
-    ((eventually_ge_atTop 0).mono hC) (fun m => ?_) hφ
+  refine tendsto_integral_of_tendsto_moments
+    (Eventually.of_forall fun t => ⟨hμ.finite t, hμ.supported t⟩) ?_ (fun m => ?_) hφ
   · rw [hρ]
     exact Measure.ae_smul_measure (by
       rw [ae_dirac_iff (p := fun x => x ∈ Icc (0 : ℝ) 1) measurableSet_Icc]
@@ -264,19 +264,17 @@ theorem IsPairEvolution.tendsto_integral_quarks (h : IsPairEvolution nf S G) {φ
     (hφ : ContinuousOn φ (Icc 0 1)) :
     Tendsto (fun τ => ∫ x, φ x ∂S τ) atTop
       (𝓝 (3 * nf / (16 + 3 * nf) * ((S 0).real univ + (G 0).real univ) * φ 0)) := by
-  refine tendsto_integral_of_soft h.quarks (C := (S 0).real univ + (G 0).real univ)
+  exact tendsto_integral_of_soft h.quarks
     (mul_nonneg (by positivity) (add_nonneg measureReal_nonneg measureReal_nonneg))
-    (fun t ht => ?_) h.tendsto_momenta.1 (fun m hm => (h.tendsto_moments hm).1) hφ
-  exact (le_add_of_nonneg_right measureReal_nonneg).trans_eq (h.momentum_eq ht)
+    h.tendsto_momenta.1 (fun m hm => (h.tendsto_moments hm).1) hφ
 
 /-- **The gluons tend weakly to `16/(16 + 3 n_f)` of the momentum at `x = 0`.** -/
 theorem IsPairEvolution.tendsto_integral_gluons (h : IsPairEvolution nf S G) {φ : ℝ → ℝ}
     (hφ : ContinuousOn φ (Icc 0 1)) :
     Tendsto (fun τ => ∫ x, φ x ∂G τ) atTop
       (𝓝 (16 / (16 + 3 * nf) * ((S 0).real univ + (G 0).real univ) * φ 0)) := by
-  refine tendsto_integral_of_soft h.gluons (C := (S 0).real univ + (G 0).real univ)
+  exact tendsto_integral_of_soft h.gluons
     (mul_nonneg (by positivity) (add_nonneg measureReal_nonneg measureReal_nonneg))
-    (fun t ht => ?_) h.tendsto_momenta.2 (fun m hm => (h.tendsto_moments hm).2) hφ
-  exact (le_add_of_nonneg_left measureReal_nonneg).trans_eq (h.momentum_eq ht)
+    h.tendsto_momenta.2 (fun m hm => (h.tendsto_moments hm).2) hφ
 
 end PhysicsMath.ParticlePhysics.Partons

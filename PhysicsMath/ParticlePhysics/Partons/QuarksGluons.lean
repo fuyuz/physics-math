@@ -323,7 +323,7 @@ theorem IsPartonEvolution.pair {nf : ℕ} {Q : Fin nf → Bool → ℝ → Measu
       ∫ x, φ x ∂(∑ i, ∑ b, Q i b τ) = ∑ i, ∑ b, ∫ x, φ x ∂Q i b τ := by
     intro φ hφ τ
     have hi : ∀ i b, Integrable φ (Q i b τ) := fun i b =>
-      integrable_of_continuousOn_unit ((h.quarks i b).supported τ) hφ
+      integrable_of_continuousOn_of_ae_mem_Icc ((h.quarks i b).supported τ) hφ
     rw [integral_finsetSum_measure fun i _ => integrable_finsetSum_measure.2 fun b _ => hi i b]
     exact Finset.sum_congr rfl fun i _ => integral_finsetSum_measure fun b _ => hi i b
   refine ⟨⟨fun τ => inferInstance, fun τ => ?_⟩, h.gluons, fun f g hf hg τ hτ => ?_⟩

@@ -18,7 +18,7 @@ its mean, which follows from Karamata's theorem, is its limit. No general renewa
 Those of `Renewal`.
 
 ## Main results
-- `integral_survival`: `∫₀^∞ S = ⟨τ⟩`
+- `integrableOn_and_integral_survival`: `∫₀^∞ S = ⟨τ⟩`
 - `tendsto_jumpRate`: `m(t) → 1/⟨τ⟩`
 - `tendsto_persistence_equilibrium`
 

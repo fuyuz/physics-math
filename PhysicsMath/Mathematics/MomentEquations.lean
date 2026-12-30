@@ -134,8 +134,9 @@ theorem hasDerivWithinAt_sum_integral_of_polynomial {σ : Type*} [Fintype σ]
       Continuous fun t => ∑ a, ∫ x, f a x ∂q t a := by
     intro f hf
     refine continuous_finsetSum _ fun a _ => continuous_iff_continuousAt.2 fun t => ?_
-    exact tendsto_integral_of_tendsto_moments (C := N) (Eventually.of_forall fun s => hq s a)
-      (hq t a) (Eventually.of_forall fun s => hN s a) (fun m => (hm a m).tendsto t) (hf a)
+    exact tendsto_integral_of_tendsto_moments
+      (Eventually.of_forall fun s => ⟨inferInstance, hq s a⟩) (hq t a)
+      (fun m => (hm a m).tendsto t) (hf a)
   have hΨ := hcont _ (hL F hF)
   have hsum : ∀ (f g : σ → ℝ → ℝ), (∀ a, ContinuousOn (f a) (Icc 0 1)) →
       (∀ a, ContinuousOn (g a) (Icc 0 1)) → ∀ c : ℝ, 0 ≤ c →
