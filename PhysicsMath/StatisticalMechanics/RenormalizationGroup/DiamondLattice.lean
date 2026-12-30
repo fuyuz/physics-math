@@ -238,10 +238,11 @@ private theorem diamond_zero (K : ℝ) (f : ℤˣ → ℤˣ → ℝ) :
       have hu : ∑ b : DiamondBond 0, signValue (σ (bondEnds 0 b).1)
             * signValue (σ (bondEnds 0 b).2)
           = ∑ _u : Unit, signValue (σ (endSite 0 false)) * signValue (σ (endSite 0 true)) :=
-        Fintype.sum_equiv (Equiv.refl _) _ _ fun _ => rfl
+        Fintype.sum_equiv (Equiv.refl _) _ _ fun _ => by
+          simp only [bondEnds, endSite]
       unfold diamondWeight
       rw [hu, Fintype.sum_unique]
-      rfl
+      simp only [endSite, Equiv.boolArrowEquivProd_apply]
   rw [h, Fintype.sum_prod_type]
 
 theorem diamondPartition_zero (K : ℝ) : diamondPartition 0 K = 4 * cosh K := by

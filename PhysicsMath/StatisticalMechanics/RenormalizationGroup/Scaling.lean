@@ -87,9 +87,19 @@ theorem freeEnergy_exponent (hf : IsHomogeneousOfDegree f yt yh d) (hyt : yt ≠
 
 /-- The second derivative of `f(τ, 0)` in `τ`, the singular part of the heat capacity, behaves
 like `|τ|^{-α}` with `-α = d / y_t - 2`, unless `d / y_t` is `0` or `1`. -/
-theorem specificHeat_exponent (hf : IsHomogeneousOfDegree f yt yh d) (hyt : yt ≠ 0)
-    (hA : f s 0 ≠ 0) (h0 : d / yt ≠ 0) (h1 : d / yt ≠ 1) (hs : s ≠ 0) :
+theorem specificHeat_exponent (hf : IsHomogeneousOfDegree f yt yh d) (hA : f s 0 ≠ 0)
+    (h0 : d / yt ≠ 0) (h1 : d / yt ≠ 1) :
     HasCriticalExponent (fun t => deriv (deriv fun τ => f τ 0) (t * s)) (d / yt - 2) := by
+  have hyt : yt ≠ 0 := (div_ne_zero_iff.1 h0).2
+  have hs : s ≠ 0 := by
+    rintro rfl
+    have h := hf.apply_mul_zero hyt two_pos 0
+    rw [mul_zero] at h
+    have h2 : (2 : ℝ) ^ (d / yt) ≠ 1 := fun h2 => by
+      have := congrArg log h2
+      rw [log_rpow two_pos, log_one, mul_eq_zero] at this
+      exact this.elim h0 (log_pos one_lt_two).ne'
+    exact h2 (mul_right_cancel₀ hA (by rw [one_mul, ← h]))
   set k := d / yt with hk
   have hpow : ∀ τ, 0 < τ / s → f τ 0 = (τ / s) ^ k * f s 0 := fun τ hτ => by
     conv_lhs => rw [← div_mul_cancel₀ τ hs]

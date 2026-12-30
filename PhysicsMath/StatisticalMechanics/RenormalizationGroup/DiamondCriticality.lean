@@ -277,11 +277,11 @@ noncomputable def diamondExponent : ℝ := log 2 / log diamondMultiplier
 steps after which `t` has left the neighbourhood of radius `δ` of `t*`. -/
 noncomputable def diamondLength (δ t : ℝ) : ℝ := 2 ^ escapeTime diamondMap diamondCritical δ t
 
-private theorem tendsto_escapeTime_diamond {δ : ℝ} (hδ : 0 < δ) (hδ0 : δ < diamondCritical)
-    (hδ1 : δ < 1 - diamondCritical) :
+private theorem tendsto_escapeTime_diamond {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1 - diamondCritical) :
     Tendsto (fun t => escapeTime diamondMap diamondCritical δ t / -log |t - diamondCritical|)
       (𝓝[≠] diamondCritical) (𝓝 (log diamondMultiplier)⁻¹) := by
   have hΛ := one_lt_diamondMultiplier
+  have hδ0 : δ < diamondCritical := by linarith [diamondCritical_mem.1]
   have habs : |diamondMultiplier| = diamondMultiplier := abs_of_pos (by linarith)
   obtain ⟨r, hr, h⟩ := exists_radius_tendsto_escapeTime diamondMap_critical
     hasDerivAt_diamondMap_critical (habs.symm ▸ hΛ)
@@ -320,19 +320,18 @@ private theorem tendsto_escapeTime_diamond {δ : ℝ} (hδ : 0 < δ) (hδ0 : δ 
     exact lt_abs.2 (Or.inr (by linarith))
 
 /-- **The critical exponent of the length**: `log ξ / (-log |t - t*|) → ν = log 2 / log Λ`, for
-every neighbourhood of `t*` inside `(0, 1)` that is used to define `ξ`. -/
-theorem tendsto_log_diamondLength {δ : ℝ} (hδ : 0 < δ) (hδ0 : δ < diamondCritical)
-    (hδ1 : δ < 1 - diamondCritical) :
+every neighbourhood of `t*` of radius `δ < 1 - t*` that is used to define `ξ`. -/
+theorem tendsto_log_diamondLength {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1 - diamondCritical) :
     Tendsto (fun t => log (diamondLength δ t) / -log |t - diamondCritical|)
       (𝓝[≠] diamondCritical) (𝓝 diamondExponent) := by
-  have h := (tendsto_escapeTime_diamond hδ hδ0 hδ1).const_mul (log 2)
+  have h := (tendsto_escapeTime_diamond hδ hδ1).const_mul (log 2)
   rw [← div_eq_mul_inv] at h
   refine h.congr fun t => ?_
   rw [diamondLength, log_pow]
   ring
 
 /-- The same exponent governs the coupling `K = J / T`, hence the temperature. -/
-theorem tendsto_log_diamondLength_coupling {δ : ℝ} (hδ : 0 < δ) (hδ0 : δ < diamondCritical)
+theorem tendsto_log_diamondLength_coupling {δ : ℝ} (hδ : 0 < δ)
     (hδ1 : δ < 1 - diamondCritical) :
     Tendsto (fun K => log (diamondLength δ (tanh K)) / -log |K - diamondCriticalCoupling|)
       (𝓝[≠] diamondCriticalCoupling) (𝓝 diamondExponent) := by
@@ -352,7 +351,7 @@ theorem tendsto_log_diamondLength_coupling {δ : ℝ} (hδ : 0 < δ) (hδ0 : δ 
       nhdsWithin_le_nhds, ?_⟩
     filter_upwards [self_mem_nhdsWithin] with K hK
     exact fun h => hK (tanh_injective (h.trans htc.symm))
-  have h1 := (tendsto_log_diamondLength hδ hδ0 hδ1).comp hmap
+  have h1 := (tendsto_log_diamondLength hδ hδ1).comp hmap
   have hL : Tendsto (fun K => log |K - Kc|) (𝓝[≠] Kc) atBot := by
     refine tendsto_log_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)
     · have : Tendsto (fun K => |K - Kc|) (𝓝 Kc) (𝓝 |Kc - Kc|) :=

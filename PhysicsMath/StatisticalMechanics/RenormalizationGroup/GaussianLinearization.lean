@@ -66,8 +66,7 @@ private theorem lintegral_rotate {F : ℝ × ℝ → ℝ≥0∞} (hF : Measurabl
   constructor <;> ring
 
 /-- **The block map on relative densities.** -/
-theorem blockStep_withDensity {g : ℝ → ℝ≥0∞} (hg : Measurable g)
-    [IsFiniteMeasure ((gaussianReal 0 1).withDensity g)] :
+theorem blockStep_withDensity {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
     blockStep ((gaussianReal 0 1).withDensity g) = (gaussianReal 0 1).withDensity
       fun x => ∫⁻ z, g ((x + z) / √2) * g ((x - z) / √2) ∂gaussianReal 0 1 := by
   refine Measure.ext fun s hs => ?_
@@ -112,9 +111,6 @@ theorem blockStep_withDensity_ofReal {f : ℝ → ℝ} (hf : Measurable f) (h0 :
     blockStep ((gaussianReal 0 1).withDensity fun x => ENNReal.ofReal (f x))
       = (gaussianReal 0 1).withDensity fun x => ENNReal.ofReal (gaussianBlock f x) := by
   have hb : ∀ x, ‖f x‖ ≤ M := fun x => by rw [norm_eq_abs, abs_of_nonneg (h0 x)]; exact hM x
-  have : IsFiniteMeasure ((gaussianReal 0 1).withDensity fun x => ENNReal.ofReal (f x)) :=
-    isFiniteMeasure_withDensity_ofReal
-      (Integrable.of_bound hf.aestronglyMeasurable M (.of_forall hb)).hasFiniteIntegral
   rw [blockStep_withDensity hf.ennreal_ofReal]
   refine congrArg _ (funext fun x => ?_)
   have hi : Integrable (fun z => f ((x + z) / √2) * f ((x - z) / √2)) (gaussianReal 0 1) := by

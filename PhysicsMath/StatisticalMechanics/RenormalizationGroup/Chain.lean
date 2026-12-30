@@ -66,7 +66,8 @@ noncomputable def ringPartitionFunction (N : ℕ) [NeZero N] (K h : ℝ) : ℝ :
 /-- The transfer matrix of the chain, with the field shared equally between the two bonds that meet
 at a spin. -/
 noncomputable def transferMatrix (K h : ℝ) : Matrix ℤˣ ℤˣ ℝ :=
-  Matrix.of fun s s' => exp (K * (signValue s * signValue s') + h * (signValue s + signValue s') / 2)
+  Matrix.of fun s s' =>
+    exp (K * (signValue s * signValue s') + h * (signValue s + signValue s') / 2)
 
 /-- The partition function of the ring is the trace of the `N`-th power of the transfer matrix. -/
 theorem ringPartitionFunction_eq_trace (N : ℕ) [NeZero N] (K h : ℝ) :
@@ -75,7 +76,8 @@ theorem ringPartitionFunction_eq_trace (N : ℕ) [NeZero N] (K h : ℝ) :
   refine sum_congr rfl fun s _ => ?_
   have hshift : ∑ i, signValue (s (i + 1)) = ∑ i, signValue (s i) :=
     Equiv.sum_comp (Equiv.addRight (1 : Fin N)) fun i => signValue (s i)
-  simp only [transferMatrix, Matrix.of_apply, ← exp_sum, sum_add_distrib, ← sum_div, ← mul_sum, hshift]
+  simp only [transferMatrix, Matrix.of_apply, ← exp_sum, sum_add_distrib, ← sum_div, ← mul_sum,
+    hshift]
   congr 1
   ring
 
@@ -257,14 +259,20 @@ theorem blockCoupling_pos_and_lt {b : ℕ} (hb : 2 ≤ b) {K : ℝ} (hK : 0 < K)
 
 /-! ### The correlation length -/
 
-/-- **The correlation of the two ends of a chain** of `n ≥ 1` bonds is `tanh^n K`. The entries of
+/-- **The correlation of the two ends of a chain** of `n` bonds is `tanh^n K`. The entries of
 the power of the transfer matrix are the sums over the inner spins
 (`Mathematics.pow_succ_apply_eq_sum_paths`). -/
-theorem chain_end_correlation (K : ℝ) {n : ℕ} (hn : n ≠ 0) :
+theorem chain_end_correlation (K : ℝ) (n : ℕ) :
     (∑ s : ℤˣ, ∑ s' : ℤˣ, signValue s * signValue s' * (transferMatrix K 0 ^ n) s s')
       / (∑ s : ℤˣ, ∑ s' : ℤˣ, (transferMatrix K 0 ^ n) s s') = tanh K ^ n := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  simp only [Nat.succ_eq_add_one, transferMatrix_pow_apply, sum_spin, signValue_one,
+  cases n with
+  | zero =>
+    have h1 : (1 : Matrix ℤˣ ℤˣ ℝ) 1 (-1) = 0 := Matrix.one_apply_ne (by decide)
+    have h2 : (1 : Matrix ℤˣ ℤˣ ℝ) (-1) 1 = 0 := Matrix.one_apply_ne (by decide)
+    simp only [pow_zero, sum_spin, Matrix.one_apply_eq, h1, h2, signValue_one, signValue_neg_one]
+    norm_num
+  | succ m => ?_
+  simp only [transferMatrix_pow_apply, sum_spin, signValue_one,
     signValue_neg_one]
   have := cosh_pos K
   field_simp
@@ -315,8 +323,8 @@ theorem tendsto_chainCorrelationLength :
   have hlog : log (tanh K) = F (exp (-(2 * K))) := by
     rw [htanh, log_div (by linarith) (by linarith)]
   have h0 : F 0 = 0 := by simp [hF]
-  rw [Function.comp_apply, zero_add, h0, sub_zero, smul_eq_mul, ← hlog, chainCorrelationLength, exp_neg,
-    inv_inv]
+  rw [Function.comp_apply, zero_add, h0, sub_zero, smul_eq_mul, ← hlog, chainCorrelationLength,
+    exp_neg, inv_inv]
   have := exp_pos (2 * K)
   have hne : log (tanh K) ≠ 0 :=
     (log_neg (tanh_pos_of_pos hK) (tanh_lt_one K)).ne

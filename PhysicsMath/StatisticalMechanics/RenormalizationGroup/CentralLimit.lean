@@ -133,8 +133,7 @@ private theorem exp_blockStep (t : ℝ) :
 
 private theorem blockStep_eq_map_prod [SFinite μ] :
     blockStep μ = (μ.prod μ).map fun p => (p.1 + p.2) / √2 := by
-  rw [blockStep, Measure.conv, Measure.map_map (by fun_prop) (by fun_prop)]
-  rfl
+  rw [blockStep, Measure.conv, Measure.map_map (by fun_prop) (by fun_prop), Function.comp_def]
 
 /-- All exponential moments stay finite. -/
 theorem integrable_exp_blockStep [SFinite μ] (h : ∀ t, Integrable (fun x => Real.exp (t * x)) μ)
@@ -147,8 +146,8 @@ private theorem mgf_blockStep [SFinite μ] (t : ℝ) :
     mgf id (blockStep μ) t = mgf id μ (t / √2) ^ 2 := by
   rw [mgf, blockStep_eq_map_prod, integral_map (by fun_prop) (by fun_prop)]
   simp only [id, exp_blockStep]
-  rw [integral_prod_mul (fun x => Real.exp (t / √2 * x)) fun x => Real.exp (t / √2 * x), sq]
-  rfl
+  rw [integral_prod_mul (fun x => Real.exp (t / √2 * x)) fun x => Real.exp (t / √2 * x), sq, mgf]
+  simp only [id]
 
 private theorem contDiff_cgf (h : ∀ t, Integrable (fun x => Real.exp (t * x)) μ) (n : ℕ) :
     ContDiff ℝ n (cgf id μ) := by
