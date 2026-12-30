@@ -20,7 +20,8 @@ None beyond the description of the system: non-interacting electrons in the give
 Hamiltonian, one orbital per atom, real hopping between nearest neighbours only.
 
 ## Not covered
-Spin, further neighbours, lattice distortions, magnetic fields, the density of states.
+Spin, further neighbours, the density of states. For strain, edges, several layers and magnetic
+fields see `GrapheneLayers/`, for two layers with a twist `TwistedBilayer/`.
 
 ## Main results
 - `charpoly_graphene`: the spectrum of the finite crystal
