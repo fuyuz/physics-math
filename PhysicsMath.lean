@@ -552,6 +552,7 @@ public import PhysicsMath.Mathematics.BallotBulk
 public import PhysicsMath.Mathematics.BallotNumbers
 public import PhysicsMath.Mathematics.BallotPolynomials
 public import PhysicsMath.Mathematics.BallotRatios
+public import PhysicsMath.Mathematics.Barbalat
 public import PhysicsMath.Mathematics.BernoulliSets
 public import PhysicsMath.Mathematics.BernoulliSetsCorrelation
 public import PhysicsMath.Mathematics.BesselOne
@@ -593,6 +594,7 @@ public import PhysicsMath.Mathematics.CompactParametricDeriv
 public import PhysicsMath.Mathematics.ComplexDenominators
 public import PhysicsMath.Mathematics.ComplexExpSlope
 public import PhysicsMath.Mathematics.ComplexFields
+public import PhysicsMath.Mathematics.ComplexNormSqIntegral
 public import PhysicsMath.Mathematics.ComplexPartialDeriv
 public import PhysicsMath.Mathematics.ComplexRadialIntegrals
 public import PhysicsMath.Mathematics.ComplexSphereMoments
@@ -618,6 +620,7 @@ public import PhysicsMath.Mathematics.CoulombSingularity
 public import PhysicsMath.Mathematics.CrossCurl
 public import PhysicsMath.Mathematics.CubeDistanceSum
 public import PhysicsMath.Mathematics.CubicMean
+public import PhysicsMath.Mathematics.CubicUnstableRoot
 public import PhysicsMath.Mathematics.CurrentConnectivity
 public import PhysicsMath.Mathematics.CurrentInequalities
 public import PhysicsMath.Mathematics.CurrentMaps
@@ -628,6 +631,7 @@ public import PhysicsMath.Mathematics.DampedIntegralEquation
 public import PhysicsMath.Mathematics.DampedIntegralLimit
 public import PhysicsMath.Mathematics.DampedSquareSeries
 public import PhysicsMath.Mathematics.DecayBound
+public import PhysicsMath.Mathematics.DecayChain
 public import PhysicsMath.Mathematics.DefiningSU
 public import PhysicsMath.Mathematics.DegenerateGaps
 public import PhysicsMath.Mathematics.DenseSpanLimit
@@ -780,6 +784,7 @@ public import PhysicsMath.Mathematics.LinearODE
 public import PhysicsMath.Mathematics.LinearODENonvanishing
 public import PhysicsMath.Mathematics.LinearODEUnique
 public import PhysicsMath.Mathematics.LinearOscillator
+public import PhysicsMath.Mathematics.LinearRiccati
 public import PhysicsMath.Mathematics.LipschitzRiemannSum
 public import PhysicsMath.Mathematics.LocalExtension
 public import PhysicsMath.Mathematics.LogCosIntegral
@@ -934,6 +939,7 @@ public import PhysicsMath.Mathematics.ReweightedAverage
 public import PhysicsMath.Mathematics.RiccatiComparison
 public import PhysicsMath.Mathematics.RiemannSum
 public import PhysicsMath.Mathematics.RingKernel
+public import PhysicsMath.Mathematics.RisingProductSum
 public import PhysicsMath.Mathematics.RotationDiagonal
 public import PhysicsMath.Mathematics.RouthHurwitzCubic
 public import PhysicsMath.Mathematics.ScalarAutonomousODE
@@ -1010,6 +1016,7 @@ public import PhysicsMath.Mathematics.Tanhc
 public import PhysicsMath.Mathematics.TensorMatrix
 public import PhysicsMath.Mathematics.TensorPowerOperators
 public import PhysicsMath.Mathematics.ThreeMomentumPhaseSpace
+public import PhysicsMath.Mathematics.TiltedGaussianMoments
 public import PhysicsMath.Mathematics.TimeAverage
 public import PhysicsMath.Mathematics.TimeSpaceSplit
 public import PhysicsMath.Mathematics.ToeplitzMatrices
@@ -1082,6 +1089,17 @@ public import PhysicsMath.Optics.Interfaces.Weak
 public import PhysicsMath.Optics.Interference.Coherence
 public import PhysicsMath.Optics.Interference.Grating
 public import PhysicsMath.Optics.Interference.TwoBeams
+public import PhysicsMath.Optics.Lasers.Amplifier
+public import PhysicsMath.Optics.Lasers.Einstein
+public import PhysicsMath.Optics.Lasers.FieldNearThreshold
+public import PhysicsMath.Optics.Lasers.LineWidth
+public import PhysicsMath.Optics.Lasers.MaxwellBloch
+public import PhysicsMath.Optics.Lasers.PhotonBirthDeath
+public import PhysicsMath.Optics.Lasers.PhotonTransition
+public import PhysicsMath.Optics.Lasers.Pumping
+public import PhysicsMath.Optics.Lasers.RateEquations
+public import PhysicsMath.Optics.Lasers.Superradiance
+public import PhysicsMath.Optics.Lasers.Threshold
 public import PhysicsMath.Optics.Layers.Basic
 public import PhysicsMath.Optics.Layers.Crystal
 public import PhysicsMath.Optics.Layers.Films
@@ -1541,6 +1559,18 @@ public import PhysicsMath.Relativity.Cosmology.Friedmann
 public import PhysicsMath.Relativity.Cosmology.Horizons.DustAndDeSitter
 public import PhysicsMath.Relativity.Cosmology.Horizons.LightCone
 public import PhysicsMath.Relativity.Cosmology.Horizons.ParticleHorizon
+public import PhysicsMath.Relativity.Cosmology.HotUniverse.Baryogenesis
+public import PhysicsMath.Relativity.Cosmology.HotUniverse.Examples.Helium
+public import PhysicsMath.Relativity.Cosmology.HotUniverse.Examples.Neutrons
+public import PhysicsMath.Relativity.Cosmology.HotUniverse.Examples.Recombination
+public import PhysicsMath.Relativity.Cosmology.HotUniverse.Helium
+public import PhysicsMath.Relativity.Cosmology.HotUniverse.LastScattering
+public import PhysicsMath.Relativity.Cosmology.HotUniverse.NeutronBounds
+public import PhysicsMath.Relativity.Cosmology.HotUniverse.NeutronExpansion
+public import PhysicsMath.Relativity.Cosmology.HotUniverse.NeutronFraction
+public import PhysicsMath.Relativity.Cosmology.HotUniverse.Recombination
+public import PhysicsMath.Relativity.Cosmology.HotUniverse.Relaxation
+public import PhysicsMath.Relativity.Cosmology.HotUniverse.Relics
 public import PhysicsMath.Relativity.Cosmology.HubbleRate
 public import PhysicsMath.Relativity.Cosmology.Inflation.Attractor
 public import PhysicsMath.Relativity.Cosmology.Inflation.NoHair
@@ -1652,6 +1682,9 @@ public import PhysicsMath.StatisticalMechanics.Canonical.Postulates
 public import PhysicsMath.StatisticalMechanics.Canonical.Temperature
 public import PhysicsMath.StatisticalMechanics.Canonical.Thermodynamics
 public import PhysicsMath.StatisticalMechanics.Canonical.ThirdLaw
+public import PhysicsMath.StatisticalMechanics.ChemicalEquilibrium.IdealSpecies
+public import PhysicsMath.StatisticalMechanics.ChemicalEquilibrium.MassAction
+public import PhysicsMath.StatisticalMechanics.ChemicalEquilibrium.Saha
 public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Equilibration
 public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.EquilibriumState
 public import PhysicsMath.StatisticalMechanics.ClosedQuantumSystems.Examples.DegenerateEnergies

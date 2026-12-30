@@ -23,8 +23,10 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Electromagnetic fields in matter: polarization, interfaces, conductors, dispersion | done |
 | Averaging of the singular fields of point charges | later |
 | Quantum optics: coherent and squeezed light, photon statistics, interference of two photons, an atom in a cavity | done |
+| Lasers: Einstein's coefficients, saturated amplification, the threshold with global convergence, relaxation oscillations, the photon statistics of Scully and Lamb and its limit of large systems, the field near threshold, the line of a diffusing phase, the equations of Maxwell and Bloch as those of Lorenz, superradiance of symmetric states | done |
+| Lasers: the quantum master equation of the field and the noise from it, the diffusion of the phase from the noisy field, relaxation times near threshold, several modes and short pulses, detuning, superradiance of extended samples | later |
 | Wave optics: films, mirrors and crystals made of layers; interference and partial coherence; the solution of Rayleigh and Sommerfeld behind a screen, Fraunhofer's limit, Airy's pattern, Poisson's spot, Laue, Bragg, Debye and Waller; paraxial beams with the error of the equation, resonators | done |
-| Wave optics: absorbing layers and evanescent waves in layers, crystals for light in two and three dimensions, uniqueness of the field behind a screen (radiation condition) and the error of Kirchhoff's assumption, diffraction of vector fields, edges (Sommerfeld's exact solution), scattering by spheres (Mie), guided waves and fibres, scattering of X-rays with multiple scattering, lasers | later |
+| Wave optics: absorbing layers and evanescent waves in layers, crystals for light in two and three dimensions, uniqueness of the field behind a screen (radiation condition) and the error of Kirchhoff's assumption, diffraction of vector fields, edges (Sommerfeld's exact solution), scattering by spheres (Mie), guided waves and fibres, scattering of X-rays with multiple scattering | later |
 | Special relativity, relativistic particles | done |
 | Canonical distribution, two-level system | done |
 | Thermodynamics: engines, entropy, equilibrium, potentials | done |

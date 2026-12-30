@@ -347,6 +347,19 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | D. Stoler, *Equivalence classes of minimum uncertainty packets*, [Phys. Rev. D 1, 3217 (1970)](https://doi.org/10.1103/PhysRevD.1.3217) | Squeezed states | bibliographic data only |
 | C. M. Caves, *Quantum-mechanical noise in an interferometer*, [Phys. Rev. D 23, 1693 (1981)](https://doi.org/10.1103/PhysRevD.23.1693) | Their use in interferometers, not proved here | bibliographic data only |
 
+### Lasers
+
+| Source | Used for | Read |
+|---|---|---|
+| A. Einstein, *Zur Quantentheorie der Strahlung*, Phys. Z. 18, 121 (1917) | The coefficients of emission and absorption: `Optics/Lasers/` | bibliographic data only |
+| R. H. Dicke, *Coherence in Spontaneous Radiation Processes*, [Phys. Rev. 93, 99 (1954)](https://doi.org/10.1103/PhysRev.93.99); M. Gross, S. Haroche, *Superradiance: An essay on the theory of collective spontaneous emission*, [Phys. Rep. 93, 301 (1982)](https://doi.org/10.1016/0370-1573%2882%2990102-8) | Superradiance | bibliographic data only |
+| A. L. Schawlow, C. H. Townes, *Infrared and Optical Masers*, [Phys. Rev. 112, 1940 (1958)](https://doi.org/10.1103/PhysRev.112.1940) | Threshold and width of the line | bibliographic data only |
+| T. H. Maiman, *Stimulated Optical Radiation in Ruby*, [Nature 187, 493 (1960)](https://doi.org/10.1038/187493a0) | Three levels | bibliographic data only |
+| L. M. Frantz, J. S. Nodvik, *Theory of Pulse Propagation in a Laser Amplifier*, [J. Appl. Phys. 34, 2346 (1963)](https://doi.org/10.1063/1.1702744) | Saturated amplification | bibliographic data only |
+| M. O. Scully, W. E. Lamb, *Quantum Theory of an Optical Maser. I. General Theory*, [Phys. Rev. 159, 208 (1967)](https://doi.org/10.1103/PhysRev.159.208) | The statistics of the photons | bibliographic data only |
+| V. DeGiorgio, M. O. Scully, *Analogy between the Laser Threshold Region and a Second-Order Phase Transition*, [Phys. Rev. A 2, 1170 (1970)](https://doi.org/10.1103/PhysRevA.2.1170); R. Graham, H. Haken, *Laserlight — first example of a second-order phase transition far away from thermal equilibrium*, [Z. Phys. 237, 31 (1970)](https://doi.org/10.1007/BF01400474) | The threshold as a phase transition | bibliographic data only |
+| H. Haken, *Analogy between higher instabilities in fluids and lasers*, [Phys. Lett. A 53, 77 (1975)](https://doi.org/10.1016/0375-9601%2875%2990353-9); *Cooperative phenomena in systems far from thermal equilibrium and in nonphysical systems*, [Rev. Mod. Phys. 47, 67 (1975)](https://doi.org/10.1103/RevModPhys.47.67) | The laser and the equations of Lorenz; the rate equations | bibliographic data only |
+
 ### Quantum spins
 
 | Source | Used for | Read |
