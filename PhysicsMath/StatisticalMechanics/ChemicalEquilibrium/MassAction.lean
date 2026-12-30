@@ -176,6 +176,52 @@ theorem hasDerivAt_mixtureFreeEnergy (hc : ∀ i, 0 < c i) (hV : 0 < V)
   field_simp
   ring
 
+/-- On the way from `ξ` to an extent `m` at which all species are present the derivative of the
+free energy tends to `-∞` at the start if a species is absent at `ξ`. -/
+private theorem tendsto_slope_atBot (hc : ∀ i, 0 < c i) (hT : 0 < T) (hV : 0 < V) {m : ℝ}
+    (hξ : ξ ∈ extentSet N0 ν) (hm : ∀ k, 0 < particleCount N0 ν k m) {i : ι}
+    (hi0 : particleCount N0 ν i ξ = 0) :
+    Tendsto (fun t => ∑ k, (particleCount N0 ν k m - particleCount N0 ν k ξ)
+      * chemicalPotential N0 c ε ν T V k ((1 - t) * ξ + t * m)) (𝓝[>] 0) atBot := by
+  set f : ι → ℝ → ℝ := fun k t => (particleCount N0 ν k m - particleCount N0 ν k ξ)
+    * chemicalPotential N0 c ε ν T V k ((1 - t) * ξ + t * m) with hf
+  have htend : ∀ k, Tendsto (fun t => particleCount N0 ν k ((1 - t) * ξ + t * m) * c k / V)
+      (𝓝[>] 0) (𝓝 (particleCount N0 ν k ξ * c k / V)) := fun k => by
+    have h : Continuous fun t => particleCount N0 ν k ((1 - t) * ξ + t * m) * c k / V := by
+      unfold particleCount
+      fun_prop
+    have h0 := (h.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
+    simpa using h0
+  have hbot : ∀ k, particleCount N0 ν k ξ = 0 → Tendsto (f k) (𝓝[>] 0) atBot := fun k hk => by
+    have h1 : Tendsto (fun t => particleCount N0 ν k ((1 - t) * ξ + t * m) * c k / V)
+        (𝓝[>] 0) (𝓝[>] 0) := by
+      refine tendsto_nhdsWithin_iff.2 ⟨by simpa [hk] using htend k, ?_⟩
+      filter_upwards [Ioo_mem_nhdsGT one_pos] with t ht
+      refine div_pos (mul_pos ?_ (hc k)) hV
+      rw [particleCount_combo N0 ν k (sub_add_cancel 1 t), hk, mul_zero, zero_add]
+      exact mul_pos ht.1 (hm k)
+    simp only [hf, hk, sub_zero]
+    exact (tendsto_atBot_add_const_right _ (ε k)
+      ((tendsto_log_nhdsGT_zero.comp h1).const_mul_atBot hT)).const_mul_atBot (hm k)
+  have hle : ∀ k, ∃ C, ∀ᶠ t in 𝓝[>] (0 : ℝ), f k t ≤ C := fun k => by
+    by_cases hk : particleCount N0 ν k ξ = 0
+    · exact ⟨0, (hbot k hk).eventually_le_atBot 0⟩
+    have h0 : particleCount N0 ν k ξ * c k / V ≠ 0 :=
+      (div_pos (mul_pos (lt_of_le_of_ne (hξ k) (Ne.symm hk)) (hc k)) hV).ne'
+    have h : Tendsto (f k) (𝓝[>] 0) (𝓝 ((particleCount N0 ν k m - particleCount N0 ν k ξ)
+        * (T * log (particleCount N0 ν k ξ * c k / V) + ε k))) :=
+      ((((htend k).log h0).const_mul T).add_const _).const_mul _
+    exact ⟨_, h.eventually_le_const (lt_add_one _)⟩
+  choose C hC using hle
+  classical
+  refine tendsto_atBot_mono' _ ?_
+    (tendsto_atBot_add_const_right _ (∑ k ∈ Finset.univ.erase i, C k) (hbot i hi0))
+  filter_upwards [eventually_all.2 hC] with t ht
+  have hsum := Finset.add_sum_erase Finset.univ (fun k => f k t) (Finset.mem_univ i)
+  simp only [hf] at hsum ht ⊢
+  rw [← hsum]
+  exact add_le_add le_rfl (Finset.sum_le_sum fun k _ => ht k)
+
 /-- **The minimum lies in the interior**: if the reaction can proceed at all, every species is
 present in equilibrium. -/
 theorem particleCount_pos_of_isMinOn (hc : ∀ i, 0 < c i) (hν : ∀ i, ν i ≠ 0) (hT : 0 < T)
@@ -216,65 +262,7 @@ theorem particleCount_pos_of_isMinOn (hc : ∀ i, 0 < c i) (hν : ∀ i, ν i �
     simp only [particleCount]
     ring
   -- its derivative tends to `-∞` at the start
-  have htend : ∀ k, Tendsto (fun t => particleCount N0 ν k (γ t) * c k / V) (𝓝[>] 0)
-      (𝓝 (particleCount N0 ν k ξ * c k / V)) := fun k => by
-    have h : Continuous fun t => particleCount N0 ν k (γ t) * c k / V := by
-      unfold particleCount
-      fun_prop
-    have h0 := (h.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
-    simpa [hγ] using h0
-  have hbot : ∀ k, particleCount N0 ν k ξ = 0 → Tendsto (fun t =>
-      (particleCount N0 ν k m - particleCount N0 ν k ξ)
-        * chemicalPotential N0 c ε ν T V k (γ t)) (𝓝[>] 0) atBot := fun k hk => by
-    rw [hk, sub_zero]
-    have h1 : Tendsto (fun t => particleCount N0 ν k (γ t) * c k / V) (𝓝[>] 0) (𝓝[>] 0) := by
-      refine tendsto_nhdsWithin_iff.2 ⟨by simpa [hk] using htend k, ?_⟩
-      filter_upwards [Ioo_mem_nhdsGT one_pos] with t ht
-      exact div_pos (mul_pos (hpos t ht k) (hc k)) hV
-    exact (tendsto_atBot_add_const_right _ (ε k)
-      ((tendsto_log_nhdsGT_zero.comp h1).const_mul_atBot hT)).const_mul_atBot (hmpos k)
-  classical
-  have hD0 : Tendsto D (𝓝[>] 0) atBot := by
-    set f : ι → ℝ → ℝ := fun k t => (particleCount N0 ν k m - particleCount N0 ν k ξ)
-      * chemicalPotential N0 c ε ν T V k (γ t) with hf
-    set g : ι → ℝ → ℝ := fun k t => if particleCount N0 ν k ξ = 0 then 0 else f k t with hg
-    have hg' : ∀ k, ∃ l, Tendsto (g k) (𝓝[>] 0) (𝓝 l) := fun k => by
-      by_cases hk : particleCount N0 ν k ξ = 0
-      · exact ⟨0, by simp [hg, hk]⟩
-      have h0 : particleCount N0 ν k ξ * c k / V ≠ 0 :=
-        (div_pos (mul_pos (lt_of_le_of_ne (hξ k) (Ne.symm hk)) (hc k)) hV).ne'
-      refine ⟨(particleCount N0 ν k m - particleCount N0 ν k ξ)
-        * (T * log (particleCount N0 ν k ξ * c k / V) + ε k), ?_⟩
-      simp only [hg, hk, ite_false, hf, chemicalPotential]
-      exact ((((htend k).log h0).const_mul T).add_const _).const_mul _
-    choose l hl using hg'
-    have hsum : Tendsto (fun t => f i t + ∑ k, g k t) (𝓝[>] 0) atBot :=
-      (hbot i hi0).atBot_add (tendsto_finsetSum _ fun k _ => hl k)
-    refine tendsto_atBot.2 fun b => ?_
-    have hfin : ∀ᶠ t in 𝓝[>] (0 : ℝ), D t ≤ f i t + ∑ k, g k t := ?_
-    · filter_upwards [hfin, tendsto_atBot.1 hsum b] with t h1 h2 using h1.trans h2
-    have hle : ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ k, particleCount N0 ν k ξ = 0 → f k t ≤ 0 := by
-      refine eventually_all.2 fun k => ?_
-      by_cases hk : particleCount N0 ν k ξ = 0
-      · exact ((hbot k hk).eventually_le_atBot 0).mono fun t ht _ => ht
-      · exact Eventually.of_forall fun t h => absurd h hk
-    filter_upwards [hle] with t ht
-    have h1 : D t = ∑ k, f k t := by simp only [hD, hf]
-    have h2 : ∀ k, f k t - g k t ≤ if k = i then f i t else 0 := fun k => by
-      by_cases hk : particleCount N0 ν k ξ = 0
-      · have h3 : g k t = 0 := by simp [hg, hk]
-        rw [h3, sub_zero]
-        split_ifs with h
-        · rw [h]
-        · exact ht k hk
-      · have h3 : g k t = f k t := by simp [hg, hk]
-        have h4 : k ≠ i := fun h => hk (h ▸ hi0)
-        rw [h3, sub_self, ite_eq_right h4]
-    have h5 := Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) => h2 k
-    rw [Finset.sum_sub_distrib, Finset.sum_ite_eq' Finset.univ i,
-      ite_eq_left (Finset.mem_univ i)] at h5
-    rw [h1]
-    linarith
+  have hD0 : Tendsto D (𝓝[>] 0) atBot := tendsto_slope_atBot hc hT hV hξ hmpos hi0
   obtain ⟨δ, hδ, hneg⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 (hD0.eventually_lt_atBot 0)
   have hδ0 : (0 : ℝ) < δ := hδ
   set τ := min δ 1 / 2 with hτ
