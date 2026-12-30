@@ -199,44 +199,17 @@ theorem wave_barField (κ : ℝ) (x : Fin 4 → ℝ) (μ ν : Fin 4) :
   simp only [h2, ← Finset.mul_sum, ← mul_sub, hwave, lower, Matrix.of_apply]
   ring
 
-/-- Trace reversal commutes with the derivatives of a smooth field. -/
-private theorem matrixDeriv_traceReverse {A : (Fin 4 → ℝ) → Matrix (Fin 4) (Fin 4) ℝ}
-    (hA : ∀ μ ν, ContDiff ℝ ∞ fun x => A x μ ν) (η : Matrix (Fin 4) (Fin 4) ℝ) (i : Fin 4)
-    (x : Fin 4 → ℝ) :
-    matrixDeriv i (fun y => traceReverse η (A y)) x = traceReverse η (matrixDeriv i A x) := by
-  have d : ∀ μ ν, DifferentiableAt ℝ (fun y => A y μ ν) x :=
-    fun μ ν => (hA μ ν).differentiable (by simp) x
-  have dtr : DifferentiableAt ℝ (fun y => ∑ a, ∑ b, η⁻¹ a b * A y b a) x :=
-    DifferentiableAt.fun_sum fun a _ => DifferentiableAt.fun_sum fun b _ => (d b a).const_mul _
-  ext μ ν
-  have e : (fun y => traceReverse η (A y) μ ν)
-      = fun y => A y μ ν - (η μ ν / 2) * ∑ a, ∑ b, η⁻¹ a b * A y b a := by
-    funext y
-    simp only [traceReverse, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.trace,
-      Matrix.diag, Matrix.mul_apply]
-    ring
-  have htr : partialDeriv i (fun y => ∑ a, ∑ b, η⁻¹ a b * A y b a) x
-      = ∑ a, ∑ b, η⁻¹ a b * partialDeriv i (fun y => A y b a) x := by
-    rw [partialDeriv_sum (f := fun a y => ∑ b, η⁻¹ a b * A y b a) fun a _ =>
-      DifferentiableAt.fun_sum fun b _ => (d b a).const_mul _]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [partialDeriv_sum (f := fun b y => η⁻¹ a b * A y b a) fun b _ => (d b a).const_mul _]
-    exact Finset.sum_congr rfl fun b _ => partialDeriv_const_mul _ (d b a)
-  rw [matrixDeriv_apply, e, partialDeriv_sub (d μ ν) (dtr.const_mul _),
-    partialDeriv_const_mul _ dtr, htr]
-  simp only [traceReverse, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.trace,
-    Matrix.diag, Matrix.mul_apply, matrixDeriv_apply]
-  ring
-
 private theorem secondDeriv_perturbation (κ : ℝ) (x : Fin 4 → ℝ) (a b : Fin 4) :
     secondDeriv (T.perturbation κ).toFun x a b
       = traceReverse minkowskiMatrix (secondDeriv (T.barField κ) x a b) := by
   have h : matrixDeriv b (T.perturbation κ).toFun
       = fun y => traceReverse minkowskiMatrix (matrixDeriv b (T.barField κ) y) :=
-    funext fun y => matrixDeriv_traceReverse (T.contDiff_barField κ) _ b y
+    funext fun y => matrixDeriv_traceReverse
+      (fun μ ν => (T.contDiff_barField κ μ ν).differentiable (by simp) y) _ b
   have hd : ∀ μ ν, ContDiff ℝ ∞ fun y => matrixDeriv b (T.barField κ) y μ ν := fun μ ν =>
     contDiff_partialDeriv (n := ∞) (T.contDiff_barField κ μ ν)
-  rw [secondDeriv, h, matrixDeriv_traceReverse hd, secondDeriv]
+  rw [secondDeriv, h,
+    matrixDeriv_traceReverse (fun μ ν => (hd μ ν).differentiable (by simp) x), secondDeriv]
 
 /-- **The field of a source solves Einstein's equation to first order**: the derivative of
 `G_μν - κ ε T_μν` of the metric `η + ε h` at `ε = 0` vanishes at every point. -/

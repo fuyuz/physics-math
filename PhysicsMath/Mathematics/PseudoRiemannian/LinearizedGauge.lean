@@ -74,6 +74,33 @@ theorem traceReverse_traceReverse {η : Matrix (Fin 4) (Fin 4) ℝ} (hdet : η.d
   rw [traceReverse, h, traceReverse]
   module
 
+/-- Trace reversal commutes with the derivatives of a field of matrices. -/
+theorem matrixDeriv_traceReverse {A : (Fin n → ℝ) → Matrix (Fin n) (Fin n) ℝ} {x : Fin n → ℝ}
+    (hA : ∀ μ ν, DifferentiableAt ℝ (fun y => A y μ ν) x) (η : Matrix (Fin n) (Fin n) ℝ)
+    (i : Fin n) :
+    matrixDeriv i (fun y => traceReverse η (A y)) x = traceReverse η (matrixDeriv i A x) := by
+  have dtr : DifferentiableAt ℝ (fun y => ∑ a, ∑ b, η⁻¹ a b * A y b a) x :=
+    DifferentiableAt.fun_sum fun a _ => DifferentiableAt.fun_sum fun b _ => (hA b a).const_mul _
+  ext μ ν
+  have e : (fun y => traceReverse η (A y) μ ν)
+      = fun y => A y μ ν - (η μ ν / 2) * ∑ a, ∑ b, η⁻¹ a b * A y b a := by
+    funext y
+    simp only [traceReverse, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.trace,
+      Matrix.diag, Matrix.mul_apply]
+    ring
+  have htr : partialDeriv i (fun y => ∑ a, ∑ b, η⁻¹ a b * A y b a) x
+      = ∑ a, ∑ b, η⁻¹ a b * partialDeriv i (fun y => A y b a) x := by
+    rw [partialDeriv_sum (f := fun a y => ∑ b, η⁻¹ a b * A y b a) fun a _ =>
+      DifferentiableAt.fun_sum fun b _ => (hA b a).const_mul _]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [partialDeriv_sum (f := fun b y => η⁻¹ a b * A y b a) fun b _ => (hA b a).const_mul _]
+    exact Finset.sum_congr rfl fun b _ => partialDeriv_const_mul _ (hA b a)
+  rw [matrixDeriv_apply, e, partialDeriv_sub (hA μ ν) (dtr.const_mul _),
+    partialDeriv_const_mul _ dtr, htr]
+  simp only [traceReverse, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.trace,
+    Matrix.diag, Matrix.mul_apply, matrixDeriv_apply]
+  ring
+
 /-- `□ = η^cd ∂_c ∂_d`, as a function of the second derivatives `H c d = ∂_c ∂_d`. -/
 noncomputable def waveOfSecondDeriv (η : Matrix (Fin n) (Fin n) ℝ)
     (H : Fin n → Fin n → Matrix (Fin n) (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ :=
@@ -354,36 +381,8 @@ noncomputable def lorenzVector (x : Fin n → ℝ) (b : Fin n) : ℝ :=
 private theorem partialDeriv_traceReverse (hx : x ∈ p.domain) (e c b : Fin n) :
     partialDeriv e (fun y => traceReverse p.background (p.toFun y) c b) x
       = traceReverse p.background (matrixDeriv e p.toFun x) c b := by
-  have hd : ∀ i j, DifferentiableAt ℝ (fun y => p.toFun y i j) x :=
-    fun i j => differentiableAt_of_smooth (p.smooth x hx i j)
-  have htr : ∀ y, (p.background⁻¹ * p.toFun y).trace
-      = ∑ i, ∑ j, p.background⁻¹ i j * p.toFun y j i := fun y => by
-    simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply]
-  have hinner : ∀ i, DifferentiableAt ℝ
-      (fun y => ∑ j, p.background⁻¹ i j * p.toFun y j i) x :=
-    fun i => DifferentiableAt.fun_sum fun j _ => (hd j i).const_mul _
-  have htrd : DifferentiableAt ℝ (fun y => (p.background⁻¹ * p.toFun y).trace) x := by
-    simp only [htr]
-    exact DifferentiableAt.fun_sum fun i _ => hinner i
-  have htr' : partialDeriv e (fun y => (p.background⁻¹ * p.toFun y).trace) x
-      = (p.background⁻¹ * matrixDeriv e p.toFun x).trace := by
-    simp only [htr]
-    rw [partialDeriv_sum (f := fun i y => ∑ j, p.background⁻¹ i j * p.toFun y j i)
-      fun i _ => hinner i]
-    simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, matrixDeriv_apply]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [partialDeriv_sum (f := fun j y => p.background⁻¹ i j * p.toFun y j i)
-      fun j _ => (hd j i).const_mul _]
-    exact Finset.sum_congr rfl fun j _ => partialDeriv_const_mul _ (hd j i)
-  have h : (fun y => traceReverse p.background (p.toFun y) c b)
-      = fun y => p.toFun y c b
-        - 2⁻¹ * p.background c b * (p.background⁻¹ * p.toFun y).trace := by
-    funext y
-    simp only [traceReverse, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
-    ring
-  rw [h, partialDeriv_sub (hd c b) (htrd.const_mul _), partialDeriv_const_mul _ htrd, htr']
-  simp only [traceReverse, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, matrixDeriv_apply]
-  ring
+  rw [← matrixDeriv_apply, matrixDeriv_traceReverse fun i j =>
+    differentiableAt_of_smooth (p.smooth x hx i j)]
 
 /-- The derivative of `V` is `derivDivergence` of the second derivatives of `h`. -/
 theorem partialDeriv_lorenzVector (hx : x ∈ p.domain) (a b : Fin n) :
