@@ -252,6 +252,27 @@ private theorem integral_deriv_rotation (θ : ℝ) :
 
 end Rotation
 
+/-- A differentiable function on `ℝ^κ` with the partial derivatives `D` has the derivative
+`∑_k D_k dx_k`. -/
+theorem hasFDerivAt_sum_proj_of_hasDerivAt_update {F : (κ → ℝ) → ℝ} {D : κ → ℝ} {g : κ → ℝ}
+    (hF : DifferentiableAt ℝ F g)
+    (hD : ∀ k, HasDerivAt (fun x => F (Function.update g k x)) (D k) (g k)) :
+    HasFDerivAt F (∑ j, D j • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) j) g := by
+  have h := hF.hasFDerivAt
+  have e : fderiv ℝ F g = ∑ j, D j • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) j := by
+    refine ContinuousLinearMap.coe_inj.1 (LinearMap.pi_ext' fun k => LinearMap.ext_ring ?_)
+    have h1 : HasDerivAt (fun x => F (Function.update g k x))
+        (fderiv ℝ F g (Pi.single k 1)) (g k) := by
+      have h2 : HasFDerivAt F (fderiv ℝ F g) (Function.update g k (g k)) := by
+        rwa [Function.update_eq_self]
+      exact h2.comp_hasDerivAt (g k) (hasDerivAt_update g k (g k))
+    simp only [LinearMap.coe_comp, ContinuousLinearMap.coe_coe, Function.comp_apply,
+      LinearMap.coe_single, _root_.sum_apply, _root_.smul_apply,
+      ContinuousLinearMap.proj_apply, Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
+      sum_ite_eq', mem_univ, ite_true]
+    exact h1.unique (hD k)
+  rwa [e] at h
+
 /-- **Poincaré's inequality for Gaussian variables**: if `∑ (∂_j F)² ≤ L` everywhere, then
 `E F² - (E F)² ≤ L`. Here `D j` is the partial derivative of `F` and `D2 j` that of `D j`. -/
 theorem variance_le_of_sum_sq_deriv_le {F : (κ → ℝ) → ℝ} {D D2 : κ → (κ → ℝ) → ℝ} {L : ℝ}
