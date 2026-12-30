@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.TracePower
 public import PhysicsMath.Mathematics.BinaryEntropyCoins
 public import PhysicsMath.QuantumMechanics.Entropy.Basic
 public import PhysicsMath.QuantumMechanics.Entropy.GibbsMatrix
@@ -230,14 +231,8 @@ private theorem sum_eigenvalues_eq_trace {A : Matrix ι ι ℂ} (hA : A.IsHermit
 
 private theorem sum_eigenvalues_sq_eq_trace {A : Matrix ι ι ℂ} (hA : A.IsHermitian) :
     ∑ i, (hA.eigenvalues i : ℂ) * (hA.eigenvalues i : ℂ) = (A * A).trace := by
-  obtain ⟨V, -, hV, h⟩ := exists_eq_mul_diagonal_mul hA
-  set d : ι → ℂ := fun i => (hA.eigenvalues i : ℂ)
-  have h' : A * A = V * diagonal (fun i => d i * d i) * Vᴴ := by
-    conv_lhs => rw [h]
-    rw [← diagonal_mul_diagonal]
-    simp only [Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc Vᴴ V, hV, Matrix.one_mul]
-  rw [h', trace_mul_comm, ← Matrix.mul_assoc, hV, Matrix.one_mul, trace_diagonal]
+  rw [← sq A, trace_pow_eq_sum_eigenvalues hA]
+  exact sum_congr rfl fun i _ => (sq _).symm
 
 private theorem trace_mul_mul_modeProjection (hU : Uᴴ * U = 1) (M : Finset ι) :
     (modeProjection U M * C * modeProjection U M).trace = (C * modeProjection U M).trace := by

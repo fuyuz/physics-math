@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
+public import PhysicsMath.Mathematics.ResolventBounds
 
 /-!
 # The resolvent functions are dense
@@ -25,21 +26,11 @@ open scoped Topology ComplexConjugate BoundedContinuousFunction
 
 namespace PhysicsMath.Mathematics
 
-theorem sub_ofReal_ne_zero_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) : z - (x : ℂ) ≠ 0 :=
-  fun h => by
-    apply hz
-    have := congrArg Complex.im h
-    simpa using this
-
 /-- The function `x ↦ (z - x)⁻¹` for `Im z ≠ 0`. -/
 noncomputable def resolventFunction (z : {z : ℂ // z.im ≠ 0}) : ℝ →ᵇ ℂ :=
   BoundedContinuousFunction.ofNormedAddCommGroup (fun x : ℝ => (z.1 - x)⁻¹)
     ((continuous_const.sub Complex.continuous_ofReal).inv₀ (sub_ofReal_ne_zero_of_im_ne_zero z.2))
-    |z.1.im|⁻¹ fun x => by
-      rw [norm_inv]
-      have h : |z.1.im| ≤ ‖z.1 - (x : ℂ)‖ := by
-        simpa using Complex.abs_im_le_norm (z.1 - (x : ℂ))
-      exact inv_anti₀ (abs_pos.2 z.2) h
+    |z.1.im|⁻¹ (norm_inv_sub_ofReal_le z.2)
 
 @[simp]
 theorem resolventFunction_apply (z : {z : ℂ // z.im ≠ 0}) (x : ℝ) :

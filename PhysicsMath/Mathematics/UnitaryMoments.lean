@@ -3,6 +3,7 @@ module
 public import PhysicsMath.Mathematics.CompactGroupHaar
 public import PhysicsMath.Mathematics.CompactMatrixGroups
 public import PhysicsMath.Mathematics.ComplexSphereMoments
+public import PhysicsMath.Mathematics.DiagonalSums
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 
 /-!
@@ -392,19 +393,5 @@ theorem integral_entry_mul_conj (i j k l : ι) :
     linear_combination hsum
 
 end IsInvariantUnitaryMeasure
-
-/-- A sum over two indices of a function that only depends on whether they are equal. -/
-theorem sum_sum_ite_eq {γ : Type*} [Fintype γ] [DecidableEq γ] (a b : ℝ) :
-    ∑ i : γ, ∑ k : γ, (if i = k then a else b)
-      = Fintype.card γ * (a + (Fintype.card γ - 1) * b) := by
-  have h : ∀ i : γ, ∑ k : γ, (if i = k then a else b) = a + (Fintype.card γ - 1) * b := by
-    intro i
-    have e : ∀ k : γ, (if i = k then a else b) = b + if i = k then a - b else 0 := fun k => by
-      split_ifs <;> ring
-    simp only [e, Finset.sum_add_distrib, Finset.sum_const, 
-      Finset.card_univ, nsmul_eq_mul, Finset.sum_ite_eq, Finset.mem_univ,
-      ite_true]
-    ring
-  simp only [h, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
 end PhysicsMath.Mathematics
