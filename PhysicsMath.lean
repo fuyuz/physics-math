@@ -215,6 +215,9 @@ public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.Disorder
 public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.EndCorrelation
 public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.EnergyDensity
 public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.Fermions
+public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.FiniteSpeed.Density
+public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.FiniteSpeed.Modes
+public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.FiniteSpeed.Thermodynamic
 public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.Griffiths
 public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.LongRangeOrder
 public import PhysicsMath.CondensedMatter.QuantumPhaseTransitions.Magnetization
@@ -433,6 +436,7 @@ public import PhysicsMath.Mathematics.AnomalyTraces
 public import PhysicsMath.Mathematics.Anticommute
 public import PhysicsMath.Mathematics.AnticommutingPairs
 public import PhysicsMath.Mathematics.Antiderivative
+public import PhysicsMath.Mathematics.AntiperiodicCharacters
 public import PhysicsMath.Mathematics.AntisymmetricSquare
 public import PhysicsMath.Mathematics.Antiunitary
 public import PhysicsMath.Mathematics.ApproximateEigenvector
@@ -553,6 +557,7 @@ public import PhysicsMath.Mathematics.FormCounting
 public import PhysicsMath.Mathematics.FourPointInequality
 public import PhysicsMath.Mathematics.FractionalSingularity
 public import PhysicsMath.Mathematics.FrequencyAlgebra
+public import PhysicsMath.Mathematics.GammaModulus
 public import PhysicsMath.Mathematics.GaussianDecay
 public import PhysicsMath.Mathematics.GaussianIntegrationByParts
 public import PhysicsMath.Mathematics.GaussianInterpolation
@@ -560,6 +565,7 @@ public import PhysicsMath.Mathematics.GaussianLatticeSum
 public import PhysicsMath.Mathematics.GaussianLinearForms
 public import PhysicsMath.Mathematics.GaussianLogSum
 public import PhysicsMath.Mathematics.GaussianLogSumProducts
+public import PhysicsMath.Mathematics.GaussianMellin
 public import PhysicsMath.Mathematics.GaussianMoment
 public import PhysicsMath.Mathematics.GaussianMomentsComplete
 public import PhysicsMath.Mathematics.GaussianMonomials
@@ -586,6 +592,7 @@ public import PhysicsMath.Mathematics.Hardy
 public import PhysicsMath.Mathematics.HeatKernel
 public import PhysicsMath.Mathematics.HeatKernelBounded
 public import PhysicsMath.Mathematics.HermiteGaussianAverage
+public import PhysicsMath.Mathematics.HermitianEvolution
 public import PhysicsMath.Mathematics.HermitianLevels
 public import PhysicsMath.Mathematics.HomogeneousFunctions
 public import PhysicsMath.Mathematics.HorizontalLineIntegrals
@@ -776,6 +783,7 @@ public import PhysicsMath.Mathematics.SignedPermutationTwirl
 public import PhysicsMath.Mathematics.SimonLieb
 public import PhysicsMath.Mathematics.SimultaneousDiagonalization
 public import PhysicsMath.Mathematics.SineBasis
+public import PhysicsMath.Mathematics.SineSquaredLaplace
 public import PhysicsMath.Mathematics.SingletTensors
 public import PhysicsMath.Mathematics.SingularValueDecomposition
 public import PhysicsMath.Mathematics.Slices
@@ -951,6 +959,7 @@ public import PhysicsMath.ParticlePhysics.FlavourMixing.CPSymmetry
 public import PhysicsMath.ParticlePhysics.FlavourMixing.CPViolation
 public import PhysicsMath.ParticlePhysics.FlavourMixing.JarlskogDeterminant
 public import PhysicsMath.ParticlePhysics.FlavourMixing.KMMatrix
+public import PhysicsMath.ParticlePhysics.FlavourMixing.LevelCrossing
 public import PhysicsMath.ParticlePhysics.FlavourMixing.MassMatrices
 public import PhysicsMath.ParticlePhysics.FlavourMixing.Matter
 public import PhysicsMath.ParticlePhysics.FlavourMixing.Oscillation
@@ -1140,6 +1149,12 @@ public import PhysicsMath.QuantumMechanics.InformationThermodynamics.Examples.Qu
 public import PhysicsMath.QuantumMechanics.InformationThermodynamics.Feedback
 public import PhysicsMath.QuantumMechanics.InformationThermodynamics.Instrument
 public import PhysicsMath.QuantumMechanics.InformationThermodynamics.MeasurementErasure
+public import PhysicsMath.QuantumMechanics.LandauZener.Equation
+public import PhysicsMath.QuantumMechanics.LandauZener.ExactSolution
+public import PhysicsMath.QuantumMechanics.LandauZener.Phases
+public import PhysicsMath.QuantumMechanics.LandauZener.Sweep
+public import PhysicsMath.QuantumMechanics.LandauZener.Theorem
+public import PhysicsMath.QuantumMechanics.LandauZener.TwoPassages
 public import PhysicsMath.QuantumMechanics.ManyBody.Evolution
 public import PhysicsMath.QuantumMechanics.ManyBody.Examples.AllToAll
 public import PhysicsMath.QuantumMechanics.ManyBody.Examples.IsingChain

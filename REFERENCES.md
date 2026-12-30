@@ -224,6 +224,9 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | R. D. King-Smith, D. Vanderbilt, *Theory of polarization of crystalline solids*, [Phys. Rev. B 47, 1651 (1993)](https://doi.org/10.1103/PhysRevB.47.1651) | The transported charge as a change of the polarization | bibliographic data only |
 | J. Zak, *Berry's phase for energy bands in solids*, [Phys. Rev. Lett. 62, 2747 (1989)](https://doi.org/10.1103/PhysRevLett.62.2747) | The phase of a band behind the polarization | bibliographic data only |
 | M. J. Rice, E. J. Mele, *Elementary excitations of a linearly conjugated diatomic polymer*, [Phys. Rev. Lett. 49, 1455 (1982)](https://doi.org/10.1103/PhysRevLett.49.1455) | The model of the example `ChargePumps/Examples/RiceMele.lean` | bibliographic data only |
+| L. D. Landau, *Zur Theorie der Energieübertragung. II*, Phys. Z. Sowjetunion 2, 46 (1932) | The transition between two levels: `QuantumMechanics/LandauZener/` | bibliographic data only |
+| C. Zener, *Non-adiabatic crossing of energy levels*, [Proc. R. Soc. Lond. A 137, 696 (1932)](https://doi.org/10.1098/rspa.1932.0165) | The same. The proof there compares two exact solutions at the time `0` instead of the asymptotic forms of parabolic cylinder functions | bibliographic data only |
+| E. Majorana, *Atomi orientati in campo magnetico variabile*, [Nuovo Cimento 9, 43 (1932)](https://doi.org/10.1007/BF02960953) | The same | bibliographic data only |
 
 ### Periodically driven systems
 
@@ -336,6 +339,10 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | I. Peschel, *Surface magnetization in inhomogeneous two-dimensional Ising systems*, [Phys. Rev. B 30, 6783 (1984)](https://doi.org/10.1103/PhysRevB.30.6783) | Order at the ends of an open chain | bibliographic data only |
 | M. Suzuki, *Relationship between d-dimensional quantal spin systems and (d+1)-dimensional Ising systems*, [Prog. Theor. Phys. 46, 1337 (1971)](https://doi.org/10.1143/PTP.46.1337) | Griffiths' inequality for the ground state, from the classical model with one more dimension | bibliographic data only |
 | M. B. Hastings, T. Koma, *Spectral gap and exponential decay of correlations*, [Commun. Math. Phys. 265, 781 (2006)](https://doi.org/10.1007/s00220-006-0030-4) | Decay of correlations for `h > J` | bibliographic data only |
+| J. Dziarmaga, *Dynamics of a Quantum Phase Transition: Exact Solution of the Quantum Ising Model*, [Phys. Rev. Lett. 95, 245701 (2005)](https://doi.org/10.1103/PhysRevLett.95.245701) | The density of defects: `CondensedMatter/QuantumPhaseTransitions/FiniteSpeed/` | bibliographic data only |
+| W. H. Zurek, U. Dorner, P. Zoller, *Dynamics of a Quantum Phase Transition*, [Phys. Rev. Lett. 95, 105701 (2005)](https://doi.org/10.1103/PhysRevLett.95.105701) | The same | bibliographic data only |
+| R. W. Cherng, L. S. Levitov, *Entropy and correlation functions of a driven quantum spin chain*, [Phys. Rev. A 73, 043614 (2006)](https://doi.org/10.1103/PhysRevA.73.043614) | The same | bibliographic data only |
+| T. W. B. Kibble, *Topology of cosmic domains and strings*, [J. Phys. A 9, 1387 (1976)](https://doi.org/10.1088/0305-4470/9/8/029); W. H. Zurek, *Cosmological experiments in superfluid helium?*, [Nature 317, 505 (1985)](https://doi.org/10.1038/317505a0) | The argument for the power `τ^(−1/2)`, which is proved here for the Ising ring only | bibliographic data only |
 
 ### Topological order
 
@@ -393,7 +400,8 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | M. Y. Han, Y. Nambu, *Three-triplet model with double SU(3) symmetry*, [Phys. Rev. 139, B1006 (1965)](https://doi.org/10.1103/PhysRev.139.B1006) | Colour | bibliographic data only |
 | F. Gürsey, L. A. Radicati, *Spin and unitary spin independence of strong interactions*, [Phys. Rev. Lett. 13, 173 (1964)](https://doi.org/10.1103/PhysRevLett.13.173) | The 56 states of the ground state baryons | bibliographic data only |
 | M. A. B. Bég, B. W. Lee, A. Pais, *SU(6) and electromagnetic interactions*, [Phys. Rev. Lett. 13, 514 (1964)](https://doi.org/10.1103/PhysRevLett.13.514) | Magnetic moments | bibliographic data only |
-| S. J. Parke, *Nonadiabatic level crossing in resonant neutrino oscillations*, [Phys. Rev. Lett. 57, 1275 (1986)](https://doi.org/10.1103/PhysRevLett.57.1275) | Solar neutrinos: `ParticlePhysics/FlavourMixing/SolarNeutrinos.lean` | bibliographic data only |
+| S. J. Parke, *Nonadiabatic level crossing in resonant neutrino oscillations*, [Phys. Rev. Lett. 57, 1275 (1986)](https://doi.org/10.1103/PhysRevLett.57.1275) | Solar neutrinos: `ParticlePhysics/FlavourMixing/{SolarNeutrinos,LevelCrossing}.lean` | bibliographic data only |
+| W. C. Haxton, *Adiabatic Conversion of Solar Neutrinos*, [Phys. Rev. Lett. 57, 1271 (1986)](https://doi.org/10.1103/PhysRevLett.57.1271) | The same | bibliographic data only |
 | H. A. Bethe, *Possible explanation of the solar-neutrino puzzle*, [Phys. Rev. Lett. 56, 1305 (1986)](https://doi.org/10.1103/PhysRevLett.56.1305) | The same | bibliographic data only |
 | V. Weisskopf, E. Wigner, *Berechnung der natürlichen Linienbreite auf Grund der Diracschen Lichttheorie*, [Z. Phys. 63, 54 (1930)](https://doi.org/10.1007/BF01336768) | Exponential decay: `ParticlePhysics/NeutralMesons/` | bibliographic data only |
 | M. Gell-Mann, A. Pais, *Behavior of neutral particles under charge conjugation*, [Phys. Rev. 97, 1387 (1955)](https://doi.org/10.1103/PhysRev.97.1387) | Mixing of neutral mesons | bibliographic data only |

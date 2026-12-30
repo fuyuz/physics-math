@@ -12,9 +12,9 @@ The density of defects of `Density.lean`, `N⁻¹ ∑_q p_q`, tends for `N → �
 the two critical points `h = ±J`, whose modes are at `q = 0` and `q = π`, contributes
 `(2π)⁻¹ √(ħ/(2Jτ))`. The number of defects decreases only like `τ^(-1/2)`, the power of Kibble's
 and Zurek's argument for the exponents `ν = z = 1`: an infinite system does not pass adiabatically
-through a critical point, however slow the change is. A finite ring with an even number of spins
-stays in its ground state for `τ ≫ N² ħ / J`. A ring with an odd number cannot: the momentum `π`
-has no coupling, and the density is at least `1/N`.
+through a critical point, however slow the change is. In a finite ring with an even number of spins
+all spins follow the field if `τ ≫ N² ħ / J`. With an odd number they cannot: the momentum `π` has
+no coupling, and the density of defects is at least `1/N`.
 
 ## Physical assumptions
 Those of `Density.lean`.
@@ -187,7 +187,7 @@ private theorem two_div_le_abs_sin {N : ℕ} [NeZero N] (hN : Even N) (k : Fin N
     rw [sin_sub_pi] at h4
     exact h4.trans (neg_le_abs _)
 
-/-- **A finite ring** with an even number of spins stays in its ground state for a slow ramp:
+/-- **In a finite ring** with an even number of spins all spins follow a slow ramp:
 `N⁻¹ ∑_q p_q ≤ e^(-8πJτ/(ħN²))`. -/
 theorem mean_rampProbability_le {N : ℕ} [NeZero N] (hN : Even N) (hħ : 0 < ħ) (hJ : 0 ≤ J)
     (hτ : 0 ≤ τ) :

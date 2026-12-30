@@ -37,8 +37,9 @@ the system, as are its values: `A` is twice continuously differentiable.
 - `exists_abs_survivalProbability_sub_le`: **Parke's formula** with an error bound
 
 ## Not covered
-Transitions between the levels beyond the adiabatic limit (the factor of Parke for a level
-crossing), the profile of the density of the sun, the energy spectrum, more than two flavours.
+Transitions between the levels beyond the adiabatic limit; for a potential that changes linearly
+they are in `LevelCrossing.lean`. The profile of the density of the sun, the energy spectrum, more
+than two flavours.
 
 ## References
 - S. J. Parke, *Nonadiabatic level crossing in resonant neutrino oscillations*, Phys. Rev. Lett.

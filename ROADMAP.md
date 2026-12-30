@@ -31,8 +31,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Heat conduction, second law in continuous media | done |
 | Finite-dimensional quantum mechanics | done |
 | Angular momentum, perturbation theory (finite dimension) | done |
-| Slowly changing Hamiltonians: adiabatic theorem, Berry's phase as a flux of the curvature, degenerate levels (Wilczek and Zee) | done |
-| Slowly changing Hamiltonians: errors of higher order for smooth switching, transitions between levels (Landau and Zener), infinite-dimensional spaces | later |
+| Slowly changing Hamiltonians: adiabatic theorem, Berry's phase as a flux of the curvature, degenerate levels (Wilczek and Zee), transitions between two levels (Landau and Zener) | done |
+| Slowly changing Hamiltonians: errors of higher order for smooth switching, transitions between more than two levels or for a nonlinear change, infinite-dimensional spaces | later |
 | Quantum harmonic oscillator | done |
 | Hydrogen atom: self-adjointness, stability, ground state, energy levels, virial theorem | done |
 | Hydrogen atom: completeness of the energy levels, continuous spectrum, Runge–Lenz vector | later |
@@ -97,7 +97,7 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Linear response: Kubo formula, fluctuation–dissipation theorem, Onsager reciprocity (finite dimension) | done | |
 | Linear response of infinite systems, transport coefficients | later | infinite-volume limits, KMS states |
 | Periodically driven quantum systems: Floquet's theorem, Rabi's formula, the averaged Hamiltonian and its first correction, dynamical localization, exponentially small absorption of fast drives, no time crystal in the ground state; the inverted pendulum stabilized by shaking | done | |
-| Periodically driven quantum systems: the heating time beyond linear response, topological bands made by driving, stability of a time crystal with disorder or for exponentially long times, the transition between two levels that approach each other (Landau, Zener) | later | effective Hamiltonians by repeated rotating frames; parabolic cylinder functions |
+| Periodically driven quantum systems: the heating time beyond linear response, topological bands made by driving, stability of a time crystal with disorder or for exponentially long times | later | effective Hamiltonians by repeated rotating frames |
 | Lattice vibrations and the heat capacity of solids, also without periodicity (one displacement component per site) | done | |
 | Three polarizations, quantum theory of the whole crystal, anharmonic effects | later | second quantization |
 | Balance laws of continuum mechanics from Newton's equations for many particles, for averaged fields | done | |
@@ -149,8 +149,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | Spin glasses | random energy model with its freezing transition; model of Sherrington and Kirkpatrick: thermodynamic limit, Guerra's bound, high temperature; Nishimori's line and the decoding of messages; frustration | done |
 | | the formula of Parisi and bounds with broken replica symmetry, statistics of the weights in the frozen phase, values for typical disorder instead of averages, Gaussian couplings on Nishimori's line, spin glasses with short range (whether they order in three dimensions is open) | later |
 | Many-body systems | Lieb–Robinson bounds, decay of correlations in gapped systems; then degenerate ground states, area laws | first part done |
-| Particle physics | charges of the Standard Model and the cancellation of its anomalies, masses from the Higgs field, mixing of quarks from their mass matrices and of neutrinos, CP violation, oscillations in matter, solar neutrinos, light neutrinos; quark model of hadrons, spin forces between quarks; mixing and decay of neutral mesons; running couplings at one loop, SU(5) | done |
-| | crossing of the levels of neutrinos (Landau–Zener), CP violation in decays, two loops and thresholds, breaking of SU(5) and the decay of the proton; the beta function itself needs quantum field theory | later |
+| Particle physics | charges of the Standard Model and the cancellation of its anomalies, masses from the Higgs field, mixing of quarks from their mass matrices and of neutrinos, CP violation, oscillations in matter, solar neutrinos and the crossing of their levels, light neutrinos; quark model of hadrons, spin forces between quarks; mixing and decay of neutral mesons; running couplings at one loop, SU(5) | done |
+| | CP violation in decays, two loops and thresholds, breaking of SU(5) and the decay of the proton; the beta function itself needs quantum field theory | later |
 | Nuclear physics | alpha decay (exponent and law of Geiger and Nuttall), the deuteron as a square well, liquid drop, magic numbers | done |
 | | the exponential law of alpha decay from the wave equation, stability of the sphere against fission (Bohr and Wheeler), pairing, deformed nuclei, chain reactions; nuclear forces from quarks | later |
 | Decays and collisions of particles | lowest order: sums over spins, decay of the muon with the spectrum of the electron, decay of the pion, `e⁺e⁻ → μ⁺μ⁻`, the ratio `R` and the number of colours; Compton, Møller and Bhabha scattering, polarized muons and the violation of parity, scattering of neutrinos by electrons with W and Z bosons, the longer life of moving particles; decays of the W, Z and Higgs bosons and of the top quark, the Z resonance and the number of light neutrinos, limits from the conservation of probability | done |
@@ -172,8 +172,8 @@ Finite-dimensional subjects come first, because Mathlib already has the mathemat
 | | uniaxiality of the ordered states, the upper bound for the excluded volume of rods, coexistence of densities in Onsager's theory, smectic and crystalline order; self-avoiding chains and Flory's exponent, dynamics of polymers; charged colloids | later |
 | Topological order | toric code: ground states that no local measurement distinguishes, error correction, anyons, topological entanglement entropy | done |
 | | combinations of entropies of several regions (Kitaev and Preskill, Levin and Wen), stability of the gap, open boundaries, quantum doubles of other groups, the honeycomb model | later |
-| Quantum phase transitions | Ising chain in a transverse field: exact spectrum, gap and degeneracy, order and decay of correlations, singularity of the energy, no transition at positive temperature | done |
-| | value of the order parameter (determinants of Toeplitz matrices), critical exponents of the correlations, continuum limit, dynamics | later |
+| Quantum phase transitions | Ising chain in a transverse field: exact spectrum, gap and degeneracy, order and decay of correlations, singularity of the energy, no transition at positive temperature; the density of defects after a linear change of the field (Kibble and Zurek) | done |
+| | value of the order parameter (determinants of Toeplitz matrices), critical exponents of the correlations, continuum limit, correlations after a change of the field | later |
 | Lattice gauge theory | gauge invariance, Elitzur's theorem, area law at strong coupling, exact solution in two dimensions, infinite-volume limit for Ising spins | done |
 | | perimeter law at weak coupling and the transition without a local order parameter for Ising spins, duality in three dimensions, transfer matrix and the potential between static charges | later |
 | Quantum field theory | axioms of Haag and Kastler for the translations, no signals faster than light, the free scalar field as an example; Casimir effect with an exponential cutoff | done |

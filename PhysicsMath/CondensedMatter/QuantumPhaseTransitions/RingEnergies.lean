@@ -27,8 +27,8 @@ Those of `Chain`.
 - `ringEnergyOdd_sub_even_critical`: at `h = J` the splitting is `2 J tan (π / 4N)`
 
 ## Not covered
-Negative couplings. Critical exponents of the correlation functions, the continuum limit and
-dynamics.
+Negative couplings. Critical exponents of the correlation functions and the continuum limit. For a
+field that changes linearly in time see `FiniteSpeed/`.
 
 ## References
 - P. Pfeuty, Ann. Phys. **57**, 79 (1970)

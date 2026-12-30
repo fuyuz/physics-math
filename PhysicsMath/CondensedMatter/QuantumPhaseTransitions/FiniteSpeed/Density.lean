@@ -10,8 +10,9 @@ The ring of `N` spins with the coupling `J > 0` and the field `h(t) = -J t / τ`
 all spins point in the direction of `x`, the direction of the field for `t₀ < 0`. The density of
 the spins that have not turned around at the time `t` is exactly the mean over the momenta
 `q = (2k+1)π/N` of the squared amplitudes of the Landau–Zener problems of `Modes.lean`, and for
-`t₀ → -∞`, `t → +∞` it is `N⁻¹ ∑_q e^(-2πJτ sin² q / ħ)`. For `t₀ → -∞` the initial state is the
-ground state.
+`t₀ → -∞`, `t → +∞` it is `N⁻¹ ∑_q e^(-2πJτ sin² q / ħ)`. In the initial state the coupling to the
+field has its lowest value, and for `t₀ → -∞` the field outweighs the coupling of the spins; that
+the ground state of the whole Hamiltonian tends to this state is not shown here.
 
 ## Physical assumptions
 The Schrödinger equation `iħ ψ' = H(t) ψ` with the Hamiltonian `chainHamiltonian` of the ring with

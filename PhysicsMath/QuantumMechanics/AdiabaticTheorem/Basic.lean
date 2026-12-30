@@ -34,7 +34,8 @@ The Hilbert space may be infinite-dimensional and the level may have any multipl
 
 ## Not covered
 Unbounded Hamiltonians, levels without a gap (crossings, continuous spectrum), errors of higher
-order in `ħ / T`, open systems.
+order in `ħ / T`, open systems. For two levels that approach each other linearly in time the exact
+probability of a transition is in `QuantumMechanics/LandauZener/`.
 
 ## References
 - M. Born, V. Fock, *Beweis des Adiabatensatzes*, Z. Phys. **51**, 165 (1928)

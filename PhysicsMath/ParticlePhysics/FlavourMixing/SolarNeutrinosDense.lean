@@ -23,7 +23,8 @@ Hamiltonian of two flavours in matter with the potential `A`, an input.
 - `sin_sq_lt_half_le_averagedSurvival`: the comparison with oscillations in vacuum
 
 ## Not covered
-Level crossing beyond the adiabatic limit, and the profile of the density of the sun.
+Level crossing beyond the adiabatic limit (see `LevelCrossing.lean`), and the profile of the density
+of the sun.
 
 ## References
 - S. J. Parke, *Nonadiabatic level crossing in resonant neutrino oscillations*, Phys. Rev. Lett.
