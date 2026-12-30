@@ -31,7 +31,7 @@ forces between single elements of the wires are not.
 ## References
 - F. E. Neumann, *Allgemeine Gesetze der inducirten elektrischen Ströme*, Ann. Phys. **143**, 31
   (1846), doi 10.1002/andp.18461430103
-- J. D. Jackson, *Classical Electrodynamics*, §5.2
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section
@@ -44,7 +44,9 @@ namespace PhysicsMath.Electromagnetism.Magnetostatics
 
 /-- A closed thin wire: a `C¹` curve that returns to its start after the parameter `T`. -/
 structure IsLoop (γ : ℝ → Space) (T : ℝ) : Prop where
+  /-- The curve is continuously differentiable. -/
   contDiff : ContDiff ℝ 1 γ
+  /-- The curve returns to its start. -/
   closed : γ T = γ 0
 
 /-- A circle is a closed wire. -/

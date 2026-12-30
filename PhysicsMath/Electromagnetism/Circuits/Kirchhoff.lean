@@ -31,7 +31,7 @@ wires. Under these assumptions the two rules become the equations of `Loop.lean`
 ## References
 - G. Kirchhoff, *Ueber den Durchgang eines elektrischen Stromes durch eine Ebene, insbesondere
   durch eine kreisförmige*, Ann. Phys. **140**, 497 (1845), doi 10.1002/andp.18451400402
-- J. D. Jackson, *Classical Electrodynamics*, §5.15
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section

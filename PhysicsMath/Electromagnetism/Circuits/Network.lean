@@ -14,8 +14,7 @@ A finite connected network with the conductances `c u v` between its nodes. For 
 distribution of currents, with potentials that are unique up to a constant. The currents minimize
 the dissipated power among all currents with the same balance at the nodes (Thomson), and the
 potentials minimize `½ D(ψ) - ∑ ι ψ` with the dissipated power `D(ψ)` (Dirichlet). More
-conductance never increases
-the effective resistance (Rayleigh).
+conductance never increases the effective resistance (Rayleigh).
 
 ## Physical assumptions
 - **Ohm's law** for each branch and **Kirchhoff's rules**: the currents are given by potentials
@@ -36,7 +35,6 @@ the effective resistance (Rayleigh).
 - G. Kirchhoff, *Ueber die Auflösung der Gleichungen, auf welche man bei der Untersuchung der
   linearen Vertheilung galvanischer Ströme geführt wird*, Ann. Phys. **148**, 497 (1847),
   doi 10.1002/andp.18471481202
-- P. G. Doyle, J. L. Snell, *Random Walks and Electric Networks*
 -/
 
 @[expose] public section
@@ -52,8 +50,11 @@ variable {V : Type*} [Fintype V]
 structure ResistorNetwork (V : Type*) where
   /-- The conductance `1/R` between two nodes. -/
   c : V → V → ℝ
+  /-- A resistor conducts equally in both directions. -/
   symm : ∀ u v, c u v = c v u
+  /-- Conductances are not negative; zero means no resistor. -/
   nonneg : ∀ u v, 0 ≤ c u v
+  /-- Every two nodes are joined by a chain of resistors. -/
   connected : ∀ u v, Relation.ReflTransGen (fun a b => 0 < c a b) u v
 
 /-- Two nodes joined by one resistor form a network. -/
@@ -85,8 +86,11 @@ def IsSolution (ι φ : V → ℝ) : Prop :=
 
 /-- A distribution of currents with the balance `ι`, not necessarily given by a potential. -/
 structure IsFlow (ι : V → ℝ) (J : V → V → ℝ) : Prop where
+  /-- The current from `u` to `v` is minus the current from `v` to `u`. -/
   antisymm : ∀ u v, J u v = -J v u
+  /-- No current flows where there is no resistor. -/
   support : ∀ u v, N.c u v = 0 → J u v = 0
+  /-- The current out of a node is the current fed into it. -/
   balance : ∀ v, ∑ w, J v w = ι v
 
 /-- The dissipated power `½ ∑ J²/c`; every resistor is counted twice. -/

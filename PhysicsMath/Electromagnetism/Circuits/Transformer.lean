@@ -28,7 +28,7 @@ of change of the magnetic energy.
 - `IsTransformerMotion.hasDerivAt_energy`, `coilEnergy_nonneg`
 
 ## References
-- J. D. Jackson, *Classical Electrodynamics*, §5.17
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section
@@ -39,9 +39,13 @@ variable {L₁ L₂ M k Λ n₁ n₂ : ℝ} {U₁ U₂ I₁ I₂ : ℝ → ℝ}
 
 /-- The voltages and currents of two coupled coils. -/
 structure IsTransformerMotion (L₁ L₂ M : ℝ) (U₁ U₂ I₁ I₂ : ℝ → ℝ) : Prop where
+  /-- The primary current is differentiable. -/
   differentiable_primary : Differentiable ℝ I₁
+  /-- The secondary current is differentiable. -/
   differentiable_secondary : Differentiable ℝ I₂
+  /-- The induced voltage of the primary winding. -/
   primary : ∀ t, U₁ t = L₁ * deriv I₁ t + M * deriv I₂ t
+  /-- The induced voltage of the secondary winding. -/
   secondary : ∀ t, U₂ t = M * deriv I₁ t + L₂ * deriv I₂ t
 
 /-- A primary current that rises linearly, with the secondary open. -/

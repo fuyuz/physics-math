@@ -17,7 +17,7 @@ dipoles, `(3 (m₁·n)(m₂·n) - m₁·m₂)/(4πR³)`, up to terms of order `1
 - `tendsto_mutualInductance_translate`
 
 ## References
-- J. D. Jackson, *Classical Electrodynamics*, §5.6, §5.7
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section

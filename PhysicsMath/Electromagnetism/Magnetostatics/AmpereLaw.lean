@@ -25,7 +25,7 @@ magnetic flux.
 - `ampere_law`, `flux_eq_circulation_potential`
 
 ## References
-- J. D. Jackson, *Classical Electrodynamics*, §5.3
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section

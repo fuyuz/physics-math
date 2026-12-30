@@ -37,7 +37,7 @@ Heaviside–Lorentz units with `c = 1`.
 Not covered: currents that are not `C²` (thin wires are treated in `ThinWire.lean`), matter.
 
 ## References
-- J. D. Jackson, *Classical Electrodynamics*, §5.2 to §5.4
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section
@@ -52,6 +52,7 @@ variable {j B : Space → Space}
 
 /-- A stationary current that is twice continuously differentiable. -/
 structure SmoothCurrent (j : Space → Space) : Prop extends IsStationaryCurrent j where
+  /-- Every component of the current is twice continuously differentiable. -/
   contDiff_two : ∀ k, ContDiff ℝ 2 fun y => j y k
 
 /-- The vector potential `A(x) = ∫ j(y)/(4π|x - y|) dy` in Coulomb gauge. -/

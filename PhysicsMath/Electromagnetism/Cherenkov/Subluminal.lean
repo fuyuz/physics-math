@@ -21,7 +21,7 @@ As in `Mode.lean`; the source is the charge on the axis: the current through a s
 
 ## References
 - I. M. Frank, I. E. Tamm, C. R. Acad. Sci. URSS **14**, 109 (1937)
-- J. D. Jackson, *Classical Electrodynamics*, §13.4
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section

@@ -38,10 +38,10 @@ Heaviside–Lorentz units with `c = 1`.
 - `escape_fraction`
 
 ## References
-- E. Fermi, *On the origin of the cosmic radiation*, Phys. Rev. **75**, 1169 (1949)
+- E. Fermi, *On the origin of the cosmic radiation*, Phys. Rev. **75**, 1169 (1949), doi 10.1103/PhysRev.75.1169
 - T. G. Northrop, E. Teller, *Stability of the adiabatic motion of charged particles in the
-  earth's field*, Phys. Rev. **117**, 215 (1960)
-- J. D. Jackson, *Classical Electrodynamics*, §12.5
+  earth's field*, Phys. Rev. **117**, 215 (1960), doi 10.1103/PhysRev.117.215
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section
@@ -56,18 +56,27 @@ variable {B z w : ℝ → ℝ} {B₀ Bmax L v α : ℝ}
 /-- The motion along the axis with constant magnetic moment: `z' = w`,
 `w' = -(v² sin² α/(2 B₀)) B'(z)`, which is `m w' = -μ B'(z)` with `μ = m v² sin² α/(2 B₀)`. -/
 structure IsMirrorMotion (B : ℝ → ℝ) (B₀ v α : ℝ) (z w : ℝ → ℝ) : Prop where
+  /-- `w` is the velocity along the axis. -/
   position : ∀ t, HasDerivAt z (w t) t
+  /-- The mirror force for a constant magnetic moment. -/
   force : ∀ t, HasDerivAt w (-(v ^ 2 * Real.sin α ^ 2 / (2 * B₀) * deriv B (z t))) t
 
 /-- A field on the axis with the value `B₀` at the origin that grows up to a throat at `L`, where
 it takes its largest value `Bmax`. -/
 structure IsMirrorField (B : ℝ → ℝ) (L B₀ Bmax : ℝ) : Prop where
+  /-- The field on the axis is twice continuously differentiable. -/
   contDiff : ContDiff ℝ 2 B
+  /-- The throat lies at a positive distance from the centre. -/
   throat_pos : 0 < L
+  /-- The field at the centre is positive. -/
   center_pos : 0 < B₀
+  /-- `B₀` is the field at the centre. -/
   center : B 0 = B₀
+  /-- `Bmax` is the field at the throat. -/
   throat : B L = Bmax
+  /-- The field nowhere exceeds its value at the throat. -/
   le_max : ∀ y, B y ≤ Bmax
+  /-- The field grows from the centre to the throat. -/
   increasing : ∀ y ∈ Ioo 0 L, 0 < deriv B y
 
 /-- The field `2 - cos z` is a mirror field with `B₀ = 1`, `Bmax = 3`. -/

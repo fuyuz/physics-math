@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.NormNum
 
@@ -21,13 +22,13 @@ are between `170` and `200` photons per centimetre of path with wavelengths from
 
 ## Physical assumptions
 - Spherical wave fronts of constant speed (a medium without dispersion).
-- The number of photons is the energy of the formula of Frank and Tamm (`Mode.lean`) divided by
-  `ħω` (an input of quantum theory; `ħ = c = 1`), with the fine structure constant
+- The number of photons is the energy of the formula of Frank and Tamm (`Outgoing.lean`) divided
+  by `ħω` (an input of quantum theory; `ħ = c = 1`), with the fine structure constant
   `q²/4π = 1/137.036` and a constant index in the visible range.
 
 ## Main results
 - `reached_iff`, `tan_arcsin_div`
-- `water_angle`, `water_photons`
+- `photonsPerLength_eq`, `water_angle`, `water_photons`
 
 ## References
 - P. A. Čerenkov, Phys. Rev. **52**, 378 (1937), doi 10.1103/PhysRev.52.378
@@ -35,7 +36,7 @@ are between `170` and `200` photons per centimetre of path with wavelengths from
 
 @[expose] public section
 
-open Real
+open MeasureTheory Real
 
 namespace PhysicsMath.Electromagnetism.Cherenkov
 
@@ -164,13 +165,30 @@ theorem water_angle :
     norm_num at h6 ⊢
     linarith
 
-/-- **The photons of the visible light in water**: with `q²/4π = 1/137.036`, `n = 1.33`,
-`v = 0.95`, the number per centimetre with wavelengths between `400` and `700` nm,
-`α (1 - 1/(v²n²)) (ω₄₀₀ - ω₇₀₀)` with `ω = 2π/λ` (lengths in centimetres), is between `170` and
-`200`. -/
-theorem water_photons :
-    170 < 1 / 137.036 * (1 - 1 / (0.95 ^ 2 * 1.33 ^ 2)) * (2 * π / 4e-5 - 2 * π / 7e-5) ∧
-      1 / 137.036 * (1 - 1 / (0.95 ^ 2 * 1.33 ^ 2)) * (2 * π / 4e-5 - 2 * π / 7e-5) < 200 := by
+/-- The number of photons per length of the path with frequencies between `ω₁` and `ω₂`, for a
+constant index: the integral of the energy of Frank and Tamm per frequency, divided by the energy
+`ω` of a photon (`ħ = c = 1`). -/
+noncomputable def photonsPerLength (q v n ω₁ ω₂ : ℝ) : ℝ :=
+  ∫ ω in ω₁..ω₂, q ^ 2 / (4 * π) * ω * (1 - 1 / (v ^ 2 * n ^ 2)) / ω
+
+/-- The number of photons is proportional to the width of the band. -/
+theorem photonsPerLength_eq (q v n ω₁ ω₂ : ℝ) :
+    photonsPerLength q v n ω₁ ω₂
+      = q ^ 2 / (4 * π) * (1 - 1 / (v ^ 2 * n ^ 2)) * (ω₂ - ω₁) := by
+  have h : ∫ ω in ω₁..ω₂, q ^ 2 / (4 * π) * ω * (1 - 1 / (v ^ 2 * n ^ 2)) / ω
+      = ∫ _ in ω₁..ω₂, q ^ 2 / (4 * π) * (1 - 1 / (v ^ 2 * n ^ 2)) := by
+    refine intervalIntegral.integral_congr_ae ?_
+    filter_upwards [volume.ae_ne (0 : ℝ)] with ω hω _
+    field_simp
+  rw [photonsPerLength, h, intervalIntegral.integral_const, smul_eq_mul, mul_comm]
+
+/-- **The photons of the visible light in water**: with `q²/4π = 1/137.036`, `n = 1.33` and
+`v = 0.95` there are between `170` and `200` photons per centimetre with wavelengths between `400`
+and `700` nm (`ω = 2π/λ`, lengths in centimetres). -/
+theorem water_photons {q : ℝ} (hq : q ^ 2 / (4 * π) = 1 / 137.036) :
+    170 < photonsPerLength q 0.95 1.33 (2 * π / 7e-5) (2 * π / 4e-5) ∧
+      photonsPerLength q 0.95 1.33 (2 * π / 7e-5) (2 * π / 4e-5) < 200 := by
+  rw [photonsPerLength_eq, hq]
   have hp1 : (31415 : ℝ) / 10000 < π := lt_of_eq_of_lt (by norm_num) pi_gt_d4
   have hp2 : π < 31416 / 10000 := lt_of_lt_of_eq pi_lt_d4 (by norm_num)
   have e : 1 / 137.036 * (1 - 1 / (0.95 ^ 2 * 1.33 ^ 2)) * (2 * π / 4e-5 - 2 * π / 7e-5)

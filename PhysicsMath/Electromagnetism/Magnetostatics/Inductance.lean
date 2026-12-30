@@ -32,7 +32,7 @@ Currents in magnetizable matter and time-dependent fields (radiation).
 ## References
 - F. E. Neumann, *Allgemeine Gesetze der inducirten elektrischen Ströme*, Ann. Phys. **143**, 31
   (1846), doi 10.1002/andp.18461430103
-- J. D. Jackson, *Classical Electrodynamics*, §5.16, §5.17
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section

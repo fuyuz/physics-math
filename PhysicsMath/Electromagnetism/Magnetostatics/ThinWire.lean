@@ -35,7 +35,7 @@ Heaviside–Lorentz units with `c = 1`.
 - `force_parallel_wires`: `I₁I₂/(2πd)` per length, attractive for parallel currents
 
 ## References
-- J. D. Jackson, *Classical Electrodynamics*, §5.1, §5.2, §5.5
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section

@@ -13,7 +13,7 @@ physical assumption is used.
 ## Main results
 - `hasDerivAt_inv_sqrt_add_sq_pow`
 - `intervalIntegral_inv_sqrt_add_sq_cube`, `integral_inv_sqrt_add_sq_cube`
-- `tendsto_div_sqrt_add_sq_atTop`
+- `tendsto_mul_inv_sqrt_add_sq_atTop`
 -/
 
 @[expose] public section

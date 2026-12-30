@@ -37,10 +37,10 @@ Heaviside–Lorentz units with `c = 1`.
 - `tendsto_abs_parallel`: no confinement along a uniform field
 
 Not covered: relativistic motion, radiation reaction, fields that vary (see `GradientDrift.lean`,
-`MagneticBottle.lean`).
+`AdiabaticInvariant.lean`, `Mirror.lean`).
 
 ## References
-- J. D. Jackson, *Classical Electrodynamics*, §12.2, §12.3
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section
@@ -53,7 +53,9 @@ namespace PhysicsMath.Electromagnetism.ChargesInFields
 /-- A motion of a particle of mass `m` and charge `q` in the given fields `E t x`, `B t x`:
 `x' = v` and `(m v)' = q (E + v × B)`. -/
 structure IsChargeMotion (q m : ℝ) (E B : ℝ → Space → Space) (x v : ℝ → Space) : Prop where
+  /-- `v` is the velocity. -/
   position : ∀ t, HasDerivAt x (v t) t
+  /-- Newton's equation with the Lorentz force. -/
   newton : ∀ t, HasDerivAt (fun s => m • v s) (q • (E t (x t) + v t ⨯₃ B t (x t))) t
 
 variable {q m b : ℝ} {E B : ℝ → Space → Space} {x v : ℝ → Space}

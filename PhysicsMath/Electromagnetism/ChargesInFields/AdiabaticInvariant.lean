@@ -30,9 +30,9 @@ Heaviside–Lorentz units with `c = 1`.
 - `adiabatic_magneticMoment`
 
 ## References
-- L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*, §21
+- L. D. Landau, E. M. Lifshitz, *The Classical Theory of Fields*
 - T. G. Northrop, E. Teller, *Stability of the adiabatic motion of charged particles in the
-  earth's field*, Phys. Rev. **117**, 215 (1960)
+  earth's field*, Phys. Rev. **117**, 215 (1960), doi 10.1103/PhysRev.117.215
 -/
 
 @[expose] public section

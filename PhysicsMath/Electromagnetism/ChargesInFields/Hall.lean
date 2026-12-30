@@ -29,8 +29,8 @@ Heaviside–Lorentz units with `c = 1`.
 - `hallEffect`: `E_x = j/σ`, `E_y = j B/(n q)`
 
 ## References
-- J. D. Jackson, *Classical Electrodynamics*, §7.5
-- N. W. Ashcroft, N. D. Mermin, *Solid State Physics*, ch. 1
+- J. D. Jackson, *Classical Electrodynamics*
+- N. W. Ashcroft, N. D. Mermin, *Solid State Physics*
 -/
 
 @[expose] public section

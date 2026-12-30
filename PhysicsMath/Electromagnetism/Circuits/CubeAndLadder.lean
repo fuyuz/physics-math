@@ -23,7 +23,9 @@ a resistance that tends to `(1 + √5) R/2` for `n → ∞`.
 - `effectiveResistance_ladder`, `tendsto_ladderResistance`
 
 ## References
-- P. G. Doyle, J. L. Snell, *Random Walks and Electric Networks*
+- G. Kirchhoff, *Ueber die Auflösung der Gleichungen, auf welche man bei der Untersuchung der
+  linearen Vertheilung galvanischer Ströme geführt wird*, Ann. Phys. **148**, 497 (1847),
+  doi 10.1002/andp.18471481202
 -/
 
 @[expose] public section

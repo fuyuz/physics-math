@@ -34,7 +34,7 @@ Heaviside–Lorentz units with `c = 1`.
 Not covered: the field off the axis, the pitch of the winding.
 
 ## References
-- J. D. Jackson, *Classical Electrodynamics*, §5.5 and problem 5.3
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section
@@ -200,9 +200,13 @@ axis: away from the cylinder `∇ × B = 0` (and `∇ · B = 0`, which holds for
 vanishes far away, it is continuous on the axis, and at the cylinder it jumps by `K` from the
 outside to the inside. -/
 structure IsLongCoilField (a K : ℝ) (b : ℝ → ℝ) : Prop where
+  /-- The profile is differentiable away from the sheet. -/
   differentiable : ∀ s, s ≠ a ^ 2 → DifferentiableAt ℝ b s
+  /-- Ampère's law off the sheet, where there is no current. -/
   curl_free : ∀ x : Space, x 0 ^ 2 + x 1 ^ 2 ≠ a ^ 2 → curl (axialField b) x = 0
+  /-- The field is continuous on the axis. -/
   axis : ContinuousAt b 0
+  /-- There is no field far from the coil. -/
   far : Tendsto b atTop (𝓝 0)
   /-- Ampère's condition at the current sheet. -/
   jump : ∃ bin bout : ℝ, Tendsto b (𝓝[<] (a ^ 2)) (𝓝 bin) ∧

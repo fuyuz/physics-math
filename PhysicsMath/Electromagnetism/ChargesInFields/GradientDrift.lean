@@ -34,9 +34,9 @@ Heaviside–Lorentz units with `c = 1`.
 - `tendsto_meanDrift`, `gradient_drift`
 
 ## References
-- J. D. Jackson, *Classical Electrodynamics*, §12.4
+- J. D. Jackson, *Classical Electrodynamics*
 - T. G. Northrop, E. Teller, *Stability of the adiabatic motion of charged particles in the
-  earth's field*, Phys. Rev. **117**, 215 (1960)
+  earth's field*, Phys. Rev. **117**, 215 (1960), doi 10.1103/PhysRev.117.215
 -/
 
 @[expose] public section
@@ -60,8 +60,11 @@ noncomputable def perpSpeed (v₀ : Space) : ℝ :=
 /-- The orbit that starts at `x₀` with `v₀` is small compared with the length `ℓ` over which the
 field changes. -/
 structure IsSmallOrbit (ω₀ ℓ : ℝ) (x₀ v₀ : Space) : Prop where
+  /-- The length on which the field varies is positive. -/
   length_pos : 0 < ℓ
+  /-- The field at the initial position is positive. -/
   field_pos : 0 < 1 + x₀ 0 / ℓ
+  /-- The orbit is small enough to stay where the field is positive. -/
   small : 4 * perpSpeed v₀ / (|ω₀| * ℓ) < (1 + x₀ 0 / ℓ) ^ 2
 
 /-- `(1 + x/ℓ)²` as a function of the direction `u` of the velocity. -/

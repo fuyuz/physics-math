@@ -22,7 +22,7 @@ exponentials for `R² > 4L/C`.
 
 ## Main definitions
 - `IsLoopMotion L R C U q I`, `loopEnergy L C q I`
-- `dampedCharge`, `dampedCurrent`, and the three solutions of the discharge
+- `dampedCharge`, and the three solutions of the discharge
 
 ## Main results
 - `IsLoopMotion.hasDerivAt_energy`: the balance of energy
@@ -30,7 +30,7 @@ exponentials for `R² > 4L/C`.
 - `isLoopMotion_underdamped`, `isLoopMotion_critical`, `isLoopMotion_overdamped`
 
 ## References
-- J. D. Jackson, *Classical Electrodynamics*, §6.9
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section
@@ -44,7 +44,9 @@ variable {L R C : ℝ} {U U₁ q q₁ q₂ I I₁ I₂ : ℝ → ℝ}
 /-- Charge and current of a loop with inductance `L`, resistance `R`, capacitance `C` and the
 source voltage `U`: `q' = I` and `L I' + R I + q/C = U`. -/
 structure IsLoopMotion (L R C : ℝ) (U q I : ℝ → ℝ) : Prop where
+  /-- The current is the rate of change of the charge on the capacitor. -/
   charge : ∀ t, HasDerivAt q (I t) t
+  /-- The voltages around the loop add up: `L I' + R I + q/C = U`. -/
   voltage : ∀ t, HasDerivAt I ((U t - R * I t - q t / C) / L) t
 
 /-- The energy `L I²/2 + q²/(2C)` of the coil and the capacitor. -/

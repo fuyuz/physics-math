@@ -26,7 +26,7 @@ largest at the resonance `ω² = 1/(LC)`.
 - `norm_le_norm_impedance`, `norm_impedance_eq_iff`: the resonance
 
 ## References
-- J. D. Jackson, *Classical Electrodynamics*, §6.9
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section

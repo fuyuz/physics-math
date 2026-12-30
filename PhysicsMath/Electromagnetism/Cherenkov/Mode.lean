@@ -12,9 +12,9 @@ index of refraction `n`. The Fourier component of the frequency `ω` of its fiel
 `∝ e^{iω(z/v - t)}`, with the radial amplitudes `E_ρ(ρ)`, `E_z(ρ)`, `B_φ(ρ)`. Maxwell's equations
 off the axis reduce to Bessel's equation `ψ'' + ψ'/ρ + s² ψ = 0` with `s² = ω²(n² - 1/v²)`.
 
-If `v n > 1` the outgoing wave leaves at the angle `cos θ = 1/(nv)` against the velocity, and the
-energy that passes a large cylinder, per length of the path and per frequency, is
-`(q²/4π) ω (1 - 1/(v² n²))`.
+If `v n > 1` the wave with the wave vector `(s, k)` leaves at the angle `cos θ = 1/(nv)` to the
+velocity. The flux through a cylinder does not depend on its radius. The outgoing solution with
+the charge as its source, and the formula of Frank and Tamm, are in `Outgoing.lean`.
 
 ## Physical assumptions
 - **Maxwell's equations in a transparent medium** with `ε = n²`, `μ = 1` (Heaviside–Lorentz units,
@@ -22,9 +22,6 @@ energy that passes a large cylinder, per length of the path and per frequency, i
 - The charge has a **constant velocity**; its recoil and energy loss are neglected.
 - **Parseval**: the energy through the cylinder of radius `ρ`, per length and per positive
   frequency, is `(1/π) Re(E × B̄)` integrated over the circle (`radialEnergy`).
-- **The outgoing wave** (input from the theory of Bessel functions, not proved here): the solution
-  with the source `q` and no incoming wave is `(iq/4) H₀⁽¹⁾(sρ)`, so that
-  `√ρ ψ e^{-isρ} → a` with `|a|² = q²/(8πs)`.
 
 ## Main definitions
 - `IsCherenkovMode n v ω Eρ Ez B`, `radialEnergy`, `axialEnergy`
@@ -32,14 +29,14 @@ energy that passes a large cylinder, per length of the path and per frequency, i
 ## Main results
 - `isCherenkovMode_of_bessel`, `IsCherenkovMode.exists_bessel`: the reduction
 - `radialEnergy_eq`, `im_conj_mul_const`: the radial flux does not depend on the radius
-- `frank_tamm`, `tendsto_axialEnergy`, `cherenkov_angle`
+- `radialEnergy_eq_normSq`, `tendsto_axialEnergy`, `cherenkov_angle`
 
 ## References
 - I. M. Frank, I. E. Tamm, *Coherent Visible Radiation of Fast Electrons Passing Through Matter*,
   C. R. Acad. Sci. URSS **14**, 109 (1937)
 - P. A. Čerenkov, *Visible Radiation Produced by Electrons Moving in a Medium with Velocities
   Exceeding that of Light*, Phys. Rev. **52**, 378 (1937), doi 10.1103/PhysRev.52.378
-- J. D. Jackson, *Classical Electrodynamics*, §13.4
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section
@@ -49,14 +46,17 @@ open scoped Real Topology ComplexConjugate
 
 namespace PhysicsMath.Electromagnetism.Cherenkov
 
-variable {n v ω q s ρ : ℝ} {Eρ Ez B ψ ψ' : ℝ → ℂ} {a : ℂ}
+variable {n v ω s ρ : ℝ} {Eρ Ez B ψ ψ' : ℝ → ℂ} {a : ℂ}
 
 /-- **Maxwell's equations off the axis** for the mode `∝ e^{iω(z/v - t)}` in cylindrical
 coordinates, with `k = ω/v`: `ik E_ρ - E_z' = iω B`, `k B = ω n² E_ρ` and
 `(ρB)' = -iω n² ρ E_z`. -/
 structure IsCherenkovMode (n v ω : ℝ) (Eρ Ez B : ℝ → ℂ) : Prop where
+  /-- Faraday's law, the azimuthal component. -/
   faraday : ∀ ρ : ℝ, 0 < ρ → HasDerivAt Ez (I * (ω / v) * Eρ ρ - I * ω * B ρ) ρ
+  /-- Ampère's law with the displacement current, the radial component. -/
   ampere_radial : ∀ ρ : ℝ, 0 < ρ → (ω / v : ℝ) * B ρ = ω * n ^ 2 * Eρ ρ
+  /-- Ampère's law with the displacement current, the axial component off the path. -/
   ampere_axial : ∀ ρ : ℝ, 0 < ρ →
     HasDerivAt (fun r : ℝ => r * B r) (-(I * ω * n ^ 2 * ρ * Ez ρ)) ρ
 
@@ -209,18 +209,16 @@ private theorem tendsto_mul_conj_of_asymptotic {f g : ℝ → ℂ} {b c : ℂ}
   linear_combination (conj (f ρ) * g ρ * (√ρ : ℂ) * (√ρ : ℂ)) * h2
     + (conj (f ρ) * g ρ) * h1
 
-/-- **The formula of Frank and Tamm.** For `v n > 1` let `ψ` solve Bessel's equation with the
-outgoing asymptotic form of amplitude `|a|² = q²/(8πs)`. Then the energy through every cylinder,
-per length and per frequency, is `(q²/4π) ω (1 - 1/(v² n²))`. -/
-theorem frank_tamm (hn : n ≠ 0) (hv : v ≠ 0) (hω : ω ≠ 0) (hs : 0 < s)
-    (hs2 : s ^ 2 = radialWaveNumberSq n v ω)
+/-- The radial flux of a mode with an outgoing wave of amplitude `a`, `√ρ ψ e^{-isρ} → a`, is
+`(2s³/(ωn²)) |a|²` through every cylinder. -/
+theorem radialEnergy_eq_normSq
     (h : ∀ ρ : ℝ, 0 < ρ → HasDerivAt ψ (ψ' ρ) ρ)
     (h' : ∀ ρ : ℝ, 0 < ρ → HasDerivAt ψ' (-ψ' ρ / ρ - (s ^ 2 : ℝ) * ψ ρ) ρ)
     (ha : Tendsto (fun ρ => (√ρ : ℂ) * ψ ρ * cexp (-(I * s * ρ))) atTop (𝓝 a))
     (ha' : Tendsto (fun ρ => (√ρ : ℂ) * ψ' ρ * cexp (-(I * s * ρ))) atTop (𝓝 (I * s * a)))
-    (hsrc : normSq a = q ^ 2 / (8 * π * s)) (hρ : 0 < ρ) :
+    (hρ : 0 < ρ) :
     radialEnergy (fun ρ => I * (s ^ 2 : ℝ) * ψ ρ / (ω * n ^ 2)) (fun ρ => -ψ' ρ) ρ
-      = q ^ 2 / (4 * π) * ω * (1 - 1 / (v ^ 2 * n ^ 2)) := by
+      = 2 * s ^ 2 / (ω * n ^ 2) * (s * normSq a) := by
   have hlim := (continuous_im.tendsto _).comp (tendsto_mul_conj_of_asymptotic ha ha')
   have hval : (conj a * (I * s * a)).im = s * normSq a := by
     have e : conj a * (I * s * a) = ((s * normSq a : ℝ) : ℂ) * I := by
@@ -234,11 +232,7 @@ theorem frank_tamm (hn : n ≠ 0) (hv : v ≠ 0) (hω : ω ≠ 0) (hs : 0 < s)
     filter_upwards [eventually_gt_atTop 0] with r hr
     rw [Function.comp_apply, im_ofReal_mul]
     exact im_conj_mul_const h h' hρ hr
-  rw [radialEnergy_eq, hconst, hsrc, hs2, radialWaveNumberSq]
-  have := Real.pi_ne_zero
-  have := hs.ne'
-  field_simp
-  ring
+  rw [radialEnergy_eq, hconst]
 
 /-- Far away the flux along the axis tends to `k/s` times the radial one: the energy moves in the
 direction of the wave vector `(s, k)`. -/

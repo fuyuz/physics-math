@@ -38,9 +38,7 @@ Existence of the equilibrium for general conductors, positive definiteness of `C
 its off-diagonal entries.
 
 ## References
-- G. Green, *An essay on the application of mathematical analysis to the theories of electricity
-  and magnetism* (1828)
-- J. D. Jackson, *Classical Electrodynamics*, §1.11
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section
@@ -60,9 +58,11 @@ structure IsEquilibriumCharge (K : Fin m → Set Space) (V : Fin m → ℝ) (μ 
     (f : Space → ℝ) : Prop where
   /-- There is no charge outside the conductors. -/
   supported : μ (⋃ a, K a)ᶜ = 0
+  /-- The total charge is finite. -/
   integrable : Integrable f μ
   /-- The potential is an honest integral. -/
   integrable_potential : ∀ x, Integrable (fun y => newtonKernel (x - y) * f y) μ
+  /-- Each conductor is an equipotential with the value `V a`. -/
   potential : ∀ a, ∀ x ∈ K a, ∫ y, newtonKernel (x - y) * f y ∂μ = V a
 
 /-- The charge of the conductor `a`. -/

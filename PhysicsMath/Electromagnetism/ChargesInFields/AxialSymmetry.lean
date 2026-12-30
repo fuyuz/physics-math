@@ -23,7 +23,7 @@ Heaviside–Lorentz units with `c = 1`.
 - `IsChargeMotion.canonicalAngularMomentum_const`
 
 ## References
-- J. D. Jackson, *Classical Electrodynamics*, §12.1
+- J. D. Jackson, *Classical Electrodynamics*
 -/
 
 @[expose] public section
