@@ -6,7 +6,7 @@ public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
-# Exponential solutions of linear equations on a half-line
+# Exponential solutions on half-lines and their gluing
 
 A function with `f' = c f` on an open interval is a multiple of `e^(c x)` there, also at the end
 point if it is continuous. Pure analysis; no physical assumption is used.
@@ -14,6 +14,8 @@ point if it is continuous. Pure analysis; no physical assumption is used.
 ## Main results
 - `exists_eq_mul_exp`: `f = K e^(c x)` on an open preconnected set
 - `eq_mul_exp_Iic`, `eq_mul_exp_Ici`: on a closed half-line that ends at `0`
+- `hasDerivAt_two_waves`, `continuous_ite_nonpos`, `hasDerivAt_ite_nonpos_of_neg`,
+  `hasDerivAt_ite_nonpos_of_pos`: waves on two half-lines, glued at `0`
 -/
 
 @[expose] public section
@@ -56,5 +58,32 @@ theorem eq_mul_exp_Ici {f : ℝ → ℂ} {c : ℂ} (hc : Continuous f)
   have h0 := h self_mem_Ici
   simp only [ofReal_zero, mul_zero, Complex.exp_zero, mul_one] at h0
   exact fun x hx => h0 ▸ h hx
+
+/-- The derivative of the two waves `c e^(ikx) + d e^(-ikx)`. -/
+theorem hasDerivAt_two_waves (c d k : ℂ) (x : ℝ) :
+    HasDerivAt (fun x : ℝ => c * cexp (I * k * x) + d * cexp (-(I * k * x)))
+      (I * k * (c * cexp (I * k * x) - d * cexp (-(I * k * x)))) x := by
+  have h : HasDerivAt (fun x : ℝ => I * k * x) (I * k) x := by
+    simpa using (hasDerivAt_id (x : ℂ)).comp_ofReal.const_mul (I * k)
+  exact ((h.cexp.const_mul c).add (h.fun_neg.cexp.const_mul d)).congr_deriv (by ring)
+
+/-- Two continuous functions that agree at `0`, glued there, give a continuous function. -/
+theorem continuous_ite_nonpos {f g : ℝ → ℂ} (hf : Continuous f) (hg : Continuous g)
+    (h0 : f 0 = g 0) : Continuous fun x => if x ≤ 0 then f x else g x :=
+  hf.if_le hg continuous_id continuous_const fun x (hx : x = 0) => by rw [hx, h0]
+
+/-- Left of the gluing point the glued function has the derivative of the left one. -/
+theorem hasDerivAt_ite_nonpos_of_neg {f g : ℝ → ℂ} {d : ℂ} {x : ℝ} (h : HasDerivAt f d x)
+    (hx : x < 0) : HasDerivAt (fun x => if x ≤ 0 then f x else g x) d x := by
+  refine h.congr_of_eventuallyEq ?_
+  filter_upwards [Iio_mem_nhds hx] with y hy
+  exact ite_eq_left (le_of_lt hy)
+
+/-- Right of the gluing point the glued function has the derivative of the right one. -/
+theorem hasDerivAt_ite_nonpos_of_pos {f g : ℝ → ℂ} {d : ℂ} {x : ℝ} (h : HasDerivAt g d x)
+    (hx : 0 < x) : HasDerivAt (fun x => if x ≤ 0 then f x else g x) d x := by
+  refine h.congr_of_eventuallyEq ?_
+  filter_upwards [Ioi_mem_nhds hx] with y hy
+  exact ite_eq_right (not_le.2 hy)
 
 end PhysicsMath.Mathematics

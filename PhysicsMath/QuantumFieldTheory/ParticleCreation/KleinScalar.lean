@@ -153,13 +153,6 @@ theorem exists_isKleinGordonStep (hm : 0 ≤ m) (hE : m < E) {q : ℝ}
   have hqsq : (q : ℂ) ^ 2 = ((E : ℂ) - V) ^ 2 - (m : ℂ) ^ 2 := by exact_mod_cast hq
   set a : ℂ := (t + q * t / p) / 2 with ha
   set b : ℂ := (t - q * t / p) / 2 with hb
-  have hwave : ∀ (c d k : ℂ) (x : ℝ), HasDerivAt (fun x : ℝ => c * cexp (I * k * x)
-      + d * cexp (-(I * k * x))) (I * k * (c * cexp (I * k * x) - d * cexp (-(I * k * x)))) x := by
-    intro c d k x
-    have h0 : HasDerivAt (fun x : ℝ => I * k * x) (I * k) x := by
-      simpa using (hasDerivAt_id (x : ℂ)).comp_ofReal.const_mul (I * k)
-    refine ((h0.cexp.const_mul c).add (h0.fun_neg.cexp.const_mul d)).congr_deriv ?_
-    ring
   set L : ℝ → ℂ := fun x => a * cexp (I * p * x) + b * cexp (-(I * p * x)) with hL
   set L' : ℝ → ℂ := fun x => I * p * (a * cexp (I * p * x) - b * cexp (-(I * p * x))) with hL'
   set R : ℝ → ℂ := fun x => t * cexp (I * q * x) with hR
@@ -171,16 +164,16 @@ theorem exists_isKleinGordonStep (hm : 0 ≤ m) (hE : m < E) {q : ℝ}
     simp only [hL', hR', ofReal_zero, mul_zero, neg_zero, Complex.exp_zero, mul_one, ha, hb]
     field_simp
     ring
-  have hdL : ∀ x, HasDerivAt L (L' x) x := hwave a b p
+  have hdL : ∀ x, HasDerivAt L (L' x) x := hasDerivAt_two_waves a b p
   have hdL' : ∀ x, HasDerivAt L' (((m : ℂ) ^ 2 - (E : ℂ) ^ 2) * L x) x := fun x => by
-    have h := (hwave a (-b) p x).const_mul (I * p)
+    have h := (hasDerivAt_two_waves a (-b) p x).const_mul (I * p)
     simp only [neg_mul, ← sub_eq_add_neg, sub_neg_eq_add] at h
     refine h.congr_deriv ?_
     simp only [hL]
     linear_combination (a * cexp (I * p * x) + b * cexp (-(I * p * x)))
       * ((p : ℂ) ^ 2 * I_mul_I - hpsq)
   have hdR : ∀ x, HasDerivAt R (R' x) x := fun x => by
-    have := hwave t 0 q x
+    have := hasDerivAt_two_waves t 0 q x
     simp only [zero_mul, add_zero, sub_zero] at this
     exact this
   have hdR' : ∀ x, HasDerivAt R' (((m : ℂ) ^ 2 - ((E : ℂ) - V) ^ 2) * R x) x := fun x => by
@@ -189,31 +182,18 @@ theorem exists_isKleinGordonStep (hm : 0 ≤ m) (hE : m < E) {q : ℝ}
     linear_combination (t * cexp (I * q * x)) * ((q : ℂ) ^ 2 * I_mul_I - hqsq)
   have hcont : ∀ {f f' : ℝ → ℂ}, (∀ x, HasDerivAt f (f' x) x) → Continuous f := fun h =>
     continuous_iff_continuousAt.2 fun x => (h x).continuousAt
-  have hglue : ∀ (f g : ℝ → ℂ), Continuous f → Continuous g → f 0 = g 0 →
-      Continuous fun x => if x ≤ 0 then f x else g x := fun f g hf hg h0 =>
-    hf.if_le hg continuous_id continuous_const fun x hx => by
-      rw [show x = 0 from hx, h0]
-  have hl : ∀ (f g : ℝ → ℂ) (d : ℂ) (x : ℝ), x < 0 → HasDerivAt f d x →
-      HasDerivAt (fun x => if x ≤ 0 then f x else g x) d x := fun f g d x hx h => by
-    refine h.congr_of_eventuallyEq ?_
-    filter_upwards [Iio_mem_nhds hx] with y hy
-    exact ite_eq_left (le_of_lt hy)
-  have hr : ∀ (f g : ℝ → ℂ) (d : ℂ) (x : ℝ), 0 < x → HasDerivAt g d x →
-      HasDerivAt (fun x => if x ≤ 0 then f x else g x) d x := fun f g d x hx h => by
-    refine h.congr_of_eventuallyEq ?_
-    filter_upwards [Ioi_mem_nhds hx] with y hy
-    exact ite_eq_right (not_le.2 hy)
   refine ⟨fun x => if x ≤ 0 then L x else R x, fun x => if x ≤ 0 then L' x else R' x,
-    ⟨hglue _ _ (hcont hdL) (hcont hdR) h01, hglue _ _ (hcont hdL') (hcont hdR') h02,
+    ⟨continuous_ite_nonpos (hcont hdL) (hcont hdR) h01,
+      continuous_ite_nonpos (hcont hdL') (hcont hdR') h02,
       fun x hx => ?_, fun x hx => ?_, fun x hx => ?_, fun x hx => ?_⟩, fun x hx => ?_⟩
   · rw [ite_eq_left hx.le]
-    exact hl _ _ _ _ hx (hdL x)
+    exact hasDerivAt_ite_nonpos_of_neg (hdL x) hx
   · rw [ite_eq_left hx.le]
-    exact hl _ _ _ _ hx (hdL' x)
+    exact hasDerivAt_ite_nonpos_of_neg (hdL' x) hx
   · rw [ite_eq_right (not_le.2 hx)]
-    exact hr _ _ _ _ hx (hdR x)
+    exact hasDerivAt_ite_nonpos_of_pos (hdR x) hx
   · rw [ite_eq_right (not_le.2 hx)]
-    exact hr _ _ _ _ hx (hdR' x)
+    exact hasDerivAt_ite_nonpos_of_pos (hdR' x) hx
   · rcases hx.eq_or_lt with h | h
     · subst h
       simp only [le_refl, ite_true]

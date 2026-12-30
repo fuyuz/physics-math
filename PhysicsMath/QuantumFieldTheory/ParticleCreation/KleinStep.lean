@@ -268,13 +268,6 @@ theorem exists_isDiracStep_scattering (hm : 0 ≤ m) (hE : m < E) (hV : m < |E -
     exact_mod_cast outgoingMomentum_sq hm hV
   set a : ℂ := ((E - V + m : ℝ) * t / (E + m) + q * t / p) / 2 with ha
   set b : ℂ := ((E - V + m : ℝ) * t / (E + m) - q * t / p) / 2 with hb
-  have hwave : ∀ (c d k : ℂ) (x : ℝ), HasDerivAt (fun x : ℝ => c * cexp (I * k * x)
-      + d * cexp (-(I * k * x))) (I * k * (c * cexp (I * k * x) - d * cexp (-(I * k * x)))) x := by
-    intro c d k x
-    have h0 : HasDerivAt (fun x : ℝ => I * k * x) (I * k) x := by
-      simpa using (hasDerivAt_id (x : ℂ)).comp_ofReal.const_mul (I * k)
-    refine ((h0.cexp.const_mul c).add (h0.fun_neg.cexp.const_mul d)).congr_deriv ?_
-    ring
   set L₁ : ℝ → ℂ := fun x => (E + m) * (a * cexp (I * p * x) + b * cexp (-(I * p * x))) with hL₁
   set L₂ : ℝ → ℂ := fun x => p * (a * cexp (I * p * x) - b * cexp (-(I * p * x))) with hL₂
   set R₁ : ℝ → ℂ := fun x => (E - V + m : ℝ) * t * cexp (I * q * x) with hR₁
@@ -288,18 +281,18 @@ theorem exists_isDiracStep_scattering (hm : 0 ≤ m) (hE : m < E) (hV : m < |E -
     field_simp
     ring
   have hdL₁ : ∀ x, HasDerivAt L₁ (I * (E + m) * L₂ x) x := fun x => by
-    refine ((hwave a b p x).const_mul _).congr_deriv ?_
+    refine ((hasDerivAt_two_waves a b p x).const_mul _).congr_deriv ?_
     simp only [hL₂]
     ring
   have hdL₂ : ∀ x, HasDerivAt L₂ (I * (E - m) * L₁ x) x := fun x => by
-    have h := (hwave a (-b) p x).const_mul (p : ℂ)
+    have h := (hasDerivAt_two_waves a (-b) p x).const_mul (p : ℂ)
     simp only [neg_mul, ← sub_eq_add_neg, sub_neg_eq_add] at h
     refine h.congr_deriv ?_
     simp only [hL₁]
     linear_combination I * (a * cexp (I * p * x) + b * cexp (-(I * p * x))) * hpsq
   have hR : ∀ (c : ℂ) (x : ℝ), HasDerivAt (fun x : ℝ => c * cexp (I * q * x))
       (I * q * (c * cexp (I * q * x))) x := fun c x => by
-    have := hwave c 0 q x
+    have := hasDerivAt_two_waves c 0 q x
     simpa only [zero_mul, add_zero, sub_zero] using this
   have hdR₁ : ∀ x, HasDerivAt R₁ (I * (E - V + m) * R₂ x) x := fun x => by
     refine (hR _ x).congr_deriv ?_
@@ -311,33 +304,20 @@ theorem exists_isDiracStep_scattering (hm : 0 ≤ m) (hE : m < E) (hV : m < |E -
     simp only [hR₁]
     push_cast at hqsq ⊢
     linear_combination I * t * cexp (I * q * x) * hqsq
-  have hglue : ∀ (f g : ℝ → ℂ), Continuous f → Continuous g → f 0 = g 0 →
-      Continuous fun x => if x ≤ 0 then f x else g x := fun f g hf hg h0 =>
-    hf.if_le hg continuous_id continuous_const fun x hx => by
-      rw [show x = 0 from hx, h0]
   have hcont : ∀ {f f' : ℝ → ℂ}, (∀ x, HasDerivAt f (f' x) x) → Continuous f := fun h =>
     continuous_iff_continuousAt.2 fun x => (h x).continuousAt
-  have hl : ∀ (f g : ℝ → ℂ) (d : ℂ) (x : ℝ), x < 0 → HasDerivAt f d x →
-      HasDerivAt (fun x => if x ≤ 0 then f x else g x) d x := fun f g d x hx h => by
-    refine h.congr_of_eventuallyEq ?_
-    filter_upwards [Iio_mem_nhds hx] with y hy
-    exact ite_eq_left (le_of_lt hy)
-  have hr : ∀ (f g : ℝ → ℂ) (d : ℂ) (x : ℝ), 0 < x → HasDerivAt g d x →
-      HasDerivAt (fun x => if x ≤ 0 then f x else g x) d x := fun f g d x hx h => by
-    refine h.congr_of_eventuallyEq ?_
-    filter_upwards [Ioi_mem_nhds hx] with y hy
-    exact ite_eq_right (not_le.2 hy)
   refine ⟨fun x => if x ≤ 0 then L₁ x else R₁ x, fun x => if x ≤ 0 then L₂ x else R₂ x,
-    ⟨hglue _ _ (hcont hdL₁) (hcont hdR₁) h01, hglue _ _ (hcont hdL₂) (hcont hdR₂) h02,
+    ⟨continuous_ite_nonpos (hcont hdL₁) (hcont hdR₁) h01,
+      continuous_ite_nonpos (hcont hdL₂) (hcont hdR₂) h02,
       fun x hx => ?_, fun x hx => ?_, fun x hx => ?_, fun x hx => ?_⟩, fun x hx => ?_⟩
   · rw [ite_eq_left hx.le]
-    exact hl _ _ _ _ hx (hdL₁ x)
+    exact hasDerivAt_ite_nonpos_of_neg (hdL₁ x) hx
   · rw [ite_eq_left hx.le]
-    exact hl _ _ _ _ hx (hdL₂ x)
+    exact hasDerivAt_ite_nonpos_of_neg (hdL₂ x) hx
   · rw [ite_eq_right (not_le.2 hx)]
-    exact hr _ _ _ _ hx (hdR₁ x)
+    exact hasDerivAt_ite_nonpos_of_pos (hdR₁ x) hx
   · rw [ite_eq_right (not_le.2 hx)]
-    exact hr _ _ _ _ hx (hdR₂ x)
+    exact hasDerivAt_ite_nonpos_of_pos (hdR₂ x) hx
   · rcases hx.eq_or_lt with h | h
     · subst h
       simp only [le_refl, ite_true]

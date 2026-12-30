@@ -302,13 +302,6 @@ theorem exists_isGrapheneStep {ky k k' φ θ : ℝ} (hφ : φ ∈ Ioo (-(Real.pi
   set b := t * (u - w) / (u + v) with hb
   set p : ℝ := k * Real.cos φ with hp
   set q : ℝ := k' * Real.cos θ with hq
-  have hwave : ∀ (c d : ℂ) (k x : ℝ), HasDerivAt (fun x : ℝ => c * cexp (I * k * x)
-      + d * cexp (-(I * k * x))) (I * k * (c * cexp (I * k * x) - d * cexp (-(I * k * x)))) x := by
-    intro c d k x
-    have h0 : HasDerivAt (fun x : ℝ => I * k * x) (I * k) x := by
-      simpa using (hasDerivAt_id (x : ℂ)).comp_ofReal.const_mul (I * k)
-    refine ((h0.cexp.const_mul c).add (h0.fun_neg.cexp.const_mul d)).congr_deriv ?_
-    ring
   set L₁ : ℝ → ℂ := fun x => a * cexp (I * p * x) + b * cexp (-(I * p * x)) with hL₁
   set L₂ : ℝ → ℂ := fun x => a * u * cexp (I * p * x) + -(b * v) * cexp (-(I * p * x)) with hL₂
   set R₁ : ℝ → ℂ := fun x => t * cexp (-(I * q * x)) with hR₁
@@ -327,14 +320,14 @@ theorem exists_isGrapheneStep {ky k k' φ θ : ℝ} (hφ : φ ∈ Ioo (-(Real.pi
   have hpC : (p : ℂ) = k * Real.cos φ := by exact_mod_cast hp
   have hqC : (q : ℂ) = k' * Real.cos θ := by exact_mod_cast hq
   have hdL₁ : ∀ x, HasDerivAt L₁ (ky * L₁ x + I * k * L₂ x) x := fun x => by
-    refine (hwave a b p x).congr_deriv ?_
+    refine (hasDerivAt_two_waves a b p x).congr_deriv ?_
     simp only [hL₁, hL₂, hpC, hky1]
     rw [hu, hv, (hexp φ).1, (hexp φ).2]
     set e := cexp (I * (k * Real.cos φ) * x)
     set e' := cexp (-(I * (k * Real.cos φ) * x))
     linear_combination (-(k * Real.sin φ * (a * e + b * e'))) * I_sq
   have hdL₂ : ∀ x, HasDerivAt L₂ (I * k * L₁ x - ky * L₂ x) x := fun x => by
-    refine (hwave (a * u) (-(b * v)) p x).congr_deriv ?_
+    refine (hasDerivAt_two_waves (a * u) (-(b * v)) p x).congr_deriv ?_
     simp only [hL₁, hL₂, hpC, hky1]
     rw [hu, hv, (hexp φ).1, (hexp φ).2]
     set e := cexp (I * (k * Real.cos φ) * x)
@@ -343,7 +336,7 @@ theorem exists_isGrapheneStep {ky k k' φ θ : ℝ} (hφ : φ ∈ Ioo (-(Real.pi
       + (k * Real.sin φ * Real.cos φ * (a * e - b * e')) * I_sq
   have hR : ∀ (c : ℂ) (x : ℝ), HasDerivAt (fun x : ℝ => c * cexp (-(I * q * x)))
       (-(I * q) * (c * cexp (-(I * q * x)))) x := fun c x => by
-    have := hwave 0 c q x
+    have := hasDerivAt_two_waves 0 c q x
     simp only [zero_mul, zero_add, zero_sub] at this
     exact this.congr_deriv (by ring)
   have hdR₁ : ∀ x, HasDerivAt R₁ (ky * R₁ x + I * (-k' : ℝ) * R₂ x) x := fun x => by
@@ -368,32 +361,19 @@ theorem exists_isGrapheneStep {ky k k' φ θ : ℝ} (hφ : φ ∈ Ioo (-(Real.pi
       + (k' * t * cexp (-(I * (k' * c) * x)) * s * c) * I_sq
   have hcont : ∀ {f f' : ℝ → ℂ}, (∀ x, HasDerivAt f (f' x) x) → Continuous f := fun h =>
     continuous_iff_continuousAt.2 fun x => (h x).continuousAt
-  have hglue : ∀ (f g : ℝ → ℂ), Continuous f → Continuous g → f 0 = g 0 →
-      Continuous fun x => if x ≤ 0 then f x else g x := fun f g hf hg h0 =>
-    hf.if_le hg continuous_id continuous_const fun x hx => by
-      rw [show x = 0 from hx, h0]
-  have hl : ∀ (f g : ℝ → ℂ) (d : ℂ) (x : ℝ), x < 0 → HasDerivAt f d x →
-      HasDerivAt (fun x => if x ≤ 0 then f x else g x) d x := fun f g d x hx h => by
-    refine h.congr_of_eventuallyEq ?_
-    filter_upwards [Iio_mem_nhds hx] with y hy
-    exact ite_eq_left (le_of_lt hy)
-  have hr : ∀ (f g : ℝ → ℂ) (d : ℂ) (x : ℝ), 0 < x → HasDerivAt g d x →
-      HasDerivAt (fun x => if x ≤ 0 then f x else g x) d x := fun f g d x hx h => by
-    refine h.congr_of_eventuallyEq ?_
-    filter_upwards [Ioi_mem_nhds hx] with y hy
-    exact ite_eq_right (not_le.2 hy)
   refine ⟨fun x => if x ≤ 0 then L₁ x else R₁ x, fun x => if x ≤ 0 then L₂ x else R₂ x,
-    ⟨hglue _ _ (hcont hdL₁) (hcont hdR₁) h01, hglue _ _ (hcont hdL₂) (hcont hdR₂) h02,
+    ⟨continuous_ite_nonpos (hcont hdL₁) (hcont hdR₁) h01,
+      continuous_ite_nonpos (hcont hdL₂) (hcont hdR₂) h02,
       ⟨fun x (hx : x < 0) => ?_, fun x (hx : x < 0) => ?_⟩,
       ⟨fun x (hx : 0 < x) => ?_, fun x (hx : 0 < x) => ?_⟩⟩, fun x hx => ?_⟩
   · simp only [ite_eq_left hx.le]
-    exact hl _ _ _ _ hx (hdL₁ x)
+    exact hasDerivAt_ite_nonpos_of_neg (hdL₁ x) hx
   · simp only [ite_eq_left hx.le]
-    exact hl _ _ _ _ hx (hdL₂ x)
+    exact hasDerivAt_ite_nonpos_of_neg (hdL₂ x) hx
   · simp only [ite_eq_right (not_le.2 hx)]
-    exact hr _ _ _ _ hx (hdR₁ x)
+    exact hasDerivAt_ite_nonpos_of_pos (hdR₁ x) hx
   · simp only [ite_eq_right (not_le.2 hx)]
-    exact hr _ _ _ _ hx (hdR₂ x)
+    exact hasDerivAt_ite_nonpos_of_pos (hdR₂ x) hx
   · have e : I * q * x = I * (k' * Real.cos θ * x) := by
       rw [hqC]
       ring

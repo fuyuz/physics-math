@@ -5,6 +5,7 @@ public import PhysicsMath.Mathematics.GaussianMellin
 public import PhysicsMath.Mathematics.LinearODEUnique
 public import PhysicsMath.QuantumFieldTheory.ParticleCreation.ElectricCrossing
 public import PhysicsMath.QuantumFieldTheory.ParticleCreation.KleinGraphene
+public import PhysicsMath.QuantumFieldTheory.ParticleCreation.WeberDiagonal
 public import PhysicsMath.QuantumMechanics.LandauZener.ExactSolution
 
 /-!
@@ -132,18 +133,10 @@ private theorem exists_outgoing {k : ℝ} (hk : k ≠ 0) :
     norm_num
   set u : ℝ → ℂ := fun τ => weberFunction ν ((1 + I) * τ) with hu
   set v : ℝ → ℂ := fun τ => weberFunction (ν + 1) ((1 + I) * τ) with hv
-  have hline : ∀ (s : ℂ), 0 < s.re → ∀ τ : ℝ,
-      HasDerivAt (fun τ : ℝ => weberFunction s ((1 + I) * τ))
-        ((1 + I) * (-((1 + I) * τ / 2) * weberFunction s ((1 + I) * τ)
-          - weberFunction (s + 1) ((1 + I) * τ))) τ := fun s hs τ => by
-    have h := (hasDerivAt_weberFunction hs ((1 + I) * τ)).comp (τ : ℂ)
-      ((hasDerivAt_id (τ : ℂ)).const_mul (1 + I))
-    rw [mul_one, mul_comm _ (1 + I)] at h
-    exact h.comp_ofReal
   set a' : ℝ → ℂ := fun τ => (-(2 * I * τ) * u τ - (1 + I) * v τ) / k with ha'
   have hkC : (k : ℂ) ≠ 0 := ofReal_ne_zero.2 hk
   have hud : ∀ τ, HasDerivAt u (I * τ * u τ + k * a' τ) τ := fun τ => by
-    refine (hline ν hν0 τ).congr_deriv ?_
+    refine (hasDerivAt_weberFunction_diagonal hν0 τ).congr_deriv ?_
     simp only [ha', hu, hv]
     field_simp
     linear_combination (-(τ * weberFunction ν ((1 + I) * τ))) * I_sq
@@ -156,7 +149,8 @@ private theorem exists_outgoing {k : ℝ} (hk : k ≠ 0) :
       linear_combination (-cexp (-(((1 + I) * τ) ^ 2 / 4))) * h
     have h0 : HasDerivAt (fun τ : ℝ => -(2 * I * τ)) (-(2 * I)) τ := by
       simpa using ((hasDerivAt_id (τ : ℂ)).const_mul (2 * I)).fun_neg.comp_ofReal
-    refine (((h0.mul (hline ν hν0 τ)).sub ((hline (ν + 1) hν2 τ).const_mul (1 + I))).div_const
+    refine (((h0.mul (hasDerivAt_weberFunction_diagonal hν0 τ)).sub
+      ((hasDerivAt_weberFunction_diagonal hν2 τ).const_mul (1 + I))).div_const
       (k : ℂ)).congr_deriv ?_
     rw [hrec]
     simp only [ha', hu, hv, hν]
@@ -223,21 +217,7 @@ private theorem exists_outgoing {k : ℝ} (hk : k ≠ 0) :
     ring
   -- swap the components: the outgoing solution
   refine ⟨fun x => conj (a' x), fun x => conj (u x), hpair.swap, ?_, ?_⟩
-  · have hU : Tendsto u atTop (𝓝 0) := by
-      have hw : 0 < (1 + I : ℂ).re := by simp
-      have h1 := (tendsto_cpow_mul_gaussianMellin hν0 hw).norm
-      have h2 := h1.mul (tendsto_rpow_neg_atTop hν0)
-      rw [mul_zero] at h2
-      refine squeeze_zero_norm' ?_ h2
-      filter_upwards [eventually_gt_atTop 0] with τ hτ
-      have he : ‖cexp (-(((1 + I) * τ) ^ 2 / 4))‖ = 1 := by
-        have e : -(((1 + I) * τ) ^ 2 / 4) = ((-(τ ^ 2 / 2) : ℝ) : ℂ) * I := by
-          push_cast
-          linear_combination (-(τ : ℂ) ^ 2 / 4) * I_sq
-        rw [e, norm_exp_ofReal_mul_I]
-      simp only [hu]
-      rw [weberFunction, norm_mul, he, one_mul, norm_mul, norm_cpow_eq_rpow_re_of_pos hτ,
-        mul_right_comm, ← Real.rpow_add hτ, add_neg_cancel, Real.rpow_zero, one_mul]
+  · have hU : Tendsto u atTop (𝓝 0) := tendsto_weberFunction_diagonal hν0
     have := (continuous_conj.tendsto (0 : ℂ)).comp hU
     rwa [map_zero] at this
   · simp only [norm_conj]

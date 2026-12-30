@@ -3,6 +3,7 @@ module
 public import PhysicsMath.Mathematics.GaussianMellin
 public import PhysicsMath.QuantumFieldTheory.ParticleCreation.ElectricCrossing
 public import PhysicsMath.QuantumFieldTheory.ParticleCreation.Modes
+public import PhysicsMath.QuantumFieldTheory.ParticleCreation.WeberDiagonal
 public import PhysicsMath.QuantumMechanics.LandauZener.ExactSolution
 
 /-!
@@ -65,18 +66,9 @@ private theorem re_weberOrder_succ_pos (μ : ℝ) : 0 < (weberOrder μ + 1).re :
   rw [add_re, re_weberOrder, one_re]
   norm_num
 
-private theorem hasDerivAt_weber_line {s : ℂ} (hs : 0 < s.re) (τ : ℝ) :
-    HasDerivAt (fun τ : ℝ => weberFunction s ((1 + I) * τ))
-      ((1 + I) * (-((1 + I) * τ / 2) * weberFunction s ((1 + I) * τ)
-        - weberFunction (s + 1) ((1 + I) * τ))) τ := by
-  have h := (hasDerivAt_weberFunction hs ((1 + I) * τ)).comp (τ : ℂ)
-    ((hasDerivAt_id (τ : ℂ)).const_mul (1 + I))
-  rw [mul_one, mul_comm _ (1 + I)] at h
-  exact h.comp_ofReal
-
 private theorem hasDerivAt_scalarWave (μ τ : ℝ) :
     HasDerivAt (scalarWave μ) (scalarWaveDeriv μ τ) τ := by
-  refine (hasDerivAt_weber_line (re_weberOrder_pos μ) τ).congr_deriv ?_
+  refine (hasDerivAt_weberFunction_diagonal (re_weberOrder_pos μ) τ).congr_deriv ?_
   rw [scalarWaveDeriv, scalarWave]
   linear_combination (-(τ * weberFunction (weberOrder μ) ((1 + I) * τ)) / 2) * I_sq
 
@@ -93,7 +85,8 @@ private theorem hasDerivAt_scalarWaveDeriv (μ τ : ℝ) :
   have h0 : HasDerivAt (fun τ : ℝ => -(I * τ)) (-I) τ := by
     simpa using ((hasDerivAt_id (τ : ℂ)).const_mul I).fun_neg.comp_ofReal
   refine ((h0.mul (hasDerivAt_scalarWave μ τ)).sub
-    ((hasDerivAt_weber_line (re_weberOrder_succ_pos μ) τ).const_mul (1 + I))).congr_deriv ?_
+    ((hasDerivAt_weberFunction_diagonal (re_weberOrder_succ_pos μ) τ).const_mul
+      (1 + I))).congr_deriv ?_
   rw [hrec, scalarWaveDeriv, scalarWave, weberOrder]
   push_cast
   set u := weberFunction (1 / 2 + μ / 2 * I) ((1 + I) * τ)
@@ -107,22 +100,6 @@ private noncomputable def rescaledEnergy (μ τ : ℝ) : ℝ := √(τ ^ 2 + μ)
 private theorem tendsto_negativeAmplitude_scalarWave {μ : ℝ} (hμ : 0 ≤ μ) :
     Tendsto (fun τ => negativeAmplitude (rescaledEnergy μ τ) (scalarWave μ τ)
       (scalarWaveDeriv μ τ)) atTop (𝓝 0) := by
-  have hw : 0 < (1 + I : ℂ).re := by simp
-  have hU : ∀ s : ℂ, 0 < s.re →
-      Tendsto (fun τ : ℝ => weberFunction s ((1 + I) * τ)) atTop (𝓝 0) := by
-    intro s hs
-    have h1 := (tendsto_cpow_mul_gaussianMellin hs hw).norm
-    have h2 := h1.mul (tendsto_rpow_neg_atTop hs)
-    rw [mul_zero] at h2
-    refine squeeze_zero_norm' ?_ h2
-    filter_upwards [eventually_gt_atTop 0] with τ hτ
-    have he : ‖cexp (-(((1 + I) * τ) ^ 2 / 4))‖ = 1 := by
-      have e : -(((1 + I) * τ) ^ 2 / 4) = ((-(τ ^ 2 / 2) : ℝ) : ℂ) * I := by
-        push_cast
-        linear_combination (-(τ : ℂ) ^ 2 / 4) * I_sq
-      rw [e, norm_exp_ofReal_mul_I]
-    rw [weberFunction, norm_mul, he, one_mul, norm_mul, norm_cpow_eq_rpow_re_of_pos hτ,
-      mul_right_comm, ← Real.rpow_add hτ, add_neg_cancel, Real.rpow_zero, one_mul]
   have hω : Tendsto (fun τ => rescaledEnergy μ τ - τ) atTop (𝓝 0) := by
     refine squeeze_zero' (g := fun τ => μ / τ) ?_ ?_ (tendsto_const_nhds.div_atTop tendsto_id)
     · filter_upwards [eventually_ge_atTop 0] with τ hτ
@@ -145,8 +122,9 @@ private theorem tendsto_negativeAmplitude_scalarWave {μ : ℝ} (hμ : 0 ≤ μ)
     have h := (continuous_ofReal.tendsto 0).comp (tendsto_inv_atTop_zero.comp htop)
     rw [ofReal_zero] at h
     exact h
-  have hnum := (((continuous_ofReal.tendsto 0).comp hω).mul (hU _ (re_weberOrder_pos μ))).sub
-    ((hU _ (re_weberOrder_succ_pos μ)).const_mul (1 - I))
+  have hnum := (((continuous_ofReal.tendsto 0).comp hω).mul
+    (tendsto_weberFunction_diagonal (re_weberOrder_pos μ))).sub
+    ((tendsto_weberFunction_diagonal (re_weberOrder_succ_pos μ)).const_mul (1 - I))
   rw [mul_zero, mul_zero, sub_zero] at hnum
   have h := hnum.mul hinv
   rw [mul_zero] at h
