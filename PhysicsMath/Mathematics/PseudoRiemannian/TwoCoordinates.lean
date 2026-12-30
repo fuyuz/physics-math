@@ -12,12 +12,20 @@ The partial derivatives of `y ↦ F (y i) (y j)`, for the components of metrics 
 the coordinates. Pure calculus; no physical assumption is used.
 
 ## Main results
-- `partialDeriv_two_coords`
+- `differentiableAt_two_coords`, `partialDeriv_two_coords`
 -/
 
 @[expose] public section
 
 namespace PhysicsMath.Mathematics.PseudoRiemannian
+
+/-- A differentiable function of two coordinates is differentiable. -/
+theorem differentiableAt_two_coords {n : ℕ} {y : Fin n → ℝ} {F : ℝ → ℝ → ℝ} {i j : Fin n}
+    (hF : DifferentiableAt ℝ (fun p : ℝ × ℝ => F p.1 p.2) (y i, y j)) :
+    DifferentiableAt ℝ (fun z : Fin n → ℝ => F (z i) (z j)) y := by
+  have hp : DifferentiableAt ℝ (fun z : Fin n → ℝ => ((z i, z j) : ℝ × ℝ)) y :=
+    (differentiableAt_apply i y).prodMk (differentiableAt_apply j y)
+  exact DifferentiableAt.comp (g := fun p : ℝ × ℝ => F p.1 p.2) y hF hp
 
 /-- The partial derivatives of a function of two coordinates:
 `∂_c F(y^i, y^j) = δ_ci ∂₁F + δ_cj ∂₂F`. -/
