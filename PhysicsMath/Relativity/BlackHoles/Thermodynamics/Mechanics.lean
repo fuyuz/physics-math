@@ -146,7 +146,8 @@ theorem blackHoleEnergy_eq_smarr {κ rp rm Q : ℝ} (hκ : κ ≠ 0) (hrp : 0 < 
 
 /-- **Hawking's bound for the collision of two uncharged black holes.** Let `E_i = M_i c²` be the
 energies of the two black holes and `E` that of the final one, which like them is taken without
-charge and rotation, and suppose the area of the horizon does not decrease, `A₁ + A₂ ≤ A`. Then the radiated fraction of the energy is at most
+charge and rotation, and suppose the area of the horizon does not decrease, `A₁ + A₂ ≤ A`. Then
+the radiated fraction of the energy is at most
 `1 - √(E₁² + E₂²)/(E₁ + E₂)`, and hence at most `1 - 1/√2`. -/
 theorem radiatedFraction_le {κ A A₁ A₂ : ℝ} (hκ : 0 < κ) (h1 : 0 < A₁) (h2 : 0 < A₂)
     (harea : A₁ + A₂ ≤ A) :

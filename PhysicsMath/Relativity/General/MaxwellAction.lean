@@ -6,11 +6,11 @@ public import PhysicsMath.Relativity.General.ElectromagneticField
 /-!
 # Maxwell's equations in curved spacetime from stationary action
 
-For a potential `A_a` the field is `F_ab = ∂_a A_b - ∂_b A_a`, and the action of the field in a fixed
-metric is `S[A] = ∫ √|det g| (-¼ F_ab F^ab) dⁿx`. The potential makes it stationary exactly if
-`∂_a (√|det g| F^ab) = 0`. The other equations of `SolvesVacuumMaxwell` hold for every potential. So
-for a field with a potential, stationary action and Maxwell's equations without charges are
-equivalent.
+For a potential `A_a` the field is `F_ab = ∂_a A_b - ∂_b A_a`, and the action of the field in a
+fixed metric is `S[A] = ∫ √|det g| (-¼ F_ab F^ab) dⁿx`. The potential makes it stationary exactly
+if `∂_a (√|det g| F^ab) = 0`. The other equations of `SolvesVacuumMaxwell` hold for every
+potential. So for a field with a potential, stationary action and Maxwell's equations without
+charges are equivalent.
 
 As the integral over the whole chart need not converge, the principle is stated through the change
 `∫ √|det g| (ℒ(A + ε a) - ℒ(A)) dⁿx` of the action, whose integrand vanishes outside the support of

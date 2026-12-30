@@ -252,7 +252,8 @@ theorem isGeodesicOn_fallCurve (hrs : 0 < rs) (hf : ContDiffOn ℝ ∞ (fun r =>
 /-- **The falling body moves on a causal curve towards the future**, through the horizon. -/
 theorem isFutureCausalEddingtonOn_fallCurve (hrs : 0 < rs) {s : Set ℝ}
     (hs : s ⊆ Iio (singularityTime rs r₀)) :
-    IsFutureCausalEddingtonOn (fun r => 1 - rs / r) (fallCurve rs r₀ v₀) (fallVelocity rs r₀) s := by
+    IsFutureCausalEddingtonOn (fun r => 1 - rs / r) (fallCurve rs r₀ v₀) (fallVelocity rs
+      r₀) s := by
   intro τ hτ
   have h0 : 0 < (1 + √(rs / fallRadius rs r₀ τ))⁻¹ :=
     inv_pos.2 (add_pos_of_pos_of_nonneg one_pos (Real.sqrt_nonneg _))
