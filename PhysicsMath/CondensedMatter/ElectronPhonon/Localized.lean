@@ -60,7 +60,7 @@ private theorem re_inner_localizedHamiltonian (E : ℝ) (G : κ → ℂ) (ψ : r
   have h : ((‖ψ‖ : ℂ) ^ 2) = ((‖ψ‖ ^ 2 : ℝ) : ℂ) := by norm_cast
   rw [localizedHamiltonian, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.id_apply,
     inner_add_right, inner_smul_right, inner_self_eq_norm_sq_to_K, Complex.add_re,
-    show (RCLike.ofReal ‖ψ‖ : ℂ) = (‖ψ‖ : ℂ) from rfl, h, ← Complex.ofReal_mul,
+    RCLike.ofReal_eq_complex_ofReal, h, ← Complex.ofReal_mul,
     Complex.ofReal_re]
 
 /-- **The lowest energy** of the lattice with electrons at rest is `E - ∑ |G_j|²/ω_j`. -/

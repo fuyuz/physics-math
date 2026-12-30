@@ -167,13 +167,12 @@ theorem re_inner_shiftedHamiltonianOp (f : 𝓢(ℝ, ℂ)) :
   rw [shiftedHamiltonianOp_eq, ← hα, ← hg, map_smul, inner_smul_right, map_add, inner_add_right,
     h, map_smul, inner_smul_right, h3, Complex.re_ofReal_mul, Complex.add_re,
     inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K]
-  congr 2
-  · exact_mod_cast rfl
-  · have h4 : (1 / 2 : ℂ) * (‖toL2 f‖ : ℂ) ^ 2 = ((‖toL2 f‖ ^ 2 / 2 : ℝ) : ℂ) := by
-      push_cast
-      ring
-    change ((1 / 2 : ℂ) * (‖toL2 f‖ : ℂ) ^ 2).re = _
-    rw [h4, Complex.ofReal_re]
+  have h4 : (‖toL2 g‖ : ℂ) ^ 2 = ((‖toL2 g‖ ^ 2 : ℝ) : ℂ) := by push_cast; ring
+  have h5 : (1 / 2 : ℂ) * (‖toL2 f‖ : ℂ) ^ 2 = ((‖toL2 f‖ ^ 2 / 2 : ℝ) : ℂ) := by
+    push_cast
+    ring
+  simp only [RCLike.ofReal_eq_complex_ofReal]
+  rw [h4, h5, Complex.ofReal_re, Complex.ofReal_re]
 
 /-- **The lowest energy** of the shifted oscillator is `ħω/2`. -/
 theorem isLeast_shiftedHamiltonianOp :

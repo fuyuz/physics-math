@@ -171,9 +171,10 @@ theorem inner_linearHamiltonian (ω : κ → ℝ) (g : κ → ℂ) (ψ : D) :
       = ((∑ j, ω j * ‖M.a j ψ‖ ^ 2 + 2 * ∑ j, (conj (g j) * ⟪ψ, M.a j ψ⟫_ℂ).re : ℝ) : ℂ) := by
   have h1 : ∀ j, ⟪ψ, (ω j : ℂ) • M.adag j (M.a j ψ)⟫_ℂ = ((ω j * ‖M.a j ψ‖ ^ 2 : ℝ) : ℂ) := by
     intro j
-    rw [inner_smul_right, M.inner_adag_right, inner_self_eq_norm_sq_to_K]
+    rw [inner_smul_right, M.inner_adag_right, inner_self_eq_norm_sq_to_K,
+      RCLike.ofReal_eq_complex_ofReal]
     push_cast
-    rfl
+    ring
   have h2 : ∀ j, ⟪ψ, conj (g j) • M.a j ψ + g j • M.adag j ψ⟫_ℂ
       = ((2 * (conj (g j) * ⟪ψ, M.a j ψ⟫_ℂ).re : ℝ) : ℂ) := by
     intro j
@@ -254,7 +255,7 @@ theorem re_inner_linearHamiltonian_eq (hω : ∀ j, ω j ≠ 0) (ψ : D) :
   simp only [Pi.zero_apply, map_zero, zero_mul, Complex.zero_re, Finset.sum_const_zero, mul_zero,
     add_zero, Complex.sub_re]
   have h : ((‖ψ‖ : ℂ) ^ 2) = ((‖ψ‖ ^ 2 : ℝ) : ℂ) := by norm_cast
-  rw [Complex.ofReal_re, show (RCLike.ofReal ‖ψ‖ : ℂ) = (‖ψ‖ : ℂ) from rfl, h,
+  rw [Complex.ofReal_re, RCLike.ofReal_eq_complex_ofReal, h,
     ← Complex.ofReal_mul, Complex.ofReal_re]
 
 /-- **The lowest energy** is at least `-Δ`. -/
