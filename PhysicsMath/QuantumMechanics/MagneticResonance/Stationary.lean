@@ -103,7 +103,8 @@ theorem SolvesBloch.sqDist_le {m m' : ℝ → Magnetization}
     have hu := ((h.u s hs).sub (h'.u s hs)).fun_pow 2
     have hv := ((h.v s hs).sub (h'.v s hs)).fun_pow 2
     have hw := ((h.w s hs).sub (h'.w s hs)).fun_pow 2
-    have he : HasDerivWithinAt (fun s => exp (2 * κ * s)) (exp (2 * κ * s) * (2 * κ)) (Ici 0) s := by
+    have he : HasDerivWithinAt (fun s => exp (2 * κ * s)) (exp (2 * κ * s) * (2 * κ))
+        (Ici 0) s := by
       simpa using ((hasDerivAt_id s).const_mul (2 * κ)).exp.hasDerivWithinAt
     refine ⟨_, ?_, ((hu.add hv).add hw).mul he⟩
     have hk1 : κ ≤ T₁⁻¹ := min_le_left _ _
@@ -175,7 +176,8 @@ theorem SolvesBloch.tendsto_stationaryBloch {m : ℝ → Magnetization}
     refine squeeze_zero' (Eventually.of_forall fun t => Magnetization.sqDist_nonneg _ _) ?_ hlim
     filter_upwards [eventually_ge_atTop 0] with t ht
     exact h.sqDist_le (solvesBloch_stationaryBloch h₁ h₂ _) ht
-  have hc : ∀ f : ℝ → ℝ, ∀ a : ℝ, (∀ t, (f t - a) ^ 2 ≤ (m t).sqDist S) → Tendsto f atTop (𝓝 a) := by
+  have hc : ∀ f : ℝ → ℝ, ∀ a : ℝ, (∀ t, (f t - a) ^ 2 ≤ (m t).sqDist S)
+      → Tendsto f atTop (𝓝 a) := by
     intro f a hf
     rw [tendsto_iff_norm_sub_tendsto_zero]
     have h1 := h0.sqrt

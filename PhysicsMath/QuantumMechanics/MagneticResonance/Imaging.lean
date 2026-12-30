@@ -77,6 +77,7 @@ theorem kSignal_eq_fourier (ρ : V → ℂ) (k : V) : kSignal ρ k = 𝓕 ρ ((-
     field_simp
   simp only [h, smul_eq_mul, mul_comm (ρ x)]
 
+/-- The gradient signal is the Fourier transform of the density. -/
 theorem gradientSignal_eq_fourier (ρ : V → ℂ) (g : V) (t : ℝ) :
     gradientSignal ρ g t = 𝓕 ρ ((-(2 * Real.pi)⁻¹) • t • g) :=
   kSignal_eq_fourier ρ _

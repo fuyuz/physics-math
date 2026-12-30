@@ -256,8 +256,10 @@ theorem integral_sq_switchRemainder {τ : ℝ} (hτ : 0 ≤ τ) (n : ℕ) :
           rw [uIcc_of_le (by linarith : τ ≤ 2 * τ)] at hs
           exact abs_of_nonneg (sub_nonneg.2 hs.1)
         rw [← intervalIntegral.integral_add_adjacent_intervals (hi 0 τ) (hi τ _), h1, h2,
-          intervalIntegral.integral_sub intervalIntegrable_const intervalIntegral.intervalIntegrable_id,
-          intervalIntegral.integral_sub intervalIntegral.intervalIntegrable_id intervalIntegrable_const,
+          intervalIntegral.integral_sub intervalIntegrable_const
+            intervalIntegral.intervalIntegrable_id,
+          intervalIntegral.integral_sub intervalIntegral.intervalIntegrable_id
+            intervalIntegrable_const,
           integral_id, integral_id, intervalIntegral.integral_const,
           intervalIntegral.integral_const, smul_eq_mul, smul_eq_mul]
         ring

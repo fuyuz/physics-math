@@ -192,7 +192,8 @@ private theorem trace_four (x y x' y' : Λ) (h : x ≠ y) (h' : x' ≠ y') :
       · rw [Function.update_self, Function.update_of_ne hzx, one_mul, spinMatrix_one_mul_self,
           trace_smul, trace_one, ite_eq_right hzx, ite_eq_left rfl]
         simp [mul_comm]
-      · rw [Function.update_of_ne hzx, Function.update_of_ne hzy, ite_eq_right hzx, ite_eq_right hzy]
+      · rw [Function.update_of_ne hzx, Function.update_of_ne hzy, ite_eq_right hzx,
+          ite_eq_right hzy]
         simp
     simp only [e, prod_mul_distrib, prod_const, card_univ, prod_ite_eq', mem_univ, ite_true]
     ring
@@ -243,10 +244,12 @@ private theorem trace_sq_yz (h0 : ∀ x, b x x = 0) :
 
 /-- **Van Vleck's second moment** `M₂ = (9/(2N)) ∑_{x<y} b_xy²`, here as a sum over the ordered
 pairs. The exchange interaction `J` does not enter. -/
-theorem secondMoment_dipolar [Nonempty Λ] (hb : ∀ x y, b x y = b y x) (h0 : ∀ x, b x x = 0)
+theorem secondMoment_dipolar (hb : ∀ x y, b x y = b y x) (h0 : ∀ x, b x x = 0)
     (J : Λ → Λ → ℝ) :
     secondMoment (dipolarHamiltonian b h0 J) (totalSpin 1 univ 0)
       = 9 / (4 * Fintype.card Λ) * ∑ x, ∑ y, b x y ^ 2 := by
+  rcases isEmpty_or_nonempty Λ with h | h
+  · simp [secondMoment, totalSpin]
   have hN : (Fintype.card Λ : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   have h2 : (2 : ℝ) ^ Fintype.card Λ ≠ 0 := pow_ne_zero _ two_ne_zero
   have hnum : (((dipolarHamiltonian b h0 J).1 * totalSpin 1 univ 0

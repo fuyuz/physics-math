@@ -202,10 +202,12 @@ private theorem sum_cexp_field (b : Λ → Λ → ℝ) (x : Λ) (t : ℝ) :
 
 /-- **The exact free induction signal** of the `S^z S^z` interaction:
 `G t = (1/N) ∑_x ∏_y cos (b_xy t / 2)`, where the factor of `y = x` is `1`. -/
-theorem inductionSignal_ising [Nonempty Λ] (hb : ∀ x y, b x y = b y x) (h0 : ∀ x, b x x = 0)
+theorem inductionSignal_ising (hb : ∀ x y, b x y = b y x) (h0 : ∀ x, b x x = 0)
     (t : ℝ) :
     inductionSignal (isingHamiltonian b) (totalSpin 1 univ 0) t
       = (∑ x, ∏ y, Real.cos (b x y * t / 2)) / Fintype.card Λ := by
+  rcases isEmpty_or_nonempty Λ with h | h
+  · simp [inductionSignal, totalSpin]
   have hN : (Fintype.card Λ : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   have h2 : (2 : ℝ) ^ Fintype.card Λ ≠ 0 := pow_ne_zero _ two_ne_zero
   have hden : (totalSpin (Λ := Λ) 1 univ 0 * totalSpin 1 univ 0).trace.re
@@ -300,6 +302,7 @@ private theorem mul_piTurn (A : SpinOp Λ 1) (σ τ : Λ → Fin 2) :
   simp only [Matrix.mul_apply, piTurn_apply, h, mul_ite, mul_one, mul_zero, sum_ite_eq', mem_univ,
     ite_true]
 
+/-- The `π` turn is unitary. -/
 theorem piTurn_mem_unitary : (piTurn : SpinOp Λ 1) ∈ unitary (SpinOp Λ 1) := by
   have h : star (piTurn : SpinOp Λ 1) = piTurn := by
     ext σ τ

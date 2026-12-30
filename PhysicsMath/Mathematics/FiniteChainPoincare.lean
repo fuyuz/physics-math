@@ -49,7 +49,8 @@ theorem exists_poincare_of_connected (hπ : ∀ i, 0 < π i) (h1 : ∑ i, π i =
     have hclosed : IsClosed K :=
       (isClosed_eq (by fun_prop) continuous_const).inter
         (isClosed_eq (by fun_prop) continuous_const)
-    refine (isCompact_univ_pi fun i => isCompact_Icc (a := -√(π i)⁻¹) (b := √(π i)⁻¹)).of_isClosed_subset
+    refine (isCompact_univ_pi
+      fun i => isCompact_Icc (a := -√(π i)⁻¹) (b := √(π i)⁻¹)).of_isClosed_subset
       hclosed fun h hh i _ => ?_
     have h2 : π i * h i ^ 2 ≤ 1 := by
       rw [← hh.2]
