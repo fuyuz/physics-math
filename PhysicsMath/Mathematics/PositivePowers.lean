@@ -2,7 +2,6 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Analysis.SpecificLimits.Basic
-public import PhysicsMath.Mathematics.PerronGroundState
 public import PhysicsMath.Mathematics.RealSymmetricSpectrum
 public import PhysicsMath.Mathematics.TracePower
 
@@ -15,6 +14,9 @@ assumption is used.
 
 ## Main results
 - `sum_cycles_weighted`: `∑_c f(c₀) ∏_t A(c_t, c_(t+1)) = ∑_x f x (A^M) x x`
+- `pow_apply_eq_sum_eigenvectorBasis`: powers of a symmetric matrix in its eigenvectors
+- `abs_le_of_mulVec_eq_smul_of_pos`, `exists_smul_of_mulVec_eq_smul_of_pos`: the eigenvalue of a
+  positive eigenvector is the largest one, and simple
 - `tendsto_weighted_trace_pow`
 -/
 
@@ -22,7 +24,7 @@ assumption is used.
 
 namespace PhysicsMath.Mathematics
 
-open Matrix Finset Filter PerronFrobenius
+open Matrix Finset Filter
 open scoped Topology
 
 variable {m : Type*} [Fintype m] [DecidableEq m]
@@ -45,6 +47,66 @@ theorem sum_cycles_weighted {R : Type*} [CommSemiring R] (A : Matrix m m R) (f :
   | last => rw [Fin.snoc_last, Fin.last_add_one, Fin.cons_zero]
   | cast s => rw [Fin.snoc_castSucc, Fin.coeSucc_eq_succ, Fin.cons_succ]
 
+/-- The entries of a power of a real symmetric matrix in an orthonormal basis of eigenvectors. -/
+theorem pow_apply_eq_sum_eigenvectorBasis {A : Matrix m m ℝ} (hH : A.IsHermitian) (k : ℕ)
+    (x y : m) :
+    (A ^ k) x y
+      = ∑ i, hH.eigenvalues i ^ k * (hH.eigenvectorBasis i x * hH.eigenvectorBasis i y) := by
+  conv_lhs => rw [hH.spectral_theorem, ← map_pow, diagonal_pow]
+  rw [Unitary.conjStarAlgAut_apply, Matrix.mul_apply]
+  refine sum_congr rfl fun i _ => ?_
+  rw [mul_diagonal, star_apply, IsHermitian.eigenvectorUnitary_apply,
+    IsHermitian.eigenvectorUnitary_apply]
+  simp only [Pi.pow_apply, Function.comp_apply, RCLike.ofReal_real_eq_id, id_eq, star_trivial]
+  ring
+
+omit [DecidableEq m] in
+/-- A symmetric matrix with nonnegative entries and a positive eigenvector has no eigenvalue of
+larger absolute value than that of the positive eigenvector. -/
+theorem abs_le_of_mulVec_eq_smul_of_pos {B : Matrix m m ℝ} (hB : B.IsSymm)
+    (hpos : ∀ x y, 0 ≤ B x y) {β ν : ℝ} {v u : m → ℝ} (hv : ∀ x, 0 < v x) (hBv : B *ᵥ v = β • v)
+    (hu : u ≠ 0) (hBu : B *ᵥ u = ν • u) : |ν| ≤ β := by
+  have h1 : ∀ x, |ν| * |u x| ≤ (B *ᵥ fun y => |u y|) x := fun x => by
+    rw [← abs_mul, ← smul_eq_mul ν, ← Pi.smul_apply, ← hBu]
+    refine (abs_sum_le_sum_abs _ _).trans_eq (sum_congr rfl fun y _ => ?_)
+    rw [abs_mul, abs_of_nonneg (hpos x y)]
+  have h2 : v ⬝ᵥ (B *ᵥ fun y => |u y|) = β * (v ⬝ᵥ fun y => |u y|) := by
+    rw [dotProduct_mulVec, ← mulVec_transpose, hB.eq, hBv, smul_dotProduct, smul_eq_mul]
+  have h3 : 0 < v ⬝ᵥ fun y => |u y| := by
+    obtain ⟨x, hx⟩ := Function.ne_iff.1 hu
+    exact sum_pos' (fun y _ => mul_nonneg (hv y).le (abs_nonneg _))
+      ⟨x, Finset.mem_univ x, mul_pos (hv x) (abs_pos.2 hx)⟩
+  have h4 : |ν| * (v ⬝ᵥ fun y => |u y|) ≤ v ⬝ᵥ (B *ᵥ fun y => |u y|) := by
+    rw [← smul_eq_mul, ← dotProduct_smul]
+    exact sum_le_sum fun x _ => mul_le_mul_of_nonneg_left (h1 x) (hv x).le
+  exact le_of_mul_le_mul_right (h4.trans_eq h2) h3
+
+omit [DecidableEq m] in
+/-- The eigenvalue of a positive eigenvector of a matrix with positive entries is simple. -/
+theorem exists_smul_of_mulVec_eq_smul_of_pos {B : Matrix m m ℝ} (hpos : ∀ x y, 0 < B x y)
+    {β : ℝ} {v u : m → ℝ} (hv : ∀ x, 0 < v x) (hBv : B *ᵥ v = β • v) (hBu : B *ᵥ u = β • u) :
+    ∃ c : ℝ, u = c • v := by
+  cases isEmpty_or_nonempty m
+  · exact ⟨0, Subsingleton.elim _ _⟩
+  -- subtract the largest multiple of `v` that leaves a nonnegative vector
+  obtain ⟨x₀, _, h⟩ := univ.exists_min_image (fun x => u x / v x) univ_nonempty
+  set t := u x₀ / v x₀ with ht
+  set w := u - t • v with hw
+  have hw0 : ∀ y, 0 ≤ w y := fun y =>
+    sub_nonneg.2 ((le_div_iff₀ (hv y)).1 (h y (Finset.mem_univ y)))
+  have hwx : w x₀ = 0 := by
+    rw [hw, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, ht, div_mul_cancel₀ _ (hv x₀).ne',
+      sub_self]
+  have hBw : B *ᵥ w = β • w := by
+    rw [hw, mulVec_sub, mulVec_smul, hBv, hBu, smul_sub, smul_comm]
+  have h1 : ∑ y, B x₀ y * w y = 0 := by
+    have := congrFun hBw x₀
+    rwa [Pi.smul_apply, hwx, smul_zero] at this
+  refine ⟨t, sub_eq_zero.1 (funext fun y => ?_)⟩
+  have := (sum_eq_zero_iff_of_nonneg fun y _ => mul_nonneg (hpos x₀ y).le (hw0 y)).1 h1 y
+    (Finset.mem_univ y)
+  exact (mul_eq_zero.1 this).resolve_left (hpos x₀ y).ne'
+
 /-- **The weighted traces of the even powers of a positive symmetric matrix** tend to the
 expectation value in the positive eigenvector. -/
 theorem tendsto_weighted_trace_pow [Nonempty m] {A : Matrix m m ℝ} (hA : A.IsSymm)
@@ -61,156 +123,73 @@ theorem tendsto_weighted_trace_pow [Nonempty m] {A : Matrix m m ℝ} (hA : A.IsS
     have h1 := orthonormal_iff_ite.mp hH.eigenvectorBasis.orthonormal i j
     rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm] at h1
     exact h1
-  have hcomp : ∀ x y, ∑ i, e i x * e i y = if x = y then 1 else 0 := by
-    intro x y
-    have h1 : (Matrix.of e) * (Matrix.of e)ᵀ = 1 := by
-      ext a b
-      change e a ⬝ᵥ e b = (1 : Matrix m m ℝ) a b
-      rw [Matrix.one_apply]
-      exact horth a b
-    have h3 : (Matrix.of e)ᵀ * (Matrix.of e) = 1 := mul_eq_one_comm.mp h1
-    have h2 := congrFun (congrFun h3 x) y
-    change ∑ i, e i x * e i y = (1 : Matrix m m ℝ) x y at h2
-    rwa [Matrix.one_apply] at h2
-  have hpow : ∀ (k : ℕ) (i), (A ^ k) *ᵥ e i = l i ^ k • e i := by
-    intro k i
-    induction k with
-    | zero => rw [pow_zero, pow_zero, one_mulVec, one_smul]
-    | succ k ih =>
-      rw [pow_succ, ← mulVec_mulVec, heig, mulVec_smul, ih, smul_smul, pow_succ']
   have hentry : ∀ (k : ℕ) (x), (A ^ k) x x = ∑ i, l i ^ k * e i x ^ 2 := by
     intro k x
-    have h1 : (Pi.single x 1 : m → ℝ) = ∑ i, e i x • e i := by
-      funext y
-      rw [Finset.sum_apply]
-      simp only [Pi.smul_apply, smul_eq_mul, hcomp, Pi.single_apply, eq_comm]
-    have h2 := congrFun (congrArg ((A ^ k) *ᵥ ·) h1) x
-    rw [mulVec_single_one, mulVec_sum, Finset.sum_apply] at h2
-    refine h2.trans (sum_congr rfl fun i _ => ?_)
-    rw [mulVec_smul, hpow, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
-    ring
-  -- the square of `A` has a simple largest eigenvalue
-  set B := A * A with hB
-  have hBs : B.IsSymm := by
-    rw [hB, IsSymm, transpose_mul, hA.eq]
-  have hBpos : ∀ x y, 0 < B x y := fun x y =>
-    sum_pos (fun z _ => mul_pos (hpos x z) (hpos z y)) univ_nonempty
-  have hIrr : IsIrreducibleMetzler (-(-B)) := by
-    rw [neg_neg]
-    refine ⟨fun x y _ => (hBpos x y).le, fun x y => ?_⟩
-    by_cases hxy : x = y
-    · subst hxy
-      exact .refl
-    · exact .single ⟨hxy, hBpos x y⟩
-  obtain ⟨E, w, hw, hBw, hsemi, huniq⟩ := exists_pos_eigenvector_smallest hBs.neg hIrr
-  have hv0 : v ≠ 0 := fun h => by
+    simp only [pow_apply_eq_sum_eigenvectorBasis hH, ← sq, he, hl]
+  -- `v` is not orthogonal to every eigenvector
+  obtain ⟨i₀, hi₀⟩ : ∃ i₀, e i₀ ⬝ᵥ v ≠ 0 := by
+    by_contra h
+    push Not at h
     obtain ⟨x⟩ := ‹Nonempty m›
-    exact (hv x).ne' (congrFun h x)
-  have hBv : B *ᵥ v = μ ^ 2 • v := by
-    rw [hB, ← mulVec_mulVec, hAv, mulVec_smul, hAv, smul_smul, sq]
-  have hE : E = -μ ^ 2 := by
-    have h1 : w ⬝ᵥ ((-B) *ᵥ v) = ((-B) *ᵥ w) ⬝ᵥ v := by
-      rw [dotProduct_mulVec, ← mulVec_transpose, hBs.neg.eq]
-    rw [hBw, neg_mulVec, hBv, dotProduct_neg, dotProduct_smul, smul_dotProduct, smul_eq_mul,
-      smul_eq_mul, ← neg_mul] at h1
-    have hwv : 0 < w ⬝ᵥ v := sum_pos (fun x _ => mul_pos (hw x) (hv x)) univ_nonempty
-    exact (mul_right_cancel₀ hwv.ne' h1).symm
-  have hBe : ∀ i, B *ᵥ e i = l i ^ 2 • e i := fun i => by
-    rw [hB, ← sq, hpow]
-  have hreal : ∀ u : m → ℝ, B *ᵥ u = μ ^ 2 • u → ∃ c : ℝ, u = c • w := by
-    intro u hu
-    obtain ⟨c, hc⟩ := huniq (fun x => (u x : ℂ)) (by
-      funext x
-      have h1 := (RingHom.map_mulVec Complex.ofRealHom (-B) u x).symm
-      rw [neg_mulVec, hu, Pi.neg_apply, Pi.smul_apply, smul_eq_mul, map_neg, map_mul] at h1
-      refine h1.trans ?_
-      rw [hE, Pi.smul_apply, smul_eq_mul, Complex.ofReal_neg, neg_mul]
-      rfl)
-    refine ⟨c.re, funext fun x => ?_⟩
-    have := congrArg Complex.re (congrFun hc x)
-    rwa [Complex.ofReal_re, Pi.smul_apply, smul_eq_mul, Complex.re_mul_ofReal] at this
-  have hle : ∀ i, l i ^ 2 ≤ μ ^ 2 := by
-    intro i
-    have h1 := (RingHom.map_mulVec Complex.ofRealHom (-B) (e i))
-    have h2 := hsemi.re_dotProduct_nonneg (fun x => (e i x : ℂ))
-    have h3 : (-B).map Complex.ofReal *ᵥ (fun x => (e i x : ℂ))
-        = fun x => ((-(l i ^ 2) * e i x : ℝ) : ℂ) := by
-      funext x
-      refine (h1 x).symm.trans ?_
-      rw [neg_mulVec, hBe, Pi.neg_apply, Pi.smul_apply, smul_eq_mul, neg_mul]
-      rfl
-    have h4 : star (fun x => (e i x : ℂ)) ⬝ᵥ (fun x => ((-(l i ^ 2) * e i x : ℝ) : ℂ))
-        - (E : ℂ) * (star (fun x => (e i x : ℂ)) ⬝ᵥ fun x => (e i x : ℂ))
-        = ((μ ^ 2 - l i ^ 2 : ℝ) : ℂ) := by
-      have h5 : ∀ c : ℝ, star (fun x => (e i x : ℂ)) ⬝ᵥ (fun x => ((c * e i x : ℝ) : ℂ))
-          = (c : ℂ) := by
-        intro c
-        have h6 : ∑ x, e i x * (c * e i x) = c := by
-          simp only [mul_left_comm (e i _) c, ← mul_sum]
-          rw [show ∑ x, e i x * e i x = e i ⬝ᵥ e i from rfl, horth, ite_eq_left rfl, mul_one]
-        conv_rhs => rw [← h6]
-        rw [dotProduct, Complex.ofReal_sum]
-        exact sum_congr rfl fun x _ => by
-          rw [Pi.star_apply, Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul]
-      have h7 := h5 1
-      simp only [one_mul] at h7
-      rw [h5, h7, hE]
-      push_cast
-      ring
-    rw [sub_mulVec, smul_mulVec, one_mulVec, h3, dotProduct_sub, dotProduct_smul, smul_eq_mul,
-      h4] at h2
-    have h8 : 0 ≤ μ ^ 2 - l i ^ 2 := h2
-    linarith
+    refine (hv x).ne' ?_
+    have h1 : v x = ∑ i, (e i ⬝ᵥ v) * e i x := by
+      have h2 := congrFun (one_mulVec v) x
+      rw [← pow_zero A] at h2
+      simp only [mulVec, dotProduct, pow_apply_eq_sum_eigenvectorBasis hH, pow_zero, one_mul,
+        sum_mul] at h2 ⊢
+      rw [← h2, sum_comm]
+      exact sum_congr rfl fun i _ => sum_congr rfl fun y _ => by
+        simp only [he]
+        ring
+    rw [h1]
+    exact sum_eq_zero fun i _ => by rw [h i, zero_mul]
+  have hl₀ : l i₀ = μ := by
+    have h : e i₀ ⬝ᵥ (A *ᵥ v) = (A *ᵥ e i₀) ⬝ᵥ v := by
+      rw [dotProduct_mulVec, ← mulVec_transpose, hA.eq]
+    rw [hAv, heig, dotProduct_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul] at h
+    exact (mul_right_cancel₀ hi₀ h).symm
   have hμ : 0 < μ := by
     obtain ⟨x⟩ := ‹Nonempty m›
     have h1 : 0 < (A *ᵥ v) x := sum_pos (fun y _ => mul_pos (hpos x y) (hv y)) univ_nonempty
     rw [hAv, Pi.smul_apply, smul_eq_mul] at h1
     exact pos_of_mul_pos_left h1 (hv x).le
-  -- exactly one eigenvector of the basis belongs to it
-  obtain ⟨i₀, hi₀⟩ : ∃ i₀, l i₀ ^ 2 = μ ^ 2 := by
-    by_contra hne
-    rw [not_exists] at hne
-    have h1 : ∀ i, e i ⬝ᵥ v = 0 := by
-      intro i
-      have h2 : e i ⬝ᵥ (B *ᵥ v) = (B *ᵥ e i) ⬝ᵥ v := by
-        rw [dotProduct_mulVec, ← mulVec_transpose, hBs.eq]
-      rw [hBv, hBe, dotProduct_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul] at h2
-      by_contra h0
-      exact hne i (mul_right_cancel₀ h0 h2).symm
-    refine hv0 (funext fun x => ?_)
-    have h3 : v x = ∑ i, (e i ⬝ᵥ v) * e i x := by
-      simp only [dotProduct, sum_mul]
-      rw [sum_comm]
-      have h4 : ∀ y, ∑ i, e i y * v y * e i x = (if x = y then 1 else 0) * v y := fun y => by
-        rw [← hcomp, sum_mul]
-        exact sum_congr rfl fun i _ => by ring
-      simp only [h4, ite_mul, one_mul, zero_mul, sum_ite_eq, Finset.mem_univ, ite_true]
-    simp only [h3, h1, zero_mul, sum_const_zero, Pi.zero_apply]
-  obtain ⟨c, hc⟩ := hreal (e i₀) (by rw [hBe, hi₀])
-  have hc0 : c ≠ 0 := by
-    intro h
+  have hle : ∀ i, l i ^ 2 ≤ μ ^ 2 := by
+    intro i
+    have h0 : e i ≠ 0 := fun h => by
+      have := horth i i
+      rw [ite_eq_left rfl, h, zero_dotProduct] at this
+      exact zero_ne_one this
+    rw [← sq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg _)
+      (abs_le_of_mulVec_eq_smul_of_pos hA (fun x y => (hpos x y).le) hv hAv h0 (heig i)) 2
+  -- the eigenvectors with `λ² = μ²` are multiples of `v`, by positivity of `A²`
+  have hmul : ∀ i, l i ^ 2 = μ ^ 2 → ∃ c : ℝ, e i = c • v := fun i hi => by
+    refine exists_smul_of_mulVec_eq_smul_of_pos (B := A * A) (β := μ ^ 2)
+      (fun x y => sum_pos (fun z _ => mul_pos (hpos x z) (hpos z y)) univ_nonempty) hv ?_ ?_
+    · rw [← mulVec_mulVec, hAv, mulVec_smul, hAv, smul_smul, sq]
+    · rw [← mulVec_mulVec, heig, mulVec_smul, heig, smul_smul, ← sq, hi]
+  obtain ⟨c, hc⟩ := hmul i₀ (by rw [hl₀])
+  have hcv : c ^ 2 * (v ⬝ᵥ v) = 1 := by
     have := horth i₀ i₀
-    rw [ite_eq_left rfl, hc, h, zero_smul, zero_dotProduct] at this
-    exact zero_ne_one this
+    rwa [ite_eq_left rfl, hc, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul,
+      ← mul_assoc, ← sq] at this
   have honly : ∀ i, l i ^ 2 = μ ^ 2 → i = i₀ := by
     intro i hi
-    obtain ⟨d, hd⟩ := hreal (e i) (by rw [hBe, hi])
+    obtain ⟨d, hd⟩ := hmul i hi
     by_contra hne
     have h1 := horth i i₀
-    have h2 := horth i i
-    have h3 := horth i₀ i₀
     rw [ite_eq_right hne, hd, hc, smul_dotProduct, dotProduct_smul, smul_eq_mul,
       smul_eq_mul] at h1
+    have h2 := horth i i
     rw [ite_eq_left rfl, hd, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul] at h2
-    rw [ite_eq_left rfl, hc, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul] at h3
-    have h4 : (1 : ℝ) = 0 := by
-      linear_combination -(c * (c * (w ⬝ᵥ w))) * h2 - h3 + d * (c * (w ⬝ᵥ w)) * h1
-    exact one_ne_zero h4
+    have h3 : (1 : ℝ) = 0 := by
+      linear_combination -(c ^ 2 * (v ⬝ᵥ v)) * h2 - hcv + d * c * (v ⬝ᵥ v) * h1
+    exact one_ne_zero h3
   have hratio : ∀ i, Tendsto (fun n => ((l i ^ 2) / μ ^ 2) ^ n) atTop
       (𝓝 (if i = i₀ then 1 else 0)) := by
     intro i
     split_ifs with hi
-    · rw [hi, hi₀, div_self (pow_pos hμ 2).ne']
+    · rw [hi, hl₀, div_self (pow_pos hμ 2).ne']
       simp only [one_pow]
       exact tendsto_const_nhds
     · refine tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg (sq_nonneg _) (sq_nonneg _)) ?_
@@ -241,15 +220,13 @@ theorem tendsto_weighted_trace_pow [Nonempty m] {A : Matrix m m ℝ} (hA : A.IsS
   simp only [one_mul, hnorm] at h1
   have h2 := (hlim f).div h1 one_ne_zero
   rw [div_one] at h2
-  -- `v` is a multiple of the same eigenvector
-  obtain ⟨d, hd⟩ := hreal v hBv
-  have hd0 : d ≠ 0 := fun h => hv0 (by rw [hd, h, zero_smul])
   have hval : (∑ x, f x * v x ^ 2) / ∑ x, v x ^ 2 = ∑ x, f x * e i₀ x ^ 2 := by
-    have hve : ∀ x, v x = d / c * e i₀ x := fun x => by
-      rw [hd, hc, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
-      field_simp
-    simp only [hve, mul_pow, mul_left_comm (f _), ← mul_sum, hnorm, mul_one]
-    rw [mul_div_cancel_left₀ _ (pow_ne_zero 2 (div_ne_zero hd0 hc0))]
+    have hvv : v ⬝ᵥ v = ∑ x, v x ^ 2 := by simp only [dotProduct, sq]
+    have h0 : (∑ x, v x ^ 2) ≠ 0 := fun h => by
+      rw [hvv, h, mul_zero] at hcv
+      exact zero_ne_one hcv
+    simp only [hc, Pi.smul_apply, smul_eq_mul, mul_pow, mul_left_comm (f _), ← mul_sum]
+    rw [div_eq_iff h0, mul_right_comm, ← hvv, hcv, one_mul]
   rw [hval]
   refine h2.congr fun n => ?_
   rw [Pi.div_apply, div_div_div_cancel_right₀ (pow_ne_zero n (pow_ne_zero 2 hμ.ne'))]
