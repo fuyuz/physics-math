@@ -8,8 +8,10 @@ public import PhysicsMath.StatisticalMechanics.RenormalizationGroup.DiamondLatti
 If every bond is replaced by `c` parallel branches of `b` bonds in series, the decimation of a
 branch sends `t = tanh K` to `t^b` (`Chain.lean`) and the couplings of parallel branches add, so
 that the renormalization map is `t ↦ tanh (c artanh (t^b))`. For `c = 1`, the chain, it has no
-fixed point between `0` and `1`; for `b ≥ 2` and `c ≥ 2` it has one, a critical point. For
-`b = c = 2` it is the map of the diamond lattice.
+fixed point between `0` and `1`; for `b ≥ 2` and `c ≥ 2` it has one, the candidate for a critical
+point. For
+`b = c = 2` it is the map of the diamond lattice. That the fixed point is unique, and that it
+repels, is not proved for general `b` and `c`.
 
 ## Physical assumptions
 That this map describes the decimation on the lattice with `b` and `c` is assumed here; it is

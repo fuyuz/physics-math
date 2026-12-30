@@ -14,12 +14,13 @@ In the two-dimensional `xy` model the renormalization group for the stiffness `K
 scaled, `dx/dl = y²`, `dy/dl = x y`, where `e^l` is the factor by which the scale of length has
 grown. The quantity `x² - y²` is conserved. For `x(0) ≤ -|y(0)|`, at low temperature, the flow
 exists for all `l` and ends on the line of fixed points `y = 0`, `x ≤ 0`: the vortices disappear.
-Otherwise, if `y(0) ≠ 0`, the fugacity grows and the equations break down at a finite scale: the
-vortices unbind. With `y² - x² = c² > 0` the scale needed to go from `x = -1` to `x = 1` is
+Otherwise, if `y(0) ≠ 0`, there is no solution for all `l`: the couplings leave the region in which
+the equations are meant to hold, which is read as the unbinding of the vortices. With `y² - x² = c² > 0` the scale needed to go from `x = -1` to `x = 1` is
 `(2/c) arctan(1/c)`, so that the correlation length behaves like `log ξ ~ π / c`; with
 `c² ∝ T - T_c` it grows faster than any power of `1/(T - T_c)`. The stiffness of the large scales,
 `K_∞ = lim (2 - x)/π`, is at least `2/π` in the whole low-temperature phase and equals `2/π` at the
-transition: it jumps to `0` (Nelson and Kosterlitz).
+transition. Since it is taken to vanish above, this is the universal jump of Nelson and
+Kosterlitz.
 
 ## Physical assumptions
 The two flow equations are inputs that describe the system. They are the approximation of the
@@ -165,7 +166,7 @@ theorem tendsto_of_le (h : IsKosterlitzThoulessFlow x y (Ici 0)) (h0 : x 0 ≤ -
   exact (tendsto_zero_iff_abs_tendsto_zero _).2 h5
 
 /-- **Outside the low-temperature region the flow does not exist for all scales**: if
-`x(0) > -|y(0)|` and `y(0) ≠ 0`, the couplings leave every bounded set at a finite scale. -/
+`x(0) > -|y(0)|` and `y(0) ≠ 0`, there is no solution on `[0, ∞)`. -/
 theorem not_global (h0 : -|y 0| < x 0) (hy : y 0 ≠ 0) :
     ¬IsKosterlitzThoulessFlow x y (Ici 0) := by
   intro h

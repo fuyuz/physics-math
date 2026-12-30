@@ -9,8 +9,8 @@ public import PhysicsMath.StatisticalMechanics.RenormalizationGroup.Scaling
 Landau's free energy of a magnet near the critical point is the minimum
 `f(τ, h) = min_m (τ m² + m⁴ - h m)` over the magnetization `m`. It is exactly homogeneous,
 `f(b² τ, b³ h) = b⁴ f(τ, h)`, so that the scaling laws apply with `y_t = 2`, `y_h = 3`, `d = 4`:
-`α = 0`, `β = 1/2`, `γ = 1`, `δ = 3`, and `ν = 1/2` satisfies `d ν = 2 - α` in four dimensions
-only.
+`α = 0`, `β = 1/2`, `γ = 1`, `δ = 3`. The correlation length is not part of this theory; the
+mean-field value `ν = 1/2` satisfies `d ν = 2 - α` for `d = 4` only.
 
 The exponents of the two-dimensional Ising model (Onsager, Yang) are `α = 0` (a logarithm),
 `β = 1/8`, `γ = 7/4`, `δ = 15`. They satisfy the same relations. The library proves the
