@@ -94,10 +94,7 @@ private theorem exists_extend {ψ : ModeSet N → ℂ}
   rw [extend_of_not _ hc]
   have h0 := h (pairSet α β) (by simp only [spinSet_pairSet_zero, spinSet_pairSet_one]; exact hc)
   rw [ofPairs_pairSet] at h0
-  refine (mul_eq_zero.1 h0).resolve_left fun he => ?_
-  have := exchangeSign_mul_self α β
-  rw [he, zero_mul] at this
-  exact zero_ne_one this
+  exact (mul_eq_zero.1 h0).resolve_left (exchangeSign_ne_zero α β)
 
 /-! ### The hopping of the spinless electrons -/
 

@@ -40,6 +40,17 @@ variable {N : ℕ}
 def oneEach (M : Matrix (Fin N) (Fin N) ℂ) : PairState N :=
   ∑ i, ∑ j, M i j • Matrix.single {i} {j} 1
 
+@[simp] theorem oneEach_zero : oneEach (0 : Matrix (Fin N) (Fin N) ℂ) = 0 := by
+  simp [oneEach]
+
+theorem oneEach_add (A B : Matrix (Fin N) (Fin N) ℂ) :
+    oneEach (A + B) = oneEach A + oneEach B := by
+  simp only [oneEach, Matrix.add_apply, add_smul, sum_add_distrib]
+
+theorem oneEach_smul (c : ℂ) (A : Matrix (Fin N) (Fin N) ℂ) :
+    oneEach (c • A) = c • oneEach A := by
+  simp only [oneEach, Matrix.smul_apply, smul_eq_mul, mul_smul, smul_sum]
+
 private theorem annihilate_mulVec_single_singleton (y i : Fin N) :
     annihilate y *ᵥ Pi.single {i} 1 = if y = i then Pi.single ∅ 1 else 0 := by
   rw [annihilate_mulVec_single]
@@ -135,13 +146,7 @@ theorem pairHamiltonian_oneEach {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSymm)
       subst j
       rfl
     · rw [smul_zero, zero_smul]
-  have hadd : ∀ A B : Matrix (Fin N) (Fin N) ℂ, oneEach (A + B) = oneEach A + oneEach B := by
-    intro A B
-    simp only [oneEach, Matrix.add_apply, add_smul, sum_add_distrib]
-  have hsmul : ∀ (c : ℂ) (A : Matrix (Fin N) (Fin N) ℂ), oneEach (c • A) = c • oneEach A := by
-    intro c A
-    simp only [oneEach, Matrix.smul_apply, smul_eq_mul, mul_smul, smul_sum]
-  rw [pairHamiltonian, hK, hK', hI, sub_eq_add_neg, hadd, hadd, hsmul]
+  rw [pairHamiltonian, hK, hK', hI, sub_eq_add_neg, oneEach_add, oneEach_add, oneEach_smul]
 
 theorem oneEach_apply (M : Matrix (Fin N) (Fin N) ℂ) (i j : Fin N) : oneEach M {i} {j} = M i j := by
   simp only [oneEach, Matrix.sum_apply, Matrix.smul_apply, single_apply, singleton_inj,

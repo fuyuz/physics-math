@@ -75,10 +75,7 @@ private theorem occupationKet_flipDown_singleState (σ : Config fun _ : Fin N =>
       rw [mem_compl, mem_spinSet, mode_mem_singleState, mem_upSites]
       exact (by decide : ∀ a : Fin 2, ¬(1 : Fin 2) = a ↔ a = 0) (σ x)
     rw [flipDown, h0, h1]
-  have hs : exchangeSign (upSites σ) (upSites σ) ≠ 0 := fun h => by
-    have := exchangeSign_mul_self (upSites σ) (upSites σ)
-    rw [h, zero_mul] at this
-    exact zero_ne_one this
+  have hs := exchangeSign_ne_zero (upSites σ) (upSites σ)
   refine ⟨(exchangeSign (upSites σ) (upSites σ))⁻¹, inv_ne_zero hs, ?_⟩
   rw [h, eq_inv_smul_iff₀ hs]
   funext S

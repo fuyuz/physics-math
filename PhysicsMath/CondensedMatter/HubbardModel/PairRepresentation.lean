@@ -90,6 +90,9 @@ theorem exchangeSign_mul_self (α β : Finset (Fin N)) :
   refine prod_eq_one fun a _ => ?_
   rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
 
+theorem exchangeSign_ne_zero (α β : Finset (Fin N)) : exchangeSign α β ≠ 0 :=
+  left_ne_zero_of_mul_eq_one (exchangeSign_mul_self α β)
+
 theorem star_exchangeSign (α β : Finset (Fin N)) :
     star (exchangeSign α β) = exchangeSign α β := by
   simp [exchangeSign, star_prod]
@@ -154,10 +157,7 @@ theorem ofPairs_injective : Function.Injective (ofPairs (N := N)) := fun W W' h 
   ext α β
   have h1 := congrFun h (pairSet α β)
   rw [ofPairs_pairSet, ofPairs_pairSet] at h1
-  refine mul_left_cancel₀ (fun h0 => ?_) h1
-  have := exchangeSign_mul_self α β
-  rw [h0, zero_mul] at this
-  exact zero_ne_one this
+  exact mul_left_cancel₀ (exchangeSign_ne_zero α β) h1
 
 theorem ofPairs_surjective : Function.Surjective (ofPairs (N := N)) := fun ψ => by
   refine ⟨Matrix.of fun α β => exchangeSign α β * ψ (pairSet α β), funext fun S => ?_⟩
@@ -176,6 +176,14 @@ theorem star_ofPairs_dotProduct (W W' : PairState N) :
     Equiv.sum_comp (pairEquiv N) fun p => star (W p.1 p.2) * W' p.1 p.2, Fintype.sum_prod_type,
     sum_comm]
   simp only [trace, diag_apply, Matrix.mul_apply, conjTranspose_apply]
+
+private theorem eq_of_forall_star_ofPairs_dotProduct {v w : ModeSet N → ℂ}
+    (h : ∀ W : PairState N, star (ofPairs W) ⬝ᵥ v = star (ofPairs W) ⬝ᵥ w) : v = w := by
+  rw [← sub_eq_zero, ← dotProduct_star_self_eq_zero]
+  obtain ⟨W, hW⟩ := ofPairs_surjective (v - w)
+  rw [← hW]
+  nth_rewrite 2 [hW]
+  rw [dotProduct_sub, h, sub_self]
 
 /-! ### The operators -/
 
@@ -283,36 +291,29 @@ theorem electron_one_mulVec_ofPairs (x : Fin N) (W : PairState N) :
 
 theorem conjTranspose_electron_zero_mulVec_ofPairs (x : Fin N) (W : PairState N) :
     (electron (x, 0))ᴴ *ᵥ ofPairs W = ofPairs ((annihilate x)ᴴ * W) := by
-  have h : ∀ W W' : PairState N, star (ofPairs W') ⬝ᵥ ((electron (x, 0))ᴴ *ᵥ ofPairs W)
-      = star (ofPairs W') ⬝ᵥ ofPairs ((annihilate x)ᴴ * W) := by
-    intro W W'
-    rw [dotProduct_mulVec, ← star_mulVec, electron_zero_mulVec_ofPairs, star_ofPairs_dotProduct,
-      star_ofPairs_dotProduct, conjTranspose_mul, Matrix.mul_assoc]
-  rw [← sub_eq_zero, ← dotProduct_star_self_eq_zero]
-  obtain ⟨W', hW'⟩ := ofPairs_surjective
-    ((electron (x, 0))ᴴ *ᵥ ofPairs W - ofPairs ((annihilate x)ᴴ * W))
-  rw [← hW']
-  nth_rewrite 2 [hW']
-  rw [dotProduct_sub, h, sub_self]
+  refine eq_of_forall_star_ofPairs_dotProduct fun W' => ?_
+  rw [dotProduct_mulVec, ← star_mulVec, electron_zero_mulVec_ofPairs, star_ofPairs_dotProduct,
+    star_ofPairs_dotProduct, conjTranspose_mul, Matrix.mul_assoc]
 
 theorem conjTranspose_electron_one_mulVec_ofPairs (x : Fin N) (W : PairState N) :
     (electron (x, 1))ᴴ *ᵥ ofPairs W = ofPairs (parity N * W * annihilate x) := by
   have hP : (parity N)ᴴ = parity N := by
     rw [parity, diagonal_conjTranspose]
     exact congrArg _ (funext fun S => by simp)
-  have h : ∀ W W' : PairState N, star (ofPairs W') ⬝ᵥ ((electron (x, 1))ᴴ *ᵥ ofPairs W)
-      = star (ofPairs W') ⬝ᵥ ofPairs (parity N * W * annihilate x) := by
-    intro W W'
-    rw [dotProduct_mulVec, ← star_mulVec, electron_one_mulVec_ofPairs, star_ofPairs_dotProduct,
-      star_ofPairs_dotProduct, conjTranspose_mul, conjTranspose_mul, hP, transpose_annihilate,
-      conjTranspose_conjTranspose, Matrix.mul_assoc, trace_mul_comm]
-    simp only [Matrix.mul_assoc]
-  rw [← sub_eq_zero, ← dotProduct_star_self_eq_zero]
-  obtain ⟨W', hW'⟩ := ofPairs_surjective
-    ((electron (x, 1))ᴴ *ᵥ ofPairs W - ofPairs (parity N * W * annihilate x))
-  rw [← hW']
-  nth_rewrite 2 [hW']
-  rw [dotProduct_sub, h, sub_self]
+  refine eq_of_forall_star_ofPairs_dotProduct fun W' => ?_
+  rw [dotProduct_mulVec, ← star_mulVec, electron_one_mulVec_ofPairs, star_ofPairs_dotProduct,
+    star_ofPairs_dotProduct, conjTranspose_mul, conjTranspose_mul, hP, transpose_annihilate,
+    conjTranspose_conjTranspose, Matrix.mul_assoc, trace_mul_comm]
+  simp only [Matrix.mul_assoc]
+
+/-- `S⁻` moves one up electron to the down electrons at the same site. -/
+theorem spinLower_mulVec_ofPairs (W : PairState N) :
+    spinLower *ᵥ ofPairs W
+      = ofPairs (∑ x, parity N * (annihilate x * W) * annihilate x) := by
+  rw [spinLower, spinBilinear_single, sum_mulVec, map_sum]
+  exact sum_congr rfl fun x _ => by
+    rw [← mulVec_mulVec, electron_zero_mulVec_ofPairs,
+      conjTranspose_electron_one_mulVec_ofPairs]
 
 /-- `c†_{x↑} c_{y↑}` is the hopping of the rows. -/
 theorem hop_zero_mulVec_ofPairs (x y : Fin N) (W : PairState N) :
