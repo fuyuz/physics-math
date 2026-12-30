@@ -64,26 +64,13 @@ private theorem density_of_potential {ρ V : ℝ} (hρ : 0 ≤ ρ)
   rw [e, ← Real.rpow_mul (by positivity)]
   norm_num
 
-/-- **The equation of Thomas and Fermi**: for the potential `V = (Z/r) φ(r/b)` and the density
-with `(5/3) c ρ^{2/3} = V`, Poisson's equation `ΔV = 4πρ` at a point `y` is
-`φ'' = φ^{3/2}/√x` at `x = |y|/b`. -/
-theorem thomasFermi_equation {Z : ℝ} (hZ : 0 < Z) {φ φ' : ℝ → ℝ} {φ'' : ℝ} {y : Fin 3 → ℝ}
-    (hy : y ≠ 0) (hφ : ∀ x, 0 < x → HasDerivAt φ (φ' x) x)
-    (hφ' : HasDerivAt φ' φ'' (radius y / thomasFermiLength Z))
-    {ρ : ℝ} (hρ : 0 ≤ ρ)
-    (hV : 5 / 3 * thomasFermiCoefficient * ρ ^ (2 / 3 : ℝ)
-      = Z / radius y * φ (radius y / thomasFermiLength Z)) :
-    laplacian (fun z => Z / radius z * φ (radius z / thomasFermiLength Z)) y = 4 * π * ρ
-      ↔ φ'' = φ (radius y / thomasFermiLength Z) ^ (3 / 2 : ℝ)
-        / √(radius y / thomasFermiLength Z) := by
-  set b := thomasFermiLength Z with hb
-  have b0 : 0 < b := thomasFermiLength_pos hZ
+/-- The Laplacian of the potential `(Z/r) φ(r/b)` of a screened nucleus. -/
+private theorem laplacian_screened {Z b : ℝ} (b0 : 0 < b) {φ φ' : ℝ → ℝ} {φ'' : ℝ}
+    {y : Fin 3 → ℝ} (hy : y ≠ 0) (hφ : ∀ x, 0 < x → HasDerivAt φ (φ' x) x)
+    (hφ' : HasDerivAt φ' φ'' (radius y / b)) :
+    laplacian (fun z => Z / radius z * φ (radius z / b)) y = Z / (b ^ 2 * radius y) * φ'' := by
   have r0 : 0 < radius y := radius_pos hy
   set r := radius y with hr
-  have hpos : 0 ≤ φ (r / b) := by
-    refine nonneg_of_mul_nonneg_right (a := Z / r) (hV ▸ ?_) (div_pos hZ r0)
-    have := thomasFermiCoefficient_pos
-    exact mul_nonneg (by positivity) (Real.rpow_nonneg hρ _)
   set u : ℝ → ℝ := fun s => Z / s * φ (s / b) with hu
   set u' : ℝ → ℝ := fun s => -Z / s ^ 2 * φ (s / b) + Z / s * (φ' (s / b) / b) with hu'
   have dq : ∀ s : ℝ, HasDerivAt (fun s => s / b) (1 / b) s := fun s =>
@@ -120,53 +107,79 @@ theorem thomasFermi_equation {Z : ℝ} (hZ : 0 < Z) {φ φ' : ℝ → ℝ} {φ''
     push_cast
     field_simp
     ring
-  change laplacian (fun z => u (radius z)) y = 4 * π * ρ ↔ _
+  change laplacian (fun z => u (radius z)) y = _
   rw [lap]
-  set x := r / b with hx
-  have x0 : 0 < x := div_pos r0 b0
-  have rx : r = b * x := by
-    rw [hx]
+
+/-- The density that goes with the value `φ x` of the screening function at `r = b x`. -/
+private theorem density_of_screening {Z x r ρ Φ : ℝ} (hZ : 0 < Z) (x0 : 0 < x) (r0 : 0 < r)
+    (rx : r = thomasFermiLength Z * x) (hρ : 0 ≤ ρ) (hpos : 0 ≤ Φ)
+    (hV : 5 / 3 * thomasFermiCoefficient * ρ ^ (2 / 3 : ℝ) = Z / r * Φ) :
+    4 * π * ρ = Z / (thomasFermiLength Z ^ 2 * r) * (Φ ^ (3 / 2 : ℝ) / √x) := by
+  set b := thomasFermiLength Z with hb
+  have b0 : 0 < b := thomasFermiLength_pos hZ
+  have π0 := Real.pi_pos
+  rw [density_of_potential hρ hV]
+  have e : 2 * (Z / r * Φ) = 2 * Z * Φ / r := by ring
+  have s2 : (2 : ℝ) ^ (7 / 2 : ℝ) = 8 * (2 : ℝ) ^ (1 / 2 : ℝ) := by
+    rw [show (7 / 2 : ℝ) = (3 : ℕ) + 1 / 2 by norm_num, Real.rpow_add two_pos,
+      Real.rpow_natCast]
+    norm_num
+  have h32 : ∀ a : ℝ, 0 < a → a ^ (3 / 2 : ℝ) = a * √a := fun a a0 => by
+    rw [show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num, Real.rpow_add a0, Real.rpow_one,
+      ← Real.sqrt_eq_rpow]
+  have bb : b * √b = 3 * π / (8 * √2 * √Z) := by
+    rw [← h32 b b0, hb, thomasFermiLength_rpow hZ, s2, ← Real.sqrt_eq_rpow]
+  have num : (2 * Z * Φ) ^ (3 / 2 : ℝ)
+      = 2 * √2 * (Z * √Z) * Φ ^ (3 / 2 : ℝ) := by
+    rw [Real.mul_rpow (by positivity) hpos, Real.mul_rpow zero_le_two hZ.le, h32 2 two_pos,
+      h32 Z hZ]
+  rw [e, Real.div_rpow (by positivity) r0.le, num, h32 r r0, rx, Real.sqrt_mul b0.le]
+  have sb : √b ≠ 0 := (Real.sqrt_pos.2 b0).ne'
+  have sx : √x ≠ 0 := (Real.sqrt_pos.2 x0).ne'
+  have sZ : √Z ≠ 0 := (Real.sqrt_pos.2 hZ).ne'
+  have s2' : √2 ≠ 0 := (Real.sqrt_pos.2 two_pos).ne'
+  have b' : √b = 3 * π / (8 * √2 * √Z) / b := by
+    rw [← bb]
     field_simp
-  -- the density in terms of `φ`
-  have source : 4 * π * ρ = Z / (b ^ 2 * r) * (φ x ^ (3 / 2 : ℝ) / √x) := by
-    have π0 := Real.pi_pos
-    rw [density_of_potential hρ hV]
-    have e : 2 * (Z / r * φ x) = 2 * Z * φ x / r := by ring
-    have s2 : (2 : ℝ) ^ (7 / 2 : ℝ) = 8 * (2 : ℝ) ^ (1 / 2 : ℝ) := by
-      rw [show (7 / 2 : ℝ) = (3 : ℕ) + 1 / 2 by norm_num, Real.rpow_add two_pos,
-        Real.rpow_natCast]
-      norm_num
-    have h32 : ∀ a : ℝ, 0 < a → a ^ (3 / 2 : ℝ) = a * √a := fun a a0 => by
-      rw [show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num, Real.rpow_add a0, Real.rpow_one,
-        ← Real.sqrt_eq_rpow]
-    have bb : b * √b = 3 * π / (8 * √2 * √Z) := by
-      rw [← h32 b b0, hb, thomasFermiLength_rpow hZ, s2, ← Real.sqrt_eq_rpow]
-    have num : (2 * Z * φ x) ^ (3 / 2 : ℝ)
-        = 2 * √2 * (Z * √Z) * φ x ^ (3 / 2 : ℝ) := by
-      rw [Real.mul_rpow (by positivity) hpos, Real.mul_rpow zero_le_two hZ.le, h32 2 two_pos,
-        h32 Z hZ]
-    rw [e, Real.div_rpow (by positivity) r0.le, num, h32 r r0, rx, Real.sqrt_mul b0.le]
-    have sb : √b ≠ 0 := (Real.sqrt_pos.2 b0).ne'
-    have sx : √x ≠ 0 := (Real.sqrt_pos.2 x0).ne'
-    have sZ : √Z ≠ 0 := (Real.sqrt_pos.2 hZ).ne'
-    have s2' : √2 ≠ 0 := (Real.sqrt_pos.2 two_pos).ne'
-    have b' : √b = 3 * π / (8 * √2 * √Z) / b := by
-      rw [← bb]
-      field_simp
-    rw [b']
-    have sq2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
-    have sqZ : √Z ^ 2 = Z := Real.sq_sqrt hZ.le
-    have := b0.ne'
-    have := x0.ne'
-    field_simp
-    have b3 : b ^ 3 = 9 * π ^ 2 / (128 * Z) := by
-      rw [show b ^ 3 = (b * √b) ^ 2 by rw [mul_pow, Real.sq_sqrt b0.le]; ring, bb,
-        div_pow, mul_pow, mul_pow, mul_pow, sq2, sqZ]
-      ring
-    rw [sq2, sqZ, b3]
-    field_simp
+  rw [b']
+  have sq2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
+  have sqZ : √Z ^ 2 = Z := Real.sq_sqrt hZ.le
+  have := b0.ne'
+  have := x0.ne'
+  field_simp
+  have b3 : b ^ 3 = 9 * π ^ 2 / (128 * Z) := by
+    rw [show b ^ 3 = (b * √b) ^ 2 by rw [mul_pow, Real.sq_sqrt b0.le]; ring, bb,
+      div_pow, mul_pow, mul_pow, mul_pow, sq2, sqZ]
     ring
-  rw [source]
+  rw [sq2, sqZ, b3]
+  field_simp
+  ring
+
+/-- **The equation of Thomas and Fermi**: for the potential `V = (Z/r) φ(r/b)` and the density
+with `(5/3) c ρ^{2/3} = V`, Poisson's equation `ΔV = 4πρ` at a point `y` is
+`φ'' = φ^{3/2}/√x` at `x = |y|/b`. -/
+theorem thomasFermi_equation {Z : ℝ} (hZ : 0 < Z) {φ φ' : ℝ → ℝ} {φ'' : ℝ} {y : Fin 3 → ℝ}
+    (hy : y ≠ 0) (hφ : ∀ x, 0 < x → HasDerivAt φ (φ' x) x)
+    (hφ' : HasDerivAt φ' φ'' (radius y / thomasFermiLength Z))
+    {ρ : ℝ} (hρ : 0 ≤ ρ)
+    (hV : 5 / 3 * thomasFermiCoefficient * ρ ^ (2 / 3 : ℝ)
+      = Z / radius y * φ (radius y / thomasFermiLength Z)) :
+    laplacian (fun z => Z / radius z * φ (radius z / thomasFermiLength Z)) y = 4 * π * ρ
+      ↔ φ'' = φ (radius y / thomasFermiLength Z) ^ (3 / 2 : ℝ)
+        / √(radius y / thomasFermiLength Z) := by
+  set b := thomasFermiLength Z with hb
+  have b0 : 0 < b := thomasFermiLength_pos hZ
+  have r0 : 0 < radius y := radius_pos hy
+  set r := radius y with hr
+  have hpos : 0 ≤ φ (r / b) := by
+    refine nonneg_of_mul_nonneg_right (a := Z / r) (hV ▸ ?_) (div_pos hZ r0)
+    have := thomasFermiCoefficient_pos
+    exact mul_nonneg (by positivity) (Real.rpow_nonneg hρ _)
+  have rx : r = b * (r / b) := by
+    have := b0.ne'
+    field_simp
+  rw [laplacian_screened b0 hy hφ hφ', density_of_screening hZ (div_pos r0 b0) r0 rx hρ hpos hV,
+    ← hr]
   have c0 : Z / (b ^ 2 * r) ≠ 0 := (div_pos hZ (mul_pos (pow_pos b0 2) r0)).ne'
   exact ⟨fun h => mul_left_cancel₀ c0 h, fun h => by rw [h]⟩
 
