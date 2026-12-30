@@ -245,7 +245,8 @@ private theorem hasDerivAt_cexp_mul (q z : ℝ) :
   push_cast
   ring
 
-private theorem differentiable_tm (ε ω β q : ℝ) :
+/-- The TM profiles are differentiable. -/
+theorem differentiable_tm (ε ω β q : ℝ) :
     Differentiable ℝ (tmE ε ω β q) ∧ Differentiable ℝ (tmB q) := by
   have h : Differentiable ℝ fun z => (Real.exp (q * z) : ℂ) := fun z =>
     (hasDerivAt_cexp_mul q z).differentiableAt

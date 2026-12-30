@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.CondensedMatter.Ferroelectrics.CrystalWaves
+public import PhysicsMath.Mathematics.ImaginaryRatio
 
 /-!
 # Total reflection between `ω_T` and `ω_L`
@@ -133,35 +134,19 @@ theorem totalReflection {ω : ℝ} (hω : ω ∈ Set.Ioo C.ωT C.longitudinalFre
   have hκ0 : 0 < κ := Real.sqrt_pos.mpr h4
   -- the amplitudes in terms of the refractive index `n = i κ/ω`
   obtain ⟨n, hn⟩ : ∃ n : ℂ, n = I * κ / ω := ⟨_, rfl⟩
-  have hn1 : 1 + n ≠ 0 := fun h => by
-    have := congrArg re h
-    simp [hn, div_ofReal_re] at this
+  have hre : n.re = 0 := by simp [hn, div_ofReal_re]
+  have hn1 := one_add_ne_zero_of_re_eq_zero hre
   have hsol : ∀ r t : ℂ, SurfaceContinuity ω κ r t ↔
       r = (1 - n) / (1 + n) ∧ t = 2 / (1 + n) := fun r t => by
     have e : I * κ * t / ω = n * t := by
       rw [hn]
       ring
-    rw [surfaceContinuity_iff, e, eq_div_iff hn1, eq_div_iff hn1]
-    constructor
-    · rintro ⟨ha, hb⟩
-      exact ⟨by linear_combination -hb + n * ha, by linear_combination -ha - hb⟩
-    · rintro ⟨ha, hb⟩
-      have hr : 1 + r = t := by
-        refine mul_right_cancel₀ hn1 ?_
-        linear_combination ha - hb
-      exact ⟨hr, by linear_combination -ha + n * hr⟩
+    rw [surfaceContinuity_iff, e, add_eq_and_sub_eq_iff hn1]
   refine ⟨κ, hκ0, Real.sq_sqrt h4.le, ?_, fun r t h => ?_⟩
   · refine ⟨((1 - n) / (1 + n), 2 / (1 + n)), (hsol _ _).mpr ⟨rfl, rfl⟩, fun rt h => ?_⟩
     obtain ⟨ha, hb⟩ := (hsol _ _).mp h
     exact Prod.ext ha hb
-  · have hn2 : n = ((κ / ω : ℝ) : ℂ) * I := by
-      rw [hn]
-      push_cast
-      ring
-    have hc : (starRingEnd ℂ) (1 + n) = 1 - n := by
-      rw [hn2, map_add, map_one, map_mul, conj_ofReal, conj_I]
-      ring
-    rw [((hsol r t).mp h).1, ← hc, norm_div, RCLike.norm_conj, div_self (norm_ne_zero_iff.mpr hn1)]
+  · rw [((hsol r t).mp h).1, norm_one_sub_div_one_add hre]
 
 end IonicCrystal
 

@@ -183,4 +183,18 @@ theorem maxwellEps_surfaceField_iff {ε : ℝ} (hε : ε ≠ 0) {b : ℝ → Fin
     · fin_cases i
       exacts [f0.2 h6, f1.2 h7, f2.2 h8]
 
+/-- Multiples of a solution are solutions. -/
+theorem MaxwellEps.smul_profiles {ε : ℝ} (hε : ε ≠ 0) {b : ℝ → Fin 3 → ℂ}
+    (ha : ∀ i, DifferentiableAt ℝ (fun z => a z i) (x 3))
+    (hb : ∀ i, DifferentiableAt ℝ (fun z => b z i) (x 3))
+    (h : MaxwellEps ε (surfaceField β ω a) (surfaceField β ω b) x) (c : ℂ) :
+    MaxwellEps ε (surfaceField β ω (c • a)) (surfaceField β ω (c • b)) x := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := (maxwellEps_surfaceField_iff hε ha hb).mp h
+  refine (maxwellEps_surfaceField_iff (a := c • a) (b := c • b) hε
+    (fun i => (ha i).const_mul c) fun i => (hb i).const_mul c).mpr ?_
+  simp only [Pi.smul_apply, smul_eq_mul, deriv_const_mul c (ha _), deriv_const_mul c (hb _)]
+  exact ⟨by linear_combination c * h1, by linear_combination c * h2,
+    by linear_combination c * h3, by linear_combination c * h4, by linear_combination c * h5,
+    by linear_combination c * h6, by linear_combination c * h7, by linear_combination c * h8⟩
+
 end PhysicsMath.Optics.SurfaceWaves
