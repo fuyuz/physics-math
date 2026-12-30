@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.ODE.ExistUnique
+public import PhysicsMath.Mathematics.AutonomousUniqueness
 public import PhysicsMath.Relativity.General.FreeFall
 
 /-!
@@ -29,6 +30,7 @@ solutions of the geodesic equation.
 - `isGeodesic_iff_isGeodesicOn_univ`: on all of `ℝ` this is `IsGeodesic`
 - `IsGeodesicOn.contDiffOn`: on an open set, a geodesic is `C²`
 - `IsGeodesicOn.metric_velocity_eq`: `g_μν u^μ u^ν` is constant on an interval
+- `IsGeodesicOn.eqOn_of_initial`: a geodesic is fixed by position and velocity at one value
 - `exists_isGeodesicOn`: for every point of the chart and every velocity there is a geodesic
 
 ## References
@@ -180,6 +182,40 @@ theorem IsGeodesicOn.metric_velocity_eq (hx : IsGeodesicOn g x s) (hs : IsOpen s
     (fun _ hl => (hx.hasDerivAt_metric_velocity hl).differentiableAt.differentiableWithinAt)
     (fun _ hl => (hx.hasDerivAt_metric_velocity hl).deriv) h₁ h₂
 
+/-- The vector field `(x, v) ↦ (v, -Γ(x) v v)` of the geodesic equation is `C¹` over the
+chart. -/
+theorem contDiffAt_geodesicField (g : ChartMetric n) {z : (Fin n → ℝ) × (Fin n → ℝ)}
+    (hz : z.1 ∈ g.domain) :
+    ContDiffAt ℝ 1 (fun z : (Fin n → ℝ) × (Fin n → ℝ) => (z.2, -geodesicTerm g z.1 z.2)) z := by
+  have hv : ∀ a, ContDiffAt ℝ 1 (fun z : (Fin n → ℝ) × (Fin n → ℝ) => z.2 a) z :=
+    fun a => (contDiffAt_pi.1 contDiffAt_snd) a
+  have hΓ : ∀ b a c, ContDiffAt ℝ 1
+      (fun z : (Fin n → ℝ) × (Fin n → ℝ) => g.christoffel z.1 b a c) z := fun b a c => by
+    have h : ContDiffAt ℝ 1 (fun y => g.christoffel y b a c) z.1 :=
+      (g.smooth_christoffel hz b a c).of_le (WithTop.coe_le_coe.2 le_top)
+    exact h.comp z contDiffAt_fst
+  refine contDiffAt_snd.prodMk (contDiffAt_pi.2 fun a => ?_)
+  simp only [geodesicTerm, Pi.neg_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+    Matrix.mulVec, dotProduct]
+  exact (ContDiffAt.sum fun b _ => (hv b).mul (ContDiffAt.sum fun c _ =>
+    (hΓ b a c).mul (hv c))).neg
+
+/-- **Uniqueness of geodesics**: two geodesics on an open interval of parameter values with the
+same position and velocity at one value agree on the whole interval. -/
+theorem IsGeodesicOn.eqOn_of_initial {y : ℝ → Fin n → ℝ} {l₀ : ℝ} (hx : IsGeodesicOn g x s)
+    (hy : IsGeodesicOn g y s) (hs : IsOpen s) (hs' : IsPreconnected s) (h₀ : l₀ ∈ s)
+    (h : x l₀ = y l₀) (h' : deriv x l₀ = deriv y l₀) : EqOn x y s := by
+  have hsol : ∀ w : ℝ → Fin n → ℝ, IsGeodesicOn g w s → ∀ t ∈ s,
+      (w t, deriv w t) ∈ g.domain ×ˢ univ ∧ HasDerivAt (fun t => (w t, deriv w t))
+        (deriv w t, -geodesicTerm g (w t) (deriv w t)) t :=
+    fun w hw t ht => ⟨⟨hw.mem_domain t ht, mem_univ _⟩,
+      (hw.differentiableAt t ht).hasDerivAt.prodMk (hw.equation t ht)⟩
+  have key := eqOn_of_hasDerivAt_contDiffOn (g.isOpen_domain.prod isOpen_univ)
+    (fun z (hz : z ∈ g.domain ×ˢ univ) => (contDiffAt_geodesicField g hz.1).contDiffWithinAt)
+    hs hs'
+    (hsol x hx) (hsol y hy) h₀ (Prod.ext h h')
+  exact fun t ht => congrArg Prod.fst (key ht)
+
 /-- **Geodesics exist**: through every point of the chart and with every velocity there is a
 geodesic, defined at least for a short time. -/
 theorem exists_isGeodesicOn (g : ChartMetric n) {y₀ : Fin n → ℝ} (hy : y₀ ∈ g.domain)
@@ -188,20 +224,7 @@ theorem exists_isGeodesicOn (g : ChartMetric n) {y₀ : Fin n → ℝ} (hy : y�
       IsGeodesicOn g x (Ioo (l₀ - ε) (l₀ + ε)) ∧ x l₀ = y₀ ∧ deriv x l₀ = v₀ := by
   let F : (Fin n → ℝ) × (Fin n → ℝ) → (Fin n → ℝ) × (Fin n → ℝ) :=
     fun z => (z.2, -geodesicTerm g z.1 z.2)
-  have hF : ContDiffAt ℝ 1 F (y₀, v₀) := by
-    have hv : ∀ a, ContDiffAt ℝ 1 (fun z : (Fin n → ℝ) × (Fin n → ℝ) => z.2 a) (y₀, v₀) :=
-      fun a => (contDiffAt_pi.1 contDiffAt_snd) a
-    have hΓ : ∀ b a c, ContDiffAt ℝ 1
-        (fun z : (Fin n → ℝ) × (Fin n → ℝ) => g.christoffel z.1 b a c) (y₀, v₀) :=
-      fun b a c => by
-        have h : ContDiffAt ℝ 1 (fun y => g.christoffel y b a c) (y₀, v₀).1 :=
-          (g.smooth_christoffel hy b a c).of_le (WithTop.coe_le_coe.2 le_top)
-        exact h.comp (y₀, v₀) contDiffAt_fst
-    refine contDiffAt_snd.prodMk (contDiffAt_pi.2 fun a => ?_)
-    simp only [geodesicTerm, Pi.neg_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-      Matrix.mulVec, dotProduct]
-    exact (ContDiffAt.sum fun b _ => (hv b).mul (ContDiffAt.sum fun c _ =>
-      (hΓ b a c).mul (hv c))).neg
+  have hF : ContDiffAt ℝ 1 F (y₀, v₀) := contDiffAt_geodesicField g hy
   obtain ⟨α, hα0, ε₁, hε₁, hα⟩ :=
     hF.exists_forall_mem_closedBall_exists_eq_forall_mem_Ioo_hasDerivAt₀ l₀
   -- shrink the interval so that the worldline stays in the chart

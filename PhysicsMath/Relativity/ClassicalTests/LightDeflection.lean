@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 public import PhysicsMath.ClassicalMechanics.Scattering.Asymptotics
+public import PhysicsMath.Relativity.ClassicalTests.Arcseconds
 public import PhysicsMath.Relativity.ClassicalTests.ScatteringRays
 
 /-!
@@ -310,9 +311,6 @@ theorem tendsto_deflectionAngle_div_newton :
   field_simp
 
 /-! ### The sun -/
-
-/-- An angle in seconds of arc. -/
-noncomputable def arcseconds (a : ℝ) : ℝ := a * (180 / π) * 3600
 
 /-- **Light at the edge of the sun** is deflected by `1.75''`: with `r_s = 2953.25 m` and the
 closest approach `6.957·10⁸ m` the angle is between `1.75''` and `1.752''`. -/

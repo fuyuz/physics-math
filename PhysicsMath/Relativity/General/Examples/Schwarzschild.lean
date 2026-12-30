@@ -57,6 +57,10 @@ noncomputable def schwarzschildDiagonal (rs : ℝ) : Fin 4 → (Fin 4 → ℝ) �
 
 variable {rs : ℝ} {y : Fin 4 → ℝ}
 
+/-- `1 - r_s/r` is positive for `r > r_s`, `r > 0`. -/
+theorem one_sub_div_pos_of_lt {r : ℝ} (h0 : 0 < r) (h : rs < r) : 0 < 1 - rs / r :=
+  sub_pos.2 ((div_lt_one h0).2 h)
+
 /-- In the exterior region `r`, `r - r_s`, `1 - r_s/r` and `sin θ` do not vanish. -/
 theorem ne_zero_of_mem (hrs : 0 ≤ rs) (hy : y ∈ schwarzschildDomain rs) :
     y 1 ≠ 0 ∧ y 1 - rs ≠ 0 ∧ 1 - rs / y 1 ≠ 0 ∧ Real.sin (y 2) ≠ 0 := by

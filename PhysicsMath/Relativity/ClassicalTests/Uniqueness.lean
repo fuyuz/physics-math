@@ -1,12 +1,12 @@
 module
 
-public import PhysicsMath.ClassicalMechanics.Kepler.Period
 public import PhysicsMath.Relativity.ClassicalTests.Equatorial
 
 /-!
 # Uniqueness of geodesics, and copies of an equatorial geodesic
 
-Two geodesics with the same position and velocity at one parameter value agree. An equatorial
+Two geodesics with the same position and velocity at one parameter value agree
+(`IsGeodesicOn.eqOn_of_initial`). An equatorial
 geodesic of the Schwarzschild metric stays one under a shift of the time and of the angle, a
 reflection of the angle and an affine change `λ ↦ kλ + c` of the parameter (also with `k < 0`).
 Hence two equatorial geodesics whose radius, radial velocity, energy and angular momentum match up
@@ -16,7 +16,6 @@ to the factor `k` are copies of each other.
 - Free fall follows geodesics (`General/Postulates.lean`).
 
 ## Main results
-- `IsGeodesicOn.eqOn_of_initial`: uniqueness, for every chart metric
 - `IsEquatorialGeodesic.copy`, `IsEquatorialGeodesic.eqOn_copy`
 
 ## References
@@ -28,43 +27,8 @@ to the factor `k` are copies of each other.
 open scoped ContDiff Topology Matrix
 open Filter Set PhysicsMath.Mathematics PhysicsMath.Mathematics.PseudoRiemannian
 open PhysicsMath.Relativity.General PhysicsMath.Relativity.BlackHoles
-open PhysicsMath.ClassicalMechanics.Kepler
 
 namespace PhysicsMath.Relativity.ClassicalTests
-
-/-- **Uniqueness of geodesics**: two geodesics on an open interval of parameter values with the
-same position and velocity at one value agree on the whole interval. -/
-theorem _root_.PhysicsMath.Relativity.General.IsGeodesicOn.eqOn_of_initial {n : ℕ}
-    {g : ChartMetric n} {x y : ℝ → Fin n → ℝ} {s : Set ℝ} {l₀ : ℝ} (hx : IsGeodesicOn g x s)
-    (hy : IsGeodesicOn g y s) (hs : IsOpen s) (hs' : IsPreconnected s) (h₀ : l₀ ∈ s)
-    (h : x l₀ = y l₀) (h' : deriv x l₀ = deriv y l₀) : EqOn x y s := by
-  set F : (Fin n → ℝ) × (Fin n → ℝ) → (Fin n → ℝ) × (Fin n → ℝ) :=
-    fun z => (z.2, -geodesicTerm g z.1 z.2) with hF
-  set U : Set ((Fin n → ℝ) × (Fin n → ℝ)) := g.domain ×ˢ univ with hU
-  have hUo : IsOpen U := g.isOpen_domain.prod isOpen_univ
-  have hC : ContDiffOn ℝ 1 F U := by
-    intro z hz
-    have hz1 : z.1 ∈ g.domain := hz.1
-    have hv : ∀ a, ContDiffAt ℝ 1 (fun z : (Fin n → ℝ) × (Fin n → ℝ) => z.2 a) z :=
-      fun a => (contDiffAt_pi.1 contDiffAt_snd) a
-    have hΓ : ∀ b a c, ContDiffAt ℝ 1
-        (fun z : (Fin n → ℝ) × (Fin n → ℝ) => g.christoffel z.1 b a c) z := fun b a c => by
-      have h : ContDiffAt ℝ 1 (fun y => g.christoffel y b a c) z.1 :=
-        (g.smooth_christoffel hz1 b a c).of_le (WithTop.coe_le_coe.2 le_top)
-      exact h.comp z contDiffAt_fst
-    refine (contDiffAt_snd.prodMk (contDiffAt_pi.2 fun a => ?_)).contDiffWithinAt
-    simp only [geodesicTerm, Pi.neg_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-      Matrix.mulVec, dotProduct]
-    exact (ContDiffAt.sum fun b _ => (hv b).mul (ContDiffAt.sum fun c _ =>
-      (hΓ b a c).mul (hv c))).neg
-  have hsol : ∀ w : ℝ → Fin n → ℝ, IsGeodesicOn g w s → ∀ t ∈ s,
-      (w t, deriv w t) ∈ U ∧ HasDerivAt (fun t => (w t, deriv w t)) (F (w t, deriv w t)) t :=
-    fun w hw t ht => ⟨⟨hw.mem_domain t ht, mem_univ _⟩,
-      (hw.differentiableAt t ht).hasDerivAt.prodMk (hw.equation t ht)⟩
-  have key := eqOn_of_hasDerivAt (y := fun t => (x t, deriv x t))
-    (z := fun t => (y t, deriv y t)) hUo hC hs hs' (hsol x hx) (hsol y hy) h₀
-    (Prod.ext h h')
-  exact fun t ht => congrArg Prod.fst (key ht)
 
 variable {rs η η' k c σ t₀ φ₀ m l₁ : ℝ} {hrs : 0 ≤ rs} {x y : ℝ → Fin 4 → ℝ} {s s' t : Set ℝ}
 

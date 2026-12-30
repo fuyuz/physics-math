@@ -13,6 +13,8 @@ set of times at which they agree is open and closed. Pure analysis; no physical 
 
 ## Main results
 - `eq_of_hasDerivAt_contDiff`
+- `eqOn_of_hasDerivAt_contDiffOn`: the same for a field on an open set and solutions on an open
+  interval of times
 - `eqOn_Ici_of_locallyLipschitz`: the same for solutions for `t ≥ 0` and a locally Lipschitz
   field
 -/
@@ -61,5 +63,36 @@ theorem eqOn_Ici_of_locallyLipschitz {E : Type*} [NormedAddCommGroup E] [NormedS
     (fun t ht => Or.inl (mem_image_of_mem f (Ico_subset_Icc_self ht))) gc
     (fun t ht => (hg t ht.1).mono (Ici_subset_Ici.2 ht.1))
     (fun t ht => Or.inr (mem_image_of_mem g (Ico_subset_Icc_self ht))) h ⟨hT, le_rfl⟩
+
+/-- Two solutions of `y' = f(y)` with a `C¹` vector field `f` on an open set, during an open
+interval of times, that agree at one time agree at all times of the interval. -/
+theorem eqOn_of_hasDerivAt_contDiffOn {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : F → F}
+    {U : Set F} (hU : IsOpen U) (hf : ContDiffOn ℝ 1 f U) {y z : ℝ → F} {s : Set ℝ}
+    (hs : IsOpen s) (hs' : IsPreconnected s)
+    (hy : ∀ t ∈ s, y t ∈ U ∧ HasDerivAt y (f (y t)) t)
+    (hz : ∀ t ∈ s, z t ∈ U ∧ HasDerivAt z (f (z t)) t) {t₀ : ℝ} (h₀ : t₀ ∈ s)
+    (h : y t₀ = z t₀) : EqOn y z s := by
+  have local_unique : ∀ t ∈ s, y t = z t → y =ᶠ[𝓝 t] z := by
+    intro t ht heq
+    obtain ⟨K, V, hV, hK⟩ := (hf.contDiffAt (hU.mem_nhds (hy t ht).1)).exists_lipschitzOnWith
+    have hmem : ∀ w : ℝ → F, (∀ r ∈ s, w r ∈ U ∧ HasDerivAt w (f (w r)) r) → w t = y t →
+        ∀ᶠ r in 𝓝 t, HasDerivAt w (f (w r)) r ∧ w r ∈ V := by
+      intro w hw hwt
+      have hcont : ContinuousAt w t := (hw t ht).2.continuousAt
+      filter_upwards [hs.mem_nhds ht, hcont.preimage_mem_nhds (hwt ▸ hV)] with r hr hr'
+      exact ⟨(hw r hr).2, hr'⟩
+    exact ODE_solution_unique_of_eventually (v := fun _ => f) (s := fun _ => V) (K := K)
+      (Eventually.of_forall fun _ => hK) (hmem y hy rfl) (hmem z hz heq.symm) heq
+  have hsub : s ⊆ {t | y =ᶠ[𝓝 t] z} := by
+    refine hs'.subset_of_closure_inter_subset isOpen_setOfPred_eventually_nhds
+      ⟨t₀, h₀, local_unique t₀ h₀ h⟩ ?_
+    rintro t ⟨htc, ht⟩
+    refine local_unique t ht ?_
+    have : (𝓝[{t | y =ᶠ[𝓝 t] z}] t).NeBot := mem_closure_iff_nhdsWithin_neBot.1 htc
+    refine tendsto_nhds_unique_of_eventuallyEq
+      ((hy t ht).2.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
+      ((hz t ht).2.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := {t | y =ᶠ[𝓝 t] z}))) ?_
+    exact eventually_nhdsWithin_of_forall fun r hr => hr.self_of_nhds
+  exact fun t ht => (hsub ht).self_of_nhds
 
 end PhysicsMath.Mathematics

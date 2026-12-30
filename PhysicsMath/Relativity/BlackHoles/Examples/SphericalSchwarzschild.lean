@@ -26,10 +26,9 @@ open PhysicsMath.Relativity.General
 
 namespace PhysicsMath.Relativity.BlackHoles
 
-private theorem pos_of_mem {rs r : ℝ} (hr : r ∈ Set.Ioi (max rs 0)) : 0 < 1 - rs / r := by
-  have h0 : 0 < r := lt_of_le_of_lt (le_max_right _ _) hr
-  rw [sub_pos, div_lt_one h0]
-  exact lt_of_le_of_lt (le_max_left _ _) hr
+private theorem pos_of_mem {rs r : ℝ} (hr : r ∈ Set.Ioi (max rs 0)) : 0 < 1 - rs / r :=
+  one_sub_div_pos_of_lt (lt_of_le_of_lt (le_max_right _ _) hr)
+    (lt_of_le_of_lt (le_max_left _ _) hr)
 
 theorem contDiffOn_log_one_sub_div (rs : ℝ) :
     ContDiffOn ℝ ∞ (fun p : ℝ × ℝ => Real.log (1 - rs / p.2))
