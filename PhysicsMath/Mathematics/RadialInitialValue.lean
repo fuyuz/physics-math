@@ -89,8 +89,8 @@ private theorem abs_integral_mul_le_exp {h : ℝ → ℝ} {C l : ℝ} (hl : 0 < 
   have hi : ∫ τ in (0 : ℝ)..1, r ^ 2 * τ * (C * exp (l * (r * τ) ^ 2))
       = C * (exp (l * r ^ 2) - 1) / (2 * l) := by
     rw [integral_eq_sub_of_hasDerivAt (fun τ _ => hd τ)
-      ((by fun_prop : Continuous fun τ => r ^ 2 * τ * (C * exp (l * (r * τ) ^ 2))).intervalIntegrable
-        _ _)]
+      ((by fun_prop : Continuous fun τ =>
+        r ^ 2 * τ * (C * exp (l * (r * τ) ^ 2))).intervalIntegrable _ _)]
     simp only [mul_one, mul_zero, zero_pow two_ne_zero, exp_zero]
     ring
   rw [e, ← hi, ← Real.norm_eq_abs]
@@ -383,5 +383,79 @@ theorem IsRadialOrbit.hasDerivAt_velocity (hf : IsRadialOrbit d G a f) (hG : Con
       push_cast
       field_simp
       ring
+
+/-- **An equilibrium is not reached in finite radius**: a solution that is at rest at a zero `c` of
+`G` at some `r₀ > 0` started there. -/
+theorem IsRadialOrbit.eq_of_equilibrium (hf : IsRadialOrbit d G a f) (hG : LipschitzWith K G)
+    (hd : 1 ≤ d) {c r₀ : ℝ} (hc : G c = 0) (hr₀ : 0 < r₀) (h0 : f r₀ = c)
+    (h1 : radialMean d G f r₀ = 0) : a = c := by
+  set v := fun r => r * radialMean d G f r with hv
+  have hdf := hf.hasDerivAt hG.continuous
+  have hdv := hf.hasDerivAt_velocity hG.continuous hd
+  have hd1 : (0 : ℝ) ≤ d - 1 := by
+    have : (1 : ℝ) ≤ d := by exact_mod_cast hd
+    linarith
+  have key : ∀ ε ∈ Ioc 0 r₀, f ε = c := by
+    intro ε hε
+    set C : ℝ := 1 + K + 2 * (d - 1) / ε with hC
+    set H := fun r => ((f r - c) ^ 2 + v r ^ 2) * exp (C * r) with hH
+    have hdH : ∀ r, HasDerivAt H
+        ((2 * (f r - c) * v r + 2 * v r * (G (f r) - (d - 1) * radialMean d G f r)
+          + C * ((f r - c) ^ 2 + v r ^ 2)) * exp (C * r)) r := by
+      intro r
+      have h := ((((hdf r).sub_const c).pow 2).add ((hdv r).pow 2)).mul
+        ((hasDerivAt_id r).const_mul C).exp
+      refine h.congr_deriv ?_
+      simp only [Pi.add_apply, Pi.pow_apply, id_eq, hv]
+      push_cast
+      ring
+    have hmono : MonotoneOn H (Icc ε r₀) := by
+      refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc _ _)
+        (fun r _ => (hdH r).continuousAt.continuousWithinAt)
+        (fun r _ => (hdH r).hasDerivWithinAt) fun r hr => mul_nonneg ?_ (exp_pos _).le
+      rw [interior_Icc] at hr
+      have hr0 : 0 < r := hε.1.trans hr.1
+      have hGf : |G (f r)| ≤ K * |f r - c| := by
+        have h := hG.dist_le_mul (f r) c
+        rwa [Real.dist_eq, Real.dist_eq, hc, sub_zero] at h
+      have h2 : 2 * |f r - c| * |v r| ≤ (f r - c) ^ 2 + v r ^ 2 := by
+        have := two_mul_le_add_sq |f r - c| |v r|
+        rwa [sq_abs, sq_abs] at this
+      have h3 : -(2 * |f r - c| * |v r|) ≤ 2 * (f r - c) * v r := by
+        have := neg_abs_le (2 * (f r - c) * v r)
+        rwa [abs_mul, abs_mul, abs_two] at this
+      have h4 : -(K * (2 * |f r - c| * |v r|)) ≤ 2 * v r * G (f r) := by
+        have h5 := neg_abs_le (2 * v r * G (f r))
+        rw [abs_mul, abs_mul, abs_two] at h5
+        have h6 := mul_le_mul_of_nonneg_left hGf (by positivity : 0 ≤ 2 * |v r|)
+        linarith
+      have h7 : 2 * v r * ((d - 1) * radialMean d G f r) ≤ 2 * (d - 1) / ε * v r ^ 2 := by
+        have e : 2 * v r * ((d - 1) * radialMean d G f r) = 2 * (d - 1) / r * v r ^ 2 := by
+          rw [hv]
+          field_simp
+        rw [e]
+        exact mul_le_mul_of_nonneg_right
+          (div_le_div_of_nonneg_left (by positivity) hε.1 hr.1.le) (sq_nonneg _)
+      have h8 : 0 ≤ 2 * (d - 1) / ε * (f r - c) ^ 2 := by
+        have := hε.1
+        positivity
+      have h9 := mul_le_mul_of_nonneg_left h2 K.coe_nonneg
+      rw [hC]
+      nlinarith
+    have h := hmono (left_mem_Icc.2 hε.2) (right_mem_Icc.2 hε.2) hε.2
+    have e : H r₀ = 0 := by
+      simp only [hH, hv, h0, h1, sub_self, mul_zero, zero_pow two_ne_zero, add_zero, zero_mul]
+    rw [e] at h
+    have h' : (f ε - c) ^ 2 + v ε ^ 2 ≤ 0 := nonpos_of_mul_nonpos_left h (exp_pos _)
+    have h'' : (f ε - c) ^ 2 = 0 :=
+      le_antisymm (by linarith [sq_nonneg (v ε)]) (sq_nonneg _)
+    exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h'')
+  have h : Tendsto f (𝓝[>] 0) (𝓝 c) := by
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [Ioc_mem_nhdsGT hr₀] with ε hε
+    exact (key ε hε).symm
+  have h' : Tendsto f (𝓝[>] 0) (𝓝 (f 0)) := hf.continuous.continuousAt.continuousWithinAt
+  rw [← hf.apply_zero]
+  exact tendsto_nhds_unique h' h
 
 end PhysicsMath.Mathematics
