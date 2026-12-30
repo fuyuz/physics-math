@@ -1,8 +1,8 @@
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.Analysis.Fourier.BoundedContinuousFunctionChar
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+public import PhysicsMath.Mathematics.SincIntegral
 public import PhysicsMath.Optics.Interference.TwoBeams
 
 /-!
@@ -36,7 +36,7 @@ place of `kd`, gives the visibility in an interferometer with unequal arms.
 
 @[expose] public section
 
-open Complex MeasureTheory Set
+open Complex MeasureTheory Set PhysicsMath.Mathematics
 open scoped Real ComplexConjugate
 
 namespace PhysicsMath.Optics.Interference
@@ -195,32 +195,7 @@ theorem visibility_uniformSlit {α : ℝ} (hα : 0 < α) (τ : ℝ) :
     exact hα.ne hm
   have hc : charFun (volume.restrict (Icc (-(α / 2)) (α / 2))) τ
       = ((α * Real.sinc (τ * α / 2) : ℝ) : ℂ) := by
-    rw [charFun_apply_real, integral_Icc_eq_integral_Ioc,
-      ← intervalIntegral.integral_of_le (by linarith)]
-    rcases eq_or_ne τ 0 with rfl | hτ
-    · simp
-    have hτα : τ * α / 2 ≠ 0 := div_ne_zero (mul_ne_zero hτ hα.ne') two_ne_zero
-    have hI : (τ : ℂ) * I ≠ 0 := mul_ne_zero (ofReal_ne_zero.2 hτ) I_ne_zero
-    have e : ∀ x : ℝ, exp (τ * x * I) = exp (τ * I * x) := fun x => by ring_nf
-    simp only [e]
-    rw [integral_exp_mul_complex hI, Real.sinc_of_ne_zero hτα]
-    have h1 : exp (τ * I * ((α / 2 : ℝ) : ℂ)) = exp (((τ * α / 2 : ℝ) : ℂ) * I) := by
-      push_cast
-      ring_nf
-    have h2 : exp (τ * I * ((-(α / 2) : ℝ) : ℂ)) = exp (-((τ * α / 2 : ℝ) : ℂ) * I) := by
-      push_cast
-      ring_nf
-    have hs : exp (((τ * α / 2 : ℝ) : ℂ) * I) - exp (-((τ * α / 2 : ℝ) : ℂ) * I)
-        = 2 * (Real.sin (τ * α / 2) : ℂ) * I := by
-      rw [ofReal_sin, two_sin]
-      linear_combination (exp (((τ * α / 2 : ℝ) : ℂ) * I)
-        - exp (-((τ * α / 2 : ℝ) : ℂ) * I)) * I_sq
-    have hτ' : (τ : ℂ) ≠ 0 := ofReal_ne_zero.2 hτ
-    have hα' : (α : ℂ) ≠ 0 := ofReal_ne_zero.2 hα.ne'
-    rw [h1, h2, hs]
-    generalize Real.sin (τ * α / 2) = y
-    push_cast
-    field_simp
+    rw [charFun_apply_real, integral_Icc_exp_mul_I hα.le]
   rw [visibility_eq _ hne, hc, hm, norm_real, Real.norm_eq_abs, abs_mul, abs_of_pos hα,
     mul_div_cancel_left₀ _ hα.ne']
 
