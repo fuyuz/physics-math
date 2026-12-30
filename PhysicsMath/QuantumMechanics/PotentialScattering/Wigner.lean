@@ -137,7 +137,7 @@ theorem le_deriv_phase {k : ℝ} (hk : 0 < k) :
     (intervalIntegral.integral_nonneg P.range_pos.le fun _ _ => sq_nonneg _))
 
 /-- **The time delay** `2ħ dδ/dE` is `(2/v) dδ/dk` with the velocity `v = ħk/m`. -/
-theorem hasDerivAt_timeDelay {m ħ k : ℝ} (hm : 0 < m) (hħ : 0 < ħ) (hk : 0 < k) :
+theorem hasDerivAt_timeDelay {m ħ k : ℝ} (hm : m ≠ 0) (hħ : 0 < ħ) (hk : 0 < k) :
     HasDerivAt (fun E => 2 * ħ * P.phase (√(2 * m * E) / ħ))
       (2 / (ħ * k / m) * deriv P.phase k) (ħ ^ 2 * k ^ 2 / (2 * m)) := by
   set E := ħ ^ 2 * k ^ 2 / (2 * m) with hE

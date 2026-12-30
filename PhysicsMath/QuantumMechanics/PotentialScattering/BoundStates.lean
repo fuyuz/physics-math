@@ -258,10 +258,12 @@ private theorem pos_and_abs_sub_inv_le {κ a D : ℝ} (hκ0 : 0 < κ) (hκ1 : κ
 /-- **A weakly bound state is the same for all potentials**: for potentials of range `R` with
 `|U| ≤ M` there is a constant `C` such that a bound state with a small decay constant `κ` has
 `a_s > 0` and `|κ - 1/a_s| ≤ C κ²`. So its energy is `-ħ²/(2m a_s²)` in leading order. -/
-theorem exists_abs_sub_inv_le (R M : ℝ) (hR : 0 < R) :
+theorem exists_abs_sub_inv_le (R M : ℝ) :
     ∃ C κ₀ : ℝ, 0 < κ₀ ∧ ∀ P : ShortRangePotential, P.range = R → (∀ r ∈ Icc 0 R, |P.U r| ≤ M) →
       ∀ κ a, κ ≤ κ₀ → P.IsBoundState κ → P.IsScatteringLength a →
         0 < a ∧ |κ - 1 / a| ≤ C * κ ^ 2 := by
+  rcases le_or_gt R 0 with hR | hR
+  · exact ⟨0, 1, one_pos, fun P hPR => absurd (hPR ▸ P.range_pos) (not_lt.2 hR)⟩
   set D := R * ((R + 1) * (1 + rexp (max 1 (M + 1) * R) ^ 2)) with hD
   have hD0 : 0 < D := by positivity
   refine ⟨4 * D, min 1 (1 / (2 * (D + 1))), lt_min one_pos (by positivity), ?_⟩
