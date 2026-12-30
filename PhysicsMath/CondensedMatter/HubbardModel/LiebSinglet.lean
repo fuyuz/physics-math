@@ -7,8 +7,9 @@ public import PhysicsMath.CondensedMatter.HubbardModel.SinglyOccupied
 # Lieb's theorem at half filling: the ground state is a singlet
 
 On a connected bipartite lattice with sublattices of equal size, `U > 0` and `N_↑ = N_↓ = N/2`, the
-ground state of the Hubbard model is a spin singlet (Lieb). So the half filled model is
-antiferromagnetic for every `U > 0`, and not only for large `U`.
+ground state of the Hubbard model is a spin singlet (Lieb). So the spins compensate each other
+for every `U > 0`, and not only for large `U`, where the model is an antiferromagnet; that they
+are ordered in a large system is not proved.
 
 The attractive model that the particle-hole transformation leads to has a ground state that is
 positive on the configurations of pairs. These are the images of the states with one electron on

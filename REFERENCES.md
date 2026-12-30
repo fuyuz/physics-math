@@ -81,7 +81,6 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | J. Bardeen, L. N. Cooper, J. R. Schrieffer, *Theory of superconductivity*, [Phys. Rev. 108, 1175 (1957)](https://doi.org/10.1103/PhysRev.108.1175) | Pairing Hamiltonian, gap equation, critical temperature: `CondensedMatter/Superconductivity/BCS/` | bibliographic data only |
 | R. L. Frank, C. Hainzl, R. Seiringer, J. P. Solovej, *Microscopic derivation of Ginzburg–Landau theory*, [J. Amer. Math. Soc. 25, 667 (2012)](https://doi.org/10.1090/S0894-0347-2012-00735-8) | Ginzburg–Landau theory as a limit of BCS theory | bibliographic data only |
 | C. N. Yang, *Concept of off-diagonal long-range order and the quantum phases of liquid He and of superconductors*, [Rev. Mod. Phys. 34, 694 (1962)](https://doi.org/10.1103/RevModPhys.34.694) | Later goal | bibliographic data only |
-| C. N. Yang, *η pairing and off-diagonal long-range order in a Hubbard model*, [Phys. Rev. Lett. 63, 2144 (1989)](https://doi.org/10.1103/PhysRevLett.63.2144) | Later goal: exact eigenstates | bibliographic data only |
 | L. Onsager, S. Machlup, *Fluctuations and irreversible processes*, [Phys. Rev. 91, 1505 (1953)](https://doi.org/10.1103/PhysRev.91.1505) | Weight of paths near equilibrium | bibliographic data only |
 | L. Onsager, *Crystal statistics. I. A two-dimensional model with an order-disorder transition*, [Phys. Rev. 65, 117 (1944)](https://doi.org/10.1103/PhysRev.65.117) | Exact solution of the Ising model: `StatisticalMechanics/IsingModel/Onsager/` | bibliographic data only |
 | T. D. Schultz, D. C. Mattis, E. H. Lieb, *Two-dimensional Ising model as a soluble problem of many fermions*, [Rev. Mod. Phys. 36, 856 (1964)](https://doi.org/10.1103/RevModPhys.36.856) | The method used there: transfer matrix and free fermions | bibliographic data only |
@@ -250,6 +249,21 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | E. Lieb, D. Mattis, *Ordering energy levels of interacting spin systems*, [J. Math. Phys. 3, 749 (1962)](https://doi.org/10.1063/1.1724276) | The ground state is a unique singlet | bibliographic data only |
 | I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, *Rigorous results on valence-bond ground states in antiferromagnets*, [Phys. Rev. Lett. 59, 799 (1987)](https://doi.org/10.1103/PhysRevLett.59.799); *Valence bond ground states in isotropic quantum antiferromagnets*, [Commun. Math. Phys. 115, 477 (1988)](https://doi.org/10.1007/BF01218021) | The AKLT model | bibliographic data only |
 | E. Seneta, *Non-negative Matrices and Markov Chains*, 2nd ed. (1981), [doi:10.1007/0-387-32792-4](https://doi.org/10.1007/0-387-32792-4) | Matrices with nonnegative entries: `Mathematics/PerronGroundState.lean` | bibliographic data only |
+
+### Hubbard model
+
+| Source | Used for | Read |
+|---|---|---|
+| J. Hubbard, *Electron correlations in narrow energy bands*, [Proc. R. Soc. Lond. A 276, 238 (1963)](https://doi.org/10.1098/rspa.1963.0204) | The model: `CondensedMatter/HubbardModel/` | bibliographic data only |
+| P. W. Anderson, *New approach to the theory of superexchange interactions*, [Phys. Rev. 115, 2 (1959)](https://doi.org/10.1103/PhysRev.115.2) | Superexchange, the Mott insulator | bibliographic data only |
+| Y. Nagaoka, *Ferromagnetism in a narrow, almost half-filled s band*, [Phys. Rev. 147, 392 (1966)](https://doi.org/10.1103/PhysRev.147.392) | One hole at infinite repulsion | bibliographic data only |
+| H. Tasaki, *Extension of Nagaoka's theorem on the large-U Hubbard model*, [Phys. Rev. B 40, 9192 (1989)](https://doi.org/10.1103/PhysRevB.40.9192) | The same, for general hopping | bibliographic data only |
+| E. H. Lieb, *Two theorems on the Hubbard model*, [Phys. Rev. Lett. 62, 1201 (1989)](https://doi.org/10.1103/PhysRevLett.62.1201) | Uniqueness and spin of the ground state | bibliographic data only |
+| C. N. Yang, *η pairing and off-diagonal long-range order in a Hubbard model*, [Phys. Rev. Lett. 63, 2144 (1989)](https://doi.org/10.1103/PhysRevLett.63.2144) | Exact eigenstates | bibliographic data only |
+| C. N. Yang, S. C. Zhang, *SO4 symmetry in a Hubbard model*, [Mod. Phys. Lett. B 4, 759 (1990)](https://doi.org/10.1142/S0217984990000933) | Exchange of particles and holes | bibliographic data only |
+| H. Tasaki, *Ferromagnetism in the Hubbard models with degenerate single-electron ground states*, [Phys. Rev. Lett. 69, 1608 (1992)](https://doi.org/10.1103/PhysRevLett.69.1608) | Flat bands, which are not treated here | bibliographic data only |
+| H. Tasaki, *From Nagaoka's ferromagnetism to flat-band ferromagnetism and beyond: an introduction to ferromagnetism in the Hubbard model*, [Prog. Theor. Phys. 99, 489 (1998)](https://doi.org/10.1143/PTP.99.489) | Overview for planning | bibliographic data only |
+| E. H. Lieb, F. Y. Wu, *Absence of Mott transition in an exact solution of the short-range, one-band model in one dimension*, [Phys. Rev. Lett. 20, 1445 (1968)](https://doi.org/10.1103/PhysRevLett.20.1445) | The chain, which is not treated here | bibliographic data only |
 
 ### Quantum phase transitions
 

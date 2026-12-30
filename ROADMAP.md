@@ -71,6 +71,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Density of states of a crystal from its bands, for large crystals; spectrum of Hill's operator on `L²` | later | |
 | Quantum spins on a lattice: spin waves, absence of order in one and two dimensions (Mermin and Wagner), theorems of Marshall, of Lieb and Mattis, and of Lieb, Schultz and Mattis, the AKLT state and its correlations | done | |
 | Quantum spins on a lattice: gap and unique ground state of the AKLT chain, sublattices of different size, order in three dimensions (Dyson, Lieb and Simon) | later | reflection positivity |
+| Hubbard model: superexchange and Mott's gap with bounds, Nagaoka's theorem for one hole at infinite repulsion, Lieb's theorems on the ground state, Yang's η pairs | done | |
+| Hubbard model: ferromagnetism in flat bands (Mielke, Tasaki), sublattices of different size, which lattices the hole connects, large finite repulsion instead of infinite, the exact solution of the chain (Lieb and Wu), d-wave superconductivity | later | Bethe ansatz for the chain; the last point is open |
 | Landau levels, their number of states and Hall current, electrons on a lattice in a magnetic field (Hofstadter), the filled level and Laughlin's states | done | |
 | Landau levels: completeness in `L²`, their Chern number, disorder and edges, model interactions for Laughlin's states | later | |
 | Relativistic electron: Dirac equation, its plane waves, the magnetic moment `g = 2` | done | |
