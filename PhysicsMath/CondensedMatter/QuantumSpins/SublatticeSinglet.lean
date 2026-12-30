@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
-public import PhysicsMath.CondensedMatter.QuantumSpins.Heisenberg
+public import PhysicsMath.CondensedMatter.QuantumSpins.SpinLadders
 
 /-!
 # A singlet of two sublattices of equal size
@@ -31,14 +31,6 @@ open PhysicsMath.QuantumMechanics.ManyBody PhysicsMath.QuantumMechanics.AngularM
 
 variable {Λ : Type*} [Fintype Λ] [DecidableEq Λ] (n : ℕ)
 
-/-- The lowering operator `∑_{x ∈ X} S_x^-` of the sites in `X`. -/
-noncomputable def totalLower (X : Finset Λ) : SpinOp Λ n :=
-  totalSpin n X 0 - Complex.I • totalSpin n X 1
-
-/-- The raising operator `∑_{x ∈ X} S_x^+` of the sites in `X`. -/
-noncomputable def totalRaise (X : Finset Λ) : SpinOp Λ n :=
-  totalSpin n X 0 + Complex.I • totalSpin n X 1
-
 /-- Operators of the total spins of disjoint sets of sites commute. -/
 theorem totalSpin_commute_of_disjoint {X Y : Finset Λ} (h : Disjoint X Y) (a b : Fin 3) :
     Commute (totalSpin n X a) (totalSpin n Y b) :=
@@ -50,39 +42,6 @@ theorem sq_totalTriple (X : Finset Λ) :
     (totalTriple n X).sq = toEuclideanCLM (𝕜 := ℂ) (totalSpinSq n X) := by
   rw [totalSpinSq, Fin.sum_univ_three, map_add, map_add, map_mul, map_mul, map_mul]
   rfl
-
-/-- The square of the total spin in terms of the ladder operators: `S² = S^- S^+ + S_z² + S_z`. -/
-theorem totalSpinSq_eq_lower_mul_raise (X : Finset Λ) :
-    totalSpinSq n X = totalLower n X * totalRaise n X
-      + totalSpin n X 2 * totalSpin n X 2 + totalSpin n X 2 := by
-  have h := totalSpin_lie₀₁ n X
-  have h' : totalLower n X * totalRaise n X = totalSpin n X 0 * totalSpin n X 0
-      + totalSpin n X 1 * totalSpin n X 1 - totalSpin n X 2 := by
-    have e : totalLower n X * totalRaise n X = totalSpin n X 0 * totalSpin n X 0
-        + totalSpin n X 1 * totalSpin n X 1
-        + Complex.I • (totalSpin n X 0 * totalSpin n X 1
-          - totalSpin n X 1 * totalSpin n X 0) := by
-      simp only [totalLower, totalRaise, sub_mul, mul_add, smul_mul_assoc, mul_smul_comm,
-        smul_sub, smul_smul, Complex.I_mul_I, neg_one_smul]
-      abel
-    rw [e, h, smul_smul, Complex.I_mul_I, neg_one_smul, sub_eq_add_neg]
-  rw [h', totalSpinSq, Fin.sum_univ_three]
-  abel
-
-/-- `S^+ S^- = S² - S_z² + S_z`. -/
-theorem totalRaise_mul_lower (X : Finset Λ) :
-    totalRaise n X * totalLower n X = totalSpinSq n X
-      - totalSpin n X 2 * totalSpin n X 2 + totalSpin n X 2 := by
-  have h := totalSpin_lie₀₁ n X
-  have e : totalRaise n X * totalLower n X = totalSpin n X 0 * totalSpin n X 0
-      + totalSpin n X 1 * totalSpin n X 1
-      - Complex.I • (totalSpin n X 0 * totalSpin n X 1
-        - totalSpin n X 1 * totalSpin n X 0) := by
-    simp only [totalLower, totalRaise, add_mul, mul_sub, smul_mul_assoc, mul_smul_comm,
-      smul_sub, smul_add, smul_smul, Complex.I_mul_I, neg_one_smul]
-    abel
-  rw [e, h, smul_smul, Complex.I_mul_I, neg_one_smul, totalSpinSq, Fin.sum_univ_three]
-  abel
 
 private theorem totalSpin_two_mulVec_allUp (X : Finset Λ) :
     totalSpin n X 2 *ᵥ allUp n = ((X.card * (n / 2) : ℝ) : ℂ) • allUp n := by

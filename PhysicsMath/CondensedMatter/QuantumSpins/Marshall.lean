@@ -3,6 +3,7 @@ module
 public import PhysicsMath.CondensedMatter.QuantumSpins.Heisenberg
 public import PhysicsMath.Mathematics.PerronGroundState
 public import PhysicsMath.Mathematics.UnitTransfer
+public import PhysicsMath.CondensedMatter.QuantumSpins.SpinLadders
 
 /-!
 # Marshall's sign rule
@@ -44,9 +45,6 @@ variable {Λ : Type*} [Fintype Λ] [DecidableEq Λ] {n : ℕ} {J : Λ → Λ →
 
 /-- Two sites are joined if they are coupled. -/
 def couplingGraph (J : Λ → Λ → ℝ) : SimpleGraph Λ := SimpleGraph.fromRel fun x y => J x y ≠ 0
-
-/-- The number of units by which the total `S^z` of a configuration lies below the maximum. -/
-def sectorSum (σ : Config fun _ : Λ => Fin (n + 1)) : ℕ := ∑ x, (σ x : ℕ)
 
 /-- **Marshall's sign** `(-1)^{∑_{x ∈ A} σ_x}`. -/
 def marshallSign (A : Finset Λ) (σ : Config fun _ : Λ => Fin (n + 1)) : ℂ :=
