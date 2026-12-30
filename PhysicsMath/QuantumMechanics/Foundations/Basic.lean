@@ -65,6 +65,17 @@ noncomputable def variance (A : H →L[ℂ] H) (v : H) : ℝ :=
 /-- The variance is nonnegative. -/
 theorem variance_nonneg (A : H →L[ℂ] H) (v : H) : 0 ≤ variance A v := sq_nonneg _
 
+/-- The expectation value is homogeneous for real factors. -/
+theorem expectation_real_smul (A : H →L[ℂ] H) (c : ℝ) (v : H) :
+    expectation ((c : ℂ) • A) v = c * expectation A v := by
+  rw [expectation, _root_.smul_apply, inner_smul_right, Complex.re_ofReal_mul, expectation]
+
+/-- `Var (c A) = c² Var A` for a real factor `c`. -/
+theorem variance_real_smul (A : H →L[ℂ] H) (c : ℝ) (v : H) :
+    variance ((c : ℂ) • A) v = c ^ 2 * variance A v := by
+  rw [variance, expectation_real_smul, _root_.smul_apply, Complex.ofReal_mul, ← smul_smul,
+    ← smul_sub, norm_smul, mul_pow, Complex.norm_real, Real.norm_eq_abs, sq_abs, variance]
+
 variable [CompleteSpace H]
 
 /-- **The expectation value of an observable is real**: `⟪v, A v⟫` equals its real part. -/

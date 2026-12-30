@@ -184,6 +184,16 @@ theorem quantumFisher_nonneg (ρ : DensityOperator H) (D : Op H) : 0 ≤ quantum
   sum_nonneg fun i _ => sum_nonneg fun j _ => div_nonneg (mul_nonneg zero_le_two (sq_nonneg _))
     (add_nonneg (ρ.eigenvalues_nonneg i) (ρ.eigenvalues_nonneg j))
 
+omit [CompleteSpace H] in
+/-- The information is quadratic in the derivative: `F(ρ, t D) = t² F(ρ, D)`. -/
+theorem quantumFisher_smul (ρ : DensityOperator H) (D : Op H) (t : ℝ) :
+    quantumFisher ρ ((t : ℂ) • D) = t ^ 2 * quantumFisher ρ D := by
+  simp only [quantumFisher, mul_sum]
+  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
+  rw [_root_.smul_apply, inner_smul_right, norm_mul, mul_pow, Complex.norm_real,
+    Real.norm_eq_abs, sq_abs]
+  ring
+
 /-- **Existence of the symmetric logarithmic derivative**: it is enough that `D` is self-adjoint
 and has no matrix elements within the kernel of `ρ`. -/
 theorem exists_isSLD_of_kernel {ρ : DensityOperator H} {D : Op H} (hD : IsSelfAdjoint D)

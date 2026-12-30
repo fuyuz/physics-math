@@ -58,25 +58,17 @@ private theorem quantumFisher_frequency (ψ : State (SpinProbes N)) (ω γ t : �
       = t ^ 2 * quantumFisher (dephasedState ψ _ (exp_neg_mul_mem_Icc h))
         (rotationDeriv (dephasedState ψ _ (exp_neg_mul_mem_Icc h))
           (collectiveSpin N 2 : Op (SpinProbes N))) := by
-  have hsmul : ∀ (ρ : DensityOperator (SpinProbes N)) (D : Op (SpinProbes N)),
-      quantumFisher ρ ((t : ℂ) • D) = t ^ 2 * quantumFisher ρ D := by
-    intro ρ D
-    simp only [quantumFisher, mul_sum]
-    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
-    rw [_root_.smul_apply, inner_smul_right, norm_mul, mul_pow, Complex.norm_real,
-      Real.norm_eq_abs, sq_abs]
-    ring
-  rw [hsmul, frequencyState, quantumFisher_rotatedState]
+  rw [quantumFisher_smul, frequencyState, quantumFisher_rotatedState]
 
 /-! #### The product state -/
 
 private theorem plusProbes_apply (s : Fin N → Fin 2) :
     (plusProbes N).vec s = (((√2 : ℝ) : ℂ)⁻¹) ^ N := by
-  change ∏ i : Fin N, (((√2 : ℝ) : ℂ)⁻¹ • (spinKet 0 + spinKet 1)) (s i) = _
+  change ∏ i : Fin N, (((√2 : ℝ) : ℂ)⁻¹ • (spinKet 0 + (1 : ℂ) • spinKet 1)) (s i) = _
   have h : ∀ q : Fin 2, (((√2 : ℝ) : ℂ)⁻¹ • (spinKet 0 + spinKet 1)) q = ((√2 : ℝ) : ℂ)⁻¹ := by
     intro q
     fin_cases q <;> simp [spinKet]
-  simp only [h, prod_const, card_univ, Fintype.card_fin]
+  simp only [one_smul, h, prod_const, card_univ, Fintype.card_fin]
 
 private theorem densityMatrix_dephased_plus {η : ℝ} (hη : η ∈ Icc (0 : ℝ) 1)
     (s s' : Fin N → Fin 2) :
@@ -207,58 +199,22 @@ private theorem expectation_dephased_plus_sq {η : ℝ} (hη : η ∈ Icc (0 : �
       ((collectiveSpin N 1 : Op (SpinProbes N)) * (collectiveSpin N 1 : Op (SpinProbes N)))
       = N / 4 := by
     intro b
+    have hf : ∀ c : Fin 2, ‖flipSign c 1‖ = 1 := fun c => by fin_cases c <;> simp [flipSign]
     set v : Fin 2 → State (EuclideanSpace ℂ (Fin 2)) := fun c =>
-      ⟨((√2 : ℝ) : ℂ)⁻¹ • (spinKet 0 + flipSign c 1 • spinKet 1), by
-        have h : ‖spinKet 0 + flipSign c 1 • spinKet 1‖ ^ 2 = 2 := by
-          rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
-          fin_cases c <;> simp [spinKet, flipSign] <;> norm_num
-        refine (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp ?_
-        rw [norm_smul, mul_pow, h, norm_inv, Complex.norm_real,
-          Real.norm_of_nonneg (Real.sqrt_nonneg _), inv_pow, Real.sq_sqrt zero_le_two, one_pow,
-          inv_mul_cancel₀ two_ne_zero]⟩ with hv
+      equatorialState (flipSign c 1) (hf c) with hv
     have hflip : (phaseFlip b (plusProbes N)).vec = (prodState fun i => v (b i)).vec := by
       refine PiLp.ext fun s => ?_
       change (∏ i, flipSign (b i) (s i)) * (plusProbes N).vec s = ∏ i, (v (b i)).vec (s i)
       have h : ∀ c q : Fin 2, (v c).vec q = flipSign c q * ((√2 : ℝ) : ℂ)⁻¹ := by
         intro c q
-        fin_cases c <;> fin_cases q <;> simp [hv, spinKet, flipSign]
+        fin_cases c <;> fin_cases q <;> simp [hv, equatorialState, spinKet, flipSign]
       simp only [h, prod_mul_distrib, prod_const, card_univ, Fintype.card_fin, plusProbes_apply]
     have hexp : ∀ c, Foundations.expectation (spinHalf 1 : Op (EuclideanSpace ℂ (Fin 2)))
         (v c).vec = 0 := by
       intro c
-      have h := sq_add_sq_spinHalf_eq_variance (v c)
-      have hz : Foundations.expectation (spinHalf 2 : Op (EuclideanSpace ℂ (Fin 2))) (v c).vec
-          = 0 := by
-        have h2 : (spinHalf 2 : Op (EuclideanSpace ℂ (Fin 2))) (v c).vec
-            = ((√2 : ℝ) : ℂ)⁻¹ • ((2⁻¹ : ℂ) • (spinKet 0 - flipSign c 1 • spinKet 1)) := by
-          change (spinHalf 2 : Op (EuclideanSpace ℂ (Fin 2)))
-            (((√2 : ℝ) : ℂ)⁻¹ • (spinKet 0 + flipSign c 1 • spinKet 1)) = _
-          rw [map_smul, map_add, map_smul, spinHalf_two_spinKet, spinHalf_two_spinKet]
-          congr 1
-          norm_num
-          module
-        rw [Foundations.expectation, h2]
-        change (⟪((√2 : ℝ) : ℂ)⁻¹ • (spinKet 0 + flipSign c 1 • spinKet 1), _⟫_ℂ).re = 0
-        fin_cases c <;> simp [PiLp.inner_apply, Fin.sum_univ_two, spinKet, flipSign]
-      have hvar : variance (spinHalf 2 : Op (EuclideanSpace ℂ (Fin 2))) (v c).vec = 1 / 4 := by
-        rw [variance, hz, Complex.ofReal_zero, zero_smul, sub_zero, norm_spinHalf_apply,
-          (v c).norm_vec]
-        norm_num
-      have hx : Foundations.expectation (spinHalf 0 : Op (EuclideanSpace ℂ (Fin 2))) (v c).vec ^ 2
-          = 1 / 4 := by
-        have hr : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt zero_le_two
-        have h3 : Foundations.expectation (spinHalf 0 : Op (EuclideanSpace ℂ (Fin 2))) (v c).vec
-            = if c = 0 then 1 / 2 else -(1 / 2) := by
-          rw [Foundations.expectation, PiLp.inner_apply, Fin.sum_univ_two, RCLike.inner_apply,
-            RCLike.inner_apply, (spinHalf_apply_zero 0 _).1, (spinHalf_apply_zero 0 _).2]
-          have h4 : ((√2 : ℝ) : ℂ)⁻¹ * ((√2 : ℝ) : ℂ)⁻¹ = 2⁻¹ := by
-            rw [← mul_inv, ← Complex.ofReal_mul, hr, Complex.ofReal_ofNat]
-          fin_cases c <;> simp [hv, spinKet, flipSign, pauliSigma] <;> ring_nf <;>
-            norm_num [sq, h4, hr]
-        rw [h3]
-        split <;> norm_num
-      rw [hx, hvar] at h
-      exact pow_eq_zero_iff two_ne_zero |>.mp (by linarith)
+      rw [Foundations.expectation, PiLp.inner_apply, Fin.sum_univ_two, RCLike.inner_apply,
+        RCLike.inner_apply, (spinHalf_apply_zero 1 _).1, (spinHalf_apply_zero 1 _).2]
+      fin_cases c <;> simp [hv, equatorialState, spinKet, flipSign, pauliSigma]
     have hmean : Foundations.expectation (collectiveSpin N 1 : Op (SpinProbes N))
         (prodState fun i => v (b i)).vec = 0 := by
       rw [collectiveSpin, (variance_generator_prodState _ _).1]
@@ -301,6 +257,91 @@ theorem quantumFisher_frequency_plusProbes (ω γ t : ℝ) (h : 0 ≤ γ * t) :
 
 /-! #### The entangled state -/
 
+/-- The basis state of all spins up (`q = 0`) or all spins down (`q = 1`). -/
+private noncomputable def allKet (N : ℕ) (q : Fin 2) : SpinProbes N :=
+  EuclideanSpace.single (fun _ => q) 1
+
+private theorem const_zero_ne_const_one (hN : 0 < N) :
+    (fun _ : Fin N => (0 : Fin 2)) ≠ fun _ => 1 := fun h => zero_ne_one (congrFun h ⟨0, hN⟩)
+
+private theorem inner_allKet (hN : 0 < N) (p q : Fin 2) :
+    ⟪allKet N p, allKet N q⟫_ℂ = if p = q then 1 else 0 := by
+  have h1 : (fun _ : Fin N => p) = (fun _ => q) ↔ p = q :=
+    ⟨fun h => congrFun h ⟨0, hN⟩, fun h => h ▸ rfl⟩
+  simp only [allKet, EuclideanSpace.inner_single_left, map_one, one_mul, PiLp.single_apply, h1]
+
+/-- The operators `|p…p⟩⟨q…q|` multiply like matrix units. -/
+private theorem rankOne_allKet_mul (hN : 0 < N) (p q r u : Fin 2) :
+    rankOne ℂ (allKet N p) (allKet N q) * rankOne ℂ (allKet N r) (allKet N u)
+      = if q = r then rankOne ℂ (allKet N p) (allKet N u) else 0 := by
+  simp only [ContinuousLinearMap.mul_def, rankOne_comp_rankOne, inner_allKet hN]
+  split_ifs
+  exacts [one_smul _ _, zero_smul _ _]
+
+/-- **The entangled state under dephasing**: the coherence between all spins up and all spins
+down is multiplied by `η^N`. -/
+private theorem op_dephased_ghz (hN : 0 < N) {η : ℝ} (hη : η ∈ Icc (0 : ℝ) 1) :
+    (dephasedState (ghzProbes N hN) η hη).op
+      = (2⁻¹ : ℂ) • (rankOne ℂ (allKet N 0) (allKet N 0) + rankOne ℂ (allKet N 1) (allKet N 1)
+        + ((η ^ N : ℝ) : ℂ) • (rankOne ℂ (allKet N 0) (allKet N 1)
+          + rankOne ℂ (allKet N 1) (allKet N 0))) := by
+  set ρ := dephasedState (ghzProbes N hN) η hη with hρ
+  set e := allKet N with he
+  set P : Fin 2 → Fin 2 → Op (SpinProbes N) := fun p q => rankOne ℂ (e p) (e q) with hP
+  have hne := const_zero_ne_const_one hN
+  have hψ : (ghzProbes N hN).vec = ((√2 : ℝ) : ℂ)⁻¹ • (e 0 + e 1) := by
+    change ghzProbesVec N = _
+    rw [ghzProbesVec, prodVec_spinKet, prodVec_spinKet, he, allKet, allKet]
+  have hroot : ((√2 : ℝ) : ℂ)⁻¹ * ((√2 : ℝ) : ℂ)⁻¹ = 2⁻¹ := by
+    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt zero_le_two, Complex.ofReal_ofNat]
+  change ρ.op = (2⁻¹ : ℂ) • (P 0 0 + P 1 1 + ((η ^ N : ℝ) : ℂ) • (P 0 1 + P 1 0))
+  apply (toEuclideanCLM (𝕜 := ℂ)).symm.injective
+  change spinDensityMatrix ρ = _
+  ext s s'
+  have hPm : ∀ p q, (toEuclideanCLM (𝕜 := ℂ)).symm (P p q) s s'
+      = e p s * conj (e q s') := by
+    intro p q
+    have h1 : P p q = toEuclideanCLM (𝕜 := ℂ)
+        (Matrix.of fun a b => e p a * conj (e q b)) := by
+      refine ContinuousLinearMap.ext fun x => PiLp.ext fun a => ?_
+      rw [ofLp_toEuclideanCLM]
+      change (⟪e q, x⟫_ℂ • e p) a = _
+      rw [PiLp.smul_apply, smul_eq_mul, PiLp.inner_apply, sum_mul]
+      refine sum_congr rfl fun b _ => ?_
+      rw [RCLike.inner_apply]
+      change x b * conj (e q b) * e p a = e p a * conj (e q b) * x b
+      ring
+    rw [h1, StarAlgEquiv.symm_apply_apply, of_apply]
+  have hdiff : ∀ p q : Fin 2, differingSpins (fun _ : Fin N => p) (fun _ => q)
+      = if p = q then 0 else N := by
+    intro p q
+    unfold differingSpins
+    split_ifs with h
+    · simp [h]
+    · simp [h]
+  have hPm' : ∀ p q, (toEuclideanCLM (𝕜 := ℂ)).symm.toAlgEquiv (P p q) s s'
+      = e p s * conj (e q s') := hPm
+  rw [hρ, densityMatrix_dephasedState, hψ]
+  simp only [map_smul, map_add, Matrix.smul_apply, Matrix.add_apply, hPm', PiLp.smul_apply,
+    PiLp.add_apply, smul_eq_mul, map_mul, map_inv₀, Complex.conj_ofReal]
+  have hcase : ∀ u : Fin N → Fin 2, (e 0 u = 1 ∧ e 1 u = 0 ∧ u = fun _ => 0)
+      ∨ (e 0 u = 0 ∧ e 1 u = 1 ∧ u = fun _ => 1) ∨ (e 0 u = 0 ∧ e 1 u = 0) := by
+    intro u
+    simp only [he, allKet, PiLp.single_apply]
+    by_cases h0 : u = fun _ => 0
+    · refine Or.inl ⟨ite_eq_left h0, ite_eq_right fun h1 => hne (h0.symm.trans h1), h0⟩
+    by_cases h1 : u = fun _ => 1
+    · exact Or.inr (Or.inl ⟨ite_eq_right h0, ite_eq_left h1, h1⟩)
+    · exact Or.inr (Or.inr ⟨ite_eq_right h0, ite_eq_right h1⟩)
+  have h10 : (1 : Fin 2) ≠ 0 := one_ne_zero
+  have h01 : (0 : Fin 2) ≠ 1 := zero_ne_one
+  rcases hcase s with ⟨a0, a1, rfl⟩ | ⟨a0, a1, rfl⟩ | ⟨a0, a1⟩ <;>
+    rcases hcase s' with ⟨b0, b1, rfl⟩ | ⟨b0, b1, rfl⟩ | ⟨b0, b1⟩ <;>
+    simp only [a0, a1, b0, b1, hdiff, ite_true, ite_eq_right h10, ite_eq_right h01, map_one,
+      map_zero, mul_zero, mul_one, zero_mul, add_zero, zero_add, pow_zero, one_mul,
+      Complex.ofReal_pow] <;>
+    rw [← hroot] <;> ring
+
 /-- **The entangled state under dephasing**: `F = N² t² e^{-2Nγt}` for the frequency. -/
 theorem quantumFisher_frequency_ghzProbes (hN : 0 < N) (ω γ t : ℝ) (h : 0 ≤ γ * t) :
     quantumFisher (frequencyState (ghzProbes N hN) ω γ t h)
@@ -310,83 +351,12 @@ theorem quantumFisher_frequency_ghzProbes (hN : 0 < N) (ω γ t : ℝ) (h : 0 �
   set η := Real.exp (-(γ * t)) with hη
   have hηI := exp_neg_mul_mem_Icc h
   set ρ := dephasedState (ghzProbes N hN) η hηI with hρ
-  set e : Fin 2 → SpinProbes N := fun q => EuclideanSpace.single (fun _ => q) 1 with he
+  set e := allKet N with he
   set P : Fin 2 → Fin 2 → Op (SpinProbes N) := fun p q => rankOne ℂ (e p) (e q) with hP
-  have hne : (fun _ : Fin N => (0 : Fin 2)) ≠ fun _ => 1 := fun h =>
-    zero_ne_one (congrFun h ⟨0, hN⟩)
-  have hee : ∀ p q, ⟪e p, e q⟫_ℂ = if p = q then 1 else 0 := by
-    intro p q
-    have h1 : (fun _ : Fin N => p) = (fun _ => q) ↔ p = q :=
-      ⟨fun h => congrFun h ⟨0, hN⟩, fun h => h ▸ rfl⟩
-    simp only [he, EuclideanSpace.inner_single_left, map_one, one_mul, PiLp.single_apply, h1]
-  have hPP : ∀ p q r u, P p q * P r u = if q = r then P p u else 0 := by
-    intro p q r u
-    simp only [hP, ContinuousLinearMap.mul_def, rankOne_comp_rankOne, hee]
-    split_ifs
-    exacts [one_smul _ _, zero_smul _ _]
-  -- the basis states of all spins up and all spins down
-  have hket : ∀ q, prodVec (fun _ : Fin N => spinKet q) = e q := by
-    intro q
-    refine PiLp.ext fun s => ?_
-    change ∏ i : Fin N, spinKet q (s i) = e q s
-    simp only [spinKet, he, PiLp.single_apply]
-    split_ifs with hs
-    · subst hs
-      simp
-    · obtain ⟨i, hi⟩ := Function.ne_iff.mp hs
-      exact prod_eq_zero (mem_univ i) (ite_eq_right hi)
-  have hψ : (ghzProbes N hN).vec = ((√2 : ℝ) : ℂ)⁻¹ • (e 0 + e 1) := by
-    change ghzProbesVec N = _
-    rw [ghzProbesVec, hket, hket]
-  have hroot : ((√2 : ℝ) : ℂ)⁻¹ * ((√2 : ℝ) : ℂ)⁻¹ = 2⁻¹ := by
-    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt zero_le_two, Complex.ofReal_ofNat]
-  have hop : ρ.op = (2⁻¹ : ℂ) • (P 0 0 + P 1 1 + ((η ^ N : ℝ) : ℂ) • (P 0 1 + P 1 0)) := by
-    apply (toEuclideanCLM (𝕜 := ℂ)).symm.injective
-    change spinDensityMatrix ρ = _
-    ext s s'
-    have hPm : ∀ p q, (toEuclideanCLM (𝕜 := ℂ)).symm (P p q) s s'
-        = e p s * conj (e q s') := by
-      intro p q
-      have h1 : P p q = toEuclideanCLM (𝕜 := ℂ)
-          (Matrix.of fun a b => e p a * conj (e q b)) := by
-        refine ContinuousLinearMap.ext fun x => PiLp.ext fun a => ?_
-        rw [ofLp_toEuclideanCLM]
-        change (⟪e q, x⟫_ℂ • e p) a = _
-        rw [PiLp.smul_apply, smul_eq_mul, PiLp.inner_apply, sum_mul]
-        refine sum_congr rfl fun b _ => ?_
-        rw [RCLike.inner_apply]
-        change x b * conj (e q b) * e p a = e p a * conj (e q b) * x b
-        ring
-      rw [h1, StarAlgEquiv.symm_apply_apply, of_apply]
-    have hdiff : ∀ p q : Fin 2, differingSpins (fun _ : Fin N => p) (fun _ => q)
-        = if p = q then 0 else N := by
-      intro p q
-      unfold differingSpins
-      split_ifs with h
-      · simp [h]
-      · simp [h]
-    have hPm' : ∀ p q, (toEuclideanCLM (𝕜 := ℂ)).symm.toAlgEquiv (P p q) s s'
-        = e p s * conj (e q s') := hPm
-    rw [hρ, densityMatrix_dephasedState, hψ]
-    simp only [map_smul, map_add, Matrix.smul_apply, Matrix.add_apply, hPm', PiLp.smul_apply,
-      PiLp.add_apply, smul_eq_mul, map_mul, map_inv₀, Complex.conj_ofReal]
-    have hcase : ∀ u : Fin N → Fin 2, (e 0 u = 1 ∧ e 1 u = 0 ∧ u = fun _ => 0)
-        ∨ (e 0 u = 0 ∧ e 1 u = 1 ∧ u = fun _ => 1) ∨ (e 0 u = 0 ∧ e 1 u = 0) := by
-      intro u
-      simp only [he, PiLp.single_apply]
-      by_cases h0 : u = fun _ => 0
-      · refine Or.inl ⟨ite_eq_left h0, ite_eq_right fun h1 => hne (h0.symm.trans h1), h0⟩
-      by_cases h1 : u = fun _ => 1
-      · exact Or.inr (Or.inl ⟨ite_eq_right h0, ite_eq_left h1, h1⟩)
-      · exact Or.inr (Or.inr ⟨ite_eq_right h0, ite_eq_right h1⟩)
-    have h10 : (1 : Fin 2) ≠ 0 := one_ne_zero
-    have h01 : (0 : Fin 2) ≠ 1 := zero_ne_one
-    rcases hcase s with ⟨a0, a1, rfl⟩ | ⟨a0, a1, rfl⟩ | ⟨a0, a1⟩ <;>
-      rcases hcase s' with ⟨b0, b1, rfl⟩ | ⟨b0, b1, rfl⟩ | ⟨b0, b1⟩ <;>
-      simp only [a0, a1, b0, b1, hdiff, ite_true, ite_eq_right h10, ite_eq_right h01, map_one,
-        map_zero, mul_zero, mul_one, zero_mul, add_zero, zero_add, pow_zero, one_mul,
-        Complex.ofReal_pow] <;>
-      rw [← hroot] <;> ring
+  have hee : ∀ p q, ⟪e p, e q⟫_ℂ = if p = q then 1 else 0 := inner_allKet hN
+  have hPP : ∀ p q r u, P p q * P r u = if q = r then P p u else 0 := rankOne_allKet_mul hN
+  have hop : ρ.op = (2⁻¹ : ℂ) • (P 0 0 + P 1 1 + ((η ^ N : ℝ) : ℂ) • (P 0 1 + P 1 0)) :=
+    op_dephased_ghz hN hηI
   set D := rotationDeriv ρ (collectiveSpin N 2 : Op (SpinProbes N)) with hD
   set c : ℂ := -Complex.I * ((N * η ^ N / 2 : ℝ) : ℂ) with hc
   have hDP : D = c • (P 0 1 - P 1 0) := by
@@ -395,7 +365,7 @@ theorem quantumFisher_frequency_ghzProbes (hN : 0 < N) (ω γ t : ℝ) (h : 0 �
       intro q
       have h1 : magnetization (fun _ : Fin N => q) = N * (1 / 2 - (q : ℕ)) := by
         rw [magnetization, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-      rw [he, collectiveSpin_two_single, h1]
+      rw [he, allKet, collectiveSpin_two_single, h1]
     have hJP : ∀ p q, (collectiveSpin N 2 : Op (SpinProbes N)) * P p q
         = ((N * (1 / 2 - (p : ℕ)) : ℝ) : ℂ) • P p q := by
       intro p q

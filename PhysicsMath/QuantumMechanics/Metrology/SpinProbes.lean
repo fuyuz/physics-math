@@ -194,19 +194,23 @@ private theorem collectiveSpin_two_basis (s : Fin N → Fin 2) :
   congr 2
   exact Function.update_eq_self i (fun i => spinKet (s i))
 
+/-- The product of the basis states `s i` of the single spins is a basis state of all spins. -/
+theorem prodVec_spinKet (s : Fin N → Fin 2) :
+    prodVec (fun i => spinKet (s i)) = EuclideanSpace.single s 1 := by
+  refine PiLp.ext fun t => ?_
+  change ∏ i : Fin N, spinKet (s i) (t i) = EuclideanSpace.single s (1 : ℂ) t
+  simp only [spinKet, PiLp.single_apply]
+  split_ifs with h
+  · subst h
+    simp
+  · obtain ⟨i, hi⟩ := Function.ne_iff.mp h
+    exact prod_eq_zero (mem_univ i) (ite_eq_right hi)
+
 private theorem inner_basis (s t : Fin N → Fin 2) :
     ⟪prodVec fun i => spinKet (s i), prodVec fun i => spinKet (t i)⟫_ℂ
       = if s = t then 1 else 0 := by
-  rw [inner_prodVec]
-  have h : ∀ i, ⟪spinKet (s i), spinKet (t i)⟫_ℂ = if s i = t i then 1 else 0 := fun i => by
-    rw [spinKet, spinKet, PiLp.inner_apply]
-    simp [PiLp.single_apply]
-  simp only [h]
-  split_ifs with hst
-  · subst hst
-    simp
-  · obtain ⟨i, hi⟩ := Function.ne_iff.mp hst
-    exact prod_eq_zero (mem_univ i) (ite_eq_right hi)
+  rw [prodVec_spinKet, prodVec_spinKet, EuclideanSpace.inner_single_left, map_one, one_mul,
+    PiLp.single_apply]
 
 /-- The vector `(|↑…↑⟩ + |↓…↓⟩)/√2`. -/
 noncomputable def ghzProbesVec (N : ℕ) : SpinProbes N :=
@@ -271,17 +275,53 @@ theorem quantumFisher_ghzProbes (hN : 0 < N) :
   rw [variance, hexp, Complex.ofReal_zero, zero_smul, sub_zero, hsq]
   ring
 
+/-- The vector `(|↑⟩ + a |↓⟩)/√2` with `|a| = 1` is normalized. -/
+theorem norm_equatorial {a : ℂ} (ha : ‖a‖ = 1) :
+    ‖((√2 : ℝ) : ℂ)⁻¹ • (spinKet 0 + a • spinKet 1)‖ = 1 := by
+  have h : ‖spinKet 0 + a • spinKet 1‖ ^ 2 = 2 := by
+    rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+    simp [spinKet, ha]
+    norm_num
+  refine (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp ?_
+  rw [norm_smul, mul_pow, h, norm_inv, Complex.norm_real,
+    Real.norm_of_nonneg (Real.sqrt_nonneg _), inv_pow, Real.sq_sqrt zero_le_two, one_pow,
+    inv_mul_cancel₀ two_ne_zero]
+
+/-- The state `(|↑⟩ + a |↓⟩)/√2` of one spin with `|a| = 1`: its spin lies in the `x`-`y`
+plane. -/
+noncomputable def equatorialState (a : ℂ) (ha : ‖a‖ = 1) : State (EuclideanSpace ℂ (Fin 2)) :=
+  ⟨((√2 : ℝ) : ℂ)⁻¹ • (spinKet 0 + a • spinKet 1), norm_equatorial ha⟩
+
+/-- `⟨S_z⟩ = 0` in the states of the equator. -/
+theorem expectation_spinHalf_two_equatorialState {a : ℂ} (ha : ‖a‖ = 1) :
+    Foundations.expectation (spinHalf 2 : Op (EuclideanSpace ℂ (Fin 2)))
+      (equatorialState a ha).vec = 0 := by
+  have h : (spinHalf 2 : Op (EuclideanSpace ℂ (Fin 2))) (equatorialState a ha).vec
+      = ((√2 : ℝ) : ℂ)⁻¹ • ((2⁻¹ : ℂ) • (spinKet 0 - a • spinKet 1)) := by
+    change (spinHalf 2 : Op (EuclideanSpace ℂ (Fin 2)))
+      (((√2 : ℝ) : ℂ)⁻¹ • (spinKet 0 + a • spinKet 1)) = _
+    rw [map_smul, map_add, map_smul, spinHalf_two_spinKet, spinHalf_two_spinKet]
+    congr 1
+    norm_num
+    module
+  have h0 : ⟪spinKet 0 + a • spinKet 1, spinKet 0 - a • spinKet 1⟫_ℂ = 0 := by
+    have ha' : a * conj a = 1 := by
+      rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, ha, one_pow, Complex.ofReal_one]
+    simp [PiLp.inner_apply, Fin.sum_univ_two, spinKet, ha']
+  rw [Foundations.expectation, h]
+  change (⟪((√2 : ℝ) : ℂ)⁻¹ • (spinKet 0 + a • spinKet 1), _⟫_ℂ).re = 0
+  rw [inner_smul_left, inner_smul_right, inner_smul_right, h0, mul_zero, mul_zero, mul_zero,
+    Complex.zero_re]
+
+/-- `Var S_z = 1/4` in the states of the equator. -/
+theorem variance_spinHalf_two_equatorialState {a : ℂ} (ha : ‖a‖ = 1) :
+    variance (spinHalf 2 : Op (EuclideanSpace ℂ (Fin 2))) (equatorialState a ha).vec = 1 / 4 := by
+  rw [variance, expectation_spinHalf_two_equatorialState, Complex.ofReal_zero, zero_smul,
+    sub_zero, norm_spinHalf_apply, (equatorialState a ha).norm_vec]
+  norm_num
+
 /-- The state `(|↑⟩ + |↓⟩)/√2` of one spin. -/
-noncomputable def plusState : State (EuclideanSpace ℂ (Fin 2)) :=
-  ⟨((√2 : ℝ) : ℂ)⁻¹ • (spinKet 0 + spinKet 1), by
-    have h : ‖spinKet 0 + spinKet 1‖ ^ 2 = 2 := by
-      rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
-      simp [spinKet]
-      norm_num
-    refine (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp ?_
-    rw [norm_smul, mul_pow, h, norm_inv, Complex.norm_real,
-      Real.norm_of_nonneg (Real.sqrt_nonneg _), inv_pow, Real.sq_sqrt zero_le_two, one_pow,
-      inv_mul_cancel₀ two_ne_zero]⟩
+noncomputable def plusState : State (EuclideanSpace ℂ (Fin 2)) := equatorialState 1 norm_one
 
 /-- The product of the states `(|↑⟩ + |↓⟩)/√2` of `N` spins. -/
 noncomputable def plusProbes (N : ℕ) : State (SpinProbes N) := prodState fun _ => plusState
@@ -290,26 +330,9 @@ noncomputable def plusProbes (N : ℕ) : State (SpinProbes N) := prodState fun _
 theorem quantumFisher_plusProbes :
     quantumFisher (ofState (plusProbes N))
         (rotationDeriv (ofState (plusProbes N)) (collectiveSpin N 2 : Op (SpinProbes N))) = N := by
-  have hexp : Foundations.expectation (spinHalf 2 : Op (EuclideanSpace ℂ (Fin 2))) plusState.vec
-      = 0 := by
-    have h : (spinHalf 2 : Op (EuclideanSpace ℂ (Fin 2))) plusState.vec
-        = ((√2 : ℝ) : ℂ)⁻¹ • ((2⁻¹ : ℂ) • (spinKet 0 - spinKet 1)) := by
-      change (spinHalf 2 : Op (EuclideanSpace ℂ (Fin 2)))
-        (((√2 : ℝ) : ℂ)⁻¹ • (spinKet 0 + spinKet 1)) = _
-      rw [map_smul, map_add, spinHalf_two_spinKet, spinHalf_two_spinKet]
-      congr 1
-      norm_num
-      module
-    rw [Foundations.expectation, h]
-    change (⟪((√2 : ℝ) : ℂ)⁻¹ • (spinKet 0 + spinKet 1), _⟫_ℂ).re = 0
-    simp [PiLp.inner_apply, Fin.sum_univ_two, spinKet]
-  have hvar : variance (spinHalf 2 : Op (EuclideanSpace ℂ (Fin 2))) plusState.vec = 1 / 4 := by
-    rw [variance, hexp, Complex.ofReal_zero, zero_smul, sub_zero, norm_spinHalf_apply,
-      plusState.norm_vec]
-    norm_num
   rw [plusProbes, quantumFisher_ofState, collectiveSpin,
-    (variance_generator_prodState _ _).2, hvar, sum_const, card_univ, Fintype.card_fin,
-    nsmul_eq_mul]
+    (variance_generator_prodState _ _).2, plusState,
+    variance_spinHalf_two_equatorialState, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
   ring
 
 /-! ### Spin squeezing -/

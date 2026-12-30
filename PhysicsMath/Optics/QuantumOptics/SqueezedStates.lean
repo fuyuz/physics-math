@@ -15,7 +15,9 @@ even numbers of photons. Equality in Heisenberg's relation holds, among normaliz
 functions, exactly for the displaced Gaussians with a real width.
 
 Light with a reduced quadrature, fed into the unused port of an interferometer, was proposed by
-Caves to measure phases below the shot noise; that application is not proved here.
+Caves to measure phases below the shot noise; that application is not proved here. The precision
+with which the squeezed vacuum determines a displacement is in
+`QuantumMechanics/Metrology/Interferometry.lean`.
 
 ## Physical input
 The oscillator of `QuantumMechanics/HarmonicOscillator/Basic.lean`. No new postulate.

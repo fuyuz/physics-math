@@ -316,7 +316,7 @@ theorem integral_norm_sq_freeSchwartz (t : ℝ) (f : 𝓢(ℝ, ℂ)) :
   rw [fourier_freeSchwartz_apply, norm_mul, freePhase, Complex.norm_exp_ofReal_mul_I, one_mul]
 
 /-- `x ψ_t` has the same norm as `x f - i (ħt/m) f'`. -/
-private theorem integral_sq_mul_freeSchwartz_eq (t : ℝ) (f : 𝓢(ℝ, ℂ)) :
+theorem integral_sq_mul_freeSchwartz_eq (t : ℝ) (f : 𝓢(ℝ, ℂ)) :
     ∫ x, x ^ 2 * ‖freeSchwartz o t f x‖ ^ 2
       = ∫ x : ℝ, ‖(x : ℂ) * f x - Complex.I * (o.hbar * t / o.mass : ℝ) * deriv f x‖ ^ 2 := by
   set u := freeSchwartz o t f with hu
