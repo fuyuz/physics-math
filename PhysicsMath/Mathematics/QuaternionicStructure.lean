@@ -143,13 +143,17 @@ private theorem star_mulVec_star (A : Matrix n n ℂ) (x : n → ℂ) :
   funext i
   simp [mulVec, dotProduct]
 
+/-- `Θ² = c` if `W W̄ = c`. -/
+theorem matrixAntiunitary_sq {c : ℂ} (h : W * W.map (starRingEnd ℂ) = c • 1)
+    (x : EuclideanSpace ℂ n) : matrixAntiunitary W hW (matrixAntiunitary W hW x) = c • x := by
+  ext1
+  rw [matrixAntiunitary_apply, matrixAntiunitary_apply, star_mulVec_star, mulVec_mulVec, h,
+    smul_mulVec, one_mulVec, WithLp.ofLp_smul]
+
 /-- `Θ² = -1` if `W W̄ = -1`. -/
 theorem matrixAntiunitary_sq_neg (h : W * W.map (starRingEnd ℂ) = -1)
     (x : EuclideanSpace ℂ n) : matrixAntiunitary W hW (matrixAntiunitary W hW x) = -x := by
-  ext1
-  rw [matrixAntiunitary_apply, matrixAntiunitary_apply, star_mulVec_star, mulVec_mulVec, h,
-    neg_mulVec, one_mulVec]
-  rfl
+  rw [matrixAntiunitary_sq hW (c := -1) (by rw [h, neg_one_smul]), neg_one_smul]
 
 /-- **`Θ` commutes with the matrix `A`** exactly if `W Ā = A W`. -/
 theorem matrixAntiunitary_commute_iff (A : Matrix n n ℂ) :
@@ -175,6 +179,22 @@ theorem matrixAntiunitary_commute_iff (A : Matrix n n ℂ) :
   · intro h x
     ext1
     rw [(key x).1, (key x).2, h]
+
+/-- A unitary `W` with `W W̄ = -1` is antisymmetric. -/
+theorem transpose_eq_neg_of_sq_neg (hu : Wᴴ * W = 1)
+    (hsq : W * W.map (starRingEnd ℂ) = -1) : Wᵀ = -W := by
+  have h1 : W.map (starRingEnd ℂ) * Wᵀ = 1 := by
+    have h := congrArg (fun M => M.map (starRingEnd ℂ)) hu
+    simp only [Matrix.map_mul, Matrix.map_one _ (map_zero _) (map_one _)] at h
+    have e : Wᴴ.map (starRingEnd ℂ) = Wᵀ := by
+      ext i j
+      simp
+    rw [e] at h
+    exact mul_eq_one_comm.1 h
+  have h := congrArg (· * Wᵀ) hsq
+  simp only [Matrix.mul_assoc, h1, Matrix.mul_one, Matrix.neg_mul, Matrix.one_mul] at h
+  calc Wᵀ = -(-Wᵀ) := (neg_neg _).symm
+    _ = -W := by rw [← h]
 
 /-- **An idempotent that commutes with `Θ`** has an even trace: its range consists of pairs. -/
 theorem exists_trace_eq_two_mul_of_idempotent {E : Matrix n n ℂ} (hW : Wᴴ * W = 1)

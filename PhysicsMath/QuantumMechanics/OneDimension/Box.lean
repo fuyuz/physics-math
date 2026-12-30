@@ -162,7 +162,7 @@ theorem boxEnergy_zero_le_expectation (hm : 0 < m) (hL : 0 < L)
   exact Nat.zero_le n
 
 /-- **Revival**: after the time `4mL²/(πħ)` every state is exactly what it was at the start. -/
-theorem boxPropagator_revival (hm : 0 < m) (hħ : 0 < ħ) (hL : 0 < L)
+theorem boxPropagator_revival (hm : m ≠ 0) (hħ : ħ ≠ 0) (hL : 0 < L)
     (ψ : Lp ℂ 2 (volume.restrict (Ioc (0 : ℝ) L))) :
     propagator (sineBasis L hL) (boxEnergy m ħ L) ħ (4 * m * L ^ 2 / (π * ħ)) ψ = ψ := by
   apply (sineBasis L hL).repr.injective

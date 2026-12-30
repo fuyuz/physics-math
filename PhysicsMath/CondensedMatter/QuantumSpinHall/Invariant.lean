@@ -68,6 +68,15 @@ structure IsStripFrame (P : ℝ × ℝ → Matrix n n ℂ) (V : ℝ × ℝ → M
   /-- On the strip it is an orthonormal basis of the range of `P`. -/
   frame : ∀ x, ∀ y ∈ Icc a b, IsProjFrame (P (x, y)) (V (x, y))
 
+omit [DecidableEq n] in
+/-- A basis on the strip has period `2π` in `-k₁`. -/
+theorem IsStripFrame.periodic_neg {P : ℝ × ℝ → Matrix n n ℂ}
+    {V : ℝ × ℝ → Matrix n (Fin r × Fin 2) ℂ} {a b : ℝ} (hV : IsStripFrame P V a b) (x y : ℝ) :
+    V (-(x + 2 * π), y) = V (-x, y) := by
+  have h := hV.periodic (-(x + 2 * π)) y
+  rw [show -(x + 2 * π) + 2 * π = -x by ring] at h
+  exact h.symm
+
 /-- The **sewing matrix** `w(k₁) = V(-k₁, k₂)† W V̄(k₁, k₂)` on the line `k₂`. -/
 def sewing (W : Matrix n n ℂ) (V : ℝ × ℝ → Matrix n (Fin r × Fin 2) ℂ) (y x : ℝ) :
     Matrix (Fin r × Fin 2) (Fin r × Fin 2) ℂ :=
@@ -136,32 +145,13 @@ theorem IsStripFrame.isSewing (hV : IsStripFrame P V a b) (hP : IsKramersFamily 
     refine ((hV.continuous.comp (by fun_prop)).matrix_conjTranspose.matrix_mul
       continuous_const).matrix_mul ((hV.continuous.comp (by fun_prop)).matrix_map
         continuous_conj)
-  periodic x := by
-    have h : V (-(x + 2 * π), y) = V (-x, y) := by
-      have h := hV.periodic (-(x + 2 * π)) y
-      rw [show -(x + 2 * π) + 2 * π = -x by ring] at h
-      exact h.symm
-    rw [sewing, sewing, h, hV.periodic]
+  periodic x := by rw [sewing, sewing, hV.periodic_neg, hV.periodic]
   unitary x := by
     have h := isProjFrame_timeReversed hP hV hy hline x
-    have h' := hV.frame (-x) y hy
-    rw [sewing, Matrix.mul_assoc, conjTranspose_mul, conjTranspose_conjTranspose,
-      Matrix.mul_assoc, ← Matrix.mul_assoc (V (-x, y)), h'.proj, ← h.proj, Matrix.mul_assoc,
-      h.isometry, Matrix.mul_one, h.isometry]
+    rw [sewing, Matrix.mul_assoc]
+    exact (hV.frame (-x) y hy).conjTranspose_mul_unitary h
   neg x := by
-    have hsq : Wᵀ = -W := by
-      have h1 : W.map (starRingEnd ℂ) * Wᵀ = 1 := by
-        have h := congrArg (fun M => M.map (starRingEnd ℂ)) hP.unitary
-        simp only [Matrix.map_mul, Matrix.map_one _ (map_zero _) (map_one _)] at h
-        have e : Wᴴ.map (starRingEnd ℂ) = Wᵀ := by
-          ext i j
-          simp
-        rw [e] at h
-        exact mul_eq_one_comm.1 h
-      have h := congrArg (· * Wᵀ) hP.sq_neg
-      simp only [Matrix.mul_assoc, h1, Matrix.mul_one, Matrix.neg_mul, Matrix.one_mul] at h
-      calc Wᵀ = -(-Wᵀ) := (neg_neg _).symm
-        _ = -W := by rw [← h]
+    have hsq := transpose_eq_neg_of_sq_neg hP.unitary hP.sq_neg
     have h1 : ((V (x, y)).map (starRingEnd ℂ))ᵀ = (V (x, y))ᴴ := rfl
     have h2 : (V (-x, y))ᴴᵀ = (V (-x, y)).map (starRingEnd ℂ) := rfl
     rw [sewing, sewing, neg_neg, transpose_mul, transpose_mul, h1, h2, hsq, Matrix.neg_mul,
@@ -174,18 +164,10 @@ theorem z2Sign_eq_of_isStripFrame (hP : IsKramersFamily W P) (hV : IsStripFrame 
     (hV' : IsStripFrame P V' 0 π) : z2Sign W V = z2Sign W V' := by
   set g : ℝ × ℝ → Matrix (Fin r × Fin 2) (Fin r × Fin 2) ℂ := fun k => (V k)ᴴ * V' k with hg
   have hgc : Continuous g := hV.continuous.matrix_conjTranspose.matrix_mul hV'.continuous
-  have hVg : ∀ x, ∀ y ∈ Icc 0 π, V' (x, y) = V (x, y) * g (x, y) := fun x y hy => by
-    have h := hV.frame x y hy
-    have h' := hV'.frame x y hy
-    rw [hg]
-    simp only
-    rw [← Matrix.mul_assoc, h.proj, ← h'.proj, Matrix.mul_assoc, h'.isometry, Matrix.mul_one]
-  have hgu : ∀ x, ∀ y ∈ Icc 0 π, (g (x, y))ᴴ * g (x, y) = 1 := fun x y hy => by
-    have h := hV'.frame x y hy
-    have e : (g (x, y))ᴴ * g (x, y) = (V (x, y) * g (x, y))ᴴ * (V (x, y) * g (x, y)) := by
-      conv_rhs => rw [conjTranspose_mul, Matrix.mul_assoc (g (x, y))ᴴ,
-        ← Matrix.mul_assoc (V (x, y))ᴴ, (hV.frame x y hy).isometry, Matrix.one_mul]
-    rw [e, ← hVg x y hy, h.isometry]
+  have hVg : ∀ x, ∀ y ∈ Icc 0 π, V' (x, y) = V (x, y) * g (x, y) := fun x y hy =>
+    ((hV.frame x y hy).mul_conjTranspose_mul (hV'.frame x y hy)).symm
+  have hgu : ∀ x, ∀ y ∈ Icc 0 π, (g (x, y))ᴴ * g (x, y) = 1 := fun x y hy =>
+    (hV.frame x y hy).conjTranspose_mul_unitary (hV'.frame x y hy)
   have hgp : ∀ y, Function.Periodic (fun x => g (x, y)) (2 * π) := fun y x => by
     simp only [hg, hV.periodic, hV'.periodic]
   have h0 : (0 : ℝ) ∈ Icc 0 π := left_mem_Icc.2 Real.pi_pos.le
@@ -215,10 +197,7 @@ theorem z2Sign_eq_of_isStripFrame (hP : IsKramersFamily W P) (hV : IsStripFrame 
         have := hgp (projIcc 0 π Real.pi_pos.le y : ℝ) x
         simp only at this ⊢
         rw [this])
-      (fun k h => by
-        have := congrArg det (hgu k.1 _ (hclamp k.2))
-        rw [det_mul, h, mul_zero, det_one] at this
-        exact zero_ne_one this) 0 π
+      (fun k => det_ne_zero_of_left_inverse (hgu k.1 _ (hclamp k.2))) 0 π
     simpa only [projIcc_of_mem Real.pi_pos.le h0, projIcc_of_mem Real.pi_pos.le hπ] using h
   rw [z2Sign, z2Sign, hline 0 h0 (Or.inl rfl), hline π hπ (Or.inr rfl), ← hw]
   set m := loopWinding (fun x => (g (x, 0)).det)

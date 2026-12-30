@@ -61,6 +61,12 @@ theorem abs_apply_le_sqrt_frobeniusSq (B : Matrix (Fin 3) (Fin 3) ℝ) (i j : Fi
   exact Finset.single_le_sum (f := fun l => B i l ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ j)
 
 @[fun_prop]
+theorem continuous_frobeniusSq : Continuous frobeniusSq := by
+  unfold frobeniusSq
+  exact continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ =>
+    (continuous_id.matrix_elem i j).pow 2
+
+@[fun_prop]
 theorem continuous_quadraticForm (B : Matrix (Fin 3) (Fin 3) ℝ) :
     Continuous (quadraticForm B) := by
   unfold quadraticForm

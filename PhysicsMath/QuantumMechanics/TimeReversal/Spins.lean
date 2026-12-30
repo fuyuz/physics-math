@@ -72,16 +72,6 @@ private theorem spinFlip_map_conj : spinFlip.map (starRingEnd ℂ) = spinFlip :=
   ext a b
   fin_cases a <;> fin_cases b <;> simp [spinFlip]
 
-private theorem conjTranspose_tensorMatrix (M : Fin N → Matrix (Fin 2) (Fin 2) ℂ) :
-    (tensorMatrix M)ᴴ = tensorMatrix fun i => (M i)ᴴ := by
-  ext a b
-  simp [tensorMatrix_apply, conjTranspose_apply]
-
-private theorem map_conj_tensorMatrix (M : Fin N → Matrix (Fin 2) (Fin 2) ℂ) :
-    (tensorMatrix M).map (starRingEnd ℂ) = tensorMatrix fun i => (M i).map (starRingEnd ℂ) := by
-  ext a b
-  simp [tensorMatrix_apply]
-
 theorem conjTranspose_spinReversalMatrix_mul :
     (spinReversalMatrix ι N)ᴴ * spinReversalMatrix ι N = 1 := by
   rw [spinReversalMatrix, conjTranspose_kronecker, conjTranspose_tensorMatrix,
@@ -93,20 +83,16 @@ theorem spinReversalMatrix_mul_map_conj :
     spinReversalMatrix ι N * (spinReversalMatrix ι N).map (starRingEnd ℂ) = (-1 : ℂ) ^ N • 1 := by
   have hW : (spinReversalMatrix ι N).map (starRingEnd ℂ) = spinReversalMatrix ι N := by
     ext ⟨o, a⟩ ⟨o', b⟩
-    have h := congrFun (congrFun (map_conj_tensorMatrix N fun _ => spinFlip) a) b
+    have h := congrFun (congrFun (map_tensorMatrix (starRingEnd ℂ) fun _ : Fin N => spinFlip) a) b
     simp only [spinFlip_map_conj, map_apply] at h
     simp only [spinReversalMatrix, map_apply, kroneckerMap_apply, map_mul, h, Matrix.one_apply]
     split_ifs <;> simp
   have hs : tensorMatrix (fun _ : Fin N => (-1 : Matrix (Fin 2) (Fin 2) ℂ))
       = (-1 : ℂ) ^ N • (1 : Matrix (Fin N → Fin 2) (Fin N → Fin 2) ℂ) := by
-    rw [← tensorMatrix_one]
-    ext a b
-    have h : ∀ i, (-1 : Matrix (Fin 2) (Fin 2) ℂ) (a i) (b i)
-        = -1 * (1 : Matrix (Fin 2) (Fin 2) ℂ) (a i) (b i) := fun i => by
-      rw [Matrix.neg_apply, neg_one_mul]
-    rw [Matrix.smul_apply, tensorMatrix_apply, tensorMatrix_apply,
-      Finset.prod_congr rfl fun i _ => h i, Finset.prod_mul_distrib, Finset.prod_const,
-      Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+    have h := tensorMatrix_smul (fun _ : Fin N => (-1 : ℂ))
+      (fun _ => (1 : Matrix (Fin 2) (Fin 2) ℂ))
+    simpa only [neg_one_smul, tensorMatrix_one, Finset.prod_const, Finset.card_univ,
+      Fintype.card_fin] using h
   rw [hW, spinReversalMatrix, ← mul_kronecker_mul, ← tensorMatrix_mul, Matrix.one_mul]
   simp only [spinFlip_mul_self, hs, kronecker_smul, one_kronecker_one]
 
@@ -118,15 +104,7 @@ noncomputable def spinReversal :
 /-- **`Θ² = (-1)^N`**. -/
 theorem spinReversal_sq (x : EuclideanSpace ℂ (ι × (Fin N → Fin 2))) :
     spinReversal ι N (spinReversal ι N x) = (-1 : ℂ) ^ N • x := by
-  have h : ∀ y : EuclideanSpace ℂ (ι × (Fin N → Fin 2)), (spinReversal ι N y).ofLp
-      = spinReversalMatrix ι N *ᵥ star y.ofLp := fun _ => rfl
-  ext1
-  have hs : ∀ (A : Matrix (ι × (Fin N → Fin 2)) (ι × (Fin N → Fin 2)) ℂ) v,
-      star (A *ᵥ star v) = A.map (starRingEnd ℂ) *ᵥ v := fun A v => by
-    funext i
-    simp [mulVec, dotProduct]
-  rw [h, h, hs, mulVec_mulVec, spinReversalMatrix_mul_map_conj, smul_mulVec, one_mulVec,
-    WithLp.ofLp_smul]
+  exact matrixAntiunitary_sq _ (spinReversalMatrix_mul_map_conj ι N) x
 
 /-- **Kramers' degeneracy**: every energy level of an odd number of electrons with a Hamiltonian
 that commutes with time reversal, `W H̄ = H W`, has even dimension. -/
@@ -158,7 +136,8 @@ theorem spinReversalMatrix_mul_spinOperator (i : Fin N) (a : Fin 3) :
   have h2 : tensorMatrix (fun _ : Fin N => spinFlip)
         * (spinOperator N i a).map (starRingEnd ℂ)
       = -(spinOperator N i a * tensorMatrix fun _ : Fin N => spinFlip) := by
-    rw [spinOperator, map_conj_tensorMatrix, ← tensorMatrix_mul, ← tensorMatrix_mul]
+    rw [spinOperator, map_tensorMatrix,
+      ← tensorMatrix_mul, ← tensorMatrix_mul]
     ext x y
     have h : ∀ j, (spinFlip * (if j = i then pauliSigma a else 1).map (starRingEnd ℂ)) (x j) (y j)
         = (if j = i then -1 else 1)

@@ -34,6 +34,10 @@ variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
 /-- The probability that exactly the coins in `S` come up heads. -/
 def coinWeight (p : ι → R) (S : Finset ι) : R := (∏ i ∈ S, p i) * ∏ i ∈ Sᶜ, (1 - p i)
 
+theorem map_coinWeight {R' : Type*} [CommRing R'] (f : R →+* R') (p : ι → R) (S : Finset ι) :
+    f (coinWeight p S) = coinWeight (fun i => f (p i)) S := by
+  simp only [coinWeight, map_mul, map_prod, map_sub, map_one]
+
 /-- The probability of `n` heads. -/
 def coinDistribution (p : ι → R) (n : ℕ) : R := ∑ S with S.card = n, coinWeight p S
 

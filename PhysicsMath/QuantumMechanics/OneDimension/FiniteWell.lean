@@ -49,16 +49,6 @@ def finiteWell (m : ℝ) (hm : 0 < m) (V₀ a : ℝ) (ha : 0 < a) : Scatterer wh
 
 variable {m V₀ a ħ E : ℝ} (hm : 0 < m) (ha : 0 < a)
 
-/-- The values at the right end of the solution with `ψ(-a) = c`, `ψ'(-a) = κc`. -/
-private theorem data_right {ψ φ η ξ : ℝ → ℂ} {c : ℝ}
-    (h : (finiteWell m hm V₀ a ha).IsState ħ E ψ φ) (h' : IsSecondOrderSolution (fun _ => c) η ξ)
-    (hc : c = 2 * m / ħ ^ 2 * (-V₀ - E)) (h0 : ψ (-a) = η (-a)) (h1 : φ (-a) = ξ (-a)) :
-    ψ a = η a ∧ φ a = ξ a := by
-  exact IsSecondOrderSolution.eqOn_Icc_of_eq_left h h'
-    ((finiteWell m hm V₀ a ha).isRegularCoefficient_coefficient ħ E) (b := -a) (c := a)
-    ((finiteWell m hm V₀ a ha).waveCoefficient_of_inner_eq ħ E (fun _ => rfl) hc)
-    h0 h1 a ⟨by linarith, le_rfl⟩
-
 /-- A bound state of energy `E < 0` is a nonzero state with the two conditions at the ends. -/
 private theorem isBoundEnergy_iff_ends (hħ : 0 < ħ) (hE : E < 0) :
     (finiteWell m hm V₀ a ha).IsBoundEnergy ħ E ↔
@@ -115,8 +105,13 @@ private theorem isBoundEnergy_iff_det (hħ : 0 < ħ) (hE : E < 0) :
     rcases hV.lt_or_eq with hV | hV
     · set μ := √(2 * m * -(E + V₀)) / ħ with hμd
       have hμ : 0 < μ := div_pos (sqrt_pos.2 (by nlinarith)) hħ
-      obtain ⟨e0, e1⟩ := data_right hm ha h (isSecondOrderSolution_cosh (-a) 1 (κ : ℂ) hμ.ne')
-        (by rw [hμd, div_pow, sq_sqrt (by nlinarith)]; ring) (by simp [h0]) (by simp [h1])
+      obtain ⟨e0, e1⟩ := h.eq_of_inner_eq (V := -V₀)
+        (isSecondOrderSolution_cosh (-a) 1 (κ : ℂ) hμ.ne')
+        (fun _ => rfl) (by rw [hμd, div_pow, sq_sqrt (by nlinarith)]
+                           simp only [hS, finiteWell]
+                           ring)
+        (.inl rfl) (by simp [h0, hS, finiteWell]) (by simp [h1, hS, finiteWell])
+        a ⟨S.left_le_right, le_rfl⟩
       rw [e0, e1, len] at h2
       have C := cosh_pos (μ * (2 * a))
       have Sp : 0 < sinh (μ * (2 * a)) := sinh_pos_iff.2 (by positivity)
@@ -128,8 +123,9 @@ private theorem isBoundEnergy_iff_det (hħ : 0 < ħ) (hE : E < 0) :
       have : 0 < μ * sinh (μ * (2 * a)) + κ * cosh (μ * (2 * a)) := by positivity
       have : 0 < κ * (cosh (μ * (2 * a)) + κ * (sinh (μ * (2 * a)) / μ)) := by positivity
       linarith
-    · obtain ⟨e0, e1⟩ := data_right hm ha h (isSecondOrderSolution_affine (-a) 1 (κ : ℂ))
-        (by rw [show -V₀ - E = 0 by linarith, mul_zero]) (by simp [h0]) (by simp [h1])
+    · obtain ⟨e0, e1⟩ := h.eq_of_inner_eq (V := -V₀) (isSecondOrderSolution_affine (-a) 1 (κ : ℂ))
+        (fun _ => rfl) (by rw [show -V₀ - E = 0 by linarith, mul_zero]) (.inl rfl)
+        (by simp [h0, hS, finiteWell]) (by simp [h1, hS, finiteWell]) a ⟨S.left_le_right, le_rfl⟩
       rw [e0, e1, len] at h2
       have real : κ = -κ * (1 + κ * (2 * a)) := by
         apply Complex.ofReal_injective
@@ -145,8 +141,9 @@ private theorem isBoundEnergy_iff_det (hħ : 0 < ħ) (hE : E < 0) :
       ψ a = ((cos (2 * (q * a)) + κ * (sin (2 * (q * a)) / q) : ℝ) : ℂ) ∧
         φ a = ((-(q * sin (2 * (q * a))) + κ * cos (2 * (q * a)) : ℝ) : ℂ) := by
     intro ψ φ h h0 h1
-    obtain ⟨e0, e1⟩ := data_right hm ha h (isSecondOrderSolution_cos (-a) 1 (κ : ℂ) hq.ne')
-      hq2 (by simp [h0]) (by simp [h1])
+    obtain ⟨e0, e1⟩ := h.eq_of_inner_eq (V := -V₀) (isSecondOrderSolution_cos (-a) 1 (κ : ℂ) hq.ne')
+      (fun _ => rfl) hq2 (.inl rfl) (by simp [h0, hS, finiteWell]) (by simp [h1, hS, finiteWell])
+      a ⟨S.left_le_right, le_rfl⟩
     have arg : q * (2 * a) = 2 * (q * a) := by ring
     rw [e0, e1, len, arg]
     push_cast

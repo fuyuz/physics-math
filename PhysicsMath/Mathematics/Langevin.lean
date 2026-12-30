@@ -164,6 +164,16 @@ theorem langevin_lt_one (x : ℝ) : langevin x < 1 := by
   rw [he, sub_pos] at h
   rwa [langevin_eq_div, div_lt_one (expMoment_zero_pos x)]
 
+/-- `L` is odd. -/
+theorem langevin_neg (x : ℝ) : langevin (-x) = -langevin x := by
+  simp only [langevin, cosh_neg, sinh_neg, inv_neg, div_neg]
+  ring
+
+theorem neg_one_lt_langevin (x : ℝ) : -1 < langevin x := by
+  have := langevin_lt_one (-x)
+  rw [langevin_neg] at this
+  linarith
+
 /-- `L(x) → 1` for large `x`. -/
 theorem tendsto_langevin_atTop : Tendsto langevin atTop (𝓝 1) := by
   have h2 : Tendsto (fun x : ℝ => exp (-x) * exp (-x)) atTop (𝓝 0) := by

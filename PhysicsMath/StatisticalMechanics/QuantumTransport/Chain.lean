@@ -107,6 +107,13 @@ theorem conj_chainWave (k : ℝ) (n : ℤ) : conj (chainWave k n) = chainWave (-
   push_cast
   ring
 
+private theorem chainWave_mul_neg (k : ℝ) (n : ℤ) : chainWave k n * chainWave (-k) n = 1 := by
+  rw [chainWave_neg, ← chainWave_add, add_neg_cancel, chainWave_zero]
+
+private theorem chainWave_sub_one (k : ℝ) (n : ℤ) :
+    chainWave k (n - 1) = chainWave k n * chainWave (-k) 1 := by
+  rw [sub_eq_add_neg, chainWave_add, chainWave_neg]
+
 /-- `e^{ik} ≠ e^{-ik}` inside the band. -/
 private theorem chainWave_one_sub_ne (hk : k ∈ Set.Ioo 0 π) :
     chainWave k 1 - chainWave (-k) 1 ≠ 0 := by
@@ -131,9 +138,7 @@ private theorem free_wave (J k : ℝ) (A B : ℂ) (n : ℤ) :
     -(J : ℂ) * ((A * chainWave k (n + 1) + B * chainWave (-k) (n + 1))
         + (A * chainWave k (n - 1) + B * chainWave (-k) (n - 1)))
       = (chainEnergy J k : ℂ) * (A * chainWave k n + B * chainWave (-k) n) := by
-  have h1 : ∀ q : ℝ, chainWave q (n - 1) = chainWave q n * chainWave (-q) 1 := fun q => by
-    rw [sub_eq_add_neg, chainWave_add, chainWave_neg]
-  simp only [chainWave_add, h1, neg_neg, chainEnergy_eq]
+  simp only [chainWave_add, chainWave_sub_one, neg_neg, chainEnergy_eq]
   ring
 
 /-! ### Solutions of the recursion -/
@@ -169,27 +174,21 @@ private theorem exists_left_amplitudes (hJ : J ≠ 0) (hk : k ∈ Set.Ioo 0 π)
   set a : ℂ := (p * chainWave k 1 - q) / (chainWave k 1 - chainWave (-k) 1) with ha
   set b : ℂ := (q - p * chainWave (-k) 1) / (chainWave k 1 - chainWave (-k) 1) with hb
   refine ⟨a * chainWave (-k) N, b * chainWave k N, ?_⟩
-  have h1 : chainWave k 1 * chainWave (-k) 1 = 1 := by
-    rw [chainWave_neg, ← chainWave_add, add_neg_cancel, chainWave_zero]
-  have hinv : ∀ (q' : ℝ) (n : ℤ), chainWave q' n * chainWave (-q') n = 1 := fun q' n => by
-    rw [chainWave_neg, ← chainWave_add, add_neg_cancel, chainWave_zero]
   set w : ℤ → ℂ := fun n => a * chainWave (-k) N * chainWave k n
     + b * chainWave k N * chainWave (-k) n with hw
   have hwN : w N = p := by
-    have h2 := hinv k N
+    have h2 := chainWave_mul_neg k N
     have hab : a + b = p := by
       rw [ha, hb, ← add_div, div_eq_iff hd]
       ring
     simp only [hw]
     linear_combination (a + b) * h2 + hab
   have hwN1 : w (N - 1) = q := by
-    have h2 := hinv k N
-    have h3 : ∀ q' : ℝ, chainWave q' (N - 1) = chainWave q' N * chainWave (-q') 1 := fun q' => by
-      rw [sub_eq_add_neg, chainWave_add, chainWave_neg]
+    have h2 := chainWave_mul_neg k N
     have hab : a * chainWave (-k) 1 + b * chainWave k 1 = q := by
       rw [ha, hb, div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, div_eq_iff hd]
       ring
-    simp only [hw, h3, neg_neg]
+    simp only [hw, chainWave_sub_one, neg_neg]
     linear_combination (a * chainWave (-k) 1 + b * chainWave k 1) * h2 + hab
   have key : ∀ m : ℕ, ψ (N - m) = w (N - m) ∧ ψ (N - m - 1) = w (N - m - 1) := by
     intro m
@@ -294,8 +293,7 @@ theorem amplitudes_wronskian (hJ : J ≠ 0) (hk : k ∈ Set.Ioo 0 π) {E : ℝ}
           * (a' * chainWave k n + b' * chainWave (-k) n)
       = -((a * b' - b * a') * (chainWave k 1 - chainWave (-k) 1)) := by
     intro a b a' b' n
-    have h1 : chainWave k n * chainWave (-k) n = 1 := by
-      rw [chainWave_neg, ← chainWave_add, add_neg_cancel, chainWave_zero]
+    have h1 := chainWave_mul_neg k n
     simp only [chainWave_add]
     linear_combination (-((a * b' - b * a') * (chainWave k 1 - chainWave (-k) 1))) * h1
   have hw := wronskian_const hJ hψ hφ (-(M : ℤ) - 1) M

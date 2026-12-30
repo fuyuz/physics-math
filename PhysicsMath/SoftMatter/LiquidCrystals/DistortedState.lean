@@ -114,46 +114,14 @@ private theorem distorted_of_modulus (hk0 : 0 < k) (hk : k ^ 2 < 1) {q : ℝ} (h
     rw [distortedProfile, abs_le, ← arcsin_neg]
     exact ⟨monotone_arcsin (abs_le.1 h1).1, monotone_arcsin (abs_le.1 h1).2⟩
 
-/-- `k ↦ F(π/2, k)` is continuous below one. -/
-private theorem continuousOn_quarterPeriod {b : ℝ} (hb : b < 1) :
-    ContinuousOn (fun k => ellipticF k (π / 2)) (Icc 0 b) := by
-  refine continuousOn_iff_continuous_domRestrict.2 ?_
-  have h : Continuous ↿(fun (k : Icc (0 : ℝ) b) (ψ : ℝ) => (√(1 - (k : ℝ) ^ 2 * sin ψ ^ 2))⁻¹) := by
-    refine (by fun_prop : Continuous fun p : Icc (0 : ℝ) b × ℝ =>
-      √(1 - (p.1 : ℝ) ^ 2 * sin p.2 ^ 2)).inv₀ fun p => (sqrt_pos.2 (sub_pos.2 ?_)).ne'
-    refine (mul_le_of_le_one_right (sq_nonneg _) (sin_sq_le_one _)).trans_lt ?_
-    exact pow_lt_one₀ p.1.2.1 (p.1.2.2.trans_lt hb) two_ne_zero
-  exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' h 0 (π / 2)
-
-private theorem quarterPeriod_zero : ellipticF 0 (π / 2) = π / 2 := by
-  simp [ellipticF]
-
-/-- The quarter period of a modulus `k ≠ 0` exceeds `π/2`. -/
-private theorem pi_div_two_lt_quarterPeriod (hk0 : 0 < k) (hk : k ^ 2 < 1) :
-    π / 2 < ellipticF k (π / 2) := by
-  have hpos : ∀ ψ, 0 < 1 - k ^ 2 * sin ψ ^ 2 := fun ψ =>
-    sub_pos.2 ((mul_le_of_le_one_right (sq_nonneg k) (sin_sq_le_one ψ)).trans_lt hk)
-  have hc : Continuous fun ψ => (√(1 - k ^ 2 * sin ψ ^ 2))⁻¹ :=
-    (by fun_prop : Continuous fun ψ => √(1 - k ^ 2 * sin ψ ^ 2)).inv₀
-      fun ψ => (sqrt_pos.2 (hpos ψ)).ne'
-  have hπ := pi_div_two_pos
-  have h := intervalIntegral.integral_lt_integral_of_continuousOn_of_le_of_exists_lt hπ
-    (continuousOn_const (c := (1 : ℝ))) hc.continuousOn
-    (fun ψ _ => (one_le_inv₀ (sqrt_pos.2 (hpos ψ))).2
-      (sqrt_le_one.2 (sub_le_self _ (mul_nonneg (sq_nonneg k) (sq_nonneg _)))))
-    ⟨π / 2, ⟨hπ.le, le_rfl⟩, (one_lt_inv₀ (sqrt_pos.2 (hpos _))).2 (by
-      rw [sqrt_lt' one_pos, sin_pi_div_two]
-      nlinarith [pow_pos hk0 2])⟩
-  simpa [ellipticF] using h
-
 /-- For every `M > π/2` and every `b` with `F(π/2, b) > M` there is a modulus in `(0, b)` with the
 quarter period `M`. -/
 private theorem exists_modulus {M b : ℝ} (hM : π / 2 < M) (hb0 : 0 ≤ b) (hb : b < 1)
     (h : M < ellipticF b (π / 2)) : ∃ k ∈ Ioo 0 b, ellipticF k (π / 2) = M := by
   have h1 : M ∈ Ioo (ellipticF 0 (π / 2)) (ellipticF b (π / 2)) := by
-    rw [quarterPeriod_zero]
+    rw [ellipticF_zero_modulus]
     exact ⟨hM, h⟩
-  exact intermediate_value_Ioo hb0 (continuousOn_quarterPeriod hb) h1
+  exact intermediate_value_Ioo hb0 (continuousOn_ellipticF_modulus hb _) h1
 
 private theorem criticalField_lt_iff (hK : 0 < K) (hχ : 0 < χ) (hd : 0 < d) :
     criticalField K χ d < H ↔ π < H * √(χ / K) * d := by
@@ -225,7 +193,7 @@ theorem exists_distorted_solution_small (hK : 0 < K) (hχ : 0 < χ) (hd : 0 < d)
   have hb0 : 0 < b := sin_pos_of_pos_of_lt_pi (by positivity) (by linarith)
   have hbh : b ≤ 1 / 2 := (sin_le (by positivity)).trans (by linarith)
   have hb2 : b ^ 2 < 1 := pow_lt_one₀ hb0.le (by linarith) two_ne_zero
-  have hF := pi_div_two_lt_quarterPeriod hb0 hb2
+  have hF := pi_div_two_lt_ellipticF hb0.ne' hb2
   refine ⟨(2 * ellipticF b (π / 2) - π) / (c * d),
     div_pos (by linarith) (mul_pos hc0 hd), fun H hH hH' => ?_⟩
   set q := H * c with hq

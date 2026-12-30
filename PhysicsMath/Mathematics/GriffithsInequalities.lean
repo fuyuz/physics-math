@@ -5,6 +5,7 @@ public import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Data.Fintype.BigOperators
+public import PhysicsMath.Mathematics.SignValue
 
 /-!
 # Griffiths' inequalities for characters of a finite group
@@ -16,7 +17,6 @@ the Griffiths–Kelly–Sherman inequalities and their consequences in this gene
 algebra; no physical assumption is used.
 
 ## Main definitions
-- `signValue`: the value `±1 : ℝ` of a sign `ℤˣ`
 - `setChar`: the product of the spins in a set, as a character of the configurations
 - `characterWeight`, `characterExpect`: the weight and the expectation value
 
@@ -41,20 +41,6 @@ open Real Finset
 
 namespace PhysicsMath.Mathematics
 
-/-- The value `±1` of a sign, as a real number. -/
-def signValue : ℤˣ →* ℝ :=
-  (Int.castRingHom ℝ).toMonoidHom.comp (Units.coeHom ℤ)
-
-@[simp] theorem signValue_one : signValue 1 = 1 := map_one _
-
-@[simp] theorem signValue_neg_one : signValue (-1) = -1 := by simp [signValue]
-
-@[simp] theorem signValue_neg (u : ℤˣ) : signValue (-u) = -signValue u := by
-  rcases Int.units_eq_one_or u with rfl | rfl <;> simp
-
-theorem signValue_eq_or (u : ℤˣ) : signValue u = 1 ∨ signValue u = -1 := by
-  rcases Int.units_eq_one_or u with rfl | rfl <;> simp
-
 /-- The product `σ_A` of the spins in `A`, as a character of the spin configurations. -/
 def setChar {V : Type*} (A : Finset V) : (V → ℤˣ) →* ℤˣ :=
   ∏ v ∈ A, Pi.evalMonoidHom (fun _ : V => ℤˣ) v
@@ -62,13 +48,6 @@ def setChar {V : Type*} (A : Finset V) : (V → ℤˣ) →* ℤˣ :=
 theorem setChar_apply {V : Type*} (A : Finset V) (σ : V → ℤˣ) :
     setChar A σ = ∏ v ∈ A, σ v := by
   simp [setChar, MonoidHom.finsetProd_apply]
-
-/-- `exp (k s) = cosh k + sinh k · s` for `s = ±1`. -/
-theorem exp_mul_signValue (k : ℝ) (u : ℤˣ) :
-    exp (k * signValue u) = cosh k + sinh k * signValue u := by
-  rcases Int.units_eq_one_or u with rfl | rfl
-  · simp [cosh_add_sinh]
-  · simp [← sub_eq_add_neg, cosh_sub_sinh]
 
 variable {G : Type*} [Group G] [Fintype G]
 

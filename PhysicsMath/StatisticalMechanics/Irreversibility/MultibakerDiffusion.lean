@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Integral.Prod
+public import PhysicsMath.Mathematics.IntervalHalves
 public import PhysicsMath.Mathematics.SymmetricWalk
 public import PhysicsMath.StatisticalMechanics.Irreversibility.Multibaker
 

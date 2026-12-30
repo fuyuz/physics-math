@@ -27,6 +27,7 @@ Only continuity is used. Pure mathematics; no physical assumption is used.
 - `transportFrame Q V`: `Q V (V†QV)^{-1/2}`
 
 ## Main results
+- `IsProjFrame.conjTranspose_mul_unitary`: two frames of a projection differ by a unitary matrix
 - `exists_isProjFrame`: every orthogonal projection has an orthonormal frame
 - `isProjFrame_transport`: `transportFrame Q V` is a frame of `Q` if `‖Q - V V†‖ < 1`
 - `exists_frame_extension`: a continuous frame along `a` extends to a continuous frame of
@@ -52,6 +53,43 @@ structure IsProjFrame (Q : Matrix n n ℂ) (V : Matrix n ι ℂ) : Prop where
   isometry : Vᴴ * V = 1
   /-- They span the range of `Q`. -/
   proj : V * Vᴴ = Q
+
+section Frames
+
+variable {Q : Matrix n n ℂ} {A B : Matrix n ι ℂ}
+
+omit [DecidableEq n] in
+/-- A second frame of the same projection is the first one times `A†B`. -/
+theorem IsProjFrame.mul_conjTranspose_mul (hA : IsProjFrame Q A) (hB : IsProjFrame Q B) :
+    A * (Aᴴ * B) = B := by
+  rw [← Matrix.mul_assoc, hA.proj, ← hB.proj, Matrix.mul_assoc, hB.isometry, Matrix.mul_one]
+
+omit [DecidableEq n] in
+/-- The change of basis `A†B` between two frames of the same projection is unitary. -/
+theorem IsProjFrame.conjTranspose_mul_unitary (hA : IsProjFrame Q A) (hB : IsProjFrame Q B) :
+    (Aᴴ * B)ᴴ * (Aᴴ * B) = 1 := by
+  rw [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
+    hA.mul_conjTranspose_mul hB, hB.isometry]
+
+/-- A frame `F` of `Q` gives the frame `U F` of `U Q U†` for unitary `U`. -/
+theorem IsProjFrame.unitary_conj {U : Matrix n n ℂ} (h : IsProjFrame Q A) (hU : Uᴴ * U = 1) :
+    IsProjFrame (U * Q * Uᴴ) (U * A) := by
+  refine ⟨?_, ?_⟩
+  · rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Uᴴ, hU, Matrix.one_mul,
+      h.isometry]
+  · rw [conjTranspose_mul, ← h.proj]
+    simp only [Matrix.mul_assoc]
+
+omit [DecidableEq n] in
+/-- The complex conjugate of a frame of `Q` is a frame of the conjugate of `Q`. -/
+theorem IsProjFrame.map_conj (h : IsProjFrame Q A) :
+    IsProjFrame (Q.map (starRingEnd ℂ)) (A.map (starRingEnd ℂ)) := by
+  have hc : (A.map (starRingEnd ℂ))ᴴ = Aᴴ.map (starRingEnd ℂ) := rfl
+  refine ⟨?_, ?_⟩
+  · rw [hc, ← Matrix.map_mul, h.isometry, Matrix.map_one _ (map_zero _) (map_one _)]
+  · rw [hc, ← Matrix.map_mul, h.proj]
+
+end Frames
 
 /-- Every orthogonal projection of rank `card ι` has an orthonormal frame with the columns
 `ι`. -/

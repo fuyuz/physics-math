@@ -54,18 +54,6 @@ variable {ι : Type*} [Fintype ι] [LinearOrder ι] {u : Matrix ι ι ℂ} {M : 
 /-- The initial occupation matrix `n = diag (p i)`. -/
 def fillingMatrix (p : ι → ℝ) : Matrix ι ι ℂ := diagonal fun i => (p i : ℂ)
 
-/-- The one-particle matrix `Z`: multiplication by `z` on the modes `M` of the lead. -/
-def countingMatrix (M : Finset ι) (z : ℂ) : Matrix ι ι ℂ :=
-  diagonal fun i => if i ∈ M then z else 1
-
-omit [Fintype ι] in
-theorem exteriorMatrix_countingMatrix (M : Finset ι) (z : ℂ) :
-    exteriorMatrix (countingMatrix M z) = diagonal fun S : Finset ι => z ^ (S ∩ M).card := by
-  rw [countingMatrix, exteriorMatrix_diagonal]
-  congr 1
-  funext S
-  rw [prod_ite_mem, prod_const]
-
 /-- The projection on the configurations with `m` fermions in the modes `M`. -/
 def countProjector (M : Finset ι) (m : ℕ) : Matrix (Finset ι) (Finset ι) ℂ :=
   diagonal fun S => if (S ∩ M).card = m then 1 else 0
@@ -80,17 +68,12 @@ noncomputable def jointProbability (p : ι → ℝ) (u : Matrix ι ι ℂ) (M : 
 noncomputable def pathWeight (p : ι → ℝ) (u : Matrix ι ι ℂ) (x : Finset ι × Finset ι) : ℝ :=
   coinWeight p x.1 * Complex.normSq (exteriorMatrix u x.2 x.1)
 
-private theorem coinWeight_ofReal (p : ι → ℝ) (S : Finset ι) :
-    coinWeight (fun i => (p i : ℂ)) S = ((coinWeight p S : ℝ) : ℂ) := by
-  simp only [coinWeight, Complex.ofReal_mul, Complex.ofReal_prod, Complex.ofReal_sub,
-    Complex.ofReal_one]
-
 theorem fermionState_fillingMatrix (p : ι → ℝ) :
     fermionState (fillingMatrix p) = diagonal fun S => ((coinWeight p S : ℝ) : ℂ) := by
   rw [fillingMatrix, fermionState_diagonal]
   congr 1
   funext S
-  exact coinWeight_ofReal p S
+  exact (map_coinWeight Complex.ofRealHom p S).symm
 
 /-- The joint probability is the sum of the weights of the pairs of configurations with these
 numbers of fermions in `M`. -/
@@ -238,12 +221,8 @@ theorem jointProbability_eq_coinDistribution (hu : uᴴ * u = 1) (hp : ∀ i ∈
     · rw [hp i hi, Complex.ofReal_zero, zero_mul]
     · rw [mul_one]
   have hZ : countingMatrix M z = 1 + (z - 1) • q := by
-    rw [hq, modeProjection, conjTranspose_one, Matrix.mul_one, Matrix.one_mul, countingMatrix,
-      ← diagonal_one, ← diagonal_smul, diagonal_add]
-    congr 1
-    funext i
-    rw [Pi.smul_apply, smul_eq_mul]
-    split_ifs <;> ring
+    rw [hq, modeProjection, conjTranspose_one, Matrix.mul_one, Matrix.one_mul,
+      countingMatrix_eq_one_add]
   have h1 : fillingMatrix p * (countingMatrix M z⁻¹ * uᴴ * countingMatrix M z * u - 1)
       = fillingMatrix p * uᴴ * ((z - 1) • q * u) := by
     rw [Matrix.mul_sub, Matrix.mul_one, Matrix.mul_assoc (countingMatrix M z⁻¹ * uᴴ),

@@ -263,25 +263,19 @@ theorem exists_coexisting_phases (hM : 0 < M) (h : criticalChi M < χ) :
       floryHuggins M χ φ₂ = floryHuggins M χ φ₁ + μ * (φ₂ - φ₁) ∧
       ∀ φ ∈ Icc (0 : ℝ) 1, floryHuggins M χ φ₁ + μ * (φ - φ₁) ≤ floryHuggins M χ φ := by
   have hc := criticalFraction_mem hM
-  obtain ⟨δ, hδ, hsub, hconc⟩ := exists_strictConcaveOn hM h
-  set c := criticalFraction M
   obtain ⟨μ, a, b, ha, hb, hle, hab⟩ := exists_common_tangent
     (continuous_floryHuggins M χ).continuousOn hc
     (fun s => exists_below_zero hM χ s hc.1 hc.2) (fun s => exists_below_one hM χ s hc.1 hc.2)
     (fun s hmin => by
-      have h1 : c - δ ∈ Icc (c - δ) (c + δ) := ⟨le_rfl, by linarith⟩
-      have h2 : c + δ ∈ Icc (c - δ) (c + δ) := ⟨by linarith, le_rfl⟩
-      have h3 := hconc.2 h1 h2 (by linarith : c - δ ≠ c + δ)
-        (show (0 : ℝ) < 1 / 2 by norm_num) (show (0 : ℝ) < 1 / 2 by norm_num)
-        (by norm_num : (1 / 2 : ℝ) + 1 / 2 = 1)
-      have h4 : (1 / 2 : ℝ) • (c - δ) + (1 / 2 : ℝ) • (c + δ) = c := by
-        simp only [smul_eq_mul]
+      -- `φ_c` does not minimize `f - s φ`: two phases around it have less
+      obtain ⟨φ₁, h1, φ₂, h2, hm, hlt⟩ := exists_separation_lower hM h
+      have h3 := isMinOn_iff.1 hmin _ h1
+      have h4 := isMinOn_iff.1 hmin _ h2
+      have h5 : s * φ₁ + s * φ₂ = 2 * (s * criticalFraction M) := by
+        rw [← hm]
         ring
-      rw [h4] at h3
-      simp only [smul_eq_mul] at h3
-      have h5 := isMinOn_iff.1 hmin _ (Ioo_subset_Icc_self (hsub h1))
-      have h6 := isMinOn_iff.1 hmin _ (Ioo_subset_Icc_self (hsub h2))
       linarith)
+  set c := criticalFraction M
   -- at an interior point of contact the slopes agree
   have hslope : ∀ x ∈ Ioo (0 : ℝ) 1, floryHuggins M χ x = floryHuggins M χ a + μ * (x - a) →
       floryHugginsSlope M χ x = μ := by

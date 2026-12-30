@@ -239,10 +239,8 @@ noncomputable def powerSeq (M : ℝ) : Seq :=
     ⟨fun n => (M : ℂ) ^ n, memℓp_two_of_summable (by
       refine (summable_geometric_of_lt_one (sq_nonneg M)
         (by rwa [sq_lt_one_iff_abs_lt_one])).congr fun n => ?_
-      rw [norm_pow, norm_real, Real.norm_eq_abs, ← pow_mul, ← pow_mul |M|, mul_comm n 2, 
-        pow_mul |M|,
-        sq_abs,
-        pow_mul])⟩
+      rw [norm_pow, norm_real, Real.norm_eq_abs, ← pow_mul, ← pow_mul |M|, mul_comm n 2,
+        pow_mul |M|, sq_abs, pow_mul])⟩
   else 0
 
 private theorem powerSeq_apply {M : ℝ} (h : |M| < 1) (n : ℕ) : powerSeq M n = (M : ℂ) ^ n := by
@@ -418,11 +416,11 @@ theorem exists_zeroEnergy_iff (m k : ℝ) :
     (∃ x ≠ 0, edgeHamiltonian m k x = 0) ↔ Real.sin k = 0 ∧ |m - Real.cos k| < 1 := by
   constructor
   · rintro ⟨x, hx, h⟩
+    have h' : chiralHamiltonian m k (toChiral x) = 0 := by
+      have := (edgeHamiltonian_eq_smul_iff m k 0 x).1 (by rw [zero_smul, h])
+      rwa [zero_smul] at this
     have hs : Real.sin k = 0 := by
       by_contra hs
-      have h' : chiralHamiltonian m k (toChiral x) = 0 := by
-        have := (edgeHamiltonian_eq_smul_iff m k 0 x).1 (by rw [zero_smul, h])
-        rwa [zero_smul] at this
       have := ker_add_stagger (constHopping ((m - Real.cos k : ℝ) : ℂ)) (constHopping (-1))
         (neg_ne_zero.2 hs) (toChiral x) (by
           rw [ofReal_neg, neg_smul, ← sub_eq_add_neg]
@@ -432,9 +430,6 @@ theorem exists_zeroEnergy_iff (m k : ℝ) :
       zero_smul])).1⟩
     rcases eq_or_ne |m - Real.cos k| 1 with h1 | h1
     · -- the marginal case `|M| = 1`
-      have h' : chiralHamiltonian m k (toChiral x) = 0 := by
-        have := (edgeHamiltonian_eq_smul_iff m k 0 x).1 (by rw [zero_smul, h])
-        rwa [zero_smul] at this
       replace h' : halfHamiltonian (constHopping ((m - Real.cos k : ℝ) : ℂ)) (constHopping (-1))
           (toChiral x) = 0 := by
         simpa [chiralHamiltonian, hs] using h'

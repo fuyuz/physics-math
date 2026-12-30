@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ComplexExpSlope
 public import PhysicsMath.Mathematics.GramDerivative
 public import PhysicsMath.Mathematics.Stone
 public import PhysicsMath.QuantumFieldTheory.FockSpace.Weyl
@@ -49,13 +50,6 @@ open scoped InnerProductSpace ComplexConjugate Topology
 namespace PhysicsMath.QuantumFieldTheory.FockSpace
 
 variable {𝓗 : Type*} [NormedAddCommGroup 𝓗] [InnerProductSpace ℂ 𝓗]
-
-theorem tendsto_cexp_mul_sub_one_div (c : ℂ) :
-    Tendsto (fun s : ℂ => (Complex.exp (s * c) - 1) / s) (𝓝[≠] 0) (𝓝 c) := by
-  have h : HasDerivAt (fun s : ℂ => Complex.exp (s * c)) c 0 := by
-    simpa using ((hasDerivAt_id (0 : ℂ)).mul_const c).cexp
-  refine (hasDerivAt_iff_tendsto_slope_zero.1 h).congr fun s => ?_
-  simp [div_eq_inv_mul]
 
 theorem exists_hasDerivAt_expVec (f g : 𝓗) :
     ∃ v : Fock 𝓗, HasDerivAt (fun s : ℂ => expVec (g + s • f)) v 0 := by

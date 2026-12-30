@@ -302,11 +302,7 @@ theorem exists_tknn {p : ℕ} (hpn : p.Coprime n) {tx ty μ : ℝ}
       by
         rw [← he]
         exact hH.isHermitian _
-    have key : ∀ (A B : Matrix (Fin n) (Fin n) ℂ) (hA : A.IsHermitian) (hB : B.IsHermitian),
-        A = B → spectralProjection A hA μ = spectralProjection B hB μ := by
-      rintro A _ hA hB rfl
-      rfl
-    exact (key _ _ (hH.isHermitian _) hB he).trans
+    exact (spectralProjection_congr (hH.isHermitian _) hB he μ).trans
       (spectralProjection_unitary_conj (hH.isHermitian _) (hUU x) hB μ)
   obtain ⟨s, hs⟩ := hH.isBand.toIsPeriodicIdempotent.exists_chernIntegral_eq_of_twisted hn0
     (m := (m : ℤ)) hUs hUU

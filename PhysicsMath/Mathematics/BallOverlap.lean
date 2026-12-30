@@ -40,6 +40,23 @@ def ball3 (c : Space3) (R : ℝ) : Set Space3 := {x | radiusSq (x - c) ≤ R ^ 2
 noncomputable def lensVolume (R r : ℝ) : ℝ :=
   if r ≤ 2 * R then 4 * π / 3 * R ^ 3 * (1 - 3 * r / (4 * R) + r ^ 3 / (16 * R ^ 3)) else 0
 
+/-- Up to the distance `2R` the volume of the lens is `(π/12) (2R - r)² (4R + r)`. -/
+theorem lensVolume_eq_mul {R r : ℝ} (hR : 0 < R) (h : r ≤ 2 * R) :
+    lensVolume R r = π / 12 * ((2 * R - r) ^ 2 * (4 * R + r)) := by
+  rw [lensVolume, ite_eq_left h]
+  have := hR.ne'
+  field_simp
+  ring
+
+theorem lensVolume_nonneg {R r : ℝ} (hR : 0 ≤ R) (hr : 0 ≤ r) : 0 ≤ lensVolume R r := by
+  by_cases h : r ≤ 2 * R
+  swap
+  · rw [lensVolume, ite_eq_right h]
+  rcases hR.eq_or_lt with rfl | hR0
+  · simp [lensVolume]
+  rw [lensVolume_eq_mul hR0 h]
+  exact mul_nonneg (by positivity) (mul_nonneg (sq_nonneg _) (by positivity))
+
 theorem measurableSet_ball3 (c : Space3) (R : ℝ) : MeasurableSet (ball3 c R) := by
   refine (isClosed_le ?_ continuous_const).measurableSet
   unfold radiusSq

@@ -66,18 +66,24 @@ private theorem mul_exp_le_of_mul_le_deriv {f f' : ℝ → ℝ} {c : ℝ}
   rwa [mul_assoc, ← exp_add, neg_add_cancel, exp_zero, mul_one] at h2
 
 /-- **Below the onset of convection** every solution tends to the state of rest. -/
-theorem tendsto_lorenzSolution_zero (hσ : 0 < σ) (hr : 0 < r) (hr1 : r < 1) (hb : 0 < b)
+theorem tendsto_lorenzSolution_zero (hσ : 0 < σ) (hr1 : r < 1) (hb : 0 < b)
     (hx : IsLorenzSolution σ r b x) : Tendsto x atTop (𝓝 0) := by
-  set c := min ((1 - r) * σ) (min (1 - r) (2 * b)) with hc
-  have hc0 : 0 < c :=
-    lt_min (mul_pos (sub_pos.2 hr1) hσ) (lt_min (sub_pos.2 hr1) (by positivity))
-  set E : ℝ → ℝ := fun t => x t 0 ^ 2 / σ + x t 1 ^ 2 + x t 2 ^ 2 with hE
+  -- the weight `k` of `x²` in the function of Lyapunov keeps the mixed term small
+  set k := max 1 (-r) with hk
+  have hk1 : 1 ≤ k := le_max_left _ _
+  have hs0 : 0 ≤ k + r := by linarith [le_max_right 1 (-r)]
+  have hs2 : 0 < 2 - (k + r) := by
+    have : k < 2 - r := max_lt (by linarith) (by linarith)
+    linarith
+  set c := min ((2 - (k + r)) * σ) (min (2 - (k + r)) (2 * b)) with hc
+  have hc0 : 0 < c := lt_min (mul_pos hs2 hσ) (lt_min hs2 (by positivity))
+  set E : ℝ → ℝ := fun t => k * (x t 0 ^ 2 / σ) + x t 1 ^ 2 + x t 2 ^ 2 with hE
   have hEd : ∀ t, 0 ≤ t → HasDerivWithinAt (fun t => -E t)
-      (-(-2 * x t 0 ^ 2 + 2 * (1 + r) * x t 0 * x t 1 - 2 * x t 1 ^ 2 - 2 * b * x t 2 ^ 2))
+      (-(-2 * k * x t 0 ^ 2 + 2 * (k + r) * x t 0 * x t 1 - 2 * x t 1 ^ 2 - 2 * b * x t 2 ^ 2))
       (Ici 0) t := by
     intro t ht
     have h := hasDerivWithinAt_pi.1 (hx t ht)
-    have h' := ((((h 0).pow 2).div_const σ).add ((h 1).pow 2)).add ((h 2).pow 2)
+    have h' := (((((h 0).pow 2).div_const σ).const_mul k).add ((h 1).pow 2)).add ((h 2).pow 2)
     refine h'.neg.congr_deriv ?_
     simp [lorenzField]
     field_simp
@@ -87,18 +93,22 @@ theorem tendsto_lorenzSolution_zero (hσ : 0 < σ) (hr : 0 < r) (hr1 : r < 1) (h
     have h := mul_exp_le_of_mul_le_deriv (c := -c) hEd (fun s _ => ?_) ht
     · rw [neg_mul (E 0)] at h
       exact neg_le_neg_iff.1 h
-    have h1 : c ≤ (1 - r) * σ := min_le_left _ _
-    have h2 : c ≤ 1 - r := (min_le_right _ _).trans (min_le_left _ _)
+    have h1 : c ≤ (2 - (k + r)) * σ := min_le_left _ _
+    have h2 : c ≤ 2 - (k + r) := (min_le_right _ _).trans (min_le_left _ _)
     have h3 : c ≤ 2 * b := (min_le_right _ _).trans (min_le_right _ _)
-    have h4 : c * (x s 0 ^ 2 / σ) ≤ (1 - r) * x s 0 ^ 2 := by
-      rw [← mul_div_assoc, div_le_iff₀ hσ]
-      have := mul_le_mul_of_nonneg_right h1 (sq_nonneg (x s 0))
+    have h4 : c * (k * (x s 0 ^ 2 / σ)) ≤ (2 * k - (k + r)) * x s 0 ^ 2 := by
+      rw [← mul_div_assoc, ← mul_div_assoc, div_le_iff₀ hσ]
+      have h := mul_le_mul_of_nonneg_right h1 (mul_nonneg (zero_le_one.trans hk1)
+        (sq_nonneg (x s 0)))
+      have := mul_nonneg (mul_nonneg hs0 (sub_nonneg.2 hk1)) (mul_nonneg hσ.le (sq_nonneg (x s 0)))
       linarith
     have h5 := mul_le_mul_of_nonneg_right h2 (sq_nonneg (x s 1))
     have h6 := mul_le_mul_of_nonneg_right h3 (sq_nonneg (x s 2))
-    have h7 := mul_nonneg (by linarith : (0 : ℝ) ≤ 1 + r) (sq_nonneg (x s 0 - x s 1))
+    have h7 := mul_nonneg hs0 (sq_nonneg (x s 0 - x s 1))
     simp only [hE]
     nlinarith
+  have hx0 : ∀ t, 0 ≤ k * (x t 0 ^ 2 / σ) := fun t =>
+    mul_nonneg (zero_le_one.trans hk1) (div_nonneg (sq_nonneg _) hσ.le)
   have hE0 : Tendsto E atTop (𝓝 0) := by
     have hlim : Tendsto (fun t => E 0 * exp (-c * t)) atTop (𝓝 0) := by
       have h1 : Tendsto (fun t => exp (-c * t)) atTop (𝓝 0) :=
@@ -106,7 +116,7 @@ theorem tendsto_lorenzSolution_zero (hσ : 0 < σ) (hr : 0 < r) (hr1 : r < 1) (h
       simpa using h1.const_mul (E 0)
     refine squeeze_zero' (Eventually.of_forall fun t => ?_)
       ((eventually_ge_atTop 0).mono hdecay) hlim
-    have := div_nonneg (sq_nonneg (x t 0)) hσ.le
+    have := hx0 t
     have := sq_nonneg (x t 1)
     have := sq_nonneg (x t 2)
     simp only [hE]
@@ -121,12 +131,12 @@ theorem tendsto_lorenzSolution_zero (hσ : 0 < σ) (hr : 0 < r) (hr1 : r < 1) (h
     rw [sqrt_zero] at h2
     simp only [sqrt_sq_eq_abs] at h2
     exact (tendsto_zero_iff_abs_tendsto_zero _).2 h2
-  have hx0 : ∀ t, 0 ≤ x t 0 ^ 2 / σ := fun t => div_nonneg (sq_nonneg _) hσ.le
   refine tendsto_pi_nhds.2 fun i => ?_
   fin_cases i
   · refine hcomp 0 σ fun t => ?_
     have e : x t 0 ^ 2 = σ * (x t 0 ^ 2 / σ) := (mul_div_cancel₀ _ hσ.ne').symm
     refine e.trans_le (mul_le_mul_of_nonneg_left ?_ hσ.le)
+    refine (le_mul_of_one_le_left (div_nonneg (sq_nonneg _) hσ.le) hk1).trans ?_
     simp only [hE]
     linarith [sq_nonneg (x t 1), sq_nonneg (x t 2)]
   · refine hcomp 1 1 fun t => ?_
@@ -262,12 +272,13 @@ theorem exists_forall_norm_gt_of_one_lt (hσ : 0 < σ) (hr1 : 1 < r) :
 noncomputable def lorenzConvection (r b ε : ℝ) : Fin 3 → ℝ :=
   ![ε * √(b * (r - 1)), ε * √(b * (r - 1)), r - 1]
 
-/-- **The steady states** for `r > 1`: rest, and convection in either sense. -/
-theorem lorenzField_eq_zero_iff (hσ : σ ≠ 0) (hr : 1 < r) (hb : 0 < b) (w : Fin 3 → ℝ) :
+/-- **The steady states** for `r ≥ 1`: rest, and convection in either sense (both equal to rest at
+`r = 1`). -/
+theorem lorenzField_eq_zero_iff (hσ : σ ≠ 0) (hr : 1 ≤ r) (hb : 0 < b) (w : Fin 3 → ℝ) :
     lorenzField σ r b w = 0
       ↔ w = 0 ∨ w = lorenzConvection r b 1 ∨ w = lorenzConvection r b (-1) := by
   set s := √(b * (r - 1)) with hs
-  have hs2 : s ^ 2 = b * (r - 1) := sq_sqrt (mul_nonneg hb.le (sub_nonneg.2 hr.le))
+  have hs2 : s ^ 2 = b * (r - 1) := sq_sqrt (mul_nonneg hb.le (sub_nonneg.2 hr))
   have hvec : w = ![w 0, w 1, w 2] := by
     funext i
     fin_cases i <;> rfl

@@ -210,6 +210,12 @@ noncomputable def spectralProjection (A : Matrix n n ℂ) (hA : A.IsHermitian) (
     Matrix n n ℂ :=
   eigenbasisDiagonal hA fun i => if hA.eigenvalues i < μ then 1 else 0
 
+/-- The spectral projection of equal matrices, whatever the proofs of Hermiticity. -/
+theorem spectralProjection_congr {A B : Matrix n n ℂ} (hA : A.IsHermitian) (hB : B.IsHermitian)
+    (h : A = B) (μ : ℝ) : spectralProjection A hA μ = spectralProjection B hB μ := by
+  subst h
+  rfl
+
 theorem spectralProjection_mul_self {A : Matrix n n ℂ} (hA : A.IsHermitian) (μ : ℝ) :
     spectralProjection A hA μ * spectralProjection A hA μ = spectralProjection A hA μ := by
   rw [spectralProjection, eigenbasisDiagonal_mul]

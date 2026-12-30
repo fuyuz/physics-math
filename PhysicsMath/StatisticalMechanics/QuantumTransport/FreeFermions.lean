@@ -279,9 +279,8 @@ theorem posSemidef_fermionState (hC : IsOccupationMatrix C) : (fermionState C).P
   refine (PosSemidef.diagonal fun S => ?_).mul_mul_conjTranspose_same _
   have h := hC.eigenvalues_mem_Icc
   have hw : (coinWeight fun i => (hC.isHermitian.eigenvalues i : ℂ)) S
-      = ((coinWeight hC.isHermitian.eigenvalues S : ℝ) : ℂ) := by
-    simp only [coinWeight, Complex.ofReal_mul, Complex.ofReal_prod, Complex.ofReal_sub,
-      Complex.ofReal_one]
+      = ((coinWeight hC.isHermitian.eigenvalues S : ℝ) : ℂ) :=
+    (map_coinWeight Complex.ofRealHom _ S).symm
   rw [Pi.zero_apply, hw, Complex.zero_le_real]
   exact mul_nonneg (prod_nonneg fun i _ => (h i).1)
     (prod_nonneg fun i _ => sub_nonneg.2 (h i).2)
@@ -317,9 +316,8 @@ theorem fermionState_fermi (ε : ι → ℝ) (β μ : ℝ) :
   congr 1
   funext S
   have hw : (coinWeight fun i => (fermi (β * (ε i - μ)) : ℂ)) S
-      = ((coinWeight (fun i => fermi (β * (ε i - μ))) S : ℝ) : ℂ) := by
-    simp only [coinWeight, Complex.ofReal_mul, Complex.ofReal_prod, Complex.ofReal_sub,
-      Complex.ofReal_one]
+      = ((coinWeight (fun i => fermi (β * (ε i - μ))) S : ℝ) : ℂ) :=
+    (map_coinWeight Complex.ofRealHom _ S).symm
   rw [hw, Complex.ofReal_inj]
   set x : ι → ℝ := fun i => exp (-(β * (ε i - μ))) with hx
   have hx1 : ∀ i, 1 + x i ≠ 0 := fun i => (add_pos one_pos (exp_pos _)).ne'

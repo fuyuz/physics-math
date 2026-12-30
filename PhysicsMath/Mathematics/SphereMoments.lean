@@ -19,6 +19,11 @@ open MeasureTheory Real
 
 namespace PhysicsMath.Mathematics
 
+instance : NeZero (sphereMeasure 3) := by
+  refine ⟨Measure.measure_univ_ne_zero.1 ?_⟩
+  rw [sphereMeasure_three_univ]
+  exact (ENNReal.ofReal_pos.2 (by positivity)).ne'
+
 theorem sphereMeasure_three_real_univ : (sphereMeasure 3).real Set.univ = 4 * π := by
   rw [measureReal_def, sphereMeasure_three_univ, ENNReal.toReal_ofReal (by positivity)]
 

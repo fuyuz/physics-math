@@ -139,7 +139,7 @@ theorem isHermitian_bhzHamiltonian (m : ℝ) (k : ℝ × ℝ) : (bhzHamiltonian 
   refine IsHermitian.fromBlocks (isHermitian_pauliVector _) conjTranspose_zero ?_
   exact (isHermitian_pauliVector _).map _ fun _ => rfl
 
-private theorem det_ne_zero_of_mul_self {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+private theorem det_ne_zero_of_mul_self {ι : Type*} [Fintype ι] [DecidableEq ι]
     {A : Matrix ι ι ℂ} {c : ℂ} (hc : c ≠ 0) (h : A * A = c • 1) : A.det ≠ 0 := by
   intro h0
   have := congrArg det h

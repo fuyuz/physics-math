@@ -4,7 +4,7 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Data.Int.Order.Units
 public import Mathlib.Data.ZMod.Basic
-public import PhysicsMath.Mathematics.GriffithsInequalities
+public import PhysicsMath.Mathematics.SignValue
 
 /-!
 # The ring of Kac: reversible motion that returns
@@ -119,9 +119,6 @@ theorem iterate_kacStep_two_ring (ε η : ZMod N → ℤˣ) : (kacStep ε)^[2 * 
   rw [two_mul, Function.iterate_add_apply, iterate_kacStep_ring, iterate_kacStep_ring]
   funext i
   rw [← mul_assoc, Int.units_mul_self, one_mul]
-
-theorem abs_signValue (u : ℤˣ) : |signValue u| = 1 := by
-  obtain rfl | rfl := Int.units_eq_one_or u <;> simp
 
 /-- The mean colour `Δ = (1/N) ∑ η i`. -/
 noncomputable def magnetization (η : ZMod N → ℤˣ) : ℝ := (∑ i, signValue (η i)) / N
