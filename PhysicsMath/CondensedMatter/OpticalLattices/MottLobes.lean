@@ -4,6 +4,7 @@ public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Tactic.FieldSimp
+public import PhysicsMath.Mathematics.WeightedSquares
 
 /-!
 # Bosons in an optical lattice: the Mott insulator is stable inside its lobe
@@ -49,7 +50,7 @@ of the lattice.
 
 @[expose] public section
 
-open Finset Complex
+open Finset Complex PhysicsMath.Mathematics
 open scoped ComplexConjugate
 
 namespace PhysicsMath.CondensedMatter.OpticalLattices
@@ -143,29 +144,178 @@ private theorem gap_le {g : ℝ} (hp : g ≤ U * n - μ) (hm : g ≤ μ - U * (n
     rw [abs_of_nonneg (by linarith)]
     nlinarith [mul_le_mul_of_nonneg_left h2 (by linarith : (0 : ℝ) ≤ m - n)]
 
-/-- Cauchy–Schwarz for two amplitudes with the weights `p` and `q`. -/
-theorem two_term_cauchy_schwarz {a b p q x y : ℝ} (hp : 0 < p) (hq : 0 < q) (ha : 0 ≤ a)
-    (hb : 0 ≤ b) :
-    (√a * x + √b * y) ^ 2 ≤ (a / p + b / q) * (p * x ^ 2 + q * y ^ 2) := by
-  have h := sum_sq_le_sum_mul_sum_of_sq_le_mul (R := ℝ) (univ : Finset (Fin 2))
-    (r := ![√a * x, √b * y]) (f := ![a / p, b / q]) (g := ![p * x ^ 2, q * y ^ 2])
-    (fun i _ => by
-      fin_cases i
-      · exact div_nonneg ha hp.le
-      · exact div_nonneg hb hq.le)
-    (fun i _ => by
-      fin_cases i
-      · exact mul_nonneg hp.le (sq_nonneg x)
-      · exact mul_nonneg hq.le (sq_nonneg y))
-    (fun i _ => by
-      fin_cases i
-      · change (√a * x) ^ 2 ≤ a / p * (p * x ^ 2)
-        rw [mul_pow, Real.sq_sqrt ha]
-        exact le_of_eq (by field_simp)
-      · change (√b * y) ^ 2 ≤ b / q * (q * y ^ 2)
-        rw [mul_pow, Real.sq_sqrt hb]
-        exact le_of_eq (by field_simp))
-  simpa [Fin.sum_univ_two] using h
+/-- The excess of the on-site energy over that of the Mott state. -/
+private noncomputable def excess (U μ : ℝ) (N n : ℕ) (f : ℕ → ℂ) : ℝ :=
+  ∑ m ∈ (range (N + 1)).erase n, ‖f m‖ ^ 2 * (onSiteEnergy U μ m - onSiteEnergy U μ n)
+
+/-- The energy above the Mott state is the excess of the on-site energy less the hopping. -/
+private theorem gutzwillerEnergy_sub_onSiteEnergy (hN : n ≤ N) (h : IsSiteState N f) :
+    gutzwillerEnergy U μ t N f - onSiteEnergy U μ n
+      = excess U μ N n f - t * ‖orderParameter N f‖ ^ 2 := by
+  have e : ∑ m ∈ range (N + 1), ‖f m‖ ^ 2 * onSiteEnergy U μ m - onSiteEnergy U μ n
+      = ∑ m ∈ range (N + 1), ‖f m‖ ^ 2 * (onSiteEnergy U μ m - onSiteEnergy U μ n) := by
+    simp only [mul_sub, sum_sub_distrib, ← sum_mul]
+    rw [h, one_mul]
+  rw [gutzwillerEnergy, sub_right_comm, e,
+    ← add_sum_erase _ _ (mem_range.2 (by omega : n < N + 1)), sub_self, mul_zero, zero_add, excess]
+
+/-- Every other occupation costs at least `g |m - n|`. -/
+private theorem term_le_excess {g : ℝ} (hp : g ≤ U * n - μ) (hm : g ≤ μ - U * (n - 1))
+    (hU : 0 ≤ U) : ∀ m ∈ (range (N + 1)).erase n, ‖f m‖ ^ 2 * (g * |(m : ℝ) - n|)
+      ≤ ‖f m‖ ^ 2 * (onSiteEnergy U μ m - onSiteEnergy U μ n) := fun _ hm' =>
+  mul_le_mul_of_nonneg_left (gap_le hp hm hU (mem_erase.1 hm').1) (sq_nonneg _)
+
+private theorem one_le_abs_sub {m : ℕ} (h : m ≠ n) : (1 : ℝ) ≤ |(m : ℝ) - n| := by
+  rcases lt_or_gt_of_ne h with h | h
+  · have : (m : ℝ) + 1 ≤ n := by exact_mod_cast h
+    exact le_abs.2 (Or.inr (by linarith))
+  · have : (n : ℝ) + 1 ≤ m := by exact_mod_cast h
+    exact le_abs.2 (Or.inl (by linarith))
+
+/-- The gap bounds the distance from the Mott state. -/
+private theorem gap_mul_fluctuation_le {g : ℝ} (g0 : 0 ≤ g) (hp : g ≤ U * n - μ)
+    (hm : g ≤ μ - U * (n - 1)) (hU : 0 ≤ U) : g * fluctuation N n f ≤ excess U μ N n f := by
+  rw [fluctuation, excess, mul_sum]
+  refine sum_le_sum fun m hm' => le_trans ?_ (term_le_excess hp hm hU m hm')
+  rw [mul_comm]
+  exact mul_le_mul_of_nonneg_left
+    (le_mul_of_one_le_right g0 (one_le_abs_sub (mem_erase.1 hm').1)) (sq_nonneg _)
+
+/-- The number of atoms in the other occupations is bounded by the excess. -/
+private theorem sum_atoms_le_excess {g : ℝ} (g0 : 0 < g) (hp : g ≤ U * n - μ)
+    (hm : g ≤ μ - U * (n - 1)) (hU : 0 ≤ U) :
+    ∑ m ∈ (range (N + 1)).erase n, (m : ℝ) * ‖f m‖ ^ 2 ≤ (n + 1) / g * excess U μ N n f := by
+  have K0 : 0 ≤ (n + 1) / g := by positivity
+  rw [excess, mul_sum]
+  refine sum_le_sum fun m hm' => ?_
+  have d := one_le_abs_sub (mem_erase.1 hm').1
+  have h1 : (m : ℝ) ≤ (n + 1) * |(m : ℝ) - n| := by
+    have h2 := le_abs_self ((m : ℝ) - n)
+    nlinarith [mul_le_mul_of_nonneg_left d (Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+  have h3 : (n + 1) / g * (‖f m‖ ^ 2 * (g * |(m : ℝ) - n|))
+      = (n + 1) * |(m : ℝ) - n| * ‖f m‖ ^ 2 := by
+    field_simp
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left (term_le_excess hp hm hU m hm') K0)
+  rw [h3]
+  exact mul_le_mul_of_nonneg_right h1 (sq_nonneg _)
+
+/-- The term `√(m+1) f̄_m f_{m+1}` of the order parameter. -/
+private noncomputable def hop (f : ℕ → ℂ) (m : ℕ) : ℂ :=
+  (√(m + 1) : ℂ) * conj (f m) * f (m + 1)
+
+private theorem norm_hop (f : ℕ → ℂ) (m : ℕ) : ‖hop f m‖ = √(m + 1) * ‖f m‖ * ‖f (m + 1)‖ := by
+  simp only [hop, norm_mul, norm_conj, Complex.norm_real,
+    Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+
+/-- The terms of the order parameter that do not contain `f_n` are small: they are bounded by the
+distance from the Mott state times the number of atoms in the other occupations. -/
+private theorem norm_sq_sum_hop_far_le :
+    ‖∑ m ∈ range N with ¬(m = n ∨ m + 1 = n), hop f m‖ ^ 2
+      ≤ fluctuation N n f * ∑ m ∈ (range (N + 1)).erase n, (m : ℝ) * ‖f m‖ ^ 2 := by
+  set far := (range N).filter (fun m => ¬(m = n ∨ m + 1 = n)) with hfar
+  have h1 : ‖∑ m ∈ far, hop f m‖ ≤ ∑ m ∈ far, ‖f m‖ * (√(m + 1) * ‖f (m + 1)‖) :=
+    (norm_sum_le _ _).trans_eq (sum_congr rfl fun m _ => by rw [norm_hop]; ring)
+  have h2 := sum_mul_sq_le_sq_mul_sq far (fun m => ‖f m‖)
+    (fun m => √(m + 1) * ‖f (m + 1)‖)
+  have h3 : ∑ m ∈ far, ‖f m‖ ^ 2 ≤ fluctuation N n f := by
+    refine sum_le_sum_of_subset_of_nonneg (fun m hm' => ?_) fun _ _ _ => sq_nonneg _
+    rw [hfar, mem_filter, mem_range] at hm'
+    exact mem_erase.2 ⟨fun e => hm'.2 (Or.inl e), mem_range.2 (by omega)⟩
+  have h4 : ∑ m ∈ far, (√(m + 1) * ‖f (m + 1)‖) ^ 2
+      ≤ ∑ m ∈ (range (N + 1)).erase n, (m : ℝ) * ‖f m‖ ^ 2 := by
+    have e : ∑ m ∈ far, (√(m + 1) * ‖f (m + 1)‖) ^ 2
+        = ∑ j ∈ far.map (addRightEmbedding 1), (j : ℝ) * ‖f j‖ ^ 2 := by
+      rw [sum_map]
+      refine sum_congr rfl fun m _ => ?_
+      rw [mul_pow, Real.sq_sqrt (by positivity)]
+      simp
+    rw [e]
+    refine sum_le_sum_of_subset_of_nonneg (fun j hj => ?_) fun _ _ _ => by positivity
+    obtain ⟨m, hm', rfl⟩ := mem_map.1 hj
+    rw [hfar, mem_filter, mem_range] at hm'
+    exact mem_erase.2 ⟨fun e => hm'.2 (Or.inr e), mem_range.2 (by
+      simp only [addRightEmbedding_apply]
+      omega)⟩
+  exact (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans (h2.trans
+    (mul_le_mul h3 h4 (sum_nonneg fun _ _ => sq_nonneg _)
+      (sum_nonneg fun _ _ => sq_nonneg _)))
+
+/-- The two terms of the order parameter next to `n` are bounded by the excess of the on-site
+energy, with the constant of the lobe. -/
+private theorem norm_sq_sum_hop_near_le (p0 : 0 < U * n - μ) (q0 : 0 < μ - U * (n - 1))
+    (hN : n < N) (h : IsSiteState N f) :
+    ‖∑ m ∈ range N with m = n ∨ m + 1 = n, hop f m‖ ^ 2 ≤ lobe U μ n * excess U μ N n f := by
+  have U0 : 0 ≤ U := by linarith
+  have c0 : 0 ≤ lobe U μ n := by
+    rw [lobe]
+    positivity
+  set near := (range N).filter (fun m => m = n ∨ m + 1 = n) with hnear
+  have le_one : ‖f n‖ ≤ 1 := by
+    have h1 := single_le_sum (f := fun m => ‖f m‖ ^ 2) (fun _ _ => sq_nonneg _)
+      (mem_range.2 (by omega : n < N + 1))
+    rw [h] at h1
+    nlinarith [norm_nonneg (f n)]
+  have nonneg : ∀ m ∈ (range (N + 1)).erase n,
+      0 ≤ ‖f m‖ ^ 2 * (onSiteEnergy U μ m - onSiteEnergy U μ n) := fun m hm' =>
+    le_trans (mul_nonneg (sq_nonneg _) (mul_nonneg (le_min p0.le q0.le) (abs_nonneg _)))
+      (term_le_excess (min_le_left _ _) (min_le_right _ _) U0 m hm')
+  have up : ‖hop f n‖ ≤ √(n + 1) * ‖f (n + 1)‖ := by
+    rw [norm_hop]
+    exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (Real.sqrt_nonneg _) le_one)
+      (norm_nonneg _)
+  have up_mem : n + 1 ∈ (range (N + 1)).erase n :=
+    mem_erase.2 ⟨by omega, mem_range.2 (by omega)⟩
+  have gapu : onSiteEnergy U μ (n + 1) - onSiteEnergy U μ n = U * n - μ := by
+    unfold onSiteEnergy
+    push_cast
+    ring
+  have key : ∀ y : ℝ, ‖∑ m ∈ near, hop f m‖ ≤ √(n + 1) * ‖f (n + 1)‖ + √n * y →
+      (U * n - μ) * ‖f (n + 1)‖ ^ 2 + (μ - U * (n - 1)) * y ^ 2 ≤ excess U μ N n f →
+      ‖∑ m ∈ near, hop f m‖ ^ 2 ≤ lobe U μ n * excess U μ N n f := by
+    intro y h1 h2
+    have h3 := sq_sqrt_mul_add_le p0 q0 (by positivity : (0 : ℝ) ≤ n + 1) (Nat.cast_nonneg n)
+      ‖f (n + 1)‖ y
+    exact (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans
+      (h3.trans (mul_le_mul_of_nonneg_left h2 c0))
+  rcases Nat.eq_zero_or_pos n with h0 | h0
+  · have e : near = {n} := by
+      ext m
+      simp only [hnear, mem_filter, mem_range, mem_singleton]
+      omega
+    refine key 0 ?_ ?_
+    · rw [e, sum_singleton, mul_zero, add_zero]
+      exact up
+    · rw [zero_pow two_ne_zero, mul_zero, add_zero, mul_comm, ← gapu]
+      exact single_le_sum nonneg up_mem
+  · obtain ⟨k, hk⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+    have down_mem : k ∈ (range (N + 1)).erase n :=
+      mem_erase.2 ⟨by omega, mem_range.2 (by omega)⟩
+    have gapd : onSiteEnergy U μ k - onSiteEnergy U μ n = μ - U * (n - 1) := by
+      unfold onSiteEnergy
+      rw [hk]
+      push_cast
+      ring
+    have down : ‖hop f k‖ ≤ √n * ‖f k‖ := by
+      have e : (√((k : ℝ) + 1)) = √n := by
+        rw [hk, Nat.cast_add_one]
+      rw [norm_hop, e, ← hk]
+      exact mul_le_of_le_one_right (by positivity) le_one
+    have e : near = {n, k} := by
+      ext m
+      simp only [hnear, mem_filter, mem_range, mem_insert, mem_singleton]
+      omega
+    refine key ‖f k‖ ?_ ?_
+    · rw [e, sum_pair (by omega)]
+      exact (norm_add_le _ _).trans (add_le_add up down)
+    · have h1 : ∑ m ∈ ({n + 1, k} : Finset ℕ),
+          ‖f m‖ ^ 2 * (onSiteEnergy U μ m - onSiteEnergy U μ n) ≤ excess U μ N n f := by
+        refine sum_le_sum_of_subset_of_nonneg (fun m hm' => ?_) fun m hm' _ => nonneg m hm'
+        rcases mem_insert.1 hm' with rfl | hm'
+        · exact up_mem
+        · rw [mem_singleton.1 hm']
+          exact down_mem
+      rw [sum_pair (by omega), gapu, gapd] at h1
+      linear_combination h1
 
 /-- **Inside the lobe the Mott state is a strict local minimum**: if `zJ c < 1`, every
 normalized state close to it has a larger energy, unless it is the Mott state itself. The
@@ -201,163 +351,24 @@ theorem mott_isStrictLocalMin (hp : μ < U * n) (hm : U * (n - 1) < μ) (ht : 0 
   refine ⟨η, η0, fun N hN f norm small ne => ?_⟩
   set δ := fluctuation N n f with hδ
   have δ0 : 0 < δ := lt_of_le_of_ne (sum_nonneg fun _ _ => sq_nonneg _) (Ne.symm ne)
-  set S := (range (N + 1)).erase n with hS
-  set W := ∑ m ∈ S, ‖f m‖ ^ 2 * (onSiteEnergy U μ m - onSiteEnergy U μ n) with hW
-  have mem : n ∈ range (N + 1) := mem_range.2 (by omega)
-  -- the excess energy
-  have energy : gutzwillerEnergy U μ t N f - onSiteEnergy U μ n
-      = W - t * ‖orderParameter N f‖ ^ 2 := by
-    have e : ∑ m ∈ range (N + 1), ‖f m‖ ^ 2 * onSiteEnergy U μ m - onSiteEnergy U μ n
-        = ∑ m ∈ range (N + 1), ‖f m‖ ^ 2 * (onSiteEnergy U μ m - onSiteEnergy U μ n) := by
-      simp only [mul_sub, sum_sub_distrib, ← sum_mul]
-      rw [norm, one_mul]
-    rw [gutzwillerEnergy, sub_right_comm, e, ← add_sum_erase _ _ mem, sub_self, mul_zero,
-      zero_add]
-  have term : ∀ m ∈ S, ‖f m‖ ^ 2 * (g * |(m : ℝ) - n|)
-      ≤ ‖f m‖ ^ 2 * (onSiteEnergy U μ m - onSiteEnergy U μ n) := fun m hm' =>
-    mul_le_mul_of_nonneg_left (gap_le (min_le_left _ _) (min_le_right _ _) U0
-      (mem_erase.1 hm').1) (sq_nonneg _)
-  have dist : ∀ m ∈ S, (1 : ℝ) ≤ |(m : ℝ) - n| := fun m hm' => by
-    rcases lt_or_gt_of_ne (mem_erase.1 hm').1 with h | h
-    · have : (m : ℝ) + 1 ≤ n := by exact_mod_cast h
-      exact le_abs.2 (Or.inr (by linarith))
-    · have : (n : ℝ) + 1 ≤ m := by exact_mod_cast h
-      exact le_abs.2 (Or.inl (by linarith))
-  have Wδ : g * δ ≤ W := by
-    rw [hδ, fluctuation, ← hS, mul_sum]
-    refine sum_le_sum fun m hm' => le_trans ?_ (term m hm')
-    rw [mul_comm]
-    exact mul_le_mul_of_nonneg_left (le_mul_of_one_le_right g0.le (dist m hm')) (sq_nonneg _)
+  set W := excess U μ N n f with hW
+  have Wδ : g * δ ≤ W := gap_mul_fluctuation_le g0.le (min_le_left _ _) (min_le_right _ _) U0
   have W0 : 0 < W := lt_of_lt_of_le (mul_pos g0 δ0) Wδ
-  -- `∑ m |f_m|²` over the other occupations is bounded by the excess of the on-site energy
-  have weighted : ∑ m ∈ S, (m : ℝ) * ‖f m‖ ^ 2 ≤ K * W := by
-    rw [hW, mul_sum]
-    refine sum_le_sum fun m hm' => ?_
-    have d := dist m hm'
-    have h1 : (m : ℝ) ≤ (n + 1) * |(m : ℝ) - n| := by
-      have h2 := le_abs_self ((m : ℝ) - n)
-      nlinarith [mul_le_mul_of_nonneg_left d (Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-    have h3 : K * (‖f m‖ ^ 2 * (g * |(m : ℝ) - n|))
-        = (n + 1) * |(m : ℝ) - n| * ‖f m‖ ^ 2 := by
-      rw [hK]
-      field_simp
-    refine le_trans ?_ (mul_le_mul_of_nonneg_left (term m hm') K0.le)
-    rw [h3]
-    exact mul_le_mul_of_nonneg_right h1 (sq_nonneg _)
-  -- the two terms of the order parameter next to `n`, and the rest
-  set A : ℕ → ℂ := fun m => (√(m + 1) : ℂ) * conj (f m) * f (m + 1) with hA
-  have normA : ∀ m, ‖A m‖ = √(m + 1) * ‖f m‖ * ‖f (m + 1)‖ := fun m => by
-    simp only [hA, norm_mul, norm_conj, Complex.norm_real,
-      Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-  set near := (range N).filter (fun m => m = n ∨ m + 1 = n) with hnear
-  set far := (range N).filter (fun m => ¬(m = n ∨ m + 1 = n)) with hfar
-  have split : orderParameter N f = ∑ m ∈ near, A m + ∑ m ∈ far, A m :=
+  have energy : gutzwillerEnergy U μ t N f - onSiteEnergy U μ n
+      = W - t * ‖orderParameter N f‖ ^ 2 := gutzwillerEnergy_sub_onSiteEnergy (by omega) norm
+  have split : orderParameter N f = ∑ m ∈ range N with m = n ∨ m + 1 = n, hop f m
+      + ∑ m ∈ range N with ¬(m = n ∨ m + 1 = n), hop f m :=
     (sum_filter_add_sum_filter_not _ _ _).symm
-  have le_one : ‖f n‖ ≤ 1 := by
-    have h1 := single_le_sum (f := fun m => ‖f m‖ ^ 2) (fun _ _ => sq_nonneg _) mem
-    rw [norm] at h1
-    nlinarith [norm_nonneg (f n)]
-  -- the far part
-  have farle : ‖∑ m ∈ far, A m‖ ^ 2 ≤ δ * (K * W) := by
-    have h1 : ‖∑ m ∈ far, A m‖ ≤ ∑ m ∈ far, ‖f m‖ * (√(m + 1) * ‖f (m + 1)‖) :=
-      (norm_sum_le _ _).trans_eq (sum_congr rfl fun m _ => by rw [normA]; ring)
-    have h2 := sum_mul_sq_le_sq_mul_sq far (fun m => ‖f m‖)
-      (fun m => √(m + 1) * ‖f (m + 1)‖)
-    have h3 : ∑ m ∈ far, ‖f m‖ ^ 2 ≤ δ := by
-      refine sum_le_sum_of_subset_of_nonneg (fun m hm' => ?_) fun _ _ _ => sq_nonneg _
-      rw [hfar, mem_filter, mem_range] at hm'
-      exact mem_erase.2 ⟨fun e => hm'.2 (Or.inl e), mem_range.2 (by omega)⟩
-    have h4 : ∑ m ∈ far, (√(m + 1) * ‖f (m + 1)‖) ^ 2 ≤ K * W := by
-      refine le_trans ?_ weighted
-      have e : ∑ m ∈ far, (√(m + 1) * ‖f (m + 1)‖) ^ 2
-          = ∑ j ∈ far.map (addRightEmbedding 1), (j : ℝ) * ‖f j‖ ^ 2 := by
-        rw [sum_map]
-        refine sum_congr rfl fun m _ => ?_
-        rw [mul_pow, Real.sq_sqrt (by positivity)]
-        simp
-      rw [e]
-      refine sum_le_sum_of_subset_of_nonneg (fun j hj => ?_) fun _ _ _ => by positivity
-      obtain ⟨m, hm', rfl⟩ := mem_map.1 hj
-      rw [hfar, mem_filter, mem_range] at hm'
-      exact mem_erase.2 ⟨fun e => hm'.2 (Or.inr e), mem_range.2 (by
-        simp only [addRightEmbedding_apply]
-        omega)⟩
-    exact (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans (h2.trans
-      (mul_le_mul h3 h4 (sum_nonneg fun _ _ => sq_nonneg _) δ0.le))
-  -- the near part
-  have nearle : ‖∑ m ∈ near, A m‖ ^ 2 ≤ c * W := by
-    have up : ‖A n‖ ≤ √(n + 1) * ‖f (n + 1)‖ := by
-      rw [normA]
-      exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (Real.sqrt_nonneg _) le_one)
-        (norm_nonneg _)
-    have up_mem : n + 1 ∈ S := mem_erase.2 ⟨by omega, mem_range.2 (by omega)⟩
-    have gapu : onSiteEnergy U μ (n + 1) - onSiteEnergy U μ n = p := by
-      unfold onSiteEnergy
-      push_cast
-      rw [hpdef]
-      ring
-    have key : ∀ y : ℝ, 0 ≤ y → ‖∑ m ∈ near, A m‖
-        ≤ √(n + 1) * ‖f (n + 1)‖ + √n * y →
-        p * ‖f (n + 1)‖ ^ 2 + q * y ^ 2 ≤ W → ‖∑ m ∈ near, A m‖ ^ 2 ≤ c * W := by
-      intro y _ h1 h2
-      have h3 := two_term_cauchy_schwarz (x := ‖f (n + 1)‖) (y := y) p0 q0
-        (by positivity : (0 : ℝ) ≤ n + 1) (Nat.cast_nonneg n)
-      refine (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans (h3.trans ?_)
-      rw [show ((n : ℝ) + 1) / p + n / q = c from rfl]
-      exact mul_le_mul_of_nonneg_left h2 c0
-    have nonneg : ∀ m ∈ S, 0 ≤ ‖f m‖ ^ 2 * (onSiteEnergy U μ m - onSiteEnergy U μ n) :=
-      fun m hm' => le_trans (by positivity) (term m hm')
-    rcases Nat.eq_zero_or_pos n with h0 | h0
-    · have e : near = {n} := by
-        ext m
-        simp only [hnear, mem_filter, mem_range, mem_singleton]
-        omega
-      refine key 0 le_rfl ?_ ?_
-      · rw [e, sum_singleton, mul_zero, add_zero]
-        exact up
-      · rw [zero_pow two_ne_zero, mul_zero, add_zero, mul_comm, ← gapu]
-        exact single_le_sum nonneg up_mem
-    · obtain ⟨k, hk⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-      have down_mem : k ∈ S := mem_erase.2 ⟨by omega, mem_range.2 (by omega)⟩
-      have gapd : onSiteEnergy U μ k - onSiteEnergy U μ n = q := by
-        unfold onSiteEnergy
-        rw [hqdef, hk]
-        push_cast
-        ring
-      have down : ‖A k‖ ≤ √n * ‖f k‖ := by
-        have e : (√((k : ℝ) + 1)) = √n := by
-          rw [hk]
-          push_cast
-          rfl
-        rw [normA, e, ← hk]
-        exact mul_le_of_le_one_right (by positivity) le_one
-      have e : near = {n, k} := by
-        ext m
-        simp only [hnear, mem_filter, mem_range, mem_insert, mem_singleton]
-        omega
-      refine key ‖f k‖ (norm_nonneg _) ?_ ?_
-      · rw [e, sum_pair (by omega)]
-        exact (norm_add_le _ _).trans (add_le_add up down)
-      · have h1 : ∑ m ∈ ({n + 1, k} : Finset ℕ),
-            ‖f m‖ ^ 2 * (onSiteEnergy U μ m - onSiteEnergy U μ n) ≤ W := by
-          refine sum_le_sum_of_subset_of_nonneg (fun m hm' => ?_) fun m hm' _ => nonneg m hm'
-          rcases mem_insert.1 hm' with rfl | hm'
-          · exact up_mem
-          · rw [mem_singleton.1 hm']
-            exact down_mem
-        rw [sum_pair (by omega), gapu, gapd] at h1
-        linear_combination h1
+  have farle : ‖∑ m ∈ range N with ¬(m = n ∨ m + 1 = n), hop f m‖ ^ 2 ≤ δ * (K * W) :=
+    norm_sq_sum_hop_far_le.trans (mul_le_mul_of_nonneg_left
+      (sum_atoms_le_excess g0 (min_le_left _ _) (min_le_right _ _) U0) δ0.le)
+  have nearle : ‖∑ m ∈ range N with m = n ∨ m + 1 = n, hop f m‖ ^ 2 ≤ c * W :=
+    norm_sq_sum_hop_near_le p0 q0 hN norm
   -- together
-  have young : ∀ a b : ℝ, (a + b) ^ 2 ≤ (1 + s) * a ^ 2 + (1 + s⁻¹) * b ^ 2 := by
-    intro a b
-    have e : (1 + s) * a ^ 2 + (1 + s⁻¹) * b ^ 2 - (a + b) ^ 2 = (s * a - b) ^ 2 / s := by
-      field_simp
-      ring
-    have : 0 ≤ (s * a - b) ^ 2 / s := div_nonneg (sq_nonneg _) s0.le
-    linarith
   have alpha : ‖orderParameter N f‖ ^ 2 ≤ ((1 + s) * c + (1 + s⁻¹) * K * δ) * W := by
     rw [split]
-    refine (pow_le_pow_left₀ (norm_nonneg _) (norm_add_le _ _) 2).trans ((young _ _).trans ?_)
+    refine (pow_le_pow_left₀ (norm_nonneg _) (norm_add_le _ _) 2).trans
+      ((sq_add_le_one_add_mul s0 _ _).trans ?_)
     have h1 := mul_le_mul_of_nonneg_left nearle (by positivity : (0 : ℝ) ≤ 1 + s)
     have h2 := mul_le_mul_of_nonneg_left farle (by positivity : (0 : ℝ) ≤ 1 + s⁻¹)
     linear_combination h1 + h2

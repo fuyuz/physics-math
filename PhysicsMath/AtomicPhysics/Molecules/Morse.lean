@@ -16,6 +16,9 @@ depth `D` and tends to `0` when the molecule dissociates. With `λ = √(2mD)/(a
 square integrable solutions of the Schrödinger equation with the energies
 `E_n = -(ħ²a²/2m)(λ - n - 1/2)² = -D + ħω(n + 1/2) - (ħω(n + 1/2))²/(4D)`, `ω = a √(2D/m)`.
 
+The rule of Bohr and Sommerfeld gives the same levels, see
+`QuantumMechanics/Semiclassics/ExactQuantization.lean`.
+
 ## Physical assumptions
 The potential and the reduction of the two nuclei to one particle of mass `m` on the whole line are
 inputs that describe a system; no postulate is added.

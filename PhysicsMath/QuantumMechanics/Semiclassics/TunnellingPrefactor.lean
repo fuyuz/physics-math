@@ -42,24 +42,6 @@ open Mathematics Semiclassics Complex
 
 variable (S : Scatterer) {E : ℝ}
 
-/-- On the barrier the solution `χ` agrees with a solution of the equation with the continuous
-coefficient `2m(V - E)/ħ²`. -/
-private theorem exists_classical_solution (ħ E : ℝ) :
-    ∃ η ξ : ℝ → ℂ, IsStationaryState S.mass ħ S.inner E η ξ ∧
-      η S.right = 1 ∧ ξ S.right = I * S.wavenumber ħ E ∧
-      η S.left = S.rightSolution ħ E S.left ∧ ξ S.left = S.rightDeriv ħ E S.left := by
-  have hc := continuous_waveCoefficient S.continuous_inner S.mass ħ E
-  obtain ⟨η, ξ, h, h0, h1⟩ := hasSecondOrderSolutions_of_continuous (E := ℂ) hc S.right 1
-    (I * S.wavenumber ħ E)
-  have e := IsSecondOrderSolution.eqOn_Icc (S.isState_rightSolution ħ E) h
-    (S.isRegularCoefficient_coefficient ħ E) (a := S.left) (b := S.right)
-    (fun x hx => by
-      rw [waveCoefficient, waveCoefficient, potential,
-        indicator_of_mem (Ioo_subset_Icc_self hx)])
-    ((S.rightSolution_right ħ E).trans h0.symm) ((S.rightDeriv_right ħ E).trans h1.symm)
-  exact ⟨η, ξ, h, h0, h1, (e.1 ⟨le_rfl, S.left_le_right⟩).symm,
-    (e.2 ⟨le_rfl, S.left_le_right⟩).symm⟩
-
 /-- **The prefactor of tunnelling**: `T e^{2S/ħ} → 16 E √((V_a - E)(V_b - E))/(V_a V_b)`. -/
 theorem tendsto_transmission_mul_exp (hE : 0 < E) (hab : S.left < S.right) {dV ddV : ℝ → ℝ}
     (h1 : ∀ x ∈ Icc S.left S.right, HasDerivAt S.inner (dV x) x)
@@ -112,7 +94,7 @@ theorem tendsto_transmission_mul_exp (hE : 0 < E) (hab : S.left < S.right) {dV d
       fun_prop
     exact (c.tendsto 0).mono_left nhdsWithin_le_nhds
   -- the solution and its values at the left end
-  choose η ξ hs hr hr' hl hl' using fun ħ => S.exists_classical_solution ħ E
+  choose η ξ hs hr hr' hl hl' using fun ħ => S.exists_stationaryState_inner ħ E
   set θ : ℝ → ℝ := fun ħ => I₀ / ħ with hθ
   have θlim : Tendsto θ (𝓝[>] 0) atTop := by
     simp only [hθ, div_eq_mul_inv]
