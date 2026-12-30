@@ -616,6 +616,19 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | M. Goeppert Mayer, *On closed shells in nuclei. II*, [Phys. Rev. 75, 1969 (1949)](https://doi.org/10.1103/PhysRev.75.1969) | The magic numbers: `NuclearPhysics/ShellModel.lean` | bibliographic data only |
 | O. Haxel, J. H. D. Jensen, H. E. Suess, *On the "magic numbers" in nuclear structure*, [Phys. Rev. 75, 1766 (1949)](https://doi.org/10.1103/PhysRev.75.1766.2) | The same | bibliographic data only |
 
+### Scattering by a potential
+
+| Source | Used for | Read |
+|---|---|---|
+| M. Born, *Zur Quantenmechanik der Stoßvorgänge*, [Z. Phys. 37, 863 (1926)](https://doi.org/10.1007/BF01397477); B. A. Lippmann, J. Schwinger, *Variational Principles for Scattering Processes. I*, [Phys. Rev. 79, 469 (1950)](https://doi.org/10.1103/PhysRev.79.469) | The wave in space, its amplitude and the approximation for weak potentials: `QuantumMechanics/PotentialScattering/` | bibliographic data only |
+| H. Faxén, J. Holtsmark, *Beitrag zur Theorie des Durchganges langsamer Elektronen durch Gase*, [Z. Phys. 45, 307 (1927)](https://doi.org/10.1007/BF01343053) | Phase shifts and partial waves | bibliographic data only |
+| E. Feenberg, *The Scattering of Slow Electrons by Neutral Atoms*, [Phys. Rev. 40, 40 (1932)](https://doi.org/10.1103/PhysRev.40.40) | The optical theorem | bibliographic data only |
+| G. Breit, E. Wigner, *Capture of Slow Neutrons*, [Phys. Rev. 49, 519 (1936)](https://doi.org/10.1103/PhysRev.49.519); E. P. Wigner, *Lower Limit for the Energy Derivative of the Scattering Phase Shift*, [Phys. Rev. 98, 145 (1955)](https://doi.org/10.1103/PhysRev.98.145) | Resonances and the time delay | bibliographic data only |
+| H. A. Bethe, *Theory of the Effective Range in Nuclear Scattering*, [Phys. Rev. 76, 38 (1949)](https://doi.org/10.1103/PhysRev.76.38) | Low energies and weakly bound states | bibliographic data only |
+| N. Levinson, *On the uniqueness of the potential in a Schrödinger equation for a given asymptotic phase*, Danske Vid. Selsk. Mat.-Fys. Medd. 25, no. 9 (1949); V. Bargmann, *On the Number of Bound States in a Central Field of Force*, [Proc. Natl. Acad. Sci. USA 38, 961 (1952)](https://doi.org/10.1073/pnas.38.11.961) | The number of bound states | bibliographic data only |
+| H. Prüfer, *Neue Herleitung der Sturm-Liouvilleschen Reihenentwicklung stetiger Funktionen*, [Math. Ann. 95, 499 (1926)](https://doi.org/10.1007/BF01206624) | The angle that counts the zeros: `Mathematics/PrueferAngle.lean` | bibliographic data only |
+| L. Spruch, L. Rosenberg, *Upper Bounds on Scattering Lengths for Static Potentials*, [Phys. Rev. 116, 1034 (1959)](https://doi.org/10.1103/PhysRev.116.1034); E. H. Lieb, J. Yngvason, *Ground State Energy of the Low Density Bose Gas*, [Phys. Rev. Lett. 80, 2504 (1998)](https://doi.org/10.1103/PhysRevLett.80.2504) | The variational principle for the scattering length | bibliographic data only |
+
 ### Quantum field theory
 
 | Source | Used for | Read |

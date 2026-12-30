@@ -9,7 +9,8 @@ Gronwall estimates for real solutions of `u'' = q u` on an interval, and the rea
 solutions for a constant coefficient. Pure analysis; no physical assumption is used.
 
 ## Main results
-- `isSecondOrderSolution_real_cos`, `_cosh`, `_affine`: the real solutions for a constant `q`
+- `isSecondOrderSolution_real_cos`, `isSecondOrderSolution_real_cosh`,
+  `isSecondOrderSolution_real_affine`: the real solutions for a constant `q`
 - `norm_sub_le_gronwallBound_of_shift`: two solutions of `u'' = (W - e) u` with the same initial
   values differ by at most a multiple of `|e₁ - e₂|`
 - `continuousOn_secondOrder_shift`: they depend jointly continuously on `e` and `x`

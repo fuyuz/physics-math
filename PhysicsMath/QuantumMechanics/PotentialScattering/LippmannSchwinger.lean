@@ -31,9 +31,10 @@ These describe the system; no postulate is added.
 
 ## Main results
 - `IsScatteringWave.exists_bound`: every solution is bounded
-- `exists_isScatteringWave`, `IsScatteringWave.unique`
+- `existsUnique_isScatteringWave`: for `q < 1` there is exactly one solution
 - `IsScatteringWave.weak_schrodinger`
-- `IsScatteringWave.isHelmholtzOn`
+
+The Helmholtz equation outside the support is in `ScatteredWave.lean`.
 
 ## Not covered
 Potentials of long range and singular potentials; the existence of solutions for `q ≥ 1`

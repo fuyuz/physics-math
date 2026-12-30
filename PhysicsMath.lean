@@ -827,6 +827,7 @@ public import PhysicsMath.Mathematics.Hardy
 public import PhysicsMath.Mathematics.HarmonicIntegrals
 public import PhysicsMath.Mathematics.HeatKernel
 public import PhysicsMath.Mathematics.HeatKernelBounded
+public import PhysicsMath.Mathematics.HelmholtzGreen
 public import PhysicsMath.Mathematics.HermiteGaussianAverage
 public import PhysicsMath.Mathematics.HermitianEvolution
 public import PhysicsMath.Mathematics.HermitianLevels
@@ -875,6 +876,7 @@ public import PhysicsMath.Mathematics.LayerFourier
 public import PhysicsMath.Mathematics.LayerGradient
 public import PhysicsMath.Mathematics.LayerInequalities
 public import PhysicsMath.Mathematics.LeeYang
+public import PhysicsMath.Mathematics.LegendrePolynomials
 public import PhysicsMath.Mathematics.LegendreTransform
 public import PhysicsMath.Mathematics.LeibnizRule
 public import PhysicsMath.Mathematics.LetterCount
@@ -996,6 +998,7 @@ public import PhysicsMath.Mathematics.ProjectionValuedIntegral
 public import PhysicsMath.Mathematics.ProjectionValuedMeasure
 public import PhysicsMath.Mathematics.ProportionalVectors
 public import PhysicsMath.Mathematics.ProximityClusters
+public import PhysicsMath.Mathematics.PrueferAngle
 public import PhysicsMath.Mathematics.PseudoRiemannian.Calculus
 public import PhysicsMath.Mathematics.PseudoRiemannian.CoordinateChange
 public import PhysicsMath.Mathematics.PseudoRiemannian.Coordinates
@@ -1061,6 +1064,7 @@ public import PhysicsMath.Mathematics.SecondDifference
 public import PhysicsMath.Mathematics.SecondOrderGrowth
 public import PhysicsMath.Mathematics.SecondOrderLinear
 public import PhysicsMath.Mathematics.SecondOrderODE
+public import PhysicsMath.Mathematics.SecondOrderParameter
 public import PhysicsMath.Mathematics.SectorMinimum
 public import PhysicsMath.Mathematics.SectorTrace
 public import PhysicsMath.Mathematics.SegmentAverage
@@ -1647,6 +1651,23 @@ public import PhysicsMath.QuantumMechanics.PerturbationTheory.Examples.TwoLevel
 public import PhysicsMath.QuantumMechanics.PerturbationTheory.Expansion
 public import PhysicsMath.QuantumMechanics.PerturbationTheory.HellmannFeynman
 public import PhysicsMath.QuantumMechanics.PerturbationTheory.Variational
+public import PhysicsMath.QuantumMechanics.PotentialScattering.Bargmann
+public import PhysicsMath.QuantumMechanics.PotentialScattering.Born
+public import PhysicsMath.QuantumMechanics.PotentialScattering.BoundStates
+public import PhysicsMath.QuantumMechanics.PotentialScattering.ContinuousPhase
+public import PhysicsMath.QuantumMechanics.PotentialScattering.EffectiveRange
+public import PhysicsMath.QuantumMechanics.PotentialScattering.Examples
+public import PhysicsMath.QuantumMechanics.PotentialScattering.Levinson
+public import PhysicsMath.QuantumMechanics.PotentialScattering.LippmannSchwinger
+public import PhysicsMath.QuantumMechanics.PotentialScattering.OpticalTheorem
+public import PhysicsMath.QuantumMechanics.PotentialScattering.Oscillation
+public import PhysicsMath.QuantumMechanics.PotentialScattering.PartialWaves
+public import PhysicsMath.QuantumMechanics.PotentialScattering.RegularSolution
+public import PhysicsMath.QuantumMechanics.PotentialScattering.RepulsiveBounds
+public import PhysicsMath.QuantumMechanics.PotentialScattering.Resonance
+public import PhysicsMath.QuantumMechanics.PotentialScattering.ScatteredWave
+public import PhysicsMath.QuantumMechanics.PotentialScattering.ScatteringLength
+public import PhysicsMath.QuantumMechanics.PotentialScattering.Wigner
 public import PhysicsMath.QuantumMechanics.Spectral.BornRule
 public import PhysicsMath.QuantumMechanics.Spectral.Conservation
 public import PhysicsMath.QuantumMechanics.Spectral.FreeParticle

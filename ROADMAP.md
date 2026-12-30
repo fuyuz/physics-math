@@ -46,6 +46,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Hydrogen atom: completeness of the energy levels, continuous spectrum, Runge–Lenz vector | later |
 | One dimension: scattering, tunnelling through any barrier, box, square well, weak binding, two attracting points | done |
 | One dimension: motion of wave packets, resonances, the prefactor of the tunnelling probability, self-adjoint Hamiltonians with wells and point interactions | later |
+| Scattering by a potential of finite range in space: phase shift of the s-wave, scattering length and effective range, weakly bound states, number of bound states and Levinson's theorem, Wigner's bound, resonances; equation of Lippmann and Schwinger, amplitude, optical theorem, Born's approximation | done |
+| Scattering in space: higher angular momenta and the completeness of the partial waves, the amplitude at low energy from the scattering length, Coulomb scattering, existence of the scattering waves for strong potentials, wave operators and the S-matrix | later |
 
 ## Graduate level
 
