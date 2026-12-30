@@ -51,6 +51,94 @@ private theorem mem_upSites (σ : Config fun _ : Fin N => Fin (1 + 1)) (x : Fin 
     x ∈ upSites σ ↔ σ x = 0 := by
   rw [upSites, mem_filter, and_iff_right (mem_univ x)]
 
+/-- A down spin at `x` and an up spin at `y` exchanged: the up spin moves from `y` to `x`. -/
+private theorem upSites_exchange {σ : Config fun _ : Fin N => Fin (1 + 1)} {x y : Fin N} :
+    upSites (Function.update (Function.update σ y (1 : Fin 2)) x (0 : Fin 2))
+      = insert x ((upSites σ).erase y) := by
+  ext u
+  rw [mem_insert, mem_erase, mem_upSites, mem_upSites]
+  rcases eq_or_ne u x with rfl | hux
+  · rw [Function.update_self]
+    simp
+  rw [Function.update_of_ne hux]
+  rcases eq_or_ne u y with rfl | huy
+  · rw [Function.update_self]
+    simp [hux]
+  rw [Function.update_of_ne huy]
+  simp [hux, huy]
+
+/-- A function of the spin configurations that does not change under the exchange of two opposite
+spins depends only on the number of up spins. -/
+private theorem eq_of_forall_exchange {α : Type*}
+    {F : (Config fun _ : Fin N => Fin (1 + 1)) → α}
+    (hF : ∀ σ x y, σ x = (1 : Fin 2) → σ y = (0 : Fin 2) →
+      F (Function.update (Function.update σ y (1 : Fin 2)) x (0 : Fin 2)) = F σ)
+    {σ τ : Config fun _ : Fin N => Fin (1 + 1)} (hc : (upSites σ).card = (upSites τ).card) :
+    F σ = F τ := by
+  induction hk : (upSites τ \ upSites σ).card generalizing σ with
+  | zero =>
+    have hsub : upSites τ ⊆ upSites σ := sdiff_eq_empty_iff_subset.1 (card_eq_zero.1 hk)
+    have he := eq_of_subset_of_card_le hsub hc.le
+    have : σ = τ := funext fun z => by
+      have hz : σ z = 0 ↔ τ z = 0 := by
+        rw [← mem_upSites, ← mem_upSites, he]
+      exact (by decide : ∀ a b : Fin 2, (a = 0 ↔ b = 0) → a = b) _ _ hz
+    rw [this]
+  | succ k ih =>
+    obtain ⟨x, hx⟩ := card_pos.1 (by rw [hk]; exact k.succ_pos)
+    have hk' : (upSites σ \ upSites τ).card = k + 1 := by rw [card_sdiff_comm hc, hk]
+    obtain ⟨y, hy⟩ := card_pos.1 (by rw [hk']; exact k.succ_pos)
+    rw [mem_sdiff] at hx hy
+    have hσx : σ x = (1 : Fin 2) :=
+      (by decide : ∀ a : Fin 2, ¬a = 0 → a = 1) _ fun h => hx.2 ((mem_upSites σ x).2 h)
+    have hσy : σ y = (0 : Fin 2) := (mem_upSites σ y).1 hy.1
+    rw [← hF σ x y hσx hσy]
+    refine ih ?_ ?_
+    · rw [upSites_exchange, card_insert_of_notMem fun h => hx.2 (mem_of_mem_erase h),
+        card_erase_add_one hy.1, hc]
+    · have he : upSites τ \ upSites (Function.update (Function.update σ y (1 : Fin 2)) x
+          (0 : Fin 2)) = (upSites τ \ upSites σ).erase x := by
+        ext u
+        rw [upSites_exchange, mem_sdiff, mem_insert, mem_erase, mem_erase, mem_sdiff]
+        constructor
+        · rintro ⟨h1, h2⟩
+          refine ⟨fun h => h2 (Or.inl h), h1, fun h => h2 (Or.inr ⟨fun e => ?_, h⟩)⟩
+          exact hy.2 (e ▸ h1)
+        · rintro ⟨h1, h2, h3⟩
+          exact ⟨h2, fun h => h.elim h1 fun h => h3 h.2⟩
+      rw [he, card_erase_of_mem (mem_sdiff.2 hx), hk, Nat.add_sub_cancel]
+
+/-- The product over the sites of `(-ε_z)^(σ z)` changes by `ε_x ε_y` under the exchange of a down
+spin at `x` and an up spin at `y`. -/
+private theorem prod_neg_pow_exchange (hε : ∀ x, ε x = 1 ∨ ε x = -1)
+    {σ : Config fun _ : Fin N => Fin (1 + 1)} {x y : Fin N} (hx : σ x = (1 : Fin 2))
+    (hy : σ y = (0 : Fin 2)) :
+    ∏ z, (-(ε z : ℂ))
+        ^ (Function.update (Function.update σ y (1 : Fin 2)) x (0 : Fin 2) z : ℕ)
+      = ε x * ε y * ∏ z, (-(ε z : ℂ)) ^ (σ z : ℕ) := by
+  have hxy : x ≠ y := fun h => by
+    rw [h, hy] at hx
+    exact zero_ne_one hx
+  set σ' := Function.update (Function.update σ y (1 : Fin 2)) x (0 : Fin 2) with hσ'
+  have hε2 : (-(ε x : ℂ)) * -(ε x : ℂ) = 1 := by
+    rcases hε x with h | h <;> simp [h]
+  have hsplit : ∀ f : Fin N → ℂ, ∏ z, f z = f x * (f y * ∏ z ∈ (univ.erase x).erase y, f z) :=
+    fun f => by
+      rw [mul_prod_erase _ f (mem_erase.2 ⟨hxy.symm, mem_univ _⟩),
+        mul_prod_erase _ f (mem_univ _)]
+  have hrest : ∏ z ∈ (univ.erase x).erase y, (-(ε z : ℂ)) ^ (σ' z : ℕ)
+      = ∏ z ∈ (univ.erase x).erase y, (-(ε z : ℂ)) ^ (σ z : ℕ) := by
+    refine prod_congr rfl fun z hz => ?_
+    rw [mem_erase, mem_erase] at hz
+    rw [hσ', Function.update_of_ne hz.2.1, Function.update_of_ne hz.1]
+  have h1 : σ' x = (0 : Fin 2) := Function.update_self _ _ _
+  have h2 : σ' y = (1 : Fin 2) := by
+    rw [hσ', Function.update_of_ne hxy.symm, Function.update_self]
+  rw [hsplit, hsplit fun z => (-(ε z : ℂ)) ^ (σ z : ℕ), hrest, h1, h2, hx, hy]
+  simp only [Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_mul]
+  linear_combination ((ε y : ℂ) * ∏ z ∈ (univ.erase x).erase y, (-(ε z : ℂ)) ^ (σ z : ℕ))
+    * hε2
+
 /-- The pair state: the sites of `α` are doubly occupied, the others are empty. -/
 private def pairKet (α : Finset (Fin N)) : ModeSet N → ℂ := ofPairs (Matrix.single α α 1)
 
@@ -177,18 +265,7 @@ private theorem phase_exchange (hε : ∀ x, ε x = 1 ∨ ε x = -1)
   have hmem : y ∈ upSites σ ∧ x ∉ upSites σ := by
     rw [mem_upSites, mem_upSites, hx]
     exact ⟨hy, one_ne_zero⟩
-  have hup : upSites σ' = insert x ((upSites σ).erase y) := by
-    ext u
-    rw [mem_insert, mem_erase, mem_upSites, mem_upSites, hσ']
-    rcases eq_or_ne u x with rfl | hux
-    · rw [Function.update_self]
-      simp
-    rw [Function.update_of_ne hux]
-    rcases eq_or_ne u y with rfl | huy
-    · rw [Function.update_self]
-      simp [hux]
-    rw [Function.update_of_ne huy]
-    simp [hux, huy]
+  have hup : upSites σ' = insert x ((upSites σ).erase y) := upSites_exchange
   have h : particleHole ε *ᵥ occupationKet (singleState σ')
       = (ε x * ε y * d σ : ℂ) • pairKet (upSites σ') := by
     rw [← hXσ, mulVec_mulVec, particleHole_intertwine, hconj, ← mulVec_mulVec, hd, smul_mulVec,
@@ -281,86 +358,19 @@ theorem lieb_repulsion_singlet {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSymm)
     rw [Fintype.card_fin] at this
     omega
   -- `d σ m σ` is constant on the sector
-  have hconst : ∀ (k : ℕ) (σ τ : Config fun _ : Fin N => Fin (1 + 1)),
-      (upSites τ \ upSites σ).card = k → (upSites σ).card = (upSites τ).card →
-      d σ * m σ = d τ * m τ := by
-    intro k
-    induction k with
-    | zero =>
-      intro σ τ hk hc
-      have hsub : upSites τ ⊆ upSites σ := sdiff_eq_empty_iff_subset.1 (card_eq_zero.1 hk)
-      have he := eq_of_subset_of_card_le hsub hc.le
-      have : σ = τ := funext fun z => by
-        have hz : σ z = 0 ↔ τ z = 0 := by
-          rw [← mem_upSites, ← mem_upSites, he]
-        exact (by decide : ∀ a b : Fin 2, (a = 0 ↔ b = 0) → a = b) _ _ hz
-      rw [this]
-    | succ k ih =>
-      intro σ τ hk hc
-      obtain ⟨x, hx⟩ := card_pos.1 (by rw [hk]; exact k.succ_pos)
-      have hk' : (upSites σ \ upSites τ).card = k + 1 := by rw [card_sdiff_comm hc, hk]
-      obtain ⟨y, hy⟩ := card_pos.1 (by rw [hk']; exact k.succ_pos)
-      rw [mem_sdiff] at hx hy
-      have hσx : σ x = (1 : Fin 2) :=
-        (by decide : ∀ a : Fin 2, ¬a = 0 → a = 1) _ fun h => hx.2 ((mem_upSites σ x).2 h)
-      have hσy : σ y = (0 : Fin 2) := (mem_upSites σ y).1 hy.1
-      have hxy : x ≠ y := fun h => hx.2 (h ▸ hy.1)
-      set σ' := Function.update (Function.update σ y (1 : Fin 2)) x (0 : Fin 2) with hσ'
-      have hup : upSites σ' = insert x ((upSites σ).erase y) := by
-        ext u
-        rw [mem_insert, mem_erase, mem_upSites, mem_upSites, hσ']
-        rcases eq_or_ne u x with rfl | hux
-        · rw [Function.update_self]
-          simp
-        rw [Function.update_of_ne hux]
-        rcases eq_or_ne u y with rfl | huy
-        · rw [Function.update_self]
-          simp [hux]
-        rw [Function.update_of_ne huy]
-        simp [hux, huy]
-      have hm' : m σ' = ε x * ε y * m σ := by
-        have hsplit : ∀ f : Fin N → ℂ, ∏ z, f z = f x * (f y * ∏ z ∈ (univ.erase x).erase y, f z) :=
-          fun f => by
-            rw [mul_prod_erase _ f (mem_erase.2 ⟨hxy.symm, mem_univ _⟩),
-              mul_prod_erase _ f (mem_univ _)]
-        have hrest : ∏ z ∈ (univ.erase x).erase y, (-(ε z : ℂ)) ^ (σ' z : ℕ)
-            = ∏ z ∈ (univ.erase x).erase y, (-(ε z : ℂ)) ^ (σ z : ℕ) := by
-          refine prod_congr rfl fun z hz => ?_
-          rw [mem_erase, mem_erase] at hz
-          rw [hσ', Function.update_of_ne hz.2.1, Function.update_of_ne hz.1]
-        have h1 : σ' x = (0 : Fin 2) := Function.update_self _ _ _
-        have h2 : σ' y = (1 : Fin 2) := by
-          rw [hσ', Function.update_of_ne hxy.symm, Function.update_self]
-        rw [hm]
-        dsimp only
-        rw [hsplit, hsplit fun z => (-(ε z : ℂ)) ^ (σ z : ℕ), hrest, h1, h2, hσx, hσy]
-        simp only [Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_mul]
-        linear_combination ((ε y : ℂ) * ∏ z ∈ (univ.erase x).erase y, (-(ε z : ℂ)) ^ (σ z : ℕ))
-          * hε2 x
-      have hstep : d σ' * m σ' = d σ * m σ := by
-        have h := phase_exchange hb.sign hd hσx hσy
-        rw [← hσ'] at h
-        rw [h, hm']
-        have h1 : ((ε x : ℂ) * ε y) * (ε x * ε y) = 1 := by
-          have := congrArg₂ (· * ·) (hε2 x) (hε2 y)
-          simp only [neg_mul_neg, mul_one] at this
-          rw [mul_mul_mul_comm]
-          exact this
-        linear_combination (d σ * m σ) * h1
-      rw [← hstep]
-      refine ih σ' τ ?_ ?_
-      · have he : upSites τ \ upSites σ' = (upSites τ \ upSites σ).erase x := by
-          ext u
-          rw [hup, mem_sdiff, mem_insert, mem_erase, mem_erase, mem_sdiff]
-          constructor
-          · rintro ⟨h1, h2⟩
-            refine ⟨fun h => h2 (Or.inl h), h1, fun h => h2 (Or.inr ⟨fun e => ?_, h⟩)⟩
-            exact hy.2 (e ▸ h1)
-          · rintro ⟨h1, h2, h3⟩
-            exact ⟨h2, fun h => h.elim h1 fun h => h3 h.2⟩
-        rw [he, card_erase_of_mem (mem_sdiff.2 hx), hk, Nat.add_sub_cancel]
-      · rw [hup, card_insert_of_notMem fun h => hx.2 (mem_of_mem_erase h),
-          card_erase_add_one hy.1, hc]
+  have hconst : ∀ σ τ : Config fun _ : Fin N => Fin (1 + 1),
+      (upSites σ).card = (upSites τ).card → d σ * m σ = d τ * m τ := by
+    intro σ τ hc
+    refine eq_of_forall_exchange (F := fun σ => d σ * m σ) (fun σ x y hx hy => ?_) hc
+    have h1 : ((ε x : ℂ) * ε y) * (ε x * ε y) = 1 := by
+      have := congrArg₂ (· * ·) (hε2 x) (hε2 y)
+      simp only [neg_mul_neg, mul_one] at this
+      rw [mul_mul_mul_comm]
+      exact this
+    have hm' := prod_neg_pow_exchange hb.sign hx hy
+    simp only [hm]
+    rw [phase_exchange hb.sign hd hx hy, hm']
+    linear_combination (d σ * ∏ z, (-(ε z : ℂ)) ^ (σ z : ℕ)) * h1
   -- the overlap
   set f := spinEmbedding N *ᵥ χ with hf
   have hfS : electronSpinSq N *ᵥ f = 0 := by
@@ -404,7 +414,7 @@ theorem lieb_repulsion_singlet {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSymm)
       have h := hχpos σ hσ
       rw [hmarshall] at h
       exact (IsSelfAdjoint.of_nonneg h.le).star_eq
-    have hc := hconst _ σ₀ σ rfl (by rw [hσ₀, (hcard σ).1 hσ])
+    have hc := hconst σ₀ σ (by rw [hσ₀, (hcard σ).1 hσ])
     rw [← mul_assoc]
     refine congrArg (· * _) ?_
     rw [hc, ← hr]
