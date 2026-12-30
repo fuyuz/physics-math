@@ -429,9 +429,9 @@ theorem shellVelocity_one (α : ℝ) :
   rw [shellVelocity]
   ring
 
-/-- **The first magic angle**: with `w = 0.110 eV`, `ħv = 5.96 eV Å`, `a = 2.46 Å` and
-`k_θ = (8π/3a) sin (θ/2)` the velocity `α = w/(ħ v k_θ) = 1/√3` belongs to a twist angle between
-`1.0°` and `1.15°`. -/
+/-- **The magic angle of the first shell**: with `w = 0.110 eV`, `ħv = 5.96 eV Å`, `a = 2.46 Å` and
+`k_θ = (8π/3a) sin (θ/2)` the coupling `α = w/(ħ v k_θ) = 1/√3`, at which the velocity vanishes,
+belongs to a twist angle between `1.0°` and `1.15°`. -/
 theorem magic_twist_angle {θ : ℝ} (h0 : 0 ≤ θ) (hπ : θ ≤ π)
     (h : 0.110 / (5.96 * (8 * π / (3 * 2.46) * Real.sin (θ / 2))) = 1 / √3) :
     1.0 * π / 180 < θ ∧ θ < 1.15 * π / 180 := by
