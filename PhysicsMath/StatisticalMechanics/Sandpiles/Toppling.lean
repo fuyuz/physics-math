@@ -21,7 +21,7 @@ earthquakes or other systems behave like this model is not claimed.
 - `green Δ = Δ⁻¹` and `meanSize Δ = green Δ *ᵥ 1`
 
 ## Main results
-- `IsTopplingMatrix.det_pos`, `IsTopplingMatrix.green_nonneg`, `IsTopplingMatrix.one_le_meanSize`
+- `IsTopplingMatrix.det_pos`, `IsTopplingMatrix.green_nonneg`, `IsTopplingMatrix.meanSize_pos`
 - `IsLegal.length_le`: every legal sequence of topplings has at most `∑ η x * meanSize Δ x`
   entries
 - `IsLegal.exists_le_topple`: among the sites that have toppled, one has at least as many grains
@@ -139,7 +139,7 @@ theorem IsTopplingMatrix.realMatrix_mulVec_meanSize (hΔ : IsTopplingMatrix Δ) 
 theorem IsTopplingMatrix.meanSize_nonneg (hΔ : IsTopplingMatrix Δ) (x : V) : 0 ≤ meanSize Δ x :=
   sum_nonneg fun y _ => mul_nonneg (hΔ.green_nonneg x y) zero_le_one
 
-/-- The mean sizes are positive; more precisely `s x ≥ 1 / Δ x x`. -/
+/-- The mean size at `x` is at least `1 / Δ x x`. -/
 theorem IsTopplingMatrix.one_le_diag_mul_meanSize (hΔ : IsTopplingMatrix Δ) (x : V) :
     1 ≤ (Δ x x : ℝ) * meanSize Δ x := by
   have h := congrFun hΔ.realMatrix_mulVec_meanSize x

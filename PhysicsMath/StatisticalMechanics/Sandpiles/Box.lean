@@ -174,7 +174,8 @@ theorem isTopplingMatrix_box (h : 0 < d ∨ 0 < m) : IsTopplingMatrix (boxMatrix
         simp only [hx', Function.update_self] at h0
         omega
       rw [boxMatrix, ite_eq_right hne, zero_sub, neg_lt_zero]
-      refine zero_lt_one.trans_le (le_trans (show (1 : ℤ) ≤ if boxPos x' = boxPos x + boxStep (i, false) then 1 else 0 from
+      refine zero_lt_one.trans_le (le_trans
+        (show (1 : ℤ) ≤ if boxPos x' = boxPos x + boxStep (i, false) then 1 else 0 from
         (ite_eq_left hpos).ge)
         (single_le_sum (f := fun q => if boxPos x' = boxPos x + boxStep q then (1 : ℤ) else 0)
           (fun q _ => by split_ifs <;> norm_num) (mem_univ (i, false))))

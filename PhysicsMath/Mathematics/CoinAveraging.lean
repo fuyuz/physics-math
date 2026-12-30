@@ -7,7 +7,8 @@ public import Mathlib.Data.Fintype.BigOperators
 # Averaging over one fair coin among many
 
 A sum over all outcomes of finitely many coins does not change if one coin is tossed again and the
-two results are averaged, also if the choice of the coin depends on the other coins. Pure mathematics; no physical assumption is used.
+two results are averaged, also if the choice of the coin depends on the other coins. Pure
+mathematics; no physical assumption is used.
 
 ## Main results
 - `sum_sum_update_bool`: `∑_b ∑_c F (b with coin x b set to c) = 2 ∑_b F b`

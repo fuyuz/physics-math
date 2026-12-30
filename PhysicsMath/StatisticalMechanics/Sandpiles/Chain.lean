@@ -172,7 +172,8 @@ theorem green_chain (x y : Fin N) :
   have hq1 := one_le_chainPos y
   have hq2 := chainPos_le y
   have hN : (N : ℝ) + 1 ≠ 0 := by positivity
-  have h : realMatrix (chainMatrix N) *ᵥ (fun z => g (chainPos z)) = (Pi.single y 1 : Fin N → ℝ) := by
+  have h : realMatrix (chainMatrix N) *ᵥ (fun z => g (chainPos z))
+      = (Pi.single y 1 : Fin N → ℝ) := by
     funext z
     have h0 : g 0 = 0 := by
       simp only [hg, min_eq_left (show (0 : ℤ) ≤ q by omega), Int.cast_zero, zero_mul, zero_div]

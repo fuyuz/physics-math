@@ -259,7 +259,8 @@ private theorem isRecurrent_iff_exists_burns (h01 : ∀ x y, x ≠ y → -1 ≤ 
       refine ⟨fun hx => ?_, fun h hx => Nat.find_min (hex x) h hx⟩
       by_contra hc
       exact hx (hmono (show d x + 1 ≤ k + 1 by omega) (Nat.find_spec (hex x)))
-  have hN : ∀ x k, ((neighbours Δ x).filter (· ∈ (burnt k)ᶜ)).card = unburnt Δ d x k := fun x k => by
+  have hN : ∀ x k, ((neighbours Δ x).filter (· ∈ (burnt k)ᶜ)).card = unburnt Δ d x k :=
+      fun x k => by
     simp only [unburnt, hmem]
   refine ⟨d, fun x => ⟨?_, ?_⟩⟩
   · have h1 : x ∈ burnt (d x + 1) := Nat.find_spec (hex x)

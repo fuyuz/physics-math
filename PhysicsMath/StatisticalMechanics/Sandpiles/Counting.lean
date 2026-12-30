@@ -49,9 +49,6 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {Δ : Matrix V V ℤ} {hΔ : Is
 def rowLattice (Δ : Matrix V V ℤ) : Submodule ℤ (V → ℤ) := LinearMap.range Δ.vecMulLinear
 
 omit [DecidableEq V] in
-theorem mem_rowLattice {z : V → ℤ} : z ∈ rowLattice Δ ↔ ∃ k : V → ℤ, k ᵥ* Δ = z := Iff.rfl
-
-omit [DecidableEq V] in
 theorem vecMul_mem_rowLattice (k : V → ℤ) : k ᵥ* Δ ∈ rowLattice Δ := ⟨k, rfl⟩
 
 /-- **The elements of the lattice act trivially** on the recurrent configurations. -/

@@ -82,10 +82,6 @@ variable {hΔ : IsTopplingMatrix Δ}
 theorem coe_addGrains (ξ : V → ℕ) (η : StableConfig Δ) :
     (addGrains hΔ ξ η : V → ℤ) = stabilize Δ (η + grains ξ) := rfl
 
-theorem addGrains_eq_of_stabilize {ξ ζ : V → ℕ} {η θ : StableConfig Δ}
-    (h : stabilize Δ (η + grains ξ) = stabilize Δ (θ + grains ζ)) :
-    addGrains hΔ ξ η = addGrains hΔ ζ θ := Subtype.ext h
-
 /-- If the grains fit, nothing topples. -/
 theorem coe_addGrains_of_isStable {ξ : V → ℕ} {η : StableConfig Δ}
     (h : IsStable Δ (η + grains ξ)) : (addGrains hΔ ξ η : V → ℤ) = η + grains ξ :=
