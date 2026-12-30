@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.SmoothSeries
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.SpecificLimits.Normed
+public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Power series with coefficients `a n / n!` where `a` grows at most geometrically
@@ -14,11 +15,13 @@ differentiated term by term: the derivative is the series of the shifted sequenc
 ## Main results
 - `summable_pow_div_factorial_mul`
 - `hasDerivAt_tsum_pow_div_factorial_mul`
+- `integral_tsum_pow_div_factorial_mul`: the series may be integrated term by term
+- `tsum_mul_pow_div_factorial_mul`: `∑ n z^n/n! a n = z ∑ z^n/n! a (n+1)`
 -/
 
 @[expose] public section
 
-open Nat
+open Nat MeasureTheory
 
 namespace PhysicsMath.Mathematics
 
@@ -73,5 +76,42 @@ theorem hasDerivAt_tsum_pow_div_factorial_mul (h : ∀ n, |a n| ≤ C * K ^ n) (
       exact (mul_le_mul_of_nonneg_left this hC).trans_eq (by rw [pow_succ]; ring)
     exact (norm_term_le hm hx' n).trans_eq (by rw [abs_abs])
   · exact ((summable_pow_div_factorial_mul h z).comp_injective (add_left_injective 1))
+
+/-- The series of functions with a uniform bound may be integrated term by term. -/
+theorem integral_tsum_pow_div_factorial_mul {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsFiniteMeasure μ] {f : ℕ → Ω → ℝ} (hf : ∀ n, AEStronglyMeasurable (f n) μ)
+    (h : ∀ n t, |f n t| ≤ C * K ^ n) (z : ℝ) :
+    ∫ t, ∑' n, z ^ n / n ! * f n t ∂μ = ∑' n, z ^ n / n ! * ∫ t, f n t ∂μ := by
+  have hb : ∀ n t, ‖z ^ n / n ! * f n t‖ ≤ C * ((|z| * |K|) ^ n / n !) := fun n t =>
+    norm_term_le (a := fun n => f n t) (fun n => h n t) le_rfl n
+  have hi : ∀ n, Integrable (fun t => z ^ n / n ! * f n t) μ := fun n =>
+    .of_bound ((hf n).const_mul _) _ (ae_of_all _ (hb n))
+  rw [← integral_tsum_of_summable_integral_norm hi]
+  · simp only [integral_const_mul]
+  · refine .of_nonneg_of_le (fun n => integral_nonneg fun t => norm_nonneg _) (fun n => ?_)
+      (((Real.summable_pow_div_factorial (|z| * |K|)).mul_left C).mul_right (μ.real Set.univ))
+    refine (integral_mono (hi n).norm (integrable_const _) (hb n)).trans_eq ?_
+    rw [integral_const, smul_eq_mul, mul_comm]
+
+/-- `∑ n z^n/n! a n = z ∑ z^n/n! a (n+1)`. -/
+theorem tsum_mul_pow_div_factorial_mul (h : ∀ n, |a n| ≤ C * K ^ n) (z : ℝ) :
+    ∑' n : ℕ, n * (z ^ n / n ! * a n) = z * ∑' n, z ^ n / n ! * a (n + 1) := by
+  have hC : 0 ≤ C := by simpa using (abs_nonneg _).trans (h 0)
+  have hterm : ∀ n : ℕ, ((n + 1 : ℕ) : ℝ) * (z ^ (n + 1) / (n + 1)! * a (n + 1))
+      = z * (z ^ n / n ! * a (n + 1)) := fun n => by
+    rw [Nat.factorial_succ, pow_succ]
+    push_cast
+    field_simp
+  have h' : ∀ n, |a (n + 1)| ≤ C * |K| * |K| ^ n := fun n => by
+    refine (h (n + 1)).trans ?_
+    have : K ^ (n + 1) ≤ |K| ^ (n + 1) := by
+      rw [← abs_pow]; exact le_abs_self _
+    exact (mul_le_mul_of_nonneg_left this hC).trans_eq (by rw [pow_succ]; ring)
+  have hs : Summable fun n : ℕ => (n : ℝ) * (z ^ n / n ! * a n) := by
+    rw [← summable_nat_add_iff 1]
+    simp only [hterm]
+    exact (summable_pow_div_factorial_mul h' z).mul_left z
+  rw [hs.tsum_eq_zero_add, ← tsum_mul_left]
+  simp only [hterm, Nat.cast_zero, zero_mul, zero_add]
 
 end PhysicsMath.Mathematics
