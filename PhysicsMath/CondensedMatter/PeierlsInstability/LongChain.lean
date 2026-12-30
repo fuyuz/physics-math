@@ -161,6 +161,56 @@ theorem bandMean_mono_distortion (x δ : ℝ) : bandMean x 0 ≤ bandMean x δ :
   have := mul_nonneg (sq_nonneg δ) (sq_nonneg (Real.sin k))
   linarith
 
+/-- The gain of the lower level near `k = π/2`, at the distance `u` from it. -/
+private theorem sq_div_le_bandEnergy_sub {X D u : ℝ} (hX : 0 < X) (hD : 0 < D)
+    (hu : u ∈ Set.Icc (0 : ℝ) 1) :
+    D ^ 2 / 2 * (2 * X * u + D)⁻¹
+      ≤ 2 * bandEnergy X D (π / 2 + u) - 2 * bandEnergy X 0 (π / 2 + u) := by
+  have hc : Real.cos (π / 2 + u) = -Real.sin u := by
+    rw [add_comm, Real.cos_add_pi_div_two]
+  have hs : Real.sin (π / 2 + u) = Real.cos u := by
+    rw [add_comm, Real.sin_add_pi_div_two]
+  have hsin : 0 ≤ Real.sin u :=
+    Real.sin_nonneg_of_nonneg_of_le_pi hu.1 (by linarith [hu.2, Real.two_le_pi])
+  have hsin' : Real.sin u ≤ u := Real.sin_le hu.1
+  have hcos : 1 / 2 ≤ Real.cos u := by
+    have h := Real.one_sub_sq_div_two_le_cos (x := u)
+    have : u ^ 2 ≤ 1 := pow_le_one₀ hu.1 hu.2
+    linarith
+  set A := bandEnergy X D (π / 2 + u) with hA
+  set B := X * Real.sin u with hB
+  have hB0 : 0 ≤ B := mul_nonneg hX.le hsin
+  have hA2 : A ^ 2 = B ^ 2 + D ^ 2 * Real.cos u ^ 2 := by
+    rw [hA, bandEnergy, Real.sq_sqrt (by positivity), hc, hs, hB]
+    ring
+  have hA0 : 0 ≤ A := bandEnergy_nonneg _ _ _
+  have hzero : bandEnergy X 0 (π / 2 + u) = B := by
+    rw [bandEnergy, hc, hs, neg_sq, zero_pow two_ne_zero, zero_mul, add_zero, ← mul_pow, ← hB,
+      Real.sqrt_sq hB0]
+  have hAB : A ≤ B + D := by
+    refine (sq_le_sq₀ hA0 (add_nonneg hB0 hD.le)).1 ?_
+    rw [hA2, add_sq]
+    have h1 := mul_le_of_le_one_right (sq_nonneg D) (Real.cos_sq_le_one u)
+    have h2 := mul_nonneg (mul_nonneg two_pos.le hB0) hD.le
+    linarith
+  have hBA : B ≤ A := by
+    refine (sq_le_sq₀ hB0 hA0).1 ?_
+    rw [hA2]
+    exact le_add_of_nonneg_right (by positivity)
+  have hsum : A + B ≤ 2 * X * u + D := by
+    have := mul_le_mul_of_nonneg_left hsin' hX.le
+    linarith
+  have hden : 0 < 2 * X * u + D := by
+    have := mul_nonneg (mul_nonneg two_pos.le hX.le) hu.1
+    linarith
+  rw [hzero, ← mul_sub, ← div_eq_mul_inv, div_le_iff₀ hden]
+  have h1 : D ^ 2 / 4 ≤ (A - B) * (A + B) := by
+    have e : (A - B) * (A + B) = D ^ 2 * Real.cos u ^ 2 := by linear_combination hA2
+    have h2 : (1 / 2 : ℝ) ^ 2 ≤ Real.cos u ^ 2 := pow_le_pow_left₀ (by norm_num) hcos 2
+    have h3 := mul_le_mul_of_nonneg_left h2 (sq_nonneg D)
+    linarith
+  have h2 := mul_le_mul_of_nonneg_left hsum (sub_nonneg.2 hBA)
+  linarith
 /-- **The gain of a distortion**: at least `(δ²/(4π|x|)) log(|x|/|δ|)`, from the momenta near the
 Fermi points `±π/2`. -/
 theorem le_bandMean_sub {x δ : ℝ} (hx : x ≠ 0) (hδ : δ ≠ 0) :
@@ -184,57 +234,8 @@ theorem le_bandMean_sub {x δ : ℝ} (hx : x ≠ 0) (hδ : δ ≠ 0) :
   have hgi : ∀ a b : ℝ, IntervalIntegrable g volume a b := fun a b =>
     (intervalIntegrable_two_mul_bandEnergy _ _ _ _).sub
       (intervalIntegrable_two_mul_bandEnergy _ _ _ _)
-  have hlow : ∀ u ∈ Set.Icc (0 : ℝ) 1, D ^ 2 / 2 * (2 * X * u + D)⁻¹ ≤ g (π / 2 + u) := by
-    intro u hu
-    have hc : Real.cos (π / 2 + u) = -Real.sin u := by
-      rw [add_comm, Real.cos_add_pi_div_two]
-    have hs : Real.sin (π / 2 + u) = Real.cos u := by
-      rw [add_comm, Real.sin_add_pi_div_two]
-    have hsin : 0 ≤ Real.sin u :=
-      Real.sin_nonneg_of_nonneg_of_le_pi hu.1 (by linarith [hu.2, Real.two_le_pi])
-    have hsin' : Real.sin u ≤ u := Real.sin_le hu.1
-    have hcos : 1 / 2 ≤ Real.cos u := by
-      have h := Real.one_sub_sq_div_two_le_cos (x := u)
-      have : u ^ 2 ≤ 1 := pow_le_one₀ hu.1 hu.2
-      linarith
-    set A := bandEnergy X D (π / 2 + u) with hA
-    set B := X * Real.sin u with hB
-    have hB0 : 0 ≤ B := mul_nonneg hX.le hsin
-    have hA2 : A ^ 2 = B ^ 2 + D ^ 2 * Real.cos u ^ 2 := by
-      rw [hA, bandEnergy, Real.sq_sqrt (by positivity), hc, hs, hB]
-      ring
-    have hA0 : 0 ≤ A := bandEnergy_nonneg _ _ _
-    have hzero : bandEnergy X 0 (π / 2 + u) = B := by
-      rw [bandEnergy, hc, hs, neg_sq, zero_pow two_ne_zero, zero_mul, add_zero, ← mul_pow, ← hB,
-        Real.sqrt_sq hB0]
-    have hAB : A ≤ B + D := by
-      refine (sq_le_sq₀ hA0 (add_nonneg hB0 hD.le)).1 ?_
-      rw [hA2, add_sq]
-      have h1 := mul_le_of_le_one_right (sq_nonneg D) (Real.cos_sq_le_one u)
-      have h2 := mul_nonneg (mul_nonneg two_pos.le hB0) hD.le
-      linarith
-    have hBA : B ≤ A := by
-      refine (sq_le_sq₀ hB0 hA0).1 ?_
-      rw [hA2]
-      exact le_add_of_nonneg_right (by positivity)
-    have hsum : A + B ≤ 2 * X * u + D := by
-      have := mul_le_mul_of_nonneg_left hsin' hX.le
-      linarith
-    have hden : 0 < 2 * X * u + D := by
-      have := mul_nonneg (mul_nonneg two_pos.le hX.le) hu.1
-      linarith
-    have hgu : g (π / 2 + u) = 2 * (A - B) := by
-      rw [hg]
-      simp only [hzero, ← hA]
-      ring
-    rw [hgu, ← div_eq_mul_inv, div_le_iff₀ hden]
-    have h1 : D ^ 2 / 4 ≤ (A - B) * (A + B) := by
-      have e : (A - B) * (A + B) = D ^ 2 * Real.cos u ^ 2 := by linear_combination hA2
-      have h2 : (1 / 2 : ℝ) ^ 2 ≤ Real.cos u ^ 2 := pow_le_pow_left₀ (by norm_num) hcos 2
-      have h3 := mul_le_mul_of_nonneg_left h2 (sq_nonneg D)
-      linarith
-    have h2 := mul_le_mul_of_nonneg_left hsum (sub_nonneg.2 hBA)
-    linarith
+  have hlow : ∀ u ∈ Set.Icc (0 : ℝ) 1, D ^ 2 / 2 * (2 * X * u + D)⁻¹ ≤ g (π / 2 + u) := fun u hu =>
+    sq_div_le_bandEnergy_sub hX hD hu
   have hlog : ∫ u in (0 : ℝ)..1, D ^ 2 / 2 * (2 * X * u + D)⁻¹
       = D ^ 2 / (4 * X) * Real.log ((2 * X + D) / D) := by
     rw [intervalIntegral.integral_const_mul,

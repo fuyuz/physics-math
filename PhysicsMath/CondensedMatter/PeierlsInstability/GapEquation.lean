@@ -203,6 +203,56 @@ theorem le_and_abs_le_of_isLongMinimizer (hκ : 0 < κ) (hb : 0 < b)
     mul_pos (half_pos hκ) (pow_two_pos_of_ne_zero (sub_ne_zero.2 hxb.ne))
   linarith
 
+/-- A bound of the integrand of the gap equation near `k = π/2`, at the distance `u` from it. -/
+private theorem sin_sq_div_bandEnergy_le_near {X D u : ℝ} (hD : 0 < D) (hDX : D ≤ X / 2)
+    (hu : u ∈ Icc (0 : ℝ) (π / 2)) :
+    Real.sin (π / 2 - u) ^ 2 / bandEnergy X D (π / 2 - u) ≤ √2 * (X / π * u + D)⁻¹ := by
+  have hX : 0 < X := by linarith
+  have hc : Real.cos (π / 2 - u) = Real.sin u := Real.cos_pi_div_two_sub u
+  have hs : Real.sin (π / 2 - u) = Real.cos u := Real.sin_pi_div_two_sub u
+  have hsin : 2 / π * u ≤ Real.sin u := Real.mul_le_sin hu.1 hu.2
+  have h2u : 0 ≤ 2 / π * u := mul_nonneg (by positivity) hu.1
+  have hden : 0 < X / π * u + D := by
+    have := mul_nonneg (div_nonneg hX.le Real.pi_pos.le) hu.1
+    linarith
+  set A := bandEnergy X D (π / 2 - u) with hA
+  have hA0 : 0 ≤ A := bandEnergy_nonneg _ _ _
+  have hA2 : A ^ 2 = D ^ 2 + (X ^ 2 - D ^ 2) * Real.sin u ^ 2 := by
+    rw [hA, sq_bandEnergy, hc, hs]
+    linear_combination (D ^ 2) * Real.sin_sq_add_cos_sq u
+  have hlow : (X / π * u + D) ^ 2 ≤ 2 * A ^ 2 := by
+    have h1 : X / π * u ≤ X / 2 * Real.sin u := by
+      have h := mul_le_mul_of_nonneg_left hsin (half_pos hX).le
+      have e : X / 2 * (2 / π * u) = X / π * u := by ring
+      linarith
+    have h2 : 0 ≤ X / π * u := mul_nonneg (div_nonneg hX.le Real.pi_pos.le) hu.1
+    have h3 := pow_le_pow_left₀ h2 h1 2
+    have hXD : D ^ 2 ≤ X ^ 2 / 4 := by
+      have h := pow_le_pow_left₀ hD.le hDX 2
+      have e : (X / 2) ^ 2 = X ^ 2 / 4 := by ring
+      linarith
+    have h4 : X ^ 2 / 2 * Real.sin u ^ 2 ≤ (X ^ 2 - D ^ 2) * Real.sin u ^ 2 :=
+      mul_le_mul_of_nonneg_right (by linarith [sq_nonneg X]) (sq_nonneg _)
+    rw [hA2]
+    have h5 := sq_nonneg (X / π * u - D)
+    have e1 : (X / 2 * Real.sin u) ^ 2 = X ^ 2 / 2 * Real.sin u ^ 2 / 2 := by ring
+    have e2 : (X / π * u + D) ^ 2 + (X / π * u - D) ^ 2
+        = 2 * ((X / π * u) ^ 2 + D ^ 2) := by ring
+    have h6 := mul_nonneg (sq_nonneg X) (sq_nonneg (Real.sin u))
+    linarith
+  have hAlow : X / π * u + D ≤ √2 * A := by
+    refine (sq_le_sq₀ hden.le (mul_nonneg (Real.sqrt_nonneg _) hA0)).1 ?_
+    rw [mul_pow, Real.sq_sqrt two_pos.le]
+    exact hlow
+  have hApos : 0 < A := by
+    by_contra h
+    have h0 : A = 0 := le_antisymm (not_lt.1 h) hA0
+    rw [h0, mul_zero] at hAlow
+    linarith
+  have h1 : Real.sin (π / 2 - u) ^ 2 / A ≤ 1 / A := div_le_div_of_nonneg_right (Real.sin_sq_le_one _) hA0
+  refine h1.trans ?_
+  rw [← div_eq_mul_inv, div_le_div_iff₀ hApos hden, one_mul]
+  exact hAlow
 /-- The integral of the gap equation is at most logarithmic in the distortion. -/
 private theorem integral_le_log {X D : ℝ} (hD : 0 < D) (hDX : D ≤ X / 2) :
     ∫ k in (0 : ℝ)..π, Real.sin k ^ 2 / bandEnergy X D k
@@ -222,57 +272,8 @@ private theorem integral_le_log {X D : ℝ} (hD : 0 < D) (hDX : D ≤ X / 2) :
     rw [← integral_add_adjacent_intervals (hfi 0 (π / 2)) (hfi _ _), hsym, two_mul]
   -- near `π/2`, with `u = π/2 - k`
   set g := fun u => √2 * (X / π * u + D)⁻¹ with hg
-  have hle : ∀ u ∈ Icc (0 : ℝ) (π / 2), f (π / 2 - u) ≤ g u := by
-    intro u hu
-    have hc : Real.cos (π / 2 - u) = Real.sin u := Real.cos_pi_div_two_sub u
-    have hs : Real.sin (π / 2 - u) = Real.cos u := Real.sin_pi_div_two_sub u
-    have hsin : 2 / π * u ≤ Real.sin u := Real.mul_le_sin hu.1 hu.2
-    have h2u : 0 ≤ 2 / π * u := mul_nonneg (by positivity) hu.1
-    have hden : 0 < X / π * u + D := by
-      have := mul_nonneg (div_nonneg hX.le Real.pi_pos.le) hu.1
-      linarith
-    set A := bandEnergy X D (π / 2 - u) with hA
-    have hA0 : 0 ≤ A := bandEnergy_nonneg _ _ _
-    have hA2 : A ^ 2 = D ^ 2 + (X ^ 2 - D ^ 2) * Real.sin u ^ 2 := by
-      rw [hA, sq_bandEnergy, hc, hs]
-      linear_combination (D ^ 2) * Real.sin_sq_add_cos_sq u
-    have hlow : (X / π * u + D) ^ 2 ≤ 2 * A ^ 2 := by
-      have h1 : X / π * u ≤ X / 2 * Real.sin u := by
-        have h := mul_le_mul_of_nonneg_left hsin (half_pos hX).le
-        have e : X / 2 * (2 / π * u) = X / π * u := by ring
-        linarith
-      have h2 : 0 ≤ X / π * u := mul_nonneg (div_nonneg hX.le Real.pi_pos.le) hu.1
-      have h3 := pow_le_pow_left₀ h2 h1 2
-      have hXD : D ^ 2 ≤ X ^ 2 / 4 := by
-        have h := pow_le_pow_left₀ hD.le hDX 2
-        have e : (X / 2) ^ 2 = X ^ 2 / 4 := by ring
-        linarith
-      have h4 : X ^ 2 / 2 * Real.sin u ^ 2 ≤ (X ^ 2 - D ^ 2) * Real.sin u ^ 2 :=
-        mul_le_mul_of_nonneg_right (by linarith [sq_nonneg X]) (sq_nonneg _)
-      rw [hA2]
-      have h5 := sq_nonneg (X / π * u - D)
-      have e1 : (X / 2 * Real.sin u) ^ 2 = X ^ 2 / 2 * Real.sin u ^ 2 / 2 := by ring
-      have e2 : (X / π * u + D) ^ 2 + (X / π * u - D) ^ 2
-          = 2 * ((X / π * u) ^ 2 + D ^ 2) := by ring
-      have h6 := mul_nonneg (sq_nonneg X) (sq_nonneg (Real.sin u))
-      linarith
-    have hAlow : X / π * u + D ≤ √2 * A := by
-      refine (sq_le_sq₀ hden.le (mul_nonneg (Real.sqrt_nonneg _) hA0)).1 ?_
-      rw [mul_pow, Real.sq_sqrt two_pos.le]
-      exact hlow
-    have hApos : 0 < A := by
-      by_contra h
-      have h0 : A = 0 := le_antisymm (not_lt.1 h) hA0
-      rw [h0, mul_zero] at hAlow
-      linarith
-    have h1 : f (π / 2 - u) ≤ 1 / A := by
-      simp only [hf, ← hA]
-      exact div_le_div_of_nonneg_right (Real.sin_sq_le_one _) hA0
-    refine h1.trans ?_
-    rw [hg]
-    dsimp only
-    rw [← div_eq_mul_inv, div_le_div_iff₀ hApos hden, one_mul]
-    exact hAlow
+  have hle : ∀ u ∈ Icc (0 : ℝ) (π / 2), f (π / 2 - u) ≤ g u := fun u hu =>
+    sin_sq_div_bandEnergy_le_near hD hDX hu
   have hgi : IntervalIntegrable g volume 0 (π / 2) := by
     refine ContinuousOn.intervalIntegrable (continuousOn_const.mul
       (ContinuousOn.inv₀ (by fun_prop) fun u hu => ?_))
