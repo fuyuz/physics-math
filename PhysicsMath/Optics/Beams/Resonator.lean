@@ -159,7 +159,7 @@ theorem focus_of_collimated {zR f : ℝ} (hz : zR ≠ 0) (hf : f ≠ 0) :
 
 /-- The waist at the focus of a beam of wavelength `l` and waist `w` at the lens:
 `(lf/(πw))/√(1 + (f/z_R)²)`. -/
-theorem focus_waist {l w f : ℝ} (hl : 0 < l) (hw : 0 < w) (hf : 0 < f) :
+theorem focus_waist {l w f : ℝ} (hl : 0 < l) (hw : 0 < w) (hf : 0 ≤ f) :
     √(2 * (π * w ^ 2 / l * f ^ 2 / (f ^ 2 + (π * w ^ 2 / l) ^ 2)) / (2 * π / l))
       = l * f / (π * w) / √(1 + (f / (π * w ^ 2 / l)) ^ 2) := by
   have hπ := Real.pi_pos

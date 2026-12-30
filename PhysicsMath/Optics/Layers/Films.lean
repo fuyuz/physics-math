@@ -87,15 +87,15 @@ theorem transmissionAmplitude_single (hω : ω ≠ 0) (σ : Polarization) (L : L
 
 /-- **Airy's formula**: a layer with real `p` between two equal media transmits the fraction
 `1/(1 + F sin² φ)` of the intensity, `φ = p d`. -/
-theorem normSq_transmission_single (hω : 0 < ω) (σ : Polarization) (L : Layer ω q)
+theorem normSq_transmission_single (hω : ω ≠ 0) (σ : Polarization) (L : Layer ω q)
     {R : Region ω q} (hL : L.p.im = 0) {x : ℝ}
     (hx : admittance σ L.toRegion = x * admittance σ R) :
     normSq (transmissionAmplitude σ [L] R R)
       = (1 + coefficientFinesse x * Real.sin (L.p.re * L.d) ^ 2)⁻¹ := by
-  have h0 := admittance_ne_zero hω.ne' σ R
+  have h0 := admittance_ne_zero hω σ R
   have hx0 : x ≠ 0 := by
     rintro rfl
-    exact admittance_ne_zero hω.ne' σ L.toRegion (by simp [hx])
+    exact admittance_ne_zero hω σ L.toRegion (by simp [hx])
   have hp : L.p * L.d = ((L.p.re * L.d : ℝ) : ℂ) := by
     rw [ofReal_mul, show (L.p.re : ℂ) = L.p from Complex.ext rfl (by simp [hL])]
   have h1 : admittance σ R / admittance σ L.toRegion + admittance σ L.toRegion / admittance σ R
@@ -104,7 +104,7 @@ theorem normSq_transmission_single (hω : 0 < ω) (σ : Polarization) (L : Layer
     push_cast
     field_simp
     ring
-  rw [transmissionAmplitude_single hω.ne' σ L R, normSq_inv, h1, hp, ← ofReal_cos, ← ofReal_sin]
+  rw [transmissionAmplitude_single hω σ L R, normSq_inv, h1, hp, ← ofReal_cos, ← ofReal_sin]
   congr 1
   set c := Real.cos (L.p.re * L.d) with hc
   set s := Real.sin (L.p.re * L.d) with hs
@@ -122,7 +122,7 @@ theorem normSq_transmission_single (hω : 0 < ω) (σ : Polarization) (L : Layer
 
 /-- **Full transmission** exactly if the reflections cancel: `sin φ = 0` (`φ = πn`), or the layer
 has the admittance of the surroundings. -/
-theorem normSq_transmission_eq_one_iff (hω : 0 < ω) (σ : Polarization) (L : Layer ω q)
+theorem normSq_transmission_eq_one_iff (hω : ω ≠ 0) (σ : Polarization) (L : Layer ω q)
     {R : Region ω q} (hL : L.p.im = 0) {x : ℝ}
     (hx : admittance σ L.toRegion = x * admittance σ R) :
     normSq (transmissionAmplitude σ [L] R R) = 1
@@ -136,7 +136,7 @@ theorem normSq_transmission_eq_one_iff (hω : 0 < ω) (σ : Polarization) (L : L
 
 /-- **The width of the transmission peaks**: the transmitted intensity is one half exactly if
 `|sin φ| = 1/√F`. -/
-theorem normSq_transmission_eq_half_iff (hω : 0 < ω) (σ : Polarization) (L : Layer ω q)
+theorem normSq_transmission_eq_half_iff (hω : ω ≠ 0) (σ : Polarization) (L : Layer ω q)
     {R : Region ω q} (hL : L.p.im = 0) {x : ℝ}
     (hx : admittance σ L.toRegion = x * admittance σ R) (hF : coefficientFinesse x ≠ 0) :
     normSq (transmissionAmplitude σ [L] R R) = 1 / 2
