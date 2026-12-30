@@ -36,9 +36,12 @@ namespace PhysicsMath.ClassicalFieldTheory.Vortices
 
 variable {N : ℕ} {f a : ℝ → ℝ} {β : ℝ} {x : Fin 2 → ℝ}
 
-/-- The field `φ = f(r) e^{iNθ}`, written as `f(r) ((x_1 + i x_2)/r)^N`. -/
+/-- The unit complex number `(x_1 + i x_2)/r`, that is `e^{iθ}`. -/
+noncomputable def phase (x : Fin 2 → ℝ) : ℂ := (x 0 + I * x 1) / radius x
+
+/-- The field `φ = f(r) e^{iNθ}`. -/
 noncomputable def vortexField (N : ℕ) (f : ℝ → ℝ) (x : Fin 2 → ℝ) : ℂ :=
-  f (radius x) * ((x 0 + I * x 1) / radius x) ^ N
+  f (radius x) * phase x ^ N
 
 /-- The potential `A = N (a(r)/r) θ̂ = N (a(r)/r²) (-x_2, x_1)`. -/
 noncomputable def vortexPotential (N : ℕ) (a : ℝ → ℝ) (x : Fin 2 → ℝ) : Fin 2 → ℝ :=
@@ -65,9 +68,6 @@ private theorem coord_single (i j : Fin 2) : coord i (Pi.single j 1) = if i = j 
 
 private theorem radius_sq_two (x : Fin 2 → ℝ) : radius x ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
   rw [radius_sq, radiusSq, Fin.sum_univ_two]
-
-/-- The unit complex number `(x_1 + i x_2)/r`. -/
-noncomputable def phase (x : Fin 2 → ℝ) : ℂ := (x 0 + I * x 1) / radius x
 
 private theorem normSq_phase (hx : x ≠ 0) : normSq (phase x) = 1 := by
   have hr := (radius_pos hx).ne'

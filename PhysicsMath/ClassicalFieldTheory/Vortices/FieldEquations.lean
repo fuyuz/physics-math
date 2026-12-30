@@ -259,11 +259,11 @@ theorem solvesBogomolny_radial (N : ℕ) {f a : ℝ → ℝ} (hf : ContDiffOn �
     field_simp
     linear_combination (N * (1 - (a (radius x) : ℂ)) * f (radius x) * phase x ^ N * x 0) * I_sq
   · rw [magneticField_vortexPotential hx (hdiff ha x hx), h2 _ (radius_pos hx), vortexField]
-    have hC : normSq (((x 0 : ℂ) + I * x 1) / radius x) = 1 := by
+    have hC : normSq (phase x) = 1 := by
       have hr0 := (radius_pos hx).ne'
       have h : normSq ((x 0 : ℂ) + I * x 1) = radius x ^ 2 := by
         rw [mul_comm, normSq_add_mul_I, radius_sq, radiusSq, Fin.sum_univ_two]
-      rw [map_div₀, h, normSq_ofReal, sq, div_self (mul_ne_zero hr0 hr0)]
+      rw [phase, map_div₀, h, normSq_ofReal, sq, div_self (mul_ne_zero hr0 hr0)]
     rw [map_mul, map_pow, hC, one_pow, mul_one, normSq_ofReal, ← sq, one_mul]
 
 end PhysicsMath.ClassicalFieldTheory.Vortices

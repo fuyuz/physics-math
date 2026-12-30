@@ -15,8 +15,8 @@ The metric `n(x)² (dt² - e^(2Kt) (dy² + dz²)) - dx²` has the Einstein tenso
 `G^t_t = G^y_y = G^z_z = -(2 n''/n + (n'² - K²)/n²)`, `G^x_x = -3 (n'² - K²)/n²`. It vanishes for
 `n = 1 ∓ Kx`: with `n = 1 - K|x|` there is vacuum on both sides of the plane `x = 0`. If the kink
 of `|x|` is smoothed over a thickness `2d`, the energy per area `∫ T^t_t dx` tends to `4K/κ` for
-`d → 0`: the wall has the surface energy `σ = 4K/κ`. A body at rest beside the wall is accelerated
-away from it: a domain wall repels.
+`d → 0`: the wall has the surface energy `σ = 4K/κ`. For `K > 0`, a body at rest beside the wall,
+where `n = 1 - K|x| > 0`, is accelerated away from it: a domain wall repels.
 
 The coordinates are `(t, x, y, z)`, the signature `(+,-,-,-)` and `c = 1`.
 
@@ -31,7 +31,7 @@ plane is described by the limit of smooth profiles.
 - `einstein_wallMetric`
 - `einstein_wallMetric_vacuum`
 - `tendsto_wall_energy`: `∫ G^t_t dx → 4K`, with profiles as in `wall_profile_example`
-- `acceleration_at_rest_wall`: free bodies are pushed away
+- `acceleration_at_rest_wall`: for `K > 0`, where `n > 0`, free bodies are pushed away
 
 ## Not covered
 The distributional Einstein tensor of the singular metric, its full stress (the tension of the wall
@@ -440,8 +440,8 @@ theorem wall_profile_example {d : ℝ} (hK : 0 ≤ K) (hd : 0 < d) :
 
 /-- **A domain wall repels**: a free body that is momentarily at rest at a point with `x > 0` (or
 `x < 0`) has the acceleration `x'' = -n n' t'²`, which for `n = 1 - s K x` is
-`s K n t'²`: away from the wall for `s = 1` on the side `x > 0` and for `s = -1` on the side
-`x < 0`. -/
+`s K n t'²`. For `K > 0` and where `n = 1 - s K x > 0` this points away from the wall, for `s = 1`
+on the side `x > 0` and for `s = -1` on the side `x < 0`. -/
 theorem acceleration_at_rest_wall {s : ℝ} (hn : ContDiff ℝ ∞ fun x : ℝ => 1 - s * K * x)
     {γ : ℝ → Fin 4 → ℝ} (h : IsGeodesic (wallMetric K (fun x => 1 - s * K * x) hn) γ) {τ : ℝ}
     (hrest : ∀ i, i ≠ 0 → deriv γ τ i = 0) :

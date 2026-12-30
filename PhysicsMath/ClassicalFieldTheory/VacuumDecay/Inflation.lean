@@ -10,9 +10,10 @@ Bubbles are created at the constant rate `Γ` per physical volume and time from 
 the universe expands with `a = e^{Ht}`, and the walls move with the speed of light (`c = 1`). The
 mean number of bubbles that have reached a given point at the time `t` is
 `I(t) = (4πΓ/(3H⁴)) (Ht - 11/6 + 3 e^{-Ht} - (3/2) e^{-2Ht} + (1/3) e^{-3Ht})`, and the
-probability that none has is `e^{-I}`. It always tends to zero. But the physical volume of the old
-phase, `e^{3Ht - I(t)}` per unit of comoving volume, grows without bound if `Γ/H⁴ < 9/(4π)`, and
-tends to zero only if `Γ/H⁴ > 9/(4π)`: slow decay never completes.
+probability that none has is `e^{-I}`. It tends to zero for every rate `Γ > 0`: every point is
+reached with probability one. Still the mean physical volume of the old phase, `e^{3Ht - I(t)}` per
+unit of comoving volume, grows without bound if `Γ/H⁴ < 9/(4π)`, and in this sense the transition
+does not complete. It tends to zero if `Γ/H⁴ > 9/(4π)`.
 
 ## Physical assumptions
 The nucleation of bubbles is a Poisson process with the given rate, the expansion is exactly
@@ -32,6 +33,8 @@ bubble of vanishing initial size.
 
 ## Not covered
 Collisions of the walls and their energy, and whether the reheated universe is homogeneous.
+Percolation: the threshold for the bubbles to form an infinite connected cluster is another,
+smaller value of `Γ/H⁴`.
 
 ## References
 - A. H. Guth, E. J. Weinberg, *Could the universe have recovered from a slow first-order phase
@@ -242,7 +245,9 @@ private theorem rate_eq (hH : 0 < H) (Γ : ℝ) :
   field_simp
   ring
 
-/-- **The old phase grows without bound** if `Γ/H⁴ < 9/(4π)`: inflation never ends. -/
+/-- **The mean volume of the old phase grows without bound** if `Γ/H⁴ < 9/(4π)`, although every
+point is reached with probability one (`tendsto_exp_neg_bubbleCount`): in this sense the transition
+does not complete. -/
 theorem tendsto_oldPhaseVolume_atTop (hH : 0 < H) (h : Γ / H ^ 4 < 9 / (4 * π)) :
     Tendsto (oldPhaseVolume Γ H) atTop atTop := by
   have hc : 0 < 3 * H - 4 * π * Γ / (3 * H ^ 3) := by

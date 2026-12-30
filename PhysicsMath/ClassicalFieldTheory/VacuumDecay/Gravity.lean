@@ -17,8 +17,8 @@ wall of the radius `ρ` has the action `B(ρ) = 2π² ρ³ σ + S_inside(ρ) - S
 
 With `L² = 3/(κε)`, `R₀ = 3σ/ε` and `B₀ = 27π²σ⁴/(2ε³)`:
 * from `U = 0` to `U = -ε`: if `R₀ < 2L`, `B` has exactly one critical point,
-  `ρ = R₀/(1 - (R₀/2L)²)`, with `B = B₀/(1 - (R₀/2L)²)²`; if `R₀ ≥ 2L` there is none: gravity
-  makes the vacuum stable;
+  `ρ = R₀/(1 - (R₀/2L)²)`, with `B = B₀/(1 - (R₀/2L)²)²`; if `R₀ ≥ 2L` there is none: within the
+  thin-wall approximation, gravity makes the vacuum stable;
 * from `U = ε` to `U = 0`: `ρ = R₀/(1 + (R₀/2L)²)`, `B = B₀/(1 + (R₀/2L)²)²`: gravity helps the
   decay. This holds for `R₀ ≤ 2L`, where the region outside of the bubble is at most half of a
   sphere.
@@ -220,8 +220,8 @@ theorem gravWallAction_flat_to_negative_critical (hκ : 0 < κ) (hε : 0 < ε) (
   · rintro ⟨h3, h4⟩
     rw [h4, div_mul_cancel₀ _ (hk.1 h3).ne']
 
-/-- **Gravity makes the vacuum stable**: if `R₀ ≥ 2L`, the action of the bubble increases with
-its radius without any critical point. -/
+/-- **Gravity makes the vacuum stable**, within the thin-wall approximation: if `R₀ ≥ 2L`, the
+action of the bubble increases with its radius without any critical point. -/
 theorem gravWallAction_flat_to_negative_stable (hκ : 0 < κ) (hε : 0 < ε) (hσ : 0 < σ)
     (h : 2 * gravLength κ ε ≤ 3 * σ / ε) {r : ℝ} (hr : 0 < r) :
     0 < deriv (gravWallAction κ σ (-ε) 0) r := by
