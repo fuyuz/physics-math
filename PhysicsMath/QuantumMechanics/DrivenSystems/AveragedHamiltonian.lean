@@ -39,7 +39,8 @@ A bounded Hamiltonian, continuous in time.
 
 ## Not covered
 Unbounded Hamiltonians, the convergence of the whole Magnus series, long times of the order of
-`ħ²/(J² T)`.
+`ħ²/(J² T)`. For lattice systems `Prethermalization/` bounds the changes of the energy and of local
+observables, though not the distance of the propagators, up to exponentially long times.
 
 ## References
 - W. Magnus, *On the exponential solution of differential equations for a linear operator*,

@@ -244,7 +244,7 @@ theorem rotationFrame_half (hT : T ≠ 0) (n : ℕ) :
     rw [rotationFrame, rotationFrame, ih, e, conj_mul_conj hX]
 
 /-- **The response with twice the period.** Let `U` solve `U' = -i (D + V t) U`, `U 0 = 1`,
-`F = X U (T/2)`, `Y₀` the frame at `t = 0` after `N + 1` steps, `H* = D*`, and `‖∑ V* t‖ ≤ w`.
+`F = X U (T/2)`, `Y₀` the frame at `t = 0` after `N` steps, `H* = D*`, and `‖∑ V* t‖ ≤ w`.
 If `X† O X = -O`, then after `n` kicks, in the frame `Y₀`, `O` has `(-1)^n` times its value after
 the time `n T / 2` under `D*`, up to `‖O‖ n T w`. -/
 theorem norm_kicked_sub_le (hT : 0 < T) {N : ℕ} {U : ℝ → Op Q} (hU0 : U 0 = 1)

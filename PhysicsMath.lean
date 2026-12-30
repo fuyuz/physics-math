@@ -441,6 +441,7 @@ public import PhysicsMath.GaugeTheory.YangMills.StationaryAction
 public import PhysicsMath.GaugeTheory.YangMills.ThetaTerm
 public import PhysicsMath.GaugeTheory.YangMills.TraceForm
 public import PhysicsMath.Mathematics.AdjointComposition
+public import PhysicsMath.Mathematics.AdjointExponential
 public import PhysicsMath.Mathematics.AdjointSU
 public import PhysicsMath.Mathematics.AlgebraicIntegrals
 public import PhysicsMath.Mathematics.AnchoredSets
@@ -742,6 +743,7 @@ public import PhysicsMath.Mathematics.ProjectionTransport
 public import PhysicsMath.Mathematics.ProjectionValuedIntegral
 public import PhysicsMath.Mathematics.ProjectionValuedMeasure
 public import PhysicsMath.Mathematics.ProportionalVectors
+public import PhysicsMath.Mathematics.ProximityClusters
 public import PhysicsMath.Mathematics.PseudoRiemannian.Calculus
 public import PhysicsMath.Mathematics.PseudoRiemannian.CoordinateChange
 public import PhysicsMath.Mathematics.PseudoRiemannian.Coordinates
@@ -1133,6 +1135,15 @@ public import PhysicsMath.QuantumMechanics.DrivenSystems.Gauge
 public import PhysicsMath.QuantumMechanics.DrivenSystems.HarmonicDrive
 public import PhysicsMath.QuantumMechanics.DrivenSystems.KickedSpins
 public import PhysicsMath.QuantumMechanics.DrivenSystems.NoTimeCrystal
+public import PhysicsMath.QuantumMechanics.DrivenSystems.Prethermalization.Clusters
+public import PhysicsMath.QuantumMechanics.DrivenSystems.Prethermalization.Commutator
+public import PhysicsMath.QuantumMechanics.DrivenSystems.Prethermalization.EffectiveHamiltonian
+public import PhysicsMath.QuantumMechanics.DrivenSystems.Prethermalization.Examples.OscillatingField
+public import PhysicsMath.QuantumMechanics.DrivenSystems.Prethermalization.Heating
+public import PhysicsMath.QuantumMechanics.DrivenSystems.Prethermalization.LocalObservables
+public import PhysicsMath.QuantumMechanics.DrivenSystems.Prethermalization.Potential
+public import PhysicsMath.QuantumMechanics.DrivenSystems.Prethermalization.RotatingFrame
+public import PhysicsMath.QuantumMechanics.DrivenSystems.Prethermalization.Symmetry
 public import PhysicsMath.QuantumMechanics.DrivenSystems.Rabi
 public import PhysicsMath.QuantumMechanics.DrivenSystems.SlowHeating
 public import PhysicsMath.QuantumMechanics.Entropy.Basic

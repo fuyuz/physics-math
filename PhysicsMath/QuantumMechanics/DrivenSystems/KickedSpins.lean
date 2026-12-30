@@ -44,7 +44,8 @@ the independent spins.
 That interactions with disorder make the response with twice the period stable against
 imperfections of the flip (many-body localization), or prethermally stable, is **not** covered.
 Without such a statement the Ising example is a fine-tuned one and no proof of a time crystal
-phase.
+phase. `Prethermalization/Symmetry.lean` shows that for a fast drive the flip becomes a symmetry of
+an effective Hamiltonian, but not that this Hamiltonian has an ordered phase.
 
 ## References
 - D. V. Else, B. Bauer, C. Nayak, *Floquet Time Crystals*, Phys. Rev. Lett. **117**, 090402

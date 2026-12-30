@@ -97,8 +97,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Relaxation with inertia and Kramers' turnover, the passage time of the diffusion itself, distribution of the escape time, several dimensions, forces that are not Lipschitz continuous, noise that depends on the state | later | Itô's integral, stopping times, spectral gaps |
 | Linear response: Kubo formula, fluctuation–dissipation theorem, Onsager reciprocity (finite dimension) | done | |
 | Linear response of infinite systems, transport coefficients | later | infinite-volume limits, KMS states |
-| Periodically driven quantum systems: Floquet's theorem, Rabi's formula, the averaged Hamiltonian and its first correction, dynamical localization, exponentially small absorption of fast drives, no time crystal in the ground state; the inverted pendulum stabilized by shaking | done | |
-| Periodically driven quantum systems: the heating time beyond linear response, topological bands made by driving, stability of a time crystal with disorder or for exponentially long times | later | effective Hamiltonians by repeated rotating frames |
+| Periodically driven quantum systems: Floquet's theorem, Rabi's formula, the averaged Hamiltonian and its first correction, dynamical localization, exponentially small absorption of fast drives, an effective Hamiltonian for exponentially long times, no time crystal in the ground state; the inverted pendulum stabilized by shaking | done | |
+| Periodically driven quantum systems: topological bands made by driving, stability of a time crystal with disorder or for exponentially long times | later | many-body localization; order of the effective Hamiltonian at positive temperature |
 | Lattice vibrations and the heat capacity of solids, also without periodicity (one displacement component per site) | done | |
 | Three polarizations, quantum theory of the whole crystal, anharmonic effects | later | second quantization |
 | Balance laws of continuum mechanics from Newton's equations for many particles, for averaged fields | done | |

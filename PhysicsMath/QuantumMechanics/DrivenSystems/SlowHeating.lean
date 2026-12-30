@@ -30,8 +30,8 @@ geometry: only the number of sites of a term matters, not its diameter.
 - `norm_matrixElement_le`, `norm_matrixElement_le_half`: the matrix elements
 
 ## Not covered
-The heating time itself, which needs the construction of an effective Hamiltonian by repeated
-rotating frames (Abanin, De Roeck, Huveneers, Ho); interactions that act on arbitrarily many sites.
+The heating time beyond linear response, and interactions that act on arbitrarily many sites: see
+`Prethermalization/Heating.lean`.
 
 ## References
 - D. A. Abanin, W. De Roeck, F. Huveneers, *Exponentially Slow Heating in Periodically Driven
