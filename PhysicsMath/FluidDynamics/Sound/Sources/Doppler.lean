@@ -5,8 +5,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Inverse
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
-public import Mathlib.Topology.Order.IntermediateValue
 public import PhysicsMath.Mathematics.ImplicitDerivative
+public import PhysicsMath.Mathematics.UniqueZero
 
 /-!
 # The effect of Doppler for sound
@@ -53,28 +53,6 @@ variable {E : Type*} [NormedAddCommGroup E]
 noncomputable def arrivalTime (c : ℝ) (xs xr : ℝ → E) (τ : ℝ) : ℝ :=
   Classical.epsilon fun T => c * (T - τ) = ‖xr T - xs τ‖
 
-/-- A continuous function that grows at least with a positive slope has exactly one zero. -/
-private theorem existsUnique_zero {f : ℝ → ℝ} {m : ℝ} (hm : 0 < m) (hf : Continuous f)
-    (h : ∀ a b, a ≤ b → m * (b - a) ≤ f b - f a) : ∃! x, f x = 0 := by
-  have hmono : StrictMono f := fun a b hab => by
-    have := h a b hab.le
-    nlinarith [mul_pos hm (sub_pos.2 hab)]
-  set R := |f 0| / m with hR
-  have hR0 : 0 ≤ R := by positivity
-  have hmR : m * R = |f 0| := by
-    rw [hR]
-    field_simp
-  have h1 : 0 ≤ f R := by
-    have := h 0 R hR0
-    rw [sub_zero, hmR] at this
-    linarith [neg_abs_le (f 0)]
-  have h2 : f (-R) ≤ 0 := by
-    have := h (-R) 0 (neg_nonpos.2 hR0)
-    rw [zero_sub, neg_neg, hmR] at this
-    linarith [le_abs_self (f 0)]
-  obtain ⟨x, -, hx⟩ := intermediate_value_Icc (by linarith : -R ≤ R) hf.continuousOn ⟨h2, h1⟩
-  exact ⟨x, hx, fun y hy => hmono.injective (hy.trans hx.symm)⟩
-
 private theorem norm_sub_norm_le_lipschitz {K : ℝ≥0} {x : ℝ → E} (hx : LipschitzWith K x)
     (w : E) (a b : ℝ) : |‖x a - w‖ - ‖x b - w‖| ≤ K * |a - b| := by
   refine (abs_norm_sub_norm_le _ _).trans ?_
@@ -93,7 +71,7 @@ variable {c : ℝ} {xs xr : ℝ → E} {Ks Kr : ℝ≥0}
 theorem existsUnique_arrival (hr : LipschitzWith Kr xr) (hrc : (Kr : ℝ) < c) (τ : ℝ) :
     ∃! T, c * (T - τ) = ‖xr T - xs τ‖ := by
   have hrcont := hr.continuous
-  have h := existsUnique_zero (f := fun T => c * (T - τ) - ‖xr T - xs τ‖)
+  have h := existsUnique_eq_zero_of_le_slope (f := fun T => c * (T - τ) - ‖xr T - xs τ‖)
     (sub_pos.2 hrc) (by fun_prop) fun a b hab => by
       have h1 := (le_abs_self _).trans (norm_sub_norm_le_lipschitz hr (xs τ) b a)
       rw [abs_of_nonneg (sub_nonneg.2 hab)] at h1
@@ -151,7 +129,7 @@ theorem surjective_arrivalTime (hs : LipschitzWith Ks xs) (hr : LipschitzWith Kr
     (hsc : (Ks : ℝ) < c) (hrc : (Kr : ℝ) < c) : Function.Surjective (arrivalTime c xs xr) := by
   intro T
   have hscont := hs.continuous
-  obtain ⟨σ, hσ, -⟩ := existsUnique_zero (f := fun σ => c * (T + σ) - ‖xr T - xs (-σ)‖)
+  obtain ⟨σ, hσ, -⟩ := existsUnique_eq_zero_of_le_slope (f := fun σ => c * (T + σ) - ‖xr T - xs (-σ)‖)
     (sub_pos.2 hsc) (by fun_prop) fun a b hab => by
       have h1 := (le_abs_self _).trans (norm_sub_norm_le_lipschitz' hs (xr T) (-b) (-a))
       rw [neg_sub_neg, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 hab)] at h1
