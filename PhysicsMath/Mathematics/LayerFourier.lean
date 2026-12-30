@@ -304,7 +304,8 @@ theorem layerIntegral_sq_le_of_mean_zero (hL₁ : 0 < L₁) (hL₂ : 0 < L₂) (
     (continuous_finsetSum _ fun j _ => continuous_const.mul
       (continuous_planeIntegral_height ((hd j.succ).pow 2) t))
     (continuous_const.mul (continuous_planeIntegral_height (hF.continuous.pow 2) t))
-    (integral_norm_sq_layerCoeff_le hL₁ hL₂ hF hp h0) (fun z => hasSum_norm_sq_layerCoeff hL₁ hL₂ hF.continuous t z)
+    (integral_norm_sq_layerCoeff_le hL₁ hL₂ hF hp h0)
+    (fun z => hasSum_norm_sq_layerCoeff hL₁ hL₂ hF.continuous t z)
     (fun s z => by
       rw [abs_of_nonneg (Finset.sum_nonneg fun _ _ => sq_nonneg _)]
       exact sum_norm_sq_layerCoeff_le hL₁ hL₂ hF.continuous t z s)
