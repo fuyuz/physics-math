@@ -7,6 +7,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import PhysicsMath.Mathematics.LinearODE
+public import PhysicsMath.Mathematics.UnimodularRecurrence
 
 /-!
 # Energy bands and gaps in one dimension: Hill's equation
@@ -273,20 +274,9 @@ theorem IsHillSolution.recurrence (h : IsHillSolution V E ψ) (hV : Function.Per
     have two := monodromy_mulVec hc (hχ.shift hV) hV ha
     simp only [zero_add, deriv_shift] at two
     have cayley : monodromy E hc a * monodromy E hc a = D • monodromy E hc a - 1 := by
-      have det := det_monodromy (E := E) hc a
-      have trace := trace_monodromy (E := E) hc hV ha
-      rw [← hD] at trace
-      rw [det_fin_two] at det
-      rw [trace_fin_two] at trace
-      ext i j
-      fin_cases i <;> fin_cases j <;>
-        simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.sub_apply, Matrix.smul_apply,
-          Matrix.one_apply, smul_eq_mul, Fin.zero_eta, Fin.mk_one, Fin.isValue, ↓reduceIte,
-          zero_ne_one, one_ne_zero, sub_zero]
-      · linear_combination (monodromy E hc a 0 0) * trace - det
-      · linear_combination (monodromy E hc a 0 1) * trace
-      · linear_combination (monodromy E hc a 1 0) * trace
-      · linear_combination (monodromy E hc a 1 1) * trace - det
+      have h := mul_self_add_det_smul_one (monodromy E hc a)
+      rwa [det_monodromy, one_smul, trace_monodromy hc hV ha, ← hD,
+        ← eq_sub_iff_add_eq] at h
     have key : ![χ (a + a), deriv χ (a + a)] = D • ![χ a, deriv χ a] - ![χ 0, deriv χ 0] := by
       rw [← two, ← one, mulVec_mulVec, cayley, sub_mulVec, smul_mulVec, one_mulVec]
     exact ⟨by simpa using congrFun key 0, by simpa using congrFun key 1⟩

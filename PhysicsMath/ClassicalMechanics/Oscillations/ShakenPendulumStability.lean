@@ -1,7 +1,9 @@
 module
 
+public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import PhysicsMath.ClassicalMechanics.Oscillations.ShakenPendulum
+public import PhysicsMath.Mathematics.UnimodularRecurrence
 
 /-!
 # Stability of the shaken inverted pendulum
@@ -31,8 +33,11 @@ open scoped Topology
 
 namespace PhysicsMath.ClassicalMechanics.Oscillations
 
+open PhysicsMath.Mathematics
+
 variable {ω₀ d s : ℝ} {x v : ℝ → ℝ}
 
+open scoped Matrix.Norms.Operator in
 /-- **All motions are bounded if `|trace| < 2`.** -/
 theorem IsShakenPendulumMotion.bounded_of_abs_trace_lt (h : IsShakenPendulumMotion ω₀ d s x v)
     (hd : ω₀ ^ 2 < d ^ 2) (hs : 0 < s) (ht : |(periodMatrix ω₀ d s).trace| < 2) :
@@ -40,115 +45,45 @@ theorem IsShakenPendulumMotion.bounded_of_abs_trace_lt (h : IsShakenPendulumMoti
   set P := periodMatrix ω₀ d s with hP
   set κ := growthRate ω₀ d with hκ
   set ν := shakenFrequency ω₀ d with hν
-  have hdet : P 0 0 * P 1 1 - P 0 1 * P 1 0 = 1 := by
-    rw [← det_fin_two, hP, det_periodMatrix hd]
-  rw [trace_fin_two] at ht
-  have hD : 0 < 4 - (P 0 0 + P 1 1) ^ 2 := by
-    have := abs_lt.1 ht
-    nlinarith
-  -- an invariant quadratic form of the period map
-  set q : ℝ → ℝ → ℝ := fun a b => P 1 0 * a ^ 2 + (P 1 1 - P 0 0) * a * b - P 0 1 * b ^ 2 with hq
-  have hinv : ∀ n : ℤ, q (x (2 * n * s)) (v (2 * n * s)) = q (x 0) (v 0) := by
-    have hstep : ∀ n : ℤ, q (x (2 * (n + 1 : ℤ) * s)) (v (2 * (n + 1 : ℤ) * s))
-        = q (x (2 * n * s)) (v (2 * n * s)) := fun n => by
-      have h1 := h.state_period hd hs.le n
-      have e0 := congrFun h1 0
-      have e1 := congrFun h1 1
-      simp only [mulVec, dotProduct, Fin.sum_univ_two, cons_val_zero, cons_val_one,
-        cons_val_fin_one, ← hP] at e0 e1
-      rw [e0, e1]
-      simp only [hq]
-      linear_combination (P 1 0 * x (2 * n * s) ^ 2
-        + (P 1 1 - P 0 0) * x (2 * n * s) * v (2 * n * s) - P 0 1 * v (2 * n * s) ^ 2) * hdet
-    intro n
-    induction n using Int.induction_on with
-    | zero => simp
-    | succ n ih => rw [hstep, ih]
-    | pred n ih =>
-      have h1 := hstep (-(n : ℤ) - 1)
-      rw [sub_add_cancel] at h1
-      rw [← h1, ih]
-  set Q := q (x 0) (v 0) with hQ
-  set Y := √(-(4 * P 0 1 * Q) / (4 - (P 0 0 + P 1 1) ^ 2))
-    + √(4 * P 1 0 * Q / (4 - (P 0 0 + P 1 1) ^ 2)) with hY
-  have hstate : ∀ n : ℤ, |x (2 * n * s)| ≤ Y ∧ |v (2 * n * s)| ≤ Y := by
-    intro n
-    have h1 := hinv n
-    set a := x (2 * n * s)
-    set b := v (2 * n * s)
-    simp only [hq] at h1
-    have ha : a ^ 2 ≤ -(4 * P 0 1 * Q) / (4 - (P 0 0 + P 1 1) ^ 2) := by
-      rw [le_div_iff₀ hD, ← h1]
-      refine le_of_sub_nonneg ?_
-      have e : -(4 * P 0 1 * (P 1 0 * a ^ 2 + (P 1 1 - P 0 0) * a * b - P 0 1 * b ^ 2))
-          - a ^ 2 * (4 - (P 0 0 + P 1 1) ^ 2) = (2 * P 0 1 * b - (P 1 1 - P 0 0) * a) ^ 2 := by
-        linear_combination (4 * a ^ 2) * hdet
-      rw [e]
-      exact sq_nonneg _
-    have hb : b ^ 2 ≤ 4 * P 1 0 * Q / (4 - (P 0 0 + P 1 1) ^ 2) := by
-      rw [le_div_iff₀ hD, ← h1]
-      refine le_of_sub_nonneg ?_
-      have e : 4 * P 1 0 * (P 1 0 * a ^ 2 + (P 1 1 - P 0 0) * a * b - P 0 1 * b ^ 2)
-          - b ^ 2 * (4 - (P 0 0 + P 1 1) ^ 2) = (2 * P 1 0 * a + (P 1 1 - P 0 0) * b) ^ 2 := by
-        linear_combination (4 * b ^ 2) * hdet
-      rw [e]
-      exact sq_nonneg _
-    exact ⟨(abs_le_sqrt ha).trans (le_add_of_nonneg_right (sqrt_nonneg _)),
-      (abs_le_sqrt hb).trans (le_add_of_nonneg_left (sqrt_nonneg _))⟩
+  -- the states at the beginning of the periods obey a recurrence
+  set z : ℤ → Fin 2 → ℝ := fun n => ![x (2 * n * s), v (2 * n * s)] with hz
+  have hstep : ∀ n, z (n + 1) = P *ᵥ z n := fun n => h.state_period hd hs.le n
+  have hrec : ∀ n, z (n + 1) + z (n - 1) = P.trace • z n := fun n => by
+    have h1 : z n = P *ᵥ z (n - 1) := by rw [← hstep, sub_add_cancel]
+    have hCH := mul_self_add_det_smul_one P
+    rw [det_periodMatrix hd, one_smul] at hCH
+    rw [hstep n, h1, mulVec_mulVec, ← smul_mulVec, ← hCH, add_mulVec, one_mulVec]
+  obtain ⟨Y, hY⟩ := exists_norm_le_of_recurrence ht hrec
   -- the flows within one period are bounded
-  have hcont : Continuous fun τ => (hyperbolicFlow κ τ, oscillatorFlow ν τ) := by
-    refine Continuous.prodMk ?_ ?_
-    · refine continuous_matrix fun i j => ?_
-      fin_cases i <;> fin_cases j <;> simp [hyperbolicFlow] <;> fun_prop
-    · refine continuous_matrix fun i j => ?_
-      fin_cases i <;> fin_cases j <;> simp [oscillatorFlow] <;> fun_prop
-  obtain ⟨B, hB⟩ : ∃ B, ∀ τ ∈ Icc 0 s, ∀ i j,
-      |hyperbolicFlow κ τ i j| ≤ B ∧ |oscillatorFlow ν τ i j| ≤ B := by
-    have hf : Continuous fun τ => ∑ i, ∑ j,
-        (|hyperbolicFlow κ τ i j| + |oscillatorFlow ν τ i j|) :=
-      continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ =>
-        ((hcont.fst.matrix_elem i j).abs).add ((hcont.snd.matrix_elem i j).abs)
-    obtain ⟨B, hB⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc 0 s) hf.continuousOn
-    refine ⟨B, fun τ hτ i j => ?_⟩
-    have h1 : |hyperbolicFlow κ τ i j| + |oscillatorFlow ν τ i j| ≤ B := by
-      refine le_trans ?_ ((le_abs_self _).trans (hB τ hτ))
-      refine le_trans ?_ (Finset.single_le_sum (fun k _ => Finset.sum_nonneg fun l _ =>
-        add_nonneg (abs_nonneg _) (abs_nonneg _)) (Finset.mem_univ i))
-      exact Finset.single_le_sum
-        (f := fun l => |hyperbolicFlow κ τ i l| + |oscillatorFlow ν τ i l|)
-        (fun l _ => add_nonneg (abs_nonneg _) (abs_nonneg _)) (Finset.mem_univ j)
-    exact ⟨(le_add_of_nonneg_right (abs_nonneg _)).trans h1,
-      (le_add_of_nonneg_left (abs_nonneg _)).trans h1⟩
-  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0 (left_mem_Icc.2 hs.le) 0 0).1
-  have hY0 : 0 ≤ Y := by positivity
+  have hbound : ∀ F : ℝ → Matrix (Fin 2) (Fin 2) ℝ, Continuous F →
+      ∃ B, ∀ τ ∈ Icc 0 s, ‖F τ‖ ≤ B := fun F hF =>
+    isCompact_Icc.exists_bound_of_continuousOn hF.continuousOn
+  obtain ⟨A, hA⟩ := hbound (hyperbolicFlow κ) <| by
+    refine continuous_matrix fun i j => ?_
+    fin_cases i <;> fin_cases j <;> simp [hyperbolicFlow] <;> fun_prop
+  obtain ⟨B, hB⟩ := hbound (oscillatorFlow ν) <| by
+    refine continuous_matrix fun i j => ?_
+    fin_cases i <;> fin_cases j <;> simp [oscillatorFlow] <;> fun_prop
+  have h0 : (0 : ℝ) ∈ Icc 0 s := left_mem_Icc.2 hs.le
+  have hA0 : 0 ≤ A := (norm_nonneg _).trans (hA 0 h0)
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0 h0)
+  have hY0 : 0 ≤ Y := (norm_nonneg _).trans (hY 0)
   have happly : ∀ (M : Matrix (Fin 2) (Fin 2) ℝ) (w : Fin 2 → ℝ) (m c : ℝ), 0 ≤ m →
-      (∀ i j, |M i j| ≤ m) → (∀ j, |w j| ≤ c) → ∀ i, |(M *ᵥ w) i| ≤ 2 * m * c := by
-    intro M w m c hm hM hw i
-    rw [mulVec, dotProduct, Fin.sum_univ_two]
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_mul, abs_mul]
-    have h1 := mul_le_mul (hM i 0) (hw 0) (abs_nonneg _) hm
-    have h2 := mul_le_mul (hM i 1) (hw 1) (abs_nonneg _) hm
-    linarith
-  refine ⟨2 * B * Y + 2 * B * (2 * B * Y), fun t => ?_⟩
-  suffices hsuff : ∀ i : Fin 2, |![x t, v t] i| ≤ 2 * B * Y + 2 * B * (2 * B * Y) from
-    ⟨hsuff 0, hsuff 1⟩
-  intro i
+      ‖M‖ ≤ m → ‖w‖ ≤ c → ‖M *ᵥ w‖ ≤ m * c := fun M w m c hm hM hw =>
+    (linfty_opNorm_mulVec M w).trans (mul_le_mul hM hw (norm_nonneg _) hm)
+  refine ⟨max (A * Y) (B * (A * Y)), fun t => ?_⟩
+  suffices hsuff : ‖![x t, v t]‖ ≤ max (A * Y) (B * (A * Y)) from
+    ⟨(norm_le_pi_norm ![x t, v t] 0).trans hsuff, (norm_le_pi_norm ![x t, v t] 1).trans hsuff⟩
   set n : ℤ := ⌊t / (2 * s)⌋ with hn
   have h1 : (n : ℝ) * (2 * s) ≤ t := (le_div_iff₀ (by positivity)).1 (Int.floor_le _)
   have h2 : t < (n + 1) * (2 * s) :=
     (div_lt_iff₀ (by positivity)).1 (Int.lt_floor_add_one _)
-  have hw : ∀ j, |![x (2 * n * s), v (2 * n * s)] j| ≤ Y := fun j => by
-    fin_cases j
-    exacts [(hstate n).1, (hstate n).2]
-  have hfirst : 0 ≤ 2 * B * Y := by positivity
   rcases le_or_gt (t - 2 * n * s) s with hτ | hτ
   · have hτ' : t - 2 * n * s ∈ Icc 0 s := ⟨by linear_combination h1, hτ⟩
     have h3 := h.state_first hd n hτ'
     rw [add_sub_cancel] at h3
     rw [h3]
-    refine (happly _ _ B Y hB0 (fun i j => (hB _ hτ' i j).1) hw i).trans ?_
-    exact le_add_of_nonneg_right (by positivity)
+    exact (happly _ _ A Y hA0 (hA _ hτ') (hY n)).trans (le_max_left _ _)
   · have hτ' : t - (2 * n + 1) * s ∈ Icc 0 s := ⟨by linear_combination hτ.le,
       by linear_combination h2.le⟩
     have h3 := h.state_second hd n hτ'
@@ -156,9 +91,8 @@ theorem IsShakenPendulumMotion.bounded_of_abs_trace_lt (h : IsShakenPendulumMoti
     rw [add_sub_cancel] at h3
     rw [show 2 * n * s + s = (2 * n + 1) * s by ring] at h4
     rw [h3, h4]
-    refine (happly _ _ B (2 * B * Y) hB0 (fun i j => (hB _ hτ' i j).2)
-      (happly _ _ B Y hB0 (fun i j => (hB _ (right_mem_Icc.2 hs.le) i j).1) hw) i).trans ?_
-    exact le_add_of_nonneg_left hfirst
+    exact (happly _ _ B (A * Y) hB0 (hB _ hτ')
+      (happly _ _ A Y hA0 (hA _ (right_mem_Icc.2 hs.le)) (hY n))).trans (le_max_right _ _)
 
 /-- **Some motion is unbounded if `|trace| > 2`.** -/
 theorem exists_unbounded_of_two_lt_abs_trace (hd : ω₀ ^ 2 < d ^ 2) (hs : 0 < s)
