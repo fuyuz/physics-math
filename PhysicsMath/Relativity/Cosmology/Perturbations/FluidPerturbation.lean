@@ -222,30 +222,19 @@ structure FluidFirstOrder (a : ScaleFactor) (κ : ℝ) (ρ pr : ℝ → ℝ) (Φ
       + (spaceDeriv (spaceDeriv Φ) η z - spaceDeriv (spaceDeriv Ψ) η z) / 2
     = κ / 2 * (a.toFun η ^ 2 * δp η z)
 
-/-- **The first order of Einstein's equation** with a fluid: the derivative of `G - κT` in `ε`,
-all components. The entries are twice the differences of the two sides of the equations in
-`FluidFirstOrder` (the component `33` without the term `∂²(Φ - Ψ)`). -/
-theorem hasDerivAt_fluidResidual (hb : IsFluidBackground a κ ρ pr c2)
+/-- The derivative of the stress-energy tensor of the perturbed fluid. -/
+private theorem hasDerivAt_perfectFluid_fluidVelocity (ρ pr : ℝ → ℝ) (δρ δp v : ℝ → ℝ → ℝ)
     (hy : y ∈ conformalDomain a) (b d : Fin 4) :
-    let H := hubbleRate a (y 0)
-    let H' := deriv (hubbleRate a) (y 0)
     let A2 := a.toFun (y 0) ^ 2
-    let E00 := spaceDeriv (spaceDeriv Ψ) (y 0) (y 3)
-      - 3 * H * (timeDeriv Ψ (y 0) (y 3) + H * Φ (y 0) (y 3))
-      - κ / 2 * (A2 * δρ (y 0) (y 3))
-    let E03 := spaceDeriv (timeDeriv Ψ) (y 0) (y 3) + H * spaceDeriv Φ (y 0) (y 3)
-      + κ / 2 * (A2 * (ρ (y 0) + pr (y 0))) * v (y 0) (y 3)
-    let E33 := timeDeriv (timeDeriv Ψ) (y 0) (y 3)
-      + H * (2 * timeDeriv Ψ (y 0) (y 3) + timeDeriv Φ (y 0) (y 3))
-      + (2 * H' + H ^ 2) * Φ (y 0) (y 3) - κ / 2 * (A2 * δp (y 0) (y 3))
-    let E11 := E33
-      + (spaceDeriv (spaceDeriv Φ) (y 0) (y 3) - spaceDeriv (spaceDeriv Ψ) (y 0) (y 3)) / 2
-    HasDerivAt (fun ε => fluidResidual hΦ hΨ κ ρ pr δρ δp v ε y b d)
-      (!![2 * E00, 0, 0, 2 * E03;
-          0, 2 * E11, 0, 0;
-          0, 0, 2 * E11, 0;
-          2 * E03, 0, 0, 2 * E33] b d) 0 := by
-  intro H H' A2 E00 E03 E33 E11
+    let t11 := A2 * δp (y 0) (y 3) - 2 * Ψ (y 0) (y 3) * (A2 * pr (y 0))
+    let t03 := -(A2 * (ρ (y 0) + pr (y 0)) * v (y 0) (y 3))
+    HasDerivAt (fun ε => perfectFluid (perturbedMetric hΦ hΨ ε) (ρ (y 0) + ε * δρ (y 0) (y 3))
+        (pr (y 0) + ε * δp (y 0) (y 3)) (fluidVelocity a Φ v ε y) y b d)
+      (!![A2 * δρ (y 0) (y 3) + 2 * Φ (y 0) (y 3) * (A2 * ρ (y 0)), 0, 0, t03;
+          0, t11, 0, 0;
+          0, 0, t11, 0;
+          t03, 0, 0, t11] b d) 0 := by
+  intro A2 t11 t03
   set P := Φ (y 0) (y 3) with hP
   set S := Ψ (y 0) (y 3) with hS
   set w := v (y 0) (y 3) with hw
@@ -262,7 +251,8 @@ theorem hasDerivAt_fluidResidual (hb : IsFluidBackground a κ ρ pr c2)
   set W := fun ε : ℝ => -(B ε * (ε * w / a.toFun (y 0))) with hW
   set e := fun ε : ℝ => r + ε * dr with he
   set f := fun ε : ℝ => q + ε * dq with hf
-  have eT : ∀ ε, perfectFluid (perturbedMetric hΦ hΨ ε) (e ε) (f ε) (fluidVelocity a Φ v ε y) y
+  have eT : ∀ ε, perfectFluid (perturbedMetric hΦ hΨ ε) (r + ε * dr) (q + ε * dq)
+      (fluidVelocity a Φ v ε y) y
       = !![(e ε + f ε) * U ε ^ 2 - f ε * A ε, 0, 0, (e ε + f ε) * U ε * W ε;
           0, f ε * B ε, 0, 0;
           0, 0, f ε * B ε, 0;
@@ -294,7 +284,7 @@ theorem hasDerivAt_fluidResidual (hb : IsFluidBackground a κ ρ pr c2)
   have e0 : e 0 = r := by simp [e]
   have f0 : f 0 = q := by simp [f]
   have d00 : HasDerivAt (fun ε => (e ε + f ε) * U ε ^ 2 - f ε * A ε)
-      (A2 * dr + 2 * P * A2 * r) 0 := by
+      (A2 * dr + 2 * P * (A2 * r)) 0 := by
     refine (((de.add df).mul (dU.pow 2)).sub (df.mul dA)).congr_deriv ?_
     simp only [Pi.add_apply, Pi.pow_apply, U0, A0, e0, f0, A2]
     push_cast
@@ -303,37 +293,54 @@ theorem hasDerivAt_fluidResidual (hb : IsFluidBackground a κ ρ pr c2)
     refine (((de.add df).mul dU).mul dW).congr_deriv ?_
     simp only [Pi.add_apply, Pi.mul_apply, U0, W0, e0, f0, A2]
     ring
-  have d11 : HasDerivAt (fun ε => f ε * B ε) (A2 * dq - 2 * S * A2 * q) 0 := by
+  have d11 : HasDerivAt (fun ε => f ε * B ε) (A2 * dq - 2 * S * (A2 * q)) 0 := by
     refine (df.mul dB).congr_deriv ?_
     rw [B0, f0]
     ring
   have d33 : HasDerivAt (fun ε => (e ε + f ε) * W ε ^ 2 + f ε * B ε)
-      (A2 * dq - 2 * S * A2 * q) 0 := by
+      (A2 * dq - 2 * S * (A2 * q)) 0 := by
     refine (((de.add df).mul (dW.pow 2)).add d11).congr_deriv ?_
     simp only [Pi.add_apply, Pi.pow_apply, W0]
     push_cast
     ring
   have h0 : HasDerivAt (fun _ : ℝ => (0 : ℝ)) 0 0 := hasDerivAt_const 0 0
-  have dT : HasDerivAt
-      (fun ε => perfectFluid (perturbedMetric hΦ hΨ ε) (e ε) (f ε) (fluidVelocity a Φ v ε y) y b d)
-      (!![A2 * dr + 2 * P * A2 * r, 0, 0, -(A2 * (r + q) * w);
-          0, A2 * dq - 2 * S * A2 * q, 0, 0;
-          0, 0, A2 * dq - 2 * S * A2 * q, 0;
-          -(A2 * (r + q) * w), 0, 0, A2 * dq - 2 * S * A2 * q] b d) 0 := by
-    simp only [eT]
-    fin_cases b <;> fin_cases d
-    exacts [d00, h0, h0, d03, h0, d11, h0, h0, h0, h0, d11, h0, d03, h0, h0, d33]
-  have h1 := hb.first (y 0) hy
-  have h2 := hb.second (y 0) hy
-  have dG := hasDerivAt_einstein_perturbedMetric (hΦ := hΦ) (hΨ := hΨ) hy b d
-  refine (dG.sub (dT.const_mul κ)).congr_deriv ?_
-  fin_cases b <;> fin_cases d <;> simp [E00, E03, E11, E33, A2]
-  · linear_combination (2 * P) * h1
-  · ring
-  · linear_combination (2 * S) * h1 - (4 * S) * h2
-  · linear_combination (2 * S) * h1 - (4 * S) * h2
-  · ring
-  · linear_combination (2 * S) * h1 - (4 * S) * h2
+  simp only [eT]
+  fin_cases b <;> fin_cases d
+  exacts [d00, h0, h0, d03, h0, d11, h0, h0, h0, h0, d11, h0, d03, h0, h0, d33]
+
+/-- **The first order of Einstein's equation** with a fluid: the derivative of `G - κT` in `ε`,
+all components. The entries are twice the differences of the two sides of the equations in
+`FluidFirstOrder` (the component `33` without the term `∂²(Φ - Ψ)`). -/
+theorem hasDerivAt_fluidResidual (hb : IsFluidBackground a κ ρ pr c2)
+    (hy : y ∈ conformalDomain a) (b d : Fin 4) :
+    let H := hubbleRate a (y 0)
+    let H' := deriv (hubbleRate a) (y 0)
+    let A2 := a.toFun (y 0) ^ 2
+    let E00 := spaceDeriv (spaceDeriv Ψ) (y 0) (y 3)
+      - 3 * H * (timeDeriv Ψ (y 0) (y 3) + H * Φ (y 0) (y 3))
+      - κ / 2 * (A2 * δρ (y 0) (y 3))
+    let E03 := spaceDeriv (timeDeriv Ψ) (y 0) (y 3) + H * spaceDeriv Φ (y 0) (y 3)
+      + κ / 2 * (A2 * (ρ (y 0) + pr (y 0))) * v (y 0) (y 3)
+    let E33 := timeDeriv (timeDeriv Ψ) (y 0) (y 3)
+      + H * (2 * timeDeriv Ψ (y 0) (y 3) + timeDeriv Φ (y 0) (y 3))
+      + (2 * H' + H ^ 2) * Φ (y 0) (y 3) - κ / 2 * (A2 * δp (y 0) (y 3))
+    let E11 := E33
+      + (spaceDeriv (spaceDeriv Φ) (y 0) (y 3) - spaceDeriv (spaceDeriv Ψ) (y 0) (y 3)) / 2
+    HasDerivAt (fun ε => fluidResidual hΦ hΨ κ ρ pr δρ δp v ε y b d)
+      (!![2 * E00, 0, 0, 2 * E03;
+          0, 2 * E11, 0, 0;
+          0, 0, 2 * E11, 0;
+          2 * E03, 0, 0, 2 * E33] b d) 0 := by
+  intro H H' A2 E00 E03 E33 E11
+  have h := hasDerivAt_einstein_sub_perturbed (hΦ := hΦ) (hΨ := hΨ) hy b d
+    (hasDerivAt_perfectFluid_fluidVelocity (hΦ := hΦ) (hΨ := hΨ) ρ pr δρ δp v hy b d)
+    (κ := κ) (hb.first (y 0) hy) (by rw [hb.second (y 0) hy, mul_add])
+  refine h.congr_deriv ?_
+  have e : E03 = spaceDeriv (timeDeriv Ψ) (y 0) (y 3) + H * spaceDeriv Φ (y 0) (y 3)
+      + κ / 2 * (A2 * (ρ (y 0) + pr (y 0)) * v (y 0) (y 3)) := by
+    simp only [E03]
+    ring
+  rw [e]
 
 /-- **Einstein's equation to first order** holds at a point exactly if the four equations of
 `FluidFirstOrder` do. -/

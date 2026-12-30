@@ -278,6 +278,44 @@ noncomputable def cosWave (k : ℝ) (A : ℝ → ℝ) (η z : ℝ) : ℝ := A η
 /-- The wave `A(η) sin (k z)`. -/
 noncomputable def sinWave (k : ℝ) (A : ℝ → ℝ) (η z : ℝ) : ℝ := A η * Real.sin (k * z)
 
+/-- **The first order of `G - κ T`** over a background with `3ℋ² = κ ρ̄` and
+`ℋ² - ℋ' = ½ κ (ρ̄ + p̄)`, where `ρ̄` and `p̄` are the density and pressure times `a²`, for a matter
+tensor whose derivative has the density, pressure and momentum `dρ`, `dp`, `q`. -/
+theorem hasDerivAt_einstein_sub_perturbed (hy : y ∈ conformalDomain a) {κ ρ p dρ dp q : ℝ}
+    {T : ℝ → Matrix (Fin 4) (Fin 4) ℝ} (b d : Fin 4)
+    (hT : HasDerivAt (fun ε => T ε b d)
+      (!![dρ + 2 * Φ (y 0) (y 3) * ρ, 0, 0, -q;
+          0, dp - 2 * Ψ (y 0) (y 3) * p, 0, 0;
+          0, 0, dp - 2 * Ψ (y 0) (y 3) * p, 0;
+          -q, 0, 0, dp - 2 * Ψ (y 0) (y 3) * p] b d) 0)
+    (h1 : 3 * hubbleRate a (y 0) ^ 2 = κ * ρ)
+    (h2 : hubbleRate a (y 0) ^ 2 - deriv (hubbleRate a) (y 0) = κ / 2 * (ρ + p)) :
+    let H := hubbleRate a (y 0)
+    let H' := deriv (hubbleRate a) (y 0)
+    let E00 := spaceDeriv (spaceDeriv Ψ) (y 0) (y 3)
+      - 3 * H * (timeDeriv Ψ (y 0) (y 3) + H * Φ (y 0) (y 3)) - κ / 2 * dρ
+    let E03 := spaceDeriv (timeDeriv Ψ) (y 0) (y 3) + H * spaceDeriv Φ (y 0) (y 3) + κ / 2 * q
+    let E33 := timeDeriv (timeDeriv Ψ) (y 0) (y 3)
+      + H * (2 * timeDeriv Ψ (y 0) (y 3) + timeDeriv Φ (y 0) (y 3))
+      + (2 * H' + H ^ 2) * Φ (y 0) (y 3) - κ / 2 * dp
+    let E11 := E33
+      + (spaceDeriv (spaceDeriv Φ) (y 0) (y 3) - spaceDeriv (spaceDeriv Ψ) (y 0) (y 3)) / 2
+    HasDerivAt (fun ε => (perturbedMetric hΦ hΨ ε).einstein y b d - κ * T ε b d)
+      (!![2 * E00, 0, 0, 2 * E03;
+          0, 2 * E11, 0, 0;
+          0, 0, 2 * E11, 0;
+          2 * E03, 0, 0, 2 * E33] b d) 0 := by
+  intro H H' E00 E03 E33 E11
+  have dG := hasDerivAt_einstein_perturbedMetric (hΦ := hΦ) (hΨ := hΨ) hy b d
+  refine (dG.sub (hT.const_mul κ)).congr_deriv ?_
+  fin_cases b <;> fin_cases d <;> simp [E00, E03, E11, E33]
+  · linear_combination (2 * Φ (y 0) (y 3)) * h1
+  · ring
+  · linear_combination (2 * Ψ (y 0) (y 3)) * h1 - (4 * Ψ (y 0) (y 3)) * h2
+  · linear_combination (2 * Ψ (y 0) (y 3)) * h1 - (4 * Ψ (y 0) (y 3)) * h2
+  · ring
+  · linear_combination (2 * Ψ (y 0) (y 3)) * h1 - (4 * Ψ (y 0) (y 3)) * h2
+
 variable {k : ℝ} {A : ℝ → ℝ}
 
 theorem contDiffOn_cosWave (k : ℝ) (hA : ContDiffOn ℝ ∞ A a.times) :
