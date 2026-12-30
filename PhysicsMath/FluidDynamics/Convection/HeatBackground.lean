@@ -307,7 +307,7 @@ theorem hasDerivAt_backgroundExcess (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ
   have der : HasDerivAt
       (fun s => ∫ z in (0 : ℝ)..1, backgroundExcess δ z * planeIntegral L₁ L₂ θ s z)
       (∫ z in (0 : ℝ)..1, backgroundExcess δ z * planeIntegral L₁ L₂ (partialDeriv 0 θ) t z) t :=
-    hasDerivAt_intervalIntegral_of_continuous
+    hasDerivAt_intervalIntegral_of_continuous_uncurry
       (F := fun s z => backgroundExcess δ z * planeIntegral L₁ L₂ θ s z)
       (F' := fun s z => backgroundExcess δ z * planeIntegral L₁ L₂ (partialDeriv 0 θ) s z)
       ((cg.comp continuous_snd).mul (continuous_planeIntegral hθ.continuous))

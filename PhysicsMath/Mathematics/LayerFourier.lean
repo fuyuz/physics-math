@@ -66,7 +66,7 @@ theorem hasDerivAt_layerCoeff (hF : ContDiff ℝ 1 F) (L₁ L₂ t z : ℝ) (k :
       (layerCoeff L₁ L₂ (partialDeriv 3 F) t z k) z := by
   have hF' := continuous_partialDeriv (i := 3) hF
   refine HasDerivAt.const_smul ((L₁ * L₂)⁻¹ : ℝ) ?_
-  refine hasDerivAt_intervalIntegral_of_continuous
+  refine hasDerivAt_intervalIntegral_of_continuous_uncurry
     (F := fun z x => ∫ y in (0 : ℝ)..L₂,
       waveFactor L₁ k.1 x * (waveFactor L₂ k.2 y * (F (layerPoint t x y z) : ℂ)))
     (F' := fun z x => ∫ y in (0 : ℝ)..L₂,
@@ -79,7 +79,7 @@ theorem hasDerivAt_layerCoeff (hF : ContDiff ℝ 1 F) (L₁ L₂ t z : ℝ) (k :
     continuous_const.mul (((continuous_waveFactor _ _).comp continuous_snd).mul
       (continuous_ofReal.comp (hH.comp
         (continuous_layerPoint (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop)))))
-  exact hasDerivAt_intervalIntegral_of_continuous (c hF.continuous) (c hF')
+  exact hasDerivAt_intervalIntegral_of_continuous_uncurry (c hF.continuous) (c hF')
     (fun z y => (((hasDerivAt_comp_three (hF.differentiable one_ne_zero) t x y z).ofReal_comp
       ).const_mul _).const_mul _) 0 L₂ z
 

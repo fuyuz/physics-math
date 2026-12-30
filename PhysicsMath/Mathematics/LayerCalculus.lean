@@ -153,7 +153,7 @@ theorem IsCellPeriodic.layerPoint_two {E : Type*} {F : (Fin 4 → ℝ) → E}
 
 /-- Differentiation under an interval integral for a function and a derivative that are jointly
 continuous. -/
-theorem hasDerivAt_intervalIntegral_of_continuous {E : Type*} [NormedAddCommGroup E]
+theorem hasDerivAt_intervalIntegral_of_continuous_uncurry {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {F F' : ℝ → ℝ → E} (hF : Continuous F.uncurry)
     (hF' : Continuous F'.uncurry) (hd : ∀ s x, HasDerivAt (fun r => F r x) (F' s x) s)
     (a b s : ℝ) :
@@ -264,7 +264,7 @@ theorem planeIntegral_nonneg (hL₁ : 0 ≤ L₁) (hL₂ : 0 ≤ L₂)
 theorem hasDerivAt_planeIntegral_height (hf : ContDiff ℝ 1 f) (t z : ℝ) :
     HasDerivAt (planeIntegral L₁ L₂ f t) (planeIntegral L₁ L₂ (partialDeriv 3 f) t z) z := by
   have hf' := continuous_partialDeriv (i := 3) hf
-  refine hasDerivAt_intervalIntegral_of_continuous
+  refine hasDerivAt_intervalIntegral_of_continuous_uncurry
     (F := fun z x => ∫ y in (0 : ℝ)..L₂, f (layerPoint t x y z))
     (F' := fun z x => ∫ y in (0 : ℝ)..L₂, partialDeriv 3 f (layerPoint t x y z))
     ?_ ?_ (fun z x => ?_) _ _ z
@@ -276,7 +276,7 @@ theorem hasDerivAt_planeIntegral_height (hf : ContDiff ℝ 1 f) (t z : ℝ) :
       (f := fun (q : ℝ × ℝ) y => partialDeriv 3 f (layerPoint t q.2 y q.1))
       (hf'.comp (continuous_layerPoint (by fun_prop) (by fun_prop) (by fun_prop)
         (by fun_prop))) _ _
-  · exact hasDerivAt_intervalIntegral_of_continuous (F := fun z y => f (layerPoint t x y z))
+  · exact hasDerivAt_intervalIntegral_of_continuous_uncurry (F := fun z y => f (layerPoint t x y z))
       (F' := fun z y => partialDeriv 3 f (layerPoint t x y z))
       (hf.continuous.comp (continuous_layerPoint (by fun_prop) (by fun_prop) (by fun_prop)
         (by fun_prop)))
@@ -288,7 +288,7 @@ theorem hasDerivAt_planeIntegral_time (hf : ContDiff ℝ 1 f) (t z : ℝ) :
     HasDerivAt (fun s => planeIntegral L₁ L₂ f s z)
       (planeIntegral L₁ L₂ (partialDeriv 0 f) t z) t := by
   have hf' := continuous_partialDeriv (i := 0) hf
-  refine hasDerivAt_intervalIntegral_of_continuous
+  refine hasDerivAt_intervalIntegral_of_continuous_uncurry
     (F := fun t x => ∫ y in (0 : ℝ)..L₂, f (layerPoint t x y z))
     (F' := fun t x => ∫ y in (0 : ℝ)..L₂, partialDeriv 0 f (layerPoint t x y z))
     ?_ ?_ (fun t x => ?_) _ _ t
@@ -300,7 +300,7 @@ theorem hasDerivAt_planeIntegral_time (hf : ContDiff ℝ 1 f) (t z : ℝ) :
       (f := fun (q : ℝ × ℝ) y => partialDeriv 0 f (layerPoint q.1 q.2 y z))
       (hf'.comp (continuous_layerPoint (by fun_prop) (by fun_prop) (by fun_prop)
         (by fun_prop))) _ _
-  · exact hasDerivAt_intervalIntegral_of_continuous (F := fun t y => f (layerPoint t x y z))
+  · exact hasDerivAt_intervalIntegral_of_continuous_uncurry (F := fun t y => f (layerPoint t x y z))
       (F' := fun t y => partialDeriv 0 f (layerPoint t x y z))
       (hf.continuous.comp (continuous_layerPoint (by fun_prop) (by fun_prop) (by fun_prop)
         (by fun_prop)))
@@ -394,7 +394,7 @@ theorem continuous_layerIntegral (hf : Continuous f) : Continuous (layerIntegral
 /-- The time derivative of a cell integral. -/
 theorem hasDerivAt_layerIntegral_time (hf : ContDiff ℝ 1 f) (t : ℝ) :
     HasDerivAt (layerIntegral L₁ L₂ h f) (layerIntegral L₁ L₂ h (partialDeriv 0 f) t) t :=
-  hasDerivAt_intervalIntegral_of_continuous (F := planeIntegral L₁ L₂ f)
+  hasDerivAt_intervalIntegral_of_continuous_uncurry (F := planeIntegral L₁ L₂ f)
     (F' := planeIntegral L₁ L₂ (partialDeriv 0 f)) (continuous_planeIntegral hf.continuous)
     (continuous_planeIntegral (continuous_partialDeriv hf))
     (fun t z => hasDerivAt_planeIntegral_time hf t z) _ _ t

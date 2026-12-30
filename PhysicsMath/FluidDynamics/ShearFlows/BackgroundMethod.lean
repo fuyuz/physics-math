@@ -215,7 +215,7 @@ theorem deriv_deviation_le (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U S v p) 
   have hcross : HasDerivAt
       (fun s => ∫ z in (0 : ℝ)..h, φ z * planeIntegral L₁ L₂ (fun x => v x 0) s z)
       (∫ z in (0 : ℝ)..h, φ z * planeIntegral L₁ L₂ (partialDeriv 0 fun y => v y 0) t z) t := by
-    refine hasDerivAt_intervalIntegral_of_continuous
+    refine hasDerivAt_intervalIntegral_of_continuous_uncurry
       (F := fun s z => φ z * planeIntegral L₁ L₂ (fun x => v x 0) s z)
       (F' := fun s z => φ z * planeIntegral L₁ L₂ (partialDeriv 0 fun y => v y 0) s z)
       ?_ ?_ (fun s z => ?_) _ _ t
