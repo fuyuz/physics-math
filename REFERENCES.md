@@ -781,6 +781,20 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | J. C. Ward, *An Identity in Quantum Electrodynamics*, [Phys. Rev. 78, 182 (1950)](https://doi.org/10.1103/PhysRev.78.182); Y. Takahashi, *On the generalized Ward identity*, [Nuovo Cimento 6, 371 (1957)](https://doi.org/10.1007/BF02832514) | The identities of the vertex and the self-energy | bibliographic data only |
 | D. R. Yennie, S. C. Frautschi, H. Suura, *The infrared divergence phenomena and high-energy processes*, [Ann. Phys. 13, 379 (1961)](https://doi.org/10.1016/0003-4916%2861%2990151-8); S. Weinberg, *Infrared Photons and Gravitons*, [Phys. Rev. 140, B516 (1965)](https://doi.org/10.1103/PhysRev.140.B516) | The soft factor and the infrared divergences | bibliographic data only |
 
+### Semiclassical mechanics
+
+| Source | Used for | Read |
+|---|---|---|
+| W. R. Hamilton, *On a general method in dynamics*, [Phil. Trans. R. Soc. Lond. 124, 247 (1834)](https://doi.org/10.1098/rstl.1834.0017); the same, *Second essay on a general method in dynamics*, [Phil. Trans. R. Soc. Lond. 125, 95 (1835)](https://doi.org/10.1098/rstl.1835.0009) | `ClassicalMechanics/HamiltonJacobi/` | bibliographic data only |
+| A. Sommerfeld, *Zur Quantentheorie der Spektrallinien*, [Ann. Phys. 356, 1 (1916)](https://doi.org/10.1002/andp.19163561702) | The rule `∫ p dx = πħ(n + γ)`: `QuantumMechanics/Semiclassics/BohrSommerfeld.lean`, `ExactQuantization.lean` | bibliographic data only |
+| H. Jeffreys, *On Certain Approximate Solutions of Linear Differential Equations of the Second Order*, [Proc. Lond. Math. Soc. s2-23, 428 (1925)](https://doi.org/10.1112/plms/s2-23.1.428) | `Mathematics/LiouvilleGreen.lean`, `Mathematics/AiryFunction.lean` | bibliographic data only |
+| G. Wentzel, *Eine Verallgemeinerung der Quantenbedingungen für die Zwecke der Wellenmechanik*, [Z. Phys. 38, 518 (1926)](https://doi.org/10.1007/BF01397171); H. A. Kramers, *Wellenmechanik und halbzahlige Quantisierung*, [Z. Phys. 39, 828 (1926)](https://doi.org/10.1007/BF01451751) | `QuantumMechanics/Semiclassics/WentzelKramersBrillouin.lean` | bibliographic data only |
+| R. E. Langer, *On the Connection Formulas and the Solutions of the Wave Equation*, [Phys. Rev. 51, 669 (1937)](https://doi.org/10.1103/PhysRev.51.669) | The term `(l + 1/2)²`: `QuantumMechanics/Semiclassics/ExactQuantization.lean` | bibliographic data only |
+| F. W. J. Olver, *Error bounds for the Liouville–Green (or WKB) approximation*, [Proc. Camb. Phil. Soc. 57, 790 (1961)](https://doi.org/10.1017/S0305004100035945) | The bound of the error: `Mathematics/LiouvilleGreen.lean`, `Mathematics/AiryErrorBound.lean` | bibliographic data only |
+| J. B. Keller, *Corrected Bohr–Sommerfeld quantum conditions for nonseparable systems*, [Ann. Phys. (N.Y.) 4, 180 (1958)](https://doi.org/10.1016/0003-4916%2858%2990032-0) | The phases of walls and turning points | bibliographic data only |
+| H. Weyl, *Das asymptotische Verteilungsgesetz der Eigenwerte linearer partieller Differentialgleichungen*, [Math. Ann. 71, 441 (1912)](https://doi.org/10.1007/BF01456804) | The number of levels, here in one dimension: `QuantumMechanics/Semiclassics/WeylLaw.lean` | bibliographic data only |
+| V. V. Nesvizhevsky et al., *Quantum states of neutrons in the Earth's gravitational field*, [Nature 415, 297 (2002)](https://doi.org/10.1038/415297a) | `QuantumMechanics/Semiclassics/Bouncer.lean` | bibliographic data only |
+
 ### Tunnelling and nuclei
 
 | Source | Used for | Read |
