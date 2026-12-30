@@ -97,7 +97,7 @@ theorem isSolutionAt_movingAntiplane_im {f : ℂ → ℂ} {s : Set ℂ} (hf : Di
   have hdiv : spatialDiv (movingAntiplane γ v W) =ᶠ[𝓝 x] fun _ => 0 := by
     filter_upwards [hev] with y hy
     have h3 : partialDeriv 3 (fun y => W (L y)) y = 0 := by
-      rw [partialDeriv_comp_clm L ((hcd _ hy).differentiableAt two_ne_zero), hL,
+      rw [partialDeriv_comp_planeClm L ((hcd _ hy).differentiableAt two_ne_zero), hL,
         movingCoord_single]
       exact map_zero _
     rw [spatialDiv, Fin.sum_univ_three]
@@ -158,7 +158,7 @@ theorem isSolutionAt_movingAntiplane_im {f : ℂ → ℂ} {s : Set ℂ} (hf : Di
           ((![((-(γ * v) : ℝ) : ℂ), (γ : ℂ), I, 0] : Fin 4 → ℂ) β)) (L x)
           ((![((-(γ * v) : ℝ) : ℂ), (γ : ℂ), I, 0] : Fin 4 → ℂ) α) := by
     intro α β
-    rw [partialDeriv_partialDeriv_comp_clm L (hcd _ hx), hL, movingCoord_single,
+    rw [partialDeriv_partialDeriv_comp_planeClm L (hcd _ hx), hL, movingCoord_single,
       movingCoord_single]
   have htt : partialDeriv 0 (partialDeriv 0 fun y => W (L y)) x = (γ * v) ^ 2 * a := by
     rw [hsec]
@@ -213,7 +213,7 @@ theorem partialDeriv_movingScrew (hz₀ : z₀ ≠ 0) (hx : movingCoord γ v x /
   have h := hasFDerivAt_screwBranch (b := b) hz₀ hx
   have h2 : (fun y => movingAntiplane γ v (screwBranch b z₀) y 2)
       = fun y => screwBranch b z₀ (movingCoord γ v y) := rfl
-  simp only [h2, partialDeriv_comp_clm _ h.differentiableAt, h.fderiv, movingCoord_single]
+  simp only [h2, partialDeriv_comp_planeClm _ h.differentiableAt, h.fderiv, movingCoord_single]
   simp [mul_comm]
 
 /-- The energy per length and area of the moving screw dislocation, kinetic and elastic, as a
