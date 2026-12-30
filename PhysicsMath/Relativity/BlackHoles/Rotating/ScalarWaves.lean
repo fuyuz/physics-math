@@ -194,7 +194,8 @@ theorem dAlembertian_kerrScalarMode {R R' S S' : ℝ → ℂ} {R'' S'' : ℂ} {y
     · exact ((d1.mul d3).mul ((c2.const_mul _).sub_const _)).sub ((c3.mul d2).mul d3)
     · exact ((c1.mul d1).mul d4).neg
     · exact ((d1.mul d3).mul ((differentiableAt_const _).sub
-        ((differentiableAt_const _).mul (c1.fun_inv hs0)))).sub (((differentiableAt_const _).mul d2).mul d3)
+        ((differentiableAt_const _).mul (c1.fun_inv hs0)))).sub
+          (((differentiableAt_const _).mul d2).mul d3)
   have hr1 : ∀ i : Fin 4, DifferentiableAt ℝ (fun r => H i r (y 2)) (y 1) := fun i =>
     (hdiff i).comp (y 1) (f := fun r => (r, y 2)) (by fun_prop)
   have hu1 : ∀ i : Fin 4, DifferentiableAt ℝ (fun u => H i (y 1) u) (y 2) := fun i =>
@@ -216,7 +217,8 @@ theorem dAlembertian_kerrScalarMode {R R' S S' : ℝ → ℂ} {R'' S'' : ℂ} {y
     simpa using h.ofReal_comp
   have hs : HasDerivAt (fun u : ℝ => ((1 - u ^ 2 : ℝ) : ℂ)) (-(2 * y 2)) (y 2) := by
     simpa using ((hasDerivAt_pow 2 (y 2)).const_sub 1).ofReal_comp
-  have h1 := (((hR0.mul_const (S (y 2))).mul ((hsq.const_mul (I * ω)).sub_const (I * m * a))).fun_sub
+  have h1 := (((hR0.mul_const (S (y 2))).mul
+      ((hsq.const_mul (I * ω)).sub_const (I * m * a))).fun_sub
     ((hΔ.mul hR').mul_const (S (y 2)))).deriv
   have h2 := (((hs.mul_const (R (y 1))).mul hS').fun_neg).deriv
   have e1 : deriv (fun r => H 1 r (y 2)) (y 1)
