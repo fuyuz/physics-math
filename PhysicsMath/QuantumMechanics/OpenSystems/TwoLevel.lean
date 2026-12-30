@@ -9,7 +9,8 @@ The levels are `b 0` (ground state) and `b 1` (excited state) with the energies 
 jumps `|0⟩⟨1|` with the rate `γ↓ = |c 1 0|²` are the emission of energy, the jumps `|1⟩⟨0|` with
 the rate `γ↑ = |c 0 1|²` its absorption, and the jumps `|i⟩⟨i|` with `c i i` only dephase. The
 solution is explicit. The excited population relaxes at the rate `γ↑ + γ↓ = 1/T₁`, the coherence
-decays at the rate `1/T₂ = (γ↑ + γ↓ + |c 0 0|² + |c 1 1|²)/2`.
+decays at the rate `1/T₂ = (γ↑ + γ↓ + |c 0 0|² + |c 1 1|²)/2`. The classical equations of a
+magnetization with these two times are in `QuantumMechanics/MagneticResonance/Bloch.lean`.
 
 ## Main results
 - `twoLevel_population`: relaxation of the excited state
