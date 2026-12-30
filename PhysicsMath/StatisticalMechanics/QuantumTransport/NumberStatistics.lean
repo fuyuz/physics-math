@@ -154,7 +154,8 @@ theorem sum_numberProbability_mul_pow (hC : C.IsHermitian) (hU : U * Uᴴ = 1) (
     refine sum_congr rfl fun n _ => sum_congr rfl fun S hS => ?_
     rw [(mem_filter.1 hS).2]
   have h2 : U * W * Uᴴ - 1 = (z - 1) • q := by
-    rw [hW, countingMatrix_eq_one_add, Matrix.mul_add, Matrix.mul_one, Matrix.add_mul, hU, add_sub_cancel_left,
+    rw [hW, countingMatrix_eq_one_add, Matrix.mul_add, Matrix.mul_one, Matrix.add_mul, hU,
+      add_sub_cancel_left,
       Matrix.mul_smul, Matrix.smul_mul, hq, modeProjection]
   have h3 : ((exteriorMatrix U)ᴴ * fermionState C * exteriorMatrix U * exteriorMatrix W).trace
       = (fermionState C * exteriorMatrix (U * W * Uᴴ)).trace := by

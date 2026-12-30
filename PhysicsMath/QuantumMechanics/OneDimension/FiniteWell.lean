@@ -105,7 +105,8 @@ private theorem isBoundEnergy_iff_det (hħ : 0 < ħ) (hE : E < 0) :
     rcases hV.lt_or_eq with hV | hV
     · set μ := √(2 * m * -(E + V₀)) / ħ with hμd
       have hμ : 0 < μ := div_pos (sqrt_pos.2 (by nlinarith)) hħ
-      obtain ⟨e0, e1⟩ := h.eq_of_inner_eq (V := -V₀) (isSecondOrderSolution_cosh (-a) 1 (κ : ℂ) hμ.ne')
+      obtain ⟨e0, e1⟩ := h.eq_of_inner_eq (V := -V₀)
+        (isSecondOrderSolution_cosh (-a) 1 (κ : ℂ) hμ.ne')
         (fun _ => rfl) (by rw [hμd, div_pow, sq_sqrt (by nlinarith)]
                            simp only [hS, finiteWell]
                            ring)

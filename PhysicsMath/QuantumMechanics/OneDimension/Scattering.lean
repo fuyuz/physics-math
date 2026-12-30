@@ -532,13 +532,17 @@ theorem IsScattering.transmission_reciprocity {ψ φ η ξ : ℝ → ℂ} {r t r
   have r1 : ψ S.right = t * exp (I * k * S.right) := h.right_eq _ le_rfl
   have r2 : η S.right = exp (-(I * k * S.right)) + r' * exp (I * k * S.right) :=
     h'.right_eq _ le_rfl
-  have d1 := S.deriv_of_eqOn_planeWaves h.state (k := k) (α := 1) (β := r) (s := Iic S.left) (x := S.left) (uniqueDiffOn_Iic _ _ self_mem_Iic)
+  have d1 := S.deriv_of_eqOn_planeWaves h.state (k := k) (α := 1) (β := r)
+    (s := Iic S.left) (x := S.left) (uniqueDiffOn_Iic _ _ self_mem_Iic)
     self_mem_Iic (fun y hy => by rw [one_mul]; exact h.left_eq y hy)
-  have d2 := S.deriv_of_eqOn_planeWaves h'.state (k := k) (α := 0) (β := t') (s := Iic S.left) (x := S.left) (uniqueDiffOn_Iic _ _ self_mem_Iic)
+  have d2 := S.deriv_of_eqOn_planeWaves h'.state (k := k) (α := 0) (β := t')
+    (s := Iic S.left) (x := S.left) (uniqueDiffOn_Iic _ _ self_mem_Iic)
     self_mem_Iic (fun y hy => by rw [zero_mul, zero_add]; exact h'.left_eq y hy)
-  have d3 := S.deriv_of_eqOn_planeWaves h.state (k := k) (α := t) (β := 0) (s := Ici S.right) (x := S.right) (uniqueDiffOn_Ici _ _ self_mem_Ici)
+  have d3 := S.deriv_of_eqOn_planeWaves h.state (k := k) (α := t) (β := 0)
+    (s := Ici S.right) (x := S.right) (uniqueDiffOn_Ici _ _ self_mem_Ici)
     self_mem_Ici (fun y hy => by rw [zero_mul, add_zero]; exact h.right_eq y hy)
-  have d4 := S.deriv_of_eqOn_planeWaves h'.state (k := k) (α := r') (β := 1) (s := Ici S.right) (x := S.right) (uniqueDiffOn_Ici _ _ self_mem_Ici)
+  have d4 := S.deriv_of_eqOn_planeWaves h'.state (k := k) (α := r') (β := 1)
+    (s := Ici S.right) (x := S.right) (uniqueDiffOn_Ici _ _ self_mem_Ici)
     self_mem_Ici (fun y hy => by rw [one_mul, add_comm]; exact h'.right_eq y hy)
   rw [l1, l2, r1, r2, d1, d2, d3, d4] at w
   have ea := exp_mul_exp_neg (I * k * S.left)

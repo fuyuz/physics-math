@@ -266,7 +266,8 @@ theorem probability_outside (hħ : 0 < ħ) {u du : ℝ → ℂ}
   -- inside
   have inner : ∀ x ∈ Icc 0 R, ‖u x‖ ^ 2 = c ^ 2 * sin (q * x) ^ 2 := by
     intro x hx
-    have e := (h.eq_of_inner_eq (V := -V₀) (isSecondOrderSolution_cos 0 0 (du 0) hq.ne') (fun _ => rfl)
+    have e := (h.eq_of_inner_eq (V := -V₀) (isSecondOrderSolution_cos 0 0 (du 0) hq.ne')
+      (fun _ => rfl)
       hq2 (.inl rfl) (by simp [h0, hS, sphericalWell]) (by simp [hS, sphericalWell]) x hx).1
     rw [e, sub_zero, zero_mul, zero_add, norm_mul, Complex.norm_real, Real.norm_eq_abs,
       mul_pow, sq_abs, hc]

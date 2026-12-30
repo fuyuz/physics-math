@@ -69,7 +69,8 @@ private theorem exists_exp_eq {κ : ℝ} (hκ : κ ≠ 0) {ψ φ : ℝ → ℂ} 
     intro c hc
     have d : ∀ x ∈ s, HasDerivAt (fun y : ℝ => (φ y + c * ψ y) * exp ((-c : ℝ) * y)) 0 x := by
       intro x hx
-      refine (((h x hx).2.add ((h x hx).1.const_mul (c : ℂ))).mul (hasDerivAt_cexp_mul (-c) x)).congr_deriv ?_
+      refine (((h x hx).2.add ((h x hx).1.const_mul (c : ℂ))).mul
+        (hasDerivAt_cexp_mul (-c) x)).congr_deriv ?_
       have : (κ : ℂ) ^ 2 = (c : ℂ) ^ 2 := by exact_mod_cast hc.symm
       rw [real_smul, Pi.add_apply]
       push_cast
