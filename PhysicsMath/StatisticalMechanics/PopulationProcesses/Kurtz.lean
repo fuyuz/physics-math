@@ -207,8 +207,7 @@ theorem kurtz_massAction (hN : IsConservedMass N m) (hc : N.ObeysMassAction c)
     exact div_le_div_of_nonneg_right (le_add_of_nonneg_left (abs_nonneg _)) (hN.1 s).le
   have hnorm : ∀ (t : ℝ) (n : σ → ℕ),
       ‖conc V n - WithLp.toLp 2 (c t)‖ ^ 2 = ∑ s, ((n s : ℝ) / V - c t s) ^ 2 := fun t n => by
-    rw [EuclideanSpace.real_norm_sq_eq]
-    rfl
+    simp [EuclideanSpace.real_norm_sq_eq, conc]
   have hx : ∀ t ∈ Icc 0 T, HasDerivWithinAt (fun t => WithLp.toLp 2 (c t))
       (WithLp.toLp 2 (N.massActionField (WithLp.toLp 2 (c t)).ofLp)) (Icc 0 T) t := fun t ht =>
     (PiLp.continuousLinearEquiv 2 ℝ fun _ : σ => ℝ).symm.hasFDerivAt.comp_hasDerivWithinAt t
@@ -221,7 +220,7 @@ theorem kurtz_massAction (hN : IsConservedMass N m) (hc : N.ObeysMassAction c)
     refine (real_inner_le_norm _ _).trans ?_
     rw [sq, mul_left_comm]
     refine mul_le_mul_of_nonneg_left (hK _ _ (fun s => ?_) (hcbox t ht.1)) (norm_nonneg _)
-    change |(n.1 s : ℝ) / V| ≤ B
+    simp only [conc]
     rw [abs_of_nonneg (by positivity)]
     exact hbox n.1 n.2 s
   have key := meanSquare_error_le (isRateMatrix_countingRates hV0.le _) hp h0

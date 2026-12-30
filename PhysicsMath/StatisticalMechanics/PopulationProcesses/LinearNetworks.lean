@@ -165,7 +165,7 @@ private theorem sum_massActionRate_mul {S : Finset (σ → ℕ)} {p : ℝ → S 
   simp only [hterm, sum_add_distrib, ← mul_sum]
   rw [sum_comm]
   simp only [← mul_sum, hprod]
-  rfl
+  simp only [hμ, meanConcentration]
 
 /-- **For linear networks the mean concentrations obey the law of mass action exactly**, in every
 volume `V > 0`. -/
@@ -214,8 +214,9 @@ theorem hasDerivWithinAt_covarianceMatrix (hN : IsConservedMass N m) (hV : 0 < V
     rw [covarianceMatrix, of_apply]
     simp only [← ha, ← hb, h, sum_add_distrib, sum_sub_distrib, ← sum_mul, ← mul_sum,
       (hdist τ hτ).sum_eq_one]
-    rw [show ∑ n, p τ n * ((n.1 s : ℝ) / V) = a from rfl,
-      show ∑ n, p τ n * ((n.1 u : ℝ) / V) = b from rfl]
+    have ha' : ∑ n, p τ n * ((n.1 s : ℝ) / V) = a := by rw [ha, meanConcentration]
+    have hb' : ∑ n, p τ n * ((n.1 u : ℝ) / V) = b := by rw [hb, meanConcentration]
+    rw [ha', hb']
     ring
   have hmean := fun v => hasDerivWithinAt_pi.mp
     (obeysMassAction_meanConcentration hN hV hlin hp h0 t ht) v

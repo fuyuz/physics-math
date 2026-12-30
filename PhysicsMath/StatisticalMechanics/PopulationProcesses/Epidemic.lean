@@ -86,7 +86,7 @@ theorem obeysMassAction_epidemic_iff :
       HasDerivWithinAt (fun u => c u 2) (γ * c t 1) (Ici 0) t := by
   refine forall₂_congr fun t _ => ?_
   rw [hasDerivWithinAt_pi, massActionField_epidemic, Fin.forall_fin_succ, Fin.forall_fin_two]
-  rfl
+  simp
 
 /-- From every nonnegative start there is a solution. -/
 theorem exists_epidemic (β γ : ℝ) (hβ : 0 < β) (hγ : 0 < γ) {c₀ : Fin 3 → ℝ}
@@ -316,8 +316,8 @@ theorem existsUnique_final_size (hβ : 0 < β) (hγ : 0 < γ) {s₀ i₀ : ℝ} 
     fin_cases s
     exacts [hs.le, hi.le, le_rfl]
   obtain ⟨c, hc0, hc⟩ := exists_epidemic β γ hβ hγ h₀
-  have hc00 : c 0 0 = s₀ := by rw [hc0]; rfl
-  have hc01 : c 0 1 = i₀ := by rw [hc0]; rfl
+  have hc00 : c 0 0 = s₀ := by simp [hc0]
+  have hc01 : c 0 1 = i₀ := by simp [hc0]
   obtain ⟨x, hx, -, -, heq⟩ := epidemic_final_state hc (hc0 ▸ h₀) (hc00 ▸ hs) (hc01 ▸ hi)
   rw [hc00, hc01] at heq
   refine ⟨x, ⟨hx, heq⟩, fun y hy => ?_⟩

@@ -102,8 +102,7 @@ theorem tendsto_neg_log_poissonWeight_div {a c : ℝ} (ha : 0 < a) (hc : 0 ≤ c
     rcases eq_or_ne (k V) 0 with h | h
     · simp [h]
     rw [log_div (Nat.cast_ne_zero.2 h) hV.ne']
-  change relEntropyTerm a ((k V : ℝ) / V) + e V / V
-    = -log (exp (-(V * a)) * (V * a) ^ k V / (k V) !) / V
+  simp only [Function.comp_apply]
   rw [log_div (mul_pos (exp_pos _) (pow_pos hVa _)).ne' hf.ne',
     log_mul (exp_pos _).ne' (pow_pos hVa _).ne', log_exp, log_pow, log_mul hV.ne' ha.ne',
     relEntropyTerm, he]

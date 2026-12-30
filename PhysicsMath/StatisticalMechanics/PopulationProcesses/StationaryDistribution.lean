@@ -21,11 +21,11 @@ The numbers of molecules form a Markov jump process (`StochasticThermodynamics/P
 with the rates `reactionRate`.
 
 ## Main definitions
-- `productWeight`, `productDistribution`
+- `productWeight`, `poissonProductDistribution`
 
 ## Main results
 - `sum_inflow_eq_outflow_productWeight`: the product weight balances gain and loss in every state
-- `isStationaryDistribution_productDistribution`: on the states of bounded mass it is a
+- `isStationaryDistribution_poissonProductDistribution`: on the states of bounded mass it is a
   stationary distribution
 - `tendsto_neg_log_poisson_prod_div`: `-(1/V) log ∏ Poisson(V c*ₛ){⌊V cₛ⌋} → G(c)`
 
@@ -123,30 +123,34 @@ theorem sum_inflow_eq_outflow_productWeight [Fintype ρ] (hbal : N.IsComplexBala
   rw [hout, sum_congr rfl fun r _ => hin r, ← mul_sum, hbal.sum_eq f]
 
 /-- The product weights, normalized on the finite set of states `S`. -/
-noncomputable def productDistribution (V : ℝ) (cs : σ → ℝ) (S : Finset (σ → ℕ)) (n : S) : ℝ :=
+noncomputable def poissonProductDistribution (V : ℝ) (cs : σ → ℝ) (S : Finset (σ → ℕ))
+    (n : S) : ℝ :=
   productWeight V cs n.1 / ∑ k ∈ S, productWeight V cs k
 
+/-- For `V > 0` and `c* > 0` every product weight is positive. -/
 theorem productWeight_pos (hV : 0 < V) (hcs : ∀ s, 0 < cs s) (n : σ → ℕ) :
     0 < productWeight V cs n :=
   prod_pos fun s _ => div_pos (pow_pos (mul_pos hV (hcs s)) _)
     (Nat.cast_pos.2 (Nat.factorial_pos _))
 
-theorem isDistribution_productDistribution (hV : 0 < V) (hcs : ∀ s, 0 < cs s)
-    {S : Finset (σ → ℕ)} (hS : S.Nonempty) : IsDistribution (productDistribution V cs S) := by
+/-- The normalized product weights are a probability distribution on every nonempty set. -/
+theorem isDistribution_poissonProductDistribution (hV : 0 < V) (hcs : ∀ s, 0 < cs s)
+    {S : Finset (σ → ℕ)} (hS : S.Nonempty) :
+    IsDistribution (poissonProductDistribution V cs S) := by
   have h : 0 < ∑ k ∈ S, productWeight V cs k :=
     sum_pos (fun k _ => productWeight_pos hV hcs k) hS
   refine ⟨fun n => div_nonneg (productWeight_pos hV hcs _).le h.le, ?_⟩
-  unfold productDistribution
+  unfold poissonProductDistribution
   rw [← sum_div, univ_eq_attach, sum_attach S (productWeight V cs), div_self h.ne']
 
 /-- **The product distribution is stationary** on the states of mass at most `M`, if a mass is
 conserved and `c*` is complex balanced. It is a probability distribution for `M ≥ 0`, `V > 0` and
 `c* > 0`. -/
-theorem isStationaryDistribution_productDistribution [Fintype ρ] [DecidableEq σ]
+theorem isStationaryDistribution_poissonProductDistribution [Fintype ρ] [DecidableEq σ]
     (hN : IsConservedMass N m) (hbal : N.IsComplexBalanced cs) (hV : V ≠ 0) :
     IsStationaryDistribution (countingRates N V (massStates m M))
-      (productDistribution V cs (massStates m M)) := fun i => by
-  unfold productDistribution
+      (poissonProductDistribution V cs (massStates m M)) := fun i => by
+  unfold poissonProductDistribution
   rw [masterRHS_countingRates (fun _ hk _ => jump_mem_massStates hN hk)
     (fun _ hk _ => source_mem_massStates hN hk)
     (fun k => productWeight V cs k / ∑ l ∈ massStates m M, productWeight V cs l)]
