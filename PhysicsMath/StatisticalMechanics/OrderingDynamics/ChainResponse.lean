@@ -64,7 +64,7 @@ theorem ringKernel_time_zero (γ : ℝ) (k : ZMod N) :
   · rw [Complex.natCast_re, div_self (Nat.cast_ne_zero.2 (NeZero.ne N))]
   · simp
 
-private theorem re_stdAddChar_neighbours (a b : ZMod N) :
+theorem re_stdAddChar_neighbours (a b : ZMod N) :
     (ZMod.stdAddChar (a - b)).re + (ZMod.stdAddChar (a + b)).re
       = 2 * (ZMod.stdAddChar b).re * (ZMod.stdAddChar a).re := by
   have hconj : ZMod.stdAddChar (-b) = (starRingEnd ℂ) (ZMod.stdAddChar b) :=
