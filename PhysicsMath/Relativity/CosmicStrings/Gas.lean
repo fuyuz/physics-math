@@ -57,18 +57,11 @@ noncomputable def meanSquareVelocity (x : ℝ → ℝ → EuclideanSpace ℝ (Fi
 
 private theorem continuous_velocity_slope (h : IsStringMotion x) (t : ℝ) :
     Continuous (velocity x t) ∧ Continuous (slope x t) := by
-  have hd : Differentiable ℝ (Function.uncurry x) := h.contDiff.differentiable two_ne_zero
   have hc : Continuous (fderiv ℝ (Function.uncurry x)) := h.contDiff.continuous_fderiv two_ne_zero
-  have e1 : velocity x t = fun σ => fderiv ℝ (Function.uncurry x) (t, σ) (1, 0) := by
-    funext σ
-    have h2 : HasDerivAt (fun s => (s, σ)) ((1, 0) : ℝ × ℝ) t :=
-      (hasDerivAt_id t).prodMk (hasDerivAt_const t σ)
-    exact ((hd (t, σ)).hasFDerivAt.comp_hasDerivAt (f := fun s => (s, σ)) t h2).deriv
-  have e2 : slope x t = fun σ => fderiv ℝ (Function.uncurry x) (t, σ) (0, 1) := by
-    funext σ
-    have h2 : HasDerivAt (fun τ => (t, τ)) ((0, 1) : ℝ × ℝ) σ :=
-      (hasDerivAt_const σ t).prodMk (hasDerivAt_id σ)
-    exact ((hd (t, σ)).hasFDerivAt.comp_hasDerivAt (f := fun τ => (t, τ)) σ h2).deriv
+  have e1 : velocity x t = fun σ => fderiv ℝ (Function.uncurry x) (t, σ) (1, 0) :=
+    funext (velocity_eq_fderiv h.contDiff t)
+  have e2 : slope x t = fun σ => fderiv ℝ (Function.uncurry x) (t, σ) (0, 1) :=
+    funext (slope_eq_fderiv h.contDiff t)
   rw [e1, e2]
   exact ⟨(hc.comp (by fun_prop)).clm_apply continuous_const,
     (hc.comp (by fun_prop)).clm_apply continuous_const⟩

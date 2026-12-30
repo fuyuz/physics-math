@@ -168,11 +168,13 @@ private theorem hasDerivAt_snd {x : ℝ → ℝ → E} (h : Differentiable ℝ (
     (hasDerivAt_const σ t).prodMk (hasDerivAt_id σ)
   exact (h (t, σ)).hasFDerivAt.comp_hasDerivAt (f := fun τ => (t, τ)) σ h2
 
-private theorem velocity_eq (h : ContDiff ℝ 2 (Function.uncurry x)) (t σ : ℝ) :
+/-- The velocity as a partial derivative of the worldsheet. -/
+theorem velocity_eq_fderiv (h : ContDiff ℝ 2 (Function.uncurry x)) (t σ : ℝ) :
     velocity x t σ = fderiv ℝ (Function.uncurry x) (t, σ) (1, 0) :=
   (hasDerivAt_fst (h.differentiable two_ne_zero) t σ).deriv
 
-private theorem slope_eq (h : ContDiff ℝ 2 (Function.uncurry x)) (t σ : ℝ) :
+/-- The tangent as a partial derivative of the worldsheet. -/
+theorem slope_eq_fderiv (h : ContDiff ℝ 2 (Function.uncurry x)) (t σ : ℝ) :
     slope x t σ = fderiv ℝ (Function.uncurry x) (t, σ) (0, 1) :=
   (hasDerivAt_snd (h.differentiable two_ne_zero) t σ).deriv
 
@@ -189,7 +191,7 @@ private theorem hasDerivAt_fderiv_along (h : ContDiff ℝ 2 (Function.uncurry x)
 private theorem hasDerivAt_velocity (h : ContDiff ℝ 2 (Function.uncurry x)) (t σ : ℝ) :
     HasDerivAt (fun s => velocity x s σ)
       (fderiv ℝ (fderiv ℝ (Function.uncurry x)) (t, σ) (1, 0) (1, 0)) t := by
-  simp only [velocity_eq h]
+  simp only [velocity_eq_fderiv h]
   have h2 : HasDerivAt (fun s => (s, σ)) ((1, 0) : ℝ × ℝ) t :=
     (hasDerivAt_id t).prodMk (hasDerivAt_const t σ)
   exact hasDerivAt_fderiv_along h h2 _
@@ -198,7 +200,7 @@ private theorem hasDerivAt_slope (h : ContDiff ℝ 2 (Function.uncurry x)) (t σ
     HasDerivAt (slope x t)
       (fderiv ℝ (fderiv ℝ (Function.uncurry x)) (t, σ) (0, 1) (0, 1)) σ := by
   have e : slope x t = fun σ => fderiv ℝ (Function.uncurry x) (t, σ) (0, 1) :=
-    funext (slope_eq h t)
+    funext (slope_eq_fderiv h t)
   rw [e]
   have h2 : HasDerivAt (fun τ => (t, τ)) ((0, 1) : ℝ × ℝ) σ :=
     (hasDerivAt_const σ t).prodMk (hasDerivAt_id σ)
@@ -301,13 +303,13 @@ theorem isStringMotion_leftRight (ha : ContDiff ℝ 2 a) (hb : ContDiff ℝ 2 b)
 
 end LeftRight
 
-/-- **The solution of the wave equation** with the data at `t = 0`: a solution is
-`(a(σ - t) + b(σ + t))/2` with `a' = x' - ẋ` and `b' = x' + ẋ` at `t = 0`. -/
-private theorem exists_leftRight [CompleteSpace E] (hx : ContDiff ℝ 2 (Function.uncurry x))
-    (hw : ∀ t σ, deriv (fun s => velocity x s σ) t = deriv (slope x t) σ) :
-    ∃ a b : ℝ → E, ContDiff ℝ 2 a ∧ ContDiff ℝ 2 b ∧ x = leftRight a b ∧
-      (∀ σ, deriv a σ = slope x 0 σ - velocity x 0 σ) ∧
-      ∀ σ, deriv b σ = slope x 0 σ + velocity x 0 σ := by
+/-- For a solution of the wave equation the derivatives along the two characteristic directions
+`(1, c)`, `c = ±1`, are transported along the characteristics. -/
+private theorem fderiv_characteristic (hx : ContDiff ℝ 2 (Function.uncurry x))
+    (hw : ∀ t σ, deriv (fun s => velocity x s σ) t = deriv (slope x t) σ) {c : ℝ} (hc : c ^ 2 = 1)
+    (t σ : ℝ) :
+    fderiv ℝ (Function.uncurry x) (t, σ) (1, c)
+      = fderiv ℝ (Function.uncurry x) (0, σ + c * t) (1, c) := by
   set f := Function.uncurry x with hf
   set D2 := fderiv ℝ (fderiv ℝ f) with hD2
   have hsymm : ∀ p (u v : ℝ × ℝ), D2 p u v = D2 p v u := fun p u v =>
@@ -316,30 +318,35 @@ private theorem exists_leftRight [CompleteSpace E] (hx : ContDiff ℝ 2 (Functio
     have h := hw p.1 p.2
     rw [(hasDerivAt_velocity hx _ _).deriv, (hasDerivAt_slope hx _ _).deriv] at h
     exact h
-  -- the two characteristic combinations are transported
-  have htr : ∀ (c : ℝ), c ^ 2 = 1 → ∀ t σ : ℝ,
-      fderiv ℝ f (t, σ) (1, c) = fderiv ℝ f (0, σ + c * t) (1, c) := by
-    intro c hc t σ
-    have hd : ∀ s : ℝ, HasDerivAt (fun s => fderiv ℝ f (s, σ + c * t - c * s) (1, c)) 0 s := by
-      intro s
-      have hl : HasDerivAt (fun s : ℝ => σ + c * t - c * s) (-c) s := by
-        simpa using ((hasDerivAt_id s).const_mul c).const_sub (σ + c * t)
-      have hγ : HasDerivAt (fun s : ℝ => ((s, σ + c * t - c * s) : ℝ × ℝ)) (1, -c) s :=
-        (hasDerivAt_id s).prodMk hl
-      refine (hasDerivAt_fderiv_along hx hγ (1, c)).congr_deriv ?_
-      have e1 : ((1, c) : ℝ × ℝ) = (1, 0) + c • (0, 1) := by ext <;> simp
-      have e2 : ((1, -c) : ℝ × ℝ) = (1, 0) - c • (0, 1) := by ext <;> simp
-      have hcc : c * c = 1 := by rw [← sq, hc]
-      rw [← hf, ← hD2, e1, e2]
-      simp only [map_add, map_sub, map_smul, _root_.sub_apply, _root_.smul_apply]
-      rw [hww, hsymm _ (0, 1) (1, 0), smul_sub, smul_smul, hcc, one_smul]
-      abel
-    have h := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt)
-      (fun s => (hd s).deriv) t 0
-    simpa using h
+  have hd : ∀ s : ℝ, HasDerivAt (fun s => fderiv ℝ f (s, σ + c * t - c * s) (1, c)) 0 s := by
+    intro s
+    have hl : HasDerivAt (fun s : ℝ => σ + c * t - c * s) (-c) s := by
+      simpa using ((hasDerivAt_id s).const_mul c).const_sub (σ + c * t)
+    have hγ : HasDerivAt (fun s : ℝ => ((s, σ + c * t - c * s) : ℝ × ℝ)) (1, -c) s :=
+      (hasDerivAt_id s).prodMk hl
+    refine (hasDerivAt_fderiv_along hx hγ (1, c)).congr_deriv ?_
+    have e1 : ((1, c) : ℝ × ℝ) = (1, 0) + c • (0, 1) := by ext <;> simp
+    have e2 : ((1, -c) : ℝ × ℝ) = (1, 0) - c • (0, 1) := by ext <;> simp
+    have hcc : c * c = 1 := by rw [← sq, hc]
+    rw [← hf, ← hD2, e1, e2]
+    simp only [map_add, map_sub, map_smul, _root_.sub_apply, _root_.smul_apply]
+    rw [hww, hsymm _ (0, 1) (1, 0), smul_sub, smul_smul, hcc, one_smul]
+    abel
+  have h := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt)
+    (fun s => (hd s).deriv) t 0
+  simpa using h
+
+/-- **The solution of the wave equation** with the data at `t = 0`: a solution is
+`(a(σ - t) + b(σ + t))/2` with `a' = x' - ẋ` and `b' = x' + ẋ` at `t = 0`. -/
+private theorem exists_leftRight [CompleteSpace E] (hx : ContDiff ℝ 2 (Function.uncurry x))
+    (hw : ∀ t σ, deriv (fun s => velocity x s σ) t = deriv (slope x t) σ) :
+    ∃ a b : ℝ → E, ContDiff ℝ 2 a ∧ ContDiff ℝ 2 b ∧ x = leftRight a b ∧
+      (∀ σ, deriv a σ = slope x 0 σ - velocity x 0 σ) ∧
+      ∀ σ, deriv b σ = slope x 0 σ + velocity x 0 σ := by
+  set f := Function.uncurry x with hf
   have hdf := hx.differentiable two_ne_zero
   have hv0 : ContDiff ℝ 1 fun σ => velocity x 0 σ := by
-    simp only [velocity_eq hx]
+    simp only [velocity_eq_fderiv hx]
     exact (ContinuousLinearMap.apply ℝ E (1, 0)).contDiff.comp
       ((hx.fderiv_right (m := 1) (by norm_num)).comp (contDiff_const.prodMk contDiff_id))
   have hx0 : ContDiff ℝ 2 (x 0) := hx.comp (contDiff_const.prodMk contDiff_id)
@@ -364,17 +371,17 @@ private theorem exists_leftRight [CompleteSpace E] (hx : ContDiff ℝ 2 (Functio
     have h2 := (((had (σ - t)).scomp t ((hasDerivAt_id t).const_sub σ)).add
       ((hbd (σ + t)).scomp t ((hasDerivAt_id t).const_add σ))).const_smul (2 : ℝ)⁻¹
     refine (h1.sub h2).congr_deriv ?_
-    have p := htr 1 (one_pow 2) t σ
-    have m := htr (-1) neg_one_sq t σ
+    have p := fderiv_characteristic hx hw (one_pow 2) t σ
+    have m := fderiv_characteristic hx hw neg_one_sq t σ
     rw [one_mul] at p
     rw [neg_one_mul, ← sub_eq_add_neg] at m
     have e1 : ((1, 1) : ℝ × ℝ) = (1, 0) + (0, 1) := by ext <;> simp
     have e2 : ((1, -1) : ℝ × ℝ) = (1, 0) - (0, 1) := by ext <;> simp
-    rw [e1, map_add, map_add, ← velocity_eq hx, ← slope_eq hx, ← velocity_eq hx,
-      ← slope_eq hx] at p
-    rw [e2, map_sub, map_sub, ← velocity_eq hx, ← slope_eq hx, ← velocity_eq hx,
-      ← slope_eq hx] at m
-    rw [← hf, ← velocity_eq hx, neg_one_smul, one_smul, sub_eq_zero]
+    rw [e1, map_add, map_add, ← velocity_eq_fderiv hx, ← slope_eq_fderiv hx, ← velocity_eq_fderiv hx,
+      ← slope_eq_fderiv hx] at p
+    rw [e2, map_sub, map_sub, ← velocity_eq_fderiv hx, ← slope_eq_fderiv hx, ← velocity_eq_fderiv hx,
+      ← slope_eq_fderiv hx] at m
+    rw [← hf, ← velocity_eq_fderiv hx, neg_one_smul, one_smul, sub_eq_zero]
     have e3 : -(slope x 0 (σ - t) - velocity x 0 (σ - t))
         + (slope x 0 (σ + t) + velocity x 0 (σ + t)) = (2 : ℝ) • velocity x t σ := by
       rw [neg_sub, add_comm (slope x 0 (σ + t)), ← p, ← m, two_smul]
