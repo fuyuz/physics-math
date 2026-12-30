@@ -29,6 +29,7 @@ The field equation and the energy are inputs that describe the system.
 ## Main results
 - `SolvesScalarEquation.hasDerivAt_energyDensity`: `∂_t ε = ∂_x (φ_t φ_x)`
 - `SolvesScalarEquation.integrable_and_fieldEnergy_eq`: conservation of energy
+- `IsFieldConfiguration.potential_eq_zero`: the limits are zeros of the potential
 - `abs_sub_le_fieldEnergy`, `fieldEnergy_eq_abs_sub_iff`: the bound of Bogomolny
 - `isStaticSolution_of_firstOrder`
 
@@ -267,6 +268,40 @@ theorem isKinkConfiguration_iff (φ π' : ℝ → ℝ) :
   ⟨fun h => ⟨h.contDiff, h.continuous_velocity, h.tendsto_atBot, h.tendsto_atTop, h.integrable⟩,
     fun h => ⟨h.contDiff, h.continuous_velocity, h.tendsto_atBot, h.tendsto_atTop,
       h.integrable⟩⟩
+
+/-- A configuration of finite energy cannot stay above a positive potential energy on a set of
+infinite length. -/
+private theorem not_forall_pos_le_potential {U φ π' : ℝ → ℝ} (hint : Integrable
+    (energyDensity U φ π')) {s : Set ℝ} (hs : MeasurableSet s) (hv : volume s = ⊤) {c : ℝ}
+    (hc : 0 < c) : ¬ ∀ x ∈ s, c ≤ U (φ x) := by
+  intro h
+  have hi : IntegrableOn (fun _ : ℝ => c) s := by
+    refine hint.integrableOn.mono' aestronglyMeasurable_const
+      (ae_restrict_of_forall_mem hs fun x hx => ?_)
+    rw [Real.norm_of_nonneg hc.le, energyDensity]
+    have := h x hx
+    nlinarith [sq_nonneg (π' x), sq_nonneg (deriv φ x)]
+  rcases (integrableOn_const_iff eNorm_ne_top).1 hi with h1 | h1
+  · exact hc.ne' (eNorm_eq_zero.1 h1)
+  · exact h1.ne hv
+
+/-- **The limits of a configuration of finite energy are zeros of the potential**. -/
+theorem IsFieldConfiguration.potential_eq_zero {U φ π' : ℝ → ℝ} {a b : ℝ}
+    (h : IsFieldConfiguration U φ π' a b) (hU : ∀ y, 0 ≤ U y) (hUc : Continuous U) :
+    U a = 0 ∧ U b = 0 := by
+  have key : ∀ (l : Filter ℝ) (c : ℝ), Tendsto φ l (𝓝 c) → U c ≠ 0 →
+      ∀ᶠ x in l, U c / 2 ≤ U (φ x) := by
+    intro l c hc h0
+    have hpos : 0 < U c := lt_of_le_of_ne (hU c) (Ne.symm h0)
+    exact (((hUc.tendsto c).comp hc).eventually (lt_mem_nhds (half_lt_self hpos))).mono
+      fun x hx => le_of_lt hx
+  constructor <;> by_contra h0
+  · obtain ⟨R, hR⟩ := eventually_atBot.1 (key _ _ h.tendsto_atBot h0)
+    exact not_forall_pos_le_potential h.integrable measurableSet_Iic (volume_Iic (a := R))
+      (half_pos (lt_of_le_of_ne (hU a) (Ne.symm h0))) hR
+  · obtain ⟨R, hR⟩ := eventually_atTop.1 (key _ _ h.tendsto_atTop h0)
+    exact not_forall_pos_le_potential h.integrable measurableSet_Ici (volume_Ici (a := R))
+      (half_pos (lt_of_le_of_ne (hU b) (Ne.symm h0))) hR
 
 section Bound
 
