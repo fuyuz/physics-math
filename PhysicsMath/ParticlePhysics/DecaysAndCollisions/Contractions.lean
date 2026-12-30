@@ -17,7 +17,8 @@ join products of spinors `ū Γ v` into one. Pure algebra; nothing is assumed ab
   `gammaContract_three_slash`
 - `diracAdjoint_mul`, `diracAdjoint_add`, `diracAdjoint_smul`
 - `conj_diracBar`, `sum_diracBar_mul_diracBar`, `sum_diracBar_self`
-- `diracBar_slash_mul`: `ū p̸ = M ū` for a solution `u`
+- `diracBar_slash_mul`, `diracBar_mul_slash`: `ū p̸ = M ū` and `p̸ v = M v` inside `ū Γ v`
+- `diracBar_add`, `diracBar_sub`, `diracBar_smul`: linearity in the matrix
 
 ## References
 - M. E. Peskin, D. V. Schroeder, *An Introduction to Quantum Field Theory*, §5.1, §5.5
@@ -207,5 +208,28 @@ theorem diracBar_slash_mul (h : IsGammaFamily γ) {p : FourVector} {M : ℝ} {u 
     rw [← star_mulVec, hu, star_smul, Complex.star_def, conj_ofReal]
   rw [diracBar, diracBar, ← Matrix.mul_assoc, h1, Matrix.mul_assoc, ← mulVec_mulVec,
     dotProduct_mulVec, h2, smul_dotProduct, smul_eq_mul]
+
+omit [DecidableEq m] in
+theorem diracBar_add (u v : m → ℂ) (X Y : Matrix m m ℂ) :
+    diracBar γ u (X + Y) v = diracBar γ u X v + diracBar γ u Y v := by
+  rw [diracBar, diracBar, diracBar, Matrix.mul_add, add_mulVec, dotProduct_add]
+
+omit [DecidableEq m] in
+theorem diracBar_sub (u v : m → ℂ) (X Y : Matrix m m ℂ) :
+    diracBar γ u (X - Y) v = diracBar γ u X v - diracBar γ u Y v := by
+  rw [diracBar, diracBar, diracBar, Matrix.mul_sub, sub_mulVec, dotProduct_sub]
+
+omit [DecidableEq m] in
+theorem diracBar_smul (u v : m → ℂ) (c : ℂ) (X : Matrix m m ℂ) :
+    diracBar γ u (c • X) v = c * diracBar γ u X v := by
+  rw [diracBar, diracBar, Matrix.mul_smul, smul_mulVec, dotProduct_smul, smul_eq_mul]
+
+omit [DecidableEq m] in
+/-- `ū X p̸ v = M ū X v` for a solution `v` of `(p̸ - M) v = 0`. -/
+theorem diracBar_mul_slash {p : FourVector} {M : ℝ} {v : m → ℂ}
+    (hv : slash γ p *ᵥ v = (M : ℂ) • v) (u : m → ℂ) (X : Matrix m m ℂ) :
+    diracBar γ u (X * slash γ p) v = M * diracBar γ u X v := by
+  rw [diracBar, diracBar, ← Matrix.mul_assoc, ← mulVec_mulVec, hv, mulVec_smul,
+    dotProduct_smul, smul_eq_mul]
 
 end PhysicsMath.ParticlePhysics.DecaysAndCollisions

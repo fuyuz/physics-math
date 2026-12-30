@@ -148,9 +148,9 @@ theorem partitionSum_ringBonds (hJ : 0 ≤ J) (β : ℝ) :
     (ringBonds n J).partitionSum β L = ringPartition n J β (2 * L) := by
   have h := ringBonds_hamiltonian_submatrix n J (L := L) hJ
   have hH := (ringBonds n J).isHermitian_hamiltonian L
-  have h' := sum_eigenvalues_submatrix_equiv hH (pairConfig n (ringUnitSites (L := L)))
-    (hH.submatrix _) fun E => exp (-β * E)
-  rw [ReflectionBonds.partitionSum_eq, ringPartition, partitionFunction, partitionFunction, ← h']
+  have h' := sum_eigenvalues_eq_of_submatrix hH (hH.submatrix _)
+    (pairConfig n (ringUnitSites (L := L))) rfl fun E => exp (-β * E)
+  rw [ReflectionBonds.partitionSum_eq, ringPartition, partitionFunction, partitionFunction, h']
   congr 1
   funext i
   congr 3
@@ -195,26 +195,9 @@ theorem not_heisenberg_ring_purity_of_odd (hn : Odd n) (hJ : 0 ≤ J) {β₀ u :
     omega⟩
   obtain ⟨E₀, ψ, hg⟩ := heisenberg_ring_gap n J hJ hβ hu0 hu L₀ hS hT L (by omega)
   have hH := isHermitian_heisenberg n (ringCoupling (L := 2 * L) J)
-  have hψ : IsUniqueGroundState (heisenberg n (ringCoupling (L := 2 * L) J)) E₀ ψ :=
-    ⟨hg.normalized, hg.eigen, hg.posSemidef hH hγ.le, fun v hv => hg.eq_smul hH hγ hv⟩
   obtain ⟨E', hlt, hle, v, hv0, hv⟩ :=
-    liebSchultzMattis_gap n (even_two_mul L) hn hJ hψ
-  have horth : star ψ ⬝ᵥ v = 0 := by
-    have h1 : star ψ ⬝ᵥ (heisenberg n (ringCoupling (L := 2 * L) J) *ᵥ v)
-        = (E₀ : ℂ) * (star ψ ⬝ᵥ v) := by
-      have h2 : star ψ ᵥ* heisenberg n (ringCoupling (L := 2 * L) J)
-          = star (heisenberg n (ringCoupling (L := 2 * L) J) *ᵥ ψ) := by
-        rw [star_mulVec, hH.eq]
-      rw [dotProduct_mulVec, h2, hg.eigen, star_smul, smul_dotProduct, Complex.star_def,
-        Complex.conj_ofReal, smul_eq_mul]
-    rw [hv, dotProduct_smul, smul_eq_mul] at h1
-    by_contra h3
-    exact hlt.ne' (Complex.ofReal_injective (mul_right_cancel₀ h3 h1))
-  have hpos : 0 < (star v ⬝ᵥ v).re :=
-    (Complex.pos_iff.1 (dotProduct_star_self_pos_iff.2 hv0)).1
-  have h1 := hg.above v horth
-  rw [hv, dotProduct_smul, smul_eq_mul, Complex.re_ofReal_mul] at h1
-  have h2 : E₀ + γ ≤ E' := le_of_mul_le_mul_right h1 hpos
+    liebSchultzMattis_gap n (even_two_mul L) hn hJ (hg.isUniqueGroundState hH hγ)
+  have h2 : E₀ + γ ≤ E' := hg.add_le_of_eigenvector hH hlt.ne hv0 hv
   have h3 : c / (2 * L : ℕ) < γ := by
     have hL0 : (0 : ℝ) < ((2 * L : ℕ) : ℝ) :=
       Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne (2 * L)))

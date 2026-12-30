@@ -246,47 +246,6 @@ theorem spinBilinear_mul_spinEmbedding (B : Matrix (Fin 2) (Fin 2) ℂ) :
   rw [← h x]
   simp only [Matrix.sum_mul, Matrix.smul_mul]
 
-/-- The spin `½` of the library is `σ/2`. -/
-theorem spinMatrix_one_eq_pauli (a : Fin 3) :
-    spinMatrix 1 a = (2⁻¹ : ℂ) • pauliSigma a := by
-  have hr : PhysicsMath.QuantumMechanics.AngularMomentum.raiseMatrix 1 1
-      = !![0, 1; 0, 0] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [PhysicsMath.QuantumMechanics.AngularMomentum.raiseMatrix]
-  have h1 := spinMatrix_raise 1
-  have h2 := spinMatrix_lower 1
-  rw [hr] at h1 h2
-  have h0 : spinMatrix 1 0 = (2⁻¹ : ℂ) • pauliSigma 0 := by
-    have h : (2 : ℂ) • spinMatrix 1 0 = !![0, 1; 0, 0] + (!![0, 1; 0, 0] : Matrix _ _ ℂ)ᴴ := by
-      rw [← h2, ← h1]
-      module
-    have e : !![0, 1; 0, 0] + (!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℂ)ᴴ = pauliSigma 0 := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [pauliSigma]
-    rw [← e, ← h, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
-  fin_cases a
-  · exact h0
-  · have h : (2 * Complex.I) • spinMatrix 1 1
-        = !![0, 1; 0, 0] - (!![0, 1; 0, 0] : Matrix _ _ ℂ)ᴴ := by
-      rw [← h2, ← h1]
-      module
-    have e : !![0, 1; 0, 0] - (!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℂ)ᴴ
-        = Complex.I • pauliSigma 1 := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [pauliSigma]
-    rw [e] at h
-    have h' := congrArg (fun M => (2 * Complex.I)⁻¹ • M) h
-    simp only [smul_smul] at h'
-    rw [inv_mul_cancel₀ (mul_ne_zero two_ne_zero Complex.I_ne_zero), one_smul, mul_inv,
-      mul_assoc, inv_mul_cancel₀ Complex.I_ne_zero, mul_one] at h'
-    exact h'
-  · simp only [Fin.reduceFinMk]
-    rw [spinMatrix_two]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [pauliSigma]
-    norm_num
-
 /-- **The total spin of the electrons is the total spin of the chain.** -/
 theorem electronSpin_mul_spinEmbedding (a : Fin 3) :
     electronSpin a * spinEmbedding N = spinEmbedding N * totalSpin 1 univ a := by

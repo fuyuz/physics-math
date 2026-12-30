@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
@@ -73,10 +74,11 @@ theorem sum_eigenvalues_eq_of_mul_eq (hA : A.IsHermitian) (hB : B.IsHermitian)
   rfl
 
 /-- Renaming the basis of a Hermitian matrix does not change sums over its eigenvalues. -/
-theorem sum_eigenvalues_eq_of_submatrix (hA : A.IsHermitian) (hB : B.IsHermitian) (e : m ≃ m)
+theorem sum_eigenvalues_eq_of_submatrix {n : Type*} [Fintype n] [DecidableEq n]
+    {B : Matrix n n ℂ} (hA : A.IsHermitian) (hB : B.IsHermitian) (e : n ≃ m)
     (h : A.submatrix e e = B) (f : ℝ → ℝ) :
     ∑ i, f (hA.eigenvalues i) = ∑ i, f (hB.eigenvalues i) := by
-  refine sum_eigenvalues_eq_of_charpoly hA ?_ f
+  refine sum_eigenvalues_eq_of_charpoly hA (l := hB.eigenvalues) ?_ f
   have h1 : (A.submatrix e e).charpoly = A.charpoly := charpoly_reindex e.symm A
   rw [← h1, h, hB.charpoly_eq]
   rfl
@@ -148,5 +150,26 @@ theorem sum_exp_eigenvalues_le (hA : A.IsHermitian) (hB : B.IsHermitian) {β c :
   congr 1
   refine sum_congr rfl fun k _ => ?_
   rw [← sum_mul, hcol, one_mul]
+
+section Norm
+
+open scoped Matrix.Norms.L2Operator
+
+/-- The mean value of a matrix in a vector is bounded by its norm. -/
+theorem abs_re_star_dotProduct_mulVec_le_norm {m : Type*} [Fintype m] [DecidableEq m]
+    (M : Matrix m m ℂ) (x : m → ℂ) : |(star x ⬝ᵥ (M *ᵥ x)).re| ≤ ‖M‖ * (star x ⬝ᵥ x).re := by
+  set y := WithLp.toLp 2 x with hy
+  have h1 : star x ⬝ᵥ (M *ᵥ x) = inner ℂ y (toEuclideanCLM (𝕜 := ℂ) M y) := by
+    rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+    rfl
+  have h2 : (star x ⬝ᵥ x).re = ‖y‖ ^ 2 := by
+    rw [@norm_sq_eq_re_inner ℂ, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+    rfl
+  rw [h1, h2, sq, ← mul_assoc, l2_opNorm_toEuclideanCLM M |>.symm]
+  refine (Complex.abs_re_le_norm _).trans ((norm_inner_le_norm _ _).trans ?_)
+  rw [mul_comm]
+  exact mul_le_mul_of_nonneg_right ((toEuclideanCLM (𝕜 := ℂ) M).le_opNorm y) (norm_nonneg _)
+
+end Norm
 
 end PhysicsMath.Mathematics

@@ -18,6 +18,7 @@ the first terms of the Magnus expansion. Pure analysis; no physical assumption i
   series after one and two terms
 - `norm_sub_exp_average_le`: `‖Y T - exp (T K)‖ ≤ (a T)²` for the average `K` of `A`
 - `norm_sub_exp_magnus_le`: `‖Y T - exp (∫ A + Ω₂)‖ ≤ 2 (a T)³`
+- `norm_pow_sub_pow_le`: `‖a^n - b^n‖ ≤ n M^(n-1) ‖a - b‖` if `‖a‖, ‖b‖ ≤ M`
 - `norm_pow_sub_pow_le_of_norm_le_one`: `‖xⁿ - yⁿ‖ ≤ n ‖x - y‖` for contractions
 - `norm_star_mul_mul_sub_le_of_norm_le_one`: `‖x† a x - y† a y‖ ≤ 2 ‖a‖ ‖x - y‖`
 -/
@@ -28,24 +29,33 @@ open Set MeasureTheory intervalIntegral NormedSpace
 
 namespace PhysicsMath.Mathematics
 
-/-- For contractions, for instance unitaries, `‖xⁿ - yⁿ‖ ≤ n ‖x - y‖`. -/
-theorem norm_pow_sub_pow_le_of_norm_le_one {R : Type*} [SeminormedRing R] {x y : R}
-    (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) (n : ℕ) : ‖x ^ n - y ^ n‖ ≤ n * ‖x - y‖ := by
-  have h1 : ∀ n : ℕ, ‖(x - y) * y ^ n‖ ≤ ‖x - y‖ := fun n => by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ, ← mul_assoc]
-      exact (norm_mul_le _ _).trans
-        ((mul_le_of_le_one_right (norm_nonneg _) hy).trans ih)
+/-- `‖a^(n+1) - b^(n+1)‖ ≤ (n+1) M^n ‖a - b‖` if `‖a‖ ≤ M` and `‖b‖ ≤ M`. -/
+theorem norm_pow_sub_pow_le {𝔸 : Type*} [SeminormedRing 𝔸] {a b : 𝔸} {M : ℝ} (ha : ‖a‖ ≤ M)
+    (hb : ‖b‖ ≤ M) (n : ℕ) : ‖a ^ (n + 1) - b ^ (n + 1)‖ ≤ (n + 1) * M ^ n * ‖a - b‖ := by
+  have hM : 0 ≤ M := (norm_nonneg a).trans ha
   induction n with
   | zero => simp
   | succ n ih =>
-    have e : x ^ (n + 1) - y ^ (n + 1) = x * (x ^ n - y ^ n) + (x - y) * y ^ n := by
-      rw [pow_succ', pow_succ', mul_sub, sub_mul, sub_add_sub_cancel]
-    rw [e, Nat.cast_succ, add_one_mul]
-    refine (norm_add_le _ _).trans (add_le_add ?_ (h1 n))
-    exact (norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) hx).trans ih)
+    have e : a ^ (n + 2) - b ^ (n + 2)
+        = a ^ (n + 1) * (a - b) + (a ^ (n + 1) - b ^ (n + 1)) * b := by
+      rw [mul_sub, sub_mul, ← pow_succ, ← pow_succ, sub_add_sub_cancel]
+    have h1 : ‖a ^ (n + 1) * (a - b)‖ ≤ M ^ (n + 1) * ‖a - b‖ :=
+      (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right
+        ((norm_pow_le' a n.succ_pos).trans (pow_le_pow_left₀ (norm_nonneg _) ha _))
+        (norm_nonneg _))
+    have h2 : ‖(a ^ (n + 1) - b ^ (n + 1)) * b‖ ≤ (n + 1) * M ^ n * ‖a - b‖ * M :=
+      (norm_mul_le _ _).trans (mul_le_mul ih hb (norm_nonneg _) (by positivity))
+    rw [e]
+    refine (norm_add_le _ _).trans ((add_le_add h1 h2).trans_eq ?_)
+    push_cast
+    ring
+
+/-- For contractions, for instance unitaries, `‖xⁿ - yⁿ‖ ≤ n ‖x - y‖`. -/
+theorem norm_pow_sub_pow_le_of_norm_le_one {R : Type*} [SeminormedRing R] {x y : R}
+    (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) (n : ℕ) : ‖x ^ n - y ^ n‖ ≤ n * ‖x - y‖ := by
+  cases n with
+  | zero => simp
+  | succ n => simpa using norm_pow_sub_pow_le hx hy n
 
 /-- For contractions, `‖x† a x - y† a y‖ ≤ 2 ‖a‖ ‖x - y‖`. -/
 theorem norm_star_mul_mul_sub_le_of_norm_le_one {R : Type*} [SeminormedRing R] [StarRing R]

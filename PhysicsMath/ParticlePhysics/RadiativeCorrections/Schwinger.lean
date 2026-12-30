@@ -106,9 +106,11 @@ private theorem integrable_bound :
   integrableOn_inv_one_sub_unitTriangle.const_mul 2
 
 /-- The integrand of the limit is integrable. -/
-theorem integrableOn_pauliFormFactor {m q2 : ℝ} (hm : m ≠ 0) (M : ℝ) (hq : q2 ≤ 0) :
+theorem integrableOn_pauliFormFactor (m M : ℝ) {q2 : ℝ} (hq : q2 ≤ 0) :
     IntegrableOn (fun r : ℝ × ℝ =>
       2 * m ^ 2 * r.2 * (1 - r.2) * (feynmanMass m M q2 r.1 r.2)⁻¹) unitTriangle := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
   refine integrable_bound.mono' ?_ ?_
   · exact ((by fun_prop : Measurable fun r : ℝ × ℝ => 2 * m ^ 2 * r.2 * (1 - r.2)).mul
       (continuous_feynmanMass m M q2).measurable.inv).aestronglyMeasurable
@@ -116,9 +118,11 @@ theorem integrableOn_pauliFormFactor {m q2 : ℝ} (hm : m ≠ 0) (M : ℝ) (hq :
     exact norm_weight_div_le hm hq hr.1 hr.2
 
 /-- **The limit `ε → 0+`** of `F₂` at a finite heavy mass. -/
-theorem tendsto_formFactorTwo_epsilon (α M Λ : ℝ) {m q2 : ℝ} (hm : m ≠ 0) (hq : q2 ≤ 0) :
+theorem tendsto_formFactorTwo_epsilon (α m M Λ : ℝ) {q2 : ℝ} (hq : q2 ≤ 0) :
     Tendsto (fun ε => formFactorTwo α m M Λ ε q2) (𝓝[>] 0)
       (𝓝 (regulatedPauliFormFactor α m M Λ q2 : ℂ)) := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp [formFactorTwo, regulatedPauliFormFactor]
   have h : Tendsto (fun ε => ∫ r in unitTriangle,
         (((2 * m ^ 2 * r.2 * (1 - r.2) : ℝ)) : ℂ) * regulatedPole m M Λ ε q2 r.1 r.2) (𝓝[>] 0)
       (𝓝 (∫ r in unitTriangle, (((2 * m ^ 2 * r.2 * (1 - r.2)
@@ -165,9 +169,11 @@ theorem tendsto_formFactorTwo_epsilon (α M Λ : ℝ) {m q2 : ℝ} (hm : m ≠ 0
   exact this
 
 /-- **The limit `Λ → ∞`**: the subtraction of Pauli and Villars disappears. -/
-theorem tendsto_regulatedPauliFormFactor (α M : ℝ) {m q2 : ℝ} (hm : m ≠ 0) (hq : q2 ≤ 0) :
+theorem tendsto_regulatedPauliFormFactor (α m M : ℝ) {q2 : ℝ} (hq : q2 ≤ 0) :
     Tendsto (fun Λ => regulatedPauliFormFactor α m M Λ q2) atTop
       (𝓝 (pauliFormFactor α m M q2)) := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp [regulatedPauliFormFactor, pauliFormFactor]
   have h : Tendsto (fun Λ => ∫ r in unitTriangle, 2 * m ^ 2 * r.2 * (1 - r.2)
         * ((feynmanMass m M q2 r.1 r.2)⁻¹ - (feynmanMass m Λ q2 r.1 r.2)⁻¹)) atTop
       (𝓝 (∫ r in unitTriangle,
@@ -197,8 +203,14 @@ theorem tendsto_regulatedPauliFormFactor (α M : ℝ) {m q2 : ℝ} (hm : m ≠ 0
   exact h.const_mul _
 
 /-- **The limit `q² → 0-`**: `F₂` is continuous at vanishing momentum transfer. -/
-theorem tendsto_pauliFormFactor_zero (α M : ℝ) {m : ℝ} (hm : m ≠ 0) :
+theorem tendsto_pauliFormFactor_zero (α m M : ℝ) :
     Tendsto (pauliFormFactor α m M) (𝓝[≤] 0) (𝓝 (pauliFormFactor α m M 0)) := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · have h : pauliFormFactor α 0 M = fun _ => 0 := by
+      funext q2
+      simp [pauliFormFactor]
+    rw [h]
+    exact tendsto_const_nhds
   refine Tendsto.const_mul _ (tendsto_integral_filter_of_dominated_convergence
     (fun r => 2 * (1 - r.2)⁻¹) (Eventually.of_forall fun q2 => ?_) ?_ integrable_bound ?_)
   · exact ((by fun_prop : Measurable fun r : ℝ × ℝ => 2 * m ^ 2 * r.2 * (1 - r.2)).mul
@@ -218,7 +230,7 @@ theorem pauliFormFactor_zero (α : ℝ) {m : ℝ} (hm : m ≠ 0) :
     pauliFormFactor α m 0 0 = α / (2 * π) := by
   have h : ∫ r in unitTriangle, 2 * m ^ 2 * r.2 * (1 - r.2) * (feynmanMass m 0 0 r.1 r.2)⁻¹
       = 1 := by
-    rw [setIntegral_unitTriangle (integrableOn_pauliFormFactor hm 0 le_rfl)]
+    rw [setIntegral_unitTriangle (integrableOn_pauliFormFactor m 0 le_rfl)]
     have inner : ∀ᵐ z : ℝ, z ∈ uIoc (0 : ℝ) 1 → ∫ y in (0 : ℝ)..(1 - z),
         2 * m ^ 2 * z * (1 - z) * (feynmanMass m 0 0 y z)⁻¹ = 2 * z := by
       filter_upwards [Measure.ae_ne volume (1 : ℝ)] with z hz _
@@ -264,10 +276,10 @@ theorem schwinger {n : Type*} [Fintype n] [DecidableEq n] {γ : Fin 4 → Matrix
         (𝓝 (pauliFormFactor (e ^ 2 / (4 * π)) m 0 q2))) ∧
     Tendsto (pauliFormFactor (e ^ 2 / (4 * π)) m 0) (𝓝[≤] 0)
       (𝓝 (e ^ 2 / (4 * π) / (2 * π))) := by
-  refine ⟨fun Λ ε hε p p' u' u hu hu' μ => vertexCorrection_eq h e hm 0 Λ hε p p' hu hu' μ,
-    fun Λ q2 hq => tendsto_formFactorTwo_epsilon _ 0 Λ hm hq,
-    fun q2 hq => tendsto_regulatedPauliFormFactor _ 0 hm hq, ?_⟩
+  refine ⟨fun Λ ε hε p p' u' u hu hu' μ => vertexCorrection_eq h e m 0 Λ hε p p' hu hu' μ,
+    fun Λ q2 hq => tendsto_formFactorTwo_epsilon _ m 0 Λ hq,
+    fun q2 hq => tendsto_regulatedPauliFormFactor _ m 0 hq, ?_⟩
   rw [← pauliFormFactor_zero _ hm]
-  exact tendsto_pauliFormFactor_zero _ 0 hm
+  exact tendsto_pauliFormFactor_zero _ m 0
 
 end PhysicsMath.ParticlePhysics.RadiativeCorrections

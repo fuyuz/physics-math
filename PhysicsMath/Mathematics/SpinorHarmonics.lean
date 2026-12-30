@@ -7,8 +7,7 @@ public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 public import PhysicsMath.Mathematics.PartialDeriv
-public import PhysicsMath.Mathematics.PauliMatrices
-public import PhysicsMath.Mathematics.Radius
+public import PhysicsMath.Mathematics.SigmaDot
 
 /-!
 # Spinor harmonics: homogeneous solutions of `σ·∇ Φ = 0`
@@ -23,7 +22,7 @@ physical assumption is used.
 ## Main definitions
 - `sigmaGradPoly`, `sigmaMulPoly`, `sigmaAngularPoly`: `σ·∇`, `σ·x`, `σ·L` on pairs of polynomials
 - `IsSpinorHarmonic l p`, `spinorHarmonics l`
-- `spinorEval p y`: the value at a point; `sigmaDot y`: the matrix `σ·y`
+- `spinorEval p y`: the value at a point (the matrix `σ·y` is `sigmaDot y`, `SigmaDot.lean`)
 
 ## Main results
 - `IsSpinorHarmonic.laplacian_eq_zero`: the components are harmonic
@@ -306,39 +305,11 @@ variable {l : ℕ} {p : SpinorPoly}
 noncomputable def spinorEval (p : SpinorPoly) (y : Fin 3 → ℝ) : Fin 2 → ℂ :=
   fun a => eval (fun j => (y j : ℂ)) (p a)
 
-/-- The matrix `σ·y`. -/
-noncomputable def sigmaDot (y : Fin 3 → ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  ∑ i, (y i : ℂ) • pauliSigma i
-
-theorem sigmaDot_mulVec (y : Fin 3 → ℝ) (v : Fin 2 → ℂ) :
-    sigmaDot y *ᵥ v = ![(y 0 : ℂ) * v 1 - I * ((y 1 : ℂ) * v 1) + (y 2 : ℂ) * v 0,
-      (y 0 : ℂ) * v 0 + I * ((y 1 : ℂ) * v 0) - (y 2 : ℂ) * v 1] := by
-  funext a
-  fin_cases a <;>
-    simp [sigmaDot, pauliSigma, Matrix.mulVec, dotProduct, Matrix.sum_apply,
-      Fin.sum_univ_three, Fin.sum_univ_two] <;> ring
-
 theorem spinorEval_sigmaMulPoly (p : SpinorPoly) (y : Fin 3 → ℝ) :
     spinorEval (sigmaMulPoly p) y = sigmaDot y *ᵥ spinorEval p y := by
   rw [sigmaDot_mulVec]
   funext a
   fin_cases a <;> simp [spinorEval, sigmaMulPoly]
-
-/-- `(σ·y)² = |y|²`. -/
-theorem sigmaDot_mulVec_sigmaDot (y : Fin 3 → ℝ) (v : Fin 2 → ℂ) :
-    sigmaDot y *ᵥ (sigmaDot y *ᵥ v) = (radiusSq y : ℂ) • v := by
-  rw [sigmaDot_mulVec, sigmaDot_mulVec, radiusSq, Fin.sum_univ_three]
-  funext a
-  fin_cases a <;> simp <;> ring_nf <;> simp only [I_sq] <;> ring
-
-/-- `|(σ·y) v|² = |y|² |v|²`. -/
-theorem sum_normSq_sigmaDot_mulVec (y : Fin 3 → ℝ) (v : Fin 2 → ℂ) :
-    ∑ a, normSq ((sigmaDot y *ᵥ v) a) = radiusSq y * ∑ a, normSq (v a) := by
-  rw [sigmaDot_mulVec, radiusSq, Fin.sum_univ_three, Fin.sum_univ_two, Fin.sum_univ_two]
-  simp only [cons_val_zero, cons_val_one, cons_val_fin_one, normSq_apply, add_re, add_im,
-    sub_re, sub_im, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im, zero_mul, one_mul,
-    sub_zero, add_zero, zero_sub, zero_add]
-  ring
 
 private theorem hasFDerivAt_eval (q : MvPolynomial (Fin 3) ℂ) (y : Fin 3 → ℝ) :
     HasFDerivAt (fun y : Fin 3 → ℝ => eval (fun j => (y j : ℂ)) q)

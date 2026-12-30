@@ -148,47 +148,25 @@ private theorem integral_energyIntegrated (c : ℂ) (b : Fin 4 → ℂ) (a : Fin
   set f : ℝ → ℂ := fun r => (((r ^ 2 + Δ₁ : ℝ) : ℂ) - ε * I) ^ (-(5 / 2) : ℂ)
     - (((r ^ 2 + Δ₂ : ℝ) : ℂ) - ε * I) ^ (-(5 / 2) : ℂ) with hf
   have hf0 : Integrable fun l : Momentum => f ‖l‖ := by
-    have := integrable_norm_pow_mul_cpow_sub h₁ h₂ hε (n := 5) (by norm_num) (k := 0)
-      (by norm_num)
+    have := integrable_norm_pow_mul_cpow_sub h₁ h₂ hε (n := 5) (k := 0) (by norm_num)
     simpa only [pow_zero, one_mul, h5, hf] using this
-  have hf1 : Integrable fun l : Momentum => (‖l‖ : ℂ) * f ‖l‖ := by
-    have := integrable_norm_pow_mul_cpow_sub h₁ h₂ hε (n := 5) (by norm_num) (k := 1)
-      (by norm_num)
-    simpa only [pow_one, h5, hf] using this
   have hf2 : Integrable fun l : Momentum => (‖l‖ : ℂ) ^ 2 * f ‖l‖ := by
-    have := integrable_norm_pow_mul_cpow_sub h₁ h₂ hε (n := 5) (by norm_num) (k := 2)
-      (by norm_num)
+    have := integrable_norm_pow_mul_cpow_sub h₁ h₂ hε (n := 5) (k := 2) (by norm_num)
     simpa only [h5, hf] using this
   have hg : Integrable fun l : Momentum =>
       shellShift Δ₁ ε l ^ (-(3 / 2) : ℂ) - shellShift Δ₂ ε l ^ (-(3 / 2) : ℂ) := by
-    have := integrable_norm_pow_mul_cpow_sub h₁ h₂ hε (n := 3) (by norm_num) (k := 0)
-      (by norm_num)
+    have := integrable_norm_pow_mul_cpow_sub h₁ h₂ hε (n := 3) (k := 0) (by norm_num)
     simpa only [pow_zero, one_mul, h3, shellShift] using this
   have hsecond : ∫ l : Momentum, (‖l‖ : ℂ) ^ 2 * f ‖l‖ = radialRemainder Δ₁ Δ₂ ε := by
     simp only [hf, radialRemainder, shellShift]
     exact integral_norm_sq_mul_sub_cpow h₁ h₂ hε
   have hzeroth : ∫ l : Momentum, f ‖l‖
       = 4 * π / 3 * (((Δ₁ : ℂ) - ε * I)⁻¹ - ((Δ₂ : ℂ) - ε * I)⁻¹) := by
-    have one : ∀ Δ : ℝ, 0 ≤ Δ → Integrable (fun l : Momentum =>
-          (((‖l‖ ^ 2 + Δ : ℝ) : ℂ) - ε * I) ^ (-(5 / 2) : ℂ)) ∧
-        ∫ l : Momentum, (((‖l‖ ^ 2 + Δ : ℝ) : ℂ) - ε * I) ^ (-(5 / 2) : ℂ)
-          = 4 * π / 3 * ((Δ : ℂ) - ε * I)⁻¹ := by
-      intro Δ hΔ
-      have h := integrable_norm_pow_mul_cpow hΔ hε (n := 5) (k := 0) (by norm_num)
-      simp only [pow_zero, one_mul, h5] at h
-      refine ⟨h, ?_⟩
-      have e : ∀ l : Momentum, ((‖l‖ ^ 2 + Δ : ℝ) : ℂ) - ε * I
-          = (‖l‖ : ℂ) ^ 2 + ((Δ : ℂ) - ε * I) := by
-        intro l
-        push_cast
-        ring
-      have hs := ofReal_sub_mul_I_mem_slitPlane Δ hε
-      simp only [e]
-      rw [integral_cpow_neg_five_halves hs]
-      have := slitPlane_ne_zero hs
-      field_simp
     simp only [hf]
-    rw [integral_sub (one Δ₁ h₁).1 (one Δ₂ h₂).1, (one Δ₁ h₁).2, (one Δ₂ h₂).2, mul_sub]
+    rw [integral_sub (integrable_cpow_neg_five_halves_sub_mul_I h₁ hε)
+      (integrable_cpow_neg_five_halves_sub_mul_I h₂ hε),
+      integral_cpow_neg_five_halves_sub_mul_I Δ₁ hε, integral_cpow_neg_five_halves_sub_mul_I Δ₂ hε,
+      mul_sub]
   have hpoly : Integrable fun l : Momentum => spatialPart c b a l * f ‖l‖ := by
     have hco : Continuous (spatialPart c b a) := by
       unfold spatialPart
@@ -210,7 +188,7 @@ private theorem integral_energyIntegrated (c : ℂ) (b : Fin 4 → ℂ) (a : Fin
   have hq : ∫ l : Momentum, spatialPart c b a l * f ‖l‖
       = c * (∫ l : Momentum, f ‖l‖)
         + (∑ i : Fin 3, a i.succ i.succ) / 3 * ∫ l : Momentum, (‖l‖ : ℂ) ^ 2 * f ‖l‖ :=
-    integral_quadratic_mul_radial hf2 hf0 hf1 c (fun i => b i.succ)
+    integral_quadratic_mul_radial hf2 hf0 c (fun i => b i.succ)
       fun i j => a i.succ j.succ
   have htr : ∑ α, (metricSign α : ℂ) * a α α = a 0 0 - ∑ i : Fin 3, a i.succ i.succ := by
     rw [Fin.sum_univ_succ, Fin.sum_univ_three, Fin.sum_univ_three]
@@ -218,6 +196,46 @@ private theorem integral_energyIntegrated (c : ℂ) (b : Fin 4 → ℂ) (a : Fin
     ring
   rw [hq, hzeroth, hsecond, htr]
   ring
+
+/-- One summand decays like `|l|^(-5)`, uniformly over the triangle. -/
+private theorem norm_energyIntegrated_le (c : ℂ) (b : Fin 4 → ℂ) (a : Fin 4 → Fin 4 → ℂ)
+    (m M Λ : ℝ) {q2 ε : ℝ} (hq : q2 ≤ 0) (hε : 0 < ε) {r : ℝ × ℝ} (hr : r ∈ unitTriangle)
+    (l : Momentum) {C : ℝ} (hC : coefficientNorm c b a ≤ C) :
+    ‖energyIntegrated c b a (feynmanMass m M q2 r.1 r.2) (feynmanMass m Λ q2 r.1 r.2) ε l‖
+      ≤ (‖-(3 * π * I / 8)‖ * (C * (5 / 2 * (min ε 1 / 2) ^ (-(7 / 2) : ℝ) * |M ^ 2 - Λ ^ 2|))
+          + ‖π * I / 8 * a 0 0‖ * (3 / 2 * (min ε 1 / 2) ^ (-(5 / 2) : ℝ) * |M ^ 2 - Λ ^ 2|))
+        * (1 + ‖l‖ ^ 2) ^ (-(5 / 2) : ℝ) := by
+  set κ : ℝ := min ε 1 / 2 with hκ
+  set D : ℝ := |M ^ 2 - Λ ^ 2| with hD
+  have h1 : (0 : ℝ) < 1 + ‖l‖ ^ 2 := by positivity
+  have hC0 : 0 ≤ C := le_trans (by unfold coefficientNorm; positivity) hC
+  have h52 := norm_shellShift_cpow_sub_le m M Λ hq hε hr l (e := -(5 / 2)) (by norm_num)
+  have h32 := norm_shellShift_cpow_sub_le m M Λ hq hε hr l (e := -(3 / 2)) (by norm_num)
+  have c52 : (((-(5 / 2)) : ℝ) : ℂ) = -(5 / 2) := by push_cast; ring
+  have c32 : (((-(3 / 2)) : ℝ) : ℂ) = -(3 / 2) := by push_cast; ring
+  have e72 : (-(5 / 2) - 1 : ℝ) = -(7 / 2) := by norm_num
+  have e52 : (-(3 / 2) - 1 : ℝ) = -(5 / 2) := by norm_num
+  have a52 : |(-(5 / 2) : ℝ)| = 5 / 2 := by norm_num
+  have a32 : |(-(3 / 2) : ℝ)| = 3 / 2 := by norm_num
+  rw [c52, e72, a52, ← hκ, ← hD] at h52
+  rw [c32, e52, a32, ← hκ, ← hD] at h32
+  have hP : ‖spatialPart c b a l‖ ≤ C * (1 + ‖l‖ ^ 2) :=
+    (norm_spatialPart_le _ _ _ _).trans (mul_le_mul_of_nonneg_right hC h1.le)
+  have hpow : (1 + ‖l‖ ^ 2) * (1 + ‖l‖ ^ 2) ^ (-(7 / 2) : ℝ)
+      = (1 + ‖l‖ ^ 2) ^ (-(5 / 2) : ℝ) := by
+    nth_rewrite 1 [← Real.rpow_one (1 + ‖l‖ ^ 2)]
+    rw [← Real.rpow_add h1]
+    norm_num
+  rw [energyIntegrated, add_mul]
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · rw [norm_mul, norm_mul (spatialPart _ _ _ _), mul_assoc ‖-(3 * π * I / 8)‖]
+    refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+    refine (mul_le_mul hP h52 (norm_nonneg _) (mul_nonneg hC0 h1.le)).trans_eq ?_
+    rw [← hpow]
+    ring
+  · rw [norm_mul, mul_assoc ‖π * I / 8 * a 0 0‖]
+    refine mul_le_mul_of_nonneg_left (h32.trans_eq ?_) (norm_nonneg _)
+    ring
 
 section
 
@@ -282,11 +300,9 @@ private theorem integrable_summand (hε : 0 < ε) :
       fun_prop
     exact (continuous_const.mul (hP.mul ((hs M _).sub (hs Λ _)))).add
       (continuous_const.mul ((hs M _).sub (hs Λ _)))
-  set κ : ℝ := min ε 1 / 2 with hκ
-  have hκ0 : 0 < κ := half_pos (lt_min hε one_pos)
-  set D : ℝ := |M ^ 2 - Λ ^ 2| with hD
-  set A : ℝ := ‖-(3 * π * I / 8)‖ * (max B 0 * (5 / 2 * κ ^ (-(7 / 2) : ℝ) * D))
-    + ‖π * I / 8 * a 0 0‖ * (3 / 2 * κ ^ (-(5 / 2) : ℝ) * D) with hA
+  set A : ℝ := ‖-(3 * π * I / 8)‖
+      * (B * (5 / 2 * (min ε 1 / 2) ^ (-(7 / 2) : ℝ) * |M ^ 2 - Λ ^ 2|))
+    + ‖π * I / 8 * a 0 0‖ * (3 / 2 * (min ε 1 / 2) ^ (-(5 / 2) : ℝ) * |M ^ 2 - Λ ^ 2|) with hA
   set K : ℝ := 2 + 2 * V ^ 2 with hK
   have hK0 : 0 < K := by positivity
   have hbound : Integrable (fun w : Momentum × (ℝ × ℝ) =>
@@ -302,31 +318,6 @@ private theorem integrable_summand (hε : 0 < ε) :
   obtain ⟨k, r⟩ := w
   dsimp only at hw ⊢
   set l : Momentum := k + v r with hl
-  have h1 : (0 : ℝ) < 1 + ‖l‖ ^ 2 := by positivity
-  have hdiff : ∀ e : ℝ, e ≤ 0 →
-      ‖shellShift (feynmanMass m M q² r.1 r.2) ε l ^ (e : ℂ)
-        - shellShift (feynmanMass m Λ q² r.1 r.2) ε l ^ (e : ℂ)‖
-        ≤ |e| * (κ ^ (e - 1) * (1 + ‖l‖ ^ 2) ^ (e - 1)) * D := fun e he =>
-    norm_shellShift_cpow_sub_le m M Λ hq hε hw l he
-  have h52 := hdiff (-(5 / 2)) (by norm_num)
-  have h32 := hdiff (-(3 / 2)) (by norm_num)
-  have c52 : (((-(5 / 2)) : ℝ) : ℂ) = -(5 / 2) := by push_cast; ring
-  have c32 : (((-(3 / 2)) : ℝ) : ℂ) = -(3 / 2) := by push_cast; ring
-  have e72 : (-(5 / 2) - 1 : ℝ) = -(7 / 2) := by norm_num
-  have e52 : (-(3 / 2) - 1 : ℝ) = -(5 / 2) := by norm_num
-  have a52 : |(-(5 / 2) : ℝ)| = 5 / 2 := by norm_num
-  have a32 : |(-(3 / 2) : ℝ)| = 3 / 2 := by norm_num
-  rw [c52, e72, a52] at h52
-  rw [c32, e52, a32] at h32
-  have hP : ‖spatialPart (quadraticNumerator c b a (k₀ r)) (shiftedLinear b a (k₀ r)) a l‖
-      ≤ max B 0 * (1 + ‖l‖ ^ 2) := by
-    refine (norm_spatialPart_le _ _ _ _).trans (mul_le_mul_of_nonneg_right ?_ h1.le)
-    exact (le_abs_self _).trans ((hB r hw).trans (le_max_left _ _))
-  have hpow : (1 + ‖l‖ ^ 2) * (1 + ‖l‖ ^ 2) ^ (-(7 / 2) : ℝ)
-      = (1 + ‖l‖ ^ 2) ^ (-(5 / 2) : ℝ) := by
-    nth_rewrite 1 [← Real.rpow_one (1 + ‖l‖ ^ 2)]
-    rw [← Real.rpow_add h1]
-    norm_num
   have hshift : (1 + ‖l‖ ^ 2) ^ (-(5 / 2) : ℝ)
       ≤ K ^ (5 / 2 : ℝ) * (1 + ‖k‖ ^ 2) ^ (-(5 : ℝ) / 2) := by
     have h2 := one_add_sq_norm_le_mul (v := k) (w := v r) (hV r hw)
@@ -336,22 +327,16 @@ private theorem integrable_summand (hε : 0 < ε) :
     refine (Real.rpow_le_rpow_of_nonpos (by positivity) h3 (by norm_num)).trans_eq ?_
     rw [Real.div_rpow (by positivity) hK0.le, Real.rpow_neg hK0.le, div_inv_eq_mul, mul_comm,
       neg_div]
-  have hmain : ‖summand c b a m M Λ p p' ε r l‖ ≤ A * (1 + ‖l‖ ^ 2) ^ (-(5 / 2) : ℝ) := by
-    rw [summand, energyIntegrated, hA, add_mul]
-    refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-    · rw [norm_mul, norm_mul (spatialPart _ _ _ _), mul_assoc ‖-(3 * π * I / 8)‖]
-      refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
-      refine (mul_le_mul hP h52 (norm_nonneg _) (mul_nonneg (le_max_right _ _) h1.le)).trans_eq
-        ?_
-      rw [← hpow]
-      ring
-    · rw [norm_mul, mul_assoc ‖π * I / 8 * a 0 0‖]
-      refine mul_le_mul_of_nonneg_left (h32.trans_eq ?_) (norm_nonneg _)
-      ring
-  have hA0 : 0 ≤ A := by
-    have : 0 ≤ max B 0 := le_max_right _ _
-    have : 0 ≤ D := abs_nonneg _
+  have hCB : C r ≤ B := (le_abs_self _).trans (hB r hw)
+  have hC0 : 0 ≤ C r := by
+    simp only [hC, coefficientNorm]
     positivity
+  have hA0 : 0 ≤ A := by
+    have : 0 ≤ B := hC0.trans hCB
+    have : 0 < min ε 1 / 2 := half_pos (lt_min hε one_pos)
+    positivity
+  have hmain : ‖summand c b a m M Λ p p' ε r l‖ ≤ A * (1 + ‖l‖ ^ 2) ^ (-(5 / 2) : ℝ) :=
+    norm_energyIntegrated_le _ _ _ m M Λ hq hε hw l hCB
   refine hmain.trans ((mul_le_mul_of_nonneg_left hshift hA0).trans_eq ?_)
   ring
 

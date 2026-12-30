@@ -19,6 +19,7 @@ None beyond the postulates of quantum mechanics; the Hamiltonian describes the s
 ## Main definitions
 - `akltBond x y`: `P₂(x, y) = (S_x·S_y + 1) (S_x·S_y + 2) / 6`
 - `akltHamiltonian`
+- `akltWord σ`: the ordered product `A_{σ_1} ⋯ A_{σ_n}`
 - `akltState`: the matrix product state
 - `akltTransfer`, `akltTransferZ`, `akltTransferProj`: the transfer matrix, with `S^z` inserted,
   and the projection onto its eigenvalue `3`
@@ -28,6 +29,7 @@ None beyond the postulates of quantum mechanics; the Hamiltonian describes the s
 - `akltHamiltonian_mulVec_akltState`: the state has the energy `0`
 - `akltState_dotProduct_self`, `akltState_ne_zero`
 - `akltState_correlation`, `tendsto_akltState_correlation`
+- `sum_weight_akltWord_kronecker`: sums over words as products of transfer matrices
 
 ## Not covered
 The uniqueness of the ground state and the gap above it are proved in `HaldaneGap/`.
@@ -60,6 +62,14 @@ def pairAction {M : Type*} [AddCommGroup M] [Module ℂ M] (g : Fin 3 → Fin 3 
     (a b : Fin 3) : M :=
   ∑ k, ∑ l, pairEntry a b k l • g k l
 
+/-- The raising matrix of a spin `1`. -/
+theorem raiseMatrix_one_two_apply (i j : Fin 3) :
+    raiseMatrix 1 2 i j = if (i : ℕ) + 1 = j then ((√2 : ℝ) : ℂ) else 0 := by
+  unfold raiseMatrix
+  refine ite_congr rfl (fun hij => ?_) fun _ => rfl
+  have : (j : ℕ) = 1 ∨ (j : ℕ) = 2 := by omega
+  rcases this with h | h <;> rw [h] <;> norm_num
+
 private theorem sum_spinMatrix_two_mul (a b k l : Fin 3) :
     ∑ c, spinMatrix 2 c a k * spinMatrix 2 c b l = pairEntry a b k l := by
   have hz := spinMatrix_two 2
@@ -74,15 +84,8 @@ private theorem sum_spinMatrix_two_mul (a b k l : Fin 3) :
     linear_combination (spinMatrix 2 1 a k * spinMatrix 2 1 b l) * Complex.I_sq
   have h2 : ((√2 : ℝ) : ℂ) * ((√2 : ℝ) : ℂ) = 2 := by
     rw [← Complex.ofReal_mul, Real.mul_self_sqrt zero_le_two, Complex.ofReal_ofNat]
-  have h3 : ∀ i j : Fin 3, raiseMatrix 1 2 i j
-      = if (i : ℕ) + 1 = j then ((√2 : ℝ) : ℂ) else 0 := by
-    intro i j
-    unfold raiseMatrix
-    refine ite_congr rfl (fun hij => ?_) fun _ => rfl
-    have : (j : ℕ) = 1 ∨ (j : ℕ) = 2 := by omega
-    rcases this with h | h <;> rw [h] <;> norm_num
   rw [h, hz]
-  simp only [conjTranspose_apply, h3, pairEntry]
+  simp only [conjTranspose_apply, raiseMatrix_one_two_apply, pairEntry]
   fin_cases a <;> fin_cases b <;> fin_cases k <;> fin_cases l <;>
     simp [h2]
 
@@ -201,10 +204,21 @@ theorem akltBond_mul_self {x y : Λ} (hxy : x ≠ y) : akltBond x y * akltBond x
   rw [hcubic, zero_mul, smul_zero, sub_eq_zero] at h
   exact h
 
-/-- The bond term is nonnegative. -/
-theorem posSemidef_akltBond {x y : Λ} (hxy : x ≠ y) : (akltBond x y).PosSemidef := by
-  have h := posSemidef_conjTranspose_mul_self (akltBond x y)
-  rwa [(isHermitian_akltBond x y).eq, akltBond_mul_self hxy] at h
+/-- The bond term is nonnegative, also for `x = y`, where it is the number `2`. -/
+theorem posSemidef_akltBond (x y : Λ) : (akltBond x y).PosSemidef := by
+  rcases eq_or_ne x y with rfl | hxy
+  · have h : akltBond x x = (2 : ℂ) • 1 := by
+      have h2 : spinDot 2 x x = (2 : ℂ) • 1 := by
+        rw [spinDot_self]
+        congr 1
+        push_cast
+        ring
+      rw [akltBond_eq, h2, smul_mul_smul_comm, one_mul]
+      module
+    rw [h]
+    exact PosSemidef.one.smul (by simp)
+  · have h := posSemidef_conjTranspose_mul_self (akltBond x y)
+    rwa [(isHermitian_akltBond x y).eq, akltBond_mul_self hxy] at h
 
 /-! ### The matrix product state -/
 
@@ -212,10 +226,39 @@ theorem posSemidef_akltBond {x y : Λ} (hxy : x ≠ y) : (akltBond x y).PosSemid
 def akltMatrix : Fin 3 → Matrix (Fin 2) (Fin 2) ℂ :=
   ![!![0, -2; 0, 0], !![1, 0; 0, -1], !![0, 0; 1, 0]]
 
+/-- The ordered product of the matrices of the matrix product state along a configuration. -/
+def akltWord {n : ℕ} (σ : Fin n → Fin 3) : Matrix (Fin 2) (Fin 2) ℂ :=
+  (List.ofFn fun i => akltMatrix (σ i)).prod
+
+/-- A word of which the last letter is split off. -/
+theorem akltWord_snoc {n : ℕ} (σ : Fin n → Fin 3) (s : Fin 3) :
+    akltWord (Fin.snoc σ s : Fin (n + 1) → Fin 3) = akltWord σ * akltMatrix s := by
+  rw [akltWord, List.ofFn_succ', List.concat_eq_append, List.prod_append, List.prod_singleton,
+    Fin.snoc_last]
+  simp only [Fin.snoc_castSucc, akltWord]
+
+/-- A word of which the first letter is split off. -/
+theorem akltWord_cons {n : ℕ} (s : Fin 3) (σ : Fin n → Fin 3) :
+    akltWord (Fin.cons s σ : Fin (n + 1) → Fin 3) = akltMatrix s * akltWord σ := by
+  rw [akltWord, List.ofFn_succ, List.prod_cons, Fin.cons_zero]
+  simp only [Fin.cons_succ, akltWord]
+
+/-- The matrices of the matrix product state are real. -/
+theorem map_conj_akltMatrix (a : Fin 3) :
+    (starRingEnd ℂ).mapMatrix (akltMatrix a) = akltMatrix a := by
+  ext i j
+  fin_cases a <;> fin_cases i <;> fin_cases j <;> simp [akltMatrix, map_ofNat]
+
+/-- The words are real. -/
+theorem map_conj_akltWord {n : ℕ} (σ : Fin n → Fin 3) :
+    (starRingEnd ℂ).mapMatrix (akltWord σ) = akltWord σ := by
+  rw [akltWord, map_list_prod, List.map_ofFn]
+  simp only [Function.comp_def, map_conj_akltMatrix]
+
 /-- The **AKLT state** on the ring of `L` sites: the trace of the ordered product of the matrices
 of the sites. -/
 def akltState (L : ℕ) : Config (fun _ : Fin L => Fin (2 + 1)) → ℂ :=
-  fun σ => trace (List.ofFn fun i => akltMatrix (σ i)).prod
+  fun σ => trace (akltWord σ)
 
 /-- The Hamiltonian `∑_x P₂(x, x+1)` on the ring. -/
 noncomputable def akltHamiltonian (L : ℕ) [NeZero L] : SpinOp (Fin L) 2 :=
@@ -248,7 +291,7 @@ theorem trace_prod_ofFn_rotate {L : ℕ} [NeZero L] (f : Fin L → Matrix (Fin 2
 
 private theorem akltBond_mulVec_akltState {N : ℕ} (x : Fin (N + 2)) :
     akltBond x (x + 1) *ᵥ akltState (N + 2) = 0 := by
-  have hxy : x ≠ x + 1 := fun h => one_ne_zero (add_left_cancel (h.symm.trans (add_zero x).symm))
+  have hxy : x ≠ x + 1 := left_eq_add.not.2 one_ne_zero
   set X := spinDot 2 x (x + 1) with hX
   funext σ
   set R := (List.ofFn fun i : Fin N => akltMatrix (σ (i.succ.succ + x))).prod with hR
@@ -264,7 +307,8 @@ private theorem akltBond_mulVec_akltState {N : ℕ} (x : Fin (N + 2)) :
         (Function.update (Function.update σ x k) (x + 1) l))
       = fun k l => trace (akltMatrix k * akltMatrix l * R) := by
     funext k l
-    rw [akltState, ← trace_prod_ofFn_rotate _ x, List.ofFn_succ, List.ofFn_succ, List.prod_cons,
+    rw [akltState, akltWord, ← trace_prod_ofFn_rotate _ x, List.ofFn_succ, List.ofFn_succ,
+      List.prod_cons,
       List.prod_cons, ← mul_assoc, hR]
     congr 4
     · rw [zero_add, Function.update_of_ne hxy, Function.update_self]
@@ -287,15 +331,25 @@ private theorem akltBond_mulVec_akltState {N : ℕ} (x : Fin (N + 2)) :
     h, smul_zero, Pi.zero_apply]
 
 /-- The Hamiltonian is nonnegative. -/
-theorem posSemidef_akltHamiltonian (N : ℕ) : (akltHamiltonian (N + 2)).PosSemidef :=
-  posSemidef_sum univ fun x _ => posSemidef_akltBond fun h =>
-    one_ne_zero (add_left_cancel (h.symm.trans (add_zero x).symm))
+theorem posSemidef_akltHamiltonian (L : ℕ) [NeZero L] : (akltHamiltonian L).PosSemidef :=
+  posSemidef_sum univ fun _ _ => posSemidef_akltBond _ _
 
 /-- **The AKLT state has the energy zero**, so it is a ground state. -/
-theorem akltHamiltonian_mulVec_akltState (N : ℕ) :
-    akltHamiltonian (N + 2) *ᵥ akltState (N + 2) = 0 := by
-  rw [akltHamiltonian, sum_mulVec]
-  exact sum_eq_zero fun x _ => akltBond_mulVec_akltState x
+theorem akltHamiltonian_mulVec_akltState (L : ℕ) [NeZero L] :
+    akltHamiltonian L *ᵥ akltState L = 0 := by
+  obtain ⟨M, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne L)
+  cases M with
+  | zero =>
+    have h : akltState 1 = 0 := by
+      funext σ
+      have : akltWord σ = akltMatrix (σ 0) := by simp [akltWord]
+      rw [akltState, this, Pi.zero_apply]
+      generalize σ 0 = a
+      fin_cases a <;> simp [akltMatrix, trace_fin_two]
+    rw [h, mulVec_zero]
+  | succ N =>
+    rw [akltHamiltonian, sum_mulVec]
+    exact sum_eq_zero fun x _ => akltBond_mulVec_akltState x
 
 /-! ### The transfer matrix -/
 
@@ -363,36 +417,37 @@ private theorem trace_transferZ :
       Matrix.sub_apply, Matrix.smul_apply]
     norm_num
 
+/-- The words and their squares, with weights at the sites: the sum over all words of
+`akltWord σ ⊗ akltWord σ` is a product of weighted transfer matrices. -/
+theorem sum_weight_akltWord_kronecker {n : ℕ} (w : Fin n → Fin 3 → ℂ) :
+    ∑ σ : Fin n → Fin 3, (∏ i, w i (σ i)) • (akltWord σ ⊗ₖ akltWord σ)
+      = (List.ofFn fun i => ∑ a, w i a • (akltMatrix a ⊗ₖ akltMatrix a)).prod := by
+  rw [← sum_prod_ofFn]
+  refine sum_congr rfl fun σ _ => ?_
+  rw [prod_ofFn_smul, prod_ofFn_kronecker]
+  rfl
+
+/-- The powers of the transfer matrix are the sums over all words. -/
+theorem akltTransfer_pow_eq_sum (n : ℕ) :
+    akltTransfer ^ n = ∑ σ : Fin n → Fin 3, akltWord σ ⊗ₖ akltWord σ := by
+  have h := sum_weight_akltWord_kronecker (n := n) fun _ _ => 1
+  simp only [prod_const_one, one_smul, List.ofFn_const, List.prod_replicate] at h
+  exact h.symm
+
 /-- The square of the state, with weights at the sites, as a trace of transfer matrices. -/
 theorem sum_weight_akltState_sq {L : ℕ} (w : Fin L → Fin 3 → ℂ) :
     ∑ σ : Fin L → Fin 3, (∏ i, w i (σ i)) * (akltState L σ * akltState L σ)
       = trace (List.ofFn fun i => ∑ a, w i a • (akltMatrix a ⊗ₖ akltMatrix a)).prod := by
-  have h : ∀ {M : ℕ} (c : Fin M → ℂ) (B : Fin M → Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ),
-      (List.ofFn fun i => c i • B i).prod = (∏ i, c i) • (List.ofFn B).prod := by
-    intro M c B
-    induction M with
-    | zero => simp
-    | succ M ih =>
-      rw [List.ofFn_succ, List.prod_cons, ih, List.ofFn_succ, List.prod_cons, Fin.prod_univ_succ,
-        smul_mul_smul_comm]
-  rw [← sum_prod_ofFn, trace_sum]
+  rw [← sum_weight_akltWord_kronecker, trace_sum]
   refine sum_congr rfl fun σ _ => ?_
-  rw [h, trace_smul, smul_eq_mul, prod_ofFn_kronecker, trace_kronecker]
+  rw [trace_smul, smul_eq_mul, trace_kronecker]
   rfl
 
 /-- The amplitudes of the AKLT state are real. -/
 theorem star_akltState (L : ℕ) : star (akltState L) = akltState L := by
   funext σ
-  have h : ∀ a, (akltMatrix a).map (starRingEnd ℂ) = akltMatrix a := by
-    intro a
-    ext i j
-    fin_cases a <;> fin_cases i <;> fin_cases j <;> simp [akltMatrix, map_ofNat]
-  have h' : (starRingEnd ℂ).mapMatrix (List.ofFn fun i => akltMatrix (σ i)).prod
-      = (List.ofFn fun i => akltMatrix (σ i)).prod := by
-    rw [map_list_prod, List.map_ofFn]
-    simp only [Function.comp_def, RingHom.mapMatrix_apply, h]
   rw [Pi.star_apply, akltState, ← starRingEnd_apply, AddMonoidHom.map_trace]
-  exact congrArg trace h'
+  exact congrArg trace (map_conj_akltWord σ)
 
 /-- The square of the norm of the AKLT state. -/
 theorem akltState_dotProduct_self (L : ℕ) :
@@ -421,9 +476,7 @@ theorem akltState_ne_zero (N : ℕ) : akltState (N + 2) ≠ 0 := by
   rw [Complex.ofReal_eq_zero] at h3
   linarith
 
-/-- **The spin correlations of the AKLT state** on the ring of `α + β + 2` sites, between sites at
-the distance `r = α + 1`. -/
-theorem akltState_correlation (α β : ℕ) :
+private theorem akltState_correlation_aux (α β : ℕ) :
     star (akltState (α + β + 2)) ⬝ᵥ ((spin 2 (0 : Fin (α + β + 2)) 2
         * spin 2 (⟨α + 1, by omega⟩ : Fin (α + β + 2)) 2) *ᵥ akltState (α + β + 2))
       = 4 / 3 * (-1) ^ (α + 1) * (3 ^ (β + 1) + (-1) ^ (α + β + 2) * 3 ^ (α + 1)) := by
@@ -473,6 +526,22 @@ theorem akltState_correlation (α β : ℕ) :
   rw [h1]
   ring
 
+/-- **The spin correlations of the AKLT state** on the ring of `L` sites, between sites at the
+distance `r ≠ 0`. -/
+theorem akltState_correlation {L : ℕ} [NeZero L] {r : Fin L} (hr : r ≠ 0) :
+    star (akltState L) ⬝ᵥ ((spin 2 0 2 * spin 2 r 2) *ᵥ akltState L)
+      = 4 / 3 * (-1) ^ (r : ℕ) * (3 ^ (L - r) + (-1) ^ L * 3 ^ (r : ℕ)) := by
+  obtain ⟨α, hα⟩ := Nat.exists_eq_succ_of_ne_zero (Fin.val_ne_zero_iff.2 hr)
+  obtain ⟨β, rfl⟩ : ∃ β, L = α + β + 2 := ⟨L - α - 2, by omega⟩
+  have hlt : α + 1 < α + β + 2 := by omega
+  obtain rfl : r = ⟨α + 1, hlt⟩ := Fin.ext hα
+  rw [akltState_correlation_aux, show α + β + 2 - (α + 1) = β + 1 by omega]
+
+/-- The ratio of the two eigenvalues of the transfer matrix is smaller than one. -/
+theorem norm_neg_one_third_lt_one : ‖(-1 / 3 : ℂ)‖ < 1 := by
+  rw [norm_div, norm_neg, norm_one, RCLike.norm_ofNat]
+  norm_num
+
 /-- **Exponential decay of the correlations**: on the infinite ring
 `⟨S_0^z S_r^z⟩ = (4/3) (-1/3)^r`. -/
 theorem tendsto_akltState_correlation (α : ℕ) :
@@ -480,10 +549,8 @@ theorem tendsto_akltState_correlation (α : ℕ) :
           * spin 2 (⟨α + 1, by omega⟩ : Fin (α + β + 2)) 2) *ᵥ akltState (α + β + 2))
         / (star (akltState (α + β + 2)) ⬝ᵥ akltState (α + β + 2)))
       atTop (𝓝 (4 / 3 * (-1 / 3) ^ (α + 1))) := by
-  have hq : Tendsto (fun β : ℕ => (-1 / 3 : ℂ) ^ β) atTop (𝓝 0) := by
-    refine tendsto_pow_atTop_nhds_zero_of_norm_lt_one ?_
-    rw [norm_div, norm_neg, norm_one, RCLike.norm_ofNat]
-    norm_num
+  have hq : Tendsto (fun β : ℕ => (-1 / 3 : ℂ) ^ β) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_norm_lt_one norm_neg_one_third_lt_one
   set a : ℂ := 4 / 3 * (-1) ^ (α + 1) with ha
   set b : ℂ := (1 / 3) ^ (α + 1) with hb
   set d : ℂ := (-1) ^ (α + 2) * 3 ^ (α + 1) * (1 / 3) ^ (α + 2) with hd
@@ -498,7 +565,7 @@ theorem tendsto_akltState_correlation (α : ℕ) :
     ring
   rw [hlim] at h
   refine h.congr fun β => ?_
-  rw [akltState_correlation, akltState_dotProduct_self]
+  rw [akltState_correlation_aux, akltState_dotProduct_self]
   have h3 : (3 : ℂ) ^ (α + β + 2) ≠ 0 := pow_ne_zero _ three_ne_zero
   have hβ : (-1 / 3 : ℂ) ^ β = (-1) ^ β * (1 / 3) ^ β := by rw [← mul_pow]; ring
   have e : ∀ k : ℕ, (1 / 3 : ℂ) ^ k = (3 ^ k)⁻¹ := fun k => by rw [one_div, inv_pow]

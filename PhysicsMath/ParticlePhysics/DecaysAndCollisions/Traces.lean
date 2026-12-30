@@ -87,6 +87,11 @@ theorem trace_prod_slash_of_odd (h : IsClifford γ) {l : List FourVector} (hl : 
   refine ⟨key _ h1, key _ ?_⟩
   rw [Matrix.mul_assoc, h1, Matrix.mul_neg]
 
+/-- `tr a̸ = 0`. -/
+theorem trace_slash (h : IsClifford γ) (a : FourVector) : (slash γ a).trace = 0 := by
+  have := (trace_prod_slash_of_odd h (l := [a]) (by simp)).1
+  simpa using this
+
 /-- `tr (a̸ b̸ c̸) = 0`. -/
 theorem trace_three_slash (h : IsClifford γ) (a b c : FourVector) :
     (slash γ a * slash γ b * slash γ c).trace = 0 := by

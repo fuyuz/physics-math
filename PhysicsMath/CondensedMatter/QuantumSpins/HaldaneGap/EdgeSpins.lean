@@ -60,34 +60,17 @@ private theorem akltEdgeState_apply {n : ℕ} (σ : Fin n → Fin 3) :
 
 private theorem star_akltEdgeState (n : ℕ) : star (akltEdgeState n) = akltEdgeState n := by
   funext σ
-  have h : ∀ a, (akltMatrix a).map (starRingEnd ℂ) = akltMatrix a := by
-    intro a
-    ext i j
-    fin_cases a <;> fin_cases i <;> fin_cases j <;> simp [akltMatrix, map_ofNat]
-  have h' : (starRingEnd ℂ).mapMatrix (akltWord σ) = akltWord σ := by
-    rw [akltWord, map_list_prod, List.map_ofFn]
-    simp only [Function.comp_def, RingHom.mapMatrix_apply, h]
   rw [Pi.star_apply, akltEdgeState_apply, ← starRingEnd_apply]
-  exact congrFun (congrFun h' 0) 0
+  exact congrFun (congrFun (map_conj_akltWord σ) 0) 0
 
 /-- The square of the edge state, with weights at the sites, as an entry of a product of transfer
 matrices. -/
 private theorem sum_weight_akltEdgeState_sq {n : ℕ} (w : Fin n → Fin 3 → ℂ) :
     ∑ σ : Fin n → Fin 3, (∏ i, w i (σ i)) * (akltEdgeState n σ * akltEdgeState n σ)
       = (List.ofFn fun i => ∑ a, w i a • (akltMatrix a ⊗ₖ akltMatrix a)).prod (0, 0) (0, 0) := by
-  have h : ∀ {M : ℕ} (c : Fin M → ℂ) (B : Fin M → Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ),
-      (List.ofFn fun i => c i • B i).prod = (∏ i, c i) • (List.ofFn B).prod := by
-    intro M c B
-    induction M with
-    | zero => simp
-    | succ M ih =>
-      rw [List.ofFn_succ, List.prod_cons, ih, List.ofFn_succ, List.prod_cons, Fin.prod_univ_succ,
-        smul_mul_smul_comm]
-  rw [← sum_prod_ofFn, Matrix.sum_apply]
+  rw [← sum_weight_akltWord_kronecker, Matrix.sum_apply]
   refine sum_congr rfl fun σ _ => ?_
-  rw [h, Matrix.smul_apply, smul_eq_mul, prod_ofFn_kronecker, kroneckerMap_apply,
-    akltEdgeState_apply]
-  rfl
+  rw [Matrix.smul_apply, smul_eq_mul, kroneckerMap_apply, akltEdgeState_apply]
 
 private theorem akltTransferProj_corner : akltTransferProj (0, 0) (0, 0) = 1 / 2 := by
   simp [akltTransferProj, akltTransfer, akltMatrix, Fin.sum_univ_three, Matrix.add_apply,
@@ -166,10 +149,8 @@ theorem tendsto_akltEdgeState_magnetization (x : ℕ) :
           ⬝ᵥ (spin 2 (⟨x, by omega⟩ : Fin (x + β + 1)) 2 *ᵥ akltEdgeState (x + β + 1))
         / (star (akltEdgeState (x + β + 1)) ⬝ᵥ akltEdgeState (x + β + 1)))
       atTop (𝓝 (2 / 3 * (-1 / 3) ^ x)) := by
-  have hq : Tendsto (fun β : ℕ => (-1 / 3 : ℂ) ^ β) atTop (𝓝 0) := by
-    refine tendsto_pow_atTop_nhds_zero_of_norm_lt_one ?_
-    rw [norm_div, norm_neg, norm_one, RCLike.norm_ofNat]
-    norm_num
+  have hq : Tendsto (fun β : ℕ => (-1 / 3 : ℂ) ^ β) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_norm_lt_one norm_neg_one_third_lt_one
   set c : ℂ := (-1 / 3) ^ (x + 1) with hc
   have h : Tendsto (fun β : ℕ => -2 * c * (1 + (-1) ^ (x + 1) * 3 ^ x * (-1 / 3) ^ β)
         / (1 + c * (-1 / 3) ^ β)) atTop
@@ -200,10 +181,7 @@ theorem tendsto_akltEdgeState_magnetization (x : ℕ) :
 
 /-- The magnetizations of one end of a long chain add up to the spin `1/2`. -/
 theorem hasSum_akltEdge_spin : HasSum (fun x : ℕ => (2 / 3 * (-1 / 3) ^ x : ℂ)) (1 / 2) := by
-  have h : ‖(-1 / 3 : ℂ)‖ < 1 := by
-    rw [norm_div, norm_neg, norm_one, RCLike.norm_ofNat]
-    norm_num
-  have := (hasSum_geometric_of_norm_lt_one h).mul_left (2 / 3 : ℂ)
+  have := (hasSum_geometric_of_norm_lt_one norm_neg_one_third_lt_one).mul_left (2 / 3 : ℂ)
   rwa [show (2 / 3 : ℂ) * (1 - -1 / 3)⁻¹ = 1 / 2 by norm_num] at this
 
 /-! ### The total spins of the ground states -/
@@ -265,34 +243,20 @@ private theorem raise_akltMatrix (a : Fin 3) :
     ∑ k, (spinMatrix 2 0 + Complex.I • spinMatrix 2 1) a k • akltMatrix k
       = !![0, 0; ((√2 : ℝ) : ℂ) / 2, 0] * akltMatrix a
         - akltMatrix a * !![0, 0; ((√2 : ℝ) : ℂ) / 2, 0] := by
-  have h3 : ∀ i j : Fin 3, raiseMatrix 1 2 i j
-      = if (i : ℕ) + 1 = j then ((√2 : ℝ) : ℂ) else 0 := by
-    intro i j
-    unfold raiseMatrix
-    refine ite_congr rfl (fun hij => ?_) fun _ => rfl
-    have : (j : ℕ) = 1 ∨ (j : ℕ) = 2 := by omega
-    rcases this with h | h <;> rw [h] <;> norm_num
   rw [spinMatrix_raise]
   ext i j
   fin_cases a <;> fin_cases i <;> fin_cases j <;>
-    simp [h3, akltMatrix, Fin.sum_univ_three]
+    simp [raiseMatrix_one_two_apply, akltMatrix, Fin.sum_univ_three]
   ring
 
 private theorem lower_akltMatrix (a : Fin 3) :
     ∑ k, (spinMatrix 2 0 - Complex.I • spinMatrix 2 1) a k • akltMatrix k
       = !![0, ((√2 : ℝ) : ℂ); 0, 0] * akltMatrix a
         - akltMatrix a * !![0, ((√2 : ℝ) : ℂ); 0, 0] := by
-  have h3 : ∀ i j : Fin 3, raiseMatrix 1 2 i j
-      = if (i : ℕ) + 1 = j then ((√2 : ℝ) : ℂ) else 0 := by
-    intro i j
-    unfold raiseMatrix
-    refine ite_congr rfl (fun hij => ?_) fun _ => rfl
-    have : (j : ℕ) = 1 ∨ (j : ℕ) = 2 := by omega
-    rcases this with h | h <;> rw [h] <;> norm_num
   rw [spinMatrix_lower]
   ext i j
   fin_cases a <;> fin_cases i <;> fin_cases j <;>
-    simp [h3, akltMatrix, Fin.sum_univ_three, conjTranspose_apply]
+    simp [raiseMatrix_one_two_apply, akltMatrix, Fin.sum_univ_three, conjTranspose_apply]
   ring
 
 private theorem third_akltMatrix (a : Fin 3) :

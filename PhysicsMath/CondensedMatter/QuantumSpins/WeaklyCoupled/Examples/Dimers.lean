@@ -84,26 +84,6 @@ private theorem sum_weak_eq (J : ℝ) :
   simp only [h0, h1] at h
   rw [h, smul_add]
 
-private theorem sum_strong_eq (J' c : ℝ) (hc : c = J' * (3 / 2 * L)) :
-    (J' : ℂ) • ∑ j : ZMod L, ∑ b : Fin 2,
-        (spinDot 1 (rungSites (j, b, 0)) (rungSites (j, b, 1)) + (3 / 4 : ℂ) • 1)
-      = (J' : ℂ) • ∑ x : ZMod (2 * L), spinDot 1 (x, 0) (x, 1) + (c : ℂ) • 1 := by
-  have hconst : (J' : ℂ) • ∑ _j : ZMod L, ∑ _b : Fin 2,
-        (3 / 4 : ℂ) • (1 : SpinOp (ZMod (2 * L) × Fin 2) 1) = (c : ℂ) • 1 := by
-    simp only [sum_const, card_univ, ZMod.card, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℂ,
-      smul_smul]
-    congr 1
-    rw [hc]
-    push_cast
-    ring
-  have h := sum_ringSites (L := L) fun x => spinDot 1 (x, (0 : Fin 2)) (x, 1)
-  refine Eq.trans ?_ (congrArg (fun S => (J' : ℂ) • S + (c : ℂ) • 1) h.symm)
-  rw [← hconst, ← smul_add]
-  simp only [rungSites_apply, Fin.sum_univ_two (f := fun b : Fin 2 => _ + _),
-    Fin.sum_univ_two (f := fun _ : Fin 2 => _), sum_add_distrib]
-  congr 1
-  abel
-
 /-- The gap of the dimerized chain, with the sites labelled by dimer and spin. -/
 theorem dimer_gap {J' J : ℝ} (hJ' : 0 < J') (hJ : 0 ≤ J)
     (hweak : J ≤ J' / (2400 * Real.log 4800)) (hL : 2 ≤ L) :
@@ -117,58 +97,18 @@ theorem dimer_gap {J' J : ℝ} (hJ' : 0 < J') (hJ : 0 ≤ J)
     exact mul_le_mul_of_nonneg_right hweak (by norm_num)
   obtain ⟨E₀, ψ, hg⟩ := exists_isGroundStateWithGap_rungBonds (L := L) hJ' hJ π
     (Se := {1}) (So := {0}) (m := 1) (card_singleton _).le (card_singleton _).le hw hL
-  set c : ℝ := J' * (3 / 2 * L) with hc
   have e : ((spinBonds 1 (rungTerm J') (isHermitian_rungTerm J') π {1} {0}
         J).hamiltonian L).submatrix (pairConfig 1 rungSites) (pairConfig 1 rungSites)
-      = heisenberg 1 (dimerCoupling (L := L) J' J) + (c : ℂ) • 1 := by
+      = heisenberg 1 (dimerCoupling (L := L) J' J) + ((J' * (3 / 2 * L) : ℝ) : ℂ) • 1 := by
     have h0 : π 0 = 1 := Equiv.swap_apply_left _ _
     have h1 : π 1 = 0 := Equiv.swap_apply_right _ _
-    rw [h, heisenberg_dimerCoupling, sum_strong_eq J' c rfl, sum_weak_eq]
+    rw [h, heisenberg_dimerCoupling, sum_rungSites_rungs J', sum_weak_eq]
     simp only [sum_singleton, h0, h1]
     abel
   rw [e] at hg
-  have h' := hg.add_smul_one (-c)
-  rw [ofReal_neg, neg_smul, add_neg_cancel_right] at h'
-  exact ⟨_, _, h'⟩
+  exact ⟨_, _, hg.of_add_smul_one⟩
 
 /-! ### The ring -/
-
-/-- Relabelling the sites relabels the couplings of a Heisenberg Hamiltonian. -/
-private theorem heisenberg_submatrix_sites {Λ Λ' : Type*} [Fintype Λ] [DecidableEq Λ] [Fintype Λ']
-    [DecidableEq Λ'] (n : ℕ) (f : Λ ≃ Λ') (C : Λ' → Λ' → ℝ) :
-    (heisenberg n C).submatrix (Equiv.arrowCongr f (Equiv.refl (Fin (n + 1))))
-        (Equiv.arrowCongr f (Equiv.refl (Fin (n + 1))))
-      = heisenberg n fun x y => C (f x) (f y) := by
-  set e := Equiv.arrowCongr f (Equiv.refl (Fin (n + 1))) with he
-  have happ : ∀ (c : Config fun _ : Λ => Fin (n + 1)) x, e c (f x) = c x := fun c x => by
-    simp [he, Equiv.arrowCongr]
-    exact congrArg c (f.symm_apply_apply x)
-  have hspin : ∀ (x : Λ) (a : Fin 3), (spin n (f x) a).submatrix e e = spin n x a := by
-    intro x a
-    ext c d
-    have h : (∀ y, y ≠ f x → e c y = e d y) ↔ ∀ y, y ≠ x → c y = d y := by
-      refine ⟨fun h y hy => ?_, fun h y hy => ?_⟩
-      · rw [← happ c, ← happ d]
-        exact h _ fun he => hy (f.injective he)
-      · obtain ⟨z, rfl⟩ := f.surjective y
-        rw [happ, happ]
-        exact h z fun he => hy (congrArg f he)
-    simp only [submatrix_apply, spin, onSite_apply, h, happ]
-  have hdot : ∀ x y : Λ, (spinDot n (f x) (f y)).submatrix e e = spinDot n x y := by
-    intro x y
-    have hmul : ∀ a, (spin n (f x) a * spin n (f y) a).submatrix e e
-        = spin n x a * spin n y a := fun a => by
-      rw [← submatrix_mul_equiv _ _ _ e, hspin, hspin]
-    ext c d
-    simp only [spinDot, submatrix_apply, Matrix.sum_apply]
-    exact sum_congr rfl fun a _ => congrFun (congrFun (hmul a) c) d
-  rw [heisenberg, heisenberg]
-  conv_lhs => rw [← f.sum_comp]
-  ext c d
-  simp only [submatrix_apply, Matrix.sum_apply, Matrix.smul_apply]
-  refine sum_congr rfl fun x _ => ?_
-  rw [← f.sum_comp]
-  exact sum_congr rfl fun y _ => congrArg _ (congrFun (congrFun (hdot x y) c) d)
 
 /-- **The dimerized chain has a gap**: for `0 ≤ J ≤ J' / (2400 log 4800)` every ring of `4L ≥ 8`
 spins ½ with alternating bonds `J'`, `J` has a unique ground state and a gap of at least

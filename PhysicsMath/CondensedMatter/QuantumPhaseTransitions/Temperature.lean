@@ -112,20 +112,16 @@ private theorem freeEnergy_antiperiodic (hJ : 0 < J) (hh : 0 ≤ h) {T : ℝ} :
     ring
   rw [Canonical.freeEnergy, hZ, log_prod fun k _ => (mul_pos two_pos (cosh_pos _)).ne']
 
+open scoped Matrix.Norms.L2Operator in
 private theorem abs_re_form_le {m : Type*} [Fintype m] [DecidableEq m] {P : Matrix m m ℂ}
     (hP : P.IsHermitian) (hP2 : P * P = 1) (v : m → ℂ) :
     |(star v ⬝ᵥ (P *ᵥ v)).re| ≤ (star v ⬝ᵥ v).re := by
-  have hPP : star (P *ᵥ v) ⬝ᵥ (P *ᵥ v) = star v ⬝ᵥ v := by
-    rw [star_mulVec, hP.eq, ← dotProduct_mulVec, mulVec_mulVec, hP2, one_mulVec]
-  have hPv : star (P *ᵥ v) ⬝ᵥ v = star v ⬝ᵥ (P *ᵥ v) := by
-    rw [star_mulVec, hP.eq, ← dotProduct_mulVec]
-  have h1 := (Complex.nonneg_iff.mp (dotProduct_star_self_nonneg (v - P *ᵥ v))).1
-  have h2 := (Complex.nonneg_iff.mp (dotProduct_star_self_nonneg (v + P *ᵥ v))).1
-  rw [star_sub, sub_dotProduct, dotProduct_sub, dotProduct_sub, hPP, hPv] at h1
-  rw [star_add, add_dotProduct, dotProduct_add, dotProduct_add, hPP, hPv] at h2
-  simp only [Complex.sub_re, Complex.add_re] at h1 h2
-  rw [abs_le]
-  constructor <;> linarith
+  have hU : P ∈ unitary (Matrix m m ℂ) := by
+    rw [Unitary.mem_iff, star_eq_conjTranspose, hP.eq]
+    exact ⟨hP2, hP2⟩
+  exact (abs_re_star_dotProduct_mulVec_le_norm P v).trans (mul_le_of_le_one_left
+    (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg v)).1
+    (CStarRing.norm_le_one_of_mem_unitary hU))
 
 /-- The open chain is similar to the quadratic Hamiltonian without the closing bond. -/
 private theorem freeEnergy_open_eq (J h : ℝ) (s : ℕ) (T : ℝ) :

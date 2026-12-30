@@ -1,8 +1,8 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Add
-public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Analysis.SpecialFunctions.Exponential
+public import PhysicsMath.Mathematics.EvolutionRemainder
 public import PhysicsMath.Mathematics.MatrixExp
 
 /-!
@@ -14,9 +14,7 @@ mechanics this is the basis of transfer matrices in the direction of imaginary t
 mathematics; no physical assumption is used.
 
 ## Main results
-- `norm_pow_sub_pow_le`: `‖a^n - b^n‖ ≤ n M^(n-1) ‖a - b‖` if `‖a‖, ‖b‖ ≤ M`
 - `tendsto_pow_exp_of_hasDerivAt`: the product formula
-- `trace_exp_neg_smul`: `tr exp (-β H) = ∑ exp (-β E_i)` for a Hermitian matrix
 -/
 
 @[expose] public section
@@ -25,27 +23,6 @@ namespace PhysicsMath.Mathematics
 
 open Filter Asymptotics
 open scoped Topology
-
-/-- `‖a^(n+1) - b^(n+1)‖ ≤ (n+1) M^n ‖a - b‖` if `‖a‖ ≤ M` and `‖b‖ ≤ M`. -/
-theorem norm_pow_sub_pow_le {𝔸 : Type*} [SeminormedRing 𝔸] {a b : 𝔸} {M : ℝ} (ha : ‖a‖ ≤ M)
-    (hb : ‖b‖ ≤ M) (n : ℕ) : ‖a ^ (n + 1) - b ^ (n + 1)‖ ≤ (n + 1) * M ^ n * ‖a - b‖ := by
-  have hM : 0 ≤ M := (norm_nonneg a).trans ha
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have e : a ^ (n + 2) - b ^ (n + 2)
-        = a ^ (n + 1) * (a - b) + (a ^ (n + 1) - b ^ (n + 1)) * b := by
-      rw [mul_sub, sub_mul, ← pow_succ, ← pow_succ, sub_add_sub_cancel]
-    have h1 : ‖a ^ (n + 1) * (a - b)‖ ≤ M ^ (n + 1) * ‖a - b‖ :=
-      (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right
-        ((norm_pow_le' a n.succ_pos).trans (pow_le_pow_left₀ (norm_nonneg _) ha _))
-        (norm_nonneg _))
-    have h2 : ‖(a ^ (n + 1) - b ^ (n + 1)) * b‖ ≤ (n + 1) * M ^ n * ‖a - b‖ * M :=
-      (norm_mul_le _ _).trans (mul_le_mul ih hb (norm_nonneg _) (by positivity))
-    rw [e]
-    refine (norm_add_le _ _).trans ((add_le_add h1 h2).trans_eq ?_)
-    push_cast
-    ring
 
 /-- **The product formula**: if `W 0 = 1` and `W` has the derivative `X` at `0`, then
 `W (β/n)^n → exp (β X)`. -/
@@ -116,17 +93,5 @@ theorem tendsto_pow_exp_of_hasDerivAt {𝔸 : Type*} [NormedRing 𝔸] [NormedAl
   refine this.trans_eq ?_
   push_cast
   ring
-
-/-- The trace of `exp (-β H)` for a Hermitian matrix `H` is the sum over its eigenvalues. -/
-theorem trace_exp_neg_smul {m : Type*} [Fintype m] [DecidableEq m] {H : Matrix m m ℂ}
-    (hH : H.IsHermitian) (β : ℝ) :
-    (NormedSpace.exp ((-β : ℂ) • H)).trace
-      = ((∑ i, Real.exp (-β * hH.eigenvalues i) : ℝ) : ℂ) := by
-  have h := hH.spectral_theorem
-  rw [Unitary.conjStarAlgAut_apply] at h
-  conv_lhs => rw [h]
-  rw [show (RCLike.ofReal ∘ hH.eigenvalues : m → ℂ) = fun i => (hH.eigenvalues i : ℂ) from rfl,
-    exp_conj_diagonal hH.eigenvectorUnitary.2, Matrix.trace_mul_cycle, Unitary.coe_star_mul_self,
-    one_mul, Matrix.trace_diagonal, Complex.ofReal_sum]
 
 end PhysicsMath.Mathematics

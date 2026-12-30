@@ -54,6 +54,63 @@ private theorem exists_natCast_add_ne {N n : ℕ} [NeZero N] (hn : 0 < n) (hN : 
   · exact key (n - 1) (by omega) (by omega) (by omega)
   · exact key (N - 1 - m) (by omega) (by omega) (by omega)
 
+/-- The pairs `(k, l)` of positions in a window of `n` bonds with `l - k = e`. -/
+private def windowPairs {N : ℕ} (n : ℕ) (e : ZMod N) : Finset (ℕ × ℕ) :=
+  {p ∈ range n ×ˢ range n | (p.2 : ZMod N) - p.1 = e}
+
+private theorem mem_windowPairs {N n : ℕ} {e : ZMod N} {p : ℕ × ℕ} :
+    p ∈ windowPairs n e ↔ (p.1 < n ∧ p.2 < n) ∧ (p.2 : ZMod N) - p.1 = e := by
+  rw [windowPairs, mem_filter, mem_product, mem_range, mem_range]
+
+private theorem card_windowPairs_neg {N n : ℕ} (e : ZMod N) :
+    #(windowPairs n (-e)) = #(windowPairs n e) := by
+  refine card_equiv (Equiv.prodComm ℕ ℕ) fun p => ?_
+  rw [mem_windowPairs, mem_windowPairs, and_comm (a := p.1 < n), ← neg_inj, neg_sub, neg_neg]
+  rfl
+
+private theorem card_windowPairs_zero {N n : ℕ} (hN : n < N) :
+    #(windowPairs n (0 : ZMod N)) = n := by
+  have h : windowPairs n (0 : ZMod N) = (range n).image fun k => (k, k) := by
+    ext p
+    rw [mem_windowPairs, mem_image]
+    constructor
+    · rintro ⟨hp, h⟩
+      rw [sub_eq_zero, ZMod.natCast_eq_natCast_iff, Nat.ModEq, Nat.mod_eq_of_lt (hp.2.trans hN),
+        Nat.mod_eq_of_lt (hp.1.trans hN)] at h
+      exact ⟨p.1, mem_range.2 hp.1, Prod.ext rfl h.symm⟩
+    · rintro ⟨k, hk, rfl⟩
+      exact ⟨⟨mem_range.1 hk, mem_range.1 hk⟩, sub_self _⟩
+  rw [h, card_image_of_injective _ fun _ _ h => (Prod.ext_iff.1 h).1, card_range]
+
+private theorem card_windowPairs_le {N n : ℕ} [NeZero N] (hn : 0 < n) (hN : n < N) {e : ZMod N}
+    (he : e ≠ 0) : #(windowPairs n e) ≤ n - 1 := by
+  obtain ⟨k, hk, hk'⟩ := exists_natCast_add_ne hn hN he
+  have : #(windowPairs n e) ≤ #((range n).erase k) := by
+    refine card_le_card_of_injOn Prod.fst (fun p hp => ?_) fun p hp q hq h => ?_
+    · rw [mem_coe, mem_windowPairs] at hp
+      rw [mem_coe, mem_erase, mem_range]
+      refine ⟨fun h => hk' p.2 hp.1.2 ?_, hp.1.1⟩
+      rw [← h, ← hp.2, add_sub_cancel]
+    · rw [mem_coe, mem_windowPairs] at hp hq
+      have h2 : (p.2 : ZMod N) = q.2 := by
+        rw [sub_eq_iff_eq_add.1 hp.2, sub_eq_iff_eq_add.1 hq.2, h]
+      rw [ZMod.natCast_eq_natCast_iff, Nat.ModEq, Nat.mod_eq_of_lt (hp.1.2.trans hN),
+        Nat.mod_eq_of_lt (hq.1.2.trans hN)] at h2
+      exact Prod.ext h h2
+  rwa [card_erase_of_mem (mem_range.2 hk), card_range] at this
+
+private theorem card_windowPairs_one {N n : ℕ} [NeZero N] (hn : 2 ≤ n) (hN : n < N) :
+    #(windowPairs n (1 : ZMod N)) = n - 1 := by
+  have : Fact (1 < N) := ⟨by omega⟩
+  refine le_antisymm (card_windowPairs_le (by omega) hN one_ne_zero) ?_
+  have : #(range (n - 1)) ≤ #(windowPairs n (1 : ZMod N)) := by
+    refine card_le_card_of_injOn (fun k => (k, k + 1)) (fun k hk => ?_)
+      fun _ _ _ _ h => (Prod.ext_iff.1 h).1
+    rw [mem_coe, mem_range] at hk
+    rw [mem_coe, mem_windowPairs, Nat.cast_add, Nat.cast_one, add_sub_cancel_left]
+    refine ⟨⟨?_, ?_⟩, rfl⟩ <;> dsimp only <;> omega
+  rwa [card_range] at this
+
 /-- **Knabe's criterion**: if every sum of `n` consecutive projections of a ring of more than `n`
 bonds satisfies `h² ≥ ε h`, then the sum over the ring satisfies
 `H² ≥ n/(n-1) (ε - 1/n) H`. -/
@@ -65,10 +122,10 @@ theorem posSemidef_knabe {N n : ℕ} [NeZero N] (hn : 2 ≤ n) (hN : n < N)
     ((∑ i, P i) * (∑ i, P i)
       - ((n / (n - 1) * (ε - 1 / n) : ℝ) : ℂ) • ∑ i, P i).PosSemidef := by
   classical
+  have hn0 : 0 < n := by omega
   set H := ∑ i, P i with hHdef
   set Q : ZMod N → Matrix m m ℂ := fun e => ∑ i, P i * P (i + e) with hQ
-  set c : ZMod N → ℕ := fun e =>
-    #{p ∈ range n ×ˢ range n | (p.2 : ZMod N) - p.1 = e} with hcdef
+  set c : ZMod N → ℕ := fun e => #(windowPairs n e) with hcdef
   have hQ0 : Q 0 = H := by simp only [hQ, add_zero, hI, hHdef]
   have hsq : H * H = ∑ e, Q e := by
     rw [hHdef, sum_mul_sum]
@@ -87,65 +144,17 @@ theorem posSemidef_knabe {N n : ℕ} [NeZero N] (hn : 2 ≤ n) (hN : n < N)
     simp only [sum_comm (s := (univ : Finset (ZMod N))), h1]
     rw [← sum_product', ← sum_fiberwise (range n ×ˢ range n) fun p => (p.2 : ZMod N) - p.1]
     refine sum_congr rfl fun e _ => ?_
-    rw [hcdef, ← sum_const]
+    simp only [hcdef, windowPairs, ← sum_const]
     exact sum_congr rfl fun p hp => by rw [(mem_filter.1 hp).2]
   have hsum : ∑ i : ZMod N, ∑ k ∈ range n, P (i + k) = n • H := by
     rw [sum_comm]
     have : ∀ k : ℕ, ∑ i : ZMod N, P (i + k) = H := fun k =>
       Equiv.sum_comp (Equiv.addRight (k : ZMod N)) P
     simp only [this, sum_const, card_range]
-  -- the number of times `P i * P (i + e)` occurs in the squares of the windows
-  have hle : ∀ e, e ≠ 0 → c e ≤ n - 1 := by
-    intro e he
-    obtain ⟨k, hk, hk'⟩ := exists_natCast_add_ne (by omega : 0 < n) hN he
-    have : c e ≤ #((range n).erase k) := by
-      refine card_le_card_of_injOn Prod.fst (fun p hp => ?_) fun p hp q hq h => ?_
-      · simp only [coe_filter, mem_product, mem_range, Set.mem_ofPred_eq] at hp
-        rw [mem_coe, mem_erase, mem_range]
-        refine ⟨fun h => hk' p.2 hp.1.2 ?_, hp.1.1⟩
-        rw [← h, ← hp.2, add_sub_cancel]
-      · simp only [coe_filter, mem_product, mem_range, Set.mem_ofPred_eq] at hp hq
-        have h2 : (p.2 : ZMod N) = q.2 := by
-          rw [sub_eq_iff_eq_add.1 hp.2, sub_eq_iff_eq_add.1 hq.2, h]
-        rw [ZMod.natCast_eq_natCast_iff, Nat.ModEq, Nat.mod_eq_of_lt (hp.1.2.trans hN),
-          Nat.mod_eq_of_lt (hq.1.2.trans hN)] at h2
-        exact Prod.ext h h2
-    rwa [card_erase_of_mem (mem_range.2 hk), card_range] at this
-  have hc0 : c 0 = n := by
-    have : c 0 = #(range n) := by
-      refine card_nbij' Prod.fst (fun k => (k, k)) (fun p hp => ?_) (fun k hk => ?_)
-        (fun p hp => ?_) fun k _ => rfl
-      · simp only [coe_filter, mem_product, Set.mem_ofPred_eq] at hp
-        exact hp.1.1
-      · rw [mem_coe] at hk
-        simp [mem_range.1 hk]
-      · simp only [coe_filter, mem_product, mem_range, Set.mem_ofPred_eq] at hp
-        have h := sub_eq_zero.1 hp.2
-        rw [ZMod.natCast_eq_natCast_iff, Nat.ModEq, Nat.mod_eq_of_lt (hp.1.2.trans hN),
-          Nat.mod_eq_of_lt (hp.1.1.trans hN)] at h
-        exact Prod.ext rfl h.symm
-    rw [this, card_range]
-  have : Fact (1 < N) := ⟨by omega⟩
-  have hc1 : c 1 = n - 1 := by
-    refine le_antisymm (hle 1 one_ne_zero) ?_
-    have : #(range (n - 1)) ≤ c 1 := by
-      refine card_le_card_of_injOn (fun k => (k, k + 1)) (fun k hk => ?_)
-        fun _ _ _ _ h => (Prod.ext_iff.1 h).1
-      rw [mem_coe, mem_range] at hk
-      simp only [coe_filter, mem_product, mem_range, Set.mem_ofPred_eq, Nat.cast_add, Nat.cast_one,
-        add_sub_cancel_left, and_true]
-      omega
-    rwa [card_range] at this
-  have hc1' : c (-1) = n - 1 := by
-    refine le_antisymm (hle (-1) (neg_ne_zero.2 one_ne_zero)) ?_
-    have : #(range (n - 1)) ≤ c (-1) := by
-      refine card_le_card_of_injOn (fun k => (k + 1, k)) (fun k hk => ?_)
-        fun _ _ _ _ h => (Prod.ext_iff.1 h).2
-      rw [mem_coe, mem_range] at hk
-      simp only [coe_filter, mem_product, mem_range, Set.mem_ofPred_eq, Nat.cast_add, Nat.cast_one,
-        sub_add_cancel_left, and_true]
-      omega
-    rwa [card_range] at this
+  have hle : ∀ e, e ≠ 0 → c e ≤ n - 1 := fun e he => card_windowPairs_le hn0 hN he
+  have hc0 : c 0 = n := card_windowPairs_zero hN
+  have hc1 : c 1 = n - 1 := card_windowPairs_one hn hN
+  have hc1' : c (-1) = n - 1 := (card_windowPairs_neg _).trans hc1
   set w : ZMod N → ℕ := fun e => if e = 0 then n else n - 1 with hw
   have hterm : ∀ e, (w e • Q e - c e • Q e).PosSemidef := by
     intro e
@@ -195,14 +204,13 @@ theorem posSemidef_knabe {N n : ℕ} [NeZero N] (hn : 2 ≤ n) (hN : n < N)
           - ∑ i, (∑ k ∈ range n, P (i + k)) * (∑ k ∈ range n, P (i + k)))
         + (∑ i, (∑ k ∈ range n, P (i + k)) * (∑ k ∈ range n, P (i + k))
           - (ε : ℂ) • (n • H))) := by
-    have hn0 : (n : ℝ) ≠ 0 := by positivity
     have h1 : ((n - 1 : ℕ) : ℂ) = (n : ℂ) - 1 := by
       rw [Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_one]
     have h2 : (n : ℂ) - 1 ≠ 0 := by
       have := Complex.ofReal_ne_zero.2 hn1.ne'
       push_cast at this
       exact this
-    have h3 : (n : ℂ) ≠ 0 := by exact_mod_cast hn0
+    have h3 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn0.ne'
     rw [sub_add_sub_cancel, ← Complex.coe_smul, ← Nat.cast_smul_eq_nsmul ℂ (n - 1),
       ← Nat.cast_smul_eq_nsmul ℂ n, h1]
     push_cast

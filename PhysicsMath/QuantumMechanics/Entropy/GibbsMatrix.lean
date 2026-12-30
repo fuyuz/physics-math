@@ -108,8 +108,7 @@ theorem partitionFunction_conj_diagonal (β : ℝ) :
   have h := (thermalState M hM β).tr_op
   have htr : (NormedSpace.exp ((-β : ℂ) • M)).trace
       = ((∑ i, Real.exp (-β * d i) : ℝ) : ℂ) := by
-    rw [hMd, exp_conj_diagonal hU, trace_mul_comm, ← mul_assoc,
-      Unitary.star_mul_self_of_mem hU, one_mul, trace_diagonal, Complex.ofReal_sum]
+    rw [hMd, trace_exp_conj_diagonal hU]
   rw [thermalState, gibbsState_op_eq_exp, tr_smul] at h
   have hZ := partitionFunction_pos (energies (matrixObservable M hM)) β
   rw [exp_neg_smul_matrixObservable hM, tr_toEuclideanCLM, htr] at h

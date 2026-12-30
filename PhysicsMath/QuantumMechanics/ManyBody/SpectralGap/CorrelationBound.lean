@@ -20,6 +20,8 @@ contour integrals of the original proofs.
 
 ## Main results
 - `norm_correlation_le_integral`: the inequality above
+- `setIntegral_Ioc_commutatorNorm_le`, `setIntegral_Ioi_commutatorNorm_le`: the integral at early
+  and at late times
 
 ## References
 - M. B. Hastings, T. Koma, Commun. Math. Phys. 265, 781 (2006)
@@ -191,6 +193,85 @@ theorem mean_commutator_heisenberg {ι : Type*} [Fintype ι] (b : OrthonormalBas
   rw [e1, e2]
   ring
 
+/-- The Cauchy–Schwarz inequality for the matrix elements of the fluctuations in a basis. -/
+theorem sum_norm_inner_fluct_mul_le {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℂ (StateSpace Q)) {ψ : StateSpace Q} (hψ : ‖ψ‖ = 1) (X Y : Op Q) :
+    ∑ i, ‖⟪fluct ψ (star X), b i⟫_ℂ * ⟪b i, fluct ψ Y⟫_ℂ‖ ≤ ‖X‖ * ‖Y‖ := by
+  have h := Real.sum_mul_le_sqrt_mul_sqrt univ (fun i => ‖⟪b i, fluct ψ (star X)⟫_ℂ‖)
+    (fun i => ‖⟪b i, fluct ψ Y⟫_ℂ‖)
+  rw [b.sum_sq_norm_inner_right, b.sum_sq_norm_inner_right, sqrt_sq (norm_nonneg _),
+    sqrt_sq (norm_nonneg _)] at h
+  refine le_trans (le_of_eq (sum_congr rfl fun i _ => ?_))
+    (h.trans (mul_le_mul ((norm_fluct_le hψ _).trans_eq (norm_star X)) (norm_fluct_le hψ Y)
+      (norm_nonneg _) (norm_nonneg _)))
+  rw [norm_mul, norm_inner_symm]
+
+/-- The Gaussian bounds the part of the integral at late times. -/
+theorem setIntegral_Ioi_commutatorNorm_le {A B : Op Q} (hAB : Commute A B) {α : ℝ} (hα : 0 < α)
+    {T : ℝ} (hT : 0 < T) :
+    ∫ t in Ioi T, exp (-α * t ^ 2) / t * (commutatorNorm H A B t + commutatorNorm H A B (-t))
+      ≤ 4 * (‖A‖ * ‖B‖) * (exp (-α * T ^ 2) / (2 * α * T ^ 2)) := by
+  obtain ⟨hi, hle⟩ := integral_Ioi_exp_neg_mul_sq_div_le hα hT
+  refine (setIntegral_mono_on
+    ((integrableOn_commutatorNorm H hAB hα).mono_set (Ioi_subset_Ioi hT.le))
+    (hi.const_mul (4 * (‖A‖ * ‖B‖))) measurableSet_Ioi fun t ht => ?_).trans ?_
+  · have ht0 : 0 < t := hT.trans ht
+    have h1 := commutatorNorm_le H A B t
+    have h2 := commutatorNorm_le H A B (-t)
+    refine (mul_le_mul_of_nonneg_left (add_le_add h1 h2)
+      (div_nonneg (exp_pos _).le ht0.le)).trans_eq ?_
+    ring
+  · rw [integral_const_mul]
+    exact mul_le_mul_of_nonneg_left hle (by positivity)
+
+/-- A bound `‖[τ_t A, B]‖ ≤ K (e^{v|t|} - 1)`, as given by Lieb and Robinson, bounds the part of
+the integral at early times. -/
+theorem setIntegral_Ioc_commutatorNorm_le {A B : Op Q} (hAB : Commute A B) {α : ℝ} (hα : 0 < α)
+    {K v T : ℝ} (hK : 0 ≤ K) (hT : 0 ≤ T)
+    (h : ∀ t, commutatorNorm H A B t ≤ K * (exp (v * |t|) - 1)) :
+    ∫ t in Ioc 0 T, exp (-α * t ^ 2) / t * (commutatorNorm H A B t + commutatorNorm H A B (-t))
+      ≤ 2 * K * exp (v * T) := by
+  have hbound : ∀ t ∈ Ioc 0 T,
+      exp (-α * t ^ 2) / t * (commutatorNorm H A B t + commutatorNorm H A B (-t))
+        ≤ 2 * K * (v * exp (v * t)) := by
+    intro t ht
+    have ht0 : 0 < t := ht.1
+    have h1 := h t
+    have h2 := h (-t)
+    rw [abs_of_pos ht0] at h1
+    rw [abs_neg, abs_of_pos ht0] at h2
+    have hexp : exp (v * t) - 1 ≤ v * t * exp (v * t) := by
+      have h := add_one_le_exp (-(v * t))
+      have h' := mul_le_mul_of_nonneg_right h (exp_pos (v * t)).le
+      rw [← exp_add, neg_add_cancel, exp_zero] at h'
+      linarith
+    have hle1 : exp (-α * t ^ 2) ≤ 1 := by
+      refine exp_le_one_iff.2 ?_
+      rw [neg_mul]
+      exact neg_nonpos.2 (mul_nonneg hα.le (sq_nonneg _))
+    have hsum : commutatorNorm H A B t + commutatorNorm H A B (-t)
+        ≤ 2 * K * (v * t * exp (v * t)) := by
+      refine (add_le_add (h1.trans (mul_le_mul_of_nonneg_left hexp hK))
+        (h2.trans (mul_le_mul_of_nonneg_left hexp hK))).trans_eq ?_
+      ring
+    have hnn : 0 ≤ commutatorNorm H A B t + commutatorNorm H A B (-t) :=
+      add_nonneg (norm_nonneg _) (norm_nonneg _)
+    refine (mul_le_mul (div_le_div_of_nonneg_right hle1 ht0.le) hsum hnn
+      (by positivity)).trans_eq ?_
+    field_simp
+  have hc : Continuous fun t => 2 * K * (v * exp (v * t)) := by fun_prop
+  refine (setIntegral_mono_on
+    ((integrableOn_commutatorNorm H hAB hα).mono_set Ioc_subset_Ioi_self)
+    hc.integrableOn_Ioc measurableSet_Ioc hbound).trans ?_
+  have hd : ∀ t : ℝ, HasDerivAt (fun t => 2 * K * exp (v * t)) (2 * K * (v * exp (v * t))) t := by
+    intro t
+    refine (((hasDerivAt_id t).const_mul v).exp.const_mul (2 * K)).congr_deriv ?_
+    rw [id_eq]
+    ring
+  rw [← intervalIntegral.integral_of_le hT,
+    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hd t) (hc.intervalIntegrable _ _)]
+  exact sub_le_self _ (mul_nonneg (mul_nonneg zero_le_two hK) (exp_pos _).le)
+
 /-- **Correlations in a gapped ground state are bounded by commutators.** For commuting `A`, `B`
 and every `α > 0`. -/
 theorem norm_correlation_le_integral {E₀ γ : ℝ} {ψ : StateSpace Q}
@@ -217,18 +298,6 @@ theorem norm_correlation_le_integral {E₀ γ : ℝ} {ψ : StateSpace Q}
     rw [correlation_eq_inner_fluct hψ, ← b.sum_inner_mul_inner]
   have hsum_c : ∑ i, c i = correlation ψ A B := by
     rw [← hBA, correlation_eq_inner_fluct hψ, ← b.sum_inner_mul_inner]
-  -- Cauchy-Schwarz
-  have hCS : ∀ X Y : Op Q,
-      ∑ i, ‖⟪fluct ψ (star X), b i⟫_ℂ * ⟪b i, fluct ψ Y⟫_ℂ‖ ≤ ‖X‖ * ‖Y‖ := by
-    intro X Y
-    have h := Real.sum_mul_le_sqrt_mul_sqrt univ (fun i => ‖⟪b i, fluct ψ (star X)⟫_ℂ‖)
-      (fun i => ‖⟪b i, fluct ψ Y⟫_ℂ‖)
-    rw [b.sum_sq_norm_inner_right, b.sum_sq_norm_inner_right, sqrt_sq (norm_nonneg _),
-      sqrt_sq (norm_nonneg _)] at h
-    refine le_trans (le_of_eq (sum_congr rfl fun i _ => ?_))
-      (h.trans (mul_le_mul ((norm_fluct_le hψ _).trans_eq (norm_star X)) (norm_fluct_le hψ Y)
-        (norm_nonneg _) (norm_nonneg _)))
-    rw [norm_mul, norm_inner_symm]
   -- only excitations above the gap contribute
   have hgapω : ∀ i, (a i = 0 ∧ c i = 0) ∨ γ ≤ ω i := by
     intro i
@@ -265,46 +334,10 @@ theorem norm_correlation_le_integral {E₀ γ : ℝ} {ψ : StateSpace Q}
     rw [hshift, mean_commutator_heisenberg H b hb heig]
     simp only [hstarX, hfluct, ha, hc, hω, Complex.ofReal_sub]
   -- the integral against `e^{-α t²} / (π t)`
-  have hdiff : ∀ t : ℝ, C t - C (-t)
-      = ∑ i, (-2 * Complex.I * (a i + c i)) * (Real.sin (ω i * t) : ℂ) := by
-    intro t
-    rw [hCsum, hCsum, ← sum_sub_distrib]
-    refine sum_congr rfl fun i _ => ?_
-    have h1 : Complex.exp (Complex.I * ω i * t)
-        = Complex.cos ((ω i : ℂ) * t) + Complex.sin ((ω i : ℂ) * t) * Complex.I := by
-      rw [← Complex.exp_mul_I]
-      congr 1
-      ring
-    have h2 : Complex.exp (-(Complex.I * ω i * t))
-        = Complex.cos ((ω i : ℂ) * t) - Complex.sin ((ω i : ℂ) * t) * Complex.I := by
-      have h : -(Complex.I * ω i * t) = -((ω i : ℂ) * t) * Complex.I := by ring
-      rw [h, Complex.exp_mul_I, Complex.cos_neg, Complex.sin_neg, neg_mul, ← sub_eq_add_neg]
-    have h3 : -(Complex.I * ω i * (-t : ℝ)) = Complex.I * ω i * t := by push_cast; ring
-    have h4 : Complex.I * ω i * (-t : ℝ) = -(Complex.I * ω i * t) := by push_cast; ring
-    rw [h3, h4, h1, h2, Complex.ofReal_sin, Complex.ofReal_mul]
-    ring
   set f : ℝ → ℂ := fun t => ((exp (-α * t ^ 2) / t / π : ℝ) : ℂ) * (C t - C (-t)) with hf
-  have hterm : ∀ (t : ℝ) (i), ((exp (-α * t ^ 2) / t / π : ℝ) : ℂ)
-        * ((-2 * Complex.I * (a i + c i)) * (Real.sin (ω i * t) : ℂ))
-      = (-2 * Complex.I * (a i + c i) / π)
-        * ((exp (-α * t ^ 2) * (Real.sin (ω i * t) / t) : ℝ) : ℂ) := by
-    intro t i
-    simp only [Complex.ofReal_div, Complex.ofReal_mul]
-    ring
   have hint : ∫ t in Ioi (0 : ℝ), f t
-      = -Complex.I * ∑ i, (a i + c i) * (gaussianSine α (ω i) : ℂ) := by
-    have h : f = fun t => ∑ i, (-2 * Complex.I * (a i + c i) / π)
-        * ((exp (-α * t ^ 2) * (Real.sin (ω i * t) / t) : ℝ) : ℂ) := by
-      funext t
-      simp only [hf, hdiff, mul_sum, hterm]
-    rw [h, integral_finsetSum _ fun i _ =>
-        ((integrableOn_gaussianSine hα (ω i)).ofReal).const_mul _,
-      mul_sum]
-    refine sum_congr rfl fun i _ => ?_
-    rw [integral_const_mul, integral_complex_ofReal, gaussianSine]
-    have hπ : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 pi_ne_zero
-    push_cast
-    ring
+      = -Complex.I * ∑ i, (a i + c i) * (gaussianSine α (ω i) : ℂ) :=
+    integral_gaussian_div_mul_sub_eq hα ω a c C hCsum
   have hbound : ‖∑ i, (a i + c i) * (gaussianSine α (ω i) : ℂ)‖
       ≤ (1 / π) * ∫ t in Ioi (0 : ℝ), exp (-α * t ^ 2) / t
           * (commutatorNorm H A B t + commutatorNorm H A B (-t)) := by
@@ -331,21 +364,11 @@ theorem norm_correlation_le_integral {E₀ γ : ℝ} {ψ : StateSpace Q}
   -- the error of the smoothed sign function
   have herr : ‖∑ i, (a i + c i) * ((1 - gaussianSine α (ω i) : ℝ) : ℂ)‖
       ≤ 2 * (‖A‖ * ‖B‖) * exp (-γ ^ 2 / (4 * α)) := by
-    have h1 : ∀ i, ‖(a i + c i) * ((1 - gaussianSine α (ω i) : ℝ) : ℂ)‖
-        ≤ (‖a i‖ + ‖c i‖) * exp (-γ ^ 2 / (4 * α)) := by
-      intro i
-      rcases hgapω i with ⟨h1, h2⟩ | h
-      · simp [h1, h2]
-      rw [norm_mul, Complex.norm_of_nonneg (one_sub_gaussianSine_nonneg hα _)]
-      refine mul_le_mul (norm_add_le _ _) ?_ (one_sub_gaussianSine_nonneg hα _)
-        (add_nonneg (norm_nonneg _) (norm_nonneg _))
-      refine (one_sub_gaussianSine_le hα (hγ.le.trans h)).trans (exp_le_exp.2 ?_)
-      refine div_le_div_of_nonneg_right (neg_le_neg ?_) (by positivity)
-      exact pow_le_pow_left₀ hγ.le h 2
-    refine (norm_sum_le _ _).trans ((sum_le_sum fun i _ => h1 i).trans ?_)
-    rw [← sum_mul, sum_add_distrib, two_mul]
-    refine mul_le_mul_of_nonneg_right (add_le_add (hCS A B) ?_) (exp_pos _).le
-    exact (hCS B A).trans_eq (mul_comm _ _)
+    refine (norm_sum_mul_one_sub_gaussianSine_le hα hγ.le ω a c hgapω).trans
+      (mul_le_mul_of_nonneg_right ?_ (exp_pos _).le)
+    rw [two_mul]
+    exact add_le_add (sum_norm_inner_fluct_mul_le b hψ A B)
+      ((sum_norm_inner_fluct_mul_le b hψ B A).trans_eq (mul_comm _ _))
   have hsplit : 2 * correlation ψ A B = ∑ i, (a i + c i) * (gaussianSine α (ω i) : ℂ)
       + ∑ i, (a i + c i) * ((1 - gaussianSine α (ω i) : ℝ) : ℂ) := by
     rw [← sum_add_distrib, two_mul]

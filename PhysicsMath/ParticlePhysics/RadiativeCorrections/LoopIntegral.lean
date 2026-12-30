@@ -147,24 +147,8 @@ theorem feynmanMass_nonneg (m M : ℝ) {q2 : ℝ} (hq : q2 ≤ 0) {y z : ℝ}
 theorem minkowski_sub_fourMomentum_nonpos (m : ℝ) (p p' : Momentum) :
     minkowski (fourMomentum m p' - fourMomentum m p) (fourMomentum m p' - fourMomentum m p)
       ≤ 0 := by
-  have h : m ^ 2 ≤ minkowski (fourMomentum m p') (fourMomentum m p) := by
-    rw [minkowski_fourMomentum]
-    have h1 := real_inner_le_norm p' p
-    have h2 : m ^ 2 + ‖p'‖ * ‖p‖ ≤ particleEnergy m p' * particleEnergy m p := by
-      have hp : particleEnergy m p ^ 2 = m ^ 2 + ‖p‖ ^ 2 := by
-        rw [particleEnergy, shellEnergy_sq, add_comm]
-      have hp' : particleEnergy m p' ^ 2 = m ^ 2 + ‖p'‖ ^ 2 := by
-        rw [particleEnergy, shellEnergy_sq, add_comm]
-      refine (sq_le_sq₀ (by positivity)
-        (mul_nonneg (particleEnergy_nonneg _ _) (particleEnergy_nonneg _ _))).1 ?_
-      rw [mul_pow, hp, hp']
-      nlinarith [mul_nonneg (sq_nonneg m) (sq_nonneg (‖p'‖ - ‖p‖))]
-    linarith
-  have hs := minkowski_fourMomentum_self m p
-  have hs' := minkowski_fourMomentum_self m p'
-  have hc := minkowski_comm (fourMomentum m p) (fourMomentum m p')
-  simp only [map_sub, LinearMap.sub_apply]
-  linarith
+  rw [minkowski_sub_fourMomentum_self]
+  linarith [sq_mass_le_minkowski_fourMomentum m p p']
 
 /-- **The combined denominator**: for `p² = p'² = m²` and `q = p' - p`,
 `x D₁ + y D₂ + z D₃ = ℓ² - Δ + iε` with `ℓ = k + y q - z p`. -/
@@ -250,7 +234,7 @@ private theorem integrable_combined (hε : 0 < ε) (k : Momentum) (M' : ℝ) :
     fun_prop
   obtain ⟨C, hC⟩ := isCompact_unitTriangle.exists_bound_of_continuousOn hτc.continuousOn
   obtain ⟨B, hB⟩ := isCompact_unitTriangle.exists_bound_of_continuousOn huc.continuousOn
-  set K : ℝ := max ((2 * max B 0 + 2) / ε) 2 * (2 + 2 * C ^ 2) with hK
+  set K : ℝ := max ((2 * B + 2) / ε) 2 * (2 + 2 * C ^ 2) with hK
   set A : ℝ := ‖spatialPart c b a k‖ + ‖b 0 + ∑ i : Fin 3, (a 0 i.succ + a i.succ 0) * k i‖
     + ‖a 0 0‖ with hA
   have hmeas : Continuous fun w : ℝ × ℝ × ℝ => quadraticNumerator c b a (timeSpace w.1 k)
@@ -275,10 +259,10 @@ private theorem integrable_combined (hε : 0 < ε) (k : Momentum) (M' : ℝ) :
   have hD : 1 + t ^ 2 ≤ K * ‖((t + τ r : ℝ) : ℂ) ^ 2 - ((u r : ℂ) - ε * I)‖ := by
     have h2 := one_add_sq_norm_le_mul (v := t) (w := τ r) (hC r hw)
     rw [Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs] at h2
-    have h3 := one_add_sq_le_mul_norm_sq_sub (t := t + τ r) (u := u r) (B := max B 0)
-      ((le_abs_self _).trans ((hB r hw).trans (le_max_left _ _))) (le_max_right _ _) hε
+    have h3 := one_add_sq_le_mul_norm_sq_sub (t := t + τ r) (u := u r)
+      ((le_abs_self _).trans (hB r hw)) hε
     calc 1 + t ^ 2 ≤ (2 + 2 * C ^ 2) * (1 + (t + τ r) ^ 2) := h2
-      _ ≤ (2 + 2 * C ^ 2) * (max ((2 * max B 0 + 2) / ε) 2
+      _ ≤ (2 + 2 * C ^ 2) * (max ((2 * B + 2) / ε) 2
             * ‖((t + τ r : ℝ) : ℂ) ^ 2 - ((u r : ℂ) - ε * I)‖) :=
           mul_le_mul_of_nonneg_left h3 (by positivity)
       _ = _ := by rw [hK]; ring

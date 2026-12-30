@@ -4,6 +4,7 @@ public import PhysicsMath.CondensedMatter.QuantumSpins.GroundState
 public import PhysicsMath.CondensedMatter.QuantumSpins.LiebSchultzMattis
 public import PhysicsMath.CondensedMatter.QuantumSpins.Marshall
 public import PhysicsMath.CondensedMatter.QuantumSpins.SublatticeSinglet
+public import PhysicsMath.Mathematics.SectorMinimum
 
 /-!
 # The theorem of Lieb and Mattis
@@ -42,40 +43,7 @@ open PhysicsMath.QuantumMechanics.ManyBody PhysicsMath.Mathematics
 
 variable {Λ : Type*} [Fintype Λ] [DecidableEq Λ] {n : ℕ} {J : Λ → Λ → ℝ} {A : Finset Λ}
 
-/-! ### Singlets and the sector of `S^z = 0` -/
-
-/-- A state with total spin zero is annihilated by all three components of the total spin. -/
-private theorem totalSpin_mulVec_of_singlet {v : Config (fun _ : Λ => Fin (n + 1)) → ℂ}
-    (h : totalSpinSq n univ *ᵥ v = 0) (a : Fin 3) : totalSpin n univ a *ᵥ v = 0 := by
-  have hsum : (∑ b, totalSpin n univ b * totalSpin n univ b) *ᵥ v = 0 := h
-  have hpos : ∀ b ∈ univ, (totalSpin n univ b * totalSpin n univ b : SpinOp Λ n).PosSemidef := by
-    intro b _
-    have h := posSemidef_conjTranspose_mul_self (totalSpin n (univ : Finset Λ) b)
-    rwa [(isHermitian_totalSpin n univ b).eq] at h
-  have h1 := mulVec_eq_zero_of_sum_posSemidef hpos hsum (mem_univ a)
-  have h2 := congrArg (star v ⬝ᵥ ·) h1
-  rw [dotProduct_zero, ← mulVec_mulVec, dotProduct_mulVec] at h2
-  nth_rewrite 1 [← (isHermitian_totalSpin n (univ : Finset Λ) a).eq] at h2
-  rw [← star_mulVec, dotProduct_star_self_eq_zero] at h2
-  exact h2
-
-/-- `S^z` is `K - ∑ σ_x` if the two sublattices have `K` units each. -/
-private theorem totalSpin_two_mulVec_apply {K : ℕ} (hK : (Fintype.card Λ : ℝ) * (n / 2) = K)
-    (v : Config (fun _ : Λ => Fin (n + 1)) → ℂ) (σ : Config fun _ : Λ => Fin (n + 1)) :
-    (totalSpin n univ 2 *ᵥ v) σ = (((K : ℝ) - sectorSum σ : ℝ) : ℂ) * v σ := by
-  rw [totalSpin_two_eq_diagonal, mulVec_diagonal, ← Complex.ofReal_sum, sum_sub_distrib,
-    sum_const, card_univ, nsmul_eq_mul, hK, sectorSum, Nat.cast_sum]
-
-/-- The states with `S^z = 0` are those of the sector `K`. -/
-private theorem totalSpin_two_mulVec_eq_zero_iff {K : ℕ}
-    (hK : (Fintype.card Λ : ℝ) * (n / 2) = K) (v : Config (fun _ : Λ => Fin (n + 1)) → ℂ) :
-    totalSpin n univ 2 *ᵥ v = 0 ↔ ∀ σ, sectorSum σ ≠ K → v σ = 0 := by
-  rw [funext_iff]
-  refine forall_congr' fun σ => ?_
-  rw [totalSpin_two_mulVec_apply hK, Pi.zero_apply, mul_eq_zero, Complex.ofReal_eq_zero,
-    sub_eq_zero, Nat.cast_inj, eq_comm, or_iff_not_imp_left]
-
-/-! ### The ground state of the sector is a singlet -/
+/-! ### The complete bipartite lattice -/
 
 /-- The couplings between all pairs of the two sublattices. -/
 private def completeBipartite (A : Finset Λ) (x y : Λ) : ℝ := if x ∈ A ∧ y ∉ A then 1 else 0
@@ -127,9 +95,76 @@ private theorem two_smul_heisenberg_completeBipartite :
   rw [h']
   module
 
+/-- The sublattice singlet has the energy `-a (a + 1)` on the complete bipartite lattice. -/
+private theorem heisenberg_completeBipartite_mulVec {a : ℝ}
+    {φ : Config (fun _ : Λ => Fin (n + 1)) → ℂ}
+    (hφA : totalSpinSq n A *ᵥ φ = ((a * (a + 1) : ℝ) : ℂ) • φ)
+    (hφB : totalSpinSq n Aᶜ *ᵥ φ = ((a * (a + 1) : ℝ) : ℂ) • φ)
+    (hφ : totalSpinSq n univ *ᵥ φ = 0) :
+    heisenberg n (completeBipartite A) *ᵥ φ = ((-(a * (a + 1)) : ℝ) : ℂ) • φ := by
+  have h := congrArg (· *ᵥ φ) (two_smul_heisenberg_completeBipartite (n := n) (A := A))
+  simp only [smul_mulVec, sub_mulVec, hφ, hφA, hφB, zero_sub] at h
+  refine smul_right_injective _ (two_ne_zero' ℂ) (h.trans ?_)
+  simp only [Complex.ofReal_neg]
+  module
+
+/-- No state of the complete bipartite lattice with sublattices of equal size has an energy below
+`-a (a + 1)`, where `a` is the largest total spin of a sublattice. -/
+private theorem posSemidef_heisenberg_completeBipartite_sub (hA : Aᶜ.card = A.card) {a : ℝ}
+    (ha : a = A.card * (n / 2)) :
+    (heisenberg n (completeBipartite A) - ((-(a * (a + 1)) : ℝ) : ℂ) • 1).PosSemidef := by
+  have hsq : (totalSpinSq n (univ : Finset Λ)).PosSemidef := by
+    refine posSemidef_sum univ fun b _ => ?_
+    have h := posSemidef_conjTranspose_mul_self (totalSpin n (univ : Finset Λ) b)
+    rwa [(isHermitian_totalSpin n univ b).eq] at h
+  have h := (hsq.add (posSemidef_totalSpinSq n A)).add (posSemidef_totalSpinSq n Aᶜ)
+  rw [hA, ← ha] at h
+  have hid : heisenberg n (completeBipartite A) - ((-(a * (a + 1)) : ℝ) : ℂ) • 1
+      = (2⁻¹ : ℂ) • (totalSpinSq n univ
+        + (((a * (a + 1) : ℝ) : ℂ) • 1 - totalSpinSq n A)
+        + (((a * (a + 1) : ℝ) : ℂ) • 1 - totalSpinSq n Aᶜ)) := by
+    have h2 : heisenberg n (completeBipartite A) = (2⁻¹ : ℂ)
+        • (totalSpinSq n univ - totalSpinSq n A - totalSpinSq n Aᶜ) := by
+      rw [← two_smul_heisenberg_completeBipartite, inv_smul_smul₀ two_ne_zero]
+    rw [h2, Complex.ofReal_neg]
+    module
+  rw [hid]
+  have h4 : (2⁻¹ : ℂ) = ((2⁻¹ : ℝ) : ℂ) := by rw [Complex.ofReal_inv, Complex.ofReal_ofNat]
+  exact h.smul (h4 ▸ Complex.zero_le_real.2 (inv_nonneg.2 zero_le_two))
+
+/-- The ground state of the complete bipartite lattice in the sector `S^z = 0` is a singlet: it is
+the singlet of the two sublattice spins. -/
+private theorem totalSpinSq_mulVec_of_completeBipartite (hA : Aᶜ.card = A.card)
+    (hK : (Fintype.card Λ : ℝ) * (n / 2) = (A.card * n : ℕ)) {E : ℝ}
+    {ψ : Config (fun _ : Λ => Fin (n + 1)) → ℂ}
+    (hψ : IsSectorGroundState (heisenberg n (completeBipartite A)) A (A.card * n) E ψ)
+    (hk : ∃ σ : Config fun _ : Λ => Fin (n + 1), sectorSum σ = A.card * n) :
+    totalSpinSq n univ *ᵥ ψ = 0 := by
+  obtain ⟨φ, hφ0, hφA, hφB, hφ, hφz⟩ := exists_sublatticeSinglet n hA
+  set a : ℝ := A.card * (n / 2) with ha
+  have hsupp := (totalSpin_two_mulVec_eq_zero_iff hK φ).1 hφz
+  have hH := heisenberg_completeBipartite_mulVec hφA hφB hφ
+  have hE : E = -(a * (a + 1)) := by
+    obtain ⟨r, hr, hφr⟩ := exists_pos_star_dotProduct_self hφ0
+    obtain ⟨t, ht, hψt⟩ := exists_pos_star_dotProduct_self (hψ.ne_zero hk)
+    have h1 := hψ.lowest φ hsupp
+    rw [hH, dotProduct_smul, smul_eq_mul, hφr, ← Complex.ofReal_mul, ← Complex.ofReal_mul,
+      Complex.real_le_real] at h1
+    have h2 := (posSemidef_heisenberg_completeBipartite_sub (n := n) hA ha).dotProduct_mulVec_nonneg
+      ψ
+    rw [sub_mulVec, dotProduct_sub, smul_mulVec, one_mulVec, hψ.eigen, dotProduct_smul,
+      dotProduct_smul, smul_eq_mul, smul_eq_mul, hψt, ← Complex.ofReal_mul, ← Complex.ofReal_mul,
+      ← Complex.ofReal_sub, Complex.zero_le_real, ← sub_mul] at h2
+    have h3 := le_of_mul_le_mul_right h1 hr
+    have h4 := nonneg_of_mul_nonneg_left h2 ht
+    linarith
+  obtain ⟨c, hc⟩ := hψ.unique φ hsupp (by rw [hE, hH])
+  have hc0 : c ≠ 0 := fun h => hφ0 (by rw [hc, h, zero_smul])
+  rw [hc, mulVec_smul] at hφ
+  exact (smul_eq_zero.1 hφ).resolve_left hc0
+
 /-- **The lowest state of the sector `S^z = 0` is a singlet.** It has a positive overlap with the
-ground state of the complete bipartite lattice, which is the singlet of the two sublattice
-spins. -/
+ground state of the complete bipartite lattice, which is a singlet. -/
 private theorem totalSpinSq_mulVec_sectorGroundState [Nonempty Λ]
     (hA : Aᶜ.card = A.card) (hK : (Fintype.card Λ : ℝ) * (n / 2) = (A.card * n : ℕ)) {E : ℝ}
     {ψ : Config (fun _ : Λ => Fin (n + 1)) → ℂ}
@@ -144,60 +179,7 @@ private theorem totalSpinSq_mulVec_sectorGroundState [Nonempty Λ]
   obtain ⟨E', ψ', hψ'⟩ := exists_sectorGroundState (J := completeBipartite A) (A := A)
     (fun x y _ => completeBipartite_nonneg x y) (fun x y _ => completeBipartite_bip x y)
     (completeBipartite_preconnected hne.1 hne.2) hk
-  obtain ⟨φ, hφ0, hφA, hφB, hφ, hφz⟩ := exists_sublatticeSinglet n hA
-  set a : ℝ := A.card * (n / 2) with ha
-  have hsupp := (totalSpin_two_mulVec_eq_zero_iff hK φ).1 hφz
-  -- the singlet is the ground state of the complete bipartite lattice
-  have hH : heisenberg n (completeBipartite A) *ᵥ φ = ((-(a * (a + 1)) : ℝ) : ℂ) • φ := by
-    have h := congrArg (· *ᵥ φ) (two_smul_heisenberg_completeBipartite (n := n) (A := A))
-    simp only [smul_mulVec, sub_mulVec, hφ, hφA, hφB, zero_sub] at h
-    refine smul_right_injective _ (two_ne_zero' ℂ) (h.trans ?_)
-    simp only [Complex.ofReal_neg]
-    module
-  have hlow : (heisenberg n (completeBipartite A)
-      - ((-(a * (a + 1)) : ℝ) : ℂ) • 1).PosSemidef := by
-    have hsq : (totalSpinSq n (univ : Finset Λ)).PosSemidef := by
-      refine posSemidef_sum univ fun b _ => ?_
-      have h := posSemidef_conjTranspose_mul_self (totalSpin n (univ : Finset Λ) b)
-      rwa [(isHermitian_totalSpin n univ b).eq] at h
-    have h := (hsq.add (posSemidef_totalSpinSq n A)).add (posSemidef_totalSpinSq n Aᶜ)
-    rw [hA, ← ha] at h
-    have hid : heisenberg n (completeBipartite A) - ((-(a * (a + 1)) : ℝ) : ℂ) • 1
-        = (2⁻¹ : ℂ) • (totalSpinSq n univ
-          + (((a * (a + 1) : ℝ) : ℂ) • 1 - totalSpinSq n A)
-          + (((a * (a + 1) : ℝ) : ℂ) • 1 - totalSpinSq n Aᶜ)) := by
-      have h2 : heisenberg n (completeBipartite A) = (2⁻¹ : ℂ)
-          • (totalSpinSq n univ - totalSpinSq n A - totalSpinSq n Aᶜ) := by
-        rw [← two_smul_heisenberg_completeBipartite, inv_smul_smul₀ two_ne_zero]
-      rw [h2, Complex.ofReal_neg]
-      module
-    rw [hid]
-    have h4 : (2⁻¹ : ℂ) = ((2⁻¹ : ℝ) : ℂ) := by rw [Complex.ofReal_inv, Complex.ofReal_ofNat]
-    exact h.smul (h4 ▸ Complex.zero_le_real.2 (inv_nonneg.2 zero_le_two))
-  have hE' : E' = -(a * (a + 1)) := by
-    have hψ'0 : ψ' ≠ 0 := by
-      intro h0
-      obtain ⟨σ, hσ⟩ := hk
-      have := hψ'.sign σ hσ
-      rw [h0, Pi.zero_apply, mul_zero] at this
-      exact lt_irrefl _ this
-    obtain ⟨r, hr, hφr⟩ := exists_pos_star_dotProduct_self hφ0
-    obtain ⟨t, ht, hψt⟩ := exists_pos_star_dotProduct_self hψ'0
-    have h1 := hψ'.lowest φ hsupp
-    rw [hH, dotProduct_smul, smul_eq_mul, hφr, ← Complex.ofReal_mul, ← Complex.ofReal_mul,
-      Complex.real_le_real] at h1
-    have h2 := hlow.dotProduct_mulVec_nonneg ψ'
-    rw [sub_mulVec, dotProduct_sub, smul_mulVec, one_mulVec, hψ'.eigen, dotProduct_smul,
-      dotProduct_smul, smul_eq_mul, smul_eq_mul, hψt, ← Complex.ofReal_mul, ← Complex.ofReal_mul,
-      ← Complex.ofReal_sub, Complex.zero_le_real, ← sub_mul] at h2
-    have h3 := le_of_mul_le_mul_right h1 hr
-    have h4 := nonneg_of_mul_nonneg_left h2 ht
-    linarith
-  obtain ⟨c, hc⟩ := hψ'.unique φ hsupp (by rw [hE', hH])
-  have hc0 : c ≠ 0 := fun h => hφ0 (by rw [hc, h, zero_smul])
-  have hsing : totalSpinSq n univ *ᵥ ψ' = 0 := by
-    rw [hc, mulVec_smul] at hφ
-    exact (smul_eq_zero.1 hφ).resolve_left hc0
+  have hsing := totalSpinSq_mulVec_of_completeBipartite hA hK hψ' hk
   -- the ground state of the sector is an eigenvector of the square of the total spin
   have hcomm : ∀ M : SpinOp Λ n, (∀ b, Commute (totalSpin n univ b) M) →
       Commute (totalSpinSq n univ) M := fun M h =>
@@ -213,123 +195,13 @@ private theorem totalSpinSq_mulVec_sectorGroundState [Nonempty Λ]
   obtain ⟨μ, hμ⟩ := hψ.unique _ ((totalSpin_two_mulVec_eq_zero_iff hK _).1 hz) (by
     rw [mulVec_mulVec, ← (hcomm _ fun b => totalSpin_commute_heisenberg n J b).eq,
       ← mulVec_mulVec, hψ.eigen, mulVec_smul])
-  have hover : 0 < star ψ' ⬝ᵥ ψ := by
-    have hterm : ∀ σ, sectorSum σ = A.card * n → 0 < star (ψ' σ) * ψ σ := by
-      intro σ hσ
-      have h1 := hψ'.sign σ hσ
-      have h2 := hψ.sign σ hσ
-      have h3 := mul_pos (star_pos_iff.2 h1) h2
-      rwa [star_mul', star_marshallSign, mul_mul_mul_comm, marshallSign_mul_self, one_mul] at h3
-    obtain ⟨σ, hσ⟩ := hk
-    refine sum_pos' (fun τ _ => ?_) ⟨σ, mem_univ σ, hterm σ hσ⟩
-    by_cases h : sectorSum τ = A.card * n
-    · exact (hterm τ h).le
-    · rw [hψ.support τ h, mul_zero]
   have h0 : star ψ' ⬝ᵥ (totalSpinSq n univ *ᵥ ψ) = 0 := by
     rw [dotProduct_mulVec, ← (isHermitian_totalSpinSq n univ).eq, ← star_mulVec, hsing,
       star_zero, zero_dotProduct]
   rw [hμ, dotProduct_smul, smul_eq_mul, mul_eq_zero] at h0
-  rw [hμ, h0.resolve_right hover.ne', zero_smul]
+  rw [hμ, h0.resolve_right (hψ'.star_dotProduct_pos hψ hk).ne', zero_smul]
 
 /-! ### All other sectors -/
-
-/-- A state with `S^z = m ≠ 0` can be moved towards `S^z = 0`: the ladder operator in that
-direction does not annihilate it. -/
-private theorem ladder_mulVec_ne_zero {w : Config (fun _ : Λ => Fin (n + 1)) → ℂ} {m e : ℝ}
-    (he : e ^ 2 = 1) (hem : e * m < 0) (hw : w ≠ 0)
-    (hz : totalSpin n univ 2 *ᵥ w = (m : ℂ) • w) :
-    (totalSpin n univ 0 + (Complex.I * e) • totalSpin n univ 1) *ᵥ w ≠ 0 := by
-  intro h
-  set X := totalSpin n (univ : Finset Λ) 0 with hX
-  set Y := totalSpin n (univ : Finset Λ) 1 with hY
-  set Z := totalSpin n (univ : Finset Λ) 2 with hZ
-  have hcomm : X * Y - Y * X = Complex.I • Z := totalSpin_lie₀₁ n univ
-  have he' : (e : ℂ) * e = 1 := by rw [← Complex.ofReal_mul, ← sq, he, Complex.ofReal_one]
-  have hprod : (X - (Complex.I * e) • Y) * (X + (Complex.I * e) • Y)
-      = X * X + Y * Y - (e : ℂ) • Z := by
-    have h1 : (X - (Complex.I * e) • Y) * (X + (Complex.I * e) • Y)
-        = X * X + Y * Y + (Complex.I * e) • (X * Y - Y * X) := by
-      have h2 : (Complex.I * e) * (Complex.I * e) = -1 := by
-        linear_combination (e : ℂ) * e * Complex.I_sq - he'
-      simp only [sub_mul, mul_add, smul_mul_assoc, mul_smul_comm, smul_smul, h2, neg_one_smul,
-        smul_sub]
-      abel
-    have h3 : (Complex.I * e) * Complex.I = -e := by
-      linear_combination (e : ℂ) * Complex.I_sq
-    rw [h1, hcomm, smul_smul, h3, neg_smul, ← sub_eq_add_neg]
-  have h0 := congrArg (fun u => star w ⬝ᵥ ((X - (Complex.I * e) • Y) *ᵥ u)) h
-  rw [mulVec_zero, dotProduct_zero, mulVec_mulVec, hprod, sub_mulVec, add_mulVec, smul_mulVec,
-    hz, smul_smul] at h0
-  have hsq : ∀ M : SpinOp Λ n, M.IsHermitian → 0 ≤ star w ⬝ᵥ ((M * M) *ᵥ w) := by
-    intro M hM
-    have h := (posSemidef_conjTranspose_mul_self M).dotProduct_mulVec_nonneg w
-    rwa [hM.eq] at h
-  have h1 := add_nonneg (hsq X (isHermitian_totalSpin n _ 0))
-    (hsq Y (isHermitian_totalSpin n _ 1))
-  rw [dotProduct_sub, dotProduct_add, dotProduct_smul, smul_eq_mul, sub_eq_zero] at h0
-  rw [h0] at h1
-  obtain ⟨r, hr, hwr⟩ := exists_pos_star_dotProduct_self hw
-  rw [hwr, ← Complex.ofReal_mul, ← Complex.ofReal_mul, Complex.zero_le_real] at h1
-  exact (nonneg_of_mul_nonneg_left h1 hr).not_gt hem
-
-/-- The ladder operator `S^x + i e S^y` changes `S^z` by `e = ±1`. -/
-private theorem totalSpin_two_mulVec_ladder {w : Config (fun _ : Λ => Fin (n + 1)) → ℂ}
-    {m e : ℝ} (he : e ^ 2 = 1) (hz : totalSpin n univ 2 *ᵥ w = (m : ℂ) • w) :
-    totalSpin n univ 2 *ᵥ ((totalSpin n univ 0 + (Complex.I * e) • totalSpin n univ 1) *ᵥ w)
-      = ((m + e : ℝ) : ℂ)
-        • ((totalSpin n univ 0 + (Complex.I * e) • totalSpin n univ 1) *ᵥ w) := by
-  set X := totalSpin n (univ : Finset Λ) 0 with hX
-  set Y := totalSpin n (univ : Finset Λ) 1 with hY
-  set Z := totalSpin n (univ : Finset Λ) 2 with hZ
-  have h20 : Z * X - X * Z = Complex.I • Y := totalSpin_lie₂₀ n univ
-  have h12 : Y * Z - Z * Y = Complex.I • X := totalSpin_lie₁₂ n univ
-  have he' : (e : ℂ) * e = 1 := by rw [← Complex.ofReal_mul, ← sq, he, Complex.ofReal_one]
-  have hcomm : Z * (X + (Complex.I * e) • Y)
-      = (X + (Complex.I * e) • Y) * Z + (e : ℂ) • (X + (Complex.I * e) • Y) := by
-    have hZX : Z * X = X * Z + Complex.I • Y := by rw [← h20, add_sub_cancel]
-    have hZY : Z * Y = Y * Z - Complex.I • X := by rw [← h12, sub_sub_cancel]
-    rw [mul_add, add_mul, mul_smul_comm, smul_mul_assoc, hZX, hZY, smul_sub, smul_add, smul_smul,
-      smul_smul]
-    have h1 : (Complex.I * e) * Complex.I = -e := by linear_combination (e : ℂ) * Complex.I_sq
-    have h2 : (e : ℂ) * (Complex.I * e) = Complex.I := by linear_combination Complex.I * he'
-    rw [h1, h2]
-    module
-  rw [mulVec_mulVec, hcomm, add_mulVec, ← mulVec_mulVec, hz, mulVec_smul, smul_mulVec,
-    Complex.ofReal_add, add_smul]
-
-/-- A state with `S^z = e d`, `d ≥ 0`, of the energy `E` is moved by `d` steps to a nonzero state
-with `S^z = 0` and the same energy. -/
-private theorem exists_ladder_to_zero {H : SpinOp Λ n} (hH : ∀ a, Commute (totalSpin n univ a) H)
-    {E e : ℝ} (he : e ^ 2 = 1) (d : ℕ) {w : Config (fun _ : Λ => Fin (n + 1)) → ℂ} (hw : w ≠ 0)
-    (hE : H *ᵥ w = (E : ℂ) • w) (hz : totalSpin n univ 2 *ᵥ w = ((e * d : ℝ) : ℂ) • w) :
-    ∃ u, u ≠ 0 ∧ H *ᵥ u = (E : ℂ) • u ∧ totalSpin n univ 2 *ᵥ u = 0
-      ∧ u = ((totalSpin n univ 0 - (Complex.I * e) • totalSpin n univ 1) ^ d) *ᵥ w := by
-  induction d generalizing w with
-  | zero =>
-    refine ⟨w, hw, hE, ?_, by rw [pow_zero, one_mulVec]⟩
-    rw [hz, Nat.cast_zero, mul_zero, Complex.ofReal_zero, zero_smul]
-  | succ d ih =>
-    set L := totalSpin n (univ : Finset Λ) 0 - (Complex.I * e) • totalSpin n univ 1 with hL
-    have hL' : L = totalSpin n univ 0 + (Complex.I * ((-e : ℝ) : ℂ)) • totalSpin n univ 1 := by
-      rw [hL, Complex.ofReal_neg, mul_neg, neg_smul, ← sub_eq_add_neg]
-    have he' : (-e) ^ 2 = 1 := by rw [neg_sq, he]
-    have h0 : L *ᵥ w ≠ 0 := by
-      rw [hL']
-      refine ladder_mulVec_ne_zero he' ?_ hw hz
-      have : -e * (e * ((d + 1 : ℕ) : ℝ)) = -((d : ℝ) + 1) := by
-        rw [Nat.cast_add_one]
-        linear_combination -((d : ℝ) + 1) * he
-      rw [this]
-      exact neg_neg_of_pos (by positivity)
-    have hzL : totalSpin n univ 2 *ᵥ (L *ᵥ w) = ((e * d : ℝ) : ℂ) • (L *ᵥ w) := by
-      rw [hL']
-      refine (totalSpin_two_mulVec_ladder he' hz).trans ?_
-      rw [show e * ((d + 1 : ℕ) : ℝ) + -e = e * d by rw [Nat.cast_add_one]; ring]
-    have hEL : H *ᵥ (L *ᵥ w) = (E : ℂ) • (L *ᵥ w) := by
-      have hc : Commute L H := (hH 0).sub_left ((hH 1).smul_left _)
-      rw [mulVec_mulVec, ← hc.eq, ← mulVec_mulVec, hE, mulVec_smul]
-    obtain ⟨u, hu, hEu, hzu, huw⟩ := ih h0 hEL hzL
-    exact ⟨u, hu, hEu, hzu, by rw [huw, mulVec_mulVec, ← pow_succ]⟩
 
 /-! ### The theorem -/
 
@@ -387,6 +259,33 @@ private theorem eq_energy_of_sector {K : ℕ} (hK : (Fintype.card Λ : ℝ) * (n
       rw [star_mulVec, ← dotProduct_mulVec, hadj, hRu, dotProduct_zero]
     exact hu (dotProduct_star_self_eq_zero.1 h0))⟩
 
+/-- Every eigenvector with an energy of at most that of a singlet ground state `ψ` of the sector
+`S^z = 0` is a multiple of `ψ`. -/
+private theorem eq_of_energy_le {K : ℕ} (hK : (Fintype.card Λ : ℝ) * (n / 2) = K)
+    {H : SpinOp Λ n} (hH : ∀ a, Commute (totalSpin n univ a) H) {E E' : ℝ}
+    {ψ v : Config (fun _ : Λ => Fin (n + 1)) → ℂ} (hψ : IsSectorGroundState H A K E ψ)
+    (hsing : totalSpinSq n univ *ᵥ ψ = 0) (hv : v ≠ 0) (hE' : E' ≤ E)
+    (hHv : H *ᵥ v = (E' : ℂ) • v) : E' = E ∧ ∃ c : ℂ, v = c • ψ := by
+  set P : ℕ → Config (fun _ : Λ => Fin (n + 1)) → ℂ :=
+    fun k σ => if sectorSum σ = k then v σ else 0 with hP
+  have hPsupp : ∀ k σ, sectorSum σ ≠ k → P k σ = 0 := fun k σ h => ite_eq_right h
+  have hPH : ∀ k, H *ᵥ P k = (E' : ℂ) • P k := fun k =>
+    mulVec_ite_eq_smul_of_iff (r := fun σ => sectorSum σ = k) (fun σ τ h => by
+      rw [sectorSum_eq_of_commute (hH 2) h]) hHv
+  have hlevel : ∀ k, P k ≠ 0 → E' = E ∧ k = K := fun k h =>
+    eq_energy_of_sector hK hH hψ hsing hE' h (hPsupp k) (hPH k)
+  obtain ⟨σ, hσ⟩ := Function.ne_iff.1 hv
+  have hPσ : P (sectorSum σ) ≠ 0 := fun h => by
+    have := congrFun h σ
+    rw [hP] at this
+    exact hσ (by simpa using this)
+  have hEE := (hlevel _ hPσ).1
+  refine ⟨hEE, hψ.unique v (fun τ hτ => ?_) (hEE ▸ hHv)⟩
+  by_contra h
+  refine hτ (hlevel _ fun h0 => h ?_).2
+  have := congrFun h0 τ
+  simpa [hP] using this
+
 /-- **Lieb–Mattis**: the Heisenberg antiferromagnet on a connected lattice with two sublattices of
 equal size, coupled only with each other, has a unique ground state. It has total spin zero, and
 its coefficients are those of the sector `S^z = 0` with the signs of Marshall. -/
@@ -415,82 +314,12 @@ theorem liebMattis (hJ : ∀ x y, x ≠ y → 0 ≤ J x y)
     rcases isEmpty_or_nonempty Λ with h | h
     · rw [totalSpinSq_eq_sum, univ_eq_empty, sum_empty, zero_mulVec]
     · exact totalSpinSq_mulVec_sectorGroundState hA hK hψ₀ hk
-  have hψ0 : ψ₀ ≠ 0 := by
-    intro h0
-    obtain ⟨σ, hσ⟩ := hk
-    have := hψ₀.sign σ hσ
-    rw [h0, Pi.zero_apply, mul_zero] at this
-    exact lt_irrefl _ this
-  -- every eigenvector with energy at most `E` is a multiple of `ψ₀`
-  have key : ∀ (E' : ℝ) (v : Config (fun _ : Λ => Fin (n + 1)) → ℂ), v ≠ 0 → E' ≤ E →
-      heisenberg n J *ᵥ v = (E' : ℂ) • v → E' = E ∧ ∃ c : ℂ, v = c • ψ₀ := by
-    intro E' v hv hE' hHv
-    set P : ℕ → Config (fun _ : Λ => Fin (n + 1)) → ℂ :=
-      fun k σ => if sectorSum σ = k then v σ else 0 with hP
-    have hPsupp : ∀ k σ, sectorSum σ ≠ k → P k σ = 0 := fun k σ h => ite_eq_right h
-    have hPH : ∀ k, heisenberg n J *ᵥ P k = (E' : ℂ) • P k := by
-      intro k
-      -- the Hamiltonian commutes with the projection onto a sector
-      have hcomm : ∀ σ τ, heisenberg n J σ τ ≠ 0 → sectorSum σ = sectorSum τ := by
-        intro σ τ h
-        have hz := congrFun (congrFun (totalSpin_commute_heisenberg n J 2).eq σ) τ
-        rw [totalSpin_two_eq_diagonal, diagonal_mul, mul_diagonal, mul_comm] at hz
-        have h' := mul_left_cancel₀ h hz
-        rw [← Complex.ofReal_sum, ← Complex.ofReal_sum, Complex.ofReal_inj, sum_sub_distrib,
-          sum_sub_distrib, sub_right_inj, ← Nat.cast_sum, ← Nat.cast_sum, Nat.cast_inj] at h'
-        exact h'
-      funext σ
-      have h : (heisenberg n J *ᵥ P k) σ
-          = if sectorSum σ = k then (heisenberg n J *ᵥ v) σ else 0 := by
-        rw [mulVec, mulVec, dotProduct, dotProduct]
-        split_ifs with hσ <;> [refine sum_congr rfl fun τ _ => ?_;
-          refine sum_eq_zero fun τ _ => ?_]
-        all_goals
-          rcases eq_or_ne (heisenberg n J σ τ) 0 with h0 | h0
-          · simp only [h0, zero_mul]
-          simp only [hP, ← hcomm σ τ h0, hσ, ite_true, ite_false, mul_zero]
-      rw [h, hHv, Pi.smul_apply, Pi.smul_apply]
-      simp only [hP, smul_ite, smul_zero]
-    have hlevel : ∀ k, P k ≠ 0 → E' = E ∧ k = K := fun k h =>
-      eq_energy_of_sector hK hH hψ₀ hsing hE' h (hPsupp k) (hPH k)
-    obtain ⟨σ, hσ⟩ := Function.ne_iff.1 hv
-    have hPσ : P (sectorSum σ) ≠ 0 := fun h => by
-      have := congrFun h σ
-      rw [hP] at this
-      exact hσ (by simpa using this)
-    have hEE := (hlevel _ hPσ).1
-    refine ⟨hEE, hψ₀.unique v (fun τ hτ => ?_) (hEE ▸ hHv)⟩
-    by_contra h
-    refine hτ (hlevel _ fun h0 => h ?_).2
-    have := congrFun h0 τ
-    simpa [hP] using this
-  -- normalization
-  obtain ⟨r, hr, hr2⟩ : ∃ r : ℝ, 0 < r ∧ (r : ℂ) * r * (star ψ₀ ⬝ᵥ ψ₀) = 1 := by
-    obtain ⟨t, ht, hψt⟩ := exists_pos_star_dotProduct_self hψ0
-    refine ⟨(√t)⁻¹, inv_pos.2 (Real.sqrt_pos.2 ht), ?_⟩
-    rw [hψt, ← Complex.ofReal_mul, ← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt ht.le,
-      inv_mul_cancel₀ ht.ne', Complex.ofReal_one]
-  have hrc : (0 : ℂ) < r := Complex.zero_lt_real.2 hr
-  refine ⟨E, (r : ℂ) • ψ₀, ⟨?_, ?_, ?_, ?_⟩, ?_, fun σ hσ => ?_, fun σ hσ => ?_⟩
-  · rw [star_smul, smul_dotProduct, dotProduct_smul, smul_smul, smul_eq_mul, Complex.star_def,
-      Complex.conj_ofReal, hr2]
-  · rw [mulVec_smul, hψ₀.eigen, smul_comm]
-  · have hHerm : (heisenberg n J - (E : ℂ) • 1).IsHermitian :=
-      (isHermitian_heisenberg n J).sub (isHermitian_one.smul (Complex.conj_ofReal _))
-    refine posSemidef_of_forall_eigenvalue_nonneg hHerm fun μ v hv h => ?_
-    rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_iff_eq_add, ← add_smul,
-      ← Complex.ofReal_add] at h
-    by_contra hμ
-    have := (key (μ + E) v hv (by linarith [not_le.1 hμ]) h).1
-    exact hμ (by linarith)
-  · intro v hv
-    rcases eq_or_ne v 0 with h0 | h0
-    · exact ⟨0, by rw [h0, zero_smul]⟩
-    obtain ⟨-, c, hc⟩ := key E v h0 le_rfl hv
-    exact ⟨c / r, by rw [hc, smul_smul, div_mul_cancel₀ _ hrc.ne']⟩
+  obtain ⟨r, hr, hψ⟩ := exists_isUniqueGroundState_of_forall_le (isHermitian_heisenberg n J)
+    (hψ₀.ne_zero hk) hψ₀.eigen fun _ _ hv hE' hHv => eq_of_energy_le hK hH hψ₀ hsing hv hE' hHv
+  refine ⟨E, (r : ℂ) • ψ₀, hψ, ?_, fun σ hσ => ?_, fun σ hσ => ?_⟩
   · rw [mulVec_smul, hsing, smul_zero]
   · rw [Pi.smul_apply, smul_eq_mul, mul_left_comm]
-    exact mul_pos hrc (hψ₀.sign σ hσ)
+    exact mul_pos (Complex.zero_lt_real.2 hr) (hψ₀.sign σ hσ)
   · rw [Pi.smul_apply, hψ₀.support σ hσ, smul_zero]
 
 /-! ### The antiferromagnetic chain -/

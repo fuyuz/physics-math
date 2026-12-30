@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.LinearAlgebra.CrossProduct
-public import PhysicsMath.Mathematics.PauliMatrices
+public import PhysicsMath.Mathematics.SigmaDot
 public import PhysicsMath.CondensedMatter.ChernInsulators.Basic
 
 /-!
@@ -49,25 +49,23 @@ open scoped Real ComplexConjugate ContDiff Topology
 noncomputable def pauliVector (v : Fin 3 → ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![(v 2 : ℂ), v 0 - I * v 1; v 0 + I * v 1, -(v 2 : ℂ)]
 
-/-- `v · σ` in terms of the Pauli matrices `pauliSigma` of `Mathematics/PauliMatrices.lean`. -/
-theorem pauliVector_eq_sum (v : Fin 3 → ℝ) : pauliVector v = ∑ i, (v i : ℂ) • pauliSigma i := by
+/-- `v · σ` is the matrix `sigmaDot v` of `Mathematics/SigmaDot.lean`. -/
+theorem pauliVector_eq_sigmaDot (v : Fin 3 → ℝ) : pauliVector v = sigmaDot v := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [pauliVector, pauliSigma, Fin.sum_univ_three, mul_comm I, sub_eq_add_neg]
+    simp [sigmaDot, pauliVector, pauliSigma, Fin.sum_univ_three, mul_comm I, sub_eq_add_neg]
+
+/-- `v · σ` in terms of the Pauli matrices `pauliSigma` of `Mathematics/PauliMatrices.lean`. -/
+theorem pauliVector_eq_sum (v : Fin 3 → ℝ) : pauliVector v = ∑ i, (v i : ℂ) • pauliSigma i :=
+  pauliVector_eq_sigmaDot v
 
 theorem isHermitian_pauliVector (v : Fin 3 → ℝ) : (pauliVector v).IsHermitian := by
-  refine Matrix.IsHermitian.ext fun i j => ?_
-  fin_cases i <;> fin_cases j <;> simp [pauliVector, sub_eq_add_neg]
+  rw [pauliVector_eq_sigmaDot]
+  exact conjTranspose_sigmaDot v
 
 theorem pauliVector_mul_self (v : Fin 3 → ℝ) :
     pauliVector v * pauliVector v = ((∑ i, v i ^ 2 : ℝ) : ℂ) • 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [pauliVector, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_three]
-  all_goals ring_nf
-  all_goals
-    rw [I_sq]
-    ring
+  rw [pauliVector_eq_sigmaDot, sigmaDot_mul_self, radiusSq]
 
 /-- The **two-band Bloch Hamiltonian** `H(k) = d(k) · σ`. -/
 noncomputable def twoBandHamiltonian (d : ℝ × ℝ → Fin 3 → ℝ) (k : ℝ × ℝ) :

@@ -87,24 +87,37 @@ private theorem slash_diracGamma (E : ℝ) (p : Momentum) :
     fromBlocks_smul, fromBlocks_add, smul_zero, add_zero, zero_add]
   congr 1 <;> push_cast <;> module
 
-private theorem sqrt_sq_energy_add {m : ℝ} (hm : 0 < m) (p : Momentum) :
+private theorem sqrt_sq_energy_add {m : ℝ} {p : Momentum} (h : 0 < particleEnergy m p + m) :
     (√(particleEnergy m p + m) : ℂ) ^ 2 = particleEnergy m p + m ∧
       (√(particleEnergy m p + m) : ℂ) ≠ 0 := by
-  have h : 0 < particleEnergy m p + m :=
-    add_pos_of_nonneg_of_pos (particleEnergy_nonneg _ _) hm
   constructor
   · rw [← ofReal_pow, Real.sq_sqrt h.le, ofReal_add]
   · exact ofReal_ne_zero.2 (Real.sqrt_pos.2 h).ne'
 
 private theorem energy_sq (m : ℝ) (p : Momentum) :
     (particleEnergy m p : ℂ) ^ 2 = ((‖p‖ ^ 2 : ℝ) : ℂ) + (m : ℂ) ^ 2 := by
-  rw [← ofReal_pow, ← ofReal_pow, ← ofReal_add, particleEnergy, shellEnergy_sq]
+  rw [← ofReal_pow, ← ofReal_pow, ← ofReal_add, particleEnergy_sq, add_comm]
+
+private theorem energy_add_pos {m : ℝ} (hm : 0 < m) (p : Momentum) :
+    0 < particleEnergy m p + m :=
+  add_pos_of_nonneg_of_pos (particleEnergy_nonneg _ _) hm
 
 /-- **The spinor solves the Dirac equation** `(p̸ - m) u = 0`. -/
-theorem slash_mulVec_boostedSpinor {m : ℝ} (hm : 0 < m) (p : Momentum) (ξ : Fin 2 → ℂ) :
+theorem slash_mulVec_boostedSpinor (m : ℝ) (p : Momentum) (ξ : Fin 2 → ℂ) :
     slash diracGamma (fourMomentum m p) *ᵥ boostedSpinor m p ξ
       = (m : ℂ) • boostedSpinor m p ξ := by
-  obtain ⟨hs, hs0⟩ := sqrt_sq_energy_add hm p
+  have h0 : 0 ≤ particleEnergy m p + m := by
+    have h : |m| ≤ particleEnergy m p := by
+      refine abs_le_of_sq_le_sq ?_ (particleEnergy_nonneg _ _)
+      rw [particleEnergy_sq]
+      exact le_add_of_nonneg_right (sq_nonneg _)
+    linarith [neg_abs_le m]
+  rcases h0.eq_or_lt with h | h
+  · -- the spinor vanishes
+    have : boostedSpinor m p ξ = 0 := by
+      simp [boostedSpinor, ← h]
+    rw [this, mulVec_zero, smul_zero]
+  obtain ⟨hs, hs0⟩ := sqrt_sq_energy_add h
   have hE := energy_sq m p
   rw [fourMomentum_eq_timeSpace, slash_diracGamma, boostedSpinor, fromBlocks_mulVec]
   set s : ℂ := (√(particleEnergy m p + m) : ℂ) with hsdef
@@ -174,17 +187,15 @@ private theorem diracBar_gamma_succ (i : Fin 3) :
       = fromBlocks 0 (pauliSigma i) (pauliSigma i) 0 := by
     rw [diracGamma_zero, diracGamma_succ, spatialGamma, fromBlocks_multiply]
     simp
-  obtain ⟨_, hs0⟩ := sqrt_sq_energy_add hm (-((2 : ℝ)⁻¹ • q))
+  obtain ⟨_, hs0⟩ := sqrt_sq_energy_add (energy_add_pos hm (-((2 : ℝ)⁻¹ • q)))
   rw [boostedSpinor, boostedSpinor, particleEnergy_frame, diracBar_blocks h]
   set s : ℂ := (√(particleEnergy m (-((2 : ℝ)⁻¹ • q)) + m) : ℂ) with hs
   have hstar : star s = s := conj_ofReal _
   set Q : Matrix (Fin 2) (Fin 2) ℂ := sigmaDot q.ofLp with hQ
   have hp : sigmaDot ((2 : ℝ)⁻¹ • q).ofLp = (2 : ℂ)⁻¹ • Q := by
-    simp only [hQ, sigmaDot, Finset.smul_sum, smul_smul, PiLp.smul_apply, smul_eq_mul,
-      ofReal_mul, ofReal_inv, ofReal_ofNat]
+    rw [WithLp.ofLp_smul, sigmaDot_smul, ofReal_inv, ofReal_ofNat]
   have hp' : sigmaDot (-((2 : ℝ)⁻¹ • q)).ofLp = -((2 : ℂ)⁻¹ • Q) := by
-    rw [← hp]
-    simp only [sigmaDot, PiLp.neg_apply, ofReal_neg, neg_smul, Finset.sum_neg_distrib]
+    rw [WithLp.ofLp_neg, sigmaDot_neg, hp]
   have hQH : Qᴴ = Q := conjTranspose_sigmaDot _
   have hl : star (s⁻¹ • ((((2 : ℂ)⁻¹ • Q)) *ᵥ ξ')) = s⁻¹ • (star ξ' ᵥ* ((2 : ℂ)⁻¹ • Q)) := by
     rw [star_smul, star_inv₀, hstar, star_mulVec, conjTranspose_smul, hQH, star_inv₀,
@@ -215,7 +226,7 @@ private theorem diracBar_time_parts :
     simp
   have h1 : diracGamma 0 * (1 : Matrix SpinorIndex SpinorIndex ℂ) = fromBlocks 1 0 0 (-1) := by
     rw [Matrix.mul_one, diracGamma_zero]
-  obtain ⟨hs2, hs0⟩ := sqrt_sq_energy_add hm (-((2 : ℝ)⁻¹ • q))
+  obtain ⟨hs2, hs0⟩ := sqrt_sq_energy_add (energy_add_pos hm (-((2 : ℝ)⁻¹ • q)))
   have hE := energy_sq m (-((2 : ℝ)⁻¹ • q))
   set p : Momentum := -((2 : ℝ)⁻¹ • q) with hpdef
   have hp' : (2 : ℝ)⁻¹ • q = -p := by rw [hpdef, neg_neg]
@@ -226,7 +237,7 @@ private theorem diracBar_time_parts :
   have hSS : S * S = ((‖p‖ ^ 2 : ℝ) : ℂ) • 1 := by
     rw [hS, sigmaDot_mul_self, radiusSq_momentum]
   have hn : sigmaDot (-p).ofLp = -S := by
-    simp only [hS, sigmaDot, PiLp.neg_apply, ofReal_neg, neg_smul, Finset.sum_neg_distrib]
+    rw [WithLp.ofLp_neg, sigmaDot_neg]
   have hl : star (s⁻¹ • ((-S) *ᵥ ξ')) = -(s⁻¹ • (star ξ' ᵥ* S)) := by
     rw [star_smul, star_inv₀, hstar, star_mulVec, conjTranspose_neg, hS,
       conjTranspose_sigmaDot, vecMul_neg, smul_neg]
@@ -249,13 +260,14 @@ private theorem diracBar_time_parts :
     dotProduct_neg, neg_neg, ← hS, upper, lower]
   constructor <;> ring
 
+omit hm in
 private theorem solves_frame :
     slash diracGamma (fourMomentum m (-((2 : ℝ)⁻¹ • q)))
         *ᵥ boostedSpinor m (-((2 : ℝ)⁻¹ • q)) ξ
       = (m : ℂ) • boostedSpinor m (-((2 : ℝ)⁻¹ • q)) ξ ∧
     slash diracGamma (fourMomentum m ((2 : ℝ)⁻¹ • q)) *ᵥ boostedSpinor m ((2 : ℝ)⁻¹ • q) ξ'
       = (m : ℂ) • boostedSpinor m ((2 : ℝ)⁻¹ • q) ξ' :=
-  ⟨slash_mulVec_boostedSpinor hm _ _, slash_mulVec_boostedSpinor hm _ _⟩
+  ⟨slash_mulVec_boostedSpinor _ _ _, slash_mulVec_boostedSpinor _ _ _⟩
 
 /-- **The space components**:
 `ū' [F₁ γ^i + F₂ i σ^iν q_ν/2m] u = (F₁ + F₂) ξ'† i (σ × 𝐪)^i ξ`. -/
@@ -269,8 +281,8 @@ theorem diracBar_spatial (F₁ F₂ : ℂ) (i : Fin 3) :
       = (F₁ + F₂) * (star ξ' ⬝ᵥ (I • ((q (i + 2) : ℂ) • pauliSigma (i + 1)
           - (q (i + 1) : ℂ) • pauliSigma (i + 2))) *ᵥ ξ) := by
   intro p p'
-  have g := two_mul_diracBar_gamma isGammaFamily_diracGamma (solves_frame hm q ξ ξ').1
-    (solves_frame hm q ξ ξ').2 i.succ
+  have g := two_mul_diracBar_gamma isGammaFamily_diracGamma (solves_frame (m := m) q ξ ξ').1
+    (solves_frame (m := m) q ξ ξ').2 i.succ
   have hP : fourMomentum m p i.succ + fourMomentum m p' i.succ = 0 := by
     have t : ∀ r : Momentum, fourMomentum m r i.succ = r i := fun r => by
       fin_cases i <;> simp [fourMomentum]
@@ -291,8 +303,8 @@ theorem diracBar_time (F₁ F₂ : ℂ) :
           (boostedSpinor m p ξ)
       = 2 * m * (F₁ + (momentumTransfer m p p' : ℂ) / (4 * m ^ 2) * F₂) * (star ξ' ⬝ᵥ ξ) := by
   intro p p'
-  have g := two_mul_diracBar_gamma isGammaFamily_diracGamma (solves_frame hm q ξ ξ').1
-    (solves_frame hm q ξ ξ').2 0
+  have g := two_mul_diracBar_gamma isGammaFamily_diracGamma (solves_frame (m := m) q ξ ξ').1
+    (solves_frame (m := m) q ξ ξ').2 0
   obtain ⟨h0, h1⟩ := diracBar_time_parts hm q ξ ξ'
   have hP : ∀ r : Momentum, fourMomentum m r 0 = particleEnergy m r := fun r => by
     simp [fourMomentum]
@@ -328,8 +340,8 @@ theorem vertexCorrection_spatial (e M Λ : ℝ) {ε : ℝ} (hε : 0 < ε) (i : F
           + formFactorTwo (e ^ 2 / (4 * π)) m M Λ ε (-‖q‖ ^ 2))
         * (star ξ' ⬝ᵥ (I • ((q (i + 2) : ℂ) • pauliSigma (i + 1)
           - (q (i + 1) : ℂ) • pauliSigma (i + 2))) *ᵥ ξ) := by
-  rw [vertexCorrection_eq isGammaFamily_diracGamma e hm.ne' M Λ hε _ _
-    (solves_frame hm q ξ ξ').1 (solves_frame hm q ξ ξ').2, momentumTransfer_frame]
+  rw [vertexCorrection_eq isGammaFamily_diracGamma e m M Λ hε _ _
+    (solves_frame q ξ ξ').1 (solves_frame q ξ ξ').2, momentumTransfer_frame]
   exact diracBar_spatial hm q ξ ξ' _ _ i
 
 end frame
