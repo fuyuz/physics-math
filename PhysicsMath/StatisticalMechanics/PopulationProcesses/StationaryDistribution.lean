@@ -145,93 +145,18 @@ conserved and `c*` is complex balanced. It is a probability distribution for `M 
 theorem isStationaryDistribution_productDistribution [Fintype ρ] [DecidableEq σ]
     (hN : IsConservedMass N m) (hbal : N.IsComplexBalanced cs) (hV : V ≠ 0) :
     IsStationaryDistribution (countingRates N V (massStates m M))
-      (productDistribution V cs (massStates m M)) := by
-  obtain ⟨S, hS⟩ : ∃ S, S = massStates m M := ⟨_, rfl⟩
-  rw [← hS]
-  intro i
-  set Z := ∑ k ∈ S, productWeight V cs k with hZ
-  have hclosed : ∀ k ∈ S, ∀ r, reactionRate N V k r ≠ 0 → jump N r k ∈ S := fun k hk r hr =>
-    hS ▸ jump_mem_massStates hN (hS ▸ hk) hr
-  -- the loss
-  have hout : ∑ j, countingRates N V S i j = ∑ r, reactionRate N V i.1 r := by
-    unfold countingRates
-    rw [sum_comm]
-    refine sum_congr rfl fun r _ => ?_
-    by_cases h : reactionRate N V i.1 r = 0
-    · simp [h]
-    rw [sum_eq_single (⟨_, hclosed i.1 i.2 r h⟩ : S)]
-    · rw [ite_eq_left rfl]
-    · exact fun b _ hb => ite_eq_right fun e => hb (Subtype.ext e)
-    · exact fun hn => absurd (mem_univ _) hn
-  -- the gain
-  have hin : ∑ j : S, productWeight V cs j.1 * countingRates N V S j i
-      = ∑ r, if ∀ s, N.product r s ≤ i.1 s then
-          reactionRate N V (fun s => i.1 s - N.product r s + N.reactant r s) r
-            * productWeight V cs (fun s => i.1 s - N.product r s + N.reactant r s) else 0 := by
-    simp only [countingRates, mul_sum]
-    rw [sum_comm]
-    refine sum_congr rfl fun r _ => ?_
-    have hsource : ∀ j : σ → ℕ, reactionRate N V j r ≠ 0 → i.1 = jump N r j →
-        (∀ s, N.product r s ≤ i.1 s)
-          ∧ j = fun s => i.1 s - N.product r s + N.reactant r s := by
-      intro j hj e
-      have hle := reactant_le_of_reactionRate_ne_zero hj
-      have he : ∀ s, i.1 s = j s - N.reactant r s + N.product r s := fun s => congrFun e s
-      refine ⟨fun s => by rw [he s]; exact Nat.le_add_left _ _, funext fun s => ?_⟩
-      have := hle s
-      have := he s
-      omega
-    split_ifs with h
-    · set k : σ → ℕ := fun s => i.1 s - N.product r s + N.reactant r s with hk
-      have hjump : jump N r k = i.1 := funext fun s => by
-        have := h s
-        simp only [jump, hk]
-        omega
-      by_cases h0 : reactionRate N V k r = 0
-      · rw [h0, zero_mul]
-        refine sum_eq_zero fun j _ => ?_
-        split_ifs with e
-        · by_cases hj : reactionRate N V j.1 r = 0
-          · rw [hj, mul_zero]
-          · exact absurd ((hsource j.1 hj e).2 ▸ h0) hj
-        · exact mul_zero _
-      -- the state before the reaction belongs to the states
-      have hkS : k ∈ S := by
-        have hi : i.1 ∈ massStates m M := hS ▸ i.2
-        rw [mem_massStates hN.1] at hi
-        rw [hS, mem_massStates hN.1]
-        have hle := reactant_le_of_reactionRate_ne_zero h0
-        have hmass : ∑ s, m s * (jump N r k s : ℝ) = ∑ s, m s * (k s : ℝ) := by
-          simp only [cast_jump hle, mul_add, sum_add_distrib, hN.2 r, add_zero]
-        rw [← hmass, hjump]
-        exact hi
-      rw [sum_eq_single (⟨k, hkS⟩ : S)]
-      · rw [ite_eq_left hjump.symm, mul_comm]
-      · intro b _ hb
-        split_ifs with e
-        · by_cases hj : reactionRate N V b.1 r = 0
-          · rw [hj, mul_zero]
-          · exact absurd (Subtype.ext (hsource b.1 hj e).2) hb
-        · exact mul_zero _
-      · exact fun hn => absurd (mem_univ _) hn
-    · refine sum_eq_zero fun j _ => ?_
-      split_ifs with e
-      · by_cases hj : reactionRate N V j.1 r = 0
-        · rw [hj, mul_zero]
-        · exact absurd (hsource j.1 hj e).1 h
-      · exact mul_zero _
-  have hflux : ∀ a b : S, flux (countingRates N V S) (productDistribution V cs S) a b
-      - flux (countingRates N V S) (productDistribution V cs S) b a
-      = (productWeight V cs a.1 * countingRates N V S a b
-        - productWeight V cs b.1 * countingRates N V S b a) / Z := fun a b => by
-    unfold flux productDistribution
-    rcases eq_or_ne a b with rfl | hab
-    · simp
-    rw [ite_eq_right hab, ite_eq_right hab.symm, ← hZ]
-    ring
-  simp only [masterRHS, hflux, ← sum_div, sum_sub_distrib]
-  rw [hin, ← mul_sum, hout, mul_sum, sum_inflow_eq_outflow_productWeight hbal hV]
-  rw [sum_congr rfl fun r _ => mul_comm (productWeight V cs i.1) _, sub_self, zero_div]
+      (productDistribution V cs (massStates m M)) := fun i => by
+  unfold productDistribution
+  rw [masterRHS_countingRates (fun _ hk _ => jump_mem_massStates hN hk)
+    (fun _ hk _ => source_mem_massStates hN hk)
+    (fun k => productWeight V cs k / ∑ l ∈ massStates m M, productWeight V cs l)]
+  set Z := ∑ l ∈ massStates m M, productWeight V cs l
+  have h : ∀ (P : Prop) [Decidable P] (a : ℝ),
+      (if P then a / Z else 0) = (if P then a else 0) / Z := fun P _ a => by
+    split_ifs
+    exacts [rfl, (zero_div _).symm]
+  simp only [← mul_div_assoc, h, ← sum_div]
+  rw [sum_inflow_eq_outflow_productWeight hbal hV, sub_self]
 
 /-- **The free energy of Horn and Jackson is the rate function of the stationary weights**: the
 Poisson probability of the numbers `⌊V c⌋` for the means `V c*` behaves like `e^{-V G(c)}`, where

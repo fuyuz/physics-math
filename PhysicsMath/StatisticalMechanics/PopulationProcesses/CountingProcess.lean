@@ -23,6 +23,7 @@ mixture.
 
 ## Main results
 - `sum_countingRates`: the mean change per time is a sum over the reactions
+- `masterRHS_countingRates`: the master equation as gain and loss
 - `jump_mem_massStates`: reactions that occur keep the mass
 - `exists_countingProcess`: the master equation has a solution
 
@@ -101,6 +102,81 @@ theorem sum_countingRates [Fintype ρ] [DecidableEq σ] {G : Type*} [AddCommGrou
     rw [ite_eq_right fun e => hb (Subtype.ext e), zero_smul]
   · exact fun hn => absurd (Finset.mem_univ _) hn
 
+/-! ### The master equation as gain and loss -/
+
+/-- **Gain minus loss**: if the set of states is closed under the reactions that occur, forwards and
+backwards, the right-hand side of the master equation in the state `i` is the sum over the reactions
+of the flow into `i` from `i - y' + y`, minus the flow out of `i`. -/
+theorem masterRHS_countingRates [Fintype ρ] [DecidableEq σ] {S : Finset (σ → ℕ)}
+    (hS : ∀ n ∈ S, ∀ r, reactionRate N V n r ≠ 0 → jump N r n ∈ S)
+    (hS' : ∀ n ∈ S, ∀ r, (∀ s, N.product r s ≤ n s) →
+      reactionRate N V (fun s => n s - N.product r s + N.reactant r s) r ≠ 0 →
+      (fun s => n s - N.product r s + N.reactant r s) ∈ S)
+    (q : (σ → ℕ) → ℝ) (i : S) :
+    masterRHS (countingRates N V S) (fun n : S => q n) i
+      = ∑ r, (if ∀ s, N.product r s ≤ i.1 s then
+          reactionRate N V (fun s => i.1 s - N.product r s + N.reactant r s) r
+            * q (fun s => i.1 s - N.product r s + N.reactant r s) else 0)
+        - ∑ r, reactionRate N V i r * q i := by
+  have hflux : ∀ a b : S, flux (countingRates N V S) (fun n : S => q n) a b
+      - flux (countingRates N V S) (fun n : S => q n) b a
+      = q a * countingRates N V S a b - q b * countingRates N V S b a := fun a b => by
+    unfold flux
+    rcases eq_or_ne a b with rfl | hab
+    · simp
+    rw [ite_eq_right hab, ite_eq_right hab.symm]
+  have hout : ∑ j, countingRates N V S i j = ∑ r, reactionRate N V i.1 r := by
+    unfold countingRates
+    rw [sum_comm]
+    refine sum_congr rfl fun r _ => ?_
+    by_cases h : reactionRate N V i.1 r = 0
+    · simp [h]
+    rw [sum_eq_single (⟨_, hS i.1 i.2 r h⟩ : S)]
+    · rw [ite_eq_left rfl]
+    · exact fun b _ hb => ite_eq_right fun e => hb (Subtype.ext e)
+    · exact fun hn => absurd (Finset.mem_univ _) hn
+  have hin : ∑ j : S, q j * countingRates N V S j i
+      = ∑ r, if ∀ s, N.product r s ≤ i.1 s then
+          reactionRate N V (fun s => i.1 s - N.product r s + N.reactant r s) r
+            * q (fun s => i.1 s - N.product r s + N.reactant r s) else 0 := by
+    simp only [countingRates, mul_sum]
+    rw [sum_comm]
+    refine sum_congr rfl fun r _ => ?_
+    have hsource : ∀ j : σ → ℕ, reactionRate N V j r ≠ 0 → i.1 = jump N r j →
+        (∀ s, N.product r s ≤ i.1 s)
+          ∧ j = fun s => i.1 s - N.product r s + N.reactant r s := by
+      intro j hj e
+      have hle := reactant_le_of_reactionRate_ne_zero hj
+      have he : ∀ s, i.1 s = j s - N.reactant r s + N.product r s := fun s => congrFun e s
+      refine ⟨fun s => by rw [he s]; exact Nat.le_add_left _ _, funext fun s => ?_⟩
+      have := hle s
+      have := he s
+      omega
+    -- the terms from states in which the reaction does not occur vanish
+    have hzero : ∀ j : S, (reactionRate N V j.1 r ≠ 0 → i.1 ≠ jump N r j.1) →
+        q j * (if (i : σ → ℕ) = jump N r j then reactionRate N V j r else 0) = 0 := by
+      intro j hj
+      split_ifs with e
+      · rw [not_imp_not.1 hj e, mul_zero]
+      · exact mul_zero _
+    split_ifs with h
+    · set k : σ → ℕ := fun s => i.1 s - N.product r s + N.reactant r s with hk
+      have hjump : jump N r k = i.1 := funext fun s => by
+        have := h s
+        simp only [jump, hk]
+        omega
+      by_cases h0 : reactionRate N V k r = 0
+      · rw [h0, zero_mul]
+        exact sum_eq_zero fun j _ => hzero j fun hj e => hj ((hsource j.1 hj e).2 ▸ h0)
+      rw [sum_eq_single (⟨k, hS' i.1 i.2 r h h0⟩ : S)]
+      · rw [ite_eq_left hjump.symm, mul_comm]
+      · exact fun b _ hb => hzero b fun hj e => hb (Subtype.ext (hsource b.1 hj e).2)
+      · exact fun hn => absurd (Finset.mem_univ _) hn
+    · exact sum_eq_zero fun j _ => hzero j fun hj e => h (hsource j.1 hj e).1
+  simp only [masterRHS, hflux, sum_sub_distrib]
+  rw [hin, ← mul_sum, hout, mul_sum]
+  exact congrArg _ (sum_congr rfl fun r _ => mul_comm _ _)
+
 /-! ### A conserved mass makes the set of states finite -/
 
 /-- The weights `m` are a **conserved mass**: they are positive, and no reaction changes
@@ -132,6 +208,23 @@ theorem jump_mem_massStates [DecidableEq σ] (h : IsConservedMass N m) (hn : n �
   have hle := reactant_le_of_reactionRate_ne_zero hr
   simp only [cast_jump hle, mul_add, sum_add_distrib, h.2 r, add_zero]
   exact hn
+
+/-- With a conserved mass, the states before the reactions that occur belong to the states of
+bounded mass, too. -/
+theorem source_mem_massStates [DecidableEq σ] (h : IsConservedMass N m) (hn : n ∈ massStates m M)
+    (hp : ∀ s, N.product r s ≤ n s)
+    (hr : reactionRate N V (fun s => n s - N.product r s + N.reactant r s) r ≠ 0) :
+    (fun s => n s - N.product r s + N.reactant r s) ∈ massStates m M := by
+  set k : σ → ℕ := fun s => n s - N.product r s + N.reactant r s with hk
+  have hjump : jump N r k = n := funext fun s => by
+    have := hp s
+    simp only [jump, hk]
+    omega
+  have hle := reactant_le_of_reactionRate_ne_zero hr
+  have hmass : ∑ s, m s * (jump N r k s : ℝ) = ∑ s, m s * (k s : ℝ) := by
+    simp only [cast_jump hle, mul_add, sum_add_distrib, h.2 r, add_zero]
+  rw [mem_massStates h.1] at hn ⊢
+  rwa [← hmass, hjump]
 
 /-- **The master equation of the counting process has a solution** for all times, for every
 initial distribution, and its values are distributions. -/
