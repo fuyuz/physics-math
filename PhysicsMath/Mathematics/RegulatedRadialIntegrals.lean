@@ -42,7 +42,8 @@ theorem exists_mul_one_add_sq_le_norm_shifted (B : ℝ) {ε : ℝ} (hε : 0 < ε
   rw [e, norm_conj, ← hK] at h
   rwa [inv_mul_le_iff₀ hK0]
 
-private theorem hasDerivAt_shifted_cpow (r : ℝ) {ε : ℝ} (hε : 0 < ε) (e : ℂ) (d : ℝ) :
+/-- The derivative of `(r² + d - iε)^e` with respect to `d`. -/
+theorem hasDerivAt_shifted_cpow (r : ℝ) {ε : ℝ} (hε : 0 < ε) (e : ℂ) (d : ℝ) :
     HasDerivAt (fun d : ℝ => (((r ^ 2 + d : ℝ) : ℂ) - ε * I) ^ e)
       (e * (((r ^ 2 + d : ℝ) : ℂ) - ε * I) ^ (e - 1)) d := by
   have h1 : HasDerivAt (fun d : ℝ => ((r ^ 2 + d : ℝ) : ℂ) - ε * I) 1 d :=

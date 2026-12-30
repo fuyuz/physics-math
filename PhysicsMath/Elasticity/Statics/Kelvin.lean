@@ -57,26 +57,19 @@ private theorem differentiableAt_q (hx : 0 < radius x) (m : ℕ) : Differentiabl
 
 private theorem partialDeriv_q (hx : 0 < radius x) (m : ℕ) (j : Fin 3) :
     partialDeriv j.succ (q m) x = -(m * q (m + 2) x * x j.succ) := by
-  have h := (((hasDerivAt_inv hx.ne').pow m).comp_hasFDerivAt x (hasFDerivAt_radius hx))
-  have e : q m = ((fun t : ℝ => t⁻¹) ^ m) ∘ radius := rfl
-  rw [e, partialDeriv, h.fderiv]
-  have hs : ∑ k : Fin 3, x k.succ * (Pi.single j.succ 1 : Event) k.succ = x j.succ := by
-    simp [Pi.single_apply, Fin.succ_inj]
-  simp only [_root_.smul_apply, _root_.sum_apply, ContinuousLinearMap.proj_apply, smul_eq_mul, hs,
-    q]
+  have h := (hasDerivAt_inv hx.ne').pow m
+  have e : q m = fun y => ((fun t : ℝ => t⁻¹) ^ m) (radius y) := rfl
+  rw [e, partialDeriv_comp_radius h hx]
+  dsimp only [q]
   rcases m with _ | m
   · simp
-  · simp only [Nat.add_sub_cancel, pow_add]
-    ring
+  · have hr := hx.ne'
+    rw [Nat.add_sub_cancel]
+    simp only [pow_succ]
+    field_simp
 
 private theorem differentiableAt_coord (k : Fin 4) : DifferentiableAt ℝ (fun y : Event => y k) x :=
   differentiableAt_apply k x
-
-private theorem partialDeriv_coord (i j : Fin 3) :
-    partialDeriv j.succ (fun y : Event => y i.succ) x = if i = j then 1 else 0 := by
-  rw [partialDeriv, (hasFDerivAt_apply (𝕜 := ℝ) i.succ x).fderiv,
-    ContinuousLinearMap.proj_apply, Pi.single_apply]
-  simp [Fin.succ_inj]
 
 private theorem differentiableAt_s (F : Fin 3 → ℝ) : DifferentiableAt ℝ (s F) x :=
   DifferentiableAt.fun_sum fun k _ => (differentiableAt_coord k.succ).mul_const _
@@ -87,12 +80,6 @@ private theorem partialDeriv_s (F : Fin 3 → ℝ) (j : Fin 3) : partialDeriv j.
     HasFDerivAt.fun_sum fun k _ => (hasFDerivAt_apply (𝕜 := ℝ) k.succ x).mul_const (F k)
   rw [partialDeriv, h.fderiv]
   simp [Pi.single_apply, Fin.succ_inj]
-
-private theorem partialDeriv_mul_apply {f g : Event → ℝ} (hf : DifferentiableAt ℝ f x)
-    (hg : DifferentiableAt ℝ g x) (κ : Fin 4) :
-    partialDeriv κ (fun y => f y * g y) x
-      = f x * partialDeriv κ g x + g x * partialDeriv κ f x := by
-  simp only [partialDeriv, fderiv_fun_mul hf hg, _root_.add_apply, _root_.smul_apply, smul_eq_mul]
 
 /-- The displacement `C (κ F_i/r + x_i (x · F)/r³)`. -/
 private noncomputable def kel (C κ : ℝ) (F : Fin 3 → ℝ) : VectorField :=
@@ -129,9 +116,10 @@ private theorem partialDeriv_kel (C κ : ℝ) (F : Fin 3 → ℝ) (hx : 0 < radi
     h1.add h2
   unfold kel
   rw [partialDeriv_const_mul C h3, partialDeriv_add h1 h2, partialDeriv_const_mul _ (hq 1),
-    partialDeriv_mul_apply (differentiableAt_coord _) hsq,
-    partialDeriv_mul_apply (differentiableAt_s F) (hq 3), partialDeriv_q hx, partialDeriv_q hx,
+    partialDeriv_mul (differentiableAt_coord _) hsq,
+    partialDeriv_mul (differentiableAt_s F) (hq 3), partialDeriv_q hx, partialDeriv_q hx,
     partialDeriv_coord, partialDeriv_s]
+  simp only [Pi.single_apply, Fin.succ_inj]
   push_cast
   ring
 
@@ -158,7 +146,7 @@ private theorem force_kel (h : lam + mu ≠ 0) (C : ℝ) (F : Fin 3 → ℝ) (hx
     ring
   have hq := differentiableAt_q hx
   have hpos : ∀ᶠ y in 𝓝 x, 0 < radius y :=
-    (hasFDerivAt_radius hx).continuousAt.eventually (lt_mem_nhds hx)
+    ((contDiffAt_radius hx (n := 1)).continuousAt).eventually (lt_mem_nhds hx)
   have hsq : DifferentiableAt ℝ (fun y => s F y * q 3 y) x := (differentiableAt_s F).mul (hq 3)
   -- the gradient of the divergence
   have hdiv : partialDeriv i.succ (spatialDiv (kel C κ F)) x
@@ -168,7 +156,7 @@ private theorem force_kel (h : lam + mu ≠ 0) (C : ℝ) (F : Fin 3 → ℝ) (hx
     have h1 : partialDeriv i.succ (spatialDiv (kel C κ F)) x
         = partialDeriv i.succ (fun y => C * (1 - κ) * (s F y * q 3 y)) x := by
       rw [partialDeriv, partialDeriv, e.fderiv_eq]
-    rw [h1, partialDeriv_const_mul _ hsq, partialDeriv_mul_apply (differentiableAt_s F) (hq 3),
+    rw [h1, partialDeriv_const_mul _ hsq, partialDeriv_mul (differentiableAt_s F) (hq 3),
       partialDeriv_q hx, partialDeriv_s]
     push_cast
     ring
@@ -216,19 +204,20 @@ private theorem force_kel (h : lam + mu ≠ 0) (C : ℝ) (F : Fin 3 → ℝ) (hx
       rw [partialDeriv, partialDeriv, e.fderiv_eq]
     have h5 : partialDeriv j.succ (fun y : Event => y i.succ * F j) x
         = F j * if i = j then 1 else 0 := by
-      rw [partialDeriv_mul_apply (differentiableAt_coord _) (differentiableAt_const _),
-        partialDeriv_coord]
-      simp [partialDeriv]
+      rw [partialDeriv_mul (differentiableAt_coord _) (differentiableAt_const _),
+        partialDeriv_coord, Pi.single_apply]
+      simp [Fin.succ_inj, partialDeriv]
     rw [h0, partialDeriv_const_mul C t, partialDeriv_sub t123 t4, partialDeriv_add t12 h2,
       partialDeriv_add t1 t2, hneg, partialDeriv_const_mul _ h1, partialDeriv_const_mul _ hsq,
       partialDeriv_const_mul _ (h3.fun_mul h4),
-      partialDeriv_mul_apply (differentiableAt_coord _) (hq 3),
-      partialDeriv_mul_apply (differentiableAt_s F) (hq 3),
-      partialDeriv_mul_apply ((differentiableAt_coord _).mul_const _) (hq 3),
-      partialDeriv_mul_apply h3 h4,
-      partialDeriv_mul_apply (differentiableAt_coord _) (differentiableAt_coord _),
-      partialDeriv_mul_apply (differentiableAt_s F) (hq 5), h5]
-    simp only [partialDeriv_q hx, partialDeriv_s, partialDeriv_coord, ↓reduceIte]
+      partialDeriv_mul (differentiableAt_coord _) (hq 3),
+      partialDeriv_mul (differentiableAt_s F) (hq 3),
+      partialDeriv_mul ((differentiableAt_coord _).mul_const _) (hq 3),
+      partialDeriv_mul h3 h4,
+      partialDeriv_mul (differentiableAt_coord _) (differentiableAt_coord _),
+      partialDeriv_mul (differentiableAt_s F) (hq 5), h5]
+    simp only [partialDeriv_q hx, partialDeriv_s, partialDeriv_coord, Pi.single_apply, Fin.succ_inj,
+      ↓reduceIte]
     push_cast
     ring
   have hlap : spatialLaplacian (fun y => kel C κ F y i) x
@@ -310,8 +299,8 @@ theorem integral_traction_kelvinDisp (hmu : mu ≠ 0) (h : lam + mu ≠ 0) (h2 :
     have hcoord : ∀ k : Fin 3, x k.succ = r * n k := fun k => by simp [hx]
     have hrad : radius x = r := by
       have h1 : ∑ k : Fin 3, n k * n k = 1 := hn
-      rw [radius]
-      simp only [hcoord, mul_pow, ← Finset.mul_sum, sq (n _), h1, mul_one]
+      rw [radius, PhysicsMath.Mathematics.radius, radiusSq]
+      simp only [Fin.tail, hcoord, mul_pow, ← Finset.mul_sum, sq (n _), h1, mul_one]
       exact sqrt_sq hr.le
     have ht := traction_kel (mu := mu) (lam := lam) h C F (x := x) (hrad.symm ▸ hr) i
     rw [← hκ, hrad] at ht

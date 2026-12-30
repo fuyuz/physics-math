@@ -1,5 +1,8 @@
 module
 
+public import PhysicsMath.Mathematics.SphericalWave
+public import PhysicsMath.Mathematics.RadialDerivative
+public import PhysicsMath.Mathematics.ProductRule
 public import PhysicsMath.Elasticity.Statics.Basic
 
 /-!
@@ -39,7 +42,7 @@ namespace PhysicsMath.Elasticity.Statics
 variable {g : ℝ → ℝ} {lam mu a b p A B : ℝ} {x : Event}
 
 /-- The distance `√(x₁² + x₂² + x₃²)` of an event from the origin of space. -/
-noncomputable def radius (x : Event) : ℝ := √(∑ i : Fin 3, x i.succ ^ 2)
+noncomputable def radius (x : Event) : ℝ := PhysicsMath.Mathematics.radius (Fin.tail x)
 
 /-- The **radial displacement** `u = g(r) x`. -/
 noncomputable def radialDisp (g : ℝ → ℝ) : VectorField :=
@@ -47,37 +50,20 @@ noncomputable def radialDisp (g : ℝ → ℝ) : VectorField :=
 
 /-- `r² = x₁² + x₂² + x₃²`. -/
 theorem radius_sq (x : Event) : radius x ^ 2 = x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2 := by
-  rw [radius, Real.sq_sqrt (Finset.sum_nonneg fun i _ => sq_nonneg _), Fin.sum_univ_three]
+  rw [radius, PhysicsMath.Mathematics.radius_sq, radiusSq, Fin.sum_univ_three]
   rfl
 
-theorem contDiffAt_radius (hx : 0 < radius x) {n : WithTop ℕ∞} : ContDiffAt ℝ n radius x := by
-  have h : ContDiffAt ℝ n (fun y : Event => ∑ i : Fin 3, y i.succ ^ 2) x :=
-    ContDiffAt.sum fun i _ => (contDiff_apply ℝ (fun _ : Fin 4 => ℝ) i.succ).contDiffAt.pow 2
-  exact h.sqrt (Real.sqrt_pos.1 hx).ne'
+theorem contDiffAt_radius (hx : 0 < radius x) {n : WithTop ℕ∞} : ContDiffAt ℝ n radius x :=
+  contDiffAt_radius_tail fun h => hx.ne' (by rw [radius, h, radius_zero])
 
-theorem hasFDerivAt_radius (hx : 0 < radius x) :
-    HasFDerivAt radius ((radius x)⁻¹ • ∑ i : Fin 3, x i.succ
-      • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) i.succ) x := by
-  have h : HasFDerivAt (fun y : Event => ∑ i : Fin 3, y i.succ ^ 2)
-      (∑ i : Fin 3, (2 * x i.succ) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ)
-        i.succ) x := by
-    refine HasFDerivAt.fun_sum fun i _ => ?_
-    have := (hasFDerivAt_apply (𝕜 := ℝ) i.succ x).pow 2
-    simpa using this
-  refine (h.sqrt (Real.sqrt_pos.1 hx).ne').congr_fderiv ?_
-  ext v
-  simp only [_root_.smul_apply, _root_.sum_apply, ContinuousLinearMap.proj_apply, smul_eq_mul,
-    Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  have : √(∑ i : Fin 3, x i.succ ^ 2) = radius x := rfl
-  rw [this]
-  field_simp
+private theorem differentiableAt_radius (hx : 0 < radius x) : DifferentiableAt ℝ radius x :=
+  differentiableAt_radius_tail hx.ne'
 
-private theorem partialDeriv_mul' {f h : Event → ℝ} (hf : DifferentiableAt ℝ f x)
-    (hh : DifferentiableAt ℝ h x) (κ : Fin 4) :
-    partialDeriv κ (fun y => f y * h y) x
-      = f x * partialDeriv κ h x + h x * partialDeriv κ f x := by
-  simp only [partialDeriv, fderiv_fun_mul hf hh, _root_.add_apply, _root_.smul_apply, smul_eq_mul]
+/-- `∂_j f(r) = f'(r) x_j / r`. -/
+theorem partialDeriv_comp_radius {f : ℝ → ℝ} {f' : ℝ} (hf : HasDerivAt f f' (radius x))
+    (hx : 0 < radius x) (j : Fin 3) :
+    partialDeriv j.succ (fun y => f (radius y)) x = f' * (x j.succ / radius x) :=
+  partialDeriv_comp_radius_tail hf hx.ne' j
 
 /-- `∂_j (f(r) x_i) = f'(r)/r x_j x_i + f(r) δ_ij`. -/
 private theorem partialDeriv_radial {f : ℝ → ℝ} (hx : 0 < radius x)
@@ -85,23 +71,16 @@ private theorem partialDeriv_radial {f : ℝ → ℝ} (hx : 0 < radius x)
     partialDeriv j.succ (fun y => f (radius y) * y i.succ) x
       = deriv f (radius x) / radius x * (x j.succ * x i.succ)
         + f (radius x) * if i = j then 1 else 0 := by
-  have h : HasFDerivAt (fun y => f (radius y) * y i.succ)
-      (f (radius x) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) i.succ
-        + x i.succ • (deriv f (radius x) • ((radius x)⁻¹ • ∑ k : Fin 3, x k.succ
-          • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) k.succ))) x :=
-    (hf.hasDerivAt.comp_hasFDerivAt x (hasFDerivAt_radius hx)).mul (hasFDerivAt_apply i.succ x)
-  rw [partialDeriv, h.fderiv]
-  have hs : ∑ k : Fin 3, x k.succ * (Pi.single j.succ 1 : Event) k.succ = x j.succ := by
-    simp [Pi.single_apply, Fin.succ_inj]
-  simp only [_root_.add_apply, _root_.smul_apply, _root_.sum_apply, ContinuousLinearMap.proj_apply,
-    smul_eq_mul, hs]
-  rw [Pi.single_apply]
+  have hr : DifferentiableAt ℝ (fun y => f (radius y)) x :=
+    hf.comp x (differentiableAt_radius hx)
+  rw [partialDeriv_mul hr (differentiableAt_apply i.succ x),
+    partialDeriv_comp_radius hf.hasDerivAt hx, partialDeriv_coord, Pi.single_apply]
   simp only [Fin.succ_inj]
-  split_ifs <;> ring
+  ring
 
 private theorem eventually_radius {P : ℝ → Prop} (hx : 0 < radius x)
     (h : ∀ᶠ r in 𝓝 (radius x), P r) : ∀ᶠ y in 𝓝 x, P (radius y) ∧ 0 < radius y := by
-  have hc := (hasFDerivAt_radius hx).continuousAt
+  have hc := (differentiableAt_radius hx).continuousAt
   exact (hc.eventually h).and (hc.eventually (lt_mem_nhds hx))
 
 /-- The displacement gradient of a radial displacement. -/
@@ -153,14 +132,10 @@ private theorem force_radialDisp (hx : 0 < radius x) (hg : ContDiffAt ℝ 2 g (r
     ring
   have hgrad : partialDeriv i.succ (spatialDiv (radialDisp g)) x
       = (r * deriv (deriv g) r + 4 * deriv g r) / r * x i.succ := by
-    have h := hdd.comp_hasFDerivAt x (hasFDerivAt_radius hx)
-    rw [partialDeriv, hdiv.fderiv_eq]
-    change fderiv ℝ ((fun s => s * deriv g s + 3 * g s) ∘ radius) x _ = _
-    rw [h.fderiv]
-    have hs : ∑ k : Fin 3, x k.succ * (Pi.single i.succ 1 : Event) k.succ = x i.succ := by
-      simp [Pi.single_apply, Fin.succ_inj]
-    simp only [_root_.smul_apply, _root_.sum_apply, ContinuousLinearMap.proj_apply, smul_eq_mul, hs,
-      ← hr]
+    have e : partialDeriv i.succ (spatialDiv (radialDisp g)) x
+        = partialDeriv i.succ (fun y => (fun s => s * deriv g s + 3 * g s) (radius y)) x := by
+      rw [partialDeriv, partialDeriv, hdiv.fderiv_eq]
+    rw [e, partialDeriv_comp_radius hdd hx, ← hr]
     ring
   -- the second derivatives
   have hfirst : ∀ j : Fin 3, partialDeriv j.succ (fun y => radialDisp g y i)
@@ -171,12 +146,11 @@ private theorem force_radialDisp (hx : 0 < radius x) (hg : ContDiffAt ℝ 2 g (r
     refine (partialDeriv_radial hy.2 hy.1 i j).trans ?_
     simp only [hq]
     ring
-  have hrad : DifferentiableAt ℝ radius x := (hasFDerivAt_radius hx).differentiableAt
+  have hrad := differentiableAt_radius hx
   have hcoord : ∀ k : Fin 4, DifferentiableAt ℝ (fun y : Event => y k) x := fun k =>
     differentiableAt_apply k x
-  have hqr : DifferentiableAt ℝ (fun y => q (radius y)) x := by
-    have h : DifferentiableAt ℝ q (radius x) := hqd
-    exact h.comp x hrad
+  have hqr : DifferentiableAt ℝ (fun y => q (radius y)) x :=
+      DifferentiableAt.comp x (show DifferentiableAt ℝ q (radius x) from hqd) hrad
   have hA : DifferentiableAt ℝ (fun y => q (radius y) * y i.succ) x := hqr.mul (hcoord _)
   have hsecond : ∀ j : Fin 3,
       partialDeriv j.succ (partialDeriv j.succ fun y => radialDisp g y i) x
@@ -189,31 +163,14 @@ private theorem force_radialDisp (hx : 0 < radius x) (hg : ContDiffAt ℝ 2 g (r
       rw [partialDeriv, partialDeriv, (hfirst j).fderiv_eq]
     have hB : DifferentiableAt ℝ (fun y => q (radius y) * y i.succ * y j.succ) x :=
       hA.mul (hcoord _)
-    have hC : DifferentiableAt ℝ (fun y => g (radius y)) x := by
-      have h : DifferentiableAt ℝ g (radius x) := hg1
-      exact h.comp x hrad
-    have h2 : partialDeriv j.succ (fun y => q (radius y) * y i.succ * y j.succ) x
-        = q (radius x) * x i.succ * (1 : ℝ) + x j.succ
-          * partialDeriv j.succ (fun y => q (radius y) * y i.succ) x := by
-      rw [partialDeriv_mul' hA (hcoord _)]
-      have : partialDeriv j.succ (fun y : Event => y j.succ) x = 1 := by
-        rw [partialDeriv, (hasFDerivAt_apply (𝕜 := ℝ) j.succ x).fderiv]
-        simp
-      rw [this]
+    have hC : DifferentiableAt ℝ (fun y => g (radius y)) x :=
+        DifferentiableAt.comp x (show DifferentiableAt ℝ g (radius x) from hg1) hrad
     have h3 : partialDeriv j.succ (fun y => g (radius y)) x = q r * x j.succ := by
-      have h := hg1.hasDerivAt.comp_hasFDerivAt x (hasFDerivAt_radius hx)
-      change fderiv ℝ (g ∘ radius) x _ = _
-      rw [h.fderiv]
-      have hs : ∑ k : Fin 3, x k.succ * (Pi.single j.succ 1 : Event) k.succ = x j.succ := by
-        simp [Pi.single_apply, Fin.succ_inj]
-      simp only [_root_.smul_apply, _root_.sum_apply, ContinuousLinearMap.proj_apply, smul_eq_mul,
-        hs, ← hr, hq]
+      rw [partialDeriv_comp_radius hg1.hasDerivAt hx, ← hr, hq]
       ring
-    rw [h1, partialDeriv_add hB (hC.mul_const _), h2, partialDeriv_radial hx hqd,
-      show partialDeriv j.succ (fun y => g (radius y) * if i = j then 1 else 0) x
-        = q r * x j.succ * (if i = j then 1 else 0) by
-          rw [partialDeriv_mul' hC (differentiableAt_const _), h3]
-          simp [partialDeriv], ← hr]
+    rw [h1, partialDeriv_add hB (hC.mul_const _), partialDeriv_mul hA (hcoord _),
+      partialDeriv_coord, Pi.single_eq_same, partialDeriv_radial hx hqd,
+      partialDeriv_mul hC (differentiableAt_const _), h3, partialDeriv_const, ← hr]
     split_ifs <;> ring
   have hlap : spatialLaplacian (fun y => radialDisp g y i) x
       = (r * deriv q r + 5 * q r) * x i.succ := by
@@ -251,7 +208,9 @@ theorem isEquilibriumAt_radialDisp_iff (h : lam + 2 * mu ≠ 0) (hx : 0 < radius
     obtain ⟨i, hi⟩ : ∃ i : Fin 3, x i.succ ≠ 0 := by
       by_contra hall
       push Not at hall
-      simp [radius, hall] at hx
+      have e : Fin.tail x = 0 := funext hall
+      rw [radius, e, radius_zero] at hx
+      exact hx.false
     have h1 := (force_radialDisp (lam := lam) (mu := mu) hx hg i).symm.trans (e.eq i)
     exact (mul_eq_zero.1 ((mul_eq_zero.1 h1).resolve_right hi)).resolve_left h
   · intro e
@@ -259,8 +218,8 @@ theorem isEquilibriumAt_radialDisp_iff (h : lam + 2 * mu ≠ 0) (hx : 0 < radius
     rw [force_radialDisp hx hg, e, mul_zero, zero_mul]
 
 private theorem radius_axis {r : ℝ} (hr : 0 ≤ r) : radius ![0, r, 0, 0] = r := by
-  rw [radius, Fin.sum_univ_three]
-  simp [Real.sqrt_sq hr]
+  rw [radius, PhysicsMath.Mathematics.radius, radiusSq, Fin.sum_univ_three]
+  simp [Fin.tail, Real.sqrt_sq hr]
 
 /-- **The general radial equilibrium** of a spherical shell: `g = A + B/r³`, that is
 `u_r = A r + B/r²`. -/

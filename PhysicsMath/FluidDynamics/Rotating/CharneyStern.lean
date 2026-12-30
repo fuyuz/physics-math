@@ -69,6 +69,39 @@ namespace IsCharneySternMode
 
 variable {L μ : ℝ} {c : ℂ} {U q : ℝ → ℝ} {φ : ℝ → ℂ}
 
+/-- A nonzero mode with `Im c ≠ 0` has only simple zeros. -/
+private theorem deriv_ne_zero_of_eq_zero (H : IsCharneySternMode L μ c U q φ)
+    (ne : ∀ z, (U z : ℂ) - c ≠ 0) (hφ : ∃ z ∈ Icc 0 L, φ z ≠ 0) :
+    ∀ z ∈ Icc 0 L, φ z = 0 → deriv φ z ≠ 0 := by
+  intro z hz h h'
+  have ca : ContinuousOn (fun z => (μ : ℂ) ^ 2 - q z / (U z - c)) (Icc 0 L) :=
+    (continuous_const.sub ((continuous_ofReal.comp H.continuous_gradient).div
+      ((continuous_ofReal.comp H.contDiff_flow.continuous).sub continuous_const) ne)).continuousOn
+  obtain ⟨w, hw, hne⟩ := hφ
+  exact hne (eq_zero_of_deriv_deriv_eq_mul H.contDiff_amplitude ca H.eq hz h h' w hw)
+
+/-- A continuous `q` that vanishes wherever a function with only simple zeros does not, vanishes
+everywhere. -/
+private theorem eq_zero_of_simple_zeros {f : ℝ → ℂ} {q : ℝ → ℝ} (hl : 0 < L)
+    (hf : Differentiable ℝ f) (hq : Continuous q)
+    (nozero : ∀ z ∈ Icc 0 L, f z = 0 → deriv f z ≠ 0)
+    (away : ∀ z ∈ Icc 0 L, f z ≠ 0 → q z = 0) : ∀ z ∈ Icc 0 L, q z = 0 := by
+  intro z hz
+  by_cases h : f z = 0
+  swap
+  · exact away z hz h
+  have ev : ∀ᶠ w in 𝓝[Icc 0 L \ {z}] z, q w = 0 := by
+    have h1 : ∀ᶠ w in 𝓝[≠] z, f w ≠ 0 := (hf z).hasDerivAt.eventually_ne (nozero z hz h)
+    have h2 : 𝓝[Icc 0 L \ {z}] z ≤ 𝓝[≠] z := nhdsWithin_mono _ fun w hw => hw.2
+    filter_upwards [h2 h1, self_mem_nhdsWithin] with w hw hw'
+    exact away w hw'.1 hw
+  have : (𝓝[Icc 0 L \ {z}] z).NeBot := by
+    rw [← mem_closure_iff_nhdsWithin_neBot]
+    have acc := (uniqueDiffOn_Icc hl z hz).accPt
+    rwa [accPt_principal_iff_clusterPt, ← mem_closure_iff_clusterPt] at acc
+  exact tendsto_nhds_unique (hq.continuousAt.mono_left nhdsWithin_le_nhds)
+    (tendsto_const_nhds.congr' (ev.mono fun w hw => hw.symm))
+
 /-- **The theorem of Charney and Stern**: if a nonzero mode with `Im c ≠ 0` has `q ≥ 0` inside,
 `U'(0) ≤ 0` and `U'(L) ≥ 0`, then all three vanish. -/
 theorem eq_zero_of_nonneg (H : IsCharneySternMode L μ c U q φ) (hc : c.im ≠ 0)
@@ -86,14 +119,7 @@ theorem eq_zero_of_nonneg (H : IsCharneySternMode L μ c U q φ) (hc : c.im ≠ 
   have cQ : Continuous Q := (continuous_normSq.comp cφ).div
     (continuous_normSq.comp ((continuous_ofReal.comp cU).sub continuous_const)) nne
   have Q0 : ∀ z, 0 ≤ Q z := fun z => div_nonneg (normSq_nonneg _) (normSq_nonneg _)
-  -- a solution that vanishes with its derivative somewhere vanishes
-  have nozero : ∀ z ∈ Icc 0 L, φ z = 0 → deriv φ z ≠ 0 := by
-    intro z hz h h'
-    have ca : ContinuousOn (fun z => (μ : ℂ) ^ 2 - q z / (U z - c)) (Icc 0 L) :=
-      (continuous_const.sub ((continuous_ofReal.comp cq).div
-        ((continuous_ofReal.comp cU).sub continuous_const) ne)).continuousOn
-    obtain ⟨w, hw, hne⟩ := hφ
-    exact hne (eq_zero_of_deriv_deriv_eq_mul H.contDiff_amplitude ca H.eq hz h h' w hw)
+  have nozero := H.deriv_ne_zero_of_eq_zero ne hφ
   have ends : ∀ z ∈ Icc 0 L, ((U z : ℂ) - c) * deriv φ z = (deriv U z : ℝ) * φ z →
       0 < Q z := by
     intro z hz e
@@ -147,23 +173,7 @@ theorem eq_zero_of_nonneg (H : IsCharneySternMode L μ c U q φ) (hc : c.im ≠ 
     intro z hz h
     have : Q z ≠ 0 := div_ne_zero (normSq_pos.2 h).ne' (nne z)
     exact (mul_eq_zero.1 (qQ z hz)).resolve_right this
-  intro z hz
-  by_cases h : φ z = 0
-  swap
-  · exact away z hz h
-  -- the zeros of `φ` are isolated, and `q` is continuous
-  have d := (H.contDiff_amplitude.differentiable two_ne_zero z).hasDerivAt
-  have ev : ∀ᶠ w in 𝓝[Icc 0 L \ {z}] z, q w = 0 := by
-    have h1 : ∀ᶠ w in 𝓝[≠] z, φ w ≠ 0 := d.eventually_ne (nozero z hz h)
-    have h2 : 𝓝[Icc 0 L \ {z}] z ≤ 𝓝[≠] z := nhdsWithin_mono _ fun w hw => hw.2
-    filter_upwards [h2 h1, self_mem_nhdsWithin] with w hw hw'
-    exact away w hw'.1 hw
-  have : (𝓝[Icc 0 L \ {z}] z).NeBot := by
-    rw [← mem_closure_iff_nhdsWithin_neBot]
-    have acc := (uniqueDiffOn_Icc hl z hz).accPt
-    rwa [accPt_principal_iff_clusterPt, ← mem_closure_iff_clusterPt] at acc
-  exact tendsto_nhds_unique (cq.continuousAt.mono_left nhdsWithin_le_nhds)
-    (tendsto_const_nhds.congr' (ev.mono fun w hw => hw.symm))
+  exact eq_zero_of_simple_zeros hl (H.contDiff_amplitude.differentiable two_ne_zero) cq nozero away
 
 /-- The same with the opposite signs: `q ≤ 0`, `U'(0) ≥ 0` and `U'(L) ≤ 0`. -/
 theorem eq_zero_of_nonpos (H : IsCharneySternMode L μ c U q φ) (hc : c.im ≠ 0)

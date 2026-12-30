@@ -157,7 +157,7 @@ theorem abs_outward_sub_le (h : SourceGrowth S M 0) (hC : IsHolderHalf S C) (hτ
   have hi := integrableOn_outward h hτ (Ioc_subset_Icc_self hμ)
   have e : outward S τ μ - S τ = ∫ s in Ioi 0, (S (τ + μ * s) - S τ) * exp (-s) := by
     simp only [sub_mul]
-    rw [integral_sub hi (integrableOn_exp_neg'.const_mul _), integral_const_mul,
+    rw [integral_sub hi ((integrableOn_exp_neg_Ioi 0).const_mul _), integral_const_mul,
       integral_exp_neg_Ioi_zero, mul_one, outward]
   have hb := integral_majorant (C * √μ / 2) (C * √μ / 2)
   rw [add_halves] at hb

@@ -60,7 +60,7 @@ theorem tendsto_outward (h : SourceGrowth S M 0) (hl : Tendsto S atTop (𝓝 ℓ
         rw [norm_mul, Real.norm_of_nonneg (exp_pos _).le, Real.norm_eq_abs]
         refine mul_le_mul_of_nonneg_right ?_ (exp_pos _).le
         simpa using h.bound _ (add_nonneg hτ (mul_nonneg hμ.1.le hs.le)))
-    (integrableOn_exp_neg'.const_mul M)
+    ((integrableOn_exp_neg_Ioi 0).const_mul M)
     (ae_of_all _ fun s => (hl.comp (tendsto_atTop_add_const_right _ _ tendsto_id)).mul_const _)
   rw [integral_const_mul, integral_exp_neg_Ioi_zero, mul_one] at key
   exact key
@@ -83,7 +83,7 @@ theorem tendsto_inward (h : SourceGrowth S M 0) (hl : Tendsto S atTop (𝓝 ℓ)
         rw [norm_mul, Real.norm_of_nonneg (exp_pos _).le, Real.norm_eq_abs]
         refine mul_le_mul_of_nonneg_right ?_ (exp_pos _).le
         simpa using h.bound _ this)
-    (integrableOn_exp_neg'.const_mul M)
+    ((integrableOn_exp_neg_Ioi 0).const_mul M)
     (ae_of_all _ fun s => by
       have h1 : Tendsto (fun τ : ℝ => S (τ - μ * s) * exp (-s)) atTop (𝓝 (ℓ * exp (-s))) :=
         (hl.comp (tendsto_atTop_add_const_right _ _ tendsto_id)).mul_const _
@@ -387,7 +387,8 @@ theorem outward_lt (h : IsScatteringSource ε B S) (hε : 0 < ε) (hε1 : ε < 1
     (hμ : μ ∈ Ioc (0 : ℝ) 1) : outward S 0 μ < B := by
   obtain ⟨M, hM⟩ := h.sourceGrowth
   have hi := integrableOn_outward hM le_rfl (Ioc_subset_Icc_self hμ)
-  have hib : IntegrableOn (fun s : ℝ => B * exp (-s)) (Ioi 0) := integrableOn_exp_neg'.const_mul B
+  have hib : IntegrableOn (fun s : ℝ => B * exp (-s)) (Ioi 0) :=
+      (integrableOn_exp_neg_Ioi 0).const_mul B
   have hS0 : S 0 < B := by
     rw [h.apply_zero hε hε1.le hB.le]
     refine mul_lt_of_lt_one_left hB ?_

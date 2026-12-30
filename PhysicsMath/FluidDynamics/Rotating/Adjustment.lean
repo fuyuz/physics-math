@@ -186,6 +186,111 @@ theorem hasDerivAt_adjustedElevation (x : ℝ) :
 
 end Profiles
 
+private theorem geostrophic_adjustedVelocity {f g ηbar a : ℝ} (hf : f ≠ 0) (hg : g ≠ 0)
+    (x : ℝ) : f * adjustedVelocity f g ηbar a x / g = ηbar / a * exp (-|x| / a) := by
+  rw [adjustedVelocity]
+  field_simp
+
+/-- On each side `σ = ±1` of the step a bounded adjusted state relaxes exponentially. -/
+private theorem IsAdjustedState.halfLine {f g H ηbar a : ℝ} {v η : ℝ → ℝ}
+    (h : IsAdjustedState f g H (fun x => ηbar * sign x) v η) (hg : g ≠ 0) (hH : H ≠ 0)
+    (a0 : 0 < a) (a2 : a ^ 2 * f ^ 2 = g * H) (σ : ℝ) (hσ : σ ^ 2 = 1) :
+    (∀ s ∈ Ici (0 : ℝ), η (σ * s) - σ * ηbar = (η 0 - σ * ηbar) * exp (-(s / a)))
+      ∧ σ * (f * v 0 / g) = -((η 0 - σ * ηbar) / a) := by
+  obtain ⟨C, hC⟩ := h.bounded
+  have cη : Continuous η :=
+    continuous_iff_continuousAt.2 fun x => (h.geostrophic x).continuousAt
+  have l0 : (0 : ℝ) < ((1 / a : ℝ) : ℂ).re := by
+    rw [Complex.ofReal_re]
+    positivity
+  have σ0 : σ ≠ 0 := fun h0 => by simp [h0] at hσ
+  have σabs : |σ| = 1 := by
+    rcases sq_eq_one_iff.1 hσ with h | h <;> simp [h]
+  have dσ : ∀ s : ℝ, HasDerivAt (fun s => σ * s) σ s := fun s => by
+    simpa using (hasDerivAt_id' s).const_mul σ
+  have r := eq_exp_of_bounded (y := fun s => ((η (σ * s) - σ * ηbar : ℝ) : ℂ))
+    (y' := fun s => ((σ * (f * v (σ * s) / g) : ℝ) : ℂ)) (l := ((1 / a : ℝ) : ℂ)) l0
+    (Complex.continuous_ofReal.comp ((cη.comp (continuous_const.mul continuous_id)).sub
+      continuous_const)).continuousOn
+    (Complex.continuous_ofReal.comp (continuous_const.mul ((continuous_const.mul
+      (h.continuous_velocity.comp (continuous_const.mul continuous_id))).div_const
+        g))).continuousOn
+    (fun s _ => by
+      refine (((h.geostrophic (σ * s)).comp s (dσ s)).sub_const _).ofReal_comp.congr_deriv ?_
+      rw [mul_comm])
+    (fun s hs => by
+      have hs' : σ * s ≠ 0 := mul_ne_zero σ0 (ne_of_gt hs)
+      have d := ((((h.potentialVorticity _ hs').comp s (dσ s)).const_mul f).div_const
+        g).const_mul σ
+      refine d.ofReal_comp.congr_deriv ?_
+      have sg : sign (σ * s) = σ := by
+        rcases sq_eq_one_iff.1 hσ with h1 | h1 <;> rw [h1]
+        · rw [one_mul, sign_of_pos hs]
+        · rw [neg_one_mul, sign_of_neg (neg_neg_of_pos hs)]
+      have e : σ * (f * (f / H * (η (σ * s) - ηbar * sign (σ * s)) * σ) / g)
+          = (1 / a) ^ 2 * (η (σ * s) - σ * ηbar) := by
+        rw [sg]
+        field_simp
+        linear_combination (η (σ * s) - σ * ηbar) * (a ^ 2 * f ^ 2) * hσ
+          + (η (σ * s) - σ * ηbar) * a2
+      exact_mod_cast e)
+    ⟨C + |ηbar|, fun s _ => by
+      rw [Complex.norm_real, norm_eq_abs]
+      refine (abs_sub _ _).trans (add_le_add (hC _) ?_)
+      rw [abs_mul, σabs, one_mul]⟩
+  constructor
+  · intro s hs
+    have e := r.1 s hs
+    have c : Complex.exp (-(((1 / a : ℝ) : ℂ) * s)) = (exp (-(s / a)) : ℂ) := by
+      rw [Complex.ofReal_exp]
+      push_cast
+      ring_nf
+    rw [c, mul_zero] at e
+    exact_mod_cast e
+  · have e := r.2
+    rw [mul_zero] at e
+    have e' : σ * (f * v 0 / g) = -(1 / a * (η 0 - σ * ηbar)) := by exact_mod_cast e
+    rw [e']
+    ring
+
+/-- The exponential profiles are an adjusted state. -/
+private theorem isAdjustedState_adjusted {f g H ηbar a : ℝ} (hf : f ≠ 0) (hg : g ≠ 0)
+    (hH : H ≠ 0) (a0 : 0 < a) (a2 : a ^ 2 * f ^ 2 = g * H) :
+    IsAdjustedState f g H (fun x => ηbar * sign x) (adjustedVelocity f g ηbar a)
+      (adjustedElevation ηbar a) := by
+  have geo := geostrophic_adjustedVelocity (ηbar := ηbar) (a := a) hf hg
+  refine ⟨fun x => (geo x).symm ▸ hasDerivAt_adjustedElevation x,
+    continuous_const.mul (continuous_abs.neg.div_const a).rexp, fun x hx => ?_,
+    ⟨|ηbar|, fun x => ?_⟩⟩
+  · have d := ((((hasDerivAt_abs hx).neg).div_const a).exp).const_mul (g * ηbar / (f * a))
+    refine d.congr_deriv ?_
+    have s : (SignType.sign x : ℝ) = sign x := by
+      rcases lt_or_gt_of_ne hx with h | h
+      · rw [sign_of_neg h, _root_.sign_neg h, SignType.coe_neg_one]
+      · rw [sign_of_pos h, _root_.sign_pos h, SignType.coe_one]
+    have s2 : sign x * sign x = 1 := by
+      rcases lt_or_gt_of_ne hx with h | h
+      · rw [sign_of_neg h]
+        ring
+      · rw [sign_of_pos h, one_mul]
+    have e : g * ηbar / (f * a) = f / H * ηbar * a := by
+      field_simp
+      linear_combination (-ηbar) * a2
+    rw [s, adjustedElevation, Pi.neg_apply, e]
+    field_simp
+    ring
+  · have h1 : exp (-|x| / a) ≤ 1 := by
+      rw [exp_le_one_iff, neg_div, neg_nonpos]
+      positivity
+    have h2 : |sign x| ≤ 1 := by
+      rcases sign_apply_eq x with h | h | h <;> simp [h]
+    have h3 : |1 - exp (-|x| / a)| ≤ 1 := by
+      rw [abs_of_nonneg (sub_nonneg.2 h1)]
+      linarith [exp_pos (-|x| / a)]
+    rw [adjustedElevation, abs_mul, abs_mul]
+    exact (mul_le_mul (mul_le_of_le_one_right (abs_nonneg _) h2) h3 (abs_nonneg _)
+      (abs_nonneg _)).trans (mul_one _).le
+
 /-- **The only bounded adjusted state**: for `f ≠ 0`, `g, H > 0` and the step `η₀ = η̄ sgn x`, the
 state is `η = η̄ sgn x (1 − e^{−|x|/a})`, `v = (g η̄/(f a)) e^{−|x|/a}` with `a = √(gH)/|f|`. -/
 theorem isAdjustedState_iff {f g H ηbar : ℝ} (hf : f ≠ 0) (hg : 0 < g) (hH : 0 < H)
@@ -198,71 +303,8 @@ theorem isAdjustedState_iff {f g H ηbar : ℝ} (hf : f ≠ 0) (hg : 0 < g) (hH 
   have a2 : a ^ 2 * f ^ 2 = g * H := by
     rw [ha, rossbyRadius, div_pow, sq_sqrt (mul_pos hg hH).le, sq_abs,
       div_mul_cancel₀ _ (pow_ne_zero 2 hf)]
-  have geo : ∀ x, f * adjustedVelocity f g ηbar a x / g = ηbar / a * exp (-|x| / a) := by
-    intro x
-    rw [adjustedVelocity]
-    field_simp
-  constructor
-  · intro h
-    obtain ⟨C, hC⟩ := h.bounded
-    have cη : Continuous η :=
-      continuous_iff_continuousAt.2 fun x => (h.geostrophic x).continuousAt
-    have l0 : (0 : ℝ) < ((1 / a : ℝ) : ℂ).re := by
-      rw [Complex.ofReal_re]
-      positivity
-    have key : ∀ (σ : ℝ), σ ^ 2 = 1 →
-        (∀ s ∈ Ici (0 : ℝ), η (σ * s) - σ * ηbar = (η 0 - σ * ηbar) * exp (-(s / a)))
-          ∧ σ * (f * v 0 / g) = -((η 0 - σ * ηbar) / a) := by
-      intro σ hσ
-      have σ0 : σ ≠ 0 := fun h0 => by simp [h0] at hσ
-      have σabs : |σ| = 1 := by
-        rcases sq_eq_one_iff.1 hσ with h | h <;> simp [h]
-      have dσ : ∀ s : ℝ, HasDerivAt (fun s => σ * s) σ s := fun s => by
-        simpa using (hasDerivAt_id' s).const_mul σ
-      have r := eq_exp_of_bounded (y := fun s => ((η (σ * s) - σ * ηbar : ℝ) : ℂ))
-        (y' := fun s => ((σ * (f * v (σ * s) / g) : ℝ) : ℂ)) (l := ((1 / a : ℝ) : ℂ)) l0
-        (Complex.continuous_ofReal.comp ((cη.comp (continuous_const.mul continuous_id)).sub
-          continuous_const)).continuousOn
-        (Complex.continuous_ofReal.comp (continuous_const.mul ((continuous_const.mul
-          (h.continuous_velocity.comp (continuous_const.mul continuous_id))).div_const
-            g))).continuousOn
-        (fun s _ => by
-          refine (((h.geostrophic (σ * s)).comp s (dσ s)).sub_const _).ofReal_comp.congr_deriv ?_
-          rw [mul_comm])
-        (fun s hs => by
-          have hs' : σ * s ≠ 0 := mul_ne_zero σ0 (ne_of_gt hs)
-          have d := ((((h.potentialVorticity _ hs').comp s (dσ s)).const_mul f).div_const
-            g).const_mul σ
-          refine d.ofReal_comp.congr_deriv ?_
-          have sg : sign (σ * s) = σ := by
-            rcases sq_eq_one_iff.1 hσ with h1 | h1 <;> rw [h1]
-            · rw [one_mul, sign_of_pos hs]
-            · rw [neg_one_mul, sign_of_neg (neg_neg_of_pos hs)]
-          have e : σ * (f * (f / H * (η (σ * s) - ηbar * sign (σ * s)) * σ) / g)
-              = (1 / a) ^ 2 * (η (σ * s) - σ * ηbar) := by
-            rw [sg]
-            field_simp
-            linear_combination (η (σ * s) - σ * ηbar) * (a ^ 2 * f ^ 2) * hσ
-              + (η (σ * s) - σ * ηbar) * a2
-          exact_mod_cast e)
-        ⟨C + |ηbar|, fun s _ => by
-          rw [Complex.norm_real, norm_eq_abs]
-          refine (abs_sub _ _).trans (add_le_add (hC _) ?_)
-          rw [abs_mul, σabs, one_mul]⟩
-      constructor
-      · intro s hs
-        have e := r.1 s hs
-        have c : Complex.exp (-(((1 / a : ℝ) : ℂ) * s)) = (exp (-(s / a)) : ℂ) := by
-          rw [Complex.ofReal_exp]
-          push_cast
-          ring_nf
-        rw [c, mul_zero] at e
-        exact_mod_cast e
-      · have e := r.2
-        rw [mul_zero] at e
-        have e' : σ * (f * v 0 / g) = -(1 / a * (η 0 - σ * ηbar)) := by exact_mod_cast e
-        rw [e']
-        ring
+  refine ⟨fun h => ?_, ?_⟩
+  · have key := h.halfLine hg.ne' hH.ne' a0 a2
     have p := key 1 (one_pow 2)
     have m := key (-1) (by norm_num)
     have η0 : η 0 = 0 := by
@@ -285,40 +327,10 @@ theorem isAdjustedState_iff {f g H ηbar : ℝ} (hf : f ≠ 0) (hg : 0 < g) (hH 
         linear_combination e
     refine ⟨eη, funext fun x => ?_⟩
     have d := (h.geostrophic x).unique (eη ▸ hasDerivAt_adjustedElevation x)
-    rw [← geo x, div_left_inj₀ hg.ne'] at d
+    rw [← geostrophic_adjustedVelocity hf hg.ne' x, div_left_inj₀ hg.ne'] at d
     exact mul_left_cancel₀ hf d
   · rintro ⟨rfl, rfl⟩
-    refine ⟨fun x => (geo x).symm ▸ hasDerivAt_adjustedElevation x,
-      continuous_const.mul (continuous_abs.neg.div_const a).rexp, fun x hx => ?_,
-      ⟨|ηbar|, fun x => ?_⟩⟩
-    · have d := ((((hasDerivAt_abs hx).neg).div_const a).exp).const_mul (g * ηbar / (f * a))
-      refine d.congr_deriv ?_
-      have s : (SignType.sign x : ℝ) = sign x := by
-        rcases lt_or_gt_of_ne hx with h | h
-        · rw [sign_of_neg h, _root_.sign_neg h, SignType.coe_neg_one]
-        · rw [sign_of_pos h, _root_.sign_pos h, SignType.coe_one]
-      have s2 : sign x * sign x = 1 := by
-        rcases lt_or_gt_of_ne hx with h | h
-        · rw [sign_of_neg h]
-          ring
-        · rw [sign_of_pos h, one_mul]
-      have e : g * ηbar / (f * a) = f / H * ηbar * a := by
-        field_simp
-        linear_combination (-ηbar) * a2
-      rw [s, adjustedElevation, Pi.neg_apply, e]
-      field_simp
-      ring
-    · have h1 : exp (-|x| / a) ≤ 1 := by
-        rw [exp_le_one_iff, neg_div, neg_nonpos]
-        positivity
-      have h2 : |sign x| ≤ 1 := by
-        rcases sign_apply_eq x with h | h | h <;> simp [h]
-      have h3 : |1 - exp (-|x| / a)| ≤ 1 := by
-        rw [abs_of_nonneg (sub_nonneg.2 h1)]
-        linarith [exp_pos (-|x| / a)]
-      rw [adjustedElevation, abs_mul, abs_mul]
-      exact (mul_le_mul (mul_le_of_le_one_right (abs_nonneg _) h2) h3 (abs_nonneg _)
-        (abs_nonneg _)).trans (mul_one _).le
+    exact isAdjustedState_adjusted hf hg.ne' hH.ne' a0 a2
 
 /-- The adjusted state is a steady solution of the linear equations of the shallow layer: they
 hold at every point away from the line `x = 0` of the step. -/

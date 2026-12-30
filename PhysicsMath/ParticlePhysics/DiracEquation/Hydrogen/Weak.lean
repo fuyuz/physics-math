@@ -215,19 +215,72 @@ private theorem hamiltonian_originCutoff_smul {φ : Space → SpinorIndex → �
     Finset.smul_sum, mulVec_smul, smul_smul, smul_comm _ (χ y : ℂ)]
   module
 
-/-- **The weak eigenvalue equation**: let `u` be continuously differentiable with `H u = E u` for
-`x ≠ 0`, and `|u|/r` integrable near the nucleus. Then `∫ ⟨H φ, u⟩ = E ∫ ⟨φ, u⟩` for every
-continuously differentiable `φ` with compact support on the whole space, and both integrals
-converge. -/
-theorem weak_eigenfunction {u φ : Space → SpinorIndex → ℂ} (hu : ContDiffOn ℝ 1 u {0}ᶜ)
-    (heq : ∀ y, y ≠ 0 → diracCoulombHamiltonian M ζ u y = (E : ℂ) • u y)
-    (hloc : ∀ R, IntegrableOn (fun y => ‖u y‖ / radius y) {y | radius y ≤ R})
+/-- A function that is continuous away from the origin is measurable. -/
+private theorem aestronglyMeasurable_of_continuousOn_compl {F : Type*} [NormedAddCommGroup F]
+    {f : Space → F} (h : ContinuousOn f {0}ᶜ) : AEStronglyMeasurable f volume := by
+  have h' := h.aestronglyMeasurable (μ := volume) (measurableSet_singleton _).compl
+  rwa [restrict_compl_singleton] at h'
+
+/-- The component `⟨αᵢ φ, u⟩` of the flux through the cut-off. -/
+private noncomputable def flux (φ u : Space → SpinorIndex → ℂ) (i : Fin 3) (y : Space) : ℂ :=
+  star ((diracGamma 0 * spatialGamma i) *ᵥ φ y) ⬝ᵥ u y
+
+private theorem continuousOn_flux {φ u : Space → SpinorIndex → ℂ} (hφ : Continuous φ)
+    (hu : ContinuousOn u {0}ᶜ) (i : Fin 3) : ContinuousOn (flux φ u i) {0}ᶜ := by
+  unfold flux dotProduct
+  exact continuousOn_finsetSum _ fun a _ => (continuous_star.comp_continuousOn
+    ((continuous_apply a).comp_continuousOn (((continuous_const.matrix_mulVec
+      continuous_id).comp hφ).continuousOn))).mul ((continuous_apply a).comp_continuousOn hu)
+
+private theorem integrable_norm_flux_div {φ u : Space → SpinorIndex → ℂ} {R : ℝ}
+    (hφ : Continuous φ) (hs : HasCompactSupport φ) (hu : ContinuousOn u {0}ᶜ)
+    (hloc : IntegrableOn (fun y => ‖u y‖ / radius y) {y | radius y ≤ R})
+    (hR : ∀ y : Space, R < radius y → φ y = 0) (i : Fin 3) :
+    Integrable fun y => ‖flux φ u i y‖ / radius y := by
+  obtain ⟨D, hD⟩ : ∃ D, ∀ y, ‖(diracGamma 0 * spatialGamma i) *ᵥ φ y‖ ≤ D :=
+    (hs.comp_left (g := fun v => (diracGamma 0 * spatialGamma i) *ᵥ v)
+      (mulVec_zero _)).exists_bound_of_continuous
+      ((continuous_const.matrix_mulVec continuous_id).comp hφ)
+  have hD0 : 0 ≤ D := (norm_nonneg _).trans (hD 0)
+  have hS : MeasurableSet {y : Space | radius y ≤ R} :=
+    (isClosed_le continuous_radius continuous_const).measurableSet
+  have hm : AEStronglyMeasurable (fun y => ‖flux φ u i y‖ / radius y) volume :=
+    aestronglyMeasurable_of_continuousOn_compl
+      ((continuousOn_flux hφ hu i).norm.div continuous_radius.continuousOn
+        fun y hy => (radius_pos hy).ne')
+  refine (((integrable_indicator_iff hS).2 hloc).const_mul (4 * D)).mono' hm
+    (Eventually.of_forall fun y => ?_)
+  rw [Real.norm_of_nonneg (div_nonneg (norm_nonneg _) (radius_nonneg _))]
+  by_cases h : radius y ≤ R
+  · rw [indicator_of_mem (show y ∈ {y : Space | radius y ≤ R} from h), ← mul_div_assoc]
+    refine div_le_div_of_nonneg_right ?_ (radius_nonneg _)
+    unfold flux dotProduct
+    calc _ ≤ ∑ a : SpinorIndex,
+          ‖star (((diracGamma 0 * spatialGamma i) *ᵥ φ y) a) * u y a‖ := norm_sum_le _ _
+      _ ≤ ∑ _a : SpinorIndex, D * ‖u y‖ := by
+          refine Finset.sum_le_sum fun a _ => ?_
+          rw [norm_mul, norm_star]
+          exact mul_le_mul ((norm_le_pi_norm _ a).trans (hD y)) (norm_le_pi_norm (u y) a)
+            (norm_nonneg _) hD0
+      _ = 4 * D * ‖u y‖ := by
+          rw [Finset.sum_const, Finset.card_univ, Fintype.card_sum, Fintype.card_fin,
+            nsmul_eq_mul]
+          push_cast
+          ring
+  · have h1 : flux φ u i y = 0 := by
+      simp [flux, hR y (not_le.1 h)]
+    rw [h1, norm_zero, zero_div, indicator_of_notMem
+      (show y ∉ {y : Space | radius y ≤ R} from h), mul_zero]
+
+/-- A test function, and `H` of it, vanish outside a ball and are bounded by a multiple of `1/r`;
+`H φ` is continuous away from the origin. -/
+private theorem exists_testFunction_bounds (M ζ : ℝ) {φ : Space → SpinorIndex → ℂ}
     (hφ : ContDiff ℝ 1 φ) (hs : HasCompactSupport φ) :
-    Integrable (fun y => star (diracCoulombHamiltonian M ζ φ y) ⬝ᵥ u y) ∧
-      Integrable (fun y => star (φ y) ⬝ᵥ u y) ∧
-      ∫ y, star (diracCoulombHamiltonian M ζ φ y) ⬝ᵥ u y
-        = (E : ℂ) * ∫ y, star (φ y) ⬝ᵥ u y := by
-  have huc := hu.continuousOn
+    ∃ R B B' : ℝ, (∀ y : Space, R < radius y → φ y = 0)
+      ∧ (∀ y : Space, R < radius y → diracCoulombHamiltonian M ζ φ y = 0)
+      ∧ (∀ y : Space, y ≠ 0 → ‖diracCoulombHamiltonian M ζ φ y‖ ≤ B / radius y)
+      ∧ (∀ y : Space, y ≠ 0 → ‖φ y‖ ≤ B' / radius y)
+      ∧ ContinuousOn (diracCoulombHamiltonian M ζ φ) {0}ᶜ := by
   -- `φ` and its derivative vanish for `r > R`.
   obtain ⟨R, hR⟩ : ∃ R, ∀ y : Space, R < radius y → φ =ᶠ[𝓝 y] 0 := by
     obtain ⟨ρ, hρ⟩ := hs.isCompact.isBounded.subset_closedBall 0
@@ -236,13 +289,8 @@ theorem weak_eigenfunction {u φ : Space → SpinorIndex → ℂ} (hu : ContDiff
     rw [mem_closedBall_zero_iff] at h1
     have h2 := (radius_le_mul_norm y).trans (mul_le_mul_of_nonneg_left h1 (Real.sqrt_nonneg _))
     exact absurd hy (not_lt.2 h2)
-  -- The bounds for `φ` and `H φ`.
   have hdφ : ∀ i, Continuous (partialDeriv i φ) := fun i => continuous_partialDeriv hφ
   obtain ⟨A, hA⟩ := hs.exists_bound_of_continuous hφ.continuous
-  have hbdd : ∀ A' : Matrix SpinorIndex SpinorIndex ℂ, ∀ f : Space → SpinorIndex → ℂ,
-      Continuous f → HasCompactSupport f → ∃ B, ∀ y, ‖A' *ᵥ f y‖ ≤ B := fun A' f hf hfs =>
-    (hfs.comp_left (g := fun v => A' *ᵥ v) (mulVec_zero A')).exists_bound_of_continuous
-      ((continuous_const.matrix_mulVec continuous_id).comp hf)
   have hfree : Continuous fun y => (∑ i, (diracGamma 0 * spatialGamma i)
       *ᵥ ((-I) • partialDeriv i φ y)) + (M : ℂ) • (diracGamma 0 *ᵥ φ y) := by
     have h : ∀ (A' : Matrix SpinorIndex SpinorIndex ℂ) (f : Space → SpinorIndex → ℂ),
@@ -298,179 +346,100 @@ theorem weak_eigenfunction {u φ : Space → SpinorIndex → ℂ} (hu : ContDiff
       exact mul_le_mul (hA y) (h.trans (le_max_left _ _)) hr.le hA0
     · rw [(hR y (not_le.1 h)).self_of_nhds, Pi.zero_apply, norm_zero]
       positivity
+  exact ⟨R, _, _, fun y hy => (hR y hy).self_of_nhds, hH0, hHb, hφb, hHc⟩
+
+/-- The weak form with the cut-off `χ` at the origin: the commutator of `H` with `χ` gives the
+flux. -/
+private theorem integral_cutoff_eigenfunction {u φ : Space → SpinorIndex → ℂ}
+    (hu : ContDiffOn ℝ 1 u {0}ᶜ)
+    (heq : ∀ y, y ≠ 0 → diracCoulombHamiltonian M ζ u y = (E : ℂ) • u y)
+    (hφ : ContDiff ℝ 1 φ) (hs : HasCompactSupport φ) {ε : ℝ} (hε : 0 < ε)
+    (hi1 : Integrable fun y =>
+      (originCutoff ε y : ℂ) * (star (diracCoulombHamiltonian M ζ φ y) ⬝ᵥ u y))
+    (hi2 : Integrable fun y => (originCutoff ε y : ℂ) * (star (φ y) ⬝ᵥ u y))
+    (hsum : Integrable fun y =>
+      ∑ i, I * (partialDeriv i (originCutoff ε) y : ℝ) * flux φ u i y) :
+    ∫ y, ((originCutoff ε y : ℂ) * (star (diracCoulombHamiltonian M ζ φ y) ⬝ᵥ u y)
+        + ∑ i, I * (partialDeriv i (originCutoff ε) y : ℝ) * flux φ u i y)
+      = ∫ y, (E : ℂ) * ((originCutoff ε y : ℂ) * (star (φ y) ⬝ᵥ u y)) := by
+  set χ := originCutoff (d := 3) ε with hχ
+  have hε0 : 0 < ε := hε
+  have hχ1 : ContDiff ℝ 1 χ := contDiff_originCutoff hε0
+  set ψ : Space → SpinorIndex → ℂ := fun z => (χ z : ℂ) • φ z with hψ
+  have hψ1 : ContDiff ℝ 1 ψ := (Complex.ofRealCLM.contDiff.comp hχ1).smul hφ
+  have hψs : HasCompactSupport ψ := hs.mono fun y hy h => hy (by simp [hψ, h])
+  have hψ0 : ψ =ᶠ[𝓝 0] 0 := by
+    filter_upwards [originCutoff_eventuallyEq_zero hε0] with z hz
+    simp [hψ, hχ, hz]
+  have hae1 : ∀ᵐ y : Space, star (diracCoulombHamiltonian M ζ ψ y) ⬝ᵥ u y
+      = (χ y : ℂ) * (star (diracCoulombHamiltonian M ζ φ y) ⬝ᵥ u y)
+        + ∑ i, I * (partialDeriv i χ y : ℝ) * flux φ u i y := by
+    refine Eventually.of_forall fun y => ?_
+    rw [hψ, hamiltonian_originCutoff_smul (hχ1.differentiable one_ne_zero y)
+      (hφ.differentiable one_ne_zero y), star_add, add_dotProduct, star_sum, sum_dotProduct,
+      star_smul, smul_dotProduct, Complex.star_def, conj_ofReal, smul_eq_mul]
+    unfold flux
+    congr 1
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [star_smul, smul_dotProduct, smul_eq_mul, Complex.star_def, map_mul, map_neg, conj_I,
+      neg_neg, conj_ofReal]
+  have hae2 : ∀ᵐ y : Space, star (ψ y) ⬝ᵥ diracCoulombHamiltonian M ζ u y
+      = (E : ℂ) * ((χ y : ℂ) * (star (φ y) ⬝ᵥ u y)) := by
+    filter_upwards [volume.ae_ne (0 : Space)] with y hy
+    rw [heq y hy, dotProduct_smul, hψ, star_smul, smul_dotProduct, Complex.star_def,
+      conj_ofReal, smul_eq_mul, smul_eq_mul]
+  have hI1 : Integrable fun y => star (diracCoulombHamiltonian M ζ ψ y) ⬝ᵥ u y :=
+    (hi1.add hsum).congr (hae1.mono fun _ h => h.symm)
+  have hI2 : Integrable fun y => star (ψ y) ⬝ᵥ diracCoulombHamiltonian M ζ u y :=
+    (hi2.const_mul (E : ℂ)).congr (hae2.mono fun _ h => h.symm)
+  rw [← integral_congr_ae hae1, ← integral_congr_ae hae2]
+  exact integral_hamiltonian_symm hψ1 hψs hψ0 hu hI1 hI2
+
+/-- **The weak eigenvalue equation**: let `u` be continuously differentiable with `H u = E u` for
+`x ≠ 0`, and `|u|/r` integrable near the nucleus. Then `∫ ⟨H φ, u⟩ = E ∫ ⟨φ, u⟩` for every
+continuously differentiable `φ` with compact support on the whole space, and both integrals
+converge. -/
+theorem weak_eigenfunction {u φ : Space → SpinorIndex → ℂ} (hu : ContDiffOn ℝ 1 u {0}ᶜ)
+    (heq : ∀ y, y ≠ 0 → diracCoulombHamiltonian M ζ u y = (E : ℂ) • u y)
+    (hloc : ∀ R, IntegrableOn (fun y => ‖u y‖ / radius y) {y | radius y ≤ R})
+    (hφ : ContDiff ℝ 1 φ) (hs : HasCompactSupport φ) :
+    Integrable (fun y => star (diracCoulombHamiltonian M ζ φ y) ⬝ᵥ u y) ∧
+      Integrable (fun y => star (φ y) ⬝ᵥ u y) ∧
+      ∫ y, star (diracCoulombHamiltonian M ζ φ y) ⬝ᵥ u y
+        = (E : ℂ) * ∫ y, star (φ y) ⬝ᵥ u y := by
+  have huc := hu.continuousOn
+  obtain ⟨R, B, B', hφ0, hH0, hHb, hφb, hHc⟩ := exists_testFunction_bounds M ζ hφ hs
   have hi1 := integrable_star_dotProduct huc hHc (hloc R) hHb hH0
-  have hi2 := integrable_star_dotProduct huc hφ.continuous.continuousOn (hloc R) hφb
-    fun y hy => (hR y hy).self_of_nhds
+  have hi2 := integrable_star_dotProduct huc hφ.continuous.continuousOn (hloc R) hφb hφ0
   refine ⟨hi1, hi2, ?_⟩
-  -- The equation with the cut-off.
   set ε : ℕ → ℝ := fun n => 1 / (n + 1) with hε
   have hε0 : ∀ n, 0 < ε n := fun n => by positivity
   have hεt : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
-  set c : Fin 3 → Space → ℂ := fun i y =>
-    star ((diracGamma 0 * spatialGamma i) *ᵥ φ y) ⬝ᵥ u y with hc
-  have hci : ∀ i, Integrable fun y => ‖c i y‖ / radius y := by
+  have h1 := tendsto_integral_originCutoff_mul hi1 hε0 hεt
+  have h2 := tendsto_integral_originCutoff_mul hi2 hε0 hεt
+  have hcomm : ∀ i : Fin 3,
+      (∀ n, Integrable fun y => I * (partialDeriv i (originCutoff (ε n)) y : ℝ) * flux φ u i y)
+      ∧ Tendsto (fun n => ∫ y, I * (partialDeriv i (originCutoff (ε n)) y : ℝ) * flux φ u i y)
+        atTop (𝓝 0) := by
     intro i
-    obtain ⟨D, hD⟩ := hbdd (diracGamma 0 * spatialGamma i) φ hφ.continuous hs
-    have hD0 : 0 ≤ D := (norm_nonneg _).trans (hD 0)
-    have hS : MeasurableSet {y : Space | radius y ≤ R} :=
-      (isClosed_le continuous_radius continuous_const).measurableSet
-    have hm : AEStronglyMeasurable (fun y => ‖c i y‖ / radius y) volume := by
-      have h : ContinuousOn (fun y => ‖c i y‖ / radius y) {0}ᶜ := by
-        refine ContinuousOn.div (continuous_norm.comp_continuousOn ?_)
-          continuous_radius.continuousOn fun y hy => (radius_pos hy).ne'
-        exact continuousOn_finsetSum _ fun a _ => (continuous_star.comp_continuousOn
-          ((continuous_apply a).comp_continuousOn (((continuous_const.matrix_mulVec
-            continuous_id).comp hφ.continuous).continuousOn))).mul
-          ((continuous_apply a).comp_continuousOn huc)
-      have h' := h.aestronglyMeasurable (μ := volume) (measurableSet_singleton _).compl
-      rwa [restrict_compl_singleton] at h'
-    refine (((integrable_indicator_iff hS).2 (hloc R)).const_mul (4 * D)).mono' hm
-      (Eventually.of_forall fun y => ?_)
-    rw [Real.norm_of_nonneg (div_nonneg (norm_nonneg _) (radius_nonneg _))]
-    by_cases h : radius y ≤ R
-    · rw [indicator_of_mem (show y ∈ {y : Space | radius y ≤ R} from h), ← mul_div_assoc]
-      refine div_le_div_of_nonneg_right ?_ (radius_nonneg _)
-      calc ‖c i y‖ ≤ ∑ a : SpinorIndex,
-            ‖star (((diracGamma 0 * spatialGamma i) *ᵥ φ y) a) * u y a‖ := norm_sum_le _ _
-        _ ≤ ∑ _a : SpinorIndex, D * ‖u y‖ := by
-            refine Finset.sum_le_sum fun a _ => ?_
-            rw [norm_mul, norm_star]
-            exact mul_le_mul ((norm_le_pi_norm _ a).trans (hD y)) (norm_le_pi_norm (u y) a)
-              (norm_nonneg _) hD0
-        _ = 4 * D * ‖u y‖ := by
-            rw [Finset.sum_const, Finset.card_univ, Fintype.card_sum, Fintype.card_fin,
-              nsmul_eq_mul]
-            push_cast
-            ring
-    · have h1 : c i y = 0 := by
-        simp [hc, (hR y (not_le.1 h)).self_of_nhds]
-      rw [h1, norm_zero, zero_div, indicator_of_notMem
-        (show y ∉ {y : Space | radius y ≤ R} from h), mul_zero]
-  obtain ⟨C, hC0, hC⟩ := exists_abs_partialDeriv_originCutoff_le
-  have hcut : ∀ n, ∫ y, ((originCutoff (ε n) y : ℂ)
-          * (star (diracCoulombHamiltonian M ζ φ y) ⬝ᵥ u y)
-        + ∑ i, I * (partialDeriv i (originCutoff (ε n)) y : ℝ) * c i y)
-      = ∫ y, (E : ℂ) * ((originCutoff (ε n) y : ℂ) * (star (φ y) ⬝ᵥ u y)) := by
-    intro n
-    set χ := originCutoff (ε n) with hχ
-    have hχ1 : ContDiff ℝ 1 χ := contDiff_originCutoff (hε0 n)
-    set ψ : Space → SpinorIndex → ℂ := fun z => (χ z : ℂ) • φ z with hψ
-    have hψ1 : ContDiff ℝ 1 ψ := (Complex.ofRealCLM.contDiff.comp hχ1).smul hφ
-    have hψs : HasCompactSupport ψ := hs.mono fun y hy h => hy (by simp [hψ, h])
-    have hψ0 : ψ =ᶠ[𝓝 0] 0 := by
-      filter_upwards [originCutoff_eventuallyEq_zero (hε0 n)] with z hz
-      simp [hψ, hχ, hz]
-    have hae1 : ∀ᵐ y : Space, star (diracCoulombHamiltonian M ζ ψ y) ⬝ᵥ u y
-        = (χ y : ℂ) * (star (diracCoulombHamiltonian M ζ φ y) ⬝ᵥ u y)
-          + ∑ i, I * (partialDeriv i χ y : ℝ) * c i y := by
-      refine Eventually.of_forall fun y => ?_
-      rw [hψ, hamiltonian_originCutoff_smul (hχ1.differentiable one_ne_zero y)
-        (hφ.differentiable one_ne_zero y), star_add, add_dotProduct, star_sum, sum_dotProduct,
-        star_smul, smul_dotProduct, Complex.star_def, conj_ofReal, smul_eq_mul]
-      congr 1
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [star_smul, smul_dotProduct, smul_eq_mul, Complex.star_def, map_mul, map_neg, conj_I,
-        neg_neg, conj_ofReal]
-    have hae2 : ∀ᵐ y : Space, star (ψ y) ⬝ᵥ diracCoulombHamiltonian M ζ u y
-        = (E : ℂ) * ((χ y : ℂ) * (star (φ y) ⬝ᵥ u y)) := by
-      filter_upwards [volume.ae_ne (0 : Space)] with y hy
-      rw [heq y hy, dotProduct_smul, hψ, star_smul, smul_dotProduct, Complex.star_def,
-        conj_ofReal, smul_eq_mul, smul_eq_mul]
-    have hχc : ∀ y, ‖(χ y : ℂ)‖ ≤ 1 := fun y => by
-      have h1 : 0 ≤ χ y := Real.smoothTransition.nonneg _
-      rw [Complex.norm_real, Real.norm_of_nonneg h1]
-      exact Real.smoothTransition.le_one _
-    have hχm : AEStronglyMeasurable (fun y => (χ y : ℂ)) volume :=
-      (continuous_ofReal.comp hχ1.continuous).aestronglyMeasurable
-    have hsum : Integrable fun y => ∑ i, I * (partialDeriv i χ y : ℝ) * c i y := by
-      refine integrable_finsetSum _ fun i _ => ?_
-      have hm : AEStronglyMeasurable (fun y => I * (partialDeriv i χ y : ℝ) * c i y) volume := by
-        have h : ContinuousOn (fun y => I * (partialDeriv i χ y : ℝ) * c i y) {0}ᶜ := by
-          refine (continuousOn_const.mul (continuous_ofReal.comp
-            (continuous_partialDeriv hχ1)).continuousOn).mul ?_
-          exact continuousOn_finsetSum _ fun a _ => (continuous_star.comp_continuousOn
-            ((continuous_apply a).comp_continuousOn (((continuous_const.matrix_mulVec
-              continuous_id).comp hφ.continuous).continuousOn))).mul
-            ((continuous_apply a).comp_continuousOn huc)
-        have h' := h.aestronglyMeasurable (μ := volume) (measurableSet_singleton _).compl
-        rwa [restrict_compl_singleton] at h'
-      refine ((hci i).const_mul C).mono' hm ?_
-      filter_upwards [volume.ae_ne (0 : Space)] with y hy
-      rw [norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs]
-      refine (mul_le_mul_of_nonneg_right (hC _ (hε0 n) y hy i) (norm_nonneg _)).trans_eq ?_
-      ring
-    have hI1 : Integrable fun y => star (diracCoulombHamiltonian M ζ ψ y) ⬝ᵥ u y :=
-      ((hi1.bdd_mul hχm (Eventually.of_forall hχc)).add hsum).congr
-        (hae1.mono fun _ h => h.symm)
-    have hI2 : Integrable fun y => star (ψ y) ⬝ᵥ diracCoulombHamiltonian M ζ u y :=
-      ((hi2.bdd_mul hχm (Eventually.of_forall hχc)).const_mul (E : ℂ)).congr
-        (hae2.mono fun _ h => h.symm)
-    rw [← integral_congr_ae hae1, ← integral_congr_ae hae2]
-    exact integral_hamiltonian_symm hψ1 hψs hψ0 hu hI1 hI2
-  -- The limit `ε → 0`.
-  have hlim : ∀ f : Space → ℂ, Integrable f →
-      Tendsto (fun n => ∫ y, (originCutoff (ε n) y : ℂ) * f y) atTop (𝓝 (∫ y, f y)) := by
-    intro f hf
-    refine tendsto_integral_of_dominated_convergence (fun y => ‖f y‖) (fun n => ?_) hf.norm
-      (fun n => Eventually.of_forall fun y => ?_) ?_
-    · exact (continuous_ofReal.comp (contDiff_originCutoff (hε0 n)).continuous
-        ).aestronglyMeasurable.mul hf.aestronglyMeasurable
-    · have h1 : 0 ≤ originCutoff (ε n) y := Real.smoothTransition.nonneg _
-      have h2 : originCutoff (ε n) y ≤ 1 := Real.smoothTransition.le_one _
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg h1]
-      exact mul_le_of_le_one_left (norm_nonneg _) h2
-    · filter_upwards [volume.ae_ne (0 : Space)] with y hy
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [tendsto_originCutoff hε0 hεt hy] with n hn
-      rw [hn.1, ofReal_one, one_mul]
-  have hcomm : ∀ i, Tendsto (fun n => ∫ y, I * (partialDeriv i (originCutoff (ε n)) y : ℝ) * c i y)
-      atTop (𝓝 0) ∧ ∀ n, Integrable
-        (fun y => I * (partialDeriv i (originCutoff (ε n)) y : ℝ) * c i y) := by
-    intro i
-    have hm : ∀ n, AEStronglyMeasurable
-        (fun y => I * (partialDeriv i (originCutoff (ε n)) y : ℝ) * c i y) volume := by
-      intro n
-      have h : ContinuousOn (fun y => I * (partialDeriv i (originCutoff (ε n)) y : ℝ) * c i y)
-          {0}ᶜ := by
-        refine (continuousOn_const.mul (continuous_ofReal.comp
-          (continuous_partialDeriv (contDiff_originCutoff (hε0 n)))).continuousOn).mul ?_
-        exact continuousOn_finsetSum _ fun a _ => (continuous_star.comp_continuousOn
-          ((continuous_apply a).comp_continuousOn (((continuous_const.matrix_mulVec
-            continuous_id).comp hφ.continuous).continuousOn))).mul
-          ((continuous_apply a).comp_continuousOn huc)
-      have h' := h.aestronglyMeasurable (μ := volume) (measurableSet_singleton _).compl
-      rwa [restrict_compl_singleton] at h'
-    have hb : ∀ n, ∀ᵐ y : Space, ‖I * (partialDeriv i (originCutoff (ε n)) y : ℝ) * c i y‖
-        ≤ C * (‖c i y‖ / radius y) := by
-      intro n
-      filter_upwards [volume.ae_ne (0 : Space)] with y hy
-      rw [norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs]
-      refine (mul_le_mul_of_nonneg_right (hC _ (hε0 n) y hy i) (norm_nonneg _)).trans_eq ?_
-      ring
-    refine ⟨?_, fun n => ((hci i).const_mul C).mono' (hm n) (hb n)⟩
-    have h := tendsto_integral_of_dominated_convergence _ (f := fun _ => (0 : ℂ)) hm
-      ((hci i).const_mul C) hb (by
-        filter_upwards [volume.ae_ne (0 : Space)] with y hy
-        refine tendsto_const_nhds.congr' ?_
-        filter_upwards [tendsto_originCutoff hε0 hεt hy] with n hn
-        rw [hn.2 i, ofReal_zero, mul_zero, zero_mul])
-    rwa [integral_zero] at h
+    have h := tendsto_integral_partialDeriv_originCutoff_mul
+      (aestronglyMeasurable_of_continuousOn_compl (continuousOn_flux hφ.continuous huc i))
+      (integrable_norm_flux_div hφ.continuous hs huc (hloc R) hφ0 i) hε0 hεt i
+    simp only [mul_assoc, integral_const_mul]
+    exact ⟨fun n => (h.1 n).const_mul I, by simpa using h.2.const_mul I⟩
+  have hsum : ∀ n, Integrable fun y =>
+      ∑ i, I * (partialDeriv i (originCutoff (ε n)) y : ℝ) * flux φ u i y := fun n =>
+    integrable_finsetSum _ fun i _ => (hcomm i).1 n
   have hL : Tendsto (fun n => ∫ y, ((originCutoff (ε n) y : ℂ)
         * (star (diracCoulombHamiltonian M ζ φ y) ⬝ᵥ u y)
-        + ∑ i, I * (partialDeriv i (originCutoff (ε n)) y : ℝ) * c i y)) atTop
+        + ∑ i, I * (partialDeriv i (originCutoff (ε n)) y : ℝ) * flux φ u i y)) atTop
       (𝓝 (∫ y, star (diracCoulombHamiltonian M ζ φ y) ⬝ᵥ u y)) := by
-    have h := (hlim _ hi1).add (tendsto_finsetSum Finset.univ fun i _ => (hcomm i).1)
+    have h := h1.2.add (tendsto_finsetSum Finset.univ fun i _ => (hcomm i).2)
     rw [Finset.sum_const_zero, add_zero] at h
     refine h.congr fun n => ?_
-    rw [integral_add _ (integrable_finsetSum _ fun i _ => (hcomm i).2 n),
-      integral_finsetSum _ fun i _ => (hcomm i).2 n]
-    refine hi1.bdd_mul (c := 1) (continuous_ofReal.comp
-      (contDiff_originCutoff (hε0 n)).continuous).aestronglyMeasurable
-      (Eventually.of_forall fun y => ?_)
-    have h1 : 0 ≤ originCutoff (ε n) y := Real.smoothTransition.nonneg _
-    rw [Complex.norm_real, Real.norm_of_nonneg h1]
-    exact Real.smoothTransition.le_one _
-  have hR' := (hlim _ hi2).const_mul (E : ℂ)
-  exact tendsto_nhds_unique (hL.congr fun n => (hcut n).trans (integral_const_mul _ _)) hR'
+    rw [integral_add (h1.1 n) (hsum n), integral_finsetSum _ fun i _ => (hcomm i).1 n]
+  exact tendsto_nhds_unique (hL.congr fun n =>
+    (integral_cutoff_eigenfunction hu heq hφ hs (hε0 n) (h1.1 n) (h2.1 n) (hsum n)).trans
+      (integral_const_mul _ _)) (h2.2.const_mul (E : ℂ))
 
 end PhysicsMath.ParticlePhysics.DiracEquation

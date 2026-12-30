@@ -121,18 +121,15 @@ theorem inLight_zero (c : ℝ) (q : ℝ → ℝ) (μ : ℝ) : inLight c q 0 μ =
 
 /-! ### Integrals over the directions -/
 
-/-- A function of the direction that is continuous and bounded on `(0, 1]` can be integrated. -/
-theorem intervalIntegrable_light {f : ℝ → ℝ} {C : ℝ} (hf : ContinuousOn f (Ioc 0 1))
-    (hb : ∀ μ ∈ Ioc (0 : ℝ) 1, |f μ| ≤ C) : IntervalIntegrable f volume 0 1 :=
-  intervalIntegrable_of_continuousOn_Ioc hf hb
-
 theorem intervalIntegrable_outLight (hq : SourceGrowth q M 0) (hτ : 0 ≤ τ) :
     IntervalIntegrable (outLight q τ) volume 0 1 :=
-  intervalIntegrable_light (continuousOn_outLight hq hτ) fun _ => abs_outLight_le hq hτ
+  intervalIntegrable_of_continuousOn_Ioc (continuousOn_outLight hq hτ) fun _ =>
+      abs_outLight_le hq hτ
 
 theorem intervalIntegrable_inLight (hq : SourceGrowth q M 0) (c : ℝ) (hτ : 0 ≤ τ) :
     IntervalIntegrable (inLight c q τ) volume 0 1 :=
-  intervalIntegrable_light (continuousOn_inLight hq.continuous c τ) fun _ => abs_inLight_le hq c hτ
+  intervalIntegrable_of_continuousOn_Ioc (continuousOn_inLight hq.continuous c τ) fun _ =>
+      abs_inLight_le hq c hτ
 
 /-- Differentiation under the integral over the directions, away from the surface, for a bounded
 derivative. -/
@@ -373,7 +370,7 @@ theorem flux (h : IsHopfFunction 1 q) (H : ℝ) (hτ : 0 ≤ τ) :
     intro μ hμ
     rw [uIoc_of_le zero_le_one] at hμ
     rw [outward_const_mul, inward_const_mul,
-      outward_add_mono sourceGrowth_id hM hτ (Ioc_subset_Icc_self hμ),
+      outward_add sourceGrowth_id hM hτ (Ioc_subset_Icc_self hμ),
       inward_add (S := fun t => t) continuous_id hM.continuous, outward_id, inward_id hμ.1,
       outLight, inLight]
     ring

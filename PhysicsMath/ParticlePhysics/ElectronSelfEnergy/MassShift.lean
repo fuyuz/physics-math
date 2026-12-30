@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+public import PhysicsMath.Mathematics.ElementaryIntegrals
 public import PhysicsMath.ParticlePhysics.ElectronSelfEnergy.Loop
 
 /-!
@@ -45,6 +46,7 @@ namespace PhysicsMath.ParticlePhysics.ElectronSelfEnergy
 
 open Matrix Complex MeasureTheory Set Filter PhysicsMath.SpaceTime.Minkowski
   PhysicsMath.ParticlePhysics.DiracEquation
+  PhysicsMath.Mathematics
 open scoped Real Topology
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {γ : Fin 4 → Matrix n n ℂ}
@@ -183,32 +185,11 @@ private theorem tendsto_log_selfEnergyDelta_sub (hm : 0 < m) {x : ℝ} (hx : x �
   rw [← Real.log_div (selfEnergyDelta_shell_pos hm Λ hx).ne' hΛ0, selfEnergyDelta_shell]
   rw [add_div, div_eq_mul_inv, mul_div_cancel_right₀ _ hΛ0]
 
-theorem ae_Ioo_of_uIoc : ∀ᵐ x : ℝ, x ∈ uIoc (0 : ℝ) 1 → x ∈ Ioo (0 : ℝ) 1 := by
-  filter_upwards [Measure.ae_ne volume (1 : ℝ)] with x hx h
-  rw [uIoc_of_le zero_le_one] at h
-  exact ⟨h.1, lt_of_le_of_ne h.2 hx⟩
-
 /-- `log Δ_M` on the mass shell, times a continuous function, is integrable. -/
 theorem intervalIntegrable_log_selfEnergyDelta (hm : 0 < m) (hM : 0 ≤ M) {f : ℝ → ℝ}
     (hf : Continuous f) :
-    IntervalIntegrable (fun x => f x * Real.log (selfEnergyDelta m M (m ^ 2) x)) volume 0 1 := by
-  -- compare with the regulator of the same mass as the electron's mass shell
-  have h1 := intervalIntegrable_selfEnergyLog hm hM (le_add_of_nonneg_right hm.le)
-    (p2 := m ^ 2) (Or.inr rfl) hf
-  have h2 : IntervalIntegrable (fun x => f x * Real.log (selfEnergyDelta m (M + m) (m ^ 2) x))
-      volume 0 1 := by
-    refine ContinuousOn.intervalIntegrable (hf.continuousOn.mul
-      ((continuous_selfEnergyDelta _ _ _).continuousOn.log fun x hx => ?_))
-    rw [uIcc_of_le zero_le_one] at hx
-    rw [selfEnergyDelta_shell]
-    have hMm : 0 < (M + m) ^ 2 := pow_pos (by linarith) 2
-    rcases hx.1.eq_or_lt with rfl | h0
-    · simpa using hm.ne'
-    · exact (add_pos_of_nonneg_of_pos (mul_nonneg (sq_nonneg _) (sq_nonneg _))
-        (mul_pos h0 hMm)).ne'
-  refine (h2.sub h1).congr fun x _ => ?_
-  simp only [selfEnergyLog]
-  ring
+    IntervalIntegrable (fun x => f x * Real.log (selfEnergyDelta m M (m ^ 2) x)) volume 0 1 :=
+  intervalIntegrable_mul_log_selfEnergyDelta hm hM (Or.inr rfl) hf
 
 theorem intervalIntegrable_mul_log {f : ℝ → ℝ} (hf : Continuous f) :
     IntervalIntegrable (fun x => f x * Real.log x) volume 0 1 :=
@@ -231,12 +212,12 @@ theorem tendsto_integral_selfEnergyLog_sub (hm : 0 < m) (hM : 0 ≤ M) {f : ℝ 
       (continuous_selfEnergyDelta _ _ _).measurable.log
     exact (hf.measurable.mul (((h Λ).sub (h M)).sub measurable_const)).aestronglyMeasurable
   · filter_upwards [eventually_ge_atTop m] with Λ hΛ
-    filter_upwards [ae_Ioo_of_uIoc] with x hx h
+    filter_upwards [ae_Ioo_of_uIoc (zero_le_one' ℝ)] with x hx h
     rw [Real.norm_eq_abs, selfEnergyLog, sub_right_comm, mul_sub]
     refine (abs_sub _ _).trans (add_le_add ?_ le_rfl)
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_left (abs_log_selfEnergyDelta_sub_le hm hΛ (hx h)) (abs_nonneg _)
-  · filter_upwards [ae_Ioo_of_uIoc] with x hx h
+  · filter_upwards [ae_Ioo_of_uIoc (zero_le_one' ℝ)] with x hx h
     have := ((tendsto_log_selfEnergyDelta_sub hm (hx h)).sub_const
       (Real.log (selfEnergyDelta m M (m ^ 2) x))).const_mul (f x)
     refine this.congr fun Λ => ?_
@@ -324,7 +305,7 @@ theorem tendsto_massShift_massless (α : ℝ) (hm : 0 < m) :
         = ∫ x in (0 : ℝ)..1, ((2 - x) * Real.log x - 2 * ((2 - x) * Real.log (1 - x))
           - (2 - x) * (2 * Real.log m)) := by
       refine intervalIntegral.integral_congr_ae ?_
-      filter_upwards [ae_Ioo_of_uIoc] with x hx h
+      filter_upwards [ae_Ioo_of_uIoc (zero_le_one' ℝ)] with x hx h
       rw [log_selfEnergyDelta_massless hm (hx h)]
       ring
     have h1 := intervalIntegrable_mul_log (f := fun x => 2 - x) (by fun_prop)

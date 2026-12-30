@@ -14,6 +14,7 @@ Pure analysis; no physical assumption is used.
 - `integral_cos_two_pi_int`, `integral_sin_two_pi_int`: the integrals of the Fourier modes over a
   period
 - `intervalIntegrable_of_bounded`, `integral_ite_lt`: bounded functions and step functions
+- `ae_Ioo_of_uIoc`: almost every point of an interval is an interior point
 -/
 
 @[expose] public section
@@ -104,5 +105,11 @@ theorem integral_ite_lt {a b : ℝ} (hab : a ≤ b) (ul ur p : ℝ) :
   rw [← intervalIntegral.integral_add_adjacent_intervals (hi a m) (hi m b), h1, h2,
     intervalIntegral.integral_const, intervalIntegral.integral_const, smul_eq_mul, smul_eq_mul]
   ring
+
+/-- Almost every point of `(a, b]` lies in `(a, b)`. -/
+theorem ae_Ioo_of_uIoc {a b : ℝ} (h : a ≤ b) : ∀ᵐ x : ℝ, x ∈ uIoc a b → x ∈ Ioo a b := by
+  filter_upwards [Measure.ae_ne volume b] with x hx hab
+  rw [uIoc_of_le h] at hab
+  exact ⟨hab.1, lt_of_le_of_ne hab.2 hx⟩
 
 end PhysicsMath.Mathematics

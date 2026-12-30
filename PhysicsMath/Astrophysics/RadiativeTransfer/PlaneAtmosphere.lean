@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.PowerExponentialIntegrals
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
@@ -45,6 +46,8 @@ mean intensity is `J = ½∫_{-1}^1 I dμ = ΛS`.
 
 open Real MeasureTheory Set Filter PhysicsMath.Mathematics
 open scoped Topology Interval
+
+open PhysicsMath.Mathematics
 
 namespace PhysicsMath.Astrophysics.RadiativeTransfer
 
@@ -112,24 +115,18 @@ theorem sourceGrowth_id : SourceGrowth (fun t => t) 0 1 :=
 
 /-! ### Elementary integrals -/
 
-theorem integrableOn_exp_neg' : IntegrableOn (fun s : ℝ => exp (-s)) (Ioi 0) :=
-  (exp_neg_integrableOn_Ioi 0 one_pos).congr_fun (fun s _ => by simp) measurableSet_Ioi
+private theorem integrableOn_id_mul_exp_neg :
+    IntegrableOn (fun s : ℝ => s * exp (-s)) (Ioi 0) := by
+  simpa using integrableOn_pow_mul_exp_neg one_pos 1
 
-theorem integrableOn_mul_exp_neg : IntegrableOn (fun s : ℝ => s * exp (-s)) (Ioi 0) := by
-  refine (Real.GammaIntegral_convergent two_pos).congr_fun (fun s _ => ?_) measurableSet_Ioi
-  norm_num [mul_comm]
-
-theorem integral_mul_exp_neg_Ioi : ∫ s in Ioi (0 : ℝ), s * exp (-s) = 1 := by
-  have h := (Real.Gamma_eq_integral two_pos).symm
-  rw [show (2 : ℝ) = (1 : ℕ) + 1 by norm_num, Real.Gamma_nat_eq_factorial,
-    Nat.factorial_one, Nat.cast_one] at h
-  refine Eq.trans (setIntegral_congr_fun measurableSet_Ioi fun s _ => ?_) h
-  norm_num [mul_comm]
+private theorem integral_id_mul_exp_neg : ∫ s in Ioi (0 : ℝ), s * exp (-s) = 1 := by
+  simpa using integral_Ioi_pow_mul_exp_neg one_pos 1
 
 /-- The integrable majorant of the integrand of `outward`. -/
 theorem integrableOn_majorant (a b : ℝ) :
     IntegrableOn (fun s : ℝ => (a + b * s) * exp (-s)) (Ioi 0) := by
-  refine ((integrableOn_exp_neg'.const_mul a).add (integrableOn_mul_exp_neg.const_mul b)).congr
+  refine (((integrableOn_exp_neg_Ioi 0).const_mul a).add
+      (integrableOn_id_mul_exp_neg.const_mul b)).congr
     (ae_of_all _ fun s => ?_)
   simp only [Pi.add_apply]
   ring
@@ -137,8 +134,9 @@ theorem integrableOn_majorant (a b : ℝ) :
 theorem integral_majorant (a b : ℝ) : ∫ s in Ioi (0 : ℝ), (a + b * s) * exp (-s) = a + b := by
   have e : ∀ s : ℝ, (a + b * s) * exp (-s) = a * exp (-s) + b * (s * exp (-s)) := fun s => by ring
   simp only [e]
-  rw [integral_add (integrableOn_exp_neg'.const_mul a) (integrableOn_mul_exp_neg.const_mul b),
-    integral_const_mul, integral_const_mul, integral_exp_neg_Ioi_zero, integral_mul_exp_neg_Ioi,
+  rw [integral_add ((integrableOn_exp_neg_Ioi 0).const_mul a)
+      (integrableOn_id_mul_exp_neg.const_mul b),
+    integral_const_mul, integral_const_mul, integral_exp_neg_Ioi_zero, integral_id_mul_exp_neg,
     mul_one, mul_one]
 
 /-! ### The two intensities -/

@@ -15,6 +15,10 @@ A plane wave `e^{i(k·x − ωt)}` with `k ≠ 0` and `ω ≠ 0` exists exactly 
 
 Complex solutions stand for their real and imaginary parts, which solve the same linear equations.
 
+The nonlinear equations of Boussinesq without rotation, with diffusion and in units of a heated
+layer, are `IsBoussinesqFlow` (`Convection/Boussinesq.lean`); the steady balance of rotation,
+pressure and buoyancy is `IsRotationBalance` (`Balance.lean`).
+
 ## Physical assumptions
 The linear equations of Boussinesq in the rotating frame (`IsLinearBoussinesq`): the
 approximation of **Boussinesq** and the linearization about the state of rest with a constant `N`

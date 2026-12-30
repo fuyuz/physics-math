@@ -1,6 +1,8 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import PhysicsMath.Mathematics.RadialLaplacianPointwise
 
 /-!
@@ -128,5 +130,64 @@ theorem exists_abs_partialDeriv_originCutoff_le :
       rw [he.deriv_eq, deriv_const]
     rw [h1, h2, zero_mul, zero_mul, abs_zero]
     positivity
+
+section Limits
+
+open MeasureTheory Complex
+
+variable [NeZero d] {ε : ℕ → ℝ}
+
+/-- `∫ χ_ε f → ∫ f` for an integrable `f`. -/
+theorem tendsto_integral_originCutoff_mul {f : (Fin d → ℝ) → ℂ} (hf : Integrable f)
+    (hε0 : ∀ n, 0 < ε n) (hε : Tendsto ε atTop (𝓝 0)) :
+    (∀ n, Integrable fun y => (originCutoff (ε n) y : ℂ) * f y)
+      ∧ Tendsto (fun n => ∫ y, (originCutoff (ε n) y : ℂ) * f y) atTop (𝓝 (∫ y, f y)) := by
+  have hm : ∀ n, AEStronglyMeasurable (fun y => (originCutoff (d := d) (ε n) y : ℂ)) volume :=
+    fun n => (continuous_ofReal.comp (contDiff_originCutoff (hε0 n)).continuous
+      ).aestronglyMeasurable
+  have hb : ∀ n (y : Fin d → ℝ), ‖(originCutoff (ε n) y : ℂ)‖ ≤ 1 := fun n y => by
+    have h1 : 0 ≤ originCutoff (ε n) y := Real.smoothTransition.nonneg _
+    rw [Complex.norm_real, Real.norm_of_nonneg h1]
+    exact Real.smoothTransition.le_one _
+  refine ⟨fun n => hf.bdd_mul (hm n) (Eventually.of_forall (hb n)),
+    tendsto_integral_of_dominated_convergence (fun y => ‖f y‖)
+      (fun n => (hm n).mul hf.aestronglyMeasurable) hf.norm
+      (fun n => Eventually.of_forall fun y => ?_) ?_⟩
+  · rw [norm_mul]
+    exact mul_le_of_le_one_left (norm_nonneg _) (hb n y)
+  · filter_upwards [volume.ae_ne (0 : Fin d → ℝ)] with y hy
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [tendsto_originCutoff hε0 hε hy] with n hn
+    rw [hn.1, ofReal_one, one_mul]
+
+/-- The commutator term of the cut-off disappears: `∫ ∂ᵢχ_ε g → 0` if `|g|/r` is integrable. -/
+theorem tendsto_integral_partialDeriv_originCutoff_mul {g : (Fin d → ℝ) → ℂ}
+    (hg : AEStronglyMeasurable g volume) (hgi : Integrable fun y => ‖g y‖ / radius y)
+    (hε0 : ∀ n, 0 < ε n) (hε : Tendsto ε atTop (𝓝 0)) (i : Fin d) :
+    (∀ n, Integrable fun y => (partialDeriv i (originCutoff (ε n)) y : ℝ) * g y)
+      ∧ Tendsto (fun n => ∫ y, (partialDeriv i (originCutoff (ε n)) y : ℝ) * g y) atTop
+        (𝓝 0) := by
+  obtain ⟨C, -, hC⟩ := exists_abs_partialDeriv_originCutoff_le (d := d)
+  have hm : ∀ n, AEStronglyMeasurable
+      (fun y => (partialDeriv i (originCutoff (ε n)) y : ℝ) * g y) volume := fun n =>
+    (continuous_ofReal.comp (continuous_partialDeriv
+      (contDiff_originCutoff (hε0 n)))).aestronglyMeasurable.mul hg
+  have hb : ∀ n, ∀ᵐ y : Fin d → ℝ, ‖(partialDeriv i (originCutoff (ε n)) y : ℝ) * g y‖
+      ≤ C * (‖g y‖ / radius y) := by
+    intro n
+    filter_upwards [volume.ae_ne (0 : Fin d → ℝ)] with y hy
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    refine (mul_le_mul_of_nonneg_right (hC _ (hε0 n) y hy i) (norm_nonneg _)).trans_eq ?_
+    ring
+  refine ⟨fun n => (hgi.const_mul C).mono' (hm n) (hb n), ?_⟩
+  have h := tendsto_integral_of_dominated_convergence _ (f := fun _ => (0 : ℂ)) hm
+    (hgi.const_mul C) hb (by
+      filter_upwards [volume.ae_ne (0 : Fin d → ℝ)] with y hy
+      refine tendsto_const_nhds.congr' ?_
+      filter_upwards [tendsto_originCutoff hε0 hε hy] with n hn
+      rw [hn.2 i, ofReal_zero, zero_mul])
+  rwa [integral_zero] at h
+
+end Limits
 
 end PhysicsMath.Mathematics

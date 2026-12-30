@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.RegulatedLimits
 public import PhysicsMath.ParticlePhysics.ElectronSelfEnergy.Slope
 public import PhysicsMath.ParticlePhysics.RadiativeCorrections.Vertex
 
@@ -123,22 +124,93 @@ private theorem formFactorOne_zero_eq {ε : ℝ} (hε : 0 < ε) :
   field_simp
   ring
 
+private theorem hasDerivAt_selfEnergyDelta_shell (m M z : ℝ) :
+    HasDerivAt (selfEnergyDelta m M (m ^ 2)) (-(2 * (1 - z) * m ^ 2) + M ^ 2) z := by
+  have e : selfEnergyDelta m M (m ^ 2) = fun z => (1 - z) ^ 2 * m ^ 2 + z * M ^ 2 :=
+    funext fun z => selfEnergyDelta_shell _ _ _
+  rw [e]
+  refine ((((hasDerivAt_id z).const_sub 1).pow 2).mul_const (m ^ 2)
+    |>.add ((hasDerivAt_id z).mul_const (M ^ 2))).congr_deriv ?_
+  simp only [id, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
+  ring
+
+/-- **The integrands of the vertex and of the slope differ by the total derivative** of
+`z (1-z) log(Δ_Λ/Δ_M)`. -/
+private theorem integral_vertex_add_selfEnergyLog (α : ℝ) (hm : 0 < m) (hM : 0 < M)
+    (hΛ : M ≤ Λ) :
+    α / (2 * π) * (((∫ z in (0 : ℝ)..1, (1 - z) * ((1 - 4 * z + z ^ 2) * m ^ 2)
+            * (selfEnergyDelta m M (m ^ 2) z)⁻¹)
+          - ∫ z in (0 : ℝ)..1, (1 - z) * ((1 - 4 * z + z ^ 2) * m ^ 2)
+            * (selfEnergyDelta m Λ (m ^ 2) z)⁻¹)
+        + ∫ z in (0 : ℝ)..1, (1 - z) * selfEnergyLog m M Λ (m ^ 2) z)
+      = -selfEnergySlope α m M Λ m := by
+  set w : ℝ → ℝ := fun z => (1 - z) * ((1 - 4 * z + z ^ 2) * m ^ 2) with hw
+  have hwc : Continuous w := by
+    rw [hw]
+    fun_prop
+  have hpos : ∀ M' : ℝ, M ≤ M' → ∀ x ∈ Icc (0 : ℝ) 1, 0 < selfEnergyDelta m M' (m ^ 2) x :=
+    fun M' hM' x hx => selfEnergyDelta_pos hm (hM.trans_le hM') (Or.inr rfl) hx
+  have hcont : ∀ M' : ℝ, M ≤ M' →
+      ContinuousOn (fun x => (selfEnergyDelta m M' (m ^ 2) x)⁻¹) (uIcc 0 1) := fun M' hM' => by
+    rw [uIcc_of_le zero_le_one]
+    exact (continuous_selfEnergyDelta _ _ _).continuousOn.inv₀ fun x hx => (hpos M' hM' x hx).ne'
+  have hwi : ∀ M' : ℝ, M ≤ M' → IntervalIntegrable
+      (fun z => w z * (selfEnergyDelta m M' (m ^ 2) z)⁻¹) volume 0 1 := fun M' hM' =>
+    (hwc.continuousOn.mul (hcont M' hM')).intervalIntegrable
+  have hL : ∀ f : ℝ → ℝ, Continuous f → IntervalIntegrable
+      (fun z => f z * selfEnergyLog m M Λ (m ^ 2) z) volume 0 1 := fun f hf =>
+    intervalIntegrable_selfEnergyLog hm hM.le hΛ (Or.inr rfl) hf
+  have hR : IntervalIntegrable (fun z => 2 * m ^ 2 * ((2 - z) * z * (1 - z))
+      * ((selfEnergyDelta m M (m ^ 2) z)⁻¹ - (selfEnergyDelta m Λ (m ^ 2) z)⁻¹))
+      volume 0 1 :=
+    (ContinuousOn.mul (by fun_prop) ((hcont M le_rfl).sub (hcont Λ hΛ))).intervalIntegrable
+  set G : ℝ → ℝ := fun z => w z * (selfEnergyDelta m M (m ^ 2) z)⁻¹
+    - w z * (selfEnergyDelta m Λ (m ^ 2) z)⁻¹ + (1 - z) * selfEnergyLog m M Λ (m ^ 2) z
+    with hG
+  set H : ℝ → ℝ := fun z => -z * selfEnergyLog m M Λ (m ^ 2) z
+    + 2 * m ^ 2 * ((2 - z) * z * (1 - z))
+      * ((selfEnergyDelta m M (m ^ 2) z)⁻¹ - (selfEnergyDelta m Λ (m ^ 2) z)⁻¹) with hH
+  have hGi : IntervalIntegrable G volume 0 1 :=
+    ((hwi M le_rfl).sub (hwi Λ hΛ)).add (hL _ (by fun_prop))
+  have hHi : IntervalIntegrable H volume 0 1 := (hL _ continuous_neg).add hR
+  have total : ∫ z in (0 : ℝ)..1, (G z + H z) = 0 := by
+    have hd : ∀ z ∈ uIcc (0 : ℝ) 1, HasDerivAt
+        (fun z => z * (1 - z) * selfEnergyLog m M Λ (m ^ 2) z) (G z + H z) z := by
+      intro z hz
+      rw [uIcc_of_le zero_le_one] at hz
+      have hlog : ∀ M' : ℝ, M ≤ M' → HasDerivAt
+          (fun z => Real.log (selfEnergyDelta m M' (m ^ 2) z))
+          ((-(2 * (1 - z) * m ^ 2) + M' ^ 2) / selfEnergyDelta m M' (m ^ 2) z) z := fun M' hM' =>
+        (hasDerivAt_selfEnergyDelta_shell m M' z).log (hpos M' hM' z hz).ne'
+      have h1 := (hasDerivAt_id z).mul ((hasDerivAt_id z).const_sub 1)
+      refine (h1.mul ((hlog Λ hΛ).sub (hlog M le_rfl))).congr_deriv ?_
+      have hA := (hpos M le_rfl z hz).ne'
+      have hB := (hpos Λ hΛ z hz).ne'
+      simp only [hG, hH, hw, selfEnergyLog, Pi.sub_apply, Pi.mul_apply, id]
+      rw [selfEnergyDelta_shell] at hA hB
+      simp only [selfEnergyDelta_shell]
+      field_simp
+      ring
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hGi.add hHi)]
+    ring
+  rw [intervalIntegral.integral_add hGi hHi] at total
+  have eG : ∫ z in (0 : ℝ)..1, G z
+      = (∫ z in (0 : ℝ)..1, w z * (selfEnergyDelta m M (m ^ 2) z)⁻¹)
+        - (∫ z in (0 : ℝ)..1, w z * (selfEnergyDelta m Λ (m ^ 2) z)⁻¹)
+        + ∫ z in (0 : ℝ)..1, (1 - z) * selfEnergyLog m M Λ (m ^ 2) z := by
+    simp only [hG]
+    rw [intervalIntegral.integral_add ((hwi M le_rfl).sub (hwi Λ hΛ)) (hL _ (by fun_prop)),
+      intervalIntegral.integral_sub (hwi M le_rfl) (hwi Λ hΛ)]
+  have eH : selfEnergySlope α m M Λ m = α / (2 * π) * ∫ z in (0 : ℝ)..1, H z :=
+    selfEnergySlope_mass α m M Λ
+  rw [← eG, eH]
+  linear_combination (α / (2 * π)) * total
+
 /-- **Ward's identity at `q² = 0`**: for a photon with mass, `F₁(0) - 1` tends for `ε → 0+` to
 minus the slope of the self-energy at the mass shell, exactly and at finite `Λ`. -/
 theorem tendsto_formFactorOne_zero (α : ℝ) (hm : 0 < m) (hM : 0 < M) (hΛ : M ≤ Λ) :
     Tendsto (fun ε => formFactorOne α m M Λ ε 0) (𝓝[>] 0)
       (𝓝 (-(selfEnergySlope α m M Λ m : ℂ))) := by
-  have hpos : ∀ M' : ℝ, M ≤ M' → ∀ x ∈ Icc (0 : ℝ) 1, 0 < selfEnergyDelta m M' (m ^ 2) x := by
-    intro M' hM' x hx
-    rw [selfEnergyDelta_shell]
-    have hM0 : 0 < M' := hM.trans_le hM'
-    rcases hx.1.eq_or_lt with rfl | h0
-    · simpa using pow_pos hm 2
-    exact add_pos_of_nonneg_of_pos (mul_nonneg (sq_nonneg _) (sq_nonneg _))
-      (mul_pos h0 (pow_pos hM0 2))
-  have hcont : ∀ M' : ℝ, M ≤ M' →
-      ContinuousOn (fun x => (selfEnergyDelta m M' (m ^ 2) x)⁻¹) (Icc 0 1) := fun M' hM' =>
-    (continuous_selfEnergyDelta _ _ _).continuousOn.inv₀ fun x hx => (hpos M' hM' x hx).ne'
   set w : ℝ → ℝ := fun z => (1 - z) * ((1 - 4 * z + z ^ 2) * m ^ 2) with hw
   have hwc : Continuous w := by
     rw [hw]
@@ -148,107 +220,19 @@ theorem tendsto_formFactorOne_zero (α : ℝ) (hm : 0 < m) (hM : 0 < M) (hΛ : M
         (w z : ℂ) * ((selfEnergyDelta m M' (m ^ 2) z : ℂ) - ε * I)⁻¹) (𝓝[>] 0)
       (𝓝 ((∫ z in (0 : ℝ)..1, w z * (selfEnergyDelta m M' (m ^ 2) z)⁻¹ : ℝ) : ℂ)) := by
     intro M' hM'
-    rw [intervalIntegral.integral_of_le zero_le_one, ← integral_complex_ofReal]
-    have hb : IntegrableOn (fun z => |w z| * (selfEnergyDelta m M' (m ^ 2) z)⁻¹) (Ioc 0 1) :=
-      ((hwc.abs.continuousOn.mul (hcont M' hM')).integrableOn_compact isCompact_Icc).mono_set
-        Ioc_subset_Icc_self
-    refine tendsto_integral_filter_of_dominated_convergence _ ?_ ?_ hb ?_
-    · filter_upwards [self_mem_nhdsWithin] with ε hε
-      refine ((continuous_ofReal.comp hwc).mul (Continuous.inv₀
-        ((continuous_ofReal.comp (continuous_selfEnergyDelta _ _ _)).sub continuous_const)
-        fun z => slitPlane_ne_zero (ofReal_sub_mul_I_mem_slitPlane _ hε))).aestronglyMeasurable
-    · filter_upwards [self_mem_nhdsWithin] with ε _
-      filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
-      have hΔ := hpos M' hM' z (Ioc_subset_Icc_self hz)
-      have h1 : selfEnergyDelta m M' (m ^ 2) z
-          ≤ ‖(selfEnergyDelta m M' (m ^ 2) z : ℂ) - ε * I‖ := by
-        have := abs_re_le_norm ((selfEnergyDelta m M' (m ^ 2) z : ℂ) - ε * I)
-        simpa [abs_of_pos hΔ] using this
-      rw [norm_mul, norm_real, norm_inv, Real.norm_eq_abs]
-      exact mul_le_mul_of_nonneg_left (inv_anti₀ hΔ h1) (abs_nonneg _)
-    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
-      have hΔ := hpos M' hM' z (Ioc_subset_Icc_self hz)
-      have h0 : Tendsto (fun ε : ℝ => (selfEnergyDelta m M' (m ^ 2) z : ℂ) - ε * I) (𝓝[>] 0)
-          (𝓝 (selfEnergyDelta m M' (m ^ 2) z : ℂ)) := by
-        have : Continuous fun ε : ℝ => (selfEnergyDelta m M' (m ^ 2) z : ℂ) - ε * I := by
-          fun_prop
-        simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-      have := (h0.inv₀ (ofReal_ne_zero.2 hΔ.ne')).const_mul (w z : ℂ)
-      simpa only [ofReal_mul, ofReal_inv] using this
+    have h := tendsto_setIntegral_mul_inv_sub_mul_I (μ := volume)
+      (isCompact_Icc (a := (0 : ℝ)) (b := 1)) hwc.continuousOn
+      (continuous_selfEnergyDelta m M' (m ^ 2)).continuousOn
+      fun x hx => selfEnergyDelta_pos hm (hM.trans_le hM') (Or.inr rfl) hx
+    simp only [integral_Icc_eq_integral_Ioc] at h
+    rwa [intervalIntegral.integral_of_le zero_le_one]
   have logs := tendsto_integral_selfEnergyLogEps hm hM.le hΛ (p2 := m ^ 2) (Or.inr rfl)
     (f := fun z => 1 - z) (by fun_prop)
   have lim := (((pole M le_rfl).sub (pole Λ hΛ)).add logs).const_mul ((α : ℂ) / (2 * π))
-  -- the difference of the integrands is a total derivative
-  have value : α / (2 * π) * (((∫ z in (0 : ℝ)..1, w z * (selfEnergyDelta m M (m ^ 2) z)⁻¹)
-        - ∫ z in (0 : ℝ)..1, w z * (selfEnergyDelta m Λ (m ^ 2) z)⁻¹)
-      + ∫ z in (0 : ℝ)..1, (1 - z) * selfEnergyLog m M Λ (m ^ 2) z)
-      = -selfEnergySlope α m M Λ m := by
-    have hwi : ∀ M' : ℝ, M ≤ M' → IntervalIntegrable
-        (fun z => w z * (selfEnergyDelta m M' (m ^ 2) z)⁻¹) volume 0 1 := fun M' hM' =>
-      (hwc.continuousOn.mul (by rw [uIcc_of_le zero_le_one]; exact hcont M' hM')
-        ).intervalIntegrable
-    have hL : ∀ f : ℝ → ℝ, Continuous f → IntervalIntegrable
-        (fun z => f z * selfEnergyLog m M Λ (m ^ 2) z) volume 0 1 := fun f hf =>
-      intervalIntegrable_selfEnergyLog hm hM.le hΛ (Or.inr rfl) hf
-    have hR : IntervalIntegrable (fun z => 2 * m ^ 2 * ((2 - z) * z * (1 - z))
-        * ((selfEnergyDelta m M (m ^ 2) z)⁻¹ - (selfEnergyDelta m Λ (m ^ 2) z)⁻¹))
-        volume 0 1 := by
-      refine ContinuousOn.intervalIntegrable (ContinuousOn.mul (by fun_prop) ?_)
-      rw [uIcc_of_le zero_le_one]
-      exact (hcont M le_rfl).sub (hcont Λ hΛ)
-    set G : ℝ → ℝ := fun z => w z * (selfEnergyDelta m M (m ^ 2) z)⁻¹
-      - w z * (selfEnergyDelta m Λ (m ^ 2) z)⁻¹ + (1 - z) * selfEnergyLog m M Λ (m ^ 2) z
-      with hG
-    set H : ℝ → ℝ := fun z => -z * selfEnergyLog m M Λ (m ^ 2) z
-      + 2 * m ^ 2 * ((2 - z) * z * (1 - z))
-        * ((selfEnergyDelta m M (m ^ 2) z)⁻¹ - (selfEnergyDelta m Λ (m ^ 2) z)⁻¹) with hH
-    have hGi : IntervalIntegrable G volume 0 1 :=
-      ((hwi M le_rfl).sub (hwi Λ hΛ)).add (hL _ (by fun_prop))
-    have hHi : IntervalIntegrable H volume 0 1 := (hL _ continuous_neg).add hR
-    have total : ∫ z in (0 : ℝ)..1, (G z + H z) = 0 := by
-      have hd : ∀ z ∈ uIcc (0 : ℝ) 1, HasDerivAt
-          (fun z => z * (1 - z) * selfEnergyLog m M Λ (m ^ 2) z) (G z + H z) z := by
-        intro z hz
-        rw [uIcc_of_le zero_le_one] at hz
-        have hlog : ∀ M' : ℝ, M ≤ M' → HasDerivAt
-            (fun z => Real.log (selfEnergyDelta m M' (m ^ 2) z))
-            ((-(2 * (1 - z) * m ^ 2) + M' ^ 2) / selfEnergyDelta m M' (m ^ 2) z) z := by
-          intro M' hM'
-          refine HasDerivAt.log ?_ (hpos M' hM' z hz).ne'
-          have e : selfEnergyDelta m M' (m ^ 2)
-              = fun z => (1 - z) ^ 2 * m ^ 2 + z * M' ^ 2 :=
-            funext fun z => selfEnergyDelta_shell _ _ _
-          rw [e]
-          refine ((((hasDerivAt_id z).const_sub 1).pow 2).mul_const (m ^ 2)
-            |>.add ((hasDerivAt_id z).mul_const (M' ^ 2))).congr_deriv ?_
-          simp only [id, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
-          ring
-        have h1 := (hasDerivAt_id z).mul ((hasDerivAt_id z).const_sub 1)
-        refine (h1.mul ((hlog Λ hΛ).sub (hlog M le_rfl))).congr_deriv ?_
-        have hA := (hpos M le_rfl z hz).ne'
-        have hB := (hpos Λ hΛ z hz).ne'
-        simp only [hG, hH, hw, selfEnergyLog, Pi.sub_apply, Pi.mul_apply, id]
-        rw [selfEnergyDelta_shell] at hA hB
-        simp only [selfEnergyDelta_shell]
-        field_simp
-        ring
-      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hGi.add hHi)]
-      ring
-    rw [intervalIntegral.integral_add hGi hHi] at total
-    have eG : ∫ z in (0 : ℝ)..1, G z
-        = (∫ z in (0 : ℝ)..1, w z * (selfEnergyDelta m M (m ^ 2) z)⁻¹)
-          - (∫ z in (0 : ℝ)..1, w z * (selfEnergyDelta m Λ (m ^ 2) z)⁻¹)
-          + ∫ z in (0 : ℝ)..1, (1 - z) * selfEnergyLog m M Λ (m ^ 2) z := by
-      simp only [hG]
-      rw [intervalIntegral.integral_add ((hwi M le_rfl).sub (hwi Λ hΛ)) (hL _ (by fun_prop)),
-        intervalIntegral.integral_sub (hwi M le_rfl) (hwi Λ hΛ)]
-    have eH : selfEnergySlope α m M Λ m = α / (2 * π) * ∫ z in (0 : ℝ)..1, H z :=
-      selfEnergySlope_mass α m M Λ
-    rw [← eG, eH]
-    linear_combination (α / (2 * π)) * total
-  have valueC := congrArg (fun r : ℝ => (r : ℂ)) value
-  push_cast at valueC
-  rw [valueC] at lim
+  have value := congrArg (fun r : ℝ => (r : ℂ))
+    (integral_vertex_add_selfEnergyLog α hm hM hΛ)
+  push_cast at value
+  rw [value] at lim
   refine lim.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with ε hε
   have hi : ∀ M' : ℝ, IntegrableOn (fun z : ℝ => (w z : ℂ)

@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.Calculus.ParametricIntegral
+public import PhysicsMath.Mathematics.PartialDeriv
 public import PhysicsMath.Mathematics.PeriodicBox
 
 /-!
@@ -12,6 +13,7 @@ physical assumption is used.
 
 ## Main results
 - `hasDerivAt_setIntegral_periodBox`
+- `periodic_partialDeriv`: partial derivatives keep periods
 -/
 
 @[expose] public section
@@ -41,5 +43,13 @@ theorem hasDerivAt_setIntegral_periodBox {F F' : ℝ → (Fin d → ℝ) → ℝ
     (integrable_const C) (ae_of_all _ fun y s _ => hd s y)).2
   refine (ae_restrict_mem (measurableSet_periodBox G)).mono fun y hy s hs => ?_
   exact hC (s, y) ⟨ball_subset_closedBall hs, subset_closure hy⟩
+
+/-- A partial derivative of a periodic function has the same period. -/
+theorem periodic_partialDeriv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : (Fin d → ℝ) → E} {c : Fin d → ℝ} (h : Periodic f c) (i : Fin d) :
+    Periodic (partialDeriv i f) c := by
+  intro x
+  have e : (fun y => f (y + c)) = f := funext h
+  rw [partialDeriv, partialDeriv, ← fderiv_comp_add_right, e]
 
 end PhysicsMath.Mathematics

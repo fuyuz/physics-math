@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.RegulatedLimits
 public import PhysicsMath.ParticlePhysics.ElectronSelfEnergy.Slope
 
 /-!
@@ -40,6 +41,7 @@ namespace PhysicsMath.ParticlePhysics.ElectronSelfEnergy
 
 open Matrix Complex MeasureTheory Set Filter PhysicsMath.SpaceTime.Minkowski
   PhysicsMath.ParticlePhysics.DiracEquation
+  PhysicsMath.Mathematics
 open scoped Real Topology
 
 /-! ### The chain of self-energies -/
@@ -148,12 +150,8 @@ noncomputable def renormalizedSelfEnergyLimit (α m M W : ℝ) : ℝ :=
 private theorem exists_le_selfEnergyDelta (hm : 0 < m) (hM : 0 < M) {p2 : ℝ}
     (hp : p2 < (m + M) ^ 2) :
     ∃ c : ℝ, 0 < c ∧ ∀ x ∈ Icc (0 : ℝ) 1, c ≤ selfEnergyDelta m M p2 x := by
-  obtain ⟨c, hc, h⟩ := exists_mul_sq_le_selfEnergyDelta hm hM.le (Or.inl hp)
-  have hpos : ∀ x ∈ Icc (0 : ℝ) 1, 0 < selfEnergyDelta m M p2 x := by
-    intro x hx
-    rcases hx.2.eq_or_lt with rfl | h1
-    · simpa [selfEnergyDelta] using pow_pos hM 2
-    exact (mul_pos hc (pow_pos (sub_pos.2 h1) 2)).trans_le (h x hx)
+  have hpos : ∀ x ∈ Icc (0 : ℝ) 1, 0 < selfEnergyDelta m M p2 x := fun x hx =>
+    selfEnergyDelta_pos hm hM (Or.inl hp) hx
   obtain ⟨y, hy, hmin⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.2 zero_le_one)
     (continuous_selfEnergyDelta m M p2).continuousOn
   exact ⟨_, hpos y hy, fun x hx => hmin hx⟩
@@ -178,10 +176,8 @@ theorem tendsto_renormalizedSelfEnergy (α : ℝ) (hm : 0 < m) (hM : 0 < M) {W :
       c ≤ selfEnergyDelta m Λ (W ^ 2) x ∧ c ≤ selfEnergyDelta m Λ (m ^ 2) x
         ∧ |selfEnergyDelta m Λ (W ^ 2) x - selfEnergyDelta m Λ (m ^ 2) x| ≤ E := by
     intro Λ hΛ x hx
-    have hmono : ∀ p2, selfEnergyDelta m M p2 x ≤ selfEnergyDelta m Λ p2 x := fun p2 => by
-      have := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hM.le hΛ 2) hx.1
-      unfold selfEnergyDelta
-      linarith
+    have hmono : ∀ p2, selfEnergyDelta m M p2 x ≤ selfEnergyDelta m Λ p2 x := fun p2 =>
+      selfEnergyDelta_mono_mass m p2 hM.le hΛ hx.1
     refine ⟨(min_le_left _ _).trans ((h₁ x hx).trans (hmono _)),
       (min_le_right _ _).trans ((h₂ x hx).trans (hmono _)), ?_⟩
     have e : selfEnergyDelta m Λ (W ^ 2) x - selfEnergyDelta m Λ (m ^ 2) x
@@ -193,19 +189,9 @@ theorem tendsto_renormalizedSelfEnergy (α : ℝ) (hm : 0 < m) (hM : 0 < M) {W :
       (mul_le_of_le_one_left (sub_nonneg.2 hx.2) hx.2).trans (by linarith [hx.1])
     rw [e, abs_neg, abs_mul, abs_of_nonneg h0]
     exact mul_le_of_le_one_left (abs_nonneg _) h1
-  have hlog : ∀ a b : ℝ, c ≤ a → c ≤ b → |a - b| ≤ E → |Real.log a - Real.log b| ≤ E / c := by
-    have half : ∀ a b : ℝ, c ≤ a → c ≤ b → |a - b| ≤ E → Real.log a - Real.log b ≤ E / c := by
-      intro a b ha hb hab
-      have ha0 := hc0.trans_le ha
-      have hb0 := hc0.trans_le hb
-      have h := Real.log_le_sub_one_of_pos (div_pos ha0 hb0)
-      rw [Real.log_div ha0.ne' hb0.ne', div_sub_one hb0.ne'] at h
-      refine h.trans ?_
-      exact div_le_div₀ (abs_nonneg _) ((le_abs_self _).trans hab) hc0 hb
-    intro a b ha hb hab
-    refine abs_le.2 ⟨?_, half a b ha hb hab⟩
-    have := half b a hb ha (by rwa [abs_sub_comm])
-    linarith
+  have hlog : ∀ a b : ℝ, c ≤ a → c ≤ b → |a - b| ≤ E → |Real.log a - Real.log b| ≤ E / c :=
+    fun a b ha hb hab => (abs_log_sub_log_le_div hc0 ha hb).trans
+      (div_le_div_of_nonneg_right hab hc0.le)
   -- the terms with `Λ` vanish
   set G : ℝ → ℝ → ℝ := fun Λ x => (2 * m - x * W)
       * (Real.log (selfEnergyDelta m Λ (W ^ 2) x) - Real.log (selfEnergyDelta m Λ (m ^ 2) x))
@@ -230,45 +216,28 @@ theorem tendsto_renormalizedSelfEnergy (α : ℝ) (hm : 0 < m) (hM : 0 < M) {W :
       exact mul_le_mul_of_nonneg_left (hlog _ _ a b d) (abs_nonneg _)
     · rw [abs_mul ((W - m) * f x), abs_inv, abs_of_pos (hc0.trans_le b)]
       exact mul_le_mul_of_nonneg_left (inv_anti₀ hc0 b) (abs_nonneg _)
-  have hae : ∀ᵐ x : ℝ, x ∈ uIoc (0 : ℝ) 1 → x ∈ Ioo (0 : ℝ) 1 := by
-    filter_upwards [Measure.ae_ne volume (1 : ℝ)] with x hx h
-    rw [uIoc_of_le zero_le_one] at h
-    exact ⟨h.1, lt_of_le_of_ne h.2 hx⟩
   have hzero : Tendsto (fun Λ => ∫ x in (0 : ℝ)..1, G Λ x) atTop
       (𝓝 (∫ _ in (0 : ℝ)..1, (0 : ℝ))) := by
     refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence bound
       (Eventually.of_forall fun Λ => (hGm Λ).aestronglyMeasurable) ?_
       (hbc.intervalIntegrable _ _) ?_
     · filter_upwards [eventually_ge_atTop M] with Λ hΛ
-      filter_upwards [hae] with x hx h
+      filter_upwards [ae_Ioo_of_uIoc (zero_le_one' ℝ)] with x hx h
       exact hGb Λ hΛ x (Ioo_subset_Icc_self (hx h))
-    · filter_upwards [hae] with x hx h
+    · filter_upwards [ae_Ioo_of_uIoc (zero_le_one' ℝ)] with x hx h
       have hx0 := hx h
-      have hlim : Tendsto (fun Λ => selfEnergyDelta m Λ (m ^ 2) x) atTop atTop := by
-        simp only [selfEnergyDelta_shell]
-        exact tendsto_atTop_add_const_left _ _
-          ((tendsto_pow_atTop two_ne_zero).const_mul_atTop hx0.1)
+      have hlim := tendsto_selfEnergyDelta_mass_atTop m (m ^ 2) hx0.1
       have hinv := hlim.inv_tendsto_atTop
       -- the difference of the logarithms tends to zero
-      set e : ℝ := -(x * (1 - x) * (W ^ 2 - m ^ 2)) with he
       have hd : Tendsto (fun Λ => Real.log (selfEnergyDelta m Λ (W ^ 2) x)
           - Real.log (selfEnergyDelta m Λ (m ^ 2) x)) atTop (𝓝 0) := by
-        have h1 : Tendsto (fun Λ => 1 + e * (selfEnergyDelta m Λ (m ^ 2) x)⁻¹) atTop (𝓝 1) := by
-          simpa using (hinv.const_mul e).const_add 1
-        have h2 := h1.log one_ne_zero
-        rw [Real.log_one] at h2
-        refine h2.congr' ?_
-        filter_upwards [eventually_ge_atTop M] with Λ hΛ
-        obtain ⟨a, b, _⟩ := hΔ Λ hΛ x (Ioo_subset_Icc_self hx0)
-        have ha := (hc0.trans_le a).ne'
-        have hb := (hc0.trans_le b).ne'
-        rw [← Real.log_div ha hb]
-        congr 1
+        set e : ℝ := -(x * (1 - x) * (W ^ 2 - m ^ 2)) with he
+        refine ((Real.tendsto_log_comp_add_sub_log e).comp hlim).congr fun Λ => ?_
         have es : selfEnergyDelta m Λ (W ^ 2) x = selfEnergyDelta m Λ (m ^ 2) x + e := by
           rw [he]
           unfold selfEnergyDelta
           ring
-        rw [es, add_div, div_self hb, div_eq_mul_inv]
+        rw [Function.comp_apply, es]
       have := (hd.const_mul (2 * m - x * W)).add (hinv.const_mul ((W - m) * f x))
       rw [mul_zero, mul_zero, add_zero] at this
       exact this

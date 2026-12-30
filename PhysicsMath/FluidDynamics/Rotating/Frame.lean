@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ProductRule
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import PhysicsMath.FluidDynamics.Ideal.Euler
 public import PhysicsMath.FluidDynamics.Rotating.Basic
@@ -199,14 +200,6 @@ theorem partialDeriv_rotateBack {w : VectorField} {x : Event}
       ContinuousLinearMap.proj_apply, smul_eq_mul, Pi.neg_apply, D, V, t, c, s, partialDeriv]
     ring
 
-private theorem partialDeriv_coordinate (a : ℝ) (i κ : Fin 4) (x : Event) :
-    partialDeriv κ (fun y : Event => a * y i) x = a * (Pi.single κ 1 : Event) i := by
-  have h : HasFDerivAt (fun y : Event => a * y i)
-      (a • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) i) x :=
-    (hasFDerivAt_apply i x).const_mul a
-  rw [partialDeriv, h.fderiv]
-  rfl
-
 /-- The derivatives of the rotating velocity. -/
 theorem partialDeriv_rotatingVelocity {x : Event}
     (hv : DifferentiableAt ℝ v (rotatingEvent Ω x)) (κ : Fin 4) :
@@ -239,8 +232,10 @@ theorem partialDeriv_rotatingVelocity {x : Event}
     funext y
     simp [rotatingVelocity]
   refine ⟨?_, ?_, by rw [e2]⟩
-  · rw [e0, partialDeriv_add r0 ((p 2).const_mul Ω), partialDeriv_coordinate]
-  · rw [e1, partialDeriv_sub r1 ((p 1).const_mul Ω), partialDeriv_coordinate]
+  · rw [e0, partialDeriv_add r0 ((p 2).const_mul Ω), partialDeriv_const_mul _ (p 2),
+      partialDeriv_coord]
+  · rw [e1, partialDeriv_sub r1 ((p 1).const_mul Ω), partialDeriv_const_mul _ (p 1),
+      partialDeriv_coord]
 
 /-- **The acceleration in the rotating frame**:
 `Du/Dt = R(−Ωt) Dv/Dt − 2Ω × u + Ω² (y₁, y₂, 0)`. -/

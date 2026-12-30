@@ -91,6 +91,44 @@ private theorem partialDeriv_eadyMode {k l : ℝ} {c : ℂ} {g g' : ℝ → ℂ}
     eadyMode]
   ring
 
+private theorem contDiff_eadyMode {k l : ℝ} {c : ℂ} {φ : ℝ → ℂ} (hφ : ContDiff ℝ 3 φ) :
+    ContDiff ℝ 3 (eadyMode k l c φ) := by
+  have p : ∀ i : Fin 4, ContDiff ℝ 3 fun y : Event => ((y i : ℝ) : ℂ) := fun i =>
+    ofRealCLM.contDiff.comp (contDiff_pi.1 contDiff_id i)
+  exact (hφ.comp (contDiff_pi.1 contDiff_id 3)).mul
+    ((contDiff_const.mul (((contDiff_const.mul (p 1)).add (contDiff_const.mul (p 2))).sub
+      (contDiff_const.mul (p 0)))).cexp)
+
+section
+variable {k l : ℝ} {c : ℂ} {g g' : ℝ → ℂ}
+
+private theorem partialDeriv_one_eadyMode (hg : ∀ z, HasDerivAt g (g' z) z) :
+    partialDeriv 1 (eadyMode k l c g) = eadyMode k l c fun z => g z * (I * k) := by
+  funext x
+  rw [partialDeriv_eadyMode hg]
+  simp [eadyMode]
+  ring
+
+private theorem partialDeriv_two_eadyMode (hg : ∀ z, HasDerivAt g (g' z) z) :
+    partialDeriv 2 (eadyMode k l c g) = eadyMode k l c fun z => g z * (I * l) := by
+  funext x
+  rw [partialDeriv_eadyMode hg]
+  simp [eadyMode]
+  ring
+
+private theorem partialDeriv_three_eadyMode (hg : ∀ z, HasDerivAt g (g' z) z) :
+    partialDeriv 3 (eadyMode k l c g) = eadyMode k l c g' := by
+  funext x
+  rw [partialDeriv_eadyMode hg]
+  simp [eadyMode]
+
+private theorem partialDeriv_zero_eadyMode (hg : ∀ z, HasDerivAt g (g' z) z) (x : Event) :
+    partialDeriv 0 (eadyMode k l c g) x = eadyMode k l c g x * (I * -(k * c)) := by
+  rw [partialDeriv_eadyMode hg]
+  simp
+
+end
+
 /-- **A mode solves the linear quasi-geostrophic equations** with `Im c ≠ 0` iff it solves
 `(f/N)² φ'' = (k² + l²) φ` with `(Λx₃ − c) φ' = Λ φ` at the plates, for `k ≠ 0`. -/
 theorem isEadyFlow_eadyMode_iff {f N Λ H k l : ℝ} (hk : k ≠ 0) {c : ℂ}
@@ -111,43 +149,14 @@ theorem isEadyFlow_eadyMode_iff {f N Λ H k l : ℝ} (hk : k ≠ 0) {c : ℂ}
   have dχ : ∀ z, HasDerivAt χ (((f / N) ^ 2 : ℝ) * deriv (deriv (deriv φ)) z
       - ((k ^ 2 + l ^ 2 : ℝ) : ℂ) * deriv φ z) z := fun z =>
     ((d2 z).const_mul _).sub ((d0 z).const_mul _)
-  have sm : ContDiff ℝ 3 (eadyMode k l c φ) := by
-    have p : ∀ i : Fin 4, ContDiff ℝ 3 fun y : Event => ((y i : ℝ) : ℂ) := fun i =>
-      ofRealCLM.contDiff.comp (contDiff_pi.1 contDiff_id i)
-    exact (hφ.comp (contDiff_pi.1 contDiff_id 3)).mul
-      ((contDiff_const.mul (((contDiff_const.mul (p 1)).add (contDiff_const.mul (p 2))).sub
-        (contDiff_const.mul (p 0)))).cexp)
-  have dx : ∀ {g g' : ℝ → ℂ}, (∀ z, HasDerivAt g (g' z) z) →
-      partialDeriv 1 (eadyMode k l c g) = eadyMode k l c fun z => g z * (I * k) := by
-    intro g g' hg
-    funext x
-    rw [partialDeriv_eadyMode hg]
-    simp [eadyMode]
-    ring
-  have dy : ∀ {g g' : ℝ → ℂ}, (∀ z, HasDerivAt g (g' z) z) →
-      partialDeriv 2 (eadyMode k l c g) = eadyMode k l c fun z => g z * (I * l) := by
-    intro g g' hg
-    funext x
-    rw [partialDeriv_eadyMode hg]
-    simp [eadyMode]
-    ring
-  have dz : ∀ {g g' : ℝ → ℂ}, (∀ z, HasDerivAt g (g' z) z) →
-      partialDeriv 3 (eadyMode k l c g) = eadyMode k l c g' := by
-    intro g g' hg
-    funext x
-    rw [partialDeriv_eadyMode hg]
-    simp [eadyMode]
-  have dt : ∀ {g g' : ℝ → ℂ}, (∀ z, HasDerivAt g (g' z) z) → ∀ x,
-      partialDeriv 0 (eadyMode k l c g) x = eadyMode k l c g x * (I * -(k * c)) := by
-    intro g g' hg x
-    rw [partialDeriv_eadyMode hg]
-    simp
   have pv : (fun y => partialDeriv 1 (partialDeriv 1 (eadyMode k l c φ)) y
       + partialDeriv 2 (partialDeriv 2 (eadyMode k l c φ)) y
       + (f / N) ^ 2 • partialDeriv 3 (partialDeriv 3 (eadyMode k l c φ)) y)
       = eadyMode k l c χ := by
     funext y
-    rw [dx d0, dx fun z => (d0 z).mul_const _, dy d0, dy fun z => (d0 z).mul_const _, dz d0, dz d1]
+    rw [partialDeriv_one_eadyMode d0, partialDeriv_one_eadyMode fun z => (d0 z).mul_const _,
+      partialDeriv_two_eadyMode d0, partialDeriv_two_eadyMode fun z => (d0 z).mul_const _,
+      partialDeriv_three_eadyMode d0, partialDeriv_three_eadyMode d1]
     simp only [eadyMode, hχ, Complex.real_smul]
     push_cast
     linear_combination (((k : ℂ) ^ 2 + (l : ℂ) ^ 2) * φ (y 3)
@@ -160,7 +169,7 @@ theorem isEadyFlow_eadyMode_iff {f N Λ H k l : ℝ} (hk : k ≠ 0) {c : ℂ}
       + (Λ * x 3) • partialDeriv 1 (eadyMode k l c χ) x
       = I * k * E x * (((Λ * x 3 : ℝ) - c) * χ (x 3)) := by
     intro x
-    rw [dt dχ, dx dχ, Complex.real_smul]
+    rw [partialDeriv_zero_eadyMode dχ, partialDeriv_one_eadyMode dχ, Complex.real_smul]
     simp only [eadyMode, hE]
     ring
   have wall : ∀ x : Event, partialDeriv 0 (partialDeriv 3 (eadyMode k l c φ)) x
@@ -168,7 +177,8 @@ theorem isEadyFlow_eadyMode_iff {f N Λ H k l : ℝ} (hk : k ≠ 0) {c : ℂ}
       - Λ • partialDeriv 1 (eadyMode k l c φ) x
       = I * k * E x * (((Λ * x 3 : ℝ) - c) * deriv φ (x 3) - Λ * φ (x 3)) := by
     intro x
-    rw [dz d0, dt d1, dx d1, dx d0, Complex.real_smul, Complex.real_smul]
+    rw [partialDeriv_three_eadyMode d0, partialDeriv_zero_eadyMode d1, partialDeriv_one_eadyMode d1,
+      partialDeriv_one_eadyMode d0, Complex.real_smul, Complex.real_smul]
     simp only [eadyMode, hE]
     ring
   have nec : ∀ z : ℝ, ((Λ * z : ℝ) : ℂ) - c ≠ 0 := fun z e => hc (by
@@ -190,7 +200,7 @@ theorem isEadyFlow_eadyMode_iff {f N Λ H k l : ℝ} (hk : k ≠ 0) {c : ℂ}
       have e' := (mul_eq_zero.1 e.symm).resolve_left (ne _)
       simpa [sub_eq_zero] using e'
   · rintro ⟨h1, h2, h3⟩
-    refine ⟨sm, fun x hx => ?_, fun x hx => ?_⟩
+    refine ⟨contDiff_eadyMode hφ, fun x hx => ?_, fun x hx => ?_⟩
     · simp only [pv, inner]
       rw [show χ (x 3) = 0 from sub_eq_zero.2 (h1 _ hx), mul_zero, mul_zero]
     · rw [← sub_eq_zero, wall]

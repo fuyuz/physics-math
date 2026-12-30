@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 public import Mathlib.Topology.Order.IntermediateValue
 public import PhysicsMath.FluidDynamics.ShearFlows.LinearizedEuler
+public import PhysicsMath.Mathematics.RayleighIdentity
 
 /-!
 # Rayleigh's and Fjørtoft's criteria and Howard's semicircle
@@ -111,64 +112,25 @@ private theorem rayleigh_identities (H : IsRayleighSolution h k c V φ) (hc : c.
       ∧ (∫ z in (0 : ℝ)..h,
           deriv (deriv V) z * (V z - c.re) * (normSq (φ z) / normSq ((V z : ℂ) - c)))
         = -∫ z in (0 : ℝ)..h, (normSq (deriv φ z) + k ^ 2 * normSq (φ z)) := by
-  obtain ⟨ne, dV, dφ, -, ddφ, cV, cφ⟩ := H.facts hc
-  have hh := H.height_pos.le
-  have cVc : Continuous fun z => (V z : ℂ) - c :=
-    (continuous_ofReal.comp dV.continuous).sub continuous_const
-  have nne : ∀ z, normSq ((V z : ℂ) - c) ≠ 0 := fun z => (normSq_pos.2 (ne z)).ne'
-  set Q : ℝ → ℝ := fun z => normSq (φ z) / normSq ((V z : ℂ) - c) with hQ
-  have cQ : Continuous Q := (continuous_normSq.comp dφ.continuous).div
-    (continuous_normSq.comp cVc) nne
-  set A : ℝ → ℝ := fun z => normSq (deriv φ z) + k ^ 2 * normSq (φ z) with hA
-  have cA : Continuous A := (continuous_normSq.comp ddφ.continuous).add
-    (continuous_const.mul (continuous_normSq.comp dφ.continuous))
-  set B : ℝ → ℝ := fun z => deriv (deriv V) z * (V z - c.re) * Q z with hB
-  set C : ℝ → ℝ := fun z => deriv (deriv V) z * Q z with hC
-  have cB : Continuous B := (cV.mul (dV.continuous.sub continuous_const)).mul cQ
-  have cC : Continuous C := cV.mul cQ
-  have ibp := integral_conj_mul_deriv (h := h) (F := φ) (F' := deriv φ) (P := deriv φ)
-    (P' := deriv (deriv φ)) (fun z => (dφ z).hasDerivAt) (fun z => (ddφ z).hasDerivAt)
-    ddφ.continuous cφ H.lower H.upper
-  have pt : ∀ z ∈ uIcc 0 h, conj (φ z) * deriv (deriv φ) z + conj (deriv φ z) * deriv φ z
-      = ((A z + B z : ℝ) : ℂ) + ((c.im * C z : ℝ) : ℂ) * I := by
+  obtain ⟨ne, dV, -, -, -, cV, -⟩ := H.facts hc
+  have heq : ∀ z ∈ Icc 0 h, deriv (deriv φ) z
+      = ((k : ℂ) ^ 2 - ((-deriv (deriv V) z : ℝ) : ℂ) / (V z - c)) * φ z := by
     intro z hz
-    rw [uIcc_of_le hh] at hz
-    have e : deriv (deriv φ) z = k ^ 2 * φ z
-        + ((deriv (deriv V) z : ℝ) : ℂ) * φ z / ((V z : ℂ) - c) := by
-      rw [← H.eq z hz, mul_div_cancel_left₀ _ (ne z)]
-      ring
-    have inv : ((V z : ℂ) - c)⁻¹ = (((V z - c.re : ℝ) : ℂ) + (c.im : ℂ) * I)
-        / (normSq ((V z : ℂ) - c) : ℂ) := by
-      rw [inv_def, div_eq_mul_inv, ofReal_inv]
-      congr 1
-      apply Complex.ext <;> simp
-    have m : ∀ w : ℂ, conj w * w = (normSq w : ℂ) := fun w => by
-      rw [mul_comm, mul_conj]
-    rw [m, e, div_eq_mul_inv, inv]
-    simp only [hA, hB, hC, hQ]
-    push_cast
-    rw [← m (φ z), ← m (deriv φ z)]
-    ring
-  have i1 : IntervalIntegrable (fun z => conj (φ z) * deriv (deriv φ) z) volume 0 h :=
-    ((continuous_conj.comp dφ.continuous).mul cφ).intervalIntegrable _ _
-  have i2 : IntervalIntegrable (fun z => conj (deriv φ z) * deriv φ z) volume 0 h :=
-    ((continuous_conj.comp ddφ.continuous).mul ddφ.continuous).intervalIntegrable _ _
-  have zero : (∫ z in (0 : ℝ)..h, (((A z + B z : ℝ) : ℂ) + ((c.im * C z : ℝ) : ℂ) * I)) = 0 := by
-    rw [← integral_congr pt, intervalIntegral.integral_add i1 i2, ibp, neg_add_cancel]
-  have r1 : IntervalIntegrable (fun z => ((A z + B z : ℝ) : ℂ)) volume 0 h :=
-    (continuous_ofReal.comp (cA.add cB)).intervalIntegrable _ _
-  have r2 : IntervalIntegrable (fun z => ((c.im * C z : ℝ) : ℂ) * I) volume 0 h :=
-    ((continuous_ofReal.comp (continuous_const.mul cC)).mul continuous_const).intervalIntegrable
-      _ _
-  rw [intervalIntegral.integral_add r1 r2, intervalIntegral.integral_mul_const,
-    intervalIntegral.integral_ofReal, intervalIntegral.integral_ofReal,
-    intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_add (cA.intervalIntegrable _ _) (cB.intervalIntegrable _ _)] at zero
-  have re := congrArg Complex.re zero
-  have im := congrArg Complex.im zero
-  simp only [add_re, add_im, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im, mul_zero, mul_one,
-    sub_self, add_zero, zero_add, zero_re, zero_im] at re im
-  exact ⟨(mul_eq_zero.1 im).resolve_left hc, by linear_combination re⟩
+    have e := ne z
+    rw [ofReal_neg]
+    field_simp
+    linear_combination H.eq z hz
+  have key := PhysicsMath.Mathematics.conj_mul_deriv_sub_eq H.height_pos.le hc dV.continuous
+    (q := fun z => -deriv (deriv V) z) cV.neg H.contDiff_amplitude heq
+  rw [H.lower, H.upper] at key
+  simp only [map_zero, zero_mul, sub_zero, neg_mul, intervalIntegral.integral_neg] at key
+  have re := congrArg Complex.re key
+  have im := congrArg Complex.im key
+  simp only [zero_re, zero_im, sub_re, sub_im, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im,
+    mul_zero, mul_one, sub_self, sub_zero, add_zero, zero_sub] at re im
+  refine ⟨?_, by linear_combination -re⟩
+  refine (mul_eq_zero.1 ?_).resolve_left hc
+  linear_combination -im
 
 /-- **The criterion of Fjørtoft**: if a mode with `Im c ≠ 0` exists, then for every constant `K`
 there is a point in the layer with `V'' (V − K) < 0`. -/
@@ -218,14 +180,9 @@ theorem fjortoft (H : IsRayleighSolution h k c V φ) (hc : c.im ≠ 0)
     have a := integral_nonneg (μ := volume) hh.le fun z _ => A0 z
     have b := integral_nonneg (μ := volume) hh.le G0
     linarith
-  have dzero : ∀ z ∈ Icc 0 h, deriv φ z = 0 := by
-    intro z hz
-    have h0 := eq_zero_of_integral_eq_zero hh cA (fun z _ => A0 z) iA z hz
-    have := (add_eq_zero_iff_of_nonneg (normSq_nonneg _)
-      (mul_nonneg (sq_nonneg k) (normSq_nonneg _))).1 h0
-    exact normSq_eq_zero.1 this.1
   obtain ⟨z, hz, hz0⟩ := hφ
-  exact hz0 (eq_zero_of_deriv_eq_zero (fun z => (dφ z).hasDerivAt) H.lower dzero z hz)
+  exact hz0 (PhysicsMath.Mathematics.eq_zero_of_integral_sq_eq_zero hh
+    (H.contDiff_amplitude.of_le one_le_two) H.lower iA z hz)
 
 /-- **Rayleigh's criterion**: if a mode with `Im c ≠ 0` exists, then `V''` takes both signs inside
 the layer, and so vanishes there: the profile has an inflection point. -/
