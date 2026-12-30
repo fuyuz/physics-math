@@ -70,48 +70,51 @@ private theorem integral_inv_sqrt_angle {r ρ : ℝ} (hr : 0 < r) (hρ : 0 < ρ)
     field_simp
     ring
 
-/-- The two radial integrals. -/
-private theorem lintegral_radial_max {μ r : ℝ} (hμ : 0 < μ) (hr : 0 < r) :
-    ∫⁻ ρ in Ioi (0 : ℝ), ENNReal.ofReal (ρ ^ 2 * Real.exp (-(μ * ρ)) / max r ρ)
-      = ENNReal.ofReal (2 / (μ ^ 3 * r) - Real.exp (-(μ * r))
-        * (1 / μ ^ 2 + 2 / (μ ^ 3 * r))) := by
+private theorem hasDerivAt_exp_neg_mul (μ ρ : ℝ) :
+    HasDerivAt (fun ρ => Real.exp (-(μ * ρ))) (-μ * Real.exp (-(μ * ρ))) ρ := by
+  refine (((hasDerivAt_id ρ).const_mul μ).neg).exp.congr_deriv ?_
+  simp only [Pi.neg_apply, id]
+  ring
+
+/-- The radial integral inside the radius `r`. -/
+private theorem integral_Ioc_sq_mul_exp_neg_div {μ r : ℝ} (hμ : 0 < μ) (hr : 0 < r) :
+    ∫ ρ in Ioc (0 : ℝ) r, ρ ^ 2 * Real.exp (-(μ * ρ)) / r
+      = (2 / μ ^ 3 - Real.exp (-(μ * r)) * (r ^ 2 / μ + 2 * r / μ ^ 2 + 2 / μ ^ 3)) / r := by
   have μ0 := hμ.ne'
-  have r0 := hr.ne'
-  have de : ∀ ρ : ℝ, HasDerivAt (fun ρ => Real.exp (-(μ * ρ))) (-μ * Real.exp (-(μ * ρ))) ρ := by
-    intro ρ
-    have := (((hasDerivAt_id ρ).const_mul μ).neg).exp
-    refine this.congr_deriv ?_
-    simp only [Pi.neg_apply, id]
-    ring
-  -- inside the radius `r`
   set A : ℝ → ℝ := fun ρ => -Real.exp (-(μ * ρ)) * (ρ ^ 2 / μ + 2 * ρ / μ ^ 2 + 2 / μ ^ 3) / r
     with hA
   have dA : ∀ ρ : ℝ, HasDerivAt A (ρ ^ 2 * Real.exp (-(μ * ρ)) / r) ρ := by
     intro ρ
     have p := (((hasDerivAt_pow 2 ρ).div_const μ).add
       (((hasDerivAt_id ρ).const_mul 2).div_const (μ ^ 2))).add_const (2 / μ ^ 3)
-    refine (((de ρ).neg.mul p).div_const r).congr_deriv ?_
+    refine (((hasDerivAt_exp_neg_mul μ ρ).neg.mul p).div_const r).congr_deriv ?_
     simp only [Pi.neg_apply, Pi.add_apply, id]
     push_cast
     field_simp
     ring
   have cA : Continuous fun ρ : ℝ => ρ ^ 2 * Real.exp (-(μ * ρ)) / r := by fun_prop
-  have inner : ∫ ρ in Ioc (0 : ℝ) r, ρ ^ 2 * Real.exp (-(μ * ρ)) / r = A r - A 0 := by
-    rw [← intervalIntegral.integral_of_le hr.le,
-      integral_eq_sub_of_hasDerivAt (fun ρ _ => dA ρ) (cA.intervalIntegrable _ _)]
-  -- outside the radius `r`
+  rw [← intervalIntegral.integral_of_le hr.le,
+    integral_eq_sub_of_hasDerivAt (fun ρ _ => dA ρ) (cA.intervalIntegrable _ _)]
+  simp only [hA, mul_zero, neg_zero, Real.exp_zero]
+  ring
+
+/-- The radial integral outside the radius `r`. -/
+private theorem integral_Ioi_mul_exp_neg {μ r : ℝ} (hμ : 0 < μ) (hr : 0 ≤ r) :
+    IntegrableOn (fun ρ : ℝ => ρ * Real.exp (-(μ * ρ))) (Ioi r) ∧
+      ∫ ρ in Ioi r, ρ * Real.exp (-(μ * ρ)) = Real.exp (-(μ * r)) * (r / μ + 1 / μ ^ 2) := by
+  have μ0 := hμ.ne'
   set B : ℝ → ℝ := fun ρ => -Real.exp (-(μ * ρ)) * (ρ / μ + 1 / μ ^ 2) with hB
   have dB : ∀ ρ : ℝ, HasDerivAt B (ρ * Real.exp (-(μ * ρ))) ρ := by
     intro ρ
     have p := ((hasDerivAt_id ρ).div_const μ).add_const (1 / μ ^ 2)
-    refine ((de ρ).neg.mul p).congr_deriv ?_
+    refine ((hasDerivAt_exp_neg_mul μ ρ).neg.mul p).congr_deriv ?_
     simp only [Pi.neg_apply, id]
     field_simp
     ring
   have intB : IntegrableOn (fun ρ : ℝ => ρ * Real.exp (-(μ * ρ))) (Ioi r) := by
     have h := integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) (s := 1) (b := μ) (by norm_num)
       one_pos hμ
-    refine (h.mono_set (Ioi_subset_Ioi hr.le)).congr_fun (fun ρ _ => ?_) measurableSet_Ioi
+    refine (h.mono_set (Ioi_subset_Ioi hr)).congr_fun (fun ρ _ => ?_) measurableSet_Ioi
     simp only [Real.rpow_one, neg_mul]
   have limB : Tendsto B atTop (𝓝 0) := by
     have h1 : Tendsto (fun ρ : ℝ => ρ * Real.exp (-(μ * ρ))) atTop (𝓝 0) := by
@@ -125,8 +128,20 @@ private theorem lintegral_radial_max {μ r : ℝ} (hμ : 0 < μ) (hr : 0 < r) :
     refine h.congr fun ρ => ?_
     rw [hB]
     ring
-  have outer : ∫ ρ in Ioi r, ρ * Real.exp (-(μ * ρ)) = 0 - B r :=
-    integral_Ioi_of_hasDerivAt_of_tendsto' (fun ρ _ => dB ρ) intB limB
+  refine ⟨intB, ?_⟩
+  rw [integral_Ioi_of_hasDerivAt_of_tendsto' (fun ρ _ => dB ρ) intB limB, hB]
+  ring
+
+/-- The two radial integrals. -/
+private theorem lintegral_radial_max {μ r : ℝ} (hμ : 0 < μ) (hr : 0 < r) :
+    ∫⁻ ρ in Ioi (0 : ℝ), ENNReal.ofReal (ρ ^ 2 * Real.exp (-(μ * ρ)) / max r ρ)
+      = ENNReal.ofReal (2 / (μ ^ 3 * r) - Real.exp (-(μ * r))
+        * (1 / μ ^ 2 + 2 / (μ ^ 3 * r))) := by
+  have μ0 := hμ.ne'
+  have r0 := hr.ne'
+  have cA : Continuous fun ρ : ℝ => ρ ^ 2 * Real.exp (-(μ * ρ)) / r := by fun_prop
+  have inner := integral_Ioc_sq_mul_exp_neg_div hμ hr
+  obtain ⟨intB, outer⟩ := integral_Ioi_mul_exp_neg hμ hr.le
   have e1 : ∀ ρ ∈ Ioc (0 : ℝ) r, ρ ^ 2 * Real.exp (-(μ * ρ)) / max r ρ
       = ρ ^ 2 * Real.exp (-(μ * ρ)) / r := fun ρ hρ => by rw [max_eq_left hρ.2]
   have e2 : ∀ ρ ∈ Ioi r, ρ ^ 2 * Real.exp (-(μ * ρ)) / max r ρ = ρ * Real.exp (-(μ * ρ)) := by
@@ -148,7 +163,6 @@ private theorem lintegral_radial_max {μ r : ℝ} (hμ : 0 < μ) (hr : 0 < r) :
     setIntegral_congr_fun measurableSet_Ioc e1, setIntegral_congr_fun measurableSet_Ioi e2,
     inner, outer]
   congr 1
-  simp only [hA, hB, mul_zero, neg_zero, Real.exp_zero]
   field_simp
   ring
 
