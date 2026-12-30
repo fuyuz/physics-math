@@ -329,10 +329,14 @@ theorem sum_mul_chemicalPotential_eq_zero_iff (hc : ∀ i, 0 < c i) (hT : 0 < T)
 /-- **The law of mass action**: the free energy is smallest at exactly the extent at which
 `∏ n i ^ ν i = K(T)`. -/
 theorem reactionQuotient_eq_massActionConstant_iff (hc : ∀ i, 0 < c i) (hν : ∀ i, ν i ≠ 0)
-    [Nonempty ι] (hT : 0 < T) (hV : 0 < V) (hnt : (extentSet N0 ν).Nontrivial)
+    (hT : 0 < T) (hV : 0 < V) (hnt : (extentSet N0 ν).Nontrivial)
     (hξ : ξ ∈ extentSet N0 ν) :
     reactionQuotient N0 ν V ξ = massActionConstant c ε ν T
       ↔ IsMinOn (mixtureFreeEnergy N0 c ε ν T V) (extentSet N0 ν) ξ := by
+  -- without species both sides hold
+  rcases isEmpty_or_nonempty ι with h | h
+  · refine iff_of_true (by simp [reactionQuotient, massActionConstant]) (isMinOn_iff.2 ?_)
+    exact fun y _ => by simp [mixtureFreeEnergy]
   constructor
   · intro h
     have hpos : ∀ i, 0 < particleCount N0 ν i ξ := fun i => by

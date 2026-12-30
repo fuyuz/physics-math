@@ -86,13 +86,17 @@ theorem hasDerivAt_log_massActionConstant {M g : ι → ℝ} {h : ℝ} (hM : ∀
 
 /-- **Heating favours the side with more energy**: if `ΔU = ∑ ν i (ε i + 3T/2) > 0` between two
 temperatures, the equilibrium extent is larger at the higher one. -/
-theorem extent_lt_extent_of_heating [Nonempty ι] {M g : ι → ℝ} {h T₁ T₂ ξ₁ ξ₂ : ℝ}
+theorem extent_lt_extent_of_heating {M g : ι → ℝ} {h T₁ T₂ ξ₁ ξ₂ : ℝ}
     (hM : ∀ i, 0 < M i) (hg : ∀ i, 0 < g i) (hh : 0 < h) (hν : ∀ i, ν i ≠ 0) (hV : 0 < V)
     (hT₁ : 0 < T₁) (hT : T₁ < T₂) (hU : ∀ T ∈ Icc T₁ T₂, 0 < ∑ i, ν i * (ε i + 3 / 2 * T))
     (h₁ : ∀ i, 0 < particleCount N0 ν i ξ₁) (h₂ : ∀ i, 0 < particleCount N0 ν i ξ₂)
     (hK₁ : reactionQuotient N0 ν V ξ₁ = massActionConstant (stateVolume M g h T₁) ε ν T₁)
     (hK₂ : reactionQuotient N0 ν V ξ₂ = massActionConstant (stateVolume M g h T₂) ε ν T₂) :
     ξ₁ < ξ₂ := by
+  have : Nonempty ι := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    simpa using hU T₁ (left_mem_Icc.2 hT.le)
   have hpos : ∀ τ ∈ Icc T₁ T₂, 0 < τ := fun τ hτ => hT₁.trans_le hτ.1
   have hmono : StrictMonoOn (fun τ => log (massActionConstant (stateVolume M g h τ) ε ν τ))
       (Icc T₁ T₂) := by
