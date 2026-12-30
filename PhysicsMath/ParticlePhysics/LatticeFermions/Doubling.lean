@@ -61,22 +61,22 @@ structure IsEuclideanGamma (γ : Fin D → Matrix n n ℂ) : Prop where
   isHermitian : ∀ μ, (γ μ).IsHermitian
 
 /-- `∑ γ_μ c_μ`. -/
-def slash (γ : Fin D → Matrix n n ℂ) (c : Fin D → ℝ) : Matrix n n ℂ := ∑ μ, (c μ : ℂ) • γ μ
+def gammaSum (γ : Fin D → Matrix n n ℂ) (c : Fin D → ℝ) : Matrix n n ℂ := ∑ μ, (c μ : ℂ) • γ μ
 
 /-- **The naive lattice Dirac operator** `(i/a) ∑ γ_μ sin (a p_μ)` at the momentum `p`. -/
 noncomputable def naiveDirac (γ : Fin D → Matrix n n ℂ) (a : ℝ) (p : Fin D → ℝ) :
     Matrix n n ℂ :=
-  I • slash γ fun μ => Real.sin (a * p μ) / a
+  I • gammaSum γ fun μ => Real.sin (a * p μ) / a
 
 variable {γ : Fin D → Matrix n n ℂ} {a : ℝ}
 
-theorem slash_mul_self (h : IsEuclideanGamma γ) (c : Fin D → ℝ) :
-    slash γ c * slash γ c = ((∑ μ, c μ ^ 2 : ℝ) : ℂ) • 1 := by
-  have key : slash γ c * slash γ c + slash γ c * slash γ c
+theorem gammaSum_mul_self (h : IsEuclideanGamma γ) (c : Fin D → ℝ) :
+    gammaSum γ c * gammaSum γ c = ((∑ μ, c μ ^ 2 : ℝ) : ℂ) • 1 := by
+  have key : gammaSum γ c * gammaSum γ c + gammaSum γ c * gammaSum γ c
       = ((∑ μ, c μ ^ 2 : ℝ) : ℂ) • 1 + ((∑ μ, c μ ^ 2 : ℝ) : ℂ) • 1 := by
-    have e : slash γ c * slash γ c = ∑ μ, ∑ ν, ((c μ : ℂ) * c ν) • (γ μ * γ ν) := by
-      simp only [slash, Finset.sum_mul_sum, smul_mul_smul_comm]
-    have e' : slash γ c * slash γ c = ∑ μ, ∑ ν, ((c μ : ℂ) * c ν) • (γ ν * γ μ) := by
+    have e : gammaSum γ c * gammaSum γ c = ∑ μ, ∑ ν, ((c μ : ℂ) * c ν) • (γ μ * γ ν) := by
+      simp only [gammaSum, Finset.sum_mul_sum, smul_mul_smul_comm]
+    have e' : gammaSum γ c * gammaSum γ c = ∑ μ, ∑ ν, ((c μ : ℂ) * c ν) • (γ ν * γ μ) := by
       rw [e, Finset.sum_comm]
       simp only [mul_comm]
     have hab : ∀ μ ν, γ μ * γ ν + γ ν * γ μ = if μ = ν then (1 : Matrix n n ℂ) + 1 else 0 := by
@@ -93,22 +93,22 @@ theorem slash_mul_self (h : IsEuclideanGamma γ) (c : Fin D → ℝ) :
   rw [← two_smul ℂ, ← two_smul ℂ (((∑ μ, c μ ^ 2 : ℝ) : ℂ) • (1 : Matrix n n ℂ))] at key
   exact smul_right_injective _ two_ne_zero key
 
-theorem conjTranspose_slash (h : IsEuclideanGamma γ) (c : Fin D → ℝ) :
-    (slash γ c)ᴴ = slash γ c := by
-  simp only [slash, conjTranspose_sum, conjTranspose_smul, (h.isHermitian _).eq, RCLike.star_def,
+theorem conjTranspose_gammaSum (h : IsEuclideanGamma γ) (c : Fin D → ℝ) :
+    (gammaSum γ c)ᴴ = gammaSum γ c := by
+  simp only [gammaSum, conjTranspose_sum, conjTranspose_smul, (h.isHermitian _).eq, RCLike.star_def,
     conj_ofReal]
 
 /-- `D(p)† D(p) = a⁻² ∑ sin² (a p_μ)`. -/
 theorem conjTranspose_naiveDirac_mul (h : IsEuclideanGamma γ) (a : ℝ) (p : Fin D → ℝ) :
     (naiveDirac γ a p)ᴴ * naiveDirac γ a p
       = ((∑ μ, (Real.sin (a * p μ) / a) ^ 2 : ℝ) : ℂ) • 1 := by
-  rw [naiveDirac, conjTranspose_smul, conjTranspose_slash h, smul_mul_smul_comm,
-    slash_mul_self h, smul_smul, RCLike.star_def, conj_I, neg_mul, I_mul_I, neg_neg, one_mul]
+  rw [naiveDirac, conjTranspose_smul, conjTranspose_gammaSum h, smul_mul_smul_comm,
+    gammaSum_mul_self h, smul_smul, RCLike.star_def, conj_I, neg_mul, I_mul_I, neg_neg, one_mul]
 
 theorem naiveDirac_mul_self (h : IsEuclideanGamma γ) (a : ℝ) (p : Fin D → ℝ) :
     naiveDirac γ a p * naiveDirac γ a p
       = -((∑ μ, (Real.sin (a * p μ) / a) ^ 2 : ℝ) : ℂ) • 1 := by
-  rw [naiveDirac, smul_mul_smul_comm, slash_mul_self h, smul_smul, I_mul_I, neg_one_mul]
+  rw [naiveDirac, smul_mul_smul_comm, gammaSum_mul_self h, smul_smul, I_mul_I, neg_one_mul]
 
 private theorem isUnit_of_mul_self [Nonempty n] {A : Matrix n n ℂ} {c : ℂ} (h : A * A = c • 1) :
     IsUnit A ↔ c ≠ 0 := by
@@ -204,7 +204,7 @@ omit [Fintype n] [DecidableEq n] in
 theorem naiveDirac_cornerMomentum_add (ha : a ≠ 0) (b : Fin D → Bool) (q : Fin D → ℝ) :
     naiveDirac γ a (cornerMomentum a b + q)
       = naiveDirac (fun μ => (cornerSign b μ : ℂ) • γ μ) a q := by
-  unfold naiveDirac slash
+  unfold naiveDirac gammaSum
   refine congrArg (I • ·) (Finset.sum_congr rfl fun μ _ => ?_)
   dsimp only
   rw [smul_smul, ← ofReal_mul, Pi.add_apply, mul_add]

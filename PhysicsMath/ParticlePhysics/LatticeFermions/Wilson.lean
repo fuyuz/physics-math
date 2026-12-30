@@ -59,7 +59,7 @@ theorem conjTranspose_wilsonDirac_mul (h : IsEuclideanGamma γ) (m r a : ℝ) (p
       = ((wilsonMass m r a p ^ 2 + ∑ μ, (Real.sin (a * p μ) / a) ^ 2 : ℝ) : ℂ) • 1 := by
   have h1 := conjTranspose_naiveDirac_mul h a p
   have h2 : (naiveDirac γ a p)ᴴ = -naiveDirac γ a p := by
-    rw [naiveDirac, conjTranspose_smul, conjTranspose_slash h, RCLike.star_def, conj_I, neg_smul]
+    rw [naiveDirac, conjTranspose_smul, conjTranspose_gammaSum h, RCLike.star_def, conj_I, neg_smul]
   rw [h2] at h1
   rw [wilsonDirac, conjTranspose_add, conjTranspose_smul, conjTranspose_one, h2, RCLike.star_def,
     conj_ofReal, add_mul, mul_add, mul_add, h1]
@@ -182,7 +182,7 @@ theorem gammaFive_anticommutator_wilsonDirac {γ : Fin 4 → Matrix n n ℂ} (h 
     gammaFive γ * wilsonDirac γ m r a p + wilsonDirac γ m r a p * gammaFive γ
       = ((2 * wilsonMass m r a p : ℝ) : ℂ) • gammaFive γ := by
   have hn : gammaFive γ * naiveDirac γ a p = -(naiveDirac γ a p * gammaFive γ) := by
-    simp only [naiveDirac, slash, mul_smul_comm, smul_mul_assoc, Finset.mul_sum, Finset.sum_mul,
+    simp only [naiveDirac, gammaSum, mul_smul_comm, smul_mul_assoc, Finset.mul_sum, Finset.sum_mul,
       gammaFive_anticomm h, smul_neg, Finset.sum_neg_distrib]
   rw [wilsonDirac, mul_add, add_mul, hn, mul_smul_comm, smul_mul_assoc, mul_one, one_mul]
   push_cast
