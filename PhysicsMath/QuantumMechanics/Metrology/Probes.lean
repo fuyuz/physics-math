@@ -103,7 +103,7 @@ theorem prodVec_update_smul (φ : ∀ β, EuclideanSpace ℂ (Q β)) (β : B) (c
 theorem onSite_mulVec_apply (β : B) (a : Matrix (Q β) (Q β) ℂ) (v : Config Q → ℂ)
     (s : Config Q) :
     (onSite β a *ᵥ v) s = ∑ q, a (s β) q * v (Function.update s β q) := by
-  change ∑ t : Config Q, onSite β a s t * v t = _
+  simp only [mulVec, dotProduct]
   symm
   refine sum_bij_ne_zero (fun q _ _ => Function.update s β q) (fun _ _ _ => mem_univ _)
     (fun q _ _ q' _ _ h1 => Function.update_injective s β h1) (fun t _ ht => ?_) fun q _ _ => ?_
@@ -308,8 +308,17 @@ theorem IsSeparable.quantumFisher_le {ρ : DensityOperator (ProbeSpace Q)} (h : 
 /-- The generator of all parts differs from a number by at most `∑ r_β`. -/
 theorem norm_generator_sub_smul_le (A : ∀ β, Observable (EuclideanSpace ℂ (Q β))) {c r : B → ℝ}
     (hr : ∀ β v, ‖(A β : Op (EuclideanSpace ℂ (Q β))) v - (c β : ℂ) • v‖ ≤ r β * ‖v‖)
-    (hr0 : ∀ β, 0 ≤ r β) (v : ProbeSpace Q) :
+    (v : ProbeSpace Q) :
     ‖(generator A : Op (ProbeSpace Q)) v - ((∑ β, c β : ℝ) : ℂ) • v‖ ≤ (∑ β, r β) * ‖v‖ := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  have hr0 : ∀ β, 0 ≤ r β := by
+    intro β
+    obtain ⟨s, -⟩ : ∃ s : Config Q, v s ≠ 0 := by
+      by_contra h
+      exact hv (PiLp.ext fun s => not_not.mp fun hs => h ⟨s, hs⟩)
+    have h := (norm_nonneg _).trans (hr β (EuclideanSpace.single (s β) 1))
+    rwa [PiLp.norm_single, norm_one, mul_one] at h
   have h : (generator A : Op (ProbeSpace Q)) v - ((∑ β, c β : ℝ) : ℂ) • v
       = ∑ β, siteOp β ((A β : Op (EuclideanSpace ℂ (Q β))) - (c β : ℂ) • 1) v := by
     simp only [coe_generator, map_sub, map_smul, map_one, _root_.sum_apply, _root_.sub_apply,
@@ -325,12 +334,11 @@ theorem norm_generator_sub_smul_le (A : ∀ β, Observable (EuclideanSpace ℂ (
 /-- **Every state**: `F ≤ 4 (∑ r_β)²`. -/
 theorem quantumFisher_le_sq_sum (ρ : DensityOperator (ProbeSpace Q))
     (A : ∀ β, Observable (EuclideanSpace ℂ (Q β))) {c r : B → ℝ}
-    (hr : ∀ β v, ‖(A β : Op (EuclideanSpace ℂ (Q β))) v - (c β : ℂ) • v‖ ≤ r β * ‖v‖)
-    (hr0 : ∀ β, 0 ≤ r β) :
+    (hr : ∀ β v, ‖(A β : Op (EuclideanSpace ℂ (Q β))) v - (c β : ℂ) • v‖ ≤ r β * ‖v‖) :
     quantumFisher ρ (rotationDeriv ρ (generator A : Op (ProbeSpace Q)))
       ≤ 4 * (∑ β, r β) ^ 2 :=
   quantumFisher_rotationDeriv_le_norm ρ (generator A)
-    (norm_generator_sub_smul_le A hr hr0)
+    (norm_generator_sub_smul_le A hr)
 
 /-- **Blocks of at most `k` probes**: the part `β` consists of `n β ≤ k` probes, each with an
 observable of width one. A state that is a mixture of products over the blocks has `F ≤ k N`,
@@ -347,8 +355,7 @@ theorem quantumFisher_blocks_le {κ : Type*} [Fintype κ] [DecidableEq κ] {n : 
       ‖(generator (g β) : Op (ProbeSpace fun _ : Fin (n β) => κ)) v
           - ((∑ i, c β i : ℝ) : ℂ) • v‖ ≤ (n β / 2 : ℝ) * ‖v‖ := by
     intro β v
-    have h1 := norm_generator_sub_smul_le (g β) (r := fun _ => 1 / 2) (hg β)
-      (fun _ => by norm_num) v
+    have h1 := norm_generator_sub_smul_le (g β) (r := fun _ => 1 / 2) (hg β) v
     rwa [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one_div] at h1
   refine (h.quantumFisher_le _ hA).trans ?_
   rw [mul_sum, mul_sum]

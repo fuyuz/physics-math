@@ -157,7 +157,7 @@ theorem IsSeparable.quantumFisher_spin_le {ρ : DensityOperator (SpinProbes N)} 
 theorem quantumFisher_spin_le_sq (ρ : DensityOperator (SpinProbes N)) (a : Fin 3) :
     quantumFisher ρ (rotationDeriv ρ (collectiveSpin N a : Op (SpinProbes N))) ≤ N ^ 2 := by
   refine (quantumFisher_le_sq_sum ρ (fun _ => spinHalf a) (c := fun _ => 0) (r := fun _ => 1 / 2)
-    (fun _ => spinHalf_bound a) fun _ => by norm_num).trans_eq ?_
+    fun _ => spinHalf_bound a).trans_eq ?_
   rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
   ring
 

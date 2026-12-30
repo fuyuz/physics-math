@@ -89,7 +89,7 @@ theorem machZehnder_fisherInformation {φ : ℝ} (h : sin φ ≠ 0) :
   have hp : 1 + cos φ ≠ 0 := fun h0 => pow_ne_zero 2 h (by rw [← h1, h0, mul_zero])
   rw [fisherInformation, Fin.sum_univ_two, machZehnderDistribution_zero,
     machZehnderDistribution_one]
-  change (sin φ / 2) ^ 2 / ((1 - cos φ) / 2) + (-sin φ / 2) ^ 2 / ((1 + cos φ) / 2) = 1
+  simp only [machZehnderDeriv, cons_val_zero, cons_val_one, cons_val_fin_one]
   field_simp
   linear_combination -2 * h1
 

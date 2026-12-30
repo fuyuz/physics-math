@@ -64,8 +64,8 @@ theorem norm_orthogonal_part_schrodinger (hħ : 0 < ħ) (A : Observable H) (v : 
       = (-(Complex.I / ħ))
         • ((A : H →L[ℂ] H) v - (Foundations.expectation (A : H →L[ℂ] H) v : ℂ) • v) := by
     rw [inner_smul_right, inner_apply_eq_expectation, smul_sub, smul_smul]
-  rw [h, norm_smul, norm_neg, norm_div, Complex.norm_I, Complex.norm_real, Real.norm_of_nonneg hħ.le,
-    variance, sqrt_sq (norm_nonneg _), one_div_mul_eq_div]
+  rw [h, norm_smul, norm_neg, norm_div, Complex.norm_I, Complex.norm_real,
+    Real.norm_of_nonneg hħ.le, variance, sqrt_sq (norm_nonneg _), one_div_mul_eq_div]
 
 /-- **Anandan and Aharonov**: under the time-dependent Hamiltonian `Ham` the angle between the
 rays of the initial and the final state is at most `∫ ΔE dt / ħ`. -/
@@ -206,8 +206,7 @@ theorem exists_orthogonal_at_speed_limit (hħ : 0 < ħ) (Ham : Observable H) {e�
     rw [variance, hmean, h, norm_sq_eq_re_inner (𝕜 := ℂ), hinner, Complex.conj_ofReal,
       Complex.conj_ofReal, ← Complex.ofReal_mul, ← Complex.ofReal_mul, ← Complex.ofReal_add,
       ← Complex.ofReal_ofNat, ← Complex.ofReal_inv, ← Complex.ofReal_mul]
-    change (2⁻¹ * ((E₁ - E₂) / 2 * ((E₁ - E₂) / 2)
-      + -((E₁ - E₂) / 2) * -((E₁ - E₂) / 2)) : ℝ) = _
+    rw [RCLike.re_to_complex, Complex.ofReal_re]
     ring
   refine ⟨ψ, hS, hnorm, by rw [hvar, sqrt_sq_eq_abs, abs_div, abs_two], ?_⟩
   set τ := π * ħ / (2 * (|E₁ - E₂| / 2)) with hτ
@@ -272,7 +271,8 @@ theorem mandelstam_tamm {Ham : Observable H} {ψ : ℝ → H} (h : IsSchrodinger
       change (⟪ψ τ, ((ħ⁻¹ : ℝ) : ℂ) • (Ham : H →L[ℂ] H) (ψ τ)⟫_ℂ).re = _
       rw [inner_smul_right, Complex.re_ofReal_mul]
       rfl
-    have h2 : (G : H →L[ℂ] H) (ψ τ) - ((Foundations.expectation (G : H →L[ℂ] H) (ψ τ) : ℝ) : ℂ) • ψ τ
+    have h2 : (G : H →L[ℂ] H) (ψ τ)
+          - ((Foundations.expectation (G : H →L[ℂ] H) (ψ τ) : ℝ) : ℂ) • ψ τ
         = ((ħ⁻¹ : ℝ) : ℂ) • ((Ham : H →L[ℂ] H) (ψ τ)
           - ((Foundations.expectation (Ham : H →L[ℂ] H) (ψ τ) : ℝ) : ℂ) • ψ τ) := by
       rw [h1, Complex.ofReal_mul, smul_sub, smul_smul]

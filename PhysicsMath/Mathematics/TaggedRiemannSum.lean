@@ -19,7 +19,8 @@ assumption is used.
 @[expose] public section
 
 open Set Filter MeasureTheory
-open Finset (range mem_range card_range sum_div sum_sub_distrib sum_const sum_le_sum abs_sum_le_sum_abs)
+open Finset (range mem_range card_range sum_div sum_sub_distrib sum_const sum_le_sum
+  abs_sum_le_sum_abs)
 open scoped Topology
 
 namespace PhysicsMath.Mathematics

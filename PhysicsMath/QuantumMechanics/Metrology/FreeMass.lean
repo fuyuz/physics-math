@@ -100,7 +100,8 @@ theorem norm_positionOp_freeSchwartz (t : ℝ) (f : 𝓢(ℝ, ℂ)) :
     ring
   rw [norm_sq_toL2, norm_sq_toL2]
   simp only [hx, e]
-  have h12 : Integrable fun x : ℝ => x ^ 2 * ‖f x‖ ^ 2 + c * (2 * x * (conj (f x) * deriv f x).im) :=
+  have h12 : Integrable fun x : ℝ =>
+      x ^ 2 * ‖f x‖ ^ 2 + c * (2 * x * (conj (f x) * deriv f x).im) :=
     h1.add h4
   rw [integral_sq_mul_freeSchwartz, integral_add h12 (h3.const_mul _), integral_add h1 h4,
     integral_const_mul, integral_const_mul, ← hc]
@@ -119,7 +120,8 @@ theorem variance_position_free (t : ℝ) (f : 𝓢(ℝ, ℂ)) :
     refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
     rw [norm_sq_toL2, norm_sq_toL2, integral_norm_sq_freeSchwartz]
   have key : ∀ (A B u v : Lp ℂ 2 (volume : Measure ℝ)), ‖A‖ = ‖B‖ → ‖u‖ = ‖v‖ →
-      ⟪u, A⟫_ℂ = ⟪v, B⟫_ℂ → ∀ m : ℂ, m = ⟪v, B⟫_ℂ → ‖A - (m.re : ℂ) • u‖ = ‖B - (m.re : ℂ) • v‖ := by
+      ⟪u, A⟫_ℂ = ⟪v, B⟫_ℂ → ∀ m : ℂ, m = ⟪v, B⟫_ℂ →
+      ‖A - (m.re : ℂ) • u‖ = ‖B - (m.re : ℂ) • v‖ := by
     intro A B u v h1 h2 h3 m hm
     refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
     have h4 : ⟪A, u⟫_ℂ = ⟪B, v⟫_ℂ := by
