@@ -74,8 +74,11 @@ noncomputable def cahnHilliardEnergy (f : ℝ → ℝ) (κ L : ℝ) (w : ℝ →
 
 /-- The equation linearized at a constant state with `f''(u₀) = c`:
 `v_t = M ∂_xx (c v − κ v_xx)`. -/
-def IsLinearCahnHilliardSolution (M κ c : ℝ) (v : ℝ → ℝ → ℝ) : Prop :=
-  ∀ x t, HasDerivAt (fun s => v x s)
+structure IsLinearCahnHilliardSolution (M κ c : ℝ) (v : ℝ → ℝ → ℝ) : Prop where
+  /-- The perturbation is smooth enough in space. -/
+  smooth : ∀ t, ContDiff ℝ 4 fun x => v x t
+  /-- The linearized equation. -/
+  equation : ∀ x t, HasDerivAt (fun s => v x s)
     (M * deriv (deriv fun y => c * v y t - κ * deriv (deriv fun z => v z t) y) x) t
 
 /-- The rate `λ(q) = −M q² (c + κ q²)` of the mode of wave number `q`. -/
@@ -106,7 +109,7 @@ private theorem deriv_deriv_cos_mul (a q : ℝ) :
 theorem isLinearCahnHilliardSolution_mode (M κ c a q : ℝ) :
     IsLinearCahnHilliardSolution M κ c
       fun x t => a * exp (spinodalRate M κ c q * t) * cos (q * x) := by
-  intro x t
+  refine ⟨fun t => by fun_prop, fun x t => ?_⟩
   set l := spinodalRate M κ c q with hl
   set b := a * exp (l * t) with hb
   have hmu : (fun y => c * (b * cos (q * y)) - κ * deriv (deriv fun z => b * cos (q * z)) y)
