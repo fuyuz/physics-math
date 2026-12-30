@@ -83,13 +83,6 @@ theorem continuous_extension : Continuous P.extension :=
 theorem extension_of_le {r : ℝ} (hr : r ≤ P.range) : P.extension r = P.U r := by
   rw [extension, min_eq_left hr]
 
-theorem U_eq_piecewise : P.U = (Iic P.range).piecewise P.extension 0 := by
-  funext r
-  by_cases h : r ≤ P.range
-  · rw [piecewise_eq_of_mem _ _ _ (mem_Iic.2 h), P.extension_of_le h]
-  · rw [piecewise_eq_of_notMem _ _ _ (notMem_Iic.2 (not_le.1 h)), P.eq_zero r (not_le.1 h),
-      Pi.zero_apply]
-
 theorem isRegularCoefficient : IsRegularCoefficient fun r => P.U r - e := by
   classical
   have h := (isRegularCoefficient_of_continuous

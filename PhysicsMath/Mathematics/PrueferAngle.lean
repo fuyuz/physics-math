@@ -142,13 +142,6 @@ theorem sin_cos_prueferAngle_pos (h : IsSecondOrderSolution q u v) (hq : Continu
     linear_combination ρ * sin_sq_add_cos_sq (prueferAngle q s u v x)
   rwa [e]
 
-/-- `u = 0` exactly where the angle is a multiple of `π`. -/
-theorem sin_prueferAngle_eq_zero_iff (h : IsSecondOrderSolution q u v) (hq : Continuous q)
-    (h0 : u 0 = 0) (h1 : v 0 = 1) (hs : 0 < s) (x : ℝ) :
-    sin (prueferAngle q s u v x) = 0 ↔ u x = 0 := by
-  obtain ⟨ρ, hρ, hu, -⟩ := exists_polar h hq h0 h1 hs x
-  rw [hu, mul_eq_zero, or_iff_right hρ.ne']
-
 /-- **The equation of the angle**: `θ' = cos² θ / s - s q sin² θ`. -/
 theorem rate_eq_cos_sin (h : IsSecondOrderSolution q u v) (hq : Continuous q) (h0 : u 0 = 0)
     (h1 : v 0 = 1) (hs : 0 < s) (x : ℝ) :

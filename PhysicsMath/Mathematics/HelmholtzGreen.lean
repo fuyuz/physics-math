@@ -43,7 +43,8 @@ theorem greenKernel_neg (k : ℝ) (z : ℝ³) : greenKernel k (-z) = greenKernel
     simp only [Pi.neg_apply, neg_sq]
   rw [greenKernel, greenKernel, newtonKernel, newtonKernel, h]
 
-theorem greenKernel_sub_comm (k : ℝ) (x y : ℝ³) : greenKernel k (x - y) = greenKernel k (y - x) := by
+theorem greenKernel_sub_comm (k : ℝ) (x y : ℝ³) :
+    greenKernel k (x - y) = greenKernel k (y - x) := by
   rw [← greenKernel_neg, neg_sub]
 
 theorem norm_greenKernel (k : ℝ) (z : ℝ³) : ‖greenKernel k z‖ = newtonKernel z := by

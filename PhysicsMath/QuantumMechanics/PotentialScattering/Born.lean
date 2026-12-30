@@ -132,7 +132,8 @@ theorem bornAmplitude_yukawa (M ħ g : ℝ) {μ : ℝ} (hμ : 0 < μ) (k : ℝ) 
 `|f_B|²` of Yukawa's potential tends to the classical cross section `(c/2)²/sin⁴(θ/2)`, where
 `c = |g|/(2E)` is computed with the velocity `ħk/M`. -/
 theorem tendsto_normSq_bornAmplitude_yukawa {M ħ k : ℝ} (hM : 0 < M) (hħ : ħ ≠ 0) (hk : k ≠ 0)
-    (g : ℝ) {n m : ℝ³} (hn : n ⬝ᵥ n = 1) (hm : m ⬝ᵥ m = 1) (hmn : m ≠ n) {v : EuclideanSpace ℝ (Fin 3)}
+    (g : ℝ) {n m : ℝ³} (hn : n ⬝ᵥ n = 1) (hm : m ⬝ᵥ m = 1) (hmn : m ≠ n)
+    {v : EuclideanSpace ℝ (Fin 3)}
     (hv : ‖v‖ = |ħ * k / M|) :
     Tendsto (fun μ => ‖bornAmplitude (yukawaPotential M ħ g μ) k n m‖ ^ 2) (𝓝[>] 0)
       (𝓝 ((halfAxis M g v / 2) ^ 2

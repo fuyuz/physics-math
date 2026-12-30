@@ -223,19 +223,6 @@ noncomputable def effectiveRange (a : ℝ) : ℝ :=
 
 variable {P}
 
-/-- At zero energy the normalized solution is `1 - r/a` outside the range. -/
-theorem u_zero_div_eq {a r : ℝ} (h : P.IsScatteringLength a) (ha : a ≠ 0) (hr : P.range ≤ r) :
-    P.u 0 r / (P.u 0 P.range - P.du 0 P.range * P.range) = 1 - r / a := by
-  obtain ⟨hc, hs⟩ := P.sc_zero_of_isScatteringLength h
-  obtain ⟨-, e⟩ := (P.isScatteringLength_iff).1 h
-  have eu : P.u 0 P.range = P.du 0 P.range * (P.range - a) := by
-    rw [e]
-    field_simp
-    ring
-  rw [← sc_zero, hs, (P.u_zero_outside hr).1, eu]
-  field_simp
-  ring
-
 /-- **Bethe's formula**, exact at every energy with `sin δ ≠ 0`:
 `k cot δ = -1/a_s + k² ∫₀^a (v_k v₀ - u_k u₀) dr`, where `u_k = u/(A sin δ)` is the regular
 solution that equals `v_k = cos kr + cot δ sin kr` outside the range. -/

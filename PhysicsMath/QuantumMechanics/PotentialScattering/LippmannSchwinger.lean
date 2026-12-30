@@ -253,7 +253,8 @@ private theorem integral_mul_laplacian {f φ : ℝ³ → ℝ} (hf : ContDiff ℝ
   simp only [Finset.mul_sum, Finset.sum_mul]
   rw [integral_finsetSum _ fun i _ => i1 i, integral_finsetSum _ fun i _ => i2 i]
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [integral_mul_partialDeriv (hf.of_le one_le_two) (hd hφ i) (hasCompactSupport_partialDeriv hφs),
+  rw [integral_mul_partialDeriv (hf.of_le one_le_two) (hd hφ i)
+      (hasCompactSupport_partialDeriv hφs),
     integral_mul_partialDeriv (hd hf i) (hφ.of_le one_le_two) hφs, neg_neg]
 
 /-- A real function with `Δf = -k² f` is orthogonal to `(Δ + k²) φ`. -/
