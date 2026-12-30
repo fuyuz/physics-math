@@ -304,9 +304,8 @@ theorem sum_bonds_fold (hL : Even L) (h : (Fin d → ZMod L) → α) (w : α →
   rw [hlow', hhigh', h1, h2, key h]
   ring
 
-omit [NeZero L] in
 /-- **The torus is connected**: a function that does not change along any bond is constant. -/
-theorem eq_of_forall_step [NeZero L] {f : (Fin d → ZMod L) → α}
+theorem eq_of_forall_step {f : (Fin d → ZMod L) → α}
     (hf : ∀ x i, f (x + torusStep i) = f x) (x y : Fin d → ZMod L) : f x = f y := by
   have hn : ∀ (i : Fin d) (n : ℕ) (z : Fin d → ZMod L), f (z + n • torusStep i) = f z := by
     intro i n

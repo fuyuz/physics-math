@@ -27,7 +27,8 @@ namespace PhysicsMath.Mathematics
 /-- **A convergent subsequence** of `1`-Lipschitz functions vanishing at `0`. -/
 theorem exists_subseq_tendsto_of_lipschitz {f : ℕ → ℝ → ℝ} (hf : ∀ n, LipschitzWith 1 (f n))
     (h0 : ∀ n, f n 0 = 0) :
-    ∃ (k : ℕ → ℕ) (g : ℝ → ℝ), StrictMono k ∧ ∀ x, Tendsto (fun n => f (k n) x) atTop (𝓝 (g x)) := by
+    ∃ (k : ℕ → ℕ) (g : ℝ → ℝ), StrictMono k
+      ∧ ∀ x, Tendsto (fun n => f (k n) x) atTop (𝓝 (g x)) := by
   have hK : IsCompact (univ.pi fun q : ℚ => Icc (-|(q : ℝ)|) |(q : ℝ)|) :=
     isCompact_univ_pi fun _ => isCompact_Icc
   have hmem : ∀ n, (fun q : ℚ => f n q) ∈ univ.pi fun q : ℚ => Icc (-|(q : ℝ)|) |(q : ℝ)| := by

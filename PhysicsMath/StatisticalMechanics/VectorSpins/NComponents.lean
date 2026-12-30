@@ -157,7 +157,8 @@ private theorem pow_mul_integral_eq (hij : i ≠ j) (hrot : IsRotationInvariant 
     intro θ
     set T : (V → Spin N) ≃ᵐ (V → Spin N) := MeasurableEquiv.piCongrRight fun v =>
       (coordinateRotation hij (θ v)).toHomeomorph.toMeasurableEquiv with hT
-    have hmp : MeasurePreserving T π₀ π₀ := measurePreserving_pi _ _ fun v => hrot (coordinateRotation hij (θ v))
+    have hmp : MeasurePreserving T π₀ π₀ :=
+      measurePreserving_pi _ _ fun v => hrot (coordinateRotation hij (θ v))
     exact hmp.integral_comp' g
   rw [← integral_integral_swap hint]
   simp only [hinv, integral_const, smul_eq_mul]
