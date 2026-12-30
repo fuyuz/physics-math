@@ -17,7 +17,8 @@ independently with probability `p`. Pure mathematics; no physical assumption is 
 
 ## Main results
 - `setBernoulli_real_inter_of_disjoint`: events determined by disjoint sets are independent
-- `setBernoulli_real_biInter`, `setBernoulli_real_forall_mem`
+- `setBernoulli_real_biInter`, `setBernoulli_real_forall_mem`,
+  `setBernoulli_real_forall_notMem`
 - `setBernoulli_map_preimage`: the preimage under an injective map is again such a random set
 - `setBernoulli_eq_map_uniform`, `setBernoulli_mono`: the monotone coupling
 - `setBernoulli_real_eq_sum_coinWeight`: an event determined by finitely many elements
@@ -218,6 +219,21 @@ theorem setBernoulli_real_forall_mem {F : Finset ι} (hF : (F : Set ι) ⊆ u) (
   rw [measureReal_def, setBernoulli_eq_map_uniform,
     map_apply (measurable_uniformSample _ _) hm, h, infinitePi_pi _ fun _ _ => measurableSet_Iic]
   simp [unitInterval.volume_Iic, p.2.1]
+
+/-- The probability that none of finitely many given elements of `u` is taken. -/
+theorem setBernoulli_real_forall_notMem {F : Finset ι} (hF : (F : Set ι) ⊆ u) (p : I) :
+    setBer(u, p).real {s | ∀ i ∈ F, i ∉ s} = (1 - p : ℝ) ^ F.card := by
+  have hm : MeasurableSet {s : Set ι | ∀ i ∈ F, i ∉ s} := by
+    have : {s : Set ι | ∀ i ∈ F, i ∉ s} = ⋂ i ∈ (F : Set ι), {s | i ∈ s}ᶜ := by
+      ext; simp
+    rw [this]
+    exact MeasurableSet.biInter F.countable_toSet fun i _ =>
+      (measurableSet_setOfPred.2 (measurable_set_mem i)).compl
+  have h : uniformSample u p ⁻¹' {s | ∀ i ∈ F, i ∉ s} = (F : Set ι).pi fun _ => Ioi p :=
+    Set.ext fun U => forall₂_congr fun i hi => by simp [uniformSample, hF (mem_coe.2 hi)]
+  rw [measureReal_def, setBernoulli_eq_map_uniform,
+    map_apply (measurable_uniformSample _ _) hm, h, infinitePi_pi _ fun _ _ => measurableSet_Ioi]
+  simp [unitInterval.volume_Ioi, p.2.2]
 
 /-! ### Events of finitely many elements -/
 
