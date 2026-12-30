@@ -183,6 +183,12 @@ theorem IsState.density_le_one (hψ : IsState ψ) (x : X) : density ψ x ≤ 1 :
   rw [mem_filter_univ] at hi hj
   exact hψ.antisymm.injective_of_ne_zero hc (hi.trans hj.symm)
 
+/-- There are states only if there are at least as many basis states as electrons. -/
+theorem IsState.le_card (hψ : IsState ψ) : N ≤ Fintype.card X := by
+  have h1 := sum_le_sum fun x (_ : x ∈ univ) => hψ.density_le_one x
+  rw [hψ.sum_density, sum_const, card_univ, nsmul_eq_mul, mul_one] at h1
+  exact_mod_cast h1
+
 /-- The density does not depend on the phase of the wave function. -/
 theorem density_smul (a : ℂ) (ψ : (Fin N → X) → ℂ) (x : X) :
     density (a • ψ) x = ‖a‖ ^ 2 * density ψ x := by
