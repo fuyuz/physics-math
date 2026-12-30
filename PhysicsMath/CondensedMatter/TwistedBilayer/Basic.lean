@@ -67,7 +67,8 @@ private theorem sqrt_three_sq : ((√3 : ℝ) : ℂ) ^ 2 = 3 := by
 
 theorem tunnelPhase_mul_conj (j : Fin 3) : tunnelPhase j * conj (tunnelPhase j) = 1 := by
   have h := sqrt_three_sq
-  fin_cases j <;> simp [tunnelPhase, map_add, map_sub, map_mul, map_div₀, map_ofNat, conj_ofReal, conj_I]
+  fin_cases j <;> simp [tunnelPhase, map_add, map_sub, map_mul, map_div₀, map_ofNat,
+    conj_ofReal, conj_I]
   all_goals
     ring_nf
     rw [h, I_sq]

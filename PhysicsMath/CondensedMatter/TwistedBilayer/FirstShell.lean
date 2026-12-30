@@ -169,7 +169,8 @@ private theorem sum_mulVec' (M : Fin 3 → Matrix (Fin 2) (Fin 2) ℂ) (v : Fin 
     ∑ j, M j *ᵥ v = (∑ j, M j) *ᵥ v := by
   rw [sum_mulVec]
 
-theorem shellOperator_zeroMode (r α : ℝ) (ψ : Fin 2 → ℂ) : shellOperator r α 0 (zeroMode r α ψ) = 0 := by
+theorem shellOperator_zeroMode (r α : ℝ) (ψ : Fin 2 → ℂ) :
+    shellOperator r α 0 (zeroMode r α ψ) = 0 := by
   refine eq_of_site fun s => ?_
   change _ = 0
   induction s using Fin.cases with
@@ -184,7 +185,8 @@ theorem shellOperator_zeroMode (r α : ℝ) (ψ : Fin 2 → ℂ) : shellOperator
       fin_cases i <;> fin_cases j <;> simp [diracMatrix]
     rw [site_shellOperator_zero, h, z, zero_mulVec, add_zero]
   | succ j =>
-    rw [site_shellOperator_succ, site_zeroMode_succ, site_zeroMode_zero, dirac_neg, neg_mulVec, mulVec_smul,
+    rw [site_shellOperator_succ, site_zeroMode_succ, site_zeroMode_zero, dirac_neg, neg_mulVec,
+      mulVec_smul,
       dirac_dirac, add_neg_cancel]
 
 /-- Every state of energy zero at `k = 0` is one of these. -/
@@ -208,7 +210,8 @@ theorem ker_shellOperator_zero (r α : ℝ) :
 theorem finrank_ker_firstShell (r α : ℝ) :
     finrank ℂ (LinearMap.ker (firstShell r α 0).mulVecLin) = 2 := by
   have h : finrank ℂ (LinearMap.ker (shellOperator r α 0)) = 2 := by
-    rw [ker_shellOperator_zero, LinearMap.finrank_range_of_inj (zeroMode_injective r α), finrank_fin_fun]
+    rw [ker_shellOperator_zero, LinearMap.finrank_range_of_inj (zeroMode_injective r α),
+      finrank_fin_fun]
   let e := WithLp.linearEquiv 2 ℂ (Fin 4 × Fin 2 → ℂ)
   have m : (LinearMap.ker (shellOperator r α 0)).map (e : _ →ₗ[ℂ] _)
       = LinearMap.ker (firstShell r α 0).mulVecLin := by

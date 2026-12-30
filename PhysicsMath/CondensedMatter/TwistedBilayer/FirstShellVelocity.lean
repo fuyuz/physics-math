@@ -120,9 +120,11 @@ private theorem site_kinetic (r α : ℝ) (k : ℂ) (x : EuclideanSpace ℂ (Fin
   change site (shellOperator r α k x) s - site (shellOperator r α 0 x) s = _
   induction s using Fin.cases with
   | zero =>
-    rw [site_shellOperator_zero, site_shellOperator_zero, z, zero_mulVec, zero_add, add_sub_cancel_right]
+    rw [site_shellOperator_zero, site_shellOperator_zero, z, zero_mulVec, zero_add,
+      add_sub_cancel_right]
   | succ j =>
-    rw [site_shellOperator_succ, site_shellOperator_succ, add_sub_add_left_eq_sub, ← sub_mulVec, ← diracMatrix_sub,
+    rw [site_shellOperator_succ, site_shellOperator_succ, add_sub_add_left_eq_sub, ← sub_mulVec,
+      ← diracMatrix_sub,
       sub_sub_sub_cancel_right, sub_zero]
 
 private theorem norm_kinetic (r α : ℝ) (k : ℂ) (x : EuclideanSpace ℂ (Fin 4 × Fin 2)) :
@@ -205,7 +207,8 @@ theorem exists_firstShell_eigenvalues (r α : ℝ) :
   obtain ⟨δ, G, δ0, Gmem, Gspec, gap⟩ := exists_inverse_orthogonal_ker
     (isSymmetric_toEuclideanLin_iff.2 (isHermitian_firstShell r α 0))
   change ∀ y, G y ∈ (LinearMap.ker (shellOperator r α 0))ᗮ at Gmem
-  change ∀ y ∈ (LinearMap.ker (shellOperator r α 0))ᗮ, shellOperator r α 0 (G y) = y ∧ δ * ‖G y‖ ≤ ‖y‖ at Gspec
+  change ∀ y ∈ (LinearMap.ker (shellOperator r α 0))ᗮ, shellOperator r α 0 (G y) = y
+    ∧ δ * ‖G y‖ ≤ ‖y‖ at Gspec
   change ∀ x ∈ (LinearMap.ker (shellOperator r α 0))ᗮ, δ * ‖x‖ ≤ ‖shellOperator r α 0 x‖ at gap
   refine ⟨δ, δ0, fun k hk => ?_⟩
   intro E
@@ -237,7 +240,8 @@ theorem exists_firstShell_eigenvalues (r α : ℝ) :
     rintro _ ⟨φ, rfl⟩
     rw [y_apply, inner_sub_right, inner_zeroMode_kinetic, sub_self]
   have orth : ∀ (ψ : Fin 2 → ℂ) (z), z ∈ (LinearMap.ker (shellOperator r α 0))ᗮ → ⟪J ψ, z⟫_ℂ = 0 :=
-    fun ψ z hz => (Submodule.mem_orthogonal _ _).1 hz _ (LinearMap.mem_ker.2 (shellOperator_zeroMode r α ψ))
+    fun ψ z hz => (Submodule.mem_orthogonal _ _).1 hz _ 
+      (LinearMap.mem_ker.2 (shellOperator_zeroMode r α ψ))
   have pyth : ∀ (ψ : Fin 2 → ℂ) (z), z ∈ (LinearMap.ker (shellOperator r α 0))ᗮ →
       ‖J ψ + z‖ ^ 2 = ‖J ψ‖ ^ 2 + ‖z‖ ^ 2 := fun ψ z hz => by
     rw [sq, sq, sq]
@@ -274,7 +278,8 @@ theorem exists_firstShell_eigenvalues (r α : ℝ) :
     ring
   -- an upper bound of the number of small eigenvalues
   have upper : (Finset.univ.filter fun i => |E i| < δ / 2).card ≤ 2 := by
-    have h := card_eigenvalue_lt_le_finrank (μ := E) (b := b) eig (LinearMap.ker (shellOperator r α 0))
+    have h := card_eigenvalue_lt_le_finrank (μ := E) (b := b) eig
+      (LinearMap.ker (shellOperator r α 0))
       (ρ := δ / 2) fun z hz => by
         have h1 := gap z hz
         have h2 : ‖shellOperator r α 0 z‖ ≤ ‖shellOperator r α k z‖ + t * ‖z‖ := by

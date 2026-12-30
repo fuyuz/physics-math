@@ -412,7 +412,8 @@ theorem relIndex_commonLattice_moireRotation {m n : ℤ} (hc : IsCoprime m n)
 /-- In general the index divides `m² + mn + n²`. -/
 theorem relIndex_commonLattice_moireRotation_dvd {m n : ℤ} (h : m ≠ 0 ∨ n ≠ 0) :
     (commonLattice (moireRotation m n)).relIndex triLattice ∣ (moireNorm m n).natAbs := by
-  rw [show triLattice = triCoord.range from rfl, ← AddSubgroup.index_comap, ← index_range_mulCoord h]
+  rw [show triLattice = triCoord.range from rfl, ← AddSubgroup.index_comap,
+    ← index_range_mulCoord h]
   exact AddSubgroup.index_dvd_of_le (range_mulCoord_le h)
 
 /-- `(1, 2)`: seven cells. -/
