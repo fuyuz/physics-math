@@ -1,0 +1,123 @@
+module
+
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.Analysis.SpecialFunctions.Exponential
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.Expectations
+
+/-!
+# Two-time functions of a jump process
+
+The observables of a jump process with rates that do not depend on time evolve with the semigroup
+`P_τ = e^{τL}`, `(L f) x = ∑_y r x y (f y - f x)`: `⟨f(X_t)⟩ = ⟨(P_{t-s} f)(X_s)⟩`. With it the
+two-time function `⟨f(t) g(s)⟩` is defined.
+
+## Physical assumptions
+Those of `StochasticThermodynamics.Postulates`: a Markov jump process. That the joint mean of
+`f` at the time `t` and `g` at the time `s ≤ t` is `∑_x p_s x g x (P_{t-s} f) x` is the Markov
+property of the process; it is the definition `twoTime` here.
+
+## Main definitions
+- `backwardOp r`: the generator `L` on observables
+- `transitionOp r τ`: the semigroup `P_τ`
+- `twoTime r p f g t s`: `⟨f(t) g(s)⟩`
+
+## Main results
+- `hasDerivAt_transitionOp`, `transitionOp_unique`
+- `sum_mul_eq_transitionOp`: `∑ p_t f = ∑ p_s (P_{t-s} f)`
+-/
+
+@[expose] public section
+
+open Finset Set NormedSpace
+open scoped Topology
+
+namespace PhysicsMath.StatisticalMechanics.OrderingDynamics
+
+open StochasticThermodynamics
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The generator on observables, `(L f) x = ∑_y r x y (f y - f x)`. -/
+noncomputable def backwardOp (r : ι → ι → ℝ) : (ι → ℝ) →L[ℝ] (ι → ℝ) :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun f x => ∑ y, r x y * (f y - f x)
+      map_add' := fun f g => by
+        funext x
+        simp only [Pi.add_apply, ← sum_add_distrib]
+        exact sum_congr rfl fun y _ => by ring
+      map_smul' := fun c f => by
+        funext x
+        simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, mul_sum]
+        exact sum_congr rfl fun y _ => by ring }
+
+theorem backwardOp_apply (r : ι → ι → ℝ) (f : ι → ℝ) (x : ι) :
+    backwardOp r f x = ∑ y, r x y * (f y - f x) := (rfl)
+
+/-- The semigroup `P_τ = e^{τL}` of the observables. -/
+noncomputable def transitionOp (r : ι → ι → ℝ) (τ : ℝ) : (ι → ℝ) →L[ℝ] (ι → ℝ) :=
+  exp (τ • backwardOp r)
+
+theorem transitionOp_zero (r : ι → ι → ℝ) (f : ι → ℝ) : transitionOp r 0 f = f := by
+  rw [transitionOp, zero_smul, exp_zero]
+  rfl
+
+theorem hasDerivAt_transitionOp (r : ι → ι → ℝ) (f : ι → ℝ) (τ : ℝ) :
+    HasDerivAt (fun τ => transitionOp r τ f) (backwardOp r (transitionOp r τ f)) τ := by
+  have h := hasDerivAt_exp_smul_const' (𝕂 := ℝ) (backwardOp r) τ
+  exact h.clm_apply (hasDerivAt_const τ f) |>.congr_deriv (by
+    rw [map_zero, add_zero, mul_apply_eq_comp]
+    rfl)
+
+/-- `P_τ f` is the only solution of `u' = L u` with `u(0) = f`. -/
+theorem transitionOp_unique {r : ι → ι → ℝ} {u : ℝ → ι → ℝ} {f : ι → ℝ} (h0 : u 0 = f)
+    (hu : ∀ τ, HasDerivAt u (backwardOp r (u τ)) τ) (τ : ℝ) : u τ = transitionOp r τ f := by
+  refine congrFun (ODE_solution_unique_univ (v := fun _ x => backwardOp r x)
+    (s := fun _ => univ) (K := ‖backwardOp r‖₊) (t₀ := 0)
+    (fun _ => (backwardOp r).lipschitzWith.lipschitzOnWith) (fun τ => ⟨hu τ, mem_univ _⟩)
+    (g := fun τ => transitionOp r τ f) (fun τ => ⟨hasDerivAt_transitionOp r f τ, mem_univ _⟩)
+    (by rw [h0, transitionOp_zero])) τ
+
+variable [DecidableEq ι]
+
+/-- The master equation tested with an observable: `∑ p' f = ∑ p (L f)`. -/
+theorem sum_masterRHS_mul_backward (r : ι → ι → ℝ) (p f : ι → ℝ) :
+    ∑ x, masterRHS r p x * f x = ∑ x, p x * backwardOp r f x := by
+  rw [sum_masterRHS_mul_eq]
+  refine sum_congr rfl fun x _ => ?_
+  rw [backwardOp_apply, mul_sum]
+  refine sum_congr rfl fun y _ => ?_
+  unfold flux
+  split_ifs with h
+  · simp [h]
+  · rw [mul_assoc]
+
+/-- **The mean at a later time** is the mean of the evolved observable:
+`∑ p_t f = ∑ p_s (P_{t-s} f)` for `0 ≤ s ≤ t`. -/
+theorem sum_mul_eq_transitionOp {r : ι → ι → ℝ} {p : ℝ → ι → ℝ}
+    (hp : SolvesMasterEquation (fun _ => r) p (Ici 0)) {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
+    (f : ι → ℝ) : ∑ x, p t x * f x = ∑ x, p s x * transitionOp r (t - s) f x := by
+  set G : ℝ → ℝ := fun u => ∑ x, p u x * transitionOp r (t - u) f x with hG
+  have hd : ∀ u ∈ Ici (0 : ℝ), HasDerivWithinAt G 0 (Ici 0) u := fun u hu => by
+    have hP : ∀ x, HasDerivAt (fun u => transitionOp r (t - u) f x)
+        (-(backwardOp r (transitionOp r (t - u) f) x)) u := fun x => by
+      have h := (hasDerivAt_pi.1 (hasDerivAt_transitionOp r f (t - u)) x).comp u
+        ((hasDerivAt_id u).const_sub t)
+      rwa [mul_neg_one] at h
+    refine (HasDerivWithinAt.fun_sum fun x _ =>
+      (hp u hu x).mul (hP x).hasDerivWithinAt).congr_deriv ?_
+    rw [sum_add_distrib, sum_masterRHS_mul_backward, ← sum_add_distrib]
+    exact sum_eq_zero fun x _ => by ring
+  have h := constant_of_has_deriv_right_zero (a := s) (b := t) (f := G)
+    (fun u hu => (hd u (hs.trans hu.1)).continuousWithinAt.mono
+      fun v hv => hs.trans hv.1)
+    (fun u hu => (hd u (hs.trans hu.1)).mono (Ici_subset_Ici.2 (hs.trans hu.1)))
+    t ⟨hst, le_rfl⟩
+  simp only [hG, sub_self, transitionOp_zero] at h
+  exact h
+
+/-- **The two-time function** `⟨f(t) g(s)⟩ = ∑_x p_s x g x (P_{t-s} f) x` for `s ≤ t`. -/
+noncomputable def twoTime (r : ι → ι → ℝ) (p : ℝ → ι → ℝ) (f g : ι → ℝ) (t s : ℝ) : ℝ :=
+  ∑ x, p s x * (g x * transitionOp r (t - s) f x)
+
+end PhysicsMath.StatisticalMechanics.OrderingDynamics
