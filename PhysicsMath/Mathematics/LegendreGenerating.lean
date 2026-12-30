@@ -18,6 +18,7 @@ With `x = Re w`, `|w| = 1`, the right side is the product of the binomial series
 one. They are the Legendre polynomials, as a rearrangement for small `t` shows.
 
 ## Main results
+- `eval_legendrePoly_eq_sum`, `eval_legendrePoly_one`, `eval_legendrePoly_two`
 - `hasSum_legendrePoly_mul_pow`
 - `abs_eval_legendrePoly_le_one`
 
@@ -169,7 +170,8 @@ private theorem product_eq_inv_sqrt {w : ℂ} (hw : ‖w‖ = 1) {t : ℝ} (ht :
     linear_combination t ^ 2 * h1
   rw [hz', e, div_mul_div_comm, one_mul, mul_conj, hn, hz2, one_div, ofReal_inv]
 
-private theorem eval_legendrePoly_sum (l : ℕ) (x : ℝ) :
+/-- `P_l(x) = ∑_k (-1)^k C(l,k) C(l+k,k) ((1 - x)/2)^k`. -/
+theorem eval_legendrePoly_eq_sum (l : ℕ) (x : ℝ) :
     (legendrePoly l).eval x = ∑ k ∈ Finset.range (l + 1),
       (-1) ^ k * (l.choose k) * ((l + k).choose k) * ((1 - x) / 2) ^ k := by
   simp only [legendrePoly, shiftedLegendre, Polynomial.map_sum, Polynomial.map_mul,
@@ -179,6 +181,19 @@ private theorem eval_legendrePoly_sum (l : ℕ) (x : ℝ) :
   rw [show ((l + k).choose k) = (l + k).choose l from (Nat.choose_symm_add).symm,
     show 1 / 2 * (1 - x) = (1 - x) / 2 by ring]
   simp
+
+/-- `P_1(x) = x`. -/
+theorem eval_legendrePoly_one (x : ℝ) : (legendrePoly 1).eval x = x := by
+  rw [eval_legendrePoly_eq_sum]
+  simp [Finset.sum_range_succ]
+  ring
+
+/-- `P_2(x) = (3x² - 1)/2`. -/
+theorem eval_legendrePoly_two (x : ℝ) : (legendrePoly 2).eval x = (3 * x ^ 2 - 1) / 2 := by
+  have h : Nat.choose 4 2 = 6 := by decide
+  rw [eval_legendrePoly_eq_sum]
+  simp [Finset.sum_range_succ, h]
+  ring
 
 /-- The generating function for small `t`, by rearranging a double series. -/
 private theorem hasSum_legendrePoly_small {x t : ℝ} (hx : |x| ≤ 1) (ht : |t| < 1 / 8) :
@@ -283,7 +298,7 @@ private theorem hasSum_legendrePoly_small {x t : ℝ} (hx : |x| ≤ 1) (ht : |t|
   have h := (Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd (A := ℕ)).hasSum_iff.2 hsum
   refine h.sigma fun l => ?_
   have e : (legendrePoly l).eval x * t ^ l = ∑ p ∈ Finset.antidiagonal l, F p := by
-    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, eval_legendrePoly_sum, ← hu,
+    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, eval_legendrePoly_eq_sum, ← hu,
       Finset.sum_mul]
     refine Finset.sum_congr rfl fun k hk => ?_
     have hkl : k ≤ l := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
