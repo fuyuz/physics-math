@@ -154,13 +154,6 @@ theorem isAxialSolution_sphereProfile (hα : α ≠ 0) {u : ℝ → ℝ}
     field_simp
     ring
 
-private theorem lipschitzWith_tanh : LipschitzWith 1 Real.tanh := by
-  refine lipschitzWith_of_nnNorm_deriv_le (fun x => (hasDerivAt_tanh x).differentiableAt)
-    fun x => ?_
-  rw [(hasDerivAt_tanh x).deriv, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one,
-    Real.norm_of_nonneg (by positivity), div_le_one (pow_pos (cosh_pos x) 2)]
-  exact one_le_pow₀ (one_le_cosh x)
-
 theorem lipschitzWith_axialRate (γ α B BK a : ℝ) :
     LipschitzWith ‖α * γ * BK / (1 + α ^ 2)‖₊ (axialRate γ α B BK a) := by
   refine LipschitzWith.of_dist_le_mul fun y z => ?_

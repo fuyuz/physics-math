@@ -242,30 +242,6 @@ theorem isWaterKdVLinearWave_iff (c₀ h k ω : ℝ) :
   · intro H x t
     rw [H, sub_self, zero_mul]
 
-private theorem tendsto_tanh_sub_div_cube :
-    Tendsto (fun y => (tanh y - y) / y ^ 3) (𝓝[>] 0) (𝓝 (-(1 / 3))) := by
-  have slope : Tendsto (fun y => tanh y / y) (𝓝[>] 0) (𝓝 1) := by
-    have d : HasDerivAt tanh 1 0 := by simpa using hasDerivAt_tanh 0
-    refine (d.tendsto_slope_zero_right).congr fun y => ?_
-    rw [zero_add, tanh_zero, sub_zero, smul_eq_mul, inv_mul_eq_div]
-  have left : ∀ {f : ℝ → ℝ}, Continuous f → f 0 = 0 → Tendsto f (𝓝[>] 0) (𝓝 0) :=
-    fun {f} hf h0 => by
-      have := (hf.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
-      rwa [h0] at this
-  refine HasDerivAt.lhopital_zero_nhdsGT (f' := fun y => -tanh y ^ 2)
-    (g' := fun y => 3 * y ^ 2) (Eventually.of_forall fun y => ?_)
-    (Eventually.of_forall fun y => ?_) ?_
-    (left (continuous_tanh.sub continuous_id) (by simp)) (left (continuous_pow 3) (by simp)) ?_
-  · refine ((hasDerivAt_tanh_one_sub_sq y).sub (hasDerivAt_id y)).congr_deriv ?_
-    ring
-  · simpa using hasDerivAt_pow 3 y
-  · exact eventually_mem_nhdsWithin.mono fun y (hy : 0 < y) => by positivity
-  · have h := ((slope.pow 2).div_const 3).neg
-    rw [one_pow] at h
-    refine h.congr fun y => ?_
-    rw [div_pow]
-    ring
-
 /-- **The linear part agrees with the theory of water waves**: with the frequency
 `ω = √(g k tanh (k h))` of the dispersion relation of water waves without surface tension and
 `c₀ = √(g h)`, `(ω - c₀ k)/k³ → -c₀ h²/6` for long waves. -/

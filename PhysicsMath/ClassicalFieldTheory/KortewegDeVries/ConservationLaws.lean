@@ -388,13 +388,6 @@ private theorem iterate_fstDeriv_kdvSoliton (c x₀ : ℝ) (k : ℕ) :
       rw [iteratedDeriv_succ, pow_succ]
       ring
 
-private theorem tendsto_inv_cosh_sq {a : ℝ} (ha : a ≠ 0) :
-    Tendsto (fun x => (cosh (a * x) ^ 2)⁻¹) (cocompact ℝ) (𝓝 0) := by
-  have h := (tendsto_inv_cosh_cocompact.comp
-    (Homeomorph.mulLeft₀ a ha).isClosedEmbedding.tendsto_cocompact).pow 2
-  rw [zero_pow two_ne_zero] at h
-  simpa [Function.comp_def, inv_pow] using h
-
 /-- **The solitary waves decay** in the sense of `HasKdVDecay`. -/
 theorem hasKdVDecay_kdvSoliton {c : ℝ} (hc : 0 < c) (x₀ : ℝ) : HasKdVDecay (kdvSoliton c x₀) := by
   intro T
@@ -412,8 +405,8 @@ theorem hasKdVDecay_kdvSoliton {c : ℝ} (hc : 0 < c) (x₀ : ℝ) : HasKdVDecay
   · refine ((integrable_inv_cosh_sq (inv_pos.2 κ0) 0).const_mul K).congr
       (Eventually.of_forall fun x => ?_)
     simp only [sub_zero, div_inv_eq_mul, mul_comm x]
-  · simpa using ((tendsto_inv_cosh_sq κ0.ne').mono_left atTop_le_cocompact).const_mul K
-  · simpa using ((tendsto_inv_cosh_sq κ0.ne').mono_left atBot_le_cocompact).const_mul K
+  · simpa using ((tendsto_inv_cosh_sq_cocompact κ0.ne').mono_left atTop_le_cocompact).const_mul K
+  · simpa using ((tendsto_inv_cosh_sq_cocompact κ0.ne').mono_left atBot_le_cocompact).const_mul K
   · exact mul_le_of_le_one_right (mul_nonneg B0 (sq_nonneg _))
       (inv_le_one_of_one_le₀ (one_le_pow₀ (one_le_cosh _)))
   · set a := κ * (c * t + x₀) with ha

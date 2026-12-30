@@ -94,4 +94,11 @@ theorem tendsto_inv_cosh_cocompact :
   rw [cocompact_eq_atBot_atTop, tendsto_sup]
   exact ⟨tendsto_inv_cosh_atBot, tendsto_inv_cosh_atTop⟩
 
+theorem tendsto_inv_cosh_sq_cocompact {a : ℝ} (ha : a ≠ 0) :
+    Tendsto (fun x => (cosh (a * x) ^ 2)⁻¹) (cocompact ℝ) (𝓝 0) := by
+  have h := (tendsto_inv_cosh_cocompact.comp
+    (Homeomorph.mulLeft₀ a ha).isClosedEmbedding.tendsto_cocompact).pow 2
+  rw [zero_pow two_ne_zero] at h
+  simpa [Function.comp_def, inv_pow] using h
+
 end PhysicsMath.Mathematics

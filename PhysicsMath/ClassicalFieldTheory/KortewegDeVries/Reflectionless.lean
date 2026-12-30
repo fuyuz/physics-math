@@ -38,7 +38,7 @@ potentials from scattering data.
 
 @[expose] public section
 
-open Real Filter Complex
+open Real Filter Complex PhysicsMath.Mathematics
 open scoped Topology
 
 namespace PhysicsMath.ClassicalFieldTheory.KortewegDeVries
@@ -53,26 +53,7 @@ structure IsPoschlTellerBoundState (ℓ : ℕ) (E : ℝ) (ψ : ℝ → ℝ) : Pr
   decay_deriv : Tendsto (deriv ψ) (cocompact ℝ) (𝓝 0)
   ne_zero : ψ ≠ 0
 
-/-! ### Derivatives of the hyperbolic functions -/
-
-private theorem hasDerivAt_inv_cosh (x : ℝ) :
-    HasDerivAt (fun x => (Real.cosh x)⁻¹) (-Real.tanh x * (Real.cosh x)⁻¹) x := by
-  have c := (Real.cosh_pos x).ne'
-  refine ((Real.hasDerivAt_cosh x).inv c).congr_deriv ?_
-  rw [Real.tanh_eq_sinh_div_cosh]
-  field_simp
-
-private theorem inv_cosh_sq_eq (x : ℝ) : (Real.cosh x)⁻¹ ^ 2 = 1 - Real.tanh x ^ 2 := by
-  have h := PhysicsMath.Mathematics.one_sub_tanh_sq x
-  rw [one_div] at h
-  rw [inv_pow, ← h]
-
-private theorem hasDerivAt_tanh' (x : ℝ) : HasDerivAt Real.tanh ((Real.cosh x)⁻¹ ^ 2) x := by
-  have h := PhysicsMath.Mathematics.hasDerivAt_tanh x
-  rwa [one_div, ← inv_pow] at h
-
-private theorem abs_tanh_le_one (x : ℝ) : |Real.tanh x| ≤ 1 :=
-  abs_le.2 ⟨(Real.neg_one_lt_tanh _).le, (Real.tanh_lt_one _).le⟩
+/-! ### Far away -/
 
 /-- A bounded function times a function that vanishes far away vanishes far away. -/
 private theorem tendsto_bounded_mul {a f : ℝ → ℝ} {M : ℝ} (ha : ∀ x, |a x| ≤ M)
@@ -100,7 +81,7 @@ theorem reflectionlessWave_eq (k x : ℝ) :
       simpa using ((hasDerivAt_id x).ofReal_comp.const_mul (k : ℂ)).mul_const I
     exact h.cexp
   have dt : ∀ x : ℝ, HasDerivAt (fun x : ℝ => (Real.tanh x : ℂ))
-      (((Real.cosh x)⁻¹ ^ 2 : ℝ) : ℂ) x := fun x => (hasDerivAt_tanh' x).ofReal_comp
+      (((Real.cosh x)⁻¹ ^ 2 : ℝ) : ℂ) x := fun x => (hasDerivAt_tanh_inv_cosh_sq x).ofReal_comp
   have ds : ∀ x : ℝ, HasDerivAt (fun x : ℝ => (((Real.cosh x)⁻¹ ^ 2 : ℝ) : ℂ))
       ((-2 * Real.tanh x * (Real.cosh x)⁻¹ ^ 2 : ℝ) : ℂ) x := fun x =>
     (((hasDerivAt_inv_cosh x).pow 2).congr_deriv (by push_cast; ring)).ofReal_comp
@@ -204,13 +185,13 @@ private theorem lower {ℓ E : ℝ} {ψ : ℝ → ℝ} (h1 : Differentiable ℝ 
       (-(E + ℓ * (ℓ + 1) * (Real.cosh x)⁻¹ ^ 2) * ψ x) x := fun x => eq x ▸ (h2 x).hasDerivAt
   constructor
   · intro x
-    refine ((d2 x).add (((hasDerivAt_tanh' x).const_mul ℓ).mul (d1 x))).congr_deriv ?_
+    refine ((d2 x).add (((hasDerivAt_tanh_inv_cosh_sq x).const_mul ℓ).mul (d1 x))).congr_deriv ?_
     simp only [φ']
     ring
   · intro x
     have dS := (hasDerivAt_inv_cosh x).pow 2
     refine ((((dS.const_mul (ℓ ^ 2)).const_add E).neg.mul (d1 x)).add
-      (((hasDerivAt_tanh' x).const_mul ℓ).mul (d2 x))).congr_deriv ?_
+      (((hasDerivAt_tanh_inv_cosh_sq x).const_mul ℓ).mul (d2 x))).congr_deriv ?_
     simp only [φ, Pi.neg_apply, Pi.pow_apply]
     push_cast
     ring
@@ -310,23 +291,24 @@ private theorem isBoundState_inv_cosh_pow {ℓ : ℕ} (hℓ : ℓ = 1 ∨ ℓ = 
   have d2 : ∀ x, HasDerivAt (fun x => -ℓ * c * (Real.tanh x * (Real.cosh x)⁻¹ ^ ℓ))
       (-ℓ * c * ((Real.cosh x)⁻¹ ^ 2 * (Real.cosh x)⁻¹ ^ ℓ
         - ℓ * Real.tanh x ^ 2 * (Real.cosh x)⁻¹ ^ ℓ)) x := fun x => by
-    refine (((hasDerivAt_tanh' x).mul ((hasDerivAt_inv_cosh x).pow ℓ)).const_mul
+    refine (((hasDerivAt_tanh_inv_cosh_sq x).mul ((hasDerivAt_inv_cosh x).pow ℓ)).const_mul
       (-ℓ * c)).congr_deriv ?_
     obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero l0
     simp only [Nat.succ_eq_add_one, add_tsub_cancel_right, pow_succ, Pi.pow_apply]
     ring
   have decay : Tendsto (fun x => (Real.cosh x)⁻¹ ^ ℓ) (cocompact ℝ) (𝓝 0) := by
-    have := PhysicsMath.Mathematics.tendsto_inv_cosh_cocompact.pow ℓ
+    have := tendsto_inv_cosh_cocompact.pow ℓ
     rwa [zero_pow l0] at this
   refine ⟨fun x => (d1 x).differentiableAt, ?_, fun x => ?_, ?_, ?_, fun h => ?_⟩
   · rw [e1]
     exact fun x => (d2 x).differentiableAt
   · rw [e1, (d2 x).deriv, show Real.tanh x ^ 2 = 1 - (Real.cosh x)⁻¹ ^ 2 by
-      rw [inv_cosh_sq_eq]; ring, div_eq_mul_inv, ← inv_pow]
+      rw [inv_cosh_sq]; ring, div_eq_mul_inv, ← inv_pow]
     ring
   · simpa using decay.const_mul c
   · rw [e1]
-    have := (tendsto_bounded_mul (M := 1) abs_tanh_le_one decay).const_mul (-(ℓ : ℝ) * c)
+    have := (tendsto_bounded_mul (M := 1) (fun x => (Real.abs_tanh_lt_one x).le)
+      decay).const_mul (-(ℓ : ℝ) * c)
     simpa using this
   · have := congrFun h 0
     simp [hc] at this
@@ -340,9 +322,9 @@ private theorem lower_decay {ℓ E : ℝ} {ψ : ℝ → ℝ} (l1 : Tendsto ψ (c
         + ℓ * Real.tanh x * deriv ψ x) (cocompact ℝ) (𝓝 0) := by
   have t : ∀ x, |ℓ * Real.tanh x| ≤ |ℓ| := fun x => by
     rw [abs_mul]
-    exact mul_le_of_le_one_right (abs_nonneg _) (abs_tanh_le_one x)
+    exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_tanh_lt_one x).le
   have S : Tendsto (fun x => (Real.cosh x)⁻¹ ^ 2) (cocompact ℝ) (𝓝 0) := by
-    simpa using PhysicsMath.Mathematics.tendsto_inv_cosh_cocompact.pow 2
+    simpa using tendsto_inv_cosh_cocompact.pow 2
   constructor
   · simpa using l2.add (tendsto_bounded_mul t l1)
   · have a := (((S.const_mul (ℓ ^ 2)).const_add E).neg.mul l1)
@@ -393,8 +375,8 @@ theorem isPoschlTellerBoundState_two_tanh_sech :
     IsPoschlTellerBoundState 2 (-1) fun x => Real.tanh x * (Real.cosh x)⁻¹ := by
   have d1 : ∀ x, HasDerivAt (fun x => Real.tanh x * (Real.cosh x)⁻¹)
       (2 * (Real.cosh x)⁻¹ ^ 3 - (Real.cosh x)⁻¹) x := fun x => by
-    refine ((hasDerivAt_tanh' x).mul (hasDerivAt_inv_cosh x)).congr_deriv ?_
-    linear_combination -(Real.cosh x)⁻¹ * inv_cosh_sq_eq x
+    refine ((hasDerivAt_tanh_inv_cosh_sq x).mul (hasDerivAt_inv_cosh x)).congr_deriv ?_
+    linear_combination -(Real.cosh x)⁻¹ * inv_cosh_sq x
   have e1 : deriv (fun x => Real.tanh x * (Real.cosh x)⁻¹)
       = fun x => 2 * (Real.cosh x)⁻¹ ^ 3 - (Real.cosh x)⁻¹ := funext fun x => (d1 x).deriv
   have d2 : ∀ x, HasDerivAt (fun x => 2 * (Real.cosh x)⁻¹ ^ 3 - (Real.cosh x)⁻¹)
@@ -403,9 +385,9 @@ theorem isPoschlTellerBoundState_two_tanh_sech :
       (hasDerivAt_inv_cosh x)).congr_deriv ?_
     push_cast
     ring
-  have S := PhysicsMath.Mathematics.tendsto_inv_cosh_cocompact
+  have S := tendsto_inv_cosh_cocompact
   refine ⟨fun x => (d1 x).differentiableAt, ?_, fun x => ?_,
-    tendsto_bounded_mul abs_tanh_le_one S, ?_, fun h => ?_⟩
+    tendsto_bounded_mul (fun x => (Real.abs_tanh_lt_one x).le) S, ?_, fun h => ?_⟩
   · rw [e1]
     exact fun x => (d2 x).differentiableAt
   · rw [e1, (d2 x).deriv, div_eq_mul_inv, ← inv_pow]
