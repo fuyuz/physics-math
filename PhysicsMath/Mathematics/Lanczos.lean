@@ -27,6 +27,40 @@ namespace PhysicsMath.Mathematics
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
 
+section GramSchmidt
+
+variable {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
+
+/-- The `j`-th vector of Gram–Schmidt is orthogonal to the span of the earlier ones. -/
+private theorem inner_gramSchmidtNormed_of_mem_span_Iio (f : ι → E) (j : ι) {x : E}
+    (hx : x ∈ Submodule.span ℝ (f '' Set.Iio j)) : ⟪gramSchmidtNormed ℝ f j, x⟫_ℝ = 0 := by
+  rw [← span_gramSchmidt_Iio ℝ f j] at hx
+  induction hx using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨i, hi, rfl⟩ := hy
+    rw [gramSchmidtNormed, real_inner_smul_left, gramSchmidt_orthogonal ℝ f (ne_of_gt hi),
+      mul_zero]
+  | zero => exact inner_zero_right _
+  | add y z _ _ hy hz => rw [inner_add_right, hy, hz, add_zero]
+  | smul c y _ hy => rw [real_inner_smul_right, hy, mul_zero]
+
+/-- It has a positive coefficient of the `j`-th vector it was made of. -/
+private theorem inner_gramSchmidtNormed_self_pos {f : ι → E} (hf : LinearIndependent ℝ f)
+    (j : ι) : 0 < ⟪gramSchmidtNormed ℝ f j, f j⟫_ℝ := by
+  have h2 : f j - gramSchmidt ℝ f j ∈ Submodule.span ℝ (f '' Set.Iio j) := by
+    rw [← span_gramSchmidt_Iio ℝ f j, gramSchmidt_def ℝ f j, sub_sub_cancel]
+    refine Submodule.sum_mem _ fun i hi => ?_
+    rw [Submodule.starProjection_singleton]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, mem_Iio.1 hi, rfl⟩)
+  have h3 := inner_gramSchmidtNormed_of_mem_span_Iio f j h2
+  rw [inner_sub_right, sub_eq_zero] at h3
+  have hpos : 0 < ‖gramSchmidt ℝ f j‖ := norm_pos_iff.2 (gramSchmidt_ne_zero j hf)
+  rw [h3, gramSchmidtNormed, RCLike.ofReal_real_eq_id, id_eq, real_inner_smul_left,
+    real_inner_self_eq_norm_sq]
+  exact mul_pos (inv_pos.2 hpos) (pow_pos hpos 2)
+
+end GramSchmidt
+
 /-- **Tridiagonal form of a symmetric operator with a cyclic vector.** -/
 theorem exists_orthonormalBasis_tridiagonal [FiniteDimensional ℝ E] (hn : finrank ℝ E = n)
     {A : E →ₗ[ℝ] E} (hA : A.IsSymmetric) {v : E}
@@ -52,17 +86,10 @@ theorem exists_orthonormalBasis_tridiagonal [FiniteDimensional ℝ E] (hn : finr
   have hspan : ∀ k, e k ∈ Submodule.span ℝ (f '' Set.Iic k) := fun k => by
     rw [hek, ← span_gramSchmidt_Iic ℝ f k]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, Set.self_mem_Iic, rfl⟩)
-  have horth : ∀ (j : Fin n) (x : E), x ∈ Submodule.span ℝ (f '' Set.Iio j) → ⟪e j, x⟫_ℝ = 0 := by
-    intro j x hx
-    rw [← span_gramSchmidt_Iio ℝ f j] at hx
-    induction hx using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨i, hi, rfl⟩ := hy
-      rw [hek, gramSchmidtNormed, real_inner_smul_left, gramSchmidt_orthogonal ℝ f
-        (ne_of_gt hi), mul_zero]
-    | zero => exact inner_zero_right _
-    | add y z _ _ hy hz => rw [inner_add_right, hy, hz, add_zero]
-    | smul c y _ hy => rw [real_inner_smul_right, hy, mul_zero]
+  have horth : ∀ (j : Fin n) (x : E), x ∈ Submodule.span ℝ (f '' Set.Iio j) → ⟪e j, x⟫_ℝ = 0 :=
+    fun j x hx => by
+      rw [hek]
+      exact inner_gramSchmidtNormed_of_mem_span_Iio f j hx
   have hA_span : ∀ (i : Fin n) (h : i.val + 1 < n) (x : E), x ∈ Submodule.span ℝ (f '' Set.Iic i) →
       A x ∈ Submodule.span ℝ (f '' Set.Iic ⟨i.val + 1, h⟩) := by
     intro i h x hx
@@ -78,22 +105,6 @@ theorem exists_orthonormalBasis_tridiagonal [FiniteDimensional ℝ E] (hn : finr
     refine horth j _ (Submodule.span_mono (Set.image_mono ?_) (hA_span i hi _ (hspan i)))
     intro k hk
     exact lt_of_le_of_lt hk h
-  -- the coefficient of `f k` in `e k` is positive
-  have hdiag : ∀ k, 0 < ⟪e k, f k⟫_ℝ := by
-    intro k
-    have h1 : gramSchmidt ℝ f k ≠ 0 := gramSchmidt_ne_zero k hv
-    have h2 : f k - gramSchmidt ℝ f k ∈ Submodule.span ℝ (f '' Set.Iio k) := by
-      rw [← span_gramSchmidt_Iio ℝ f k, gramSchmidt_def ℝ f k, sub_sub_cancel]
-      refine Submodule.sum_mem _ fun i hi => ?_
-      rw [Submodule.starProjection_singleton]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, mem_Iio.1 hi, rfl⟩)
-    have h3 : ⟪e k, f k⟫_ℝ = ⟪e k, gramSchmidt ℝ f k⟫_ℝ := by
-      have := horth k _ h2
-      rwa [inner_sub_right, sub_eq_zero] at this
-    have hpos : 0 < ‖gramSchmidt ℝ f k‖ := norm_pos_iff.2 h1
-    rw [h3, hek, gramSchmidtNormed, RCLike.ofReal_real_eq_id, id_eq, real_inner_smul_left,
-      real_inner_self_eq_norm_sq]
-    exact mul_pos (inv_pos.2 hpos) (pow_pos hpos 2)
   refine ⟨e, fun h => ?_, fun i j h => ⟨hfar i j h, ?_⟩, fun i j h => ?_⟩
   · have h0 : gramSchmidt ℝ f ⟨0, h⟩ = v := by
       have hIio : (Iio ⟨0, h⟩ : Finset (Fin n)) = ∅ := by
@@ -107,8 +118,7 @@ theorem exists_orthonormalBasis_tridiagonal [FiniteDimensional ℝ E] (hn : finr
     exact hfar i j h
   · have hi : i.val + 1 < n := h ▸ j.2
     have hj : j = ⟨i.val + 1, hi⟩ := Fin.ext h
-    -- `e i = c f i + (vectors before)`, with `c > 0`
-    set c := ⟪e i, f i⟫_ℝ / ‖f i - (f i - gramSchmidt ℝ f i)‖ ^ 2 with hc
+    -- `e i` is a positive multiple of `f i` plus earlier vectors
     have h1 : gramSchmidt ℝ f i ≠ 0 := gramSchmidt_ne_zero i hv
     have hr : e i - ‖gramSchmidt ℝ f i‖⁻¹ • f i ∈ Submodule.span ℝ (f '' Set.Iio i) := by
       have h2 : gramSchmidt ℝ f i - f i ∈ Submodule.span ℝ (f '' Set.Iio i) := by
@@ -132,6 +142,8 @@ theorem exists_orthonormalBasis_tridiagonal [FiniteDimensional ℝ E] (hn : finr
     rw [map_sub, map_smul, inner_sub_right, real_inner_smul_right, sub_eq_zero, hfk i hi, ← hj]
       at hr'
     rw [hr']
-    exact mul_pos (inv_pos.2 (norm_pos_iff.2 h1)) (hdiag j)
+    refine mul_pos (inv_pos.2 (norm_pos_iff.2 h1)) ?_
+    rw [hek]
+    exact inner_gramSchmidtNormed_self_pos hv j
 
 end PhysicsMath.Mathematics

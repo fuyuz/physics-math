@@ -283,6 +283,72 @@ theorem abs_sub_natCast_le_iff {a n m : ℕ} (h : a ≤ n) :
     have h4 : (n : ℝ) ≤ 2 * a + m := by exact_mod_cast h2
     constructor <;> linarith
 
+/-! ### The parts of a vector with a given number of up electrons -/
+
+/-- The part of `φ` on the basis states with `a` up electrons. -/
+private def upPart (φ : ModeSet N → ℂ) (a : ℕ) : ModeSet N → ℂ :=
+  fun S => if (spinSet S 0).card = a then φ S else 0
+
+private theorem isSupported_upPart {φ : ModeSet N → ℂ} (hφ : IsSupported (SpinShell P n) φ)
+    (a : ℕ) : IsSupported (SpinSector P a (n - a)) (upPart φ a) := by
+  intro S hS
+  by_cases h : (spinSet S 0).card = a
+  · refine (ite_eq_left h).trans (hφ S fun h' => hS ⟨h, ?_, h'.2⟩)
+    have := card_eq_card_spinSet S
+    rw [h'.1] at this
+    omega
+  · exact ite_eq_right h
+
+private theorem sum_upPart {φ : ModeSet N → ℂ} (hφ : IsSupported (SpinShell P n) φ) :
+    ∑ a ∈ range (n + 1), upPart φ a = φ := by
+  funext S
+  rw [Finset.sum_apply]
+  simp only [upPart]
+  rw [sum_ite_eq]
+  split_ifs with h
+  · rfl
+  refine (hφ S fun h' => h (mem_range.2 ?_)).symm
+  have := card_eq_card_spinSet S
+  rw [h'.1] at this
+  omega
+
+private theorem exists_sector_of_upPart_ne_zero {φ : ModeSet N → ℂ}
+    (hφ : IsSupported (SpinShell P n) φ) {a : ℕ} (h : upPart φ a ≠ 0) :
+    ∃ S, SpinSector P a (n - a) S := by
+  obtain ⟨S, hS⟩ := Function.ne_iff.1 h
+  exact ⟨S, not_not.1 fun h => hS (isSupported_upPart hφ a S h)⟩
+
+/-- A sector other than that of `ψ₀`, whose ground state has the spin `max (|a - b| / 2) s`, does
+not lie below it, and reaches its energy only if `|a - b| ≤ 2s`. -/
+private theorem le_of_sector_ground (hc : ∀ i, Commute H (electronSpin i)) {a₀ b₀ : ℕ} {s E₀ : ℝ}
+    {ψ₀ : ModeSet N → ℂ} (hE₀ : IsLeastEnergy H (SpinSector P a₀ b₀) E₀)
+    (hψ₀ : IsSpinState H P a₀ b₀ E₀ s ψ₀)
+    (huniq₀ : ∀ φ, IsSupported (SpinSector P a₀ b₀) φ → H *ᵥ φ = (E₀ : ℂ) • φ →
+      ∃ c : ℂ, φ = c • ψ₀)
+    (hs0 : 0 ≤ s) (hs₀ : |(a₀ : ℝ) - b₀| ≤ 2 * s) (hab : a₀ + b₀ = a + b)
+    (hψ : IsSpinState H P a b E (max (|(a : ℝ) - b| / 2) s) ψ) :
+    E₀ ≤ E ∧ (E = E₀ → |(a : ℝ) - b| ≤ 2 * s) := by
+  set j := max (|(a : ℝ) - b| / 2) s with hj
+  have hja : |(a : ℝ) - b| ≤ 2 * j := by
+    have := le_max_left (|(a : ℝ) - b| / 2) s
+    linarith
+  have hj₀ : |(a₀ : ℝ) - b₀| ≤ 2 * j :=
+    hs₀.trans (mul_le_mul_of_nonneg_left (le_max_right _ _) zero_le_two)
+  obtain ⟨φ, hφ⟩ := exists_eigenvector_of_multiplet hc hψ hja hab hj₀
+  refine ⟨hE₀.le_of_eigenvector hφ.supported hφ.ne_zero hφ.energy, fun hEE => ?_⟩
+  obtain ⟨c, hcφ⟩ := huniq₀ φ hφ.supported (hEE ▸ hφ.energy)
+  have hjs : (j : ℂ) * (j + 1) = (s : ℂ) * (s + 1) := by
+    have h1 := hφ.spin
+    rw [hcφ, mulVec_smul, hψ₀.spin, smul_comm] at h1
+    rw [← hcφ] at h1
+    have h2 : ((s : ℂ) * (s + 1) - (j : ℂ) * (j + 1)) • φ = 0 := by
+      rw [sub_smul, ← h1, hcφ, smul_comm, sub_self]
+    exact (sub_eq_zero.1 ((smul_eq_zero.1 h2).resolve_right hφ.ne_zero)).symm
+  have hjs' : j * (j + 1) = s * (s + 1) := by exact_mod_cast hjs
+  have hsj : s ≤ j := le_max_right _ _
+  have : j = s := by nlinarith
+  rwa [this] at hja
+
 /-- **The ground states form one multiplet.** Let `H` conserve the numbers of electrons and commute
 with the total spin. Suppose that in every sector `(a, b)` of `n` electrons the ground state
 `ψ a` is unique and has the spin `max (|a - b| / 2) s`. Then the lowest energy of the shell is that
@@ -317,33 +383,10 @@ theorem ground_multiplet (hH : H.IsHermitian) (hc : ∀ i, Commute H (electronSp
   obtain ⟨E₀, ψ₀, hE₀, hψ₀, huniq₀⟩ := hsec a₀ (n / 2) hsum₀ hne
   rw [hmax₀] at hψ₀
   -- every other sector lies higher, unless it contains a member of the multiplet
-  have key : ∀ a b, a + b = n → (∃ S, SpinSector P a b S) → ∀ E ψ,
-      IsLeastEnergy H (SpinSector P a b) E →
+  have key : ∀ a b, a + b = n → ∀ E ψ,
       IsSpinState H P a b E (max (|(a : ℝ) - b| / 2) s) ψ →
-      E₀ ≤ E ∧ (E = E₀ → |(a : ℝ) - b| ≤ 2 * s) := by
-    intro a b hab _ E ψ hE hψ
-    set j := max (|(a : ℝ) - b| / 2) s with hj
-    have hja : |(a : ℝ) - b| ≤ 2 * j := by
-      have := le_max_left (|(a : ℝ) - b| / 2) s
-      linarith
-    have hj₀ : |(a₀ : ℝ) - (n / 2 : ℕ)| ≤ 2 * j :=
-      hs₀.trans (mul_le_mul_of_nonneg_left (le_max_right _ _) zero_le_two)
-    obtain ⟨φ, hφ⟩ := exists_eigenvector_of_multiplet hc hψ hja (a' := a₀) (b' := n / 2)
-      (by omega) hj₀
-    have hle : E₀ ≤ E := hE₀.le_of_eigenvector hφ.supported hφ.ne_zero hφ.energy
-    refine ⟨hle, fun hEE => ?_⟩
-    obtain ⟨c, hcφ⟩ := huniq₀ φ hφ.supported (hEE ▸ hφ.energy)
-    have hjs : (j : ℂ) * (j + 1) = (s : ℂ) * (s + 1) := by
-      have h1 := hφ.spin
-      rw [hcφ, mulVec_smul, hψ₀.spin, smul_comm] at h1
-      rw [← hcφ] at h1
-      have h2 : ((s : ℂ) * (s + 1) - (j : ℂ) * (j + 1)) • φ = 0 := by
-        rw [sub_smul, ← h1, hcφ, smul_comm, sub_self]
-      exact (sub_eq_zero.1 ((smul_eq_zero.1 h2).resolve_right hφ.ne_zero)).symm
-    have hjs' : j * (j + 1) = s * (s + 1) := by exact_mod_cast hjs
-    have hsj : s ≤ j := le_max_right _ _
-    have : j = s := by nlinarith
-    rwa [this] at hja
+      E₀ ≤ E ∧ (E = E₀ → |(a : ℝ) - b| ≤ 2 * s) := fun a b hab E ψ hψ =>
+    le_of_sector_ground hc hE₀ hψ₀ huniq₀ hs0 hs₀ (hsum₀.trans hab.symm) hψ
   -- the members of the multiplet are the ground states of their sectors
   have hmem : ∀ a ≤ n, |(a : ℝ) - (n - a : ℕ)| ≤ 2 * s →
       ∃ ψ, IsSpinState H P a (n - a) E₀ s ψ ∧
@@ -358,7 +401,7 @@ theorem ground_multiplet (hH : H.IsHermitian) (hc : ∀ i, Commute H (electronSp
     obtain ⟨E, ψ, hE, hψ, huniq⟩ := hsec a (n - a) (by omega) hnonempty
     have hEE : E = E₀ := by
       exact le_antisymm (hE.le_of_eigenvector hφ.supported hφ.ne_zero hφ.energy)
-        (key a (n - a) (by omega) hnonempty E ψ hE hψ).1
+        (key a (n - a) (by omega) E ψ hψ).1
     rw [max_eq_right (by linarith), hEE] at hψ
     exact ⟨ψ, hψ, hEE ▸ huniq⟩
   have hex : ∀ a, ∃ ψ : ModeSet N → ℂ, a ≤ n → |(a : ℝ) - (n - a : ℕ)| ≤ 2 * s →
@@ -371,31 +414,8 @@ theorem ground_multiplet (hH : H.IsHermitian) (hc : ∀ i, Commute H (electronSp
       exact ⟨ψ, fun _ _ => hψ⟩
     · exact ⟨0, fun h1 h2 => absurd ⟨h1, h2⟩ h⟩
   choose ψ hψ using hex
-  -- the parts of a vector of the shell with a given number of up electrons
-  set part : (ModeSet N → ℂ) → ℕ → ModeSet N → ℂ :=
-    fun φ a S => if (spinSet S 0).card = a then φ S else 0 with hpart
-  have hsupp : ∀ φ, IsSupported (SpinShell P n) φ → ∀ a,
-      IsSupported (SpinSector P a (n - a)) (part φ a) := by
-    intro φ hφ a S hS
-    by_cases h : (spinSet S 0).card = a
-    · refine (ite_eq_left h).trans (hφ S fun h' => hS ⟨h, ?_, h'.2⟩)
-      have := card_eq_card_spinSet S
-      rw [h'.1] at this
-      omega
-    · exact ite_eq_right h
-  have hdecomp : ∀ φ, IsSupported (SpinShell P n) φ → φ = ∑ a ∈ range (n + 1), part φ a := by
-    intro φ hφ
-    funext S
-    rw [Finset.sum_apply]
-    simp only [hpart]
-    rw [sum_ite_eq]
-    split_ifs with h
-    · rfl
-    refine hφ S fun h' => h (mem_range.2 ?_)
-    have := card_eq_card_spinSet S
-    rw [h'.1] at this
-    omega
-  have hpartE : ∀ φ (E : ℝ), H *ᵥ φ = (E : ℂ) • φ → ∀ a, H *ᵥ part φ a = (E : ℂ) • part φ a :=
+  have hpartE : ∀ φ (E : ℝ), H *ᵥ φ = (E : ℂ) • φ → ∀ a,
+      H *ᵥ upPart φ a = (E : ℂ) • upPart φ a :=
     fun φ E h a => mulVec_ite_eq_smul_of_iff (fun S T hT => by rw [(hN S T hT).1]) h
   have hshell : PreservesSupport (SpinShell P n) H := by
     intro S T hT hS
@@ -414,40 +434,37 @@ theorem ground_multiplet (hH : H.IsHermitian) (hc : ∀ i, Commute H (electronSp
     obtain ⟨φ, hφ0, hφs, hφ⟩ := hE.exists_eigenvector
     have h1 : E ≤ E₀ := hE.le_of_eigenvector hψ₀shell hψ₀.ne_zero hψ₀.energy
     have h2 : E₀ ≤ E := by
-      obtain ⟨a, ha, hpa⟩ : ∃ a ∈ range (n + 1), part φ a ≠ 0 := by
+      obtain ⟨a, ha, hpa⟩ : ∃ a ∈ range (n + 1), upPart φ a ≠ 0 := by
         by_contra h
         push Not at h
-        exact hφ0 ((hdecomp φ hφs).trans (sum_eq_zero h))
+        exact hφ0 ((sum_upPart hφs).symm.trans (sum_eq_zero h))
       rw [mem_range] at ha
-      have hnonempty : ∃ S, SpinSector P a (n - a) S := by
-        obtain ⟨S, hS⟩ := Function.ne_iff.1 hpa
-        exact ⟨S, not_not.1 fun h => hS (hsupp φ hφs a S h)⟩
+      have hnonempty := exists_sector_of_upPart_ne_zero hφs hpa
       obtain ⟨Ea, ψa, hEa, hψa, -⟩ := hsec a (n - a) (by omega) hnonempty
-      exact (key a (n - a) (by omega) hnonempty Ea ψa hEa hψa).1.trans
-        (hEa.le_of_eigenvector (hsupp φ hφs a) hpa (hpartE φ E hφ a))
+      exact (key a (n - a) (by omega) Ea ψa hψa).1.trans
+        (hEa.le_of_eigenvector (isSupported_upPart hφs a) hpa (hpartE φ E hφ a))
     exact le_antisymm h1 h2 ▸ hE
   refine ⟨E₀, ψ, hleast, fun a ha has => (hψ a ha has).1, fun φ hφs hφ => ?_⟩
   have hc' : ∀ a, ∃ c : ℂ, a ∈ (range (n + 1)).filter
-      (fun a : ℕ => |(a : ℝ) - (n - a : ℕ)| ≤ 2 * s) → part φ a = c • ψ a := by
+      (fun a : ℕ => |(a : ℝ) - (n - a : ℕ)| ≤ 2 * s) → upPart φ a = c • ψ a := by
     intro a
     by_cases h : a ∈ (range (n + 1)).filter fun a : ℕ => |(a : ℝ) - (n - a : ℕ)| ≤ 2 * s
     · have h' := mem_filter.1 h
       rw [mem_range] at h'
-      obtain ⟨c, hcc⟩ := (hψ a (by omega) h'.2).2 _ (hsupp φ hφs a) (hpartE φ E₀ hφ a)
+      obtain ⟨c, hcc⟩ := (hψ a (by omega) h'.2).2 _ (isSupported_upPart hφs a) (hpartE φ E₀ hφ a)
       exact ⟨c, fun _ => hcc⟩
     · exact ⟨0, fun h' => absurd h' h⟩
   choose c hc' using hc'
   refine ⟨c, ?_⟩
   rw [sum_congr rfl fun a ha => (hc' a ha).symm, sum_filter_of_ne]
-  · exact hdecomp φ hφs
+  · exact (sum_upPart hφs).symm
   intro a ha hpa
   rw [mem_range] at ha
-  have hnonempty : ∃ S, SpinSector P a (n - a) S := by
-    obtain ⟨S, hS⟩ := Function.ne_iff.1 hpa
-    exact ⟨S, not_not.1 fun h => hS (hsupp φ hφs a S h)⟩
-  obtain ⟨Ea, ψa, hEa, hψa, -⟩ := hsec a (n - a) (by omega) hnonempty
-  have hk := key a (n - a) (by omega) hnonempty Ea ψa hEa hψa
-  exact hk.2 (le_antisymm (hEa.le_of_eigenvector (hsupp φ hφs a) hpa (hpartE φ E₀ hφ a)) hk.1)
+  obtain ⟨Ea, ψa, hEa, hψa, -⟩ :=
+    hsec a (n - a) (by omega) (exists_sector_of_upPart_ne_zero hφs hpa)
+  have hk := key a (n - a) (by omega) Ea ψa hψa
+  exact hk.2 (le_antisymm (hEa.le_of_eigenvector (isSupported_upPart hφs a) hpa
+    (hpartE φ E₀ hφ a)) hk.1)
 
 /-! ### The smallest multiplets
 

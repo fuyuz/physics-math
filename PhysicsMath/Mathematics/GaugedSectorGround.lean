@@ -105,10 +105,10 @@ theorem exists_gauged_ground [DecidableEq m] (hH : H.IsHermitian) (hp : Preserve
       rw [hφ j j.2, mul_zero, mul_zero], add_zero]
     refine sum_congr rfl fun j _ => ?_
     linear_combination (-((s i : ℂ) * H i j * φ j)) * hss j
-  have hgauge : ∀ φ, IsSupported p φ → H *ᵥ φ = (E : ℂ) • φ →
+  have hgauge : ∀ (F : ℝ) φ, IsSupported p φ → H *ᵥ φ = (F : ℂ) • φ →
       M.map Complex.ofReal *ᵥ (fun j : {i // p i} => (s j : ℂ) * φ j)
-        = (E : ℂ) • fun j : {i // p i} => (s j : ℂ) * φ j := by
-    intro φ hφ h
+        = (F : ℂ) • fun j : {i // p i} => (s j : ℂ) * φ j := by
+    intro F φ hφ h
     funext i
     rw [← hHM φ hφ, h, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, mul_left_comm]
   have hHψ : H *ᵥ ψ = (E : ℂ) • ψ := by
@@ -130,7 +130,7 @@ theorem exists_gauged_ground [DecidableEq m] (hH : H.IsHermitian) (hp : Preserve
     linear_combination (s i : ℂ) * h - ((H *ᵥ ψ) i) * hss i
   have huniqH : ∀ φ, IsSupported p φ → H *ᵥ φ = (E : ℂ) • φ → ∃ c : ℂ, φ = c • ψ := by
     intro φ hφ h
-    obtain ⟨c, hc⟩ := huniq _ (hgauge φ hφ h)
+    obtain ⟨c, hc⟩ := huniq _ (hgauge E φ hφ h)
     refine ⟨c, funext fun i => ?_⟩
     by_cases hi : p i
     · have h1 := congrFun hc ⟨i, hi⟩
@@ -146,26 +146,22 @@ theorem exists_gauged_ground [DecidableEq m] (hH : H.IsHermitian) (hp : Preserve
     have := hpos i₀ hi₀
     rw [h, Pi.zero_apply, mul_zero] at this
     exact lt_irrefl _ this
-  have hle : ∀ φ, IsSupported p φ → E * sqNorm φ ≤ quadForm H φ := by
-    intro φ hφ
-    set g : {i // p i} → ℂ := fun j => (s j : ℂ) * φ j with hg
-    have hdot : ∀ u : m → ℂ,
-        star g ⬝ᵥ (fun i : {i // p i} => (s i : ℂ) * u i) = star φ ⬝ᵥ u := by
-      intro u
-      simp only [dotProduct, Pi.star_apply, hg, star_mul', Complex.star_def, Complex.conj_ofReal]
-      rw [← Fintype.sum_subtype_add_sum_subtype p fun i => (starRingEnd ℂ) (φ i) * u i,
-        sum_eq_zero (s := (univ : Finset {i // ¬p i})) fun j _ => by
-          rw [hφ j j.2, map_zero, zero_mul], add_zero]
-      exact sum_congr rfl fun j _ => by
-        linear_combination ((starRingEnd ℂ) (φ j) * u j) * hss j
-    have hMg : M.map Complex.ofReal *ᵥ g = fun i : {i // p i} => (s i : ℂ) * (H *ᵥ φ) i :=
-      funext fun i => (hHM φ hφ i).symm
+  -- the lowest energy of the sector is `E`, since `M - E` is positive semidefinite
+  obtain ⟨E₀, hE₀⟩ := exists_isLeastEnergy hH hp ⟨i₀, hi₀⟩
+  obtain ⟨φ, hφ0, hφ, hφE⟩ := hE₀.exists_eigenvector
+  set g : {i // p i} → ℂ := fun j => (s j : ℂ) * φ j with hg
+  have hg0 : g ≠ 0 := fun h => hφ0 <| funext fun i => by
+    by_cases hi : p i
+    · exact (mul_eq_zero.1 (congrFun h ⟨i, hi⟩)).resolve_left
+        (left_ne_zero_of_mul_eq_one (hss i))
+    · exact hφ i hi
+  have hEE : E₀ = E := by
+    refine le_antisymm (hE₀.le_of_eigenvector hψs hψ0 hHψ) ?_
     have h := hpsd.re_dotProduct_nonneg g
-    rw [sub_mulVec, smul_mulVec, one_mulVec, hMg, dotProduct_sub, dotProduct_smul, hdot, hdot,
-      smul_eq_mul, map_sub, RCLike.re_to_complex, RCLike.re_to_complex, Complex.re_ofReal_mul,
-      sub_nonneg] at h
-    exact h
-  exact ⟨E, ψ, ⟨⟨ψ, hψ0, hψs, hHψ⟩, hle⟩, hψs, hHψ, hpos, huniqH⟩
+    rw [sub_mulVec, smul_mulVec, one_mulVec, hgauge E₀ φ hφ hφE, ← sub_smul, dotProduct_smul,
+      smul_eq_mul, ← Complex.ofReal_sub, RCLike.re_to_complex, Complex.re_ofReal_mul] at h
+    exact sub_nonneg.1 (nonneg_of_mul_nonneg_left h (sqNorm_pos hg0))
+  exact ⟨E, ψ, hEE ▸ hE₀, hψs, hHψ, hpos, huniqH⟩
 
 /-- A Hermitian matrix that commutes with `H` acts on an eigenvector that is the only one in its
 sector, and overlaps with an eigenvector of `A`, by the eigenvalue of that one. -/
