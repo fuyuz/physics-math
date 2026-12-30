@@ -134,7 +134,7 @@ theorem higgsFermionSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card n = 4
 /-- **The rate of `H → f f̄`** for `0 < 2m < M`, multiplied by `K` (the number of colours):
 `Γ = K (m² M/(8π v²)) (1 - 4m²/M²)^{3/2}`. -/
 theorem isDecayRate_higgsFermion_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
-    {m M v Γ : ℝ} (hm : 0 < m) (hM : 2 * m < M) (hv : v ≠ 0) (K : ℝ)
+    {m M v Γ : ℝ} (hm : 0 < m) (hM : 2 * m < M) (K : ℝ)
     {u w : Momentum → Fin 2 → n → ℂ} (hu : ∀ p, IsSpinorPair γ m (fourMomentum m p) (u p))
     (hw : ∀ q, IsSpinorPair γ (-m) (fourMomentum m q) (w q)) :
     IsDecayRate₂ M m m (fun p q => K * higgsFermionSquare γ m v u w p q) Γ
@@ -221,7 +221,7 @@ private theorem decay_momentum {m M : ℝ} (hm : 0 < m) (hM : 2 * m < M) :
 
 /-- **The rate of `H → W⁺W⁻`** for `0 < 2m < M`, multiplied by `K`:
 `Γ = K (M³/(16π v²)) √(1 - x) (1 - x + ¾x²)` with `x = 4m²/M²`. -/
-theorem isDecayRate_higgsVector_iff {m M v Γ : ℝ} (hm : 0 < m) (hM : 2 * m < M) (hv : v ≠ 0)
+theorem isDecayRate_higgsVector_iff {m M v Γ : ℝ} (hm : 0 < m) (hM : 2 * m < M)
     (K : ℝ) {ε : Momentum → Fin 3 → FourVector}
     (hε : ∀ p, IsPolarizationTriple (fourMomentum m p) m (ε p)) :
     IsDecayRate₂ M m m (fun p q => K * higgsVectorSquare m v ε p q) Γ
@@ -248,19 +248,18 @@ theorem isDecayRate_higgsVector_iff {m M v Γ : ℝ} (hm : 0 < m) (hM : 2 * m < 
 /-- **`H → ZZ`** is half of the formula for distinct bosons: the factor `½` for two equal
 particles, whose states with the momenta `p`, `-p` and `-p`, `p` are the same, is an input of the
 golden rule. -/
-theorem isDecayRate_higgsZZ_iff {m M v Γ : ℝ} (hm : 0 < m) (hM : 2 * m < M) (hv : v ≠ 0)
+theorem isDecayRate_higgsZZ_iff {m M v Γ : ℝ} (hm : 0 < m) (hM : 2 * m < M)
     {ε : Momentum → Fin 3 → FourVector}
     (hε : ∀ p, IsPolarizationTriple (fourMomentum m p) m (ε p)) :
     IsDecayRate₂ M m m (fun p q => 2⁻¹ * higgsVectorSquare m v ε p q) Γ
       ↔ Γ = M ^ 3 / (32 * π * v ^ 2) * √(1 - 4 * m ^ 2 / M ^ 2)
           * (1 - 4 * m ^ 2 / M ^ 2 + 3 / 4 * (4 * m ^ 2 / M ^ 2) ^ 2) := by
-  rw [isDecayRate_higgsVector_iff hm hM hv _ hε]
+  rw [isDecayRate_higgsVector_iff hm hM _ hε]
   refine Eq.congr_right ?_
   ring
 
 /-- **Two longitudinal bosons**: `Γ_L = (M³/(16π v²)) √(1 - x) (1 - x/2)²`. -/
-theorem isDecayRate_higgsLongitudinal_iff {m M v Γ : ℝ} (hm : 0 < m) (hM : 2 * m < M)
-    (hv : v ≠ 0) :
+theorem isDecayRate_higgsLongitudinal_iff {m M v Γ : ℝ} (hm : 0 < m) (hM : 2 * m < M) :
     IsDecayRate₂ M m m (higgsLongitudinalSquare m v) Γ
       ↔ Γ = M ^ 3 / (16 * π * v ^ 2) * √(1 - 4 * m ^ 2 / M ^ 2)
           * (1 - 4 * m ^ 2 / M ^ 2 / 2) ^ 2 := by
