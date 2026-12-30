@@ -149,7 +149,7 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | J. Lindhard, *On the properties of a gas of charged particles*, Mat. Fys. Medd. Dan. Vid. Selsk. 28, no. 8 (1954) | The response of free electrons: `CondensedMatter/ElectronResponse/` | bibliographic data only |
 | M. A. Ruderman, C. Kittel, *Indirect Exchange Coupling of Nuclear Magnetic Moments by Conduction Electrons*, [Phys. Rev. 96, 99 (1954)](https://doi.org/10.1103/PhysRev.96.99); T. Kasuya, [Prog. Theor. Phys. 16, 45 (1956)](https://doi.org/10.1143/PTP.16.45); K. Yosida, [Phys. Rev. 106, 893 (1957)](https://doi.org/10.1103/PhysRev.106.893) | The coupling of localized spins through electrons | bibliographic data only |
 | W. Kohn, *Image of the Fermi Surface in the Vibration Spectrum of a Metal*, [Phys. Rev. Lett. 2, 393 (1959)](https://doi.org/10.1103/PhysRevLett.2.393) | The anomaly at `2k_F` | bibliographic data only |
-| E. C. Stoner, *Collective electron ferromagnetism*, [Proc. R. Soc. Lond. A 165, 372 (1938)](https://doi.org/10.1098/rspa.1938.0066) | Stoner's criterion: `CondensedMatter/Electrons/Stoner.lean` | bibliographic data only |
+| E. C. Stoner, *Collective electron ferromagnetism*, [Proc. R. Soc. Lond. A 165, 372 (1938)](https://doi.org/10.1098/rspa.1938.0066) | Stoner's criterion: `CondensedMatter/Electrons/{StonerCriterion,Stoner}.lean` | bibliographic data only |
 
 ### Disordered crystals
 

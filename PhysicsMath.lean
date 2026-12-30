@@ -155,6 +155,8 @@ public import PhysicsMath.CondensedMatter.Electrons.Hill
 public import PhysicsMath.CondensedMatter.Electrons.HillFree
 public import PhysicsMath.CondensedMatter.Electrons.Paramagnetism
 public import PhysicsMath.CondensedMatter.Electrons.Stoner
+public import PhysicsMath.CondensedMatter.Electrons.StonerCriterion
+public import PhysicsMath.CondensedMatter.Electrons.StonerEnergy
 public import PhysicsMath.CondensedMatter.Electrons.TightBinding
 public import PhysicsMath.CondensedMatter.Electrons.TwoOrbital
 public import PhysicsMath.CondensedMatter.HubbardModel.Basic
