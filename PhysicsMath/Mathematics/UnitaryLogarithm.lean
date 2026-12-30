@@ -52,15 +52,12 @@ theorem commute_unitaryArg {u b : A} (hu : u ∈ unitary A) (h : Commute b u) :
 /-- The spectrum of the argument is the set of arguments of the spectrum. -/
 theorem spectrum_unitaryArg {u : A} (hu : u ∈ unitary A) (hf : (spectrum ℂ u).Finite) :
     spectrum ℂ (unitaryArg u) = (fun z : ℂ => (z.arg : ℂ)) '' spectrum ℂ u := by
-  have hn : IsStarNormal u := ⟨by
-    rw [commute_iff_eq, Unitary.star_mul_self_of_mem hu, Unitary.mul_star_self_of_mem hu]⟩
-  exact cfc_map_spectrum _ u hn (hf.continuousOn _)
+  exact cfc_map_spectrum _ u (isStarNormal_of_mem_unitary hu) (hf.continuousOn _)
 
 /-- **`exp (i arg u) = u`** for a unitary with finite spectrum. -/
 theorem exp_I_smul_unitaryArg {u : A} (hu : u ∈ unitary A) (hf : (spectrum ℂ u).Finite) :
     exp (Complex.I • unitaryArg u) = u := by
-  have hn : IsStarNormal u := ⟨by
-    rw [commute_iff_eq, Unitary.star_mul_self_of_mem hu, Unitary.mul_star_self_of_mem hu]⟩
+  have hn := isStarNormal_of_mem_unitary hu
   have hc : ∀ f : ℂ → ℂ, ContinuousOn f (spectrum ℂ u) := fun f => hf.continuousOn f
   rw [unitaryArg, ← cfc_smul _ _ _ (hc _), ← CFC.exp_eq_normedSpace_exp (𝕜 := ℂ),
     ← cfc_comp' _ _ _ ((hf.image _).continuousOn _) (hc _)]

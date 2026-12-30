@@ -248,9 +248,9 @@ theorem jointProbability_fluctuation (hu : Commute u (diagonal fun i => (ε i : 
   refine Fintype.sum_equiv (Equiv.prodComm _ _) _ _ fun x => ?_
   have hQ : transferredNumber M x.swap = -Q ↔ transferredNumber M x = Q := by
     rw [transferredNumber_swap, neg_inj]
-  change (pathWeight _ u x : ℂ) * (if transferredNumber M x = Q then 1 else 0)
-    = _ * ((pathWeight _ u x.swap : ℂ) * if transferredNumber M x.swap = -Q then 1 else 0)
-  simp only [hQ]
+  have ht : ∀ y : Finset ι × Finset ι,
+      ((y.2 ∩ M).card : ℤ) - (y.1 ∩ M).card = transferredNumber M y := fun _ => rfl
+  simp only [ht, Equiv.prodComm_apply, hQ]
   split_ifs with h
   · rw [pathWeight_eq_exp_mul_swap hu hsymm x, h, mul_one, mul_one, Complex.ofReal_mul]
   · rw [mul_zero, mul_zero, mul_zero]
@@ -275,7 +275,7 @@ theorem countingDeterminant_symmetry (hu : Commute u (diagonal fun i => (ε i : 
     exact sum_jointProbability_mul p u M fun m m' => y ^ ((m' : ℤ) - m)
   rw [h z hz, h w hw0]
   refine Fintype.sum_equiv (Equiv.prodComm _ _) _ _ fun x => ?_
-  change _ = (pathWeight p u x.swap : ℂ) * w ^ transferredNumber M x.swap
+  rw [Equiv.prodComm_apply]
   have he : ((exp (β * (μL - μR) * transferredNumber M x) : ℝ) : ℂ) * z ^ transferredNumber M x
       = w ^ (-transferredNumber M x) := by
     have h1 : ((exp (β * (μL - μR) * transferredNumber M x) : ℝ) : ℂ)
@@ -306,7 +306,7 @@ theorem hasDerivAt_meanTransfer (hu : Commute u (diagonal fun i => (ε i : ℂ))
     have h : ∑ x, P V x * Q x = -∑ x, P V x * exp (-(β * V * Q x)) * Q x := by
       rw [← sum_neg_distrib]
       refine Fintype.sum_equiv (Equiv.prodComm _ _) _ _ fun x => ?_
-      change P V x * Q x = -(P V x.swap * exp (-(β * V * Q x.swap)) * Q x.swap)
+      rw [Equiv.prodComm_apply]
       have hQs : Q x.swap = -Q x := by
         simp only [hQ, transferredNumber_swap, Int.cast_neg]
       have hPs : P V x = exp (β * V * Q x) * P V x.swap := by
