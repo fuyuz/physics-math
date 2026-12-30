@@ -91,13 +91,11 @@ theorem isLinearizedPerturbation_of_family (hρ₀ : ρ₀ ≠ 0) (hP : ContDiff
   have hΦ2 : ContDiffOn ℝ 2 (fun p : ℝ × Event => Φ p.1 p.2) (U ×ˢ univ) := hΦ.of_le (by norm_num)
   -- the uniform medium at `u = 0`
   have dρ0 : ∀ c x, partialDeriv c (ρ 0) x = 0 := fun c x => by
-    rw [partialDeriv, funext hρ0, fderiv_const_apply, zero_apply]
+    rw [funext hρ0, partialDeriv_const]
   have dv0 : ∀ c i x, partialDeriv c (fun y => v 0 y i) x = 0 := fun c i x => by
-    rw [partialDeriv, funext fun y => hv0 y i, fderiv_const_apply, zero_apply]
+    rw [funext fun y => hv0 y i, partialDeriv_const]
   have dΦ0 : ∀ c x, partialDeriv c (Φ 0) x = 0 := fun c x => by
-    rw [partialDeriv, funext hΦ0, fderiv_const_apply, zero_apply]
-  have dc0 : ∀ c x, partialDeriv c (fun _ : Event => (0 : ℝ)) x = 0 := fun c x => by
-    rw [partialDeriv, fderiv_const_apply, zero_apply]
+    rw [funext hΦ0, partialDeriv_const]
   refine
     { contDiff_density := contDiff_deriv_param (n := 1) hU hρ h0
       contDiff_velocity := contDiff_pi.2 fun i => contDiff_deriv_param (n := 1) hU (hvi i) h0
@@ -116,7 +114,7 @@ theorem isLinearizedPerturbation_of_family (hρ₀ : ρ₀ ≠ 0) (hP : ContDiff
         have h4 := ((hasDerivAt_partialDeriv_param hU hρ h0 j.succ x).fun_mul hvj).fun_add
           ((hu hρ x).fun_mul hdv)
         refine (h4.congr_deriv ?_).congr_of_eventuallyEq ?_
-        · simp only [dρ0, dc0, hv0, hρ0, mul_zero, zero_mul, add_zero, zero_add]
+        · simp only [dρ0, partialDeriv_const, hv0, hρ0, mul_zero, zero_mul, add_zero, zero_add]
         filter_upwards [hU.mem_nhds h0] with u hu'
         exact partialDeriv_mul (hρd u hu' x) (hsl (F := fun u y => v u y j) (hvi j) u hu' x)
       simp only [spatialDiv]
@@ -141,7 +139,7 @@ theorem isLinearizedPerturbation_of_family (hρ₀ : ρ₀ ≠ 0) (hP : ContDiff
         simpa only [Finset.sum_const_zero] using
           HasDerivAt.fun_sum (u := Finset.univ) fun j _ => h3 j
       refine ((hu hρ x).fun_mul (h1.fun_add h2)).congr_deriv ?_
-      simp only [hρ0, hv0, dc0, Finset.sum_const_zero, add_zero, mul_zero, zero_add]
+      simp only [hρ0, hv0, partialDeriv_const, Finset.sum_const_zero, add_zero, mul_zero, zero_add]
     -- the pressure force: `∂_i ρ` vanishes at `u = 0`, so only `P'(ρ₀)` enters
     have hPd : HasDerivAt (fun u => partialDeriv i.succ (fun y => P (ρ u y)) x)
         (deriv P ρ₀ * partialDeriv i.succ (fun y => deriv (fun u => ρ u y) 0) x) 0 := by

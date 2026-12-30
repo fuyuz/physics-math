@@ -99,10 +99,8 @@ private theorem partialDeriv_amplitude {F : ℝ → ℝ} {F' : ℝ} {x : Event}
         + f (x 0) * (F' * wavePhase q 0 (Pi.single c 1)) := by
   have h1 : DifferentiableAt ℝ (fun y : Event => f (y 0)) x :=
     hf.comp x (differentiableAt_apply 0 x)
-  have hp : DifferentiableAt ℝ (wavePhase q 0) x :=
-    (contDiff_wavePhase (n := 1)).differentiable one_ne_zero x
-  have h2 : HasFDerivAt (fun y => F (wavePhase q 0 y)) (F' • fderiv ℝ (wavePhase q 0) x) x :=
-    hF.comp_hasFDerivAt x hp.hasFDerivAt
+  have h2 : DifferentiableAt ℝ (fun y => F (wavePhase q 0 y)) x :=
+    (hF.comp_hasFDerivAt x (wavePhase q 0).hasFDerivAt).differentiableAt
   have h3 : partialDeriv c (fun y => f (y 0)) x = if c = 0 then deriv f (x 0) else 0 := by
     have h4 : HasFDerivAt (fun y : Event => f (y 0)) (deriv f (x 0)
         • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 0) x :=
@@ -112,19 +110,19 @@ private theorem partialDeriv_amplitude {F : ℝ → ℝ} {F' : ℝ} {x : Event}
     simp [Pi.single_apply, eq_comm]
   have h5 : partialDeriv c (fun y => F (wavePhase q 0 y)) x
       = F' * wavePhase q 0 (Pi.single c 1) := by
-    rw [partialDeriv, h2.fderiv, _root_.smul_apply, (wavePhase q 0).fderiv, smul_eq_mul]
-  rw [partialDeriv_mul h1 h2.differentiableAt, h3, h5]
+    simpa using partialDeriv_wave hF 1 c
+  rw [partialDeriv_mul h1 h2, h3, h5]
 
 /-- **A longitudinal plane wave** solves the linearized equations exactly if its amplitudes satisfy
 `f' + ρ₀ q² g = 0`, `g' = c_s² f/ρ₀ + h` and `q² h = -4π G f`. -/
-theorem isLinearizedPerturbation_wave_iff (hq : q ≠ 0) (hf : ContDiff ℝ 2 f) (hg : ContDiff ℝ 2 g)
+theorem isLinearizedPerturbation_wave_iff (hq : q ≠ 0) (hf : ContDiff ℝ 1 f) (hg : ContDiff ℝ 1 g)
     (hh : ContDiff ℝ 2 h) :
     IsLinearizedPerturbation G ρ₀ cs (waveDensity q f) (waveVelocity q g) (wavePotential q h)
       ↔ ∀ t, deriv f t + ρ₀ * (∑ i, q i ^ 2) * g t = 0
         ∧ deriv g t = cs ^ 2 * f t / ρ₀ + h t
         ∧ (∑ i, q i ^ 2) * h t = -(4 * π * G * f t) := by
-  have hdf : ∀ t, DifferentiableAt ℝ f t := fun t => hf.differentiable two_ne_zero t
-  have hdg : ∀ t, DifferentiableAt ℝ g t := fun t => hg.differentiable two_ne_zero t
+  have hdf : ∀ t, DifferentiableAt ℝ f t := fun t => hf.differentiable one_ne_zero t
+  have hdg : ∀ t, DifferentiableAt ℝ g t := fun t => hg.differentiable one_ne_zero t
   have hdh : ∀ t, DifferentiableAt ℝ h t := fun t => hh.differentiable two_ne_zero t
   have hρ : ∀ (x : Event) (c : Fin 4), partialDeriv c (waveDensity q f) x
       = (if c = 0 then deriv f (x 0) else 0) * cos (wavePhase q 0 x)
@@ -202,9 +200,9 @@ theorem isLinearizedPerturbation_wave_iff (hq : q ≠ 0) (hf : ContDiff ℝ 2 f)
       exact eq_neg_of_add_eq_zero_left h3
   · intro H
     refine
-      { contDiff_density := (contDiff_time (hf.of_le one_le_two)).mul contDiff_wavePhase.cos
+      { contDiff_density := (contDiff_time hf).mul contDiff_wavePhase.cos
         contDiff_velocity := contDiff_pi.2 fun i =>
-          ((contDiff_time (hg.of_le one_le_two)).mul contDiff_const).mul contDiff_wavePhase.sin
+          ((contDiff_time hg).mul contDiff_const).mul contDiff_wavePhase.sin
         contDiff_potential := (contDiff_time hh).mul contDiff_wavePhase.cos
         continuity := fun x => ?_
         euler := fun x i => ?_
@@ -220,19 +218,17 @@ private theorem sum_sq_pos (hq : q ≠ 0) : 0 < ∑ i, q i ^ 2 := by
 /-- **Every solution of `f'' = -ω² f` with `ω² = c_s² q² - 4π G ρ₀` gives a wave** that solves the
 linearized equations, with `g = -f'/(ρ₀ q²)` and `h = -4π G f/q²`. -/
 theorem isLinearizedPerturbation_wave_of_amplitude (hq : q ≠ 0) (hρ : ρ₀ ≠ 0)
-    (hf : ContDiff ℝ 3 f)
+    (hf : ContDiff ℝ 2 f)
     (hosc : ∀ t, deriv (deriv f) t = -jeansFrequencySq G ρ₀ cs (∑ i, q i ^ 2) * f t) :
     IsLinearizedPerturbation G ρ₀ cs (waveDensity q f)
       (waveVelocity q fun t => -deriv f t / (ρ₀ * ∑ i, q i ^ 2))
       (wavePotential q fun t => -(4 * π * G * f t) / ∑ i, q i ^ 2) := by
   have hk := (sum_sq_pos hq).ne'
-  have hf2 : ContDiff ℝ 2 f := hf.of_le (by norm_num)
-  have hf' : ContDiff ℝ 2 (deriv f) := by
-    have h : ContDiff ℝ (2 + 1) f := by
-      rwa [show (2 : ℕ∞ω) + 1 = 3 by norm_num]
+  have hf' : ContDiff ℝ 1 (deriv f) := by
+    have h : ContDiff ℝ (1 + 1) f := by rwa [one_add_one_eq_two]
     exact (contDiff_succ_iff_deriv.1 h).2.2
-  refine (isLinearizedPerturbation_wave_iff hq hf2 (hf'.neg.div_const _)
-    ((contDiff_const.mul hf2).neg.div_const _)).2 fun t => ⟨?_, ?_, ?_⟩
+  refine (isLinearizedPerturbation_wave_iff hq (hf.of_le one_le_two) (hf'.neg.div_const _)
+    ((contDiff_const.mul hf).neg.div_const _)).2 fun t => ⟨?_, ?_, ?_⟩
   · field_simp
     ring
   · rw [deriv_div_const, deriv.fun_neg, hosc, jeansFrequencySq]
@@ -258,11 +254,11 @@ theorem jeans_dispersion (hq : q ≠ 0) (hρ : ρ₀ ≠ 0) (w : ℝ) :
     exact ((h.const_mul w).fun_neg).congr_deriv (by ring)
   have hd' : deriv (fun t => cos (w * t)) = fun t => -(w * sin (w * t)) :=
     funext fun t => (hd t).deriv
-  have hsm : ContDiff ℝ 3 fun t => cos (w * t) := (contDiff_const.mul contDiff_id).cos
-  have hsm2 : ContDiff ℝ 2 fun t => cos (w * t) := (contDiff_const.mul contDiff_id).cos
+  have hsm : ContDiff ℝ 2 fun t => cos (w * t) := (contDiff_const.mul contDiff_id).cos
   constructor
   · rintro ⟨g, h, hg, hh, H⟩
-    have H' := (isLinearizedPerturbation_wave_iff hq hsm2 hg hh).1 H
+    have H' := (isLinearizedPerturbation_wave_iff hq (hsm.of_le one_le_two) (hg.of_le one_le_two)
+      hh).1 H
     have h1 := (H' 0).2.1
     have h2 := (H' 0).2.2
     -- differentiate the continuity equation
@@ -287,7 +283,7 @@ theorem jeans_dispersion (hq : q ≠ 0) (hρ : ρ₀ ≠ 0) (w : ℝ) :
     refine ⟨_, _, ?_, ?_, isLinearizedPerturbation_wave_of_amplitude hq hρ hsm fun t => ?_⟩
     · rw [hd']
       exact (contDiff_const.mul (contDiff_const.mul contDiff_id).sin).neg.neg.div_const _
-    · exact (contDiff_const.mul hsm2).neg.div_const _
+    · exact (contDiff_const.mul hsm).neg.div_const _
     · rw [hd', (hd2 t).deriv, hw]
 
 /-! ### Stability and instability -/

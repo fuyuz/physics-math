@@ -66,7 +66,7 @@ theorem isGrowthSolution_iff_meszaros
     (hF : ∀ t ∈ s, FriedmannEquations a 0 0 κ
       (fun t => E * ((a.toFun t / aeq) ^ 3)⁻¹ + E * ((a.toFun t / aeq) ^ 4)⁻¹)
       (fun t => E * ((a.toFun t / aeq) ^ 4)⁻¹ / 3) t)
-    (hsa : s ⊆ a.times) (hκE : 0 < κ * E) (haeq : 0 < aeq)
+    (hsa : s ⊆ a.times) (hκE : κ * E ≠ 0) (haeq : 0 < aeq)
     (hD : ∀ u, 0 < u → HasDerivAt D (D' u) u) (hD' : ∀ u, 0 < u → HasDerivAt D' (D'' u) u) :
     IsGrowthSolution (hubbleRate a) (fun t => κ / 2 * (E * ((a.toFun t / aeq) ^ 3)⁻¹))
         (fun t => D (a.toFun t / aeq))
@@ -120,7 +120,7 @@ theorem isGrowthSolution_iff_meszaros
     field_simp
     ring
   have hc : κ * E * (1 + y) / (3 * y ^ 2) ≠ 0 :=
-    (div_pos (mul_pos hκE (by positivity)) (by positivity)).ne'
+    div_ne_zero (mul_ne_zero hκE (by positivity)) (by positivity)
   constructor
   · rintro ⟨-, h⟩
     have h3 := h2.unique h
@@ -261,7 +261,7 @@ theorem isGrowthSolution_matterRadiation (hK : 0 < κ * E / 3) :
     (satisfiesEinsteinEquation_matterRadiation hK)
   have h := (isGrowthSolution_iff_meszaros (a := a) (κ := κ) (E := E) (aeq := 1) (s := a.times)
     (D := fun y => 1 + 3 * y / 2) (D' := fun _ => 3 / 2) (D'' := fun _ => 0)
-    (by simpa only [div_one] using hF) subset_rfl (by linarith) one_pos
+    (by simpa only [div_one] using hF) subset_rfl (by linarith : 0 < κ * E).ne' one_pos
     (fun u _ => by
       simpa using (((hasDerivAt_id u).const_mul 3).div_const 2).const_add 1)
     (fun u _ => hasDerivAt_const u _)).2 fun t _ => meszarosOperator_one_add _
