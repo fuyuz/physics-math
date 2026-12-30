@@ -37,8 +37,7 @@ idealization of a finger or plectrum.
 - `stringEnergy_mode`, `hasSum_pluckedEnergy`, `integral_pluckedShape_energy`
 
 ## References
-- H. von Helmholtz, *Theorie der Luftschwingungen in Röhren mit offenen Enden*, J. reine angew.
-  Math. **57**, 1 (1860), doi 10.1515/crll.1860.57.1
+- J. W. Strutt (Lord Rayleigh), *The Theory of Sound*, vol. I (1877)
 -/
 
 @[expose] public section

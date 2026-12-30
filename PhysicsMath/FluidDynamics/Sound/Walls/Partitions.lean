@@ -11,9 +11,10 @@ public import PhysicsMath.Mathematics.TanRoots
 
 A thin wall with the mass `σ` per area moves as a whole, with the velocity of the gas on both
 sides, and Newton's law gives `p_left - p_right = -iωσu`. One wall passes the part
-`1/(1 + (ωσ/2Z)²)` of the intensity: four times less for twice the mass or the frequency. Two such
-walls at the distance `d` pass `1/(1 + m²((m/2) sin kd - cos kd)²)`, `m = ωσ/Z`. Everything passes
-if `tan kd = 2/m`, the resonance of the two masses on the gas between them.
+`1/(1 + (ωσ/2Z)²)` of the intensity: for a heavy wall four times less if the mass or the frequency
+is doubled. Two such walls at the distance `d` pass `1/(1 + m²((m/2) sin kd - cos kd)²)`,
+`m = ωσ/Z`. Everything passes if `tan kd = 2/m`, the resonance of the two masses on the gas between
+them.
 
 ## Physical assumptions
 - The linear equations of sound (`Acoustics.lean`) in the gas on both sides and between.

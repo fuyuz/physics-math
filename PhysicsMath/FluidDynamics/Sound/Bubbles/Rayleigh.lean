@@ -7,8 +7,8 @@ public import PhysicsMath.Mathematics.SphericalWave
 # A bubble in a liquid: the equation of Rayleigh and Plesset
 
 A spherical bubble of radius `R(t)` in an incompressible ideal liquid of density `ρ` pushes the
-liquid with the radial velocity `v = R²R'/r²`, the only radial flow without divergence that moves
-with the surface. Euler's equation then fixes the pressure, and the values `p_∞` far away and
+liquid with the radial velocity `v = R²R'/r²`, a flow without divergence that moves with the
+surface. Euler's equation then fixes the pressure, and the values `p_∞` far away and
 `p_b` at the surface give `ρ (R R'' + (3/2) R'²) = p_b - p_∞`.
 
 ## Physical assumptions

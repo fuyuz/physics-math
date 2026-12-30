@@ -7,9 +7,10 @@ public import PhysicsMath.Mathematics.ImplicitDerivative
 public import PhysicsMath.Mathematics.UniqueZero
 
 /-!
-# Simple waves: every wave of sound with a falling part becomes a shock
+# Simple waves: a wave of finite amplitude with a falling part breaks
 
-A wave that runs into a gas at rest has one invariant of Riemann constant, `u - 2c/(γ - 1) = J`.
+In a simple wave one invariant of Riemann is constant everywhere, `u - 2c/(γ - 1) = J`, as in a wave
+that runs into a gas at rest.
 Then `w = u + c` obeys Burgers' equation `w_t + w w_x = 0`, and every solution of this equation
 with `w > J` gives a flow of the gas. With `u = F(x)` at `t = 0`, the smooth wave ends at the time
 `2/((γ + 1) max(-F'))`, where its slope becomes infinite. A weaker wave `εF` needs a time `1/ε`

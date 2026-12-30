@@ -31,7 +31,7 @@ equation of continuity and Euler's equation; this file draws the consequences.
   potential energy are equal and the intensity is `p²/(ρ₀c)`
 
 ## Not covered
-Boundaries, viscosity and the conduction of heat (`Absorption.lean`), a fluid that flows or whose
+Boundaries, viscosity and the conduction of heat (`Absorption/`), a fluid that flows or whose
 state depends on the place.
 -/
 

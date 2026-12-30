@@ -270,9 +270,9 @@ theorem receivedFrequency_line {c vs vr L t Ω : ℝ} (hs : |vs| < c) (hr : |vr|
     rw [mul_one] at h
     exact h.const_mul Ω
 
-/-- **The frequency is not a function of the relative velocity**: a receiver that moves away with
-`c/2` and a source that moves towards the receiver with `c/2` have the same relative velocity but
-change the frequency by different factors (`1/2` and `2`). -/
+/-- **The frequency is not a function of the relative velocity**: if the receiver moves away
+from a source at rest with `c/2`, the frequency changes by the factor `1/2`; if the source moves
+away from a receiver at rest with `c/2`, by the factor `2/3`. -/
 theorem doppler_not_function_of_relative_velocity {c : ℝ} (hc : 0 < c) :
     ¬ ∃ g : ℝ → ℝ, ∀ vs vr : ℝ, |vs| < c → |vr| < c → (c - vr) / (c - vs) = g (vr - vs) := by
   rintro ⟨g, hg⟩

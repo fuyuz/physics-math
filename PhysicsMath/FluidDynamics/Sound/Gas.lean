@@ -15,7 +15,7 @@ about 15 %.
 - The equation of state of the gas at constant entropy, `p = p₀ (ρ/ρ₀)^γ`, with a constant ratio
   `γ` of the heat capacities, or at constant temperature, `p = ρT/m`. Which of the two describes a
   sound wave is an input: the constant entropy is right for slow oscillations, where no heat flows
-  from the compressed to the expanded parts (`Absorption.lean`).
+  from the compressed to the expanded parts (`Absorption/Viscous.lean`).
 
 ## Main definitions
 - `adiabaticPressure`, `isothermalPressure`, `soundSpeed γ R T M = √(γRT/M)`

@@ -11,9 +11,10 @@ public import PhysicsMath.Mathematics.LinearOscillator
 
 In a horn with the cross-section `S(x)` the amplitude `p(x)` of a tone with `k = ω/c` obeys
 `(S p')'/S + k² p = 0`. In the exponential horn `S = S₀e^{2mx}` the function `√S p`, whose square is
-the power through the cross-section up to a factor, obeys `q'' + (k² - m²) q = 0`: it stays bounded
-along the whole axis exactly for `k ≥ |m|`, and oscillates for `k > |m|`, above the cutoff
-`ω = |m| c`. In the cone `S = x²` the solutions are the spherical waves `(a cos kx + b sin kx)/x`.
+the power through the cross-section up to a factor, obeys `q'' + (k² - m²) q = 0`: a solution that
+stays bounded along the whole axis exists exactly for `k ≥ |m|`, that is from the cutoff
+`ω = |m| c` on. In the cone `S = x²` the solutions are the spherical waves
+`(a cos kx + b sin kx)/x`.
 
 ## Physical assumptions
 - The equation of Webster: the pressure depends on the distance along the axis only, and the
