@@ -235,6 +235,133 @@ theorem deriv_nonpos_of_le_right {f : ℝ → ℝ} {f' : ℝ} (hf : HasDerivAt f
   rw [slope_def_field]
   exact div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 (h t ht)) (sub_nonneg.2 (le_of_lt ht))
 
+/-- The maximum principle for `V = U - δ / max (r, a)`: `V` is harmonic inside and outside the
+sphere and tends to zero, so its values are bounded by those on the sphere and by zero. -/
+private theorem IsDielectricSphere.le_max_sphere {ε a : ℝ} (ha : 0 < a) {u v V : Space → ℝ}
+    (h : IsDielectricSphere ε a 0 u v) {δ S : ℝ} (hVc : Continuous V)
+    (hVin : ∀ x, radius x ≤ a → V x = u x - δ / a)
+    (hVout : ∀ x, a ≤ radius x → V x = v x - δ / radius x)
+    (hVlim : Tendsto V (cocompact Space) (𝓝 0)) (hSle : ∀ x : Space, radius x = a → V x ≤ S)
+    (x : Space) : V x ≤ max S 0 := by
+  -- Inside, `V` is harmonic.
+  have hbdd : ∀ R : ℝ, Bornology.IsBounded {x : Space | radius x < R} := fun R =>
+    (isBounded_closedBall (x := (0 : Space)) (r := R)).subset fun x hx =>
+      mem_closedBall_zero_iff.2 ((norm_le_radius x).trans (le_of_lt hx))
+  have hin : ∀ x, radius x < a → V x ≤ S := by
+    intro x hx
+    have hopen : IsOpen {x : Space | radius x < a} :=
+      isOpen_lt continuous_radius continuous_const
+    have hharm : IsHarmonicOn (fun y => u y + 1 * (-(δ / a))) {x | radius x < a} :=
+      h.harmonic_in.add_const_mul
+        ⟨contDiffOn_const, fun y _ => laplacian_const (-(δ / a)) y⟩ hopen 1
+    have hVeq' : EqOn V (fun y => u y + 1 * (-(δ / a))) {x | radius x < a} := fun y hy => by
+      rw [hVin y (le_of_lt (show radius y < a from hy))]
+      ring
+    have hfr : frontier {x : Space | radius x < a} ⊆ {x | radius x = a} :=
+      frontier_lt_subset_eq continuous_radius continuous_const
+    refine le_of_forall_frontier_le (u := V) hopen (hbdd a) hVc.continuousOn
+      (hharm.contDiffOn.congr hVeq') (fun y hy => ?_) (fun y hy => hSle y (hfr hy)) hx
+    rw [laplacian_congr_of_eventuallyEq (hVeq'.eventuallyEq_of_mem (hopen.mem_nhds hy)),
+      hharm.laplacian_eq_zero y hy]
+  -- Outside, `V` is harmonic and tends to zero.
+  have hout : ∀ x, a < radius x → V x ≤ max S 0 := by
+    intro x hx
+    refine le_of_forall_pos_le_add fun η hη => ?_
+    have hsmall : ∀ᶠ y in cocompact Space, V y < η := hVlim.eventually_lt_const hη
+    obtain ⟨K, hK, hKsub⟩ := mem_cocompact.1 hsmall
+    obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn continuous_radius.continuousOn
+    set R := max M (radius x) + 1 with hR
+    have hxR : radius x < R := lt_of_le_of_lt (le_max_right _ _) (lt_add_one _)
+    have hfar : ∀ y : Space, radius y = R → V y ≤ η := by
+      intro y hy
+      refine le_of_lt (hKsub fun hyK => ?_)
+      have h1 := (le_abs_self _).trans (hM y hyK)
+      rw [hy, hR] at h1
+      linarith [le_max_left M (radius x)]
+    set A : Set Space := {y | a < radius y} ∩ {y | radius y < R} with hA
+    have hopen : IsOpen A := (isOpen_lt continuous_const continuous_radius).inter
+      (isOpen_lt continuous_radius continuous_const)
+    have h0 : (0 : Space) ∉ A := fun h0 => not_lt.2 ha.le (by simpa using h0.1)
+    have hharm : IsHarmonicOn (fun y => v y + (-(4 * π * δ)) * newtonKernel y) A :=
+      (h.harmonic_out.mono inter_subset_left).add_const_mul
+        (isHarmonicOn_newtonKernel.mono fun y hy => ne_of_mem_of_not_mem hy h0) hopen _
+    have hVeq : EqOn V (fun y => v y + (-(4 * π * δ)) * newtonKernel y) A := by
+      intro y hy
+      have hya : a ≤ radius y := le_of_lt hy.1
+      have hr : radius y ≠ 0 := (lt_of_lt_of_le ha hya).ne'
+      simp only [hVout y hya, newtonKernel]
+      field_simp
+      ring
+    have hfr : frontier A ⊆ {y | radius y = a} ∪ {y | radius y = R} := by
+      refine (frontier_inter_subset _ _).trans (union_subset_union ?_ ?_)
+      · exact inter_subset_left.trans fun y hy =>
+          (frontier_lt_subset_eq continuous_const continuous_radius hy).symm
+      · exact inter_subset_right.trans (frontier_lt_subset_eq continuous_radius continuous_const)
+    refine le_of_forall_frontier_le (u := V) (M := max S 0 + η) hopen
+      ((hbdd R).subset inter_subset_right) hVc.continuousOn (hharm.contDiffOn.congr hVeq)
+      (fun y hy => ?_) (fun y hy => ?_) ⟨hx, hxR⟩
+    · rw [laplacian_congr_of_eventuallyEq (hVeq.eventuallyEq_of_mem (hopen.mem_nhds hy)),
+        hharm.laplacian_eq_zero y hy]
+    · rcases hfr hy with hy' | hy'
+      · exact (hSle y hy').trans ((le_max_left _ _).trans (le_add_of_nonneg_right hη.le))
+      · exact (hfar y hy').trans (le_add_of_nonneg_left (le_max_right _ _))
+  rcases lt_trichotomy (radius x) a with h' | h' | h'
+  · exact (hin x h').trans (le_max_left _ _)
+  · exact (hSle x h').trans (le_max_left _ _)
+  · exact hout x h'
+
+/-- No point of the sphere can be a maximum of both `u` inside and `v - δ / r` outside: the
+radial derivatives would contradict the continuity of the normal displacement. -/
+private theorem IsDielectricSphere.not_isMax_sphere {ε a δ : ℝ} (ha : 0 < a) (hε : 0 < ε)
+    (hδ0 : 0 < δ) {u v : Space → ℝ} (h : IsDielectricSphere ε a 0 u v) {z : Space}
+    (hz : radius z = a) (hmaxin : ∀ x, radius x ≤ a → u x ≤ u z)
+    (hmaxout : ∀ x, a ≤ radius x → v x - δ / radius x ≤ u z - δ / a) : False := by
+  -- The radial derivatives at the maximum have the wrong signs.
+  have hline : HasDerivAt (fun t : ℝ => t • z) z 1 := by
+    simpa using (hasDerivAt_id (1 : ℝ)).smul_const z
+  have hrad : ∀ t : ℝ, 0 ≤ t → radius (t • z) = t * a := fun t ht => by
+    rw [radius_smul, abs_of_nonneg ht, hz]
+  have hin' : 0 ≤ fderiv ℝ u z z := by
+    have hd : HasDerivAt (fun t : ℝ => u (t • z)) (fderiv ℝ u z z) 1 := by
+      have h1 := (h.differentiable_in z hz).hasFDerivAt
+      rw [← one_smul ℝ z] at h1
+      have h2 := h1.comp_hasDerivAt (1 : ℝ) hline
+      rw [one_smul] at h2
+      exact h2
+    refine deriv_nonneg_of_le_left hd fun t ht => ?_
+    have hr : radius (t • z) ≤ a := by
+      rw [hrad t ht.1.le]
+      exact mul_le_of_le_one_left ha.le ht.2.le
+    rw [one_smul]
+    exact hmaxin _ hr
+  have hout' : fderiv ℝ v z z + δ / a ≤ 0 := by
+    have hd : HasDerivAt (fun t : ℝ => v (t • z) - δ / (t * a)) (fderiv ℝ v z z + δ / a) 1 := by
+      have h1 := (h.differentiable_out z hz).hasFDerivAt
+      rw [← one_smul ℝ z] at h1
+      have h2 := h1.comp_hasDerivAt (1 : ℝ) hline
+      rw [one_smul] at h2
+      have h3 : HasDerivAt (fun t : ℝ => δ / (t * a)) (-(δ / a)) 1 := by
+        have h4 := (hasDerivAt_const (1 : ℝ) δ).fun_div ((hasDerivAt_id (1 : ℝ)).mul_const a)
+          (by simpa using ha.ne')
+        refine h4.congr_deriv ?_
+        simp only [id_eq]
+        field_simp
+        ring
+      exact (h2.sub h3).congr_deriv (by ring)
+    refine deriv_nonpos_of_le_right hd fun t ht => ?_
+    have ht0 : (0 : ℝ) ≤ t := le_of_lt (lt_trans one_pos ht)
+    have hr : a ≤ radius (t • z) := by
+      rw [hrad t ht0]
+      exact le_mul_of_one_le_left ha.le ht.le
+    have := hmaxout (t • z) hr
+    rw [hrad t ht0] at this
+    rw [one_smul, one_mul, h.continuity z hz] at *
+    exact this
+  have hflux := h.flux z hz
+  have h1 : 0 ≤ ε * fderiv ℝ u z z := mul_nonneg hε.le hin'
+  have h2 : 0 < δ / a := div_pos hδ0 ha
+  linarith
+
 /-- With no applied field the potential is nowhere positive. -/
 theorem IsDielectricSphere.nonpos {ε a : ℝ} (ha : 0 < a) (hε : 0 < ε) {u v : Space → ℝ}
     (h : IsDielectricSphere ε a 0 u v) :
@@ -306,76 +433,11 @@ theorem IsDielectricSphere.nonpos {ε a : ℝ} (ha : 0 < a) (hε : 0 < ε) {u v 
   change radius z = a at hz
   set S := V z with hS
   have hSle : ∀ x : Space, radius x = a → V x ≤ S := fun x hx => hzmax hx
-  -- Inside, `V` is harmonic.
-  have hbdd : ∀ R : ℝ, Bornology.IsBounded {x : Space | radius x < R} := fun R =>
-    (isBounded_closedBall (x := (0 : Space)) (r := R)).subset fun x hx =>
-      mem_closedBall_zero_iff.2 ((norm_le_radius x).trans (le_of_lt hx))
-  have hin : ∀ x, radius x < a → V x ≤ S := by
-    intro x hx
-    have hopen : IsOpen {x : Space | radius x < a} :=
-      isOpen_lt continuous_radius continuous_const
-    have hVeq : EqOn V (fun y => u y - δ / a) {x | radius x ≤ a} := fun y hy => by
-      simp only [hV, hUin y hy, max_eq_right (show radius y ≤ a from hy)]
-    have hharm : IsHarmonicOn (fun y => u y + 1 * (-(δ / a))) {x | radius x < a} :=
-      h.harmonic_in.add_const_mul
-        ⟨contDiffOn_const, fun y _ => laplacian_const (-(δ / a)) y⟩ hopen 1
-    have hVeq' : EqOn V (fun y => u y + 1 * (-(δ / a))) {x | radius x < a} := fun y hy => by
-      rw [hVeq (le_of_lt (show radius y < a from hy))]
-      ring
-    have hfr : frontier {x : Space | radius x < a} ⊆ {x | radius x = a} :=
-      frontier_lt_subset_eq continuous_radius continuous_const
-    refine le_of_forall_frontier_le (u := V) hopen (hbdd a) hVc.continuousOn
-      (hharm.contDiffOn.congr hVeq') (fun y hy => ?_) (fun y hy => hSle y (hfr hy)) hx
-    rw [laplacian_congr_of_eventuallyEq (hVeq'.eventuallyEq_of_mem (hopen.mem_nhds hy)),
-      hharm.laplacian_eq_zero y hy]
-  -- Outside, `V` is harmonic and tends to zero.
-  have hout : ∀ x, a < radius x → V x ≤ max S 0 := by
-    intro x hx
-    refine le_of_forall_pos_le_add fun η hη => ?_
-    have hsmall : ∀ᶠ y in cocompact Space, V y < η := hVlim.eventually_lt_const hη
-    obtain ⟨K, hK, hKsub⟩ := mem_cocompact.1 hsmall
-    obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn continuous_radius.continuousOn
-    set R := max M (radius x) + 1 with hR
-    have hxR : radius x < R := lt_of_le_of_lt (le_max_right _ _) (lt_add_one _)
-    have hfar : ∀ y : Space, radius y = R → V y ≤ η := by
-      intro y hy
-      refine le_of_lt (hKsub fun hyK => ?_)
-      have h1 := (le_abs_self _).trans (hM y hyK)
-      rw [hy, hR] at h1
-      linarith [le_max_left M (radius x)]
-    set A : Set Space := {y | a < radius y} ∩ {y | radius y < R} with hA
-    have hopen : IsOpen A := (isOpen_lt continuous_const continuous_radius).inter
-      (isOpen_lt continuous_radius continuous_const)
-    have h0 : (0 : Space) ∉ A := fun h0 => not_lt.2 ha.le (by simpa using h0.1)
-    have hharm : IsHarmonicOn (fun y => v y + (-(4 * π * δ)) * newtonKernel y) A :=
-      (h.harmonic_out.mono inter_subset_left).add_const_mul
-        (isHarmonicOn_newtonKernel.mono fun y hy => ne_of_mem_of_not_mem hy h0) hopen _
-    have hVeq : EqOn V (fun y => v y + (-(4 * π * δ)) * newtonKernel y) A := by
-      intro y hy
-      have hya : a ≤ radius y := le_of_lt hy.1
-      have hr : radius y ≠ 0 := (lt_of_lt_of_le ha hya).ne'
-      simp only [hV, hUout y hya, max_eq_left hya, newtonKernel]
-      field_simp
-      ring
-    have hfr : frontier A ⊆ {y | radius y = a} ∪ {y | radius y = R} := by
-      refine (frontier_inter_subset _ _).trans (union_subset_union ?_ ?_)
-      · exact inter_subset_left.trans fun y hy =>
-          (frontier_lt_subset_eq continuous_const continuous_radius hy).symm
-      · exact inter_subset_right.trans (frontier_lt_subset_eq continuous_radius continuous_const)
-    refine le_of_forall_frontier_le (u := V) (M := max S 0 + η) hopen
-      ((hbdd R).subset inter_subset_right) hVc.continuousOn (hharm.contDiffOn.congr hVeq)
-      (fun y hy => ?_) (fun y hy => ?_) ⟨hx, hxR⟩
-    · rw [laplacian_congr_of_eventuallyEq (hVeq.eventuallyEq_of_mem (hopen.mem_nhds hy)),
-        hharm.laplacian_eq_zero y hy]
-    · rcases hfr hy with hy' | hy'
-      · exact (hSle y hy').trans ((le_max_left _ _).trans (le_add_of_nonneg_right hη.le))
-      · exact (hfar y hy').trans (le_add_of_nonneg_left (le_max_right _ _))
-  have hall : ∀ x, V x ≤ max S 0 := by
-    intro x
-    rcases lt_trichotomy (radius x) a with h' | h' | h'
-    · exact (hin x h').trans (le_max_left _ _)
-    · exact (hSle x h').trans (le_max_left _ _)
-    · exact hout x h'
+  have hVin : ∀ x, radius x ≤ a → V x = u x - δ / a := fun x hx => by
+    simp only [hV, hUin x hx, max_eq_right hx]
+  have hVout : ∀ x, a ≤ radius x → V x = v x - δ / radius x := fun x hx => by
+    simp only [hV, hUout x hx, max_eq_left hx]
+  have hall : ∀ x, V x ≤ max S 0 := h.le_max_sphere ha hVc hVin hVout hVlim hSle
   have hSpos : 0 < S := by
     by_contra hS0
     rw [not_lt] at hS0
@@ -383,61 +445,13 @@ theorem IsDielectricSphere.nonpos {ε a : ℝ} (ha : 0 < a) (hε : 0 < ε) {u v 
     rw [max_eq_right hS0] at this
     exact not_le.2 hVx0 this
   have hglob : ∀ x, V x ≤ S := fun x => (hall x).trans_eq (max_eq_left hSpos.le)
-  -- The radial derivatives at the maximum have the wrong signs.
-  have hline : HasDerivAt (fun t : ℝ => t • z) z 1 := by
-    simpa using (hasDerivAt_id (1 : ℝ)).smul_const z
-  have hrad : ∀ t : ℝ, 0 ≤ t → radius (t • z) = t * a := fun t ht => by
-    rw [radius_smul, abs_of_nonneg ht, hz]
-  have hVz : V z = u z - δ / a := by
-    simp only [hV, hUin z hz.le, hz, max_self]
-  have hin' : 0 ≤ fderiv ℝ u z z := by
-    have hd : HasDerivAt (fun t : ℝ => u (t • z)) (fderiv ℝ u z z) 1 := by
-      have h1 := (h.differentiable_in z hz).hasFDerivAt
-      rw [← one_smul ℝ z] at h1
-      have h2 := h1.comp_hasDerivAt (1 : ℝ) hline
-      rw [one_smul] at h2
-      exact h2
-    refine deriv_nonneg_of_le_left hd fun t ht => ?_
-    have hr : radius (t • z) ≤ a := by
-      rw [hrad t ht.1.le]
-      exact mul_le_of_le_one_left ha.le ht.2.le
-    have hVt : V (t • z) = u (t • z) - δ / a := by
-      simp only [hV, hUin _ hr, max_eq_right hr]
-    have := hglob (t • z)
-    rw [hVt, hS, hVz] at this
-    rw [one_smul]
+  have hVz : V z = u z - δ / a := hVin z hz.le
+  refine h.not_isMax_sphere ha hε hδ0 hz (fun x hx => ?_) fun x hx => ?_
+  · have := hglob x
+    rw [hVin x hx, hS, hVz] at this
     linarith
-  have hout' : fderiv ℝ v z z + δ / a ≤ 0 := by
-    have hd : HasDerivAt (fun t : ℝ => v (t • z) - δ / (t * a)) (fderiv ℝ v z z + δ / a) 1 := by
-      have h1 := (h.differentiable_out z hz).hasFDerivAt
-      rw [← one_smul ℝ z] at h1
-      have h2 := h1.comp_hasDerivAt (1 : ℝ) hline
-      rw [one_smul] at h2
-      have h3 : HasDerivAt (fun t : ℝ => δ / (t * a)) (-(δ / a)) 1 := by
-        have h4 := (hasDerivAt_const (1 : ℝ) δ).fun_div ((hasDerivAt_id (1 : ℝ)).mul_const a)
-          (by simpa using ha.ne')
-        refine h4.congr_deriv ?_
-        simp only [id_eq]
-        field_simp
-        ring
-      exact (h2.sub h3).congr_deriv (by ring)
-    refine deriv_nonpos_of_le_right hd fun t ht => ?_
-    have ht0 : (0 : ℝ) ≤ t := le_of_lt (lt_trans one_pos ht)
-    have hr : a ≤ radius (t • z) := by
-      rw [hrad t ht0]
-      exact le_mul_of_one_le_left ha.le ht.le
-    have hVt : V (t • z) = v (t • z) - δ / (t * a) := by
-      simp only [hV, hUout _ hr, max_eq_left hr]
-      rw [hrad t ht0]
-    have hvz : V z = v z - δ / a := by rw [hVz, h.continuity z hz]
-    have := hglob (t • z)
-    rw [hVt, hS, hvz] at this
-    rw [one_smul, one_mul]
-    exact this
-  have hflux := h.flux z hz
-  have h1 : 0 ≤ ε * fderiv ℝ u z z := mul_nonneg hε.le hin'
-  have h2 : 0 < δ / a := div_pos hδ0 ha
-  linarith
+  · have := hglob x
+    rwa [hVout x hx, hS, hVz] at this
 
 /-- The difference of two solutions solves the problem without applied field. -/
 theorem IsDielectricSphere.sub {ε a : ℝ} {E₀ : Space} {u v u' v' : Space → ℝ}
