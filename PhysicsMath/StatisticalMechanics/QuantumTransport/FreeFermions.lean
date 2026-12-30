@@ -400,6 +400,72 @@ private theorem hasDerivAt_det_add_smul {M : Matrix ι ι ℂ} (hM : M.det ≠ 0
   rw [h, hadj, Matrix.smul_mul, trace_smul, smul_eq_mul]
   exact (trace_fermionState_mul_exteriorDeriv.hasDerivAt_det_one_add_smul _).const_mul _
 
+omit [Fintype ι] [LinearOrder ι] in
+private theorem hasDerivAt_smul_apply (X : Matrix ι ι ℂ) (s : ℂ) (i j : ι) :
+    HasDerivAt (fun s : ℂ => (s • X) i j) (X i j) s := by
+  simpa using (hasDerivAt_id' s).mul_const (X i j)
+
+/-- The derivative of the adjugate at the identity. -/
+private theorem hasDerivAt_adjugate_one_add_smul (A : Matrix ι ι ℂ) (i j : ι) :
+    HasDerivAt (fun s : ℂ => (1 + s • A).adjugate i j)
+      ((A.trace • (1 : Matrix ι ι ℂ) - A) i j) 0 := by
+  set M : ℂ → Matrix ι ι ℂ := fun s => 1 + s • A with hM
+  have hMd : ∀ i j, HasDerivAt (fun s => M s i j) (A i j) 0 := fun i j =>
+    (hasDerivAt_smul_apply A 0 i j).const_add _
+  have hadj : ∀ i j, DifferentiableAt ℂ (fun s => (M s).adjugate i j) 0 := by
+    intro i j
+    simp only [adjugate_apply, det_apply']
+    refine DifferentiableAt.fun_sum fun σ _ => (DifferentiableAt.fun_finsetProd
+      fun k _ => ?_).const_mul _
+    simp only [updateRow_apply]
+    split_ifs
+    · exact differentiableAt_const _
+    · exact (hMd _ _).differentiableAt
+  set D : Matrix ι ι ℂ := Matrix.of fun i j => deriv (fun s => (M s).adjugate i j) 0
+  have hD : ∀ i j, HasDerivAt (fun s => (M s).adjugate i j) (D i j) 0 := fun i j =>
+    (hadj i j).hasDerivAt
+  have hDval : D = A.trace • 1 - A := by
+    have h : A + D = A.trace • 1 := by
+      ext i j
+      have hM0 : M 0 = 1 := by simp [hM]
+      have h1 : HasDerivAt (fun s => (M s * (M s).adjugate) i j)
+          ((A * (M 0).adjugate) i j + (M 0 * D) i j) 0 := by
+        simp only [Matrix.mul_apply, ← sum_add_distrib]
+        exact HasDerivAt.fun_sum fun k _ => (hMd i k).mul (hD k j)
+      have h2 : (fun s => (M s * (M s).adjugate) i j)
+          = fun s => (M s).det * (1 : Matrix ι ι ℂ) i j := by
+        funext s
+        rw [mul_adjugate, Matrix.smul_apply, smul_eq_mul]
+      rw [hM0, adjugate_one, Matrix.mul_one, Matrix.one_mul] at h1
+      exact h1.unique (h2 ▸ (trace_fermionState_mul_exteriorDeriv.hasDerivAt_det_one_add_smul
+        A).mul_const _)
+    exact eq_sub_of_add_eq' h
+  rw [← hDval]
+  exact hD i j
+
+/-- The expectation value of `Γ(1 + s A) dΓ(B)`, where `1 + s C A` is invertible. -/
+private theorem trace_fermionState_mul_exteriorDeriv_eq_adjugate (hC : C.IsHermitian)
+    (A B : Matrix ι ι ℂ) {s : ℂ} (hs : (1 + s • (C * A)).det ≠ 0) :
+    (fermionState C * exteriorMatrix (1 + s • A) * exteriorDeriv B).trace
+      = ((1 + s • (C * A)).adjugate * (C * ((1 + s • A) * B))).trace := by
+  set ρ := fermionState C
+  have h1 : HasDerivAt
+      (fun t : ℂ => (ρ * exteriorMatrix (1 + s • A) * exteriorMatrix (1 + t • B)).trace)
+      (ρ * exteriorMatrix (1 + s • A) * exteriorDeriv B).trace 0 := by
+    simp only [Matrix.trace, diag_apply, Matrix.mul_apply (N := exteriorMatrix _),
+      Matrix.mul_apply (N := exteriorDeriv B)]
+    exact HasDerivAt.fun_sum fun S _ => HasDerivAt.fun_sum fun T _ =>
+      (hasDerivAt_exteriorMatrix_one_add_smul B T S).const_mul _
+  have h2 : (fun t : ℂ => (ρ * exteriorMatrix (1 + s • A) * exteriorMatrix (1 + t • B)).trace)
+      = fun t => ((1 + s • (C * A)) + t • (C * ((1 + s • A) * B))).det := by
+    funext t
+    have h : (1 + s • A) * (1 + t • B) - 1 = s • A + t • ((1 + s • A) * B) := by
+      rw [Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul]
+      abel
+    rw [Matrix.mul_assoc, ← exteriorMatrix_mul, trace_fermionState_mul_exteriorMatrix hC, h,
+      Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul, ← add_assoc]
+  exact h1.unique (h2 ▸ hasDerivAt_det_add_smul hs _)
+
 /-- **The covariance of two one-particle observables**:
 `⟨dΓ(A) dΓ(B)⟩ - ⟨dΓ(A)⟩ ⟨dΓ(B)⟩ = Tr (C A (1 - C) B)`. -/
 theorem covariance_exteriorDeriv (hC : C.IsHermitian) (A B : Matrix ι ι ℂ) :
@@ -411,11 +477,6 @@ theorem covariance_exteriorDeriv (hC : C.IsHermitian) (A B : Matrix ι ι ℂ) :
   set N : ℂ → Matrix ι ι ℂ := fun s => C * ((1 + s • A) * B) with hN
   -- the derivative in the second variable
   set G : ℂ → ℂ := fun s => (ρ * exteriorMatrix (1 + s • A) * exteriorDeriv B).trace with hG
-  have hsmul : ∀ (X : Matrix ι ι ℂ) (s : ℂ) (i j : ι),
-      HasDerivAt (fun s : ℂ => (s • X) i j) (X i j) s := fun X s i j => by
-    simpa using (hasDerivAt_id' s).mul_const (X i j)
-  have hMd : ∀ s i j, HasDerivAt (fun s => M s i j) ((C * A) i j) s := fun s i j =>
-    (hsmul (C * A) s i j).const_add _
   have hNd : ∀ i j, HasDerivAt (fun s => N s i j) ((C * (A * B)) i j) 0 := by
     intro i j
     have h : (fun s => N s i j) = fun s => (C * B) i j + (s • (C * (A * B))) i j := by
@@ -424,7 +485,7 @@ theorem covariance_exteriorDeriv (hC : C.IsHermitian) (A B : Matrix ι ι ℂ) :
       simp only [Matrix.add_mul, Matrix.one_mul, Matrix.mul_add, Matrix.smul_mul,
         Matrix.mul_smul, Matrix.add_apply]
     rw [h]
-    exact (hsmul (C * (A * B)) 0 i j).const_add _
+    exact (hasDerivAt_smul_apply (C * (A * B)) 0 i j).const_add _
   have hdetM : HasDerivAt (fun s => (M s).det) (C * A).trace 0 :=
     trace_fermionState_mul_exteriorDeriv.hasDerivAt_det_one_add_smul _
   have hM0 : M 0 = 1 := by simp [hM]
@@ -433,49 +494,8 @@ theorem covariance_exteriorDeriv (hC : C.IsHermitian) (A B : Matrix ι ι ℂ) :
     hdetM.continuousAt.eventually_ne (by rw [hM0, det_one]; exact one_ne_zero)
   have hGadj : G =ᶠ[𝓝 0] fun s => ((M s).adjugate * N s).trace := by
     filter_upwards [hne] with s hs
-    have h1 : HasDerivAt
-        (fun t : ℂ => (ρ * exteriorMatrix (1 + s • A) * exteriorMatrix (1 + t • B)).trace)
-        (G s) 0 := by
-      simp only [hG, Matrix.trace, diag_apply, Matrix.mul_apply (N := exteriorMatrix _),
-        Matrix.mul_apply (N := exteriorDeriv B)]
-      exact HasDerivAt.fun_sum fun S _ => HasDerivAt.fun_sum fun T _ =>
-        (hasDerivAt_exteriorMatrix_one_add_smul B T S).const_mul _
-    have h2 : (fun t : ℂ => (ρ * exteriorMatrix (1 + s • A) * exteriorMatrix (1 + t • B)).trace)
-        = fun t => (M s + t • N s).det := by
-      funext t
-      have h : (1 + s • A) * (1 + t • B) - 1 = s • A + t • ((1 + s • A) * B) := by
-        rw [Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul]
-        abel
-      rw [Matrix.mul_assoc, ← exteriorMatrix_mul, trace_fermionState_mul_exteriorMatrix hC, h,
-        Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul, ← add_assoc]
-    exact h1.unique (h2 ▸ hasDerivAt_det_add_smul hs (N s))
-  -- the derivative of the adjugate
-  have hadj : ∀ i j, DifferentiableAt ℂ (fun s => (M s).adjugate i j) 0 := by
-    intro i j
-    simp only [adjugate_apply, det_apply']
-    refine DifferentiableAt.fun_sum fun σ _ => (DifferentiableAt.fun_finsetProd
-      fun k _ => ?_).const_mul _
-    simp only [updateRow_apply]
-    split_ifs
-    · exact differentiableAt_const _
-    · exact (hMd 0 _ _).differentiableAt
-  set D : Matrix ι ι ℂ := Matrix.of fun i j => deriv (fun s => (M s).adjugate i j) 0
-  have hD : ∀ i j, HasDerivAt (fun s => (M s).adjugate i j) (D i j) 0 := fun i j =>
-    (hadj i j).hasDerivAt
-  have hDval : D = (C * A).trace • 1 - C * A := by
-    have h : C * A + D = (C * A).trace • 1 := by
-      ext i j
-      have h1 : HasDerivAt (fun s => (M s * (M s).adjugate) i j)
-          ((C * A * (M 0).adjugate) i j + (M 0 * D) i j) 0 := by
-        simp only [Matrix.mul_apply, ← sum_add_distrib]
-        exact HasDerivAt.fun_sum fun k _ => (hMd 0 i k).mul (hD k j)
-      have h2 : (fun s => (M s * (M s).adjugate) i j)
-          = fun s => (M s).det * (1 : Matrix ι ι ℂ) i j := by
-        funext s
-        rw [mul_adjugate, Matrix.smul_apply, smul_eq_mul]
-      rw [hM0, adjugate_one, Matrix.mul_one, Matrix.one_mul] at h1
-      exact h1.unique (h2 ▸ hdetM.mul_const _)
-    exact eq_sub_of_add_eq' h
+    exact trace_fermionState_mul_exteriorDeriv_eq_adjugate hC A B hs
+  have hD := hasDerivAt_adjugate_one_add_smul (C * A)
   have hG' : HasDerivAt G (ρ * (exteriorDeriv A * exteriorDeriv B)).trace 0 := by
     simp only [hG, ← Matrix.mul_assoc ρ (exteriorDeriv A)]
     simp only [Matrix.trace, diag_apply, Matrix.mul_apply (N := exteriorDeriv B),
@@ -483,9 +503,9 @@ theorem covariance_exteriorDeriv (hC : C.IsHermitian) (A B : Matrix ι ι ℂ) :
     exact HasDerivAt.fun_sum fun S _ => HasDerivAt.fun_sum fun T _ =>
       (HasDerivAt.fun_sum fun R _ =>
         (hasDerivAt_exteriorMatrix_one_add_smul A R T).const_mul _).mul_const _
-  have h := (hasDerivAt_trace_mul hD hNd).congr_of_eventuallyEq hGadj
+  have h := (hasDerivAt_trace_mul (X := fun s => (M s).adjugate) hD hNd).congr_of_eventuallyEq hGadj
   rw [hG'.unique h, trace_fermionState_mul_exteriorDeriv hC,
-    trace_fermionState_mul_exteriorDeriv hC, hDval, hM0, hN0, adjugate_one, Matrix.one_mul,
+    trace_fermionState_mul_exteriorDeriv hC, hM0, hN0, adjugate_one, Matrix.one_mul,
     Matrix.sub_mul, Matrix.smul_mul, Matrix.one_mul, trace_sub, trace_smul, smul_eq_mul,
     Matrix.mul_sub, Matrix.mul_one, Matrix.sub_mul, trace_sub]
   simp only [Matrix.mul_assoc]

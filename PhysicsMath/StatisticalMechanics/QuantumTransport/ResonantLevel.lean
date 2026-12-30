@@ -176,6 +176,27 @@ private theorem amplitudes_of_isResonantScattering (hJ : J ≠ 0) (hL : JL ≠ 0
   · rw [eq_div_iff hJ', ← c]
     linear_combination -eR
 
+/-- The waves with the amplitudes of the level satisfy the equation at the level. -/
+private theorem level_equation (hJ : J ≠ 0) (hL : JL ≠ 0) (hk : k ∈ Set.Ioo 0 π) :
+    -((JR : ℂ) * (JR * levelAmplitude J JL JR ε k / J * chainWave k 1)
+        + (JL : ℂ) * (chainWave k (-1)
+          + (JL * levelAmplitude J JL JR ε k / J - 1) * chainWave (-k) (-1)))
+        + (ε : ℂ) * levelAmplitude J JL JR ε k
+      = chainEnergy J k * levelAmplitude J JL JR ε k := by
+  have hJ' : (J : ℂ) ≠ 0 := ofReal_ne_zero.2 hJ
+  set c := levelAmplitude J JL JR ε k with hc
+  have w1 : chainWave k (-1) = chainWave (-k) 1 := (chainWave_neg k 1).symm
+  have w2 : chainWave (-k) (-1) = chainWave k 1 := by rw [chainWave_neg, neg_neg]
+  have w : chainWave (-k) 1 = chainWave k 1 - 2 * Real.sin k * I := by
+    rw [wave_neg_one, wave_one]
+    ring
+  have d := denominator_eq (JL := JL) (JR := JR) (ε := ε) (k := k) hJ
+  have cd : c * denominator J JL JR ε k = -(2 * JL * Real.sin k * I) := by
+    rw [hc, levelAmplitude, div_mul_cancel₀ _ (denominator_ne_zero hJ hL hk)]
+  rw [w1, w2]
+  field_simp
+  linear_combination (J : ℂ) * cd - c * d - J * JL * w
+
 /-- **A scattering solution exists.** -/
 theorem exists_isResonantScattering (hJ : J ≠ 0) (hL : JL ≠ 0)
     (hk : k ∈ Set.Ioo 0 π) :
@@ -223,17 +244,7 @@ theorem exists_isResonantScattering (hJ : J ≠ 0) (hL : JL ≠ 0)
     have h1 : resonantHopping J JL JR (0 - 1) = JL := by simp [resonantHopping]
     have e0 : resonantEnergy ε 0 = ε := ite_eq_left rfl
     rw [h0, h1, e0, zero, zero_add, zero_sub, right 1 le_rfl, left (-1) le_rfl]
-    have w1 : chainWave k (-1) = chainWave (-k) 1 := (chainWave_neg k 1).symm
-    have w2 : chainWave (-k) (-1) = chainWave k 1 := by rw [chainWave_neg, neg_neg]
-    have w : chainWave (-k) 1 = chainWave k 1 - 2 * Real.sin k * I := by
-      rw [wave_neg_one, wave_one]
-      ring
-    have d := denominator_eq (JL := JL) (JR := JR) (ε := ε) (k := k) hJ
-    have cd : c * denominator J JL JR ε k = -(2 * JL * Real.sin k * I) := by
-      rw [hc, levelAmplitude, div_mul_cancel₀ _ (denominator_ne_zero hJ hL hk)]
-    rw [w1, w2, hr, ht]
-    field_simp
-    linear_combination (J : ℂ) * cd - c * d - J * JL * w
+    linear_combination level_equation (JR := JR) (ε := ε) hJ hL hk
   · have f := free_wave J k t 0 n
     have e0 : resonantEnergy ε n = 0 := ite_eq_right hn.ne'
     rw [e0, ofReal_zero, zero_mul, add_zero, right n (by omega)]

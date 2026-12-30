@@ -100,6 +100,71 @@ private theorem hasDerivWithinAt_productWeight {d : σ → ℝ} {S : Set ℝ} {t
   simp only [Pi.pow_apply]
   ring
 
+/-- For reactions of single molecules the rates do not depend on the volume. -/
+private theorem reactionRate_unimolecular (ha : ∀ r, N.reactant r = Pi.single (a r) 1)
+    (hV : V ≠ 0) (n : σ → ℕ) (r : ρ) : reactionRate N V n r = reactionRate N 1 n r := by
+  have hA : ∑ s, N.reactant r s = 1 := by simp [ha r]
+  rw [reactionRate, reactionRate, hA, pow_one, pow_one]
+  field_simp
+
+/-- The states before the reactions have the same number of molecules. -/
+private theorem sum_source (ha : ∀ r, N.reactant r = Pi.single (a r) 1)
+    (hb : ∀ r, N.product r = Pi.single (b r) 1) {i : σ → ℕ} (r : ρ)
+    (h : ∀ s, N.product r s ≤ i s) :
+    ∑ s, (i s - N.product r s + N.reactant r s) = ∑ s, i s := by
+  have h1 : ∑ s, (i s - N.product r s + N.reactant r s) + ∑ s, N.product r s
+      = ∑ s, i s + ∑ s, N.reactant r s := by
+    rw [← sum_add_distrib, ← sum_add_distrib]
+    exact sum_congr rfl fun s _ => by
+      have := h s
+      omega
+  have h2 : ∑ s, N.product r s = 1 := by simp [hb r]
+  have h3 : ∑ s, N.reactant r s = 1 := by simp [ha r]
+  omega
+
+/-- The gain of the state `i` by the reaction `r`, for the multinomial distribution. -/
+private theorem gain_multinomial (ha : ∀ r, N.reactant r = Pi.single (a r) 1)
+    (hb : ∀ r, N.product r = Pi.single (b r) 1) (hV : V ≠ 0) {t : ℝ} {i : σ → ℕ}
+    (hM : ∑ s, i s = M) (r : ρ) :
+    (if ∀ s, N.product r s ≤ i s then
+      reactionRate N V (fun s => i s - N.product r s + N.reactant r s) r
+        * (if ∑ s, (i s - N.product r s + N.reactant r s) = M then
+            (M ! : ℝ) * productWeight 1 (c t) (fun s => i s - N.product r s + N.reactant r s)
+          else 0) else 0)
+      = M ! * (N.massActionRate (c t) r * lowered (c t) i (b r)) := by
+  have htotal := fun r => sum_source ha hb (i := i) r
+  have hrate := reactionRate_unimolecular (N := N) ha hV
+  have hiff : (∀ s, N.product r s ≤ i s) ↔ 1 ≤ i (b r) := by
+    refine ⟨fun h => by simpa [hb r] using h (b r), fun h s => ?_⟩
+    rw [hb r, Pi.single_apply]
+    split_ifs with hs
+    exacts [hs ▸ h, Nat.zero_le _]
+  unfold lowered
+  by_cases h : ∀ s, N.product r s ≤ i s
+  · have hk : ∀ s, N.reactant r s ≤ i s - N.product r s + N.reactant r s :=
+      fun _ => Nat.le_add_left _ _
+    rw [ite_eq_left h, ite_eq_left ((htotal r h).trans hM), ite_eq_left (hiff.1 h), hrate,
+      mul_left_comm, reactionRate_mul_productWeight one_ne_zero, ite_eq_left hk, one_mul]
+    simp only [add_tsub_cancel_right, hb r]
+  · rw [ite_eq_right h, ite_eq_right (mt hiff.2 h), mul_zero, mul_zero]
+
+/-- The loss of the state `i` by the reaction `r`, for the multinomial distribution. -/
+private theorem loss_multinomial (ha : ∀ r, N.reactant r = Pi.single (a r) 1) (hV : V ≠ 0)
+    {t : ℝ} (i : σ → ℕ) (r : ρ) :
+    reactionRate N V i r * ((M ! : ℝ) * productWeight 1 (c t) i)
+      = M ! * (N.massActionRate (c t) r * lowered (c t) i (a r)) := by
+  have hrate := reactionRate_unimolecular (N := N) ha hV
+  have hiff : (∀ s, N.reactant r s ≤ i s) ↔ 1 ≤ i (a r) := by
+    refine ⟨fun h => by simpa [ha r] using h (a r), fun h s => ?_⟩
+    rw [ha r, Pi.single_apply]
+    split_ifs with hs
+    exacts [hs ▸ h, Nat.zero_le _]
+  rw [hrate, mul_left_comm, reactionRate_mul_productWeight one_ne_zero, one_mul]
+  unfold lowered
+  by_cases h : ∀ s, N.reactant r s ≤ i s
+  · rw [ite_eq_left h, ite_eq_left (hiff.1 h), ha r]
+  · rw [ite_eq_right h, ite_eq_right (mt hiff.2 h)]
+
 /-- **Independent molecules stay independent**: if every reaction turns one molecule of the species
 `a r` into one of the species `b r` and `c` obeys the law of mass action, then the multinomial
 distribution with the parameters `c t` solves the master equation, in every volume. -/
@@ -108,25 +173,9 @@ theorem solvesMasterEquation_multinomial [Fintype ρ] (ha : ∀ r, N.reactant r 
     SolvesMasterEquation (fun _ => countingRates N V (massStates (fun _ => 1) M))
       (fun t n => multinomialWeight M (c t) n) (Ici 0) := by
   intro t ht i
-  have hA : ∀ r, ∑ s, N.reactant r s = 1 := fun r => by simp [ha r]
   have hcons : IsConservedMass N fun _ => 1 := ⟨fun _ => one_pos, fun r => by
     simp [Network.reactionVector, ha r, hb r, Pi.single_apply, sum_sub_distrib]⟩
-  -- the rates do not depend on the volume
-  have hrate : ∀ (n : σ → ℕ) r, reactionRate N V n r = reactionRate N 1 n r := fun n r => by
-    rw [reactionRate, reactionRate, hA r, pow_one, pow_one]
-    field_simp
-  -- the states before the reactions have the same number of molecules
-  have htotal : ∀ r, (∀ s, N.product r s ≤ i.1 s) →
-      ∑ s, (i.1 s - N.product r s + N.reactant r s) = ∑ s, i.1 s := fun r h => by
-    have h1 : ∑ s, (i.1 s - N.product r s + N.reactant r s) + ∑ s, N.product r s
-        = ∑ s, i.1 s + ∑ s, N.reactant r s := by
-      rw [← sum_add_distrib, ← sum_add_distrib]
-      exact sum_congr rfl fun s _ => by
-        have := h s
-        omega
-    have h2 : ∑ s, N.product r s = 1 := by simp [hb r]
-    have := hA r
-    omega
+  have htotal := fun r => sum_source ha hb (i := i.1) r
   rw [masterRHS_countingRates (fun _ hk _ => jump_mem_massStates hcons hk)
     (fun _ hk _ => source_mem_massStates hcons hk) (multinomialWeight M (c t))]
   unfold multinomialWeight
@@ -150,37 +199,8 @@ theorem solvesMasterEquation_multinomial [Fintype ρ] (ha : ∀ r, N.reactant r 
     (fun s => hasDerivWithinAt_pi.mp (hc t ht) s) i.1).const_mul (M ! : ℝ))
   refine hd.congr_deriv ?_
   -- gain and loss as sums over the reactions
-  have hgain : ∀ r, (if ∀ s, N.product r s ≤ i.1 s then
-      reactionRate N V (fun s => i.1 s - N.product r s + N.reactant r s) r
-        * (if ∑ s, (i.1 s - N.product r s + N.reactant r s) = M then
-            (M ! : ℝ) * productWeight 1 (c t) (fun s => i.1 s - N.product r s + N.reactant r s)
-          else 0) else 0)
-      = M ! * (N.massActionRate (c t) r * lowered (c t) i.1 (b r)) := fun r => by
-    have hiff : (∀ s, N.product r s ≤ i.1 s) ↔ 1 ≤ i.1 (b r) := by
-      refine ⟨fun h => by simpa [hb r] using h (b r), fun h s => ?_⟩
-      rw [hb r, Pi.single_apply]
-      split_ifs with hs
-      exacts [hs ▸ h, Nat.zero_le _]
-    unfold lowered
-    by_cases h : ∀ s, N.product r s ≤ i.1 s
-    · have hk : ∀ s, N.reactant r s ≤ i.1 s - N.product r s + N.reactant r s :=
-        fun _ => Nat.le_add_left _ _
-      rw [ite_eq_left h, ite_eq_left ((htotal r h).trans hM), ite_eq_left (hiff.1 h), hrate,
-        mul_left_comm, reactionRate_mul_productWeight one_ne_zero, ite_eq_left hk, one_mul]
-      simp only [add_tsub_cancel_right, hb r]
-    · rw [ite_eq_right h, ite_eq_right (mt hiff.2 h), mul_zero, mul_zero]
-  have hloss : ∀ r, reactionRate N V i.1 r * ((M ! : ℝ) * productWeight 1 (c t) i.1)
-      = M ! * (N.massActionRate (c t) r * lowered (c t) i.1 (a r)) := fun r => by
-    have hiff : (∀ s, N.reactant r s ≤ i.1 s) ↔ 1 ≤ i.1 (a r) := by
-      refine ⟨fun h => by simpa [ha r] using h (a r), fun h s => ?_⟩
-      rw [ha r, Pi.single_apply]
-      split_ifs with hs
-      exacts [hs ▸ h, Nat.zero_le _]
-    rw [hrate, mul_left_comm, reactionRate_mul_productWeight one_ne_zero, one_mul]
-    unfold lowered
-    by_cases h : ∀ s, N.reactant r s ≤ i.1 s
-    · rw [ite_eq_left h, ite_eq_left (hiff.1 h), ha r]
-    · rw [ite_eq_right h, ite_eq_right (mt hiff.2 h)]
+  have hgain := fun r => gain_multinomial (c := c) (t := t) ha hb hV hM r
+  have hloss := fun r => loss_multinomial (c := c) (t := t) (M := M) ha hV i.1 r
   rw [sum_congr rfl fun r _ => hgain r, sum_congr rfl fun r _ => hloss r, ← sum_sub_distrib,
     mul_sum]
   simp only [← mul_sub, Network.massActionField, sum_mul, mul_sum]

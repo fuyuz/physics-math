@@ -198,6 +198,22 @@ private theorem sum_overlap_mul (j : κ) (E : ℝ) :
     * ((conj (X.amplitude j b E k) * (X.f k E : ℂ) * X.amplitude j a E k)
       * (conj (X.amplitude j a E l) * ((1 - X.f l E : ℝ) : ℂ) * X.amplitude j b E l))).symm
 
+/-- The variance of the charge in terms of Fourier coefficients. -/
+private theorem chargeVariance_eq_sum (j : κ) (N : ℕ) :
+    X.chargeVariance j N = ∑ a, ∑ b, chargeSign a * chargeSign b
+      * ∑ s ∈ range N, ∑ t ∈ range N,
+        bandCoeff X.lo_lt_hi (X.overlap j X.f b a) (s - t)
+          * bandCoeff X.lo_lt_hi (X.overlap j (fun k E => 1 - X.f k E) a b) (t - s) := by
+  rw [chargeVariance, Fintype.sum_prod_type]
+  refine sum_congr rfl fun a _ => ?_
+  simp only [Fintype.sum_prod_type (f := fun β : Fin 2 × Fin N => _)]
+  rw [sum_comm]
+  refine sum_congr rfl fun b _ => ?_
+  simp only [← Fin.sum_univ_eq_sum_range, mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun t _ => sum_congr rfl fun s _ => ?_
+  rw [sub_occupationElement, occupationElement, bandInner_chargeVector, mul_assoc]
+
 /-- **Büttiker's formula**: the variance of the net charge that leaves through the lead `j`,
 divided by the time `N τ`, tends to `(1/2π) ∫ ∑_{kl} |A_kl|² f_k (1 - f_l)`. -/
 theorem tendsto_chargeVariance_div (j : κ) :
@@ -217,17 +233,7 @@ theorem tendsto_chargeVariance_div (j : κ) :
   set K : Fin 2 → Fin 2 → ℕ → ℂ := fun a b N => ∑ s ∈ range N, ∑ t ∈ range N,
     bandCoeff X.lo_lt_hi (H a b) (s - t) * bandCoeff X.lo_lt_hi (H' a b) (t - s) with hK
   have hvar : ∀ N, X.chargeVariance j N
-      = ∑ a, ∑ b, chargeSign a * chargeSign b * K a b N := by
-    intro N
-    rw [chargeVariance, Fintype.sum_prod_type]
-    refine sum_congr rfl fun a _ => ?_
-    simp only [Fintype.sum_prod_type (f := fun β : Fin 2 × Fin N => _)]
-    rw [sum_comm]
-    refine sum_congr rfl fun b _ => ?_
-    simp only [hK, ← Fin.sum_univ_eq_sum_range, mul_sum]
-    rw [sum_comm]
-    refine sum_congr rfl fun t _ => sum_congr rfl fun s _ => ?_
-    rw [sub_occupationElement, occupationElement, bandInner_chargeVector, mul_assoc]
+      = ∑ a, ∑ b, chargeSign a * chargeSign b * K a b N := X.chargeVariance_eq_sum j
   have hlim : Tendsto (fun N : ℕ => ∑ a, ∑ b, chargeSign a * chargeSign b * (K a b N / N)) atTop
       (𝓝 (∑ a, ∑ b, chargeSign a * chargeSign b
         * ((X.hi - X.lo)⁻¹ • ∫ E in X.lo..X.hi, H a b E * H' a b E))) :=
