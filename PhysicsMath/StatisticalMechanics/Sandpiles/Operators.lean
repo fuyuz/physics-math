@@ -183,6 +183,27 @@ theorem addGrain_pow_diag (x : V) :
   rw [noncommProd_addGrainsEnd]
   exact addGrains_diag x
 
+/-- A property of numbers of grains that survives one more grain holds for all numbers. -/
+theorem grains_induction {P : (V → ℕ) → Prop} (h0 : P 0)
+    (h : ∀ ξ x, P ξ → P (ξ + Pi.single x 1)) (ξ : V → ℕ) : P ξ := by
+  induction hn : ∑ x, ξ x generalizing ξ with
+  | zero =>
+    have : ξ = 0 := funext fun x => (sum_eq_zero_iff.1 hn) x (mem_univ x)
+    exact this ▸ h0
+  | succ n ih =>
+    obtain ⟨x, -, hx⟩ := exists_ne_zero_of_sum_ne_zero (show ∑ x, ξ x ≠ 0 by omega)
+    have e : ξ = (ξ - Pi.single x 1) + Pi.single x 1 := by
+      funext y
+      rcases eq_or_ne y x with rfl | hy
+      · simp only [Pi.add_apply, Pi.sub_apply, Pi.single_eq_same]
+        omega
+      · simp [hy]
+    have hs : ∑ y, ξ y = ∑ y, (ξ - Pi.single x 1 : V → ℕ) y + 1 := by
+      conv_lhs => rw [e]
+      simp only [Pi.add_apply, sum_add_distrib, sum_pi_single', mem_univ, ite_true]
+    rw [e]
+    exact h _ x (ih _ (by omega))
+
 /-! ### Recurrent configurations -/
 
 /-- A stable configuration is **recurrent** if it can be reached from every stable configuration
