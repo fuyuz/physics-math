@@ -68,6 +68,72 @@ private theorem configIntegral_smul {s : ℝ} (hs : 0 < s) (e : E → ℝ) :
   rw [configIntegral, hr, hr, hset, h, hf, smul_eq_mul, mul_inv_cancel_left₀
     (pow_ne_zero _ hs.ne')]
 
+/-- The integral of `exp (F s)` over a finite measure may be differentiated in `s` if `F` is
+bounded above and its derivative is bounded near `s₀`. -/
+private theorem hasDerivAt_integral_exp {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
+    [IsFiniteMeasure ν] {F F' : ℝ → Ω → ℝ} {S : Set ℝ} {s₀ C C' : ℝ} (hS : S ∈ 𝓝 s₀)
+    (hF : ∀ s, AEStronglyMeasurable (F s) ν) (hF' : AEStronglyMeasurable (F' s₀) ν)
+    (hb : ∀ᵐ x ∂ν, ∀ s ∈ S, F s x ≤ C ∧ |F' s x| ≤ C')
+    (hd : ∀ x s, HasDerivAt (F · x) (F' s x) s) :
+    Integrable (fun x => exp (F s₀ x)) ν ∧
+      HasDerivAt (fun s => ∫ x, exp (F s x) ∂ν) (∫ x, exp (F s₀ x) * F' s₀ x ∂ν) s₀ := by
+  have hm : ∀ s, AEStronglyMeasurable (fun x => exp (F s x)) ν := fun s =>
+    continuous_exp.comp_aestronglyMeasurable (hF s)
+  have hi : Integrable (fun x => exp (F s₀ x)) ν := by
+    refine .of_bound (hm s₀) (exp C) ?_
+    filter_upwards [hb] with x hx
+    rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), exp_le_exp]
+    exact (hx s₀ (mem_of_mem_nhds hS)).1
+  refine ⟨hi, (hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (F := fun s x => exp (F s x)) (F' := fun s x => exp (F s x) * F' s x)
+    (bound := fun _ => exp C * C') hS (Filter.Eventually.of_forall hm) hi ((hm s₀).mul hF') ?_
+    (integrable_const _) (ae_of_all _ fun x s _ => (hd x s).exp)).2⟩
+  filter_upwards [hb] with x hx s hs
+  rw [Real.norm_eq_abs, abs_mul, abs_of_pos (exp_pos _)]
+  exact mul_le_mul (exp_le_exp.2 (hx s hs).1) (hx s hs).2 (abs_nonneg _) (exp_pos _).le
+
+/-- For a bounded region the pair energy of the scaled distances and its derivative with respect
+to the scale are bounded, uniformly for scales between `1/2` and `2`. -/
+private theorem exists_bound_scaled_pairSums (huc : Continuous u) (hu' : Continuous u')
+    (hΛ : Bornology.IsBounded Λ) :
+    ∃ C C', ∀ᵐ x ∂(Measure.pi fun _ : Fin N => volume.restrict Λ),
+      ∀ s ∈ Set.Ioo (1 / 2 : ℝ) 2,
+        |∑ i, ∑ j ∈ Ioi i, u (s * ‖x i - x j‖)| ≤ C ∧
+          |∑ i, ∑ j ∈ Ioi i, ‖x i - x j‖ * u' (s * ‖x i - x j‖)| ≤ C' := by
+  obtain ⟨R, hR⟩ := hΛ.exists_norm_le
+  set D := 2 * max R 0 with hD
+  have hD0 : 0 ≤ D := mul_nonneg zero_le_two (le_max_right _ _)
+  have hae : ∀ᵐ x ∂(Measure.pi fun _ : Fin N => volume.restrict Λ),
+      ∀ i j : Fin N, ‖x i - x j‖ ≤ D := by
+    have h1 : ∀ᵐ x ∂(Measure.pi fun _ : Fin N => volume.restrict Λ),
+        ∀ i, ‖x i‖ ≤ max R 0 := by
+      have : Fact (volume Λ < ⊤) := ⟨hΛ.measure_lt_top⟩
+      refine Filter.eventually_all.2 fun i => ?_
+      have h2 : ∀ᵐ y ∂(volume.restrict Λ), ‖y‖ ≤ max R 0 := by
+        rw [ae_restrict_iff (measurableSet_le measurable_norm measurable_const)]
+        exact ae_of_all _ fun y hy => (hR y hy).trans (le_max_left _ _)
+      exact (Measure.tendsto_eval_ae_ae
+        (μ := fun _ : Fin N => volume.restrict Λ) (i := i)).eventually h2
+    filter_upwards [h1] with x hx i j
+    rw [hD, two_mul]
+    exact (norm_sub_le _ _).trans (add_le_add (hx i) (hx j))
+  obtain ⟨M, hM⟩ := (isCompact_Icc (a := 0) (b := 2 * D)).exists_bound_of_continuousOn
+    huc.continuousOn
+  obtain ⟨M', hM'⟩ := (isCompact_Icc (a := 0) (b := 2 * D)).exists_bound_of_continuousOn
+    hu'.continuousOn
+  refine ⟨∑ i : Fin N, ∑ _j ∈ Ioi i, M, ∑ i : Fin N, ∑ _j ∈ Ioi i, D * M', ?_⟩
+  filter_upwards [hae] with x hx s hs
+  have hmem : ∀ i j : Fin N, s * ‖x i - x j‖ ∈ Set.Icc 0 (2 * D) := fun i j =>
+    ⟨mul_nonneg (by linarith [hs.1]) (norm_nonneg _),
+      mul_le_mul hs.2.le (hx i j) (norm_nonneg _) zero_le_two⟩
+  constructor
+  · exact (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ =>
+      (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ => hM _ (hmem i j)))
+  · refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ =>
+      (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ => ?_))
+    rw [abs_mul, abs_norm]
+    exact mul_le_mul (hx i j) (hM' _ (hmem i j)) (abs_nonneg _) hD0
+
 /-- **Scaling the region**: `∂ log Q_N(sΛ)/∂s = d N - β ⟨∑_{i<j} r_{ij} u'(r_{ij})⟩` at
 `s = 1`. -/
 theorem hasDerivAt_log_configIntegral_smul (hu : ∀ r, HasDerivAt u (u' r) r)
@@ -87,7 +153,7 @@ theorem hasDerivAt_log_configIntegral_smul (hu : ∀ r, HasDerivAt u (u' r) r)
   have hUc : ∀ s, Continuous (U s) := fun s => by
     refine continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ => huc.comp ?_
     fun_prop
-  have hWc : ∀ s, Continuous (W s) := fun s => by
+  have hWc : Continuous (W 1) := by
     refine continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ => ?_
     exact ((continuous_apply i).sub (continuous_apply j)).norm.mul
       (hu'.comp (by fun_prop))
@@ -97,71 +163,21 @@ theorem hasDerivAt_log_configIntegral_smul (hu : ∀ r, HasDerivAt u (u' r) r)
     refine congrArg exp (congrArg _ (sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_))
     beta_reduce
     rw [Pi.smul_apply, Pi.smul_apply, ← smul_sub, norm_smul, Real.norm_of_nonneg hs.le]
-  -- on the region all distances are bounded
-  obtain ⟨R, hR⟩ := hΛ.exists_norm_le
-  have hae : ∀ᵐ x ∂ν, ∀ i j : Fin N, ‖x i - x j‖ ≤ 2 * max R 0 := by
-    have h1 : ∀ᵐ x ∂ν, ∀ i, ‖x i‖ ≤ max R 0 := by
-      refine Filter.eventually_all.2 fun i => ?_
-      have h2 : ∀ᵐ y ∂(volume.restrict Λ), ‖y‖ ≤ max R 0 := by
-        have h3 : MeasurableSet {y : E | ‖y‖ ≤ max R 0} :=
-          measurableSet_le measurable_norm measurable_const
-        rw [ae_restrict_iff h3]
-        exact ae_of_all _ fun y hy => (hR y hy).trans (le_max_left _ _)
-      exact (Measure.tendsto_eval_ae_ae
-        (μ := fun _ : Fin N => volume.restrict Λ) (i := i)).eventually h2
-    filter_upwards [h1] with x hx i j
-    rw [two_mul]
-    exact (norm_sub_le _ _).trans (add_le_add (hx i) (hx j))
-  set D := 2 * max R 0 with hD
-  have hD0 : 0 ≤ D := mul_nonneg zero_le_two (le_max_right _ _)
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := 0) (b := 2 * D)).exists_bound_of_continuousOn
-    huc.continuousOn
-  obtain ⟨M', hM'⟩ := (isCompact_Icc (a := 0) (b := 2 * D)).exists_bound_of_continuousOn
-    hu'.continuousOn
-  have hmem : ∀ s ∈ Set.Ioo (1 / 2 : ℝ) 2, ∀ r, 0 ≤ r → r ≤ D → s * r ∈ Set.Icc 0 (2 * D) :=
-    fun s hs r h0 h1 => ⟨mul_nonneg (by linarith [hs.1]) h0,
-      mul_le_mul hs.2.le h1 h0 zero_le_two⟩
-  set C : ℝ := ∑ i : Fin N, ∑ _j ∈ Ioi i, M with hC
-  set C' : ℝ := ∑ i : Fin N, ∑ _j ∈ Ioi i, D * M' with hC'
-  have hUb : ∀ᵐ x ∂ν, ∀ s ∈ Set.Ioo (1 / 2 : ℝ) 2, |U s x| ≤ C ∧ |W s x| ≤ C' := by
-    filter_upwards [hae] with x hx s hs
-    constructor
-    · refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ =>
-        (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ => ?_))
-      exact hM _ (hmem s hs _ (norm_nonneg _) (hx i j))
-    · refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ =>
-        (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ => ?_))
-      rw [abs_mul, abs_norm]
-      exact mul_le_mul (hx i j) (hM' _ (hmem s hs _ (norm_nonneg _) (hx i j))) (abs_nonneg _) hD0
-  have hH : HasDerivAt (fun s => ∫ x, exp (-β * U s x) ∂ν)
-      (∫ x, exp (-β * U 1 x) * (-β * W 1 x) ∂ν) 1 := by
-    refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
-      (F := fun s x => exp (-β * U s x)) (F' := fun s x => exp (-β * U s x) * (-β * W s x))
-      (bound := fun _ => exp (|β| * C) * (|β| * C')) (x₀ := 1) (s := Set.Ioo (1 / 2) 2)
-      (Ioo_mem_nhds (by norm_num) (by norm_num))
-      (Filter.Eventually.of_forall fun s =>
-        ((hUc s).const_mul _).rexp.aestronglyMeasurable) ?_
-      (((hUc 1).const_mul _).rexp.mul ((hWc 1).const_mul _)).aestronglyMeasurable ?_
-      (integrable_const _) ?_).2
-    · refine .of_bound ((hUc 1).const_mul _).rexp.aestronglyMeasurable (exp (|β| * C)) ?_
-      filter_upwards [hUb] with x hx
-      rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), exp_le_exp]
-      refine (le_abs_self _).trans ?_
-      rw [abs_mul, abs_neg]
-      exact mul_le_mul_of_nonneg_left (hx 1 (by norm_num)).1 (abs_nonneg _)
-    · filter_upwards [hUb] with x hx s hs
-      rw [Real.norm_eq_abs, abs_mul, abs_of_pos (exp_pos _), abs_mul, abs_neg]
-      refine mul_le_mul (exp_le_exp.2 ((le_abs_self _).trans ?_))
-        (mul_le_mul_of_nonneg_left (hx s hs).2 (abs_nonneg _))
-        (mul_nonneg (abs_nonneg _) (abs_nonneg _)) (exp_pos _).le
-      rw [abs_mul, abs_neg]
-      exact mul_le_mul_of_nonneg_left (hx s hs).1 (abs_nonneg _)
-    · refine Filter.Eventually.of_forall fun x s _ => ?_
-      refine (HasDerivAt.const_mul (-β) ?_).exp
+  obtain ⟨C, C', hUb⟩ := exists_bound_scaled_pairSums (N := N) huc hu' hΛ
+  have hH := hasDerivAt_integral_exp (ν := ν) (F := fun s x => -β * U s x)
+    (F' := fun s x => -β * W s x) (s₀ := 1) (C := |β| * C) (C' := |β| * C')
+    (Ioo_mem_nhds (a := 1 / 2) (b := 2) (by norm_num) (by norm_num))
+    (fun s => ((hUc s).const_mul _).aestronglyMeasurable)
+    (hWc.const_mul _).aestronglyMeasurable (by
+      filter_upwards [hUb] with x hx s hs
+      refine ⟨(le_abs_self _).trans ?_, ?_⟩ <;> rw [abs_mul, abs_neg]
+      exacts [mul_le_mul_of_nonneg_left (hx s hs).1 (abs_nonneg _),
+        mul_le_mul_of_nonneg_left (hx s hs).2 (abs_nonneg _)])
+    (fun x s => by
+      refine HasDerivAt.const_mul (-β) ?_
       refine HasDerivAt.fun_sum fun i _ => HasDerivAt.fun_sum fun j _ => ?_
       refine ((hu _).comp s ((hasDerivAt_id s).mul_const _)).congr_deriv ?_
-      rw [one_mul, mul_comm]
-      rfl
+      rw [one_mul, mul_comm, id])
   -- the configuration integral does not vanish
   have h1 : configIntegral (volume.restrict Λ) e N = ∫ x, exp (-β * U 1 x) ∂ν :=
     integral_congr_ae (ae_of_all _ fun x => by
@@ -172,13 +188,7 @@ theorem hasDerivAt_log_configIntegral_smul (hu : ∀ r, HasDerivAt u (u' r) r)
     have : NeZero ν := ⟨by
       rw [← Measure.measure_univ_ne_zero, hν, Measure.pi_univ]
       exact prod_ne_zero_iff.2 fun _ _ => Measure.measure_univ_ne_zero.2 (NeZero.ne _)⟩
-    refine integral_exp_pos (.of_bound ((hUc 1).const_mul _).rexp.aestronglyMeasurable
-      (exp (|β| * C)) ?_)
-    filter_upwards [hUb] with x hx
-    rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), exp_le_exp]
-    refine (le_abs_self _).trans ?_
-    rw [abs_mul, abs_neg]
-    exact mul_le_mul_of_nonneg_left (hx 1 (by norm_num)).1 (abs_nonneg _)
+    exact integral_exp_pos hH.1
   have hQ : (fun s : ℝ => log (configIntegral (volume.restrict (s • Λ)) e N))
       =ᶠ[𝓝 1] fun s => log (s ^ (N * finrank ℝ E) * ∫ x, exp (-β * U s x) ∂ν) := by
     filter_upwards [eventually_gt_nhds one_pos] with s hs
@@ -186,7 +196,7 @@ theorem hasDerivAt_log_configIntegral_smul (hu : ∀ r, HasDerivAt u (u' r) r)
     exact congrArg (fun y => log (s ^ (N * finrank ℝ E) * y))
       (integral_congr_ae (ae_of_all _ fun x => hw s x hs))
   refine HasDerivAt.congr_of_eventuallyEq ?_ hQ
-  refine (((hasDerivAt_pow (N * finrank ℝ E) (1 : ℝ)).mul hH).log
+  refine (((hasDerivAt_pow (N * finrank ℝ E) (1 : ℝ)).mul hH.2).log
     (by simp only [one_pow, Pi.mul_apply, one_mul]; exact hpos.ne')).congr_deriv ?_
   have hmean : canonicalMean (volume.restrict Λ) e N (pairVirial u')
       = (∫ x, exp (-β * U 1 x) * W 1 x ∂ν) / ∫ x, exp (-β * U 1 x) ∂ν := by
