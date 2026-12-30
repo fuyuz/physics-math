@@ -149,9 +149,17 @@ private theorem integral_sphere_normSq (hk : k ≠ 0) {h : ℝ³ → ℂ} (hc : 
 
 /-! ### The optical theorem -/
 
+private theorem ae_sub_ne_zero : ∀ᵐ p : ℝ³ × ℝ³, p.1 - p.2 ≠ 0 := by
+  have h1 := (measurePreserving_sub_prod (volume : Measure ℝ³) volume).quasiMeasurePreserving.ae
+    (p := fun q : ℝ³ × ℝ³ => q.1 ≠ 0)
+  rw [← Measure.volume_eq_prod] at h1
+  refine h1 ?_
+  rw [Measure.volume_eq_prod]
+  exact Measure.quasiMeasurePreserving_fst.ae (volume.ae_ne 0)
+
 /-- The imaginary part of the Green function between a source and its conjugate. -/
 private theorem im_integral_conj_greenKernel (k : ℝ) {h : ℝ³ → ℂ} (hc : Continuous h)
-    (hs : HasCompactSupport h) (hk : k ≠ 0) :
+    (hs : HasCompactSupport h) :
     ((∫ x, conj (∫ y, greenKernel k (x - y) * h y) * h x).im : ℂ)
       = -((k / (4 * π) : ℝ) : ℂ) * ∫ p : ℝ³ × ℝ³,
           (Real.sinc (k * radius (p.1 - p.2)) : ℂ) * (h p.1 * conj (h p.2)) := by
@@ -196,29 +204,9 @@ private theorem im_integral_conj_greenKernel (k : ℝ) {h : ℝ³ → ℂ} (hc :
       (Real.sinc (k * radius (p.1 - p.2)) : ℂ) * (h p.1 * conj (h p.2)) := by
     rw [e2, e1, ← integral_sub hai hbi, ← integral_const_mul, ← Measure.volume_eq_prod]
     refine integral_congr_ae ?_
-    have hne : ∀ᵐ p : ℝ³ × ℝ³, p.1 - p.2 ≠ 0 := by
-      have h1 := (measurePreserving_sub_prod (volume : Measure ℝ³) volume).quasiMeasurePreserving.ae
-        (p := fun q : ℝ³ × ℝ³ => q.1 ≠ 0)
-      rw [← Measure.volume_eq_prod] at h1
-      refine h1 ?_
-      rw [Measure.volume_eq_prod]
-      exact Measure.quasiMeasurePreserving_fst.ae (volume.ae_ne 0)
-    filter_upwards [hne] with p hp
-    have hr : radius (p.1 - p.2) ≠ 0 := fun h0 => hp (radius_eq_zero.1 h0)
-    have hg : conj (greenKernel k (p.1 - p.2)) - greenKernel k (p.1 - p.2)
-        = -(2 * I) * ((k / (4 * π) : ℝ) : ℂ) * (Real.sinc (k * radius (p.1 - p.2)) : ℂ) := by
-      have h1 : (greenKernel k (p.1 - p.2)).im
-          = k / (4 * π) * Real.sinc (k * radius (p.1 - p.2)) := by
-        rw [greenKernel, newtonKernel, im_mul_ofReal,
-          show I * (k : ℂ) * (radius (p.1 - p.2) : ℂ)
-            = ((k * radius (p.1 - p.2) : ℝ) : ℂ) * I by push_cast; ring,
-          exp_ofReal_mul_I_im, Real.sinc_of_ne_zero (mul_ne_zero hk hr)]
-        field_simp
-      rw [← neg_sub, sub_conj, h1]
-      push_cast
-      ring
+    filter_upwards [ae_sub_ne_zero] with p hp
     simp only [ha, hb, ← sub_mul]
-    rw [hg]
+    rw [conj_greenKernel_sub_greenKernel k hp]
     ring
   rw [sub_conj] at e4
   have h2I : (2 * I : ℂ) ≠ 0 := mul_ne_zero two_ne_zero I_ne_zero
@@ -277,7 +265,7 @@ theorem IsScatteringWave.optical_theorem (h : IsScatteringWave U k n ψ) (hU : C
     have e : (scatteringAmplitude U k ψ n).im
         = -(1 / (4 * π)) * (∫ x, conj (∫ y, greenKernel k (x - y) * g y) * g x).im := by
       rw [scatteringAmplitude, ← ofReal_neg, im_ofReal_mul, split, add_im, ofReal_im, zero_add]
-    rw [e, ofReal_mul, im_integral_conj_greenKernel k hgc hgs hk, ← hW]
+    rw [e, ofReal_mul, im_integral_conj_greenKernel k hgc hgs, ← hW]
     have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
     push_cast
     field_simp

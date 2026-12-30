@@ -1,5 +1,7 @@
 module
 
+public import PhysicsMath.Mathematics.FarField
+public import PhysicsMath.Mathematics.IntegrationByParts
 public import PhysicsMath.Mathematics.NewtonPotential
 public import PhysicsMath.Mathematics.RetardedPotential
 public import PhysicsMath.Mathematics.SphericalWave
@@ -27,7 +29,7 @@ follows from the theorem that the retarded potential solves the wave equation, a
 @[expose] public section
 
 open MeasureTheory Set Metric Complex
-open scoped Real
+open scoped Real ComplexConjugate
 
 namespace PhysicsMath.Mathematics
 
@@ -50,6 +52,23 @@ theorem greenKernel_sub_comm (k : ℝ) (x y : ℝ³) :
 theorem norm_greenKernel (k : ℝ) (z : ℝ³) : ‖greenKernel k z‖ = newtonKernel z := by
   rw [greenKernel, norm_mul, mul_assoc, ← ofReal_mul, norm_exp_I_mul_ofReal, one_mul,
     Complex.norm_of_nonneg (newtonKernel_nonneg z)]
+
+/-- `conj G_k - G_k = -2i (k/4π) sinc(k|z|)`: the imaginary part of the Green function is
+regular at the origin. -/
+theorem conj_greenKernel_sub_greenKernel (k : ℝ) {z : ℝ³} (hz : z ≠ 0) :
+    conj (greenKernel k z) - greenKernel k z
+      = -(2 * I) * ((k / (4 * π) : ℝ) : ℂ) * (Real.sinc (k * radius z) : ℂ) := by
+  have hr : radius z ≠ 0 := fun h0 => hz (radius_eq_zero.1 h0)
+  have h1 : (greenKernel k z).im = k / (4 * π) * Real.sinc (k * radius z) := by
+    rcases eq_or_ne k 0 with rfl | hk
+    · simp [greenKernel]
+    rw [greenKernel, newtonKernel, im_mul_ofReal,
+      show I * (k : ℂ) * (radius z : ℂ) = ((k * radius z : ℝ) : ℂ) * I by push_cast; ring,
+      exp_ofReal_mul_I_im, Real.sinc_of_ne_zero (mul_ne_zero hk hr)]
+    field_simp
+  rw [← neg_sub, sub_conj, h1]
+  push_cast
+  ring
 
 theorem measurable_greenKernel (k : ℝ) : Measurable (greenKernel k) :=
   ((measurable_const.mul
@@ -129,6 +148,78 @@ theorem continuous_laplacian_add (k : ℝ) {φ : ℝ³ → ℝ} (hφ : ContDiff 
 theorem hasCompactSupport_laplacian_add (k : ℝ) {φ : ℝ³ → ℝ} (hφs : HasCompactSupport φ) :
     HasCompactSupport fun x => (∑ i, partialDeriv i (partialDeriv i φ) x) + k ^ 2 * φ x :=
   (hasCompactSupport_laplacian hφs).add hφs.mul_left
+
+/-! ### Waves -/
+
+/-- The waves `cos(k n·x + c)` solve the Helmholtz equation for a unit vector `n`. -/
+theorem sum_partialDeriv_partialDeriv_cos_wave {k : ℝ} {n : ℝ³} (hn : n ⬝ᵥ n = 1) (c : ℝ) (x : ℝ³) :
+    ∑ i, partialDeriv i (partialDeriv i fun x => Real.cos (k * (n ⬝ᵥ x) + c)) x
+      = -k ^ 2 * Real.cos (k * (n ⬝ᵥ x) + c) := by
+  have hd : ∀ (i : Fin 3) (x : ℝ³), HasDerivAt (fun s : ℝ => k * (n ⬝ᵥ (x + s • Pi.single i 1)) + c)
+      (k * n i) 0 := by
+    intro i x
+    have e : (fun s : ℝ => k * (n ⬝ᵥ (x + s • Pi.single i 1)) + c)
+        = fun s => k * (n ⬝ᵥ x) + c + s * (k * n i) := by
+      funext s
+      rw [dotProduct_add, dotProduct_smul, dotProduct_single, smul_eq_mul]
+      ring
+    rw [e]
+    simpa using ((hasDerivAt_id' (0 : ℝ)).mul_const (k * n i)).const_add (k * (n ⬝ᵥ x) + c)
+  have hl : ContDiff ℝ 2 fun x : ℝ³ => k * (n ⬝ᵥ x) + c := by
+    unfold dotProduct
+    exact (contDiff_const.mul (ContDiff.sum fun i _ =>
+      contDiff_const.mul (contDiff_apply _ _ i))).add contDiff_const
+  have first : ∀ (g : ℝ → ℝ) (g' : ℝ → ℝ), ContDiff ℝ 1 g → (∀ t, HasDerivAt g (g' t) t) →
+      ∀ (i : Fin 3) (x : ℝ³), partialDeriv i (fun x => g (k * (n ⬝ᵥ x) + c)) x
+        = g' (k * (n ⬝ᵥ x) + c) * (k * n i) := by
+    intro g g' hg hg' i x
+    have hdf : DifferentiableAt ℝ (fun x => g (k * (n ⬝ᵥ x) + c)) x :=
+      (hg.comp (hl.of_le one_le_two)).differentiable one_ne_zero x
+    have h1 := hasDerivAt_line_partialDeriv (f := fun x => g (k * (n ⬝ᵥ x) + c)) (x := x) (i := i)
+      (t := 0) (by rwa [zero_smul, add_zero])
+    rw [zero_smul, add_zero] at h1
+    refine h1.unique ?_
+    exact ((hg' (k * (n ⬝ᵥ (x + (0 : ℝ) • Pi.single i 1)) + c)).comp 0 (hd i x)).congr_deriv
+      (by rw [zero_smul, add_zero])
+  have e1 : ∀ i : Fin 3, partialDeriv i (fun x => Real.cos (k * (n ⬝ᵥ x) + c))
+      = fun x => -Real.sin (k * (n ⬝ᵥ x) + c) * (k * n i) := fun i =>
+    funext (first Real.cos (fun t => -Real.sin t) Real.contDiff_cos Real.hasDerivAt_cos i)
+  have e2 : ∀ i : Fin 3, partialDeriv i (partialDeriv i fun x => Real.cos (k * (n ⬝ᵥ x) + c)) x
+      = -k ^ 2 * Real.cos (k * (n ⬝ᵥ x) + c) * (n i * n i) := by
+    intro i
+    rw [e1, first (fun t => -Real.sin t * (k * n i)) (fun t => -Real.cos t * (k * n i))
+      ((Real.contDiff_sin.neg).mul contDiff_const)
+      (fun t => ((Real.hasDerivAt_sin t).neg).mul_const _) i x]
+    ring
+  simp only [e2, ← Finset.mul_sum]
+  rw [show ∑ i, n i * n i = 1 from hn, mul_one]
+
+/-- The waves `cos(k n·x + c)` are smooth. -/
+theorem contDiff_cos_wave (k : ℝ) (n : ℝ³) (c : ℝ) :
+    ContDiff ℝ 2 fun x : ℝ³ => Real.cos (k * (n ⬝ᵥ x) + c) := by
+  unfold dotProduct
+  exact Real.contDiff_cos.comp ((contDiff_const.mul (ContDiff.sum fun i _ =>
+    contDiff_const.mul (contDiff_apply _ _ i))).add contDiff_const)
+
+/-- A real function with `Δf = -k² f` is orthogonal to `(Δ + k²) φ` for test functions `φ`. -/
+theorem integral_mul_add_sq_eq_zero {k : ℝ} {f φ : ℝ³ → ℝ} (hf : ContDiff ℝ 2 f)
+    (hfe : ∀ x, ∑ i, partialDeriv i (partialDeriv i f) x = -k ^ 2 * f x)
+    (hφ : ContDiff ℝ 2 φ) (hφs : HasCompactSupport φ) :
+    ∫ x, f x * ((∑ i, partialDeriv i (partialDeriv i φ) x) + k ^ 2 * φ x) = 0 := by
+  have hc : Continuous fun x => ∑ i, partialDeriv i (partialDeriv i φ) x :=
+    continuous_finsetSum _ fun i _ => continuous_partialDeriv (contDiff_partialDeriv (n := 1) hφ)
+  have hcs := hasCompactSupport_laplacian hφs
+  have i1 := integrable_mul_of_hasCompactSupport hf.continuous hc hcs
+  have i2 : Integrable fun x => f x * (k ^ 2 * φ x) :=
+    integrable_mul_of_hasCompactSupport hf.continuous (continuous_const.mul hφ.continuous)
+      hφs.mul_left
+  simp only [mul_add]
+  rw [integral_add i1 i2, integral_mul_sum_partialDeriv_partialDeriv hf hφ hφs]
+  have e : ∀ x, (∑ i, partialDeriv i (partialDeriv i f) x) * φ x = -(f x * (k ^ 2 * φ x)) :=
+    fun x => by
+      rw [hfe]
+      ring
+  simp only [e, integral_neg, neg_add_cancel]
 
 /-! ### The Green function -/
 
@@ -279,5 +370,75 @@ theorem integral_greenKernel_mul_helmholtz (k : ℝ) {φ : ℝ³ → ℝ} (hφ :
   rw [integral_add i1 (i2.mul_const I), integral_mul_const, integral_complex_ofReal,
     integral_complex_ofReal, hc, hs]
   simp
+
+/-- **The Green function far away**:
+`G_k(R s - y) = e^{ikR} e^{-ik s·y}/(4πR) + O(1/R²)` for a unit vector `s`. -/
+theorem norm_greenKernel_smul_sub_sub_le {s y : ℝ³} (hs : radius s = 1) {R b : ℝ}
+    (hy : radius y ≤ b) (hR : 2 * b ≤ R) (hR0 : 0 < R) (k : ℝ) :
+    ‖greenKernel k (R • s - y)
+        - ((4 * π)⁻¹ : ℝ) * (exp (I * k * R) / R * exp (-(I * k * (s ⬝ᵥ y : ℝ))))‖
+      ≤ (4 * π)⁻¹ * ((2 * b + |k| * b ^ 2) / R ^ 2) := by
+  have hy0 := radius_nonneg y
+  have hb : 0 ≤ b := hy0.trans hy
+  set r := radius (R • s - y) with hr
+  have h1 := abs_le.1 (abs_radius_smul_sub_sub_le hs hR0.le y)
+  rw [← hr] at h1
+  have hrR : R / 2 ≤ r := by linarith [h1.1]
+  have hr0 : 0 < r := (half_pos hR0).trans_le hrR
+  set t := R - s ⬝ᵥ y with ht
+  have e1 : greenKernel k (R • s - y)
+      = ((4 * π)⁻¹ : ℝ) * (exp (((k * r : ℝ) : ℂ) * I) * ((r⁻¹ : ℝ) : ℂ)) := by
+    rw [greenKernel, newtonKernel, ← hr,
+      show I * (k : ℂ) * (r : ℂ) = ((k * r : ℝ) : ℂ) * I by push_cast; ring]
+    push_cast
+    ring
+  have e2 : exp (I * k * R) / R * exp (-(I * k * (s ⬝ᵥ y : ℝ)))
+      = exp (((k * t : ℝ) : ℂ) * I) * ((R⁻¹ : ℝ) : ℂ) := by
+    rw [div_mul_eq_mul_div, ← exp_add, div_eq_mul_inv, ofReal_inv]
+    congr 2
+    rw [ht]
+    push_cast
+    ring
+  rw [e1, e2, ← mul_sub, norm_mul, Complex.norm_of_nonneg (by positivity : (0 : ℝ) ≤ (4 * π)⁻¹)]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  have split : exp (((k * r : ℝ) : ℂ) * I) * ((r⁻¹ : ℝ) : ℂ)
+        - exp (((k * t : ℝ) : ℂ) * I) * ((R⁻¹ : ℝ) : ℂ)
+      = exp (((k * r : ℝ) : ℂ) * I) * ((r⁻¹ - R⁻¹ : ℝ) : ℂ)
+        + (exp (((k * r : ℝ) : ℂ) * I) - exp (((k * t : ℝ) : ℂ) * I)) * ((R⁻¹ : ℝ) : ℂ) := by
+    push_cast
+    ring
+  rw [split]
+  have n1 : ‖exp (((k * r : ℝ) : ℂ) * I) * ((r⁻¹ - R⁻¹ : ℝ) : ℂ)‖ ≤ 2 * b / R ^ 2 := by
+    rw [norm_mul, norm_exp_ofReal_mul_I, one_mul, Complex.norm_real, Real.norm_eq_abs,
+      inv_sub_inv hr0.ne' hR0.ne', abs_div, abs_of_pos (mul_pos hr0 hR0),
+      div_le_div_iff₀ (mul_pos hr0 hR0) (pow_pos hR0 2)]
+    have h2 : |R - r| ≤ b := by
+      rw [abs_sub_comm]
+      exact (abs_radius_smul_sub_sub_le hs hR0.le y).trans hy
+    calc |R - r| * R ^ 2 ≤ b * R ^ 2 := mul_le_mul_of_nonneg_right h2 (sq_nonneg R)
+      _ = 2 * b * (R / 2 * R) := by ring
+      _ ≤ 2 * b * (r * R) := mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_right hrR hR0.le) (by positivity)
+  have n2 : ‖(exp (((k * r : ℝ) : ℂ) * I) - exp (((k * t : ℝ) : ℂ) * I)) * ((R⁻¹ : ℝ) : ℂ)‖
+      ≤ |k| * b ^ 2 / R ^ 2 := by
+    have h2 : ‖exp (((k * r : ℝ) : ℂ) * I) - exp (((k * t : ℝ) : ℂ) * I)‖ ≤ |k * r - k * t| := by
+      have e : exp (((k * r : ℝ) : ℂ) * I) - exp (((k * t : ℝ) : ℂ) * I)
+          = exp (((k * t : ℝ) : ℂ) * I) * (exp (I * ((k * r - k * t : ℝ) : ℂ)) - 1) := by
+        rw [mul_sub (exp _), mul_one, ← exp_add]
+        congr 2
+        push_cast
+        ring
+      rw [e, norm_mul, norm_exp_ofReal_mul_I, one_mul]
+      exact (Real.norm_exp_I_mul_ofReal_sub_one_le (x := k * r - k * t)).trans_eq
+        (Real.norm_eq_abs _)
+    have h3 : |r - t| ≤ b ^ 2 / R := abs_radius_smul_sub_sub_dotProduct_le hs hy hR hR0
+    rw [norm_mul, Complex.norm_of_nonneg (inv_nonneg.2 hR0.le)]
+    refine (mul_le_mul_of_nonneg_right h2 (inv_nonneg.2 hR0.le)).trans ?_
+    rw [← mul_sub, abs_mul]
+    refine (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h3 (abs_nonneg k))
+      (inv_nonneg.2 hR0.le)).trans_eq ?_
+    field_simp
+  refine (norm_add_le _ _).trans ((add_le_add n1 n2).trans_eq ?_)
+  ring
 
 end PhysicsMath.Mathematics

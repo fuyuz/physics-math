@@ -62,4 +62,27 @@ theorem integral_partialDeriv_eq_zero {g : (Fin d → ℝ) → ℝ} (hg : ContDi
     (hgs : HasCompactSupport g) (i : Fin d) : ∫ x, partialDeriv i g x = 0 := by
   simpa using integral_mul_partialDeriv (f := fun _ => 1) contDiff_const hg hgs i
 
+/-- **Green's second identity** for the Laplacian: `∫ f Δg = ∫ (Δf) g` for `C²` functions, if `g`
+has compact support. -/
+theorem integral_mul_sum_partialDeriv_partialDeriv {f g : (Fin d → ℝ) → ℝ} (hf : ContDiff ℝ 2 f)
+    (hg : ContDiff ℝ 2 g) (hgs : HasCompactSupport g) :
+    ∫ x, f x * ∑ i, partialDeriv i (partialDeriv i g) x
+      = ∫ x, (∑ i, partialDeriv i (partialDeriv i f) x) * g x := by
+  have hd : ∀ {g : (Fin d → ℝ) → ℝ}, ContDiff ℝ 2 g → ∀ i, ContDiff ℝ 1 (partialDeriv i g) :=
+    fun hg i => contDiff_partialDeriv (n := 1) hg
+  have c2 : ∀ {g : (Fin d → ℝ) → ℝ}, ContDiff ℝ 2 g → ∀ i,
+      Continuous (partialDeriv i (partialDeriv i g)) :=
+    fun hg i => continuous_partialDeriv (hd hg i)
+  have i1 : ∀ i, Integrable fun x => f x * partialDeriv i (partialDeriv i g) x := fun i =>
+    integrable_mul_of_hasCompactSupport hf.continuous (c2 hg i)
+      (hasCompactSupport_partialDeriv (hasCompactSupport_partialDeriv hgs))
+  have i2 : ∀ i, Integrable fun x => partialDeriv i (partialDeriv i f) x * g x := fun i =>
+    integrable_mul_of_hasCompactSupport (c2 hf i) hg.continuous hgs
+  simp only [Finset.mul_sum, Finset.sum_mul]
+  rw [integral_finsetSum _ fun i _ => i1 i, integral_finsetSum _ fun i _ => i2 i]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [integral_mul_partialDeriv (hf.of_le one_le_two) (hd hg i)
+      (hasCompactSupport_partialDeriv hgs),
+    integral_mul_partialDeriv (hd hf i) (hg.of_le one_le_two) hgs, neg_neg]
+
 end PhysicsMath.Mathematics
