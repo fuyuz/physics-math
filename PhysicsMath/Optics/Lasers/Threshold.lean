@@ -92,6 +92,99 @@ private theorem exists_bound_along {K : Set (Fin 2 → ℝ)} (hK : IsCompact K)
   rw [← NNReal.coe_le_coe, coe_nnNorm]
   exact (hC _ (hc t ht)).trans (le_coe_toNNReal C)
 
+/-- While the pump acts, the inversion is positive at all later times: it cannot touch zero. -/
+private theorem inversion_pos (h : IsRateSolution P Γ G κ c) (hP : 0 < P)
+    (h0 : ∀ i, 0 ≤ c 0 i) (ht : 0 < t) : 0 < c t 0 := by
+  refine (h.nonneg hP.le h0 ht.le 0).lt_of_ne fun he => ?_
+  have hmin : IsLocalMin (fun t => c t 0) t := by
+    filter_upwards [Ioi_mem_nhds ht] with s hs
+    rw [← he]
+    exact h.nonneg hP.le h0 (le_of_lt hs) 0
+  have hd := (h.hasDerivWithinAt_inversion ht.le).hasDerivAt (Ici_mem_nhds ht)
+  have := hmin.hasDerivAt_eq_zero hd
+  simp [← he, hP.ne'] at this
+
+/-- Photons that are there at the start do not die out. -/
+private theorem photons_pos (h : IsRateSolution P Γ G κ c) (hP : 0 ≤ P) (h0 : ∀ i, 0 ≤ c 0 i)
+    (hseed : 0 < c 0 1) (ht : 0 ≤ t) : 0 < c t 1 :=
+  pos_of_quasipositive (contDiff_rateField P Γ G κ).locallyLipschitz
+    (fun x _ s hs => by
+      fin_cases s
+      · change x 0 = 0 at hs
+        simpa [rateField, hs] using hP
+      · change x 1 = 0 at hs
+        simp [rateField, hs])
+    h h0 le_rfl ht hseed
+
+/-- The derivative of the function of Lyapunov of the steady state `(N̄, n̄)`. -/
+private theorem hasDerivWithinAt_lyapunov (h : IsRateSolution P Γ G κ c) {Nb nb : ℝ}
+    (hbal : P = Γ * Nb + G * Nb * nb) (hcomp : nb * (G * Nb - κ) = 0) (ht : 0 ≤ t)
+    (hN : c t 0 ≠ 0) (hn : nb ≠ 0 → c t 1 ≠ 0) :
+    HasDerivWithinAt (fun t => entropyTerm Nb (c t 0) + entropyTerm nb (c t 1))
+      (-(Γ + G * nb) * ((c t 0 - Nb) ^ 2 / c t 0) - (κ - G * Nb) * c t 1) (Ici 0) t := by
+  refine ((hasDerivWithinAt_entropyTerm (h.hasDerivWithinAt_inversion ht)
+    (a := Nb) fun _ => hN).add
+    (hasDerivWithinAt_entropyTerm (h.hasDerivWithinAt_photons ht) (a := nb) hn)).congr_deriv ?_
+  rcases eq_or_ne nb 0 with hz | hz
+  · have e : P = Γ * Nb := by rw [hbal, hz, mul_zero, add_zero]
+    rw [hz, e]
+    field_simp
+    ring
+  · have e : κ = G * Nb := (sub_eq_zero.1 ((mul_eq_zero.1 hcomp).resolve_left hz)).symm
+    have hn' := hn hz
+    rw [hbal, e]
+    field_simp
+    ring
+
+/-- If the inversion tends to `N̄ > 0`, then its equation gives the limit of the photon number. -/
+private theorem tendsto_photons_of_tendsto_inversion (h : IsRateSolution P Γ G κ c) (hP : 0 ≤ P)
+    (hΓ : 0 < Γ) (hG : G ≠ 0) (hκ : 0 < κ) (h0 : ∀ i, 0 ≤ c 0 i) {Nb : ℝ} (hNb : 0 < Nb)
+    (hN : Tendsto (fun t => c t 0) atTop (𝓝 Nb)) :
+    Tendsto (fun t => c t 1) atTop (𝓝 ((P - Γ * Nb) / (G * Nb))) := by
+  set M := max (c 0 0 + c 0 1) (P / min Γ κ) with hM
+  set F₀ : (Fin 2 → ℝ) → ℝ := fun x => P - Γ * x 0 - G * x 0 * x 1 with hF0
+  set F₁ : (Fin 2 → ℝ) → ℝ := fun x => (G * x 0 - κ) * x 1 with hF1
+  have hcK : ∀ t, 1 ≤ t → c t ∈ Icc ![0, 0] ![M, M] := fun t ht => by
+    have ht0 : (0 : ℝ) ≤ t := zero_le_one.trans ht
+    have hs := h.add_le hP hΓ hκ h0 ht0
+    rw [← hM] at hs
+    have n0 := h.nonneg hP h0 ht0 0
+    have n1 := h.nonneg hP h0 ht0 1
+    refine ⟨fun i => ?_, fun i => ?_⟩
+    · fin_cases i
+      · exact n0
+      · exact n1
+    · fin_cases i
+      · exact show c t 0 ≤ M by linarith
+      · exact show c t 1 ≤ M by linarith
+  have hN' : ∀ t, 1 ≤ t → HasDerivWithinAt (fun t => c t 0) (F₀ (c t)) (Ici 1) t :=
+    fun t ht => (h.hasDerivWithinAt_inversion (zero_le_one.trans ht)).mono
+      (Ici_subset_Ici.2 zero_le_one)
+  -- the derivative of the inversion is Lipschitz continuous, so it tends to zero
+  have hF₀L : ∃ L, LipschitzOnWith L (fun t => F₀ (c t)) (Ici 1) := by
+    set Φ : (Fin 2 → ℝ) → ℝ := fun x => -(Γ * F₀ x) - G * (F₀ x * x 1 + x 0 * F₁ x) with hΦ
+    have hΦc : Continuous Φ := by fun_prop
+    obtain ⟨L, hL⟩ := exists_bound_along isCompact_Icc hcK hΦc.continuousOn
+    refine ⟨L, (convex_Ici 1).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
+      (f' := fun t => Φ (c t)) (fun t ht => ?_) hL⟩
+    have hn' := (h.hasDerivWithinAt_photons (t := t) (zero_le_one.trans ht)).mono
+      (Ici_subset_Ici.2 zero_le_one)
+    refine ((((hN' t ht).const_mul Γ).const_sub P).sub
+      (((hN' t ht).const_mul G).mul hn')).congr_deriv ?_
+    simp only [hΦ, hF1]
+    ring
+  obtain ⟨L, hF₀L⟩ := hF₀L
+  have hF₀lim := tendsto_zero_of_tendsto_of_lipschitzOnWith hN hN' hF₀L
+  have hlim := ((tendsto_const_nhds (x := P)).sub (hN.const_mul Γ)).sub hF₀lim
+    |>.div (hN.const_mul G) (mul_ne_zero hG hNb.ne')
+  rw [sub_zero] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [hN.eventually_const_lt hNb] with t ht
+  have := ht.ne'
+  simp only [hF0, Pi.div_apply]
+  field_simp
+  ring
+
 /-- A solution tends to the steady state `(N̄, n̄)` with `N̄ > 0` that is stable: the common part
 of the cases below and above threshold. -/
 private theorem tendsto_steadyState (h : IsRateSolution P Γ G κ c) (hP : 0 < P) (hΓ : 0 < Γ)
@@ -106,26 +199,9 @@ private theorem tendsto_steadyState (h : IsRateSolution P Γ G κ c) (hP : 0 < P
     have n0 := h.nonneg hP.le h0 ht 0
     have n1 := h.nonneg hP.le h0 ht 1
     exact ⟨by linarith, by linarith⟩
-  -- the inversion is positive at all later times: it cannot touch zero while the pump acts
-  have hNpos : ∀ t, 0 < t → 0 < c t 0 := fun t ht => by
-    refine (h.nonneg hP.le h0 ht.le 0).lt_of_ne fun he => ?_
-    have hmin : IsLocalMin (fun t => c t 0) t := by
-      filter_upwards [Ioi_mem_nhds ht] with s hs
-      rw [← he]
-      exact h.nonneg hP.le h0 (le_of_lt hs) 0
-    have hd := (h.hasDerivWithinAt_inversion ht.le).hasDerivAt (Ici_mem_nhds ht)
-    have := hmin.hasDerivAt_eq_zero hd
-    simp [← he, hP.ne'] at this
-  -- the photons do not die out, if they are there at the start
+  have hNpos : ∀ t, 0 < t → 0 < c t 0 := fun t ht => inversion_pos h hP h0 ht
   have hnpos : 0 < nb → ∀ t, 0 ≤ t → 0 < c t 1 := fun hn t ht =>
-    pos_of_quasipositive (contDiff_rateField P Γ G κ).locallyLipschitz
-      (fun x _ s hs => by
-        fin_cases s
-        · change x 0 = 0 at hs
-          simpa [rateField, hs] using hP.le
-        · change x 1 = 0 at hs
-          simp [rateField, hs])
-      h h0 le_rfl ht (hseed hn)
+    photons_pos h hP.le h0 (hseed hn) ht
   -- the function of Lyapunov and its derivative
   set V : ℝ → ℝ := fun t => entropyTerm Nb (c t 0) + entropyTerm nb (c t 1) with hV
   set g : ℝ → ℝ := fun t =>
@@ -134,21 +210,8 @@ private theorem tendsto_steadyState (h : IsRateSolution P Γ G κ c) (hP : 0 < P
     have ht0 : 0 < t := one_pos.trans_le ht
     have hN := (hNpos t ht0).ne'
     have hn : nb ≠ 0 → c t 1 ≠ 0 := fun hn => (hnpos (hnb.lt_of_ne' hn) t ht0.le).ne'
-    have hd := (hasDerivWithinAt_entropyTerm (h.hasDerivWithinAt_inversion ht0.le)
-      (a := Nb) fun _ => hN).add
-      (hasDerivWithinAt_entropyTerm (h.hasDerivWithinAt_photons ht0.le) (a := nb) hn)
-    refine (hd.mono (Ici_subset_Ici.2 zero_le_one)).congr_deriv ?_
-    simp only [hg]
-    rcases eq_or_ne nb 0 with hz | hz
-    · have e : P = Γ * Nb := by rw [hbal, hz, mul_zero, add_zero]
-      rw [hz, e]
-      field_simp
-      ring
-    · have e : κ = G * Nb := (sub_eq_zero.1 ((mul_eq_zero.1 hcomp).resolve_left hz)).symm
-      have hn' := hn hz
-      rw [hbal, e]
-      field_simp
-      ring
+    exact (hasDerivWithinAt_lyapunov h hbal hcomp ht0.le hN hn).mono
+      (Ici_subset_Ici.2 zero_le_one)
   have hsqnn : ∀ t, 1 ≤ t → 0 ≤ (c t 0 - Nb) ^ 2 / c t 0 := fun t ht =>
     div_nonneg (sq_nonneg _) (hNpos t (one_pos.trans_le ht)).le
   have hΓn : 0 < Γ + G * nb := by positivity
@@ -255,33 +318,11 @@ private theorem tendsto_steadyState (h : IsRateSolution P Γ G κ c) (hP : 0 < P
       simpa only [sqrt_sq_eq_abs, sqrt_zero] using this
     exact tendsto_sub_nhds_zero_iff.1 ((tendsto_zero_iff_abs_tendsto_zero _).2 habs)
   refine ⟨hNlim, ?_⟩
-  -- the derivative of the inversion tends to zero too, which gives the photon number
-  have hF₀L : ∃ L, LipschitzOnWith L (fun t => F₀ (c t)) (Ici 1) := by
-    set Φ : (Fin 2 → ℝ) → ℝ := fun x => -(Γ * F₀ x) - G * (F₀ x * x 1 + x 0 * F₁ x) with hΦ
-    have hΦc : Continuous Φ := by fun_prop
-    obtain ⟨L, hL⟩ := exists_bound_along isCompact_Icc hcK hΦc.continuousOn
-    refine ⟨L, (convex_Ici 1).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
-      (f' := fun t => Φ (c t)) (fun t ht => ?_) hL⟩
-    have := (((hN' t ht).const_mul Γ).const_sub P).sub
-      (((hN' t ht).const_mul G).mul (hn' t ht))
-    refine this.congr_deriv ?_
-    simp only [hΦ]
-    ring
-  obtain ⟨L', hF₀L⟩ := hF₀L
-  have hF₀lim := tendsto_zero_of_tendsto_of_lipschitzOnWith hNlim hN' hF₀L
-  have hlim := ((tendsto_const_nhds (x := P)).sub (hNlim.const_mul Γ)).sub hF₀lim
-    |>.div (hNlim.const_mul G) (mul_pos hG hNb).ne'
-  have e : (P - Γ * Nb - 0) / (G * Nb) = nb := by
+  have hlim := tendsto_photons_of_tendsto_inversion h hP.le hΓ hG.ne' hκ h0 hNb hNlim
+  have e : (P - Γ * Nb) / (G * Nb) = nb := by
     rw [div_eq_iff (mul_pos hG hNb).ne', hbal]
     ring
-  rw [e] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with t ht
-  have hN := (hNpos t (one_pos.trans_le ht)).ne'
-  have := hG.ne'
-  simp only [hF0, Pi.div_apply]
-  field_simp
-  ring
+  rwa [e] at hlim
 
 /-! ### Below and above threshold -/
 

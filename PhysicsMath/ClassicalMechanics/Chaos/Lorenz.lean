@@ -26,6 +26,8 @@ states.
 The equations are an input: they are a truncation of the equations of convection to three modes.
 `FluidDynamics/Convection/Lorenz.lean` derives them, with the term that the truncation neglects;
 they are not a good approximation of a fluid far above the onset of convection.
+The same equations hold exactly for one resonant mode of a laser
+(`Optics/Lasers/MaxwellBloch.lean`).
 
 ## Main definitions
 - `lorenzField`, `IsLorenzSolution`: solutions for `t ≥ 0`
