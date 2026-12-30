@@ -2,26 +2,19 @@ module
 
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
-public import Mathlib.Order.Interval.Finset.Nat
-public import PhysicsMath.Mathematics.BlockVariance
+public import PhysicsMath.StatisticalMechanics.GlassyDynamics.KineticConstraints.EastCut
 
 /-!
 # Bisection: Poincaré's inequality for East chains of every length
 
-The interval `(z, z + n]` to the right of an empty site `z` is cut into two halves. The right half
-is refreshed only if the last `t` sites of the left one contain an empty site; this block dynamics
-has the gap `1 - √((1-q)^t)`. In the right half one applies the inequality of the shorter chain to
-the right of the leftmost such empty site. Averaging over `t` positions of the cut costs a factor
-`1 + 1/t`, and with `t ∝ n^{1/3}` the product over all scales converges (Cancrini, Martinelli,
-Roberto and Toninelli). The result is a constant that does not depend on the length. It is used for
-the spectral gap in `EastGap.lean`.
+One step of the bisection (`EastCut.lean`) is averaged over `t` disjoint positions of the cut,
+which costs a factor `1 + 1/t` because every site is counted twice for only one of them. With
+`t ∝ n^{1/3}` the product over all scales converges (Cancrini, Martinelli, Roberto and Toninelli).
+The result is a constant that does not depend on the length. It is used for the spectral gap in
+`EastGap.lean`.
 
 ## Physical assumptions (inputs that describe the system)
 The constraint and the equilibrium of the East model (`East.lean`), a model of a glass former.
-
-## Main definitions
-- `eastTerm`, `eastEnergy`: the Dirichlet form of a set of sites
-- `EastPoincare q n C`
 
 ## Main results
 - `exists_eastPoincare`
@@ -40,315 +33,6 @@ namespace PhysicsMath.StatisticalMechanics.GlassyDynamics
 open Mathematics
 
 variable {q C : ℝ} {z n m t x : ℕ} {S U : Finset ℕ} {f : Finset ℕ → ℝ}
-
-/-- The part of the Dirichlet form that belongs to the site `x`: the variance over its state, if the
-site to its left is empty. -/
-def eastTerm (q : ℝ) (x : ℕ) (f : Finset ℕ → ℝ) (U : Finset ℕ) : ℝ :=
-  if x - 1 ∈ U then blockVariance q {x} f U else 0
-
-/-- The Dirichlet form of the sites in `I`. -/
-def eastEnergy (q : ℝ) (I : Finset ℕ) (f : Finset ℕ → ℝ) (U : Finset ℕ) : ℝ :=
-  ∑ x ∈ I, eastTerm q x f U
-
-theorem eastEnergy_nonneg (hq : 0 ≤ q) (hq1 : q ≤ 1) (I : Finset ℕ) :
-    0 ≤ eastEnergy q I f U := by
-  refine sum_nonneg fun x _ => ?_
-  unfold eastTerm
-  split_ifs
-  exacts [blockVariance_nonneg hq hq1, le_rfl]
-
-/-- Poincaré's inequality with the constant `C` for the chain on `(z, z + n]` with the site `z`
-empty. -/
-def EastPoincare (q : ℝ) (n : ℕ) (C : ℝ) : Prop :=
-  ∀ z : ℕ, ∀ f S, z ∈ S → blockVariance q (Ioc z (z + n)) f S
-    ≤ C * blockAverage q (Ioc z (z + n)) (eastEnergy q (Ioc z (z + n)) f) S
-
-private theorem EastPoincare.mono_const (h : EastPoincare q n C) {C' : ℝ} (hC : C ≤ C')
-    (hq : 0 ≤ q) (hq1 : q ≤ 1) : EastPoincare q n C' := fun z f S hz => by
-  refine (h z f S hz).trans (mul_le_mul_of_nonneg_right hC ?_)
-  rw [← blockAverage_const (q := q) (Λ := Ioc z (z + n)) (S := S) 0]
-  exact blockAverage_mono hq hq1 fun _ _ => eastEnergy_nonneg hq hq1 _
-
-private theorem mem_of_notMem_block {Λ T : Finset ℕ} {y : ℕ} (hy : y ∈ S) (hyΛ : y ∉ Λ) :
-    y ∈ S \ Λ ∪ T :=
-  mem_union_left _ (mem_sdiff.2 ⟨hy, hyΛ⟩)
-
-private theorem poincare_zero (q : ℝ) : EastPoincare q 0 C := fun z f S _ => by
-  simp [blockVariance, blockAverage, blockWeight, eastEnergy]
-
-/-- One site next to an empty one. -/
-private theorem poincare_one (q : ℝ) : EastPoincare q 1 1 := fun z f S hz => by
-  have e : Ioc z (z + 1) = {z + 1} := by
-    ext a
-    rw [mem_Ioc, mem_singleton]
-    omega
-  rw [e, one_mul]
-  refine le_of_eq ?_
-  refine (blockAverage_const (q := q) (Λ := {z + 1}) (S := S)
-    (blockVariance q {z + 1} f S)).symm.trans (blockAverage_congr fun T _ => ?_)
-  have hmem : z ∈ S \ {z + 1} ∪ T := mem_of_notMem_block hz (by simp)
-  have hT : T ⊆ {z + 1} := by assumption
-  rw [eastEnergy, sum_singleton, eastTerm, Nat.add_sub_cancel, ite_eq_left hmem, blockVariance,
-    blockVariance, blockAverage_sdiff_union hT, blockAverage_sdiff_union hT]
-
-/-- The probability that the window contains no empty site. -/
-private theorem blockAverage_window {Λ W : Finset ℕ} (h : W ⊆ Λ) (q : ℝ) (S : Finset ℕ) :
-    blockAverage q Λ (fun U => if ∃ y ∈ W, y ∈ U then 1 else 0) S = 1 - (1 - q) ^ #W := by
-  have key : blockAverage q W (fun U => if ∃ y ∈ W, y ∈ U then (0 : ℝ) else 1) S
-      = (1 - q) ^ #W := by
-    rw [blockAverage, sum_eq_single ∅]
-    · have h0 : ¬∃ y ∈ W, y ∈ S \ W ∪ ∅ := by
-        rintro ⟨y, hy, hyS⟩
-        rw [union_empty, mem_sdiff] at hyS
-        exact hyS.2 hy
-      rw [ite_eq_right h0, mul_one, blockWeight, card_empty, pow_zero, one_mul, Nat.sub_zero]
-    · intro T hT hne
-      obtain ⟨y, hy⟩ := ne_empty_iff_nonempty.1 hne
-      rw [ite_eq_left ⟨y, mem_powerset.1 hT hy, mem_union_right _ hy⟩, mul_zero]
-    · exact fun h => absurd (empty_mem_powerset W) h
-  have e : (fun U : Finset ℕ => if ∃ y ∈ W, y ∈ U then (1 : ℝ) else 0)
-      = fun U => 1 + (-1) * if ∃ y ∈ W, y ∈ U then (0 : ℝ) else 1 := by
-    funext U
-    split_ifs <;> ring
-  have h2 : blockAverage q Λ (fun U => if ∃ y ∈ W, y ∈ U then (0 : ℝ) else 1) S
-      = (1 - q) ^ #W := by
-    rw [← sdiff_union_of_subset h, blockAverage_union sdiff_disjoint]
-    refine (blockAverage_congr fun T _ => ?_).trans (blockAverage_const _)
-    rw [blockAverage, sum_eq_single ∅]
-    · have h0 : ¬∃ y ∈ W, y ∈ (S \ (Λ \ W) ∪ T) \ W ∪ ∅ := by
-        rintro ⟨y, hy, hyS⟩
-        rw [union_empty, mem_sdiff] at hyS
-        exact hyS.2 hy
-      rw [ite_eq_right h0, mul_one, blockWeight, card_empty, pow_zero, one_mul, Nat.sub_zero]
-    · intro T' hT' hne
-      obtain ⟨y, hy⟩ := ne_empty_iff_nonempty.1 hne
-      rw [ite_eq_left ⟨y, mem_powerset.1 hT' hy, mem_union_right _ hy⟩, mul_zero]
-    · exact fun h => absurd (empty_mem_powerset W) h
-  rw [e, blockAverage_add, blockAverage_const, blockAverage_const_mul, h2]
-  ring
-
-/-- **The crude step**: one more site, refreshed if its neighbour is empty. -/
-private theorem poincare_succ (hq : 0 < q) (hq1 : q < 1) (hn : 1 ≤ n) (hC : 1 ≤ C)
-    (h : EastPoincare q n C) : EastPoincare q (n + 1) (C / (1 - √(1 - q))) := by
-  intro z f S hz
-  set A := Ioc z (z + n) with hA
-  set B : Finset ℕ := {z + n + 1} with hB
-  have hAB : Disjoint A B := by
-    rw [hB, disjoint_singleton_right, hA, mem_Ioc]
-    omega
-  have hΛ : Ioc z (z + (n + 1)) = A ∪ B := by
-    ext a
-    rw [hA, hB, mem_union, mem_Ioc, mem_Ioc, mem_singleton]
-    omega
-  have hzn : z + n ∈ A := by
-    rw [hA, mem_Ioc]
-    omega
-  have hG : ∀ T₁ ⊆ A, ∀ T₂ ⊆ B, (z + n ∈ S \ (A ∪ B) ∪ (T₁ ∪ T₂) ↔ z + n ∈ S \ A ∪ T₁) := by
-    intro T₁ _ T₂ hT₂
-    have h2 : z + n ∉ T₂ := fun h => by
-      have := mem_singleton.1 (hT₂ h)
-      omega
-    simp [hzn, h2]
-  have hp : blockAverage q A (fun U => if z + n ∈ U then 1 else 0) S = q := by
-    have h := blockAverage_window (singleton_subset_iff.2 hzn) q S
-    simpa using h
-  have key := blockVariance_le_two_block hq.le hq1.le hAB (fun U => z + n ∈ U) hG hp hq hq1 f
-  have hσ : 0 < 1 - √(1 - q) := by
-    have : √(1 - q) < 1 := by
-      rw [Real.sqrt_lt' one_pos]
-      linarith
-    linarith
-  have h1 : blockAverage q (A ∪ B) (blockVariance q A f) S
-      ≤ C * blockAverage q (A ∪ B) (eastEnergy q A f) S := by
-    rw [← blockAverage_blockAverage_of_subset (subset_union_left : A ⊆ A ∪ B) (eastEnergy q A f),
-      ← blockAverage_const_mul]
-    refine blockAverage_mono hq.le hq1.le fun T _ => h z f _ (mem_of_notMem_block hz ?_)
-    rw [← hΛ, mem_Ioc]
-    omega
-  have h2 : (fun U => if z + n ∈ U then blockVariance q B f U else 0)
-      = eastTerm q (z + n + 1) f := by
-    funext U
-    rw [eastTerm, Nat.add_sub_cancel]
-  have h3 : eastEnergy q (A ∪ B) f = fun U => eastEnergy q A f U + eastTerm q (z + n + 1) f U := by
-    funext U
-    rw [eastEnergy, sum_union hAB, hB, sum_singleton, eastEnergy]
-  have h4 : 0 ≤ blockAverage q (A ∪ B) (eastTerm q (z + n + 1) f) S := by
-    rw [← blockAverage_const (q := q) (Λ := A ∪ B) (S := S) 0]
-    refine blockAverage_mono hq.le hq1.le fun _ _ => ?_
-    unfold eastTerm
-    split_ifs
-    exacts [blockVariance_nonneg hq.le hq1.le, le_rfl]
-  rw [hΛ, div_mul_eq_mul_div, le_div_iff₀ hσ, mul_comm, h3, blockAverage_add]
-  rw [h2] at key
-  refine key.trans ?_
-  rw [mul_add]
-  exact add_le_add h1 (le_mul_of_one_le_left h4 hC)
-
-/-- **The bisection for one position of the cut**: `(z, z + k]` and `(z + k, z + n]`, the second
-refreshed only if the last `t` sites of the first contain an empty one. -/
-private theorem variance_le_cut (hq : 0 < q) (hq1 : q < 1) {k M : ℕ} (ht : 1 ≤ t) (htk : t ≤ k)
-    (hkn : k < n) (hkM : k ≤ M) (hnM : n - k + t ≤ M) (hC : 0 ≤ C)
-    (h : ∀ m ≤ M, EastPoincare q m C) (hz : z ∈ S) :
-    blockVariance q (Ioc z (z + n)) f S ≤ C / (1 - √((1 - q) ^ t))
-      * (blockAverage q (Ioc z (z + n)) (eastEnergy q (Ioc z (z + n)) f) S
-        + blockAverage q (Ioc z (z + n)) (eastEnergy q (Ioc (z + k - t) (z + k)) f) S) := by
-  set Λ := Ioc z (z + n) with hΛ
-  set A := Ioc z (z + k) with hA
-  set B := Ioc (z + k) (z + n) with hB
-  set W := Ioc (z + k - t) (z + k) with hW
-  have hAB : Disjoint A B := Ioc_disjoint_Ioc_of_le le_rfl
-  have hABΛ : A ∪ B = Λ := Ioc_union_Ioc_eq_Ioc (by omega) (by omega)
-  have hWA : W ⊆ A := Ioc_subset_Ioc_left (by omega)
-  have hAΛ : A ⊆ Λ := hABΛ ▸ subset_union_left
-  have hzΛ : z ∉ Λ := by simp [hΛ]
-  have hWcard : #W = t := by
-    rw [hW, Nat.card_Ioc]
-    omega
-  set G : Finset ℕ → Prop := fun U => ∃ y ∈ W, y ∈ U with hGdef
-  have hG : ∀ T₁ ⊆ A, ∀ T₂ ⊆ B, (G (S \ (A ∪ B) ∪ (T₁ ∪ T₂)) ↔ G (S \ A ∪ T₁)) := by
-    intro T₁ _ T₂ hT₂
-    refine exists_congr fun y => and_congr_right fun hy => ?_
-    have h2 : y ∉ T₂ := fun h => disjoint_left.1 hAB (hWA hy) (hT₂ h)
-    simp [hWA hy, h2]
-  have hp : blockAverage q A (fun U => if G U then 1 else 0) S = 1 - (1 - q) ^ t := by
-    rw [← hWcard]
-    exact blockAverage_window hWA q S
-  have h1q : 0 < 1 - q := sub_pos.2 hq1
-  have hpow0 : 0 < (1 - q) ^ t := pow_pos h1q t
-  have hpow1 : (1 - q) ^ t < 1 := pow_lt_one₀ h1q.le (by linarith) (by omega)
-  have key := blockVariance_le_two_block hq.le hq1.le hAB G hG hp (sub_pos.2 hpow1)
-    (by linarith) f
-  rw [hABΛ, sub_sub_cancel] at key
-  have hσ : 0 < 1 - √((1 - q) ^ t) := by
-    have : √((1 - q) ^ t) < 1 := by
-      rw [Real.sqrt_lt' one_pos, one_pow]
-      exact hpow1
-    linarith
-  -- the left block
-  have hleft : blockAverage q Λ (blockVariance q A f) S
-      ≤ C * blockAverage q Λ (eastEnergy q A f) S := by
-    rw [← blockAverage_blockAverage_of_subset hAΛ (eastEnergy q A f), ← blockAverage_const_mul]
-    exact blockAverage_mono hq.le hq1.le fun T _ =>
-      h k hkM z f _ (mem_of_notMem_block hz hzΛ)
-  -- the right block: split according to the leftmost empty site in the window
-  set first : ℕ → Finset ℕ → Prop := fun y U => y ∈ U ∧ ∀ y' ∈ Ioo (z + k - t) y, y' ∉ U
-    with hfirst
-  have hsum : ∀ (U : Finset ℕ) (c : ℝ),
-      (∑ y ∈ W, if first y U then c else 0) = if G U then c else 0 := by
-    intro U c
-    by_cases hU : G U
-    · rw [ite_eq_left hU]
-      have hne : {y ∈ W | y ∈ U}.Nonempty := by
-        obtain ⟨y, hy, hyU⟩ := hU
-        exact ⟨y, mem_filter.2 ⟨hy, hyU⟩⟩
-      set y₀ := {y ∈ W | y ∈ U}.min' hne with hy₀
-      have hmem := mem_filter.1 (min'_mem _ hne)
-      rw [← hy₀] at hmem
-      have hfy : first y₀ U := by
-        refine ⟨hmem.2, fun y' hy' hy'U => ?_⟩
-        rw [mem_Ioo] at hy'
-        have h1 := mem_Ioc.1 hmem.1
-        have hy'W : y' ∈ W := mem_Ioc.2 ⟨hy'.1, hy'.2.le.trans h1.2⟩
-        exact absurd (min'_le _ y' (mem_filter.2 ⟨hy'W, hy'U⟩)) (not_le.2 hy'.2)
-      rw [sum_eq_single y₀]
-      · rw [ite_eq_left hfy]
-      · intro y hy hne'
-        refine ite_eq_right fun h => hne' ?_
-        refine le_antisymm (not_lt.1 fun hlt => ?_) (min'_le _ y (mem_filter.2 ⟨hy, h.1⟩))
-        exact h.2 y₀ (mem_Ioo.2 ⟨(mem_Ioc.1 hmem.1).1, hlt⟩) hfy.1
-      · exact fun h => absurd hmem.1 h
-    · rw [ite_eq_right hU]
-      exact sum_eq_zero fun y hy => ite_eq_right fun h => hU ⟨y, hy, h.1⟩
-  have hright : ∀ y ∈ W, blockAverage q Λ
-        (fun U => if first y U then blockVariance q B f U else 0) S
-      ≤ C * blockAverage q Λ
-        (fun U => if first y U then eastEnergy q (Ioc (z + k - t) (z + n)) f U else 0) S := by
-    intro y hy
-    have hy' := mem_Ioc.1 hy
-    set E := Ioc y (z + k) with hE
-    set B' := Ioc y (z + n) with hB'
-    have hEB : E ∪ B = B' := Ioc_union_Ioc_eq_Ioc hy'.2 (by omega)
-    have hEBd : Disjoint E B := Ioc_disjoint_Ioc_of_le le_rfl
-    have hEΛ : E ⊆ Λ := Ioc_subset_Ioc (by omega) (by omega)
-    have hB'Λ : B' ⊆ Λ := Ioc_subset_Ioc_left (by omega)
-    -- the event depends only on the sites up to `y`
-    have hfirstE : ∀ (Δ : Finset ℕ), (∀ a ∈ Δ, y < a) → ∀ U T : Finset ℕ, T ⊆ Δ →
-        (first y (U \ Δ ∪ T) ↔ first y U) := by
-      intro Δ hΔ U T hT
-      have key : ∀ a ≤ y, (a ∈ U \ Δ ∪ T ↔ a ∈ U) := fun a ha => by
-        have h1 : a ∉ Δ := fun h => by
-          have := hΔ a h
-          omega
-        have h2 : a ∉ T := fun h => h1 (hT h)
-        simp [h1, h2]
-      refine and_congr (key y le_rfl) (forall₂_congr fun a ha => not_congr (key a ?_))
-      exact (mem_Ioo.1 ha).2.le
-    have hEgt : ∀ a ∈ E, y < a := fun a ha => (mem_Ioc.1 ha).1
-    have hB'gt : ∀ a ∈ B', y < a := fun a ha => (mem_Ioc.1 ha).1
-    have hstep : ∀ U, blockAverage q E
-          (fun U => if first y U then blockVariance q B f U else 0) U
-        ≤ C * blockAverage q B'
-          (fun U => if first y U then eastEnergy q B' f U else 0) U := by
-      intro U
-      have hind : ∀ (Δ : Finset ℕ), (∀ a ∈ Δ, y < a) → ∀ g : Finset ℕ → ℝ,
-          blockAverage q Δ (fun V => if first y V then g V else 0) U
-            = if first y U then blockAverage q Δ g U else 0 := by
-        intro Δ hΔ g
-        split_ifs with hU
-        · exact blockAverage_congr fun T hT => ite_eq_left ((hfirstE Δ hΔ U T hT).2 hU)
-        · refine (blockAverage_congr (g := fun _ => 0) fun T hT => ite_eq_right
-            fun h => hU ((hfirstE Δ hΔ U T hT).1 h)).trans (blockAverage_const 0)
-      rw [hind E hEgt, hind B' hB'gt]
-      split_ifs with hU
-      · refine (blockAverage_blockVariance_le hq.le hq1.le hEBd).trans ?_
-        rw [hEB]
-        have hlen : y + (z + n - y) = z + n := by omega
-        have := h (z + n - y) (by omega) y f U hU.1
-        rwa [hlen] at this
-      · rw [mul_zero]
-    calc blockAverage q Λ (fun U => if first y U then blockVariance q B f U else 0) S
-        = blockAverage q Λ (blockAverage q E
-            (fun U => if first y U then blockVariance q B f U else 0)) S :=
-          (blockAverage_blockAverage_of_subset hEΛ _ S).symm
-      _ ≤ blockAverage q Λ (fun U => C * blockAverage q B'
-            (fun U => if first y U then eastEnergy q B' f U else 0) U) S :=
-          blockAverage_mono hq.le hq1.le fun T _ => hstep _
-      _ = C * blockAverage q Λ (fun U => if first y U then eastEnergy q B' f U else 0) S := by
-          rw [blockAverage_const_mul, blockAverage_blockAverage_of_subset hB'Λ]
-      _ ≤ _ := by
-          refine mul_le_mul_of_nonneg_left (blockAverage_mono hq.le hq1.le fun T _ => ?_) hC
-          split_ifs
-          · exact sum_le_sum_of_subset_of_nonneg (Ioc_subset_Ioc_left (by omega)) fun x _ _ => by
-              unfold eastTerm
-              split_ifs
-              exacts [blockVariance_nonneg hq.le hq1.le, le_rfl]
-          · exact le_rfl
-  have hR : blockAverage q Λ (fun U => if G U then blockVariance q B f U else 0) S
-      ≤ C * blockAverage q Λ (eastEnergy q (Ioc (z + k - t) (z + n)) f) S := by
-    have e : (fun U => if G U then blockVariance q B f U else 0)
-        = fun U => ∑ y ∈ W, if first y U then blockVariance q B f U else 0 := by
-      funext U
-      rw [hsum]
-    rw [e, blockAverage_sum]
-    refine (sum_le_sum hright).trans ?_
-    rw [← mul_sum, ← blockAverage_sum]
-    refine mul_le_mul_of_nonneg_left (blockAverage_mono hq.le hq1.le fun T _ => ?_) hC
-    rw [hsum]
-    split_ifs
-    exacts [le_rfl, eastEnergy_nonneg hq.le hq1.le _]
-  -- the sites of the window are counted twice
-  have hsplit : ∀ U, eastEnergy q A f U + eastEnergy q (Ioc (z + k - t) (z + n)) f U
-      = eastEnergy q Λ f U + eastEnergy q W f U := fun U => by
-    have h1 : Ioc (z + k - t) (z + n) = W ∪ B :=
-      (Ioc_union_Ioc_eq_Ioc (by omega) (by omega)).symm
-    have h2 : Disjoint W B := Ioc_disjoint_Ioc_of_le le_rfl
-    simp only [eastEnergy]
-    rw [h1, sum_union h2, ← hABΛ, sum_union hAB]
-    ring
-  rw [div_mul_eq_mul_div, le_div_iff₀ hσ, mul_comm, ← blockAverage_add]
-  simp only [← hsplit]
-  rw [blockAverage_add, mul_add]
-  exact key.trans (add_le_add hleft hR)
 
 /-- **The bisection**, averaged over `t` disjoint positions of the window. -/
 private theorem poincare_bisect (hq : 0 < q) (hq1 : q < 1) {M : ℕ} (ht : 3 ≤ t) (htM : t ^ 3 ≤ M)
@@ -387,7 +71,7 @@ private theorem poincare_bisect (hq : 0 < q) (hq1 : q < 1) {M : ℕ} (ht : 3 ≤
     rw [mem_range] at hj
     obtain ⟨h1, h2⟩ := hcutj j hj
     have h3 : n / 2 ≤ cut j := Nat.le_add_right _ _
-    exact variance_le_cut hq hq1 (by omega) h1 (by omega) (by omega) (by omega) hC h hz
+    exact eastVariance_le_cut hq hq1 (by omega) h1 (by omega) (by omega) (by omega) hC h hz
   have hdisj : (range t : Set ℕ).PairwiseDisjoint W := by
     intro i hi j hj hij
     have key : ∀ i j : ℕ, i < j → Disjoint (W i) (W j) := by
@@ -436,11 +120,11 @@ theorem exists_eastPoincare (hq : 0 < q) (hq1 : q < 1) :
   have hshort : ∀ n, EastPoincare q n (K ^ n) := by
     intro n
     induction n with
-    | zero => exact poincare_zero q
+    | zero => exact eastPoincare_zero q
     | succ n ih =>
       rcases Nat.eq_zero_or_pos n with rfl | hn
-      · exact (poincare_one q).mono_const (by simpa using hK1) hq.le hq1.le
-      · have h := poincare_succ hq hq1 hn (one_le_pow₀ hK1) ih
+      · exact (eastPoincare_one q).mono_const (by simpa using hK1) hq.le hq1.le
+      · have h := eastPoincare_succ hq hq1 hn (one_le_pow₀ hK1) ih
         rwa [← hσ, div_eq_mul_inv, ← hK, ← pow_succ] at h
   -- the scales `M i` and the widths `t i` of the window
   set M : ℕ → ℕ := fun i => Nat.rec 1000 (fun _ a => a + a / 3) i with hM
