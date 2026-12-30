@@ -158,32 +158,15 @@ private theorem roll_modes (k : ℝ) (A B C : ℝ → ℝ) :
   · simp only [rollTemperature, twoModes]
     ring
 
-/-- The derivatives of the fields of the rolls. -/
-private theorem roll_derivs {Pr Ra k : ℝ} {A B C A' B' C' : ℝ → ℝ} {J : Set ℝ} (hJ : IsOpen J)
-    (hA : ∀ t ∈ J, HasDerivAt A (A' t) t) (hB : ∀ t ∈ J, HasDerivAt B (B' t) t)
-    (hC : ∀ t ∈ J, HasDerivAt C (C' t) t) {x : Event} (hx : x 0 ∈ J) :
-    let s := sin (k * x 1); let c := cos (k * x 1)
-    let sz := sin (π * x 3); let cz := cos (π * x 3)
-    let t := x 0
-    (materialDeriv (rollVelocity k A) (fun y => rollVelocity k A y 0) x
-        = -(A' t * π) * s * cz + A t ^ 2 * π ^ 2 * k * s * c
+/-- The acceleration of the fluid in the rolls. -/
+private theorem materialDeriv_rollVelocity {k : ℝ} {A A' : ℝ → ℝ} {J : Set ℝ}
+    (hA : ∀ t ∈ J, HasDerivAt A (A' t) t) {x : Event} (hx : x 0 ∈ J) :
+    materialDeriv (rollVelocity k A) (fun y => rollVelocity k A y 0) x
+        = -(A' (x 0) * π) * sin (k * x 1) * cos (π * x 3)
+          + A (x 0) ^ 2 * π ^ 2 * k * sin (k * x 1) * cos (k * x 1)
       ∧ materialDeriv (rollVelocity k A) (fun y => rollVelocity k A y 2) x
-        = A' t * k * c * sz + A t ^ 2 * k ^ 2 * π * sz * cz)
-    ∧ (spatialLaplacian (fun y => rollVelocity k A y 0) x
-        = (k ^ 2 + π ^ 2) * (A t * π) * s * cz
-      ∧ spatialLaplacian (fun y => rollVelocity k A y 2) x
-        = -(k ^ 2 + π ^ 2) * (A t * k) * c * sz)
-    ∧ (partialDeriv 1 (rollPressure Pr Ra k A B C) x
-        = π * Ra / (k ^ 2 + π ^ 2) * B t * k * s * cz - A t ^ 2 / Pr * π ^ 2 * k * s * c
-      ∧ partialDeriv 2 (rollPressure Pr Ra k A B C) x = 0
-      ∧ partialDeriv 3 (rollPressure Pr Ra k A B C) x
-        = π * Ra / (k ^ 2 + π ^ 2) * B t * π * c * sz - Ra * C t * sin (2 * π * x 3)
-          - A t ^ 2 / Pr * k ^ 2 * π * sz * cz)
-    ∧ heatResidual (rollVelocity k A) (rollTemperature k B C) x
-      = c * sz * (B' t + π * k * A t * C t - k * A t + (k ^ 2 + π ^ 2) * B t)
-        + sin (2 * π * x 3) * (-C' t + π * k * A t * B t / 2 - 4 * π ^ 2 * C t)
-        - π * k * A t * C t * c * sin (3 * π * x 3) := by
-  intro s c sz cz t
+        = A' (x 0) * k * cos (k * x 1) * sin (π * x 3)
+          + A (x 0) ^ 2 * k ^ 2 * π * sin (π * x 3) * cos (π * x 3) := by
   have e0 : (0 : Fin 3).succ = 1 := rfl
   have e1 : (1 : Fin 3).succ = 2 := rfl
   have e2 : (2 : Fin 3).succ = 3 := rfl
@@ -191,12 +174,132 @@ private theorem roll_derivs {Pr Ra k : ℝ} {A B C A' B' C' : ℝ → ℝ} {J : 
   have n03 : (0 : Fin 4) ≠ 3 := by decide
   have n10 : (1 : Fin 4) ≠ 0 := by decide
   have n13 : (1 : Fin 4) ≠ 3 := by decide
+  have n30 : (3 : Fin 4) ≠ 0 := by decide
+  have n31 : (3 : Fin 4) ≠ 1 := by decide
+  obtain ⟨m0, -, m2, -⟩ := roll_modes k A 0 0
+  have zero : ∀ y : ℝ, HasDerivAt (0 : ℝ → ℝ) ((0 : ℝ → ℝ) y) y := fun y => hasDerivAt_const y 0
+  have z0 : HasDerivAt (0 : ℝ → ℝ) ((0 : ℝ → ℝ) (x 0)) (x 0) := zero _
+  have d0 := fun κ => partialDeriv_twoModes (x := x) ((hA _ hx).mul_const π).neg z0
+    (hasDerivAt_sin_mul k) (hasDerivAt_cos_mul π) zero zero κ (p := 0) (q := 0)
+  have d2 := fun κ => partialDeriv_twoModes (x := x) ((hA _ hx).mul_const k) z0
+    (hasDerivAt_cos_mul k) (hasDerivAt_sin_mul π) zero zero κ (p := 0) (q := 0)
+  have e : (fun t => -(A t * π)) = -fun y => A y * π := rfl
+  have u0 : rollVelocity k A x 0 = -(A (x 0) * π) * sin (k * x 1) * cos (π * x 3) := rfl
+  have u1 : rollVelocity k A x 1 = 0 := rfl
+  have u2 : rollVelocity k A x 2 = A (x 0) * k * cos (k * x 1) * sin (π * x 3) := rfl
+  have pyth := sin_sq_add_cos_sq (k * x 1)
+  have pythz := sin_sq_add_cos_sq (π * x 3)
+  refine ⟨?_, ?_⟩
+  · simp only [materialDeriv, Fin.sum_univ_three, e0, e1, e2, m0, e, u0, u1, u2, d0, n01, n03, n10,
+      n13, n30, n31, ite_true, ite_false, zero_add, add_zero, Pi.zero_apply, zero_mul, Pi.neg_apply]
+    linear_combination (A (x 0) ^ 2 * π ^ 2 * k * sin (k * x 1) * cos (k * x 1)) * pythz
+  · simp only [materialDeriv, Fin.sum_univ_three, e0, e1, e2, m2, u0, u1, u2, d2, n01, n03, n10,
+      n13, n30, n31, ite_true, ite_false, zero_add, add_zero, Pi.zero_apply, zero_mul]
+    linear_combination (A (x 0) ^ 2 * π * k ^ 2 * sin (π * x 3) * cos (π * x 3)) * pyth
+
+
+/-- The Laplacian of the velocity of the rolls. -/
+private theorem laplacian_rollVelocity {k : ℝ} {A A' : ℝ → ℝ} {J : Set ℝ} (hJ : IsOpen J)
+    (hA : ∀ t ∈ J, HasDerivAt A (A' t) t) {x : Event} (hx : x 0 ∈ J) :
+    spatialLaplacian (fun y => rollVelocity k A y 0) x
+        = (k ^ 2 + π ^ 2) * (A (x 0) * π) * sin (k * x 1) * cos (π * x 3)
+      ∧ spatialLaplacian (fun y => rollVelocity k A y 2) x
+        = -(k ^ 2 + π ^ 2) * (A (x 0) * k) * cos (k * x 1) * sin (π * x 3) := by
+  obtain ⟨m0, -, m2, -⟩ := roll_modes k A 0 0
+  have hs := hasDerivAt_sin_mul k
+  have hc := hasDerivAt_cos_mul k
+  have hsz := hasDerivAt_sin_mul π
+  have hcz := hasDerivAt_cos_mul π
+  have zero : ∀ y : ℝ, HasDerivAt (0 : ℝ → ℝ) ((0 : ℝ → ℝ) y) y := fun y => hasDerivAt_const y 0
+  have z0 : ∀ t ∈ J, HasDerivAt (0 : ℝ → ℝ) ((0 : ℝ → ℝ) t) t := fun t _ => zero t
+  have hA0 : ∀ t ∈ J, HasDerivAt (fun t => -(A t * π)) (-(A' t * π)) t :=
+    fun t ht => ((hA t ht).mul_const π).neg
+  have hA2 : ∀ t ∈ J, HasDerivAt (fun t => A t * k) (A' t * k) t :=
+    fun t ht => (hA t ht).mul_const k
+  refine ⟨?_, ?_⟩
+  · rw [m0, laplacian_twoModes hJ (p := 0) (q := 0) (p' := 0) (q' := 0) (p'' := 0) (q'' := 0)
+      hA0 z0 hs (fun y => (hc y).const_mul k) hcz (fun z => (hsz z).const_mul (-π)) zero zero
+      zero zero hx]
+    simp only [Pi.zero_apply]
+    ring
+  · rw [m2, laplacian_twoModes hJ (p := 0) (q := 0) (p' := 0) (q' := 0) (p'' := 0) (q'' := 0)
+      hA2 z0 hc (fun y => (hs y).const_mul (-k)) hsz (fun z => (hcz z).const_mul π) zero zero
+      zero zero hx]
+    simp only [Pi.zero_apply]
+    ring
+
+/-- The gradient of the pressure of the rolls. -/
+private theorem partialDeriv_rollPressure {Pr Ra k : ℝ} {A B C A' B' C' : ℝ → ℝ} {J : Set ℝ}
+    (hA : ∀ t ∈ J, HasDerivAt A (A' t) t) (hB : ∀ t ∈ J, HasDerivAt B (B' t) t)
+    (hC : ∀ t ∈ J, HasDerivAt C (C' t) t) {x : Event} (hx : x 0 ∈ J) :
+    partialDeriv 1 (rollPressure Pr Ra k A B C) x
+        = π * Ra / (k ^ 2 + π ^ 2) * B (x 0) * k * sin (k * x 1) * cos (π * x 3)
+          - A (x 0) ^ 2 / Pr * π ^ 2 * k * sin (k * x 1) * cos (k * x 1)
+      ∧ partialDeriv 2 (rollPressure Pr Ra k A B C) x = 0
+      ∧ partialDeriv 3 (rollPressure Pr Ra k A B C) x
+        = π * Ra / (k ^ 2 + π ^ 2) * B (x 0) * π * cos (k * x 1) * sin (π * x 3)
+          - Ra * C (x 0) * sin (2 * π * x 3)
+          - A (x 0) ^ 2 / Pr * k ^ 2 * π * sin (π * x 3) * cos (π * x 3) := by
+  have n10 : (1 : Fin 4) ≠ 0 := by decide
+  have n13 : (1 : Fin 4) ≠ 3 := by decide
   have n20 : (2 : Fin 4) ≠ 0 := by decide
   have n21 : (2 : Fin 4) ≠ 1 := by decide
   have n23 : (2 : Fin 4) ≠ 3 := by decide
   have n30 : (3 : Fin 4) ≠ 0 := by decide
   have n31 : (3 : Fin 4) ≠ 1 := by decide
-  obtain ⟨m0, m1, m2, mθ⟩ := roll_modes k A B C
+  have hs := hasDerivAt_sin_mul k
+  have hc := hasDerivAt_cos_mul k
+  have hsz := hasDerivAt_sin_mul π
+  have hcz := hasDerivAt_cos_mul π
+  have pc : ∀ {f : ℝ → ℝ} {f' : ℝ} (i : Fin 4), HasDerivAt f f' (x i) →
+      HasFDerivAt (fun y : Event => f (y i)) (f' • ContinuousLinearMap.proj (R := ℝ) i) x :=
+    fun i hf => hf.comp_hasFDerivAt x (hasFDerivAt_apply (𝕜 := ℝ) i x)
+  have H : HasFDerivAt (rollPressure Pr Ra k A B C) _ x :=
+    (((((pc 0 ((hB _ hx).const_mul (-(π * Ra / (k ^ 2 + π ^ 2))))).mul (pc 1 (hc _))).mul
+      (pc 3 (hcz _))).add ((((pc 0 ((hC _ hx).const_mul Ra)).mul
+        (pc 3 (hasDerivAt_cos_mul (2 * π) _))).mul_const (2 * π)⁻¹))).sub
+      ((pc 0 (((hA _ hx).pow 2).div_const (2 * Pr))).mul
+        (((pc 1 ((hs _).pow 2)).const_mul (π ^ 2)).add
+          ((pc 3 ((hsz _).pow 2)).const_mul (k ^ 2)))))
+  unfold partialDeriv
+  rw [H.fderiv]
+  simp only [_root_.add_apply, _root_.sub_apply, _root_.smul_apply,
+    ContinuousLinearMap.proj_apply, smul_eq_mul, Pi.mul_apply, Pi.pow_apply, Pi.single_eq_same,
+    Pi.single_eq_of_ne n10.symm, Pi.single_eq_of_ne n13.symm, Pi.single_eq_of_ne n20.symm,
+    Pi.single_eq_of_ne n21.symm, Pi.single_eq_of_ne n23.symm, Pi.single_eq_of_ne n30.symm,
+    Pi.single_eq_of_ne n31.symm]
+  refine ⟨?_, ?_, ?_⟩
+  · push_cast
+    ring
+  · ring
+  · have := pi_pos.ne'
+    have s2 : sin (2 * π * x 3) = 2 * sin (π * x 3) * cos (π * x 3) := by
+      rw [mul_assoc, sin_two_mul]
+    rw [s2]
+    push_cast
+    field_simp
+    ring
+
+/-- The residual of the equation of heat for the rolls. -/
+private theorem heatResidual_roll {k : ℝ} {A B C B' C' : ℝ → ℝ} {J : Set ℝ} (hJ : IsOpen J)
+    (hB : ∀ t ∈ J, HasDerivAt B (B' t) t)
+    (hC : ∀ t ∈ J, HasDerivAt C (C' t) t) {x : Event} (hx : x 0 ∈ J) :
+    heatResidual (rollVelocity k A) (rollTemperature k B C) x
+      = cos (k * x 1) * sin (π * x 3)
+          * (B' (x 0) + π * k * A (x 0) * C (x 0) - k * A (x 0) + (k ^ 2 + π ^ 2) * B (x 0))
+        + sin (2 * π * x 3)
+          * (-C' (x 0) + π * k * A (x 0) * B (x 0) / 2 - 4 * π ^ 2 * C (x 0))
+        - π * k * A (x 0) * C (x 0) * cos (k * x 1) * sin (3 * π * x 3) := by
+  have e0 : (0 : Fin 3).succ = 1 := rfl
+  have e1 : (1 : Fin 3).succ = 2 := rfl
+  have e2 : (2 : Fin 3).succ = 3 := rfl
+  have n01 : (0 : Fin 4) ≠ 1 := by decide
+  have n03 : (0 : Fin 4) ≠ 3 := by decide
+  have n10 : (1 : Fin 4) ≠ 0 := by decide
+  have n13 : (1 : Fin 4) ≠ 3 := by decide
+  have n30 : (3 : Fin 4) ≠ 0 := by decide
+  have n31 : (3 : Fin 4) ≠ 1 := by decide
+  obtain ⟨-, -, -, mθ⟩ := roll_modes k A B C
   have hs := hasDerivAt_sin_mul k
   have hc := hasDerivAt_cos_mul k
   have hsz := hasDerivAt_sin_mul π
@@ -205,89 +308,31 @@ private theorem roll_derivs {Pr Ra k : ℝ} {A B C A' B' C' : ℝ → ℝ} {J : 
   have zero : ∀ y : ℝ, HasDerivAt (0 : ℝ → ℝ) ((0 : ℝ → ℝ) y) y := fun y => hasDerivAt_const y 0
   have one : ∀ y : ℝ, HasDerivAt (fun _ : ℝ => (1 : ℝ)) ((0 : ℝ → ℝ) y) y :=
     fun y => hasDerivAt_const y 1
-  have hA0 : ∀ t ∈ J, HasDerivAt (fun t => -(A t * π)) (-(A' t * π)) t :=
-    fun t ht => ((hA t ht).mul_const π).neg
-  have hA2 : ∀ t ∈ J, HasDerivAt (fun t => A t * k) (A' t * k) t :=
-    fun t ht => (hA t ht).mul_const k
   have hC0 : ∀ t ∈ J, HasDerivAt (fun t => -C t) (-C' t) t := fun t ht => (hC t ht).neg
-  have z0 : ∀ t ∈ J, HasDerivAt (0 : ℝ → ℝ) ((0 : ℝ → ℝ) t) t := fun t _ => zero t
-  have d0 := fun κ => partialDeriv_twoModes (hA0 _ hx) (z0 _ hx) hs hcz zero zero κ
-    (q := 0) (p := 0)
-  have d2 := fun κ => partialDeriv_twoModes (hA2 _ hx) (z0 _ hx) hc hsz zero zero κ
-    (q := 0) (p := 0)
   have dθ := fun κ => partialDeriv_twoModes (hB _ hx) (hC0 _ hx) hc hsz one h2z κ
     (p := fun _ => 1) (q := fun z => sin (2 * π * z))
-  have u0 : rollVelocity k A x 0 = -(A t * π) * s * cz := rfl
+  have u0 : rollVelocity k A x 0 = -(A (x 0) * π) * sin (k * x 1) * cos (π * x 3) := rfl
   have u1 : rollVelocity k A x 1 = 0 := rfl
-  have u2 : rollVelocity k A x 2 = A t * k * c * sz := rfl
-  have pyth : s ^ 2 + c ^ 2 = 1 := sin_sq_add_cos_sq _
-  have pythz : sz ^ 2 + cz ^ 2 = 1 := sin_sq_add_cos_sq _
-  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩
-  · simp only [materialDeriv, Fin.sum_univ_three, e0, e1, e2, m0, u0, u1, u2, d0, n01, n03, n10,
-      n13, n30, n31, ite_true, ite_false, zero_add, add_zero, Pi.zero_apply, zero_mul, s, c,
-      sz, cz, t]
-    linear_combination (A (x 0) ^ 2 * π ^ 2 * k * sin (k * x 1) * cos (k * x 1)) * pythz
-  · simp only [materialDeriv, Fin.sum_univ_three, e0, e1, e2, m2, u0, u1, u2, d2, n01, n03, n10,
-      n13, n30, n31, ite_true, ite_false, zero_add, add_zero, Pi.zero_apply, zero_mul, s, c,
-      sz, cz, t]
-    linear_combination (A (x 0) ^ 2 * π * k ^ 2 * sin (π * x 3) * cos (π * x 3)) * pyth
-  · rw [m0, laplacian_twoModes hJ (p := 0) (q := 0) (p' := 0) (q' := 0) (p'' := 0) (q'' := 0)
-      hA0 z0 hs (fun y => (hc y).const_mul k) hcz (fun z => (hsz z).const_mul (-π)) zero zero
-      zero zero hx]
-    simp only [s, cz, t, Pi.zero_apply]
-    ring
-  · rw [m2, laplacian_twoModes hJ (p := 0) (q := 0) (p' := 0) (q' := 0) (p'' := 0) (q'' := 0)
-      hA2 z0 hc (fun y => (hs y).const_mul (-k)) hsz (fun z => (hcz z).const_mul π) zero zero
-      zero zero hx]
-    simp only [c, sz, t, Pi.zero_apply]
-    ring
-  · have pc : ∀ {f : ℝ → ℝ} {f' : ℝ} (i : Fin 4), HasDerivAt f f' (x i) →
-        HasFDerivAt (fun y : Event => f (y i)) (f' • ContinuousLinearMap.proj (R := ℝ) i) x :=
-      fun i hf => hf.comp_hasFDerivAt x (hasFDerivAt_apply (𝕜 := ℝ) i x)
-    have H : HasFDerivAt (rollPressure Pr Ra k A B C) _ x :=
-      (((((pc 0 ((hB _ hx).const_mul (-(π * Ra / (k ^ 2 + π ^ 2))))).mul (pc 1 (hc _))).mul
-        (pc 3 (hcz _))).add ((((pc 0 ((hC _ hx).const_mul Ra)).mul
-          (pc 3 (hasDerivAt_cos_mul (2 * π) _))).mul_const (2 * π)⁻¹))).sub
-        ((pc 0 (((hA _ hx).pow 2).div_const (2 * Pr))).mul
-          (((pc 1 ((hs _).pow 2)).const_mul (π ^ 2)).add
-            ((pc 3 ((hsz _).pow 2)).const_mul (k ^ 2)))))
-    unfold partialDeriv
-    rw [H.fderiv]
-    simp only [_root_.add_apply, _root_.sub_apply, _root_.smul_apply,
-      ContinuousLinearMap.proj_apply, smul_eq_mul, Pi.mul_apply, Pi.pow_apply, Pi.single_eq_same,
-      Pi.single_eq_of_ne n10.symm, Pi.single_eq_of_ne n13.symm, Pi.single_eq_of_ne n20.symm,
-      Pi.single_eq_of_ne n21.symm, Pi.single_eq_of_ne n23.symm, Pi.single_eq_of_ne n30.symm,
-      Pi.single_eq_of_ne n31.symm, s, c, sz, cz, t]
-    refine ⟨?_, ?_, ?_⟩
-    · push_cast
-      ring
-    · ring
-    · have := pi_pos.ne'
-      have s2 : sin (2 * π * x 3) = 2 * sin (π * x 3) * cos (π * x 3) := by
-        rw [mul_assoc, sin_two_mul]
-      rw [s2]
-      push_cast
-      field_simp
-      ring
-  · have s2 : sin (2 * π * x 3) = 2 * sz * cz := by rw [mul_assoc, sin_two_mul]
-    have c2 : cos (2 * π * x 3) = cz ^ 2 - sz ^ 2 := by rw [mul_assoc, cos_two_mul']
-    have s3 : sin (3 * π * x 3) = sz * (cz ^ 2 - sz ^ 2) + cz * (2 * sz * cz) := by
-      rw [show 3 * π * x 3 = π * x 3 + 2 * π * x 3 by ring, sin_add, s2, c2]
-    have lap := laplacian_twoModes hJ (p := fun _ => 1) (q := fun z => sin (2 * π * z))
-      (p' := 0) (p'' := 0) hB hC0 hc (fun y => (hs y).const_mul (-k)) hsz
-      (fun z => (hcz z).const_mul π) one zero h2z
-      (fun z => (hasDerivAt_cos_mul (2 * π) z).const_mul (2 * π)) hx
-    rw [← mθ] at lap
-    unfold heatResidual
-    rw [lap]
-    simp only [materialDeriv, mθ, Fin.sum_univ_three, e0, e1, e2, u0, u1, u2, dθ, n01, n03, n10,
-      n13, n30, n31, ite_true, ite_false, zero_add, add_zero, Pi.zero_apply, zero_mul, mul_zero,
-      s, c, sz, cz, t]
-    rw [s3, s2, c2]
-    simp only [sz, cz]
-    linear_combination (π * k * A (x 0) * B (x 0) * sin (π * x 3) * cos (π * x 3)) * pyth
-      + (π * k * A (x 0) * C (x 0) * cos (k * x 1) * sin (π * x 3))
-        * (sin_sq_add_cos_sq (π * x 3))
+  have u2 : rollVelocity k A x 2 = A (x 0) * k * cos (k * x 1) * sin (π * x 3) := rfl
+  have pyth := sin_sq_add_cos_sq (k * x 1)
+  have s2 : sin (2 * π * x 3) = 2 * sin (π * x 3) * cos (π * x 3) := by rw [mul_assoc, sin_two_mul]
+  have c2 : cos (2 * π * x 3) = cos (π * x 3) ^ 2 - sin (π * x 3) ^ 2 := by rw [mul_assoc, cos_two_mul']
+  have s3 : sin (3 * π * x 3) = sin (π * x 3) * (cos (π * x 3) ^ 2 - sin (π * x 3) ^ 2)
+        + cos (π * x 3) * (2 * sin (π * x 3) * cos (π * x 3)) := by
+    rw [show 3 * π * x 3 = π * x 3 + 2 * π * x 3 by ring, sin_add, s2, c2]
+  have lap := laplacian_twoModes hJ (p := fun _ => 1) (q := fun z => sin (2 * π * z))
+    (p' := 0) (p'' := 0) hB hC0 hc (fun y => (hs y).const_mul (-k)) hsz
+    (fun z => (hcz z).const_mul π) one zero h2z
+    (fun z => (hasDerivAt_cos_mul (2 * π) z).const_mul (2 * π)) hx
+  rw [← mθ] at lap
+  unfold heatResidual
+  rw [lap]
+  simp only [materialDeriv, mθ, Fin.sum_univ_three, e0, e1, e2, u0, u1, u2, dθ, n01, n03, n10,
+    n13, n30, n31, ite_true, ite_false, zero_add, add_zero, Pi.zero_apply, zero_mul, mul_zero]
+  rw [s3, s2, c2]
+  linear_combination (π * k * A (x 0) * B (x 0) * sin (π * x 3) * cos (π * x 3)) * pyth
+    + (π * k * A (x 0) * C (x 0) * cos (k * x 1) * sin (π * x 3))
+      * (sin_sq_add_cos_sq (π * x 3))
 
 /-- **The momentum of the rolls**: with the pressure `rollPressure` all three equations of motion
 hold everywhere at the times of the open set `J` iff `A' = Pr (Ra k B/a² − a² A)`. -/
@@ -315,8 +360,10 @@ theorem roll_momentum_iff {Pr Ra k : ℝ} (hPr : Pr ≠ 0) (hk : k ≠ 0) {A B C
         = E / Pr * (![-(π * sin (k * x 1) * cos (π * x 3)), 0,
             k * cos (k * x 1) * sin (π * x 3)] : Fin 3 → ℝ) i := by
     intro x hx i
-    have h := roll_derivs (Pr := Pr) (Ra := Ra) (k := k) hJ hA hB hC (x := x) (hx ▸ ht)
-    obtain ⟨⟨m0, m2⟩, ⟨l0, l2⟩, ⟨p1, p2, p3⟩, -⟩ := h
+    obtain ⟨m0, m2⟩ := materialDeriv_rollVelocity (k := k) hA (x := x) (hx ▸ ht)
+    obtain ⟨l0, l2⟩ := laplacian_rollVelocity (k := k) hJ hA (x := x) (hx ▸ ht)
+    obtain ⟨p1, p2, p3⟩ := partialDeriv_rollPressure (Pr := Pr) (Ra := Ra) (k := k) hA hB hC
+      (x := x) (hx ▸ ht)
     fin_cases i
     · simp only [Fin.zero_eta, Matrix.cons_val_zero, e0]
       rw [m0, p1, l0, hE, hx]
@@ -355,8 +402,8 @@ theorem roll_momentum_iff {Pr Ra k : ℝ} (hPr : Pr ≠ 0) (hk : k ≠ 0) {A B C
 /-- **The heat of the rolls**: the equation of heat holds up to the single term
 `−πkAC cos kx₁ sin 3πx₃` everywhere at the time `t` iff
 `B' = kA − a²B − πkAC` and `C' = πkAB/2 − 4π²C`. -/
-theorem roll_heat_iff {k : ℝ} (hk : k ≠ 0) {A B C A' B' C' : ℝ → ℝ} {J : Set ℝ} (hJ : IsOpen J)
-    (hA : ∀ t ∈ J, HasDerivAt A (A' t) t) (hB : ∀ t ∈ J, HasDerivAt B (B' t) t)
+theorem roll_heat_iff {k : ℝ} (hk : k ≠ 0) {A B C B' C' : ℝ → ℝ} {J : Set ℝ} (hJ : IsOpen J)
+    (hB : ∀ t ∈ J, HasDerivAt B (B' t) t)
     (hC : ∀ t ∈ J, HasDerivAt C (C' t) t) {t : ℝ} (ht : t ∈ J) :
     (∀ x : Event, x 0 = t → heatResidual (rollVelocity k A) (rollTemperature k B C) x
         = -(π * k * A t * C t * cos (k * x 1) * sin (3 * π * x 3)))
@@ -367,8 +414,7 @@ theorem roll_heat_iff {k : ℝ} (hk : k ≠ 0) {A B C A' B' C' : ℝ → ℝ} {J
           * (B' t + π * k * A t * C t - k * A t + (k ^ 2 + π ^ 2) * B t)
         + sin (2 * π * x 3) * (-C' t + π * k * A t * B t / 2 - 4 * π ^ 2 * C t)
         - π * k * A t * C t * cos (k * x 1) * sin (3 * π * x 3) := fun x hx => by
-    have h := roll_derivs (Pr := 1) (Ra := 0) (k := k) hJ hA hB hC (x := x) (hx ▸ ht)
-    rw [h.2.2.2, hx]
+    rw [heatResidual_roll hJ hB hC (hx ▸ ht), hx]
   constructor
   · intro h
     have x1 : ∀ a b : ℝ, (![t, a, 0, b] : Event) 1 = a := fun _ _ => rfl
@@ -483,7 +529,7 @@ theorem roll_of_isLorenzSolution {Pr Ra k : ℝ} (hPr : Pr ≠ 0) (hRa : Ra ≠ 
     simp only [A, B]
     rw [hRa']
     field_simp)
-  have heat := (roll_heat_iff hk isOpen_Ioi hA hB hC (t := x 0) hx).2 (by
+  have heat := (roll_heat_iff hk isOpen_Ioi hB hC (t := x 0) hx).2 (by
     constructor
     · change _ = k * A (x 0) - a2 * B (x 0) - π * k * A (x 0) * C (x 0)
       simp only [A, B, C]
