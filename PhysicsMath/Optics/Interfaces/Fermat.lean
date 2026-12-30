@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.SqrtSqAdd
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -50,26 +51,7 @@ theorem travelTime_lt_space (h : w ≠ 0) :
   · exact Real.sqrt_lt_sqrt (by positivity) (by simpa using hw)
   · exact Real.sqrt_lt_sqrt (by positivity) (by simpa using hw)
 
-theorem hasDerivAt_sqrt_sq_add {h : ℝ} (hh : h ≠ 0) (s : ℝ) :
-    HasDerivAt (fun x => √(x ^ 2 + h ^ 2)) (s / √(s ^ 2 + h ^ 2)) s := by
-  have hpos : 0 < s ^ 2 + h ^ 2 := by positivity
-  refine (((hasDerivAt_pow 2 s).add_const (h ^ 2)).sqrt hpos.ne').congr_deriv ?_
-  have := (Real.sqrt_pos.2 hpos).ne'
-  push_cast
-  field_simp
-
-theorem strictMono_div_sqrt {h : ℝ} (hh : h ≠ 0) :
-    StrictMono fun s : ℝ => s / √(s ^ 2 + h ^ 2) := by
-  have hpos : ∀ s : ℝ, 0 < s ^ 2 + h ^ 2 := fun s => by positivity
-  refine strictMono_of_deriv_pos fun s => ?_
-  have hr := Real.sqrt_pos.2 (hpos s)
-  have hd := (hasDerivAt_id s).div (hasDerivAt_sqrt_sq_add hh s) hr.ne'
-  change 0 < deriv (id / fun x => √(x ^ 2 + h ^ 2)) s
-  rw [hd.deriv]
-  refine div_pos ?_ (pow_pos hr 2)
-  have h2 : s * (s / √(s ^ 2 + h ^ 2)) = s ^ 2 / √(s ^ 2 + h ^ 2) := by ring
-  rw [id, one_mul, h2, sub_pos, div_lt_iff₀ hr, Real.mul_self_sqrt (hpos s).le]
-  exact lt_add_of_pos_right _ (by positivity)
+export PhysicsMath.Mathematics (hasDerivAt_sqrt_sq_add strictMono_div_sqrt)
 
 /-- The derivative of the travel time with respect to the crossing point. -/
 noncomputable def travelTimeDeriv (M₁ M₂ : Medium) (h₁ h₂ d s : ℝ) : ℝ :=

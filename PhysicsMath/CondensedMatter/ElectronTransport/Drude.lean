@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.EuclideanCross
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.Normed.Operator.Mul
@@ -55,8 +56,7 @@ namespace PhysicsMath.CondensedMatter.ElectronTransport
 /-- Vectors of space, for the wave number, the velocity and the fields. -/
 abbrev Vec3 : Type := EuclideanSpace ℝ (Fin 3)
 
-/-- The vector product. -/
-noncomputable def cross (a b : Vec3) : Vec3 := WithLp.toLp 2 (crossProduct a.ofLp b.ofLp)
+export PhysicsMath.Mathematics (cross)
 
 theorem inner_cross_self (a b : Vec3) : ⟪a, cross a b⟫ = 0 := by
   rw [cross, PiLp.inner_apply]
