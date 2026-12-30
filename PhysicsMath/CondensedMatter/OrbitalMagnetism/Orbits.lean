@@ -68,7 +68,8 @@ structure IsMagneticOrbit (ħ e B : ℝ) (ε : ℝ × ℝ → ℝ) (k : ℝ → 
 
 variable {ħ e B : ℝ} {ε : ℝ × ℝ → ℝ} {k x : ℝ → ℝ × ℝ}
 
-private theorem clm_prod (L : ℝ × ℝ →L[ℝ] ℝ) (a b : ℝ) : L (a, b) = a * L (1, 0) + b * L (0, 1) := by
+private theorem clm_prod (L : ℝ × ℝ →L[ℝ] ℝ) (a b : ℝ) :
+    L (a, b) = a * L (1, 0) + b * L (0, 1) := by
   have h : ((a, b) : ℝ × ℝ) = a • (1, 0) + b • (0, 1) := by simp
   rw [h, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
 

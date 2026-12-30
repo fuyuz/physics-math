@@ -200,7 +200,8 @@ theorem tendsto_chain_current_no_collisions (ha : 0 < a) (he : e ≠ 0) (hħ : �
     Tendsto (fun τ => chainCurrent e t a ħ τ E f₀) atTop (𝓝 0) := by
   set c := e * E * a / ħ with hc
   have c0 : c ≠ 0 := div_ne_zero (mul_ne_zero (mul_ne_zero he hE) ha.ne') hħ
-  have lim : Tendsto (fun τ : ℝ => (c * τ)⁻¹ / ((c * τ)⁻¹ ^ 2 + 1)) atTop (𝓝 (0 / (0 ^ 2 + 1))) := by
+  have lim : Tendsto (fun τ : ℝ => (c * τ)⁻¹ / ((c * τ)⁻¹ ^ 2 + 1)) atTop
+      (𝓝 (0 / (0 ^ 2 + 1))) := by
     have h : Tendsto (fun τ : ℝ => (c * τ)⁻¹) atTop (𝓝 0) := by
       simp only [mul_inv]
       simpa using tendsto_inv_atTop_zero.const_mul c⁻¹
