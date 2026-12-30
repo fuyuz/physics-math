@@ -20,8 +20,8 @@ describes the reservoirs) and a band that is much wider than the window between 
 functions (`tendsto_intervalIntegral_landauerCurrent`).
 
 Not covered: interactions of the electrons; inelastic scattering; the voltage drop inside the
-conductor, and any dependence of `𝒯` on the voltage or the temperature; Onsager's symmetry of the
-thermoelectric coefficients.
+conductor, and any dependence of `𝒯` on the voltage or the temperature. For the thermoelectric
+coefficients and engines see `Thermoelectric/`.
 
 ## Main definitions
 - `landauerCurrent`, `heatCurrent`, `entropyProduction`, `contactNoise`
