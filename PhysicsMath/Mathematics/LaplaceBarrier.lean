@@ -34,6 +34,129 @@ private theorem tendsto_exp_neg_div_div {η : ℝ} (hη : 0 < η) :
   refine h.congr fun T => ?_
   rw [Function.comp_apply, Real.rpow_one, div_eq_inv_mul (Real.exp _), div_eq_mul_inv (-η)]
 
+/-- Away from the maximum at `(x_M, x_m)` the difference `U y - U z` over the triangle stays a
+fixed amount below its largest value. -/
+private theorem exists_gap {δ : ℝ} (hUc : Continuous U) (ha : a ≤ xm) (hmM : xm < xM)
+    (hb : xM ≤ b) (hδ : 0 < δ) (hδM : δ < (xM - xm) / 2)
+    (hmax : ∀ y z, a ≤ z → z ≤ y → y ≤ b → xm ≤ y → (y, z) ≠ (xM, xm) →
+      U y - U z < U xM - U xm) :
+    ∃ η > 0, ∀ y ∈ Icc xm b, ∀ z ∈ Icc a y,
+      (δ ≤ |y - xM| ∨ δ ≤ |z - xm|) → U y - U z ≤ U xM - U xm - η := by
+  set S : Set (ℝ × ℝ) := (Icc xm b ×ˢ Icc a b) ∩ {q | q.2 ≤ q.1}
+    ∩ {q | δ ≤ |q.1 - xM| ∨ δ ≤ |q.2 - xm|} with hS
+  have hScpt : IsCompact S := by
+    refine ((isCompact_Icc.prod isCompact_Icc).inter_right
+      (isClosed_le continuous_snd continuous_fst)).inter_right ?_
+    exact (isClosed_le continuous_const (continuous_fst.sub continuous_const).abs).union
+      (isClosed_le continuous_const (continuous_snd.sub continuous_const).abs)
+  have hne : S.Nonempty := by
+    refine ⟨(xm, xm), ⟨⟨⟨⟨le_rfl, by linarith⟩, ha, by linarith⟩, le_refl xm⟩, Or.inl ?_⟩⟩
+    have h : δ ≤ |xm - xM| := by
+      rw [abs_of_neg (sub_neg.2 hmM)]
+      linarith
+    exact h
+  obtain ⟨q, hq, hqmax⟩ := hScpt.exists_isMaxOn hne (f := fun q => U q.1 - U q.2)
+    ((hUc.comp continuous_fst).sub (hUc.comp continuous_snd)).continuousOn
+  have hlt : U q.1 - U q.2 < U xM - U xm := by
+    refine hmax q.1 q.2 hq.1.1.2.1 hq.1.2 hq.1.1.1.2 hq.1.1.1.1 fun h => ?_
+    rw [Prod.mk.injEq] at h
+    have h2 : δ ≤ |q.1 - xM| ∨ δ ≤ |q.2 - xm| := hq.2
+    rw [h.1, h.2, sub_self, sub_self, abs_zero, or_self] at h2
+    exact h2.not_gt hδ
+  refine ⟨_, sub_pos.2 hlt, fun y hy z hz h => ?_⟩
+  have hmem : (y, z) ∈ S := ⟨⟨⟨hy, hz.1, hz.2.trans hy.2⟩, hz.2⟩, h⟩
+  have h' : U y - U z ≤ U q.1 - U q.2 := hqmax hmem
+  linarith
+
+/-- The iterated integral over the triangle `a < z ≤ y`, `y ∈ (c, d]`, is an integral over a set
+of the plane. -/
+private theorem setIntegral_triangle {F : ℝ × ℝ → ℝ} {c d : ℝ} (ha : a ≤ c) (hcd : c ≤ d)
+    (hF : IntegrableOn F {q | q.1 ∈ Ioc c d ∧ q.2 ∈ Ioc a q.1}) :
+    ∫ q in {q : ℝ × ℝ | q.1 ∈ Ioc c d ∧ q.2 ∈ Ioc a q.1}, F q
+      = ∫ y in c..d, ∫ z in a..y, F (y, z) := by
+  set S : Set (ℝ × ℝ) := {q | q.1 ∈ Ioc c d ∧ q.2 ∈ Ioc a q.1} with hS
+  have hSm : MeasurableSet S :=
+    (measurable_fst measurableSet_Ioc).inter
+      ((measurableSet_lt measurable_const measurable_snd).inter
+        (measurableSet_le measurable_snd measurable_fst))
+  have h : ∀ y, ∫ z, S.indicator F (y, z)
+      = (Ioc c d).indicator (fun y => ∫ z in a..y, F (y, z)) y := by
+    intro y
+    by_cases hy : y ∈ Ioc c d
+    · rw [indicator_of_mem hy, intervalIntegral.integral_of_le (ha.trans hy.1.le),
+        ← integral_indicator measurableSet_Ioc]
+      congr 1
+      funext z
+      by_cases hz : z ∈ Ioc a y
+      · rw [indicator_of_mem (show (y, z) ∈ S from ⟨hy, hz⟩), indicator_of_mem hz]
+      · rw [indicator_of_notMem (show (y, z) ∉ S from fun h => hz h.2),
+          indicator_of_notMem hz]
+    · rw [indicator_of_notMem hy]
+      exact integral_eq_zero_of_ae (ae_of_all _ fun z => indicator_of_notMem
+        (show (y, z) ∉ S from fun h => hy h.1) _)
+  rw [← integral_indicator hSm, Measure.volume_eq_prod,
+    integral_prod _ ((integrable_indicator_iff hSm).2 hF)]
+  simp only [h]
+  rw [integral_indicator measurableSet_Ioc, intervalIntegral.integral_of_le hcd]
+
+/-- What is left of the double integral after the product of the two integrals near the maximum
+and near the minimum is exponentially smaller. -/
+private theorem norm_integral_sub_mul_le {δ η T : ℝ} (hUc : Continuous U) (hT : 0 < T)
+    (hδ : 0 < δ) (hδm : δ < xm - a) (hδM : δ < (xM - xm) / 2) (hδb : δ < b - xM)
+    (hgap : ∀ y ∈ Icc xm b, ∀ z ∈ Icc a y,
+      (δ ≤ |y - xM| ∨ δ ≤ |z - xm|) → U y - U z ≤ U xM - U xm - η) :
+    ‖(∫ y in xm..b, ∫ z in a..y, Real.exp ((U y - U z) / T))
+        - (∫ y in (xM - δ)..(xM + δ), Real.exp (U y / T))
+          * ∫ z in (xm - δ)..(xm + δ), Real.exp (-U z / T)‖
+      ≤ (b - a) * (b - xm) * Real.exp ((U xM - U xm - η) / T) := by
+  have hab : a ≤ b := by linarith
+  have hmb : xm ≤ b := by linarith
+  -- the double integral over the triangle, and the product over a box inside it
+  set F : ℝ × ℝ → ℝ := fun q => Real.exp ((U q.1 - U q.2) / T) with hF
+  set S : Set (ℝ × ℝ) := {q | q.1 ∈ Ioc xm b ∧ q.2 ∈ Ioc a q.1} with hS
+  set B := Ioc (xM - δ) (xM + δ) ×ˢ Ioc (xm - δ) (xm + δ) with hB
+  have hSsub : S ⊆ Ioc xm b ×ˢ Ioc a b := fun q hq => ⟨hq.1, hq.2.1, hq.2.2.trans hq.1.2⟩
+  have hBS : B ⊆ S := fun q hq => by
+    obtain ⟨⟨h1, h2⟩, h3, h4⟩ := hq
+    exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
+  have hbox : volume (Ioc xm b ×ˢ Ioc a b) < ⊤ := by
+    rw [Measure.volume_eq_prod, Measure.prod_prod]
+    exact ENNReal.mul_lt_top measure_Ioc_lt_top measure_Ioc_lt_top
+  have hFc : Continuous F :=
+    (((hUc.comp continuous_fst).sub (hUc.comp continuous_snd)).div_const T).rexp
+  have hFi : IntegrableOn F S :=
+    (hFc.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+      (hSsub.trans (prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self))
+  have hI : ∫ q in S, F q = ∫ y in xm..b, ∫ z in a..y, Real.exp ((U y - U z) / T) :=
+    setIntegral_triangle (by linarith) hmb hFi
+  have hPQ : ∫ q in B, F q = (∫ y in (xM - δ)..(xM + δ), Real.exp (U y / T))
+      * ∫ z in (xm - δ)..(xm + δ), Real.exp (-U z / T) := by
+    rw [intervalIntegral.integral_of_le (by linarith),
+      intervalIntegral.integral_of_le (by linarith), ← setIntegral_prod_mul,
+      ← Measure.volume_eq_prod]
+    refine setIntegral_congr_fun (measurableSet_Ioc.prod measurableSet_Ioc) fun q _ => ?_
+    simp only [hF]
+    rw [← Real.exp_add]
+    congr 1
+    ring
+  have hvol : volume.real (S \ B) ≤ (b - a) * (b - xm) := by
+    refine (measureReal_mono (sdiff_subset.trans hSsub) hbox.ne).trans_eq ?_
+    rw [Measure.volume_eq_prod, measureReal_prod_prod, Real.volume_real_Ioc_of_le hmb,
+      Real.volume_real_Ioc_of_le hab, mul_comm]
+  rw [← hI, ← hPQ, ← setIntegral_sdiff (measurableSet_Ioc.prod measurableSet_Ioc) hFi hBS,
+    mul_comm ((b - a) * (b - xm))]
+  refine (norm_setIntegral_le_of_norm_le_const
+    ((measure_mono (sdiff_subset.trans hSsub)).trans_lt hbox) fun q hq => ?_).trans
+    (mul_le_mul_of_nonneg_left hvol (Real.exp_pos _).le)
+  obtain ⟨⟨hy, hz⟩, hqB⟩ := hq
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp]
+  refine div_le_div_of_nonneg_right (hgap q.1 (Ioc_subset_Icc_self hy) q.2
+    (Ioc_subset_Icc_self hz) ?_) hT.le
+  by_contra h
+  rw [not_or, not_le, not_le, abs_lt, abs_lt] at h
+  exact hqB ⟨⟨by linarith [h.1.1], by linarith [h.1.2]⟩,
+    by linarith [h.2.1], by linarith [h.2.2]⟩
+
 /-- **Laplace's method for a barrier**: if `U(y) - U(z)` over `a ≤ z ≤ y ≤ b`, `x_m ≤ y`, is
 largest only for `(y, z) = (x_M, x_m)`, then
 `∫_{x_m}^b ∫_a^y e^{(U y - U z)/T} ~ (2πT/√(U''(x_m) |U''(x_M)|)) e^{(U x_M - U x_m)/T}`. -/
@@ -89,109 +212,12 @@ theorem isEquivalent_integral_integral_exp_sub (hU : ContDiff ℝ 2 U) (ha : a <
     rw [← hsqrt, ← hexp]
     ring
   -- the pairs away from `(x_M, x_m)`
-  obtain ⟨η, hη, hgap⟩ : ∃ η > 0, ∀ y ∈ Icc xm b, ∀ z ∈ Icc a y,
-      (δ ≤ |y - xM| ∨ δ ≤ |z - xm|) → U y - U z ≤ U xM - U xm - η := by
-    set S : Set (ℝ × ℝ) := (Icc xm b ×ˢ Icc a b) ∩ {q | q.2 ≤ q.1}
-      ∩ {q | δ ≤ |q.1 - xM| ∨ δ ≤ |q.2 - xm|} with hS
-    have hScpt : IsCompact S := by
-      refine ((isCompact_Icc.prod isCompact_Icc).inter_right
-        (isClosed_le continuous_snd continuous_fst)).inter_right ?_
-      exact (isClosed_le continuous_const (continuous_fst.sub continuous_const).abs).union
-        (isClosed_le continuous_const (continuous_snd.sub continuous_const).abs)
-    have hne : S.Nonempty := by
-      refine ⟨(xm, xm), ⟨⟨⟨⟨le_rfl, by linarith⟩, ha.le, by linarith⟩, show xm ≤ xm from le_rfl⟩,
-        Or.inl ?_⟩⟩
-      change δ ≤ |xm - xM|
-      rw [abs_of_neg (sub_neg.2 hmM)]
-      linarith
-    obtain ⟨q, hq, hqmax⟩ := hScpt.exists_isMaxOn hne (f := fun q => U q.1 - U q.2)
-      ((hUc.comp continuous_fst).sub (hUc.comp continuous_snd)).continuousOn
-    have hlt : U q.1 - U q.2 < U xM - U xm := by
-      refine hmax q.1 q.2 hq.1.1.2.1 hq.1.2 hq.1.1.1.2 hq.1.1.1.1 fun h => ?_
-      rw [Prod.mk.injEq] at h
-      have h2 := hq.2
-      change δ ≤ |q.1 - xM| ∨ δ ≤ |q.2 - xm| at h2
-      rw [h.1, h.2, sub_self, sub_self, abs_zero, or_self] at h2
-      exact h2.not_gt hδ
-    refine ⟨_, sub_pos.2 hlt, fun y hy z hz h => ?_⟩
-    have hmem : (y, z) ∈ S := ⟨⟨⟨hy, hz.1, hz.2.trans hy.2⟩, hz.2⟩, h⟩
-    have h' : U y - U z ≤ U q.1 - U q.2 := hqmax hmem
-    linarith
+  obtain ⟨η, hη, hgap⟩ := exists_gap hUc ha.le hmM hb.le hδ hδM hmax
   set R : ℝ → ℝ := fun T => (∫ y in xm..b, ∫ z in a..y, Real.exp ((U y - U z) / T)) - P T * Q T
     with hR
   have hRbound : ∀ T, 0 < T → ‖R T‖
-      ≤ (b - a) * (b - xm) * Real.exp ((U xM - U xm - η) / T) := by
-    intro T hT
-    -- the double integral over the triangle, and the product over a box inside it
-    set F : ℝ × ℝ → ℝ := fun q => Real.exp ((U q.1 - U q.2) / T) with hF
-    set S : Set (ℝ × ℝ) := {q | q.1 ∈ Ioc xm b ∧ q.2 ∈ Ioc a q.1} with hS
-    set B := Ioc (xM - δ) (xM + δ) ×ˢ Ioc (xm - δ) (xm + δ) with hB
-    have hSm : MeasurableSet S :=
-      (measurable_fst measurableSet_Ioc).inter
-        ((measurableSet_lt measurable_const measurable_snd).inter
-          (measurableSet_le measurable_snd measurable_fst))
-    have hSsub : S ⊆ Ioc xm b ×ˢ Ioc a b := fun q hq => ⟨hq.1, hq.2.1, hq.2.2.trans hq.1.2⟩
-    have hBS : B ⊆ S := fun q hq => by
-      obtain ⟨⟨h1, h2⟩, h3, h4⟩ := hq
-      exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
-    have hbox : volume (Ioc xm b ×ˢ Ioc a b) < ⊤ := by
-      rw [Measure.volume_eq_prod, Measure.prod_prod]
-      exact ENNReal.mul_lt_top measure_Ioc_lt_top measure_Ioc_lt_top
-    have hFc : Continuous F :=
-      (((hUc.comp continuous_fst).sub (hUc.comp continuous_snd)).div_const T).rexp
-    have hFi : IntegrableOn F S :=
-      (hFc.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
-        (hSsub.trans (prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self))
-    have hI : ∫ q in S, F q = ∫ y in xm..b, ∫ z in a..y, Real.exp ((U y - U z) / T) := by
-      have h : ∀ y, ∫ z, S.indicator F (y, z)
-          = (Ioc xm b).indicator (fun y => ∫ z in a..y, F (y, z)) y := by
-        intro y
-        by_cases hy : y ∈ Ioc xm b
-        · rw [indicator_of_mem hy, intervalIntegral.integral_of_le (ha.trans hy.1).le,
-            ← integral_indicator measurableSet_Ioc]
-          congr 1
-          funext z
-          by_cases hz : z ∈ Ioc a y
-          · rw [indicator_of_mem (show (y, z) ∈ S from ⟨hy, hz⟩), indicator_of_mem hz]
-          · rw [indicator_of_notMem (show (y, z) ∉ S from fun h => hz h.2),
-              indicator_of_notMem hz]
-        · rw [indicator_of_notMem hy]
-          exact integral_eq_zero_of_ae (ae_of_all _ fun z => indicator_of_notMem
-            (show (y, z) ∉ S from fun h => hy h.1) _)
-      rw [← integral_indicator hSm, Measure.volume_eq_prod,
-        integral_prod _ ((integrable_indicator_iff hSm).2 hFi)]
-      simp only [h]
-      rw [integral_indicator measurableSet_Ioc,
-        intervalIntegral.integral_of_le (hmM.trans hb).le]
-    have hPQ' : ∫ q in B, F q = P T * Q T := by
-      simp only [hP, hQ]
-      rw [intervalIntegral.integral_of_le (by linarith),
-        intervalIntegral.integral_of_le (by linarith), ← setIntegral_prod_mul,
-        ← Measure.volume_eq_prod]
-      refine setIntegral_congr_fun (measurableSet_Ioc.prod measurableSet_Ioc) fun q _ => ?_
-      simp only [hF]
-      rw [← Real.exp_add]
-      congr 1
-      ring
-    have hdiff : R T = ∫ q in S \ B, F q := by
-      rw [setIntegral_sdiff (measurableSet_Ioc.prod measurableSet_Ioc) hFi hBS, hI, hPQ']
-    have hvol : volume.real (S \ B) ≤ (b - a) * (b - xm) := by
-      refine (measureReal_mono (sdiff_subset.trans hSsub) hbox.ne).trans_eq ?_
-      rw [Measure.volume_eq_prod, measureReal_prod_prod,
-        Real.volume_real_Ioc_of_le (hmM.trans hb).le,
-        Real.volume_real_Ioc_of_le (ha.trans (hmM.trans hb)).le, mul_comm]
-    rw [hdiff, mul_comm]
-    refine (norm_setIntegral_le_of_norm_le_const
-      ((measure_mono (sdiff_subset.trans hSsub)).trans_lt hbox) fun q hq => ?_).trans
-      (mul_le_mul_of_nonneg_left hvol (Real.exp_pos _).le)
-    obtain ⟨⟨hy, hz⟩, hqB⟩ := hq
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp]
-    refine div_le_div_of_nonneg_right (hgap q.1 (Ioc_subset_Icc_self hy) q.2
-      (Ioc_subset_Icc_self hz) ?_) hT.le
-    by_contra h
-    rw [not_or, not_le, not_le, abs_lt, abs_lt] at h
-    exact hqB ⟨⟨by linarith [h.1.1], by linarith [h.1.2]⟩,
-      by linarith [h.2.1], by linarith [h.2.2]⟩
+      ≤ (b - a) * (b - xm) * Real.exp ((U xM - U xm - η) / T) := fun T hT =>
+    norm_integral_sub_mul_le hUc hT hδ hδm hδM hδb hgap
   -- hence the rest is negligible
   have hsqrt : 0 < √(deriv (deriv U) xm * |deriv (deriv U) xM|) :=
     Real.sqrt_pos.2 (mul_pos h2m (abs_pos.2 h2M.ne))
