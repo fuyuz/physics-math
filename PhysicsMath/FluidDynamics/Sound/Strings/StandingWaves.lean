@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ScaledDerivatives
 public import PhysicsMath.FluidDynamics.Sound.OneDimension
 public import PhysicsMath.Mathematics.OscillatorInterval
 
@@ -73,15 +74,6 @@ structure IsStandingWave (c ω L : ℝ) (X : ℝ → ℝ) : Prop where
 
 variable {c ω L : ℝ} {X : ℝ → ℝ}
 
-private theorem deriv_deriv_cos (a ω t : ℝ) :
-    deriv (deriv fun s => a * cos (ω * s)) t = -ω ^ 2 * (a * cos (ω * t)) := by
-  have h : ∀ s, HasDerivAt (fun s => ω * s) ω s := fun s => by
-    simpa using (hasDerivAt_id' s).const_mul ω
-  have e : (deriv fun s => a * cos (ω * s)) = fun s => -(a * ω) * sin (ω * s) :=
-    funext fun s => (((h s).cos.const_mul a).congr_deriv (by ring)).deriv
-  rw [e, ((h t).sin.const_mul _).deriv]
-  ring
-
 /-- A standing wave is a profile with `X'' = -(ω/c)² X`. -/
 theorem isStandingWave_iff (hc : c ≠ 0) :
     IsStandingWave c ω L X ↔
@@ -96,13 +88,13 @@ theorem isStandingWave_iff (hc : c ≠ 0) :
   · intro h
     refine ⟨h.contDiff, fun x hx => ?_⟩
     have h0 := h.eq 0 x hx
-    rw [deriv_deriv_cos, hsp h.contDiff] at h0
+    rw [deriv_deriv_cos_mul, hsp h.contDiff] at h0
     simp only [mul_zero, cos_zero, mul_one] at h0
     rw [div_pow, neg_mul, div_mul_eq_mul_div, ← neg_div, eq_div_iff (pow_ne_zero 2 hc)]
     linear_combination -h0
   · rintro ⟨hX, h⟩
     refine ⟨hX, fun t x hx => ?_⟩
-    rw [deriv_deriv_cos, hsp hX, h x hx]
+    rw [deriv_deriv_cos_mul, hsp hX, h x hx]
     field_simp
 
 /-- The form of a standing wave with `ω > 0`. -/
