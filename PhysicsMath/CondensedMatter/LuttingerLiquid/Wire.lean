@@ -294,15 +294,15 @@ private theorem transmission_denom (hK : K ≠ 0) (u d ω : ℝ) :
   ring
 
 /-- **The scattering at the wire**: the conditions determine `T` (and `a`, `b`, `R`). -/
-theorem isWireWave_iff (hK : 0 < K) (hu : u ≠ 0) (hω : ω ≠ 0) :
+theorem isWireWave_iff (hK : K ≠ 0) (hu : u ≠ 0) (hω : ω ≠ 0) :
     IsWireWave K u d ω R a b T ↔
       T = wireTransmission K u d ω
         ∧ a = (1 + K) / 2 * T * (exp (I * (ω / u * d : ℝ)))⁻¹
         ∧ b = (1 - K) / 2 * T * exp (I * (ω / u * d : ℝ))
         ∧ R = a + b - 1 := by
-  have hK' : (K : ℂ) ≠ 0 := ofReal_ne_zero.2 hK.ne'
-  have hD := transmission_denom hK.ne' u d ω
-  rw [isWireWave_iff_amplitudes hK.ne' hu hω]
+  have hK' : (K : ℂ) ≠ 0 := ofReal_ne_zero.2 hK
+  have hD := transmission_denom hK u d ω
+  rw [isWireWave_iff_amplitudes hK hu hω]
   set E := exp (I * (ω / u * d : ℝ)) with hE
   have hE0 : E ≠ 0 := Complex.exp_ne_zero _
   have hbr : (1 + K : ℂ) ^ 2 * E⁻¹ - (1 - K) ^ 2 * E ≠ 0 := fun h => by
@@ -333,7 +333,7 @@ theorem isWireWave_iff (hK : 0 < K) (hu : u ≠ 0) (hω : ω ≠ 0) :
       ring
 
 /-- The scattering solution exists. -/
-theorem exists_isWireWave (hK : 0 < K) (hu : u ≠ 0) (hω : ω ≠ 0) (d : ℝ) :
+theorem exists_isWireWave (hK : K ≠ 0) (hu : u ≠ 0) (hω : ω ≠ 0) (d : ℝ) :
     ∃ R a b, IsWireWave K u d ω R a b (wireTransmission K u d ω) :=
   ⟨_, _, _, (isWireWave_iff hK hu hω).2 ⟨rfl, rfl, rfl, rfl⟩⟩
 
