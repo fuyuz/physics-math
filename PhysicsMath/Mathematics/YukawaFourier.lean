@@ -78,7 +78,8 @@ theorem integrable_norm_pow_mul_exp_neg_norm {μ : ℝ} (hμ : 0 < μ) (n : ℕ)
 theorem integral_norm_pow_mul_exp_neg_norm {μ : ℝ} (hμ : 0 < μ) (n : ℕ) :
     ∫ x : EuclideanSpace ℝ (Fin 3), ‖x‖ ^ n * Real.exp (-(μ * ‖x‖))
       = 4 * π * ((n + 2).factorial / μ ^ (n + 3)) := by
-  rw [integral_comp_norm_fin_three fun r => r ^ n * Real.exp (-(μ * r)), ← integral_Ioi_pow_mul_exp_neg hμ]
+  rw [integral_comp_norm_fin_three fun r => r ^ n * Real.exp (-(μ * r)),
+    ← integral_Ioi_pow_mul_exp_neg hμ]
   congr 2
   funext r
   ring

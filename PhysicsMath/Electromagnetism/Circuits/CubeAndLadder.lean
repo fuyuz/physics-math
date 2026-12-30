@@ -284,7 +284,8 @@ private theorem sum_current_ladder (hR : 0 < R) (n : ℕ) (i : Fin (n + 2)) :
       Nat.add_sub_cancel]
     have h1 := ladderPotential_succ hR hk'
     rcases lt_or_eq_of_le hk' with h | rfl
-    · rw [ite_eq_left (by omega : k + 1 + 1 < n + 2), ladderPotential_succ hR (by omega : k + 1 ≤ n)]
+    · rw [ite_eq_left (by omega : k + 1 + 1 < n + 2),
+        ladderPotential_succ hR (by omega : k + 1 ≤ n)]
       have hVk : ladderPotential R n (k + 1)
           = ladderCurrent R n (k + 1) * ladderResistance R (n - (k + 1)) := by
         rw [ladderPotential, ite_eq_left (by omega : k + 1 ≤ n)]
