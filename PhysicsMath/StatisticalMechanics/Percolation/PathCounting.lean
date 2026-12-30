@@ -112,7 +112,8 @@ theorem percolationEvent_subset_iUnion (x : V) (n : ℕ) :
     Reachable.symm hy).exists_isPath
   have hlen : n ≤ q.length := by
     by_contra h
-    refine hfar (mem_biUnion.2 ⟨q.length, mem_range.2 (by omega), mem_biUnion.2 ⟨q.support, ?_, ?_⟩⟩)
+    refine hfar (mem_biUnion.2 ⟨q.length, mem_range.2 (by omega), 
+      mem_biUnion.2 ⟨q.support, ?_, ?_⟩⟩)
     · have := support_mem_pathLists (q.mapLe (openGraph_le G ω))
         ((q.isPath_mapLe (openGraph_le G ω)).2 hq)
       rwa [Walk.support_mapLe_eq_support, show (q.mapLe (openGraph_le G ω)).length = q.length from

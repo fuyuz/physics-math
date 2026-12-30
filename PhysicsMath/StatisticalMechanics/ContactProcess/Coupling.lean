@@ -196,7 +196,8 @@ theorem expectation_mono (hlam : 0 ≤ lam) (hle : lam ≤ lam') {A₀ B₀ : Fi
     rw [hP0, Pi.single_apply]
     split_ifs with h1 h2 <;> simp_all
   rw [h0, mul_zero] at hbad
-  have hnn : ∀ Q ∈ (Finset.univ : Finset (Finset V × Finset V)), 0 ≤ P t Q * (if Q.1 ⊆ Q.2 then (0 : ℝ) else 1) := fun Q _ =>
+  have hnn : ∀ Q ∈ (Finset.univ : Finset (Finset V × Finset V)), 0 ≤ P t Q * (if Q.1 ⊆ Q.2 then (0 : ℝ) else 1) :=
+      fun Q _ =>
     mul_nonneg (hPt.nonneg Q) (by split_ifs <;> norm_num)
   have hzero := (sum_eq_zero_iff_of_nonneg hnn).1 (le_antisymm hbad (sum_nonneg hnn))
   refine sum_le_sum fun Q hQ => ?_

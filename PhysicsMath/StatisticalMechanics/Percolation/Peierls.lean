@@ -123,7 +123,8 @@ private theorem exists_closed_contour (h : (cluster (latticeGraph 2) ω 0).Finit
       rcases Int.units_eq_one_or b with rfl | rfl <;>
       rcases Int.units_eq_one_or c with rfl | rfl <;>
       rcases Int.units_eq_one_or f with rfl | rfl <;> decide
-  have hline : ∀ n : ℕ, insideSign D (n • e 0) * sgn (n • e 0) = insideSign D 0 * sgn 0 := fun n => by
+  have hline : ∀ n : ℕ, insideSign D (n • e 0) * sgn (n • e 0) = insideSign D 0 * sgn 0 :=
+    fun n => by
     induction n with
     | zero => rw [zero_nsmul]
     | succ n ih => rw [succ_nsmul, hstep, ih]

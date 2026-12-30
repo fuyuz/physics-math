@@ -119,8 +119,10 @@ theorem solves_birthDeath_of_solves_contact {p : ℝ → Finset V → ℝ} {s : 
       refine inter_eq_right.2 fun y hy => ?_
       rw [SimpleGraph.mem_neighborFinset, SimpleGraph.top_adj]
       exact fun h => hx (h ▸ hy)
-    rw [sum_congr rfl fun x hx => show lam / Fintype.card V * ((⊤ : SimpleGraph V).neighborFinset x ∩ A).card
-          * (H (insert x A).card - H A.card) = lam / Fintype.card V * A.card * (H (A.card + 1) - H A.card) by
+    rw [sum_congr rfl fun x hx => show
+        lam / Fintype.card V * ((⊤ : SimpleGraph V).neighborFinset x ∩ A).card
+          * (H (insert x A).card - H A.card) 
+          = lam / Fintype.card V * A.card * (H (A.card + 1) - H A.card) by
         rw [hnb x hx, card_insert_of_notMem (Finset.mem_compl.1 hx)],
       sum_const, nsmul_eq_mul, card_compl, Nat.cast_sub A.card_le_univ]
     ring
@@ -304,7 +306,8 @@ theorem meanExtinctionTime_le_log (hlam : 0 ≤ lam) (h1 : lam < 1) (N : ℕ) :
       refine mul_le_mul (inv_anti₀ hk0 (by exact_mod_cast hj.1)) ?_
         (prod_nonneg fun i hi => factor_nonneg hlam (by rw [Finset.mem_Ico] at hi; omega))
         (inv_nonneg.2 hk0.le)
-      refine (Finset.prod_le_prod₀ (s := Ico k j) (g := fun _ => lam) (fun i hi => factor_nonneg hlam
+      refine (Finset.prod_le_prod₀ (s := Ico k j) (g := fun _ => lam)
+        (fun i hi => factor_nonneg hlam
         (show i ≤ N by rw [Finset.mem_Ico] at hi; omega)) fun i _ => ?_).trans_eq (by simp)
       exact div_le_of_le_mul₀ (Nat.cast_nonneg _) hlam
         (mul_le_mul_of_nonneg_left (sub_le_self _ (Nat.cast_nonneg _)) hlam)

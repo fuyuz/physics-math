@@ -356,7 +356,8 @@ theorem le_theta_tree (h : 1 < (k : ℝ) * p) :
   have hx0 : 0 ≤ x := div_nonneg (by linarith) hkp.le
   have hx1 : x ≤ 1 := (div_le_one hkp).2 (by linarith)
   refine le_theta_tree_of_le hx1 ?_
-  have h1 := pow_one_sub_mul_le_one (mul_nonneg p.2.1 hx0) ((mul_le_of_le_one_right p.2.1 hx1).trans p.2.2) k
+  have h1 := pow_one_sub_mul_le_one (mul_nonneg p.2.1 hx0) 
+    ((mul_le_of_le_one_right p.2.1 hx1).trans p.2.2) k
   have h2 : 1 + (k : ℝ) * (p * x) = k * p := by
     rw [← mul_assoc, hx, mul_div_cancel₀ _ hkp.ne']; ring
   rw [h2, ← le_div_iff₀ hkp] at h1

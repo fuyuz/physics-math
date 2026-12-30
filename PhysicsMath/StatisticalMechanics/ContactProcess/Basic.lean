@@ -240,7 +240,8 @@ private theorem potential_drift (hlam : 0 ≤ lam) (A : Finset V) :
     rw [sum_congr rfl fun x hx => show lam * (G.neighborFinset x ∩ A).card
         * (potential a (insert x A) - potential a A)
         = lam * a ^ (n + 1) * (G.neighborFinset x ∩ A).card by
-      rw [potential, potential, card_insert_of_notMem (Finset.mem_compl.1 hx), hn, sum_range_succ _ (n + 1)]
+      rw [potential, potential, card_insert_of_notMem (Finset.mem_compl.1 hx), hn,
+        sum_range_succ _ (n + 1)]
       ring, ← mul_sum]
     have h3 : (∑ x ∈ Aᶜ, ((G.neighborFinset x ∩ A).card : ℝ)) ≤ N * (n + 1) := by
       have := sum_card_neighbors_inter_le (G := G) (D := N)
