@@ -20,6 +20,7 @@ theories use. Pure analysis; no physical assumption is used.
 - `partialDeriv_comm`, `partialDeriv_comm_of_contDiffAt`: partial derivatives of a `C²` function
   commute
 - `fderiv_apply_eq_sum`: a derivative in terms of the partial derivatives
+- `partialDeriv_comp_smul`: the derivative of a rescaled function
 - `partialDeriv_clm_comp`: partial derivatives commute with continuous linear maps
 - `partialDeriv_eq_of_eq_on_hyperplane`: derivatives along a hyperplane only need the values on it
 -/
@@ -59,6 +60,11 @@ theorem partialDeriv_add (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt 
 theorem partialDeriv_sub (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x) :
     partialDeriv i (fun y => f y - g y) x = partialDeriv i f x - partialDeriv i g x := by
   simp only [partialDeriv, fderiv_fun_sub hf hg, _root_.sub_apply]
+
+/-- The partial derivative of a rescaled function; no differentiability is needed. -/
+theorem partialDeriv_comp_smul (c : ℝ) (i : Fin d) (f : (Fin d → ℝ) → E) (x : Fin d → ℝ) :
+    partialDeriv i (fun y => f (c • y)) x = c • partialDeriv i f (c • x) := by
+  rw [partialDeriv, fderiv_comp_smul, _root_.smul_apply, partialDeriv]
 
 /-- Functions that agree on the hyperplane `y j = 0` have the same derivatives along it. -/
 theorem partialDeriv_eq_of_eq_on_hyperplane {j : Fin d} (hf : DifferentiableAt ℝ f x)

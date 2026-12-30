@@ -156,20 +156,28 @@ private theorem exists_le_selfEnergyDelta (hm : 0 < m) (hM : 0 < M) {p2 : ℝ}
     (continuous_selfEnergyDelta m M p2).continuousOn
   exact ⟨_, hpos y hy, fun x hx => hmin hx⟩
 
-/-- **The renormalized self-energy is finite** for `Λ → ∞`, below the threshold. -/
-theorem tendsto_renormalizedSelfEnergy (α : ℝ) (hm : 0 < m) (hM : 0 < M) {W : ℝ}
+/-- The factor `2m² (2 - x) x (1 - x)` of the term that comes from the slope. -/
+private noncomputable def vertexNumerator (m x : ℝ) : ℝ := 2 * m ^ 2 * ((2 - x) * x * (1 - x))
+
+/-- The terms of the renormalized integrand that contain the cut-off `Λ`. -/
+private noncomputable def cutoffTerms (m W Λ x : ℝ) : ℝ :=
+  (2 * m - x * W)
+      * (Real.log (selfEnergyDelta m Λ (W ^ 2) x) - Real.log (selfEnergyDelta m Λ (m ^ 2) x))
+    + (W - m) * vertexNumerator m x * (selfEnergyDelta m Λ (m ^ 2) x)⁻¹
+
+/-- The terms with the cut-off are integrable, and their integral vanishes as `Λ → ∞`. -/
+private theorem tendsto_integral_cutoffTerms (hm : 0 < m) (hM : 0 < M) {W : ℝ}
     (hW : W ^ 2 < (m + M) ^ 2) :
-    Tendsto (fun Λ => renormalizedSelfEnergy α m M Λ W) atTop
-      (𝓝 (renormalizedSelfEnergyLimit α m M W)) := by
+    (∀ Λ, M ≤ Λ → IntervalIntegrable (cutoffTerms m W Λ) volume 0 1) ∧
+      Tendsto (fun Λ => ∫ x in (0 : ℝ)..1, cutoffTerms m W Λ x) atTop (𝓝 0) := by
   have hmT := sq_lt_threshold hm hM
   obtain ⟨c₁, hc₁, h₁⟩ := exists_le_selfEnergyDelta hm hM hW
   obtain ⟨c₂, hc₂, h₂⟩ := exists_le_selfEnergyDelta hm hM hmT
   set c : ℝ := min c₁ c₂ with hc
   have hc0 : 0 < c := lt_min hc₁ hc₂
   set E : ℝ := |W ^ 2 - m ^ 2| with hE
-  set f : ℝ → ℝ := fun x => 2 * m ^ 2 * ((2 - x) * x * (1 - x)) with hf
-  have hfc : Continuous f := by
-    rw [hf]
+  have hfc : Continuous (vertexNumerator m) := by
+    unfold vertexNumerator
     fun_prop
   -- `Δ` with the mass `Λ` is bounded below, and its change with `W` is bounded
   have hΔ : ∀ Λ, M ≤ Λ → ∀ x ∈ Icc (0 : ℝ) 1,
@@ -193,11 +201,12 @@ theorem tendsto_renormalizedSelfEnergy (α : ℝ) (hm : 0 < m) (hM : 0 < M) {W :
     fun a b ha hb hab => (abs_log_sub_log_le_div hc0 ha hb).trans
       (div_le_div_of_nonneg_right hab hc0.le)
   -- the terms with `Λ` vanish
-  set G : ℝ → ℝ → ℝ := fun Λ x => (2 * m - x * W)
-      * (Real.log (selfEnergyDelta m Λ (W ^ 2) x) - Real.log (selfEnergyDelta m Λ (m ^ 2) x))
-    + (W - m) * f x * (selfEnergyDelta m Λ (m ^ 2) x)⁻¹ with hG
+  set f : ℝ → ℝ := vertexNumerator m with hf
+  set G : ℝ → ℝ → ℝ := fun Λ x => cutoffTerms m W Λ x with hG
   have hGm : ∀ Λ, Measurable (G Λ) := by
     intro Λ
+    change Measurable fun x => cutoffTerms m W Λ x
+    unfold cutoffTerms
     have h : ∀ p2, Measurable fun x => selfEnergyDelta m Λ p2 x := fun p2 =>
       (continuous_selfEnergyDelta _ _ _).measurable
     exact ((by fun_prop : Measurable fun x : ℝ => 2 * m - x * W).mul
@@ -210,7 +219,8 @@ theorem tendsto_renormalizedSelfEnergy (α : ℝ) (hm : 0 < m) (hM : 0 < M) {W :
   have hGb : ∀ Λ, M ≤ Λ → ∀ x ∈ Icc (0 : ℝ) 1, ‖G Λ x‖ ≤ bound x := by
     intro Λ hΛ x hx
     obtain ⟨a, b, d⟩ := hΔ Λ hΛ x hx
-    rw [Real.norm_eq_abs, hG, hbound]
+    change ‖cutoffTerms m W Λ x‖ ≤ bound x
+    rw [Real.norm_eq_abs, hbound, cutoffTerms, ← hf]
     refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
     · rw [abs_mul]
       exact mul_le_mul_of_nonneg_left (hlog _ _ a b d) (abs_nonneg _)
@@ -242,14 +252,29 @@ theorem tendsto_renormalizedSelfEnergy (α : ℝ) (hm : 0 < m) (hM : 0 < M) {W :
       rw [mul_zero, mul_zero, add_zero] at this
       exact this
   rw [intervalIntegral.integral_zero] at hzero
-  -- the rest does not depend on `Λ`
+  refine ⟨fun Λ hΛ => ?_, hzero⟩
+  refine (hbc.intervalIntegrable _ _).mono_fun' (hGm Λ).aestronglyMeasurable ?_
+  refine (ae_restrict_iff' measurableSet_uIoc).2 (ae_of_all _ fun x hx => ?_)
+  rw [uIoc_of_le zero_le_one] at hx
+  exact hGb Λ hΛ x (Ioc_subset_Icc_self hx)
+
+/-- The renormalized self-energy with a finite cut-off `Λ ≥ M`, split into the terms that do not
+depend on `Λ` and those that do. -/
+private theorem renormalizedSelfEnergy_eq_integral (α : ℝ) (hm : 0 < m) (hM : 0 < M) {W : ℝ}
+    (hW : W ^ 2 < (m + M) ^ 2) {Λ : ℝ} (hΛ : M ≤ Λ)
+    (hGi : IntervalIntegrable (cutoffTerms m W Λ) volume 0 1) :
+    renormalizedSelfEnergy α m M Λ W = α / (2 * π) * ((∫ x in (0 : ℝ)..1,
+        (-((2 * m - x * W) * (Real.log (selfEnergyDelta m M (W ^ 2) x)
+            - Real.log (selfEnergyDelta m M (m ^ 2) x)))
+          - (W - m) * vertexNumerator m x * (selfEnergyDelta m M (m ^ 2) x)⁻¹))
+      + ∫ x in (0 : ℝ)..1, cutoffTerms m W Λ x) := by
+  have hmT := sq_lt_threshold hm hM
+  obtain ⟨c₂, hc₂, h₂⟩ := exists_le_selfEnergyDelta hm hM hmT
   set R : ℝ → ℝ := fun x => -((2 * m - x * W) * (Real.log (selfEnergyDelta m M (W ^ 2) x)
         - Real.log (selfEnergyDelta m M (m ^ 2) x)))
-      - (W - m) * f x * (selfEnergyDelta m M (m ^ 2) x)⁻¹ with hR
-  have h := (hzero.const_add (∫ x in (0 : ℝ)..1, R x)).const_mul (α / (2 * π))
-  rw [add_zero] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_ge_atTop M] with Λ hΛ
+      - (W - m) * vertexNumerator m x * (selfEnergyDelta m M (m ^ 2) x)⁻¹ with hR
+  set G : ℝ → ℝ := fun x => cutoffTerms m W Λ x with hG
+  replace hGi : IntervalIntegrable G volume 0 1 := hGi
   have hlogc : ∀ p2, p2 < (m + M) ^ 2 → ContinuousOn
       (fun x => Real.log (selfEnergyDelta m M p2 x)) (uIcc 0 1) := by
     intro p2 hp
@@ -261,20 +286,19 @@ theorem tendsto_renormalizedSelfEnergy (α : ℝ) (hm : 0 < m) (hM : 0 < M) {W :
     rw [uIcc_of_le zero_le_one]
     exact (continuous_selfEnergyDelta _ _ _).continuousOn.inv₀ fun x hx =>
       (hc₂.trans_le (h₂ x hx)).ne'
+  have hfc : Continuous (vertexNumerator m) := by
+    unfold vertexNumerator
+    fun_prop
   have hRi : IntervalIntegrable R volume 0 1 := by
     refine ContinuousOn.intervalIntegrable ?_
     exact (((by fun_prop : Continuous fun x : ℝ => 2 * m - x * W).continuousOn.mul
       ((hlogc _ hW).sub (hlogc _ hmT))).neg).sub
         (((continuous_const.mul hfc).continuousOn).mul hinvc)
-  have hGi : IntervalIntegrable (G Λ) volume 0 1 := by
-    refine (hbc.intervalIntegrable _ _).mono_fun' (hGm Λ).aestronglyMeasurable ?_
-    refine (ae_restrict_iff' measurableSet_uIoc).2 (ae_of_all _ fun x hx => ?_)
-    rw [uIoc_of_le zero_le_one] at hx
-    exact hGb Λ hΛ x (Ioc_subset_Icc_self hx)
   have hLW := intervalIntegrable_selfEnergyLog hm hM.le hΛ (p2 := W ^ 2) (Or.inl hW)
     (f := fun x => 2 * m - x * W) (by fun_prop)
   have hLm := intervalIntegrable_selfEnergyLog hm hM.le hΛ (p2 := m ^ 2) (Or.inr rfl)
     (f := fun x => 2 * m - x * m) (by fun_prop)
+  set f : ℝ → ℝ := vertexNumerator m with hf
   set H : ℝ → ℝ := fun x => -x * selfEnergyLog m M Λ (m ^ 2) x + f x
     * ((selfEnergyDelta m M (m ^ 2) x)⁻¹ - (selfEnergyDelta m Λ (m ^ 2) x)⁻¹) with hH
   have hHi : IntervalIntegrable H volume 0 1 := by
@@ -283,10 +307,10 @@ theorem tendsto_renormalizedSelfEnergy (α : ℝ) (hm : 0 < m) (hM : 0 < M) {W :
     refine hfc.continuousOn.mul (hinvc.sub ?_)
     rw [uIcc_of_le zero_le_one]
     exact (continuous_selfEnergyDelta _ _ _).continuousOn.inv₀ fun x hx =>
-      (hc0.trans_le (hΔ Λ hΛ x hx).2.1).ne'
+      (hc₂.trans_le ((h₂ x hx).trans (selfEnergyDelta_mono_mass m (m ^ 2) hM.le hΛ hx.1))).ne'
   have hslope : selfEnergySlope α m M Λ m = α / (2 * π) * ∫ x in (0 : ℝ)..1, H x :=
     selfEnergySlope_mass α m M Λ
-  have key : (∫ x in (0 : ℝ)..1, R x) + ∫ x in (0 : ℝ)..1, G Λ x
+  have key : (∫ x in (0 : ℝ)..1, R x) + ∫ x in (0 : ℝ)..1, G x
       = (∫ x in (0 : ℝ)..1, (2 * m - x * W) * selfEnergyLog m M Λ (W ^ 2) x)
         - (∫ x in (0 : ℝ)..1, (2 * m - x * m) * selfEnergyLog m M Λ (m ^ 2) x)
         - (W - m) * ∫ x in (0 : ℝ)..1, H x := by
@@ -294,10 +318,26 @@ theorem tendsto_renormalizedSelfEnergy (α : ℝ) (hm : 0 < m) (hM : 0 < M) {W :
       ← intervalIntegral.integral_sub hLW hLm,
       ← intervalIntegral.integral_sub (hLW.sub hLm) (hHi.const_mul _)]
     refine intervalIntegral.integral_congr fun x _ => ?_
-    simp only [hR, hG, hH, selfEnergyLog]
+    simp only [hR, hG, hH, cutoffTerms, selfEnergyLog, ← hf]
     ring
   rw [key, renormalizedSelfEnergy, massShift, selfEnergyOnShell_eq_integral α hm hM.le hΛ
     (Or.inl hW), selfEnergyOnShell_eq_integral α hm hM.le hΛ (Or.inr rfl), hslope]
   ring
+
+/-- **The renormalized self-energy is finite** for `Λ → ∞`, below the threshold. -/
+theorem tendsto_renormalizedSelfEnergy (α : ℝ) (hm : 0 < m) (hM : 0 < M) {W : ℝ}
+    (hW : W ^ 2 < (m + M) ^ 2) :
+    Tendsto (fun Λ => renormalizedSelfEnergy α m M Λ W) atTop
+      (𝓝 (renormalizedSelfEnergyLimit α m M W)) := by
+  obtain ⟨hGi, hzero⟩ := tendsto_integral_cutoffTerms hm hM hW
+  have h := (hzero.const_add (∫ x in (0 : ℝ)..1,
+    (-((2 * m - x * W) * (Real.log (selfEnergyDelta m M (W ^ 2) x)
+        - Real.log (selfEnergyDelta m M (m ^ 2) x)))
+      - (W - m) * vertexNumerator m x * (selfEnergyDelta m M (m ^ 2) x)⁻¹))).const_mul
+    (α / (2 * π))
+  rw [add_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ge_atTop M] with Λ hΛ
+  exact (renormalizedSelfEnergy_eq_integral α hm hM hW hΛ (hGi Λ hΛ)).symm
 
 end PhysicsMath.ParticlePhysics.ElectronSelfEnergy

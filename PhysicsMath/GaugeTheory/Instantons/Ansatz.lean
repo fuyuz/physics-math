@@ -84,6 +84,63 @@ private theorem partialDeriv_partialDeriv_log (hf : ContDiffAt ℝ 2 f x) (h0 : 
   field_simp
   ring
 
+/-- The field strength of the ansatz, with `v = ∂ log f` and `M = ∂∂ log f - v v`, where `f` is
+harmonic, which is the condition `tr M / 2 + |v|² = 0`. -/
+private theorem fieldStrength_thooftPotential (hs : s ^ 2 = 1) (hf : ContDiffAt ℝ 2 f x)
+    (h0 : f x ≠ 0) :
+    let v : Fin 4 → ℝ := fun κ => partialDeriv κ (fun y => log (f y)) x
+    let M : Matrix (Fin 4) (Fin 4) ℝ := fun κ l =>
+      partialDeriv κ (partialDeriv l fun y => log (f y)) x - v κ * v l
+    M.trace / 2 + ∑ κ, v κ ^ 2 = 0 → ∀ μ ν, fieldStrength (thooftPotential s f) x μ ν
+      = su2Combination fun a => (thooftSymbol s a * M + M * thooftSymbol s a) μ ν
+        - M.trace / 2 * thooftSymbol s a μ ν := by
+  intro v M htr μ ν
+  have hL : ContDiffAt ℝ 2 (fun y => log (f y)) x := hf.log h0
+  set H : Matrix (Fin 4) (Fin 4) ℝ :=
+    fun κ l => partialDeriv κ (partialDeriv l fun y => log (f y)) x with hH
+  have hHs : ∀ κ l, H κ l = H l κ := fun κ l => partialDeriv_comm_of_contDiffAt hL κ l
+  have hM : M = fun κ l => H κ l - v κ * v l := rfl
+  have hv : v = fun κ => partialDeriv κ (fun y => log (f y)) x := rfl
+  have hd : ∀ a κ, DifferentiableAt ℝ (fun y =>
+      -∑ l, thooftSymbol s a κ l * partialDeriv l (fun z => log (f z)) y) x := fun a κ =>
+    (contDiffAt_component (m := 1) hf h0 s a κ).differentiableAt one_ne_zero
+  have hLd : ∀ l, DifferentiableAt ℝ (partialDeriv l fun z => log (f z)) x := fun l =>
+    differentiableAt_partialDeriv_of_contDiffAt hL l
+  have hdα : ∀ a α β, partialDeriv α
+      (fun y => -∑ l, thooftSymbol s a β l * partialDeriv l (fun z => log (f z)) y) x
+      = -∑ l, thooftSymbol s a β l * H α l := by
+    intro a α β
+    rw [partialDeriv_neg, partialDeriv_sum fun l _ => (hLd l).const_mul _]
+    congr 1
+    exact Finset.sum_congr rfl fun l _ => partialDeriv_const_mul _ (hLd l)
+  have hαv : ∀ κ, (fun b => -∑ l, thooftSymbol s b κ l * v l)
+      = -fun b => (thooftSymbol s b *ᵥ v) κ := fun κ => rfl
+  unfold thooftPotential
+  rw [fieldStrength_su2Potential hd]
+  congr 1
+  funext a
+  unfold su2Strength
+  rw [hdα, hdα, hαv, hαv]
+  simp only [map_neg, LinearMap.neg_apply, neg_neg]
+  rw [crossProduct_thooftSymbol_mulVec hs]
+  have htr' : M.trace / 2 = -∑ κ, v κ ^ 2 := by linear_combination htr
+  have h1 : (thooftSymbol s a * M) μ ν
+      = (∑ l, thooftSymbol s a μ l * H ν l) - (thooftSymbol s a *ᵥ v) μ * v ν := by
+    simp only [Matrix.mul_apply, mulVec, dotProduct, Finset.sum_mul, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    simp only [hM, hHs ν l]
+    ring
+  have h2 : (M * thooftSymbol s a) μ ν
+      = -(∑ l, thooftSymbol s a ν l * H μ l) + v μ * (thooftSymbol s a *ᵥ v) ν := by
+    simp only [Matrix.mul_apply, mulVec, dotProduct, Finset.mul_sum, ← Finset.sum_neg_distrib,
+      ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    rw [thooftSymbol_antisymm s a l ν]
+    simp only [hM]
+    ring
+  rw [Matrix.add_apply, h1, h2, htr']
+  ring
+
 /-- **The duality of the ansatz**: at a point where `f` is harmonic, `*F = -s F`. -/
 theorem dualStrength_thooftPotential (hs : s ^ 2 = 1) (hf : ContDiffAt ℝ 2 f x) (h0 : f x ≠ 0)
     (hΔ : laplacian f x = 0) :
@@ -114,49 +171,7 @@ theorem dualStrength_thooftPotential (hs : s ^ 2 = 1) (hf : ContDiffAt ℝ 2 f x
     rw [h1, hΔ]
     ring
   -- the components of the field strength
-  have hF : ∀ μ ν, fieldStrength (thooftPotential s f) x μ ν
-      = su2Combination fun a => (thooftSymbol s a * M + M * thooftSymbol s a) μ ν
-        - M.trace / 2 * thooftSymbol s a μ ν := by
-    intro μ ν
-    have hd : ∀ a κ, DifferentiableAt ℝ (fun y =>
-        -∑ l, thooftSymbol s a κ l * partialDeriv l (fun z => log (f z)) y) x := fun a κ =>
-      (contDiffAt_component (m := 1) hf h0 s a κ).differentiableAt one_ne_zero
-    have hLd : ∀ l, DifferentiableAt ℝ (partialDeriv l fun z => log (f z)) x := fun l =>
-      differentiableAt_partialDeriv_of_contDiffAt hL l
-    have hdα : ∀ a α β, partialDeriv α
-        (fun y => -∑ l, thooftSymbol s a β l * partialDeriv l (fun z => log (f z)) y) x
-        = -∑ l, thooftSymbol s a β l * H α l := by
-      intro a α β
-      rw [partialDeriv_neg, partialDeriv_sum fun l _ => (hLd l).const_mul _]
-      congr 1
-      exact Finset.sum_congr rfl fun l _ => partialDeriv_const_mul _ (hLd l)
-    have hαv : ∀ κ, (fun b => -∑ l, thooftSymbol s b κ l * v l)
-        = -fun b => (thooftSymbol s b *ᵥ v) κ := fun κ => rfl
-    unfold thooftPotential
-    rw [fieldStrength_su2Potential hd]
-    congr 1
-    funext a
-    unfold su2Strength
-    rw [hdα, hdα, hαv, hαv]
-    simp only [map_neg, LinearMap.neg_apply, neg_neg]
-    rw [crossProduct_thooftSymbol_mulVec hs]
-    have htr' : M.trace / 2 = -∑ κ, v κ ^ 2 := by linear_combination htr
-    have h1 : (thooftSymbol s a * M) μ ν
-        = (∑ l, thooftSymbol s a μ l * H ν l) - (thooftSymbol s a *ᵥ v) μ * v ν := by
-      simp only [Matrix.mul_apply, mulVec, dotProduct, Finset.sum_mul, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun l _ => ?_
-      simp only [hM, hHs ν l]
-      ring
-    have h2 : (M * thooftSymbol s a) μ ν
-        = -(∑ l, thooftSymbol s a ν l * H μ l) + v μ * (thooftSymbol s a *ᵥ v) ν := by
-      simp only [Matrix.mul_apply, mulVec, dotProduct, Finset.mul_sum, ← Finset.sum_neg_distrib,
-        ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun l _ => ?_
-      rw [thooftSymbol_antisymm s a l ν]
-      simp only [hM]
-      ring
-    rw [Matrix.add_apply, h1, h2, htr']
-    ring
+  have hF := fieldStrength_thooftPotential hs hf h0 htr
   have hdual := fun a => dualTwoForm_thooftSymbol_anticommutator hs a hMs
   set G : Fin 4 → Fin 4 → Fin 3 → ℝ := fun μ ν a =>
     (thooftSymbol s a * M + M * thooftSymbol s a) μ ν - M.trace / 2 * thooftSymbol s a μ ν with hG

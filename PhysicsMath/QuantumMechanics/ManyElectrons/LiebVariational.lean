@@ -38,14 +38,23 @@ variable {N : ℕ} {X : Type*} [Fintype X] [DecidableEq X] {h γ U : Matrix X X 
 private noncomputable def occupied (U : Matrix X X ℂ) (n : X → ℝ) : Matrix X X ℂ :=
   U * diagonal (fun a => (n a : ℂ)) * Uᴴ
 
-/-- Moving occupation between two orbitals, the energy is concave. -/
-private theorem energy_move_le (hW : ∀ x y, W x y = W y x) (h0 : ∀ x y, 0 ≤ W x y)
-    (h : Matrix X X ℂ) (U : Matrix X X ℂ) (n : X → ℝ) (a b : X) {s t : ℝ} (hs : s < 0)
-    (ht : 0 < t) :
-    let n' : ℝ → X → ℝ := fun r => n + r • (Pi.single a 1 - Pi.single b 1)
-    hartreeFockEnergy h W (occupied U (n' s)) ≤ hartreeFockEnergy h W (occupied U n)
-      ∨ hartreeFockEnergy h W (occupied U (n' t)) ≤ hartreeFockEnergy h W (occupied U n) := by
-  intro n'
+private theorem occupied_add_smul (U : Matrix X X ℂ) (m k : X → ℝ) (r : ℝ) :
+    occupied U (m + r • k) = occupied U m + (r : ℂ) • occupied U k := by
+  have e : (diagonal fun c => (((m + r • k) c : ℝ) : ℂ))
+      = diagonal (fun c => (m c : ℂ)) + (r : ℂ) • diagonal fun c => (k c : ℂ) := by
+    rw [← diagonal_smul, diagonal_add]
+    congr 1
+    funext c
+    simp
+  rw [occupied, occupied, occupied, e, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul,
+    Matrix.smul_mul]
+
+/-- The exchange of the change of density that moves occupation between two orbitals is not
+negative, so that the second order term of the energy is not positive. -/
+private theorem re_exchangeForm_move_nonpos (hW : ∀ x y, W x y = W y x) (h0 : ∀ x y, 0 ≤ W x y)
+    (U : Matrix X X ℂ) (a b : X) :
+    (exchangeForm W (occupied U (Pi.single a 1 - Pi.single b 1))
+      (occupied U (Pi.single a 1 - Pi.single b 1))).re ≤ 0 := by
   set d : Matrix X X ℂ := occupied U (Pi.single a 1 - Pi.single b 1) with hd
   set P : X → Matrix X X ℂ := fun c => Matrix.of fun x y => U x c * conj (U y c) with hP
   have single : ∀ c, occupied U (Pi.single c 1) = P c := by
@@ -55,28 +64,11 @@ private theorem energy_move_le (hW : ∀ x y, W x y = W y x) (h0 : ∀ x y, 0 �
     simp only [mul_diagonal, Pi.single_apply, apply_ite Complex.ofReal, Complex.ofReal_one,
       Complex.ofReal_zero, mul_ite, mul_one, mul_zero, ite_mul, zero_mul, sum_ite_eq', mem_univ,
       ite_true, conjTranspose_apply, hP, of_apply, Complex.star_def]
-  have add : ∀ (m k : X → ℝ) (r : ℝ),
-      occupied U (m + r • k) = occupied U m + (r : ℂ) • occupied U k := by
-    intro m k r
-    have e : (diagonal fun c => (((m + r • k) c : ℝ) : ℂ))
-        = diagonal (fun c => (m c : ℂ)) + (r : ℂ) • diagonal fun c => (k c : ℂ) := by
-      rw [← diagonal_smul, diagonal_add]
-      congr 1
-      funext c
-      simp
-    rw [occupied, occupied, occupied, e, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul,
-      Matrix.smul_mul]
   have split : d = P a - P b := by
-    have := add (Pi.single a 1) (Pi.single b 1) (-1)
+    have := occupied_add_smul U (Pi.single a 1) (Pi.single b 1) (-1)
     rw [neg_one_smul, ← sub_eq_add_neg, single, single] at this
     rw [hd, this]
     simp [sub_eq_add_neg]
-  -- the second order term is not positive
-  have form : ∀ (r : ℝ) (A : Matrix X X ℂ),
-      exchangeForm W ((r : ℂ) • A) ((r : ℂ) • A) = (r : ℂ) ^ 2 * exchangeForm W A A := by
-    intro r A
-    simp only [exchangeForm, Matrix.smul_apply, smul_eq_mul, mul_sum]
-    exact sum_congr rfl fun x _ => sum_congr rfl fun y _ => by ring
   have self : ∀ c, exchangeForm W (P c) (P c) = 0 := by
     intro c
     refine sum_eq_zero fun x _ => sum_eq_zero fun y _ => ?_
@@ -95,14 +87,29 @@ private theorem energy_move_le (hW : ∀ x y, W x y = W y x) (h0 : ∀ x y, 0 �
       ring
     rw [e, Complex.conj_ofReal, Complex.sub_re, Complex.ofReal_re, Complex.ofReal_re]
     exact sub_nonneg.2 le
-  have second : (exchangeForm W d d).re ≤ 0 := by
-    have e : exchangeForm W d d = exchangeForm W (P a) (P a) - exchangeForm W (P a) (P b)
-        - exchangeForm W (P b) (P a) + exchangeForm W (P b) (P b) := by
-      simp only [split, exchangeForm, Matrix.sub_apply, ← sum_sub_distrib, ← sum_add_distrib]
-      exact sum_congr rfl fun x _ => sum_congr rfl fun y _ => by ring
-    rw [e, self, self, exchangeForm_comm hW (P b), zero_sub, add_zero, Complex.sub_re,
-      Complex.neg_re]
-    linarith
+  have e : exchangeForm W d d = exchangeForm W (P a) (P a) - exchangeForm W (P a) (P b)
+      - exchangeForm W (P b) (P a) + exchangeForm W (P b) (P b) := by
+    simp only [split, exchangeForm, Matrix.sub_apply, ← sum_sub_distrib, ← sum_add_distrib]
+    exact sum_congr rfl fun x _ => sum_congr rfl fun y _ => by ring
+  rw [e, self, self, exchangeForm_comm hW (P b), zero_sub, add_zero, Complex.sub_re,
+    Complex.neg_re]
+  linarith
+
+/-- Moving occupation between two orbitals, the energy is concave. -/
+private theorem energy_move_le (hW : ∀ x y, W x y = W y x) (h0 : ∀ x y, 0 ≤ W x y)
+    (h : Matrix X X ℂ) (U : Matrix X X ℂ) (n : X → ℝ) (a b : X) {s t : ℝ} (hs : s < 0)
+    (ht : 0 < t) :
+    let n' : ℝ → X → ℝ := fun r => n + r • (Pi.single a 1 - Pi.single b 1)
+    hartreeFockEnergy h W (occupied U (n' s)) ≤ hartreeFockEnergy h W (occupied U n)
+      ∨ hartreeFockEnergy h W (occupied U (n' t)) ≤ hartreeFockEnergy h W (occupied U n) := by
+  intro n'
+  set d : Matrix X X ℂ := occupied U (Pi.single a 1 - Pi.single b 1) with hd
+  have form : ∀ (r : ℝ) (A : Matrix X X ℂ),
+      exchangeForm W ((r : ℂ) • A) ((r : ℂ) • A) = (r : ℂ) ^ 2 * exchangeForm W A A := by
+    intro r A
+    simp only [exchangeForm, Matrix.smul_apply, smul_eq_mul, mul_sum]
+    exact sum_congr rfl fun x _ => sum_congr rfl fun y _ => by ring
+  have second : (exchangeForm W d d).re ≤ 0 := re_exchangeForm_move_nonpos hW h0 U a b
   set L : ℝ := (trace (fockMatrix h W (occupied U n) * d)).re with hL
   set c : ℝ := (exchangeForm W d d).re / 2 with hc
   have c0 : c ≤ 0 := by
@@ -112,7 +119,8 @@ private theorem energy_move_le (hW : ∀ x y, W x y = W y x) (h0 : ∀ x y, 0 �
       = hartreeFockEnergy h W (occupied U n) + r * L + r ^ 2 * c := by
     intro r
     simp only [n']
-    rw [add, ← hd, hartreeFockEnergy_add hW, form, Matrix.mul_smul, trace_smul, smul_eq_mul,
+    rw [occupied_add_smul, ← hd, hartreeFockEnergy_add hW, form, Matrix.mul_smul, trace_smul,
+      smul_eq_mul,
       Complex.re_ofReal_mul, ← Complex.ofReal_pow, Complex.re_ofReal_mul, hL, hc]
     ring
   rcases le_total L 0 with hl | hl
@@ -125,6 +133,69 @@ private theorem energy_move_le (hW : ∀ x y, W x y = W y x) (h0 : ∀ x y, 0 �
     nlinarith [mul_nonpos_of_nonpos_of_nonneg hs.le hl,
       mul_nonpos_of_nonneg_of_nonpos (sq_nonneg s) c0]
 
+/-- If the occupation numbers add up to a whole number and one of them is fractional, then so is
+a second one. -/
+private theorem exists_second_fractional {n : X → ℝ} (hn : ∀ a, 0 ≤ n a ∧ n a ≤ 1)
+    (hs : ∑ a, n a = N) {a : X} (a0 : n a ≠ 0) (a1 : n a ≠ 1) :
+    ∃ b, b ≠ a ∧ n b ≠ 0 ∧ n b ≠ 1 := by
+  by_contra! H
+  have others : ∑ b ∈ univ.erase a, n b = #{b ∈ univ.erase a | n b = 1} := by
+    rw [natCast_card_filter]
+    refine sum_congr rfl fun b hb => ?_
+    by_cases e : n b = 0
+    · rw [e, ite_eq_right zero_ne_one]
+    · have := H b (ne_of_mem_erase hb) e
+      rw [ite_eq_left this, this]
+  have total := add_sum_erase univ n (mem_univ a)
+  rw [others, hs] at total
+  set M := #{b ∈ univ.erase a | n b = 1} with hM
+  have pos : 0 < n a := (hn a).1.lt_of_ne' a0
+  have lt : n a < 1 := (hn a).2.lt_of_ne a1
+  have l1 : M < N := by
+    have : (M : ℝ) < N := by linarith
+    exact_mod_cast this
+  have l2 : N < M + 1 := by
+    have : (N : ℝ) < M + 1 := by linarith
+    exact_mod_cast this
+  omega
+
+/-- Moving the occupation `r` from the orbital `b` to the orbital `a`, both fractional, as far as
+one of them becomes `0` or `1`, keeps the occupation numbers admissible and lowers the number of
+fractional ones. -/
+private theorem move_occupation {n : X → ℝ} (hn : ∀ a, 0 ≤ n a ∧ n a ≤ 1) (hs : ∑ a, n a = N)
+    {a b : X} (hab : a ≠ b) (fa : n a ≠ 0 ∧ n a ≠ 1) (fb : n b ≠ 0 ∧ n b ≠ 1) {r : ℝ}
+    (r3 : -n a ≤ r) (r4 : -(1 - n b) ≤ r) (r1 : r ≤ 1 - n a) (r2 : r ≤ n b) :
+    let n' : X → ℝ := n + r • (Pi.single a 1 - Pi.single b 1)
+    n' a = 0 ∨ n' a = 1 ∨ n' b = 0 ∨ n' b = 1 →
+      (∀ c, 0 ≤ n' c ∧ n' c ≤ 1) ∧ ∑ c, n' c = N
+        ∧ #{c | n' c ≠ 0 ∧ n' c ≠ 1} < #{c | n c ≠ 0 ∧ n c ≠ 1} := by
+  intro n' ends
+  have va : n' a = n a + r := by simp [n', hab]
+  have vb : n' b = n b - r := by simp [n', hab.symm, sub_eq_add_neg]
+  have vo : ∀ c, c ≠ a → c ≠ b → n' c = n c := fun c ca cb => by simp [n', ca, cb]
+  refine ⟨fun c => ?_, ?_, card_lt_card ((ssubset_iff_of_subset fun c hc => ?_).2 ?_)⟩
+  · by_cases ca : c = a
+    · rw [ca, va]
+      constructor <;> linarith
+    by_cases cb : c = b
+    · rw [cb, vb]
+      constructor <;> linarith
+    rw [vo c ca cb]
+    exact hn c
+  · simp only [n', Pi.add_apply, Pi.smul_apply, Pi.sub_apply, sum_add_distrib, ← smul_sum,
+      sum_sub_distrib, Fintype.sum_pi_single', sub_self, smul_zero, add_zero, hs]
+  · simp only [mem_filter, mem_univ, true_and] at hc ⊢
+    by_cases ca : c = a
+    · exact ca ▸ fa
+    by_cases cb : c = b
+    · exact cb ▸ fb
+    rwa [vo c ca cb] at hc
+  · rcases ends with e | e | e | e
+    · exact ⟨a, by simp [fa], by simp [e]⟩
+    · exact ⟨a, by simp [fa], by simp [e]⟩
+    · exact ⟨b, by simp [fb], by simp [e]⟩
+    · exact ⟨b, by simp [fb], by simp [e]⟩
+
 /-- The occupation numbers can be made `0` or `1` without raising the energy. -/
 private theorem exists_integral_occupation (hW : ∀ x y, W x y = W y x) (h0 : ∀ x y, 0 ≤ W x y)
     (h U : Matrix X X ℂ) (n : X → ℝ) (hn : ∀ a, 0 ≤ n a ∧ n a ≤ 1) (hs : ∑ a, n a = N) :
@@ -136,28 +207,7 @@ private theorem exists_integral_occupation (hW : ∀ x y, W x y = W y x) (h0 : �
     · exact ⟨n, int, hs, le_rfl⟩
     push Not at int
     obtain ⟨a, a0, a1⟩ := int
-    -- the sum is a whole number, so a second occupation number is fractional
-    obtain ⟨b, ba, b0, b1⟩ : ∃ b, b ≠ a ∧ n b ≠ 0 ∧ n b ≠ 1 := by
-      by_contra! H
-      have others : ∑ b ∈ univ.erase a, n b = #{b ∈ univ.erase a | n b = 1} := by
-        rw [natCast_card_filter]
-        refine sum_congr rfl fun b hb => ?_
-        by_cases e : n b = 0
-        · rw [e, ite_eq_right zero_ne_one]
-        · have := H b (ne_of_mem_erase hb) e
-          rw [ite_eq_left this, this]
-      have total := add_sum_erase univ n (mem_univ a)
-      rw [others, hs] at total
-      set M := #{b ∈ univ.erase a | n b = 1} with hM
-      have pos : 0 < n a := (hn a).1.lt_of_ne' a0
-      have lt : n a < 1 := (hn a).2.lt_of_ne a1
-      have l1 : M < N := by
-        have : (M : ℝ) < N := by linarith
-        exact_mod_cast this
-      have l2 : N < M + 1 := by
-        have : (N : ℝ) < M + 1 := by linarith
-        exact_mod_cast this
-      omega
+    obtain ⟨b, ba, b0, b1⟩ := exists_second_fractional hn hs a0 a1
     have pa : 0 < n a := (hn a).1.lt_of_ne' a0
     have qa : n a < 1 := (hn a).2.lt_of_ne a1
     have pb : 0 < n b := (hn b).1.lt_of_ne' b0
@@ -183,34 +233,9 @@ private theorem exists_integral_occupation (hW : ∀ x y, W x y = W y x) (h0 : �
       have r2 : r ≤ n b := rt.trans (min_le_right _ _)
       have r3 : -n a ≤ r := (neg_le_neg (min_le_left _ _)).trans sr
       have r4 : -(1 - n b) ≤ r := (neg_le_neg (min_le_right _ _)).trans sr
-      have bounds : ∀ c, 0 ≤ n' r c ∧ n' r c ≤ 1 := by
-        intro c
-        by_cases ca : c = a
-        · rw [ca, va]
-          constructor <;> linarith
-        by_cases cb : c = b
-        · rw [cb, vb]
-          constructor <;> linarith
-        rw [vo r c ca cb]
-        exact hn c
-      have sum : ∑ c, n' r c = N := by
-        simp only [hn', Pi.add_apply, Pi.smul_apply, Pi.sub_apply, sum_add_distrib, ← smul_sum,
-          sum_sub_distrib, Fintype.sum_pi_single', sub_self, smul_zero, add_zero, hs]
-      have fewer : #{c | n' r c ≠ 0 ∧ n' r c ≠ 1} < k := by
-        rw [← hk]
-        refine card_lt_card ((ssubset_iff_of_subset fun c hc => ?_).2 ?_)
-        · simp only [mem_filter, mem_univ, true_and] at hc ⊢
-          by_cases ca : c = a
-          · exact ca ▸ ⟨a0, a1⟩
-          by_cases cb : c = b
-          · exact cb ▸ ⟨b0, b1⟩
-          rwa [vo r c ca cb] at hc
-        · rcases ends with e | e | e | e
-          · exact ⟨a, by simp [a0, a1], by simp [e]⟩
-          · exact ⟨a, by simp [a0, a1], by simp [e]⟩
-          · exact ⟨b, by simp [b0, b1], by simp [e]⟩
-          · exact ⟨b, by simp [b0, b1], by simp [e]⟩
-      obtain ⟨m, m1, m2, m3⟩ := ih _ fewer (n' r) bounds sum rfl
+      obtain ⟨bounds, sum, fewer⟩ := move_occupation hn hs ba.symm ⟨a0, a1⟩ ⟨b0, b1⟩
+        r3 r4 r1 r2 ends
+      obtain ⟨m, m1, m2, m3⟩ := ih _ (hk ▸ fewer) (n' r) bounds sum rfl
       exact ⟨m, m1, m2, m3.trans le⟩
     rcases energy_move_le hW h0 h U n a b s0 t0 with le | le
     · refine step s le_rfl (s0.trans t0).le ?_ le
@@ -227,18 +252,15 @@ private theorem exists_integral_occupation (hW : ∀ x y, W x y = W y x) (h0 : �
       · refine .inr (.inr (.inl ?_))
         rw [vb, ht, e, sub_self]
 
-/-- **Lieb's variational principle**: for a repulsion `W ≥ 0` and a density matrix `0 ≤ γ ≤ 1` of
-`N` electrons there are `N` orthonormal orbitals whose energy is not higher. -/
-theorem exists_orbitals_hartreeFockEnergy_le (hW : ∀ x y, W x y = W y x)
-    (h0 : ∀ x y, 0 ≤ W x y) (h : Matrix X X ℂ) (lower : γ.PosSemidef) (upper : (1 - γ).PosSemidef)
+/-- The spectral decomposition of a density matrix `0 ≤ γ ≤ 1` of `N` electrons. -/
+private theorem exists_occupied_of_le_one (lower : γ.PosSemidef) (upper : (1 - γ).PosSemidef)
     (htr : trace γ = N) :
-    ∃ Φ : Matrix X (Fin N) ℂ, Φᴴ * Φ = 1
-      ∧ hartreeFockEnergy h W (densityMatrix Φ) ≤ hartreeFockEnergy h W γ := by
+    ∃ (U : Matrix X X ℂ) (n : X → ℝ), Uᴴ * U = 1 ∧ γ = occupied U n
+      ∧ (∀ a, 0 ≤ n a ∧ n a ≤ 1) ∧ ∑ a, n a = N := by
   have herm := lower.1
   set U : Matrix X X ℂ := (herm.eigenvectorUnitary : Matrix X X ℂ) with hU
   set n := herm.eigenvalues with hn
   have U1 : Uᴴ * U = 1 := mem_unitaryGroup_iff'.1 herm.eigenvectorUnitary.2
-  have U2 : U * Uᴴ = 1 := mem_unitaryGroup_iff.1 herm.eigenvectorUnitary.2
   have spec : γ = occupied U n := by
     have s := herm.spectral_theorem
     rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose] at s
@@ -260,6 +282,16 @@ theorem exists_orbitals_hartreeFockEnergy_le (hW : ∀ x y, W x y = W y x)
     exact Complex.ofReal_injective (by
       rw [Complex.ofReal_sum, Complex.ofReal_natCast]
       exact e.symm)
+  exact ⟨U, n, U1, spec, bounds, total⟩
+
+/-- **Lieb's variational principle**: for a repulsion `W ≥ 0` and a density matrix `0 ≤ γ ≤ 1` of
+`N` electrons there are `N` orthonormal orbitals whose energy is not higher. -/
+theorem exists_orbitals_hartreeFockEnergy_le (hW : ∀ x y, W x y = W y x)
+    (h0 : ∀ x y, 0 ≤ W x y) (h : Matrix X X ℂ) (lower : γ.PosSemidef) (upper : (1 - γ).PosSemidef)
+    (htr : trace γ = N) :
+    ∃ Φ : Matrix X (Fin N) ℂ, Φᴴ * Φ = 1
+      ∧ hartreeFockEnergy h W (densityMatrix Φ) ≤ hartreeFockEnergy h W γ := by
+  obtain ⟨U, n, U1, spec, bounds, total⟩ := exists_occupied_of_le_one lower upper htr
   obtain ⟨m, m01, ms, le⟩ := exists_integral_occupation hW h0 h U n bounds total
   have card : #{a | m a = 1} = N := by
     have : (#{a | m a = 1} : ℝ) = N := by

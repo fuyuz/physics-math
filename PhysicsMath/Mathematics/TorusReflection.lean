@@ -24,6 +24,7 @@ foldings is largest on constants. Pure mathematics; no physical assumption is us
 - `foldLow`, `foldHigh`: the two foldings of a function
 
 ## Main results
+- `apply_bondReflect`, `bondReflect_mem_halfBonds`: the reflection of bonds
 - `sum_bonds_reflect`: a sum over bonds split into the two halves and the crossing bonds
 - `eq_of_forall_step`: the torus is connected
 - `exists_const_ge_of_sq_le_fold`: the largest values are taken on constants
@@ -163,6 +164,32 @@ theorem inHalf_nearEnd {b : (Fin d → ZMod L) × Fin d} (hb : b ∈ crossingBon
 
 variable {M : Type*} [AddCommMonoid M]
 
+omit [NeZero L] [AddCommMonoid M] in
+/-- The reflected bond joins the mirror images of the two ends, so a symmetric weight of the
+reflected bond is the weight of the mirrored ends. -/
+theorem apply_bondReflect (w : (Fin d → ZMod L) → (Fin d → ZMod L) → M)
+    (hw : ∀ x y, w x y = w y x) (b : (Fin d → ZMod L) × Fin d) :
+    w (bondReflect i₀ c b).1 ((bondReflect i₀ c b).1 + torusStep (bondReflect i₀ c b).2)
+      = w (torusReflect i₀ c b.1) (torusReflect i₀ c (b.1 + torusStep b.2)) := by
+  obtain ⟨x, i⟩ := b
+  by_cases hi : i = i₀
+  · subst hi
+    simp only [bondReflect, ite_true, torusReflect_add_step_self]
+    exact hw _ _
+  · simp only [bondReflect, ite_eq_right hi, torusReflect_add_step_of_ne hi]
+
+/-- The reflection of a bond lies in the half exactly when both ends of the bond lie outside. -/
+theorem bondReflect_mem_halfBonds (hL : Even L) (b : (Fin d → ZMod L) × Fin d) :
+    bondReflect i₀ c b ∈ halfBonds i₀ c
+      ↔ ¬InHalf i₀ c b.1 ∧ ¬InHalf i₀ c (b.1 + torusStep b.2) := by
+  obtain ⟨x, i⟩ := b
+  rw [halfBonds, mem_filter, and_iff_right (mem_univ _)]
+  by_cases hi : i = i₀
+  · subst hi
+    simp only [bondReflect, ite_true, torusReflect_add_step_self, inHalf_torusReflect hL, and_comm]
+  · simp only [bondReflect, ite_eq_right hi, ← torusReflect_add_step_of_ne hi,
+      inHalf_torusReflect hL]
+
 /-- **A sum over the bonds** splits into the bonds of one half, their mirror images, and the bonds
 that cross the planes. -/
 theorem sum_bonds_reflect (hL : Even L) (w : (Fin d → ZMod L) → (Fin d → ZMod L) → M)
@@ -174,58 +201,23 @@ theorem sum_bonds_reflect (hL : Even L) (w : (Fin d → ZMod L) → (Fin d → Z
         + ∑ b ∈ crossingBonds i₀ c,
             w (nearEnd i₀ c b) (torusReflect i₀ c (nearEnd i₀ c b)) := by
   set f : (Fin d → ZMod L) × Fin d → M := fun b => w b.1 (b.1 + torusStep b.2) with hf
-  have hsplit : ∑ b, f b = ∑ b ∈ halfBonds i₀ c, f b
-      + ∑ b ∈ univ.filter (fun b : (Fin d → ZMod L) × Fin d =>
-          ¬InHalf i₀ c b.1 ∧ ¬InHalf i₀ c (b.1 + torusStep b.2)), f b
-      + ∑ b ∈ crossingBonds i₀ c, f b := by
-    rw [halfBonds, crossingBonds, sum_filter, sum_filter, sum_filter, ← sum_add_distrib,
+  set outer := univ.filter fun b : (Fin d → ZMod L) × Fin d =>
+    ¬InHalf i₀ c b.1 ∧ ¬InHalf i₀ c (b.1 + torusStep b.2) with houter
+  have hsplit : ∑ b, f b
+      = ∑ b ∈ halfBonds i₀ c, f b + ∑ b ∈ outer, f b + ∑ b ∈ crossingBonds i₀ c, f b := by
+    rw [houter, halfBonds, crossingBonds, sum_filter, sum_filter, sum_filter, ← sum_add_distrib,
       ← sum_add_distrib]
     refine sum_congr rfl fun b _ => ?_
     by_cases h1 : InHalf i₀ c b.1 <;> by_cases h2 : InHalf i₀ c (b.1 + torusStep b.2) <;>
       simp [h1, h2]
-  -- the ends of a reflected bond are the reflected ends
-  have hends : ∀ b : (Fin d → ZMod L) × Fin d,
-      ((bondReflect i₀ c b).1 = torusReflect i₀ c b.1 ∧
-        (bondReflect i₀ c b).1 + torusStep (bondReflect i₀ c b).2
-          = torusReflect i₀ c (b.1 + torusStep b.2)) ∨
-      ((bondReflect i₀ c b).1 = torusReflect i₀ c (b.1 + torusStep b.2) ∧
-        (bondReflect i₀ c b).1 + torusStep (bondReflect i₀ c b).2 = torusReflect i₀ c b.1) := by
-    rintro ⟨x, i⟩
-    by_cases hi : i = i₀
-    · subst hi
-      exact .inr (by simp [bondReflect, torusReflect_add_step_self])
-    · exact .inl (by simp [bondReflect, hi, torusReflect_add_step_of_ne hi])
-  have hmem : ∀ b, b ∈ halfBonds i₀ c → bondReflect i₀ c b ∈ univ.filter
-      (fun b : (Fin d → ZMod L) × Fin d =>
-        ¬InHalf i₀ c b.1 ∧ ¬InHalf i₀ c (b.1 + torusStep b.2)) := by
-    intro b hb
-    rw [halfBonds, mem_filter] at hb
-    rw [mem_filter]
-    refine ⟨mem_univ _, ?_⟩
-    rcases hends b with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
-      rw [h2, h1] <;> simp [inHalf_torusReflect hL, hb.2.1, hb.2.2]
-  have hmem' : ∀ b : (Fin d → ZMod L) × Fin d, b ∈ univ.filter
-      (fun b : (Fin d → ZMod L) × Fin d =>
-        ¬InHalf i₀ c b.1 ∧ ¬InHalf i₀ c (b.1 + torusStep b.2)) →
-      bondReflect i₀ c b ∈ halfBonds i₀ c := by
-    intro b hb
-    rw [mem_filter] at hb
-    rw [halfBonds, mem_filter]
-    refine ⟨mem_univ _, ?_⟩
-    rcases hends b with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
-      rw [h2, h1] <;> simp [inHalf_torusReflect hL, hb.2.1, hb.2.2]
-  have hmirror : ∑ b ∈ univ.filter (fun b : (Fin d → ZMod L) × Fin d =>
-        ¬InHalf i₀ c b.1 ∧ ¬InHalf i₀ c (b.1 + torusStep b.2)), f b
-      = ∑ b ∈ halfBonds i₀ c,
-          w (torusReflect i₀ c b.1) (torusReflect i₀ c (b.1 + torusStep b.2)) := by
-    symm
-    refine sum_nbij' (bondReflect i₀ c) (bondReflect i₀ c) hmem hmem'
-      (fun b _ => bondReflect_bondReflect b) (fun b _ => bondReflect_bondReflect b) fun b _ => ?_
-    rcases hends b with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · simp only [hf]
-      rw [h2, h1]
-    · simp only [hf]
-      rw [h2, h1, hw]
+  -- the bonds outside are the mirror images of those of the half
+  have hmirror : ∑ b ∈ outer, f b = ∑ b ∈ halfBonds i₀ c,
+      w (torusReflect i₀ c b.1) (torusReflect i₀ c (b.1 + torusStep b.2)) := by
+    have hinv : Function.Involutive (bondReflect (L := L) i₀ c) := bondReflect_bondReflect
+    refine sum_equiv (hinv.toPerm _) (fun b => ?_) fun b _ => ?_
+    · rw [houter, mem_filter, and_iff_right (mem_univ _), Function.Involutive.coe_toPerm,
+        bondReflect_mem_halfBonds hL]
+    · rw [Function.Involutive.coe_toPerm, ← apply_bondReflect w hw, bondReflect_bondReflect]
   have hcross : ∑ b ∈ crossingBonds i₀ c, f b = ∑ b ∈ crossingBonds i₀ c,
       w (nearEnd i₀ c b) (torusReflect i₀ c (nearEnd i₀ c b)) := by
     refine sum_congr rfl fun b hb => ?_
@@ -323,6 +315,42 @@ theorem eq_of_forall_step {f : (Fin d → ZMod L) → α}
     rw [h, add_sub_cancel]
   rw [← hy, hsum]
 
+/-- Folding at a bond along which `g` changes lowers the total number of changing bonds of the two
+foldings below twice that of `g`. -/
+private theorem card_changes_fold_lt [DecidableEq α] (hL : Even L) (g : (Fin d → ZMod L) → α)
+    (x : Fin d → ZMod L) (i : Fin d) (hbad : g (x + torusStep i) ≠ g x) :
+    let W := fun g : (Fin d → ZMod L) → α => ∑ b : (Fin d → ZMod L) × Fin d,
+      if g b.1 = g (b.1 + torusStep b.2) then 0 else 1
+    W (foldLow i (x i + 1) g) + W (foldHigh i (x i + 1) g) < 2 * W g := by
+  intro W
+  set c := x i + 1 with hc
+  have hcross : (x, i) ∈ crossingBonds i c :=
+    mem_filter.2 ⟨mem_univ _, not_inHalf_iff_add_step hL x⟩
+  have hfold := sum_bonds_fold (i₀ := i) (c := c) hL g (fun a b => if a = b then 0 else 1)
+    (fun a b => by simp only [eq_comm]) (fun a => ite_eq_left rfl)
+  have hpos : 0 < ∑ b ∈ crossingBonds i c,
+      if g (nearEnd i c b) = g (torusReflect i c (nearEnd i c b)) then 0 else 1 := by
+    refine sum_pos' (fun _ _ => Nat.zero_le _) ⟨(x, i), hcross, ?_⟩
+    have h' := add_step_eq_torusReflect hL (mem_filter.1 hcross).2
+    have hne : g (nearEnd i c (x, i)) ≠ g (torusReflect i c (nearEnd i c (x, i))) := by
+      unfold nearEnd
+      split_ifs
+      · rw [← h']
+        exact Ne.symm hbad
+      · rw [h', torusReflect_torusReflect, ← h']
+        exact hbad
+    rw [ite_eq_right hne]
+    exact one_pos
+  simp only [W]
+  omega
+
+/-- If `z > 0` is at least `x` and `y` and `z² ≤ x y`, then `x` and `y` are at least `z`. -/
+private theorem le_and_le_of_sq_le_mul {x y z : ℝ} (hz : 0 < z) (hx : 0 ≤ x) (hy : 0 ≤ y)
+    (hxz : x ≤ z) (hyz : y ≤ z) (h : z ^ 2 ≤ x * y) : z ≤ x ∧ z ≤ y := by
+  rw [pow_two] at h
+  exact ⟨le_of_mul_le_mul_right (h.trans (mul_le_mul_of_nonneg_left hyz hx)) hz,
+    le_of_mul_le_mul_left (h.trans (mul_le_mul_of_nonneg_right hxz hy)) hz⟩
+
 /-- **The largest values are taken on constants.** A nonnegative functional with
 `Z(h)² ≤ Z(h₋) Z(h₊)` for all foldings is at most its value on a constant taken by `h`. -/
 theorem exists_const_ge_of_sq_le_fold (hL : Even L) (Z : ((Fin d → ZMod L) → α) → ℝ)
@@ -343,59 +371,30 @@ theorem exists_const_ge_of_sq_le_fold (hL : Even L) (Z : ((Fin d → ZMod L) →
     refine ⟨(hmemS _).2 ⟨foldLow i₀ c σ, ?_⟩, (hmemS _).2 ⟨foldHigh i₀ c σ, ?_⟩⟩ <;>
       funext x <;> simp only [foldLow, foldHigh, Function.comp_apply] <;> split_ifs <;> rfl
   obtain ⟨g₀, hg₀, hmax⟩ := S.exists_max_image Z ⟨h, hhS⟩
+  rcases le_or_gt (Z g₀) 0 with hzero | hpos
+  · exact ⟨0, ((hmax h hhS).trans hzero).trans (hZ0 _)⟩
+  -- among the maximizers take one with the fewest changing bonds
   set W : ((Fin d → ZMod L) → α) → ℕ := fun g => ∑ b : (Fin d → ZMod L) × Fin d,
     if g b.1 = g (b.1 + torusStep b.2) then 0 else 1 with hW
   set T := S.filter fun g => Z g₀ ≤ Z g with hT
   obtain ⟨g, hg, hmin⟩ := T.exists_min_image W ⟨g₀, mem_filter.2 ⟨hg₀, le_rfl⟩⟩
   rw [hT, mem_filter] at hg
-  -- a maximizer with the fewest unequal bonds is constant
-  by_cases hzero : Z g₀ ≤ 0
-  · exact ⟨0, ((hmax h hhS).trans hzero).trans (hZ0 _)⟩
+  -- it is constant: otherwise one of its foldings has fewer changing bonds
   have hconst : ∀ x i, g (x + torusStep i) = g x := by
     intro x i
     by_contra hbad
-    set c := x i + 1 with hc
-    have hcross : (x, i) ∈ crossingBonds i c :=
-      mem_filter.2 ⟨mem_univ _, not_inHalf_iff_add_step hL x⟩
-    obtain ⟨hlS, hhS'⟩ := hfoldS i c g hg.1
-    have hsq := (pow_le_pow_left₀ (le_of_not_ge hzero) hg.2 2).trans (hZ i c g)
-    have h1 := hmax _ hlS
-    have h2 := hmax _ hhS'
-    have hpos : 0 < Z g₀ := lt_of_not_ge hzero
-    have hl : Z g₀ ≤ Z (foldLow i c g) := by
-      refine le_of_mul_le_mul_right ?_ hpos
-      rw [← pow_two]
-      exact hsq.trans (mul_le_mul_of_nonneg_left h2 (hZ0 _))
-    have hh : Z g₀ ≤ Z (foldHigh i c g) := by
-      refine le_of_mul_le_mul_left ?_ hpos
-      rw [← pow_two]
-      exact hsq.trans (mul_le_mul_of_nonneg_right h1 (hZ0 _))
+    obtain ⟨hlS, hhS'⟩ := hfoldS i (x i + 1) g hg.1
+    obtain ⟨hl, hh⟩ := le_and_le_of_sq_le_mul hpos (hZ0 _) (hZ0 _) (hmax _ hlS) (hmax _ hhS')
+      ((pow_le_pow_left₀ hpos.le hg.2 2).trans (hZ i (x i + 1) g))
     have hWl := hmin _ (mem_filter.2 ⟨hlS, hl⟩)
     have hWh := hmin _ (mem_filter.2 ⟨hhS', hh⟩)
-    have hfold := sum_bonds_fold (i₀ := i) (c := c) hL g (fun a b => if a = b then 0 else 1)
-      (fun a b => by simp only [eq_comm]) (fun a => ite_eq_left rfl)
-    have hC : 0 < ∑ b ∈ crossingBonds i c,
-        if g (nearEnd i c b) = g (torusReflect i c (nearEnd i c b)) then 0 else 1 := by
-      refine sum_pos' (fun _ _ => Nat.zero_le _) ⟨(x, i), hcross, ?_⟩
-      have h' := add_step_eq_torusReflect hL (mem_filter.1 hcross).2
-      have hne : g (nearEnd i c (x, i)) ≠ g (torusReflect i c (nearEnd i c (x, i))) := by
-        unfold nearEnd
-        split_ifs
-        · rw [← h']
-          exact Ne.symm hbad
-        · rw [h', torusReflect_torusReflect, ← h']
-          exact hbad
-      rw [ite_eq_right hne]
-      exact one_pos
-    simp only [hW] at hWl hWh
+    have hlt : W (foldLow i (x i + 1) g) + W (foldHigh i (x i + 1) g) < 2 * W g :=
+      card_changes_fold_lt hL g x i hbad
     omega
-  have hg0 : (g fun _ => (0 : ZMod L)) ∈ Set.range h := by
-    obtain ⟨σ, hσ⟩ := (hmemS _).1 hg.1
-    exact ⟨σ fun _ => 0, congrFun hσ _⟩
-  obtain ⟨x₀, hx₀⟩ := hg0
-  have hgc : g = fun _ => h x₀ := funext fun x => by
-    rw [hx₀]
-    exact eq_of_forall_step hconst x _
-  exact ⟨x₀, (hmax h hhS).trans (hgc ▸ hg.2)⟩
+  obtain ⟨σ, hσ⟩ := (hmemS _).1 hg.1
+  have hgc : g = fun _ => h (σ fun _ => 0) := funext fun x => by
+    rw [eq_of_forall_step hconst x fun _ => 0]
+    exact (congrFun hσ _).symm
+  exact ⟨σ fun _ => 0, (hmax h hhS).trans (hgc ▸ hg.2)⟩
 
 end PhysicsMath.Mathematics

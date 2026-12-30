@@ -31,22 +31,17 @@ open Mathematics
 
 variable {ρ : ℝ × ℝ → ℝ}
 
-/-- Newton's integral with a locally integrable kernel: it converges, and it is as smooth as the
-density. -/
-private theorem newton_integral {K : ℝ × ℝ → ℝ} (hK : LocallyIntegrable K)
+/-- Newton's integral with a locally integrable kernel is as smooth as the density. -/
+private theorem contDiff_newton_integral {K : ℝ × ℝ → ℝ} (hK : LocallyIntegrable K)
     (hρ : ContDiff ℝ 2 ρ) (hs : HasCompactSupport ρ) :
-    (∀ x, Integrable fun y => K (x - y) * ρ y) ∧
-      ContDiff ℝ 2 fun x => ∫ y, K (x - y) * ρ y := by
+    ContDiff ℝ 2 fun x => ∫ y, K (x - y) * ρ y := by
   have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure :=
     inferInstanceAs ((volume.prod volume : Measure (ℝ × ℝ)).IsAddHaarMeasure)
-  refine ⟨fun x => ?_, ?_⟩
-  · exact (hs.convolutionExists_right (ContinuousLinearMap.mul ℝ ℝ) hK hρ.continuous
-      x).integrable_swap
-  · have h := hs.contDiff_convolution_right (ContinuousLinearMap.mul ℝ ℝ) (μ := volume) hK hρ
-    have e : (fun x => ∫ y, K (x - y) * ρ y)
-        = convolution K ρ (ContinuousLinearMap.mul ℝ ℝ) volume :=
-      funext fun x => (convolution_eq_swap (ContinuousLinearMap.mul ℝ ℝ)).symm
-    rwa [e]
+  have h := hs.contDiff_convolution_right (ContinuousLinearMap.mul ℝ ℝ) (μ := volume) hK hρ
+  have e : (fun x => ∫ y, K (x - y) * ρ y)
+      = convolution K ρ (ContinuousLinearMap.mul ℝ ℝ) volume :=
+    funext fun x => (convolution_eq_swap (ContinuousLinearMap.mul ℝ ℝ)).symm
+  rwa [e]
 
 /-- The interaction of a compactly supported density with itself through a locally integrable
 kernel, weighted by a continuous function, is integrable. -/
@@ -87,12 +82,12 @@ private theorem integrable_pair {K w : ℝ × ℝ → ℝ} (hK : LocallyIntegrab
 second moment, Newton's integrals and the interaction are all finite. -/
 theorem isDecayingDensity_of_hasCompactSupport (χ : ℝ) (hρ : ContDiff ℝ 2 ρ)
     (hs : HasCompactSupport ρ) (h0 : ∀ x, 0 ≤ ρ x) : IsDecayingDensity χ ρ := by
-  have n₁ := newton_integral locallyIntegrable_fst_div_sq hρ hs
-  have n₂ := newton_integral locallyIntegrable_snd_div_sq hρ hs
+  have n₁ := contDiff_newton_integral locallyIntegrable_fst_div_sq hρ hs
+  have n₂ := contDiff_newton_integral locallyIntegrable_snd_div_sq hρ hs
   have hc₁ : ContDiff ℝ 1 fun x => (chemicalGradient ρ x).1 :=
-    contDiff_const.mul (n₁.2.of_le one_le_two)
+    contDiff_const.mul (n₁.of_le one_le_two)
   have hc₂ : ContDiff ℝ 1 fun x => (chemicalGradient ρ x).2 :=
-    contDiff_const.mul (n₂.2.of_le one_le_two)
+    contDiff_const.mul (n₂.of_le one_le_two)
   have hd : ∀ v : ℝ × ℝ, ContDiff ℝ 1 fun x => fderiv ℝ ρ x v := fun v =>
     (hρ.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
   have hρd : ∀ v : ℝ × ℝ, HasCompactSupport fun x => fderiv ℝ ρ x v := fun v =>
@@ -124,24 +119,15 @@ theorem isDecayingDensity_of_hasCompactSupport (χ : ℝ) (hρ : ContDiff ℝ 2 
       differentiable := hρ.differentiable two_ne_zero
       differentiable_flux₁ := hf₁.differentiable one_ne_zero
       differentiable_flux₂ := hf₂.differentiable one_ne_zero
-      integrable := hρ.continuous.integrable_of_hasCompactSupport hs
       integrable_moment := hi hq hρ.continuous hs
-      integrable_first₁ := hi continuous_fst hρ.continuous hs
-      integrable_first₂ := hi continuous_snd hρ.continuous hs
       integrable_grad₁ := hi continuous_fst (hd _).continuous (hρd _)
       integrable_grad₂ := hi continuous_snd (hd _).continuous (hρd _)
-      integrable_flux₁ := hf₁.continuous.integrable_of_hasCompactSupport hs₁
-      integrable_flux₂ := hf₂.continuous.integrable_of_hasCompactSupport hs₂
-      integrable_mul_flux₁ := hi continuous_fst hf₁.continuous hs₁
-      integrable_mul_flux₂ := hi continuous_snd hf₂.continuous hs₂
       integrable_moment_flux₁ := hi hq hf₁.continuous hs₁
       integrable_moment_flux₂ := hi hq hf₂.continuous hs₂
       integrable_div₁ := d₁.1.integrable_of_hasCompactSupport d₁.2
       integrable_div₂ := d₂.1.integrable_of_hasCompactSupport d₂.2
       integrable_moment_div₁ := hi hq d₁.1 d₁.2
       integrable_moment_div₂ := hi hq d₂.1 d₂.2
-      integrable_newton₁ := n₁.1
-      integrable_newton₂ := n₂.1
       integrable_interaction := by
         refine ((integrable_pair locallyIntegrable_fst_div_sq hρ.continuous hs
           continuous_fst).add (integrable_pair locallyIntegrable_snd_div_sq hρ.continuous hs

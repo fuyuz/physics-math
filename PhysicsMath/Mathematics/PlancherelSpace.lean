@@ -6,8 +6,8 @@ public import PhysicsMath.Mathematics.CoulombSingularity
 # Plancherel's theorem for the Fourier integral in several dimensions
 
 For `g` integrable and square integrable on a finite-dimensional real inner product space, the
-integral `∫ e^{2πi⟨ξ,x⟩} g(ξ) dξ` has the same `L²` norm as `g`. `FourierLpTwo.lean` is the
-statement on the line. Pure analysis; no physical assumption is used.
+integral `∫ e^{2πi⟨ξ,x⟩} g(ξ) dξ` has the same `L²` norm as `g`. `FourierLpTwo.lean` states it
+on the line. Pure analysis; no physical assumption is used.
 
 ## Main results
 - `integral_norm_sq_fourierInv_space`

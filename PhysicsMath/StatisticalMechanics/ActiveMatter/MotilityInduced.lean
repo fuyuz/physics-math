@@ -3,13 +3,13 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
-public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+public import PhysicsMath.Mathematics.PlaneDerivatives
 
 /-!
 # Phase separation by motility
@@ -59,6 +59,8 @@ open Real Set MeasureTheory intervalIntegral Function
 open scoped Topology
 
 namespace PhysicsMath.StatisticalMechanics.ActiveMatter
+
+open Mathematics
 
 variable {v : ℝ → ℝ} {γ : ℝ}
 
@@ -226,6 +228,50 @@ theorem hasDerivAt_freeEnergyDensity (hv : ContinuousOn v (Ioo 0 M))
   rw [log_mul hr.1.ne' (hpos r hr).ne']
   ring
 
+/-- One time slice of the dissipation: integration by parts over the period. -/
+private theorem integral_log_mul_deriv_flux {u : ℝ → ℝ} {ℓ : ℝ} (hγ : γ ≠ 0)
+    (hv : ContDiffOn ℝ 2 v (Ioo 0 M)) (hpos : ∀ u ∈ Ioo 0 M, 0 < v u) (hu : ContDiff ℝ 2 u)
+    (hmem : ∀ x, u x ∈ Ioo 0 M) (hper : Periodic u ℓ)
+    (hJ : ∀ x, DifferentiableAt ℝ (fun y => motilityDiffusivity v γ (u y) * deriv u y) x)
+    (hJ'c : Continuous (deriv fun y => motilityDiffusivity v γ (u y) * deriv u y)) :
+    ∫ x in 0..ℓ, log (u x * v (u x))
+        * deriv (fun y => motilityDiffusivity v γ (u y) * deriv u y) x
+      = -∫ x in 0..ℓ, u x * v (u x) ^ 2 / (2 * γ)
+        * deriv (fun y => log (u y * v (u y))) x ^ 2 := by
+  have hvc : ContinuousOn v (Ioo 0 M) := hv.continuousOn
+  have hvd : ∀ w ∈ Ioo 0 M, HasDerivAt v (deriv v w) w := fun w hw =>
+    ((hv.contDiffAt (isOpen_Ioo.mem_nhds hw)).differentiableAt two_ne_zero).hasDerivAt
+  have hud : ∀ y, HasDerivAt u (deriv u y) y := fun y =>
+    (hu.differentiable two_ne_zero y).hasDerivAt
+  set J : ℝ → ℝ := fun y => motilityDiffusivity v γ (u y) * deriv u y with hJdef
+  set μ : ℝ → ℝ := fun y => log (u y * v (u y)) with hμ
+  set μ' : ℝ → ℝ := fun y => (v (u y) + u y * deriv v (u y)) * deriv u y / (u y * v (u y)) with hμ'
+  have hμd : ∀ y, HasDerivAt μ (μ' y) y := fun y => by
+    refine (((hud y).mul ((hvd _ (hmem y)).comp y (hud y))).log
+      (mul_pos (hmem y).1 (hpos _ (hmem y))).ne').congr_deriv ?_
+    simp only [hμ', comp_apply, Pi.mul_apply]
+    ring
+  have hμ'c : Continuous μ' := by
+    have hv' : Continuous fun y => deriv v (u y) :=
+      (hv.continuousOn_deriv_of_isOpen isOpen_Ioo one_le_two).comp_continuous hu.continuous hmem
+    have hvu : Continuous fun y => v (u y) := hvc.comp_continuous hu.continuous hmem
+    exact ((hvu.add (hu.continuous.mul hv')).mul (hu.continuous_deriv one_le_two)).div
+      (hu.continuous.mul hvu) fun y => (mul_pos (hmem y).1 (hpos _ (hmem y))).ne'
+  have hu0 : u ℓ = u 0 := by simpa using hper 0
+  have hJℓ : J ℓ = J 0 := by
+    have h2 : deriv u ℓ = deriv u 0 := by simpa using periodic_of_hasDerivAt hud hper 0
+    simp only [hJdef, hu0, h2]
+  have hμℓ : μ ℓ = μ 0 := by simp only [hμ, hu0]
+  rw [integral_mul_deriv_periodic hμd (fun y => (hJ y).hasDerivAt)
+    (hμ'c.intervalIntegrable _ _) (hJ'c.intervalIntegrable _ _) hμℓ hJℓ, neg_inj]
+  refine integral_congr fun x _ => ?_
+  have h1 := (hmem x).1.ne'
+  have h2 := (hpos _ (hmem x)).ne'
+  change μ' x * J x = u x * v (u x) ^ 2 / (2 * γ) * deriv μ x ^ 2
+  rw [(hμd x).deriv]
+  simp only [hμ', hJdef, motilityDiffusivity]
+  field_simp
+
 /-- **The free energy does not increase**: for a solution with the period `ℓ` and densities in
 `(0, M)`, `dF/dt = -∫₀^ℓ (ρ v²/2γ) (∂ₓ log (ρ v))²`. -/
 theorem hasDerivAt_motilityFreeEnergy {ρ : ℝ → ℝ → ℝ} {ℓ : ℝ} (h : SolvesDensityEquation v γ ρ)
@@ -236,23 +282,12 @@ theorem hasDerivAt_motilityFreeEnergy {ρ : ℝ → ℝ → ℝ} {ℓ : ℝ} (h 
       (-∫ x in 0..ℓ, ρ t x * v (ρ t x) ^ 2 / (2 * γ)
         * deriv (fun y => log (ρ t y * v (ρ t y))) x ^ 2) t := by
   have hvc : ContinuousOn v (Ioo 0 M) := hv.continuousOn
-  have hvat : ∀ u ∈ Ioo 0 M, ContDiffAt ℝ 2 v u := fun u hu =>
-    hv.contDiffAt (isOpen_Ioo.mem_nhds hu)
-  have hvd : ∀ u ∈ Ioo 0 M, HasDerivAt v (deriv v u) u := fun u hu =>
-    ((hvat u hu).differentiableAt two_ne_zero).hasDerivAt
   have hρc : Continuous (uncurry ρ) := hρ.continuous
   -- the time derivative of the density
-  set ρt : ℝ → ℝ → ℝ := fun s x => fderiv ℝ (uncurry ρ) (s, x) (1, 0) with hρt
-  have hρtc : Continuous (uncurry ρt) :=
-    (hρ.continuous_fderiv two_ne_zero).clm_apply continuous_const
-  have hdt : ∀ s x, HasDerivAt (fun s => ρ s x) (ρt s x) s := fun s x => by
-    have h1 : HasFDerivAt (uncurry ρ) (fderiv ℝ (uncurry ρ) (s, x)) (s, x) :=
-      (hρ.differentiable two_ne_zero _).hasFDerivAt
-    exact h1.comp_hasDerivAt (f := fun s => (s, x)) s
-      ((hasDerivAt_id s).prodMk (hasDerivAt_const s x))
-  have hρx : ∀ s, ContDiff ℝ 2 (ρ s) := fun s => hρ.comp (contDiff_prodMk_right s)
-  have hρd : ∀ s y, HasDerivAt (ρ s) (deriv (ρ s) y) y := fun s y =>
-    ((hρx s).differentiable two_ne_zero y).hasDerivAt
+  set ρt : ℝ → ℝ → ℝ := fun s x => fstDeriv (uncurry ρ) (s, x) with hρt
+  have hρtc : Continuous (uncurry ρt) := (contDiff_fstDeriv (n := 1) hρ).continuous
+  have hdt : ∀ s x, HasDerivAt (fun s => ρ s x) (ρt s x) s := fun s x =>
+    hasDerivAt_fstDeriv (p := (s, x)) (hρ.differentiable two_ne_zero _)
   -- differentiate under the integral
   set μ : ℝ → ℝ → ℝ := fun s x => log (ρ s x * v (ρ s x)) with hμ
   have hμc : Continuous (uncurry μ) :=
@@ -265,66 +300,19 @@ theorem hasDerivAt_motilityFreeEnergy {ρ : ℝ → ℝ → ℝ} {ℓ : ℝ} (h 
   have hdF : ∀ s x, HasDerivAt (fun s => freeEnergyDensity v r₀ (ρ s x)) (μ s x * ρt s x) s :=
     fun s x => (hasDerivAt_freeEnergyDensity hvc hpos hr₀ (hmem s x)).comp (h := fun s => ρ s x) s
       (hdt s x)
-  have hGc : Continuous (uncurry fun s x => μ s x * ρt s x) := hμc.mul hρtc
-  obtain ⟨C, hC⟩ := ((isCompact_Icc (a := t - 1) (b := t + 1)).prod
-    (isCompact_uIcc (a := 0) (b := ℓ))).exists_bound_of_continuousOn hGc.continuousOn
-  have hslice : ∀ s, Continuous fun x => freeEnergyDensity v r₀ (ρ s x) := fun s =>
-    hF.comp (Continuous.prodMk_right s)
-  have key := (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (μ := volume) (F := fun s x => freeEnergyDensity v r₀ (ρ s x))
-    (F' := fun s x => μ s x * ρt s x) (x₀ := t) (a := 0) (b := ℓ) (bound := fun _ => C)
-    (s := Icc (t - 1) (t + 1)) (Icc_mem_nhds (by linarith) (by linarith))
-    (Filter.Eventually.of_forall fun s => (hslice s).aestronglyMeasurable)
-    ((hslice t).intervalIntegrable _ _)
-    (hGc.comp (Continuous.prodMk_right t)).aestronglyMeasurable
-    (Filter.Eventually.of_forall fun x hx s hs => hC (s, x) ⟨hs, uIoc_subset_uIcc hx⟩)
-    intervalIntegrable_const (Filter.Eventually.of_forall fun x _ s _ => hdF s x)).2
-  refine key.congr_deriv ?_
+  refine (hasDerivAt_intervalIntegral_of_continuous (a := 0) (b := ℓ)
+    (F := fun s x => freeEnergyDensity v r₀ (ρ s x)) (F' := fun s x => μ s x * ρt s x)
+    (fun s => hF.comp (Continuous.prodMk_right s)) (hμc.mul hρtc) hdF t).congr_deriv ?_
   -- integrate by parts
-  set J : ℝ → ℝ := fun y => motilityDiffusivity v γ (ρ t y) * deriv (ρ t) y with hJ
-  set μ' : ℝ → ℝ := fun y => (v (ρ t y) + ρ t y * deriv v (ρ t y)) * deriv (ρ t) y
-    / (ρ t y * v (ρ t y)) with hμ'
-  have hμd : ∀ y, HasDerivAt (μ t) (μ' y) y := fun y => by
-    have hu := hmem t y
-    refine (((hρd t y).mul ((hvd _ hu).comp y (hρd t y))).log
-      (mul_pos hu.1 (hpos _ hu)).ne').congr_deriv ?_
-    simp only [hμ', comp_apply, Pi.mul_apply]
-    ring
-  have hρtJ : ∀ x, ρt t x = deriv J x := fun x => (hdt t x).unique (h.equation t x)
-  have hρ'c : Continuous (deriv (ρ t)) := (hρx t).continuous_deriv one_le_two
-  have hρsc : Continuous (ρ t) := (hρx t).continuous
-  have hvρc : Continuous fun y => v (ρ t y) := hvc.comp_continuous hρsc fun y => hmem _ _
-  have hv'ρc : Continuous fun y => deriv v (ρ t y) := by
-    have : ContinuousOn (deriv v) (Ioo 0 M) :=
-      hv.continuousOn_deriv_of_isOpen isOpen_Ioo one_le_two
-    exact this.comp_continuous hρsc fun y => hmem _ _
-  have hμ'c : Continuous μ' :=
-    ((hvρc.add (hρsc.mul hv'ρc)).mul hρ'c).div (hρsc.mul hvρc) fun y =>
-      (mul_pos (hmem t y).1 (hpos _ (hmem t y))).ne'
-  have hJ'c : Continuous (deriv J) := by
-    have : deriv J = ρt t := funext fun x => (hρtJ x).symm
-    rw [this]
+  have hρtJ : ∀ x, ρt t x
+      = deriv (fun y => motilityDiffusivity v γ (ρ t y) * deriv (ρ t) y) x :=
+    fun x => (hdt t x).unique (h.equation t x)
+  have hJ'c : Continuous (deriv fun y => motilityDiffusivity v γ (ρ t y) * deriv (ρ t) y) := by
+    rw [← funext hρtJ]
     exact hρtc.comp (Continuous.prodMk_right t)
-  have hparts := integral_mul_deriv_eq_deriv_mul (a := 0) (b := ℓ) (u := μ t) (v := J)
-    (u' := μ') (v' := deriv J) (fun y _ => hμd y)
-    (fun y _ => (h.differentiable_flux t y).hasDerivAt) (hμ'c.intervalIntegrable _ _)
-    (hJ'c.intervalIntegrable _ _)
-  have hper' : Periodic (deriv (ρ t)) ℓ := fun x => by
-    rw [← deriv_comp_add_const, funext (hper t)]
-  have hbd : μ t ℓ * J ℓ = μ t 0 * J 0 := by
-    have h1 : ρ t ℓ = ρ t 0 := by simpa using hper t 0
-    have h2 : deriv (ρ t) ℓ = deriv (ρ t) 0 := by simpa using hper' 0
-    simp only [hμ, hJ, h1, h2]
-  simp only [hρtJ]
-  rw [hparts, hbd, sub_self, zero_sub, neg_inj]
-  refine integral_congr fun x _ => ?_
-  have hu := hmem t x
-  have h1 := hu.1.ne'
-  have h2 := (hpos _ hu).ne'
-  change μ' x * J x = ρ t x * v (ρ t x) ^ 2 / (2 * γ) * deriv (μ t) x ^ 2
-  rw [(hμd x).deriv]
-  simp only [hμ', hJ, motilityDiffusivity]
-  field_simp
+  simp only [hμ, hρtJ]
+  exact integral_log_mul_deriv_flux hγ hv hpos (hρ.comp (contDiff_prodMk_right t)) (hmem t)
+    (hper t) (h.differentiable_flux t) hJ'c
 
 /-- **The free energy does not increase.** -/
 theorem antitone_motilityFreeEnergy {ρ : ℝ → ℝ → ℝ} {ℓ : ℝ} (h : SolvesDensityEquation v γ ρ)

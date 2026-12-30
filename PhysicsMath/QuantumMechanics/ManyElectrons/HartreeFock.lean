@@ -182,7 +182,7 @@ private theorem sum_two_body (hΦ : Φᴴ * Φ = 1) (W : X → X → ℝ) {i j :
     simp only [gi, gj, sum_ite_eq', mem_univ, ite_true]
     rw [prod_congr rfl fun k hk => (sum_congr rfl fun z _ => gk k hk z).trans
       (sum_conj_mul hΦ _ _), prod_boole]
-    ring
+    ring_nf
   have expand : ∀ c : Fin N → X,
       (W (c i) (c j) : ℂ) * ∏ k, conj (Φ (c k) (σ k)) * Φ (c k) (τ k)
         = ∑ x, ∑ y, (W x y : ℂ) * (if c i = x then (if c j = y then

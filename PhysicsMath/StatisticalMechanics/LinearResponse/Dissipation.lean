@@ -249,19 +249,19 @@ theorem sum_transition_eq (A : Observable H) (f : ℝ → ℝ) (T : ℝ) :
   field_simp
   ring
 
-/-- **The work of a pulse to second order**: it is `ε² ∑ω ω χ''_AA(ω) |f̂(ω)|²`, up to a term of
-order `|ε|³`, with an explicit constant. -/
-theorem abs_work_sub_le [Nontrivial H] (hf : Continuous f) {ε : ℝ} {ρ : ℝ → H →L[ℂ] H}
-    (hρ : IsVonNeumannEvolution ħ (drivenHamiltonian H₀ A f ε) ρ)
-    (h0 : ρ 0 = (gibbsState H₀ β).op) {T : ℝ} (hT : 0 ≤ T) :
-    |(tr (ρ T * (H₀ : H →L[ℂ] H))).re - (tr (ρ 0 * (H₀ : H →L[ℂ] H))).re
-        - ε ^ 2 * ∑ ω ∈ frequencies ħ H₀, ω * ‖pulseTransform f T ω‖ ^ 2
-          * (dissipativeWeight ħ H₀ β (A : H →L[ℂ] H) (A : H →L[ℂ] H) ω).re|
-      ≤ (∑ m, ∑ n, gibbsWeight H₀ β m * |energies H₀ n - energies H₀ m|)
-        * (‖(A : H →L[ℂ] H)‖ * (∫ s in (0 : ℝ)..T, |f s|) / ħ) ^ 3 * |ε| ^ 3 := by
-  have hħ := hρ.hbar_pos
+omit [FiniteDimensional ℂ H] in
+/-- The interaction propagator of a weak pulse: its distance from `1` is of first order in the
+strength, and its distance from the first-order approximation is of second order. -/
+private theorem norm_interactionPropagator_pulse_le [Nontrivial H] (hħ : 0 < ħ)
+    (hf : Continuous f) (ε : ℝ) {T : ℝ} (hT : 0 ≤ T) :
+    ‖interactionPropagator ħ H₀ (forcePerturbation A f ε) T - 1‖
+        ≤ |ε| * (‖(A : H →L[ℂ] H)‖ * (∫ s in (0 : ℝ)..T, |f s|) / ħ) ∧
+      ‖interactionPropagator ħ H₀ (forcePerturbation A f ε) T - 1
+          - ∫ s in (0 : ℝ)..T, (Complex.I * ε / ħ * f s) • freeEvolution ħ H₀ s (A : H →L[ℂ] H)‖
+        ≤ (|ε| * (‖(A : H →L[ℂ] H)‖ * (∫ s in (0 : ℝ)..T, |f s|) / ħ)) ^ 2 / 2 ∧
+      ‖∫ s in (0 : ℝ)..T, (Complex.I * ε / ħ * f s) • freeEvolution ħ H₀ s (A : H →L[ℂ] H)‖
+        ≤ |ε| * (‖(A : H →L[ℂ] H)‖ * (∫ s in (0 : ℝ)..T, |f s|) / ħ) := by
   set a : H →L[ℂ] H := (A : H →L[ℂ] H) with ha
-  set h : H →L[ℂ] H := (H₀ : H →L[ℂ] H) with hh
   have hVc := continuous_forcePerturbation (A := A) hf ε
   set V := forcePerturbation A f ε with hV
   set W := interactionPropagator ħ H₀ V with hW
@@ -329,6 +329,33 @@ theorem abs_work_sub_le [Nontrivial H] (hf : Continuous f) {ε : ℝ} {ρ : ℝ 
       (mul_nonneg (div_nonneg (mul_nonneg (abs_nonneg _) (norm_nonneg _)) hħ.le)
         (abs_nonneg _))).trans (le_of_eq ?_)
     ring
+  refine ⟨(hW1 T hT).trans (le_of_eq ?_), hRn, ?_⟩
+  · rw [hM]
+    ring
+  have h1 : ‖∫ s in (0 : ℝ)..T, K s‖ ≤ ∫ s in (0 : ℝ)..T, |ε| * ‖a‖ / ħ * |f s| :=
+    norm_integral_le_of_norm_le hT (Filter.Eventually.of_forall fun s _ => (hKn s).le)
+      ((continuous_const.mul hfc).intervalIntegrable _ _)
+  refine h1.trans (le_of_eq ?_)
+  rw [intervalIntegral.integral_const_mul, hM, hF]
+  ring
+
+/-- The transition probabilities under a weak pulse, to first order in its strength. -/
+private theorem abs_sq_elem_interactionPropagator_sub_le [Nontrivial H] (hħ : 0 < ħ)
+    (hf : Continuous f) (ε : ℝ) {T : ℝ} (hT : 0 ≤ T) {n m : Fin (Module.finrank ℂ H)}
+    (hnm : n ≠ m) :
+    |‖elem H₀ (interactionPropagator ħ H₀ (forcePerturbation A f ε) T) n m‖ ^ 2
+        - ‖(Complex.I * ε / ħ) * (elem H₀ (A : H →L[ℂ] H) n m
+          * pulseTransform f T (transitionFrequency ħ H₀ m n))‖ ^ 2|
+      ≤ |ε| ^ 3 * (‖(A : H →L[ℂ] H)‖ * (∫ s in (0 : ℝ)..T, |f s|) / ħ) ^ 3 := by
+  set a : H →L[ℂ] H := (A : H →L[ℂ] H) with ha
+  obtain ⟨hW1, hRn, hKi⟩ := norm_interactionPropagator_pulse_le (H₀ := H₀) (A := A) hħ hf ε hT
+  set W := interactionPropagator ħ H₀ (forcePerturbation A f ε) with hW
+  set M := ‖a‖ * (∫ s in (0 : ℝ)..T, |f s|) / ħ with hM
+  set K := fun s : ℝ => (Complex.I * ε / ħ * f s) • freeEvolution ħ H₀ s a with hK
+  have hKc : Continuous K := by
+    have := continuous_freeEvolution_ofReal ħ H₀ (X := fun _ => a) continuous_const
+    rw [hK]
+    fun_prop
   -- matrix elements
   set b := energyBasis H₀ with hb
   set c := fun n m => elem H₀ (W T) n m with hc
@@ -364,13 +391,7 @@ theorem abs_work_sub_le [Nontrivial H] (hf : Continuous f) {ε : ℝ} {ρ : ℝ 
   have hzn : ∀ n m, ‖z n m‖ ≤ |ε| * M := by
     intro n m
     rw [← hfirst]
-    refine (helem _ _ _).trans ?_
-    have h1 : ‖∫ s in (0 : ℝ)..T, K s‖ ≤ ∫ s in (0 : ℝ)..T, |ε| * ‖a‖ / ħ * |f s| :=
-      norm_integral_le_of_norm_le hT (Filter.Eventually.of_forall fun s _ => (hKn s).le)
-        ((continuous_const.mul hfc).intervalIntegrable _ _)
-    refine h1.trans (le_of_eq ?_)
-    rw [intervalIntegral.integral_const_mul, hM, hF]
-    ring
+    exact (helem _ _ _).trans hKi
   have hoff : ∀ n m, n ≠ m → |‖c n m‖ ^ 2 - ‖z n m‖ ^ 2| ≤ |ε| ^ 3 * M ^ 3 := by
     intro n m hnm
     have h1 : elem H₀ (1 : H →L[ℂ] H) n m = 0 := by
@@ -383,15 +404,31 @@ theorem abs_work_sub_le [Nontrivial H] (hf : Continuous f) {ε : ℝ} {ρ : ℝ 
       exact (helem _ _ _).trans hRn
     have h4 : ‖c n m‖ ≤ |ε| * M := by
       rw [← h2]
-      refine (helem _ _ _).trans ((hW1 T hT).trans (le_of_eq ?_))
-      rw [hM]
-      ring
+      exact (helem _ _ _).trans hW1
     have h5 : |‖c n m‖ - ‖z n m‖| ≤ (|ε| * M) ^ 2 / 2 := (abs_norm_sub_norm_le _ _).trans h3
     have h6 : ‖c n m‖ ^ 2 - ‖z n m‖ ^ 2 = (‖c n m‖ - ‖z n m‖) * (‖c n m‖ + ‖z n m‖) := by ring
     rw [h6, abs_mul, abs_of_nonneg (add_nonneg (norm_nonneg _) (norm_nonneg _))]
     refine (mul_le_mul h5 (add_le_add h4 (hzn n m))
       (add_nonneg (norm_nonneg _) (norm_nonneg _)) (by positivity)).trans (le_of_eq ?_)
     ring
+  exact hoff n m hnm
+
+/-- The change of the energy of a driven system that starts in the Gibbs state, in terms of the
+transition probabilities of the interaction propagator. -/
+private theorem work_eq_sum_transition [Nontrivial H] (hf : Continuous f) {ε : ℝ}
+    {ρ : ℝ → H →L[ℂ] H} (hρ : IsVonNeumannEvolution ħ (drivenHamiltonian H₀ A f ε) ρ)
+    (h0 : ρ 0 = (gibbsState H₀ β).op) (T : ℝ) :
+    (tr (ρ T * (H₀ : H →L[ℂ] H))).re - (tr (ρ 0 * (H₀ : H →L[ℂ] H))).re
+      = ∑ m, ∑ n, gibbsWeight H₀ β m * (energies H₀ n - energies H₀ m)
+        * ‖elem H₀ (interactionPropagator ħ H₀ (forcePerturbation A f ε) T) n m‖ ^ 2 := by
+  have hħ := hρ.hbar_pos
+  set h : H →L[ℂ] H := (H₀ : H →L[ℂ] H) with hh
+  have hVc := continuous_forcePerturbation (A := A) hf ε
+  set V := forcePerturbation A f ε with hV
+  set W := interactionPropagator ħ H₀ V with hW
+  have hWu := fun t => interactionPropagator_mem_unitary (ħ := ħ) (H₀ := H₀) hVc t
+  set b := energyBasis H₀ with hb
+  set c := fun n m => elem H₀ (W T) n m with hc
   -- the energy in terms of transition probabilities
   have hcol : ∀ (v : H), ‖v‖ ^ 2 = ∑ n, ‖⟪b n, v⟫_ℂ‖ ^ 2 := fun v =>
     (b.sum_sq_norm_inner_right v).symm
@@ -467,23 +504,45 @@ theorem abs_work_sub_le [Nontrivial H] (hf : Continuous f) {ε : ℝ} {ρ : ℝ 
       rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
       exact Finset.sum_congr rfl fun n _ => by ring
     rw [h1, hprob, mul_one]
-  have hW2 : ε ^ 2 * ∑ ω ∈ frequencies ħ H₀, ω * ‖pulseTransform f T ω‖ ^ 2
-        * (dissipativeWeight ħ H₀ β a a ω).re
-      = ∑ m, ∑ n, gibbsWeight H₀ β m * (energies H₀ n - energies H₀ m) * ‖z n m‖ ^ 2 := by
-    rw [ha, ← sum_transition_eq A f T, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun n _ => ?_
-    have h1 : ‖z n m‖ = |ε| * (‖elem H₀ a n m‖
-        * ‖pulseTransform f T (transitionFrequency ħ H₀ m n)‖ / ħ) := by
-      rw [hz]
-      change ‖(Complex.I * ε / ħ) * _‖ = _
-      rw [norm_mul, norm_mul, norm_div, norm_mul, Complex.norm_I, Complex.norm_real,
-        Complex.norm_real, Real.norm_of_nonneg hħ.le, one_mul, Real.norm_eq_abs]
-      ring
-    rw [h1, mul_pow, sq_abs, ← ha]
+  exact hW0
+
+/-- The second-order work as a sum over the transitions. -/
+private theorem sq_mul_sum_frequencies_eq (hħ : 0 < ħ) (ε T : ℝ) :
+    ε ^ 2 * ∑ ω ∈ frequencies ħ H₀, ω * ‖pulseTransform f T ω‖ ^ 2
+        * (dissipativeWeight ħ H₀ β (A : H →L[ℂ] H) (A : H →L[ℂ] H) ω).re
+      = ∑ m, ∑ n, gibbsWeight H₀ β m * (energies H₀ n - energies H₀ m)
+        * ‖(Complex.I * ε / ħ) * (elem H₀ (A : H →L[ℂ] H) n m
+          * pulseTransform f T (transitionFrequency ħ H₀ m n))‖ ^ 2 := by
+  set a : H →L[ℂ] H := (A : H →L[ℂ] H) with ha
+  set z := fun n m => (Complex.I * ε / ħ) * (elem H₀ a n m
+    * pulseTransform f T (transitionFrequency ħ H₀ m n)) with hz
+  rw [ha, ← sum_transition_eq A f T, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun n _ => ?_
+  have h1 : ‖z n m‖ = |ε| * (‖elem H₀ a n m‖
+      * ‖pulseTransform f T (transitionFrequency ħ H₀ m n)‖ / ħ) := by
+    rw [hz]
+    change ‖(Complex.I * ε / ħ) * _‖ = _
+    rw [norm_mul, norm_mul, norm_div, norm_mul, Complex.norm_I, Complex.norm_real,
+      Complex.norm_real, Real.norm_of_nonneg hħ.le, one_mul, Real.norm_eq_abs]
     ring
-  rw [hW0, hW2, ← Finset.sum_sub_distrib, Finset.sum_mul, Finset.sum_mul]
+  rw [h1, mul_pow, sq_abs, ← ha]
+  ring
+
+/-- **The work of a pulse to second order**: it is `ε² ∑ω ω χ''_AA(ω) |f̂(ω)|²`, up to a term of
+order `|ε|³`, with an explicit constant. -/
+theorem abs_work_sub_le [Nontrivial H] (hf : Continuous f) {ε : ℝ} {ρ : ℝ → H →L[ℂ] H}
+    (hρ : IsVonNeumannEvolution ħ (drivenHamiltonian H₀ A f ε) ρ)
+    (h0 : ρ 0 = (gibbsState H₀ β).op) {T : ℝ} (hT : 0 ≤ T) :
+    |(tr (ρ T * (H₀ : H →L[ℂ] H))).re - (tr (ρ 0 * (H₀ : H →L[ℂ] H))).re
+        - ε ^ 2 * ∑ ω ∈ frequencies ħ H₀, ω * ‖pulseTransform f T ω‖ ^ 2
+          * (dissipativeWeight ħ H₀ β (A : H →L[ℂ] H) (A : H →L[ℂ] H) ω).re|
+      ≤ (∑ m, ∑ n, gibbsWeight H₀ β m * |energies H₀ n - energies H₀ m|)
+        * (‖(A : H →L[ℂ] H)‖ * (∫ s in (0 : ℝ)..T, |f s|) / ħ) ^ 3 * |ε| ^ 3 := by
+  have hħ := hρ.hbar_pos
+  rw [work_eq_sum_transition hf hρ h0 T, sq_mul_sum_frequencies_eq hħ ε T, ← Finset.sum_sub_distrib,
+    Finset.sum_mul, Finset.sum_mul]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun m _ => ?_)
   rw [← Finset.sum_sub_distrib, Finset.sum_mul, Finset.sum_mul]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun n _ => ?_)
@@ -491,7 +550,7 @@ theorem abs_work_sub_le [Nontrivial H] (hf : Continuous f) {ε : ℝ} {ρ : ℝ 
   rw [← mul_sub, abs_mul, abs_mul, abs_of_nonneg hp]
   rcases eq_or_ne n m with rfl | hnm
   · simp
-  refine (mul_le_mul_of_nonneg_left (hoff n m hnm)
+  refine (mul_le_mul_of_nonneg_left (abs_sq_elem_interactionPropagator_sub_le hħ hf ε hT hnm)
     (mul_nonneg hp (abs_nonneg _))).trans (le_of_eq ?_)
   ring
 

@@ -94,58 +94,15 @@ private theorem chainDensity_four_arctan {φ π' : ℝ → ℝ} {x h p q : ℝ} 
     chainDensity φ π' x = p ^ 2 / 2 + q ^ 2 / 2 + 8 * h ^ 2 / (1 + h ^ 2) ^ 2 := by
   rw [chainDensity, hp, hq, hφ, one_sub_cos_four_arctan]
 
-/-- **The energy of two kinks** is `16γ` at all times. -/
-theorem fieldEnergy_twoKinks (hu : u ^ 2 < 1) (hu0 : u ≠ 0) (t : ℝ) :
-    Integrable (chainDensity (sineGordonTwoKinks u t)
-        fun x => deriv (fun s => sineGordonTwoKinks u s x) t) ∧
-      chainEnergy (sineGordonTwoKinks u t) (fun x => deriv (fun s => sineGordonTwoKinks u s x) t)
-        = 16 * (√(1 - u ^ 2))⁻¹ := by
-  set γ := (√(1 - u ^ 2))⁻¹ with hγ
-  have hγ0 : 0 < γ := lorentzFactor_pos hu
-  have hγ2 : γ ^ 2 * (1 - u ^ 2) = 1 := lorentzFactor_sq hu
+/-- The profile of the energy density of two kinks at the time `0`. -/
+private noncomputable def twoKinksProfile (u γ x : ℝ) : ℝ :=
+  γ * (cosh (γ * x) ^ 2 + sinh (γ * x) ^ 2 * (1 - u ^ 2)) / (1 + u ^ 2 * sinh (γ * x) ^ 2) ^ 2
+
+private theorem integrable_and_integral_twoKinksProfile {γ : ℝ} (hu : u ^ 2 < 1) (hu0 : u ≠ 0)
+    (hγ0 : 0 < γ) :
+    Integrable (twoKinksProfile u γ) ∧ ∫ x, twoKinksProfile u γ x = 2 / u ^ 2 := by
   have hu2 : 0 < u ^ 2 := by positivity
-  set A : ℝ → ℝ := fun t => 1 * cosh (γ * u * t) with hA
-  set B : ℝ → ℝ := fun x => u * sinh (γ * x) with hB
-  have hA0 : ∀ t, A t ≠ 0 := fun t => by simp [hA, (cosh_pos _).ne']
-  have hφ : ∀ t x, sineGordonTwoKinks u t x = 4 * arctan (B x / A t) := fun t x => by
-    simp only [sineGordonTwoKinks, hA, hB, one_mul, ← hγ]
-  have hdt : ∀ t x, deriv (fun s => sineGordonTwoKinks u s x) t
-      = 4 * ((0 * A t - B x * (1 * (γ * u) * sinh (γ * u * t))) / (B x ^ 2 + A t ^ 2)) :=
-    fun t x => by
-      simp only [hφ]
-      exact (hasDerivAt_four_arctan_div (hasDerivAt_const t (B x))
-        (hasDerivAt_cosh_mul 1 (γ * u) t) (hA0 t)).deriv
-  have hdx : ∀ t x, deriv (sineGordonTwoKinks u t) x
-      = 4 * ((u * γ * cosh (γ * x) * A t - B x * 0) / (B x ^ 2 + A t ^ 2)) := fun t x => by
-    rw [funext (hφ t)]
-    exact (hasDerivAt_four_arctan_div (hasDerivAt_sinh_mul u γ x)
-      (hasDerivAt_const x (A t)) (hA0 t)).deriv
-  -- the energy at the time `0`
-  have hdens : ∀ x, chainDensity (sineGordonTwoKinks u 0)
-      (fun x => deriv (fun s => sineGordonTwoKinks u s x) 0) x
-      = 8 * u ^ 2 * γ * (γ * (cosh (γ * x) ^ 2 + sinh (γ * x) ^ 2 * (1 - u ^ 2))
-          / (1 + u ^ 2 * sinh (γ * x) ^ 2) ^ 2) := fun x => by
-    have h1 : A 0 = 1 := by simp [hA]
-    have h2 : (0 : ℝ) < 1 + B x ^ 2 := by positivity
-    rw [chainDensity_four_arctan (h := B x / A 0) (hφ 0 x) (hdt 0 x) (hdx 0 x), h1]
-    have h3 : (1 : ℝ) * (γ * u) * sinh (γ * u * 0) = 0 := by simp
-    have key : γ ^ 2 * cosh (γ * x) ^ 2 + sinh (γ * x) ^ 2
-        = γ * (γ * (cosh (γ * x) ^ 2 + sinh (γ * x) ^ 2 * (1 - u ^ 2))) := by
-      linear_combination (-(sinh (γ * x) ^ 2)) * hγ2
-    have h4 : 8 * u ^ 2 * γ * (γ * (cosh (γ * x) ^ 2 + sinh (γ * x) ^ 2 * (1 - u ^ 2))
-          / (1 + u ^ 2 * sinh (γ * x) ^ 2) ^ 2)
-        = 8 * u ^ 2 * (γ ^ 2 * cosh (γ * x) ^ 2 + sinh (γ * x) ^ 2)
-          / (1 + u ^ 2 * sinh (γ * x) ^ 2) ^ 2 := by
-      rw [key]
-      ring
-    have h5 : (0 : ℝ) < 1 + u ^ 2 * sinh (γ * x) ^ 2 := by positivity
-    have h6 : 1 + (u * sinh (γ * x)) ^ 2 = 1 + u ^ 2 * sinh (γ * x) ^ 2 := by ring
-    have h7 : (u * sinh (γ * x)) ^ 2 + 1 = 1 + u ^ 2 * sinh (γ * x) ^ 2 := by ring
-    rw [h3, h4]
-    simp only [hB, mul_zero, sub_zero, mul_one, div_one, zero_div,
-      one_pow, h6, h7]
-    field_simp
-    ring
+  unfold twoKinksProfile
   set H : ℝ → ℝ := fun x => sinh (γ * x) * cosh (γ * x) / (1 + u ^ 2 * sinh (γ * x) ^ 2) with hH
   have hHd : ∀ x, HasDerivAt H (γ * (cosh (γ * x) ^ 2 + sinh (γ * x) ^ 2 * (1 - u ^ 2))
       / (1 + u ^ 2 * sinh (γ * x) ^ 2) ^ 2) x := fun x => by
@@ -183,15 +140,71 @@ theorem fieldEnergy_twoKinks (hu : u ^ 2 < 1) (hu0 : u ≠ 0) (t : ℝ) :
       / (1 + u ^ 2 * sinh (γ * x) ^ 2) ^ 2 := fun x => by
     have : 0 ≤ 1 - u ^ 2 := (sub_pos.2 hu).le
     positivity
-  have hint := (integrable_of_hasDerivAt_of_nonneg_of_tendsto hHd hc h0 h2 h1).const_mul
-    (8 * u ^ 2 * γ)
+  refine ⟨integrable_of_hasDerivAt_of_nonneg_of_tendsto hHd hc h0 h2 h1, ?_⟩
+  rw [integral_eq_sub_of_hasDerivAt_of_nonneg_of_tendsto hHd hc h0 h2 h1]
+  ring
+
+/-- **The energy of two kinks** is `16γ` at all times. -/
+theorem fieldEnergy_twoKinks (hu : u ^ 2 < 1) (hu0 : u ≠ 0) (t : ℝ) :
+    Integrable (chainDensity (sineGordonTwoKinks u t)
+        fun x => deriv (fun s => sineGordonTwoKinks u s x) t) ∧
+      chainEnergy (sineGordonTwoKinks u t) (fun x => deriv (fun s => sineGordonTwoKinks u s x) t)
+        = 16 * (√(1 - u ^ 2))⁻¹ := by
+  set γ := (√(1 - u ^ 2))⁻¹ with hγ
+  have hγ0 : 0 < γ := lorentzFactor_pos hu
+  have hγ2 : γ ^ 2 * (1 - u ^ 2) = 1 := lorentzFactor_sq hu
+  set A : ℝ → ℝ := fun t => 1 * cosh (γ * u * t) with hA
+  set B : ℝ → ℝ := fun x => u * sinh (γ * x) with hB
+  have hA0 : ∀ t, A t ≠ 0 := fun t => by simp [hA, (cosh_pos _).ne']
+  have hφ : ∀ t x, sineGordonTwoKinks u t x = 4 * arctan (B x / A t) := fun t x => by
+    simp only [sineGordonTwoKinks, hA, hB, one_mul, ← hγ]
+  have hdt : ∀ t x, deriv (fun s => sineGordonTwoKinks u s x) t
+      = 4 * ((0 * A t - B x * (1 * (γ * u) * sinh (γ * u * t))) / (B x ^ 2 + A t ^ 2)) :=
+    fun t x => by
+      simp only [hφ]
+      exact (hasDerivAt_four_arctan_div (hasDerivAt_const t (B x))
+        (hasDerivAt_cosh_mul 1 (γ * u) t) (hA0 t)).deriv
+  have hdx : ∀ t x, deriv (sineGordonTwoKinks u t) x
+      = 4 * ((u * γ * cosh (γ * x) * A t - B x * 0) / (B x ^ 2 + A t ^ 2)) := fun t x => by
+    rw [funext (hφ t)]
+    exact (hasDerivAt_four_arctan_div (hasDerivAt_sinh_mul u γ x)
+      (hasDerivAt_const x (A t)) (hA0 t)).deriv
+  -- the energy at the time `0`
+  have hdens : ∀ x, chainDensity (sineGordonTwoKinks u 0)
+      (fun x => deriv (fun s => sineGordonTwoKinks u s x) 0) x
+      = 8 * u ^ 2 * γ * twoKinksProfile u γ x := fun x => by
+    have h1 : A 0 = 1 := by simp [hA]
+    have h2 : (0 : ℝ) < 1 + B x ^ 2 := by positivity
+    rw [twoKinksProfile, chainDensity_four_arctan (h := B x / A 0) (hφ 0 x) (hdt 0 x) (hdx 0 x), h1]
+    have h3 : (1 : ℝ) * (γ * u) * sinh (γ * u * 0) = 0 := by simp
+    have key : γ ^ 2 * cosh (γ * x) ^ 2 + sinh (γ * x) ^ 2
+        = γ * (γ * (cosh (γ * x) ^ 2 + sinh (γ * x) ^ 2 * (1 - u ^ 2))) := by
+      linear_combination (-(sinh (γ * x) ^ 2)) * hγ2
+    have h4 : 8 * u ^ 2 * γ * (γ * (cosh (γ * x) ^ 2 + sinh (γ * x) ^ 2 * (1 - u ^ 2))
+          / (1 + u ^ 2 * sinh (γ * x) ^ 2) ^ 2)
+        = 8 * u ^ 2 * (γ ^ 2 * cosh (γ * x) ^ 2 + sinh (γ * x) ^ 2)
+          / (1 + u ^ 2 * sinh (γ * x) ^ 2) ^ 2 := by
+      rw [key]
+      ring
+    have h5 : (0 : ℝ) < 1 + u ^ 2 * sinh (γ * x) ^ 2 := by positivity
+    have h6 : 1 + (u * sinh (γ * x)) ^ 2 = 1 + u ^ 2 * sinh (γ * x) ^ 2 := by ring
+    have h7 : (u * sinh (γ * x)) ^ 2 + 1 = 1 + u ^ 2 * sinh (γ * x) ^ 2 := by ring
+    rw [h3, h4]
+    simp only [hB, mul_zero, sub_zero, mul_one, div_one, zero_div,
+      one_pow, h6, h7]
+    field_simp
+    ring
+  have hi := integrable_and_integral_twoKinksProfile hu hu0 hγ0
+  have hint := hi.1.const_mul (8 * u ^ 2 * γ)
   have hval : ∫ x, chainDensity (sineGordonTwoKinks u 0)
       (fun x => deriv (fun s => sineGordonTwoKinks u s x) 0) x = 16 * γ := by
     simp only [hdens]
-    rw [integral_const_mul, integral_eq_sub_of_hasDerivAt_of_nonneg_of_tendsto hHd hc h0 h2 h1]
+    rw [integral_const_mul, hi.2]
     field_simp
     ring
   -- the flux
+  have htop := tendsto_id.const_mul_atTop (r := γ) hγ0
+  have hbot : Tendsto (fun x : ℝ => γ * x) atBot atBot := tendsto_id.const_mul_atBot hγ0
   have hflux : ∀ t x, |momentumFlux (sineGordonTwoKinks u) t x|
       ≤ 16 * |A t * (1 * (γ * u) * sinh (γ * u * t))|
         * |u * γ * cosh (γ * x) / B x ^ 3| := fun t x => by
@@ -219,6 +232,71 @@ theorem fieldEnergy_twoKinks (hu : u ^ 2 < 1) (hu0 : u ≠ 0) (t : ℝ) :
     (by simp only [hA]; fun_prop) hflux hw1 hw2
     (hint.congr (Eventually.of_forall fun x => (hdens x).symm)) hval t
 
+/-- The energy of `4 arctan (a(t) / (c cosh kx))` with `a(0) = 0` and `a'(0)² = c² k²` is `16k`:
+the kink with the antikink and the breather. -/
+private theorem fieldEnergy_arctan_div_cosh {φ : ℝ → ℝ → ℝ} (h : IsSineGordon φ) {a a' : ℝ → ℝ}
+    {c k : ℝ} (hc : c ≠ 0) (hk : 0 < k)
+    (hφ : ∀ t x, φ t x = 4 * arctan (a t / (c * cosh (k * x))))
+    (ha : ∀ t, HasDerivAt a (a' t) t) (ha' : Continuous a') (h0 : a 0 = 0)
+    (h1 : a' 0 ^ 2 = c ^ 2 * k ^ 2) (t : ℝ) :
+    Integrable (chainDensity (φ t) fun x => deriv (fun s => φ s x) t) ∧
+      chainEnergy (φ t) (fun x => deriv (fun s => φ s x) t) = 16 * k := by
+  set B : ℝ → ℝ := fun x => c * cosh (k * x) with hB
+  have hB0 : ∀ x, B x ≠ 0 := fun x => mul_ne_zero hc (cosh_pos _).ne'
+  have hdt : ∀ t x, deriv (fun s => φ s x) t
+      = 4 * ((a' t * B x - a t * 0) / (a t ^ 2 + B x ^ 2)) := fun t x => by
+    simp only [hφ]
+    exact (hasDerivAt_four_arctan_div (ha t) (hasDerivAt_const t (B x)) (hB0 x)).deriv
+  have hdx : ∀ t x, deriv (φ t) x
+      = 4 * ((0 * B x - a t * (c * k * sinh (k * x))) / (a t ^ 2 + B x ^ 2)) := fun t x => by
+    rw [funext (hφ t)]
+    exact (hasDerivAt_four_arctan_div (hasDerivAt_const x (a t))
+      (hasDerivAt_cosh_mul c k x) (hB0 x)).deriv
+  have hdens : ∀ x, chainDensity (φ 0) (fun x => deriv (fun s => φ s x) 0) x
+      = 8 * k ^ 2 / cosh (k * x) ^ 2 := fun x => by
+    have h2 := (cosh_pos (k * x)).ne'
+    have h3 : B x ≠ 0 := hB0 x
+    rw [chainDensity_four_arctan (h := a 0 / B x) (hφ 0 x) (hdt 0 x) (hdx 0 x), h0]
+    have e : (4 * ((a' 0 * B x - 0 * 0) / (0 ^ 2 + B x ^ 2))) ^ 2 / 2
+        + (4 * ((0 * B x - 0 * (c * k * sinh (k * x))) / (0 ^ 2 + B x ^ 2))) ^ 2 / 2
+        + 8 * (0 / B x) ^ 2 / (1 + (0 / B x) ^ 2) ^ 2 = 8 * a' 0 ^ 2 / B x ^ 2 := by
+      field_simp
+      ring
+    rw [e, h1]
+    simp only [hB]
+    field_simp
+  have hi := integrable_and_integral_const_div_cosh_sq hk (8 * k ^ 2)
+  have hval : ∫ x, chainDensity (φ 0) (fun x => deriv (fun s => φ s x) 0) x = 16 * k := by
+    simp only [hdens]
+    rw [hi.2]
+    field_simp
+    ring
+  have hflux : ∀ t x, |momentumFlux φ t x|
+      ≤ 16 * |a t * a' t| * |c * k * sinh (k * x) / B x ^ 3| := fun t x => by
+    refine abs_flux_le ?_
+    have h4 : a t ^ 2 + B x ^ 2 ≠ 0 :=
+      (add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_two_pos_of_ne_zero (hB0 x))).ne'
+    rw [momentumFlux, hdt, hdx]
+    field_simp
+    ring
+  have hw : ∀ (l : Filter ℝ), Tendsto (fun x => sinh (k * x) / cosh (k * x) ^ 3) l (𝓝 0) →
+      Tendsto (fun x => c * k * sinh (k * x) / B x ^ 3) l (𝓝 0) := fun l hl => by
+    have h := hl.const_mul (k / c ^ 2)
+    rw [mul_zero] at h
+    refine h.congr fun x => ?_
+    have := (cosh_pos (k * x)).ne'
+    simp only [hB]
+    field_simp
+  have htop := tendsto_id.const_mul_atTop (r := k) hk
+  have hbot : Tendsto (fun x : ℝ => k * x) atBot atBot := tendsto_id.const_mul_atBot hk
+  have hw1 := hw atTop ((tendsto_sinh_div_cosh_cube tendsto_tanh_atTop
+    ((tendsto_pow_atTop two_ne_zero).comp tendsto_cosh_atTop)).comp htop)
+  have hw2 := hw atBot ((tendsto_sinh_div_cosh_cube tendsto_tanh_atBot
+    ((tendsto_pow_atTop two_ne_zero).comp tendsto_cosh_atBot)).comp hbot)
+  have hac : Continuous a := continuous_iff_continuousAt.2 fun t => (ha t).continuousAt
+  exact energy_eq_initial h (k := fun t => 16 * |a t * a' t|) (by fun_prop) hflux hw1 hw2
+    (hi.1.congr (Eventually.of_forall fun x => (hdens x).symm)) hval t
+
 /-- **The energy of a kink and an antikink** is `16γ` at all times. -/
 theorem fieldEnergy_kinkAntikink (hu : u ^ 2 < 1) (hu0 : u ≠ 0) (t : ℝ) :
     Integrable (chainDensity (sineGordonKinkAntikink u t)
@@ -228,66 +306,12 @@ theorem fieldEnergy_kinkAntikink (hu : u ^ 2 < 1) (hu0 : u ≠ 0) (t : ℝ) :
         = 16 * (√(1 - u ^ 2))⁻¹ := by
   set γ := (√(1 - u ^ 2))⁻¹ with hγ
   have hγ0 : 0 < γ := lorentzFactor_pos hu
-  set A : ℝ → ℝ := fun t => 1 * sinh (γ * u * t) with hA
-  set B : ℝ → ℝ := fun x => u * cosh (γ * x) with hB
-  have hB0 : ∀ x, B x ≠ 0 := fun x => mul_ne_zero hu0 (cosh_pos _).ne'
-  have hφ : ∀ t x, sineGordonKinkAntikink u t x = 4 * arctan (A t / B x) := fun t x => by
-    simp only [sineGordonKinkAntikink, hA, hB, one_mul, ← hγ]
-  have hdt : ∀ t x, deriv (fun s => sineGordonKinkAntikink u s x) t
-      = 4 * ((1 * (γ * u) * cosh (γ * u * t) * B x - A t * 0) / (A t ^ 2 + B x ^ 2)) :=
-    fun t x => by
-      simp only [hφ]
-      exact (hasDerivAt_four_arctan_div (hasDerivAt_sinh_mul 1 (γ * u) t)
-        (hasDerivAt_const t (B x)) (hB0 x)).deriv
-  have hdx : ∀ t x, deriv (sineGordonKinkAntikink u t) x
-      = 4 * ((0 * B x - A t * (u * γ * sinh (γ * x))) / (A t ^ 2 + B x ^ 2)) := fun t x => by
-    rw [funext (hφ t)]
-    exact (hasDerivAt_four_arctan_div (hasDerivAt_const x (A t))
-      (hasDerivAt_cosh_mul u γ x) (hB0 x)).deriv
-  have hdens : ∀ x, chainDensity (sineGordonKinkAntikink u 0)
-      (fun x => deriv (fun s => sineGordonKinkAntikink u s x) 0) x
-      = 8 * γ ^ 2 / cosh (γ * x) ^ 2 := fun x => by
-    have h1 : A 0 = 0 := by simp [hA]
-    have h2 := (cosh_pos (γ * x)).ne'
-    rw [chainDensity_four_arctan (h := A 0 / B x) (hφ 0 x) (hdt 0 x) (hdx 0 x), h1, mul_zero,
-      cosh_zero]
-    simp only [hB]
-    field_simp
+  refine fieldEnergy_arctan_div_cosh (isSineGordon_kinkAntikink hu hu0)
+    (a := fun t => 1 * sinh (γ * u * t)) (a' := fun t => 1 * (γ * u) * cosh (γ * u * t)) hu0 hγ0
+    (fun t x => ?_) (hasDerivAt_sinh_mul 1 (γ * u)) (by fun_prop) (by simp) ?_ t
+  · simp only [sineGordonKinkAntikink, one_mul, ← hγ]
+  · simp only [mul_zero, cosh_zero]
     ring
-  have hi := integrable_and_integral_const_div_cosh_sq hγ0 (8 * γ ^ 2)
-  have hval : ∫ x, chainDensity (sineGordonKinkAntikink u 0)
-      (fun x => deriv (fun s => sineGordonKinkAntikink u s x) 0) x = 16 * γ := by
-    simp only [hdens]
-    rw [hi.2]
-    field_simp
-    ring
-  have hflux : ∀ t x, |momentumFlux (sineGordonKinkAntikink u) t x|
-      ≤ 16 * |A t * (1 * (γ * u) * cosh (γ * u * t))|
-        * |u * γ * sinh (γ * x) / B x ^ 3| := fun t x => by
-    refine abs_flux_le ?_
-    have h4 : A t ^ 2 + B x ^ 2 ≠ 0 :=
-      (add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_two_pos_of_ne_zero (hB0 x))).ne'
-    rw [momentumFlux, hdt, hdx]
-    field_simp
-    ring
-  have hw : ∀ (l : Filter ℝ), Tendsto (fun x => sinh (γ * x) / cosh (γ * x) ^ 3) l (𝓝 0) →
-      Tendsto (fun x => u * γ * sinh (γ * x) / B x ^ 3) l (𝓝 0) := fun l hl => by
-    have h := hl.const_mul (γ / u ^ 2)
-    rw [mul_zero] at h
-    refine h.congr fun x => ?_
-    have := (cosh_pos (γ * x)).ne'
-    simp only [hB]
-    field_simp
-  have htop := tendsto_id.const_mul_atTop (r := γ) hγ0
-  have hbot : Tendsto (fun x : ℝ => γ * x) atBot atBot := tendsto_id.const_mul_atBot hγ0
-  have hw1 := hw atTop ((tendsto_sinh_div_cosh_cube tendsto_tanh_atTop
-    ((tendsto_pow_atTop two_ne_zero).comp tendsto_cosh_atTop)).comp htop)
-  have hw2 := hw atBot ((tendsto_sinh_div_cosh_cube tendsto_tanh_atBot
-    ((tendsto_pow_atTop two_ne_zero).comp tendsto_cosh_atBot)).comp hbot)
-  exact energy_eq_initial (isSineGordon_kinkAntikink hu hu0)
-    (k := fun t => 16 * |A t * (1 * (γ * u) * cosh (γ * u * t))|)
-    (by simp only [hA]; fun_prop) hflux hw1 hw2
-    (hi.1.congr (Eventually.of_forall fun x => (hdens x).symm)) hval t
 
 /-- **The energy of the breather** is `16 √(1 - ω²)`, at all times: less than the energy `16` of a
 kink and an antikink at rest. -/
@@ -298,62 +322,11 @@ theorem fieldEnergy_breather (hω : ω ^ 2 < 1) (hω0 : ω ≠ 0) (t : ℝ) :
         = 16 * √(1 - ω ^ 2) := by
   set η := √(1 - ω ^ 2) with hη
   have hη0 : 0 < η := sqrt_pos.2 (sub_pos.2 hω)
-  set A : ℝ → ℝ := fun t => η * sin (ω * t) with hA
-  set B : ℝ → ℝ := fun x => ω * cosh (η * x) with hB
-  have hB0 : ∀ x, B x ≠ 0 := fun x => mul_ne_zero hω0 (cosh_pos _).ne'
-  have hφ : ∀ t x, sineGordonBreather ω t x = 4 * arctan (A t / B x) := fun t x => by
-    simp only [sineGordonBreather, hA, hB, ← hη]
-  have hdt : ∀ t x, deriv (fun s => sineGordonBreather ω s x) t
-      = 4 * ((η * ω * cos (ω * t) * B x - A t * 0) / (A t ^ 2 + B x ^ 2)) := fun t x => by
-    simp only [hφ]
-    exact (hasDerivAt_four_arctan_div (hasDerivAt_sin_mul η ω t)
-      (hasDerivAt_const t (B x)) (hB0 x)).deriv
-  have hdx : ∀ t x, deriv (sineGordonBreather ω t) x
-      = 4 * ((0 * B x - A t * (ω * η * sinh (η * x))) / (A t ^ 2 + B x ^ 2)) := fun t x => by
-    rw [funext (hφ t)]
-    exact (hasDerivAt_four_arctan_div (hasDerivAt_const x (A t))
-      (hasDerivAt_cosh_mul ω η x) (hB0 x)).deriv
-  have hdens : ∀ x, chainDensity (sineGordonBreather ω 0)
-      (fun x => deriv (fun s => sineGordonBreather ω s x) 0) x
-      = 8 * η ^ 2 / cosh (η * x) ^ 2 := fun x => by
-    have h1 : A 0 = 0 := by simp [hA]
-    have h2 := (cosh_pos (η * x)).ne'
-    rw [chainDensity_four_arctan (h := A 0 / B x) (hφ 0 x) (hdt 0 x) (hdx 0 x), h1, mul_zero,
-      cos_zero]
-    simp only [hB]
-    field_simp
+  refine fieldEnergy_arctan_div_cosh (isSineGordon_breather hω hω0)
+    (a := fun t => η * sin (ω * t)) (a' := fun t => η * ω * cos (ω * t)) hω0 hη0
+    (fun t x => ?_) (hasDerivAt_sin_mul η ω) (by fun_prop) (by simp) ?_ t
+  · simp only [sineGordonBreather, ← hη]
+  · simp only [mul_zero, cos_zero]
     ring
-  have hi := integrable_and_integral_const_div_cosh_sq hη0 (8 * η ^ 2)
-  have hval : ∫ x, chainDensity (sineGordonBreather ω 0)
-      (fun x => deriv (fun s => sineGordonBreather ω s x) 0) x = 16 * η := by
-    simp only [hdens]
-    rw [hi.2]
-    field_simp
-    ring
-  have hflux : ∀ t x, |momentumFlux (sineGordonBreather ω) t x|
-      ≤ 16 * |A t * (η * ω * cos (ω * t))| * |ω * η * sinh (η * x) / B x ^ 3| := fun t x => by
-    refine abs_flux_le ?_
-    have h4 : A t ^ 2 + B x ^ 2 ≠ 0 :=
-      (add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_two_pos_of_ne_zero (hB0 x))).ne'
-    rw [momentumFlux, hdt, hdx]
-    field_simp
-    ring
-  have hw : ∀ (l : Filter ℝ), Tendsto (fun x => sinh (η * x) / cosh (η * x) ^ 3) l (𝓝 0) →
-      Tendsto (fun x => ω * η * sinh (η * x) / B x ^ 3) l (𝓝 0) := fun l hl => by
-    have h := hl.const_mul (η / ω ^ 2)
-    rw [mul_zero] at h
-    refine h.congr fun x => ?_
-    have := (cosh_pos (η * x)).ne'
-    simp only [hB]
-    field_simp
-  have htop := tendsto_id.const_mul_atTop (r := η) hη0
-  have hbot : Tendsto (fun x : ℝ => η * x) atBot atBot := tendsto_id.const_mul_atBot hη0
-  have hw1 := hw atTop ((tendsto_sinh_div_cosh_cube tendsto_tanh_atTop
-    ((tendsto_pow_atTop two_ne_zero).comp tendsto_cosh_atTop)).comp htop)
-  have hw2 := hw atBot ((tendsto_sinh_div_cosh_cube tendsto_tanh_atBot
-    ((tendsto_pow_atTop two_ne_zero).comp tendsto_cosh_atBot)).comp hbot)
-  exact energy_eq_initial (isSineGordon_breather hω hω0)
-    (k := fun t => 16 * |A t * (η * ω * cos (ω * t))|) (by simp only [hA]; fun_prop) hflux hw1 hw2
-    (hi.1.congr (Eventually.of_forall fun x => (hdens x).symm)) hval t
 
 end PhysicsMath.ClassicalFieldTheory.Solitons

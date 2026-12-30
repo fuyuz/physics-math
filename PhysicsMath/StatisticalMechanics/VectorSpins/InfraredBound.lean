@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import PhysicsMath.CondensedMatter.Electrons.Bloch
 public import PhysicsMath.StatisticalMechanics.VectorSpins.GaussianDomination
@@ -35,8 +36,8 @@ vectors counted with a finite measure `ν`. No symmetry of `ν` is needed.
 
 @[expose] public section
 
-open MeasureTheory Real Finset Filter
-open scoped InnerProductSpace ComplexConjugate Topology
+open MeasureTheory Real Finset
+open scoped InnerProductSpace ComplexConjugate
 
 namespace PhysicsMath.StatisticalMechanics.VectorSpins
 
@@ -130,6 +131,32 @@ theorem torusMean_exp_gradient_le (hL : Even L) (hν : ∀ᵐ v ∂ν, ‖v‖ =
   have h2 := mul_le_mul_of_nonneg_left h1 (exp_pos (β * t ^ 2 * bondSpread h / 2)).le
   rwa [← mul_assoc, hC1, one_mul] at h2
 
+private theorem two_add_sq_le_exp_add_exp_neg (y : ℝ) : 2 + y ^ 2 ≤ exp y + exp (-y) := by
+  have h1 : (y / 2) ^ 2 ≤ sinh (y / 2) ^ 2 := by
+    rw [sq_le_sq, abs_sinh]
+    exact self_le_sinh_iff.2 (abs_nonneg _)
+  have h2 : cosh y = 1 + 2 * sinh (y / 2) ^ 2 := by
+    have h3 := cosh_two_mul (y / 2)
+    rw [mul_div_cancel₀ y two_ne_zero, cosh_sq] at h3
+    rw [h3]
+    ring
+  rw [cosh_eq] at h2
+  linarith
+
+/-- A linear function that stays below an exponential function which it meets at `0` has at most
+its slope there. -/
+private theorem le_of_forall_one_add_mul_le_exp {a b : ℝ}
+    (h : ∀ x, 0 < x → 1 + a * x ≤ exp (b * x)) : a ≤ b := by
+  have hd : HasDerivAt (fun x => exp (b * x)) b 0 := by
+    have h := ((hasDerivAt_id (0 : ℝ)).const_mul b).exp
+    simp only [id_eq, mul_zero, exp_zero, mul_one, one_mul] at h
+    exact h
+  refine ge_of_tendsto hd.tendsto_slope_zero_right ?_
+  filter_upwards [self_mem_nhdsWithin] with x hx
+  have hx' : 0 < x := hx
+  rw [zero_add, mul_zero, exp_zero, smul_eq_mul, inv_mul_eq_div, le_div_iff₀ hx']
+  linarith [h x hx']
+
 /-- **The fluctuations of the gradient**: `⟨(∑ ∇φ · ∇h)²⟩ ≤ β⁻¹ ∑ ‖∇h‖²`. -/
 theorem torusMean_sq_gradient_le (hL : Even L) (hν : ∀ᵐ v ∂ν, ‖v‖ = 1) (hβ : 0 < β)
     (h : Site d L → Spin N) :
@@ -137,28 +164,15 @@ theorem torusMean_sq_gradient_le (hL : Even L) (hν : ∀ᵐ v ∂ν, ‖v‖ = 
   set A := gradientPairing h with hA
   set H := bondSpread h with hH
   set m := torusMean ν β fun φ => A φ ^ 2 with hm
-  have hH0 : 0 ≤ H := bondSpread_nonneg h
   have hAc : Continuous A := continuous_gradientPairing h
   have hE := continuous_torusEnergy (d := d) (L := L) (N := N)
   -- the symmetrized bound
   have hsym : ∀ t : ℝ, 1 + β ^ 2 * t ^ 2 / 2 * m ≤ exp (β * t ^ 2 * H / 2) := by
     intro t
-    have hcosh : ∀ y : ℝ, 2 + y ^ 2 ≤ exp y + exp (-y) := by
-      intro y
-      have h1 : (y / 2) ^ 2 ≤ sinh (y / 2) ^ 2 := by
-        rw [sq_le_sq, abs_sinh]
-        exact self_le_sinh_iff.2 (abs_nonneg _)
-      have h2 : cosh y = 1 + 2 * sinh (y / 2) ^ 2 := by
-        have h3 := cosh_two_mul (y / 2)
-        rw [mul_div_cancel₀ y two_ne_zero, cosh_sq] at h3
-        rw [h3]
-        ring
-      rw [cosh_eq] at h2
-      linarith
     have h1 : torusMean ν β (fun φ => 2 + β ^ 2 * t ^ 2 * A φ ^ 2)
         ≤ torusMean ν β (fun φ => exp (β * t * A φ) + exp (β * (-t) * A φ)) := by
       refine spinMean_mono hν hE (by fun_prop) (by fun_prop) fun φ _ => ?_
-      have := hcosh (β * t * A φ)
+      have := two_add_sq_le_exp_add_exp_neg (β * t * A φ)
       rw [mul_pow, mul_pow] at this
       rwa [mul_neg, neg_mul]
     have h2 : torusMean ν β (fun φ => 2 + β ^ 2 * t ^ 2 * A φ ^ 2)
@@ -175,37 +189,17 @@ theorem torusMean_sq_gradient_le (hL : Even L) (hν : ∀ᵐ v ∂ν, ‖v‖ = 
     rw [← hA, ← hH] at h4 h5
     rw [h2, h3] at h1
     linarith
-  -- the limit `t → 0`
-  have hlim : Tendsto (fun t : ℝ => β * H / 2 + β ^ 2 * H ^ 2 * t ^ 2 / 4) (𝓝[≠] 0)
-      (𝓝 (β * H / 2)) := by
-    have hc : Continuous fun t : ℝ => β * H / 2 + β ^ 2 * H ^ 2 * t ^ 2 / 4 := by fun_prop
-    have := hc.tendsto 0
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, zero_div,
-      add_zero] at this
-    exact this.mono_left nhdsWithin_le_nhds
-  have hsmall : ∀ᶠ t : ℝ in 𝓝[≠] 0, β ^ 2 / 2 * m ≤ β * H / 2 + β ^ 2 * H ^ 2 * t ^ 2 / 4 := by
-    have hc : Continuous fun t : ℝ => β * t ^ 2 * H / 2 := by fun_prop
-    have h0 : ∀ᶠ t : ℝ in 𝓝 0, β * t ^ 2 * H / 2 < 1 :=
-      hc.tendsto 0 |>.eventually_lt_const (by simp)
-    filter_upwards [nhdsWithin_le_nhds h0, self_mem_nhdsWithin] with t ht ht0
-    have ht2 : 0 < t ^ 2 := by
-      have : t ≠ 0 := ht0
-      positivity
-    set x := β * t ^ 2 * H / 2 with hx
-    have hx0 : 0 ≤ x := by positivity
-    have h1 := abs_exp_sub_one_sub_id_le (abs_le.2 ⟨by linarith, ht.le⟩ : |x| ≤ 1)
-    have h2 := hsym t
-    rw [← hx] at h2
-    have h3 : β ^ 2 * t ^ 2 / 2 * m ≤ x + x ^ 2 := by
-      linarith [(abs_le.1 h1).2]
-    refine le_of_mul_le_mul_right ?_ ht2
-    calc β ^ 2 / 2 * m * t ^ 2 = β ^ 2 * t ^ 2 / 2 * m := by ring
-      _ ≤ x + x ^ 2 := h3
-      _ = (β * H / 2 + β ^ 2 * H ^ 2 * t ^ 2 / 4) * t ^ 2 := by rw [hx]; ring
-  have h1 := ge_of_tendsto hlim hsmall
+  -- compare the slopes in `t²`
+  have hslope : β ^ 2 / 2 * m ≤ β * H / 2 :=
+    le_of_forall_one_add_mul_le_exp fun x hx => by
+      have h := hsym (√x)
+      rw [sq_sqrt hx.le] at h
+      have e1 : β ^ 2 / 2 * m * x = β ^ 2 * x / 2 * m := by ring
+      have e2 : β * H / 2 * x = β * x * H / 2 := by ring
+      rwa [e1, e2]
   rw [le_div_iff₀ hβ]
   refine le_of_mul_le_mul_right ?_ hβ
-  linear_combination 2 * h1
+  linear_combination 2 * hslope
 
 /-! ### Fourier transform -/
 

@@ -53,7 +53,10 @@ theorem torusRadius_eq_zero_iff {x : Fin d → ZMod L} : torusRadius x = 0 ↔ x
 theorem torusRadius_le_half [NeZero L] (x : Fin d → ZMod L) : torusRadius x ≤ L / 2 :=
   torusRadius_le_iff.2 fun _ => ZMod.natAbs_valMinAbs_le _
 
-private theorem natAbs_valMinAbs_one_le [NeZero L] : (1 : ZMod L).valMinAbs.natAbs ≤ 1 := by
+private theorem natAbs_valMinAbs_one_le : (1 : ZMod L).valMinAbs.natAbs ≤ 1 := by
+  rcases eq_or_ne L 0 with rfl | hL
+  · exact le_of_eq rfl
+  have : NeZero L := ⟨hL⟩
   rcases Nat.lt_or_ge 1 L with h | h
   · have h1 := ZMod.valMinAbs_natCast_of_le_half (n := L) (a := 1) (by omega)
     rw [Nat.cast_one] at h1
@@ -73,12 +76,12 @@ private theorem torusRadius_add_unit_le (x : Fin d → ZMod L) (i : Fin d)
     exact (natAbs_valMinAbs_le_torusRadius x j).trans (Nat.le_succ _)
 
 /-- A step forward increases the radius by at most one. -/
-theorem torusRadius_add_single_le [NeZero L] (x : Fin d → ZMod L) (i : Fin d) :
+theorem torusRadius_add_single_le (x : Fin d → ZMod L) (i : Fin d) :
     torusRadius (x + Pi.single i 1) ≤ torusRadius x + 1 :=
   torusRadius_add_unit_le x i natAbs_valMinAbs_one_le
 
 /-- A step forward decreases the radius by at most one. -/
-theorem torusRadius_le_add_single [NeZero L] (x : Fin d → ZMod L) (i : Fin d) :
+theorem torusRadius_le_add_single (x : Fin d → ZMod L) (i : Fin d) :
     torusRadius x ≤ torusRadius (x + Pi.single i 1) + 1 := by
   have h := torusRadius_add_unit_le (x + Pi.single i 1) i
     ((ZMod.natAbs_valMinAbs_neg (1 : ZMod L)).trans_le natAbs_valMinAbs_one_le)

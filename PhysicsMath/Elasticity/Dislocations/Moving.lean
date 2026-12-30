@@ -69,6 +69,51 @@ private theorem movingCoord_single (γ v : ℝ) (κ : Fin 4) :
 noncomputable def movingAntiplane (γ v : ℝ) (W : ℂ → ℝ) : VectorField :=
   fun x => ![0, 0, W (movingCoord γ v x)]
 
+/-- The second derivatives of `Im f / c` for a holomorphic `f`: it is harmonic, with
+`∂x² = Im f'' / c`. -/
+private theorem fderiv_fderiv_im_div {f : ℂ → ℂ} {s : Set ℂ} (hf : DifferentiableOn ℂ f s)
+    (hs : IsOpen s) {z : ℂ} (hz : z ∈ s) (c : ℝ) :
+    let W : ℂ → ℝ := fun w => (f w).im / c
+    let a : ℝ := (deriv (deriv f) z).im / c
+    (∀ p q : ℝ, fderiv ℝ (fun w => fderiv ℝ W w (p : ℂ)) z (q : ℂ) = p * q * a) ∧
+      fderiv ℝ (fun w => fderiv ℝ W w I) z I = -a := by
+  intro W' a'
+  set W : ℂ → ℝ := fun w => (f w).im / c with hW
+  have hd : ∀ w ∈ s, HasDerivAt f (deriv f w) w := fun w hw =>
+    (hf.differentiableAt (hs.mem_nhds hw)).hasDerivAt
+  have hd' : HasDerivAt (deriv f) (deriv (deriv f) z) z :=
+    ((hf.deriv hs).differentiableAt (hs.mem_nhds hz)).hasDerivAt
+  set a := (deriv (deriv f) z).im / c with ha
+  have hx1 : ∀ p q : ℝ, fderiv ℝ (fun w => fderiv ℝ W w (p : ℂ)) z (q : ℂ) = p * q * a := by
+    intro p q
+    have e : (fun w => fderiv ℝ W w (p : ℂ)) =ᶠ[𝓝 z] fun w => p * ((deriv f w).im / c) := by
+      refine eventually_of_mem (hs.mem_nhds hz) fun w hw => ?_
+      have h1 : (p : ℂ) = p • (1 : ℂ) := by rw [Complex.real_smul, mul_one]
+      simp only [h1, map_smul, smul_eq_mul]
+      rw [← (xDeriv_im_holomorphic (hd w hw) c).1]
+      rfl
+    have h3 := (xDeriv_im_holomorphic hd' c).1
+    have h4 : DifferentiableAt ℝ (fun w => (deriv f w).im / c) z := by
+      have him : DifferentiableAt ℝ (fun w => (deriv f w).im) z :=
+        imCLM.differentiableAt.comp z (hd'.differentiableAt.restrictScalars ℝ)
+      simpa only [div_eq_mul_inv] using him.mul_const c⁻¹
+    have h5 : (q : ℂ) = q • (1 : ℂ) := by rw [Complex.real_smul, mul_one]
+    rw [e.fderiv_eq, fderiv_const_mul h4, h5, map_smul, _root_.smul_apply, smul_eq_mul,
+      smul_eq_mul, show fderiv ℝ (fun w => (deriv f w).im / c) z 1 = a from h3]
+    ring
+  have hy1 : fderiv ℝ (fun w => fderiv ℝ W w I) z I = -a := by
+    have e : (fun w => fderiv ℝ W w I) =ᶠ[𝓝 z] fun w => (I * deriv f w).im / c := by
+      refine eventually_of_mem (hs.mem_nhds hz) fun w hw => ?_
+      beta_reduce
+      rw [show fderiv ℝ W w I = _ from (xDeriv_im_holomorphic (hd w hw) c).2]
+      simp
+    have h3 : HasDerivAt (fun w => I * deriv f w) (I * deriv (deriv f) z) z :=
+      hd'.const_mul I
+    rw [e.fderiv_eq]
+    refine (xDeriv_im_holomorphic h3 c).2.trans ?_
+    simp [ha, neg_div]
+  exact ⟨hx1, hy1⟩
+
 /-- **Lorentz invariance of antiplane strain**: if `f` is holomorphic and
 `γ² (mu - ρ v²) = mu`, the displacement `Im f / c` taken in the contracted coordinate solves the
 equations of motion. -/
@@ -120,39 +165,10 @@ theorem isSolutionAt_movingAntiplane_im {f : ℂ → ℂ} {s : Set ℂ} (hf : Di
   · simp [spatialLaplacian, h0 i hi, hzero', hzero]
   subst hi
   -- the second derivatives of the profile
-  have hd : ∀ w ∈ s, HasDerivAt f (deriv f w) w := fun w hw =>
-    (hf.differentiableAt (hs.mem_nhds hw)).hasDerivAt
-  have hd' : HasDerivAt (deriv f) (deriv (deriv f) (L x)) (L x) :=
-    ((hf.deriv hs).differentiableAt (hs.mem_nhds hx)).hasDerivAt
   set a := (deriv (deriv f) (L x)).im / c with ha
-  have hx1 : ∀ p q : ℝ, fderiv ℝ (fun w => fderiv ℝ W w (p : ℂ)) (L x) (q : ℂ) = p * q * a := by
-    intro p q
-    have e : (fun w => fderiv ℝ W w (p : ℂ)) =ᶠ[𝓝 (L x)] fun w => p * ((deriv f w).im / c) := by
-      refine eventually_of_mem (hs.mem_nhds hx) fun w hw => ?_
-      have h1 : (p : ℂ) = p • (1 : ℂ) := by rw [Complex.real_smul, mul_one]
-      simp only [h1, map_smul, smul_eq_mul]
-      rw [← (xDeriv_im_holomorphic (hd w hw) c).1]
-      rfl
-    have h3 := (xDeriv_im_holomorphic hd' c).1
-    have h4 : DifferentiableAt ℝ (fun w => (deriv f w).im / c) (L x) := by
-      have him : DifferentiableAt ℝ (fun w => (deriv f w).im) (L x) :=
-        imCLM.differentiableAt.comp (L x) (hd'.differentiableAt.restrictScalars ℝ)
-      simpa only [div_eq_mul_inv] using him.mul_const c⁻¹
-    have h5 : (q : ℂ) = q • (1 : ℂ) := by rw [Complex.real_smul, mul_one]
-    rw [e.fderiv_eq, fderiv_const_mul h4, h5, map_smul, _root_.smul_apply, smul_eq_mul,
-      smul_eq_mul, show fderiv ℝ (fun w => (deriv f w).im / c) (L x) 1 = a from h3]
-    ring
-  have hy1 : fderiv ℝ (fun w => fderiv ℝ W w I) (L x) I = -a := by
-    have e : (fun w => fderiv ℝ W w I) =ᶠ[𝓝 (L x)] fun w => (I * deriv f w).im / c := by
-      refine eventually_of_mem (hs.mem_nhds hx) fun w hw => ?_
-      beta_reduce
-      rw [show fderiv ℝ W w I = _ from (xDeriv_im_holomorphic (hd w hw) c).2]
-      simp
-    have h3 : HasDerivAt (fun w => I * deriv f w) (I * deriv (deriv f) (L x)) (L x) :=
-      hd'.const_mul I
-    rw [e.fderiv_eq]
-    refine (xDeriv_im_holomorphic h3 c).2.trans ?_
-    simp [ha, neg_div]
+  obtain ⟨hx1, hy1⟩ : (∀ p q : ℝ, fderiv ℝ (fun w => fderiv ℝ W w (p : ℂ)) (L x) (q : ℂ)
+        = p * q * a) ∧ fderiv ℝ (fun w => fderiv ℝ W w I) (L x) I = -a :=
+    fderiv_fderiv_im_div hf hs hx c
   have hsec : ∀ α β : Fin 4, partialDeriv α (partialDeriv β fun y => W (L y)) x
       = fderiv ℝ (fun w => fderiv ℝ W w
           ((![((-(γ * v) : ℝ) : ℂ), (γ : ℂ), I, 0] : Fin 4 → ℂ) β)) (L x)

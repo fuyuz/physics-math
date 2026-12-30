@@ -158,6 +158,70 @@ theorem SolvesScalarEquation.hasDerivAt_energyDensity (h : SolvesScalarEquation 
   rw [hflux]
   linear_combination (deriv (fun r => φ r x) t) * h.eq t x
 
+/-- The change of the energy in `[-R, R]` is what flows in through its ends. -/
+private theorem SolvesScalarEquation.intervalIntegral_energy_sub (h : SolvesScalarEquation U φ)
+    (hcont : ∀ s, Continuous fun x =>
+      energyDensity U (φ s) (fun y => deriv (fun r => φ r y) s) x) (t₀ t R : ℝ) :
+    (∫ x in (-R)..R, energyDensity U (φ t) (fun y => deriv (fun r => φ r y) t) x)
+        - ∫ x in (-R)..R, energyDensity U (φ t₀) (fun y => deriv (fun r => φ r y) t₀) x
+      = ∫ s in t₀..t, (momentumFlux φ s R - momentumFlux φ s (-R)) := by
+  set e : ℝ → ℝ → ℝ := fun s x => energyDensity U (φ s) (fun y => deriv (fun r => φ r y) s) x
+    with he
+  have hce : ∀ s, Continuous (e s) := hcont
+  change (∫ x in (-R)..R, e t x) - ∫ x in (-R)..R, e t₀ x = _
+  have hflux := contDiff_momentumFlux h.contDiff
+  -- the derivative of the flux in space, jointly continuous
+  have hd : Continuous fun p : ℝ × ℝ => deriv (momentumFlux φ p.1) p.2 := by
+    have h1 := contDiffOn_fderiv_point (E := ℝ) (F := momentumFlux φ) (W := univ) (n := 0)
+      isOpen_univ (by exact_mod_cast hflux.contDiffOn) 1
+    rw [contDiffOn_univ] at h1
+    simp only [fderiv_apply_one_eq_deriv, Nat.cast_zero, contDiff_zero] at h1
+    exact h1
+  have h1 : ∀ x, e t x - e t₀ x = ∫ s in t₀..t, deriv (momentumFlux φ s) x := fun x =>
+    (intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (fun s _ => h.hasDerivAt_energyDensity s x)
+      ((hd.comp (continuous_id.prodMk continuous_const)).intervalIntegrable _ _)).symm
+  have h2 : ∀ s, ∫ x in (-R)..R, deriv (momentumFlux φ s) x
+      = momentumFlux φ s R - momentumFlux φ s (-R) := fun s =>
+    intervalIntegral.integral_deriv_eq_sub
+      (fun x _ => ((hflux.comp (contDiff_const.prodMk contDiff_id)).differentiable
+        one_ne_zero x))
+      ((hd.comp (continuous_const.prodMk continuous_id)).intervalIntegrable _ _)
+  rw [← intervalIntegral.integral_sub ((hce t).intervalIntegrable _ _)
+    ((hce t₀).intervalIntegrable _ _)]
+  simp only [h1, ← h2]
+  exact intervalIntegral_intervalIntegral_swap
+    ((hd.comp (continuous_snd.prodMk continuous_fst)).continuousOn.integrableOn_compact
+      (isCompact_uIcc.prod isCompact_uIcc) |>.mono_set
+        (prod_mono uIoc_subset_uIcc uIoc_subset_uIcc))
+
+/-- A flux that vanishes at infinity, uniformly on compact intervals of time, carries nothing
+through the ends of `[-R, R]` as `R → ∞`. -/
+private theorem tendsto_integral_flux_sub {F : ℝ → ℝ → ℝ}
+    (htop : ∀ a b : ℝ, TendstoUniformlyOn (fun x s => F s x) 0 atTop (Icc a b))
+    (hbot : ∀ a b : ℝ, TendstoUniformlyOn (fun x s => F s x) 0 atBot (Icc a b)) (t₀ t : ℝ) :
+    Tendsto (fun R => ∫ s in t₀..t, (F s R - F s (-R))) atTop (𝓝 0) := by
+  refine NormedAddGroup.tendsto_nhds_zero.2 fun ε hε => ?_
+  set δ := ε / (2 * |t - t₀| + 1) with hδ
+  have hδ0 : 0 < δ := by positivity
+  have hs : uIoc t₀ t ⊆ Icc (min t₀ t) (max t₀ t) := uIoc_subset_uIcc
+  have ht := Metric.tendstoUniformlyOn_iff.1 (htop (min t₀ t) (max t₀ t)) δ hδ0
+  have hb := tendsto_neg_atTop_atBot.eventually
+    (Metric.tendstoUniformlyOn_iff.1 (hbot (min t₀ t) (max t₀ t)) δ hδ0)
+  filter_upwards [ht, hb] with R hR hR'
+  have hle : ‖∫ s in t₀..t, (F s R - F s (-R))‖
+      ≤ (2 * δ) * |t - t₀| := by
+    refine intervalIntegral.norm_integral_le_of_norm_le_const fun s hs' => ?_
+    have a := hR s (hs hs')
+    have b := hR' s (hs hs')
+    rw [Pi.zero_apply, dist_zero_left] at a b
+    exact (norm_sub_le _ _).trans (by linarith)
+  refine hle.trans_lt ?_
+  have : δ * (2 * |t - t₀| + 1) = ε := by
+    rw [hδ]
+    field_simp
+  nlinarith
+
 /-- **Conservation of energy**: if the flux `φ_t φ_x` vanishes at `±∞`, uniformly on bounded
 intervals of time, and the energy density is integrable at one time, then it is integrable at all
 times and the energy does not change. -/
@@ -183,58 +247,10 @@ theorem SolvesScalarEquation.integrable_and_fieldEnergy_eq (h : SolvesScalarEqua
       (h.differentiable_potential.continuous.comp h3)
   have hnonneg : ∀ s x, 0 ≤ e s x := fun s x =>
     add_nonneg (by positivity) (hU _)
-  have hflux := contDiff_momentumFlux h.contDiff
-  -- the derivative of the flux in space, jointly continuous
-  have hd : Continuous fun p : ℝ × ℝ => deriv (momentumFlux φ p.1) p.2 := by
-    have h1 := contDiffOn_fderiv_point (E := ℝ) (F := momentumFlux φ) (W := univ) (n := 0)
-      isOpen_univ (by exact_mod_cast hflux.contDiffOn) 1
-    rw [contDiffOn_univ] at h1
-    simp only [fderiv_apply_one_eq_deriv, Nat.cast_zero, contDiff_zero] at h1
-    exact h1
-  have hbalance : ∀ R : ℝ, (∫ x in (-R)..R, e t x) - ∫ x in (-R)..R, e t₀ x
-      = ∫ s in t₀..t, (momentumFlux φ s R - momentumFlux φ s (-R)) := by
-    intro R
-    have h1 : ∀ x, e t x - e t₀ x = ∫ s in t₀..t, deriv (momentumFlux φ s) x := fun x =>
-      (intervalIntegral.integral_eq_sub_of_hasDerivAt
-        (fun s _ => h.hasDerivAt_energyDensity s x)
-        ((hd.comp (continuous_id.prodMk continuous_const)).intervalIntegrable _ _)).symm
-    have h2 : ∀ s, ∫ x in (-R)..R, deriv (momentumFlux φ s) x
-        = momentumFlux φ s R - momentumFlux φ s (-R) := fun s =>
-      intervalIntegral.integral_deriv_eq_sub
-        (fun x _ => ((hflux.comp (contDiff_const.prodMk contDiff_id)).differentiable
-          one_ne_zero x))
-        ((hd.comp (continuous_const.prodMk continuous_id)).intervalIntegrable _ _)
-    rw [← intervalIntegral.integral_sub ((hcont t).intervalIntegrable _ _)
-      ((hcont t₀).intervalIntegrable _ _)]
-    simp only [h1, ← h2]
-    exact intervalIntegral_intervalIntegral_swap
-      ((hd.comp (continuous_snd.prodMk continuous_fst)).continuousOn.integrableOn_compact
-        (isCompact_uIcc.prod isCompact_uIcc) |>.mono_set
-          (prod_mono uIoc_subset_uIcc uIoc_subset_uIcc))
+  have hbalance := fun R => h.intervalIntegral_energy_sub hcont t₀ t R
   have hlim : Tendsto (fun R => ∫ x in (-R)..R, e t x) atTop (𝓝 (∫ x, e t₀ x)) := by
     have h0 := intervalIntegral_tendsto_integral h₀ tendsto_neg_atTop_atBot tendsto_id
-    have h1 : Tendsto (fun R => ∫ s in t₀..t, (momentumFlux φ s R - momentumFlux φ s (-R)))
-        atTop (𝓝 0) := by
-      refine NormedAddGroup.tendsto_nhds_zero.2 fun ε hε => ?_
-      set δ := ε / (2 * |t - t₀| + 1) with hδ
-      have hδ0 : 0 < δ := by positivity
-      have hs : uIoc t₀ t ⊆ Icc (min t₀ t) (max t₀ t) := uIoc_subset_uIcc
-      have ht := Metric.tendstoUniformlyOn_iff.1 (htop (min t₀ t) (max t₀ t)) δ hδ0
-      have hb := tendsto_neg_atTop_atBot.eventually
-        (Metric.tendstoUniformlyOn_iff.1 (hbot (min t₀ t) (max t₀ t)) δ hδ0)
-      filter_upwards [ht, hb] with R hR hR'
-      have hle : ‖∫ s in t₀..t, (momentumFlux φ s R - momentumFlux φ s (-R))‖
-          ≤ (2 * δ) * |t - t₀| := by
-        refine intervalIntegral.norm_integral_le_of_norm_le_const fun s hs' => ?_
-        have a := hR s (hs hs')
-        have b := hR' s (hs hs')
-        rw [Pi.zero_apply, dist_zero_left] at a b
-        exact (norm_sub_le _ _).trans (by linarith)
-      refine hle.trans_lt ?_
-      have : δ * (2 * |t - t₀| + 1) = ε := by
-        rw [hδ]
-        field_simp
-      nlinarith
+    have h1 := tendsto_integral_flux_sub htop hbot t₀ t
     have := h1.add h0
     rw [zero_add] at this
     refine this.congr fun R => ?_

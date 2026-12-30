@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 public import Mathlib.Analysis.Fourier.Inversion
 public import Mathlib.Analysis.Fourier.LpSpace
+public import PhysicsMath.Mathematics.PlancherelSpace
 
 /-!
 # The Fourier integral of a function in `L¹ ∩ L²`
@@ -93,30 +94,7 @@ theorem fourierInv_toLp_ae_eq (h1 : Integrable g) (h2 : MemLp g 2) :
 
 /-- **Plancherel's theorem** for the Fourier integral of a function in `L¹ ∩ L²`. -/
 theorem integral_norm_sq_fourierInv (h1 : Integrable g) (h2 : MemLp g 2) :
-    ∫ x, ‖𝓕⁻ g x‖ ^ 2 = ∫ ξ, ‖g ξ‖ ^ 2 := by
-  have key : ∀ f : Lp ℂ 2 (volume : Measure ℝ), ‖f‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 := by
-    intro f
-    have h := L2.inner_def (𝕜 := ℂ) f f
-    rw [inner_self_eq_norm_sq_to_K] at h
-    have e : (fun x => inner ℂ (f x) (f x)) = fun x => ((‖f x‖ ^ 2 : ℝ) : ℂ) := by
-      funext x
-      rw [inner_self_eq_norm_sq_to_K, Complex.ofReal_pow]
-      rfl
-    rw [e, integral_complex_ofReal] at h
-    exact Complex.ofReal_injective (by rw [Complex.ofReal_pow]; exact h)
-  have h3 : ‖(𝓕⁻ (h2.toLp g) : Lp ℂ 2 (volume : Measure ℝ))‖ = ‖h2.toLp g‖ :=
-    (Lp.fourierTransformₗᵢ ℝ ℂ).symm.norm_map _
-  have h4 := congrArg (· ^ 2) h3
-  simp only [key] at h4
-  calc ∫ x, ‖𝓕⁻ g x‖ ^ 2
-      = ∫ x, ‖(𝓕⁻ (h2.toLp g) : Lp ℂ 2 (volume : Measure ℝ)) x‖ ^ 2 := by
-        refine integral_congr_ae ?_
-        filter_upwards [fourierInv_toLp_ae_eq h1 h2] with x hx
-        rw [hx]
-    _ = ∫ x, ‖(h2.toLp g) x‖ ^ 2 := h4
-    _ = ∫ ξ, ‖g ξ‖ ^ 2 := by
-        refine integral_congr_ae ?_
-        filter_upwards [h2.coeFn_toLp] with x hx
-        rw [hx]
+    ∫ x, ‖𝓕⁻ g x‖ ^ 2 = ∫ ξ, ‖g ξ‖ ^ 2 :=
+  integral_norm_sq_fourierInv_space h1 h2
 
 end PhysicsMath.Mathematics

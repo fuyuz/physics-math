@@ -71,9 +71,14 @@ private theorem navier_static (hU : ContDiff ℝ 2 U) (x : Event) (i : Fin 3) :
   rw [hlap, partialDeriv_static_succ]
   exact (contDiff_partialDeriv (n := 1) (contDiff_pi.1 hU i)).differentiable one_ne_zero _
 
-private theorem eq_zero_of_navier (hmu : 0 < mu) (h : 0 ≤ lam + mu)
-    {W : (Fin 3 → ℝ) → Fin 3 → ℝ} (hW : ContDiff ℝ 2 W) (hc : HasCompactSupport W)
-    (heq : ∀ p i, navier lam mu W p i = 0) : W = 0 := by
+/-- Multiplying the equation of equilibrium by the displacement and integrating by parts: the
+elastic energy of a compactly supported solution vanishes. -/
+private theorem energy_eq_zero_of_navier {W : (Fin 3 → ℝ) → Fin 3 → ℝ} (hW : ContDiff ℝ 2 W)
+    (hc : HasCompactSupport W) (heq : ∀ p i, navier lam mu W p i = 0) :
+    (lam + mu) * (∫ p, (∑ j, partialDeriv j (fun r => W r j) p)
+          * ∑ j, partialDeriv j (fun r => W r j) p)
+      + mu * ∑ i, ∑ j, ∫ p, partialDeriv j (fun r => W r i) p
+          * partialDeriv j (fun r => W r i) p = 0 := by
   set w : Fin 3 → (Fin 3 → ℝ) → ℝ := fun i r => W r i with hw
   set D : (Fin 3 → ℝ) → ℝ := fun q => ∑ j, partialDeriv j (w j) q with hD
   have hw2 : ∀ i, ContDiff ℝ 2 (w i) := fun i => contDiff_pi.1 hW i
@@ -112,31 +117,48 @@ private theorem eq_zero_of_navier (hmu : 0 < mu) (h : 0 ≤ lam + mu)
     intro i j
     have := integral_mul_partialDeriv (hd1 i j) (hw1 i) (hwc i) j
     linarith
+  have h0 : ∀ i, (lam + mu) * (∫ p, partialDeriv i (w i) p * D p)
+      + mu * ∑ j, ∫ p, partialDeriv j (w i) p * partialDeriv j (w i) p = 0 := by
+    intro i
+    have h3 : ∫ p, ((lam + mu) * (partialDeriv i D p * w i p)
+        + mu * ∑ j, partialDeriv j (partialDeriv j (w i)) p * w i p) = 0 := by
+      refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun p => ?_)
+      have h4 : (lam + mu) * partialDeriv i D p
+          + mu * ∑ j, partialDeriv j (partialDeriv j (w i)) p = 0 := heq p i
+      simp only [Pi.zero_apply, ← Finset.sum_mul]
+      linear_combination (w i p) * h4
+    rw [integral_add ((hint1 i).const_mul _)
+        ((integrable_finsetSum _ fun j _ => hint2 i j).const_mul _), integral_const_mul,
+      integral_const_mul, integral_finsetSum _ fun j _ => hint2 i j, h1] at h3
+    simp only [h2, Finset.sum_neg_distrib] at h3
+    linear_combination -h3
+  have hDD : ∫ p, D p * D p = ∑ i, ∫ p, partialDeriv i (w i) p * D p := by
+    rw [← integral_finsetSum _ fun i _ => hintDi i]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun p => ?_)
+    simp only [← Finset.sum_mul, hD]
+  have h4 := Finset.sum_eq_zero (s := Finset.univ) fun i _ => h0 i
+  rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ← hDD] at h4
+  exact h4
+
+private theorem eq_zero_of_navier (hmu : 0 < mu) (h : 0 ≤ lam + mu)
+    {W : (Fin 3 → ℝ) → Fin 3 → ℝ} (hW : ContDiff ℝ 2 W) (hc : HasCompactSupport W)
+    (heq : ∀ p i, navier lam mu W p i = 0) : W = 0 := by
+  set w : Fin 3 → (Fin 3 → ℝ) → ℝ := fun i r => W r i with hw
+  set D : (Fin 3 → ℝ) → ℝ := fun q => ∑ j, partialDeriv j (w j) q with hD
+  have hw2 : ∀ i, ContDiff ℝ 2 (w i) := fun i => contDiff_pi.1 hW i
+  have hw1 : ∀ i, ContDiff ℝ 1 (w i) := fun i => (hw2 i).of_le one_le_two
+  have hwc : ∀ i, HasCompactSupport (w i) := fun i =>
+    hc.comp_left (g := fun v : Fin 3 → ℝ => v i) rfl
+  have hint : ∀ f g : (Fin 3 → ℝ) → ℝ, Continuous f → Continuous g → HasCompactSupport g →
+      Integrable fun p => f p * g p := fun _ _ hf hg hgs =>
+    integrable_mul_of_hasCompactSupport hf hg hgs
+  have hintS : ∀ i j, Integrable fun p => partialDeriv j (w i) p * partialDeriv j (w i) p :=
+    fun i j => hint _ _ (continuous_partialDeriv (hw1 i)) (continuous_partialDeriv (hw1 i))
+      (hasCompactSupport_partialDeriv (hwc i))
   -- the elastic energy vanishes
   have henergy : (lam + mu) * (∫ p, D p * D p)
-      + mu * ∑ i, ∑ j, ∫ p, partialDeriv j (w i) p * partialDeriv j (w i) p = 0 := by
-    have h0 : ∀ i, (lam + mu) * (∫ p, partialDeriv i (w i) p * D p)
-        + mu * ∑ j, ∫ p, partialDeriv j (w i) p * partialDeriv j (w i) p = 0 := by
-      intro i
-      have h3 : ∫ p, ((lam + mu) * (partialDeriv i D p * w i p)
-          + mu * ∑ j, partialDeriv j (partialDeriv j (w i)) p * w i p) = 0 := by
-        refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun p => ?_)
-        have h4 : (lam + mu) * partialDeriv i D p
-            + mu * ∑ j, partialDeriv j (partialDeriv j (w i)) p = 0 := heq p i
-        simp only [Pi.zero_apply, ← Finset.sum_mul]
-        linear_combination (w i p) * h4
-      rw [integral_add ((hint1 i).const_mul _)
-          ((integrable_finsetSum _ fun j _ => hint2 i j).const_mul _), integral_const_mul,
-        integral_const_mul, integral_finsetSum _ fun j _ => hint2 i j, h1] at h3
-      simp only [h2, Finset.sum_neg_distrib] at h3
-      linear_combination -h3
-    have hDD : ∫ p, D p * D p = ∑ i, ∫ p, partialDeriv i (w i) p * D p := by
-      rw [← integral_finsetSum _ fun i _ => hintDi i]
-      refine integral_congr_ae (Filter.Eventually.of_forall fun p => ?_)
-      simp only [← Finset.sum_mul, hD]
-    have h4 := Finset.sum_eq_zero (s := Finset.univ) fun i _ => h0 i
-    rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ← hDD] at h4
-    exact h4
+      + mu * ∑ i, ∑ j, ∫ p, partialDeriv j (w i) p * partialDeriv j (w i) p = 0 :=
+    energy_eq_zero_of_navier hW hc heq
   have hnn : ∀ i j, 0 ≤ ∫ p, partialDeriv j (w i) p * partialDeriv j (w i) p := fun i j =>
     integral_nonneg fun p => mul_self_nonneg _
   have hsum : ∑ i, ∑ j, ∫ p, partialDeriv j (w i) p * partialDeriv j (w i) p = 0 := by

@@ -251,6 +251,126 @@ theorem eq_zero_of_solves_elastica (hB : 0 < B) (hL : 0 < L) (hP0 : 0 ≤ P)
     by_contra hne
     exact (hsin _ hne).ne (sub_eq_zero.1 h5).symm
 
+/-- A function with `y'' = 0` that vanishes at two points is zero. -/
+private theorem eq_zero_of_iteratedDeriv_two_eq_zero {y : ℝ → ℝ} {L : ℝ} (hL : L ≠ 0)
+    (hy : ContDiff ℝ 2 y) (h2 : ∀ t, iteratedDeriv 2 y t = 0) (hy0 : y 0 = 0) (hyL : y L = 0) :
+    y = 0 := by
+  have hM00 : ∀ t, deriv (deriv y) t = 0 := fun t => by
+    rw [← h2 t, iteratedDeriv_succ, iteratedDeriv_one]
+  have hy1 : ContDiff ℝ 1 (deriv y) := hy.deriv' (n := 1)
+  have hlin : ∀ t, deriv y t = deriv y 0 := fun t =>
+    is_const_of_deriv_eq_zero (hy1.differentiable one_ne_zero) hM00 t 0
+  have hyt : ∀ t, y t = deriv y 0 * t := by
+    intro t
+    have hd : ∀ s, HasDerivAt (fun s => y s - deriv y 0 * s) 0 s := fun s => by
+      have h7 := ((hy.differentiable two_ne_zero) s).hasDerivAt.sub
+        ((hasDerivAt_id s).const_mul (deriv y 0))
+      exact h7.congr_deriv (by rw [hlin s, mul_one, sub_self])
+    have h8 := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt)
+      (fun s => (hd s).deriv) t 0
+    rw [hy0, mul_zero, sub_zero, sub_eq_zero] at h8
+    exact h8
+  have h9 : deriv y 0 = 0 := by
+    have := hyt L
+    rw [hyL] at this
+    exact (mul_eq_zero.1 this.symm).resolve_right hL
+  funext t
+  rw [hyt, h9, zero_mul]
+  rfl
+
+private theorem load_of_hinged_solution (hB : 0 < B) (hL : 0 < L) (hP : 0 ≤ P) {y : ℝ → ℝ}
+    (hy : ContDiff ℝ 4 y) (heq : ∀ s, B * iteratedDeriv 4 y s + P * iteratedDeriv 2 y s = 0)
+    (hy0 : y 0 = 0) (hM0 : iteratedDeriv 2 y 0 = 0) (hyL : y L = 0)
+    (hML : iteratedDeriv 2 y L = 0) (hne : y ≠ 0) :
+    ∃ n : ℕ, 0 < n ∧ P = n ^ 2 * π ^ 2 * B / L ^ 2 := by
+  set M := iteratedDeriv 2 y with hM
+  have hM2 : M = deriv (deriv y) := by rw [hM, iteratedDeriv_succ, iteratedDeriv_one]
+  have h4 : iteratedDeriv 4 y = deriv (deriv M) := by
+    rw [hM, iteratedDeriv_succ, iteratedDeriv_succ]
+  have hy1 : ContDiff ℝ 3 (deriv y) := hy.deriv' (n := 3)
+  have hMc : ContDiff ℝ 2 M := hM2 ▸ hy1.deriv' (n := 2)
+  set μ := P / B with hμ
+  have hsol : ∀ t, M t = deriv M 0 * sinMode μ t := by
+    intro t
+    have h := eq_cosMode_add_sinMode (μ := μ) (y := M) (v := deriv M)
+      (fun s => (hMc.differentiable two_ne_zero s).hasDerivAt) (fun s => by
+        have h5 := ((hMc.deriv' (n := 1)).differentiable one_ne_zero s).hasDerivAt
+        refine h5.congr_deriv ?_
+        have h6 := heq s
+        rw [h4] at h6
+        rw [hμ]
+        field_simp
+        linear_combination h6) t
+    rwa [hM0, zero_mul, zero_add] at h
+  have hv : deriv M 0 ≠ 0 := by
+    intro h
+    apply hne
+    exact eq_zero_of_iteratedDeriv_two_eq_zero hL.ne' (hy.of_le (by norm_num)) (fun t => by
+      rw [← hM, hsol, h, zero_mul]) hy0 hyL
+  have hsin : sinMode μ L = 0 := by
+    have := hsol L
+    rw [hML] at this
+    exact (mul_eq_zero.1 this.symm).resolve_left hv
+  have hμ0 : 0 < μ := by
+    have hμn : 0 ≤ μ := div_nonneg hP hB.le
+    rcases hμn.eq_or_lt with h | h
+    · rw [← h, sinMode_zero_param] at hsin
+      exact absurd hsin hL.ne'
+    · exact h
+  rw [sinMode_of_pos hμ0, div_eq_zero_iff, or_iff_left (sqrt_pos.2 hμ0).ne',
+    sin_eq_zero_iff] at hsin
+  obtain ⟨m, hm⟩ := hsin
+  have hm0 : 0 < m := by
+    have : (0 : ℝ) < m * π := hm ▸ mul_pos (sqrt_pos.2 hμ0) hL
+    exact_mod_cast pos_of_mul_pos_left this pi_pos.le
+  obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hm0.le
+  refine ⟨n, by exact_mod_cast hm0, ?_⟩
+  have h1 : ((n : ℝ) * π) ^ 2 = μ * L ^ 2 := by
+    rw [show (n : ℝ) * π = √μ * L by exact_mod_cast hm, mul_pow, sq_sqrt hμ0.le]
+  rw [mul_pow] at h1
+  rw [h1, hμ]
+  field_simp
+
+private theorem hinged_solution_of_load (hL : 0 < L) {n : ℕ} (hn : 0 < n)
+    (hPn : P = n ^ 2 * π ^ 2 * B / L ^ 2) :
+    ∃ y : ℝ → ℝ, ContDiff ℝ 4 y ∧ (∀ s, B * iteratedDeriv 4 y s + P * iteratedDeriv 2 y s = 0)
+      ∧ y 0 = 0 ∧ iteratedDeriv 2 y 0 = 0 ∧ y L = 0 ∧ iteratedDeriv 2 y L = 0 ∧ y ≠ 0 := by
+  set k := n * π / L with hk
+  have hk0 : 0 < k := by
+    have : (0 : ℝ) < n := by exact_mod_cast hn
+    positivity
+  have hkL : k * L = n * π := by rw [hk]; field_simp
+  have h1 : ∀ s, HasDerivAt (fun s => sin (k * s)) (k * cos (k * s)) s := fun s => by
+    simpa [mul_comm] using ((hasDerivAt_id s).const_mul k).sin
+  have h2 : ∀ s, HasDerivAt (fun s => k * cos (k * s)) (-(k ^ 2) * sin (k * s)) s := fun s => by
+    refine (((hasDerivAt_id s).const_mul k).cos.const_mul k).congr_deriv ?_
+    simp only [id]
+    ring
+  have hd2 : iteratedDeriv 2 (fun s => sin (k * s)) = fun s => -(k ^ 2) * sin (k * s) := by
+    rw [iteratedDeriv_succ, iteratedDeriv_one,
+      show deriv (fun s => sin (k * s)) = fun s => k * cos (k * s) from
+        funext fun s => (h1 s).deriv]
+    exact funext fun s => (h2 s).deriv
+  have hd4 : iteratedDeriv 4 (fun s => sin (k * s)) = fun s => k ^ 4 * sin (k * s) := by
+    have h3 : ∀ s, HasDerivAt (fun s => -(k ^ 2) * sin (k * s))
+        (-(k ^ 2) * (k * cos (k * s))) s := fun s => (h1 s).const_mul _
+    rw [iteratedDeriv_succ, iteratedDeriv_succ, hd2,
+      show deriv (fun s => -(k ^ 2) * sin (k * s)) = fun s => -(k ^ 2) * (k * cos (k * s)) from
+        funext fun s => (h3 s).deriv]
+    refine funext fun s => (((h2 s).const_mul (-(k ^ 2))).deriv).trans ?_
+    ring
+  have hPk : P = B * k ^ 2 := by
+    rw [hPn, hk]
+    ring
+  have hsinL : sin (k * L) = 0 := by rw [hkL, sin_nat_mul_pi]
+  refine ⟨fun s => sin (k * s), by fun_prop, fun s => ?_, by simp, by rw [hd2]; simp, hsinL,
+    by rw [hd2]; simp [hsinL], fun h => ?_⟩
+  · rw [hd4, hd2, hPk]
+    ring
+  · have h3 := congrFun h (π / 2 / k)
+    simp only [mul_div_cancel₀ _ hk0.ne', sin_pi_div_two, Pi.zero_apply] at h3
+    exact one_ne_zero h3
+
 /-- **A rod with hinged ends**, linearized: `B y'''' + P y'' = 0` with `y = y'' = 0` at both ends
 has a solution that is not zero iff the load is `n² π² B / L²` for a positive integer `n`. -/
 theorem exists_hinged_solution_iff (hB : 0 < B) (hL : 0 < L) (hP : 0 ≤ P) :
@@ -259,106 +379,8 @@ theorem exists_hinged_solution_iff (hB : 0 < B) (hL : 0 < L) (hP : 0 ≤ P) :
       ↔ ∃ n : ℕ, 0 < n ∧ P = n ^ 2 * π ^ 2 * B / L ^ 2 := by
   constructor
   · rintro ⟨y, hy, heq, hy0, hM0, hyL, hML, hne⟩
-    set M := iteratedDeriv 2 y with hM
-    have hM2 : M = deriv (deriv y) := by rw [hM, iteratedDeriv_succ, iteratedDeriv_one]
-    have h4 : iteratedDeriv 4 y = deriv (deriv M) := by
-      rw [hM, iteratedDeriv_succ, iteratedDeriv_succ]
-    have hy1 : ContDiff ℝ 3 (deriv y) := hy.deriv' (n := 3)
-    have hMc : ContDiff ℝ 2 M := hM2 ▸ hy1.deriv' (n := 2)
-    set μ := P / B with hμ
-    have hsol : ∀ t, M t = deriv M 0 * sinMode μ t := by
-      intro t
-      have h := eq_cosMode_add_sinMode (μ := μ) (y := M) (v := deriv M)
-        (fun s => (hMc.differentiable two_ne_zero s).hasDerivAt) (fun s => by
-          have h5 := ((hMc.deriv' (n := 1)).differentiable one_ne_zero s).hasDerivAt
-          refine h5.congr_deriv ?_
-          have h6 := heq s
-          rw [h4] at h6
-          rw [hμ]
-          field_simp
-          linear_combination h6) t
-      rwa [hM0, zero_mul, zero_add] at h
-    have hv : deriv M 0 ≠ 0 := by
-      intro h
-      apply hne
-      have hM00 : ∀ t, deriv (deriv y) t = 0 := fun t => by rw [← hM2, hsol, h, zero_mul]
-      have hlin : ∀ t, deriv y t = deriv y 0 := fun t =>
-        is_const_of_deriv_eq_zero (hy1.differentiable (by norm_num)) hM00 t 0
-      have hyt : ∀ t, y t = deriv y 0 * t := by
-        intro t
-        have hd : ∀ s, HasDerivAt (fun s => y s - deriv y 0 * s) 0 s := fun s => by
-          have h7 := ((hy.differentiable (by norm_num)) s).hasDerivAt.sub
-            ((hasDerivAt_id s).const_mul (deriv y 0))
-          exact h7.congr_deriv (by rw [hlin s, mul_one, sub_self])
-        have h8 := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt)
-          (fun s => (hd s).deriv) t 0
-        rw [hy0, mul_zero, sub_zero, sub_eq_zero] at h8
-        exact h8
-      have h9 : deriv y 0 = 0 := by
-        have := hyt L
-        rw [hyL] at this
-        exact (mul_eq_zero.1 this.symm).resolve_right hL.ne'
-      funext t
-      rw [hyt, h9, zero_mul]
-      rfl
-    have hsin : sinMode μ L = 0 := by
-      have := hsol L
-      rw [hML] at this
-      exact (mul_eq_zero.1 this.symm).resolve_left hv
-    have hμ0 : 0 < μ := by
-      have hμn : 0 ≤ μ := div_nonneg hP hB.le
-      rcases hμn.eq_or_lt with h | h
-      · rw [← h, sinMode_zero_param] at hsin
-        exact absurd hsin hL.ne'
-      · exact h
-    rw [sinMode_of_pos hμ0, div_eq_zero_iff, or_iff_left (sqrt_pos.2 hμ0).ne',
-      sin_eq_zero_iff] at hsin
-    obtain ⟨m, hm⟩ := hsin
-    have hm0 : 0 < m := by
-      have : (0 : ℝ) < m * π := hm ▸ mul_pos (sqrt_pos.2 hμ0) hL
-      exact_mod_cast pos_of_mul_pos_left this pi_pos.le
-    obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hm0.le
-    refine ⟨n, by exact_mod_cast hm0, ?_⟩
-    have h1 : ((n : ℝ) * π) ^ 2 = μ * L ^ 2 := by
-      rw [show (n : ℝ) * π = √μ * L by exact_mod_cast hm, mul_pow, sq_sqrt hμ0.le]
-    rw [mul_pow] at h1
-    rw [h1, hμ]
-    field_simp
+    exact load_of_hinged_solution hB hL hP hy heq hy0 hM0 hyL hML hne
   · rintro ⟨n, hn, hPn⟩
-    set k := n * π / L with hk
-    have hk0 : 0 < k := by
-      have : (0 : ℝ) < n := by exact_mod_cast hn
-      positivity
-    have hkL : k * L = n * π := by rw [hk]; field_simp
-    have h1 : ∀ s, HasDerivAt (fun s => sin (k * s)) (k * cos (k * s)) s := fun s => by
-      simpa [mul_comm] using ((hasDerivAt_id s).const_mul k).sin
-    have h2 : ∀ s, HasDerivAt (fun s => k * cos (k * s)) (-(k ^ 2) * sin (k * s)) s := fun s => by
-      refine (((hasDerivAt_id s).const_mul k).cos.const_mul k).congr_deriv ?_
-      simp only [id]
-      ring
-    have hd2 : iteratedDeriv 2 (fun s => sin (k * s)) = fun s => -(k ^ 2) * sin (k * s) := by
-      rw [iteratedDeriv_succ, iteratedDeriv_one,
-        show deriv (fun s => sin (k * s)) = fun s => k * cos (k * s) from
-          funext fun s => (h1 s).deriv]
-      exact funext fun s => (h2 s).deriv
-    have hd4 : iteratedDeriv 4 (fun s => sin (k * s)) = fun s => k ^ 4 * sin (k * s) := by
-      have h3 : ∀ s, HasDerivAt (fun s => -(k ^ 2) * sin (k * s))
-          (-(k ^ 2) * (k * cos (k * s))) s := fun s => (h1 s).const_mul _
-      rw [iteratedDeriv_succ, iteratedDeriv_succ, hd2,
-        show deriv (fun s => -(k ^ 2) * sin (k * s)) = fun s => -(k ^ 2) * (k * cos (k * s)) from
-          funext fun s => (h3 s).deriv]
-      refine funext fun s => (((h2 s).const_mul (-(k ^ 2))).deriv).trans ?_
-      ring
-    have hPk : P = B * k ^ 2 := by
-      rw [hPn, hk]
-      ring
-    have hsinL : sin (k * L) = 0 := by rw [hkL, sin_nat_mul_pi]
-    refine ⟨fun s => sin (k * s), by fun_prop, fun s => ?_, by simp, by rw [hd2]; simp, hsinL,
-      by rw [hd2]; simp [hsinL], fun h => ?_⟩
-    · rw [hd4, hd2, hPk]
-      ring
-    · have h3 := congrFun h (π / 2 / k)
-      simp only [mul_div_cancel₀ _ hk0.ne', sin_pi_div_two, Pi.zero_apply] at h3
-      exact one_ne_zero h3
+    exact hinged_solution_of_load hL hn hPn
 
 end PhysicsMath.Elasticity.Rods

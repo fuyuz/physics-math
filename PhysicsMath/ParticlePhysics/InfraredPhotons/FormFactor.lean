@@ -181,10 +181,15 @@ theorem tendsto_formFactorOne (α : ℝ) (hm : 0 < m) (hM : 0 < M) (hΛ : 0 < Λ
   rw [← e1, ← e2]
   rfl
 
-/-- **`F₁(q²) - F₁(0)` has a limit for `Λ → ∞`.** -/
-theorem tendsto_formFactorOneLimit_sub (α : ℝ) (hm : 0 < m) (hM : 0 < M) (hq : q2 ≤ 0) :
-    Tendsto (fun Λ => formFactorOneLimit α m M Λ q2 - formFactorOneLimit α m M Λ 0) atTop
-      (𝓝 (subtractedFormFactor α m M q2)) := by
+/-- The terms of `F₁(q²) - F₁(0)` that contain the cut-off `Λ`. -/
+private noncomputable def cutoffDifference (m q2 Λ : ℝ) (r : ℝ × ℝ) : ℝ :=
+  (Real.log (feynmanMass m Λ q2 r.1 r.2) - Real.log (feynmanMass m Λ 0 r.1 r.2))
+    - (chargeNumerator m q2 r.1 r.2 / feynmanMass m Λ q2 r.1 r.2
+      - chargeNumerator m 0 r.1 r.2 / feynmanMass m Λ 0 r.1 r.2)
+
+/-- The integral of the terms with the cut-off vanishes as `Λ → ∞`. -/
+private theorem tendsto_integral_cutoffDifference (hm : 0 < m) (hM : 0 < M) (hq : q2 ≤ 0) :
+    Tendsto (fun Λ => ∫ r in unitTriangle, cutoffDifference m q2 Λ r) atTop (𝓝 0) := by
   set c : ℝ := 3 / 4 * min (m ^ 2) (M ^ 2) with hc
   have hc0 : 0 < c := mul_pos (by norm_num) (lt_min (pow_pos hm 2) (pow_pos hM 2))
   have hci : ∀ {f : ℝ × ℝ → ℝ}, ContinuousOn f unitTriangle →
@@ -192,18 +197,7 @@ theorem tendsto_formFactorOneLimit_sub (α : ℝ) (hm : 0 < m) (hM : 0 < M) (hq 
   have hΔ : ∀ p ≤ (0 : ℝ), ∀ Λ, M ≤ Λ → ∀ r ∈ unitTriangle, c ≤ feynmanMass m Λ p r.1 r.2 :=
     fun p hp Λ hΛ r hr =>
       (le_feynmanMass hp m M hr).trans (le_feynmanMass_mono hM.le hΛ m p hr)
-  have hinvc : ∀ p ≤ (0 : ℝ), ∀ Λ, M ≤ Λ →
-      ContinuousOn (fun r : ℝ × ℝ => (feynmanMass m Λ p r.1 r.2)⁻¹) unitTriangle :=
-    fun p hp Λ hΛ => (continuous_feynmanMass _ _ _).continuousOn.inv₀ fun r hr =>
-      (hc0.trans_le (hΔ p hp Λ hΛ r hr)).ne'
-  have hlogc : ∀ p ≤ (0 : ℝ), ∀ Λ, M ≤ Λ →
-      ContinuousOn (fun r : ℝ × ℝ => Real.log (feynmanMass m Λ p r.1 r.2)) unitTriangle :=
-    fun p hp Λ hΛ => (continuous_feynmanMass _ _ _).continuousOn.log fun r hr =>
-      (hc0.trans_le (hΔ p hp Λ hΛ r hr)).ne'
-  set G : ℝ → ℝ × ℝ → ℝ := fun Λ r =>
-    (Real.log (feynmanMass m Λ q2 r.1 r.2) - Real.log (feynmanMass m Λ 0 r.1 r.2))
-      - (chargeNumerator m q2 r.1 r.2 / feynmanMass m Λ q2 r.1 r.2
-        - chargeNumerator m 0 r.1 r.2 / feynmanMass m Λ 0 r.1 r.2) with hG
+  set G : ℝ → ℝ × ℝ → ℝ := fun Λ r => cutoffDifference m q2 Λ r with hG
   set bound : ℝ × ℝ → ℝ := fun r => -q2 / c + (|chargeNumerator m q2 r.1 r.2| / c
     + |chargeNumerator m 0 r.1 r.2| / c) with hbound
   have hdiff : ∀ Λ r, r ∈ unitTriangle →
@@ -227,6 +221,8 @@ theorem tendsto_formFactorOneLimit_sub (α : ℝ) (hm : 0 < m) (hM : 0 < M) (hq 
     · refine Eventually.of_forall fun Λ => ?_
       have h : ∀ p, Measurable fun r : ℝ × ℝ => feynmanMass m Λ p r.1 r.2 := fun p =>
         (continuous_feynmanMass _ _ _).measurable
+      change AEStronglyMeasurable (fun r => cutoffDifference m q2 Λ r) _
+      unfold cutoffDifference
       exact (((h _).log.sub (h _).log).sub
         (((continuous_chargeNumerator _ _).measurable.div (h _)).sub
           ((continuous_chargeNumerator _ _).measurable.div (h _)))).aestronglyMeasurable
@@ -243,7 +239,8 @@ theorem tendsto_formFactorOneLimit_sub (α : ℝ) (hm : 0 < m) (hM : 0 < M) (hq 
       have hfrac : ∀ N Δ : ℝ, c ≤ Δ → |N / Δ| ≤ |N| / c := fun N Δ h => by
         rw [abs_div, abs_of_pos (hc0.trans_le h)]
         exact div_le_div_of_nonneg_left (abs_nonneg _) hc0 h
-      rw [Real.norm_eq_abs]
+      change ‖cutoffDifference m q2 Λ r‖ ≤ _
+      rw [Real.norm_eq_abs, cutoffDifference]
       exact (abs_sub _ _).trans (add_le_add hlog ((abs_sub _ _).trans
         (add_le_add (hfrac _ _ a) (hfrac _ _ b))))
     · refine hci (Continuous.continuousOn ?_)
@@ -271,6 +268,29 @@ theorem tendsto_formFactorOneLimit_sub (α : ℝ) (hm : 0 < m) (hM : 0 < M) (hq 
         (hfrac (chargeNumerator m 0 r.1 r.2) 0))
       rwa [sub_zero, sub_zero] at this
   rw [integral_zero] at hzero
+  exact hzero
+
+/-- **`F₁(q²) - F₁(0)` has a limit for `Λ → ∞`.** -/
+theorem tendsto_formFactorOneLimit_sub (α : ℝ) (hm : 0 < m) (hM : 0 < M) (hq : q2 ≤ 0) :
+    Tendsto (fun Λ => formFactorOneLimit α m M Λ q2 - formFactorOneLimit α m M Λ 0) atTop
+      (𝓝 (subtractedFormFactor α m M q2)) := by
+  set c : ℝ := 3 / 4 * min (m ^ 2) (M ^ 2) with hc
+  have hc0 : 0 < c := mul_pos (by norm_num) (lt_min (pow_pos hm 2) (pow_pos hM 2))
+  have hci : ∀ {f : ℝ × ℝ → ℝ}, ContinuousOn f unitTriangle →
+      IntegrableOn f unitTriangle := fun hf => hf.integrableOn_compact isCompact_unitTriangle
+  have hΔ : ∀ p ≤ (0 : ℝ), ∀ Λ, M ≤ Λ → ∀ r ∈ unitTriangle, c ≤ feynmanMass m Λ p r.1 r.2 :=
+    fun p hp Λ hΛ r hr =>
+      (le_feynmanMass hp m M hr).trans (le_feynmanMass_mono hM.le hΛ m p hr)
+  have hinvc : ∀ p ≤ (0 : ℝ), ∀ Λ, M ≤ Λ →
+      ContinuousOn (fun r : ℝ × ℝ => (feynmanMass m Λ p r.1 r.2)⁻¹) unitTriangle :=
+    fun p hp Λ hΛ => (continuous_feynmanMass _ _ _).continuousOn.inv₀ fun r hr =>
+      (hc0.trans_le (hΔ p hp Λ hΛ r hr)).ne'
+  have hlogc : ∀ p ≤ (0 : ℝ), ∀ Λ, M ≤ Λ →
+      ContinuousOn (fun r : ℝ × ℝ => Real.log (feynmanMass m Λ p r.1 r.2)) unitTriangle :=
+    fun p hp Λ hΛ => (continuous_feynmanMass _ _ _).continuousOn.log fun r hr =>
+      (hc0.trans_le (hΔ p hp Λ hΛ r hr)).ne'
+  have hzero := tendsto_integral_cutoffDifference hm hM hq
+  set G : ℝ → ℝ × ℝ → ℝ := fun Λ r => cutoffDifference m q2 Λ r with hG
   set R : ℝ × ℝ → ℝ := fun r =>
     chargeNumerator m q2 r.1 r.2 / feynmanMass m M q2 r.1 r.2
       - chargeNumerator m 0 r.1 r.2 / feynmanMass m M 0 r.1 r.2
@@ -293,6 +313,8 @@ theorem tendsto_formFactorOneLimit_sub (α : ℝ) (hm : 0 < m) (hM : 0 < M) (hq 
       ((hlogc q2 hq M le_rfl).sub (hlogc 0 le_rfl M le_rfl))
   have hGi : IntegrableOn (G Λ) unitTriangle := by
     refine hci ?_
+    change ContinuousOn (fun r => cutoffDifference m q2 Λ r) unitTriangle
+    unfold cutoffDifference
     exact ((hlogc q2 hq Λ hΛ).sub (hlogc 0 le_rfl Λ hΛ)).sub
       (((continuous_chargeNumerator _ _).continuousOn.mul (hinvc q2 hq Λ hΛ)).sub
         ((continuous_chargeNumerator _ _).continuousOn.mul (hinvc 0 le_rfl Λ hΛ)))
@@ -301,7 +323,7 @@ theorem tendsto_formFactorOneLimit_sub (α : ℝ) (hm : 0 < m) (hM : 0 < M) (hq 
   rw [e, e, ← mul_sub, ← integral_add hRi hGi, ← integral_sub (hFi q2 hq) (hFi 0 le_rfl)]
   congr 1
   refine integral_congr_ae (ae_of_all _ fun r => ?_)
-  simp only [hR, hG, hF]
+  simp only [hR, hG, hF, cutoffDifference]
   ring
 
 end PhysicsMath.ParticlePhysics.InfraredPhotons

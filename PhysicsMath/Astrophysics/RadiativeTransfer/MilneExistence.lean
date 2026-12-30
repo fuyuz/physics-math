@@ -60,17 +60,6 @@ private theorem abs_hopfStep_sub_le (hq : SourceGrowth q 1 0) (x y : ℝ) :
   rw [abs_div, abs_two]
   linarith [sqrt_nonneg |x - y|]
 
-private theorem continuous_of_abs_sub_le_sqrt {f : ℝ → ℝ} {C : ℝ}
-    (h : ∀ x y, |f x - f y| ≤ C * √|x - y|) : Continuous f := by
-  refine continuous_iff_continuousAt.2 fun x => ?_
-  have h0 : Tendsto (fun y => C * √|y - x|) (𝓝 x) (𝓝 0) := by
-    have hc : Continuous fun y => C * √|y - x| := by fun_prop
-    simpa using hc.tendsto x
-  exact tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
-    (fun y => by
-      rw [Real.norm_eq_abs]
-      exact h y x) h0)
-
 private theorem sourceGrowth_of_mem (hc : Continuous q) (h : ∀ t, q t ∈ Icc (1 / 2 : ℝ) 1) :
     SourceGrowth q 1 0 :=
   ⟨hc, fun t _ => by

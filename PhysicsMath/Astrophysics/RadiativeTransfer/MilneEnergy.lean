@@ -94,7 +94,7 @@ theorem intervalIntegrable_energy (hM : SourceGrowth q M 0) (c : ℝ) (hτ : 0 �
 theorem continuousOn_lightEnergy (h : IsHopfFunction c q) :
     ContinuousOn (lightEnergy c q) (Ici 0) := by
   obtain ⟨M, hM⟩ := h.sourceGrowth
-  refine (continuousOn_integral_light (fun t ht => intervalIntegrable_energy hM c ht)
+  refine (continuousOn_integral_zero_one (fun t ht => intervalIntegrable_energy hM c ht)
     (fun t ht μ hμ => abs_energy_le hM c ht hμ) fun μ hμ => ?_).div_const 2
   have a : Continuous fun t => outLight q t μ :=
     continuous_iff_continuousAt.2 fun t => (hasDerivAt_outLight hM hμ.1 t).continuousAt
@@ -110,7 +110,7 @@ theorem hasDerivAt_lightEnergy (h : IsHopfFunction c q) (hτ : 0 < τ) :
   have hN0 : 0 ≤ N := add_nonneg hM.a_nonneg (abs_nonneg _)
   have o := continuousOn_outLight hM hτ.le
   have i := continuousOn_inLight h.continuous c τ
-  have key := hasDerivAt_integral_light (τ := τ)
+  have key := hasDerivAt_integral_zero_one (τ := τ)
     (F := fun t μ => μ * (outLight q t μ ^ 2 - inLight c q t μ ^ 2))
     (F' := fun t μ => 2 * (outLight q t μ * (outLight q t μ - q t))
       - 2 * (inLight c q t μ * (q t - inLight c q t μ)))

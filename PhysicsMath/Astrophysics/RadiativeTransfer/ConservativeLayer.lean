@@ -22,11 +22,11 @@ from above: they reflect almost all light.
   absorption) is an input that describes the system.
 
 ## Main definitions
-- `IsConservativeLayer t I`, `meanLight` (`J`), `fluxLight` (`H`), `pressureLight` (`K`)
+- `IsConservativeLayer t I`, `meanLight` (`J`), `layerFlux` (`H`), `layerPressure` (`K`)
 
 ## Main results
-- `IsConservativeLayer.fluxLight_eq`: `H` does not depend on the depth
-- `IsConservativeLayer.pressureLight_eq`: `K(τ) = K(0) + H τ`
+- `IsConservativeLayer.layerFlux_eq`: `H` does not depend on the depth
+- `IsConservativeLayer.layerPressure_eq`: `K(τ) = K(0) + H τ`
 - `IsConservativeLayer.transmission_le`: the fraction transmitted is at most `4/(3t)`
 
 ## Not covered
@@ -47,10 +47,10 @@ namespace PhysicsMath.Astrophysics.RadiativeTransfer
 noncomputable def meanLight (I : ℝ → ℝ → ℝ) (τ : ℝ) : ℝ := (∫ μ in (-1 : ℝ)..1, I τ μ) / 2
 
 /-- The flux `H = ½∫_{-1}^1 μ I dμ`. -/
-noncomputable def fluxLight (I : ℝ → ℝ → ℝ) (τ : ℝ) : ℝ := (∫ μ in (-1 : ℝ)..1, μ * I τ μ) / 2
+noncomputable def layerFlux (I : ℝ → ℝ → ℝ) (τ : ℝ) : ℝ := (∫ μ in (-1 : ℝ)..1, μ * I τ μ) / 2
 
 /-- The radiation pressure `K = ½∫_{-1}^1 μ² I dμ`. -/
-noncomputable def pressureLight (I : ℝ → ℝ → ℝ) (τ : ℝ) : ℝ :=
+noncomputable def layerPressure (I : ℝ → ℝ → ℝ) (τ : ℝ) : ℝ :=
   (∫ μ in (-1 : ℝ)..1, μ ^ 2 * I τ μ) / 2
 
 /-- A bounded solution of the equation of transfer `μ ∂I/∂τ = I - J` in the layer `0 ≤ τ ≤ t`. -/
@@ -134,35 +134,35 @@ private theorem integral_sub_mean (h : IsConservativeLayer t I) (hτ : τ ∈ Ic
     intervalIntegral.integral_const, meanLight, smul_eq_mul]
   ring
 
-private theorem continuousOn_fluxLight (h : IsConservativeLayer t I) :
-    ContinuousOn (fluxLight I) (Icc 0 t) := by
+private theorem continuousOn_layerFlux (h : IsConservativeLayer t I) :
+    ContinuousOn (layerFlux I) (Icc 0 t) := by
   have := (h.moment 0).1
   simp only [zero_add, pow_one] at this
   exact this.div_const 2
 
 /-- **The flux does not depend on the depth.** -/
-theorem fluxLight_eq (h : IsConservativeLayer t I) (hτ : τ ∈ Icc 0 t) :
-    fluxLight I τ = fluxLight I 0 := by
-  have hd : ∀ x ∈ Ioo 0 t, HasDerivAt (fluxLight I) 0 x := fun x hx => by
+theorem layerFlux_eq (h : IsConservativeLayer t I) (hτ : τ ∈ Icc 0 t) :
+    layerFlux I τ = layerFlux I 0 := by
+  have hd : ∀ x ∈ Ioo 0 t, HasDerivAt (layerFlux I) 0 x := fun x hx => by
     have := (h.moment 0).2 x hx
     simp only [zero_add, pow_one, pow_zero, one_mul] at this
     rw [h.integral_sub_mean (Ioo_subset_Icc_self hx)] at this
-    have e : fluxLight I = fun τ => (∫ μ in (-1 : ℝ)..1, μ * I τ μ) / 2 := rfl
+    have e : layerFlux I = fun τ => (∫ μ in (-1 : ℝ)..1, μ * I τ μ) / 2 := rfl
     rw [e, ← zero_div (2 : ℝ)]
     exact this.div_const 2
   rcases hτ.1.eq_or_lt with h0 | h0
   · rw [← h0]
-  obtain ⟨c, hc, he⟩ := exists_hasDerivAt_eq_slope (fluxLight I) (fun _ => 0) h0
-    (h.continuousOn_fluxLight.mono (Icc_subset_Icc le_rfl hτ.2))
+  obtain ⟨c, hc, he⟩ := exists_hasDerivAt_eq_slope (layerFlux I) (fun _ => 0) h0
+    (h.continuousOn_layerFlux.mono (Icc_subset_Icc le_rfl hτ.2))
     (fun x hx => hd x ⟨hx.1, hx.2.trans_le hτ.2⟩)
   rw [eq_comm, div_eq_zero_iff, sub_eq_zero] at he
   exact he.resolve_right (by rw [sub_zero]; exact h0.ne')
 
 /-- **`K' = H`**: `K(τ) = K(0) + H τ`. -/
-theorem pressureLight_eq (h : IsConservativeLayer t I) (hτ : τ ∈ Icc 0 t) :
-    pressureLight I τ = pressureLight I 0 + fluxLight I 0 * τ := by
-  have hc : ContinuousOn (pressureLight I) (Icc 0 t) := (h.moment 1).1.div_const 2
-  have hd : ∀ x ∈ Ioo 0 t, HasDerivAt (pressureLight I) (fluxLight I 0) x := fun x hx => by
+theorem layerPressure_eq (h : IsConservativeLayer t I) (hτ : τ ∈ Icc 0 t) :
+    layerPressure I τ = layerPressure I 0 + layerFlux I 0 * τ := by
+  have hc : ContinuousOn (layerPressure I) (Icc 0 t) := (h.moment 1).1.div_const 2
+  have hd : ∀ x ∈ Ioo 0 t, HasDerivAt (layerPressure I) (layerFlux I 0) x := fun x hx => by
     have hx' := Ioo_subset_Icc_self hx
     have := (h.moment 1).2 x hx
     have e : ∫ μ in (-1 : ℝ)..1, μ ^ 1 * (I x μ - meanLight I x)
@@ -176,10 +176,10 @@ theorem pressureLight_eq (h : IsConservativeLayer t I) (hτ : τ ∈ Icc 0 t) :
       norm_num
     rw [e] at this
     refine (this.div_const 2).congr_deriv ?_
-    exact h.fluxLight_eq hx'
+    exact h.layerFlux_eq hx'
   rcases hτ.1.eq_or_lt with h0 | h0
   · rw [← h0, mul_zero, add_zero]
-  obtain ⟨c, hc', he⟩ := exists_hasDerivAt_eq_slope (pressureLight I) (fun _ => fluxLight I 0) h0
+  obtain ⟨c, hc', he⟩ := exists_hasDerivAt_eq_slope (layerPressure I) (fun _ => layerFlux I 0) h0
     (hc.mono (Icc_subset_Icc le_rfl hτ.2)) (fun x hx => hd x ⟨hx.1, hx.2.trans_le hτ.2⟩)
   rw [sub_zero, eq_div_iff h0.ne'] at he
   linarith
@@ -196,22 +196,22 @@ theorem transmission_le (h : IsConservativeLayer t I) (ht : 0 < t)
   have htt : t ∈ Icc 0 t := ⟨ht.le, le_rfl⟩
   have i2 : ∀ τ ∈ Icc 0 t, IntervalIntegrable (fun μ => μ ^ 2 * I τ μ) volume (-1) 1 :=
     fun τ hτ => (h.integrable τ hτ).continuousOn_mul (continuous_pow 2).continuousOn
-  have hK0 : 0 ≤ pressureLight I 0 := by
+  have hK0 : 0 ≤ layerPressure I 0 := by
     refine div_nonneg (intervalIntegral.integral_nonneg (by norm_num) fun μ hμ => ?_) zero_le_two
     exact mul_nonneg (sq_nonneg _) (h0 0 hz μ hμ)
-  have hKt : pressureLight I t ≤ I₀ / 3 := by
+  have hKt : layerPressure I t ≤ I₀ / 3 := by
     have hm := intervalIntegral.integral_mono_on (μ := volume) (by norm_num : (-1 : ℝ) ≤ 1)
       (i2 t htt)
       ((by fun_prop : Continuous fun μ : ℝ => μ ^ 2 * I₀).intervalIntegrable _ _) fun μ hμ =>
       mul_le_mul_of_nonneg_left (h1 t htt μ hμ) (sq_nonneg _)
     rw [intervalIntegral.integral_mul_const, integral_pow] at hm
-    rw [pressureLight, div_le_iff₀ two_pos]
+    rw [layerPressure, div_le_iff₀ two_pos]
     refine hm.trans_eq ?_
     norm_num
     ring
-  have hHt : fluxLight I 0 * t ≤ I₀ / 3 := by
-    linarith [h.pressureLight_eq htt]
-  have hH : fluxLight I 0 = (∫ μ in (0 : ℝ)..1, μ * I 0 μ) / 2 := by
+  have hHt : layerFlux I 0 * t ≤ I₀ / 3 := by
+    linarith [h.layerPressure_eq htt]
+  have hH : layerFlux I 0 = (∫ μ in (0 : ℝ)..1, μ * I 0 μ) / 2 := by
     have i : IntervalIntegrable (fun μ => μ * I 0 μ) volume (-1) 1 :=
       (h.integrable 0 hz).continuousOn_mul continuousOn_id
     have iA : IntervalIntegrable (fun μ => μ * I 0 μ) volume (-1) 0 :=
@@ -228,14 +228,14 @@ theorem transmission_le (h : IsConservativeLayer t I) (ht : 0 < t)
       rcases hμ.2.eq_or_lt with h2 | h2
       · simp [h2]
       · rw [hsurf μ ⟨hμ.1, h2⟩, mul_zero]
-    rw [fluxLight, ← intervalIntegral.integral_add_adjacent_intervals iA iB, e, zero_add]
+    rw [layerFlux, ← intervalIntegral.integral_add_adjacent_intervals iA iB, e, zero_add]
   have e : ∫ μ in (0 : ℝ)..1, μ * I₀ = I₀ / 2 := by
     rw [intervalIntegral.integral_mul_const, integral_id]
     ring
   rw [e, show 4 / (3 * t) * (I₀ / 2) = 2 * (I₀ / (3 * t)) by
     field_simp
     ring]
-  have h3 : fluxLight I 0 ≤ I₀ / (3 * t) := by
+  have h3 : layerFlux I 0 ≤ I₀ / (3 * t) := by
     rw [le_div_iff₀ (by positivity : (0 : ℝ) < 3 * t)]
     linarith
   linarith

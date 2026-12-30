@@ -135,31 +135,31 @@ private theorem spatialDiv_kel (C κ : ℝ) (F : Fin 3 → ℝ) (hx : 0 < radius
     show Fin.succ (2 : Fin 3) = (3 : Fin 4) from rfl]
   linear_combination -(3 * C * (x 1 * F 0 + x 2 * F 1 + x 3 * F 2) * (radius x)⁻¹ ^ 3) * h
 
-private theorem force_kel (h : lam + mu ≠ 0) (C : ℝ) (F : Fin 3 → ℝ) (hx : 0 < radius x)
+private theorem partialDeriv_spatialDiv_kel (C κ : ℝ) (F : Fin 3 → ℝ) (hx : 0 < radius x)
     (i : Fin 3) :
-    (lam + mu) * partialDeriv i.succ (spatialDiv (kel C ((lam + 3 * mu) / (lam + mu)) F)) x
-        + mu * spatialLaplacian (fun y => kel C ((lam + 3 * mu) / (lam + mu)) F y i) x = 0 := by
-  set κ := (lam + 3 * mu) / (lam + mu) with hκ
-  have hκ' : (lam + mu) * (1 - κ) = -(2 * mu) := by
-    rw [hκ]
-    field_simp
-    ring
+    partialDeriv i.succ (spatialDiv (kel C κ F)) x
+      = C * (1 - κ) * (F i * q 3 x - 3 * (x i.succ * (s F x * q 5 x))) := by
   have hq := differentiableAt_q hx
   have hpos : ∀ᶠ y in 𝓝 x, 0 < radius y :=
     ((contDiffAt_radius hx (n := 1)).continuousAt).eventually (lt_mem_nhds hx)
   have hsq : DifferentiableAt ℝ (fun y => s F y * q 3 y) x := (differentiableAt_s F).mul (hq 3)
-  -- the gradient of the divergence
-  have hdiv : partialDeriv i.succ (spatialDiv (kel C κ F)) x
-      = C * (1 - κ) * (F i * q 3 x - 3 * (x i.succ * (s F x * q 5 x))) := by
-    have e : spatialDiv (kel C κ F) =ᶠ[𝓝 x] fun y => C * (1 - κ) * (s F y * q 3 y) :=
-      hpos.mono fun y hy => spatialDiv_kel C κ F hy
-    have h1 : partialDeriv i.succ (spatialDiv (kel C κ F)) x
-        = partialDeriv i.succ (fun y => C * (1 - κ) * (s F y * q 3 y)) x := by
-      rw [partialDeriv, partialDeriv, e.fderiv_eq]
-    rw [h1, partialDeriv_const_mul _ hsq, partialDeriv_mul (differentiableAt_s F) (hq 3),
-      partialDeriv_q hx, partialDeriv_s]
-    push_cast
-    ring
+  have e : spatialDiv (kel C κ F) =ᶠ[𝓝 x] fun y => C * (1 - κ) * (s F y * q 3 y) :=
+    hpos.mono fun y hy => spatialDiv_kel C κ F hy
+  have h1 : partialDeriv i.succ (spatialDiv (kel C κ F)) x
+      = partialDeriv i.succ (fun y => C * (1 - κ) * (s F y * q 3 y)) x := by
+    rw [partialDeriv, partialDeriv, e.fderiv_eq]
+  rw [h1, partialDeriv_const_mul _ hsq, partialDeriv_mul (differentiableAt_s F) (hq 3),
+    partialDeriv_q hx, partialDeriv_s]
+  push_cast
+  ring
+
+private theorem spatialLaplacian_kel (C κ : ℝ) (F : Fin 3 → ℝ) (hx : 0 < radius x) (i : Fin 3) :
+    spatialLaplacian (fun y => kel C κ F y i) x
+      = 2 * C * (F i * q 3 x - 3 * (x i.succ * (s F x * q 5 x))) := by
+  have hq := differentiableAt_q hx
+  have hpos : ∀ᶠ y in 𝓝 x, 0 < radius y :=
+    ((contDiffAt_radius hx (n := 1)).continuousAt).eventually (lt_mem_nhds hx)
+  have hsq : DifferentiableAt ℝ (fun y => s F y * q 3 y) x := (differentiableAt_s F).mul (hq 3)
   -- the Laplacian
   have hsecond : ∀ j : Fin 3, partialDeriv j.succ (partialDeriv j.succ fun y => kel C κ F y i) x
       = C * (-(κ * F i * (q 3 x - 3 * (x j.succ ^ 2 * q 5 x)))
@@ -220,22 +220,30 @@ private theorem force_kel (h : lam + mu ≠ 0) (C : ℝ) (F : Fin 3 → ℝ) (hx
       ↓reduceIte]
     push_cast
     ring
-  have hlap : spatialLaplacian (fun y => kel C κ F y i) x
-      = 2 * C * (F i * q 3 x - 3 * (x i.succ * (s F x * q 5 x))) := by
-    have h := sum_sq_mul_q hx
-    rw [spatialLaplacian]
-    simp only [hsecond]
-    fin_cases i <;>
-      simp only [Fin.sum_univ_three, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.reduceEq,
-        ↓reduceIte, s, q, Fin.succ_zero_eq_one, Fin.succ_one_eq_two,
-        show Fin.succ (2 : Fin 3) = (3 : Fin 4) from rfl]
-    · linear_combination (3 * C * κ * F 0 * (radius x)⁻¹ ^ 3
-        + 15 * C * x 1 * (x 1 * F 0 + x 2 * F 1 + x 3 * F 2) * (radius x)⁻¹ ^ 5) * h
-    · linear_combination (3 * C * κ * F 1 * (radius x)⁻¹ ^ 3
-        + 15 * C * x 2 * (x 1 * F 0 + x 2 * F 1 + x 3 * F 2) * (radius x)⁻¹ ^ 5) * h
-    · linear_combination (3 * C * κ * F 2 * (radius x)⁻¹ ^ 3
-        + 15 * C * x 3 * (x 1 * F 0 + x 2 * F 1 + x 3 * F 2) * (radius x)⁻¹ ^ 5) * h
-  rw [hdiv, hlap]
+  have h := sum_sq_mul_q hx
+  rw [spatialLaplacian]
+  simp only [hsecond]
+  fin_cases i <;>
+    simp only [Fin.sum_univ_three, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.reduceEq,
+      ↓reduceIte, s, q, Fin.succ_zero_eq_one, Fin.succ_one_eq_two,
+      show Fin.succ (2 : Fin 3) = (3 : Fin 4) from rfl]
+  · linear_combination (3 * C * κ * F 0 * (radius x)⁻¹ ^ 3
+      + 15 * C * x 1 * (x 1 * F 0 + x 2 * F 1 + x 3 * F 2) * (radius x)⁻¹ ^ 5) * h
+  · linear_combination (3 * C * κ * F 1 * (radius x)⁻¹ ^ 3
+      + 15 * C * x 2 * (x 1 * F 0 + x 2 * F 1 + x 3 * F 2) * (radius x)⁻¹ ^ 5) * h
+  · linear_combination (3 * C * κ * F 2 * (radius x)⁻¹ ^ 3
+      + 15 * C * x 3 * (x 1 * F 0 + x 2 * F 1 + x 3 * F 2) * (radius x)⁻¹ ^ 5) * h
+
+private theorem force_kel (h : lam + mu ≠ 0) (C : ℝ) (F : Fin 3 → ℝ) (hx : 0 < radius x)
+    (i : Fin 3) :
+    (lam + mu) * partialDeriv i.succ (spatialDiv (kel C ((lam + 3 * mu) / (lam + mu)) F)) x
+        + mu * spatialLaplacian (fun y => kel C ((lam + 3 * mu) / (lam + mu)) F y i) x = 0 := by
+  set κ := (lam + 3 * mu) / (lam + mu) with hκ
+  have hκ' : (lam + mu) * (1 - κ) = -(2 * mu) := by
+    rw [hκ]
+    field_simp
+    ring
+  rw [partialDeriv_spatialDiv_kel C κ F hx, spatialLaplacian_kel C κ F hx]
   linear_combination C * (F i * q 3 x - 3 * (x i.succ * (s F x * q 5 x))) * hκ'
 
 /-- **Kelvin's solution is in equilibrium** off the origin. -/

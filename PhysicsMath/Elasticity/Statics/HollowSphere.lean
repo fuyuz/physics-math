@@ -101,12 +101,10 @@ private theorem spatialDiv_radialDisp (hx : 0 < radius x) (hg : DifferentiableAt
   field_simp
   linear_combination -(deriv g (radius x)) * h
 
-/-- **The force on a radial displacement** is `(lam + 2 mu)(g'' + 4 g'/r) x`. -/
-private theorem force_radialDisp (hx : 0 < radius x) (hg : ContDiffAt ℝ 2 g (radius x))
-    (i : Fin 3) :
-    (lam + mu) * partialDeriv i.succ (spatialDiv (radialDisp g)) x
-        + mu * spatialLaplacian (fun y => radialDisp g y i) x
-      = (lam + 2 * mu) * (deriv (deriv g) (radius x) + 4 * deriv g (radius x) / radius x)
+private theorem partialDeriv_spatialDiv_radialDisp (hx : 0 < radius x)
+    (hg : ContDiffAt ℝ 2 g (radius x)) (i : Fin 3) :
+    partialDeriv i.succ (spatialDiv (radialDisp g)) x
+      = (radius x * deriv (deriv g) (radius x) + 4 * deriv g (radius x)) / radius x
         * x i.succ := by
   set r := radius x with hr
   have hr0 := hx.ne'
@@ -115,11 +113,6 @@ private theorem force_radialDisp (hx : 0 < radius x) (hg : ContDiffAt ℝ 2 g (r
   have hg1 : DifferentiableAt ℝ g r := hg.differentiableAt two_ne_zero
   have hg2 : DifferentiableAt ℝ (deriv g) r :=
     (hg.derivWithin (m := 1) (by norm_num) |>.differentiableAt one_ne_zero)
-  set q : ℝ → ℝ := fun s => deriv g s / s with hq
-  have hqd : DifferentiableAt ℝ q r := hg2.div differentiableAt_id hr0
-  have hq' : deriv q r = deriv (deriv g) r / r - deriv g r / r ^ 2 := by
-    rw [hq, deriv_fun_div hg2 differentiableAt_fun_id hr0, deriv_id'']
-    field_simp
   -- the divergence near `x`
   have hdiv : spatialDiv (radialDisp g)
       =ᶠ[𝓝 x] fun y => (fun s => s * deriv g s + 3 * g s) (radius y) := by
@@ -130,13 +123,27 @@ private theorem force_radialDisp (hx : 0 < radius x) (hg : ContDiffAt ℝ 2 g (r
     refine (((hasDerivAt_id r).mul hg2.hasDerivAt).add (hg1.hasDerivAt.const_mul 3)).congr_deriv ?_
     simp only [id]
     ring
-  have hgrad : partialDeriv i.succ (spatialDiv (radialDisp g)) x
-      = (r * deriv (deriv g) r + 4 * deriv g r) / r * x i.succ := by
-    have e : partialDeriv i.succ (spatialDiv (radialDisp g)) x
-        = partialDeriv i.succ (fun y => (fun s => s * deriv g s + 3 * g s) (radius y)) x := by
-      rw [partialDeriv, partialDeriv, hdiv.fderiv_eq]
-    rw [e, partialDeriv_comp_radius hdd hx, ← hr]
-    ring
+  have e : partialDeriv i.succ (spatialDiv (radialDisp g)) x
+      = partialDeriv i.succ (fun y => (fun s => s * deriv g s + 3 * g s) (radius y)) x := by
+    rw [partialDeriv, partialDeriv, hdiv.fderiv_eq]
+  rw [e, partialDeriv_comp_radius hdd hx, ← hr]
+  ring
+
+private theorem spatialLaplacian_radialDisp (hx : 0 < radius x)
+    (hg : ContDiffAt ℝ 2 g (radius x)) (i : Fin 3) :
+    spatialLaplacian (fun y => radialDisp g y i) x
+      = (radius x * deriv (fun s => deriv g s / s) (radius x)
+        + 5 * (deriv g (radius x) / radius x)) * x i.succ := by
+  set r := radius x with hr
+  have hr0 := hx.ne'
+  have hev : ∀ᶠ s in 𝓝 r, DifferentiableAt ℝ g s :=
+    (hg.eventually (by simp)).mono fun s hs => hs.differentiableAt two_ne_zero
+  have hg1 : DifferentiableAt ℝ g r := hg.differentiableAt two_ne_zero
+  have hg2 : DifferentiableAt ℝ (deriv g) r :=
+    (hg.derivWithin (m := 1) (by norm_num) |>.differentiableAt one_ne_zero)
+  set q : ℝ → ℝ := fun s => deriv g s / s with hq
+  have hqd : DifferentiableAt ℝ q r := hg2.div differentiableAt_id hr0
+  change _ = (r * deriv q r + 5 * q r) * x i.succ
   -- the second derivatives
   have hfirst : ∀ j : Fin 3, partialDeriv j.succ (fun y => radialDisp g y i)
       =ᶠ[𝓝 x] fun y => q (radius y) * y i.succ * y j.succ
@@ -172,25 +179,37 @@ private theorem force_radialDisp (hx : 0 < radius x) (hg : ContDiffAt ℝ 2 g (r
       partialDeriv_coord, Pi.single_eq_same, partialDeriv_radial hx hqd,
       partialDeriv_mul hC (differentiableAt_const _), h3, partialDeriv_const, ← hr]
     split_ifs <;> ring
-  have hlap : spatialLaplacian (fun y => radialDisp g y i) x
-      = (r * deriv q r + 5 * q r) * x i.succ := by
-    have h := radius_sq x
-    rw [← hr] at h
-    have hsum : ∑ j : Fin 3, x j.succ ^ 2 = r ^ 2 := by
-      rw [h, Fin.sum_univ_three]
-      rfl
-    have hδ : ∑ j : Fin 3, 2 * q r * x j.succ * (if i = j then (1 : ℝ) else 0)
-        = 2 * q r * x i.succ := by
-      simp
-    rw [spatialLaplacian]
-    simp only [hsecond]
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, hδ, ← Finset.mul_sum, hsum,
-      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    push_cast
+  have h := radius_sq x
+  rw [← hr] at h
+  have hsum : ∑ j : Fin 3, x j.succ ^ 2 = r ^ 2 := by
+    rw [h, Fin.sum_univ_three]
+    rfl
+  have hδ : ∑ j : Fin 3, 2 * q r * x j.succ * (if i = j then (1 : ℝ) else 0)
+      = 2 * q r * x i.succ := by
+    simp
+  rw [spatialLaplacian]
+  simp only [hsecond]
+  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, hδ, ← Finset.mul_sum, hsum,
+    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  push_cast
+  field_simp
+  ring
+
+/-- **The force on a radial displacement** is `(lam + 2 mu)(g'' + 4 g'/r) x`. -/
+private theorem force_radialDisp (hx : 0 < radius x) (hg : ContDiffAt ℝ 2 g (radius x))
+    (i : Fin 3) :
+    (lam + mu) * partialDeriv i.succ (spatialDiv (radialDisp g)) x
+        + mu * spatialLaplacian (fun y => radialDisp g y i) x
+      = (lam + 2 * mu) * (deriv (deriv g) (radius x) + 4 * deriv g (radius x) / radius x)
+        * x i.succ := by
+  have hr0 := hx.ne'
+  have hg2 : DifferentiableAt ℝ (deriv g) (radius x) :=
+    (hg.derivWithin (m := 1) (by norm_num) |>.differentiableAt one_ne_zero)
+  have hq' : deriv (fun s => deriv g s / s) (radius x)
+      = deriv (deriv g) (radius x) / radius x - deriv g (radius x) / radius x ^ 2 := by
+    rw [deriv_fun_div hg2 differentiableAt_fun_id hr0, deriv_id'']
     field_simp
-    ring
-  rw [hgrad, hlap, hq']
-  simp only [hq]
+  rw [partialDeriv_spatialDiv_radialDisp hx hg, spatialLaplacian_radialDisp hx hg, hq']
   field_simp
   ring
 

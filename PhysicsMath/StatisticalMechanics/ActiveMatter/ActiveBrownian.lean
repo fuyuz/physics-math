@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Probability.Independence.Integration
+public import PhysicsMath.Mathematics.ProcessSecondMoment
 public import PhysicsMath.StatisticalMechanics.ActiveMatter.RunAndTumbleDisplacement
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.Diffusion
 
@@ -45,7 +46,7 @@ open scoped NNReal Topology
 
 namespace PhysicsMath.StatisticalMechanics.ActiveMatter
 
-open BrownianMotion
+open Mathematics BrownianMotion
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B W₁ W₂ : ℝ≥0 → Ω → ℝ}
   {v Dr DT θ₀ s t : ℝ}
@@ -117,48 +118,52 @@ theorem integral_sq_activeDisplacement (h : IsRandomForce B P)
       = runAndTumbleMeanSquare v (Dr / 2) t := by
   have := h.brownian.toIsPreBrownianReal.isGaussianProcess.isProbabilityMeasure
   set μ : Measure ℝ := volume.restrict (Ioc 0 t) with hμ
-  have hfin : IsFiniteMeasure μ := by
-    rw [hμ]
-    infer_instance
   set θ := fun s ω => activeAngle θ₀ Dr B s ω with hθ
-  set G : Ω → ℝ × ℝ → ℝ := fun ω z =>
-    cos (θ z.1 ω) * cos (θ z.2 ω) + sin (θ z.1 ω) * sin (θ z.2 ω) with hG
   have hθm : Measurable (uncurry θ) := measurable_angle h
-  have hGm : Measurable (uncurry G) := by
-    have h1 : Measurable fun p : Ω × (ℝ × ℝ) => θ p.2.1 p.1 :=
-      hθm.comp (measurable_snd.fst.prodMk measurable_fst)
-    have h2 : Measurable fun p : Ω × (ℝ × ℝ) => θ p.2.2 p.1 :=
-      hθm.comp (measurable_snd.snd.prodMk measurable_fst)
-    exact ((measurable_cos.comp h1).mul (measurable_cos.comp h2)).add
-      ((measurable_sin.comp h1).mul (measurable_sin.comp h2))
-  have hGi : Integrable (uncurry G) (P.prod (μ.prod μ)) :=
-    Integrable.of_bound hGm.aestronglyMeasurable 1 (ae_of_all _ fun p => by
-      simp only [uncurry, hG, ← cos_sub, norm_eq_abs, abs_cos_le_one])
-  have hsq : ∀ ω, activeDisplacement₁ v θ₀ Dr B t ω ^ 2 + activeDisplacement₂ v θ₀ Dr B t ω ^ 2
-      = v ^ 2 * ∫ z, G ω z ∂μ.prod μ := fun ω => by
-    have hc : Continuous fun s => θ s ω := continuous_angle h ω
+  have hm : ∀ f : ℝ → ℝ, Continuous f → Measurable (uncurry fun s ω => f (θ s ω)) :=
+    fun f hf => hf.measurable.comp hθm
+  have hmem : ∀ f : ℝ → ℝ, Continuous f → (∀ x, |f x| ≤ 1) → ∀ s,
+      MemLp (fun ω => f (θ s ω)) 2 P := fun f hf hb s =>
+    MemLp.of_bound ((hm f hf).comp measurable_prodMk_left).aestronglyMeasurable 1
+      (ae_of_all _ fun _ => hb _)
+  -- the mean square of each component is a double integral of its correlation
+  have hsq : ∀ f : ℝ → ℝ, Continuous f → (∀ x, |f x| ≤ 1) →
+      Integrable (fun ω => (∫ s, f (θ s ω) ∂μ) ^ 2) P ∧
+      Integrable (fun z : ℝ × ℝ => ∫ ω, f (θ z.1 ω) * f (θ z.2 ω) ∂P) (μ.prod μ) ∧
+      ∫ ω, (∫ s, f (θ s ω) ∂μ) ^ 2 ∂P
+        = ∫ z, ∫ ω, f (θ z.1 ω) * f (θ z.2 ω) ∂P ∂μ.prod μ := fun f hf hb => by
+    refine ⟨?_, integral_sq_integral_eq_integral_prod (C := 1) (hm f hf)
+      (ae_of_all _ (hmem f hf hb)) (ae_of_all _ fun s => ?_)⟩
+    · refine Integrable.of_bound (((hm f hf).stronglyMeasurable.integral_prod_left'
+        (μ := μ)).pow 2).aestronglyMeasurable (μ.real univ ^ 2) (ae_of_all _ fun ω => ?_)
+      rw [norm_pow]
+      refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
+      exact (norm_integral_le_of_norm_le_const (ae_of_all _ fun s => hb _)).trans_eq (one_mul _)
+    · refine (integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) (integrable_const 1)
+        (ae_of_all _ fun ω => ?_)).trans_eq (by simp)
+      exact (sq_le_one_iff_abs_le_one _).2 (hb _)
+  obtain ⟨c1, i1, e1⟩ := hsq cos continuous_cos abs_cos_le_one
+  obtain ⟨c2, i2, e2⟩ := hsq sin continuous_sin abs_sin_le_one
+  have hcorr : ∀ᵐ z ∂μ.prod μ, (∫ ω, cos (θ z.1 ω) * cos (θ z.2 ω) ∂P)
+      + (∫ ω, sin (θ z.1 ω) * sin (θ z.2 ω) ∂P) = exp (-Dr * |z.1 - z.2|) := by
+    rw [hμ, Measure.prod_restrict]
+    filter_upwards [ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioc)] with z hz
     have hi : ∀ f : ℝ → ℝ, Continuous f → (∀ x, |f x| ≤ 1) →
-        Integrable (fun z : ℝ × ℝ => f (θ z.1 ω) * f (θ z.2 ω)) (μ.prod μ) := fun f hf hb => by
-      have hfi : Integrable (fun s => f (θ s ω)) μ :=
-        Integrable.of_bound (hf.comp hc).aestronglyMeasurable 1 (ae_of_all _ fun _ => hb _)
-      exact hfi.mul_prod hfi
-    simp only [hG]
-    rw [integral_add (hi cos continuous_cos abs_cos_le_one) (hi sin continuous_sin abs_sin_le_one),
-      integral_prod_mul (fun s => cos (θ s ω)) (fun s => cos (θ s ω)),
-      integral_prod_mul (fun s => sin (θ s ω)) (fun s => sin (θ s ω))]
+        Integrable (fun ω => f (θ z.1 ω) * f (θ z.2 ω)) P := fun f hf hb =>
+      (hmem f hf hb _).integrable_mul (hmem f hf hb _)
+    rw [← integral_add (hi cos continuous_cos abs_cos_le_one)
+      (hi sin continuous_sin abs_sin_le_one)]
+    exact integral_direction_correlation h hDr hz.2.1.le hz.1.1.le
+  have e : ∀ ω, activeDisplacement₁ v θ₀ Dr B t ω ^ 2 + activeDisplacement₂ v θ₀ Dr B t ω ^ 2
+      = v ^ 2 * ((∫ s, cos (θ s ω) ∂μ) ^ 2 + (∫ s, sin (θ s ω) ∂μ) ^ 2) := fun ω => by
     simp only [activeDisplacement₁, activeDisplacement₂, intervalIntegral.integral_of_le ht,
       hθ, hμ]
     ring
-  have hcorr : ∀ᵐ z ∂μ.prod μ, ∫ ω, G ω z ∂P = exp (-Dr * |z.1 - z.2|) := by
-    rw [hμ, Measure.prod_restrict]
-    filter_upwards [ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioc)] with z hz
-    exact integral_direction_correlation h hDr hz.2.1.le hz.1.1.le
-  simp only [hsq]
-  rw [integral_const_mul, integral_integral_swap hGi, integral_congr_ae hcorr,
-    runAndTumbleMeanSquare, integral_prod]
+  simp only [e]
+  rw [integral_const_mul, integral_add c1 c2, e1, e2, ← integral_add i1 i2,
+    integral_congr_ae hcorr, runAndTumbleMeanSquare, integral_prod]
   · simp only [intervalIntegral.integral_of_le ht, hμ, mul_div_cancel₀ Dr two_ne_zero]
-  · refine (hGi.integral_prod_right).congr ?_
-    exact hcorr
+  · exact (i1.add i2).congr hcorr
 
 /-- Without translational noise: `⟨|x(t) - x(0)|²⟩ = (2v²/D_r²) (D_r t - 1 + e^{-D_r t})`. -/
 theorem integral_sq_activeDisplacement_eq (h : IsRandomForce B P)
@@ -193,42 +198,27 @@ private theorem integral_sq_component (h : IsRandomForce B P)
   have hfin : IsFiniteMeasure μ := by
     rw [hμ]
     infer_instance
-  set F : Ω → ℝ → ℝ := fun ω s => f (activeAngle θ₀ Dr B s ω) with hF
-  have hFm : Measurable (uncurry F) :=
-    hf.measurable.comp ((measurable_angle h).comp measurable_swap)
-  set A : Ω → ℝ := fun ω => v * ∫ s in 0..t, F ω s with hA
-  have hAm : AEStronglyMeasurable A P := by
-    have : A = fun ω => v * ∫ s, F ω s ∂μ := funext fun ω => by
-      simp only [hA, intervalIntegral.integral_of_le ht, hμ]
-    rw [this]
-    exact (hFm.stronglyMeasurable.integral_prod_right'.const_mul v).aestronglyMeasurable
-  have hAb : ∀ ω, ‖A ω‖ ≤ |v| * t := fun ω => by
-    rw [hA, norm_mul, norm_eq_abs v]
-    refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg v)
-    refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := 1) fun s _ => ?_).trans ?_
-    · exact hf1 _
-    · rw [one_mul, sub_zero, abs_of_nonneg ht]
-  have hA2 : MemLp A 2 P := MemLp.of_bound hAm _ (ae_of_all _ hAb)
+  set F : ℝ → Ω → ℝ := fun s ω => f (activeAngle θ₀ Dr B s ω) with hF
+  have hFm : Measurable (uncurry F) := hf.measurable.comp (measurable_angle h)
+  set A : Ω → ℝ := fun ω => v * ∫ s in 0..t, F s ω with hA
+  have hAμ : A = fun ω => v * ∫ s, F s ω ∂μ := funext fun ω => by
+    simp only [hA, intervalIntegral.integral_of_le ht, hμ]
+  have hA2 : MemLp A 2 P := by
+    refine MemLp.of_bound ?_ (|v| * (1 * μ.real univ)) (ae_of_all _ fun ω => ?_)
+    · rw [hAμ]
+      exact (hFm.stronglyMeasurable.integral_prod_left'.const_mul v).aestronglyMeasurable
+    · rw [hAμ, norm_mul, norm_eq_abs v]
+      exact mul_le_mul_of_nonneg_left
+        (norm_integral_le_of_norm_le_const (ae_of_all _ fun _ => hf1 _)) (abs_nonneg v)
   -- the cross term vanishes
   have hcross : ∫ ω, A ω * W t.toNNReal ω ∂P = 0 := by
-    have hWi : Integrable (W t.toNNReal) P := hW2.integrable one_le_two
-    have hGi : Integrable (uncurry fun ω s => F ω s * W t.toNNReal ω) (P.prod μ) := by
-      have h1 : Integrable (fun p : Ω × ℝ => W t.toNNReal p.1) (P.prod μ) := hWi.comp_fst μ
-      refine h1.bdd_mul (c := 1) hFm.aestronglyMeasurable (ae_of_all _ fun p => ?_)
-      exact hf1 _
-    have h0 : ∀ s, ∫ ω, F ω s * W t.toNNReal ω ∂P = 0 := fun s => by
-      have hi : IndepFun (fun ω => F ω s) (W t.toNNReal) P := by
-        have hg : Measurable fun x => f (θ₀ + √(2 * Dr) * x) :=
-          hf.measurable.comp (measurable_const.add (measurable_id.const_mul _))
-        exact (hind s.toNNReal).comp hg measurable_id
-      have hm : Measurable fun ω => F ω s := hFm.comp measurable_prodMk_right
-      rw [hi.integral_fun_mul_eq_mul_integral hm.aestronglyMeasurable hW2.aestronglyMeasurable,
-        hW1, mul_zero]
-    have e : ∀ ω, A ω * W t.toNNReal ω = v * ∫ s, F ω s * W t.toNNReal ω ∂μ := fun ω => by
-      rw [hA, integral_mul_const, mul_assoc, intervalIntegral.integral_of_le ht]
-    simp only [e]
-    rw [integral_const_mul, integral_integral_swap hGi]
-    simp only [h0, integral_zero, mul_zero]
+    have hind' : ∀ s, IndepFun (F s) (W t.toNNReal) P := fun s => by
+      have hg : Measurable fun x => f (θ₀ + √(2 * Dr) * x) :=
+        hf.measurable.comp (measurable_const.add (measurable_id.const_mul _))
+      exact (hind s.toNNReal).comp hg measurable_id
+    simp only [hAμ, mul_assoc]
+    rw [integral_const_mul, integral_integral_mul_eq_zero_of_indepFun hFm (C := 1)
+      (fun _ _ => hf1 _) (hW2.integrable one_le_two) hW1 hind', mul_zero]
   have i1 : Integrable (fun ω => A ω ^ 2) P := hA2.integrable_sq
   have i2 : Integrable (fun ω => 2 * √(2 * DT) * (A ω * W t.toNNReal ω)) P :=
     (hA2.integrable_mul hW2).const_mul _

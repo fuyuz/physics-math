@@ -172,6 +172,40 @@ theorem IsStationaryRunAndTumble.density_eq_force {v : ℝ}
   rw [hd, hint, hsum x hx, mul_div_assoc', ← hx₀']
   ring
 
+/-- For a bounded force, `∫ f v²/(v² - f²) → ∫ f` as the speed `v` goes to infinity. -/
+private theorem tendsto_integral_mul_sq_div {M : ℝ} (hfc : ContinuousOn f [[x₀, x]])
+    (hM : ∀ y ∈ [[x₀, x]], |f y| ≤ M) :
+    Tendsto (fun v => ∫ y in x₀..x, f y * (v ^ 2 / (v ^ 2 - f y ^ 2))) atTop
+      (𝓝 (∫ y in x₀..x, f y)) := by
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM x₀ left_mem_uIcc)
+  have hbound : Tendsto (fun v : ℝ => M ^ 3 * (v ^ 2 - M ^ 2)⁻¹ * |x - x₀|) atTop (𝓝 0) := by
+    have : Tendsto (fun v : ℝ => (v ^ 2 - M ^ 2)⁻¹) atTop (𝓝 0) :=
+      tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right _ (-M ^ 2)
+        (tendsto_pow_atTop two_ne_zero))
+    simpa using (this.const_mul (M ^ 3)).mul_const |x - x₀|
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ hbound
+  filter_upwards [eventually_gt_atTop M] with v hv
+  have hgap : 0 < v ^ 2 - M ^ 2 := by nlinarith
+  have hden : ∀ y ∈ [[x₀, x]], v ^ 2 - M ^ 2 ≤ v ^ 2 - f y ^ 2 := fun y hy => by
+    have := sq_le_sq.2 ((hM y hy).trans (le_abs_self M))
+    linarith
+  have hgi : IntervalIntegrable (fun y => f y * (v ^ 2 / (v ^ 2 - f y ^ 2)))
+      MeasureTheory.volume x₀ x :=
+    (hfc.mul (continuousOn_const.div (continuousOn_const.sub (hfc.pow 2)) fun y hy =>
+      (hgap.trans_le (hden y hy)).ne')).intervalIntegrable
+  rw [← intervalIntegral.integral_sub hgi hfc.intervalIntegrable]
+  refine intervalIntegral.norm_integral_le_of_norm_le_const fun y hy => ?_
+  have hy' := uIoc_subset_uIcc hy
+  have hd := hgap.trans_le (hden y hy')
+  have e : f y * (v ^ 2 / (v ^ 2 - f y ^ 2)) - f y = f y ^ 3 / (v ^ 2 - f y ^ 2) := by
+    have := hd.ne'
+    field_simp
+    ring
+  rw [e, Real.norm_eq_abs, abs_div, abs_pow, abs_of_pos hd, ← div_eq_mul_inv]
+  exact div_le_div₀ (pow_nonneg hM0 3) (pow_le_pow_left₀ (abs_nonneg _) (hM y hy') 3)
+    hgap (hden y hy')
+
 /-- **The diffusive limit.** Let the particle run faster and tumble more often, with
 `γ = v²/(2D)`, in the force `f = -U'` of a potential. Then the ratio of the stationary densities
 without flux at two places tends to that of the Boltzmann factor `e^{-U/D}`. -/
@@ -184,7 +218,6 @@ theorem tendsto_runAndTumble_boltzmann {D M : ℝ} {U : ℝ → ℝ} {R L : ℝ 
     (hne : ∀ v, M < v → R v x₀ + L v x₀ ≠ 0) :
     Tendsto (fun v => (R v x + L v x) / (R v x₀ + L v x₀)) atTop
       (𝓝 (exp (-(U x - U x₀) / D))) := by
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM x₀ hx₀)
   have hsub := ordConnected_Ioo.uIcc_subset hx₀ hx
   have hinv : Tendsto (fun v : ℝ => (v ^ 2)⁻¹) atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp (tendsto_pow_atTop two_ne_zero)
@@ -201,37 +234,7 @@ theorem tendsto_runAndTumble_boltzmann {D M : ℝ} {U : ℝ → ℝ} {R L : ℝ 
     rw [← mul_div_mul_right (1 - f x₀ ^ 2 * (v ^ 2)⁻¹) (1 - f x ^ 2 * (v ^ 2)⁻¹) hv2,
       sub_mul, sub_mul, one_mul, inv_mul_cancel_right₀ hv2, inv_mul_cancel_right₀ hv2]
   -- the exponent tends to `∫ f / D`
-  have hint : Tendsto (fun v => ∫ y in x₀..x, f y * (v ^ 2 / (v ^ 2 - f y ^ 2))) atTop
-      (𝓝 (∫ y in x₀..x, f y)) := by
-    have hfi : IntervalIntegrable f MeasureTheory.volume x₀ x :=
-      (hfc.mono hsub).intervalIntegrable
-    have hbound : Tendsto (fun v : ℝ => M ^ 3 * (v ^ 2 - M ^ 2)⁻¹ * |x - x₀|) atTop (𝓝 0) := by
-      have : Tendsto (fun v : ℝ => (v ^ 2 - M ^ 2)⁻¹) atTop (𝓝 0) :=
-        tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right _ (-M ^ 2)
-          (tendsto_pow_atTop two_ne_zero))
-      simpa using (this.const_mul (M ^ 3)).mul_const |x - x₀|
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ hbound
-    filter_upwards [eventually_gt_atTop M] with v hv
-    have hgap : 0 < v ^ 2 - M ^ 2 := by nlinarith
-    have hden : ∀ y ∈ [[x₀, x]], v ^ 2 - M ^ 2 ≤ v ^ 2 - f y ^ 2 := fun y hy => by
-      have := sq_le_sq.2 ((hM y (hsub hy)).trans (le_abs_self M))
-      linarith
-    have hgi : IntervalIntegrable (fun y => f y * (v ^ 2 / (v ^ 2 - f y ^ 2)))
-        MeasureTheory.volume x₀ x :=
-      ((hfc.mono hsub).mul (continuousOn_const.div (continuousOn_const.sub
-        ((hfc.mono hsub).pow 2)) fun y hy => (hgap.trans_le (hden y hy)).ne')).intervalIntegrable
-    rw [← intervalIntegral.integral_sub hgi hfi]
-    refine intervalIntegral.norm_integral_le_of_norm_le_const fun y hy => ?_
-    have hy' := uIoc_subset_uIcc hy
-    have hd := hgap.trans_le (hden y hy')
-    have e : f y * (v ^ 2 / (v ^ 2 - f y ^ 2)) - f y = f y ^ 3 / (v ^ 2 - f y ^ 2) := by
-      have := hd.ne'
-      field_simp
-      ring
-    rw [e, Real.norm_eq_abs, abs_div, abs_pow, abs_of_pos hd, ← div_eq_mul_inv]
-    exact div_le_div₀ (pow_nonneg hM0 3) (pow_le_pow_left₀ (abs_nonneg _) (hM y (hsub hy')) 3)
-      hgap (hden y hy')
+  have hint := tendsto_integral_mul_sq_div (hfc.mono hsub) fun y hy => hM y (hsub hy)
   have hU' : ∫ y in x₀..x, f y = -(U x - U x₀) := by
     have := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun y hy => hU y (hsub hy))
       (hfc.mono hsub).neg.intervalIntegrable

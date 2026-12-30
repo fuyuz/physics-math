@@ -188,38 +188,71 @@ theorem tr_mul_deriv_K (q : ℝ × ℝ) :
   change traceCLM (P1 * (K q : H →L[ℂ] H) + P q * K1) = _
   rw [map_add, traceCLM_apply, traceCLM_apply, h0, zero_add]
 
-/-- The charge of one momentum: the displacement along the path, `(T/2πħ) ∫ tr (P ∂_k K)`, which
-integrates to zero over the momenta, and the flux of the curvature. -/
-theorem norm_charge_momentum_sub_le {ħ T k l δ M Mx Mx' : ℝ} (hT : 0 < T)
-    {R : ℝ → H →L[ℂ] H} (hR : IsVonNeumannEvolution ħ (pumpHamiltonian K T k) R)
-    (hR0 : R 0 = P (k, 0)) (hRR : ∀ t, R t * R t = R t) (hl : l ∈ Icc 0 (2 * π))
-    (hδ : ∀ y ∈ Icc 0 l, ‖R (y * T / (2 * π)) - P (k, y)‖ ≤ δ)
-    (hM : ∀ y ∈ Icc 0 l, ‖fderiv ℝ (fun q => (K q : H →L[ℂ] H)) (k, y) (1, 0)‖ ≤ M)
-    (hMx : ∀ y ∈ Icc 0 l, ‖interband P (k, y)‖ ≤ Mx)
-    (hMx' : ∀ y ∈ Icc 0 l, ‖fderiv ℝ (interband P) (k, y) (0, 1)‖ ≤ Mx') :
-    ‖(ħ : ℂ)⁻¹ * (∫ t in (0 : ℝ)..l * T / (2 * π),
+/-- The derivative of the expectation value of the interband operator along the path. -/
+private theorem hasDerivAt_tr_mul_interband {ħ T k : ℝ} {R : ℝ → H →L[ℂ] H}
+    (hR : IsVonNeumannEvolution ħ (pumpHamiltonian K T k) R) (t : ℝ) :
+    HasDerivAt (fun t => tr (R t * interband P (k, 2 * π * t / T)))
+      (Complex.I / ħ
+          * tr (R t * ((K (k, 2 * π * t / T) : H →L[ℂ] H) * interband P (k, 2 * π * t / T)
+            - interband P (k, 2 * π * t / T) * (K (k, 2 * π * t / T) : H →L[ℂ] H)))
+        + (2 * π / T : ℝ) * tr (R t * fderiv ℝ (interband P) (k, 2 * π * t / T) (0, 1))) t := by
+  set X : ℝ → H →L[ℂ] H := fun y => interband P (k, y) with hX
+  set X' : ℝ → H →L[ℂ] H := fun y => fderiv ℝ (interband P) (k, y) (0, 1) with hX'
+  change HasDerivAt (fun t => tr (R t * X (2 * π * t / T)))
+    (Complex.I / ħ * tr (R t * ((K (k, 2 * π * t / T) : H →L[ℂ] H) * X (2 * π * t / T)
+        - X (2 * π * t / T) * (K (k, 2 * π * t / T) : H →L[ℂ] H)))
+      + (2 * π / T : ℝ) * tr (R t * X' (2 * π * t / T))) t
+  have hτd : HasDerivAt (fun t : ℝ => 2 * π * t / T) (2 * π / T) t := by
+    simpa using ((hasDerivAt_id t).const_mul (2 * π)).div_const T
+  have hXd : HasDerivAt X (X' (2 * π * t / T)) (2 * π * t / T) :=
+    ((contDiff_interband h).differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt
+      (f := fun y : ℝ => (k, y)) _
+      ((hasDerivAt_const (2 * π * t / T) k).prodMk (hasDerivAt_id _))
+  have hd := ((traceCLM (H := H)).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
+    ((hR.hasDerivAt t).mul (hXd.scomp t hτd))
+  refine hd.congr_deriv ?_
+  set G := generator ħ (pumpHamiltonian K T k) t with hG
+  set x := X (2 * π * t / T)
+  set x' := X' (2 * π * t / T)
+  have hGK : G = (-(Complex.I / ħ)) • (K (k, 2 * π * t / T) : H →L[ℂ] H) := by
+    rw [hG, generator, pumpHamiltonian, slowHamiltonian, mul_div_assoc]
+  have hcyc : tr (G * R t * x) = tr (R t * (x * G)) := by
+    rw [mul_assoc, tr_mul_comm, mul_assoc]
+  change traceCLM ((G * R t - R t * G) * x + R t * ((2 * π / T : ℝ) • x')) = _
+  have e1 : (G * R t - R t * G) * x = G * R t * x - R t * (G * x) := by
+    rw [sub_mul, mul_assoc (R t)]
+  have e2 : tr (R t * (x * G)) - tr (R t * (G * x))
+      = Complex.I / ħ * tr (R t * ((K (k, 2 * π * t / T) : H →L[ℂ] H) * x
+        - x * (K (k, 2 * π * t / T) : H →L[ℂ] H))) := by
+    have e3 : x * G - G * x = (Complex.I / ħ)
+        • ((K (k, 2 * π * t / T) : H →L[ℂ] H) * x - x * (K (k, 2 * π * t / T) : H →L[ℂ] H)) := by
+      rw [hGK, mul_smul_comm, smul_mul_assoc, ← smul_sub, neg_smul, ← smul_neg, neg_sub]
+    rw [← traceCLM_apply (R t * (x * G)), ← traceCLM_apply (R t * (G * x)), ← map_sub,
+      ← mul_sub, e3, mul_smul_comm, map_smul, smul_eq_mul, traceCLM_apply]
+  rw [mul_smul_comm, ← Complex.coe_smul (2 * π / T), map_add, map_smul, e1, map_sub,
+    traceCLM_apply, traceCLM_apply, traceCLM_apply, hcyc, e2, smul_eq_mul]
+
+/-- The charge of one momentum minus its adiabatic value, in terms of the deviation
+`Δ = ρ - P` of the state from the followed band. -/
+private theorem charge_momentum_sub_eq {ħ T k : ℝ} (hT : 0 < T) {R : ℝ → H →L[ℂ] H}
+    (hR : IsVonNeumannEvolution ħ (pumpHamiltonian K T k) R) (hR0 : R 0 = P (k, 0)) (l : ℝ) :
+    (ħ : ℂ)⁻¹ * (∫ t in (0 : ℝ)..l * T / (2 * π),
           tr (R t * fderiv ℝ (fun q => (K q : H →L[ℂ] H)) (k, 2 * π * t / T) (1, 0)))
         - ((T / (2 * π * ħ) : ℝ) * (∫ y in (0 : ℝ)..l,
               tr (P (k, y) * fderiv ℝ (fun q => (K q : H →L[ℂ] H)) (k, y) (1, 0)))
-            - Complex.I * ∫ y in (0 : ℝ)..l, operatorCurvature P (k, y))‖
-      ≤ ‖traceCLM (H := H)‖ * δ * Mx + 2 * π * (‖traceCLM (H := H)‖ * δ * Mx')
-        + T / ħ * (2 * ‖traceCLM (H := H)‖ * δ ^ 2 * M) := by
-  set τ := ‖traceCLM (H := H)‖ with hτ
+            - Complex.I * ∫ y in (0 : ℝ)..l, operatorCurvature P (k, y))
+      = (T / (2 * π * ħ) : ℝ) * (∫ y in (0 : ℝ)..l,
+            tr ((R (y * T / (2 * π)) - P (k, y))
+              * (P (k, y) * fderiv ℝ (fun q => (K q : H →L[ℂ] H)) (k, y) (1, 0) * P (k, y)
+                + (1 - P (k, y)) * fderiv ℝ (fun q => (K q : H →L[ℂ] H)) (k, y) (1, 0)
+                  * (1 - P (k, y)))))
+        + (-(Complex.I * tr ((R (l * T / (2 * π)) - P (k, l)) * interband P (k, l)))
+          + Complex.I * ∫ y in (0 : ℝ)..l, tr ((R (y * T / (2 * π)) - P (k, y))
+              * fderiv ℝ (interband P) (k, y) (0, 1))) := by
   have hħ : 0 < ħ := hR.hbar_pos
   have hħc : (ħ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hħ.ne'
   have hTc : (T : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hT.ne'
   have hπc : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  have h2π : (2 * π : ℝ) ≠ 0 := by positivity
-  have h0l : (0 : ℝ) ∈ Icc 0 l := ⟨le_rfl, hl.1⟩
-  have hlm : l ∈ Icc 0 l := ⟨hl.1, le_rfl⟩
-  have hδ0 : 0 ≤ δ := (norm_nonneg _).trans (hδ 0 h0l)
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 h0l)
-  have hMx'0 : 0 ≤ Mx' := (norm_nonneg _).trans (hMx' 0 h0l)
-  have hτ0 : 0 ≤ τ := ContinuousLinearMap.opNorm_nonneg (traceCLM (H := H))
-  have htr : ∀ A B : H →L[ℂ] H, ‖tr (A * B)‖ ≤ τ * ‖A‖ * ‖B‖ := fun A B => by
-    rw [mul_assoc]
-    exact ((traceCLM (H := H)).le_opNorm _).trans
-      (mul_le_mul_of_nonneg_left (norm_mul_le _ _) hτ0)
   -- the operators along the path
   set K1 : ℝ → H →L[ℂ] H := fun y => fderiv ℝ (fun q => (K q : H →L[ℂ] H)) (k, y) (1, 0) with hK1
   set X : ℝ → H →L[ℂ] H := fun y => interband P (k, y) with hX
@@ -254,37 +287,8 @@ theorem norm_charge_momentum_sub_le {ħ T k l δ M Mx Mx' : ℝ} (hT : 0 < T)
   have hYd : ∀ t, HasDerivAt Y (Complex.I / ħ
         * tr (R t * ((K (k, 2 * π * t / T) : H →L[ℂ] H) * X (2 * π * t / T)
             - X (2 * π * t / T) * (K (k, 2 * π * t / T) : H →L[ℂ] H)))
-      + (2 * π / T : ℝ) * tr (R t * X' (2 * π * t / T))) t := by
-    intro t
-    have hτd : HasDerivAt (fun t : ℝ => 2 * π * t / T) (2 * π / T) t := by
-      simpa using ((hasDerivAt_id t).const_mul (2 * π)).div_const T
-    have hXd : HasDerivAt X (X' (2 * π * t / T)) (2 * π * t / T) :=
-      ((contDiff_interband h).differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt
-        (f := fun y : ℝ => (k, y)) _
-        ((hasDerivAt_const (2 * π * t / T) k).prodMk (hasDerivAt_id _))
-    have hd := ((traceCLM (H := H)).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
-      ((hR.hasDerivAt t).mul (hXd.scomp t hτd))
-    refine hd.congr_deriv ?_
-    set G := generator ħ (pumpHamiltonian K T k) t with hG
-    set x := X (2 * π * t / T)
-    set x' := X' (2 * π * t / T)
-    have hGK : G = (-(Complex.I / ħ)) • (K (k, 2 * π * t / T) : H →L[ℂ] H) := by
-      rw [hG, generator, pumpHamiltonian, slowHamiltonian, mul_div_assoc]
-    have hcyc : tr (G * R t * x) = tr (R t * (x * G)) := by
-      rw [mul_assoc, tr_mul_comm, mul_assoc]
-    change traceCLM ((G * R t - R t * G) * x + R t * ((2 * π / T : ℝ) • x')) = _
-    have e1 : (G * R t - R t * G) * x = G * R t * x - R t * (G * x) := by
-      rw [sub_mul, mul_assoc (R t)]
-    have e2 : tr (R t * (x * G)) - tr (R t * (G * x))
-        = Complex.I / ħ * tr (R t * ((K (k, 2 * π * t / T) : H →L[ℂ] H) * x
-          - x * (K (k, 2 * π * t / T) : H →L[ℂ] H))) := by
-      have e3 : x * G - G * x = (Complex.I / ħ)
-          • ((K (k, 2 * π * t / T) : H →L[ℂ] H) * x - x * (K (k, 2 * π * t / T) : H →L[ℂ] H)) := by
-        rw [hGK, mul_smul_comm, smul_mul_assoc, ← smul_sub, neg_smul, ← smul_neg, neg_sub]
-      rw [← traceCLM_apply (R t * (x * G)), ← traceCLM_apply (R t * (G * x)), ← map_sub,
-        ← mul_sub, e3, mul_smul_comm, map_smul, smul_eq_mul, traceCLM_apply]
-    rw [mul_smul_comm, ← Complex.coe_smul (2 * π / T), map_add, map_smul, e1, map_sub,
-      traceCLM_apply, traceCLM_apply, traceCLM_apply, hcyc, e2, smul_eq_mul]
+      + (2 * π / T : ℝ) * tr (R t * X' (2 * π * t / T))) t :=
+    fun t => hasDerivAt_tr_mul_interband h hR t
   set t1 := l * T / (2 * π) with ht1
   have hscale : ∀ f : ℝ → ℂ, ∫ t in (0 : ℝ)..t1, f t
       = (T / (2 * π) : ℝ) * ∫ y in (0 : ℝ)..l, f (y * T / (2 * π)) := fun f => by
@@ -380,10 +384,45 @@ theorem norm_charge_momentum_sub_le {ħ T k l δ M Mx Mx' : ℝ} (hT : 0 < T)
     push_cast
     field_simp
     ring
-  change ‖(ħ : ℂ)⁻¹ * (∫ t in (0 : ℝ)..t1, tr (R t * K1 (2 * π * t / T)))
-    - ((T / (2 * π * ħ) : ℝ) * (∫ y in (0 : ℝ)..l, tr (P (k, y) * K1 y))
-      - Complex.I * ∫ y in (0 : ℝ)..l, operatorCurvature P (k, y))‖ ≤ _
-  rw [hdiff]
+  exact hdiff
+
+/-- The charge of one momentum: the displacement along the path, `(T/2πħ) ∫ tr (P ∂_k K)`, which
+integrates to zero over the momenta, and the flux of the curvature. -/
+theorem norm_charge_momentum_sub_le {ħ T k l δ M Mx Mx' : ℝ} (hT : 0 < T)
+    {R : ℝ → H →L[ℂ] H} (hR : IsVonNeumannEvolution ħ (pumpHamiltonian K T k) R)
+    (hR0 : R 0 = P (k, 0)) (hRR : ∀ t, R t * R t = R t) (hl : l ∈ Icc 0 (2 * π))
+    (hδ : ∀ y ∈ Icc 0 l, ‖R (y * T / (2 * π)) - P (k, y)‖ ≤ δ)
+    (hM : ∀ y ∈ Icc 0 l, ‖fderiv ℝ (fun q => (K q : H →L[ℂ] H)) (k, y) (1, 0)‖ ≤ M)
+    (hMx : ∀ y ∈ Icc 0 l, ‖interband P (k, y)‖ ≤ Mx)
+    (hMx' : ∀ y ∈ Icc 0 l, ‖fderiv ℝ (interband P) (k, y) (0, 1)‖ ≤ Mx') :
+    ‖(ħ : ℂ)⁻¹ * (∫ t in (0 : ℝ)..l * T / (2 * π),
+          tr (R t * fderiv ℝ (fun q => (K q : H →L[ℂ] H)) (k, 2 * π * t / T) (1, 0)))
+        - ((T / (2 * π * ħ) : ℝ) * (∫ y in (0 : ℝ)..l,
+              tr (P (k, y) * fderiv ℝ (fun q => (K q : H →L[ℂ] H)) (k, y) (1, 0)))
+            - Complex.I * ∫ y in (0 : ℝ)..l, operatorCurvature P (k, y))‖
+      ≤ ‖traceCLM (H := H)‖ * δ * Mx + 2 * π * (‖traceCLM (H := H)‖ * δ * Mx')
+        + T / ħ * (2 * ‖traceCLM (H := H)‖ * δ ^ 2 * M) := by
+  set τ := ‖traceCLM (H := H)‖ with hτ
+  have hħ : 0 < ħ := hR.hbar_pos
+  have h0l : (0 : ℝ) ∈ Icc 0 l := ⟨le_rfl, hl.1⟩
+  have hlm : l ∈ Icc 0 l := ⟨hl.1, le_rfl⟩
+  have hδ0 : 0 ≤ δ := (norm_nonneg _).trans (hδ 0 h0l)
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 h0l)
+  have hMx'0 : 0 ≤ Mx' := (norm_nonneg _).trans (hMx' 0 h0l)
+  have hτ0 : 0 ≤ τ := ContinuousLinearMap.opNorm_nonneg (traceCLM (H := H))
+  have htr : ∀ A B : H →L[ℂ] H, ‖tr (A * B)‖ ≤ τ * ‖A‖ * ‖B‖ := fun A B => by
+    rw [mul_assoc]
+    exact ((traceCLM (H := H)).le_opNorm _).trans
+      (mul_le_mul_of_nonneg_left (norm_mul_le _ _) hτ0)
+  set K1 : ℝ → H →L[ℂ] H := fun y => fderiv ℝ (fun q => (K q : H →L[ℂ] H)) (k, y) (1, 0) with hK1
+  set X : ℝ → H →L[ℂ] H := fun y => interband P (k, y) with hX
+  set X' : ℝ → H →L[ℂ] H := fun y => fderiv ℝ (interband P) (k, y) (0, 1) with hX'
+  set D : ℝ → H →L[ℂ] H := fun y =>
+    P (k, y) * K1 y * P (k, y) + (1 - P (k, y)) * K1 y * (1 - P (k, y)) with hD
+  set Δ : ℝ → H →L[ℂ] H := fun y => R (y * T / (2 * π)) - P (k, y) with hΔ
+  rw [charge_momentum_sub_eq h hT hR hR0 l]
+  change ‖(T / (2 * π * ħ) : ℝ) * (∫ y in (0 : ℝ)..l, tr (Δ y * D y))
+    + (-(Complex.I * tr (Δ l * X l)) + Complex.I * ∫ y in (0 : ℝ)..l, tr (Δ y * X' y))‖ ≤ _
   have hint : ∀ (f : ℝ → ℂ) (c : ℝ), 0 ≤ c → (∀ y ∈ Icc 0 l, ‖f y‖ ≤ c) →
       ‖∫ y in (0 : ℝ)..l, f y‖ ≤ 2 * π * c := fun f c hc hf => by
     have e := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := l) (C := c)

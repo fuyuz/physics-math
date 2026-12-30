@@ -176,15 +176,11 @@ theorem eq_zero_of_interface (hmu₁ : mu₁ ≠ 0) (hmu₂ : mu₂ ≠ 0) (hH :
   have h1 : deriv g₁ 0 = 0 := (mul_eq_zero.1 i2).resolve_left hmu₁
   simp [h1]
 
-/-- A Love wave that moves the interface has `c₁ < c < c₂` and obeys the dispersion relation. -/
-private theorem dispersion (hρ₁ : 0 < ρ₁) (hρ₂ : 0 < ρ₂) (hmu₁ : 0 < mu₁) (hmu₂ : 0 < mu₂)
-    (hH : 0 < H) (hk : 0 < k) (h0 : g₂ 0 ≠ 0) :
-    mu₁ / ρ₁ < c ^ 2 ∧ c ^ 2 < mu₂ / ρ₂ ∧
-      mu₂ * √(1 - c ^ 2 / (mu₂ / ρ₂))
-        = mu₁ * √(c ^ 2 / (mu₁ / ρ₁) - 1) * tan (k * H * √(c ^ 2 / (mu₁ / ρ₁) - 1)) := by
-  have hm1 : ρ₁ * c ^ 2 / mu₁ = c ^ 2 / (mu₁ / ρ₁) := by field_simp
+/-- Below the interface the profile is a decaying exponential: `c < c₂`, and its slope. -/
+private theorem decay_below (hρ₂ : 0 < ρ₂) (hmu₂ : 0 < mu₂) (hk : 0 < k) (h0 : g₂ 0 ≠ 0) :
+    0 < 1 - c ^ 2 / (mu₂ / ρ₂) ∧
+      deriv g₂ 0 = g₂ 0 * (k * √(1 - c ^ 2 / (mu₂ / ρ₂))) := by
   have hm2 : ρ₂ * c ^ 2 / mu₂ = c ^ 2 / (mu₂ / ρ₂) := by field_simp
-  -- below, the profile must be a decaying exponential
   have hα2 : 0 < 1 - c ^ 2 / (mu₂ / ρ₂) := by
     by_contra hle
     have hm : k ^ 2 * (1 - ρ₂ * c ^ 2 / mu₂) ≤ 0 := by
@@ -206,38 +202,60 @@ private theorem dispersion (hρ₁ : 0 < ρ₁) (hρ₂ : 0 < ρ₂) (hmu₁ : 0
       exact h2.hasDerivWithinAt.congr he (he self_mem_Iic)
     exact (uniqueDiffWithinAt_Iic (0 : ℝ)).eq_deriv _
       (h.contDiff_base.differentiable two_ne_zero 0).hasDerivAt.hasDerivWithinAt h1
+  exact ⟨hα2, hd⟩
+
+/-- In the layer the profile must oscillate: `c₁ < c`. -/
+private theorem oscillates_in_layer (hρ₁ : 0 < ρ₁) (hmu₁ : 0 < mu₁) (hmu₂ : 0 < mu₂)
+    (hH : 0 < H) (hk : 0 < k) (h0 : g₂ 0 ≠ 0) {α : ℝ} (hα0 : 0 < α)
+    (hd : deriv g₂ 0 = g₂ 0 * (k * α)) : 0 < c ^ 2 / (mu₁ / ρ₁) - 1 := by
+  have hm1 : ρ₁ * c ^ 2 / mu₁ = c ^ 2 / (mu₁ / ρ₁) := by field_simp
   obtain ⟨i1, i2⟩ := h.interface
   rw [hd] at i2
   have htop := h.slope_top hmu₁.ne'
   have hode := h.ode_layer hmu₁.ne' hk.ne'
   have hg := h.contDiff_layer
-  -- in the layer the profile must oscillate
-  have hβ2 : 0 < c ^ 2 / (mu₁ / ρ₁) - 1 := by
-    by_contra hle
-    set m := k ^ 2 * (1 - ρ₁ * c ^ 2 / mu₁) with hm
-    have hm0 : 0 ≤ m := by
-      rw [hm, hm1]
-      exact mul_nonneg (sq_nonneg k) (by linarith [not_lt.1 hle])
-    have hmono : MonotoneOn (fun z => g₁ z * deriv g₁ z) (Icc 0 H) := by
-      have hd1 : ∀ z, HasDerivAt g₁ (deriv g₁ z) z := fun z =>
-        (hg.differentiable two_ne_zero z).hasDerivAt
-      have hd2 : ∀ z, HasDerivAt (deriv g₁) (deriv (deriv g₁) z) z := fun z =>
-        ((hg.deriv' (n := 1)).differentiable one_ne_zero z).hasDerivAt
-      refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc _ _)
-        (hg.continuous.mul (hg.continuous_deriv (by norm_num))).continuousOn
-        (fun z _ => ((hd1 z).mul (hd2 z)).hasDerivWithinAt) fun z hz => ?_
-      rw [interior_Icc] at hz
-      rw [hode z hz]
-      nlinarith [mul_nonneg hm0 (sq_nonneg (g₁ z)), sq_nonneg (deriv g₁ z)]
-    have h1 := hmono (left_mem_Icc.2 hH.le) (right_mem_Icc.2 hH.le) hH.le
-    simp only [htop, mul_zero] at h1
-    have h2 : mu₁ * (g₁ 0 * deriv g₁ 0) = mu₂ * (g₂ 0 ^ 2 * (k * α)) := by
-      rw [i1]
-      linear_combination (g₂ 0) * i2
-    have h3 : 0 < mu₂ * (g₂ 0 ^ 2 * (k * α)) :=
-      mul_pos hmu₂ (mul_pos (by positivity) (mul_pos hk hα0))
-    rw [← h2] at h3
-    exact absurd h1 (not_le.2 (pos_of_mul_pos_right h3 hmu₁.le))
+  by_contra hle
+  set m := k ^ 2 * (1 - ρ₁ * c ^ 2 / mu₁) with hm
+  have hm0 : 0 ≤ m := by
+    rw [hm, hm1]
+    exact mul_nonneg (sq_nonneg k) (by linarith [not_lt.1 hle])
+  have hmono : MonotoneOn (fun z => g₁ z * deriv g₁ z) (Icc 0 H) := by
+    have hd1 : ∀ z, HasDerivAt g₁ (deriv g₁ z) z := fun z =>
+      (hg.differentiable two_ne_zero z).hasDerivAt
+    have hd2 : ∀ z, HasDerivAt (deriv g₁) (deriv (deriv g₁) z) z := fun z =>
+      ((hg.deriv' (n := 1)).differentiable one_ne_zero z).hasDerivAt
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc _ _)
+      (hg.continuous.mul (hg.continuous_deriv (by norm_num))).continuousOn
+      (fun z _ => ((hd1 z).mul (hd2 z)).hasDerivWithinAt) fun z hz => ?_
+    rw [interior_Icc] at hz
+    rw [hode z hz]
+    nlinarith [mul_nonneg hm0 (sq_nonneg (g₁ z)), sq_nonneg (deriv g₁ z)]
+  have h1 := hmono (left_mem_Icc.2 hH.le) (right_mem_Icc.2 hH.le) hH.le
+  simp only [htop, mul_zero] at h1
+  have h2 : mu₁ * (g₁ 0 * deriv g₁ 0) = mu₂ * (g₂ 0 ^ 2 * (k * α)) := by
+    rw [i1]
+    linear_combination (g₂ 0) * i2
+  have h3 : 0 < mu₂ * (g₂ 0 ^ 2 * (k * α)) :=
+    mul_pos hmu₂ (mul_pos (by positivity) (mul_pos hk hα0))
+  rw [← h2] at h3
+  exact absurd h1 (not_le.2 (pos_of_mul_pos_right h3 hmu₁.le))
+
+/-- A Love wave that moves the interface has `c₁ < c < c₂` and obeys the dispersion relation. -/
+private theorem dispersion (hρ₁ : 0 < ρ₁) (hρ₂ : 0 < ρ₂) (hmu₁ : 0 < mu₁) (hmu₂ : 0 < mu₂)
+    (hH : 0 < H) (hk : 0 < k) (h0 : g₂ 0 ≠ 0) :
+    mu₁ / ρ₁ < c ^ 2 ∧ c ^ 2 < mu₂ / ρ₂ ∧
+      mu₂ * √(1 - c ^ 2 / (mu₂ / ρ₂))
+        = mu₁ * √(c ^ 2 / (mu₁ / ρ₁) - 1) * tan (k * H * √(c ^ 2 / (mu₁ / ρ₁) - 1)) := by
+  have hm1 : ρ₁ * c ^ 2 / mu₁ = c ^ 2 / (mu₁ / ρ₁) := by field_simp
+  obtain ⟨hα2, hd⟩ := h.decay_below hρ₂ hmu₂ hk h0
+  set α := √(1 - c ^ 2 / (mu₂ / ρ₂)) with hα
+  have hα0 : 0 < α := sqrt_pos.2 hα2
+  obtain ⟨i1, i2⟩ := h.interface
+  rw [hd] at i2
+  have htop := h.slope_top hmu₁.ne'
+  have hode := h.ode_layer hmu₁.ne' hk.ne'
+  have hg := h.contDiff_layer
+  have hβ2 := h.oscillates_in_layer hρ₁ hmu₁ hmu₂ hH hk h0 hα0 hd
   set β := √(c ^ 2 / (mu₁ / ρ₁) - 1) with hβ
   have hβ0 : 0 < β := sqrt_pos.2 hβ2
   set A := g₂ 0 with hA
