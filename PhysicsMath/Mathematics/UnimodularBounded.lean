@@ -16,6 +16,7 @@ its two real eigenvalues. Pure algebra; no physical assumption is used.
 - `exists_bounded_ne_zero_iff`: a nonzero bounded solution exists iff `|T| ≤ 2`
 - `exists_eigenvalues_of_two_lt`: for `|T| > 2`, real eigenvalues `λ`, `1/λ` with `|λ| > 1`, and
   `(λ - 1/λ) Mⁿ = λⁿ (M - 1/λ) - (1/λ)ⁿ (M - λ)`
+- `exists_mul_pow_le_norm_apply_pow`: a linear functional of the powers grows like `|λ|ⁿ`
 -/
 
 @[expose] public section
@@ -81,6 +82,47 @@ theorem sub_smul_pow_eq (hd : M.det = 1) {a b : ℂ} (hs : a + b = M.trace) (hp 
   have h : M ^ n * ((M - b • 1) - (M - a • 1)) = (a - b) • M ^ n := by
     rw [sub_sub_sub_cancel_left, ← sub_smul, mul_smul_comm, mul_one]
   rw [← h, mul_sub, key a b hs hp, key b a (by rw [add_comm, hs]) (by rw [mul_comm, hp])]
+
+/-- **Exponential growth of a linear entry of the powers**: for eigenvalues `a`, `b` with
+`|a| > 1`, a linear functional `F` that does not vanish on `M - b`, the projection to the growing
+part, nor on any power of `M` satisfies `c |a|ⁿ ≤ |F (Mⁿ)|` for some `c > 0`. -/
+theorem exists_mul_pow_le_norm_apply_pow (hd : M.det = 1) {a b : ℂ} (hs : a + b = M.trace)
+    (hp : a * b = 1) (ha : 1 < ‖a‖) (F : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] ℂ)
+    (hF : F (M - b • 1) ≠ 0) (h0 : ∀ n : ℕ, F (M ^ n) ≠ 0) :
+    ∃ c, 0 < c ∧ ∀ n : ℕ, c * ‖a‖ ^ n ≤ ‖F (M ^ n)‖ := by
+  have ha0 : a ≠ 0 := left_ne_zero_of_mul_eq_one hp
+  have han : 0 < ‖a‖ := norm_pos_iff.2 ha0
+  have hbn : ‖b‖ = ‖a‖⁻¹ := by rw [eq_inv_of_mul_eq_one_right hp, norm_inv]
+  have hab : a - b ≠ 0 := by
+    refine sub_ne_zero.2 fun h => ?_
+    have e : ‖a‖ = ‖a‖⁻¹ := by rw [← hbn, ← h]
+    exact (ha.trans (e ▸ inv_lt_one_of_one_lt₀ ha)).false
+  have hba : ‖b / a‖ < 1 := by
+    rw [norm_div, hbn, div_lt_one han]
+    exact (inv_lt_one_of_one_lt₀ ha).trans ha
+  set u : ℕ → ℝ := fun n => ‖F (M ^ n)‖ / ‖a‖ ^ n with hu
+  have hupos : ∀ n, 0 < u n := fun n => div_pos (norm_pos_iff.2 (h0 n)) (pow_pos han n)
+  have e : ∀ n, u n = ‖F (M - b • 1) - (b / a) ^ n * F (M - a • 1)‖ / ‖a - b‖ := by
+    intro n
+    have h := congrArg F (sub_smul_pow_eq hd hs hp n)
+    rw [map_sub, map_smul, map_smul, map_smul, smul_eq_mul, smul_eq_mul, smul_eq_mul] at h
+    have h' : F (M - b • 1) - (b / a) ^ n * F (M - a • 1) = (a - b) * F (M ^ n) / a ^ n := by
+      rw [h, div_pow]
+      field_simp
+    rw [h', norm_div, norm_mul, norm_pow, mul_div_assoc,
+      mul_div_cancel_left₀ _ (norm_pos_iff.2 hab).ne']
+  have hlim : Filter.Tendsto u Filter.atTop (nhds (‖F (M - b • 1)‖ / ‖a - b‖)) := by
+    have := ((tendsto_const_nhds (x := F (M - b • 1))).sub
+      ((tendsto_pow_atTop_nhds_zero_of_norm_lt_one hba).mul_const
+        (F (M - a • 1)))).norm.div_const ‖a - b‖
+    rw [zero_mul, sub_zero] at this
+    exact this.congr fun n => (e n).symm
+  have hL : 0 < ‖F (M - b • 1)‖ / ‖a - b‖ :=
+    div_pos (norm_pos_iff.2 hF) (norm_pos_iff.2 hab)
+  obtain ⟨B, hB⟩ := (hlim.inv₀ hL.ne').bddAbove_range
+  have hB0 : 0 < B := (inv_pos.2 (hupos 0)).trans_le (hB ⟨0, rfl⟩)
+  refine ⟨B⁻¹, inv_pos.2 hB0, fun n => ?_⟩
+  exact (le_div_iff₀ (pow_pos han n)).1 (inv_le_of_inv_le₀ (hupos n) (hB ⟨n, rfl⟩))
 
 /-- A bounded sequence `v` on `ℤ` with `v n = l v (n+1)` and `|l| ≠ 1` vanishes. -/
 private theorem eq_zero_of_bounded {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
