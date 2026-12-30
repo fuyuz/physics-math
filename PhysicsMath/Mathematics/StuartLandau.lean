@@ -6,6 +6,7 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.ODE.ExistUnique
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import PhysicsMath.Mathematics.AutonomousUniqueness
 
 /-!
 # The equation `z' = (μ + iω) z - b |z|² z`
@@ -103,27 +104,9 @@ theorem contDiff_cubicField : ContDiff ℝ 1 (cubicField μ ω b) := by
 theorem eq_cubicSolution (hb : 0 ≤ b) {w : ℝ → ℂ}
     (hw : ∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt w (cubicField μ ω b (w t)) (Ici 0) t)
     (ht : 0 ≤ t) : w t = cubicSolution μ ω b (w 0) t := by
-  set z := cubicSolution μ ω b (w 0) with hz
-  have hwc : ContinuousOn w (Icc 0 t) := fun s hs =>
-    (hw s hs.1).continuousWithinAt.mono Icc_subset_Ici_self
-  have hzc : ContinuousOn z (Icc 0 t) := fun s hs =>
-    (hasDerivAt_cubicSolution hb hs.1).continuousAt.continuousWithinAt
-  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hwc
-  obtain ⟨N, hN⟩ := isCompact_Icc.exists_bound_of_continuousOn hzc
-  obtain ⟨L, hL⟩ := (contDiff_cubicField (μ := μ) (ω := ω) (b := b)).locallyLipschitz
-    |>.locallyLipschitzOn.exists_lipschitzOnWith_of_compact
-      (isCompact_closedBall (0 : ℂ) (max M N))
-  have h := ODE_solution_unique_of_mem_Icc_right (v := fun _ => cubicField μ ω b)
-    (s := fun _ => Metric.closedBall (0 : ℂ) (max M N)) (K := L) (f := w) (g := z)
-    (a := 0) (b := t) (fun _ _ => hL) hwc
-    (fun s hs => (hw s hs.1).mono (Ici_subset_Ici.mpr hs.1))
-    (fun s hs => mem_closedBall_zero_iff.mpr
-      ((hM s (Ico_subset_Icc_self hs)).trans (le_max_left _ _))) hzc
-    (fun s hs => (hasDerivAt_cubicSolution hb hs.1).hasDerivWithinAt)
-    (fun s hs => mem_closedBall_zero_iff.mpr
-      ((hN s (Ico_subset_Icc_self hs)).trans (le_max_right _ _)))
-    (by rw [hz, cubicSolution_zero])
-  exact h ⟨ht, le_rfl⟩
+  exact eqOn_Ici_of_locallyLipschitz contDiff_cubicField.locallyLipschitz hw
+    (fun s hs => (hasDerivAt_cubicSolution hb hs).hasDerivWithinAt)
+    (by rw [cubicSolution_zero]) ht
 
 private theorem expSquareIntegral_eq (hμ : μ ≠ 0) :
     expSquareIntegral μ t = (Real.exp (2 * μ * t) - 1) / (2 * μ) := by
