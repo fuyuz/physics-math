@@ -250,6 +250,7 @@ public import PhysicsMath.CondensedMatter.OrbitalMagnetism.DeHaasVanAlphen
 public import PhysicsMath.CondensedMatter.OrbitalMagnetism.DiluteGas
 public import PhysicsMath.CondensedMatter.OrbitalMagnetism.LandauDiamagnetism
 public import PhysicsMath.CondensedMatter.OrbitalMagnetism.LevelPotential
+public import PhysicsMath.CondensedMatter.OrbitalMagnetism.Levels
 public import PhysicsMath.CondensedMatter.OrbitalMagnetism.Orbits
 public import PhysicsMath.CondensedMatter.OrbitalMagnetism.Quantization
 public import PhysicsMath.CondensedMatter.PeierlsInstability.GapEquation
@@ -580,6 +581,7 @@ public import PhysicsMath.Mathematics.BernoulliSets
 public import PhysicsMath.Mathematics.BernoulliSetsCorrelation
 public import PhysicsMath.Mathematics.BesselOne
 public import PhysicsMath.Mathematics.BesselZero
+public import PhysicsMath.Mathematics.BetaMoments
 public import PhysicsMath.Mathematics.BidiagonalLimit
 public import PhysicsMath.Mathematics.BidiagonalPolar
 public import PhysicsMath.Mathematics.BilateralShift
@@ -661,6 +663,7 @@ public import PhysicsMath.Mathematics.DegenerateGaps
 public import PhysicsMath.Mathematics.DenseSpanLimit
 public import PhysicsMath.Mathematics.DetDerivative
 public import PhysicsMath.Mathematics.DiagonalScaling
+public import PhysicsMath.Mathematics.DifferentiableAngle
 public import PhysicsMath.Mathematics.DifferentiableLinearSystem
 public import PhysicsMath.Mathematics.Dilation
 public import PhysicsMath.Mathematics.DipoleHarmonic
@@ -896,6 +899,7 @@ public import PhysicsMath.Mathematics.PoissonConfigurations
 public import PhysicsMath.Mathematics.PoissonKernelIntegral
 public import PhysicsMath.Mathematics.PoissonMeasureBound
 public import PhysicsMath.Mathematics.PoissonWeightLimit
+public import PhysicsMath.Mathematics.PolarCoordinatesThree
 public import PhysicsMath.Mathematics.PosSemidefMatrix
 public import PhysicsMath.Mathematics.PositiveCauchySchwarz
 public import PhysicsMath.Mathematics.PositiveInvariance
