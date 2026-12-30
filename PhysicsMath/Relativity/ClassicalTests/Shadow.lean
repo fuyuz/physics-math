@@ -11,7 +11,7 @@ centre, where `α` is computed from the components of the wave vector in the obs
 frame. Then `sin α = (b/R) √(1 - r_s/R)` (Synge). A ray that arrives from the side of the black hole
 (`cos α > 0`) at `R > 3 r_s/2`, followed backwards, comes from infinity exactly if
 `sin α > (3√3/2) (r_s/R) √(1 - r_s/R)`. The other directions are dark: the shadow. At
-`R = 3 r_s/2` it covers half of the sky.
+`R = 3 r_s/2` it contains the whole half of the sky on the side of the black hole.
 
 ## Physical assumptions
 - Light moves on null geodesics (`General/Postulates.lean`); an observer measures the components of
@@ -239,8 +239,8 @@ theorem comes_from_infinity_iff (h : IsEquatorialGeodesic rs hrs 0 x s) (hrs0 : 
     exact (hz.tendsto_radius_atBot hr₀).comp
       (tendsto_atBot_add_const_right _ c (tendsto_id.const_mul_atBot hE))
 
-/-- **On the photon sphere the shadow covers half of the sky**: no light that arrives at
-`R = 3 r_s/2` from the side of the black hole comes from infinity. -/
+/-- **On the photon sphere the half of the sky on the side of the black hole is dark**: no light
+that arrives at `R = 3 r_s/2` from there comes from infinity. -/
 theorem not_from_infinity_photonSphere (h : IsEquatorialGeodesic rs hrs 0 x s) (hrs0 : 0 < rs)
     (h₁ : l₁ ∈ s) (hE : energy rs x l₁ ≠ 0) (hR : x l₁ 1 = 3 * rs / 2)
     (hout : 0 < deriv x l₁ 1) :

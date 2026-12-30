@@ -52,7 +52,7 @@ variable {rs u₁ u₂ t : ℝ} {hrs : 0 ≤ rs} {y x : ℝ → Fin 4 → ℝ} {
 noncomputable def orbitPeriod (rs u₁ u₂ : ℝ) : ℝ :=
   2 * ∫ a in (0 : ℝ)..π, boundWeight rs u₁ u₂ a
 
-/-- Newton's ellipses close after one turn. -/
+/-- Without the relativistic term the period is `2π`, as for the ellipses of Newton's theory. -/
 theorem orbitPeriod_zero (u₁ u₂ : ℝ) : orbitPeriod 0 u₁ u₂ = 2 * π := by
   simp [orbitPeriod, boundWeight, boundLapse]
 

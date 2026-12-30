@@ -13,8 +13,8 @@ with
 
 `δ(x) = 2 ∫₀^{π/2} dt/√(1 - x (s + 1/(1+s))) - π`, `s = sin t`.
 
-That this is the change of the angle along the geodesics is proved in `Deflection.lean`; this file
-studies the function.
+That this is the change of the angle along the geodesics is proved in `LightDeflection.lean`; this
+file studies the function.
 
 ## Physical assumptions
 None: properties of an integral.

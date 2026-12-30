@@ -8,7 +8,7 @@ public import Mathlib.Topology.Algebra.Module.Determinant
 # The determinant of `h ↦ a h + c · conj h`
 
 ## Main results
-- `det_smul_id_add_smul_conj`: the real determinant of `h ↦ a h + c h̄` on `ℂ` is `‖a‖² - ‖c‖²`
+- `det_conjugateLinearMap`: the real determinant of `h ↦ a h + c h̄` on `ℂ` is `‖a‖² - ‖c‖²`
 -/
 
 @[expose] public section
