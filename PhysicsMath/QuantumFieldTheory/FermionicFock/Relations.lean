@@ -4,6 +4,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import PhysicsMath.Mathematics.GramIsometry
+public import PhysicsMath.QuantumFieldTheory.FermionicFock.Postulates
 
 /-!
 # The canonical anticommutation relations
@@ -13,17 +14,17 @@ state `f ∈ L`, with `a(f)` conjugate-linear in `f` and
 
 `{a(f), a(g)} = 0`, `{a(f), a(g)†} = ⟪f, g⟫`.
 
-This file draws the consequences of these relations: Pauli's principle, the norm of `a(f)`, and,
+This file draws the consequences of these relations, stated as `IsCAR a` in
+`Postulates.lean`: Pauli's principle, the norm of `a(f)`, and,
 if there is a vacuum `Ω` with `a(f) Ω = 0`, all inner products of the states
 `a(f₁)† ⋯ a(fₙ)† Ω`, which are Slater determinants. So the representation with a cyclic vacuum is
 unique up to unitary equivalence.
 
 ## Physical assumptions
-- The canonical anticommutation relations `IsCAR a`, a definition of what a system of fermionic
-  modes is. Existence is shown in `Space.lean`.
+- The canonical anticommutation relations `IsCAR a` of `Postulates.lean`. Existence is shown in
+  `Space.lean`.
 
 ## Main definitions
-- `IsCAR a`: the relations
 - `Config L`: a finite list of single-particle states
 - `created a Ω x`: the state `a(f₁)† ⋯ a(fₙ)† Ω`
 - `slater x y`: `det ⟪fᵢ, gⱼ⟫`, and `0` for different numbers of particles
@@ -53,18 +54,6 @@ namespace PhysicsMath.QuantumFieldTheory.FermionicFock
 
 variable {L : Type*} [NormedAddCommGroup L] [InnerProductSpace ℂ L]
   {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
-
-/-- The **canonical anticommutation relations** for the annihilation operators `a(f)`; the
-creation operator is `a(f)† = star (a f)`. -/
-structure IsCAR (a : L → (K →L[ℂ] K)) : Prop where
-  /-- `a(f + g) = a(f) + a(g)`. -/
-  map_add : ∀ f g, a (f + g) = a f + a g
-  /-- `a(c f) = c̄ a(f)`. -/
-  map_smul : ∀ (c : ℂ) f, a (c • f) = conj c • a f
-  /-- `{a(f), a(g)} = 0`. -/
-  anticomm : ∀ f g, a f * a g + a g * a f = 0
-  /-- `{a(f), a(g)†} = ⟪f, g⟫`. -/
-  anticomm_star : ∀ f g, a f * star (a g) + star (a g) * a f = ⟪f, g⟫_ℂ • 1
 
 namespace IsCAR
 
