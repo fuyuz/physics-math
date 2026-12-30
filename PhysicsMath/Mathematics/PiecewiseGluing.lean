@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Add
+public import Mathlib.Analysis.Calculus.FDeriv.Extend
 public import Mathlib.Topology.Algebra.Order.Floor
 
 /-!
@@ -13,6 +14,7 @@ assumption is used.
 
 ## Main results
 - `glue_eq_of_mem_Icc`, `continuous_glue`, `hasDerivAt_glue`
+- `hasDerivAt_of_eventually_hasDerivAt_of_ne`: the derivative at a point from those next to it
 -/
 
 @[expose] public section
@@ -88,5 +90,31 @@ theorem hasDerivAt_glue [NormedAddCommGroup E] [NormedSpace ℝ E] (hs : 0 < s)
     filter_upwards [hnj] with u hu using glue_eq_of_mem_Icc hs h j hu
   have h3 := h1.union h2
   rwa [Iic_union_Ici, hasDerivWithinAt_univ] at h3
+
+/-- If `f' = g` near `x` except at `x`, and `f` and `g` are continuous at `x`, then `f' x = g x`.
+This is `hasDerivAt_of_hasDerivAt_of_ne` of Mathlib with a hypothesis near `x` only. -/
+theorem hasDerivAt_of_eventually_hasDerivAt_of_ne [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f g : ℝ → E} {x : ℝ} (h : ∀ᶠ y in 𝓝[≠] x, HasDerivAt f (g y) y) (hf : ContinuousAt f x)
+    (hg : ContinuousAt g x) : HasDerivAt f (g x) x := by
+  have side : ∀ S ∈ 𝓝[≠] x, ∀ T ⊆ S, (∀ y ∈ S, HasDerivAt f (g y) y) →
+      DifferentiableOn ℝ f T ∧ ∀ y ∈ T, g y = deriv f y := fun _ _ T hT d =>
+    ⟨fun y hy => (d y (hT hy)).differentiableAt.differentiableWithinAt,
+      fun y hy => (d y (hT hy)).deriv.symm⟩
+  have hr : HasDerivWithinAt f (g x) (Ici x) x := by
+    obtain ⟨b, hb, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
+      (nhdsWithin_mono x (fun _ hy => ne_of_gt hy) h)
+    obtain ⟨d, e⟩ := side _ h (Ioo x b) hsub fun _ hy => hy
+    refine hasDerivWithinAt_Ici_of_tendsto_deriv d hf.continuousWithinAt
+      (Ioo_mem_nhdsGT hb) ((hg.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_)
+    filter_upwards [Ioo_mem_nhdsGT hb] with y hy using e y hy
+  have hl : HasDerivWithinAt f (g x) (Iic x) x := by
+    obtain ⟨a, ha, hsub⟩ := mem_nhdsLT_iff_exists_Ioo_subset.1
+      (nhdsWithin_mono x (fun _ hy => ne_of_lt hy) h)
+    obtain ⟨d, e⟩ := side _ h (Ioo a x) hsub fun _ hy => hy
+    refine hasDerivWithinAt_Iic_of_tendsto_deriv d hf.continuousWithinAt
+      (Ioo_mem_nhdsLT ha) ((hg.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_)
+    filter_upwards [Ioo_mem_nhdsLT ha] with y hy using e y hy
+  have := hl.union hr
+  rwa [Iic_union_Ici, hasDerivWithinAt_univ] at this
 
 end PhysicsMath.Mathematics

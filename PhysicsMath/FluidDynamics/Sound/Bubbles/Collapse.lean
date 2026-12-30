@@ -2,9 +2,9 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Abs
 public import Mathlib.Analysis.Calculus.Deriv.Inv
-public import Mathlib.Analysis.Calculus.FDeriv.Extend
 public import Mathlib.Basic.Real.Sign
 public import PhysicsMath.Mathematics.CollapseIntegral
+public import PhysicsMath.Mathematics.PiecewiseGluing
 
 /-!
 # The collapse of an empty cavity
@@ -192,17 +192,15 @@ end IsCavity
 
 /-! ### The solution -/
 
-/-- **The collapse happens**: there is a cavity that is followed until `collapseTime`, its radius
-tends to `0` there and the velocity of its surface to `-∞`. -/
-theorem exists_isCavity {pinf ρ R₀ : ℝ} (hρ : 0 < ρ) (hp : 0 < pinf) (hR : 0 < R₀) :
-    ∃ R R' R'' : ℝ → ℝ, IsCavity pinf ρ R₀ (collapseTime pinf ρ R₀) R R' R'' ∧
-      Tendsto R (𝓝[<] (collapseTime pinf ρ R₀)) (𝓝 0) ∧
-      Tendsto R' (𝓝[<] (collapseTime pinf ρ R₀)) atBot := by
-  set κ := √(3 * ρ / (2 * pinf)) with hκ
-  have hκ0 : 0 < κ := sqrt_pos.2 (by positivity)
-  set c := R₀ * κ with hc
-  have hc0 : 0 < c := mul_pos hR hκ0
-  set τ := collapseTime pinf ρ R₀ with hτ
+/-- The radius `R/R₀` of the collapsing cavity as a function of the time: the inverse of
+`X ↦ c ∫_X^1 …`. It starts at `1`, decreases to `0` at the time of collapse `c ∫₀¹ …`, and
+`X' = -√(1 - X³)/(c X^{3/2})`. -/
+private theorem exists_radius_ratio {c : ℝ} (hc0 : 0 < c) :
+    ∃ w : ℝ → ℝ, w 0 = 1 ∧ (∀ s ∈ Ioo 0 (c * collapseIntegral 0), w s ∈ Ioo (0 : ℝ) 1) ∧
+      Tendsto w (𝓝[≥] 0) (𝓝 1) ∧ Tendsto w (𝓝[<] (c * collapseIntegral 0)) (𝓝[>] 0) ∧
+      ∀ s ∈ Ioo 0 (c * collapseIntegral 0),
+        HasDerivAt w (-(c * (w s * √(w s) / √(1 - w s ^ 3))))⁻¹ s := by
+  set τ := c * collapseIntegral 0 with hτ
   set Φ : ℝ → ℝ := fun X => c * collapseIntegral X with hΦ
   have hτΦ : Φ 0 = τ := rfl
   have hΦ1 : Φ 1 = 0 := by simp [hΦ, collapseIntegral_one]
@@ -213,7 +211,6 @@ theorem exists_isCavity {pinf ρ R₀ : ℝ} (hρ : 0 < ρ) (hp : 0 < pinf) (hR 
   have hτ0 : 0 < τ := by
     have := hΦanti h01 h11 one_pos
     rwa [hΦ1] at this
-  -- the inverse of `Φ`
   set w : ℝ → ℝ := Function.invFunOn Φ (Icc 0 1) with hw
   have hw_spec : ∀ s ∈ Icc 0 τ, w s ∈ Icc (0 : ℝ) 1 ∧ Φ (w s) = s := fun s hs => by
     have hmem : s ∈ Φ '' Icc 0 1 := by
@@ -299,13 +296,84 @@ theorem exists_isCavity {pinf ρ R₀ : ℝ} (hρ : 0 < ρ) (hp : 0 < pinf) (hR 
         (pow_lt_one₀ hX.1.le hX.2 three_ne_zero))).ne'))) ?_
     filter_upwards [Ioo_mem_nhds hs.1 hs.2] with u hu
     exact (hw_spec u (Ioo_subset_Icc_self hu)).2
+  exact ⟨w, hw0, hw_Ioo, htop, hbot, hwd⟩
+
+/-- The speed `-R'/R₀` of the surface as a function of `X = R/R₀`. -/
+private noncomputable def speed (κ X : ℝ) : ℝ := √(1 - X ^ 3) / (κ * (X * √X))
+
+private theorem speed_one (κ : ℝ) : speed κ 1 = 0 := by simp [speed]
+
+private theorem continuousAt_speed {κ X : ℝ} (hκ : 0 < κ) (hX : 0 < X) :
+    ContinuousAt (speed κ) X := by
+  have h0 : κ * (X * √X) ≠ 0 := mul_ne_zero hκ.ne' (mul_ne_zero hX.ne' (sqrt_pos.2 hX).ne')
+  exact (by fun_prop : ContinuousAt (fun X : ℝ => √(1 - X ^ 3)) X).div (by fun_prop) h0
+
+private theorem tendsto_speed_zero {κ : ℝ} (hκ0 : 0 < κ) :
+    Tendsto (speed κ) (𝓝[>] 0) atTop := by
+  have hnum : Tendsto (fun X : ℝ => √(1 - X ^ 3)) (𝓝[>] 0) (𝓝 1) := by
+    have h : Continuous fun X : ℝ => √(1 - X ^ 3) := by fun_prop
+    simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
+  have hden : Tendsto (fun X : ℝ => κ * (X * √X)) (𝓝[>] 0) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · have h : Continuous fun X : ℝ => κ * (X * √X) := by fun_prop
+      simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with X (hX : 0 < X)
+      exact mul_pos hκ0 (mul_pos hX (sqrt_pos.2 hX))
+  refine (hnum.pos_mul_atTop one_pos hden.inv_tendsto_nhdsGT_zero).congr fun X => ?_
+  simp only [speed, Pi.inv_apply, div_eq_mul_inv]
+
+/-- The acceleration of the surface, from the derivative of the speed along the motion. -/
+private theorem hasDerivAt_neg_speed {R₀ κ s : ℝ} {w : ℝ → ℝ} (hR : 0 < R₀) (hκ0 : 0 < κ)
+    (hX : w s ∈ Ioo (0 : ℝ) 1)
+    (hwd : HasDerivAt w (-(R₀ * κ * (w s * √(w s) / √(1 - w s ^ 3))))⁻¹ s) :
+    HasDerivAt (fun u => -speed κ (w u)) (-(3 / (2 * R₀ * κ ^ 2 * w s ^ 4))) s := by
+  set X := w s with hXs
+  have h1 : 0 < 1 - X ^ 3 := sub_pos.2 (pow_lt_one₀ hX.1.le hX.2 three_ne_zero)
+  have hq : 0 < √(1 - X ^ 3) := sqrt_pos.2 h1
+  have hr : 0 < √X := sqrt_pos.2 hX.1
+  have hX0 := hX.1.ne'
+  have hVX : HasDerivAt (speed κ) ((-(3 * X ^ 2) / (2 * √(1 - X ^ 3)) * (κ * (X * √X))
+      - √(1 - X ^ 3) * (κ * (√X + X * (1 / (2 * √X))))) / (κ * (X * √X)) ^ 2) X := by
+    have hn := ((hasDerivAt_pow 3 X).const_sub 1).sqrt h1.ne'
+    have hd := (((hasDerivAt_id' X).mul (hasDerivAt_sqrt hX0)).const_mul κ)
+    refine (hn.div hd (mul_ne_zero hκ0.ne' (mul_ne_zero hX0 hr.ne'))).congr_deriv ?_
+    simp only [Pi.mul_apply, Nat.cast_ofNat, Nat.add_one_sub_one, one_mul]
+  refine (hVX.comp s hwd).neg.congr_deriv ?_
+  have hrr : √X ^ 2 = X := sq_sqrt hX.1.le
+  have hqq : √(1 - X ^ 3) ^ 2 = 1 - X ^ 3 := sq_sqrt h1.le
+  set q := √(1 - X ^ 3)
+  set r := √X
+  rw [← hrr] at hqq ⊢
+  have hr0 := hr.ne'
+  have hq0 := hq.ne'
+  have hR0 := hR.ne'
+  have hk0 := hκ0.ne'
+  field_simp
+  linear_combination (-3) * hqq
+
+/-- **The collapse happens**: there is a cavity that is followed until `collapseTime`, its radius
+tends to `0` there and the velocity of its surface to `-∞`. -/
+theorem exists_isCavity {pinf ρ R₀ : ℝ} (hρ : 0 < ρ) (hp : 0 < pinf) (hR : 0 < R₀) :
+    ∃ R R' R'' : ℝ → ℝ, IsCavity pinf ρ R₀ (collapseTime pinf ρ R₀) R R' R'' ∧
+      Tendsto R (𝓝[<] (collapseTime pinf ρ R₀)) (𝓝 0) ∧
+      Tendsto R' (𝓝[<] (collapseTime pinf ρ R₀)) atBot := by
+  set κ := √(3 * ρ / (2 * pinf)) with hκ
+  have hκ0 : 0 < κ := sqrt_pos.2 (by positivity)
+  set c := R₀ * κ with hc
+  have hc0 : 0 < c := mul_pos hR hκ0
+  set τ := collapseTime pinf ρ R₀ with hτ
+  have hτc : c * collapseIntegral 0 = τ := rfl
+  have hτ0 : 0 < τ := by
+    have := strictAntiOn_collapseIntegral (left_mem_Icc.2 zero_le_one)
+      (right_mem_Icc.2 zero_le_one) one_pos
+    rw [collapseIntegral_one] at this
+    exact mul_pos hc0 this
+  obtain ⟨w, hw0, hw_Ioo, htop, hbot, hwd⟩ := exists_radius_ratio hc0
+  rw [hτc] at hw_Ioo hbot hwd
   -- the speed as a function of `X = R/R₀`
-  set V : ℝ → ℝ := fun X => √(1 - X ^ 3) / (κ * (X * √X)) with hV
-  have hV1 : V 1 = 0 := by simp [hV]
-  have hVc : ∀ X, 0 < X → ContinuousAt V X := fun X hX => by
-    have h0 : κ * (X * √X) ≠ 0 := mul_ne_zero hκ0.ne' (mul_ne_zero hX.ne' (sqrt_pos.2 hX).ne')
-    exact (by fun_prop : ContinuousAt (fun X : ℝ => √(1 - X ^ 3)) X).div
-      (by fun_prop) h0
+  set V : ℝ → ℝ := speed κ with hV
+  have hV1 : V 1 = 0 := speed_one κ
+  have hVc : ∀ X, 0 < X → ContinuousAt V X := fun X hX => continuousAt_speed hκ0 hX
   set A : ℝ → ℝ := fun X => -(3 / (2 * R₀ * κ ^ 2 * X ^ 4)) with hA
   have hRd : ∀ s ∈ Ioo 0 τ, HasDerivAt (fun u => R₀ * w u) (-V (w s)) s := fun s hs => by
     have hX := hw_Ioo s hs
@@ -314,34 +382,10 @@ theorem exists_isCavity {pinf ρ R₀ : ℝ} (hρ : 0 < ρ) (hp : 0 < pinf) (hR 
       (pow_lt_one₀ hX.1.le hX.2 three_ne_zero))
     have h2 : 0 < √(w s) := sqrt_pos.2 hX.1
     have h3 := hX.1.ne'
-    simp only [hV, hc]
+    simp only [hV, speed, hc]
     field_simp
-  have hVd : ∀ s ∈ Ioo 0 τ, HasDerivAt (fun u => -V (w u)) (A (w s)) s := fun s hs => by
-    have hX := hw_Ioo s hs
-    set X := w s with hXs
-    have h1 : 0 < 1 - X ^ 3 := sub_pos.2 (pow_lt_one₀ hX.1.le hX.2 three_ne_zero)
-    have hq : 0 < √(1 - X ^ 3) := sqrt_pos.2 h1
-    have hr : 0 < √X := sqrt_pos.2 hX.1
-    have hX0 := hX.1.ne'
-    have hVX : HasDerivAt V ((-(3 * X ^ 2) / (2 * √(1 - X ^ 3)) * (κ * (X * √X))
-        - √(1 - X ^ 3) * (κ * (√X + X * (1 / (2 * √X))))) / (κ * (X * √X)) ^ 2) X := by
-      have hn := ((hasDerivAt_pow 3 X).const_sub 1).sqrt h1.ne'
-      have hd := (((hasDerivAt_id' X).mul (hasDerivAt_sqrt hX0)).const_mul κ)
-      refine (hn.div hd (mul_ne_zero hκ0.ne' (mul_ne_zero hX0 hr.ne'))).congr_deriv ?_
-      simp only [Pi.mul_apply, Nat.cast_ofNat, Nat.add_one_sub_one, one_mul]
-    refine (hVX.comp s (hwd s hs)).neg.congr_deriv ?_
-    have hrr : √X ^ 2 = X := sq_sqrt hX.1.le
-    have hqq : √(1 - X ^ 3) ^ 2 = 1 - X ^ 3 := sq_sqrt h1.le
-    simp only [hA, hc, ← hXs]
-    set q := √(1 - X ^ 3)
-    set r := √X
-    rw [← hrr] at hqq ⊢
-    have hr0 := hr.ne'
-    have hq0 := hq.ne'
-    have hR0 := hR.ne'
-    have hk0 := hκ0.ne'
-    field_simp
-    linear_combination (-3) * hqq
+  have hVd : ∀ s ∈ Ioo 0 τ, HasDerivAt (fun u => -V (w u)) (A (w s)) s := fun s hs =>
+    hasDerivAt_neg_speed hR hκ0 (hw_Ioo s hs) (hwd s hs)
   -- the even extension
   set R : ℝ → ℝ := fun t => R₀ * w |t| with hRdef
   set R' : ℝ → ℝ := fun t => -(Real.sign t * V (w |t|)) with hR'def
@@ -409,27 +453,10 @@ theorem exists_isCavity {pinf ρ R₀ : ℝ} (hρ : 0 < ρ) (hp : 0 < pinf) (hR 
   have glue : ∀ f g : ℝ → ℝ, (∀ t ∈ Ioo (-τ) τ, t ≠ 0 → HasDerivAt f (g t) t) →
       ContinuousAt f 0 → ContinuousAt g 0 → HasDerivAt f (g 0) 0 := by
     intro f g hfg hf hg
-    have hr : HasDerivWithinAt f (g 0) (Ici 0) 0 := by
-      have hd : ∀ t ∈ Ioo 0 τ, HasDerivAt f (g t) t := fun t ht =>
-        hfg t ⟨(neg_neg_of_pos hτ0).trans ht.1, ht.2⟩ ht.1.ne'
-      refine hasDerivWithinAt_Ici_of_tendsto_deriv (s := Ioo 0 τ)
-        (fun t ht => (hd t ht).differentiableAt.differentiableWithinAt)
-        hf.continuousWithinAt (Ioo_mem_nhdsGT hτ0) ?_
-      refine (hg.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
-      filter_upwards [Ioo_mem_nhdsGT hτ0] with t ht
-      exact (hd t ht).deriv.symm
-    have hl : HasDerivWithinAt f (g 0) (Iic 0) 0 := by
-      have hd : ∀ t ∈ Ioo (-τ) 0, HasDerivAt f (g t) t := fun t ht =>
-        hfg t ⟨ht.1, ht.2.trans hτ0⟩ ht.2.ne
-      have hmem := Ioo_mem_nhdsLT (neg_neg_of_pos hτ0)
-      refine hasDerivWithinAt_Iic_of_tendsto_deriv (s := Ioo (-τ) 0)
-        (fun t ht => (hd t ht).differentiableAt.differentiableWithinAt)
-        hf.continuousWithinAt hmem ?_
-      refine (hg.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
-      filter_upwards [hmem] with t ht
-      exact (hd t ht).deriv.symm
-    have := hl.union hr
-    rwa [Iic_union_Ici, hasDerivWithinAt_univ] at this
+    refine hasDerivAt_of_eventually_hasDerivAt_of_ne ?_ hf hg
+    filter_upwards [self_mem_nhdsWithin,
+      mem_nhdsWithin_of_mem_nhds (Ioo_mem_nhds (neg_neg_of_pos hτ0) hτ0)] with t h0 ht
+    exact hfg t ht h0
   have all : ∀ t ∈ Ico 0 τ, HasDerivAt R (R' t) t ∧ HasDerivAt R' (R'' t) t := by
     intro t ht
     rcases ht.1.eq_or_lt with rfl | h
@@ -459,7 +486,7 @@ theorem exists_isCavity {pinf ρ R₀ : ℝ} (hρ : 0 < ρ) (hp : 0 < pinf) (hR 
       have h1 : 0 < 1 - w t ^ 3 := sub_pos.2 (pow_lt_one₀ hX.1.le hX.2 three_ne_zero)
       have hr : √(w t) ^ 2 = w t := sq_sqrt hX.1.le
       have hV2 : V (w t) ^ 2 = (1 - w t ^ 3) / (κ ^ 2 * w t ^ 3) := by
-        simp only [hV]
+        simp only [hV, speed]
         rw [div_pow, sq_sqrt h1.le, mul_pow, mul_pow, hr]
         ring
       have hX0 := hX.1.ne'
@@ -472,18 +499,7 @@ theorem exists_isCavity {pinf ρ R₀ : ℝ} (hρ : 0 < ρ) (hp : 0 < pinf) (hR 
     refine h.congr' ?_
     filter_upwards [Ioo_mem_nhdsLT hτ0] with t ht
     exact (hR_pos t ht).1.symm
-  · have hVtop : Tendsto V (𝓝[>] 0) atTop := by
-      have hnum : Tendsto (fun X : ℝ => √(1 - X ^ 3)) (𝓝[>] 0) (𝓝 1) := by
-        have h : Continuous fun X : ℝ => √(1 - X ^ 3) := by fun_prop
-        simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
-      have hden : Tendsto (fun X : ℝ => κ * (X * √X)) (𝓝[>] 0) (𝓝[>] 0) := by
-        refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-        · have h : Continuous fun X : ℝ => κ * (X * √X) := by fun_prop
-          simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
-        · filter_upwards [self_mem_nhdsWithin] with X (hX : 0 < X)
-          exact mul_pos hκ0 (mul_pos hX (sqrt_pos.2 hX))
-      refine (hnum.pos_mul_atTop one_pos hden.inv_tendsto_nhdsGT_zero).congr fun X => ?_
-      simp only [hV, Pi.inv_apply, div_eq_mul_inv]
+  · have hVtop : Tendsto V (𝓝[>] 0) atTop := tendsto_speed_zero hκ0
     refine (tendsto_neg_atTop_atBot.comp (hVtop.comp hbot)).congr' ?_
     filter_upwards [Ioo_mem_nhdsLT hτ0] with t ht
     exact (hR_pos t ht).2.1.symm
