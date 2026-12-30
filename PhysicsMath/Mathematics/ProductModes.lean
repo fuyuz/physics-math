@@ -68,7 +68,8 @@ theorem deriv_cosWave (q : ℝ) : deriv (cosWave q) = fun s => -q * sinWave q s 
 
 theorem contDiff_separated {u v : ℝ → ℂ} {n : WithTop ℕ∞} (hu : ContDiff ℝ n u)
     (hv : ContDiff ℝ n v) : ContDiff ℝ n (separated u v) :=
-  (hu.comp (contDiff_pi.1 contDiff_id (0 : Fin 2))).mul (hv.comp (contDiff_pi.1 contDiff_id (1 : Fin 2)))
+  (hu.comp (contDiff_pi.1 contDiff_id (0 : Fin 2))).mul
+    (hv.comp (contDiff_pi.1 contDiff_id (1 : Fin 2)))
 
 private theorem partialDeriv_comp_apply {u : ℝ → ℂ} {p : Fin 2 → ℝ} {j : Fin 2}
     (hu : DifferentiableAt ℝ u (p j)) (i : Fin 2) :

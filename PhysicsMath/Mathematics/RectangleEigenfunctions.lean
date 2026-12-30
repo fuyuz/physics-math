@@ -131,7 +131,8 @@ private theorem integral_eq_zero_of_eigen {γ α β : ℝ} {v w : ℝ → ℂ} (
       refine intervalIntegral.integral_zero_ae (ae_of_all _ fun y hy' => ?_)
       rw [uIoc_of_le hb] at hy'
       have hp : (![x, y] : Fin 2 → ℝ) ∈ Icc ![0, 0] ![a, b] := by
-        refine ⟨fun i => ?_, fun i => ?_⟩ <;> fin_cases i <;> simp [hx'.1.le, hx'.2, hy'.1.le, hy'.2]
+        refine ⟨fun i => ?_, fun i => ?_⟩ <;> fin_cases i <;>
+          simp [hx'.1.le, hx'.2, hy'.1.le, hy'.2]
       have := heq _ hp
       push_cast at this
       linear_combination (v x * w y) * this
