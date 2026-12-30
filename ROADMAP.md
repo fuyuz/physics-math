@@ -63,6 +63,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Ising model: continuity of the magnetization at the critical temperature in three dimensions | later | infrared bound |
 | Ising model in two dimensions: the spontaneous magnetization sets in at Onsager's critical coupling `½ log (1 + √2)` | done | |
 | Ising model in two dimensions: formula for the spontaneous magnetization (Yang) | later | determinants of Toeplitz matrices |
+| Renormalization group: exact decimation of the Ising chain and of a hierarchical lattice with its critical exponent, laws of scaling, Rushbrooke's inequality, the central limit theorem as a fixed point, the flows of Wilson and Fisher and of Kosterlitz and Thouless | done | |
+| Renormalization group: the flow equations from the models (perturbation theory with a cutoff), the magnetic exponents and the free energy of hierarchical lattices, uniqueness of their critical point, Dyson's hierarchical model, critical exponents of the Ising model in two dimensions | later | |
 | Gibbs measures on the infinite lattice | later | |
 | Brownian motion on a line: Langevin equation, Einstein's relation, diffusion as the limit of random walks | done | |
 | Langevin's equation from a particle coupled to a bath of oscillators; exponential decay and Fermi's golden rule from the Schrödinger equation | done | |

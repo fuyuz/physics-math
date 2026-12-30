@@ -32,6 +32,20 @@ Two kinds of literature are recorded in this project.
 
 Another Lean 4 project on the Ising model exists ([project page](https://phasetr.github.io/ising-model/)). Its code was neither read nor used.
 
+### Renormalization group
+
+| Source | Used for | Read |
+|---|---|---|
+| L. P. Kadanoff, *Scaling laws for Ising models near T_c*, [Physics Physique Fizika 2, 263 (1966)](https://doi.org/10.1103/PhysicsPhysiqueFizika.2.263) | Blocks of spins: `StatisticalMechanics/RenormalizationGroup/` | bibliographic data only |
+| K. G. Wilson, *Renormalization group and critical phenomena. I. Renormalization group and the Kadanoff scaling picture*, [Phys. Rev. B 4, 3174 (1971)](https://doi.org/10.1103/PhysRevB.4.3174) | The idea of fixed points and their eigenvalues | bibliographic data only |
+| K. G. Wilson, M. E. Fisher, *Critical exponents in 3.99 dimensions*, [Phys. Rev. Lett. 28, 240 (1972)](https://doi.org/10.1103/PhysRevLett.28.240) | The flow near four dimensions, an input | bibliographic data only |
+| A. N. Berker, S. Ostlund, *Renormalisation-group calculations of finite systems: order parameter and specific heat for epitaxial ordering*, [J. Phys. C: Solid State Phys. 12, 4961 (1979)](https://doi.org/10.1088/0022-3719/12/22/035) | The hierarchical lattice | bibliographic data only |
+| R. B. Griffiths, M. Kaufman, *Spin systems on hierarchical lattices. Introduction and thermodynamic limit*, [Phys. Rev. B 26, 5022 (1982)](https://doi.org/10.1103/PhysRevB.26.5022) | The same | bibliographic data only |
+| B. Widom, *Equation of state in the neighborhood of the critical point*, [J. Chem. Phys. 43, 3898 (1965)](https://doi.org/10.1063/1.1696618) | Homogeneity of the free energy | bibliographic data only |
+| G. S. Rushbrooke, *On the thermodynamics of the critical region for the Ising problem*, [J. Chem. Phys. 39, 842 (1963)](https://doi.org/10.1063/1.1734338) | The inequality between exponents | bibliographic data only |
+| J. M. Kosterlitz, *The critical properties of the two-dimensional xy model*, [J. Phys. C: Solid State Phys. 7, 1046 (1974)](https://doi.org/10.1088/0022-3719/7/6/005) | The flow of stiffness and vortices, an input | bibliographic data only |
+| D. R. Nelson, J. M. Kosterlitz, *Universal jump in the superfluid density of two-dimensional superfluids*, [Phys. Rev. Lett. 39, 1201 (1977)](https://doi.org/10.1103/PhysRevLett.39.1201) | The universal jump | bibliographic data only |
+
 ### Quasicrystals and fractal spectra
 
 | Source | Used for | Read |
