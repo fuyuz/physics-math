@@ -401,7 +401,8 @@ theorem sum_sum_ite_eq {γ : Type*} [Fintype γ] [DecidableEq γ] (a b : ℝ) :
     intro i
     have e : ∀ k : γ, (if i = k then a else b) = b + if i = k then a - b else 0 := fun k => by
       split_ifs <;> ring
-    simp only [e, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Finset.sum_ite_eq, Finset.mem_univ,
+    simp only [e, Finset.sum_add_distrib, Finset.sum_const, 
+      Finset.card_univ, nsmul_eq_mul, Finset.sum_ite_eq, Finset.mem_univ,
       ite_true]
     ring
   simp only [h, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]

@@ -130,7 +130,8 @@ private theorem variance_re_le (hM : ∀ k, (M k).IsHermitian) (hz : z.im ≠ 0)
     (c' * ((G g * M k * G g * M k * G g).trace + (G g * M k * G g * M k * G g).trace)).re
     with hD2
   have hdG : ∀ g k a b, HasDerivAt (fun x => G (Function.update g k x) a b)
-      ((G g * M k * G g) a b) (g k) := fun g k a b => hasDerivAt_resolventMatrix_gaussianMatrix_update hM hz g k a b
+      ((G g * M k * G g) a b) (g k) := fun g k a b => 
+    hasDerivAt_resolventMatrix_gaussianMatrix_update hM hz g k a b
   have hre : ∀ {f : ℝ → ℂ} {f' : ℂ} {t : ℝ}, HasDerivAt f f' t →
       HasDerivAt (fun x => (c' * f x).re) (c' * f').re t := fun h =>
     Complex.reCLM.hasFDerivAt.comp_hasDerivAt _ (h.const_mul c')
