@@ -100,7 +100,8 @@ theorem integral_sphere_conj_mul_eq_zero {p q : MvPolynomial (Fin 3) ℂ} {l l' 
   set g₁ : ℝ → ℝ := fun r => (derivative (1 : ℝ[X]) - Polynomial.C 1 * 1).eval r * Real.exp (-1 * r)
     with hg₁
   set g₂ : ℝ → ℝ := fun r => (derivative (derivative (1 : ℝ[X]) - Polynomial.C 1 * 1)
-    - Polynomial.C 1 * (derivative (1 : ℝ[X]) - Polynomial.C 1 * 1)).eval r * Real.exp (-1 * r) with hg₂
+    - Polynomial.C 1 * (derivative (1 : ℝ[X]) - Polynomial.C 1 * 1)).eval r * Real.exp (-1 * r)
+      with hg₂
   have eg : ∀ r, g r = Real.exp (-r) := fun r => by simp [hgdef]
   have eg₁ : ∀ r, g₁ r = -Real.exp (-r) := fun r => by simp [hg₁]
   have eg₂ : ∀ r, g₂ r = Real.exp (-r) := fun r => by simp [hg₂]

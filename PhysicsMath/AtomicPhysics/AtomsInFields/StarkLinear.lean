@@ -127,11 +127,13 @@ private theorem levelTwoState_ae (a : Fin 4) :
   filter_upwards [Lp.coeFn_smul ((![normS, normP, normP, normP] a : ℝ) : ℂ)
     (atomicHydrogen.eigenstate atomicHydrogen_coupling_pos (n := 2) (l := levelTwoDegree a) two_pos
       (p := levelTwoHarmonic a) (isSolidHarmonic_levelTwoHarmonic a).isHomogeneous),
-    atomicHydrogen.eigenstate_ae atomicHydrogen_coupling_pos (n := 2) (l := levelTwoDegree a) two_pos
+    atomicHydrogen.eigenstate_ae atomicHydrogen_coupling_pos (n := 2) (l := levelTwoDegree a)
+      two_pos
       (p := levelTwoHarmonic a) (isSolidHarmonic_levelTwoHarmonic a).isHomogeneous] with x h1 h2
   rw [levelTwoState, h1, Pi.smul_apply, h2, smul_eq_mul, radialFun, radialFun]
   fin_cases a <;>
-    simp only [levelTwoProfile, levelTwoDegree, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero,
+    simp only [levelTwoProfile, levelTwoDegree, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
+      Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val, radialProfile_two_zero, radialProfile_two_one] <;>
     push_cast <;> ring
 

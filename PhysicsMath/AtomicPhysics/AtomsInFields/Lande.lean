@@ -10,8 +10,8 @@ public import PhysicsMath.QuantumMechanics.PerturbationTheory.Degenerate
 An atom with orbital angular momentum `l` and spin `s` is coupled by spin-orbit interaction to the
 total angular momentum `J = L + S`. In a weak magnetic field along `z` it is perturbed by
 `B (μ_B/ħ)(L₃ + 2 S₃)`. Inside a level with angular momentum `j` this operator is `g μ_B B J₃/ħ`
-with Landé's factor `g = 1 + (j(j+1) + s(s+1) - l(l+1)) / (2j(j+1))`: to first order the level splits
-into `2j + 1` equidistant levels `g μ_B B m`.
+with Landé's factor `g = 1 + (j(j+1) + s(s+1) - l(l+1)) / (2j(j+1))`: to first order the level
+splits into `2j + 1` equidistant levels `g μ_B B m`.
 
 ## Physical assumptions
 The inputs describe the system; no postulate is added. The angular momenta `L` and `S` act on the
