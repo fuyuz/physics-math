@@ -691,6 +691,7 @@ public import PhysicsMath.Mathematics.ApproximateEigenvector
 public import PhysicsMath.Mathematics.ArccosExpansion
 public import PhysicsMath.Mathematics.ArcsinLimit
 public import PhysicsMath.Mathematics.ArsinhBounds
+public import PhysicsMath.Mathematics.ArsinhGrowth
 public import PhysicsMath.Mathematics.AsymptoticOscillation
 public import PhysicsMath.Mathematics.AutonomousUniqueness
 public import PhysicsMath.Mathematics.BallOverlap
@@ -832,6 +833,7 @@ public import PhysicsMath.Mathematics.ExpRemainder
 public import PhysicsMath.Mathematics.ExpTaylorBound
 public import PhysicsMath.Mathematics.ExponentialCoulomb
 public import PhysicsMath.Mathematics.ExponentialDecay
+public import PhysicsMath.Mathematics.ExponentialHalfLine
 public import PhysicsMath.Mathematics.ExponentialIntegral
 public import PhysicsMath.Mathematics.ExponentialLaw
 public import PhysicsMath.Mathematics.ExponentialMoments
@@ -1178,6 +1180,7 @@ public import PhysicsMath.Mathematics.RouthHurwitzCubic
 public import PhysicsMath.Mathematics.ScalarAutonomousODE
 public import PhysicsMath.Mathematics.ScalarLinearODE
 public import PhysicsMath.Mathematics.SchwartzTensor
+public import PhysicsMath.Mathematics.Schwarzian
 public import PhysicsMath.Mathematics.ScreenedPoisson
 public import PhysicsMath.Mathematics.SechDerivatives
 public import PhysicsMath.Mathematics.SechIntegrals
@@ -1619,6 +1622,21 @@ public import PhysicsMath.QuantumFieldTheory.FreeField.OneParticle
 public import PhysicsMath.QuantumFieldTheory.FreeField.Symmetries
 public import PhysicsMath.QuantumFieldTheory.GoldstoneModes.Counting
 public import PhysicsMath.QuantumFieldTheory.GoldstoneModes.PlaneWaves
+public import PhysicsMath.QuantumFieldTheory.ParticleCreation.ElectricCrossing
+public import PhysicsMath.QuantumFieldTheory.ParticleCreation.ElectricField
+public import PhysicsMath.QuantumFieldTheory.ParticleCreation.FermionMode
+public import PhysicsMath.QuantumFieldTheory.ParticleCreation.FrequencyChange
+public import PhysicsMath.QuantumFieldTheory.ParticleCreation.GrapheneField
+public import PhysicsMath.QuantumFieldTheory.ParticleCreation.KleinGraphene
+public import PhysicsMath.QuantumFieldTheory.ParticleCreation.KleinScalar
+public import PhysicsMath.QuantumFieldTheory.ParticleCreation.KleinStep
+public import PhysicsMath.QuantumFieldTheory.ParticleCreation.MirrorSpectrum
+public import PhysicsMath.QuantumFieldTheory.ParticleCreation.Modes
+public import PhysicsMath.QuantumFieldTheory.ParticleCreation.MovingMirror
+public import PhysicsMath.QuantumFieldTheory.ParticleCreation.PairRate
+public import PhysicsMath.QuantumFieldTheory.ParticleCreation.ScalarPairs
+public import PhysicsMath.QuantumFieldTheory.ParticleCreation.SuddenChange
+public import PhysicsMath.QuantumFieldTheory.ParticleCreation.WeberDiagonal
 public import PhysicsMath.QuantumFieldTheory.Postulates
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Bands
 public import PhysicsMath.QuantumMechanics.AdiabaticTheorem.Basic
@@ -1906,6 +1924,7 @@ public import PhysicsMath.Relativity.BlackHoles.Redshift
 public import PhysicsMath.Relativity.BlackHoles.SphericalMetric
 public import PhysicsMath.Relativity.BlackHoles.Thermodynamics.Entropy
 public import PhysicsMath.Relativity.BlackHoles.Thermodynamics.Evaporation
+public import PhysicsMath.Relativity.BlackHoles.Thermodynamics.HawkingRadiation
 public import PhysicsMath.Relativity.BlackHoles.Thermodynamics.Horizon
 public import PhysicsMath.Relativity.BlackHoles.Thermodynamics.Mechanics
 public import PhysicsMath.Relativity.BlackHoles.Thermodynamics.Temperature

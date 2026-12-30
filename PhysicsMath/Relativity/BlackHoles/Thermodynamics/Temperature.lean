@@ -20,7 +20,8 @@ With the input of Gibbons and Hawking, that `ħ c / T` is this period, the tempe
 ## Physical assumptions
 - The temperature of a black hole is `ħ c` divided by the period of imaginary time for which the
   Euclidean metric is regular (Gibbons–Hawking). This is an input: no quantum field theory on the
-  black hole is described.
+  black hole is described here. `HawkingRadiation.lean` obtains the same temperature from the
+  radiation of a collapse, with other inputs.
 
 ## Main definitions
 - `conicalRatio`

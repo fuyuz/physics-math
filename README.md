@@ -63,6 +63,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | The axioms of Haag and Kastler: observables belong to regions of spacetime, those of spacelike separated regions commute, the energy is positive, and there is one vacuum | No signals faster than light. The free scalar field of any positive mass, constructed on Fock space, satisfies the axioms; its locality follows from the finite speed of propagation of the Klein–Gordon equation |
 | The canonical anticommutation relations; the solutions of the Dirac equation with positive and with negative energy as particles and antiparticles (the definition of the free Dirac field) | Pauli's principle and the uniqueness of the Fock space with a vacuum; the energy of the field is positive; the quantized field solves the Dirac equation; fields in spacelike separated regions anticommute. Spin and statistics for free fields: the scalar field is local with commutators and not with anticommutators, the Dirac field the other way round |
 | The energy `ħω/2` of the ground state of each mode between ideal walls, with an exponential cutoff (an input that describes the system) | The Casimir effect: the energy `-π/(24a)` in one dimension and the force `-π²/(240a⁴)` per area between two plates (`ħ = c = 1`) |
+| Free quantum fields in a given external field that depends on time, or in front of a given moving mirror; the particles do not act back on the field or the mirror (inputs). For the black hole also that the radial motion alone matters, that nothing is scattered outside the horizon, and that the relation found for late times may be used at all times | Particles out of the vacuum: a change of the frequency of a mode from `ω₁` to `ω₂` in one direction creates at most `(ω₁ − ω₂)²/(4ω₁ω₂)` quanta, the value of a sudden change; a constant electric field creates a pair in a mode with the probability `e^(−π(m² + k_⊥²)/eE)` (Sauter, Schwinger), hence `(eE)²/(4π³) e^(−πm²/eE)` pairs per volume and time, less than every power of the field; Klein's paradox at a potential step for the equations of Dirac and of Klein and Gordon; electrons in graphene cross a potential wall at normal incidence without reflection; the radiation of a moving mirror (Fulling and Davies), Planck's spectrum for an exponential trajectory, and for light from a body that falls into a black hole the exponential relation that leads to Hawking's temperature |
 | Maxwell's equations with the averaged charges and currents of neutral molecules | Polarization and magnetization, the macroscopic Maxwell equations |
 | Maxwell's equations in matter with a linear response, `D = εE` and `B = μH`, and Ohm's law in conductors | The conditions at an interface, a dielectric sphere in a field, the skin effect and Joule heat; laws of reflection and refraction, Fresnel's formulas, Brewster's angle, total reflection |
 | Gauge symmetry, Lorentz symmetry and superposition | The free Lagrangian density of electromagnetism, up to a factor; with stationary action and a nonzero factor, the vacuum Maxwell equations |
@@ -335,7 +336,8 @@ PhysicsMath/
 │   ├── FermionicFock/               anticommutation relations, particles and antiparticles
 │   ├── FockSpace/                   exponential vectors, Weyl operators, creation and annihilation
 │   ├── FreeField/                   Klein–Gordon equation, locality, positive energy, the axioms
-│   └── GoldstoneModes/              how many modes without a gap, with linear and with quadratic dispersion
+│   ├── GoldstoneModes/              how many modes without a gap, with linear and with quadratic dispersion
+│   └── ParticleCreation/            pairs in an electric field, Klein's paradox, moving mirrors
 ├── QuantumMechanics/
 │   ├── AdiabaticTheorem/            slowly changing Hamiltonians, Berry's phase and curvature, Wilczek–Zee matrix
 │   ├── AngularMomentum/             spectrum, multiplets, rotations, addition, spin precession
@@ -460,7 +462,7 @@ Planned fields are included. A directory is created when its first file is writt
 | `Astrophysics/` | `StellarStructure/`, `RadiativeTransfer/`, `RelativisticStars/`, `StructureFormation/` |
 | `QuantumMechanics/` | Quantum mechanics |
 | `GaugeTheory/` | `YangMills/`, `Instantons/`, `Monopoles/`, `Lattice/` |
-| `QuantumFieldTheory/` | `FockSpace/`, `FreeField/`, `Casimir/`, `FermionicFock/`, `DiracField/` |
+| `QuantumFieldTheory/` | `FockSpace/`, `FreeField/`, `Casimir/`, `FermionicFock/`, `DiracField/`, `ParticleCreation/` |
 | `ParticlePhysics/` | `DiracEquation/`, `DecaysAndCollisions/`, `Anomalies/`, `ChiralSymmetry/`, `ElectronSelfEnergy/`, `Electroweak/`, `FlavourMixing/`, `InfraredPhotons/`, `NeutralMesons/`, `Partons/`, `QuarkModel/`, `RadiativeCorrections/`, `Unification/`, `VacuumPolarization/`, `WeakBosons/` |
 | `NuclearPhysics/` | Nuclear physics |
 | `CondensedMatter/` | Condensed matter |

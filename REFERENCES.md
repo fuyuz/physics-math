@@ -735,6 +735,18 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | W. Pauli, *The connection between spin and statistics*, [Phys. Rev. 58, 716 (1940)](https://doi.org/10.1103/PhysRev.58.716) | Spin and statistics: `QuantumFieldTheory/DiracField/SpinStatistics.lean` | bibliographic data only |
 | H. B. G. Casimir, [*On the attraction between two perfectly conducting plates*](https://www.ph.nat.tum.de/fileadmin/w00bya/t75/pdf/Casimir1948.pdf), Proc. K. Ned. Akad. Wet. 51, 793 (1948) | The force between plates: `QuantumFieldTheory/Casimir/` | bibliographic data only |
 
+### Particles from external fields
+
+| Source | Used for | Read |
+|---|---|---|
+| L. Parker, *Quantized Fields and Particle Creation in Expanding Universes. I*, [Phys. Rev. 183, 1057 (1969)](https://doi.org/10.1103/PhysRev.183.1057) | Modes whose frequency changes: `QuantumFieldTheory/ParticleCreation/{Modes,SuddenChange,FrequencyChange,FermionMode}.lean` | bibliographic data only |
+| F. Sauter, *Über das Verhalten eines Elektrons im homogenen elektrischen Feld nach der relativistischen Theorie Diracs*, [Z. Phys. 69, 742 (1931)](https://doi.org/10.1007/BF01339461); J. Schwinger, *On Gauge Invariance and Vacuum Polarization*, [Phys. Rev. 82, 664 (1951)](https://doi.org/10.1103/PhysRev.82.664) | Pairs in a constant field: `QuantumFieldTheory/ParticleCreation/{ElectricCrossing,ElectricField,PairRate,ScalarPairs}.lean` | bibliographic data only |
+| O. Klein, *Die Reflexion von Elektronen an einem Potentialsprung nach der relativistischen Dynamik von Dirac*, [Z. Phys. 53, 157 (1929)](https://doi.org/10.1007/BF01339716) | The potential step: `QuantumFieldTheory/ParticleCreation/{KleinStep,KleinScalar}.lean` | bibliographic data only |
+| M. I. Katsnelson, K. S. Novoselov, A. K. Geim, *Chiral tunnelling and the Klein paradox in graphene*, [Nat. Phys. 2, 620 (2006)](https://doi.org/10.1038/nphys384); V. V. Cheianov, V. I. Fal'ko, *Selective transmission of Dirac electrons and ballistic magnetoresistance of n-p junctions in graphene*, [Phys. Rev. B 74, 041403 (2006)](https://doi.org/10.1103/PhysRevB.74.041403); D. Allor, T. D. Cohen, D. A. McGady, *Schwinger mechanism and graphene*, [Phys. Rev. D 78, 096009 (2008)](https://doi.org/10.1103/PhysRevD.78.096009) | Massless electrons in the plane: `QuantumFieldTheory/ParticleCreation/{KleinGraphene,GrapheneField}.lean` | bibliographic data only |
+| S. A. Fulling, P. C. W. Davies, *Radiation from a moving mirror in two dimensional space-time: conformal anomaly*, [Proc. R. Soc. Lond. A 348, 393 (1976)](https://doi.org/10.1098/rspa.1976.0045); P. C. W. Davies, S. A. Fulling, *Radiation from moving mirrors and from black holes*, [Proc. R. Soc. Lond. A 356, 237 (1977)](https://doi.org/10.1098/rspa.1977.0130) | Moving mirrors: `QuantumFieldTheory/ParticleCreation/{MovingMirror,MirrorSpectrum}.lean` | bibliographic data only |
+| S. W. Hawking, *Black hole explosions?*, [Nature 248, 30 (1974)](https://doi.org/10.1038/248030a0) | The light of a falling body: `Relativity/BlackHoles/Thermodynamics/HawkingRadiation.lean` | bibliographic data only |
+| W. Heisenberg, H. Euler, *Folgerungen aus der Diracschen Theorie des Positrons*, [Z. Phys. 98, 714 (1936)](https://doi.org/10.1007/BF01343663); E. Brezin, C. Itzykson, *Pair Production in Vacuum by an Alternating Field*, [Phys. Rev. D 2, 1191 (1970)](https://doi.org/10.1103/PhysRevD.2.1191) | Named as not covered | bibliographic data only |
+
 ### Gravitational waves
 
 | Source | Used for | Read |
