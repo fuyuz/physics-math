@@ -92,25 +92,85 @@ private theorem norm_sq_sum_adag (s : Finset κ) (c : κ → ℝ) (ψ : D) :
     hadj', RCLike.re_to_complex, RCLike.re_to_complex, Complex.re_ofReal_mul,
     RCLike.re_to_complex]
 
+omit [DecidableEq κ] [Fintype κ] in
+/-- The part of the energy of one mode with `ω > 0` is at least `-(v²/ω) ‖ψ‖²`. -/
+private theorem neg_sq_div_mul_le (a ψ : D) {ω : ℝ} (h0 : 0 < ω) (v : ℝ) :
+    -(v ^ 2 / ω) * ‖ψ‖ ^ 2 ≤ ω * ‖a‖ ^ 2 + 2 * (v * (⟪ψ, a⟫_ℂ).re) := by
+  have h1 : -(‖ψ‖ * ‖a‖) ≤ (⟪ψ, a⟫_ℂ).re ∧
+      (⟪ψ, a⟫_ℂ).re ≤ ‖ψ‖ * ‖a‖ := by
+    have h := (Complex.abs_re_le_norm _).trans (norm_inner_le_norm (𝕜 := ℂ) ψ a)
+    exact abs_le.1 h
+  have h2 : -(|v| * ‖ψ‖ * ‖a‖) ≤ v * (⟪ψ, a⟫_ℂ).re := by
+    have h := (Complex.abs_re_le_norm _).trans (norm_inner_le_norm (𝕜 := ℂ) ψ a)
+    have h' := mul_le_mul_of_nonneg_left h (abs_nonneg v)
+    rw [← abs_mul, ← mul_assoc] at h'
+    exact (abs_le.1 h').1
+  have h3 : 0 ≤ (ω * ‖a‖ - |v| * ‖ψ‖) ^ 2 / ω := div_nonneg (sq_nonneg _) h0.le
+  have h4 : (ω * ‖a‖ - |v| * ‖ψ‖) ^ 2 / ω
+      = ω * ‖a‖ ^ 2 - 2 * (|v| * ‖ψ‖ * ‖a‖) + v ^ 2 / ω * ‖ψ‖ ^ 2 := by
+    have := h0.ne'
+    rw [← sq_abs v]
+    field_simp
+    ring
+  linarith
+
 variable [Fintype ι]
 
-/-- **The bound of Lieb and Yamazaki.** For every set `S` of modes such that the other modes have
-`k_j ≠ 0` and `8 m C ≤ ω_j`, where `C = ∑_{j ∉ S} v_j²/k_j²`, the energy at any total momentum is
-at least `-∑_{j ∈ S} v_j²/ω_j - 4 m C`. -/
-theorem lieb_yamazaki {m : ℝ} (hm : 0 < m) {ω v : κ → ℝ} (S : Finset κ) (hS : ∀ j ∈ S, 0 < ω j)
-    (hk : ∀ j ∉ S, k j ≠ 0) (hC : ∀ j ∉ S, 8 * m * (∑ l ∈ Sᶜ, v l ^ 2 / ‖k l‖ ^ 2) ≤ ω j)
-    (P : EuclideanSpace ℝ ι) (ψ : D) :
-    -(∑ j ∈ S, v j ^ 2 / ω j + 4 * m * ∑ j ∈ Sᶜ, v j ^ 2 / ‖k j‖ ^ 2) * ‖ψ‖ ^ 2
-      ≤ M.polaronEnergy k m ω v P ψ := by
-  set c : ι → κ → ℝ := fun i j => v j * k j i / ‖k j‖ ^ 2 with hc
-  set C : ℝ := ∑ j ∈ Sᶜ, v j ^ 2 / ‖k j‖ ^ 2 with hCdef
-  set N : ℝ := ∑ j ∈ Sᶜ, ‖M.a j ψ‖ ^ 2 with hN
+omit [Fintype ι] in
+/-- The momentum of the electron and `a_j - a†_j`: the commutator with the momentum of the
+phonons gives the real part of `⟨ψ, a_j ψ⟩`. -/
+private theorem re_inner_electronMomentum_a_sub_adag (P : EuclideanSpace ℝ ι) (ψ : D) (j : κ)
+    (i : ι) :
+    (⟪M.electronMomentum k P i ψ, M.a j ψ - M.adag j ψ⟫_ℂ).re = k j i * (⟪ψ, M.a j ψ⟫_ℂ).re := by
   set p : ι → D := fun i => M.electronMomentum k P i ψ with hp
-  set B : ι → D := fun i => ∑ j ∈ Sᶜ, (c i j : ℂ) • M.a j ψ - ∑ j ∈ Sᶜ, (c i j : ℂ) • M.adag j ψ
+  change (⟪p i, M.a j ψ - M.adag j ψ⟫_ℂ).re = _
+  have h1 : ⟪p i, M.a j ψ⟫_ℂ = ⟪ψ, M.electronMomentum k P i (M.a j ψ)⟫_ℂ := by
+    rw [hp, M.inner_electronMomentum]
+  have h2 : M.electronMomentum k P i (M.a j ψ)
+      = M.a j (p i) + (k j i : ℂ) • M.a j ψ := by
+    rw [hp]
+    simp only [electronMomentum_apply, map_sub, map_smul]
+    rw [phononMomentum_a]
+    module
+  have h3 : M.electronMomentum k P i (M.adag j ψ)
+      = M.adag j (p i) - (k j i : ℂ) • M.adag j ψ := by
+    rw [hp]
+    simp only [electronMomentum_apply, map_sub, map_smul]
+    rw [phononMomentum_adag]
+    module
+  have h4 : ⟪p i, M.adag j ψ⟫_ℂ = ⟪ψ, M.electronMomentum k P i (M.adag j ψ)⟫_ℂ := by
+    rw [hp, M.inner_electronMomentum]
+  have h5 : ⟪ψ, M.a j (p i)⟫_ℂ = conj ⟪p i, M.adag j ψ⟫_ℂ := by
+    rw [inner_conj_symm, ← M.inner_adag]
+  have h6 : ⟪ψ, M.adag j (p i)⟫_ℂ = conj ⟪p i, M.a j ψ⟫_ℂ := by
+    rw [inner_conj_symm, M.inner_adag_right]
+  have h7 : ⟪ψ, M.adag j ψ⟫_ℂ = conj ⟪ψ, M.a j ψ⟫_ℂ := by
+    rw [inner_conj_symm, M.inner_adag_right]
+  have e1 : ⟪p i, M.a j ψ⟫_ℂ
+      = conj ⟪p i, M.adag j ψ⟫_ℂ + (k j i : ℂ) * ⟪ψ, M.a j ψ⟫_ℂ := by
+    rw [h1, h2, inner_add_right, inner_smul_right, h5]
+  have h8 := congrArg Complex.re e1
+  simp only [Complex.add_re, Complex.conj_re, Complex.re_ofReal_mul] at h8
+  rw [inner_sub_right, Complex.sub_re, h8]
+  ring
+
+/-- The coupling to modes with `k_j ≠ 0` is bounded by the kinetic energy of the electron and the
+number of quanta in these modes. -/
+private theorem neg_kinetic_sub_le_coupling {m : ℝ} (hm : 0 < m) (v : κ → ℝ) (T : Finset κ)
+    (hk : ∀ j ∈ T, k j ≠ 0) (P : EuclideanSpace ℝ ι) (ψ : D) :
+    -((∑ i, ‖M.electronMomentum k P i ψ‖ ^ 2) / (2 * m))
+        - 8 * m * (∑ j ∈ T, v j ^ 2 / ‖k j‖ ^ 2) * (∑ j ∈ T, ‖M.a j ψ‖ ^ 2)
+        - 4 * m * (∑ j ∈ T, v j ^ 2 / ‖k j‖ ^ 2) * ‖ψ‖ ^ 2
+      ≤ 2 * ∑ j ∈ T, v j * (⟪ψ, M.a j ψ⟫_ℂ).re := by
+  set c : ι → κ → ℝ := fun i j => v j * k j i / ‖k j‖ ^ 2 with hc
+  set C : ℝ := ∑ j ∈ T, v j ^ 2 / ‖k j‖ ^ 2 with hCdef
+  set N : ℝ := ∑ j ∈ T, ‖M.a j ψ‖ ^ 2 with hN
+  set p : ι → D := fun i => M.electronMomentum k P i ψ with hp
+  set B : ι → D := fun i => ∑ j ∈ T, (c i j : ℂ) • M.a j ψ - ∑ j ∈ T, (c i j : ℂ) • M.adag j ψ
     with hB
-  have hkne : ∀ j ∈ Sᶜ, ‖k j‖ ^ 2 ≠ 0 := fun j hj =>
-    pow_ne_zero 2 (norm_ne_zero_iff.2 (hk j (Finset.mem_compl.1 hj)))
-  have hck : ∀ j ∈ Sᶜ, ∑ i, c i j * k j i = v j := by
+  have hkne : ∀ j ∈ T, ‖k j‖ ^ 2 ≠ 0 := fun j hj =>
+    pow_ne_zero 2 (norm_ne_zero_iff.2 (hk j hj))
+  have hck : ∀ j ∈ T, ∑ i, c i j * k j i = v j := by
     intro j hj
     have h := hkne j hj
     have e : ∑ i, c i j * k j i = v j / ‖k j‖ ^ 2 * ∑ i, k j i ^ 2 := by
@@ -119,7 +179,7 @@ theorem lieb_yamazaki {m : ℝ} (hm : 0 < m) {ω v : κ → ℝ} (S : Finset κ)
       simp only [hc]
       ring
     rw [e, ← EuclideanSpace.real_norm_sq_eq, div_mul_cancel₀ _ h]
-  have hcC : ∑ i, ∑ j ∈ Sᶜ, c i j ^ 2 = C := by
+  have hcC : ∑ i, ∑ j ∈ T, c i j ^ 2 = C := by
     rw [Finset.sum_comm, hCdef]
     refine Finset.sum_congr rfl fun j hj => ?_
     have h := hkne j hj
@@ -130,67 +190,34 @@ theorem lieb_yamazaki {m : ℝ} (hm : 0 < m) {ω v : κ → ℝ} (S : Finset κ)
       ring
     rw [e, ← EuclideanSpace.real_norm_sq_eq]
     field_simp
-  -- the coupling to the modes outside `S` is a commutator with the momentum of the electron
-  have hcomm : ∀ j i, (⟪p i, M.a j ψ - M.adag j ψ⟫_ℂ).re * 2
-      = (k j i) * (2 * (⟪ψ, M.a j ψ⟫_ℂ).re * 2) / 2 := by
-    intro j i
-    have h1 : ⟪p i, M.a j ψ⟫_ℂ = ⟪ψ, M.electronMomentum k P i (M.a j ψ)⟫_ℂ := by
-      rw [hp, M.inner_electronMomentum]
-    have h2 : M.electronMomentum k P i (M.a j ψ)
-        = M.a j (p i) + (k j i : ℂ) • M.a j ψ := by
-      rw [hp]
-      simp only [electronMomentum_apply, map_sub, map_smul]
-      rw [phononMomentum_a]
-      module
-    have h3 : M.electronMomentum k P i (M.adag j ψ)
-        = M.adag j (p i) - (k j i : ℂ) • M.adag j ψ := by
-      rw [hp]
-      simp only [electronMomentum_apply, map_sub, map_smul]
-      rw [phononMomentum_adag]
-      module
-    have h4 : ⟪p i, M.adag j ψ⟫_ℂ = ⟪ψ, M.electronMomentum k P i (M.adag j ψ)⟫_ℂ := by
-      rw [hp, M.inner_electronMomentum]
-    have h5 : ⟪ψ, M.a j (p i)⟫_ℂ = conj ⟪p i, M.adag j ψ⟫_ℂ := by
-      rw [inner_conj_symm, ← M.inner_adag]
-    have h6 : ⟪ψ, M.adag j (p i)⟫_ℂ = conj ⟪p i, M.a j ψ⟫_ℂ := by
-      rw [inner_conj_symm, M.inner_adag_right]
-    have h7 : ⟪ψ, M.adag j ψ⟫_ℂ = conj ⟪ψ, M.a j ψ⟫_ℂ := by
-      rw [inner_conj_symm, M.inner_adag_right]
-    have e1 : ⟪p i, M.a j ψ⟫_ℂ
-        = conj ⟪p i, M.adag j ψ⟫_ℂ + (k j i : ℂ) * ⟪ψ, M.a j ψ⟫_ℂ := by
-      rw [h1, h2, inner_add_right, inner_smul_right, h5]
-    have h8 := congrArg Complex.re e1
-    simp only [Complex.add_re, Complex.conj_re, Complex.re_ofReal_mul] at h8
-    rw [inner_sub_right, Complex.sub_re, h8]
-    ring
-  have hcoupling : ∑ i, 2 * (⟪p i, B i⟫_ℂ).re = 2 * ∑ j ∈ Sᶜ, v j * (⟪ψ, M.a j ψ⟫_ℂ).re := by
-    have hBi : ∀ i, B i = ∑ j ∈ Sᶜ, (c i j : ℂ) • (M.a j ψ - M.adag j ψ) := by
+  have hcoupling : ∑ i, 2 * (⟪p i, B i⟫_ℂ).re = 2 * ∑ j ∈ T, v j * (⟪ψ, M.a j ψ⟫_ℂ).re := by
+    have hBi : ∀ i, B i = ∑ j ∈ T, (c i j : ℂ) • (M.a j ψ - M.adag j ψ) := by
       intro i
       simp only [hB, smul_sub, Finset.sum_sub_distrib]
     have h : ∀ i, 2 * (⟪p i, B i⟫_ℂ).re
-        = ∑ j ∈ Sᶜ, c i j * k j i * (2 * (⟪ψ, M.a j ψ⟫_ℂ).re) := by
+        = ∑ j ∈ T, c i j * k j i * (2 * (⟪ψ, M.a j ψ⟫_ℂ).re) := by
       intro i
       rw [hBi, inner_sum, Complex.re_sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ => ?_
       rw [inner_smul_right, Complex.re_ofReal_mul]
-      linear_combination c i j * hcomm j i
+      linear_combination 2 * c i j * M.re_inner_electronMomentum_a_sub_adag k P ψ j i
     simp only [h]
     rw [Finset.sum_comm, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j hj => ?_
     rw [← Finset.sum_mul, hck j hj]
     ring
   -- estimate of the coupling by the kinetic energy and the number of quanta
-  have hBsq : ∀ i, ‖B i‖ ^ 2 ≤ 4 * (∑ j ∈ Sᶜ, c i j ^ 2) * N
-      + 2 * (∑ j ∈ Sᶜ, c i j ^ 2) * ‖ψ‖ ^ 2 := by
+  have hBsq : ∀ i, ‖B i‖ ^ 2 ≤ 4 * (∑ j ∈ T, c i j ^ 2) * N
+      + 2 * (∑ j ∈ T, c i j ^ 2) * ‖ψ‖ ^ 2 := by
     intro i
-    have h1 := norm_sq_sum_a_le M Sᶜ (c i) ψ
-    have h2 := norm_sq_sum_adag M Sᶜ (c i) ψ
-    have h3 : ‖B i‖ ^ 2 ≤ 2 * ‖∑ j ∈ Sᶜ, (c i j : ℂ) • M.a j ψ‖ ^ 2
-        + 2 * ‖∑ j ∈ Sᶜ, (c i j : ℂ) • M.adag j ψ‖ ^ 2 := by
-      have h4 := parallelogram_law_with_norm ℂ (∑ j ∈ Sᶜ, (c i j : ℂ) • M.a j ψ)
-        (∑ j ∈ Sᶜ, (c i j : ℂ) • M.adag j ψ)
-      have h5 := sq_nonneg ‖∑ j ∈ Sᶜ, (c i j : ℂ) • M.a j ψ
-        + ∑ j ∈ Sᶜ, (c i j : ℂ) • M.adag j ψ‖
+    have h1 := norm_sq_sum_a_le M T (c i) ψ
+    have h2 := norm_sq_sum_adag M T (c i) ψ
+    have h3 : ‖B i‖ ^ 2 ≤ 2 * ‖∑ j ∈ T, (c i j : ℂ) • M.a j ψ‖ ^ 2
+        + 2 * ‖∑ j ∈ T, (c i j : ℂ) • M.adag j ψ‖ ^ 2 := by
+      have h4 := parallelogram_law_with_norm ℂ (∑ j ∈ T, (c i j : ℂ) • M.a j ψ)
+        (∑ j ∈ T, (c i j : ℂ) • M.adag j ψ)
+      have h5 := sq_nonneg ‖∑ j ∈ T, (c i j : ℂ) • M.a j ψ
+        + ∑ j ∈ T, (c i j : ℂ) • M.adag j ψ‖
       simp only [hB]
       linarith
     rw [h2] at h3
@@ -207,44 +234,44 @@ theorem lieb_yamazaki {m : ℝ} (hm : 0 < m) {ω v : κ → ℝ} (S : Finset κ)
       have := hm.ne'
       field_simp
     linarith
+  change -((∑ i, ‖p i‖ ^ 2) / (2 * m)) - 8 * m * C * N - 4 * m * C * ‖ψ‖ ^ 2
+    ≤ 2 * ∑ j ∈ T, v j * (⟪ψ, M.a j ψ⟫_ℂ).re
+  rw [← hcoupling]
+  refine le_trans ?_ (Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) =>
+    (show -(‖p i‖ ^ 2 / (2 * m)) - 2 * m * (4 * (∑ j ∈ T, c i j ^ 2) * N
+        + 2 * (∑ j ∈ T, c i j ^ 2) * ‖ψ‖ ^ 2) ≤ 2 * (⟪p i, B i⟫_ℂ).re from
+      le_trans (sub_le_sub_left (mul_le_mul_of_nonneg_left (hBsq i) (by positivity)) _)
+        (hyoung i)))
+  refine le_of_eq ?_
+  have e : ∀ i, -(‖p i‖ ^ 2 / (2 * m)) - 2 * m * (4 * (∑ j ∈ T, c i j ^ 2) * N
+        + 2 * (∑ j ∈ T, c i j ^ 2) * ‖ψ‖ ^ 2)
+      = -(‖p i‖ ^ 2 / (2 * m)) - 8 * m * (∑ j ∈ T, c i j ^ 2) * N
+        - 4 * m * (∑ j ∈ T, c i j ^ 2) * ‖ψ‖ ^ 2 := fun i => by ring
+  simp only [e, Finset.sum_sub_distrib, Finset.sum_neg_distrib, ← Finset.sum_div,
+    ← Finset.sum_mul, ← Finset.mul_sum, hcC]
+
+/-- **The bound of Lieb and Yamazaki.** For every set `S` of modes such that the other modes have
+`k_j ≠ 0` and `8 m C ≤ ω_j`, where `C = ∑_{j ∉ S} v_j²/k_j²`, the energy at any total momentum is
+at least `-∑_{j ∈ S} v_j²/ω_j - 4 m C`. -/
+theorem lieb_yamazaki {m : ℝ} (hm : 0 < m) {ω v : κ → ℝ} (S : Finset κ) (hS : ∀ j ∈ S, 0 < ω j)
+    (hk : ∀ j ∉ S, k j ≠ 0) (hC : ∀ j ∉ S, 8 * m * (∑ l ∈ Sᶜ, v l ^ 2 / ‖k l‖ ^ 2) ≤ ω j)
+    (P : EuclideanSpace ℝ ι) (ψ : D) :
+    -(∑ j ∈ S, v j ^ 2 / ω j + 4 * m * ∑ j ∈ Sᶜ, v j ^ 2 / ‖k j‖ ^ 2) * ‖ψ‖ ^ 2
+      ≤ M.polaronEnergy k m ω v P ψ := by
+  set C : ℝ := ∑ j ∈ Sᶜ, v j ^ 2 / ‖k j‖ ^ 2 with hCdef
+  set N : ℝ := ∑ j ∈ Sᶜ, ‖M.a j ψ‖ ^ 2 with hN
+  set p : ι → D := fun i => M.electronMomentum k P i ψ with hp
+  -- the coupling to the modes outside `S`
   have hkin : -((∑ i, ‖p i‖ ^ 2) / (2 * m)) - 8 * m * C * N - 4 * m * C * ‖ψ‖ ^ 2
-      ≤ 2 * ∑ j ∈ Sᶜ, v j * (⟪ψ, M.a j ψ⟫_ℂ).re := by
-    rw [← hcoupling]
-    refine le_trans ?_ (Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) =>
-      (show -(‖p i‖ ^ 2 / (2 * m)) - 2 * m * (4 * (∑ j ∈ Sᶜ, c i j ^ 2) * N
-          + 2 * (∑ j ∈ Sᶜ, c i j ^ 2) * ‖ψ‖ ^ 2) ≤ 2 * (⟪p i, B i⟫_ℂ).re from
-        le_trans (sub_le_sub_left (mul_le_mul_of_nonneg_left (hBsq i) (by positivity)) _)
-          (hyoung i)))
-    refine le_of_eq ?_
-    have e : ∀ i, -(‖p i‖ ^ 2 / (2 * m)) - 2 * m * (4 * (∑ j ∈ Sᶜ, c i j ^ 2) * N
-          + 2 * (∑ j ∈ Sᶜ, c i j ^ 2) * ‖ψ‖ ^ 2)
-        = -(‖p i‖ ^ 2 / (2 * m)) - 8 * m * (∑ j ∈ Sᶜ, c i j ^ 2) * N
-          - 4 * m * (∑ j ∈ Sᶜ, c i j ^ 2) * ‖ψ‖ ^ 2 := fun i => by ring
-    simp only [e, Finset.sum_sub_distrib, Finset.sum_neg_distrib, ← Finset.sum_div,
-      ← Finset.sum_mul, ← Finset.mul_sum, hcC]
+      ≤ 2 * ∑ j ∈ Sᶜ, v j * (⟪ψ, M.a j ψ⟫_ℂ).re :=
+    M.neg_kinetic_sub_le_coupling k hm v Sᶜ (fun j hj => hk j (Finset.mem_compl.1 hj)) P ψ
   -- the modes in `S`
   have hSpart : -(∑ j ∈ S, v j ^ 2 / ω j) * ‖ψ‖ ^ 2
       ≤ ∑ j ∈ S, (ω j * ‖M.a j ψ‖ ^ 2 + 2 * (v j * (⟪ψ, M.a j ψ⟫_ℂ).re)) := by
     rw [neg_mul, Finset.sum_mul, ← Finset.sum_neg_distrib]
     refine Finset.sum_le_sum fun j hj => ?_
-    have h0 := hS j hj
-    have h1 : -(‖ψ‖ * ‖M.a j ψ‖) ≤ (⟪ψ, M.a j ψ⟫_ℂ).re ∧
-        (⟪ψ, M.a j ψ⟫_ℂ).re ≤ ‖ψ‖ * ‖M.a j ψ‖ := by
-      have h := (Complex.abs_re_le_norm _).trans (norm_inner_le_norm (𝕜 := ℂ) ψ (M.a j ψ))
-      exact abs_le.1 h
-    have h2 : -(|v j| * ‖ψ‖ * ‖M.a j ψ‖) ≤ v j * (⟪ψ, M.a j ψ⟫_ℂ).re := by
-      have h := (Complex.abs_re_le_norm _).trans (norm_inner_le_norm (𝕜 := ℂ) ψ (M.a j ψ))
-      have h' := mul_le_mul_of_nonneg_left h (abs_nonneg (v j))
-      rw [← abs_mul, ← mul_assoc] at h'
-      exact (abs_le.1 h').1
-    have h3 : 0 ≤ (ω j * ‖M.a j ψ‖ - |v j| * ‖ψ‖) ^ 2 / ω j := div_nonneg (sq_nonneg _) h0.le
-    have h4 : (ω j * ‖M.a j ψ‖ - |v j| * ‖ψ‖) ^ 2 / ω j
-        = ω j * ‖M.a j ψ‖ ^ 2 - 2 * (|v j| * ‖ψ‖ * ‖M.a j ψ‖) + v j ^ 2 / ω j * ‖ψ‖ ^ 2 := by
-      have := h0.ne'
-      rw [← sq_abs (v j)]
-      field_simp
-      ring
-    linarith
+    rw [← neg_mul]
+    exact neg_sq_div_mul_le _ _ (hS j hj) _
   -- the number of quanta outside `S`
   have hNpart : 8 * m * C * N ≤ ∑ j ∈ Sᶜ, ω j * ‖M.a j ψ‖ ^ 2 := by
     rw [hN, Finset.mul_sum]
