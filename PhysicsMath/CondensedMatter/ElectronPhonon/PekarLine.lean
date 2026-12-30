@@ -156,77 +156,91 @@ private theorem abs_two_mul_cumulative_sub_one_le (x : ℝ) : |2 * cumulative φ
 private theorem continuous_cumulative : Continuous (cumulative φ) :=
   continuous_iff_continuousAt.2 fun x => (h.hasDerivAt_cumulative x).continuousAt
 
+private theorem continuous_two_mul_cumulative_sub_one :
+    Continuous fun x => 2 * cumulative φ x - 1 :=
+  (continuous_const.mul h.continuous_cumulative).sub continuous_const
+
+private theorem integrable_cumulative_mul_deriv :
+    Integrable fun x => (2 * cumulative φ x - 1) * (2 * φ x * deriv φ x) := by
+  have h0 : Integrable fun x => 2 * φ x * deriv φ x := by
+    refine (h.integrable_sq.add h.integrable_deriv_sq).mono'
+      ((continuous_const.mul h.continuous).mul h.continuous_deriv).aestronglyMeasurable
+      (ae_of_all _ fun x => ?_)
+    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_two]
+    have h1 := two_mul_le_add_sq |φ x| |deriv φ x|
+    rwa [sq_abs, sq_abs] at h1
+  exact h0.bdd_mul h.continuous_two_mul_cumulative_sub_one.aestronglyMeasurable
+    (ae_of_all _ h.abs_two_mul_cumulative_sub_one_le)
+
+private theorem integrable_sq_cumulative_mul_sq :
+    Integrable fun x => (2 * cumulative φ x - 1) ^ 2 * φ x ^ 2 := by
+  refine h.integrable_sq.bdd_mul (c := 1)
+    (h.continuous_two_mul_cumulative_sub_one.pow 2).aestronglyMeasurable
+    (ae_of_all _ fun x => ?_)
+  rw [norm_pow]
+  exact pow_le_one₀ (norm_nonneg _) (h.abs_two_mul_cumulative_sub_one_le x)
+
+/-- The cross term, by parts: `∫ (2F - 1) (φ²)' = -2 ∫ φ⁴`. -/
+private theorem integral_cumulative_mul_deriv :
+    ∫ x, (2 * cumulative φ x - 1) * (2 * φ x * deriv φ x) = -(2 * ∫ x, φ x ^ 4) := by
+  have d : ∀ x, HasDerivAt (fun y => (2 * cumulative φ y - 1) * φ y ^ 2)
+      (2 * φ x ^ 4 + (2 * cumulative φ x - 1) * (2 * φ x * deriv φ x)) x := by
+    intro x
+    refine ((((h.hasDerivAt_cumulative x).const_mul 2).sub_const 1).mul
+      ((h.hasDerivAt x).pow 2)).congr_deriv ?_
+    simp only [Pi.pow_apply]
+    push_cast
+    ring
+  have hb : ∀ l : Filter ℝ, Tendsto φ l (𝓝 0) →
+      Tendsto (fun y => (2 * cumulative φ y - 1) * φ y ^ 2) l (𝓝 0) := by
+    intro l hl
+    refine bdd_le_mul_tendsto_zero' 1
+      (Eventually.of_forall h.abs_two_mul_cumulative_sub_one_le) ?_
+    simpa using hl.pow 2
+  have h4 := h.integrable_pow_four.const_mul 2
+  have h1 := integral_of_hasDerivAt_of_tendsto d (h4.add h.integrable_cumulative_mul_deriv)
+    (hb _ h.tendsto_atBot) (hb _ h.tendsto_atTop)
+  rw [integral_add h4 h.integrable_cumulative_mul_deriv, integral_const_mul, sub_zero] at h1
+  linarith
+
+/-- `∫ (2F - 1)² F' = 1/3`. -/
+private theorem integral_sq_cumulative_mul_sq :
+    ∫ x, (2 * cumulative φ x - 1) ^ 2 * φ x ^ 2 = 1 / 3 := by
+  have d : ∀ x, HasDerivAt (fun y => (2 * cumulative φ y - 1) ^ 3 / 6)
+      ((2 * cumulative φ x - 1) ^ 2 * φ x ^ 2) x := by
+    intro x
+    refine (((((h.hasDerivAt_cumulative x).const_mul 2).sub_const 1).pow 3).div_const
+      6).congr_deriv ?_
+    push_cast
+    ring
+  have hb : ∀ (l : Filter ℝ) (c : ℝ), Tendsto (cumulative φ) l (𝓝 c) →
+      Tendsto (fun y => (2 * cumulative φ y - 1) ^ 3 / 6) l (𝓝 ((2 * c - 1) ^ 3 / 6)) :=
+    fun l c hl => (((hl.const_mul 2).sub_const 1).pow 3).div_const 6
+  rw [integral_of_hasDerivAt_of_tendsto d h.integrable_sq_cumulative_mul_sq
+    (hb _ _ h.tendsto_cumulative_atBot) (hb _ _ h.tendsto_cumulative_atTop)]
+  norm_num
+
 /-- `∫ (φ' + (g/2)(2F - 1)φ)² = ∫ φ'² - g ∫ φ⁴ + g²/12`. -/
 private theorem integral_square (g : ℝ) :
     Integrable (fun x => (deriv φ x + g / 2 * (2 * cumulative φ x - 1) * φ x) ^ 2) ∧
       ∫ x, (deriv φ x + g / 2 * (2 * cumulative φ x - 1) * φ x) ^ 2
         = (∫ x, deriv φ x ^ 2) - g * (∫ x, φ x ^ 4) + g ^ 2 / 12 := by
-  set W : ℝ → ℝ := fun x => 2 * cumulative φ x - 1 with hW
-  have hWc : Continuous W := (continuous_const.mul h.continuous_cumulative).sub continuous_const
-  have hWb : ∀ x, ‖W x‖ ≤ 1 := fun x => h.abs_two_mul_cumulative_sub_one_le x
-  have hcross : Integrable fun x => W x * (2 * φ x * deriv φ x) := by
-    have h0 : Integrable fun x => 2 * φ x * deriv φ x := by
-      refine (h.integrable_sq.add h.integrable_deriv_sq).mono'
-        ((continuous_const.mul h.continuous).mul h.continuous_deriv).aestronglyMeasurable
-        (ae_of_all _ fun x => ?_)
-      rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_two]
-      have h1 := two_mul_le_add_sq |φ x| |deriv φ x|
-      rwa [sq_abs, sq_abs] at h1
-    exact h0.bdd_mul hWc.aestronglyMeasurable (ae_of_all _ hWb)
-  have hthird : Integrable fun x => W x ^ 2 * φ x ^ 2 := by
-    refine h.integrable_sq.bdd_mul (c := 1) (hWc.pow 2).aestronglyMeasurable
-      (ae_of_all _ fun x => ?_)
-    rw [norm_pow]
-    exact pow_le_one₀ (norm_nonneg _) (hWb x)
-  have h4 := h.integrable_pow_four
-  have d1 : ∀ x, HasDerivAt (fun y => W y * φ y ^ 2)
-      (2 * φ x ^ 4 + W x * (2 * φ x * deriv φ x)) x := by
-    intro x
-    refine ((((h.hasDerivAt_cumulative x).const_mul 2).sub_const 1).mul
-      ((h.hasDerivAt x).pow 2)).congr_deriv ?_
-    simp only [hW, Pi.pow_apply]
-    push_cast
-    ring
-  have i1 : ∫ x, W x * (2 * φ x * deriv φ x) = -(2 * ∫ x, φ x ^ 4) := by
-    have hb : ∀ l : Filter ℝ, Tendsto φ l (𝓝 0) → Tendsto (fun y => W y * φ y ^ 2) l (𝓝 0) := by
-      intro l hl
-      refine bdd_le_mul_tendsto_zero' 1 (Eventually.of_forall fun x => hWb x) ?_
-      simpa using hl.pow 2
-    have h1 := integral_of_hasDerivAt_of_tendsto d1 ((h4.const_mul 2).add hcross)
-      (hb _ h.tendsto_atBot) (hb _ h.tendsto_atTop)
-    rw [integral_add (h4.const_mul 2) hcross, integral_const_mul, sub_zero] at h1
-    linarith
-  have d2 : ∀ x, HasDerivAt (fun y => W y ^ 3 / 6) (W x ^ 2 * φ x ^ 2) x := by
-    intro x
-    refine (((((h.hasDerivAt_cumulative x).const_mul 2).sub_const 1).pow 3).div_const
-      6).congr_deriv ?_
-    simp only [hW]
-    push_cast
-    ring
-  have i2 : ∫ x, W x ^ 2 * φ x ^ 2 = 1 / 3 := by
-    have hb : ∀ (l : Filter ℝ) (c : ℝ), Tendsto (cumulative φ) l (𝓝 c) →
-        Tendsto (fun y => W y ^ 3 / 6) l (𝓝 ((2 * c - 1) ^ 3 / 6)) := fun l c hl =>
-      (((hl.const_mul 2).sub_const 1).pow 3).div_const 6
-    have h1 := integral_of_hasDerivAt_of_tendsto d2 hthird (hb _ _ h.tendsto_cumulative_atBot)
-      (hb _ _ h.tendsto_cumulative_atTop)
-    rw [h1]
-    norm_num
-  have e : (fun x => (deriv φ x + g / 2 * W x * φ x) ^ 2)
-      = fun x => deriv φ x ^ 2 + g / 2 * (W x * (2 * φ x * deriv φ x))
-        + g ^ 2 / 4 * (W x ^ 2 * φ x ^ 2) := by
+  have e : (fun x => (deriv φ x + g / 2 * (2 * cumulative φ x - 1) * φ x) ^ 2)
+      = fun x => deriv φ x ^ 2
+        + g / 2 * ((2 * cumulative φ x - 1) * (2 * φ x * deriv φ x))
+        + g ^ 2 / 4 * ((2 * cumulative φ x - 1) ^ 2 * φ x ^ 2) := by
     funext x
     ring
-  have h12 : Integrable fun x => deriv φ x ^ 2 + g / 2 * (W x * (2 * φ x * deriv φ x)) :=
-    h.integrable_deriv_sq.add (hcross.const_mul _)
-  refine ⟨?_, ?_⟩
-  · change Integrable fun x => (deriv φ x + g / 2 * W x * φ x) ^ 2
-    rw [e]
-    exact h12.add (hthird.const_mul _)
-  · change ∫ x, (deriv φ x + g / 2 * W x * φ x) ^ 2 = _
-    rw [e, integral_add h12 (hthird.const_mul _),
-      integral_add h.integrable_deriv_sq (hcross.const_mul _), integral_const_mul,
-      integral_const_mul, i1, i2]
-    ring
+  have h1 := h.integrable_cumulative_mul_deriv.const_mul (g / 2)
+  have h2 := h.integrable_sq_cumulative_mul_sq.const_mul (g ^ 2 / 4)
+  have h12 : Integrable fun x => deriv φ x ^ 2
+      + g / 2 * ((2 * cumulative φ x - 1) * (2 * φ x * deriv φ x)) :=
+    h.integrable_deriv_sq.add h1
+  rw [e]
+  refine ⟨h12.add h2, ?_⟩
+  rw [integral_add h12 h2, integral_add h.integrable_deriv_sq h1, integral_const_mul,
+    integral_const_mul, h.integral_cumulative_mul_deriv, h.integral_sq_cumulative_mul_sq]
+  ring
 
 end IsLineState
 

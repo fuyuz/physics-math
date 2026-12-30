@@ -91,37 +91,20 @@ private theorem iteratedDeriv_line (x e : EuclideanSpace ℝ ι) (c : ℂ) :
 /-- The vector `H F (x)` for a product state. -/
 private noncomputable def actionVector (χ : rapidStates κ) (x : EuclideanSpace ℝ ι) :
     rapidStates κ :=
-  (φ x : ℂ) • (∑ j, (ω j : ℂ) • raiseState j (lowerState j χ)
-      + ∑ j, (v j : ℂ) • (Complex.exp ((⟪k j, x⟫_ℝ : ℝ) * Complex.I) • lowerState j χ
-        + Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I) • raiseState j χ))
+  (φ x : ℂ) • (numberModes κ).linearHamiltonian ω
+      (fun j => (v j : ℂ) * Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I)) χ
     - (2⁻¹ * ∑ i, (secondDeriv φ (EuclideanSpace.single i 1) x : ℂ)) • χ
 
 private theorem froehlichAction_positionProduct (χ : rapidStates κ) (x : EuclideanSpace ℝ ι)
     (n : κ → ℕ) :
     froehlichAction k 1 ω v (positionProduct φ χ) x n
       = (actionVector k ω v φ χ x : lp (fun _ : κ → ℕ => ℂ) 2) n := by
-  let ev : rapidStates κ →ₗ[ℂ] ℂ :=
-    { toFun := fun χ => (χ : lp (fun _ : κ → ℕ => ℂ) 2) n
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl }
-  have hev : ∀ χ : rapidStates κ, (χ : lp (fun _ : κ → ℕ => ℂ) 2) n = ev χ := fun _ => rfl
-  have hk : ∀ s : ℝ, ∀ y, ev (positionProduct φ χ y) = (φ y : ℂ) * ev χ := fun _ y => by
-    rw [positionProduct, map_smul, smul_eq_mul]
-  simp only [froehlichAction, hev, iteratedDeriv_line, actionVector, positionProduct, map_sub,
-    map_smul, map_add, map_sum, smul_eq_mul, ← Finset.sum_mul]
-  have e1 : ∑ j, (ω j : ℂ) * ((φ x : ℂ) * ev (raiseState j (lowerState j χ)))
-      = (φ x : ℂ) * ∑ j, (ω j : ℂ) * ev (raiseState j (lowerState j χ)) := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ => by ring
-  have e2 : ∑ j, (v j : ℂ) * (Complex.exp ((⟪k j, x⟫_ℝ : ℝ) * Complex.I)
-          * ((φ x : ℂ) * ev (lowerState j χ))
-        + Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I) * ((φ x : ℂ) * ev (raiseState j χ)))
-      = (φ x : ℂ) * ∑ j, (v j : ℂ) * (Complex.exp ((⟪k j, x⟫_ℝ : ℝ) * Complex.I)
-          * ev (lowerState j χ)
-        + Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I) * ev (raiseState j χ)) := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ => by ring
-  rw [e1, e2]
+  have hk : ∀ y, (positionProduct φ χ y : lp (fun _ : κ → ℕ => ℂ) 2) n
+      = (φ y : ℂ) * (χ : lp (fun _ : κ → ℕ => ℂ) 2) n := fun _ => rfl
+  rw [froehlichAction_eq, ← rapidComponent_apply n (actionVector _ _ _ _ _ _)]
+  simp only [hk, iteratedDeriv_line, ← Finset.sum_mul]
+  rw [actionVector, positionProduct]
+  simp only [map_sub, map_smul, smul_eq_mul, rapidComponent_apply]
   push_cast
   ring
 
@@ -142,52 +125,40 @@ private theorem tsum_positionProduct (χ : rapidStates κ) (x : EuclideanSpace �
     rw [Submodule.coe_inner, lp.inner_eq_tsum]
     refine tsum_congr fun n => ?_
     rw [froehlichAction_positionProduct, RCLike.inner_apply, mul_comm]
-  have hn : ∀ j, ⟪χ, raiseState j (lowerState j χ)⟫_ℂ = ((‖lowerState j χ‖ ^ 2 : ℝ) : ℂ) := by
-    intro j
-    have h := (numberModes κ).inner_adag_right j χ (lowerState j χ)
-    refine h.trans ?_
-    rw [Complex.ofReal_pow]
-    exact inner_self_eq_norm_sq_to_K _
-  have ha : ∀ j, ⟪χ, raiseState j χ⟫_ℂ = conj ⟪χ, lowerState j χ⟫_ℂ := by
-    intro j
-    rw [inner_conj_symm]
-    exact (numberModes κ).inner_adag_right j χ χ
-  have he : ∀ j, conj (Complex.exp ((⟪k j, x⟫_ℝ : ℝ) * Complex.I))
-      = Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I) := by
+  have he : ∀ j, conj (Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I))
+      = Complex.exp ((⟪k j, x⟫_ℝ : ℝ) * Complex.I) := by
     intro j
     rw [← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I, Complex.ofReal_neg,
-      neg_mul, mul_neg]
+      neg_mul_neg]
   have hχ : ⟪χ, χ⟫_ℂ = ((‖χ‖ ^ 2 : ℝ) : ℂ) := by
     rw [Complex.ofReal_pow]
     exact inner_self_eq_norm_sq_to_K _
-  have hl : ∀ (c : ℂ) (a b : rapidStates κ), ⟪c • a, b⟫_ℂ = conj c * ⟪a, b⟫_ℂ := by
-    intro c a b
-    rw [Submodule.coe_inner, Submodule.coe_smul, inner_smul_left, ← Submodule.coe_inner]
-  have hr : ∀ (c : ℂ) (a b : rapidStates κ), ⟪a, c • b⟫_ℂ = c * ⟪a, b⟫_ℂ := by
-    intro c a b
-    rw [Submodule.coe_inner, Submodule.coe_smul, inner_smul_right, ← Submodule.coe_inner]
-  rw [h1, positionProduct, actionVector, hl, Complex.conj_ofReal, inner_sub_right,
-    hr, hr, inner_add_right, inner_sum, inner_sum, hχ]
-  simp only [hr, inner_add_right, hn, ha]
-  have eω : ∑ j, ((ω j * ‖lowerState j χ‖ ^ 2 : ℝ) : ℂ)
-      = ∑ j, (ω j : ℂ) * ((‖lowerState j χ‖ ^ 2 : ℝ) : ℂ) :=
-    Finset.sum_congr rfl fun j _ => Complex.ofReal_mul _ _
-  have ev : ∑ j, (v j : ℂ) * (((φ x ^ 2 : ℝ) : ℂ)
+  have hinner : ⟪positionProduct φ χ x, actionVector k ω v φ χ x⟫_ℂ
+      = (φ x : ℂ) * ((φ x : ℂ) * ⟪χ, (numberModes κ).linearHamiltonian ω
+            (fun j => (v j : ℂ) * Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I)) χ⟫_ℂ
+          - 2⁻¹ * (∑ i, (secondDeriv φ (EuclideanSpace.single i 1) x : ℂ)) * ⟪χ, χ⟫_ℂ) := by
+    simp only [positionProduct, actionVector, Submodule.coe_inner, Submodule.coe_smul,
+      inner_smul_left, inner_sub_right, inner_smul_right, Complex.conj_ofReal]
+    ring
+  have hv : ∑ j, (v j : ℂ) * (((φ x ^ 2 : ℝ) : ℂ)
           * Complex.exp ((⟪k j, x⟫_ℝ : ℝ) * Complex.I) * ⟪χ, lowerState j χ⟫_ℂ
         + conj (((φ x ^ 2 : ℝ) : ℂ) * Complex.exp ((⟪k j, x⟫_ℝ : ℝ) * Complex.I)
           * ⟪χ, lowerState j χ⟫_ℂ))
-      = ((φ x ^ 2 : ℝ) : ℂ) * ∑ j, (v j : ℂ) * (Complex.exp ((⟪k j, x⟫_ℝ : ℝ) * Complex.I)
-          * ⟪χ, lowerState j χ⟫_ℂ
-        + Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I) * conj ⟪χ, lowerState j χ⟫_ℂ) := by
-    rw [Finset.mul_sum]
+      = ((φ x ^ 2 : ℝ) : ℂ) * ((2 * ∑ j, (conj ((v j : ℂ)
+          * Complex.exp ((-⟪k j, x⟫_ℝ : ℝ) * Complex.I)) * ⟪χ, lowerState j χ⟫_ℂ).re : ℝ) : ℂ) := by
+    rw [Finset.mul_sum, Complex.ofReal_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [map_mul, map_mul, Complex.conj_ofReal, he]
+    rw [map_mul (starRingEnd ℂ) (v j : ℂ), Complex.conj_ofReal, he, mul_assoc (v j : ℂ),
+      Complex.re_ofReal_mul, mul_assoc ((φ x ^ 2 : ℝ) : ℂ), map_mul (starRingEnd ℂ)
+        ((φ x ^ 2 : ℝ) : ℂ), Complex.conj_ofReal, ← mul_add, Complex.add_conj]
+    push_cast
     ring
+  have ha : (numberModes κ).a = lowerState := rfl
   have eD : ∑ i, ((φ x * secondDeriv φ (EuclideanSpace.single i 1) x : ℝ) : ℂ)
       = (φ x : ℂ) * ∑ i, (secondDeriv φ (EuclideanSpace.single i 1) x : ℂ) := by
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ => Complex.ofReal_mul _ _
-  rw [eω, ev, eD]
+  rw [h1, hinner, hv, eD, hχ, BosonModes.inner_linearHamiltonian, ha, ← Complex.ofReal_sum]
   push_cast
   ring
 
