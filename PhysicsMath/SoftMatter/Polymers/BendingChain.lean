@@ -120,11 +120,6 @@ private theorem bondWeight_snoc (x : ℝ) (t : Fin (n + 1) → Space3) (s : Spac
     rw [Fin.snoc_castSucc, Fin.succ_castSucc, Fin.snoc_castSucc]
   · rw [Fin.snoc_castSucc, Fin.succ_last, Fin.snoc_last, dotProduct_comm]
 
-private theorem ae_unit (N : ℕ) : ∀ᵐ t ∂chainMeasure N, ∀ i, t i ⬝ᵥ t i = 1 :=
-  eventually_all.2 fun i =>
-    (Measure.tendsto_eval_ae_ae (μ := fun _ : Fin N => sphereMeasure 3) (i := i)).eventually
-      (ae_dotProduct_self_eq_one (d := 3))
-
 /-- The integral of the weight times a function of all links but the last one. -/
 private theorem integral_bondWeight_castSucc (x : ℝ) {A : (Fin (n + 1) → Space3) → ℝ}
     (hA : Continuous A) :
@@ -137,7 +132,7 @@ private theorem integral_bondWeight_castSucc (x : ℝ) {A : (Fin (n + 1) → Spa
     h1.mul h2
   rw [integral_chain_succ h3, ← integral_const_mul]
   refine integral_congr_ae ?_
-  filter_upwards [ae_unit (n + 1)] with t ht
+  filter_upwards [ae_dotProduct_self_chain (n + 1)] with t ht
   simp only [bondWeight_snoc, Fin.init_snoc]
   rw [integral_mul_const, integral_const_mul, integral_sphere_exp (ht _)]
   ring
@@ -169,7 +164,7 @@ private theorem integral_bondWeight_dotProduct (x : ℝ) :
     intro m i
     rw [← integral_bondWeight]
     refine integral_congr_ae ?_
-    filter_upwards [ae_unit (m + 1)] with t ht
+    filter_upwards [ae_dotProduct_self_chain (m + 1)] with t ht
     rw [ht i, mul_one]
   induction n with
   | zero =>
@@ -199,7 +194,7 @@ private theorem integral_bondWeight_dotProduct (x : ℝ) :
             * ∫ t, bondWeight x t * (t i ⬝ᵥ t (Fin.last n)) ∂chainMeasure (n + 1) := by
         rw [integral_chain_succ h1, ← integral_const_mul]
         refine integral_congr_ae ?_
-        filter_upwards [ae_unit (n + 1)] with t ht
+        filter_upwards [ae_dotProduct_self_chain (n + 1)] with t ht
         simp only [bondWeight_snoc, Fin.snoc_castSucc, Fin.snoc_last, mul_assoc,
           integral_const_mul]
         simp only [dotProduct_comm (t i)]
@@ -249,12 +244,6 @@ theorem meanSquare_bending (ℓ T κ : ℝ) (n : ℕ) :
     fun_prop
   have hc : ∀ i j : Fin (n + 1), Continuous fun t : Fin (n + 1) → Space3 => t i ⬝ᵥ t j :=
     fun i j => by unfold dotProduct; fun_prop
-  have hsq : ∀ t : Fin (n + 1) → Space3, endToEnd ℓ t ⬝ᵥ endToEnd ℓ t
-      = ℓ ^ 2 * ∑ i, ∑ j, t i ⬝ᵥ t j := by
-    intro t
-    rw [endToEnd, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, sum_dotProduct,
-      ← mul_assoc, ← sq]
-    simp only [dotProduct_sum]
   have hsum : bendingMean n T κ (fun t => endToEnd ℓ t ⬝ᵥ endToEnd ℓ t)
       = ℓ ^ 2 * ∑ i, ∑ j, bendingMean n T κ (fun t => t i ⬝ᵥ t j) := by
     have h : ∀ t : Fin (n + 1) → Space3,
@@ -262,7 +251,7 @@ theorem meanSquare_bending (ℓ T κ : ℝ) (n : ℕ) :
           * (endToEnd ℓ t ⬝ᵥ endToEnd ℓ t)
         = ℓ ^ 2 * ∑ i, ∑ j, gibbsDensity (chainMeasure (n + 1)) (bendingEnergy κ) T⁻¹ t
           * (t i ⬝ᵥ t j) := fun t => by
-      simp only [hsq, ← Finset.mul_sum]
+      simp only [endToEnd_dotProduct_self, ← Finset.mul_sum]
       ring
     simp only [bendingMean, expectation, h, integral_const_mul]
     congr 1
@@ -279,14 +268,7 @@ theorem tendsto_meanSquare_bending_div (ℓ T κ : ℝ) :
       atTop (𝓝 (ℓ ^ 2 * ((1 + langevin (κ / T)) / (1 - langevin (κ / T))))) := by
   set q := langevin (κ / T) with hq
   have hq1 : q < 1 := langevin_lt_one _
-  have hqm : -1 < q := by
-    -- `L` is odd
-    have hodd : ∀ x, langevin (-x) = -langevin x := fun x => by
-      simp only [langevin, cosh_neg, sinh_neg, inv_neg, div_neg]
-      ring
-    have := langevin_lt_one (-(κ / T))
-    rw [hodd, ← hq] at this
-    linarith
+  have hqm : -1 < q := neg_one_lt_langevin _
   have h0 : Tendsto (fun n : ℕ => (((n + 1 : ℕ) : ℝ))⁻¹) atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1))
   have hpow : Tendsto (fun n : ℕ => q ^ (n + 1)) atTop (𝓝 0) :=

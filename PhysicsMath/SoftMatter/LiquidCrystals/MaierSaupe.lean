@@ -99,11 +99,6 @@ theorem integrable_exp_quadraticForm (B : Matrix (Fin 3) (Fin 3) ℝ) :
     Integrable (fun n => exp (quadraticForm B n)) (sphereMeasure 3) :=
   integrable_sphereMeasure_of_continuous (by fun_prop)
 
-instance : NeZero (sphereMeasure 3) := by
-  refine ⟨Measure.measure_univ_ne_zero.1 ?_⟩
-  rw [sphereMeasure_three_univ]
-  exact (ENNReal.ofReal_pos.2 (by positivity)).ne'
-
 theorem momentIntegral_pos (B : Matrix (Fin 3) (Fin 3) ℝ) : 0 < momentIntegral B :=
   integral_exp_pos (integrable_exp_quadraticForm B)
 
@@ -340,11 +335,8 @@ theorem logMoment_le_add (B C : Matrix (Fin 3) (Fin 3) ℝ) :
 theorem continuous_logMoment : Continuous logMoment := by
   refine continuous_iff_continuousAt.2 fun C => ?_
   have hd : Filter.Tendsto (fun B => √(frobeniusSq (B - C))) (nhds C) (nhds 0) := by
-    have hc : Continuous fun B : Matrix (Fin 3) (Fin 3) ℝ => √(frobeniusSq (B - C)) := by
-      unfold frobeniusSq
-      simp only [Matrix.sub_apply]
-      exact (continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ =>
-        ((continuous_id.matrix_elem i j).sub continuous_const).pow 2).sqrt
+    have hc : Continuous fun B : Matrix (Fin 3) (Fin 3) ℝ => √(frobeniusSq (B - C)) :=
+      (continuous_frobeniusSq.comp (continuous_id.sub continuous_const)).sqrt
     have := hc.tendsto C
     rwa [sub_self, (frobeniusSq_eq_zero).2 rfl, sqrt_zero] at this
   have hsymm : ∀ B, √(frobeniusSq (C - B)) = √(frobeniusSq (B - C)) := fun B => by
@@ -358,18 +350,11 @@ theorem continuous_logMoment : Continuous logMoment := by
   exact ⟨by linarith, by linarith⟩
 
 theorem continuous_landau (J : ℝ) : Continuous (landau J) := by
-  refine Continuous.sub (Continuous.div_const ?_ _) continuous_logMoment
-  unfold frobeniusSq
-  exact continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ =>
-    (continuous_id.matrix_elem i j).pow 2
+  exact (continuous_frobeniusSq.div_const _).sub continuous_logMoment
 
 /-- The order parameters of bounded norm form a compact set. -/
 theorem isCompact_orderParameters (a b : ℝ) :
     IsCompact {B | IsOrderParameter B ∧ a ≤ frobeniusSq B ∧ frobeniusSq B ≤ b} := by
-  have hsq : Continuous (frobeniusSq : Matrix (Fin 3) (Fin 3) ℝ → ℝ) := by
-    unfold frobeniusSq
-    exact continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ =>
-      (continuous_id.matrix_elem i j).pow 2
   have hbox : IsCompact (Set.univ.pi fun _ : Fin 3 => Set.univ.pi fun _ : Fin 3 =>
       Set.Icc (-√b) (√b)) :=
     isCompact_univ_pi fun _ => isCompact_univ_pi fun _ => isCompact_Icc
@@ -383,7 +368,8 @@ theorem isCompact_orderParameters (a b : ℝ) :
     rw [h]
     exact ((isClosed_eq continuous_id.matrix_transpose continuous_id).inter
       (isClosed_eq continuous_id.matrix_trace continuous_const)).inter
-      ((isClosed_le continuous_const hsq).inter (isClosed_le hsq continuous_const))
+      ((isClosed_le continuous_const continuous_frobeniusSq).inter
+        (isClosed_le continuous_frobeniusSq continuous_const))
   · exact abs_le.1 ((abs_apply_le_sqrt_frobeniusSq B i j).trans (sqrt_le_sqrt hB.2.2))
 
 /-- `Φ_J` has a minimum on the order parameters. -/

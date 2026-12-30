@@ -77,6 +77,18 @@ noncomputable def chainMean (N : ℕ) (ℓ T : ℝ) (F : Space3) (A : (Fin N →
 noncomputable def extension (N : ℕ) (ℓ T : ℝ) (e : Space3) (f : ℝ) : ℝ :=
   chainMean N ℓ T (f • e) fun t => e ⬝ᵥ endToEnd ℓ t
 
+theorem endToEnd_dotProduct_self (ℓ : ℝ) (t : Fin N → Space3) :
+    endToEnd ℓ t ⬝ᵥ endToEnd ℓ t = ℓ ^ 2 * ∑ i, ∑ j, t i ⬝ᵥ t j := by
+  rw [endToEnd, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, sum_dotProduct,
+    ← mul_assoc, ← sq]
+  simp only [dotProduct_sum]
+
+/-- Almost every configuration consists of unit vectors. -/
+theorem ae_dotProduct_self_chain (N : ℕ) : ∀ᵐ t ∂chainMeasure N, ∀ i, t i ⬝ᵥ t i = 1 :=
+  Filter.eventually_all.2 fun i =>
+    (Measure.tendsto_eval_ae_ae (μ := fun _ : Fin N => sphereMeasure 3) (i := i)).eventually
+      (ae_dotProduct_self_eq_one (d := 3))
+
 theorem continuous_forceEnergy (ℓ : ℝ) (F : Space3) :
     Continuous (forceEnergy ℓ F : (Fin N → Space3) → ℝ) := by
   unfold forceEnergy endToEnd dotProduct
@@ -92,9 +104,7 @@ theorem isGibbsIntegrable_forceEnergy (ℓ β : ℝ) (F : Space3) :
 theorem neZero_chainMeasure (N : ℕ) : NeZero (chainMeasure N) := by
   refine ⟨Measure.measure_univ_ne_zero.1 ?_⟩
   rw [chainMeasure, Measure.pi_univ]
-  refine Finset.prod_ne_zero_iff.2 fun _ _ => ?_
-  rw [sphereMeasure_three_univ]
-  exact (ENNReal.ofReal_pos.2 (by positivity)).ne'
+  exact Finset.prod_ne_zero_iff.2 fun _ _ => Measure.measure_univ_ne_zero.2 (NeZero.ne _)
 
 /-- **The canonical density of the chain maximizes the entropy** at its mean energy. -/
 theorem isEquilibrium_chain (ℓ β : ℝ) (F : Space3) :
@@ -235,8 +245,7 @@ theorem meanSquare_endToEnd (N : ℕ) (ℓ T : ℝ) :
     split_ifs with h
     · subst h
       have h1 : ∀ᵐ t ∂chainMeasure N, t i ⬝ᵥ t i = 1 :=
-        (Measure.tendsto_eval_ae_ae (μ := fun _ : Fin N => sphereMeasure 3) (i := i)).eventually
-          (ae_dotProduct_self_eq_one (d := 3))
+        (ae_dotProduct_self_chain N).mono fun _ ht => ht i
       rw [integral_congr_ae (g := fun _ => (1 : ℝ)) h1,
         show (fun _ : Fin N → Space3 => (1 : ℝ)) = fun t => ∏ _ : Fin N, (1 : ℝ) by simp,
         chainMeasure, integral_fintype_prod_eq_pow (ι := Fin N) (f := fun _ : Space3 => (1 : ℝ)),
@@ -258,15 +267,10 @@ theorem meanSquare_endToEnd (N : ℕ) (ℓ T : ℝ) :
       simp only [dotProduct]
       rw [integral_finsetSum _ fun a _ => hi a]
       simp [h1]
-  have hsq : (fun t : Fin N → Space3 => endToEnd ℓ t ⬝ᵥ endToEnd ℓ t)
-      = fun t => ℓ ^ 2 * ∑ i, ∑ j, t i ⬝ᵥ t j := by
-    funext t
-    rw [endToEnd, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, sum_dotProduct,
-      ← mul_assoc, ← sq]
-    simp only [dotProduct_sum]
   have hc : ∀ i j : Fin N, Continuous fun t : Fin N → Space3 => t i ⬝ᵥ t j := fun i j => by
     unfold dotProduct; fun_prop
-  rw [hsq, chainMean_const_mul, chainMean_sum _ _ _ _ fun i => continuous_finsetSum _ fun j _ =>
+  simp only [endToEnd_dotProduct_self]
+  rw [chainMean_const_mul, chainMean_sum _ _ _ _ fun i => continuous_finsetSum _ fun j _ =>
     hc i j]
   simp only [chainMean_sum _ _ _ _ (hc _), hpair, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
     Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]

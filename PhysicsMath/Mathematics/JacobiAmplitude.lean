@@ -16,6 +16,8 @@ assumption is used.
 - `hasDerivAt_jacobiAm`: `am' = √(1 - k² sin² am)`
 - `ellipticF_pi`: `F(π) = 2 F(π/2)`
 - `log_le_ellipticF`: `F(π/2)` grows without bound as `k² → 1`
+- `continuousOn_ellipticF_modulus`, `pi_div_two_lt_ellipticF`: the quarter period `F(π/2)` as a
+  function of the modulus
 -/
 
 @[expose] public section
@@ -143,5 +145,31 @@ theorem log_le_ellipticF (hk : k ^ 2 < 1) :
     rw [add_div, div_self hε0.ne']
   rw [← h2, log_div (by positivity) hε0.ne']
   ring
+
+/-- The integral with the modulus zero. -/
+theorem ellipticF_zero_modulus (u : ℝ) : ellipticF 0 u = u := by
+  simp [ellipticF]
+
+/-- `k ↦ F(u, k)` is continuous below one. -/
+theorem continuousOn_ellipticF_modulus {b : ℝ} (hb : b < 1) (u : ℝ) :
+    ContinuousOn (fun k => ellipticF k u) (Icc 0 b) := by
+  refine continuousOn_iff_continuous_domRestrict.2 ?_
+  have h : Continuous ↿(fun (k : Icc (0 : ℝ) b) (ψ : ℝ) => (√(1 - (k : ℝ) ^ 2 * sin ψ ^ 2))⁻¹) := by
+    refine (by fun_prop : Continuous fun p : Icc (0 : ℝ) b × ℝ =>
+      √(1 - (p.1 : ℝ) ^ 2 * sin p.2 ^ 2)).inv₀ fun p => (sqrt_pos.2 (radicand_pos ?_ _)).ne'
+    exact pow_lt_one₀ p.1.2.1 (p.1.2.2.trans_lt hb) two_ne_zero
+  exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' h 0 u
+
+/-- The quarter period of a modulus `k ≠ 0` exceeds `π/2`. -/
+theorem pi_div_two_lt_ellipticF (hk0 : k ≠ 0) (hk : k ^ 2 < 1) :
+    π / 2 < ellipticF k (π / 2) := by
+  have hπ := pi_div_two_pos
+  have h := intervalIntegral.integral_lt_integral_of_continuousOn_of_le_of_exists_lt hπ
+    (continuousOn_const (c := (1 : ℝ))) (continuous_integrand hk).continuousOn
+    (fun ψ _ => one_le_integrand hk ψ)
+    ⟨π / 2, ⟨hπ.le, le_rfl⟩, (one_lt_inv₀ (sqrt_pos.2 (radicand_pos hk _))).2 (by
+      rw [sqrt_lt' one_pos, sin_pi_div_two]
+      linarith [sq_pos_of_ne_zero hk0])⟩
+  simpa [ellipticF] using h
 
 end PhysicsMath.Mathematics

@@ -228,21 +228,7 @@ theorem grandPotential_eq_of_no_triple (hV : volume Λ ≠ ⊤) (hR : 0 ≤ R')
     rw [Measure.real, volume_ball3 _ hR, ENNReal.toReal_ofReal (by positivity)]
   have hlens : ∀ i j, volume.real (ball3 (c j) R' ∩ ball3 (c i) R')
       = lensVolume R' (radius (c i - c j)) := fun i j => by
-    have h0 : 0 ≤ lensVolume R' (radius (c i - c j)) := by
-      unfold lensVolume
-      split_ifs with h
-      swap
-      · exact le_rfl
-      rcases hR.eq_or_lt with rfl | hR0
-      · simp
-      set r := radius (c i - c j)
-      have hr : 0 ≤ r := radius_nonneg _
-      have : 4 * π / 3 * R' ^ 3 * (1 - 3 * r / (4 * R') + r ^ 3 / (16 * R' ^ 3))
-          = π / 12 * ((2 * R' - r) ^ 2 * (4 * R' + r)) := by
-        field_simp
-        ring
-      rw [this]
-      exact mul_nonneg (by positivity) (mul_nonneg (sq_nonneg _) (by positivity))
+    have h0 := lensVolume_nonneg hR (radius_nonneg (c i - c j))
     rw [Measure.real, volume_ball3_inter _ _ hR, ENNReal.toReal_ofReal h0]
   have hfree : volume.real (freeRegion Λ R' c)
       = volume.real Λ - volume.real (⋃ k, ball3 (c k) R') := by
@@ -291,10 +277,7 @@ theorem strictMonoOn_depletionPotential (hT : 0 < T) (hz : 0 < z) (hR : 0 < R') 
   have hpoly : ∀ r ∈ Icc 0 (2 * R'),
       depletionPotential T z R' r = -(T * z) * (π / 12 * ((2 * R' - r) ^ 2 * (4 * R' + r))) := by
     intro r hr
-    rw [depletionPotential, lensVolume, ite_eq_left hr.2]
-    have := hR.ne'
-    field_simp
-    ring
+    rw [depletionPotential, lensVolume_eq_mul hR hr.2]
   intro a ha b hb hab
   rw [hpoly a ha, hpoly b hb]
   -- the difference is `(b - a) (12 R'² - (a² + ab + b²))`
@@ -314,9 +297,7 @@ theorem depletionPotential_neg (hT : 0 < T) (hz : 0 < z) {r : ℝ} (hr : 0 ≤ r
   have h2 := strictMonoOn_depletionPotential hT hz hR ⟨hr, h.le⟩
     ⟨by linarith, le_rfl⟩ h
   have h0 : depletionPotential T z R' (2 * R') = 0 := by
-    rw [depletionPotential, lensVolume, ite_eq_left le_rfl]
-    have := hR.ne'
-    field_simp
+    rw [depletionPotential, lensVolume_eq_mul hR le_rfl, sub_self]
     ring
   rwa [h0] at h2
 
