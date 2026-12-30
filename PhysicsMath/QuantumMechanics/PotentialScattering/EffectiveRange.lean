@@ -237,16 +237,12 @@ theorem bethe_formula {a k δ : ℝ} (h : P.IsScatteringLength a) (ha : a ≠ 0)
     rw [(P.sc_cc_eq hk.ne').2, mul_div_cancel_left₀ _ hk.ne']
   rw [eC] at ec
   obtain ⟨hc, hs0⟩ := P.sc_zero_of_isScatteringLength h
-  obtain ⟨-, ea⟩ := (P.isScatteringLength_iff).1 h
   set S0 := P.u 0 P.range - P.du 0 P.range * P.range with hS0
   have eS0 : S0 = -(P.du 0 P.range * a) := by rw [hS0, ← sc_zero, hs0]
   have hS00 : S0 ≠ 0 := by
     rw [eS0]
     exact neg_ne_zero.2 (mul_ne_zero hc ha)
-  have eu0 : P.u 0 P.range = P.du 0 P.range * (P.range - a) := by
-    rw [ea]
-    field_simp
-    ring
+  have eu0 := h.u_range_eq
   -- the integral of the two solutions
   have hu : k ^ 2 * ∫ r in (0 : ℝ)..P.range, P.u (k ^ 2) r / P.sinCoeff k * (P.u 0 r / S0)
       = (P.u (k ^ 2) P.range * P.du 0 P.range - P.du (k ^ 2) P.range * P.u 0 P.range)

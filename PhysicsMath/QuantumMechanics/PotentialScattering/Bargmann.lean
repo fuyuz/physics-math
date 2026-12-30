@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.LayerInequalities
 public import PhysicsMath.QuantumMechanics.PotentialScattering.BoundStates
 
 /-!
@@ -37,6 +38,37 @@ variable {P : ShortRangePotential}
 
 /-! ### Bargmann's condition -/
 
+/-- **The energy identity** of a solution of energy `-κ²` with `u(0) = 0`:
+`u(a) u'(a) = ∫₀^a (u'² + U u² + κ² u²) dr`. -/
+private theorem mul_du_eq_integral_energy (P : ShortRangePotential) {κ : ℝ} {v w : ℝ → ℝ}
+    (hs : IsSecondOrderSolution (fun r => P.extension r - -κ ^ 2) v w) (h0 : v 0 = 0) :
+    v P.range * w P.range
+      = (∫ r in (0 : ℝ)..P.range, w r ^ 2)
+        + (∫ r in (0 : ℝ)..P.range, P.extension r * v r ^ 2)
+        + κ ^ 2 * ∫ r in (0 : ℝ)..P.range, v r ^ 2 := by
+  have hW := P.continuous_extension
+  have hv := hs.continuous
+  have hw := hs.continuous_deriv
+  have c1 : Continuous fun r => w r ^ 2 + P.extension r * v r ^ 2 + κ ^ 2 * v r ^ 2 := by
+    fun_prop
+  have d : ∀ r, HasDerivAt (fun r => v r * w r)
+      (w r ^ 2 + P.extension r * v r ^ 2 + κ ^ 2 * v r ^ 2) r := fun r => by
+    have h2 := hs.hasDerivAt_deriv (hW.sub continuous_const) r
+    rw [smul_eq_mul] at h2
+    exact ((hs.hasDerivAt r).mul h2).congr_deriv (by ring)
+  have hi := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := P.range)
+    (fun r _ => d r) (c1.intervalIntegrable _ _)
+  have c2 : Continuous fun r => w r ^ 2 := by fun_prop
+  have c3 : Continuous fun r => P.extension r * v r ^ 2 := by fun_prop
+  have c4 : Continuous fun r => κ ^ 2 * v r ^ 2 := by fun_prop
+  rw [h0, zero_mul, sub_zero,
+    intervalIntegral.integral_add (f := fun r => w r ^ 2 + P.extension r * v r ^ 2)
+      ((c2.add c3).intervalIntegrable _ _) (c4.intervalIntegrable _ _),
+    intervalIntegral.integral_add (c2.intervalIntegrable _ _) (c3.intervalIntegrable _ _),
+    intervalIntegral.integral_const_mul] at hi
+  exact hi.symm
+
+
 /-- **Bargmann's condition**: if `∫₀^a r U₋(r) dr ≤ 1`, there is no bound s-state. -/
 theorem not_isBoundState_of_bargmann
     (h : ∫ r in (0 : ℝ)..P.range, r * max (-P.U r) 0 ≤ 1) (κ : ℝ) : ¬P.IsBoundState κ := by
@@ -55,57 +87,20 @@ theorem not_isBoundState_of_bargmann
     rwa [(P.u_eq_inside _ hmem).1, (P.u_eq_inside _ hmem).2] at this
   set D := ∫ r in (0 : ℝ)..P.range, w r ^ 2 with hD
   have hD0 : 0 ≤ D := intervalIntegral.integral_nonneg ha.le fun r _ => sq_nonneg _
-  -- the energy identity
-  have energy : v P.range * w P.range
-      = D + (∫ r in (0 : ℝ)..P.range, P.extension r * v r ^ 2)
-        + κ ^ 2 * ∫ r in (0 : ℝ)..P.range, v r ^ 2 := by
-    have c1 : Continuous fun r => w r ^ 2 + P.extension r * v r ^ 2 + κ ^ 2 * v r ^ 2 := by
-      fun_prop
-    have d : ∀ r, HasDerivAt (fun r => v r * w r)
-        (w r ^ 2 + P.extension r * v r ^ 2 + κ ^ 2 * v r ^ 2) r := fun r => by
-      have h2 := hs.hasDerivAt_deriv (hW.sub continuous_const) r
-      rw [smul_eq_mul] at h2
-      exact ((hs.hasDerivAt r).mul h2).congr_deriv (by ring)
-    have hi := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := P.range)
-      (fun r _ => d r) (c1.intervalIntegrable _ _)
-    have c2 : Continuous fun r => w r ^ 2 := by fun_prop
-    have c3 : Continuous fun r => P.extension r * v r ^ 2 := by fun_prop
-    have c4 : Continuous fun r => κ ^ 2 * v r ^ 2 := by fun_prop
-    rw [h0, zero_mul, sub_zero,
-      intervalIntegral.integral_add (f := fun r => w r ^ 2 + P.extension r * v r ^ 2)
-        ((c2.add c3).intervalIntegrable _ _) (c4.intervalIntegrable _ _),
-      intervalIntegral.integral_add (c2.intervalIntegrable _ _) (c3.intervalIntegrable _ _),
-      intervalIntegral.integral_const_mul] at hi
-    exact hi.symm
+  have energy := P.mul_du_eq_integral_energy hs h0
+  set D := ∫ r in (0 : ℝ)..P.range, w r ^ 2 with hD
+  have hD0 : 0 ≤ D := intervalIntegral.integral_nonneg ha.le fun r _ => sq_nonneg _
   -- the Cauchy–Schwarz inequality
   have cs : ∀ r ∈ Icc 0 P.range, v r ^ 2 ≤ r * D := by
     intro r hr
-    rcases hr.1.eq_or_lt with hr0 | hr0
-    · rw [← hr0, h0, zero_pow two_ne_zero, zero_mul]
-    have c2 : Continuous fun t => w t ^ 2 := by fun_prop
-    have hle : ∫ t in (0 : ℝ)..r, w t ^ 2 ≤ D :=
-      intervalIntegral.integral_mono_interval le_rfl hr.1 hr.2
-        (Eventually.of_forall fun _ => sq_nonneg _) (c2.intervalIntegrable _ _)
-    have hsq : 0 ≤ ∫ t in (0 : ℝ)..r, (w t - v r / r) ^ 2 :=
-      intervalIntegral.integral_nonneg hr.1 fun _ _ => sq_nonneg _
-    have e : ∫ t in (0 : ℝ)..r, (w t - v r / r) ^ 2
-        = (∫ t in (0 : ℝ)..r, w t ^ 2) - v r ^ 2 / r := by
-      have c3 : Continuous fun t => 2 * (v r / r) * w t := by fun_prop
-      have hw1 : ∫ t in (0 : ℝ)..r, w t = v r := by
-        rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hs.hasDerivAt t)
-          (hw.intervalIntegrable _ _), h0, sub_zero]
-      have : ∀ t, (w t - v r / r) ^ 2 = w t ^ 2 - 2 * (v r / r) * w t + (v r / r) ^ 2 :=
-        fun t => by ring
-      simp only [this]
-      rw [intervalIntegral.integral_add (f := fun t => w t ^ 2 - 2 * (v r / r) * w t)
-          (g := fun _ => (v r / r) ^ 2) ((c2.sub c3).intervalIntegrable _ _)
-          intervalIntegrable_const,
-        intervalIntegral.integral_sub (c2.intervalIntegrable _ _) (c3.intervalIntegrable _ _),
-        intervalIntegral.integral_const_mul, hw1, intervalIntegral.integral_const, smul_eq_mul]
-      field_simp
-      ring
-    rw [e, sub_nonneg, div_le_iff₀ hr0] at hsq
-    exact hsq.trans (by rw [mul_comm]; exact mul_le_mul_of_nonneg_left hle hr.1)
+    have ed : deriv v = w := funext fun t => (hs.hasDerivAt t).deriv
+    have hv1 : ContDiff ℝ 1 v :=
+      contDiff_one_iff_deriv.2 ⟨fun t => (hs.hasDerivAt t).differentiableAt, ed ▸ hw⟩
+    have h1 := sq_le_mul_integral_sq_deriv_left hv1 h0 hr.1
+    rw [ed, sub_zero] at h1
+    refine h1.trans (mul_le_mul_of_nonneg_left ?_ hr.1)
+    exact intervalIntegral.integral_mono_interval le_rfl hr.1 hr.2
+      (Eventually.of_forall fun _ => sq_nonneg _) ((hw.pow 2).intervalIntegrable _ _)
   -- the negative part of the potential
   have neg : -D ≤ ∫ r in (0 : ℝ)..P.range, P.extension r * v r ^ 2 := by
     have c3 : Continuous fun r => P.extension r * v r ^ 2 := by fun_prop
