@@ -26,7 +26,7 @@ The energy of the fields (see `Fields.lean`) is an input that describes the syst
 - `IsRadialVortex.radialEnergy_eq_add`: the decomposition of Bogomolny
 - `IsRadialVortex.pi_mul_le_radialEnergy`, `IsRadialVortex.min_mul_pi_mul_le_radialEnergy`
 - `IsRadialVortex.radialEnergy_eq_pi_mul_iff`: equality exactly for the first-order equations
-- `isRadialVortex_rational`: an example
+- `RadialExample.lean`: a vortex of finite energy exists
 
 ## Not covered
 Existence of solutions of the first-order equations or of the field equations (Taubes).
@@ -206,53 +206,59 @@ theorem tendsto_flux (hβ : 0 ≤ β) (hN : N ≠ 0) (ha : Tendsto a atTop (𝓝
 
 /-! ### The bound of Bogomolny -/
 
+/-- The profile of the potential grows at most linearly, as `a'²/r` is integrable. -/
+private theorem abs_one_sub_a_le (hβ : 0 ≤ β) (hN : N ≠ 0) {R : ℝ} (hR : 1 ≤ R) :
+    |1 - a R| ≤ ((∫ r in Ioi (0 : ℝ), deriv a r ^ 2 / r) / 2 + 2) * R := by
+  set E := ∫ r in Ioi (0 : ℝ), deriv a r ^ 2 / r with hE
+  have hint := h.integrableOn_deriv_sq_div hβ hN
+  have hE0 : 0 ≤ E := setIntegral_nonneg measurableSet_Ioi fun r (hr : 0 < r) => by positivity
+  have hR0 : 0 < R := zero_lt_one.trans_le hR
+  have h1 := (hint.mono_set (Ioc_subset_Ioi_self : Ioc (0 : ℝ) R ⊆ Ioi 0))
+  have h2 : IntegrableOn (fun r : ℝ => r) (Ioc 0 R) := continuous_id.integrableOn_Ioc
+  have hle : |a R| ≤ ∫ r in (0)..R, (R * (deriv a r ^ 2 / r) + r / R) / 2 := by
+    rw [← h.integral_deriv_a hβ hN hR0.le, ← Real.norm_eq_abs]
+    refine intervalIntegral.norm_integral_le_of_norm_le hR0.le
+      (Eventually.of_forall fun r hr => ?_) ?_
+    · have hr0 : 0 < r := hr.1
+      have key : (R * (deriv a r ^ 2 / r) + r / R) / 2 - |deriv a r|
+          = (R * |deriv a r| - r) ^ 2 / (2 * r * R) := by
+        rw [← sq_abs (deriv a r)]
+        field_simp
+        ring
+      have : 0 ≤ (R * |deriv a r| - r) ^ 2 / (2 * r * R) := by positivity
+      rw [Real.norm_eq_abs]
+      linarith
+    · rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hR0.le]
+      exact ((h1.const_mul R).add (h2.div_const R)).div_const 2
+  have hI : ∫ r in (0)..R, (R * (deriv a r ^ 2 / r) + r / R) / 2
+      = (R * (∫ r in Ioc 0 R, deriv a r ^ 2 / r) + R / 2) / 2 := by
+    have i1 : IntervalIntegrable (fun r => deriv a r ^ 2 / r) volume 0 R :=
+      (intervalIntegrable_iff_integrableOn_Ioc_of_le hR0.le).2 h1
+    have i2 : IntervalIntegrable (fun r : ℝ => r / R) volume 0 R :=
+      (continuous_id.div_const R).intervalIntegrable _ _
+    rw [intervalIntegral.integral_div, intervalIntegral.integral_add (i1.const_mul R) i2,
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_div, integral_id,
+      intervalIntegral.integral_of_le hR0.le]
+    field_simp
+    ring
+  have hmono : ∫ r in Ioc 0 R, deriv a r ^ 2 / r ≤ E :=
+    setIntegral_mono_set hint
+      (ae_restrict_of_forall_mem measurableSet_Ioi fun r (hr : 0 < r) => by
+        exact div_nonneg (sq_nonneg _) hr.le)
+      (Eventually.of_forall fun r (hr : r ∈ Ioc 0 R) => hr.1)
+  have h3 := mul_le_mul_of_nonneg_left hmono hR0.le
+  have h4 : |1 - a R| ≤ 1 + |a R| := (abs_sub _ _).trans_eq (by rw [abs_one])
+  nlinarith
+
 /-- The boundary term `(1 - a)(1 - f²)` tends to zero at infinity: this follows from the finiteness
 of the energy. -/
 private theorem tendsto_boundary (hβ : 0 < β) (hN : N ≠ 0) {L : ℝ}
     (hL : Tendsto (fun r => (1 - a r) * (1 - f r ^ 2)) atTop (𝓝 L)) : L = 0 := by
   by_contra h0
-  set E := ∫ r in Ioi (0 : ℝ), deriv a r ^ 2 / r with hE
-  have hint := h.integrableOn_deriv_sq_div hβ.le hN
+  set E := ∫ r in Ioi (0 : ℝ), deriv a r ^ 2 / r
   have hE0 : 0 ≤ E := setIntegral_nonneg measurableSet_Ioi fun r (hr : 0 < r) => by positivity
-  have hgrowth : ∀ R, 1 ≤ R → |1 - a R| ≤ (E / 2 + 2) * R := by
-    intro R hR
-    have hR0 : 0 < R := zero_lt_one.trans_le hR
-    have h1 := (hint.mono_set (Ioc_subset_Ioi_self : Ioc (0 : ℝ) R ⊆ Ioi 0))
-    have h2 : IntegrableOn (fun r : ℝ => r) (Ioc 0 R) := continuous_id.integrableOn_Ioc
-    have hle : |a R| ≤ ∫ r in (0)..R, (R * (deriv a r ^ 2 / r) + r / R) / 2 := by
-      rw [← h.integral_deriv_a hβ.le hN hR0.le, ← Real.norm_eq_abs]
-      refine intervalIntegral.norm_integral_le_of_norm_le hR0.le
-        (Eventually.of_forall fun r hr => ?_) ?_
-      · have hr0 : 0 < r := hr.1
-        have key : (R * (deriv a r ^ 2 / r) + r / R) / 2 - |deriv a r|
-            = (R * |deriv a r| - r) ^ 2 / (2 * r * R) := by
-          rw [← sq_abs (deriv a r)]
-          field_simp
-          ring
-        have : 0 ≤ (R * |deriv a r| - r) ^ 2 / (2 * r * R) := by positivity
-        rw [Real.norm_eq_abs]
-        linarith
-      · rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hR0.le]
-        exact ((h1.const_mul R).add (h2.div_const R)).div_const 2
-    have hI : ∫ r in (0)..R, (R * (deriv a r ^ 2 / r) + r / R) / 2
-        = (R * (∫ r in Ioc 0 R, deriv a r ^ 2 / r) + R / 2) / 2 := by
-      have i1 : IntervalIntegrable (fun r => deriv a r ^ 2 / r) volume 0 R :=
-        (intervalIntegrable_iff_integrableOn_Ioc_of_le hR0.le).2 h1
-      have i2 : IntervalIntegrable (fun r : ℝ => r / R) volume 0 R :=
-        (continuous_id.div_const R).intervalIntegrable _ _
-      rw [intervalIntegral.integral_div, intervalIntegral.integral_add (i1.const_mul R) i2,
-        intervalIntegral.integral_const_mul, intervalIntegral.integral_div, integral_id,
-        intervalIntegral.integral_of_le hR0.le]
-      field_simp
-      ring
-    have hmono : ∫ r in Ioc 0 R, deriv a r ^ 2 / r ≤ E :=
-      setIntegral_mono_set hint
-        (ae_restrict_of_forall_mem measurableSet_Ioi fun r (hr : 0 < r) => by
-          exact div_nonneg (sq_nonneg _) hr.le)
-        (Eventually.of_forall fun r (hr : r ∈ Ioc 0 R) => hr.1)
-    have h3 := mul_le_mul_of_nonneg_left hmono hR0.le
-    have h4 : |1 - a R| ≤ 1 + |a R| := (abs_sub _ _).trans_eq (by rw [abs_one])
-    nlinarith
+  have hgrowth : ∀ R, 1 ≤ R → |1 - a R| ≤ (E / 2 + 2) * R := fun R hR =>
+    h.abs_one_sub_a_le hβ.le hN hR
   have hev : ∀ᶠ r in atTop, |L| / 2 ≤ |(1 - a r) * (1 - f r ^ 2)| :=
     (hL.abs.eventually (lt_mem_nhds (half_lt_self (abs_pos.2 h0)))).mono fun r hr => hr.le
   obtain ⟨R, hR⟩ := eventually_atTop.1 (hev.and (eventually_ge_atTop 1))
@@ -452,114 +458,5 @@ theorem min_mul_pi_mul_le_radialEnergy (hβ : 0 < β) :
     fun r hr => hle r hr
 
 end IsRadialVortex
-
-/-! ### An example -/
-
-/-- The profiles `f = r/√(1 + r²)`, `a = r²/(1 + r²)` give a vortex of finite energy, for every
-winding number and every `β ≥ 0`. -/
-theorem isRadialVortex_rational (N : ℕ) {β : ℝ} (hβ : 0 ≤ β) :
-    IsRadialVortex β N (fun r => r / √(1 + r ^ 2)) fun r => r ^ 2 / (1 + r ^ 2) := by
-  have h1 : ∀ r : ℝ, 0 < 1 + r ^ 2 := fun r => by positivity
-  have hs : ∀ r : ℝ, √(1 + r ^ 2) ≠ 0 := fun r => (Real.sqrt_pos.2 (h1 r)).ne'
-  have hf : ContDiff ℝ 1 fun r : ℝ => r / √(1 + r ^ 2) :=
-    contDiff_id.div ((contDiff_const.add (contDiff_id.pow 2)).sqrt fun r => (h1 r).ne') hs
-  have ha : ContDiff ℝ 1 fun r : ℝ => r ^ 2 / (1 + r ^ 2) :=
-    (contDiff_id.pow 2).div (contDiff_const.add (contDiff_id.pow 2)) fun r => (h1 r).ne'
-  refine ⟨hf.continuous.continuousOn, ha.continuous.continuousOn, hf.contDiffOn, ha.contDiffOn,
-    by simp, ?_⟩
-  have hdf : ∀ r : ℝ, deriv (fun r => r / √(1 + r ^ 2)) r = (√(1 + r ^ 2) ^ 3)⁻¹ := by
-    intro r
-    have h := (hasDerivAt_id r).fun_div (((hasDerivAt_pow 2 r).const_add 1).sqrt (h1 r).ne') (hs r)
-    refine (h.congr_deriv ?_).deriv
-    have h2 : √(1 + r ^ 2) ^ 2 = 1 + r ^ 2 := Real.sq_sqrt (h1 r).le
-    have := hs r
-    simp only [id_eq, one_mul]
-    push_cast
-    field_simp
-    linear_combination h2
-  have hda : ∀ r : ℝ, deriv (fun r => r ^ 2 / (1 + r ^ 2)) r = 2 * r / (1 + r ^ 2) ^ 2 := by
-    intro r
-    have h := (hasDerivAt_pow 2 r).fun_div ((hasDerivAt_pow 2 r).const_add 1) (h1 r).ne'
-    refine (h.congr_deriv ?_).deriv
-    push_cast
-    ring
-  have hbound : IntegrableOn (fun r : ℝ => (1 + 5 * (N : ℝ) ^ 2 + β / 4) * (r / (1 + r ^ 2) ^ 2))
-      (Ioi 0) := by
-    refine Integrable.const_mul ?_ _
-    have hd : ∀ r ∈ Ici (0 : ℝ), HasDerivAt (fun r => -(1 + r ^ 2)⁻¹ / 2)
-        (r / (1 + r ^ 2) ^ 2) r := by
-      intro r _
-      refine ((((hasDerivAt_pow 2 r).const_add 1).fun_inv (h1 r).ne').neg.div_const 2
-        ).congr_deriv ?_
-      push_cast
-      ring
-    have hlim : Tendsto (fun r : ℝ => -(1 + r ^ 2)⁻¹ / 2) atTop (𝓝 (-0 / 2)) :=
-      ((tendsto_atTop_add_const_left _ 1 (tendsto_pow_atTop two_ne_zero)).inv_tendsto_atTop.neg
-        ).div_const 2
-    exact integrableOn_Ioi_deriv_of_nonneg' hd (fun r (hr : 0 < r) => by positivity) hlim
-  refine hbound.mono' ?_ (ae_restrict_of_forall_mem measurableSet_Ioi fun r (hr : 0 < r) => ?_)
-  · have hc : ContinuousOn (fun r : ℝ => r * ((√(1 + r ^ 2) ^ 3)⁻¹ ^ 2
-        + (N * (1 - r ^ 2 / (1 + r ^ 2)) * (r / √(1 + r ^ 2)) / r) ^ 2
-        + (N * (2 * r / (1 + r ^ 2) ^ 2) / r) ^ 2
-        + β / 4 * (1 - (r / √(1 + r ^ 2)) ^ 2) ^ 2)) (Ioi 0) := by
-      have h0 : ∀ r ∈ Ioi (0 : ℝ), r ≠ 0 := fun r hr => hr.out.ne'
-      have c1 : Continuous fun r : ℝ => (√(1 + r ^ 2) ^ 3)⁻¹ :=
-        Continuous.inv₀ (by fun_prop) fun r => pow_ne_zero 3 (hs r)
-      have c2 : Continuous fun r : ℝ => N * (1 - r ^ 2 / (1 + r ^ 2)) * (r / √(1 + r ^ 2)) :=
-        (continuous_const.mul (continuous_const.sub ha.continuous)).mul hf.continuous
-      have c3 : Continuous fun r : ℝ => N * (2 * r / (1 + r ^ 2) ^ 2) :=
-        continuous_const.mul (Continuous.div (by fun_prop) (by fun_prop)
-          fun r => pow_ne_zero 2 (h1 r).ne')
-      have c4 : Continuous fun r : ℝ => β / 4 * (1 - (r / √(1 + r ^ 2)) ^ 2) ^ 2 :=
-        continuous_const.mul ((continuous_const.sub (hf.continuous.pow 2)).pow 2)
-      exact continuousOn_id.mul ((((c1.pow 2).continuousOn.add
-        ((c2.continuousOn.div continuousOn_id h0).pow 2)).add
-        ((c3.continuousOn.div continuousOn_id h0).pow 2)).add c4.continuousOn)
-    refine (hc.aestronglyMeasurable measurableSet_Ioi).congr
-      (ae_restrict_of_forall_mem measurableSet_Ioi fun r _ => ?_)
-    simp only [radialDensity, hdf, hda]
-  · have h0 : 0 ≤ radialDensity β N (fun r => r / √(1 + r ^ 2))
-        (fun r => r ^ 2 / (1 + r ^ 2)) r := by
-      unfold radialDensity
-      positivity
-    rw [Real.norm_of_nonneg (mul_nonneg hr.le h0), radialDensity, hdf, hda]
-    set u := (1 + r ^ 2)⁻¹ with hu
-    have hu0 : 0 ≤ u := by positivity
-    have hu1 : u ≤ 1 := inv_le_one_of_one_le₀ (by nlinarith [sq_nonneg r])
-    have hsq : √(1 + r ^ 2) ^ 2 = 1 + r ^ 2 := Real.sq_sqrt (h1 r).le
-    have e1 : (√(1 + r ^ 2) ^ 3)⁻¹ ^ 2 = u ^ 3 := by
-      rw [inv_pow, ← pow_mul, show 3 * 2 = 2 * 3 from rfl, pow_mul, hsq, hu, inv_pow]
-    have e2 : (r / √(1 + r ^ 2)) ^ 2 = 1 - u := by
-      rw [div_pow, hsq, hu]
-      have := (h1 r).ne'
-      field_simp
-      ring
-    have e3 : 1 - r ^ 2 / (1 + r ^ 2) = u := by
-      rw [hu]
-      have := (h1 r).ne'
-      field_simp
-      ring
-    have e4 : (N * u * (r / √(1 + r ^ 2)) / r) ^ 2 = (N : ℝ) ^ 2 * u ^ 3 := by
-      have := hs r
-      have := hr.ne'
-      rw [show N * u * (r / √(1 + r ^ 2)) / r = N * u / √(1 + r ^ 2) by field_simp,
-        div_pow, hsq, hu]
-      ring
-    have e5 : (N * (2 * r / (1 + r ^ 2) ^ 2) / r) ^ 2 = 4 * (N : ℝ) ^ 2 * u ^ 4 := by
-      have := hr.ne'
-      have := (h1 r).ne'
-      rw [hu]
-      field_simp
-      ring
-    have e6 : r / (1 + r ^ 2) ^ 2 = r * u ^ 2 := by rw [hu, inv_pow, div_eq_mul_inv]
-    rw [e1, e3, e4, e5, e2, e6]
-    have h3 : u ^ 3 ≤ u ^ 2 := pow_le_pow_of_le_one hu0 hu1 (by norm_num)
-    have h4 : u ^ 4 ≤ u ^ 2 := pow_le_pow_of_le_one hu0 hu1 (by norm_num)
-    rw [mul_left_comm]
-    refine mul_le_mul_of_nonneg_left ?_ hr.le
-    have h5 := mul_le_mul_of_nonneg_left h3 (sq_nonneg (N : ℝ))
-    have h6 := mul_le_mul_of_nonneg_left h4 (sq_nonneg (N : ℝ))
-    rw [show (1 - (1 - u)) = u by ring]
-    linear_combination h3 + h5 + 4 * h6
 
 end PhysicsMath.ClassicalFieldTheory.Vortices
