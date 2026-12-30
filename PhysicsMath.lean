@@ -518,6 +518,7 @@ public import PhysicsMath.Mathematics.FermiBose
 public import PhysicsMath.Mathematics.FermiDerivative
 public import PhysicsMath.Mathematics.FermiDifferences
 public import PhysicsMath.Mathematics.FermiIntegrals
+public import PhysicsMath.Mathematics.FermiMellin
 public import PhysicsMath.Mathematics.FermiMoments
 public import PhysicsMath.Mathematics.FermiTail
 public import PhysicsMath.Mathematics.FermionBilinear
@@ -776,6 +777,7 @@ public import PhysicsMath.Mathematics.SpinFlavourTensors
 public import PhysicsMath.Mathematics.SpinorCalculus
 public import PhysicsMath.Mathematics.SqrtExpansion
 public import PhysicsMath.Mathematics.SqrtResolventPositivity
+public import PhysicsMath.Mathematics.SqrtTwoPow
 public import PhysicsMath.Mathematics.SquareOfMin
 public import PhysicsMath.Mathematics.Stone
 public import PhysicsMath.Mathematics.StuartLandau
@@ -809,6 +811,7 @@ public import PhysicsMath.Mathematics.TriangleFourier
 public import PhysicsMath.Mathematics.TrigTaylor
 public import PhysicsMath.Mathematics.TwoLevelHeat
 public import PhysicsMath.Mathematics.UniformAverage
+public import PhysicsMath.Mathematics.UnimodularRecurrence
 public import PhysicsMath.Mathematics.UnitTransfer
 public import PhysicsMath.Mathematics.UnitVectorDerivative
 public import PhysicsMath.Mathematics.UnitarityCircle
@@ -1255,6 +1258,7 @@ public import PhysicsMath.Relativity.General.Examples.Schwarzschild
 public import PhysicsMath.Relativity.General.FreeFall
 public import PhysicsMath.Relativity.General.LocalGeodesic
 public import PhysicsMath.Relativity.General.NewtonianLimit
+public import PhysicsMath.Relativity.General.NewtonianLimit.Motion
 public import PhysicsMath.Relativity.General.Postulates
 public import PhysicsMath.Relativity.GravitationalWaves.Detection
 public import PhysicsMath.Relativity.GravitationalWaves.ExactWaves
