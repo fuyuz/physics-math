@@ -306,7 +306,8 @@ theorem heaviside_condition {α c : ℝ}
     have d := fun y : Fin 2 → ℝ => partialDeriv_dampedWave α c (x := y) (d1 (y 1 - c * y 0))
     have d' := fun y : Fin 2 → ℝ => partialDeriv_dampedWave α c (x := y) (d2 (y 1 - c * y 0))
     have e0 : partialDeriv 0 (fun x : Fin 2 → ℝ => Real.exp (-α * x 1) * F (x 1 - c * x 0))
-        = fun y : Fin 2 → ℝ => -c * (Real.exp (-α * y 1) * F' (y 1 - c * y 0)) := funext fun y => (d y).2.1
+        = fun y : Fin 2 → ℝ => -c * (Real.exp (-α * y 1) * F' (y 1 - c * y 0)) :=
+      funext fun y => (d y).2.1
     have e1 : partialDeriv 1 (fun x : Fin 2 → ℝ => Real.exp (-α * x 1) * F (x 1 - c * x 0))
         = fun y : Fin 2 → ℝ => Real.exp (-α * y 1) * F' (y 1 - c * y 0)
           - α * (Real.exp (-α * y 1) * F (y 1 - c * y 0)) := by
