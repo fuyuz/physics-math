@@ -464,6 +464,20 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | G. L. Kane, G. A. Ladinsky, C.-P. Yuan, *Using the top quark for testing standard-model polarization and CP predictions*, [Phys. Rev. D 45, 124 (1992)](https://doi.org/10.1103/PhysRevD.45.124) | The longitudinal W bosons | bibliographic data only |
 | The ALEPH, DELPHI, L3, OPAL and SLD Collaborations and others, *Precision electroweak measurements on the Z resonance*, [Phys. Rep. 427, 257 (2006)](https://doi.org/10.1016/j.physrep.2005.12.006) | The measured widths and the number of light neutrinos | bibliographic data only |
 
+### Quarks and gluons in the proton
+
+| Source | Used for | Read |
+|---|---|---|
+| J. D. Bjorken, *Asymptotic Sum Rules at Infinite Momentum*, [Phys. Rev. 179, 1547 (1969)](https://doi.org/10.1103/PhysRev.179.1547) | Scaling of the structure functions: `ParticlePhysics/Partons/` | bibliographic data only |
+| R. P. Feynman, *Very High-Energy Collisions of Hadrons*, [Phys. Rev. Lett. 23, 1415 (1969)](https://doi.org/10.1103/PhysRevLett.23.1415) | The parton model | bibliographic data only |
+| J. D. Bjorken, E. A. Paschos, *Inelastic Electron-Proton and γ-Proton Scattering and the Structure of the Nucleon*, [Phys. Rev. 185, 1975 (1969)](https://doi.org/10.1103/PhysRev.185.1975) | The same, with quarks | bibliographic data only |
+| C. G. Callan, D. J. Gross, *High-Energy Electroproduction and the Constitution of the Electric Current*, [Phys. Rev. Lett. 22, 156 (1969)](https://doi.org/10.1103/PhysRevLett.22.156) | The spin of the partons | bibliographic data only |
+| O. Nachtmann, *Inequalities for structure functions of deep inelastic lepton-nucleon scattering*, [Nucl. Phys. B 38, 397 (1972)](https://doi.org/10.1016/0550-3213%2872%2990317-3) | Bounds for the ratio of neutron and proton | bibliographic data only |
+| K. Gottfried, *Sum Rule for High-Energy Electron-Proton Scattering*, [Phys. Rev. Lett. 18, 1174 (1967)](https://doi.org/10.1103/PhysRevLett.18.1174) | The sum rule | bibliographic data only |
+| G. Altarelli, G. Parisi, *Asymptotic freedom in parton language*, [Nucl. Phys. B 126, 298 (1977)](https://doi.org/10.1016/0550-3213%2877%2990384-4) | The rates of the branchings and the equations of the evolution | bibliographic data only |
+| D. J. Gross, F. Wilczek, *Asymptotically free gauge theories. II*, [Phys. Rev. D 9, 980 (1974)](https://doi.org/10.1103/PhysRevD.9.980) | The violation of scaling | bibliographic data only |
+| M. Gell-Mann, *Symmetries of Baryons and Mesons*, [Phys. Rev. 125, 1067 (1962)](https://doi.org/10.1103/PhysRev.125.1067) | The eight matrices of the colour factor | bibliographic data only |
+
 ### Tunnelling and nuclei
 
 | Source | Used for | Read |
