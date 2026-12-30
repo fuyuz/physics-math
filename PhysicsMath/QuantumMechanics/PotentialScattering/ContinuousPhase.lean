@@ -67,8 +67,6 @@ theorem amplitude_pos {k : ℝ} (hk : k ≠ 0) : 0 < P.amplitude k := by
 private theorem continuous_q (k : ℝ) : Continuous fun r => P.extension r - k ^ 2 :=
   P.continuous_extension.sub continuous_const
 
-private theorem range_mem : P.range ∈ Icc 0 P.range := ⟨P.range_pos.le, le_rfl⟩
-
 theorem hasDerivAt_angle {k : ℝ} (hk : 0 < k) (r : ℝ) :
     HasDerivAt (P.angle k)
       (k * cos (P.angle k r) ^ 2 + (k - P.extension r / k) * sin (P.angle k r) ^ 2) r := by
@@ -87,25 +85,20 @@ theorem exists_polar_angle {k r : ℝ} (hk : 0 < k) (hr : r ∈ Icc 0 P.range) :
     ∃ ρ > 0, P.u (k ^ 2) r = ρ * sin (P.angle k r)
       ∧ P.du (k ^ 2) r / k = ρ * cos (P.angle k r) := by
   obtain ⟨hs, h0, h1⟩ := P.inside_spec (k ^ 2)
-  have a := sin_prueferAngle_mul hs (P.continuous_q k) h0 h1 (inv_pos.2 hk) r
-  have b := sin_cos_prueferAngle_pos hs (P.continuous_q k) h0 h1 (inv_pos.2 hk) r
-  rw [(P.u_eq_inside _ hr).1, (P.u_eq_inside _ hr).2, div_eq_inv_mul, angle]
-  refine ⟨_, b, ?_, ?_⟩
-  · linear_combination
-      -P.inside (k ^ 2) r * sin_sq_add_cos_sq (prueferAngle (fun r => P.extension r - k ^ 2) k⁻¹
-        (P.inside (k ^ 2)) (P.dinside (k ^ 2)) r)
-      - cos (prueferAngle (fun r => P.extension r - k ^ 2) k⁻¹
-        (P.inside (k ^ 2)) (P.dinside (k ^ 2)) r) * a
-  · linear_combination
-      -(k⁻¹ * P.dinside (k ^ 2) r) * sin_sq_add_cos_sq (prueferAngle
-        (fun r => P.extension r - k ^ 2) k⁻¹ (P.inside (k ^ 2)) (P.dinside (k ^ 2)) r)
-      + sin (prueferAngle (fun r => P.extension r - k ^ 2) k⁻¹
-        (P.inside (k ^ 2)) (P.dinside (k ^ 2)) r) * a
+  obtain ⟨ρ, hρ, hu, hv⟩ :=
+    exists_polar_prueferAngle hs (P.continuous_q k) h0 h1 (inv_pos.2 hk) r
+  rw [(P.u_eq_inside _ hr).1, (P.u_eq_inside _ hr).2, div_eq_inv_mul]
+  exact ⟨ρ, hρ, hu, hv⟩
+
+/-- The angle at the edge is positive. -/
+theorem angle_range_pos {k : ℝ} (hk : 0 < k) : 0 < P.angle k P.range :=
+  (ncard_sin_eq_zero (P.hasDerivAt_angle hk) (fun _ _ h => pos_of_sin_eq_zero hk h)
+    (P.angle_zero k) P.range_pos).1
 
 /-- **Outside the range** the solution is `A sin(kr + δ(k))` with the continuous phase. -/
 theorem u_eq_amplitude_sin {k r : ℝ} (hk : 0 < k) (hr : P.range ≤ r) :
     P.u (k ^ 2) r = P.amplitude k * sin (k * r + P.phase k) := by
-  obtain ⟨ρ, hρ, hu, hv⟩ := P.exists_polar_angle hk P.range_mem
+  obtain ⟨ρ, hρ, hu, hv⟩ := P.exists_polar_angle hk P.range_mem_Icc
   have hA : P.amplitude k = ρ := by
     have e : (ρ * sin (P.angle k P.range)) ^ 2 + (ρ * cos (P.angle k P.range)) ^ 2 = ρ ^ 2 := by
       linear_combination ρ ^ 2 * sin_sq_add_cos_sq (P.angle k P.range)
@@ -125,21 +118,13 @@ private theorem rate_eq {k r : ℝ} (hk : 0 < k) (hr : r ∈ Icc 0 P.range) :
     prueferRate (fun r => P.extension r - k ^ 2) k⁻¹ (P.inside (k ^ 2)) (P.dinside (k ^ 2)) r
       = k - P.U r * (k * P.u (k ^ 2) r ^ 2
         / (P.du (k ^ 2) r ^ 2 + k ^ 2 * P.u (k ^ 2) r ^ 2)) := by
-  obtain ⟨hs, -, h1⟩ := P.inside_spec (k ^ 2)
-  have pos := sq_add_sq_pos_of_secondOrder hs (P.continuous_q k) h1 (inv_pos.2 hk) r
-  rw [(P.u_eq_inside _ hr).1, (P.u_eq_inside _ hr).2, ← P.extension_of_le hr.2, prueferRate]
-  have pos' : 0 < P.dinside (k ^ 2) r ^ 2 + k ^ 2 * P.inside (k ^ 2) r ^ 2 := by
-    have := mul_pos (pow_pos hk 2) pos
-    have e : k ^ 2 * (P.inside (k ^ 2) r ^ 2 + k⁻¹ ^ 2 * P.dinside (k ^ 2) r ^ 2)
-        = P.dinside (k ^ 2) r ^ 2 + k ^ 2 * P.inside (k ^ 2) r ^ 2 := by
-      field_simp
-      ring
-    rwa [e] at this
+  have hD := (P.du_sq_add_mul_u_sq_pos (k ^ 2) (pow_pos hk 2) r).ne'
+  rw [(P.u_eq_inside _ hr).1, (P.u_eq_inside _ hr).2] at hD ⊢
+  rw [← P.extension_of_le hr.2, prueferRate]
   have e : P.inside (k ^ 2) r ^ 2 + k⁻¹ ^ 2 * P.dinside (k ^ 2) r ^ 2
       = (P.dinside (k ^ 2) r ^ 2 + k ^ 2 * P.inside (k ^ 2) r ^ 2) / k ^ 2 := by
     field_simp
     ring
-  have hD := pos'.ne'
   rw [e]
   field_simp
   ring
@@ -154,14 +139,9 @@ private theorem continuousOn_integrand :
   have hv : ContinuousOn (fun p : ℝ × ℝ => P.du (p.1 ^ 2) p.2) (Ioi 0 ×ˢ Icc 0 P.range) := h.snd
   have hU : ContinuousOn (fun p : ℝ × ℝ => P.U p.2) (Ioi 0 ×ˢ Icc 0 P.range) :=
     P.continuousOn.comp continuousOn_snd fun p hp => hp.2.2
-  refine hU.mul ((continuousOn_fst.mul (hu.pow 2)).div
-    ((hv.pow 2).add ((continuousOn_fst.pow 2).mul (hu.pow 2))) fun p hp => ?_)
-  have hk : 0 < p.1 := hp.1
-  rcases P.u_du_ne_zero (p.1 ^ 2) p.2 with h | h
-  · exact (add_pos_of_nonneg_of_pos (sq_nonneg _)
-      (mul_pos (pow_pos hk 2) (pow_two_pos_of_ne_zero h))).ne'
-  · exact (add_pos_of_pos_of_nonneg (pow_two_pos_of_ne_zero h)
-      (mul_nonneg (sq_nonneg _) (sq_nonneg _))).ne'
+  exact hU.mul ((continuousOn_fst.mul (hu.pow 2)).div
+    ((hv.pow 2).add ((continuousOn_fst.pow 2).mul (hu.pow 2))) fun p hp =>
+      (P.du_sq_add_mul_u_sq_pos _ (pow_pos hp.1 2) p.2).ne')
 
 private theorem intervalIntegrable_integrand {k : ℝ} (hk : 0 < k) :
     IntervalIntegrable (fun r => P.U r * (k * P.u (k ^ 2) r ^ 2
@@ -195,14 +175,9 @@ theorem abs_phase_le {k : ℝ} (hk : 0 < k) :
     (Eventually.of_forall fun r _ => ?_) (hU.abs.div_const k)
   rw [Real.norm_eq_abs, abs_mul, div_eq_mul_one_div (|P.U r|)]
   refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+  have hD := P.du_sq_add_mul_u_sq_pos (k ^ 2) (pow_pos hk 2) r
   set x := P.u (k ^ 2) r
   set y := P.du (k ^ 2) r
-  have hD : 0 < y ^ 2 + k ^ 2 * x ^ 2 := by
-    rcases P.u_du_ne_zero (k ^ 2) r with h | h
-    · exact add_pos_of_nonneg_of_pos (sq_nonneg _)
-        (mul_pos (pow_pos hk 2) (pow_two_pos_of_ne_zero h))
-    · exact add_pos_of_pos_of_nonneg (pow_two_pos_of_ne_zero h)
-        (mul_nonneg (sq_nonneg _) (sq_nonneg _))
   rw [abs_of_nonneg (div_nonneg (mul_nonneg hk.le (sq_nonneg _)) hD.le),
     div_le_div_iff₀ hD hk, one_mul]
   have e : k * x ^ 2 * k = k ^ 2 * x ^ 2 := by ring
@@ -222,18 +197,13 @@ theorem continuousOn_phase : ContinuousOn P.phase (Ioi 0) := by
       / (P.du (k ^ 2) r ^ 2 + k ^ 2 * P.u (k ^ 2) r ^ 2))) (Ioi 0) := by
     refine ContinuousOn.neg ?_
     rw [continuousOn_iff_continuous_domRestrict]
-    have hc : Continuous fun p : Ioi (0 : ℝ) × ℝ => ((p.1 : ℝ), max 0 (min p.2 P.range)) := by
-      fun_prop
-    have h1 := P.continuousOn_integrand.comp_continuous hc fun p =>
-      ⟨p.1.2, le_max_left _ _, max_le P.range_pos.le (min_le_right _ _)⟩
-    have h2 := intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-      (μ := volume) (f := fun (k : Ioi (0 : ℝ)) r => P.U (max 0 (min r P.range))
-        * ((k : ℝ) * P.u ((k : ℝ) ^ 2) (max 0 (min r P.range)) ^ 2
-          / (P.du ((k : ℝ) ^ 2) (max 0 (min r P.range)) ^ 2
-            + (k : ℝ) ^ 2 * P.u ((k : ℝ) ^ 2) (max 0 (min r P.range)) ^ 2))) h1 0 P.range
-    refine h2.congr fun k => intervalIntegral.integral_congr fun r hr => ?_
-    rw [uIcc_of_le P.range_pos.le] at hr
-    simp only [min_eq_left hr.2, max_eq_right hr.1]
+    refine P.continuous_integral_of_clamp (F := fun (k : Ioi (0 : ℝ)) r => P.U r
+      * ((k : ℝ) * P.u ((k : ℝ) ^ 2) r ^ 2
+        / (P.du ((k : ℝ) ^ 2) r ^ 2 + (k : ℝ) ^ 2 * P.u ((k : ℝ) ^ 2) r ^ 2))) ?_
+    exact P.continuousOn_integrand.comp_continuous
+      (f := fun p : Ioi (0 : ℝ) × ℝ => ((p.1 : ℝ), P.clamp p.2))
+      ((continuous_subtypeVal.comp continuous_fst).prodMk
+        (P.continuous_clamp.comp continuous_snd)) fun p => ⟨p.1.2, P.clamp_mem_Icc _⟩
   exact h.congr fun k hk => P.phase_eq_integral hk
 
 /-- **Uniqueness of the continuous phase**: a continuous phase shift that vanishes at high

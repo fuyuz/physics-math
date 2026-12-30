@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import PhysicsMath.Mathematics.PhaseLift
 public import PhysicsMath.Mathematics.SecondOrderLinear
@@ -16,7 +17,7 @@ no physical assumption is used.
 - `prueferRate q s u v`, `prueferAngle q s u v`
 
 ## Main results
-- `sin_prueferAngle_mul`, `sin_cos_prueferAngle_pos`: it is the angle of `(s u', u)`
+- `exists_polar_prueferAngle`: it is the angle of `(s u', u)`
 - `hasDerivAt_prueferAngle`, `rate_eq_cos_sin`: the equation of the angle
 - `le_of_angle_equations`: a comparison theorem
 - `lt_of_sin_eq_zero`, `ncard_sin_eq_zero`: an angle that crosses the multiples of `π` upwards
@@ -56,11 +57,8 @@ theorem sq_add_sq_pos_of_secondOrder (h : IsSecondOrderSolution q u v) (hq : Con
       linarith [sq_nonneg (u x), mul_nonneg (sq_nonneg s) (sq_nonneg (v x))]
     exact pow_eq_zero_iff two_ne_zero |>.1
       ((mul_eq_zero.1 this).resolve_left (pow_ne_zero 2 hs.ne'))
-  have z : IsSecondOrderSolution q (0 : ℝ → ℝ) (0 : ℝ → ℝ) :=
-    ⟨fun y => hasDerivAt_const y 0, continuous_const, ∅, countable_empty, fun y _ => by
-      rw [Pi.zero_apply, smul_zero]
-      exact hasDerivAt_const y (0 : ℝ)⟩
-  have := (h.ext z (isRegularCoefficient_of_continuous hq) (x₀ := x) hu hv).2
+  have := (h.ext (isSecondOrderSolution_zero q) (isRegularCoefficient_of_continuous hq) (x₀ := x)
+    hu hv).2
   rw [this] at h1
   exact zero_ne_one h1
 
@@ -75,7 +73,8 @@ theorem hasDerivAt_prueferAngle (h : IsSecondOrderSolution q u v) (hq : Continuo
     HasDerivAt (prueferAngle q s u v) (prueferRate q s u v x) x :=
   ((continuous_prueferRate h hq h1 hs).integral_hasStrictDerivAt 0 x).hasDerivAt
 
-private theorem exists_polar (h : IsSecondOrderSolution q u v) (hq : Continuous q) (h0 : u 0 = 0)
+/-- **The polar form**: `u = ρ sin θ` and `s u' = ρ cos θ` with `ρ > 0`. -/
+theorem exists_polar_prueferAngle (h : IsSecondOrderSolution q u v) (hq : Continuous q) (h0 : u 0 = 0)
     (h1 : v 0 = 1) (hs : 0 < s) (x : ℝ) :
     ∃ ρ, 0 < ρ ∧ u x = ρ * sin (prueferAngle q s u v x)
       ∧ s * v x = ρ * cos (prueferAngle q s u v x) := by
@@ -125,7 +124,7 @@ private theorem exists_polar (h : IsSecondOrderSolution q u v) (hq : Continuous 
 theorem sin_prueferAngle_mul (h : IsSecondOrderSolution q u v) (hq : Continuous q) (h0 : u 0 = 0)
     (h1 : v 0 = 1) (hs : 0 < s) (x : ℝ) :
     sin (prueferAngle q s u v x) * (s * v x) = cos (prueferAngle q s u v x) * u x := by
-  obtain ⟨ρ, -, hu, hv⟩ := exists_polar h hq h0 h1 hs x
+  obtain ⟨ρ, -, hu, hv⟩ := exists_polar_prueferAngle h hq h0 h1 hs x
   rw [hv]
   conv_rhs => rw [hu]
   ring
@@ -135,7 +134,7 @@ theorem sin_prueferAngle_mul (h : IsSecondOrderSolution q u v) (hq : Continuous 
 theorem sin_cos_prueferAngle_pos (h : IsSecondOrderSolution q u v) (hq : Continuous q)
     (h0 : u 0 = 0) (h1 : v 0 = 1) (hs : 0 < s) (x : ℝ) :
     0 < sin (prueferAngle q s u v x) * u x + cos (prueferAngle q s u v x) * (s * v x) := by
-  obtain ⟨ρ, hρ, hu, hv⟩ := exists_polar h hq h0 h1 hs x
+  obtain ⟨ρ, hρ, hu, hv⟩ := exists_polar_prueferAngle h hq h0 h1 hs x
   have e : sin (prueferAngle q s u v x) * u x + cos (prueferAngle q s u v x) * (s * v x) = ρ := by
     rw [hv]
     conv_lhs => arg 1; rw [hu]
@@ -147,7 +146,7 @@ theorem rate_eq_cos_sin (h : IsSecondOrderSolution q u v) (hq : Continuous q) (h
     (h1 : v 0 = 1) (hs : 0 < s) (x : ℝ) :
     prueferRate q s u v x = s⁻¹ * cos (prueferAngle q s u v x) ^ 2
       + -(s * q x) * sin (prueferAngle q s u v x) ^ 2 := by
-  obtain ⟨ρ, hρ, hu, hv⟩ := exists_polar h hq h0 h1 hs x
+  obtain ⟨ρ, hρ, hu, hv⟩ := exists_polar_prueferAngle h hq h0 h1 hs x
   have hv' : v x = ρ * cos (prueferAngle q s u v x) / s := by
     rw [← hv, mul_div_cancel_left₀ _ hs.ne']
   have hd : u x ^ 2 + s ^ 2 * v x ^ 2 = ρ ^ 2 := by
@@ -205,7 +204,52 @@ theorem le_of_angle_equations {f₁ f₂ β₁ β₂ : ℝ → ℝ} {α b c : �
   have zb : 0 ≤ z b := mul_nonneg (sub_nonneg.2 h0) (exp_pos _).le
   exact sub_nonneg.1 (nonneg_of_mul_nonneg_left (zb.trans h) (exp_pos _))
 
+/-- An angle whose sine tends to zero and that stays within a quarter turn tends to zero. -/
+theorem tendsto_zero_of_tendsto_sin {X : Type*} {l : Filter X} {f : X → ℝ}
+    (h : ∀ᶠ x in l, |f x| ≤ π / 2) (hs : Filter.Tendsto (fun x => sin (f x)) l (nhds 0)) :
+    Filter.Tendsto f l (nhds 0) := by
+  have harc := (continuous_arcsin.tendsto 0).comp hs
+  rw [arcsin_zero] at harc
+  refine harc.congr' (h.mono fun x hx => ?_)
+  exact arcsin_sin (abs_le.1 hx).1 (abs_le.1 hx).2
+
+/-- **A derivative from the sine of the difference**: if `f` is continuous at `x`,
+`sin (f y - f x) = (y - x) G y` near `x` and `G` is continuous at `x`, then `f' x = G x`. -/
+theorem hasDerivAt_of_sin_sub_eq {f G : ℝ → ℝ} {x : ℝ} (hf : ContinuousAt f x)
+    (hG : ContinuousAt G x) (h : ∀ᶠ y in nhds x, sin (f y - f x) = (y - x) * G y) :
+    HasDerivAt f (G x) x := by
+  have hF : HasDerivAt (fun y => (y - x) * G y) (G x) x := by
+    rw [hasDerivAt_iff_tendsto_slope]
+    refine (hG.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with y (hy : y ≠ x)
+    rw [slope_def_field, sub_self, zero_mul, sub_zero,
+      mul_div_cancel_left₀ _ (sub_ne_zero.2 hy)]
+  have harc : HasDerivAt (fun y => arcsin ((y - x) * G y)) (G x) x := by
+    have h1 : HasDerivAt arcsin 1 ((x - x) * G x) := by
+      rw [sub_self, zero_mul]
+      simpa using hasDerivAt_arcsin (x := 0) (by norm_num) (by norm_num)
+    exact (h1.comp x hF).congr_deriv (one_mul _)
+  refine (harc.const_add (f x)).congr_of_eventuallyEq ?_
+  have near : ∀ᶠ y in nhds x, f y - f x ∈ Ioo (-(π / 2)) (π / 2) := by
+    refine (hf.sub (continuousAt_const (y := f x))).eventually_mem (Ioo_mem_nhds ?_ ?_) <;>
+      simp [pi_pos]
+  filter_upwards [near, h] with y hy e
+  rw [← e, arcsin_sin hy.1.le hy.2.le, add_sub_cancel]
+
 /-! ### Counting the zeros -/
+
+/-- A rate `α cos² θ + β sin² θ` with `α > 0` is positive where `sin θ = 0`. -/
+theorem pos_of_sin_eq_zero {x α β : ℝ} (hα : 0 < α) (h : sin x = 0) :
+    0 < α * cos x ^ 2 + β * sin x ^ 2 := by
+  simpa [cos_sq', h] using hα
+
+/-- `⌊θ/π⌋ π ≤ θ` for `θ ≥ 0`. -/
+theorem natFloor_div_pi_mul_le {θ : ℝ} (hθ : 0 ≤ θ) : (⌊θ / π⌋₊ : ℝ) * π ≤ θ :=
+  (le_div_iff₀ pi_pos).1 (Nat.floor_le (div_nonneg hθ pi_pos.le))
+
+/-- `θ < (⌊θ/π⌋ + 1) π`. -/
+theorem lt_natFloor_div_pi_add_one_mul (θ : ℝ) : θ < (⌊θ / π⌋₊ + 1) * π :=
+  (div_lt_iff₀ pi_pos).1 (Nat.lt_floor_add_one _)
 
 variable {f f' : ℝ → ℝ} {a : ℝ}
 

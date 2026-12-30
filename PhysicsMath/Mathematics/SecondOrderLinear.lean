@@ -133,6 +133,12 @@ theorem comp_neg (h : IsSecondOrderSolution q ψ φ) :
 
 end IsSecondOrderSolution
 
+/-- The zero function solves every equation. -/
+theorem isSecondOrderSolution_zero (q : ℝ → ℝ) : IsSecondOrderSolution q (0 : ℝ → E) 0 :=
+  ⟨fun x => hasDerivAt_const x 0, continuous_const, ∅, countable_empty, fun x _ => by
+    rw [Pi.zero_apply, smul_zero]
+    exact hasDerivAt_const x (0 : E)⟩
+
 /-- A solution on `[x₀, x₁]` with vanishing initial values vanishes. -/
 theorem eq_zero_of_secondOrder_Icc [CompleteSpace E] {q : ℝ → ℝ} {ψ φ : ℝ → E} {x₀ x₁ M : ℝ}
     (hψc : ContinuousOn ψ (Icc x₀ x₁)) (hφc : ContinuousOn φ (Icc x₀ x₁)) {s : Set ℝ}
