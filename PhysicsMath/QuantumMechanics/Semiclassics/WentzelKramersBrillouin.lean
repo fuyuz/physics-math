@@ -115,7 +115,8 @@ private theorem waves_deriv_eq (α β : ℂ) (θ : ℝ) :
 /-- **Every solution in the allowed region is close to two waves**: with `u = √p ψ` and
 `α`, `β` read off from the values at `a`, `|u - (α e^{iS/ħ} + β e^{-iS/ħ})|` and the difference
 of the derivatives with respect to `S` are at most `(|α| + |β|)(exp (ħ F) - 1)`. -/
-theorem _root_.PhysicsMath.QuantumMechanics.OneDimension.IsStationaryState.norm_sub_waves_le (h : IsStationaryState m ħ V E ψ φ)
+theorem _root_.PhysicsMath.QuantumMechanics.OneDimension.IsStationaryState.norm_sub_waves_le
+    (h : IsStationaryState m ħ V E ψ φ)
     (hV : Continuous V) (hħ : 0 < ħ) (hP : ∀ x ∈ Icc a b, P.p x ^ 2 = 2 * m * (E - V x))
     {α β : ℂ} (h0 : P.scaled ψ a = α + β) (h1 : ħ • P.scaledDeriv ψ φ a = I * (α - β)) :
     ∀ x ∈ Icc a b,
@@ -156,7 +157,8 @@ theorem scaled_of_wkb_data (hħ : ħ ≠ 0) (hab : a ≤ b) {σ : ℂ} (h0 : ψ 
 solution with the initial values of `p^{-1/2} e^{±iS/ħ}` satisfies
 `|√p ψ - e^{±iS/ħ}| ≤ exp (ħ F) - 1`, `F = ∫ p^{-1/2} |(p^{-1/2})''|`, and the same holds for the
 derivative with respect to `S`. -/
-theorem _root_.PhysicsMath.QuantumMechanics.OneDimension.IsStationaryState.norm_sub_wave_le (h : IsStationaryState m ħ V E ψ φ)
+theorem _root_.PhysicsMath.QuantumMechanics.OneDimension.IsStationaryState.norm_sub_wave_le
+    (h : IsStationaryState m ħ V E ψ φ)
     (hV : Continuous V) (hħ : 0 < ħ) (hP : ∀ x ∈ Icc a b, P.p x ^ 2 = 2 * m * (E - V x))
     {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (h0 : ψ a = P.amp a)
     (h1 : φ a = P.damp a + σ * I * (P.p a / ħ * P.amp a : ℝ)) :
@@ -220,7 +222,8 @@ theorem tendstoUniformlyOn_momentum_mul_norm_sq {ψ φ : ℝ → ℝ → ℂ} (h
 
 /-- **The growing solution in the forbidden region**: the solution with the initial values of
 `κ^{-1/2} e^{S/ħ}` satisfies `|√κ e^{-S/ħ} ψ - 1| ≤ exp ((ħ/2) F) - 1`. -/
-theorem _root_.PhysicsMath.QuantumMechanics.OneDimension.IsStationaryState.norm_sub_growing_le (h : IsStationaryState m ħ V E ψ φ)
+theorem _root_.PhysicsMath.QuantumMechanics.OneDimension.IsStationaryState.norm_sub_growing_le
+    (h : IsStationaryState m ħ V E ψ φ)
     (hV : Continuous V) (hħ : 0 < ħ) (hP : ∀ x ∈ Icc a b, P.p x ^ 2 = 2 * m * (V x - E))
     (h0 : ψ a = P.amp a) (h1 : φ a = P.damp a + (P.p a / ħ * P.amp a : ℝ)) :
     ∀ x ∈ Icc a b, ‖Real.exp (-(P.action x / ħ)) • P.scaled ψ x - 1‖
@@ -244,7 +247,8 @@ theorem _root_.PhysicsMath.QuantumMechanics.OneDimension.IsStationaryState.norm_
 
 /-- **The solution that decays towards the right**, seen from the right end: with the values of
 `κ^{-1/2} e^{∫_x^b κ/ħ}` at `b`, `|√κ e^{-∫_x^b κ/ħ} ψ - 1| ≤ exp ((ħ/2) ∫_x^b …) - 1`. -/
-theorem _root_.PhysicsMath.QuantumMechanics.OneDimension.IsStationaryState.norm_sub_decaying_le (h : IsStationaryState m ħ V E ψ φ)
+theorem _root_.PhysicsMath.QuantumMechanics.OneDimension.IsStationaryState.norm_sub_decaying_le
+    (h : IsStationaryState m ħ V E ψ φ)
     (hV : Continuous V) (hħ : 0 < ħ) (hP : ∀ x ∈ Icc a b, P.p x ^ 2 = 2 * m * (V x - E))
     (h0 : ψ b = P.amp b) (h1 : φ b = P.damp b - (P.p b / ħ * P.amp b : ℝ)) :
     ∀ x ∈ Icc a b, ‖Real.exp (-((P.action b - P.action x) / ħ)) • P.scaled ψ x - 1‖

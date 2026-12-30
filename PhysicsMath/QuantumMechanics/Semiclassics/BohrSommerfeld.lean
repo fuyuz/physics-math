@@ -268,7 +268,8 @@ private theorem polar : ∀ x ∈ Icc 0 W.width, ∃ ρ, 0 < ρ ∧
     refine intervalIntegral.integral_congr fun t ht => im t ?_
     rwa [uIcc_of_le hx.1] at ht
   have h0 : (0 : ℝ) ∈ Icc 0 W.width := ⟨le_rfl, W.width_pos.le⟩
-  have u00 : W.phaseSin ħ P E 0 = 0 := by rw [phaseSin, SmoothPositive.scaled, W.sol_zero, smul_zero]
+  have u00 : W.phaseSin ħ P E 0 = 0 := by
+    rw [phaseSin, SmoothPositive.scaled, W.sol_zero, smul_zero]
   have y00 : W.phaseCos ħ P E 0 = ħ * P.amp 0 := by
     rw [phaseCos, SmoothPositive.scaledDeriv, W.sol_zero, W.solDeriv_zero, smul_zero, sub_zero,
       smul_eq_mul, mul_one]
@@ -558,7 +559,8 @@ theorem existsUnique_eigenvalue_near {ħ E₁ E₂ C : ℝ} {n : ℕ} (hħ : 0 <
   have d : |(m : ℝ) - n| * (π * ħ) ≤ 2 * C * ħ * ħ := by
     have h := abs_sub_le (n * π * ħ) (W.action E') (m * π * ħ)
     have e : |(m : ℝ) - n| * (π * ħ) = |n * π * ħ - m * π * ħ| := by
-      rw [abs_sub_comm ((n : ℝ) * π * ħ), show (m : ℝ) * π * ħ - n * π * ħ = (m - n) * (π * ħ) by ring, abs_mul,
+      rw [abs_sub_comm ((n : ℝ) * π * ħ),
+        show (m : ℝ) * π * ħ - n * π * ħ = (m - n) * (π * ħ) by ring, abs_mul,
         abs_of_pos (mul_pos Real.pi_pos hħ)]
     rw [e]
     exact (h.trans (add_le_add ((abs_sub_comm _ _).trans_le near) b)).trans_eq (by ring)
