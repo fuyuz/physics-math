@@ -239,9 +239,128 @@ private theorem hasDerivAt_kinetic {μ₀ : Measure (E × E)} [IsProbabilityMeas
     refine h1.congr_deriv ?_
     rw [Function.comp_apply, hg (F r w), two_mul]
 
+omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
+/-- A potential of a Lipschitz force grows at most quadratically. -/
+private theorem exists_norm_potential_le (hK : LipschitzWith L K) {g : E →L[ℝ] E →L[ℝ] ℝ}
+    {W : E → ℝ} (hW : ∀ x, HasFDerivAt W (-(g (K x))) x) :
+    ∃ C, 0 ≤ C ∧ ∀ x, ‖W x‖ ≤ C * (1 + ‖x‖ ^ 2) := by
+  set c : ℝ := ‖g‖ * (‖K 0‖ + L) with hc
+  refine ⟨‖W 0‖ + 2 * c, by positivity, fun x => ?_⟩
+  have hmv := (convex_closedBall (0 : E) ‖x‖).norm_image_sub_le_of_norm_hasFDerivWithin_le
+    (f := W) (f' := fun y => -(g (K y))) (C := ‖g‖ * (‖K 0‖ + L * ‖x‖))
+    (fun y _ => (hW y).hasFDerivWithinAt) (fun y hy => ?_) (x := 0) (y := x) (by simp) (by simp)
+  · rw [sub_zero] at hmv
+    have h1 : (‖K 0‖ + L * ‖x‖) * ‖x‖ ≤ (‖K 0‖ + L) * (2 * (1 + ‖x‖ ^ 2)) := by
+      have h2 : ‖x‖ ≤ 1 + ‖x‖ ^ 2 := by nlinarith [sq_nonneg (‖x‖ - 1)]
+      have h3 := mul_le_mul_of_nonneg_left h2 (norm_nonneg (K 0))
+      have h4 : (0 : ℝ) ≤ ‖K 0‖ * (1 + ‖x‖ ^ 2) + L * (2 + ‖x‖ ^ 2) := by positivity
+      linarith
+    have h5 := mul_le_mul_of_nonneg_left h1 (norm_nonneg g)
+    have h6 : (0 : ℝ) ≤ ‖W 0‖ * ‖x‖ ^ 2 := by positivity
+    have h7 := norm_le_norm_add_norm_sub' (W x) (W 0)
+    rw [hc]
+    linarith
+  · rw [norm_neg]
+    refine (g.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg g))
+    rw [mem_closedBall_zero_iff] at hy
+    exact (norm_force_le hK y).trans (by gcongr)
+
+omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
+/-- The power of the force between two particles is bounded by the squares of the bounds `a`, `b`
+on the two particles. -/
+private theorem norm_power_le (hK : LipschitzWith L K) (g : E →L[ℝ] E →L[ℝ] ℝ) {x v : E}
+    {A a b : ℝ} (hA : 0 ≤ A) (ha : 1 ≤ a) (hb : 1 ≤ b) (hx : ‖x‖ ≤ A * (a + b))
+    (hv : ‖v‖ ≤ A * (a + b)) :
+    ‖g (K x) v‖ ≤ ‖g‖ * (2 * (‖K 0‖ + L * A + A) ^ 2) * (a ^ 2 + b ^ 2) := by
+  set B : ℝ := ‖K 0‖ + L * A + A with hB
+  have hab : 0 ≤ a + b := by linarith
+  have h1 : ‖K x‖ ≤ B * (a + b) := by
+    refine (norm_force_le hK _).trans ?_
+    have h2 := mul_le_mul_of_nonneg_left hx L.coe_nonneg
+    have h3 : (0 : ℝ) ≤ ‖K 0‖ * (a + b - 1) := mul_nonneg (norm_nonneg _) (by linarith)
+    have h4 := mul_nonneg hA hab
+    rw [hB]
+    linarith
+  have h2 : ‖v‖ ≤ B * (a + b) :=
+    hv.trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (by positivity)) hab)
+  refine (g.le_opNorm₂ _ _).trans ?_
+  refine (mul_le_mul (mul_le_mul_of_nonneg_left h1 (norm_nonneg g)) h2 (norm_nonneg _)
+    (mul_nonneg (norm_nonneg g) ((norm_nonneg _).trans h1))).trans ?_
+  have h5 : (a + b) ^ 2 ≤ 2 * (a ^ 2 + b ^ 2) := by nlinarith [sq_nonneg (a - b)]
+  have h6 := mul_le_mul_of_nonneg_left h5 (mul_nonneg (norm_nonneg g) (sq_nonneg B))
+  linear_combination h6
+
 omit [IsProbabilityMeasure (μ 0)] in
-/-- The potential energy changes by minus the power of the mean force: the two particles of a pair
-contribute equally. -/
+/-- The potential energy of particles at positions `X` of linear growth is finite. -/
+private theorem integrable_potential {μ₀ : Measure (E × E)} [IsProbabilityMeasure μ₀]
+    (hK : LipschitzWith L K) {g : E →L[ℝ] E →L[ℝ] ℝ} {W : E → ℝ}
+    (hW : ∀ x, HasFDerivAt W (-(g (K x))) x) (h2 : Integrable (fun z => ‖z‖ ^ 2) μ₀)
+    {X : E × E → E} (hX : Continuous X) {A : ℝ} (hXb : ∀ w, ‖X w‖ ≤ A * (1 + ‖w‖)) :
+    Integrable (fun p : (E × E) × (E × E) => W (X p.1 - X p.2)) (μ₀.prod μ₀) := by
+  have hsq := integrable_one_add_norm_sq h2
+  obtain ⟨C, hC, hWb⟩ := exists_norm_potential_le hK hW
+  have hWc : Continuous W := continuous_iff_continuousAt.2 fun x => (hW x).continuousAt
+  refine ((integrable_const C).add (((hsq.comp_fst μ₀).add (hsq.comp_snd μ₀)).const_mul
+    (C * (2 * A ^ 2)))).mono' (hWc.comp ((hX.comp continuous_fst).sub
+      (hX.comp continuous_snd))).aestronglyMeasurable (ae_of_all _ fun p => (hWb _).trans ?_)
+  have h1 : ‖X p.1 - X p.2‖ ≤ A * (1 + ‖p.1‖) + A * (1 + ‖p.2‖) :=
+    (norm_sub_le _ _).trans (add_le_add (hXb _) (hXb _))
+  have h3 : ‖X p.1 - X p.2‖ ^ 2 ≤ 2 * A ^ 2 * ((1 + ‖p.1‖) ^ 2 + (1 + ‖p.2‖) ^ 2) := by
+    refine (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans ?_
+    nlinarith [mul_nonneg (sq_nonneg A) (sq_nonneg ((1 + ‖p.1‖) - (1 + ‖p.2‖)))]
+  have h4 := mul_le_mul_of_nonneg_left h3 hC
+  simp only [Pi.add_apply]
+  linear_combination h4
+
+omit [IsProbabilityMeasure (μ 0)] in
+/-- **The two particles of a pair contribute equally**: for an odd force the power of the forces on
+the pairs is twice the power of the mean force. -/
+private theorem integral_pair_power {μ₀ : Measure (E × E)} [IsProbabilityMeasure μ₀]
+    (hK : LipschitzWith L K) (hodd : ∀ x, K (-x) = -K x) {g : E →L[ℝ] E →L[ℝ] ℝ}
+    (hg : ∀ a b, g a b = g b a) (h2 : Integrable (fun z => ‖z‖ ^ 2) μ₀) {X V : E × E → E}
+    (hX : Continuous X) (hV : Continuous V) {A : ℝ} (hA : 0 ≤ A)
+    (hXb : ∀ w, ‖X w‖ ≤ A * (1 + ‖w‖)) (hVb : ∀ w, ‖V w‖ ≤ A * (1 + ‖w‖)) :
+    ∫ p : (E × E) × (E × E), g (K (X p.1 - X p.2)) (V p.1 - V p.2) ∂μ₀.prod μ₀
+      = 2 * ∫ w, g (V w) (∫ w', K (X w - X w') ∂μ₀) ∂μ₀ := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have hsq := integrable_one_add_norm_sq h2
+  set Q : (E × E) × (E × E) → ℝ := fun p => g (K (X p.1 - X p.2)) (V p.1) with hQ
+  have hQi : Integrable Q (μ₀.prod μ₀) := by
+    have hgc : Continuous fun p : E × E => g p.1 p.2 :=
+      (g.continuous.comp continuous_fst).clm_apply continuous_snd
+    refine (((hsq.comp_fst μ₀).add (hsq.comp_snd μ₀)).const_mul
+      (‖g‖ * (2 * (‖K 0‖ + L * A + A) ^ 2))).mono'
+      (hgc.comp ((hK.continuous.comp ((hX.comp continuous_fst).sub (hX.comp continuous_snd))).prodMk
+        (hV.comp continuous_fst))).aestronglyMeasurable (ae_of_all _ fun p => ?_)
+    refine norm_power_le hK g hA (le_add_of_nonneg_right (norm_nonneg _))
+      (le_add_of_nonneg_right (norm_nonneg _)) ?_ ?_
+    · rw [mul_add]
+      exact (norm_sub_le _ _).trans (add_le_add (hXb _) (hXb _))
+    · exact (hVb _).trans (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (by positivity)) hA)
+  have hswap : ∀ p, g (K (X p.1 - X p.2)) (V p.1 - V p.2) = Q p + Q p.swap := by
+    intro p
+    have hK' : K (X p.2 - X p.1) = -K (X p.1 - X p.2) := by rw [← hodd, neg_sub]
+    simp only [hQ, Prod.fst_swap, Prod.snd_swap, hK', map_sub, map_neg, neg_apply]
+    ring
+  have hXi : Integrable (fun w => ‖X w‖) μ₀ := by
+    refine (hsq.const_mul A).mono' hX.norm.aestronglyMeasurable (ae_of_all _ fun w => ?_)
+    rw [norm_norm]
+    refine (hXb w).trans (mul_le_mul_of_nonneg_left ?_ hA)
+    exact le_self_pow₀ (le_add_of_nonneg_right (norm_nonneg _)) two_ne_zero
+  have hQP : ∫ p, Q p ∂μ₀.prod μ₀ = ∫ w, g (V w) (∫ w', K (X w - X w') ∂μ₀) ∂μ₀ := by
+    rw [integral_prod _ hQi]
+    refine integral_congr_ae (ae_of_all _ fun w => ?_)
+    have hi : Integrable (fun w' => K (X w - X w')) μ₀ :=
+      integrable_force hK hX.measurable hXi _
+    change ∫ w', g (K (X w - X w')) (V w) ∂μ₀ = g (V w) (∫ w', K (X w - X w') ∂μ₀)
+    rw [hg (V w)]
+    exact (g.flip (V w)).integral_comp_comm hi
+  have hQs : Integrable (fun p => Q p.swap) (μ₀.prod μ₀) := hQi.swap
+  rw [integral_congr_ae (ae_of_all _ hswap), integral_add hQi hQs, integral_prod_swap, hQP,
+    two_mul]
+
+omit [IsProbabilityMeasure (μ 0)] in
+/-- The potential energy changes by minus the power of the mean force. -/
 private theorem hasDerivAt_potential {μ₀ : Measure (E × E)} [IsProbabilityMeasure μ₀]
     {Z : ℝ → E × E → E × E} (hZ : IsCharacteristicFlow K μ₀ Z) (hK : LipschitzWith L K)
     (hodd : ∀ x, K (-x) = -K x) {g : E →L[ℝ] E →L[ℝ] ℝ} (hg : ∀ a b, g a b = g b a)
@@ -249,185 +368,49 @@ private theorem hasDerivAt_potential {μ₀ : Measure (E × E)} [IsProbabilityMe
     (h2 : Integrable (fun z => ‖z‖ ^ 2) μ₀) (s : ℝ) :
     HasDerivAt (fun s => ∫ p, W ((Z s p.1).1 - (Z s p.2).1) ∂μ₀.prod μ₀)
       (-(2 * ∫ w, g (Z s w).2 (∫ w', K ((Z s w).1 - (Z s w').1) ∂μ₀) ∂μ₀)) s := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   have hZt := hZ.isTame hK
-  have hZm : ∀ s, Measurable (Z s) := hZ.measurable
-  have hgc : Continuous fun p : E × E => g p.1 p.2 :=
-    (g.continuous.comp continuous_fst).clm_apply continuous_snd
-  have hgb : ∀ a b : E, ‖g a b‖ ≤ ‖g‖ * ‖a‖ * ‖b‖ := fun a b => g.le_opNorm₂ a b
-  set F : ℝ → E × E → E := fun s w => ∫ w', K ((Z s w).1 - (Z s w').1) ∂μ₀ with hF
-  set P : ℝ → ℝ := fun s => ∫ w, g (Z s w).2 (F s w) ∂μ₀ with hP
+  have hsq := integrable_one_add_norm_sq h2
   obtain ⟨A, hA0, hgr⟩ := exists_linear_growth hZ hK (|s| + 1)
   have hball : ∀ r ∈ Metric.ball s 1, |r| ≤ |s| + 1 := by
     intro r hr
     rw [Metric.mem_ball, Real.dist_eq] at hr
     linarith [abs_sub_abs_le_abs_sub r s]
   have hs1 : |s| ≤ |s| + 1 := by linarith
-  have hFc : ∀ r, Continuous (F r) := fun r =>
-    (hZ.continuous_force hK).comp (continuous_const.prodMk (hZt.continuous_apply r).fst)
-  have hZb : ∀ r, |r| ≤ |s| + 1 → ∀ w,
-      ‖(Z r w).1‖ ≤ A * (1 + ‖w‖) ∧ ‖(Z r w).2‖ ≤ A * (1 + ‖w‖) := fun r hr w =>
-    ⟨(hgr r hr w).1, (hgr r hr w).2.1⟩
-  have hFb : ∀ r, |r| ≤ |s| + 1 → ∀ w, ‖F r w‖ ≤ A * (1 + ‖w‖) := fun r hr w => (hgr r hr w).2.2
-  have hsq := integrable_one_add_norm_sq h2
-  have hderivZ := hasDerivAt_components hZ hK.continuous
+  have hX : ∀ r, Continuous fun w => (Z r w).1 := fun r => (hZt.continuous_apply r).fst
+  have hV : ∀ r, Continuous fun w => (Z r w).2 := fun r => (hZt.continuous_apply r).snd
+  have hgc : Continuous fun p : E × E => g p.1 p.2 :=
+    (g.continuous.comp continuous_fst).clm_apply continuous_snd
   have hWc : Continuous W := continuous_iff_continuousAt.2 fun x => (hW x).continuousAt
-  have hXY : ∀ s, Continuous fun p : (E × E) × (E × E) => (Z s p.1).1 - (Z s p.2).1 := fun s =>
-    ((hZt.continuous_apply s).comp continuous_fst).fst.sub
-      ((hZt.continuous_apply s).comp continuous_snd).fst
-  set U : ℝ → ℝ := fun s => ∫ p, W ((Z s p.1).1 - (Z s p.2).1) ∂μ₀.prod μ₀ with hU
-  change HasDerivAt U (-(2 * P s)) s
-  -- a common constant for the force and the velocities
-  set B : ℝ := ‖K 0‖ + L * A + A with hB
-  have hB0 : 0 ≤ B := by positivity
-  have hAB : A ≤ B := le_add_of_nonneg_left (by positivity)
+  have hXY : ∀ r, Continuous fun p : (E × E) × (E × E) => (Z r p.1).1 - (Z r p.2).1 := fun r =>
+    ((hX r).comp continuous_fst).sub ((hX r).comp continuous_snd)
   set D : ℝ → (E × E) × (E × E) → ℝ := fun r p =>
     -(g (K ((Z r p.1).1 - (Z r p.2).1)) ((Z r p.1).2 - (Z r p.2).2)) with hD
-  set G : (E × E) × (E × E) → ℝ := fun p => (1 + ‖p.1‖) ^ 2 + (1 + ‖p.2‖) ^ 2 with hG
-  have hGi : Integrable G ((μ₀).prod (μ₀)) := (hsq.comp_fst _).add (hsq.comp_snd _)
-  have hKb : ∀ r, |r| ≤ |s| + 1 → ∀ p : (E × E) × (E × E),
-      ‖K ((Z r p.1).1 - (Z r p.2).1)‖ ≤ B * ((1 + ‖p.1‖) + (1 + ‖p.2‖)) := by
-    intro r hr p
-    refine (norm_force_le hK _).trans ?_
-    have h1 : ‖(Z r p.1).1 - (Z r p.2).1‖ ≤ A * (1 + ‖p.1‖) + A * (1 + ‖p.2‖) :=
-      (norm_sub_le _ _).trans (add_le_add (hZb r hr _).1 (hZb r hr _).1)
-    refine (add_le_add le_rfl (mul_le_mul_of_nonneg_left h1 L.coe_nonneg)).trans ?_
-    have h3 : (0 : ℝ) ≤ ‖K 0‖ * (‖p.1‖ + ‖p.2‖ + 1) := by positivity
-    have h4 : (0 : ℝ) ≤ A * ((1 + ‖p.1‖) + (1 + ‖p.2‖)) := by positivity
-    rw [hB]
-    linarith
-  have hVb : ∀ r, |r| ≤ |s| + 1 → ∀ p : (E × E) × (E × E),
-      ‖(Z r p.1).2 - (Z r p.2).2‖ ≤ B * ((1 + ‖p.1‖) + (1 + ‖p.2‖)) := by
-    intro r hr p
-    refine (norm_sub_le _ _).trans ?_
-    rw [mul_add]
-    exact add_le_add ((hZb r hr _).2.trans (by gcongr)) ((hZb r hr _).2.trans (by gcongr))
-  have hDc : ∀ r, Continuous (D r) := by
-    intro r
-    exact (hgc.comp ((hK.continuous.comp (hXY r)).prodMk
-      (((hZt.continuous_apply r).comp continuous_fst).snd.sub
-        ((hZt.continuous_apply r).comp continuous_snd).snd))).neg
-  have hWb : ∀ x, ‖W x‖ ≤ ‖W 0‖ + ‖g‖ * (‖K 0‖ + L * ‖x‖) * ‖x‖ := by
-    intro x
-    have hmv := (convex_closedBall (0 : E) ‖x‖).norm_image_sub_le_of_norm_hasFDerivWithin_le
-      (f := W) (f' := fun y => -(g (K y))) (C := ‖g‖ * (‖K 0‖ + L * ‖x‖))
-      (fun y _ => (hW y).hasFDerivWithinAt) (fun y hy => ?_) (x := 0) (y := x)
-      (by simp) (by simp)
-    · rw [sub_zero] at hmv
-      linarith [norm_le_norm_add_norm_sub' (W x) (W 0)]
-    · rw [norm_neg]
-      refine (g.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg g))
-      rw [mem_closedBall_zero_iff] at hy
-      exact (norm_force_le hK y).trans (by gcongr)
-  have hUm : ∀ r, AEStronglyMeasurable (fun p : (E × E) × (E × E) =>
-      W ((Z r p.1).1 - (Z r p.2).1)) ((μ₀).prod (μ₀)) := fun r =>
-    (hWc.comp (hXY r)).aestronglyMeasurable
-  have hUi : Integrable (fun p : (E × E) × (E × E) =>
-      W ((Z s p.1).1 - (Z s p.2).1)) ((μ₀).prod (μ₀)) := by
-    refine ((integrable_const ‖W 0‖).add (hGi.const_mul (‖g‖ * ((‖K 0‖ + L) * (2 * A ^ 2
-      + 2 * A))))).mono' (hUm s) (ae_of_all _ fun p => (hWb _).trans ?_)
-    rw [Pi.add_apply]
-    refine add_le_add le_rfl ?_
-    rw [mul_assoc, mul_assoc]
-    refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg g)
-    set x := (Z s p.1).1 - (Z s p.2).1 with hx
-    have hxb : ‖x‖ ≤ A * ((1 + ‖p.1‖) + (1 + ‖p.2‖)) := by
-      rw [mul_add]
-      exact (norm_sub_le _ _).trans (add_le_add (hZb s hs1 _).1 (hZb s hs1 _).1)
-    set a := 1 + ‖p.1‖ with ha
-    set b := 1 + ‖p.2‖ with hb'
-    have ha1 : 1 ≤ a := le_add_of_nonneg_right (norm_nonneg _)
-    have hb1 : 1 ≤ b := le_add_of_nonneg_right (norm_nonneg _)
-    have hGp : G p = a ^ 2 + b ^ 2 := rfl
-    have hx2 : ‖x‖ ^ 2 ≤ 2 * A ^ 2 * G p := by
-      refine (pow_le_pow_left₀ (norm_nonneg _) hxb 2).trans ?_
-      rw [hGp]
-      nlinarith [mul_nonneg (sq_nonneg A) (sq_nonneg (a - b))]
-    have hx1 : ‖x‖ ≤ A * G p := by
-      refine hxb.trans (mul_le_mul_of_nonneg_left ?_ hA0)
-      rw [hGp]
-      nlinarith
-    have hx1' : ‖x‖ ≤ 2 * A * G p := by
-      have : 0 ≤ A * G p := mul_nonneg hA0 (by rw [hGp]; positivity)
-      linarith
-    have h3 : (‖K 0‖ + L * ‖x‖) * ‖x‖ ≤ (‖K 0‖ + L) * (‖x‖ + ‖x‖ ^ 2) := by
-      have h4 : (0 : ℝ) ≤ ‖K 0‖ * ‖x‖ ^ 2 + L * ‖x‖ := by positivity
-      linarith
-    refine h3.trans ?_
-    rw [mul_assoc (‖K 0‖ + (L : ℝ))]
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    linarith
+  have hDc : Continuous (D s) :=
+    (hgc.comp ((hK.continuous.comp (hXY s)).prodMk
+      (((hV s).comp continuous_fst).sub ((hV s).comp continuous_snd)))).neg
   have h1 := (hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (F := fun r (p : (E × E) × (E × E)) => W ((Z r p.1).1 - (Z r p.2).1)) (F' := D)
-    (bound := fun p => ‖g‖ * (2 * B ^ 2) * G p) (x₀ := s) (μ := (μ₀).prod (μ₀))
-    (Metric.ball_mem_nhds s one_pos) (Eventually.of_forall hUm) hUi
-    (hDc s).aestronglyMeasurable (ae_of_all _ fun p r hr => ?_) (hGi.const_mul _)
-    (ae_of_all _ fun p r _ => ?_)).2
+    (bound := fun p => ‖g‖ * (2 * (‖K 0‖ + L * A + A) ^ 2)
+      * ((1 + ‖p.1‖) ^ 2 + (1 + ‖p.2‖) ^ 2)) (x₀ := s) (μ := μ₀.prod μ₀)
+    (Metric.ball_mem_nhds s one_pos)
+    (Eventually.of_forall fun r => (hWc.comp (hXY r)).aestronglyMeasurable)
+    (integrable_potential hK hW h2 (hX s) fun w => (hgr s hs1 w).1)
+    hDc.aestronglyMeasurable (ae_of_all _ fun p r hr => ?_)
+    (((hsq.comp_fst _).add (hsq.comp_snd _)).const_mul _) (ae_of_all _ fun p r _ => ?_)).2
   · refine h1.congr_deriv ?_
-    -- the two particles of a pair contribute equally
-    have hDi : Integrable (D s) ((μ₀).prod (μ₀)) := by
-      refine (hGi.const_mul (‖g‖ * (2 * B ^ 2))).mono' (hDc s).aestronglyMeasurable
-        (ae_of_all _ fun p => ?_)
-      rw [hD]
-      simp only [norm_neg]
-      refine (hgb _ _).trans ?_
-      refine (mul_le_mul (mul_le_mul_of_nonneg_left (hKb s hs1 p) (norm_nonneg g))
-        (hVb s hs1 p) (norm_nonneg _) (by positivity)).trans ?_
-      have : ((1 + ‖p.1‖) + (1 + ‖p.2‖)) ^ 2 ≤ 2 * G p := by
-        rw [hG]
-        nlinarith [sq_nonneg (‖p.1‖ - ‖p.2‖)]
-      have h5 := mul_le_mul_of_nonneg_left this
-        (mul_nonneg (norm_nonneg g) (sq_nonneg B))
-      nlinarith
-    set Q : (E × E) × (E × E) → ℝ := fun p =>
-      g (K ((Z s p.1).1 - (Z s p.2).1)) (Z s p.1).2 with hQ
-    have hQc : Continuous Q := hgc.comp ((hK.continuous.comp (hXY s)).prodMk
-      ((hZt.continuous_apply s).comp continuous_fst).snd)
-    have hQi : Integrable Q ((μ₀).prod (μ₀)) := by
-      refine (hGi.const_mul (‖g‖ * (2 * B ^ 2))).mono' hQc.aestronglyMeasurable
-        (ae_of_all _ fun p => (hgb _ _).trans ?_)
-      have hv : ‖(Z s p.1).2‖ ≤ B * ((1 + ‖p.1‖) + (1 + ‖p.2‖)) := by
-        refine (hZb s hs1 _).2.trans (mul_le_mul hAB ?_ (by positivity) hB0)
-        exact le_add_of_nonneg_right (by positivity)
-      refine (mul_le_mul (mul_le_mul_of_nonneg_left (hKb s hs1 p) (norm_nonneg g))
-        hv (norm_nonneg _) (by positivity)).trans ?_
-      have : ((1 + ‖p.1‖) + (1 + ‖p.2‖)) ^ 2 ≤ 2 * G p := by
-        rw [hG]
-        nlinarith [sq_nonneg (‖p.1‖ - ‖p.2‖)]
-      have h5 := mul_le_mul_of_nonneg_left this
-        (mul_nonneg (norm_nonneg g) (sq_nonneg B))
-      nlinarith
-    have hswap : ∀ p, D s p = -(Q p + Q p.swap) := by
-      intro p
-      have hK' : K ((Z s p.2).1 - (Z s p.1).1) = -K ((Z s p.1).1 - (Z s p.2).1) := by
-        rw [← hodd, neg_sub]
-      simp only [hD, hQ, Prod.fst_swap, Prod.snd_swap, hK', map_sub, map_neg,
-        neg_apply]
-      ring
-    have hQP : ∫ p, Q p ∂(μ₀).prod (μ₀) = P s := by
-      rw [integral_prod _ hQi, hP]
-      refine integral_congr_ae (ae_of_all _ fun w => ?_)
-      have hi : Integrable (fun w' => K ((Z s w).1 - (Z s w').1)) (μ₀) :=
-        integrable_force hK (hZm s).fst (hZ.integrable_norm_fst s) _
-      change ∫ w', g (K ((Z s w).1 - (Z s w').1)) (Z s w).2 ∂μ₀ = g (Z s w).2 (F s w)
-      rw [hg (Z s w).2, hF]
-      exact ((g.flip (Z s w).2).integral_comp_comm hi)
-    have hQs : Integrable (fun p => Q p.swap) ((μ₀).prod (μ₀)) := hQi.swap
-    rw [integral_congr_ae (ae_of_all _ hswap), integral_neg, integral_add hQi hQs,
-      integral_prod_swap, hQP, two_mul]
+    rw [hD, integral_neg, integral_pair_power hK hodd hg h2 (hX s) (hV s) hA0
+      (fun w => (hgr s hs1 w).1) (fun w => (hgr s hs1 w).2.1)]
   · rw [hD]
     simp only [norm_neg]
-    refine (hgb _ _).trans ?_
     have hr' := hball r hr
-    refine (mul_le_mul (mul_le_mul_of_nonneg_left (hKb r hr' p) (norm_nonneg g))
-      (hVb r hr' p) (norm_nonneg _) (by positivity)).trans ?_
-    have : ((1 + ‖p.1‖) + (1 + ‖p.2‖)) ^ 2 ≤ 2 * G p := by
-      rw [hG]
-      nlinarith [sq_nonneg (‖p.1‖ - ‖p.2‖)]
-    have h5 := mul_le_mul_of_nonneg_left this (mul_nonneg (norm_nonneg g) (sq_nonneg B))
-    nlinarith
-  · have h3 := (hW _).comp_hasDerivAt r ((hderivZ p.1 r).1.sub (hderivZ p.2 r).1)
-    exact h3
+    refine norm_power_le hK g hA0 (le_add_of_nonneg_right (norm_nonneg _))
+      (le_add_of_nonneg_right (norm_nonneg _)) ?_ ?_
+    · rw [mul_add]
+      exact (norm_sub_le _ _).trans (add_le_add (hgr r hr' _).1 (hgr r hr' _).1)
+    · rw [mul_add]
+      exact (norm_sub_le _ _).trans (add_le_add (hgr r hr' _).2.1 (hgr r hr' _).2.1)
+  · have hd := hasDerivAt_components hZ hK.continuous
+    exact (hW _).comp_hasDerivAt r ((hd p.1 r).1.sub (hd p.2 r).1)
 
 /-- **Conservation of energy**: for a force `K` with `dW = -g(K, ·)`, `K` odd, and an initial
 distribution with finite second moment. -/
