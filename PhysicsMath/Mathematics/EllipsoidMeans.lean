@@ -102,10 +102,42 @@ theorem exp_orthogonal_conj_diagonal (hR : Rᵀ * R = 1) (d : Fin 3 → ℝ) :
   funext i
   rw [Pi.exp_def, Real.exp_eq_exp_ℝ]
 
+private theorem abs_log_le {p : ℝ} (hp : |p - 1| ≤ 1 / 2) : |Real.log p| ≤ 2 * |p - 1| := by
+  have h := abs_le.1 hp
+  have hp0 : 0 < p := by linarith
+  have h1 := Real.log_le_sub_one_of_pos hp0
+  have h2 := Real.one_sub_inv_le_log_of_pos hp0
+  have h3 : -(2 * |p - 1|) ≤ 1 - p⁻¹ := by
+    have e : 1 - p⁻¹ = (p - 1) / p := by field_simp
+    rw [e, le_div_iff₀ hp0]
+    have h4 := neg_abs_le (p - 1)
+    have h5 := mul_le_mul_of_nonneg_left (show 1 / 2 ≤ p by linarith) (abs_nonneg (p - 1))
+    linarith
+  have h6 := le_abs_self (p - 1)
+  have h7 := abs_nonneg (p - 1)
+  exact abs_le.2 ⟨by linarith, by linarith⟩
+
+private theorem frobeniusSq_conj_diagonal (hR : Rᵀ * R = 1) (d : Fin 3 → ℝ) :
+    frobeniusSq (R * diagonal d * Rᵀ) = ∑ i, d i ^ 2 := by
+  have h : ∀ M : Matrix (Fin 3) (Fin 3) ℝ, frobeniusSq M = (M * Mᵀ).trace := by
+    intro M
+    simp only [frobeniusSq, Matrix.trace, diag_apply]
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, sq]
+  have h2 : R * diagonal d * Rᵀ * (R * diagonal d * Rᵀ)ᵀ
+      = R * diagonal (fun k => d k ^ 2) * Rᵀ := by
+    simp only [transpose_mul, transpose_transpose, diagonal_transpose]
+    have : R * diagonal d * Rᵀ * (R * (diagonal d * Rᵀ))
+        = R * diagonal d * (Rᵀ * R) * diagonal d * Rᵀ := by
+      simp only [Matrix.mul_assoc]
+    rw [this, hR, Matrix.mul_one, Matrix.mul_assoc R, diagonal_mul_diagonal]
+    simp only [sq]
+  rw [h, h2, trace_mul_cycle, hR, Matrix.one_mul, trace_diagonal]
+
 /-- A positive definite matrix with determinant one is the exponential of a symmetric matrix
-without trace. -/
+without trace, which is small if the matrix is close to one. -/
 theorem exists_exp_eq_of_posDef {P : Matrix (Fin 3) (Fin 3) ℝ} (hP : P.PosDef) (hdet : P.det = 1) :
-    ∃ H : Matrix (Fin 3) (Fin 3) ℝ, H.IsSymm ∧ H.trace = 0 ∧ exp H = P := by
+    ∃ H : Matrix (Fin 3) (Fin 3) ℝ, H.IsSymm ∧ H.trace = 0 ∧ exp H = P ∧
+      (frobeniusSq (P - 1) ≤ 1 / 4 → frobeniusSq H ≤ 4 * frobeniusSq (P - 1)) := by
   have hsymm : P.IsSymm := by
     have h := hP.isHermitian.eq
     rwa [conjTranspose_eq_transpose_of_trivial] at h
@@ -120,7 +152,7 @@ theorem exists_exp_eq_of_posDef {P : Matrix (Fin 3) (Fin 3) ℝ} (hP : P.PosDef)
     have h := hP.conjTranspose_mul_mul_same hinj
     rw [conjTranspose_eq_transpose_of_trivial, hD] at h
     exact posDef_diagonal_iff.1 h
-  refine ⟨R * diagonal (fun i => Real.log (p i)) * Rᵀ, ?_, ?_, ?_⟩
+  refine ⟨R * diagonal (fun i => Real.log (p i)) * Rᵀ, ?_, ?_, ?_, ?_⟩
   · simp only [IsSymm, transpose_mul, transpose_transpose, diagonal_transpose, Matrix.mul_assoc]
   · rw [trace_mul_cycle, hR, Matrix.one_mul, trace_diagonal,
       ← Real.log_prod fun i _ => (hp i).ne']
@@ -129,6 +161,20 @@ theorem exists_exp_eq_of_posDef {P : Matrix (Fin 3) (Fin 3) ℝ} (hP : P.PosDef)
     rw [h, Real.log_one]
   · rw [exp_orthogonal_conj_diagonal hR, hPR]
     simp only [Real.exp_log (hp _)]
+  · intro hsmall
+    have h1 : P - 1 = R * diagonal (fun i => p i - 1) * Rᵀ := by
+      have e : diagonal (fun i => p i - 1) = diagonal p - 1 := by
+        rw [← diagonal_one, diagonal_sub]
+      rw [e, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, mul_eq_one_comm.1 hR, ← hPR]
+    rw [h1, frobeniusSq_conj_diagonal hR] at hsmall ⊢
+    rw [frobeniusSq_conj_diagonal hR, Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ => ?_
+    have hi : (p i - 1) ^ 2 ≤ 1 / 4 :=
+      (Finset.single_le_sum (fun k _ => sq_nonneg (p k - 1)) (Finset.mem_univ i)).trans hsmall
+    have h2 : |p i - 1| ≤ 1 / 2 := abs_le_of_sq_le_sq (by linarith) (by norm_num)
+    have h3 := pow_le_pow_left₀ (abs_nonneg _) (abs_log_le h2) 2
+    rw [sq_abs, mul_pow, sq_abs] at h3
+    linarith
 
 /-! ## The expansion -/
 
@@ -378,18 +424,7 @@ private theorem exists_frame (hH : H.IsSymm) (htr : H.trace = 0) :
   have hsum : ∑ i, d i = 0 := by
     rw [hd, trace_mul_cycle, hR, Matrix.one_mul, trace_diagonal] at htr
     exact htr
-  have hfr : frobeniusSq H = ∑ i, d i ^ 2 := by
-    have h : frobeniusSq H = (H * Hᵀ).trace := by
-      simp only [frobeniusSq, Matrix.trace, diag_apply]
-      simp only [Matrix.mul_apply, Matrix.transpose_apply, sq]
-    have h2 : H * Hᵀ = R * diagonal (fun k => d k ^ 2) * Rᵀ := by
-      rw [hH.eq, hd]
-      have : R * diagonal d * Rᵀ * (R * diagonal d * Rᵀ)
-          = R * diagonal d * (Rᵀ * R) * diagonal d * Rᵀ := by
-        simp only [Matrix.mul_assoc]
-      rw [this, hR, Matrix.mul_one, Matrix.mul_assoc R, diagonal_mul_diagonal]
-      simp only [sq]
-    rw [h, h2, trace_mul_cycle, hR, Matrix.one_mul, trace_diagonal]
+  have hfr : frobeniusSq H = ∑ i, d i ^ 2 := by rw [hd, frobeniusSq_conj_diagonal hR]
   refine ⟨R, d, hR, hsum, fun i => ?_, hfr, by rw [hd, exp_orthogonal_conj_diagonal hR]⟩
   refine abs_le_sqrt ?_
   rw [hfr]
