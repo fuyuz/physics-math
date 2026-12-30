@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import PhysicsMath.Mathematics.ExpAbsDoubleIntegral
 public import PhysicsMath.StatisticalMechanics.BrownianMotion.Diffusion
 public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.MasterEquation
 
@@ -41,7 +42,7 @@ open scoped Topology
 
 namespace PhysicsMath.StatisticalMechanics.ActiveMatter
 
-open StochasticThermodynamics BrownianMotion
+open Mathematics StochasticThermodynamics BrownianMotion
 
 /-- The rates of the two-state chain of the direction: `γ` in both senses. -/
 def tumbleRates (γ : ℝ) : Bool → Bool → ℝ := fun _ _ => γ
@@ -93,58 +94,13 @@ theorem direction_correlation {γ : ℝ} {p : Bool → ℝ → Bool → ℝ} {q 
 noncomputable def runAndTumbleMeanSquare (v γ t : ℝ) : ℝ :=
   v ^ 2 * ∫ s in 0..t, ∫ u in 0..t, exp (-(2 * γ) * |s - u|)
 
-private theorem integral_exp_mul {κ a b : ℝ} (hκ : κ ≠ 0) (c : ℝ) :
-    ∫ u in a..b, exp (κ * (u - c)) = (exp (κ * (b - c)) - exp (κ * (a - c))) / κ := by
-  have h : ∀ u, HasDerivAt (fun u => exp (κ * (u - c)) / κ) (exp (κ * (u - c))) u := fun u => by
-    refine ((((hasDerivAt_id u).sub_const c).const_mul κ).exp.div_const κ).congr_deriv ?_
-    simp only [id]
-    field_simp
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun u _ => h u)
-    (Continuous.intervalIntegrable (by fun_prop) _ _), sub_div]
-
 /-- The mean square displacement is `(v²/γ) (t - (1 - e^{-2γt})/(2γ))`. -/
 theorem runAndTumbleMeanSquare_eq (v : ℝ) {γ t : ℝ} (hγ : γ ≠ 0) (ht : 0 ≤ t) :
     runAndTumbleMeanSquare v γ t
       = v ^ 2 / γ * (t - (1 - exp (-(2 * γ) * t)) / (2 * γ)) := by
-  have h2 : 2 * γ ≠ 0 := mul_ne_zero two_ne_zero hγ
-  have hin : ∀ s ∈ uIcc 0 t, ∫ u in 0..t, exp (-(2 * γ) * |s - u|)
-      = (2 - exp (-(2 * γ) * (s - 0)) - exp (2 * γ * (s - t))) / (2 * γ) := by
-    intro s hs
-    rw [uIcc_of_le ht] at hs
-    have hc : Continuous fun u => exp (-(2 * γ) * |s - u|) := by fun_prop
-    rw [← intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable 0 s)
-      (hc.intervalIntegrable s t)]
-    have e1 : ∫ u in 0..s, exp (-(2 * γ) * |s - u|) = ∫ u in 0..s, exp (2 * γ * (u - s)) := by
-      refine intervalIntegral.integral_congr fun u hu => ?_
-      rw [uIcc_of_le hs.1] at hu
-      rw [abs_of_nonneg (sub_nonneg.2 hu.2)]
-      ring_nf
-    have e2 : ∫ u in s..t, exp (-(2 * γ) * |s - u|)
-        = ∫ u in s..t, exp (-(2 * γ) * (u - s)) := by
-      refine intervalIntegral.integral_congr fun u hu => ?_
-      rw [uIcc_of_le hs.2] at hu
-      rw [abs_of_nonpos (sub_nonpos.2 hu.1), neg_sub]
-    rw [e1, e2, integral_exp_mul h2, integral_exp_mul (neg_ne_zero.2 h2), sub_self, mul_zero,
-      mul_zero, exp_zero, show -(2 * γ) * (t - s) = 2 * γ * (s - t) by ring,
-      show -(2 * γ) * (s - 0) = 2 * γ * (0 - s) by ring]
-    field_simp
-    ring
-  have hF : ∀ s, HasDerivAt (fun s => (2 * s + exp (-(2 * γ) * (s - 0)) / (2 * γ)
-        - exp (2 * γ * (s - t)) / (2 * γ)) / (2 * γ))
-      ((2 - exp (-(2 * γ) * (s - 0)) - exp (2 * γ * (s - t))) / (2 * γ)) s := fun s => by
-    have a := (((hasDerivAt_id s).sub_const 0).const_mul (-(2 * γ))).exp.div_const (2 * γ)
-    have b := (((hasDerivAt_id s).sub_const t).const_mul (2 * γ)).exp.div_const (2 * γ)
-    refine ((((hasDerivAt_id s).const_mul 2).add a).sub b |>.div_const (2 * γ)).congr_deriv ?_
-    simp only [id]
-    field_simp
-    ring
-  rw [runAndTumbleMeanSquare, intervalIntegral.integral_congr hin,
-    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hF s)
-      (Continuous.intervalIntegrable (by fun_prop) _ _)]
-  simp only [sub_self, sub_zero, zero_sub, mul_zero, exp_zero]
-  rw [show 2 * γ * -t = -(2 * γ) * t by ring]
+  rw [runAndTumbleMeanSquare,
+    integral_integral_exp_neg_abs_sub (mul_ne_zero two_ne_zero hγ) ht]
   field_simp
-  ring
 
 /-- The Brownian particle with the same velocity correlation: mass `1`, friction `2γ`. -/
 private def twin (γ : ℝ) (hγ : 0 < γ) : Particle :=
