@@ -107,8 +107,8 @@ theorem hasDerivAt_log_configIntegral_smul (hu : ∀ r, HasDerivAt u (u' r) r)
           measurableSet_le measurable_norm measurable_const
         rw [ae_restrict_iff h3]
         exact ae_of_all _ fun y hy => (hR y hy).trans (le_max_left _ _)
-      exact (Measure.tendsto_eval_ae_ae (μ := fun _ : Fin N => volume.restrict Λ) (i := i)).eventually
-        h2
+      exact (Measure.tendsto_eval_ae_ae
+        (μ := fun _ : Fin N => volume.restrict Λ) (i := i)).eventually h2
     filter_upwards [h1] with x hx i j
     rw [two_mul]
     exact (norm_sub_le _ _).trans (add_le_add (hx i) (hx j))

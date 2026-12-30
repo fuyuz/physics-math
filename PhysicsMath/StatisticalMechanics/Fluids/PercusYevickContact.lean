@@ -187,7 +187,8 @@ private theorem exists_volterra {q : ℝ → ℝ} {M : ℝ} (hq : Measurable q) 
         rw [hD]
         ring
       have h4 : ∫ t in (0 : ℝ)..1, D * Real.exp (κ * (s - t)) ≤ D * (Real.exp (κ * s) / κ) := by
-        have hderiv : ∀ t : ℝ, HasDerivAt (fun t => -(Real.exp (κ * (s - t)) / κ)) (Real.exp (κ * (s - t))) t := by
+        have hderiv : ∀ t : ℝ, HasDerivAt (fun t => -(Real.exp (κ * (s - t)) / κ))
+            (Real.exp (κ * (s - t))) t := by
           intro t
           refine ((((hasDerivAt_id t).const_sub s).const_mul κ).exp.div_const κ).neg.congr_deriv ?_
           rw [id]
@@ -229,7 +230,8 @@ private theorem exists_volterra {q : ℝ → ℝ} {M : ℝ} (hq : Measurable q) 
   have hbR : ∀ R : ℝ, ∃ B, ∀ n, ∀ s ∈ Icc (0 : ℝ) R, |φn n s| ≤ B := by
     intro R
     obtain ⟨B, hB⟩ := hb 0 R
-    refine ⟨B + C * Real.exp (κ * R) * 2, fun n s hs => (hbound n s).trans (add_le_add (hB s hs) ?_)⟩
+    refine ⟨B + C * Real.exp (κ * R) * 2, fun n s hs =>
+      (hbound n s).trans (add_le_add (hB s hs) ?_)⟩
     refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ hC0) zero_le_two
     exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hs.2 hκ0.le)
   refine ⟨φ, measurable_of_tendsto_metrizable hm (tendsto_pi_nhds.2 hlim), fun s hs => ?_,

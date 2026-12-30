@@ -182,7 +182,8 @@ private theorem two_sides (hs : IsSteepAtEnds c ψ d) (hd : HasOneConcavePart c 
   · exact absurd (hd.lt.trans h1 |>.trans hxy) h2.not_gt
   · exact absurd (hd.mono_right ⟨h1.le, hx.1.2⟩ ⟨h2.le, hy.1.2⟩ hxy) (by rw [hdx, hdy]; simp)
 
-private theorem continuous_sSup_tilt (hs : IsSteepAtEnds c ψ d) {u v : ℝ} (hu : 0 ≤ u) (hv : v < c) :
+private theorem continuous_sSup_tilt (hs : IsSteepAtEnds c ψ d) {u v : ℝ} (hu : 0 ≤ u)
+    (hv : v < c) :
     Continuous fun h => sSup ((fun y => h * y - ψ y) '' Icc u v) := by
   have hsub : Icc u v ⊆ Ico 0 c := fun t ht => ⟨hu.trans ht.1, ht.2.trans_lt hv⟩
   have hψ : Continuous fun y : Icc u v => ψ y := (hs.continuousOn.mono hsub).domRestrict

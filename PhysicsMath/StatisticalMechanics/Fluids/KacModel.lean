@@ -61,7 +61,8 @@ noncomputable def kacFunctional (a α β z ρ : ℝ) : ℝ :=
   ρ * log z + ρ * log ((1 - a * ρ) / ρ) + ρ + β * α * ρ ^ 2
 
 theorem kacPartitionSum_zero_attraction (a β z L : ℝ) :
-    kacPartitionSum a 0 β z L = partitionSum (volume.restrict (Icc 0 L)) (hardSphereFactor a) z := by
+    kacPartitionSum a 0 β z L
+      = partitionSum (volume.restrict (Icc 0 L)) (hardSphereFactor a) z := by
   simp [kacPartitionSum, partitionSum]
 
 private theorem one_sub_mul_pos (ha : 0 < a) (h : ρ ∈ Ioo 0 a⁻¹) : 0 < 1 - a * ρ := by

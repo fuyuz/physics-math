@@ -4,7 +4,7 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import PhysicsMath.StatisticalMechanics.Fluids.VirialExpansion
+public import PhysicsMath.StatisticalMechanics.Fluids.VirialEquation
 
 /-!
 # The second virial coefficient in a large volume
@@ -14,7 +14,7 @@ For regions whose boundary becomes negligible, `b₂(Λ) → ½ ∫ f`. Hence, f
 volume is large, then the density small, and the error is stated for both.
 
 ## Physical assumptions
-As in `VirialExpansion.lean`.
+As in `VirialEquation.lean`.
 
 ## Main definitions
 - `secondVirialCoefficient`: `B₂ = -½ ∫ (e - 1)`
