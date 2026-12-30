@@ -21,6 +21,40 @@ namespace PhysicsMath.Mathematics
 open Real MeasureTheory Set Filter
 open scoped Topology
 
+/-- The integral of `1/F` grows beyond all bounds at a zero `b` of `F` that is approached at
+most linearly. -/
+private theorem exists_lt_integral_inv {F : ℝ → ℝ} {lo y₀ b C : ℝ} (hlo : lo < y₀) (hb : y₀ < b)
+    (hC : 0 < C) (pos : ∀ y ∈ Ico lo b, 0 < F y) (le : ∀ y ∈ Ico lo b, F y ≤ C * (b - y))
+    (integrable : ∀ p ∈ Ioo lo b, ∀ q ∈ Ioo lo b,
+      IntervalIntegrable (fun y => (F y)⁻¹) volume p q) (x : ℝ) :
+    ∃ y ∈ Ioo lo b, y₀ ≤ y ∧ x < ∫ t in y₀..y, (F t)⁻¹ := by
+  have y0I : y₀ ∈ Ioo lo b := ⟨hlo, hb⟩
+  set d := (b - y₀) * exp (-(C * (|x| + 1))) with hd
+  have d0 : 0 < d := mul_pos (sub_pos.2 hb) (exp_pos _)
+  have dle : d ≤ b - y₀ := mul_le_of_le_one_right (sub_pos.2 hb).le
+    (exp_le_one_iff.2 (neg_nonpos.2 (by positivity)))
+  have yI : b - d ∈ Ioo lo b := ⟨by linarith, by linarith⟩
+  have y0y : y₀ ≤ b - d := by linarith
+  refine ⟨b - d, yI, y0y, ?_⟩
+  have below : ∀ t ∈ Icc y₀ (b - d), 0 < b - t := fun t ht => by linarith [ht.2]
+  have primitive : ∫ t in y₀..(b - d), C⁻¹ * (b - t)⁻¹ = |x| + 1 := by
+    rw [intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_comp_sub_left (fun t => t⁻¹), sub_sub_cancel,
+      integral_inv_of_pos d0 (sub_pos.2 hb), hd, div_mul_cancel_left₀ (sub_pos.2 hb).ne',
+      ← exp_neg, neg_neg, log_exp]
+    field_simp
+  have int : IntervalIntegrable (fun t => C⁻¹ * (b - t)⁻¹) volume y₀ (b - d) := by
+    refine ContinuousOn.intervalIntegrable ?_
+    rw [uIcc_of_le y0y]
+    exact continuousOn_const.mul ((continuousOn_const.sub continuousOn_id).inv₀
+      fun t ht => (below t ht).ne')
+  have le' : ∫ t in y₀..(b - d), C⁻¹ * (b - t)⁻¹ ≤ ∫ t in y₀..(b - d), (F t)⁻¹ := by
+    refine intervalIntegral.integral_mono_on y0y int (integrable _ y0I _ yI) fun t ht => ?_
+    have htI : t ∈ Ico lo b := ⟨hlo.le.trans ht.1, by linarith [below t ht]⟩
+    rw [← mul_inv]
+    exact inv_anti₀ (pos t htI) (le t htI)
+  linarith [le_abs_self x]
+
 /-- **The increasing branch of `u' = F(u)`** from `y₀` towards the zero `b` of `F`, defined on a
 neighbourhood `(-ε, ∞)` of the half line. -/
 theorem exists_increasing_branch {F : ℝ → ℝ} {lo y₀ b C : ℝ} (hlo : lo < y₀) (hb : y₀ < b)
@@ -56,34 +90,8 @@ theorem exists_increasing_branch {F : ℝ → ℝ} {lo y₀ b C : ℝ} (hlo : lo
   have y1I : y₁ ∈ I := ⟨by linarith, by linarith⟩
   have y10 : y₁ < y₀ := by linarith
   have neg : Φ y₁ < 0 := Φ0 ▸ mono y1I y0I y10
-  -- `Φ` grows beyond all bounds at `b`
-  have large : ∀ x : ℝ, ∃ y ∈ I, y₀ ≤ y ∧ x < Φ y := by
-    intro x
-    set d := (b - y₀) * exp (-(C * (|x| + 1))) with hd
-    have d0 : 0 < d := mul_pos (sub_pos.2 hb) (exp_pos _)
-    have dle : d ≤ b - y₀ := mul_le_of_le_one_right (sub_pos.2 hb).le
-      (exp_le_one_iff.2 (neg_nonpos.2 (by positivity)))
-    have yI : b - d ∈ I := ⟨by linarith, by linarith⟩
-    have y0y : y₀ ≤ b - d := by linarith
-    refine ⟨b - d, yI, y0y, ?_⟩
-    have below : ∀ t ∈ Icc y₀ (b - d), 0 < b - t := fun t ht => by linarith [ht.2]
-    have primitive : ∫ t in y₀..(b - d), C⁻¹ * (b - t)⁻¹ = |x| + 1 := by
-      rw [intervalIntegral.integral_const_mul,
-        intervalIntegral.integral_comp_sub_left (fun t => t⁻¹), sub_sub_cancel,
-        integral_inv_of_pos d0 (sub_pos.2 hb), hd, div_mul_cancel_left₀ (sub_pos.2 hb).ne',
-        ← exp_neg, neg_neg, log_exp]
-      field_simp
-    have int : IntervalIntegrable (fun t => C⁻¹ * (b - t)⁻¹) volume y₀ (b - d) := by
-      refine ContinuousOn.intervalIntegrable ?_
-      rw [uIcc_of_le y0y]
-      exact continuousOn_const.mul ((continuousOn_const.sub continuousOn_id).inv₀
-        fun t ht => (below t ht).ne')
-    have le' : ∫ t in y₀..(b - d), C⁻¹ * (b - t)⁻¹ ≤ Φ (b - d) := by
-      refine intervalIntegral.integral_mono_on y0y int (integrable _ y0I _ yI) fun t ht => ?_
-      have htI : t ∈ Ico lo b := ⟨hlo.le.trans ht.1, by linarith [below t ht]⟩
-      rw [← mul_inv]
-      exact inv_anti₀ (pos t htI) (le t htI)
-    linarith [le_abs_self x]
+  have large : ∀ x : ℝ, ∃ y ∈ I, y₀ ≤ y ∧ x < Φ y :=
+    exists_lt_integral_inv hlo hb hC pos le integrable
   set u := Function.invFunOn Φ I with hu
   have inv : ∀ x, Φ y₁ < x → u x ∈ Ioo y₁ b ∧ Φ (u x) = x := by
     intro x hx
