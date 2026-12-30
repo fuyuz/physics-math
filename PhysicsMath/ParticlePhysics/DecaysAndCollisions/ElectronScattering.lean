@@ -86,12 +86,6 @@ noncomputable def bhabhaAngle (ρ z : ℝ) : ℝ :=
   (4 + (1 + z) ^ 2) / (1 - z) ^ 2 - ρ * ((1 + z) ^ 2 / (1 - z))
     + ρ ^ 2 * (((1 + z) ^ 2 + (1 - z) ^ 2) / 4)
 
-private theorem massless_dot (x y : Momentum) :
-    minkowski (fourMomentum 0 x) (fourMomentum 0 y) = ‖x‖ * ‖y‖ - ⟪x, y⟫ := by
-  have h : ∀ x : Momentum, particleEnergy 0 x = ‖x‖ := fun x =>
-    shellEnergy_zero_left (norm_nonneg _)
-  rw [minkowski_fourMomentum, h, h]
-
 /-- The scalar products of the incoming momentum `k` and the outgoing `±p`. -/
 private theorem centre_dot {k p : Momentum} (hk : k ≠ 0) (hp : p ≠ 0) :
     let z := ⟪k, p⟫ / (‖k‖ * ‖p‖)
@@ -125,7 +119,7 @@ theorem mollerSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card m = 4) (e :
   · rfl
   obtain ⟨hz, ht, hu⟩ := centre_dot hk hp
   rw [sum_normSq_exchangeAmplitude h hcard _ _ h₁ h₂ (h₃ p) (h₄ (-p)), ht, hu]
-  simp only [massless_dot, norm_neg, inner_neg_right, inner_neg_left, real_inner_comm k p,
+  simp only [minkowski_massless, norm_neg, inner_neg_right, inner_neg_left, real_inner_comm k p,
     real_inner_self_eq_norm_sq]
   generalize hzz : ⟪k, p⟫ / (‖k‖ * ‖p‖) = z at hz ⊢
   rw [hz, mollerAngle]
@@ -171,7 +165,7 @@ theorem bhabhaSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card m = 4) (e :
     simp only [Fin.sum_univ_two]
     ring
   rw [hr, sum_normSq_exchangeAmplitude h hcard _ _ h₁ (h₄ (-p)) (h₃ p) h₂, ht]
-  simp only [massless_dot, norm_neg, inner_neg_right, inner_neg_left, real_inner_comm k p,
+  simp only [minkowski_massless, norm_neg, inner_neg_right, inner_neg_left, real_inner_comm k p,
     real_inner_self_eq_norm_sq]
   generalize hzz : ⟪k, p⟫ / (‖k‖ * ‖p‖) = z at hz hz1 ⊢
   rw [hz, bhabhaAngle]
@@ -195,8 +189,7 @@ private theorem isCrossSection_window_iff {s σ c₁ c₂ : ℝ} (hs : 0 < s) (h
   classical
   have hk0 : 0 < ‖k‖ := hk ▸ div_pos (sqrt_pos.2 hs) two_pos
   set u : Momentum := ‖k‖⁻¹ • k with hu
-  have hu1 : ‖u‖ = 1 := by
-    rw [hu, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hk0.ne']
+  have hu1 : ‖u‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) (norm_pos_iff.1 hk0)
   -- continuous extensions of the coefficients
   set E : (ℝ → ℝ) → ℝ → ℝ := fun f z => IccExtend h12 ((Icc c₁ c₂).domRestrict f) z with hE
   have hEc : ∀ f, ContinuousOn f (Icc c₁ c₂) → Continuous (E f) := fun f hf =>

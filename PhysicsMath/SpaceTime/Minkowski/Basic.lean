@@ -42,6 +42,9 @@ abbrev FourVector := Fin 4 → ℝ
 /-- The diagonal entries `η_μμ = (1, -1, -1, -1)` of the Minkowski metric. -/
 def metricSign : Fin 4 → ℝ := ![1, -1, -1, -1]
 
+theorem metricSign_mul_self (μ : Fin 4) : metricSign μ * metricSign μ = 1 := by
+  fin_cases μ <;> simp [metricSign]
+
 /-- The Minkowski inner product `u · v = ∑ η_μμ u^μ v^μ`. -/
 def minkowski : LinearMap.BilinForm ℝ FourVector :=
   LinearMap.mk₂ ℝ (fun u v => ∑ μ, metricSign μ * u μ * v μ)

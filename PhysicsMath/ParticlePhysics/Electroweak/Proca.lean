@@ -138,7 +138,7 @@ theorem IsProcaStationary.klein_gordon (h : IsProcaStationary m A) (hm : m ≠ 0
     simp only [partialDeriv_const] at h0
     rw [partialDeriv_sum fun κ _ => (hd κ κ).const_mul _] at h0
     simpa only [partialDeriv_const_mul _ (hd _ _)] using h0
-  have hsq : metricSign ν * metricSign ν = 1 := by fin_cases ν <;> simp [metricSign]
+  have hsq := metricSign_mul_self ν
   simp only [hF, mul_sub, Finset.sum_sub_distrib, hzero, sub_zero] at hmax
   rw [dalembertian, hmax, procaCurrent]
   linear_combination (-(m ^ 2 * A x ν)) * hsq

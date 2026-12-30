@@ -365,7 +365,7 @@ theorem IsClifford.slash_mul_slash_add {γ : Fin 4 → Matrix m m ℂ} (h : IsCl
       (by simp),
       h.anticomm, ite_eq_left rfl, smul_smul]
     congr 1
-    have hm : metricSign μ * metricSign μ = 1 := by fin_cases μ <;> simp [metricSign]
+    have hm := metricSign_mul_self μ
     have hm' : (metricSign μ : ℂ) * metricSign μ = 1 := by rw [← ofReal_mul, hm, ofReal_one]
     push_cast
     linear_combination (2 * metricSign μ * p μ * q μ : ℂ) * hm'

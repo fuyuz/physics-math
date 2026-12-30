@@ -69,6 +69,32 @@ theorem quadForm_of_mulVec_eq (h : M *ᵥ ψ = (E : ℂ) • ψ) : quadForm M ψ
 theorem sqNorm_smul (c : ℂ) (ψ : m → ℂ) : sqNorm (c • ψ) = Complex.normSq c * sqNorm ψ := by
   simp only [sqNorm_eq_sum, Pi.smul_apply, smul_eq_mul, map_mul, mul_sum]
 
+/-- The lowest energy is unique. -/
+theorem IsLeastEnergy.unique {E' : ℝ} (h : IsLeastEnergy M p E) (h' : IsLeastEnergy M p E') :
+    E = E' := by
+  have key : ∀ F F' : ℝ, IsLeastEnergy M p F → IsLeastEnergy M p F' → F ≤ F' := by
+    intro F F' hF hF'
+    obtain ⟨v, hv, hvs, hvE⟩ := hF'.exists_eigenvector
+    have h := hF.le_quadForm v hvs
+    rw [quadForm_of_mulVec_eq hvE] at h
+    exact le_of_mul_le_mul_right h (sqNorm_pos hv)
+  exact le_antisymm (key _ _ h h') (key _ _ h' h)
+
+/-- `|Re ⟨a, b⟩| ≤ (⟨a, a⟩ + ⟨b, b⟩) / 2`. -/
+theorem abs_re_star_dotProduct_le (a b : m → ℂ) :
+    |(star a ⬝ᵥ b).re| ≤ (sqNorm a + sqNorm b) / 2 := by
+  rw [sqNorm_eq_sum, sqNorm_eq_sum, dotProduct, Complex.re_sum, ← sum_add_distrib, sum_div]
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun S _ => ?_)
+  rw [Pi.star_apply, abs_le]
+  have h1 := Complex.normSq_nonneg (a S + b S)
+  have h2 := Complex.normSq_nonneg (a S - b S)
+  rw [Complex.normSq_add] at h1
+  rw [Complex.normSq_sub] at h2
+  have h3 : (star (a S) * b S).re = (a S * (starRingEnd ℂ) (b S)).re := by
+    rw [← Complex.conj_re (star (a S) * b S), map_mul, Complex.star_def, Complex.conj_conj]
+  rw [h3]
+  constructor <;> linarith
+
 omit [Fintype m] in
 theorem IsSupported.add (h : IsSupported p ψ) (h' : IsSupported p φ) : IsSupported p (ψ + φ) :=
   fun i hi => by rw [Pi.add_apply, h i hi, h' i hi, add_zero]
@@ -109,9 +135,6 @@ private theorem quadForm_submatrix [DecidablePred p] [DecidableEq m] (h : IsSupp
       = star ψ ⬝ᵥ (M *ᵥ ψ) - (E : ℂ) * (star ψ ⬝ᵥ ψ) := by
   rw [sub_mulVec, smul_mulVec, one_mulVec, submatrix_mulVec_restrict h, dotProduct_sub,
     dotProduct_smul, smul_eq_mul, dotProduct_subtype (u := star ψ) h]
-  have hs : IsSupported p (M *ᵥ ψ) → star ψ ⬝ᵥ (M *ᵥ ψ)
-      = star (fun i : {i // p i} => ψ i) ⬝ᵥ fun i : {i // p i} => (M *ᵥ ψ) i := fun hm =>
-    dotProduct_subtype hm
   have : star ψ ⬝ᵥ (M *ᵥ ψ)
       = star (fun i : {i // p i} => ψ i) ⬝ᵥ fun i : {i // p i} => (M *ᵥ ψ) i := by
     rw [dotProduct_comm (star ψ), dotProduct_comm (star fun i : {i // p i} => ψ i)]

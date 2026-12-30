@@ -55,12 +55,13 @@ theorem setIntegral_closedBall_norm (f : ℝ → ℝ) {R : ℝ} (hR : 0 ≤ R) :
   push_cast
   ring
 
-/-- A measurable and bounded function on `ℝ³` is integrable over the sublevel sets of a function
-that is at least `|p|`. -/
-theorem integrableOn_sublevel_of_bounded {total density : V → ℝ} (ht : ∀ p, ‖p‖ ≤ total p)
-    (hd : Measurable density) {C : ℝ} (hC : ∀ p, ‖density p‖ ≤ C) (E : ℝ) :
-    IntegrableOn density {p | total p ≤ E} := by
-  have hsub : {p | total p ≤ E} ⊆ closedBall (0 : V) E := fun p hp =>
+/-- A measurable and bounded function is integrable over the sublevel sets of a function that is
+at least the norm. -/
+theorem integrableOn_sublevel_of_bounded {X : Type*} [NormedAddCommGroup X] [ProperSpace X]
+    [MeasureSpace X] [OpensMeasurableSpace X] [IsFiniteMeasureOnCompacts (volume : Measure X)]
+    {total density : X → ℝ} (ht : ∀ p, ‖p‖ ≤ total p) (hd : Measurable density) {C : ℝ}
+    (hC : ∀ p, ‖density p‖ ≤ C) (E : ℝ) : IntegrableOn density {p | total p ≤ E} := by
+  have hsub : {p | total p ≤ E} ⊆ closedBall (0 : X) E := fun p hp =>
     mem_closedBall_zero_iff.2 ((ht p).trans hp)
   refine IntegrableOn.mono_set ?_ hsub
   exact Measure.integrableOn_of_bounded measure_closedBall_lt_top.ne hd.aestronglyMeasurable

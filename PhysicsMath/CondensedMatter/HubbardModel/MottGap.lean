@@ -71,14 +71,10 @@ private theorem energy_le_of_basis {t : Matrix (Fin N) (Fin N) ℝ} {U τ E : �
     rw [occupationKet, Pi.single_eq_of_ne]
     exact fun h => hT (h ▸ hS)
   have hn : sqNorm (occupationKet S) = 1 := by
-    rw [sqNorm, occupationKet, ← Pi.single_star, star_one, single_one_dotProduct,
-      Pi.single_eq_same, Complex.one_re]
+    rw [sqNorm, star_occupationKet_dotProduct, occupationKet, Pi.single_eq_same, Complex.one_re]
   have hD : quadForm (interaction N) (occupationKet S) = doubleCount S := by
-    rw [quadForm_interaction, sum_eq_single S]
-    · rw [occupationKet, Pi.single_eq_same, map_one, mul_one]
-    · intro T _ hT
-      rw [occupationKet, Pi.single_eq_of_ne hT, map_zero, mul_zero]
-    · simp
+    rw [quadForm, interaction_mulVec_ket, dotProduct_smul, star_occupationKet_dotProduct,
+      occupationKet, Pi.single_eq_same, smul_eq_mul, mul_one, Complex.natCast_re]
   have h := hE.le_quadForm _ hsup
   rw [quadForm_hubbard, hD, hn, mul_one] at h
   have h1 := (abs_le.1 (hτ (occupationKet S))).2

@@ -34,8 +34,6 @@ theorem isCrossSection_massless_angle_iff {s σ : ℝ} (hs : 0 < s) {u : Momentu
     (hd : ∀ p, p ≠ 0 → W p (-p) / (4 * ‖p‖ * ‖p‖) = g ‖p‖ (⟪u, p⟫ / ‖p‖))
     (hG : ContinuousAt (fun r => r ^ 2 * ∫ z in (-1 : ℝ)..1, g r z) (√s / 2)) :
     IsCrossSection s 0 0 W σ ↔ σ = (∫ z in (-1 : ℝ)..1, g (√s / 2) z) / (32 * π) := by
-  have hE : ∀ p : Momentum, particleEnergy 0 p = ‖p‖ := fun p =>
-    shellEnergy_zero_left (norm_nonneg _)
   have hrt : 0 < √s := sqrt_pos.2 hs
   have hstates : ∀ E : ℝ, {p : Momentum | ‖p‖ + ‖p‖ ≤ E} = closedBall 0 (E / 2) := by
     intro E
@@ -58,7 +56,7 @@ theorem isCrossSection_massless_angle_iff {s σ : ℝ} (hs : 0 < s) {u : Momentu
       ring
     rw [hval] at h
     unfold IsCrossSection
-    simp only [hE, norm_neg]
+    simp only [particleEnergy_massless, norm_neg]
     exact h
   exact ⟨fun h => h.hasDerivAt.unique hrule.hasDerivAt, fun h => h ▸ hrule⟩
 

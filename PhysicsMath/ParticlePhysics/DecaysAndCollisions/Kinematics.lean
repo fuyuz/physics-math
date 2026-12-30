@@ -35,7 +35,7 @@ namespace PhysicsMath.ParticlePhysics.DecaysAndCollisions
 
 open Matrix Complex MeasureTheory Filter Set Metric Real PhysicsMath.Mathematics
   PhysicsMath.SpaceTime.Minkowski PhysicsMath.ParticlePhysics.DiracEquation
-open scoped Topology
+open scoped Topology RealInnerProductSpace
 
 theorem particleEnergy_nonneg (m : ℝ) (p : Momentum) : 0 ≤ particleEnergy m p :=
   shellEnergy_nonneg _ _
@@ -46,10 +46,46 @@ theorem norm_le_particleEnergy (m : ℝ) (p : Momentum) : ‖p‖ ≤ particleEn
 theorem particleEnergy_neg (m : ℝ) (p : Momentum) : particleEnergy m (-p) = particleEnergy m p := by
   rw [particleEnergy, particleEnergy, norm_neg]
 
+/-- The energy of a particle without mass is the length of its momentum. -/
+theorem particleEnergy_massless (p : Momentum) : particleEnergy 0 p = ‖p‖ :=
+  shellEnergy_zero_left (norm_nonneg _)
+
+/-- The energy of a particle at rest is its mass. -/
+theorem particleEnergy_at_rest {m : ℝ} (hm : 0 ≤ m) : particleEnergy m 0 = m := by
+  rw [particleEnergy, norm_zero, shellEnergy, zero_pow two_ne_zero, zero_add, Real.sqrt_sq hm]
+
 @[fun_prop]
 theorem continuous_particleEnergy (m : ℝ) : Continuous (particleEnergy m) := by
   unfold particleEnergy
   fun_prop
+
+/-- A particle without mass and one of mass `m`, with opposite momenta, have at most the total
+energy `E` exactly in the ball of radius `(E² - m²)/(2E)`. -/
+theorem setOf_massless_add_massive_le (m : ℝ) {E : ℝ} (hE : 0 < E) :
+    {p : Momentum | particleEnergy 0 p + particleEnergy m (-p) ≤ E}
+      = closedBall 0 ((E ^ 2 - m ^ 2) / (2 * E)) := by
+  ext p
+  rw [mem_ofPred_eq, mem_closedBall_zero_iff, particleEnergy_massless, particleEnergy_neg,
+    particleEnergy, shellEnergy, ← le_sub_iff_add_le', le_div_iff₀ (mul_pos two_pos hE)]
+  have hr := norm_nonneg p
+  constructor
+  · intro h
+    have := (sqrt_le_iff.1 h).2
+    nlinarith
+  · intro h
+    refine sqrt_le_iff.2 ⟨?_, by nlinarith⟩
+    nlinarith [sq_nonneg m, sq_nonneg (E - ‖p‖)]
+
+/-- The derivative of this radius with respect to the total energy. -/
+theorem hasDerivAt_massless_add_massive_radius (m : ℝ) {E : ℝ} (hE : E ≠ 0) :
+    HasDerivAt (fun x => (x ^ 2 - m ^ 2) / (2 * x)) ((E ^ 2 + m ^ 2) / (2 * E ^ 2)) E := by
+  have h := ((hasDerivAt_pow 2 E).sub_const (m ^ 2)).div ((hasDerivAt_id E).const_mul 2)
+    (by simpa using hE)
+  refine h.congr_deriv ?_
+  simp only [id_eq, Nat.cast_ofNat, mul_one]
+  rw [show 2 - 1 = 1 from rfl]
+  field_simp
+  ring
 
 /-- The four-momentum `(E, p)` of a particle of mass `m` and momentum `p`. -/
 noncomputable def fourMomentum (m : ℝ) (p : Momentum) : FourVector :=
@@ -101,6 +137,17 @@ theorem spinSum_fourMomentum (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
     spinSum γ u = slash γ (fourMomentum m p) + (M : ℂ) • 1 :=
   hu.spinSum_eq h hcard (by rw [minkowski_fourMomentum_self, hM])
     (fourMomentum_pos_or_eq_zero m p)
+
+/-- `∑ u ū = p̸` for the spinors of a particle without mass. -/
+theorem spinSum_massless (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) {p : Momentum}
+    {u : Fin 2 → n → ℂ} (hu : IsSpinorPair γ 0 (fourMomentum 0 p) u) :
+    spinSum γ u = slash γ (fourMomentum 0 p) := by
+  rw [spinSum_fourMomentum h hcard (by rfl) hu, ofReal_zero, zero_smul, add_zero]
+
+/-- The product of the four-momenta of two particles without mass. -/
+theorem minkowski_massless (x y : Momentum) :
+    minkowski (fourMomentum 0 x) (fourMomentum 0 y) = ‖x‖ * ‖y‖ - ⟪x, y⟫ := by
+  rw [minkowski_fourMomentum, particleEnergy_massless, particleEnergy_massless]
 
 /-- **The rule for two particles**: if the states of total energy at most `E` form the ball of
 radius `R E`, and the integral of the density over a ball is that of the radial function `f`, then

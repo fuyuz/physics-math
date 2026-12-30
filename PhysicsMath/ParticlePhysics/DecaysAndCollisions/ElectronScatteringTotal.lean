@@ -42,12 +42,10 @@ theorem not_isCrossSection_of_forward_pole {s c₀ σ : ℝ} (hs : 0 < s) (hc₀
   intro h
   set R : ℝ := √s / 2 with hR
   have hR0 : 0 < R := div_pos (sqrt_pos.2 hs) two_pos
-  have hE : ∀ p : Momentum, particleEnergy 0 p = ‖p‖ := fun p =>
-    shellEnergy_zero_left (norm_nonneg _)
   set density : Momentum → ℝ := fun p => W p (-p) / (4 * ‖p‖ * ‖p‖) with hd
   have hint : IntegrableOn density (closedBall 0 R) := by
     have h1 := h.integrable √s
-    simp only [hE, norm_neg] at h1
+    simp only [particleEnergy_massless, norm_neg] at h1
     refine h1.mono_set fun p hp => ?_
     rw [mem_closedBall_zero_iff, hR] at hp
     rw [mem_ofPred_eq]
@@ -178,8 +176,7 @@ theorem not_isCrossSection_moller (h : IsGammaFamily γ) (hcard : Fintype.card m
     ¬ IsCrossSection s 0 0 (mollerSquare univ γ e k u₁ u₂ u₃ u₄) σ := by
   have hk0 : 0 < ‖k‖ := hk ▸ div_pos (sqrt_pos.2 hs) two_pos
   set u : Momentum := ‖k‖⁻¹ • k with hu
-  have hu1 : ‖u‖ = 1 := by
-    rw [hu, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hk0.ne']
+  have hu1 : ‖u‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) (norm_pos_iff.1 hk0)
   have hc : ∀ p : Momentum, ⟪u, p⟫ / ‖p‖ = ⟪k, p⟫ / (‖k‖ * ‖p‖) := fun p => by
     rw [hu, real_inner_smul_left]
     ring
@@ -220,8 +217,7 @@ theorem not_isCrossSection_bhabha (h : IsGammaFamily γ) (hcard : Fintype.card m
     ¬ IsCrossSection s 0 0 (bhabhaSquare univ γ e k u₁ v₂ u₃ v₄) σ := by
   have hk0 : 0 < ‖k‖ := hk ▸ div_pos (sqrt_pos.2 hs) two_pos
   set u : Momentum := ‖k‖⁻¹ • k with hu
-  have hu1 : ‖u‖ = 1 := by
-    rw [hu, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hk0.ne']
+  have hu1 : ‖u‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) (norm_pos_iff.1 hk0)
   have hc : ∀ p : Momentum, ⟪u, p⟫ / ‖p‖ = ⟪k, p⟫ / (‖k‖ * ‖p‖) := fun p => by
     rw [hu, real_inner_smul_left]
     ring

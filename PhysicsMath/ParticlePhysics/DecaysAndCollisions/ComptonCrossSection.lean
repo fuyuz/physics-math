@@ -142,10 +142,9 @@ theorem isCrossSection_compton_iff (h : IsGammaFamily γ) (hcard : Fintype.card 
     rw [hb, minkowski_fourMomentum_self, zero_pow two_ne_zero]
   have hkq : ‖k‖ = q := by rw [hk, hq]
   have hEk : particleEnergy m (-k) = E := by rw [particleEnergy, norm_neg, hkq, hE]
-  have hE0 : ∀ v : Momentum, particleEnergy 0 v = ‖v‖ := fun v =>
-    shellEnergy_zero_left (norm_nonneg _)
   have hab : minkowski a b = x := by
-    rw [ha, hb, minkowski_fourMomentum, hEk, hE0, inner_neg_left, real_inner_self_eq_norm_sq,
+    rw [ha, hb, minkowski_fourMomentum, hEk, particleEnergy_massless, inner_neg_left,
+      real_inner_self_eq_norm_sq,
       hkq, ← hqE]
     ring
   set w : Momentum := q⁻¹ • k with hw
@@ -224,17 +223,19 @@ theorem isCrossSection_compton_iff (h : IsGammaFamily γ) (hcard : Fintype.card 
     have hEp : particleEnergy m (-p) = shellEnergy m r := by
       rw [particleEnergy, norm_neg]
     have hac : minkowski a c = r * (E + q * z) := by
-      rw [ha, hc, minkowski_fourMomentum, hEk, hE0, inner_neg_left, hkp, ← hr]
+      rw [ha, hc, minkowski_fourMomentum, hEk, particleEnergy_massless, inner_neg_left, hkp, ← hr]
       ring
     have hbc : minkowski b c = q * r * (1 - z) := by
-      rw [hb, hc, minkowski_fourMomentum, hE0, hE0, hkp, hkq, ← hr]
+      rw [hb, hc, minkowski_fourMomentum, particleEnergy_massless, particleEnergy_massless, hkp,
+        hkq, ← hr]
       ring
     have had : minkowski a d = E * shellEnergy m r - q * r * z := by
       rw [ha, hd, minkowski_fourMomentum, hEk, hEp, inner_neg_neg, hkp]
     have hbd : minkowski b d = q * shellEnergy m r + q * r * z := by
-      rw [hb, hd, minkowski_fourMomentum, hE0, hEp, inner_neg_right, hkp, hkq, sub_neg_eq_add]
+      rw [hb, hd, minkowski_fourMomentum, particleEnergy_massless, hEp, inner_neg_right, hkp, hkq,
+        sub_neg_eq_add]
     have hcd : minkowski c d = r * shellEnergy m r + r ^ 2 := by
-      rw [hc, hd, minkowski_fourMomentum, hE0, hEp, inner_neg_right,
+      rw [hc, hd, minkowski_fourMomentum, particleEnergy_massless, hEp, inner_neg_right,
         real_inner_self_eq_norm_sq, sub_neg_eq_add, ← hr]
     have hy : 0 < r * (E + q * z) := by
       refine mul_pos hr0 ?_
@@ -260,7 +261,7 @@ theorem isCrossSection_compton_iff (h : IsGammaFamily γ) (hcard : Fintype.card 
       simp only [div_le_iff₀ hq0, le_div_iff₀ hq0, sub_le_iff_le_add, le_sub_iff_add_le,
         div_le_iff₀ hr0, le_div_iff₀ hr0]
       constructor <;> intro ⟨u1, u2⟩ <;> constructor <;> linarith
-    rw [comptonSquareOn, ← ha, ← hb, ← hc, hab, hac, hE0, hEp, ← hr]
+    rw [comptonSquareOn, ← ha, ← hb, ← hc, hab, hac, particleEnergy_massless, hEp, ← hr]
     simp only [hg, ← hcos]
     split_ifs with hcS
     · obtain ⟨hz1, hz2⟩ := hcos.1 hcS
@@ -274,15 +275,11 @@ theorem isCrossSection_compton_iff (h : IsGammaFamily γ) (hcard : Fintype.card 
     · rw [zero_div]
   -- the values on the energy shell
   have hR : HasDerivAt (fun x => (x ^ 2 - m ^ 2) / (2 * x)) (E / √s) (√s) := by
-    have h3 := ((hasDerivAt_pow 2 (√s)).sub_const (m ^ 2)).div ((hasDerivAt_id (√s)).const_mul 2)
-      (by simpa using hrt.ne')
-    refine h3.congr_deriv ?_
-    simp only [id_eq, Nat.cast_ofNat, mul_one]
-    rw [show 2 - 1 = 1 from rfl, hEval, pow_one, hsq]
+    refine (hasDerivAt_massless_add_massive_radius m hrt.ne').congr_deriv ?_
+    rw [hEval, hsq]
     have := hrt.ne'
     field_simp
     rw [hsq]
-    ring
   have hRs : ((√s) ^ 2 - m ^ 2) / (2 * √s) = q := by
     rw [hsq, hq, hsx]
     ring
@@ -333,23 +330,8 @@ theorem isCrossSection_compton_iff (h : IsGammaFamily γ) (hcard : Fintype.card 
   -- the states below the energy `E`
   have hstates : ∀ᶠ E' in 𝓝 (√s), {p : Momentum | particleEnergy 0 p + particleEnergy m (-p) ≤ E'}
       = closedBall 0 ((E' ^ 2 - m ^ 2) / (2 * E')) := by
-    have hms : m < √s := by
-      refine (pow_lt_pow_iff_left₀ hm.le hrt.le two_ne_zero).1 ?_
-      rw [hsq, hsx]
-      linarith
-    filter_upwards [eventually_gt_nhds hms] with E' hE'
-    have hE'0 : 0 < E' := hm.trans hE'
-    ext p
-    rw [mem_ofPred_eq, mem_closedBall_zero_iff, hE0, particleEnergy_neg, particleEnergy,
-      shellEnergy, ← le_sub_iff_add_le', le_div_iff₀ (mul_pos two_pos hE'0)]
-    have hr := norm_nonneg p
-    constructor
-    · intro h3
-      have h4 := (sqrt_le_iff.1 h3).2
-      nlinarith
-    · intro h3
-      refine sqrt_le_iff.2 ⟨?_, by nlinarith⟩
-      nlinarith [sq_nonneg m, sq_nonneg (E' - ‖p‖)]
+    filter_upwards [eventually_gt_nhds hrt] with E' hE'
+    exact setOf_massless_add_massive_le m hE'
   have hball : ∀ E' : ℝ, ∃ r, {p : Momentum | particleEnergy 0 p + particleEnergy m (-p) ≤ E'}
       ⊆ closedBall 0 r := fun E' => ⟨E', fun p hp => by
     rw [mem_closedBall_zero_iff]

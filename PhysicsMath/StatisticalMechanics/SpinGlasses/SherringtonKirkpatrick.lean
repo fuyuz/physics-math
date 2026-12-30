@@ -129,9 +129,7 @@ theorem gaussianCov_skCoeff (β : ℝ) (σ τ : V → ℤˣ) :
 
 omit [DecidableEq V] in
 theorem overlapSum_self (σ : V → ℤˣ) : overlapSum σ σ = Fintype.card V := by
-  have : ∀ i, signValue (σ i) * signValue (σ i) = 1 := fun i => by
-    rw [← map_mul, Int.units_mul_self, map_one]
-  simp [overlapSum, this]
+  simp [overlapSum, signValue_mul_self]
 
 omit [DecidableEq V] in
 theorem gaussianCov_skCoeff_self (β : ℝ) (σ : V → ℤˣ) :
@@ -304,7 +302,7 @@ theorem gaussianLogSum_sk_eq_pairs (N : ℕ) (β h : ℝ) :
   · simp [hr]
   have h1 : ∀ i, signValue (σ i) * signValue (τ i) * (signValue (σ i) * signValue (τ i)) = 1 := by
     intro i
-    rw [← map_mul, ← map_mul, Int.units_mul_self, map_one]
+    rw [← map_mul, signValue_mul_self]
   have h2 := two_mul_sum_lt (fun i => signValue (σ i) * signValue (τ i)) h1
   generalize (∑ p : {p : Fin N × Fin N // p.1 < p.2},
     signValue (σ p.1.1) * signValue (τ p.1.1) * (signValue (σ p.1.2) * signValue (τ p.1.2)))

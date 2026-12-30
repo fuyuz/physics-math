@@ -69,8 +69,6 @@ theorem polarized_states_integral (h : IsGammaFamily γ) (hcard : Fintype.card m
               * ∫⁻ e in energyTriangle 0 0 0, spinWeight (32 * G ^ 2 * M) (-1) S E e).toReal := by
   set k : ℝ := 32 * G ^ 2 * M with hk
   have hk0 : 0 ≤ k := by positivity
-  have hE0 : ∀ x : Momentum, particleEnergy 0 x = ‖x‖ := fun x =>
-    shellEnergy_zero_left (norm_nonneg _)
   have hneg : ∀ x : Momentum × Momentum, ‖-x.1 - x.2‖ = ‖x.1 + x.2‖ := fun x => by
     rw [← norm_neg, neg_sub, sub_neg_eq_add, add_comm]
   set total : Momentum × Momentum → ℝ := fun x =>
@@ -87,9 +85,9 @@ theorem polarized_states_integral (h : IsGammaFamily γ) (hcard : Fintype.card m
       = (if ‖x.2‖ ∈ S ∧ ⟪n, x.2⟫ / ‖x.2‖ ≤ c then W x else 0)
         / (8 * ‖x.1‖ * ‖x.2‖ * ‖x.1 + x.2‖) := by
     intro x
-    simp only [hdensity, polarizedMuonSquareOn, hE0, hneg]
+    simp only [hdensity, polarizedMuonSquareOn, particleEnergy_massless, hneg]
     rw [polarizedMuonSquare_eq h hcard G 0 hM hn hu hu2 hspin hν he hv]
-    simp only [hE0, hneg, hW, hk, zero_pow two_ne_zero, sub_zero]
+    simp only [particleEnergy_massless, hneg, hW, hk, zero_pow two_ne_zero, sub_zero]
   have htri : ∀ x : Momentum × Momentum, ‖x.1‖ ≤ ‖x.2‖ + ‖x.1 + x.2‖ := fun x => by
     have := norm_sub_le (x.1 + x.2) x.2
     rw [add_sub_cancel_right] at this
@@ -133,18 +131,12 @@ theorem polarized_states_integral (h : IsGammaFamily γ) (hcard : Fintype.card m
           mul_le_mul (mul_le_mul_of_nonneg_left (hin x).2 hk0) h1 (hsq x) (by positivity)
       _ = k * (8 * ‖x.1‖ * ‖x.2‖ * ‖x.1 + x.2‖) := by ring
   have hint : IntegrableOn density {x | total x ≤ E} := by
-    have hsub : {x | total x ≤ E} ⊆ closedBall (0 : Momentum × Momentum) E := by
-      intro x hx
-      have h1 : ‖x.1‖ + ‖x.2‖ + ‖-x.1 - x.2‖ ≤ E := by
-        simpa only [htotal, hE0, mem_ofPred_eq] using hx
-      have h2 := norm_nonneg x.1
-      have h3 := norm_nonneg x.2
-      have h4 := norm_nonneg (-x.1 - x.2)
-      rw [mem_closedBall_zero_iff, Prod.norm_def]
-      exact max_le (by linarith) (by linarith)
-    refine IntegrableOn.mono_set ?_ hsub
-    exact Measure.integrableOn_of_bounded measure_closedBall_lt_top.ne hdm.aestronglyMeasurable
-      (ae_of_all _ hbound)
+    refine integrableOn_sublevel_of_bounded (fun x => ?_) hdm hbound E
+    simp only [htotal, particleEnergy_massless, Prod.norm_def]
+    have h1 := norm_nonneg x.1
+    have h2 := norm_nonneg x.2
+    have h3 := norm_nonneg (-x.1 - x.2)
+    exact max_le (by linarith) (by linarith)
   refine ⟨hint, ?_⟩
   rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ h0) hdm.aestronglyMeasurable,
     ← ENNReal.toReal_ofReal_mul _ _ (sq_nonneg π)]
@@ -198,7 +190,7 @@ theorem polarized_states_integral (h : IsGammaFamily γ) (hcard : Fintype.card m
         = Φ (‖p‖, ‖p + q‖) * ENNReal.ofReal (‖p‖ + ⟪n, p⟫) := by
       intro p
       have ht : total (p, q) = ‖p‖ + ‖q‖ + ‖p + q‖ := by
-        simp only [htotal, hE0, hneg (p, q)]
+        simp only [htotal, particleEnergy_massless, hneg (p, q)]
       by_cases hx : ‖p‖ + ‖q‖ + ‖p + q‖ ≤ E
       swap
       · rw [indicator_of_notMem (show (p, q) ∉ {x | total x ≤ E} from

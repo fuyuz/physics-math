@@ -52,20 +52,6 @@ private theorem sqNorm_electron_mulVec_le (p : Fin N × Fin 2) (ψ : ModeSet N �
   · rw [zero_mul, mul_zero, Complex.zero_re]
     exact Complex.normSq_nonneg _
 
-private theorem abs_re_star_dotProduct_le (a b : ModeSet N → ℂ) :
-    |(star a ⬝ᵥ b).re| ≤ (sqNorm a + sqNorm b) / 2 := by
-  rw [sqNorm_eq_sum, sqNorm_eq_sum, dotProduct, Complex.re_sum, ← sum_add_distrib, sum_div]
-  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun S _ => ?_)
-  rw [Pi.star_apply, abs_le]
-  have h1 := Complex.normSq_nonneg (a S + b S)
-  have h2 := Complex.normSq_nonneg (a S - b S)
-  rw [Complex.normSq_add] at h1
-  rw [Complex.normSq_sub] at h2
-  have h3 : (star (a S) * b S).re = (a S * (starRingEnd ℂ) (b S)).re := by
-    rw [← Complex.conj_re (star (a S) * b S), map_mul, Complex.star_def, Complex.conj_conj]
-  rw [h3]
-  constructor <;> linarith
-
 /-- **The hopping term is bounded** by `2 ∑_{x,y} |t_xy|`. -/
 theorem abs_quadForm_kinetic_le (t : Matrix (Fin N) (Fin N) ℝ) (ψ : ModeSet N → ℂ) :
     |quadForm (kinetic t) ψ| ≤ (2 * ∑ x, ∑ y, |t x y|) * sqNorm ψ := by

@@ -14,7 +14,7 @@ with the values `±1`. It is pure algebra; no physical assumption is used.
 - `signValue`: the value `±1 : ℝ` of a sign `ℤˣ`
 
 ## Main results
-- `signValue_eq_or`, `abs_signValue`: it is `1` or `-1`
+- `signValue_eq_or`, `abs_signValue`, `signValue_mul_self`: it is `1` or `-1`
 - `exp_mul_signValue`: `exp (k s) = cosh k + sinh k · s`
 -/
 
@@ -37,6 +37,9 @@ def signValue : ℤˣ →* ℝ :=
 
 theorem signValue_eq_or (u : ℤˣ) : signValue u = 1 ∨ signValue u = -1 := by
   rcases Int.units_eq_one_or u with rfl | rfl <;> simp
+
+theorem signValue_mul_self (u : ℤˣ) : signValue u * signValue u = 1 := by
+  rw [← map_mul, Int.units_mul_self, map_one]
 
 theorem abs_signValue (u : ℤˣ) : |signValue u| = 1 := by
   rcases Int.units_eq_one_or u with rfl | rfl <;> simp

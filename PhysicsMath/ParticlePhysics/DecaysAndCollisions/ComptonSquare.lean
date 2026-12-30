@@ -182,7 +182,7 @@ private theorem trace_interference (h : IsClifford γ) (hcard : Fintype.card n =
     rw [slash_eq_sum_unitFour a]
     refine Finset.sum_congr rfl fun ν _ => ?_
     have : metricSign ν * (metricSign ν * a ν) = a ν := by
-      have h1 : metricSign ν * metricSign ν = 1 := by fin_cases ν <;> simp [metricSign]
+      have h1 := metricSign_mul_self ν
       rw [← mul_assoc, h1, one_mul]
     rw [minkowski_unitFour, ← ofReal_mul, this]
   set Y : Matrix n n ℂ := (-2 : ℂ) • (slash γ p * gammaContract γ (slash γ P * SQ))

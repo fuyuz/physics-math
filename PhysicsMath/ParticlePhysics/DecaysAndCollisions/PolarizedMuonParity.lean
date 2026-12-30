@@ -52,13 +52,11 @@ theorem polarizedMuonSquare_reflection_ne (h : IsGammaFamily γ) (hcard : Fintyp
     (hv : ∀ k, IsSpinorPair γ 0 (fourMomentum 0 k) (v k)) {p q : Momentum} (hp : ⟪n, p⟫ ≠ 0)
     (hq : minkowski (fourMomentum me q) (fourMomentum 0 (-p - q)) ≠ 0) :
     polarizedMuonSquare γ G u uν ue v p q ≠ polarizedMuonSquare γ G u uν ue v (-p) (-q) := by
-  have hneg : ∀ (m' : ℝ) (x : Momentum), particleEnergy m' (-x) = particleEnergy m' x :=
-    fun m' x => by rw [particleEnergy, particleEnergy, norm_neg]
   have h3 : -(-p) - -q = -(-p - q) := by abel
   rw [minkowski_electron_neutrino] at hq
   rw [polarizedMuonSquare_eq h hcard G me hM hn hu hu2 hspin hν he hv,
     polarizedMuonSquare_eq h hcard G me hM hn hu hu2 hspin hν he hv, h3]
-  simp only [hneg, inner_neg_right]
+  simp only [particleEnergy_neg, inner_neg_right]
   have h4 := (div_ne_zero_iff.1 hq).1
   intro h5
   have h6 : 64 * G ^ 2 * M * ⟪n, p⟫ * ((particleEnergy me q + particleEnergy 0 (-p - q)) ^ 2
@@ -82,8 +80,6 @@ theorem exists_polarizedMuonSquare_reflection_ne {me : ℝ} (hme : 0 ≤ me) (hM
   have hs0 : 0 < s := div_pos (sub_pos.2 (pow_lt_pow_left₀ hwm hme two_ne_zero)) (by positivity)
   have hnorm : ∀ r : ℝ, 0 ≤ r → ‖r • n‖ = r := fun r hr => by
     rw [norm_smul, hn, mul_one, Real.norm_of_nonneg hr]
-  have hE0 : ∀ x : Momentum, particleEnergy 0 x = ‖x‖ := fun x =>
-    shellEnergy_zero_left (norm_nonneg _)
   have hq : particleEnergy me (s • n) = (w ^ 2 + me ^ 2) / (2 * w) := by
     rw [particleEnergy, shellEnergy, hnorm s hs0.le,
       show s ^ 2 + me ^ 2 = ((w ^ 2 + me ^ 2) / (2 * w)) ^ 2 by
@@ -98,11 +94,12 @@ theorem exists_polarizedMuonSquare_reflection_ne {me : ℝ} (hme : 0 ≤ me) (hM
     field_simp
     ring
   refine ⟨t • n, s • n, ?_, ?_, ?_⟩
-  · rw [hE0, hE0, hq, hthird, hnorm t ht0.le]
+  · rw [particleEnergy_massless, particleEnergy_massless, hq, hthird, hnorm t ht0.le]
     linear_combination hsum + 2 * ht
   · rw [real_inner_smul_right, real_inner_self_eq_norm_sq, hn, one_pow, mul_one]
     exact ht0.ne'
-  · rw [minkowski_electron_neutrino, hE0, hE0, hthird, hnorm t ht0.le]
+  · rw [minkowski_electron_neutrino, particleEnergy_massless, particleEnergy_massless, hthird,
+    hnorm t ht0.le]
     have h1 : particleEnergy me (s • n) ^ 2 = s ^ 2 + me ^ 2 := by
       rw [particleEnergy, shellEnergy_sq, hnorm s hs0.le]
     have h2 : 0 ≤ particleEnergy me (s • n) := particleEnergy_nonneg _ _
@@ -226,31 +223,12 @@ private theorem sum_normSq_vectorAmplitude_eq (h : IsGammaFamily γ) (g me : ℝ
   rw [← hK] at eν
   rw [← hQ] at ee
   rw [← hK'] at ev
-  rw [h1, ofReal_mul, sum_normSq_current_mul_current h]
-  congr 1
-  refine Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun β _ => ?_
-  have hm' : ∀ ν : Fin 4, metricSign ν * metricSign ν = 1 := fun ν => by
-    fin_cases ν <;> simp [metricSign]
-  have key : ∀ c X Y : ℂ, c * c = 1 → c * (c * X) * (c * Y) = c * X * Y :=
-    fun c X Y hc => by linear_combination (c * X * Y) * hc
-  have hab : ((metricSign α * metricSign β : ℝ) : ℂ)
-      * ((metricSign α * metricSign β : ℝ) : ℂ) = 1 := by
-    rw [← ofReal_mul, mul_mul_mul_comm, hm', hm', one_mul, ofReal_one]
-  have hg : ∀ μ : Fin 4, γ μ = (metricSign μ : ℂ) • slash γ (unitFour μ) := fun μ => by
-    rw [gamma_eq_smul_slash (γ := γ) μ, unitFour]
-  have e1 : (γ α * spinSum γ U * diracAdjoint γ (γ β) * spinSum γ uν).trace
-      = ((metricSign α * metricSign β : ℝ) : ℂ)
-        * (slash γ (unitFour α) * X * slash γ (unitFour β) * slash γ K).trace := by
-    rw [diracAdjoint_gamma h, eU, eν, hg α, hg β]
-    simp only [Matrix.smul_mul, Matrix.mul_smul, trace_smul, smul_eq_mul, ofReal_mul,
-      ofReal_zero, zero_smul, add_zero]
-    ring
-  have e2 : (γ α * spinSum γ v * diracAdjoint γ (γ β) * spinSum γ ue).trace
-      = ((metricSign α * metricSign β : ℝ) : ℂ) * E α β := by
-    rw [diracAdjoint_gamma h, ev, ee, hg α, hg β]
-    simp only [hE, Matrix.smul_mul, Matrix.mul_smul, trace_smul, smul_eq_mul, ofReal_mul]
-    ring
-  rw [e1, e2, key _ _ _ hab]
+  have hV : ∀ β, diracAdjoint γ (γ β * 1) = γ β * 1 := fun β => by
+    rw [Matrix.mul_one, diracAdjoint_gamma h]
+  have h3 := sum_normSq_current_mul_current_unitFour h uν U ue v hV hV
+  simp only [Matrix.mul_one] at h3
+  simp only [ofReal_zero, zero_smul, add_zero] at eν
+  rw [h1, ofReal_mul, h3, eU, eν, ev, ee]
 
 /-- **With a vector coupling the spin has no effect**: the sums over the other spins for the two
 spin states of the muon are equal. -/
@@ -266,10 +244,7 @@ theorem sum_normSq_vectorAmplitude_spin_independent (h : IsGammaFamily γ)
   have hu : slash γ (fourMomentum M 0) *ᵥ u = (M : ℂ) • u := hpair.solves 0
   have hu2 : star u ⬝ᵥ u = ((2 * M : ℝ) : ℂ) := by
     have := hpair.inner_eq 0 0
-    have h0 : (fourMomentum M 0) 0 = M := by
-      change particleEnergy M 0 = M
-      rw [particleEnergy, norm_zero, shellEnergy, zero_pow two_ne_zero, zero_add,
-        Real.sqrt_sq hM.le]
+    have h0 : (fourMomentum M 0) 0 = M := particleEnergy_at_rest hM.le
     simpa [h0] using this
   have hUu := vecMulVec_polarizedSpinor h hcard hM hn hu hu2 hspin
   obtain ⟨T, hT⟩ : ∃ T, T = gamma5 γ * slash γ (spinVector n) := ⟨_, rfl⟩

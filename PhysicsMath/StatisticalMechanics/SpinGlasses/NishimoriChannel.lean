@@ -67,17 +67,13 @@ omit [Fintype V] [DecidableEq V] in
 theorem sum_channelProb [DecidableEq B] (K : ℝ) (σ : V → ℤˣ) :
     ∑ J, channelProb supp K σ J = 1 := by
   rw [← sum_bondWeight (B := B) K]
-  exact Equiv.sum_comp (Function.Involutive.toPerm (gaugeCoupling supp σ)
-    (gaugeCoupling_gaugeCoupling σ)) (bondWeight K)
+  exact sum_comp_gaugeCoupling σ (bondWeight K)
 
 omit [Fintype V] [DecidableEq V] in
 theorem channelProb_eq (K : ℝ) (σ : V → ℤˣ) (J : B → ℤˣ) :
     channelProb supp K σ J
-      = exp (-K * bondEnergy supp J σ) / (2 * cosh K) ^ Fintype.card B := by
-  rw [channelProb, bondWeight, prod_div_distrib, prod_const, card_univ, ← exp_sum,
-    ← characterWeight_eq_exp_bondEnergy, characterWeight]
-  refine congrArg₂ _ (congrArg _ (sum_congr rfl fun b _ => ?_)) rfl
-  rw [gaugeCoupling, map_mul, mul_assoc]
+      = exp (-K * bondEnergy supp J σ) / (2 * cosh K) ^ Fintype.card B :=
+  bondWeight_gaugeCoupling K σ J
 
 /-- **Bayes' rule**: the conditional probability of the message, given the received signs, is the
 Gibbs distribution of the random-bond model at `β = K`. -/
@@ -156,8 +152,7 @@ theorem errorProb_signDecoder [DecidableEq B] (K : ℝ) (A : Finset V) :
   have hinv : ∀ ε J,
       |thermalMean supp K (gaugeCoupling supp ε J) (fun σ => signValue (setChar A σ))|
         = |thermalMean supp K J (fun σ => signValue (setChar A σ))| := fun ε J => by
-    rw [thermalMean_gauge_setChar, abs_mul]
-    rcases signValue_eq_or (setChar A ε) with h | h <;> simp [h]
+    rw [thermalMean_gauge_setChar, abs_mul, abs_signValue, one_mul]
   rw [errorProb_eq, disorderAverage_of_gauge_invariant K hinv]
   simp only [signValue_signDecoder_mul]
 

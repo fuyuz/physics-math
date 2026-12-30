@@ -40,49 +40,28 @@ variable {N : ℕ}
 def oneEach (M : Matrix (Fin N) (Fin N) ℂ) : PairState N :=
   ∑ i, ∑ j, M i j • Matrix.single {i} {j} 1
 
+@[simp] theorem oneEach_zero : oneEach (0 : Matrix (Fin N) (Fin N) ℂ) = 0 := by
+  simp [oneEach]
+
+theorem oneEach_add (A B : Matrix (Fin N) (Fin N) ℂ) :
+    oneEach (A + B) = oneEach A + oneEach B := by
+  simp only [oneEach, Matrix.add_apply, add_smul, sum_add_distrib]
+
+theorem oneEach_smul (c : ℂ) (A : Matrix (Fin N) (Fin N) ℂ) :
+    oneEach (c • A) = c • oneEach A := by
+  simp only [oneEach, Matrix.smul_apply, smul_eq_mul, mul_smul, smul_sum]
+
 private theorem annihilate_mulVec_single_singleton (y i : Fin N) :
     annihilate y *ᵥ Pi.single {i} 1 = if y = i then Pi.single ∅ 1 else 0 := by
-  funext S
-  rw [annihilate_mulVec]
+  rw [annihilate_mulVec_single]
   rcases eq_or_ne y i with rfl | h
-  · rw [ite_eq_left rfl, Pi.single_apply]
-    by_cases hS : y ∈ S
-    · rw [ite_eq_left hS, Pi.single_eq_of_ne]
-      rintro rfl
-      exact notMem_empty _ hS
-    rw [ite_eq_right hS, flipSite, ite_eq_right hS, Pi.single_apply]
-    by_cases h0 : S = ∅
-    · subst h0
-      simp [jwSign, filter_empty]
-    rw [ite_eq_right h0, ite_eq_right, mul_zero]
-    intro h
-    refine h0 (eq_empty_of_forall_notMem fun a ha => ?_)
-    have : a ∈ ({y} : Finset (Fin N)) := h ▸ mem_insert_of_mem ha
-    rw [mem_singleton] at this
-    exact hS (this ▸ ha)
-  · rw [ite_eq_right h, Pi.zero_apply]
-    split_ifs with hS
-    · rfl
-    rw [flipSite, ite_eq_right hS, Pi.single_apply, ite_eq_right, mul_zero]
-    intro h'
-    have : y ∈ ({i} : Finset (Fin N)) := h' ▸ mem_insert_self _ _
-    exact h (mem_singleton.1 this)
+  · simp [jwSign, filter_singleton]
+  · rw [ite_eq_right h, ite_eq_right (mt mem_singleton.1 h)]
 
 private theorem conjTranspose_annihilate_mulVec_single_empty (x : Fin N) :
     (annihilate x)ᴴ *ᵥ Pi.single ∅ 1 = Pi.single {x} 1 := by
-  funext S
-  rw [conjTranspose_annihilate_mulVec, Pi.single_apply]
-  by_cases hS : x ∈ S
-  · rw [ite_eq_left hS, flipSite, ite_eq_left hS, Pi.single_apply]
-    by_cases h : S = {x}
-    · subst h
-      simp [jwSign, filter_singleton]
-    rw [ite_eq_right h, ite_eq_right, mul_zero]
-    intro h'
-    exact h (by rw [← insert_erase hS, h']; rfl)
-  · rw [ite_eq_right hS, Pi.single_eq_of_ne]
-    rintro rfl
-    exact hS (mem_singleton_self _)
+  rw [conjTranspose_annihilate_mulVec_single, ite_eq_right (notMem_empty _)]
+  simp [jwSign]
 
 /-- The hopping term moves a single electron. -/
 theorem spinlessKinetic_mulVec_single (t : Matrix (Fin N) (Fin N) ℝ) (i : Fin N) :
@@ -167,13 +146,7 @@ theorem pairHamiltonian_oneEach {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSymm)
       subst j
       rfl
     · rw [smul_zero, zero_smul]
-  have hadd : ∀ A B : Matrix (Fin N) (Fin N) ℂ, oneEach (A + B) = oneEach A + oneEach B := by
-    intro A B
-    simp only [oneEach, Matrix.add_apply, add_smul, sum_add_distrib]
-  have hsmul : ∀ (c : ℂ) (A : Matrix (Fin N) (Fin N) ℂ), oneEach (c • A) = c • oneEach A := by
-    intro c A
-    simp only [oneEach, Matrix.smul_apply, smul_eq_mul, mul_smul, smul_sum]
-  rw [pairHamiltonian, hK, hK', hI, sub_eq_add_neg, hadd, hadd, hsmul]
+  rw [pairHamiltonian, hK, hK', hI, sub_eq_add_neg, oneEach_add, oneEach_add, oneEach_smul]
 
 theorem oneEach_apply (M : Matrix (Fin N) (Fin N) ℂ) (i j : Fin N) : oneEach M {i} {j} = M i j := by
   simp only [oneEach, Matrix.sum_apply, Matrix.smul_apply, single_apply, singleton_inj,

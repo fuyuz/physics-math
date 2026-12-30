@@ -207,7 +207,7 @@ private theorem jwSign_pairedSet {x : Fin N} {A : Finset (Fin N)} (hx : x ∉ A)
     jwSign (mode (x, σ)) (pairedSet A) = 1 := by
   have h : (pairedSet A).filter (· < mode (x, σ)) = pairedSet (A.filter (· < x)) := by
     ext j
-    obtain ⟨⟨y, τ⟩, rfl⟩ := finProdFinEquiv.surjective j
+    obtain ⟨⟨y, τ⟩, rfl⟩ : ∃ p : Fin N × Fin 2, mode p = j := finProdFinEquiv.surjective j
     rw [mem_filter, mode_mem_pairedSet, mode_mem_pairedSet, mem_filter]
     refine and_congr_right fun hy => ?_
     have hyx : y ≠ x := fun h => hx (h ▸ hy)
@@ -240,7 +240,7 @@ theorem pairCreate_mulVec_pairedSet (x : Fin N) (A : Finset (Fin N)) :
   have hset : insert (mode (x, 0)) (insert (mode (x, 1)) (pairedSet A))
       = pairedSet (insert x A) := by
     ext j
-    obtain ⟨⟨y, τ⟩, rfl⟩ := finProdFinEquiv.surjective j
+    obtain ⟨⟨y, τ⟩, rfl⟩ : ∃ p : Fin N × Fin 2, mode p = j := finProdFinEquiv.surjective j
     rw [mem_insert, mem_insert, mode_mem_pairedSet, mode_mem_pairedSet, mem_insert,
       finProdFinEquiv.injective.eq_iff, finProdFinEquiv.injective.eq_iff, Prod.mk.injEq,
       Prod.mk.injEq]
@@ -315,8 +315,7 @@ private theorem star_sum_dotProduct_sum (s s' : Finset (Finset (Fin N)))
   have h : ∀ A B : Finset (Fin N), star (occupationKet (pairedSet A))
       ⬝ᵥ occupationKet (pairedSet B) = if A = B then 1 else 0 := by
     intro A B
-    rw [occupationKet, occupationKet, ← Pi.single_star, star_one, single_one_dotProduct,
-      Pi.single_apply]
+    rw [star_occupationKet_dotProduct, occupationKet, Pi.single_apply]
     exact if_congr pairedSet_injective.eq_iff rfl rfl
   simp only [star_sum, star_smul, sum_dotProduct, dotProduct_sum, smul_dotProduct,
     dotProduct_smul, h, smul_eq_mul, mul_ite, mul_one, mul_zero, sum_ite_eq']

@@ -68,9 +68,9 @@ def electron (p : Fin N × Fin 2) : HubbardOp N := annihilate (mode p)
 
 /-- **The canonical anticommutation relations** of the electrons. -/
 theorem isAnticommuting_electron : IsAnticommuting (electron (N := N)) where
-  anticomm _ _ := annihilate_anticomm _ _
+  anticomm _ _ := isAnticommuting_annihilate.anticomm _ _
   anticomm_create p q := by
-    rw [electron, electron, annihilate_anticomm_create]
+    rw [electron, electron, isAnticommuting_annihilate.anticomm_create]
     exact if_congr finProdFinEquiv.injective.eq_iff rfl rfl
 
 /-- The number operator `n_{xσ} = c†_{xσ} c_{xσ}`. -/
@@ -83,6 +83,15 @@ def occupationKet (S : ModeSet N) : ModeSet N → ℂ := Pi.single S 1
 
 theorem occupationKet_ne_zero (S : ModeSet N) : occupationKet S ≠ 0 :=
   Pi.single_ne_zero_iff.2 one_ne_zero
+
+theorem star_occupationKet_dotProduct (S : ModeSet N) (ψ : ModeSet N → ℂ) :
+    star (occupationKet S) ⬝ᵥ ψ = ψ S := by
+  rw [occupationKet, ← Pi.single_star, star_one, single_one_dotProduct]
+
+/-- A state is the sum of its basis states. -/
+theorem eq_sum_smul_occupationKet (ψ : ModeSet N → ℂ) : ψ = ∑ S, ψ S • occupationKet S := by
+  funext T
+  simp [occupationKet, Finset.sum_apply, Pi.single_apply]
 
 theorem electron_mulVec_apply (p : Fin N × Fin 2) (f : ModeSet N → ℂ) (S : ModeSet N) :
     (electron p *ᵥ f) S
@@ -101,76 +110,30 @@ theorem conjTranspose_electron_mulVec_apply (p : Fin N × Fin 2) (f : ModeSet N 
   · rw [flipSite, ite_eq_left h]
   · rfl
 
-/-- Changing the occupation of a mode does not change its own sign. -/
-theorem jwSign_insert_self (j : Fin (N * 2)) (S : ModeSet N) :
-    jwSign j (insert j S) = jwSign j S := by
-  rw [jwSign, jwSign, filter_insert, ite_eq_right (lt_irrefl j)]
-
-theorem jwSign_erase_self (j : Fin (N * 2)) (S : ModeSet N) :
-    jwSign j (S.erase j) = jwSign j S := by
-  rw [jwSign, jwSign, filter_erase, erase_eq_of_notMem]
-  simp
-
 theorem electron_mulVec_ket (p : Fin N × Fin 2) (S : ModeSet N) :
     electron p *ᵥ occupationKet S
-      = if mode p ∈ S then jwSign (mode p) S • occupationKet (S.erase (mode p)) else 0 := by
-  funext T
-  rw [electron_mulVec_apply]
-  by_cases hS : mode p ∈ S
-  · rw [ite_eq_left hS, Pi.smul_apply, smul_eq_mul, occupationKet, occupationKet, Pi.single_apply,
-      Pi.single_apply]
-    by_cases hT : mode p ∈ T
-    · have hne : T ≠ S.erase (mode p) := fun h => notMem_erase (mode p) S (h ▸ hT)
-      rw [ite_eq_left hT, ite_eq_right hne, mul_zero]
-    have hiff : insert (mode p) T = S ↔ T = S.erase (mode p) :=
-      ⟨fun h => h ▸ (erase_insert hT).symm, fun h => h ▸ insert_erase hS⟩
-    rw [ite_eq_right hT]
-    by_cases h : T = S.erase (mode p)
-    · rw [ite_eq_left (hiff.2 h), ite_eq_left h, h, jwSign_erase_self]
-    · rw [ite_eq_right (mt hiff.1 h), ite_eq_right h, mul_zero, mul_zero]
-  · rw [ite_eq_right hS, Pi.zero_apply]
-    split_ifs
-    · rfl
-    · rw [occupationKet, Pi.single_apply, ite_eq_right fun h => ?_, mul_zero]
-      exact hS (h ▸ mem_insert_self _ _)
+      = if mode p ∈ S then jwSign (mode p) S • occupationKet (S.erase (mode p)) else 0 :=
+  annihilate_mulVec_single _ _
 
 theorem conjTranspose_electron_mulVec_ket (p : Fin N × Fin 2) (S : ModeSet N) :
     (electron p)ᴴ *ᵥ occupationKet S
       = if mode p ∈ S then 0
-        else jwSign (mode p) S • occupationKet (insert (mode p) S) := by
-  funext T
-  rw [conjTranspose_electron_mulVec_apply]
-  by_cases hS : mode p ∈ S
-  · rw [ite_eq_left hS, Pi.zero_apply]
-    split_ifs
-    · rw [occupationKet, Pi.single_apply, ite_eq_right fun h => ?_, mul_zero]
-      exact notMem_erase (mode p) T (h ▸ hS)
-    · rfl
-  · rw [ite_eq_right hS, Pi.smul_apply, smul_eq_mul, occupationKet, occupationKet,
-      Pi.single_apply, Pi.single_apply]
-    by_cases hT : mode p ∈ T
-    · have hiff : T.erase (mode p) = S ↔ T = insert (mode p) S :=
-        ⟨fun h => h ▸ (insert_erase hT).symm, fun h => h ▸ erase_insert hS⟩
-      rw [ite_eq_left hT]
-      by_cases h : T = insert (mode p) S
-      · rw [ite_eq_left (hiff.2 h), ite_eq_left h, h, jwSign_insert_self]
-      · rw [ite_eq_right (mt hiff.1 h), ite_eq_right h, mul_zero, mul_zero]
-    · rw [ite_eq_right hT, ite_eq_right fun h => ?_, mul_zero]
-      exact hT (h ▸ mem_insert_self _ _)
+        else jwSign (mode p) S • occupationKet (insert (mode p) S) :=
+  conjTranspose_annihilate_mulVec_single _ _
 
 /-- `n_{xσ}` is diagonal: it is `1` if the mode is occupied. -/
 theorem density_eq_diagonal (p : Fin N × Fin 2) :
-    density p = diagonal fun S : ModeSet N => if mode p ∈ S then 1 else 0 := by
-  refine ext_iff_mulVec.2 fun f => funext fun S => ?_
-  rw [density, ← mulVec_mulVec, conjTranspose_electron_mulVec_apply, mulVec_diagonal]
-  split_ifs with h
-  · rw [electron_mulVec_apply, ite_eq_right (notMem_erase _ _), jwSign_erase_self,
-      insert_erase h, ← mul_assoc, jwSign_mul_self]
-  · rw [zero_mul]
+    density p = diagonal fun S : ModeSet N => if mode p ∈ S then 1 else 0 :=
+  conjTranspose_annihilate_mul_annihilate _
 
 theorem density_mulVec_apply (p : Fin N × Fin 2) (f : ModeSet N → ℂ) (S : ModeSet N) :
     (density p *ᵥ f) S = (if mode p ∈ S then 1 else 0) * f S := by
   rw [density_eq_diagonal, mulVec_diagonal]
+
+theorem density_mulVec_ket (p : Fin N × Fin 2) (S : ModeSet N) :
+    density p *ᵥ occupationKet S = (if mode p ∈ S then (1 : ℂ) else 0) • occupationKet S := by
+  rw [density_eq_diagonal, occupationKet, diagonal_mulVec_single, mul_one, ← Pi.single_smul,
+    smul_eq_mul, mul_one]
 
 /-! ### Occupations -/
 
@@ -261,6 +224,11 @@ theorem interaction_eq_diagonal (N : ℕ) :
       simp only [mem_inter, mem_spinSet, ite_zero_mul_ite_zero, mul_one]
     simp only [hx, sum_boole, filter_univ_mem, doubleCount]
   · exact sum_const_zero
+
+theorem interaction_mulVec_ket (S : ModeSet N) :
+    interaction N *ᵥ occupationKet S = (doubleCount S : ℂ) • occupationKet S := by
+  rw [interaction_eq_diagonal, occupationKet, diagonal_mulVec_single, mul_one, ← Pi.single_smul,
+    smul_eq_mul, mul_one]
 
 theorem isHermitian_interaction (N : ℕ) : (interaction N).IsHermitian := by
   rw [interaction_eq_diagonal]

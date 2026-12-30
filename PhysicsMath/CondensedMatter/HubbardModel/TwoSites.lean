@@ -89,11 +89,7 @@ theorem hubbard_mulVec_dimerGround (τ U : ℝ) :
     have := congrArg (fun r : ℝ => (r : ℂ)) (dimerEnergy_quadratic τ U)
     push_cast at this
     exact this
-  have hs : ∀ (c : ℂ) (M : Matrix (Fin 2) (Fin 2) ℂ), c • ofPairs (oneEach M)
-      = ofPairs (oneEach (c • M)) := fun c M => by
-    rw [← map_smul]
-    simp only [oneEach, Matrix.smul_apply, smul_eq_mul, mul_smul, smul_sum]
-  rw [dimerGround, hubbard_mulVec_dimer, hs]
+  rw [dimerGround, hubbard_mulVec_dimer, ← map_smul, ← oneEach_smul]
   congr 2
   ext i j
   fin_cases i <;> fin_cases j <;> simp [dimerAmplitude]
@@ -130,10 +126,7 @@ theorem exists_eq_of_card_two {ψ : ModeSet 2 → ℂ}
       rw [card_eq_card_spinSet, spinSet_pairSet_zero, spinSet_pairSet_one]
       exact hc)
     rw [ofPairs_pairSet] at h1
-    refine (mul_eq_zero.1 h1).resolve_left fun h2 => ?_
-    have := exchangeSign_mul_self α β
-    rw [h2, zero_mul] at this
-    exact zero_ne_one this
+    exact (mul_eq_zero.1 h1).resolve_left (exchangeSign_ne_zero α β)
   have hsets : ∀ α : Finset (Fin 2), α = ∅ ∨ α = {0} ∨ α = {1} ∨ α = univ := by decide
   have hne : ({0} : Finset (Fin 2)) ≠ {1} ∧ ({0} : Finset (Fin 2)) ≠ univ
       ∧ ({1} : Finset (Fin 2)) ≠ univ ∧ (univ : Finset (Fin 2)) ≠ ∅ := by decide
@@ -154,12 +147,7 @@ theorem hubbard_mulVec_same_spin (τ U : ℝ) :
   have hK : spinlessKinetic (dimerHopping τ) *ᵥ Pi.single univ 1 = 0
       ∧ spinlessKinetic (dimerHopping τ) *ᵥ Pi.single ∅ 1 = 0 := by
     have hc : ∀ y : Fin 2, annihilate y *ᵥ Pi.single ∅ 1 = 0 := fun y => by
-      funext S
-      rw [annihilate_mulVec, Pi.zero_apply]
-      split_ifs with hS
-      · rfl
-      rw [flipSite, ite_eq_right hS, Pi.single_apply, ite_eq_right (insert_nonempty _ _).ne_empty,
-        mul_zero]
+      rw [annihilate_mulVec_single, ite_eq_right (notMem_empty _)]
     constructor
     swap
     · simp only [spinlessKinetic, dGamma, sum_mulVec, smul_mulVec, ← mulVec_mulVec, hc,
@@ -167,21 +155,9 @@ theorem hubbard_mulVec_same_spin (τ U : ℝ) :
     have hoff : ∀ x y : Fin 2, x ≠ y →
         (annihilate x)ᴴ *ᵥ (annihilate y *ᵥ Pi.single univ 1) = 0 := by
       intro x y hxy
-      funext S
-      rw [conjTranspose_annihilate_mulVec, Pi.zero_apply]
-      split_ifs with hx
-      swap
-      · rfl
-      rw [annihilate_mulVec]
-      split_ifs with hy
-      · rw [mul_zero]
-      rw [Pi.single_apply, ite_eq_right, mul_zero, mul_zero]
-      intro h
-      have : x ∈ insert y (S.erase x) := by
-        have hy' : y ∉ S.erase x := by simpa [flipSite, hx] using hy
-        rw [flipSite, flipSite, ite_eq_left hx, ite_eq_right hy'] at h
-        exact h ▸ mem_univ x
-      simp [hxy] at this
+      rw [annihilate_mulVec_single, ite_eq_left (mem_univ y), mulVec_smul,
+        conjTranspose_annihilate_mulVec_single,
+        ite_eq_left (mem_erase.2 ⟨hxy, mem_univ _⟩), smul_zero]
     rw [spinlessKinetic, dGamma]
     simp only [sum_mulVec, smul_mulVec, ← mulVec_mulVec]
     refine sum_eq_zero fun x _ => sum_eq_zero fun y _ => ?_
@@ -208,13 +184,30 @@ theorem hubbard_mulVec_same_spin (τ U : ℝ) :
     intro x _
     rw [mul_vecMulVec, vecMulVec_mul, hn, zero_vecMulVec]
 
+/-- The amplitude of a state of two electrons at one up and one down electron. -/
+theorem dimerState_apply (M : Matrix (Fin 2) (Fin 2) ℂ) (a b : ℂ) (i j : Fin 2) :
+    (oneEach M + a • Matrix.single univ ∅ 1 + b • Matrix.single ∅ univ 1 : PairState 2) {i} {j}
+      = M i j := by
+  have h : ∀ i : Fin 2, (univ : Finset (Fin 2)) ≠ {i} ∧ (∅ : Finset (Fin 2)) ≠ {i} := by decide
+  rw [Matrix.add_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply, oneEach_apply,
+    single_apply_of_row_ne (h i).1, single_apply_of_row_ne (h i).2, smul_zero, smul_zero,
+    add_zero, add_zero]
+
+/-- On a state of two electrons only the amplitudes of one electron of each spin move. -/
+theorem hubbard_mulVec_dimerState (τ U : ℝ) (M : Matrix (Fin 2) (Fin 2) ℂ) (a b : ℂ) :
+    hubbard (dimerHopping τ) U
+        *ᵥ ofPairs (oneEach M + a • Matrix.single univ ∅ 1 + b • Matrix.single ∅ univ 1)
+      = ofPairs (oneEach
+        !![-(τ * (M 1 0 + M 0 1)) + U * M 0 0, -(τ * (M 1 1 + M 0 0));
+          -(τ * (M 0 0 + M 1 1)), -(τ * (M 0 1 + M 1 0)) + U * M 1 1]) := by
+  simp only [map_add, map_smul, mulVec_add, mulVec_smul, (hubbard_mulVec_same_spin τ U).1,
+    (hubbard_mulVec_same_spin τ U).2, smul_zero, add_zero, hubbard_mulVec_dimer]
+
 /-- The scalar product of two states with one electron of each spin. -/
 theorem star_oneEach_dotProduct (M M' : Matrix (Fin 2) (Fin 2) ℂ) (a b : ℂ) :
     star (ofPairs (oneEach M + a • Matrix.single univ ∅ 1 + b • Matrix.single ∅ univ 1))
         ⬝ᵥ ofPairs (oneEach M')
       = ∑ i, ∑ j, star (M i j) * M' i j := by
-  have h0 : ∀ i j : Fin 2, (univ : Finset (Fin 2)) ≠ {i} ∧ (∅ : Finset (Fin 2)) ≠ {j} := by
-    decide
   have h : ∀ (W : PairState 2) (i j : Fin 2),
       (Wᴴ * Matrix.single {i} {j} 1).trace = star (W {i} {j}) := by
     intro W i j
@@ -223,9 +216,7 @@ theorem star_oneEach_dotProduct (M M' : Matrix (Fin 2) (Fin 2) ℂ) (a b : ℂ) 
   rw [star_ofPairs_dotProduct, oneEach.eq_def M']
   simp only [Matrix.mul_sum, Matrix.mul_smul, trace_sum, trace_smul, h, smul_eq_mul]
   refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
-  rw [mul_comm, Matrix.add_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply,
-    oneEach_apply, single_apply_of_row_ne (h0 i i).1, single_apply_of_row_ne (h0 i i).2,
-    smul_zero, smul_zero, add_zero, add_zero]
+  rw [mul_comm, dimerState_apply]
 
 /-- The energy of a state of two electrons. -/
 theorem dimer_form (τ U : ℝ) (M : Matrix (Fin 2) (Fin 2) ℂ) (a b : ℂ) :
@@ -236,12 +227,8 @@ theorem dimer_form (τ U : ℝ) (M : Matrix (Fin 2) (Fin 2) ℂ) (a b : ℂ) :
       ∧ Complex.normSq (M 0 0) + Complex.normSq (M 0 1) + Complex.normSq (M 1 0)
           + Complex.normSq (M 1 1) ≤ sqNorm ψ := by
   intro ψ
-  have hψ : hubbard (dimerHopping τ) U *ᵥ ψ
-      = hubbard (dimerHopping τ) U *ᵥ ofPairs (oneEach M) := by
-    simp only [ψ, map_add, map_smul, mulVec_add, mulVec_smul,
-      (hubbard_mulVec_same_spin τ U).1, (hubbard_mulVec_same_spin τ U).2, smul_zero, add_zero]
   constructor
-  · rw [quadForm, hψ, hubbard_mulVec_dimer, star_oneEach_dotProduct]
+  · rw [quadForm, hubbard_mulVec_dimerState, star_oneEach_dotProduct]
     simp only [Fin.sum_univ_two, of_apply, cons_val', cons_val_zero, cons_val_one,
       cons_val_fin_one, Complex.star_def, map_add, Complex.add_re, Complex.add_im,
       Complex.mul_re, Complex.mul_im, Complex.neg_re, Complex.neg_im, Complex.conj_re,
@@ -254,8 +241,7 @@ theorem dimer_form (τ U : ℝ) (M : Matrix (Fin 2) (Fin 2) ℂ) (a b : ℂ) :
     have horth : star (ofPairs (a • Matrix.single univ ∅ 1 + b • Matrix.single ∅ univ 1))
         ⬝ᵥ ofPairs (oneEach M) = 0 := by
       have h := star_oneEach_dotProduct 0 M a b
-      have h0 : oneEach (0 : Matrix (Fin 2) (Fin 2) ℂ) = 0 := by simp [oneEach]
-      rw [h0, zero_add] at h
+      rw [oneEach_zero, zero_add] at h
       simpa using h
     have horth' : star (ofPairs (oneEach M))
         ⬝ᵥ ofPairs (a • Matrix.single univ ∅ 1 + b • Matrix.single ∅ univ 1) = 0 := by
@@ -331,23 +317,14 @@ theorem dimer_eigenvalue (τ U E : ℝ) {ψ : ModeSet 2 → ℂ} (h0 : ψ ≠ 0)
   obtain ⟨M, a, b, rfl⟩ := exists_eq_of_card_two hψ
   have hE' : (E : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hE
   have hEU' : (E : ℂ) - U ≠ 0 := sub_ne_zero.2 fun e => hEU (Complex.ofReal_injective e)
-  have hH : hubbard (dimerHopping τ) U *ᵥ ofPairs (oneEach M + a • Matrix.single univ ∅ 1
-      + b • Matrix.single ∅ univ 1) = hubbard (dimerHopping τ) U *ᵥ ofPairs (oneEach M) := by
-    simp only [map_add, map_smul, mulVec_add, mulVec_smul, (hubbard_mulVec_same_spin τ U).1,
-      (hubbard_mulVec_same_spin τ U).2, smul_zero, add_zero]
-  rw [hH, hubbard_mulVec_dimer, ← map_smul] at h
-  have h' := ofPairs_injective h
+  have h' := h
+  rw [hubbard_mulVec_dimerState, ← map_smul] at h'
   have hent : ∀ i j : Fin 2, (!![-(τ * (M 1 0 + M 0 1)) + U * M 0 0, -(τ * (M 1 1 + M 0 0));
       -(τ * (M 0 0 + M 1 1)), -(τ * (M 0 1 + M 1 0)) + U * M 1 1] : Matrix _ _ ℂ) i j
       = E * M i j := by
     intro i j
-    have := congrFun (congrFun h' {i}) {j}
-    rw [oneEach_apply, Matrix.smul_apply, Matrix.add_apply, Matrix.add_apply, Matrix.smul_apply,
-      Matrix.smul_apply, oneEach_apply] at this
-    have hne : ∀ i j : Fin 2, (univ : Finset (Fin 2)) ≠ {i} ∧ (∅ : Finset (Fin 2)) ≠ {j} := by
-      decide
-    rwa [single_apply_of_row_ne (hne i i).1, single_apply_of_row_ne (hne i i).2, smul_zero,
-      smul_zero, add_zero, add_zero, smul_eq_mul] at this
+    have := congrFun (congrFun (ofPairs_injective h') {i}) {j}
+    rwa [oneEach_apply, Matrix.smul_apply, dimerState_apply, smul_eq_mul] at this
   have h00 := hent 0 0
   have h01 := hent 0 1
   have h10 := hent 1 0
@@ -378,16 +355,8 @@ theorem dimer_eigenvalue (τ U E : ℝ) {ψ : ModeSet 2 → ℂ} (h0 : ψ ≠ 0)
     fin_cases i <;> fin_cases j <;> simp [hq, hb, had, hbc]
   have h0E : (E : ℂ) • ofPairs (oneEach M + a • Matrix.single univ ∅ 1
       + b • Matrix.single ∅ univ 1) = 0 := by
-    have h1 : oneEach (0 : Matrix (Fin 2) (Fin 2) ℂ) = 0 := by simp [oneEach]
-    rw [← map_smul, ← h', hM]
-    have h2 : oneEach (!![-(τ * ((0 : Matrix (Fin 2) (Fin 2) ℂ) 1 0 + (0 : Matrix _ _ ℂ) 0 1))
-        + U * (0 : Matrix (Fin 2) (Fin 2) ℂ) 0 0,
-        -(τ * ((0 : Matrix (Fin 2) (Fin 2) ℂ) 1 1 + (0 : Matrix _ _ ℂ) 0 0));
-        -(τ * ((0 : Matrix (Fin 2) (Fin 2) ℂ) 0 0 + (0 : Matrix _ _ ℂ) 1 1)),
-        -(τ * ((0 : Matrix (Fin 2) (Fin 2) ℂ) 0 1 + (0 : Matrix _ _ ℂ) 1 0))
-          + U * (0 : Matrix (Fin 2) (Fin 2) ℂ) 1 1] : Matrix (Fin 2) (Fin 2) ℂ) = 0 := by
-      simp [oneEach, Fin.sum_univ_two]
-    exact (congrArg ofPairs h2).trans (map_zero _)
+    rw [← h, hubbard_mulVec_dimerState, hM]
+    simp [oneEach, Fin.sum_univ_two]
   exact absurd ((smul_eq_zero.1 h0E).resolve_left hE') h0
 
 end PhysicsMath.CondensedMatter.HubbardModel

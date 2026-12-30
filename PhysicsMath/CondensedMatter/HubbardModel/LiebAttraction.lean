@@ -1,6 +1,6 @@
 module
 
-public import Mathlib.GroupTheory.Perm.ClosureSwap
+public import PhysicsMath.Mathematics.GraphSwaps
 public import PhysicsMath.CondensedMatter.HubbardModel.Spin
 public import PhysicsMath.CondensedMatter.QuantumSpins.LiebMattis
 public import PhysicsMath.Mathematics.LiebPositivity
@@ -94,10 +94,7 @@ private theorem exists_extend {ψ : ModeSet N → ℂ}
   rw [extend_of_not _ hc]
   have h0 := h (pairSet α β) (by simp only [spinSet_pairSet_zero, spinSet_pairSet_one]; exact hc)
   rw [ofPairs_pairSet] at h0
-  refine (mul_eq_zero.1 h0).resolve_left fun he => ?_
-  have := exchangeSign_mul_self α β
-  rw [he, zero_mul] at this
-  exact zero_ne_one this
+  exact (mul_eq_zero.1 h0).resolve_left (exchangeSign_ne_zero α β)
 
 /-! ### The hopping of the spinless electrons -/
 
@@ -159,9 +156,7 @@ private theorem spinlessKinetic_hop_ne_zero {t : Matrix (Fin N) (Fin N) ℝ} {x 
   have hentry : ((annihilate x)ᴴ * annihilate y) β α ≠ 0 := by
     rw [hop_apply, ite_eq_left hxβ, hflip, ite_eq_right (notMem_erase _ _), flipSite,
       ite_eq_right (notMem_erase _ _), insert_erase hy, ite_eq_left rfl, mul_one]
-    have h : ∀ (i : Fin N) (S : Finset (Fin N)), jwSign i S ≠ 0 := fun i S =>
-      pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)
-    exact mul_ne_zero (h _ _) (h _ _)
+    exact mul_ne_zero (jwSign_ne_zero _ _) (jwSign_ne_zero _ _)
   have h : spinlessKinetic t β α = -(t x y : ℂ) * ((annihilate x)ᴴ * annihilate y) β α := by
     simp only [spinlessKinetic, dGamma, Matrix.sum_apply, Matrix.smul_apply, Matrix.neg_apply,
       map_apply, smul_eq_mul]
@@ -270,52 +265,27 @@ private theorem irreducible {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSymm)
         split_ifs with h1 h2 <;> simp_all
       rwa [e]
   -- the exchanges along bonds generate all permutations
-  set B : Set (Equiv.Perm (Fin N)) := {σ | ∃ x y, x ≠ y ∧ t x y ≠ 0 ∧ σ = Equiv.swap x y}
-    with hB
-  have htop : Subgroup.closure B = ⊤ := by
-    have : MulAction.IsPretransitive (Subgroup.closure B) (Fin N) := by
-      refine ⟨fun x y => ?_⟩
-      have h := (couplingGraph fun x y => t x y).reachable_iff_reflTransGen x y |>.1 (hG x y)
-      induction h with
-      | refl => exact ⟨1, one_smul _ _⟩
-      | @tail b c _ hbc ih =>
-        obtain ⟨g, hg⟩ := ih
-        obtain ⟨hne, h⟩ := hbc
-        have h' : t b c ≠ 0 := h.elim id fun h => by dsimp only at h; rwa [ht.apply b c] at h
-        refine ⟨⟨Equiv.swap b c, Subgroup.subset_closure ⟨b, c, hne, h', rfl⟩⟩ * g, ?_⟩
-        rw [mul_smul, hg]
-        exact Equiv.swap_apply_left b c
-    refine closure_of_isSwap_of_isPretransitive ?_
-    rintro σ ⟨x, y, hxy, -, rfl⟩
-    exact ⟨x, y, hxy, rfl⟩
-  have hall : ∀ σ : Equiv.Perm (Fin N), ∀ a : Sets N n,
-      Pi.single a (1 : ℂ) ∈ S ↔ Pi.single (act σ a) (1 : ℂ) ∈ S := by
-    intro σ
-    have hσ : σ ∈ Subgroup.closure B := htop ▸ Subgroup.mem_top σ
-    induction hσ using Subgroup.closure_induction with
-    | mem σ h =>
-      obtain ⟨x, y, -, hxy, rfl⟩ := h
-      refine fun a => ⟨hbond x y hxy a, fun h => ?_⟩
-      have e : act (Equiv.swap x y) (act (Equiv.swap x y) a) = a := by
-        refine Subtype.ext (Finset.ext fun u => ?_)
-        rw [mem_act, mem_act, Equiv.symm_swap, Equiv.swap_apply_self]
-      exact e ▸ hbond x y hxy _ h
-    | one =>
-      intro a
-      have e : act 1 a = a := Subtype.ext (Finset.ext fun u => by rw [mem_act]; rfl)
-      rw [e]
-    | mul σ τ _ _ hσ hτ =>
-      intro a
-      have e : act (σ * τ) a = act σ (act τ a) :=
-        Subtype.ext (Finset.ext fun u => by simp only [mem_act]; rfl)
-      rw [e]
-      exact (hτ a).trans (hσ _)
-    | inv σ _ hσ =>
-      intro a
-      have e : act σ (act σ⁻¹ a) = a := Subtype.ext (Finset.ext fun u => by
-        rw [mem_act, mem_act]
-        simp)
-      rw [hσ (act σ⁻¹ a), e]
+  let good : Submonoid (Equiv.Perm (Fin N)) :=
+    { carrier := {σ | ∀ a, Pi.single a (1 : ℂ) ∈ S → Pi.single (act σ a) (1 : ℂ) ∈ S}
+      one_mem' := fun a ha => by
+        have e : act 1 a = a := Subtype.ext (Finset.ext fun u => by rw [mem_act]; rfl)
+        rwa [e]
+      mul_mem' := fun {σ τ} hσ hτ a ha => by
+        have e : act (σ * τ) a = act σ (act τ a) :=
+          Subtype.ext (Finset.ext fun u => by simp only [mem_act]; rfl)
+        rw [e]
+        exact hσ _ (hτ a ha) }
+  have hall : ∀ σ, σ ∈ good := fun σ => by
+    have h := closure_swap_adj_eq_top hG
+    have hmem : σ ∈ (Subgroup.closure
+        {σ | ∃ x y, (couplingGraph fun x y => t x y).Adj x y ∧ σ = Equiv.swap x y}).toSubmonoid :=
+      h ▸ Subgroup.mem_top σ
+    rw [Subgroup.closure_toSubmonoid_of_finite] at hmem
+    refine Submonoid.closure_le.2 ?_ hmem
+    rintro _ ⟨x, y, ⟨-, h⟩, rfl⟩
+    refine hbond x y (h.elim id fun h => ?_)
+    dsimp only at h
+    rwa [ht.apply x y] at h
   have hsingle : ∀ a : Sets N n, Pi.single a (1 : ℂ) ∈ S := by
     intro a
     have hc : a₀.1.card = a.1.card := by rw [a₀.2, a.2]
@@ -325,7 +295,7 @@ private theorem irreducible {t : Matrix (Fin N) (Fin N) ℝ} (ht : t.IsSymm)
       rw [mem_act] at hu
       have h := Equiv.extendSubtype_mem (Finset.equivOfCardEq hc) _ hu
       rwa [← hσ, Equiv.apply_symm_apply] at h
-    exact e ▸ (hall σ a₀).1 h₀
+    exact e ▸ hall σ a₀ h₀
   refine Submodule.eq_top_iff'.2 fun w => ?_
   rw [pi_eq_sum_univ' w]
   exact S.sum_mem fun a _ => S.smul_mem _ (hsingle a)

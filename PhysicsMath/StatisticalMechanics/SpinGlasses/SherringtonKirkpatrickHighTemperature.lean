@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 public import PhysicsMath.Mathematics.GaussianPoincare
 public import PhysicsMath.Mathematics.GaussianRealBounds
+public import PhysicsMath.Mathematics.PaleyZygmund
 public import PhysicsMath.StatisticalMechanics.SpinGlasses.SherringtonKirkpatrick
 
 /-!
@@ -45,9 +46,12 @@ private theorem skWeight_zero (σ : Fin N → ℤˣ) : skWeight 0 σ = 1 := by
   rw [skWeight, zero_mul, exp_zero]
 
 /-- The sum over two copies of `exp (β² S² / (2 N))`, where `S = N R` is their overlap. -/
-private theorem sum_exp_overlapSum_sq_le (hN : 0 < N) (hβ : β ^ 2 < 1) :
+private theorem sum_exp_overlapSum_sq_le (hβ : β ^ 2 < 1) :
     ∑ σ : Fin N → ℤˣ, ∑ τ : Fin N → ℤˣ, exp (β ^ 2 * overlapSum σ τ ^ 2 / (2 * N))
       ≤ 4 ^ N * (√(1 - β ^ 2))⁻¹ := by
+  rcases N.eq_zero_or_pos with rfl | hN
+  · have h1 : √(1 - β ^ 2) ≤ 1 := sqrt_le_one.2 (by linarith [sq_nonneg β])
+    simpa [overlapSum] using one_le_inv_iff₀.2 ⟨sqrt_pos.2 (sub_pos.2 hβ), h1⟩
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
   set a := β / √N with ha
   have ha2 : (N : ℝ) * a ^ 2 = β ^ 2 := by
@@ -135,11 +139,10 @@ theorem integrable_expSum_sk_sq :
     integrable_exp_sum_mul_stdGaussianPi _
 
 /-- **The second moment**: without a field and for `|β| < 1`, `E Z² ≤ (E Z)² / √(1 - β²)`. -/
-theorem integral_expSum_sq_sk_le (hN : 0 < N) (hβ : β ^ 2 < 1) :
+theorem integral_expSum_sq_sk_le (hβ : β ^ 2 < 1) :
     ∫ g, expSum (skWeight (V := Fin N) 0) (skCoeff β) g ^ 2 ∂stdGaussianPi (Fin N × Fin N)
       ≤ (∫ g, expSum (skWeight (V := Fin N) 0) (skCoeff β) g
           ∂stdGaussianPi (Fin N × Fin N)) ^ 2 * (√(1 - β ^ 2))⁻¹ := by
-  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have h : ∀ σ τ : Fin N → ℤˣ,
       ∫ g, exp (∑ p, (skCoeff β σ p + skCoeff β τ p) * g p) ∂stdGaussianPi (Fin N × Fin N)
         = exp (β ^ 2 * N / 2) * exp (β ^ 2 * overlapSum σ τ ^ 2 / (2 * N)) := by
@@ -152,15 +155,17 @@ theorem integral_expSum_sq_sk_le (hN : 0 < N) (hβ : β ^ 2 < 1) :
     rw [integral_exp_sum_mul_stdGaussianPi, e, gaussianCov_skCoeff_self,
       gaussianCov_skCoeff_self, gaussianCov_skCoeff, Fintype.card_fin, ← exp_add]
     congr 1
-    field_simp
-    ring
+    rcases eq_or_ne (N : ℝ) 0 with h0 | h0
+    · simp [h0]
+    · field_simp
+      ring
   rw [integral_expSum_sk]
   simp only [expSum_sk_sq]
   rw [integral_finsetSum _ fun σ _ => integrable_finsetSum _ fun τ _ =>
     integrable_exp_sum_mul_stdGaussianPi _]
   simp only [integral_finsetSum _ fun τ _ => integrable_exp_sum_mul_stdGaussianPi _, h,
     ← mul_sum]
-  refine (mul_le_mul_of_nonneg_left (sum_exp_overlapSum_sq_le hN hβ) (exp_pos _).le).trans_eq ?_
+  refine (mul_le_mul_of_nonneg_left (sum_exp_overlapSum_sq_le hβ) (exp_pos _).le).trans_eq ?_
   have e1 : exp (β ^ 2 * N / 2) = exp (β ^ 2 * N / 4) ^ 2 := by
     rw [← exp_natCast_mul]
     congr 1
@@ -194,11 +199,6 @@ private theorem le_skPressure (hN : 0 < N) (hβ : β ^ 2 < 1) :
   have hZpos : ∀ g, 0 < Z g := expSum_pos (skWeight_pos 0)
   have hZm : Measurable Z := measurable_expSum
   have hZ2 : Integrable (fun g => Z g ^ 2) μ := integrable_expSum_sk_sq
-  have hZi : Integrable Z μ := by
-    simp only [hZ]
-    unfold expSum
-    exact integrable_finsetSum _ fun σ _ =>
-      (integrable_exp_sum_mul_stdGaussianPi _).const_mul _
   set ρ := √(1 - β ^ 2) / 4 with hρ
   have hs0 : 0 < √(1 - β ^ 2) := sqrt_pos.2 (sub_pos.2 hβ)
   have hρ0 : 0 < ρ := div_pos hs0 (by norm_num)
@@ -206,56 +206,18 @@ private theorem le_skPressure (hN : 0 < N) (hβ : β ^ 2 < 1) :
   set A : Set (Fin N × Fin N → ℝ) := {g | m / 2 ≤ Z g} with hA
   have hAm : MeasurableSet A := measurableSet_le measurable_const hZm
   have hPA : ρ ≤ μ.real A := by
-    set V := ∫ g, Z g ^ 2 ∂μ with hV
-    have hVle : V ≤ m ^ 2 * (√(1 - β ^ 2))⁻¹ := integral_expSum_sq_sk_le hN hβ
-    have hmV : m ^ 2 ≤ V := by
-      have h : ∫ g, (2 * m * Z g - m ^ 2) ∂μ ≤ V :=
-        integral_mono ((hZi.const_mul _).sub (integrable_const _)) hZ2 fun g => by
-          nlinarith [sq_nonneg (Z g - m)]
-      rw [integral_sub (hZi.const_mul _) (integrable_const _), integral_const_mul,
-        integral_const, probReal_univ, one_smul, ← hm] at h
-      linarith
-    have hV0 : 0 < V := lt_of_lt_of_le (pow_pos hm0 2) hmV
-    set t := m / (2 * V) with ht
-    have ht0 : 0 < t := div_pos hm0 (by positivity)
-    have hpt : ∀ g, Z g ≤ m / 2 + (t * Z g ^ 2 + A.indicator (fun _ => t⁻¹) g) / 2 := by
-      intro g
-      by_cases hg : g ∈ A
-      · rw [Set.indicator_of_mem hg]
-        have h1 : 0 ≤ t⁻¹ * (t * Z g - 1) ^ 2 :=
-          mul_nonneg (inv_nonneg.2 ht0.le) (sq_nonneg _)
-        have e : t⁻¹ * (t * Z g - 1) ^ 2 = t * Z g ^ 2 - 2 * Z g + t⁻¹ := by
-          have := ht0.ne'
-          field_simp
-          ring
-        linarith
-      · rw [Set.indicator_of_notMem hg, add_zero]
-        have h1 : Z g < m / 2 := not_le.1 hg
-        have h2 : 0 ≤ t * Z g ^ 2 := mul_nonneg ht0.le (sq_nonneg _)
-        linarith
-    have hind : Integrable (A.indicator fun _ => t⁻¹) μ := (integrable_const _).indicator hAm
-    have h2 : Integrable (fun g => (t * Z g ^ 2 + A.indicator (fun _ => t⁻¹) g) / 2) μ :=
-      ((hZ2.const_mul t).add hind).div_const 2
-    have h3 : Integrable (fun g => m / 2 + (t * Z g ^ 2 + A.indicator (fun _ => t⁻¹) g) / 2) μ :=
-      (integrable_const _).add h2
-    have h := integral_mono hZi h3 hpt
-    rw [integral_add (integrable_const _) h2, integral_const, probReal_univ, one_smul,
-      integral_div, integral_add (hZ2.const_mul t) hind, integral_const_mul,
-      integral_indicator_const _ hAm, smul_eq_mul, ← hm, ← hV] at h
-    have htV : t * V = m / 2 := by
-      rw [ht]
-      field_simp
-    have h4 : m / 2 ≤ μ.real A * t⁻¹ := by linarith
-    rw [← div_eq_mul_inv, le_div_iff₀ ht0] at h4
-    have h5 : ρ ≤ m / 2 * t := by
-      have e : m / 2 * t = m ^ 2 / (4 * V) := by
-        rw [ht]
-        ring
-      rw [e, le_div_iff₀ (by positivity), hρ]
-      have h6 := mul_le_mul_of_nonneg_left hVle hs0.le
-      rw [mul_left_comm, mul_inv_cancel₀ hs0.ne', mul_one] at h6
-      linarith
-    exact h5.trans h4
+    have hZL : MemLp Z 2 μ := (memLp_two_iff_integrable_sq hZm.aestronglyMeasurable).2 hZ2
+    have h := sq_integral_le_measureReal_half_integral_le hZm hZL hm0.le
+    rw [← hm] at h
+    have hV := integral_expSum_sq_sk_le (N := N) hβ
+    rw [← hμ, ← hZ, ← hm] at hV
+    have h6 := mul_le_mul_of_nonneg_left hV hs0.le
+    rw [mul_left_comm, mul_inv_cancel₀ hs0.ne', mul_one] at h6
+    refine le_of_mul_le_mul_left ?_ (mul_pos four_pos (pow_pos hm0 2))
+    have h7 := mul_le_mul_of_nonneg_left h hs0.le
+    have h8 := mul_le_mul_of_nonneg_right h6 (measureReal_nonneg (μ := μ) (s := A))
+    rw [hρ]
+    linear_combination h7 + 4 * h8
   -- Chebyshev
   set L := β ^ 2 * N / 2 with hL
   have hL0 : 0 ≤ L := by positivity

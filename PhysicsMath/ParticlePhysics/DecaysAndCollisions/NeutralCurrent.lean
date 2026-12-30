@@ -150,14 +150,10 @@ theorem sum_normSq_neutralAmplitude (h : IsGammaFamily γ) (hcard : Fintype.card
   set K := fourMomentum 0 k with hK
   set Q := fourMomentum 0 q with hQ
   set K' := fourMomentum 0 k' with hK'
-  have eν := spinSum_fourMomentum h hcard (by rfl) hν
-  have eν' := spinSum_fourMomentum h hcard (by rfl) hν'
-  have ee' := spinSum_fourMomentum h hcard (by rfl) he'
-  have ee := spinSum_fourMomentum h hcard (by rfl) he
-  rw [← hP, ofReal_zero, zero_smul, add_zero] at eν
-  rw [← hK, ofReal_zero, zero_smul, add_zero] at eν'
-  rw [← hQ, ofReal_zero, zero_smul, add_zero] at ee'
-  rw [← hK', ofReal_zero, zero_smul, add_zero] at ee
+  have eν : spinSum γ uν = slash γ P := spinSum_massless h hcard hν
+  have eν' : spinSum γ uν' = slash γ K := spinSum_massless h hcard hν'
+  have ee' : spinSum γ ue' = slash γ Q := spinSum_massless h hcard he'
+  have ee : spinSum γ ue = slash γ K' := spinSum_massless h hcard he
   -- the right handed current
   have hR : ∑ a, ∑ b, ∑ c, ∑ d, normSq (rightAmplitude γ G (uν' a) (uν b) (ue' c) (ue d))
       = 128 * G ^ 2 * (minkowski P Q * minkowski K K') := by
@@ -166,44 +162,17 @@ theorem sum_normSq_neutralAmplitude (h : IsGammaFamily γ) (hcard : Fintype.card
       * diracBar γ (ue' c) (γ α * (1 + gamma5 γ)) (ue d)) with hS
     have h1 : ∑ a, ∑ b, ∑ c, ∑ d, normSq (rightAmplitude γ G (uν' a) (uν b) (ue' c) (ue d))
         = G ^ 2 / 2 * S := by
-      have hg : ∀ z : ℂ, normSq (((G / √2 : ℝ) : ℂ) * z) = G ^ 2 / 2 * normSq z := fun z => by
-        rw [normSq_mul, normSq_ofReal, ← sq, div_pow, sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-      simp only [rightAmplitude, hg]
+      simp only [rightAmplitude, normSq_fermi_mul]
       simp only [hS, Finset.mul_sum]
     have h2 : S = 256 * (minkowski P Q * minkowski K K') := by
       apply ofReal_injective
-      rw [hS, sum_normSq_current_mul_current h, ← contract_chiral P K K' Q]
+      rw [hS, sum_normSq_current_mul_current_unitFour h _ _ _ _ (diracAdjoint_gamma_chiral h)
+        (diracAdjoint_gamma_antichiral h), ← contract_chiral P K K' Q]
       refine Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun β _ => ?_
-      have hm : ∀ ν : Fin 4, metricSign ν * metricSign ν = 1 := fun ν => by
-        fin_cases ν <;> simp [metricSign]
-      have key : ∀ c X Y : ℂ, c * c = 1 → c * (c * X) * (c * Y) = c * X * Y :=
-        fun c X Y hc => by linear_combination (c * X * Y) * hc
-      have hab : ((metricSign α * metricSign β : ℝ) : ℂ)
-          * ((metricSign α * metricSign β : ℝ) : ℂ) = 1 := by
-        rw [← ofReal_mul, mul_mul_mul_comm, hm, hm, one_mul, ofReal_one]
-      have hg : ∀ μ : Fin 4, γ μ = (metricSign μ : ℂ) • slash γ (unitFour μ) := fun μ => by
-        rw [gamma_eq_smul_slash (γ := γ) μ, unitFour]
-      have e1 : (γ α * (1 - gamma5 γ) * spinSum γ uν * diracAdjoint γ (γ β * (1 - gamma5 γ))
-            * spinSum γ uν').trace
-          = ((metricSign α * metricSign β : ℝ) : ℂ)
-            * (slash γ (unitFour α) * (1 - gamma5 γ) * (slash γ P + (0 : ℂ) • 1)
-              * (slash γ (unitFour β) * (1 - gamma5 γ)) * (slash γ K + (0 : ℂ) • 1)).trace := by
-        rw [diracAdjoint_gamma_chiral h, eν, eν', hg α, hg β]
-        simp only [Matrix.smul_mul, Matrix.mul_smul, trace_smul, smul_eq_mul, ofReal_mul,
-          zero_smul, add_zero]
-        ring
-      have e2 : (γ α * (1 + gamma5 γ) * spinSum γ ue * diracAdjoint γ (γ β * (1 + gamma5 γ))
-            * spinSum γ ue').trace
-          = ((metricSign α * metricSign β : ℝ) : ℂ)
-            * (slash γ (unitFour α) * (1 - gamma5 γ) * (slash γ Q + (0 : ℂ) • 1)
-              * (slash γ (unitFour β) * (1 - gamma5 γ)) * (slash γ K' + (0 : ℂ) • 1)).trace := by
-        rw [diracAdjoint_gamma_antichiral h,
-          ← trace_antichiral_current h.toIsClifford hcard, ee, ee', hg α, hg β]
-        simp only [Matrix.smul_mul, Matrix.mul_smul, trace_smul, smul_eq_mul, ofReal_mul]
-        ring
-      rw [e1, e2, trace_chiral_current h.toIsClifford hcard,
-        trace_chiral_current h.toIsClifford hcard]
-      exact key _ _ _ hab
+      have tc := fun a b p k => trace_chiral_current h.toIsClifford hcard a b p k 0 0
+      have ta := trace_antichiral_current h.toIsClifford hcard
+      simp only [zero_smul, add_zero] at tc ta
+      rw [eν, eν', ee, ee', ta, tc, tc]
     rw [h1, h2]
     ring
   -- the two parts do not interfere
@@ -299,12 +268,31 @@ private theorem isCrossSection_quadratic_iff {s a b σ : ℝ} (hs : 0 < s) {u : 
     simp only [hg]
     field_simp
 
-/-- The scalar products in the centre of momentum frame of particles without mass. -/
-private theorem minkowski_massless (x y : Momentum) :
-    minkowski (fourMomentum 0 x) (fourMomentum 0 y) = ‖x‖ * ‖y‖ - ⟪x, y⟫ := by
-  have h : ∀ x : Momentum, particleEnergy 0 x = ‖x‖ := fun x =>
-    shellEnergy_zero_left (norm_nonneg _)
-  rw [minkowski_fourMomentum, h, h]
+/-- The cross section of a squared amplitude made of an isotropic part with the coefficient `a`
+and a part proportional to `(1 + cos θ)²` with the coefficient `b`. -/
+private theorem isCrossSection_neutral_iff {G a b s σ : ℝ} (hs : 0 < s) {k : Momentum}
+    (hk : ‖k‖ = √s / 2) {W : Momentum → Momentum → ℝ}
+    (hW : ∀ p : Momentum, p ≠ 0 → W p (-p)
+      = 64 * G ^ 2 * (a * (4 * ‖k‖ ^ 2 * ‖p‖ ^ 2) + b * (‖k‖ * ‖p‖ + ⟪k, p⟫) ^ 2)) :
+    IsCrossSection s 0 0 W σ ↔ σ = G ^ 2 * s / π * (a + b / 3) := by
+  have hk0 : 0 < ‖k‖ := hk ▸ div_pos (sqrt_pos.2 hs) two_pos
+  set u : Momentum := ‖k‖⁻¹ • k with hu
+  have hks : s = 4 * ‖k‖ ^ 2 := by
+    rw [hk, div_pow, sq_sqrt hs.le]
+    ring
+  rw [isCrossSection_quadratic_iff (a := 64 * G ^ 2 * s * a) (b := 16 * G ^ 2 * s * b) hs
+    (norm_smul_inv_norm (𝕜 := ℝ) (norm_pos_iff.1 hk0)) (fun p hp => ?_),
+    show (64 * G ^ 2 * s * a + 4 / 3 * (16 * G ^ 2 * s * b)) / (64 * π)
+      = G ^ 2 * s / π * (a + b / 3) by ring]
+  have hc : ⟪u, p⟫ / ‖p‖ = ⟪k, p⟫ / (‖k‖ * ‖p‖) := by
+    rw [hu, real_inner_smul_left]
+    ring
+  simp only [RCLike.ofReal_real_eq_id, id_eq]
+  rw [← hu, hW p hp, hc, hks]
+  have := norm_ne_zero_iff.2 hp
+  have := hk0.ne'
+  field_simp
+  ring
 
 /-- **The cross section of `ν_μ e⁻ → ν_μ e⁻`**: `σ = (G² s/π)(g_L² + g_R²/3)`. -/
 theorem isCrossSection_neutrino_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
@@ -316,28 +304,11 @@ theorem isCrossSection_neutrino_iff (h : IsGammaFamily γ) (hcard : Fintype.card
     (he : IsSpinorPair γ 0 (fourMomentum 0 (-k)) ue) :
     IsCrossSection s 0 0 (neutrinoSquare γ G gL gR uν' uν ue' ue) σ
       ↔ σ = G ^ 2 * s / π * (gL ^ 2 + gR ^ 2 / 3) := by
-  have hk0 : 0 < ‖k‖ := hk ▸ div_pos (sqrt_pos.2 hs) two_pos
-  set u : Momentum := ‖k‖⁻¹ • k with hu
-  have hu1 : ‖u‖ = 1 := by
-    rw [hu, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hk0.ne']
-  have hks : ‖k‖ ^ 2 = s / 4 := by
-    rw [hk, div_pow, sq_sqrt hs.le]
-    ring
-  rw [isCrossSection_quadratic_iff (a := 64 * G ^ 2 * s * gL ^ 2)
-    (b := 16 * G ^ 2 * s * gR ^ 2) hs hu1 (fun p hp => ?_),
-    show (64 * G ^ 2 * s * gL ^ 2 + 4 / 3 * (16 * G ^ 2 * s * gR ^ 2)) / (64 * π)
-      = G ^ 2 * s / π * (gL ^ 2 + gR ^ 2 / 3) by ring]
-  have h1 := sum_normSq_neutralAmplitude h hcard G gL gR k p (-p) (-k) hν (hν' p) (he' (-p)) he
-  have hc : ⟪u, p⟫ / ‖p‖ = ⟪k, p⟫ / (‖k‖ * ‖p‖) := by
-    rw [hu, real_inner_smul_left]
-    ring
-  rw [neutrinoSquare, h1, hc]
+  refine isCrossSection_neutral_iff hs hk fun p _ => ?_
+  rw [neutrinoSquare,
+    sum_normSq_neutralAmplitude h hcard G gL gR k p (-p) (-k) hν (hν' p) (he' (-p)) he]
   simp only [minkowski_massless, norm_neg, inner_neg_right, inner_neg_left,
     real_inner_self_eq_norm_sq, real_inner_comm k p]
-  have := norm_ne_zero_iff.2 hp
-  have := hk0.ne'
-  rw [show s = 4 * ‖k‖ ^ 2 by rw [hks]; ring]
-  field_simp
   ring
 
 /-- **The cross section of `ν̄_μ e⁻ → ν̄_μ e⁻`**: `σ = (G² s/π)(g_L²/3 + g_R²)`. -/
@@ -350,28 +321,12 @@ theorem isCrossSection_antineutrino_iff (h : IsGammaFamily γ) (hcard : Fintype.
     (he : IsSpinorPair γ 0 (fourMomentum 0 (-k)) ue) :
     IsCrossSection s 0 0 (antineutrinoSquare γ G gL gR vν vν' ue' ue) σ
       ↔ σ = G ^ 2 * s / π * (gL ^ 2 / 3 + gR ^ 2) := by
-  have hk0 : 0 < ‖k‖ := hk ▸ div_pos (sqrt_pos.2 hs) two_pos
-  set u : Momentum := ‖k‖⁻¹ • k with hu
-  have hu1 : ‖u‖ = 1 := by
-    rw [hu, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hk0.ne']
-  have hks : ‖k‖ ^ 2 = s / 4 := by
-    rw [hk, div_pow, sq_sqrt hs.le]
-    ring
-  rw [isCrossSection_quadratic_iff (a := 64 * G ^ 2 * s * gR ^ 2)
-    (b := 16 * G ^ 2 * s * gL ^ 2) hs hu1 (fun p hp => ?_),
-    show (64 * G ^ 2 * s * gR ^ 2 + 4 / 3 * (16 * G ^ 2 * s * gL ^ 2)) / (64 * π)
-      = G ^ 2 * s / π * (gL ^ 2 / 3 + gR ^ 2) by ring]
-  have h1 := sum_normSq_neutralAmplitude h hcard G gL gR p k (-p) (-k) (hν' p) hν (he' (-p)) he
-  have hc : ⟪u, p⟫ / ‖p‖ = ⟪k, p⟫ / (‖k‖ * ‖p‖) := by
-    rw [hu, real_inner_smul_left]
-    ring
-  rw [antineutrinoSquare, h1, hc]
+  rw [add_comm (gL ^ 2 / 3)]
+  refine isCrossSection_neutral_iff hs hk fun p _ => ?_
+  rw [antineutrinoSquare,
+    sum_normSq_neutralAmplitude h hcard G gL gR p k (-p) (-k) (hν' p) hν (he' (-p)) he]
   simp only [minkowski_massless, norm_neg, inner_neg_right, inner_neg_left,
     real_inner_self_eq_norm_sq, real_inner_comm k p]
-  have := norm_ne_zero_iff.2 hp
-  have := hk0.ne'
-  rw [show s = 4 * ‖k‖ ^ 2 by rw [hks]; ring]
-  field_simp
   ring
 
 /-! ### The couplings of the Z boson -/

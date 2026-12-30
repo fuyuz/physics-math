@@ -107,12 +107,19 @@ private theorem star_dotProduct_entries (W W' : Matrix m m ℂ) :
 /-- **Lieb's theorem on matrix positivity**: if only the trivial subspaces are invariant under
 `K` and all `V_x`, the lowest eigenvalue of `W ↦ K W + W K - ∑_x V_x W V_x` has a positive
 definite eigenvector, and every other eigenvector for it is a multiple of this one. -/
-theorem exists_posDef_ground [Nonempty m] (hK : K.IsHermitian) (hV : ∀ x, (V x).IsHermitian)
+theorem exists_posDef_ground (hK : K.IsHermitian) (hV : ∀ x, (V x).IsHermitian)
     (hirr : ∀ S : Submodule ℂ (m → ℂ), (∀ v ∈ S, K *ᵥ v ∈ S) → (∀ x, ∀ v ∈ S, V x *ᵥ v ∈ S) →
       S = ⊥ ∨ S = ⊤) :
     ∃ (E : ℝ) (W₀ : Matrix m m ℂ), W₀.PosDef ∧ liebMap K V W₀ = (E : ℂ) • W₀
       ∧ (∀ W, E * (Wᴴ * W).trace.re ≤ (Wᴴ * liebMap K V W).trace.re)
       ∧ ∀ W, liebMap K V W = (E : ℂ) • W → ∃ c : ℂ, W = c • W₀ := by
+  rcases isEmpty_or_nonempty m with hm | hm
+  · have h0 : ∀ W : Matrix m m ℂ, W = 0 := fun W => Subsingleton.elim _ _
+    refine ⟨0, 0, PosDef.of_dotProduct_mulVec_pos isHermitian_zero fun v hv =>
+      absurd (Subsingleton.elim v 0) hv, ?_, fun W => ?_, fun W _ => ⟨0, ?_⟩⟩
+    · rw [h0 (liebMap K V 0), smul_zero]
+    · simp [h0 W]
+    · rw [h0 W, smul_zero]
   obtain ⟨E, hE⟩ := exists_isLeastEnergy (M := liebMatrix K V) (p := fun _ => True)
     (isHermitian_liebMatrix hK hV) (fun _ _ _ h => absurd trivial h)
     ⟨(Classical.arbitrary m, Classical.arbitrary m), trivial⟩

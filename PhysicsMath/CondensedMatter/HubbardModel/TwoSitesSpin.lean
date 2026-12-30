@@ -41,10 +41,7 @@ theorem dimer_ground_unique {τ : ℝ} (hτ : τ ≠ 0) (U : ℝ) {ψ : ModeSet 
   set c : ℂ := ψ (pairSet {0} {0}) / dimerGround τ U (pairSet {0} {0}) with hc
   have hg0 : dimerGround τ U (pairSet {0} {0}) ≠ 0 := by
     rw [dimerGround, ofPairs_pairSet, oneEach_apply]
-    refine mul_ne_zero (fun h0 => ?_) (by simpa [dimerAmplitude] using hE.ne)
-    have := exchangeSign_mul_self ({0} : Finset (Fin 2)) {0}
-    rw [h0, zero_mul] at this
-    exact zero_ne_one this
+    exact mul_ne_zero (exchangeSign_ne_zero _ _) (by simpa [dimerAmplitude] using hE.ne)
   refine ⟨c, sub_eq_zero.1 ?_⟩
   -- the difference is an eigenvector without the amplitude at `(0, 0)`
   set φ := ψ - c • dimerGround τ U with hφ
@@ -56,15 +53,12 @@ theorem dimer_ground_unique {τ : ℝ} (hτ : τ ≠ 0) (U : ℝ) {ψ : ModeSet 
   have hφ0 : φ (pairSet {0} {0}) = 0 := by
     rw [hφ, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hc, div_mul_cancel₀ _ hg0, sub_self]
   obtain ⟨M, a, b, hM⟩ := exists_eq_of_card_two hφs
+  have hM' : ∀ i j : Fin 2, φ (pairSet {i} {j}) = exchangeSign {i} {j} * M i j := by
+    intro i j
+    rw [hM, ofPairs_pairSet, dimerState_apply]
   have h00 : M 0 0 = 0 := by
-    have hne : (univ : Finset (Fin 2)) ≠ {0} ∧ (∅ : Finset (Fin 2)) ≠ {0} := by decide
-    rw [hM, ofPairs_pairSet, Matrix.add_apply, Matrix.add_apply, Matrix.smul_apply,
-      Matrix.smul_apply, oneEach_apply, single_apply_of_row_ne hne.1,
-      single_apply_of_row_ne hne.2, smul_zero, smul_zero, add_zero, add_zero] at hφ0
-    refine (mul_eq_zero.1 hφ0).resolve_left fun h0 => ?_
-    have := exchangeSign_mul_self ({0} : Finset (Fin 2)) {0}
-    rw [h0, zero_mul] at this
-    exact zero_ne_one this
+    rw [hM'] at hφ0
+    exact (mul_eq_zero.1 hφ0).resolve_left (exchangeSign_ne_zero _ _)
   have hform := dimer_form τ U M a b
   rw [← hM] at hform
   obtain ⟨h1, h2⟩ := hform
@@ -75,47 +69,14 @@ theorem dimer_ground_unique {τ : ℝ} (hτ : τ ≠ 0) (U : ℝ) {ψ : ModeSet 
   have hsum : sqNorm φ = Complex.normSq (M 0 0) + Complex.normSq (M 0 1)
       + Complex.normSq (M 1 0) + Complex.normSq (M 1 1) :=
     le_antisymm ((mul_le_mul_left_of_neg hE).1 h3) h2
-  have hH : hubbard (dimerHopping τ) U *ᵥ φ
-      = hubbard (dimerHopping τ) U *ᵥ ofPairs (oneEach M) := by
-    rw [hM]
-    simp only [map_add, map_smul, mulVec_add, mulVec_smul, (hubbard_mulVec_same_spin τ U).1,
-      (hubbard_mulVec_same_spin τ U).2, smul_zero, add_zero]
-  rw [hH, hubbard_mulVec_dimer] at hφH
-  have hent : ∀ i : Fin 2, φ (pairSet {i} {i}) = exchangeSign {i} {i} * M i i := by
-    intro i
-    have hne : (univ : Finset (Fin 2)) ≠ {i} ∧ (∅ : Finset (Fin 2)) ≠ {i} := by
-      revert i
-      decide
-    rw [hM, ofPairs_pairSet, Matrix.add_apply, Matrix.add_apply, Matrix.smul_apply,
-      Matrix.smul_apply, oneEach_apply, single_apply_of_row_ne hne.1,
-      single_apply_of_row_ne hne.2, smul_zero, smul_zero, add_zero, add_zero]
-  have hex : ∀ α β : Finset (Fin 2), exchangeSign α β ≠ 0 := fun α β h0 => by
-    have := exchangeSign_mul_self α β
-    rw [h0, zero_mul] at this
-    exact zero_ne_one this
-  have hrow : ∀ i j : Fin 2, (dimerEnergy τ U : ℂ) * φ (pairSet {i} {j})
-      = exchangeSign {i} {j}
-        * (!![-(τ * (M 1 0 + M 0 1)) + U * M 0 0, -(τ * (M 1 1 + M 0 0));
-          -(τ * (M 0 0 + M 1 1)), -(τ * (M 0 1 + M 1 0)) + U * M 1 1] : Matrix _ _ ℂ) i j := by
-    intro i j
-    have := congrFun hφH (pairSet {i} {j})
-    rw [ofPairs_pairSet, oneEach_apply, Pi.smul_apply, smul_eq_mul] at this
-    exact this.symm
-  have hM' : ∀ i j : Fin 2, φ (pairSet {i} {j}) = exchangeSign {i} {j} * M i j := by
-    intro i j
-    have hne : (univ : Finset (Fin 2)) ≠ {i} ∧ (∅ : Finset (Fin 2)) ≠ {i} := by
-      revert i
-      decide
-    rw [hM, ofPairs_pairSet, Matrix.add_apply, Matrix.add_apply, Matrix.smul_apply,
-      Matrix.smul_apply, oneEach_apply, single_apply_of_row_ne hne.1,
-      single_apply_of_row_ne hne.2, smul_zero, smul_zero, add_zero, add_zero]
+  conv_lhs at hφH => rw [hM, hubbard_mulVec_dimerState]
   have hrow' : ∀ i j : Fin 2, (dimerEnergy τ U : ℂ) * M i j
       = (!![-(τ * (M 1 0 + M 0 1)) + U * M 0 0, -(τ * (M 1 1 + M 0 0));
           -(τ * (M 0 0 + M 1 1)), -(τ * (M 0 1 + M 1 0)) + U * M 1 1] : Matrix _ _ ℂ) i j := by
     intro i j
-    have h4 := hrow i j
-    rw [hM', mul_left_comm] at h4
-    exact mul_left_cancel₀ (hex _ _) h4
+    have h4 := congrFun hφH (pairSet {i} {j})
+    rw [ofPairs_pairSet, oneEach_apply, Pi.smul_apply, smul_eq_mul, hM', mul_left_comm] at h4
+    exact (mul_left_cancel₀ (exchangeSign_ne_zero _ _) h4).symm
   have h01 := hrow' 0 1
   have h10 := hrow' 1 0
   have h00' := hrow' 0 0
@@ -160,6 +121,74 @@ theorem dimer_ground_singlet {τ : ℝ} (hτ : τ ≠ 0) (U : ℝ) :
     rw [h, neg_ne_zero]
     exact mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.2 hE.ne)
 
+private theorem spinLower_mulVec_up :
+    spinLower *ᵥ ofPairs (Matrix.single univ ∅ 1 : PairState 2)
+      = ofPairs (oneEach !![0, 1; -1, 0]) := by
+  have hsets : ∀ α : Finset (Fin 2), α = ∅ ∨ α = {0} ∨ α = {1} ∨ α = univ := by decide
+  rw [spinLower_mulVec_ofPairs]
+  refine congrArg _ ?_
+  ext α β
+  have hrow : ∀ x : Fin 2, (parity 2 * (annihilate x * (Matrix.single univ ∅ 1 : PairState 2))
+      * annihilate x : PairState 2) α β
+      = (-1) ^ α.card * ((if x ∈ α then 0 else jwSign x α * if insert x α = univ then 1 else 0)
+        * annihilate x ∅ β) := by
+    intro x
+    rw [Matrix.mul_assoc, parity, diagonal_mul, Matrix.mul_apply, sum_eq_single ∅]
+    · rw [Matrix.mul_apply, sum_eq_single (insert x α)]
+      · simp only [annihilate, of_apply, single_apply, and_true]
+        by_cases hx : x ∈ α <;> simp [hx, eq_comm]
+      · intro γ _ hγ
+        simp [annihilate, hγ]
+      · simp
+    · intro γ _ hγ
+      rw [Matrix.mul_apply, sum_eq_zero, zero_mul]
+      intro δ _
+      rw [single_apply_of_col_ne _ _ (Ne.symm hγ), mul_zero]
+    · simp
+  have hu : (univ : Finset (Fin 2)) = {0, 1} := by decide
+  rw [Matrix.sum_apply]
+  simp only [hrow, Fin.sum_univ_two, oneEach, Matrix.add_apply,
+    single_apply, of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_fin_one,
+    zero_smul, zero_add, add_zero, one_smul, neg_one_smul]
+  rcases hsets α with rfl | rfl | rfl | rfl <;> rcases hsets β with rfl | rfl | rfl | rfl <;>
+    simp [annihilate, jwSign, hu, filter_singleton, Finset.ext_iff,
+      Fin.forall_fin_two]
+
+private theorem spinLower_mulVec_oneEach :
+    spinLower *ᵥ ofPairs (oneEach !![0, 1; -1, 0] : PairState 2)
+      = (2 : ℂ) • ofPairs (Matrix.single (∅ : Finset (Fin 2)) univ 1) := by
+  have hsets : ∀ α : Finset (Fin 2), α = ∅ ∨ α = {0} ∨ α = {1} ∨ α = univ := by decide
+  rw [spinLower_mulVec_ofPairs, ← map_smul]
+  refine congrArg _ ?_
+  ext α β
+  rw [Matrix.sum_apply, Fin.sum_univ_two]
+  have hrow : ∀ x : Fin 2, (parity 2 * (annihilate x * (oneEach !![0, 1; -1, 0] : PairState 2))
+      * annihilate x : PairState 2) α β
+      = (-1) ^ α.card * ∑ γ, (if x ∈ α then 0
+        else jwSign x α * oneEach !![0, 1; -1, 0] (insert x α) γ) * annihilate x γ β := by
+    intro x
+    rw [Matrix.mul_assoc, parity, diagonal_mul, Matrix.mul_apply]
+    refine congrArg _ (sum_congr rfl fun γ _ => congrArg (· * _) ?_)
+    rw [Matrix.mul_apply, sum_eq_single (insert x α)]
+    · simp only [annihilate, of_apply]
+      by_cases hx : x ∈ α <;> simp [hx]
+    · intro δ _ hδ
+      simp [annihilate, hδ]
+    · simp
+  have hu : (univ : Finset (Fin 2)) = {0, 1} := by decide
+  have hfin : (univ : Finset (Finset (Fin 2))) = {∅, {0}, {1}, {0, 1}} := by decide
+  have hd : (∅ : Finset (Fin 2)) ∉ ({{0}, {1}, {0, 1}} : Finset (Finset (Fin 2)))
+      ∧ ({0} : Finset (Fin 2)) ∉ ({{1}, {0, 1}} : Finset (Finset (Fin 2)))
+      ∧ ({1} : Finset (Fin 2)) ∉ ({{0, 1}} : Finset (Finset (Fin 2))) := by decide
+  rw [hrow, hrow, hfin]
+  simp only [sum_insert hd.1, sum_insert hd.2.1, sum_insert hd.2.2, sum_singleton, oneEach,
+    Fin.sum_univ_two, Matrix.add_apply, Matrix.smul_apply, single_apply, of_apply, cons_val',
+    cons_val_zero, cons_val_one, cons_val_fin_one, zero_smul, zero_add, add_zero, one_smul,
+    neg_smul, smul_eq_mul]
+  rcases hsets α with rfl | rfl | rfl | rfl <;> rcases hsets β with rfl | rfl | rfl | rfl <;>
+    simp [annihilate, jwSign, hu, filter_singleton, Finset.ext_iff,
+      Fin.forall_fin_two, one_add_one_eq_two]
+
 /-- **The triplet**: three states with the energy `0` and the total spin `1`. -/
 theorem dimer_triplet (τ U : ℝ) :
     ∀ ψ ∈ [ofPairs (Matrix.single univ ∅ 1), ofPairs (oneEach !![0, 1; -1, 0]),
@@ -180,76 +209,6 @@ theorem dimer_triplet (τ U : ℝ) :
       electronSpinSq 2 *ᵥ (spinLower *ᵥ ψ) = (2 : ℂ) • (spinLower *ᵥ ψ) := by
     intro ψ h
     rw [mulVec_mulVec, commute_electronSpinSq_spinLower.eq, ← mulVec_mulVec, h, mulVec_smul]
-  have hS : ∀ W : PairState 2, spinLower *ᵥ ofPairs W
-      = ofPairs (∑ x, parity 2 * (annihilate x * W) * annihilate x) := by
-    intro W
-    rw [spinLower, spinBilinear_single, sum_mulVec, map_sum]
-    exact sum_congr rfl fun x _ => by
-      rw [← mulVec_mulVec, electron_zero_mulVec_ofPairs,
-        conjTranspose_electron_one_mulVec_ofPairs]
-  have hsets : ∀ α : Finset (Fin 2), α = ∅ ∨ α = {0} ∨ α = {1} ∨ α = univ := by decide
-  have h1 : spinLower *ᵥ ofPairs (Matrix.single univ ∅ 1)
-      = ofPairs (oneEach !![0, 1; -1, 0]) := by
-    rw [hS]
-    refine congrArg _ ?_
-    ext α β
-    have hrow : ∀ x : Fin 2, (parity 2 * (annihilate x * (Matrix.single univ ∅ 1 : PairState 2))
-        * annihilate x : PairState 2) α β
-        = (-1) ^ α.card * ((if x ∈ α then 0 else jwSign x α * if insert x α = univ then 1 else 0)
-          * annihilate x ∅ β) := by
-      intro x
-      rw [Matrix.mul_assoc, parity, diagonal_mul, Matrix.mul_apply, sum_eq_single ∅]
-      · rw [Matrix.mul_apply, sum_eq_single (insert x α)]
-        · simp only [annihilate, of_apply, single_apply, and_true]
-          by_cases hx : x ∈ α <;> simp [hx, eq_comm]
-        · intro γ _ hγ
-          simp [annihilate, hγ]
-        · simp
-      · intro γ _ hγ
-        rw [Matrix.mul_apply, sum_eq_zero, zero_mul]
-        intro δ _
-        rw [single_apply_of_col_ne _ _ (Ne.symm hγ), mul_zero]
-      · simp
-    have hu : (univ : Finset (Fin 2)) = {0, 1} := by decide
-    rw [Matrix.sum_apply]
-    simp only [hrow, Fin.sum_univ_two, oneEach, Matrix.add_apply,
-      single_apply, of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_fin_one,
-      zero_smul, zero_add, add_zero, one_smul, neg_one_smul]
-    rcases hsets α with rfl | rfl | rfl | rfl <;> rcases hsets β with rfl | rfl | rfl | rfl <;>
-      simp [annihilate, jwSign, hu, filter_singleton, Finset.ext_iff,
-        Fin.forall_fin_two]
-  have h2 : spinLower *ᵥ ofPairs (oneEach !![0, 1; -1, 0])
-      = (2 : ℂ) • ofPairs (Matrix.single (∅ : Finset (Fin 2)) univ 1) := by
-    rw [hS, ← map_smul]
-    refine congrArg _ ?_
-    ext α β
-    rw [Matrix.sum_apply, Fin.sum_univ_two]
-    have hrow : ∀ x : Fin 2, (parity 2 * (annihilate x * (oneEach !![0, 1; -1, 0] : PairState 2))
-        * annihilate x : PairState 2) α β
-        = (-1) ^ α.card * ∑ γ, (if x ∈ α then 0
-          else jwSign x α * oneEach !![0, 1; -1, 0] (insert x α) γ) * annihilate x γ β := by
-      intro x
-      rw [Matrix.mul_assoc, parity, diagonal_mul, Matrix.mul_apply]
-      refine congrArg _ (sum_congr rfl fun γ _ => congrArg (· * _) ?_)
-      rw [Matrix.mul_apply, sum_eq_single (insert x α)]
-      · simp only [annihilate, of_apply]
-        by_cases hx : x ∈ α <;> simp [hx]
-      · intro δ _ hδ
-        simp [annihilate, hδ]
-      · simp
-    have hu : (univ : Finset (Fin 2)) = {0, 1} := by decide
-    have hfin : (univ : Finset (Finset (Fin 2))) = {∅, {0}, {1}, {0, 1}} := by decide
-    have hd : (∅ : Finset (Fin 2)) ∉ ({{0}, {1}, {0, 1}} : Finset (Finset (Fin 2)))
-        ∧ ({0} : Finset (Fin 2)) ∉ ({{1}, {0, 1}} : Finset (Finset (Fin 2)))
-        ∧ ({1} : Finset (Fin 2)) ∉ ({{0, 1}} : Finset (Finset (Fin 2))) := by decide
-    rw [hrow, hrow, hfin]
-    simp only [sum_insert hd.1, sum_insert hd.2.1, sum_insert hd.2.2, sum_singleton, oneEach,
-      Fin.sum_univ_two, Matrix.add_apply, Matrix.smul_apply, single_apply, of_apply, cons_val',
-      cons_val_zero, cons_val_one, cons_val_fin_one, zero_smul, zero_add, add_zero, one_smul,
-      neg_smul, smul_eq_mul]
-    rcases hsets α with rfl | rfl | rfl | rfl <;> rcases hsets β with rfl | rfl | rfl | rfl <;>
-      simp [annihilate, jwSign, hu, filter_singleton, Finset.ext_iff,
-        Fin.forall_fin_two, one_add_one_eq_two]
   have hH : ∀ ψ : ModeSet 2 → ℂ, hubbard (dimerHopping τ) U *ᵥ ψ = 0 →
       hubbard (dimerHopping τ) U *ᵥ (spinLower *ᵥ ψ) = 0 := by
     intro ψ h
@@ -259,9 +218,9 @@ theorem dimer_triplet (τ U : ℝ) :
   have h0 := (hubbard_mulVec_same_spin τ U).1
   have ha := hH _ h0
   have hb := hlow _ hup
-  rw [h1] at ha hb
+  rw [spinLower_mulVec_up] at ha hb
   have hc := hlow _ hb
-  rw [h2, mulVec_smul, smul_comm] at hc
+  rw [spinLower_mulVec_oneEach, mulVec_smul, smul_comm] at hc
   intro ψ hψ
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hψ
   rcases hψ with rfl | rfl | rfl

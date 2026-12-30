@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import PhysicsMath.Mathematics.FermionBilinear
 
 /-!
 # Fermion operators and Majorana operators on finitely many sites
@@ -26,7 +27,10 @@ them.
 ## Main results
 - `isHermitian_majorana`, `majorana_anticomm`: `γ x γ y + γ y γ x = 2 δ_xy`
 - `annihilate_anticomm`, `annihilate_anticomm_create`: the canonical anticommutation relations
-  `{c i, c j} = 0`, `{c i, (c j)ᴴ} = δ_ij`
+  `{c i, c j} = 0`, `{c i, (c j)ᴴ} = δ_ij`; together `isAnticommuting_annihilate`
+- `annihilate_mulVec_single`, `conjTranspose_annihilate_mulVec_single`: the operators on basis
+  states
+- `conjTranspose_annihilate_mul_annihilate`: `c†_j c_j` is the occupation number of `j`
 - `majorana_mul_parity`: Majorana operators change the parity
 
 ## References
@@ -85,6 +89,26 @@ theorem jwSign_flipSite (i j : Fin N) (S : Finset (Fin N)) :
     ring
   · rw [Finset.filter_insert, ite_eq_right hij, one_mul]
 
+theorem jwSign_ne_zero (j : Fin N) (S : Finset (Fin N)) : jwSign j S ≠ 0 :=
+  left_ne_zero_of_mul_eq_one (jwSign_mul_self j S)
+
+@[simp] theorem star_jwSign (j : Fin N) (S : Finset (Fin N)) : star (jwSign j S) = jwSign j S := by
+  simp [jwSign]
+
+/-- The sign of a site does not depend on its own occupation. -/
+theorem jwSign_flipSite_self (j : Fin N) (S : Finset (Fin N)) :
+    jwSign j (flipSite j S) = jwSign j S := by
+  rw [jwSign_flipSite, ite_eq_right (lt_irrefl j), one_mul]
+
+theorem jwSign_insert_self (j : Fin N) (S : Finset (Fin N)) :
+    jwSign j (insert j S) = jwSign j S := by
+  rw [jwSign, jwSign, Finset.filter_insert, ite_eq_right (lt_irrefl j)]
+
+theorem jwSign_erase_self (j : Fin N) (S : Finset (Fin N)) :
+    jwSign j (S.erase j) = jwSign j S := by
+  rw [jwSign, jwSign, Finset.filter_erase, Finset.erase_eq_of_notMem]
+  simp
+
 /-- The **annihilation operator** `c j`. -/
 def annihilate (j : Fin N) : Matrix (Finset (Fin N)) (Finset (Fin N)) ℂ :=
   Matrix.of fun S T => if j ∉ S ∧ T = insert j S then jwSign j S else 0
@@ -96,7 +120,6 @@ theorem annihilate_mulVec (j : Fin N) (f : Finset (Fin N) → ℂ) (S : Finset (
 theorem conjTranspose_annihilate_mulVec (j : Fin N) (f : Finset (Fin N) → ℂ)
     (S : Finset (Fin N)) :
     ((annihilate j)ᴴ *ᵥ f) S = if j ∈ S then jwSign j S * f (flipSite j S) else 0 := by
-  have hstar : ∀ T, star (jwSign j T) = jwSign j T := fun T => by simp [jwSign]
   have hentry : ∀ T, (annihilate j)ᴴ S T
       = if T = S.erase j then (if j ∈ S then jwSign j S else 0) else 0 := by
     intro T
@@ -106,17 +129,11 @@ theorem conjTranspose_annihilate_mulVec (j : Fin N) (f : Finset (Fin N) → ℂ)
         exact ⟨(Finset.erase_insert hT).symm, Finset.mem_insert_self _ _⟩
       · rintro ⟨rfl, hS⟩
         exact ⟨Finset.notMem_erase _ _, (Finset.insert_erase hS).symm⟩
-    rw [conjTranspose_apply, annihilate, of_apply, apply_ite star, star_zero, hstar]
+    rw [conjTranspose_apply, annihilate, of_apply, apply_ite star, star_zero, star_jwSign]
     by_cases h : j ∉ T ∧ S = insert j T
     · obtain ⟨h1, h2⟩ := hiff.mp h
       rw [ite_eq_left h, ite_eq_left h1, ite_eq_left h2]
-      have : jwSign j S = jwSign j T := by
-        have hflip : S = flipSite j T := by
-          unfold flipSite
-          rw [ite_eq_right h.1]
-          exact h.2
-        rw [hflip, jwSign_flipSite, ite_eq_right (lt_irrefl j), one_mul]
-      rw [this]
+      rw [h.2, jwSign_insert_self]
     · rw [ite_eq_right h]
       split_ifs with h1 h2
       · exact absurd (hiff.mpr ⟨h1, h2⟩) h
@@ -127,6 +144,56 @@ theorem conjTranspose_annihilate_mulVec (j : Fin N) (f : Finset (Fin N) → ℂ)
   split_ifs with hj
   · rw [flipSite, ite_eq_left hj]
   · rfl
+
+/-- The annihilation operator empties an occupied site of a basis state and annihilates the state
+if the site is empty. -/
+theorem annihilate_mulVec_single (j : Fin N) (S : Finset (Fin N)) :
+    annihilate j *ᵥ Pi.single S 1
+      = if j ∈ S then jwSign j S • Pi.single (S.erase j) 1 else 0 := by
+  funext T
+  rw [mulVec_single_one, col_apply, annihilate, of_apply]
+  by_cases hS : j ∈ S
+  · have h : (j ∉ T ∧ S = insert j T) ↔ T = S.erase j :=
+      ⟨fun h => by rw [h.2, Finset.erase_insert h.1],
+        fun h => h ▸ ⟨Finset.notMem_erase _ _, (Finset.insert_erase hS).symm⟩⟩
+    rw [ite_eq_left hS, Pi.smul_apply, Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+    simp only [h]
+    split_ifs with hT
+    · rw [hT, jwSign_erase_self]
+    · rfl
+  · rw [ite_eq_right hS, Pi.zero_apply, ite_eq_right]
+    exact fun h => hS (h.2 ▸ Finset.mem_insert_self _ _)
+
+/-- The creation operator fills an empty site of a basis state and annihilates the state if the
+site is occupied. -/
+theorem conjTranspose_annihilate_mulVec_single (j : Fin N) (S : Finset (Fin N)) :
+    (annihilate j)ᴴ *ᵥ Pi.single S 1
+      = if j ∈ S then 0 else jwSign j S • Pi.single (insert j S) 1 := by
+  funext T
+  rw [mulVec_single_one, col_apply, conjTranspose_apply, annihilate, of_apply, apply_ite star,
+    star_zero, star_jwSign]
+  by_cases hS : j ∈ S
+  · rw [ite_eq_left hS, Pi.zero_apply, ite_eq_right]
+    exact fun h => h.1 hS
+  · rw [ite_eq_right hS, Pi.smul_apply, Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+    simp only [hS, not_false_eq_true, true_and]
+
+/-- The entries of the annihilation operator are real. -/
+theorem transpose_annihilate (j : Fin N) : (annihilate j)ᵀ = (annihilate j)ᴴ := by
+  ext S T
+  simp only [transpose_apply, conjTranspose_apply, annihilate, of_apply, apply_ite star,
+    star_zero, star_jwSign]
+
+/-- The **number operator** `c†_j c_j` of a site is diagonal in the occupation basis. -/
+theorem conjTranspose_annihilate_mul_annihilate (j : Fin N) :
+    (annihilate j)ᴴ * annihilate j = diagonal fun S => if j ∈ S then 1 else 0 := by
+  refine ext_iff_mulVec.2 fun f => funext fun S => ?_
+  rw [← mulVec_mulVec, conjTranspose_annihilate_mulVec, mulVec_diagonal]
+  split_ifs with h
+  · have h' : j ∉ flipSite j S := by simp [mem_flipSite, h]
+    rw [annihilate_mulVec, ite_eq_right h', jwSign_flipSite_self, flipSite_flipSite, ← mul_assoc,
+      jwSign_mul_self]
+  · rw [zero_mul]
 
 /-- The **Majorana operators**: `a j = c j + (c j)ᴴ` for `x = Sum.inl j` and
 `b j = i ((c j)ᴴ - c j)` for `x = Sum.inr j`. -/
@@ -166,8 +233,8 @@ private theorem phase_anticomm (x y : Fin N ⊕ Fin N) (S : Finset (Fin N)) :
     majoranaPhase x S * majoranaPhase y (flipSite (majoranaSite x) S)
       + majoranaPhase y S * majoranaPhase x (flipSite (majoranaSite y) S)
       = if x = y then 2 else 0 := by
-  have hself : ∀ j : Fin N, jwSign j (flipSite j S) = jwSign j S := fun j => by
-    rw [jwSign_flipSite, ite_eq_right (lt_irrefl j), one_mul]
+  have hself : ∀ j : Fin N, jwSign j (flipSite j S) = jwSign j S := fun j =>
+    jwSign_flipSite_self j S
   have hmem : ∀ j : Fin N, (j ∈ flipSite j S) = (j ∉ S) := fun j => by
     simp [mem_flipSite]
   have hne : ∀ i j : Fin N, i ≠ j → (j ∈ flipSite i S) = (j ∈ S) := fun i j h => by
@@ -300,6 +367,11 @@ theorem annihilate_anticomm_create (i j : Fin N) :
     rw [h2]
     module
   · rw [ite_eq_right h, ite_eq_right h, smul_zero, smul_zero, add_zero]
+
+/-- The annihilation operators satisfy the canonical anticommutation relations. -/
+theorem isAnticommuting_annihilate : Mathematics.IsAnticommuting (annihilate (N := N)) where
+  anticomm := annihilate_anticomm
+  anticomm_create := annihilate_anticomm_create
 
 /-- The **fermion parity** `(-1)^(number of particles)`. -/
 def parity (N : ℕ) : Matrix (Finset (Fin N)) (Finset (Fin N)) ℂ :=

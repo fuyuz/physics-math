@@ -115,14 +115,6 @@ private theorem eq_of_isPairAt {S : ModeSet N} {x y z w : Fin N} (h : IsPairAt S
 
 /-! ### `P T P = 0` -/
 
-private theorem interaction_mulVec_occupationKet (S : ModeSet N) :
-    interaction N *ᵥ occupationKet S = (doubleCount S : ℂ) • occupationKet S := by
-  funext T
-  rw [interaction_eq_diagonal, mulVec_diagonal, Pi.smul_apply, smul_eq_mul]
-  rcases eq_or_ne T S with rfl | h
-  · rfl
-  · rw [occupationKet, Pi.single_eq_of_ne h, mul_zero, mul_zero]
-
 theorem interaction_mul_spinEmbedding : interaction N * spinEmbedding N = 0 := by
   refine ext_iff_mulVec.2 fun v => funext fun S => ?_
   rw [← mulVec_mulVec, interaction_eq_diagonal, mulVec_diagonal, zero_mulVec, Pi.zero_apply]
@@ -145,7 +137,7 @@ private theorem interaction_mul_hop_mul_spinEmbedding {x y : Fin N} (hxy : x ≠
   have h' : ((electron (x, α))ᴴ * electron (y, α) * spinEmbedding N) *ᵥ ket σ
       = c • occupationKet S := by
     rw [← mulVec_mulVec, spinEmbedding_mulVec_ket, h]
-  rw [← mulVec_mulVec, h', mulVec_smul, interaction_mulVec_occupationKet,
+  rw [← mulVec_mulVec, h', mulVec_smul, interaction_mulVec_ket,
     doubleCount_of_isPairAt hS, Nat.cast_one, one_smul]
 
 /-- The hopping term on the states of the spin chain. -/
@@ -309,9 +301,8 @@ private theorem conjTranspose_mul_kinetic_sq {t : Matrix (Fin N) (Fin N) ℝ} (h
       rw [← mulVec_mulVec, spinEmbedding_mulVec_ket, hd]
     have hSS : S ≠ S' := fun e => hne (eq_of_isPairAt hS (e ▸ hS'))
     have h3 : star (H x y α *ᵥ ket σ) ⬝ᵥ (H z w β *ᵥ ket τ) = 0 := by
-      rw [h1, h2, star_smul, smul_dotProduct, dotProduct_smul, occupationKet, occupationKet,
-        ← Pi.single_star, star_one, single_one_dotProduct, Pi.single_eq_of_ne hSS, smul_zero,
-        smul_zero]
+      rw [h1, h2, star_smul, smul_dotProduct, dotProduct_smul, star_occupationKet_dotProduct,
+        occupationKet, Pi.single_eq_of_ne hSS, smul_zero, smul_zero]
     have h4 : ((H x y α)ᴴ * H z w β) σ τ = star (H x y α *ᵥ ket σ) ⬝ᵥ (H z w β *ᵥ ket τ) := by
       rw [ket, ket, mulVec_single_one, mulVec_single_one, Matrix.mul_apply, dotProduct]
       rfl
