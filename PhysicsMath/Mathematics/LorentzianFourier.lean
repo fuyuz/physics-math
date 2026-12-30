@@ -14,6 +14,7 @@ public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
 ## Main results
 - `integrable_lorentzian`, `integral_exp_mul_lorentzian`
+- `isProbabilityMeasure_withDensity_lorentzian`, `integral_cos_mul_withDensity_lorentzian`
 -/
 
 @[expose] public section
@@ -151,5 +152,44 @@ theorem integral_exp_mul_lorentzian (hw : 0 < w) (u : ℝ) :
       mul_inv_cancel_left₀ h2π]
   rw [h2, h, hφ]
   simp only [abs_neg]
+
+theorem lorentzian_nonneg (hw : 0 ≤ w) (v : ℝ) : 0 ≤ lorentzian w v := by
+  unfold lorentzian
+  positivity
+
+/-- Cauchy's distribution is a probability measure. -/
+theorem isProbabilityMeasure_withDensity_lorentzian (hw : 0 < w) :
+    IsProbabilityMeasure (volume.withDensity fun v => ENNReal.ofReal (lorentzian w v)) := by
+  have h0 : ∫ v, lorentzian w v = 1 := by
+    have h := integral_exp_mul_lorentzian hw 0
+    simp only [ofReal_zero, mul_zero, zero_mul, neg_zero, Complex.exp_zero, one_mul, abs_zero,
+      Real.exp_zero, ofReal_one] at h
+    rw [integral_complex_ofReal] at h
+    exact_mod_cast h
+  refine ⟨?_⟩
+  rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
+    ← ofReal_integral_eq_lintegral_ofReal (integrable_lorentzian hw)
+      (ae_of_all _ (lorentzian_nonneg hw.le)), h0, ENNReal.ofReal_one]
+
+/-- **The characteristic function of Cauchy's distribution**: `∫ cos(uv) dν(v) = e^{-w|u|}`. -/
+theorem integral_cos_mul_withDensity_lorentzian (hw : 0 < w) (u : ℝ) :
+    ∫ v, Real.cos (v * u) ∂(volume.withDensity fun v => ENNReal.ofReal (lorentzian w v))
+      = Real.exp (-w * |u|) := by
+  have hi : Integrable fun v : ℝ => cexp (-(I * u * v)) * lorentzian w v := by
+    refine (integrable_lorentzian hw).ofReal.bdd_mul (c := 1)
+      (by fun_prop : Continuous fun v : ℝ => cexp (-(I * u * v))).aestronglyMeasurable
+      (ae_of_all _ fun v => ?_)
+    rw [Complex.norm_exp]
+    simp
+  have hre := congrArg Complex.re (integral_exp_mul_lorentzian hw u)
+  rw [← RCLike.re_eq_complex_re, ← integral_re hi, RCLike.re_eq_complex_re, ofReal_re] at hre
+  have hm : Measurable fun v => ENNReal.ofReal (lorentzian w v) :=
+    (continuous_lorentzian hw.ne').measurable.ennreal_ofReal
+  rw [integral_withDensity_eq_integral_toReal_smul hm (ae_of_all _ fun _ => ENNReal.ofReal_lt_top),
+    ← hre]
+  refine integral_congr_ae (ae_of_all _ fun v => ?_)
+  simp only [ENNReal.toReal_ofReal (lorentzian_nonneg hw.le v), smul_eq_mul,
+    Complex.re_mul_ofReal, Complex.exp_re]
+  simp [mul_comm]
 
 end PhysicsMath.Mathematics

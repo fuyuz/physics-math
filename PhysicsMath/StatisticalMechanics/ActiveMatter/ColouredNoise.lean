@@ -261,23 +261,10 @@ theorem exists_isColouredNoise (hD : 0 ≤ D) (hτ : 0 < τ) :
     ∃ (P : Measure (ℝ × ℝ)) (u : ℝ → ℝ × ℝ → ℝ), IsProbabilityMeasure P
       ∧ IsColouredNoise u P D τ := by
   have hw : 0 < 1 / τ := div_pos one_pos hτ
-  have hwn : ∀ w, 0 ≤ lorentzian (1 / τ) w := fun w => by
-    unfold lorentzian
-    positivity
   set ν : Measure ℝ := volume.withDensity fun w => ENNReal.ofReal (lorentzian (1 / τ) w) with hν
   set φ : Measure ℝ := ENNReal.ofReal (2 * π)⁻¹ • volume.restrict (Ioc 0 (2 * π)) with hφ
   -- the two distributions are probability measures
-  have h0 : ∫ w, lorentzian (1 / τ) w = 1 := by
-    have h := integral_exp_mul_lorentzian hw 0
-    simp only [Complex.ofReal_zero, mul_zero, zero_mul, neg_zero, Complex.exp_zero, one_mul,
-      abs_zero, mul_zero, exp_zero, Complex.ofReal_one] at h
-    rw [integral_complex_ofReal] at h
-    exact_mod_cast h
-  have hνp : IsProbabilityMeasure ν := by
-    constructor
-    rw [hν, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-      ← ofReal_integral_eq_lintegral_ofReal (integrable_lorentzian hw) (ae_of_all _ hwn), h0,
-      ENNReal.ofReal_one]
+  have hνp : IsProbabilityMeasure ν := isProbabilityMeasure_withDensity_lorentzian hw
   have hφp : IsProbabilityMeasure φ := by
     constructor
     rw [hφ, smul_apply, Measure.restrict_apply_univ, Real.volume_Ioc, sub_zero,
@@ -313,28 +300,7 @@ theorem exists_isColouredNoise (hD : 0 ≤ D) (hτ : 0 < τ) :
   rw [integral_prod _ hint]
   simp only [hphase]
   -- average over the frequency
-  have hcos : ∫ w, cos (w * (t - s)) ∂ν = exp (-|t - s| / τ) := by
-    have h := integral_exp_mul_lorentzian hw (t - s)
-    have hi : Integrable fun v : ℝ =>
-        Complex.exp (-(Complex.I * (t - s : ℝ) * v)) * lorentzian (1 / τ) v := by
-      refine (integrable_lorentzian hw).ofReal.bdd_mul (c := 1) (by
-        exact (by fun_prop : Continuous fun v : ℝ =>
-          Complex.exp (-(Complex.I * (t - s : ℝ) * v))).aestronglyMeasurable)
-        (ae_of_all _ fun v => ?_)
-      rw [Complex.norm_exp]
-      simp
-    have hre := congrArg Complex.re h
-    rw [← RCLike.re_eq_complex_re, ← integral_re hi, RCLike.re_eq_complex_re,
-      Complex.ofReal_re] at hre
-    rw [hν, integral_withDensity_eq_integral_toReal_smul
-      (by
-        have := (continuous_lorentzian hw.ne').measurable
-        fun_prop) (ae_of_all _ fun _ => ENNReal.ofReal_lt_top),
-      show -|t - s| / τ = -(1 / τ) * |t - s| by ring, ← hre]
-    refine integral_congr_ae (ae_of_all _ fun v => ?_)
-    simp only [ENNReal.toReal_ofReal (hwn v), smul_eq_mul,
-      Complex.re_mul_ofReal, Complex.exp_re]
-    simp [mul_comm]
-  rw [MeasureTheory.integral_const_mul, hcos]
+  rw [MeasureTheory.integral_const_mul, hν, integral_cos_mul_withDensity_lorentzian hw,
+    show -(1 / τ) * |t - s| = -|t - s| / τ by ring]
 
 end PhysicsMath.StatisticalMechanics.ActiveMatter

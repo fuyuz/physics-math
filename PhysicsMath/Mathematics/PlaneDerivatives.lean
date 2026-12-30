@@ -17,7 +17,8 @@ Pure analysis; no physical assumption is used.
 ## Main results
 - `hasDerivAt_fstDeriv`, `hasDerivAt_sndDeriv`, `fstDeriv_sndDeriv_comm`
 - `iteratedDeriv_slice`
-- `hasDerivAt_intervalIntegral_of_continuous`, `periodic_of_hasDerivAt`
+- `hasDerivAt_intervalIntegral_of_continuous`, `periodic_of_hasDerivAt`,
+  `integral_mul_deriv_periodic`
 - `integral_mul_deriv_deriv_periodic`: `∫ f g'' = ∫ f'' g` over a period
 -/
 
@@ -123,6 +124,16 @@ theorem periodic_of_hasDerivAt {g g' : ℝ → ℝ} {L : ℝ} (hg : ∀ x, HasDe
   rw [h2] at h1
   exact h1.unique (hg x)
 
+/-- **Integration by parts over a period**: `∫ f g' = -∫ f' g` if `f` and `g` take the same
+values at both ends. -/
+theorem integral_mul_deriv_periodic {f f' g g' : ℝ → ℝ} {L : ℝ}
+    (hf : ∀ x, HasDerivAt f (f' x) x) (hg : ∀ x, HasDerivAt g (g' x) x)
+    (hfc : IntervalIntegrable f' volume 0 L) (hgc : IntervalIntegrable g' volume 0 L)
+    (hpf : f L = f 0) (hpg : g L = g 0) :
+    ∫ x in (0 : ℝ)..L, f x * g' x = -∫ x in (0 : ℝ)..L, f' x * g x := by
+  rw [intervalIntegral.integral_mul_deriv_eq_deriv_mul (fun x _ => hf x) (fun x _ => hg x)
+    hfc hgc, hpf, hpg, sub_self, zero_sub]
+
 /-- **Integration by parts twice over a period**: `∫ f g'' = ∫ f'' g`. -/
 theorem integral_mul_deriv_deriv_periodic {f f' f'' g g' g'' : ℝ → ℝ} {L : ℝ}
     (hf : ∀ x, HasDerivAt f (f' x) x) (hf' : ∀ x, HasDerivAt f' (f'' x) x)
@@ -132,14 +143,9 @@ theorem integral_mul_deriv_deriv_periodic {f f' f'' g g' g'' : ℝ → ℝ} {L :
     ∫ x in (0 : ℝ)..L, f x * g'' x = ∫ x in (0 : ℝ)..L, f'' x * g x := by
   have c : ∀ {h h' : ℝ → ℝ}, (∀ x, HasDerivAt h (h' x) x) → Continuous h := fun hh =>
     continuous_iff_continuousAt.mpr fun x => (hh x).continuousAt
-  have h1 := intervalIntegral.integral_mul_deriv_eq_deriv_mul (a := 0) (b := L)
-    (fun x _ => hf x) (fun x _ => hg' x) ((c hf').intervalIntegrable _ _)
-    (hgc.intervalIntegrable _ _)
-  have h2 := intervalIntegral.integral_mul_deriv_eq_deriv_mul (a := 0) (b := L)
-    (fun x _ => hf' x) (fun x _ => hg x) (hfc.intervalIntegrable _ _)
-    ((c hg').intervalIntegrable _ _)
-  rw [hpf, hpg', sub_self, zero_sub] at h1
-  rw [hpf', hpg, sub_self, zero_sub] at h2
-  rw [h1, h2, neg_neg]
+  rw [integral_mul_deriv_periodic hf hg' ((c hf').intervalIntegrable _ _)
+      (hgc.intervalIntegrable _ _) hpf hpg',
+    integral_mul_deriv_periodic hf' hg (hfc.intervalIntegrable _ _)
+      ((c hg').intervalIntegrable _ _) hpf' hpg, neg_neg]
 
 end PhysicsMath.Mathematics

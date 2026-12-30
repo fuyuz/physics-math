@@ -27,6 +27,7 @@ turn, faster than the motor moves, act as their sum (here: the sum of the rates,
 - `IsRingDetailedBalance`: detailed balance with the weights `w`
 
 ## Main results
+- `current_cycleRates`: it is the current of stochastic thermodynamics
 - `cycleCurrent_eq_of_stationary`: the current is the same across every bond
 - `cycleCurrent_pos_iff`, `cycleCurrent_eq_zero_iff`, `cycleCurrent_neg_iff`: its sign
 - `IsRingDetailedBalance.cycleCurrent_eq_zero`: no current in equilibrium
@@ -54,6 +55,21 @@ def cycleRates (kp km : ZMod N → ℝ) (i j : ZMod N) : ℝ :=
 
 /-- The net current across the bond from `i` to `i + 1`. -/
 def cycleCurrent (kp km p : ZMod N → ℝ) (i : ZMod N) : ℝ := p i * kp i - p (i + 1) * km (i + 1)
+
+omit [NeZero N] in
+/-- On a ring of at least three states this is the net probability current `current` of
+stochastic thermodynamics. (On a ring of two states that current collects both bonds.) -/
+theorem current_cycleRates (hN : 2 < N) (kp km p : ZMod N → ℝ) (i : ZMod N) :
+    current (cycleRates kp km) p i (i + 1) = cycleCurrent kp km p i := by
+  have h2 : (2 : ZMod N) ≠ 0 := fun h => by
+    rw [← Nat.cast_two, ZMod.natCast_eq_zero_iff] at h
+    exact absurd (Nat.le_of_dvd two_pos h) (by omega)
+  have h1 : (1 : ZMod N) ≠ 0 := fun h => h2 (by rw [← one_add_one_eq_two, h, add_zero])
+  have hne : i ≠ i + 1 := fun h => h1 (by linear_combination -h)
+  have hfwd : i + 1 ≠ i - 1 := fun h => h2 (by linear_combination h)
+  have hbwd : i ≠ i + 1 + 1 := fun h => h2 (by linear_combination -h)
+  simp only [current, flux, cycleRates, cycleCurrent, ite_eq_right hne, ite_eq_right hne.symm,
+    ite_eq_right hfwd, ite_eq_right hbwd, add_sub_cancel_right, ite_true, add_zero, zero_add]
 
 /-- The master equation of the ring is the balance of the currents of the two bonds of a state. -/
 theorem masterRHS_cycleRates (kp km p : ZMod N → ℝ) (i : ZMod N) :
