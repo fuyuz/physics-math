@@ -105,6 +105,9 @@ public import PhysicsMath.ClassicalMechanics.Galilean.Examples.StationaryAction
 public import PhysicsMath.ClassicalMechanics.Galilean.FreeParticle
 public import PhysicsMath.ClassicalMechanics.Galilean.Postulates
 public import PhysicsMath.ClassicalMechanics.Galilean.StationaryAction
+public import PhysicsMath.ClassicalMechanics.HamiltonJacobi.Basic
+public import PhysicsMath.ClassicalMechanics.HamiltonJacobi.Examples
+public import PhysicsMath.ClassicalMechanics.HamiltonJacobi.Waves
 public import PhysicsMath.ClassicalMechanics.Hamiltonian.Basic
 public import PhysicsMath.ClassicalMechanics.Hamiltonian.Canonical
 public import PhysicsMath.ClassicalMechanics.Hamiltonian.Evolution
@@ -755,6 +758,12 @@ public import PhysicsMath.Mathematics.AbelIdentity
 public import PhysicsMath.Mathematics.AdjointComposition
 public import PhysicsMath.Mathematics.AdjointExponential
 public import PhysicsMath.Mathematics.AdjointSU
+public import PhysicsMath.Mathematics.AiryAsymptotics
+public import PhysicsMath.Mathematics.AiryDecay
+public import PhysicsMath.Mathematics.AiryErrorBound
+public import PhysicsMath.Mathematics.AiryFunction
+public import PhysicsMath.Mathematics.AiryOscillation
+public import PhysicsMath.Mathematics.AiryZeros
 public import PhysicsMath.Mathematics.AlgebraicIntegrals
 public import PhysicsMath.Mathematics.AnchoredSets
 public import PhysicsMath.Mathematics.AngleAveraging
@@ -1094,6 +1103,7 @@ public import PhysicsMath.Mathematics.LinearODENonvanishing
 public import PhysicsMath.Mathematics.LinearODEUnique
 public import PhysicsMath.Mathematics.LinearOscillator
 public import PhysicsMath.Mathematics.LinearRiccati
+public import PhysicsMath.Mathematics.LiouvilleGreen
 public import PhysicsMath.Mathematics.LipschitzRiemannSum
 public import PhysicsMath.Mathematics.LipschitzSubsequence
 public import PhysicsMath.Mathematics.LocalExtension
@@ -1174,6 +1184,7 @@ public import PhysicsMath.Mathematics.PeriodicZeroSigns
 public import PhysicsMath.Mathematics.PermutationSumFour
 public import PhysicsMath.Mathematics.PerronFrobenius
 public import PhysicsMath.Mathematics.PerronGroundState
+public import PhysicsMath.Mathematics.PerturbedOscillator
 public import PhysicsMath.Mathematics.Pfaffian
 public import PhysicsMath.Mathematics.PfaffianReflection
 public import PhysicsMath.Mathematics.PhaseIntegral
@@ -1307,6 +1318,7 @@ public import PhysicsMath.Mathematics.RotorSums
 public import PhysicsMath.Mathematics.RouthHurwitzCubic
 public import PhysicsMath.Mathematics.ScalarAutonomousODE
 public import PhysicsMath.Mathematics.ScalarLinearODE
+public import PhysicsMath.Mathematics.SchroedingerEstimate
 public import PhysicsMath.Mathematics.SchwartzTensor
 public import PhysicsMath.Mathematics.Schwarzian
 public import PhysicsMath.Mathematics.ScreenedPoisson
@@ -1322,6 +1334,7 @@ public import PhysicsMath.Mathematics.SecondOrderRegular
 public import PhysicsMath.Mathematics.SectorMinimum
 public import PhysicsMath.Mathematics.SectorTrace
 public import PhysicsMath.Mathematics.SegmentAverage
+public import PhysicsMath.Mathematics.SemicircleIntegral
 public import PhysicsMath.Mathematics.SemicircleTransform
 public import PhysicsMath.Mathematics.SeriesIntegral
 public import PhysicsMath.Mathematics.SetSums
@@ -2052,6 +2065,13 @@ public import PhysicsMath.QuantumMechanics.QuantumChaos.ResolventMoments
 public import PhysicsMath.QuantumMechanics.QuantumChaos.ResolventVariance
 public import PhysicsMath.QuantumMechanics.QuantumChaos.SemicircleLaw
 public import PhysicsMath.QuantumMechanics.QuantumChaos.SymmetryClasses
+public import PhysicsMath.QuantumMechanics.Semiclassics.BohrSommerfeld
+public import PhysicsMath.QuantumMechanics.Semiclassics.Bouncer
+public import PhysicsMath.QuantumMechanics.Semiclassics.ExactQuantization
+public import PhysicsMath.QuantumMechanics.Semiclassics.TunnellingPrefactor
+public import PhysicsMath.QuantumMechanics.Semiclassics.WalledWell
+public import PhysicsMath.QuantumMechanics.Semiclassics.WentzelKramersBrillouin
+public import PhysicsMath.QuantumMechanics.Semiclassics.WeylLaw
 public import PhysicsMath.QuantumMechanics.Spectral.BornRule
 public import PhysicsMath.QuantumMechanics.Spectral.Conservation
 public import PhysicsMath.QuantumMechanics.Spectral.FreeParticle
