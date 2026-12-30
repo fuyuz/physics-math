@@ -61,8 +61,7 @@ theorem hasDerivAt_energy {ε : ℝ} {ρ : ℝ → H →L[ℂ] H}
   set G := generator ħ (drivenHamiltonian H₀ A f ε) t with hG
   set h : H →L[ℂ] H := (H₀ : H →L[ℂ] H) with hh
   set a : H →L[ℂ] H := (A : H →L[ℂ] H) with ha
-  let trL : (H →L[ℂ] H) →L[ℝ] ℂ := (LinearMap.toContinuousLinearMap
-    ((LinearMap.trace ℂ H).comp (ContinuousLinearMap.coeLM ℂ))).restrictScalars ℝ
+  let trL : (H →L[ℂ] H) →L[ℝ] ℂ := traceCLM.restrictScalars ℝ
   have hd : ∀ X : H →L[ℂ] H, HasDerivAt (fun s => (tr (ρ s * X)).re)
       (tr (ρ t * (X * G - G * X))).re t := by
     intro X

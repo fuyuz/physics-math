@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.EuclideanCross
 public import PhysicsMath.Mathematics.CurveDerivatives
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -216,9 +217,7 @@ theorem exists_mem_span (hS : IsCentral S) (hx : IsStationaryOn (natural S hV) s
 
 /-! ### Three dimensions -/
 
-/-- The cross product in three-dimensional Euclidean space. -/
-noncomputable def cross (a b : EuclideanSpace ℝ (Fin 3)) : EuclideanSpace ℝ (Fin 3) :=
-  WithLp.toLp 2 (crossProduct a.ofLp b.ofLp)
+export PhysicsMath.Mathematics (cross)
 
 /-- `‖x × v‖² = ‖x‖²‖v‖² - ⟪x, v⟫²` (Lagrange's identity). -/
 theorem norm_cross_sq (a b : EuclideanSpace ℝ (Fin 3)) : ‖cross a b‖ ^ 2 = arealSq a b := by

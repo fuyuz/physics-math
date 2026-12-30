@@ -147,14 +147,6 @@ private theorem measurable_grandEnergy_species (M ε₀ μ : ℝ) :
 variable (hM : 0 < M) (hh : 0 < h) (hβ : 0 < β) (hg : 0 < g) (hV : volume Λ ≠ 0)
   (hΛ : volume Λ ≠ ⊤)
 
-include hM hh hβ hV hΛ in
-private theorem neZero_gas (N : ℕ) : NeZero (gasMeasure N h Λ) := by
-  refine neZero_of_statePartitionFunction_pos (H := gasEnergy M) (β := β) ?_
-  rw [← classicalPartitionFunction, classicalPartitionFunction_eq hM hh hβ hΛ]
-  have := thermalWavelength_pos hM hh hβ
-  have : 0 < volume.real Λ := ENNReal.toReal_pos hV hΛ
-  positivity
-
 include hM hh hβ hg hΛ in
 /-- The integrals of the weight over the sectors, and their sum. -/
 private theorem weight_sector (N : ℕ) :
@@ -226,7 +218,7 @@ theorem isGibbsIntegrable_species :
     have hU : ∫ x, exp (-β * gasEnergy M x) * gasEnergy M x ∂gasMeasure N h Λ
         = 3 / 2 * N * β⁻¹ * ∫ x, exp (-β * gasEnergy M x) ∂gasMeasure N h Λ := by
       have hm := meanEnergy_classicalGas (N := N) hM hh hβ hV hΛ
-      have := neZero_gas (N := N) hM hh hβ hV hΛ
+      have := neZero_gasMeasure (N := N) hh hV
       have hZpos := statePartitionFunction_pos (hgas N)
       have he : expectation (gasMeasure N h Λ) (gasDensity N M h β Λ) (gasEnergy M)
           = (∫ x, exp (-β * gasEnergy M x) * gasEnergy M x ∂gasMeasure N h Λ)

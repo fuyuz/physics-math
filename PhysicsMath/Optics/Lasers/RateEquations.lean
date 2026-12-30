@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.HalfLineODE
 public import PhysicsMath.Mathematics.GlobalFlow
 public import PhysicsMath.Mathematics.PositiveInvariance
 
@@ -76,27 +77,6 @@ theorem IsRateSolution.nonneg (h : IsRateSolution P Γ G κ c) (hP : 0 ≤ P)
     (h0 : ∀ i, 0 ≤ c 0 i) (ht : 0 ≤ t) (i : Fin 2) : 0 ≤ c t i :=
   nonneg_of_quasipositive (contDiff_rateField P Γ G κ).locallyLipschitz
     (isQuasipositive_rateField hP) h h0 ht i
-
-/-- A function that does not increase above the level `M` stays below it. -/
-private theorem le_of_deriv_nonpos_above {f f' : ℝ → ℝ} {M : ℝ}
-    (hd : ∀ t, 0 ≤ t → HasDerivWithinAt f (f' t) (Ici 0) t) (h0 : f 0 ≤ M)
-    (hneg : ∀ t, 0 ≤ t → M < f t → f' t ≤ 0) (ht : 0 ≤ t) : f t ≤ M := by
-  refine le_of_forall_pos_le_add fun ε hε => ?_
-  set δ := ε / (1 + t) with hδ
-  have hδ0 : 0 < δ := div_pos hε (by linarith)
-  have hB : ∀ s : ℝ, HasDerivAt (fun s => M + δ * (1 + s)) δ s := fun s => by
-    simpa using (((hasDerivAt_id s).const_add 1).const_mul δ).const_add M
-  have := image_le_of_deriv_right_lt_deriv_boundary (a := 0) (b := t) (f := f) (f' := f')
-    (B := fun s => M + δ * (1 + s)) (B' := fun _ => δ)
-    (fun s hs => (hd s hs.1).continuousWithinAt.mono Icc_subset_Ici_self)
-    (fun s hs => (hd s hs.1).mono (Ici_subset_Ici.2 hs.1))
-    (by simpa using h0.trans (le_add_of_nonneg_right hδ0.le)) hB
-    (fun s hs he => by
-      refine (hneg s hs.1 ?_).trans_lt hδ0
-      rw [he]
-      exact lt_add_of_pos_right M (mul_pos hδ0 (by linarith [hs.1])))
-    (right_mem_Icc.2 ht)
-  rwa [hδ, div_mul_cancel₀ ε (by linarith : (1 : ℝ) + t ≠ 0)] at this
 
 /-- **The solutions are bounded**: `N + n ≤ max (N₀ + n₀) (P / min Γ κ)`. -/
 theorem IsRateSolution.add_le (h : IsRateSolution P Γ G κ c) (hP : 0 ≤ P) (hΓ : 0 < Γ)

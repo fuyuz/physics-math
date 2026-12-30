@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.SechIntegrals
 public import PhysicsMath.CondensedMatter.Micromagnetism.SphereProfile
 public import PhysicsMath.Mathematics.LinearODENonvanishing
 public import PhysicsMath.Mathematics.MonotoneLimitIntegral
@@ -187,34 +188,15 @@ theorem isWall_wallProfile {Δ : ℝ} (hΔ : 0 < Δ) (x₀ φ : ℝ) : IsWall (w
   exact ⟨contDiff_wallProfile Δ x₀ φ, fun x => sphereProfile_dotProduct_self _ _,
     tendsto_tanh_atBot.comp h2, tendsto_tanh_atTop.comp h1⟩
 
-/-- `∫ sech²((x - x₀)/Δ) dx = 2Δ`, and the integrand is integrable. -/
-private theorem integral_sech_sq {Δ : ℝ} (hΔ : 0 < Δ) (x₀ : ℝ) :
-    Integrable (fun x => 1 / cosh ((x - x₀) / Δ) ^ 2) ∧
-      ∫ x, 1 / cosh ((x - x₀) / Δ) ^ 2 = 2 * Δ := by
-  have hd : ∀ x, HasDerivAt (fun x => Δ * Real.tanh ((x - x₀) / Δ))
-      (1 / cosh ((x - x₀) / Δ) ^ 2) x := fun x => by
-    have hu : HasDerivAt (fun x => (x - x₀) / Δ) (1 / Δ) x :=
-      ((hasDerivAt_id x).sub_const x₀).div_const Δ
-    refine (((hasDerivAt_tanh _).comp x hu).const_mul Δ).congr_deriv ?_
-    field_simp
-  have hc : Continuous fun x : ℝ => 1 / cosh ((x - x₀) / Δ) ^ 2 :=
-    continuous_const.div (by fun_prop) fun x => pow_ne_zero 2 (cosh_pos _).ne'
-  have h0 : ∀ x : ℝ, 0 ≤ 1 / cosh ((x - x₀) / Δ) ^ 2 := fun x => by positivity
-  have h := isWall_wallProfile hΔ x₀ 0
-  have hbot := (h.tendsto_atBot).const_mul Δ
-  have htop := (h.tendsto_atTop).const_mul Δ
-  refine ⟨integrable_of_hasDerivAt_of_nonneg_of_tendsto hd hc h0 hbot htop, ?_⟩
-  rw [integral_eq_sub_of_hasDerivAt_of_nonneg_of_tendsto hd hc h0 hbot htop]
-  ring
-
 /-- **The energy of the profile** with the width `√(A/K)` is `4√(AK)`. -/
 theorem wallEnergy_wallProfile (hA : 0 < A) (hK : 0 < K) (x₀ φ : ℝ) :
     Integrable (wallDensity A K (wallProfile √(A / K) x₀ φ)) ∧
       ∫ x, wallDensity A K (wallProfile √(A / K) x₀ φ) x = 4 * √(A * K) := by
   have hΔ : 0 < √(A / K) := sqrt_pos.2 (div_pos hA hK)
-  obtain ⟨hi, hv⟩ := integral_sech_sq hΔ x₀
+  have hi := integrable_inv_cosh_sq hΔ x₀
+  have hv := integral_inv_cosh_sq hΔ x₀
   have e : wallDensity A K (wallProfile √(A / K) x₀ φ)
-      = fun x => 2 * K * (1 / cosh ((x - x₀) / √(A / K)) ^ 2) := by
+      = fun x => 2 * K * (cosh ((x - x₀) / √(A / K)) ^ 2)⁻¹ := by
     funext x
     rw [wallDensity_wallProfile, sq_sqrt (div_pos hA hK).le]
     field_simp

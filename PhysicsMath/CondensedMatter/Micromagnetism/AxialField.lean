@@ -175,11 +175,8 @@ theorem lipschitzWith_axialRate (γ α B BK a : ℝ) :
 
 /-- The Mercator coordinate has a solution from every initial value. -/
 theorem exists_axialRate_solution (γ α B BK a u₀ : ℝ) :
-    ∃ u : ℝ → ℝ, u 0 = u₀ ∧ ∀ t, HasDerivAt u (axialRate γ α B BK a (u t)) t := by
-  obtain ⟨Z, _, h0, h⟩ := exists_isTame_flow (P := ℝ) (b := fun _ => axialRate γ α B BK a)
-    ((lipschitzWith_axialRate γ α B BK a).continuous.comp continuous_snd)
-    fun _ => lipschitzWith_axialRate γ α B BK a
-  exact ⟨fun t => Z t u₀, h0 u₀, h u₀⟩
+    ∃ u : ℝ → ℝ, u 0 = u₀ ∧ ∀ t, HasDerivAt u (axialRate γ α B BK a (u t)) t :=
+  exists_hasDerivAt_of_lipschitzWith (lipschitzWith_axialRate γ α B BK a) u₀
 
 /-- **Every solution off the poles** has the explicit form. -/
 theorem IsAxialSolution.exists_eq_sphereProfile (hα : α ≠ 0)

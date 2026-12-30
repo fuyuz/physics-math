@@ -134,8 +134,7 @@ theorem hasDerivAt_gibbs_response [Nontrivial H] (A B : Observable H) :
   set b : H →L[ℂ] H := (B : H →L[ℂ] H)
   set X : H →L[ℂ] H := (-β : ℂ) • h with hX
   set Y : H →L[ℂ] H := (β : ℂ) • a with hY
-  let trL : (H →L[ℂ] H) →L[ℝ] ℂ := (LinearMap.toContinuousLinearMap
-    ((LinearMap.trace ℂ H).comp (ContinuousLinearMap.coeLM ℂ))).restrictScalars ℝ
+  let trL : (H →L[ℂ] H) →L[ℝ] ℂ := traceCLM.restrictScalars ℝ
   have htrL : ∀ T, trL T = tr T := fun T => rfl
   -- the Gibbs state is `exp (-β H) / Tr exp (-β H)`
   have hgibbs : ∀ K : Observable H,

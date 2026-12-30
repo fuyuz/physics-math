@@ -13,6 +13,7 @@ analysis; no physical assumption is used.
 ## Main results
 - `hasDerivAt_of_level_of_deriv_pos`: `μ' = -∂_T F / ∂_μ F`
 - `hasDerivAt_sub_of_partial`: the part of `d F(μ(T), T)/dT` that comes from `μ`
+- `strictMonoOn_sq_div_one_sub`: `x²/(1 - x)` grows strictly on `[0, 1)`
 -/
 
 @[expose] public section
@@ -114,5 +115,11 @@ theorem hasDerivAt_of_level_of_deriv_pos {F F₁ : ℝ → ℝ → ℝ} {μ : �
   simp only [Pi.div_apply, slope_def_field, ← hμ₀]
   rw [key]
   field_simp
+
+/-- `x²/(1 - x)` grows strictly on `[0, 1)`. -/
+theorem strictMonoOn_sq_div_one_sub : StrictMonoOn (fun x : ℝ => x ^ 2 / (1 - x)) (Ico 0 1) := by
+  intro a ha b hb hab
+  have h : a ^ 2 < b ^ 2 := pow_lt_pow_left₀ hab ha.1 two_ne_zero
+  exact div_lt_div₀ h (by linarith) (sq_nonneg _) (by linarith [hb.2])
 
 end PhysicsMath.Mathematics

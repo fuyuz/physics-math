@@ -186,6 +186,96 @@ private theorem integral_norm_sq_le_of_mean_zero {w w' : ℝ → ℂ} (hw : ∀ 
   rw [split hwc, split hw']
   exact add_le_add (real reCLM) (real imCLM)
 
+/-- A horizontal mode with `k ≠ 0` is bounded by its horizontal derivatives, at every height. -/
+private theorem norm_sq_layerCoeff_le_of_ne_zero (hL₁ : 0 < L₁) (hL₂ : 0 < L₂)
+    (hF : ContDiff ℝ 1 F) (hp : IsCellPeriodic L₁ L₂ F) {k : ℤ × ℤ} (hk : k ≠ 0) (t z : ℝ) :
+    ‖layerCoeff L₁ L₂ F t z k‖ ^ 2
+      ≤ max 1 (max ((L₁ / (2 * π)) ^ 2) ((L₂ / (2 * π)) ^ 2))
+        * ∑ j : Fin 3, ‖layerCoeff L₁ L₂ (partialDeriv j.succ F) t z k‖ ^ 2 := by
+  set C := max 1 (max ((L₁ / (2 * π)) ^ 2) ((L₂ / (2 * π)) ^ 2)) with hC
+  have C0 : 0 ≤ C := zero_le_one.trans (le_max_left _ _)
+  have e0 : (0 : Fin 3).succ = 1 := rfl
+  have e1 : (1 : Fin 3).succ = 2 := rfl
+  have e2 : (2 : Fin 3).succ = 3 := rfl
+  set a := ‖layerCoeff L₁ L₂ F t z k‖ with ha
+  have key : ∀ (L : ℝ) (m : ℤ), 0 < L → m ≠ 0 → (L / (2 * π)) ^ 2 ≤ C →
+      a ^ 2 ≤ C * ‖((2 * π * m / L : ℝ) : ℂ) * I * layerCoeff L₁ L₂ F t z k‖ ^ 2 := by
+    intro L m hL hm hLC
+    rw [norm_mul, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, mul_pow,
+      Real.norm_eq_abs, sq_abs, ← ha, ← mul_assoc]
+    refine le_mul_of_one_le_left (sq_nonneg _) ?_
+    have hm1 : (1 : ℝ) ≤ (m : ℝ) ^ 2 := by
+      have h1 : (1 : ℤ) ≤ m ^ 2 := by
+        have := sq_pos_of_ne_zero hm
+        omega
+      exact_mod_cast h1
+    have hπ := pi_pos
+    have e : (2 * π * m / L) ^ 2 = (m : ℝ) ^ 2 / (L / (2 * π)) ^ 2 := by
+      field_simp
+    have hpos : 0 < (L / (2 * π)) ^ 2 := by positivity
+    rw [e, ← mul_div_assoc, one_le_div hpos]
+    exact hLC.trans (le_mul_of_one_le_right C0 hm1)
+  have : k.1 ≠ 0 ∨ k.2 ≠ 0 := by
+    by_contra h
+    rw [not_or, not_not, not_not] at h
+    exact hk (Prod.ext h.1 h.2)
+  rw [Fin.sum_univ_three, e0, e1, e2, mul_add, mul_add]
+  have p1 := mul_nonneg C0 (sq_nonneg ‖layerCoeff L₁ L₂ (partialDeriv 1 F) t z k‖)
+  have p2 := mul_nonneg C0 (sq_nonneg ‖layerCoeff L₁ L₂ (partialDeriv 2 F) t z k‖)
+  have p3 := mul_nonneg C0 (sq_nonneg ‖layerCoeff L₁ L₂ (partialDeriv 3 F) t z k‖)
+  rcases this with h | h
+  · have := key L₁ k.1 hL₁ h ((le_max_left _ _).trans (le_max_right _ _))
+    rw [← layerCoeff_partialDeriv_one hL₁ hF hp] at this
+    linarith
+  · have := key L₂ k.2 hL₂ h ((le_max_right _ _).trans (le_max_right _ _))
+    rw [← layerCoeff_partialDeriv_two hL₂ hF hp] at this
+    linarith
+
+/-- **Poincaré's inequality for one horizontal mode** of a field of mean zero. -/
+private theorem integral_norm_sq_layerCoeff_le (hL₁ : 0 < L₁) (hL₂ : 0 < L₂)
+    (hF : ContDiff ℝ 1 F) (hp : IsCellPeriodic L₁ L₂ F) (h0 : layerIntegral L₁ L₂ 1 F t = 0)
+    (k : ℤ × ℤ) :
+    ∫ z in (0 : ℝ)..1, ‖layerCoeff L₁ L₂ F t z k‖ ^ 2
+      ≤ max 1 (max ((L₁ / (2 * π)) ^ 2) ((L₂ / (2 * π)) ^ 2))
+        * ∫ z in (0 : ℝ)..1,
+          ∑ j : Fin 3, ‖layerCoeff L₁ L₂ (partialDeriv j.succ F) t z k‖ ^ 2 := by
+  set C := max 1 (max ((L₁ / (2 * π)) ^ 2) ((L₂ / (2 * π)) ^ 2)) with hC
+  have C1 : 1 ≤ C := le_max_left _ _
+  have cf : Continuous fun z => layerCoeff L₁ L₂ F t z k :=
+    continuous_layerCoeff hF.continuous _ _ _ k
+  have cd : ∀ κ : Fin 4, Continuous fun z => layerCoeff L₁ L₂ (partialDeriv κ F) t z k :=
+    fun _ => continuous_layerCoeff (continuous_partialDeriv hF) _ _ _ k
+  have c3 : Continuous fun z => ∑ j : Fin 3,
+      ‖layerCoeff L₁ L₂ (partialDeriv j.succ F) t z k‖ ^ 2 :=
+    continuous_finsetSum _ fun j _ => (cd j.succ).norm.pow 2
+  have e2 : (2 : Fin 3).succ = 3 := rfl
+  rw [← intervalIntegral.integral_const_mul]
+  by_cases hk : k = 0
+  · -- the horizontal mean
+    have h1 := integral_norm_sq_le_of_mean_zero
+      (w := fun z => layerCoeff L₁ L₂ F t z k)
+      (w' := fun z => layerCoeff L₁ L₂ (partialDeriv 3 F) t z k)
+      (fun z => hasDerivAt_layerCoeff hF _ _ _ z k) (cd 3) (by
+        have e : ∀ z, layerCoeff L₁ L₂ F t z k
+            = (((L₁ * L₂)⁻¹ * planeIntegral L₁ L₂ F t z : ℝ) : ℂ) := fun z => by
+          subst hk
+          simp only [layerCoeff, planeCoeff, waveFactor, Prod.fst_zero, Prod.snd_zero,
+            Int.cast_zero, mul_zero, zero_div, zero_mul, Complex.ofReal_zero, neg_zero,
+            Complex.exp_zero, one_mul, intervalIntegral.integral_ofReal, planeIntegral,
+            Complex.real_smul, Complex.ofReal_mul]
+        simp only [e]
+        rw [intervalIntegral.integral_ofReal, intervalIntegral.integral_const_mul]
+        rw [layerIntegral] at h0
+        rw [h0, mul_zero, Complex.ofReal_zero])
+    refine h1.trans (integral_mono_on zero_le_one (((cd 3).norm.pow 2).intervalIntegrable _ _)
+      ((continuous_const.mul c3).intervalIntegrable _ _) fun z _ => ?_)
+    refine le_trans ?_ (le_mul_of_one_le_left (Finset.sum_nonneg fun _ _ => sq_nonneg _) C1)
+    rw [Fin.sum_univ_three, e2]
+    exact le_add_of_nonneg_left (add_nonneg (sq_nonneg _) (sq_nonneg _))
+  · refine integral_mono_on zero_le_one ((cf.norm.pow 2).intervalIntegrable _ _)
+      ((continuous_const.mul c3).intervalIntegrable _ _) fun z _ =>
+      norm_sq_layerCoeff_le_of_ne_zero hL₁ hL₂ hF hp hk t z
+
 /-- **Poincaré's inequality** for a periodic field whose integral over the cell of the layer
 `0 ≤ x₃ ≤ 1` vanishes: `∫ F² ≤ C ∫ |∇F|²` with `C = max 1 (L₁/2π)² (L₂/2π)²`. No condition at
 the walls. -/
@@ -214,91 +304,27 @@ theorem layerIntegral_sq_le_of_mean_zero (hL₁ : 0 < L₁) (hL₂ : 0 < L₂) (
     (continuous_finsetSum _ fun j _ => continuous_const.mul
       (continuous_planeIntegral_height ((hd j.succ).pow 2) t))
     (continuous_const.mul (continuous_planeIntegral_height (hF.continuous.pow 2) t))
-    ?_ (fun z => hasSum_norm_sq_layerCoeff hL₁ hL₂ hF.continuous t z)
+    (integral_norm_sq_layerCoeff_le hL₁ hL₂ hF hp h0)
+    (fun z => hasSum_norm_sq_layerCoeff hL₁ hL₂ hF.continuous t z)
     (fun s z => by
       rw [abs_of_nonneg (Finset.sum_nonneg fun _ _ => sq_nonneg _)]
       exact sum_norm_sq_layerCoeff_le hL₁ hL₂ hF.continuous t z s)
     (fun s z => by
       rw [Finset.sum_comm]
       exact Finset.sum_le_sum fun j _ => sum_norm_sq_layerCoeff_le hL₁ hL₂ (hd j.succ) t z s)
-  · have c2 : ∀ j : Fin 3, Continuous fun x => partialDeriv j.succ F x ^ 2 :=
-      fun j => (hd j.succ).pow 2
-    have e : (∫ z in (0 : ℝ)..1, ∑ j : Fin 3,
-          (L₁ * L₂)⁻¹ * planeIntegral L₁ L₂ (fun x => partialDeriv j.succ F x ^ 2) t z)
-        = (L₁ * L₂)⁻¹ * layerIntegral L₁ L₂ 1
-          (fun x => ∑ j : Fin 3, partialDeriv j.succ F x ^ 2) t := by
-      rw [layerIntegral, ← intervalIntegral.integral_const_mul]
-      refine integral_congr fun z _ => ?_
-      rw [planeIntegral_sum _ fun j _ => c2 j, Finset.mul_sum]
-    rw [e, intervalIntegral.integral_const_mul] at key
-    have h := mul_le_mul_of_nonneg_left key (mul_pos hL₁ hL₂).le
-    have hA : L₁ * L₂ ≠ 0 := (mul_pos hL₁ hL₂).ne'
-    rw [mul_inv_cancel_left₀ hA, mul_left_comm C, mul_inv_cancel_left₀ hA] at h
-    exact h
-  intro k
-  have c3 : Continuous fun z => ∑ j : Fin 3,
-      ‖layerCoeff L₁ L₂ (partialDeriv j.succ F) t z k‖ ^ 2 :=
-    continuous_finsetSum _ fun j _ => (cd j.succ k).norm.pow 2
-  have e0 : (0 : Fin 3).succ = 1 := rfl
-  have e1 : (1 : Fin 3).succ = 2 := rfl
-  have e2 : (2 : Fin 3).succ = 3 := rfl
-  rw [← intervalIntegral.integral_const_mul]
-  by_cases hk : k = 0
-  · -- the horizontal mean
-    have h1 := integral_norm_sq_le_of_mean_zero
-      (w := fun z => layerCoeff L₁ L₂ F t z k)
-      (w' := fun z => layerCoeff L₁ L₂ (partialDeriv 3 F) t z k)
-      (fun z => hasDerivAt_layerCoeff hF _ _ _ z k) (cd 3 k) (by
-        have e : ∀ z, layerCoeff L₁ L₂ F t z k
-            = (((L₁ * L₂)⁻¹ * planeIntegral L₁ L₂ F t z : ℝ) : ℂ) := fun z => by
-          subst hk
-          simp only [layerCoeff, planeCoeff, waveFactor, Prod.fst_zero, Prod.snd_zero,
-            Int.cast_zero, mul_zero, zero_div, zero_mul, Complex.ofReal_zero, neg_zero,
-            Complex.exp_zero, one_mul, intervalIntegral.integral_ofReal, planeIntegral,
-            Complex.real_smul, Complex.ofReal_mul]
-        simp only [e]
-        rw [intervalIntegral.integral_ofReal, intervalIntegral.integral_const_mul]
-        rw [layerIntegral] at h0
-        rw [h0, mul_zero, Complex.ofReal_zero])
-    refine h1.trans (integral_mono_on zero_le_one (((cd 3 k).norm.pow 2).intervalIntegrable _ _)
-      ((continuous_const.mul c3).intervalIntegrable _ _) fun z _ => ?_)
-    refine le_trans ?_ (le_mul_of_one_le_left (Finset.sum_nonneg fun _ _ => sq_nonneg _) C1)
-    rw [Fin.sum_univ_three, e2]
-    exact le_add_of_nonneg_left (add_nonneg (sq_nonneg _) (sq_nonneg _))
-  · refine integral_mono_on zero_le_one (((cf k).norm.pow 2).intervalIntegrable _ _)
-      ((continuous_const.mul c3).intervalIntegrable _ _) fun z _ => ?_
-    set a := ‖layerCoeff L₁ L₂ F t z k‖ with ha
-    have key : ∀ (L : ℝ) (m : ℤ), 0 < L → m ≠ 0 → (L / (2 * π)) ^ 2 ≤ C →
-        a ^ 2 ≤ C * ‖((2 * π * m / L : ℝ) : ℂ) * I * layerCoeff L₁ L₂ F t z k‖ ^ 2 := by
-      intro L m hL hm hLC
-      rw [norm_mul, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, mul_pow,
-        Real.norm_eq_abs, sq_abs, ← ha, ← mul_assoc]
-      refine le_mul_of_one_le_left (sq_nonneg _) ?_
-      have hm1 : (1 : ℝ) ≤ (m : ℝ) ^ 2 := by
-        have h1 : (1 : ℤ) ≤ m ^ 2 := by
-          have := sq_pos_of_ne_zero hm
-          omega
-        exact_mod_cast h1
-      have hπ := pi_pos
-      have e : (2 * π * m / L) ^ 2 = (m : ℝ) ^ 2 / (L / (2 * π)) ^ 2 := by
-        field_simp
-      have hpos : 0 < (L / (2 * π)) ^ 2 := by positivity
-      rw [e, ← mul_div_assoc, one_le_div hpos]
-      exact hLC.trans (le_mul_of_one_le_right C0 hm1)
-    have : k.1 ≠ 0 ∨ k.2 ≠ 0 := by
-      by_contra h
-      rw [not_or, not_not, not_not] at h
-      exact hk (Prod.ext h.1 h.2)
-    rw [Fin.sum_univ_three, e0, e1, e2, mul_add, mul_add]
-    have p1 := mul_nonneg C0 (sq_nonneg ‖layerCoeff L₁ L₂ (partialDeriv 1 F) t z k‖)
-    have p2 := mul_nonneg C0 (sq_nonneg ‖layerCoeff L₁ L₂ (partialDeriv 2 F) t z k‖)
-    have p3 := mul_nonneg C0 (sq_nonneg ‖layerCoeff L₁ L₂ (partialDeriv 3 F) t z k‖)
-    rcases this with h | h
-    · have := key L₁ k.1 hL₁ h ((le_max_left _ _).trans (le_max_right _ _))
-      rw [← layerCoeff_partialDeriv_one hL₁ hF hp] at this
-      linarith
-    · have := key L₂ k.2 hL₂ h ((le_max_right _ _).trans (le_max_right _ _))
-      rw [← layerCoeff_partialDeriv_two hL₂ hF hp] at this
-      linarith
+  have c2 : ∀ j : Fin 3, Continuous fun x => partialDeriv j.succ F x ^ 2 :=
+    fun j => (hd j.succ).pow 2
+  have e : (∫ z in (0 : ℝ)..1, ∑ j : Fin 3,
+        (L₁ * L₂)⁻¹ * planeIntegral L₁ L₂ (fun x => partialDeriv j.succ F x ^ 2) t z)
+      = (L₁ * L₂)⁻¹ * layerIntegral L₁ L₂ 1
+        (fun x => ∑ j : Fin 3, partialDeriv j.succ F x ^ 2) t := by
+    rw [layerIntegral, ← intervalIntegral.integral_const_mul]
+    refine integral_congr fun z _ => ?_
+    rw [planeIntegral_sum _ fun j _ => c2 j, Finset.mul_sum]
+  rw [e, intervalIntegral.integral_const_mul] at key
+  have h := mul_le_mul_of_nonneg_left key (mul_pos hL₁ hL₂).le
+  have hA : L₁ * L₂ ≠ 0 := (mul_pos hL₁ hL₂).ne'
+  rw [mul_inv_cancel_left₀ hA, mul_left_comm C, mul_inv_cancel_left₀ hA] at h
+  exact h
 
 end PhysicsMath.Mathematics

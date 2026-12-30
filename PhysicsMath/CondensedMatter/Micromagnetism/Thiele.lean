@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.UniformFarField
 public import PhysicsMath.CondensedMatter.Micromagnetism.Basic
 public import PhysicsMath.CondensedMatter.Micromagnetism.Derrick
 public import PhysicsMath.Mathematics.JacobianIntegral
@@ -77,21 +78,9 @@ theorem hasDerivAt_rigid {m : (Fin 2 → ℝ) → Fin 3 → ℝ} {v x : Fin 2 �
 
 variable {m : (Fin 2 → ℝ) → Fin 3 → ℝ} {R : ℝ}
 
-private theorem partialDeriv_eq_zero_of_uniform (hR : ∀ x, R ≤ ‖x‖ → m x = ![0, 0, 1])
-    {x : Fin 2 → ℝ} (hx : R < ‖x‖) (i : Fin 2) : partialDeriv i m x = 0 := by
-  have e : m =ᶠ[𝓝 x] fun _ => ![0, 0, 1] := by
-    filter_upwards [continuous_norm.continuousAt.eventually_const_lt hx] with y hy using hR y hy.le
-  rw [partialDeriv, e.fderiv_eq]
-  simp
-
-private theorem hasCompactSupport_of_far {E : Type*} [Zero E] {f : (Fin 2 → ℝ) → E}
-    (hf : ∀ x, R < ‖x‖ → f x = 0) : HasCompactSupport f := by
-  refine HasCompactSupport.intro (isCompact_closedBall (0 : Fin 2 → ℝ) R) fun x hx => hf x ?_
-  rwa [mem_closedBall_zero_iff, not_le] at hx
-
 private theorem integrable_of_far {f : (Fin 2 → ℝ) → ℝ} (hc : Continuous f)
     (hf : ∀ x, R < ‖x‖ → f x = 0) : Integrable f :=
-  hc.integrable_of_hasCompactSupport (hasCompactSupport_of_far hf)
+  hc.integrable_of_hasCompactSupport (hasCompactSupport_of_forall_lt_norm hf)
 
 /-- **Exchange gives no force**: `∫ Δm · ∂ᵢm = 0`. -/
 private theorem integral_laplacian_dot (hm : ContDiff ℝ 2 m)
@@ -99,14 +88,14 @@ private theorem integral_laplacian_dot (hm : ContDiff ℝ 2 m)
     ∫ x, partialDeriv j (partialDeriv j m) x ⬝ᵥ partialDeriv i m x = 0 := by
   have hd : ∀ k : Fin 2, ContDiff ℝ 1 (partialDeriv k m) := fun k =>
     contDiff_partialDeriv (n := 1) hm
-  have hzero := fun x (hx : R < ‖x‖) k => partialDeriv_eq_zero_of_uniform hR hx k
+  have hzero := fun x (hx : R < ‖x‖) k => partialDeriv_eq_zero_of_forall_le_norm hR hx k
   set F : (Fin 2 → ℝ) → ℝ := fun x => partialDeriv j m x ⬝ᵥ partialDeriv i m x with hF
   set G : (Fin 2 → ℝ) → ℝ := fun x => partialDeriv j m x ⬝ᵥ partialDeriv j m x with hG
   have hFc : ContDiff ℝ 1 F := (hd j).dotProduct_three (hd i)
   have hGc : ContDiff ℝ 1 G := (hd j).dotProduct_three (hd j)
-  have hFs : HasCompactSupport F := hasCompactSupport_of_far (R := R) fun x hx => by
+  have hFs : HasCompactSupport F := hasCompactSupport_of_forall_lt_norm (R := R) fun x hx => by
     simp [hF, hzero x hx]
-  have hGs : HasCompactSupport G := hasCompactSupport_of_far (R := R) fun x hx => by
+  have hGs : HasCompactSupport G := hasCompactSupport_of_forall_lt_norm (R := R) fun x hx => by
     simp [hG, hzero x hx]
   have e : ∀ x, partialDeriv j (partialDeriv j m) x ⬝ᵥ partialDeriv i m x
       = partialDeriv j F x - partialDeriv i G x / 2 := fun x => by
@@ -136,7 +125,8 @@ private theorem integral_curl_dot (hm : ContDiff ℝ 2 m)
   have hk2 : k ≠ 2 := by
     rw [hk]
     exact (Fin.castSucc_lt_last i).ne
-  have hks : HasCompactSupport fun x => m x k := hasCompactSupport_of_far (R := R) fun x hx => by
+  have hks : HasCompactSupport fun x => m x k :=
+    hasCompactSupport_of_forall_lt_norm (R := R) fun x hx => by
     rw [hR x hx.le]
     fin_cases i <;> simp [hk]
   have e : ∀ x, planarCurl m x ⬝ᵥ partialDeriv i m x
@@ -156,7 +146,7 @@ private theorem integral_momentField_dot {M : ℝ} (hM : M ≠ 0) {V : (Fin 3 �
     (i : Fin 2) : ∫ x, momentField M V (m x) ⬝ᵥ partialDeriv i m x = 0 := by
   set G : (Fin 2 → ℝ) → ℝ := fun x => V (m x) - V ![0, 0, 1] with hG
   have hGc : ContDiff ℝ 1 G := (hV.comp hm).sub contDiff_const
-  have hGs : HasCompactSupport G := hasCompactSupport_of_far (R := R) fun x hx => by
+  have hGs : HasCompactSupport G := hasCompactSupport_of_forall_lt_norm (R := R) fun x hx => by
     simp [hG, hR x hx.le]
   have e : ∀ x, momentField M V (m x) ⬝ᵥ partialDeriv i m x = -M⁻¹ * partialDeriv i G x := by
     intro x
@@ -171,6 +161,120 @@ private theorem integral_momentField_dot {M : ℝ} (hM : M ≠ 0) {V : (Fin 3 �
   simp only [e]
   rw [integral_const_mul, integral_partialDeriv_eq_zero hGc hGs, mul_zero]
 
+/-- A product of a continuous field with one of compact support is integrable. -/
+private theorem integrable_dot_of_far {f g : (Fin 2 → ℝ) → Fin 3 → ℝ} (hf : Continuous f)
+    (hg : Continuous g) (h0 : ∀ x, R < ‖x‖ → g x = 0) : Integrable fun x => f x ⬝ᵥ g x := by
+  refine integrable_of_far (R := R) ?_ fun x hx => by rw [h0 x hx, dotProduct_zero]
+  unfold dotProduct
+  fun_prop
+
+private theorem continuous_textureField {A D M : ℝ} {V : (Fin 3 → ℝ) → ℝ}
+    {b : (Fin 2 → ℝ) → Fin 3 → ℝ} (hV : ContDiff ℝ 1 V) (hb : Continuous b)
+    (hm : ContDiff ℝ 2 m) : Continuous fun x => textureField A D M V b m x := by
+  have hm1 : ContDiff ℝ 1 m := hm.of_le one_le_two
+  have h0 := continuous_partialDeriv (i := 0) hm1
+  have h1 := continuous_partialDeriv (i := 1) hm1
+  have h00 := continuous_partialDeriv (i := 0) (contDiff_partialDeriv (n := 1) (i := 0) hm)
+  have h11 := continuous_partialDeriv (i := 1) (contDiff_partialDeriv (n := 1) (i := 1) hm)
+  have hcurl : Continuous (planarCurl m) := by
+    refine continuous_pi fun k => ?_
+    fin_cases k <;> simp only [planarCurl, Fin.reduceFinMk, cons_val] <;> fun_prop
+  have hW : Continuous fun x => momentField M V (m x) := continuous_pi fun k =>
+    ((continuous_partialDeriv hV).comp hm.continuous).neg.div_const M
+  unfold textureField
+  fun_prop
+
+/-- The equation of a rigidly moving texture, projected on `m × ∂ᵢm`. -/
+private theorem rigid_texture_projected {γ α : ℝ} {B : (Fin 2 → ℝ) → Fin 3 → ℝ}
+    {v : Fin 2 → ℝ}
+    (hm1 : ContDiff ℝ 1 m) (h1 : ∀ x, m x ⬝ᵥ m x = 1) {x : Fin 2 → ℝ} {w : Fin 3 → ℝ}
+    (hw : HasDerivAt (fun s : ℝ => m (x - s • v)) w 0) (hg : GilbertAt γ α (m x) (B x) 0 w)
+    (i : Fin 2) :
+    -(v 0 * (partialDeriv 0 m x ⬝ᵥ (m x ⨯₃ partialDeriv i m x))
+        + v 1 * (partialDeriv 1 m x ⬝ᵥ (m x ⨯₃ partialDeriv i m x)))
+      = -γ * (B x ⬝ᵥ partialDeriv i m x)
+        - α * (v 0 * (partialDeriv i m x ⬝ᵥ partialDeriv 0 m x)
+          + v 1 * (partialDeriv i m x ⬝ᵥ partialDeriv 1 m x)) := by
+  have hx0 : x - (0 : ℝ) • v = x := by rw [zero_smul, sub_zero]
+  have hw' := hasDerivAt_rigid (m := m) (v := v) (x := x) (t := 0)
+    (hm1.differentiable one_ne_zero _)
+  rw [hx0] at hw'
+  have e := hw.unique hw'
+  rw [e] at hg
+  have horth := fun k => dotProduct_partialDeriv_eq_zero (x := x)
+    (hm1.differentiable one_ne_zero x) h1 k
+  set H := B x
+  set d0 := partialDeriv 0 m x
+  set d1 := partialDeriv 1 m x
+  set di := partialDeriv i m x
+  set w' := -(v 0 • d0 + v 1 • d1) with hw'def
+  have hmw : m x ⬝ᵥ w' = 0 := by
+    simp [hw'def, dotProduct_add, dotProduct_smul, d0, d1, horth]
+  have h2 := congrArg (fun u => u ⬝ᵥ (m x ⨯₃ di)) (show w' = _ from hg)
+  simp only [add_zero, add_dotProduct, smul_dotProduct, smul_eq_mul] at h2
+  have hc : ∀ u : Fin 3 → ℝ, (m x ⨯₃ u) ⬝ᵥ (m x ⨯₃ di) = u ⬝ᵥ di := fun u => by
+    rw [dotProduct_comm, cross_dot_cross_of_orthogonal (h1 x) (horth i) u, dotProduct_comm]
+  rw [hc H, hc w'] at h2
+  rw [hw'def] at h2
+  simp only [neg_dotProduct, add_dotProduct, smul_dotProduct, smul_eq_mul] at h2
+  rw [h2, dotProduct_comm di d0, dotProduct_comm di d1]
+  ring
+
+/-- **Only the applied field drives**: `∫ B · ∂ᵢm = ∫ b · ∂ᵢm` for the effective field `B` of a
+texture that is uniform far away. -/
+private theorem integral_textureField_dot {A D M : ℝ} {V : (Fin 3 → ℝ) → ℝ}
+    {b : (Fin 2 → ℝ) → Fin 3 → ℝ} (hM : M ≠ 0) (hV : ContDiff ℝ 1 V) (hb : Continuous b)
+    (hm : ContDiff ℝ 2 m) (hR : ∀ x, R ≤ ‖x‖ → m x = ![0, 0, 1]) (i : Fin 2) :
+    ∫ x, textureField A D M V b m x ⬝ᵥ partialDeriv i m x = ∫ x, b x ⬝ᵥ partialDeriv i m x := by
+  have hm1 : ContDiff ℝ 1 m := hm.of_le one_le_two
+  have hzero := fun x (hx : R < ‖x‖) k => partialDeriv_eq_zero_of_forall_le_norm hR hx k
+  have hdc : ∀ k, Continuous (partialDeriv k m) := fun k => continuous_partialDeriv hm1
+  have hddc : ∀ k, Continuous (partialDeriv k (partialDeriv k m)) := fun k =>
+    continuous_partialDeriv (contDiff_partialDeriv (n := 1) hm)
+  have hint : ∀ {f : (Fin 2 → ℝ) → Fin 3 → ℝ}, Continuous f →
+      Integrable fun x => f x ⬝ᵥ partialDeriv i m x := fun hf =>
+    integrable_dot_of_far hf (hdc i) fun x hx => hzero x hx i
+  have hL : ∀ j, Integrable fun x =>
+      partialDeriv j (partialDeriv j m) x ⬝ᵥ partialDeriv i m x := fun j =>
+    hint (hddc j)
+  have hC : Integrable fun x => planarCurl m x ⬝ᵥ partialDeriv i m x := by
+    refine hint ?_
+    have h0 := hdc 0
+    have h1' := hdc 1
+    refine continuous_pi fun k => ?_
+    fin_cases k <;> simp only [planarCurl, Fin.reduceFinMk, cons_val] <;> fun_prop
+  have hW : Integrable fun x => momentField M V (m x) ⬝ᵥ partialDeriv i m x :=
+    hint (continuous_pi fun k =>
+      ((continuous_partialDeriv hV).comp hm.continuous).neg.div_const M)
+  have hB : Integrable fun x => b x ⬝ᵥ partialDeriv i m x := hint hb
+  have e : ∀ x, textureField A D M V b m x ⬝ᵥ partialDeriv i m x
+      = 2 * A / M * (partialDeriv 0 (partialDeriv 0 m) x ⬝ᵥ partialDeriv i m x
+          + partialDeriv 1 (partialDeriv 1 m) x ⬝ᵥ partialDeriv i m x)
+        + 2 * D / M * (planarCurl m x ⬝ᵥ partialDeriv i m x)
+        + momentField M V (m x) ⬝ᵥ partialDeriv i m x + b x ⬝ᵥ partialDeriv i m x := fun x => by
+    simp only [textureField, add_dotProduct, smul_dotProduct, smul_eq_mul]
+  have hL2 : Integrable fun x => 2 * A / M
+      * (partialDeriv 0 (partialDeriv 0 m) x ⬝ᵥ partialDeriv i m x
+        + partialDeriv 1 (partialDeriv 1 m) x ⬝ᵥ partialDeriv i m x) :=
+    ((hL 0).add (hL 1)).const_mul _
+  have hC2 : Integrable fun x => 2 * D / M * (planarCurl m x ⬝ᵥ partialDeriv i m x) :=
+    hC.const_mul _
+  have h12 : Integrable fun x => 2 * A / M
+      * (partialDeriv 0 (partialDeriv 0 m) x ⬝ᵥ partialDeriv i m x
+        + partialDeriv 1 (partialDeriv 1 m) x ⬝ᵥ partialDeriv i m x)
+      + 2 * D / M * (planarCurl m x ⬝ᵥ partialDeriv i m x) := hL2.add hC2
+  have h123 : Integrable fun x => 2 * A / M
+      * (partialDeriv 0 (partialDeriv 0 m) x ⬝ᵥ partialDeriv i m x
+        + partialDeriv 1 (partialDeriv 1 m) x ⬝ᵥ partialDeriv i m x)
+      + 2 * D / M * (planarCurl m x ⬝ᵥ partialDeriv i m x)
+      + momentField M V (m x) ⬝ᵥ partialDeriv i m x := h12.add hW
+  simp only [e]
+  rw [integral_add h123 hB, integral_add h12 hW, integral_add hL2 hC2, integral_const_mul,
+    integral_const_mul, integral_add (hL 0) (hL 1), integral_laplacian_dot hm hR,
+    integral_laplacian_dot hm hR, integral_curl_dot hm hR,
+    integral_momentField_dot hM hV hm1 hR]
+  ring
+
 /-- **Thiele's equation.** For a rigidly moving texture `m₀(x - v t)` that solves Gilbert's
 equation, `4πQ v₂ - α (𝒟v)₁ = f₁` and `-4πQ v₁ - α (𝒟v)₂ = f₂`. -/
 theorem thiele_equation {γ α A D M : ℝ} {V : (Fin 3 → ℝ) → ℝ} {b : (Fin 2 → ℝ) → Fin 3 → ℝ}
@@ -184,10 +288,8 @@ theorem thiele_equation {γ α A D M : ℝ} {V : (Fin 3 → ℝ) → ℝ} {b : (
           - α * (dissipationTensor m 1 0 * v 0 + dissipationTensor m 1 1 * v 1)
         = drivingForce γ b m 1 := by
   have hm1 : ContDiff ℝ 1 m := hm.of_le one_le_two
-  have hzero := fun x (hx : R < ‖x‖) k => partialDeriv_eq_zero_of_uniform hR hx k
+  have hzero := fun x (hx : R < ‖x‖) k => partialDeriv_eq_zero_of_forall_le_norm hR hx k
   have hdc : ∀ k, Continuous (partialDeriv k m) := fun k => continuous_partialDeriv hm1
-  have hddc : ∀ k, Continuous (partialDeriv k (partialDeriv k m)) := fun k =>
-    continuous_partialDeriv (contDiff_partialDeriv (n := 1) hm)
   -- the equation of motion, projected on `m × ∂ᵢm`
   have hpt : ∀ (i : Fin 2) x,
       -(v 0 * (partialDeriv 0 m x ⬝ᵥ (m x ⨯₃ partialDeriv i m x))
@@ -197,86 +299,12 @@ theorem thiele_equation {γ α A D M : ℝ} {V : (Fin 3 → ℝ) → ℝ} {b : (
             + v 1 * (partialDeriv i m x ⬝ᵥ partialDeriv 1 m x)) := by
     intro i x
     obtain ⟨w, hw, hg⟩ := h 0 x
-    have hx0 : x - (0 : ℝ) • v = x := by rw [zero_smul, sub_zero]
-    have hw' := hasDerivAt_rigid (m := m) (v := v) (x := x) (t := 0)
-      (hm1.differentiable one_ne_zero _)
-    rw [hx0] at hw'
-    have e := hw.unique hw'
     have hm0 : (fun y => m (y - (0 : ℝ) • v)) = m := by
       funext y
       rw [zero_smul, sub_zero]
     dsimp only at hg
-    rw [e, hm0, hx0, Pi.zero_apply, Pi.zero_apply] at hg
-    have horth := fun k => dotProduct_partialDeriv_eq_zero (x := x)
-      (hm1.differentiable one_ne_zero x) h1 k
-    set H := textureField A D M V b m x
-    set d0 := partialDeriv 0 m x
-    set d1 := partialDeriv 1 m x
-    set di := partialDeriv i m x
-    set w' := -(v 0 • d0 + v 1 • d1) with hw'def
-    have hmw : m x ⬝ᵥ w' = 0 := by
-      simp [hw'def, dotProduct_add, dotProduct_smul, d0, d1, horth]
-    have h2 := congrArg (fun u => u ⬝ᵥ (m x ⨯₃ di)) (show w' = _ from hg)
-    simp only [add_zero, add_dotProduct, smul_dotProduct, smul_eq_mul] at h2
-    have hc : ∀ u : Fin 3 → ℝ, (m x ⨯₃ u) ⬝ᵥ (m x ⨯₃ di) = u ⬝ᵥ di := fun u => by
-      rw [dotProduct_comm, cross_dot_cross_of_orthogonal (h1 x) (horth i) u, dotProduct_comm]
-    rw [hc H, hc w'] at h2
-    rw [hw'def] at h2
-    simp only [neg_dotProduct, add_dotProduct, smul_dotProduct, smul_eq_mul] at h2
-    rw [h2, dotProduct_comm di d0, dotProduct_comm di d1]
-    ring
-  -- the integrals
-  have hint : ∀ {f g : (Fin 2 → ℝ) → Fin 3 → ℝ}, Continuous f → Continuous g →
-      (∀ x, R < ‖x‖ → g x = 0) → Integrable fun x => f x ⬝ᵥ g x := by
-    intro f g hf hg h0
-    refine integrable_of_far (R := R) ?_ fun x hx => by rw [h0 x hx, dotProduct_zero]
-    unfold dotProduct
-    fun_prop
-  have hfield : ∀ i, -γ * ∫ x, textureField A D M V b m x ⬝ᵥ partialDeriv i m x
-      = -drivingForce γ b m i := by
-    intro i
-    have hL : ∀ j, Integrable fun x =>
-        partialDeriv j (partialDeriv j m) x ⬝ᵥ partialDeriv i m x := fun j =>
-      hint (hddc j) (hdc i) fun x hx => hzero x hx i
-    have hC : Integrable fun x => planarCurl m x ⬝ᵥ partialDeriv i m x := by
-      refine hint ?_ (hdc i) fun x hx => hzero x hx i
-      have h0 := hdc 0
-      have h1' := hdc 1
-      refine continuous_pi fun k => ?_
-      fin_cases k <;> simp only [planarCurl, Fin.reduceFinMk, cons_val] <;> fun_prop
-    have hW : Integrable fun x => momentField M V (m x) ⬝ᵥ partialDeriv i m x := by
-      refine hint ?_ (hdc i) fun x hx => hzero x hx i
-      refine continuous_pi fun k => ?_
-      exact ((continuous_partialDeriv hV).comp hm.continuous).neg.div_const M
-    have hB : Integrable fun x => b x ⬝ᵥ partialDeriv i m x :=
-      hint hb (hdc i) fun x hx => hzero x hx i
-    have e : ∀ x, textureField A D M V b m x ⬝ᵥ partialDeriv i m x
-        = 2 * A / M * (partialDeriv 0 (partialDeriv 0 m) x ⬝ᵥ partialDeriv i m x
-            + partialDeriv 1 (partialDeriv 1 m) x ⬝ᵥ partialDeriv i m x)
-          + 2 * D / M * (planarCurl m x ⬝ᵥ partialDeriv i m x)
-          + momentField M V (m x) ⬝ᵥ partialDeriv i m x + b x ⬝ᵥ partialDeriv i m x := fun x => by
-      simp only [textureField, add_dotProduct, smul_dotProduct, smul_eq_mul]
-    have hL2 : Integrable fun x => 2 * A / M
-        * (partialDeriv 0 (partialDeriv 0 m) x ⬝ᵥ partialDeriv i m x
-          + partialDeriv 1 (partialDeriv 1 m) x ⬝ᵥ partialDeriv i m x) :=
-      ((hL 0).add (hL 1)).const_mul _
-    have hC2 : Integrable fun x => 2 * D / M * (planarCurl m x ⬝ᵥ partialDeriv i m x) :=
-      hC.const_mul _
-    have h12 : Integrable fun x => 2 * A / M
-        * (partialDeriv 0 (partialDeriv 0 m) x ⬝ᵥ partialDeriv i m x
-          + partialDeriv 1 (partialDeriv 1 m) x ⬝ᵥ partialDeriv i m x)
-        + 2 * D / M * (planarCurl m x ⬝ᵥ partialDeriv i m x) := hL2.add hC2
-    have h123 : Integrable fun x => 2 * A / M
-        * (partialDeriv 0 (partialDeriv 0 m) x ⬝ᵥ partialDeriv i m x
-          + partialDeriv 1 (partialDeriv 1 m) x ⬝ᵥ partialDeriv i m x)
-        + 2 * D / M * (planarCurl m x ⬝ᵥ partialDeriv i m x)
-        + momentField M V (m x) ⬝ᵥ partialDeriv i m x := h12.add hW
-    simp only [e]
-    rw [integral_add h123 hB, integral_add h12 hW, integral_add hL2 hC2, integral_const_mul,
-      integral_const_mul, integral_add (hL 0) (hL 1), integral_laplacian_dot hm hR,
-      integral_laplacian_dot hm hR, integral_curl_dot hm hR,
-      integral_momentField_dot hM hV hm1 hR, drivingForce]
-    ring
+    rw [hm0, zero_smul, sub_zero, Pi.zero_apply, Pi.zero_apply] at hg
+    exact rigid_texture_projected hm1 h1 hw hg i
   have hrhs : ∀ i, ∫ x, (-γ * (textureField A D M V b m x ⬝ᵥ partialDeriv i m x)
         - α * (v 0 * (partialDeriv i m x ⬝ᵥ partialDeriv 0 m x)
           + v 1 * (partialDeriv i m x ⬝ᵥ partialDeriv 1 m x)))
@@ -284,26 +312,16 @@ theorem thiele_equation {γ α A D M : ℝ} {V : (Fin 3 → ℝ) → ℝ} {b : (
         - α * (dissipationTensor m i 0 * v 0 + dissipationTensor m i 1 * v 1) := by
     intro i
     have hD : ∀ j, Integrable fun x => partialDeriv i m x ⬝ᵥ partialDeriv j m x := fun j =>
-      hint (hdc i) (hdc j) fun x hx => hzero x hx j
-    have hT : Integrable fun x => textureField A D M V b m x ⬝ᵥ partialDeriv i m x := by
-      refine hint ?_ (hdc i) fun x hx => hzero x hx i
-      have h0 := hdc 0
-      have h1' := hdc 1
-      have hcurl : Continuous (planarCurl m) := by
-        refine continuous_pi fun k => ?_
-        fin_cases k <;> simp only [planarCurl, Fin.reduceFinMk, cons_val] <;> fun_prop
-      have hW : Continuous fun x => momentField M V (m x) := continuous_pi fun k =>
-        ((continuous_partialDeriv hV).comp hm.continuous).neg.div_const M
-      have h00 := hddc 0
-      have h11 := hddc 1
-      unfold textureField
-      fun_prop
+      integrable_dot_of_far (hdc i) (hdc j) fun x hx => hzero x hx j
+    have hT : Integrable fun x => textureField A D M V b m x ⬝ᵥ partialDeriv i m x :=
+      integrable_dot_of_far (continuous_textureField hV hb hm) (hdc i) fun x hx => hzero x hx i
     have hD2 : Integrable fun x => α * (v 0 * (partialDeriv i m x ⬝ᵥ partialDeriv 0 m x)
         + v 1 * (partialDeriv i m x ⬝ᵥ partialDeriv 1 m x)) :=
       (((hD 0).const_mul _).add ((hD 1).const_mul _)).const_mul _
     rw [integral_sub (hT.const_mul _) hD2, integral_const_mul, integral_const_mul,
       integral_add ((hD 0).const_mul _) ((hD 1).const_mul _), integral_const_mul,
-      integral_const_mul, hfield, dissipationTensor, dissipationTensor]
+      integral_const_mul, integral_textureField_dot hM hV hb hm hR, drivingForce, dissipationTensor,
+      dissipationTensor]
     ring
   -- the left sides are the charge
   have hρ : ∫ x, chargeDensity m x = 4 * π * charge m := by
@@ -312,13 +330,13 @@ theorem thiele_equation {γ α A D M : ℝ} {V : (Fin 3 → ℝ) → ℝ} {b : (
   have hl0 : ∀ x, -(v 0 * (partialDeriv 0 m x ⬝ᵥ (m x ⨯₃ partialDeriv 0 m x))
       + v 1 * (partialDeriv 1 m x ⬝ᵥ (m x ⨯₃ partialDeriv 0 m x)))
       = -(v 1) * chargeDensity m x := fun x => by
-    rw [chargeDensity]
+    rw [chargeDensity, areaDensity]
     simp only [cross_apply, dotProduct, Fin.sum_univ_three, cons_val]
     ring
   have hl1 : ∀ x, -(v 0 * (partialDeriv 0 m x ⬝ᵥ (m x ⨯₃ partialDeriv 1 m x))
       + v 1 * (partialDeriv 1 m x ⬝ᵥ (m x ⨯₃ partialDeriv 1 m x)))
       = v 0 * chargeDensity m x := fun x => by
-    rw [chargeDensity]
+    rw [chargeDensity, areaDensity]
     simp only [cross_apply, dotProduct, Fin.sum_univ_three, cons_val]
     ring
   have h0 := hrhs 0

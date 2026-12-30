@@ -48,49 +48,51 @@ variable {ħ M : ℝ} {τ : ℝ → ℝ}
 noncomputable def freeTransport (ħ M : ℝ) (τ : ℝ → ℝ) (E : ℝ) : ℝ :=
   √(2 * M * E) ^ 3 * τ E / (3 * π ^ 2 * M * ħ ^ 3)
 
-/-- **The transport function of free electrons**. -/
-theorem isTransportFunction_free (hM : 0 < M) (hħ : 0 < ħ) (hτm : Measurable τ)
-    (hτ : ∀ E, 0 ≤ τ E) :
-    IsTransportFunction (stateMeasure Vec3 3) (fun k => ħ ^ 2 * ‖k‖ ^ 2 / (2 * M))
-      (fun k => ħ * k 0 / M) τ (freeTransport ħ M τ) := by
-  have m0 : Measurable fun k : Vec3 => k 0 := by fun_prop
+/-- The states of free electrons with energies in `s`, weighted with twice the square of the
+velocity and with the relaxation time, as an integral over the wave number. -/
+private theorem map_stateMeasure_free_apply (hτm : Measurable τ) (hτ : ∀ E, 0 ≤ τ E) {s : Set ℝ}
+    (hs : MeasurableSet s) :
+    (((stateMeasure Vec3 3).withDensity fun k =>
+        ENNReal.ofReal (2 * (ħ * k 0 / M) ^ 2 * τ (ħ ^ 2 * ‖k‖ ^ 2 / (2 * M)))).map
+        fun k => ħ ^ 2 * ‖k‖ ^ 2 / (2 * M)) s
+      = ENNReal.ofReal ((2 * π) ^ 3)⁻¹ * (ENNReal.ofReal (4 * π / 3)
+        * ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ 4)
+          * (s.indicator 1 (ħ ^ 2 * r ^ 2 / (2 * M))
+            * ENNReal.ofReal (2 * (ħ / M) ^ 2 * τ (ħ ^ 2 * r ^ 2 / (2 * M))))) := by
   have mε : Measurable fun k : Vec3 => ħ ^ 2 * ‖k‖ ^ 2 / (2 * M) := by fun_prop
-  have mS : Measurable (freeTransport ħ M τ) := by
-    unfold freeTransport
-    fun_prop
-  refine ⟨mε, by fun_prop, hτm, hτ, mS, fun E => ?_, ?_⟩
-  · exact div_nonneg (mul_nonneg (by positivity) (hτ E)) (by positivity)
-  refine Measure.ext fun s hs => ?_
   set band : ℝ → ℝ := fun r => ħ ^ 2 * r ^ 2 / (2 * M) with hband
   set G : ℝ → ℝ≥0∞ := fun r =>
     s.indicator 1 (band r) * ENNReal.ofReal (2 * (ħ / M) ^ 2 * τ (band r)) with hG
   have mb : Measurable band := by fun_prop
   have mG : Measurable G :=
     ((measurable_one.indicator hs).comp mb).mul (by fun_prop)
-  -- the states with energies in `s`
-  have left : (((stateMeasure Vec3 3).withDensity fun k =>
-        ENNReal.ofReal (2 * (ħ * k 0 / M) ^ 2 * τ (ħ ^ 2 * ‖k‖ ^ 2 / (2 * M)))).map
-        fun k => ħ ^ 2 * ‖k‖ ^ 2 / (2 * M)) s
-      = ENNReal.ofReal ((2 * π) ^ 3)⁻¹ * (ENNReal.ofReal (4 * π / 3)
-        * ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ 4) * G r) := by
-    rw [Measure.map_apply mε hs, withDensity_apply _ (mε hs),
-      ← lintegral_indicator (mε hs), stateMeasure, lintegral_smul_measure,
-      ← lintegral_fun_norm_mul_sq_apply mG, smul_eq_mul]
-    congr 1
-    refine lintegral_congr fun k => ?_
-    have e : 2 * (ħ * k 0 / M) ^ 2 * τ (band ‖k‖)
-        = 2 * (ħ / M) ^ 2 * τ (band ‖k‖) * k 0 ^ 2 := by ring
-    have nn : 0 ≤ 2 * (ħ / M) ^ 2 * τ (band ‖k‖) := mul_nonneg (by positivity) (hτ _)
-    by_cases h : band ‖k‖ ∈ s
-    · rw [indicator_of_mem (show k ∈ (fun k : Vec3 => ħ ^ 2 * ‖k‖ ^ 2 / (2 * M)) ⁻¹' s from h),
-        hG]
-      dsimp only
-      rw [indicator_of_mem h, Pi.one_apply, one_mul, ← ENNReal.ofReal_mul nn, ← e]
-    · rw [indicator_of_notMem
-        (show k ∉ (fun k : Vec3 => ħ ^ 2 * ‖k‖ ^ 2 / (2 * M)) ⁻¹' s from h), hG]
-      dsimp only
-      rw [indicator_of_notMem h, zero_mul, zero_mul]
-  -- the change of variables from the wave number to the energy
+  rw [Measure.map_apply mε hs, withDensity_apply _ (mε hs),
+    ← lintegral_indicator (mε hs), stateMeasure, lintegral_smul_measure,
+    ← lintegral_fun_norm_mul_sq_apply mG, smul_eq_mul]
+  congr 1
+  refine lintegral_congr fun k => ?_
+  have e : 2 * (ħ * k 0 / M) ^ 2 * τ (band ‖k‖)
+      = 2 * (ħ / M) ^ 2 * τ (band ‖k‖) * k 0 ^ 2 := by ring
+  have nn : 0 ≤ 2 * (ħ / M) ^ 2 * τ (band ‖k‖) := mul_nonneg (by positivity) (hτ _)
+  by_cases h : band ‖k‖ ∈ s
+  · rw [indicator_of_mem (show k ∈ (fun k : Vec3 => ħ ^ 2 * ‖k‖ ^ 2 / (2 * M)) ⁻¹' s from h),
+      hG]
+    dsimp only
+    rw [indicator_of_mem h, Pi.one_apply, one_mul, ← ENNReal.ofReal_mul nn, ← e]
+  · rw [indicator_of_notMem
+      (show k ∉ (fun k : Vec3 => ħ ^ 2 * ‖k‖ ^ 2 / (2 * M)) ⁻¹' s from h), hG]
+    dsimp only
+    rw [indicator_of_notMem h, zero_mul, zero_mul]
+
+/-- The same states, from the transport function: the change of variables from the wave number
+to the energy. -/
+private theorem withDensity_freeTransport_apply (hM : 0 < M) (hħ : 0 < ħ) {s : Set ℝ}
+    (hs : MeasurableSet s) :
+    (volume.withDensity fun E => ENNReal.ofReal (freeTransport ħ M τ E)) s
+      = ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal |ħ ^ 2 * r / M|
+        * (s.indicator 1 (ħ ^ 2 * r ^ 2 / (2 * M))
+          * ENNReal.ofReal (freeTransport ħ M τ (ħ ^ 2 * r ^ 2 / (2 * M)))) := by
+  set band : ℝ → ℝ := fun r => ħ ^ 2 * r ^ 2 / (2 * M) with hband
   have image : band '' Ioi 0 = Ioi 0 := by
     ext E
     constructor
@@ -115,28 +117,41 @@ theorem isTransportFunction_free (hM : 0 < M) (hħ : 0 < ħ) (hτm : Measurable 
     dsimp only at h
     rw [div_left_inj₀ (by positivity), mul_right_inj' (by positivity)] at h
     exact (sq_eq_sq₀ ha.le hb.le).1 h
-  have right : (volume.withDensity fun E => ENNReal.ofReal (freeTransport ħ M τ E)) s
-      = ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal |ħ ^ 2 * r / M|
-        * (s.indicator 1 (band r) * ENNReal.ofReal (freeTransport ħ M τ (band r))) := by
-    have zero : ∫⁻ E, s.indicator (fun E => ENNReal.ofReal (freeTransport ħ M τ E)) E
-        = ∫⁻ E in Ioi (0 : ℝ),
-          s.indicator 1 E * ENNReal.ofReal (freeTransport ħ M τ E) := by
-      rw [← lintegral_indicator measurableSet_Ioi]
-      refine lintegral_congr fun E => ?_
-      by_cases hE : E ∈ Ioi (0 : ℝ)
-      · rw [indicator_of_mem hE]
-        by_cases h : E ∈ s <;> simp [h]
-      · have : freeTransport ħ M τ E = 0 := by
-          have : 2 * M * E ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (by positivity) (not_lt.1 hE)
-          rw [freeTransport, sqrt_eq_zero'.2 this]
-          simp
-        rw [indicator_of_notMem hE]
-        by_cases h : E ∈ s <;> simp [h, this]
-    rw [withDensity_apply _ hs, ← lintegral_indicator hs, zero]
-    conv_lhs => rw [← image]
-    exact lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioi deriv inj _
-  rw [left, right, ← mul_assoc, ← lintegral_const_mul _ (by fun_prop)]
+  have zero : ∫⁻ E, s.indicator (fun E => ENNReal.ofReal (freeTransport ħ M τ E)) E
+      = ∫⁻ E in Ioi (0 : ℝ),
+        s.indicator 1 E * ENNReal.ofReal (freeTransport ħ M τ E) := by
+    rw [← lintegral_indicator measurableSet_Ioi]
+    refine lintegral_congr fun E => ?_
+    by_cases hE : E ∈ Ioi (0 : ℝ)
+    · rw [indicator_of_mem hE]
+      by_cases h : E ∈ s <;> simp [h]
+    · have : freeTransport ħ M τ E = 0 := by
+        have : 2 * M * E ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (by positivity) (not_lt.1 hE)
+        rw [freeTransport, sqrt_eq_zero'.2 this]
+        simp
+      rw [indicator_of_notMem hE]
+      by_cases h : E ∈ s <;> simp [h, this]
+  rw [withDensity_apply _ hs, ← lintegral_indicator hs, zero]
+  conv_lhs => rw [← image]
+  exact lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioi deriv inj _
+
+/-- **The transport function of free electrons**. -/
+theorem isTransportFunction_free (hM : 0 < M) (hħ : 0 < ħ) (hτm : Measurable τ)
+    (hτ : ∀ E, 0 ≤ τ E) :
+    IsTransportFunction (stateMeasure Vec3 3) (fun k => ħ ^ 2 * ‖k‖ ^ 2 / (2 * M))
+      (fun k => ħ * k 0 / M) τ (freeTransport ħ M τ) := by
+  have m0 : Measurable fun k : Vec3 => k 0 := by fun_prop
+  have mε : Measurable fun k : Vec3 => ħ ^ 2 * ‖k‖ ^ 2 / (2 * M) := by fun_prop
+  have mS : Measurable (freeTransport ħ M τ) := by
+    unfold freeTransport
+    fun_prop
+  refine ⟨mε, by fun_prop, hτm, hτ, mS, fun E => ?_, ?_⟩
+  · exact div_nonneg (mul_nonneg (by positivity) (hτ E)) (by positivity)
+  refine Measure.ext fun s hs => ?_
+  rw [map_stateMeasure_free_apply hτm hτ hs, withDensity_freeTransport_apply hM hħ hs, ← mul_assoc,
+    ← lintegral_const_mul _ (by fun_prop)]
   refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) => ?_
+  set band : ℝ → ℝ := fun r => ħ ^ 2 * r ^ 2 / (2 * M) with hband
   have root : √(2 * M * band r) = ħ * r := by
     have e : 2 * M * band r = (ħ * r) ^ 2 := by
       rw [hband]
@@ -150,8 +165,7 @@ theorem isTransportFunction_free (hM : 0 < M) (hħ : 0 < ħ) (hτm : Measurable 
   have c0 : (0 : ℝ) ≤ ((2 * π) ^ 3)⁻¹ := by positivity
   have c1 : (0 : ℝ) ≤ 4 * π / 3 := by positivity
   have d0 : 0 ≤ ħ ^ 2 * r / M := by positivity
-  rw [hG, abs_of_nonneg d0]
-  dsimp only
+  rw [abs_of_nonneg d0]
   rw [mul_left_comm (ENNReal.ofReal (r ^ 4)), mul_left_comm (ENNReal.ofReal _ * _),
     mul_left_comm (ENNReal.ofReal (ħ ^ 2 * r / M))]
   congr 1

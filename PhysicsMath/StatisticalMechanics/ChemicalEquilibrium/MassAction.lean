@@ -16,7 +16,7 @@ The free energy at temperature `T` is
 number is negative it is strictly convex and has exactly one minimum, which lies in the interior
 and is the only point with `∏ n i ^ ν i = K(T)`, `n i = N i/V`; equivalently `∑ ν i μ i = 0`.
 
-Units with `k_B = 1`.
+Units with `k_B = 1`. `VantHoff.lean` treats the dependence on the temperature.
 
 ## Physical assumptions
 - Equilibrium at fixed temperature and volume is the minimum of the free energy
@@ -37,8 +37,6 @@ approximation `log N! = N log N - N`. One reaction, ideal gases.
 - `particleCount_pos_of_isMinOn`: the minimum is in the interior
 - `reactionQuotient_eq_massActionConstant_iff`: the **law of mass action**
 - `sum_mul_chemicalPotential_eq_zero_iff`: `∑ ν i μ i = 0`
-- `hasDerivAt_log_massActionConstant`: **van 't Hoff's equation** `d log K/dT = ΔU/T²`
-- `extent_lt_extent_of_heating`
 
 ## Not covered
 Several reactions, interacting species, the approach to equilibrium.
@@ -176,6 +174,52 @@ theorem hasDerivAt_mixtureFreeEnergy (hc : ∀ i, 0 < c i) (hV : 0 < V)
   field_simp
   ring
 
+/-- On the way from `ξ` to an extent `m` at which all species are present the derivative of the
+free energy tends to `-∞` at the start if a species is absent at `ξ`. -/
+private theorem tendsto_slope_atBot (hc : ∀ i, 0 < c i) (hT : 0 < T) (hV : 0 < V) {m : ℝ}
+    (hξ : ξ ∈ extentSet N0 ν) (hm : ∀ k, 0 < particleCount N0 ν k m) {i : ι}
+    (hi0 : particleCount N0 ν i ξ = 0) :
+    Tendsto (fun t => ∑ k, (particleCount N0 ν k m - particleCount N0 ν k ξ)
+      * chemicalPotential N0 c ε ν T V k ((1 - t) * ξ + t * m)) (𝓝[>] 0) atBot := by
+  set f : ι → ℝ → ℝ := fun k t => (particleCount N0 ν k m - particleCount N0 ν k ξ)
+    * chemicalPotential N0 c ε ν T V k ((1 - t) * ξ + t * m) with hf
+  have htend : ∀ k, Tendsto (fun t => particleCount N0 ν k ((1 - t) * ξ + t * m) * c k / V)
+      (𝓝[>] 0) (𝓝 (particleCount N0 ν k ξ * c k / V)) := fun k => by
+    have h : Continuous fun t => particleCount N0 ν k ((1 - t) * ξ + t * m) * c k / V := by
+      unfold particleCount
+      fun_prop
+    have h0 := (h.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
+    simpa using h0
+  have hbot : ∀ k, particleCount N0 ν k ξ = 0 → Tendsto (f k) (𝓝[>] 0) atBot := fun k hk => by
+    have h1 : Tendsto (fun t => particleCount N0 ν k ((1 - t) * ξ + t * m) * c k / V)
+        (𝓝[>] 0) (𝓝[>] 0) := by
+      refine tendsto_nhdsWithin_iff.2 ⟨by simpa [hk] using htend k, ?_⟩
+      filter_upwards [Ioo_mem_nhdsGT one_pos] with t ht
+      refine div_pos (mul_pos ?_ (hc k)) hV
+      rw [particleCount_combo N0 ν k (sub_add_cancel 1 t), hk, mul_zero, zero_add]
+      exact mul_pos ht.1 (hm k)
+    simp only [hf, hk, sub_zero]
+    exact (tendsto_atBot_add_const_right _ (ε k)
+      ((tendsto_log_nhdsGT_zero.comp h1).const_mul_atBot hT)).const_mul_atBot (hm k)
+  have hle : ∀ k, ∃ C, ∀ᶠ t in 𝓝[>] (0 : ℝ), f k t ≤ C := fun k => by
+    by_cases hk : particleCount N0 ν k ξ = 0
+    · exact ⟨0, (hbot k hk).eventually_le_atBot 0⟩
+    have h0 : particleCount N0 ν k ξ * c k / V ≠ 0 :=
+      (div_pos (mul_pos (lt_of_le_of_ne (hξ k) (Ne.symm hk)) (hc k)) hV).ne'
+    have h : Tendsto (f k) (𝓝[>] 0) (𝓝 ((particleCount N0 ν k m - particleCount N0 ν k ξ)
+        * (T * log (particleCount N0 ν k ξ * c k / V) + ε k))) :=
+      ((((htend k).log h0).const_mul T).add_const _).const_mul _
+    exact ⟨_, h.eventually_le_const (lt_add_one _)⟩
+  choose C hC using hle
+  classical
+  refine tendsto_atBot_mono' _ ?_
+    (tendsto_atBot_add_const_right _ (∑ k ∈ Finset.univ.erase i, C k) (hbot i hi0))
+  filter_upwards [eventually_all.2 hC] with t ht
+  have hsum := Finset.add_sum_erase Finset.univ (fun k => f k t) (Finset.mem_univ i)
+  simp only [hf] at hsum ht ⊢
+  rw [← hsum]
+  exact add_le_add le_rfl (Finset.sum_le_sum fun k _ => ht k)
+
 /-- **The minimum lies in the interior**: if the reaction can proceed at all, every species is
 present in equilibrium. -/
 theorem particleCount_pos_of_isMinOn (hc : ∀ i, 0 < c i) (hν : ∀ i, ν i ≠ 0) (hT : 0 < T)
@@ -216,65 +260,7 @@ theorem particleCount_pos_of_isMinOn (hc : ∀ i, 0 < c i) (hν : ∀ i, ν i �
     simp only [particleCount]
     ring
   -- its derivative tends to `-∞` at the start
-  have htend : ∀ k, Tendsto (fun t => particleCount N0 ν k (γ t) * c k / V) (𝓝[>] 0)
-      (𝓝 (particleCount N0 ν k ξ * c k / V)) := fun k => by
-    have h : Continuous fun t => particleCount N0 ν k (γ t) * c k / V := by
-      unfold particleCount
-      fun_prop
-    have h0 := (h.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
-    simpa [hγ] using h0
-  have hbot : ∀ k, particleCount N0 ν k ξ = 0 → Tendsto (fun t =>
-      (particleCount N0 ν k m - particleCount N0 ν k ξ)
-        * chemicalPotential N0 c ε ν T V k (γ t)) (𝓝[>] 0) atBot := fun k hk => by
-    rw [hk, sub_zero]
-    have h1 : Tendsto (fun t => particleCount N0 ν k (γ t) * c k / V) (𝓝[>] 0) (𝓝[>] 0) := by
-      refine tendsto_nhdsWithin_iff.2 ⟨by simpa [hk] using htend k, ?_⟩
-      filter_upwards [Ioo_mem_nhdsGT one_pos] with t ht
-      exact div_pos (mul_pos (hpos t ht k) (hc k)) hV
-    exact (tendsto_atBot_add_const_right _ (ε k)
-      ((tendsto_log_nhdsGT_zero.comp h1).const_mul_atBot hT)).const_mul_atBot (hmpos k)
-  classical
-  have hD0 : Tendsto D (𝓝[>] 0) atBot := by
-    set f : ι → ℝ → ℝ := fun k t => (particleCount N0 ν k m - particleCount N0 ν k ξ)
-      * chemicalPotential N0 c ε ν T V k (γ t) with hf
-    set g : ι → ℝ → ℝ := fun k t => if particleCount N0 ν k ξ = 0 then 0 else f k t with hg
-    have hg' : ∀ k, ∃ l, Tendsto (g k) (𝓝[>] 0) (𝓝 l) := fun k => by
-      by_cases hk : particleCount N0 ν k ξ = 0
-      · exact ⟨0, by simp [hg, hk]⟩
-      have h0 : particleCount N0 ν k ξ * c k / V ≠ 0 :=
-        (div_pos (mul_pos (lt_of_le_of_ne (hξ k) (Ne.symm hk)) (hc k)) hV).ne'
-      refine ⟨(particleCount N0 ν k m - particleCount N0 ν k ξ)
-        * (T * log (particleCount N0 ν k ξ * c k / V) + ε k), ?_⟩
-      simp only [hg, hk, ite_false, hf, chemicalPotential]
-      exact ((((htend k).log h0).const_mul T).add_const _).const_mul _
-    choose l hl using hg'
-    have hsum : Tendsto (fun t => f i t + ∑ k, g k t) (𝓝[>] 0) atBot :=
-      (hbot i hi0).atBot_add (tendsto_finsetSum _ fun k _ => hl k)
-    refine tendsto_atBot.2 fun b => ?_
-    have hfin : ∀ᶠ t in 𝓝[>] (0 : ℝ), D t ≤ f i t + ∑ k, g k t := ?_
-    · filter_upwards [hfin, tendsto_atBot.1 hsum b] with t h1 h2 using h1.trans h2
-    have hle : ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ k, particleCount N0 ν k ξ = 0 → f k t ≤ 0 := by
-      refine eventually_all.2 fun k => ?_
-      by_cases hk : particleCount N0 ν k ξ = 0
-      · exact ((hbot k hk).eventually_le_atBot 0).mono fun t ht _ => ht
-      · exact Eventually.of_forall fun t h => absurd h hk
-    filter_upwards [hle] with t ht
-    have h1 : D t = ∑ k, f k t := by simp only [hD, hf]
-    have h2 : ∀ k, f k t - g k t ≤ if k = i then f i t else 0 := fun k => by
-      by_cases hk : particleCount N0 ν k ξ = 0
-      · have h3 : g k t = 0 := by simp [hg, hk]
-        rw [h3, sub_zero]
-        split_ifs with h
-        · rw [h]
-        · exact ht k hk
-      · have h3 : g k t = f k t := by simp [hg, hk]
-        have h4 : k ≠ i := fun h => hk (h ▸ hi0)
-        rw [h3, sub_self, ite_eq_right h4]
-    have h5 := Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) => h2 k
-    rw [Finset.sum_sub_distrib, Finset.sum_ite_eq' Finset.univ i,
-      ite_eq_left (Finset.mem_univ i)] at h5
-    rw [h1]
-    linarith
+  have hD0 : Tendsto D (𝓝[>] 0) atBot := tendsto_slope_atBot hc hT hV hξ hmpos hi0
   obtain ⟨δ, hδ, hneg⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 (hD0.eventually_lt_atBot 0)
   have hδ0 : (0 : ℝ) < δ := hδ
   set τ := min δ 1 / 2 with hτ
@@ -343,10 +329,14 @@ theorem sum_mul_chemicalPotential_eq_zero_iff (hc : ∀ i, 0 < c i) (hT : 0 < T)
 /-- **The law of mass action**: the free energy is smallest at exactly the extent at which
 `∏ n i ^ ν i = K(T)`. -/
 theorem reactionQuotient_eq_massActionConstant_iff (hc : ∀ i, 0 < c i) (hν : ∀ i, ν i ≠ 0)
-    [Nonempty ι] (hT : 0 < T) (hV : 0 < V) (hnt : (extentSet N0 ν).Nontrivial)
+    (hT : 0 < T) (hV : 0 < V) (hnt : (extentSet N0 ν).Nontrivial)
     (hξ : ξ ∈ extentSet N0 ν) :
     reactionQuotient N0 ν V ξ = massActionConstant c ε ν T
       ↔ IsMinOn (mixtureFreeEnergy N0 c ε ν T V) (extentSet N0 ν) ξ := by
+  -- without species both sides hold
+  rcases isEmpty_or_nonempty ι with h | h
+  · refine iff_of_true (by simp [reactionQuotient, massActionConstant]) (isMinOn_iff.2 ?_)
+    exact fun y _ => by simp [mixtureFreeEnergy]
   constructor
   · intro h
     have hpos : ∀ i, 0 < particleCount N0 ν i ξ := fun i => by
@@ -415,85 +405,5 @@ theorem strictMonoOn_reactionQuotient [Nonempty ι] (hν : ∀ i, ν i ≠ 0) (h
   refine (log_lt_log_iff (hq x hx) (hq y hy)).1 ?_
   rw [hlog x hx, hlog y hy]
   exact hmono hx hy hxy
-
-/-! ### The dependence on the temperature -/
-
-/-- `c = λ³/g` for particles of mass `M i` with `g i` internal states: the volume per state at the
-temperature `T`. -/
-noncomputable def stateVolume (M g : ι → ℝ) (h T : ℝ) (i : ι) : ℝ :=
-  thermalWavelength (M i) h T⁻¹ ^ 3 / g i
-
-omit [Fintype ι] in
-theorem stateVolume_pos {M g : ι → ℝ} {h : ℝ} (hM : ∀ i, 0 < M i) (hg : ∀ i, 0 < g i)
-    (hh : 0 < h) (hT : 0 < T) (i : ι) : 0 < stateVolume M g h T i :=
-  div_pos (pow_pos (thermalWavelength_pos (hM i) hh (inv_pos.2 hT)) 3) (hg i)
-
-/-- **Van 't Hoff's equation**: `d log K/dT = ΔU/T²` with `ΔU = ∑ ν i (ε i + 3T/2)`. -/
-theorem hasDerivAt_log_massActionConstant {M g : ι → ℝ} {h : ℝ} (hM : ∀ i, 0 < M i)
-    (hg : ∀ i, 0 < g i) (hh : 0 < h) (hT : 0 < T) :
-    HasDerivAt (fun τ => log (massActionConstant (stateVolume M g h τ) ε ν τ))
-      ((∑ i, ν i * (ε i + 3 / 2 * T)) / T ^ 2) T := by
-  set A : ℝ := ∑ i, ν i * (log (g i) - 3 * log h + 3 / 2 * log (2 * π * M i)) with hA
-  set B : ℝ := ∑ i, (ν i : ℝ) with hB
-  set E : ℝ := ∑ i, ν i * ε i with hE
-  have key : ∀ τ, 0 < τ → log (massActionConstant (stateVolume M g h τ) ε ν τ)
-      = A + 3 / 2 * B * log τ - E / τ := fun τ hτ => by
-    have hc := stateVolume_pos hM hg hh hτ
-    rw [massActionConstant,
-      log_mul (Finset.prod_pos fun i _ => zpow_pos (inv_pos.2 (hc i)) _).ne' (exp_ne_zero _),
-      log_exp, log_prod fun i _ => (zpow_pos (inv_pos.2 (hc i)) _).ne']
-    have h1 : ∀ i, log ((stateVolume M g h τ i)⁻¹ ^ ν i)
-        = ν i * (log (g i) - 3 * log h + 3 / 2 * log (2 * π * M i))
-          + 3 / 2 * (ν i) * log τ := fun i => by
-      have h2 : 0 < 2 * π * M i * τ := by
-        have := hM i
-        positivity
-      have hl := thermalWavelength_pos (hM i) hh (inv_pos.2 hτ)
-      have h3 : log (thermalWavelength (M i) h τ⁻¹)
-          = log h - (log (2 * π * M i) + log τ) / 2 := by
-        rw [thermalWavelength, div_inv_eq_mul, log_div hh.ne' (sqrt_pos.mpr h2).ne',
-          log_sqrt h2.le, log_mul (by have := hM i; positivity) hτ.ne']
-      rw [log_zpow, stateVolume, inv_div, log_div (hg i).ne' (pow_ne_zero 3 hl.ne'), log_pow, h3]
-      push_cast
-      ring
-    simp only [h1, Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.mul_sum, ← hA, ← hB, ← hE]
-    ring
-  have hd := (((hasDerivAt_log hT.ne').const_mul (3 / 2 * B)).const_add A).sub
-    ((hasDerivAt_const T E).fun_div (hasDerivAt_id T) hT.ne')
-  refine (hd.congr_of_eventuallyEq ?_).congr_deriv ?_
-  · filter_upwards [Ioi_mem_nhds hT] with τ hτ
-    rw [key τ hτ, Pi.sub_apply, id_eq]
-  · have h1 : ∑ i, (ν i : ℝ) * (ε i + 3 / 2 * T) = E + 3 / 2 * T * B := by
-      rw [hE, hB, Finset.mul_sum, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun i _ => by ring
-    rw [h1, id_eq]
-    have := hT.ne'
-    field_simp
-    ring
-
-/-- **Heating favours the side with more energy**: if `ΔU = ∑ ν i (ε i + 3T/2) > 0` between two
-temperatures, the equilibrium extent is larger at the higher one. -/
-theorem extent_lt_extent_of_heating [Nonempty ι] {M g : ι → ℝ} {h T₁ T₂ ξ₁ ξ₂ : ℝ}
-    (hM : ∀ i, 0 < M i) (hg : ∀ i, 0 < g i) (hh : 0 < h) (hν : ∀ i, ν i ≠ 0) (hV : 0 < V)
-    (hT₁ : 0 < T₁) (hT : T₁ < T₂) (hU : ∀ T ∈ Icc T₁ T₂, 0 < ∑ i, ν i * (ε i + 3 / 2 * T))
-    (h₁ : ∀ i, 0 < particleCount N0 ν i ξ₁) (h₂ : ∀ i, 0 < particleCount N0 ν i ξ₂)
-    (hK₁ : reactionQuotient N0 ν V ξ₁ = massActionConstant (stateVolume M g h T₁) ε ν T₁)
-    (hK₂ : reactionQuotient N0 ν V ξ₂ = massActionConstant (stateVolume M g h T₂) ε ν T₂) :
-    ξ₁ < ξ₂ := by
-  have hpos : ∀ τ ∈ Icc T₁ T₂, 0 < τ := fun τ hτ => hT₁.trans_le hτ.1
-  have hmono : StrictMonoOn (fun τ => log (massActionConstant (stateVolume M g h τ) ε ν τ))
-      (Icc T₁ T₂) := by
-    refine strictMonoOn_of_hasDerivWithinAt_pos
-      (f' := fun τ => (∑ i, ν i * (ε i + 3 / 2 * τ)) / τ ^ 2) (convex_Icc _ _)
-      (fun τ hτ => (hasDerivAt_log_massActionConstant hM hg hh
-        (hpos τ hτ)).continuousAt.continuousWithinAt)
-      (fun τ hτ => (hasDerivAt_log_massActionConstant hM hg hh
-        (hpos τ (interior_subset hτ))).hasDerivWithinAt) fun τ hτ => ?_
-    exact div_pos (hU τ (interior_subset hτ)) (pow_pos (hpos τ (interior_subset hτ)) 2)
-  have h := hmono (left_mem_Icc.2 hT.le) (right_mem_Icc.2 hT.le) hT
-  have hK := (log_lt_log_iff (massActionConstant_pos (stateVolume_pos hM hg hh hT₁))
-    (massActionConstant_pos (stateVolume_pos hM hg hh (hT₁.trans hT)))).1 h
-  rw [← hK₁, ← hK₂] at hK
-  exact (strictMonoOn_reactionQuotient hν hV).lt_iff_lt h₁ h₂ |>.1 hK
 
 end PhysicsMath.StatisticalMechanics.ChemicalEquilibrium

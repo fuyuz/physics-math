@@ -196,6 +196,60 @@ theorem IsDepletionSolution.field_sq (h : IsDepletionSolution e ϵ Na Nd xp xn V
   rw [d, e2, mul_pow, div_pow (Nd * (xp + xn)), mul_pow Nd, w]
   field_simp
 
+/-- The derivative of the potential of the depletion layer with the edges `-x_p` and `x_n`: it
+rises linearly on the p side and falls linearly on the n side. -/
+private noncomputable def depletionField (e ϵ Na Nd xp xn x : ℝ) : ℝ :=
+  if x ≤ 0 then e * Na / ϵ * max 0 (x + xp) else e * Nd / ϵ * max 0 (xn - x)
+
+/-- For a neutral layer the two sides of the field join continuously. -/
+private theorem continuous_depletionField (xp0 : 0 ≤ xp) (xn0 : 0 ≤ xn)
+    (neutral : Na * xp = Nd * xn) : Continuous (depletionField e ϵ Na Nd xp xn) := by
+  refine Continuous.if_le (by fun_prop) (by fun_prop) continuous_id continuous_const fun x hx => ?_
+  rw [hx, zero_add, sub_zero, max_eq_right xp0, max_eq_right xn0]
+  linear_combination e / ϵ * neutral
+
+/-- Away from the edges and the junction the field obeys Gauss's law. -/
+private theorem hasDerivAt_neg_depletionField {x : ℝ} (hx : x ∉ ({-xp, 0, xn} : Set ℝ)) :
+    HasDerivAt (fun y => -depletionField e ϵ Na Nd xp xn y)
+      (depletionCharge e Na Nd xp xn x / ϵ) x := by
+  simp only [mem_insert_iff, mem_singleton_iff, not_or] at hx
+  obtain ⟨h1, h2, h3⟩ := hx
+  have linear : ∀ c d : ℝ, (∀ᶠ y in 𝓝 x, -depletionField e ϵ Na Nd xp xn y = c * y + d) →
+      HasDerivAt (fun y => -depletionField e ϵ Na Nd xp xn y) c x := by
+    intro c d hG
+    have := ((hasDerivAt_id x).const_mul c).add_const d
+    rw [mul_one] at this
+    exact this.congr_of_eventuallyEq hG
+  rcases Ne.lt_or_gt h2 with h2 | h2
+  · rw [depletionCharge, ite_eq_left h2.le]
+    rcases Ne.lt_or_gt h1 with h1 | h1
+    · rw [ite_eq_right (not_lt.2 h1.le), zero_div]
+      refine linear 0 0 ?_
+      filter_upwards [Iio_mem_nhds h1, Iio_mem_nhds h2] with y hy hy0
+      have : y + xp ≤ 0 := by linarith [show y < -xp from hy]
+      simp only [depletionField, ite_eq_left (le_of_lt (show y < 0 from hy0)), max_eq_left this]
+      ring
+    · rw [ite_eq_left h1, neg_div]
+      refine linear _ (-(e * Na / ϵ) * xp) ?_
+      filter_upwards [Ioi_mem_nhds h1, Iio_mem_nhds h2] with y hy hy0
+      have : 0 ≤ y + xp := by linarith [show -xp < y from hy]
+      simp only [depletionField, ite_eq_left (le_of_lt (show y < 0 from hy0)), max_eq_right this]
+      ring
+  · rw [depletionCharge, ite_eq_right (not_le.2 h2)]
+    rcases Ne.lt_or_gt h3 with h3 | h3
+    · rw [ite_eq_left h3.le]
+      refine linear _ (-(e * Nd / ϵ) * xn) ?_
+      filter_upwards [Ioi_mem_nhds h2, Iio_mem_nhds h3] with y hy hyn
+      have : 0 ≤ xn - y := by linarith [show y < xn from hyn]
+      simp only [depletionField, ite_eq_right (not_le.2 (show 0 < y from hy)), max_eq_right this]
+      ring
+    · rw [ite_eq_right (not_le.2 h3), zero_div]
+      refine linear 0 0 ?_
+      filter_upwards [Ioi_mem_nhds h2, Ioi_mem_nhds h3] with y hy hyn
+      have : xn - y ≤ 0 := by linarith [show xn < y from hyn]
+      simp only [depletionField, ite_eq_right (not_le.2 (show 0 < y from hy)), max_eq_left this]
+      ring
+
 /-- **The depletion layer exists** for every voltage `V ≥ 0`, with `x_p = N_d W/(N_a + N_d)` and
 `x_n = N_a W/(N_a + N_d)`. -/
 theorem exists_isDepletionSolution (he : 0 < e) (hϵ : 0 < ϵ) (hNa : 0 < Na) (hNd : 0 < Nd)
@@ -214,116 +268,43 @@ theorem exists_isDepletionSolution (he : 0 < e) (hϵ : 0 < ϵ) (hNa : 0 < Na) (h
   have neutral : Na * xp = Nd * xn := by
     rw [hxp', hxn]
     ring
-  -- the derivative of the potential
-  set F : ℝ → ℝ := fun x => if x ≤ 0 then e * Na / ϵ * max 0 (x + xp)
-    else e * Nd / ϵ * max 0 (xn - x) with hF
-  have join : e * Na / ϵ * max 0 (0 + xp) = e * Nd / ϵ * max 0 (xn - 0) := by
-    rw [zero_add, sub_zero, max_eq_right xp0, max_eq_right xn0]
-    linear_combination e / ϵ * neutral
-  have cont : Continuous F := by
-    refine Continuous.if_le (by fun_prop) (by fun_prop) continuous_id continuous_const
-      fun x hx => ?_
-    rw [hx]
-    exact join
+  set F := depletionField e ϵ Na Nd xp xn with hF
+  have cont : Continuous F := continuous_depletionField xp0 xn0 neutral
   set φ : ℝ → ℝ := fun x => ∫ t in (0 : ℝ)..x, F t with hφ
   have dφ : ∀ x, HasDerivAt φ (F x) x := fun x => (cont.integral_hasStrictDerivAt 0 x).hasDerivAt
   have deriv_φ : deriv φ = F := funext fun x => (dφ x).deriv
-  have dF : ∀ x, x ∉ ({-xp, 0, xn} : Set ℝ) →
-      HasDerivAt (fun y => -F y) (depletionCharge e Na Nd xp xn x / ϵ) x := by
-    intro x hx
-    simp only [mem_insert_iff, mem_singleton_iff, not_or] at hx
-    obtain ⟨h1, h2, h3⟩ := hx
-    have linear : ∀ (c d : ℝ) (G : ℝ → ℝ), (∀ᶠ y in 𝓝 x, -G y = c * y + d) →
-        HasDerivAt (fun y => -G y) c x := by
-      intro c d G hG
-      have := ((hasDerivAt_id x).const_mul c).add_const d
-      rw [mul_one] at this
-      exact this.congr_of_eventuallyEq hG
-    rcases Ne.lt_or_gt h2 with h2 | h2
-    · rw [depletionCharge, ite_eq_left h2.le]
-      rcases Ne.lt_or_gt h1 with h1 | h1
-      · rw [ite_eq_right (not_lt.2 h1.le), zero_div]
-        refine linear 0 0 F ?_
-        filter_upwards [Iio_mem_nhds h1, Iio_mem_nhds h2] with y hy hy0
-        have : y + xp ≤ 0 := by linarith [show y < -xp from hy]
-        simp only [hF, ite_eq_left (le_of_lt (show y < 0 from hy0)), max_eq_left this]
-        ring
-      · rw [ite_eq_left h1, neg_div]
-        rw [show -(e * Na / ϵ) = -(e * Na / ϵ) from rfl]
-        refine linear _ (-(e * Na / ϵ) * xp) F ?_
-        filter_upwards [Ioi_mem_nhds h1, Iio_mem_nhds h2] with y hy hy0
-        have : 0 ≤ y + xp := by linarith [show -xp < y from hy]
-        simp only [hF, ite_eq_left (le_of_lt (show y < 0 from hy0)), max_eq_right this]
-        ring
-    · rw [depletionCharge, ite_eq_right (not_le.2 h2)]
-      rcases Ne.lt_or_gt h3 with h3 | h3
-      · rw [ite_eq_left h3.le]
-        refine linear _ (-(e * Nd / ϵ) * xn) F ?_
-        filter_upwards [Ioi_mem_nhds h2, Iio_mem_nhds h3] with y hy hyn
-        have : 0 ≤ xn - y := by linarith [show y < xn from hyn]
-        simp only [hF, ite_eq_right (not_le.2 (show 0 < y from hy)), max_eq_right this]
-        ring
-      · rw [ite_eq_right (not_le.2 h3), zero_div]
-        refine linear 0 0 F ?_
-        filter_upwards [Ioi_mem_nhds h2, Ioi_mem_nhds h3] with y hy hyn
-        have : xn - y ≤ 0 := by linarith [show xn < y from hyn]
-        simp only [hF, ite_eq_right (not_le.2 (show 0 < y from hy)), max_eq_left this]
-        ring
-  refine ⟨φ, xp0, xn0, fun x => (dφ x).differentiableAt, fun x y => ?_, ?_, ?_, ?_⟩
-  · rw [deriv_φ]
-    exact (integral_eq_of_hasDerivAt_off_countable (fun y => -F y) _
-      (s := {-xp, 0, xn}) (by simp) cont.neg.continuousOn (fun t ht => dF t ht.2)
-      (intervalIntegrable_depletionCharge _ _ _ _ _ _ _ _)).symm
-  · rw [deriv_φ]
-    simp only [hF, ite_eq_left (neg_nonpos.2 xp0), neg_add_cancel, max_self, mul_zero]
-  · rw [deriv_φ]
-    rcases xn0.lt_or_eq with h | h
-    · simp only [hF, ite_eq_right (not_le.2 h), sub_self, max_self, mul_zero]
-    · have : xp = 0 := by
-        have := neutral
-        rw [← h, mul_zero] at this
-        exact (mul_eq_zero.1 this).resolve_left hNa.ne'
-      simp only [hF, ← h, ite_eq_left (le_refl (0 : ℝ)), this, add_zero, max_self, mul_zero]
-  · have left : φ 0 - φ (-xp) = e * Na / ϵ * (xp ^ 2 / 2) := by
-      have d : ∀ x ∈ uIcc (-xp) 0, HasDerivAt φ (e * Na / ϵ * (x + xp)) x := by
-        intro x hx
-        rw [uIcc_of_le (neg_nonpos.2 xp0)] at hx
-        have : F x = e * Na / ϵ * (x + xp) := by
-          simp only [hF, ite_eq_left hx.2, max_eq_right (show 0 ≤ x + xp by linarith [hx.1])]
-        exact this ▸ dφ x
-      rw [← intervalIntegral.integral_eq_sub_of_hasDerivAt d
-        (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const_mul,
-        intervalIntegral.integral_comp_add_right (fun x => x), integral_id, neg_add_cancel,
-        zero_add]
-      ring
-    have right : φ xn - φ 0 = e * Nd / ϵ * (xn ^ 2 / 2) := by
-      have d : ∀ x ∈ uIcc 0 xn, HasDerivAt φ (e * Nd / ϵ * (xn - x)) x := by
-        intro x hx
-        rw [uIcc_of_le xn0] at hx
-        have : F x = e * Nd / ϵ * (xn - x) := by
-          rcases hx.1.lt_or_eq with h | h
-          · simp only [hF, ite_eq_right (not_le.2 h),
-              max_eq_right (show 0 ≤ xn - x by linarith [hx.2])]
-          · rw [← h]
-            simp only [hF, ite_eq_left (le_refl (0 : ℝ))]
-            rw [join, sub_zero, max_eq_right xn0]
-        exact this ▸ dφ x
-      rw [← intervalIntegral.integral_eq_sub_of_hasDerivAt d
-        (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const_mul,
-        intervalIntegral.integral_comp_sub_left (fun x => x), integral_id, sub_self, sub_zero]
-      ring
-    rw [show φ xn - φ (-xp) = (φ xn - φ 0) + (φ 0 - φ (-xp)) by ring, left, right]
-    have sum : e * Nd / ϵ * (xn ^ 2 / 2) + e * Na / ϵ * (xp ^ 2 / 2)
+  have sol : IsDepletionSolution e ϵ Na Nd xp xn (φ xn - φ (-xp)) φ := by
+    refine ⟨xp0, xn0, fun x => (dφ x).differentiableAt, fun x y => ?_, ?_, ?_, rfl⟩
+    · rw [deriv_φ]
+      exact (integral_eq_of_hasDerivAt_off_countable (fun y => -F y) _
+        (s := {-xp, 0, xn}) (by simp) cont.neg.continuousOn
+        (fun t ht => hasDerivAt_neg_depletionField ht.2)
+        (intervalIntegrable_depletionCharge _ _ _ _ _ _ _ _)).symm
+    · rw [deriv_φ]
+      simp only [hF, depletionField, ite_eq_left (neg_nonpos.2 xp0), neg_add_cancel, max_self,
+        mul_zero]
+    · rw [deriv_φ]
+      rcases xn0.lt_or_eq with h | h
+      · simp only [hF, depletionField, ite_eq_right (not_le.2 h), sub_self, max_self, mul_zero]
+      · have : xp = 0 := by
+          have := neutral
+          rw [← h, mul_zero] at this
+          exact (mul_eq_zero.1 this).resolve_left hNa.ne'
+        simp only [hF, depletionField, ← h, ite_eq_left (le_refl (0 : ℝ)), this, add_zero,
+          max_self, mul_zero]
+  have value : φ xn - φ (-xp) = V := by
+    have : Na + Nd ≠ 0 := by positivity
+    have sum : e * (Na * xp ^ 2 + Nd * xn ^ 2) / (2 * ϵ)
         = e * Na * Nd * W ^ 2 / (2 * ϵ * (Na + Nd)) := by
-      have : Na + Nd ≠ 0 := by positivity
       rw [hxp', hxn]
       field_simp
-    rw [sum, W2]
-    have : Na + Nd ≠ 0 := by positivity
+      ring
+    rw [sol.voltage_eq he.ne' hϵ.ne', sum, W2]
     have := he.ne'
     have := hNa.ne'
     have := hNd.ne'
     field_simp
+  exact ⟨φ, { sol with voltage := value }⟩
 
 /-- **The capacitance of a junction is `ϵ/W`**: the charge `e N_d x_n` per area grows with the
 voltage across the layer by `ϵ/W` per volt. -/

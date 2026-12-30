@@ -158,7 +158,7 @@ private theorem chargeDensity_stereographic_comp (hg : DifferentiableAt â„ g x)
       = 4 * ((partialDeriv 0 g x).re * (partialDeriv 1 g x).im
           - (partialDeriv 0 g x).im * (partialDeriv 1 g x).re)
         / (1 + Complex.normSq (g x)) ^ 2 := by
-  rw [chargeDensity, partialDeriv_stereographic_comp hg.hasFDerivAt,
+  rw [chargeDensity, areaDensity, partialDeriv_stereographic_comp hg.hasFDerivAt,
     partialDeriv_stereographic_comp hg.hasFDerivAt, stereographic_triple]
   rfl
 
@@ -177,7 +177,8 @@ private theorem chargeDensity_inverseStereographic_comp (hg : DifferentiableAt â
   have e : (fun y => inverseStereographic (g y)) = fun y => R (stereographic (g y)) := by
     funext y
     rw [hRv, inverseStereographic]
-  rw [chargeDensity, chargeDensity, e, partialDeriv_clm_comp R hS, partialDeriv_clm_comp R hS,
+  rw [chargeDensity, chargeDensity, areaDensity, areaDensity, e,
+    partialDeriv_clm_comp R hS, partialDeriv_clm_comp R hS,
     hRv, hRv]
   simp only [inverseStereographic, cross_apply, dotProduct, Fin.sum_univ_three, cons_val]
   ring

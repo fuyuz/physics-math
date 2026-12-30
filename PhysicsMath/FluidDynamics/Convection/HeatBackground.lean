@@ -55,6 +55,35 @@ theorem sq_backgroundExcess_le {δ z : ℝ} (hδ : 0 < δ) (h2 : 2 * δ ≤ 1) (
   unfold backgroundExcess
   nlinarith [hz.1, hz.2]
 
+/-- Integration by parts against the excess of the background: its values at the two walls drop
+out. -/
+private theorem integral_backgroundExcess_mul_deriv {F F' : ℝ → ℝ}
+    (hF : ∀ z, HasDerivAt F (F' z) z) (cF' : Continuous F') {δ : ℝ} (hδ : 0 < δ)
+    (h2 : 2 * δ ≤ 1) :
+    ∫ z in (0 : ℝ)..1, backgroundExcess δ z * F' z
+      = ((∫ z in (0 : ℝ)..δ, F z) + ∫ z in (1 - δ)..1, F z) / (2 * δ)
+        - ∫ z in (0 : ℝ)..1, F z := by
+  have cr := continuous_twoLayerRamp 1 δ
+  have i1 : IntervalIntegrable (fun z => z * F' z) volume 0 1 :=
+    (continuous_id.mul cF').intervalIntegrable _ _
+  have i2 : IntervalIntegrable (fun z => (2 * δ)⁻¹ * (twoLayerRamp 1 δ z * F' z)) volume 0 1 :=
+    (continuous_const.mul (cr.mul cF')).intervalIntegrable _ _
+  have split : (∫ z in (0 : ℝ)..1, backgroundExcess δ z * F' z)
+      = (∫ z in (0 : ℝ)..1, z * F' z)
+        - (2 * δ)⁻¹ * ∫ z in (0 : ℝ)..1, twoLayerRamp 1 δ z * F' z := by
+    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_sub i1 i2]
+    refine integral_congr fun z _ => ?_
+    rw [backgroundExcess]
+    ring
+  have ibp : (∫ z in (0 : ℝ)..1, z * F' z) = F 1 - ∫ z in (0 : ℝ)..1, F z := by
+    rw [integral_mul_deriv_eq_deriv_mul (u := fun z => z) (u' := fun _ => 1)
+      (fun z _ => hasDerivAt_id' z) (fun z _ => hF z) intervalIntegrable_const
+      (cF'.intervalIntegrable _ _)]
+    simp only [one_mul, zero_mul, sub_zero]
+  rw [split, ibp, integral_twoLayerRamp_mul_deriv hF cF' hδ.le h2]
+  field_simp
+  ring
+
 namespace IsBoussinesqFlow
 
 variable {Pr Ra L₁ L₂ T t : ℝ} {S : Set ℝ} {u : VectorField} {θ p : ScalarField}
@@ -316,6 +345,76 @@ noncomputable def backgroundFunctional (Pr Ra L₁ L₂ δ : ℝ) (u : VectorFie
     - 2 * (∫ z in (0 : ℝ)..1, backgroundExcess δ z * planeIntegral L₁ L₂ θ t z)
     + 1 / 2 * layerIntegral L₁ L₂ 1 (fun x => ∑ i : Fin 3, u x i ^ 2) t / Pr / (3 * Ra)
 
+/-- The equation of heat averaged over a plane: `∫∫ ∂ₜθ = ∂₃ (∫∫ ∂₃θ − ∫∫ θu₃)`. -/
+private theorem planeIntegral_heat (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ p) (ht : t ∈ S)
+    {z : ℝ} (hz : z ∈ Icc (0 : ℝ) 1) :
+    planeIntegral L₁ L₂ (partialDeriv 0 θ) t z
+      = planeIntegral L₁ L₂ (partialDeriv 3 (partialDeriv 3 θ)) t z
+        - planeIntegral L₁ L₂ (partialDeriv 3 fun y => θ y * u y 2) t z := by
+  have hv1 : ContDiff ℝ 1 u := H.contDiff_velocity.of_le one_le_two
+  have hu : ∀ j, ContDiff ℝ 1 fun y => u y j := contDiff_pi.1 hv1
+  have hθ := H.contDiff_temperature
+  have hθ1 : ContDiff ℝ 1 θ := hθ.of_le one_le_two
+  have hflux : ∀ j : Fin 3, ContDiff ℝ 1 fun y => θ y * u y j := fun j => hθ1.mul (hu j)
+  have pflux : ∀ j : Fin 3, IsCellPeriodic L₁ L₂ fun y => θ y * u y j := fun j =>
+    H.periodic_temperature.mul (H.periodic_velocity.comp fun w => w j)
+  have hd : ∀ κ : Fin 4, ContDiff ℝ 1 (partialDeriv κ θ) := fun _ =>
+    contDiff_partialDeriv (n := 1) hθ
+  have pd : ∀ κ : Fin 4, IsCellPeriodic L₁ L₂ (partialDeriv κ θ) := fun κ =>
+    H.periodic_temperature.partialDeriv κ
+  have c1 : Continuous fun x => u x 2 := (hu 2).continuous
+  have c2 : ∀ j : Fin 3, Continuous (partialDeriv j.succ (partialDeriv j.succ θ)) :=
+    fun j => continuous_partialDeriv (hd j.succ)
+  have c3 : ∀ j : Fin 3, Continuous (partialDeriv j.succ fun y => θ y * u y j) :=
+    fun j => continuous_partialDeriv (hflux j)
+  have cL : Continuous fun x => ∑ j : Fin 3, partialDeriv j.succ (partialDeriv j.succ θ) x :=
+    continuous_finsetSum _ fun j _ => c2 j
+  have cT : Continuous fun x => ∑ j : Fin 3, partialDeriv j.succ (fun y => θ y * u y j) x :=
+    continuous_finsetSum _ fun j _ => c3 j
+  have c4 := c1.fun_add cL
+  have c5 : Continuous fun x => -∑ j : Fin 3, partialDeriv j.succ (fun y => θ y * u y j) x :=
+    cT.neg
+  have eq : planeIntegral L₁ L₂ (partialDeriv 0 θ) t z = planeIntegral L₁ L₂
+      (fun x => u x 2 + (∑ j : Fin 3, partialDeriv j.succ (partialDeriv j.succ θ) x)
+        + -∑ j : Fin 3, partialDeriv j.succ (fun y => θ y * u y j) x) t z := by
+    refine planeIntegral_congr fun x y => ?_
+    set q := layerPoint t x y z with hq
+    have h := H.heat q ht hz
+    have div := H.incompressible q ht hz
+    rw [materialDeriv] at h
+    have prod : ∀ j : Fin 3, partialDeriv j.succ (fun y => θ y * u y j) q
+        = θ q * partialDeriv j.succ (fun y => u y j) q
+          + u q j * partialDeriv j.succ θ q := fun j => by
+      unfold partialDeriv
+      rw [fderiv_fun_mul (hθ1.differentiable one_ne_zero q)
+        ((hu j).differentiable one_ne_zero q)]
+      simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul]
+    rw [spatialDiv] at div
+    rw [spatialLaplacian] at h
+    simp only [prod, Finset.sum_add_distrib, ← Finset.mul_sum]
+    rw [div, mul_zero, zero_add]
+    linear_combination h
+  have zero : planeIntegral L₁ L₂ (fun x => u x 2) t z = 0 :=
+    planeIntegral_normal_eq_zero hv1 H.periodic_velocity (H.div_eq_zero ht)
+      (H.normal_lower ht) hz
+  rw [eq, planeIntegral_add c4 c5, planeIntegral_add c1 cL, zero, zero_add,
+    planeIntegral_sum _ fun j _ => c2 j]
+  have neg : planeIntegral L₁ L₂
+        (fun x => -∑ j : Fin 3, partialDeriv j.succ (fun y => θ y * u y j) x) t z
+      = -∑ j : Fin 3, planeIntegral L₁ L₂ (partialDeriv j.succ fun y => θ y * u y j) t z := by
+    rw [planeIntegral_congr
+        (g := fun x => -1 * ∑ j : Fin 3, partialDeriv j.succ (fun y => θ y * u y j) x)
+        fun x y => (neg_one_mul _).symm,
+      planeIntegral_const_mul, planeIntegral_sum _ fun j _ => c3 j, neg_one_mul]
+  rw [neg]
+  have e0 : (0 : Fin 3).succ = 1 := rfl
+  have e1 : (1 : Fin 3).succ = 2 := rfl
+  have e2 : (2 : Fin 3).succ = 3 := rfl
+  simp only [Fin.sum_univ_three, e0, e1, e2,
+    planeIntegral_partialDeriv_one (hd 1) (pd 1), planeIntegral_partialDeriv_two (hd 2) (pd 2),
+    planeIntegral_partialDeriv_one (hflux 0) (pflux 0),
+    planeIntegral_partialDeriv_two (hflux 1) (pflux 1), zero_add, sub_eq_add_neg]
+
 /-- `∫ g ∂ₜθ = ∫ u₃θ + (J(∂₃θ) − J(u₃θ))/(2δ)`. -/
 theorem hasDerivAt_backgroundExcess (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ p) (ht : t ∈ S)
     {δ : ℝ} (hδ : 0 < δ) (h2 : 2 * δ ≤ 1) :
@@ -337,6 +436,11 @@ theorem hasDerivAt_backgroundExcess (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ
     contDiff_partialDeriv (n := 1) hθ
   have pd : ∀ κ : Fin 4, IsCellPeriodic L₁ L₂ (partialDeriv κ θ) := fun κ =>
     H.periodic_temperature.partialDeriv κ
+  have hv1 : ContDiff ℝ 1 u := H.contDiff_velocity.of_le one_le_two
+  have hθ := H.contDiff_temperature
+  have hθ1 : ContDiff ℝ 1 θ := hθ.of_le one_le_two
+  have hflux : ContDiff ℝ 1 fun y => θ y * u y 2 := hθ1.mul (contDiff_pi.1 hv1 2)
+  have hd : ContDiff ℝ 1 (partialDeriv 3 θ) := contDiff_partialDeriv (n := 1) hθ
   refine (hasDerivAt_integral_mul_planeIntegral (continuous_backgroundExcess δ) hθ1
     0 1 t).congr_deriv ?_
   set F : ℝ → ℝ := fun z => planeIntegral L₁ L₂ (partialDeriv 3 θ) t z
@@ -344,90 +448,20 @@ theorem hasDerivAt_backgroundExcess (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ
   set F' : ℝ → ℝ := fun z => planeIntegral L₁ L₂ (partialDeriv 3 (partialDeriv 3 θ)) t z
     - planeIntegral L₁ L₂ (partialDeriv 3 fun y => θ y * u y 2) t z with hF'
   have dF : ∀ z, HasDerivAt F (F' z) z := fun z =>
-    (hasDerivAt_planeIntegral_height (hd 3) t z).sub
-      (hasDerivAt_planeIntegral_height (hflux 2) t z)
+    (hasDerivAt_planeIntegral_height hd t z).sub (hasDerivAt_planeIntegral_height hflux t z)
   have cF' : Continuous F' :=
-    (continuous_planeIntegral_height (continuous_partialDeriv (hd 3)) t).sub
-      (continuous_planeIntegral_height (continuous_partialDeriv (hflux 2)) t)
-  -- the equation of heat, averaged over a plane
-  have mean : ∀ z ∈ Icc (0 : ℝ) 1, planeIntegral L₁ L₂ (partialDeriv 0 θ) t z = F' z := by
-    intro z hz
-    have c1 : Continuous fun x => u x 2 := (hu 2).continuous
-    have c2 : ∀ j : Fin 3, Continuous (partialDeriv j.succ (partialDeriv j.succ θ)) :=
-      fun j => continuous_partialDeriv (hd j.succ)
-    have c3 : ∀ j : Fin 3, Continuous (partialDeriv j.succ fun y => θ y * u y j) :=
-      fun j => continuous_partialDeriv (hflux j)
-    have cL : Continuous fun x => ∑ j : Fin 3, partialDeriv j.succ (partialDeriv j.succ θ) x :=
-      continuous_finsetSum _ fun j _ => c2 j
-    have cT : Continuous fun x => ∑ j : Fin 3, partialDeriv j.succ (fun y => θ y * u y j) x :=
-      continuous_finsetSum _ fun j _ => c3 j
-    have c4 := c1.fun_add cL
-    have c5 : Continuous fun x => -∑ j : Fin 3, partialDeriv j.succ (fun y => θ y * u y j) x :=
-      cT.neg
-    have eq : planeIntegral L₁ L₂ (partialDeriv 0 θ) t z = planeIntegral L₁ L₂
-        (fun x => u x 2 + (∑ j : Fin 3, partialDeriv j.succ (partialDeriv j.succ θ) x)
-          + -∑ j : Fin 3, partialDeriv j.succ (fun y => θ y * u y j) x) t z := by
-      refine planeIntegral_congr fun x y => ?_
-      set q := layerPoint t x y z with hq
-      have h := H.heat q ht hz
-      have div := H.incompressible q ht hz
-      rw [materialDeriv] at h
-      have prod : ∀ j : Fin 3, partialDeriv j.succ (fun y => θ y * u y j) q
-          = θ q * partialDeriv j.succ (fun y => u y j) q
-            + u q j * partialDeriv j.succ θ q := fun j => by
-        unfold partialDeriv
-        rw [fderiv_fun_mul (hθ1.differentiable one_ne_zero q)
-          ((hu j).differentiable one_ne_zero q)]
-        simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul]
-      rw [spatialDiv] at div
-      rw [spatialLaplacian] at h
-      simp only [prod, Finset.sum_add_distrib, ← Finset.mul_sum]
-      rw [div, mul_zero, zero_add]
-      linear_combination h
-    have zero : planeIntegral L₁ L₂ (fun x => u x 2) t z = 0 :=
-      planeIntegral_normal_eq_zero hv1 H.periodic_velocity (H.div_eq_zero ht)
-        (H.normal_lower ht) hz
-    rw [eq, planeIntegral_add c4 c5, planeIntegral_add c1 cL, zero, zero_add,
-      planeIntegral_sum _ fun j _ => c2 j]
-    have neg : planeIntegral L₁ L₂
-          (fun x => -∑ j : Fin 3, partialDeriv j.succ (fun y => θ y * u y j) x) t z
-        = -∑ j : Fin 3, planeIntegral L₁ L₂ (partialDeriv j.succ fun y => θ y * u y j) t z := by
-      rw [planeIntegral_congr
-          (g := fun x => -1 * ∑ j : Fin 3, partialDeriv j.succ (fun y => θ y * u y j) x)
-          fun x y => (neg_one_mul _).symm,
-        planeIntegral_const_mul, planeIntegral_sum _ fun j _ => c3 j, neg_one_mul]
-    rw [neg]
-    have e0 : (0 : Fin 3).succ = 1 := rfl
-    have e1 : (1 : Fin 3).succ = 2 := rfl
-    have e2 : (2 : Fin 3).succ = 3 := rfl
-    simp only [Fin.sum_univ_three, e0, e1, e2,
-      planeIntegral_partialDeriv_one (hd 1) (pd 1), planeIntegral_partialDeriv_two (hd 2) (pd 2),
-      planeIntegral_partialDeriv_one (hflux 0) (pflux 0),
-      planeIntegral_partialDeriv_two (hflux 1) (pflux 1), zero_add, hF', sub_eq_add_neg]
-  have cF : Continuous F := continuous_iff_continuousAt.2 fun z => (dF z).continuousAt
-  have cr := continuous_twoLayerRamp 1 δ
-  have i1 : IntervalIntegrable (fun z => z * F' z) volume 0 1 :=
-    (continuous_id.mul cF').intervalIntegrable _ _
-  have i2 : IntervalIntegrable (fun z => (2 * δ)⁻¹ * (twoLayerRamp 1 δ z * F' z)) volume 0 1 :=
-    (continuous_const.mul (cr.mul cF')).intervalIntegrable _ _
-  have split : (∫ z in (0 : ℝ)..1,
+    (continuous_planeIntegral_height (continuous_partialDeriv hd) t).sub
+      (continuous_planeIntegral_height (continuous_partialDeriv hflux) t)
+  have e : (∫ z in (0 : ℝ)..1,
         backgroundExcess δ z * planeIntegral L₁ L₂ (partialDeriv 0 θ) t z)
-      = (∫ z in (0 : ℝ)..1, z * F' z)
-        - (2 * δ)⁻¹ * ∫ z in (0 : ℝ)..1, twoLayerRamp 1 δ z * F' z := by
-    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_sub i1 i2]
+      = ∫ z in (0 : ℝ)..1, backgroundExcess δ z * F' z := by
     refine integral_congr fun z hz => ?_
     rw [uIcc_of_le zero_le_one] at hz
-    rw [mean z hz, backgroundExcess]
-    ring
-  have ibp : (∫ z in (0 : ℝ)..1, z * F' z) = F 1 - ∫ z in (0 : ℝ)..1, F z := by
-    rw [integral_mul_deriv_eq_deriv_mul (u := fun z => z) (u' := fun _ => 1)
-      (fun z _ => hasDerivAt_id' z) (fun z _ => dF z) intervalIntegrable_const
-      (cF'.intervalIntegrable _ _)]
-    simp only [one_mul, zero_mul, sub_zero]
+    rw [H.planeIntegral_heat ht hz]
   have cP : Continuous (planeIntegral L₁ L₂ (partialDeriv 3 θ) t) :=
-    continuous_planeIntegral_height (hd 3).continuous t
+    continuous_planeIntegral_height hd.continuous t
   have cQ : Continuous (planeIntegral L₁ L₂ (fun x => θ x * u x 2) t) :=
-    continuous_planeIntegral_height (hflux 2).continuous t
+    continuous_planeIntegral_height hflux.continuous t
   have Fsub : ∀ a b : ℝ, ∫ z in a..b, F z
       = (∫ z in a..b, planeIntegral L₁ L₂ (partialDeriv 3 θ) t z)
         - ∫ z in a..b, planeIntegral L₁ L₂ (fun x => u x 2 * θ x) t z := by
@@ -449,7 +483,7 @@ theorem hasDerivAt_backgroundExcess (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ
     exact h
   have eX : layerIntegral L₁ L₂ 1 (fun x => u x 2 * θ x) t
       = ∫ z in (0 : ℝ)..1, planeIntegral L₁ L₂ (fun x => u x 2 * θ x) t z := rfl
-  rw [split, ibp, integral_twoLayerRamp_mul_deriv dF cF' hδ.le h2, Fsub, Fsub, Fsub, P0, eX]
+  rw [e, integral_backgroundExcess_mul_deriv dF cF' hδ h2, Fsub, Fsub, Fsub, P0, eX]
   field_simp
   ring
 

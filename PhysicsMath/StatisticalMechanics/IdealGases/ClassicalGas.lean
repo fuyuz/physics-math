@@ -147,7 +147,8 @@ theorem classicalPartitionFunction_eq (hM : 0 < M) (hh : 0 < h) (hβ : 0 < β)
     thermalWavelength, div_pow]
   field_simp
 
-private theorem neZero_gasMeasure (hh : 0 < h) (hV : volume Λ ≠ 0) :
+/-- The measure of the gas does not vanish if the volume does not. -/
+theorem neZero_gasMeasure (hh : 0 < h) (hV : volume Λ ≠ 0) :
     NeZero (gasMeasure N h Λ) := by
   have hc : (0 : ℝ) < ((N.factorial : ℝ) * h ^ (3 * N))⁻¹ := by positivity
   refine ⟨Measure.measure_univ_ne_zero.mp ?_⟩
