@@ -11,8 +11,8 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 Two hydrogen atoms with nuclei at the distance `R`, in atomic units, with the leading term of the
 interaction, that of the two dipoles: `V = (x₁x₂ + y₁y₂ - 2 z₁z₂)/R³`. In the product of the
 ground states `ψ₀` the mean value of `V` vanishes, so there is no force in first order. The trial
-state `(1 - V) ψ₀` has the energy `-1 - (6/R⁶)/(1 + 6/R⁶)`: the atoms attract, with a potential
-at least as strong as `-6/R⁶`.
+state `(1 - V) ψ₀` has the energy `-1 - (6/R⁶)/(1 + 6/R⁶)`, below the energy `-1` of separate
+atoms by `6/R⁶` to leading order: the origin of the attraction between them.
 
 ## Physical assumptions
 The inputs describe the system; no postulate is added: two electrons, each bound to its own nucleus
@@ -20,11 +20,9 @@ at rest by the Coulomb force, and the dipole interaction `V`. The exclusion prin
 the higher multipoles are left out; this is meant for large `R`. The energy is taken in the form
 `∫ (|∇₁ψ|² + |∇₂ψ|²)/2 - (1/r₁ + 1/r₂) ψ² + V ψ²` for real `ψ`.
 
-The statement is about a trial state: by the variational principle it bounds the ground state energy
-of this Hamiltonian from above. The principle is not proved here for this form. The operator
-`H + V` with the dipole term alone is not bounded below (`V` grows without bound), so it has no
-ground state in the strict sense; London's result is the second order of perturbation theory, whose
-coefficient is `C₆ = 6.499…`.
+The statement is about the energy of one trial state, not about a ground state: with the dipole term
+alone `H + V` is not bounded below, because `V` grows without bound. The attraction `-C₆/R⁶` with
+`C₆ = 6.499…` is the second order of perturbation theory in `V`, which is not computed here.
 
 ## Main results
 - `integral_dipole_productState`: **`⟨ψ₀, V ψ₀⟩ = 0`**

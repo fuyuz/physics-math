@@ -19,7 +19,7 @@ The left side vanishes for the Gaussian `e^{-κ x·Ωx/2}`.
 
 ## Main results
 - `integral_sum_sq_eq`: the identity
-- `isFiniteEnergy_matrixGaussian`, `partialDeriv_matrixGaussian`
+- `isFiniteEnergy_matrixGaussian`, `coordDeriv_matrixGaussian`
 -/
 
 @[expose] public section
