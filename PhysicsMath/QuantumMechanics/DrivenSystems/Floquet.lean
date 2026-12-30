@@ -147,9 +147,11 @@ variable (hc : Continuous fun t => (Ham t : H →L[ℂ] H))
 include hc
 
 /-- **`U T = exp (-i H_F T / ħ)`.** -/
-theorem exp_floquetHamiltonian (hħ : ħ ≠ 0) (hT : T ≠ 0) :
+theorem exp_floquetHamiltonian (hħ : ħ ≠ 0) :
     exp ((-(Complex.I * T / ħ)) • (floquetHamiltonian ħ Ham T : H →L[ℂ] H))
       = propagator ħ Ham T := by
+  rcases eq_or_ne T 0 with rfl | hT
+  · simp [propagator_zero]
   have e : (-(Complex.I * T / ħ)) • (floquetHamiltonian ħ Ham T : H →L[ℂ] H)
       = Complex.I • unitaryArg (propagator ħ Ham T) := by
     have h1 : (ħ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hħ
@@ -206,8 +208,6 @@ theorem micromotion_mem_unitary (t : ℝ) : micromotion ħ Ham T t ∈ unitary (
 theorem micromotion_periodic (hħ : ħ ≠ 0) (hp : Function.Periodic Ham T) :
     Function.Periodic (micromotion ħ Ham T) T := by
   intro t
-  rcases eq_or_ne T 0 with rfl | hT
-  · rw [add_zero]
   let +nondep : NormedAlgebra ℚ (H →L[ℂ] H) := .restrictScalars ℚ ℂ (H →L[ℂ] H)
   set K : H →L[ℂ] H := (floquetHamiltonian ħ Ham T : H →L[ℂ] H) with hK
   have hsplit : (Complex.I * (t + T : ℝ) / ħ) • K
@@ -217,7 +217,7 @@ theorem micromotion_periodic (hħ : ħ ≠ 0) (hp : Function.Periodic Ham T) :
     push_cast
     ring
   have h1 : propagator ħ Ham T * exp ((Complex.I * T / ħ) • K) = 1 := by
-    rw [← exp_floquetHamiltonian hc hħ hT, ← hK, neg_smul,
+    rw [← exp_floquetHamiltonian hc hħ, ← hK, neg_smul,
       ← exp_add_of_commute (Commute.refl _).neg_left, neg_add_cancel, exp_zero]
   rw [micromotion, micromotion, ← hK, hsplit,
     exp_add_of_commute (((Commute.refl K).smul_left _).smul_right _),
@@ -246,10 +246,10 @@ theorem exp_quasiEnergy_eq_iff (hħ : ħ ≠ 0) (hT : T ≠ 0) (ε ε' : ℝ) :
 
 /-- An eigenvector of `H_F` with the quasi-energy `ε` is an eigenvector of `U T` with the
 eigenvalue `e^{-iεT/ħ}`. -/
-theorem propagator_period_apply (hħ : ħ ≠ 0) (hT : T ≠ 0) {v : H} {ε : ℝ}
+theorem propagator_period_apply (hħ : ħ ≠ 0) {v : H} {ε : ℝ}
     (hv : (floquetHamiltonian ħ Ham T : H →L[ℂ] H) v = (ε : ℂ) • v) :
     propagator ħ Ham T v = Complex.exp (-(Complex.I * ε * T / ħ)) • v := by
-  rw [← exp_floquetHamiltonian hc hħ hT]
+  rw [← exp_floquetHamiltonian hc hħ]
   refine exp_apply_of_apply_eq_smul ?_
   rw [_root_.smul_apply, hv, smul_smul]
   ring_nf

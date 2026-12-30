@@ -80,14 +80,14 @@ theorem IsShakenPendulumMotion.bounded_of_abs_trace_lt (h : IsShakenPendulumMoti
     (div_lt_iff₀ (by positivity)).1 (Int.lt_floor_add_one _)
   rcases le_or_gt (t - 2 * n * s) s with hτ | hτ
   · have hτ' : t - 2 * n * s ∈ Icc 0 s := ⟨by linear_combination h1, hτ⟩
-    have h3 := h.state_first hd n hτ'
+    have h3 := h.state_first (growthRate_pos hd).ne' n hτ'
     rw [add_sub_cancel] at h3
     rw [h3]
     exact (happly _ _ A Y hA0 (hA _ hτ') (hY n)).trans (le_max_left _ _)
   · have hτ' : t - (2 * n + 1) * s ∈ Icc 0 s := ⟨by linear_combination hτ.le,
       by linear_combination h2.le⟩
     have h3 := h.state_second hd n hτ'
-    have h4 := h.state_first hd n (right_mem_Icc.2 hs.le)
+    have h4 := h.state_first (growthRate_pos hd).ne' n (right_mem_Icc.2 hs.le)
     rw [add_sub_cancel] at h3
     rw [show 2 * n * s + s = (2 * n + 1) * s by ring] at h4
     rw [h3, h4]
@@ -146,7 +146,7 @@ theorem exists_unbounded_of_two_lt_abs_trace (hd : ω₀ ^ 2 < d ^ 2) (hs : 0 < 
       have hκ := growthRate_pos hd
       refine ⟨s, hs.le, sinh (growthRate ω₀ d * s) / growthRate ω₀ d * y 1,
         mul_ne_zero (div_ne_zero (sinh_pos_iff.2 (mul_pos hκ hs)).ne' hκ.ne') hy1, fun n => ?_⟩
-      have h1 := h.state_first hd n (right_mem_Icc.2 hs.le)
+      have h1 := h.state_first (growthRate_pos hd).ne' n (right_mem_Icc.2 hs.le)
       rw [Int.cast_natCast, hstate] at h1
       have h2 := congrFun h1 0
       simp only [hyperbolicFlow, mulVec, dotProduct, Fin.sum_univ_two, Pi.smul_apply,

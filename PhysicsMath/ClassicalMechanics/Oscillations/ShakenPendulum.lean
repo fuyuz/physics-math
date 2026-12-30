@@ -205,10 +205,10 @@ private theorem state_oscillator (hν : ν ≠ 0) {a τ : ℝ} (hτ : 0 ≤ τ)
 
 /-- The state during the first half of a period. -/
 theorem IsShakenPendulumMotion.state_first (h : IsShakenPendulumMotion ω₀ d s x v)
-    (hd : ω₀ ^ 2 < d ^ 2) (n : ℤ) {τ : ℝ} (hτ : τ ∈ Icc 0 s) :
+    (hκ : growthRate ω₀ d ≠ 0) (n : ℤ) {τ : ℝ} (hτ : τ ∈ Icc 0 s) :
     ![x (2 * n * s + τ), v (2 * n * s + τ)]
       = hyperbolicFlow (growthRate ω₀ d) τ *ᵥ ![x (2 * n * s), v (2 * n * s)] := by
-  refine state_hyperbolic (growthRate_pos hd).ne' hτ.1 h.hasDerivAt_position
+  refine state_hyperbolic hκ hτ.1 h.hasDerivAt_position
     h.continuous_velocity fun t ht => ?_
   have e : growthRate ω₀ d ^ 2 = ω₀ ^ 2 + d ^ 2 := by
     rw [growthRate, sq_sqrt (by positivity), add_comm]
@@ -234,7 +234,7 @@ theorem IsShakenPendulumMotion.state_period (h : IsShakenPendulumMotion ω₀ d 
     (hd : ω₀ ^ 2 < d ^ 2) (hs : 0 ≤ s) (n : ℤ) :
     ![x (2 * (n + 1 : ℤ) * s), v (2 * (n + 1 : ℤ) * s)]
       = periodMatrix ω₀ d s *ᵥ ![x (2 * n * s), v (2 * n * s)] := by
-  have h1 := h.state_first hd n (right_mem_Icc.2 hs)
+  have h1 := h.state_first (growthRate_pos hd).ne' n (right_mem_Icc.2 hs)
   have h2 := h.state_second hd n (right_mem_Icc.2 hs)
   rw [show (2 * n + 1) * s = 2 * n * s + s by ring] at h2
   rw [show 2 * ((n + 1 : ℤ) : ℝ) * s = 2 * n * s + s + s by push_cast; ring, h2, h1,
