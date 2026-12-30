@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Algebra.BigOperators.Field
-public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+public import Mathlib.Analysis.MeanInequalitiesPow
 public import PhysicsMath.Mathematics.SignSums
 public import PhysicsMath.StatisticalMechanics.Canonical.Distribution
 
@@ -110,6 +110,13 @@ theorem gaugeCoupling_gaugeCoupling (ε : V → ℤˣ) (J : B → ℤˣ) :
   funext b
   rw [gaugeCoupling, gaugeCoupling, mul_assoc, Int.units_mul_self, mul_one]
 
+omit [Fintype V] [DecidableEq V] in
+/-- A gauge transformation permutes the couplings. -/
+theorem sum_comp_gaugeCoupling [DecidableEq B] (ε : V → ℤˣ) (G : (B → ℤˣ) → ℝ) :
+    ∑ J, G (gaugeCoupling supp ε J) = ∑ J, G J :=
+  Equiv.sum_comp (Function.Involutive.toPerm (gaugeCoupling supp ε)
+    (gaugeCoupling_gaugeCoupling ε)) G
+
 theorem thermalMean_gauge (β : ℝ) (ε : V → ℤˣ) (J : B → ℤˣ) (f : (V → ℤˣ) → ℝ) :
     thermalMean supp β (gaugeCoupling supp ε J) f
       = thermalMean supp β J (fun σ => f (σ * ε)) := by
@@ -135,8 +142,7 @@ theorem thermalMean_gauge_setChar (β : ℝ) (ε : V → ℤˣ) (J : B → ℤˣ
 
 theorem abs_thermalMean_setChar_le_one (β : ℝ) (J : B → ℤˣ) (A : Finset V) :
     |thermalMean supp β J (fun σ => signValue (setChar A σ))| ≤ 1 := by
-  have h : ∀ σ : V → ℤˣ, |signValue (setChar A σ)| ≤ 1 := fun σ => by
-    rcases signValue_eq_or (setChar A σ) with h | h <;> simp [h]
+  have h : ∀ σ : V → ℤˣ, |signValue (setChar A σ)| ≤ 1 := fun σ => (abs_signValue _).le
   unfold thermalMean
   refine abs_le.2 ⟨?_, ?_⟩
   · refine (characterExpect_const (-1)).symm.le.trans
@@ -146,6 +152,17 @@ theorem abs_thermalMean_setChar_le_one (β : ℝ) (J : B → ℤˣ) (A : Finset 
 
 theorem bondWeight_pos (K : ℝ) (J : B → ℤˣ) : 0 < bondWeight K J :=
   prod_pos fun _ _ => div_pos (exp_pos _) (mul_pos two_pos (cosh_pos _))
+
+omit [Fintype V] [DecidableEq V] in
+/-- The probability of the gauge transform of `J` by `σ` is proportional to the Boltzmann factor of
+`σ` for the couplings `J` at `β = K`. -/
+theorem bondWeight_gaugeCoupling (K : ℝ) (σ : V → ℤˣ) (J : B → ℤˣ) :
+    bondWeight K (gaugeCoupling supp σ J)
+      = exp (-K * bondEnergy supp J σ) / (2 * cosh K) ^ Fintype.card B := by
+  rw [bondWeight, prod_div_distrib, prod_const, card_univ, ← exp_sum,
+    ← characterWeight_eq_exp_bondEnergy, characterWeight]
+  refine congrArg₂ _ (congrArg _ (sum_congr rfl fun b _ => ?_)) rfl
+  rw [gaugeCoupling, map_mul, mul_assoc]
 
 /-- The mean of a product over the bonds of functions of one coupling is the product of the
 means. -/
@@ -199,14 +216,7 @@ theorem disorderAverage_eq_sum_gauge [DecidableEq B] (K : ℝ) (F : (B → ℤˣ
           * thermalMean supp K J (fun ε => F (gaugeCoupling supp ε J)) := by
   have hreindex : ∀ ε : V → ℤˣ, ∑ J, bondWeight K (gaugeCoupling supp ε J)
       * F (gaugeCoupling supp ε J) = disorderAverage K F := fun ε =>
-    Equiv.sum_comp (Function.Involutive.toPerm (gaugeCoupling supp ε)
-      (gaugeCoupling_gaugeCoupling ε)) (fun J => bondWeight K J * F J)
-  have hw : ∀ (ε : V → ℤˣ) (J : B → ℤˣ), bondWeight K (gaugeCoupling supp ε J)
-      = exp (-K * bondEnergy supp J ε) / (2 * cosh K) ^ Fintype.card B := fun ε J => by
-    rw [bondWeight, prod_div_distrib, prod_const, card_univ, ← exp_sum,
-      ← characterWeight_eq_exp_bondEnergy, characterWeight]
-    refine congrArg₂ _ (congrArg _ (sum_congr rfl fun b _ => ?_)) rfl
-    rw [gaugeCoupling, map_mul, mul_assoc]
+    sum_comp_gaugeCoupling ε (fun J => bondWeight K J * F J)
   have hcard : (Fintype.card (V → ℤˣ) : ℝ) = 2 ^ Fintype.card V := by simp
   have h2 : (2 : ℝ) ^ Fintype.card V * disorderAverage K F
       = ∑ ε : V → ℤˣ, ∑ J, bondWeight K (gaugeCoupling supp ε J)
@@ -221,7 +231,7 @@ theorem disorderAverage_eq_sum_gauge [DecidableEq B] (K : ℝ) (F : (B → ℤˣ
   have h2v : (2 : ℝ) ^ Fintype.card V ≠ 0 := pow_ne_zero _ two_ne_zero
   rw [thermalMean_eq_sum_canonical, mul_sum, mul_sum]
   refine sum_congr rfl fun ε _ => ?_
-  rw [hw, canonical]
+  rw [bondWeight_gaugeCoupling, canonical]
   field_simp
 
 /-- For a gauge invariant quantity, the couplings may be drawn with the probability
@@ -279,9 +289,7 @@ theorem disorderAverage_sum_sq [DecidableEq B] (K : ℝ) :
     intro b c
     split_ifs with h
     · subst h
-      have : ∀ J : B → ℤˣ, signValue (J b) * signValue (J b) = 1 := fun J => by
-        rw [← map_mul, Int.units_mul_self, map_one]
-      simp only [this, mul_one, sum_bondWeight]
+      simp only [signValue_mul_self, mul_one, sum_bondWeight]
       ring
     · classical
       have := disorderAverage_prod K {b, c}
@@ -322,13 +330,9 @@ theorem disorderAverage_energyVariance_le [DecidableEq B] (K : ℝ) :
   have hmean : disorderAverage K U = Fintype.card B * tanh K := disorderAverage_bondSum K
   -- the mean of `U²` is at least the square of the mean of `U`
   have hsq : (Fintype.card B * tanh K) ^ 2 ≤ disorderAverage K (fun J => U J ^ 2) := by
-    have h := sum_mul_sq_le_sq_mul_sq (univ : Finset (B → ℤˣ)) (fun J => √(bondWeight K J))
-      (fun J => √(bondWeight K J) * U J)
-    have e1 : ∀ J : B → ℤˣ, √(bondWeight K J) * (√(bondWeight K J) * U J)
-        = bondWeight K J * U J := fun J => by
-      rw [← mul_assoc, mul_self_sqrt (bondWeight_pos K J).le]
-    simp only [e1, mul_pow, sq_sqrt (bondWeight_pos K _).le, sum_bondWeight, one_mul] at h
-    rwa [← hmean]
+    rw [← hmean]
+    exact pow_arith_mean_le_arith_mean_pow_of_even _ _ _ (fun J _ => (bondWeight_pos K J).le)
+      (sum_bondWeight K) even_two
   have htot : disorderAverage K (fun J => energyVariance (bondEnergy supp J)
         (canonical (bondEnergy supp J) K))
       = disorderAverage K (fun J => thermalMean supp K J (fun σ => (-bondEnergy supp J σ) ^ 2))

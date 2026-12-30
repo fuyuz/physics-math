@@ -81,6 +81,10 @@ theorem remPressure_le_mul_sqrt (N : ℕ) {β : ℝ} (hβ : remCriticalBeta ≤ 
   rw [slope_def_field, div_le_iff₀ (sub_pos.2 hlt)] at h
   linarith
 
+private theorem sqrt_half_mul_sqrt_two_mul {x : ℝ} (hx : 0 ≤ x) :
+    √(x / 2) * √(2 * x) = x := by
+  rw [← sqrt_mul (by positivity), show x / 2 * (2 * x) = x ^ 2 by ring, sqrt_sq hx]
+
 /-- The lower bound from counting the states with `g σ ≥ a √(2N)`. -/
 private theorem remPressure_ge {N : ℕ} (hN : 0 < N) {a β : ℝ} (ha : 0 ≤ a) (hβ : 0 ≤ β)
     (hsmall : 2 * exp (-(N * (log 2 - (a + (√(2 * N))⁻¹) ^ 2
@@ -213,12 +217,8 @@ private theorem remPressure_ge {N : ℕ} (hN : 0 < N) {a β : ℝ} (ha : 0 ≤ a
         · rw [one_mul, hterm]
           refine exp_le_exp.2 ?_
           have e : √(N / 2) * u = a * N := by
-            have h2 : √(N / 2) * √(2 * N) = N := by
-              rw [← sqrt_mul (by positivity)]
-              have : (N : ℝ) / 2 * (2 * N) = (N : ℝ) ^ 2 := by ring
-              rw [this, sqrt_sq hN'.le]
             rw [hu]
-            linear_combination a * h2
+            linear_combination a * sqrt_half_mul_sqrt_two_mul hN'.le
           rw [← e, ← mul_assoc]
           exact mul_le_mul_of_nonneg_left h hβs
         · rw [zero_mul]
@@ -286,13 +286,10 @@ theorem tendsto_remPressure_of_lt {β : ℝ} (hβ : 0 ≤ β) (hc : β < remCrit
     refine h.congr' ?_
     filter_upwards [eventually_gt_atTop 0] with N hN
     have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
-    have h2 : √(N / 2) * √(2 * N) = N := by
-      rw [← sqrt_mul (by positivity)]
-      have : (N : ℝ) / 2 * (2 * N) = (N : ℝ) ^ 2 := by ring
-      rw [this, sqrt_sq hN'.le]
     have hs0 : √(2 * (N : ℝ)) ≠ 0 := (sqrt_pos.2 (by positivity)).ne'
     rw [eq_div_iff hN'.ne', mul_assoc, inv_mul_eq_div, eq_comm, ← sub_eq_zero]
-    have : √(N / 2) = N / √(2 * N) := (eq_div_iff hs0).2 h2
+    have : √(N / 2) = N / √(2 * N) :=
+      (eq_div_iff hs0).2 (sqrt_half_mul_sqrt_two_mul hN'.le)
     rw [this]
     ring
   have hlow : Tendsto (fun N : ℕ => (β * a + r N) * (1 - 2 * exp (-(N * r N)))
