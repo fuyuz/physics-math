@@ -134,6 +134,12 @@ private theorem norm_vec_xz (a b : ℝ) : ‖(!₂[a, 0, b] : Momentum)‖ = √
   rw [EuclideanSpace.norm_eq, Fin.sum_univ_three]
   simp [sq_abs]
 
+/-- The energy of a particle without mass above its momentum `a` along the axis. -/
+private theorem sqrt_sq_add_sq_sub {a : ℝ} (ha : 0 < a) (kT : ℝ) :
+    √(kT ^ 2 + a ^ 2) - a = kT ^ 2 / (√(kT ^ 2 + a ^ 2) + a) := by
+  rw [eq_div_iff (add_pos_of_nonneg_of_pos (sqrt_nonneg _) ha).ne']
+  linear_combination sq_sqrt (show 0 ≤ kT ^ 2 + a ^ 2 by positivity)
+
 /-- The sum over the spins and polarizations at the momenta of the branching: it vanishes like
 `k_T²`. -/
 private theorem emissionSquare_branching (h : IsGammaFamily γ) (hcard : Fintype.card m = 4)
@@ -162,11 +168,10 @@ private theorem emissionSquare_branching (h : IsGammaFamily γ) (hcard : Fintype
     fun a b c d => by
       rw [PiLp.inner_apply, Fin.sum_univ_three]
       simp [mul_comm]
-  have hE'2 : E' ^ 2 = kT ^ 2 + (z * P) ^ 2 := sq_sqrt (by positivity)
   have hω2 : ω ^ 2 = kT ^ 2 + ((1 - z) * P) ^ 2 := sq_sqrt (by positivity)
   have eE : P * E' - z * P * P = P * (kT ^ 2 / (E' + z * P)) := by
-    rw [mul_div_assoc', eq_div_iff (add_pos hE'0 hzP).ne']
-    linear_combination P * hE'2
+    rw [← sqrt_sq_add_sq_sub hzP kT, ← hE']
+    ring
   have eT : z * P * P - (1 - z) * P * P * ((1 - z) * P * (z * P) - kT ^ 2) / ω ^ 2
       = P ^ 2 * kT ^ 2 / ω ^ 2 := by
     have := hω0.ne'
@@ -249,20 +254,12 @@ theorem tendsto_emissionProbability (h : IsGammaFamily γ) (hcard : Fintype.card
     rw [norm_vec_xz, zero_pow two_ne_zero, zero_add, sqrt_sq hP.le]
   have hE1 : ‖(!₂[kT, 0, z * P] : Momentum)‖ = E' kT := norm_vec_xz _ _
   have hω1 : ‖(!₂[-kT, 0, (1 - z) * P] : Momentum)‖ = ω kT := by rw [norm_vec_xz, neg_sq]
-  have hE'2 : E' kT ^ 2 = kT ^ 2 + (z * P) ^ 2 := sq_sqrt (by positivity)
-  have hω2 : ω kT ^ 2 = kT ^ 2 + ((1 - z) * P) ^ 2 := sq_sqrt (by positivity)
   have hW : emissionSquare γ e (ε kT) u (u' kT)
       = 4 * e ^ 2 * (kT ^ 2 * (P ^ 2 / ω kT ^ 2 + P / (E' kT + z * P))) :=
     emissionSquare_branching h hcard e hP ⟨hz0, hz1⟩ kT (hε kT) (htr kT) hu (hu' kT)
   have hΔ : E' kT + ω kT - P = kT ^ 2 * A kT := by
-    have h1 := (add_pos (hE'0 kT) hzP).ne'
-    have h2 := (add_pos (hω0 kT) h1P).ne'
-    have e1 : E' kT - z * P = kT ^ 2 / (E' kT + z * P) := by
-      rw [eq_div_iff h1]
-      linear_combination hE'2
-    have e2 : ω kT - (1 - z) * P = kT ^ 2 / (ω kT + (1 - z) * P) := by
-      rw [eq_div_iff h2]
-      linear_combination hω2
+    have e1 : E' kT - z * P = kT ^ 2 / (E' kT + z * P) := sqrt_sq_add_sq_sub hzP kT
+    have e2 : ω kT - (1 - z) * P = kT ^ 2 / (ω kT + (1 - z) * P) := sqrt_sq_add_sq_sub h1P kT
     simp only [hA, mul_add, mul_one_div, ← e1, ← e2]
     ring
   rw [emissionProbability, hE, hE1, hω1, hW, hΔ]
