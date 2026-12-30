@@ -5,6 +5,7 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import PhysicsMath.Astrophysics.GravitationalLensing.PointLens
+public import PhysicsMath.Mathematics.MountainPass
 
 /-!
 # The principle of Fermat for gravitational lenses
@@ -29,13 +30,13 @@ arrival time, a constant times the Fermat potential.
 ## Main results
 - `fderiv_fermatPotential_eq_zero_iff`: images are the critical points
 - `exists_min_fermatPotential`: for a bounded deflection there is a minimum, hence an image
+- `exists_image_not_isLocalMin`: with several nondegenerate images one is not a minimum
 - `pointPotential_gradient`, `fermatPotential_outer_le`
 - `inner_image_radial`, `inner_image_circle`, `not_isLocalExtr_inner_image`: the saddle
 - `fermatPotential_delay`
 
 ## Not covered
-The theorem of the odd number of images; that a lens with several images has one that is not a
-minimum.
+The theorem of the odd number of images.
 
 ## References
 - S. Refsdal, *On the Possibility of Determining Hubble's Parameter and the Masses of Galaxies from
@@ -45,7 +46,7 @@ minimum.
 
 @[expose] public section
 
-open Real Set Filter
+open Real Set Filter PhysicsMath.Mathematics
 open scoped Topology InnerProductSpace
 
 namespace PhysicsMath.Astrophysics.GravitationalLensing
@@ -81,11 +82,10 @@ theorem fderiv_fermatPotential_eq_zero_iff (h : HasGradientAt ψ g θ) :
     (InnerProductSpace.toDual ℝ E).injective, sub_sub, sub_eq_zero, eq_sub_iff_add_eq, eq_comm,
     add_comm]
 
-/-- **For a bounded deflection there is an image**: if `‖∇ψ‖ ≤ M` everywhere, the Fermat potential
-has a minimum, and the point where it is attained solves the lens equation. -/
-theorem exists_min_fermatPotential [FiniteDimensional ℝ E] {G : E → E}
+/-- For a bounded deflection the Fermat potential tends to infinity far from the lens. -/
+theorem tendsto_fermatPotential_cocompact [FiniteDimensional ℝ E] {G : E → E}
     (hψ : ∀ x, HasGradientAt ψ (G x) x) {M : ℝ} (hM : ∀ x, ‖G x‖ ≤ M) (β : E) :
-    ∃ θ, (∀ x, fermatPotential β ψ θ ≤ fermatPotential β ψ x) ∧ β = θ - G θ := by
+    Tendsto (fermatPotential β ψ) (cocompact E) atTop := by
   have hproper : ProperSpace E := FiniteDimensional.proper ℝ E
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
   have hlip : ∀ x, ψ x ≤ ψ 0 + M * ‖x‖ := fun x => by
@@ -97,24 +97,62 @@ theorem exists_min_fermatPotential [FiniteDimensional ℝ E] {G : E → E}
     rw [sub_zero, Real.norm_eq_abs] at h
     have := (le_abs_self _).trans h
     linarith
+  have hn : Tendsto (fun x : E => ‖x‖) (cocompact E) atTop := tendsto_norm_cocompact_atTop
+  have hlin : Tendsto (fun x : E => ‖x‖ / 2 - (‖β‖ + M)) (cocompact E) atTop :=
+    tendsto_atTop_add_const_right _ _ (hn.atTop_div_const two_pos)
+  have h := tendsto_atTop_add_const_right _ (-ψ 0) (hn.atTop_mul_atTop₀ hlin)
+  refine tendsto_atTop_mono (fun x => ?_) h
+  have h1 : (‖x‖ - ‖β‖) ^ 2 ≤ ‖x - β‖ ^ 2 := by
+    rw [← sq_abs (‖x‖ - ‖β‖)]
+    exact pow_le_pow_left₀ (abs_nonneg _) (abs_norm_sub_norm_le x β) 2
+  have h2 := hlip x
+  unfold fermatPotential
+  nlinarith [sq_nonneg ‖β‖]
+
+/-- **For a bounded deflection there is an image**: if `‖∇ψ‖ ≤ M` everywhere, the Fermat potential
+has a minimum, and the point where it is attained solves the lens equation. -/
+theorem exists_min_fermatPotential [FiniteDimensional ℝ E] {G : E → E}
+    (hψ : ∀ x, HasGradientAt ψ (G x) x) {M : ℝ} (hM : ∀ x, ‖G x‖ ≤ M) (β : E) :
+    ∃ θ, (∀ x, fermatPotential β ψ θ ≤ fermatPotential β ψ x) ∧ β = θ - G θ := by
+  have hproper : ProperSpace E := FiniteDimensional.proper ℝ E
   have hcont : Continuous (fermatPotential β ψ) :=
     continuous_iff_continuousAt.2 fun x =>
       (hasGradientAt_fermatPotential (hψ x)).hasFDerivAt.continuousAt
-  have hcoer : Tendsto (fermatPotential β ψ) (cocompact E) atTop := by
-    have hn : Tendsto (fun x : E => ‖x‖) (cocompact E) atTop := tendsto_norm_cocompact_atTop
-    have hlin : Tendsto (fun x : E => ‖x‖ / 2 - (‖β‖ + M)) (cocompact E) atTop :=
-      tendsto_atTop_add_const_right _ _ (hn.atTop_div_const two_pos)
-    have h := tendsto_atTop_add_const_right _ (-ψ 0) (hn.atTop_mul_atTop₀ hlin)
-    refine tendsto_atTop_mono (fun x => ?_) h
-    have h1 : (‖x‖ - ‖β‖) ^ 2 ≤ ‖x - β‖ ^ 2 := by
-      rw [← sq_abs (‖x‖ - ‖β‖)]
-      exact pow_le_pow_left₀ (abs_nonneg _) (abs_norm_sub_norm_le x β) 2
-    have h2 := hlip x
-    unfold fermatPotential
-    nlinarith [sq_nonneg ‖β‖]
-  obtain ⟨θ, hθ⟩ := hcont.exists_forall_le hcoer
+  obtain ⟨θ, hθ⟩ := hcont.exists_forall_le (tendsto_fermatPotential_cocompact hψ hM β)
   refine ⟨θ, hθ, (fderiv_fermatPotential_eq_zero_iff (hψ θ)).1 ?_⟩
   exact IsLocalMin.fderiv_eq_zero (Eventually.of_forall hθ)
+
+/-- **With several images, one is not a minimum**: let the deflection `∇ψ` be bounded and
+continuous, and let every image be nondegenerate (the derivative of the lens map `θ ↦ θ - ∇ψ(θ)`
+is injective there). If there are two different images, then there is an image at which the Fermat
+potential has no local minimum. -/
+theorem exists_image_not_isLocalMin [FiniteDimensional ℝ E] {G : E → E}
+    (hψ : ∀ x, HasGradientAt ψ (G x) x) (hG : Continuous G) {M : ℝ} (hM : ∀ x, ‖G x‖ ≤ M)
+    (hnd : ∀ θ, β = θ - G θ →
+      ∃ G' : E →L[ℝ] E, HasFDerivAt G G' θ ∧ ∀ v, v - G' v = 0 → v = 0)
+    {θ₁ θ₂ : E} (h₁ : β = θ₁ - G θ₁) (h₂ : β = θ₂ - G θ₂) (hne : θ₁ ≠ θ₂) :
+    ∃ θ, β = θ - G θ ∧ ¬IsLocalMin (fermatPotential β ψ) θ := by
+  have himage : ∀ θ, θ - β - G θ = 0 ↔ β = θ - G θ := fun θ => by
+    rw [sub_right_comm, sub_eq_zero, eq_comm]
+  have hiso : ∀ θ, θ - β - G θ = 0 → ∀ᶠ x in 𝓝[≠] θ, x - β - G x ≠ 0 := fun θ h => by
+    obtain ⟨G', hG', hinj⟩ := hnd θ ((himage θ).1 h)
+    have hd := ((hasFDerivAt_id θ).sub_const β).sub hG'
+    refine hd.eventually_ne ?_
+    have hker : LinearMap.ker (ContinuousLinearMap.id ℝ E - G' : E →ₗ[ℝ] E) = ⊥ :=
+      LinearMap.ker_eq_bot'.2 fun v hv => hinj v hv
+    obtain ⟨K, -, hK⟩ := LinearMap.exists_antilipschitzWith _ hker
+    exact ⟨K, hK⟩
+  obtain ⟨θ, hθ, hmin⟩ := exists_gradient_eq_zero_not_isLocalMin
+    (fun x => hasGradientAt_fermatPotential (hψ x))
+    ((continuous_id.sub continuous_const).sub hG) (tendsto_fermatPotential_cocompact hψ hM β)
+    hiso ((himage θ₁).2 h₁) ((himage θ₂).2 h₂) hne
+  exact ⟨θ, (himage θ).1 hθ, hmin⟩
+
+end Gradient
+
+section
+
+variable [CompleteSpace E]
 
 /-! ### The point lens -/
 
@@ -138,7 +176,7 @@ theorem pointPotential_gradient (θE : ℝ) (hθ : θ ≠ 0) :
   simp
   ring
 
-end Gradient
+end
 
 /-- The values along a ray from the lens: with `t² - b t = θ_E²`, the function
 `(r - b)²/2 - θ_E² ln r` has its minimum at `r = t`. -/
