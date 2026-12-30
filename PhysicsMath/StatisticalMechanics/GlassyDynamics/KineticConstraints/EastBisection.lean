@@ -17,7 +17,7 @@ The result is a constant that does not depend on the length. It is used for the 
 The constraint and the equilibrium of the East model (`East.lean`), a model of a glass former.
 
 ## Main results
-- `exists_eastPoincare`
+- `eastPoincare_inv_pow`, `exists_eastPoincare`
 
 ## References
 - N. Cancrini, F. Martinelli, C. Roberto, C. Toninelli, *Kinetically constrained spin models*,
@@ -88,10 +88,8 @@ private theorem poincare_bisect (hq : 0 < q) (hq1 : q < 1) {M : ℕ} (ht : 3 ≤
     refine blockAverage_mono hq.le hq1.le fun T _ => ?_
     unfold eastEnergy
     rw [← sum_biUnion hdisj]
-    refine sum_le_sum_of_subset_of_nonneg (biUnion_subset.2 fun j hj => ?_) fun x _ _ => by
-      unfold eastTerm
-      split_ifs
-      exacts [blockVariance_nonneg hq.le hq1.le, le_rfl]
+    refine sum_le_sum_of_subset_of_nonneg (biUnion_subset.2 fun j hj => ?_)
+      fun _ _ _ => eastTerm_nonneg hq.le hq1.le
     rw [mem_range] at hj
     obtain ⟨h1, h2⟩ := hcutj j hj
     exact Ioc_subset_Ioc (by omega) (by omega)
@@ -105,6 +103,74 @@ private theorem poincare_bisect (hq : 0 < q) (hq1 : q < 1) {M : ℕ} (ht : 3 ≤
   rw [e]
   exact mul_le_mul_of_nonneg_left (add_le_add le_rfl hsumW) hK0
 
+/-- Short chains, by repeating the crude step. -/
+theorem eastPoincare_inv_pow (hq : 0 < q) (hq1 : q < 1) (n : ℕ) :
+    EastPoincare q n ((1 - √(1 - q))⁻¹ ^ n) := by
+  have hσ1 : √(1 - q) < 1 := by
+    rw [Real.sqrt_lt' one_pos]
+    linarith
+  have hK1 : 1 ≤ (1 - √(1 - q))⁻¹ :=
+    one_le_inv_iff₀.2 ⟨sub_pos.2 hσ1, by linarith [Real.sqrt_nonneg (1 - q)]⟩
+  induction n with
+  | zero => exact eastPoincare_zero q
+  | succ n ih =>
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · exact (eastPoincare_one q).mono_const (by simpa using hK1) hq.le hq1.le
+    · have h := eastPoincare_succ hq hq1 hn (one_le_pow₀ hK1) ih
+      rwa [div_eq_mul_inv, ← pow_succ] at h
+
+/-- The errors of the bisection are summable if the widths of the window grow geometrically. -/
+private theorem summable_bisection_errors (hq : 0 < q) (hq1 : q < 1) {t : ℕ → ℕ}
+    (ht : ∀ i, 9 * (16 / 15 : ℝ) ^ i ≤ t i) (a : ℝ) :
+    Summable fun i => √((1 - q) ^ t i) / a + 1 / (t i : ℝ) := by
+  have h1q : 0 < 1 - q := sub_pos.2 hq1
+  refine Summable.add (Summable.div_const ?_ _) ?_
+  · set r := Real.exp (-(q * 9 / 2 / 15)) with hr
+    have hr1 : r < 1 := Real.exp_lt_one_iff.2 (by linarith)
+    refine Summable.of_nonneg_of_le (fun i => Real.sqrt_nonneg _) (fun i => ?_)
+      (summable_geometric_of_lt_one (Real.exp_pos _).le hr1)
+    have h1 : √((1 - q) ^ t i) ≤ Real.exp (-(q * t i / 2)) := by
+      have h2 : (1 - q) ^ t i ≤ Real.exp (-(q * t i)) := by
+        have h3 := pow_le_pow_left₀ h1q.le
+          (show 1 - q ≤ Real.exp (-q) by linarith [Real.add_one_le_exp (-q)]) (t i)
+        rwa [← Real.exp_natCast_mul, mul_neg, mul_comm] at h3
+      refine (Real.sqrt_le_sqrt h2).trans_eq ?_
+      rw [← Real.exp_half, neg_div]
+    refine h1.trans ?_
+    rw [← Real.exp_natCast_mul, Real.exp_le_exp]
+    have h4 := one_add_mul_le_pow (show (-2 : ℝ) ≤ 1 / 15 by norm_num) i
+    rw [show (1 : ℝ) + 1 / 15 = 16 / 15 by norm_num] at h4
+    have h5 : 9 * ((i : ℝ) / 15) ≤ t i := by
+      refine le_trans ?_ (ht i)
+      refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
+      linarith
+    have h6 := mul_le_mul_of_nonneg_left h5 hq.le
+    linarith
+  · refine Summable.of_nonneg_of_le (fun i => by positivity) (fun i => ?_)
+      (summable_geometric_of_lt_one (show (0 : ℝ) ≤ 15 / 16 by norm_num) (by norm_num))
+    have h1 : (16 / 15 : ℝ) ^ i ≤ t i :=
+      le_trans (le_mul_of_one_le_left (by positivity) (by norm_num)) (ht i)
+    have h2 := one_div_le_one_div_of_le (by positivity) h1
+    rwa [← one_div_pow, one_div_div] at h2
+
+/-- The factor of one scale of the bisection, as an exponential of its error. -/
+private theorem inv_one_sub_mul_le_exp {s σ a : ℝ} (hs0 : 0 ≤ s) (hs : s ≤ σ) (hσ : σ < 1)
+    (ha : 0 ≤ a) : (1 - s)⁻¹ * (1 + a) ≤ Real.exp (s / (1 - σ) + a) := by
+  have h1 : 0 < 1 - s := by linarith
+  have h2 : (1 - s)⁻¹ ≤ Real.exp (s / (1 - σ)) := by
+    have h3 : (1 - s)⁻¹ = s / (1 - s) + 1 := by
+      field_simp
+      ring
+    have h4 : s / (1 - s) ≤ s / (1 - σ) :=
+      div_le_div_of_nonneg_left hs0 (sub_pos.2 hσ) (by linarith)
+    rw [h3]
+    exact (add_le_add h4 le_rfl).trans (Real.add_one_le_exp _)
+  have h5 : 1 + a ≤ Real.exp a := by
+    rw [add_comm]
+    exact Real.add_one_le_exp _
+  rw [Real.exp_add]
+  exact mul_le_mul h2 h5 (add_nonneg zero_le_one ha) (Real.exp_pos _).le
+
 /-- **Poincaré's inequality with a constant that does not depend on the length.** -/
 theorem exists_eastPoincare (hq : 0 < q) (hq1 : q < 1) :
     ∃ C > 0, ∀ n, EastPoincare q n C := by
@@ -114,18 +180,9 @@ theorem exists_eastPoincare (hq : 0 < q) (hq1 : q < 1) :
   have hσ1 : σ < 1 := by
     rw [hσ, Real.sqrt_lt' one_pos]
     linarith
-  -- short chains, by the crude step
   set K : ℝ := (1 - σ)⁻¹ with hK
   have hK1 : 1 ≤ K := one_le_inv_iff₀.2 ⟨sub_pos.2 hσ1, by linarith⟩
-  have hshort : ∀ n, EastPoincare q n (K ^ n) := by
-    intro n
-    induction n with
-    | zero => exact eastPoincare_zero q
-    | succ n ih =>
-      rcases Nat.eq_zero_or_pos n with rfl | hn
-      · exact (eastPoincare_one q).mono_const (by simpa using hK1) hq.le hq1.le
-      · have h := eastPoincare_succ hq hq1 hn (one_le_pow₀ hK1) ih
-        rwa [← hσ, div_eq_mul_inv, ← hK, ← pow_succ] at h
+  have hshort : ∀ n, EastPoincare q n (K ^ n) := eastPoincare_inv_pow hq hq1
   -- the scales `M i` and the widths `t i` of the window
   set M : ℕ → ℕ := fun i => Nat.rec 1000 (fun _ a => a + a / 3) i with hM
   have hM0 : M 0 = 1000 := rfl
@@ -170,51 +227,9 @@ theorem exists_eastPoincare (hq : 0 < q) (hq1 : q < 1) :
     calc (1 - q) ^ t i ≤ (1 - q) ^ 1 :=
           pow_le_pow_of_le_one h1q.le (by linarith) (by omega)
       _ = 1 - q := pow_one _
-  have hfactor : ∀ i, (1 - s i)⁻¹ * (1 + 1 / t i) ≤ Real.exp (e i) := by
-    intro i
-    have h1 : 0 < 1 - s i := by linarith [hsσ i]
-    have h2 : (1 - s i)⁻¹ ≤ Real.exp (s i / (1 - σ)) := by
-      have h3 : (1 - s i)⁻¹ = s i / (1 - s i) + 1 := by
-        field_simp
-        ring
-      have h4 : s i / (1 - s i) ≤ s i / (1 - σ) :=
-        div_le_div_of_nonneg_left (Real.sqrt_nonneg _) (sub_pos.2 hσ1) (by linarith [hsσ i])
-      rw [h3]
-      exact (add_le_add h4 le_rfl).trans (Real.add_one_le_exp _)
-    have h5 : 1 + 1 / (t i : ℝ) ≤ Real.exp (1 / t i) := by
-      rw [add_comm]
-      exact Real.add_one_le_exp _
-    rw [he, Real.exp_add]
-    exact mul_le_mul h2 h5 (add_nonneg zero_le_one (by positivity)) (Real.exp_pos _).le
-  have hsum : Summable e := by
-    refine Summable.add (Summable.div_const ?_ _) ?_
-    · set r := Real.exp (-(q * 9 / 2 / 15)) with hr
-      have hr1 : r < 1 := Real.exp_lt_one_iff.2 (by linarith)
-      refine Summable.of_nonneg_of_le (fun i => Real.sqrt_nonneg _) (fun i => ?_)
-        (summable_geometric_of_lt_one (Real.exp_pos _).le hr1)
-      have h1 : s i ≤ Real.exp (-(q * t i / 2)) := by
-        have h2 : (1 - q) ^ t i ≤ Real.exp (-(q * t i)) := by
-          have h3 := pow_le_pow_left₀ h1q.le
-            (show 1 - q ≤ Real.exp (-q) by linarith [Real.add_one_le_exp (-q)]) (t i)
-          rwa [← Real.exp_natCast_mul, mul_neg, mul_comm] at h3
-        refine (Real.sqrt_le_sqrt h2).trans_eq ?_
-        rw [← Real.exp_half, neg_div]
-      refine h1.trans ?_
-      rw [← Real.exp_natCast_mul, Real.exp_le_exp]
-      have h4 := one_add_mul_le_pow (show (-2 : ℝ) ≤ 1 / 15 by norm_num) i
-      rw [show (1 : ℝ) + 1 / 15 = 16 / 15 by norm_num] at h4
-      have h5 : 9 * ((i : ℝ) / 15) ≤ t i := by
-        refine le_trans ?_ (htlow i)
-        refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
-        linarith
-      have h6 := mul_le_mul_of_nonneg_left h5 hq.le
-      linarith
-    · refine Summable.of_nonneg_of_le (fun i => by positivity) (fun i => ?_)
-        (summable_geometric_of_lt_one (show (0 : ℝ) ≤ 15 / 16 by norm_num) (by norm_num))
-      have h1 : (16 / 15 : ℝ) ^ i ≤ t i := by
-        refine le_trans (le_mul_of_one_le_left (by positivity) (by norm_num)) (htlow i)
-      have h2 := one_div_le_one_div_of_le (by positivity) h1
-      rwa [← one_div_pow, one_div_div] at h2
+  have hfactor : ∀ i, (1 - s i)⁻¹ * (1 + 1 / t i) ≤ Real.exp (e i) := fun i =>
+    inv_one_sub_mul_le_exp (Real.sqrt_nonneg _) (hsσ i) hσ1 (by positivity)
+  have hsum : Summable e := summable_bisection_errors hq hq1 htlow _
   have he0 : ∀ i, 0 ≤ e i := fun i =>
     add_nonneg (div_nonneg (Real.sqrt_nonneg _) (sub_pos.2 hσ1).le) (by positivity)
   -- induction over the scales
