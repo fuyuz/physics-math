@@ -152,7 +152,8 @@ theorem akltEdgeState_magnetization {n : ℕ} (x : Fin n) :
   obtain ⟨t1, t2, t3, t4⟩ := corner_transferZ
   simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc, Matrix.add_apply, Matrix.smul_apply,
     t1, t2, t3, t4, smul_eq_mul]
-  have h1 : ((-1 : ℂ) ^ (x : ℕ)) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
+  have h1 : ((-1 : ℂ) ^ (x : ℕ)) ^ 2 = 1 := by
+    rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
   have hpow : (-1 : ℂ) ^ n = (-1) ^ (x : ℕ) * (-1) ^ β * (-1) := by
     conv_lhs => rw [hβ]
     rw [pow_succ, pow_add]
@@ -249,7 +250,8 @@ private theorem sum_onSite_mulVec_akltOpenState {M : Matrix (Fin 3) (Fin 3) ℂ}
     rw [Finset.sum_apply, mul_sum, trace_sum]
     refine sum_congr rfl fun x _ => ?_
     rw [onSite_mulVec_apply, mul_sum, trace_sum]
-    exact sum_congr rfl fun k _ => by rw [mul_smul_comm, trace_smul, smul_eq_mul]; rfl
+    exact sum_congr rfl fun k _ => by
+      rw [mul_smul_comm, trace_smul, smul_eq_mul, akltOpenState_apply]
   rw [sum_mulVec, h1, sum_update_akltWord h, akltOpenState_apply, mul_sub, sub_mul, trace_sub,
     trace_sub, ← mul_assoc, ← mul_assoc, trace_mul_cycle B (akltWord σ) t, mul_assoc t]
 

@@ -111,18 +111,9 @@ private theorem sum_pow_three (n : ℕ) :
     exact sum_congr rfl fun a ha => by
       rw [mem_range] at ha
       rw [show n - 1 - a + 1 = n - a by omega]
-  rw [sum_add_distrib, h]
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    clear h
-    rw [sum_range_succ, pow_succ (3 : ℂ) (n + 1)]
-    have := ih (by
-      rw [← sum_range_reflect fun a => (3 : ℂ) ^ (a + 1)]
-      exact sum_congr rfl fun a ha => by
-        rw [mem_range] at ha
-        rw [show n - 1 - a + 1 = n - a by omega])
-    linear_combination this
+  rw [sum_add_distrib, h, ← two_mul]
+  simp only [pow_succ', ← mul_sum]
+  linear_combination geom_sum_mul (3 : ℂ) n * 3
 
 /-- The expectation value of `(S^z_0)²`. -/
 private theorem sum_mz_sq (m : ℕ) :
@@ -405,7 +396,8 @@ private theorem akltSpinWave_dotProduct_hamiltonian (m : ℕ) :
       simp only [Equiv.coe_addRight, zero_add, add_comm (1 : Fin (2 * m + 4)) b] at h1
       have h2 : v 0 (fun i => τ (i + b)) = v b τ := by
         simp only [hv]
-        rw [hψ, akltState_rotate, zero_add (1 : Fin (2 * m + 4)), add_comm (1 : Fin (2 * m + 4)) b, zero_add b]
+        rw [hψ, akltState_rotate, zero_add (1 : Fin (2 * m + 4)),
+          add_comm (1 : Fin (2 * m + 4)) b, zero_add b]
       rw [h1, h2]
       rfl
     simp only [dotProduct, Pi.star_apply, h]
@@ -439,16 +431,14 @@ theorem akltSpinWave_energy (m : ℕ) :
   have h2 : (3 : ℝ) ^ (2 * m + 4) - 1 ≠ 0 := by linarith
   have hn : sqNorm (akltSpinWave (2 * m + 4))
       = 2 * (2 * m + 4) * (3 ^ (2 * m + 4) - 1) := by
-    rw [sqNorm, akltSpinWave_dotProduct_self, ← Complex.ofReal_re
-      (2 * (2 * m + 4) * (3 ^ (2 * m + 4) - 1))]
-    push_cast
-    rfl
+    have h : (2 * (2 * m + 4) * (3 ^ (2 * m + 4) - 1) : ℂ)
+        = ((2 * (2 * m + 4) * (3 ^ (2 * m + 4) - 1) : ℝ) : ℂ) := by push_cast; ring
+    rw [sqNorm, akltSpinWave_dotProduct_self, h, Complex.ofReal_re]
   have he : quadForm (akltHamiltonian (2 * m + 4)) (akltSpinWave (2 * m + 4))
       = (2 * m + 4) * (20 / 3 * (3 ^ (2 * m + 2) - 1)) := by
-    rw [quadForm, akltSpinWave_dotProduct_hamiltonian, ← Complex.ofReal_re
-      ((2 * m + 4) * (20 / 3 * (3 ^ (2 * m + 2) - 1)))]
-    push_cast
-    rfl
+    have h : ((2 * m + 4) * (20 / 3 * (3 ^ (2 * m + 2) - 1)) : ℂ)
+        = (((2 * m + 4) * (20 / 3 * (3 ^ (2 * m + 2) - 1)) : ℝ) : ℂ) := by push_cast; ring
+    rw [quadForm, akltSpinWave_dotProduct_hamiltonian, h, Complex.ofReal_re]
   have h9 : (3 : ℝ) ^ (2 * m + 4) = 9 * 3 ^ (2 * m + 2) := by
     rw [pow_add (3 : ℝ) (2 * m + 2) 2]
     ring

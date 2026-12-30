@@ -18,7 +18,8 @@ describes the system.
 ## Main definitions
 - `akltPair`: the matrix elements of `6 P₂`
 - `IsSpinTwoFree g`: the function `g` of two spins has no component of total spin `2`
-- `insideImage`, `embedSites f`: an operator of the sites `Λ'` as an operator of the sites `Λ`, for `f : Λ' → Λ`
+- `embedSites f`: an operator of the sites `Λ'` as an operator of the sites `Λ`, for an injection
+  `f : Λ' → Λ`
 
 ## Main results
 - `akltBond_apply`: the matrix elements of the bond term
@@ -108,7 +109,7 @@ theorem akltBond_mulVec_apply (hxy : x ≠ y) (v : Config (fun _ : Λ => Fin (2 
     exact spinDot_two_mulVec hxy w σ k l
   rw [← pairAction_akltPair, ← h1, ← h1, akltBond_eq, smul_mulVec, add_mulVec, add_mulVec,
     smul_mulVec, smul_mulVec, one_mulVec, ← mulVec_mulVec]
-  rfl
+  simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
 
 /-- **The matrix elements of the bond term.** -/
 theorem akltBond_apply (hxy : x ≠ y) (σ τ : Config fun _ : Λ => Fin (2 + 1)) :
@@ -175,7 +176,7 @@ theorem commute_akltBond (hxz : x ≠ z) (hxw : x ≠ w) (hyz : y ≠ z) (hyw : 
 
 variable {Λ' : Type*} [Fintype Λ'] [DecidableEq Λ'] {f : Λ' → Λ} {n : ℕ}
 
-/-- The configurations of the image of `f` are those of `Λ'`. -/
+/-- The configurations of the image of `f` are those of `Λ'`, used by `embedSites`. -/
 noncomputable def insideImage (hf : Function.Injective f) :
     Inside (fun _ : Λ => Fin (n + 1)) (univ.image f) ≃ (Λ' → Fin (n + 1)) :=
   Equiv.arrowCongr (Equiv.ofBijective (fun i : Λ' => (⟨f i, mem_image_of_mem f (mem_univ i)⟩ :
