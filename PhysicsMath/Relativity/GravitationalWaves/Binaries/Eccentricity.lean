@@ -294,7 +294,7 @@ theorem average_angularMomentumFlux_ellipse {a e Ω : ℝ} {P Q : EuclideanSpace
     rw [h3]
     field_simp
   rw [ellipticMeanAngularMomentumFlux, hak, ← hβ, hK, hμ]
-  rw [show √(1 - e ^ 2) = √β from rfl, he2]
+  rw [he2]
   have hβs : β = √β ^ 2 := hsq.symm
   set σ := √β
   rw [hβs, hG]

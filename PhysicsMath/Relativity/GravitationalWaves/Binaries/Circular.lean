@@ -83,7 +83,8 @@ theorem isKeplerMotion_circle {a Ω k : ℝ} (ha : 0 < a) (hΩ : 0 < Ω) (h3 : �
     IsKeplerMotion k (circleOrbit a Ω) (circleVelocity a Ω) := by
   have h := isKeplerMotion_ellipse (isEllipseData_circle ha hΩ) 0
   rw [h3, ← circleOrbit_eq_ellipseOrbit] at h
-  have hv : ellipseOrbitVelocity a 0 Ω 0 (EuclideanSpace.single 0 (1 : ℝ)) (EuclideanSpace.single 1 (1 : ℝ))
+  have hv : ellipseOrbitVelocity a 0 Ω 0 (EuclideanSpace.single 0 (1 : ℝ))
+      (EuclideanSpace.single 1 (1 : ℝ))
       = circleVelocity a Ω := by
     funext t i
     have e : eccentricAnomaly 0 (Ω * (t - 0)) = Ω * t :=

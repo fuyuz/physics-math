@@ -59,7 +59,8 @@ noncomputable def tracelessPart (M : Matrix (Fin 3) (Fin 3) ℝ) : Matrix (Fin 3
 with the second moment `I` of its energy. -/
 noncomputable def momentFarField (κ : ℝ) (I : ℝ → Matrix (Fin 3) (Fin 3) ℝ) (n : Fin 3 → ℝ)
     (u : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
-  transverseProjection n (Matrix.of fun i j => -(κ / (4 * π)) * iteratedDeriv 2 (fun s => I s i j) u)
+  transverseProjection n
+    (Matrix.of fun i j => -(κ / (4 * π)) * iteratedDeriv 2 (fun s => I s i j) u)
 
 /-- The power per solid angle divided by `c`, `(1/4κ) ∑ (∂_0 H_ij)²`, of the far field
 `H = r h^TT`. -/

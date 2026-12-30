@@ -76,7 +76,8 @@ theorem hasDerivAt_moment (ν : Fin 4) {w : (Fin 3 → ℝ) → ℝ} (hw : ContD
   have h1 : ∀ μ, ContDiff ℝ 1 fun x => T.stress x μ ν := fun μ => contDiff_infty.1 (T.smooth μ ν) 1
   have h := hasDerivAt_sliceIntegral (h1 0) (T.spatiallySupported 0 ν) hw.continuous u
   refine h.congr_deriv ?_
-  have hi : ∀ μ, Integrable fun y => partialDeriv μ (fun x => T.stress x μ ν) (Fin.cons u y) * w y :=
+  have hi : ∀ μ,
+      Integrable fun y => partialDeriv μ (fun x => T.stress x μ ν) (Fin.cons u y) * w y :=
     fun μ => ((T.spatiallySupported μ ν).partialDeriv μ).integrable_slice
       (continuous_partialDeriv (h1 μ)) hw.continuous u
   have h0 : sliceIntegral (partialDeriv 0 fun x => T.stress x 0 ν) w u

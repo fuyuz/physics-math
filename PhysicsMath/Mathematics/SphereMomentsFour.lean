@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.SphereZonal
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 public import PhysicsMath.Mathematics.SphereMoments
 
@@ -24,13 +25,6 @@ open MeasureTheory Real Matrix
 namespace PhysicsMath.Mathematics
 
 /-! ### Fourth moments -/
-
-theorem integrable_sphereMeasure_of_continuous {F : (Fin 3 → ℝ) → ℝ} (hF : Continuous F) :
-    Integrable F (sphereMeasure 3) := by
-  obtain ⟨C, hC⟩ := (isCompact_setOf_dotProduct_self_eq_one (d := 3)).exists_bound_of_continuousOn
-    hF.continuousOn
-  exact Integrable.of_bound hF.aestronglyMeasurable C
-    ((ae_dotProduct_self_eq_one (d := 3)).mono fun n hn => hC n hn)
 
 private theorem integral_pow_four_eq (i j : Fin 3) :
     ∫ n, n i ^ 4 ∂sphereMeasure 3 = ∫ n, n j ^ 4 ∂sphereMeasure 3 := by
@@ -394,17 +388,6 @@ theorem sum_sq_transverseProjection (hn : n ⬝ᵥ n = 1) (hM : M.IsSymm) (htr :
       smul_eq_mul]
   rw [h4, h1, h2, h3]
   ring
-
-theorem continuous_transverseProjection (M : Matrix (Fin 3) (Fin 3) ℝ) (i j : Fin 3) :
-    Continuous fun n => transverseProjection n M i j := by
-  have hP : Continuous fun n : Fin 3 → ℝ => planeProjection n := by
-    unfold planeProjection
-    exact continuous_const.sub (continuous_id.matrix_vecMulVec continuous_id)
-  have h : Continuous fun n => transverseProjection n M := by
-    unfold transverseProjection
-    exact ((hP.matrix_mul continuous_const).matrix_mul hP).sub
-      (((hP.matrix_mul continuous_const).matrix_trace.div_const 2).smul hP)
-  exact h.matrix_elem i j
 
 /-- **The mean of the transverse traceless part**: `∫ |Λ_n Q|² dn = (8π/5) |Q|²` for symmetric
 traceless `Q`. -/

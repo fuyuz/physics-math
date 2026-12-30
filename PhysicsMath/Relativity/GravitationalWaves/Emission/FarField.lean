@@ -20,8 +20,8 @@ amplitude of the space components is `-(κ/4π) ∂_0² I^ij(u)` with `I^ij = �
 - Einstein's equation to first order, through the retarded solution (`Emission/Source.lean`).
 - **The source is an input** with `∂_μ T^μν = 0`, `ConservedSource`.
 - **Slow sources**: the amplitude `-(κ/4π) ∂_0² I^ij` neglects the retardation inside the source.
-  The error is bounded by `abs_farAmplitude_sub_slowAmplitude_le`; it is small if the source changes little
-  while light crosses it.
+  The error is bounded by `abs_farAmplitude_sub_slowAmplitude_le`; it is small if the source changes
+  little while light crosses it.
 
 ## Main definitions
 - `waveCovector n = (1, -n)`, `spaceBlock M`

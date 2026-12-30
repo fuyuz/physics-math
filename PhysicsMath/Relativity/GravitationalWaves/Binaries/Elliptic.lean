@@ -266,7 +266,7 @@ theorem average_quadrupolePower_ellipse (h : IsEllipseData a e Ω P Q) {G c m₁
   have hF : petersFactor e = (1 + 73 / 24 * e ^ 2 + 37 / 96 * e ^ 4) / √β ^ 7 := by
     rw [petersFactor, one_sub_sq_rpow_seven_halves hβ0.le]
   rw [ellipticMeanPower, hF, hK, h3]
-  rw [show √(1 - e ^ 2) = √β from rfl, he2, he4]
+  rw [← hβ, he2, he4]
   have ha := h.a_pos.ne'
   have hβs : β = √β ^ 2 := hsq.symm
   set σ := √β
