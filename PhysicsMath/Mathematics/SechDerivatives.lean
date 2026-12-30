@@ -91,14 +91,7 @@ theorem inv_cosh_sub_le (x a : ℝ) : (cosh (x - a))⁻¹ ≤ 2 * cosh a * (cosh
 /-- `1 / cosh x` vanishes far away on both sides. -/
 theorem tendsto_inv_cosh_cocompact :
     Tendsto (fun x => (cosh x)⁻¹) (cocompact ℝ) (𝓝 0) := by
-  have h : Tendsto cosh atTop atTop := by
-    refine tendsto_atTop_mono (fun y => ?_) (tendsto_exp_atTop.atTop_div_const two_pos)
-    rw [cosh_eq]
-    linarith [exp_pos (-y)]
-  have t : Tendsto (fun x => (cosh x)⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_zero.comp h
   rw [cocompact_eq_atBot_atTop, tendsto_sup]
-  refine ⟨?_, t⟩
-  have := t.comp tendsto_neg_atBot_atTop
-  simpa [Function.comp_def, cosh_neg] using this
+  exact ⟨tendsto_inv_cosh_atBot, tendsto_inv_cosh_atTop⟩
 
 end PhysicsMath.Mathematics

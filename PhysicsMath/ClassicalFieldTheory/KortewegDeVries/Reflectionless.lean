@@ -124,25 +124,11 @@ theorem reflectionlessWave_eq (k x : ℝ) :
   push_cast [-Complex.ofReal_tanh, -Complex.ofReal_cosh]
   linear_combination (Complex.exp (k * x * I) * (k ^ 3 * I - k ^ 2 * (Real.tanh x : ℂ))) * I_sq
 
-private theorem tendsto_tanh_atTop : Tendsto Real.tanh atTop (𝓝 1) := by
-  have h : Tendsto (fun x => 1 - 2 * (Real.exp (2 * x) + 1)⁻¹) atTop (𝓝 (1 - 2 * 0)) :=
-    ((tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right _ 1
-      (Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop two_pos)))).const_mul
-        2).const_sub 1
-  rw [mul_zero, sub_zero] at h
-  refine h.congr fun x => ?_
-  have e : Real.exp (2 * x) = Real.exp x * Real.exp x := by
-    rw [two_mul, Real.exp_add]
-  have p := Real.exp_pos x
-  rw [Real.tanh_eq, e, Real.exp_neg]
-  field_simp
-  ring
-
 /-- Far to the right the wave is `(1 - ik) e^{ikx}`. -/
 theorem tendsto_reflectionlessWave_atTop (k : ℝ) :
     Tendsto (fun x => reflectionlessWave k x * Complex.exp (-(k * x * I))) atTop
       (𝓝 (1 - k * I)) := by
-  have h := ((Complex.continuous_ofReal.tendsto 1).comp tendsto_tanh_atTop).sub_const
+  have h := ((Complex.continuous_ofReal.tendsto 1).comp PhysicsMath.Mathematics.tendsto_tanh_atTop).sub_const
     ((k : ℂ) * I)
   rw [Complex.ofReal_one] at h
   refine h.congr fun x => ?_
@@ -153,10 +139,8 @@ theorem tendsto_reflectionlessWave_atTop (k : ℝ) :
 theorem tendsto_reflectionlessWave_atBot (k : ℝ) :
     Tendsto (fun x => reflectionlessWave k x * Complex.exp (-(k * x * I))) atBot
       (𝓝 (-1 - k * I)) := by
-  have t : Tendsto Real.tanh atBot (𝓝 (-1)) := by
-    have := (tendsto_tanh_atTop.comp tendsto_neg_atBot_atTop).neg
-    simpa [Function.comp_def, Real.tanh_neg] using this
-  have h := ((Complex.continuous_ofReal.tendsto (-1)).comp t).sub_const ((k : ℂ) * I)
+  have h := ((Complex.continuous_ofReal.tendsto (-1)).comp
+    PhysicsMath.Mathematics.tendsto_tanh_atBot).sub_const ((k : ℂ) * I)
   rw [Complex.ofReal_neg, Complex.ofReal_one] at h
   refine h.congr fun x => ?_
   rw [Function.comp_apply, reflectionlessWave, mul_right_comm, ← Complex.exp_add,
