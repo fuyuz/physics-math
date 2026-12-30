@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Star
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.CStarAlgebra.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
+public import PhysicsMath.Mathematics.OperatorExponential
 public import PhysicsMath.QuantumMechanics.Foundations.NormConservation
 public import PhysicsMath.QuantumMechanics.ManyBody.Support
 
@@ -23,6 +24,7 @@ derives it from the Schrödinger equation of `QuantumMechanics/Foundations`.
 ## Main results
 - `norm_heisenberg`: `τ_t` preserves the norm
 - `heisenberg_add`: `τ_{s+t} = τ_s ∘ τ_t`
+- `propagator_apply_eigenvector`: `e^{itH}` on eigenvectors
 - `hasDerivAt_heisenberg`: `d/dt τ_t A = i [H, τ_t A]`
 - `isSchrodingerEvolution_propagator`: `e^{-itH} ψ` solves the Schrödinger equation
 - `eq_propagator_apply`: every solution has this form
@@ -39,7 +41,7 @@ open scoped Matrix.Norms.L2Operator InnerProductSpace
 
 namespace PhysicsMath.QuantumMechanics.ManyBody
 
-open Foundations
+open Foundations Mathematics
 
 variable {Λ : Type*} [Fintype Λ] [DecidableEq Λ]
 variable {Q : Λ → Type*} [∀ x, Fintype (Q x)] [∀ x, DecidableEq (Q x)]
@@ -79,6 +81,20 @@ theorem heisenberg_hamiltonian (t : ℝ) : heisenberg H t (H : Op Q) = H := by
 theorem star_propagator (t : ℝ) : star (propagator H t : Op Q) = (propagator H (-t) : Op Q) := by
   rw [coe_propagator, coe_propagator, star_exp, star_smul, star_trivial, star_smul,
     selfAdjoint.star_val_eq, Complex.star_def, Complex.conj_I, neg_smul, neg_smul, smul_neg]
+
+/-- On an eigenvector of `H` with energy `E`, `e^{itH}` is multiplication by `e^{itE}`. -/
+theorem propagator_apply_eigenvector {v : EuclideanSpace ℂ (Config Q)} {E : ℝ}
+    (h : toEuclideanCLM (𝕜 := ℂ) (H : Op Q) v = (E : ℂ) • v) (t : ℝ) :
+    toEuclideanCLM (𝕜 := ℂ) (propagator H t : Op Q) v
+      = Complex.exp (Complex.I * E * t) • v := by
+  have hc : Continuous (toEuclideanCLM (𝕜 := ℂ) (n := Config Q)) :=
+    LinearMap.continuous_of_finiteDimensional
+      (toEuclideanCLM (𝕜 := ℂ) (n := Config Q)).toAlgEquiv.toLinearMap
+  let +nondep : NormedAlgebra ℚ (Op Q) := .restrictScalars ℚ ℂ (Op Q)
+  rw [coe_propagator, map_exp _ hc]
+  refine exp_apply_of_apply_eq_smul ?_
+  rw [← Complex.coe_smul, smul_smul, map_smul, _root_.smul_apply, h, smul_smul]
+  ring_nf
 
 /-- The group law `e^{i(s+t)H} = e^{isH} e^{itH}`. -/
 theorem propagator_add (s t : ℝ) : propagator H (s + t) = propagator H s * propagator H t := by
