@@ -61,29 +61,51 @@ theorem solvesNavierCauchy_iff_forall_isEquilibriumAt (hu : ContDiff ℝ 2 u)
     refine ⟨hu, fun x i => ?_⟩
     simp [h0, (h x).eq i]
 
+private theorem fderiv_tail (x : Event) :
+    HasFDerivAt (fun y : Event => Fin.tail y)
+      (ContinuousLinearMap.pi fun k : Fin 3 =>
+        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) k.succ) x :=
+  hasFDerivAt_pi.2 fun k => hasFDerivAt_apply k.succ x
+
+/-- A field that does not depend on the time has no time derivative. -/
+theorem partialDeriv_static_zero (g : (Fin 3 → ℝ) → ℝ) (x : Event) :
+    partialDeriv 0 (fun y : Event => g (Fin.tail y)) x = 0 := by
+  by_cases hd : DifferentiableAt ℝ (fun y : Event => g (Fin.tail y)) x
+  swap
+  · simp [partialDeriv, fderiv_zero_of_not_differentiableAt hd]
+  have hline : HasDerivAt (fun s : ℝ => g (Fin.tail (x + s • Pi.single 0 1 : Event)))
+      (partialDeriv 0 (fun y : Event => g (Fin.tail y)) x) 0 :=
+    hd.hasFDerivAt.hasLineDerivAt (Pi.single 0 1)
+  have hconst : (fun s : ℝ => g (Fin.tail (x + s • Pi.single 0 1 : Event)))
+      = fun _ => g (Fin.tail x) := by
+    funext s
+    have : Fin.tail (x + s • Pi.single 0 1 : Event) = Fin.tail x := by
+      funext k
+      simp [Fin.tail, Fin.succ_ne_zero]
+    rw [this]
+  rw [hconst] at hline
+  exact hline.unique (hasDerivAt_const 0 _)
+
+/-- The spatial derivatives of a field that does not depend on the time. -/
+theorem partialDeriv_static_succ {g : (Fin 3 → ℝ) → ℝ} {x : Event}
+    (hg : DifferentiableAt ℝ g (Fin.tail x)) (j : Fin 3) :
+    partialDeriv j.succ (fun y : Event => g (Fin.tail y)) x = partialDeriv j g (Fin.tail x) := by
+  have h : HasFDerivAt (fun y : Event => g (Fin.tail y))
+      ((fderiv ℝ g (Fin.tail x)).comp (ContinuousLinearMap.pi fun k : Fin 3 =>
+        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) k.succ)) x :=
+    hg.hasFDerivAt.comp x (fderiv_tail x)
+  rw [partialDeriv, partialDeriv, h.fderiv, ContinuousLinearMap.comp_apply]
+  congr 1
+  funext k
+  simp [Pi.single_apply, Fin.succ_inj]
+
 /-- The acceleration of a body at rest vanishes. -/
-theorem partialDeriv_zero_static {U : (Fin 3 → ℝ) → Fin 3 → ℝ} (hU : ContDiff ℝ 2 U) (i : Fin 3)
-    (x : Event) : partialDeriv 0 (partialDeriv 0 fun y => static U y i) x = 0 := by
-  have h : ∀ y : Event, partialDeriv 0 (fun y => static U y i) y = 0 := by
-    intro y
-    have hd : DifferentiableAt ℝ (fun y => static U y i) y := by
-      have : Differentiable ℝ fun y : Event => U (Fin.tail y) i :=
-        (differentiable_pi.1 (hU.differentiable two_ne_zero) i).comp
-          (differentiable_pi.2 fun k => differentiable_apply k.succ)
-      exact this y
-    have hline : HasDerivAt (fun s : ℝ => static U (y + s • Pi.single 0 1) i)
-        (partialDeriv 0 (fun y => static U y i) y) 0 :=
-      hd.hasFDerivAt.hasLineDerivAt (Pi.single 0 1)
-    have hconst : (fun s : ℝ => static U (y + s • Pi.single 0 1) i)
-        = fun _ => static U y i := by
-      funext s
-      have : Fin.tail (y + s • Pi.single 0 1 : Event) = Fin.tail y := by
-        funext k
-        simp [Fin.tail, Fin.succ_ne_zero]
-      simp only [static, this]
-    rw [hconst] at hline
-    exact hline.unique (hasDerivAt_const 0 _)
-  simp [funext h]
+theorem partialDeriv_zero_static (U : (Fin 3 → ℝ) → Fin 3 → ℝ) (i : Fin 3) (x : Event) :
+    partialDeriv 0 (partialDeriv 0 fun y => static U y i) x = 0 := by
+  have h : (partialDeriv 0 fun y => static U y i) = fun _ => 0 :=
+    funext fun y => partialDeriv_static_zero (fun p => U p i) y
+  rw [h]
+  simp [partialDeriv]
 
 /-- The displacement `u` satisfies the **equation of motion at the event** `x`, without body
 force: `ρ ∂_t² u_i = (lam + mu) ∂_i (div u) + mu Δu_i`. It is the equation of `SolvesNavierCauchy`
