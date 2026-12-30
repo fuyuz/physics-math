@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.DecayingExponential
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
@@ -183,67 +184,6 @@ theorem tendsto_sphereFlux_debyePotential (q lam : ℝ) :
 
 /-! ### All radial solutions -/
 
-/-- A solution of `w'' = κ² w` on `r > 0` with `w(r)/r → 0` is a multiple of `e^{-κr}`. -/
-private theorem eq_mul_exp_of_deriv_deriv {w w' : ℝ → ℝ} {κ : ℝ} (hκ : 0 < κ)
-    (hw : ∀ r ∈ Ioi (0 : ℝ), HasDerivAt w (w' r) r)
-    (hw' : ∀ r ∈ Ioi (0 : ℝ), HasDerivAt w' (κ ^ 2 * w r) r)
-    (hlim : Tendsto (fun r => w r / r) atTop (𝓝 0)) :
-    ∃ A, ∀ r ∈ Ioi (0 : ℝ), w r = A * Real.exp (-(κ * r)) := by
-  have he : ∀ c r : ℝ, HasDerivAt (fun r => Real.exp (c * r)) (Real.exp (c * r) * c) r :=
-    fun c r => by simpa using ((hasDerivAt_id' r).const_mul c).exp
-  -- two first integrals
-  have hconst : ∀ f : ℝ → ℝ, (∀ r ∈ Ioi (0 : ℝ), HasDerivAt f 0 r) →
-      ∃ C, ∀ r ∈ Ioi (0 : ℝ), f r = C := fun f hf =>
-    isOpen_Ioi.exists_is_const_of_deriv_eq_zero isPreconnected_Ioi
-      (fun r hr => (hf r hr).differentiableAt.differentiableWithinAt) fun r hr => (hf r hr).deriv
-  obtain ⟨C, hC⟩ := hconst (fun r => (w' r + κ * w r) * Real.exp (-κ * r)) fun r hr => by
-    refine (((hw' r hr).add ((hw r hr).const_mul κ)).mul (he (-κ) r)).congr_deriv ?_
-    simp only [Pi.add_apply]
-    ring
-  obtain ⟨D, hD⟩ := hconst (fun r => (w' r - κ * w r) * Real.exp (κ * r)) fun r hr => by
-    refine (((hw' r hr).sub ((hw r hr).const_mul κ)).mul (he κ r)).congr_deriv ?_
-    simp only [Pi.sub_apply]
-    ring
-  have h1 : ∀ r : ℝ, Real.exp (κ * r) * Real.exp (-(κ * r)) = 1 := fun r => by
-    rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-  have hsol : ∀ r ∈ Ioi (0 : ℝ),
-      2 * κ * w r = C * Real.exp (κ * r) - D * Real.exp (-(κ * r)) := by
-    intro r hr
-    have a := hC r hr
-    have b := hD r hr
-    simp only [neg_mul] at a
-    linear_combination Real.exp (κ * r) * a - Real.exp (-(κ * r)) * b
-      - (w' r + κ * w r - (w' r - κ * w r)) * h1 r
-  -- the growing exponential is excluded
-  have hC0 : C = 0 := by
-    have hg : Tendsto (fun r => Real.exp (κ * r) / r) atTop atTop := by
-      have h := tendsto_exp_mul_div_rpow_atTop 1 κ hκ
-      simpa using h
-    have hz : Tendsto (fun r => C / r * Real.exp (κ * r)) atTop (𝓝 0) := by
-      have h2 : Tendsto (fun r : ℝ => D * Real.exp (-(κ * r)) / r) atTop (𝓝 0) :=
-        ((Real.tendsto_exp_neg_atTop_nhds_zero.comp
-          (tendsto_id.const_mul_atTop hκ)).const_mul D).div_atTop tendsto_id
-      have h3 := (hlim.const_mul (2 * κ)).add h2
-      rw [mul_zero, add_zero] at h3
-      refine h3.congr' ?_
-      filter_upwards [eventually_gt_atTop 0] with r hr
-      rw [← mul_div_assoc, hsol r hr]
-      ring
-    by_contra hC0
-    have h4 := (tendsto_norm_atTop_atTop.comp hg).const_mul_atTop (norm_pos_iff.2 hC0)
-    refine not_tendsto_atTop_of_tendsto_nhds (a := 0) ?_ h4
-    have h5 := hz.norm
-    rw [norm_zero] at h5
-    refine h5.congr fun r => ?_
-    rw [Function.comp_apply, ← norm_mul]
-    congr 1
-    ring
-  refine ⟨-D / (2 * κ), fun r hr => ?_⟩
-  have := hsol r hr
-  rw [hC0, zero_mul, zero_sub] at this
-  field_simp
-  linear_combination this
-
 /-- **Every radial solution of `Δφ = φ/λ²` that tends to zero at infinity** is the screened
 potential of a point charge. -/
 theorem exists_eq_debyePotential_of_isRadial {φ : Space → ℝ} (hlam : 0 < lam) (hrad : IsRadial φ)
@@ -300,7 +240,7 @@ theorem exists_eq_debyePotential_of_isRadial {φ : Space → ℝ} (hlam : 0 < la
     refine (hlim.comp h1).congr' ?_
     filter_upwards [eventually_gt_atTop 0] with r hr
     rw [mul_div_cancel_left₀ _ hr.ne', Function.comp_apply]
-  obtain ⟨A, hA⟩ := eq_mul_exp_of_deriv_deriv (one_div_pos.2 hlam) hw hw' hulim
+  obtain ⟨A, hA⟩ := exists_eq_mul_exp_neg_of_deriv_deriv (one_div_pos.2 hlam) hw hw' hulim
   refine ⟨4 * π * A, fun x hx => ?_⟩
   have hr := radius_pos hx
   have h := hA (radius x) hr
