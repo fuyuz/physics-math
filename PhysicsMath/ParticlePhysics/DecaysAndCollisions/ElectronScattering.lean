@@ -86,10 +86,6 @@ noncomputable def bhabhaAngle (ρ z : ℝ) : ℝ :=
   (4 + (1 + z) ^ 2) / (1 - z) ^ 2 - ρ * ((1 + z) ^ 2 / (1 - z))
     + ρ ^ 2 * (((1 + z) ^ 2 + (1 - z) ^ 2) / 4)
 
-private theorem massless_dot (x y : Momentum) :
-    minkowski (fourMomentum 0 x) (fourMomentum 0 y) = ‖x‖ * ‖y‖ - ⟪x, y⟫ := by
-  rw [minkowski_fourMomentum, particleEnergy_massless, particleEnergy_massless]
-
 /-- The scalar products of the incoming momentum `k` and the outgoing `±p`. -/
 private theorem centre_dot {k p : Momentum} (hk : k ≠ 0) (hp : p ≠ 0) :
     let z := ⟪k, p⟫ / (‖k‖ * ‖p‖)
@@ -123,7 +119,7 @@ theorem mollerSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card m = 4) (e :
   · rfl
   obtain ⟨hz, ht, hu⟩ := centre_dot hk hp
   rw [sum_normSq_exchangeAmplitude h hcard _ _ h₁ h₂ (h₃ p) (h₄ (-p)), ht, hu]
-  simp only [massless_dot, norm_neg, inner_neg_right, inner_neg_left, real_inner_comm k p,
+  simp only [minkowski_massless, norm_neg, inner_neg_right, inner_neg_left, real_inner_comm k p,
     real_inner_self_eq_norm_sq]
   generalize hzz : ⟪k, p⟫ / (‖k‖ * ‖p‖) = z at hz ⊢
   rw [hz, mollerAngle]
@@ -169,7 +165,7 @@ theorem bhabhaSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card m = 4) (e :
     simp only [Fin.sum_univ_two]
     ring
   rw [hr, sum_normSq_exchangeAmplitude h hcard _ _ h₁ (h₄ (-p)) (h₃ p) h₂, ht]
-  simp only [massless_dot, norm_neg, inner_neg_right, inner_neg_left, real_inner_comm k p,
+  simp only [minkowski_massless, norm_neg, inner_neg_right, inner_neg_left, real_inner_comm k p,
     real_inner_self_eq_norm_sq]
   generalize hzz : ⟪k, p⟫ / (‖k‖ * ‖p‖) = z at hz hz1 ⊢
   rw [hz, bhabhaAngle]

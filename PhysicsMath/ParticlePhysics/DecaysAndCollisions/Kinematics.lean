@@ -35,7 +35,7 @@ namespace PhysicsMath.ParticlePhysics.DecaysAndCollisions
 
 open Matrix Complex MeasureTheory Filter Set Metric Real PhysicsMath.Mathematics
   PhysicsMath.SpaceTime.Minkowski PhysicsMath.ParticlePhysics.DiracEquation
-open scoped Topology
+open scoped Topology RealInnerProductSpace
 
 theorem particleEnergy_nonneg (m : ℝ) (p : Momentum) : 0 ≤ particleEnergy m p :=
   shellEnergy_nonneg _ _
@@ -143,6 +143,11 @@ theorem spinSum_massless (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) {p 
     {u : Fin 2 → n → ℂ} (hu : IsSpinorPair γ 0 (fourMomentum 0 p) u) :
     spinSum γ u = slash γ (fourMomentum 0 p) := by
   rw [spinSum_fourMomentum h hcard (by rfl) hu, ofReal_zero, zero_smul, add_zero]
+
+/-- The product of the four-momenta of two particles without mass. -/
+theorem minkowski_massless (x y : Momentum) :
+    minkowski (fourMomentum 0 x) (fourMomentum 0 y) = ‖x‖ * ‖y‖ - ⟪x, y⟫ := by
+  rw [minkowski_fourMomentum, particleEnergy_massless, particleEnergy_massless]
 
 /-- **The rule for two particles**: if the states of total energy at most `E` form the ball of
 radius `R E`, and the integral of the density over a ball is that of the radial function `f`, then

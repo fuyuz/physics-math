@@ -70,8 +70,7 @@ noncomputable def wPropagator (M : ℝ) (k p : Momentum) : ℝ :=
 theorem minkowski_transfer (k p : Momentum) :
     minkowski (fourMomentum 0 k - fourMomentum 0 p) (fourMomentum 0 k - fourMomentum 0 p)
       = -(2 * (‖k‖ * ‖p‖ - ⟪k, p⟫)) := by
-  simp only [map_sub, LinearMap.sub_apply, minkowski_fourMomentum, particleEnergy_massless,
-    real_inner_self_eq_norm_sq,
+  simp only [map_sub, LinearMap.sub_apply, minkowski_massless, real_inner_self_eq_norm_sq,
     real_inner_comm k p]
   ring
 
@@ -85,8 +84,7 @@ theorem chargedSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) (G 
     chargedSquare γ G uμ uν uνe ue p (-p) = 256 * G ^ 2 * ‖k‖ ^ 2 * ‖p‖ ^ 2 := by
   have hself : ∀ x : Momentum,
       minkowski (fourMomentum 0 x) (fourMomentum 0 (-x)) = 2 * ‖x‖ ^ 2 := fun x => by
-    rw [minkowski_fourMomentum, inner_neg_right, particleEnergy_massless, particleEnergy_massless,
-      norm_neg, real_inner_self_eq_norm_sq]
+    rw [minkowski_massless, inner_neg_right, norm_neg, real_inner_self_eq_norm_sq]
     ring
   have h1 := sum_normSq_muonAmplitude h hcard G 0 0 k p (-p) (-k) hν (hμ p) (hνe (-p)) he
   have h2 : minkowski (fourMomentum 0 (-p)) (fourMomentum 0 p) = 2 * ‖p‖ ^ 2 := by
@@ -105,8 +103,7 @@ theorem isCrossSection_fermi_iff (h : IsGammaFamily γ) (hcard : Fintype.card n 
     IsCrossSection s 0 0 (chargedSquare γ G uμ uν uνe ue) σ ↔ σ = G ^ 2 * s / π := by
   have hk0 : 0 < ‖k‖ := hk ▸ div_pos (sqrt_pos.2 hs) two_pos
   set u : Momentum := ‖k‖⁻¹ • k with hu
-  have hu1 : ‖u‖ = 1 := by
-    rw [hu, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hk0.ne']
+  have hu1 : ‖u‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) (norm_pos_iff.1 hk0)
   have hks : ‖k‖ ^ 2 = s / 4 := by
     rw [hk, div_pow, sq_sqrt hs.le]
     ring
@@ -149,8 +146,7 @@ theorem isCrossSection_wExchange_iff (h : IsGammaFamily γ) (hcard : Fintype.car
   have hk0 : 0 < ‖k‖ := hk ▸ div_pos hrt two_pos
   have hM2 : 0 < M ^ 2 := pow_pos hM 2
   set u : Momentum := ‖k‖⁻¹ • k with hu
-  have hu1 : ‖u‖ = 1 := by
-    rw [hu, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hk0.ne']
+  have hu1 : ‖u‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) (norm_pos_iff.1 hk0)
   have hks : ‖k‖ ^ 2 = s / 4 := by
     rw [hk, div_pow, sq_sqrt hs.le]
     ring
