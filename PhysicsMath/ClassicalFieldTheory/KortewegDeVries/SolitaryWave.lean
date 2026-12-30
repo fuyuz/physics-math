@@ -8,6 +8,7 @@ public import Mathlib.Topology.Algebra.Order.LiminfLimsup
 public import Mathlib.Topology.Order.Compact
 public import PhysicsMath.ClassicalFieldTheory.KortewegDeVries.Basic
 public import PhysicsMath.Mathematics.SechDerivatives
+public import PhysicsMath.Mathematics.VanishingAtInfinity
 
 /-!
 # The solitary waves of the equation of Korteweg and de Vries
@@ -223,25 +224,6 @@ private theorem eq_zero_of_tendsto_of_deriv_zero {G : ℝ → ℝ} (hG : ∀ x, 
   have c : ∀ y, G y = G x := fun y =>
     is_const_of_deriv_eq_zero (fun z => (hG z).differentiableAt) (fun z => (hG z).deriv) y x
   exact tendsto_nhds_unique (tendsto_const_nhds.congr fun y => (c y).symm) h
-
-/-- A function that tends to zero on both sides and is not zero has a point where its absolute
-value is largest. -/
-private theorem exists_isMaxOn_abs {f : ℝ → ℝ} (hf : Continuous f) (h0 : f ≠ 0)
-    (ht : Tendsto f atTop (𝓝 0)) (hb : Tendsto f atBot (𝓝 0)) :
-    ∃ x₁, f x₁ ≠ 0 ∧ ∀ x, |f x| ≤ |f x₁| := by
-  obtain ⟨y, hy⟩ := Function.ne_iff.1 h0
-  have h : ∀ᶠ x in cocompact ℝ, |f x| ≤ |f y| := by
-    rw [cocompact_eq_atBot_atTop]
-    have : ∀ l : Filter ℝ, Tendsto f l (𝓝 0) → ∀ᶠ x in l, |f x| ≤ |f y| := fun l hl => by
-      have := hl.abs
-      rw [abs_zero] at this
-      exact this.eventually_le_const (abs_pos.2 hy)
-    exact eventually_sup.2 ⟨this _ hb, this _ ht⟩
-  obtain ⟨x₁, hx₁⟩ := hf.abs.exists_forall_ge' y h
-  refine ⟨x₁, fun e => hy ?_, hx₁⟩
-  have := hx₁ y
-  rw [e, abs_zero] at this
-  exact abs_nonpos_iff.1 this
 
 /-- **There are no other solitary waves**: if a travelling wave `f (x - c t)`, not zero, solves
 the equation and `f`, `f'`, `f''` vanish far away, then `c > 0` and `f` is the profile

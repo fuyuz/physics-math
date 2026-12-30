@@ -103,6 +103,11 @@ theorem dX_dT_comm (f : smoothPlane) : dT (dX f) = dX (dT f) :=
     simp only [coe_dT, coe_dX]
     exact (fstDeriv_sndDeriv_comm ((smoothPlane_contDiff f).of_le (by norm_cast))).symm)
 
+/-- The derivatives of a number vanish. -/
+theorem derivation_ofNat (D : Derivation ℝ smoothPlane smoothPlane) (n : ℕ) [n.AtLeastTwo] :
+    D (ofNat(n) : smoothPlane) = 0 :=
+  D.map_natCast n
+
 /-! ### Affine changes of variables -/
 
 section Affine

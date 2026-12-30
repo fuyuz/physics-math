@@ -3,6 +3,7 @@ module
 public import Mathlib.Topology.Order.MonotoneConvergence
 public import PhysicsMath.ClassicalFieldTheory.KortewegDeVries.ConservationLaws
 public import PhysicsMath.Mathematics.SechDerivatives
+public import PhysicsMath.Mathematics.VanishingAtInfinity
 
 /-!
 # The Lax pair of the equation of Korteweg and de Vries
@@ -47,10 +48,6 @@ noncomputable def kdvLaxL (u ψ : smoothPlane) : smoothPlane := -dX (dX ψ) - u 
 noncomputable def kdvLaxB (u ψ : smoothPlane) : smoothPlane :=
   -(4 * dX (dX (dX ψ))) - 6 * u * dX ψ - 3 * dX u * ψ
 
-private theorem derivation_lit (D : Derivation ℝ smoothPlane smoothPlane) (n : ℕ)
-    [n.AtLeastTwo] : D (ofNat(n) : smoothPlane) = 0 :=
-  D.map_natCast n
-
 /-- **The Lax identity**: `L_t ψ - [B, L] ψ = -(u_t + 6 u u_x + u_xxx) ψ`, where
 `L_t ψ = ∂_t (L ψ) - L (∂_t ψ)`. -/
 theorem kdv_lax_identity (u ψ : smoothPlane) :
@@ -58,7 +55,7 @@ theorem kdv_lax_identity (u ψ : smoothPlane) :
         - (kdvLaxB u (kdvLaxL u ψ) - kdvLaxL u (kdvLaxB u ψ))
       = -(dT u + 6 * u * dX u + dX (dX (dX u))) * ψ := by
   simp only [kdvLaxL, kdvLaxB, map_add, map_sub, map_neg, Derivation.leibniz, smul_eq_mul,
-    derivation_lit, mul_zero, add_zero, dX_dT_comm]
+    derivation_ofNat, mul_zero, add_zero, dX_dT_comm]
   ring
 
 /-- `u` solves the equation iff `L_t = [B, L]`. -/
@@ -73,24 +70,6 @@ theorem isKdVSolution_iff_lax (u : smoothPlane) :
     have := kdv_lax_identity u 1
     rw [sub_eq_zero.2 (h 1), mul_one] at this
     exact neg_eq_zero.1 this.symm
-
-/-- A function on the line that increases or decreases and vanishes far away on both sides is
-zero. -/
-private theorem eq_zero_of_deriv_eq_const_mul_sq {W f : ℝ → ℝ} {c : ℝ}
-    (hW : ∀ x, HasDerivAt W (c * f x ^ 2) x) (h0 : Tendsto W (cocompact ℝ) (𝓝 0)) (x : ℝ) :
-    W x = 0 := by
-  have hb : Tendsto W atBot (𝓝 0) := h0.mono_left atBot_le_cocompact
-  have ht : Tendsto W atTop (𝓝 0) := h0.mono_left atTop_le_cocompact
-  have d : Differentiable ℝ W := fun x => (hW x).differentiableAt
-  rcases le_total 0 c with hc | hc
-  · have m : Monotone W := monotone_of_deriv_nonneg d fun x => by
-      rw [(hW x).deriv]
-      exact mul_nonneg hc (sq_nonneg _)
-    exact le_antisymm (m.ge_of_tendsto ht x) (m.le_of_tendsto hb x)
-  · have m : Antitone W := antitone_of_deriv_nonpos d fun x => by
-      rw [(hW x).deriv]
-      exact mul_nonpos_of_nonpos_of_nonneg hc (sq_nonneg _)
-    exact le_antisymm (m.ge_of_tendsto hb x) (m.le_of_tendsto ht x)
 
 /-- **Bound states keep their energy**: let `u` be a smooth solution with `u`, `u_x`, `u_xx`
 bounded at each time, and `ψ (·, t)` a smooth family of eigenfunctions of `L (t)`,
@@ -201,7 +180,7 @@ theorem kdv_eigenvalue_const (u ψ : smoothPlane) (hu : IsKdVSolution u) (lam : 
     have ew' : dX w = dX (dT ψ) + 4 * dX (dX (dX (dX ψ))) + 6 * (u * dX (dX ψ))
         + 9 * (dX u * dX ψ) + 3 * (dX (dX u) * ψ) := by
       rw [ew]
-      simp only [map_add, Derivation.leibniz, smul_eq_mul, derivation_lit, mul_zero, add_zero]
+      simp only [map_add, Derivation.leibniz, smul_eq_mul, derivation_ofNat, mul_zero, add_zero]
       ring
     have lw : Tendsto (fun x => w.1 (x, t)) (cocompact ℝ) (𝓝 0) := by
       have h := ((l2.add (l5.const_mul 4)).add ((times b0 l1).const_mul 6)).add

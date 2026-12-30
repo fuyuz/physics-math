@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Polynomial
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import PhysicsMath.Mathematics.EntrywiseMatrixDerivative
 public import PhysicsMath.Mathematics.PseudoRiemannian.Calculus
 
 /-!
@@ -58,10 +59,11 @@ end Smooth
 
 /-! ### Derivatives of matrices along a curve -/
 
-/-- `M'` is the derivative of the matrix-valued curve `M` at `t`, entry by entry. -/
-def HasEntryDerivAt {p q : ℕ} (M : ℝ → Matrix (Fin p) (Fin q) ℝ)
+/-- `M'` is the derivative of the matrix-valued curve `M` at `t`, entry by entry: the real matrices
+of `HasDerivAtEntries`. -/
+abbrev HasEntryDerivAt {p q : ℕ} (M : ℝ → Matrix (Fin p) (Fin q) ℝ)
     (M' : Matrix (Fin p) (Fin q) ℝ) (t : ℝ) : Prop :=
-  ∀ a b, HasDerivAt (fun s => M s a b) (M' a b) t
+  HasDerivAtEntries M M' t
 
 namespace HasEntryDerivAt
 
@@ -69,31 +71,28 @@ variable {p q r : ℕ} {t : ℝ} {M N : ℝ → Matrix (Fin p) (Fin q) ℝ}
   {M' N' : Matrix (Fin p) (Fin q) ℝ}
 
 theorem const (A : Matrix (Fin p) (Fin q) ℝ) : HasEntryDerivAt (fun _ => A) 0 t :=
-  fun _ _ => hasDerivAt_const _ _
+  HasDerivAtEntries.const A
 
 theorem add (hM : HasEntryDerivAt M M' t) (hN : HasEntryDerivAt N N' t) :
-    HasEntryDerivAt (fun s => M s + N s) (M' + N') t := fun a b => (hM a b).add (hN a b)
+    HasEntryDerivAt (fun s => M s + N s) (M' + N') t := HasDerivAtEntries.add hM hN
 
 theorem sub (hM : HasEntryDerivAt M M' t) (hN : HasEntryDerivAt N N' t) :
-    HasEntryDerivAt (fun s => M s - N s) (M' - N') t := fun a b => (hM a b).sub (hN a b)
+    HasEntryDerivAt (fun s => M s - N s) (M' - N') t := HasDerivAtEntries.sub hM hN
 
 theorem mul {N : ℝ → Matrix (Fin q) (Fin r) ℝ} {N' : Matrix (Fin q) (Fin r) ℝ}
     (hM : HasEntryDerivAt M M' t) (hN : HasEntryDerivAt N N' t) :
-    HasEntryDerivAt (fun s => M s * N s) (M' * N t + M t * N') t := fun a b => by
-  simp only [Matrix.mul_apply, Matrix.add_apply, ← Finset.sum_add_distrib]
-  exact HasDerivAt.fun_sum fun k _ => (hM a k).mul (hN k b)
+    HasEntryDerivAt (fun s => M s * N s) (M' * N t + M t * N') t := HasDerivAtEntries.mul hM hN
 
 theorem congr_of_eventuallyEq (hM : HasEntryDerivAt M M' t) (h : N =ᶠ[𝓝 t] M) :
     HasEntryDerivAt N M' t := fun a b =>
   (hM a b).congr_of_eventuallyEq (h.fun_comp fun A => A a b)
 
-theorem unique (hM : HasEntryDerivAt M M' t) (hN : HasEntryDerivAt M N' t) : M' = N' := by
-  ext a b
-  exact (hM a b).unique (hN a b)
+theorem unique (hM : HasEntryDerivAt M M' t) (hN : HasEntryDerivAt M N' t) : M' = N' :=
+  HasDerivAtEntries.unique hM hN
 
 theorem trace {M : ℝ → Matrix (Fin p) (Fin p) ℝ} {M' : Matrix (Fin p) (Fin p) ℝ}
     (hM : HasEntryDerivAt M M' t) : HasDerivAt (fun s => (M s).trace) M'.trace t :=
-  HasDerivAt.fun_sum fun k _ => hM k k
+  HasDerivAtEntries.trace hM
 
 /-- `d(M⁻¹) = -M⁻¹ (dM) M⁻¹`, for an invertible matrix whose inverse is differentiable. -/
 theorem inv {M : ℝ → Matrix (Fin p) (Fin p) ℝ} {M' : Matrix (Fin p) (Fin p) ℝ}

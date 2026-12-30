@@ -38,10 +38,6 @@ open scoped ContDiff Topology
 
 namespace PhysicsMath.ClassicalFieldTheory.KortewegDeVries
 
-private theorem derivation_ofNat (D : Derivation ℝ smoothPlane smoothPlane) (n : ℕ)
-    [n.AtLeastTwo] : D (ofNat(n) : smoothPlane) = 0 :=
-  D.map_natCast n
-
 /-! ### The local identities -/
 
 /-- **Conservation of `u`**: `u_t + (3u² + u_xx)_x = 0`. -/
