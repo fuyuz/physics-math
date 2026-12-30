@@ -66,8 +66,8 @@ theorem eqOn_Ici_of_locallyLipschitz {E : Type*} [NormedAddCommGroup E] [NormedS
 
 /-- Two solutions of `y' = f(y)` with a `C¹` vector field `f` on an open set, during an open
 interval of times, that agree at one time agree at all times of the interval. -/
-theorem eqOn_of_hasDerivAt_contDiffOn {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : F → F}
-    {U : Set F} (hU : IsOpen U) (hf : ContDiffOn ℝ 1 f U) {y z : ℝ → F} {s : Set ℝ}
+theorem eqOn_of_hasDerivAt_contDiffOn {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : F → F} {U : Set F} (hU : IsOpen U) (hf : ContDiffOn ℝ 1 f U) {y z : ℝ → F} {s : Set ℝ}
     (hs : IsOpen s) (hs' : IsPreconnected s)
     (hy : ∀ t ∈ s, y t ∈ U ∧ HasDerivAt y (f (y t)) t)
     (hz : ∀ t ∈ s, z t ∈ U ∧ HasDerivAt z (f (z t)) t) {t₀ : ℝ} (h₀ : t₀ ∈ s)
