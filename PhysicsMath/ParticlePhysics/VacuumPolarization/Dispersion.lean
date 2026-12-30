@@ -117,8 +117,8 @@ theorem analyticOnNhd_complexPolarization (α : ℝ) (hm : m ≠ 0) :
     simp only [hF']
     refine ContinuousOn.mul (by fun_prop) (ContinuousOn.div (by fun_prop) hwc.continuousOn ?_)
     exact fun p hp => slitPlane_ne_zero (hw0 p.1 hp.1 p.2 hp.2)
-  obtain ⟨C, hC⟩ := ((isCompact_closedBall z (r / 2)).prod isCompact_Icc).exists_bound_of_continuousOn
-    hF'c
+  obtain ⟨C, hC⟩ := ((isCompact_closedBall z (r / 2)).prod
+    isCompact_Icc).exists_bound_of_continuousOn hF'c
   have hFc : ∀ z' ∈ closedBall z (r / 2), ContinuousOn (F z') (uIcc 0 1) := by
     intro z' hz'
     rw [uIcc_of_le zero_le_one]
