@@ -265,7 +265,7 @@ private theorem exists_solution :
   have h1 := (f.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
     (hasDerivAt_propagator (ħ := ħ) h.continuous_observable t)
   refine h1.congr_deriv ?_
-  change e.symm (generator ħ h.observable t * propagator ħ h.observable t) = _
+  rw [ContinuousLinearMap.coe_restrictScalars', hfe]
   have e1 : e.symm (generator ħ h.observable t)
       = (-I) • total (ħ⁻¹ • D + ħ⁻¹ • V t) := by
     rw [generator, coe_observable, map_smul, ← he, e.symm_apply_apply, ← smul_add,
