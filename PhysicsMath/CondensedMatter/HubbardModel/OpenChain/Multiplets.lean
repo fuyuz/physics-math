@@ -82,17 +82,10 @@ theorem commute_electronSpinSq_of_spin {H : HubbardOp N} (h : ∀ a, Commute H (
   Commute.sum_right _ _ _ fun a _ => (h a).mul_right (h a)
 
 /-- `S⁺ S⁻ = S² - S^z S^z + S^z`. -/
-theorem spinRaise_mul_spinLower :
+theorem spinRaise_mul_spinLower_eq_electronSpinSq :
     (spinRaise : HubbardOp N) * spinLower
       = electronSpinSq N - electronSpin 2 * electronSpin 2 + electronSpin 2 := by
-  have hc : (spinRaise : HubbardOp N) * spinLower - spinLower * spinRaise
-      = (2 : ℂ) • electronSpin 2 := by
-    rw [spinRaise, spinLower, spinBilinear_commutator, electronSpin, ← spinBilinear_smul,
-      smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul]
-    congr 1
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [pauliSigma]
-  rw [eq_add_of_sub_eq hc, electronSpinSq_eq_lower_mul_raise]
+  rw [spinRaise_mul_spinLower, electronSpinSq_eq_lower_mul_raise]
   module
 
 /-- A ladder operator changes `N_σ` by the `c` with `[N_σ, X] = c X`, and no site occupation. -/
@@ -183,8 +176,8 @@ private theorem IsSpinState.lower (h : IsSpinState H P (a + 1) b E j ψ)
   refine ⟨fun h0 => ?_, ?_, ?_, ?_⟩
   · have h1 : (spinRaise * spinLower : HubbardOp N) *ᵥ ψ
         = (((j + m) * (j - m + 1) : ℝ) : ℂ) • ψ := by
-      rw [spinRaise_mul_spinLower, add_mulVec, sub_mulVec, ← mulVec_mulVec, hz, mulVec_smul, hz,
-        h.spin, smul_smul, ← sub_smul, ← add_smul]
+      rw [spinRaise_mul_spinLower_eq_electronSpinSq, add_mulVec, sub_mulVec, ← mulVec_mulVec, hz,
+        mulVec_smul, hz, h.spin, smul_smul, ← sub_smul, ← add_smul]
       congr 1
       push_cast
       ring

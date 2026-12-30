@@ -342,6 +342,19 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | H. Tasaki, *From Nagaoka's ferromagnetism to flat-band ferromagnetism and beyond: an introduction to ferromagnetism in the Hubbard model*, [Prog. Theor. Phys. 99, 489 (1998)](https://doi.org/10.1143/PTP.99.489) | Overview for planning | bibliographic data only |
 | E. H. Lieb, F. Y. Wu, *Absence of Mott transition in an exact solution of the short-range, one-band model in one dimension*, [Phys. Rev. Lett. 20, 1445 (1968)](https://doi.org/10.1103/PhysRevLett.20.1445) | The chain, which is not treated here | bibliographic data only |
 
+### Magnetic impurities
+
+| Source | Used for | Read |
+|---|---|---|
+| J. Kondo, *Resistance Minimum in Dilute Magnetic Alloys*, [Prog. Theor. Phys. 32, 37 (1964)](https://doi.org/10.1143/PTP.32.37) | The logarithm and the minimum of the resistance: `CondensedMatter/KondoEffect/` | bibliographic data only |
+| D. C. Mattis, *Symmetry of Ground State in a Dilute Magnetic Metal Alloy*, [Phys. Rev. Lett. 19, 1478 (1967)](https://doi.org/10.1103/PhysRevLett.19.1478) | The spin of the ground state | bibliographic data only |
+| E. H. Lieb, D. C. Mattis, *Theory of Ferromagnetism and the Ordering of Electronic Energy Levels*, [Phys. Rev. 125, 164 (1962)](https://doi.org/10.1103/PhysRev.125.164) | No ferromagnetism on an open chain: `CondensedMatter/HubbardModel/OpenChain/` | bibliographic data only |
+| P. W. Anderson, *Localized Magnetic States in Metals*, [Phys. Rev. 124, 41 (1961)](https://doi.org/10.1103/PhysRev.124.41) | The impurity with one orbital | bibliographic data only |
+| J. R. Schrieffer, P. A. Wolff, *Relation between the Anderson and Kondo Hamiltonians*, [Phys. Rev. 149, 491 (1966)](https://doi.org/10.1103/PhysRev.149.491) | The exchange from the hybridization | bibliographic data only |
+| P. W. Anderson, *A poor man's derivation of scaling laws for the Kondo problem*, [J. Phys. C: Solid State Phys. 3, 2436 (1970)](https://doi.org/10.1088/0022-3719/3/12/008) | The flow of the coupling, an input here | bibliographic data only |
+| K. G. Wilson, *The renormalization group: Critical phenomena and the Kondo problem*, [Rev. Mod. Phys. 47, 773 (1975)](https://doi.org/10.1103/RevModPhys.47.773) | The chain form of the band; overview for planning | bibliographic data only |
+| C. Lanczos, *An iteration method for the solution of the eigenvalue problem of linear differential and integral operators*, [J. Res. Natl. Bur. Stand. 45, 255 (1950)](https://doi.org/10.6028/jres.045.026) | The tridiagonal form of a symmetric operator | bibliographic data only |
+
 ### Quantum phase transitions
 
 | Source | Used for | Read |

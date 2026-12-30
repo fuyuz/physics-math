@@ -173,6 +173,11 @@ public import PhysicsMath.CondensedMatter.HubbardModel.MottInsulator
 public import PhysicsMath.CondensedMatter.HubbardModel.Nagaoka
 public import PhysicsMath.CondensedMatter.HubbardModel.NagaokaUnique
 public import PhysicsMath.CondensedMatter.HubbardModel.OneHole
+public import PhysicsMath.CondensedMatter.HubbardModel.OpenChain.Connectivity
+public import PhysicsMath.CondensedMatter.HubbardModel.OpenChain.Hopping
+public import PhysicsMath.CondensedMatter.HubbardModel.OpenChain.LiebMattis
+public import PhysicsMath.CondensedMatter.HubbardModel.OpenChain.Multiplets
+public import PhysicsMath.CondensedMatter.HubbardModel.OpenChain.SectorGround
 public import PhysicsMath.CondensedMatter.HubbardModel.OppositeSpins
 public import PhysicsMath.CondensedMatter.HubbardModel.PairRepresentation
 public import PhysicsMath.CondensedMatter.HubbardModel.ParticleHole
@@ -182,6 +187,18 @@ public import PhysicsMath.CondensedMatter.HubbardModel.Superexchange
 public import PhysicsMath.CondensedMatter.HubbardModel.Symmetry
 public import PhysicsMath.CondensedMatter.HubbardModel.TwoSites
 public import PhysicsMath.CondensedMatter.HubbardModel.TwoSitesSpin
+public import PhysicsMath.CondensedMatter.KondoEffect.Amplitude
+public import PhysicsMath.CondensedMatter.KondoEffect.Anderson
+public import PhysicsMath.CondensedMatter.KondoEffect.ComparisonState
+public import PhysicsMath.CondensedMatter.KondoEffect.Connectivity
+public import PhysicsMath.CondensedMatter.KondoEffect.Exchange
+public import PhysicsMath.CondensedMatter.KondoEffect.Flow
+public import PhysicsMath.CondensedMatter.KondoEffect.FreeSpin
+public import PhysicsMath.CondensedMatter.KondoEffect.GroundState
+public import PhysicsMath.CondensedMatter.KondoEffect.Impurity
+public import PhysicsMath.CondensedMatter.KondoEffect.Logarithm
+public import PhysicsMath.CondensedMatter.KondoEffect.Resistance
+public import PhysicsMath.CondensedMatter.KondoEffect.Scattering
 public import PhysicsMath.CondensedMatter.LatticeVibrations.Basic
 public import PhysicsMath.CondensedMatter.LatticeVibrations.CantorSpectrum
 public import PhysicsMath.CondensedMatter.LatticeVibrations.Chain
@@ -577,6 +594,7 @@ public import PhysicsMath.Mathematics.FourPointInequality
 public import PhysicsMath.Mathematics.FractionalSingularity
 public import PhysicsMath.Mathematics.FrequencyAlgebra
 public import PhysicsMath.Mathematics.GammaModulus
+public import PhysicsMath.Mathematics.GaugedSectorGround
 public import PhysicsMath.Mathematics.GaussianDecay
 public import PhysicsMath.Mathematics.GaussianIntegrationByParts
 public import PhysicsMath.Mathematics.GaussianInterpolation
@@ -635,6 +653,7 @@ public import PhysicsMath.Mathematics.L2NormIntegral
 public import PhysicsMath.Mathematics.LadderSpectrum
 public import PhysicsMath.Mathematics.Laguerre
 public import PhysicsMath.Mathematics.LaguerreRealIndex
+public import PhysicsMath.Mathematics.Lanczos
 public import PhysicsMath.Mathematics.Langevin
 public import PhysicsMath.Mathematics.LaplaceBarrier
 public import PhysicsMath.Mathematics.LaplaceMethod

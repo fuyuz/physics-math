@@ -116,7 +116,7 @@ theorem electronSpinSq_mulVec_nested {S : ModeSet N}
     rw [abs_of_nonpos (sub_nonpos.2 hcard)] at hj
     have e : electronSpinSq N
         = spinRaise * spinLower + electronSpin 2 * electronSpin 2 - electronSpin 2 := by
-      rw [spinRaise_mul_spinLower]
+      rw [spinRaise_mul_spinLower_eq_electronSpinSq]
       abel
     have hl : (spinLower : HubbardOp N) *ᵥ occupationKet S = 0 := hop 1 0 h (by decide)
     rw [e, sub_mulVec, add_mulVec, ← mulVec_mulVec, hl, mulVec_zero, zero_add, ← mulVec_mulVec,

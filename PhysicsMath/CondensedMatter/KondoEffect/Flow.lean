@@ -134,7 +134,8 @@ theorem tendsto_kondoCoupling_atTop (h0 : 0 < g₀) :
 (`k_B = 1`). -/
 noncomputable def kondoTemperature (D g : ℝ) : ℝ := D * exp (-(1 / g))
 
-/-- **The Kondo temperature does not change along the flow.** -/
+/-- **The Kondo temperature does not change along the flow.** (At `g₀ l = 1`, where the coupling
+diverges, the statement has no meaning; there it only reflects `1 / 0 = 0`.) -/
 theorem kondoTemperature_flow (D l : ℝ) (h0 : g₀ ≠ 0) :
     kondoTemperature (D * exp (-l)) (kondoCoupling g₀ l) = kondoTemperature D g₀ := by
   rw [kondoTemperature, kondoTemperature, kondoCoupling, one_div_div, mul_assoc, ← exp_add]
