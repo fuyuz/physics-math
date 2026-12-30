@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Relativity.Cosmology.HotUniverse.Examples.Neutrons
 public import PhysicsMath.Relativity.Cosmology.HotUniverse.Helium
 public import Mathlib.Analysis.Complex.ExponentialBounds
 
@@ -8,12 +9,13 @@ public import Mathlib.Analysis.Complex.ExponentialBounds
 
 With `B_d = 2.2246 MeV`, `m_p = 938.272 MeV`, `η = 6.1·10⁻¹⁰` and `X_p = 0.88`, there are as many
 deuterons as free neutrons at a temperature between `0.06` and `0.07 MeV`, thirty times below the
-binding energy. With `0.14 ≤ X_∞ ≤ 0.16`, `180 s ≤ t_d ≤ 300 s` and `τ_n = 879 s` the mass fraction
-of helium lies between `0.19` and `0.27` (observed: about `0.245`).
+binding energy. With the neutron fraction `X_∞` of the measured numbers (`Examples/Neutrons.lean`),
+`τ_n = 879 s` and `180 s ≤ t_d ≤ 300 s` the mass fraction of helium lies between `0.17` and `0.28`
+(observed: about `0.245`, a quarter).
 
 ## Inputs
-The measured `B_d`, `m_p`, `η`, `τ_n`; `X_p`; the range of `X_∞` and of the time `t_d`, which are
-not derived here.
+The measured `B_d`, `m_p`, `η`, `τ_n`; `X_p`; the time `t_d` at which the deuterons burn to helium,
+which is not derived here; for `X_∞` the inputs of `Examples/Neutrons.lean`.
 -/
 
 @[expose] public section
@@ -124,11 +126,15 @@ theorem deuteron_binding_ratio {T : ℝ} (hT : T ∈ Ioo (0.06 : ℝ) 0.07) :
   obtain ⟨h1, h2⟩ := hT
   exact ⟨by rw [lt_div_iff₀ hT0]; linarith, by rw [div_lt_iff₀ hT0]; linarith⟩
 
-/-- **The mass fraction of helium lies between `0.19` and `0.27`.** -/
-theorem helium_bounds {X_inf t_d : ℝ} (hX : X_inf ∈ Icc (0.14 : ℝ) 0.16)
-    (ht : t_d ∈ Icc (180 : ℝ) 300) :
-    heliumMassFraction X_inf t_d 879 ∈ Ioo (0.19 : ℝ) 0.27 := by
-  obtain ⟨hX1, hX2⟩ := hX
+/-- **The mass fraction of helium lies between `0.17` and `0.28`**, for the neutrons that the
+measured numbers give. -/
+theorem helium_bounds {t_d : ℝ} (ht : t_d ∈ Icc (180 : ℝ) 300) :
+    heliumMassFraction (neutronFreezeOut (neutronParameter 879 (hubbleAtThreshold
+      (6.582119569e-22 / 1.220890e22 ^ 2) 6.582119569e-22 10.75 1.29333))) t_d 879
+      ∈ Ioo (0.17 : ℝ) 0.28 := by
+  obtain ⟨hX1, hX2⟩ := neutronFreezeOut_measured_mem
+  set X := neutronFreezeOut (neutronParameter 879 (hubbleAtThreshold
+    (6.582119569e-22 / 1.220890e22 ^ 2) 6.582119569e-22 10.75 1.29333))
   obtain ⟨ht1, ht2⟩ := ht
   have hlow : (0.7 : ℝ) ≤ exp (-t_d / 879) := by
     have h1 : -(0.342 : ℝ) ≤ -t_d / 879 := by
@@ -140,7 +146,7 @@ theorem helium_bounds {X_inf t_d : ℝ} (hX : X_inf ∈ Icc (0.14 : ℝ) 0.16)
     norm_num [Finset.sum_range_succ, Nat.factorial] at h
     norm_num
     exact h.trans (by norm_num)
-  have hup : exp (-t_d / 879) ≤ 0.84 := by
+  have hup : exp (-t_d / 879) ≤ 0.82 := by
     have h1 : -t_d / 879 ≤ -(0.2 : ℝ) := by
       rw [div_le_iff₀ (by norm_num)]
       linarith
@@ -148,14 +154,14 @@ theorem helium_bounds {X_inf t_d : ℝ} (hX : X_inf ∈ Icc (0.14 : ℝ) 0.16)
     rw [exp_neg, inv_le_comm₀ (exp_pos _) (by norm_num)]
     have h := quadratic_le_exp_of_nonneg (x := 0.2) (by norm_num)
     exact le_trans (by norm_num) h
-  have hX0 : 0 ≤ X_inf := le_trans (by norm_num) hX1
+  have hX0 : 0 ≤ X := le_trans (by norm_num) hX1.le
   have he := (exp_pos (-t_d / 879)).le
   unfold heliumMassFraction
   constructor
-  · have := mul_le_mul (mul_le_mul_of_nonneg_left hX1 zero_le_two) hlow (by norm_num)
+  · have := mul_le_mul (mul_le_mul_of_nonneg_left hX1.le zero_le_two) hlow (by norm_num)
       (by linarith)
     exact lt_of_lt_of_le (by norm_num) this
-  · have := mul_le_mul (mul_le_mul_of_nonneg_left hX2 zero_le_two) hup he (by norm_num)
+  · have := mul_le_mul (mul_le_mul_of_nonneg_left hX2.le zero_le_two) hup he (by norm_num)
     exact lt_of_le_of_lt this (by norm_num)
 
 end PhysicsMath.Relativity.Cosmology
