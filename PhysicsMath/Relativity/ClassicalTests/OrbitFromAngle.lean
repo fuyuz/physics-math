@@ -69,8 +69,10 @@ theorem exists_isEquatorialGeodesic_of_angle {rs η E L : ℝ} (hrs : 0 ≤ rs) 
     exact mul_ne_zero (hden t ht) (hf t ht).ne'
   have hdlam : ∀ t ∈ I, HasDerivAt lam (g t) t := fun t ht =>
     hasDerivAt_integral_of_continuousOn hI hI' h0 hgc ht
-  have hdφ : ∀ t ∈ I, HasDerivAt φ (w t) t := fun t ht => hasDerivAt_integral_of_continuousOn hI hI' h0 hwc ht
-  have hdT : ∀ t ∈ I, HasDerivAt T (k t) t := fun t ht => hasDerivAt_integral_of_continuousOn hI hI' h0 hkc ht
+  have hdφ : ∀ t ∈ I, HasDerivAt φ (w t) t := fun t ht =>
+    hasDerivAt_integral_of_continuousOn hI hI' h0 hwc ht
+  have hdT : ∀ t ∈ I, HasDerivAt T (k t) t := fun t ht =>
+    hasDerivAt_integral_of_continuousOn hI hI' h0 hkc ht
   have hmono : StrictMonoOn lam I := by
     refine strictMonoOn_of_deriv_pos hI'.ordConnected.convex
       (fun t ht => (hdlam t ht).continuousAt.continuousWithinAt) fun t ht => ?_
