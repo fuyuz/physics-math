@@ -144,7 +144,8 @@ private theorem norm_nat_mul_le (hp : Function.Periodic Ham T) (A : Observable H
   rw [propagator_nat_mul_period hc hp, e, exp_nsmul]
   exact (norm_pow_sub_pow_le_of_norm_le_one
     (CStarRing.norm_le_one_of_mem_unitary (propagator_mem_unitary hc T))
-    (CStarRing.norm_le_one_of_mem_unitary (exp_smul_mem_unitary A ħ T)) n).trans (mul_le_mul_of_nonneg_left h n.cast_nonneg)
+    (CStarRing.norm_le_one_of_mem_unitary (exp_smul_mem_unitary A ħ T)) n).trans
+      (mul_le_mul_of_nonneg_left h n.cast_nonneg)
 
 /-- **`n` periods of a fast drive**: `‖U (nT) - exp (-i H̄ nT / ħ)‖ ≤ n (JT/ħ)²`. -/
 theorem norm_propagator_nat_mul_sub_exp_average_le (hT : 0 ≤ T)

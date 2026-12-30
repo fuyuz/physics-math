@@ -74,7 +74,8 @@ private theorem continuousOn_bathHeat {q r : ℝ → ι → ι → ℝ}
     (hq : ∀ i j, ContinuousOn (fun t => q t i j) (Icc 0 τ)) :
     ContinuousOn (fun t => bathHeat (q t) (r t) (p t)) (Icc 0 τ) :=
   (continuousOn_finsetSum _ fun i _ => continuousOn_finsetSum _ fun j _ =>
-    ((continuousOn_flux hr (continuousOn_p h) i j).sub (continuousOn_flux hr (continuousOn_p h) j i)).mul (hq i j)).div_const 2
+    ((continuousOn_flux hr (continuousOn_p h) i j).sub
+      (continuousOn_flux hr (continuousOn_p h) j i)).mul (hq i j)).div_const 2
 
 private theorem continuousOn_tradeoffCoefficient {q r : ℝ → ι → ι → ℝ}
     (hr : ∀ i j, ContinuousOn (fun t => r t i j) (Icc 0 τ))
@@ -82,7 +83,8 @@ private theorem continuousOn_tradeoffCoefficient {q r : ℝ → ι → ι → �
     ContinuousOn (fun t => tradeoffCoefficient (q t) (r t) (p t)) (Icc 0 τ) :=
   (continuousOn_finsetSum _ fun i _ => continuousOn_finsetSum _ fun j _ =>
     ((hq i j).pow 2).mul
-      ((continuousOn_flux hr (continuousOn_p h) i j).add (continuousOn_flux hr (continuousOn_p h) j i))).div_const 4
+      ((continuousOn_flux hr (continuousOn_p h) i j).add
+        (continuousOn_flux hr (continuousOn_p h) j i))).div_const 4
 
 /-- The rate of change of the entropy of the system, `-∑ ṗ log p`. -/
 private noncomputable def entropyRate (rh rc : ℝ → ι → ι → ℝ) (p : ℝ → ι → ℝ) (t : ℝ) : ℝ :=
