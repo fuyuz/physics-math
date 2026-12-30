@@ -159,15 +159,29 @@ theorem christoffel_wallMetric (hn : ContDiff ℝ ∞ n) (hy : y ∈ wallDomain 
   fin_cases c <;> fin_cases a <;> fin_cases e <;>
     simp [wallSymbols, wallDiagonal] <;> field_simp
 
-/-- **The Einstein tensor of the metric of a wall**, with lower indices `g_aa G^a_a`. -/
-theorem einstein_wallMetric (hn : ContDiff ℝ ∞ n) (hy : y ∈ wallDomain n) :
-    (wallMetric K n hn).einstein y
-      = Matrix.diagonal fun a => wallDiagonal K n a y
-        * ![-(2 * deriv (deriv n) (y 1) / n (y 1) + (deriv n (y 1) ^ 2 - K ^ 2) / n (y 1) ^ 2),
-            -(3 * (deriv n (y 1) ^ 2 - K ^ 2) / n (y 1) ^ 2),
-            -(2 * deriv (deriv n) (y 1) / n (y 1) + (deriv n (y 1) ^ 2 - K ^ 2) / n (y 1) ^ 2),
-            -(2 * deriv (deriv n) (y 1) / n (y 1) + (deriv n (y 1) ^ 2 - K ^ 2) / n (y 1) ^ 2)]
-          a := by
+/-- The derivatives `∂_c (Γ_d)` of the Christoffel symbols. -/
+private noncomputable def wallSymbolsDeriv (K : ℝ) (n : ℝ → ℝ) (y : Fin 4 → ℝ) :
+    Fin 4 → Fin 4 → Matrix (Fin 4) (Fin 4) ℝ := fun c d =>
+  let q' := (deriv (deriv n) (y 1) * n (y 1) - deriv n (y 1) * deriv n (y 1)) / n (y 1) ^ 2
+  let m' := deriv n (y 1) * deriv n (y 1) + n (y 1) * deriv (deriv n) (y 1)
+  let E := exp (K * y 0) ^ 2
+  let E' := 2 * K * exp (K * y 0) ^ 2
+  let m := n (y 1) * deriv n (y 1)
+  if c = 1 then
+    ![!![0, q', 0, 0; m', 0, 0, 0; 0, 0, 0, 0; 0, 0, 0, 0],
+      !![q', 0, 0, 0; 0, 0, 0, 0; 0, 0, q', 0; 0, 0, 0, q'],
+      !![0, 0, 0, 0; 0, 0, -(m' * E), 0; 0, q', 0, 0; 0, 0, 0, 0],
+      !![0, 0, 0, 0; 0, 0, 0, -(m' * E); 0, 0, 0, 0; 0, q', 0, 0]] d
+  else if c = 0 then
+    ![0, 0, !![0, 0, K * E', 0; 0, 0, -(m * E'), 0; 0, 0, 0, 0; 0, 0, 0, 0],
+      !![0, 0, 0, K * E'; 0, 0, 0, -(m * E'); 0, 0, 0, 0; 0, 0, 0, 0]] d
+  else 0
+
+/-- The matrix derivatives of the Christoffel symbols. -/
+private theorem matrixDeriv_christoffel_wallMetric (hn : ContDiff ℝ ∞ n) (hy : y ∈ wallDomain n)
+    (c d : Fin 4) :
+    matrixDeriv c (fun z => (wallMetric K n hn).christoffel z d) y
+      = wallSymbolsDeriv K n y c d := by
   have hn0 : n (y 1) ≠ 0 := hy
   have he : exp (K * y 0) ≠ 0 := exp_ne_zero _
   have h1 : HasDerivAt n (deriv n (y 1)) (y 1) := (hn.differentiable (by simp) (y 1)).hasDerivAt
@@ -211,63 +225,65 @@ theorem einstein_wallMetric (hn : ContDiff ℝ ∞ n) (hy : y ∈ wallDomain n) 
         (G := fun t => exp (K * t) ^ 2) (h1.mul h2).neg hE c
       simp only [neg_mul] at h
       exact h
-  set D : Fin 4 → Fin 4 → Matrix (Fin 4) (Fin 4) ℝ := fun c d =>
-    let q' := (deriv (deriv n) (y 1) * n (y 1) - deriv n (y 1) * deriv n (y 1)) / n (y 1) ^ 2
-    let m' := deriv n (y 1) * deriv n (y 1) + n (y 1) * deriv (deriv n) (y 1)
-    let E := exp (K * y 0) ^ 2
-    let E' := 2 * K * exp (K * y 0) ^ 2
-    let m := n (y 1) * deriv n (y 1)
-    if c = 1 then
-      ![!![0, q', 0, 0; m', 0, 0, 0; 0, 0, 0, 0; 0, 0, 0, 0],
-        !![q', 0, 0, 0; 0, 0, 0, 0; 0, 0, q', 0; 0, 0, 0, q'],
-        !![0, 0, 0, 0; 0, 0, -(m' * E), 0; 0, q', 0, 0; 0, 0, 0, 0],
-        !![0, 0, 0, 0; 0, 0, 0, -(m' * E); 0, 0, 0, 0; 0, q', 0, 0]] d
-    else if c = 0 then
-      ![0, 0, !![0, 0, K * E', 0; 0, 0, -(m * E'), 0; 0, 0, 0, 0; 0, 0, 0, 0],
-        !![0, 0, 0, K * E'; 0, 0, 0, -(m * E'); 0, 0, 0, 0; 0, 0, 0, 0]] d
-    else 0 with hD
-  have hdΓ : ∀ c d, matrixDeriv c (fun z => (wallMetric K n hn).christoffel z d) y = D c d := by
-    intro c d
-    ext a e
-    rw [matrixDeriv_apply]
-    have hev : (fun z => (wallMetric K n hn).christoffel z d a e)
-        =ᶠ[𝓝 y] fun z => wallSymbols K n z d a e :=
-      (hΓ d).mono fun z hz => by
-        dsimp only at hz ⊢
-        rw [hz]
-    rw [partialDeriv, hev.fderiv_eq, ← partialDeriv]
-    fin_cases d <;> fin_cases a <;> fin_cases e <;>
-      simp only [wallSymbols, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
-        Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val, Matrix.cons_val_fin_one, partialDeriv_const, hq, hm, hKE, hmE, hD] <;>
-      fin_cases c <;> simp
+  ext a e
+  rw [matrixDeriv_apply]
+  have hev : (fun z => (wallMetric K n hn).christoffel z d a e)
+      =ᶠ[𝓝 y] fun z => wallSymbols K n z d a e :=
+    (hΓ d).mono fun z hz => by
+      dsimp only at hz ⊢
+      rw [hz]
+  rw [partialDeriv, hev.fderiv_eq, ← partialDeriv]
+  fin_cases d <;> fin_cases a <;> fin_cases e <;>
+    simp only [wallSymbols, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
+      Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val, Matrix.cons_val_fin_one, partialDeriv_const, hq, hm, hKE, hmE, wallSymbolsDeriv] <;>
+    fin_cases c <;> simp
+
+/-- The Ricci tensor of the metric of a wall. -/
+private theorem ricci_wallMetric (hn : ContDiff ℝ ∞ n) (hy : y ∈ wallDomain n) :
+    (wallMetric K n hn).ricci y = Matrix.diagonal
+    ![n (y 1) * deriv (deriv n) (y 1) + 2 * deriv n (y 1) ^ 2 - 2 * K ^ 2,
+      -(3 * deriv (deriv n) (y 1) / n (y 1)),
+      -((n (y 1) * deriv (deriv n) (y 1) + 2 * deriv n (y 1) ^ 2 - 2 * K ^ 2)
+        * exp (K * y 0) ^ 2),
+      -((n (y 1) * deriv (deriv n) (y 1) + 2 * deriv n (y 1) ^ 2 - 2 * K ^ 2)
+        * exp (K * y 0) ^ 2)] := by
+  have hn0 : n (y 1) ≠ 0 := hy
+  have he : exp (K * y 0) ≠ 0 := exp_ne_zero _
   have hR : ∀ c d, (wallMetric K n hn).riemann y c d
-      = D c d - D d c + wallSymbols K n y c * wallSymbols K n y d
+      = wallSymbolsDeriv K n y c d - wallSymbolsDeriv K n y d c
+        + wallSymbols K n y c * wallSymbols K n y d
         - wallSymbols K n y d * wallSymbols K n y c := fun c d => by
-    rw [ChartMetric.riemann, hdΓ, hdΓ, christoffel_wallMetric hn hy,
+    rw [ChartMetric.riemann, matrixDeriv_christoffel_wallMetric,
+      matrixDeriv_christoffel_wallMetric, christoffel_wallMetric hn hy,
       christoffel_wallMetric hn hy]
-  have hRic : (wallMetric K n hn).ricci y = Matrix.diagonal
-      ![n (y 1) * deriv (deriv n) (y 1) + 2 * deriv n (y 1) ^ 2 - 2 * K ^ 2,
-        -(3 * deriv (deriv n) (y 1) / n (y 1)),
-        -((n (y 1) * deriv (deriv n) (y 1) + 2 * deriv n (y 1) ^ 2 - 2 * K ^ 2)
-          * exp (K * y 0) ^ 2),
-        -((n (y 1) * deriv (deriv n) (y 1) + 2 * deriv n (y 1) ^ 2 - 2 * K ^ 2)
-          * exp (K * y 0) ^ 2)] := by
-    ext i j
-    simp only [ChartMetric.ricci, Matrix.of_apply, hR, Fin.sum_univ_four, Matrix.add_apply,
-      Matrix.sub_apply, Matrix.mul_apply]
-    fin_cases i <;> fin_cases j <;> simp [hD, wallSymbols] <;> field_simp <;> ring
+    all_goals exact hy
+  ext i j
+  simp only [ChartMetric.ricci, Matrix.of_apply, hR, Fin.sum_univ_four, Matrix.add_apply,
+    Matrix.sub_apply, Matrix.mul_apply]
+  fin_cases i <;> fin_cases j <;> simp [wallSymbolsDeriv, wallSymbols] <;> field_simp <;> ring
+
+/-- **The Einstein tensor of the metric of a wall**, with lower indices `g_aa G^a_a`. -/
+theorem einstein_wallMetric (hn : ContDiff ℝ ∞ n) (hy : y ∈ wallDomain n) :
+    (wallMetric K n hn).einstein y
+      = Matrix.diagonal fun a => wallDiagonal K n a y
+        * ![-(2 * deriv (deriv n) (y 1) / n (y 1) + (deriv n (y 1) ^ 2 - K ^ 2) / n (y 1) ^ 2),
+            -(3 * (deriv n (y 1) ^ 2 - K ^ 2) / n (y 1) ^ 2),
+            -(2 * deriv (deriv n) (y 1) / n (y 1) + (deriv n (y 1) ^ 2 - K ^ 2) / n (y 1) ^ 2),
+            -(2 * deriv (deriv n) (y 1) / n (y 1) + (deriv n (y 1) ^ 2 - K ^ 2) / n (y 1) ^ 2)]
+          a := by
+  have hn0 : n (y 1) ≠ 0 := hy
   have hS : (wallMetric K n hn).scalarCurvature y
       = 6 * deriv (deriv n) (y 1) / n (y 1) + 6 * (deriv n (y 1) ^ 2 - K ^ 2) / n (y 1) ^ 2 := by
     have hinv : (wallMetric K n hn).inverse y
         = Matrix.diagonal fun a => (wallDiagonal K n a y)⁻¹ := ChartMetric.inverse_ofDiagonal hy
-    rw [ChartMetric.scalarCurvature, hRic, hinv, Matrix.diagonal_mul_diagonal,
+    rw [ChartMetric.scalarCurvature, ricci_wallMetric hn hy, hinv, Matrix.diagonal_mul_diagonal,
       Matrix.trace_diagonal, Fin.sum_univ_four]
     simp [wallDiagonal]
     field_simp
     ring
   have hg : (wallMetric K n hn).toFun y = Matrix.diagonal fun a => wallDiagonal K n a y := rfl
-  rw [ChartMetric.einstein, hS, hRic, hg]
+  rw [ChartMetric.einstein, hS, ricci_wallMetric hn hy, hg]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [wallDiagonal] <;> field_simp <;> ring
 
@@ -285,6 +301,74 @@ theorem einstein_wallMetric_vacuum {s : ℝ} (hs : s ^ 2 = 1)
   rw [einstein_wallMetric hn hy', h1, ← diagonal_zero]
   refine congrArg diagonal (funext fun a => ?_)
   fin_cases a <;> simp [h]
+
+/-- Across a wall of half width `d`, the energy density is a total derivative, which gives
+`4K/(1 - K d)`, and a bounded remainder. -/
+private theorem integral_wall_energy_eq {d : ℝ} {p : ℝ → ℝ} (hd0 : 0 < d) (hp : ContDiff ℝ 2 p)
+    (hpos : 0 < 1 - K * d) (hval : p d = 1 - K * d ∧ p (-d) = 1 - K * d)
+    (hder : deriv p d = -K ∧ deriv p (-d) = K)
+    (hbound : ∀ x ∈ Icc (-d) d, 1 - K * d ≤ p x) :
+    ∫ x in (-d)..d, -(2 * deriv (deriv p) x / p x + (deriv p x ^ 2 - K ^ 2) / p x ^ 2)
+      = 4 * K / (1 - K * d) + ∫ x in (-d)..d, (K ^ 2 - 3 * deriv p x ^ 2) / p x ^ 2 := by
+  have hle : -d ≤ d := by linarith
+  have hne : ∀ x ∈ uIcc (-d) d, p x ≠ 0 := fun x hx => by
+    rw [uIcc_of_le hle] at hx
+    exact (lt_of_lt_of_le hpos (hbound x hx)).ne'
+  have hp1 : ContDiff ℝ 1 (deriv p) := hp.deriv'
+  have hc0 := hp.continuous
+  have hc1 := hp1.continuous
+  have hc2 := hp1.continuous_deriv le_rfl
+  have hF : ∀ x ∈ uIcc (-d) d, HasDerivAt (fun x => -2 * (deriv p x / p x))
+      (-(2 * deriv (deriv p) x / p x) + 2 * deriv p x ^ 2 / p x ^ 2) x := by
+    intro x hx
+    have h := (((hp1.differentiable one_ne_zero x).hasDerivAt).fun_div
+      ((hp.differentiable two_ne_zero x).hasDerivAt) (hne x hx)).const_mul (-2)
+    refine h.congr_deriv ?_
+    have := hne x hx
+    field_simp
+    ring
+  have hi1 : IntervalIntegrable
+      (fun x => -(2 * deriv (deriv p) x / p x) + 2 * deriv p x ^ 2 / p x ^ 2) volume (-d) d :=
+    ((((continuousOn_const.mul hc2.continuousOn).div hc0.continuousOn hne).neg).add
+      ((continuousOn_const.mul (hc1.pow 2).continuousOn).div (hc0.pow 2).continuousOn
+        fun x hx => pow_ne_zero 2 (hne x hx))).intervalIntegrable
+  have hi2 : IntervalIntegrable (fun x => (K ^ 2 - 3 * deriv p x ^ 2) / p x ^ 2) volume (-d) d :=
+    ((continuousOn_const.sub (continuousOn_const.mul (hc1.pow 2).continuousOn)).div
+      (hc0.pow 2).continuousOn fun x hx => pow_ne_zero 2 (hne x hx)).intervalIntegrable
+  have e : ∫ x in (-d)..d, -(2 * deriv (deriv p) x / p x + (deriv p x ^ 2 - K ^ 2) / p x ^ 2)
+      = ∫ x in (-d)..d, (-(2 * deriv (deriv p) x / p x) + 2 * deriv p x ^ 2 / p x ^ 2)
+        + (K ^ 2 - 3 * deriv p x ^ 2) / p x ^ 2 :=
+    intervalIntegral.integral_congr fun x _ => by ring
+  rw [e, intervalIntegral.integral_add hi1 hi2,
+    intervalIntegral.integral_eq_sub_of_hasDerivAt hF hi1, hder.1, hder.2, hval.1, hval.2]
+  ring
+
+/-- The remainder is small if the wall is thin. -/
+private theorem norm_integral_wall_remainder_le {d : ℝ} {p : ℝ → ℝ} (hd0 : 0 < d)
+    (hpos : 1 / 2 ≤ 1 - K * d)
+    (hbound : ∀ x ∈ Icc (-d) d, |deriv p x| ≤ K ∧ 1 - K * d ≤ p x) :
+    ‖∫ x in (-d)..d, (K ^ 2 - 3 * deriv p x ^ 2) / p x ^ 2‖ ≤ 16 * K ^ 2 * (2 * d) := by
+  have hle : -d ≤ d := by linarith
+  have h : ∀ x ∈ uIoc (-d) d, ‖(K ^ 2 - 3 * deriv p x ^ 2) / p x ^ 2‖ ≤ 16 * K ^ 2 := by
+    intro x hx
+    rw [uIoc_of_le hle] at hx
+    obtain ⟨h1, h2⟩ := hbound x (Ioc_subset_Icc_self hx)
+    have h3 : 1 / 2 ≤ p x := hpos.trans h2
+    have h4 : deriv p x ^ 2 ≤ K ^ 2 := by
+      rw [← sq_abs]
+      exact pow_le_pow_left₀ (abs_nonneg _) h1 2
+    have h5 : |K ^ 2 - 3 * deriv p x ^ 2| ≤ 4 * K ^ 2 := by
+      have hK2 : 0 ≤ K ^ 2 := sq_nonneg _
+      have hd2 : 0 ≤ deriv p x ^ 2 := sq_nonneg _
+      rw [abs_le]
+      constructor <;> linarith
+    have h6 : 1 / 4 ≤ p x ^ 2 := by nlinarith
+    rw [Real.norm_eq_abs, abs_div, abs_of_nonneg (sq_nonneg (p x)), div_le_iff₀ (by linarith)]
+    have h7 := mul_le_mul_of_nonneg_left h6 (by positivity : (0 : ℝ) ≤ 16 * K ^ 2)
+    linarith
+  refine (intervalIntegral.norm_integral_le_of_norm_le_const h).trans_eq ?_
+  rw [abs_of_nonneg (by linarith)]
+  ring
 
 /-- **The surface energy of the wall** is `4K/κ`: for smooth profiles that replace the kink of
 `1 - K|x|` over `-d_i ≤ x ≤ d_i`, with `d_i → 0`, the integral of `G^t_t` across the wall tends to
@@ -307,71 +391,15 @@ theorem tendsto_wall_energy {ι : Type*} {l : Filter ι} {d : ι → ℝ} {p : �
         -(2 * deriv (deriv (p i)) x / p i x + (deriv (p i) x ^ 2 - K ^ 2) / p i x ^ 2)
       = 4 * K / (1 - K * d i) + R i := by
     filter_upwards [hpos] with i hi
-    have hle : -d i ≤ d i := by linarith [hd0 i]
-    have hne : ∀ x ∈ uIcc (-d i) (d i), p i x ≠ 0 := fun x hx => by
-      rw [uIcc_of_le hle] at hx
-      exact (lt_of_lt_of_le (by linarith) (hbound i x hx).2).ne'
-    have hp1 : ContDiff ℝ 1 (deriv (p i)) := (hp i).deriv'
-    have hc0 := (hp i).continuous
-    have hc1 := hp1.continuous
-    have hc2 := hp1.continuous_deriv le_rfl
-    have hF : ∀ x ∈ uIcc (-d i) (d i), HasDerivAt (fun x => -2 * (deriv (p i) x / p i x))
-        (-(2 * deriv (deriv (p i)) x / p i x) + 2 * deriv (p i) x ^ 2 / p i x ^ 2) x := by
-      intro x hx
-      have h := (((hp1.differentiable one_ne_zero x).hasDerivAt).fun_div
-        (((hp i).differentiable two_ne_zero x).hasDerivAt) (hne x hx)).const_mul (-2)
-      refine h.congr_deriv ?_
-      have := hne x hx
-      field_simp
-      ring
-    have hi1 : IntervalIntegrable (fun x => -(2 * deriv (deriv (p i)) x / p i x)
-        + 2 * deriv (p i) x ^ 2 / p i x ^ 2) volume (-d i) (d i) :=
-      ((((continuousOn_const.mul hc2.continuousOn).div hc0.continuousOn hne).neg).add
-        ((continuousOn_const.mul (hc1.pow 2).continuousOn).div (hc0.pow 2).continuousOn
-          fun x hx => pow_ne_zero 2 (hne x hx))).intervalIntegrable
-    have hi2 : IntervalIntegrable (fun x => (K ^ 2 - 3 * deriv (p i) x ^ 2) / p i x ^ 2)
-        volume (-d i) (d i) :=
-      ((continuousOn_const.sub (continuousOn_const.mul (hc1.pow 2).continuousOn)).div
-        (hc0.pow 2).continuousOn fun x hx => pow_ne_zero 2 (hne x hx)).intervalIntegrable
-    have e : ∫ x in (-d i)..(d i),
-          -(2 * deriv (deriv (p i)) x / p i x + (deriv (p i) x ^ 2 - K ^ 2) / p i x ^ 2)
-        = ∫ x in (-d i)..(d i), (-(2 * deriv (deriv (p i)) x / p i x)
-            + 2 * deriv (p i) x ^ 2 / p i x ^ 2)
-          + (K ^ 2 - 3 * deriv (p i) x ^ 2) / p i x ^ 2 :=
-      intervalIntegral.integral_congr fun x _ => by ring
-    rw [e, intervalIntegral.integral_add hi1 hi2,
-      intervalIntegral.integral_eq_sub_of_hasDerivAt hF hi1, (hder i).1, (hder i).2, (hval i).1,
-      (hval i).2]
-    ring
+    exact integral_wall_energy_eq (hd0 i) (hp i) (by linarith) (hval i) (hder i)
+      fun x hx => (hbound i x hx).2
   have hR0 : Tendsto R l (𝓝 0) := by
     have hb : Tendsto (fun i => 16 * K ^ 2 * (2 * d i)) l (𝓝 0) := by
       have h := (hd.const_mul 2).const_mul (16 * K ^ 2)
       rwa [mul_zero, mul_zero] at h
     refine squeeze_zero_norm' ?_ hb
     filter_upwards [hpos] with i hi
-    have hle : -d i ≤ d i := by linarith [hd0 i]
-    have h : ∀ x ∈ uIoc (-d i) (d i),
-        ‖(K ^ 2 - 3 * deriv (p i) x ^ 2) / p i x ^ 2‖ ≤ 16 * K ^ 2 := by
-      intro x hx
-      rw [uIoc_of_le hle] at hx
-      obtain ⟨h1, h2⟩ := hbound i x (Ioc_subset_Icc_self hx)
-      have h3 : 1 / 2 ≤ p i x := (hi.le).trans h2
-      have h4 : deriv (p i) x ^ 2 ≤ K ^ 2 := by
-        rw [← sq_abs]
-        exact pow_le_pow_left₀ (abs_nonneg _) h1 2
-      have h5 : |K ^ 2 - 3 * deriv (p i) x ^ 2| ≤ 4 * K ^ 2 := by
-        have hK2 : 0 ≤ K ^ 2 := sq_nonneg _
-        have hd2 : 0 ≤ deriv (p i) x ^ 2 := sq_nonneg _
-        rw [abs_le]
-        constructor <;> linarith
-      have h6 : 1 / 4 ≤ p i x ^ 2 := by nlinarith
-      rw [Real.norm_eq_abs, abs_div, abs_of_nonneg (sq_nonneg (p i x)),
-        div_le_iff₀ (by linarith)]
-      have h7 := mul_le_mul_of_nonneg_left h6 (by positivity : (0 : ℝ) ≤ 16 * K ^ 2)
-      linarith
-    refine (intervalIntegral.norm_integral_le_of_norm_le_const h).trans_eq ?_
-    rw [abs_of_nonneg (by linarith [hd0 i])]
-    ring
+    exact norm_integral_wall_remainder_le (hd0 i) hi.le (hbound i)
   have hlim : Tendsto (fun i => 4 * K / (1 - K * d i) + R i) l (𝓝 (4 * K)) := by
     have h := (tendsto_const_nhds (x := 4 * K) (f := l)).div hKd one_ne_zero
     have h' := h.add hR0
