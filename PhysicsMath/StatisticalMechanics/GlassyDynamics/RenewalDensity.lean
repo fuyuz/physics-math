@@ -411,8 +411,11 @@ private theorem intervalIntegrable_exp_mul_jumpRate (hμ : 0 < μ) (hτ₀ : 0 <
   (intervalIntegrable_jumpRate hμ hτ₀ ha hb).continuousOn_mul
     (Continuous.continuousOn (by fun_prop))
 
-theorem continuousOn_occupationDensity (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (hv : 0 ≤ v) {T : ℝ}
-    (hT : 0 ≤ T) : ContinuousOn (fun t => occupationDensity μ τ₀ t v) (Icc 0 T) := by
+theorem continuousOn_occupationDensity (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (hv : 0 ≤ v) (T : ℝ) :
+    ContinuousOn (fun t => occupationDensity μ τ₀ t v) (Icc 0 T) := by
+  rcases lt_or_ge T 0 with hT | hT
+  · rw [Icc_eq_empty hT.not_ge]
+    exact continuousOn_empty _
   have h := intervalIntegral.continuousOn_primitive_interval'
     (intervalIntegrable_exp_mul_jumpRate hμ hτ₀ v le_rfl hT) left_mem_uIcc
   rw [uIcc_of_le hT] at h
@@ -422,7 +425,7 @@ theorem continuousOn_occupationDensity (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (hv :
     fun t ht => occupationDensity_eq hμ hτ₀ ht.1 hv
 
 /-- The rate of the jumps is a continuous function of the time. -/
-theorem continuousOn_jumpRate (hμ : 0 < μ) (hτ₀ : 0 < τ₀) {T : ℝ} (hT : 0 ≤ T) :
+theorem continuousOn_jumpRate (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (T : ℝ) :
     ContinuousOn (jumpRate μ τ₀) (Icc 0 T) := by
   have := isProbabilityMeasure_trapMeasure hμ
   intro t ht
@@ -440,14 +443,14 @@ theorem continuousOn_jumpRate (hμ : 0 < μ) (hτ₀ : 0 < τ₀) {T : ℝ} (hT 
       exact div_le_div_of_nonneg_right hv.2 hτ₀.le
     · exact add_le_add le_rfl (mul_le_mul_of_nonneg_right hs.2 (inv_nonneg.mpr hτ₀.le))
   · filter_upwards [ae_trapMeasure_mem μ] with v hv
-    exact (continuousOn_occupationDensity hμ hτ₀ hv.1.le hT t ht).const_mul _
+    exact (continuousOn_occupationDensity hμ hτ₀ hv.1.le T t ht).const_mul _
 
 /-- **The equation of the trap model**: `∂_t g_t = -g_t/τ + m(t)`. -/
 theorem hasDerivAt_occupationDensity (hμ : 0 < μ) (hτ₀ : 0 < τ₀) (ht : 0 < t) (hv : 0 ≤ v) :
     HasDerivAt (fun s => occupationDensity μ τ₀ s v)
       (-(v / τ₀) * occupationDensity μ τ₀ t v + jumpRate μ τ₀ t) t := by
   have hmc : ContinuousOn (jumpRate μ τ₀) (Ioo 0 (t + 1)) :=
-    (continuousOn_jumpRate hμ hτ₀ (by linarith : (0 : ℝ) ≤ t + 1)).mono Ioo_subset_Icc_self
+    (continuousOn_jumpRate hμ hτ₀ (t + 1)).mono Ioo_subset_Icc_self
   have htm : t ∈ Ioo 0 (t + 1) := ⟨ht, lt_add_one t⟩
   have hfc : ContinuousOn (fun x => exp (v / τ₀ * x) * jumpRate μ τ₀ x) (Ioo 0 (t + 1)) :=
     (Continuous.continuousOn (by fun_prop)).mul hmc
