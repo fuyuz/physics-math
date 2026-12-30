@@ -4,8 +4,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.MeasureTheory.Integral.Prod
-public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import PhysicsMath.Mathematics.PartialDeriv
+public import PhysicsMath.Mathematics.PlaneDerivatives
 
 /-!
 # Integrals over a cell of a periodic layer
@@ -157,18 +157,8 @@ theorem hasDerivAt_intervalIntegral_of_continuous_uncurry {E : Type*} [NormedAdd
     [NormedSpace ℝ E] {F F' : ℝ → ℝ → E} (hF : Continuous F.uncurry)
     (hF' : Continuous F'.uncurry) (hd : ∀ s x, HasDerivAt (fun r => F r x) (F' s x) s)
     (a b s : ℝ) :
-    HasDerivAt (fun r => ∫ x in a..b, F r x) (∫ x in a..b, F' s x) s := by
-  have hc : ∀ r, Continuous (F r) := fun r => hF.comp (Continuous.prodMk_right r)
-  obtain ⟨C, hC⟩ := ((isCompact_closedBall s 1).prod
-    (isCompact_uIcc (a := a) (b := b))).exists_bound_of_continuousOn hF'.continuousOn
-  exact (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume)
-    (F := F) (F' := F') (bound := fun _ => C) (s := Metric.closedBall s 1)
-    (Metric.closedBall_mem_nhds s one_pos)
-    (Filter.Eventually.of_forall fun r => (hc r).aestronglyMeasurable)
-    ((hc s).intervalIntegrable _ _)
-    (hF'.comp (Continuous.prodMk_right s)).aestronglyMeasurable
-    (ae_of_all _ fun x hx r hr => hC (r, x) ⟨hr, uIoc_subset_uIcc hx⟩)
-    intervalIntegrable_const (ae_of_all _ fun x _ r _ => hd r x)).2
+    HasDerivAt (fun r => ∫ x in a..b, F r x) (∫ x in a..b, F' s x) s :=
+  hasDerivAt_intervalIntegral_of_continuous (fun r => hF.comp (Continuous.prodMk_right r)) hF' hd s
 
 /-! ### The cross-section -/
 

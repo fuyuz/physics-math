@@ -136,78 +136,39 @@ theorem hasDerivAt_velocity_sq (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ p) (
       (Ra * layerIntegral L₁ L₂ 1 (fun x => u x 2 * θ x) t
         - layerIntegral L₁ L₂ 1 (gradSq u) t) t := by
   have hPr := H.prandtl_pos.ne'
-  have hv := H.contDiff_velocity
-  have hv1 : ContDiff ℝ 1 u := hv.of_le one_le_two
-  have hvj : ∀ j, ContDiff ℝ 1 fun y => u y j := contDiff_pi.1 hv1
-  have hvc := H.continuous_component
-  have hd := H.continuous_deriv_component
+  set f : Event → Fin 3 → ℝ := fun q => Pr • ![0, 0, Ra * θ q] with hf
   have cθ := H.contDiff_temperature.continuous
-  set A : ScalarField := fun x => ∑ i : Fin 3, u x i
-    * ∑ j : Fin 3, u x j * partialDeriv j.succ (fun y => u y i) x with hA
-  set B : ScalarField := fun x => ∑ i : Fin 3, u x i * partialDeriv i.succ p x with hB
-  set C : ScalarField := fun x => ∑ i : Fin 3, u x i * spatialLaplacian (fun y => u y i) x
-    with hC
-  set D : ScalarField := fun x => u x 2 * θ x with hD
-  have cA : Continuous A := continuous_finsetSum _ fun i _ => (hvc i).mul
-    (continuous_finsetSum _ fun j _ => (hvc j).mul (hd _ _))
-  have cB : Continuous B := continuous_finsetSum _ fun i _ =>
-    (hvc i).mul (continuous_partialDeriv H.contDiff_pressure)
-  have cC : Continuous C := continuous_finsetSum _ fun i _ => (hvc i).mul
-    (continuous_finsetSum _ fun j _ => continuous_partialDeriv
-      (contDiff_partialDeriv (n := 1) (contDiff_pi.1 hv i)))
-  have cD : Continuous D := (hvc 2).mul cθ
-  have key : layerIntegral L₁ L₂ 1 (fun x => ∑ i : Fin 3, u x i * partialDeriv 0 (fun y => u y i) x)
-      t = layerIntegral L₁ L₂ 1
-        (fun x => -A x + -Pr * B x + Pr * C x + Pr * Ra * D x) t := by
-    refine layerIntegral_congr zero_le_one fun x y z hz => ?_
-    set q := layerPoint t x y z with hq
-    have hns : ∀ i : Fin 3, partialDeriv 0 (fun w => u w i) q
-        = -(∑ j : Fin 3, u q j * partialDeriv j.succ (fun w => u w i) q)
-          + -Pr * partialDeriv i.succ p q
-          + Pr * spatialLaplacian (fun w => u w i) q
-          + Pr * (![0, 0, Ra * θ q] : Fin 3 → ℝ) i := fun i => by
-      have h := H.momentum q ht hz i
+  have cf : Continuous f := by
+    refine (continuous_pi fun i => ?_).const_smul Pr
+    fin_cases i
+    · exact continuous_const
+    · exact continuous_const
+    · exact continuous_const.mul cθ
+  have key := hasDerivAt_layerIntegral_energy (L₁ := L₁) (L₂ := L₂) (a := Pr) (ν := Pr) (f := f)
+    (h := 1) zero_le_one H.contDiff_velocity H.contDiff_pressure cf H.periodic_velocity
+    H.periodic_pressure (H.div_eq_zero ht) (H.normal_lower ht) (H.normal_upper ht)
+    fun x y z hz i => by
+      have h := H.momentum (layerPoint t x y z) ht hz i
       rw [materialDeriv, div_eq_iff hPr] at h
+      simp only [hf, Pi.smul_apply, smul_eq_mul]
       linear_combination h
-    simp only [hA, hB, hC, hD, hns, Fin.sum_univ_three, Matrix.cons_val]
+  have wall : ∀ z, z = 0 ∨ z = 1 → planeIntegral L₁ L₂
+      (fun x => ∑ i : Fin 3, u x i * partialDeriv 3 (fun y => u y i) x) t z = 0 := by
+    intro z hz
+    rw [planeIntegral_congr (g := fun _ => 0) fun x y => ?_, planeIntegral_const, mul_zero]
+    have w := H.walls (layerPoint t x y z) ht hz
+    rw [Fin.sum_univ_three, w.1, w.2.2, zero_mul, add_zero]
+  have work : (fun x => ∑ i : Fin 3, f x i * u x i) = fun x => Pr * Ra * (u x 2 * θ x) := by
+    funext x
+    simp only [hf, Fin.sum_univ_three, Pi.smul_apply, smul_eq_mul, Matrix.cons_val]
     ring
-  have c1 : Continuous fun x => -A x := cA.neg
-  have c2 : Continuous fun x => -Pr * B x := continuous_const.mul cB
-  have c3 : Continuous fun x => Pr * C x := continuous_const.mul cC
-  have c4 : Continuous fun x => Pr * Ra * D x := continuous_const.mul cD
-  have c12 := c1.fun_add c2
-  have c123 := c12.fun_add c3
-  rw [layerIntegral_add c123 c4, layerIntegral_add c12 c3, layerIntegral_add c1 c2,
-    layerIntegral_neg, layerIntegral_const_mul, layerIntegral_const_mul,
-    layerIntegral_const_mul] at key
-  have hdiv := H.div_eq_zero ht
-  have eA : layerIntegral L₁ L₂ 1 A t = 0 := layerIntegral_inner_convective zero_le_one hv
-    H.periodic_velocity hdiv (H.normal_lower ht) (H.normal_upper ht)
-  have eB : layerIntegral L₁ L₂ 1 B t = 0 := layerIntegral_inner_gradient zero_le_one
-    H.contDiff_pressure hv1 H.periodic_pressure H.periodic_velocity hdiv (H.normal_lower ht)
-    (H.normal_upper ht)
-  have eC : layerIntegral L₁ L₂ 1 C t = -layerIntegral L₁ L₂ 1 (gradSq u) t := by
-    have h := layerIntegral_inner_laplacian (h := 1) hv H.periodic_velocity t
-    have wall : ∀ z, z = 0 ∨ z = 1 → planeIntegral L₁ L₂
-        (fun x => ∑ i : Fin 3, u x i * partialDeriv 3 (fun y => u y i) x) t z = 0 := by
-      intro z hz
-      rw [planeIntegral_congr (g := fun _ => 0) fun x y => ?_, planeIntegral_const, mul_zero]
-      have w := H.walls (layerPoint t x y z) ht hz
-      rw [Fin.sum_univ_three, w.1, w.2.2, zero_mul, add_zero]
-    rw [wall 1 (Or.inr rfl), wall 0 (Or.inl rfl), sub_zero, zero_sub] at h
-    exact h
-  simp only [eA, eB, eC, neg_zero, mul_zero, add_zero, zero_add] at key
-  have hsq : ∀ s, layerIntegral L₁ L₂ 1 (fun x => ∑ i : Fin 3, u x i ^ 2) s
-      = ∑ i : Fin 3, layerIntegral L₁ L₂ 1 (fun x => u x i ^ 2) s := fun s =>
-    layerIntegral_sum _ fun i _ => (hvc i).pow 2
-  have hder := ((HasDerivAt.fun_sum (u := Finset.univ) fun i (_ : i ∈ Finset.univ) =>
-    hasDerivAt_layerIntegral_sq (L₁ := L₁) (L₂ := L₂) (h := 1) (hvj i) t).const_mul
-      (1 / 2 : ℝ)).div_const Pr
-  simp only [← hsq] at hder
-  refine hder.congr_deriv ?_
-  have cT : ∀ i : Fin 3, Continuous fun x => u x i * partialDeriv 0 (fun y => u y i) x :=
-    fun i => (hvc i).mul (hd _ _)
-  rw [← Finset.mul_sum, ← layerIntegral_sum _ fun i _ => cT i, key]
+  rw [wall 1 (Or.inr rfl), wall 0 (Or.inl rfl), work, layerIntegral_const_mul] at key
+  have e : (fun s => 1 / 2 * layerIntegral L₁ L₂ 1 (fun x => ∑ i : Fin 3, u x i ^ 2) s / Pr)
+      = fun s => 1 / 2 * layerIntegral L₁ L₂ 1 (fun x => ∑ i : Fin 3, u x i ^ 2) s * Pr⁻¹ := by
+    funext s
+    rw [div_eq_mul_inv]
+  rw [e]
+  refine (key.mul_const Pr⁻¹).congr_deriv ?_
   field_simp
   ring
 
