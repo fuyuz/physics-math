@@ -66,7 +66,7 @@ private theorem integral_comp_inv_smul_plane (f : (Fin 2 → ℝ) → ℝ) (l : 
     smul_eq_mul]
 
 /-- **Scaling**: the energy of `x ↦ m(x/λ)` is `E_ex + λ E_DM + λ² E_V`. -/
-theorem skyrmionEnergy_scaled (hl : 0 < l) :
+theorem skyrmionEnergy_scaled (hl : l ≠ 0) :
     skyrmionEnergy A D V (fun x => m (l⁻¹ • x))
       = A * (∫ x, exchangeDensity m x) + l * (∫ x, dmDensity D m x) + l ^ 2 * ∫ x, V (m x) := by
   have he : ∀ x, exchangeDensity (fun x => m (l⁻¹ • x)) x
@@ -82,7 +82,6 @@ theorem skyrmionEnergy_scaled (hl : 0 < l) :
   simp only [skyrmionEnergy, he, hd, integral_const_mul]
   rw [integral_comp_inv_smul_plane (exchangeDensity m), integral_comp_inv_smul_plane
     (dmDensity D m), integral_comp_inv_smul_plane fun x => V (m x)]
-  have := hl.ne'
   field_simp
 
 /-- The derivative of the energy under scaling is `E_DM + 2 E_V`. -/
@@ -95,7 +94,7 @@ theorem hasDerivAt_skyrmionEnergy_scaled :
       ((hasDerivAt_pow 2 (1 : ℝ)).mul_const _)).congr_deriv ?_
     norm_num
   refine h.congr_of_eventuallyEq ?_
-  filter_upwards [Ioi_mem_nhds one_pos] with l hl using skyrmionEnergy_scaled hl
+  filter_upwards [Ioi_mem_nhds one_pos] with l hl using skyrmionEnergy_scaled (ne_of_gt hl)
 
 /-- **The relation of Derrick and Hobart**: a field whose energy is stationary under scaling has
 `E_DM = -2 E_V`. -/

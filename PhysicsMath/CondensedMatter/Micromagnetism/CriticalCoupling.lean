@@ -444,23 +444,23 @@ private theorem densities_criticalSkyrmion (hκ : κ ≠ 0) (x : Fin 2 → ℝ) 
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> field_simp <;> rw [ht] <;> ring
 
 /-- **The charge of the skyrmion of critical coupling is `-1`.** -/
-theorem charge_criticalSkyrmion (hκ : 0 < κ) : charge (criticalSkyrmion κ) = -1 := by
+theorem charge_criticalSkyrmion (hκ : κ ≠ 0) : charge (criticalSkyrmion κ) = -1 := by
   rw [charge, integral_congr_ae (Eventually.of_forall fun x =>
-    (densities_criticalSkyrmion hκ.ne' x).2.1), integral_neg,
-    integral_powerDensity (div_pos two_pos hκ) one_pos]
+    (densities_criticalSkyrmion hκ x).2.1), integral_neg,
+    integral_powerDensity (div_ne_zero two_ne_zero hκ) one_pos]
   push_cast
   field_simp
 
 /-- **The energies**: exchange `8πA`, chiral `-16πA`, potential `16πA`, in total `8πA`; and the
 boundary term `∫ (∇ × m)_z` is `-8π/κ`, not zero. -/
-theorem energies_criticalSkyrmion (A : ℝ) (hκ : 0 < κ) :
+theorem energies_criticalSkyrmion (A : ℝ) (hκ : κ ≠ 0) :
     A * (∫ x, exchangeDensity (criticalSkyrmion κ) x) = 8 * π * A ∧
       (∫ x, dmDensity (2 * A * κ) (criticalSkyrmion κ) x) = -(16 * π * A) ∧
       (∫ x, criticalPotential A κ (criticalSkyrmion κ x)) = 16 * π * A ∧
       skyrmionEnergy A (2 * A * κ) (criticalPotential A κ) (criticalSkyrmion κ) = 8 * π * A ∧
       ∫ x, planarCurl (criticalSkyrmion κ) x 2 = -(8 * π / κ) := by
-  have hI := integral_powerDensity (div_pos two_pos hκ) one_pos
-  have hd := fun x => densities_criticalSkyrmion hκ.ne' x
+  have hI := integral_powerDensity (div_ne_zero two_ne_zero hκ) one_pos
+  have hd := fun x => densities_criticalSkyrmion hκ x
   have h1 : A * (∫ x, exchangeDensity (criticalSkyrmion κ) x) = 8 * π * A := by
     rw [integral_congr_ae (Eventually.of_forall fun x => (hd x).1), integral_const_mul, hI]
     push_cast
@@ -478,7 +478,6 @@ theorem energies_criticalSkyrmion (A : ℝ) (hκ : 0 < κ) :
     have e : ∀ x, criticalPotential A κ (criticalSkyrmion κ x)
         = 4 * A * powerDensity (2 / κ) 1 (radius x) := fun x => by
       rw [criticalPotential, (hd x).2.2.2.1]
-      have := hκ.ne'
       field_simp
     rw [integral_congr_ae (Eventually.of_forall e), integral_const_mul, hI]
     push_cast
