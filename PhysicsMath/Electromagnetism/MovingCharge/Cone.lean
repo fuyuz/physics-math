@@ -11,7 +11,8 @@ For an acceleration along the velocity the intensity is proportional to
 `sin² θ/(1 - v cos θ)⁵`: it vanishes in the forward direction and is largest at
 `cos θ = (√(1 + 15v²) - 1)/(3v)`. As `v → 1` this angle is `1/(2γ)`. For an acceleration across the
 velocity, the intensity in the plane of `v` and `a` vanishes exactly at `cos θ = v`, at an angle of
-about `1/γ`. So the radiation of a fast charge is concentrated in a narrow cone about its velocity.
+about `1/γ`. So the largest intensity in the first case and the zeros in the second lie in a narrow
+cone about the velocity, with an opening of the order `1/γ`.
 A pulse that the charge emits for a time `Δs` while it moves towards the observer lasts
 `(1 - v) Δs ≈ Δs/(2γ²)`.
 

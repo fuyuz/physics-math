@@ -284,6 +284,14 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | M. Srednicki, *Chaos and quantum thermalization*, [Phys. Rev. E 50, 888 (1994)](https://doi.org/10.1103/PhysRevE.50.888) | The same | bibliographic data only |
 | P. Mazur, *Non-ergodicity of phase functions in certain systems*, [Physica 43, 533 (1969)](https://doi.org/10.1016/0031-8914(69)90185-2) | Conserved quantities: `StatisticalMechanics/ClosedQuantumSystems/Mazur.lean` | bibliographic data only |
 
+### Radiation of moving charges
+
+| Source | Used for | Read |
+|---|---|---|
+| A. Liénard, *Champ électrique et magnétique produit par une charge électrique concentrée en un point et animée d'un mouvement quelconque*, L'Éclairage Électrique 16, 5 (1898) | Potentials, fields and radiated power: `Electromagnetism/MovingCharge/` | bibliographic data only |
+| E. Wiechert, *Elektrodynamische Elementargesetze*, [Ann. Phys. 309, 667 (1901)](https://doi.org/10.1002/andp.19013090403) | The potentials | bibliographic data only |
+| J. Schwinger, *On the Classical Radiation of Accelerated Electrons*, [Phys. Rev. 75, 1912 (1949)](https://doi.org/10.1103/PhysRev.75.1912) | Losses in a ring, the cone of the radiation | bibliographic data only |
+
 ### Quantum optics
 
 | Source | Used for | Read |

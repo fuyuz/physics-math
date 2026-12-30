@@ -18,7 +18,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Maxwell's equations, gauge invariance, plane waves | done |
 | Electrostatics, reflection and refraction | done |
 | Retarded potentials, energy of the field, dipole radiation | done |
-| Fields of a fast charge (Liénard–Wiechert), far field of a general source, radiation reaction | later |
+| Fields and radiation of a point charge in any motion (Liénard, Wiechert), losses in a storage ring | done |
+| Far field of a general source, spectrum of synchrotron radiation, radiation reaction, Cherenkov radiation | later |
 | Electromagnetic fields in matter: polarization, interfaces, conductors, dispersion | done |
 | Averaging of the singular fields of point charges | later |
 | Quantum optics: coherent and squeezed light, photon statistics, interference of two photons, an atom in a cavity | done |

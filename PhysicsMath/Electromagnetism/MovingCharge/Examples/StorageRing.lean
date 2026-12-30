@@ -8,8 +8,9 @@ public import PhysicsMath.Electromagnetism.MovingCharge.Accelerators
 
 An electron of energy `E` on a circle of radius `ρ` loses per turn
 `0.0885 MeV (E/GeV)⁴ (ρ/m)⁻¹ v³`,
-where `v` is its speed, close to `1` at high energy. A proton of the same energy loses less by the
-factor `(mₑ/mₚ)⁴ ≈ 9·10⁻¹⁴`, at equal speeds.
+where `v` is its speed, close to `1` at high energy. For a proton of the same energy the factor `γ⁴`
+is smaller by `(mₑ/mₚ)⁴ ≈ 9·10⁻¹⁴`; the factor `v³` differs as well, but is close to `1` for both if
+the energy is large compared with the mass of the proton.
 
 The numbers are data, not results of the theory: `α = 1/137.035999`,
 `ħc = 197.3269804 eV nm`, `mₑ c² = 510998.95 eV` and `mₚ/mₑ = 1836.15267`.

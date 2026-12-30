@@ -20,8 +20,8 @@ time derivative, so for a periodic moment the average over a period is `⟨|p''|
 every sphere.
 
 For a point charge `q` on the path `x(t)` near the origin, `p = q x`, and the power is
-`q² |ẍ|²/(6π)`. This is the leading term for a slow charge; relativistic corrections for a fast
-charge (Liénard–Wiechert) are not covered.
+`q² |ẍ|²/(6π)`. This is the leading term for a slow charge; the exact fields and the power for any
+speed below that of light (Liénard) are in `Electromagnetism/MovingCharge/`.
 
 ## Physical assumptions
 - None beyond the Maxwell theory. The moment `p` describes the system; it is assumed `C²`, and `C³`

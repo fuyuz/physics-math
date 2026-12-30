@@ -20,8 +20,8 @@ That these are the potentials of a source, a limit of smooth charge and current 
 proved in `DipoleSource.lean`.
 
 For a point charge `q` moving on the path `x(t)` near the origin the dipole moment is `p = q x`.
-This is the leading term for a slowly moving charge; the relativistic corrections for a fast charge
-(the Liénard–Wiechert potentials) are not covered.
+This is the leading term for a slowly moving charge; the exact potentials of a moving charge
+(Liénard, Wiechert) are in `Electromagnetism/MovingCharge/`.
 The dipole potential does not include the Coulomb field of the total charge `q`; that field is
 radial, so it would not change the flux through a sphere around the origin.
 

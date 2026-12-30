@@ -367,6 +367,18 @@ public import PhysicsMath.Electromagnetism.Maxwell.Postulates
 public import PhysicsMath.Electromagnetism.Maxwell.StationaryAction
 public import PhysicsMath.Electromagnetism.Maxwell.ThreeVector
 public import PhysicsMath.Electromagnetism.Maxwell.Wave
+public import PhysicsMath.Electromagnetism.MovingCharge.Accelerators
+public import PhysicsMath.Electromagnetism.MovingCharge.Cone
+public import PhysicsMath.Electromagnetism.MovingCharge.Examples.StorageRing
+public import PhysicsMath.Electromagnetism.MovingCharge.Fields
+public import PhysicsMath.Electromagnetism.MovingCharge.Gauss
+public import PhysicsMath.Electromagnetism.MovingCharge.HyperbolicMotion
+public import PhysicsMath.Electromagnetism.MovingCharge.Lienard
+public import PhysicsMath.Electromagnetism.MovingCharge.Radiation
+public import PhysicsMath.Electromagnetism.MovingCharge.RetardedTime
+public import PhysicsMath.Electromagnetism.MovingCharge.Source
+public import PhysicsMath.Electromagnetism.MovingCharge.UniformMotion
+public import PhysicsMath.Electromagnetism.MovingCharge.VacuumEquations
 public import PhysicsMath.Electromagnetism.Radiation.Dipole
 public import PhysicsMath.Electromagnetism.Radiation.DipoleSource
 public import PhysicsMath.Electromagnetism.Radiation.Larmor
@@ -441,6 +453,7 @@ public import PhysicsMath.Mathematics.AntisymmetricSquare
 public import PhysicsMath.Mathematics.Antiunitary
 public import PhysicsMath.Mathematics.ApproximateEigenvector
 public import PhysicsMath.Mathematics.ArccosExpansion
+public import PhysicsMath.Mathematics.ArcsinLimit
 public import PhysicsMath.Mathematics.BallOverlap
 public import PhysicsMath.Mathematics.BallotBulk
 public import PhysicsMath.Mathematics.BallotNumbers
@@ -548,6 +561,7 @@ public import PhysicsMath.Mathematics.FermionModes
 public import PhysicsMath.Mathematics.FermionPair
 public import PhysicsMath.Mathematics.FermionParity
 public import PhysicsMath.Mathematics.FermionSpectrum
+public import PhysicsMath.Mathematics.FinFourIntegral
 public import PhysicsMath.Mathematics.FiniteSteps
 public import PhysicsMath.Mathematics.FinsuppSeries
 public import PhysicsMath.Mathematics.FixedPointStability
@@ -634,6 +648,7 @@ public import PhysicsMath.Mathematics.LinearODENonvanishing
 public import PhysicsMath.Mathematics.LinearODEUnique
 public import PhysicsMath.Mathematics.LinearOscillator
 public import PhysicsMath.Mathematics.LipschitzRiemannSum
+public import PhysicsMath.Mathematics.LocalExtension
 public import PhysicsMath.Mathematics.LogCosIntegral
 public import PhysicsMath.Mathematics.LogMeanInequality
 public import PhysicsMath.Mathematics.LogSumExp
@@ -676,6 +691,7 @@ public import PhysicsMath.Mathematics.PaleyZygmund
 public import PhysicsMath.Mathematics.ParametricHolomorphic
 public import PhysicsMath.Mathematics.ParametricPartialDeriv
 public import PhysicsMath.Mathematics.PartialDeriv
+public import PhysicsMath.Mathematics.PathSpeed
 public import PhysicsMath.Mathematics.PauliExchange
 public import PhysicsMath.Mathematics.PauliMatrices
 public import PhysicsMath.Mathematics.PeriodicHeat
@@ -803,6 +819,7 @@ public import PhysicsMath.Mathematics.SphereArchimedes
 public import PhysicsMath.Mathematics.SphereBilliard
 public import PhysicsMath.Mathematics.SphereBilliardMeasure
 public import PhysicsMath.Mathematics.SphereBilliardShadow
+public import PhysicsMath.Mathematics.SphereDoppler
 public import PhysicsMath.Mathematics.SphereMeasure
 public import PhysicsMath.Mathematics.SphereMoments
 public import PhysicsMath.Mathematics.SphereQuadraticForm

@@ -31,7 +31,7 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | Stationary action, with spacetime symmetry | Euler–Lagrange equation, Newton's second law, conservation laws (Noether), the Lagrangian of a free particle, Kepler's laws, Rutherford's scattering formula, Hamilton's equations, Liouville's theorem, normal modes of small oscillations |
 | Stationary action under rigid motions of a body | Euler's equations, conservation of energy and angular momentum of a free body, stable and unstable axes of rotation; with gravity, precession and stability of the heavy top |
 | Stationary action for a pendulum whose support moves up and down; then small angles and a support with piecewise constant acceleration (inputs that describe the system) | The equation of the pendulum; fast shaking makes the upper position stable above a certain strength and not below it (Kapitza's criterion) |
-| Stationary action, with gauge symmetry or general covariance | Maxwell's equations, the Yang–Mills equations, Einstein's equations; from Maxwell's equations, the laws of electrostatics, retarded potentials, Poynting's theorem, propagation of the fields at the speed of light, Larmor's formula for the radiation of a dipole |
+| Stationary action, with gauge symmetry or general covariance | Maxwell's equations, the Yang–Mills equations, Einstein's equations; from Maxwell's equations, the laws of electrostatics, retarded potentials, Poynting's theorem, propagation of the fields at the speed of light, Larmor's formula for the radiation of a dipole; the fields of a point charge in any motion slower than light (Liénard, Wiechert), the power and the momentum that it radiates, the loss of energy in a storage ring |
 | Stationary action for the Dirac Lagrangian density, with matrices for which `(α·p + βm)² = p² + m²` | The Dirac equation, its gauge and Lorentz covariance, spin ½, a conserved current with a positive density, charge conjugation, the magnetic moment `g = 2` of the electron |
 | Gauge invariance survives quantization, in the form that the traces of the anomaly vanish, for a generation of quarks and leptons with couplings to a Higgs doublet (inputs that describe the system) | The hypercharges and electric charges of the Standard Model, up to the unit; the hydrogen atom is neutral |
 | Stationary action for a massive vector field, with the masses given by a Higgs field (an input that describes the system) | The Proca and Klein–Gordon equations; the ratio of the masses of the W and Z bosons, a massless photon, Goldstone's theorem for classical fields |
@@ -206,6 +206,7 @@ PhysicsMath/
 │   ├── GaugeSymmetry/               the free Lagrangian density and the vacuum equations from symmetries
 │   ├── Matter/                      polarization, macroscopic equations, dielectrics, conductors
 │   ├── Maxwell/                     Maxwell's equations from stationary action, gauge invariance
+│   ├── MovingCharge/                fields of a point charge in any motion, Liénard's formula, synchrotron radiation
 │   └── Radiation/                   retarded potentials, Poynting's theorem, dipole radiation
 ├── Elasticity/
 │   ├── FromLattice/                 linear elasticity as the limit of masses and springs
