@@ -25,9 +25,6 @@ about 15 %.
 - `deriv_isothermalPressure`: `P'(ρ₀) = T/m`
 - `soundSpeed_eq_sqrt_mul`: the two speeds differ by the factor `√γ`
 - `soundSpeed_air`, `soundSpeed_air_isothermal`, `newton_deficit`
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §64
 -/
 
 @[expose] public section

@@ -15,9 +15,6 @@ of the average over a period of the radial flux.
 - `onSphere r θ`: the point with the radius `r` and the polar angle `θ`
 - `radialFlow v r θ t`: the radial component of the velocity there
 - `meanPower ω p v r`
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §69
 -/
 
 @[expose] public section

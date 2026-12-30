@@ -33,9 +33,6 @@ The family of flows, jointly `C²` in the parameter and the event.
 
 ## Not covered
 The error of the linear approximation, and whether a family exists for given initial values.
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §64
 -/
 
 @[expose] public section

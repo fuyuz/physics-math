@@ -31,7 +31,6 @@ Waves with both invariants varying, the shock after the time of breaking.
 ## References
 - S. Earnshaw, *On the mathematical theory of sound*, Phil. Trans. R. Soc. Lond. **150**, 133
   (1860), doi 10.1098/rstl.1860.0009
-- L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §101
 -/
 
 @[expose] public section

@@ -25,9 +25,6 @@ imposed at the radius `a` at rest, and no incoming wave.
 
 ## Not covered
 Uniqueness of this solution of the boundary problem, the force on the ball.
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §69, §74
 -/
 
 @[expose] public section

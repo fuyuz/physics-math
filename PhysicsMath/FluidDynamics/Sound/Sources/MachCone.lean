@@ -26,9 +26,6 @@ Inside the cone a point is on two such spheres, on its surface on one, outside o
   `emissionTimes_eq_empty_of_outside`
 - `reached_iff_inMachCone`
 - `inMachCone_iff_angle`
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §82
 -/
 
 @[expose] public section

@@ -25,9 +25,6 @@ centre `r = 0`, where a source has to be, is left out.
 - `sphericalPressure_eq`: the pressure is `-ρ₀cF'(ct - r)/r`
 - `radialVelocity_spherical`: `v_r = -(F'/r + F/r²)`
 - `spherical_intensity`, `tendsto_spherical_intensity`
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §70
 -/
 
 @[expose] public section

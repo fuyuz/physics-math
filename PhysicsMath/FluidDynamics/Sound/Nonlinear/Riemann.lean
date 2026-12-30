@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import PhysicsMath.FluidDynamics.Ideal.Euler
 public import PhysicsMath.Mathematics.PlaneDerivativesAt
-public import PhysicsMath.Mathematics.SphericalWave
+public import PhysicsMath.Mathematics.PlaneEmbedding
 
 /-!
 # One-dimensional flow of a gas and the invariants of Riemann
@@ -26,11 +26,8 @@ For a flow along one direction of a gas with `p = Kρ^γ`, `γ > 1`, the functio
 - `IsGasFlow.hasDerivAt_riemannInvariant`
 
 ## References
-- B. Riemann, *Über die Fortpflanzung ebener Luftwellen von endlicher Schwingungsweite*,
-  Abh. Ges. Wiss. Göttingen **8**, 43 (1860)
 - S. Earnshaw, *On the mathematical theory of sound*, Phil. Trans. R. Soc. Lond. **150**, 133
   (1860), doi 10.1098/rstl.1860.0009
-- L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §101, §103
 -/
 
 @[expose] public section
@@ -167,35 +164,6 @@ theorem hasDerivAt_riemannInvariant (h : IsGasFlow K γ s ρ u) (hK : 0 < K) (h�
 
 /-! ### The equations of the library -/
 
-private theorem partialDeriv_plane {f : ℝ → ℝ → ℝ} {y : Event}
-    (hf : DifferentiableAt ℝ ↿f (y 0, y 1)) (μ : Fin 4) :
-    partialDeriv μ (fun z : Event => f (z 0) (z 1)) y
-      = if μ = 0 then deriv (fun τ => f τ (y 1)) (y 0)
-        else if μ = 1 then deriv (f (y 0)) (y 1) else 0 := by
-  have hd : DifferentiableAt ℝ (fun z : Event => f (z 0) (z 1)) y :=
-    DifferentiableAt.comp (g := ↿f) (f := fun z : Event => (z 0, z 1)) y hf
-      ((differentiableAt_pi.1 differentiableAt_fun_id 0).prodMk
-        (differentiableAt_pi.1 differentiableAt_fun_id 1))
-  refine partialDeriv_eq_of_hasDerivAt hd ?_
-  split_ifs with h0 h1
-  · subst h0
-    have h := (hasDerivAt_slice_time hf).differentiableAt.hasDerivAt
-    rw [← add_zero (y 0)] at h
-    have h2 := h.comp_const_add (y 0) 0
-    rw [add_zero] at h2
-    refine h2.congr_of_eventuallyEq (Eventually.of_forall fun τ => ?_)
-    simp
-  · subst h1
-    have h := (hasDerivAt_slice_space hf).differentiableAt.hasDerivAt
-    rw [← add_zero (y 1)] at h
-    have h2 := h.comp_const_add (y 1) 0
-    rw [add_zero] at h2
-    refine h2.congr_of_eventuallyEq (Eventually.of_forall fun τ => ?_)
-    simp
-  · refine (hasDerivAt_const (0 : ℝ) (f (y 0) (y 1))).congr_of_eventuallyEq
-      (Eventually.of_forall fun τ => ?_)
-    simp [Pi.single_eq_of_ne (Ne.symm h0), Pi.single_eq_of_ne (Ne.symm h1)]
-
 /-- A flow of one coordinate, read in space, obeys the **equation of continuity** of the
 library. -/
 theorem solvesContinuity (h : IsGasFlow K γ univ ρ u) :
@@ -250,7 +218,8 @@ theorem solvesEuler (h : IsGasFlow K γ univ ρ u) :
   fin_cases i
   · simp only [materialDeriv, Fin.sum_univ_three, Fin.zero_eta, Matrix.cons_val, zero_mul,
       add_zero, Fin.succ_zero_eq_one, ite_true]
-    rw [hv 0, hv 1, ite_eq_left rfl, ite_eq_right (show (1 : Fin 4) ≠ 0 by decide), ite_eq_left rfl, e]
+    rw [hv 0, hv 1, ite_eq_left rfl, ite_eq_right (show (1 : Fin 4) ≠ 0 by decide),
+      ite_eq_left rfl, e]
     field_simp
   · simp [materialDeriv, partialDeriv_const, show (2 : Fin 4) ≠ 1 by decide]
   · simp [materialDeriv, partialDeriv_const, show (3 : Fin 4) ≠ 1 by decide]

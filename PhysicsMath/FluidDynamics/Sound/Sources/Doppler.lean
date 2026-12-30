@@ -33,9 +33,6 @@ to the medium, not only on their difference, unlike for light in vacuum.
 
 ## Not covered
 Supersonic motion (see `MachCone.lean`), a wind, the change of the amplitude.
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §68
 -/
 
 @[expose] public section
@@ -129,8 +126,8 @@ theorem surjective_arrivalTime (hs : LipschitzWith Ks xs) (hr : LipschitzWith Kr
     (hsc : (Ks : ℝ) < c) (hrc : (Kr : ℝ) < c) : Function.Surjective (arrivalTime c xs xr) := by
   intro T
   have hscont := hs.continuous
-  obtain ⟨σ, hσ, -⟩ := existsUnique_eq_zero_of_le_slope (f := fun σ => c * (T + σ) - ‖xr T - xs (-σ)‖)
-    (sub_pos.2 hsc) (by fun_prop) fun a b hab => by
+  obtain ⟨σ, hσ, -⟩ := existsUnique_eq_zero_of_le_slope
+    (f := fun σ => c * (T + σ) - ‖xr T - xs (-σ)‖) (sub_pos.2 hsc) (by fun_prop) fun a b hab => by
       have h1 := (le_abs_self _).trans (norm_sub_norm_le_lipschitz' hs (xr T) (-b) (-a))
       rw [neg_sub_neg, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 hab)] at h1
       nlinarith

@@ -20,9 +20,6 @@ pipe.
 ## Main results
 - `IsString.stringEnergy_eq`: conservation of energy
 - `IsString.unique`: uniqueness from the initial values and the values at the ends
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §65
 -/
 
 @[expose] public section

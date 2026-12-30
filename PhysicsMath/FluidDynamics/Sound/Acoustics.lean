@@ -33,9 +33,6 @@ equation of continuity and Euler's equation; this file draws the consequences.
 ## Not covered
 Boundaries, viscosity and the conduction of heat (`Absorption.lean`), a fluid that flows or whose
 state depends on the place.
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §64, §65
 -/
 
 @[expose] public section

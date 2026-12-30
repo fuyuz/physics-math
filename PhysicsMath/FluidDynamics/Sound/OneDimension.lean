@@ -24,9 +24,6 @@ The wave equation (`IsWave1D`). For sound it follows from the linear equations
 - `IsWave1D.exists_waves`: every solution is of the form `f(x - ct) + g(x + ct)`
 - `IsWave1D.eq_of_initial`: uniqueness
 - `isWave1D_dAlembert`: existence for given initial values
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §65
 -/
 
 @[expose] public section

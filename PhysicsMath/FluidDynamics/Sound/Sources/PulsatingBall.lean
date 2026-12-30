@@ -29,9 +29,6 @@ exactly one such function of the radius, `Φ = A e^{ikr}/r`. Its mean power is
 
 ## Not covered
 Uniqueness among fields that depend on the direction.
-
-## References
-- L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §69, §74
 -/
 
 @[expose] public section
