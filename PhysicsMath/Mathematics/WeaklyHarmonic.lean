@@ -84,8 +84,8 @@ theorem integral_eq_zero_of_weakly_harmonic {d : ℕ} [NeZero d] {ρ : (Fin d �
     have h2 : fderiv ℝ (fderiv ℝ (φ n)) x = fderiv ℝ (fderiv ℝ ψ) (a n • x) := by
       rw [h1]
       change fderiv ℝ ((a n)⁻¹ • fun x => fderiv ℝ ψ (a n • x)) x = _
-      rw [fderiv_const_smul_field, Pi.smul_apply, fderiv_comp_smul, smul_smul, inv_mul_cancel₀ (ha0 n),
-        one_smul]
+      rw [fderiv_const_smul_field, Pi.smul_apply, fderiv_comp_smul, smul_smul,
+        inv_mul_cancel₀ (ha0 n), one_smul]
     rw [h2]
   have hlim : ∀ x : Fin d → ℝ, Tendsto (fun n => Δ (a n • x)) atTop (𝓝 (2 * d)) := by
     intro x
