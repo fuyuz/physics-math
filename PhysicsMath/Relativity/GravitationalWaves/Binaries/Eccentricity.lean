@@ -372,7 +372,7 @@ theorem hasDerivAt_of_balance {G c m₁ m₂ : ℝ} (hG : 0 < G) (hc : 0 < c) (h
   have hLd := (hin.sqrt hpos.ne').const_mul (m₁ * m₂ / (m₁ + m₂))
   have h := hLd.unique hL
   rw [hroot, ellipticMeanAngularMomentumFlux, ← hq, ← hw, hda', petersFactor,
-    one_sub_sq_rpow_seven_halves hβ.le, ← hσ, hq2] at h
+    one_sub_sq_rpow_seven_halves, ← hσ, hq2] at h
   have he2 : e t ^ 2 = 1 - σ ^ 2 := by linear_combination hσ2
   have he4 : e t ^ 4 = (1 - σ ^ 2) ^ 2 := by
     rw [← he2]
@@ -420,7 +420,7 @@ theorem hasDerivAt_petersInvariant {K : ℝ} {a e : ℝ → ℝ} {t : ℝ} (ha :
     (p := (-(870 / 2299) : ℝ)) (Or.inl hS.ne')
   refine ((h1.fun_mul h2).fun_mul h3).congr_deriv ?_
   rw [Real.rpow_sub_one he0.ne', Real.rpow_sub_one hS.ne', petersFactor,
-    one_sub_sq_rpow_seven_halves hβ.le]
+    one_sub_sq_rpow_seven_halves]
   generalize e t ^ (-(12 / 19) : ℝ) = A
   generalize (1 + 121 / 304 * e t ^ 2) ^ (-(870 / 2299) : ℝ) = B
   set σ := √(1 - e t ^ 2) with hσ

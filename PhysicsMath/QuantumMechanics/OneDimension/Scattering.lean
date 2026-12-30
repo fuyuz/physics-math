@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import PhysicsMath.Mathematics.WaveAsymptotics
 public import PhysicsMath.QuantumMechanics.OneDimension.Stationary
 
 /-!
@@ -53,32 +54,6 @@ open scoped ComplexConjugate
 namespace PhysicsMath.QuantumMechanics.OneDimension
 
 open Mathematics Complex
-
-/-- The plane waves `α e^{ikx} + β e^{-ikx}` solve `ψ'' = -k² ψ`. -/
-theorem isSecondOrderSolution_planeWaves (k : ℝ) (α β : ℂ) :
-    IsSecondOrderSolution (fun _ => -k ^ 2)
-      (fun x : ℝ => α * exp (I * k * x) + β * exp (-(I * k * x)))
-      fun x : ℝ => I * k * (α * exp (I * k * x) - β * exp (-(I * k * x))) := by
-  have e : ∀ x : ℝ, HasDerivAt (fun x : ℝ => exp (I * k * x)) (exp (I * k * x) * (I * k)) x := by
-    intro x
-    simpa using ((hasDerivAt_id x).ofReal_comp.const_mul (I * k)).cexp
-  have e' : ∀ x : ℝ, HasDerivAt (fun x : ℝ => exp (-(I * k * x)))
-      (exp (-(I * k * x)) * -(I * k)) x := by
-    intro x
-    simpa using (((hasDerivAt_id x).ofReal_comp.const_mul (I * k)).fun_neg).cexp
-  have first : ∀ x : ℝ, HasDerivAt
-      (fun x : ℝ => α * exp (I * k * x) + β * exp (-(I * k * x)))
-      (I * k * (α * exp (I * k * x) - β * exp (-(I * k * x)))) x := fun x =>
-    (((e x).const_mul α).add ((e' x).const_mul β)).congr_deriv (by ring)
-  have second : ∀ x : ℝ, HasDerivAt
-      (fun x : ℝ => I * k * (α * exp (I * k * x) - β * exp (-(I * k * x))))
-      ((-k ^ 2 : ℝ) • (α * exp (I * k * x) + β * exp (-(I * k * x)))) x := fun x => by
-    refine ((((e x).const_mul α).sub ((e' x).const_mul β)).const_mul (I * k)).congr_deriv ?_
-    rw [real_smul]
-    push_cast
-    linear_combination (k : ℂ) ^ 2 * (α * exp (I * k * x) + β * exp (-(I * k * x))) * I_sq
-  exact ⟨first, continuous_iff_continuousAt.2 fun x => (second x).continuousAt, ∅,
-    countable_empty, fun x _ => second x⟩
 
 /-- A particle and a potential that vanishes outside `[left, right]`. -/
 structure Scatterer where

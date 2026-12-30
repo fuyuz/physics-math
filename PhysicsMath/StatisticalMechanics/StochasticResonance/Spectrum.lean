@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+public import PhysicsMath.Mathematics.LorentzianFourier
 public import PhysicsMath.StatisticalMechanics.StochasticResonance.TwoState
 
 /-!
@@ -161,30 +162,6 @@ noncomputable def backgroundSpectrum (α ε ω Ω : ℝ) : ℝ :=
 
 /-- The weight of each of the two lines of the spectrum at `±ω`. -/
 noncomputable def lineWeight (α ε ω : ℝ) : ℝ := π * ε ^ 2 / (2 * (α ^ 2 + ω ^ 2))
-
-/-- The Fourier transform of `e^{-α|τ|}`. -/
-private theorem integral_exp_neg_mul_abs_mul_cos (hα : 0 < α) (Ω : ℝ) :
-    ∫ τ : ℝ, exp (-(α * |τ|)) * cos (Ω * τ) = 2 * α / (α ^ 2 + Ω ^ 2) := by
-  have h : ∀ τ : ℝ, exp (-(α * |τ|)) * cos (Ω * τ)
-      = (fun u => exp (-(α * u)) * cos (Ω * u)) |τ| := fun τ => by
-    rcases abs_choice τ with h | h <;> simp only [h, mul_neg, cos_neg]
-  simp only [h]
-  rw [integral_comp_abs (f := fun u => exp (-(α * u)) * cos (Ω * u))]
-  set z : ℂ := -α + Ω * Complex.I with hz
-  have hzre : z.re < 0 := by simpa [hz] using hα
-  have hre : ∀ u : ℝ, exp (-(α * u)) * cos (Ω * u) = (Complex.exp (z * u)).re := fun u => by
-    rw [Complex.exp_re]
-    simp [hz]
-  simp only [hre]
-  have hint := integrableOn_exp_mul_complex_Ioi hzre 0
-  have := integral_re (μ := volume.restrict (Ioi (0 : ℝ))) hint
-  simp only [RCLike.re_to_complex] at this
-  rw [this, integral_exp_mul_complex_Ioi hzre, Complex.ofReal_zero, mul_zero, Complex.exp_zero]
-  rw [neg_div, Complex.neg_re, one_div, Complex.inv_re, Complex.normSq_apply]
-  simp only [hz, Complex.add_re, Complex.neg_re, Complex.ofReal_re, Complex.mul_re,
-    Complex.I_re, mul_zero, Complex.ofReal_im, Complex.I_im, mul_one, sub_self, add_zero,
-    Complex.add_im, Complex.neg_im, neg_zero, Complex.mul_im, zero_add, neg_mul_neg]
-  ring
 
 /-- The background is the Fourier transform of the decaying part of the correlation. -/
 theorem integral_background_eq_backgroundSpectrum (hα : 0 < α) (ε ω Ω : ℝ) :

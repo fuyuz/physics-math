@@ -12,6 +12,7 @@ For a real coefficient `q` and a solution with `ψ → e^{-iωx} + R e^{iωx}` f
 `ω (1 - |R|²) = k |T|²`. The two wave numbers may differ, also in sign.
 
 ## Main results
+- `isSecondOrderSolution_planeWaves`: `α e^{ikx} + β e^{-ikx}` solves `ψ'' = -k² ψ`
 - `IsSecondOrderSolution.flux_eq`
 - `exists_step_solution`: the solution for a step of the coefficient, as an example
 -/
@@ -109,7 +110,8 @@ theorem IsSecondOrderSolution.flux_eq {q : ℝ → ℝ} {ψ φ : ℝ → ℂ}
     linear_combination key
   exact_mod_cast this
 
-private theorem isSecondOrderSolution_exp (k : ℝ) (α β : ℂ) :
+/-- The plane waves `α e^{ikx} + β e^{-ikx}` solve `ψ'' = -k² ψ`. -/
+theorem isSecondOrderSolution_planeWaves (k : ℝ) (α β : ℂ) :
     IsSecondOrderSolution (fun _ => -k ^ 2)
       (fun x : ℝ => α * exp (I * k * x) + β * exp (-(I * k * x)))
       fun x : ℝ => I * k * (α * exp (I * k * x) - β * exp (-(I * k * x))) := by
@@ -120,6 +122,10 @@ private theorem isSecondOrderSolution_exp (k : ℝ) (α β : ℂ) :
       (exp (-(I * k * x)) * -(I * k)) x := by
     intro x
     simpa using (((hasDerivAt_id x).ofReal_comp.const_mul (I * k)).fun_neg).cexp
+  have first : ∀ x : ℝ, HasDerivAt
+      (fun x : ℝ => α * exp (I * k * x) + β * exp (-(I * k * x)))
+      (I * k * (α * exp (I * k * x) - β * exp (-(I * k * x)))) x := fun x =>
+    (((e x).const_mul α).add ((e' x).const_mul β)).congr_deriv (by ring)
   have second : ∀ x : ℝ, HasDerivAt
       (fun x : ℝ => I * k * (α * exp (I * k * x) - β * exp (-(I * k * x))))
       ((-k ^ 2 : ℝ) • (α * exp (I * k * x) + β * exp (-(I * k * x)))) x := fun x => by
@@ -127,9 +133,8 @@ private theorem isSecondOrderSolution_exp (k : ℝ) (α β : ℂ) :
     rw [real_smul]
     push_cast
     linear_combination (k : ℂ) ^ 2 * (α * exp (I * k * x) + β * exp (-(I * k * x))) * I_sq
-  refine ⟨fun x => ?_, continuous_iff_continuousAt.2 fun x => (second x).continuousAt, ∅,
+  exact ⟨first, continuous_iff_continuousAt.2 fun x => (second x).continuousAt, ∅,
     Set.countable_empty, fun x _ => second x⟩
-  exact (((e x).const_mul α).add ((e' x).const_mul β)).congr_deriv (by ring)
 
 /-- **A step**: for `q = -k²` left of `0` and `-ω²` right of it, the wave
 `e^{-iωx} + R e^{iωx}` continues as `T e^{-ikx}` with `R = (ω - k)/(ω + k)`,
@@ -143,8 +148,8 @@ theorem exists_step_solution {ω k : ℝ} (h : ω + k ≠ 0) :
       ∧ (∀ x : ℝ, x ≤ 0 → ψ x = (2 * ω / (ω + k) : ℝ) * exp (-(I * k * x))
           ∧ φ x = -(I * k * ((2 * ω / (ω + k) : ℝ) * exp (-(I * k * x))))) := by
   have h' : (ω : ℂ) + k ≠ 0 := by exact_mod_cast h
-  have hl := isSecondOrderSolution_exp k 0 ((2 * ω / (ω + k) : ℝ) : ℂ)
-  have hr := isSecondOrderSolution_exp ω (((ω - k) / (ω + k) : ℝ) : ℂ) 1
+  have hl := isSecondOrderSolution_planeWaves k 0 ((2 * ω / (ω + k) : ℝ) : ℂ)
+  have hr := isSecondOrderSolution_planeWaves ω (((ω - k) / (ω + k) : ℝ) : ℂ) 1
   refine ⟨_, _, hl.glue hr (c := 0) ?_ ?_, fun x hx => ?_, fun x hx => ?_⟩
   · simp only [ofReal_zero, mul_zero, neg_zero, Complex.exp_zero]
     push_cast

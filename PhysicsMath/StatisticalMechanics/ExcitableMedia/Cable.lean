@@ -85,40 +85,32 @@ theorem cable_closedEnd (hlam : lam ≠ 0) (ℓ V₀ : ℝ) :
 
 /-- **The solution with a closed end is unique.** -/
 theorem cable_closedEnd_eq (hlam : lam ≠ 0) (h1 : ∀ x, HasDerivAt V (V' x) x)
-    (h2 : ∀ x, HasDerivAt V' (V x / lam ^ 2) x) (h0 : V 0 = V₀) (hend : V' ℓ = 0) {x : ℝ}
-    (hx : x ∈ Icc 0 ℓ) : V x = V₀ * cosh ((ℓ - x) / lam) / cosh (ℓ / lam) := by
-  obtain ⟨W, W', hW, hW1, hW2, hW0, hWend⟩ := cable_closedEnd hlam ℓ V₀
-  set u := V - W with hu
-  set u' := V' - W' with hu'
-  have d1 : ∀ x, HasDerivAt u (u' x) x := fun x => (h1 x).sub (hW1 x)
-  have d2 : ∀ x, HasDerivAt u' (u x / lam ^ 2) x := fun x =>
-    ((h2 x).sub (hW2 x)).congr_deriv (by rw [hu, Pi.sub_apply, sub_div])
-  -- `u u'` increases and vanishes at both ends
-  set g : ℝ → ℝ := fun x => u x * u' x with hg
-  have dg : ∀ x, HasDerivAt g (u' x ^ 2 + (u x / lam) ^ 2) x := fun x =>
-    ((d1 x).mul (d2 x)).congr_deriv (by rw [div_pow]; ring)
-  have hmono : Monotone g := monotone_of_hasDerivAt_nonneg dg fun x =>
-    add_nonneg (sq_nonneg _) (sq_nonneg _)
-  have hg0 : g 0 = 0 := by simp [hg, hu, h0, hW0]
-  have hgl : g ℓ = 0 := by simp [hg, hu', hend, hWend]
-  have hzero : ∀ y ∈ Icc 0 ℓ, g y = 0 := fun y hy =>
-    le_antisymm (hgl ▸ hmono hy.2) (hg0 ▸ hmono hy.1)
-  have huz : ∀ y ∈ Ioo 0 ℓ, u y = 0 := fun y hy => by
-    have h := (dg y).unique ((hasDerivAt_const y (0 : ℝ)).congr_of_eventuallyEq
-      (eventually_of_mem (Ioo_mem_nhds hy.1 hy.2) fun z hz => hzero z (Ioo_subset_Icc_self hz)))
-    have h3 := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 h
-    exact (div_eq_zero_iff.1 (pow_eq_zero_iff two_ne_zero |>.1 h3.2)).resolve_right hlam
-  have hux : u x = 0 := by
-    rcases hx.1.eq_or_lt with h | h
-    · rw [← h]
-      simp [hu, h0, hW0]
-    have hcl : x ∈ closure (Ioo 0 ℓ) := by
-      rw [closure_Ioo (h.trans_le hx.2).ne]
-      exact hx
-    have hc : Continuous u := continuous_iff_continuousAt.2 fun z => (d1 z).continuousAt
-    exact closure_minimal (fun z hz => huz z hz) (isClosed_eq hc continuous_const) hcl
-  rw [hu, Pi.sub_apply, sub_eq_zero, hW] at hux
-  exact hux
+    (h2 : ∀ x, HasDerivAt V' (V x / lam ^ 2) x) (h0 : V 0 = V₀) (hend : V' ℓ = 0) (x : ℝ) :
+    V x = V₀ * cosh ((ℓ - x) / lam) / cosh (ℓ / lam) := by
+  -- `V' + s V` is a multiple of `e^{s x}` for both signs `s = ±1/λ`
+  have key : ∀ s : ℝ, s ^ 2 = (lam ^ 2)⁻¹ → ∀ y,
+      V' y + s * V y = s * V ℓ * exp (s * (y - ℓ)) := fun s hs y => by
+    have d : ∀ z, HasDerivAt (fun z => (V' z + s * V z) * exp (-(s * z))) 0 z := fun z => by
+      refine (((h2 z).fun_add ((h1 z).const_mul s)).fun_mul
+        ((hasDerivAt_id' z).const_mul s).fun_neg.exp).congr_deriv ?_
+      rw [div_eq_mul_inv, ← hs]
+      ring
+    have h := is_const_of_deriv_eq_zero (fun z => (d z).differentiableAt)
+      (fun z => (d z).deriv) y ℓ
+    rw [hend, zero_add] at h
+    rw [show s * (y - ℓ) = -(s * ℓ) + s * y by ring, exp_add, ← mul_assoc, ← h, mul_assoc,
+      ← exp_add, neg_add_cancel, exp_zero, mul_one]
+  have hsq : lam⁻¹ ^ 2 = (lam ^ 2)⁻¹ := inv_pow _ _
+  have hV : ∀ y, V y = V ℓ * cosh ((ℓ - y) / lam) := fun y => by
+    have hp := key lam⁻¹ hsq y
+    have hm := key (-lam⁻¹) (by rw [neg_sq, hsq]) y
+    rw [show (ℓ - y) / lam = -(lam⁻¹ * (y - ℓ)) by ring, cosh_neg, cosh_eq]
+    rw [neg_mul lam⁻¹ (y - ℓ)] at hm
+    apply mul_left_cancel₀ (inv_ne_zero hlam)
+    linear_combination (hp - hm) / 2
+  have h := hV 0
+  rw [h0, sub_zero] at h
+  rw [hV x, h, mul_div_right_comm, mul_div_cancel_right₀ _ (cosh_pos _).ne']
 
 /-- The voltage of a charge `Q` (in units of voltage times length) deposited at `x = 0` at the time
 `0`: the heat kernel with `D = λ²/τ`, times `e^{-t/τ}`. -/

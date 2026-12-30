@@ -326,6 +326,149 @@ theorem hasEntryDerivAt_ricci (hx : x ∈ g.domain) :
   simp only [deltaRiemann, Matrix.sub_apply, Finset.sum_sub_distrib] at h
   exact h
 
+/-- **The divergence of `g^bd C^a_{db}`** is `g^bd ∇_a C^a_{db}`. -/
+private theorem divergenceVec_inverse_mul_connection (hx : x ∈ g.domain)
+    {C : (Fin n → ℝ) → Fin n → Matrix (Fin n) (Fin n) ℝ}
+    (hCs : ∀ c, SmoothMatrixAt (fun y => C y c) x) :
+    g.divergenceVec (fun y a => ∑ b, ∑ d, g.inverse y b d * C y d a b) x
+      = ∑ a, ∑ b, ∑ d, g.inverse x b d * g.covDerivConnection C x a d a b := by
+  have hi := g.smooth_inverse hx
+  set W₁ : (Fin n → ℝ) → Fin n → ℝ := fun y a => ∑ b, ∑ d, g.inverse y b d * C y d a b with hW₁
+  -- the derivative of the inverse metric, in components
+  have hdi : ∀ e b d : Fin n, partialDeriv e (fun y => g.inverse y b d) x
+      = -∑ f, g.christoffel x e b f * g.inverse x f d
+        - ∑ f, g.inverse x b f * g.christoffel x e d f := fun e b d => by
+    have h := congrFun (congrFun (g.matrixDeriv_inverse hx e) b) d
+    rw [matrixDeriv_apply] at h
+    rw [h, Matrix.neg_apply, Matrix.add_apply, neg_add']
+    rfl
+  have hW : ∀ a, g.covDerivVec W₁ x a a
+      = ∑ b, ∑ d, (partialDeriv a (fun y => g.inverse y b d) x * C x d a b
+          + g.inverse x b d * partialDeriv a (fun y => C y d a b) x)
+        + ∑ e, g.christoffel x a a e * W₁ x e := fun a => by
+    have hd : partialDeriv a (fun y => W₁ y a) x
+        = ∑ b, ∑ d, (partialDeriv a (fun y => g.inverse y b d) x * C x d a b
+          + g.inverse x b d * partialDeriv a (fun y => C y d a b) x) := by
+      have hterm : ∀ b d : Fin n,
+          DifferentiableAt ℝ (fun y => g.inverse y b d * C y d a b) x := fun b d =>
+        differentiableAt_of_smooth ((hi b d).mul (hCs d a b))
+      rw [hW₁, partialDeriv_sum (f := fun b y => ∑ d, g.inverse y b d * C y d a b)
+        fun b _ => DifferentiableAt.fun_sum fun d _ => hterm b d]
+      refine Finset.sum_congr rfl fun b _ => ?_
+      rw [partialDeriv_sum (f := fun d y => g.inverse y b d * C y d a b)
+        fun d _ => hterm b d]
+      refine Finset.sum_congr rfl fun d _ => ?_
+      rw [partialDeriv_mul (differentiableAt_of_smooth (hi b d))
+        (differentiableAt_of_smooth (hCs d a b))]
+    simp only [covDerivVec, Pi.add_apply, vecDeriv_apply, hd]
+    rfl
+  have key : ∑ a, (∑ b, ∑ d, (partialDeriv a (fun y => g.inverse y b d) x * C x d a b
+          + g.inverse x b d * partialDeriv a (fun y => C y d a b) x)
+        + ∑ e, g.christoffel x a a e * W₁ x e)
+      = ∑ a, ∑ b, ∑ d, g.inverse x b d * g.covDerivConnection C x a d a b := by
+    have hR : ∀ a b d : Fin n, g.covDerivConnection C x a d a b
+        = partialDeriv a (fun y => C y d a b) x + ∑ e, g.christoffel x a a e * C x d e b
+          - ∑ e, C x d a e * g.christoffel x a e b
+          - ∑ f, g.christoffel x a f d * C x f a b := fun a b d => by
+      simp only [covDerivConnection, Matrix.sub_apply, Matrix.add_apply, Matrix.sum_apply,
+        Matrix.smul_apply, smul_eq_mul, matrixDeriv_apply, Matrix.mul_apply]
+    -- the three sums in which the dummy indices are renamed
+    have s1 : ∑ a, ∑ b, ∑ d, (∑ f, g.christoffel x a b f * g.inverse x f d) * C x d a b
+        = ∑ a, ∑ b, ∑ d, g.inverse x b d * ∑ e, C x d a e * g.christoffel x a e b := by
+      refine Finset.sum_congr rfl fun a _ => ?_
+      simp only [Finset.sum_mul, Finset.mul_sum]
+      calc ∑ b, ∑ d, ∑ f, g.christoffel x a b f * g.inverse x f d * C x d a b
+          = ∑ b, ∑ f, ∑ d, g.christoffel x a b f * g.inverse x f d * C x d a b :=
+            Finset.sum_congr rfl fun _ _ => Finset.sum_comm
+        _ = ∑ f, ∑ b, ∑ d, g.christoffel x a b f * g.inverse x f d * C x d a b :=
+            Finset.sum_comm
+        _ = ∑ f, ∑ d, ∑ b, g.christoffel x a b f * g.inverse x f d * C x d a b :=
+            Finset.sum_congr rfl fun _ _ => Finset.sum_comm
+        _ = _ := Finset.sum_congr rfl fun f _ => Finset.sum_congr rfl fun d _ =>
+            Finset.sum_congr rfl fun b _ => by
+              rw [g.christoffel_symm hx a b f]; ring
+    have s2 : ∑ a, ∑ b, ∑ d, (∑ f, g.inverse x b f * g.christoffel x a d f) * C x d a b
+        = ∑ a, ∑ b, ∑ d, g.inverse x b d * ∑ f, g.christoffel x a f d * C x f a b := by
+      refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+      simp only [Finset.sum_mul, Finset.mul_sum]
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun f _ => Finset.sum_congr rfl fun d _ => by
+        rw [g.christoffel_symm hx a d f]; ring
+    have s3 : ∑ a, ∑ e, g.christoffel x a a e * W₁ x e
+        = ∑ a, ∑ b, ∑ d, g.inverse x b d * ∑ e, g.christoffel x a a e * C x d e b := by
+      refine Finset.sum_congr rfl fun a _ => ?_
+      simp only [hW₁, Finset.mul_sum]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun b _ => ?_
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun d _ => Finset.sum_congr rfl fun e _ => by ring
+    have hL : ∑ a, (∑ b, ∑ d, (partialDeriv a (fun y => g.inverse y b d) x * C x d a b
+          + g.inverse x b d * partialDeriv a (fun y => C y d a b) x)
+          + ∑ e, g.christoffel x a a e * W₁ x e)
+        = -(∑ a, ∑ b, ∑ d, (∑ f, g.christoffel x a b f * g.inverse x f d) * C x d a b)
+          - (∑ a, ∑ b, ∑ d, (∑ f, g.inverse x b f * g.christoffel x a d f) * C x d a b)
+          + (∑ a, ∑ b, ∑ d, g.inverse x b d * partialDeriv a (fun y => C y d a b) x)
+          + ∑ a, ∑ e, g.christoffel x a a e * W₁ x e := by
+      simp only [hdi, sub_mul, neg_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+        Finset.sum_neg_distrib]
+    have hR' : ∑ a, ∑ b, ∑ d, g.inverse x b d * g.covDerivConnection C x a d a b
+        = (∑ a, ∑ b, ∑ d, g.inverse x b d * partialDeriv a (fun y => C y d a b) x)
+          + (∑ a, ∑ b, ∑ d, g.inverse x b d * ∑ e, g.christoffel x a a e * C x d e b)
+          - (∑ a, ∑ b, ∑ d, g.inverse x b d * ∑ e, C x d a e * g.christoffel x a e b)
+          - ∑ a, ∑ b, ∑ d, g.inverse x b d * ∑ f, g.christoffel x a f d * C x f a b := by
+      simp only [hR, mul_sub, mul_add, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+    rw [hL, hR', s1, s2, s3]
+    ring
+  simp only [divergenceVec, hW]
+  exact key
+
+/-- **The divergence of `g^ab C^c_{bc}`** is `g^bd ∇_d C^a_{ab}`, for a `C` whose two traces
+agree. -/
+private theorem divergenceVec_inverse_mul_trace (hx : x ∈ g.domain)
+    {C : (Fin n → ℝ) → Fin n → Matrix (Fin n) (Fin n) ℝ}
+    (hCs : ∀ c, SmoothMatrixAt (fun y => C y c) x)
+    (htrace : ∀ᶠ y in 𝓝 x, ∀ b, ∑ a, C y a a b = (C y b).trace) :
+    g.divergenceVec (fun y a => ∑ b, g.inverse y a b * (C y b).trace) x
+      = ∑ d, ∑ b, g.inverse x b d * ∑ a, g.covDerivConnection C x d a a b := by
+  have hi := g.smooth_inverse hx
+  set W₂ : (Fin n → ℝ) → Fin n → ℝ := fun y a => ∑ b, g.inverse y a b * (C y b).trace with hW₂
+  set τ : (Fin n → ℝ) → Fin n → ℝ := fun y b => (C y b).trace with hτ
+  have hτs : SmoothVecAt τ x := fun b => ContDiffAt.sum fun c _ => hCs b c c
+  -- the trace of `∇C` is the covariant derivative of the trace
+  have hT : ∀ d b : Fin n, ∑ a, g.covDerivConnection C x d a a b
+      = g.covDerivCovec τ x d b := fun d b => by
+    have hdτ : partialDeriv d (fun y => τ y b) x
+        = ∑ a, partialDeriv d (fun y => C y a a b) x := by
+      rw [← partialDeriv_sum (f := fun a y => C y a a b) fun a _ =>
+        differentiableAt_of_smooth (hCs a a b)]
+      exact partialDeriv_congr (htrace.mono fun y hy => (hy b).symm)
+    have c1 : ∑ a, (g.christoffel x d * C x a) a b
+        = ∑ a, ∑ f, g.christoffel x d f a * C x f a b := by
+      simp only [Matrix.mul_apply]
+      exact Finset.sum_comm
+    have c2 : ∑ a, (C x a * g.christoffel x d) a b
+        = ∑ e, g.christoffel x d e b * τ x e := by
+      simp only [Matrix.mul_apply]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun e _ => ?_
+      rw [show τ x e = ∑ a, C x a a e from (htrace.self_of_nhds e).symm, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun a _ => mul_comm _ _
+    have c3 : ((g.christoffel x d)ᵀ *ᵥ τ x) b = ∑ e, g.christoffel x d e b * τ x e := rfl
+    simp only [covDerivConnection, Matrix.sub_apply, Matrix.add_apply, Matrix.sum_apply,
+      Matrix.smul_apply, smul_eq_mul, matrixDeriv_apply, Finset.sum_sub_distrib,
+      Finset.sum_add_distrib, c1, c2, covDerivCovec, Pi.sub_apply, vecDeriv_apply, c3, hdτ]
+    ring
+  -- raising the index commutes with `∇`
+  have hraise : ∀ a, g.covDerivVec W₂ x a = g.inverse x *ᵥ g.covDerivCovec τ x a := fun a => by
+    have he : W₂ = fun y => g.inverse y *ᵥ τ y := rfl
+    rw [covDerivVec, covDerivCovec, he, vecDeriv_mulVec hi hτs, g.matrixDeriv_inverse hx]
+    simp only [Matrix.neg_mulVec, Matrix.add_mulVec, Matrix.mulVec_sub, Matrix.mulVec_mulVec]
+    abel
+  simp only [divergenceVec, hraise, hT]
+  refine Finset.sum_congr rfl fun d _ => ?_
+  change ∑ b, g.inverse x d b * g.covDerivCovec τ x d b = _
+  exact Finset.sum_congr rfl fun b _ => by rw [g.inverse_comm hx b d]
+
 /-- `g^bd δR_bd = ∇_a W^a`: the contraction of the variation of the Ricci tensor is a
 divergence. -/
 theorem trace_inverse_mul_deltaRicci (hx : x ∈ g.domain) (hh : SmoothMatrixAt h x)
@@ -342,14 +485,6 @@ theorem trace_inverse_mul_deltaRicci (hx : x ∈ g.domain) (hh : SmoothMatrixAt 
   have hW₁s : SmoothVecAt W₁ x := fun a =>
     ContDiffAt.sum fun b _ => ContDiffAt.sum fun d _ => (hi b d).mul (hCs d a b)
   have hW₂s : SmoothVecAt W₂ x := fun a => ContDiffAt.sum fun b _ => (hi a b).mul (htr b)
-  -- the derivative of the inverse metric, in components
-  have hdi : ∀ e b d : Fin n, partialDeriv e (fun y => g.inverse y b d) x
-      = -∑ f, g.christoffel x e b f * g.inverse x f d
-        - ∑ f, g.inverse x b f * g.christoffel x e d f := fun e b d => by
-    have h := congrFun (congrFun (g.matrixDeriv_inverse hx e) b) d
-    rw [matrixDeriv_apply] at h
-    rw [h, Matrix.neg_apply, Matrix.add_apply, neg_add']
-    rfl
   have hdiv : g.divergenceVec (g.palatiniVector h) x
       = g.divergenceVec W₁ x - g.divergenceVec W₂ x := by
     have heq : g.palatiniVector h = fun y => W₁ y - W₂ y := rfl
@@ -362,128 +497,14 @@ theorem trace_inverse_mul_deltaRicci (hx : x ∈ g.domain) (hh : SmoothMatrixAt 
     ring
   -- the first term
   have h1 : g.divergenceVec W₁ x
-      = ∑ a, ∑ b, ∑ d, g.inverse x b d * g.covDerivConnection C x a d a b := by
-    have hW : ∀ a, g.covDerivVec W₁ x a a
-        = ∑ b, ∑ d, (partialDeriv a (fun y => g.inverse y b d) x * C x d a b
-            + g.inverse x b d * partialDeriv a (fun y => C y d a b) x)
-          + ∑ e, g.christoffel x a a e * W₁ x e := fun a => by
-      have hd : partialDeriv a (fun y => W₁ y a) x
-          = ∑ b, ∑ d, (partialDeriv a (fun y => g.inverse y b d) x * C x d a b
-            + g.inverse x b d * partialDeriv a (fun y => C y d a b) x) := by
-        have hterm : ∀ b d : Fin n,
-            DifferentiableAt ℝ (fun y => g.inverse y b d * C y d a b) x := fun b d =>
-          differentiableAt_of_smooth ((hi b d).mul (hCs d a b))
-        rw [hW₁, partialDeriv_sum (f := fun b y => ∑ d, g.inverse y b d * C y d a b)
-          fun b _ => DifferentiableAt.fun_sum fun d _ => hterm b d]
-        refine Finset.sum_congr rfl fun b _ => ?_
-        rw [partialDeriv_sum (f := fun d y => g.inverse y b d * C y d a b)
-          fun d _ => hterm b d]
-        refine Finset.sum_congr rfl fun d _ => ?_
-        rw [partialDeriv_mul (differentiableAt_of_smooth (hi b d))
-          (differentiableAt_of_smooth (hCs d a b))]
-      simp only [covDerivVec, Pi.add_apply, vecDeriv_apply, hd]
-      rfl
-    have key : ∑ a, (∑ b, ∑ d, (partialDeriv a (fun y => g.inverse y b d) x * C x d a b
-            + g.inverse x b d * partialDeriv a (fun y => C y d a b) x)
-          + ∑ e, g.christoffel x a a e * W₁ x e)
-        = ∑ a, ∑ b, ∑ d, g.inverse x b d * g.covDerivConnection C x a d a b := by
-      have hR : ∀ a b d : Fin n, g.covDerivConnection C x a d a b
-          = partialDeriv a (fun y => C y d a b) x + ∑ e, g.christoffel x a a e * C x d e b
-            - ∑ e, C x d a e * g.christoffel x a e b
-            - ∑ f, g.christoffel x a f d * C x f a b := fun a b d => by
-        simp only [covDerivConnection, Matrix.sub_apply, Matrix.add_apply, Matrix.sum_apply,
-          Matrix.smul_apply, smul_eq_mul, matrixDeriv_apply, Matrix.mul_apply]
-      -- the three sums in which the dummy indices are renamed
-      have s1 : ∑ a, ∑ b, ∑ d, (∑ f, g.christoffel x a b f * g.inverse x f d) * C x d a b
-          = ∑ a, ∑ b, ∑ d, g.inverse x b d * ∑ e, C x d a e * g.christoffel x a e b := by
-        refine Finset.sum_congr rfl fun a _ => ?_
-        simp only [Finset.sum_mul, Finset.mul_sum]
-        calc ∑ b, ∑ d, ∑ f, g.christoffel x a b f * g.inverse x f d * C x d a b
-            = ∑ b, ∑ f, ∑ d, g.christoffel x a b f * g.inverse x f d * C x d a b :=
-              Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-          _ = ∑ f, ∑ b, ∑ d, g.christoffel x a b f * g.inverse x f d * C x d a b :=
-              Finset.sum_comm
-          _ = ∑ f, ∑ d, ∑ b, g.christoffel x a b f * g.inverse x f d * C x d a b :=
-              Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-          _ = _ := Finset.sum_congr rfl fun f _ => Finset.sum_congr rfl fun d _ =>
-              Finset.sum_congr rfl fun b _ => by
-                rw [g.christoffel_symm hx a b f]; ring
-      have s2 : ∑ a, ∑ b, ∑ d, (∑ f, g.inverse x b f * g.christoffel x a d f) * C x d a b
-          = ∑ a, ∑ b, ∑ d, g.inverse x b d * ∑ f, g.christoffel x a f d * C x f a b := by
-        refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
-        simp only [Finset.sum_mul, Finset.mul_sum]
-        rw [Finset.sum_comm]
-        exact Finset.sum_congr rfl fun f _ => Finset.sum_congr rfl fun d _ => by
-          rw [g.christoffel_symm hx a d f]; ring
-      have s3 : ∑ a, ∑ e, g.christoffel x a a e * W₁ x e
-          = ∑ a, ∑ b, ∑ d, g.inverse x b d * ∑ e, g.christoffel x a a e * C x d e b := by
-        refine Finset.sum_congr rfl fun a _ => ?_
-        simp only [hW₁, Finset.mul_sum]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun b _ => ?_
-        rw [Finset.sum_comm]
-        exact Finset.sum_congr rfl fun d _ => Finset.sum_congr rfl fun e _ => by ring
-      have hL : ∑ a, (∑ b, ∑ d, (partialDeriv a (fun y => g.inverse y b d) x * C x d a b
-            + g.inverse x b d * partialDeriv a (fun y => C y d a b) x)
-            + ∑ e, g.christoffel x a a e * W₁ x e)
-          = -(∑ a, ∑ b, ∑ d, (∑ f, g.christoffel x a b f * g.inverse x f d) * C x d a b)
-            - (∑ a, ∑ b, ∑ d, (∑ f, g.inverse x b f * g.christoffel x a d f) * C x d a b)
-            + (∑ a, ∑ b, ∑ d, g.inverse x b d * partialDeriv a (fun y => C y d a b) x)
-            + ∑ a, ∑ e, g.christoffel x a a e * W₁ x e := by
-        simp only [hdi, sub_mul, neg_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-          Finset.sum_neg_distrib]
-      have hR' : ∑ a, ∑ b, ∑ d, g.inverse x b d * g.covDerivConnection C x a d a b
-          = (∑ a, ∑ b, ∑ d, g.inverse x b d * partialDeriv a (fun y => C y d a b) x)
-            + (∑ a, ∑ b, ∑ d, g.inverse x b d * ∑ e, g.christoffel x a a e * C x d e b)
-            - (∑ a, ∑ b, ∑ d, g.inverse x b d * ∑ e, C x d a e * g.christoffel x a e b)
-            - ∑ a, ∑ b, ∑ d, g.inverse x b d * ∑ f, g.christoffel x a f d * C x f a b := by
-        simp only [hR, mul_sub, mul_add, Finset.sum_add_distrib, Finset.sum_sub_distrib]
-      rw [hL, hR', s1, s2, s3]
-      ring
-    simp only [divergenceVec, hW]
-    exact key
+      = ∑ a, ∑ b, ∑ d, g.inverse x b d * g.covDerivConnection C x a d a b :=
+    g.divergenceVec_inverse_mul_connection hx hCs
   -- the second term
   have h2 : g.divergenceVec W₂ x
       = ∑ d, ∑ b, g.inverse x b d * ∑ a, g.covDerivConnection C x d a a b := by
-    set τ : (Fin n → ℝ) → Fin n → ℝ := fun y b => (C y b).trace with hτ
-    have hτs : SmoothVecAt τ x := htr
-    have htrace : ∀ᶠ y in 𝓝 x, ∀ b, ∑ a, C y a a b = τ y b := by
-      filter_upwards [g.eventually_mem hx, hsymm.eventually_nhds] with y hy hys b
-      exact Finset.sum_congr rfl fun a _ => g.deltaChristoffel_symm hys a a b
-    -- the trace of `∇C` is the covariant derivative of the trace
-    have hT : ∀ d b : Fin n, ∑ a, g.covDerivConnection C x d a a b
-        = g.covDerivCovec τ x d b := fun d b => by
-      have hdτ : partialDeriv d (fun y => τ y b) x
-          = ∑ a, partialDeriv d (fun y => C y a a b) x := by
-        rw [← partialDeriv_sum (f := fun a y => C y a a b) fun a _ =>
-          differentiableAt_of_smooth (hCs a a b)]
-        exact partialDeriv_congr (htrace.mono fun y hy => (hy b).symm)
-      have c1 : ∑ a, (g.christoffel x d * C x a) a b
-          = ∑ a, ∑ f, g.christoffel x d f a * C x f a b := by
-        simp only [Matrix.mul_apply]
-        exact Finset.sum_comm
-      have c2 : ∑ a, (C x a * g.christoffel x d) a b
-          = ∑ e, g.christoffel x d e b * τ x e := by
-        simp only [Matrix.mul_apply]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun e _ => ?_
-        rw [← htrace.self_of_nhds e, Finset.mul_sum]
-        exact Finset.sum_congr rfl fun a _ => mul_comm _ _
-      have c3 : ((g.christoffel x d)ᵀ *ᵥ τ x) b = ∑ e, g.christoffel x d e b * τ x e := rfl
-      simp only [covDerivConnection, Matrix.sub_apply, Matrix.add_apply, Matrix.sum_apply,
-        Matrix.smul_apply, smul_eq_mul, matrixDeriv_apply, Finset.sum_sub_distrib,
-        Finset.sum_add_distrib, c1, c2, covDerivCovec, Pi.sub_apply, vecDeriv_apply, c3, hdτ]
-      ring
-    -- raising the index commutes with `∇`
-    have hraise : ∀ a, g.covDerivVec W₂ x a = g.inverse x *ᵥ g.covDerivCovec τ x a := fun a => by
-      have he : W₂ = fun y => g.inverse y *ᵥ τ y := rfl
-      rw [covDerivVec, covDerivCovec, he, vecDeriv_mulVec hi hτs, g.matrixDeriv_inverse hx]
-      simp only [Matrix.neg_mulVec, Matrix.add_mulVec, Matrix.mulVec_sub, Matrix.mulVec_mulVec]
-      abel
-    simp only [divergenceVec, hraise, hT]
-    refine Finset.sum_congr rfl fun d _ => ?_
-    change ∑ b, g.inverse x d b * g.covDerivCovec τ x d b = _
-    exact Finset.sum_congr rfl fun b _ => by rw [g.inverse_comm hx b d]
+    refine g.divergenceVec_inverse_mul_trace hx hCs ?_
+    filter_upwards [g.eventually_mem hx, hsymm.eventually_nhds] with y hy hys b
+    exact Finset.sum_congr rfl fun a _ => g.deltaChristoffel_symm hys a a b
   rw [hdiv, h1, h2]
   have htr' : (g.inverse x * g.deltaRicci h x).trace
       = ∑ b, ∑ d, g.inverse x b d * g.deltaRicci h x b d := by

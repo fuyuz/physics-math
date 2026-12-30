@@ -13,6 +13,7 @@ Pure analysis; no physical assumption is used.
 ## Main results
 - `hasDerivAt_sin_const_mul`, `hasDerivAt_cos_const_mul`, `hasDerivAt_cexp_const_mul`
 - `hasDerivAt_sin_mul`, `hasDerivAt_cos_mul`: the same with an amplitude
+- `deriv_deriv_cos_mul`: the second derivative of `a cos (k x)`
 -/
 
 @[expose] public section
@@ -41,5 +42,12 @@ theorem hasDerivAt_sin_mul (a k x : ℝ) :
 theorem hasDerivAt_cos_mul (a k x : ℝ) :
     HasDerivAt (fun y => a * cos (k * y)) (-(a * k) * sin (k * x)) x :=
   ((hasDerivAt_cos_const_mul k x).const_mul a).congr_deriv (by ring)
+
+theorem deriv_deriv_cos_mul (a k x : ℝ) :
+    deriv (deriv fun y => a * cos (k * y)) x = -(k ^ 2) * (a * cos (k * x)) := by
+  have h : (deriv fun y => a * cos (k * y)) = fun y => -(a * k) * sin (k * y) :=
+    funext fun y => (hasDerivAt_cos_mul a k y).deriv
+  rw [h, (hasDerivAt_sin_mul _ k x).deriv]
+  ring
 
 end PhysicsMath.Mathematics

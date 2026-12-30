@@ -77,6 +77,70 @@ theorem IsHardSphereMotion.velocity_eq_afterCollisions {T : ℝ} (h : IsHardSphe
   · rename_i hc
     exact h.velocity_of_no_contact t ht w hw i (not_exists.1 hc)
 
+/-- The clock shifted so that the time `t` becomes `1`, approaching from the right. -/
+private theorem tendsto_shift_ge (t : ℝ) :
+    Tendsto (fun s => s - (t - 1)) (𝓝[≥] t) (𝓝[≥] 1) := by
+  refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_
+    (eventually_mem_nhdsWithin.mono fun s (hs : t ≤ s) => show 1 ≤ s - (t - 1) by linarith)
+  have := (by fun_prop : Continuous fun s : ℝ => s - (t - 1)).tendsto t
+  rw [sub_sub_cancel] at this
+  exact this.mono_left nhdsWithin_le_nhds
+
+private theorem tendsto_shift_lt (t : ℝ) :
+    Tendsto (fun s => s - (t - 1)) (𝓝[<] t) (𝓝[<] 1) := by
+  refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_
+    (eventually_mem_nhdsWithin.mono fun s (hs : s < t) => show s - (t - 1) < 1 by linarith)
+  have := (by fun_prop : Continuous fun s : ℝ => s - (t - 1)).tendsto t
+  rw [sub_sub_cancel] at this
+  exact this.mono_left nhdsWithin_le_nhds
+
+/-- After every time the spheres fly freely for a while. -/
+private theorem eventually_free_ge (hm : IsEternalMotion ε x v) (t : ℝ) :
+    ∀ᶠ s in 𝓝[≥] t, v s = v t ∧ x s = x t + (s - t) • v t := by
+  have hwin : IsHardSphereMotion ε 2 (fun r => x (t - 1 + r)) (fun r => v (t - 1 + r)) := hm _ _
+  have h1 : t - 1 + 1 = t := sub_add_cancel t 1
+  refine ((tendsto_shift_ge t).eventually (hwin.free_after 1 ⟨zero_le_one, one_lt_two⟩)).mono
+    fun s hs => ?_
+  simp only [add_sub_cancel, h1] at hs
+  refine ⟨hs.1, hs.2.trans ?_⟩
+  congr 2
+  ring
+
+/-- Before every time the spheres fly freely, with velocities that the collisions turn into those
+at that time. -/
+private theorem exists_free_lt (hm : IsEternalMotion ε x v) (hε : 0 < ε) (t : ℝ)
+    (hb : HasBinaryContacts ε (x t)) :
+    ∃ w, (∀ᶠ s in 𝓝[<] t, v s = w ∧ x s = x t + (s - t) • w) ∧
+      v t = afterCollisions ε (x t) w ∧ ∀ i j, i ≠ j → ε ^ 2 ≤ radiusSq (x t i - x t j) := by
+  have hwin : IsHardSphereMotion ε 2 (fun r => x (t - 1 + r)) (fun r => v (t - 1 + r)) := hm _ _
+  have h1 : t - 1 + 1 = t := sub_add_cancel t 1
+  have hmem : (1 : ℝ) ∈ Ioc (0 : ℝ) 2 := ⟨one_pos, one_le_two⟩
+  obtain ⟨w, hw⟩ := hwin.free_before 1 hmem
+  have hvt := hwin.velocity_eq_afterCollisions hε hmem hw (by simpa only [h1] using hb)
+  simp only [h1] at hvt
+  refine ⟨w, ((tendsto_shift_lt t).eventually hw).mono fun s hs => ?_, hvt, fun i j hij => ?_⟩
+  · simp only [add_sub_cancel, h1] at hs
+    have e : s - (t - 1) - 1 = s - t := by ring
+    exact ⟨hs.1, e ▸ hs.2⟩
+  · have := hwin.outside 1 ⟨zero_le_one, one_le_two⟩ i j hij
+    simpa only [h1] using this
+
+/-- At a time at which no two spheres touch, the motion is free on both sides. -/
+private theorem eventually_free_of_separated (hm : IsEternalMotion ε x v) (hε : 0 < ε) {t : ℝ}
+    (hb : HasBinaryContacts ε (x t)) (hsep : stateOf (x t) (v t) ∈ separated ε N) :
+    ∀ᶠ s in 𝓝 t, x s = x t + (s - t) • v t ∧ v s = v t := by
+  classical
+  obtain ⟨w, hw, hvt, -⟩ := exists_free_lt hm hε t hb
+  have hvw : v t = w := by
+    rw [hvt]
+    funext i
+    rw [afterCollisions, ite_eq_right]
+    rintro ⟨j, hc⟩
+    exact (hsep i j hc.1).ne' hc.2
+  rw [← nhdsLT_sup_nhdsGE t, eventually_sup, hvw]
+  exact ⟨hw.mono fun s hs => ⟨hs.2, hs.1⟩,
+    (eventually_free_ge hm t).mono fun s hs => ⟨hvw ▸ hs.2, hvw ▸ hs.1⟩⟩
+
 /-- Along a motion the rate of change of a collision invariant test function is that of free
 flight, and the function does not jump. -/
 private theorem test_along_motion {φ : State N → ℝ} (hφ : ContDiff ℝ 1 φ)
@@ -85,30 +149,7 @@ private theorem test_along_motion {φ : State N → ℝ} (hφ : ContDiff ℝ 1 �
     (∀ t, ∀ᶠ s in 𝓝[≥] t, φ (stateOf (x s) (v s))
         = φ (stateOf (x t + (s - t) • v t) (v t))) ∧
       Continuous fun t => φ (stateOf (x t) (v t)) := by
-  -- a window around a time, with the clock shifted
-  have hwin : ∀ t : ℝ, IsHardSphereMotion ε 2 (fun r => x (t - 1 + r))
-      (fun r => v (t - 1 + r)) := fun t => hm _ _
-  have h1 : ∀ t : ℝ, t - 1 + 1 = t := fun t => sub_add_cancel t 1
-  have hge : ∀ t : ℝ, Tendsto (fun s => s - (t - 1)) (𝓝[≥] t) (𝓝[≥] 1) := fun t => by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_
-      (eventually_mem_nhdsWithin.mono fun s (hs : t ≤ s) => show 1 ≤ s - (t - 1) by linarith)
-    have := (by fun_prop : Continuous fun s : ℝ => s - (t - 1)).tendsto t
-    rw [sub_sub_cancel] at this
-    exact this.mono_left nhdsWithin_le_nhds
-  have hlt : ∀ t : ℝ, Tendsto (fun s => s - (t - 1)) (𝓝[<] t) (𝓝[<] 1) := fun t => by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_
-      (eventually_mem_nhdsWithin.mono fun s (hs : s < t) => show s - (t - 1) < 1 by linarith)
-    have := (by fun_prop : Continuous fun s : ℝ => s - (t - 1)).tendsto t
-    rw [sub_sub_cancel] at this
-    exact this.mono_left nhdsWithin_le_nhds
-  have hright : ∀ t, ∀ᶠ s in 𝓝[≥] t, v s = v t ∧ x s = x t + (s - t) • v t := by
-    intro t
-    refine ((hge t).eventually ((hwin t).free_after 1 ⟨zero_le_one, one_lt_two⟩)).mono
-      fun s hs => ?_
-    simp only [add_sub_cancel, h1] at hs
-    refine ⟨hs.1, hs.2.trans ?_⟩
-    congr 2
-    ring
+  have hright := eventually_free_ge hm
   refine ⟨fun t => (hright t).mono fun s hs => by rw [hs.1, hs.2], ?_⟩
   have hstate : Continuous fun p : (Fin N → Space3) × (Fin N → Space3) => stateOf p.1 p.2 := by
     unfold stateOf
@@ -121,22 +162,13 @@ private theorem test_along_motion {φ : State N → ℝ} (hφ : ContDiff ℝ 1 �
     have := hc.tendsto t
     rwa [sub_self, zero_smul, add_zero] at this
   refine continuous_iff_continuousAt.2 fun t => continuousAt_iff_continuous_left'_right'.2 ⟨?_, ?_⟩
-  · have hmem : (1 : ℝ) ∈ Ioc (0 : ℝ) 2 := ⟨one_pos, one_le_two⟩
-    obtain ⟨w, hw⟩ := (hwin t).free_before 1 hmem
-    have hvt := (hwin t).velocity_eq_afterCollisions hε hmem hw (hb _)
-    simp only [h1] at hvt
+  · obtain ⟨w, hw, hvt, hout⟩ := exists_free_lt hm hε t (hb t)
     have hval : φ (stateOf (x t) (v t)) = φ (stateOf (x t) w) := by
       rw [hvt]
-      refine hinv _ _ (fun i j hij => ?_) (hb t)
-      have := (hwin t).outside 1 ⟨zero_le_one, one_le_two⟩ i j hij
-      simpa only [h1] using this
-    have hev : ∀ᶠ s in 𝓝[<] t, φ (stateOf (x t + (s - t) • w) w) = φ (stateOf (x s) (v s)) := by
-      refine ((hlt t).eventually hw).mono fun s hs => ?_
-      simp only [add_sub_cancel, h1] at hs
-      have e : s - (t - 1) - 1 = s - t := by ring
-      rw [hs.1, hs.2, e]
+      exact hinv _ _ hout (hb t)
     rw [ContinuousWithinAt, hval]
-    exact ((hfree t w).mono_left nhdsWithin_le_nhds).congr' hev
+    exact ((hfree t w).mono_left nhdsWithin_le_nhds).congr'
+      (hw.mono fun s hs => by simp only [hs.1, hs.2])
   · have hev : ∀ᶠ s in 𝓝[>] t, φ (stateOf (x t + (s - t) • v t) (v t))
         = φ (stateOf (x s) (v s)) :=
       ((hright t).filter_mono (nhdsWithin_mono t Ioi_subset_Ici_self)).mono fun s hs => by
@@ -156,6 +188,24 @@ theorem hasDerivAt_free {φ : State N → ℝ} (hφ : ContDiff ℝ 1 φ) (y u : 
   have := hd.comp_hasDerivAt t h
   rw [h0] at this
   exact this
+
+/-- The integral of `F` against the density at the time `t` is the integral over the initial
+states of the value of `F` after the time `t`. -/
+private theorem integral_mul_density_eq_integral_flow (hε : 0 < ε) {f₀ F : State N → ℝ}
+    (hfm : Measurable f₀) (hF : Measurable F) (t : ℝ) :
+    ∫ z in phaseSpace ε N, F z * density ε f₀ t z
+      = ∫ w in phaseSpace ε N, F (flow ε t w) * f₀ w := by
+  set μ := volume.restrict (phaseSpace ε N) with hμ
+  have hmp : MeasurePreserving (flow ε t) μ μ := measurePreserving_flow (N := N) hε t
+  conv_lhs => rw [← hmp.map_eq]
+  rw [integral_map hmp.measurable.aemeasurable]
+  · refine integral_congr_ae ?_
+    filter_upwards [show ∀ᵐ w ∂μ, flow ε (-t) (flow ε t w) = w by
+      rw [hμ, ae_restrict_iff' (measurableSet_phaseSpace ε N)]
+      refine (ae_flow_add (N := N) hε (-t) t).mono fun w h hD => ?_
+      rw [← h hD, neg_add_cancel, flow_zero]] with w hw
+    rw [density, hw]
+  · exact (hF.mul (hfm.comp (measurable_flow ε (-t)))).aestronglyMeasurable
 
 /-- **The weak Liouville equation**: for a continuously differentiable test function `φ` with
 compact support that does not change in collisions,
@@ -195,20 +245,9 @@ theorem hasDerivAt_integral_mul_density (hε : 0 < ε) {φ : State N → ℝ} (h
     obtain ⟨h1, h2, -⟩ := h.choose_spec.choose_spec
     refine congrArg F (funext fun i => ?_)
     exact (hw hD _ _ h1 h2).1 i
-  -- the integrals in terms of the initial states
   have hchange : ∀ (t : ℝ) (F : State N → ℝ), Measurable F →
-      ∫ z, F z * density ε f₀ t z ∂μ = ∫ w, F (flow ε t w) * f₀ w ∂μ := by
-    intro t F hF
-    have hmp : MeasurePreserving (flow ε t) μ μ := measurePreserving_flow (N := N) hε t
-    conv_lhs => rw [← hmp.map_eq]
-    rw [integral_map hmp.measurable.aemeasurable]
-    · refine integral_congr_ae ?_
-      filter_upwards [show ∀ᵐ w ∂μ, flow ε (-t) (flow ε t w) = w by
-        rw [hμ, ae_restrict_iff' (measurableSet_phaseSpace ε N)]
-        refine (ae_flow_add (N := N) hε (-t) t).mono fun w h hD => ?_
-        rw [← h hD, neg_add_cancel, flow_zero]] with w hw
-      rw [density, hw]
-    · exact (hF.mul (hfm.comp (measurable_flow ε (-t)))).aestronglyMeasurable
+      ∫ z, F z * density ε f₀ t z ∂μ = ∫ w, F (flow ε t w) * f₀ w ∂μ :=
+    fun t F hF => integral_mul_density_eq_integral_flow hε hfm hF t
   have hmeas : ∀ t : ℝ, AEStronglyMeasurable (fun w => g w t * f₀ w) μ := by
     intro t
     refine AEStronglyMeasurable.congr
@@ -268,48 +307,11 @@ theorem hasDerivAt_integral_mul_density (hε : 0 < ε) {φ : State N → ℝ} (h
       simp only [hg, dite_eq_left_of_eq_true (eq_true hw), hx, hv]
     rw [e]
     -- no spheres touch at `t₀`, so the motion is free on both sides
-    have hwin : IsHardSphereMotion ε 2 (fun r => x (t₀ - 1 + r)) (fun r => v (t₀ - 1 + r)) :=
-      h1 _ _
-    have h11 : t₀ - 1 + 1 = t₀ := sub_add_cancel t₀ 1
-    have hmem : (1 : ℝ) ∈ Ioc (0 : ℝ) 2 := ⟨one_pos, one_le_two⟩
-    obtain ⟨u, hu⟩ := hwin.free_before 1 hmem
-    have hvu : v t₀ = u := by
-      have h : (fun r => v (t₀ - 1 + r)) 1 = u := funext fun i =>
-        hwin.velocity_of_no_contact 1 hmem u hu i fun j hc => by
-          simp only [h11] at hc
-          exact (hsep' i j hc.1).ne' hc.2
-      simpa only [h11] using h
-    have hfree : ∀ᶠ s in 𝓝 t₀, x s = x t₀ + (s - t₀) • v t₀ ∧ v s = v t₀ := by
-      rw [← nhdsLT_sup_nhdsGE t₀, eventually_sup]
-      constructor
-      · have hlt : Tendsto (fun s => s - (t₀ - 1)) (𝓝[<] t₀) (𝓝[<] 1) := by
-          refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_
-            (eventually_mem_nhdsWithin.mono fun s (hs : s < t₀) =>
-              show s - (t₀ - 1) < 1 by linarith)
-          have := (by fun_prop : Continuous fun s : ℝ => s - (t₀ - 1)).tendsto t₀
-          rw [sub_sub_cancel] at this
-          exact this.mono_left nhdsWithin_le_nhds
-        refine (hlt.eventually hu).mono fun s hs => ?_
-        simp only [add_sub_cancel, h11] at hs
-        have e : s - (t₀ - 1) - 1 = s - t₀ := by ring
-        rw [hvu, ← e]
-        exact ⟨hs.2, hs.1⟩
-      · have hge : Tendsto (fun s => s - (t₀ - 1)) (𝓝[≥] t₀) (𝓝[≥] 1) := by
-          refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_
-            (eventually_mem_nhdsWithin.mono fun s (hs : t₀ ≤ s) =>
-              show 1 ≤ s - (t₀ - 1) by linarith)
-          have := (by fun_prop : Continuous fun s : ℝ => s - (t₀ - 1)).tendsto t₀
-          rw [sub_sub_cancel] at this
-          exact this.mono_left nhdsWithin_le_nhds
-        refine (hge.eventually (hwin.free_after 1 ⟨zero_le_one, one_lt_two⟩)).mono fun s hs => ?_
-        simp only [add_sub_cancel, h11] at hs
-        have e : s - (t₀ - 1) - 1 = s - t₀ := by ring
-        rw [← e]
-        exact ⟨hs.2, hs.1⟩
+    have hfree := eventually_free_of_separated h1 hε (h3 t₀) hsep'
     refine (hasDerivAt_free hφ (x t₀) (v t₀) t₀).congr_of_eventuallyEq
       (hfree.mono fun s hs => ?_)
-    show φ (stateOf (x s) (v s)) = φ (stateOf (x t₀ + (s - t₀) • v t₀) (v t₀))
-    rw [hs.1, hs.2]
+    simp only [hs.2]
+    exact congrArg (fun y => φ (stateOf y (v t₀))) hs.1
   have h0 : Integrable (fun w => g w t₀ * f₀ w) μ := by
     obtain ⟨B, hB⟩ := hsupp.exists_bound_of_continuous hφ.continuous
     refine hf.bdd_mul (c := B) ?_ ?_

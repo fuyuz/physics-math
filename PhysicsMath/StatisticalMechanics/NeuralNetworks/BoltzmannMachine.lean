@@ -3,7 +3,6 @@ module
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-public import Mathlib.InformationTheory.KullbackLeibler.KLFun
 public import PhysicsMath.Mathematics.LogSumExpConvex
 public import PhysicsMath.StatisticalMechanics.FluctuationTheorems.RelativeEntropy
 public import PhysicsMath.StatisticalMechanics.NeuralNetworks.Hopfield
@@ -120,6 +119,10 @@ private theorem marginal_machine (w : κ → ℝ) (t : T) :
   rw [marginal, fiberSum, sum_div]
   rfl
 
+private theorem nonempty_of_sum_eq_one {p : S → ℝ} (hp : ∑ s, p s = 1) : Nonempty S :=
+  let ⟨s, _⟩ := exists_ne_zero_of_sum_ne_zero (hp.trans_ne one_ne_zero)
+  ⟨s⟩
+
 private theorem learningError_eq [Nonempty S] (hvis : Function.Surjective vis) (hq : ∑ t, q t = 1)
     (w : κ → ℝ) :
     learningError β f vis q w = (∑ t, q t * log (q t))
@@ -159,11 +162,14 @@ private theorem hasDerivAt_exp_featureEnergy [DecidableEq κ] (w : κ → ℝ) (
 /-- **The learning rule**: the derivative of the error with respect to the coupling `w_k` is `-β`
 times the difference between the mean of the feature `k` with the visible neurons held to the data
 and in the free network. -/
-theorem hasDerivAt_learningError [Nonempty S] [DecidableEq κ] (hvis : Function.Surjective vis)
+theorem hasDerivAt_learningError [DecidableEq κ] (hvis : Function.Surjective vis)
     (hq : ∑ t, q t = 1) (w : κ → ℝ) (k : κ) :
     HasDerivAt (fun x => learningError β f vis q (Function.update w k x))
       (-β * (∑ s, clamped vis (machine β f w) q s * f k s - ∑ s, machine β f w s * f k s))
       (w k) := by
+  have : Nonempty S := by
+    obtain ⟨t, -, -⟩ := exists_ne_zero_of_sum_ne_zero (hq.trans_ne one_ne_zero)
+    exact (hvis t).nonempty
   have hZ := partitionFunction_pos (featureEnergy f w) β
   have hN : ∀ t, HasDerivAt (fun x => fiberSum β f vis (Function.update w k x) t)
       (β * ∑ s with vis s = t, exp (-β * featureEnergy f w s) * f k s) (w k) := fun t => by
@@ -219,8 +225,9 @@ private theorem learningError_id [Nonempty S] (hp : ∑ s, p s = 1) (w : κ → 
   exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => by ring
 
 /-- **Without hidden neurons the error is a convex function of the couplings.** -/
-theorem convexOn_learningError [Nonempty S] (hp : ∑ s, p s = 1) :
+theorem convexOn_learningError (hp : ∑ s, p s = 1) :
     ConvexOn ℝ Set.univ (learningError β f id p) := by
+  have := nonempty_of_sum_eq_one hp
   set L : (κ → ℝ) →ₗ[ℝ] (S → ℝ) :=
     { toFun := fun w s => β * ∑ k, w k * f k s
       map_add' := fun a b => by
@@ -289,9 +296,10 @@ private theorem isDistribution_machine [Nonempty S] (w : κ → ℝ) :
 
 /-- **Without hidden neurons, the couplings are optimal exactly if all correlations of the network
 are those of the data.** -/
-theorem isMinOn_learningError_iff [Nonempty S] (hp : ∑ s, p s = 1) (hβ : β ≠ 0) :
+theorem isMinOn_learningError_iff (hp : ∑ s, p s = 1) (hβ : β ≠ 0) :
     IsMinOn (learningError β f id p) Set.univ w
       ↔ ∀ k, ∑ s, machine β f w s * f k s = ∑ s, p s * f k s := by
+  have := nonempty_of_sum_eq_one hp
   classical
   constructor
   · intro h k
@@ -309,38 +317,19 @@ theorem isMinOn_learningError_iff [Nonempty S] (hp : ∑ s, p s = 1) (hβ : β �
     exact le_add_of_nonneg_right (relEntropy_nonneg (isDistribution_machine w)
       (isDistribution_machine w') fun s hs => absurd hs (canonical_pos _ _ _).ne')
 
-omit [DecidableEq S] in
-/-- The relative entropy of two positive distributions vanishes only if they are equal. -/
-private theorem eq_of_relEntropy_eq_zero {a b : S → ℝ} (ha : ∀ s, 0 < a s) (hb : ∀ s, 0 < b s)
-    (ha1 : ∑ s, a s = 1) (hb1 : ∑ s, b s = 1) (h : relEntropy a b = 0) : a = b := by
-  have e : ∀ s, b s * klFun (a s / b s) = a s * log (a s / b s) + (b s - a s) := fun s => by
-    have := (hb s).ne'
-    rw [klFun]
-    field_simp
-    ring
-  have h0 : ∑ s, b s * klFun (a s / b s) = 0 := by
-    rw [sum_congr rfl fun s _ => e s, sum_add_distrib, sum_sub_distrib, ha1, hb1, sub_self,
-      add_zero]
-    exact h
-  funext s
-  have hs := (sum_eq_zero_iff_of_nonneg fun s _ =>
-    mul_nonneg (hb s).le (klFun_nonneg (div_pos (ha s) (hb s)).le)).1 h0 s (mem_univ s)
-  have h1 := (klFun_eq_zero_iff (div_pos (ha s) (hb s)).le).1
-    ((mul_eq_zero.1 hs).resolve_left (hb s).ne')
-  rwa [div_eq_one_iff_eq (hb s).ne'] at h1
-
 /-- **The optimal distribution is unique**: two optimal choices of the couplings give the same
 distribution. -/
-theorem machine_eq_of_isMinOn [Nonempty S] (hp : ∑ s, p s = 1) (hβ : β ≠ 0)
+theorem machine_eq_of_isMinOn (hp : ∑ s, p s = 1) (hβ : β ≠ 0)
     (h : IsMinOn (learningError β f id p) Set.univ w)
     (h' : IsMinOn (learningError β f id p) Set.univ w') :
     machine β f w = machine β f w' := by
+  have := nonempty_of_sum_eq_one hp
   have e := learningError_eq_add hp ((isMinOn_learningError_iff hp hβ).1 h) w'
   have h1 : learningError β f id p w' ≤ learningError β f id p w := h' (Set.mem_univ w)
   have h2 := relEntropy_nonneg (isDistribution_machine (β := β) (f := f) w)
     (isDistribution_machine (β := β) (f := f) w') fun s hs => absurd hs (canonical_pos _ _ _).ne'
-  exact eq_of_relEntropy_eq_zero (fun s => canonical_pos _ _ _) (fun s => canonical_pos _ _ _)
-    (sum_canonical _ _) (sum_canonical _ _) (le_antisymm (by linarith) h2)
+  exact eq_of_relEntropy_eq_zero (fun s => (canonical_pos _ _ _).le) (fun s => canonical_pos _ _ _)
+    ((sum_canonical _ _).trans (sum_canonical _ _).symm) (le_antisymm (by linarith) h2)
 
 /-! ### Neurons with pair couplings -/
 

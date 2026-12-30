@@ -85,6 +85,137 @@ variable (e ħ η T : ℝ) (k b c : ℝ × ℝ)
 
 /-! ### The integral over the Brillouin zone -/
 
+/-- The trace of `X Y` for an `X` that only connects `S` with its complement. -/
+private theorem trace_mul_of_offDiagonal {S : Finset n} {X : Matrix n n ℂ} (Y : Matrix n n ℂ)
+    (hX : ∀ a a', (a ∈ S ↔ a' ∈ S) → X a a' = 0) :
+    (X * Y).trace = ∑ a ∈ S, ∑ a' ∈ Sᶜ, (X a a' * Y a' a + X a' a * Y a a') := by
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply]
+  have h1 : ∀ a, ∑ a', X a a' * Y a' a
+      = if a ∈ S then ∑ a' ∈ Sᶜ, X a a' * Y a' a else ∑ a' ∈ S, X a a' * Y a' a := by
+    intro a
+    split_ifs with ha
+    · rw [← Finset.sum_add_sum_compl S, Finset.sum_eq_zero, zero_add]
+      intro a' ha'
+      rw [hX a a' (iff_of_true ha ha'), zero_mul]
+    · rw [← Finset.sum_add_sum_compl S, add_eq_left]
+      refine Finset.sum_eq_zero fun a' ha' => ?_
+      rw [hX a a' (iff_of_false ha (Finset.mem_compl.1 ha')), zero_mul]
+  simp only [h1]
+  rw [← Finset.sum_add_sum_compl S]
+  have h2 : ∑ a ∈ S, (if a ∈ S then ∑ a' ∈ Sᶜ, X a a' * Y a' a
+        else ∑ a' ∈ S, X a a' * Y a' a) = ∑ a ∈ S, ∑ a' ∈ Sᶜ, X a a' * Y a' a :=
+    Finset.sum_congr rfl fun a ha => ite_eq_left ha
+  have h3 : ∑ a ∈ Sᶜ, (if a ∈ S then ∑ a' ∈ Sᶜ, X a a' * Y a' a
+        else ∑ a' ∈ S, X a a' * Y a' a) = ∑ a ∈ S, ∑ a' ∈ Sᶜ, X a' a * Y a a' := by
+    rw [Finset.sum_comm (s := S)]
+    exact Finset.sum_congr rfl fun a ha => ite_eq_right (Finset.mem_compl.1 ha)
+  rw [h2, h3]
+  simp only [Finset.sum_add_distrib]
+
+/-- Matrices in the eigenbasis of `H(q)`: products, and the projection on the filled states. -/
+private theorem eigenbasis_conj (q : ℝ × ℝ) :
+    (∀ A B : Matrix n n ℂ, (hH.eigenvectors q)ᴴ * (A * B) * hH.eigenvectors q
+      = ((hH.eigenvectors q)ᴴ * A * hH.eigenvectors q)
+        * ((hH.eigenvectors q)ᴴ * B * hH.eigenvectors q)) ∧
+    (hH.eigenvectors q)ᴴ * hH.filledBand q * hH.eigenvectors q
+      = diagonal (fun a => if a ∈ hH.filled q then 1 else 0) := by
+  set U := hH.eigenvectors q with hU
+  set S := hH.filled q with hS
+  have h := hH.isEigenbasis q
+  have hU' : U * Uᴴ = 1 := mul_eq_one_comm.1 h.unitary
+  set χ : n → ℂ := fun a => if a ∈ S then 1 else 0 with hχ
+  have hQ : Uᴴ * hH.filledBand q * U = diagonal χ := by
+    have h1 : hH.filledBand q = U * diagonal χ * Uᴴ := h.proj
+    have h2 : Uᴴ * U = 1 := h.unitary
+    rw [h1]
+    simp only [Matrix.mul_assoc, h2, Matrix.mul_one]
+    rw [← Matrix.mul_assoc, h2, Matrix.one_mul]
+  have hmul : ∀ A B : Matrix n n ℂ, Uᴴ * (A * B) * U = (Uᴴ * A * U) * (Uᴴ * B * U) := by
+    intro A B
+    simp only [Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc U Uᴴ, hU', Matrix.one_mul]
+  exact ⟨hmul, hQ⟩
+
+/-- `⟨a|∂P|a'⟩` vanishes within the filled and within the empty states. -/
+private theorem deriv_filledBand_apply_eq_zero (q : ℝ × ℝ) (a a' : n)
+    (haa : a ∈ hH.filled q ↔ a' ∈ hH.filled q) :
+    ((hH.eigenvectors q)ᴴ * matrixDeriv b hH.filledBand q * hH.eigenvectors q) a a' = 0 := by
+  set U := hH.eigenvectors q with hU
+  set S := hH.filled q with hS
+  set χ : n → ℂ := fun a => if a ∈ S then 1 else 0 with hχ
+  have hmul : ∀ A B : Matrix n n ℂ, Uᴴ * (A * B) * U = (Uᴴ * A * U) * (Uᴴ * B * U) :=
+    (eigenbasis_conj hH q).1
+  have hQ : Uᴴ * hH.filledBand q * U = diagonal χ := (eigenbasis_conj hH q).2
+  have dP : ∀ i j, DifferentiableAt ℝ (fun x => hH.filledBand x i j) q :=
+    fun i j => (hH.isBand.smooth q).differentiableAt two_ne_zero i j
+  set X := Uᴴ * matrixDeriv b hH.filledBand q * U with hX
+  have hP := hH.isBand
+  have hidem : matrixDeriv b hH.filledBand q
+      = matrixDeriv b hH.filledBand q * hH.filledBand q
+        + hH.filledBand q * matrixDeriv b hH.filledBand q := by
+    rw [← matrixDeriv_mul dP dP]
+    exact congrArg (fun M => matrixDeriv b M q) (funext fun x => (hP.idem x).symm)
+  have hXeq : ∀ a a', X a a' = X a a' * χ a' + χ a * X a a' := by
+    intro a a'
+    have h1 := congrArg (fun M => (Uᴴ * M * U) a a') hidem
+    simp only [Matrix.mul_add, Matrix.add_mul, hmul, hQ, Matrix.add_apply, Matrix.mul_diagonal,
+      Matrix.diagonal_mul] at h1
+    exact h1
+  have h1 := hXeq a a'
+  by_cases ha : a ∈ S
+  · have ha' := haa.1 ha
+    simp only [hχ, ha, ha', ite_true, mul_one, one_mul] at h1
+    exact left_eq_add.1 h1
+  · have ha' : a' ∉ S := fun h => ha (haa.2 h)
+    simpa only [hχ, ha, ha', ite_false, mul_zero, zero_mul, add_zero] using h1
+
+/-- Between a filled state `a` and an empty state `a'` the derivative of the projection is given
+by that of `H`: `⟨a|∂H|a'⟩ = (E_a - E_a') ⟨a|∂P|a'⟩`, and likewise with the states exchanged. -/
+private theorem deriv_hamiltonian_apply (q : ℝ × ℝ) {a a' : n} (ha : a ∈ hH.filled q)
+    (ha' : a' ∉ hH.filled q) :
+    ((hH.eigenvectors q)ᴴ * matrixDeriv b H q * hH.eigenvectors q) a a'
+        = ((bandEnergy hH q a : ℂ) - bandEnergy hH q a')
+          * ((hH.eigenvectors q)ᴴ * matrixDeriv b hH.filledBand q * hH.eigenvectors q) a a' ∧
+      ((hH.eigenvectors q)ᴴ * matrixDeriv b H q * hH.eigenvectors q) a' a
+        = ((bandEnergy hH q a : ℂ) - bandEnergy hH q a')
+          * ((hH.eigenvectors q)ᴴ * matrixDeriv b hH.filledBand q * hH.eigenvectors q) a' a := by
+  set U := hH.eigenvectors q with hU
+  set S := hH.filled q with hS
+  set χ : n → ℂ := fun a => if a ∈ S then 1 else 0 with hχ
+  have hmul : ∀ A B : Matrix n n ℂ, Uᴴ * (A * B) * U = (Uᴴ * A * U) * (Uᴴ * B * U) :=
+    (eigenbasis_conj hH q).1
+  have hQ : Uᴴ * hH.filledBand q * U = diagonal χ := (eigenbasis_conj hH q).2
+  have dP : ∀ i j, DifferentiableAt ℝ (fun x => hH.filledBand x i j) q :=
+    fun i j => (hH.isBand.smooth q).differentiableAt two_ne_zero i j
+  set X := Uᴴ * matrixDeriv b hH.filledBand q * U with hX
+  have h := hH.isEigenbasis q
+  have dH : ∀ i j, DifferentiableAt ℝ (fun x => H x i j) q :=
+    fun i j => (hH.smooth q).differentiableAt two_ne_zero i j
+  have hDH : Uᴴ * H q * U = diagonal fun a => (bandEnergy hH q a : ℂ) := by
+    rw [Matrix.mul_assoc, h.eigen, ← Matrix.mul_assoc, h.unitary, Matrix.one_mul]
+    rfl
+  have hcom : matrixDeriv b H q * hH.filledBand q + H q * matrixDeriv b hH.filledBand q
+      = matrixDeriv b hH.filledBand q * H q + hH.filledBand q * matrixDeriv b H q := by
+    rw [← matrixDeriv_mul dH dP, ← matrixDeriv_mul dP dH]
+    exact congrArg (fun M => matrixDeriv b M q) (funext fun x => hH.commute_filledBand x)
+  have hrel : ∀ a a', (Uᴴ * matrixDeriv b H q * U) a a' * χ a'
+        + (bandEnergy hH q a : ℂ) * X a a'
+      = X a a' * (bandEnergy hH q a' : ℂ) + χ a * (Uᴴ * matrixDeriv b H q * U) a a' := by
+    intro a a'
+    have := congrArg (fun M => (Uᴴ * M * U) a a') hcom
+    simp only [Matrix.mul_add, Matrix.add_mul, hmul, hQ, hDH, Matrix.add_apply,
+      Matrix.mul_diagonal, Matrix.diagonal_mul] at this
+    exact this
+  have χa : χ a = 1 := by simp [hχ, ha]
+  have χa' : χ a' = 0 := by simp [hχ, ha']
+  constructor
+  · have h1 := hrel a a'
+    rw [χa, χa', mul_zero, zero_add, one_mul] at h1
+    linear_combination -h1
+  · have h1 := hrel a' a
+    rw [χa, χa', mul_one, zero_mul, add_zero] at h1
+    linear_combination h1
+
 /-- `M_cb = ∂_b tr (P ∂_c H)`, where `P` is the projection on the filled states. -/
 theorem staticResponse_eq_fderiv (q : ℝ × ℝ) :
     (staticResponse hH q b c : ℂ)
@@ -109,97 +240,18 @@ theorem staticResponse_eq_fderiv (q : ℝ × ℝ) :
   have h := hH.isEigenbasis q
   have hU' : U * Uᴴ = 1 := mul_eq_one_comm.1 h.unitary
   set χ : n → ℂ := fun a => if a ∈ S then 1 else 0 with hχ
-  have hQ : Uᴴ * hH.filledBand q * U = diagonal χ := by
-    have h1 : hH.filledBand q = U * diagonal χ * Uᴴ := h.proj
-    have h2 : Uᴴ * U = 1 := h.unitary
-    rw [h1]
-    simp only [Matrix.mul_assoc, h2, Matrix.mul_one]
-    rw [← Matrix.mul_assoc, h2, Matrix.one_mul]
-  have hDH : Uᴴ * H q * U = diagonal fun a => (bandEnergy hH q a : ℂ) := by
-    rw [Matrix.mul_assoc, h.eigen, ← Matrix.mul_assoc, h.unitary, Matrix.one_mul]
-    rfl
-  have hmul : ∀ A B : Matrix n n ℂ, Uᴴ * (A * B) * U = (Uᴴ * A * U) * (Uᴴ * B * U) := by
-    intro A B
-    simp only [Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc U Uᴴ, hU', Matrix.one_mul]
+  have hmul : ∀ A B : Matrix n n ℂ, Uᴴ * (A * B) * U = (Uᴴ * A * U) * (Uᴴ * B * U) :=
+    (eigenbasis_conj hH q).1
+  have hQ : Uᴴ * hH.filledBand q * U = diagonal χ := (eigenbasis_conj hH q).2
   have htrace : ∀ A : Matrix n n ℂ, A.trace = (Uᴴ * A * U).trace := fun A => by
     rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, hU', Matrix.one_mul]
   set X := Uᴴ * matrixDeriv b hH.filledBand q * U with hX
   set Y := Uᴴ * matrixDeriv c H q * U with hY
-  -- `⟨a|∂P|a'⟩` vanishes within the filled and within the empty states
-  have hidem : matrixDeriv b hH.filledBand q
-      = matrixDeriv b hH.filledBand q * hH.filledBand q
-        + hH.filledBand q * matrixDeriv b hH.filledBand q := by
-    rw [← matrixDeriv_mul dP dP]
-    exact congrArg (fun M => matrixDeriv b M q) (funext fun x => (hP.idem x).symm)
-  have hXeq : ∀ a a', X a a' = X a a' * χ a' + χ a * X a a' := by
-    intro a a'
-    have h1 := congrArg (fun M => (Uᴴ * M * U) a a') hidem
-    simp only [Matrix.mul_add, Matrix.add_mul, hmul, hQ, Matrix.add_apply, Matrix.mul_diagonal,
-      Matrix.diagonal_mul] at h1
-    exact h1
-  have hXzero : ∀ a a', (a ∈ S ↔ a' ∈ S) → X a a' = 0 := by
-    intro a a' haa
-    have h1 := hXeq a a'
-    by_cases ha : a ∈ S
-    · have ha' := haa.1 ha
-      simp only [hχ, ha, ha', ite_true, mul_one, one_mul] at h1
-      exact left_eq_add.1 h1
-    · have ha' : a' ∉ S := fun h => ha (haa.2 h)
-      simpa only [hχ, ha, ha', ite_false, mul_zero, zero_mul, add_zero] using h1
-  -- off the diagonal blocks `∂P` is given by `∂H`
-  have hXoff : ∀ a ∈ S, ∀ a' ∉ S,
-      (Uᴴ * matrixDeriv b H q * U) a a' = ((bandEnergy hH q a : ℂ) - bandEnergy hH q a') * X a a'
-      ∧ (Uᴴ * matrixDeriv b H q * U) a' a
-        = ((bandEnergy hH q a : ℂ) - bandEnergy hH q a') * X a' a := by
-    intro a ha a' ha'
-    have hcom : matrixDeriv b H q * hH.filledBand q + H q * matrixDeriv b hH.filledBand q
-        = matrixDeriv b hH.filledBand q * H q + hH.filledBand q * matrixDeriv b H q := by
-      rw [← matrixDeriv_mul dH dP, ← matrixDeriv_mul dP dH]
-      exact congrArg (fun M => matrixDeriv b M q) (funext fun x => hH.commute_filledBand x)
-    have hrel : ∀ a a', (Uᴴ * matrixDeriv b H q * U) a a' * χ a'
-          + (bandEnergy hH q a : ℂ) * X a a'
-        = X a a' * (bandEnergy hH q a' : ℂ) + χ a * (Uᴴ * matrixDeriv b H q * U) a a' := by
-      intro a a'
-      have := congrArg (fun M => (Uᴴ * M * U) a a') hcom
-      simp only [Matrix.mul_add, Matrix.add_mul, hmul, hQ, hDH, Matrix.add_apply,
-        Matrix.mul_diagonal, Matrix.diagonal_mul] at this
-      exact this
-    have χa : χ a = 1 := by simp [hχ, ha]
-    have χa' : χ a' = 0 := by simp [hχ, ha']
-    constructor
-    · have h1 := hrel a a'
-      rw [χa, χa', mul_zero, zero_add, one_mul] at h1
-      linear_combination -h1
-    · have h1 := hrel a' a
-      rw [χa, χa', mul_one, zero_mul, add_zero] at h1
-      linear_combination h1
   -- the trace of `∂P ∂H`
   have hfirst : (matrixDeriv b hH.filledBand q * matrixDeriv c H q).trace
       = ∑ a ∈ S, ∑ a' ∈ Sᶜ, (X a a' * Y a' a + X a' a * Y a a') := by
     rw [htrace, hmul, ← hX, ← hY]
-    simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply]
-    have h1 : ∀ a, ∑ a', X a a' * Y a' a
-        = if a ∈ S then ∑ a' ∈ Sᶜ, X a a' * Y a' a else ∑ a' ∈ S, X a a' * Y a' a := by
-      intro a
-      split_ifs with ha
-      · rw [← Finset.sum_add_sum_compl S, Finset.sum_eq_zero, zero_add]
-        intro a' ha'
-        rw [hXzero a a' (iff_of_true ha ha'), zero_mul]
-      · rw [← Finset.sum_add_sum_compl S, add_eq_left]
-        refine Finset.sum_eq_zero fun a' ha' => ?_
-        rw [hXzero a a' (iff_of_false ha (Finset.mem_compl.1 ha')), zero_mul]
-    simp only [h1]
-    rw [← Finset.sum_add_sum_compl S]
-    have h2 : ∑ a ∈ S, (if a ∈ S then ∑ a' ∈ Sᶜ, X a a' * Y a' a
-          else ∑ a' ∈ S, X a a' * Y a' a) = ∑ a ∈ S, ∑ a' ∈ Sᶜ, X a a' * Y a' a :=
-      Finset.sum_congr rfl fun a ha => ite_eq_left ha
-    have h3 : ∑ a ∈ Sᶜ, (if a ∈ S then ∑ a' ∈ Sᶜ, X a a' * Y a' a
-          else ∑ a' ∈ S, X a a' * Y a' a) = ∑ a ∈ S, ∑ a' ∈ Sᶜ, X a' a * Y a a' := by
-      rw [Finset.sum_comm (s := S)]
-      exact Finset.sum_congr rfl fun a ha => ite_eq_right (Finset.mem_compl.1 ha)
-    rw [h2, h3]
-    simp only [Finset.sum_add_distrib]
+    exact trace_mul_of_offDiagonal Y (deriv_filledBand_apply_eq_zero hH b q)
   have hsecond : (hH.filledBand q * matrixDeriv b (matrixDeriv c H) q).trace
       = ∑ a ∈ S, bandElem hH q (matrixDeriv b (matrixDeriv c H) q) a a := by
     rw [htrace, hmul, hQ]
@@ -223,7 +275,7 @@ theorem staticResponse_eq_fderiv (q : ℝ × ℝ) :
       = ((-(2 * ((bandProduct hH q b c a a').re
         / (bandEnergy hH q a' - bandEnergy hH q a))) : ℝ) : ℂ) := by
     intro a ha a' ha'
-    have h1 := hXoff a ha a' (Finset.mem_compl.1 ha')
+    have h1 := deriv_hamiltonian_apply hH b q ha (Finset.mem_compl.1 ha')
     have hd : (bandEnergy hH q a : ℂ) - bandEnergy hH q a' ≠ 0 := by
       rw [← Complex.ofReal_sub]
       exact Complex.ofReal_ne_zero.2

@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ScaledDerivatives
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.FDeriv.Pow
@@ -103,18 +104,6 @@ structure IsKellerSegelWave (χ ρ₀ κ : ℝ) (δ φ : ℝ → ℝ → ℝ) : 
     (deriv (deriv (δ t)) x - χ * ρ₀ * deriv (deriv (φ t)) x) t
   chemical : ∀ t x, -deriv (deriv (φ t)) x + κ ^ 2 * φ t x = δ t x
 
-private theorem deriv_deriv_cos (a q x : ℝ) :
-    deriv (deriv fun y => a * cos (q * y)) x = -(q ^ 2) * (a * cos (q * x)) := by
-  have h1 : (deriv fun y => a * cos (q * y)) = fun y => a * (-sin (q * y) * q) := by
-    funext y
-    exact ((((hasDerivAt_id' y).const_mul q).cos).const_mul a).congr_deriv
-      (by simp only [mul_one]) |>.deriv
-  have h2 : HasDerivAt (fun y => a * (-sin (q * y) * q)) (a * (-(cos (q * x) * q) * q)) x := by
-    have := ((((hasDerivAt_id' x).const_mul q).sin).neg.mul_const q).const_mul a
-    simpa only [mul_one, Pi.neg_apply] using this
-  rw [h1, h2.deriv]
-  ring
-
 /-- **The instability**: a wave `δ = e^{λt} cos(q x)`, with a chemical `φ` proportional to it,
 grows (`λ > 0`) for some `λ` exactly if `χ ρ₀ > q² + κ²`. -/
 theorem exists_growing_wave_iff (hq : q ≠ 0) :
@@ -136,16 +125,16 @@ theorem exists_growing_wave_iff (hq : q ≠ 0) :
     · intro h
       have h1 := h.chemical 0 0
       have h2 := (h.density 0 0).unique (ht lam (cos (q * 0)) 0)
-      rw [deriv_deriv_cos] at h1
-      rw [deriv_deriv_cos, deriv_deriv_cos] at h2
+      rw [deriv_deriv_cos_mul] at h1
+      rw [deriv_deriv_cos_mul, deriv_deriv_cos_mul] at h2
       simp only [mul_zero, exp_zero, cos_zero, mul_one, one_mul] at h1 h2
       exact ⟨by linear_combination h1, by linear_combination -h2⟩
     · rintro ⟨h1, h2⟩
       refine ⟨fun _ => by fun_prop, fun _ => by fun_prop,
         fun t x => (ht lam (cos (q * x)) t).congr_deriv ?_, fun t x => ?_⟩
-      · rw [deriv_deriv_cos, deriv_deriv_cos, h2]
+      · rw [deriv_deriv_cos_mul, deriv_deriv_cos_mul, h2]
         ring
-      · rw [deriv_deriv_cos]
+      · rw [deriv_deriv_cos_mul]
         linear_combination (exp (lam * t) * cos (q * x)) * h1
   simp only [key]
   constructor

@@ -265,13 +265,19 @@ end IsFutureCausalKerrOn
 
 /-! ### The horizon as a null surface -/
 
+/-- Where `Σ` does not vanish, `r² + a²` does not either. -/
+theorem sq_add_sq_ne_zero_of_kerrSigma_ne_zero (hS : kerrSigma a r u ≠ 0) : r ^ 2 + a ^ 2 ≠ 0 := by
+  refine fun h => hS ?_
+  obtain ⟨hr, ha⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg r) (sq_nonneg a)).1 h
+  simp [kerrSigma, hr, ha]
+
 /-- On a horizon `Δ(r_h) = 0`, the vector `χ = ∂_v + Ω_H ∂_φ` has `g(χ, ·) = -Σ/(r_h² + a²) dr`:
 it is null, tangent to the surface `r = r_h` and orthogonal to all its tangent vectors. So the
 surface is null, with the generator `χ`. -/
-theorem kerrMatrix_mulVec_generator (hD : kerrDelta M a rh = 0) (hr : rh ^ 2 + a ^ 2 ≠ 0)
-    (hS : kerrSigma a rh u ≠ 0) :
+theorem kerrMatrix_mulVec_generator (hD : kerrDelta M a rh = 0) (hS : kerrSigma a rh u ≠ 0) :
     kerrMatrix M a rh u *ᵥ ![1, 0, 0, kerrOmegaH a rh]
       = Pi.single 1 (-kerrSigma a rh u / (rh ^ 2 + a ^ 2)) := by
+  have hr := sq_add_sq_ne_zero_of_kerrSigma_ne_zero hS
   have hM : 2 * M * rh = rh ^ 2 + a ^ 2 := by
     unfold kerrDelta at hD
     linarith
@@ -284,10 +290,9 @@ theorem kerrMatrix_mulVec_generator (hD : kerrDelta M a rh = 0) (hr : rh ^ 2 + a
     field_simp <;> simp only [kerrSigma] <;> ring
 
 /-- The generator `∂_v + Ω_H ∂_φ` of a horizon is null. -/
-theorem kerr_generator_null (hD : kerrDelta M a rh = 0) (hr : rh ^ 2 + a ^ 2 ≠ 0)
-    (hS : kerrSigma a rh u ≠ 0) :
+theorem kerr_generator_null (hD : kerrDelta M a rh = 0) (hS : kerrSigma a rh u ≠ 0) :
     ![1, 0, 0, kerrOmegaH a rh] ⬝ᵥ (kerrMatrix M a rh u *ᵥ ![1, 0, 0, kerrOmegaH a rh]) = 0 := by
-  rw [kerrMatrix_mulVec_generator hD hr hS]
+  rw [kerrMatrix_mulVec_generator hD hS]
   simp
 
 end PhysicsMath.Relativity.BlackHoles
