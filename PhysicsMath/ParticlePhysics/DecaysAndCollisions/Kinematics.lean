@@ -44,6 +44,10 @@ theorem particleEnergy_nonneg (m : ℝ) (p : Momentum) : 0 ≤ particleEnergy m 
 theorem norm_le_particleEnergy (m : ℝ) (p : Momentum) : ‖p‖ ≤ particleEnergy m p :=
   le_shellEnergy _ _
 
+/-- `E² = m² + |p|²`. -/
+theorem particleEnergy_sq (m : ℝ) (p : Momentum) : particleEnergy m p ^ 2 = m ^ 2 + ‖p‖ ^ 2 := by
+  rw [particleEnergy, shellEnergy_sq, add_comm]
+
 theorem particleEnergy_neg (m : ℝ) (p : Momentum) : particleEnergy m (-p) = particleEnergy m p := by
   rw [particleEnergy, particleEnergy, norm_neg]
 
@@ -113,6 +117,42 @@ theorem minkowski_fourMomentum_self (m : ℝ) (p : Momentum) :
     minkowski (fourMomentum m p) (fourMomentum m p) = m ^ 2 := by
   rw [minkowski_fourMomentum, real_inner_self_eq_norm_sq, ← sq, particleEnergy, shellEnergy_sq,
     add_sub_cancel_left]
+
+/-- **The reversed inequality of Cauchy and Schwarz** on a mass shell: `m² ≤ p · p'`. -/
+theorem sq_mass_le_minkowski_fourMomentum (m : ℝ) (p p' : Momentum) :
+    m ^ 2 ≤ minkowski (fourMomentum m p) (fourMomentum m p') := by
+  rw [minkowski_fourMomentum]
+  have h1 := real_inner_le_norm p p'
+  have h2 : m ^ 2 + ‖p‖ * ‖p'‖ ≤ particleEnergy m p * particleEnergy m p' := by
+    refine (sq_le_sq₀ (by positivity)
+      (mul_nonneg (particleEnergy_nonneg _ _) (particleEnergy_nonneg _ _))).1 ?_
+    rw [mul_pow, particleEnergy_sq, particleEnergy_sq]
+    nlinarith [mul_nonneg (sq_nonneg m) (sq_nonneg (‖p‖ - ‖p'‖))]
+  linarith
+
+/-- For a massive particle the inequality is strict, unless the momenta are equal. -/
+theorem sq_mass_lt_minkowski_fourMomentum {m : ℝ} (hm : m ≠ 0) {p p' : Momentum} (hpp : p ≠ p') :
+    m ^ 2 < minkowski (fourMomentum m p) (fourMomentum m p') := by
+  rw [minkowski_fourMomentum]
+  have hsub : 0 < ‖p - p'‖ ^ 2 := pow_pos (norm_pos_iff.2 (sub_ne_zero.2 hpp)) 2
+  have hgt : m ^ 2 + inner ℝ p p' < particleEnergy m p * particleEnergy m p' := by
+    have h1 := real_inner_mul_inner_self_le p p'
+    rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq] at h1
+    rw [norm_sub_sq_real] at hsub
+    have h2 : (m ^ 2 + inner ℝ p p') ^ 2 < (particleEnergy m p * particleEnergy m p') ^ 2 := by
+      rw [mul_pow, particleEnergy_sq, particleEnergy_sq]
+      nlinarith [mul_pos (pow_pos (abs_pos.2 hm) 2) hsub, sq_abs m]
+    exact (le_abs_self _).trans_lt
+      (abs_lt_of_sq_lt_sq h2 (mul_nonneg (particleEnergy_nonneg _ _) (particleEnergy_nonneg _ _)))
+  linarith
+
+/-- The square of the difference of two momenta on the same mass shell. -/
+theorem minkowski_sub_fourMomentum_self (m : ℝ) (p p' : Momentum) :
+    minkowski (fourMomentum m p' - fourMomentum m p) (fourMomentum m p' - fourMomentum m p)
+      = 2 * m ^ 2 - 2 * minkowski (fourMomentum m p) (fourMomentum m p') := by
+  simp only [map_sub, LinearMap.sub_apply, minkowski_fourMomentum_self,
+    minkowski_comm (fourMomentum m p') (fourMomentum m p)]
+  ring
 
 /-- The energy is positive, unless mass and momentum vanish. -/
 theorem fourMomentum_pos_or_eq_zero (m : ℝ) (p : Momentum) :

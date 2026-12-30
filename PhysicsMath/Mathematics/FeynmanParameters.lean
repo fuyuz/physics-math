@@ -22,7 +22,8 @@ mathematics; no physical assumption is used.
 - `setIntegral_unitTriangle`: the integral over the triangle as an iterated integral
 - `ae_unitTriangle_snd_lt_one`, `integrableOn_inv_one_sub_unitTriangle`: `1/(1-z)` is
   integrable over the triangle
-- `integral_sub_two_mul_mul_eq_zero`: the odd part of a symmetric integrand vanishes
+- `integral_sub_two_mul_mul_eq_zero`, `setIntegral_unitTriangle_odd_eq_zero`: the odd part of a
+  symmetric integrand vanishes
 - `inv_mul_mul_eq_integral_triangle`:
   `1/(abc) = 2 ∫₀¹ dz ∫₀^{1-z} dy ((1-y-z) a + y b + z c)⁻³` for `a`, `b`, `c` in the upper half
   plane
@@ -120,6 +121,18 @@ theorem integral_sub_two_mul_mul_eq_zero {L : ℝ} (f : ℝ → ℂ) (hf : ∀ y
   simp only [e, intervalIntegral.integral_neg] at h
   exact CharZero.neg_eq_self_iff.1 h
 
+/-- The integral over the triangle of `(1 - 2y - z) f` vanishes if `f` is symmetric under
+`y ↦ 1 - z - y`. -/
+theorem setIntegral_unitTriangle_odd_eq_zero {f : ℝ × ℝ → ℂ}
+    (hf : IntegrableOn (fun p => ((1 - 2 * p.1 - p.2 : ℝ) : ℂ) * f p) unitTriangle)
+    (hsym : ∀ y z, f (1 - z - y, z) = f (y, z)) :
+    ∫ p in unitTriangle, ((1 - 2 * p.1 - p.2 : ℝ) : ℂ) * f p = 0 := by
+  rw [setIntegral_unitTriangle hf]
+  refine (intervalIntegral.integral_congr fun z _ => ?_).trans intervalIntegral.integral_zero
+  refine (intervalIntegral.integral_congr fun y _ => ?_).trans
+    (integral_sub_two_mul_mul_eq_zero (L := 1 - z) (fun y => f (y, z)) fun y => hsym y z)
+  simp only [sub_right_comm]
+
 /-- `1/(1 - z)` is integrable over the triangle, since the section at `z` has the length
 `1 - z`. -/
 theorem integrableOn_inv_one_sub_unitTriangle :
@@ -179,19 +192,22 @@ theorem integrableOn_inv_one_sub_unitTriangle :
   rw [← Measure.volume_eq_prod] at hi
   exact (integrable_indicator_iff measurableSet_unitTriangle).1 hi
 
-/-- The segment between two points of the upper half plane avoids zero. -/
-private theorem combo_ne_zero {a c : ℂ} (ha : 0 < a.im) (hc : 0 < c.im) {t : ℝ}
-    (ht : t ∈ Icc (0 : ℝ) 1) : (1 - t) * a + t * c ≠ 0 := by
-  intro h
-  have := congrArg Complex.im h
-  simp only [add_im, mul_im, sub_re, one_re, ofReal_re, sub_im, one_im, ofReal_im, sub_self,
-    zero_mul, add_zero, zero_im] at this
-  rcases ht.2.lt_or_eq with h1 | h1
-  · have := mul_pos (sub_pos.2 h1) ha
-    have := mul_nonneg ht.1 hc.le
-    linarith
-  · rw [h1] at this
-    linarith
+/-- A weighted mean of three points of the upper half plane lies in the upper half plane. -/
+private theorem im_weighted_pos {a b c : ℂ} (ha : 0 < a.im) (hb : 0 < b.im) (hc : 0 < c.im)
+    {y z : ℝ} (hy : 0 ≤ y) (hz : 0 ≤ z) (hyz : y + z ≤ 1) :
+    0 < (((1 : ℂ) - y - z) * a + y * b + z * c).im := by
+  have e : (((1 : ℂ) - y - z) * a + y * b + z * c).im
+      = (1 - y - z) * a.im + y * b.im + z * c.im := by
+    simp only [add_im, mul_im, sub_re, one_re, ofReal_re, sub_im, one_im, ofReal_im, sub_self,
+      zero_mul, add_zero]
+  rw [e]
+  set k : ℝ := min a.im (min b.im c.im) with hk
+  have hk0 : 0 < k := lt_min ha (lt_min hb hc)
+  have h1 := mul_le_mul_of_nonneg_left (min_le_left _ _ : k ≤ a.im)
+    (show 0 ≤ 1 - y - z by linarith)
+  have h2 := mul_le_mul_of_nonneg_left ((min_le_right _ _).trans (min_le_left _ _) : k ≤ b.im) hy
+  have h3 := mul_le_mul_of_nonneg_left ((min_le_right _ _).trans (min_le_right _ _) : k ≤ c.im) hz
+  linarith
 
 /-- `∫₀^L (A + y B)⁻³ dy` when the denominator does not vanish. -/
 private theorem integral_inv_cube_add_mul {A B : ℂ} {L : ℝ} (hL : 0 ≤ L)
@@ -224,6 +240,30 @@ private theorem integral_inv_cube_add_mul {A B : ℂ} {L : ℝ} (hL : 0 ≤ L)
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hc.intervalIntegrable,
     ofReal_zero, zero_mul, zero_div, sub_zero]
 
+/-- The integral over `y` of the third power of the combined denominator, with
+`A = (1-z) a + z c` and `B = (1-z) b + z c`. -/
+private theorem integral_inv_cube_weighted {a b c : ℂ} (ha : 0 < a.im) (hb : 0 < b.im)
+    (hc : 0 < c.im) {z : ℝ} (hz : z ∈ Icc (0 : ℝ) 1) :
+    ∫ y in (0 : ℝ)..(1 - z), (((1 - y - z) * a + y * b + z * c)⁻¹) ^ 3
+      = (1 - z) * (((1 - z) * a + z * c) + ((1 - z) * b + z * c))
+        / (2 * ((1 - z) * a + z * c) ^ 2 * ((1 - z) * b + z * c) ^ 2) := by
+  have hL : (0 : ℝ) ≤ 1 - z := sub_nonneg.2 hz.2
+  have e : ∀ y : ℝ, (1 - y - z) * a + y * b + z * c
+      = (1 - z) * a + z * c + y * (b - a) := fun y => by ring
+  have hne : ∀ y ∈ Icc (0 : ℝ) (1 - z), (1 - z) * a + z * c + y * (b - a) ≠ 0 := by
+    intro y hy h
+    rw [← e] at h
+    have := im_weighted_pos ha hb hc hy.1 hz.1 (by linarith [hy.2])
+    rw [h, zero_im] at this
+    exact lt_irrefl _ this
+  have hend : (1 - z) * a + z * c + ((1 - z : ℝ) : ℂ) * (b - a) = (1 - z) * b + z * c := by
+    push_cast
+    ring
+  simp only [e]
+  rw [integral_inv_cube_add_mul hL hne, hend]
+  push_cast
+  ring
+
 /-- **Feynman's parameters** for three denominators in the upper half plane. -/
 theorem inv_mul_mul_eq_integral_triangle {a b c : ℂ} (ha : 0 < a.im) (hb : 0 < b.im)
     (hc : 0 < c.im) :
@@ -234,42 +274,13 @@ theorem inv_mul_mul_eq_integral_triangle {a b c : ℂ} (ha : 0 < a.im) (hb : 0 <
   have hc0 : c ≠ 0 := fun h => by simp [h] at hc
   set A : ℝ → ℂ := fun z => (1 - z) * a + z * c with hAdef
   set B : ℝ → ℂ := fun z => (1 - z) * b + z * c with hBdef
-  have hA : ∀ z ∈ Icc (0 : ℝ) 1, A z ≠ 0 := fun z hz => combo_ne_zero ha hc hz
-  have hB : ∀ z ∈ Icc (0 : ℝ) 1, B z ≠ 0 := fun z hz => combo_ne_zero hb hc hz
-  have inner : ∀ z ∈ Icc (0 : ℝ) 1, (∫ y in (0 : ℝ)..(1 - z),
-      (((1 - y - z) * a + y * b + z * c)⁻¹) ^ 3)
-        = (1 - z) * (A z + B z) / (2 * A z ^ 2 * B z ^ 2) := by
-    intro z hz
-    have hL : (0 : ℝ) ≤ 1 - z := sub_nonneg.2 hz.2
-    have hend : A z + ((1 - z : ℝ) : ℂ) * (b - a) = B z := by
-      simp only [hAdef, hBdef]
-      push_cast
-      ring
-    have hne : ∀ y ∈ Icc (0 : ℝ) (1 - z), A z + y * (b - a) ≠ 0 := by
-      intro y hy h
-      have := congrArg Complex.im h
-      simp only [hAdef, add_im, mul_im, sub_re, one_re, ofReal_re, sub_im, one_im, ofReal_im,
-        sub_self, zero_mul, add_zero, zero_im] at this
-      have hz0 := mul_nonneg hz.1 hc.le
-      rcases hL.lt_or_eq with h1 | h1
-      · have h2 : 0 < (1 - z - y) * a.im + y * b.im := by
-          rcases hy.1.lt_or_eq with h3 | h3
-          · exact add_pos_of_nonneg_of_pos (mul_nonneg (sub_nonneg.2 hy.2) ha.le) (mul_pos h3 hb)
-          · rw [← h3, sub_zero, zero_mul, add_zero]
-            exact mul_pos h1 ha
-        nlinarith
-      · have h2 : y = 0 := le_antisymm (h1 ▸ hy.2) hy.1
-        have h3 : z = 1 := by linarith
-        rw [h2, h3] at this
-        linarith
-    have e : ∀ y : ℝ, (1 - y - z) * a + y * b + z * c = A z + y * (b - a) := by
-      intro y
-      simp only [hAdef]
-      ring
-    simp only [e]
-    rw [integral_inv_cube_add_mul hL hne, hend]
-    push_cast
-    ring
+  have hne : ∀ d : ℂ, 0 < d.im → ∀ z ∈ Icc (0 : ℝ) 1, (1 - z) * d + z * c ≠ 0 := by
+    intro d hd z hz h
+    have := im_weighted_pos hd hd hc le_rfl hz.1 (by linarith [hz.2])
+    rw [ofReal_zero, sub_zero, zero_mul, add_zero, h, zero_im] at this
+    exact lt_irrefl _ this
+  have hA : ∀ z ∈ Icc (0 : ℝ) 1, A z ≠ 0 := hne a ha
+  have hB : ∀ z ∈ Icc (0 : ℝ) 1, B z ≠ 0 := hne b hb
   have hderiv : ∀ z ∈ uIcc (0 : ℝ) 1,
       HasDerivAt (fun z : ℝ => -(1 - (z : ℂ)) ^ 2 / (A z * B z) / (2 * c))
         ((1 - z) * (A z + B z) / (2 * A z ^ 2 * B z ^ 2)) z := by
@@ -305,7 +316,8 @@ theorem inv_mul_mul_eq_integral_triangle {a b c : ℂ} (ha : 0 < a.im) (hb : 0 <
         = ∫ z in (0 : ℝ)..1, (1 - z) * (A z + B z) / (2 * A z ^ 2 * B z ^ 2) := by
     refine intervalIntegral.integral_congr fun z hz => ?_
     rw [uIcc_of_le zero_le_one] at hz
-    exact inner z hz
+    simp only [hAdef, hBdef]
+    exact integral_inv_cube_weighted ha hb hc hz
   rw [h0, intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont.intervalIntegrable]
   have eA0 : A 0 = a := by simp [hAdef]
   have eB0 : B 0 = b := by simp [hBdef]

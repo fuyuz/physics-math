@@ -1,16 +1,21 @@
 module
 
-public import PhysicsMath.Mathematics.SpinorHarmonics
+public import PhysicsMath.Mathematics.PauliMatrices
+public import PhysicsMath.Mathematics.Radius
 
 /-!
 # The matrices `σ·y`
 
-Algebra of `σ·y` for real vectors `y ∈ ℝ³`, in addition to `SpinorHarmonics.lean`. Pure
-mathematics; no physical assumption is used.
+Algebra of `σ·y` for real vectors `y ∈ ℝ³`. Pure mathematics; no physical assumption is used.
+
+## Main definitions
+- `sigmaDot y`: the matrix `σ·y = y₁σ_x + y₂σ_y + y₃σ_z`
 
 ## Main results
+- `sigmaDot_add`, `sigmaDot_neg`, `sigmaDot_smul`: linearity in `y`
 - `conjTranspose_sigmaDot`: `σ·y` is Hermitian
 - `sigmaDot_mul_self`: `(σ·y)² = |y|²`
+- `sum_normSq_sigmaDot_mulVec`: `|(σ·y) v|² = |y|² |v|²`
 - `sigmaDot_mul_sub`: `[σ·v, σᵢ] = 2i (σ × v)ᵢ`
 - `sum_smul_cross`: `a · i (σ × q) = σ · (i q × a)` for complex `a`, `q`
 -/
@@ -21,15 +26,52 @@ namespace PhysicsMath.Mathematics
 
 open Matrix Complex
 
-theorem conjTranspose_sigmaDot (y : Fin 3 → ℝ) : (sigmaDot y)ᴴ = sigmaDot y := by
-  simp only [sigmaDot, conjTranspose_sum, conjTranspose_smul, conjTranspose_pauliSigma,
-    Complex.star_def, conj_ofReal]
+/-- The matrix `σ·y`. -/
+noncomputable def sigmaDot (y : Fin 3 → ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
+  ∑ i, (y i : ℂ) • pauliSigma i
+
+theorem sigmaDot_add (y z : Fin 3 → ℝ) : sigmaDot (y + z) = sigmaDot y + sigmaDot z := by
+  simp only [sigmaDot, Pi.add_apply, ofReal_add, add_smul, Finset.sum_add_distrib]
+
+theorem sigmaDot_neg (y : Fin 3 → ℝ) : sigmaDot (-y) = -sigmaDot y := by
+  simp only [sigmaDot, Pi.neg_apply, ofReal_neg, neg_smul, Finset.sum_neg_distrib]
+
+theorem sigmaDot_smul (c : ℝ) (y : Fin 3 → ℝ) : sigmaDot (c • y) = (c : ℂ) • sigmaDot y := by
+  simp only [sigmaDot, Finset.smul_sum, smul_smul, Pi.smul_apply, smul_eq_mul, ofReal_mul]
+
+theorem sigmaDot_mulVec (y : Fin 3 → ℝ) (v : Fin 2 → ℂ) :
+    sigmaDot y *ᵥ v = ![(y 0 : ℂ) * v 1 - I * ((y 1 : ℂ) * v 1) + (y 2 : ℂ) * v 0,
+      (y 0 : ℂ) * v 0 + I * ((y 1 : ℂ) * v 0) - (y 2 : ℂ) * v 1] := by
+  funext a
+  fin_cases a <;>
+    simp [sigmaDot, pauliSigma, Matrix.mulVec, dotProduct, Matrix.sum_apply,
+      Fin.sum_univ_three, Fin.sum_univ_two] <;> ring
+
+/-- `(σ·y)² = |y|²`. -/
+theorem sigmaDot_mulVec_sigmaDot (y : Fin 3 → ℝ) (v : Fin 2 → ℂ) :
+    sigmaDot y *ᵥ (sigmaDot y *ᵥ v) = (radiusSq y : ℂ) • v := by
+  rw [sigmaDot_mulVec, sigmaDot_mulVec, radiusSq, Fin.sum_univ_three]
+  funext a
+  fin_cases a <;> simp <;> ring_nf <;> simp only [I_sq] <;> ring
 
 /-- `(σ · y)² = |y|²`, as matrices. -/
 theorem sigmaDot_mul_self (y : Fin 3 → ℝ) :
     sigmaDot y * sigmaDot y = (radiusSq y : ℂ) • 1 := by
   refine Matrix.ext_of_mulVec_single fun i => ?_
   rw [← mulVec_mulVec, sigmaDot_mulVec_sigmaDot, smul_mulVec, one_mulVec]
+
+/-- `|(σ·y) v|² = |y|² |v|²`. -/
+theorem sum_normSq_sigmaDot_mulVec (y : Fin 3 → ℝ) (v : Fin 2 → ℂ) :
+    ∑ a, normSq ((sigmaDot y *ᵥ v) a) = radiusSq y * ∑ a, normSq (v a) := by
+  rw [sigmaDot_mulVec, radiusSq, Fin.sum_univ_three, Fin.sum_univ_two, Fin.sum_univ_two]
+  simp only [cons_val_zero, cons_val_one, cons_val_fin_one, normSq_apply, add_re, add_im,
+    sub_re, sub_im, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im, zero_mul, one_mul,
+    sub_zero, add_zero, zero_sub, zero_add]
+  ring
+
+theorem conjTranspose_sigmaDot (y : Fin 3 → ℝ) : (sigmaDot y)ᴴ = sigmaDot y := by
+  simp only [sigmaDot, conjTranspose_sum, conjTranspose_smul, conjTranspose_pauliSigma,
+    Complex.star_def, conj_ofReal]
 
 /-- `[σ · v, σᵢ] = 2i (σ × v)ᵢ`, with the indices taken cyclically. -/
 theorem sigmaDot_mul_sub (v : Fin 3 → ℝ) (i : Fin 3) :

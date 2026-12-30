@@ -69,8 +69,7 @@ theorem heavy_boson_factor {α m : ℝ} (hα : α ≠ 0) (hm : m ≠ 0) :
       Tendsto (fun M => pauliFormFactor α (206.768 * m) M 0 / pauliFormFactor α m M 0) atTop
         (𝓝 r) := by
   refine ⟨206.768 ^ 2, by norm_num, by norm_num, ?_⟩
-  have h := tendsto_pauliFormFactor_ratio hα (m₁ := 206.768 * m) (m₂ := m)
-    (mul_ne_zero (by norm_num) hm) hm
+  have h := tendsto_pauliFormFactor_ratio (206.768 * m) hα hm
   rwa [mul_div_cancel_right₀ _ hm] at h
 
 end PhysicsMath.ParticlePhysics.RadiativeCorrections

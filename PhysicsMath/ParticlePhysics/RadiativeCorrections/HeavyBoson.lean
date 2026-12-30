@@ -69,9 +69,9 @@ private theorem intervalIntegrable_heavyBosonIntegrand (m M : ℝ) :
     exact (heavyBosonIntegrand_le m M hz.1.le).trans (by linarith [hz.2])
 
 /-- **`a(M)`** as an integral over one Feynman parameter. -/
-theorem pauliFormFactor_zero_eq_integral (α M : ℝ) {m : ℝ} (hm : m ≠ 0) :
+theorem pauliFormFactor_zero_eq_integral (α m M : ℝ) :
     pauliFormFactor α m M 0 = α / (2 * π) * ∫ z in (0 : ℝ)..1, heavyBosonIntegrand m M z := by
-  rw [pauliFormFactor, setIntegral_unitTriangle (integrableOn_pauliFormFactor hm M le_rfl)]
+  rw [pauliFormFactor, setIntegral_unitTriangle (integrableOn_pauliFormFactor m M le_rfl)]
   congr 1
   refine intervalIntegral.integral_congr fun z _ => ?_
   have e : ∀ y : ℝ, 2 * m ^ 2 * z * (1 - z) * (feynmanMass m M 0 y z)⁻¹
@@ -89,7 +89,7 @@ theorem pauliFormFactor_zero_eq_integral (α M : ℝ) {m : ℝ} (hm : m ≠ 0) :
 /-- A heavy boson increases the form factor: `a(M) > 0`. -/
 theorem pauliFormFactor_zero_pos {α m : ℝ} (hα : 0 < α) (hm : m ≠ 0) (M : ℝ) :
     0 < pauliFormFactor α m M 0 := by
-  rw [pauliFormFactor_zero_eq_integral α M hm]
+  rw [pauliFormFactor_zero_eq_integral α m M]
   refine mul_pos (div_pos hα (by positivity)) ?_
   refine intervalIntegral.intervalIntegral_pos_of_pos_on
     (intervalIntegrable_heavyBosonIntegrand m M) (fun z hz => ?_) zero_lt_one
@@ -100,7 +100,7 @@ theorem pauliFormFactor_zero_pos {α m : ℝ} (hα : 0 < α) (hm : m ≠ 0) (M :
 theorem strictAntiOn_pauliFormFactor_zero {α m : ℝ} (hα : 0 < α) (hm : m ≠ 0) :
     StrictAntiOn (fun M => pauliFormFactor α m M 0) (Ici 0) := by
   intro M hM M' _ hlt
-  simp only [pauliFormFactor_zero_eq_integral α _ hm]
+  simp only [pauliFormFactor_zero_eq_integral α m]
   refine mul_lt_mul_of_pos_left (sub_pos.1 ?_) (div_pos hα (by positivity))
   have hi := intervalIntegrable_heavyBosonIntegrand m
   rw [← intervalIntegral.integral_sub (hi M) (hi M')]
@@ -112,7 +112,7 @@ theorem strictAntiOn_pauliFormFactor_zero {α m : ℝ} (hα : 0 < α) (hm : m �
   · exact add_lt_add_right (mul_lt_mul_of_pos_left hsq hz.1) _
 
 /-- **A very heavy boson**: `a(M) M² → α m²/(3π)`. -/
-theorem tendsto_pauliFormFactor_mul_sq (α : ℝ) {m : ℝ} (hm : m ≠ 0) :
+theorem tendsto_pauliFormFactor_mul_sq (α m : ℝ) :
     Tendsto (fun M => pauliFormFactor α m M 0 * M ^ 2) atTop (𝓝 (α * m ^ 2 / (3 * π))) := by
   have h : Tendsto (fun M => ∫ z in (0 : ℝ)..1, heavyBosonIntegrand m M z * M ^ 2) atTop
       (𝓝 (∫ z in (0 : ℝ)..1, 2 * m ^ 2 * (1 - z) ^ 2)) := by
@@ -160,16 +160,16 @@ theorem tendsto_pauliFormFactor_mul_sq (α : ℝ) {m : ℝ} (hm : m ≠ 0) :
     field_simp
   rw [e] at h'
   refine h'.congr fun M => ?_
-  rw [pauliFormFactor_zero_eq_integral α M hm, intervalIntegral.integral_mul_const, mul_assoc]
+  rw [pauliFormFactor_zero_eq_integral α m M, intervalIntegral.integral_mul_const, mul_assoc]
 
 /-- **The heavier the fermion, the more it feels a heavy boson**: the ratio of the changes for two
 fermions of masses `m₁`, `m₂` tends to `(m₁/m₂)²`. -/
-theorem tendsto_pauliFormFactor_ratio {α m₁ m₂ : ℝ} (hα : α ≠ 0) (h₁ : m₁ ≠ 0) (h₂ : m₂ ≠ 0) :
+theorem tendsto_pauliFormFactor_ratio {α m₂ : ℝ} (m₁ : ℝ) (hα : α ≠ 0) (h₂ : m₂ ≠ 0) :
     Tendsto (fun M => pauliFormFactor α m₁ M 0 / pauliFormFactor α m₂ M 0) atTop
       (𝓝 ((m₁ / m₂) ^ 2)) := by
   have hc : α * m₂ ^ 2 / (3 * π) ≠ 0 :=
     div_ne_zero (mul_ne_zero hα (pow_ne_zero 2 h₂)) (by positivity)
-  have h := (tendsto_pauliFormFactor_mul_sq α h₁).div (tendsto_pauliFormFactor_mul_sq α h₂) hc
+  have h := (tendsto_pauliFormFactor_mul_sq α m₁).div (tendsto_pauliFormFactor_mul_sq α m₂) hc
   have e : α * m₁ ^ 2 / (3 * π) / (α * m₂ ^ 2 / (3 * π)) = (m₁ / m₂) ^ 2 := by
     field_simp
   rw [e] at h

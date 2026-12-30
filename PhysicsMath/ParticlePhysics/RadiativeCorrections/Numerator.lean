@@ -21,6 +21,7 @@ integration variable leaves over. Pure Dirac algebra; nothing is assumed about n
 - `vertexMatrix_eq`: `-2 [k̸ γ^μ k̸' + m² γ^μ - 2m (k + k')^μ]`
 - `two_mul_diracBar_gamma`: **Gordon's identity**
   `2m ū' γ^μ u = ū' [(p + p')^μ + i σ^μν q_ν] u`
+- `diracBar_gamma_mul_slash`, `diracBar_slash_mul_gamma`: `p̸'` and `p̸` next to `γ^μ` between spinors
 - `oneLoopAmplitude_loopShift`: the numerator at `k = z p - y q`
 - `oneLoopAmplitude_eq_quadraticNumerator`, `sum_metricSign_mul_vertexQuadratic`: the amplitude as
   a polynomial in `k`, and the trace of its quadratic part
@@ -77,11 +78,6 @@ theorem gamma_mul_slash_add (h : IsClifford γ) (a : FourVector) (μ : Fin 4) :
   congr 2
   linear_combination (2 * a μ) * metricSign_mul_self μ
 
-omit [DecidableEq n] in
-private theorem gammaContract_neg (X : Matrix n n ℂ) :
-    gammaContract γ (-X) = -gammaContract γ X := by
-  rw [← neg_one_smul ℂ X, gammaContract_smul, neg_one_smul]
-
 /-- `γ^ν γ^μ γ_ν = -2 γ^μ`. -/
 theorem gammaContract_gamma (h : IsClifford γ) (μ : Fin 4) :
     gammaContract γ (γ μ) = (-2 : ℂ) • γ μ := by
@@ -130,27 +126,21 @@ theorem vertexMatrix_eq (h : IsClifford γ) (m : ℝ) (q k : FourVector) (μ : F
 
 variable {m : ℝ} {p p' : FourVector} {u u' : n → ℂ}
 
-omit [DecidableEq n] in
-theorem diracBar_add (X Y : Matrix n n ℂ) :
-    diracBar γ u' (X + Y) u = diracBar γ u' X u + diracBar γ u' Y u := by
-  rw [diracBar, diracBar, diracBar, Matrix.mul_add, add_mulVec, dotProduct_add]
+/-- `ū' γ^μ p̸' u = 2p'^μ ū' u - m ū' γ^μ u` for a solution `u'` of `(p̸' - m) u' = 0`. -/
+theorem diracBar_gamma_mul_slash (h : IsGammaFamily γ) (hu' : slash γ p' *ᵥ u' = (m : ℂ) • u')
+    (μ : Fin 4) :
+    diracBar γ u' (γ μ * slash γ p') u
+      = ((2 * p' μ : ℝ) : ℂ) * diracBar γ u' 1 u - m * diracBar γ u' (γ μ) u := by
+  rw [eq_sub_of_add_eq (gamma_mul_slash_add h.toIsClifford p' μ), diracBar_sub, diracBar_smul,
+    diracBar_slash_mul h hu']
 
-omit [DecidableEq n] in
-theorem diracBar_smul (c : ℂ) (X : Matrix n n ℂ) :
-    diracBar γ u' (c • X) u = c * diracBar γ u' X u := by
-  rw [diracBar, diracBar, Matrix.mul_smul, smul_mulVec, dotProduct_smul, smul_eq_mul]
-
-omit [DecidableEq n] in
-theorem diracBar_sub (X Y : Matrix n n ℂ) :
-    diracBar γ u' (X - Y) u = diracBar γ u' X u - diracBar γ u' Y u := by
-  rw [diracBar, diracBar, diracBar, Matrix.mul_sub, sub_mulVec, dotProduct_sub]
-
-omit [DecidableEq n] in
-/-- `ū' X p̸ = m ū' X` for a solution `u` of `(p̸ - m) u = 0`. -/
-private theorem diracBar_mul_slash (hu : slash γ p *ᵥ u = (m : ℂ) • u) (X : Matrix n n ℂ) :
-    diracBar γ u' (X * slash γ p) u = m * diracBar γ u' X u := by
-  rw [diracBar, diracBar, ← Matrix.mul_assoc, ← mulVec_mulVec, hu, mulVec_smul,
-    dotProduct_smul, smul_eq_mul]
+/-- `ū' p̸ γ^μ u = 2p^μ ū' u - m ū' γ^μ u` for a solution `u` of `(p̸ - m) u = 0`. -/
+theorem diracBar_slash_mul_gamma (h : IsGammaFamily γ) (hu : slash γ p *ᵥ u = (m : ℂ) • u)
+    (μ : Fin 4) :
+    diracBar γ u' (slash γ p * γ μ) u
+      = ((2 * p μ : ℝ) : ℂ) * diracBar γ u' 1 u - m * diracBar γ u' (γ μ) u := by
+  rw [eq_sub_of_add_eq' (gamma_mul_slash_add h.toIsClifford p μ), diracBar_sub, diracBar_smul,
+    diracBar_mul_slash hu]
 
 /-- **Gordon's identity**: between solutions of the Dirac equation with the momenta `p` and `p'`,
 `2m ū' γ^μ u = ū' [(p + p')^μ + i σ^μν q_ν] u` with `q = p' - p`. -/
@@ -160,17 +150,10 @@ theorem two_mul_diracBar_gamma (h : IsGammaFamily γ) (hu : slash γ p *ᵥ u = 
       = ((p μ + p' μ : ℝ) : ℂ) * diracBar γ u' 1 u
         + diracBar γ u' (pauliMatrixOf γ (p' - p) μ) u := by
   have hsub : slash γ (p' - p) = slash γ p' - slash γ p := map_sub (slashLinear γ) p' p
-  have h1 : diracBar γ u' (γ μ * slash γ p') u
-      = ((2 * p' μ : ℝ) : ℂ) * diracBar γ u' 1 u - m * diracBar γ u' (γ μ) u := by
-    rw [eq_sub_of_add_eq (gamma_mul_slash_add h.toIsClifford p' μ), diracBar_sub, diracBar_smul,
-      diracBar_slash_mul h hu']
-  have h2 : diracBar γ u' (slash γ p * γ μ) u
-      = ((2 * p μ : ℝ) : ℂ) * diracBar γ u' 1 u - m * diracBar γ u' (γ μ) u := by
-    rw [eq_sub_of_add_eq' (gamma_mul_slash_add h.toIsClifford p μ), diracBar_sub,
-      diracBar_smul, diracBar_mul_slash hu]
   rw [pauliMatrixOf_eq, hsub]
-  simp only [Matrix.mul_sub, Matrix.sub_mul, diracBar_smul, diracBar_sub, h1, h2,
-    diracBar_mul_slash hu, diracBar_slash_mul h hu']
+  simp only [Matrix.mul_sub, Matrix.sub_mul, diracBar_smul, diracBar_sub,
+    diracBar_gamma_mul_slash h hu', diracBar_slash_mul_gamma h hu, diracBar_mul_slash hu,
+    diracBar_slash_mul h hu']
   push_cast
   ring
 
@@ -298,17 +281,13 @@ theorem oneLoopAmplitude_loopShift (h : IsGammaFamily γ) (hu : slash γ p *ᵥ 
     push_cast
     module
   -- the three matrix elements with `q̸`
-  have h1 : diracBar γ u' (γ μ * slash γ p') u = ((2 * p' μ : ℝ) : ℂ) * S - m * V := by
-    rw [eq_sub_of_add_eq (gamma_mul_slash_add c p' μ), diracBar_sub, diracBar_smul,
-      diracBar_slash_mul h hu']
-  have h2 : diracBar γ u' (slash γ p * γ μ) u = ((2 * p μ : ℝ) : ℂ) * S - m * V := by
-    rw [eq_sub_of_add_eq' (gamma_mul_slash_add c p μ), diracBar_sub,
-      diracBar_smul, diracBar_mul_slash hu]
   have A : diracBar γ u' (γ μ * slash γ q) u = ((2 * p' μ : ℝ) : ℂ) * S - 2 * m * V := by
-    rw [hsq, Matrix.mul_sub, diracBar_sub, h1, diracBar_mul_slash hu]
+    rw [hsq, Matrix.mul_sub, diracBar_sub, diracBar_gamma_mul_slash h hu', diracBar_mul_slash hu,
+      ← hS, ← hV]
     ring
   have B : diracBar γ u' (slash γ q * γ μ) u = 2 * m * V - ((2 * p μ : ℝ) : ℂ) * S := by
-    rw [hsq, Matrix.sub_mul, diracBar_sub, diracBar_slash_mul h hu', h2]
+    rw [hsq, Matrix.sub_mul, diracBar_sub, diracBar_slash_mul h hu',
+      diracBar_slash_mul_gamma h hu, ← hS, ← hV]
     ring
   have C : diracBar γ u' (slash γ q * γ μ * slash γ q) u = -(minkowski q q : ℂ) * V := by
     have e : slash γ q * γ μ * slash γ q
@@ -319,7 +298,7 @@ theorem oneLoopAmplitude_loopShift (h : IsGammaFamily γ) (hu : slash γ p *ᵥ 
         c.slash_mul_self, Matrix.mul_smul, Matrix.mul_one]
     have hq0 : diracBar γ u' (slash γ q) u = 0 := by
       have a := diracBar_slash_mul h hu' 1 u
-      have b := diracBar_mul_slash (γ := γ) (u' := u') hu 1
+      have b := diracBar_mul_slash hu u' (1 : Matrix n n ℂ)
       rw [Matrix.mul_one] at a
       rw [Matrix.one_mul] at b
       rw [hsq, diracBar_sub, a, b, sub_self]

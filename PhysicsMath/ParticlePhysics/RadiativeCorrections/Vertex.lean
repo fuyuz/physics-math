@@ -122,8 +122,8 @@ theorem integrable_vertexIntegral_space {γ : Fin 4 → Matrix n n ℂ} (h : IsC
 /-- **The vertex of one loop has two form factors**:
 `V^μ = F₁ ū' γ^μ u + F₂ ū' (i σ^μν q_ν/2m) u`, with the same numbers `F₁`, `F₂` for all `μ`
 and all spinors. -/
-theorem vertexCorrection_eq {γ : Fin 4 → Matrix n n ℂ} (h : IsGammaFamily γ) (e : ℝ) {m : ℝ}
-    (hm : m ≠ 0) (M Λ : ℝ) {ε : ℝ} (hε : 0 < ε) (p p' : Momentum) {u' u : n → ℂ}
+theorem vertexCorrection_eq {γ : Fin 4 → Matrix n n ℂ} (h : IsGammaFamily γ) (e m M Λ : ℝ) {ε : ℝ}
+    (hε : 0 < ε) (p p' : Momentum) {u' u : n → ℂ}
     (hu : slash γ (fourMomentum m p) *ᵥ u = (m : ℂ) • u)
     (hu' : slash γ (fourMomentum m p') *ᵥ u' = (m : ℂ) • u') (μ : Fin 4) :
     vertexCorrection γ e m M Λ ε p p' u' u μ
@@ -140,9 +140,13 @@ theorem vertexCorrection_eq {γ : Fin 4 → Matrix n n ℂ} (h : IsGammaFamily �
   set V := diracBar γ u' (γ μ) u with hV
   set S := diracBar γ u' 1 u with hS
   set G := diracBar γ u' ((2 * (m : ℂ))⁻¹ • pauliMatrixOf γ (P' - P) μ) u with hG
-  have hm' : (m : ℂ) ≠ 0 := ofReal_ne_zero.2 hm
-  have gordon : ((P μ + P' μ : ℝ) : ℂ) * S = 2 * m * (V - G) := by
+  -- Gordon's identity, multiplied by `m` so that it also holds for `m = 0`
+  have gordon : (m : ℂ) * (((P μ + P' μ : ℝ) : ℂ) * S) = m * (2 * m * (V - G)) := by
+    rcases eq_or_ne m 0 with hm | hm
+    · simp only [hm, ofReal_zero, zero_mul]
     have g := two_mul_diracBar_gamma h hu hu' μ
+    have hm' : (m : ℂ) ≠ 0 := ofReal_ne_zero.2 hm
+    congr 1
     rw [hG, diracBar_smul, mul_sub, mul_inv_cancel_left₀ (mul_ne_zero two_ne_zero hm')]
     linear_combination -g
   set d : ℝ × ℝ → ℂ := fun r => regulatedPole m M Λ ε q2 r.1 r.2 with hd
@@ -152,20 +156,12 @@ theorem vertexCorrection_eq {γ : Fin 4 → Matrix n n ℂ} (h : IsGammaFamily �
   -- the term with `q^μ`
   have odd : ∫ r in unitTriangle, (((1 - 2 * r.1 - r.2 : ℝ)) : ℂ)
       * ((((r.2 - 2 : ℝ)) : ℂ) * d r) = 0 := by
-    rw [setIntegral_unitTriangle (hint _ (by fun_prop))]
-    refine (intervalIntegral.integral_congr fun z _ => ?_).trans intervalIntegral.integral_zero
-    have sym : ∀ y : ℝ, d (1 - z - y, z) = d (y, z) := by
-      intro y
-      have : ∀ M' : ℝ, feynmanMass m M' q2 (1 - z - y) z = feynmanMass m M' q2 y z := by
-        intro M'
-        simp only [feynmanMass]
-        ring
-      simp only [hd, regulatedPole, this]
-    have := integral_sub_two_mul_mul_eq_zero (L := 1 - z) (fun y => (((z - 2 : ℝ)) : ℂ) * d (y, z))
-      (fun y => by rw [sym])
-    refine (intervalIntegral.integral_congr fun y _ => ?_).trans this
-    have : (1 - 2 * y - z : ℝ) = 1 - z - 2 * y := by ring
-    simp only [this]
+    refine setIntegral_unitTriangle_odd_eq_zero (hint _ (by fun_prop)) fun y z => ?_
+    have : ∀ M' : ℝ, feynmanMass m M' q2 (1 - z - y) z = feynmanMass m M' q2 y z := by
+      intro M'
+      simp only [feynmanMass]
+      ring
+    simp only [hd, regulatedPole, this]
   set A₁ : ℝ × ℝ → ℂ := fun r =>
     ((((r.1 + r.2) * (1 - r.1) * q2 + (1 - 4 * r.2 + r.2 ^ 2) * m ^ 2 : ℝ)) : ℂ) * d r with hA₁
   set A₂ : ℝ × ℝ → ℂ := fun r => (((2 * m ^ 2 * r.2 * (1 - r.2) : ℝ)) : ℂ) * d r with hA₂
@@ -186,7 +182,7 @@ theorem vertexCorrection_eq {γ : Fin 4 → Matrix n n ℂ} (h : IsGammaFamily �
     rw [hdr, oneLoopAmplitude_loopShift h hu hu', hq2', ← hV, ← hS]
     simp only [hA₁, hA₂, hA₃]
     push_cast at gordon ⊢
-    linear_combination (-2 * (m : ℂ) * r.2 * (r.2 - 1) * d r) * gordon
+    linear_combination (-2 * r.2 * (r.2 - 1) * d r) * gordon
   have value : ∫ r in unitTriangle,
       oneLoopAmplitude γ m u' u (P' - P) μ (loopShift P P' r.1 r.2)
           * (((feynmanMass m M q2 r.1 r.2 : ℂ) - ε * I)⁻¹
