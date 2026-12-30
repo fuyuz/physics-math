@@ -66,7 +66,7 @@ private theorem abs_integral_mul_density_le (hρ : Integrable ρ)
 /-- **Energy**: `∫ρφ = qφ(0) + p·∇φ(0)`, that is `qφ(0) - p·E(0)`, with an error of at most
 `(M/2) s² ∫|ρ|`, where `M` bounds the second derivative of `φ` where the charge is. -/
 theorem abs_externalEnergy_sub_le (hρ : Integrable ρ) (hs : ∀ y, s < radius y → ρ y = 0)
-    (hφ : ContDiff ℝ 2 φ) (hM : 0 ≤ M)
+    (hφ : ContDiff ℝ 2 φ)
     (h : ∀ z, radius z ≤ s → ∀ v, |fderiv ℝ (fderiv ℝ φ) z v v| ≤ M * radius v ^ 2) :
     |externalEnergy ρ φ - (totalCharge ρ * φ 0 - dipoleMoment ρ ⬝ᵥ negGrad φ 0)|
       ≤ M / 2 * s ^ 2 * ∫ y, |ρ y| := by
@@ -92,18 +92,21 @@ theorem abs_externalEnergy_sub_le (hρ : Integrable ρ) (hs : ∀ y, s < radius 
   refine abs_integral_mul_density_le hρ hs fun y hy => ?_
   refine (abs_sub_sub_fderiv_le hφ h hy).trans ?_
   have := radius_nonneg y
+  have hM : 0 ≤ M := by
+    have h1 := (abs_nonneg _).trans (h y hy (Pi.single 0 1))
+    rwa [radius_single 1 zero_le_one, one_pow, mul_one] at h1
   gcongr
 
 /-- **Force**: `F_i = qE_i(0) + (p·∇)E_i(0)` with an error of at most `(M/2) s² ∫|ρ|`, where `M`
 bounds the second derivative of `∂_iφ` where the charge is. -/
 theorem abs_externalForce_sub_le (hρ : Integrable ρ) (hs : ∀ y, s < radius y → ρ y = 0)
-    (hφ : ContDiff ℝ 3 φ) (hM : 0 ≤ M) (i : Fin 3)
+    (hφ : ContDiff ℝ 3 φ) (i : Fin 3)
     (h : ∀ z, radius z ≤ s → ∀ v,
       |fderiv ℝ (fderiv ℝ (partialDeriv i φ)) z v v| ≤ M * radius v ^ 2) :
     |externalForce ρ (negGrad φ) i - (totalCharge ρ * negGrad φ 0 i
         + ∑ j, dipoleMoment ρ j * partialDeriv j (fun y => negGrad φ y i) 0)|
       ≤ M / 2 * s ^ 2 * ∫ y, |ρ y| := by
-  have h' := abs_externalEnergy_sub_le hρ hs (contDiff_partialDeriv (n := 2) (i := i) hφ) hM h
+  have h' := abs_externalEnergy_sub_le hρ hs (contDiff_partialDeriv (n := 2) (i := i) hφ) h
   have e1 : externalForce ρ (negGrad φ) i = -externalEnergy ρ (partialDeriv i φ) := by
     simp only [externalForce, externalEnergy, negGrad, neg_mul, integral_neg]
   have e2 : ∀ j : Fin 3, partialDeriv j (fun y => negGrad φ y i) 0
@@ -145,7 +148,7 @@ theorem externalTorque_uniform (hρ : Integrable ρ) (hs : ∀ y, s < radius y �
 /-- **Torque** in a field that varies: `p × E(0)` with an error of at most `2L s² ∫|ρ|`, if
 `|E_k(y) - E_k(0)| ≤ L |y|` where the charge is. -/
 theorem abs_externalTorque_sub_le (hρ : Integrable ρ) (hs : ∀ y, s < radius y → ρ y = 0)
-    (hs0 : 0 ≤ s) (hE : Continuous E) {L : ℝ} (hL : 0 ≤ L)
+    (hE : Continuous E) {L : ℝ} (hL : 0 ≤ L)
     (h : ∀ y, radius y ≤ s → ∀ k, |E y k - E 0 k| ≤ L * radius y) (i : Fin 3) :
     |externalTorque ρ E i - (dipoleMoment ρ ⨯₃ E 0) i| ≤ 2 * L * s ^ 2 * ∫ y, |ρ y| := by
   have key : ∀ j k : Fin 3,
@@ -165,7 +168,7 @@ theorem abs_externalTorque_sub_le (hρ : Integrable ρ) (hs : ∀ y, s < radius 
       have h1 := (abs_apply_le_radius y a).trans hy
       have h2 := (h y hy c).trans (mul_le_mul_of_nonneg_left hy hL)
       rw [abs_mul]
-      refine (mul_le_mul h1 h2 (abs_nonneg _) hs0).trans_eq ?_
+      refine (mul_le_mul h1 h2 (abs_nonneg _) ((radius_nonneg y).trans hy)).trans_eq ?_
       ring
     refine (abs_sub _ _).trans ((add_le_add (b j k) (b k j)).trans_eq ?_)
     ring

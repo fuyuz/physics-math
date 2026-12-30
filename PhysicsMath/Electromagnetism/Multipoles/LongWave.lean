@@ -257,7 +257,7 @@ private theorem norm_exp_sub_le (θ : ℝ) : ‖cexp (-(I * θ)) - 1 + I * θ‖
 
 /-- **Next order**: `ĵ(ωn) = -iωp - iω μ × n - (ω²/2) M n` up to `((ωR)²/2) ∫|j|`. -/
 theorem norm_sourceTransform_sub_le (h : IsMonochromaticSource ω R ρ j) (hn : n ⬝ᵥ n = 1)
-    (hR : 0 ≤ R) (k : Fin 3) :
+    (k : Fin 3) :
     ‖sourceTransform (fun y => j y k) (ω • n)
         - (-(I * ω) * electricDipole ρ k
           - I * ω * (magneticDipole j ⨯₃ fun i => (n i : ℂ)) k
@@ -290,8 +290,11 @@ theorem norm_sourceTransform_sub_le (h : IsMonochromaticSource ω R ρ j) (hn : 
   rw [e]
   refine norm_le_of_supported h k fun y hy => ?_
   refine (norm_exp_sub_le _).trans ?_
-  have h1 := abs_phase_le hn ω hy
-  rw [← sq_abs (ω * R), abs_mul, abs_of_nonneg hR, ← sq_abs ((ω • n) ⬝ᵥ y)]
+  have h1 : |(ω • n) ⬝ᵥ y| ≤ |ω * R| :=
+    (abs_phase_le hn ω hy).trans (by
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_left (le_abs_self R) (abs_nonneg ω))
+  rw [← sq_abs (ω * R), ← sq_abs ((ω • n) ⬝ᵥ y)]
   gcongr
 
 /-! ### The radiated powers -/
