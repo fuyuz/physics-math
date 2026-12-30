@@ -360,7 +360,7 @@ theorem isCrossSection_compton_iff (h : IsGammaFamily γ) (hcard : Fintype.card 
     (total := fun p : Momentum => particleEnergy 0 p + particleEnergy m (-p))
     (density := fun p => comptonSquareOn m e (Icc c₁ c₂) γ k u u' p (-p)
       / (4 * particleEnergy 0 p * particleEnergy m (-p)))
-    (g := g) (u := w) hw1 hgm hgC hd (by rw [hRs]; exact hG) hR (by rw [hRs]; exact hq0)
+    (g := g) (u := w) hw1 hgm (fun _ => ⟨_, fun r z h0 _ hz => hgC r z h0 hz⟩) hd (by rw [hRs]; exact hG) hR (by rw [hRs]; exact hq0)
     hstates hball
   -- the integral on the energy shell
   have hrq : r₀ ≤ q := by

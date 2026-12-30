@@ -53,12 +53,12 @@ theorem isMovingDecayRate₂_zero_iff {M m₁ m₂ Γ : ℝ} (hM : 0 ≤ M)
 
 /-- **Two particles with an angular distribution**: let the density of states be
 `g(|p|, cos θ)`, where `θ` is the angle between `p` and the unit vector `u`, with `r² |g|`
-bounded, and let the states of total energy at most `E` form the ball of radius `R E`. Then the
+bounded for bounded `r`, and let the states of total energy at most `E` form the ball of radius `R E`. Then the
 rate is `2π R² R' ∫_{-1}^{1} g(R, z) dz / (F (2π)²)`. -/
-theorem isGoldenRate_two_body_angle {F E₀ R' C : ℝ} {total density : Momentum → ℝ}
+theorem isGoldenRate_two_body_angle {F E₀ R' : ℝ} {total density : Momentum → ℝ}
     {g : ℝ → ℝ → ℝ} {R : ℝ → ℝ} {u : Momentum} (hu : ‖u‖ = 1)
     (hg : Measurable (Function.uncurry g))
-    (hC : ∀ r z, 0 < r → z ∈ Icc (-1 : ℝ) 1 → r ^ 2 * |g r z| ≤ C)
+    (hC : ∀ ρ, ∃ C, ∀ r z, 0 < r → r ≤ ρ → z ∈ Icc (-1 : ℝ) 1 → r ^ 2 * |g r z| ≤ C)
     (hd : ∀ p, p ≠ 0 → density p = g ‖p‖ (⟪u, p⟫ / ‖p‖))
     (hG : ContinuousAt (fun r => r ^ 2 * ∫ z in (-1 : ℝ)..1, g r z) (R E₀))
     (hR : HasDerivAt R R' E₀) (hR0 : 0 < R E₀)
@@ -75,10 +75,29 @@ theorem isGoldenRate_two_body_angle {F E₀ R' C : ℝ} {total density : Momentu
       IntervalIntegrable G volume 0 r ∧
       ∫ p in closedBall (0 : Momentum) r, density p = 2 * π * ∫ t in (0 : ℝ)..r, G t := by
     intro r hr
-    have h := closedBall_angle hg hu hr hC
-    refine ⟨h.1.congr_fun_ae (ae_restrict_of_ae (hae.mono fun p hp => hp.symm)), h.2.1, ?_⟩
-    rw [integral_congr_ae (ae_restrict_of_ae hae)]
-    exact h.2.2
+    obtain ⟨C, hC'⟩ := hC r
+    set g' : ℝ → ℝ → ℝ := fun t z => if t ≤ r then g t z else 0 with hg'
+    have hg'm : Measurable (Function.uncurry g') :=
+      Measurable.ite (measurableSet_le measurable_fst measurable_const) hg measurable_const
+    have hb : ∀ t z, 0 < t → z ∈ Icc (-1 : ℝ) 1 → t ^ 2 * |g' t z| ≤ max C 0 := by
+      intro t z ht hz
+      simp only [hg']
+      split_ifs with htr
+      · exact (hC' t z ht htr hz).trans (le_max_left _ _)
+      · rw [abs_zero, mul_zero]
+        exact le_max_right _ _
+    have h := closedBall_angle hg'm hu hr hb
+    have hin : ∀ᵐ p ∂volume.restrict (closedBall (0 : Momentum) r),
+        g' ‖p‖ (⟪u, p⟫ / ‖p‖) = density p := by
+      filter_upwards [ae_restrict_of_ae hae, ae_restrict_mem measurableSet_closedBall] with p hp hpr
+      rw [hp, hg']
+      exact ite_eq_left (mem_closedBall_zero_iff.1 hpr)
+    have hGG : EqOn (fun t => t ^ 2 * ∫ z in (-1 : ℝ)..1, g' t z) G (uIcc 0 r) := by
+      intro t ht
+      rw [uIcc_of_le hr] at ht
+      simp only [hGdef, hg', ite_eq_left ht.2]
+    refine ⟨h.1.congr_fun_ae hin, h.2.1.congr (hGG.mono uIoc_subset_uIcc), ?_⟩
+    rw [← integral_congr_ae hin, h.2.2, intervalIntegral.integral_congr hGG]
   refine ⟨fun E => ?_, ?_⟩
   · obtain ⟨r, hr⟩ := hball E
     exact (hball' (max r 0) (le_max_right _ _)).1.mono_set
