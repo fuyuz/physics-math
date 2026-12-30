@@ -114,7 +114,7 @@ theorem isLinearizedPerturbation_of_family (hρ₀ : ρ₀ ≠ 0) (hP : ContDiff
         have h4 := ((hasDerivAt_partialDeriv_param hU hρ h0 j.succ x).fun_mul (hu (F := fun u y => v u y j) (hvi j) x)).fun_add
           ((hu hρ x).fun_mul (hasDerivAt_partialDeriv_param (F := fun u y => v u y j) hU (hvi j) h0 j.succ x))
         refine (h4.congr_deriv ?_).congr_of_eventuallyEq ?_
-        · simp only [dρ0, dv0, dc0, hv0, hρ0, mul_zero, zero_mul, add_zero, zero_add]
+        · simp only [dρ0, dc0, hv0, hρ0, mul_zero, zero_mul, add_zero, zero_add]
         filter_upwards [hU.mem_nhds h0] with u hu'
         exact partialDeriv_mul (hρd u hu' x) (hsl (F := fun u y => v u y j) (hvi j) u hu' x)
       simp only [spatialDiv]
@@ -135,7 +135,7 @@ theorem isLinearizedPerturbation_of_family (hρ₀ : ρ₀ ≠ 0) (hP : ContDiff
           (Finset.sum_eq_zero fun j _ => ?_)
         rw [dv0, hv0, mul_zero, zero_mul, add_zero]
       refine ((hu hρ x).fun_mul (h1.fun_add h2)).congr_deriv ?_
-      simp only [hρ0, hv0, dv0, dc0, zero_mul, Finset.sum_const_zero, add_zero, mul_zero, zero_add]
+      simp only [hρ0, hv0, dc0, Finset.sum_const_zero, add_zero, mul_zero, zero_add]
     -- the pressure force: `∂_i ρ` vanishes at `u = 0`, so only `P'(ρ₀)` enters
     have hPd : HasDerivAt (fun u => partialDeriv i.succ (fun y => P (ρ u y)) x)
         (deriv P ρ₀ * partialDeriv i.succ (fun y => deriv (fun u => ρ u y) 0) x) 0 := by
