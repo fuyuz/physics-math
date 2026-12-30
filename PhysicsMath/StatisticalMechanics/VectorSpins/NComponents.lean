@@ -44,6 +44,55 @@ open PhysicsMath.StatisticalMechanics.GrandCanonical PhysicsMath.Mathematics
 variable {V B : Type*} [Fintype V] [Fintype B] {N : ℕ} {ν : Measure (Spin N)} {β : ℝ}
   {s t : B → V} {J : B → ℝ} {i j : Fin N}
 
+/-! ### Turning one spin in the plane -/
+
+/-- `(u_i + i u_j) (v_i - i v_j)`: the components of two spins in the plane of the rotation, as
+one complex number. -/
+private noncomputable def planeProduct (i j : Fin N) (u v : Spin N) : ℂ :=
+  ((u i : ℂ) + (u j : ℂ) * Complex.I) * conj ((v i : ℂ) + (v j : ℂ) * Complex.I)
+
+private theorem norm_planeProduct_le_one (hij : i ≠ j) {u v : Spin N} (hu : ‖u‖ = 1)
+    (hv : ‖v‖ = 1) : ‖planeProduct i j u v‖ ≤ 1 := by
+  have h : ∀ w : Spin N, ‖w‖ = 1 → ‖(w i : ℂ) + (w j : ℂ) * Complex.I‖ ≤ 1 := by
+    intro w hw
+    rw [← sq_le_one_iff₀ (norm_nonneg _), Complex.sq_norm, Complex.normSq_add_mul_I,
+      ← one_pow 2, ← hw, EuclideanSpace.real_norm_sq_eq,
+      ← sum_pair (f := fun k => w k ^ 2) hij]
+    exact sum_le_sum_of_subset_of_nonneg (subset_univ _) fun k _ _ => sq_nonneg _
+  rw [planeProduct, norm_mul, RCLike.norm_conj]
+  exact (mul_le_mul (h u hu) (h v hv) (norm_nonneg _) zero_le_one).trans_eq (mul_one 1)
+
+/-- The part of the inner product in the plane is that of two rotators. -/
+private theorem plane_coordinateRotation_eq_cos (hij : i ≠ j) (α α' : ℝ) (u v : Spin N) :
+    coordinateRotation hij α u i * coordinateRotation hij α' v i
+        + coordinateRotation hij α u j * coordinateRotation hij α' v j
+      = ‖planeProduct i j u v‖ * cos (α - α' + Complex.arg (planeProduct i j u v)) := by
+  have hre : (planeProduct i j u v).re = u i * v i + u j * v j := by
+    simp [planeProduct, Complex.mul_re]
+  have him : (planeProduct i j u v).im = -(u i * v j - u j * v i) := by
+    simp [planeProduct, Complex.mul_im]
+    ring
+  rw [plane_coordinateRotation, cos_add, mul_sub ‖planeProduct i j u v‖, mul_left_comm,
+    Complex.norm_mul_cos_arg, mul_left_comm ‖planeProduct i j u v‖, Complex.norm_mul_sin_arg,
+    hre, him]
+  ring
+
+omit [Fintype V] in
+/-- **The Boltzmann factor of turned spins** is that of plane rotators, up to a factor that does
+not depend on the angles. -/
+private theorem exp_neg_spinEnergy_coordinateRotation (hij : i ≠ j) (φ : V → Spin N)
+    (θ : V → ℝ) :
+    exp (-β * spinEnergy s t J fun v => coordinateRotation hij (θ v) (φ v))
+      = exp (∑ b, β * J b * (⟪φ (s b), φ (t b)⟫_ℝ
+          - (φ (s b) i * φ (t b) i + φ (s b) j * φ (t b) j)))
+        * exp (∑ b, β * J b * ‖planeProduct i j (φ (s b)) (φ (t b))‖
+          * cos (θ (s b) - θ (t b) + Complex.arg (planeProduct i j (φ (s b)) (φ (t b))))) := by
+  rw [← exp_add, ← sum_add_distrib, spinEnergy, neg_mul_neg, mul_sum]
+  refine congrArg _ (sum_congr rfl fun b _ => ?_)
+  rw [inner_coordinateRotation, ← plane_coordinateRotation hij,
+    plane_coordinateRotation_eq_cos hij]
+  ring
+
 /-- The inner integral over the angles, for fixed spins of length one. -/
 private theorem abs_integral_rotated_le (hij : i ≠ j) (hβ : 0 ≤ β) (hJ : ∀ b, 0 ≤ J b)
     (a : V → ℝ) (x y : V) {φ : V → Spin N} (hφ : ∀ v, ‖φ v‖ = 1) :
@@ -54,57 +103,27 @@ private theorem abs_integral_rotated_le (hij : i ≠ j) (hβ : 0 ≤ β) (hJ : �
       ≤ exp (-(a x - a y) + β * ∑ b, J b * (cosh (a (s b) - a (t b)) - 1))
         * ∫ θ, exp (-β * spinEnergy s t J fun v => coordinateRotation hij (θ v) (φ v))
           ∂Measure.pi (fun _ : V => periodVolume) := by
-  set ζ : V → ℂ := fun v => (φ v i : ℂ) + (φ v j : ℂ) * Complex.I with hζ
-  have hζ1 : ∀ v, ‖ζ v‖ ≤ 1 := by
-    intro v
-    rw [← sq_le_one_iff₀ (norm_nonneg _), Complex.sq_norm, hζ]
-    dsimp only
-    rw [Complex.normSq_add_mul_I, ← one_pow 2, ← hφ v, EuclideanSpace.real_norm_sq_eq,
-      ← sum_pair (f := fun k => φ v k ^ 2) hij]
-    exact sum_le_sum_of_subset_of_nonneg (subset_univ _) fun k _ _ => sq_nonneg _
-  set z : V → V → ℂ := fun u v => ζ u * conj (ζ v) with hz
-  have hz1 : ∀ u v, ‖z u v‖ ≤ 1 := fun u v => by
-    rw [hz]
-    dsimp only
-    rw [norm_mul, RCLike.norm_conj]
-    exact (mul_le_mul (hζ1 u) (hζ1 v) (norm_nonneg _) zero_le_one).trans_eq (mul_one 1)
-  -- the part of the inner product in the plane is that of two rotators
-  have hplane : ∀ (u v : V) (α α' : ℝ),
-      cos (α - α') * (φ u i * φ v i + φ u j * φ v j)
-          + sin (α - α') * (φ u i * φ v j - φ u j * φ v i)
-        = ‖z u v‖ * cos (α - α' + Complex.arg (z u v)) := by
-    intro u v α α'
-    have hre : (z u v).re = φ u i * φ v i + φ u j * φ v j := by
-      simp [hz, hζ, Complex.mul_re]
-    have him : (z u v).im = -(φ u i * φ v j - φ u j * φ v i) := by
-      simp [hz, hζ, Complex.mul_im]
-      ring
-    rw [cos_add, mul_sub ‖z u v‖, mul_left_comm, Complex.norm_mul_cos_arg, mul_left_comm ‖z u v‖,
-      Complex.norm_mul_sin_arg, hre, him]
-    ring
+  set z : V → V → ℂ := fun u v => planeProduct i j (φ u) (φ v) with hz
+  have hz1 : ∀ u v, ‖z u v‖ ≤ 1 := fun u v => norm_planeProduct_le_one hij (hφ u) (hφ v)
   set J' : B → ℝ := fun b => β * J b * ‖z (s b) (t b)‖ with hJ'
   set δ : B → ℝ := fun b => Complex.arg (z (s b) (t b)) with hδ
-  have hJ'0 : ∀ b, 0 ≤ J' b := fun b => mul_nonneg (mul_nonneg hβ (hJ b)) (norm_nonneg _)
   set C := exp (∑ b, β * J b * (⟪φ (s b), φ (t b)⟫_ℝ
     - (φ (s b) i * φ (t b) i + φ (s b) j * φ (t b) j))) with hC
-  have hweight : ∀ θ : V → ℝ,
-      exp (-β * spinEnergy s t J fun v => coordinateRotation hij (θ v) (φ v))
-        = C * exp (∑ b, J' b * cos (θ (s b) - θ (t b) + δ b)) := by
-    intro θ
-    rw [hC, ← exp_add, ← sum_add_distrib, spinEnergy, neg_mul_neg, mul_sum]
-    refine congrArg _ (sum_congr rfl fun b _ => ?_)
-    rw [inner_coordinateRotation, hplane, hJ', hδ]
-    ring
   have hobs : ∀ θ : V → ℝ,
       coordinateRotation hij (θ x) (φ x) i * coordinateRotation hij (θ y) (φ y) i
           + coordinateRotation hij (θ x) (φ x) j * coordinateRotation hij (θ y) (φ y) j
-        = ‖z x y‖ * cos (θ x - θ y + Complex.arg (z x y)) := fun θ => by
-    rw [plane_coordinateRotation, hplane]
+        = ‖z x y‖ * cos (θ x - θ y + Complex.arg (z x y)) := fun θ =>
+    plane_coordinateRotation_eq_cos hij _ _ _ _
+  have hweight : ∀ θ : V → ℝ,
+      exp (-β * spinEnergy s t J fun v => coordinateRotation hij (θ v) (φ v))
+        = C * exp (∑ b, J' b * cos (θ (s b) - θ (t b) + δ b)) := fun θ =>
+    exp_neg_spinEnergy_coordinateRotation hij φ θ
   simp only [hobs, hweight, mul_mul_mul_comm ‖z x y‖ _ C]
   rw [integral_const_mul, integral_const_mul, abs_mul,
-    abs_of_nonneg (mul_nonneg (norm_nonneg _) (exp_pos _).le : 0 ≤ ‖z x y‖ * C)]
-  have h := abs_integral_cos_mul_rotator_le (s := s) (t := t) (J := J') (δ := δ) hJ'0 a x y
-    (Complex.arg (z x y))
+    abs_of_nonneg (mul_nonneg (norm_nonneg _) (exp_pos _).le : 0 ≤ ‖z x y‖ * C), mul_left_comm]
+  have h := abs_integral_cos_mul_rotator_le (s := s) (t := t) (J := J') (δ := δ)
+    (fun b => mul_nonneg (mul_nonneg hβ (hJ b)) (norm_nonneg _)) a x y (Complex.arg (z x y))
+  -- the couplings of the rotators are at most `β J`
   have hexp : exp (-(a x - a y) + ∑ b, J' b * (cosh (a (s b) - a (t b)) - 1))
       ≤ exp (-(a x - a y) + β * ∑ b, J b * (cosh (a (s b) - a (t b)) - 1)) := by
     rw [exp_le_exp, mul_sum]
@@ -115,12 +134,10 @@ private theorem abs_integral_rotated_le (hij : i ≠ j) (hβ : 0 ≤ β) (hJ : �
       (sub_nonneg.2 (one_le_cosh _))
   have hI : 0 ≤ ∫ θ, exp (∑ b, J' b * cos (θ (s b) - θ (t b) + δ b))
       ∂Measure.pi (fun _ : V => periodVolume) := integral_nonneg fun _ => (exp_pos _).le
-  refine (mul_le_mul_of_nonneg_left (h.trans (mul_le_mul_of_nonneg_right hexp hI))
-    (mul_nonneg (norm_nonneg _) (exp_pos _).le)).trans ?_
-  refine (mul_le_mul_of_nonneg_right
-    (mul_le_of_le_one_left (exp_pos _).le (hz1 x y))
-    (mul_nonneg (exp_pos _).le hI)).trans_eq ?_
-  ring
+  have hC0 : 0 ≤ C := (exp_pos _).le
+  rw [mul_assoc ‖z x y‖]
+  refine (mul_le_of_le_one_left (mul_nonneg hC0 (abs_nonneg _)) (hz1 x y)).trans ?_
+  exact mul_le_mul_of_nonneg_left (h.trans (mul_le_mul_of_nonneg_right hexp hI)) hC0
 
 variable [IsFiniteMeasure ν]
 
@@ -145,11 +162,7 @@ private theorem pow_mul_integral_eq (hij : i ≠ j) (hrot : IsRotationInvariant 
         (isCompact_univ_pi fun _ => isCompact_closedBall _ _)
     obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hcont.continuousOn
     refine .of_bound hcont.aestronglyMeasurable M ?_
-    have h1 : ∀ᵐ θ ∂Θ, ∀ v, θ v ∈ Set.Icc 0 (2 * π) :=
-      ae_all_iff.2 fun v => (Measure.quasiMeasurePreserving_eval
-        (μ := fun _ : V => periodVolume) v).ae
-        ((ae_restrict_mem measurableSet_Ioc).mono fun _ hx => Set.Ioc_subset_Icc_self hx)
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae h1,
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae ae_pi_periodVolume_mem_Icc,
       Measure.quasiMeasurePreserving_snd.ae (ae_norm_eq_one (V := V) hν)] with p hθ hφ
     exact hM p ⟨fun v _ => hθ v, fun v _ => mem_closedBall_zero_iff.2 (hφ v).le⟩
   have hinv : ∀ θ : V → ℝ,
@@ -182,10 +195,8 @@ private theorem abs_spinMean_plane_le [NeZero ν] (hij : i ≠ j) (hrot : IsRota
     exact ((h x i).mul (h y i)).add ((h x j).mul (h y j))
   set T := (periodVolume.real Set.univ) ^ Fintype.card V with hT
   have hT0 : 0 < T := by
-    refine pow_pos ?_ _
-    rw [periodVolume, measureReal_def, Measure.restrict_apply_univ, Real.volume_Ioc, sub_zero,
-      ENNReal.toReal_ofReal two_pi_pos.le]
-    exact two_pi_pos
+    rw [hT, periodVolume_real_univ]
+    exact pow_pos Real.two_pi_pos _
   have h1 := pow_mul_integral_eq (V := V) hij hrot hν (g := fun φ => w φ * P φ) (hwc.mul hPc)
   have h2 := pow_mul_integral_eq (V := V) hij hrot hν hwc
   rw [← hπ, ← hΘ, ← hT] at h1 h2
@@ -201,16 +212,7 @@ private theorem abs_spinMean_plane_le [NeZero ν] (hij : i ≠ j) (hrot : IsRota
         refine hg.comp (continuous_pi fun v => ?_)
         exact continuous_coordinateRotation hij ((continuous_apply v).comp continuous_snd)
           ((continuous_apply v).comp continuous_fst)
-      have hΘK : Θ.restrict (Set.univ.pi fun _ : V => Set.Icc 0 (2 * π)) = Θ := by
-        refine Measure.restrict_eq_self_of_ae_mem ?_
-        have h : ∀ᵐ θ ∂Θ, ∀ v, θ v ∈ Set.Icc 0 (2 * π) :=
-          ae_all_iff.2 fun v => (Measure.quasiMeasurePreserving_eval
-            (μ := fun _ : V => periodVolume) v).ae
-            ((ae_restrict_mem measurableSet_Ioc).mono fun _ hx => Set.Ioc_subset_Icc_self hx)
-        exact h.mono fun θ hθ v _ => hθ v
-      have h := continuous_parametric_integral_of_continuous (μ := Θ) hc
-        (isCompact_univ_pi fun _ : V => isCompact_Icc (a := (0 : ℝ)) (b := 2 * π))
-      rwa [hΘK] at h
+      exact continuous_integral_pi_periodVolume hc
     refine norm_integral_le_of_norm_le (integrable_of_continuous hν
       (continuous_const.mul (hcont hwc))) ?_
     filter_upwards [ae_norm_eq_one (V := V) hν] with φ hφ

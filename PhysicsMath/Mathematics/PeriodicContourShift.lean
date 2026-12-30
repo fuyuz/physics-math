@@ -4,6 +4,8 @@ public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
+public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import PhysicsMath.Mathematics.PiCoordinate
 
 /-!
 # Shifting the contour of periodic entire functions
@@ -13,7 +15,7 @@ integration is moved off the real axis. The same holds for functions of finitely
 that are entire and periodic in each of them. Pure mathematics; no physical assumption is used.
 
 ## Main definitions
-- `periodVolume`: Lebesgue measure on the period `(0, 2π]`
+- `periodVolume`: Lebesgue measure on the period `(0, 2π]`, of mass `2π`
 
 ## Main results
 - `integral_periodic_shift`: one variable
@@ -34,6 +36,21 @@ noncomputable def periodVolume : Measure ℝ := volume.restrict (Ioc 0 (2 * π))
 instance : IsFiniteMeasure periodVolume :=
   ⟨by rw [periodVolume, Measure.restrict_apply_univ]; exact measure_Ioc_lt_top⟩
 
+/-- The mass of the period is `2π`. -/
+theorem periodVolume_real_univ : periodVolume.real univ = 2 * π := by
+  rw [periodVolume, measureReal_def, Measure.restrict_apply_univ, Real.volume_Ioc, sub_zero,
+    ENNReal.toReal_ofReal Real.two_pi_pos.le]
+
+instance : NeZero periodVolume :=
+  ⟨fun h => Real.two_pi_pos.ne (by rw [← periodVolume_real_univ, h, measureReal_zero_apply])⟩
+
+/-- Almost every point of `ℝ^n` with respect to the periods has all coordinates in `[0, 2π]`. -/
+theorem ae_pi_periodVolume_mem_Icc {V : Type*} [Fintype V] :
+    ∀ᵐ θ ∂Measure.pi (fun _ : V => periodVolume), ∀ v, θ v ∈ Icc 0 (2 * π) :=
+  ae_all_iff.2 fun v => (Measure.quasiMeasurePreserving_eval
+    (μ := fun _ : V => periodVolume) v).ae
+    ((ae_restrict_mem measurableSet_Ioc).mono fun _ hx => Ioc_subset_Icc_self hx)
+
 /-- A continuous function on `ℝ^n` is integrable over the periods. -/
 theorem integrable_pi_periodVolume {V E : Type*} [Fintype V] [NormedAddCommGroup E]
     {f : (V → ℝ) → E} (hf : Continuous f) :
@@ -42,12 +59,23 @@ theorem integrable_pi_periodVolume {V E : Type*} [Fintype V] [NormedAddCommGroup
     isCompact_univ_pi fun _ => isCompact_Icc
   obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hf.continuousOn
   refine .of_bound hf.aestronglyMeasurable C ?_
-  have h : ∀ᵐ θ ∂Measure.pi (fun _ : V => periodVolume), ∀ v, θ v ∈ Icc 0 (2 * π) :=
-    ae_all_iff.2 fun v => (Measure.quasiMeasurePreserving_eval
-      (μ := fun _ : V => periodVolume) v).ae
-      ((ae_restrict_mem measurableSet_Ioc).mono fun _ => fun hx => Ioc_subset_Icc_self hx)
-  filter_upwards [h] with θ hθ
+  filter_upwards [ae_pi_periodVolume_mem_Icc] with θ hθ
   exact hC θ fun v _ => hθ v
+
+/-- The integral over the periods of a jointly continuous function depends continuously on the
+parameter. -/
+theorem continuous_integral_pi_periodVolume {V X E : Type*} [Fintype V] [TopologicalSpace X]
+    [FirstCountableTopology X] [LocallyCompactSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : X → (V → ℝ) → E} (hf : Continuous (Function.uncurry f)) :
+    Continuous fun x => ∫ θ, f x θ ∂Measure.pi (fun _ : V => periodVolume) := by
+  have hK : (Measure.pi fun _ : V => periodVolume).restrict
+      (univ.pi fun _ : V => Icc 0 (2 * π)) = Measure.pi fun _ : V => periodVolume :=
+    Measure.restrict_eq_self_of_ae_mem
+      (ae_pi_periodVolume_mem_Icc.mono fun _ hθ v _ => hθ v)
+  have h := continuous_parametric_integral_of_continuous
+    (μ := Measure.pi fun _ : V => periodVolume) hf
+    (isCompact_univ_pi fun _ : V => isCompact_Icc (a := (0 : ℝ)) (b := 2 * π))
+  rwa [hK] at h
 
 /-- **The line of integration of a periodic entire function can be moved.** -/
 theorem integral_periodic_shift {f : ℂ → ℂ} (hf : Differentiable ℂ f)
@@ -66,94 +94,6 @@ theorem integral_periodic_shift {f : ℂ → ℂ} (hf : Differentiable ℂ f)
     ← intervalIntegral.integral_of_le h2]
   exact h.symm
 
-private theorem integral_fin_periodic_shift {n : ℕ} {F : (Fin n → ℂ) → ℂ} (hF : Continuous F)
-    (hd : ∀ v z, Differentiable ℂ fun w => F (Function.update z v w))
-    (hp : ∀ v z, Function.Periodic (fun w => F (Function.update z v w)) (2 * π)) (a : Fin n → ℝ) :
-    ∫ θ, F (fun v => θ v + a v * I) ∂Measure.pi (fun _ => periodVolume)
-      = ∫ θ, F (fun v => θ v) ∂Measure.pi (fun _ => periodVolume) := by
-  induction n with
-  | zero => exact integral_congr_ae (.of_forall fun θ => congrArg F (Subsingleton.elim _ _))
-  | succ n ih =>
-    have hcons : ∀ G : (Fin (n + 1) → ℝ) → ℂ, Continuous G →
-        ∫ θ, G θ ∂Measure.pi (fun _ => periodVolume)
-          = ∫ p : ℝ × (Fin n → ℝ), G (Fin.cons p.1 p.2)
-              ∂periodVolume.prod (Measure.pi fun _ => periodVolume) := by
-      intro G _
-      have h := (measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) => periodVolume) 0).symm
-      rw [← h.integral_comp' G]
-      refine integral_congr_ae (.of_forall fun p => congrArg G ?_)
-      simp [MeasurableEquiv.piFinSuccAbove, Fin.insertNthEquiv, Fin.insertNth_zero']
-    have hcont : ∀ b : Fin (n + 1) → ℝ, Continuous fun p : ℝ × (Fin n → ℝ) =>
-        F (fun v => (Fin.cons p.1 p.2 : Fin (n + 1) → ℝ) v + b v * I) := fun b => by
-      refine hF.comp (continuous_pi fun v => ?_)
-      refine Fin.cases ?_ (fun v => ?_) v
-      · simp only [Fin.cons_zero]
-        fun_prop
-      · simp only [Fin.cons_succ]
-        fun_prop
-    have hint : ∀ b : Fin (n + 1) → ℝ, Integrable (fun p : ℝ × (Fin n → ℝ) =>
-        F (fun v => (Fin.cons p.1 p.2 : Fin (n + 1) → ℝ) v + b v * I))
-        (periodVolume.prod (Measure.pi fun _ => periodVolume)) := fun b => by
-      have h := (measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) => periodVolume) 0).symm
-      have h1 : Integrable (fun θ : Fin (n + 1) → ℝ => F (fun v => θ v + b v * I))
-          (Measure.pi fun _ => periodVolume) :=
-        integrable_pi_periodVolume (hF.comp (by fun_prop))
-      refine (h.integrable_comp_of_integrable h1).congr (.of_forall fun p => ?_)
-      refine congrArg F (funext fun v => ?_)
-      simp [MeasurableEquiv.piFinSuccAbove, Fin.insertNthEquiv, Fin.insertNth_zero']
-    have hbase : ∀ b : Fin (n + 1) → ℝ,
-        ∫ θ, F (fun v => θ v + b v * I) ∂Measure.pi (fun _ => periodVolume)
-          = ∫ p : ℝ × (Fin n → ℝ),
-              F (fun v => (Fin.cons p.1 p.2 : Fin (n + 1) → ℝ) v + b v * I)
-              ∂periodVolume.prod (Measure.pi fun _ => periodVolume) := fun b =>
-      hcons _ (hF.comp (by fun_prop))
-    -- the two forms of a point with the first coordinate apart
-    have hform : ∀ (b : Fin (n + 1) → ℝ) (x : ℝ) (θ : Fin n → ℝ),
-        (fun v => ((Fin.cons x θ : Fin (n + 1) → ℝ) v : ℂ) + b v * I)
-          = Fin.cons ((x : ℂ) + b 0 * I) fun v => (θ v : ℂ) + b v.succ * I := by
-      intro b x θ
-      funext v
-      refine Fin.cases ?_ (fun v => ?_) v <;> simp
-    have h0 : (fun θ : Fin (n + 1) → ℝ => F (fun v => θ v))
-        = fun θ => F (fun v => θ v + ((0 : ℝ) : ℂ) * I) :=
-      funext fun θ => congrArg F (funext fun v => by rw [ofReal_zero, zero_mul, add_zero])
-    rw [h0, hbase a, hbase fun _ => 0, integral_prod _ (hint a),
-      integral_prod _ (hint fun _ => 0)]
-    -- first shift the other variables
-    have h1 : ∀ x : ℝ, ∫ θ, F (fun v => (Fin.cons x θ : Fin (n + 1) → ℝ) v + a v * I)
-          ∂Measure.pi (fun _ => periodVolume)
-        = ∫ θ, F (Fin.cons ((x : ℂ) + a 0 * I) fun v => (θ v : ℂ))
-          ∂Measure.pi (fun _ => periodVolume) := by
-      intro x
-      simp only [hform]
-      refine ih (F := fun z => F (Fin.cons ((x : ℂ) + a 0 * I) z)) (hF.comp (by fun_prop))
-        (fun v z => ?_) (fun v z => ?_) fun v => a v.succ
-      · simpa only [Fin.cons_update] using hd v.succ (Fin.cons ((x : ℂ) + a 0 * I) z)
-      · simpa only [Fin.cons_update] using hp v.succ (Fin.cons ((x : ℂ) + a 0 * I) z)
-    have h2 : ∀ x : ℝ, ∫ θ, F (fun v => (Fin.cons x θ : Fin (n + 1) → ℝ) v + ((0 : ℝ) : ℂ) * I)
-          ∂Measure.pi (fun _ => periodVolume)
-        = ∫ θ, F (Fin.cons (x : ℂ) fun v => (θ v : ℂ)) ∂Measure.pi (fun _ => periodVolume) := by
-      intro x
-      refine integral_congr_ae (.of_forall fun θ => congrArg F ?_)
-      have := hform (fun _ => 0) x θ
-      simpa using this
-    simp only [h1, h2]
-    -- then the first one
-    have hswap : ∀ α : ℝ, Integrable (Function.uncurry fun (x : ℝ) (θ : Fin n → ℝ) =>
-        F (Fin.cons ((x : ℂ) + α * I) fun v => (θ v : ℂ)))
-        (periodVolume.prod (Measure.pi fun _ => periodVolume)) := fun α => by
-      refine (hint (Fin.cons α fun _ => 0)).congr (.of_forall fun p => ?_)
-      simp only [Function.uncurry, hform, Fin.cons_zero, Fin.cons_succ, ofReal_zero, zero_mul,
-        add_zero]
-    have h3 := integral_integral_swap (hswap (a 0))
-    have h4 := integral_integral_swap (hswap 0)
-    simp only [ofReal_zero, zero_mul, add_zero] at h4
-    rw [h3, h4]
-    refine integral_congr_ae (.of_forall fun θ => ?_)
-    have h := integral_periodic_shift (hd 0 (Fin.cons 0 fun v => (θ v : ℂ)))
-      (hp 0 (Fin.cons 0 fun v => (θ v : ℂ))) (a 0)
-    simpa only [Fin.update_cons_zero] using h
-
 /-- **The contour can be moved in every variable**: for a function that is entire and periodic in
 each variable. -/
 theorem integral_pi_periodic_shift {V : Type*} [Fintype V] [DecidableEq V] {F : (V → ℂ) → ℂ}
@@ -161,21 +101,44 @@ theorem integral_pi_periodic_shift {V : Type*} [Fintype V] [DecidableEq V] {F : 
     (hp : ∀ v z, Function.Periodic (fun w => F (Function.update z v w)) (2 * π)) (a : V → ℝ) :
     ∫ θ, F (fun v => θ v + a v * I) ∂Measure.pi (fun _ => periodVolume)
       = ∫ θ, F (fun v => θ v) ∂Measure.pi (fun _ => periodVolume) := by
-  set e := Fintype.equivFin V with he
-  have hmp := measurePreserving_piCongrLeft (fun _ : Fin (Fintype.card V) => periodVolume) e
-  have happ : ∀ (θ : V → ℝ) (v : V),
-      (MeasurableEquiv.piCongrLeft (fun _ => ℝ) e) θ (e v) = θ v := fun θ v =>
-    MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ => ℝ) e θ v
-  have hupd : ∀ (v : Fin (Fintype.card V)) (z : Fin (Fintype.card V) → ℂ) (w : ℂ),
-      (fun u => Function.update z v w (e u))
-        = Function.update (fun u => z (e u)) (e.symm v) w := by
-    intro v z w
-    funext u
-    exact congrFun (Function.update_comp_equiv z e v w) u
-  have h := integral_fin_periodic_shift (F := fun z => F fun u => z (e u))
-    (hF.comp (by fun_prop)) (fun v z => by simpa only [hupd] using hd (e.symm v) _)
-    (fun v z => by simpa only [hupd] using hp (e.symm v) _) fun v => a (e.symm v)
-  rw [← hmp.integral_comp', ← hmp.integral_comp'] at h
-  simpa only [happ, e.symm_apply_apply] using h
+  -- the variables are shifted one after the other
+  suffices h : ∀ s : Finset V,
+      ∫ θ, F (fun v => θ v + (if v ∈ s then a v else 0 : ℝ) * I)
+          ∂Measure.pi (fun _ => periodVolume)
+        = ∫ θ, F (fun v => θ v) ∂Measure.pi (fun _ => periodVolume) by
+    simpa using h Finset.univ
+  intro s
+  induction s using Finset.induction with
+  | empty => simp
+  | insert v s hv ih =>
+    rw [← ih]
+    set b : V → ℝ := fun u => if u ∈ s then a u else 0 with hb
+    set b' : V → ℝ := fun u => if u ∈ insert v s then a u else 0 with hb'
+    have hint : ∀ c : V → ℝ, Integrable (fun θ : V → ℝ => F fun u => θ u + c u * I)
+        (Measure.pi fun _ => periodVolume) := fun c =>
+      integrable_pi_periodVolume (hF.comp (by fun_prop))
+    -- with the other variables fixed, only the variable `v` moves
+    have hupd : ∀ (c : V → ℝ), (∀ u ≠ v, c u = b u) → ∀ (θ : V → ℝ) (x : ℝ),
+        (fun u => (Function.update θ v x u : ℂ) + c u * I)
+          = Function.update (fun u => (θ u : ℂ) + b u * I) v (x + c v * I) := by
+      intro c hc θ x
+      funext u
+      rcases eq_or_ne u v with rfl | hu
+      · simp
+      · simp [hu, hc u hu]
+    have hline : ∀ θ : V → ℝ,
+        ∫ x, F (fun u => (Function.update θ v x u : ℂ) + b' u * I) ∂periodVolume
+          = ∫ x, F (fun u => (Function.update θ v x u : ℂ) + b u * I) ∂periodVolume := by
+      intro θ
+      have h1 : b' v = a v := by simp [hb']
+      have h0 : b v = 0 := by simp [hb, hv]
+      simp only [hupd b' (fun u hu => by simp [hb, hb', hu]), hupd b (fun _ _ => rfl), h1, h0,
+        ofReal_zero, zero_mul, add_zero]
+      exact integral_periodic_shift (hd v _) (hp v _) (a v)
+    have h := integral_integral_pi_update (μ := fun _ : V => periodVolume) v (hint b')
+    simp only [hline] at h
+    rw [integral_integral_pi_update (μ := fun _ : V => periodVolume) v (hint b),
+      periodVolume_real_univ] at h
+    exact (smul_right_injective ℂ Real.two_pi_pos.ne' h).symm
 
 end PhysicsMath.Mathematics

@@ -86,109 +86,123 @@ private theorem abs_log_succ_sub_le {m n : ℕ} (h : m = n + 1) :
   field_simp
   ring
 
-/-- **The cost of the logarithmic profile** in one and two dimensions grows like the logarithm of
-the distance. -/
-private theorem sum_cosh_profile_le (hd : d ≤ 2) {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1)
-    (x : Site d L) (R : ℕ) (hR : R ≤ L / 2) (a : Site d L → ℝ)
-    (ha : a = fun u => δ * (log (R + 1) - log ((min (torusRadius (u - x)) R : ℕ) + 1))) :
-    ∑ b : Site d L × Fin d, (cosh (a b.1 - a (b.1 + step b.2)) - 1)
-      ≤ 8 * δ ^ 2 + 64 * δ ^ 2 * log (R + 1) := by
-  set f : ℕ → ℝ := fun n => if n ≤ R then 4 * δ ^ 2 / ((n : ℝ) + 1) ^ 2 else 0 with hf
+/-- The logarithmic profile cut off at `R` changes between radii `r`, `r'` that differ by at most
+one by at most `1`, by at most `2/(r+1)` inside the cutoff, and not at all outside. -/
+private theorem abs_log_min_sub_le {r r' : ℕ} (R : ℕ) (h1 : r' ≤ r + 1) (h2 : r ≤ r' + 1) :
+    |log ((min r' R : ℕ) + 1) - log ((min r R : ℕ) + 1)| ≤ 1 ∧
+      |log ((min r' R : ℕ) + 1) - log ((min r R : ℕ) + 1)|
+        ≤ if r ≤ R then 2 / ((r : ℝ) + 1) else 0 := by
+  rcases eq_or_ne (min r R) (min r' R) with h | h
+  · rw [h, sub_self, abs_zero]
+    exact ⟨zero_le_one, by split_ifs <;> positivity⟩
+  have hrR : r ≤ R := by omega
+  set n := min (min r R) (min r' R) with hn
+  have hlog : |log ((min r' R : ℕ) + 1) - log ((min r R : ℕ) + 1)| ≤ ((n : ℝ) + 1)⁻¹ := by
+    rcases Nat.lt_or_ge (min r R) (min r' R) with h3 | h3
+    · rw [show n = min r R by omega]
+      exact abs_log_succ_sub_le (by omega)
+    · rw [show n = min r' R by omega, abs_sub_comm]
+      exact abs_log_succ_sub_le (by omega)
+  refine ⟨hlog.trans (inv_le_one_of_one_le₀ (le_add_of_nonneg_left (Nat.cast_nonneg _))), ?_⟩
+  rw [ite_eq_left hrR]
+  refine hlog.trans ?_
+  rw [inv_eq_one_div, div_le_div_iff₀ (by positivity) (by positivity), one_mul]
+  have : r + 1 ≤ 2 * (n + 1) := by omega
+  exact_mod_cast this
+
+/-- In one and two dimensions there are at most `8n` points of radius `n ≥ 1`. -/
+private theorem shell_le_eight_mul (hd : d ≤ 2) {n : ℕ} (hn : 1 ≤ n) :
+    (2 * n + 1) ^ d - (2 * n - 1) ^ d ≤ 8 * n := by
+  interval_cases d
+  · simp
+  · rw [pow_one, pow_one]
+    omega
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+    rw [show 2 * (m + 1) - 1 = 2 * m + 1 by omega,
+      show (2 * (m + 1) + 1) ^ 2 = (2 * m + 1) ^ 2 + 8 * (m + 1) by ring,
+      Nat.add_sub_cancel_left]
+
+/-- In one and two dimensions the sum of `1/(|u - x| + 1)²` over a ball of radius `R` grows at most
+like `log R`. -/
+private theorem sum_inv_sq_torusRadius_le (hd : d ≤ 2) (x : Site d L) (R : ℕ) :
+    ∑ u : Site d L, (if torusRadius (u - x) ≤ R then (((torusRadius (u - x) : ℝ) + 1) ^ 2)⁻¹
+      else 0) ≤ 1 + 8 * log (R + 1) := by
+  set f : ℕ → ℝ := fun n => if n ≤ R then (((n : ℝ) + 1) ^ 2)⁻¹ else 0 with hf
   have hf0 : ∀ n, 0 ≤ f n := fun n => by
     rw [hf]
     dsimp only
     split_ifs <;> positivity
-  have hbond : ∀ (u : Site d L) (i : Fin d),
-      cosh (a u - a (u + step i)) - 1 ≤ f (torusRadius (u - x)) := by
-    intro u i
-    set r := torusRadius (u - x) with hr
-    set r' := torusRadius (u + step i - x) with hr'
-    have hstep : u + step i - x = u - x + Pi.single i 1 := add_sub_right_comm _ _ _
-    have h1 : r' ≤ r + 1 := by rw [hr', hstep]; exact torusRadius_add_single_le _ _
-    have h2 : r ≤ r' + 1 := by rw [hr', hstep]; exact torusRadius_le_add_single _ _
-    have hdiff : a u - a (u + step i)
-        = δ * (log ((min r' R : ℕ) + 1) - log ((min r R : ℕ) + 1)) := by
-      rw [ha]
-      dsimp only
-      rw [← hr, ← hr']
-      ring
-    rcases eq_or_ne (min r R) (min r' R) with h | h
-    · rw [hdiff, h, sub_self, mul_zero, cosh_zero, sub_self]
-      exact hf0 _
-    have hrR : r ≤ R := by omega
-    set n := min (min r R) (min r' R) with hn
-    have hlog : |log ((min r' R : ℕ) + 1) - log ((min r R : ℕ) + 1)| ≤ ((n : ℝ) + 1)⁻¹ := by
-      rcases Nat.lt_or_ge (min r R) (min r' R) with h3 | h3
-      · rw [show n = min r R by omega]
-        exact abs_log_succ_sub_le (by omega)
-      · rw [show n = min r' R by omega, abs_sub_comm]
-        exact abs_log_succ_sub_le (by omega)
-    have hbound : |a u - a (u + step i)| ≤ δ * ((n : ℝ) + 1)⁻¹ := by
-      rw [hdiff, abs_mul, abs_of_nonneg hδ0]
-      exact mul_le_mul_of_nonneg_left hlog hδ0
-    have hinv : ((n : ℝ) + 1)⁻¹ ≤ 1 :=
-      inv_le_one_of_one_le₀ (le_add_of_nonneg_left (Nat.cast_nonneg _))
-    have h1' : |a u - a (u + step i)| ≤ 1 := by
-      refine hbound.trans ((mul_le_mul hδ1 hinv (by positivity) zero_le_one).trans_eq (one_mul _))
-    refine (cosh_sub_one_le_sq h1').trans ?_
-    have h3 : (r : ℝ) + 1 ≤ 2 * ((n : ℝ) + 1) := by
-      have : r + 1 ≤ 2 * (n + 1) := by omega
-      exact_mod_cast this
-    have h4 : ((n : ℝ) + 1)⁻¹ ≤ 2 / ((r : ℝ) + 1) := by
-      rw [inv_eq_one_div, div_le_div_iff₀ (by positivity) (by positivity), one_mul]
-      exact h3
-    have h5 : |a u - a (u + step i)| ≤ δ * (2 / ((r : ℝ) + 1)) :=
-      hbound.trans (mul_le_mul_of_nonneg_left h4 hδ0)
-    rw [← sq_abs]
-    refine (pow_le_pow_left₀ (abs_nonneg _) h5 2).trans_eq ?_
+  rw [Fintype.sum_equiv (Equiv.subRight x) (fun u => f (torusRadius (u - x)))
+    (fun u => f (torusRadius u)) fun u => rfl]
+  refine (sum_torusRadius_le hf0).trans (add_le_add (by simp [hf]) ?_)
+  have hterm : ∀ n ∈ Icc 1 (L / 2), (((2 * n + 1) ^ d - (2 * n - 1) ^ d : ℕ) : ℝ) * f n
+      ≤ if n ≤ R then 8 * ((n : ℝ) + 1)⁻¹ else 0 := by
+    intro n hn
     rw [hf]
     dsimp only
-    rw [ite_eq_left hrR, mul_pow, div_pow]
-    ring
-  have hsum : ∑ u : Site d L, f (torusRadius (u - x)) ≤ 4 * δ ^ 2 + 32 * δ ^ 2 * log (R + 1) := by
-    rw [Fintype.sum_equiv (Equiv.subRight x) (fun u => f (torusRadius (u - x)))
-      (fun u => f (torusRadius u)) fun u => rfl]
-    refine (sum_torusRadius_le hf0).trans (add_le_add ?_ ?_)
-    · simp [hf]
-    have hterm : ∀ n ∈ Icc 1 (L / 2), (((2 * n + 1) ^ d - (2 * n - 1) ^ d : ℕ) : ℝ) * f n
-        ≤ if n ≤ R then 32 * δ ^ 2 * ((n : ℝ) + 1)⁻¹ else 0 := by
-      intro n hn
-      have hn1 : 1 ≤ n := (mem_Icc.1 hn).1
-      rw [hf]
+    split_ifs
+    swap
+    · rw [mul_zero]
+    have hshell : (((2 * n + 1) ^ d - (2 * n - 1) ^ d : ℕ) : ℝ) ≤ 8 * ((n : ℝ) + 1) := by
+      have : (2 * n + 1) ^ d - (2 * n - 1) ^ d ≤ 8 * (n + 1) :=
+        (shell_le_eight_mul hd (mem_Icc.1 hn).1).trans (by omega)
+      exact_mod_cast this
+    refine (mul_le_mul_of_nonneg_right hshell (by positivity)).trans_eq ?_
+    field_simp
+  refine (sum_le_sum hterm).trans ?_
+  rw [← sum_filter, ← mul_sum]
+  refine mul_le_mul_of_nonneg_left ((sum_le_sum_of_subset_of_nonneg (fun n hn => ?_)
+    fun _ _ _ => by positivity).trans (sum_Icc_inv_succ_le_log R)) (by positivity)
+  rw [mem_filter, mem_Icc] at hn
+  exact mem_Icc.2 ⟨hn.1.1, hn.2⟩
+
+/-- **The cost of the logarithmic profile** in one and two dimensions grows like the logarithm of
+the distance. -/
+private theorem sum_cosh_profile_le (hd : d ≤ 2) {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1)
+    (x : Site d L) (R : ℕ) (a : Site d L → ℝ)
+    (ha : a = fun u => δ * (log (R + 1) - log ((min (torusRadius (u - x)) R : ℕ) + 1))) :
+    ∑ b : Site d L × Fin d, (cosh (a b.1 - a (b.1 + step b.2)) - 1)
+      ≤ 8 * δ ^ 2 + 64 * δ ^ 2 * log (R + 1) := by
+  set g : Site d L → ℝ := fun u => if torusRadius (u - x) ≤ R
+    then (((torusRadius (u - x) : ℝ) + 1) ^ 2)⁻¹ else 0 with hg
+  have hbond : ∀ (u : Site d L) (i : Fin d),
+      cosh (a u - a (u + step i)) - 1 ≤ 4 * δ ^ 2 * g u := by
+    intro u i
+    have hstep : u + step i - x = u - x + Pi.single i 1 := add_sub_right_comm _ _ _
+    have h := abs_log_min_sub_le (r := torusRadius (u - x))
+      (r' := torusRadius (u + step i - x)) R
+      (by rw [hstep]; exact torusRadius_add_single_le _ _)
+      (by rw [hstep]; exact torusRadius_le_add_single _ _)
+    have hdiff : a u - a (u + step i)
+        = δ * (log ((min (torusRadius (u + step i - x)) R : ℕ) + 1)
+          - log ((min (torusRadius (u - x)) R : ℕ) + 1)) := by
+      rw [ha]
       dsimp only
-      split_ifs with h
-      swap
-      · rw [mul_zero]
-      have hshell : (2 * n + 1) ^ d - (2 * n - 1) ^ d ≤ 8 * n := by
-        interval_cases d
-        · simp
-        · rw [pow_one, pow_one]
-          omega
-        · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-          rw [show 2 * (m + 1) - 1 = 2 * m + 1 by omega,
-            show (2 * (m + 1) + 1) ^ 2 = (2 * m + 1) ^ 2 + 8 * (m + 1) by ring,
-            Nat.add_sub_cancel_left]
-      have hshell' : (((2 * n + 1) ^ d - (2 * n - 1) ^ d : ℕ) : ℝ) ≤ 8 * ((n : ℝ) + 1) := by
-        have : (2 * n + 1) ^ d - (2 * n - 1) ^ d ≤ 8 * (n + 1) := by omega
-        exact_mod_cast this
-      refine (mul_le_mul_of_nonneg_right hshell' (by positivity)).trans_eq ?_
-      field_simp
       ring
-    refine (sum_le_sum hterm).trans ?_
-    rw [← sum_filter]
-    have hfilter : (Icc 1 (L / 2)).filter (fun n => n ≤ R) = Icc 1 R := by
-      ext n
-      simp only [mem_filter, mem_Icc]
-      omega
-    rw [hfilter, ← mul_sum]
-    exact mul_le_mul_of_nonneg_left (sum_Icc_inv_succ_le_log R) (by positivity)
-  have hlog : 0 ≤ log ((R : ℝ) + 1) := log_nonneg (le_add_of_nonneg_left (Nat.cast_nonneg _))
-  have hpos : 0 ≤ 4 * δ ^ 2 + 32 * δ ^ 2 * log (R + 1) := by positivity
+    have habs : |a u - a (u + step i)| = δ * |log ((min (torusRadius (u + step i - x)) R : ℕ) + 1)
+        - log ((min (torusRadius (u - x)) R : ℕ) + 1)| := by
+      rw [hdiff, abs_mul, abs_of_nonneg hδ0]
+    refine (cosh_sub_one_le_sq (habs.trans_le
+      ((mul_le_mul hδ1 h.1 (abs_nonneg _) zero_le_one).trans_eq (one_mul 1)))).trans ?_
+    rw [← sq_abs, habs]
+    refine (pow_le_pow_left₀ (by positivity)
+      (mul_le_mul_of_nonneg_left h.2 hδ0) 2).trans_eq ?_
+    rw [hg]
+    dsimp only
+    split_ifs
+    · rw [mul_pow, div_pow]
+      ring
+    · ring
   rw [Fintype.sum_prod_type]
   refine (sum_le_sum fun u _ => sum_le_sum fun i _ => hbond u i).trans ?_
   simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_sum]
-  refine (mul_le_mul (show (d : ℝ) ≤ 2 by exact_mod_cast hd) hsum
-    (sum_nonneg fun _ _ => hf0 _) zero_le_two).trans_eq ?_
+  have hsum : ∑ u, g u ≤ 1 + 8 * log (R + 1) := sum_inv_sq_torusRadius_le hd x R
+  have hg0 : 0 ≤ ∑ u, g u := sum_nonneg fun u _ => by
+    rw [hg]
+    dsimp only
+    split_ifs <;> positivity
+  refine (mul_le_mul (show (d : ℝ) ≤ 2 by exact_mod_cast hd)
+    (mul_le_mul_of_nonneg_left hsum (by positivity)) (by positivity) zero_le_two).trans_eq ?_
   ring
 
 variable [IsFiniteMeasure ν] [NeZero ν]
@@ -219,7 +233,7 @@ theorem abs_torusMean_inner_le_rpow (hd : d ≤ 2) (hN : 2 ≤ N) (hrot : IsRota
     simp only [ha, sub_self, torusRadius_zero, Nat.zero_min, Nat.cast_zero, zero_add, log_one,
       sub_zero, ← hR, min_self, sub_self, mul_zero]
   have h := abs_torusMean_inner_le hN hrot hν hβ.le a x y
-  have hsum := sum_cosh_profile_le hd hδ0 hδ1 x R (torusRadius_le_half _) a ha
+  have hsum := sum_cosh_profile_le hd hδ0 hδ1 x R a ha
   refine h.trans ?_
   rw [mul_assoc, rpow_def_of_pos (by positivity), ← exp_add]
   refine mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) (by positivity)

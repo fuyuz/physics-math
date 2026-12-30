@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import PhysicsMath.Mathematics.PeriodicContourShift
@@ -61,6 +62,94 @@ theorem continuous_rotatorEnergy : Continuous (rotatorEnergy s t J δ) := by
   unfold rotatorEnergy
   fun_prop
 
+/-! ### The integrand in complex angles -/
+
+/-- The integrand `exp (i (z_x - z_y + γ) + ∑_b J_b cos (z_{s b} - z_{t b} + δ_b))`, an entire
+function of the angles. -/
+private noncomputable def rotatorIntegrand (s t : B → V) (J δ : B → ℝ) (x y : V) (γ : ℝ)
+    (z : V → ℂ) : ℂ :=
+  Complex.exp (Complex.I * (z x - z y + γ) + ∑ b, (J b : ℂ) * Complex.cos (z (s b) - z (t b) + δ b))
+
+private theorem differentiable_rotatorIntegrand (x y : V) (γ : ℝ) :
+    Differentiable ℂ (rotatorIntegrand s t J δ x y γ) := by
+  unfold rotatorIntegrand
+  fun_prop
+
+omit [Fintype V] in
+/-- The integrand has the period `2π` in every angle. -/
+private theorem rotatorIntegrand_add_int_mul (x y : V) (γ : ℝ) (z : V → ℂ) (n : V → ℤ) :
+    rotatorIntegrand s t J δ x y γ (fun u => z u + n u * (2 * π))
+      = rotatorIntegrand s t J δ x y γ z := by
+  have hcos : ∀ b, Complex.cos (z (s b) + n (s b) * (2 * π)
+        - (z (t b) + n (t b) * (2 * π)) + δ b) = Complex.cos (z (s b) - z (t b) + δ b) := by
+    intro b
+    rw [← Complex.cos_add_int_mul_two_pi (z (s b) - z (t b) + δ b) (n (s b) - n (t b))]
+    congr 1
+    push_cast
+    ring
+  have e : Complex.I * (z x + n x * (2 * π) - (z y + n y * (2 * π)) + γ)
+      = Complex.I * (z x - z y + γ) + (n x - n y : ℤ) * (2 * π * Complex.I) := by
+    push_cast
+    ring
+  unfold rotatorIntegrand
+  simp only [hcos, e]
+  rw [add_right_comm, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+
+omit [Fintype V] in
+/-- On the real angles the real part of the integrand is the observable times the Boltzmann
+factor. -/
+private theorem re_rotatorIntegrand_ofReal (x y : V) (γ : ℝ) (θ : V → ℝ) :
+    (rotatorIntegrand s t J δ x y γ fun v => θ v).re
+      = cos (θ x - θ y + γ) * exp (∑ b, J b * cos (θ (s b) - θ (t b) + δ b)) := by
+  have e : (rotatorIntegrand s t J δ x y γ fun v => θ v)
+      = exp (∑ b, J b * cos (θ (s b) - θ (t b) + δ b))
+        * Complex.exp ((θ x - θ y + γ : ℝ) * Complex.I) := by
+    rw [rotatorIntegrand, Complex.ofReal_exp, ← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  rw [e, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re, mul_comm]
+
+private theorem re_cos_add_mul_I (u α : ℝ) :
+    (Complex.cos (u + α * Complex.I)).re = cos u * cosh α := by
+  rw [Complex.cos_add_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_cosh, ← Complex.ofReal_sin,
+    ← Complex.ofReal_sinh]
+  simp only [Complex.sub_re, Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+    Complex.I_re, Complex.I_im, mul_zero, zero_mul, sub_zero, mul_one, add_zero, sub_self]
+
+private theorem cos_mul_cosh_le (u α : ℝ) : cos u * cosh α ≤ cos u + (cosh α - 1) := by
+  linear_combination mul_nonneg (sub_nonneg.2 (cos_le_one u)) (sub_nonneg.2 (one_le_cosh α))
+
+omit [Fintype V] in
+/-- The modulus of the integrand on the contour shifted by `i a`. -/
+private theorem norm_rotatorIntegrand_shift_le (hJ : ∀ b, 0 ≤ J b) (a : V → ℝ) (x y : V) (γ : ℝ)
+    (θ : V → ℝ) :
+    ‖rotatorIntegrand s t J δ x y γ (fun v => θ v + a v * Complex.I)‖
+      ≤ exp (-(a x - a y) + ∑ b, J b * (cosh (a (s b) - a (t b)) - 1))
+        * exp (∑ b, J b * cos (θ (s b) - θ (t b) + δ b)) := by
+  have hre : (Complex.I * ((θ x + a x * Complex.I) - (θ y + a y * Complex.I) + γ)
+        + ∑ b, (J b : ℂ) * Complex.cos ((θ (s b) + a (s b) * Complex.I)
+          - (θ (t b) + a (t b) * Complex.I) + δ b)).re
+      = -(a x - a y) + ∑ b, J b * (cos (θ (s b) - θ (t b) + δ b)
+        * cosh (a (s b) - a (t b))) := by
+    rw [Complex.add_re, Complex.re_sum]
+    congr 1
+    · simp
+    · refine sum_congr rfl fun b _ => ?_
+      have e : (θ (s b) + a (s b) * Complex.I) - (θ (t b) + a (t b) * Complex.I) + δ b
+          = ((θ (s b) - θ (t b) + δ b : ℝ) : ℂ)
+            + ((a (s b) - a (t b) : ℝ) : ℂ) * Complex.I := by
+        push_cast
+        ring
+      rw [e, Complex.re_ofReal_mul, re_cos_add_mul_I]
+  rw [rotatorIntegrand, Complex.norm_exp, hre, ← exp_add, exp_le_exp, add_assoc,
+    ← sum_add_distrib]
+  refine add_le_add le_rfl (sum_le_sum fun b _ => ?_)
+  rw [← mul_add, add_comm (cosh _ - 1)]
+  exact mul_le_mul_of_nonneg_left (cos_mul_cosh_le _ _) (hJ b)
+
+/-! ### The bound -/
+
 /-- **The shifted contour**: the Boltzmann integral of `cos (θ_x - θ_y + γ)` is bounded by the
 Boltzmann integral of `1` times the factor of McBryan and Spencer. -/
 theorem abs_integral_cos_mul_rotator_le (hJ : ∀ b, 0 ≤ J b) (a : V → ℝ) (x y : V) (γ : ℝ) :
@@ -70,129 +159,33 @@ theorem abs_integral_cos_mul_rotator_le (hJ : ∀ b, 0 ≤ J b) (a : V → ℝ) 
         * ∫ θ, exp (∑ b, J b * cos (θ (s b) - θ (t b) + δ b))
           ∂Measure.pi (fun _ : V => periodVolume) := by
   classical
-  set F : (V → ℂ) → ℂ := fun z => Complex.exp (Complex.I * (z x - z y + γ)
-    + ∑ b, (J b : ℂ) * Complex.cos (z (s b) - z (t b) + δ b)) with hF
-  have hFc : Continuous F := by
-    rw [hF]
-    fun_prop
-  have hupd : ∀ (v u : V) (z : V → ℂ),
-      Differentiable ℂ (fun w => Function.update z v w u) := by
-    intro v u z
-    rcases eq_or_ne u v with rfl | h
-    · simp only [Function.update_self]
-      exact differentiable_id
-    · simp only [Function.update_of_ne h]
-      exact differentiable_const _
-  have hd : ∀ (v : V) (z : V → ℂ), Differentiable ℂ fun w => F (Function.update z v w) := by
-    intro v z
-    have h := fun u => hupd v u z
-    rw [hF]
-    refine Complex.differentiable_exp.comp (Differentiable.add ?_ ?_)
-    · exact ((((h x).sub (h y)).add_const _).const_mul _)
-    · exact Differentiable.fun_sum fun b _ =>
-        (Complex.differentiable_cos.comp (((h (s b)).sub (h (t b))).add_const _)).const_mul _
+  set F := rotatorIntegrand s t J δ x y γ with hF
+  have hFd : Differentiable ℂ F := differentiable_rotatorIntegrand x y γ
+  have hd : ∀ (v : V) (z : V → ℂ), Differentiable ℂ fun w => F (Function.update z v w) :=
+    fun v z => hFd.comp fun w => (hasFDerivAt_update z w).differentiableAt
   have hp : ∀ (v : V) (z : V → ℂ),
       Function.Periodic (fun w => F (Function.update z v w)) (2 * π) := by
     intro v z w
-    have h : ∀ u, ∃ n : ℤ, Function.update z v (w + 2 * π) u
-        = Function.update z v w u + n * (2 * π) := by
-      intro u
+    have h : Function.update z v (w + 2 * π)
+        = fun u => Function.update z v w u + (Pi.single v 1 : V → ℤ) u * (2 * π) := by
+      funext u
       rcases eq_or_ne u v with rfl | h
-      · exact ⟨1, by simp⟩
-      · exact ⟨0, by simp [Function.update_of_ne h]⟩
-    choose n hn using h
-    have hexp : ∀ (m : ℤ), Complex.exp (Complex.I * (m * (2 * π))) = 1 := fun m => by
-      rw [← Complex.exp_int_mul_two_pi_mul_I m]
-      congr 1
-      ring
-    have hcos : ∀ b, Complex.cos (Function.update z v (w + 2 * π) (s b)
-          - Function.update z v (w + 2 * π) (t b) + δ b)
-        = Complex.cos (Function.update z v w (s b) - Function.update z v w (t b) + δ b) := by
-      intro b
-      rw [hn, hn, ← Complex.cos_add_int_mul_two_pi
-        (Function.update z v w (s b) - Function.update z v w (t b) + δ b) (n (s b) - n (t b))]
-      congr 1
-      push_cast
-      ring
-    simp only [hF, hcos]
-    rw [hn x, hn y, Complex.exp_add, Complex.exp_add]
-    congr 1
-    have e : Complex.I * (Function.update z v w x + n x * (2 * π)
-          - (Function.update z v w y + n y * (2 * π)) + γ)
-        = Complex.I * (Function.update z v w x - Function.update z v w y + γ)
-          + Complex.I * (((n x - n y : ℤ) : ℂ) * (2 * π)) := by
-      push_cast
-      ring
-    rw [e, Complex.exp_add, hexp, mul_one]
-  have hshift := integral_pi_periodic_shift hFc hd hp a
-  set π₀ := Measure.pi fun _ : V => periodVolume with hπ
-  set W : (V → ℝ) → ℝ := fun θ => exp (∑ b, J b * cos (θ (s b) - θ (t b) + δ b)) with hW
-  set C := exp (-(a x - a y) + ∑ b, J b * (cosh (a (s b) - a (t b)) - 1)) with hC
-  have hWc : Continuous W := by
-    rw [hW]
-    fun_prop
-  -- the real part of the unshifted integral is the integral with the cosine
-  have hreal : (∫ θ, F (fun v => θ v) ∂π₀).re = ∫ θ, cos (θ x - θ y + γ) * W θ ∂π₀ := by
-    have hint : Integrable (fun θ : V → ℝ => F fun v => θ v) π₀ :=
-      integrable_pi_periodVolume (hFc.comp
-        (continuous_pi fun v => Complex.continuous_ofReal.comp (continuous_apply v)))
+      · simp
+      · simp [h]
+    simp only [h, hF, rotatorIntegrand_add_int_mul]
+  have hint : Integrable (fun θ : V → ℝ => F fun v => θ v)
+      (Measure.pi fun _ : V => periodVolume) :=
+    integrable_pi_periodVolume (hFd.continuous.comp
+      (continuous_pi fun v => Complex.continuous_ofReal.comp (continuous_apply v)))
+  have hreal : (∫ θ, F (fun v => θ v) ∂Measure.pi (fun _ : V => periodVolume)).re
+      = ∫ θ, cos (θ x - θ y + γ) * exp (∑ b, J b * cos (θ (s b) - θ (t b) + δ b))
+        ∂Measure.pi (fun _ : V => periodVolume) := by
     rw [← RCLike.re_to_complex, ← integral_re hint]
-    refine integral_congr_ae (.of_forall fun θ => ?_)
-    have e : F (fun v => θ v) = Complex.exp ((W θ |> log : ℝ) + (θ x - θ y + γ : ℝ) * Complex.I)
-        := by
-      rw [hF, hW]
-      dsimp only
-      rw [log_exp]
-      congr 1
-      push_cast
-      ring
-    dsimp only
-    rw [e, RCLike.re_to_complex, Complex.exp_re]
-    simp only [Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im,
-      Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, mul_zero, mul_one, sub_self,
-      add_zero, zero_add]
-    rw [exp_log (by rw [hW]; exact exp_pos _), mul_comm]
-  -- the modulus of the shifted integrand
-  have hbound : ∀ θ : V → ℝ, ‖F (fun v => θ v + a v * Complex.I)‖ ≤ C * W θ := by
-    intro θ
-    have hcosre : ∀ u α : ℝ, (Complex.cos (u + α * Complex.I)).re = cos u * cosh α := by
-      intro u α
-      rw [Complex.cos_add_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_cosh,
-        ← Complex.ofReal_sin, ← Complex.ofReal_sinh]
-      simp only [Complex.sub_re, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
-        Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_zero, zero_mul, sub_zero,
-        mul_one, add_zero, sub_self]
-    have hre : (Complex.I * ((θ x + a x * Complex.I) - (θ y + a y * Complex.I) + γ)
-          + ∑ b, (J b : ℂ) * Complex.cos ((θ (s b) + a (s b) * Complex.I)
-            - (θ (t b) + a (t b) * Complex.I) + δ b)).re
-        = -(a x - a y) + ∑ b, J b * (cos (θ (s b) - θ (t b) + δ b)
-          * cosh (a (s b) - a (t b))) := by
-      rw [Complex.add_re, Complex.re_sum]
-      congr 1
-      · simp only [Complex.mul_re, Complex.I_re, Complex.I_im, Complex.add_re, Complex.sub_re,
-          Complex.add_im, Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im, Complex.mul_im,
-          zero_mul, one_mul, mul_zero, mul_one, sub_zero, add_zero, zero_add, zero_sub]
-      · refine sum_congr rfl fun b _ => ?_
-        have e : (θ (s b) + a (s b) * Complex.I) - (θ (t b) + a (t b) * Complex.I) + δ b
-            = ((θ (s b) - θ (t b) + δ b : ℝ) : ℂ)
-              + ((a (s b) - a (t b) : ℝ) : ℂ) * Complex.I := by
-          push_cast
-          ring
-        rw [e, Complex.re_ofReal_mul, hcosre]
-    rw [hF]
-    dsimp only
-    rw [Complex.norm_exp, hre, hC, hW]
-    dsimp only
-    rw [← exp_add, exp_le_exp, add_assoc, ← sum_add_distrib]
-    refine add_le_add le_rfl (sum_le_sum fun b _ => ?_)
-    rw [← mul_add]
-    refine mul_le_mul_of_nonneg_left ?_ (hJ b)
-    have h1 := cos_le_one (θ (s b) - θ (t b) + δ b)
-    have h2 := one_le_cosh (a (s b) - a (t b))
-    nlinarith [mul_le_mul_of_nonneg_right h1 (sub_nonneg.2 h2)]
-  rw [← hreal, ← hshift, ← integral_const_mul]
+    exact integral_congr_ae (.of_forall fun θ => re_rotatorIntegrand_ofReal x y γ θ)
+  rw [← hreal, ← integral_pi_periodic_shift hFd.continuous hd hp a, ← integral_const_mul]
   refine (Complex.abs_re_le_norm _).trans (norm_integral_le_of_norm_le
-    (integrable_pi_periodVolume (continuous_const.mul hWc)) (.of_forall hbound))
+    (integrable_pi_periodVolume (by fun_prop))
+    (.of_forall fun θ => norm_rotatorIntegrand_shift_le hJ a x y γ θ))
 
 /-- **McBryan and Spencer**: for every real function `a` on the sites
 `|⟨cos (θ_x - θ_y + γ)⟩| ≤ exp (-(a_x - a_y) + β ∑_b J_b (cosh (a_{s b} - a_{t b}) - 1))`. -/
@@ -200,39 +193,25 @@ theorem abs_rotatorMean_cos_le (hJ : ∀ b, 0 ≤ J b) {β : ℝ} (hβ : 0 ≤ �
     (γ : ℝ) :
     |rotatorMean s t J δ β (fun θ => cos (θ x - θ y + γ))|
       ≤ exp (-(a x - a y) + β * ∑ b, J b * (cosh (a (s b) - a (t b)) - 1)) := by
-  set π₀ := Measure.pi fun _ : V => periodVolume with hπ
   have hW : ∀ θ, exp (-β * rotatorEnergy s t J δ θ)
       = exp (∑ b, β * J b * cos (θ (s b) - θ (t b) + δ b)) := fun θ => by
     rw [rotatorEnergy, neg_mul_neg, mul_sum]
     exact congrArg _ (sum_congr rfl fun _ _ => (mul_assoc _ _ _).symm)
-  have hZ : 0 < statePartitionFunction π₀ (rotatorEnergy s t J δ) β := by
-    have : NeZero π₀ := ⟨fun h => by
-      have h' := congrArg (fun m : Measure (V → ℝ) => m Set.univ) h
-      have hp : periodVolume Set.univ ≠ 0 := by
-        rw [periodVolume, Measure.restrict_apply_univ, Real.volume_Ioc, sub_zero, Ne,
-          ENNReal.ofReal_eq_zero, not_le]
-        positivity
-      simp [hπ, Measure.pi_univ, hp] at h'⟩
-    exact integral_exp_pos (integrable_pi_periodVolume (continuous_exp.comp
-      (continuous_const.mul continuous_rotatorEnergy)))
+  have hZ : 0 < ∫ θ, exp (∑ b, β * J b * cos (θ (s b) - θ (t b) + δ b))
+      ∂Measure.pi (fun _ : V => periodVolume) :=
+    integral_exp_pos (integrable_pi_periodVolume (by fun_prop))
+  have hmean : rotatorMean s t J δ β (fun θ => cos (θ x - θ y + γ))
+      = (∫ θ, cos (θ x - θ y + γ) * exp (∑ b, β * J b * cos (θ (s b) - θ (t b) + δ b))
+          ∂Measure.pi (fun _ : V => periodVolume))
+        / ∫ θ, exp (∑ b, β * J b * cos (θ (s b) - θ (t b) + δ b))
+          ∂Measure.pi (fun _ : V => periodVolume) := by
+    simp only [rotatorMean, expectation, gibbsDensity, statePartitionFunction, hW,
+      div_mul_eq_mul_div, mul_comm (exp _)]
+    exact integral_div _ _
   have h := abs_integral_cos_mul_rotator_le (s := s) (t := t) (J := fun b => β * J b) (δ := δ)
     (fun b => mul_nonneg hβ (hJ b)) a x y γ
-  have hsum : ∑ b, β * J b * (cosh (a (s b) - a (t b)) - 1)
-      = β * ∑ b, J b * (cosh (a (s b) - a (t b)) - 1) := by
-    rw [mul_sum]
-    exact sum_congr rfl fun _ _ => mul_assoc _ _ _
-  rw [hsum, ← hπ] at h
-  have hmean : rotatorMean s t J δ β (fun θ => cos (θ x - θ y + γ))
-      = (∫ θ, cos (θ x - θ y + γ) * exp (∑ b, β * J b * cos (θ (s b) - θ (t b) + δ b)) ∂π₀)
-        / statePartitionFunction π₀ (rotatorEnergy s t J δ) β := by
-    rw [rotatorMean, expectation, ← hπ, ← integral_div]
-    refine integral_congr_ae (.of_forall fun θ => ?_)
-    dsimp only
-    rw [gibbsDensity, hW, div_mul_eq_mul_div, mul_comm]
-  have hZ' : ∫ θ, exp (∑ b, β * J b * cos (θ (s b) - θ (t b) + δ b)) ∂π₀
-      = statePartitionFunction π₀ (rotatorEnergy s t J δ) β :=
-    integral_congr_ae (.of_forall fun θ => (hW θ).symm)
-  rw [hZ'] at h
+  simp only [mul_assoc β, ← mul_sum] at h
+  simp only [mul_assoc β, ← mul_sum] at hZ hmean
   rw [hmean, abs_div, abs_of_pos hZ, div_le_iff₀ hZ]
   exact h
 

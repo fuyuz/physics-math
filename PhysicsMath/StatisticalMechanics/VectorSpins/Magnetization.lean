@@ -1,12 +1,12 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Add
-public import Mathlib.Analysis.Calculus.Deriv.Comp
+public import Mathlib.Analysis.Calculus.Deriv.Shift
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
-public import Mathlib.MeasureTheory.Integral.MeanInequalities
 public import PhysicsMath.Mathematics.LipschitzSubsequence
+public import PhysicsMath.Mathematics.LogConvexLaplace
 public import PhysicsMath.StatisticalMechanics.VectorSpins.LongRangeOrder
 
 /-!
@@ -74,6 +74,19 @@ private theorem continuous_exp_fieldSum (e : Spin N) (b : ℝ) :
     Continuous fun φ : Site d L → Spin N => exp (b * ∑ x, ⟪φ x, e⟫_ℝ) :=
   continuous_exp.comp (continuous_const.mul (continuous_fieldSum e))
 
+/-- There is no unit vector without components. -/
+private theorem pos_of_norm_eq_one (he : ‖e‖ = 1) : 0 < N := by
+  refine Nat.pos_of_ne_zero fun h0 => ?_
+  subst h0
+  rw [Subsingleton.elim e 0, norm_zero] at he
+  exact zero_ne_one he
+
+/-- `∑_x φ_x · e = L^d (M · e)`. -/
+private theorem fieldSum_eq (e : Spin N) (φ : Site d L → Spin N) :
+    ∑ x, ⟪φ x, e⟫_ℝ = (L : ℝ) ^ d * ⟪magnetization φ, e⟫_ℝ := by
+  have hV : (L : ℝ) ^ d ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.2 (NeZero.ne L))
+  rw [magnetization, real_inner_smul_left, sum_inner, mul_inv_cancel_left₀ hV]
+
 private theorem abs_fieldSum_le (he : ‖e‖ = 1) {φ : Site d L → Spin N} (hφ : ∀ x, ‖φ x‖ = 1) :
     |∑ x, ⟪φ x, e⟫_ℝ| ≤ (L : ℝ) ^ d := by
   refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum (g := fun _ => (1 : ℝ)) fun x _ => ?_).trans_eq
@@ -82,23 +95,34 @@ private theorem abs_fieldSum_le (he : ‖e‖ = 1) {φ : Site d L → Spin N} (h
   · rw [sum_const, card_univ, Fintype.card_fun, ZMod.card, Fintype.card_fin, nsmul_eq_mul,
       mul_one, Nat.cast_pow]
 
-variable [IsFiniteMeasure ν] [NeZero ν]
+private theorem abs_inner_magnetization_le_one (he : ‖e‖ = 1) {φ : Site d L → Spin N}
+    (hφ : ∀ x, ‖φ x‖ = 1) : |⟪magnetization φ, e⟫_ℝ| ≤ 1 := by
+  have hV : (0 : ℝ) < (L : ℝ) ^ d := pow_pos (Nat.cast_pos.2 (NeZero.pos L)) d
+  have h := abs_fieldSum_le he hφ
+  rw [fieldSum_eq, abs_mul, abs_of_pos hV] at h
+  exact le_of_mul_le_mul_left (by rwa [mul_one]) hV
+
+variable [IsFiniteMeasure ν]
+
+/-- Both signs of the field give the same expectation value. -/
+private theorem torusMean_exp_fieldSum_neg (hrot : IsRotationInvariant ν) (e : Spin N) (b : ℝ) :
+    torusMean ν β (fun φ : Site d L → Spin N => exp (-b * ∑ x, ⟪φ x, e⟫_ℝ))
+      = torusMean ν β (fun φ : Site d L → Spin N => exp (b * ∑ x, ⟪φ x, e⟫_ℝ)) := by
+  have h := torusMean_comp_isometry (d := d) (L := L) (β := β) hrot (LinearIsometryEquiv.neg ℝ)
+    fun φ => exp (b * ∑ x, ⟪φ x, e⟫_ℝ)
+  simpa only [LinearIsometryEquiv.coe_neg, inner_neg_left, sum_neg_distrib, mul_neg,
+    ← neg_mul] using h
+
+variable [NeZero ν]
 
 private theorem torusMean_exp_fieldSum_pos (hν : ∀ᵐ v ∂ν, ‖v‖ = 1) (b : ℝ) (e : Spin N) :
     0 < torusMean ν β fun φ : Site d L → Spin N => exp (b * ∑ x, ⟪φ x, e⟫_ℝ) := by
   have hE := continuous_torusEnergy (d := d) (L := L) (N := N)
   rw [torusMean, spinMean_eq_div]
   refine div_pos ?_ (statePartitionFunction_pos hν hE)
-  have h : (fun φ : Site d L → Spin N => exp (-β * torusEnergy φ) * exp (b * ∑ x, ⟪φ x, e⟫_ℝ))
-      = fun φ => exp (-β * torusEnergy φ + b * ∑ x, ⟪φ x, e⟫_ℝ) :=
-    funext fun φ => (exp_add _ _).symm
-  rw [h]
-  have : NeZero (Measure.pi fun _ : Site d L => ν) := ⟨fun h => by
-    have := congrArg (fun m : Measure (Site d L → Spin N) => m Set.univ) h
-    simp [Measure.pi_univ, NeZero.ne ν] at this⟩
-  refine integral_exp_pos (integrable_of_continuous hν ?_)
-  exact continuous_exp.comp ((continuous_const.mul hE).add
-    (continuous_const.mul (continuous_fieldSum e)))
+  simp only [← exp_add]
+  exact integral_exp_pos (integrable_of_continuous hν (continuous_exp.comp
+    ((continuous_const.mul hE).add (continuous_const.mul (continuous_fieldSum e)))))
 
 theorem fieldPressure_zero (hν : ∀ᵐ v ∂ν, ‖v‖ = 1) :
     fieldPressure (d := d) L ν β e 0 = 0 := by
@@ -137,54 +161,22 @@ theorem convexOn_fieldPressure (hν : ∀ᵐ v ∂ν, ‖v‖ = 1) (e : Spin N) 
   have hE := continuous_torusEnergy (d := d) (L := L) (N := N)
   refine convexOn_iff_forall_pos.2 ⟨convex_univ, fun x _ y _ a c ha hc hac => ?_⟩
   set π₀ := Measure.pi fun _ : Site d L => ν with hπ
-  set S : (Site d L → Spin N) → ℝ := fun φ => ∑ z, ⟪φ z, e⟫_ℝ with hS
-  set w : (Site d L → Spin N) → ℝ := fun φ => exp (-β * torusEnergy φ) with hw
-  set I : ℝ → ℝ := fun b => ∫ φ, w φ * exp (b * S φ) ∂π₀ with hI
-  have hIpos : ∀ b, 0 < I b := fun b => by
-    have h := torusMean_exp_fieldSum_pos (d := d) (L := L) (β := β) hν b e
-    rw [torusMean, spinMean_eq_div] at h
-    exact (div_pos_iff_of_pos_right (statePartitionFunction_pos hν hE)).1 h
-  have hholder : I (a * x + c * y) ≤ I x ^ a * I y ^ c := by
-    have hpq : (a⁻¹).HolderConjugate c⁻¹ := Real.holderConjugate_iff.2
-      ⟨one_lt_inv₀ ha |>.2 (by linarith), by rw [inv_inv, inv_inv, hac]⟩
-    set f : ℝ → ℝ → (Site d L → Spin N) → ℝ := fun t b φ => (w φ * exp (b * S φ)) ^ t with hf
-    have hwpos : ∀ b φ, 0 < w φ * exp (b * S φ) := fun b φ => mul_pos (exp_pos _) (exp_pos _)
-    have hcont : ∀ b : ℝ, Continuous fun φ => w φ * exp (b * S φ) := fun b =>
-      (continuous_exp.comp (continuous_const.mul hE)).mul (continuous_exp_fieldSum e b)
-    have hmem : ∀ t b : ℝ, 0 < t → MemLp (f t b) (ENNReal.ofReal t⁻¹) π₀ := by
-      intro t b ht
-      have hfc : Continuous (f t b) := (hcont b).rpow_const fun _ => .inr ht.le
-      obtain ⟨C, hC⟩ := (isCompact_univ_pi fun _ : Site d L =>
-        isCompact_closedBall (0 : Spin N) 1).exists_bound_of_continuousOn hfc.continuousOn
-      refine .of_bound hfc.aestronglyMeasurable C ?_
-      filter_upwards [ae_norm_eq_one (V := Site d L) hν] with φ hφ
-      exact hC φ fun z _ => mem_closedBall_zero_iff.2 (hφ z).le
-    have h := integral_mul_le_Lp_mul_Lq_of_nonneg (μ := π₀) hpq
-      (.of_forall fun φ => rpow_nonneg (hwpos x φ).le a)
-      (.of_forall fun φ => rpow_nonneg (hwpos y φ).le c) (hmem a x ha) (hmem c y hc)
-    have hpow : ∀ t b : ℝ, 0 < t → ∫ φ, f t b φ ^ t⁻¹ ∂π₀ = I b := fun t b ht =>
-      integral_congr_ae (.of_forall fun φ => rpow_rpow_inv (hwpos b φ).le ht.ne')
-    have hprod : ∫ φ, f a x φ * f c y φ ∂π₀ = I (a * x + c * y) := by
-      refine integral_congr_ae (.of_forall fun φ => ?_)
-      have hsplit : ∀ t b : ℝ, f t b φ = exp (t * (-β * torusEnergy φ + b * S φ)) := by
-        intro t b
-        rw [hf]
-        dsimp only
-        rw [hw, ← exp_add, ← exp_mul, mul_comm]
-      dsimp only
-      rw [hsplit, hsplit, hw, ← exp_add, ← exp_add]
-      congr 1
-      linear_combination (-β * torusEnergy φ) * hac
-    rw [hprod, hpow a x ha, hpow c y hc, one_div, one_div, inv_inv, inv_inv] at h
-    exact h
-  have hlog := log_le_log (hIpos _) hholder
-  rw [log_mul (rpow_pos_of_pos (hIpos _) _).ne' (rpow_pos_of_pos (hIpos _) _).ne',
-    log_rpow (hIpos _), log_rpow (hIpos _)] at hlog
+  set I : ℝ → ℝ := fun b => ∫ φ, exp (-β * torusEnergy φ + b * ∑ z, ⟪φ z, e⟫_ℝ) ∂π₀ with hI
+  have hint : ∀ b : ℝ, Integrable
+      (fun φ => exp (-β * torusEnergy φ + b * ∑ z, ⟪φ z, e⟫_ℝ)) π₀ := fun b =>
+    integrable_of_continuous hν (continuous_exp.comp
+      ((continuous_const.mul hE).add (continuous_const.mul (continuous_fieldSum e))))
+  have hIpos : ∀ b, 0 < I b := fun b => integral_exp_pos (hint b)
   have hp : ∀ b, fieldPressure (d := d) L ν β e b
       = ((L : ℝ) ^ d)⁻¹ * (log (I b) - log (statePartitionFunction π₀ torusEnergy β)) := by
     intro b
-    rw [fieldPressure, torusMean, spinMean_eq_div, log_div (hIpos b).ne'
-      (statePartitionFunction_pos hν hE).ne']
+    rw [fieldPressure, torusMean, spinMean_eq_div]
+    simp only [← exp_add]
+    rw [log_div (hIpos b).ne' (statePartitionFunction_pos hν hE).ne']
+  have hlog := log_le_log (hIpos _)
+    (integral_exp_add_mul_le_rpow ha hc hac (hint x) (hint y))
+  rw [log_mul (rpow_pos_of_pos (hIpos _) _).ne' (rpow_pos_of_pos (hIpos _) _).ne',
+    log_rpow (hIpos _), log_rpow (hIpos _)] at hlog
   simp only [smul_eq_mul, hp]
   have h := mul_le_mul_of_nonneg_left hlog
     (inv_nonneg.2 (pow_nonneg (Nat.cast_nonneg (α := ℝ) L) d))
@@ -195,13 +187,7 @@ omit [NeZero ν] in
 /-- **The pressure is even** in the field. -/
 theorem fieldPressure_neg (hrot : IsRotationInvariant ν) (b : ℝ) :
     fieldPressure (d := d) L ν β e (-b) = fieldPressure (d := d) L ν β e b := by
-  have h := spinMean_comp_isometry (V := Site d L) (β := β)
-    (s := Prod.fst) (t := fun c : Site d L × Fin d => c.1 + step c.2) (J := fun _ => 1) hrot
-    (LinearIsometryEquiv.neg ℝ) fun φ => exp (b * ∑ x, ⟪φ x, e⟫_ℝ)
-  simp only [LinearIsometryEquiv.coe_neg, inner_neg_left, sum_neg_distrib, mul_neg,
-    ← neg_mul] at h
-  rw [fieldPressure, fieldPressure, torusMean, torusMean]
-  exact congrArg (fun t => ((L : ℝ) ^ d)⁻¹ * log t) h
+  rw [fieldPressure, fieldPressure, torusMean_exp_fieldSum_neg hrot]
 
 /-! ### The second moment along one direction -/
 
@@ -222,8 +208,7 @@ theorem torusMean_sq_inner_magnetization (hν : ∀ᵐ v ∂ν, ‖v‖ = 1) (hr
     set u : Spin N := EuclideanSpace.single j 1 with hu
     set R := (ℝ ∙ (e - u))ᗮ.reflection with hR
     have hRe : R e = u := Submodule.reflection_sub (by rw [he, hu, PiLp.norm_single, norm_one])
-    have h := spinMean_comp_isometry (V := Site d L) (β := β)
-      (s := Prod.fst) (t := fun c : Site d L × Fin d => c.1 + step c.2) (J := fun _ => 1) hrot R
+    have h := torusMean_comp_isometry (d := d) (L := L) (β := β) hrot R
       fun φ => ⟪magnetization φ, u⟫_ℝ ^ 2
     have hM : ∀ φ : Site d L → Spin N, ⟪magnetization (fun x => R (φ x)), u⟫_ℝ
         = ⟪magnetization φ, e⟫_ℝ := fun φ => by
@@ -241,11 +226,7 @@ theorem torusMean_sq_inner_magnetization (hν : ∀ᵐ v ∂ν, ‖v‖ = 1) (hr
     rw [EuclideanSpace.real_norm_sq_eq]
     exact sum_congr rfl fun j _ => by
       rw [EuclideanSpace.inner_single_right, conj_trivial, one_mul]
-  have hN : (N : ℝ) ≠ 0 := by
-    refine Nat.cast_ne_zero.2 fun h0 => ?_
-    subst h0
-    rw [Subsingleton.elim e 0, norm_zero] at he
-    exact zero_ne_one he
+  have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (pos_of_norm_eq_one he).ne'
   rw [eq_div_iff hN, ← hsum, sum_congr rfl fun j _ => (hj j).symm, sum_const, card_univ,
     Fintype.card_fin, nsmul_eq_mul, mul_comm]
 
@@ -269,17 +250,32 @@ theorem le_volume_mul_torusMean_sq_inner_magnetization (hd : 3 ≤ d) (hL : Even
 
 /-! ### The corner of the pressure -/
 
+/-- `e^{tm} (X² - m²) ≤ e^{tX} + e^{-tX}` for `|X| ≤ 1`: below `|X| = m` the left side is negative,
+and above it `e^{tm} ≤ e^{t|X|}`. -/
+private theorem exp_mul_sq_sub_sq_le {t m X : ℝ} (ht : 0 ≤ t) (hX : |X| ≤ 1) :
+    exp (t * m) * (X ^ 2 - m ^ 2) ≤ exp (t * X) + exp (-(t * X)) := by
+  have habs : exp (t * |X|) ≤ exp (t * X) + exp (-(t * X)) := by
+    rcases abs_cases X with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h]
+    · exact le_add_of_nonneg_right (exp_pos _).le
+    · rw [mul_neg]
+      exact le_add_of_nonneg_left (exp_pos _).le
+  refine le_trans ?_ habs
+  rw [← sq_abs X]
+  rcases le_total m |X| with h | h
+  · have h1 : |X| ^ 2 - m ^ 2 ≤ 1 := by
+      linarith [pow_le_one₀ (n := 2) (abs_nonneg X) hX, sq_nonneg m]
+    exact (mul_le_of_le_one_right (exp_pos _).le h1).trans
+      (exp_le_exp.2 (mul_le_mul_of_nonneg_left h ht))
+  · have h1 : |X| ^ 2 - m ^ 2 ≤ 0 := sub_nonpos.2 (pow_le_pow_left₀ (abs_nonneg _) h 2)
+    exact (mul_nonpos_of_nonneg_of_nonpos (exp_pos _).le h1).trans (exp_pos _).le
+
 /-- **The pressure has at least the slope `m = √((1 - N/β)/(2N))`** on both sides, up to
 `c / L^d`. -/
 theorem le_fieldPressure (hd : 3 ≤ d) (hL : Even L) (hν : ∀ᵐ v ∂ν, ‖v‖ = 1)
     (hrot : IsRotationInvariant ν) (he : ‖e‖ = 1) (hN : (N : ℝ) < β) (b : ℝ) :
     √((1 - N / β) / N / 2) * |b| - log (4 / ((1 - N / β) / N)) / (L : ℝ) ^ d
       ≤ fieldPressure (d := d) L ν β e b := by
-  have hN0 : 0 < N := by
-    refine Nat.pos_of_ne_zero fun h0 => ?_
-    subst h0
-    rw [Subsingleton.elim e 0, norm_zero] at he
-    exact zero_ne_one he
+  have hN0 : 0 < N := pos_of_norm_eq_one he
   have hβ : 0 < β := (Nat.cast_nonneg N).trans_lt hN
   set m2 : ℝ := (1 - N / β) / N with hm2
   set m : ℝ := √(m2 / 2) with hm
@@ -292,64 +288,41 @@ theorem le_fieldPressure (hd : 3 ≤ d) (hL : Even L) (hν : ∀ᵐ v ∂ν, ‖
     rwa [abs_neg, fieldPressure_neg hrot] at h
   have hE := continuous_torusEnergy (d := d) (L := L) (N := N)
   set t := b * (L : ℝ) ^ d with ht
-  have ht0 : 0 ≤ t := mul_nonneg hb hV.le
   have hX : Continuous fun φ : Site d L → Spin N => ⟪magnetization φ, e⟫_ℝ :=
     continuous_magnetization.inner continuous_const
+  -- the second moment of the magnetization bounds the exponential moment from below
   have hmean : exp (t * m) * (m2 / 2)
-      ≤ torusMean ν β (fun φ : Site d L → Spin N => exp (b * ∑ x, ⟪φ x, e⟫_ℝ)
-        + exp (-b * ∑ x, ⟪φ x, e⟫_ℝ)) := by
+      ≤ 2 * torusMean ν β (fun φ : Site d L → Spin N => exp (b * ∑ x, ⟪φ x, e⟫_ℝ)) := by
     have h1 : torusMean ν β (fun φ : Site d L → Spin N =>
           exp (t * m) * ⟪magnetization φ, e⟫_ℝ ^ 2 + -(exp (t * m) * m ^ 2))
         ≤ torusMean ν β (fun φ : Site d L → Spin N => exp (b * ∑ x, ⟪φ x, e⟫_ℝ)
           + exp (-b * ∑ x, ⟪φ x, e⟫_ℝ)) := by
       refine spinMean_mono hν hE ((continuous_const.mul (hX.pow 2)).add continuous_const)
         ((continuous_exp_fieldSum e b).add (continuous_exp_fieldSum e (-b))) fun φ hφ => ?_
-      set X := ⟪magnetization φ, e⟫_ℝ with hXdef
-      have hS : ∑ x, ⟪φ x, e⟫_ℝ = (L : ℝ) ^ d * X := by
-        rw [hXdef, magnetization, real_inner_smul_left, sum_inner, mul_inv_cancel_left₀ hV.ne']
-      have hX1 : |X| ≤ 1 := by
-        have h := abs_fieldSum_le he hφ
-        rw [hS, abs_mul, abs_of_pos hV] at h
-        exact le_of_mul_le_mul_left (by rwa [mul_one]) hV
-      have habs : exp (t * |X|) ≤ exp (b * ∑ x, ⟪φ x, e⟫_ℝ) + exp (-b * ∑ x, ⟪φ x, e⟫_ℝ) := by
-        have e1 : b * ∑ x, ⟪φ x, e⟫_ℝ = t * X := by rw [hS, ht, mul_assoc]
-        rw [neg_mul, e1]
-        rcases abs_cases X with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h]
-        · exact le_add_of_nonneg_right (exp_pos _).le
-        · rw [mul_neg]
-          exact le_add_of_nonneg_left (exp_pos _).le
-      refine le_trans ?_ habs
-      rw [← mul_neg, ← mul_add, ← sub_eq_add_neg, ← sq_abs X]
-      rcases le_total m |X| with h | h
-      · have h1 : |X| ^ 2 - m ^ 2 ≤ 1 := by
-          linarith [pow_le_one₀ (n := 2) (abs_nonneg X) hX1, sq_nonneg m]
-        exact (mul_le_of_le_one_right (exp_pos _).le h1).trans
-          (exp_le_exp.2 (mul_le_mul_of_nonneg_left h ht0))
-      · have h1 : |X| ^ 2 - m ^ 2 ≤ 0 :=
-          sub_nonpos.2 (pow_le_pow_left₀ (abs_nonneg _) h 2)
-        exact (mul_nonpos_of_nonneg_of_nonpos (exp_pos _).le h1).trans (exp_pos _).le
-    refine le_trans ?_ h1
-    rw [torusMean, spinMean_add hν hE (f := fun φ : Site d L → Spin N =>
-      exp (t * m) * ⟪magnetization φ, e⟫_ℝ ^ 2) (continuous_const.mul (hX.pow 2))
-      continuous_const, spinMean_const_mul, spinMean_const hν hE, ← torusMean, ← mul_neg,
-      ← mul_add]
-    refine mul_le_mul_of_nonneg_left ?_ (exp_pos _).le
+      have h := exp_mul_sq_sub_sq_le (m := m) (mul_nonneg hb hV.le)
+        (abs_inner_magnetization_le_one he hφ)
+      rw [← ht] at h
+      rwa [← mul_neg, ← mul_add, ← sub_eq_add_neg, neg_mul, fieldSum_eq, ← mul_assoc, ← ht]
+    have h2 : torusMean ν β (fun φ : Site d L → Spin N => exp (b * ∑ x, ⟪φ x, e⟫_ℝ)
+          + exp (-b * ∑ x, ⟪φ x, e⟫_ℝ))
+        = 2 * torusMean ν β (fun φ : Site d L → Spin N => exp (b * ∑ x, ⟪φ x, e⟫_ℝ)) := by
+      rw [torusMean, spinMean_add hν hE (continuous_exp_fieldSum e b)
+        (continuous_exp_fieldSum e (-b)), ← torusMean, ← torusMean,
+        torusMean_exp_fieldSum_neg hrot, two_mul]
+    have h3 : torusMean ν β (fun φ : Site d L → Spin N =>
+          exp (t * m) * ⟪magnetization φ, e⟫_ℝ ^ 2 + -(exp (t * m) * m ^ 2))
+        = exp (t * m)
+          * (torusMean ν β (fun φ : Site d L → Spin N => ⟪magnetization φ, e⟫_ℝ ^ 2)
+            - m ^ 2) := by
+      rw [torusMean, spinMean_add hν hE (f := fun φ : Site d L → Spin N =>
+        exp (t * m) * ⟪magnetization φ, e⟫_ℝ ^ 2) (continuous_const.mul (hX.pow 2))
+        continuous_const, spinMean_const_mul, spinMean_const hν hE, ← torusMean, ← mul_neg,
+        ← mul_add, ← sub_eq_add_neg]
+    rw [h2, h3] at h1
+    refine le_trans (mul_le_mul_of_nonneg_left ?_ (exp_pos _).le) h1
     have h := le_torusMean_sq_inner_magnetization (L := L) hd hL hν hrot he hβ
     rw [← hm2] at h
     linarith
-  -- both signs of the field give the same
-  have hboth : torusMean ν β (fun φ : Site d L → Spin N => exp (b * ∑ x, ⟪φ x, e⟫_ℝ)
-        + exp (-b * ∑ x, ⟪φ x, e⟫_ℝ))
-      = 2 * torusMean ν β (fun φ : Site d L → Spin N => exp (b * ∑ x, ⟪φ x, e⟫_ℝ)) := by
-    have h := spinMean_comp_isometry (V := Site d L) (β := β)
-      (s := Prod.fst) (t := fun c : Site d L × Fin d => c.1 + step c.2) (J := fun _ => 1) hrot
-      (LinearIsometryEquiv.neg ℝ) fun φ => exp (b * ∑ x, ⟪φ x, e⟫_ℝ)
-    simp only [LinearIsometryEquiv.coe_neg, inner_neg_left, sum_neg_distrib, mul_neg,
-      ← neg_mul] at h
-    rw [torusMean, torusMean, spinMean_add hν hE (continuous_exp_fieldSum e b)
-      (continuous_exp_fieldSum e (-b)), two_mul]
-    exact congrArg _ h
-  rw [hboth] at hmean
   have hpos := torusMean_exp_fieldSum_pos (d := d) (L := L) (β := β) hν b e
   have hlog := log_le_log (by positivity) hmean
   rw [log_mul (exp_pos _).ne' (by positivity), log_exp, log_mul two_ne_zero hpos.ne'] at hlog
@@ -375,11 +348,7 @@ theorem corner_of_tendsto_fieldPressure (hd : 3 ≤ d) (hν : ∀ᵐ v ∂ν, �
     (hp : ∀ b, Tendsto (fun n => fieldPressure (d := d) (L n) ν β e b) atTop (𝓝 (p b))) :
     ConvexOn ℝ Set.univ p ∧ (∀ b, p (-b) = p b) ∧ p 0 = 0
       ∧ (∀ b, √((1 - N / β) / N / 2) * |b| ≤ p b) ∧ ¬ DifferentiableAt ℝ p 0 := by
-  have hN0 : 0 < N := by
-    refine Nat.pos_of_ne_zero fun h0 => ?_
-    subst h0
-    rw [Subsingleton.elim e 0, norm_zero] at he
-    exact zero_ne_one he
+  have hN0 : 0 < N := pos_of_norm_eq_one he
   have hβ : 0 < β := (Nat.cast_nonneg N).trans_lt hN
   set m : ℝ := √((1 - N / β) / N / 2) with hm
   have hmpos : 0 < m := sqrt_pos.2 (half_pos
@@ -404,12 +373,8 @@ theorem corner_of_tendsto_fieldPressure (hd : 3 ≤ d) (hν : ∀ᵐ v ∂ν, �
   -- an even function has derivative zero at `0`, against the slope `m`
   have hder := hdiff.hasDerivAt
   have hzero : deriv p 0 = 0 := by
-    have h1 : HasDerivAt (fun b => p (-b)) (-deriv p 0) 0 := by
-      have h := HasDerivAt.comp (h₂ := p) (h := Neg.neg) (0 : ℝ) (h₂' := deriv p 0)
-        (by rw [neg_zero]; exact hder) (hasDerivAt_neg 0)
-      rwa [mul_neg_one] at h
-    simp only [heven] at h1
-    have := hder.unique h1
+    have h := deriv_comp_neg (f := p) (x := 0)
+    simp only [heven, neg_zero] at h
     linarith
   rw [hzero] at hder
   have hslope := hder.tendsto_slope_zero_right

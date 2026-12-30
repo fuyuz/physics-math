@@ -5,6 +5,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import PhysicsMath.CondensedMatter.LatticeVibrations.Basic
+public import PhysicsMath.Mathematics.PiCoordinate
 public import PhysicsMath.StatisticalMechanics.GrandCanonical.Density
 
 /-!
@@ -91,9 +92,6 @@ theorem integrable_of_continuous (hν : ∀ᵐ v ∂ν, ‖v‖ = 1) (hf : Conti
 /-- The partition function is positive. -/
 theorem statePartitionFunction_pos [NeZero ν] (hν : ∀ᵐ v ∂ν, ‖v‖ = 1) (hH : Continuous H) :
     0 < statePartitionFunction (Measure.pi fun _ : V => ν) H β := by
-  have : NeZero (Measure.pi fun _ : V => ν) := ⟨fun h => by
-    have := congrArg (fun m : Measure (V → Spin N) => m Set.univ) h
-    simp [Measure.pi_univ, NeZero.ne ν] at this⟩
   exact integral_exp_pos (integrable_of_continuous hν (by fun_prop))
 
 omit [IsFiniteMeasure ν] in
@@ -201,6 +199,13 @@ theorem continuous_magnetization :
     Continuous (magnetization : (Site d L → Spin N) → Spin N) := by
   unfold magnetization
   fun_prop
+
+/-- **Rotation symmetry** of the state on the torus. -/
+theorem torusMean_comp_isometry (hrot : IsRotationInvariant ν) (R : Spin N ≃ₗᵢ[ℝ] Spin N)
+    (f : (Site d L → Spin N) → ℝ) :
+    torusMean ν β (fun φ => f fun x => R (φ x)) = torusMean ν β f :=
+  spinMean_comp_isometry (V := Site d L) (s := Prod.fst)
+    (t := fun b : Site d L × Fin d => b.1 + step b.2) (J := fun _ => 1) hrot R f
 
 /-- **Translation invariance** of the state on the torus. -/
 theorem torusMean_translate (a : Site d L) (f : (Site d L → Spin N) → ℝ) :
