@@ -180,6 +180,22 @@ theorem matrixAntiunitary_commute_iff (A : Matrix n n ℂ) :
     ext1
     rw [(key x).1, (key x).2, h]
 
+/-- A unitary `W` with `W W̄ = -1` is antisymmetric. -/
+theorem transpose_eq_neg_of_sq_neg (hu : Wᴴ * W = 1)
+    (hsq : W * W.map (starRingEnd ℂ) = -1) : Wᵀ = -W := by
+  have h1 : W.map (starRingEnd ℂ) * Wᵀ = 1 := by
+    have h := congrArg (fun M => M.map (starRingEnd ℂ)) hu
+    simp only [Matrix.map_mul, Matrix.map_one _ (map_zero _) (map_one _)] at h
+    have e : Wᴴ.map (starRingEnd ℂ) = Wᵀ := by
+      ext i j
+      simp
+    rw [e] at h
+    exact mul_eq_one_comm.1 h
+  have h := congrArg (· * Wᵀ) hsq
+  simp only [Matrix.mul_assoc, h1, Matrix.mul_one, Matrix.neg_mul, Matrix.one_mul] at h
+  calc Wᵀ = -(-Wᵀ) := (neg_neg _).symm
+    _ = -W := by rw [← h]
+
 /-- **An idempotent that commutes with `Θ`** has an even trace: its range consists of pairs. -/
 theorem exists_trace_eq_two_mul_of_idempotent {E : Matrix n n ℂ} (hW : Wᴴ * W = 1)
     (hsq : W * W.map (starRingEnd ℂ) = -1) (hE : E * E = E)

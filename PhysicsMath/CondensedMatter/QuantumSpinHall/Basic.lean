@@ -300,14 +300,10 @@ theorem isTimeReversalBand_filledBand (hH : IsGappedHamiltonian H μ) (hW : Wᴴ
   symm k := by
     have h : ((H k).map (starRingEnd ℂ)).IsHermitian := (hH.isHermitian k).map _ fun _ => rfl
     have h' := isHermitian_mul_mul_conjTranspose W h
-    have e : ∀ (A B : Matrix n n ℂ) (hA : A.IsHermitian) (hB : B.IsHermitian), A = B →
-        spectralProjection A hA μ = spectralProjection B hB μ := by
-      rintro A _ hA hB rfl
-      rfl
     rw [IsGappedHamiltonian.filledBand, IsGappedHamiltonian.filledBand,
       ← spectralProjection_map_conj (hH.isHermitian k) h,
       ← spectralProjection_unitary_conj h hW h']
-    exact e _ _ _ _ (hs k)
+    exact spectralProjection_congr _ _ (hs k) μ
 
 /-- **Time reversal symmetry forbids a Hall effect**: the Hall conductance of a gapped system
 with time reversal symmetry vanishes. -/

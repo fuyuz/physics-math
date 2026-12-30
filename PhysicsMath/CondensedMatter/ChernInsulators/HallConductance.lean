@@ -251,12 +251,8 @@ noncomputable def filled (hH : IsGappedHamiltonian H μ) (k : ℝ × ℝ) : Fins
   Finset.univ.filter fun a => hH.energies k a < μ
 
 theorem filledBand_eq_of_eq (hH : IsGappedHamiltonian H μ) {k k' : ℝ × ℝ} (h : H k = H k') :
-    hH.filledBand k = hH.filledBand k' := by
-  have : ∀ (A B : Matrix n n ℂ) (hA : A.IsHermitian) (hB : B.IsHermitian), A = B →
-      spectralProjection A hA μ = spectralProjection B hB μ := by
-    rintro A _ hA hB rfl
-    rfl
-  exact this _ _ _ _ h
+    hH.filledBand k = hH.filledBand k' :=
+  spectralProjection_congr _ _ h μ
 
 /-- **The filled states of a gapped Hamiltonian form a band.** -/
 theorem isBand (hH : IsGappedHamiltonian H μ) : IsBand hH.filledBand where

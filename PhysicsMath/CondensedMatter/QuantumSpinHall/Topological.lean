@@ -183,12 +183,8 @@ theorem z2Invariant_filledBand_eq {X : Type*} [TopologicalSpace X] {s : Set X}
     rw [hAe z hz]
     exact (hH z.1 hz.1).gap z.2
   refine (continuousOn_spectralProjection hAh (hc.congr hAe) hgap).congr fun z hz => ?_
-  have e : ∀ (A B : Matrix n n ℂ) (hA : A.IsHermitian) (hB : B.IsHermitian), A = B →
-      spectralProjection A hA μ = spectralProjection B hB μ := by
-    rintro A _ hA hB rfl
-    rfl
   rw [hPe z.1 hz.1]
-  exact e _ _ _ _ (hAe z hz).symm
+  exact spectralProjection_congr _ _ (hAe z hz).symm μ
 
 /-- **A small perturbation with time reversal symmetry does not change the invariant**: if
 `H + λ V` is gapped for all `λ ∈ [0, 1]`, the filled states of `H + V` have the invariant of

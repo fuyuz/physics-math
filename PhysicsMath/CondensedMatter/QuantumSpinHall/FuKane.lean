@@ -61,30 +61,16 @@ noncomputable def oddStates (Par : Matrix n n ℂ) (P : ℝ × ℝ → Matrix n 
 variable {W Par : Matrix n n ℂ} {P : ℝ × ℝ → Matrix n n ℂ} {r : ℕ}
   {V : ℝ × ℝ → Matrix n (Fin r × Fin 2) ℂ}
 
-private theorem isProjFrame_unitary {ι : Type*} [Fintype ι] [DecidableEq ι] {Q U : Matrix n n ℂ}
-    {F : Matrix n ι ℂ} (hF : IsProjFrame Q F) (hU : Uᴴ * U = 1) :
-    IsProjFrame (U * Q * Uᴴ) (U * F) := by
-  refine ⟨?_, ?_⟩
-  · rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Uᴴ, hU, Matrix.one_mul,
-      hF.isometry]
-  · rw [conjTranspose_mul, ← hF.proj]
-    simp only [Matrix.mul_assoc]
-
 /-- The basis at `k`, reversed in time and inverted, spans the states at `k` again. -/
 private theorem isProjFrame_timeInversion (hP : IsKramersFamily W P)
     (hI : IsInversionSymmetric W Par P) {a b : ℝ} (hV : IsStripFrame P V a b) {x y : ℝ}
     (hy : y ∈ Icc a b) :
     IsProjFrame (P (x, y)) (Par * W * (V (x, y)).map (starRingEnd ℂ)) := by
-  have h := hV.frame x y hy
-  have h1 : IsProjFrame ((P (x, y)).map (starRingEnd ℂ)) ((V (x, y)).map (starRingEnd ℂ)) := by
-    have hc : ((V (x, y)).map (starRingEnd ℂ))ᴴ = (V (x, y))ᴴ.map (starRingEnd ℂ) := rfl
-    refine ⟨?_, ?_⟩
-    · rw [hc, ← Matrix.map_mul, h.isometry, Matrix.map_one _ (map_zero _) (map_one _)]
-    · rw [hc, ← Matrix.map_mul, h.proj]
-  have h2 := isProjFrame_unitary h1 hP.unitary
+  have h1 := (hV.frame x y hy).map_conj
+  have h2 := h1.unitary_conj hP.unitary
   rw [hP.symm] at h2
   have hPar : Parᴴ * Par = 1 := by rw [hI.isHermitian.eq, hI.sq]
-  have h3 := isProjFrame_unitary h2 hPar
+  have h3 := h2.unitary_conj hPar
   rwa [hI.isHermitian.eq, hI.symm, neg_neg, ← Matrix.mul_assoc Par] at h3
 
 /-- **Fu and Kane's formula**: at the four momenta `Γ` with `Γ = -Γ` the number `N(Γ)` of filled
@@ -107,19 +93,7 @@ theorem z2Invariant_eq_fuKane (hP : IsKramersFamily W P) (hI : IsInversionSymmet
   -- the antisymmetric matrix `v(k) = V(k)† Π W V̄(k)`
   set M : Matrix n n ℂ := Par * W with hM
   have hMt : Mᵀ = -M := by
-    have hsq : Wᵀ = -W := by
-      have h1 : W.map (starRingEnd ℂ) * Wᵀ = 1 := by
-        have h := congrArg (fun A => A.map (starRingEnd ℂ)) hP.unitary
-        simp only [Matrix.map_mul, Matrix.map_one _ (map_zero _) (map_one _)] at h
-        have e : Wᴴ.map (starRingEnd ℂ) = Wᵀ := by
-          ext i j
-          simp
-        rw [e] at h
-        exact mul_eq_one_comm.1 h
-      have h := congrArg (· * Wᵀ) hP.sq_neg
-      simp only [Matrix.mul_assoc, h1, Matrix.mul_one, Matrix.neg_mul, Matrix.one_mul] at h
-      calc Wᵀ = -(-Wᵀ) := (neg_neg _).symm
-        _ = -W := by rw [← h]
+    have hsq := transpose_eq_neg_of_sq_neg hP.unitary hP.sq_neg
     have hPt : Parᵀ = Par.map (starRingEnd ℂ) := by
       conv_rhs => rw [← hI.isHermitian.eq]
       ext i j
@@ -143,10 +117,8 @@ theorem z2Invariant_eq_fuKane (hP : IsKramersFamily W P) (hI : IsInversionSymmet
     rw [transpose_mul, transpose_mul, h1, h2, hMt, Matrix.neg_mul, Matrix.mul_neg]
     simp only [Matrix.mul_assoc]
   have hvu : ∀ x, ∀ y ∈ Icc (-π) π, (v (x, y))ᴴ * v (x, y) = 1 := fun x y hy => by
-    have e : (v (x, y))ᴴ * v (x, y) = (V (x, y) * v (x, y))ᴴ * (V (x, y) * v (x, y)) := by
-      conv_rhs => rw [conjTranspose_mul, Matrix.mul_assoc (v (x, y))ᴴ,
-        ← Matrix.mul_assoc (V (x, y))ᴴ, (hV.frame x y hy).isometry, Matrix.one_mul]
-    rw [e, hVv x y hy, (hframe x y hy).isometry]
+    simp only [hv, Matrix.mul_assoc]
+    exact (hV.frame x y hy).conjTranspose_mul_unitary (hframe x y hy)
   have hvc : Continuous v := (hV.continuous.matrix_conjTranspose.matrix_mul
     continuous_const).matrix_mul (hV.continuous.matrix_map continuous_conj)
   have hPfc : Continuous fun k => pfaffian (v k) := hvc.matrix_pfaffian
@@ -157,22 +129,16 @@ theorem z2Invariant_eq_fuKane (hP : IsKramersFamily W P) (hI : IsInversionSymmet
     continuous_const).matrix_mul hV.continuous
   have hParV : ∀ x, ∀ y ∈ Icc (-π) π, IsProjFrame (P (-(x, y))) (Par * V (x, y)) :=
     fun x y hy => by
-      have h := isProjFrame_unitary (hV.frame x y hy) hPar
+      have h := (hV.frame x y hy).unitary_conj hPar
       rwa [hI.isHermitian.eq, hI.symm] at h
   have hFu : ∀ x, ∀ y ∈ Icc (-π) π, (F (x, y))ᴴ * F (x, y) = 1 := fun x y hy => by
     have hny : -y ∈ Icc (-π) π := ⟨neg_le_neg hy.2, neg_le.1 hy.1⟩
-    have h := hV.frame (-x) (-y) hny
     have h' := hParV x y hy
     rw [Prod.neg_mk] at h'
-    simp only [hF, Prod.neg_mk]
-    rw [Matrix.mul_assoc _ Par, conjTranspose_mul, conjTranspose_conjTranspose,
-      Matrix.mul_assoc, ← Matrix.mul_assoc (V (-x, -y)), h.proj, ← h'.proj, Matrix.mul_assoc,
-      h'.isometry, Matrix.mul_one, h'.isometry]
-  have hdet0 : ∀ A : Matrix (Fin r × Fin 2) (Fin r × Fin 2) ℂ, Aᴴ * A = 1 → A.det ≠ 0 := by
-    intro A hA h
-    have := congrArg det hA
-    rw [det_mul, h, mul_zero, det_one] at this
-    exact zero_ne_one this
+    simp only [hF, Prod.neg_mk, Matrix.mul_assoc]
+    exact (hV.frame (-x) (-y) hny).conjTranspose_mul_unitary h'
+  have hdet0 : ∀ A : Matrix (Fin r × Fin 2) (Fin r × Fin 2) ℂ, Aᴴ * A = 1 → A.det ≠ 0 :=
+    fun A hA => det_ne_zero_of_left_inverse hA
   -- the two lines
   have line : ∀ y ∈ Icc (0 : ℝ) π, y = 0 ∨ y = π → ∀ N N' : ℕ,
       oddStates Par P (0, y) = N → oddStates Par P (π, y) = N' →
@@ -198,12 +164,8 @@ theorem z2Invariant_eq_fuKane (hP : IsKramersFamily W P) (hI : IsInversionSymmet
       rw [← hPy]
       exact hParV x y hy'
     have hqu : ∀ x, (q x)ᴴ * q x = 1 := fun x => by
-      have h := hV.frame (-x) y hy'
-      have h' := hParVy x
-      simp only [hq]
-      rw [Matrix.mul_assoc _ Par, conjTranspose_mul, conjTranspose_conjTranspose,
-        Matrix.mul_assoc, ← Matrix.mul_assoc (V (-x, y)), h.proj, ← h'.proj, Matrix.mul_assoc,
-        h'.isometry, Matrix.mul_one, h'.isometry]
+      simp only [hq, Matrix.mul_assoc]
+      exact (hV.frame (-x) y hy').conjTranspose_mul_unitary (hParVy x)
     have hqadj : ∀ x, q (-x) = (q x)ᴴ := fun x => by
       simp only [hq, neg_neg]
       rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose,
@@ -214,11 +176,7 @@ theorem z2Invariant_eq_fuKane (hP : IsKramersFamily W P) (hI : IsInversionSymmet
       simp only [Matrix.mul_assoc]
       rw [← Matrix.mul_assoc Par Par, hI.sq, Matrix.one_mul]
     have hqp : ∀ x, q (x + 2 * π) = q x := fun x => by
-      have h : V (-(x + 2 * π), y) = V (-x, y) := by
-        have h := hV.periodic (-(x + 2 * π)) y
-        rw [show -(x + 2 * π) + 2 * π = -x by ring] at h
-        exact h.symm
-      simp only [hq, h, hV.periodic]
+      simp only [hq, hV.periodic_neg, hV.periodic]
     have hδ : IsLoop fun x => (q x).det :=
       ⟨hqc.matrix_det, fun x => by simp only [hqp], fun x => hdet0 _ (hqu x)⟩
     obtain ⟨L, hL, he, hper⟩ := hδ.exists_log
@@ -330,10 +288,6 @@ theorem z2Invariant_eq_fuKane (hP : IsKramersFamily W P) (hI : IsInversionSymmet
         (hG.comp (continuous_fst.prodMk (hcc.comp continuous_snd))).matrix_det
         (fun x y => by simp only [hGp]) (fun k => hdet0 _ (hGu _ _ (hcm _))) y y'
       simpa only [hcy y hy, hcy y' hy'] using h
-    have hVneg : ∀ x y : ℝ, V (-(x + 2 * π), y) = V (-x, y) := fun x y => by
-      have h := hV.periodic (-(x + 2 * π)) y
-      rw [show -(x + 2 * π) + 2 * π = -x by ring] at h
-      exact h.symm
     -- the change of basis between `k₂ = π` and `k₂ = -π`
     have hPπ : ∀ x, P (x, -π) = P (x, π) := fun x => by
       have h := hP.periodic_snd (x, -π)
@@ -341,18 +295,12 @@ theorem z2Invariant_eq_fuKane (hP : IsKramersFamily W P) (hI : IsInversionSymmet
       exact h.symm
     set g : ℝ → Matrix (Fin r × Fin 2) (Fin r × Fin 2) ℂ :=
       fun x => (V (x, π))ᴴ * V (x, -π) with hg
-    have hVg : ∀ x, V (x, -π) = V (x, π) * g x := fun x => by
-      have h := hV.frame x π hpi
-      have h' := hV.frame x (-π) hmpi
-      rw [hPπ] at h'
-      simp only [hg]
-      rw [← Matrix.mul_assoc, h.proj, ← h'.proj, Matrix.mul_assoc, h'.isometry, Matrix.mul_one]
-    have hgu : ∀ x, (g x)ᴴ * g x = 1 := fun x => by
-      have h' := hV.frame x (-π) hmpi
-      have e : (g x)ᴴ * g x = (V (x, π) * g x)ᴴ * (V (x, π) * g x) := by
-        conv_rhs => rw [conjTranspose_mul, Matrix.mul_assoc (g x)ᴴ,
-          ← Matrix.mul_assoc (V (x, π))ᴴ, (hV.frame x π hpi).isometry, Matrix.one_mul]
-      rw [e, ← hVg, h'.isometry]
+    have hfπ : ∀ x, IsProjFrame (P (x, π)) (V (x, -π)) := fun x =>
+      hPπ x ▸ hV.frame x (-π) hmpi
+    have hVg : ∀ x, V (x, -π) = V (x, π) * g x := fun x =>
+      ((hV.frame x π hpi).mul_conjTranspose_mul (hfπ x)).symm
+    have hgu : ∀ x, (g x)ᴴ * g x = 1 := fun x =>
+      (hV.frame x π hpi).conjTranspose_mul_unitary (hfπ x)
     have hgl : IsLoop fun x => (g x).det :=
       ⟨((hV.continuous.comp (by fun_prop)).matrix_conjTranspose.matrix_mul
           (hV.continuous.comp (by fun_prop))).matrix_det,
@@ -367,20 +315,16 @@ theorem z2Invariant_eq_fuKane (hP : IsKramersFamily W P) (hI : IsInversionSymmet
         fun k => (V (-k))ᴴ * W * (V k).map (starRingEnd ℂ) with hU
       have hUu : ∀ x, ∀ y ∈ Icc (-π) π, (U (x, y))ᴴ * U (x, y) = 1 := fun x y hy => by
         have hny : -y ∈ Icc (-π) π := ⟨neg_le_neg hy.2, neg_le.1 hy.1⟩
-        have h := hV.frame (-x) (-y) hny
         have h' : IsProjFrame (P (-x, -y)) (W * (V (x, y)).map (starRingEnd ℂ)) := by
-          have h3 := hframe x y hy
-          have h4 := isProjFrame_unitary h3 hPar
+          have h4 := (hframe x y hy).unitary_conj hPar
           rw [hI.isHermitian.eq, hI.symm, hM, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hI.sq,
             Matrix.one_mul] at h4
           exact h4
-        simp only [hU, Prod.neg_mk]
-        rw [Matrix.mul_assoc _ W, conjTranspose_mul, conjTranspose_conjTranspose,
-          Matrix.mul_assoc, ← Matrix.mul_assoc (V (-x, -y)), h.proj, ← h'.proj, Matrix.mul_assoc,
-          h'.isometry, Matrix.mul_one, h'.isometry]
+        simp only [hU, Prod.neg_mk, Matrix.mul_assoc]
+        exact (hV.frame (-x) (-y) hny).conjTranspose_mul_unitary h'
       have h := homot U (((hV.continuous.comp continuous_neg).matrix_conjTranspose.matrix_mul
           continuous_const).matrix_mul (hV.continuous.matrix_map continuous_conj))
-        (fun x y => by simp only [hU, Prod.neg_mk, hVneg, hV.periodic]) hUu π hpi (-π) hmpi
+        (fun x y => by simp only [hU, Prod.neg_mk, hV.periodic_neg, hV.periodic]) hUu π hpi (-π) hmpi
       have e1 : (fun x => (U (x, π)).det)
           = fun x => conj (g (-x)).det * (sewing W V π x).det := by
         funext x
@@ -400,7 +344,7 @@ theorem z2Invariant_eq_fuKane (hP : IsKramersFamily W P) (hI : IsInversionSymmet
       rw [e1, e2, loopWinding_mul hgcn hwπ.isLoop_det, loopWinding_mul hwπ.isLoop_det hgc,
         hwind_gcn, loopWinding_conj hgl] at h
       omega
-    have h := homot F hFc (fun x y => by simp only [hF, Prod.neg_mk, hVneg, hV.periodic]) hFu
+    have h := homot F hFc (fun x y => by simp only [hF, Prod.neg_mk, hV.periodic_neg, hV.periodic]) hFu
       0 h0 π hpi
     have e0 : (fun x => (F (x, 0)).det) = fun x => ((V (-x, 0))ᴴ * Par * V (x, 0)).det := by
       funext x
@@ -414,7 +358,7 @@ theorem z2Invariant_eq_fuKane (hP : IsKramersFamily W P) (hI : IsInversionSymmet
     have hqπ : IsLoop fun x => ((V (-x, π))ᴴ * Par * V (x, π)).det := by
       refine ⟨(((hV.continuous.comp (by fun_prop)).matrix_conjTranspose.matrix_mul
         continuous_const).matrix_mul (hV.continuous.comp (by fun_prop))).matrix_det,
-        fun x => by simp only [hVneg, hV.periodic], fun x hx => ?_⟩
+        fun x => by simp only [hV.periodic_neg, hV.periodic], fun x hx => ?_⟩
       have h := congrFun eπ x
       rw [hx, mul_zero] at h
       exact hdet0 _ (hFu x π hpi) h
