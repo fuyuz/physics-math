@@ -15,10 +15,10 @@ partial derivative in `g k` exists, with `F` and the derivative of at most expon
 
 ## Main definitions
 - `stdGaussianPi κ`: the law of independent standard Gaussian variables indexed by `κ`
-- `HasExpGrowth F`: `|F g| ≤ C exp (c ∑ |g k|)`
+- `HasExponentialGrowth F`: `|F g| ≤ C exp (c ∑ |g k|)`
 
 ## Main results
-- `HasExpGrowth.integrable`: such a function is integrable
+- `HasExponentialGrowth.integrable`: such a function is integrable
 - `integral_eval_mul_stdGaussianPi`: integration by parts
 
 ## References
@@ -40,15 +40,15 @@ noncomputable abbrev stdGaussianPi (κ : Type*) [Fintype κ] : Measure (κ → �
 variable {κ : Type*} [Fintype κ] {F G : (κ → ℝ) → ℝ}
 
 /-- At most exponential growth: `|F g| ≤ C exp (c ∑ |g k|)`. -/
-def HasExpGrowth (F : (κ → ℝ) → ℝ) : Prop :=
+def HasExponentialGrowth (F : (κ → ℝ) → ℝ) : Prop :=
   ∃ C c : ℝ, 0 ≤ C ∧ 0 ≤ c ∧ ∀ g, |F g| ≤ C * exp (c * ∑ k, |g k|)
 
-theorem HasExpGrowth.const (a : ℝ) : HasExpGrowth (fun _ : κ → ℝ => a) :=
+theorem HasExponentialGrowth.const (a : ℝ) : HasExponentialGrowth (fun _ : κ → ℝ => a) :=
   ⟨|a|, 0, abs_nonneg a, le_rfl, fun g => by simp⟩
 
 /-- A function with `|F g| ≤ a + b ∑ |g k|` has at most exponential growth. -/
-theorem HasExpGrowth.of_le_add_mul_sum {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (h : ∀ g, |F g| ≤ a + b * ∑ k, |g k|) : HasExpGrowth F := by
+theorem HasExponentialGrowth.of_le_add_mul_sum {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (h : ∀ g, |F g| ≤ a + b * ∑ k, |g k|) : HasExponentialGrowth F := by
   refine ⟨a + b, 1, add_nonneg ha hb, zero_le_one, fun g => (h g).trans ?_⟩
   have hs : 0 ≤ ∑ k, |g k| := sum_nonneg fun k _ => abs_nonneg _
   rw [one_mul, add_mul]
@@ -57,13 +57,13 @@ theorem HasExpGrowth.of_le_add_mul_sum {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
     linarith [add_one_le_exp (∑ k, |g k|)]
   exact add_le_add (le_mul_of_one_le_right ha h1) (mul_le_mul_of_nonneg_left h2 hb)
 
-theorem HasExpGrowth.of_abs_le (h : ∀ g, |F g| ≤ |G g|) (hG : HasExpGrowth G) :
-    HasExpGrowth F := by
+theorem HasExponentialGrowth.of_abs_le (h : ∀ g, |F g| ≤ |G g|) (hG : HasExponentialGrowth G) :
+    HasExponentialGrowth F := by
   obtain ⟨C, c, hC, hc, hb⟩ := hG
   exact ⟨C, c, hC, hc, fun g => (h g).trans (hb g)⟩
 
-theorem HasExpGrowth.add (hF : HasExpGrowth F) (hG : HasExpGrowth G) :
-    HasExpGrowth (fun g => F g + G g) := by
+theorem HasExponentialGrowth.add (hF : HasExponentialGrowth F) (hG : HasExponentialGrowth G) :
+    HasExponentialGrowth (fun g => F g + G g) := by
   obtain ⟨C, c, hC, hc, h⟩ := hF
   obtain ⟨D, d, hD, hd, h'⟩ := hG
   refine ⟨C + D, c + d, add_nonneg hC hD, add_nonneg hc hd, fun g => ?_⟩
@@ -76,8 +76,8 @@ theorem HasExpGrowth.add (hF : HasExpGrowth F) (hG : HasExpGrowth G) :
     ((h' g).trans (mul_le_mul_of_nonneg_left
       (exp_le_exp.2 (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hc) hs)) hD))
 
-theorem HasExpGrowth.mul (hF : HasExpGrowth F) (hG : HasExpGrowth G) :
-    HasExpGrowth (fun g => F g * G g) := by
+theorem HasExponentialGrowth.mul (hF : HasExponentialGrowth F) (hG : HasExponentialGrowth G) :
+    HasExponentialGrowth (fun g => F g * G g) := by
   obtain ⟨C, c, hC, hc, h⟩ := hF
   obtain ⟨D, d, hD, hd, h'⟩ := hG
   refine ⟨C * D, c + d, mul_nonneg hC hD, add_nonneg hc hd, fun g => ?_⟩
@@ -87,16 +87,16 @@ theorem HasExpGrowth.mul (hF : HasExpGrowth F) (hG : HasExpGrowth G) :
   rw [add_mul c, exp_add]
   ring
 
-theorem HasExpGrowth.sum {ι : Type*} (s : Finset ι) {F : ι → (κ → ℝ) → ℝ}
-    (h : ∀ i ∈ s, HasExpGrowth (F i)) : HasExpGrowth (fun g => ∑ i ∈ s, F i g) := by
+theorem HasExponentialGrowth.sum {ι : Type*} (s : Finset ι) {F : ι → (κ → ℝ) → ℝ}
+    (h : ∀ i ∈ s, HasExponentialGrowth (F i)) : HasExponentialGrowth (fun g => ∑ i ∈ s, F i g) := by
   classical
   induction s using Finset.induction_on with
-  | empty => simpa using HasExpGrowth.const (κ := κ) 0
+  | empty => simpa using HasExponentialGrowth.const (κ := κ) 0
   | insert i s hi ih =>
     simp only [sum_insert hi]
     exact (h i (mem_insert_self _ _)).add (ih fun j hj => h j (mem_insert_of_mem hj))
 
-theorem HasExpGrowth.eval (k : κ) : HasExpGrowth (fun g : κ → ℝ => g k) :=
+theorem HasExponentialGrowth.eval (k : κ) : HasExponentialGrowth (fun g : κ → ℝ => g k) :=
   .of_le_add_mul_sum le_rfl zero_le_one fun g => by
     rw [zero_add, one_mul]
     exact single_le_sum (f := fun k => |g k|) (fun _ _ => abs_nonneg _) (mem_univ k)
@@ -117,7 +117,7 @@ theorem integrable_exp_mul_sum_abs (c : ℝ) :
   exact Integrable.fintype_prod (f := fun _ x => exp (c * |x|))
     fun _ => integrable_exp_mul_abs_gaussianReal c
 
-theorem HasExpGrowth.integrable (h : HasExpGrowth F)
+theorem HasExponentialGrowth.integrable (h : HasExponentialGrowth F)
     (hF : AEStronglyMeasurable F (stdGaussianPi κ)) : Integrable F (stdGaussianPi κ) := by
   obtain ⟨C, c, _, _, h⟩ := h
   exact ((integrable_exp_mul_sum_abs c).const_mul C).mono' hF (.of_forall h)
@@ -205,11 +205,12 @@ theorem integral_mul_gaussianReal_of_hasDerivAt {f f' : ℝ → ℝ}
 /-- **Integration by parts**: `E[g_k F(g)] = E[∂_k F(g)]`, where `F' g` is the derivative of `F`
 at `g` with respect to the coordinate `k`, and `F`, `F'` have at most exponential growth. -/
 theorem integral_eval_mul_stdGaussianPi [DecidableEq κ] (k : κ) {F F' : (κ → ℝ) → ℝ}
-    (hF : Measurable F) (hF' : Measurable F') (hgF : HasExpGrowth F) (hgF' : HasExpGrowth F')
+    (hF : Measurable F) (hF' : Measurable F')
+    (hgF : HasExponentialGrowth F) (hgF' : HasExponentialGrowth F')
     (hd : ∀ g, HasDerivAt (fun x => F (Function.update g k x)) (F' g) (g k)) :
     ∫ g, g k * F g ∂stdGaussianPi κ = ∫ g, F' g ∂stdGaussianPi κ := by
   have h1 : Integrable (fun g => g k * F g) (stdGaussianPi κ) :=
-    ((HasExpGrowth.eval k).mul hgF).integrable
+    ((HasExponentialGrowth.eval k).mul hgF).integrable
       ((measurable_pi_apply k).mul hF).aestronglyMeasurable
   have h2 : Integrable F' (stdGaussianPi κ) := hgF'.integrable hF'.aestronglyMeasurable
   have h0 : Integrable F (stdGaussianPi κ) := hgF.integrable hF.aestronglyMeasurable

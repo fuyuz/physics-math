@@ -121,20 +121,7 @@ theorem tendsto_energy_rem (hβ : 0 < β) :
 theorem integral_entropy_rem (N : ℕ) (β : ℝ) :
     (∫ g, entropy (canonical (remEnergy N g) β) ∂stdGaussianPi (RemState N)) / N
       = remPressure N β - β * deriv (remPressure N) β := by
-  have hU : Integrable (fun g => meanEnergy (remEnergy N g) (canonical (remEnergy N g) β))
-      (stdGaussianPi (RemState N)) := by
-    refine integrable_finsetSum _ fun σ _ => ?_
-    have h : HasExpGrowth (fun g : RemState N → ℝ => canonical (remEnergy N g) β σ
-        * remEnergy N g σ) := by
-      refine .mul ?_ (.of_abs_le (fun g => ?_)
-        (.mul (.const (√(N / 2))) (.eval σ)))
-      · simpa only [expWeight_remCoeff] using
-          hasExpGrowth_expWeight (w := (1 : RemState N → ℝ)) (c := remCoeff N β)
-            (fun _ => one_pos) σ
-      · rw [remEnergy, abs_neg]
-    refine h.integrable (Measurable.aestronglyMeasurable ?_)
-    unfold canonical partitionFunction remEnergy
-    fun_prop
+  have hU := integrable_meanEnergy_rem N β
   simp only [entropy_canonical]
   rw [integral_add (hU.const_mul β) (integrable_log_partitionFunction_rem N β),
     integral_const_mul, (hasDerivAt_remPressure N β).deriv, remPressure]

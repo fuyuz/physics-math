@@ -118,7 +118,8 @@ theorem abs_sum_expWeight_mul_le {f : S → ℝ} {B : ℝ} (hf : ∀ σ, |f σ| 
         exact mul_le_mul_of_nonneg_left (hf σ) (expWeight_pos hw g σ).le
     _ = B := by rw [← sum_mul, sum_expWeight hw, one_mul]
 
-theorem hasExpGrowth_expWeight (σ : S) : HasExpGrowth (fun g => expWeight w c g σ) := by
+theorem hasExponentialGrowth_expWeight (σ : S) :
+    HasExponentialGrowth (fun g => expWeight w c g σ) := by
   refine .of_le_add_mul_sum zero_le_one le_rfl fun g => ?_
   rw [zero_mul, add_zero, abs_of_pos (expWeight_pos hw g σ)]
   exact (single_le_sum (f := expWeight w c g) (fun τ _ => (expWeight_pos hw g τ).le)
@@ -126,7 +127,7 @@ theorem hasExpGrowth_expWeight (σ : S) : HasExpGrowth (fun g => expWeight w c g
 
 theorem integrable_expWeight (σ : S) :
     Integrable (fun g => expWeight w c g σ) (stdGaussianPi J) :=
-  (hasExpGrowth_expWeight hw σ).integrable (measurable_expWeight σ).aestronglyMeasurable
+  (hasExponentialGrowth_expWeight hw σ).integrable (measurable_expWeight σ).aestronglyMeasurable
 
 /-- `|log ∑ w σ exp (X σ)|` grows at most linearly in the variables. -/
 theorem abs_log_expSum_le {M : ℝ} (hM : ∀ σ j, |c σ j| ≤ M) (g : J → ℝ) :
@@ -163,7 +164,7 @@ theorem integrable_log_expSum :
         (fun _ _ => sum_nonneg fun _ _ => abs_nonneg _) (mem_univ σ))
   have h0 : 0 ≤ ∑ σ, ∑ j, |c σ j| :=
     sum_nonneg fun _ _ => sum_nonneg fun _ _ => abs_nonneg _
-  refine (HasExpGrowth.of_le_add_mul_sum (abs_nonneg _) h0
+  refine (HasExponentialGrowth.of_le_add_mul_sum (abs_nonneg _) h0
     (abs_log_expSum_le hw hM)).integrable ?_
   exact measurable_expSum.log.aestronglyMeasurable
 
@@ -203,10 +204,10 @@ theorem integral_eval_mul_expWeight (j : J) (σ : S) :
           ∂stdGaussianPi J := by
   classical
   refine integral_eval_mul_stdGaussianPi j (measurable_expWeight σ) (by fun_prop)
-    (hasExpGrowth_expWeight hw σ) ?_ fun g => hasDerivAt_expWeight_update hw g j σ
-  refine (hasExpGrowth_expWeight hw σ).mul ((HasExpGrowth.const (c σ j)).add ?_)
-  have h : HasExpGrowth (fun g => ∑ τ, expWeight w c g τ * c τ j) :=
-    .sum _ fun τ _ => (hasExpGrowth_expWeight hw τ).mul (.const _)
+    (hasExponentialGrowth_expWeight hw σ) ?_ fun g => hasDerivAt_expWeight_update hw g j σ
+  refine (hasExponentialGrowth_expWeight hw σ).mul ((HasExponentialGrowth.const (c σ j)).add ?_)
+  have h : HasExponentialGrowth (fun g => ∑ τ, expWeight w c g τ * c τ j) :=
+    .sum _ fun τ _ => (hasExponentialGrowth_expWeight hw τ).mul (.const _)
   exact .of_abs_le (fun g => (abs_neg _).le) h
 
 /-- The derivative of `E log ∑ w σ exp (X σ)` with respect to a parameter of the coefficients,
@@ -236,7 +237,7 @@ theorem hasDerivAt_gaussianLogSum_mean {c c' : ℝ → S → J → ℝ} {M : ℝ
       rw [abs_mul]
       exact mul_le_mul_of_nonneg_right ((hM θ σ j).trans (le_abs_self M)) (abs_nonneg _)
   have hbi : Integrable (fun g : J → ℝ => |M| * ∑ j, |g j|) (stdGaussianPi J) := by
-    refine (HasExpGrowth.of_le_add_mul_sum le_rfl (abs_nonneg M) fun g => ?_).integrable
+    refine (HasExponentialGrowth.of_le_add_mul_sum le_rfl (abs_nonneg M) fun g => ?_).integrable
       (Continuous.aestronglyMeasurable (by fun_prop))
     rw [zero_add, abs_of_nonneg
       (mul_nonneg (abs_nonneg M) (sum_nonneg fun _ _ => abs_nonneg _))]
@@ -260,16 +261,16 @@ theorem hasDerivAt_gaussianLogSum {c c' : ℝ → S → J → ℝ} {M : ℝ}
   refine (hasDerivAt_gaussianLogSum_mean hw hc hM θ).congr_deriv ?_
   have hgP : ∀ σ j, Integrable (fun g => c' θ σ j * (g j * expWeight w (c θ) g σ))
       (stdGaussianPi J) := fun σ j =>
-    (((HasExpGrowth.eval j).mul (hasExpGrowth_expWeight hw σ)).integrable
+    (((HasExponentialGrowth.eval j).mul (hasExponentialGrowth_expWeight hw σ)).integrable
       ((measurable_pi_apply j).mul (measurable_expWeight σ)).aestronglyMeasurable).const_mul _
   have hP : ∀ σ j, Integrable (fun g => c' θ σ j * (expWeight w (c θ) g σ *
       (c θ σ j - ∑ τ, expWeight w (c θ) g τ * c θ τ j))) (stdGaussianPi J) := by
     intro σ j
-    have h : HasExpGrowth (fun g => ∑ τ, expWeight w (c θ) g τ * c θ τ j) :=
-      .sum _ fun τ _ => (hasExpGrowth_expWeight hw τ).mul (.const _)
-    have h' : HasExpGrowth (fun g => c θ σ j - ∑ τ, expWeight w (c θ) g τ * c θ τ j) :=
-      (HasExpGrowth.const (c θ σ j)).add (.of_abs_le (fun g => (abs_neg _).le) h)
-    exact (((hasExpGrowth_expWeight hw σ).mul h').integrable
+    have h : HasExponentialGrowth (fun g => ∑ τ, expWeight w (c θ) g τ * c θ τ j) :=
+      .sum _ fun τ _ => (hasExponentialGrowth_expWeight hw τ).mul (.const _)
+    have h' : HasExponentialGrowth (fun g => c θ σ j - ∑ τ, expWeight w (c θ) g τ * c θ τ j) :=
+      (HasExponentialGrowth.const (c θ σ j)).add (.of_abs_le (fun g => (abs_neg _).le) h)
+    exact (((hasExponentialGrowth_expWeight hw σ).mul h').integrable
       (Measurable.aestronglyMeasurable (by fun_prop))).const_mul _
   calc ∫ g, ∑ σ, expWeight w (c θ) g σ * (∑ j, c' θ σ j * g j) ∂stdGaussianPi J
       = ∫ g, ∑ σ, ∑ j, c' θ σ j * (g j * expWeight w (c θ) g σ) ∂stdGaussianPi J := by
@@ -373,6 +374,7 @@ theorem convexOn_log_expSum_mul (g : J → ℝ) :
   rw [div_le_one (exp_pos _)] at key
   exact (log_le_log (hZ0 _) key).trans_eq (log_exp m)
 
+/-- `E log ∑ w σ exp (β X σ)` is convex in `β`. -/
 theorem convexOn_gaussianLogSum_mul :
     ConvexOn ℝ Set.univ (fun β => gaussianLogSum w (fun σ j => β * c σ j)) := by
   refine ⟨convex_univ, fun β _ γ _ a b ha hb hab => ?_⟩

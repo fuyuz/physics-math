@@ -1,18 +1,21 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
-# Three facts about a standard Gaussian variable
+# Bounds for a standard Gaussian variable
 
 A lower bound for the probability of a large value, a bound for the mean of the absolute value,
-and the exponential moment of the square. Pure probability theory; no physical assumption is used.
+the exponential moment of the square, and the integrability of `log cosh`. Pure probability
+theory; no physical assumption is used.
 
 ## Main results
 - `exp_div_le_gaussianReal_Ici`: `P(g ≥ u) ≥ exp (-(u + 1)² / 2) / √(2π)` for `u ≥ 0`
 - `integral_abs_gaussianReal_le_one`: `E |g| ≤ 1`
 - `integral_exp_mul_sq_gaussianReal`: `E exp (b g² / 2) = 1 / √(1 - b)` for `b < 1`
+- `integrable_log_cosh`, `log_cosh_le_abs`
 -/
 
 @[expose] public section
@@ -77,5 +80,23 @@ theorem integral_exp_mul_sq_gaussianReal {b : ℝ} (hb : b < 1) :
   rw [h2, sqrt_div (by positivity)]
   have : √(2 * π) ≠ 0 := (sqrt_pos.2 (by positivity)).ne'
   field_simp
+
+/-! ### The logarithm of the hyperbolic cosine -/
+
+theorem log_cosh_nonneg (x : ℝ) : 0 ≤ log (cosh x) := log_nonneg (one_le_cosh x)
+
+theorem log_cosh_le_abs (x : ℝ) : log (cosh x) ≤ |x| := by
+  rw [log_le_iff_le_exp (cosh_pos x), ← cosh_abs, cosh_eq]
+  have : exp (-|x|) ≤ exp |x| := exp_le_exp.2 (by linarith [abs_nonneg x])
+  linarith
+
+theorem integrable_log_cosh (a h : ℝ) :
+    Integrable (fun z => log (cosh (a * z + h))) (gaussianReal 0 1) := by
+  have hz : Integrable (fun z : ℝ => |z|) (gaussianReal 0 1) :=
+    ((memLp_id_gaussianReal 1).integrable (by norm_num)).abs
+  refine ((hz.const_mul |a|).add (integrable_const |h|)).mono'
+    (Measurable.aestronglyMeasurable (by fun_prop)) (.of_forall fun z => ?_)
+  rw [norm_of_nonneg (log_cosh_nonneg _), Pi.add_apply, ← abs_mul]
+  exact (log_cosh_le_abs _).trans (abs_add_le _ _)
 
 end PhysicsMath.Mathematics

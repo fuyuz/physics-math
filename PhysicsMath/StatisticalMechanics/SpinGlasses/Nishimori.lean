@@ -2,7 +2,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-public import PhysicsMath.Mathematics.GriffithsInequalities
+public import PhysicsMath.Mathematics.SignSums
 public import PhysicsMath.StatisticalMechanics.Canonical.Distribution
 
 /-!
@@ -146,10 +146,6 @@ theorem abs_thermalMean_setChar_le_one (β : ℝ) (J : B → ℤˣ) (A : Finset 
 
 theorem bondWeight_pos (K : ℝ) (J : B → ℤˣ) : 0 < bondWeight K J :=
   prod_pos fun _ _ => div_pos (exp_pos _) (mul_pos two_pos (cosh_pos _))
-
-private theorem sum_units_int (f : ℤˣ → ℝ) : ∑ u, f u = f 1 + f (-1) := by
-  have : (univ : Finset ℤˣ) = {1, -1} := by decide
-  rw [this, sum_pair (by decide)]
 
 /-- The mean of a product over the bonds of functions of one coupling is the product of the
 means. -/

@@ -20,6 +20,7 @@ used.
 
 ## Main results
 - `variance_le_of_sum_sq_deriv_le`
+- `memLp_two_log_expSum`: `log ∑ w σ exp (X σ)` is square integrable
 - `variance_log_expSum_le`: the variance of `log ∑ w σ exp (X σ)` is at most `max C σ σ`
 
 ## References
@@ -40,8 +41,8 @@ variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 theorem variance_le_of_sum_sq_deriv_le {F : (κ → ℝ) → ℝ} {D D2 : κ → (κ → ℝ) → ℝ} {L : ℝ}
     (hF : ∀ g, HasFDerivAt F (∑ j, D j g • ContinuousLinearMap.proj (R := ℝ) j) g)
     (hD : ∀ j g, HasDerivAt (fun x => D j (Function.update g j x)) (D2 j g) (g j))
-    (hDm : ∀ j, Measurable (D j)) (hD2m : ∀ j, Measurable (D2 j)) (hFg : HasExpGrowth F)
-    (hD2g : ∀ j, HasExpGrowth (D2 j)) (hL : ∀ g, ∑ j, D j g ^ 2 ≤ L) :
+    (hDm : ∀ j, Measurable (D j)) (hD2m : ∀ j, Measurable (D2 j)) (hFg : HasExponentialGrowth F)
+    (hD2g : ∀ j, HasExponentialGrowth (D2 j)) (hL : ∀ g, ∑ j, D j g ^ 2 ≤ L) :
     ∫ g, F g ^ 2 ∂stdGaussianPi κ - (∫ g, F g ∂stdGaussianPi κ) ^ 2 ≤ L := by
   have hFc : Continuous F :=
     continuous_iff_continuousAt.2 fun g => (hF g).continuousAt
@@ -51,7 +52,7 @@ theorem variance_le_of_sum_sq_deriv_le {F : (κ → ℝ) → ℝ} {D D2 : κ →
     rw [← sqrt_sq_eq_abs]
     exact sqrt_le_sqrt ((single_le_sum (f := fun j => D j g ^ 2) (fun _ _ => sq_nonneg _)
       (mem_univ j)).trans (hL g))
-  have hDg : ∀ j, HasExpGrowth (D j) := fun j =>
+  have hDg : ∀ j, HasExponentialGrowth (D j) := fun j =>
     .of_le_add_mul_sum (sqrt_nonneg L) le_rfl fun g => by
       rw [zero_mul, add_zero]
       exact hDb j g
@@ -61,15 +62,15 @@ theorem variance_le_of_sum_sq_deriv_le {F : (κ → ℝ) → ℝ} {D D2 : κ →
   have hg1m : Measurable g1 := by fun_prop
   have hgθm : ∀ θ, Measurable (gθ θ) := fun θ => by fun_prop
   -- functions of `g` and of the rotated vector have at most exponential growth
-  have hgr1 : ∀ {G : (κ → ℝ) → ℝ}, HasExpGrowth G →
-      HasExpGrowth (fun g : κ ⊕ κ → ℝ => G (g1 g)) := by
+  have hgr1 : ∀ {G : (κ → ℝ) → ℝ}, HasExponentialGrowth G →
+      HasExponentialGrowth (fun g : κ ⊕ κ → ℝ => G (g1 g)) := by
     rintro G ⟨C, c, hC, hc, h⟩
     refine ⟨C, c, hC, hc, fun g => (h _).trans
       (mul_le_mul_of_nonneg_left (exp_le_exp.2 (mul_le_mul_of_nonneg_left ?_ hc)) hC)⟩
     rw [Fintype.sum_sum_type]
     exact le_add_of_nonneg_right (sum_nonneg fun _ _ => abs_nonneg _)
-  have hgrθ : ∀ (θ : ℝ) {G : (κ → ℝ) → ℝ}, HasExpGrowth G →
-      HasExpGrowth (fun g : κ ⊕ κ → ℝ => G (gθ θ g)) := by
+  have hgrθ : ∀ (θ : ℝ) {G : (κ → ℝ) → ℝ}, HasExponentialGrowth G →
+      HasExponentialGrowth (fun g : κ ⊕ κ → ℝ => G (gθ θ g)) := by
     rintro θ G ⟨C, c, hC, hc, h⟩
     refine ⟨C, c, hC, hc, fun g => (h _).trans
       (mul_le_mul_of_nonneg_left (exp_le_exp.2 (mul_le_mul_of_nonneg_left ?_ hc)) hC)⟩
@@ -114,9 +115,9 @@ theorem variance_le_of_sum_sq_deriv_le {F : (κ → ℝ) → ℝ} {D D2 : κ →
     · rw [abs_mul]
       exact mul_le_of_le_one_left (abs_nonneg _) (abs_sin_le_one θ)
   have hbi : Integrable bound (stdGaussianPi (κ ⊕ κ)) := by
-    have h1 : HasExpGrowth (fun g : κ ⊕ κ → ℝ => C * exp (c * ∑ k, |g k|)) :=
+    have h1 : HasExponentialGrowth (fun g : κ ⊕ κ → ℝ => C * exp (c * ∑ k, |g k|)) :=
       ⟨C, c, hC, hc, fun g => (abs_of_nonneg (mul_nonneg hC (exp_pos _).le)).le⟩
-    have h2 : HasExpGrowth (fun g : κ ⊕ κ → ℝ => √L * ∑ k, |g k|) :=
+    have h2 : HasExponentialGrowth (fun g : κ ⊕ κ → ℝ => √L * ∑ k, |g k|) :=
       .of_le_add_mul_sum le_rfl (sqrt_nonneg L) fun g => by
         rw [zero_add, abs_of_nonneg
           (mul_nonneg (sqrt_nonneg _) (sum_nonneg fun _ _ => abs_nonneg _))]
@@ -136,17 +137,17 @@ theorem variance_le_of_sum_sq_deriv_le {F : (κ → ℝ) → ℝ} {D D2 : κ →
     intro θ
     set H : κ → (κ ⊕ κ → ℝ) → ℝ := fun j g => F (g1 g) * D j (gθ θ g) with hH
     have hHm : ∀ j, Measurable (H j) := fun j => by fun_prop
-    have hHg : ∀ j, HasExpGrowth (H j) := fun j => (hgr1 hFg).mul (hgrθ θ (hDg j))
-    have hA : ∀ j, HasExpGrowth (fun g => D j (g1 g) * D j (gθ θ g)) := fun j =>
+    have hHg : ∀ j, HasExponentialGrowth (H j) := fun j => (hgr1 hFg).mul (hgrθ θ (hDg j))
+    have hA : ∀ j, HasExponentialGrowth (fun g => D j (g1 g) * D j (gθ θ g)) := fun j =>
       (hgr1 (hDg j)).mul (hgrθ θ (hDg j))
-    have hB : ∀ j, HasExpGrowth (fun g => F (g1 g) * D2 j (gθ θ g)) := fun j =>
+    have hB : ∀ j, HasExponentialGrowth (fun g => F (g1 g) * D2 j (gθ θ g)) := fun j =>
       (hgr1 hFg).mul (hgrθ θ (hD2g j))
     have hAi : ∀ j, Integrable (fun g => D j (g1 g) * D j (gθ θ g)) (stdGaussianPi (κ ⊕ κ)) :=
       fun j => (hA j).integrable (Measurable.aestronglyMeasurable (by fun_prop))
     have hBi : ∀ j, Integrable (fun g => F (g1 g) * D2 j (gθ θ g)) (stdGaussianPi (κ ⊕ κ)) :=
       fun j => (hB j).integrable (Measurable.aestronglyMeasurable (by fun_prop))
     have hXi : ∀ (k : κ ⊕ κ) j, Integrable (fun g => g k * H j g) (stdGaussianPi (κ ⊕ κ)) :=
-      fun k j => ((HasExpGrowth.eval k).mul (hHg j)).integrable
+      fun k j => ((HasExponentialGrowth.eval k).mul (hHg j)).integrable
         ((measurable_pi_apply k).mul (hHm j)).aestronglyMeasurable
     have hl : ∀ j, ∫ g, g (.inl j) * H j g ∂stdGaussianPi (κ ⊕ κ)
         = ∫ g, D j (g1 g) * D j (gθ θ g) ∂stdGaussianPi (κ ⊕ κ)
@@ -156,7 +157,7 @@ theorem variance_le_of_sum_sq_deriv_le {F : (κ → ℝ) → ℝ} {D D2 : κ →
       have hm : Measurable (fun g => D j (g1 g) * D j (gθ θ g)
           + sin θ * (F (g1 g) * D2 j (gθ θ g))) := by fun_prop
       refine integral_eval_mul_stdGaussianPi (.inl j) (hHm j) hm (hHg j)
-        ((hA j).add ((HasExpGrowth.const _).mul (hB j))) fun g => ?_
+        ((hA j).add ((HasExponentialGrowth.const _).mul (hB j))) fun g => ?_
       have e1 : ∀ x, g1 (Function.update g (.inl j) x) = Function.update (g1 g) j x := by
         intro x
         funext i
@@ -198,7 +199,7 @@ theorem variance_le_of_sum_sq_deriv_le {F : (κ → ℝ) → ℝ} {D D2 : κ →
       rw [← integral_const_mul]
       have hm : Measurable (fun g => cos θ * (F (g1 g) * D2 j (gθ θ g))) := by fun_prop
       refine integral_eval_mul_stdGaussianPi (.inr j) (hHm j) hm (hHg j)
-        ((HasExpGrowth.const _).mul (hB j)) fun g => ?_
+        ((HasExponentialGrowth.const _).mul (hB j)) fun g => ?_
       have e1 : ∀ x, g1 (Function.update g (.inr j) x) = g1 g := by
         intro x
         funext i
@@ -282,6 +283,22 @@ theorem variance_le_of_sum_sq_deriv_le {F : (κ → ℝ) → ℝ} {D D2 : κ →
   simp only [h0, h1, sin_zero, sin_pi_div_two, mul_zero, mul_one, sub_zero] at h
   linarith
 
+omit [DecidableEq κ] in
+/-- `log ∑ w σ exp (X σ)` is square integrable. -/
+theorem memLp_two_log_expSum {S : Type*} [Fintype S] [Nonempty S] {w : S → ℝ}
+    (hw : ∀ σ, 0 < w σ) (c : S → κ → ℝ) :
+    MemLp (fun g => log (expSum w c g)) 2 (stdGaussianPi κ) := by
+  have hm : Measurable (fun g => log (expSum w c g)) := measurable_expSum.log
+  refine (memLp_two_iff_integrable_sq hm.aestronglyMeasurable).2 ?_
+  have hM : ∀ σ j, |c σ j| ≤ ∑ σ, ∑ j, |c σ j| := fun σ j =>
+    (single_le_sum (f := fun j => |c σ j|) (fun _ _ => abs_nonneg _) (mem_univ j)).trans
+      (single_le_sum (f := fun σ => ∑ j, |c σ j|)
+        (fun _ _ => sum_nonneg fun _ _ => abs_nonneg _) (mem_univ σ))
+  have hg : HasExponentialGrowth (fun g => log (expSum w c g)) := .of_le_add_mul_sum (abs_nonneg _)
+    (sum_nonneg fun _ _ => sum_nonneg fun _ _ => abs_nonneg _) (abs_log_expSum_le hw hM)
+  simp only [sq]
+  exact (hg.mul hg).integrable (hm.mul hm).aestronglyMeasurable
+
 /-- **The fluctuations of `log ∑ w σ exp (X σ)`**: its variance is at most the largest variance
 of the `X σ`. -/
 theorem variance_log_expSum_le {S : Type*} [Fintype S] [Nonempty S] {w : S → ℝ}
@@ -320,10 +337,10 @@ theorem variance_log_expSum_le {S : Type*} [Fintype S] [Nonempty S] {w : S → �
   · exact HasDerivAt.fun_sum fun σ _ => (hasDerivAt_expWeight_update hw g j σ).mul_const (c σ j)
   · exact .of_le_add_mul_sum (abs_nonneg (log (∑ σ, w σ)))
       (sum_nonneg fun _ _ => sum_nonneg fun _ _ => abs_nonneg _) (abs_log_expSum_le hw hM)
-  · refine .sum _ fun σ _ => .mul (.mul (hasExpGrowth_expWeight hw σ) ?_) (.const _)
-    have h : HasExpGrowth (fun g => ∑ τ, expWeight w c g τ * c τ j) :=
-      .sum _ fun τ _ => (hasExpGrowth_expWeight hw τ).mul (.const _)
-    exact (HasExpGrowth.const (c σ j)).add (.of_abs_le (fun g => (abs_neg _).le) h)
+  · refine .sum _ fun σ _ => .mul (.mul (hasExponentialGrowth_expWeight hw σ) ?_) (.const _)
+    have h : HasExponentialGrowth (fun g => ∑ τ, expWeight w c g τ * c τ j) :=
+      .sum _ fun τ _ => (hasExponentialGrowth_expWeight hw τ).mul (.const _)
+    exact (HasExponentialGrowth.const (c σ j)).add (.of_abs_le (fun g => (abs_neg _).le) h)
   · have hsq : ∀ j, D j g ^ 2 ≤ ∑ σ, expWeight w c g σ * c σ j ^ 2 := fun j => by
       have h := (Even.convexOn_pow (𝕜 := ℝ) even_two).map_sum_le (t := univ)
         (w := expWeight w c g) (p := fun σ => c σ j)

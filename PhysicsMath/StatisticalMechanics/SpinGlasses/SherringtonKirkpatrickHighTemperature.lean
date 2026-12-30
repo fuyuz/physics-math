@@ -2,7 +2,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 public import PhysicsMath.Mathematics.GaussianPoincare
-public import PhysicsMath.Mathematics.GaussianTail
+public import PhysicsMath.Mathematics.GaussianRealBounds
 public import PhysicsMath.StatisticalMechanics.SpinGlasses.SherringtonKirkpatrick
 
 /-!
@@ -22,8 +22,8 @@ The limit for `β = 1`, the Gaussian fluctuations of `log Z`, a magnetic field (
 the replica-symmetric solution is bounded by the line of de Almeida and Thouless).
 
 ## Main results
-- `integral_partitionFunction_sq_sk_le`: `E Z² ≤ (E Z)² / √(1 - β²)`
-- `variance_log_partitionFunction_sk_le`: `Var(log Z) ≤ β² N / 2`
+- `integral_expSum_sq_sk_le`: `E Z² ≤ (E Z)² / √(1 - β²)`
+- `variance_log_expSum_sk_le`: `Var(log Z) ≤ β² N / 2`
 - `tendsto_skPressure_of_abs_lt_one`: `p_N(β, 0) → log 2 + β² / 4`
 
 ## References
@@ -126,7 +126,8 @@ private theorem expSum_sk_sq (g : Fin N × Fin N → ℝ) :
   simp only [expSum, skWeight_zero, one_mul, sq, sum_mul_sum, ← exp_add, add_mul,
     sum_add_distrib]
 
-private theorem integrable_expSum_sk_sq :
+/-- `Z²` is integrable over the disorder. -/
+theorem integrable_expSum_sk_sq :
     Integrable (fun g => expSum (skWeight (V := Fin N) 0) (skCoeff β) g ^ 2)
       (stdGaussianPi (Fin N × Fin N)) := by
   simp only [expSum_sk_sq]
@@ -134,7 +135,7 @@ private theorem integrable_expSum_sk_sq :
     integrable_exp_sum_mul_stdGaussianPi _
 
 /-- **The second moment**: without a field and for `|β| < 1`, `E Z² ≤ (E Z)² / √(1 - β²)`. -/
-theorem integral_partitionFunction_sq_sk_le (hN : 0 < N) (hβ : β ^ 2 < 1) :
+theorem integral_expSum_sq_sk_le (hN : 0 < N) (hβ : β ^ 2 < 1) :
     ∫ g, expSum (skWeight (V := Fin N) 0) (skCoeff β) g ^ 2 ∂stdGaussianPi (Fin N × Fin N)
       ≤ (∫ g, expSum (skWeight (V := Fin N) 0) (skCoeff β) g
           ∂stdGaussianPi (Fin N × Fin N)) ^ 2 * (√(1 - β ^ 2))⁻¹ := by
@@ -172,7 +173,7 @@ theorem integral_partitionFunction_sq_sk_le (hN : 0 < N) (hβ : β ^ 2 < 1) :
   ring
 
 /-- `log Z` fluctuates on the scale `√N`: `Var(log Z) ≤ β² N / 2`. -/
-theorem variance_log_partitionFunction_sk_le (N : ℕ) (β h : ℝ) :
+theorem variance_log_expSum_sk_le (N : ℕ) (β h : ℝ) :
     ∫ g, log (expSum (skWeight (V := Fin N) h) (skCoeff β) g) ^ 2
           ∂stdGaussianPi (Fin N × Fin N)
         - gaussianLogSum (skWeight (V := Fin N) h) (skCoeff β) ^ 2 ≤ β ^ 2 * N / 2 :=
@@ -206,7 +207,7 @@ private theorem le_skPressure (hN : 0 < N) (hβ : β ^ 2 < 1) :
   have hAm : MeasurableSet A := measurableSet_le measurable_const hZm
   have hPA : ρ ≤ μ.real A := by
     set V := ∫ g, Z g ^ 2 ∂μ with hV
-    have hVle : V ≤ m ^ 2 * (√(1 - β ^ 2))⁻¹ := integral_partitionFunction_sq_sk_le hN hβ
+    have hVle : V ≤ m ^ 2 * (√(1 - β ^ 2))⁻¹ := integral_expSum_sq_sk_le hN hβ
     have hmV : m ^ 2 ≤ V := by
       have h : ∫ g, (2 * m * Z g - m ^ 2) ∂μ ≤ V :=
         integral_mono ((hZi.const_mul _).sub (integrable_const _)) hZ2 fun g => by
@@ -262,21 +263,11 @@ private theorem le_skPressure (hN : 0 < N) (hβ : β ^ 2 < 1) :
   have hspos : 0 < s := sqrt_pos.2 (div_pos (by positivity) hρ0)
   have hs2 : s ^ 2 = (β ^ 2 * N + 2) / ρ := sq_sqrt (div_nonneg (by positivity) hρ0.le)
   have hFm : Measurable F := hZm.log
-  have hFL : MemLp F 2 μ := by
-    refine (memLp_two_iff_integrable_sq hFm.aestronglyMeasurable).2 ?_
-    have hM : ∀ (σ : Fin N → ℤˣ) p, |skCoeff β σ p| ≤ ∑ σ : Fin N → ℤˣ, ∑ p, |skCoeff β σ p| :=
-      fun σ p => (single_le_sum (f := fun p => |skCoeff β σ p|) (fun _ _ => abs_nonneg _)
-        (mem_univ p)).trans (single_le_sum (f := fun σ => ∑ p, |skCoeff β σ p|)
-          (fun _ _ => sum_nonneg fun _ _ => abs_nonneg _) (mem_univ σ))
-    have hg : HasExpGrowth F := .of_le_add_mul_sum (abs_nonneg _)
-      (sum_nonneg fun _ _ => sum_nonneg fun _ _ => abs_nonneg _)
-      (abs_log_expSum_le (skWeight_pos 0) hM)
-    simp only [sq]
-    exact (hg.mul hg).integrable (hFm.mul hFm).aestronglyMeasurable
+  have hFL : MemLp F 2 μ := memLp_two_log_expSum (skWeight_pos 0) (skCoeff β)
   set EF := ∫ g, F g ∂μ with hEF
   have hvar : variance F μ ≤ L := by
     rw [variance_eq_sub hFL]
-    exact variance_log_partitionFunction_sk_le N β 0
+    exact variance_log_expSum_sk_le N β 0
   set B : Set (Fin N × Fin N → ℝ) := {g | s ≤ |F g - EF|} with hB
   have hPB : μ.real B < ρ := by
     have h := meas_ge_le_variance_div_sq hFL hspos

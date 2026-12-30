@@ -170,6 +170,22 @@ theorem hasDerivAt_remPressure (N : ℕ) (β : ℝ) :
   rw [expWeight_remCoeff, sum_remCoeff_mul]
   ring
 
+/-- The mean energy is integrable over the disorder. -/
+theorem integrable_meanEnergy_rem (N : ℕ) (β : ℝ) :
+    Integrable (fun g => meanEnergy (remEnergy N g) (canonical (remEnergy N g) β))
+      (stdGaussianPi (RemState N)) := by
+  refine integrable_finsetSum _ fun σ _ => ?_
+  have h : HasExponentialGrowth (fun g : RemState N → ℝ => canonical (remEnergy N g) β σ
+      * remEnergy N g σ) := by
+    refine .mul ?_ (.of_abs_le (fun g => ?_) (.mul (.const (√(N / 2))) (.eval σ)))
+    · simpa only [expWeight_remCoeff] using
+        hasExponentialGrowth_expWeight (w := (1 : RemState N → ℝ)) (c := remCoeff N β)
+          (fun _ => one_pos) σ
+    · rw [remEnergy, abs_neg]
+  refine h.integrable (Measurable.aestronglyMeasurable ?_)
+  unfold canonical partitionFunction remEnergy
+  fun_prop
+
 /-- `p_N'(β) ≤ √(log 2)`: minus the mean energy per spin does not exceed the largest energy per
 spin that is typical. -/
 theorem deriv_remPressure_le (N : ℕ) (β : ℝ) : deriv (remPressure N) β ≤ √(log 2) := by
@@ -199,22 +215,7 @@ theorem deriv_remPressure_le (N : ℕ) (β : ℝ) : deriv (remPressure N) β ≤
     refine mul_le_of_le_one_left (exp_pos _).le ?_
     exact (single_le_sum (fun τ _ => (canonical_pos _ _ τ).le) (mem_univ σ)).trans_eq
       (sum_canonical _ _)
-  have hU : Integrable (fun g => meanEnergy (remEnergy N g) (canonical (remEnergy N g) β))
-      (stdGaussianPi (RemState N)) := by
-    refine integrable_finsetSum _ fun σ _ => ?_
-    have h : HasExpGrowth (fun g : RemState N → ℝ => canonical (remEnergy N g) β σ
-        * remEnergy N g σ) := by
-      refine .mul ?_ (.of_le_add_mul_sum le_rfl (sqrt_nonneg (N / 2)) fun g => ?_)
-      · simpa only [expWeight_remCoeff] using
-          hasExpGrowth_expWeight (w := (1 : RemState N → ℝ)) (c := remCoeff N β)
-            (fun _ => one_pos) σ
-      · rw [zero_add, remEnergy, abs_neg, abs_mul, abs_of_nonneg (sqrt_nonneg _)]
-        exact mul_le_mul_of_nonneg_left
-          (single_le_sum (f := fun τ => |g τ|) (fun _ _ => abs_nonneg _) (mem_univ σ))
-          (sqrt_nonneg _)
-    refine h.integrable (Measurable.aestronglyMeasurable ?_)
-    unfold canonical partitionFunction remEnergy
-    fun_prop
+  have hU := integrable_meanEnergy_rem N β
   have hint := integral_mono (hU.const_mul (-(2 * s)))
     (integrable_log_partitionFunction_rem N (2 * s)) hpt
   rw [integral_const_mul] at hint
@@ -226,11 +227,12 @@ theorem deriv_remPressure_le (N : ℕ) (β : ℝ) : deriv (remPressure N) β ≤
     linear_combination (-(N : ℝ)) * hs2
   linarith
 
-private theorem integrable_sum_canonical_sq (N : ℕ) (β : ℝ) :
+/-- The probability that two copies are in the same state is integrable over the disorder. -/
+theorem integrable_sum_canonical_sq_rem (N : ℕ) (β : ℝ) :
     Integrable (fun g => ∑ σ, canonical (remEnergy N g) β σ ^ 2)
       (stdGaussianPi (RemState N)) := by
   refine integrable_finsetSum _ fun σ _ => ?_
-  have h := hasExpGrowth_expWeight (w := (1 : RemState N → ℝ)) (c := remCoeff N β)
+  have h := hasExponentialGrowth_expWeight (w := (1 : RemState N → ℝ)) (c := remCoeff N β)
     (fun _ => one_pos) σ
   simp only [pow_two, ← expWeight_remCoeff]
   exact (h.mul h).integrable (Measurable.aestronglyMeasurable (by fun_prop))
@@ -261,7 +263,7 @@ theorem integral_sum_canonical_sq_rem (hN : N ≠ 0) (hβ : β ≠ 0) :
     have h' := (h.div_const (N : ℝ)).deriv
     rw [← e] at h'
     simp only [h', hpt]
-    rw [integral_const_mul, integral_sub (integrable_const 1) (integrable_sum_canonical_sq N β),
+    rw [integral_const_mul, integral_sub (integrable_const 1) (integrable_sum_canonical_sq_rem N β),
       integral_const, probReal_univ, one_smul]
     have : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
     field_simp

@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.Mathematics.GaussianTail
+public import PhysicsMath.Mathematics.GaussianRealBounds
 public import PhysicsMath.StatisticalMechanics.SpinGlasses.SherringtonKirkpatrick
 
 /-!
@@ -48,22 +48,6 @@ namespace PhysicsMath.StatisticalMechanics.SpinGlasses
 /-- The replica-symmetric expression `log 2 + E log cosh(β √q z + h) + (β² / 4) (1 - q)²`. -/
 noncomputable def skReplicaSymmetric (β h q : ℝ) : ℝ :=
   log 2 + (∫ z, log (cosh (β * √q * z + h)) ∂gaussianReal 0 1) + β ^ 2 / 4 * (1 - q) ^ 2
-
-theorem log_cosh_nonneg (x : ℝ) : 0 ≤ log (cosh x) := log_nonneg (one_le_cosh x)
-
-theorem log_cosh_le_abs (x : ℝ) : log (cosh x) ≤ |x| := by
-  rw [log_le_iff_le_exp (cosh_pos x), ← cosh_abs, cosh_eq]
-  have : exp (-|x|) ≤ exp |x| := exp_le_exp.2 (by linarith [abs_nonneg x])
-  linarith
-
-theorem integrable_log_cosh (a h : ℝ) :
-    Integrable (fun z => log (cosh (a * z + h))) (gaussianReal 0 1) := by
-  have hz : Integrable (fun z : ℝ => |z|) (gaussianReal 0 1) :=
-    ((memLp_id_gaussianReal 1).integrable (by norm_num)).abs
-  refine ((hz.const_mul |a|).add (integrable_const |h|)).mono'
-    (Measurable.aestronglyMeasurable (by fun_prop)) (.of_forall fun z => ?_)
-  rw [norm_of_nonneg (log_cosh_nonneg _), Pi.add_apply, ← abs_mul]
-  exact (log_cosh_le_abs _).trans (abs_add_le _ _)
 
 /-- The coefficients of independent Gaussian fields `β √q z i` on the spins. -/
 private noncomputable def fieldCoeff (β q : ℝ) {N : ℕ} (σ : Fin N → ℤˣ) (i : Fin N) : ℝ :=

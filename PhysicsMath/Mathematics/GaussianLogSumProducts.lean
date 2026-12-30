@@ -27,7 +27,8 @@ theorem log_le_gaussianLogSum {w : S → ℝ} (hw : ∀ σ, 0 < w σ) (c : S →
     log (w σ) ≤ gaussianLogSum w c := by
   have : Nonempty S := ⟨σ⟩
   have hX : ∀ j, Integrable (fun g : J → ℝ => c σ j * g j) (stdGaussianPi J) := fun j =>
-    ((HasExpGrowth.eval j).integrable (measurable_pi_apply j).aestronglyMeasurable).const_mul _
+    ((HasExponentialGrowth.eval j).integrable
+      (measurable_pi_apply j).aestronglyMeasurable).const_mul _
   have h0 : ∫ g : J → ℝ, ∑ j, c σ j * g j ∂stdGaussianPi J = 0 := by
     rw [integral_finsetSum _ fun j _ => hX j]
     refine sum_eq_zero fun j _ => ?_

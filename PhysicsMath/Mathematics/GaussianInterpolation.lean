@@ -88,7 +88,8 @@ theorem gaussianLogSum_sumElim_const [Nonempty S] (hw : ∀ σ, 0 < w σ) (a : S
       ring
     rw [this, log_mul (exp_ne_zero _) (expSum_pos hw _).ne', log_exp]
   have h1 : Integrable (fun g : K ⊕ Unit → ℝ => r * g (.inr ())) (stdGaussianPi (K ⊕ Unit)) :=
-    ((HasExpGrowth.eval _).integrable (measurable_pi_apply _).aestronglyMeasurable).const_mul r
+    ((HasExponentialGrowth.eval _).integrable
+      (measurable_pi_apply _).aestronglyMeasurable).const_mul r
   have h2 : Integrable (fun g : K ⊕ Unit → ℝ => log (expSum w a (fun k => g (.inl k))))
       (stdGaussianPi (K ⊕ Unit)) := by
     refine ((integrable_log_expSum (c := fun σ => Sum.elim (a σ) (fun _ => r)) hw).sub h1).congr

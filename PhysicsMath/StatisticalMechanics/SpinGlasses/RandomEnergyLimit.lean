@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Probability.Moments.Variance
-public import PhysicsMath.Mathematics.GaussianTail
+public import PhysicsMath.Mathematics.GaussianRealBounds
 public import PhysicsMath.StatisticalMechanics.SpinGlasses.RandomEnergy
 
 /-!
@@ -229,7 +229,7 @@ private theorem remPressure_ge {N : ℕ} (hN : 0 < N) {a β : ℝ} (ha : 0 ≤ a
       rw [hL]
       linarith
   have habs : Integrable (fun g : RemState N → ℝ => |g σ0|) (stdGaussianPi (RemState N)) :=
-    ((HasExpGrowth.eval σ0).integrable (measurable_pi_apply σ0).aestronglyMeasurable).abs
+    ((HasExponentialGrowth.eval σ0).integrable (measurable_pi_apply σ0).aestronglyMeasurable).abs
   have habs1 : ∫ g : RemState N → ℝ, |g σ0| ∂stdGaussianPi (RemState N) ≤ 1 := by
     rw [integral_comp_eval (μ := fun _ : RemState N => gaussianReal 0 1) (i := σ0)
       (f := fun x => |x|) continuous_abs.aestronglyMeasurable]
