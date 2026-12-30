@@ -110,8 +110,8 @@ theorem inv_thermalWavelength_cube {M ħ T : ℝ} (hM : 0 < M) (hħ : 0 < ħ) (h
     (thermalWavelength M (2 * π * ħ) T⁻¹ ^ 3)⁻¹ = (M * T / (2 * π * ħ ^ 2)) ^ (3 / 2 : ℝ) := by
   have h1 : 0 < M * T / (2 * π * ħ ^ 2) := by positivity
   have h2 : (thermalWavelength M (2 * π * ħ) T⁻¹)⁻¹ = √(M * T / (2 * π * ħ ^ 2)) := by
-    rw [thermalWavelength, inv_div, div_inv_eq_mul, eq_comm, sqrt_eq_iff_eq_sq h1.le (by positivity),
-      div_pow, sq_sqrt (by positivity)]
+    rw [thermalWavelength, inv_div, div_inv_eq_mul, eq_comm,
+      sqrt_eq_iff_eq_sq h1.le (by positivity), div_pow, sq_sqrt (by positivity)]
     field_simp
   rw [← inv_pow, h2, sqrt_eq_rpow, ← rpow_natCast, ← rpow_mul h1.le]
   norm_num

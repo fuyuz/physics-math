@@ -259,7 +259,7 @@ theorem particleCount_pos_of_isMinOn (hc : ∀ i, 0 < c i) (hν : ∀ i, ν i �
       · exact ((hbot k hk).eventually_le_atBot 0).mono fun t ht _ => ht
       · exact Eventually.of_forall fun t h => absurd h hk
     filter_upwards [hle] with t ht
-    have h1 : D t = ∑ k, f k t := rfl
+    have h1 : D t = ∑ k, f k t := by simp only [hD, hf]
     have h2 : ∀ k, f k t - g k t ≤ if k = i then f i t else 0 := fun k => by
       by_cases hk : particleCount N0 ν k ξ = 0
       · have h3 : g k t = 0 := by simp [hg, hk]
@@ -271,7 +271,8 @@ theorem particleCount_pos_of_isMinOn (hc : ∀ i, 0 < c i) (hν : ∀ i, ν i �
         have h4 : k ≠ i := fun h => hk (h ▸ hi0)
         rw [h3, sub_self, ite_eq_right h4]
     have h5 := Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) => h2 k
-    rw [Finset.sum_sub_distrib, Finset.sum_ite_eq' Finset.univ i, ite_eq_left (Finset.mem_univ i)] at h5
+    rw [Finset.sum_sub_distrib, Finset.sum_ite_eq' Finset.univ i,
+      ite_eq_left (Finset.mem_univ i)] at h5
     rw [h1]
     linarith
   obtain ⟨δ, hδ, hneg⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 (hD0.eventually_lt_atBot 0)
@@ -461,8 +462,7 @@ theorem hasDerivAt_log_massActionConstant {M g : ι → ℝ} {h : ℝ} (hM : ∀
     ((hasDerivAt_const T E).fun_div (hasDerivAt_id T) hT.ne')
   refine (hd.congr_of_eventuallyEq ?_).congr_deriv ?_
   · filter_upwards [Ioi_mem_nhds hT] with τ hτ
-    rw [key τ hτ]
-    rfl
+    rw [key τ hτ, Pi.sub_apply, id_eq]
   · have h1 : ∑ i, (ν i : ℝ) * (ε i + 3 / 2 * T) = E + 3 / 2 * T * B := by
       rw [hE, hB, Finset.mul_sum, ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun i _ => by ring

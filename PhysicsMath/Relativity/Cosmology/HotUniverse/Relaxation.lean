@@ -110,7 +110,8 @@ theorem tendsto_of_isRelaxation {y : ℝ} (hΓ : Continuous Γ) (hΓ0 : ∀ t �
     have hT0 : t₀ ≤ T := (hT T le_rfl).2
     have hexp : Tendsto (fun t => z + ε / 2 + (Z T - (z + ε / 2)) * exp (-∫ s in T..t, Γ s))
         atTop (𝓝 (z + ε / 2 + (Z T - (z + ε / 2)) * 0)) := by
-      refine tendsto_const_nhds.add (tendsto_const_nhds.mul (tendsto_exp_neg_atTop_nhds_zero.comp ?_))
+      refine tendsto_const_nhds.add (tendsto_const_nhds.mul
+        (tendsto_exp_neg_atTop_nhds_zero.comp ?_))
       refine (tendsto_atTop_add_const_right _ (-∫ s in t₀..T, Γ s) hint).congr fun t => ?_
       rw [← sub_eq_add_neg, integral_interval_sub_left (hΓ.intervalIntegrable _ _)
         (hΓ.intervalIntegrable _ _)]

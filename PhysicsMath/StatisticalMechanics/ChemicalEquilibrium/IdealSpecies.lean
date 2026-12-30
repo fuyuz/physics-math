@@ -11,7 +11,8 @@ internal states each, exchanges energy and particles with a reservoir. A microst
 `N` of particles together with a point of the phase space of `N` particles; the internal states are
 counted by the factor `g ^ N` of the reference measure. The canonical density of `H - μ N` is a
 maximum entropy state, `a = g V e^{(μ - ε₀)/T}/λ³` is the mean number of particles, and the
-number of particles has Poisson's distribution. So the density is exactly `n = g λ⁻³ e^{(μ - ε₀)/T}`.
+number of particles has Poisson's distribution. So the density is exactly
+`n = g λ⁻³ e^{(μ - ε₀)/T}`.
 
 Units with `k_B = 1`, `β = 1/T`.
 

@@ -97,20 +97,26 @@ noncomputable def deuteronRatio (η X_p m B T : ℝ) : ℝ :=
 /-- **Deuterons in equilibrium**: if the mass action law holds for `n + p ⇌ d` and the free protons
 have the density `X_p η n_γ`, then `n_d/n_n` is `deuteronRatio`. -/
 theorem deuteron_ratio (hm : 0 < m) (hħ : 0 < ħ) (hT : 0 < T)
-    (hn : 0 < particleCount N0 ![-1, -1, 1] 0 ξ)
     (hp : particleCount N0 ![-1, -1, 1] 1 ξ / V = X_p * η * photonNumberDensity ħ T)
-    (hp0 : particleCount N0 ![-1, -1, 1] 1 ξ / V ≠ 0)
     (heq : reactionQuotient N0 ![-1, -1, 1] V ξ
       = massActionConstant (stateVolume ![m, m, 2 * m] ![2, 2, 3] (2 * π * ħ) T)
           ![Eₙ, Eₚ, Eₙ + Eₚ - B] ![-1, -1, 1] T) :
     particleCount N0 ![-1, -1, 1] 2 ξ / particleCount N0 ![-1, -1, 1] 0 ξ
       = deuteronRatio η X_p m B T := by
   rw [deuteron_massAction hm hħ hT] at heq
-  have hV : V ≠ 0 := fun h => hp0 (by rw [h, div_zero])
+  -- the constant is positive, so no density vanishes
+  have hQ : reactionQuotient N0 ![-1, -1, 1] V ξ ≠ 0 := by
+    rw [heq]
+    positivity
+  have hne : ∀ i, particleCount N0 ![-1, -1, 1] i ξ / V ≠ 0 := fun i h0 => by
+    refine hQ (Finset.prod_eq_zero (Finset.mem_univ i) ?_)
+    rw [h0, zero_zpow]
+    fin_cases i <;> decide
+  have hV : V ≠ 0 := fun h => hne 0 (by rw [h, div_zero])
   have h : particleCount N0 ![-1, -1, 1] 2 ξ / particleCount N0 ![-1, -1, 1] 0 ξ
       = reactionQuotient N0 ![-1, -1, 1] V ξ * (particleCount N0 ![-1, -1, 1] 1 ξ / V) := by
-    have h1 : particleCount N0 ![-1, -1, 1] 1 ξ ≠ 0 := fun h => hp0 (by rw [h, zero_div])
-    have := hn.ne'
+    have h0 : particleCount N0 ![-1, -1, 1] 0 ξ ≠ 0 := fun h => hne 0 (by rw [h, zero_div])
+    have h1 : particleCount N0 ![-1, -1, 1] 1 ξ ≠ 0 := fun h => hne 1 (by rw [h, zero_div])
     simp only [reactionQuotient, Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, zpow_neg, zpow_one]
     field_simp
