@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import PhysicsMath.Mathematics.MatrixOperatorDerivative
 public import PhysicsMath.Mathematics.PauliMatrices
+public import PhysicsMath.Mathematics.TimeAverage
 public import PhysicsMath.QuantumMechanics.DrivenSystems.Floquet
 
 /-!
@@ -274,10 +275,8 @@ noncomputable def spinDown : EuclideanSpace ℂ (Fin 2) := EuclideanSpace.single
 private theorem inner_single_toEuclideanCLM (M : Matrix (Fin 2) (Fin 2) ℂ) (i j : Fin 2) :
     ⟪(EuclideanSpace.single i 1 : EuclideanSpace ℂ (Fin 2)),
         toEuclideanCLM (𝕜 := ℂ) M (EuclideanSpace.single j 1)⟫_ℂ = M i j := by
-  rw [EuclideanSpace.inner_single_left, map_one, one_mul]
-  change (M *ᵥ Pi.single j 1) i = M i j
-  rw [mulVec_single_one]
-  rfl
+  rw [EuclideanSpace.inner_single_left, map_one, one_mul, ofLp_toEuclideanCLM,
+    PiLp.ofLp_single, mulVec_single_one, col_apply]
 
 /-- **Rabi's formula**: the probability of the spin flip at the time `t` is
 `Ω² / (Ω² + Δ²) · sin² (½ √(Ω² + Δ²) t)` with the detuning `Δ = ω₀ - ω`. -/
@@ -290,8 +289,7 @@ theorem rabi_transition_probability {ħ : ℝ} (hħ : ħ ≠ 0) (ω₀ Ω ω t :
     exact norm_exp_ofReal_mul_I _
   have h2 : rabiUnitary ω₀ Ω ω t 1 0
       = cexp (I * ω * t / 2) * (-(I * ((Ω : ℂ) * rabiSine (rabiFrequency (ω₀ - ω) Ω) t))) := by
-    rw [rabiUnitary_eq]
-    rfl
+    simp [rabiUnitary_eq]
   rw [spinDown, spinUp, propagator_rabiHamiltonian hħ, inner_single_toEuclideanCLM, h2, norm_mul,
     h1, one_mul, norm_neg, norm_mul, Complex.norm_I, one_mul, ← ofReal_mul, norm_real,
     Real.norm_eq_abs, sq_abs, rabiSine, ← sq_rabiFrequency]
@@ -314,30 +312,21 @@ theorem rabi_flip_at_resonance {ħ Ω : ℝ} (hħ : ħ ≠ 0) (hΩ : Ω ≠ 0) (
 private theorem tendsto_average_sin_sq {lam : ℝ} (hl : lam ≠ 0) :
     Tendsto (fun τ : ℝ => τ⁻¹ * ∫ t in (0 : ℝ)..τ, Real.sin (lam * t / 2) ^ 2) atTop
       (𝓝 (1 / 2)) := by
-  have hint : ∀ τ : ℝ, ∫ t in (0 : ℝ)..τ, Real.sin (lam * t / 2) ^ 2
-      = τ / 2 - Real.sin (lam * τ) / (2 * lam) := fun τ => by
-    have hd : ∀ t : ℝ, HasDerivAt (fun t => t / 2 - Real.sin (lam * t) / (2 * lam))
-        (Real.sin (lam * t / 2) ^ 2) t := fun t => by
-      refine (((hasDerivAt_id t).div_const 2).sub
-        ((((hasDerivAt_id t).const_mul lam).sin).div_const (2 * lam))).congr_deriv ?_
-      have h := Real.cos_two_mul' (lam * t / 2)
-      rw [show 2 * (lam * t / 2) = lam * t by ring] at h
-      simp only [id_eq, h, Real.cos_sq']
-      field_simp
-      ring
-    rw [integral_eq_sub_of_hasDerivAt (fun t _ => hd t)
-      ((by fun_prop : Continuous fun t => Real.sin (lam * t / 2) ^ 2).intervalIntegrable _ _)]
-    simp
-  have h0 : Tendsto (fun τ : ℝ => τ⁻¹ * (Real.sin (lam * τ) / (2 * lam))) atTop (𝓝 0) := by
-    refine tendsto_inv_atTop_zero.zero_mul_isBoundedUnder_le ?_
-    refine isBoundedUnder_of ⟨1 / |2 * lam|, fun τ => ?_⟩
-    rw [Function.comp_apply, Real.norm_eq_abs, abs_div]
-    exact div_le_div_of_nonneg_right (Real.abs_sin_le_one _) (abs_nonneg _)
-  have h := h0.const_sub (1 / 2)
-  rw [sub_zero] at h
+  -- `sin² (λt/2) = 1/2 - cos λt / 2`, and the average of `cos λt` vanishes
+  have h := (((Complex.continuous_re.tendsto _).comp
+    (tendsto_timeAverage_oscillation lam)).div_const 2).const_sub (1 / 2)
+  rw [ite_eq_right hl, zero_re, zero_div, sub_zero] at h
   refine h.congr' ?_
   filter_upwards [eventually_ne_atTop 0] with τ hτ
-  rw [hint]
+  have e : ∀ t : ℝ, Real.sin (lam * t / 2) ^ 2 = 1 / 2 - (oscillation lam t).re / 2 := fun t => by
+    rw [oscillation, exp_ofReal_mul_I_re, Real.sin_sq_eq_half_sub,
+      show 2 * (lam * t / 2) = lam * t by ring]
+  have hc : Continuous fun t => (oscillation lam t).re :=
+    Complex.continuous_re.comp (continuous_oscillation lam)
+  rw [Function.comp_apply, ← timeAverage_re (continuous_oscillation lam)]
+  simp only [e, timeAverage, smul_eq_mul]
+  rw [integral_sub intervalIntegrable_const ((hc.div_const 2).intervalIntegrable _ _),
+    intervalIntegral.integral_const, intervalIntegral.integral_div, sub_zero, smul_eq_mul]
   field_simp
 
 /-- **The resonance line**: the flip probability, averaged over long times, is the Lorentzian
