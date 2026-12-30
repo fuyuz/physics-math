@@ -66,6 +66,9 @@ The goal is to start from as few physical assumptions as possible and to derive 
 | The Boltzmann equation for a dilute gas | The balance of mass, momentum, angular momentum and energy, the H-theorem, the Maxwell distribution as the only distribution without entropy production, the Euler equations in local equilibrium |
 | Relaxation of a gas to the local Maxwell distribution within a given time (Bhatnagar, Gross and Krook) | The same laws; to first order in that time, the Newtonian viscous stress with `μ = pτ` and Fourier's law |
 | Balance of mass, momentum and angular momentum, with a linear isotropic material | Euler's equation and the Navier–Stokes equations |
+| The Navier–Stokes equations of an incompressible fluid between two plates to which it sticks (inputs that describe the system), for every smooth solution | The long-time mean of the dissipation in the flow driven by a moving plate is at most `U³/(8√2 h)`, a bound without the viscosity, for `Re ≥ 8√2` (Doering and Constantin); disturbances of any size die out for `Re < 2√2 π² ≈ 27.9` (Serrin); without viscosity, a flow with a growing mode has an inflection point (Rayleigh, Fjørtoft) and its growth is bounded (Howard) |
+| A fluid layer heated from below in the approximation of Boussinesq (an input that describes the system), for every smooth solution | Motions of any size die out below the Rayleigh number `27π⁴/4`, except for a uniform drift between free walls; the long-time mean of the heat transport is at most `(3√3/(16√2)) √Ra − ½` times that of conduction for `Ra ≥ 128/3`; the equations of Lorenz from three modes, with the one term that they neglect |
+| The linear equations of irrotational waves on the surface of water and on the interface of two streams (an input that describes the system) | The dispersion of water waves, the slowest wave and the group velocity in deep water; the instabilities of Rayleigh and Taylor and of Kelvin and Helmholtz, for wind over water between `6` and `7 m/s` |
 | Balance of energy and the second law in every process of a fluid | The Gibbs relation, signs of the viscosities and of the heat conductivity, the heat equation, entropy production |
 | The balance of a conserved density in one dimension, with a current that depends on the density (an input that describes the system) | Smooth solutions end in finite time, the condition of Rankine and Hugoniot for shocks, two solutions with the same initial data; for Burgers' equation, the solution of Cole and Hopf and a dissipation in shocks that does not depend on the viscosity |
 | Maxwell's equations without the displacement current, a fluid without resistance, and the balance of its mass and momentum (inputs that describe the system) | The magnetic field moves with the fluid (Alfvén), conservation of helicity, exact Alfvén waves of any amplitude, slow and fast magnetosonic waves, stability of the uniform state |
@@ -217,8 +220,12 @@ PhysicsMath/
 │   ├── FromLattice/                 linear elasticity as the limit of masses and springs
 │   └── Linear/                      Hooke's law, equations of motion, elastic waves, stability
 ├── FluidDynamics/
+│   ├── Convection/                  layer heated from below: stability, heat transport, equations of Lorenz
 │   ├── HeatConducting/              what the second law implies for a fluid, heat equation, ideal gas
 │   ├── Ideal/                       Euler's equation, Bernoulli's and Kelvin's theorems, hydrostatics
+│   ├── Interfaces/                  water waves, Rayleigh–Taylor and Kelvin–Helmholtz instability
+│   ├── Layers/                      viscous flow between two walls
+│   ├── ShearFlows/                  bounds on dissipation, stability of parallel flows
 │   ├── Shocks/                      conservation laws, Rankine–Hugoniot, Burgers' equation
 │   └── Viscous/                     Navier–Stokes equations, viscous dissipation
 ├── GaugeTheory/

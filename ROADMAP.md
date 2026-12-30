@@ -29,6 +29,8 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Thermodynamics: engines, entropy, equilibrium, potentials | done |
 | Ideal gas from statistical mechanics, Bose and Fermi gases | done |
 | Ideal and viscous fluids, linear elasticity | done |
+| Flows between walls and layers heated from below: bounds on the dissipation and on the heat transport of turbulent flows, stability against disturbances of any size, growing modes without viscosity, the equations of Lorenz; linear waves and instabilities of interfaces | done |
+| Flows between walls: the best constants of these bounds, the critical Reynolds number of Poiseuille's flow, existence of growing modes, rigid walls in the onset of convection, waves on interfaces from the nonlinear equations with a free boundary, Kolmogorov's law for the third moment | later |
 | Heat conduction, second law in continuous media | done |
 | Finite-dimensional quantum mechanics | done |
 | Angular momentum, perturbation theory (finite dimension) | done |

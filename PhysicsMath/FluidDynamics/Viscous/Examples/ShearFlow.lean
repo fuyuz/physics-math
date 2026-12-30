@@ -25,7 +25,7 @@ postulate of a Newtonian fluid is consistent with a moving fluid.
 
 ## Not covered
 - The walls themselves: boundaries are not part of the theory, the flows fill all of space.
-- The stability of these flows and turbulence.
+- The stability of these flows: see `FluidDynamics/ShearFlows/Serrin.lean`.
 
 ## References
 - L. D. Landau, E. M. Lifshitz, *Fluid Mechanics*, §17

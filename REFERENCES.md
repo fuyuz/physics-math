@@ -691,6 +691,20 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | S. F. Edwards, D. R. Wilkinson, *The surface statistics of a granular aggregate*, [Proc. R. Soc. Lond. A 381, 17 (1982)](https://doi.org/10.1098/rspa.1982.0056) | The linear equation | bibliographic data only |
 | F. Family, T. Vicsek, *Scaling of the active zone in the Eden process on percolation networks and the ballistic deposition model*, [J. Phys. A 18, L75 (1985)](https://doi.org/10.1088/0305-4470/18/2/005) | The scaling form of the width | bibliographic data only |
 
+### Stability of flows, turbulence and water waves
+
+| Source | Used for | Read |
+|---|---|---|
+| C. R. Doering, P. Constantin, *Energy dissipation in shear driven turbulence*, [Phys. Rev. Lett. 69, 1648 (1992)](https://doi.org/10.1103/PhysRevLett.69.1648); *Variational bounds on energy dissipation in incompressible flows: Shear flow*, [Phys. Rev. E 49, 4087 (1994)](https://doi.org/10.1103/PhysRevE.49.4087); *III. Convection*, [Phys. Rev. E 53, 5957 (1996)](https://doi.org/10.1103/PhysRevE.53.5957) | Bounds on dissipation and heat transport: `FluidDynamics/{ShearFlows,Convection}/` | bibliographic data only |
+| L. N. Howard, *Heat transport by turbulent convection*, [J. Fluid Mech. 17, 405 (1963)](https://doi.org/10.1017/S0022112063001427); *Note on a paper of John W. Miles*, [J. Fluid Mech. 10, 509 (1961)](https://doi.org/10.1017/S0022112061000317) | The first bound on the heat transport; the semicircle theorem | bibliographic data only |
+| J. Serrin, *On the stability of viscous fluid motions*, [Arch. Ration. Mech. Anal. 3, 1 (1959)](https://doi.org/10.1007/BF00284160) | Stability against disturbances of any size | bibliographic data only |
+| D. D. Joseph, *On the stability of the Boussinesq equations*, [Arch. Ration. Mech. Anal. 20, 59 (1965)](https://doi.org/10.1007/BF00250190) | The same for the heated layer | bibliographic data only |
+| O. Reynolds, *On the dynamical theory of incompressible viscous fluids and the determination of the criterion*, [Philos. Trans. R. Soc. A 186, 123 (1895)](https://doi.org/10.1098/rsta.1895.0004) | The balance of energy of a disturbance | bibliographic data only |
+| Lord Rayleigh, *On the Stability, or Instability, of certain Fluid Motions*, [Proc. Lond. Math. Soc. s1-11, 57 (1879)](https://doi.org/10.1112/plms/s1-11.1.57); *Investigation of the Character of the Equilibrium of an Incompressible Heavy Fluid of Variable Density*, [Proc. Lond. Math. Soc. s1-14, 170 (1882)](https://doi.org/10.1112/plms/s1-14.1.170) | Inflection points; a heavy fluid above a light one | bibliographic data only |
+| W. Thomson (Lord Kelvin), *Hydrokinetic solutions and observations*, [Philos. Mag. 42, 362 (1871)](https://doi.org/10.1080/14786447108640585) | Wind over water: `FluidDynamics/Interfaces/` | bibliographic data only |
+| G. I. Taylor, *The instability of liquid surfaces when accelerated in a direction perpendicular to their planes. I*, [Proc. R. Soc. Lond. A 201, 192 (1950)](https://doi.org/10.1098/rspa.1950.0052) | A heavy fluid above a light one | bibliographic data only |
+| B. Saltzman, *Finite Amplitude Free Convection as an Initial Value Problem—I*, [J. Atmos. Sci. 19, 329 (1962)](https://doi.org/10.1175/1520-0469%281962%29019%3C0329:FAFCAA%3E2.0.CO;2) | The modes from which Lorenz took three | bibliographic data only |
+
 ### Synchronization, reactions and patterns
 
 | Source | Used for | Read |

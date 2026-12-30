@@ -36,9 +36,10 @@ None beyond this description.
 - `critical_rayleigh`, `exists_growing_mode_iff_critical`: **`Ra_c = 27π⁴/4`**, at `k = π/√2`
 
 ## Not covered
-Rigid boundaries, the nonlinear rolls, and that every disturbance is a superposition of these modes.
-The three nonlinear equations of Lorenz, which describe rolls near the onset, are studied in
-`ClassicalMechanics/Chaos/Lorenz.lean`; that they follow from the equations here is not proved.
+Rigid boundaries, steady nonlinear rolls, and that every disturbance is a superposition of these
+modes. The nonlinear equations are treated in `FluidDynamics/Convection/`: below the same threshold
+every motion dies out, except for a uniform drift between free walls (`Stability.lean`), and three
+modes give the equations of Lorenz (`Lorenz.lean`).
 
 ## References
 - Lord Rayleigh, *On convection currents in a horizontal layer of fluid, when the higher
