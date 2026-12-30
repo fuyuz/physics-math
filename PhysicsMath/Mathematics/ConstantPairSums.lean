@@ -12,7 +12,7 @@ recursively: the first variable is split off. The proof integrates out all varia
 all but two.
 
 ## Main results
-- `ae_eq_const_of_pairSum_ae_eq`
+- `ae_eq_const_of_recursivePairSum`
 -/
 
 @[expose] public section
@@ -24,19 +24,19 @@ namespace PhysicsMath.Mathematics
 variable {X : Type*}
 
 /-- `∑_{i<j} k(x i, x j)`, defined by splitting off the first variable. -/
-noncomputable def pairSum (k : X → X → ℝ) : (n : ℕ) → (Fin n → X) → ℝ
+noncomputable def recursivePairSum (k : X → X → ℝ) : (n : ℕ) → (Fin n → X) → ℝ
   | 0, _ => 0
-  | n + 1, x => (∑ i, k (x 0) (Fin.tail x i)) + pairSum k n (Fin.tail x)
+  | n + 1, x => (∑ i, k (x 0) (Fin.tail x i)) + recursivePairSum k n (Fin.tail x)
 
-theorem pairSum_cons (k : X → X → ℝ) {n : ℕ} (y : X) (x : Fin n → X) :
-    pairSum k (n + 1) (Fin.cons y x : Fin (n + 1) → X)
-      = (∑ i, k y (x i)) + pairSum k n x := by
-  rw [pairSum, Fin.cons_zero, Fin.tail_cons]
+theorem recursivePairSum_cons (k : X → X → ℝ) {n : ℕ} (y : X) (x : Fin n → X) :
+    recursivePairSum k (n + 1) (Fin.cons y x : Fin (n + 1) → X)
+      = (∑ i, k y (x i)) + recursivePairSum k n x := by
+  rw [recursivePairSum, Fin.cons_zero, Fin.tail_cons]
 
 variable [MeasurableSpace X] {ν : Measure X} {k : X → X → ℝ} {M c : ℝ}
 
-theorem measurable_pairSum (hk : Measurable fun p : X × X => k p.1 p.2) (n : ℕ) :
-    Measurable (pairSum k n) := by
+theorem measurable_recursivePairSum (hk : Measurable fun p : X × X => k p.1 p.2) (n : ℕ) :
+    Measurable (recursivePairSum k n) := by
   induction n with
   | zero => exact measurable_const
   | succ n ih =>
@@ -47,24 +47,24 @@ theorem measurable_pairSum (hk : Measurable fun p : X × X => k p.1 p.2) (n : �
       ((measurable_pi_apply 0).prodMk (measurable_pi_apply i.succ))
 
 omit [MeasurableSpace X] in
-theorem abs_pairSum_le (hM : ∀ x y, |k x y| ≤ M) (n : ℕ) :
-    ∃ C, ∀ x : Fin n → X, |pairSum k n x| ≤ C := by
+theorem abs_recursivePairSum_le (hM : ∀ x y, |k x y| ≤ M) (n : ℕ) :
+    ∃ C, ∀ x : Fin n → X, |recursivePairSum k n x| ≤ C := by
   induction n with
-  | zero => exact ⟨0, fun _ => by simp [pairSum]⟩
+  | zero => exact ⟨0, fun _ => by simp [recursivePairSum]⟩
   | succ n ih =>
     obtain ⟨C, hC⟩ := ih
     refine ⟨(∑ _i : Fin n, M) + C, fun x => ?_⟩
-    rw [pairSum]
+    rw [recursivePairSum]
     exact (abs_add_le _ _).trans (add_le_add ((Finset.abs_sum_le_sum_abs _ _).trans
       (Finset.sum_le_sum fun i _ => hM _ _)) (hC _))
 
 variable [IsProbabilityMeasure ν]
 
-private theorem integrable_pairSum (hk : Measurable fun p : X × X => k p.1 p.2)
+private theorem integrable_recursivePairSum (hk : Measurable fun p : X × X => k p.1 p.2)
     (hM : ∀ x y, |k x y| ≤ M) (n : ℕ) :
-    Integrable (pairSum k n) (Measure.pi fun _ => ν) := by
-  obtain ⟨C, hC⟩ := abs_pairSum_le hM n
-  exact .of_bound (measurable_pairSum hk n).aestronglyMeasurable C (ae_of_all _ hC)
+    Integrable (recursivePairSum k n) (Measure.pi fun _ => ν) := by
+  obtain ⟨C, hC⟩ := abs_recursivePairSum_le hM n
+  exact .of_bound (measurable_recursivePairSum hk n).aestronglyMeasurable C (ae_of_all _ hC)
 
 private theorem integrable_row (hk : Measurable fun p : X × X => k p.1 p.2)
     (hM : ∀ x y, |k x y| ≤ M) (y : X) : Integrable (k y) ν :=
@@ -100,10 +100,10 @@ private theorem ae_ae_cons {n : ℕ} {F : (Fin (n + 1) → X) → ℝ}
 
 private theorem ae_eq_const_of_probability (hk : Measurable fun p : X × X => k p.1 p.2)
     (hM : ∀ x y, |k x y| ≤ M) (n : ℕ)
-    (h : ∀ᵐ x ∂(Measure.pi fun _ : Fin (n + 2) => ν), pairSum k (n + 2) x = c) :
+    (h : ∀ᵐ x ∂(Measure.pi fun _ : Fin (n + 2) => ν), recursivePairSum k (n + 2) x = c) :
     ∃ d, ∀ᵐ p ∂(ν.prod ν), k p.1 p.2 = d := by
   set r : X → ℝ := fun y => ∫ z, k y z ∂ν with hr
-  have key : ∀ m : ℕ, ∃ S : ℝ, ∫ x, pairSum k m x ∂(Measure.pi fun _ => ν) = S :=
+  have key : ∀ m : ℕ, ∃ S : ℝ, ∫ x, recursivePairSum k m x ∂(Measure.pi fun _ => ν) = S :=
     fun m => ⟨_, rfl⟩
   choose S hS using key
   -- one variable fixed: the mean row `r` is constant
@@ -111,24 +111,24 @@ private theorem ae_eq_const_of_probability (hk : Measurable fun p : X × X => k 
     filter_upwards [ae_ae_cons h] with y hy
     obtain ⟨hi, hv⟩ := integral_row_sum (ν := ν) hk hM y (n + 1)
     have := integral_congr_ae hy
-    simp only [pairSum_cons, integral_const, probReal_univ, one_smul] at this
-    rwa [integral_add hi (integrable_pairSum hk hM _), hv, hS] at this
+    simp only [recursivePairSum_cons, integral_const, probReal_univ, one_smul] at this
+    rwa [integral_add hi (integrable_recursivePairSum hk hM _), hv, hS] at this
   -- two variables fixed
   have h2 : ∀ᵐ y ∂ν, ∀ᵐ z ∂ν, k y z + (n : ℝ) * (r y + r z) + S n = c := by
     filter_upwards [ae_ae_cons h] with y hy
     filter_upwards [ae_ae_cons hy] with z hz
     obtain ⟨hi, hv⟩ := integral_row_sum (ν := ν) hk hM y n
     obtain ⟨hi', hv'⟩ := integral_row_sum (ν := ν) hk hM z n
-    have heq : ∀ x : Fin n → X, pairSum k (n + 2) (Fin.cons y (Fin.cons z x : Fin (n + 1) → X))
-        = k y z + ((∑ i, k y (x i)) + (∑ i, k z (x i)) + pairSum k n x) := fun x => by
-      rw [pairSum_cons, pairSum_cons, Fin.sum_univ_succ]
+    have heq : ∀ x : Fin n → X, recursivePairSum k (n + 2) (Fin.cons y (Fin.cons z x : Fin (n + 1) → X))
+        = k y z + ((∑ i, k y (x i)) + (∑ i, k z (x i)) + recursivePairSum k n x) := fun x => by
+      rw [recursivePairSum_cons, recursivePairSum_cons, Fin.sum_univ_succ]
       simp only [Fin.cons_zero, Fin.cons_succ]
       ring
     have := integral_congr_ae hz
     have hisum := hi.add hi'
-    have hitot := hisum.add (integrable_pairSum (ν := ν) hk hM n)
+    have hitot := hisum.add (integrable_recursivePairSum (ν := ν) hk hM n)
     have e1 := integral_add (integrable_const (μ := Measure.pi fun _ : Fin n => ν) (k y z)) hitot
-    have e2 := integral_add hisum (integrable_pairSum (ν := ν) hk hM n)
+    have e2 := integral_add hisum (integrable_recursivePairSum (ν := ν) hk hM n)
     have e3 := integral_add hi hi'
     simp only [Pi.add_apply] at e1 e2 e3
     simp only [heq, integral_const, probReal_univ, one_smul] at this e1
@@ -153,9 +153,9 @@ omit [IsProbabilityMeasure ν] in
 /-- **A constant sum over pairs comes from a constant**: if `∑_{i<j} k(x i, x j) = c` for almost
 every configuration of at least two points of a finite measure, then `k` is constant almost
 everywhere. -/
-theorem ae_eq_const_of_pairSum_ae_eq [IsFiniteMeasure ν]
+theorem ae_eq_const_of_recursivePairSum [IsFiniteMeasure ν]
     (hk : Measurable fun p : X × X => k p.1 p.2) (hM : ∀ x y, |k x y| ≤ M) (n : ℕ)
-    (h : ∀ᵐ x ∂(Measure.pi fun _ : Fin (n + 2) => ν), pairSum k (n + 2) x = c) :
+    (h : ∀ᵐ x ∂(Measure.pi fun _ : Fin (n + 2) => ν), recursivePairSum k (n + 2) x = c) :
     ∃ d, ∀ᵐ p ∂(ν.prod ν), k p.1 p.2 = d := by
   rcases eq_or_ne ν 0 with rfl | hν
   · exact ⟨0, by simp⟩

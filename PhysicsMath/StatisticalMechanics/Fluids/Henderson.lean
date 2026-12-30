@@ -40,12 +40,12 @@ variable {X : Type*} [AddCommGroup X] [MeasurableSpace X] [MeasurableSub₂ X] {
   [IsFiniteMeasure μ] {u₁ u₂ : X → ℝ} {β b₁ b₂ M : ℝ}
 
 omit [MeasurableSpace X] [MeasurableSub₂ X] in
-private theorem pairEnergy_eq_pairSum (u : X → ℝ) {n : ℕ} (x : Fin n → X) :
-    pairEnergy u x = pairSum (fun s t => u (s - t)) n x := by
+private theorem pairEnergy_eq_recursivePairSum (u : X → ℝ) {n : ℕ} (x : Fin n → X) :
+    pairEnergy u x = recursivePairSum (fun s t => u (s - t)) n x := by
   induction n with
-  | zero => simp [pairEnergy, pairSum]
+  | zero => simp [pairEnergy, recursivePairSum]
   | succ n ih =>
-    rw [pairSum, ← ih]
+    rw [recursivePairSum, ← ih]
     simp [pairEnergy, Fin.sum_univ_succ (n := n), Fin.sum_Ioi_succ, Fin.tail]
 
 /-- **Henderson's theorem**: two pair potentials with the same density of pairs, at the same
@@ -163,7 +163,7 @@ theorem henderson (hμ : μ ≠ 0) (hβ : β ≠ 0) (hu₁ : Measurable u₁) (h
     ring
   have hF_ae := (integral_eq_zero_iff_of_nonneg hF0 hFi).1 hint
   -- hence the two densities agree, and `∑ g` is constant
-  have hconst : ∀ᵐ x ∂ν, pairSum (fun s t => g (s - t)) (N + 2) x
+  have hconst : ∀ᵐ x ∂ν, recursivePairSum (fun s t => g (s - t)) (N + 2) x
       = -(log Q₁ - log Q₂) / β := by
     filter_upwards [hF_ae] with x hx
     have hPeq : P₁ x = P₂ x := by
@@ -172,9 +172,9 @@ theorem henderson (hμ : μ ≠ 0) (hβ : β ≠ 0) (hu₁ : Measurable u₁) (h
       · exact log_injOn_pos (hP1 x) (hP2 x) (sub_eq_zero.1 h)
     have h0 := hlog x
     rw [hPeq, sub_self] at h0
-    rw [← pairEnergy_eq_pairSum, ← hG, eq_div_iff hβ]
+    rw [← pairEnergy_eq_recursivePairSum, ← hG, eq_div_iff hβ]
     linear_combination h0
-  exact ae_eq_const_of_pairSum_ae_eq (k := fun s t => g (s - t))
+  exact ae_eq_const_of_recursivePairSum (k := fun s t => g (s - t))
     (hgm.comp (measurable_fst.sub measurable_snd)) (M := M) (fun s t => hM _) N hconst
 
 /-- **Henderson's theorem on the differences**: for particles in a region `Λ` of a space with a
