@@ -1,7 +1,6 @@
 module
 
 public import PhysicsMath.StatisticalMechanics.Percolation.Sharpness.Boundary
-public import Mathlib.Combinatorics.SimpleGraph.Metric
 
 /-!
 # The finite-size criterion for exponential decay
@@ -15,7 +14,6 @@ exponentially and the mean cluster size is finite.
   graph, such as `ℤ^d`.
 
 ## Main definitions
-- `IsTransitive`: some automorphism maps any site to any other
 - `farEvent`: the cluster reaches the distance `n`
 
 ## Main results
@@ -39,14 +37,6 @@ variable {V : Type*} {G : SimpleGraph V} {p : I} {ω ω' : Set (Sym2 V)} {T : Se
 
 /-! ### Transitive graphs -/
 
-section Automorphisms
-
-variable [DecidableEq V] [G.LocallyFinite]
-
-/-- Some automorphism of the graph maps any given site to any other. -/
-def IsTransitive (G : SimpleGraph V) : Prop := ∀ x y : V, ∃ g : G ≃g G, g x = y
-
-omit [DecidableEq V] [G.LocallyFinite] in
 /-- **Automorphisms preserve probabilities.** -/
 theorem bondMeasure_real_preimage (g : G ≃g G) {A : Set (Set (Sym2 V))} (hA : MeasurableSet A)
     (p : I) : (bondMeasure G p).real ((fun ω => Sym2.map g ⁻¹' ω) ⁻¹' A)
@@ -59,7 +49,6 @@ theorem bondMeasure_real_preimage (g : G ≃g G) {A : Set (Set (Sym2 V))} (hA : 
   rw [measureReal_def, measureReal_def, ← Measure.map_apply
     (measurable_preimage_sym2Map g) hA, this]
 
-omit [DecidableEq V] [G.LocallyFinite] in
 private theorem reachable_iso (g : G ≃g G) (T : Set V) (x y : V) (η : Set (Sym2 V))
     (h : (openGraph G ((Sym2.map g ⁻¹' η) ∩ bondsWithin T)).Reachable x y) :
     (openGraph G (η ∩ bondsWithin (g '' T))).Reachable (g x) (g y) := by
@@ -72,7 +61,6 @@ private theorem reachable_iso (g : G ≃g G) (T : Set V) (x y : V) (η : Set (Sy
   exact reachable_map (G := G) (H := G) (f := g) g.injective (fun a b h => g.map_adj_iff.2 h)
     (Reachable.mono (openGraph_mono hs) h)
 
-omit [DecidableEq V] [G.LocallyFinite] in
 /-- Connections inside `T` are moved by an automorphism to connections inside its image. -/
 theorem connWithin_image [Countable V] (g : G ≃g G) (T : Set V) (x y : V) (p : I) :
     (bondMeasure G p).real (connWithin G (g '' T) (g x) (g y))
@@ -89,6 +77,10 @@ theorem connWithin_image [Countable V] (g : G ≃g G) (T : Set V) (x y : V) (p :
     rwa [show g.symm '' (g '' T) = T by
       rw [image_image]; simp, g.symm_apply_apply, g.symm_apply_apply] at this
   rw [← h, bondMeasure_real_preimage g (measurableSet_connWithin ..)]
+
+section Automorphisms
+
+variable [DecidableEq V] [G.LocallyFinite]
 
 /-- `φ_p` does not change if the set and the site are moved by an automorphism. -/
 theorem phi_image [Countable V] (g : G ≃g G) (p : I) (v : V) (S : Finset V) :
@@ -123,17 +115,6 @@ theorem measurableSet_farEvent [Countable V] (G : SimpleGraph V) (v : V) (n : �
 
 theorem isUpperSet_farEvent (G : SimpleGraph V) (v : V) (n : ℕ) : IsUpperSet (farEvent G v n) :=
   isUpperSet_iUnion₂ fun _ _ => isUpperSet_connEvent ..
-
-/-- The distances are preserved by automorphisms. -/
-theorem dist_iso (hG : G.Preconnected) (g : G ≃g G) (x y : V) :
-    G.dist (g x) (g y) = G.dist x y := by
-  have h : ∀ (g : G ≃g G) (x y : V), G.dist (g x) (g y) ≤ G.dist x y := fun g x y => by
-    obtain ⟨w, hw⟩ := (hG x y).exists_walk_length_eq_dist
-    rw [← hw, ← Walk.length_map g.toHom w]
-    exact dist_le _
-  refine le_antisymm (h g x y) ?_
-  have := h g.symm (g x) (g y)
-  rwa [g.symm_apply_apply, g.symm_apply_apply] at this
 
 theorem real_farEvent_eq [Countable V] (hG : G.Preconnected) (ht : IsTransitive G) (x y : V)
     (n : ℕ) (p : I) :

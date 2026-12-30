@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.GraphDistance
 public import PhysicsMath.StatisticalMechanics.Percolation.Correlations
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Data.Finset.Sym
@@ -75,14 +76,6 @@ theorem connWithin_mono {T' : Set V} (h : T ⊆ T') :
     connWithin G T x y ⊆ connWithin G T' x y := fun ω hr => by
   have hb : bondsWithin T ⊆ bondsWithin T' := fun e he a ha => h (he a ha)
   exact isUpperSet_connEvent G x y (inter_subset_inter_right ω hb) hr
-
-/-- A set of sites that no open bond leaves contains all that is reached from inside it. -/
-theorem mem_of_reachable {H : SimpleGraph V} {C : Set V}
-    (h : ∀ a b, a ∈ C → H.Adj a b → b ∈ C) (hx : x ∈ C) (hr : H.Reachable x y) : y ∈ C := by
-  obtain ⟨w⟩ := hr
-  induction w with
-  | nil => exact hx
-  | cons hadj _ ih => exact ih (h _ _ hx hadj)
 
 /-- **The last exit**: an open connection to a site outside `C` either avoids `C`, or has a last
 bond from `C` to its complement after which it avoids `C`. -/

@@ -35,28 +35,6 @@ namespace PhysicsMath.StatisticalMechanics.Percolation
 variable {V : Type*} {G : SimpleGraph V} [G.LocallyFinite] {p : I} {ω : Set (Sym2 V)}
   {o x y z : V} {n : ℕ}
 
-theorem finite_setOf_dist_le (hG : G.Preconnected) (o : V) (n : ℕ) :
-    {x | G.dist o x ≤ n}.Finite := by
-  induction n with
-  | zero =>
-    refine (finite_singleton o).subset fun x (hx : G.dist o x ≤ 0) => ?_
-    exact ((hG o x).dist_eq_zero_iff.1 (Nat.le_zero.1 hx)).symm
-  | succ n ih =>
-    refine (ih.union (ih.biUnion fun y _ => (G.neighborSet y).toFinite)).subset
-      fun x (hx : G.dist o x ≤ n + 1) => ?_
-    rcases Nat.lt_or_ge (G.dist o x) (n + 1) with h | h
-    · exact Or.inl (show G.dist o x ≤ n by omega)
-    obtain ⟨w, hw⟩ := (hG x o).exists_walk_length_eq_dist
-    rw [dist_comm] at hw
-    cases w with
-    | nil => simp at h
-    | @cons _ y _ hadj w =>
-      rw [Walk.length_cons] at hw
-      refine Or.inr (mem_biUnion (x := y) ?_ hadj.symm)
-      have := dist_le w.reverse
-      rw [Walk.length_reverse] at this
-      exact show G.dist o y ≤ n by omega
-
 /-- The sites within distance `n` of `o`. -/
 noncomputable def graphBall (hG : G.Preconnected) (o : V) (n : ℕ) : Finset V :=
   (finite_setOf_dist_le hG o n).toFinset
