@@ -440,6 +440,7 @@ public import PhysicsMath.Mathematics.CommutingProjections
 public import PhysicsMath.Mathematics.CompactGroupHaar
 public import PhysicsMath.Mathematics.CompactMatrixGroups
 public import PhysicsMath.Mathematics.CompactParametricDeriv
+public import PhysicsMath.Mathematics.ComplexExpSlope
 public import PhysicsMath.Mathematics.ComplexFields
 public import PhysicsMath.Mathematics.ComplexPartialDeriv
 public import PhysicsMath.Mathematics.ComplexSphereMoments
@@ -529,6 +530,7 @@ public import PhysicsMath.Mathematics.HeatKernelBounded
 public import PhysicsMath.Mathematics.HermitianLevels
 public import PhysicsMath.Mathematics.ImplicitMonotone
 public import PhysicsMath.Mathematics.IntegrationByParts
+public import PhysicsMath.Mathematics.IntervalHalves
 public import PhysicsMath.Mathematics.IntervalMeasure
 public import PhysicsMath.Mathematics.InverseSquareSums
 public import PhysicsMath.Mathematics.IsometryRecurrence
@@ -686,6 +688,7 @@ public import PhysicsMath.Mathematics.SectorTrace
 public import PhysicsMath.Mathematics.SegmentAverage
 public import PhysicsMath.Mathematics.SewingSign
 public import PhysicsMath.Mathematics.ShearVolume
+public import PhysicsMath.Mathematics.SignValue
 public import PhysicsMath.Mathematics.SignedPermutationTwirl
 public import PhysicsMath.Mathematics.SimonLieb
 public import PhysicsMath.Mathematics.SimultaneousDiagonalization
@@ -888,6 +891,7 @@ public import PhysicsMath.QuantumFieldTheory.DiracField.SpinStatistics
 public import PhysicsMath.QuantumFieldTheory.DiracField.Standard
 public import PhysicsMath.QuantumFieldTheory.FermionicFock.Energy
 public import PhysicsMath.QuantumFieldTheory.FermionicFock.ParticleAntiparticle
+public import PhysicsMath.QuantumFieldTheory.FermionicFock.Postulates
 public import PhysicsMath.QuantumFieldTheory.FermionicFock.Relations
 public import PhysicsMath.QuantumFieldTheory.FermionicFock.ScalarField
 public import PhysicsMath.QuantumFieldTheory.FermionicFock.SecondQuantization
