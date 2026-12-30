@@ -100,7 +100,8 @@ theorem eq_zero_of_divergence_curl_free {D : (Fin d → ℝ) → Fin d → ℝ}
         funext z
         have hint : ∀ i, Integrable fun t =>
             ψ t * partialDeriv i (fun y => D y i) (z - t) := fun i =>
-          integrable_mul_of_hasCompactSupport (f := fun t => partialDeriv i (fun y => D y i) (z - t))
+          integrable_mul_of_hasCompactSupport
+            (f := fun t => partialDeriv i (fun y => D y i) (z - t))
             ((continuous_partialDeriv (hD i)).comp (continuous_const.sub continuous_id))
             hψd.continuous hψs |>.congr (ae_of_all _ fun t => mul_comm _ _)
         simp only [hdE, convolution_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul]
