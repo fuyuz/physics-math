@@ -1153,6 +1153,18 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | G. I. Taylor, *The instability of liquid surfaces when accelerated in a direction perpendicular to their planes. I*, [Proc. R. Soc. Lond. A 201, 192 (1950)](https://doi.org/10.1098/rspa.1950.0052) | A heavy fluid above a light one | bibliographic data only |
 | B. Saltzman, *Finite Amplitude Free Convection as an Initial Value Problem—I*, [J. Atmos. Sci. 19, 329 (1962)](https://doi.org/10.1175/1520-0469%281962%29019%3C0329:FAFCAA%3E2.0.CO;2) | The modes from which Lorenz took three | bibliographic data only |
 
+### Sound
+
+| Source | Used for | Read |
+|---|---|---|
+| H. von Helmholtz, *Theorie der Luftschwingungen in Röhren mit offenen Enden*, [J. reine angew. Math. 57, 1 (1860)](https://doi.org/10.1515/crll.1860.57.1); J. W. Strutt (Lord Rayleigh), *On the theory of resonance*, [Phil. Trans. R. Soc. Lond. 161, 77 (1871)](https://doi.org/10.1098/rstl.1871.0006) | `FluidDynamics/Sound/Strings/StandingWaves.lean`, `Resonators/Helmholtz.lean` | bibliographic data only |
+| J. W. Strutt (Lord Rayleigh), *The Theory of Sound* (1877, 1878) | `FluidDynamics/Sound/Strings/Plucked.lean` | bibliographic data only |
+| S. Earnshaw, *On the mathematical theory of sound*, [Phil. Trans. R. Soc. Lond. 150, 133 (1860)](https://doi.org/10.1098/rstl.1860.0009) | Waves of finite amplitude: `FluidDynamics/Sound/Nonlinear/` | bibliographic data only |
+| G. Kirchhoff, *Ueber den Einfluss der Wärmeleitung in einem Gase auf die Schallbewegung*, [Ann. Phys. 210, 177 (1868)](https://doi.org/10.1002/andp.18682100602) | `FluidDynamics/Sound/Absorption/Kirchhoff.lean` | bibliographic data only |
+| A. G. Webster, *Acoustical Impedance and the Theory of Horns and of the Phonograph*, [Proc. Natl. Acad. Sci. USA 5, 275 (1919)](https://doi.org/10.1073/pnas.5.7.275) | `FluidDynamics/Sound/Horns/Webster.lean` | bibliographic data only |
+| Lord Rayleigh, *On the pressure developed in a liquid during the collapse of a spherical cavity*, [Philos. Mag. 34, 94 (1917)](https://doi.org/10.1080/14786440808635681); M. S. Plesset, *The Dynamics of Cavitation Bubbles*, [J. Appl. Mech. 16, 277 (1949)](https://doi.org/10.1115/1.4009975) | `FluidDynamics/Sound/Bubbles/Rayleigh.lean`, `Collapse.lean` | bibliographic data only |
+| M. Minnaert, *On musical air-bubbles and the sounds of running water*, [Philos. Mag. 16, 235 (1933)](https://doi.org/10.1080/14786443309462277) | `FluidDynamics/Sound/Bubbles/Minnaert.lean` | bibliographic data only |
+
 ### Rotating fluids, atmosphere and oceans
 
 | Source | Used for | Read |
