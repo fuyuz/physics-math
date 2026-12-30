@@ -71,9 +71,6 @@ private theorem sum_normSq_exchange (h : IsGammaFamily γ) (hcard : Fintype.card
           * minkowski (fourMomentum 0 k₃) (fourMomentum 0 k₂)
         + minkowski (fourMomentum 0 k₁) (fourMomentum 0 k₂)
           * minkowski (fourMomentum 0 k₃) (fourMomentum 0 k₄)) := by
-  have e : ∀ {k : Momentum} {u : Fin 2 → m → ℂ}, IsSpinorPair γ 0 (fourMomentum 0 k) u →
-      spinSum γ u = slash γ (fourMomentum 0 k) := fun hu => by
-    rw [spinSum_fourMomentum h hcard (by rfl) hu, ofReal_zero, zero_smul, add_zero]
   obtain ⟨a₁, ha₁⟩ : ∃ a, a = fourMomentum 0 k₁ := ⟨_, rfl⟩
   obtain ⟨a₂, ha₂⟩ : ∃ a, a = fourMomentum 0 k₂ := ⟨_, rfl⟩
   obtain ⟨a₃, ha₃⟩ : ∃ a, a = fourMomentum 0 k₃ := ⟨_, rfl⟩
@@ -81,37 +78,19 @@ private theorem sum_normSq_exchange (h : IsGammaFamily γ) (hcard : Fintype.card
   apply ofReal_injective
   rw [← ha₁, ← ha₂, ← ha₃, ← ha₄, sum_reorder]
   simp only [photonAmplitude, ofReal_one, one_mul]
-  rw [sum_normSq_current_mul_current h]
+  have hV : ∀ β, diracAdjoint γ (γ β * 1) = γ β * 1 := fun β => by
+    rw [Matrix.mul_one, diracAdjoint_gamma h]
+  have h3 := sum_normSq_current_mul_current_unitFour h u₃ u₁ u₄ u₂ hV hV
+  simp only [Matrix.mul_one] at h3
   have hv := contract_vector a₁ a₃ a₄ a₂ 0
   simp only [ofReal_zero, neg_zero, zero_mul, add_zero, ne_eq, OfNat.ofNat_ne_zero,
     not_false_eq_true, zero_pow] at hv
-  rw [← hv]
+  rw [h3, ← hv]
   refine Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun β _ => ?_
-  have hg : ∀ μ : Fin 4, γ μ = (metricSign μ : ℂ) • slash γ (unitFour μ) := fun μ => by
-    rw [gamma_eq_smul_slash (γ := γ) μ, unitFour]
-  have hm : ∀ ν : Fin 4, (metricSign ν : ℂ) * metricSign ν = 1 := fun ν => by
-    rw [← ofReal_mul, metricSign_mul_self ν, ofReal_one]
-  have tr : ∀ x y : FourVector, (γ α * slash γ x * γ β * slash γ y).trace
-      = ((metricSign α * metricSign β : ℝ) : ℂ)
-        * ((4 * (minkowski (unitFour α) x * minkowski (unitFour β) y
-          - minkowski (unitFour α) (unitFour β) * minkowski x y
-          + minkowski (unitFour α) y * minkowski x (unitFour β)) : ℝ) : ℂ) := by
-    intro x y
-    have h1 := trace_vector_current h.toIsClifford hcard (unitFour α) (unitFour β) x y 0 0
-    simp only [zero_smul, add_zero, mul_zero, zero_mul] at h1
-    rw [hg α, hg β, ← h1]
-    simp only [Matrix.smul_mul, Matrix.mul_smul, trace_smul, smul_eq_mul, ofReal_mul]
-    ring
-  rw [diracAdjoint_gamma h, e h₁, e h₂, e h₃, e h₄, ← ha₁, ← ha₂, ← ha₃, ← ha₄, tr, tr,
-    ofReal_mul]
-  linear_combination ((metricSign α : ℂ) * metricSign β
-    * ((4 * (minkowski (unitFour α) a₁ * minkowski (unitFour β) a₃
-      - minkowski (unitFour α) (unitFour β) * minkowski a₁ a₃
-      + minkowski (unitFour α) a₃ * minkowski a₁ (unitFour β)) : ℝ) : ℂ)
-    * ((4 * (minkowski (unitFour α) a₂ * minkowski (unitFour β) a₄
-      - minkowski (unitFour α) (unitFour β) * minkowski a₂ a₄
-      + minkowski (unitFour α) a₄ * minkowski a₂ (unitFour β)) : ℝ) : ℂ))
-    * ((metricSign β : ℂ) * metricSign β * hm α + hm β)
+  have tr := fun x y => trace_vector_current h.toIsClifford hcard (unitFour α) (unitFour β) x y 0 0
+  simp only [zero_smul, add_zero, mul_zero, zero_mul] at tr
+  rw [spinSum_massless h hcard h₁, spinSum_massless h hcard h₂, spinSum_massless h hcard h₃,
+    spinSum_massless h hcard h₄, ← ha₁, ← ha₂, ← ha₃, ← ha₄, tr, tr]
 
 /-- The contraction of the two exchanges. -/
 private theorem contract_interference (h : IsClifford γ) (hcard : Fintype.card m = 4)
@@ -173,9 +152,6 @@ private theorem sum_interference (h : IsGammaFamily γ) (hcard : Fintype.card m 
         * conj (photonAmplitude γ 1 (u₄ d) (u₁ a) (u₃ c) (u₂ b))
       = ((-32 * (minkowski (fourMomentum 0 k₁) (fourMomentum 0 k₂)
           * minkowski (fourMomentum 0 k₃) (fourMomentum 0 k₄)) : ℝ) : ℂ) := by
-  have e : ∀ {k : Momentum} {u : Fin 2 → m → ℂ}, IsSpinorPair γ 0 (fourMomentum 0 k) u →
-      spinSum γ u = slash γ (fourMomentum 0 k) := fun hu => by
-    rw [spinSum_fourMomentum h hcard (by rfl) hu, ofReal_zero, zero_smul, add_zero]
   obtain ⟨a₁, ha₁⟩ : ∃ a, a = fourMomentum 0 k₁ := ⟨_, rfl⟩
   obtain ⟨a₂, ha₂⟩ : ∃ a, a = fourMomentum 0 k₂ := ⟨_, rfl⟩
   obtain ⟨a₃, ha₃⟩ : ∃ a, a = fourMomentum 0 k₃ := ⟨_, rfl⟩
@@ -203,16 +179,16 @@ private theorem sum_interference (h : IsGammaFamily γ) (hcard : Fintype.card m 
   refine Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun β _ => ?_
   have hcd : ∀ a b, ∑ c, diracBar γ (u₂ b) (γ β) (u₃ c) * diracBar γ (u₃ c) (γ α) (u₁ a)
       = diracBar γ (u₂ b) (γ β * slash γ a₃ * γ α) (u₁ a) := fun a b => by
-    rw [sum_diracBar_mul_diracBar, e h₃, ← ha₃]
+    rw [sum_diracBar_mul_diracBar, spinSum_massless h hcard h₃, ← ha₃]
   have hdd : ∀ a b, ∑ d, diracBar γ (u₁ a) (γ β) (u₄ d) * diracBar γ (u₄ d) (γ α) (u₂ b)
       = diracBar γ (u₁ a) (γ β * slash γ a₄ * γ α) (u₂ b) := fun a b => by
-    rw [sum_diracBar_mul_diracBar, e h₄, ← ha₄]
+    rw [sum_diracBar_mul_diracBar, spinSum_massless h hcard h₄, ← ha₄]
   simp only [← Finset.mul_sum, ← Finset.sum_mul]
   congr 1
   simp only [hcd, hdd]
   rw [Finset.sum_comm]
   simp only [sum_diracBar_mul_diracBar]
-  rw [sum_diracBar_self, e h₁, e h₂, ← ha₁, ← ha₂]
+  rw [sum_diracBar_self, spinSum_massless h hcard h₁, spinSum_massless h hcard h₂, ← ha₁, ← ha₂]
 
 /-- **The sum over all spins of the square of the two exchanges**, the four spinors belonging to
 the momenta `k₁, …, k₄` of particles without mass. -/

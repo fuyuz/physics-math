@@ -110,6 +110,12 @@ theorem spinSum_fourMomentum (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
   hu.spinSum_eq h hcard (by rw [minkowski_fourMomentum_self, hM])
     (fourMomentum_pos_or_eq_zero m p)
 
+/-- `∑ u ū = p̸` for the spinors of a particle without mass. -/
+theorem spinSum_massless (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) {p : Momentum}
+    {u : Fin 2 → n → ℂ} (hu : IsSpinorPair γ 0 (fourMomentum 0 p) u) :
+    spinSum γ u = slash γ (fourMomentum 0 p) := by
+  rw [spinSum_fourMomentum h hcard (by rfl) hu, ofReal_zero, zero_smul, add_zero]
+
 /-- **The rule for two particles**: if the states of total energy at most `E` form the ball of
 radius `R E`, and the integral of the density over a ball is that of the radial function `f`, then
 the rate is `4π R² f(R) R' / (F (2π)²)`. -/

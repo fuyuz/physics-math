@@ -150,14 +150,10 @@ theorem sum_normSq_neutralAmplitude (h : IsGammaFamily γ) (hcard : Fintype.card
   set K := fourMomentum 0 k with hK
   set Q := fourMomentum 0 q with hQ
   set K' := fourMomentum 0 k' with hK'
-  have eν := spinSum_fourMomentum h hcard (by rfl) hν
-  have eν' := spinSum_fourMomentum h hcard (by rfl) hν'
-  have ee' := spinSum_fourMomentum h hcard (by rfl) he'
-  have ee := spinSum_fourMomentum h hcard (by rfl) he
-  rw [← hP, ofReal_zero, zero_smul, add_zero] at eν
-  rw [← hK, ofReal_zero, zero_smul, add_zero] at eν'
-  rw [← hQ, ofReal_zero, zero_smul, add_zero] at ee'
-  rw [← hK', ofReal_zero, zero_smul, add_zero] at ee
+  have eν : spinSum γ uν = slash γ P := spinSum_massless h hcard hν
+  have eν' : spinSum γ uν' = slash γ K := spinSum_massless h hcard hν'
+  have ee' : spinSum γ ue' = slash γ Q := spinSum_massless h hcard he'
+  have ee : spinSum γ ue = slash γ K' := spinSum_massless h hcard he
   -- the right handed current
   have hR : ∑ a, ∑ b, ∑ c, ∑ d, normSq (rightAmplitude γ G (uν' a) (uν b) (ue' c) (ue d))
       = 128 * G ^ 2 * (minkowski P Q * minkowski K K') := by
