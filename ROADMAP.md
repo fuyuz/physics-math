@@ -52,7 +52,9 @@ Status: **done** (on `main`), **in progress**, **next**, **later**, **open** (no
 | Cosmology and orbits around black holes | done | |
 | Early universe: horizons, flatness, a scalar field that drives inflation and its attractor, exact inflation, no-hair theorem for isotropic universes, temperature of the neutrino background | done | |
 | Growth of structure in Newton's gravity: Jeans' instability, perturbations of spherical shells with dust, radiation or a cosmological constant, spherical collapse | done | |
-| Perturbations of an expanding universe in general relativity, their quantum origin during inflation and their spectrum; anisotropic universes (Bianchi models); nucleosynthesis, recombination, the abundance of relics | later | gauge-invariant perturbation theory; fields in curved spacetime |
+| The hot universe: law of mass action, recombination in equilibrium, last scattering, freeze-out of reactions and of relic particles, the neutron fraction and helium, Sakharov's conditions | done | |
+| Recombination through the excited states (Peebles) and the thickness of the last scattering; the network of nuclear reactions and the time at which deuterium survives; the excited states of atoms in a plasma; baryogenesis in a field theory | later | |
+| Perturbations of an expanding universe in general relativity, their quantum origin during inflation and their spectrum; anisotropic universes (Bianchi models) | later | gauge-invariant perturbation theory; fields in curved spacetime |
 | Einstein's equation from the Einstein–Hilbert action | done | |
 | That this action is the only possible one (Lovelock's theorem) | later | |
 | Birkhoff's theorem; gravitational waves: linearized gravity, plane waves, polarizations, effect on matter, exact waves | done | |

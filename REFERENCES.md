@@ -621,6 +621,20 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | J. E. Gunn, J. R. Gott, *On the Infall of Matter Into Clusters of Galaxies and Some Effects on Their Evolution*, [Astrophys. J. 176, 1 (1972)](https://doi.org/10.1086/151605) | Spherical collapse | bibliographic data only |
 | P. Meszaros, *The behaviour of point masses in an expanding cosmological substratum*, [Astron. Astrophys. 37, 225 (1974)](https://ui.adsabs.harvard.edu/abs/1974A%26A....37..225M/abstract) | Growth of perturbations before matter dominates | abstract only |
 
+### The hot universe
+
+| Source | Used for | Read |
+|---|---|---|
+| M. N. Saha, *Ionization in the solar chromosphere*, [Philos. Mag. 40, 472 (1920)](https://doi.org/10.1080/14786441008636148) | Ionization in equilibrium: `StatisticalMechanics/ChemicalEquilibrium/` | bibliographic data only |
+| R. A. Alpher, H. Bethe, G. Gamow, *The Origin of Chemical Elements*, [Phys. Rev. 73, 803 (1948)](https://doi.org/10.1103/PhysRev.73.803) | The hot early universe: `Relativity/Cosmology/HotUniverse/` | bibliographic data only |
+| C. Hayashi, *Proton-Neutron Concentration Ratio in the Expanding Universe at the Stages preceding the Formation of the Elements*, [Prog. Theor. Phys. 5, 224 (1950)](https://doi.org/10.1143/ptp/5.2.224) | Neutrons and protons in equilibrium at first | bibliographic data only |
+| J. Bernstein, L. S. Brown, G. Feinberg, *Cosmological helium production simplified*, [Rev. Mod. Phys. 61, 25 (1989)](https://doi.org/10.1103/RevModPhys.61.25) | The rate of the weak reactions and the closed form of the neutron fraction | bibliographic data only |
+| P. J. E. Peebles, *Recombination of the Primeval Plasma*, [Astrophys. J. 153, 1 (1968)](https://doi.org/10.1086/149628) | The limits of the equilibrium | bibliographic data only |
+| B. W. Lee, S. Weinberg, *Cosmological Lower Bound on Heavy-Neutrino Masses*, [Phys. Rev. Lett. 39, 165 (1977)](https://doi.org/10.1103/PhysRevLett.39.165) | The abundance of relic particles | bibliographic data only |
+| G. Steigman, D. N. Schramm, J. E. Gunn, *Cosmological limits to the number of massive leptons*, [Phys. Lett. B 66, 202 (1977)](https://doi.org/10.1016/0370-2693%2877%2990176-9) | More light particles, more neutrons | bibliographic data only |
+| A. D. Sakharov, *Violation of CP invariance, C asymmetry, and baryon asymmetry of the universe* (1967), reprinted in [Sov. Phys. Usp. 34, 392 (1991)](https://doi.org/10.1070/PU1991v034n05ABEH002497) | The three conditions | bibliographic data only |
+| D. J. Fixsen, *The Temperature of the Cosmic Microwave Background*, [Astrophys. J. 707, 916 (2009)](https://doi.org/10.1088/0004-637X/707/2/916) | The measured temperature | bibliographic data only |
+
 ### Chaos and the origin of irreversibility
 
 | Source | Used for | Read |

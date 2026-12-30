@@ -5,7 +5,7 @@ public import PhysicsMath.Relativity.Cosmology.HotUniverse.Helium
 public import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
-# Deuterons form at 0.065 MeV, and a quarter of the mass is helium
+# Deuterons form at 0.065 MeV, and about a quarter of the mass becomes helium
 
 With `B_d = 2.2246 MeV`, `m_p = 938.272 MeV`, `η = 6.1·10⁻¹⁰` and `X_p = 0.88`, there are as many
 deuterons as free neutrons at a temperature between `0.06` and `0.07 MeV`, thirty times below the

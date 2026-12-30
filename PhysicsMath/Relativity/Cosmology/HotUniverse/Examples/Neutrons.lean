@@ -6,7 +6,7 @@ public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
-# Between an eighth and a sixth of the baryons are left as neutrons
+# Between 12.5 and 17 per cent of the baryons are left as neutrons
 
 For `0.25 ≤ b ≤ 0.26` the fraction of neutrons that is left over lies between `0.125` and `0.17`.
 The measured numbers give such a `b`: `Q = 1.29333 MeV`, `g_* = 10.75`, `τ_n = 879 s`,
