@@ -109,13 +109,14 @@ private theorem partialDeriv_apply_coordinate (μ κ : Fin 4) (x : FourVector) :
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) κ).hasFDerivAt
   rw [partialDeriv, h.fderiv, ContinuousLinearMap.proj_apply]
 
-/-- `-(∂_μ g) g⁻¹` in components: `(2/|x|²) (s ∂_μx⁰ x⃗ - s x⁰ ∂_μx⃗ + ∂_μx⃗ × x⃗)`. -/
-private theorem neg_partialDeriv_instantonGauge_mul_star (hs : s ^ 2 = 1) (hx : x ≠ 0)
-    (μ : Fin 4) :
-    -(partialDeriv μ (instantonGauge s) x * star (instantonGauge s x))
-      = su2Combination fun a => 2 * (thooftSymbol s a *ᵥ x) μ / radiusSq x := by
+private theorem partialDeriv_instantonGauge (s : ℝ) (hx : x ≠ 0) (μ : Fin 4) :
+    let e : FourVector := Pi.single μ 1
+    let d : ℝ := -(radius x ^ 2)⁻¹ * (x μ / radius x)
+    partialDeriv μ (instantonGauge s) x
+      = quaternion (1 * (e 0 * (radius x)⁻¹ + x 0 * d))
+        (fun a => 2 * s * (e a.succ * (radius x)⁻¹ + x a.succ * d)) := by
+  intro e' d'
   have hr := (radius_pos hx).ne'
-  have hR : radiusSq x = radius x ^ 2 := (radius_sq x).symm
   set e : FourVector := Pi.single μ 1 with he
   -- the radial factor and its derivative
   set ι : FourVector → ℝ := fun y => (radius y)⁻¹ with hι
@@ -158,6 +159,22 @@ private theorem neg_partialDeriv_instantonGauge_mul_star (hs : s ^ 2 = 1) (hx : 
       partialDeriv_su2Combination (u := fun y a => 2 * s * y a.succ * ι y) (fun a => (hu a).1)]
     simp only [(hu _).2]
     rfl
+  exact hdg
+
+/-- `-(∂_μ g) g⁻¹` in components: `(2/|x|²) (s ∂_μx⁰ x⃗ - s x⁰ ∂_μx⃗ + ∂_μx⃗ × x⃗)`. -/
+private theorem neg_partialDeriv_instantonGauge_mul_star (hs : s ^ 2 = 1) (hx : x ≠ 0)
+    (μ : Fin 4) :
+    -(partialDeriv μ (instantonGauge s) x * star (instantonGauge s x))
+      = su2Combination fun a => 2 * (thooftSymbol s a *ᵥ x) μ / radiusSq x := by
+  have hr := (radius_pos hx).ne'
+  have hR : radiusSq x = radius x ^ 2 := (radius_sq x).symm
+  set e : FourVector := Pi.single μ 1 with he
+  set ι : FourVector → ℝ := fun y => (radius y)⁻¹ with hι
+  set d : ℝ := -(radius x ^ 2)⁻¹ * (x μ / radius x) with hd
+  have hdg : partialDeriv μ (instantonGauge s) x
+      = quaternion (1 * (e 0 * ι x + x 0 * d))
+        (fun a => 2 * s * (e a.succ * ι x + x a.succ * d)) :=
+    partialDeriv_instantonGauge s hx μ
   have hgx : instantonGauge s x
       = quaternion (x 0 * ι x) (fun a => 2 * s * x a.succ * ι x) := rfl
   have hιx : ι x = (radius x)⁻¹ := rfl
