@@ -27,7 +27,7 @@ probability one**, so that the cross section of hadrons is that of the quark pai
 
 ## Not covered
 The masses of the quarks, the formation of hadrons, the corrections of the strong interaction
-(a factor `1 + α_s/π`), resonances and the Z boson.
+(a factor `1 + α_s/π`) and resonances. For the Z boson see `WeakBosons/ZResonance.lean`.
 
 ## References
 - M. E. Peskin, D. V. Schroeder, *An Introduction to Quantum Field Theory*, §5.1

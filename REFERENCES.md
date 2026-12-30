@@ -411,6 +411,12 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | E. Fermi, *Versuch einer Theorie der β-Strahlen. I*, [Z. Phys. 88, 161 (1934)](https://doi.org/10.1007/BF01351864) | The coupling of four fermions and the rule for the rate: `ParticlePhysics/DecaysAndCollisions/` | bibliographic data only |
 | R. P. Feynman, M. Gell-Mann, *Theory of the Fermi interaction*, [Phys. Rev. 109, 193 (1958)](https://doi.org/10.1103/PhysRev.109.193) | The `V − A` coupling | bibliographic data only |
 | L. Michel, *Interaction between four half-spin particles and the decay of the μ-meson*, [Proc. Phys. Soc. A 63, 514 (1950)](https://doi.org/10.1088/0370-1298/63/5/311) | The spectrum of the electron | bibliographic data only |
+| J. Ellis, M. K. Gaillard, D. V. Nanopoulos, *A phenomenological profile of the Higgs boson*, [Nucl. Phys. B 106, 292 (1976)](https://doi.org/10.1016/0550-3213%2876%2990382-5) | Decays of the Higgs boson: `ParticlePhysics/WeakBosons/` | bibliographic data only |
+| B. W. Lee, C. Quigg, H. B. Thacker, *Strength of Weak Interactions at Very High Energies and the Higgs Boson Mass*, [Phys. Rev. Lett. 38, 883 (1977)](https://doi.org/10.1103/PhysRevLett.38.883); *Weak interactions at very high energies: The role of the Higgs-boson mass*, [Phys. Rev. D 16, 1519 (1977)](https://doi.org/10.1103/PhysRevD.16.1519) | The bound on the mass of the Higgs boson | bibliographic data only |
+| J. M. Cornwall, D. N. Levin, G. Tiktopoulos, *Derivation of gauge invariance from high-energy unitarity bounds on the S matrix*, [Phys. Rev. D 10, 1145 (1974)](https://doi.org/10.1103/PhysRevD.10.1145) | The equivalence theorem, an input that is not derived | bibliographic data only |
+| I. Bigi, Y. Dokshitzer, V. Khoze, J. Kühn, P. Zerwas, *Production and decay properties of ultra-heavy quarks*, [Phys. Lett. B 181, 157 (1986)](https://doi.org/10.1016/0370-2693%2886%2991275-X) | The decay of the top quark | bibliographic data only |
+| G. L. Kane, G. A. Ladinsky, C.-P. Yuan, *Using the top quark for testing standard-model polarization and CP predictions*, [Phys. Rev. D 45, 124 (1992)](https://doi.org/10.1103/PhysRevD.45.124) | The longitudinal W bosons | bibliographic data only |
+| The ALEPH, DELPHI, L3, OPAL and SLD Collaborations and others, *Precision electroweak measurements on the Z resonance*, [Phys. Rep. 427, 257 (2006)](https://doi.org/10.1016/j.physrep.2005.12.006) | The measured widths and the number of light neutrinos | bibliographic data only |
 
 ### Tunnelling and nuclei
 

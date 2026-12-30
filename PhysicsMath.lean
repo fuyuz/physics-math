@@ -470,6 +470,7 @@ public import PhysicsMath.Mathematics.ConjugationFlow
 public import PhysicsMath.Mathematics.ConstantCoefficient
 public import PhysicsMath.Mathematics.ConstantOfDerivZero
 public import PhysicsMath.Mathematics.ContinuousLogarithm
+public import PhysicsMath.Mathematics.ContractionSums
 public import PhysicsMath.Mathematics.ConvexDerivativeLimit
 public import PhysicsMath.Mathematics.CooperativeSource
 public import PhysicsMath.Mathematics.CooperativeSystem
@@ -810,6 +811,7 @@ public import PhysicsMath.Mathematics.TwoLevelHeat
 public import PhysicsMath.Mathematics.UniformAverage
 public import PhysicsMath.Mathematics.UnitTransfer
 public import PhysicsMath.Mathematics.UnitVectorDerivative
+public import PhysicsMath.Mathematics.UnitarityCircle
 public import PhysicsMath.Mathematics.UnitaryDiagonalization
 public import PhysicsMath.Mathematics.UnitaryLogarithm
 public import PhysicsMath.Mathematics.VariationalLemma
@@ -942,6 +944,18 @@ public import PhysicsMath.ParticlePhysics.Unification.BetaCoefficients
 public import PhysicsMath.ParticlePhysics.Unification.CouplingTest
 public import PhysicsMath.ParticlePhysics.Unification.RunningCoupling
 public import PhysicsMath.ParticlePhysics.Unification.SU5
+public import PhysicsMath.ParticlePhysics.WeakBosons.Chirality
+public import PhysicsMath.ParticlePhysics.WeakBosons.Examples.MeasuredNumbers
+public import PhysicsMath.ParticlePhysics.WeakBosons.FermionDecays
+public import PhysicsMath.ParticlePhysics.WeakBosons.HiggsDecays
+public import PhysicsMath.ParticlePhysics.WeakBosons.HiggsMassBound
+public import PhysicsMath.ParticlePhysics.WeakBosons.Polarizations
+public import PhysicsMath.ParticlePhysics.WeakBosons.TopDecay
+public import PhysicsMath.ParticlePhysics.WeakBosons.TotalWidths
+public import PhysicsMath.ParticlePhysics.WeakBosons.TwoBodyRates
+public import PhysicsMath.ParticlePhysics.WeakBosons.Unitarity
+public import PhysicsMath.ParticlePhysics.WeakBosons.ZAmplitude
+public import PhysicsMath.ParticlePhysics.WeakBosons.ZResonance
 public import PhysicsMath.PlasmaPhysics.ColdPlasma.Basic
 public import PhysicsMath.PlasmaPhysics.ColdPlasma.TwoStream
 public import PhysicsMath.PlasmaPhysics.ColdPlasma.Waves

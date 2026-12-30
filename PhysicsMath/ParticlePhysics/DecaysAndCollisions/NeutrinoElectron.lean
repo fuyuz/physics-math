@@ -34,7 +34,8 @@ rule. The masses of the electron and the muon are neglected in the scattering. F
 - `vacuum_value_of_muon_lifetime`: **`v⁴ = m⁵/(384 π³ Γ)`**
 
 ## Not covered
-The bound of unitarity on a partial wave, and with it the energy at which Fermi's theory fails.
+The bound of unitarity on a partial wave, and with it the energy at which Fermi's theory fails: see
+`WeakBosons/Unitarity.lean`.
 
 ## References
 - M. E. Peskin, D. V. Schroeder, *An Introduction to Quantum Field Theory*

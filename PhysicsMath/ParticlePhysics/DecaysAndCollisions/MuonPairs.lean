@@ -31,8 +31,8 @@ The golden rule (`Postulates.lean`); the free Dirac equation for the four partic
 - `isCrossSection_muonPair_iff`: **the cross section**
 
 ## Not covered
-The mass of the electron, radiative corrections, the exchange of the Z boson, which matters near
-and above its mass, and polarized beams.
+The mass of the electron, radiative corrections and polarized beams. For the exchange of the Z
+boson, which matters near and above its mass, see `WeakBosons/ZResonance.lean`.
 
 ## References
 - M. E. Peskin, D. V. Schroeder, *An Introduction to Quantum Field Theory*, §5.1
