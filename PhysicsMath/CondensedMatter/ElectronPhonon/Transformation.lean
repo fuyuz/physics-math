@@ -28,6 +28,8 @@ postulate. The transformation is exact.
 - `froehlichAction m ω v k F x n`: the component `n` of `H F` at the point `x`
 
 ## Main results
+- `froehlichAction_eq`: at each position, `H` is the kinetic energy of the electron plus the
+  linear coupling of the vibrations to a source at that position
 - `froehlichAction_totalMomentumState`: **`H F = e^{i(P - K)·x} H(P) ψ`**
 
 ## Not covered
