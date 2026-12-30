@@ -134,6 +134,15 @@ theorem spinMean_sum {ι : Type*} (s : Finset ι) {F : ι → (V → Spin N) →
   simp only [spinMean_eq_div, mul_sum]
   rw [integral_finsetSum s (fun i _ => integrable_of_continuous hν (by fun_prop)), sum_div]
 
+/-- Functions that agree on all configurations of unit spins have the same expectation value. -/
+theorem spinMean_congr (hν : ∀ᵐ v ∂ν, ‖v‖ = 1)
+    (h : ∀ φ : V → Spin N, (∀ x, ‖φ x‖ = 1) → f φ = g φ) :
+    spinMean ν H β f = spinMean ν H β g := by
+  simp only [spinMean_eq_div]
+  refine congrArg (· / _) (integral_congr_ae ?_)
+  filter_upwards [ae_norm_eq_one (V := V) hν] with φ hφ
+  rw [h φ hφ]
+
 /-- Expectation values respect inequalities that hold for all configurations of unit spins. -/
 theorem spinMean_mono (hν : ∀ᵐ v ∂ν, ‖v‖ = 1) (hH : Continuous H) (hf : Continuous f)
     (hg : Continuous g) (h : ∀ φ : V → Spin N, (∀ x, ‖φ x‖ = 1) → f φ ≤ g φ) :
