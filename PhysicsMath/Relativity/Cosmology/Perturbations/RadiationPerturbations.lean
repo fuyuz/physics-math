@@ -407,7 +407,8 @@ theorem tendsto_radiation_densityContrast (hκ : κ ≠ 0) {hC : 0 < C}
       (𝓝 (-(2 * 0) - 2 * 0 - 6 * Φ₀ * (0 - 3 * 0 * 0 ^ 2 + 3 * 0 * 0))) := by
     have h1 := tendsto_sq_mul_radiationPotential hkabs.ne' Φ₀
     simp only [hx] at h1
-    exact (((h1.const_mul 2).neg).sub ((tendsto_radiationPotential_atTop hkabs.ne' Φ₀).const_mul 2)).sub
+    exact (((h1.const_mul 2).neg).sub
+      ((tendsto_radiationPotential_atTop hkabs.ne' Φ₀).const_mul 2)).sub
       (((hs.sub ((hs.const_mul 3).mul (hinv.pow 2))).add ((hc.const_mul 3).mul hinv)).const_mul _)
   have e0 : (-(2 * 0) - 2 * 0 - 6 * Φ₀ * (0 - 3 * 0 * 0 ^ 2 + 3 * 0 * 0) : ℝ) = 0 := by ring
   rw [e0] at key

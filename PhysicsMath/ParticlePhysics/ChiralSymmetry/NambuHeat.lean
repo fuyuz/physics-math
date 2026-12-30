@@ -236,7 +236,8 @@ theorem exists_criticalTemperature (hnu : 0 < nu) (hL : 0 < L)
   exact hanti.lt_iff_gt hTc0 hT
 
 /-- For `G ≤ G_c` there is no mass at any temperature. -/
-theorem not_solvesThermalGap_of_le (hnu : 0 < nu) (hL : 0 < L) (hc : G ≤ criticalCoupling nu L) (hT : 0 < T) (hM : 0 < M) :
+theorem not_solvesThermalGap_of_le (hnu : 0 < nu) (hL : 0 < L) (hc : G ≤ criticalCoupling nu L)
+    (hT : 0 < T) (hM : 0 < M) :
     ¬SolvesThermalGap nu G L T M := by
   intro h
   have hk : 0 < nu / (2 * π ^ 2) := by positivity
