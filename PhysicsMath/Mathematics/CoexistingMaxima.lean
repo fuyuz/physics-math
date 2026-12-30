@@ -196,82 +196,72 @@ private theorem continuous_sSup_tilt (hs : IsSteepAtEnds c ψ d) {u v : ℝ} (hu
   ext t
   simp [mem_image, and_comm]
 
-/-- **Two maximizers at exactly one `h`**: there is exactly one `h` for which `h x - ψ x` has two
-different maximizers. -/
-theorem existsUnique_two_maximizers (hs : IsSteepAtEnds c ψ d) (hd : HasOneConcavePart c r₁ r₂ d) :
-    ∃! h, ∃ x y, x < y ∧ IsTiltMaximizer c ψ h x ∧ IsTiltMaximizer c ψ h y := by
+/-- At `h = d r₂` the maximum over `[0, r₁]` exceeds the one over `[r₂, w]`. -/
+private theorem sSup_tilt_right_lt_left (hs : IsSteepAtEnds c ψ d)
+    (hd : HasOneConcavePart c r₁ r₂ d) {w : ℝ} (hr2w : r₂ < w) (hwc : w < c) :
+    sSup ((fun y => d r₂ * y - ψ y) '' Icc r₂ w)
+      < sSup ((fun y => d r₂ * y - ψ y) '' Icc 0 r₁) := by
   have h12 := hd.lt
   have hr1c : r₁ < c := hd.lt.trans hd.lt_top
   have hr20 : 0 < r₂ := hd.zero_lt.trans hd.lt
-  have hd12 : d r₂ < d r₁ :=
-    hd.anti (left_mem_Icc.2 h12.le) (right_mem_Icc.2 h12.le) h12
-  -- beyond `v` the values of `d` exceed `d r₁`
-  obtain ⟨v, hv, hvr⟩ := exists_upper hs (d r₁) hd.lt_top
-  obtain ⟨w, hw⟩ : (Ioo v c).Nonempty := nonempty_Ioo.2 hv.2
-  have hdw : d r₁ < d w := hvr w hw
-  have hr2w : r₂ < w := hv.1.trans hw.1
-  have hwc : w < c := hw.2
-  set ML : ℝ → ℝ := fun h => sSup ((fun y => h * y - ψ y) '' Icc 0 r₁) with hML
-  set MR : ℝ → ℝ := fun h => sSup ((fun y => h * y - ψ y) '' Icc r₂ w) with hMR
-  have hsubL : Icc 0 r₁ ⊆ Ico 0 c := fun t ht => ⟨ht.1, ht.2.trans_lt hr1c⟩
-  have hsubR : Icc r₂ w ⊆ Ico 0 c := fun t ht => ⟨hr20.le.trans ht.1, ht.2.trans_lt hwc⟩
-  have attainL : ∀ h, ∃ x ∈ Icc 0 r₁, ML h = h * x - ψ x ∧
-      ∀ y ∈ Icc 0 r₁, h * y - ψ y ≤ h * x - ψ x := fun h =>
-    isCompact_Icc.exists_sSup_image_eq_and_ge (nonempty_Icc.2 hd.zero_lt.le)
-      ((continuousOn_tilt hs).mono hsubL)
-  have attainR : ∀ h, ∃ x ∈ Icc r₂ w, MR h = h * x - ψ x ∧
-      ∀ y ∈ Icc r₂ w, h * y - ψ y ≤ h * x - ψ x := fun h =>
-    isCompact_Icc.exists_sSup_image_eq_and_ge (nonempty_Icc.2 hr2w.le)
-      ((continuousOn_tilt hs).mono hsubR)
-  -- at `h = d r₂` the left part wins
-  have hlow : MR (d r₂) - ML (d r₂) < 0 := by
-    have h1 : d r₂ * r₂ - ψ r₂ < d r₂ * r₁ - ψ r₁ :=
-      tilt_lt_of_lt_deriv hs hd.zero_lt.le hd.lt_top h12 fun t ht =>
-        hd.anti ⟨ht.1.le, ht.2.le⟩ (right_mem_Icc.2 h12.le) ht.2
-    obtain ⟨y, hy, hyv, -⟩ := attainR (d r₂)
-    have h2 : d r₂ * y - ψ y ≤ d r₂ * r₂ - ψ r₂ := by
-      rcases hy.1.eq_or_lt with h3 | h3
-      · rw [← h3]
-      exact (tilt_lt_of_lt_deriv hs hr20.le (hy.2.trans_lt hwc) h3 fun t ht =>
-        hd.mono_right (left_mem_Ico.2 hd.lt_top) ⟨ht.1.le, ht.2.trans (hy.2.trans_lt hwc)⟩
-          ht.1).le
-    obtain ⟨x, -, hxv, hxle⟩ := attainL (d r₂)
-    have h4 := hxle r₁ (right_mem_Icc.2 hd.zero_lt.le)
-    rw [hyv, hxv]
-    linarith
-  -- at `h = d r₁` the right part wins
-  have hhigh : 0 < MR (d r₁) - ML (d r₁) := by
-    have h1 : d r₁ * r₁ - ψ r₁ < d r₁ * r₂ - ψ r₂ :=
-      tilt_lt_of_deriv_lt hs hd.zero_lt.le hd.lt_top h12 fun t ht =>
-        hd.anti (left_mem_Icc.2 h12.le) ⟨ht.1.le, ht.2.le⟩ ht.1
-    obtain ⟨x, hx, hxv, -⟩ := attainL (d r₁)
-    have h2 : d r₁ * x - ψ x ≤ d r₁ * r₁ - ψ r₁ := by
-      rcases hx.2.eq_or_lt with h3 | h3
-      · rw [h3]
-      exact (tilt_lt_of_deriv_lt hs hx.1 hr1c h3 fun t ht =>
-        hd.mono_left ⟨hx.1.trans_lt ht.1, ht.2.le⟩ (right_mem_Ioc.2 hd.zero_lt) ht.2).le
-    obtain ⟨y, -, hyv, hyle⟩ := attainR (d r₁)
-    have h4 := hyle r₂ (left_mem_Icc.2 hr2w.le)
-    rw [hyv, hxv]
-    linarith
-  have hcont : Continuous fun h => MR h - ML h :=
-    (continuous_sSup_tilt hs hr20.le hwc).sub (continuous_sSup_tilt hs le_rfl hr1c)
-  obtain ⟨h, hh, hzero⟩ := intermediate_value_Ioo hd12.le hcont.continuousOn
-    (show (0 : ℝ) ∈ Ioo (MR (d r₂) - ML (d r₂)) (MR (d r₁) - ML (d r₁)) from ⟨hlow, hhigh⟩)
-  have heq : MR h = ML h := sub_eq_zero.1 hzero
-  obtain ⟨x, hx, hxv, hxle⟩ := attainL h
-  obtain ⟨y, hy, hyv, hyle⟩ := attainR h
-  -- the two maxima are inside the two parts
-  have hx0 : 0 < x := by
-    obtain ⟨u, hu, hul⟩ := exists_lower hs h hd.zero_lt
+  obtain ⟨x, -, hxv, hxle⟩ := isCompact_Icc.exists_sSup_image_eq_and_ge
+    (nonempty_Icc.2 hd.zero_lt.le) ((continuousOn_tilt (h := d r₂) hs).mono
+      fun t (ht : t ∈ Icc 0 r₁) => ⟨ht.1, ht.2.trans_lt hr1c⟩)
+  obtain ⟨y, hy, hyv, -⟩ := isCompact_Icc.exists_sSup_image_eq_and_ge
+    (nonempty_Icc.2 hr2w.le) ((continuousOn_tilt (h := d r₂) hs).mono
+      fun t (ht : t ∈ Icc r₂ w) => ⟨hr20.le.trans ht.1, ht.2.trans_lt hwc⟩)
+  have h1 : d r₂ * r₂ - ψ r₂ < d r₂ * r₁ - ψ r₁ :=
+    tilt_lt_of_lt_deriv hs hd.zero_lt.le hd.lt_top h12 fun t ht =>
+      hd.anti ⟨ht.1.le, ht.2.le⟩ (right_mem_Icc.2 h12.le) ht.2
+  have h2 : d r₂ * y - ψ y ≤ d r₂ * r₂ - ψ r₂ := by
+    rcases hy.1.eq_or_lt with h3 | h3
+    · rw [← h3]
+    exact (tilt_lt_of_lt_deriv hs hr20.le (hy.2.trans_lt hwc) h3 fun t ht =>
+      hd.mono_right (left_mem_Ico.2 hd.lt_top) ⟨ht.1.le, ht.2.trans (hy.2.trans_lt hwc)⟩
+        ht.1).le
+  have h4 := hxle r₁ (right_mem_Icc.2 hd.zero_lt.le)
+  rw [hyv, hxv]
+  linarith
+
+/-- At `h = d r₁` the maximum over `[r₂, w]` exceeds the one over `[0, r₁]`. -/
+private theorem sSup_tilt_left_lt_right (hs : IsSteepAtEnds c ψ d)
+    (hd : HasOneConcavePart c r₁ r₂ d) {w : ℝ} (hr2w : r₂ < w) (hwc : w < c) :
+    sSup ((fun y => d r₁ * y - ψ y) '' Icc 0 r₁)
+      < sSup ((fun y => d r₁ * y - ψ y) '' Icc r₂ w) := by
+  have h12 := hd.lt
+  have hr1c : r₁ < c := hd.lt.trans hd.lt_top
+  have hr20 : 0 < r₂ := hd.zero_lt.trans hd.lt
+  obtain ⟨x, hx, hxv, -⟩ := isCompact_Icc.exists_sSup_image_eq_and_ge
+    (nonempty_Icc.2 hd.zero_lt.le) ((continuousOn_tilt (h := d r₁) hs).mono
+      fun t (ht : t ∈ Icc 0 r₁) => ⟨ht.1, ht.2.trans_lt hr1c⟩)
+  obtain ⟨y, -, hyv, hyle⟩ := isCompact_Icc.exists_sSup_image_eq_and_ge
+    (nonempty_Icc.2 hr2w.le) ((continuousOn_tilt (h := d r₁) hs).mono
+      fun t (ht : t ∈ Icc r₂ w) => ⟨hr20.le.trans ht.1, ht.2.trans_lt hwc⟩)
+  have h1 : d r₁ * r₁ - ψ r₁ < d r₁ * r₂ - ψ r₂ :=
+    tilt_lt_of_deriv_lt hs hd.zero_lt.le hd.lt_top h12 fun t ht =>
+      hd.anti (left_mem_Icc.2 h12.le) ⟨ht.1.le, ht.2.le⟩ ht.1
+  have h2 : d r₁ * x - ψ x ≤ d r₁ * r₁ - ψ r₁ := by
+    rcases hx.2.eq_or_lt with h3 | h3
+    · rw [h3]
+    exact (tilt_lt_of_deriv_lt hs hx.1 hr1c h3 fun t ht =>
+      hd.mono_left ⟨hx.1.trans_lt ht.1, ht.2.le⟩ (right_mem_Ioc.2 hd.zero_lt) ht.2).le
+  have h4 := hyle r₂ (left_mem_Icc.2 hr2w.le)
+  rw [hyv, hxv]
+  linarith
+
+/-- For `h < d r₁` a maximizer on `[0, r₁]` lies inside. -/
+private theorem mem_Ioo_of_isMaxOn_tilt_left (hs : IsSteepAtEnds c ψ d)
+    (hd : HasOneConcavePart c r₁ r₂ d) (hdr : h < d r₁) (hx : x ∈ Icc 0 r₁)
+    (hxle : ∀ y ∈ Icc 0 r₁, h * y - ψ y ≤ h * x - ψ x) : x ∈ Ioo 0 r₁ := by
+  have hr1c : r₁ < c := hd.lt.trans hd.lt_top
+  constructor
+  · obtain ⟨u, hu, hul⟩ := exists_lower hs h hd.zero_lt
     refine hx.1.lt_of_ne fun h0 => ?_
     have h1 := tilt_lt_of_deriv_lt (h := h) hs le_rfl (hu.2.trans hr1c) hu.1 hul
     have h2 := hxle u ⟨hu.1.le, hu.2.le⟩
     rw [← h0] at h2
     exact h1.not_ge h2
-  have hx1 : x < r₁ := by
-    refine hx.2.lt_of_ne fun h0 => ?_
-    have hdr : h < d r₁ := hh.2
+  · refine hx.2.lt_of_ne fun h0 => ?_
     have hcd : ContinuousAt d r₁ := hs.continuousOn_deriv.continuousAt
       (Ioo_mem_nhds hd.zero_lt hr1c)
     obtain ⟨l, hl, hsub⟩ := mem_nhdsLT_iff_exists_Ioo_subset.1
@@ -284,9 +274,16 @@ theorem existsUnique_two_maximizers (hs : IsSteepAtEnds c ψ d) (hd : HasOneConc
     have h2 := hxle u ⟨by linarith [le_max_right l 0], by linarith⟩
     rw [h0] at h2
     exact h1.not_ge h2
-  have hy1 : r₂ < y := by
-    refine hy.1.lt_of_ne fun h0 => ?_
-    have hdr : d r₂ < h := hh.1
+
+/-- For `h > d r₂` a maximizer on `[r₂, w]` lies inside, if `h < d` beyond some `v < w`. -/
+private theorem mem_Ioo_of_isMaxOn_tilt_right (hs : IsSteepAtEnds c ψ d)
+    (hd : HasOneConcavePart c r₁ r₂ d) (hdr : d r₂ < h) {v w : ℝ} (hv : r₂ < v) (hvw : v < w)
+    (hwc : w < c) (hvr : ∀ t ∈ Ioo v c, h < d t) (hy : y ∈ Icc r₂ w)
+    (hyle : ∀ z ∈ Icc r₂ w, h * z - ψ z ≤ h * y - ψ y) : y ∈ Ioo r₂ w := by
+  have hr20 : 0 < r₂ := hd.zero_lt.trans hd.lt
+  have hr2w : r₂ < w := hv.trans hvw
+  constructor
+  · refine hy.1.lt_of_ne fun h0 => ?_
     have hcd : ContinuousAt d r₂ := hs.continuousOn_deriv.continuousAt
       (Ioo_mem_nhds hr20 hd.lt_top)
     obtain ⟨l, hl, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
@@ -299,16 +296,50 @@ theorem existsUnique_two_maximizers (hs : IsSteepAtEnds c ψ d) (hd : HasOneConc
     have h2 := hyle u ⟨by linarith, by linarith [min_le_right l w]⟩
     rw [← h0] at h2
     exact h1.not_ge h2
-  have hy2 : y < w := by
-    refine hy.2.lt_of_ne fun h0 => ?_
-    have h1 := tilt_lt_of_lt_deriv (h := h) hs (hr20.le.trans hv.1.le) hwc hw.1 fun t ht =>
-      hh.2.trans (hvr t ⟨ht.1, ht.2.trans hwc⟩)
-    have h2 := hyle v ⟨hv.1.le, hw.1.le⟩
+  · refine hy.2.lt_of_ne fun h0 => ?_
+    have h1 := tilt_lt_of_lt_deriv (h := h) hs (hr20.le.trans hv.le) hwc hvw fun t ht =>
+      hvr t ⟨ht.1, ht.2.trans hwc⟩
+    have h2 := hyle v ⟨hv.le, hvw.le⟩
     rw [h0] at h2
     exact h1.not_ge h2
+
+/-- **Two maximizers at exactly one `h`**: there is exactly one `h` for which `h x - ψ x` has two
+different maximizers. -/
+theorem existsUnique_two_maximizers (hs : IsSteepAtEnds c ψ d) (hd : HasOneConcavePart c r₁ r₂ d) :
+    ∃! h, ∃ x y, x < y ∧ IsTiltMaximizer c ψ h x ∧ IsTiltMaximizer c ψ h y := by
+  have h12 := hd.lt
+  have hr1c : r₁ < c := hd.lt.trans hd.lt_top
+  have hr20 : 0 < r₂ := hd.zero_lt.trans hd.lt
+  have hd12 : d r₂ < d r₁ :=
+    hd.anti (left_mem_Icc.2 h12.le) (right_mem_Icc.2 h12.le) h12
+  -- beyond `v` the values of `d` exceed `d r₁`
+  obtain ⟨v, hv, hvr⟩ := exists_upper hs (d r₁) hd.lt_top
+  obtain ⟨w, hw⟩ : (Ioo v c).Nonempty := nonempty_Ioo.2 hv.2
+  have hr2w : r₂ < w := hv.1.trans hw.1
+  have hwc : w < c := hw.2
+  set ML : ℝ → ℝ := fun h => sSup ((fun y => h * y - ψ y) '' Icc 0 r₁) with hML
+  set MR : ℝ → ℝ := fun h => sSup ((fun y => h * y - ψ y) '' Icc r₂ w) with hMR
+  have hsubL : Icc 0 r₁ ⊆ Ico 0 c := fun t ht => ⟨ht.1, ht.2.trans_lt hr1c⟩
+  have hsubR : Icc r₂ w ⊆ Ico 0 c := fun t ht => ⟨hr20.le.trans ht.1, ht.2.trans_lt hwc⟩
+  -- the difference of the two maxima changes its sign between `d r₂` and `d r₁`
+  have hlow : MR (d r₂) - ML (d r₂) < 0 := sub_neg.2 (sSup_tilt_right_lt_left hs hd hr2w hwc)
+  have hhigh : 0 < MR (d r₁) - ML (d r₁) := sub_pos.2 (sSup_tilt_left_lt_right hs hd hr2w hwc)
+  have hcont : Continuous fun h => MR h - ML h :=
+    (continuous_sSup_tilt hs hr20.le hwc).sub (continuous_sSup_tilt hs le_rfl hr1c)
+  obtain ⟨h, hh, hzero⟩ := intermediate_value_Ioo hd12.le hcont.continuousOn
+    (show (0 : ℝ) ∈ Ioo (MR (d r₂) - ML (d r₂)) (MR (d r₁) - ML (d r₁)) from ⟨hlow, hhigh⟩)
+  have heq : MR h = ML h := sub_eq_zero.1 hzero
+  obtain ⟨x, hx, hxv, hxle⟩ := isCompact_Icc.exists_sSup_image_eq_and_ge
+    (nonempty_Icc.2 hd.zero_lt.le) ((continuousOn_tilt (h := h) hs).mono hsubL)
+  obtain ⟨y, hy, hyv, hyle⟩ := isCompact_Icc.exists_sSup_image_eq_and_ge
+    (nonempty_Icc.2 hr2w.le) ((continuousOn_tilt (h := h) hs).mono hsubR)
+  -- the two maxima are inside the two parts
+  obtain ⟨hx0, hx1⟩ := mem_Ioo_of_isMaxOn_tilt_left hs hd hh.2 hx hxle
+  obtain ⟨hy1, hy2⟩ := mem_Ioo_of_isMaxOn_tilt_right hs hd hh.1 hv.1 hw.1 hwc
+    (fun t ht => hh.2.trans (hvr t ht)) hy hyle
   have hxI : x ∈ Ioo 0 c := ⟨hx0, hx1.trans hr1c⟩
   have hyI : y ∈ Ioo 0 c := ⟨hr20.trans hy1, hy2.trans hwc⟩
-  have hval : h * x - ψ x = h * y - ψ y := by rw [← hxv, ← hyv, heq]
+  have hval : h * x - ψ x = h * y - ψ y := hxv.symm.trans (heq.symm.trans hyv)
   -- `x` is a global maximizer: the global maximizer lies in one of the two parts
   obtain ⟨m, hm⟩ := exists_isTiltMaximizer hs h
   have hmle : h * m - ψ m ≤ h * x - ψ x := by
