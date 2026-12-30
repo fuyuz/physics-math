@@ -98,7 +98,8 @@ private theorem pairAction_cubic {M : Type*} [AddCommGroup M] [Module ℂ M]
 
 variable {Λ : Type*} [Fintype Λ] [DecidableEq Λ]
 
-private theorem onSite_mulVec {m : ℕ} (x : Λ) (a : Matrix (Fin m) (Fin m) ℂ)
+/-- The action of an operator of the site `x` on a function of the configurations. -/
+theorem onSite_mulVec_apply {m : ℕ} (x : Λ) (a : Matrix (Fin m) (Fin m) ℂ)
     (v : (Λ → Fin m) → ℂ) (σ : Λ → Fin m) :
     (onSite (Q := fun _ : Λ => Fin m) x a *ᵥ v) σ
       = ∑ k, a (σ x) k * v (Function.update σ x k) := by
@@ -137,8 +138,8 @@ theorem spinDot_two_mulVec {x y : Λ} (hxy : x ≠ y)
           * v (Function.update (Function.update σ x k) y l) := by
     intro c
     rw [← mulVec_mulVec]
-    refine (onSite_mulVec x _ _ _).trans (sum_congr rfl fun k _ => ?_)
-    refine (congrArg _ (onSite_mulVec y _ _ _)).trans ?_
+    refine (onSite_mulVec_apply x _ _ _).trans (sum_congr rfl fun k _ => ?_)
+    refine (congrArg _ (onSite_mulVec_apply y _ _ _)).trans ?_
     rw [mul_sum]
     refine sum_congr rfl fun l _ => ?_
     rw [Function.update_of_ne hxy, Function.update_of_ne hxy.symm, Function.update_self,
