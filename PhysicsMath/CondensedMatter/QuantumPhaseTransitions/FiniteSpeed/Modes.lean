@@ -222,6 +222,30 @@ theorem IsRampMode.isModeFlight (k : Fin N) {b a : ℝ → ℂ}
   · simp only [momentumWave, Sum.elim_inr]
     exact (hy.mul_const _).congr_deriv (by ring)
 
+/-- The total probability of the two amplitudes is conserved. -/
+theorem IsRampMode.norm_eq {b a : ℝ → ℂ} (hm : IsRampMode ħ J τ q b a) (t u : ℝ) :
+    ‖b t‖ ^ 2 + ‖a t‖ ^ 2 = ‖b u‖ ^ 2 + ‖a u‖ ^ 2 := by
+  have h : ∀ x, HasDerivAt (fun t => conj (b t) * b t + conj (a t) * a t) 0 x := fun x => by
+    refine (((hm.first x).star.mul (hm.first x)).add
+      ((hm.second x).star.mul (hm.second x))).congr_deriv ?_
+    simp only [star_def, map_mul, map_neg, map_sub, map_div₀, map_ofNat, conj_I, conj_ofReal]
+    ring
+  have hc := is_const_of_deriv_eq_zero (fun x => (h x).differentiableAt) (fun x => (h x).deriv) t u
+  simp only [conj_mul'] at hc
+  exact_mod_cast hc
+
+/-- The solution `α (b, a) + β (-ā, b̄)`. -/
+theorem IsRampMode.combine {b a : ℝ → ℂ} (hm : IsRampMode ħ J τ q b a) (α β : ℂ) :
+    IsRampMode ħ J τ q (fun s => α * b s - β * conj (a s))
+      (fun s => α * a s + β * conj (b s)) := by
+  refine ⟨fun t => ?_, fun t => ?_⟩
+  · refine (((hm.first t).const_mul α).sub ((hm.second t).star.const_mul β)).congr_deriv ?_
+    simp only [star_def, map_mul, map_neg, map_sub, map_div₀, map_ofNat, conj_I, conj_ofReal]
+    ring
+  · refine (((hm.second t).const_mul α).add ((hm.first t).star.const_mul β)).congr_deriv ?_
+    simp only [star_def, map_mul, map_neg, map_sub, map_div₀, map_ofNat, conj_I, conj_ofReal]
+    ring
+
 /-- **The probability** `p_q = e^(-2πJτ sin² q / ħ)`. -/
 noncomputable def rampProbability (ħ J τ q : ℝ) : ℝ :=
   Real.exp (-(2 * Real.pi * J * τ * Real.sin q ^ 2 / ħ))
@@ -284,9 +308,7 @@ theorem IsRampMode.tendsto {b a : ℝ → ℂ} (hm : IsRampMode ħ J τ q b a) (
   have hs := hm.isLinearSweep hτ.ne'
   have hv : -(4 * J / τ) ≠ 0 := neg_ne_zero.2 (div_pos (mul_pos four_pos hJ) hτ).ne'
   have hn' : ‖b (0 - τ * Real.cos q)‖ ^ 2 + ‖a (0 - τ * Real.cos q)‖ ^ 2 = 1 := by
-    have e := hs.norm_eq (τ * Real.cos q) 0
-    rw [sub_self] at e
-    rw [← e, hn]
+    rw [hm.norm_eq _ 0, hn]
   have h := hs.tendsto_of_start_first hħ hv continuous_const
     (h0.comp (tendsto_atBot_add_const_right _ (-(τ * Real.cos q)) tendsto_id)) hn'
   rw [sweepProbability_eq_rampProbability hJ hτ] at h

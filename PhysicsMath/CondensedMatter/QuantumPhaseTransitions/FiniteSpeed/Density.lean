@@ -20,7 +20,7 @@ a field that depends on time, an input, and the Born rule for `⟨σˣ_j⟩`.
 ## Main definitions
 - `IsChainFlight ħ J h ψ`: the Schrödinger equation of the ring
 - `allAlongX N`: the state with all spins in the direction of `x`
-- `transverseMagnetization ψ j`: `⟨σˣ_j⟩`
+- `spinMeanX ψ j`: `⟨σˣ_j⟩`
 - `unturnedDensity ψ`: `N⁻¹ ∑_j (1 + ⟨σˣ_j⟩) / 2`
 
 ## Main results
@@ -61,13 +61,13 @@ amplitude. -/
 noncomputable def allAlongX (N : ℕ) : Finset (Fin N) → ℂ := fun _ => ((√(2 ^ N))⁻¹ : ℝ)
 
 /-- The expectation value `⟨σˣ_j⟩` in the state `ψ`; `σˣ_j` reverses the spin `j`. -/
-noncomputable def transverseMagnetization (ψ : Finset (Fin N) → ℂ) (j : Fin N) : ℝ :=
+noncomputable def spinMeanX (ψ : Finset (Fin N) → ℂ) (j : Fin N) : ℝ :=
   (∑ T, conj (ψ T) * ψ (flipSite j T)).re / ∑ T, ‖ψ T‖ ^ 2
 
 /-- The density of the spins that point in the direction of `x`, `N⁻¹ ∑_j (1 + ⟨σˣ_j⟩) / 2`:
 the spins that have not turned around with the field. -/
 noncomputable def unturnedDensity (ψ : Finset (Fin N) → ℂ) : ℝ :=
-  (∑ j, (1 + transverseMagnetization ψ j) / 2) / N
+  (∑ j, (1 + spinMeanX ψ j) / 2) / N
 
 private theorem isHermitian_chain (J h₀ : ℝ) :
     ((chainHamiltonian (N := N) (fun _ => J) (fun _ => h₀)).map Complex.ofRealHom).IsHermitian := by
@@ -101,8 +101,7 @@ private theorem IsChainFlight.compl {ψ : ℝ → Finset (Fin N) → ℂ} (hψ :
     simp only [hflip]
   have hd : IsChainFlight ħ J h fun t T => ψ t Tᶜ - ψ t T := fun t T => by
     refine ((hc t T).sub (hψ t T)).congr_deriv ?_
-    rw [← mul_sub, ← Pi.sub_apply, ← mulVec_sub]
-    rfl
+    simp only [mulVec, dotProduct, mul_sub, sum_sub_distrib]
   have h1 := hd.inner_eq hd t t₀
   have h2 : (fun T => ψ t₀ Tᶜ - ψ t₀ T) = 0 := funext fun T => sub_eq_zero.2 (h0 T)
   rw [h2, dotProduct_zero] at h1
@@ -210,27 +209,6 @@ private theorem vacuum_correlation (w w' : Fin N ⊕ Fin N → ℂ) :
     rw [Pi.smul_apply, Pi.single_eq_of_ne (singleton_injective.ne hm.symm), smul_zero]
   · exact fun hl => (hl (mem_univ l)).elim
 
-/-- Parseval's identity for the antiperiodic characters. -/
-private theorem sum_conj_mul_antiperiodic (c d : Fin N → ℂ) :
-    ∑ l : Fin N, conj (∑ k, c k * antiperiodicRoot N k ^ (l : ℕ))
-        * (∑ k, d k * antiperiodicRoot N k ^ (l : ℕ))
-      = N * ∑ k, conj (c k) * d k := by
-  have h : ∀ l : Fin N, conj (∑ k, c k * antiperiodicRoot N k ^ (l : ℕ))
-      * (∑ k, d k * antiperiodicRoot N k ^ (l : ℕ))
-      = ∑ k, ∑ k', conj (c k) * d k' * (antiperiodicRoot N k' ^ (l : ℕ)
-          * conj (antiperiodicRoot N k ^ (l : ℕ))) := fun l => by
-    rw [map_sum, sum_mul_sum]
-    refine sum_congr rfl fun k _ => sum_congr rfl fun k' _ => ?_
-    rw [map_mul]
-    ring
-  simp only [h]
-  rw [sum_comm, mul_sum]
-  refine sum_congr rfl fun k _ => ?_
-  rw [sum_comm]
-  simp only [← mul_sum, sum_antiperiodic_pow_mul_conj, mul_ite, mul_zero, sum_ite_eq',
-    mem_univ, ite_true]
-  ring
-
 omit [NeZero N] in
 private theorem IsModeFlight.sum (c : Fin N → ℂ) {w : Fin N → ℝ → Fin N ⊕ Fin N → ℂ}
     [NeZero N] (hw : ∀ k, IsModeFlight ħ J h (w k)) :
@@ -241,44 +219,25 @@ private theorem IsModeFlight.sum (c : Fin N → ℂ) {w : Fin N → ℝ → Fin 
   · simp only [modeMap, Sum.elim_inl, Sum.elim_inr, mul_sum, ← sum_sub_distrib]
     exact sum_congr rfl fun k _ => by ring
 
-/-! ### The modes with given values at the time of observation -/
-
-variable {q : ℝ} {b a : ℝ → ℂ}
-
-theorem IsRampMode.norm_eq (hm : IsRampMode ħ J τ q b a) (hτ : τ ≠ 0) (t u : ℝ) :
-    ‖b t‖ ^ 2 + ‖a t‖ ^ 2 = ‖b u‖ ^ 2 + ‖a u‖ ^ 2 := by
-  have e := (hm.isLinearSweep hτ).norm_eq (t + τ * Real.cos q) (u + τ * Real.cos q)
-  simpa only [add_sub_cancel_right] using e
-
-/-- The solution `α (b, a) + β (-ā, b̄)`. -/
-theorem IsRampMode.combine (hm : IsRampMode ħ J τ q b a) (α β : ℂ) :
-    IsRampMode ħ J τ q (fun s => α * b s - β * conj (a s))
-      (fun s => α * a s + β * conj (b s)) := by
-  refine ⟨fun t => ?_, fun t => ?_⟩
-  · refine (((hm.first t).const_mul α).sub ((hm.second t).star.const_mul β)).congr_deriv ?_
-    simp only [star_def, map_mul, map_neg, map_sub, map_div₀, map_ofNat, conj_I, conj_ofReal]
-    ring
-  · refine (((hm.second t).const_mul α).add ((hm.first t).star.const_mul β)).congr_deriv ?_
-    simp only [star_def, map_mul, map_neg, map_sub, map_div₀, map_ofNat, conj_I, conj_ofReal]
-    ring
+/-! ### The correlation of the spins -/
 
 /-- **The exact correlation**: `⟨σˣ_j⟩` is the mean of `|b|² - |a|²` over the momenta. -/
-private theorem transverseMagnetization_eq (hτ : τ ≠ 0) {ψ : ℝ → Finset (Fin N) → ℂ}
+private theorem spinMeanX_eq {ψ : ℝ → Finset (Fin N) → ℂ}
     (hψ : IsChainFlight ħ J (rampField J τ) ψ) {t₀ : ℝ} (h0 : ψ t₀ = allAlongX N)
     {b a : Fin N → ℝ → ℂ}
     (hm : ∀ k, IsRampMode ħ J τ (closingMomentum 1 N k) (b k) (a k))
     (hb : ∀ k, b k t₀ = 1) (ha : ∀ k, a k t₀ = 0) (t : ℝ) (j : Fin N) :
-    transverseMagnetization (ψ t) j = (∑ k, (‖b k t‖ ^ 2 - ‖a k t‖ ^ 2)) / N := by
+    spinMeanX (ψ t) j = (∑ k, (‖b k t‖ ^ 2 - ‖a k t‖ ^ 2)) / N := by
   have hNC : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
   have heven : ∀ t T, ψ t Tᶜ = ψ t T := fun t T =>
-    hψ.compl (t₀ := t₀) (fun T => by rw [h0]; rfl) t T
+    hψ.compl (t₀ := t₀) (fun T => by simp only [h0, allAlongX]) t T
   set Φ := fun t => fockState (ψ t) with hΦdef
   have hΦ : IsFockFlight ħ J (rampField J τ) Φ := isFockFlight_fockState hψ heven
   have hΦ0 : Φ t₀ = Pi.single ∅ 1 := by rw [hΦdef]; simp only [h0, fockState_allAlongX]
   have hnorm : star (ψ t) ⬝ᵥ ψ t = 1 := by
     rw [← fockState_dotProduct]
-    change star (Φ t) ⬝ᵥ Φ t = 1
-    rw [hΦ.inner_eq hΦ t t₀, hΦ0, ← Pi.single_star, star_one, single_one_dotProduct,
+    have e : (fun t => fockState (ψ t)) = Φ := hΦdef.symm
+    rw [congrFun e t, hΦ.inner_eq hΦ t t₀, hΦ0, ← Pi.single_star, star_one, single_one_dotProduct,
       Pi.single_eq_same]
   -- the modes whose operators are `a_j` and `b_j` at the time `t`
   set z := fun k : Fin N => antiperiodicRoot N k with hz
@@ -296,7 +255,7 @@ private theorem transverseMagnetization_eq (hτ : τ ≠ 0) {ψ : ℝ → Finset
     have hmode : ∀ k, IsRampMode ħ J τ (closingMomentum 1 N k) (B k) (A k) := fun k =>
       (hm k).combine _ _
     have hunit : ∀ k, conj (b k t) * b k t + conj (a k t) * a k t = 1 := fun k => by
-      have e := (hm k).norm_eq hτ t t₀
+      have e := (hm k).norm_eq t t₀
       rw [hb, ha, norm_one, norm_zero, one_pow, zero_pow two_ne_zero, add_zero] at e
       rw [conj_mul', conj_mul']
       exact_mod_cast e
@@ -363,7 +322,7 @@ private theorem transverseMagnetization_eq (hτ : τ ≠ 0) {ψ : ℝ → Finset
           * (wa t₀ (.inl l) + I * wa t₀ (.inr l)) := by
     rw [← fockState_dotProduct, ← pairTerm_fockState, pairTerm, smul_mulVec, ofReal_one,
       mul_one, dotProduct_smul, smul_eq_mul, ← mulVec_mulVec]
-    change I * (star (Φ t) ⬝ᵥ (majorana (.inr j) *ᵥ (majorana (.inl j) *ᵥ Φ t))) = _
+    simp only [Equiv.sumComm_apply, Sum.swap_inl, Sum.swap_inr, ← congrFun hΦdef t]
     have hherm : ∀ v : Finset (Fin N) → ℂ, star (Φ t) ⬝ᵥ (majorana (.inr j) *ᵥ v)
         = star (majorana (.inr j) *ᵥ Φ t) ⬝ᵥ v := fun v => by
       rw [star_mulVec, (isHermitian_majorana _).eq, dotProduct_mulVec]
@@ -398,22 +357,23 @@ private theorem transverseMagnetization_eq (hτ : τ ≠ 0) {ψ : ℝ → Finset
     linear_combination (-(N : ℂ) * (N : ℂ)⁻¹ ^ 2 * x * y * (u * conj u)) * I_sq
       + ((N : ℂ)⁻¹ * x * y) * hzz + ((N : ℂ)⁻¹ * x * y * (u * conj u)) * hNN
   have hden : ∑ T, ‖ψ t T‖ ^ 2 = 1 := by
-    have e : ∑ T, conj (ψ t T) * ψ t T = 1 := hnorm
-    simp only [conj_mul'] at e
+    have e := hnorm
+    simp only [dotProduct, Pi.star_apply, star_def, conj_mul'] at e
     exact_mod_cast e
   have hnum : ∑ T, conj (ψ t T) * ψ t (flipSite j T)
-      = star (ψ t) ⬝ᵥ (fun T => ψ t (flipSite j T)) := rfl
+      = star (ψ t) ⬝ᵥ (fun T => ψ t (flipSite j T)) := by
+    simp only [dotProduct, Pi.star_apply, star_def]
   have hre : ∀ x y : ℂ, ((x - y) * (conj x + conj y)).re = ‖x‖ ^ 2 - ‖y‖ ^ 2 := fun x y => by
     rw [← normSq_eq_norm_sq, ← normSq_eq_norm_sq, normSq_apply, normSq_apply]
     simp only [mul_re, sub_re, sub_im, add_re, add_im, conj_re, conj_im]
     ring
-  rw [transverseMagnetization, hden, div_one, hnum, hval, ← ofReal_natCast, ← ofReal_inv,
+  rw [spinMeanX, hden, div_one, hnum, hval, ← ofReal_natCast, ← ofReal_inv,
     re_ofReal_mul, re_sum, inv_mul_eq_div]
   simp only [hre]
 
 /-- **The density of the spins that have not turned around** is at every time the mean of `|b|²`
 over the momenta, where `b`, `a` are the amplitudes that are `1`, `0` at the start. -/
-theorem unturnedDensity_eq (hτ : τ ≠ 0) {ψ : ℝ → Finset (Fin N) → ℂ}
+theorem unturnedDensity_eq {ψ : ℝ → Finset (Fin N) → ℂ}
     (hψ : IsChainFlight ħ J (rampField J τ) ψ) {t₀ : ℝ} (h0 : ψ t₀ = allAlongX N)
     {b a : Fin N → ℝ → ℂ}
     (hm : ∀ k, IsRampMode ħ J τ (closingMomentum 1 N k) (b k) (a k))
@@ -421,11 +381,11 @@ theorem unturnedDensity_eq (hτ : τ ≠ 0) {ψ : ℝ → Finset (Fin N) → ℂ
     unturnedDensity (ψ t) = (∑ k, ‖b k t‖ ^ 2) / N := by
   have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
   have hunit : ∀ k, ‖a k t‖ ^ 2 = 1 - ‖b k t‖ ^ 2 := fun k => by
-    have e := (hm k).norm_eq hτ t t₀
+    have e := (hm k).norm_eq t t₀
     rw [hb, ha, norm_one, norm_zero, one_pow, zero_pow two_ne_zero, add_zero] at e
     exact eq_sub_of_add_eq' e
-  have e : ∀ j, (1 + transverseMagnetization (ψ t) j) / 2 = (∑ k, ‖b k t‖ ^ 2) / N := fun j => by
-    rw [transverseMagnetization_eq hτ hψ h0 hm hb ha t j]
+  have e : ∀ j, (1 + spinMeanX (ψ t) j) / 2 = (∑ k, ‖b k t‖ ^ 2) / N := fun j => by
+    rw [spinMeanX_eq hψ h0 hm hb ha t j]
     simp only [hunit, sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
       mul_one]
     field_simp
@@ -530,7 +490,7 @@ theorem tendsto_unturnedDensity (hħ : 0 < ħ) (hJ : 0 < J) (hτ : 0 < τ)
     tendsto_rampMode hħ hJ hτ (closingMomentum 1 N k)
   have h := (tendsto_finsetSum univ fun k _ => hlim k).div_const (N : ℝ)
   refine h.congr fun p => ?_
-  exact (unturnedDensity_eq hτ.ne' (hψ p.2) (h0 p.2) (fun k => (hm k p.2).1)
+  exact (unturnedDensity_eq (hψ p.2) (h0 p.2) (fun k => (hm k p.2).1)
     (fun k => (hm k p.2).2.1) (fun k => (hm k p.2).2.2) p.1).symm
 
 end PhysicsMath.CondensedMatter.QuantumPhaseTransitions

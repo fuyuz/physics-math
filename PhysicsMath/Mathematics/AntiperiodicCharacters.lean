@@ -14,6 +14,7 @@ used.
 ## Main results
 - `sum_antiperiodic_pow_mul_conj`: orthogonality in the point
 - `sum_antiperiodic_mul_conj_pow`: orthogonality in the character
+- `sum_conj_mul_antiperiodic`: Parseval's identity
 -/
 
 @[expose] public section
@@ -52,7 +53,8 @@ theorem antiperiodicRoot_pow [NeZero N] (k : Fin N) : antiperiodicRoot N k ^ N =
   have h : cexp (Real.pi * I / N) ^ N = -1 := by
     rw [← Complex.exp_natCast_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 (NeZero.ne N)),
       exp_pi_mul_I]
-  rw [antiperiodicRoot, ← pow_mul, mul_comm (2 * (k : ℕ) + 1), pow_mul, h, pow_add, pow_mul, neg_one_sq, one_pow,
+  rw [antiperiodicRoot, ← pow_mul, mul_comm (2 * (k : ℕ) + 1), pow_mul, h, pow_add,
+    pow_mul, neg_one_sq, one_pow,
     one_mul, pow_one]
 
 private theorem sum_pow_eq_zero {r : ℂ} {n : ℕ} (hr : r ≠ 1) (hn : r ^ n = 1) :
@@ -126,5 +128,26 @@ theorem sum_antiperiodic_mul_conj_pow [NeZero N] (l j : Fin N) :
       rw [hd]
       ring
     rw [sum_congr rfl fun k _ => hterm k, ← mul_sum, sum_pow_eq_zero hr1 hrN, mul_zero]
+
+/-- Parseval's identity for the antiperiodic characters. -/
+theorem sum_conj_mul_antiperiodic [NeZero N] (c d : Fin N → ℂ) :
+    ∑ l : Fin N, conj (∑ k, c k * antiperiodicRoot N k ^ (l : ℕ))
+        * (∑ k, d k * antiperiodicRoot N k ^ (l : ℕ))
+      = N * ∑ k, conj (c k) * d k := by
+  have h : ∀ l : Fin N, conj (∑ k, c k * antiperiodicRoot N k ^ (l : ℕ))
+      * (∑ k, d k * antiperiodicRoot N k ^ (l : ℕ))
+      = ∑ k, ∑ k', conj (c k) * d k' * (antiperiodicRoot N k' ^ (l : ℕ)
+          * conj (antiperiodicRoot N k ^ (l : ℕ))) := fun l => by
+    rw [map_sum, sum_mul_sum]
+    refine sum_congr rfl fun k _ => sum_congr rfl fun k' _ => ?_
+    rw [map_mul]
+    ring
+  simp only [h]
+  rw [sum_comm, mul_sum]
+  refine sum_congr rfl fun k _ => ?_
+  rw [sum_comm]
+  simp only [← mul_sum, sum_antiperiodic_pow_mul_conj, mul_ite, mul_zero, sum_ite_eq',
+    mem_univ, ite_true]
+  ring
 
 end PhysicsMath.Mathematics

@@ -11,7 +11,7 @@ public import PhysicsMath.QuantumMechanics.LandauZener.Equation
 For a coupling `g > 0` the equations of `Equation.lean` are solved by integrals: with
 `ω = e^(iπ/4)`, `z = ω t` and `U_s(z) = e^(-z²/4) ∫_0^∞ x^(s-1) e^(-x²/2 - x z) dx`,
 `φ₂(t) = U_(1+ig²)(z)` and `φ₁(t) = (ω g)⁻¹ (U_(2+ig²)(z) + z U_(1+ig²)(z))`.
-`φ₁` is the continuation of `g U_(ig²)(z) / ω⁻¹` to the line `Re s = 0`. The solution `φ` ends in the
+`φ₁` is the continuation of `ω g U_(ig²)(z)` to the line `Re s = 0`. The solution `φ` ends in the
 first state: `φ₂ → 0` for `t → ∞`.
 
 ## Physical assumptions
