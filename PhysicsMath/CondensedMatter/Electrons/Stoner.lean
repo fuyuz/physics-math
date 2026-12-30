@@ -1,6 +1,7 @@
 module
 
 public import PhysicsMath.CondensedMatter.Electrons.ElectronGas
+public import PhysicsMath.Mathematics.PrimitiveBounds
 
 /-!
 # Stoner's criterion
@@ -137,69 +138,42 @@ private theorem center_mem (w : Window g εF r lo hi) : εF ∈ Icc (εF - r) (�
 private theorem lo_le_hi (w : Window g εF r lo hi) : lo ≤ hi :=
   (w.bounds εF w.center_mem).1.trans (w.bounds εF w.center_mem).2
 
+private theorem uIcc_bounds (w : Window g εF r lo hi) (ha : a ∈ Icc (εF - r) (εF + r))
+    (hb : b ∈ Icc (εF - r) (εF + r)) : ∀ t ∈ uIcc a b, g t ∈ Icc lo hi := fun t ht =>
+  w.bounds t (uIcc_subset_Icc ha hb ht)
+
 private theorem states_bounds (w : Window g εF r lo hi) (hg : IsCutoffGrowth g)
     (ha : a ∈ Icc (εF - r) (εF + r)) (hb : b ∈ Icc (εF - r) (εF + r)) (hab : a ≤ b) :
     lo * (b - a) ≤ statesBelow g b - statesBelow g a
       ∧ statesBelow g b - statesBelow g a ≤ hi * (b - a) := by
-  have sub : ∀ ε ∈ Icc a b, ε ∈ Icc (εF - r) (εF + r) := fun ε hε =>
-    ⟨ha.1.trans hε.1, hε.2.trans hb.2⟩
-  have h1 := intervalIntegral.integral_mono_on hab intervalIntegrable_const
-    (hg.intervalIntegrable a b) fun ε hε => (w.bounds ε (sub ε hε)).1
-  have h2 := intervalIntegral.integral_mono_on hab (hg.intervalIntegrable a b)
-    intervalIntegrable_const fun ε hε => (w.bounds ε (sub ε hε)).2
-  rw [intervalIntegral.integral_const, smul_eq_mul, mul_comm] at h1 h2
   rw [statesBelow_sub hg]
-  exact ⟨h1, h2⟩
+  exact integral_bounds hab (hg.intervalIntegrable a b) fun t ht =>
+    w.uIcc_bounds ha hb t (Icc_subset_uIcc ht)
 
 private theorem abs_states_bounds (w : Window g εF r lo hi) (hg : IsCutoffGrowth g)
     (ha : a ∈ Icc (εF - r) (εF + r)) (hb : b ∈ Icc (εF - r) (εF + r)) :
     lo * |b - a| ≤ |statesBelow g b - statesBelow g a|
       ∧ |statesBelow g b - statesBelow g a| ≤ hi * |b - a| := by
-  have key : ∀ a b : ℝ, a ∈ Icc (εF - r) (εF + r) → b ∈ Icc (εF - r) (εF + r) → a ≤ b →
-      lo * |b - a| ≤ |statesBelow g b - statesBelow g a|
-        ∧ |statesBelow g b - statesBelow g a| ≤ hi * |b - a| := by
-    intro a b ha hb hab
-    have h := w.states_bounds hg ha hb hab
-    have h0 : 0 ≤ statesBelow g b - statesBelow g a :=
-      (mul_nonneg w.lo_pos.le (sub_nonneg.2 hab)).trans h.1
-    rwa [abs_of_nonneg h0, abs_of_nonneg (sub_nonneg.2 hab)]
-  rcases le_total a b with hab | hab
-  · exact key a b ha hb hab
-  · rw [abs_sub_comm b, abs_sub_comm (statesBelow g b)]
-    exact key b a hb ha hab
+  rw [statesBelow_sub hg]
+  exact abs_integral_bounds w.lo_pos.le (hg.intervalIntegrable a b) (w.uIcc_bounds ha hb)
 
 private theorem excess_bounds (w : Window g εF r lo hi) (hg : IsCutoffGrowth g)
     (hc : c ∈ Icc (εF - r) (εF + r)) (hx : x ∈ Icc (εF - r) (εF + r)) :
-    lo * (x - c) ^ 2 / 2 ≤ excess g c x ∧ excess g c x ≤ hi * (x - c) ^ 2 / 2 := by
-  have line : ∀ (k a b : ℝ), ∫ ε in a..b, k * (ε - c) = k * ((b - c) ^ 2 - (a - c) ^ 2) / 2 := by
-    intro k a b
-    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_comp_sub_right
-      (fun t => t), integral_id]
-    ring
-  have hl : ∀ k a b : ℝ, IntervalIntegrable (fun ε => k * (ε - c)) volume a b := fun k a b =>
-    (by fun_prop : Continuous fun ε => k * (ε - c)).intervalIntegrable a b
-  have sub : ∀ a b : ℝ, a ∈ Icc (εF - r) (εF + r) → b ∈ Icc (εF - r) (εF + r) →
-      ∀ ε ∈ Icc a b, ε ∈ Icc (εF - r) (εF + r) := fun a b ha hb ε hε =>
-    ⟨ha.1.trans hε.1, hε.2.trans hb.2⟩
-  have hi' := intervalIntegrable_sub_mul hg c
-  rcases le_total c x with h | h
-  · have h1 := intervalIntegral.integral_mono_on h (hl lo c x) (hi' c x) fun ε hε => by
-      rw [mul_comm lo]
-      exact mul_le_mul_of_nonneg_left (w.bounds ε (sub c x hc hx ε hε)).1 (sub_nonneg.2 hε.1)
-    have h2 := intervalIntegral.integral_mono_on h (hi' c x) (hl hi c x) fun ε hε => by
-      rw [mul_comm hi]
-      exact mul_le_mul_of_nonneg_left (w.bounds ε (sub c x hc hx ε hε)).2 (sub_nonneg.2 hε.1)
-    rw [line, sub_self, zero_pow two_ne_zero, sub_zero] at h1 h2
-    exact ⟨h1, h2⟩
-  · have h1 := intervalIntegral.integral_mono_on h (hi' x c) (hl lo x c) fun ε hε => by
-      rw [mul_comm lo]
-      exact mul_le_mul_of_nonpos_left (w.bounds ε (sub x c hx hc ε hε)).1 (sub_nonpos.2 hε.2)
-    have h2 := intervalIntegral.integral_mono_on h (hl hi x c) (hi' x c) fun ε hε => by
-      rw [mul_comm hi]
-      exact mul_le_mul_of_nonpos_left (w.bounds ε (sub x c hx hc ε hε)).2 (sub_nonpos.2 hε.2)
-    rw [line, sub_self, zero_pow two_ne_zero, zero_sub, mul_neg, neg_div] at h1 h2
-    rw [excess, intervalIntegral.integral_symm]
-    exact ⟨le_neg_of_le_neg h1, neg_le_of_neg_le h2⟩
+    lo * (x - c) ^ 2 / 2 ≤ excess g c x ∧ excess g c x ≤ hi * (x - c) ^ 2 / 2 :=
+  sq_integral_sub_mul_bounds (hg.intervalIntegrable c x) (w.uIcc_bounds hc hx)
+
+/-- The excess energy in terms of the number of states. -/
+private theorem excess_le_sq (w : Window g εF r lo hi) (hg : IsCutoffGrowth g)
+    (hc : c ∈ Icc (εF - r) (εF + r)) (hx : x ∈ Icc (εF - r) (εF + r)) :
+    excess g c x ≤ hi / (2 * lo ^ 2) * (statesBelow g x - statesBelow g c) ^ 2 := by
+  have hlo := w.lo_pos
+  have hhi : 0 < hi := hlo.trans_le w.lo_le_hi
+  refine (w.excess_bounds hg hc hx).2.trans ?_
+  have h := pow_le_pow_left₀ (mul_nonneg hlo.le (abs_nonneg _))
+    (w.abs_states_bounds hg hc hx).1 2
+  rw [mul_pow, sq_abs, sq_abs] at h
+  refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left h (div_nonneg hhi.le (by positivity)))
+  field_simp
 
 end Window
 
@@ -396,18 +370,8 @@ theorem not_isLocalMinOn_stonerEnergy (hg : IsDensityOfStates g) (hc : Continuou
         (half_lt_self hs)
   have hE : stonerEnergy g I (εF, εF) ≤ stonerEnergy g I (εF + t, b) := near ⟨hdist, hmem⟩
   -- the excess energy is negative
-  have key : ∀ x ∈ Icc (εF - r) (εF + r),
-      excess g εF x ≤ hi / (2 * lo ^ 2) * (statesBelow g x - statesBelow g εF) ^ 2 := by
-    intro x hx
-    refine (w.excess_bounds hcg w.center_mem hx).2.trans ?_
-    have h := pow_le_pow_left₀ (mul_nonneg hlo.le (abs_nonneg _))
-      (w.abs_states_bounds hcg w.center_mem hx).1 2
-    rw [mul_pow, sq_abs, sq_abs] at h
-    refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left h (div_nonneg hhi.le
-      (by positivity)))
-    field_simp
-  have hA := key _ ha
-  have hB := key _ hb'
+  have hA := w.excess_le_sq hcg w.center_mem ha
+  have hB := w.excess_le_sq hcg w.center_mem hb'
   rw [← hδ] at hA
   rw [hbδ, neg_sq] at hB
   have h := stonerEnergy_sub (I := I) hcg hmem
@@ -516,49 +480,14 @@ private theorem Window.sub_eq_of_isLocalMinOn {r lo hi B : ℝ} (w : Window g ε
   have hhi : 0 < hi := w.lo_pos.trans_le w.lo_le_hi
   have ha := Ioo_subset_Icc_self h1
   have hb := Ioo_subset_Icc_self h2
-  -- the inverse of the number of states near `a` and near `b`
-  have hmono : StrictMonoOn (statesBelow g) (Icc (εF - r) (εF + r)) := fun x hx y hy hxy =>
-    sub_pos.1 ((mul_pos hlo (sub_pos.2 hxy)).trans_le (w.states_bounds hg hx hy hxy.le).1)
+  -- preimages of the number of states near `a` and near `b`
   have hcont : Continuous (statesBelow g) := hg.continuous_integral_Iic
-  have hIcc : (εF - r : ℝ) ≤ εF + r := by linarith [w.pos]
-  have solve : ∀ x ∈ Ioo (εF - r) (εF + r), ∀ s : ℝ, s ≠ 0 → (s = 1 ∨ s = -1) →
-      ∃ y : ℝ → ℝ, Tendsto y (𝓝 0) (𝓝 x) ∧ ∀ᶠ d in 𝓝 0, y d ∈ Icc (εF - r) (εF + r)
-        ∧ statesBelow g (y d) - statesBelow g x = s * d := by
-    intro x hx s _ hs
-    have hx' := Ioo_subset_Icc_self hx
-    have hrange : ∀ᶠ d in 𝓝 (0 : ℝ), statesBelow g x + s * d
-        ∈ Icc (statesBelow g (εF - r)) (statesBelow g (εF + r)) := by
-      have hl : statesBelow g (εF - r) < statesBelow g x :=
-        hmono (left_mem_Icc.2 hIcc) hx' hx.1
-      have hu : statesBelow g x < statesBelow g (εF + r) :=
-        hmono hx' (right_mem_Icc.2 hIcc) hx.2
-      have h : Continuous fun d : ℝ => statesBelow g x + s * d := by fun_prop
-      exact h.continuousAt.eventually (Icc_mem_nhds (by simpa using hl) (by simpa using hu))
-    have hex : ∀ d : ℝ, ∃ y : ℝ, statesBelow g x + s * d
-        ∈ Icc (statesBelow g (εF - r)) (statesBelow g (εF + r)) →
-        y ∈ Icc (εF - r) (εF + r) ∧ statesBelow g y = statesBelow g x + s * d := by
-      intro d
-      by_cases h : statesBelow g x + s * d
-          ∈ Icc (statesBelow g (εF - r)) (statesBelow g (εF + r))
-      · obtain ⟨y, hy, e⟩ := intermediate_value_Icc hIcc hcont.continuousOn h
-        exact ⟨y, fun _ => ⟨hy, e⟩⟩
-      · exact ⟨x, fun h' => absurd h' h⟩
-    choose y hy using hex
-    have hev : ∀ᶠ d in 𝓝 0, y d ∈ Icc (εF - r) (εF + r)
-        ∧ statesBelow g (y d) - statesBelow g x = s * d :=
-      hrange.mono fun d hd => ⟨(hy d hd).1, by rw [(hy d hd).2, add_sub_cancel_left]⟩
-    refine ⟨y, tendsto_iff_dist_tendsto_zero.2 ?_, hev⟩
-    have hb0 : Tendsto (fun d : ℝ => |d| / lo) (𝓝 0) (𝓝 0) := by
-      have h : Continuous fun d : ℝ => |d| / lo := by fun_prop
-      simpa using h.tendsto 0
-    refine squeeze_zero' (Eventually.of_forall fun _ => dist_nonneg) (hev.mono fun d hd => ?_) hb0
-    rw [Real.dist_eq, le_div_iff₀ hlo, mul_comm]
-    refine (w.abs_states_bounds hg hx' hd.1).1.trans_eq ?_
-    rcases hs with rfl | rfl
-    · rw [hd.2, one_mul]
-    · rw [hd.2, neg_one_mul, abs_neg]
-  obtain ⟨x, hx, hxe⟩ := solve a h1 1 one_ne_zero (Or.inl rfl)
-  obtain ⟨y, hy, hye⟩ := solve b h2 (-1) (by norm_num) (Or.inr rfl)
+  have hinc : ∀ x ∈ Icc (εF - r) (εF + r), ∀ y ∈ Icc (εF - r) (εF + r), x ≤ y →
+      lo * (y - x) ≤ statesBelow g y - statesBelow g x := fun x hx y hy hxy =>
+    (w.states_bounds hg hx hy hxy).1
+  obtain ⟨x, hx, hxe⟩ := exists_tendsto_preimage (s := 1) hcont hlo hinc h1 abs_one
+  obtain ⟨y, hy, hye⟩ := exists_tendsto_preimage (s := -1) hcont hlo hinc h2
+    (by rw [abs_neg, abs_one])
   set c := a - b - I * (statesBelow g a - statesBelow g b) / 2 - 2 * μB * B with hcdef
   -- along the fillings with `d` states moved from one spin to the other
   have hE : ∀ᶠ d in 𝓝 (0 : ℝ), 0 ≤ d / 2 * c + (hi / (2 * lo ^ 2) - I / 4) * d ^ 2 := by
@@ -569,18 +498,8 @@ private theorem Window.sub_eq_of_isLocalMinOn {r lo hi B : ℝ} (w : Window g ε
       dsimp only at hp ⊢
       linarith [h3.2, h4.2]
     filter_upwards [hpath.eventually hmin, hxe, hye] with d h h3 h4
-    have key : ∀ c₀ ∈ Icc (εF - r) (εF + r), ∀ z ∈ Icc (εF - r) (εF + r),
-        excess g c₀ z ≤ hi / (2 * lo ^ 2) * (statesBelow g z - statesBelow g c₀) ^ 2 := by
-      intro c₀ hc₀ z hz
-      refine (w.excess_bounds hg hc₀ hz).2.trans ?_
-      have h := pow_le_pow_left₀ (mul_nonneg hlo.le (abs_nonneg _))
-        (w.abs_states_bounds hg hc₀ hz).1 2
-      rw [mul_pow, sq_abs, sq_abs] at h
-      refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left h (div_nonneg hhi.le
-        (by positivity)))
-      field_simp
-    have hA := key a ha _ h3.1
-    have hC := key b hb _ h4.1
+    have hA := w.excess_le_sq hg ha h3.1
+    have hC := w.excess_le_sq hg hb h4.1
     rw [h3.2, one_mul] at hA
     rw [h4.2, neg_one_mul, neg_sq] at hC
     have k1 := kineticEnergy_sub hg a a (x d)
@@ -640,29 +559,8 @@ theorem tendsto_stoner_magnetization_div (hg : IsDensityOfStates g) (hc : Contin
       simp only [hS, e, sub_self, h, mul_zero]
     · rw [div_mul_cancel₀ _ h]
   have hqt : Tendsto q (𝓝[≠] 0) (𝓝 (g εF)) := by
-    refine Metric.tendsto_nhds.2 fun η hη => ?_
-    obtain ⟨s, hs, near⟩ := Metric.continuousAt_iff.1 hc (η / 2) (half_pos hη)
-    filter_upwards [Metric.tendsto_nhds.1 h1 s hs, Metric.tendsto_nhds.1 h2 s hs] with B ha hb
-    simp only [hq]
-    split_ifs with h
-    · rwa [dist_self]
-    have bound : ‖∫ ε in (p B).2..(p B).1, (g ε - g εF)‖ ≤ η / 2 * |d B| := by
-      refine intervalIntegral.norm_integral_le_of_norm_le_const fun ε hε => ?_
-      have hmem : ε ∈ Metric.ball εF s := by
-        have hsub : uIcc (p B).2 (p B).1 ⊆ Metric.ball εF s :=
-          (convex_ball εF s).ordConnected.uIcc_subset hb ha
-        exact hsub (uIoc_subset_uIcc hε)
-      rw [← dist_eq_norm]
-      exact (near hmem).le
-    have e : ∫ ε in (p B).2..(p B).1, (g ε - g εF) = S B - g εF * d B := by
-      rw [intervalIntegral.integral_sub (hcg.intervalIntegrable _ _) intervalIntegrable_const,
-        ← statesBelow_sub hcg, intervalIntegral.integral_const, smul_eq_mul, mul_comm]
-    rw [e, Real.norm_eq_abs] at bound
-    have hd0 : 0 < |d B| := abs_pos.2 h
-    have e' : S B / d B - g εF = (S B - g εF * d B) / d B := by
-      rw [eq_div_iff h, sub_mul, div_mul_cancel₀ _ h]
-    rw [Real.dist_eq, e', abs_div, div_lt_iff₀ hd0]
-    exact bound.trans_lt (mul_lt_mul_of_pos_right (half_lt_self hη) hd0)
+    refine (tendsto_integral_div_sub hcg.intervalIntegrable hc h1 h2).congr fun B => ?_
+    simp only [hq, hd, hS, sub_eq_zero, statesBelow_sub hcg]
   have hden : 1 - I * g εF / 2 ≠ 0 := (sub_pos.2 hI).ne'
   have hlim : Tendsto (fun B => μB ^ 2 * q B / (1 - I * q B / 2)) (𝓝[≠] 0)
       (𝓝 (μB ^ 2 * g εF / (1 - I * g εF / 2))) :=

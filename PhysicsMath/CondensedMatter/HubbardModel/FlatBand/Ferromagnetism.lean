@@ -263,8 +263,8 @@ theorem exists_ground_state_smaller_spin (hV : 1 < Fintype.card V) (τ ν : ℝ)
   set φ₁ := orbitalState G ε ν up (emptyState N) (p :: l) with hφ₁
   set ψ := orbitalState G ε ν down φ₁ [p] with hψ
   have hnd : (p :: l).Nodup := List.nodup_cons.2 ⟨hpl, hlnd⟩
-  have hnodown : ∀ x : Fin N, ∀ m : List V, electron (x, 1) *ᵥ orbitalState G ε ν up (emptyState N) m
-      = 0 := fun x m =>
+  have hnodown : ∀ x : Fin N, ∀ m : List V,
+      electron (x, 1) *ᵥ orbitalState G ε ν up (emptyState N) m = 0 := fun x m =>
     electron_orbitalState G ε x 1 (electron_emptyState _) fun _ _ h => absurd h zero_ne_one
   have hcount : ∀ m : List V, m.countP (fun r => up r = 0) = m.length
       ∧ m.countP (fun r => up r = 1) = 0 := fun m => by

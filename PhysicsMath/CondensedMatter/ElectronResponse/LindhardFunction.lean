@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import Mathlib.Order.Monotone.Union
-public import PhysicsMath.CondensedMatter.ElectronResponse.Lindhard
+public import PhysicsMath.CondensedMatter.ElectronResponse.Lindhard3D
 public import PhysicsMath.CondensedMatter.Electrons.FreeElectronGas
 
 /-!
@@ -19,7 +19,7 @@ varying potential changes the local filling as in Thomas and Fermi's theory. `F`
 `q = 2k_F` of the Fermi sphere (Kohn's anomaly).
 
 ## Physical assumptions
-Those of `Lindhard.lean`.
+Those of `Lindhard3D.lean`.
 
 ## Main results
 - `lindhard₃_eq_lindhardF`, `tendsto_lindhard₃_zero`: **`χ(0)` is the density of states**

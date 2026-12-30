@@ -204,11 +204,13 @@ private theorem integral_exp_mul_exp (a b : ℝ) :
     field_simp
 
 /-- The identity `-f_a f_b β ∫_0^1 e^{sx_a + (1-s)x_b} ds = (f_a - f_b)/(a - b)`. -/
-private theorem fermi_mul_integral (hβ : β ≠ 0) (μ a b : ℝ) :
+private theorem fermi_mul_integral (β μ a b : ℝ) :
     -(fermi (β * (a - μ)) * fermi (β * (b - μ))) * β
         * (∫ s in (0 : ℝ)..1, Real.exp (s * (β * (a - μ)))
           * Real.exp ((1 - s) * (β * (b - μ))))
       = fermiSlope β μ a b := by
+  rcases eq_or_ne β 0 with rfl | hβ
+  · simp [fermiSlope]
   have hf : ∀ x, fermi x = (Real.exp x + 1)⁻¹ := fun x => rfl
   have h1 : ∀ x, Real.exp x + 1 ≠ 0 := fun x => (add_pos (Real.exp_pos x) one_pos).ne'
   rw [integral_exp_mul_exp, fermiSlope]
@@ -248,7 +250,7 @@ private theorem conj_cancel (hh : h.IsHermitian) (a b M : Matrix m m ℂ) :
 
 /-- **First-order perturbation theory of the density matrix**: in the eigenbasis of `h` the
 derivative of `ρ(h + λV)` at `λ = 0` has the elements `V_ij (f_i - f_j)/(ε_i - ε_j)`. -/
-theorem hasDerivAt_densityMatrix (hh : h.IsHermitian) (hβ : β ≠ 0) (μ : ℝ) (V : Matrix m m ℂ)
+theorem hasDerivAt_densityMatrix (hh : h.IsHermitian) (β μ : ℝ) (V : Matrix m m ℂ)
     (i j : m) :
     HasDerivAt
       (fun l : ℝ => ((eigenbasis hh)ᴴ * densityMatrix β μ (h + l • V) * eigenbasis hh) i j)
@@ -304,7 +306,7 @@ theorem hasDerivAt_densityMatrix (hh : h.IsHermitian) (hβ : β ≠ 0) (μ : ℝ
     rw [hY, Matrix.mul_smul, Matrix.smul_mul, Matrix.smul_apply, Complex.real_smul]
   have happ : (-ContinuousLinearMap.mulLeftRight ℝ (Matrix m m ℂ) ↑u⁻¹ ↑u⁻¹) D = -(R * D * R) :=
     rfl
-  rw [happ, map_neg, hRel, hel, hYel, ← fermi_mul_integral hβ μ]
+  rw [happ, map_neg, hRel, hel, hYel, ← fermi_mul_integral β μ]
   push_cast
   ring
 
@@ -348,7 +350,7 @@ theorem susceptibility_comm (hh : h.IsHermitian) (β μ : ℝ) (x y : m) :
 
 /-- **A potential at the site `x` changes the density at `y` by `-χ_xy`** per unit of its
 strength. -/
-theorem hasDerivAt_density (hh : h.IsHermitian) (hβ : β ≠ 0) (μ : ℝ) (x y : m) :
+theorem hasDerivAt_density (hh : h.IsHermitian) (β μ : ℝ) (x y : m) :
     HasDerivAt (fun l : ℝ => densityMatrix β μ (h + l • Matrix.single x x 1) y y)
       (-susceptibility β μ hh x y) 0 := by
   set U := eigenbasis hh with hU
@@ -364,7 +366,7 @@ theorem hasDerivAt_density (hh : h.IsHermitian) (hβ : β ≠ 0) (μ : ℝ) (x y
     simp only [Matrix.mul_apply (M := U), conjTranspose_apply, Complex.star_def, sum_mul]
     exact sum_comm
   have hsum := HasDerivAt.fun_sum (u := univ) fun i _ => HasDerivAt.fun_sum (u := univ) fun j _ =>
-    ((hasDerivAt_densityMatrix hh hβ μ (Matrix.single x x 1) i j).const_mul (U y i)).mul_const
+    ((hasDerivAt_densityMatrix hh β μ (Matrix.single x x 1) i j).const_mul (U y i)).mul_const
       (conj (U y j))
   have e : (fun l : ℝ => densityMatrix β μ (h + l • Matrix.single x x 1) y y)
       = fun l => ∑ i, ∑ j, U y i

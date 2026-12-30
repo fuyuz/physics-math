@@ -86,9 +86,6 @@ theorem continuous_bandEnergy_momentum (x δ : ℝ) : Continuous (bandEnergy x �
 theorem bandEnergy_add_pi (x δ k : ℝ) : bandEnergy x δ (k + π) = bandEnergy x δ k := by
   simp only [bandEnergy, Real.cos_add_pi, Real.sin_add_pi, neg_sq]
 
-theorem periodic_bandEnergy (x δ : ℝ) : Function.Periodic (bandEnergy x δ) π :=
-  bandEnergy_add_pi x δ
-
 theorem bandEnergy_abs (x δ k : ℝ) : bandEnergy |x| |δ| k = bandEnergy x δ k := by
   simp only [bandEnergy, sq_abs]
 
