@@ -10,12 +10,12 @@ public import PhysicsMath.StatisticalMechanics.InformationGeometry.Thermometer
 
 A system in equilibrium at `β₀` is put in contact with baths at `β₁, …, βₙ` one after the other and
 relaxes completely each time. The entropy produced in a step is the relative entropy of the two
-equilibrium distributions. With the Bhattacharyya angle `Θ` between the initial and the final
-distribution the total is at least `Θ²/(4n)`. For steps along a path `β = b(s)`, `n` times the total
-tends to `½ ∫₀¹ I(b) b'² ds ≥ ½ 𝓛²`, where `I(β)` is the Fisher information, the variance of the
-energy, and `𝓛 = ∫ √I |b'| ds` is the thermodynamic length (Salamon and Berry; Crooks). So the
-process is reversible only in the limit `n → ∞`, and the least dissipation is given by the length,
-reached for constant speed.
+equilibrium distributions. With `Θ = 2 arccos ∑ √(p q)`, twice the Bhattacharyya angle between the
+initial and the final distribution, the total is at least `Θ²/(4n)`. For steps along a path
+`β = b(s)`, `n` times the total tends to `½ ∫₀¹ I(b) b'² ds ≥ ½ 𝓛²`, where `I(β)` is the Fisher
+information, the variance of the energy, and `𝓛 = ∫ √I |b'| ds` is the thermodynamic length
+(Salamon and Berry; Crooks). So the process is reversible only in the limit `n → ∞`, and the least
+dissipation is given by the length, reached for constant speed.
 
 ## Physical assumptions
 The system relaxes completely to the canonical distribution of the bath after each step; this is an
