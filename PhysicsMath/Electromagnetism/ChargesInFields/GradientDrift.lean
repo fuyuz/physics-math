@@ -209,28 +209,12 @@ theorem exists_gradientMotion (hm : m ≠ 0) (hω : q * B₀ / m ≠ 0)
         (hcc.intervalIntegrable _ _) (hcc.intervalIntegrable _ _), h1]
     have hsubst : ∫ τ in (0 : ℝ)..T, V * Real.cos (θ τ)
         = V * (∫ u in (0 : ℝ)..2 * π, Real.cos u * (s u)⁻¹) / ω := by
-      set g : ℝ → ℝ := fun u => V * (Real.cos u * (s u)⁻¹) / ω with hg
-      have hgc : Continuous g :=
-        (continuous_const.mul (Real.continuous_cos.mul (hsc.inv₀ fun u => (hspos u).ne'))).div_const
-          ω
-      have hgper : Function.Periodic g (2 * π) := fun u => by
-        simp only [hg, Real.cos_add_two_pi, hsper u]
-      have h1 := intervalIntegral.integral_comp_mul_deriv (a := 0) (b := T) (f := θ)
-        (f' := fun t => ω * s (θ t)) (g := g) (fun t _ => hθd t)
-        ((continuous_const.mul (hsc.comp hθc)).continuousOn) hgc
-      have h2 : ∀ τ, (g ∘ θ) τ * (ω * s (θ τ)) = V * Real.cos (θ τ) := fun τ => by
-        have := (hspos (θ τ)).ne'
-        simp only [hg, Function.comp_apply]
-        field_simp
-      have h3 : θ T = θ₀ + 2 * π := by
+      have h3 : θ T = θ 0 + 2 * π := by
         have := hθT 0
-        rwa [zero_add, hθ0] at this
-      have h4 := hgper.intervalIntegral_add_eq θ₀ 0
-      rw [zero_add] at h4
-      simp only [h2, hθ0, h3] at h1
-      rw [h1, h4]
-      simp only [hg]
-      rw [intervalIntegral.integral_div, intervalIntegral.integral_const_mul]
+        rwa [zero_add] at this
+      rw [intervalIntegral.integral_const_mul,
+        integral_comp_periodicPhase hsc hspos Real.continuous_cos hsper Real.cos_periodic hω
+          hθd h3, mul_div_assoc]
     simp only [hX, Matrix.cons_val_one, Matrix.cons_val_zero]
     rw [hstep, hsubst]
 
