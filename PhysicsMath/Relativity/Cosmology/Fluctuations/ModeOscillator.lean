@@ -293,14 +293,14 @@ private theorem modeOperator_eq_bogoliubov {α β c : ℂ}
   · linear_combination (-c) * h'
   · linear_combination (-conj c) * h'
 
-/-- **Production of particles** (Parker). Let `u` and `w` be two normalized solutions of the same
-mode equation, for example the vacua of an early and of a late time. Then `w = α u + β ū` with
+/-- **Production of particles** (Parker). Let `u` and `w` be two solutions of the same mode
+equation that are normalized at one time, for example the vacua of an early and of a late time. Then `w = α u + β ū` with
 `|α|² - |β|² = 1`; the field `u a + ū a†` is `w b + w̄ b†` with `b = ᾱ a - β̄ a†`, `[b, b†] = 1`,
 and the vacuum of `a` contains `⟨b† b⟩ = |β|²` particles of the kind `b`. -/
 theorem exists_bogoliubov {q : ℝ → ℝ} {I : Set ℝ} {u v w z : ℝ → ℂ}
     (h : IsOscillatorSolutionOn q I u v) (h' : IsOscillatorSolutionOn q I w z) (hI : IsOpen I)
-    (hI' : IsPreconnected I) (hu : ∀ η ∈ I, modeWronskian u v η = Complex.I)
-    (hw : ∀ η ∈ I, modeWronskian w z η = Complex.I) {η₀ : ℝ} (hη₀ : η₀ ∈ I) :
+    (hI' : IsPreconnected I) {η₀ : ℝ} (hη₀ : η₀ ∈ I) (hu : modeWronskian u v η₀ = Complex.I)
+    (hw : modeWronskian w z η₀ = Complex.I) :
     ∃ α β : ℂ, Complex.normSq α - Complex.normSq β = 1 ∧
       (∀ η ∈ I, w η = α * u η + β * conj (u η) ∧ z η = α * v η + β * conj (v η)) ∧
       (∀ η ∈ I, ∀ f,
@@ -314,13 +314,14 @@ theorem exists_bogoliubov {q : ℝ → ℝ} {I : Set ℝ} {u v w z : ℝ → ℂ
   set α := -Complex.I * (w η₀ * conj (v η₀) - z η₀ * conj (u η₀)) with hα
   set β := -Complex.I * (u η₀ * z η₀ - v η₀ * w η₀) with hβ
   have hcomb : ∀ η ∈ I, w η = α * u η + β * conj (u η) ∧ z η = α * v η + β * conj (v η) :=
-    h.exists_eq_combination h' hI hI' hu hη₀
+    h.exists_eq_combination h' hI hI'
+      (fun x hx => (h.modeWronskian_eq hI hI' hx hη₀).trans hu) hη₀
   have hab : Complex.normSq α - Complex.normSq β = 1 := by
     have h1 := modeWronskian_combination (u := u) (v := v) (c := α) (d := β) η₀
     have h2 : modeWronskian (fun x => α * u x + β * conj (u x))
         (fun x => α * v x + β * conj (v x)) η₀ = modeWronskian w z η₀ := by
       simp only [modeWronskian, ← (hcomb η₀ hη₀).1, ← (hcomb η₀ hη₀).2]
-    rw [h2, hw η₀ hη₀, hu η₀ hη₀] at h1
+    rw [h2, hw, hu] at h1
     have h3 : ((Complex.normSq α - Complex.normSq β : ℝ) : ℂ) = 1 := by
       apply mul_right_cancel₀ Complex.I_ne_zero
       rw [one_mul, ← h1]
