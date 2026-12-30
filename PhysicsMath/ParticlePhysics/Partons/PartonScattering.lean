@@ -82,8 +82,9 @@ theorem sum_diracPartonAmplitude (h : IsGammaFamily γ) (hcard : Fintype.card m 
   rw [sum_normSq_exchangeAmplitude h hcard _ _ h₁ h₂ h₃ h₄, h12, h34, h14, h23]
   ring
 
-/-- The square of the scalar current `ū' K̸ u`, summed over the spins of the electron. -/
-private theorem sum_normSq_scalarCurrent (h : IsGammaFamily γ) (hcard : Fintype.card m = 4)
+/-- **The square of a current `ū' K̸ u`**, summed over both spins:
+`4 (2 (K·k)(K·k') - K² (k·k'))`. -/
+theorem sum_normSq_slashCurrent (h : IsGammaFamily γ) (hcard : Fintype.card m = 4)
     (K : FourVector) {k k' : Momentum} {u u' : Fin 2 → m → ℂ}
     (hu : IsSpinorPair γ 0 (fourMomentum 0 k) u)
     (hu' : IsSpinorPair γ 0 (fourMomentum 0 k') u') :
@@ -118,7 +119,7 @@ theorem sum_scalarPartonAmplitude (h : IsGammaFamily γ) (hcard : Fintype.card m
         * diracBar γ (u₃ c) (slash γ (fourMomentum 0 P + fourMomentum 0 P')) (u₁ a))
       = -4 * e ^ 4 * eq ^ 2 * (s * u) / t ^ 2 := by
   simp only [normSq_mul, normSq_ofReal, ← Finset.mul_sum]
-  rw [sum_normSq_scalarCurrent h hcard _ h₁ h₃]
+  rw [sum_normSq_slashCurrent h hcard _ h₁ h₃]
   have self : ∀ x : Momentum, minkowski (fourMomentum 0 x) (fourMomentum 0 x) = 0 := fun x => by
     rw [minkowski_fourMomentum_self, zero_pow two_ne_zero]
   have e1 : minkowski (fourMomentum 0 P + fourMomentum 0 P') (fourMomentum 0 k)
@@ -498,7 +499,7 @@ theorem isCrossSection_scalarParton_iff (h : IsGammaFamily γ) (hcard : Fintype.
       field_simp
     generalize ⟪k, p⟫ / (‖k‖ * ‖p‖) = z at hz hin ⊢
     simp only [normSq_mul, normSq_ofReal, ← Finset.mul_sum]
-    rw [sum_normSq_scalarCurrent h hcard _ hu (hu' p)]
+    rw [sum_normSq_slashCurrent h hcard _ hu (hu' p)]
     have self : ∀ x : Momentum, minkowski (fourMomentum 0 x) (fourMomentum 0 x) = 0 := fun x => by
       rw [minkowski_fourMomentum_self, zero_pow two_ne_zero]
     have e1 : minkowski (fourMomentum 0 (-k) + fourMomentum 0 (-p)) (fourMomentum 0 k)
