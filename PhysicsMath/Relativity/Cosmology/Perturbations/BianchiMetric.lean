@@ -105,26 +105,8 @@ private theorem christoffel_bianchiMetric (hy : y 0 ∈ bianchiTimes a) (c : Fin
     (bianchiMetric a).christoffel y c
       = bianchiChristoffel (fun i => bianchiHubble a i (y 0))
           (fun i => (a i).toFun (y 0) * deriv (a i).toFun (y 0)) c := by
-  have h0 : ∀ i : Fin 3, partialDeriv c (bianchiDiagonal a 0) y = 0 := fun _ =>
-    partialDeriv_const _ _ _
-  have hs : ∀ i : Fin 3, partialDeriv c (bianchiDiagonal a i.succ) y
-      = if c = 0 then -(2 * (a i).toFun (y 0) * deriv (a i).toFun (y 0)) else 0 := by
-    intro i
-    have h : HasDerivAt (fun t => -(a i).toFun t ^ 2)
-        (-(2 * (a i).toFun (y 0) * deriv (a i).toFun (y 0))) (y 0) := by
-      refine (((a i).hasDerivAt (mem_iInter.1 hy i)).pow 2).neg.congr_deriv ?_
-      push_cast
-      ring
-    exact partialDeriv_coord (F := fun t => -(a i).toFun t ^ 2) h c
   ext i b
   refine (ChartMetric.christoffel_ofDiagonal (h := bianchiDiagonal a) hy c i b).trans ?_
-  have h00 : ∀ c : Fin 4, partialDeriv c (bianchiDiagonal a 0) y = 0 := fun c =>
-    partialDeriv_const _ _ _
-  have hs1 := hs 0
-  have hs2 := hs 1
-  have hs3 := hs 2
-  simp only [show (0 : Fin 3).succ = 1 from rfl, show (1 : Fin 3).succ = 2 from rfl,
-    show (2 : Fin 3).succ = 3 from rfl] at hs1 hs2 hs3
   have n : ∀ i : Fin 3, (a i).toFun (y 0) ≠ 0 := fun i => (a i).ne_zero (mem_iInter.1 hy i)
   have n0 := n 0
   have n1 := n 1
@@ -146,7 +128,7 @@ private theorem christoffel_bianchiMetric (hy : y 0 ∈ bianchiTimes a) (c : Fin
         ring
       exact partialDeriv_coord (F := fun t => -(a i).toFun t ^ 2) h d
     refine Fin.cases ?_ (fun i => ?_) j
-    · rw [h00]
+    · rw [show partialDeriv d (bianchiDiagonal a 0) y = 0 from partialDeriv_const _ _ _]
       simp
     · rw [key]
       fin_cases i <;> rfl

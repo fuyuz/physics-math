@@ -54,7 +54,8 @@ variable {a Φ Ψ}
 theorem contDiffOn_logPerturbation
     (hΦ : ContDiffOn ℝ ∞ (fun p : ℝ × ℝ => Φ p.1 p.2) (a.times ×ˢ univ)) (ε : ℝ) :
     ContDiffOn ℝ ∞ (fun p : ℝ × ℝ => logPerturbation a Φ ε p.1 p.2) (a.times ×ˢ univ) :=
-  ((a.smooth.log fun _ hs => a.ne_zero hs).comp (contDiffOn_fst (s := a.times ×ˢ (univ : Set ℝ))) fun _ hp => hp.1).add
+  ((a.smooth.log fun _ hs => a.ne_zero hs).comp
+    (contDiffOn_fst (s := a.times ×ˢ (univ : Set ℝ))) fun _ hp => hp.1).add
     (contDiffOn_const.mul hΦ)
 
 /-- The metric `a² diag(e^(2εΦ), -e^(-2εΨ), -e^(-2εΨ), -e^(-2εΨ))`. -/

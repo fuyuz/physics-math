@@ -27,6 +27,7 @@ solution.
 
 ## Main results
 - `isFluidBackground_radiation`, `isFluidPotential_radiationPotential`
+- `exists_waveSolution_radiationPotential`
 - `IsFluidPotential.eqOn_radiationPotential`: the only solution with `Φ → Φ₀`
 - `tendsto_radiationPotential`, `tendsto_radiationPotential_atTop`,
   `tendsto_sq_mul_radiationPotential`
@@ -174,6 +175,25 @@ theorem isFluidPotential_radiationPotential (hC : 0 < C) (hk : k ≠ 0) (Φ₀ :
   refine ⟨d1.differentiableAt, d2.differentiableAt, ?_⟩
   rw [d2.deriv, d1.deriv]
   ring
+
+/-- There is a solution of all of Einstein's equations to first order with this potential. -/
+theorem exists_waveSolution_radiationPotential (hκ : κ ≠ 0) (hC : 0 < C) (hk : k ≠ 0) (Φ₀ : ℝ) :
+    ∃ E W, IsFluidWaveSolution (linearScaleFactor C hC) κ (fun η => 3 / (κ * C ^ 2 * η ^ 4))
+      (fun η => 3 / (κ * C ^ 2 * η ^ 4) / 3) (fun _ => 1 / 3) k (radiationPotential k Φ₀) E W := by
+  refine (isFluidPotential_radiationPotential hC hk Φ₀).exists_waveSolution hκ
+    (fun η (hη : 0 < η) => ?_) ?_
+  · have : 0 < 3 / (κ * C ^ 2 * η ^ 4) ∨ 3 / (κ * C ^ 2 * η ^ 4) < 0 :=
+      (div_ne_zero three_ne_zero (mul_ne_zero (mul_ne_zero hκ (pow_ne_zero 2 hC.ne'))
+        (pow_ne_zero 4 hη.ne'))).lt_or_gt.symm
+    rcases this with h | h
+    · exact (by linarith : (0 : ℝ) < _).ne'
+    · exact (by linarith : _ < (0 : ℝ)).ne
+  · have hq : k / √3 ≠ 0 := div_ne_zero hk (Real.sqrt_ne_zero'.2 three_pos)
+    have hx : ContDiffOn ℝ ∞ (fun η : ℝ => k / √3 * η) (Ioi 0) :=
+      contDiffOn_const.mul contDiffOn_id
+    rw [radiationPotential_eq]
+    exact contDiffOn_const.mul ((hx.sin.sub (hx.mul hx.cos)).div (hx.pow 3)
+      fun η (hη : 0 < η) => pow_ne_zero 3 (mul_ne_zero hq hη.ne'))
 
 /-- **The potential is `Φ₀` before the wave enters the horizon.** -/
 theorem tendsto_radiationPotential (hk : k ≠ 0) (Φ₀ : ℝ) :
