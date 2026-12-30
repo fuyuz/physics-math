@@ -243,21 +243,6 @@ def evolution (α : Fin 3 → Matrix m m ℂ) (β : Matrix m m ℂ) (M t : ℝ) 
     Spinor m →L[ℂ] Spinor m :=
   freqPhase M t ξ • energyProj α β M ξ + freqPhase M (-t) ξ • (1 - energyProj α β M ξ)
 
-theorem norm_evolution_le (h : IsHermitianDirac α β) (hM : 0 < M) (t : ℝ) (ξ : Space 3) :
-    ‖evolution α β M t ξ‖ ≤ 3 := by
-  have h1 := norm_energyProj_le h hM ξ
-  have h2 := norm_one_sub_energyProj_le h hM ξ
-  refine (norm_add_le _ _).trans ?_
-  rw [norm_smul, norm_smul, norm_freqPhase, norm_freqPhase, one_mul, one_mul]
-  exact (add_le_add h1 h2).trans_eq (by norm_num)
-
-theorem isBddContinuous_evolution (h : IsHermitianDirac α β) (hM : 0 < M) (t : ℝ) :
-    IsBddContinuous (evolution α β M t) := by
-  have hP := (isBddContinuous_energyProj h hM).continuous
-  exact ⟨((continuous_freqPhase M t).smul hP).add
-    ((continuous_freqPhase M (-t)).smul (continuous_const.sub hP)), 3,
-    norm_evolution_le h hM t⟩
-
 theorem evolution_add (h : IsHermitianDirac α β) (hM : 0 < M) (s t : ℝ) (ξ : Space 3) :
     evolution α β M (s + t) ξ = evolution α β M s ξ * evolution α β M t ξ := by
   have hP := energyProj_mul_self h hM ξ
@@ -281,6 +266,27 @@ theorem star_evolution (h : IsHermitianDirac α β) (t : ℝ) (ξ : Space 3) :
   rw [← ContinuousLinearMap.star_eq_adjoint (energyProj α β M ξ),
     ← ContinuousLinearMap.star_eq_adjoint 1, star_one, star_energyProj h, conj_freqPhase,
     conj_freqPhase]
+
+/-- **The evolution does not increase the norm**: it is unitary. -/
+theorem norm_evolution_le_one (h : IsHermitianDirac α β) (hM : 0 < M) (t : ℝ) (ξ : Space 3) :
+    ‖evolution α β M t ξ‖ ≤ 1 := by
+  have e : star (evolution α β M t ξ) * evolution α β M t ξ = 1 := by
+    rw [star_evolution h, ← evolution_add h hM, neg_add_cancel, evolution_zero]
+  have h1 := CStarRing.norm_star_mul_self (x := evolution α β M t ξ)
+  rw [e] at h1
+  have h2 : ‖(1 : Spinor m →L[ℂ] Spinor m)‖ ≤ 1 := ContinuousLinearMap.norm_id_le
+  nlinarith [norm_nonneg (evolution α β M t ξ)]
+
+theorem norm_evolution_le (h : IsHermitianDirac α β) (hM : 0 < M) (t : ℝ) (ξ : Space 3) :
+    ‖evolution α β M t ξ‖ ≤ 3 :=
+  (norm_evolution_le_one h hM t ξ).trans (by norm_num)
+
+theorem isBddContinuous_evolution (h : IsHermitianDirac α β) (hM : 0 < M) (t : ℝ) :
+    IsBddContinuous (evolution α β M t) := by
+  have hP := (isBddContinuous_energyProj h hM).continuous
+  exact ⟨((continuous_freqPhase M t).smul hP).add
+    ((continuous_freqPhase M (-t)).smul (continuous_const.sub hP)), 3,
+    norm_evolution_le h hM t⟩
 
 theorem evolution_mul_energyProj (h : IsHermitianDirac α β) (hM : 0 < M) (t : ℝ) (ξ : Space 3) :
     evolution α β M t ξ * energyProj α β M ξ = freqPhase M t ξ • energyProj α β M ξ := by
