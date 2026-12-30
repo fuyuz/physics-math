@@ -220,7 +220,8 @@ theorem norm_sub_exp_magnus_le :
     exact (intervalIntegral_star hA _ _).symm
   have hΩs : star Ω₂ = -Ω₂ := by
     rw [hΩ₂, star_smul, star_trivial, ← intervalIntegral_star
-      (f := fun s => A s * F s - F s * A s) (by fun_prop), ← smul_neg, ← intervalIntegral.integral_neg]
+      (f := fun s => A s * F s - F s * A s) (by fun_prop), ← smul_neg,
+      ← intervalIntegral.integral_neg]
     congr 2
     funext s
     rw [star_sub, star_mul, star_mul, hAs, hFs, neg_mul_neg, neg_mul_neg, neg_sub]

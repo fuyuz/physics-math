@@ -19,7 +19,8 @@ the times `n T`. Every solution is a superposition of the **Floquet states**
 `exp (-i ε t / ħ) u t` with periodic `u`.
 
 `H_F` is not unique. Its eigenvalues, the **quasi-energies** `ε`, are determined modulo `2πħ/T`;
-the choice made here has them in `[-πħ/T, πħ/T)`.
+the choice made here uses the argument in `(-π, π]`, which corresponds to the window
+`[-πħ/T, πħ/T)` (this range is not stated as a theorem).
 
 ## Physical assumptions
 The von Neumann equation with a time-dependent Hamiltonian,
@@ -119,7 +120,7 @@ private theorem finite_spectrum (u : H →L[ℂ] H) : (spectrum ℂ u).Finite :=
   exact Module.End.finite_spectrum _
 
 /-- The **Floquet Hamiltonian** `H_F = -(ħ/T) arg (U T)`. It is one of many operators with
-`exp (-i H_F T / ħ) = U T`, the one with all eigenvalues in `[-πħ/T, πħ/T)` for `ħ, T > 0`. -/
+`exp (-i H_F T / ħ) = U T`, the one built from the argument in `(-π, π]`. -/
 noncomputable def floquetHamiltonian (ħ : ℝ) (Ham : ℝ → Observable H) (T : ℝ) : Observable H :=
   ⟨(-(ħ / T)) • unitaryArg (propagator ħ Ham T),
     (IsSelfAdjoint.all _).smul (isSelfAdjoint_unitaryArg _)⟩

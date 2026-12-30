@@ -233,7 +233,8 @@ theorem magnusCorrection_circular_field (ħ b : ℝ) (hω : ω ≠ 0) :
   refine Subtype.ext ?_
   rw [magnusCorrection_harmonicDrive ħ hω, ZeroMemClass.coe_zero]
   have h0 : ⁅(spinField 1 b : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)),
-        (0 : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2))⁆ = 0 := by rw [Ring.lie_def, mul_zero, zero_mul, sub_zero]
+        (0 : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2))⁆ = 0 := by
+    rw [Ring.lie_def, mul_zero, zero_mul, sub_zero]
   have h : ⁅toEuclideanCLM (𝕜 := ℂ) ((b : ℂ) • pauliSigma 0),
         toEuclideanCLM (𝕜 := ℂ) ((b : ℂ) • pauliSigma 1)⁆
       = toEuclideanCLM (𝕜 := ℂ) ((2 * Complex.I * (b : ℂ) ^ 2) • pauliSigma 2) := by

@@ -27,7 +27,7 @@ interaction describes the system. The ground state may be degenerate and no gap 
 
 ## Main results
 - `norm_timeCorrelation_sub_le_commutator`: the bound by the double commutator
-- `re_inner_double_commutator_le`: the double commutator is at most `4 r J |Λ|`
+- `norm_double_commutator_le`: the double commutator is at most `4 r J |Λ|`
 - `norm_timeCorrelation_sub_le`, `norm_densityCorrelation_sub_le`
 
 ## Not covered

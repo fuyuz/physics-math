@@ -53,7 +53,7 @@ theorem continuous_besselIntegral : Continuous besselIntegral :=
     (f := fun K θ => cos (K * sin θ)) (by fun_prop) 0 (2 * π))
 
 /-- The odd part averages to zero. -/
-theorem integral_sin_mul_sin (K : ℝ) : ∫ θ in (0 : ℝ)..2 * π, sin (K * sin θ) = 0 := by
+theorem integral_sin_const_mul_sin (K : ℝ) : ∫ θ in (0 : ℝ)..2 * π, sin (K * sin θ) = 0 := by
   have h := integral_comp_sub_left (a := 0) (b := 2 * π) (fun θ => sin (K * sin θ)) (2 * π)
   simp only [sin_two_pi_sub, mul_neg, sin_neg, intervalIntegral.integral_neg, sub_zero,
     sub_self] at h
@@ -72,7 +72,7 @@ theorem integral_exp_I_mul_sin (K : ℝ) :
     ((by fun_prop : Continuous fun θ : ℝ =>
       (sin (K * sin θ) : ℂ) * Complex.I).intervalIntegrable _ _),
     intervalIntegral.integral_mul_const, intervalIntegral.integral_ofReal,
-    intervalIntegral.integral_ofReal, integral_sin_mul_sin, Complex.ofReal_zero, zero_mul,
+    intervalIntegral.integral_ofReal, integral_sin_const_mul_sin, Complex.ofReal_zero, zero_mul,
     add_zero, integral_cos_mul_sin]
 
 /-- `∫₀^{2π} cos (k - K sin θ) dθ = 2π J₀ K cos k`. -/
@@ -84,7 +84,7 @@ theorem integral_cos_sub_mul_sin (k K : ℝ) :
     ((by fun_prop : Continuous fun θ : ℝ =>
       sin k * sin (K * sin θ)).intervalIntegrable _ _),
     intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-    integral_sin_mul_sin, mul_zero, add_zero, integral_cos_mul_sin, mul_comm]
+    integral_sin_const_mul_sin, mul_zero, add_zero, integral_cos_mul_sin, mul_comm]
 
 /-! ### The first zero -/
 

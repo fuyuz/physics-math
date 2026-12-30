@@ -109,7 +109,8 @@ theorem norm_ad_pow_le (hJ0 : 0 ≤ J) (hr : ∀ Z, r < Z.card → Φ.term Z = 0
     set c : ℝ := 2 * ‖A‖ * ((2 * J * r) ^ k * (m + 1).ascFactorial k) with hc
     have hc0 : 0 ≤ c := by positivity
     have hterm : ∀ Z ∈ univ.filter (fun Z => ¬Disjoint Z X),
-        ‖(commutatorMap (Φ.hamiltonian : Op Q) ^ k) (commutatorMap (Φ.term Z) A)‖ ≤ ‖Φ.term Z‖ * c := by
+        ‖(commutatorMap (Φ.hamiltonian : Op Q) ^ k) (commutatorMap (Φ.term Z) A)‖
+          ≤ ‖Φ.term Z‖ * c := by
       intro Z _
       rcases lt_or_ge r Z.card with hZ | hZ
       · rw [hr Z hZ, commutatorMap_apply, zero_mul, mul_zero, sub_zero, map_zero, norm_zero,
