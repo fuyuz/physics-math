@@ -51,19 +51,6 @@ def emissionRate (A N fc fv : ℝ) : ℝ := A * (N + 1) * (fc * (1 - fv))
 /-- The occupation of a state of energy `ε` in a band with the chemical potential `μ`. -/
 noncomputable def bandOccupation (ε μ T : ℝ) : ℝ := fermi ((ε - μ) / T)
 
-private theorem fermi_lt_one (x : ℝ) : fermi x < 1 :=
-  inv_lt_one_of_one_lt₀ (lt_add_of_pos_left _ (exp_pos x))
-
-/-- `f(x) (1 - f(y)) = e^{y - x} f(y) (1 - f(x))`. -/
-private theorem fermi_mul_one_sub (x y : ℝ) :
-    fermi x * (1 - fermi y) = exp (y - x) * (fermi y * (1 - fermi x)) := by
-  have h1 : exp x + 1 ≠ 0 := by positivity
-  have h2 : exp y + 1 ≠ 0 := by positivity
-  unfold fermi
-  rw [exp_sub]
-  field_simp
-  ring
-
 variable {A N ε1 ε2 μc μv T : ℝ}
 
 /-- **The stationary number of photons** is Planck's with the chemical potential `Δμ = μ_c - μ_v`,
@@ -78,7 +65,7 @@ theorem netEmission_eq_zero_iff (hA : A ≠ 0) (hT : 0 < T) (h : μc - μv < ε2
   set B := fermi ((ε1 - μv) / T) * (1 - fermi ((ε2 - μc) / T)) with hB
   have B0 : 0 < B := mul_pos (fermi_pos _) (sub_pos.2 (fermi_lt_one _))
   have key : fermi ((ε2 - μc) / T) * (1 - fermi ((ε1 - μv) / T)) = exp (-x) * B := by
-    rw [fermi_mul_one_sub, hB, hx]
+    rw [fermi_mul_one_sub_eq_exp_mul, hB, hx]
     ring_nf
   have net : emissionRate A N (bandOccupation ε2 μc T) (bandOccupation ε1 μv T)
       - absorptionRate A N (bandOccupation ε2 μc T) (bandOccupation ε1 μv T)

@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 public import Mathlib.Order.Monotone.Union
+public import PhysicsMath.CondensedMatter.Semiconductors.Junctions.Equilibrium
 public import PhysicsMath.CondensedMatter.Semiconductors.Junctions.Poisson
 public import PhysicsMath.Mathematics.InverseBranch
 
@@ -33,6 +34,7 @@ since the fields of the two sides have to agree there.
 - `existsUnique_abruptJunction`: **the potential exists, is unique among the bounded ones,
   increases from `u_p` to `u_n`, has the value `u₀` at the junction and satisfies the first
   integrals**
+- `tendsto_abruptJunction_voltage`: the voltage across it is the built-in voltage
 
 ## References
 - W. Shockley, *The Theory of p-n Junctions in Semiconductors and p-n Junction Transistors*, Bell
@@ -306,5 +308,20 @@ theorem existsUnique_abruptJunction (ha : 0 < a) (h : up < un) :
     rw [neg_neg] at this
     exact this.congr' ((eventually_le_atBot 0).mono fun x hx => (uL x hx).symm)
   · exact hv.eq_of_bounded ha sol hM absle
+
+/-- **The voltage across the junction is the built-in voltage**: with the densities `N_d` of
+donors on the right and `N_a` of acceptors on the left, the potential `φ = T u/e` of every bounded
+solution differs between the two ends by `V_bi`. -/
+theorem tendsto_abruptJunction_voltage (ha : 0 < a) (e T : ℝ) {ni Nd Na : ℝ} (hni : 0 < ni)
+    (hNd : 0 < Nd) (hNa : 0 < Na) {u : ℝ → ℝ}
+    (hu : IsPoissonSolution a
+      (abruptDoping (arsinh (Nd / (2 * ni))) (arsinh (-Na / (2 * ni)))) u)
+    (hb : ∃ M, ∀ x, |u x| ≤ M) :
+    Tendsto (fun x => T / e * (u x - u (-x))) atTop (𝓝 (builtInVoltage e T ni Nd Na)) := by
+  have lt : arsinh (-Na / (2 * ni)) < arsinh (Nd / (2 * ni)) :=
+    arsinh_lt_arsinh.2 (div_lt_div_of_pos_right (by linarith) (by positivity))
+  obtain ⟨v, -, -, -, -, top, bot, -, -, unique⟩ := existsUnique_abruptJunction ha lt
+  rw [unique u hu hb]
+  exact (top.sub (bot.comp tendsto_neg_atTop_atBot)).const_mul (T / e)
 
 end PhysicsMath.CondensedMatter.Semiconductors

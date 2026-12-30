@@ -38,6 +38,20 @@ theorem exp_neg_sub_fermi (x : ℝ) : exp (-x) - fermi x = exp (-x) * fermi x :=
   field_simp
   ring
 
+/-- The Fermi function is below `1`. -/
+theorem fermi_lt_one (x : ℝ) : fermi x < 1 :=
+  inv_lt_one_of_one_lt₀ (lt_add_of_pos_left _ (exp_pos x))
+
+/-- `f(x) (1 - f(y)) = e^{y - x} f(y) (1 - f(x))`. -/
+theorem fermi_mul_one_sub_eq_exp_mul (x y : ℝ) :
+    fermi x * (1 - fermi y) = exp (y - x) * (fermi y * (1 - fermi x)) := by
+  have h1 : exp x + 1 ≠ 0 := by positivity
+  have h2 : exp y + 1 ≠ 0 := by positivity
+  unfold fermi
+  rw [exp_sub]
+  field_simp
+  ring
+
 /-- `∫ g(ε) e^{-(ε - μ)/T} dε`. -/
 noncomputable def boltzmannIntegral (g : ℝ → ℝ) (μ T : ℝ) : ℝ :=
   ∫ ε, g ε * exp (-((ε - μ) / T))

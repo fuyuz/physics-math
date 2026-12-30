@@ -40,7 +40,7 @@ net energy received from the sun. For light of one energy `E` alone the bound is
 
 namespace PhysicsMath.CondensedMatter.Semiconductors
 
-open Real MeasureTheory Set Filter
+open Real MeasureTheory Set Filter PhysicsMath.Mathematics
 open scoped Topology
 
 /-- The current of the cell, `J/e` up to the factor `1/(4π² ħ³ c²)`, at `μ = eV`. -/
