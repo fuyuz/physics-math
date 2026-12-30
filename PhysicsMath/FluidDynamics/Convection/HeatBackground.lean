@@ -109,44 +109,79 @@ private theorem layer_estimate (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ p) (
       planeIntegral_add c1 c2, planeIntegral_const_mul, zero, mul_zero, add_zero]
   rwa [eq] at h
 
-/-- The estimate that makes the background admissible:
-`J(u₃θ)/δ ≤ ∫|∇θ|² + J(∂₃θ)/δ + (1/(2δ) − 1) L₁L₂ + ∫|∇u|²/(3 Ra)`, where `J` is the integral
-over the two layers. -/
-theorem layers_flux_le (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ p) (ht : t ∈ S) {δ : ℝ}
-    (hδ : 0 < δ) (h2 : 2 * δ ≤ 1) (hRa : 0 < Ra) (hsq : δ ^ 2 * (3 * Ra) = 32) :
-    ((∫ z in (0 : ℝ)..δ, planeIntegral L₁ L₂ (fun x => u x 2 * θ x) t z)
-        + ∫ z in (1 - δ)..1, planeIntegral L₁ L₂ (fun x => u x 2 * θ x) t z) / δ
-      ≤ layerIntegral L₁ L₂ 1 (fun x => ∑ j : Fin 3, partialDeriv j.succ θ x ^ 2) t
-        + ((∫ z in (0 : ℝ)..δ, planeIntegral L₁ L₂ (partialDeriv 3 θ) t z)
-          + ∫ z in (1 - δ)..1, planeIntegral L₁ L₂ (partialDeriv 3 θ) t z) / δ
-        + (1 / (2 * δ) - 1) * (L₁ * L₂)
-        + layerIntegral L₁ L₂ 1 (gradSq u) t / (3 * Ra) := by
+/-- The vertical velocity in the two layers next to the plates has at most half of `∫|∇u|²`. -/
+private theorem two_mul_layers_le_gradSq (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ p) (ht : t ∈ S)
+    {δ : ℝ} (h2 : 2 * δ ≤ 1) :
+    2 * ((∫ z in (0 : ℝ)..δ,
+          planeIntegral L₁ L₂ (fun x => partialDeriv 3 (fun y => u y 2) x ^ 2) t z)
+        + ∫ z in (1 - δ)..1,
+          planeIntegral L₁ L₂ (fun x => partialDeriv 3 (fun y => u y 2) x ^ 2) t z)
+      ≤ layerIntegral L₁ L₂ 1 (gradSq u) t := by
   have hL₁ := H.period_one_pos.le
   have hL₂ := H.period_two_pos.le
   have hv1 : ContDiff ℝ 1 u := H.contDiff_velocity.of_le one_le_two
   have hu2 : ContDiff ℝ 1 fun y => u y 2 := contDiff_pi.1 hv1 2
-  have hθ1 : ContDiff ℝ 1 θ := H.contDiff_temperature.of_le one_le_two
+  set Mz : ℝ → ℝ := planeIntegral L₁ L₂ (fun x => partialDeriv 3 (fun y => u y 2) x ^ 2) t
+    with hMz
+  have cM : Continuous fun x => partialDeriv 3 (fun y => u y 2) x ^ 2 :=
+    (continuous_partialDeriv hu2).pow 2
+  have iM : ∀ a b, IntervalIntegrable Mz volume a b :=
+    fun a b => intervalIntegrable_planeIntegral cM _ _ _
+  have hmid : δ ≤ 1 - δ := by linarith
+  have split : ∫ z in (0 : ℝ)..1, Mz z
+      = (∫ z in (0 : ℝ)..δ, Mz z) + (∫ z in δ..(1 - δ), Mz z) + ∫ z in (1 - δ)..1, Mz z := by
+    rw [integral_add_adjacent_intervals (iM _ _) (iM _ _),
+      integral_add_adjacent_intervals (iM _ _) (iM _ _)]
+  have h := le_layerIntegral_gradSq (h := 1) (t := t) zero_le_one hL₁ hL₂ H.contDiff_velocity
+    H.periodic_velocity (H.div_eq_zero ht)
+  have M0 : 0 ≤ ∫ z in δ..(1 - δ), Mz z := integral_nonneg hmid fun z _ =>
+    planeIntegral_nonneg hL₁ hL₂ fun _ _ => sq_nonneg _
+  have le : 2 * (∫ z in (0 : ℝ)..1, Mz z) ≤ layerIntegral L₁ L₂ 1 (gradSq u) t := by
+    refine le_trans ?_ h
+    have c2 : Continuous fun x => 2 * partialDeriv 3 (fun y => u y 2) x ^ 2 :=
+      continuous_const.mul cM
+    have e : 2 * (∫ z in (0 : ℝ)..1, Mz z) = layerIntegral L₁ L₂ 1
+        (fun x => 2 * partialDeriv 3 (fun y => u y 2) x ^ 2) t := by
+      rw [layerIntegral_const_mul]
+      rfl
+    rw [e]
+    have d : ∀ j, Continuous (partialDeriv 3 fun y => u y j) :=
+      fun j => continuous_partialDeriv (contDiff_pi.1 hv1 j)
+    refine layerIntegral_mono hL₁ hL₂ zero_le_one c2
+      ((c2.add ((d 0).pow 2)).add ((d 1).pow 2)) fun x y z _ => ?_
+    nlinarith [sq_nonneg (partialDeriv 3 (fun y => u y 0) (layerPoint t x y z)),
+      sq_nonneg (partialDeriv 3 (fun y => u y 1) (layerPoint t x y z))]
+  linear_combination le + 2 * M0 - 2 * split
+
+/-- The deviation of the temperature gradient from the background's slope in the two layers, for a
+temperature deviation that vanishes on both plates:
+`J((∂₃θ − c)²) ≤ ∫|∇θ|² + J(∂₃θ)/δ + (1/(2δ) − 1) L₁L₂` with `c = 1 − 1/(2δ)`. -/
+private theorem layers_sq_sub_le (hL₁ : 0 ≤ L₁) (hL₂ : 0 ≤ L₂) (hθ1 : ContDiff ℝ 1 θ)
+    (lower : ∀ x y, θ (layerPoint t x y 0) = 0) (upper : ∀ x y, θ (layerPoint t x y 1) = 0)
+    {δ : ℝ} (hδ : 0 < δ) (h2 : 2 * δ ≤ 1) :
+    (∫ z in (0 : ℝ)..δ,
+          planeIntegral L₁ L₂ (fun x => (partialDeriv 3 θ x - (1 - 1 / (2 * δ))) ^ 2) t z)
+        + (∫ z in (1 - δ)..1,
+          planeIntegral L₁ L₂ (fun x => (partialDeriv 3 θ x - (1 - 1 / (2 * δ))) ^ 2) t z)
+      ≤ layerIntegral L₁ L₂ 1 (fun x => ∑ j : Fin 3, partialDeriv j.succ θ x ^ 2) t
+        + ((∫ z in (0 : ℝ)..δ, planeIntegral L₁ L₂ (partialDeriv 3 θ) t z)
+          + ∫ z in (1 - δ)..1, planeIntegral L₁ L₂ (partialDeriv 3 θ) t z) / δ
+        + (1 / (2 * δ) - 1) * (L₁ * L₂) := by
   have cθ3 : Continuous (partialDeriv 3 θ) := continuous_partialDeriv hθ1
   set c := 1 - 1 / (2 * δ) with hc
   set Dz : ℝ → ℝ := planeIntegral L₁ L₂ (fun x => ∑ j : Fin 3, partialDeriv j.succ θ x ^ 2) t
     with hDz
   set Pz : ℝ → ℝ := planeIntegral L₁ L₂ (partialDeriv 3 θ) t with hPz
-  set Mz : ℝ → ℝ := planeIntegral L₁ L₂ (fun x => partialDeriv 3 (fun y => u y 2) x ^ 2) t
-    with hMz
   set Nz : ℝ → ℝ → ℝ := fun c => planeIntegral L₁ L₂ (fun x => (partialDeriv 3 θ x - c) ^ 2) t
     with hNz
   have cS : Continuous fun x => ∑ j : Fin 3, partialDeriv j.succ θ x ^ 2 :=
     continuous_finsetSum _ fun _ _ => (continuous_partialDeriv hθ1).pow 2
-  have cM : Continuous fun x => partialDeriv 3 (fun y => u y 2) x ^ 2 :=
-    (continuous_partialDeriv hu2).pow 2
   have cN : ∀ c : ℝ, Continuous fun x => (partialDeriv 3 θ x - c) ^ 2 :=
     fun c => (cθ3.sub continuous_const).pow 2
   have iD : ∀ a b, IntervalIntegrable Dz volume a b :=
     fun a b => intervalIntegrable_planeIntegral cS _ _ _
   have iP : ∀ a b, IntervalIntegrable Pz volume a b :=
     fun a b => intervalIntegrable_planeIntegral cθ3 _ _ _
-  have iM : ∀ a b, IntervalIntegrable Mz volume a b :=
-    fun a b => intervalIntegrable_planeIntegral cM _ _ _
   have iN : ∀ c a b, IntervalIntegrable (Nz c) volume a b :=
     fun c a b => intervalIntegrable_planeIntegral (cN c) _ _ _
   -- `(∂₃θ − c)² ≤ |∇θ|² − 2c ∂₃θ + c²` on every plane
@@ -184,11 +219,9 @@ theorem layers_flux_le (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ p) (ht : t �
   have P0 : ∫ z in (0 : ℝ)..1, Pz z = 0 := by
     have h := layerIntegral_partialDeriv_three (L₁ := L₁) (L₂ := L₂) (h := 1) hθ1 t
     have z0 : planeIntegral L₁ L₂ θ t 0 = 0 := by
-      rw [planeIntegral_congr (g := fun _ => 0) (H.temperature_lower ht), planeIntegral_const,
-        mul_zero]
+      rw [planeIntegral_congr (g := fun _ => 0) lower, planeIntegral_const, mul_zero]
     have z1 : planeIntegral L₁ L₂ θ t 1 = 0 := by
-      rw [planeIntegral_congr (g := fun _ => 0) (H.temperature_upper ht), planeIntegral_const,
-        mul_zero]
+      rw [planeIntegral_congr (g := fun _ => 0) upper, planeIntegral_const, mul_zero]
     rw [z0, z1, sub_zero] at h
     exact h
   have h1δ : (1 - δ) ≤ 1 := by linarith
@@ -198,29 +231,53 @@ theorem layers_flux_le (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ p) (ht : t �
   have mid := (integral_nonneg hmid fun z _ => planeIntegral_nonneg hL₁ hL₂
     (f := fun x => (partialDeriv 3 θ x - 1) ^ 2) (t := t) (z := z) fun _ _ =>
       sq_nonneg _).trans (bound δ (1 - δ) 1 hmid)
-  -- the vertical velocity has at most half of `∫|∇u|²`
-  have half : 2 * ((∫ z in (0 : ℝ)..δ, Mz z) + ∫ z in (1 - δ)..1, Mz z)
-      ≤ layerIntegral L₁ L₂ 1 (gradSq u) t := by
-    have h := le_layerIntegral_gradSq (h := 1) (t := t) zero_le_one hL₁ hL₂ H.contDiff_velocity
-      H.periodic_velocity (H.div_eq_zero ht)
-    have M0 : 0 ≤ ∫ z in δ..(1 - δ), Mz z := integral_nonneg hmid fun z _ =>
-      planeIntegral_nonneg hL₁ hL₂ fun _ _ => sq_nonneg _
-    have le : 2 * (∫ z in (0 : ℝ)..1, Mz z) ≤ layerIntegral L₁ L₂ 1 (gradSq u) t := by
-      refine le_trans ?_ h
-      have c2 : Continuous fun x => 2 * partialDeriv 3 (fun y => u y 2) x ^ 2 :=
-        continuous_const.mul cM
-      have e : 2 * (∫ z in (0 : ℝ)..1, Mz z) = layerIntegral L₁ L₂ 1
-          (fun x => 2 * partialDeriv 3 (fun y => u y 2) x ^ 2) t := by
-        rw [layerIntegral_const_mul]
-        rfl
-      rw [e]
-      have d : ∀ j, Continuous (partialDeriv 3 fun y => u y j) :=
-        fun j => continuous_partialDeriv (contDiff_pi.1 hv1 j)
-      refine layerIntegral_mono hL₁ hL₂ zero_le_one c2
-        ((c2.add ((d 0).pow 2)).add ((d 1).pow 2)) fun x y z _ => ?_
-      nlinarith [sq_nonneg (partialDeriv 3 (fun y => u y 0) (layerPoint t x y z)),
-        sq_nonneg (partialDeriv 3 (fun y => u y 1) (layerPoint t x y z))]
-    linear_combination le + 2 * M0 - 2 * split iM
+  have eD : layerIntegral L₁ L₂ 1 (fun x => ∑ j : Fin 3, partialDeriv j.succ θ x ^ 2) t
+      = ∫ z in (0 : ℝ)..1, Dz z := rfl
+  rw [eD, split iD]
+  rw [split iP] at P0
+  set Nl := ∫ z in (0 : ℝ)..δ, Nz c z
+  set Nu := ∫ z in (1 - δ)..1, Nz c z
+  set Pl := ∫ z in (0 : ℝ)..δ, Pz z
+  set Pm := ∫ z in δ..(1 - δ), Pz z
+  set Pu := ∫ z in (1 - δ)..1, Pz z
+  set Dl := ∫ z in (0 : ℝ)..δ, Dz z
+  set Dm := ∫ z in δ..(1 - δ), Dz z
+  set Du := ∫ z in (1 - δ)..1, Dz z
+  have e : -(2 * c * Pl) + δ * (c ^ 2 * (L₁ * L₂)) - 2 * c * Pu + δ * (c ^ 2 * (L₁ * L₂))
+        - 2 * Pm + (1 - δ - δ) * (L₁ * L₂)
+      = (Pl + Pu) / δ + (1 / (2 * δ) - 1) * (L₁ * L₂) := by
+    have hPm : Pm = -(Pl + Pu) := by linear_combination P0
+    rw [hPm, hc]
+    field_simp
+    ring
+  rw [sub_zero] at low
+  rw [sub_sub_cancel] at up
+  rw [one_pow, one_mul, mul_one] at mid
+  linear_combination low + up + mid + e
+
+/-- The estimate that makes the background admissible:
+`J(u₃θ)/δ ≤ ∫|∇θ|² + J(∂₃θ)/δ + (1/(2δ) − 1) L₁L₂ + ∫|∇u|²/(3 Ra)`, where `J` is the integral
+over the two layers. -/
+theorem layers_flux_le (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ p) (ht : t ∈ S) {δ : ℝ}
+    (hδ : 0 < δ) (h2 : 2 * δ ≤ 1) (hRa : 0 < Ra) (hsq : δ ^ 2 * (3 * Ra) = 32) :
+    ((∫ z in (0 : ℝ)..δ, planeIntegral L₁ L₂ (fun x => u x 2 * θ x) t z)
+        + ∫ z in (1 - δ)..1, planeIntegral L₁ L₂ (fun x => u x 2 * θ x) t z) / δ
+      ≤ layerIntegral L₁ L₂ 1 (fun x => ∑ j : Fin 3, partialDeriv j.succ θ x ^ 2) t
+        + ((∫ z in (0 : ℝ)..δ, planeIntegral L₁ L₂ (partialDeriv 3 θ) t z)
+          + ∫ z in (1 - δ)..1, planeIntegral L₁ L₂ (partialDeriv 3 θ) t z) / δ
+        + (1 / (2 * δ) - 1) * (L₁ * L₂)
+        + layerIntegral L₁ L₂ 1 (gradSq u) t / (3 * Ra) := by
+  have hv1 : ContDiff ℝ 1 u := H.contDiff_velocity.of_le one_le_two
+  have hu2 : ContDiff ℝ 1 fun y => u y 2 := contDiff_pi.1 hv1 2
+  have hθ1 : ContDiff ℝ 1 θ := H.contDiff_temperature.of_le one_le_two
+  set c := 1 - 1 / (2 * δ) with hc
+  set Mz : ℝ → ℝ := planeIntegral L₁ L₂ (fun x => partialDeriv 3 (fun y => u y 2) x ^ 2) t
+    with hMz
+  set Nz : ℝ → ℝ := planeIntegral L₁ L₂ (fun x => (partialDeriv 3 θ x - c) ^ 2) t with hNz
+  have h1δ : (1 - δ) ≤ 1 := by linarith
+  have half := H.two_mul_layers_le_gradSq ht h2
+  have N := layers_sq_sub_le H.period_one_pos.le H.period_two_pos.le hθ1
+    (H.temperature_lower ht) (H.temperature_upper ht) hδ h2
   have hs : 0 < δ / 4 := by positivity
   have el := H.layer_estimate ht (a := 0) (b := δ) (c := c) (e := 0) hδ.le le_rfl (by linarith)
     (Or.inl ⟨rfl, rfl⟩) hs
@@ -231,33 +288,11 @@ theorem layers_flux_le (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ p) (ht : t �
   have J := add_le_add ((le_abs_self _).trans el) ((le_abs_self _).trans eu)
   set J1 := (∫ z in (0 : ℝ)..δ, planeIntegral L₁ L₂ (fun x => u x 2 * θ x) t z)
     + ∫ z in (1 - δ)..1, planeIntegral L₁ L₂ (fun x => u x 2 * θ x) t z
-  have eD : layerIntegral L₁ L₂ 1 (fun x => ∑ j : Fin 3, partialDeriv j.succ θ x ^ 2) t
-      = ∫ z in (0 : ℝ)..1, Dz z := rfl
-  rw [eD, split iD]
-  rw [split iP] at P0
   set G := layerIntegral L₁ L₂ 1 (gradSq u) t
   set Ml := ∫ z in (0 : ℝ)..δ, Mz z
   set Mu := ∫ z in (1 - δ)..1, Mz z
-  set Nl := ∫ z in (0 : ℝ)..δ, Nz c z
-  set Nu := ∫ z in (1 - δ)..1, Nz c z
-  set Pl := ∫ z in (0 : ℝ)..δ, Pz z
-  set Pm := ∫ z in δ..(1 - δ), Pz z
-  set Pu := ∫ z in (1 - δ)..1, Pz z
-  set Dl := ∫ z in (0 : ℝ)..δ, Dz z
-  set Dm := ∫ z in δ..(1 - δ), Dz z
-  set Du := ∫ z in (1 - δ)..1, Dz z
-  have N : Nl + Nu ≤ Dl + Dm + Du + (Pl + Pu) / δ + (1 / (2 * δ) - 1) * (L₁ * L₂) := by
-    have e : -(2 * c * Pl) + δ * (c ^ 2 * (L₁ * L₂)) - 2 * c * Pu + δ * (c ^ 2 * (L₁ * L₂))
-          - 2 * Pm + (1 - δ - δ) * (L₁ * L₂)
-        = (Pl + Pu) / δ + (1 / (2 * δ) - 1) * (L₁ * L₂) := by
-      have hPm : Pm = -(Pl + Pu) := by linear_combination P0
-      rw [hPm, hc]
-      field_simp
-      ring
-    rw [sub_zero] at low
-    rw [sub_sub_cancel] at up
-    rw [one_pow, one_mul, mul_one] at mid
-    linear_combination low + up + mid + e
+  set Nl := ∫ z in (0 : ℝ)..δ, Nz z
+  set Nu := ∫ z in (1 - δ)..1, Nz z
   have J' : J1 ≤ δ ^ 2 / 4 * (δ / 4 * (Ml + Mu) + (δ / 4)⁻¹ * (Nl + Nu)) := by
     refine J.trans_eq ?_
     ring
