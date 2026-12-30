@@ -142,6 +142,14 @@ noncomputable def linearScaleFactor (C : ℝ) (hC : 0 < C) : ScaleFactor where
   smooth := (contDiff_const.mul contDiff_id).contDiffOn
   pos _ hη := mul_pos hC hη
 
+/-- `ℋ = 1/η` for `a = C η`. -/
+theorem hubbleRate_linear {C : ℝ} (hC : 0 < C) (η : ℝ) :
+    hubbleRate (linearScaleFactor C hC) η = 1 / η := by
+  have h : HasDerivAt (linearScaleFactor C hC).toFun C η := by
+    simpa using! (hasDerivAt_id η).const_mul C
+  rw [hubbleRate, h.deriv, show (linearScaleFactor C hC).toFun η = C * η from rfl,
+    div_mul_cancel_left₀ hC.ne', one_div]
+
 /-- `a = η/2` is the radiation solution `a = (x⁰)^(1/2)` of the Friedmann equations: with
 `x⁰ = η²/4` one has `dx⁰/dη = a` and `a = (x⁰)^(1/2)`. -/
 theorem linearScaleFactor_eq_radiation {η : ℝ} (hη : 0 < η) :

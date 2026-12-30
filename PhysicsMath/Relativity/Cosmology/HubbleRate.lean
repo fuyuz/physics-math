@@ -27,12 +27,17 @@ The symmetric form of the metric and the matter.
 
 @[expose] public section
 
+open scoped ContDiff
+
 namespace PhysicsMath.Relativity.Cosmology
 
 variable {a : ScaleFactor} {k Λ κ t : ℝ} {ε p : ℝ → ℝ}
 
 /-- The **Hubble rate** `H = a'/a` with respect to `x⁰ = c · time`. -/
 noncomputable def hubbleRate (a : ScaleFactor) (t : ℝ) : ℝ := deriv a.toFun t / a.toFun t
+
+theorem contDiffOn_hubbleRate (a : ScaleFactor) : ContDiffOn ℝ ∞ (hubbleRate a) a.times :=
+  a.contDiffOn_deriv.div a.smooth fun _ h => a.ne_zero h
 
 theorem hasDerivAt_hubbleRate (a : ScaleFactor) (ht : t ∈ a.times) :
     HasDerivAt (hubbleRate a) (deriv (deriv a.toFun) t / a.toFun t - hubbleRate a t ^ 2) t := by

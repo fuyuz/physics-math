@@ -56,15 +56,6 @@ variable {κ k Φ₀ η C : ℝ} {A E W : ℝ → ℝ}
 noncomputable def radiationPotential (k Φ₀ η : ℝ) : ℝ :=
   3 * Φ₀ * ((Real.sin (k * η / √3) - k * η / √3 * Real.cos (k * η / √3)) / (k * η / √3) ^ 3)
 
-/-- `ℋ = 1/η` for `a = C η`. -/
-theorem hubbleRate_linear (hC : 0 < C) (η : ℝ) :
-    hubbleRate (linearScaleFactor C hC) η = 1 / η := by
-  have h : HasDerivAt (linearScaleFactor C hC).toFun C η := by
-    simpa using! (hasDerivAt_id η).const_mul C
-  rw [hubbleRate, h.deriv]
-  change C / (C * η) = 1 / η
-  rw [div_mul_cancel_left₀ hC.ne', one_div]
-
 private theorem deriv_hubbleRate_linear (hC : 0 < C) (hη : 0 < η) :
     deriv (hubbleRate (linearScaleFactor C hC)) η = -(1 / η ^ 2) := by
   have e : hubbleRate (linearScaleFactor C hC) = fun s => s⁻¹ :=
