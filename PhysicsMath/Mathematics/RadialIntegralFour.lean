@@ -1,8 +1,8 @@
 module
 
-public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+public import PhysicsMath.Mathematics.RadialIntegrals
 public import PhysicsMath.Mathematics.Radius
 
 /-!
@@ -27,17 +27,12 @@ namespace PhysicsMath.Mathematics
 theorem integral_comp_radius_fin_four {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (f : ℝ → E) :
     ∫ y : Fin 4 → ℝ, f (radius y) = (2 * π ^ 2) • ∫ r in Ioi (0 : ℝ), r ^ 3 • f r := by
-  have h : ∫ y : Fin 4 → ℝ, f (radius y) = ∫ x : EuclideanSpace ℝ (Fin 4), f ‖x‖ := by
-    rw [← (PiLp.volume_preserving_toLp (Fin 4)).integral_comp
-      (MeasurableEquiv.toLp 2 (Fin 4 → ℝ)).measurableEmbedding]
-    simp only [radius_eq_norm]
   have hball : volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin 4)) 1) = π ^ 2 / 2 := by
     rw [measureReal_def, InnerProductSpace.volume_ball_of_dim_even (k := 2) (by simp),
       finrank_euclideanSpace_fin, ENNReal.ofReal_one, one_pow, one_mul]
     rw [ENNReal.toReal_ofReal (by positivity)]
     norm_num [Nat.factorial]
-  rw [h, integral_fun_norm_addHaar volume, finrank_euclideanSpace_fin, hball,
-    show (4 : ℕ) - 1 = 3 from rfl, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
+  rw [integral_comp_radius, hball, show (4 : ℕ) - 1 = 3 from rfl]
   congr 1
   push_cast
   ring
