@@ -7,7 +7,8 @@ public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.PolarizedSpinor
 # The polarized muon
 
 A muon at rest with its spin along the unit vector `n` is described by the spinor `u` with
-`γ⁵ s̸ u = u`, `s = (0, n)`. In Fermi's `V - A` coupling the sum of the square of the amplitude
+`γ⁵ s̸ u = u`, `s = (0, n)`, that is, `(Σ·n) u = u` with the generator `Σ/2` of the rotations
+(`gamma5_slash_spinVector_mulVec`): the spin is `+½` along `n`. In Fermi's `V - A` coupling the sum of the square of the amplitude
 over the other spins is
 
 `64 G² ((p - M s)·k')(q·k)`,
@@ -211,8 +212,9 @@ theorem sum_normSq_muonAmplitude_polarized (h : IsGammaFamily γ) (hcard : Finty
   rw [h1, h2, minkowski_comm K Q]
   ring
 
-/-- The square of the amplitude of the polarized muon at rest (spinor `u`), summed over the spins
-of the final particles, for the momenta `p` of `ν̄_e` and `q` of the electron. -/
+/-- The square of the amplitude of the polarized muon at rest (spinor `u`; for
+`γ⁵ s̸ u = u` its spin is `+½` along `n`, by `gamma5_slash_spinVector_mulVec`), summed over the
+spins of the final particles, for the momenta `p` of `ν̄_e` and `q` of the electron. -/
 noncomputable def polarizedMuonSquare (γ : Fin 4 → Matrix m m ℂ) (G : ℝ) (u : m → ℂ)
     (uν ue v : Momentum → Fin 2 → m → ℂ) (p q : Momentum) : ℝ :=
   ∑ a, ∑ c, ∑ d, normSq (muonAmplitude γ G (uν (-p - q) a) u (ue q c) (v p d))

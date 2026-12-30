@@ -1,20 +1,24 @@
 module
 
 public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.MuonDecay
+public import PhysicsMath.ParticlePhysics.DiracEquation.Covariance
 
 /-!
 # The spin states of a massive particle at rest
 
 The spin of a particle at rest along the unit vector `n` is described by `s = (0, n)`: the spinor
-with `p̸ u = M u` and `γ⁵ s̸ u = u`. Its density matrix is `u ū = ½ (p̸ + M)(1 + γ⁵ s̸)`.
+with `p̸ u = M u` and `γ⁵ s̸ u = u`: on such a `u` the matrix `γ⁵ s̸` is `Σ·n`, twice the generator
+of the rotations of spinors about `n`. Its density matrix is `u ū = ½ (p̸ + M)(1 + γ⁵ s̸)`.
 
 ## Physical assumptions
 The free Dirac equation.
 
 ## Main definitions
-- `spinVector n`
+- `spinVector n`, `diracSpin γ n`: `Σ·n`
 
 ## Main results
+- `gamma5_slash_spinVector_mulVec`: **`γ⁵ s̸ u = (Σ·n) u`** at rest
+- `hasDerivAt_rotationSpinor`: `-(i/2) Σ^i` generates the rotation of spinors about the axis `i`
 - `exists_polarizedSpinor`: the two spin states
 - `vecMulVec_polarizedSpinor`: **`u ū = ½ (p̸ + M)(1 + γ⁵ s̸)`**
 
@@ -52,6 +56,120 @@ theorem minkowski_spinVector (m' : ℝ) (n p : Momentum) :
 theorem minkowski_rest_spinVector (M : ℝ) (n : Momentum) :
     minkowski (fourMomentum M 0) (spinVector n) = 0 := by
   rw [minkowski_comm, minkowski_spinVector, inner_zero_right, neg_zero]
+
+/-! ### The spin as the generator of rotations -/
+
+/-- `Σ·n`, with `Σ¹ = i γ²γ³`, `Σ² = i γ³γ¹`, `Σ³ = i γ¹γ²`. -/
+def diracSpin (γ : Fin 4 → Matrix m m ℂ) (n : Momentum) : Matrix m m ℂ :=
+  I • ((n 0 : ℂ) • (γ 2 * γ 3) + (n 1 : ℂ) • (γ 3 * γ 1) + (n 2 : ℂ) • (γ 1 * γ 2))
+
+/-- **The generators**: the rotation of spinors by `θ` about the first, second or third axis
+(`rotationSpinor1`, `2`, `3`) has at `θ = 0` the derivative `-(i/2) Σ^i`. So `Σ^i/2` is the
+component of the spin, with the sign for which a rotation is `1 - i θ J`. -/
+theorem hasDerivAt_rotationSpinor (γ : Fin 4 → Matrix m m ℂ) (v : m → ℂ) :
+    HasDerivAt (fun θ => rotationSpinor1 γ θ *ᵥ v)
+        ((-(I / 2)) • (diracSpin γ (EuclideanSpace.single 0 1) *ᵥ v)) 0
+      ∧ HasDerivAt (fun θ => rotationSpinor2 γ θ *ᵥ v)
+        ((-(I / 2)) • (diracSpin γ (EuclideanSpace.single 1 1) *ᵥ v)) 0
+      ∧ HasDerivAt (fun θ => rotationSpinor3 γ θ *ᵥ v)
+        ((-(I / 2)) • (diracSpin γ (EuclideanSpace.single 2 1) *ᵥ v)) 0 := by
+  have key : ∀ X : Matrix m m ℂ, HasDerivAt
+      (fun θ : ℝ => ((Real.cos (θ / 2) : ℂ) • (1 : Matrix m m ℂ)
+        + (Real.sin (θ / 2) : ℂ) • X) *ᵥ v) ((-(I / 2)) • ((I • X) *ᵥ v)) 0 := by
+    intro X
+    have hhalf : HasDerivAt (fun θ : ℝ => θ / 2) (1 / 2) 0 := (hasDerivAt_id' 0).div_const 2
+    have hc := (hhalf.cos.ofReal_comp).smul_const v
+    have hs := (hhalf.sin.ofReal_comp).smul_const (X *ᵥ v)
+    have e : (fun θ : ℝ => ((Real.cos (θ / 2) : ℂ) • (1 : Matrix m m ℂ)
+          + (Real.sin (θ / 2) : ℂ) • X) *ᵥ v)
+        = fun θ : ℝ => (Real.cos (θ / 2) : ℂ) • v + (Real.sin (θ / 2) : ℂ) • (X *ᵥ v) := by
+      funext θ
+      rw [add_mulVec, smul_mulVec, smul_mulVec, one_mulVec]
+    rw [e]
+    refine (hc.fun_add hs).congr_deriv ?_
+    have hI : -(I / 2) * I = 1 / 2 := by
+      linear_combination (-(1 / 2) : ℂ) * I_sq
+    rw [smul_mulVec, smul_smul, hI, zero_div, Real.sin_zero, Real.cos_zero]
+    simp
+  have h1 : diracSpin γ (EuclideanSpace.single 0 1) = I • (γ 2 * γ 3) := by
+    simp [diracSpin]
+  have h2 : diracSpin γ (EuclideanSpace.single 1 1) = I • (γ 3 * γ 1) := by
+    simp [diracSpin]
+  have h3 : diracSpin γ (EuclideanSpace.single 2 1) = I • (γ 1 * γ 2) := by
+    simp [diracSpin]
+  rw [h1, h2, h3]
+  exact ⟨key _, key _, key _⟩
+
+/-- **`γ⁵ s̸` is the spin along `n`**: on every solution `u` of `(p̸ - M) u = 0` for a particle at
+rest, `(γ⁵ s̸) u = (Σ·n) u`. -/
+theorem gamma5_slash_spinVector_mulVec (h : IsClifford γ) (hM : 0 < M) (n : Momentum)
+    (hu : slash γ (fourMomentum M 0) *ᵥ u = (M : ℂ) • u) :
+    (gamma5 γ * slash γ (spinVector n)) *ᵥ u = diracSpin γ n *ᵥ u := by
+  have h0 : particleEnergy M 0 = M := by
+    rw [particleEnergy, norm_zero, shellEnergy, zero_pow two_ne_zero, zero_add,
+      Real.sqrt_sq hM.le]
+  have hγ0 : slash γ (fourMomentum M 0) = (M : ℂ) • γ 0 := by
+    simp [slash, Fin.sum_univ_four, fourMomentum, h0, metricSign]
+  have hslash : slash γ (spinVector n)
+      = -((n 0 : ℂ) • γ 1 + (n 1 : ℂ) • γ 2 + (n 2 : ℂ) • γ 3) := by
+    simp [slash, Fin.sum_univ_four, spinVector, metricSign]
+    module
+  have hu0 : γ 0 *ᵥ u = u := by
+    rw [hγ0, smul_mulVec] at hu
+    exact smul_right_injective _ (ofReal_ne_zero.2 hM.ne') hu
+  -- the gamma matrices anticommute, and the spatial ones have the square `-1`
+  have anti : ∀ μ ν : Fin 4, μ ≠ ν → γ μ * γ ν = -(γ ν * γ μ) := fun μ ν hμν => by
+    refine eq_neg_of_add_eq_zero_left ?_
+    rw [h.anticomm, ite_eq_right hμν, mul_zero, ofReal_zero, zero_smul]
+  have anti' : ∀ μ ν : Fin 4, μ ≠ ν → ∀ X : Matrix m m ℂ,
+      γ μ * (γ ν * X) = -(γ ν * (γ μ * X)) := fun μ ν hμν X => by
+    rw [← Matrix.mul_assoc, anti μ ν hμν, Matrix.neg_mul, Matrix.mul_assoc]
+  have sq : ∀ μ : Fin 4, μ ≠ 0 → γ μ * γ μ = -1 := fun μ hμ => by
+    rw [h.mul_self]
+    fin_cases μ <;> simp [metricSign] at hμ ⊢
+  have sq' : ∀ μ : Fin 4, μ ≠ 0 → ∀ X : Matrix m m ℂ, γ μ * (γ μ * X) = -X := fun μ hμ X => by
+    rw [← Matrix.mul_assoc, sq μ hμ, Matrix.neg_mul, Matrix.one_mul]
+  have k1 : gamma5 γ * γ 1 = -(I • (γ 2 * γ 3 * γ 0)) := by
+    have e : γ 0 * γ 1 * γ 2 * γ 3 * γ 1 = -(γ 2 * γ 3 * γ 0) := by
+      simp only [Matrix.mul_assoc]
+      rw [anti 3 1 (by decide)]
+      simp only [Matrix.mul_neg]
+      rw [anti' 2 1 (by decide)]
+      simp only [Matrix.mul_neg, neg_neg]
+      rw [sq' 1 (by decide)]
+      simp only [Matrix.mul_neg]
+      rw [anti' 0 2 (by decide), anti 0 3 (by decide)]
+      simp only [Matrix.mul_neg, neg_neg]
+    rw [gamma5, Matrix.smul_mul, e, smul_neg]
+  have k2 : gamma5 γ * γ 2 = -(I • (γ 3 * γ 1 * γ 0)) := by
+    have e : γ 0 * γ 1 * γ 2 * γ 3 * γ 2 = -(γ 3 * γ 1 * γ 0) := by
+      simp only [Matrix.mul_assoc]
+      rw [anti 3 2 (by decide)]
+      simp only [Matrix.mul_neg]
+      rw [sq' 2 (by decide)]
+      simp only [Matrix.mul_neg, neg_neg]
+      rw [anti 1 3 (by decide)]
+      simp only [Matrix.mul_neg]
+      rw [anti' 0 3 (by decide), anti 0 1 (by decide)]
+      simp only [Matrix.mul_neg, neg_neg]
+    rw [gamma5, Matrix.smul_mul, e, smul_neg]
+  have k3 : gamma5 γ * γ 3 = -(I • (γ 1 * γ 2 * γ 0)) := by
+    have e : γ 0 * γ 1 * γ 2 * γ 3 * γ 3 = -(γ 1 * γ 2 * γ 0) := by
+      simp only [Matrix.mul_assoc]
+      rw [sq 3 (by decide)]
+      simp only [Matrix.mul_neg, Matrix.mul_one]
+      rw [anti' 0 1 (by decide), anti 0 2 (by decide)]
+      simp only [Matrix.mul_neg, neg_neg]
+    rw [gamma5, Matrix.smul_mul, e, smul_neg]
+  have hrest : ∀ X : Matrix m m ℂ, (I • (X * γ 0)) *ᵥ u = (I • X) *ᵥ u := fun X => by
+    rw [smul_mulVec, smul_mulVec, ← mulVec_mulVec, hu0]
+  have j : ∀ (a : ℂ) (μ : Fin 4) (X : Matrix m m ℂ), gamma5 γ * γ μ = -(I • (X * γ 0)) →
+      (gamma5 γ * (a • γ μ)) *ᵥ u = -((a • (I • X)) *ᵥ u) := fun a μ X hX => by
+    rw [Matrix.mul_smul, hX, smul_mulVec, neg_mulVec, hrest, smul_neg, ← smul_mulVec]
+  rw [hslash, Matrix.mul_neg, neg_mulVec, Matrix.mul_add, Matrix.mul_add, add_mulVec,
+    add_mulVec, j _ 1 _ k1, j _ 2 _ k2, j _ 3 _ k3, diracSpin, smul_add, smul_add, add_mulVec,
+    add_mulVec, smul_comm I, smul_comm I, smul_comm I]
+  abel
 
 /-! ### The spin states -/
 
