@@ -48,61 +48,6 @@ namespace PhysicsMath.Relativity.ClassicalTests
 
 variable {rs l₀ : ℝ} {hrs : 0 ≤ rs} {x : ℝ → Fin 4 → ℝ}
 
-/-- A light ray with `r' = 0` at `r = 3 r_s/2` stays on this circle. -/
-theorem IsEquatorialGeodesic.radius_eq_photonSphere {s : Set ℝ}
-    (h : IsEquatorialGeodesic rs hrs 0 x s) (h₀ : l₀ ∈ s) (hr : x l₀ 1 = 3 * rs / 2)
-    (hp : deriv x l₀ 1 = 0) : ∀ l ∈ s, x l 1 = 3 * rs / 2 := by
-  set R := 3 * rs / 2 with hR
-  set E := energy rs x l₀ with hE
-  set L := angularMomentum x l₀ with hL
-  have hR0 : 0 < R := hr ▸ h.radius_pos h₀
-  have hrsR : rs < R := hr ▸ h.lt_radius h₀
-  have hfirst : (0 : ℝ) ^ 2 + effectivePotential rs 0 L R = E ^ 2 := by
-    have h1 := h.radial h₀ h₀
-    rwa [hr, hp, ← hL, ← hE] at h1
-  have hacc : radialAcceleration rs 0 L R = 0 := by
-    have hrs0 : rs ≠ 0 := by
-      intro h0
-      rw [hR, h0] at hR0
-      norm_num at hR0
-    rw [radialAcceleration, hR]
-    field_simp
-    ring
-  have hy := isEquatorialGeodesic_of_equations (rs := rs) (η := 0) (E := E) (L := L) hrs
-    isOpen_univ isPreconnected_univ (T := fun l => E / (1 - rs / R) * l) (r := fun _ => R)
-    (p := fun _ => 0) (φ := fun l => L / R ^ 2 * l) (fun _ _ => hrsR)
-    (fun l _ => hasDerivAt_const l R)
-    (fun l _ => (hasDerivAt_const l (0 : ℝ)).congr_deriv hacc.symm)
-    (fun l _ => by simpa using (hasDerivAt_id l).const_mul (E / (1 - rs / R)))
-    (fun l _ => by simpa using (hasDerivAt_id l).const_mul (L / R ^ 2))
-    (fun _ _ => hfirst)
-  set y : ℝ → Fin 4 → ℝ :=
-    fun l => ![E / (1 - rs / R) * l, R, π / 2, L / R ^ 2 * l] with hydef
-  have hy1 : ∀ l, y l 1 = R := fun l => by simp [hydef]
-  have hdy1 : deriv y l₀ 1 = 0 :=
-    (hy.hasDerivAt_radius (mem_univ l₀)).unique
-      (by simpa only [hy1] using hasDerivAt_const l₀ R)
-  have hyE : energy rs y l₀ = E := by
-    have h1 : deriv y l₀ 0 = E / (1 - rs / R) := by
-      refine (hasDerivAt_coordinate hy.geodesic (mem_univ l₀) 0).unique ?_
-      simpa [hydef] using (hasDerivAt_id l₀).const_mul (E / (1 - rs / R))
-    have hf := (hy.lapse_pos (mem_univ l₀)).ne'
-    rw [hy1] at hf
-    rw [energy, hy1, h1, mul_div_cancel₀ _ hf]
-  have hyL : angularMomentum y l₀ = L := by
-    have h1 : deriv y l₀ 3 = L / R ^ 2 := by
-      refine (hasDerivAt_coordinate hy.geodesic (mem_univ l₀) 3).unique ?_
-      simpa [hydef] using (hasDerivAt_id l₀).const_mul (L / R ^ 2)
-    rw [hy.angularMomentum_apply (mem_univ l₀), hy1, h1,
-      mul_div_cancel₀ _ (pow_ne_zero 2 hR0.ne')]
-  have hcopy := h.eqOn_copy hy (k := 1) (σ := 1) (m := l₀) one_ne_zero (one_pow 2) h₀
-    (mem_univ l₀) (by rw [hr, hy1]) (by rw [hp, hdy1, mul_zero])
-    (by rw [hyE, one_mul]) (by rw [hyL, one_mul, one_mul])
-  rw [preimage_univ, inter_univ] at hcopy
-  intro l hl
-  rw [hcopy hl]
-  simp [copyCurve, hy1]
-
 /-- **The deflection of light.** A null geodesic in the equatorial plane, defined for all parameter
 values, that comes from infinity and has a smallest radius `r₀ = r(λ₀)`, has `r₀ > 3 r_s/2`, goes
 back to infinity, and its angle tends to limits `φ₋`, `φ₊` with
@@ -177,8 +122,16 @@ theorem deflection (h : IsEquatorialGeodesic rs hrs 0 x univ)
       have hu' : l₀ < u := hu
       exact absurd (hmin u) (not_le.2 (hanti ⟨le_rfl, hu'.le⟩ ⟨hu'.le, le_rfl⟩ hu'))
     · exfalso
-      exact hnc fun l => (h.radius_eq_photonSphere (mem_univ l₀) (hr₀def ▸ hc) hp l
-        (mem_univ l)).trans hc.symm
+      have hacc : radialAcceleration rs 0 L r₀ = 0 := by
+        have hrs0 : rs ≠ 0 := by
+          intro h0
+          rw [h0] at hc
+          linarith
+        rw [radialAcceleration, hc]
+        field_simp
+        ring
+      exact hnc fun l =>
+        h.radius_const_of_equilibrium (mem_univ l₀) hp hacc l (mem_univ l)
     · exact hc
   have hb : |L| = impactParameter rs r₀ * |E| := by
     refine (sq_eq_sq₀ (abs_nonneg _) (mul_nonneg (impactParameter_pos hrs h₀).le
@@ -309,7 +262,8 @@ theorem tendsto_deflectionAngle_impactParameter_second :
 theorem newtonian_deflection {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] {m c rs : ℝ} (hm : 0 < m) (hc : 0 < c) (hrs : 0 < rs) {v b : E}
     (hv : ‖v‖ = c) (hb : b ≠ 0) (hvb : ⟪v, b⟫_ℝ = 0) {w : ℝ → E}
-    (hw : IsStationary (PhysicsMath.ClassicalMechanics.Kepler.keplerLagrangian E m (m * c ^ 2 * rs / 2) hm) w)
+    (hw : IsStationary
+      (PhysicsMath.ClassicalMechanics.Kepler.keplerLagrangian E m (m * c ^ 2 * rs / 2) hm) w)
     (hdata : HasIncomingData w v b) :
     ∃ v' : E, Tendsto (deriv w) atTop (𝓝 v')
       ∧ InnerProductGeometry.angle v v' = 2 * arctan (rs / (2 * ‖b‖)) := by

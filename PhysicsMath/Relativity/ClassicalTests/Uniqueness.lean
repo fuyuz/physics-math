@@ -197,4 +197,53 @@ theorem IsEquatorialGeodesic.eqOn_copy (hx : IsEquatorialGeodesic rs hrs η x s)
     · exact hdz3
   exact hxt.geodesic.eqOn_of_initial hz.geodesic hto htc h₁t hpos.symm hvel.symm
 
+/-- **Circles**: an equatorial geodesic with `r' = 0` at a radius where the radial acceleration
+vanishes stays at this radius. -/
+theorem IsEquatorialGeodesic.radius_const_of_equilibrium
+    (h : IsEquatorialGeodesic rs hrs η x s) (h₁ : l₁ ∈ s) (hp : deriv x l₁ 1 = 0)
+    (hacc : radialAcceleration rs η (angularMomentum x l₁) (x l₁ 1) = 0) :
+    ∀ l ∈ s, x l 1 = x l₁ 1 := by
+  set R := x l₁ 1 with hR
+  set E := BlackHoles.energy rs x l₁ with hE
+  set L := angularMomentum x l₁ with hL
+  have hR0 : 0 < R := h.radius_pos h₁
+  have hrsR : rs < R := h.lt_radius h₁
+  have hfirst : (0 : ℝ) ^ 2 + effectivePotential rs η L R = E ^ 2 := by
+    have h2 := h.radial h₁ h₁
+    rwa [← hR, hp, ← hL, ← hE] at h2
+  have hy := isEquatorialGeodesic_of_equations (rs := rs) (η := η) (E := E) (L := L) hrs
+    isOpen_univ isPreconnected_univ (T := fun l => E / (1 - rs / R) * l) (r := fun _ => R)
+    (p := fun _ => 0) (φ := fun l => L / R ^ 2 * l) (fun _ _ => hrsR)
+    (fun l _ => hasDerivAt_const l R)
+    (fun l _ => (hasDerivAt_const l (0 : ℝ)).congr_deriv hacc.symm)
+    (fun l _ => by simpa using (hasDerivAt_id l).const_mul (E / (1 - rs / R)))
+    (fun l _ => by simpa using (hasDerivAt_id l).const_mul (L / R ^ 2))
+    (fun _ _ => hfirst)
+  set y : ℝ → Fin 4 → ℝ :=
+    fun l => ![E / (1 - rs / R) * l, R, Real.pi / 2, L / R ^ 2 * l] with hydef
+  have hy1 : ∀ l, y l 1 = R := fun l => by simp [hydef]
+  have hdy1 : deriv y l₁ 1 = 0 :=
+    (hy.hasDerivAt_radius (mem_univ l₁)).unique
+      (by simpa only [hy1] using hasDerivAt_const l₁ R)
+  have hyE : BlackHoles.energy rs y l₁ = E := by
+    have h1 : deriv y l₁ 0 = E / (1 - rs / R) := by
+      refine (hasDerivAt_coordinate hy.geodesic (mem_univ l₁) 0).unique ?_
+      simpa [hydef] using (hasDerivAt_id l₁).const_mul (E / (1 - rs / R))
+    have hf := (hy.lapse_pos (mem_univ l₁)).ne'
+    rw [hy1] at hf
+    rw [BlackHoles.energy, hy1, h1, mul_div_cancel₀ _ hf]
+  have hyL : angularMomentum y l₁ = L := by
+    have h1 : deriv y l₁ 3 = L / R ^ 2 := by
+      refine (hasDerivAt_coordinate hy.geodesic (mem_univ l₁) 3).unique ?_
+      simpa [hydef] using (hasDerivAt_id l₁).const_mul (L / R ^ 2)
+    rw [hy.angularMomentum_apply (mem_univ l₁), hy1, h1,
+      mul_div_cancel₀ _ (pow_ne_zero 2 hR0.ne')]
+  have hcopy := h.eqOn_copy hy (k := 1) (σ := 1) (m := l₁) one_ne_zero (one_pow 2) h₁
+    (mem_univ l₁) (by rw [hy1, ← hR]) (by rw [hp, hdy1, mul_zero])
+    (by rw [hyE, one_mul]) (by rw [hyL, one_mul, one_mul])
+  rw [preimage_univ, inter_univ] at hcopy
+  intro l hl
+  rw [hcopy hl]
+  simp [copyCurve, hy1]
+
 end PhysicsMath.Relativity.ClassicalTests
