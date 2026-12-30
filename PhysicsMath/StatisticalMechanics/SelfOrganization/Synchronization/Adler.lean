@@ -60,11 +60,8 @@ theorem lipschitzWith_adlerField (Δω K : ℝ) : LipschitzWith ‖K‖₊ (adle
   rwa [NNReal.coe_one, one_mul, Real.dist_eq, Real.dist_eq] at h
 
 /-- There is a solution from every initial phase. -/
-theorem exists_isAdlerSolution (Δω K φ₀ : ℝ) : ∃ φ, φ 0 = φ₀ ∧ IsAdlerSolution Δω K φ := by
-  obtain ⟨Z, _, h0, h⟩ := exists_isTame_flow (P := ℝ) (b := fun _ => adlerField Δω K)
-    ((lipschitzWith_adlerField Δω K).continuous.comp continuous_snd)
-    fun _ => lipschitzWith_adlerField Δω K
-  exact ⟨fun t => Z t φ₀, h0 φ₀, h φ₀⟩
+theorem exists_isAdlerSolution (Δω K φ₀ : ℝ) : ∃ φ, φ 0 = φ₀ ∧ IsAdlerSolution Δω K φ :=
+  exists_hasDerivAt_of_lipschitzWith (lipschitzWith_adlerField Δω K) φ₀
 
 /-- **A phase-locked state exists exactly if the detuning does not exceed the coupling.** -/
 theorem exists_adlerField_eq_zero_iff : (∃ φ, adlerField Δω K φ = 0) ↔ |Δω| ≤ |K| := by

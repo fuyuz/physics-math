@@ -398,4 +398,12 @@ theorem exists_isTame_flow [NormedSpace ℝ P] [CompleteSpace P] {b : ℝ → P 
     nlinarith [mul_nonneg (le_max_right M 0) (norm_nonneg z), NNReal.coe_nonneg K]
   · exact hb.comp (continuous_fst.prodMk (hZ.continuous.comp continuous_id))
 
+/-- An autonomous Lipschitz equation has a solution at all times from every initial value. -/
+theorem exists_hasDerivAt_of_lipschitzWith [NormedSpace ℝ P] [CompleteSpace P] {b : P → P}
+    {K : ℝ≥0} (hb : LipschitzWith K b) (y₀ : P) :
+    ∃ y : ℝ → P, y 0 = y₀ ∧ ∀ t, HasDerivAt y (b (y t)) t := by
+  obtain ⟨Z, _, h0, h⟩ := exists_isTame_flow (b := fun _ => b)
+    (hb.continuous.comp continuous_snd) fun _ => hb
+  exact ⟨fun t => Z t y₀, h0 y₀, h y₀⟩
+
 end PhysicsMath.Mathematics
