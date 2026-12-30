@@ -90,7 +90,7 @@ private theorem radius_sq_two (x : Fin 2 → ℝ) : radius x ^ 2 = x 0 ^ 2 + x 1
   rw [radius_sq, radiusSq, Fin.sum_univ_two]
 
 /-- The unit complex number `(x_1 + i x_2)/r`. -/
-private noncomputable def phase (x : Fin 2 → ℝ) : ℂ := (x 0 + I * x 1) / radius x
+noncomputable def phase (x : Fin 2 → ℝ) : ℂ := (x 0 + I * x 1) / radius x
 
 private theorem normSq_phase (hx : x ≠ 0) : normSq (phase x) = 1 := by
   have hr := (radius_pos hx).ne'
@@ -132,7 +132,7 @@ private theorem differentiableAt_phase (hx : x ≠ 0) (j : Fin 2) :
   · linear_combination -((x 0 : ℂ) * x 1) * I_sq
 
 /-- The covariant derivative of the ansatz: `D_jφ = (f' x_j/r + i N (1 - a) f e_j/r²) u^N`. -/
-private theorem covDeriv_vortexField (hx : x ≠ 0) (hf : DifferentiableAt ℝ f (radius x))
+theorem covDeriv_vortexField (hx : x ≠ 0) (hf : DifferentiableAt ℝ f (radius x))
     (j : Fin 2) :
     covDeriv (vortexPotential N a) (vortexField N f) j x
       = ((deriv f (radius x) * (x j / radius x) : ℝ)
