@@ -96,7 +96,7 @@ theorem kerrOmegaMinus_mul_kerrOmegaPlus (hD : 0 ≤ kerrDelta M a r) (hu : u ^ 
   field_simp
 
 /-- **A causal curve with fixed `r` and `u`** has `Ω = w^φ/w^v` between `Ω_-` and `Ω_+`. -/
-theorem causal_at_fixed_radius_iff (hD : 0 ≤ kerrDelta M a r) (hS : kerrSigma a r u ≠ 0)
+theorem causal_at_fixed_radius_iff (hD : 0 ≤ kerrDelta M a r)
     (hu : u ^ 2 < 1) (hA : 0 < kerrA M a r u) (hSp : 0 < kerrSigma a r u) {w : Fin 4 → ℝ}
     (h0 : w 0 ≠ 0) (h1 : w 1 = 0) (h2 : w 2 = 0) :
     0 ≤ w ⬝ᵥ (kerrMatrix M a r u *ᵥ w)

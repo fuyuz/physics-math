@@ -416,6 +416,32 @@ theorem kerrMarginal_exists (hM : 0 < M) (ha : |a| ≤ M) :
     fun_prop
   exact intermediate_value_Icc (by linarith) hc.continuousOn ⟨hlo, hhi⟩
 
+private theorem strictConvexOn_marginal (hM : 0 < M) (a : ℝ) :
+    StrictConvexOn ℝ (Ici √M)
+      (fun q : ℝ => q ^ 4 - 6 * M * q ^ 2 + 8 * a * √M * q - 3 * a ^ 2) := by
+  have hm : √M ^ 2 = M := Real.sq_sqrt hM.le
+  have hm0 : 0 < √M := Real.sqrt_pos.2 hM
+  refine StrictMonoOn.strictConvexOn_of_deriv (convex_Ici _)
+    (fun q _ => (hasDerivAt_marginal M a q).continuousAt.continuousWithinAt) ?_
+  rw [interior_Ici]
+  intro p hp q _ hpq
+  rw [(hasDerivAt_marginal M a p).deriv, (hasDerivAt_marginal M a q).deriv]
+  have hp' : √M < p := hp
+  have h3 : 3 * M < q ^ 2 + q * p + p ^ 2 := by
+    have h1 : M < p ^ 2 := by nlinarith
+    have h2 : M < q ^ 2 := by nlinarith
+    nlinarith
+  nlinarith [mul_pos (sub_pos.2 hpq) (sub_pos.2 h3)]
+
+private theorem marginal_sqrt_neg (hM : 0 < M) (ha : a < M) :
+    √M ^ 4 - 6 * M * √M ^ 2 + 8 * a * √M * √M - 3 * a ^ 2 < 0 := by
+  have hm : √M ^ 2 = M := Real.sq_sqrt hM.le
+  have e : √M ^ 4 - 6 * M * √M ^ 2 + 8 * a * √M * √M - 3 * a ^ 2
+      = -((M - a) * (5 * M - 3 * a)) := by
+    linear_combination (√M ^ 2 + M - 6 * M + 8 * a) * hm
+  rw [e, neg_neg_iff_pos]
+  exact mul_pos (by linarith) (by linarith)
+
 /-- There is only one root of `r² - 6 M r + 8 a √(M r) - 3 a²` at `r ≥ M`. -/
 theorem kerrMarginal_unique (hM : 0 < M) (ha : |a| ≤ M) {r₁ r₂ : ℝ} (h₁ : M ≤ r₁)
     (h₂ : M ≤ r₂) (e₁ : kerrMarginal M a r₁ = 0) (e₂ : kerrMarginal M a r₂ = 0) : r₁ = r₂ := by
@@ -435,24 +461,8 @@ theorem kerrMarginal_unique (hM : 0 < M) (ha : |a| ≤ M) {r₁ r₂ : ℝ} (h�
       · exact absurd e (add_pos_of_nonneg_of_pos (Real.sqrt_nonneg r) (by positivity)).ne'
     rw [key r₁ h₁ e₁, key r₂ h₂ e₂]
   · set G := fun q : ℝ => q ^ 4 - 6 * M * q ^ 2 + 8 * a * √M * q - 3 * a ^ 2 with hG
-    have hlo : G √M < 0 := by
-      have e : G √M = -((M - a) * (5 * M - 3 * a)) := by
-        simp only [hG]
-        linear_combination (√M ^ 2 + M - 6 * M + 8 * a) * hm
-      rw [e, neg_neg_iff_pos]
-      exact mul_pos (by linarith) (by linarith)
-    have hconv : StrictConvexOn ℝ (Ici √M) G := by
-      refine StrictMonoOn.strictConvexOn_of_deriv (convex_Ici _)
-        (fun q _ => (hasDerivAt_marginal M a q).continuousAt.continuousWithinAt) ?_
-      rw [interior_Ici]
-      intro p hp q _ hpq
-      rw [(hasDerivAt_marginal M a p).deriv, (hasDerivAt_marginal M a q).deriv]
-      have hp' : √M < p := hp
-      have h3 : 3 * M < q ^ 2 + q * p + p ^ 2 := by
-        have h1 : M < p ^ 2 := by nlinarith
-        have h2 : M < q ^ 2 := by nlinarith
-        nlinarith
-      nlinarith [mul_pos (sub_pos.2 hpq) (sub_pos.2 h3)]
+    have hlo : G √M < 0 := marginal_sqrt_neg hM haM'
+    have hconv : StrictConvexOn ℝ (Ici √M) G := strictConvexOn_marginal hM a
     have key : ∀ p q : ℝ, √M ≤ p → p < q → G p = 0 → G q = 0 → False :=
       fun p q hp hpq ep eq => by
         have hp' : √M < p := hp.lt_of_ne fun h => by
@@ -497,11 +507,10 @@ theorem kerrMarginal_special (hM : 0 ≤ M) :
     linear_combination -24 * M * hm
 
 /-- **The last stable orbit moves inwards with growing `a`**: if `r_i ≥ M` solve the equation for
-`a_i`, `a_1 < a_2 ≤ M`, and the orbit at `r_1` is not inside the orbit of light
-(`Z ≥ 0`), then `r_2 < r_1`. -/
+`a_i` and `a_1 < a_2 ≤ M`, then `r_2 < r_1`. -/
 theorem kerrMarginal_antitone (hM : 0 < M) {a₁ a₂ r₁ r₂ : ℝ} (ha : a₁ < a₂) (ha₂ : a₂ ≤ M)
-    (h₁ : M ≤ r₁) (e₁ : kerrMarginal M a₁ r₁ = 0) (e₂ : kerrMarginal M a₂ r₂ = 0)
-    (hZ : 0 ≤ kerrCircularZ M a₁ r₁) : r₂ < r₁ := by
+    (h₁ : M ≤ r₁) (e₁ : kerrMarginal M a₁ r₁ = 0) (e₂ : kerrMarginal M a₂ r₂ = 0) :
+    r₂ < r₁ := by
   have hr₁ : 0 < r₁ := hM.trans_le h₁
   have hm : √M ^ 2 = M := Real.sq_sqrt hM.le
   have hm0 : 0 < √M := Real.sqrt_pos.2 hM
@@ -511,13 +520,21 @@ theorem kerrMarginal_antitone (hM : 0 < M) {a₁ a₂ r₁ r₂ : ℝ} (ha : a�
   have hq : √M ≤ q₁ := Real.sqrt_le_sqrt h₁
   have hq0 : 0 < q₁ := hm0.trans_le hq
   have hr1q : r₁ = q₁ ^ 2 := (Real.sq_sqrt hr₁.le).symm
+  -- by convexity the derivative at the root is not negative
   have hZ' : 0 ≤ q₁ ^ 3 - 3 * M * q₁ + 2 * a₁ * √M := by
-    have e : kerrCircularZ M a₁ r₁ = (q₁ ^ 3 - 3 * M * q₁ + 2 * a₁ * √M) / q₁ ^ 3 := by
-      rw [kerrCircularZ, ← hq₁, hr1q]
-      field_simp
-    rw [e] at hZ
-    have := mul_nonneg hZ (pow_nonneg hq0.le 3)
-    rwa [div_mul_cancel₀ _ (pow_ne_zero 3 hq0.ne')] at this
+    have haM : a₁ < M := ha.trans_le ha₂
+    have hlo := marginal_sqrt_neg hM haM
+    have e : q₁ ^ 4 - 6 * M * q₁ ^ 2 + 8 * a₁ * √M * q₁ - 3 * a₁ ^ 2 = 0 := by
+      rw [← e₁, kerrMarginal_eq hr₁.le]
+    have hlt : √M < q₁ := hq.lt_of_ne fun h => by
+      rw [h] at hlo
+      rw [h] at e
+      exact hlo.ne e
+    have hs := (strictConvexOn_marginal hM a₁).convexOn.slope_le_of_hasDerivAt self_mem_Ici
+      hq hlt (hasDerivAt_marginal M a₁ q₁)
+    rw [slope_def_field, e, zero_sub] at hs
+    have := (div_pos (neg_pos.2 hlo) (sub_pos.2 hlt)).trans_le hs
+    linarith
   -- at `r₁` the function for `a₂` is positive
   have hpos : 0 < q₁ ^ 4 - 6 * M * q₁ ^ 2 + 8 * a₂ * √M * q₁ - 3 * a₂ ^ 2 := by
     rw [kerrMarginal_eq hr₁.le, ← hq₁] at e₁
