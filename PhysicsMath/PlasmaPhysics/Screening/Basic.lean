@@ -30,7 +30,6 @@ The equations describe a system; they are not postulates of this file.
 - `mobileChargeDensity n q T φ`: `∑_s n_s q_s e^{-q_s φ/T}`
 - `debyeInvSq n q T`: `1/λ² = ∑_s n_s q_s²/T`
 - `debyePotential q lam x`: `q e^{-|x|/λ}/(4π|x|)`
-- `sphereFlux E r`: the flux of `E` through the sphere of radius `r` around the origin
 
 ## Main results
 - `hasDerivAt_mobileChargeDensity`, `mobileChargeDensity_zero`: **the linearization**
@@ -143,14 +142,9 @@ theorem laplacian_debyePotential (q lam : ℝ) (hx : x ≠ 0) :
 
 /-! ### The flux -/
 
-/-- The **flux** of the field `E` outwards through the sphere of radius `r` around the origin:
-`Electrostatics.sphereFlux` with the centre `0`. -/
-noncomputable def sphereFlux (E : Space → Space) (r : ℝ) : ℝ :=
-  Electromagnetism.Electrostatics.sphereFlux E 0 r
-
 /-- The flux of `-∇u(|x|)` is `-4π r² u'(r)`. -/
 theorem sphereFlux_negGrad_radial {u : ℝ → ℝ} {a : ℝ} (hr : 0 < r) (hu : HasDerivAt u a r) :
-    sphereFlux (negGrad fun x => u (radius x)) r = -(4 * π * r ^ 2 * a) := by
+    sphereFlux (negGrad fun x => u (radius x)) 0 r = -(4 * π * r ^ 2 * a) := by
   have h : ∀ᵐ n ∂sphereMeasure 3,
       negGrad (fun x => u (radius x)) (0 + r • n) ⬝ᵥ n = -a := by
     filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with n hn
@@ -167,14 +161,14 @@ theorem sphereFlux_negGrad_radial {u : ℝ → ℝ} {a : ℝ} (hr : 0 < r) (hu :
   have harea : (sphereMeasure 3).real univ = 4 * π := by
     rw [sphereMeasure, measureReal_def, Measure.map_apply measurable_ofLp_sphere
       MeasurableSet.univ, preimage_univ, ← measureReal_def, toSphere_real_univ_three]
-  rw [sphereFlux, sphereFlux_eq_integral_sphereMeasure_center, integral_congr_ae h,
+  rw [sphereFlux_eq_integral_sphereMeasure_center, integral_congr_ae h,
     integral_const, harea, smul_eq_mul]
   ring
 
 /-- **The charge at the origin is `q`**: the flux of `-∇φ` through a small sphere tends to `q`. -/
 theorem tendsto_sphereFlux_debyePotential (q lam : ℝ) :
-    Tendsto (sphereFlux (negGrad (debyePotential q lam))) (𝓝[>] 0) (𝓝 q) := by
-  have h : ∀ r : ℝ, 0 < r → sphereFlux (negGrad (debyePotential q lam)) r
+    Tendsto (sphereFlux (negGrad (debyePotential q lam)) 0) (𝓝[>] 0) (𝓝 q) := by
+  have h : ∀ r : ℝ, 0 < r → sphereFlux (negGrad (debyePotential q lam)) 0 r
       = q * Real.exp (-r / lam) * (r / lam + 1) := by
     intro r hr
     rw [debyePotential_eq, sphereFlux_negGrad_radial (u := fun r => q / (4 * π)

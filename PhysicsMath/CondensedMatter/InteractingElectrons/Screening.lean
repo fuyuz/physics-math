@@ -124,7 +124,7 @@ theorem laplacian_thomasFermi_potential (Q : ℝ) {k2 : ℝ} (hk : 0 ≤ k2) {x 
 
 /-- The charge at the origin is `4πQ`, as the flux of `-∇φ` through small spheres. -/
 theorem tendsto_flux_thomasFermi_potential (Q k : ℝ) :
-    Tendsto (PlasmaPhysics.sphereFlux (negGrad (debyePotential (4 * π * Q) k⁻¹))) (𝓝[>] 0)
+    Tendsto (sphereFlux (negGrad (debyePotential (4 * π * Q) k⁻¹)) 0) (𝓝[>] 0)
       (𝓝 (4 * π * Q)) :=
   tendsto_sphereFlux_debyePotential _ _
 

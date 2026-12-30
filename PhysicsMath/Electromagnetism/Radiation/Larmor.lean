@@ -152,12 +152,6 @@ theorem tendsto_angularPower (hp : ContDiff ℝ 2 p) (hn : n ⬝ᵥ n = 1) (t : 
   simp only [hF, inv_pow]
   rfl
 
-/-- The flux through a sphere as an integral over the surface measure. -/
-theorem sphereFlux_eq_integral_sphereMeasure (E : Space → Space) (R : ℝ) :
-    sphereFlux E 0 R = ∫ n, R ^ 2 * (E (R • n) ⬝ᵥ n) ∂sphereMeasure 3 := by
-  rw [sphereFlux_eq_integral_sphereMeasure_center, integral_const_mul]
-  simp only [zero_add]
-
 /-- **The radiated power through every sphere**:
 `P(t, r) = (p'' + p'/r + p/r²) · (p'' + p'/r)/(6π)`. -/
 theorem radiatedPower_eq (hp : ContDiff ℝ 2 p) (hr : 0 < r) (t : ℝ) :
@@ -173,8 +167,9 @@ theorem radiatedPower_eq (hp : ContDiff ℝ 2 p) (hr : 0 < r) (t : ℝ) :
               * (n ⬝ᵥ (deriv (deriv p) t + r⁻¹ • deriv p t))) := by
     filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with n hn
     exact sq_mul_poynting_dipole hp hr hn t
-  rw [radiatedPower, sphereFlux_eq_integral_sphereMeasure, integral_congr_ae h, integral_const_mul,
-    integral_sphereMeasure_transverse]
+  rw [radiatedPower, sphereFlux_eq_integral_sphereMeasure_center, ← integral_const_mul]
+  simp only [zero_add]
+  rw [integral_congr_ae h, integral_const_mul, integral_sphereMeasure_transverse]
   have := Real.pi_pos.ne'
   field_simp
   ring
