@@ -15,6 +15,9 @@ Bekenstein–Hawking entropy `S = A c³/(4 G ħ)` (`k_B = 1`). The black hole wi
 is then a thermodynamic system in the sense of `IsFundamentalRelation`, with `(-Φ, Q)` in the place
 of `(p, V)`.
 
+A black hole has `A ≥ κ Q²/(8π)`, that is, `r_+ ≥ r_-`. The formulas make sense for all `A > 0`,
+but below this area `r = √(A/4π)` is the inner horizon, and the temperature is negative.
+
 The heat capacity of the Schwarzschild black hole is negative: its temperature falls when its mass
 grows. At fixed charge the temperature rises with the mass near the extremal black hole and falls
 far from it; it changes at `r_q² = (3/4)(r_s/2)²` (Davies). Here `r_s = κ M c²/(4π)` is
@@ -29,6 +32,7 @@ proportional to the mass.
 
 ## Main results
 - `isFundamentalRelation_blackHole`
+- `blackHoleTemperature_pos_iff`
 - `entropy_eq_of_first_law`
 - `blackHoleEntropy_gravitationalConstant`: `S = A c³/(4 G ħ)`
 - `strictAntiOn_hawkingTemperature_schwarzschild`
@@ -82,7 +86,11 @@ private theorem state_facts (κ Q : ℝ) {A : ℝ} (hA : 0 < A) :
 
 /-- **The first law of black hole thermodynamics**, `d(M c²) = T dS + Φ dQ`: the black hole is a
 thermodynamic system with the states `(A, Q)`, the temperature `T`, the entropy `S`, the energy
-`M c²`, and `-Φ`, `Q` in the place of the pressure and the volume. -/
+`M c²`, and `-Φ`, `Q` in the place of the pressure and the volume.
+
+The set `A > 0` of states also contains pairs with `A < κ Q²/(8π)`, where `r_+ < r_-`: these belong
+to inner horizons, and there the temperature is negative. A black hole has `A ≥ κ Q²/(8π)`
+(`blackHoleTemperature_pos_iff`). -/
 theorem isFundamentalRelation_blackHole {ħ c κ : ℝ} (hħ : ħ ≠ 0) (hc : c ≠ 0) (hκ : κ ≠ 0) :
     IsFundamentalRelation (Ioi 0 ×ˢ univ) (fun x => blackHoleTemperature ħ c κ x.1 x.2)
       (fun x => -horizonPotential √(x.1 / (4 * Real.pi)) x.2) Prod.snd
@@ -125,6 +133,24 @@ theorem isFundamentalRelation_blackHole {ħ c κ : ℝ} (hħ : ħ ≠ 0) (hc : c
       blackHoleTemperature, hawkingTemperature]
     field_simp
     ring
+
+/-- **The temperature is positive exactly for `A > κ Q²/(8π)`**, that is, if `√(A/4π)` is the outer
+horizon of a black hole that is not extremal. -/
+theorem blackHoleTemperature_pos_iff {ħ c κ A Q : ℝ} (hħ : 0 < ħ) (hc : 0 < c) (hκ : 0 < κ)
+    (hA : 0 < A) : 0 < blackHoleTemperature ħ c κ A Q ↔ κ * Q ^ 2 / (8 * Real.pi) < A := by
+  have hπ := Real.pi_pos
+  obtain ⟨hr, harea, hprod⟩ := state_facts κ Q hA
+  rw [blackHoleTemperature]
+  set r := √(A / (4 * Real.pi)) with hrdef
+  rw [hawkingTemperature, surfaceGravity, div_pos_iff_of_pos_right Real.two_pi_pos,
+    mul_pos_iff_of_pos_left (mul_pos hħ hc),
+    div_pos_iff_of_pos_right (mul_pos two_pos (pow_pos hr 2)), sub_pos, ← harea, horizonArea]
+  have e : κ * Q ^ 2 / (32 * Real.pi ^ 2 * r) = κ * Q ^ 2 / (32 * Real.pi ^ 2) / r := by
+    rw [div_div]
+  have e' : κ * Q ^ 2 / (8 * Real.pi) = 4 * Real.pi * (κ * Q ^ 2 / (32 * Real.pi ^ 2)) := by
+    field_simp
+    ring
+  rw [e, e', div_lt_iff₀ hr, ← sq, mul_lt_mul_iff_right₀ (by positivity)]
 
 /-- **The entropy follows from the first law and the temperature.** Let `S` be a function of the
 horizon area on an interval of areas of black holes with the charge `Q` that are not extremal, with

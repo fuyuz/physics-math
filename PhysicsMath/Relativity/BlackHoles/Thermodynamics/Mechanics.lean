@@ -15,8 +15,8 @@ function of `A` and `Q` is `(4π/κ) (√(A/4π) + κ Q²/(32 π² √(A/4π)))`
 with the surface gravity `k` and the potential `Φ = Q/(4π r_+)` at the horizon.
 
 If the area of horizons does not decrease (Hawking's area theorem, which is a hypothesis here and is
-not proved), two uncharged black holes that merge can radiate at most the fraction `1 - 1/√2` of
-their energy.
+not proved), two uncharged black holes that merge into one without charge and rotation can radiate
+at most the fraction `1 - 1/√2` of their energy.
 
 ## Physical assumptions
 - The metric is the solution of the Einstein–Maxwell equations of `Charged/ReissnerNordstrom.lean`.
@@ -145,8 +145,8 @@ theorem blackHoleEnergy_eq_smarr {κ rp rm Q : ℝ} (hκ : κ ≠ 0) (hrp : 0 < 
 /-! ### Collisions -/
 
 /-- **Hawking's bound for the collision of two uncharged black holes.** Let `E_i = M_i c²` be the
-energies of the two black holes and `E` that of the final one, and suppose the area of the horizon
-does not decrease, `A₁ + A₂ ≤ A`. Then the radiated fraction of the energy is at most
+energies of the two black holes and `E` that of the final one, which like them is taken without
+charge and rotation, and suppose the area of the horizon does not decrease, `A₁ + A₂ ≤ A`. Then the radiated fraction of the energy is at most
 `1 - √(E₁² + E₂²)/(E₁ + E₂)`, and hence at most `1 - 1/√2`. -/
 theorem radiatedFraction_le {κ A A₁ A₂ : ℝ} (hκ : 0 < κ) (h1 : 0 < A₁) (h2 : 0 < A₂)
     (harea : A₁ + A₂ ≤ A) :
