@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ProductRule
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import PhysicsMath.FluidDynamics.ShearFlows.Couette
 public import PhysicsMath.Mathematics.BoundaryLayers
@@ -131,13 +132,8 @@ private theorem planeIntegral_time (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U
         = partialDeriv κ (fun y => v y j) q * v q 0
           + v q j * partialDeriv κ (fun y => v y 0) q := by
       intro j κ
-      have h3 := (((hv1 j).differentiable one_ne_zero q).hasFDerivAt.mul
-        ((hv1 0).differentiable one_ne_zero q).hasFDerivAt).fderiv
-      unfold partialDeriv
-      change fderiv ℝ ((fun y => v y j) * fun y => v y 0) q _ = _
-      rw [h3]
-      simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul]
-      ring
+      exact partialDeriv_mul ((hv1 j).differentiable one_ne_zero q)
+        ((hv1 0).differentiable one_ne_zero q)
     simp only [materialDeriv, spatialDiv, spatialLaplacian, Fin.sum_univ_three, e0, e1, e2,
       Pi.zero_apply, add_zero, ← hν] at hns h0
     simp only [hR]
@@ -299,22 +295,23 @@ theorem deriv_deviation_le (H : IsCouetteFlow lam mu ρ₀ h L₁ L₂ U S v p) 
   have cfb : ContDiff ℝ 1 fb := (hv1 0).sub (contDiff_const.mul h3)
   have cft : ContDiff ℝ 1 ft :=
     ((hv1 0).sub contDiff_const).add (contDiff_const.mul (contDiff_const.sub h3))
+  have d3 : ∀ x : Event, DifferentiableAt ℝ (fun y : Event => y 3) x := fun x =>
+    h3.differentiable one_ne_zero x
+  have e3 : ∀ x : Event, partialDeriv 3 (fun y : Event => y 3) x = 1 := fun x => by
+    rw [partialDeriv_coord, Pi.single_eq_same]
   have dfb : partialDeriv 3 fb = fun x => partialDeriv 3 (fun y => v y 0) x - c := by
     funext x
-    have h4 := (((hv1 0).differentiable one_ne_zero x).hasFDerivAt.sub
-      ((hasFDerivAt_apply (𝕜 := ℝ) (3 : Fin 4) x).const_mul c)).fderiv
-    unfold partialDeriv
-    change fderiv ℝ ((fun y => v y 0) - fun y : Event => c * y 3) x _ = _
-    rw [h4]
-    simp
+    rw [hfb, partialDeriv_sub ((hv1 0).differentiable one_ne_zero x) ((d3 x).const_mul c),
+      partialDeriv_const_mul c (d3 x), e3, mul_one]
   have dft : partialDeriv 3 ft = fun x => partialDeriv 3 (fun y => v y 0) x - c := by
     funext x
-    have h4 := ((((hv1 0).differentiable one_ne_zero x).hasFDerivAt.sub_const U).add
-      (((hasFDerivAt_apply (𝕜 := ℝ) (3 : Fin 4) x).const_sub h).const_mul c)).fderiv
-    unfold partialDeriv
-    change fderiv ℝ ((fun y => v y 0 - U) + fun y : Event => c * (h - y 3)) x _ = _
-    rw [h4]
-    simp [sub_eq_add_neg]
+    have d0 := (hv1 0).differentiable one_ne_zero x
+    have dh : DifferentiableAt ℝ (fun y : Event => h - y 3) x := (d3 x).const_sub h
+    rw [hft, partialDeriv_add (d0.sub_const U) (dh.const_mul c),
+      partialDeriv_sub d0 (differentiableAt_const _), partialDeriv_const_mul c dh,
+      partialDeriv_sub (differentiableAt_const _) (d3 x), partialDeriv_const, partialDeriv_const,
+      e3]
+    ring
   -- the mean of `v₃` vanishes, so the background drops out of the products
   have mean3 : ∀ z ∈ Icc 0 h, planeIntegral L₁ L₂ w₃ t z = 0 := fun z hz =>
     planeIntegral_normal_eq_zero (hv.of_le one_le_two) H.periodic_velocity (H.div_eq_zero ht)

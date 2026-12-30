@@ -1,5 +1,6 @@
 module
 
+public import PhysicsMath.Mathematics.ProductRule
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import PhysicsMath.FluidDynamics.Layers.Flow
@@ -270,20 +271,19 @@ theorem hasDerivAt_disturbanceEnergy
       simp
     have dF : partialDeriv 1 F = fun x => 2 * K x := by
       funext x
-      have h1 : HasFDerivAt (fun x : Event => V (x 3))
-          (deriv V (x 3) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) 3) x :=
-        (hVd (x 3)).hasDerivAt.comp_hasFDerivAt x (hasFDerivAt_apply (𝕜 := ℝ) (3 : Fin 4) x)
-      have h2 := HasFDerivAt.fun_sum (u := Finset.univ) fun i (_ : i ∈ Finset.univ) =>
-        ((hwj1 i).differentiable one_ne_zero x).hasFDerivAt.pow 2
-      have h3 := (h1.mul h2).fderiv
-      unfold partialDeriv
-      change fderiv ℝ ((fun x : Event => V (x 3)) * fun x => ∑ i : Fin 3, w x i ^ 2) x _ = _
-      rw [h3]
+      have d1 := (hVx.differentiable one_ne_zero) x
+      have dsq : ∀ i : Fin 3, partialDeriv 1 (fun y => w y i ^ 2) x
+          = 2 * (w x i * partialDeriv 1 (fun y => w y i) x) := fun i => by
+        have d := (hwj1 i).differentiable one_ne_zero x
+        simp only [pow_two]
+        rw [partialDeriv_mul d d]
+        ring
       have s1 : (Pi.single 1 1 : Event) 3 = 0 := Pi.single_eq_of_ne (by decide) _
-      simp only [_root_.add_apply, _root_.smul_apply,
-        ContinuousLinearMap.proj_apply, s1, smul_eq_mul, mul_zero, add_zero, hK, hE,
-        Fin.sum_univ_three, partialDeriv, Nat.add_one_sub_one, pow_one, nsmul_eq_mul,
-        Nat.cast_ofNat]
+      rw [hF, partialDeriv_mul d1 (hsq.differentiable one_ne_zero x),
+        partialDeriv_comp_height hVd, s1, mul_zero, zero_mul, zero_add,
+        partialDeriv_sum (f := fun i y => w y i ^ 2) fun i _ =>
+          (((hwj1 i).pow 2).differentiable one_ne_zero) x]
+      simp only [dsq, hK, hE, ← Finset.mul_sum]
       ring
     have h1 := layerIntegral_partialDeriv_one (h := h) hFc pF t
     rw [dF, layerIntegral_const_mul] at h1
