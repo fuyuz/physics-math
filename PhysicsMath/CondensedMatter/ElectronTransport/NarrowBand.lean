@@ -5,6 +5,7 @@ public import Mathlib.MeasureTheory.Integral.ExpDecay
 public import PhysicsMath.CondensedMatter.Electrons.TightBinding
 public import PhysicsMath.CondensedMatter.ElectronTransport.Boltzmann
 public import PhysicsMath.Mathematics.FermiTail
+public import PhysicsMath.Mathematics.ExponentialSine
 
 /-!
 # Ohm's law fails in a narrow band
@@ -44,41 +45,6 @@ open PhysicsMath.Mathematics PhysicsMath.CondensedMatter.Electrons
 open scoped Topology
 
 namespace PhysicsMath.CondensedMatter.ElectronTransport
-
-/-- `∫₀^∞ (ds/τ) e^{-s/τ} sin ωs = ωτ/(1 + ω²τ²)`. -/
-theorem integral_exp_div_mul_sin {τ : ℝ} (hτ : 0 < τ) (ω : ℝ) :
-    ∫ s in Ioi (0 : ℝ), exp (-s / τ) / τ * sin (ω * s) = ω * τ / (1 + (ω * τ) ^ 2) := by
-  set z : ℂ := -(τ : ℂ)⁻¹ + ω * Complex.I with hz
-  have re : z.re < 0 := by
-    simpa [hz, ← Complex.ofReal_inv] using inv_pos.2 hτ
-  have h := integral_exp_mul_complex_Ioi re 0
-  have i := integrableOn_exp_mul_complex_Ioi re 0
-  have im : ∀ s : ℝ, (Complex.exp (z * s)).im = exp (-s / τ) * sin (ω * s) := by
-    intro s
-    have re' : (z * s).re = -s / τ := by
-      simp [hz, ← Complex.ofReal_inv]
-      ring
-    have im' : (z * s).im = ω * s := by
-      simp [hz, ← Complex.ofReal_inv]
-    rw [Complex.exp_im, re', im']
-  have h2 := congrArg Complex.im h
-  rw [show (∫ s in Ioi (0 : ℝ), Complex.exp (z * s)).im
-      = ∫ s in Ioi (0 : ℝ), (Complex.exp (z * s)).im from (integral_im i).symm] at h2
-  simp only [im, Complex.ofReal_zero, mul_zero, Complex.exp_zero] at h2
-  have value : (-1 / z).im = ω * τ ^ 2 / (1 + (ω * τ) ^ 2) := by
-    have zre : z.re = -τ⁻¹ := by simp [hz, ← Complex.ofReal_inv]
-    have zim : z.im = ω := by simp [hz, ← Complex.ofReal_inv]
-    have h1 : (1 : ℝ) + (ω * τ) ^ 2 ≠ 0 := by positivity
-    rw [Complex.div_im, Complex.normSq_apply, zre, zim]
-    have := hτ.ne'
-    simp only [Complex.neg_im, Complex.one_im, neg_zero, zero_mul, zero_div, Complex.neg_re,
-      Complex.one_re, zero_sub]
-    field_simp
-  rw [value] at h2
-  simp only [div_mul_eq_mul_div]
-  rw [integral_div, h2]
-  have := hτ.ne'
-  field_simp
 
 /-- The **saturation amplitude** `j₀ = (2eta/πħ) ∫₀^{2π/a} cos(ka) f₀(k) dk`. -/
 noncomputable def chainAmplitude (e t a ħ : ℝ) (f₀ : ℝ → ℝ) : ℝ :=
@@ -206,14 +172,6 @@ theorem chain_current (hτ : 0 < τ) (ha : 0 < a) (hf : Continuous f₀) (heven 
   simp only [smul_eq_mul]
   rw [total, x, chainAmplitude, ← hP]
   ring
-
-/-- `x/(1 + x²)` decreases for `x ≥ 1`. -/
-theorem strictAntiOn_div_one_add_sq : StrictAntiOn (fun x : ℝ => x / (1 + x ^ 2)) (Ici 1) := by
-  intro x (hx : 1 ≤ x) y (hy : 1 ≤ y) hxy
-  rw [div_lt_div_iff₀ (by positivity) (by positivity)]
-  have : 0 < (y - x) * (x * y - 1) :=
-    mul_pos (sub_pos.2 hxy) (sub_pos.2 (by nlinarith))
-  nlinarith
 
 /-- **Negative differential conductivity**: for `x = eEaτ/ħ > 1` the current decreases when the
 field grows. -/
