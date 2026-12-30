@@ -125,7 +125,8 @@ theorem hasSum_norm_sq_planeCoeff (hL₁ : 0 < L₁) (hL₂ : 0 < L₂) (hg : Co
     exact h
   have cs : Continuous fun x => L₂⁻¹ * ∫ y in (0 : ℝ)..L₂, g x y ^ 2 :=
     continuous_const.mul (continuous_parametric_intervalIntegral_of_continuous'
-      (f := fun x y => g x y ^ 2) (show Continuous (Function.uncurry fun x y => g x y ^ 2) from hg.pow 2) 0 L₂)
+      (f := fun x y => g x y ^ 2)
+      (show Continuous (Function.uncurry fun x y => g x y ^ 2) from hg.pow 2) 0 L₂)
   have swap : HasSum (fun n => ∫ x in (0 : ℝ)..L₁, ‖lineCoeff L₂ g n x‖ ^ 2)
       (∫ x in (0 : ℝ)..L₁, L₂⁻¹ * ∫ y in (0 : ℝ)..L₂, g x y ^ 2) := by
     refine intervalIntegral.hasSum_integral_of_dominated_convergence

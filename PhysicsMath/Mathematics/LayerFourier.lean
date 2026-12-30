@@ -70,7 +70,8 @@ theorem hasDerivAt_layerCoeff (hF : ContDiff ℝ 1 F) (L₁ L₂ t z : ℝ) (k :
     (F := fun z x => ∫ y in (0 : ℝ)..L₂,
       waveFactor L₁ k.1 x * (waveFactor L₂ k.2 y * (F (layerPoint t x y z) : ℂ)))
     (F' := fun z x => ∫ y in (0 : ℝ)..L₂,
-      waveFactor L₁ k.1 x * (waveFactor L₂ k.2 y * ((partialDeriv 3 F (layerPoint t x y z) : ℝ) : ℂ)))
+      waveFactor L₁ k.1 x
+        * (waveFactor L₂ k.2 y * ((partialDeriv 3 F (layerPoint t x y z) : ℝ) : ℂ)))
     (continuous_inner hF.continuous L₁ L₂ t k) (continuous_inner hF' L₁ L₂ t k)
     (fun z x => ?_) 0 L₁ z
   have c : ∀ {H : (Fin 4 → ℝ) → ℝ}, Continuous H → Continuous (Function.uncurry fun z y =>
