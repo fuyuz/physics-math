@@ -2,7 +2,7 @@ module
 
 public import PhysicsMath.FluidDynamics.Convection.Boussinesq
 public import PhysicsMath.Mathematics.DiagonalScaling
-public import Mathlib.Analysis.Calculus.Deriv.Pow
+public import PhysicsMath.Mathematics.ProductRule
 
 /-!
 # Where the Rayleigh and Prandtl numbers come from
@@ -100,27 +100,25 @@ theorem IsDimensionalBoussinesq.isBoussinesqFlow {g α ν κ ρ₀ T₀ ΔT h L�
   have dx3 : ∀ (κ' : Fin 4) (x : Event),
       partialDeriv κ' (fun y : Event => y 3) x = if κ' = 3 then 1 else 0 := by
     intro κ' x
-    unfold partialDeriv
-    rw [(hasFDerivAt_apply (3 : Fin 4) x).fderiv, ContinuousLinearMap.proj_apply, Pi.single_apply]
+    rw [partialDeriv_coord, Pi.single_apply]
     exact if_congr eq_comm rfl rfl
   have cx3 : ContDiff ℝ 2 fun y : Event => y 3 := contDiff_pi.1 contDiff_id 3
+  have dx3' : ∀ x : Event, DifferentiableAt ℝ (fun y : Event => y 3) x := fun x =>
+    cx3.differentiable two_ne_zero x
   -- derivatives of composed functions
+  have dA : ∀ (f : ScalarField), Differentiable ℝ f → ∀ x,
+      DifferentiableAt ℝ (fun y => f (A y)) x := fun f hf x => (hf _).comp x A.differentiableAt
+  have first : ∀ (f : ScalarField), Differentiable ℝ f → ∀ (c : ℝ) (κ' : Fin 4) (x : Event),
+      partialDeriv κ' (fun y => c * f (A y)) x = c * a κ' * partialDeriv κ' f (A x) := by
+    intro f hf c κ' x
+    rw [partialDeriv_const_mul c (dA f hf x), partialDeriv_comp_scaleCoordinates a κ' (hf _),
+      smul_eq_mul, mul_assoc]
   have comp : ∀ (f : ScalarField), ContDiff ℝ 2 f → ∀ c : ℝ,
       (∀ (κ' : Fin 4) x, partialDeriv κ' (fun y => c * f (A y)) x
           = c * a κ' * partialDeriv κ' f (A x))
         ∧ ∀ (κ' : Fin 4) x, partialDeriv κ' (partialDeriv κ' fun y => c * f (A y)) x
           = c * a κ' * a κ' * partialDeriv κ' (partialDeriv κ' f) (A x) := by
     intro f hf c
-    have first : ∀ (f : ScalarField), Differentiable ℝ f → ∀ (c : ℝ) (κ' : Fin 4) (x : Event),
-        partialDeriv κ' (fun y => c * f (A y)) x = c * a κ' * partialDeriv κ' f (A x) := by
-      intro f hf c κ' x
-      have h := partialDeriv_comp_scaleCoordinates (f := fun y => c * f y) a κ' (x := x)
-        ((hf _).const_mul c)
-      rw [← hA, smul_eq_mul] at h
-      rw [h]
-      unfold partialDeriv
-      rw [fderiv_const_mul (hf _), _root_.smul_apply, smul_eq_mul]
-      ring
     have df := hf.differentiable two_ne_zero
     refine ⟨first f df c, fun κ' x => ?_⟩
     have e : (partialDeriv κ' fun y => c * f (A y))
@@ -132,23 +130,18 @@ theorem IsDimensionalBoussinesq.isBoussinesqFlow {g α ν κ ρ₀ T₀ ΔT h L�
   set θ : ScalarField := fun x => (T (A x) - T₀) / ΔT - (1 - x 3) with hθ
   have θdiff : ContDiff ℝ 2 θ :=
     (((hT.comp A.contDiff).sub contDiff_const).div_const _).sub (contDiff_const.sub cx3)
-  have TA : ContDiff ℝ 2 fun y => T (A y) := hT.comp A.contDiff
   have dθ : ∀ (κ' : Fin 4) (x : Event), partialDeriv κ' θ x
       = a κ' / ΔT * partialDeriv κ' T (A x) + if κ' = 3 then 1 else 0 := by
     intro κ' x
-    have e : θ = fun y => ΔT⁻¹ * T (A y) + (y 3 + (-(T₀ / ΔT) - 1)) := by
-      funext y
-      rw [hθ]
-      ring
-    have d1 : DifferentiableAt ℝ (fun y => ΔT⁻¹ * T (A y)) x :=
-      (TA.differentiable two_ne_zero x).const_mul _
-    have d2 : DifferentiableAt ℝ (fun y : Event => y 3 + (-(T₀ / ΔT) - 1)) x :=
-      (cx3.differentiable two_ne_zero x).add_const _
-    have split : partialDeriv κ' θ x = partialDeriv κ' (fun y => ΔT⁻¹ * T (A y)) x
-        + partialDeriv κ' (fun y : Event => y 3) x := by
-      unfold partialDeriv
-      rw [e, fderiv_fun_add d1 d2, fderiv_add_const, _root_.add_apply]
-    rw [split, (comp T hT _).1, dx3]
+    have d1 := dA T (hT.differentiable two_ne_zero) x
+    have d2 : DifferentiableAt ℝ (fun y => T (A y) - T₀) x := d1.sub_const _
+    have d3 : DifferentiableAt ℝ (fun y => (T (A y) - T₀) / ΔT) x := by
+      simpa only [div_eq_mul_inv] using d2.mul_const ΔT⁻¹
+    have d4 : DifferentiableAt ℝ (fun y : Event => 1 - y 3) x := (dx3' x).const_sub _
+    rw [hθ, partialDeriv_sub d3 d4, partialDeriv_div_const d2,
+      partialDeriv_sub d1 (differentiableAt_const _),
+      partialDeriv_sub (differentiableAt_const _) (dx3' x), partialDeriv_const, partialDeriv_const,
+      partialDeriv_comp_scaleCoordinates a κ' (hT.differentiable two_ne_zero _), dx3, smul_eq_mul]
     ring
   have ddθ : ∀ (i : Fin 3) (x : Event), partialDeriv i.succ (partialDeriv i.succ θ) x
       = h * h / ΔT * partialDeriv i.succ (partialDeriv i.succ T) (A x) := by
@@ -156,16 +149,8 @@ theorem IsDimensionalBoussinesq.isBoussinesqFlow {g α ν κ ρ₀ T₀ ΔT h L�
     have e : partialDeriv i.succ θ = fun y => h / ΔT * partialDeriv i.succ T (A y)
         + if i.succ = 3 then (1 : ℝ) else 0 := funext fun y => by rw [dθ, asucc]
     have dT := (contDiff_partialDeriv (i := i.succ) (n := 1) hT).differentiable one_ne_zero
-    have step : partialDeriv i.succ (partialDeriv i.succ θ) x
-        = partialDeriv i.succ (fun y => h / ΔT * partialDeriv i.succ T (A y)) x := by
-      unfold partialDeriv at e ⊢
-      rw [e, fderiv_add_const]
-    have h1 := partialDeriv_comp_scaleCoordinates
-      (f := fun y => h / ΔT * partialDeriv i.succ T y) a i.succ (x := x) ((dT _).const_mul _)
-    rw [← hA, asucc, smul_eq_mul] at h1
-    rw [step, h1]
-    unfold partialDeriv
-    rw [fderiv_const_mul (by exact dT _), _root_.smul_apply, smul_eq_mul]
+    rw [e, partialDeriv_add ((dA _ dT x).const_mul _) (differentiableAt_const _),
+      partialDeriv_const, add_zero, first _ dT, asucc]
     ring
   -- the pressure
   have PA : ContDiff ℝ 1 fun y => P (A y) := H.contDiff_pressure.comp A.contDiff
@@ -176,40 +161,20 @@ theorem IsDimensionalBoussinesq.isBoussinesqFlow {g α ν κ ρ₀ T₀ ΔT h L�
       = h ^ 2 / (ρ₀ * κ * ν) * h * partialDeriv i.succ P (A x)
         - Ra * (1 - x 3) * (if i.succ = 3 then 1 else 0) := by
     intro i x
-    have d1 : DifferentiableAt ℝ (fun y => h ^ 2 / (ρ₀ * κ * ν) * P (A y)) x :=
-      (PA.differentiable one_ne_zero x).const_mul _
+    have dP := H.contDiff_pressure.differentiable one_ne_zero
     have dq : DifferentiableAt ℝ (fun y : Event => y 3 - y 3 ^ 2 / 2) x :=
       cq.differentiable one_ne_zero x
-    have split : partialDeriv i.succ
-          (fun y => h ^ 2 / (ρ₀ * κ * ν) * P (A y) - Ra * (y 3 - y 3 ^ 2 / 2)) x
-        = partialDeriv i.succ (fun y => h ^ 2 / (ρ₀ * κ * ν) * P (A y)) x
-          - Ra * partialDeriv i.succ (fun y : Event => y 3 - y 3 ^ 2 / 2) x := by
-      unfold partialDeriv
-      rw [fderiv_fun_sub d1 (dq.const_mul _), fderiv_const_mul dq, _root_.sub_apply,
-        _root_.smul_apply, smul_eq_mul]
+    have dsq : DifferentiableAt ℝ (fun y : Event => y 3 * y 3) x := (dx3' x).mul (dx3' x)
     have quad : partialDeriv i.succ (fun y : Event => y 3 - y 3 ^ 2 / 2) x
         = (1 - x 3) * (if i.succ = 3 then 1 else 0) := by
-      have hz := hasFDerivAt_apply (𝕜 := ℝ) (3 : Fin 4) x
-      have h1 : HasFDerivAt (fun y : Event => y 3 - y 3 ^ 2 / 2)
-          ((1 - x 3) • ContinuousLinearMap.proj (R := ℝ) 3) x := by
-        have h2 := ((hasDerivAt_id' (x 3)).sub ((hasDerivAt_pow 2 (x 3)).div_const 2)
-          ).comp_hasFDerivAt x hz
-        refine h2.congr_fderiv ?_
-        congr 1
-        push_cast
-        ring
-      have h3 := dx3 i.succ x
-      unfold partialDeriv at h3 ⊢
-      rw [(hasFDerivAt_apply (3 : Fin 4) x).fderiv] at h3
-      rw [h1.fderiv, _root_.smul_apply, h3, smul_eq_mul]
-    have h1 := partialDeriv_comp_scaleCoordinates
-      (f := fun y => h ^ 2 / (ρ₀ * κ * ν) * P y) a i.succ (x := x)
-      ((H.contDiff_pressure.differentiable one_ne_zero _).const_mul _)
-    rw [← hA, asucc, smul_eq_mul] at h1
-    rw [split, quad, h1]
-    unfold partialDeriv
-    rw [fderiv_const_mul (H.contDiff_pressure.differentiable one_ne_zero _), _root_.smul_apply,
-      smul_eq_mul]
+      have d2 : DifferentiableAt ℝ (fun y : Event => y 3 * y 3 / 2) x := by
+        simpa only [div_eq_mul_inv] using dsq.mul_const (2 : ℝ)⁻¹
+      simp only [pow_two]
+      rw [partialDeriv_sub (dx3' x) d2, partialDeriv_div_const dsq,
+        partialDeriv_mul (dx3' x) (dx3' x), dx3]
+      ring
+    rw [partialDeriv_sub ((dA P dP x).const_mul _) (dq.const_mul _), first P dP,
+      partialDeriv_const_mul _ dq, quad, asucc]
     ring
   -- periods
   have shift : ∀ (i : Fin 4), a i = h → ∀ (L : ℝ) (x : Event),

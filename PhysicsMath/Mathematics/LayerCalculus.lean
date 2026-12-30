@@ -389,6 +389,19 @@ theorem hasDerivAt_layerIntegral_time (hf : ContDiff ℝ 1 f) (t : ℝ) :
     (continuous_planeIntegral (continuous_partialDeriv hf))
     (fun t z => hasDerivAt_planeIntegral_time hf t z) _ _ t
 
+/-- The time derivative of the integral of the cross-sections with a weight that depends on the
+height. -/
+theorem hasDerivAt_integral_mul_planeIntegral {g : ℝ → ℝ} (hg : Continuous g)
+    (hf : ContDiff ℝ 1 f) (a b t : ℝ) :
+    HasDerivAt (fun s => ∫ z in a..b, g z * planeIntegral L₁ L₂ f s z)
+      (∫ z in a..b, g z * planeIntegral L₁ L₂ (partialDeriv 0 f) t z) t :=
+  hasDerivAt_intervalIntegral_of_continuous_uncurry
+    (F := fun s z => g z * planeIntegral L₁ L₂ f s z)
+    (F' := fun s z => g z * planeIntegral L₁ L₂ (partialDeriv 0 f) s z)
+    ((hg.comp continuous_snd).mul (continuous_planeIntegral hf.continuous))
+    ((hg.comp continuous_snd).mul (continuous_planeIntegral (continuous_partialDeriv hf)))
+    (fun s z => (hasDerivAt_planeIntegral_time hf s z).const_mul _) a b t
+
 /-- The integral of `∂₃ f` over the cell is the difference of the integrals over the walls. -/
 theorem layerIntegral_partialDeriv_three (hf : ContDiff ℝ 1 f) (t : ℝ) :
     layerIntegral L₁ L₂ h (partialDeriv 3 f) t

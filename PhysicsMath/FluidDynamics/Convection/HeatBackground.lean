@@ -298,22 +298,12 @@ theorem hasDerivAt_backgroundExcess (H : IsBoussinesqFlow Pr Ra L₁ L₂ S u θ
   have hflux : ∀ j : Fin 3, ContDiff ℝ 1 fun y => θ y * u y j := fun j => hθ1.mul (hu j)
   have pflux : ∀ j : Fin 3, IsCellPeriodic L₁ L₂ fun y => θ y * u y j := fun j =>
     H.periodic_temperature.mul (H.periodic_velocity.comp fun w => w j)
-  have d0 : Continuous (partialDeriv 0 θ) := continuous_partialDeriv hθ1
   have hd : ∀ κ : Fin 4, ContDiff ℝ 1 (partialDeriv κ θ) := fun _ =>
     contDiff_partialDeriv (n := 1) hθ
   have pd : ∀ κ : Fin 4, IsCellPeriodic L₁ L₂ (partialDeriv κ θ) := fun κ =>
     H.periodic_temperature.partialDeriv κ
-  have cg : Continuous fun z => backgroundExcess δ z := continuous_backgroundExcess δ
-  have der : HasDerivAt
-      (fun s => ∫ z in (0 : ℝ)..1, backgroundExcess δ z * planeIntegral L₁ L₂ θ s z)
-      (∫ z in (0 : ℝ)..1, backgroundExcess δ z * planeIntegral L₁ L₂ (partialDeriv 0 θ) t z) t :=
-    hasDerivAt_intervalIntegral_of_continuous_uncurry
-      (F := fun s z => backgroundExcess δ z * planeIntegral L₁ L₂ θ s z)
-      (F' := fun s z => backgroundExcess δ z * planeIntegral L₁ L₂ (partialDeriv 0 θ) s z)
-      ((cg.comp continuous_snd).mul (continuous_planeIntegral hθ.continuous))
-      ((cg.comp continuous_snd).mul (continuous_planeIntegral d0))
-      (fun s z => (hasDerivAt_planeIntegral_time hθ1 s z).const_mul _) 0 1 t
-  refine der.congr_deriv ?_
+  refine (hasDerivAt_integral_mul_planeIntegral (continuous_backgroundExcess δ) hθ1
+    0 1 t).congr_deriv ?_
   set F : ℝ → ℝ := fun z => planeIntegral L₁ L₂ (partialDeriv 3 θ) t z
     - planeIntegral L₁ L₂ (fun x => θ x * u x 2) t z with hF
   set F' : ℝ → ℝ := fun z => planeIntegral L₁ L₂ (partialDeriv 3 (partialDeriv 3 θ)) t z
