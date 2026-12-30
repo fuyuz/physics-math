@@ -52,7 +52,8 @@ noncomputable def gluonLoss (nf n : ℕ) : ℝ :=
   2 * gluonColour * ((harmonic n : ℝ) - 1 / (n * (n - 1)) - 1 / ((n + 1) * (n + 2)))
     + runningCoefficient gluonColour nf 0 / 2
 
-private theorem integral_quarkPair_pow (m : ℕ) :
+/-- The integrals of `g → q q̄` in the moments. -/
+theorem integral_quarkPair_pow (m : ℕ) :
     ∫ z in (0 : ℝ)..1, (z ^ 2 + (1 - z) ^ 2) = 2 / 3 ∧
       ∫ z in (0 : ℝ)..1, quarkPairRate z * (z ^ (m + 1) + (1 - z) ^ (m + 1))
         = ∫ z in (0 : ℝ)..1, (z ^ 2 + (1 - z) ^ 2) * z ^ (m + 1) := by
@@ -84,7 +85,7 @@ private theorem integral_quarkPair_pow (m : ℕ) :
     ring
 
 /-- The part of `g → g g` in the loss. -/
-private theorem integral_gluonPair_loss (m : ℕ) :
+theorem integral_gluonPair_loss (m : ℕ) :
     IntegrableOn (fun z => gluonPairRate z * (1 - z ^ (m + 1) - (1 - z) ^ (m + 1)))
       (Ioo (0 : ℝ) 1) ∧
     ∫ z in Ioo (0 : ℝ) 1, gluonPairRate z * (1 - z ^ (m + 1) - (1 - z) ^ (m + 1))
