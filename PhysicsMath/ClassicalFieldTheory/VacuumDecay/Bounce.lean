@@ -212,16 +212,17 @@ private theorem sphereArea_pos [NeZero d] : 0 < sphereArea d :=
   mul_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne d)))
     (ENNReal.toReal_pos (Metric.measure_ball_pos _ _ one_pos).ne' measure_ball_lt_top.ne)
 
-private theorem gradientEnergy_radialField [NeZero d] (hφ : Differentiable ℝ φ) :
+/-- `K = (d ω_d/2) ∫_0^∞ r^(d-1) φ'² dr`, with the volume `ω_d` of the unit ball. -/
+theorem gradientEnergy_radialField [NeZero d] (hφ : Differentiable ℝ φ) :
     gradientEnergy (radialField d φ)
-      = sphereArea d / 2 * ∫ r in Ioi (0 : ℝ), r ^ (d - 1) * deriv φ r ^ 2 := by
+      = d * volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) 1) / 2
+        * ∫ r in Ioi (0 : ℝ), r ^ (d - 1) * deriv φ r ^ 2 := by
   have hae : gradientDensity (radialField d φ)
       =ᵐ[volume] fun x => deriv φ (radius x) ^ 2 := by
     have : Nonempty (Fin d) := ⟨⟨0, Nat.pos_of_ne_zero (NeZero.ne d)⟩⟩
     filter_upwards [compl_mem_ae_iff.2 (measure_singleton (0 : Fin d → ℝ))] with x hx
     exact gradientDensity_radialField hφ hx
-  rw [gradientEnergy, integral_congr_ae hae, integral_comp_radius fun r => deriv φ r ^ 2,
-    sphereArea]
+  rw [gradientEnergy, integral_congr_ae hae, integral_comp_radius fun r => deriv φ r ^ 2]
   simp only [smul_eq_mul]
   ring
 
@@ -302,7 +303,8 @@ theorem virial (hd : 1 ≤ d) :
     ((d : ℝ) - 2) * gradientEnergy (radialField d φ)
       + d * potentialEnergy (fun y => U (y 0)) (radialField d φ) = 0 := by
   have : NeZero d := ⟨Nat.one_le_iff_ne_zero.1 hd⟩
-  rw [gradientEnergy_radialField h.toIsBounce.differentiable, potentialEnergy_radialField]
+  rw [gradientEnergy_radialField h.toIsBounce.differentiable, potentialEnergy_radialField,
+    ← sphereArea]
   linear_combination sphereArea d * h.radial_virial hd
 
 /-- **The action of a bounce is `2K/d`.** -/
@@ -317,7 +319,7 @@ theorem bounceAction_eq (hd : 1 ≤ d) :
 theorem gradientEnergy_pos (hd : 1 ≤ d) : 0 < gradientEnergy (radialField d φ) := by
   have : NeZero d := ⟨Nat.one_le_iff_ne_zero.1 hd⟩
   have hb := h.toIsBounce
-  rw [gradientEnergy_radialField hb.differentiable]
+  rw [gradientEnergy_radialField hb.differentiable, ← sphereArea]
   refine mul_pos (half_pos sphereArea_pos) ?_
   obtain ⟨r, hr, hne⟩ := hb.exists_deriv_ne_zero
   have hnn : 0 ≤ᵐ[volume.restrict (Ioi 0)] fun r : ℝ => r ^ (d - 1) * deriv φ r ^ 2 :=
