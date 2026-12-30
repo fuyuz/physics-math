@@ -174,7 +174,8 @@ private theorem openingPattern_disc_axis {a : ℝ} (ha : 0 ≤ a) (κ : ℝ) :
   set S : Set (ℝ × ℝ) := {p | p.1 ^ 2 + p.2 ^ 2 ≤ a ^ 2} with hS
   have hSm : MeasurableSet S :=
     (isClosed_le (by fun_prop) continuous_const).measurableSet
-  have h1 : openingPattern (discOpening a) ![κ, 0] = ∫ p : ℝ × ℝ, S.indicator (fun p => g p.1) p := by
+  have h1 : openingPattern (discOpening a) ![κ, 0]
+      = ∫ p : ℝ × ℝ, S.indicator (fun p => g p.1) p := by
     rw [openingPattern, ← integral_indicator (measurableSet_discOpening a),
       ← ((volume_preserving_finTwoArrow ℝ).symm).integral_comp
         (MeasurableEquiv.measurableEmbedding _)]

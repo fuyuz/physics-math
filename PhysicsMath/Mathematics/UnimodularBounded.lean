@@ -69,7 +69,8 @@ theorem exists_eigenvalues_of_two_lt {T : ℝ} (hT : M.trace = T) (h2 : 2 < |T|)
 /-- The powers of a unimodular matrix with eigenvalues `a ≠ b`. -/
 theorem sub_smul_pow_eq (hd : M.det = 1) {a b : ℂ} (hs : a + b = M.trace) (hp : a * b = 1)
     (n : ℕ) : (a - b) • M ^ n = a ^ n • (M - b • 1) - b ^ n • (M - a • 1) := by
-  have key : ∀ x y : ℂ, x + y = M.trace → x * y = 1 → M ^ n * (M - y • 1) = x ^ n • (M - y • 1) := by
+  have key : ∀ x y : ℂ, x + y = M.trace → x * y = 1 →
+      M ^ n * (M - y • 1) = x ^ n • (M - y • 1) := by
     intro x y hs hp
     have h1 : M * (M - y • 1) = x • (M - y • 1) := by
       have h := sub_mul_sub_eq_zero hd hs hp

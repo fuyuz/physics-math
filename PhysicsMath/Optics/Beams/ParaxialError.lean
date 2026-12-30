@@ -170,7 +170,8 @@ theorem integral_normSq_exactField_sub_le {k z : ℝ} (hk : 0 < k) (hz : 0 ≤ z
       rw [show (2 * π * I * ξ : ℂ) = I * ((2 * π * ξ : ℝ) : ℂ) by push_cast; ring, norm_mul,
         norm_I, one_mul, norm_real, Real.norm_eq_abs]
     have h4 : |2 * π * ξ| ^ 4 = (2 * π * ξ) ^ 4 := (show Even 4 by decide).pow_abs _
-    rw [hD, fourier_derivCLM_apply, fourier_derivCLM_apply, fourier_derivCLM_apply, fourier_derivCLM_apply, ← hF]
+    rw [hD, fourier_derivCLM_apply, fourier_derivCLM_apply, fourier_derivCLM_apply,
+      fourier_derivCLM_apply, ← hF]
     generalize (2 * π * I * ξ : ℂ) = c at hn ⊢
     rw [norm_mul, norm_mul, norm_mul, norm_mul, hn, ← h4]
     ring
