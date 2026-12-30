@@ -77,7 +77,11 @@ public import PhysicsMath.ClassicalMechanics.Newtonian.Examples.FreeParticle
 public import PhysicsMath.ClassicalMechanics.Newtonian.Motion
 public import PhysicsMath.ClassicalMechanics.Oscillations.Basic
 public import PhysicsMath.ClassicalMechanics.Oscillations.Examples.CoupledMasses
+public import PhysicsMath.ClassicalMechanics.Oscillations.Kapitza
 public import PhysicsMath.ClassicalMechanics.Oscillations.NormalModes
+public import PhysicsMath.ClassicalMechanics.Oscillations.ShakenPendulum
+public import PhysicsMath.ClassicalMechanics.Oscillations.ShakenPendulumEquation
+public import PhysicsMath.ClassicalMechanics.Oscillations.ShakenPendulumStability
 public import PhysicsMath.ClassicalMechanics.Oscillations.Stability
 public import PhysicsMath.ClassicalMechanics.RigidBodies.EquationsOfMotion
 public import PhysicsMath.ClassicalMechanics.RigidBodies.Examples.SixParticles
@@ -424,8 +428,10 @@ public import PhysicsMath.Mathematics.BallotPolynomials
 public import PhysicsMath.Mathematics.BallotRatios
 public import PhysicsMath.Mathematics.BernoulliSets
 public import PhysicsMath.Mathematics.BernoulliSetsCorrelation
+public import PhysicsMath.Mathematics.BesselZero
 public import PhysicsMath.Mathematics.BidiagonalLimit
 public import PhysicsMath.Mathematics.BidiagonalPolar
+public import PhysicsMath.Mathematics.BilateralShift
 public import PhysicsMath.Mathematics.BinaryEntropyCoins
 public import PhysicsMath.Mathematics.BinarySign
 public import PhysicsMath.Mathematics.BirchPoint
@@ -468,6 +474,7 @@ public import PhysicsMath.Mathematics.CooperativeSource
 public import PhysicsMath.Mathematics.CooperativeSystem
 public import PhysicsMath.Mathematics.CoordinateLine
 public import PhysicsMath.Mathematics.CoordinateVectors
+public import PhysicsMath.Mathematics.CoshCosRemainder
 public import PhysicsMath.Mathematics.CosineRootSums
 public import PhysicsMath.Mathematics.CoulombSingularity
 public import PhysicsMath.Mathematics.CrossCurl
@@ -496,6 +503,7 @@ public import PhysicsMath.Mathematics.ElementaryIntegrals
 public import PhysicsMath.Mathematics.EmpiricalMeasure
 public import PhysicsMath.Mathematics.EnergyEstimate
 public import PhysicsMath.Mathematics.EscapeTime
+public import PhysicsMath.Mathematics.EvolutionRemainder
 public import PhysicsMath.Mathematics.ExpExpansion
 public import PhysicsMath.Mathematics.ExpGram
 public import PhysicsMath.Mathematics.ExpTaylorBound
@@ -598,6 +606,7 @@ public import PhysicsMath.Mathematics.MatrixCalculus
 public import PhysicsMath.Mathematics.MatrixElements
 public import PhysicsMath.Mathematics.MatrixExp
 public import PhysicsMath.Mathematics.MatrixFieldCalculus
+public import PhysicsMath.Mathematics.MatrixOperatorDerivative
 public import PhysicsMath.Mathematics.MatrixSiteMeasure
 public import PhysicsMath.Mathematics.MaximumPrinciple
 public import PhysicsMath.Mathematics.MidpointSum
@@ -641,6 +650,7 @@ public import PhysicsMath.Mathematics.PhaseRecurrence
 public import PhysicsMath.Mathematics.PiCoordinate
 public import PhysicsMath.Mathematics.PiSeries
 public import PhysicsMath.Mathematics.PiecewiseAffinePath
+public import PhysicsMath.Mathematics.PiecewiseGluing
 public import PhysicsMath.Mathematics.Pinsker
 public import PhysicsMath.Mathematics.PlanarContours
 public import PhysicsMath.Mathematics.PlaneDerivatives
@@ -793,6 +803,7 @@ public import PhysicsMath.Mathematics.UniformAverage
 public import PhysicsMath.Mathematics.UnitTransfer
 public import PhysicsMath.Mathematics.UnitVectorDerivative
 public import PhysicsMath.Mathematics.UnitaryDiagonalization
+public import PhysicsMath.Mathematics.UnitaryLogarithm
 public import PhysicsMath.Mathematics.VariationalLemma
 public import PhysicsMath.Mathematics.VectorBrownian
 public import PhysicsMath.Mathematics.VolterraLimit
@@ -1015,6 +1026,16 @@ public import PhysicsMath.QuantumMechanics.DecayingStates.Example
 public import PhysicsMath.QuantumMechanics.DecayingStates.GoldenRule
 public import PhysicsMath.QuantumMechanics.DecayingStates.ShortTimes
 public import PhysicsMath.QuantumMechanics.DecayingStates.WeakCoupling
+public import PhysicsMath.QuantumMechanics.DrivenSystems.Absorption
+public import PhysicsMath.QuantumMechanics.DrivenSystems.AveragedHamiltonian
+public import PhysicsMath.QuantumMechanics.DrivenSystems.DynamicalLocalization
+public import PhysicsMath.QuantumMechanics.DrivenSystems.Floquet
+public import PhysicsMath.QuantumMechanics.DrivenSystems.Gauge
+public import PhysicsMath.QuantumMechanics.DrivenSystems.HarmonicDrive
+public import PhysicsMath.QuantumMechanics.DrivenSystems.KickedSpins
+public import PhysicsMath.QuantumMechanics.DrivenSystems.NoTimeCrystal
+public import PhysicsMath.QuantumMechanics.DrivenSystems.Rabi
+public import PhysicsMath.QuantumMechanics.DrivenSystems.SlowHeating
 public import PhysicsMath.QuantumMechanics.Entropy.Basic
 public import PhysicsMath.QuantumMechanics.Entropy.Composite
 public import PhysicsMath.QuantumMechanics.Entropy.Examples.BellState

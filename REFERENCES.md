@@ -220,6 +220,20 @@ Another Lean 4 project on the Ising model exists ([project page](https://phasetr
 | J. Zak, *Berry's phase for energy bands in solids*, [Phys. Rev. Lett. 62, 2747 (1989)](https://doi.org/10.1103/PhysRevLett.62.2747) | The phase of a band behind the polarization | bibliographic data only |
 | M. J. Rice, E. J. Mele, *Elementary excitations of a linearly conjugated diatomic polymer*, [Phys. Rev. Lett. 49, 1455 (1982)](https://doi.org/10.1103/PhysRevLett.49.1455) | The model of the example `ChargePumps/Examples/RiceMele.lean` | bibliographic data only |
 
+### Periodically driven systems
+
+| Source | Used for | Read |
+|---|---|---|
+| G. Floquet, *Sur les équations différentielles linéaires à coefficients périodiques*, [Ann. Sci. Éc. Norm. Supér. 12, 47 (1883)](https://doi.org/10.24033/asens.220) | Floquet's theorem: `QuantumMechanics/DrivenSystems/` | bibliographic data only |
+| J. H. Shirley, *Solution of the Schrödinger Equation with a Hamiltonian Periodic in Time*, [Phys. Rev. 138, B979 (1965)](https://doi.org/10.1103/PhysRev.138.B979) | The same for quantum systems, quasi-energies | bibliographic data only |
+| I. I. Rabi, *Space Quantization in a Gyrating Magnetic Field*, [Phys. Rev. 51, 652 (1937)](https://doi.org/10.1103/PhysRev.51.652) | The spin in a rotating field | bibliographic data only |
+| W. Magnus, *On the exponential solution of differential equations for a linear operator*, [Commun. Pure Appl. Math. 7, 649 (1954)](https://doi.org/10.1002/cpa.3160070404) | The correction to the averaged Hamiltonian | bibliographic data only |
+| D. H. Dunlap, V. M. Kenkre, *Dynamic localization of a charged particle moving under the influence of an electric field*, [Phys. Rev. B 34, 3625 (1986)](https://doi.org/10.1103/PhysRevB.34.3625) | Dynamical localization | bibliographic data only |
+| D. A. Abanin, W. De Roeck, F. Huveneers, *Exponentially Slow Heating in Periodically Driven Many-Body Systems*, [Phys. Rev. Lett. 115, 256803 (2015)](https://doi.org/10.1103/PhysRevLett.115.256803) | The bounds for matrix elements and absorption | bibliographic data only |
+| H. Watanabe, M. Oshikawa, *Absence of Quantum Time Crystals*, [Phys. Rev. Lett. 114, 251603 (2015)](https://doi.org/10.1103/PhysRevLett.114.251603) | No time crystal in the ground state | bibliographic data only |
+| D. V. Else, B. Bauer, C. Nayak, *Floquet Time Crystals*, [Phys. Rev. Lett. 117, 090402 (2016)](https://doi.org/10.1103/PhysRevLett.117.090402) | The kicked Ising spins; the stability of the phase is not proved here | bibliographic data only |
+| V. Khemani, A. Lazarides, R. Moessner, S. L. Sondhi, *Phase Structure of Driven Quantum Systems*, [Phys. Rev. Lett. 116, 250401 (2016)](https://doi.org/10.1103/PhysRevLett.116.250401) | The same | bibliographic data only |
+
 ### Open quantum systems
 
 | Source | Used for | Read |
