@@ -59,14 +59,40 @@ theorem diracAdjoint_slash_chiral (h : IsGammaFamily γ) (a : FourVector) :
 /-- `γ^μ (1 - γ⁵)` is its own Dirac adjoint. -/
 theorem diracAdjoint_gamma_chiral (h : IsGammaFamily γ) (μ : Fin 4) :
     diracAdjoint γ (γ μ * (1 - gamma5 γ)) = γ μ * (1 - gamma5 γ) := by
-  have hm : (metricSign μ : ℂ) * metricSign μ = 1 := by
-    rw [← ofReal_mul, show metricSign μ * metricSign μ = 1 by
-      fin_cases μ <;> simp [metricSign], ofReal_one]
   have hs : ∀ (c : ℝ) (X : Matrix m m ℂ),
       diracAdjoint γ ((c : ℂ) • X) = (c : ℂ) • diracAdjoint γ X := by
     intro c X
     rw [diracAdjoint, diracAdjoint, conjTranspose_smul, Complex.star_def, conj_ofReal,
       Matrix.mul_smul, Matrix.smul_mul]
   rw [gamma_eq_smul_slash (γ := γ) μ, Matrix.smul_mul, hs, diracAdjoint_slash_chiral h]
+
+/-- **A product of two currents** `∑_α η_αα (ū₁ γ^α V u₂)(ū₃ γ^α W u₄)` with vertices that are
+their own Dirac adjoints, squared and summed over all four spins: the two traces can be written
+with the slashed unit vectors, whose index signs cancel. -/
+theorem sum_normSq_current_mul_current_unitFour (h : IsGammaFamily γ)
+    (u₁ u₂ u₃ u₄ : Fin 2 → m → ℂ) {V W : Matrix m m ℂ}
+    (hV : ∀ β, diracAdjoint γ (γ β * V) = γ β * V)
+    (hW : ∀ β, diracAdjoint γ (γ β * W) = γ β * W) :
+    ((∑ a, ∑ b, ∑ c, ∑ d, normSq (∑ α, (metricSign α : ℂ) * diracBar γ (u₁ a) (γ α * V) (u₂ b)
+        * diracBar γ (u₃ c) (γ α * W) (u₄ d)) : ℝ) : ℂ)
+      = ∑ α, ∑ β, ((metricSign α * metricSign β : ℝ) : ℂ)
+        * (slash γ (unitFour α) * V * spinSum γ u₂ * (slash γ (unitFour β) * V)
+            * spinSum γ u₁).trace
+        * (slash γ (unitFour α) * W * spinSum γ u₄ * (slash γ (unitFour β) * W)
+            * spinSum γ u₃).trace := by
+  rw [sum_normSq_current_mul_current h]
+  refine Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun β _ => ?_
+  have hg : ∀ μ : Fin 4, γ μ = (metricSign μ : ℂ) • slash γ (unitFour μ) := fun μ => by
+    rw [gamma_eq_smul_slash (γ := γ) μ, unitFour]
+  have hab : ((metricSign α * metricSign β : ℝ) : ℂ)
+      * ((metricSign α * metricSign β : ℝ) : ℂ) = 1 := by
+    rw [← ofReal_mul, mul_mul_mul_comm, metricSign_mul_self, metricSign_mul_self, one_mul,
+      ofReal_one]
+  rw [hV, hW, hg α, hg β]
+  simp only [Matrix.smul_mul, Matrix.mul_smul, trace_smul, smul_eq_mul, ofReal_mul] at hab ⊢
+  linear_combination ((metricSign α : ℂ) * metricSign β
+    * (slash γ (unitFour α) * V * spinSum γ u₂ * (slash γ (unitFour β) * V) * spinSum γ u₁).trace
+    * (slash γ (unitFour α) * W * spinSum γ u₄ * (slash γ (unitFour β) * W)
+        * spinSum γ u₃).trace) * hab
 
 end PhysicsMath.ParticlePhysics.DecaysAndCollisions

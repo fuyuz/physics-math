@@ -78,7 +78,8 @@ theorem sum_normSq_muonAmplitude (h : IsGammaFamily γ) (hcard : Fintype.card n 
     simp only [hS, Finset.mul_sum]
   have h2 : S = 256 * (minkowski P K' * minkowski K Q) := by
     apply ofReal_injective
-    rw [hS, sum_normSq_current_mul_current h]
+    rw [hS, sum_normSq_current_mul_current_unitFour h _ _ _ _ (diracAdjoint_gamma_chiral h)
+      (diracAdjoint_gamma_chiral h)]
     have eμ := spinSum_fourMomentum h hcard (by rfl) hμ
     have eν := spinSum_fourMomentum h hcard (by rfl) hν
     have ee := spinSum_fourMomentum h hcard (by rfl) he
@@ -87,29 +88,9 @@ theorem sum_normSq_muonAmplitude (h : IsGammaFamily γ) (hcard : Fintype.card n 
     rw [← hK] at eν
     rw [← hQ] at ee
     rw [← hK'] at ev
-    rw [← contract_chiral P K Q K']
+    rw [← contract_chiral P K Q K', eμ, eν, ee, ev]
     refine Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun β _ => ?_
-    have hm : ∀ ν : Fin 4, metricSign ν * metricSign ν = 1 := fun ν => by
-      fin_cases ν <;> simp [metricSign]
-    have key : ∀ c X Y : ℂ, c * c = 1 → c * (c * X) * (c * Y) = c * X * Y :=
-      fun c X Y hc => by linear_combination (c * X * Y) * hc
-    have hab : ((metricSign α * metricSign β : ℝ) : ℂ)
-        * ((metricSign α * metricSign β : ℝ) : ℂ) = 1 := by
-      rw [← ofReal_mul, mul_mul_mul_comm, hm, hm, one_mul, ofReal_one]
-    have hvertex : ∀ (x y : FourVector) (M M' : ℂ),
-        (γ α * (1 - gamma5 γ) * (slash γ x + M • 1) * diracAdjoint γ (γ β * (1 - gamma5 γ))
-          * (slash γ y + M' • 1)).trace
-        = ((metricSign α * metricSign β : ℝ) : ℂ)
-          * (slash γ (unitFour α) * (1 - gamma5 γ) * (slash γ x + M • 1)
-            * (slash γ (unitFour β) * (1 - gamma5 γ)) * (slash γ y + M' • 1)).trace := by
-      intro x y M M'
-      rw [diracAdjoint_gamma_chiral h, gamma_eq_smul_slash (γ := γ) α,
-        gamma_eq_smul_slash (γ := γ) β, unitFour, unitFour]
-      simp only [Matrix.smul_mul, Matrix.mul_smul, trace_smul, smul_eq_mul, ofReal_mul]
-      ring
-    rw [eμ, eν, ee, ev, hvertex, hvertex, trace_chiral_current h.toIsClifford hcard,
-      trace_chiral_current h.toIsClifford hcard]
-    exact key _ _ _ hab
+    rw [trace_chiral_current h.toIsClifford hcard, trace_chiral_current h.toIsClifford hcard]
   rw [h1, h2, minkowski_comm K Q]
   ring
 

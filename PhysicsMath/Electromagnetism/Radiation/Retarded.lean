@@ -71,7 +71,7 @@ theorem lorenzDivergence_retardedSolution (hJ : ContDiff ℝ 1 J) (hs : Spatiall
   have h1 : ∀ μ, metricSign μ * partialDeriv μ (fun y => retardedSolution J y μ) x
       = retardedPotential (partialDeriv μ fun y => J y μ) x := by
     intro μ
-    have hsq : metricSign μ * metricSign μ = 1 := by fin_cases μ <;> simp [metricSign]
+    have hsq := metricSign_mul_self μ
     have hd := contDiff_retardedPotential 1 (hJμ μ) (hsμ μ)
     have h : (fun y => retardedSolution J y μ)
         = fun y => metricSign μ * retardedPotential (fun w => J w μ) y := rfl
@@ -104,7 +104,7 @@ theorem solvesMaxwell_retardedSolution (hJ : ContDiff ℝ 2 J) (hs : SpatiallySu
       funext fun y => partialDeriv_const_mul _ (hφ.differentiable two_ne_zero y)
     rw [h, partialDeriv_const_mul _
       ((contDiff_partialDeriv (n := 1) hφ).differentiable one_ne_zero x)]
-  have hsq : metricSign ν * metricSign ν = 1 := by fin_cases ν <;> simp [metricSign]
+  have hsq := metricSign_mul_self ν
   have hwave := wave_retardedPotential hJν hsν x
   have hbox : dalembertian (fun y => retardedSolution J y ν) x = metricSign ν * J x ν := by
     rw [← hwave]

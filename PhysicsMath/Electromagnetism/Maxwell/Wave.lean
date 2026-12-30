@@ -42,7 +42,7 @@ theorem SolvesMaxwell.sum_metricSign_partialDeriv (h : SolvesMaxwell J A) (ν : 
     (x : FourVector) :
     ∑ κ, metricSign κ * partialDeriv κ (fun y => fieldStrength A y κ ν) x
       = metricSign ν * J x ν := by
-  have hsq : metricSign ν * metricSign ν = 1 := by fin_cases ν <;> simp [metricSign]
+  have hsq := metricSign_mul_self ν
   rw [← h.equation x ν, Finset.mul_sum]
   refine Finset.sum_congr rfl fun κ _ => ?_
   rw [partialDeriv_fieldStrengthUp h.contDiff]

@@ -149,7 +149,8 @@ theorem sum_normSq_muonAmplitude_polarized (h : IsGammaFamily γ) (hcard : Finty
     exact Finset.sum_congr rfl fun d _ => hg _
   have h2 : S = 128 * (minkowski P K' * minkowski K Q) := by
     apply ofReal_injective
-    rw [hS, sum_normSq_current_mul_current h]
+    rw [hS, sum_normSq_current_mul_current_unitFour h _ _ _ _ (diracAdjoint_gamma_chiral h)
+      (diracAdjoint_gamma_chiral h)]
     have eU : spinSum γ U = (2 : ℂ)⁻¹ • ((slash γ (fourMomentum M 0) + (M : ℂ) • 1)
         * (1 + gamma5 γ * slash γ (spinVector n))) := by
       rw [← vecMulVec_polarizedSpinor h hcard hM hn hu hu2 hspin, spinSum, Fin.sum_univ_two]
@@ -167,48 +168,24 @@ theorem sum_normSq_muonAmplitude_polarized (h : IsGammaFamily γ) (hcard : Finty
     rw [htot, ← contract_chiral P K Q K']
     simp only [Finset.mul_sum]
     refine Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun β _ => ?_
-    have hm' : ∀ ν : Fin 4, metricSign ν * metricSign ν = 1 := fun ν => by
-      fin_cases ν <;> simp [metricSign]
-    have key : ∀ c X Y : ℂ, c * c = 1 → c * (c * (2⁻¹ * X)) * (c * Y) = 2⁻¹ * (c * X * Y) :=
-      fun c X Y hc => by linear_combination (c * X * Y * 2⁻¹) * hc
-    have hab : ((metricSign α * metricSign β : ℝ) : ℂ)
-        * ((metricSign α * metricSign β : ℝ) : ℂ) = 1 := by
-      rw [← ofReal_mul, mul_mul_mul_comm, hm', hm', one_mul, ofReal_one]
-    have hvert : ∀ (μ : Fin 4), γ μ * (1 - gamma5 γ)
-        = (metricSign μ : ℂ) • (slash γ (unitFour μ) * (1 - gamma5 γ)) := fun μ => by
-      rw [gamma_eq_smul_slash (γ := γ) μ, Matrix.smul_mul, unitFour]
-    have e1 : (γ α * (1 - gamma5 γ) * spinSum γ U * diracAdjoint γ (γ β * (1 - gamma5 γ))
-          * spinSum γ (uν)).trace
-        = ((metricSign α * metricSign β : ℝ) : ℂ) * (2⁻¹
-          * (slash γ (unitFour α) * (1 - gamma5 γ) * (slash γ P + ((0 : ℝ) : ℂ) • 1)
-            * (slash γ (unitFour β) * (1 - gamma5 γ))
-            * (slash γ K + ((0 : ℝ) : ℂ) • 1)).trace) := by
-      have h3 := chiral_polarized h n M (unitFour β)
-      rw [← hP] at h3
-      have h4 : slash γ (unitFour α) * (1 - gamma5 γ)
-            * ((slash γ (fourMomentum M 0) + (M : ℂ) • 1)
-              * (1 + gamma5 γ * slash γ (spinVector n)))
-            * (slash γ (unitFour β) * (1 - gamma5 γ))
-          = slash γ (unitFour α) * (1 - gamma5 γ) * slash γ P
-            * (slash γ (unitFour β) * (1 - gamma5 γ)) := by
-        have h5 := congrArg (fun X => slash γ (unitFour α) * X) h3
-        simpa only [Matrix.mul_assoc] using h5
-      rw [diracAdjoint_gamma_chiral h, eU, eν, hvert, hvert]
-      simp only [Matrix.smul_mul, Matrix.mul_smul, trace_smul, smul_eq_mul, ofReal_zero,
-        zero_smul, add_zero]
-      rw [h4, ofReal_mul]
-      ring
-    have e2 : (γ α * (1 - gamma5 γ) * spinSum γ v * diracAdjoint γ (γ β * (1 - gamma5 γ))
-          * spinSum γ ue).trace
-        = ((metricSign α * metricSign β : ℝ) : ℂ)
-          * (slash γ (unitFour α) * (1 - gamma5 γ) * (slash γ K' + ((0 : ℝ) : ℂ) • 1)
-            * (slash γ (unitFour β) * (1 - gamma5 γ)) * (slash γ Q + (me : ℂ) • 1)).trace := by
-      rw [diracAdjoint_gamma_chiral h, ev, ee, hvert, hvert]
-      simp only [Matrix.smul_mul, Matrix.mul_smul, trace_smul, smul_eq_mul, ofReal_mul]
-      ring
-    rw [e1, e2, trace_chiral_current h.toIsClifford hcard,
-      trace_chiral_current h.toIsClifford hcard]
-    exact key _ _ _ hab
+    have h3 := chiral_polarized h n M (unitFour β)
+    rw [← hP] at h3
+    have h4 : slash γ (unitFour α) * (1 - gamma5 γ)
+          * ((slash γ (fourMomentum M 0) + (M : ℂ) • 1)
+            * (1 + gamma5 γ * slash γ (spinVector n)))
+          * (slash γ (unitFour β) * (1 - gamma5 γ))
+        = slash γ (unitFour α) * (1 - gamma5 γ) * slash γ P
+          * (slash γ (unitFour β) * (1 - gamma5 γ)) := by
+      have h5 := congrArg (fun X => slash γ (unitFour α) * X) h3
+      simpa only [Matrix.mul_assoc] using h5
+    rw [eU, eν, ev, ee]
+    simp only [Matrix.smul_mul, Matrix.mul_smul, trace_smul, smul_eq_mul, ofReal_zero, zero_smul,
+      add_zero]
+    have tc := fun a b p k => trace_chiral_current h.toIsClifford hcard a b p k 0 0
+    have tc' := fun a b p k (M' : ℂ) => trace_chiral_current h.toIsClifford hcard a b p k 0 M'
+    simp only [zero_smul, add_zero] at tc tc'
+    rw [h4, tc, tc']
+    ring
   rw [h1, h2, minkowski_comm K Q]
   ring
 

@@ -66,10 +66,9 @@ theorem minkowski_unitFour (a : FourVector) (μ : Fin 4) :
     rw [unitFour, Pi.single_eq_of_ne hν, mul_zero]) (by simp), unitFour, Pi.single_eq_same,
     mul_one]
 
-private theorem metricSign_mul_self (μ : Fin 4) :
+private theorem ofReal_metricSign_mul_self (μ : Fin 4) :
     (metricSign μ : ℂ) * metricSign μ = 1 := by
-  rw [← ofReal_mul, show metricSign μ * metricSign μ = 1 by
-    fin_cases μ <;> simp [metricSign], ofReal_one]
+  rw [← ofReal_mul, metricSign_mul_self μ, ofReal_one]
 
 /-- `γ^μ γ_μ = 4`. -/
 theorem gammaContract_one (h : IsClifford γ) : gammaContract γ 1 = (4 : ℂ) • 1 := by
@@ -77,7 +76,7 @@ theorem gammaContract_one (h : IsClifford γ) : gammaContract γ 1 = (4 : ℂ) �
       = 1 := by
     intro μ
     rw [Matrix.mul_one, h.slash_mul_self, minkowski_unitFour, unitFour, Pi.single_eq_same,
-      mul_one, smul_smul, metricSign_mul_self, one_smul]
+      mul_one, smul_smul, ofReal_metricSign_mul_self, one_smul]
   rw [gammaContract, Finset.sum_congr rfl fun μ _ => h1 μ, Finset.sum_const, Finset.card_univ,
     Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℂ, Nat.cast_ofNat]
 
@@ -101,7 +100,7 @@ theorem gammaContract_slash_mul (h : IsClifford γ) (a : FourVector) (X : Matrix
     · rw [smul_smul]
       congr 1
       push_cast
-      linear_combination (2 * (a μ : ℂ)) * metricSign_mul_self μ
+      linear_combination (2 * (a μ : ℂ)) * ofReal_metricSign_mul_self μ
     · simp only [Matrix.mul_assoc]
   rw [gammaContract, Finset.sum_congr rfl fun μ _ => h1 μ, Finset.sum_sub_distrib,
     ← Finset.smul_sum, ← Matrix.mul_sum, gammaContract]

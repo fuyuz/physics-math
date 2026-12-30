@@ -90,8 +90,7 @@ private theorem sum_normSq_exchange (h : IsGammaFamily γ) (hcard : Fintype.card
   have hg : ∀ μ : Fin 4, γ μ = (metricSign μ : ℂ) • slash γ (unitFour μ) := fun μ => by
     rw [gamma_eq_smul_slash (γ := γ) μ, unitFour]
   have hm : ∀ ν : Fin 4, (metricSign ν : ℂ) * metricSign ν = 1 := fun ν => by
-    rw [← ofReal_mul, show metricSign ν * metricSign ν = 1 by
-      fin_cases ν <;> simp [metricSign], ofReal_one]
+    rw [← ofReal_mul, metricSign_mul_self ν, ofReal_one]
   have tr : ∀ x y : FourVector, (γ α * slash γ x * γ β * slash γ y).trace
       = ((metricSign α * metricSign β : ℝ) : ℂ)
         * ((4 * (minkowski (unitFour α) x * minkowski (unitFour β) y
@@ -123,8 +122,7 @@ private theorem contract_interference (h : IsClifford γ) (hcard : Fintype.card 
   have hg : ∀ μ : Fin 4, γ μ = (metricSign μ : ℂ) • slash γ (unitFour μ) := fun μ => by
     rw [gamma_eq_smul_slash (γ := γ) μ, unitFour]
   have hm : ∀ ν : Fin 4, (metricSign ν : ℂ) * metricSign ν = 1 := fun ν => by
-    rw [← ofReal_mul, show metricSign ν * metricSign ν = 1 by
-      fin_cases ν <;> simp [metricSign], ofReal_one]
+    rw [← ofReal_mul, metricSign_mul_self ν, ofReal_one]
   have h1 : ∀ α β : Fin 4, ((metricSign α * metricSign β : ℝ) : ℂ)
         * (γ β * slash γ c * γ α * slash γ a * (γ β * slash γ d * γ α) * slash γ b).trace
       = (metricSign β : ℂ) * (slash γ (unitFour β) * slash γ c

@@ -86,8 +86,7 @@ theorem sum_sq_transverse (hk : k ≠ 0) (hkk : minkowski k k = 0) (h11 : minkow
     (h22 : minkowski ε₂ ε₂ = -1) (h12 : minkowski ε₁ ε₂ = 0) (h1 : minkowski ε₁ k = 0)
     (h2 : minkowski ε₂ k = 0) (A : FourVector →ₗ[ℝ] ℂ) (hA : A k = 0) :
     normSq (A ε₁) + normSq (A ε₂) = -∑ μ, metricSign μ * normSq (A (Pi.single μ 1)) := by
-  have hm : ∀ μ, metricSign μ * metricSign μ = 1 := fun μ => by
-    fin_cases μ <;> simp [metricSign]
+  have hm := metricSign_mul_self
   -- a real linear form is the product with a four-vector
   have key : ∀ B : FourVector →ₗ[ℝ] ℝ, B k = 0 →
       B ε₁ ^ 2 + B ε₂ ^ 2 = -∑ μ, metricSign μ * B (Pi.single μ 1) ^ 2 := by

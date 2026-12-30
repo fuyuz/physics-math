@@ -172,38 +172,13 @@ theorem sum_normSq_neutralAmplitude (h : IsGammaFamily γ) (hcard : Fintype.card
       simp only [hS, Finset.mul_sum]
     have h2 : S = 256 * (minkowski P Q * minkowski K K') := by
       apply ofReal_injective
-      rw [hS, sum_normSq_current_mul_current h, ← contract_chiral P K K' Q]
+      rw [hS, sum_normSq_current_mul_current_unitFour h _ _ _ _ (diracAdjoint_gamma_chiral h)
+        (diracAdjoint_gamma_antichiral h), ← contract_chiral P K K' Q]
       refine Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun β _ => ?_
-      have hm : ∀ ν : Fin 4, metricSign ν * metricSign ν = 1 := fun ν => by
-        fin_cases ν <;> simp [metricSign]
-      have key : ∀ c X Y : ℂ, c * c = 1 → c * (c * X) * (c * Y) = c * X * Y :=
-        fun c X Y hc => by linear_combination (c * X * Y) * hc
-      have hab : ((metricSign α * metricSign β : ℝ) : ℂ)
-          * ((metricSign α * metricSign β : ℝ) : ℂ) = 1 := by
-        rw [← ofReal_mul, mul_mul_mul_comm, hm, hm, one_mul, ofReal_one]
-      have hg : ∀ μ : Fin 4, γ μ = (metricSign μ : ℂ) • slash γ (unitFour μ) := fun μ => by
-        rw [gamma_eq_smul_slash (γ := γ) μ, unitFour]
-      have e1 : (γ α * (1 - gamma5 γ) * spinSum γ uν * diracAdjoint γ (γ β * (1 - gamma5 γ))
-            * spinSum γ uν').trace
-          = ((metricSign α * metricSign β : ℝ) : ℂ)
-            * (slash γ (unitFour α) * (1 - gamma5 γ) * (slash γ P + (0 : ℂ) • 1)
-              * (slash γ (unitFour β) * (1 - gamma5 γ)) * (slash γ K + (0 : ℂ) • 1)).trace := by
-        rw [diracAdjoint_gamma_chiral h, eν, eν', hg α, hg β]
-        simp only [Matrix.smul_mul, Matrix.mul_smul, trace_smul, smul_eq_mul, ofReal_mul,
-          zero_smul, add_zero]
-        ring
-      have e2 : (γ α * (1 + gamma5 γ) * spinSum γ ue * diracAdjoint γ (γ β * (1 + gamma5 γ))
-            * spinSum γ ue').trace
-          = ((metricSign α * metricSign β : ℝ) : ℂ)
-            * (slash γ (unitFour α) * (1 - gamma5 γ) * (slash γ Q + (0 : ℂ) • 1)
-              * (slash γ (unitFour β) * (1 - gamma5 γ)) * (slash γ K' + (0 : ℂ) • 1)).trace := by
-        rw [diracAdjoint_gamma_antichiral h,
-          ← trace_antichiral_current h.toIsClifford hcard, ee, ee', hg α, hg β]
-        simp only [Matrix.smul_mul, Matrix.mul_smul, trace_smul, smul_eq_mul, ofReal_mul]
-        ring
-      rw [e1, e2, trace_chiral_current h.toIsClifford hcard,
-        trace_chiral_current h.toIsClifford hcard]
-      exact key _ _ _ hab
+      have tc := fun a b p k => trace_chiral_current h.toIsClifford hcard a b p k 0 0
+      have ta := trace_antichiral_current h.toIsClifford hcard
+      simp only [zero_smul, add_zero] at tc ta
+      rw [eν, eν', ee, ee', ta, tc, tc]
     rw [h1, h2]
     ring
   -- the two parts do not interfere

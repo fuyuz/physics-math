@@ -89,7 +89,11 @@ theorem photonSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) (g �
   have h2 : S = 32 * (minkowski a c * minkowski b d + minkowski a d * minkowski b c
       + μ ^ 2 * minkowski a b) := by
     apply ofReal_injective
-    rw [hS, sum_normSq_current_mul_current h]
+    have hV : ∀ β, diracAdjoint γ (γ β * 1) = γ β * 1 := fun β => by
+      rw [Matrix.mul_one, diracAdjoint_gamma h]
+    have h3 := sum_normSq_current_mul_current_unitFour h (fun i => vb i) ua (uc p) (vd q) hV hV
+    simp only [Matrix.mul_one] at h3
+    rw [hS, h3]
     have ea := spinSum_fourMomentum h hcard (by rfl) hua
     have eb := spinSum_fourMomentum h hcard (by rfl) hvb
     have ec := spinSum_fourMomentum h hcard (by rfl) (huc p)
@@ -98,34 +102,10 @@ theorem photonSquare_eq (h : IsGammaFamily γ) (hcard : Fintype.card n = 4) (g �
     rw [← hb] at eb
     rw [← hc] at ec
     rw [← hd] at ed
-    rw [← contract_vector a b c d μ]
+    rw [← contract_vector a b c d μ, ea, eb, ec, ed]
     refine Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun β _ => ?_
-    have hm : ∀ ν : Fin 4, metricSign ν * metricSign ν = 1 := fun ν => by
-      fin_cases ν <;> simp [metricSign]
-    have key : ∀ c X Y : ℂ, c * c = 1 → c * (c * X) * (c * Y) = c * X * Y :=
-      fun c X Y hc => by linear_combination (c * X * Y) * hc
-    have hab : ((metricSign α * metricSign β : ℝ) : ℂ)
-        * ((metricSign α * metricSign β : ℝ) : ℂ) = 1 := by
-      rw [← ofReal_mul, mul_mul_mul_comm, hm, hm, one_mul, ofReal_one]
-    have e1 : (γ α * spinSum γ ua * diracAdjoint γ (γ β) * spinSum γ vb).trace
-        = ((metricSign α * metricSign β : ℝ) : ℂ)
-          * (slash γ (unitFour α) * (slash γ a + ((0 : ℝ) : ℂ) • 1) * slash γ (unitFour β)
-            * (slash γ b + ((0 : ℝ) : ℂ) • 1)).trace := by
-      rw [diracAdjoint_gamma h, ea, eb, gamma_eq_smul_slash (γ := γ) α,
-        gamma_eq_smul_slash (γ := γ) β, unitFour, unitFour]
-      simp only [Matrix.smul_mul, Matrix.mul_smul, trace_smul, smul_eq_mul, ofReal_mul]
-      ring
-    have e2 : (γ α * spinSum γ (vd q) * diracAdjoint γ (γ β) * spinSum γ (uc p)).trace
-        = ((metricSign α * metricSign β : ℝ) : ℂ)
-          * (slash γ (unitFour α) * (slash γ d + (-(μ : ℂ)) • 1) * slash γ (unitFour β)
-            * (slash γ c + (μ : ℂ) • 1)).trace := by
-      rw [diracAdjoint_gamma h, ec, ed, gamma_eq_smul_slash (γ := γ) α,
-        gamma_eq_smul_slash (γ := γ) β, unitFour, unitFour, ofReal_neg]
-      simp only [Matrix.smul_mul, Matrix.mul_smul, trace_smul, smul_eq_mul, ofReal_mul]
-      ring
-    rw [e1, e2, trace_vector_current h.toIsClifford hcard,
+    rw [ofReal_neg, trace_vector_current h.toIsClifford hcard,
       trace_vector_current h.toIsClifford hcard, ofReal_zero, mul_zero, zero_mul, add_zero]
-    exact key _ _ _ hab
   rw [h1, h2]
   ring
 
