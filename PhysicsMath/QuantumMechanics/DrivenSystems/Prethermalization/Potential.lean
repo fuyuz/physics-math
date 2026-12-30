@@ -111,9 +111,6 @@ theorem HasStrength.mono (h : Φ.HasStrength κ c) (hκ : κ' ≤ κ) (hc : c �
   exact mul_le_mul_of_nonneg_right
     (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right hκ (Nat.cast_nonneg _))) (norm_nonneg _)
 
-theorem HasStrength.zero (hc : 0 ≤ c) : (0 : LocalPotential Q).HasStrength κ c := fun x => by
-  simpa using hc
-
 theorem HasStrength.add (h : Φ.HasStrength κ c) (h' : Ψ.HasStrength κ c') :
     (Φ + Ψ).HasStrength κ (c + c') := fun x => by
   refine le_trans ?_ (add_le_add (h x) (h' x))

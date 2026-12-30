@@ -9,7 +9,7 @@ public import PhysicsMath.QuantumMechanics.DrivenSystems.Prethermalization.Heati
 /-!
 # A ring of spins in an oscillating field
 
-A ring of `L ≥ 2` spins one half with
+A ring of `L ≥ 1` spins one half with
 
   `H t = -g ∑_x σᶻ_x σᶻ_(x+1) - b cos(2π t / T) ∑_x σˣ_x`.
 
@@ -71,19 +71,17 @@ noncomputable def ringField (b : ℝ) : LocalPotential (fun _ : ZMod L => Fin 2)
   ofTerms (fun x : ZMod L => {x}) (fun x => (-b : ℂ) • ringSpin 1 x)
     (fun x => (isSupportedOn_onSite x _).smul _) (fun x => singleton_nonempty x)
 
-variable [Fact (1 < L)]
-
 theorem isHermitian_ringBonds (g : ℝ) : (ringBonds (L := L) g).IsHermitian := by
   refine isHermitian_ofTerms fun x => ?_
-  have hne : x ≠ x + 1 := by simp
-  have hc : Commute (ringSpin 2 x) (ringSpin 2 (x + 1)) :=
-    (isSupportedOn_onSite x _).commute (isSupportedOn_onSite (x + 1) _)
-      (disjoint_singleton.2 hne)
+  have hc : Commute (ringSpin 2 x) (ringSpin 2 (x + 1)) := by
+    by_cases hx : x = x + 1
+    · rw [← hx]
+    exact (isSupportedOn_onSite x _).commute (isSupportedOn_onSite (x + 1) _)
+      (disjoint_singleton.2 hx)
   have h := (isSelfAdjoint_ringSpin 2 x).commute_iff (isSelfAdjoint_ringSpin 2 (x + 1))
   refine IsSelfAdjoint.smul ?_ (h.1 hc)
   rw [IsSelfAdjoint, star_neg, Complex.star_def, Complex.conj_ofReal]
 
-omit [Fact (1 < L)] in
 theorem isHermitian_ringField (b : ℝ) : (ringField (L := L) b).IsHermitian := by
   refine isHermitian_ofTerms fun x => IsSelfAdjoint.smul ?_ (isSelfAdjoint_ringSpin 1 x)
   rw [IsSelfAdjoint, star_neg, Complex.star_def, Complex.conj_ofReal]
@@ -104,7 +102,6 @@ theorem isDrive_ringDrive (g b : ℝ) {T : ℝ} (hT : T ≠ 0) :
     intervalIntegral.integral_comp_mul_left _ hc, mul_zero, e, integral_cos, Real.sin_two_pi,
     Real.sin_zero, sub_zero, smul_zero, zero_smul]
 
-omit [Fact (1 < L)] in
 /-- `‖D‖₁ ≤ 2 e² |g|`: every site lies on two bonds. -/
 theorem hasStrength_ringBonds (g : ℝ) :
     (ringBonds (L := L) g).HasStrength 1 (2 * (Real.exp 2 * |g|)) := by
@@ -128,7 +125,6 @@ theorem hasStrength_ringBonds (g : ℝ) :
     exact mul_le_mul_of_nonneg_right
       (by exact_mod_cast (card_le_card hsub).trans card_le_two) (by positivity)
 
-omit [Fact (1 < L)] in
 /-- `‖field‖₁ ≤ e |b|`. -/
 theorem hasStrength_ringField (b : ℝ) :
     (ringField (L := L) b).HasStrength 1 (Real.exp 1 * |b|) := by

@@ -280,19 +280,9 @@ theorem norm_kicked_sub_le (hT : 0 < T) {N : ℕ} {U : ℝ → Op Q} (hU0 : U 0 
     change P t * I • (Hs : Op Q) * W t + P t * (-I) • (((Hs : Op Q) + total (Vn t)) * W t) = _
     simp only [mul_smul_comm, smul_mul_assoc, neg_smul, mul_neg, add_mul, mul_add, smul_add,
       mul_assoc, add_neg_cancel_left]
-  have hWu : ∀ t, W t ∈ unitary (Op Q) := fun t =>
-    mul_mem (mul_mem (Unitary.star_mem (hframe.mem_unitary t)) (by
-      have hUd : ∀ s, HasDerivAt (fun s => star (U s) * U s) 0 s := by
-        intro s
-        have hs : star (total (D + V s)) = total (D + V s) :=
-          (h.static_hermitian.add (h.drive_hermitian s)).isSelfAdjoint_total.star_eq
-        refine ((hU s).star.mul (hU s)).congr_deriv ?_
-        rw [star_smul, star_mul, hs, star_neg, Complex.star_def, Complex.conj_I, neg_neg,
-          smul_mul_assoc, mul_smul_comm, neg_smul, mul_assoc, add_neg_cancel]
-      have h1 := is_const_of_deriv_eq_zero (fun s => (hUd s).differentiableAt)
-        (fun s => (hUd s).deriv) t 0
-      simp only [hU0, mul_one, star_one] at h1
-      exact Unitary.mem_iff.2 ⟨h1, mul_eq_one_comm.1 h1⟩)) hY0u
+  have hWu : ∀ t, W t ∈ unitary (Op Q) :=
+    mem_unitary_of_hasDerivAt (fun t => Hs.2.add
+      (hstage.drive_hermitian t).isSelfAdjoint_total) hW0 hWd
   have hw0 : 0 ≤ w := (norm_nonneg _).trans (hw 0)
   have hD1 : ‖W (T / 2) - P (-(T / 2))‖ ≤ w * (T / 2) := by
     have h1 := norm_image_sub_le_of_norm_deriv_le_segment' (C := w)

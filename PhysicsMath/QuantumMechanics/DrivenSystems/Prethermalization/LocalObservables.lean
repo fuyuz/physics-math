@@ -231,22 +231,14 @@ theorem norm_observable_sub_le (hT : 0 < T) (hJ : 0 ≤ J) (hκ : 0 < κ₀) (hN
     intro t
     refine (hframe.hasDerivAt_mul hU t).congr_deriv ?_
     rw [hHs, map_add]
-  have hY0 : Y 0 = 1 := rotationFrame_zero _
+  have hY0 : Y 0 = 1 := rotationFrame_zero _ _ _ _
   have hW0 : W 0 = 1 := by simp [hW, hY0, hU0]
   have hH : ∀ t, star ((Hs : Op Q) + total (Vn t)) = (Hs : Op Q) + total (Vn t) := fun t => by
     rw [star_add, selfAdjoint.star_val_eq,
       (hstage.drive_hermitian t).isSelfAdjoint_total.star_eq]
-  have hWu : ∀ t, W t ∈ unitary (Op Q) := by
-    intro t
-    have hd : ∀ r, HasDerivAt (fun r => star (W r) * W r) 0 r := by
-      intro r
-      refine ((hWd r).star.mul (hWd r)).congr_deriv ?_
-      rw [star_smul, star_mul, hH, star_neg, Complex.star_def, Complex.conj_I, neg_neg,
-        smul_mul_assoc, mul_smul_comm, neg_smul, mul_assoc, add_neg_cancel]
-    have h3 := is_const_of_deriv_eq_zero (fun r => (hd r).differentiableAt)
-      (fun r => (hd r).deriv) t 0
-    simp only [hW0, mul_one, star_one] at h3
-    exact Unitary.mem_iff.2 ⟨h3, mul_eq_one_comm.1 h3⟩
+  have hWu : ∀ t, W t ∈ unitary (Op Q) :=
+    mem_unitary_of_hasDerivAt (fun t => Hs.2.add
+      (hstage.drive_hermitian t).isSelfAdjoint_total) hW0 hWd
   set t : ℝ := m * T with ht
   have ht0 : 0 ≤ t := mul_nonneg m.cast_nonneg hT.le
   have hUW : U t = W t := by

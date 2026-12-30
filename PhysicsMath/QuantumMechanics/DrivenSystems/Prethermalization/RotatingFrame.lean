@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Star
+public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
@@ -32,8 +33,9 @@ describe the system.
 - `rotationStep centred T`: `(D, V) ↦ (D + ⟨W⟩, W - ⟨W⟩)`, and `frameUnitary`: `Y`
 
 ## Main results
+- `mem_unitary_of_hasDerivAt`: solutions of the Schrödinger equation are unitary
 - `IsDrive.isFrame_rotationStep`: **the Hamiltonian in the rotating frame**
-- `IsDrive.rotationStep`: the new pair is again a drive
+- `IsDrive.isDrive_rotationStep`: the new pair is again a drive
 - `IsDrive.hasStrength_rotatedPart`: **the bound of `W`**
 
 ## References
@@ -88,6 +90,21 @@ theorem IsFrame.hasDerivAt_mul {H H' Y U : ℝ → Op Q} (h : IsFrame H H' Y)
     HasDerivAt (fun s => star (Y s) * U s) ((-I) • (H' t * (star (Y t) * U t))) t := by
   refine ((h.hasDerivAt t).mul (hU t)).congr_deriv ?_
   simp only [smul_mul_assoc, mul_smul_comm, ← smul_add, sub_mul, mul_assoc, sub_add_cancel]
+
+/-- **The evolution is unitary**: a solution of `U' = -i H U`, `U 0 = 1`, with self-adjoint
+`H t`. -/
+theorem mem_unitary_of_hasDerivAt {H U : ℝ → Op Q} (hH : ∀ t, IsSelfAdjoint (H t))
+    (hU0 : U 0 = 1) (hU : ∀ t, HasDerivAt U ((-I) • (H t * U t)) t) (t : ℝ) :
+    U t ∈ unitary (Op Q) := by
+  have hd : ∀ s, HasDerivAt (fun s => star (U s) * U s) 0 s := by
+    intro s
+    refine ((hU s).star.mul (hU s)).congr_deriv ?_
+    rw [star_smul, star_mul, (hH s).star_eq, star_neg, Complex.star_def, conj_I, neg_neg,
+      smul_mul_assoc, mul_smul_comm, neg_smul, mul_assoc, add_neg_cancel]
+  have h := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv)
+    t 0
+  simp only [hU0, mul_one, star_one] at h
+  exact Unitary.mem_iff.2 ⟨h, mul_eq_one_comm.1 h⟩
 
 /-! ### The data of a driven system -/
 
@@ -276,7 +293,7 @@ theorem isHermitian_rotatedPart (t : ℝ) : (rotatedPart centred T D V t).IsHerm
   exact intervalIntegral.integral_congr fun s _ => hexp s _ (h.drive_hermitian t)
 
 /-- The new pair is again a static potential and a drive with mean zero. -/
-theorem rotationStep (hT : T ≠ 0) :
+theorem isDrive_rotationStep (hT : T ≠ 0) :
     IsDrive T (rotationStep centred T (D, V)).1 (rotationStep centred T (D, V)).2 := by
   have hc := h.continuous_rotatedPart centred
   have havg : (periodAverage T (rotatedPart centred T D V)).IsHermitian :=

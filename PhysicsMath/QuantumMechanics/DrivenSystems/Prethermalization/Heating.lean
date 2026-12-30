@@ -181,7 +181,7 @@ theorem norm_effective_change_le_of_solution {U : ℝ → Op Q} (hU0 : U 0 = 1)
     (h.isFrame_rotationStage false hT.ne' (N + 1)).hasDerivAt_mul hU t
   have hH : ∀ t, star (H' t) = H' t := fun t =>
     (hstage.static_hermitian.add (hstage.drive_hermitian t)).isSelfAdjoint_total.star_eq
-  have hY0 : Y 0 = 1 := rotationFrame_zero _
+  have hY0 : Y 0 = 1 := rotationFrame_zero _ _ _ _
   have hW0 : W 0 = 1 := by simp [hW, hY0, hU0]
   -- the derivative of `W† E W`
   have hder : ∀ (E : Op Q) t, HasDerivAt (fun s => star (W s) * E * W s)
@@ -191,15 +191,8 @@ theorem norm_effective_change_le_of_solution {U : ℝ → Op Q} (hU0 : U 0 = 1)
     rw [star_smul, star_mul, hH, star_neg, Complex.star_def, Complex.conj_I, neg_neg, adOp_apply]
     simp only [smul_mul_assoc, mul_smul_comm, neg_smul, mul_neg, mul_assoc, sub_eq_add_neg,
       add_mul, mul_add, smul_add, neg_mul, smul_neg]
-  have hunit : ∀ t, star (W t) * W t = 1 := by
-    intro t
-    have hd : ∀ s, HasDerivAt (fun s => star (W s) * W s) 0 s := fun s => by
-      simpa using hder 1 s
-    have := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv)
-      t 0
-    simpa [hW0] using this
-  have hWu : ∀ t, W t ∈ unitary (Op Q) := fun t =>
-    Unitary.mem_iff.2 ⟨hunit t, mul_eq_one_comm.1 (hunit t)⟩
+  have hWu : ∀ t, W t ∈ unitary (Op Q) :=
+    mem_unitary_of_hasDerivAt (fun t => hH t) hW0 hWd
   have hbound : ∀ t, ‖I • (star (W t) * adOp (H' t) Dn.total * W t)‖
       ≤ Fintype.card Λ * (3 * (J ^ 2 / κ₀) * (1 / 2) ^ N) := by
     intro t
