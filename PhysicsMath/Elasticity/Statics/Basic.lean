@@ -3,11 +3,12 @@ module
 public import PhysicsMath.Elasticity.Linear.StationaryAction
 
 /-!
-# Equilibrium at a point
+# The equations of an elastic body at a point
 
-A body with a defect, a hole or a load at a point satisfies the equations of equilibrium only away
-from the singularity. This file states the library's equation of Navier and Cauchy, without
-acceleration and body force, at a single event, and connects it with `SolvesNavierCauchy`.
+A body with a surface, a defect, a hole or a load at a point satisfies the equations only inside the
+body and away from the singularity. This file states the library's equation of Navier and Cauchy
+without body force, with and without acceleration, at a single event, and connects it with
+`SolvesNavierCauchy`.
 
 ## Physical assumptions
 - The equation of Navier and Cauchy `SolvesNavierCauchy` (it follows from stationary action,
@@ -15,6 +16,7 @@ acceleration and body force, at a single event, and connects it with `SolvesNavi
 
 ## Main definitions
 - `IsEquilibriumAt lam mu u x`
+- `IsSolutionAt ρ lam mu u x`: the equation of motion at one event
 - `static U`: the displacement that does not depend on the time
 
 ## Main results
@@ -82,5 +84,23 @@ theorem partialDeriv_zero_static {U : (Fin 3 → ℝ) → Fin 3 → ℝ} (hU : C
     rw [hconst] at hline
     exact hline.unique (hasDerivAt_const 0 _)
   simp [funext h]
+
+/-- The displacement `u` satisfies the **equation of motion at the event** `x`, without body
+force: `ρ ∂_t² u_i = (lam + mu) ∂_i (div u) + mu Δu_i`. It is the equation of `SolvesNavierCauchy`
+at one event, for bodies with boundaries or defects. -/
+structure IsSolutionAt (ρ lam mu : ℝ) (u : VectorField) (x : Event) : Prop where
+  contDiffAt : ContDiffAt ℝ 2 u x
+  /-- Mass times acceleration is the force of the stresses, per volume. -/
+  eq : ∀ i, ρ * partialDeriv 0 (partialDeriv 0 fun y => u y i) x
+    = (lam + mu) * partialDeriv i.succ (spatialDiv u) x + mu * spatialLaplacian (fun y => u y i) x
+
+/-- A solution of the equation of motion without body force is a solution at every event. -/
+theorem solvesNavierCauchy_iff_forall_isSolutionAt (hu : ContDiff ℝ 2 u) :
+    SolvesNavierCauchy ρ lam mu 0 u ↔ ∀ x, IsSolutionAt ρ lam mu u x := by
+  constructor
+  · intro h x
+    exact ⟨hu.contDiffAt, fun i => by simpa using h.eq x i⟩
+  · intro h
+    exact ⟨hu, fun x i => by simpa using (h x).eq i⟩
 
 end PhysicsMath.Elasticity.Statics
