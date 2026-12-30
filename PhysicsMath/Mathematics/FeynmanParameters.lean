@@ -20,6 +20,7 @@ mathematics; no physical assumption is used.
 
 ## Main results
 - `setIntegral_unitTriangle`: the integral over the triangle as an iterated integral
+- `integrableOn_inv_one_sub_unitTriangle`: `1/(1-z)` is integrable over the triangle
 - `inv_mul_mul_eq_integral_triangle`:
   `1/(abc) = 2 ∫₀¹ dz ∫₀^{1-z} dy ((1-y-z) a + y b + z c)⁻³` for `a`, `b`, `c` in the upper half
   plane
@@ -91,6 +92,66 @@ theorem setIntegral_unitTriangle {E : Type*} [NormedAddCommGroup E] [NormedSpace
   simp only [hsection]
   rw [integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
     intervalIntegral.integral_of_le zero_le_one]
+
+/-- `1/(1 - z)` is integrable over the triangle, since the section at `z` has the length
+`1 - z`. -/
+theorem integrableOn_inv_one_sub_unitTriangle :
+    IntegrableOn (fun p : ℝ × ℝ => (1 - p.2)⁻¹) unitTriangle := by
+  set g : ℝ × ℝ → ℝ := unitTriangle.indicator fun p => (1 - p.2)⁻¹ with hg
+  have hmeas : Measurable g :=
+    Measurable.indicator (by fun_prop) measurableSet_unitTriangle
+  have hsec : ∀ z : ℝ, (fun y => g (y, z))
+      = (Icc (0 : ℝ) 1).indicator (fun _ => (Icc (0 : ℝ) (1 - z)).indicator
+        (fun _ => (1 - z)⁻¹) (0 : ℝ)) z • (fun _ => 0) + fun y =>
+          (Icc (0 : ℝ) 1).indicator (fun _ => (1 : ℝ)) z
+            * (Icc (0 : ℝ) (1 - z)).indicator (fun _ => (1 - z)⁻¹) y := by
+    intro z
+    funext y
+    have hmem : (y, z) ∈ unitTriangle ↔ z ∈ Icc (0 : ℝ) 1 ∧ y ∈ Icc (0 : ℝ) (1 - z) := by
+      simp only [unitTriangle, mem_ofPred_eq, mem_Icc]
+      constructor
+      · rintro ⟨h1, h2, h3⟩
+        exact ⟨⟨h2, by linarith⟩, h1, by linarith⟩
+      · rintro ⟨⟨h2, _⟩, h1, h3⟩
+        exact ⟨h1, h2, by linarith⟩
+    simp only [Pi.add_apply, Pi.smul_apply, smul_zero, zero_add, hg]
+    by_cases hz : z ∈ Icc (0 : ℝ) 1
+    · by_cases hy : y ∈ Icc (0 : ℝ) (1 - z)
+      · rw [indicator_of_mem (hmem.2 ⟨hz, hy⟩), indicator_of_mem hz, indicator_of_mem hy,
+          one_mul]
+      · rw [indicator_of_notMem (fun h => hy (hmem.1 h).2), indicator_of_notMem hy, mul_zero]
+    · rw [indicator_of_notMem (fun h => hz (hmem.1 h).1), indicator_of_notMem hz, zero_mul]
+  have hsec' : ∀ z : ℝ, (fun y => g (y, z)) = fun y =>
+      (Icc (0 : ℝ) 1).indicator (fun _ => (1 : ℝ)) z
+        * (Icc (0 : ℝ) (1 - z)).indicator (fun _ => (1 - z)⁻¹) y := by
+    intro z
+    rw [hsec z]
+    funext y
+    simp
+  have hi : Integrable g (volume.prod volume) := by
+    rw [integrable_prod_iff' hmeas.aestronglyMeasurable]
+    refine ⟨ae_of_all _ fun z => ?_, ?_⟩
+    · rw [hsec' z]
+      exact ((integrableOn_const (C := (1 - z)⁻¹) measure_Icc_lt_top.ne).integrable_indicator
+        measurableSet_Icc).const_mul _
+    · refine ((integrableOn_const (C := (1 : ℝ)) (measure_Icc_lt_top (a := (0 : ℝ))
+        (b := 1)).ne).integrable_indicator measurableSet_Icc).mono'
+        hmeas.aestronglyMeasurable.norm.prod_swap.integral_prod_right' (ae_of_all _ fun z => ?_)
+      have hn : ∀ y, ‖g (y, z)‖ = g (y, z) := fun y => by
+        refine Real.norm_of_nonneg (indicator_nonneg (fun p hp => ?_) _)
+        obtain ⟨h1, h2, h3⟩ := hp
+        exact inv_nonneg.2 (by linarith)
+      rw [Real.norm_of_nonneg (integral_nonneg fun y => norm_nonneg _)]
+      simp only [hn]
+      rw [show (∫ y, g (y, z)) = _ from congrArg (fun f => ∫ y, f y) (hsec' z),
+        integral_const_mul, integral_indicator measurableSet_Icc, setIntegral_const,
+        Real.volume_real_Icc, sub_zero, smul_eq_mul]
+      by_cases hz : z ∈ Icc (0 : ℝ) 1
+      · rw [indicator_of_mem hz, one_mul, max_eq_left (sub_nonneg.2 hz.2)]
+        exact mul_inv_le_one
+      · rw [indicator_of_notMem hz, zero_mul]
+  rw [← Measure.volume_eq_prod] at hi
+  exact (integrable_indicator_iff measurableSet_unitTriangle).1 hi
 
 /-- The segment between two points of the upper half plane avoids zero. -/
 private theorem combo_ne_zero {a c : ℂ} (ha : 0 < a.im) (hc : 0 < c.im) {t : ℝ}
