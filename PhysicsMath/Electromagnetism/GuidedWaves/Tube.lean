@@ -318,7 +318,7 @@ private theorem partialDeriv_combination {u v : Cross → ℂ} {p : Cross}
   have h := ((h1.hasFDerivAt.const_mul α).add (h2.hasFDerivAt.const_mul β)).const_mul c
   exact congrArg (fun L => L (Pi.single i 1)) h.fderiv
 
-private theorem differentiableAt_modeE {k : ℂ} {ω : ℝ} {f g : Cross → ℂ} {p : Cross}
+theorem differentiableAt_modeE {k : ℂ} {ω : ℝ} {f g : Cross → ℂ} {p : Cross}
     (hf : ContDiffAt ℝ 2 f p) (hg : ContDiffAt ℝ 2 g p) (i : Fin 3) :
     DifferentiableAt ℝ (fun q => modeE k ω f g q i) p := by
   have d := fun j => differentiableAt_partialDeriv_of_contDiffAt hf j

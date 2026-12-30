@@ -87,7 +87,7 @@ private theorem deriv_const_mul_cosWave (c : ℂ) (q : ℝ) :
     rw [((hasDerivAt_cosWave q x).const_mul c).deriv]
     ring
 
-private theorem partialDeriv_rectE (p : Cross) :
+theorem partialDeriv_rectE (p : Cross) :
     partialDeriv 0 (rectE a b m n A) p
         = A * (m * π / a : ℝ) * cosWave (m * π / a) (p 0) * sinWave (n * π / b) (p 1)
       ∧ partialDeriv 1 (rectE a b m n A) p
@@ -98,7 +98,7 @@ private theorem partialDeriv_rectE (p : Cross) :
   simp only [separated, deriv_const_mul_sinWave, deriv_sinWave]
   exact ⟨trivial, by ring⟩
 
-private theorem partialDeriv_rectB (p : Cross) :
+theorem partialDeriv_rectB (p : Cross) :
     partialDeriv 0 (rectB a b m n C) p
         = -(C * (m * π / a : ℝ) * sinWave (m * π / a) (p 0) * cosWave (n * π / b) (p 1))
       ∧ partialDeriv 1 (rectB a b m n C) p
@@ -151,7 +151,7 @@ theorem isGuideAmplitude_rectangle (h : gammaSq k ω = rectGammaSq a b m n)
   · rw [crossLaplacian_rectB, h]
     ring
 
-private theorem sinWave_wall (ha : a ≠ 0) (m : ℕ) {x : ℝ} (hx : x = 0 ∨ x = a) :
+theorem sinWave_wall (ha : a ≠ 0) (m : ℕ) {x : ℝ} (hx : x = 0 ∨ x = a) :
     sinWave (m * π / a) x = 0 := by
   rcases hx with rfl | rfl
   · simp [sinWave]
