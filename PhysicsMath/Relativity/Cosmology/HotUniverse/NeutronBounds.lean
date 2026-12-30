@@ -142,7 +142,8 @@ theorem neutronFreezeOut_le_add_neutronTail (hb : 0 ≤ b) (hs : 0 < s) :
     neutronFreezeOut b ≤ (1 / 2 - equilibriumNeutronFraction s)
         * exp (-(b * freezeOutExponent s)) + neutronTail b s := by
   have h0 : equilibriumNeutronFraction 0 = 1 / 2 := by norm_num [equilibriumNeutronFraction]
-  rw [neutronFreezeOut_eq_neutronTail, neutronTail_split hb le_rfl hs.le, ← h0, ← integral_Ioc_weight hs.le, ← integral_mul_const]
+  rw [neutronFreezeOut_eq_neutronTail, neutronTail_split hb le_rfl hs.le, ← h0,
+    ← integral_Ioc_weight hs.le, ← integral_mul_const]
   refine add_le_add (setIntegral_mono_on
     ((integrableOn_neutronTail hb le_rfl).mono_set Ioc_subset_Ioi_self)
     ((continuous_weight'.integrableOn_Ioc).mul_const _) measurableSet_Ioc

@@ -72,6 +72,22 @@ private theorem equilibrium_bounds (k : ℕ) :
   exact ⟨hm _ _ (by positivity) (exp_neg_quarters k).1,
     hm _ _ (exp_pos _).le (exp_neg_quarters k).2⟩
 
+/-- `κ(y)/b` with `u` in place of `e^{-y}`. -/
+private noncomputable def kappa (y u : ℝ) : ℝ :=
+  4 / y ^ 3 + 3 / y ^ 2 + 1 / y + (4 / y ^ 3 + 1 / y ^ 2) * u
+
+private theorem exponent_le (k : ℕ) :
+    freezeOutExponent (k / 4) ≤ kappa (k / 4) (0.7788008 ^ k) := by
+  unfold freezeOutExponent kappa
+  gcongr
+  exact (exp_neg_quarters k).2
+
+private theorem le_exponent (k : ℕ) :
+    kappa (k / 4) (0.7788007 ^ k) ≤ freezeOutExponent (k / 4) := by
+  unfold freezeOutExponent kappa
+  gcongr
+  exact (exp_neg_quarters k).1
+
 /-- A lower bound for `e^{-c}`, `0 ≤ c ≤ 8`, from the Taylor series of `e^{c/8}`. -/
 private theorem le_exp_neg_of_taylor {c lo : ℝ} (h0 : 0 ≤ c) (h8 : c ≤ 8) (hlo : 0 ≤ lo)
     (h : lo * ((∑ m ∈ Finset.range 6, (c / 8) ^ m / m.factorial)
@@ -96,202 +112,112 @@ private theorem exp_neg_le_of_taylor {c hi : ℝ} (h0 : 0 ≤ c) (hhi : 0 ≤ hi
   positivity
 
 private theorem low_4 : (0.07744 : ℝ) ≤ exp (-(0.26 * freezeOutExponent (4 / 4))) := by
-  have hu := (exp_neg_quarters 4).2
-  push_cast at hu
-  have hc : 0.26 * freezeOutExponent (4 / 4) ≤ 0.26 * (4 / (4 / 4) ^ 3 + 3 / (4 / 4) ^ 2 + 1 / (4 / 4)
-        + (4 / (4 / 4) ^ 3 + 1 / (4 / 4) ^ 2) * 0.7788008 ^ 4) := by
-    unfold freezeOutExponent
-    gcongr
-  refine le_trans ?_ (exp_le_exp.2 (neg_le_neg hc))
-  refine le_exp_neg_of_taylor (by norm_num) (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine le_trans ?_ (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast exponent_le 4) (by norm_num))))
+  refine le_exp_neg_of_taylor (by norm_num [kappa]) (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem low_5 : (0.23694 : ℝ) ≤ exp (-(0.26 * freezeOutExponent (5 / 4))) := by
-  have hu := (exp_neg_quarters 5).2
-  push_cast at hu
-  have hc : 0.26 * freezeOutExponent (5 / 4) ≤ 0.26 * (4 / (5 / 4) ^ 3 + 3 / (5 / 4) ^ 2 + 1 / (5 / 4)
-        + (4 / (5 / 4) ^ 3 + 1 / (5 / 4) ^ 2) * 0.7788008 ^ 5) := by
-    unfold freezeOutExponent
-    gcongr
-  refine le_trans ?_ (exp_le_exp.2 (neg_le_neg hc))
-  refine le_exp_neg_of_taylor (by norm_num) (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine le_trans ?_ (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast exponent_le 5) (by norm_num))))
+  refine le_exp_neg_of_taylor (by norm_num [kappa]) (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem low_6 : (0.39744 : ℝ) ≤ exp (-(0.26 * freezeOutExponent (6 / 4))) := by
-  have hu := (exp_neg_quarters 6).2
-  push_cast at hu
-  have hc : 0.26 * freezeOutExponent (6 / 4) ≤ 0.26 * (4 / (6 / 4) ^ 3 + 3 / (6 / 4) ^ 2 + 1 / (6 / 4)
-        + (4 / (6 / 4) ^ 3 + 1 / (6 / 4) ^ 2) * 0.7788008 ^ 6) := by
-    unfold freezeOutExponent
-    gcongr
-  refine le_trans ?_ (exp_le_exp.2 (neg_le_neg hc))
-  refine le_exp_neg_of_taylor (by norm_num) (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine le_trans ?_ (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast exponent_le 6) (by norm_num))))
+  refine le_exp_neg_of_taylor (by norm_num [kappa]) (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem low_7 : (0.52424 : ℝ) ≤ exp (-(0.26 * freezeOutExponent (7 / 4))) := by
-  have hu := (exp_neg_quarters 7).2
-  push_cast at hu
-  have hc : 0.26 * freezeOutExponent (7 / 4) ≤ 0.26 * (4 / (7 / 4) ^ 3 + 3 / (7 / 4) ^ 2 + 1 / (7 / 4)
-        + (4 / (7 / 4) ^ 3 + 1 / (7 / 4) ^ 2) * 0.7788008 ^ 7) := by
-    unfold freezeOutExponent
-    gcongr
-  refine le_trans ?_ (exp_le_exp.2 (neg_le_neg hc))
-  refine le_exp_neg_of_taylor (by norm_num) (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine le_trans ?_ (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast exponent_le 7) (by norm_num))))
+  refine le_exp_neg_of_taylor (by norm_num [kappa]) (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem low_8 : (0.61792 : ℝ) ≤ exp (-(0.26 * freezeOutExponent (8 / 4))) := by
-  have hu := (exp_neg_quarters 8).2
-  push_cast at hu
-  have hc : 0.26 * freezeOutExponent (8 / 4) ≤ 0.26 * (4 / (8 / 4) ^ 3 + 3 / (8 / 4) ^ 2 + 1 / (8 / 4)
-        + (4 / (8 / 4) ^ 3 + 1 / (8 / 4) ^ 2) * 0.7788008 ^ 8) := by
-    unfold freezeOutExponent
-    gcongr
-  refine le_trans ?_ (exp_le_exp.2 (neg_le_neg hc))
-  refine le_exp_neg_of_taylor (by norm_num) (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine le_trans ?_ (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast exponent_le 8) (by norm_num))))
+  refine le_exp_neg_of_taylor (by norm_num [kappa]) (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem low_9 : (0.68662 : ℝ) ≤ exp (-(0.26 * freezeOutExponent (9 / 4))) := by
-  have hu := (exp_neg_quarters 9).2
-  push_cast at hu
-  have hc : 0.26 * freezeOutExponent (9 / 4) ≤ 0.26 * (4 / (9 / 4) ^ 3 + 3 / (9 / 4) ^ 2 + 1 / (9 / 4)
-        + (4 / (9 / 4) ^ 3 + 1 / (9 / 4) ^ 2) * 0.7788008 ^ 9) := by
-    unfold freezeOutExponent
-    gcongr
-  refine le_trans ?_ (exp_le_exp.2 (neg_le_neg hc))
-  refine le_exp_neg_of_taylor (by norm_num) (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine le_trans ?_ (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast exponent_le 9) (by norm_num))))
+  refine le_exp_neg_of_taylor (by norm_num [kappa]) (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem low_11 : (0.77639 : ℝ) ≤ exp (-(0.26 * freezeOutExponent (11 / 4))) := by
-  have hu := (exp_neg_quarters 11).2
-  push_cast at hu
-  have hc : 0.26 * freezeOutExponent (11 / 4) ≤ 0.26 * (4 / (11 / 4) ^ 3 + 3 / (11 / 4) ^ 2 + 1 / (11 / 4)
-        + (4 / (11 / 4) ^ 3 + 1 / (11 / 4) ^ 2) * 0.7788008 ^ 11) := by
-    unfold freezeOutExponent
-    gcongr
-  refine le_trans ?_ (exp_le_exp.2 (neg_le_neg hc))
-  refine le_exp_neg_of_taylor (by norm_num) (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine le_trans ?_ (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast exponent_le 11) (by norm_num))))
+  refine le_exp_neg_of_taylor (by norm_num [kappa]) (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem low_14 : (0.84909 : ℝ) ≤ exp (-(0.26 * freezeOutExponent (14 / 4))) := by
-  have hu := (exp_neg_quarters 14).2
-  push_cast at hu
-  have hc : 0.26 * freezeOutExponent (14 / 4) ≤ 0.26 * (4 / (14 / 4) ^ 3 + 3 / (14 / 4) ^ 2 + 1 / (14 / 4)
-        + (4 / (14 / 4) ^ 3 + 1 / (14 / 4) ^ 2) * 0.7788008 ^ 14) := by
-    unfold freezeOutExponent
-    gcongr
-  refine le_trans ?_ (exp_le_exp.2 (neg_le_neg hc))
-  refine le_exp_neg_of_taylor (by norm_num) (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine le_trans ?_ (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast exponent_le 14) (by norm_num))))
+  refine le_exp_neg_of_taylor (by norm_num [kappa]) (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem up_3 : exp (-(0.25 * freezeOutExponent (3 / 4))) ≤ (0.00467 : ℝ) := by
-  have hu := (exp_neg_quarters 3).1
-  push_cast at hu
-  have hc : 0.25 * (4 / (3 / 4) ^ 3 + 3 / (3 / 4) ^ 2 + 1 / (3 / 4)
-        + (4 / (3 / 4) ^ 3 + 1 / (3 / 4) ^ 2) * 0.7788007 ^ 3) ≤ 0.25 * freezeOutExponent (3 / 4) := by
-    unfold freezeOutExponent
-    gcongr
-  refine (exp_le_exp.2 (neg_le_neg hc)).trans ?_
-  refine exp_neg_le_of_taylor (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast le_exponent 3) (by norm_num)))).trans ?_
+  refine exp_neg_le_of_taylor (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem up_4 : exp (-(0.25 * freezeOutExponent (4 / 4))) ≤ (0.08545 : ℝ) := by
-  have hu := (exp_neg_quarters 4).1
-  push_cast at hu
-  have hc : 0.25 * (4 / (4 / 4) ^ 3 + 3 / (4 / 4) ^ 2 + 1 / (4 / 4)
-        + (4 / (4 / 4) ^ 3 + 1 / (4 / 4) ^ 2) * 0.7788007 ^ 4) ≤ 0.25 * freezeOutExponent (4 / 4) := by
-    unfold freezeOutExponent
-    gcongr
-  refine (exp_le_exp.2 (neg_le_neg hc)).trans ?_
-  refine exp_neg_le_of_taylor (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast le_exponent 4) (by norm_num)))).trans ?_
+  refine exp_neg_le_of_taylor (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem up_5 : exp (-(0.25 * freezeOutExponent (5 / 4))) ≤ (0.25045 : ℝ) := by
-  have hu := (exp_neg_quarters 5).1
-  push_cast at hu
-  have hc : 0.25 * (4 / (5 / 4) ^ 3 + 3 / (5 / 4) ^ 2 + 1 / (5 / 4)
-        + (4 / (5 / 4) ^ 3 + 1 / (5 / 4) ^ 2) * 0.7788007 ^ 5) ≤ 0.25 * freezeOutExponent (5 / 4) := by
-    unfold freezeOutExponent
-    gcongr
-  refine (exp_le_exp.2 (neg_le_neg hc)).trans ?_
-  refine exp_neg_le_of_taylor (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast le_exponent 5) (by norm_num)))).trans ?_
+  refine exp_neg_le_of_taylor (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem up_6 : exp (-(0.25 * freezeOutExponent (6 / 4))) ≤ (0.41181 : ℝ) := by
-  have hu := (exp_neg_quarters 6).1
-  push_cast at hu
-  have hc : 0.25 * (4 / (6 / 4) ^ 3 + 3 / (6 / 4) ^ 2 + 1 / (6 / 4)
-        + (4 / (6 / 4) ^ 3 + 1 / (6 / 4) ^ 2) * 0.7788007 ^ 6) ≤ 0.25 * freezeOutExponent (6 / 4) := by
-    unfold freezeOutExponent
-    gcongr
-  refine (exp_le_exp.2 (neg_le_neg hc)).trans ?_
-  refine exp_neg_le_of_taylor (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast le_exponent 6) (by norm_num)))).trans ?_
+  refine exp_neg_le_of_taylor (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem up_7 : exp (-(0.25 * freezeOutExponent (7 / 4))) ≤ (0.53744 : ℝ) := by
-  have hu := (exp_neg_quarters 7).1
-  push_cast at hu
-  have hc : 0.25 * (4 / (7 / 4) ^ 3 + 3 / (7 / 4) ^ 2 + 1 / (7 / 4)
-        + (4 / (7 / 4) ^ 3 + 1 / (7 / 4) ^ 2) * 0.7788007 ^ 7) ≤ 0.25 * freezeOutExponent (7 / 4) := by
-    unfold freezeOutExponent
-    gcongr
-  refine (exp_le_exp.2 (neg_le_neg hc)).trans ?_
-  refine exp_neg_le_of_taylor (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast le_exponent 7) (by norm_num)))).trans ?_
+  refine exp_neg_le_of_taylor (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem up_8 : exp (-(0.25 * freezeOutExponent (8 / 4))) ≤ (0.62948 : ℝ) := by
-  have hu := (exp_neg_quarters 8).1
-  push_cast at hu
-  have hc : 0.25 * (4 / (8 / 4) ^ 3 + 3 / (8 / 4) ^ 2 + 1 / (8 / 4)
-        + (4 / (8 / 4) ^ 3 + 1 / (8 / 4) ^ 2) * 0.7788007 ^ 8) ≤ 0.25 * freezeOutExponent (8 / 4) := by
-    unfold freezeOutExponent
-    gcongr
-  refine (exp_le_exp.2 (neg_le_neg hc)).trans ?_
-  refine exp_neg_le_of_taylor (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast le_exponent 8) (by norm_num)))).trans ?_
+  refine exp_neg_le_of_taylor (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem up_10 : exp (-(0.25 * freezeOutExponent (10 / 4))) ≤ (0.74637 : ℝ) := by
-  have hu := (exp_neg_quarters 10).1
-  push_cast at hu
-  have hc : 0.25 * (4 / (10 / 4) ^ 3 + 3 / (10 / 4) ^ 2 + 1 / (10 / 4)
-        + (4 / (10 / 4) ^ 3 + 1 / (10 / 4) ^ 2) * 0.7788007 ^ 10) ≤ 0.25 * freezeOutExponent (10 / 4) := by
-    unfold freezeOutExponent
-    gcongr
-  refine (exp_le_exp.2 (neg_le_neg hc)).trans ?_
-  refine exp_neg_le_of_taylor (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast le_exponent 10) (by norm_num)))).trans ?_
+  refine exp_neg_le_of_taylor (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem up_12 : exp (-(0.25 * freezeOutExponent (12 / 4))) ≤ (0.81308 : ℝ) := by
-  have hu := (exp_neg_quarters 12).1
-  push_cast at hu
-  have hc : 0.25 * (4 / (12 / 4) ^ 3 + 3 / (12 / 4) ^ 2 + 1 / (12 / 4)
-        + (4 / (12 / 4) ^ 3 + 1 / (12 / 4) ^ 2) * 0.7788007 ^ 12) ≤ 0.25 * freezeOutExponent (12 / 4) := by
-    unfold freezeOutExponent
-    gcongr
-  refine (exp_le_exp.2 (neg_le_neg hc)).trans ?_
-  refine exp_neg_le_of_taylor (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast le_exponent 12) (by norm_num)))).trans ?_
+  refine exp_neg_le_of_taylor (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem up_16 : exp (-(0.25 * freezeOutExponent (16 / 4))) ≤ (0.88200 : ℝ) := by
-  have hu := (exp_neg_quarters 16).1
-  push_cast at hu
-  have hc : 0.25 * (4 / (16 / 4) ^ 3 + 3 / (16 / 4) ^ 2 + 1 / (16 / 4)
-        + (4 / (16 / 4) ^ 3 + 1 / (16 / 4) ^ 2) * 0.7788007 ^ 16) ≤ 0.25 * freezeOutExponent (16 / 4) := by
-    unfold freezeOutExponent
-    gcongr
-  refine (exp_le_exp.2 (neg_le_neg hc)).trans ?_
-  refine exp_neg_le_of_taylor (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast le_exponent 16) (by norm_num)))).trans ?_
+  refine exp_neg_le_of_taylor (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem up_22 : exp (-(0.25 * freezeOutExponent (22 / 4))) ≤ (0.92653 : ℝ) := by
-  have hu := (exp_neg_quarters 22).1
-  push_cast at hu
-  have hc : 0.25 * (4 / (22 / 4) ^ 3 + 3 / (22 / 4) ^ 2 + 1 / (22 / 4)
-        + (4 / (22 / 4) ^ 3 + 1 / (22 / 4) ^ 2) * 0.7788007 ^ 22) ≤ 0.25 * freezeOutExponent (22 / 4) := by
-    unfold freezeOutExponent
-    gcongr
-  refine (exp_le_exp.2 (neg_le_neg hc)).trans ?_
-  refine exp_neg_le_of_taylor (by norm_num) (by norm_num) ?_
-  norm_num [Finset.sum_range_succ, Nat.factorial]
+  refine (exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_left (by exact_mod_cast le_exponent 22) (by norm_num)))).trans ?_
+  refine exp_neg_le_of_taylor (by norm_num [kappa]) (by norm_num) ?_
+  norm_num [kappa, Finset.sum_range_succ, Nat.factorial]
 
 private theorem low_piece (j k : ℕ) {d e : ℝ} (hj : 0 < j) (hjk : j ≤ k)
     (hd : d ≤ (0.7788007 : ℝ) ^ j / (1 + 0.7788007 ^ j)
