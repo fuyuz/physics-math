@@ -24,6 +24,7 @@ densities of the states `1s`, `2s`, `2p`, are inputs.
 ## Main results
 - `integral_fderiv_coulomb`: **`-½ ∫ ∇V·∇g = (Zα/2) R(0) ∮ A`** for `g(r n) = R(r) A(n)`
 - `sumRule_oneS`, `sumRule_twoS`, `sumRule_twoP`
+- `bethe_coefficient_hydrogen`: the coefficient of the logarithm
 
 ## References
 - H. A. Bethe, *The Electromagnetic Shift of Energy Levels*, Phys. Rev. 72, 339 (1947)
@@ -250,5 +251,18 @@ theorem sumRule_twoP (Zα : ℝ) {a : ℝ} (ha : 0 < a) :
       ring)
     (fun r _ => hd r) hint hlim]
   simp only [hR, zero_pow two_ne_zero, zero_mul, mul_zero]
+
+/-- **The coefficient of the logarithm** `(2α/3πm²) S` with `a = Zαm`: for the values of `S` of
+`sumRule_oneS` and `sumRule_twoS` it is `4α(Zα)⁴m/(3πn³)` with `n = 1, 2`. -/
+theorem bethe_coefficient_hydrogen (α Zα : ℝ) {m : ℝ} (hm : m ≠ 0) :
+    2 * α / (3 * π * m ^ 2) * (2 * Zα * (Zα * m) ^ 3)
+        = 4 * α * Zα ^ 4 * m / (3 * π * 1 ^ 3) ∧
+      2 * α / (3 * π * m ^ 2) * (Zα * (Zα * m) ^ 3 / 4)
+        = 4 * α * Zα ^ 4 * m / (3 * π * 2 ^ 3) := by
+  constructor
+  · field_simp
+    ring
+  · field_simp
+    ring
 
 end PhysicsMath.ParticlePhysics.ElectronSelfEnergy
