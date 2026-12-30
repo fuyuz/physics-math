@@ -1,5 +1,7 @@
 module
 
+public import PhysicsMath.Mathematics.EmpiricalMeasure
+public import PhysicsMath.Mathematics.GaussianIntegrationByParts
 public import PhysicsMath.Mathematics.GaussianLength
 public import PhysicsMath.Mathematics.RandomUnitVectors
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
@@ -98,6 +100,86 @@ private theorem integral_exp_neg_mul_sq_gaussianReal {c : ℝ} (hc : 0 ≤ c) :
   have h2 : √(2 * π) ≠ 0 := (sqrt_pos.2 two_pi_pos).ne'
   field_simp
 
+/-- Two independent standard Gaussian variables: `P (a² + b² > t) = e^{-t/2}`. -/
+private theorem integral_integral_indicator_sq_add_sq {t : ℝ} (ht : 0 ≤ t) :
+    ∫ a, ∫ b, (if t < a ^ 2 + b ^ 2 then (1 : ℝ) else 0) ∂gaussianReal 0 1 ∂gaussianReal 0 1
+      = exp (-t / 2) := by
+  have h := measurePreserving_finTwoArrow (gaussianReal 0 1)
+  have hi : Integrable (fun q : ℝ × ℝ => if t < q.1 ^ 2 + q.2 ^ 2 then (1 : ℝ) else 0)
+      ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
+    refine Integrable.of_bound (Measurable.ite (measurableSet_lt measurable_const
+      (by fun_prop)) measurable_const measurable_const).aestronglyMeasurable 1
+      (.of_forall fun q => ?_)
+    split_ifs <;> simp
+  rw [← integral_indicator_sq_add_sq ht,
+    integral_integral (f := fun a b => if t < a ^ 2 + b ^ 2 then (1 : ℝ) else 0) hi,
+    ← h.integral_comp (MeasurableEquiv.finTwoArrow).measurableEmbedding]
+  refine integral_congr_ae (.of_forall fun p => ?_)
+  simp only [MeasurableEquiv.finTwoArrow_apply, Fin.sum_univ_two]
+
+/-- The sum of the squares of the coordinates of all channels but `i`. -/
+private def otherChannels {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι)
+    (g : ι × Fin 2 → ℝ) : ℝ :=
+  ∑ j ∈ Finset.univ.erase i, (g (j, 0) ^ 2 + g (j, 1) ^ 2)
+
+/-- The share of one channel exceeds `x` if its length squared exceeds `x/(1 - x)` times that of
+all the others. -/
+private theorem lt_sq_norm_gaussianUnitVector_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {i : ι} {x : ℝ} (h1 : x < 1) {g : ι × Fin 2 → ℝ} (hg : toLp 2 (complexVector g) ≠ 0) :
+    x < ‖gaussianUnitVector g i‖ ^ 2
+      ↔ x / (1 - x) * otherChannels i g < g (i, 0) ^ 2 + g (i, 1) ^ 2 := by
+  have h : ∀ j, ‖complexVector g j‖ ^ 2 = g (j, 0) ^ 2 + g (j, 1) ^ 2 := fun j => by
+    rw [complexVector, mul_comm, Complex.sq_norm, Complex.normSq_add_mul_I]
+  have hsum : ‖toLp 2 (complexVector g)‖ ^ 2
+      = g (i, 0) ^ 2 + g (i, 1) ^ 2 + otherChannels i g := by
+    rw [EuclideanSpace.norm_sq_eq]
+    simp only [h]
+    exact (Finset.add_sum_erase _ _ (Finset.mem_univ i)).symm
+  have hpos : 0 < ‖toLp 2 (complexVector g)‖ ^ 2 := pow_pos (norm_pos_iff.2 hg) 2
+  have e : ‖gaussianUnitVector g i‖ ^ 2
+      = (g (i, 0) ^ 2 + g (i, 1) ^ 2) / ‖toLp 2 (complexVector g)‖ ^ 2 := by
+    rw [gaussianUnitVector, PiLp.smul_apply, norm_smul, mul_pow, norm_inv, norm_norm, inv_pow,
+      inv_mul_eq_div, ← h]
+  have h1x : 0 < 1 - x := by linarith
+  rw [e, lt_div_iff₀ hpos, hsum, div_mul_eq_mul_div, div_lt_iff₀ h1x]
+  constructor <;> intro h <;> linarith
+
+/-- `E e^{-c Y/2} = (1 + c)^{-(N-1)}` for the sum `Y` of the squares of the other channels. -/
+private theorem integral_exp_neg_mul_otherChannels {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (i : ι) {c : ℝ} (hc : 0 ≤ c) :
+    ∫ g, exp (-(c * otherChannels i g) / 2) ∂stdGaussianPi (ι × Fin 2)
+      = (1 + c)⁻¹ ^ (Fintype.card ι - 1) := by
+  have hprod : ∀ g : ι × Fin 2 → ℝ, exp (-(c * otherChannels i g) / 2)
+      = ∏ k : ι × Fin 2, if k.1 = i then 1 else exp (-(c * g k ^ 2) / 2) := fun g => by
+    have h : ∀ j : ι, (∏ s : Fin 2, if j = i then 1 else exp (-(c * g (j, s) ^ 2) / 2))
+        = if j = i then 1 else exp (-(c * (g (j, 0) ^ 2 + g (j, 1) ^ 2)) / 2) := fun j => by
+      rw [Fin.prod_univ_two]
+      split_ifs
+      · rw [mul_one]
+      · rw [← exp_add]
+        congr 1
+        ring
+    rw [Fintype.prod_prod_type]
+    simp only [h]
+    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i), ite_eq_left rfl, one_mul,
+      Finset.prod_congr rfl fun j hj => ite_eq_right (Finset.ne_of_mem_erase hj), ← exp_sum,
+      otherChannels, Finset.mul_sum, ← Finset.sum_neg_distrib, Finset.sum_div]
+  have hone : ∀ k : ι × Fin 2, ∫ y, (if k.1 = i then (1 : ℝ) else exp (-(c * y ^ 2) / 2))
+      ∂gaussianReal 0 1 = if k.1 = i then 1 else (√(1 + c))⁻¹ := fun k => by
+    split_ifs
+    · simp
+    · exact integral_exp_neg_mul_sq_gaussianReal hc
+  have h1c : (√(1 + c))⁻¹ * (√(1 + c))⁻¹ = (1 + c)⁻¹ := by
+    rw [← mul_inv, mul_self_sqrt (by linarith)]
+  simp only [hprod]
+  rw [stdGaussianPi, integral_fintype_prod_eq_prod
+    (f := fun (k : ι × Fin 2) (y : ℝ) => if k.1 = i then (1 : ℝ) else exp (-(c * y ^ 2) / 2))]
+  simp only [hone, Fintype.prod_prod_type, Fin.prod_univ_two]
+  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i), ite_eq_left rfl, mul_one,
+    one_mul, Finset.prod_congr rfl (g := fun _ => (1 + c)⁻¹) fun j hj => by
+      rw [ite_eq_right (Finset.ne_of_mem_erase hj), h1c], Finset.prod_const,
+    Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ]
+
 /-- `P (|ψ_i|² > x) = (1 - x)^{N-1}` for a normalized complex Gaussian vector. -/
 private theorem probability_lt_gaussian {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι) {x : ℝ}
     (h0 : 0 ≤ x) (h1 : x < 1) :
@@ -107,42 +189,17 @@ private theorem probability_lt_gaussian {ι : Type*} [Fintype ι] [DecidableEq �
   set c : ℝ := x / (1 - x) with hc
   have h1x : 0 < 1 - x := by linarith
   have hc0 : 0 ≤ c := div_nonneg h0 h1x.le
-  -- the two coordinates of the channel and all the others
-  set Y : (ι × Fin 2 → ℝ) → ℝ :=
-    fun g => ∑ j ∈ Finset.univ.erase i, (g (j, 0) ^ 2 + g (j, 1) ^ 2) with hY
-  have hY0 : ∀ g, 0 ≤ Y g := fun g => Finset.sum_nonneg fun j _ => by positivity
-  have hnorm : ∀ g : ι × Fin 2 → ℝ, ‖toLp 2 (complexVector g)‖ ^ 2
-      = g (i, 0) ^ 2 + g (i, 1) ^ 2 + Y g ∧
-      ‖complexVector g i‖ ^ 2 = g (i, 0) ^ 2 + g (i, 1) ^ 2 := by
-    intro g
-    have h : ∀ j, ‖complexVector g j‖ ^ 2 = g (j, 0) ^ 2 + g (j, 1) ^ 2 := fun j => by
-      rw [complexVector, mul_comm, Complex.sq_norm, Complex.normSq_add_mul_I]
-    refine ⟨?_, h i⟩
-    rw [EuclideanSpace.norm_sq_eq]
-    simp only [h]
-    exact (Finset.add_sum_erase _ _ (Finset.mem_univ i)).symm
-  have hae : ∀ᵐ g ∂stdGaussianPi (ι × Fin 2),
-      (x < ‖gaussianUnitVector g i‖ ^ 2 ↔ c * Y g < g (i, 0) ^ 2 + g (i, 1) ^ 2) := by
-    filter_upwards [ae_toLp_complexVector_ne_zero (ι := ι)] with g hg
-    have hpos : 0 < ‖toLp 2 (complexVector g)‖ ^ 2 := pow_pos (norm_pos_iff.2 hg) 2
-    have e : ‖gaussianUnitVector g i‖ ^ 2
-        = (g (i, 0) ^ 2 + g (i, 1) ^ 2) / ‖toLp 2 (complexVector g)‖ ^ 2 := by
-      rw [gaussianUnitVector, PiLp.smul_apply, norm_smul, mul_pow, norm_inv, norm_norm, inv_pow,
-        inv_mul_eq_div, ← (hnorm g).2]
-    rw [e, lt_div_iff₀ hpos, (hnorm g).1, hc, div_mul_eq_mul_div, div_lt_iff₀ h1x]
-    constructor <;> intro h <;> linarith
   set F : (ι × Fin 2 → ℝ) → ℝ :=
-    fun g => if c * Y g < g (i, 0) ^ 2 + g (i, 1) ^ 2 then 1 else 0 with hF
-  have hYm : Measurable Y := by
-    rw [hY]
+    fun g => if c * otherChannels i g < g (i, 0) ^ 2 + g (i, 1) ^ 2 then 1 else 0 with hF
+  have hYm : Measurable (otherChannels i) := by
+    unfold otherChannels
     fun_prop
   have hFm : Measurable F :=
     Measurable.ite (measurableSet_lt (hYm.const_mul c) (by fun_prop)) measurable_const
       measurable_const
-  have hFi : Integrable F (stdGaussianPi (ι × Fin 2)) :=
-    Integrable.of_bound hFm.aestronglyMeasurable 1 (.of_forall fun g => by
-      simp only [hF]
-      split_ifs <;> simp)
+  have hFb : ∀ g, ‖F g‖ ≤ 1 := fun g => by
+    simp only [hF]
+    split_ifs <;> simp
   have hreal : (stdGaussianPi (ι × Fin 2)).real {g | x < ‖gaussianUnitVector g i‖ ^ 2}
       = ∫ g, F g ∂stdGaussianPi (ι × Fin 2) := by
     have hm : MeasurableSet {g : ι × Fin 2 → ℝ | x < ‖gaussianUnitVector g i‖ ^ 2} := by
@@ -150,14 +207,16 @@ private theorem probability_lt_gaussian {ι : Type*} [Fintype ι] [DecidableEq �
       exact ((PiLp.continuous_apply 2 _ i).measurable).comp measurable_gaussianUnitVector
     rw [← integral_indicator_one hm]
     refine integral_congr_ae ?_
-    filter_upwards [hae] with g hg
-    simp only [indicator_apply, mem_ofPred_eq, hg, Pi.one_apply, hF]
-  -- integrate out the channel
+    filter_upwards [ae_toLp_complexVector_ne_zero (ι := ι)] with g hg
+    simp only [indicator_apply, mem_ofPred_eq, lt_sq_norm_gaussianUnitVector_iff h1 hg,
+      Pi.one_apply, hF, hc]
+  -- integrate out the channel `i`
   have hupd : ∀ (g : ι × Fin 2 → ℝ) (a b : ℝ),
       F (Function.update (Function.update g (i, 0) a) (i, 1) b)
-        = if c * Y g < a ^ 2 + b ^ 2 then 1 else 0 := by
+        = if c * otherChannels i g < a ^ 2 + b ^ 2 then 1 else 0 := by
     intro g a b
-    have hYu : Y (Function.update (Function.update g (i, 0) a) (i, 1) b) = Y g := by
+    have hYu : otherChannels i (Function.update (Function.update g (i, 0) a) (i, 1) b)
+        = otherChannels i g := by
       refine Finset.sum_congr rfl fun j hj => ?_
       have hne : j ≠ i := Finset.ne_of_mem_erase hj
       simp [Function.update_of_ne, hne]
@@ -165,82 +224,21 @@ private theorem probability_lt_gaussian {ι : Type*} [Fintype ι] [DecidableEq �
     rw [Function.update_of_ne (by simp), Function.update_self, Function.update_self]
   have hinner : ∀ g : ι × Fin 2 → ℝ, ∫ a, ∫ b,
       F (Function.update (Function.update g (i, 0) a) (i, 1) b) ∂gaussianReal 0 1
-        ∂gaussianReal 0 1 = ∏ k : ι × Fin 2,
-          if k.1 = i then 1 else exp (-(c * g k ^ 2) / 2) := by
+        ∂gaussianReal 0 1 = exp (-(c * otherChannels i g) / 2) := by
     intro g
-    have h2 : ∫ p : Fin 2 → ℝ, (if c * Y g < ∑ k, p k ^ 2 then (1 : ℝ) else 0)
-          ∂stdGaussianPi (Fin 2)
-        = ∫ a, ∫ b, (if c * Y g < a ^ 2 + b ^ 2 then (1 : ℝ) else 0) ∂gaussianReal 0 1
-          ∂gaussianReal 0 1 := by
-      have h := measurePreserving_finTwoArrow (gaussianReal 0 1)
-      have hi : Integrable (fun q : ℝ × ℝ => if c * Y g < q.1 ^ 2 + q.2 ^ 2 then (1 : ℝ) else 0)
-          ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
-        refine Integrable.of_bound (Measurable.ite (measurableSet_lt measurable_const
-          (by fun_prop)) measurable_const measurable_const).aestronglyMeasurable 1
-          (.of_forall fun q => ?_)
-        split_ifs <;> simp
-      rw [integral_integral
-        (f := fun a b => if c * Y g < a ^ 2 + b ^ 2 then (1 : ℝ) else 0) hi,
-        ← h.integral_comp (MeasurableEquiv.finTwoArrow).measurableEmbedding]
-      refine integral_congr_ae (.of_forall fun p => ?_)
-      simp only [MeasurableEquiv.finTwoArrow_apply, Fin.sum_univ_two]
-    have h3 : ∀ j : ι, (∏ s : Fin 2, if j = i then 1 else exp (-(c * g (j, s) ^ 2) / 2))
-        = if j = i then 1 else exp (-(c * (g (j, 0) ^ 2 + g (j, 1) ^ 2)) / 2) := fun j => by
-      rw [Fin.prod_univ_two]
-      split_ifs
-      · rw [mul_one]
-      · rw [← exp_add]
-        congr 1
-        ring
     simp only [hupd]
-    rw [← h2, integral_indicator_sq_add_sq (mul_nonneg hc0 (hY0 g)), Fintype.prod_prod_type]
-    simp only [h3]
-    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i), ite_eq_left rfl, one_mul,
-      Finset.prod_congr rfl fun j hj => ite_eq_right (Finset.ne_of_mem_erase hj), ← exp_sum]
-    congr 1
-    rw [hY, Finset.mul_sum, ← Finset.sum_neg_distrib, Finset.sum_div]
-  have hstep : ∫ g, F g ∂stdGaussianPi (ι × Fin 2)
-      = ∫ g, ∏ k : ι × Fin 2, (if k.1 = i then 1 else exp (-(c * g k ^ 2) / 2))
-        ∂stdGaussianPi (ι × Fin 2) := by
-    rw [integral_stdGaussianPi_eq_integral_update (i, 0) hFi]
-    have hm0 := measurePreserving_update_stdGaussianPi (κ := ι × Fin 2) (i, 0)
-    have hGi : Integrable (fun g => ∫ a, F (Function.update g (i, 0) a) ∂gaussianReal 0 1)
-        (stdGaussianPi (ι × Fin 2)) :=
-      (hm0.integrable_comp_of_integrable hFi).integral_prod_left
-    rw [integral_stdGaussianPi_eq_integral_update (i, 1) hGi]
-    refine integral_congr_ae (.of_forall fun g => ?_)
-    simp only
-    have hpair : Integrable (fun q : ℝ × ℝ =>
-        F (Function.update (Function.update g (i, 1) q.1) (i, 0) q.2))
-          ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
-      refine Integrable.of_bound (hFm.comp ?_).aestronglyMeasurable 1 (.of_forall fun q => ?_)
-      · exact measurable_update'.comp
-          ((measurable_update'.comp (measurable_const.prodMk measurable_fst)).prodMk
-            measurable_snd)
-      · simp only [hF]
-        split_ifs <;> simp
-    rw [integral_integral_swap (f := fun b a =>
-      F (Function.update (Function.update g (i, 1) b) (i, 0) a)) hpair, ← hinner g]
-    refine integral_congr_ae (.of_forall fun a => integral_congr_ae (.of_forall fun b => ?_))
-    exact congrArg F (Function.update_comm (by simp) _ _ _)
-  rw [hreal, hstep, integral_fintype_prod_eq_prod
-    (f := fun (k : ι × Fin 2) (y : ℝ) => if k.1 = i then (1 : ℝ) else exp (-(c * y ^ 2) / 2))]
-  have hone : ∀ k : ι × Fin 2, ∫ y, (if k.1 = i then (1 : ℝ) else exp (-(c * y ^ 2) / 2))
-      ∂gaussianReal 0 1 = if k.1 = i then 1 else (√(1 + c))⁻¹ := fun k => by
-    split_ifs
-    · simp
-    · exact integral_exp_neg_mul_sq_gaussianReal hc0
-  have h1c : (√(1 + c))⁻¹ * (√(1 + c))⁻¹ = 1 - x := by
+    exact integral_integral_indicator_sq_add_sq
+      (mul_nonneg hc0 (Finset.sum_nonneg fun j _ => by positivity))
+  have h1c : (1 + c)⁻¹ = 1 - x := by
     have e : 1 + c = (1 - x)⁻¹ := by
       rw [hc]
       field_simp
       ring
-    rw [← mul_inv, mul_self_sqrt (by linarith), e, inv_inv]
-  simp only [hone, Fintype.prod_prod_type, Fin.prod_univ_two]
-  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i), ite_eq_left rfl, mul_one,
-    one_mul, Finset.prod_congr rfl (g := fun _ => 1 - x) fun j hj => by
-      rw [ite_eq_right (Finset.ne_of_mem_erase hj), h1c], Finset.prod_const,
-    Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ]
+    rw [e, inv_inv]
+  rw [hreal, integral_stdGaussianPi_eq_integral_update₂ (k := (i, (0 : Fin 2)))
+    (l := (i, 1)) (by simp) hFm hFb]
+  simp only [hinner]
+  rw [integral_exp_neg_mul_otherChannels i hc0, h1c]
 
 /-- **The distribution of one component of a random unit vector** of `ℂ^N`: the probability that
 `|⟪b i, ψ⟫|²` exceeds `x` is `(1 - x)^{N-1}`. -/
@@ -332,33 +330,22 @@ theorem tendsto_integral_porterThomas_real (f : BoundedContinuousFunction ℝ �
         ∂stdGaussianPi (Fin (n + 1))) atTop
       (𝓝 (∫ x, f (x ^ 2) ∂gaussianReal 0 1)) := by
   set P : Measure (ℕ → ℝ) := Measure.infinitePi fun _ => gaussianReal 0 1 with hP
-  set X : ℕ → (ℕ → ℝ) → ℝ := fun i ω => ω i ^ 2 with hX
   have heval : ∀ i, MeasurePreserving (fun ω : ℕ → ℝ => ω i) P (gaussianReal 0 1) := fun i =>
     measurePreserving_eval_infinitePi (fun _ : ℕ => gaussianReal 0 1) i
   have hind : iIndepFun (fun (i : ℕ) (ω : ℕ → ℝ) => ω i) P :=
     iIndepFun_infinitePi (P := fun _ : ℕ => gaussianReal 0 1) (X := fun _ x => x)
       fun _ => measurable_id
-  have hmem : Integrable (fun x : ℝ => x ^ 2) (gaussianReal 0 1) :=
-    (memLp_id_gaussianReal' 2 (by simp)).integrable_sq
   have h2 : ∫ x, x ^ 2 ∂gaussianReal 0 1 = 1 := by
     have h := variance_id_gaussianReal (μ := 0) (v := 1)
     rw [variance_of_integral_eq_zero aemeasurable_id (by simp)] at h
     simpa using h
-  have hint : Integrable (X 0) P := (heval 0).integrable_comp_of_integrable hmem
-  have hlaw := strong_law_ae_real X hint
-    (fun i j hij => (hind.indepFun hij).comp (measurable_id.pow_const 2)
-      (measurable_id.pow_const 2))
-    fun i => (IdentDistrib.mk (heval i).measurable.aemeasurable
-      (heval 0).measurable.aemeasurable (by rw [(heval i).map_eq, (heval 0).map_eq])).comp
-      (measurable_id.pow_const 2)
-  have hEX : ∫ ω, X 0 ω ∂P = 1 := by
-    rw [← h2, ← (heval 0).map_eq, integral_map (heval 0).measurable.aemeasurable
-      (by fun_prop)]
-  rw [hEX] at hlaw
+  have hlaw := ae_tendsto_average (gaussianReal 0 1) (f := fun x => x ^ 2)
+    (measurable_id.pow_const 2) (memLp_id_gaussianReal' 2 (by simp)).integrable_sq
+  rw [h2, ← hP] at hlaw
   -- the finite-dimensional vectors are the first coordinates of the sequence
   have hfin : ∀ n : ℕ, ∫ g, f (((n : ℝ) + 1) * realUnitVector g 0 ^ 2)
       ∂stdGaussianPi (Fin (n + 1))
-      = ∫ ω, f (ω 0 ^ 2 / ((∑ i ∈ Finset.range (n + 1), X i ω) / (n + 1 : ℕ))) ∂P := by
+      = ∫ ω, f (ω 0 ^ 2 / (((n + 1 : ℕ) : ℝ)⁻¹ • ∑ i ∈ Finset.range (n + 1), ω i ^ 2)) ∂P := by
     intro n
     have hm : Measurable fun (ω : ℕ → ℝ) (i : Fin (n + 1)) => ω i :=
       measurable_pi_iff.2 fun i => measurable_pi_apply _
@@ -376,9 +363,8 @@ theorem tendsto_integral_porterThomas_real (f : BoundedContinuousFunction ℝ �
     refine integral_congr_ae (.of_forall fun ω => congrArg f ?_)
     rw [realUnitVector, div_pow, sq_sqrt (Finset.sum_nonneg fun i _ => sq_nonneg _),
       Fin.sum_univ_eq_sum_range (fun i => ω i ^ 2), Fin.val_zero]
-    simp only [hX]
-    push_cast
-    rw [div_div_eq_mul_div, mul_div_assoc', mul_comm]
+    rw [smul_eq_mul, inv_mul_eq_div, div_div_eq_mul_div, mul_div_assoc', mul_comm,
+      Nat.cast_add_one]
   simp only [hfin]
   have hlim : ∫ x, f (x ^ 2) ∂gaussianReal 0 1 = ∫ ω, f (ω 0 ^ 2) ∂P := by
     rw [← (heval 0).map_eq]
@@ -389,7 +375,8 @@ theorem tendsto_integral_porterThomas_real (f : BoundedContinuousFunction ℝ �
     (integrable_const _) (fun n => .of_forall fun ω => f.norm_coe_le_norm _) ?_
   · refine (f.continuous.measurable.comp ?_).aestronglyMeasurable
     exact ((measurable_pi_apply 0).pow_const 2).div
-      ((Finset.measurable_sum _ fun i _ => (measurable_pi_apply i).pow_const 2).div_const _)
+      ((Finset.measurable_sum _ fun i _ => (measurable_pi_apply i).pow_const 2).const_smul
+        (((n + 1 : ℕ) : ℝ)⁻¹))
   · filter_upwards [hlaw] with ω hω
     have h := hω.comp (tendsto_add_atTop_nat 1)
     have h' := (tendsto_const_nhds (x := ω 0 ^ 2)).div h one_ne_zero
