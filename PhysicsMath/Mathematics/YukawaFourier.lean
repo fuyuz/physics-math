@@ -8,6 +8,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import PhysicsMath.Mathematics.ComplexRadialIntegrals
 public import PhysicsMath.Mathematics.PolarCoordinatesThree
+public import PhysicsMath.Mathematics.PowerExponentialIntegrals
 public import PhysicsMath.Mathematics.SphereZonal
 
 /-!
@@ -64,22 +65,6 @@ theorem integral_sphere_cexp {a : Fin 3 → ℝ} (ha : a ⬝ᵥ a = 1) {t : ℝ}
     integral_sphere_zonal ha (f := fun z => Real.sin (t * z)) (by fun_prop), hcos, hsin]
   push_cast
   ring
-
-private theorem integral_Ioi_pow_mul_exp_neg {μ : ℝ} (hμ : 0 < μ) (n : ℕ) :
-    ∫ r in Ioi (0 : ℝ), r ^ n * Real.exp (-(μ * r)) = n.factorial / μ ^ (n + 1) := by
-  have h := Real.integral_rpow_mul_exp_neg_mul_Ioi (a := n + 1) (by positivity) hμ
-  rw [add_sub_cancel_right, Real.Gamma_nat_eq_factorial] at h
-  simp only [Real.rpow_natCast] at h
-  rw [h, ← Nat.cast_add_one, Real.rpow_natCast, one_div, inv_pow, inv_mul_eq_div]
-
-private theorem integrableOn_pow_mul_exp_neg {μ : ℝ} (hμ : 0 < μ) (n : ℕ) :
-    IntegrableOn (fun r : ℝ => r ^ n * Real.exp (-(μ * r))) (Ioi 0) := by
-  by_contra h
-  have h0 := integral_undef h
-  rw [integral_Ioi_pow_mul_exp_neg hμ] at h0
-  have : (0 : ℝ) < n.factorial / μ ^ (n + 1) :=
-    div_pos (Nat.cast_pos.2 n.factorial_pos) (pow_pos hμ _)
-  exact this.ne' h0
 
 theorem integrable_norm_pow_mul_exp_neg_norm {μ : ℝ} (hμ : 0 < μ) (n : ℕ) :
     Integrable fun x : EuclideanSpace ℝ (Fin 3) => ‖x‖ ^ n * Real.exp (-(μ * ‖x‖)) := by

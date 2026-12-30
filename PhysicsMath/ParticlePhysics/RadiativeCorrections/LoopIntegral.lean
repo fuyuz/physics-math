@@ -106,6 +106,21 @@ theorem quadraticNumerator_timeSpace (c : ℂ) (b : Fin 4 → ℂ) (a : Fin 4 �
     h1, h2, h3, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
   ring
 
+/-- The numerator grows at most quadratically in the energy. -/
+theorem norm_quadraticNumerator_timeSpace_le (c : ℂ) (b : Fin 4 → ℂ) (a : Fin 4 → Fin 4 → ℂ)
+    (l : Momentum) (t : ℝ) :
+    ‖quadraticNumerator c b a (timeSpace t l)‖
+      ≤ (‖spatialPart c b a l‖ + ‖b 0 + ∑ i : Fin 3, (a 0 i.succ + a i.succ 0) * l i‖
+          + ‖a 0 0‖) * (1 + t ^ 2) := by
+  rw [quadraticNumerator_timeSpace]
+  have ht : |t| ≤ 1 + t ^ 2 := by nlinarith [sq_abs t, sq_nonneg (|t| - 1)]
+  refine (norm_add₃_le).trans ?_
+  rw [norm_mul, norm_mul, norm_pow, norm_real, Real.norm_eq_abs, sq_abs, add_mul, add_mul]
+  refine add_le_add (add_le_add ?_ ?_) ?_
+  · exact le_mul_of_one_le_right (norm_nonneg _) (le_add_of_nonneg_right (sq_nonneg t))
+  · exact mul_le_mul_of_nonneg_left ht (norm_nonneg _)
+  · exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_left zero_le_one) (norm_nonneg _)
+
 /-! ### The denominators -/
 
 /-- The denominator `k² - M² + iε` of a propagator. -/
@@ -223,9 +238,9 @@ private theorem integrable_combined (hε : 0 < ε) (k : Momentum) (M' : ℝ) :
           - shellShift (feynmanMass m M' q² w.2.1 w.2.2) ε
               (spaceShifted p p' w.2.1 w.2.2 k))⁻¹) ^ 3)
       (volume.prod (volume.restrict unitTriangle)) := by
-  set τ : ℝ × ℝ → ℝ := fun r =>
+  set τ : ℝ × ℝ → ℝ := fun r => 
     r.1 * (particleEnergy m p' - particleEnergy m p) - r.2 * particleEnergy m p with hτ
-  set u : ℝ × ℝ → ℝ := fun r =>
+  set u : ℝ × ℝ → ℝ := fun r => 
     ‖spaceShifted p p' r.1 r.2 k‖ ^ 2 + feynmanMass m M' q² r.1 r.2 with hu
   have hτc : Continuous τ := by fun_prop
   have huc : Continuous u := by
@@ -234,65 +249,18 @@ private theorem integrable_combined (hε : 0 < ε) (k : Momentum) (M' : ℝ) :
     fun_prop
   obtain ⟨C, hC⟩ := isCompact_unitTriangle.exists_bound_of_continuousOn hτc.continuousOn
   obtain ⟨B, hB⟩ := isCompact_unitTriangle.exists_bound_of_continuousOn huc.continuousOn
-  set K : ℝ := max ((2 * B + 2) / ε) 2 * (2 + 2 * C ^ 2) with hK
-  set A : ℝ := ‖spatialPart c b a k‖ + ‖b 0 + ∑ i : Fin 3, (a 0 i.succ + a i.succ 0) * k i‖
-    + ‖a 0 0‖ with hA
-  have hmeas : Continuous fun w : ℝ × ℝ × ℝ => quadraticNumerator c b a (timeSpace w.1 k)
-      * ((((w.1 + τ w.2 : ℝ) : ℂ) ^ 2 - ((u w.2 : ℂ) - ε * I))⁻¹) ^ 3 := by
-    refine Continuous.mul ?_ (Continuous.pow (Continuous.inv₀ (by fun_prop) fun w h => ?_) 3)
-    · simp only [quadraticNumerator_timeSpace]
-      fun_prop
-    · have := congrArg Complex.im h
-      simp only [sub_im, ← ofReal_pow, ofReal_im, mul_I_im, ofReal_re, zero_sub, zero_im] at this
-      linarith
-  have hbound : Integrable (fun w : ℝ × ℝ × ℝ => A * K ^ 3 * (1 + w.1 ^ 2)⁻¹ * 1)
-      (volume.prod (volume.restrict unitTriangle)) :=
-    (integrable_inv_one_add_sq.const_mul _).mul_prod (integrable_const 1)
-  refine hbound.mono' hmeas.aestronglyMeasurable ?_
-  have hae : ∀ᵐ w : ℝ × ℝ × ℝ ∂volume.prod (volume.restrict unitTriangle),
-      w.2 ∈ unitTriangle :=
-    Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem measurableSet_unitTriangle)
-  filter_upwards [hae] with w hw
-  obtain ⟨t, r⟩ := w
-  dsimp only at hw ⊢
-  have h1 : (0 : ℝ) < 1 + t ^ 2 := by positivity
-  have hD : 1 + t ^ 2 ≤ K * ‖((t + τ r : ℝ) : ℂ) ^ 2 - ((u r : ℂ) - ε * I)‖ := by
-    have h2 := one_add_sq_norm_le_mul (v := t) (w := τ r) (hC r hw)
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs] at h2
-    have h3 := one_add_sq_le_mul_norm_sq_sub (t := t + τ r) (u := u r)
-      ((le_abs_self _).trans (hB r hw)) hε
-    calc 1 + t ^ 2 ≤ (2 + 2 * C ^ 2) * (1 + (t + τ r) ^ 2) := h2
-      _ ≤ (2 + 2 * C ^ 2) * (max ((2 * B + 2) / ε) 2
-            * ‖((t + τ r : ℝ) : ℂ) ^ 2 - ((u r : ℂ) - ε * I)‖) :=
-          mul_le_mul_of_nonneg_left h3 (by positivity)
-      _ = _ := by rw [hK]; ring
-  have hK0 : 0 < K := mul_pos (two_pos.trans_le (le_max_right _ _)) (by positivity)
-  have hN : ‖quadraticNumerator c b a (timeSpace t k)‖ ≤ A * (1 + t ^ 2) := by
-    rw [quadraticNumerator_timeSpace]
-    have ht : |t| ≤ 1 + t ^ 2 := by nlinarith [sq_abs t, sq_nonneg (|t| - 1)]
-    refine (norm_add₃_le).trans ?_
-    rw [norm_mul, norm_mul, norm_pow, norm_real, Real.norm_eq_abs, sq_abs, hA, add_mul,
-      add_mul]
-    refine add_le_add (add_le_add ?_ ?_) ?_
-    · exact le_mul_of_one_le_right (norm_nonneg _) (by nlinarith)
-    · exact mul_le_mul_of_nonneg_left ht (norm_nonneg _)
-    · exact mul_le_mul_of_nonneg_left (by linarith) (norm_nonneg _)
-  have hz : ‖(((t + τ r : ℝ) : ℂ) ^ 2 - ((u r : ℂ) - ε * I))⁻¹‖ ≤ K * (1 + t ^ 2)⁻¹ := by
-    have h2 : 0 < ‖((t + τ r : ℝ) : ℂ) ^ 2 - ((u r : ℂ) - ε * I)‖ :=
-      pos_of_mul_pos_right (h1.trans_le hD) hK0.le
-    rw [norm_inv, ← div_eq_mul_inv, le_div_iff₀ h1, inv_mul_le_iff₀ h2, mul_comm]
-    exact hD
-  have hA0 : 0 ≤ A := by positivity
-  rw [norm_mul, norm_pow, mul_one]
-  calc _ ≤ A * (1 + t ^ 2) * (K * (1 + t ^ 2)⁻¹) ^ 3 :=
-        mul_le_mul hN (pow_le_pow_left₀ (norm_nonneg _) hz 3) (by positivity)
-          (mul_nonneg hA0 h1.le)
-    _ = A * K ^ 3 * ((1 + t ^ 2)⁻¹) ^ 2 := by
-        field_simp
-    _ ≤ A * K ^ 3 * (1 + t ^ 2)⁻¹ := by
-        refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg hA0 (pow_nonneg hK0.le 3))
-        exact pow_le_of_le_one (by positivity) (inv_le_one_of_one_le₀ (by nlinarith))
-          two_ne_zero
+  refine integrable_mul_inv_sq_sub_pow
+    (N := fun w => quadraticNumerator c b a (timeSpace w.1 k)) (τ := τ) (u := u) (B := B)
+    (C := C) hε ?_ hτc.measurable huc.measurable
+    (fun t _ => norm_quadraticNumerator_timeSpace_le c b a k t) ?_ ?_ (by norm_num)
+  · simp only [quadraticNumerator_timeSpace]
+    exact (by fun_prop : Continuous fun w : ℝ × ℝ × ℝ => spatialPart c b a k
+      + (b 0 + ∑ i : Fin 3, (a 0 i.succ + a i.succ 0) * k i) * w.1
+      + a 0 0 * w.1 ^ 2).aestronglyMeasurable
+  · filter_upwards [ae_restrict_mem measurableSet_unitTriangle] with r hr
+    exact hC r hr
+  · filter_upwards [ae_restrict_mem measurableSet_unitTriangle] with r hr
+    exact (le_abs_self _).trans (hB r hr)
 
 /-- The integrand as an integral over Feynman's parameters. -/
 private theorem loopIntegrand_eq (hε : 0 < ε) (k : Momentum) (t : ℝ) :

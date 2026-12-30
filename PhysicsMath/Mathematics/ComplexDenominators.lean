@@ -16,6 +16,7 @@ used.
 
 ## Main results
 - `exists_mul_one_add_sq_le_norm_sq_add`: `‖t² + w‖ ≥ c (1 + t²)`
+- `integrable_mul_inv_sq_sub_pow`: absolute convergence over the line and a parameter
 - `integral_inv_sq_add_pow_three`: `∫ dt/(t² + w)³ = (3π/8) w^(-5/2)`
 - `integral_sq_mul_inv_sq_add_pow_three`: `∫ t² dt/(t² + w)³ = (π/8) w^(-3/2)`
 
@@ -107,6 +108,62 @@ theorem one_add_sq_le_mul_norm_sq_sub {t u B ε : ℝ} (hu : u ≤ B) (hε : 0 <
       _ ≤ _ := mul_le_mul (le_max_left _ _) h2 hε.le hK
   · calc 1 + t ^ 2 ≤ 2 * (t ^ 2 - u) := by linarith
       _ ≤ _ := mul_le_mul (le_max_right _ _) h1 (by linarith [sq_nonneg t]) hK
+
+/-- **Absolute convergence over `t` and a parameter** of `N/((t + τ)² - (u - iε))ⁿ` with
+`n ≥ 2`, if the numerator grows at most quadratically in `t`, the shift `τ` is bounded and `u` is
+bounded from above. -/
+theorem integrable_mul_inv_sq_sub_pow {X : Type*} [MeasurableSpace X] {ν : MeasureTheory.Measure X}
+    [MeasureTheory.IsFiniteMeasure ν] {ε A B C : ℝ} (hε : 0 < ε) {N : ℝ × X → ℂ} {τ u : X → ℝ}
+    (hN : MeasureTheory.AEStronglyMeasurable N (MeasureTheory.volume.prod ν)) (hτ : Measurable τ)
+    (hu : Measurable u) (hNb : ∀ t x, ‖N (t, x)‖ ≤ A * (1 + t ^ 2))
+    (hτb : ∀ᵐ x ∂ν, |τ x| ≤ C) (hub : ∀ᵐ x ∂ν, u x ≤ B) {n : ℕ} (hn : 2 ≤ n) :
+    MeasureTheory.Integrable (fun w : ℝ × X =>
+        N w * ((((w.1 + τ w.2 : ℝ) : ℂ) ^ 2 - ((u w.2 : ℂ) - ε * I))⁻¹) ^ n)
+      (MeasureTheory.volume.prod ν) := by
+  set K : ℝ := max ((2 * B + 2) / ε) 2 * (2 + 2 * C ^ 2) with hK
+  have hK0 : 0 < K := mul_pos (two_pos.trans_le (le_max_right _ _)) (by positivity)
+  have hmeas : Measurable fun w : ℝ × X =>
+      ((((w.1 + τ w.2 : ℝ) : ℂ) ^ 2 - ((u w.2 : ℂ) - ε * I))⁻¹) ^ n := by
+    fun_prop
+  have hbound : MeasureTheory.Integrable (fun w : ℝ × X => A * K ^ n * (1 + w.1 ^ 2)⁻¹ * 1)
+      (MeasureTheory.volume.prod ν) :=
+    (integrable_inv_one_add_sq.const_mul _).mul_prod (MeasureTheory.integrable_const 1)
+  refine hbound.mono' (hN.mul hmeas.aestronglyMeasurable) ?_
+  have h1ae : ∀ᵐ w : ℝ × X ∂MeasureTheory.volume.prod ν, |τ w.2| ≤ C :=
+    MeasureTheory.Measure.quasiMeasurePreserving_snd.ae hτb
+  have h2ae : ∀ᵐ w : ℝ × X ∂MeasureTheory.volume.prod ν, u w.2 ≤ B :=
+    MeasureTheory.Measure.quasiMeasurePreserving_snd.ae hub
+  filter_upwards [h1ae, h2ae] with w hτw huw
+  obtain ⟨t, x⟩ := w
+  dsimp only at hτw huw ⊢
+  have hA0 : 0 ≤ A := by simpa using (norm_nonneg (N (0, x))).trans (hNb 0 x)
+  have h1 : (0 : ℝ) < 1 + t ^ 2 := by positivity
+  set z : ℂ := ((t + τ x : ℝ) : ℂ) ^ 2 - ((u x : ℂ) - ε * I) with hz
+  have hD : 1 + t ^ 2 ≤ K * ‖z‖ := by
+    have h2 := one_add_sq_norm_le_mul (v := t) (w := τ x) (C := C) hτw
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs] at h2
+    have h3 := one_add_sq_le_mul_norm_sq_sub (t := t + τ x) huw hε
+    refine (h2.trans (mul_le_mul_of_nonneg_left h3 (by positivity))).trans_eq ?_
+    rw [hK, hz]
+    ring
+  have hzi : ‖z⁻¹‖ ≤ K * (1 + t ^ 2)⁻¹ := by
+    have h2 : 0 < ‖z‖ := pos_of_mul_pos_right (h1.trans_le hD) hK0.le
+    rw [norm_inv, ← div_eq_mul_inv, le_div_iff₀ h1, inv_mul_le_iff₀ h2, mul_comm]
+    exact hD
+  have hle : (1 + t ^ 2) * ((1 + t ^ 2)⁻¹) ^ n ≤ (1 + t ^ 2)⁻¹ := by
+    have h0 : (1 + t ^ 2)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg t))
+    calc (1 + t ^ 2) * ((1 + t ^ 2)⁻¹) ^ n ≤ (1 + t ^ 2) * ((1 + t ^ 2)⁻¹) ^ 2 :=
+          mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one (by positivity) h0 hn) h1.le
+      _ = (1 + t ^ 2)⁻¹ := by field_simp
+  rw [norm_mul, norm_pow, mul_one]
+  calc ‖N (t, x)‖ * ‖z⁻¹‖ ^ n ≤ A * (1 + t ^ 2) * (K * (1 + t ^ 2)⁻¹) ^ n :=
+        mul_le_mul (hNb t x) (pow_le_pow_left₀ (norm_nonneg _) hzi n) (by positivity)
+          (mul_nonneg hA0 h1.le)
+    _ = A * K ^ n * ((1 + t ^ 2) * ((1 + t ^ 2)⁻¹) ^ n) := by
+        rw [mul_pow]
+        ring
+    _ ≤ A * K ^ n * (1 + t ^ 2)⁻¹ :=
+        mul_le_mul_of_nonneg_left hle (mul_nonneg hA0 (pow_nonneg hK0.le n))
 
 /-- The powers of `-s` for `s` in the lower half plane. -/
 theorem neg_cpow_of_im_neg {s : ℂ} (hs : s.im < 0) (c : ℂ) :

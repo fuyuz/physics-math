@@ -215,7 +215,6 @@ private theorem integrable_combined (hε : 0 < ε) :
     fun_prop
   obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
     huc.continuousOn
-  set K : ℝ := max ((2 * B + 2) / ε) 2 * (2 + 2 * |q 0| ^ 2) with hK
   set A : ℝ := 4 * (|coeffZero m q 0 μ ν k| + |coeffOne q 0 μ ν k| + |coeffTwo μ ν|) with hA
   have hN : ∀ t : ℝ, loopTrace γ m q μ ν (timeSpace t k)
       = ((4 * (coeffZero m q 0 μ ν k + coeffOne q 0 μ ν k * t + coeffTwo μ ν * t ^ 2) : ℝ)
@@ -223,43 +222,17 @@ private theorem integrable_combined (hε : 0 < ε) :
     intro t
     have := loopTrace_shift h hcard m q 0 μ ν t k
     rwa [zero_smul, sub_zero] at this
-  have hmeas : Continuous fun w : ℝ × ℝ => loopTrace γ m q μ ν (timeSpace w.1 k)
-      * (((((w.1 + w.2 * q 0 : ℝ)) : ℂ) ^ 2 - ((u w.2 : ℂ) - ε * I))⁻¹) ^ 2 := by
-    refine Continuous.mul ?_ (Continuous.pow (Continuous.inv₀ (by fun_prop) fun w h0 => ?_) 2)
-    · simp only [hN]
-      fun_prop
-    · have := congrArg Complex.im h0
-      simp only [sub_im, ← ofReal_pow, ofReal_im, mul_I_im, ofReal_re, zero_sub, zero_im] at this
-      linarith
-  have hbound : Integrable (fun w : ℝ × ℝ => A * K ^ 2 * (1 + w.1 ^ 2)⁻¹ * 1)
-      (volume.prod (volume.restrict (Ioc (0 : ℝ) 1))) :=
-    (integrable_inv_one_add_sq.const_mul _).mul_prod (integrable_const 1)
-  refine hbound.mono' hmeas.aestronglyMeasurable ?_
-  have hae : ∀ᵐ w : ℝ × ℝ ∂volume.prod (volume.restrict (Ioc (0 : ℝ) 1)),
-      w.2 ∈ Ioc (0 : ℝ) 1 :=
-    Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem measurableSet_Ioc)
-  filter_upwards [hae] with w hw
-  obtain ⟨t, x⟩ := w
-  dsimp only at hw ⊢
-  have hx : x ∈ Icc (0 : ℝ) 1 := Ioc_subset_Icc_self hw
-  have h1 : (0 : ℝ) < 1 + t ^ 2 := by positivity
-  have hxq : ‖x * q 0‖ ≤ |q 0| := by
-    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hx.1]
-    exact mul_le_of_le_one_left (abs_nonneg _) hx.2
-  have hD : 1 + t ^ 2 ≤ K * ‖((t + x * q 0 : ℝ) : ℂ) ^ 2 - ((u x : ℂ) - ε * I)‖ := by
-    have h2 := one_add_sq_norm_le_mul (v := t) hxq
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs] at h2
-    have h3 := one_add_sq_le_mul_norm_sq_sub (t := t + x * q 0) (u := u x)
-      ((le_abs_self _).trans (hB x hx)) hε
-    calc 1 + t ^ 2 ≤ (2 + 2 * |q 0| ^ 2) * (1 + (t + x * q 0) ^ 2) := by
-          rw [sq_abs]
-          rwa [sq_abs] at h2
-      _ ≤ (2 + 2 * |q 0| ^ 2) * (max ((2 * B + 2) / ε) 2
-            * ‖((t + x * q 0 : ℝ) : ℂ) ^ 2 - ((u x : ℂ) - ε * I)‖) :=
-          mul_le_mul_of_nonneg_left h3 (by positivity)
-      _ = _ := by rw [hK]; ring
-  have hK0 : 0 < K := mul_pos (two_pos.trans_le (le_max_right _ _)) (by positivity)
-  have hNb : ‖loopTrace γ m q μ ν (timeSpace t k)‖ ≤ A * (1 + t ^ 2) := by
+  refine integrable_mul_inv_sq_sub_pow (N := fun w => loopTrace γ m q μ ν (timeSpace w.1 k))
+    (τ := fun x => x * q 0) (u := u) (A := A) (B := B) (C := |q 0|) hε ?_ (by fun_prop)
+    huc.measurable (fun t _ => ?_) ?_ ?_ le_rfl
+  · have e : (fun w : ℝ × ℝ => loopTrace γ m q μ ν (timeSpace w.1 k)) = fun w =>
+        ((4 * (coeffZero m q 0 μ ν k + coeffOne q 0 μ ν k * w.1 + coeffTwo μ ν * w.1 ^ 2) : ℝ)
+          : ℂ) := funext fun w => hN _
+    rw [e]
+    exact (by fun_prop : Continuous fun w : ℝ × ℝ =>
+      ((4 * (coeffZero m q 0 μ ν k + coeffOne q 0 μ ν k * w.1 + coeffTwo μ ν * w.1 ^ 2) : ℝ)
+        : ℂ)).aestronglyMeasurable
+  · dsimp only
     rw [hN, norm_real, Real.norm_eq_abs, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 4), hA,
       mul_assoc]
     refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
@@ -270,17 +243,11 @@ private theorem integrable_combined (hε : 0 < ε) :
     · exact le_mul_of_one_le_right (abs_nonneg _) (by nlinarith)
     · exact mul_le_mul_of_nonneg_left ht (abs_nonneg _)
     · exact mul_le_mul_of_nonneg_left (by linarith) (abs_nonneg _)
-  have hz : ‖(((t + x * q 0 : ℝ) : ℂ) ^ 2 - ((u x : ℂ) - ε * I))⁻¹‖ ≤ K * (1 + t ^ 2)⁻¹ := by
-    have h2 : 0 < ‖((t + x * q 0 : ℝ) : ℂ) ^ 2 - ((u x : ℂ) - ε * I)‖ :=
-      pos_of_mul_pos_right (h1.trans_le hD) hK0.le
-    rw [norm_inv, ← div_eq_mul_inv, le_div_iff₀ h1, inv_mul_le_iff₀ h2, mul_comm]
-    exact hD
-  have hA0 : 0 ≤ A := by positivity
-  rw [norm_mul, norm_pow, mul_one]
-  calc _ ≤ A * (1 + t ^ 2) * (K * (1 + t ^ 2)⁻¹) ^ 2 :=
-        mul_le_mul hNb (pow_le_pow_left₀ (norm_nonneg _) hz 2) (by positivity)
-          (mul_nonneg hA0 h1.le)
-    _ = A * K ^ 2 * (1 + t ^ 2)⁻¹ := by field_simp
+  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
+    rw [abs_mul, abs_of_nonneg hx.1.le]
+    exact mul_le_of_le_one_left (abs_nonneg _) hx.2
+  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
+    exact (le_abs_self _).trans (hB x (Ioc_subset_Icc_self hx))
 
 private theorem species_integrand_eq (hε : 0 < ε) (t : ℝ) :
     loopTrace γ m q μ ν (timeSpace t k)

@@ -37,16 +37,6 @@ theorem exists_norm_shifted_cpow_le (B : ℝ) {ε e : ℝ} (hε : 0 < ε) (he : 
   rw [norm_cpow_real, ← Real.mul_rpow hκ.le (by positivity)]
   exact Real.rpow_le_rpow_of_nonpos (by positivity) (h Δ (abs_le.1 hΔ).1 r) he
 
-private theorem hasDerivAt_shifted_cpow (T : ℝ) {ε : ℝ} (hε : 0 < ε) (e : ℂ) (u : ℝ) :
-    HasDerivAt (fun u : ℝ => (((T + u : ℝ) : ℂ) - ε * I) ^ e)
-      (e * (((T + u : ℝ) : ℂ) - ε * I) ^ (e - 1)) u := by
-  have h1 : HasDerivAt (fun u : ℝ => ((T + u : ℝ) : ℂ) - ε * I) 1 u :=
-    (((hasDerivAt_id u).const_add T).ofReal_comp).sub_const _
-  have h2 := (hasDerivAt_id (((T + u : ℝ) : ℂ) - ε * I)).cpow_const (c := e)
-    (ofReal_sub_mul_I_mem_slitPlane _ hε)
-  refine (HasDerivAt.comp u h2 h1).congr_deriv ?_
-  simp only [id, mul_one]
-
 /-- The difference of the powers `e` decays like `(1 + r²)^(e - 1)`, uniformly for bounded
 `Δ`. -/
 theorem exists_norm_shifted_cpow_sub_le (B : ℝ) {ε e : ℝ} (hε : 0 < ε) (he : e ≤ 0) :
@@ -58,7 +48,7 @@ theorem exists_norm_shifted_cpow_sub_le (B : ℝ) {ε e : ℝ} (hε : 0 < ε) (h
   have key := (convex_Icc (-B) B).norm_image_sub_le_of_norm_hasDerivWithin_le
     (f := fun u : ℝ => (((r ^ 2 + u : ℝ) : ℂ) - ε * I) ^ (e : ℂ))
     (C := |e| * C * (1 + r ^ 2) ^ (e - 1))
-    (fun u _ => (hasDerivAt_shifted_cpow (r ^ 2) hε e u).hasDerivWithinAt)
+    (fun u _ => (hasDerivAt_shifted_cpow r hε e u).hasDerivWithinAt)
     (fun u hu => by
       rw [norm_mul, norm_real, Real.norm_eq_abs, mul_assoc, ← ofReal_one, ← ofReal_sub]
       exact mul_le_mul_of_nonneg_left (h u (abs_le.2 hu) r) (abs_nonneg e))
@@ -115,7 +105,7 @@ theorem integral_shifted_cpow_sub_neg_three_halves (a b : ℝ) {ε : ℝ} (hε :
         (3 / 2 * s u x ^ (-(5 / 2) : ℂ)) u := by
       intro u
       have e : (-(3 / 2) - 1 : ℂ) = -(5 / 2) := by norm_num
-      refine (hasDerivAt_shifted_cpow (‖x‖ ^ 2) hε (-(3 / 2)) u).neg.congr_deriv ?_
+      refine (hasDerivAt_shifted_cpow ‖x‖ hε (-(3 / 2)) u).neg.congr_deriv ?_
       rw [e]
       ring
     have hc : Continuous fun u => 3 / 2 * s u x ^ (-(5 / 2) : ℂ) :=

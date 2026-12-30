@@ -5,6 +5,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import PhysicsMath.Mathematics.HomogeneousPolarCoordinates
+public import PhysicsMath.Mathematics.PowerExponentialIntegrals
 public import PhysicsMath.Mathematics.SphereMoments
 public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.Postulates
 public import PhysicsMath.ParticlePhysics.ElectronSelfEnergy.Bethe
@@ -116,14 +117,6 @@ private theorem tendsto_pow_mul_exp_neg {a : ℝ} (ha : 0 < a) (k : ℕ) :
     Tendsto (fun r : ℝ => r ^ k * Real.exp (-(a * r))) atTop (𝓝 0) := by
   refine (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero k a ha).congr fun r => ?_
   rw [Real.rpow_natCast, neg_mul]
-
-private theorem integrableOn_pow_mul_exp_neg {a : ℝ} (ha : 0 < a) (k : ℕ) :
-    IntegrableOn (fun r : ℝ => r ^ k * Real.exp (-(a * r))) (Ioi 0) := by
-  have h := integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) (s := k) (b := a)
-    (by linarith [Nat.cast_nonneg (α := ℝ) k]) one_pos ha
-  refine h.congr_fun (fun r _ => ?_) measurableSet_Ioi
-  dsimp only
-  rw [Real.rpow_natCast, Real.rpow_one, neg_mul]
 
 private theorem differentiableAt_norm' {x : Momentum} (hx : x ≠ 0) :
     DifferentiableAt ℝ (fun y : Momentum => ‖y‖) x :=
