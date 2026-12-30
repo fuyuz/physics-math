@@ -1,8 +1,7 @@
 module
 
-public import PhysicsMath.Mathematics.JacobiAmplitude
+public import PhysicsMath.Mathematics.PendulumProfile
 public import PhysicsMath.SoftMatter.LiquidCrystals.Freedericksz
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 
 /-!
 # The distorted state above the field of Fréedericksz
@@ -40,52 +39,9 @@ variable {K χ H d k : ℝ}
 /-- The angle `arcsin (k sn(qx, k))`. -/
 noncomputable def distortedProfile (k q x : ℝ) : ℝ := arcsin (k * sin (jacobiAm k (q * x)))
 
-private theorem abs_mul_sin_lt (hk : k ^ 2 < 1) (u : ℝ) : |k * sin u| < 1 := by
-  rw [abs_mul]
-  exact (mul_le_of_le_one_right (abs_nonneg _) (abs_sin_le_one u)).trans_lt
-    ((sq_lt_one_iff_abs_lt_one _).1 hk)
-
-private theorem hasDerivAt_distortedProfile (hk : k ^ 2 < 1) (q x : ℝ) :
-    HasDerivAt (distortedProfile k q) (k * q * cos (jacobiAm k (q * x))) x := by
-  have ha : HasDerivAt (fun y => jacobiAm k (q * y))
-      (√(1 - k ^ 2 * sin (jacobiAm k (q * x)) ^ 2) * q) x := by
-    have h := (hasDerivAt_jacobiAm hk (q * x)).comp x ((hasDerivAt_id' x).const_mul q)
-    rwa [mul_one] at h
-  have h1 := abs_lt.1 (abs_mul_sin_lt hk (jacobiAm k (q * x)))
-  have h := (hasDerivAt_arcsin h1.1.ne' h1.2.ne).comp x (ha.sin.const_mul k)
-  have h2 : 0 < 1 - (k * sin (jacobiAm k (q * x))) ^ 2 :=
-    sub_pos.2 ((sq_lt_one_iff_abs_lt_one _).2 (abs_mul_sin_lt hk _))
-  have h3 := (sqrt_pos.2 h2).ne'
-  refine h.congr_deriv ?_
-  have h4 : √(1 - k ^ 2 * sin (jacobiAm k (q * x)) ^ 2) ≠ 0 := by rwa [← mul_pow]
-  rw [← mul_pow]
-  field_simp
-
-private theorem deriv_distortedProfile (hk : k ^ 2 < 1) (q : ℝ) :
-    deriv (distortedProfile k q) = fun x => k * q * cos (jacobiAm k (q * x)) :=
-  funext fun x => (hasDerivAt_distortedProfile hk q x).deriv
-
-/-- `φ'' = -q² sin φ cos φ`. -/
-private theorem deriv_deriv_distortedProfile (hk : k ^ 2 < 1) (q x : ℝ) :
-    deriv (deriv (distortedProfile k q)) x
-      = -(q ^ 2 * sin (distortedProfile k q x) * cos (distortedProfile k q x)) := by
-  have ha : HasDerivAt (fun y => jacobiAm k (q * y))
-      (√(1 - k ^ 2 * sin (jacobiAm k (q * x)) ^ 2) * q) x := by
-    have h := (hasDerivAt_jacobiAm hk (q * x)).comp x ((hasDerivAt_id' x).const_mul q)
-    rwa [mul_one] at h
-  have h1 := abs_lt.1 (abs_mul_sin_lt hk (jacobiAm k (q * x)))
-  rw [deriv_distortedProfile hk, (ha.cos.const_mul (k * q)).deriv, distortedProfile,
-    sin_arcsin h1.1.le h1.2.le, cos_arcsin, mul_pow]
-  ring
-
-private theorem contDiff_distortedProfile (hk : k ^ 2 < 1) (q : ℝ) :
-    ContDiff ℝ 1 (distortedProfile k q) := by
-  refine contDiff_one_iff_deriv.2
-    ⟨fun x => (hasDerivAt_distortedProfile hk q x).differentiableAt, ?_⟩
-  have h : Continuous (jacobiAm k) :=
-    continuous_iff_continuousAt.2 fun x => (hasDerivAt_jacobiAm hk x).continuousAt
-  rw [deriv_distortedProfile hk]
-  fun_prop
+private theorem distortedProfile_eq (k q : ℝ) : distortedProfile k q = pendulumProfile k q := by
+  funext x
+  rw [distortedProfile, pendulumProfile]
 
 /-- The solution with a given modulus `k`, for a layer with `qd = 2 F(π/2)`. -/
 private theorem distorted_of_modulus (hk0 : 0 < k) (hk : k ^ 2 < 1) {q : ℝ} (hq : 0 < q)
@@ -99,8 +55,14 @@ private theorem distorted_of_modulus (hk0 : 0 < k) (hk : k ^ 2 < 1) {q : ℝ} (h
     simpa [ellipticF_zero] using jacobiAm_ellipticF hk 0
   have hd' : jacobiAm k (q * d) = π := by
     rw [h, ← ellipticF_pi hk, jacobiAm_ellipticF hk]
-  refine ⟨⟨contDiff_distortedProfile hk q, ?_, ?_⟩, deriv_deriv_distortedProfile hk q,
-    fun x hx => ?_, fun x => ?_⟩
+  have hc : ContDiff ℝ 1 (distortedProfile k q) := by
+    rw [distortedProfile_eq]
+    exact (contDiff_pendulumProfile hk q).of_le one_le_two
+  have hd2 : ∀ x, deriv (deriv (distortedProfile k q)) x
+      = -(q ^ 2 * sin (distortedProfile k q x) * cos (distortedProfile k q x)) := fun x => by
+    rw [distortedProfile_eq]
+    exact deriv_deriv_pendulumProfile hk q x
+  refine ⟨⟨hc, ?_, ?_⟩, hd2, fun x hx => ?_, fun x => ?_⟩
   · rw [distortedProfile, mul_zero, h0, sin_zero, mul_zero, arcsin_zero]
   · rw [distortedProfile, hd', sin_pi, mul_zero, arcsin_zero]
   · have h1 := strictMono_jacobiAm hk (mul_pos hq hx.1)
@@ -113,15 +75,6 @@ private theorem distorted_of_modulus (hk0 : 0 < k) (hk : k ^ 2 < 1) {q : ℝ} (h
       exact mul_le_of_le_one_right hk0.le (abs_sin_le_one _)
     rw [distortedProfile, abs_le, ← arcsin_neg]
     exact ⟨monotone_arcsin (abs_le.1 h1).1, monotone_arcsin (abs_le.1 h1).2⟩
-
-/-- For every `M > π/2` and every `b` with `F(π/2, b) > M` there is a modulus in `(0, b)` with the
-quarter period `M`. -/
-private theorem exists_modulus {M b : ℝ} (hM : π / 2 < M) (hb0 : 0 ≤ b) (hb : b < 1)
-    (h : M < ellipticF b (π / 2)) : ∃ k ∈ Ioo 0 b, ellipticF k (π / 2) = M := by
-  have h1 : M ∈ Ioo (ellipticF 0 (π / 2)) (ellipticF b (π / 2)) := by
-    rw [ellipticF_zero_modulus]
-    exact ⟨hM, h⟩
-  exact intermediate_value_Ioo hb0 (continuousOn_ellipticF_modulus hb _) h1
 
 private theorem criticalField_lt_iff (hK : 0 < K) (hχ : 0 < χ) (hd : 0 < d) :
     criticalField K χ d < H ↔ π < H * √(χ / K) * d := by
@@ -169,7 +122,7 @@ theorem exists_distorted_solution (hK : 0 < K) (hχ : 0 < χ) (hd : 0 < d)
       field_simp
     rw [h1, h2, lt_log_iff_exp_lt (by positivity)]
     linarith
-  obtain ⟨k, hk, hkM⟩ := exists_modulus hMπ (sqrt_nonneg _)
+  obtain ⟨k, hk, hkM⟩ := exists_mem_Ioo_ellipticF_eq hMπ (sqrt_nonneg _)
     (lt_of_pow_lt_pow_left₀ 2 zero_le_one (by rwa [one_pow])) hbig
   have hk2 : k ^ 2 < 1 := (pow_lt_pow_left₀ hk.2 hk.1.le two_ne_zero).trans hb1
   obtain ⟨h1, h2, h3, -⟩ := distorted_of_modulus (d := d) hk.1 hk2 hq0 (by rw [hkM, hM]; ring)
@@ -207,7 +160,8 @@ theorem exists_distorted_solution_small (hK : 0 < K) (hχ : 0 < χ) (hd : 0 < d)
     rw [add_mul, h1, div_mul_cancel₀ _ (mul_pos hc0 hd).ne'] at h2
     rw [hq, mul_assoc]
     linarith
-  obtain ⟨k, hk, hkM⟩ := exists_modulus (M := q * d / 2) (by linarith) hb0.le (by linarith) hsmall
+  obtain ⟨k, hk, hkM⟩ := exists_mem_Ioo_ellipticF_eq (M :=
+      q * d / 2) (by linarith) hb0.le (by linarith) hsmall
   have hk2 : k ^ 2 < 1 := (pow_lt_pow_left₀ hk.2 hk.1.le two_ne_zero).trans hb2
   obtain ⟨h1, h2, h3, h4⟩ := distorted_of_modulus (d := d) hk.1 hk2 hq0 (by rw [hkM]; ring)
   refine ⟨_, h1, fun x => euler_lagrange hK hχ (h2 x), h3, fun x => (h4 x).trans_lt ?_⟩
