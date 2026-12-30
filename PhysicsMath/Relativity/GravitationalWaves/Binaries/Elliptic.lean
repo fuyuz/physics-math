@@ -54,10 +54,15 @@ noncomputable def ellipticMeanPower (G c m₁ m₂ a e : ℝ) : ℝ :=
 theorem petersFactor_zero : petersFactor 0 = 1 := by
   simp [petersFactor]
 
-theorem one_sub_sq_rpow_seven_halves {e : ℝ} (h : 0 ≤ 1 - e ^ 2) :
+theorem one_sub_sq_rpow_seven_halves (e : ℝ) :
     (1 - e ^ 2) ^ (7 / 2 : ℝ) = √(1 - e ^ 2) ^ 7 := by
-  rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast h]
-  norm_num
+  rcases le_or_gt 0 (1 - e ^ 2) with h | h
+  · rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast h]
+    norm_num
+  · have hc : Real.cos (7 / 2 * Real.pi) = 0 :=
+      Real.cos_eq_zero_iff.2 ⟨3, by push_cast; ring⟩
+    rw [Real.sqrt_eq_zero_of_nonpos h.le, Real.rpow_def_of_neg h, hc, mul_zero,
+      zero_pow (by norm_num)]
 
 /-- **`F` increases with the eccentricity.** -/
 theorem strictMonoOn_petersFactor : StrictMonoOn petersFactor (Set.Ico 0 1) := by
@@ -264,7 +269,7 @@ theorem average_quadrupolePower_ellipse (h : IsEllipseData a e Ω P Q) {G c m₁
     rw [← he2]
     ring
   have hF : petersFactor e = (1 + 73 / 24 * e ^ 2 + 37 / 96 * e ^ 4) / √β ^ 7 := by
-    rw [petersFactor, one_sub_sq_rpow_seven_halves hβ0.le]
+    rw [petersFactor, one_sub_sq_rpow_seven_halves]
   rw [ellipticMeanPower, hF, hK, h3]
   rw [← hβ, he2, he4]
   have ha := h.a_pos.ne'
