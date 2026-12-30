@@ -58,6 +58,95 @@ noncomputable def chainCurrent (e t a ħ τ E : ℝ) (f₀ : ℝ → ℝ) : ℝ 
 
 variable {e t a ħ τ E : ℝ} {f₀ : ℝ → ℝ}
 
+/-- The current of Chambers's solution in a uniform field, with the two integrations exchanged:
+the average of `∫ f₀(k + sc) v(k) dk` over the times `s` since the last collision. -/
+private theorem integral_chambers_mul_eq {P c : ℝ} {f₀ v : ℝ → ℝ} (hτ : 0 < τ) (P0 : 0 < P)
+    (hf : Continuous f₀) (hper : Function.Periodic f₀ P) (contv : Continuous v)
+    (pv : Function.Periodic v P) :
+    ∫ k in (0 : ℝ)..P, chambers τ (driftFlow (-c)) f₀ k * v k
+      = ∫ s in Ioi (0 : ℝ), exp (-s / τ) / τ * ∫ k in (0 : ℝ)..P, f₀ (k + s * c) * v k := by
+  set w := fun s => exp (-s / τ) / τ with hw
+  obtain ⟨M, hM⟩ : ∃ M, ∀ k, |f₀ k| ≤ M := by
+    obtain ⟨M, hM⟩ := hper.isBounded_of_continuous P0.ne' hf |>.exists_norm_le
+    exact ⟨M, fun k => hM _ (mem_range_self k)⟩
+  have shiftflow : ∀ s k : ℝ, driftFlow (-c) (-s) k = k + s * c := by
+    intro s k
+    simp only [driftFlow, smul_eq_mul, neg_mul_neg]
+  have int : Integrable (Function.uncurry fun k s => w s * (f₀ (k + s * c) * v k))
+      ((volume.restrict (Ioc 0 P)).prod (volume.restrict (Ioi 0))) := by
+    obtain ⟨V, hV⟩ : ∃ V, ∀ k, |v k| ≤ V := by
+      obtain ⟨V, hV⟩ := pv.isBounded_of_continuous P0.ne' contv |>.exists_norm_le
+      exact ⟨V, fun k => hV _ (mem_range_self k)⟩
+    have base : Integrable (fun p : ℝ × ℝ => (1 : ℝ) * w p.2)
+        ((volume.restrict (Ioc 0 P)).prod (volume.restrict (Ioi 0))) :=
+      (integrable_const 1).mul_prod (integrableOn_exp_div hτ)
+    refine Integrable.mono' (base.const_mul (M * V)) ?_ (ae_of_all _ fun p => ?_)
+    · exact (Continuous.aestronglyMeasurable (by simp only [hw]; fun_prop))
+    · have w0 : 0 ≤ w p.2 := div_nonneg (exp_pos _).le hτ.le
+      rw [Function.uncurry_apply_pair, norm_mul, norm_mul, norm_of_nonneg w0, one_mul,
+        mul_comm (M * V)]
+      exact mul_le_mul_of_nonneg_left (mul_le_mul (hM _) (hV _) (norm_nonneg _)
+        ((abs_nonneg _).trans (hM 0))) w0
+  rw [intervalIntegral.integral_of_le P0.le]
+  simp only [intervalIntegral.integral_of_le P0.le, ← integral_const_mul]
+  rw [← integral_integral_swap int]
+  refine integral_congr_ae (ae_of_all _ fun k => ?_)
+  dsimp only
+  rw [chambers, ← integral_mul_const]
+  refine integral_congr_ae (ae_of_all _ fun s => ?_)
+  simp only [shiftflow, hw, mul_assoc]
+
+/-- **The shift of an even periodic function against a sine**: for `f` even with the period
+`2π/a`, `∫ f(k + d) sin(ka) dk = −sin(da) ∫ cos(ka) f(k) dk` over one period. -/
+private theorem integral_even_periodic_shift_mul_sin {f : ℝ → ℝ} {a : ℝ} (ha : 0 < a)
+    (hf : Continuous f) (heven : f.Even) (hper : Function.Periodic f (2 * π / a)) (d : ℝ) :
+    ∫ k in (0 : ℝ)..2 * π / a, f (k + d) * sin (k * a)
+      = -sin (d * a) * ∫ k in (0 : ℝ)..2 * π / a, cos (k * a) * f k := by
+  set P := 2 * π / a with hP
+  have aP : a * P = 2 * π := by
+    rw [hP]
+    field_simp
+  have cosint : IntervalIntegrable (fun k => cos (k * a) * f k) volume 0 P :=
+    (by fun_prop : Continuous fun k => cos (k * a) * f k).intervalIntegrable _ _
+  have sinint : IntervalIntegrable (fun k => sin (k * a) * f k) volume 0 P :=
+    (by fun_prop : Continuous fun k => sin (k * a) * f k).intervalIntegrable _ _
+  have psin : Function.Periodic (fun k => sin (k * a)) P := by
+    intro k
+    have : (k + P) * a = k * a + 2 * π := by rw [add_mul, mul_comm P, aP]
+    simp only [this, sin_add_two_pi]
+  have sin0 : ∫ k in (0 : ℝ)..P, sin (k * a) * f k = 0 := by
+    set g := fun k => sin (k * a) * f k with hg
+    have pg : Function.Periodic g P := psin.mul hper
+    have odd : ∀ k, g (-k) = -g k := fun k => by
+      simp only [hg, neg_mul, sin_neg, heven k]
+    have h1 := pg.intervalIntegral_add_eq 0 (-(P / 2))
+    rw [zero_add, show -(P / 2) + P = P / 2 by ring] at h1
+    have h2 := intervalIntegral.integral_comp_neg (a := -(P / 2)) (b := P / 2) g
+    simp only [odd, intervalIntegral.integral_neg, neg_neg] at h2
+    rw [h1]
+    linarith
+  have per : Function.Periodic (fun k => f k * sin ((k - d) * a)) P := by
+    intro k
+    have h := psin (k - d)
+    simp only at h
+    simp only [add_sub_right_comm, h, hper k]
+  have h1 := intervalIntegral.integral_comp_add_right
+    (fun k => f k * sin ((k - d) * a)) (a := 0) (b := P) d
+  simp only [add_sub_cancel_right] at h1
+  have h2 := per.intervalIntegral_add_eq d 0
+  rw [zero_add, add_comm d] at h2
+  rw [zero_add] at h1
+  rw [h1, h2]
+  have expand : ∀ k, f k * sin ((k - d) * a)
+      = cos (d * a) * (sin (k * a) * f k) - sin (d * a) * (cos (k * a) * f k) := by
+    intro k
+    rw [sub_mul, sin_sub]
+    ring
+  simp only [expand]
+  rw [intervalIntegral.integral_sub (sinint.const_mul _) (cosint.const_mul _),
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, sin0]
+  ring
+
 /-- **The current of a narrow band**: `j = j₀ x/(1 + x²)` with `x = eEaτ/ħ`. By
 `SolvesBoltzmann.eq_chambers` this is the current of the only bounded stationary solution. -/
 theorem chain_current (hτ : 0 < τ) (ha : 0 < a) (hf : Continuous f₀) (heven : f₀.Even)
@@ -68,100 +157,35 @@ theorem chain_current (hτ : 0 < τ) (ha : 0 < a) (hf : Continuous f₀) (heven 
   set P := 2 * π / a with hP
   have P0 : 0 < P := div_pos two_pi_pos ha
   set c := e * E / ħ with hc
-  set w := fun s => exp (-s / τ) / τ with hw
   set v : ℝ → ℝ := fun k => 2 * t * a * sin (k * a) / ħ with hv
   have hgv : groupVelocity ħ (chainBand t a) = v := funext (groupVelocity_chainBand ħ t a)
   have contv : Continuous v := by fun_prop
-  have aP : a * P = 2 * π := by
-    rw [hP]
-    field_simp
   have pv : Function.Periodic v P := by
     intro k
-    have : (k + P) * a = k * a + 2 * π := by rw [add_mul, mul_comm P, aP]
+    have : (k + P) * a = k * a + 2 * π := by
+      rw [hP]
+      field_simp
     simp only [hv, this, sin_add_two_pi]
-  obtain ⟨M, hM⟩ : ∃ M, ∀ k, |f₀ k| ≤ M := by
-    obtain ⟨M, hM⟩ := hper.isBounded_of_continuous P0.ne' hf |>.exists_norm_le
-    exact ⟨M, fun k => hM _ (mem_range_self k)⟩
-  have shiftflow : ∀ s k : ℝ, driftFlow (-c) (-s) k = k + s * c := by
-    intro s k
-    change k + -s • -c = k + s * c
-    rw [smul_eq_mul, neg_mul_neg]
-  -- exchange the order of the integrations
-  have swap : ∫ k in (0 : ℝ)..P, chambers τ (driftFlow (-c)) f₀ k * v k
-      = ∫ s in Ioi (0 : ℝ), w s * ∫ k in (0 : ℝ)..P, f₀ (k + s * c) * v k := by
-    have int : Integrable (Function.uncurry fun k s => w s * (f₀ (k + s * c) * v k))
-        ((volume.restrict (Ioc 0 P)).prod (volume.restrict (Ioi 0))) := by
-      obtain ⟨V, hV⟩ : ∃ V, ∀ k, |v k| ≤ V := by
-        obtain ⟨V, hV⟩ := pv.isBounded_of_continuous P0.ne' contv |>.exists_norm_le
-        exact ⟨V, fun k => hV _ (mem_range_self k)⟩
-      have base : Integrable (fun p : ℝ × ℝ => (1 : ℝ) * w p.2)
-          ((volume.restrict (Ioc 0 P)).prod (volume.restrict (Ioi 0))) :=
-        (integrable_const 1).mul_prod (integrableOn_exp_div hτ)
-      refine Integrable.mono' (base.const_mul (M * V)) ?_ (ae_of_all _ fun p => ?_)
-      · exact (Continuous.aestronglyMeasurable (by simp only [hw]; fun_prop))
-      · have w0 : 0 ≤ w p.2 := div_nonneg (exp_pos _).le hτ.le
-        rw [Function.uncurry_apply_pair, norm_mul, norm_mul, norm_of_nonneg w0, one_mul,
-          mul_comm (M * V)]
-        exact mul_le_mul_of_nonneg_left (mul_le_mul (hM _) (hV _) (norm_nonneg _)
-          ((abs_nonneg _).trans (hM 0))) w0
-    rw [intervalIntegral.integral_of_le P0.le]
-    simp only [intervalIntegral.integral_of_le P0.le, ← integral_const_mul]
-    rw [← integral_integral_swap int]
-    refine integral_congr_ae (ae_of_all _ fun k => ?_)
-    dsimp only
-    rw [chambers, ← integral_mul_const]
-    refine integral_congr_ae (ae_of_all _ fun s => ?_)
-    simp only [shiftflow, hw, mul_assoc]
-  -- shift the variable and use that `f₀` is even
-  have cosint : IntervalIntegrable (fun k => cos (k * a) * f₀ k) volume 0 P :=
-    (by fun_prop : Continuous fun k => cos (k * a) * f₀ k).intervalIntegrable _ _
-  have sinint : IntervalIntegrable (fun k => sin (k * a) * f₀ k) volume 0 P :=
-    (by fun_prop : Continuous fun k => sin (k * a) * f₀ k).intervalIntegrable _ _
-  have sin0 : ∫ k in (0 : ℝ)..P, sin (k * a) * f₀ k = 0 := by
-    set g := fun k => sin (k * a) * f₀ k with hg
-    have pg : Function.Periodic g P := by
-      intro k
-      have : (k + P) * a = k * a + 2 * π := by rw [add_mul, mul_comm P, aP]
-      simp only [hg, this, sin_add_two_pi, hper k]
-    have odd : ∀ k, g (-k) = -g k := fun k => by
-      simp only [hg, neg_mul, sin_neg, heven k]
-    have h1 := pg.intervalIntegral_add_eq 0 (-(P / 2))
-    rw [zero_add, show -(P / 2) + P = P / 2 by ring] at h1
-    have h2 := intervalIntegral.integral_comp_neg (a := -(P / 2)) (b := P / 2) g
-    simp only [odd, intervalIntegral.integral_neg, neg_neg] at h2
-    rw [h1]
-    linarith
   have inner : ∀ s : ℝ, ∫ k in (0 : ℝ)..P, f₀ (k + s * c) * v k
       = -(2 * t * a / ħ) * sin (c * a * s)
         * ∫ k in (0 : ℝ)..P, cos (k * a) * f₀ k := by
     intro s
-    have per : Function.Periodic (fun k => f₀ k * v (k - s * c)) P := by
-      intro k
-      simp only [add_sub_right_comm, pv (k - s * c), hper k]
-    have h1 := intervalIntegral.integral_comp_add_right
-      (fun k => f₀ k * v (k - s * c)) (a := 0) (b := P) (s * c)
-    simp only [add_sub_cancel_right] at h1
-    have h2 := per.intervalIntegral_add_eq (s * c) 0
-    rw [zero_add, add_comm (s * c)] at h2
-    rw [zero_add] at h1
-    rw [h1, h2]
-    have expand : ∀ k, f₀ k * v (k - s * c)
-        = 2 * t * a / ħ * cos (c * a * s) * (sin (k * a) * f₀ k)
-          - 2 * t * a / ħ * sin (c * a * s) * (cos (k * a) * f₀ k) := by
-      intro k
-      have : (k - s * c) * a = k * a - c * a * s := by ring
-      simp only [hv, this, sin_sub]
-      ring
-    simp only [expand]
-    rw [intervalIntegral.integral_sub (sinint.const_mul _) (cosint.const_mul _),
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, sin0]
+    have e : ∀ k, f₀ (k + s * c) * v k = 2 * t * a / ħ * (f₀ (k + s * c) * sin (k * a)) :=
+      fun k => by
+        simp only [hv]
+        ring
+    simp only [e]
+    rw [intervalIntegral.integral_const_mul,
+      integral_even_periodic_shift_mul_sin ha hf heven hper,
+      show s * c * a = c * a * s by ring]
     ring
   have total : ∫ k in (0 : ℝ)..P, chambers τ (driftFlow (-c)) f₀ k * v k
       = -(2 * t * a / ħ) * (∫ k in (0 : ℝ)..P, cos (k * a) * f₀ k)
         * (c * a * τ / (1 + (c * a * τ) ^ 2)) := by
-    rw [swap, ← integral_exp_div_mul_sin hτ (c * a), ← integral_const_mul]
+    rw [integral_chambers_mul_eq hτ P0 hf hper contv pv,
+      ← integral_exp_div_mul_sin hτ (c * a), ← integral_const_mul]
     refine integral_congr_ae (ae_of_all _ fun s => ?_)
-    simp only [inner, hw]
+    simp only [inner]
     ring
   have x : e * E * a * τ / ħ = c * a * τ := by
     rw [hc]
