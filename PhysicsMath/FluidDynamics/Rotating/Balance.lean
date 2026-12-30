@@ -14,6 +14,10 @@ is the **geostrophic balance**, the vertical part the hydrostatic balance. Takin
 the **thermal wind** relation and, without buoyancy, the theorem of **Taylor and Proudman**: the
 flow does not change along the axis of rotation.
 
+The nonlinear equations of Boussinesq without rotation, for a layer heated from below, are in
+`Convection/Boussinesq.lean`; the time-dependent linear equations with rotation are
+`IsLinearBoussinesq` (`InertiaGravityWaves.lean`).
+
 ## Physical assumptions
 `SolvesEuler` (`Ideal/Euler.lean`) in the rotating frame (see `FrameEuler.lean`) with constant
 density and vanishing acceleration `Du/Dt = 0`; this smallness of the acceleration is an input that

@@ -17,6 +17,9 @@ set `S` only**; a function that is smooth up to the walls has a smooth extension
 lost. **No existence of solutions is claimed**: in three dimensions it is not known that smooth
 solutions exist for all times.
 
+The linear equations of Boussinesq of a rotating stratified fluid are `IsLinearBoussinesq`
+(`Rotating/InertiaGravityWaves.lean`).
+
 ## Physical assumptions
 These equations are the description of the system used here; they contain the approximation of
 **Boussinesq** (the density is constant except in the buoyancy force; viscosity, heat conductivity

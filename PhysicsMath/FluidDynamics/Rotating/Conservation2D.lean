@@ -52,12 +52,6 @@ private theorem continuous_planePoint :
   unfold planePoint
   fun_prop
 
-private theorem periodic_partialDeriv {f : ScalarField} {c : Event} (h : Periodic f c)
-    (κ : Fin 4) : Periodic (partialDeriv κ f) c := by
-  intro x
-  have e : (fun y => f (y + c)) = f := funext h
-  rw [partialDeriv, partialDeriv, ← fderiv_comp_add_right, e]
-
 /-- The integral of a horizontal divergence of periodic fields vanishes. -/
 private theorem integral_div_eq_zero {L₁ L₂ : ℝ} (h1 : 0 < L₁) (h2 : 0 < L₂) {A B : ScalarField}
     (hA : ContDiff ℝ 1 A) (hB : ContDiff ℝ 1 B) (pA1 : Periodic A (Pi.single 1 L₁))
@@ -147,181 +141,227 @@ private theorem smooth (H : IsBarotropicFlow β ψ) :
     contDiff_partialDeriv (n := 1) (a j)
   exact ⟨a, b, (b 1 1).add (b 2 2)⟩
 
-/-- **The enstrophy of a periodic flow is constant.** -/
-theorem enstrophy_eq (H : IsBarotropicFlow β ψ) (h1 : 0 < L₁) (h2 : 0 < L₂)
-    (p1 : Periodic ψ (Pi.single 1 L₁)) (p2 : Periodic ψ (Pi.single 2 L₂)) (t t' : ℝ) :
-    enstrophy L₁ L₂ ψ t = enstrophy L₁ L₂ ψ t' := by
-  obtain ⟨c1, c2, cz⟩ := H.smooth
+private theorem periodic_horizontalLaplacian {c : Event} (h : Periodic ψ c) :
+    Periodic (horizontalLaplacian ψ) c := fun x => by
+  simp only [horizontalLaplacian, periodic_partialDeriv (periodic_partialDeriv h 1) 1 x,
+    periodic_partialDeriv (periodic_partialDeriv h 2) 2 x]
+
+/-! The enstrophy density `ζ²` changes by the divergence of the following flux. -/
+
+private noncomputable def enstrophyFluxOne (β : ℝ) (ψ : ScalarField) : ScalarField := fun x =>
+  horizontalLaplacian ψ x * horizontalLaplacian ψ x * partialDeriv 2 ψ x
+    - β * (partialDeriv 1 ψ x * partialDeriv 1 ψ x - partialDeriv 2 ψ x * partialDeriv 2 ψ x)
+
+private noncomputable def enstrophyFluxTwo (β : ℝ) (ψ : ScalarField) : ScalarField := fun x =>
+  -(horizontalLaplacian ψ x * horizontalLaplacian ψ x * partialDeriv 1 ψ x)
+    - 2 * β * (partialDeriv 1 ψ x * partialDeriv 2 ψ x)
+
+private theorem contDiff_enstrophyFlux (H : IsBarotropicFlow β ψ) :
+    ContDiff ℝ 1 (enstrophyFluxOne β ψ) ∧ ContDiff ℝ 1 (enstrophyFluxTwo β ψ) := by
+  obtain ⟨c1, _, cz⟩ := H.smooth
+  have c3 : ∀ i : Fin 4, ContDiff ℝ 1 (partialDeriv i ψ) := fun i => (c1 i).of_le one_le_two
+  exact ⟨((cz.mul cz).mul (c3 2)).sub
+      (contDiff_const.mul (((c3 1).mul (c3 1)).sub ((c3 2).mul (c3 2)))),
+    ((cz.mul cz).mul (c3 1)).neg.sub (contDiff_const.mul ((c3 1).mul (c3 2)))⟩
+
+private theorem periodic_enstrophyFlux (β : ℝ) {c : Event} (h : Periodic ψ c) :
+    Periodic (enstrophyFluxOne β ψ) c ∧ Periodic (enstrophyFluxTwo β ψ) c := by
+  have hz := periodic_horizontalLaplacian h
+  have h1 := periodic_partialDeriv h 1
+  have h2 := periodic_partialDeriv h 2
+  exact ⟨fun x => by simp only [enstrophyFluxOne, hz x, h1 x, h2 x],
+    fun x => by simp only [enstrophyFluxTwo, hz x, h1 x, h2 x]⟩
+
+private theorem partialDeriv_enstrophy (H : IsBarotropicFlow β ψ) (x : Event) :
+    partialDeriv 0 (fun y => horizontalLaplacian ψ y * horizontalLaplacian ψ y) x
+      = partialDeriv 1 (enstrophyFluxOne β ψ) x + partialDeriv 2 (enstrophyFluxTwo β ψ) x := by
+  obtain ⟨c1, _, cz⟩ := H.smooth
   have c3 : ∀ i : Fin 4, ContDiff ℝ 1 (partialDeriv i ψ) := fun i => (c1 i).of_le one_le_two
   set ζ := horizontalLaplacian ψ with hζ
   set p := partialDeriv 1 ψ with hp
   set q := partialDeriv 2 ψ with hq
-  set A : ScalarField := fun x => ζ x * ζ x * q x - β * (p x * p x - q x * q x) with hA
-  set B : ScalarField := fun x => -(ζ x * ζ x * p x) - 2 * β * (p x * q x) with hB
-  have cA : ContDiff ℝ 1 A :=
-    ((cz.mul cz).mul (c3 2)).sub (contDiff_const.mul (((c3 1).mul (c3 1)).sub ((c3 2).mul (c3 2))))
-  have cB : ContDiff ℝ 1 B :=
-    ((cz.mul cz).mul (c3 1)).neg.sub (contDiff_const.mul ((c3 1).mul (c3 2)))
-  have per : ∀ c : Event, Periodic ψ c → Periodic A c ∧ Periodic B c := by
-    intro c h
-    have hz : Periodic ζ c := fun x => by
-      simp only [hζ, horizontalLaplacian,
-        periodic_partialDeriv (periodic_partialDeriv h 1) 1 x,
-        periodic_partialDeriv (periodic_partialDeriv h 2) 2 x]
-    have h1' := periodic_partialDeriv h 1
-    have h2' := periodic_partialDeriv h 2
-    exact ⟨fun x => by simp only [hA, hp, hq, hz x, h1' x, h2' x],
-      fun x => by simp only [hB, hp, hq, hz x, h1' x, h2' x]⟩
+  have dz : DifferentiableAt ℝ ζ x := cz.differentiable one_ne_zero x
+  have dp : DifferentiableAt ℝ p x := (c3 1).differentiable one_ne_zero x
+  have dq : DifferentiableAt ℝ q x := (c3 2).differentiable one_ne_zero x
+  have dzz : DifferentiableAt ℝ (fun x => ζ x * ζ x) x := dz.mul dz
+  have eA : partialDeriv 1 (enstrophyFluxOne β ψ) x = 2 * ζ x * partialDeriv 1 ζ x * q x
+      + ζ x * ζ x * partialDeriv 1 q x
+      - β * (2 * p x * partialDeriv 1 p x - 2 * q x * partialDeriv 1 q x) := by
+    have i1 : DifferentiableAt ℝ (fun x => ζ x * ζ x * q x) x := dzz.mul dq
+    have i2 : DifferentiableAt ℝ (fun x => p x * p x) x := dp.mul dp
+    have i3 : DifferentiableAt ℝ (fun x => q x * q x) x := dq.mul dq
+    have i4 : DifferentiableAt ℝ (fun x => p x * p x - q x * q x) x := i2.sub i3
+    unfold enstrophyFluxOne
+    rw [← hζ, ← hp, ← hq, partialDeriv_sub i1 (i4.const_mul β), partialDeriv_mul dzz dq,
+      partialDeriv_mul dz dz, partialDeriv_const_mul _ i4, partialDeriv_sub i2 i3,
+      partialDeriv_mul dp dp, partialDeriv_mul dq dq]
+    ring
+  have eB : partialDeriv 2 (enstrophyFluxTwo β ψ) x = -(2 * ζ x * partialDeriv 2 ζ x * p x
+      + ζ x * ζ x * partialDeriv 2 p x)
+      - 2 * β * (partialDeriv 2 p x * q x + p x * partialDeriv 2 q x) := by
+    have i1 : DifferentiableAt ℝ (fun x => ζ x * ζ x * p x) x := dzz.mul dp
+    have i2 : DifferentiableAt ℝ (fun x => p x * q x) x := dp.mul dq
+    have i3 : DifferentiableAt ℝ (fun x => -(ζ x * ζ x * p x)) x := i1.neg
+    unfold enstrophyFluxTwo
+    rw [← hζ, ← hp, ← hq, partialDeriv_sub i3 (i2.const_mul (2 * β)), partialDeriv_neg,
+      partialDeriv_mul dzz dp, partialDeriv_mul dz dz, partialDeriv_const_mul _ i2,
+      partialDeriv_mul dp dq]
+    ring
+  have cm : partialDeriv 2 p x = partialDeriv 1 q x :=
+    partialDeriv_comm (H.contDiff_stream.of_le (by norm_num)) 2 1 x
+  have eq := H.eq x
+  rw [jacobian, ← hζ, ← hp, ← hq] at eq
+  have lap : ζ x = partialDeriv 1 p x + partialDeriv 2 q x := by
+    rw [hζ, hp, hq, horizontalLaplacian]
+  have pd : partialDeriv 0 (fun x => ζ x * ζ x) x = 2 * ζ x * partialDeriv 0 ζ x := by
+    rw [partialDeriv_mul dz dz]
+    ring
+  rw [pd, eA, eB, cm]
+  linear_combination 2 * ζ x * eq - 2 * β * p x * lap
+
+/-- **The enstrophy of a periodic flow is constant.** -/
+theorem enstrophy_eq (H : IsBarotropicFlow β ψ) (h1 : 0 < L₁) (h2 : 0 < L₂)
+    (p1 : Periodic ψ (Pi.single 1 L₁)) (p2 : Periodic ψ (Pi.single 2 L₂)) (t t' : ℝ) :
+    enstrophy L₁ L₂ ψ t = enstrophy L₁ L₂ ψ t' := by
+  have cz := H.smooth.2.2
   have d : ∀ s, HasDerivAt (enstrophy L₁ L₂ ψ) 0 s := by
     intro s
-    have h := hasDerivAt_cell (L₁ := L₁) (L₂ := L₂) (F := fun x => ζ x * ζ x) (cz.mul cz) s
     have e : enstrophy L₁ L₂ ψ = fun s => ∫ y in periodBox ![L₁, L₂],
-        ζ (planePoint s y) * ζ (planePoint s y) := by
+        horizontalLaplacian ψ (planePoint s y) * horizontalLaplacian ψ (planePoint s y) := by
       funext r
-      simp only [enstrophy, sq, hζ]
+      simp only [enstrophy, sq]
     rw [e]
-    refine h.congr_deriv ?_
-    rw [← integral_div_eq_zero h1 h2 cA cB (per _ p1).1 (per _ p2).1 (per _ p1).2 (per _ p2).2 s]
-    refine integral_congr_ae (.of_forall fun y => ?_)
-    dsimp only
-    set x := planePoint s y
-    have dz : DifferentiableAt ℝ ζ x := cz.differentiable one_ne_zero x
-    have dp : DifferentiableAt ℝ p x := (c3 1).differentiable one_ne_zero x
-    have dq : DifferentiableAt ℝ q x := (c3 2).differentiable one_ne_zero x
-    have dzz : DifferentiableAt ℝ (fun x => ζ x * ζ x) x := dz.mul dz
-    have eA : partialDeriv 1 A x = 2 * ζ x * partialDeriv 1 ζ x * q x
-        + ζ x * ζ x * partialDeriv 1 q x
-        - β * (2 * p x * partialDeriv 1 p x - 2 * q x * partialDeriv 1 q x) := by
-      have i1 : DifferentiableAt ℝ (fun x => ζ x * ζ x * q x) x := dzz.mul dq
-      have i2 : DifferentiableAt ℝ (fun x => p x * p x) x := dp.mul dp
-      have i3 : DifferentiableAt ℝ (fun x => q x * q x) x := dq.mul dq
-      have i4 : DifferentiableAt ℝ (fun x => p x * p x - q x * q x) x := i2.sub i3
-      rw [hA, partialDeriv_sub i1 (i4.const_mul β), partialDeriv_mul dzz dq,
-        partialDeriv_mul dz dz, partialDeriv_const_mul _ i4, partialDeriv_sub i2 i3,
-        partialDeriv_mul dp dp, partialDeriv_mul dq dq]
-      ring
-    have eB : partialDeriv 2 B x = -(2 * ζ x * partialDeriv 2 ζ x * p x
-        + ζ x * ζ x * partialDeriv 2 p x)
-        - 2 * β * (partialDeriv 2 p x * q x + p x * partialDeriv 2 q x) := by
-      have i1 : DifferentiableAt ℝ (fun x => ζ x * ζ x * p x) x := dzz.mul dp
-      have i2 : DifferentiableAt ℝ (fun x => p x * q x) x := dp.mul dq
-      have i3 : DifferentiableAt ℝ (fun x => -(ζ x * ζ x * p x)) x := i1.neg
-      rw [hB, partialDeriv_sub i3 (i2.const_mul (2 * β)), partialDeriv_neg,
-        partialDeriv_mul dzz dp, partialDeriv_mul dz dz, partialDeriv_const_mul _ i2,
-        partialDeriv_mul dp dq]
-      ring
-    have cm : partialDeriv 2 p x = partialDeriv 1 q x :=
-      partialDeriv_comm (H.contDiff_stream.of_le (by norm_num)) 2 1 x
-    have eq := H.eq x
-    rw [jacobian, ← hζ, ← hp, ← hq] at eq
-    have lap : ζ x = partialDeriv 1 p x + partialDeriv 2 q x := rfl
-    have pd : partialDeriv 0 (fun x => ζ x * ζ x) x = 2 * ζ x * partialDeriv 0 ζ x := by
-      rw [partialDeriv_mul dz dz]
-      ring
-    rw [pd, eA, eB, cm]
-    linear_combination 2 * ζ x * eq - 2 * β * p x * lap
+    refine (hasDerivAt_cell (cz.mul cz) s).congr_deriv ?_
+    simp only [H.partialDeriv_enstrophy]
+    exact integral_div_eq_zero h1 h2 H.contDiff_enstrophyFlux.1 H.contDiff_enstrophyFlux.2
+      (periodic_enstrophyFlux β p1).1 (periodic_enstrophyFlux β p2).1
+      (periodic_enstrophyFlux β p1).2 (periodic_enstrophyFlux β p2).2 s
   exact is_const_of_deriv_eq_zero (fun s => (d s).differentiableAt) (fun s => (d s).deriv) t t'
 
-/-- **The kinetic energy of a periodic flow is constant.** -/
-theorem planarEnergy_eq (H : IsBarotropicFlow β ψ) (h1 : 0 < L₁) (h2 : 0 < L₂)
-    (p1 : Periodic ψ (Pi.single 1 L₁)) (p2 : Periodic ψ (Pi.single 2 L₂)) (t t' : ℝ) :
-    planarEnergy L₁ L₂ ψ t = planarEnergy L₁ L₂ ψ t' := by
+/-! The energy density `|∇ψ|²/2` changes by the divergence of the following flux. -/
+
+private noncomputable def energyFluxOne (β : ℝ) (ψ : ScalarField) : ScalarField := fun x =>
+  ψ x * partialDeriv 1 (partialDeriv 0 ψ) x
+    - ψ x * partialDeriv 2 ψ x * horizontalLaplacian ψ x + β / 2 * (ψ x * ψ x)
+
+private noncomputable def energyFluxTwo (ψ : ScalarField) : ScalarField := fun x =>
+  ψ x * partialDeriv 2 (partialDeriv 0 ψ) x + ψ x * partialDeriv 1 ψ x * horizontalLaplacian ψ x
+
+private theorem contDiff_energyFlux (H : IsBarotropicFlow β ψ) :
+    ContDiff ℝ 1 (energyFluxOne β ψ) ∧ ContDiff ℝ 1 (energyFluxTwo ψ) := by
   obtain ⟨c1, c2, cz⟩ := H.smooth
   have c3 : ∀ i : Fin 4, ContDiff ℝ 1 (partialDeriv i ψ) := fun i => (c1 i).of_le one_le_two
   have c0 : ContDiff ℝ 1 ψ := H.contDiff_stream.of_le (by norm_num)
+  exact ⟨((c0.mul (c2 1 0)).sub ((c0.mul (c3 2)).mul cz)).add (contDiff_const.mul (c0.mul c0)),
+    (c0.mul (c2 2 0)).add ((c0.mul (c3 1)).mul cz)⟩
+
+private theorem periodic_energyFlux (β : ℝ) {c : Event} (h : Periodic ψ c) :
+    Periodic (energyFluxOne β ψ) c ∧ Periodic (energyFluxTwo ψ) c := by
+  have hz := periodic_horizontalLaplacian h
+  have h1 := periodic_partialDeriv h 1
+  have h2 := periodic_partialDeriv h 2
+  have a := periodic_partialDeriv (periodic_partialDeriv h 0) 1
+  have b := periodic_partialDeriv (periodic_partialDeriv h 0) 2
+  exact ⟨fun x => by simp only [energyFluxOne, hz x, h x, h2 x, a x],
+    fun x => by simp only [energyFluxTwo, hz x, h x, h1 x, b x]⟩
+
+/-- The time derivative of the vorticity is the Laplacian of the time derivative of `ψ`. -/
+private theorem partialDeriv_time_horizontalLaplacian (H : IsBarotropicFlow β ψ) (x : Event) :
+    partialDeriv 0 (horizontalLaplacian ψ) x
+      = partialDeriv 1 (partialDeriv 1 (partialDeriv 0 ψ)) x
+        + partialDeriv 2 (partialDeriv 2 (partialDeriv 0 ψ)) x := by
+  obtain ⟨c1, c2, _⟩ := H.smooth
+  have c2ψ : ContDiff ℝ 2 ψ := H.contDiff_stream.of_le (by norm_num)
+  have swap : ∀ i : Fin 4, partialDeriv 0 (partialDeriv i (partialDeriv i ψ)) x
+      = partialDeriv i (partialDeriv i (partialDeriv 0 ψ)) x := by
+    intro i
+    rw [partialDeriv_comm (c1 i) 0 i]
+    have e : partialDeriv 0 (partialDeriv i ψ) = partialDeriv i (partialDeriv 0 ψ) :=
+      funext fun y => partialDeriv_comm c2ψ 0 i y
+    rw [e]
+  have i : ∀ i : Fin 4, DifferentiableAt ℝ (partialDeriv i (partialDeriv i ψ)) x := fun i =>
+    (c2 i i).differentiable one_ne_zero x
+  unfold horizontalLaplacian
+  rw [partialDeriv_add (i 1) (i 2), swap 1, swap 2]
+
+private theorem partialDeriv_energy (H : IsBarotropicFlow β ψ) (x : Event) :
+    partialDeriv 0 (fun y => 1 / 2 * (partialDeriv 1 ψ y * partialDeriv 1 ψ y
+        + partialDeriv 2 ψ y * partialDeriv 2 ψ y)) x
+      = partialDeriv 1 (energyFluxOne β ψ) x + partialDeriv 2 (energyFluxTwo ψ) x := by
+  obtain ⟨c1, c2, cz⟩ := H.smooth
+  have c3 : ∀ i : Fin 4, ContDiff ℝ 1 (partialDeriv i ψ) := fun i => (c1 i).of_le one_le_two
+  have c2ψ : ContDiff ℝ 2 ψ := H.contDiff_stream.of_le (by norm_num)
+  have zt := H.partialDeriv_time_horizontalLaplacian x
   set ζ := horizontalLaplacian ψ with hζ
   set p := partialDeriv 1 ψ with hp
   set q := partialDeriv 2 ψ with hq
   set a := partialDeriv 1 (partialDeriv 0 ψ) with ha
   set b := partialDeriv 2 (partialDeriv 0 ψ) with hb
-  set A : ScalarField := fun x => ψ x * a x - ψ x * q x * ζ x + β / 2 * (ψ x * ψ x) with hA
-  set B : ScalarField := fun x => ψ x * b x + ψ x * p x * ζ x with hB
-  have cA : ContDiff ℝ 1 A :=
-    ((c0.mul (c2 1 0)).sub ((c0.mul (c3 2)).mul cz)).add (contDiff_const.mul (c0.mul c0))
-  have cB : ContDiff ℝ 1 B := (c0.mul (c2 2 0)).add ((c0.mul (c3 1)).mul cz)
-  have per : ∀ c : Event, Periodic ψ c → Periodic A c ∧ Periodic B c := by
-    intro c h
-    have hz : Periodic ζ c := fun x => by
-      simp only [hζ, horizontalLaplacian,
-        periodic_partialDeriv (periodic_partialDeriv h 1) 1 x,
-        periodic_partialDeriv (periodic_partialDeriv h 2) 2 x]
-    have h1' := periodic_partialDeriv h 1
-    have h2' := periodic_partialDeriv h 2
-    have a' := periodic_partialDeriv (periodic_partialDeriv h 0) 1
-    have b' := periodic_partialDeriv (periodic_partialDeriv h 0) 2
-    exact ⟨fun x => by simp only [hA, ha, hq, hz x, h x, h2' x, a' x],
-      fun x => by simp only [hB, hb, hp, hz x, h x, h1' x, b' x]⟩
-  set F : ScalarField := fun x => 1 / 2 * (p x * p x + q x * q x) with hF
-  have cF : ContDiff ℝ 1 F :=
+  have dψ : DifferentiableAt ℝ ψ x := c2ψ.differentiable two_ne_zero x
+  have dz : DifferentiableAt ℝ ζ x := cz.differentiable one_ne_zero x
+  have dp : DifferentiableAt ℝ p x := (c3 1).differentiable one_ne_zero x
+  have dq : DifferentiableAt ℝ q x := (c3 2).differentiable one_ne_zero x
+  have da : DifferentiableAt ℝ a x := (c2 1 0).differentiable one_ne_zero x
+  have db : DifferentiableAt ℝ b x := (c2 2 0).differentiable one_ne_zero x
+  have pt : partialDeriv 0 p x = a x := partialDeriv_comm c2ψ 0 1 x
+  have qt : partialDeriv 0 q x = b x := partialDeriv_comm c2ψ 0 2 x
+  have eF : partialDeriv 0 (fun y => 1 / 2 * (p y * p y + q y * q y)) x
+      = p x * a x + q x * b x := by
+    have i1 : DifferentiableAt ℝ (fun x => p x * p x) x := dp.mul dp
+    have i2 : DifferentiableAt ℝ (fun x => q x * q x) x := dq.mul dq
+    have i3 : DifferentiableAt ℝ (fun x => p x * p x + q x * q x) x := i1.add i2
+    rw [partialDeriv_const_mul _ i3, partialDeriv_add i1 i2, partialDeriv_mul dp dp,
+      partialDeriv_mul dq dq, pt, qt]
+    ring
+  have eA : partialDeriv 1 (energyFluxOne β ψ) x = p x * a x + ψ x * partialDeriv 1 a x
+      - ((p x * q x + ψ x * partialDeriv 1 q x) * ζ x + ψ x * q x * partialDeriv 1 ζ x)
+      + β * (ψ x * p x) := by
+    have i1 : DifferentiableAt ℝ (fun x => ψ x * a x) x := dψ.mul da
+    have i2 : DifferentiableAt ℝ (fun x => ψ x * q x) x := dψ.mul dq
+    have i3 : DifferentiableAt ℝ (fun x => ψ x * q x * ζ x) x := i2.mul dz
+    have i4 : DifferentiableAt ℝ (fun x => ψ x * ψ x) x := dψ.mul dψ
+    have i5 : DifferentiableAt ℝ (fun x => ψ x * a x - ψ x * q x * ζ x) x := i1.sub i3
+    unfold energyFluxOne
+    rw [← ha, ← hq, ← hζ, partialDeriv_add i5 (i4.const_mul (β / 2)), partialDeriv_sub i1 i3,
+      partialDeriv_mul dψ da, partialDeriv_mul i2 dz, partialDeriv_mul dψ dq,
+      partialDeriv_const_mul _ i4, partialDeriv_mul dψ dψ, ← hp]
+    ring
+  have eB : partialDeriv 2 (energyFluxTwo ψ) x = q x * b x + ψ x * partialDeriv 2 b x
+      + ((q x * p x + ψ x * partialDeriv 2 p x) * ζ x + ψ x * p x * partialDeriv 2 ζ x) := by
+    have i1 : DifferentiableAt ℝ (fun x => ψ x * b x) x := dψ.mul db
+    have i2 : DifferentiableAt ℝ (fun x => ψ x * p x) x := dψ.mul dp
+    have i3 : DifferentiableAt ℝ (fun x => ψ x * p x * ζ x) x := i2.mul dz
+    unfold energyFluxTwo
+    rw [← hb, ← hp, ← hζ, partialDeriv_add i1 i3, partialDeriv_mul dψ db, partialDeriv_mul i2 dz,
+      partialDeriv_mul dψ dp, ← hq]
+  have cm : partialDeriv 2 p x = partialDeriv 1 q x := partialDeriv_comm c2ψ 2 1 x
+  have eq := H.eq x
+  rw [jacobian, ← hζ, ← hp, ← hq, zt] at eq
+  rw [eF, eA, eB, cm]
+  linear_combination (-ψ x) * eq
+
+/-- **The kinetic energy of a periodic flow is constant.** -/
+theorem planarEnergy_eq (H : IsBarotropicFlow β ψ) (h1 : 0 < L₁) (h2 : 0 < L₂)
+    (p1 : Periodic ψ (Pi.single 1 L₁)) (p2 : Periodic ψ (Pi.single 2 L₂)) (t t' : ℝ) :
+    planarEnergy L₁ L₂ ψ t = planarEnergy L₁ L₂ ψ t' := by
+  have c3 : ∀ i : Fin 4, ContDiff ℝ 1 (partialDeriv i ψ) := fun i =>
+    (H.smooth.1 i).of_le one_le_two
+  have cF : ContDiff ℝ 1 fun y => 1 / 2 * (partialDeriv 1 ψ y * partialDeriv 1 ψ y
+      + partialDeriv 2 ψ y * partialDeriv 2 ψ y) :=
     contDiff_const.mul (((c3 1).mul (c3 1)).add ((c3 2).mul (c3 2)))
   have d : ∀ s, HasDerivAt (planarEnergy L₁ L₂ ψ) 0 s := by
     intro s
-    have h := hasDerivAt_cell (L₁ := L₁) (L₂ := L₂) cF s
-    have e : planarEnergy L₁ L₂ ψ
-        = fun s => ∫ y in periodBox ![L₁, L₂], F (planePoint s y) := by
+    have e : planarEnergy L₁ L₂ ψ = fun s => ∫ y in periodBox ![L₁, L₂],
+        1 / 2 * (partialDeriv 1 ψ (planePoint s y) * partialDeriv 1 ψ (planePoint s y)
+          + partialDeriv 2 ψ (planePoint s y) * partialDeriv 2 ψ (planePoint s y)) := by
       funext r
-      simp only [planarEnergy, sq, hF, hp, hq]
+      simp only [planarEnergy, sq]
     rw [e]
-    refine h.congr_deriv ?_
-    rw [← integral_div_eq_zero h1 h2 cA cB (per _ p1).1 (per _ p2).1 (per _ p1).2 (per _ p2).2 s]
-    refine integral_congr_ae (.of_forall fun y => ?_)
-    dsimp only
-    set x := planePoint s y
-    have dψ : DifferentiableAt ℝ ψ x := c0.differentiable one_ne_zero x
-    have dz : DifferentiableAt ℝ ζ x := cz.differentiable one_ne_zero x
-    have dp : DifferentiableAt ℝ p x := (c3 1).differentiable one_ne_zero x
-    have dq : DifferentiableAt ℝ q x := (c3 2).differentiable one_ne_zero x
-    have da : DifferentiableAt ℝ a x := (c2 1 0).differentiable one_ne_zero x
-    have db : DifferentiableAt ℝ b x := (c2 2 0).differentiable one_ne_zero x
-    have c2ψ : ContDiff ℝ 2 ψ := H.contDiff_stream.of_le (by norm_num)
-    have pt : partialDeriv 0 p x = a x := partialDeriv_comm c2ψ 0 1 x
-    have qt : partialDeriv 0 q x = b x := partialDeriv_comm c2ψ 0 2 x
-    have eF : partialDeriv 0 F x = p x * a x + q x * b x := by
-      have i1 : DifferentiableAt ℝ (fun x => p x * p x) x := dp.mul dp
-      have i2 : DifferentiableAt ℝ (fun x => q x * q x) x := dq.mul dq
-      have i3 : DifferentiableAt ℝ (fun x => p x * p x + q x * q x) x := i1.add i2
-      rw [hF, partialDeriv_const_mul _ i3, partialDeriv_add i1 i2, partialDeriv_mul dp dp,
-        partialDeriv_mul dq dq, pt, qt]
-      ring
-    have eA : partialDeriv 1 A x = p x * a x + ψ x * partialDeriv 1 a x
-        - ((p x * q x + ψ x * partialDeriv 1 q x) * ζ x + ψ x * q x * partialDeriv 1 ζ x)
-        + β * (ψ x * p x) := by
-      have i1 : DifferentiableAt ℝ (fun x => ψ x * a x) x := dψ.mul da
-      have i2 : DifferentiableAt ℝ (fun x => ψ x * q x) x := dψ.mul dq
-      have i3 : DifferentiableAt ℝ (fun x => ψ x * q x * ζ x) x := i2.mul dz
-      have i4 : DifferentiableAt ℝ (fun x => ψ x * ψ x) x := dψ.mul dψ
-      have i5 : DifferentiableAt ℝ (fun x => ψ x * a x - ψ x * q x * ζ x) x := i1.sub i3
-      rw [hA, partialDeriv_add i5 (i4.const_mul (β / 2)), partialDeriv_sub i1 i3,
-        partialDeriv_mul dψ da, partialDeriv_mul i2 dz, partialDeriv_mul dψ dq,
-        partialDeriv_const_mul _ i4, partialDeriv_mul dψ dψ, ← hp]
-      ring
-    have eB : partialDeriv 2 B x = q x * b x + ψ x * partialDeriv 2 b x
-        + ((q x * p x + ψ x * partialDeriv 2 p x) * ζ x + ψ x * p x * partialDeriv 2 ζ x) := by
-      have i1 : DifferentiableAt ℝ (fun x => ψ x * b x) x := dψ.mul db
-      have i2 : DifferentiableAt ℝ (fun x => ψ x * p x) x := dψ.mul dp
-      have i3 : DifferentiableAt ℝ (fun x => ψ x * p x * ζ x) x := i2.mul dz
-      rw [hB, partialDeriv_add i1 i3, partialDeriv_mul dψ db, partialDeriv_mul i2 dz,
-        partialDeriv_mul dψ dp, ← hq]
-    have cm : partialDeriv 2 p x = partialDeriv 1 q x := partialDeriv_comm c2ψ 2 1 x
-    -- the time derivative of the vorticity
-    have zt : partialDeriv 0 ζ x = partialDeriv 1 a x + partialDeriv 2 b x := by
-      have swap : ∀ i : Fin 4, partialDeriv 0 (partialDeriv i (partialDeriv i ψ)) x
-          = partialDeriv i (partialDeriv i (partialDeriv 0 ψ)) x := by
-        intro i
-        rw [partialDeriv_comm (c1 i) 0 i]
-        have e : partialDeriv 0 (partialDeriv i ψ) = partialDeriv i (partialDeriv 0 ψ) :=
-          funext fun y => partialDeriv_comm c2ψ 0 i y
-        rw [e]
-      have i1 : DifferentiableAt ℝ (partialDeriv 1 p) x :=
-        (c2 1 1).differentiable one_ne_zero x
-      have i2 : DifferentiableAt ℝ (partialDeriv 2 q) x :=
-        (c2 2 2).differentiable one_ne_zero x
-      have e : ζ = fun y => partialDeriv 1 p y + partialDeriv 2 q y := rfl
-      rw [e, partialDeriv_add i1 i2, hp, hq, swap 1, swap 2]
-    have eq := H.eq x
-    rw [jacobian, ← hζ, ← hp, ← hq, zt] at eq
-    rw [eF, eA, eB, cm]
-    linear_combination (-ψ x) * eq
+    refine (hasDerivAt_cell cF s).congr_deriv ?_
+    simp only [H.partialDeriv_energy]
+    exact integral_div_eq_zero h1 h2 H.contDiff_energyFlux.1 H.contDiff_energyFlux.2
+      (periodic_energyFlux β p1).1 (periodic_energyFlux β p2).1
+      (periodic_energyFlux β p1).2 (periodic_energyFlux β p2).2 s
   exact is_const_of_deriv_eq_zero (fun s => (d s).differentiableAt) (fun s => (d s).deriv) t t'
 
 end IsBarotropicFlow

@@ -319,6 +319,121 @@ theorem eadyGrowthRate_lt {μ : ℝ} (hμ : 0 < μ) : eadyGrowthRate μ < 0.32 :
   refine (mul_cosh_lt_mul_sinh hμ).trans_le (le_of_eq ?_)
   ring
 
+/-- An Eady mode can be replaced by a smooth one with the same value at a given point of the
+layer: inside the layer it is a combination of `cosh` and `sinh`. -/
+theorem IsEadyMode.exists_contDiff {μ : ℝ} (hμ : μ ≠ 0) {d : ℂ} {χ : ℝ → ℂ}
+    (hχ : IsEadyMode μ d χ) {z : ℝ} (hz : z ∈ Icc (0 : ℝ) 1) :
+    ∃ ξ : ℝ → ℂ, ContDiff ℝ 3 ξ ∧ IsEadyMode μ d ξ ∧ ξ z = χ z := by
+  set ξ : ℝ → ℂ := fun z => χ 0 * (cosh (μ * z) : ℂ)
+    + deriv χ 0 / μ * (sinh (μ * z) : ℂ) with hξ
+  have cξ : ContDiff ℝ 3 ξ := contDiff_hyperbolic _ _ _
+  have dξ : deriv ξ = fun z : ℝ => μ * (deriv χ 0 / μ) * (cosh (μ * z) : ℂ)
+      + μ * χ 0 * (sinh (μ * z) : ℂ) :=
+    funext fun z => (hasDerivAt_hyperbolic _ _ _ z).deriv
+  have eq : ∀ z ∈ Icc (0 : ℝ) 1, χ z = ξ z := fun z hz =>
+    sub_eq_zero.1 (hχ.eq_hyperbolic hμ z hz)
+  have dw : ∀ z ∈ Icc (0 : ℝ) 1, deriv χ z = deriv ξ z := fun z hz => by
+    have u := uniqueDiffOn_Icc (zero_lt_one' ℝ) z hz
+    have a := ((hχ.contDiff_amplitude.differentiable two_ne_zero z).hasDerivAt).hasDerivWithinAt
+      (s := Icc (0 : ℝ) 1)
+    have b := (((cξ.differentiable (by norm_num) z).hasDerivAt).hasDerivWithinAt
+      (s := Icc (0 : ℝ) 1)).congr eq (eq z hz)
+    exact u.eq_deriv _ a b
+  have zero : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
+  have one : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
+  refine ⟨ξ, cξ, ⟨cξ.of_le (by norm_num), fun z _ => ?_, ?_, ?_⟩, (eq z hz).symm⟩
+  · rw [dξ, (hasDerivAt_hyperbolic _ _ _ z).deriv]
+    simp only [hξ]
+    ring
+  · rw [← dw 0 zero, ← eq 0 zero]
+    exact hχ.lower
+  · rw [← dw 1 one, ← eq 1 one]
+    exact hχ.upper
+
+/-- At `k = 1.6 f/(N H)` the parameter `μ = N H k/f` of the normalized problem is `1.6`. -/
+private theorem eady_mu {f N H : ℝ} (hf : 0 < f) (hN : 0 < N) (hH : 0 < H) :
+    N * H * √((1.6 * f / (N * H)) ^ 2 + 0 ^ 2) / f = 1.6 := by
+  rw [zero_pow two_ne_zero, add_zero, sqrt_sq (by positivity)]
+  field_simp
+
+private theorem eady_im (H : ℝ) (d : ℂ) :
+    (((3 / 1000 : ℝ) : ℂ) * H * d).im = 3 / 1000 * H * d.im := by
+  rw [← Complex.ofReal_mul, Complex.im_ofReal_mul]
+
+/-- There is a growing flow at the wave number `1.6 f/(N H)`. -/
+private theorem exists_growing_eady_weather {f N H : ℝ} (hf : 0 < f) (hN : 0 < N) (hH : 0 < H) :
+    ∃ (c : ℂ) (φ : ℝ → ℂ), 0 < c.im
+      ∧ IsEadyFlow f N (3 / 1000) H (eadyMode (1.6 * f / (N * H)) 0 c φ)
+      ∧ ContDiff ℝ 3 φ ∧ ∃ z ∈ Icc 0 H, φ z ≠ 0 := by
+  set k := 1.6 * f / (N * H) with hk'
+  have hk : 0 < k := by positivity
+  have μ0 : (0 : ℝ) < 1.6 := by norm_num
+  have cut : (1.6 : ℝ) / 2 * tanh (1.6 / 2) < 1 := by
+    have : tanh (1.6 / 2) < 1 := tanh_lt_one _
+    linarith
+  obtain ⟨d, hd, χ, hχ, z, hz, hne⟩ := (exists_growing_isEadyMode_iff μ0).2 cut
+  obtain ⟨ξ, cξ, hξ, e⟩ := hχ.exists_contDiff μ0.ne' hz
+  have cond := (eadyMode_conditions_iff (k := k) (l := 0) hf.ne' hN.ne'
+    (by norm_num : (3 / 1000 : ℝ) ≠ 0) hH (c := d) (cξ.of_le (by norm_num))).2
+    ((eady_mu hf hN hH).symm ▸ hξ)
+  have hc : 0 < (((3 / 1000 : ℝ) : ℂ) * H * d).im := by
+    rw [eady_im]
+    positivity
+  have cφ : ContDiff ℝ 3 fun x => ξ (x / H) := cξ.comp (contDiff_id.div_const H)
+  refine ⟨_, _, hc, (isEadyFlow_eadyMode_iff hk.ne' hc.ne' cφ).2 cond, cφ, H * z,
+    ⟨mul_nonneg hH.le hz.1, mul_le_of_le_one_right hH.le hz.2⟩, ?_⟩
+  simpa [hH.ne', e] using hne
+
+/-- Every growing flow at this wave number has an e-folding time between 24 and 36 hours. -/
+private theorem eady_weather_time {f N H : ℝ} (hf : 0 < f) (hN : 0 < N) (hH : 0 < H)
+    (hfN : f / N = 1 / 100) {c : ℂ} {φ : ℝ → ℂ} (hc : 0 < c.im) (hφ : ContDiff ℝ 3 φ)
+    (hne : ∃ z ∈ Icc 0 H, φ z ≠ 0)
+    (h : IsEadyFlow f N (3 / 1000) H (eadyMode (1.6 * f / (N * H)) 0 c φ)) :
+    24 * 3600 < 1 / (1.6 * f / (N * H) * c.im)
+      ∧ 1 / (1.6 * f / (N * H) * c.im) < 36 * 3600 := by
+  set k := 1.6 * f / (N * H) with hk'
+  have hk : 0 < k := by positivity
+  have μ0 : (0 : ℝ) < 1.6 := by norm_num
+  have hΛ : (3 / 1000 : ℝ) ≠ 0 := by norm_num
+  set d : ℂ := c / (((3 / 1000 : ℝ) : ℂ) * H) with hd
+  have hcd : c = ((3 / 1000 : ℝ) : ℂ) * H * d := by
+    rw [hd, mul_div_cancel₀]
+    exact mul_ne_zero (Complex.ofReal_ne_zero.2 hΛ) (Complex.ofReal_ne_zero.2 hH.ne')
+  have hdim : c.im = 3 / 1000 * H * d.im := by rw [← eady_im, ← hcd]
+  have hd0 : 0 < d.im := by
+    rw [hdim] at hc
+    exact pos_of_mul_pos_right hc (by positivity)
+  set χ : ℝ → ℂ := fun z => φ (H * z) with hχ
+  have cχ : ContDiff ℝ 2 χ := (hφ.of_le (by norm_num)).comp (contDiff_const.mul contDiff_id)
+  have e : (fun x => χ (x / H)) = φ := by
+    funext x
+    simp only [hχ, mul_div_cancel₀ _ hH.ne']
+  have cond := (isEadyFlow_eadyMode_iff hk.ne' hc.ne' hφ).1 h
+  rw [← e, hcd] at cond
+  have mode := (eadyMode_conditions_iff (k := k) (l := 0) hf.ne' hN.ne' hΛ hH
+    (c := d) cχ).1 cond
+  rw [hk', eady_mu hf hN hH] at mode
+  have ne : ∃ z ∈ Icc (0 : ℝ) 1, χ z ≠ 0 := by
+    obtain ⟨z, hz, h⟩ := hne
+    refine ⟨z / H, ⟨div_nonneg hz.1 hH.le, div_le_one_of_le₀ hz.2 hH.le⟩, ?_⟩
+    simpa only [hχ, mul_div_cancel₀ _ hH.ne'] using h
+  have g := (mode.growthRate μ0 ne hd0).1
+  have rate : k * c.im = 3 / 100000 * eadyGrowthRate 1.6 := by
+    rw [← g, hdim]
+    have : f = N / 100 := by
+      rw [div_eq_iff hN.ne'] at hfN
+      linarith
+    simp only [hk', this]
+    field_simp
+    ring
+  have lo := eadyGrowthRate_ge
+  have hi := eadyGrowthRate_lt μ0
+  have pos : 0 < 3 / 100000 * eadyGrowthRate 1.6 := by
+    have : (0 : ℝ) < eadyGrowthRate 1.6 := lt_of_lt_of_le (by norm_num) lo
+    positivity
+  rw [rate, lt_div_iff₀ pos, div_lt_iff₀ pos]
+  constructor <;> nlinarith
+
 /-- **The time scale of the weather**: with `f/N = 10⁻²` and `Λ = 3·10⁻³ s⁻¹`, the wave with
 `k = 1.6 f/(NH)` (and `l = 0`, so `μ = 1.6`) has a growing solution of the equations; every such
 solution grows by the factor `e` within 24 to 36 hours, and its wavelength `2π/k` is between
@@ -332,108 +447,19 @@ theorem eady_weather {f N H : ℝ} (hf : 0 < f) (hN : 0 < N) (hH : 0 < H) (hfN :
           24 * 3600 < 1 / (k * c.im) ∧ 1 / (k * c.im) < 36 * 3600)
       ∧ 3.9 * (N * H / f) < 2 * π / k ∧ 2 * π / k < 4 * (N * H / f) := by
   intro k
-  have hk : 0 < k := by positivity
-  have hΛ : (3 / 1000 : ℝ) ≠ 0 := by norm_num
-  have hΛ' : ((3 / 1000 : ℝ) : ℂ) * H ≠ 0 :=
-    mul_ne_zero (Complex.ofReal_ne_zero.2 hΛ) (Complex.ofReal_ne_zero.2 hH.ne')
-  have hμ : N * H * √(k ^ 2 + 0 ^ 2) / f = 1.6 := by
-    rw [zero_pow two_ne_zero, add_zero, sqrt_sq hk.le]
+  refine ⟨exists_growing_eady_weather hf hN hH,
+    fun c φ hc hφ hne h => eady_weather_time hf hN hH hfN hc hφ hne h, ?_⟩
+  have e : 2 * π / k = 2 * π / 1.6 * (N * H / f) := by
     simp only [k]
     field_simp
-  have μ0 : (0 : ℝ) < 1.6 := by norm_num
-  have H0 : (0 : ℝ) ≤ H := hH.le
-  have im : ∀ d : ℂ, (((3 / 1000 : ℝ) : ℂ) * H * d).im = 3 / 1000 * H * d.im := fun d => by
-    rw [← Complex.ofReal_mul, Complex.im_ofReal_mul]
-  refine ⟨?_, fun c φ hc hφ hne h => ?_, ?_⟩
-  · have cut : (1.6 : ℝ) / 2 * tanh (1.6 / 2) < 1 := by
-      have : tanh (1.6 / 2) < 1 := tanh_lt_one _
-      linarith
-    obtain ⟨d, hd, χ, hχ, z, hz, hne⟩ := (exists_growing_isEadyMode_iff μ0).2 cut
-    -- the solution is smooth: replace it by its formula
-    have smooth : ∃ ξ : ℝ → ℂ, ContDiff ℝ 3 ξ ∧ IsEadyMode 1.6 d ξ ∧ ξ z ≠ 0 := by
-      set ξ : ℝ → ℂ := fun z => χ 0 * (cosh (1.6 * z) : ℂ)
-        + deriv χ 0 / (1.6 : ℝ) * (sinh (1.6 * z) : ℂ) with hξ
-      have cξ : ContDiff ℝ 3 ξ := contDiff_hyperbolic _ _ _
-      have dξ : deriv ξ = fun z : ℝ => (1.6 : ℝ) * (deriv χ 0 / (1.6 : ℝ)) * (cosh (1.6 * z) : ℂ)
-          + (1.6 : ℝ) * χ 0 * (sinh (1.6 * z) : ℂ) :=
-        funext fun z => (hasDerivAt_hyperbolic _ _ _ z).deriv
-      have eq : ∀ z ∈ Icc (0 : ℝ) 1, χ z = ξ z := fun z hz =>
-        sub_eq_zero.1 (hχ.eq_hyperbolic μ0.ne' z hz)
-      have dw : ∀ z ∈ Icc (0 : ℝ) 1, deriv χ z = deriv ξ z := fun z hz => by
-        have u := uniqueDiffOn_Icc (zero_lt_one' ℝ) z hz
-        have a := ((hχ.contDiff_amplitude.differentiable two_ne_zero z).hasDerivAt).hasDerivWithinAt
-          (s := Icc (0 : ℝ) 1)
-        have b := (((cξ.differentiable (by norm_num) z).hasDerivAt).hasDerivWithinAt
-          (s := Icc (0 : ℝ) 1)).congr eq (eq z hz)
-        exact u.eq_deriv _ a b
-      have zero : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
-      have one : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
-      refine ⟨ξ, cξ, ⟨cξ.of_le (by norm_num), fun z _ => ?_, ?_, ?_⟩, ?_⟩
-      · rw [dξ, (hasDerivAt_hyperbolic _ _ _ z).deriv]
-        simp only [hξ]
-        ring
-      · rw [← dw 0 zero, ← eq 0 zero]
-        exact hχ.lower
-      · rw [← dw 1 one, ← eq 1 one]
-        exact hχ.upper
-      · rwa [← eq z hz]
-    obtain ⟨ξ, cξ, hξ, ne⟩ := smooth
-    have cond := (eadyMode_conditions_iff (k := k) (l := 0) hf.ne' hN.ne' hΛ hH
-      (c := d) (cξ.of_le (by norm_num))).2 (hμ.symm ▸ hξ)
-    have hc : 0 < (((3 / 1000 : ℝ) : ℂ) * H * d).im := by
-      rw [im]
-      positivity
-    have cφ : ContDiff ℝ 3 fun x => ξ (x / H) := cξ.comp (contDiff_id.div_const H)
-    refine ⟨_, _, hc, (isEadyFlow_eadyMode_iff hk.ne' hc.ne' cφ).2 cond, cφ, H * z,
-      ⟨mul_nonneg H0 hz.1, mul_le_of_le_one_right H0 hz.2⟩, ?_⟩
-    simpa [hH.ne'] using ne
-  · set d : ℂ := c / (((3 / 1000 : ℝ) : ℂ) * H) with hd
-    have hcd : c = ((3 / 1000 : ℝ) : ℂ) * H * d := by rw [hd, mul_div_cancel₀ _ hΛ']
-    have hdim : c.im = 3 / 1000 * H * d.im := by rw [← im, ← hcd]
-    have hd0 : 0 < d.im := by
-      rw [hdim] at hc
-      exact pos_of_mul_pos_right hc (by positivity)
-    set χ : ℝ → ℂ := fun z => φ (H * z) with hχ
-    have cχ : ContDiff ℝ 2 χ := (hφ.of_le (by norm_num)).comp (contDiff_const.mul contDiff_id)
-    have e : (fun x => χ (x / H)) = φ := by
-      funext x
-      simp only [hχ, mul_div_cancel₀ _ hH.ne']
-    have cond := (isEadyFlow_eadyMode_iff hk.ne' hc.ne' hφ).1 h
-    rw [← e, hcd] at cond
-    have mode := (eadyMode_conditions_iff (k := k) (l := 0) hf.ne' hN.ne' hΛ hH
-      (c := d) cχ).1 cond
-    rw [hμ] at mode
-    have ne : ∃ z ∈ Icc (0 : ℝ) 1, χ z ≠ 0 := by
-      obtain ⟨z, hz, h⟩ := hne
-      refine ⟨z / H, ⟨div_nonneg hz.1 H0, div_le_one_of_le₀ hz.2 H0⟩, ?_⟩
-      simpa only [hχ, mul_div_cancel₀ _ hH.ne'] using h
-    have g := (mode.growthRate μ0 ne hd0).1
-    have rate : k * c.im = 3 / 100000 * eadyGrowthRate 1.6 := by
-      rw [← g, hdim]
-      have : f = N / 100 := by
-        rw [div_eq_iff hN.ne'] at hfN
-        linarith
-      simp only [k, this]
-      field_simp
-      ring
-    have lo := eadyGrowthRate_ge
-    have hi := eadyGrowthRate_lt μ0
-    have pos : 0 < 3 / 100000 * eadyGrowthRate 1.6 := by
-      have : (0 : ℝ) < eadyGrowthRate 1.6 := lt_of_lt_of_le (by norm_num) lo
-      positivity
-    rw [rate, lt_div_iff₀ pos, div_lt_iff₀ pos]
-    constructor <;> nlinarith
-  · have e : 2 * π / k = 2 * π / 1.6 * (N * H / f) := by
-      simp only [k]
-      field_simp
-    have s : 0 < N * H / f := by positivity
-    have l := pi_gt_d2
-    have u := pi_lt_d2
-    rw [e]
-    constructor <;> refine mul_lt_mul_of_pos_right ?_ s
-    · rw [lt_div_iff₀ (by norm_num)]
-      linarith
-    · rw [div_lt_iff₀ (by norm_num)]
-      linarith
+  have s : 0 < N * H / f := by positivity
+  have l := pi_gt_d2
+  have u := pi_lt_d2
+  rw [e]
+  constructor <;> refine mul_lt_mul_of_pos_right ?_ s
+  · rw [lt_div_iff₀ (by norm_num)]
+    linarith
+  · rw [div_lt_iff₀ (by norm_num)]
+    linarith
 
 end PhysicsMath.FluidDynamics.Rotating
