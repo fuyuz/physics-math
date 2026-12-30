@@ -1,16 +1,18 @@
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
-# Two bounds for a standard Gaussian variable
+# Three facts about a standard Gaussian variable
 
-A lower bound for the probability of a large value, and a bound for the mean of the absolute
-value. Pure probability theory; no physical assumption is used.
+A lower bound for the probability of a large value, a bound for the mean of the absolute value,
+and the exponential moment of the square. Pure probability theory; no physical assumption is used.
 
 ## Main results
 - `exp_div_le_gaussianReal_Ici`: `P(g ≥ u) ≥ exp (-(u + 1)² / 2) / √(2π)` for `u ≥ 0`
 - `integral_abs_gaussianReal_le_one`: `E |g| ≤ 1`
+- `integral_exp_mul_sq_gaussianReal`: `E exp (b g² / 2) = 1 / √(1 - b)` for `b < 1`
 -/
 
 @[expose] public section
@@ -57,5 +59,23 @@ theorem integral_abs_gaussianReal_le_one : ∫ x, |x| ∂gaussianReal 0 1 ≤ 1 
   refine (integral_mono h1 h3 hle).trans_eq ?_
   rw [integral_div, integral_add h2 (integrable_const 1), hsq]
   norm_num
+
+/-- `E exp (b g² / 2) = 1 / √(1 - b)` for a standard Gaussian `g` and `b < 1`. -/
+theorem integral_exp_mul_sq_gaussianReal {b : ℝ} (hb : b < 1) :
+    ∫ x, exp (b * x ^ 2 / 2) ∂gaussianReal 0 1 = (√(1 - b))⁻¹ := by
+  have hb' : 0 < 1 - b := sub_pos.2 hb
+  have e : ∀ x : ℝ, gaussianPDFReal 0 1 x • exp (b * x ^ 2 / 2)
+      = (√(2 * π))⁻¹ * exp (-((1 - b) / 2) * x ^ 2) := fun x => by
+    rw [gaussianPDFReal_def, smul_eq_mul]
+    simp only [NNReal.coe_one, mul_one, sub_zero]
+    rw [mul_assoc, ← exp_add]
+    ring_nf
+  rw [integral_gaussianReal_eq_integral_smul one_ne_zero]
+  simp only [e]
+  rw [integral_const_mul, integral_gaussian]
+  have h2 : π / ((1 - b) / 2) = 2 * π / (1 - b) := by field_simp
+  rw [h2, sqrt_div (by positivity)]
+  have : √(2 * π) ≠ 0 := (sqrt_pos.2 (by positivity)).ne'
+  field_simp
 
 end PhysicsMath.Mathematics
