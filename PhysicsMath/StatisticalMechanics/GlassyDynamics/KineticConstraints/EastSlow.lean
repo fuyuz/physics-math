@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Data.Nat.Choose.Bounds
 public import PhysicsMath.StatisticalMechanics.GlassyDynamics.KineticConstraints.EastBarrier
+public import PhysicsMath.StatisticalMechanics.StochasticThermodynamics.ConditionedEquilibrium
 
 /-!
 # The East model relaxes more slowly than by Arrhenius' law
@@ -345,107 +346,9 @@ theorem le_probability_barrierSet (hq : 0 < q) (hq4 : q ≤ 1 / 4) (hm : m = ⌊
     (1 - ∑ S ∈ barrierSet m L, productWeight q S)
         * Real.exp (-(2 * (2 : ℝ) ^ (-(Real.logb 2 q⁻¹) ^ 2 / 4 + Real.logb 2 q⁻¹ / 2)) * t)
       ≤ (∑ S ∈ barrierSet m L, p t S) - ∑ S ∈ barrierSet m L, productWeight q S := by
-  set B := barrierSet m L with hB
-  set P := ∑ S ∈ B, productWeight q S with hP
-  set γ := 2 * (2 : ℝ) ^ (-(Real.logb 2 q⁻¹) ^ 2 / 4 + Real.logb 2 q⁻¹ / 2) with hγ
   have hq1 : q < 1 := by linarith
-  have hπ : ∀ S : Finset (Fin L), 0 < productWeight q S := productWeight_pos hq hq1
-  have hbounds := barrierSet_bounds (L := L) hq hq4 hm hL
-  obtain ⟨hvar, hD⟩ := hbounds
-  rw [← hB] at hvar hD
-  rw [← hγ] at hD
-  have hvarP : weightedVariance (productWeight q) (fun S => if S ∈ B then (1 : ℝ) else 0)
-      = P * (1 - P) := weightedVariance_indicator (sum_productWeight q L) B
-  have hP0 : 0 < P := by
-    refine sum_pos (fun S _ => hπ S) ⟨∅, ?_⟩
-    rw [hB, mem_barrierSet]
-    simp only [blockSites, image_empty, filter_empty]
-    exact ReflTransGen.refl
-  have hP1 : 0 < 1 - P := pos_of_mul_pos_right (hvarP ▸ hvar) hP0.le
-  -- the density relative to equilibrium solves `u' = L u`
-  set u : ℝ → Finset (Fin L) → ℝ := fun s S => p s S / productWeight q S - 1 with hu
-  have hsol : ∀ s, 0 ≤ s → ∀ S, HasDerivWithinAt (fun v => u v S)
-      (chainGenerator (eastRates q L) (u s) S) (Set.Ici 0) s := by
-    intro s hs S
-    refine (((hp s hs S).div_const _).sub_const 1).congr_deriv ?_
-    rw [div_eq_iff (hπ S).ne', masterRHS, chainGenerator, sum_mul]
-    refine sum_congr rfl fun S' _ => ?_
-    rcases eq_or_ne S S' with rfl | h
-    · simp [flux]
-    · beta_reduce
-      rw [flux, flux, ite_eq_right h.symm, ite_eq_right h, hu]
-      have h1 := (hπ S).ne'
-      have h2 := (hπ S').ne'
-      have hr : eastRates q L S' S
-          = productWeight q S * eastRates q L S S' / productWeight q S' := by
-        rw [eq_div_iff h2, mul_comm, eastRates_reversible]
-      rw [hr]
-      field_simp
-      ring
-  have hu0 : ∀ S, u 0 S = (if S ∈ B then (1 : ℝ) else 0) / P - 1 := fun S => by
-    have := (hπ S).ne'
-    simp only [hu, h0]
-    split_ifs
-    · field_simp
-    · simp
-  have hmean : weightedMean (productWeight q) (fun S => if S ∈ B then (1 : ℝ) else 0) = P := by
-    simp [weightedMean, hP]
-  have hg : ∑ S, productWeight q S * u 0 S * u 0 S = (1 - P) / P := by
-    have h : ∑ S, productWeight q S * u 0 S * u 0 S
-        = weightedVariance (productWeight q) (fun S => if S ∈ B then (1 : ℝ) else 0) / P ^ 2 := by
-      rw [weightedVariance, hmean, sum_div]
-      refine sum_congr rfl fun S _ => ?_
-      rw [hu0]
-      field_simp
-    rw [h, hvarP]
-    field_simp
-  have hDu : chainDirichletForm (eastRates q L) (productWeight q) (u 0)
-      = chainDirichletForm (eastRates q L) (productWeight q)
-          (fun S => if S ∈ B then (1 : ℝ) else 0) / P ^ 2 := by
-    rw [chainDirichletForm, chainDirichletForm, div_right_comm]
-    congr 1
-    rw [sum_div]
-    refine sum_congr rfl fun S _ => ?_
-    rw [sum_div]
-    refine sum_congr rfl fun S' _ => ?_
-    rw [hu0, hu0]
-    ring
-  have hratio : chainDirichletForm (eastRates q L) (productWeight q) (u 0)
-      / (∑ S, productWeight q S * u 0 S * u 0 S) ≤ γ := by
-    rw [hg, hDu, div_le_iff₀ (div_pos hP1 hP0), div_le_iff₀ (by positivity)]
-    refine hD.trans_eq ?_
-    rw [hvarP]
-    field_simp
-  have hcorr := exp_mul_le_correlation (eastRates_reversible q) hsol (fun S => (hπ S).le)
-    (hg ▸ div_pos hP1 hP0) ht
-  have hsum : ∑ S, p t S = 1 := by
-    have hp' : SolvesMasterEquation (fun _ => eastRates q L) p (Set.Icc 0 t) := fun s hs i =>
-      (hp s hs.1 i).mono Set.Icc_subset_Ici_self
-    rw [sum_eq_of_solves hp' t ⟨ht, le_rfl⟩]
-    simp only [h0, sum_ite_mem, univ_inter]
-    rw [← sum_div, ← hP, div_self hP0.ne']
-  have hrhs : ∑ S, productWeight q S * u 0 S * u t S = (∑ S ∈ B, p t S) / P - 1 := by
-    have h : ∀ S, productWeight q S * u 0 S * u t S
-        = (if S ∈ B then p t S else 0) / P - (if S ∈ B then productWeight q S else 0) / P
-          - p t S + productWeight q S := fun S => by
-      have := (hπ S).ne'
-      rw [hu0]
-      simp only [hu]
-      split_ifs <;> field_simp <;> ring
-    simp only [h, sum_add_distrib, sum_sub_distrib, ← sum_div, sum_ite_mem, univ_inter]
-    rw [← hP, hsum, sum_productWeight, div_self hP0.ne']
-    ring
-  rw [hg, hrhs] at hcorr
-  have hexp : Real.exp (-γ * t) ≤ Real.exp (-(chainDirichletForm (eastRates q L)
-      (productWeight q) (u 0) / ((1 - P) / P)) * t) := by
-    rw [Real.exp_le_exp]
-    exact mul_le_mul_of_nonneg_right (neg_le_neg (hg ▸ hratio)) ht
-  have h := (mul_le_mul_of_nonneg_left hexp (div_pos hP1 hP0).le).trans hcorr
-  have h' := mul_le_mul_of_nonneg_right h hP0.le
-  have e1 : (1 - P) / P * Real.exp (-γ * t) * P = (1 - P) * Real.exp (-γ * t) := by
-    field_simp
-  have e2 : ((∑ S ∈ B, p t S) / P - 1) * P = (∑ S ∈ B, p t S) - P := by
-    field_simp
-  rwa [e1, e2] at h'
+  obtain ⟨hvar, hD⟩ := barrierSet_bounds (L := L) hq hq4 hm hL
+  exact le_sum_of_solves_conditioned (productWeight_pos hq hq1) (sum_productWeight q L)
+    (eastRates_reversible q) hp h0 hvar hD ht
 
 end PhysicsMath.StatisticalMechanics.GlassyDynamics
