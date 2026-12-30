@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import PhysicsMath.Mathematics.ComplexRadialIntegrals
 public import PhysicsMath.Mathematics.PolarCoordinatesThree
 public import PhysicsMath.Mathematics.PowerExponentialIntegrals
+public import PhysicsMath.Mathematics.RadialNormThree
 public import PhysicsMath.Mathematics.SphereZonal
 
 /-!
@@ -73,18 +74,11 @@ theorem integrable_norm_pow_mul_exp_neg_norm {μ : ℝ} (hμ : 0 < μ) (n : ℕ)
   simp only [finrank_euclideanSpace, Fintype.card_fin, smul_eq_mul]
   ring
 
-private theorem integral_norm_eq (f : ℝ → ℝ) :
-    ∫ x : EuclideanSpace ℝ (Fin 3), f ‖x‖ = 4 * π * ∫ r in Ioi (0 : ℝ), r ^ 2 * f r := by
-  apply ofReal_injective
-  rw [← integral_complex_ofReal, integral_norm_eq_four_pi_mul fun r => (f r : ℂ), ofReal_mul,
-    ofReal_mul, ofReal_ofNat, ← integral_complex_ofReal]
-  simp only [ofReal_mul, ofReal_pow]
-
 /-- `∫ |x|^n e^{-μ|x|} d³x = 4π (n+2)!/μ^{n+3}`. -/
 theorem integral_norm_pow_mul_exp_neg_norm {μ : ℝ} (hμ : 0 < μ) (n : ℕ) :
     ∫ x : EuclideanSpace ℝ (Fin 3), ‖x‖ ^ n * Real.exp (-(μ * ‖x‖))
       = 4 * π * ((n + 2).factorial / μ ^ (n + 3)) := by
-  rw [integral_norm_eq fun r => r ^ n * Real.exp (-(μ * r)), ← integral_Ioi_pow_mul_exp_neg hμ]
+  rw [integral_comp_norm_fin_three fun r => r ^ n * Real.exp (-(μ * r)), ← integral_Ioi_pow_mul_exp_neg hμ]
   congr 2
   funext r
   ring
@@ -108,7 +102,7 @@ theorem integral_cexp_inner_mul_exp_neg_div_norm {μ : ℝ} (hμ : 0 < μ)
   rcases eq_or_ne k 0 with rfl | hk
   · simp only [inner_zero_left, ofReal_zero, mul_zero, neg_zero, Complex.exp_zero, one_mul,
       norm_zero]
-    rw [integral_complex_ofReal, integral_norm_eq fun r => Real.exp (-(μ * r)) / r]
+    rw [integral_complex_ofReal, integral_comp_norm_fin_three fun r => Real.exp (-(μ * r)) / r]
     have h : ∫ r in Ioi (0 : ℝ), r ^ 2 * (Real.exp (-(μ * r)) / r) = (μ ^ 2)⁻¹ := by
       have h1 := integral_Ioi_pow_mul_exp_neg hμ 1
       rw [Nat.factorial_one, Nat.cast_one, one_div] at h1

@@ -55,11 +55,6 @@ noncomputable def subtractedFormFactor (α m M q2 : ℝ) : ℝ :=
 
 variable {m M Λ q2 : ℝ}
 
-theorem continuous_feynmanMass (m M q2 : ℝ) :
-    Continuous fun r : ℝ × ℝ => feynmanMass m M q2 r.1 r.2 := by
-  unfold feynmanMass
-  fun_prop
-
 theorem continuous_chargeNumerator (m q2 : ℝ) :
     Continuous fun r : ℝ × ℝ => chargeNumerator m q2 r.1 r.2 := by
   unfold chargeNumerator

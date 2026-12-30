@@ -88,11 +88,6 @@ private theorem weight_nonneg (m : ℝ) {r : ℝ × ℝ} (hr : r ∈ unitTriangl
     0 ≤ 2 * m ^ 2 * r.2 * (1 - r.2) :=
   mul_nonneg (mul_nonneg (by positivity) hr.2.1) (sub_nonneg.2 hz.le)
 
-private theorem continuous_feynmanMass (m M q2 : ℝ) :
-    Continuous fun r : ℝ × ℝ => feynmanMass m M q2 r.1 r.2 := by
-  unfold feynmanMass
-  fun_prop
-
 /-- The integrand of the limit is bounded by the dominating function. -/
 private theorem norm_weight_div_le {m M q2 : ℝ} (hm : m ≠ 0) (hq : q2 ≤ 0) {r : ℝ × ℝ}
     (hr : r ∈ unitTriangle) (hz : r.2 < 1) :

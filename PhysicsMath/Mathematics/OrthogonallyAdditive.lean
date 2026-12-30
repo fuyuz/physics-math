@@ -59,9 +59,6 @@ private theorem continuous_pi_single (i : Fin d) :
     Continuous fun t : ℝ => (Pi.single i t : Fin d → ℝ) :=
   (continuous_const (y := (0 : Fin d → ℝ))).update i continuous_id
 
-private theorem radiusSq_eq_self_dotProduct (v : Fin d → ℝ) : radiusSq v = v ⬝ᵥ v := by
-  simp [radiusSq, dotProduct, sq]
-
 /-- A continuous **orthogonally additive** function in dimension at least two is a linear function
 plus a multiple of `|v|²`. -/
 theorem eq_dotProduct_add_radiusSq_of_orthogonally_additive [Nontrivial (Fin d)]
@@ -154,7 +151,7 @@ theorem eq_dotProduct_add_radiusSq_of_orthogonally_additive [Nontrivial (Fin d)]
   have hE_h : ∀ v, E v = h (radiusSq v) := by
     intro v
     rw [hh]
-    exact hlen _ _ (by rw [hsingle i _ (radiusSq_nonneg v), radiusSq_eq_self_dotProduct])
+    exact hlen _ _ (by rw [hsingle i _ (radiusSq_nonneg v), radiusSq_eq_dotProduct])
   have hhc : Continuous h := by
     rw [hh]
     exact hEc.comp ((continuous_pi_single i).comp Real.continuous_sqrt)
