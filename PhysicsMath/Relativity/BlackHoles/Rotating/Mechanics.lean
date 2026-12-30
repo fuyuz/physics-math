@@ -74,7 +74,7 @@ theorem kerrIrreducibleSq_eq (hM : 0 ≤ M) :
 /-- `16 π M_ir²` is the area of the horizon computed from the metric. -/
 theorem kerrAreaOfSpin_eq_horizonArea (hM : 0 < M) (h : a ^ 2 ≤ M ^ 2) :
     kerrAreaOfSpin M (M * a) = kerrHorizonArea M a (kerrRPlus M a) := by
-  rw [kerrHorizonArea_eq_mass (kerrDelta_kerrRPlus h) (kerrRPlus_pos hM).ne', kerrAreaOfSpin,
+  rw [kerrHorizonArea_eq_mass (kerrDelta_kerrRPlus h), kerrAreaOfSpin,
     kerrIrreducibleSq_eq hM.le]
   ring
 
@@ -133,11 +133,14 @@ variable {m j : ℝ → ℝ} {m' j' t : ℝ}
 /-- The change of the irreducible mass:
 `d(M_ir²) = (2 M M_ir²/√(M⁴ - J²)) (dM - Ω_H dJ)` with `Ω_H = J/(4 M M_ir²)`. -/
 theorem hasDerivAt_kerrIrreducibleSq (hm : HasDerivAt m m' t) (hj : HasDerivAt j j' t)
-    (hM : m t ≠ 0) (h : j t ^ 2 < m t ^ 4) :
+    (h : j t ^ 2 < m t ^ 4) :
     HasDerivAt (fun s => kerrIrreducibleSq (m s) (j s))
       (2 * m t * kerrIrreducibleSq (m t) (j t) / √(m t ^ 4 - j t ^ 2)
         * (m' - j t / (4 * m t * kerrIrreducibleSq (m t) (j t)) * j')) t := by
   have hD : 0 < m t ^ 4 - j t ^ 2 := sub_pos.2 h
+  have hM : m t ≠ 0 := fun h0 => by
+    rw [h0] at h
+    nlinarith [sq_nonneg (j t)]
   have hx : 0 < kerrIrreducibleSq (m t) (j t) :=
     lt_of_lt_of_le (by positivity) (sq_div_two_le_kerrIrreducibleSq _ _)
   refine (((hm.fun_pow 2).fun_add (((hm.fun_pow 4).fun_sub (hj.fun_pow 2)).sqrt
@@ -168,7 +171,7 @@ theorem monotoneOn_kerrIrreducibleSq {m' j' : ℝ → ℝ} {t₁ t₂ : ℝ}
     (hflux : ∀ s ∈ Ioo t₁ t₂, j s / (4 * m s * kerrIrreducibleSq (m s) (j s)) * j' s ≤ m' s) :
     MonotoneOn (fun s => kerrIrreducibleSq (m s) (j s)) (Icc t₁ t₂) := by
   have hd := fun s (hs : s ∈ Ioo t₁ t₂) =>
-    hasDerivAt_kerrIrreducibleSq (hm s hs) (hj s hs) (hM s hs).ne' (h s hs)
+    hasDerivAt_kerrIrreducibleSq (hm s hs) (hj s hs) (h s hs)
   refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc _ _) ?_
     (fun s hs => (hd s (by rwa [interior_Icc] at hs)).hasDerivWithinAt) fun s hs => ?_
   · unfold kerrIrreducibleSq
@@ -195,7 +198,7 @@ theorem kerr_smarr (hM : 0 < M) (h : a ^ 2 ≤ M ^ 2) :
         + 2 * kerrOmegaH a (kerrRPlus M a) * (M * a) := by
   have hr := (kerrRPlus_pos (a := a) hM).ne'
   have hD := kerrDelta_kerrRPlus h
-  rw [kerrHorizonArea_eq_mass hD hr, kerrOmegaH_eq_of_delta_eq_zero hD,
+  rw [kerrHorizonArea_eq_mass hD, kerrOmegaH_eq_of_delta_eq_zero hD,
     kerrSurfaceGravity]
   unfold kerrDelta at hD
   have e : kerrRPlus M a ^ 2 + a ^ 2 = 2 * M * kerrRPlus M a := by linarith
@@ -217,7 +220,7 @@ theorem kerr_first_law (hm : HasDerivAt m m' t) (hj : HasDerivAt j j' t)
   have hev : ∀ᶠ s in nhds t, 0 < m s ∧ j s ^ 2 < m s ^ 4 :=
     (hm.continuousAt.eventually (lt_mem_nhds hM)).and
       ((hj.continuousAt.pow 2).eventually_lt (hm.continuousAt.pow 4) h)
-  have hd := (hasDerivAt_kerrIrreducibleSq hm hj hM.ne' h).const_mul (16 * Real.pi)
+  have hd := (hasDerivAt_kerrIrreducibleSq hm hj h).const_mul (16 * Real.pi)
   refine ⟨_, hd.congr_of_eventuallyEq (hev.mono fun s hs => ?_), ?_⟩
   · dsimp only
     rw [← kerrAreaOfSpin_eq_horizonArea hs.1 (hsub hs.1 hs.2).le, mul_div_cancel₀ _ hs.1.ne',

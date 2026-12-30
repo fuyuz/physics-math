@@ -61,8 +61,11 @@ theorem kerrMatrix_horizon_det (hD : kerrDelta M a rh = 0) (hS : kerrSigma a rh 
   ring
 
 /-- **The area of the horizon** is `4π (r_h² + a²)`. -/
-theorem kerrHorizonArea_eq (hD : kerrDelta M a rh = 0) (hrh : rh ≠ 0) :
+theorem kerrHorizonArea_eq (hD : kerrDelta M a rh = 0) :
     kerrHorizonArea M a rh = 4 * Real.pi * (rh ^ 2 + a ^ 2) := by
+  rcases eq_or_ne rh 0 with rfl | hrh
+  · have ha : a = 0 := by simpa [kerrDelta] using hD
+    simp [kerrHorizonArea, kerrMatrix, kerrSigma, ha]
   have h : ∀ᵐ u : ℝ, u ∈ Set.uIoc (-1 : ℝ) 1 →
       (∫ _ in (0 : ℝ)..2 * Real.pi, √(kerrMatrix M a rh u 2 2 * kerrMatrix M a rh u 3 3))
         = 2 * Real.pi * (rh ^ 2 + a ^ 2) := by
@@ -80,9 +83,9 @@ theorem kerrHorizonArea_eq (hD : kerrDelta M a rh = 0) (hrh : rh ≠ 0) :
   ring
 
 /-- `4π (r_h² + a²) = 8π M r_h`. -/
-theorem kerrHorizonArea_eq_mass (hD : kerrDelta M a rh = 0) (hrh : rh ≠ 0) :
+theorem kerrHorizonArea_eq_mass (hD : kerrDelta M a rh = 0) :
     kerrHorizonArea M a rh = 8 * Real.pi * M * rh := by
-  rw [kerrHorizonArea_eq hD hrh]
+  rw [kerrHorizonArea_eq hD]
   unfold kerrDelta at hD
   linear_combination 4 * Real.pi * hD
 
@@ -96,12 +99,13 @@ theorem kerrSurfaceGravity_kerrRPlus (h : a ^ 2 ≤ M ^ 2) :
 
 /-- **The surface gravity**: on the horizon `∂_μ (χ·χ) = -2 κ χ_μ` for the generator `χ`. -/
 theorem partialDeriv_norm_kerrGenerator {y : Fin 4 → ℝ} (hy : y ∈ kerrDomain a)
-    (hD : kerrDelta M a (y 1) = 0) (hr : y 1 ^ 2 + a ^ 2 ≠ 0) (c : Fin 4) :
+    (hD : kerrDelta M a (y 1) = 0) (c : Fin 4) :
     partialDeriv c (fun z => kerrGenerator a (y 1) ⬝ᵥ
         ((kerrMetric M a).toFun z *ᵥ kerrGenerator a (y 1))) y
       = -2 * kerrSurfaceGravity M a (y 1)
         * ((kerrMetric M a).toFun y *ᵥ kerrGenerator a (y 1)) c := by
   obtain ⟨hS, hu⟩ := ne_zero_of_mem_kerrDomain hy
+  have hr := sq_add_sq_ne_zero_of_kerrSigma_ne_zero hS
   set W := kerrOmegaH a (y 1) with hW
   have hN : ∀ r u : ℝ, kerrGenerator a (y 1) ⬝ᵥ (kerrMatrix M a r u *ᵥ kerrGenerator a (y 1))
       = kerrMatrix M a r u 0 0 + 2 * W * kerrMatrix M a r u 0 3
@@ -134,7 +138,7 @@ theorem partialDeriv_norm_kerrGenerator {y : Fin 4 → ℝ} (hy : y ∈ kerrDoma
   rw [partialDeriv_two_coords (F := fun r u => kerrMatrix M a r u 0 0
       + 2 * W * kerrMatrix M a r u 0 3 + W ^ 2 * kerrMatrix M a r u 3 3) hF h₁ h₂ c,
     show kerrMatrix M a (y 1) (y 2) *ᵥ kerrGenerator a (y 1) = _ from
-      kerrMatrix_mulVec_generator hD hr hS]
+      kerrMatrix_mulVec_generator hD hS]
   have hS' : y 1 ^ 2 + a ^ 2 * y 2 ^ 2 ≠ 0 := hS
   have hu' : kerrDerivU M a (y 1) (y 2) 0 0 + 2 * W * kerrDerivU M a (y 1) (y 2) 0 3
       + W ^ 2 * kerrDerivU M a (y 1) (y 2) 3 3 = 0 := by

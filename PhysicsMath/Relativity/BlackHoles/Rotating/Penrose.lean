@@ -202,7 +202,7 @@ theorem IsFutureCausalKerr.mul_kerrAngularMomentum_neg (hp : IsFutureCausalKerr 
 
 /-- **At the horizon `E - Ω_H L ≥ 0`** for every future causal momentum. -/
 theorem IsFutureCausalKerr.horizon_energy_sub_nonneg (hp : IsFutureCausalKerr M a y p)
-    (hy : y ∈ kerrDomain a) (hD : kerrDelta M a (y 1) = 0) (hr : y 1 ^ 2 + a ^ 2 ≠ 0) :
+    (hy : y ∈ kerrDomain a) (hD : kerrDelta M a (y 1) = 0) :
     0 ≤ kerrEnergy M a y p - kerrOmegaH a (y 1) * kerrAngularMomentum M a y p := by
   have hS : 0 < kerrSigma a (y 1) (y 2) := hy.1
   have hsymm : (kerrMatrix M a (y 1) (y 2))ᵀ = kerrMatrix M a (y 1) (y 2) := by
@@ -212,9 +212,10 @@ theorem IsFutureCausalKerr.horizon_energy_sub_nonneg (hp : IsFutureCausalKerr M 
       = (kerrMatrix M a (y 1) (y 2) *ᵥ ![1, 0, 0, kerrOmegaH a (y 1)]) ⬝ᵥ p := by
     rw [← hsymm, Matrix.mulVec_transpose, ← Matrix.dotProduct_mulVec]
     simp [dotProduct, Fin.sum_univ_four, kerrEnergy, kerrAngularMomentum]
-  rw [e, kerrMatrix_mulVec_generator hD hr hS.ne', single_dotProduct]
+  rw [e, kerrMatrix_mulVec_generator hD hS.ne', single_dotProduct]
   have h1 := hp.radial_nonpos hy hD.le
-  have h2 : 0 < y 1 ^ 2 + a ^ 2 := lt_of_le_of_ne (by positivity) hr.symm
+  have h2 : 0 < y 1 ^ 2 + a ^ 2 := lt_of_le_of_ne (by positivity)
+    (sq_add_sq_ne_zero_of_kerrSigma_ne_zero hS.ne').symm
   exact mul_nonneg_of_nonpos_of_nonpos
     (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hS.le) h2.le) h1
 
