@@ -52,12 +52,9 @@ private theorem data_left {η ξ : ℝ → ℂ} {c : ℝ}
     (h1 : ξ L = I * (rectangle m hm V₀ L hL).wavenumber ħ E) :
     (rectangle m hm V₀ L hL).rightSolution ħ E 0 = η 0 ∧
       (rectangle m hm V₀ L hL).rightDeriv ħ E 0 = ξ 0 := by
-  set S := rectangle m hm V₀ L hL with hS
-  have e := IsSecondOrderSolution.eqOn_Icc (S.isState_rightSolution ħ E) h
-    (S.isRegularCoefficient_coefficient ħ E) (a := 0) (b := L)
-    (S.waveCoefficient_of_inner_eq ħ E (fun _ => rfl) hc)
-    ((S.rightSolution_right ħ E).trans h0.symm) ((S.rightDeriv_right ħ E).trans h1.symm)
-  exact ⟨e.1 ⟨le_rfl, hL⟩, e.2 ⟨le_rfl, hL⟩⟩
+  exact ((rectangle m hm V₀ L hL).isState_rightSolution ħ E).eq_of_inner_eq h (fun _ => rfl) hc
+    (.inr rfl) (((rectangle m hm V₀ L hL).rightSolution_right ħ E).trans h0.symm)
+    (((rectangle m hm V₀ L hL).rightDeriv_right ħ E).trans h1.symm) 0 ⟨le_rfl, hL⟩
 
 /-- `1/T` in terms of real and imaginary parts of the data of `χ` at the left end. -/
 private theorem inv_transmission_eq {A B C D : ℝ} (_ : (rectangle m hm V₀ L hL).wavenumber ħ E ≠ 0)

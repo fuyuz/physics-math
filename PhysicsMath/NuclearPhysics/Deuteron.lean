@@ -71,17 +71,6 @@ theorem IsRadialBoundEnergy.neg (h : IsRadialBoundEnergy m hm V₀ R hR ħ E) (h
   obtain ⟨u, du, hs, -, hne, ht⟩ := h
   exact energy_neg_of_tendsto hs hħ hne ht
 
-/-- The values at `R` of the solution with `u(0) = 0`, from the solution `η` of the equation with
-constant coefficient inside. -/
-private theorem data_right {u du η ξ : ℝ → ℂ} {c : ℝ}
-    (h : (sphericalWell m hm V₀ R hR).IsState ħ E u du)
-    (h' : IsSecondOrderSolution (fun _ => c) η ξ) (hc : c = 2 * m / ħ ^ 2 * (-V₀ - E))
-    (h0 : u 0 = η 0) (h1 : du 0 = ξ 0) : u R = η R ∧ du R = ξ R := by
-  exact IsSecondOrderSolution.eqOn_Icc_of_eq_left h h'
-    ((sphericalWell m hm V₀ R hR).isRegularCoefficient_coefficient ħ E) (b := 0) (c := R)
-    ((sphericalWell m hm V₀ R hR).waveCoefficient_of_inner_eq ħ E (fun _ => rfl) hc)
-    h0 h1 R ⟨hR.le, le_rfl⟩
-
 /-- The derivative at `0` of a bound state is not zero. -/
 private theorem deriv_zero_ne {u du : ℝ → ℂ} (h : (sphericalWell m hm V₀ R hR).IsState ħ E u du)
     (h0 : u 0 = 0) (hne : u ≠ 0) : du 0 ≠ 0 := fun c => hne (h.eq_zero h0 c)
@@ -112,8 +101,12 @@ private theorem isRadialBoundEnergy_iff_det (hħ : 0 < ħ) (hE : E < 0) :
     rcases hV.lt_or_eq with hV | hV
     · set μ := √(2 * m * -(E + V₀)) / ħ with hμd
       have hμ : 0 < μ := div_pos (sqrt_pos.2 (by nlinarith)) hħ
-      obtain ⟨e0, e1⟩ := data_right h (isSecondOrderSolution_cosh 0 0 (du 0) hμ.ne')
-        (by rw [hμd, div_pow, sq_sqrt (by nlinarith)]; ring) (by simp [h0]) (by simp)
+      obtain ⟨e0, e1⟩ := h.eq_of_inner_eq (V := -V₀) (isSecondOrderSolution_cosh 0 0 (du 0) hμ.ne')
+        (fun _ => rfl) (by rw [hμd, div_pow, sq_sqrt (by nlinarith)]
+                           simp only [sphericalWell]
+                           ring)
+        (.inl rfl) (by simp [h0, sphericalWell]) (by simp [sphericalWell])
+        R ⟨hR.le, le_rfl⟩
       rw [e0, e1, sub_zero] at h2
       have C := cosh_pos (μ * R)
       have Sp : 0 < sinh (μ * R) := sinh_pos_iff.2 (mul_pos hμ hR)
@@ -121,8 +114,9 @@ private theorem isRadialBoundEnergy_iff_det (hħ : 0 < ħ) (hE : E < 0) :
       refine mul_ne_zero hd (Complex.ofReal_ne_zero.2 pos.ne') ?_
       push_cast at h2 ⊢
       linear_combination h2
-    · obtain ⟨e0, e1⟩ := data_right h (isSecondOrderSolution_affine 0 0 (du 0))
-        (by rw [show -V₀ - E = 0 by linarith, mul_zero]) (by simp [h0]) (by simp)
+    · obtain ⟨e0, e1⟩ := h.eq_of_inner_eq (V := -V₀) (isSecondOrderSolution_affine 0 0 (du 0))
+        (fun _ => rfl) (by rw [show -V₀ - E = 0 by linarith, mul_zero]) (.inl rfl)
+        (by simp [h0, sphericalWell]) (by simp [sphericalWell]) R ⟨hR.le, le_rfl⟩
       rw [e0, e1, zero_add, sub_zero] at h2
       have pos : 0 < 1 + κ * R := by positivity
       refine mul_ne_zero hd (Complex.ofReal_ne_zero.2 pos.ne') ?_
@@ -135,8 +129,9 @@ private theorem isRadialBoundEnergy_iff_det (hħ : 0 < ħ) (hE : E < 0) :
   have values : ∀ u du, S.IsState ħ E u du → u 0 = 0 →
       (du R = -(κ : ℂ) * u R ↔ du 0 * ((q * cos (q * R) + κ * sin (q * R) : ℝ) : ℂ) = 0) := by
     intro u du h h0
-    obtain ⟨e0, e1⟩ := data_right h (isSecondOrderSolution_cos 0 0 (du 0) hq.ne') hq2
-      (by simp [h0]) (by simp)
+    obtain ⟨e0, e1⟩ := h.eq_of_inner_eq (V := -V₀) (isSecondOrderSolution_cos 0 0 (du 0) hq.ne')
+      (fun _ => rfl) hq2 (.inl rfl) (by simp [h0, hS, sphericalWell]) (by simp [hS, sphericalWell])
+      R ⟨hR.le, le_rfl⟩
     have hq' : (q : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hq.ne'
     have e : du R - -(κ : ℂ) * u R
         = du 0 * ((q * cos (q * R) + κ * sin (q * R) : ℝ) : ℂ) / q := by
@@ -271,12 +266,8 @@ theorem probability_outside (hħ : 0 < ħ) {u du : ℝ → ℂ}
   -- inside
   have inner : ∀ x ∈ Icc 0 R, ‖u x‖ ^ 2 = c ^ 2 * sin (q * x) ^ 2 := by
     intro x hx
-    have e := (IsSecondOrderSolution.eqOn_Icc_of_eq_left h
-      (isSecondOrderSolution_cos 0 0 (du 0) hq.ne')
-      (S.isRegularCoefficient_coefficient ħ E) (b := 0) (c := R) (fun y hy => by
-        have m' : y ∈ Icc S.left S.right := Ioo_subset_Icc_self hy
-        rw [hq2, waveCoefficient, Scatterer.potential, indicator_of_mem m']
-        simp only [hS, sphericalWell]) (by simp [h0]) (by simp) x hx).1
+    have e := (h.eq_of_inner_eq (V := -V₀) (isSecondOrderSolution_cos 0 0 (du 0) hq.ne') (fun _ => rfl)
+      hq2 (.inl rfl) (by simp [h0, hS, sphericalWell]) (by simp [hS, sphericalWell]) x hx).1
     rw [e, sub_zero, zero_mul, zero_add, norm_mul, Complex.norm_real, Real.norm_eq_abs,
       mul_pow, sq_abs, hc]
     ring

@@ -149,6 +149,21 @@ theorem waveCoefficient_of_inner_eq {V c : ℝ} (hV : ∀ x, S.inner x = V)
     ∀ x ∈ Ioo S.left S.right, waveCoefficient S.mass ħ S.potential E x = c := fun x hx => by
   rw [hc, waveCoefficient, potential, indicator_of_mem (Ioo_subset_Icc_self hx), hV]
 
+variable {S ħ E} in
+/-- On a range on which the potential is the constant `V`, a state and a solution of the equation
+with that constant coefficient that have the same data at one end agree on the whole range. -/
+theorem IsState.eq_of_inner_eq {ψ φ η ξ : ℝ → ℂ} {V c x₀ : ℝ} (h : S.IsState ħ E ψ φ)
+    (h' : IsSecondOrderSolution (fun _ => c) η ξ) (hV : ∀ x, S.inner x = V)
+    (hc : c = 2 * S.mass / ħ ^ 2 * (V - E)) (hx₀ : x₀ = S.left ∨ x₀ = S.right)
+    (h0 : ψ x₀ = η x₀) (h1 : φ x₀ = ξ x₀) : ∀ x ∈ Icc S.left S.right, ψ x = η x ∧ φ x = ξ x := by
+  intro x hx
+  have hq := S.isRegularCoefficient_coefficient ħ E
+  have hqc := S.waveCoefficient_of_inner_eq ħ E hV hc
+  rcases hx₀ with rfl | rfl
+  · exact IsSecondOrderSolution.eqOn_Icc_of_eq_left h h' hq hqc h0 h1 x hx
+  · have e := IsSecondOrderSolution.eqOn_Icc h h' hq hqc h0 h1
+    exact ⟨e.1 hx, e.2 hx⟩
+
 /-- There is a stationary state with given value and derivative at any point. -/
 theorem exists_isState (x₀ : ℝ) (y z : ℂ) :
     ∃ ψ φ, S.IsState ħ E ψ φ ∧ ψ x₀ = y ∧ φ x₀ = z := by
