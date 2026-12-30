@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
@@ -168,10 +169,6 @@ private theorem integral_weighted_sin (δ A B : ℝ) :
     integral_cos, sin_two_pi, sin_zero, sub_zero, sub_self, smul_eq_mul]
   ring
 
-private theorem sqrt_one_add_le {y : ℝ} (hy : 0 ≤ y) : √(1 + y) ≤ 1 + y / 2 := by
-  rw [sqrt_le_left (by linarith)]
-  nlinarith [sq_nonneg y]
-
 private theorem le_sqrt_one_add {y : ℝ} (hy : 0 ≤ y) : 1 + y / 2 - y ^ 2 / 8 ≤ √(1 + y) := by
   rcases le_or_gt (1 + y / 2 - y ^ 2 / 8) 0 with h | h
   · exact h.trans (sqrt_nonneg _)
@@ -214,7 +211,7 @@ private theorem areaPerLength_bounds (hR : 0 < R) (hk : 0 < k) (hδ : |δ| ≤ 1
       show (1 + δ * cos θ) * √(1 + y * sin θ ^ 2)
           ≤ (1 + δ * cos θ) * (1 + y / 2 * sin θ ^ 2 - 0 * sin θ ^ 4) by
         refine mul_le_mul_of_nonneg_left ?_ (hw θ)
-        refine (sqrt_one_add_le (mul_nonneg hy (sq_nonneg _))).trans_eq ?_
+        refine (Real.sqrt_one_add_le (by linarith [mul_nonneg hy (sq_nonneg (sin θ))])).trans_eq ?_
         ring
     rw [integral_weighted_sin] at h
     refine le_of_le_of_eq (mul_le_mul_of_nonneg_left h ha) ?_

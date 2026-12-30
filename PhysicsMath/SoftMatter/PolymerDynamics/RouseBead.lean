@@ -1,7 +1,7 @@
 module
 
 public import PhysicsMath.Mathematics.LatticeHeatDisplacement
-public import PhysicsMath.SoftMatter.PolymerDynamics.RouseMotion
+public import PhysicsMath.SoftMatter.PolymerDynamics.RouseEquilibrium
 
 /-!
 # A bead in a long chain of Rouse moves like `√t`
@@ -14,9 +14,9 @@ bead drags more and more of the chain with it.
 
 ## Physical assumptions
 The model of Rouse with independent random forces, started in the equilibrium of the springs
-(`RouseModes.lean`, `RouseStatistics.lean`, `RouseMotion.lean`). The statements are for the middle
-bead, where the chain extends to both sides; the limit of the long chain is taken first and the
-limit of long times second.
+(`RouseModes.lean`, `RouseStatistics.lean`, `RouseEquilibrium.lean`). The statements are for the
+middle bead, where the chain extends to both sides; the limit of the long chain is taken first
+and the limit of long times second.
 
 ## Main results
 - `IsEquilibriumStart.integral_sq_middleBead`: the mean square displacement in the finite chain

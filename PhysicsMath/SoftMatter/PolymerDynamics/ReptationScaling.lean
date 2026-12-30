@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import PhysicsMath.Mathematics.OddZetaSums
 public import PhysicsMath.SoftMatter.PolymerDynamics.Reptation
 
 /-!
@@ -38,33 +39,11 @@ The assumptions of `Reptation.lean`, and further:
 
 @[expose] public section
 
-open MeasureTheory Set Real
+open MeasureTheory Set Real PhysicsMath.Mathematics
 
 namespace PhysicsMath.SoftMatter.PolymerDynamics
 
 variable {N b a T ζ τ : ℝ}
-
-/-- `∑_{p odd} p^{-4} = π⁴/96`. -/
-theorem hasSum_inv_pow_four_odd :
-    HasSum (fun k : ℕ => 1 / (2 * (k : ℝ) + 1) ^ 4) (π ^ 4 / 96) := by
-  have h := hasSum_zeta_four
-  have he : HasSum (fun k : ℕ => 1 / (((2 * k : ℕ)) : ℝ) ^ 4) (π ^ 4 / 1440) := by
-    have h1 := h.mul_left (1 / 16)
-    rw [show 1 / 16 * (π ^ 4 / 90) = π ^ 4 / 1440 by ring] at h1
-    refine h1.congr_fun fun k => ?_
-    push_cast
-    ring
-  have hs : Summable fun k : ℕ => 1 / (((2 * k + 1 : ℕ)) : ℝ) ^ 4 :=
-    h.summable.comp_injective (i := fun k => 2 * k + 1) fun a b hab => by
-      simp only at hab
-      omega
-  have h2 := (he.even_add_odd (f := fun n : ℕ => 1 / (n : ℝ) ^ 4) hs.hasSum).unique h
-  have h3 : ∑' k : ℕ, 1 / (((2 * k + 1 : ℕ)) : ℝ) ^ 4 = π ^ 4 / 96 := by linarith
-  have h4 := hs.hasSum
-  rw [h3] at h4
-  refine h4.congr_fun fun k => ?_
-  push_cast
-  ring
 
 /-- **The integral of the surviving part of the tube** is `π² τ/12`. -/
 theorem integral_tubeSurvival (hτ : 0 < τ) :

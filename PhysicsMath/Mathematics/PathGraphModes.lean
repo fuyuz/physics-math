@@ -69,10 +69,6 @@ theorem sin_half_angle_pos (hp : p ≠ 0) (hpN : p < N) : 0 < sin (π * p / (2 *
   obtain ⟨h1, h2⟩ := half_angle_mem hp hpN
   exact sin_pos_of_pos_of_lt_pi h1 (h2.trans (by linarith [pi_pos]))
 
-theorem cos_half_angle_pos (hp : p ≠ 0) (hpN : p < N) : 0 < cos (π * p / (2 * N)) := by
-  obtain ⟨h1, h2⟩ := half_angle_mem hp hpN
-  exact cos_pos_of_mem_Ioo ⟨by linarith [pi_pos], h2⟩
-
 theorem pathEigenvalue_pos (hp : p ≠ 0) (hpN : p < N) : 0 < pathEigenvalue N p := by
   unfold pathEigenvalue
   exact mul_pos four_pos (pow_pos (sin_half_angle_pos hp hpN) 2)

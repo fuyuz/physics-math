@@ -5,6 +5,7 @@ public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+public import PhysicsMath.Mathematics.DampedSquareSeries
 public import PhysicsMath.Mathematics.WienerIntegral
 
 /-!
@@ -21,7 +22,6 @@ physical assumption is used.
 
 ## Main results
 - `tendsto_latticeKernel_sum`: the sums over the lattice momenta tend to the mean
-- `integral_one_sub_exp_neg_sq_div_sq`: `∫₀^∞ (1 - e^{-s²})/s² ds = √π`
 - `tendsto_latticeDisplacement_div_sqrt`: `latticeDisplacement c / √c → 1/√π`
 -/
 
@@ -153,78 +153,6 @@ private theorem min_one_le_of_quadratic {s : ℝ} (hs : 0 < s) :
     have h4 : π ^ 2 * (1 + s ^ 2) = π ^ 2 + π ^ 2 * s ^ 2 := by ring
     have h5 : (1 + π ^ 2 / 4) * (4 * s ^ 2) = 4 * s ^ 2 + π ^ 2 * s ^ 2 := by ring
     linarith
-
-/-- `∫₀^∞ (1 - e^{-s²})/s² ds = √π`. -/
-theorem integral_one_sub_exp_neg_sq_div_sq :
-    ∫ s in Ioi (0 : ℝ), (1 - exp (-s ^ 2)) / s ^ 2 = √π := by
-  set G : ℝ → ℝ := fun s => -((1 - exp (-s ^ 2)) / s) with hG
-  set g : ℝ → ℝ := fun s => (1 - exp (-s ^ 2)) / s ^ 2 with hg
-  have hbound : ∀ s : ℝ, 0 < s → 0 ≤ g s ∧ g s ≤ min 1 (s ^ 2)⁻¹ := by
-    intro s hs
-    have h2 : (0 : ℝ) < s ^ 2 := pow_pos hs 2
-    exact ⟨div_nonneg (sub_nonneg.2 (exp_le_one_iff.2 (neg_nonpos.2 h2.le))) h2.le,
-      one_sub_exp_neg_div_le h2⟩
-  have hgint : IntegrableOn g (Ioi 0) := by
-    refine Integrable.mono' (g := fun s => 2 * (1 + s ^ 2)⁻¹)
-      (integrable_inv_one_add_sq.const_mul 2).integrableOn
-      (by fun_prop : Measurable g).aestronglyMeasurable ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with s (hs : 0 < s)
-    have h2 : (0 : ℝ) < s ^ 2 := pow_pos hs 2
-    have h1 : (0 : ℝ) < 1 + s ^ 2 := by positivity
-    rw [Real.norm_of_nonneg (hbound s hs).1, ← div_eq_mul_inv, le_div_iff₀ h1]
-    have ha := mul_le_mul_of_nonneg_right ((hbound s hs).2.trans (min_le_left _ _))
-      (show (0 : ℝ) ≤ 1 by norm_num)
-    have hb : g s * s ^ 2 ≤ 1 := by
-      have := mul_le_mul_of_nonneg_right ((hbound s hs).2.trans (min_le_right _ _)) h2.le
-      rwa [inv_mul_cancel₀ h2.ne'] at this
-    rw [mul_add]
-    linarith
-  have hexp : IntegrableOn (fun s : ℝ => 2 * exp (-s ^ 2)) (Ioi 0) := by
-    have := (integrable_exp_neg_mul_sq one_pos).const_mul 2
-    simpa using this.integrableOn
-  have hderiv : ∀ s ∈ Ioi (0 : ℝ), HasDerivAt G (g s - 2 * exp (-s ^ 2)) s := by
-    intro s (hs : 0 < s)
-    have h1 : HasDerivAt (fun s : ℝ => 1 - exp (-s ^ 2)) (2 * s * exp (-s ^ 2)) s := by
-      refine (((hasDerivAt_pow 2 s).fun_neg.exp).const_sub 1).congr_deriv ?_
-      push_cast
-      ring
-    refine ((h1.fun_div (hasDerivAt_id' s) hs.ne').fun_neg).congr_deriv ?_
-    have := hs.ne'
-    simp only [hg]
-    field_simp
-    ring
-  have hG0 : ContinuousWithinAt G (Ici 0) 0 := by
-    have h0 : G 0 = 0 := by simp [hG]
-    rw [ContinuousWithinAt, h0]
-    refine squeeze_zero_norm' (a := fun s => s) ?_ ?_
-    · filter_upwards [self_mem_nhdsWithin] with s (hs : 0 ≤ s)
-      rcases hs.eq_or_lt with rfl | hs'
-      · simp [h0]
-      have h2 : (0 : ℝ) < s ^ 2 := pow_pos hs' 2
-      have h3 : G s = -(g s * s) := by
-        simp only [hG, hg]
-        have := hs'.ne'
-        field_simp
-      rw [h3, norm_neg, Real.norm_of_nonneg (mul_nonneg (hbound s hs').1 hs)]
-      exact mul_le_of_le_one_left hs ((hbound s hs').2.trans (min_le_left _ _))
-    · exact tendsto_id.mono_left nhdsWithin_le_nhds
-  have hGtop : Tendsto G atTop (𝓝 0) := by
-    refine squeeze_zero_norm' (a := fun s : ℝ => s⁻¹) ?_ tendsto_inv_atTop_zero
-    filter_upwards [eventually_gt_atTop 0] with s hs
-    have h1 : 0 ≤ 1 - exp (-s ^ 2) :=
-      sub_nonneg.2 (exp_le_one_iff.2 (neg_nonpos.2 (sq_nonneg s)))
-    simp only [hG]
-    rw [norm_neg, Real.norm_of_nonneg (div_nonneg h1 hs.le), div_eq_mul_inv]
-    exact mul_le_of_le_one_left (inv_pos.2 hs).le (by linarith [exp_pos (-s ^ 2)])
-  have hmain := integral_Ioi_of_hasDerivAt_of_tendsto hG0 hderiv (hgint.sub hexp) hGtop
-  have h0 : G 0 = 0 := by simp [hG]
-  rw [h0, sub_zero, MeasureTheory.integral_sub hgint hexp,
-    MeasureTheory.integral_const_mul] at hmain
-  have hgauss : ∫ s in Ioi (0 : ℝ), exp (-s ^ 2) = √π / 2 := by
-    have := integral_gaussian_Ioi 1
-    simpa using this
-  rw [hgauss] at hmain
-  linarith
 
 /-- **The mean grows like `√(c/π)`.** -/
 theorem tendsto_latticeDisplacement_div_sqrt :

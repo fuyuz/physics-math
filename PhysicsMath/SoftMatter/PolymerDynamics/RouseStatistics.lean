@@ -278,7 +278,8 @@ theorem integral_startAmplitude_mul_modeNoise (p q : ℕ) {t : ℝ} (ht : 0 ≤ 
   refine E.integral_start_mul_eq_zero
     (Y := fun y => pathAmplitude C.beads p fun n => y (e n))
     (Z := fun f => ∑ n ∈ range C.beads, pathMode C.beads q n * Φ n (f (e n))) ?_ ?_
-    (fun ω => ?_) (E.integral_modeNoise C e q ht) hm (E.memLp_modeNoise C e q ht).aestronglyMeasurable
+    (fun ω => ?_) (E.integral_modeNoise C e q ht) hm
+    (E.memLp_modeNoise C e q ht).aestronglyMeasurable
   · unfold pathAmplitude
     fun_prop
   · fun_prop
