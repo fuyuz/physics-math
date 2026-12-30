@@ -80,11 +80,6 @@ theorem preservesSupport_electronSpinSq_sector (P : (Fin N → ℕ) → Prop) (a
 
 /-! ### Basis states of a known spin -/
 
-theorem isSupported_occupationKet {S : ModeSet N} (h : SpinSector P a b S) :
-    IsSupported (SpinSector P a b) (occupationKet S) := fun T hT => by
-  refine Pi.single_eq_of_ne (fun e => hT ?_) _
-  rwa [e]
-
 /-- **The total spin of a state in which the electrons of one spin are all paired** is
 `|N_↑ - N_↓| / 2`. -/
 theorem electronSpinSq_mulVec_nested {S : ModeSet N}

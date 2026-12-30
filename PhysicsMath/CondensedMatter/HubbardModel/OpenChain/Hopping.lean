@@ -20,7 +20,7 @@ Those of `HubbardModel/Basic.lean`.
 - `HopStep lo S T`: one electron of `T` hops to a neighbouring empty site
 
 ## Main results
-- `hop_mulVec_occupationKet`: the sign of a hop
+- `hop_mulVec_occupationKet_of_isChainBond`: the sign of a hop
 - `IsOpenChain.exists_siteSign`: signs of the orbitals that make all hopping amplitudes positive
 - `chainSign_kinetic_nonpos`, `chainSign_kinetic_neg`
 
@@ -164,7 +164,7 @@ private theorem spinSet_hopSet_ne (x y : Fin N) {σ τ : Fin 2} (h : τ ≠ σ) 
   simp [hopSet, finProdFinEquiv.injective.eq_iff, h]
 
 /-- **A hop to a neighbouring site has no sign** in the ordering with all up electrons first. -/
-theorem hop_mulVec_occupationKet {x y : Fin N} (h : IsChainBond lo x y) (σ : Fin 2)
+theorem hop_mulVec_occupationKet_of_isChainBond {x y : Fin N} (h : IsChainBond lo x y) (σ : Fin 2)
     (T : ModeSet N) :
     ((electron (x, σ))ᴴ * electron (y, σ)) *ᵥ occupationKet T
       = if mode (y, σ) ∈ T ∧ mode (x, σ) ∉ T then
@@ -314,7 +314,7 @@ private theorem hop_apply {x y : Fin N} (h : IsChainBond lo x y) (σ : Fin 2) (S
           exchangeSign (spinSet T 0) (spinSet T 1)
             * exchangeSign (spinSet (hopSet x y σ T) 0) (spinSet (hopSet x y σ T) 1)
         else 0 := by
-  have h1 := congrFun (hop_mulVec_occupationKet h σ T) S
+  have h1 := congrFun (hop_mulVec_occupationKet_of_isChainBond h σ T) S
   rw [occupationKet, mulVec_single_one, col_apply] at h1
   rw [h1]
   by_cases h2 : mode (y, σ) ∈ T ∧ mode (x, σ) ∉ T

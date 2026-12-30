@@ -31,6 +31,7 @@ convergence is not discussed.
 - `scatteringState F g s`: the electron in the mode `g` above the Fermi sea, the impurity in `s`
 
 ## Main results
+- `levelHamiltonian_mulVec_particle`: the initial state is an eigenstate of the band
 - `first_order_amplitude`, `second_order_amplitude`
 
 ## References
@@ -50,7 +51,6 @@ variable {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : Fin n → �
   {M : Fin n × Fin 2 → Fin n × Fin 2 → Matrix ι ι ℂ}
 
 /-! ### The operators -/
-
 /-- The energy of the electrons of the basis state `S` in the levels `ε`. -/
 def levelEnergy (ε : Fin n → ℝ) (S : ModeSet n) : ℝ := ∑ j ∈ S, ε (finProdFinEquiv.symm j).1
 
@@ -95,7 +95,6 @@ def scatteringState (F : Finset (Fin n)) (g : Fin n × Fin 2) (s : ι) : ModeSet
   tensorKet ((electron g)ᴴ *ᵥ occupationKet (pairedSet F)) (Pi.single s 1)
 
 /-! ### Products -/
-
 omit [DecidableEq ι] in
 private theorem kronecker_mulVec_tensorKet (A : HubbardOp n) (B : Matrix ι ι ℂ)
     (u : ModeSet n → ℂ) (w : ι → ℂ) :
@@ -122,7 +121,6 @@ private theorem star_tensorKet_single_dotProduct (u v : ModeSet n → ℂ) (s : 
   · simp
 
 /-! ### The operators of two modes on basis states -/
-
 private theorem annihilate_create_ket {a : Fin n × Fin 2} {S : ModeSet n} (h : mode a ∉ S) :
     electron a *ᵥ ((electron a)ᴴ *ᵥ occupationKet S) = occupationKet S := by
   rw [conjTranspose_electron_mulVec_ket, ite_eq_right h, mulVec_smul, electron_mulVec_ket,
@@ -180,8 +178,8 @@ private theorem levelEnergy_create {g : Fin n × Fin 2} {S : ModeSet n} (h : mod
     levelEnergy ε (insert (mode g) S) = levelEnergy ε S + ε g.1 := by
   rw [levelEnergy, sum_insert h, mode, Equiv.symm_apply_apply, add_comm, levelEnergy]
 
-/-- The initial state is an eigenstate of the band Hamiltonian with the energy of the Fermi sea
-plus that of the electron. -/
+/-- The electrons of the initial state have the energy of the Fermi sea plus that of the
+electron. -/
 theorem levelHamiltonian_mulVec_particle {g : Fin n × Fin 2} (hg : g.1 ∉ F) :
     levelHamiltonian ε *ᵥ ((electron g)ᴴ *ᵥ occupationKet (pairedSet F))
       = ((levelEnergy ε (pairedSet F) + ε g.1 : ℝ) : ℂ)
@@ -195,7 +193,6 @@ theorem levelHamiltonian_mulVec_particle {g : Fin n × Fin 2} (hg : g.1 ∉ F) :
   ring
 
 /-! ### The matrix elements of two hops -/
-
 /-- A nonzero matrix element of a hop between basis states moves one electron. -/
 private theorem of_ket_dotProduct_hop_ne_zero {a b : Fin n × Fin 2} {S T : ModeSet n}
     (h : star (occupationKet T) ⬝ᵥ (((electron a)ᴴ * electron b) *ᵥ occupationKet S) ≠ 0) :
@@ -356,7 +353,6 @@ private theorem two_hop_element {g g' c d : Fin n × Fin 2} (hg : g.1 ∉ F) (hg
       exact hcg' ((hmode _ _).1 (hb'.trans hb.symm))
 
 /-! ### The amplitudes -/
-
 private theorem particle_eq {g : Fin n × Fin 2} (hg : g.1 ∉ F) :
     (electron g)ᴴ *ᵥ occupationKet (pairedSet F)
       = jwSign (mode g) (pairedSet F) • occupationKet (insert (mode g) (pairedSet F)) := by

@@ -98,13 +98,13 @@ private theorem hop {x y : Fin 2} (h : IsChainBond 0 x y) (σ : Fin 2) (α β α
     (hs : hopSet x y σ (pairSet α β) = pairSet α' β') :
     ((electron (x, σ))ᴴ * electron (y, σ)) *ᵥ ket α β
       = (exchangeSign α β * exchangeSign α' β') • ket α' β' := by
-  rw [ket, hop_mulVec_occupationKet h, ite_eq_left hc, hs, spinSet_pairSet_zero,
+  rw [ket, hop_mulVec_occupationKet_of_isChainBond h, ite_eq_left hc, hs, spinSet_pairSet_zero,
     spinSet_pairSet_one, spinSet_pairSet_zero, spinSet_pairSet_one, ket]
 
 private theorem no_hop {x y : Fin 2} (h : IsChainBond 0 x y) (σ : Fin 2) (α β : Finset (Fin 2))
     (hc : ¬(mode (y, σ) ∈ pairSet α β ∧ mode (x, σ) ∉ pairSet α β)) :
     ((electron (x, σ))ᴴ * electron (y, σ)) *ᵥ ket α β = 0 := by
-  rw [ket, hop_mulVec_occupationKet h, ite_eq_right hc]
+  rw [ket, hop_mulVec_occupationKet_of_isChainBond h, ite_eq_right hc]
 
 private theorem potential_ket (α β : Finset (Fin 2)) :
     (diagonal fun S => (andersonPotential ε U S : ℂ)) *ᵥ ket α β

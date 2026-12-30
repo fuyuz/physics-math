@@ -46,10 +46,6 @@ theorem siteDensity_eq_diagonal (x : Fin N) :
   rw [siteDensity, density_eq_diagonal, density_eq_diagonal, diagonal_add]
   exact congrArg _ (funext fun S => by simp [siteOccupation])
 
-theorem card_eq_sum_siteOccupation (S : ModeSet N) : S.card = ∑ x, siteOccupation S x := by
-  simp only [card_eq_card_spinSet, siteOccupation, sum_add_distrib, sum_boole]
-  rfl
-
 /-! ### The ladder operators -/
 
 theorem spinRaise_eq_add :
