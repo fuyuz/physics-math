@@ -200,12 +200,6 @@ theorem divergence_phaseVelocityK {ε : (Fin 3 → ℝ) → ℝ} (hε : ContDiff
 
 /-! ### The flow out of a node -/
 
-private theorem integral_sphere_apply (i : Fin 3) : ∫ n, n i ∂sphereMeasure 3 = 0 := by
-  have h := (measurePreserving_neg_sphereMeasure (d := 3)).integral_comp
-    (MeasurableEquiv.neg _).measurableEmbedding fun n : Fin 3 → ℝ => n i
-  simp only [Pi.neg_apply, integral_neg] at h
-  exact CharZero.neg_eq_self_iff.1 h
-
 /-- **The anomaly from the Berry curvature.** For an isotropic node of chirality `χ`, with the band
 energy `ħv|k|` and the curvature of the upper band, the flow `D k̇/(2π)³` of filled states out of
 a sphere of any radius is `χ q² E·B/(4π²ħ²)`. -/
@@ -242,7 +236,7 @@ theorem flux_phaseVelocityK_weyl {χ v R : ℝ} (hχ : χ = 1 ∨ χ = -1) (hR :
   have hg0 : ∫ n, g n ∂sphereMeasure 3 = 0 := by
     rw [hg, integral_finsetSum _ fun i _ => (hni i).const_mul _]
     exact Finset.sum_eq_zero fun i _ => by
-      rw [integral_const_mul, integral_sphere_apply, mul_zero]
+      rw [integral_const_mul, integral_sphereMeasure_apply, mul_zero]
   have e : ∀ n : Fin 3 → ℝ,
       R ^ 2 * (phaseVelocityK q ħ E B ((v / radius (0 + R • n)) • (0 + R • n))
           (-bandCurvature (fun p => A *ᵥ p) (0 + R • n)) ⬝ᵥ n)

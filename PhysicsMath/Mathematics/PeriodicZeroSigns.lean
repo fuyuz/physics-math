@@ -117,6 +117,26 @@ theorem IsBoxPeriodic.fderiv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
 
 /-! ### The integral near the zeros -/
 
+/-- **The local degree**: on a set where `d` is injective and the Jacobian determinant has one
+sign, `∫ ρ(d k) det d'(k) dk` is that sign if `ρ` has the integral `1` and is supported in the
+image of the set. -/
+private theorem setIntegral_comp_mul_det_eq_sign (hd : Differentiable ℝ d) {U : Set (Fin n → ℝ)}
+    (hU : MeasurableSet U) (hinj : InjOn d U) {s : SignType}
+    (hs : ∀ k ∈ U, SignType.sign (fderiv ℝ d k).det = s) {ρ : (Fin n → ℝ) → ℝ}
+    (hsupp : ∀ y, ρ y ≠ 0 → y ∈ d '' U) (hρ : ∫ y, ρ y = 1) :
+    ∫ k in U, ρ (d k) * (fderiv ℝ d k).det = (s : ℝ) := by
+  have h1 : ∫ k in U, ρ (d k) * (fderiv ℝ d k).det
+      = ∫ k in U, (s : ℝ) * (|(fderiv ℝ d k).det| * ρ (d k)) := by
+    refine setIntegral_congr_fun hU fun k hk => ?_
+    rw [← hs k hk, ← mul_assoc, sign_mul_abs, mul_comm]
+  have h2 : ∫ k in U, |(fderiv ℝ d k).det| * ρ (d k) = ∫ y in d '' U, ρ y :=
+    (integral_image_eq_integral_abs_det_fderiv_smul volume hU
+      (fun x _ => (hd x).hasFDerivAt.hasFDerivWithinAt) hinj ρ).symm
+  have h3 : ∫ y in d '' U, ρ y = 1 := by
+    rw [setIntegral_eq_integral_of_forall_compl_eq_zero, hρ]
+    exact fun y hy => not_not.1 fun h => hy (hsupp y h)
+  rw [h1, integral_const_mul, h2, h3, mul_one]
+
 /-- The signs add up to zero if no zero lies on the boundary of the box. -/
 private theorem sum_sign_det_eq_zero_of_interior (hd : ContDiff ℝ 1 d)
     (h : ∀ k, d k = 0 → (fderiv ℝ d k).det ≠ 0)
@@ -204,21 +224,12 @@ private theorem sum_sign_det_eq_zero_of_interior (hd : ContDiff ℝ 1 d)
   have hterm : ∀ z ∈ Z, ∫ k in U z, ρ (d k) * J k
       = ((SignType.sign (J z) : SignType) : ℝ) := by
     intro z hz
-    have hUm := (hUo z hz).measurableSet
-    have h1 : ∫ k in U z, ρ (d k) * J k
-        = ∫ k in U z, ((SignType.sign (J z) : SignType) : ℝ) * (|J k| * ρ (d k)) := by
-      refine setIntegral_congr_fun hUm fun k hk => ?_
-      rw [← hUsign z hz k hk, ← mul_assoc, sign_mul_abs, mul_comm]
-    have h2 : ∫ k in U z, |J k| * ρ (d k) = ∫ y in d '' U z, ρ y :=
-      (integral_image_eq_integral_abs_det_fderiv_smul volume hUm
-        (fun x _ => (hd.differentiable one_ne_zero x).hasFDerivAt.hasFDerivWithinAt)
-        (hUinj z hz) ρ).symm
-    have h3 : ∫ y in d '' U z, ρ y = 1 := by
-      rw [setIntegral_eq_integral_of_forall_compl_eq_zero, hρ, b.integral_normed]
-      intro y hy
-      refine hρs y (not_lt.1 fun hlt => hy (hrim z hz ?_))
-      rwa [mem_ball_zero_iff]
-    rw [h1, integral_const_mul, h2, h3, mul_one]
+    refine setIntegral_comp_mul_det_eq_sign (hd.differentiable one_ne_zero) (hUo z hz).measurableSet
+      (hUinj z hz) (hUsign z hz) ?_ (by rw [hρ, b.integral_normed])
+    intro y hy
+    by_contra hyU
+    refine hy (hρs y (not_lt.1 fun hlt => hyU (hrim z hz ?_)))
+    rwa [mem_ball_zero_iff]
   rw [← Finset.sum_congr rfl hterm, ← hsplit]
   exact hv ρ b.contDiff_normed b.hasCompactSupport_normed
 

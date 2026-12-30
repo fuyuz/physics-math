@@ -157,4 +157,11 @@ theorem measurePreserving_neg_sphereMeasure :
     simp
   rw [hcomp, ← Measure.map_map measurable_ofLp_sphere hneg, ← hμ, h]
 
+/-- `∫ n_i dn = 0`. -/
+theorem integral_sphereMeasure_apply (i : Fin d) : ∫ n, n i ∂sphereMeasure d = 0 := by
+  have h := (measurePreserving_neg_sphereMeasure (d := d)).integral_comp
+    (MeasurableEquiv.neg _).measurableEmbedding fun n : Fin d → ℝ => n i
+  simp only [Pi.neg_apply, integral_neg] at h
+  exact CharZero.neg_eq_self_iff.1 h
+
 end PhysicsMath.Mathematics

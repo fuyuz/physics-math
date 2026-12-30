@@ -99,7 +99,7 @@ theorem eq_waveNumber {κ : ℝ → ℝ} {j : ℤ}
   rw [h00, sub_self, sub_eq_zero] at hc
   exact mul_left_cancel₀ p.hbar_pos.ne' hc
 
-private theorem zeroLevelEnergy_eq (hL : 0 < L) (j : ℤ) (t : ℝ) :
+private theorem zeroLevelEnergy_eq (hL : L ≠ 0) (j : ℤ) (t : ℝ) :
     zeroLevelEnergy p χ v L E j t = χ * (v * p.hbar * (2 * π / L))
       * (j + p.charge * E * t * L / (2 * π * p.hbar)) := by
   have := p.hbar_pos.ne'
@@ -114,7 +114,7 @@ theorem netCrossings_one (hv : 0 < v) (hL : 0 < L) (T : ℝ) :
     netCrossings p 1 v L E T = ⌈p.charge * E * T * L / (2 * π * p.hbar)⌉ := by
   rw [← finsum_indicator_pos_add_sub]
   refine finsum_congr fun j => ?_
-  rw [zeroLevelEnergy_eq hL, zeroLevelEnergy_eq hL]
+  rw [zeroLevelEnergy_eq hL.ne', zeroLevelEnergy_eq hL.ne']
   simp only [one_mul, mul_pos_iff_of_pos_left (speed_pos hv hL), mul_zero, zero_mul, zero_div,
     add_zero]
 
@@ -126,7 +126,7 @@ theorem netCrossings_neg_one (hv : 0 < v) (hL : 0 < L) (T : ℝ) :
     exact mul_lt_mul_iff_right₀ (speed_pos hv hL)
   rw [← finsum_indicator_neg_add_sub]
   refine finsum_congr fun j => ?_
-  rw [zeroLevelEnergy_eq hL, zeroLevelEnergy_eq hL]
+  rw [zeroLevelEnergy_eq hL.ne', zeroLevelEnergy_eq hL.ne']
   simp only [neg_mul, one_mul, neg_pos, h, mul_zero, zero_mul, zero_div, add_zero]
 
 private theorem abs_netCrossings_sub_le (hχ : χ = 1 ∨ χ = -1) (hv : 0 < v) (hL : 0 < L) (T : ℝ) :
@@ -143,7 +143,7 @@ private theorem abs_netCrossings_sub_le (hχ : χ = 1 ∨ χ = -1) (hv : 0 < v) 
 `L₁ L₂ = 2πNℓ²`. Per volume `L₁L₂L` and time `T`, the number of states of a node of chirality `χ`
 that cross zero energy upwards tends to `χ q² E B/(4π²ħ²)` for a long sample. -/
 theorem tendsto_anomaly (hχ : χ = 1 ∨ χ = -1) (hv : 0 < v) {N : ℕ} {L₁ L₂ T : ℝ} (h₁ : 0 < L₁)
-    (h₂ : 0 < L₂) (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2) (hT : 0 < T) :
+    (h₂ : 0 < L₂) (hflux : L₁ * L₂ = 2 * π * N * p.magneticLength ^ 2) (hT : T ≠ 0) :
     Tendsto (fun L => N * (netCrossings p χ v L E T : ℝ) / (L₁ * L₂ * L * T)) atTop
       (𝓝 (χ * p.charge ^ 2 * E * p.field / (4 * π ^ 2 * p.hbar ^ 2))) := by
   have hħ := p.hbar_pos.ne'
@@ -157,20 +157,19 @@ theorem tendsto_anomaly (hχ : χ = 1 ∨ χ = -1) (hv : 0 < v) {N : ℕ} {L₁ 
       (𝓝 (χ * p.charge * E / (2 * π * p.hbar))) := by
     rw [tendsto_iff_norm_sub_tendsto_zero]
     refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_
-      (show Tendsto (fun L : ℝ => T⁻¹ * L⁻¹) atTop (𝓝 0) by
-        simpa using tendsto_inv_atTop_zero.const_mul T⁻¹)
+      (show Tendsto (fun L : ℝ => |T|⁻¹ * L⁻¹) atTop (𝓝 0) by
+        simpa using tendsto_inv_atTop_zero.const_mul |T|⁻¹)
     filter_upwards [eventually_gt_atTop 0] with L hL
-    have hLT : 0 < L * T := mul_pos hL hT
+    have hLT : 0 < L * |T| := mul_pos hL (abs_pos.2 hT)
     have e : (netCrossings p χ v L E T : ℝ) / (L * T) - χ * p.charge * E / (2 * π * p.hbar)
         = ((netCrossings p χ v L E T : ℝ)
           - χ * (p.charge * E * T * L / (2 * π * p.hbar))) / (L * T) := by
       have := hL.ne'
-      have := hT.ne'
       field_simp
-    rw [Real.norm_eq_abs, e, abs_div, abs_of_pos hLT, div_le_iff₀ hLT]
+    rw [Real.norm_eq_abs, e, abs_div, abs_mul L, abs_of_pos hL, div_le_iff₀ hLT]
     refine (abs_netCrossings_sub_le hχ hv hL T).trans (le_of_eq ?_)
     have := hL.ne'
-    have := hT.ne'
+    have := (abs_pos.2 hT).ne'
     field_simp
   have h := hmain.const_mul ((N : ℝ) / (L₁ * L₂))
   have e1 : (N : ℝ) / (L₁ * L₂) * (χ * p.charge * E / (2 * π * p.hbar))
@@ -186,7 +185,7 @@ theorem tendsto_anomaly (hχ : χ = 1 ∨ χ = -1) (hv : 0 < v) {N : ℕ} {L₁ 
 
 /-- When the flux through the ring changes by `m` flux quanta, `qELT = mh`, the `j`-th energy
 moves to the place of the `(j + m)`-th: the spectrum returns to itself. -/
-theorem zeroLevelEnergy_of_flux_quanta (hL : 0 < L) {T : ℝ} {m : ℤ}
+theorem zeroLevelEnergy_of_flux_quanta (hL : L ≠ 0) {T : ℝ} {m : ℤ}
     (hm : p.charge * E * T * L = 2 * π * p.hbar * m) (j : ℤ) :
     zeroLevelEnergy p χ v L E j T = zeroLevelEnergy p χ v L E (j + m) 0 := by
   have h : p.charge * E * T * L / (2 * π * p.hbar) = m := by

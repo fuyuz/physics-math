@@ -73,17 +73,7 @@ theorem alignmentCost_isotropic : alignmentCost isotropic = 0 := by
 /-- A density times a continuous function is integrable. -/
 theorem IsOrientationDensity.integrable_mul (h : IsOrientationDensity ρ) {f : Space3 → ℝ}
     (hf : Continuous f) : Integrable (fun n => ρ n * f n) (sphereMeasure 3) := by
-  have hK : IsCompact {n : Space3 | n ⬝ᵥ n = 1} := by
-    refine
-      (isCompact_univ_pi fun _ : Fin 3 => isCompact_Icc (a := (-1 : ℝ)) (b := 1)).of_isClosed_subset
-      (isClosed_eq (continuous_id.dotProduct continuous_id) continuous_const) fun n hn i _ => ?_
-    have h1 : n i ^ 2 ≤ 1 := by
-      have h2 : ∑ j, n j ^ 2 = 1 := by
-        simp only [Set.mem_ofPred_eq, dotProduct] at hn
-        simpa only [sq] using hn
-      exact h2 ▸ Finset.single_le_sum (f := fun j => n j ^ 2) (fun _ _ => sq_nonneg _)
-        (Finset.mem_univ i)
-    exact abs_le.1 (abs_le_of_sq_le_sq (by rwa [one_pow]) zero_le_one)
+  have hK : IsCompact {n : Space3 | n ⬝ᵥ n = 1} := isCompact_setOf_dotProduct_self_eq_one
   obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hf.continuousOn
   refine h.integrable.mul_bdd (c := C) hf.aestronglyMeasurable ?_
   filter_upwards [ae_dotProduct_self_eq_one (d := 3)] with n hn using hC n hn

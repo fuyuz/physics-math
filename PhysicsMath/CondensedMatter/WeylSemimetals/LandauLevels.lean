@@ -175,44 +175,39 @@ private theorem eq_zero_of_lower_raise (h₁ : 0 < L₁) (h₂ : 0 < L₂)
   norm_num at this
 
 /-- The eigenvalue equation in components, with `λ = E/(χv)`. -/
-private theorem eigen_components (hχv : χ * v ≠ 0) {u w : torusStates p L₁ L₂ θ₁ θ₂} {l : ℝ}
-    {E : ℂ} (hE : E = ((χ * v * l : ℝ) : ℂ))
+private theorem eigen_components (hχv : χ * v ≠ 0) {u w : torusStates p L₁ L₂ θ₁ θ₂} {l E : ℂ}
+    (hE : E = ((χ * v : ℝ) : ℂ) * l)
     (h : landauHamiltonian p χ v k L₁ L₂ θ₁ θ₂ (u, w) = E • (u, w)) :
-    (coupling p : ℂ) • torusRaise p L₁ L₂ θ₁ θ₂ w = ((l - p.hbar * k : ℝ) : ℂ) • u ∧
-      (coupling p : ℂ) • torusLower p L₁ L₂ θ₁ θ₂ u = ((l + p.hbar * k : ℝ) : ℂ) • w := by
+    (coupling p : ℂ) • torusRaise p L₁ L₂ θ₁ θ₂ w = (l - ((p.hbar * k : ℝ) : ℂ)) • u ∧
+      (coupling p : ℂ) • torusLower p L₁ L₂ θ₁ θ₂ u = (l + ((p.hbar * k : ℝ) : ℂ)) • w := by
   have hc : ((χ * v : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 hχv
-  rw [landauHamiltonian_apply, hE, ofReal_mul (χ * v)] at h
+  rw [landauHamiltonian_apply, hE] at h
   obtain ⟨h1, h2⟩ := Prod.ext_iff.1 h
   rw [Prod.smul_fst, mul_smul] at h1
   rw [Prod.smul_snd, mul_smul] at h2
   have h1' := smul_right_injective _ hc h1
   have h2' := smul_right_injective _ hc h2
   simp only at h1' h2'
-  constructor
-  · rw [ofReal_sub]
-    linear_combination (norm := module) h1'
-  · rw [ofReal_add]
-    linear_combination (norm := module) h2'
+  exact ⟨by linear_combination (norm := module) h1',
+    by linear_combination (norm := module) h2'⟩
 
 /-- The number operator on the first component. -/
-private theorem number_eq {u w : torusStates p L₁ L₂ θ₁ θ₂}
-    {l : ℝ}
-    (h1 : (coupling p : ℂ) • torusRaise p L₁ L₂ θ₁ θ₂ w = ((l - p.hbar * k : ℝ) : ℂ) • u)
-    (h2 : (coupling p : ℂ) • torusLower p L₁ L₂ θ₁ θ₂ u = ((l + p.hbar * k : ℝ) : ℂ) • w) :
+private theorem number_eq {u w : torusStates p L₁ L₂ θ₁ θ₂} {l : ℂ}
+    (h1 : (coupling p : ℂ) • torusRaise p L₁ L₂ θ₁ θ₂ w = (l - ((p.hbar * k : ℝ) : ℂ)) • u)
+    (h2 : (coupling p : ℂ) • torusLower p L₁ L₂ θ₁ θ₂ u = (l + ((p.hbar * k : ℝ) : ℂ)) • w) :
     torusRaise p L₁ L₂ θ₁ θ₂ (torusLower p L₁ L₂ θ₁ θ₂ u)
-      = (((l ^ 2 - (p.hbar * k) ^ 2) / coupling p ^ 2 : ℝ) : ℂ) • u := by
+      = ((l ^ 2 - ((p.hbar * k : ℝ) : ℂ) ^ 2) / (coupling p : ℂ) ^ 2) • u := by
   have hc : (coupling p : ℂ) ≠ 0 := ofReal_ne_zero.2 (coupling_pos p).ne'
   have e : ((coupling p : ℂ) ^ 2) • torusRaise p L₁ L₂ θ₁ θ₂ (torusLower p L₁ L₂ θ₁ θ₂ u)
-      = (((l + p.hbar * k : ℝ) : ℂ) * ((l - p.hbar * k : ℝ) : ℂ)) • u := by
+      = ((l + ((p.hbar * k : ℝ) : ℂ)) * (l - ((p.hbar * k : ℝ) : ℂ))) • u := by
     have e2 := congrArg (torusRaise p L₁ L₂ θ₁ θ₂) h2
     rw [map_smul, map_smul] at e2
     linear_combination (norm := module)
-      (coupling p : ℂ) • e2 + ((l + p.hbar * k : ℝ) : ℂ) • h1
-  refine smul_right_injective _ (pow_ne_zero 2 hc) ?_
-  change (coupling p : ℂ) ^ 2 • _ = (coupling p : ℂ) ^ 2 • _
+      (coupling p : ℂ) • e2 + (l + ((p.hbar * k : ℝ) : ℂ)) • h1
+  refine smul_right_injective _ (pow_ne_zero 2 hc) (?_ : (coupling p : ℂ) ^ 2 • _
+    = (coupling p : ℂ) ^ 2 • _)
   rw [e, smul_smul]
   congr 1
-  push_cast
   field_simp
   ring
 
@@ -231,21 +226,7 @@ theorem eigenvalue_landauHamiltonian (h₁ : 0 < L₁) (h₂ : 0 < L₂) (hχ : 
   set lC : ℂ := E / ((χ * v : ℝ) : ℂ) with hlC
   have hE : E = ((χ * v : ℝ) : ℂ) * lC := by
     rw [hlC, mul_div_cancel₀ _ (ofReal_ne_zero.2 hχv)]
-  have hcomp : (coupling p : ℂ) • torusRaise p L₁ L₂ θ₁ θ₂ w
-        = (lC - ((p.hbar * k : ℝ) : ℂ)) • u ∧
-      (coupling p : ℂ) • torusLower p L₁ L₂ θ₁ θ₂ u
-        = (lC + ((p.hbar * k : ℝ) : ℂ)) • w := by
-    have h' := h
-    rw [landauHamiltonian_apply, hE] at h'
-    obtain ⟨e1, e2⟩ := Prod.ext_iff.1 h'
-    rw [Prod.smul_fst, mul_smul] at e1
-    rw [Prod.smul_snd, mul_smul] at e2
-    have e1' := smul_right_injective _ (ofReal_ne_zero.2 hχv) e1
-    have e2' := smul_right_injective _ (ofReal_ne_zero.2 hχv) e2
-    simp only at e1' e2'
-    exact ⟨by linear_combination (norm := module) e1',
-      by linear_combination (norm := module) e2'⟩
-  obtain ⟨c1, c2⟩ := hcomp
+  obtain ⟨c1, c2⟩ := eigen_components hχv hE h
   have hu : u ≠ 0 := by
     intro hu
     have hw : w ≠ 0 := fun hw => h0 (by rw [hu, hw, Prod.mk_zero_zero])
@@ -253,20 +234,7 @@ theorem eigenvalue_landauHamiltonian (h₁ : 0 < L₁) (h₂ : 0 < L₂) (hχ : 
       rw [hu, smul_zero] at c1
       exact (smul_eq_zero.1 c1).resolve_left hc
     exact hw (eq_zero_of_lower_raise h₁ h₂ (by rw [hr, map_zero]))
-  have hN : torusRaise p L₁ L₂ θ₁ θ₂ (torusLower p L₁ L₂ θ₁ θ₂ u)
-      = ((lC ^ 2 - ((p.hbar * k : ℝ) : ℂ) ^ 2) / (coupling p : ℂ) ^ 2) • u := by
-    have e : ((coupling p : ℂ) ^ 2) • torusRaise p L₁ L₂ θ₁ θ₂ (torusLower p L₁ L₂ θ₁ θ₂ u)
-        = ((lC + ((p.hbar * k : ℝ) : ℂ)) * (lC - ((p.hbar * k : ℝ) : ℂ))) • u := by
-      have e2 := congrArg (torusRaise p L₁ L₂ θ₁ θ₂) c2
-      rw [map_smul, map_smul] at e2
-      linear_combination (norm := module)
-        (coupling p : ℂ) • e2 + (lC + ((p.hbar * k : ℝ) : ℂ)) • c1
-    refine smul_right_injective _ (pow_ne_zero 2 hc) ?_
-    change (coupling p : ℂ) ^ 2 • _ = (coupling p : ℂ) ^ 2 • _
-    rw [e, smul_smul]
-    congr 1
-    field_simp
-    ring
+  have hN := number_eq c1 c2
   set ν : ℂ := (lC ^ 2 - ((p.hbar * k : ℝ) : ℂ) ^ 2) / (coupling p : ℂ) ^ 2 with hν
   obtain ⟨n, hn⟩ : ∃ n : ℕ, ν = n := by
     have hH : torusHamiltonian p L₁ L₂ θ₁ θ₂ u
@@ -325,8 +293,9 @@ private theorem mem_eigenspace_zeroLevel_iff (h₁ : 0 < L₁) (h₂ : 0 < L₂)
   rw [lowestLevel, LinearMap.mem_ker]
   constructor
   · intro h
-    obtain ⟨c1, c2⟩ := eigen_components hχv (l := p.hbar * k) (by rw [mul_assoc]) h
-    rw [sub_self, ofReal_zero, zero_smul] at c1
+    obtain ⟨c1, c2⟩ := eigen_components hχv (l := ((p.hbar * k : ℝ) : ℂ))
+      (by push_cast; ring) h
+    rw [sub_self, zero_smul] at c1
     have hr := (smul_eq_zero.1 c1).resolve_left hc
     have hw : w = 0 := eq_zero_of_lower_raise h₁ h₂ (by rw [hr, map_zero])
     rw [hw, smul_zero] at c2
@@ -372,7 +341,8 @@ theorem finrank_eigenspace_landauLevel {N n : ℕ} (h₁ : 0 < L₁) (h₂ : 0 <
   have hχv : χ * v ≠ 0 := mul_ne_zero hχ0 hv
   have hc : (coupling p : ℂ) ≠ 0 := ofReal_ne_zero.2 (coupling_pos p).ne'
   set l : ℝ := E / (χ * v) with hl
-  have hEl : (E : ℂ) = ((χ * v * l : ℝ) : ℂ) := by rw [hl, mul_div_cancel₀ _ hχv]
+  have hEl : (E : ℂ) = ((χ * v : ℝ) : ℂ) * (l : ℂ) := by
+    rw [← ofReal_mul, hl, mul_div_cancel₀ _ hχv]
   have hsq : l ^ 2 = (p.hbar * k) ^ 2 + n * coupling p ^ 2 := by
     rw [hl, div_pow, hE, landauEnergy_sq, mul_pow χ v, hχ, one_mul,
       mul_div_cancel_left₀ _ (pow_ne_zero 2 hv)]
@@ -416,8 +386,11 @@ theorem finrank_eigenspace_landauLevel {N n : ℕ} (h₁ : 0 < L₁) (h₂ : 0 <
     · intro h
       obtain ⟨c1, c2⟩ := eigen_components hχv hEl h
       have hu : u ∈ S := by
-        rw [hmem, number_eq c1 c2, hsq, add_sub_cancel_left,
-          mul_div_cancel_right₀ _ (pow_ne_zero 2 (coupling_pos p).ne'), ofReal_natCast]
+        have hsqC : (l : ℂ) ^ 2 - ((p.hbar * k : ℝ) : ℂ) ^ 2 = n * (coupling p : ℂ) ^ 2 := by
+          rw [sub_eq_iff_eq_add']
+          exact_mod_cast hsq
+        rw [hmem, number_eq c1 c2, hsqC, mul_div_cancel_right₀ _ (pow_ne_zero 2 hc)]
+      rw [← ofReal_add] at c2
       refine ⟨((l + p.hbar * k : ℝ) : ℂ)⁻¹ • u, S.smul_mem _ hu, ?_⟩
       rw [hfa, smul_inv_smul₀ hm, map_smul, smul_comm, c2, inv_smul_smul₀ hm]
     · rintro ⟨φ, hφ, he⟩

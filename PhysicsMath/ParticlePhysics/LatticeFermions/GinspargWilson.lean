@@ -217,36 +217,7 @@ theorem trace_eq_index :
           Submodule ℂ (n → ℂ)) := by
   obtain ⟨hε, h2, hD⟩ := h.sign_part hΓ
   rw [trace_eq_sub_trace]
-  set ε := Γ * (D - 1) with hεd
-  -- the projections `(1 + γ₅)/2` and `(1 + ε)/2`
-  have half : ∀ S : Matrix n n ℂ, S.IsHermitian → S * S = 1 →
-      ((1 / 2 : ℂ) • (1 + S)).IsHermitian
-        ∧ (1 / 2 : ℂ) • (1 + S) * ((1 / 2 : ℂ) • (1 + S)) = (1 / 2 : ℂ) • (1 + S)
-        ∧ (∀ x, x ∈ LinearMap.range ((1 / 2 : ℂ) • (1 + S)).mulVecLin ↔ S *ᵥ x = x)
-        ∧ (∀ x, x ∈ LinearMap.ker ((1 / 2 : ℂ) • (1 + S)).mulVecLin ↔ S *ᵥ x = -x) := by
-    intro S hS hS2
-    have hi : (1 / 2 : ℂ) • (1 + S) * ((1 / 2 : ℂ) • (1 + S)) = (1 / 2 : ℂ) • (1 + S) := by
-      simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul, Matrix.mul_add,
-        Matrix.one_mul, Matrix.mul_one, hS2]
-      module
-    have happ : ∀ x, ((1 / 2 : ℂ) • (1 + S)) *ᵥ x = (1 / 2 : ℂ) • (x + S *ᵥ x) := fun x => by
-      rw [smul_mulVec, add_mulVec, one_mulVec]
-    refine ⟨?_, hi, fun x => ?_, fun x => ?_⟩
-    · rw [IsHermitian, conjTranspose_smul, conjTranspose_add, conjTranspose_one, hS.eq]
-      simp
-    · constructor
-      · rintro ⟨y, rfl⟩
-        have e : S * ((1 / 2 : ℂ) • (1 + S)) = (1 / 2 : ℂ) • (1 + S) := by
-          rw [Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, hS2, add_comm]
-        rw [mulVecLin_apply, mulVec_mulVec, e]
-      · intro hx
-        refine ⟨x, ?_⟩
-        rw [mulVecLin_apply, happ, hx]
-        module
-    · rw [LinearMap.mem_ker, mulVecLin_apply, happ, smul_eq_zero, or_iff_right (by norm_num),
-        add_comm, add_eq_zero_iff_eq_neg]
-  obtain ⟨hP, hP2, hPr, hPk⟩ := half Γ hΓ.isHermitian hΓ.mul_self
-  obtain ⟨hQ, hQ2, hQr, hQk⟩ := half ε hε h2
+  set ε := Γ * (D - 1)
   have hDx : ∀ x, D *ᵥ x = x + Γ *ᵥ (ε *ᵥ x) := fun x => by
     conv_lhs => rw [hD]
     rw [add_mulVec, one_mulVec, mulVec_mulVec]
@@ -259,31 +230,22 @@ theorem trace_eq_index :
       rw [← hΓΓ (ε *ᵥ x), e, mulVec_neg]
     · intro e
       rw [e, mulVec_neg, hΓΓ]
-  have hp : (LinearMap.ker D.mulVecLin ⊓ LinearMap.ker (Γ - 1).mulVecLin : Submodule ℂ (n → ℂ))
-      = LinearMap.range ((1 / 2 : ℂ) • (1 + Γ)).mulVecLin
-        ⊓ LinearMap.ker ((1 / 2 : ℂ) • (1 + ε)).mulVecLin := by
-    ext x
-    simp only [Submodule.mem_inf, hPr, hQk, LinearMap.mem_ker, mulVecLin_apply, sub_mulVec,
-      one_mulVec, sub_eq_zero, hker]
+  refine (finrank_sub_finrank_of_involutive hΓ.isHermitian hΓ.mul_self hε h2
+    (fun x => ?_) (fun x => ?_)).symm
+  · simp only [Submodule.mem_inf, LinearMap.mem_ker, mulVecLin_apply, sub_mulVec, one_mulVec,
+      sub_eq_zero, hker]
     constructor
     · rintro ⟨e, hx⟩
       exact ⟨hx, by rw [e, hx]⟩
     · rintro ⟨hx, e⟩
       exact ⟨by rw [e, hx], hx⟩
-  have hm : (LinearMap.ker D.mulVecLin ⊓ LinearMap.ker (Γ + 1).mulVecLin : Submodule ℂ (n → ℂ))
-      = LinearMap.range ((1 / 2 : ℂ) • (1 + ε)).mulVecLin
-        ⊓ LinearMap.ker ((1 / 2 : ℂ) • (1 + Γ)).mulVecLin := by
-    ext x
-    simp only [Submodule.mem_inf, hQr, hPk, LinearMap.mem_ker, mulVecLin_apply, add_mulVec,
-      one_mulVec, add_eq_zero_iff_eq_neg, hker]
+  · simp only [Submodule.mem_inf, LinearMap.mem_ker, mulVecLin_apply, add_mulVec, one_mulVec,
+      add_eq_zero_iff_eq_neg, hker]
     constructor
     · rintro ⟨e, hx⟩
       exact ⟨by rw [e, hx, neg_neg], hx⟩
     · rintro ⟨e, hx⟩
       exact ⟨by rw [e, hx, neg_neg], hx⟩
-  rw [hp, hm, finrank_inf_ker_sub_finrank_inf_ker hP hP2 hQ hQ2]
-  simp only [trace_smul, trace_add, smul_eq_mul]
-  ring
 
 end IsGinspargWilson
 
