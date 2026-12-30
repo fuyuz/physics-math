@@ -25,7 +25,9 @@ Inputs, none of which is proved here:
 - the ray from past infinity through the interior of the body is differentiable as a function of
   the proper time `τ` at which it leaves the surface, with a positive derivative: this is the
   function `g`;
-- the field has no incoming particles.
+- the field has no incoming particles;
+- for the spectrum the exponential relation, which is proved here for late times, is taken at all
+  times: that only the late times matter for the spectrum is not proved.
 
 Lengths: `τ` is `c` times the proper time and `u`, `v` are `c` times times; `ω` is a wave number.
 
