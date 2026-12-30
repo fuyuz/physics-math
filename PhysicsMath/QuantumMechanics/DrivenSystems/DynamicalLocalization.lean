@@ -21,19 +21,23 @@ at one site is bounded in time exactly at these zeros and grows like `t²` other
 
 ## Physical assumptions
 The von Neumann equation with a time-dependent Hamiltonian; its propagator solves
-`iħ U' = H t U`, `U 0 = 1`. The tight-binding chain describes the system. `Gauge.lean` relates the
-phase of the hopping to the potential `∝ n cos ωt` of the field.
+`iħ U' = H t U`, `U 0 = 1`.
+
+## Inputs
+The tight-binding chain with an oscillating field. `Gauge.lean` relates the phase of the hopping to
+the potential `∝ n cos ωt` of the field.
 
 ## Main definitions
 - `chainHamiltonian τ θ`: the hopping with the phase `θ`
 - `drivenChain τ K ω`
 - `phaseIntegral K ω t`: `∫₀ᵗ e^{iK sin ωs} ds`
+- `meanSquareDisplacement ħ τ K ω t`
 
 ## Main results
 - `propagator_drivenChain`: the propagator
 - `propagator_drivenChain_periods`: after `n` periods it is that of the hopping `τ J₀(K)`
 - `dynamical_localization`, `exists_perfect_localization`
-- `hasSum_meanSquareDisplacement`, `tendsto_meanSquareDisplacement_div_sq`,
+- `hasSum_meanSquareDisplacement`, `meanSquareDisplacement_eq`, `tendsto_meanSquareDisplacement_div_sq`,
   `meanSquareDisplacement_bounded_iff`
 
 ## Not covered
@@ -312,6 +316,16 @@ theorem hasSum_meanSquareDisplacement (ħ τ K ω t : ℝ) :
   rw [← hn, norm_mul, mul_pow, Complex.norm_intCast, sq_abs]
   rfl
 
+/-- **The mean square displacement** `∑ n² |⟨n|U t|0⟩|²` of a particle that starts at the site
+`0`. The series converges, see `hasSum_meanSquareDisplacement`. -/
+noncomputable def meanSquareDisplacement (ħ τ K ω t : ℝ) : ℝ :=
+  ∑' n : ℤ, (n : ℝ) ^ 2 * ‖propagator ħ (drivenChain τ K ω) t (lp.single 2 0 1) n‖ ^ 2
+
+/-- The mean square displacement is `2 |τ ∫₀ᵗ e^{iK sin ωs} ds|² / ħ²`. -/
+theorem meanSquareDisplacement_eq (ħ τ K ω t : ℝ) :
+    meanSquareDisplacement ħ τ K ω t = 2 * ‖(τ : ℂ) * phaseIntegral K ω t‖ ^ 2 / ħ ^ 2 :=
+  (hasSum_meanSquareDisplacement ħ τ K ω t).tsum_eq
+
 /-- The phase integral is `J₀(K) t` plus a bounded function. -/
 theorem exists_norm_phaseIntegral_sub_le (K : ℝ) {ω : ℝ} (hω : ω ≠ 0) :
     ∃ M, ∀ t, ‖phaseIntegral K ω t - (besselIntegral K * t : ℝ)‖ ≤ M := by
@@ -343,8 +357,9 @@ theorem exists_norm_phaseIntegral_sub_le (K : ℝ) {ω : ℝ} (hω : ω ≠ 0) :
 /-- **Ballistic spreading**: the mean square displacement divided by `t²` tends to
 `2 (τ J₀(K) / ħ)²`. -/
 theorem tendsto_meanSquareDisplacement_div_sq (ħ τ K : ℝ) {ω : ℝ} (hω : ω ≠ 0) :
-    Tendsto (fun t => 2 * ‖(τ : ℂ) * phaseIntegral K ω t‖ ^ 2 / ħ ^ 2 / t ^ 2) atTop
+    Tendsto (fun t => meanSquareDisplacement ħ τ K ω t / t ^ 2) atTop
       (𝓝 (2 * (τ * besselIntegral K / ħ) ^ 2)) := by
+  simp only [meanSquareDisplacement_eq]
   obtain ⟨M, hM⟩ := exists_norm_phaseIntegral_sub_le K hω
   have h1 : Tendsto (fun t : ℝ => phaseIntegral K ω t / (t : ℂ)) atTop
       (𝓝 (besselIntegral K : ℂ)) := by
@@ -375,8 +390,9 @@ theorem tendsto_meanSquareDisplacement_div_sq (ħ τ K : ℝ) {ω : ℝ} (hω : 
 is bounded in time if and only if `J₀(K) = 0`. -/
 theorem meanSquareDisplacement_bounded_iff {ħ τ : ℝ} (hħ : ħ ≠ 0) (hτ : τ ≠ 0) (K : ℝ)
     {ω : ℝ} (hω : ω ≠ 0) :
-    (∃ C, ∀ t, 2 * ‖(τ : ℂ) * phaseIntegral K ω t‖ ^ 2 / ħ ^ 2 ≤ C)
-      ↔ besselIntegral K = 0 := by
+    (∃ C, ∀ t, meanSquareDisplacement ħ τ K ω t ≤ C) ↔ besselIntegral K = 0 := by
+  have hlim := tendsto_meanSquareDisplacement_div_sq ħ τ K hω
+  simp only [meanSquareDisplacement_eq] at hlim ⊢
   constructor
   · rintro ⟨C, hC⟩
     have h0 : Tendsto (fun t => 2 * ‖(τ : ℂ) * phaseIntegral K ω t‖ ^ 2 / ħ ^ 2 / t ^ 2)
@@ -385,12 +401,7 @@ theorem meanSquareDisplacement_bounded_iff {ħ τ : ℝ} (hħ : ħ ≠ 0) (hτ :
         (tendsto_const_nhds.div_atTop (tendsto_pow_atTop two_ne_zero) :
           Tendsto (fun t : ℝ => C / t ^ 2) atTop (𝓝 0))
       exact div_le_div_of_nonneg_right (hC t) (sq_nonneg t)
-    have h := tendsto_nhds_unique (tendsto_meanSquareDisplacement_div_sq ħ τ K hω) h0
-    rcases mul_eq_zero.1 h with h | h
-    · exact absurd h two_ne_zero
-    · rcases div_eq_zero_iff.1 (pow_eq_zero_iff two_ne_zero |>.1 h) with h | h
-      · exact (mul_eq_zero.1 h).resolve_left hτ
-      · exact absurd h hħ
+    simpa [hħ, hτ] using tendsto_nhds_unique hlim h0
   · intro hK
     obtain ⟨M, hM⟩ := exists_norm_phaseIntegral_sub_le K hω
     refine ⟨2 * (‖(τ : ℂ)‖ * M) ^ 2 / ħ ^ 2, fun t => ?_⟩

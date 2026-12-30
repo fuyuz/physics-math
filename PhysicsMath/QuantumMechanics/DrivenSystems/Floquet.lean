@@ -19,13 +19,15 @@ the times `n T`. Every solution is a superposition of the **Floquet states**
 `exp (-i ε t / ħ) u t` with periodic `u`.
 
 `H_F` is not unique. Its eigenvalues, the **quasi-energies** `ε`, are determined modulo `2πħ/T`;
-the choice made here uses the argument in `(-π, π]`, which corresponds to the window
-`[-πħ/T, πħ/T)` (this range is not stated as a theorem).
+the choice made here uses the argument in `(-π, π]`, so that they lie in the window
+`[-πħ/T, πħ/T)`.
 
 ## Physical assumptions
 The von Neumann equation with a time-dependent Hamiltonian,
-`LinearResponse.IsVonNeumannEvolution`; its propagator solves `iħ U' = H t U`, `U 0 = 1`. The
-periodic Hamiltonian describes the system.
+`LinearResponse.IsVonNeumannEvolution`; its propagator solves `iħ U' = H t U`, `U 0 = 1`.
+
+## Inputs
+A periodic Hamiltonian.
 
 ## Main definitions
 - `floquetHamiltonian ħ Ham T`: `H_F`
@@ -37,6 +39,7 @@ periodic Hamiltonian describes the system.
 - `propagator_eq_micromotion_mul`, `micromotion_periodic`, `micromotion_mem_unitary`:
   **Floquet's theorem**
 - `exp_quasiEnergy_eq_iff`: quasi-energies are determined modulo `2πħ/T`
+- `quasiEnergy_mem_Ico`, `quasiEnergy_eq_of_exp_eq`: the window of the quasi-energies chosen here
 - `inner_stroboscopic_eq`: conservation once per period
 - `exists_floquet_basis`: the Floquet states span all solutions
 
@@ -261,15 +264,78 @@ quasi-energies `ε` such that every solution is
 theorem exists_floquet_basis :
     ∃ (b : OrthonormalBasis (Fin (Module.finrank ℂ H)) ℂ H)
       (ε : Fin (Module.finrank ℂ H) → ℝ),
+      (∀ i, (floquetHamiltonian ħ Ham T : H →L[ℂ] H) (b i) = (ε i : ℂ) • b i) ∧
       ∀ (ψ : H) (t : ℝ), propagator ħ Ham t ψ
         = ∑ i, ⟪b i, ψ⟫_ℂ • Complex.exp (-(Complex.I * ε i * t / ħ))
             • micromotion ħ Ham T t (b i) := by
   refine ⟨energyBasis (floquetHamiltonian ħ Ham T), energies (floquetHamiltonian ħ Ham T),
-    fun ψ t => ?_⟩
+    fun i => apply_energyBasis _ i, fun ψ t => ?_⟩
   conv_lhs => rw [← (energyBasis (floquetHamiltonian ħ Ham T)).sum_repr' ψ]
   rw [map_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [map_smul, propagator_apply_eigenvector (apply_energyBasis _ i)]
+
+include hc in
+/-- **The quasi-energies lie in the window** `[-πħ/T, πħ/T)`. -/
+theorem quasiEnergy_mem_Ico (hħ : 0 < ħ) (hT : 0 < T) {v : H} (hv0 : v ≠ 0) {ε : ℝ}
+    (hv : (floquetHamiltonian ħ Ham T : H →L[ℂ] H) v = (ε : ℂ) • v) :
+    ε ∈ Set.Ico (-(Real.pi * ħ / T)) (Real.pi * ħ / T) := by
+  set U := propagator ħ Ham T with hU
+  have harg : unitaryArg U v = ((-(T * ε / ħ) : ℝ) : ℂ) • v := by
+    have h : (-(ħ / T)) • unitaryArg U v = (ε : ℂ) • v := hv
+    have h' := congrArg (fun w => (-(T / ħ)) • w) h
+    simp only [smul_smul] at h'
+    have e : -(T / ħ) * -(ħ / T) = 1 := by field_simp
+    rw [e, one_smul] at h'
+    rw [h', ← Complex.coe_smul, smul_smul]
+    congr 1
+    push_cast
+    ring
+  have hmem : ((-(T * ε / ħ) : ℝ) : ℂ) ∈ spectrum ℂ (unitaryArg U) := by
+    have h := AlgEquiv.spectrum_eq (Module.End.toContinuousLinearMap (𝕜 := ℂ) H)
+      (unitaryArg U).toLinearMap
+    have e : Module.End.toContinuousLinearMap (𝕜 := ℂ) H (unitaryArg U).toLinearMap
+        = unitaryArg U := ContinuousLinearMap.ext fun _ => rfl
+    rw [e] at h
+    rw [h]
+    refine Module.End.HasEigenvalue.mem_spectrum
+      (Module.End.hasEigenvalue_of_hasEigenvector (x := v) ⟨?_, hv0⟩)
+    exact Module.End.mem_eigenspace_iff.2 harg
+  rw [spectrum_unitaryArg (hU ▸ propagator_mem_unitary hc T) (finite_spectrum U)] at hmem
+  obtain ⟨z, -, hz⟩ := hmem
+  have hz' : z.arg = -(T * ε / ħ) := Complex.ofReal_inj.1 hz
+  have h1 := Complex.neg_pi_lt_arg z
+  have h2 := Complex.arg_le_pi z
+  rw [hz'] at h1 h2
+  have e : T * ε / ħ * (ħ / T) = ε := by field_simp
+  have e' : Real.pi * ħ / T = Real.pi * (ħ / T) := mul_div_assoc _ _ _
+  have hpos : 0 < ħ / T := div_pos hħ hT
+  rw [Set.mem_Ico, e', ← neg_mul, ← e]
+  exact ⟨mul_le_mul_of_nonneg_right (by linarith) hpos.le,
+    mul_lt_mul_of_pos_right (by linarith) hpos⟩
+
+include hc in
+/-- **The quasi-energy of a phase is unique**: two quasi-energies that give the same eigenvalue of
+`U T` are equal. -/
+theorem quasiEnergy_eq_of_exp_eq (hħ : 0 < ħ) (hT : 0 < T) {v v' : H} (hv0 : v ≠ 0)
+    (hv0' : v' ≠ 0) {ε ε' : ℝ} (hv : (floquetHamiltonian ħ Ham T : H →L[ℂ] H) v = (ε : ℂ) • v)
+    (hv' : (floquetHamiltonian ħ Ham T : H →L[ℂ] H) v' = (ε' : ℂ) • v')
+    (h : Complex.exp (-(Complex.I * ε * T / ħ)) = Complex.exp (-(Complex.I * ε' * T / ħ))) :
+    ε = ε' := by
+  obtain ⟨k, hk⟩ := (exp_quasiEnergy_eq_iff hħ.ne' hT.ne' ε ε').1 h
+  have h1 := quasiEnergy_mem_Ico hc hħ hT hv0 hv
+  have h2 := quasiEnergy_mem_Ico hc hħ hT hv0' hv'
+  set w := Real.pi * ħ / T with hw
+  have hw0 : 0 < w := by positivity
+  have e : 2 * Real.pi * ħ / T = 2 * w := by rw [hw]; ring
+  rw [e] at hk
+  have hk1 : (-1 : ℝ) < k := by nlinarith [h1.2, h2.1]
+  have hk2 : (k : ℝ) < 1 := by nlinarith [h1.1, h2.2]
+  have hk0 : k = 0 := by
+    have a : -1 < k := by exact_mod_cast hk1
+    have b : k < 1 := by exact_mod_cast hk2
+    omega
+  rw [hk, hk0, Int.cast_zero, zero_mul, add_zero]
 
 end FiniteDimension
 

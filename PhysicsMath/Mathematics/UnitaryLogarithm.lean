@@ -18,6 +18,7 @@ Pure analysis; no physical assumption is used.
 
 ## Main results
 - `isSelfAdjoint_unitaryArg`
+- `spectrum_unitaryArg`
 - `exp_I_smul_unitaryArg`: `exp (i arg u) = u`
 -/
 
@@ -47,6 +48,13 @@ theorem commute_unitaryArg {u b : A} (hu : u ∈ unitary A) (h : Commute b u) :
       Unitary.star_mul_self_of_mem hu, one_mul] at h1
     exact h1
   exact (Commute.cfc (A := A) h.symm hs _).symm
+
+/-- The spectrum of the argument is the set of arguments of the spectrum. -/
+theorem spectrum_unitaryArg {u : A} (hu : u ∈ unitary A) (hf : (spectrum ℂ u).Finite) :
+    spectrum ℂ (unitaryArg u) = (fun z : ℂ => (z.arg : ℂ)) '' spectrum ℂ u := by
+  have hn : IsStarNormal u := ⟨by
+    rw [commute_iff_eq, Unitary.star_mul_self_of_mem hu, Unitary.mul_star_self_of_mem hu]⟩
+  exact cfc_map_spectrum _ u hn (hf.continuousOn _)
 
 /-- **`exp (i arg u) = u`** for a unitary with finite spectrum. -/
 theorem exp_I_smul_unitaryArg {u : A} (hu : u ∈ unitary A) (hf : (spectrum ℂ u).Finite) :
