@@ -185,8 +185,21 @@ theorem sum_pathWeight_mul_exp_neg (huu : uᴴ * u = 1)
 /-- **The second law**: the mean transfer is in the direction of the chemical potential
 difference, `V ⟨Q⟩ ≥ 0`. -/
 theorem mul_meanTransfer_nonneg (huu : uᴴ * u = 1)
-    (hu : Commute u (diagonal fun i => (ε i : ℂ))) (hβ : 0 < β) :
+    (hu : Commute u (diagonal fun i => (ε i : ℂ))) (hβ : 0 ≤ β) :
     0 ≤ (μL - μR) * ∑ x, pathWeight (twoLeadFilling ε M β μL μR) u x * transferredNumber M x := by
+  -- at infinite temperature the inequality follows by continuity
+  suffices hpos : ∀ b : ℝ, 0 < b → 0 ≤ (μL - μR)
+      * ∑ x, pathWeight (twoLeadFilling ε M b μL μR) u x * transferredNumber M x by
+    have hc : Continuous fun b => (μL - μR)
+        * ∑ x, pathWeight (twoLeadFilling ε M b μL μR) u x * transferredNumber M x := by
+      unfold pathWeight coinWeight twoLeadFilling fermi
+      fun_prop (disch := intros; positivity)
+    have h0 : Set.Ioi (0 : ℝ) ⊆ {b | 0 ≤ (μL - μR)
+        * ∑ x, pathWeight (twoLeadFilling ε M b μL μR) u x * transferredNumber M x} := hpos
+    have h1 := closure_minimal h0 (isClosed_le continuous_const hc)
+    rw [closure_Ioi] at h1
+    exact h1 hβ
+  intro β hβ
   set P := pathWeight (twoLeadFilling ε M β μL μR) u with hP
   have hP0 : ∀ x, 0 ≤ P x := fun x =>
     pathWeight_nonneg twoLeadFilling_nonneg twoLeadFilling_le_one u x
