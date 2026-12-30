@@ -22,9 +22,6 @@ is a **statistical assumption**, an input (conjectured for quantum chaotic syste
 Everything that follows from it is exact. The level density itself is not universal: that of a
 physical system is in general not a semicircle.
 
-## Main definitions
-- `levels M g`: the eigenvalues of `H = ∑_k g_k M_k`
-
 ## Main results
 - `semicircle_law_unitary`, `semicircle_law_orthogonal`
 - `semicircle_law_fraction_unitary`, `semicircle_law_fraction_orthogonal`
@@ -47,11 +44,6 @@ open MeasureTheory Matrix Filter Finset PhysicsMath.Mathematics
 open scoped Topology BoundedContinuousFunction
 
 namespace PhysicsMath.QuantumMechanics.QuantumChaos
-
-/-- The energy levels: the eigenvalues of the Gaussian matrix `H = ∑_k g_k M_k`. -/
-noncomputable def levels {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
-    {M : κ → Matrix ι ι ℂ} (hM : ∀ k, (M k).IsHermitian) (g : κ → ℝ) : ι → ℝ :=
-  (isHermitian_gaussianMatrix hM g).eigenvalues
 
 theorem pointAverage_levels {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
     {M : κ → Matrix ι ι ℂ} (hM : ∀ k, (M k).IsHermitian) (z : {z : ℂ // z.im ≠ 0})

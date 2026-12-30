@@ -2,6 +2,7 @@ module
 
 public import PhysicsMath.Mathematics.GaussianIsometry
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.UnitaryGroup
@@ -29,6 +30,7 @@ chaotic, not proved). Everything that follows from it is exact.
 
 ## Main definitions
 - `gaussianMatrix`, `orthogonalBasis`, `unitaryBasis`: the two ensembles
+- `levels hM g`: the eigenvalues of `H = ∑_k g_k M_k`
 
 ## Main results
 - `gaussianMatrix_orthogonalBasis_apply`, `gaussianMatrix_unitaryBasis_apply`: the entries
@@ -554,5 +556,12 @@ theorem integral_unitary_conj {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   · simp only [Fin.mk_one, Fin.isValue, Matrix.cons_val_one, Matrix.cons_val_fin_one,
       ← smul_sum, sum_sub_distrib, h1, h2, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sub,
       Matrix.sub_mul]
+
+/-! ### The energy levels -/
+
+/-- The energy levels: the eigenvalues of the Gaussian matrix `H = ∑_k g_k M_k`. -/
+noncomputable def levels {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
+    {M : κ → Matrix ι ι ℂ} (hM : ∀ k, (M k).IsHermitian) (g : κ → ℝ) : ι → ℝ :=
+  (isHermitian_gaussianMatrix hM g).eigenvalues
 
 end PhysicsMath.QuantumMechanics.QuantumChaos

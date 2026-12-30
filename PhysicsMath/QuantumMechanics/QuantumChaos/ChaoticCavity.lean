@@ -61,19 +61,6 @@ variable {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq
 noncomputable def totalTransmission (S : Matrix (α ⊕ β) (α ⊕ β) ℂ) : ℝ :=
   ∑ i : β, ∑ j : α, ‖S (.inr i) (.inl j)‖ ^ 2
 
-/-- A sum over two indices of a function that only depends on whether they are equal. -/
-theorem sum_sum_ite_eq {γ : Type*} [Fintype γ] [DecidableEq γ] (a b : ℝ) :
-    ∑ i : γ, ∑ k : γ, (if i = k then a else b)
-      = Fintype.card γ * (a + (Fintype.card γ - 1) * b) := by
-  have h : ∀ i : γ, ∑ k : γ, (if i = k then a else b) = a + (Fintype.card γ - 1) * b := by
-    intro i
-    have e : ∀ k : γ, (if i = k then a else b) = b + if i = k then a - b else 0 := fun k => by
-      split_ifs <;> ring
-    simp only [e, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, sum_ite_eq, mem_univ,
-      ite_true]
-    ring
-  simp only [h, sum_const, card_univ, nsmul_eq_mul]
-
 variable {μ : Measure (unitaryGroup (α ⊕ β) ℂ)}
 
 @[fun_prop]
