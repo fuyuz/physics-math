@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.Kinematics
+public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.GoldenRuleFrames
 public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.VMinusA
 
 /-!
@@ -229,125 +229,55 @@ theorem isCrossSection_photon_iff (h : IsGammaFamily γ) (hcard : Fintype.card n
         exact (add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_two_pos_of_ne_zero h0)).ne'
       rw [hf]
       exact (continuous_pow 2).mul (Continuous.div (by fun_prop) (by fun_prop) hpos)
-  have hbound : ∀ p, ‖density p‖ ≤ 3 * |c| := by
-    intro p
-    have h1 : ‖p‖ ^ 2 ≤ shellEnergy μ ‖p‖ ^ 2 := by
+  -- the density as a function of the length of the momentum and of the angle
+  set g : ℝ → ℝ → ℝ := fun r z =>
+    c * (shellEnergy μ r ^ 2 + μ ^ 2 + r ^ 2 * z ^ 2) / shellEnergy μ r ^ 2 with hg
+  have hgm : Measurable (Function.uncurry g) := by
+    have h1 : Measurable fun x : ℝ × ℝ => shellEnergy μ x.1 ^ 2 :=
+      Continuous.measurable (by fun_prop)
+    have h2 : Measurable fun x : ℝ × ℝ => x.1 ^ 2 * x.2 ^ 2 :=
+      Continuous.measurable (by fun_prop)
+    exact (((h1.add_const _).add h2).const_mul _).div h1
+  have hgb : ∀ ρ, ∃ C, ∀ r z, 0 < r → r ≤ ρ → z ∈ Icc (-1 : ℝ) 1 → r ^ 2 * |g r z| ≤ C := by
+    refine fun ρ => ⟨ρ ^ 2 * (3 * |c|), fun r z hr hrρ hz => ?_⟩
+    have h1 : r ^ 2 ≤ shellEnergy μ r ^ 2 := by
       rw [shellEnergy_sq]
       exact le_add_of_nonneg_right (sq_nonneg _)
-    have h2 : μ ^ 2 ≤ shellEnergy μ ‖p‖ ^ 2 := by
+    have h2 : μ ^ 2 ≤ shellEnergy μ r ^ 2 := by
       rw [shellEnergy_sq]
       exact le_add_of_nonneg_left (sq_nonneg _)
-    have h3 : ⟪u, p⟫ ^ 2 ≤ ‖p‖ ^ 2 := by
-      refine sq_le_sq.2 ?_
-      rw [abs_of_nonneg (norm_nonneg p)]
-      simpa [hu1] using abs_real_inner_le_norm u p
-    have h4 : (shellEnergy μ ‖p‖ ^ 2 + μ ^ 2 + ⟪u, p⟫ ^ 2) / shellEnergy μ ‖p‖ ^ 2 ≤ 3 :=
+    have h3 : r ^ 2 * z ^ 2 ≤ r ^ 2 :=
+      mul_le_of_le_one_right (sq_nonneg _) ((sq_le_one_iff_abs_le_one z).2 (abs_le.2 hz))
+    have h4 : (shellEnergy μ r ^ 2 + μ ^ 2 + r ^ 2 * z ^ 2) / shellEnergy μ r ^ 2 ≤ 3 :=
       div_le_of_le_mul₀ (sq_nonneg _) (by norm_num) (by linarith)
-    have h5 : 0 ≤ (shellEnergy μ ‖p‖ ^ 2 + μ ^ 2 + ⟪u, p⟫ ^ 2) / shellEnergy μ ‖p‖ ^ 2 := by
+    have h5 : 0 ≤ (shellEnergy μ r ^ 2 + μ ^ 2 + r ^ 2 * z ^ 2) / shellEnergy μ r ^ 2 := by
       positivity
-    have h6 : density p
-        = c * ((shellEnergy μ ‖p‖ ^ 2 + μ ^ 2 + ⟪u, p⟫ ^ 2) / shellEnergy μ ‖p‖ ^ 2) :=
+    have h6 : g r z
+        = c * ((shellEnergy μ r ^ 2 + μ ^ 2 + r ^ 2 * z ^ 2) / shellEnergy μ r ^ 2) :=
       mul_div_assoc _ _ _
-    rw [h6, norm_mul, Real.norm_eq_abs, Real.norm_of_nonneg h5, mul_comm 3]
-    exact mul_le_mul_of_nonneg_left h4 (abs_nonneg _)
-  have hmeas : Measurable density := by
-    have h1 : Measurable fun p : Momentum => shellEnergy μ ‖p‖ ^ 2 :=
-      Continuous.measurable (by fun_prop)
-    have h2 : Measurable fun p : Momentum => ⟪u, p⟫ ^ 2 := Continuous.measurable (by fun_prop)
-    exact (((h1.add_const _).add h2).const_mul _).div h1
-  have hball : ∀ r, 0 ≤ r → ∫ p in closedBall (0 : Momentum) r, density p
-      = 4 * π * ∫ t in (0 : ℝ)..r, t ^ 2 * f t := by
-    intro r hr
-    rw [← setIntegral_closedBall_norm f hr]
-    set g : ℝ → ℝ := (Iic r).indicator fun t => c / shellEnergy μ t ^ 2 with hg
-    have hgm : Measurable g :=
-      (measurable_const.div (Continuous.measurable (by fun_prop))).indicator measurableSet_Iic
-    have hgb : ∀ p : Momentum, (closedBall (0 : Momentum) r).indicator
-        (fun p => c / shellEnergy μ ‖p‖ ^ 2) p = g ‖p‖ := by
-      intro p
-      by_cases hp : ‖p‖ ≤ r
-      · rw [indicator_of_mem (mem_closedBall_zero_iff.2 hp), hg, indicator_of_mem (mem_Iic.2 hp)]
-      · rw [indicator_of_notMem (mt mem_closedBall_zero_iff.1 hp), hg,
-          indicator_of_notMem (mt mem_Iic.1 hp)]
-    set A : Momentum → ℝ := fun p =>
-      c * (shellEnergy μ ‖p‖ ^ 2 + μ ^ 2) / shellEnergy μ ‖p‖ ^ 2 with hA
-    have hAi : IntegrableOn A (closedBall 0 r) := by
-      refine Measure.integrableOn_of_bounded (M := 2 * |c|) measure_closedBall_lt_top.ne
-        ?_ (ae_of_all _ fun p => ?_)
-      · have h1 : Measurable fun p : Momentum => shellEnergy μ ‖p‖ ^ 2 :=
-          Continuous.measurable (by fun_prop)
-        exact (((h1.add_const _).const_mul _).div h1).aestronglyMeasurable
-      have h2 : μ ^ 2 ≤ shellEnergy μ ‖p‖ ^ 2 := by
-        rw [shellEnergy_sq]
-        exact le_add_of_nonneg_left (sq_nonneg _)
-      have h4 : (shellEnergy μ ‖p‖ ^ 2 + μ ^ 2) / shellEnergy μ ‖p‖ ^ 2 ≤ 2 :=
-        div_le_of_le_mul₀ (sq_nonneg _) (by norm_num) (by linarith)
-      have h5 : 0 ≤ (shellEnergy μ ‖p‖ ^ 2 + μ ^ 2) / shellEnergy μ ‖p‖ ^ 2 := by positivity
-      have h6 : A p = c * ((shellEnergy μ ‖p‖ ^ 2 + μ ^ 2) / shellEnergy μ ‖p‖ ^ 2) :=
-        mul_div_assoc _ _ _
-      rw [h6, norm_mul, Real.norm_eq_abs, Real.norm_of_nonneg h5, mul_comm 2]
-      exact mul_le_mul_of_nonneg_left h4 (abs_nonneg _)
-    have hDi : IntegrableOn density (closedBall 0 r) :=
-      Measure.integrableOn_of_bounded measure_closedBall_lt_top.ne hmeas.aestronglyMeasurable
-        (ae_of_all _ hbound)
-    have hsplit : ∀ p, density p - A p = g ‖p‖ * ⟪u, p⟫ ^ 2 ∨ ¬ ‖p‖ ≤ r := by
-      intro p
-      by_cases hp : ‖p‖ ≤ r
-      · left
-        rw [hg, indicator_of_mem (mem_Iic.2 hp), hdensity, hA]
-        ring
-      · exact Or.inr hp
-    have hBi : IntegrableOn (fun p => density p - A p) (closedBall 0 r) := hDi.sub hAi
-    have hgi : Integrable fun p : Momentum => g ‖p‖ * ‖p‖ ^ 2 := by
-      have h1 : (fun p : Momentum => g ‖p‖ * ‖p‖ ^ 2) = (closedBall (0 : Momentum) r).indicator
-          fun p => c * ‖p‖ ^ 2 / shellEnergy μ ‖p‖ ^ 2 := by
-        funext p
-        by_cases hp : ‖p‖ ≤ r
-        · rw [indicator_of_mem (mem_closedBall_zero_iff.2 hp), hg,
-            indicator_of_mem (mem_Iic.2 hp), div_mul_eq_mul_div]
-        · rw [indicator_of_notMem (mt mem_closedBall_zero_iff.1 hp), hg,
-            indicator_of_notMem (mt mem_Iic.1 hp), zero_mul]
-      rw [h1, integrable_indicator_iff measurableSet_closedBall]
-      refine Measure.integrableOn_of_bounded (M := |c|) measure_closedBall_lt_top.ne
-        ?_ (ae_of_all _ fun p => ?_)
-      · have h2 : Measurable fun p : Momentum => shellEnergy μ ‖p‖ ^ 2 :=
-          Continuous.measurable (by fun_prop)
-        exact (((Continuous.measurable (by fun_prop)).const_mul _).div h2).aestronglyMeasurable
-      have h3 : ‖p‖ ^ 2 ≤ shellEnergy μ ‖p‖ ^ 2 := by
-        rw [shellEnergy_sq]
-        exact le_add_of_nonneg_right (sq_nonneg _)
-      have h4 : ‖p‖ ^ 2 / shellEnergy μ ‖p‖ ^ 2 ≤ 1 :=
-        div_le_of_le_mul₀ (sq_nonneg _) zero_le_one (by rwa [one_mul])
-      rw [mul_div_assoc, norm_mul, Real.norm_eq_abs,
-        Real.norm_of_nonneg (div_nonneg (sq_nonneg _) (sq_nonneg _))]
-      exact mul_le_of_le_one_right (abs_nonneg _) h4
-    have hang : ∫ p in closedBall (0 : Momentum) r, (density p - A p)
-        = ∫ p in closedBall (0 : Momentum) r, g ‖p‖ * ‖p‖ ^ 2 / 3 := by
-      have h1 : ∀ F : Momentum → ℝ, (∀ p, ¬ ‖p‖ ≤ r → F p = 0) →
-          ∫ p in closedBall (0 : Momentum) r, F p = ∫ p, F p := fun F hF =>
-        setIntegral_eq_integral_of_forall_compl_eq_zero fun p hp =>
-          hF p (mt mem_closedBall_zero_iff.2 hp)
-      have hg0 : ∀ p : Momentum, ¬ ‖p‖ ≤ r → g ‖p‖ = 0 := fun p hp => by
-        rw [hg, indicator_of_notMem (mt mem_Iic.1 hp)]
-      have h2 : ∫ p in closedBall (0 : Momentum) r, (density p - A p)
-          = ∫ p in closedBall (0 : Momentum) r, g ‖p‖ * ⟪u, p⟫ ^ 2 :=
-        setIntegral_congr_fun measurableSet_closedBall fun p hp =>
-          (hsplit p).resolve_right (not_not_intro (mem_closedBall_zero_iff.1 hp))
-      rw [h2, h1 _ fun p hp => by rw [hg0 p hp, zero_mul],
-        h1 _ fun p hp => by rw [hg0 p hp, zero_mul, zero_div],
-        integral_norm_mul_inner_sq hgm hgi hu1, integral_div]
-      ring
-    have hCi : IntegrableOn (fun p : Momentum => g ‖p‖ * ‖p‖ ^ 2 / 3) (closedBall 0 r) :=
-      (hgi.div_const 3).integrableOn
-    have hsum : ∫ p in closedBall (0 : Momentum) r, density p
-        = (∫ p in closedBall (0 : Momentum) r, A p)
-          + ∫ p in closedBall (0 : Momentum) r, g ‖p‖ * ‖p‖ ^ 2 / 3 := by
-      rw [← hang, integral_sub hDi hAi, add_sub_cancel]
-    rw [hsum, ← integral_add hAi hCi]
-    refine setIntegral_congr_fun measurableSet_closedBall fun p hp => ?_
-    have hp' : ‖p‖ ≤ r := mem_closedBall_zero_iff.1 hp
-    simp only [hg, indicator_of_mem (mem_Iic.2 hp'), hA, hf]
+    rw [h6, abs_mul, abs_of_nonneg h5, mul_comm 3]
+    exact mul_le_mul (pow_le_pow_left₀ hr.le hrρ 2) (mul_le_mul_of_nonneg_left h4 (abs_nonneg _))
+      (mul_nonneg (abs_nonneg _) h5) (sq_nonneg _)
+  have hgd : ∀ p : Momentum, p ≠ 0 → density p = g ‖p‖ (⟪u, p⟫ / ‖p‖) := by
+    intro p hp
+    have h : ‖p‖ ^ 2 * (⟪u, p⟫ / ‖p‖) ^ 2 = ⟪u, p⟫ ^ 2 := by
+      rw [← mul_pow, mul_div_cancel₀ _ (norm_ne_zero_iff.2 hp)]
+    simp only [hdensity, hg, h]
+  have hang : ∀ r, ∫ z in (-1 : ℝ)..1, g r z = 2 * f r := by
+    intro r
+    simp only [hg, hf, div_eq_mul_inv]
+    rw [intervalIntegral.integral_mul_const, intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_add intervalIntegrable_const
+        (Continuous.intervalIntegrable (by fun_prop) _ _),
+      intervalIntegral.integral_const, intervalIntegral.integral_const_mul, integral_pow]
+    simp only [smul_eq_mul, Nat.cast_ofNat]
     ring
+  have hG : ContinuousAt (fun r => r ^ 2 * ∫ z in (-1 : ℝ)..1, g r z) (R (√s)) := by
+    have h : (fun r => r ^ 2 * ∫ z in (-1 : ℝ)..1, g r z) = fun r => 2 * (r ^ 2 * f r) := by
+      funext r
+      rw [hang, mul_left_comm]
+    rw [h]
+    exact (continuous_const.mul hfr).continuousAt
   have hstates : ∀ᶠ E in 𝓝 (√s),
       {p : Momentum | particleEnergy μ p + particleEnergy μ (-p) ≤ E} = closedBall 0 (R E) := by
     filter_upwards [eventually_gt_nhds hμs] with E hE
@@ -377,15 +307,22 @@ theorem isCrossSection_photon_iff (h : IsGammaFamily γ) (hcard : Fintype.card n
   have hrule : IsCrossSection s μ μ (fun p q => K * photonSquare γ (e ^ 2 / s) vb ua uc vd p q)
       ((2 * s)⁻¹ * ((2 * π) ^ 2)⁻¹
         * (4 * π * (R (√s) ^ 2 * f (R (√s)) * (√s / (4 * R (√s)))))) := by
-    refine isGoldenRate_two_body (C := 3 * |c|) (fun p => ?_) ?_ (fun p => ?_) hfr hderiv hR0
-      hstates fun r hr => ?_
-    · exact le_add_of_le_of_nonneg (norm_le_particleEnergy _ _) (particleEnergy_nonneg _ _)
-    · rw [funext hdens]
-      exact hmeas
-    · rw [hdens]
-      exact hbound p
-    · rw [funext hdens]
-      exact hball r hr
+    have h := isGoldenRate_two_body_angle (F := 2 * s) (E₀ := √s)
+      (total := fun p : Momentum => particleEnergy μ p + particleEnergy μ (-p))
+      (density := density) (g := g) hu1 hgm hgb hgd hG hderiv hR0 hstates fun E => ⟨E, fun p hp => by
+        rw [mem_closedBall_zero_iff]
+        have h1 := norm_le_particleEnergy μ p
+        have h2 := particleEnergy_nonneg μ (-p)
+        exact (le_add_of_le_of_nonneg h1 h2).trans hp⟩
+    rw [hang] at h
+    have e : (2 * s)⁻¹ * ((2 * π) ^ 2)⁻¹
+          * (2 * π * (R (√s) ^ 2 * (2 * f (R (√s))) * (√s / (4 * R (√s)))))
+        = (2 * s)⁻¹ * ((2 * π) ^ 2)⁻¹
+          * (4 * π * (R (√s) ^ 2 * f (R (√s)) * (√s / (4 * R (√s))))) := by ring
+    rw [e] at h
+    unfold IsCrossSection
+    rw [funext hdens]
+    exact h
   have hval : (2 * s)⁻¹ * ((2 * π) ^ 2)⁻¹
         * (4 * π * (R (√s) ^ 2 * f (R (√s)) * (√s / (4 * R (√s)))))
       = K * (4 * π * (e ^ 2 / (4 * π)) ^ 2 / (3 * s) * √(1 - 4 * μ ^ 2 / s)
