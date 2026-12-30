@@ -300,6 +300,17 @@ theorem tendsto_collapseDensityRatio_sub_one_div :
 
 /-! ### The linear theory extrapolated to the collapse -/
 
+/-- `(6 (θ - sin θ))^(2/3)` is proportional to `(x⁰)^(2/3)`. -/
+private theorem rpow_mode (hC : 0 < C) (h0 : 0 ≤ θ) :
+    (6 * (θ - sin θ)) ^ (2 / 3 : ℝ)
+      = cycloidTime C θ ^ (2 / 3 : ℝ) * (12 / C) ^ (2 / 3 : ℝ) := by
+  have hx : 0 ≤ cycloidTime C θ := mul_nonneg (half_pos hC).le (sub_nonneg.2 (sin_le h0))
+  rw [← mul_rpow hx (div_nonneg (by norm_num) hC.le), cycloidTime]
+  congr 1
+  have := hC.ne'
+  field_simp
+  ring
+
 /-- **The linearly extrapolated contrast at collapse**: if the growing mode `δ = A (x⁰)^(2/3)`
 agrees with the exact contrast at early times, then at the time of collapse, `θ = 2π`, it has the
 value `(3/20) (12π)^(2/3)`. -/
@@ -317,26 +328,13 @@ theorem linear_extrapolation_at_collapse (hC : 0 < C)
       (𝓝[>] 0) (𝓝 (3 / 20 * B / A)) := by
     refine ((tendsto_collapseDensityRatio_sub_one_div.mul_const B).div_const A).congr' ?_
     filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 2 * π by positivity)] with θ hθ
-    have hs : 0 ≤ θ - sin θ := sub_nonneg.2 (sin_le hθ.1.le)
-    have hx : 0 ≤ cycloidTime C θ := mul_nonneg (half_pos hC).le hs
-    have e : (6 * (θ - sin θ)) ^ (2 / 3 : ℝ) = cycloidTime C θ ^ (2 / 3 : ℝ) * B := by
-      rw [hB, ← mul_rpow hx (div_nonneg (by norm_num) hC.le), cycloidTime]
-      congr 1
-      have := hC.ne'
-      field_simp
-      ring
-    rw [e, div_mul_eq_mul_div, mul_div_mul_right _ _ hB0.ne', div_div, mul_comm A]
+    rw [rpow_mode hC hθ.1.le, ← hB, div_mul_eq_mul_div, mul_div_mul_right _ _ hB0.ne', div_div,
+      mul_comm A]
   have h3 := tendsto_nhds_unique h h2
   rw [eq_div_iff hA, one_mul] at h3
-  have e : B * cycloidTime C (2 * π) ^ (2 / 3 : ℝ) = (12 * π) ^ (2 / 3 : ℝ) := by
-    have hx : 0 ≤ cycloidTime C (2 * π) := by
-      rw [cycloidTime, sin_two_pi, sub_zero]
-      positivity
-    rw [hB, ← mul_rpow (div_nonneg (by norm_num) hC.le) hx, cycloidTime, sin_two_pi, sub_zero]
-    congr 1
-    have := hC.ne'
-    field_simp
-  rw [h3, mul_assoc, e]
+  have e := rpow_mode (C := C) (θ := 2 * π) hC (by positivity)
+  rw [sin_two_pi, sub_zero, ← hB, show 6 * (2 * π) = 12 * π by ring] at e
+  rw [h3, mul_assoc, e, mul_comm B]
 
 /-- There is such a growing mode. -/
 theorem exists_linear_mode (hC : 0 < C) :
@@ -349,16 +347,8 @@ theorem exists_linear_mode (hC : 0 < C) :
   rw [div_self (by norm_num)] at h
   refine h.congr' ?_
   filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 2 * π by positivity)] with θ hθ
-  have hs : 0 ≤ θ - sin θ := sub_nonneg.2 (sin_le hθ.1.le)
-  have hx : 0 ≤ cycloidTime C θ := mul_nonneg (half_pos hC).le hs
-  have e : (6 * (θ - sin θ)) ^ (2 / 3 : ℝ) = cycloidTime C θ ^ (2 / 3 : ℝ) * B := by
-    rw [hB, ← mul_rpow hx (div_nonneg (by norm_num) hC.le), cycloidTime]
-    congr 1
-    have := hC.ne'
-    field_simp
-    ring
-  rw [e, div_div, mul_right_comm (3 / 20) B, mul_comm (cycloidTime C θ ^ (2 / 3 : ℝ) * B),
-    mul_assoc]
+  rw [rpow_mode hC hθ.1.le, ← hB, div_div, mul_right_comm (3 / 20) B,
+    mul_comm (cycloidTime C θ ^ (2 / 3 : ℝ) * B), mul_assoc]
 
 theorem linear_extrapolation_bounds :
     1686 / 1000 < 3 / 20 * (12 * π) ^ (2 / 3 : ℝ) ∧
