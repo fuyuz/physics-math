@@ -294,9 +294,10 @@ private theorem modeOperator_eq_bogoliubov {α β c : ℂ}
   · linear_combination (-conj c) * h'
 
 /-- **Production of particles** (Parker). Let `u` and `w` be two solutions of the same mode
-equation that are normalized at one time, for example the vacua of an early and of a late time. Then `w = α u + β ū` with
-`|α|² - |β|² = 1`; the field `u a + ū a†` is `w b + w̄ b†` with `b = ᾱ a - β̄ a†`, `[b, b†] = 1`,
-and the vacuum of `a` contains `⟨b† b⟩ = |β|²` particles of the kind `b`. -/
+equation that are normalized at one time, for example the vacua of an early and of a late time.
+Then `w = α u + β ū` with `|α|² - |β|² = 1`; the field `u a + ū a†` is `w b + w̄ b†` with
+`b = ᾱ a - β̄ a†`, `[b, b†] = 1`, and the vacuum of `a` contains `⟨b† b⟩ = |β|²` particles of the
+kind `b`. -/
 theorem exists_bogoliubov {q : ℝ → ℝ} {I : Set ℝ} {u v w z : ℝ → ℂ}
     (h : IsOscillatorSolutionOn q I u v) (h' : IsOscillatorSolutionOn q I w z) (hI : IsOpen I)
     (hI' : IsPreconnected I) {η₀ : ℝ} (hη₀ : η₀ ∈ I) (hu : modeWronskian u v η₀ = Complex.I)
