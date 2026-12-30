@@ -21,6 +21,8 @@ Those of `IsLayerFlow`, with no slip at both plates.
 
 ## Main results
 - `hasDerivAt_disturbanceEnergy`: the equation of Reynolds and Orr
+- `spatialDiv_sub_parallelFlow`, `isCellPeriodic_sub_parallelFlow`: the disturbance of a parallel
+  flow keeps the divergence and the periods
 
 ## References
 - O. Reynolds, *On the dynamical theory of incompressible viscous fluids and the determination of
@@ -65,6 +67,41 @@ theorem partialDeriv_comp_height {V : ℝ → ℝ} (hV : Differentiable ℝ V) (
 
 variable {lam mu ρ₀ h L₁ L₂ G S T : ℝ} {V : ℝ → ℝ} {v : VectorField} {p : ScalarField}
 
+theorem isCellPeriodic_sub_parallelFlow (hv : IsCellPeriodic L₁ L₂ v) :
+    IsCellPeriodic L₁ L₂ fun x i => v x i - parallelFlow V x i := by
+  intro x
+  refine ⟨funext fun i => ?_, funext fun i => ?_⟩
+  · simp [(hv x).1, parallelFlow]
+  · simp [(hv x).2, parallelFlow]
+
+/-- A parallel flow has no divergence: the disturbance has that of the whole flow. -/
+theorem spatialDiv_sub_parallelFlow (hV : Differentiable ℝ V) (hv : Differentiable ℝ v)
+    (x : Event) :
+    spatialDiv (fun x i => v x i - parallelFlow V x i) x = spatialDiv v x := by
+  refine Finset.sum_congr rfl fun j _ => ?_
+  have hP : DifferentiableAt ℝ (fun y => parallelFlow V y j) x := by
+    fin_cases j
+    · exact (hV _).comp x (differentiableAt_apply (3 : Fin 4) x)
+    · exact differentiableAt_const _
+    · exact differentiableAt_const _
+  have zero : partialDeriv j.succ (fun y => parallelFlow V y j) x = 0 := by
+    fin_cases j
+    · have e : (0 : Fin 3).succ = 1 := rfl
+      have s1 : (Pi.single 1 1 : Event) 3 = 0 := Pi.single_eq_of_ne (by decide) _
+      simp only [Fin.zero_eta, e]
+      change partialDeriv 1 (fun y : Event => V (y 3)) _ = 0
+      rw [partialDeriv_comp_height hV, s1, mul_zero]
+    · exact partialDeriv_const _ (0 : ℝ) _
+    · exact partialDeriv_const _ (0 : ℝ) _
+  rw [partialDeriv_sub (differentiableAt_pi.1 (hv x) j) hP, zero, sub_zero]
+
+/-- At a wall that moves with the basic flow the disturbance vanishes. -/
+theorem sub_parallelFlow_layerPoint {S : Set ℝ} {t z : ℝ}
+    (hv : NoSlip S v z ![V z, 0, 0]) (ht : t ∈ S) (x y : ℝ) :
+    (fun i => v (layerPoint t x y z) i - parallelFlow V (layerPoint t x y z) i) = 0 := by
+  funext i
+  simp only [hv.layerPoint ht, parallelFlow, layerPoint_apply_three, sub_self, Pi.zero_apply]
+
 /-- **The balance of the energy of a disturbance** (Reynolds, Orr):
 `d/dt E = −ν ∫|∇w|² − ∫ V' w₁ w₃` for `w = v − V e₁`. -/
 theorem hasDerivAt_disturbanceEnergy
@@ -85,12 +122,7 @@ theorem hasDerivAt_disturbanceEnergy
   have hv := H.contDiff_velocity
   have hP : ContDiff ℝ 2 (parallelFlow V) := contDiff_parallelFlow hV
   have hwc : ContDiff ℝ 2 w := hv.sub hP
-  have pw : IsCellPeriodic L₁ L₂ w := by
-    have pP : IsCellPeriodic L₁ L₂ (parallelFlow V) := by
-      intro x
-      simp [parallelFlow]
-    exact fun x => ⟨funext fun i => by simp only [hw, (H.periodic_velocity x).1, (pP x).1],
-      funext fun i => by simp only [hw, (H.periodic_velocity x).2, (pP x).2]⟩
+  have pw : IsCellPeriodic L₁ L₂ w := isCellPeriodic_sub_parallelFlow H.periodic_velocity
   have hw1 : ContDiff ℝ 1 w := hwc.of_le one_le_two
   have hwj : ∀ j, ContDiff ℝ 2 fun y => w y j := contDiff_pi.1 hwc
   have hwj1 : ∀ j, ContDiff ℝ 1 fun y => w y j := contDiff_pi.1 hw1
@@ -152,25 +184,11 @@ theorem hasDerivAt_disturbanceEnergy
       simp only [Fin.reduceFinMk, h3, mul_one, ite_true]
       rw [partialDeriv_comp_height (hV1.differentiable one_ne_zero)]
       rw [h3, mul_one]
-  have hdivw : ∀ x y, ∀ z ∈ Icc 0 h, spatialDiv w (layerPoint t x y z) = 0 := by
-    intro x y z hz
-    have h0 := H.div_eq_zero ht x y z hz
-    rw [spatialDiv] at h0 ⊢
-    rw [← h0]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [dv j, dP]
-    fin_cases j
-    · simp
-    · simp
-    · simp
-  have wall0 : ∀ x y, w (layerPoint t x y 0) = 0 := fun x y => by
-    funext i
-    simp only [hw, lower.layerPoint ht, parallelFlow, layerPoint_apply_three, sub_self,
-      Pi.zero_apply]
-  have wallh : ∀ x y, w (layerPoint t x y h) = 0 := fun x y => by
-    funext i
-    simp only [hw, upper.layerPoint ht, parallelFlow, layerPoint_apply_three, sub_self,
-      Pi.zero_apply]
+  have hdivw : ∀ x y, ∀ z ∈ Icc 0 h, spatialDiv w (layerPoint t x y z) = 0 := fun x y z hz =>
+    (spatialDiv_sub_parallelFlow hVd (hv.differentiable two_ne_zero) _).trans
+      (H.div_eq_zero ht x y z hz)
+  have wall0 : ∀ x y, w (layerPoint t x y 0) = 0 := sub_parallelFlow_layerPoint lower ht
+  have wallh : ∀ x y, w (layerPoint t x y h) = 0 := sub_parallelFlow_layerPoint upper ht
   -- the force that the basic flow exerts on the disturbance
   set f : VectorField := fun x i => -(V (x 3) * partialDeriv 1 (fun y => w y i) x)
     + -(if i = 0 then deriv V (x 3) * w x 2 else 0) with hf

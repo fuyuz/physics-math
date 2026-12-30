@@ -26,6 +26,7 @@ equation differ by the surface tension times the curvature, `p₁ − p₂ = −
 - `IsInterfaceDisturbance`, `interfaceWave`, `InterfaceDispersion`
 
 ## Main results
+- `spatialLaplacian_interfaceWave`: a wave with a profile `Z'' = k²Z` is harmonic
 - `isInterfaceDisturbance_mode_iff`
 
 ## References

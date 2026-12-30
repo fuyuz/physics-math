@@ -78,36 +78,14 @@ theorem serrin_decay
   have hwc : ContDiff ℝ 2 w := H.contDiff_velocity.sub (contDiff_parallelFlow hV)
   have hw1 : ContDiff ℝ 1 w := hwc.of_le one_le_two
   have hwj : ∀ j, ContDiff ℝ 1 fun y => w y j := contDiff_pi.1 hw1
-  have pw : IsCellPeriodic L₁ L₂ w := by
-    intro x
-    refine ⟨funext fun i => ?_, funext fun i => ?_⟩
-    · simp [hw, (H.periodic_velocity x).1, parallelFlow]
-    · simp [hw, (H.periodic_velocity x).2, parallelFlow]
-  have wall0 : ∀ x y i, w (layerPoint s x y 0) i = 0 := fun x y i => by
-    simp only [hw, lower.layerPoint hs, parallelFlow, layerPoint_apply_three, sub_self]
-  have wallh : ∀ x y i, w (layerPoint s x y h) i = 0 := fun x y i => by
-    simp only [hw, upper.layerPoint hs, parallelFlow, layerPoint_apply_three, sub_self]
-  have hdivw : ∀ x y, ∀ z ∈ Icc 0 h, spatialDiv w (layerPoint s x y z) = 0 := by
-    intro x y z hz
-    have h0 := H.div_eq_zero hs x y z hz
-    rw [spatialDiv] at h0 ⊢
-    rw [← h0]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    have hP : Differentiable ℝ fun y => parallelFlow V y j :=
-      (contDiff_pi.1 (contDiff_parallelFlow hV) j).differentiable two_ne_zero
-    have zero : partialDeriv j.succ (fun y => parallelFlow V y j) (layerPoint s x y z) = 0 := by
-      fin_cases j
-      · have e : (0 : Fin 3).succ = 1 := rfl
-        have s1 : (Pi.single 1 1 : Event) 3 = 0 := Pi.single_eq_of_ne (by decide) _
-        simp only [Fin.zero_eta, e]
-        change partialDeriv 1 (fun y : Event => V (y 3)) _ = 0
-        rw [partialDeriv_comp_height (hV.differentiable two_ne_zero), s1, mul_zero]
-      · exact partialDeriv_const _ (0 : ℝ) _
-      · exact partialDeriv_const _ (0 : ℝ) _
-    have hvj : Differentiable ℝ fun y => v y j :=
-      (contDiff_pi.1 H.contDiff_velocity j).differentiable two_ne_zero
-    simp only [hw]
-    rw [partialDeriv_sub (hvj _) (hP _), zero, sub_zero]
+  have pw : IsCellPeriodic L₁ L₂ w := isCellPeriodic_sub_parallelFlow H.periodic_velocity
+  have wall0 : ∀ x y i, w (layerPoint s x y 0) i = 0 := fun x y i =>
+    congrFun (sub_parallelFlow_layerPoint lower hs x y) i
+  have wallh : ∀ x y i, w (layerPoint s x y h) i = 0 := fun x y i =>
+    congrFun (sub_parallelFlow_layerPoint upper hs x y) i
+  have hdivw : ∀ x y, ∀ z ∈ Icc 0 h, spatialDiv w (layerPoint s x y z) = 0 := fun x y z hz =>
+    (spatialDiv_sub_parallelFlow (hV.differentiable two_ne_zero)
+      (H.contDiff_velocity.differentiable two_ne_zero) _).trans (H.div_eq_zero hs x y z hz)
   have c3 : ∀ j : Fin 3, Continuous fun x => partialDeriv 3 (fun y => w y j) x ^ 2 :=
     fun j => (continuous_partialDeriv (hwj j)).pow 2
   have cn : ∀ j : Fin 3, Continuous fun x => w x j ^ 2 := fun j => (hwj j).continuous.pow 2

@@ -21,6 +21,7 @@ cell `[0, L₁] × [0, L₂] × [0, h]`. Pure analysis; no physical assumption i
 ## Main results
 - `hasDerivAt_planeIntegral_height`, `hasDerivAt_planeIntegral_time`,
   `hasDerivAt_layerIntegral_time`: derivatives may be taken under the integrals
+- `hasDerivAt_integral_mul_planeIntegral`: the same with a weight that depends on the height
 - `planeIntegral_partialDeriv_one`, `planeIntegral_partialDeriv_two`: the integral of a horizontal
   derivative of a periodic function vanishes
 - `layerIntegral_div`: the divergence theorem in the cell
