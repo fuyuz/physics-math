@@ -4,7 +4,7 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Data.Int.Order.Units
 public import Mathlib.Data.ZMod.Basic
-public import PhysicsMath.Mathematics.GriffithsInequalities
+public import PhysicsMath.Mathematics.SignValue
 
 /-!
 # The ring of Kac: reversible motion that returns
