@@ -20,6 +20,8 @@ None beyond the postulates of quantum mechanics; the Hamiltonian describes the s
 - `akltBond x y`: `P₂(x, y) = (S_x·S_y + 1) (S_x·S_y + 2) / 6`
 - `akltHamiltonian`
 - `akltState`: the matrix product state
+- `akltTransfer`, `akltTransferZ`, `akltTransferProj`: the transfer matrix, with `S^z` inserted,
+  and the projection onto its eigenvalue `3`
 
 ## Main results
 - `akltBond_mul_self`, `posSemidef_akltHamiltonian`
@@ -28,7 +30,7 @@ None beyond the postulates of quantum mechanics; the Hamiltonian describes the s
 - `akltState_correlation`, `tendsto_akltState_correlation`
 
 ## Not covered
-The uniqueness of the ground state and the gap above it.
+The uniqueness of the ground state and the gap above it are proved in `HaldaneGap/`.
 
 ## References
 - I. Affleck, T. Kennedy, E. H. Lieb, H. Tasaki, Phys. Rev. Lett. 59, 799 (1987)
@@ -96,7 +98,8 @@ private theorem pairAction_cubic {M : Type*} [AddCommGroup M] [Module ℂ M]
 
 variable {Λ : Type*} [Fintype Λ] [DecidableEq Λ]
 
-private theorem onSite_mulVec {m : ℕ} (x : Λ) (a : Matrix (Fin m) (Fin m) ℂ)
+/-- The action of an operator of the site `x` on a function of the configurations. -/
+theorem onSite_mulVec_apply {m : ℕ} (x : Λ) (a : Matrix (Fin m) (Fin m) ℂ)
     (v : (Λ → Fin m) → ℂ) (σ : Λ → Fin m) :
     (onSite (Q := fun _ : Λ => Fin m) x a *ᵥ v) σ
       = ∑ k, a (σ x) k * v (Function.update σ x k) := by
@@ -135,8 +138,8 @@ theorem spinDot_two_mulVec {x y : Λ} (hxy : x ≠ y)
           * v (Function.update (Function.update σ x k) y l) := by
     intro c
     rw [← mulVec_mulVec]
-    refine (onSite_mulVec x _ _ _).trans (sum_congr rfl fun k _ => ?_)
-    refine (congrArg _ (onSite_mulVec y _ _ _)).trans ?_
+    refine (onSite_mulVec_apply x _ _ _).trans (sum_congr rfl fun k _ => ?_)
+    refine (congrArg _ (onSite_mulVec_apply y _ _ _)).trans ?_
     rw [mul_sum]
     refine sum_congr rfl fun l _ => ?_
     rw [Function.update_of_ne hxy, Function.update_of_ne hxy.symm, Function.update_self,
@@ -153,7 +156,8 @@ theorem spinDot_two_mulVec {x y : Λ} (hxy : x ≠ y)
 noncomputable def akltBond (x y : Λ) : SpinOp Λ 2 :=
   (6⁻¹ : ℂ) • ((spinDot 2 x y + 1) * (spinDot 2 x y + 2))
 
-private theorem akltBond_eq (x y : Λ) : akltBond x y
+/-- The bond term as a polynomial in `S_x · S_y`. -/
+theorem akltBond_eq (x y : Λ) : akltBond x y
     = (6⁻¹ : ℂ) • (spinDot 2 x y * spinDot 2 x y + (3 : ℂ) • spinDot 2 x y + (2 : ℂ) • 1) := by
   have h2 : (2 : SpinOp Λ 2) = (2 : ℂ) • 1 := by
     rw [← Algebra.algebraMap_eq_smul_one, map_ofNat]
@@ -226,7 +230,8 @@ private theorem pairAction_akltMatrix (R : Matrix (Fin 2) (Fin 2) ℂ) (a b : Fi
     simp [pairAction, pairEntry, Fin.sum_univ_three, akltMatrix, trace_fin_two,
       Fin.sum_univ_two, vecMul, dotProduct] <;> ring
 
-private theorem trace_prod_ofFn_rotate {L : ℕ} [NeZero L] (f : Fin L → Matrix (Fin 2) (Fin 2) ℂ)
+/-- The trace of an ordered product of matrices is invariant under rotations of the factors. -/
+theorem trace_prod_ofFn_rotate {L : ℕ} [NeZero L] (f : Fin L → Matrix (Fin 2) (Fin 2) ℂ)
     (x : Fin L) : trace (List.ofFn fun i => f (i + x)).prod = trace (List.ofFn f).prod := by
   obtain ⟨M, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne L)
   have h1 : ∀ g : Fin (M + 1) → Matrix (Fin 2) (Fin 2) ℂ,
@@ -295,45 +300,49 @@ theorem akltHamiltonian_mulVec_akltState (N : ℕ) :
 /-! ### The transfer matrix -/
 
 /-- The transfer matrix `∑_a A_a ⊗ A_a`. -/
-private def transfer : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=
+def akltTransfer : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=
   ∑ a, akltMatrix a ⊗ₖ akltMatrix a
 
 /-- The transfer matrix with `S^z` inserted. -/
-private def transferZ : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=
+def akltTransferZ : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=
   ∑ a : Fin 3, (1 - ((a : ℕ) : ℂ)) • (akltMatrix a ⊗ₖ akltMatrix a)
 
 /-- The projection onto the eigenvalue `3` of the transfer matrix. -/
-private noncomputable def transferP : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=
-  (4⁻¹ : ℂ) • (transfer + 1)
+noncomputable def akltTransferProj : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=
+  (4⁻¹ : ℂ) • (akltTransfer + 1)
 
-private theorem transfer_mul_self : transfer * transfer = (2 : ℂ) • transfer + (3 : ℂ) • 1 := by
+private theorem transfer_mul_self :
+    akltTransfer * akltTransfer = (2 : ℂ) • akltTransfer + (3 : ℂ) • 1 := by
   ext ⟨i, j⟩ ⟨k, l⟩
   fin_cases i <;> fin_cases j <;> fin_cases k <;> fin_cases l <;>
-    simp [transfer, akltMatrix, Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_three,
+    simp [akltTransfer, akltMatrix, Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_three,
       Fin.sum_univ_two, Matrix.add_apply, kroneckerMap_apply]
     <;> norm_num
 
-private theorem transfer_pow (k : ℕ) :
-    transfer ^ k = (3 : ℂ) ^ k • transferP + (-1 : ℂ) ^ k • (1 - transferP) := by
+/-- The powers of the transfer matrix, which has the eigenvalues `3` and `-1`. -/
+theorem akltTransfer_pow (k : ℕ) :
+    akltTransfer ^ k = (3 : ℂ) ^ k • akltTransferProj + (-1 : ℂ) ^ k • (1 - akltTransferProj) := by
   induction k with
   | zero => rw [pow_zero, pow_zero, pow_zero, one_smul, one_smul, add_sub_cancel]
   | succ k ih =>
-    have h1 : transferP * transfer = (3 : ℂ) • transferP := by
-      rw [transferP, smul_mul_assoc, add_mul, one_mul, transfer_mul_self]
+    have h1 : akltTransferProj * akltTransfer = (3 : ℂ) • akltTransferProj := by
+      rw [akltTransferProj, smul_mul_assoc, add_mul, one_mul, transfer_mul_self]
       module
-    have h2 : (1 - transferP) * transfer = (-1 : ℂ) • (1 - transferP) := by
-      rw [sub_mul, one_mul, h1, transferP]
+    have h2 : (1 - akltTransferProj) * akltTransfer = (-1 : ℂ) • (1 - akltTransferProj) := by
+      rw [sub_mul, one_mul, h1, akltTransferProj]
       module
     rw [pow_succ, ih, add_mul, smul_mul_assoc, smul_mul_assoc, h1, h2, smul_smul, smul_smul,
       ← pow_succ, ← pow_succ]
 
-private theorem trace_transferP : trace transferP = 1 ∧ trace (1 - transferP) = 3 := by
-  have h : trace transfer = 0 := by
-    simp [transfer, akltMatrix, Matrix.trace, Matrix.diag, Fintype.sum_prod_type,
+/-- The eigenvalue `3` of the transfer matrix is simple, the eigenvalue `-1` threefold. -/
+theorem trace_akltTransferProj :
+    trace akltTransferProj = 1 ∧ trace (1 - akltTransferProj) = 3 := by
+  have h : trace akltTransfer = 0 := by
+    simp [akltTransfer, akltMatrix, Matrix.trace, Matrix.diag, Fintype.sum_prod_type,
       Fin.sum_univ_three,
       Fin.sum_univ_two, Matrix.sum_apply, kroneckerMap_apply]
-  have h1 : trace transferP = 1 := by
-    rw [transferP, trace_smul, trace_add, h, trace_one, Fintype.card_prod, Fintype.card_fin,
+  have h1 : trace akltTransferProj = 1 := by
+    rw [akltTransferProj, trace_smul, trace_add, h, trace_one, Fintype.card_prod, Fintype.card_fin,
       smul_eq_mul]
     norm_num
   refine ⟨h1, ?_⟩
@@ -341,20 +350,21 @@ private theorem trace_transferP : trace transferP = 1 ∧ trace (1 - transferP) 
   norm_num
 
 private theorem trace_transferZ :
-    trace (transferZ * transferP * transferZ * transferP) = 0
-      ∧ trace (transferZ * transferP * transferZ * (1 - transferP)) = -4
-      ∧ trace (transferZ * (1 - transferP) * transferZ * transferP) = -4
-      ∧ trace (transferZ * (1 - transferP) * transferZ * (1 - transferP)) = 0 := by
+    trace (akltTransferZ * akltTransferProj * akltTransferZ * akltTransferProj) = 0
+      ∧ trace (akltTransferZ * akltTransferProj * akltTransferZ * (1 - akltTransferProj)) = -4
+      ∧ trace (akltTransferZ * (1 - akltTransferProj) * akltTransferZ * akltTransferProj) = -4
+      ∧ trace (akltTransferZ * (1 - akltTransferProj) * akltTransferZ * (1 - akltTransferProj))
+        = 0 := by
   refine ⟨?_, ?_, ?_, ?_⟩
   all_goals
-    simp [transferZ, transferP, transfer, akltMatrix, Matrix.trace, Matrix.diag,
+    simp [akltTransferZ, akltTransferProj, akltTransfer, akltMatrix, Matrix.trace, Matrix.diag,
       Matrix.mul_apply, Fintype.sum_prod_type,
       Fin.sum_univ_three, Fin.sum_univ_two, Matrix.add_apply, kroneckerMap_apply,
       Matrix.sub_apply, Matrix.smul_apply]
     norm_num
 
 /-- The square of the state, with weights at the sites, as a trace of transfer matrices. -/
-private theorem sum_weight_akltState_sq {L : ℕ} (w : Fin L → Fin 3 → ℂ) :
+theorem sum_weight_akltState_sq {L : ℕ} (w : Fin L → Fin 3 → ℂ) :
     ∑ σ : Fin L → Fin 3, (∏ i, w i (σ i)) * (akltState L σ * akltState L σ)
       = trace (List.ofFn fun i => ∑ a, w i a • (akltMatrix a ⊗ₖ akltMatrix a)).prod := by
   have h : ∀ {M : ℕ} (c : Fin M → ℂ) (B : Fin M → Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ),
@@ -370,7 +380,8 @@ private theorem sum_weight_akltState_sq {L : ℕ} (w : Fin L → Fin 3 → ℂ) 
   rw [h, trace_smul, smul_eq_mul, prod_ofFn_kronecker, trace_kronecker]
   rfl
 
-private theorem star_akltState (L : ℕ) : star (akltState L) = akltState L := by
+/-- The amplitudes of the AKLT state are real. -/
+theorem star_akltState (L : ℕ) : star (akltState L) = akltState L := by
   funext σ
   have h : ∀ a, (akltMatrix a).map (starRingEnd ℂ) = akltMatrix a := by
     intro a
@@ -390,8 +401,9 @@ theorem akltState_dotProduct_self (L : ℕ) :
   simp only [prod_const_one, one_mul, one_smul, List.ofFn_const, List.prod_replicate] at h
   rw [star_akltState]
   refine h.trans ?_
-  rw [← transfer, transfer_pow, trace_add, trace_smul, trace_smul, trace_transferP.1,
-    trace_transferP.2, smul_eq_mul, smul_eq_mul, mul_one, mul_comm]
+  rw [← akltTransfer, akltTransfer_pow, trace_add, trace_smul, trace_smul,
+    trace_akltTransferProj.1, trace_akltTransferProj.2, smul_eq_mul, smul_eq_mul, mul_one,
+    mul_comm]
 
 /-- The AKLT state on a ring of at least two sites is not zero. -/
 theorem akltState_ne_zero (N : ℕ) : akltState (N + 2) ≠ 0 := by
@@ -436,11 +448,12 @@ theorem akltState_correlation (α β : ℕ) :
     push_cast
     ring
   have h2 : (List.ofFn fun i => ∑ a, w i a • (akltMatrix a ⊗ₖ akltMatrix a))
-      = transferZ :: List.replicate α transfer ++ transferZ :: List.replicate β transfer := by
+      = akltTransferZ :: List.replicate α akltTransfer
+        ++ akltTransferZ :: List.replicate β akltTransfer := by
     have hentry : ∀ i, ∑ a, w i a • (akltMatrix a ⊗ₖ akltMatrix a)
-        = if i = 0 ∨ i = r then transferZ else transfer := by
+        = if i = 0 ∨ i = r then akltTransferZ else akltTransfer := by
       intro i
-      simp only [hw, transferZ, transfer]
+      simp only [hw, akltTransferZ, akltTransfer]
       split_ifs
       · rfl
       · simp only [one_smul]
@@ -451,7 +464,7 @@ theorem akltState_correlation (α β : ℕ) :
       hr]
     split_ifs <;> first | rfl | omega
   rw [h1, sum_weight_akltState_sq, h2, List.prod_append, List.prod_cons, List.prod_cons,
-    List.prod_replicate, List.prod_replicate, transfer_pow, transfer_pow, ← mul_assoc]
+    List.prod_replicate, List.prod_replicate, akltTransfer_pow, akltTransfer_pow, ← mul_assoc]
   obtain ⟨t1, t2, t3, t4⟩ := trace_transferZ
   simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc, trace_add, trace_smul, t1, t2, t3,
     t4, smul_eq_mul]
