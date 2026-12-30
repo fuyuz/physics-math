@@ -133,43 +133,6 @@ theorem dimer_gap {J' J : ℝ} (hJ' : 0 < J') (hJ : 0 ≤ J)
 
 /-! ### The ring -/
 
-/-- Relabelling the sites relabels the couplings of a Heisenberg Hamiltonian. -/
-private theorem heisenberg_submatrix_sites {Λ Λ' : Type*} [Fintype Λ] [DecidableEq Λ] [Fintype Λ']
-    [DecidableEq Λ'] (n : ℕ) (f : Λ ≃ Λ') (C : Λ' → Λ' → ℝ) :
-    (heisenberg n C).submatrix (Equiv.arrowCongr f (Equiv.refl (Fin (n + 1))))
-        (Equiv.arrowCongr f (Equiv.refl (Fin (n + 1))))
-      = heisenberg n fun x y => C (f x) (f y) := by
-  set e := Equiv.arrowCongr f (Equiv.refl (Fin (n + 1))) with he
-  have happ : ∀ (c : Config fun _ : Λ => Fin (n + 1)) x, e c (f x) = c x := fun c x => by
-    simp [he, Equiv.arrowCongr]
-    exact congrArg c (f.symm_apply_apply x)
-  have hspin : ∀ (x : Λ) (a : Fin 3), (spin n (f x) a).submatrix e e = spin n x a := by
-    intro x a
-    ext c d
-    have h : (∀ y, y ≠ f x → e c y = e d y) ↔ ∀ y, y ≠ x → c y = d y := by
-      refine ⟨fun h y hy => ?_, fun h y hy => ?_⟩
-      · rw [← happ c, ← happ d]
-        exact h _ fun he => hy (f.injective he)
-      · obtain ⟨z, rfl⟩ := f.surjective y
-        rw [happ, happ]
-        exact h z fun he => hy (congrArg f he)
-    simp only [submatrix_apply, spin, onSite_apply, h, happ]
-  have hdot : ∀ x y : Λ, (spinDot n (f x) (f y)).submatrix e e = spinDot n x y := by
-    intro x y
-    have hmul : ∀ a, (spin n (f x) a * spin n (f y) a).submatrix e e
-        = spin n x a * spin n y a := fun a => by
-      rw [← submatrix_mul_equiv _ _ _ e, hspin, hspin]
-    ext c d
-    simp only [spinDot, submatrix_apply, Matrix.sum_apply]
-    exact sum_congr rfl fun a _ => congrFun (congrFun (hmul a) c) d
-  rw [heisenberg, heisenberg]
-  conv_lhs => rw [← f.sum_comp]
-  ext c d
-  simp only [submatrix_apply, Matrix.sum_apply, Matrix.smul_apply]
-  refine sum_congr rfl fun x _ => ?_
-  rw [← f.sum_comp]
-  exact sum_congr rfl fun y _ => congrArg _ (congrFun (congrFun (hdot x y) c) d)
-
 /-- **The dimerized chain has a gap**: for `0 ≤ J ≤ J' / (2400 log 4800)` every ring of `4L ≥ 8`
 spins ½ with alternating bonds `J'`, `J` has a unique ground state and a gap of at least
 `J' log 19 / log 4800`. -/

@@ -58,33 +58,19 @@ theorem translate_apply (σ : Config fun _ : ZMod L => Fin (n + 1)) (x : ZMod L)
 /-- Translating a spin operator moves it to the next site. -/
 theorem spin_submatrix_translate (x : ZMod L) (a : Fin 3) :
     (spin n x a).submatrix (translate n) (translate n) = spin n (x + 1) a := by
-  ext σ τ
-  have h : (∀ y, y ≠ x → σ (y + 1) = τ (y + 1)) ↔ ∀ y, y ≠ x + 1 → σ y = τ y := by
-    refine ⟨fun h y hy => ?_, fun h y hy => h _ fun he => hy (add_right_cancel he)⟩
-    have := h (y - 1) fun he => hy (by rw [← he, sub_add_cancel])
-    rwa [sub_add_cancel] at this
-  simp only [submatrix_apply, spin, onSite_apply, translate_apply, h]
+  have h := spin_submatrix_sites n (Equiv.addRight (1 : ZMod L)).symm (x + 1) a
+  rwa [show (Equiv.addRight (1 : ZMod L)).symm (x + 1) = x from
+    (Equiv.addRight (1 : ZMod L)).symm_apply_apply x] at h
 
 /-- The Hamiltonian of the ring is invariant under translation. -/
 theorem heisenberg_submatrix_translate (J : ℝ) :
     (heisenberg n (ringCoupling (L := L) J)).submatrix (translate n) (translate n)
       = heisenberg n (ringCoupling J) := by
-  have hdot : ∀ x y : ZMod L, (spinDot n x y).submatrix (translate n) (translate n)
-      = spinDot n (x + 1) (y + 1) := by
-    intro x y
-    have hmul : ∀ a, (spin n x a * spin n y a).submatrix (translate n) (translate n)
-        = spin n (x + 1) a * spin n (y + 1) a := fun a => by
-      rw [← submatrix_mul_equiv _ _ _ (translate n), spin_submatrix_translate,
-        spin_submatrix_translate]
-    ext σ τ
-    simp only [spinDot, submatrix_apply, Matrix.sum_apply]
-    exact sum_congr rfl fun a _ => congrFun (congrFun (hmul a) σ) τ
-  rw [heisenberg_ringCoupling]
-  conv_rhs => rw [← Equiv.sum_comp (Equiv.addRight (1 : ZMod L))]
-  ext σ τ
-  simp only [submatrix_apply, Matrix.smul_apply, Matrix.sum_apply, Equiv.coe_addRight]
+  rw [translate, heisenberg_submatrix_sites]
   congr 1
-  exact sum_congr rfl fun x _ => congrFun (congrFun (hdot x (x + 1)) σ) τ
+  funext x y
+  have h : y + -1 = x ↔ y = x + 1 := by rw [← sub_eq_add_neg, sub_eq_iff_eq_add]
+  simp [ringCoupling, h]
 
 /-! ### The twist -/
 

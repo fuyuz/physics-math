@@ -66,6 +66,49 @@ theorem totalSpin_commute_heisenberg (J : Λ → Λ → ℝ) (a : Fin 3) :
   Commute.sum_right _ _ _ fun x _ => Commute.sum_right _ _ _ fun y _ =>
     (totalSpin_commute_spinDot n a x y).smul_right _
 
+/-- Relabelling the sites moves a spin operator to the new site. -/
+theorem spin_submatrix_sites {Λ' : Type*} [Fintype Λ'] [DecidableEq Λ'] (f : Λ ≃ Λ') (x : Λ)
+    (a : Fin 3) :
+    (spin n (f x) a).submatrix (Equiv.arrowCongr f (Equiv.refl (Fin (n + 1))))
+        (Equiv.arrowCongr f (Equiv.refl (Fin (n + 1))))
+      = spin n x a := by
+  set e := Equiv.arrowCongr f (Equiv.refl (Fin (n + 1))) with he
+  have happ : ∀ (c : Config fun _ : Λ => Fin (n + 1)) x, e c (f x) = c x := fun c x => by
+    simp [he, Equiv.arrowCongr]
+    exact congrArg c (f.symm_apply_apply x)
+  ext c d
+  have h : (∀ y, y ≠ f x → e c y = e d y) ↔ ∀ y, y ≠ x → c y = d y := by
+    refine ⟨fun h y hy => ?_, fun h y hy => ?_⟩
+    · rw [← happ c, ← happ d]
+      exact h _ fun he => hy (f.injective he)
+    · obtain ⟨z, rfl⟩ := f.surjective y
+      rw [happ, happ]
+      exact h z fun he => hy (congrArg f he)
+  simp only [submatrix_apply, spin, onSite_apply, h, happ]
+
+/-- Relabelling the sites relabels the couplings of a Heisenberg Hamiltonian. -/
+theorem heisenberg_submatrix_sites {Λ' : Type*} [Fintype Λ'] [DecidableEq Λ'] (f : Λ ≃ Λ')
+    (C : Λ' → Λ' → ℝ) :
+    (heisenberg n C).submatrix (Equiv.arrowCongr f (Equiv.refl (Fin (n + 1))))
+        (Equiv.arrowCongr f (Equiv.refl (Fin (n + 1))))
+      = heisenberg n fun x y => C (f x) (f y) := by
+  set e := Equiv.arrowCongr f (Equiv.refl (Fin (n + 1))) with he
+  have hdot : ∀ x y : Λ, (spinDot n (f x) (f y)).submatrix e e = spinDot n x y := by
+    intro x y
+    have hmul : ∀ a, (spin n (f x) a * spin n (f y) a).submatrix e e
+        = spin n x a * spin n y a := fun a => by
+      rw [← submatrix_mul_equiv _ _ _ e, spin_submatrix_sites, spin_submatrix_sites]
+    ext c d
+    simp only [spinDot, submatrix_apply, Matrix.sum_apply]
+    exact sum_congr rfl fun a _ => congrFun (congrFun (hmul a) c) d
+  rw [heisenberg, heisenberg]
+  conv_lhs => rw [← f.sum_comp]
+  ext c d
+  simp only [submatrix_apply, Matrix.sum_apply, Matrix.smul_apply]
+  refine sum_congr rfl fun x _ => ?_
+  rw [← f.sum_comp]
+  exact sum_congr rfl fun y _ => congrArg _ (congrFun (congrFun (hdot x y) c) d)
+
 /-! ### The square of the total spin -/
 
 /-- The square `(∑_{x ∈ X} S_x)²` of the total spin of the sites in `X`. -/

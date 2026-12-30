@@ -66,7 +66,7 @@ private noncomputable def isingBonds (J h : ℝ) :
 private theorem mirror_one_spin (a : Fin 3) (ha : a ≠ 1) :
     mirror 1 (spin 1 () a) = spin 1 () a := by
   have h : (spinMatrix 1 a).map (starRingEnd ℂ) = spinMatrix 1 a := by
-    rw [HubbardModel.spinMatrix_one_eq_pauli]
+    rw [spinMatrix_one_eq_pauli]
     ext i j
     fin_cases a <;> first
       | exact absurd rfl ha
@@ -101,7 +101,7 @@ private theorem isGroundStateWithGap_fieldTerm (h : ℝ) :
       = ((2 * h : ℝ) : ℂ) • (1 - vecMulVec rightState (star rightState)) := by
     have hx : ∀ c d, spin 1 () 0 c d = (2⁻¹ : ℂ) * pauliSigma 0 (c ()) (d ()) := fun c d => by
       rw [spin, onSite_apply, ite_eq_left fun y hy => absurd rfl hy,
-        HubbardModel.spinMatrix_one_eq_pauli, Matrix.smul_apply, smul_eq_mul]
+        spinMatrix_one_eq_pauli, Matrix.smul_apply, smul_eq_mul]
     ext c d
     have h1 : (1 : SpinOp Unit 1) c d = if e c = e d then 1 else 0 := by
       simp only [Matrix.one_apply, e.apply_eq_iff_eq]

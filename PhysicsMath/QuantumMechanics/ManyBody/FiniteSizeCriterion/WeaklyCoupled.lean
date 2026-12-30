@@ -36,21 +36,6 @@ namespace PhysicsMath.QuantumMechanics.ManyBody.ReflectionBonds
 open Matrix Finset Real PhysicsMath.Mathematics PhysicsMath.StatisticalMechanics.Canonical
 open scoped Kronecker ComplexOrder Matrix.Norms.L2Operator
 
-/-- The mean value of a matrix in a vector is bounded by its norm. -/
-private theorem abs_re_form_le {m : Type*} [Fintype m] [DecidableEq m] (M : Matrix m m ℂ)
-    (x : m → ℂ) : |(star x ⬝ᵥ (M *ᵥ x)).re| ≤ ‖M‖ * (star x ⬝ᵥ x).re := by
-  set y := WithLp.toLp 2 x with hy
-  have h1 : star x ⬝ᵥ (M *ᵥ x) = inner ℂ y (toEuclideanCLM (𝕜 := ℂ) M y) := by
-    rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
-    rfl
-  have h2 : (star x ⬝ᵥ x).re = ‖y‖ ^ 2 := by
-    rw [@norm_sq_eq_re_inner ℂ, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
-    rfl
-  rw [h1, h2, sq, ← mul_assoc, l2_opNorm_toEuclideanCLM M |>.symm]
-  refine (Complex.abs_re_le_norm _).trans ((norm_inner_le_norm _ _).trans ?_)
-  rw [mul_comm]
-  exact mul_le_mul_of_nonneg_right ((toEuclideanCLM (𝕜 := ℂ) M).le_opNorm y) (norm_nonneg _)
-
 variable {ι K K' : Type*} [Fintype ι] [DecidableEq ι] [Fintype K] [Fintype K']
   (B : ReflectionBonds ι K K') {L : ℕ} [NeZero L] {β Δ v : ℝ}
 
@@ -78,7 +63,7 @@ private theorem abs_re_form_sub_le (hA : ‖B.evenBond‖ ≤ v) (hC : ‖B.oddB
       |(star y ⬝ᵥ ((∑ j : ZMod L, onSite (Q := fun _ => ι × ι) j V) *ᵥ y)).re|
         ≤ L * v * (star y ⬝ᵥ y).re := by
     intro V hV y
-    refine (abs_re_form_le _ y).trans (mul_le_mul_of_nonneg_right ?_
+    refine (abs_re_star_dotProduct_mulVec_le_norm _ y).trans (mul_le_mul_of_nonneg_right ?_
       (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg y)).1)
     refine (norm_sum_le _ _).trans ?_
     refine (sum_le_sum fun j _ => ?_).trans_eq (by rw [sum_const, card_univ, ZMod.card,
@@ -150,11 +135,9 @@ private theorem partitionFunction_free (β : ℝ) :
   have htr : (NormedSpace.exp ((-β : ℂ) • B.pairOnSite)).trace
       = ((partitionFunction d β ^ 2 : ℝ) : ℂ) := by
     have hU := kronecker_mem_unitary hWu hW'u
-    rw [hkron, exp_conj_diagonal hU, trace_mul_cycle, Unitary.star_mul_self_of_mem hU, one_mul,
-      trace_diagonal, partitionFunction, sq, sum_mul_sum, ← Fintype.sum_prod_type',
-      Complex.ofReal_sum]
-    exact sum_congr rfl fun p _ => by
-      rw [← exp_add, mul_add]
+    rw [hkron, trace_exp_conj_diagonal hU, partitionFunction, sq, sum_mul_sum,
+      ← Fintype.sum_prod_type']
+    exact congrArg _ (sum_congr rfl fun p _ => by rw [← exp_add, mul_add])
   have hexp : NormedSpace.exp ((-β : ℂ) • B.freeHamiltonian L)
       = siteProduct fun _ : ZMod L => NormedSpace.exp ((-β : ℂ) • B.pairOnSite) := by
     rw [freeHamiltonian, smul_sum]
@@ -198,6 +181,31 @@ private theorem partitionSum_bounds (hA : ‖B.evenBond‖ ≤ v) (hC : ‖B.odd
   refine ⟨?_, h2⟩
   rw [exp_neg, inv_mul_le_iff₀ (exp_pos _)]
   exact h1
+
+/-- The inequality between the partition functions at `β` and `2β`: if `1 ≤ z ≤ 1 + q`, then
+`(1 - u) z^8 ≤ e^(-a)` for `a + 8 q ≤ u ≤ 1/8`. -/
+private theorem one_sub_mul_pow_le_exp_neg {a q u z : ℝ} (hz0 : 0 ≤ z) (hzq : z ≤ 1 + q)
+    (hq0 : 0 ≤ q) (ha0 : 0 ≤ a) (hu1 : u ≤ 1 / 8) (hau : a + 8 * q ≤ u) :
+    (1 - u) * z ^ 8 ≤ exp (-a) := by
+  have h8 : (1 - 8 * q) * z ^ 8 ≤ 1 := by
+    have hb : 1 - 8 * q ≤ (1 - q) ^ 8 := by
+      have := one_add_mul_le_pow (show (-2 : ℝ) ≤ -q by linarith) 8
+      simpa only [Nat.cast_ofNat, mul_neg, ← sub_eq_add_neg] using this
+    have hq1 : q ≤ 1 := by linarith
+    calc (1 - 8 * q) * z ^ 8 ≤ (1 - q) ^ 8 * (1 + q) ^ 8 :=
+          mul_le_mul hb (pow_le_pow_left₀ hz0 hzq 8) (pow_nonneg hz0 8)
+            (pow_nonneg (by linarith) 8)
+      _ = (1 - q ^ 2) ^ 8 := by rw [← mul_pow]; ring
+      _ ≤ 1 := pow_le_one₀ (by nlinarith) (by nlinarith)
+  have h10 : 1 - u ≤ (1 - a) * (1 - 8 * q) := by nlinarith [mul_nonneg ha0 hq0]
+  have h11 : 1 - a ≤ exp (-a) := by
+    have := add_one_le_exp (-a)
+    linarith
+  calc (1 - u) * z ^ 8 ≤ (1 - a) * (1 - 8 * q) * z ^ 8 :=
+        mul_le_mul_of_nonneg_right h10 (pow_nonneg hz0 8)
+    _ = (1 - a) * ((1 - 8 * q) * z ^ 8) := mul_assoc _ _ _
+    _ ≤ (1 - a) * 1 := mul_le_mul_of_nonneg_left h8 (by linarith)
+    _ ≤ exp (-a) := by rwa [mul_one]
 
 /-- **A gap for weakly coupled units**: if `16 β v + 8 (d-1) e^(-β Δ) ≤ u ≤ 1/100`, every ring of
 `2L ≥ 4` units has a ground state with a gap of at least `β⁻¹ log ((1-5u)/(5u))`. -/
@@ -251,27 +259,8 @@ theorem exists_isGroundStateWithGap_of_weak {ψ : ι → ℂ} (hD : IsGroundStat
       push_cast
       ring
     refine (mul_le_mul_of_nonneg_left h1 (by linarith)).trans (le_trans ?_ b3.1)
-    -- `(1 - 8q) z^8 ≤ 1`
-    have h8 : (1 - 8 * q) * z ^ 8 ≤ 1 := by
-      have hb : 1 - 8 * q ≤ (1 - q) ^ 8 := by
-        have := one_add_mul_le_pow (show (-2 : ℝ) ≤ -q by linarith) 8
-        simpa only [Nat.cast_ofNat, mul_neg, ← sub_eq_add_neg] using this
-      have hq1 : q ≤ 1 := by linarith
-      calc (1 - 8 * q) * z ^ 8 ≤ (1 - q) ^ 8 * (1 + q) ^ 8 :=
-            mul_le_mul hb (pow_le_pow_left₀ hz0 hzq 8) (pow_nonneg hz0 8)
-              (pow_nonneg (by linarith) 8)
-        _ = (1 - q ^ 2) ^ 8 := by rw [← mul_pow]; ring
-        _ ≤ 1 := pow_le_one₀ (by nlinarith) (by nlinarith)
-    have h9 : (1 - u) * z ^ 8 ≤ exp (-a) := by
-      have h10 : 1 - u ≤ (1 - a) * (1 - 8 * q) := by nlinarith [mul_nonneg ha0 hq0.le]
-      have h11 : 1 - a ≤ exp (-a) := by
-        have := add_one_le_exp (-a)
-        linarith
-      calc (1 - u) * z ^ 8 ≤ (1 - a) * (1 - 8 * q) * z ^ 8 :=
-            mul_le_mul_of_nonneg_right h10 (pow_nonneg hz0 8)
-        _ = (1 - a) * ((1 - 8 * q) * z ^ 8) := mul_assoc _ _ _
-        _ ≤ (1 - a) * 1 := mul_le_mul_of_nonneg_left h8 (by linarith)
-        _ ≤ exp (-a) := by rwa [mul_one]
+    have h9 : (1 - u) * z ^ 8 ≤ exp (-a) :=
+      one_sub_mul_pow_le_exp_neg hz0 hzq hq0.le ha0 (by linarith) hau
     calc (1 - u) * (exp (β * (4 * v)) * z ^ 4) ^ 2
         = exp (β * (8 * v)) * ((1 - u) * z ^ 8) := by
           rw [mul_pow, ← exp_natCast_mul, ← pow_mul, mul_left_comm]
