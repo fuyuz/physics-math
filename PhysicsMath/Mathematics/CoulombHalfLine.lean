@@ -101,6 +101,131 @@ private theorem integrableOn_rpow_mul_exp_mul {s β : ℝ} (hs : -1 < s) (hβ : 
       _ ≤ D * (g r ^ 2 + exp (-β * r)) :=
           mul_le_mul h1 h3 (mul_nonneg (exp_pos _).le (abs_nonneg _)) hD0
 
+/-- **Green's identity with `r^{σ+k} e^{-λr}`**: it gives a two term recursion for the moments
+`∫ r^{σ-1+k} e^{-λr} u`. -/
+private theorem coulomb_moment_recursion {lam c μ σ : ℝ} (hlam : 0 < lam) (hσ : 0 < σ)
+    (hμ : μ = σ ∨ 1 < σ) {u v : ℝ → ℝ}
+    (hu : ∀ r, 0 < r → HasDerivAt u (μ / r * u r + v r) r)
+    (hu' : ∀ r, 0 < r → HasDerivAt (fun r => μ / r * u r + v r)
+      ((lam ^ 2 - 2 * c / r + σ * (σ - 1) / r ^ 2) * u r) r)
+    {C δ : ℝ} (hδ : 0 < δ) (h0 : ∀ r ∈ Ioo 0 δ, |u r| ≤ C ∧ |v r| ≤ C)
+    (hui : ∀ s β : ℝ, -1 < s → 0 < β →
+      IntegrableOn (fun r => r ^ s * exp (-β * r) * u r) (Ioi 0))
+    (hvi : ∀ s β : ℝ, -1 < s → 0 < β →
+      IntegrableOn (fun r => r ^ s * exp (-β * r) * v r) (Ioi 0))
+    {m : ℕ → ℝ} (hm : ∀ k : ℕ, m k = ∫ r in Ioi (0 : ℝ), r ^ (σ - 1 + k) * exp (-lam * r) * u r)
+    (k : ℕ) :
+    (2 * c - 2 * lam * (σ + k)) * m k + k * (k + 2 * σ - 1) * m (k - 1) = 0 := by
+  have hk0 : ∀ k : ℕ, (0 : ℝ) ≤ k := fun k => Nat.cast_nonneg k
+  have hmi : ∀ k : ℕ, IntegrableOn (fun r => r ^ (σ - 1 + k) * exp (-lam * r) * u r) (Ioi 0) :=
+    fun k => hui _ _ (by linarith [hk0 k]) hlam
+  set W : ℝ → ℝ := fun r => (σ + k - μ) * (r ^ (σ - 1 + k) * exp (-lam * r) * u r)
+    - (lam * (r ^ (σ + k) * exp (-lam * r) * u r) + r ^ (σ + k) * exp (-lam * r) * v r)
+    with hW
+  set W' : ℝ → ℝ := fun r => (2 * c - 2 * lam * (σ + k))
+      * (r ^ (σ - 1 + k) * exp (-lam * r) * u r)
+    + k * (k + 2 * σ - 1) * (r ^ (σ - 1 + (k - 1 : ℕ)) * exp (-lam * r) * u r) with hW'
+  have hderiv : ∀ r ∈ Ioi (0 : ℝ), HasDerivAt W (W' r) r := by
+    intro r (hr : 0 < r)
+    have hr' := hr.ne'
+    have hP : ∀ a : ℝ, HasDerivAt (fun r => r ^ a * exp (-lam * r))
+        (r ^ a * exp (-lam * r) * (a / r - lam)) r := by
+      intro a
+      have h1 := (hasDerivAt_rpow_const (p := a) (Or.inl hr')).mul
+        ((hasDerivAt_id r).const_mul (-lam)).exp
+      refine h1.congr_deriv ?_
+      rw [rpow_sub_one hr']
+      simp only [id]
+      ring
+    -- `W` is `v_k' u - v_k u'` with `v_k = r^{σ+k} e^{-λr}`.
+    have hdiv : HasDerivAt (fun r => (σ + k) / r - lam) (-(σ + k) / r ^ 2) r := by
+      refine (((hasDerivAt_const r (σ + k)).div (hasDerivAt_id r) hr').sub_const
+        lam).congr_deriv ?_
+      simp
+    have h1 := (((hP (σ + k)).mul hdiv).mul (hu r hr)).sub ((hP (σ + k)).mul (hu' r hr))
+    have heq : W =ᶠ[𝓝 r] fun r => r ^ (σ + k) * exp (-lam * r) * ((σ + k) / r - lam) * u r
+        - r ^ (σ + k) * exp (-lam * r) * (μ / r * u r + v r) := by
+      filter_upwards [Ioi_mem_nhds hr] with x (hx : 0 < x)
+      have h2 : x ^ (σ - 1 + k) = x ^ (σ + k) / x := by
+        rw [← rpow_sub_one hx.ne', sub_add_eq_add_sub]
+      simp only [hW, h2]
+      field_simp
+      ring
+    refine (h1.congr_of_eventuallyEq heq).congr_deriv ?_
+    have h2 : r ^ (σ - 1 + k) = r ^ (σ + k) / r := by
+      rw [← rpow_sub_one hr', sub_add_eq_add_sub]
+    have h3 : (k : ℝ) * (r ^ (σ - 1 + (k - 1 : ℕ))) = k * (r ^ (σ + k) / r ^ 2) := by
+      rcases Nat.eq_zero_or_pos k with rfl | hk
+      · simp
+      rw [Nat.cast_pred hk, ← rpow_natCast r 2, ← rpow_sub hr]
+      congr 2
+      push_cast
+      ring
+    have h4 : k * (k + 2 * σ - 1) * (r ^ (σ - 1 + (k - 1 : ℕ)) * exp (-lam * r) * u r)
+        = k * (k + 2 * σ - 1) * (r ^ (σ + k) / r ^ 2 * exp (-lam * r) * u r) := by
+      linear_combination (k + 2 * σ - 1) * exp (-lam * r) * u r * h3
+    simp only [hW', Pi.mul_apply]
+    rw [h4, h2]
+    field_simp
+    ring
+  have hWi : IntegrableOn W (Ioi 0) :=
+    ((hmi k).const_mul _).sub (((hui (σ + k) lam (by linarith [hk0 k]) hlam).const_mul
+      lam).add (hvi (σ + k) lam (by linarith [hk0 k]) hlam))
+  have hsecond : IntegrableOn (fun r => (k : ℝ) * (k + 2 * σ - 1)
+      * (r ^ (σ - 1 + (k - 1 : ℕ)) * exp (-lam * r) * u r)) (Ioi 0) :=
+    (hmi (k - 1)).const_mul _
+  have hW'i : IntegrableOn W' (Ioi 0) := ((hmi k).const_mul _).add hsecond
+  have htop : Tendsto W atTop (𝓝 0) :=
+    tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi (a := 0) hderiv hW'i hWi
+  have hbot : Tendsto W (𝓝[>] 0) (𝓝 0) := by
+    have hmem : Ioo (0 : ℝ) δ ∈ 𝓝[>] (0 : ℝ) := Ioo_mem_nhdsGT hδ
+    have hpow : ∀ a : ℝ, 0 < a → Tendsto (fun r : ℝ => r ^ a * exp (-lam * r)) (𝓝[>] 0)
+        (𝓝 0) := by
+      intro a ha
+      have h1 : ContinuousAt (fun r : ℝ => r ^ a * exp (-lam * r)) 0 :=
+        (continuousAt_rpow_const 0 a (Or.inr ha.le)).mul (by fun_prop)
+      have h2 := h1.tendsto
+      rw [zero_rpow ha.ne', zero_mul] at h2
+      exact h2.mono_left nhdsWithin_le_nhds
+    have hbdd : ∀ g : ℝ → ℝ, (∀ r ∈ Ioo 0 δ, |g r| ≤ C) → ∀ a : ℝ, 0 < a →
+        Tendsto (fun r => r ^ a * exp (-lam * r) * g r) (𝓝[>] 0) (𝓝 0) := by
+      intro g hg a ha
+      refine (hpow a ha).zero_mul_isBoundedUnder_le ⟨C, ?_⟩
+      rw [eventually_map]
+      filter_upwards [hmem] with x hx using hg x hx
+    have h1 : Tendsto (fun r => (σ + k - μ) * (r ^ (σ - 1 + k) * exp (-lam * r) * u r))
+        (𝓝[>] 0) (𝓝 0) := by
+      by_cases h : σ + k - μ = 0
+      · simp only [h, zero_mul]
+        exact tendsto_const_nhds
+      have ha : 0 < σ - 1 + k := by
+        rcases Nat.eq_zero_or_pos k with rfl | hk
+        · rcases hμ with rfl | hμ
+          · exact absurd (by simp) h
+          · simpa using hμ
+        have : (1 : ℝ) ≤ k := by exact_mod_cast hk
+        linarith
+      have h2 := (hbdd u (fun r hr => (h0 r hr).1) _ ha).const_mul (σ + k - μ)
+      rwa [mul_zero] at h2
+    have hk' : 0 < σ + k := by linarith [hk0 k]
+    have h2 := h1.sub (((hbdd u (fun r hr => (h0 r hr).1) _ hk').const_mul lam).add
+      (hbdd v (fun r hr => (h0 r hr).2) _ hk'))
+    rwa [mul_zero, add_zero, sub_zero] at h2
+  have hcont : ContinuousWithinAt (Function.update W 0 0) (Ici 0) 0 := by
+    rw [continuousWithinAt_update_same, Ici_sdiff_left]
+    exact hbot
+  have hupd : ∀ r ∈ Ioi (0 : ℝ), Function.update W 0 0 =ᶠ[𝓝 r] W := fun r hr => by
+    filter_upwards [Ioi_mem_nhds (show (0 : ℝ) < r from hr)] with x (hx : 0 < x)
+    exact Function.update_of_ne hx.ne' _ _
+  have hint := integral_Ioi_of_hasDerivAt_of_tendsto (a := 0) (f := Function.update W 0 0)
+    (f' := W') (m := 0) hcont (fun r hr => (hderiv r hr).congr_of_eventuallyEq (hupd r hr)) hW'i
+    (htop.congr' (by
+      filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
+      exact (Function.update_of_ne hx.ne' _ _).symm))
+  rw [Function.update_self, sub_zero] at hint
+  rw [← hint, hW', integral_add ((hmi k).const_mul _) hsecond, integral_const_mul,
+    integral_const_mul, hm, hm]
+
 /-- **No bound states off the quantization condition**: let `u' = μ u/r + v` and
 `u'' = (λ² - 2c/r + σ (σ - 1)/r²) u` for `r > 0`, where `λ, σ > 0` and `μ = σ` or `σ > 1`, and let
 `u`, `v` be bounded near `0` and square integrable at infinity. If `λ (σ + k) ≠ c` for all `k`,
@@ -136,119 +261,8 @@ theorem eq_zero_of_coulomb_equation {lam c μ σ : ℝ} (hlam : 0 < lam) (hσ : 
     integrableOn_rpow_mul_exp_mul hs hβ hvc hδ (fun r hr => (h0 r hr).2)
       (hsq v hvc fun r => le_add_of_nonneg_left (sq_nonneg _))
   set m : ℕ → ℝ := fun k => ∫ r in Ioi (0 : ℝ), r ^ (σ - 1 + k) * exp (-lam * r) * u r with hm
-  have hk0 : ∀ k : ℕ, (0 : ℝ) ≤ k := fun k => Nat.cast_nonneg k
-  have hmi : ∀ k : ℕ, IntegrableOn (fun r => r ^ (σ - 1 + k) * exp (-lam * r) * u r) (Ioi 0) :=
-    fun k => hui _ _ (by linarith [hk0 k]) hlam
-  -- Green's identity with `r^{σ+k} e^{-λr}`.
-  have green : ∀ k : ℕ, (2 * c - 2 * lam * (σ + k)) * m k
-      + k * (k + 2 * σ - 1) * m (k - 1) = 0 := by
-    intro k
-    set W : ℝ → ℝ := fun r => (σ + k - μ) * (r ^ (σ - 1 + k) * exp (-lam * r) * u r)
-      - (lam * (r ^ (σ + k) * exp (-lam * r) * u r) + r ^ (σ + k) * exp (-lam * r) * v r)
-      with hW
-    set W' : ℝ → ℝ := fun r => (2 * c - 2 * lam * (σ + k))
-        * (r ^ (σ - 1 + k) * exp (-lam * r) * u r)
-      + k * (k + 2 * σ - 1) * (r ^ (σ - 1 + (k - 1 : ℕ)) * exp (-lam * r) * u r) with hW'
-    have hderiv : ∀ r ∈ Ioi (0 : ℝ), HasDerivAt W (W' r) r := by
-      intro r (hr : 0 < r)
-      have hr' := hr.ne'
-      have hP : ∀ a : ℝ, HasDerivAt (fun r => r ^ a * exp (-lam * r))
-          (r ^ a * exp (-lam * r) * (a / r - lam)) r := by
-        intro a
-        have h1 := (hasDerivAt_rpow_const (p := a) (Or.inl hr')).mul
-          ((hasDerivAt_id r).const_mul (-lam)).exp
-        refine h1.congr_deriv ?_
-        rw [rpow_sub_one hr']
-        simp only [id]
-        ring
-      -- `W` is `v_k' u - v_k u'` with `v_k = r^{σ+k} e^{-λr}`.
-      have hdiv : HasDerivAt (fun r => (σ + k) / r - lam) (-(σ + k) / r ^ 2) r := by
-        refine (((hasDerivAt_const r (σ + k)).div (hasDerivAt_id r) hr').sub_const
-          lam).congr_deriv ?_
-        simp
-      have h1 := (((hP (σ + k)).mul hdiv).mul (hu r hr)).sub ((hP (σ + k)).mul (hu' r hr))
-      have heq : W =ᶠ[𝓝 r] fun r => r ^ (σ + k) * exp (-lam * r) * ((σ + k) / r - lam) * u r
-          - r ^ (σ + k) * exp (-lam * r) * (μ / r * u r + v r) := by
-        filter_upwards [Ioi_mem_nhds hr] with x (hx : 0 < x)
-        have h2 : x ^ (σ - 1 + k) = x ^ (σ + k) / x := by
-          rw [← rpow_sub_one hx.ne', sub_add_eq_add_sub]
-        simp only [hW, h2]
-        field_simp
-        ring
-      refine (h1.congr_of_eventuallyEq heq).congr_deriv ?_
-      have h2 : r ^ (σ - 1 + k) = r ^ (σ + k) / r := by
-        rw [← rpow_sub_one hr', sub_add_eq_add_sub]
-      have h3 : (k : ℝ) * (r ^ (σ - 1 + (k - 1 : ℕ))) = k * (r ^ (σ + k) / r ^ 2) := by
-        rcases Nat.eq_zero_or_pos k with rfl | hk
-        · simp
-        rw [Nat.cast_pred hk, ← rpow_natCast r 2, ← rpow_sub hr]
-        congr 2
-        push_cast
-        ring
-      have h4 : k * (k + 2 * σ - 1) * (r ^ (σ - 1 + (k - 1 : ℕ)) * exp (-lam * r) * u r)
-          = k * (k + 2 * σ - 1) * (r ^ (σ + k) / r ^ 2 * exp (-lam * r) * u r) := by
-        linear_combination (k + 2 * σ - 1) * exp (-lam * r) * u r * h3
-      simp only [hW', Pi.mul_apply]
-      rw [h4, h2]
-      field_simp
-      ring
-    have hWi : IntegrableOn W (Ioi 0) :=
-      ((hmi k).const_mul _).sub (((hui (σ + k) lam (by linarith [hk0 k]) hlam).const_mul
-        lam).add (hvi (σ + k) lam (by linarith [hk0 k]) hlam))
-    have hsecond : IntegrableOn (fun r => (k : ℝ) * (k + 2 * σ - 1)
-        * (r ^ (σ - 1 + (k - 1 : ℕ)) * exp (-lam * r) * u r)) (Ioi 0) :=
-      (hmi (k - 1)).const_mul _
-    have hW'i : IntegrableOn W' (Ioi 0) := ((hmi k).const_mul _).add hsecond
-    have htop : Tendsto W atTop (𝓝 0) :=
-      tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi (a := 0) hderiv hW'i hWi
-    have hbot : Tendsto W (𝓝[>] 0) (𝓝 0) := by
-      have hmem : Ioo (0 : ℝ) δ ∈ 𝓝[>] (0 : ℝ) := Ioo_mem_nhdsGT hδ
-      have hpow : ∀ a : ℝ, 0 < a → Tendsto (fun r : ℝ => r ^ a * exp (-lam * r)) (𝓝[>] 0)
-          (𝓝 0) := by
-        intro a ha
-        have h1 : ContinuousAt (fun r : ℝ => r ^ a * exp (-lam * r)) 0 :=
-          (continuousAt_rpow_const 0 a (Or.inr ha.le)).mul (by fun_prop)
-        have h2 := h1.tendsto
-        rw [zero_rpow ha.ne', zero_mul] at h2
-        exact h2.mono_left nhdsWithin_le_nhds
-      have hbdd : ∀ g : ℝ → ℝ, (∀ r ∈ Ioo 0 δ, |g r| ≤ C) → ∀ a : ℝ, 0 < a →
-          Tendsto (fun r => r ^ a * exp (-lam * r) * g r) (𝓝[>] 0) (𝓝 0) := by
-        intro g hg a ha
-        refine (hpow a ha).zero_mul_isBoundedUnder_le ⟨C, ?_⟩
-        rw [eventually_map]
-        filter_upwards [hmem] with x hx using hg x hx
-      have h1 : Tendsto (fun r => (σ + k - μ) * (r ^ (σ - 1 + k) * exp (-lam * r) * u r))
-          (𝓝[>] 0) (𝓝 0) := by
-        by_cases h : σ + k - μ = 0
-        · simp only [h, zero_mul]
-          exact tendsto_const_nhds
-        have ha : 0 < σ - 1 + k := by
-          rcases Nat.eq_zero_or_pos k with rfl | hk
-          · rcases hμ with rfl | hμ
-            · exact absurd (by simp) h
-            · simpa using hμ
-          have : (1 : ℝ) ≤ k := by exact_mod_cast hk
-          linarith
-        have h2 := (hbdd u (fun r hr => (h0 r hr).1) _ ha).const_mul (σ + k - μ)
-        rwa [mul_zero] at h2
-      have hk' : 0 < σ + k := by linarith [hk0 k]
-      have h2 := h1.sub (((hbdd u (fun r hr => (h0 r hr).1) _ hk').const_mul lam).add
-        (hbdd v (fun r hr => (h0 r hr).2) _ hk'))
-      rwa [mul_zero, add_zero, sub_zero] at h2
-    have hcont : ContinuousWithinAt (Function.update W 0 0) (Ici 0) 0 := by
-      rw [continuousWithinAt_update_same, Ici_sdiff_left]
-      exact hbot
-    have hupd : ∀ r ∈ Ioi (0 : ℝ), Function.update W 0 0 =ᶠ[𝓝 r] W := fun r hr => by
-      filter_upwards [Ioi_mem_nhds (show (0 : ℝ) < r from hr)] with x (hx : 0 < x)
-      exact Function.update_of_ne hx.ne' _ _
-    have hint := integral_Ioi_of_hasDerivAt_of_tendsto (a := 0) (f := Function.update W 0 0)
-      (f' := W') (m := 0) hcont (fun r hr => (hderiv r hr).congr_of_eventuallyEq (hupd r hr)) hW'i
-      (htop.congr' (by
-        filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-        exact (Function.update_of_ne hx.ne' _ _).symm))
-    rw [Function.update_self, sub_zero] at hint
-    rw [← hint, hW', integral_add ((hmi k).const_mul _) hsecond, integral_const_mul,
-      integral_const_mul]
+  have green := coulomb_moment_recursion (c := c) hlam hσ hμ hu hu' hδ h0 hui hvi
+    (m := m) fun _ => rfl
   have hzero : ∀ k, m k = 0 := by
     have hne : ∀ k : ℕ, 2 * c - 2 * lam * (σ + k) ≠ 0 := fun k h =>
       hc k (by linear_combination -h / 2)
