@@ -214,7 +214,7 @@ theorem isDecayRate_pion_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)
     field_simp
     ring
   rw [hval] at hrule
-  exact ⟨fun h1 => h1.hasDerivAt.unique hrule.hasDerivAt, fun h1 => h1 ▸ hrule⟩
+  exact hrule.iff_eq
 
 /-- **A lepton without mass is not produced**: the rate vanishes. -/
 theorem isDecayRate_pion_massless_iff (h : IsGammaFamily γ) (hcard : Fintype.card n = 4)

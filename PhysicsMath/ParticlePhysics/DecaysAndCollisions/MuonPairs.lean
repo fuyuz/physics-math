@@ -1,6 +1,6 @@
 module
 
-public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.GoldenRuleFrames
+public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.TwoBodyPhaseSpace
 public import PhysicsMath.ParticlePhysics.DecaysAndCollisions.VMinusA
 
 /-!
@@ -168,10 +168,6 @@ theorem isCrossSection_photon_iff (h : IsGammaFamily γ) (hcard : Fintype.card n
   have hs0 : 0 < s := (mul_nonneg (by norm_num) (sq_nonneg μ)).trans_lt hs
   have hsq : (√s) ^ 2 = s := sq_sqrt hs0.le
   have hrt : 0 < √s := sqrt_pos.2 hs0
-  have hμs : 2 * μ < √s := by
-    refine (pow_lt_pow_iff_left₀ (mul_nonneg zero_le_two hμ) hrt.le two_ne_zero).1 ?_
-    rw [hsq, mul_pow]
-    linarith
   set c : ℝ := K * e ^ 4 / s with hc
   set u : Momentum := (√s / 2)⁻¹ • k with hu
   have hu1 : ‖u‖ = 1 := by
@@ -179,7 +175,6 @@ theorem isCrossSection_photon_iff (h : IsGammaFamily γ) (hcard : Fintype.card n
       inv_mul_cancel₀ (div_pos hrt two_pos).ne']
   set f : ℝ → ℝ := fun r => c * (shellEnergy μ r ^ 2 + μ ^ 2 + r ^ 2 / 3) / shellEnergy μ r ^ 2
     with hf
-  set R : ℝ → ℝ := fun E => √(E ^ 2 / 4 - μ ^ 2) with hR
   set density : Momentum → ℝ := fun p =>
     c * (shellEnergy μ ‖p‖ ^ 2 + μ ^ 2 + ⟪u, p⟫ ^ 2) / shellEnergy μ ‖p‖ ^ 2 with hdensity
   have hdens : ∀ p : Momentum, K * photonSquare γ (e ^ 2 / s) vb ua uc vd p (-p)
@@ -252,91 +247,38 @@ theorem isCrossSection_photon_iff (h : IsGammaFamily γ) (hcard : Fintype.card n
       intervalIntegral.integral_const, intervalIntegral.integral_const_mul, integral_pow]
     simp only [smul_eq_mul, Nat.cast_ofNat]
     ring
-  have hG : ContinuousAt (fun r => r ^ 2 * ∫ z in (-1 : ℝ)..1, g r z) (R (√s)) := by
+  have hq2 : 0 < s / 4 - μ ^ 2 := by linarith
+  have hq0 : 0 < √(s / 4 - μ ^ 2) := sqrt_pos.2 hq2
+  have hG : ContinuousAt (fun r => r ^ 2 * ∫ z in (-1 : ℝ)..1, g r z) √(s / 4 - μ ^ 2) := by
     have h : (fun r => r ^ 2 * ∫ z in (-1 : ℝ)..1, g r z) = fun r => 2 * (r ^ 2 * f r) := by
       funext r
       rw [hang, mul_left_comm]
     rw [h]
     exact (continuous_const.mul hfr).continuousAt
-  have hstates : ∀ᶠ E in 𝓝 (√s),
-      {p : Momentum | particleEnergy μ p + particleEnergy μ (-p) ≤ E} = closedBall 0 (R E) := by
-    filter_upwards [eventually_gt_nhds hμs] with E hE
-    have hE0 : 0 < E := (mul_nonneg zero_le_two hμ).trans_lt hE
-    have hE2 : 0 ≤ E ^ 2 / 4 - μ ^ 2 := by
-      have := pow_le_pow_left₀ (mul_nonneg zero_le_two hμ) hE.le 2
-      rw [mul_pow] at this
-      linarith
-    ext p
-    rw [mem_ofPred_eq, mem_closedBall_zero_iff, particleEnergy_neg, ← two_mul,
-      ← le_div_iff₀' two_pos, particleEnergy, shellEnergy, sqrt_le_iff, hR]
-    simp only
-    rw [le_sqrt (norm_nonneg _) hE2, div_pow, le_sub_iff_add_le]
-    norm_num
-    exact fun _ => (half_pos hE0).le
-  have hR2 : 0 < (√s) ^ 2 / 4 - μ ^ 2 := by
-    rw [hsq]
-    linarith
-  have hR0 : 0 < R (√s) := sqrt_pos.2 hR2
-  have hderiv : HasDerivAt R (√s / (4 * R (√s))) (√s) := by
-    have h1 := (((hasDerivAt_pow 2 (√s)).div_const 4).sub_const (μ ^ 2)).sqrt hR2.ne'
-    refine h1.congr_deriv ?_
-    simp only [hR, Nat.cast_ofNat]
-    rw [show 2 - 1 = 1 from rfl, pow_one]
-    have := (sqrt_pos.2 hR2).ne'
-    field_simp
-  have hrule : IsCrossSection s μ μ (fun p q => K * photonSquare γ (e ^ 2 / s) vb ua uc vd p q)
-      ((2 * s)⁻¹ * ((2 * π) ^ 2)⁻¹
-        * (4 * π * (R (√s) ^ 2 * f (R (√s)) * (√s / (4 * R (√s)))))) := by
-    have h := isGoldenRate_two_body_angle (F := 2 * s) (E₀ := √s)
-      (total := fun p : Momentum => particleEnergy μ p + particleEnergy μ (-p))
-      (density := density) (g := g) hu1 hgm hgb hgd hG hderiv hR0 hstates fun E => ⟨E,
-        fun p hp => by
-        rw [mem_closedBall_zero_iff]
-        have h1 := norm_le_particleEnergy μ p
-        have h2 := particleEnergy_nonneg μ (-p)
-        exact (le_add_of_le_of_nonneg h1 h2).trans hp⟩
-    rw [hang] at h
-    have e : (2 * s)⁻¹ * ((2 * π) ^ 2)⁻¹
-          * (2 * π * (R (√s) ^ 2 * (2 * f (R (√s))) * (√s / (4 * R (√s)))))
-        = (2 * s)⁻¹ * ((2 * π) ^ 2)⁻¹
-          * (4 * π * (R (√s) ^ 2 * f (R (√s)) * (√s / (4 * R (√s))))) := by ring
-    rw [e] at h
-    unfold IsCrossSection
-    rw [funext hdens]
-    exact h
-  have hval : (2 * s)⁻¹ * ((2 * π) ^ 2)⁻¹
-        * (4 * π * (R (√s) ^ 2 * f (R (√s)) * (√s / (4 * R (√s)))))
-      = K * (4 * π * (e ^ 2 / (4 * π)) ^ 2 / (3 * s) * √(1 - 4 * μ ^ 2 / s)
-          * (1 + 2 * μ ^ 2 / s)) := by
-    have hRs : R (√s) ^ 2 = s / 4 - μ ^ 2 := by
-      rw [hR]
-      simp only
-      rw [sq_sqrt hR2.le, hsq]
-    have hE : shellEnergy μ (R (√s)) ^ 2 = s / 4 := by
-      rw [shellEnergy_sq, hRs, sub_add_cancel]
-    have hβ : √(1 - 4 * μ ^ 2 / s) = 2 * R (√s) / √s := by
-      have h1 : 1 - 4 * μ ^ 2 / s = (2 * R (√s) / √s) ^ 2 := by
-        rw [div_pow, mul_pow, hRs, hsq]
-        field_simp
-        ring
-      rw [h1, sqrt_sq (div_nonneg (mul_nonneg zero_le_two hR0.le) hrt.le)]
-    have hfR : f (R (√s)) = c * (s / 4 + μ ^ 2 + (s / 4 - μ ^ 2) / 3) / (s / 4) := by
-      simp only [hf, hE, hRs]
-    have hR0' := hR0.ne'
-    have hrt' := hrt.ne'
-    rw [hfR, hβ, hc]
-    have h1 : R (√s) ^ 2 * (K * e ^ 4 / s * (s / 4 + μ ^ 2 + (s / 4 - μ ^ 2) / 3) / (s / 4))
-          * (√s / (4 * R (√s)))
-        = R (√s) * (K * e ^ 4 / s * (s / 4 + μ ^ 2 + (s / 4 - μ ^ 2) / 3) / (s / 4))
-          * √s / 4 := by
+  rw [isCrossSection_equalMass_angle_iff hμ hs hu1 (g := g) hgm hgb
+    (fun p hp => (hdens p).trans (hgd p hp)) hG, hang]
+  -- the value on the energy shell
+  set q := √(s / 4 - μ ^ 2) with hq
+  have hqq : q ^ 2 = s / 4 - μ ^ 2 := sq_sqrt hq2.le
+  have hE : shellEnergy μ q ^ 2 = s / 4 := by rw [shellEnergy_sq, hqq, sub_add_cancel]
+  have hβ : √(1 - 4 * μ ^ 2 / s) = 2 * q / √s := by
+    have h1 : 1 - 4 * μ ^ 2 / s = (2 * q / √s) ^ 2 := by
+      rw [div_pow, mul_pow, hqq, hsq]
       field_simp
-    have h2 : (2 * R (√s) / √s) = 2 * R (√s) * √s / s := by
-      rw [div_eq_div_iff hrt' hs0.ne', mul_assoc (2 * R (√s)), ← sq, hsq]
-    rw [h1, h2]
+      ring
+    rw [h1, sqrt_sq (div_nonneg (mul_nonneg zero_le_two hq0.le) hrt.le)]
+  have hfq : f q = c * (s / 4 + μ ^ 2 + (s / 4 - μ ^ 2) / 3) / (s / 4) := by
+    simp only [hf, hE, hqq]
+  refine Eq.congr_right ?_
+  have hβ' : 2 * q / √s = 2 * q * √s / s := by
+    rw [div_eq_div_iff hrt.ne' hs0.ne', mul_assoc (2 * q), ← sq, hsq]
+  have hcancel : q ^ 2 * (2 * f q) * (√s / (4 * q)) = q * f q * √s / 2 := by
+    have := hq0.ne'
     field_simp
     ring
-  rw [hval] at hrule
-  exact ⟨fun h1 => h1.hasDerivAt.unique hrule.hasDerivAt, fun h1 => h1 ▸ hrule⟩
+  rw [hcancel, hfq, hβ, hβ', hc]
+  field_simp
+  ring
 
 /-- **The cross section of `e⁺e⁻ → μ⁺μ⁻`**: for `s > 4μ²` the golden rule holds exactly for
 `σ = (4πα²/(3s)) √(1 - 4μ²/s) (1 + 2μ²/s)` with `α = e²/(4π)`. -/

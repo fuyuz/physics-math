@@ -61,7 +61,7 @@ theorem isGoldenRate_two_body_radial_iff {F E₀ R' Γ : ℝ} {total density : M
     rw [h1, ← setIntegral_closedBall_norm f h2.le]
     congr 1
     exact integral_congr_ae (ae_restrict_of_ae hae)
-  exact ⟨fun h => h.hasDerivAt.unique hrule.hasDerivAt, fun h => h ▸ hrule⟩
+  exact hrule.iff_eq
 
 /-- **Two particles of the same mass** `m > 0`: if `W(p, -p) = g |p|`, the rate is
 `|p| g(|p|)/(8π M²)` with `|p| = √(M²/4 - m²)`. -/

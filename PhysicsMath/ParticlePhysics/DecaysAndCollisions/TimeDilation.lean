@@ -209,7 +209,7 @@ theorem isMovingDecayRate₂_invariant_iff {M m₁ m₂ Γ : ℝ} (h₁ : 0 ≤ 
     norm_num only
     field_simp
     ring
-  exact ⟨fun h1 => h1.hasDerivAt.unique hrule.hasDerivAt, fun h1 => h1 ▸ hrule⟩
+  exact hrule.iff_eq
 
 /-- **Time dilation**: with an invariant amplitude, a particle of momentum `P` has the rate `Γ`
 if and only if the particle at rest has the rate `Γ E_P/M`. -/

@@ -116,7 +116,7 @@ private theorem isDecayRate_polarizedMuonOn_iff (h : IsGammaFamily γ)
     refine h1.congr_of_eventuallyEq ?_
     filter_upwards [eventually_gt_nhds hM] with E hE
     exact congrArg _ ((hstates E).2.trans (hW E hE.le))
-  exact ⟨fun h1 => h1.hasDerivAt.unique hrule.hasDerivAt, fun h1 => h1 ▸ hrule⟩
+  exact hrule.iff_eq
 
 /-- The integral of the distribution in energy and angle. -/
 private theorem integral_michel (x c : ℝ) :

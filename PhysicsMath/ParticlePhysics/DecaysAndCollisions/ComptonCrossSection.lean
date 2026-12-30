@@ -376,6 +376,6 @@ theorem isCrossSection_compton_iff (h : IsGammaFamily γ) (hcard : Fintype.card 
     field_simp
     ring
   rw [hval] at hrule
-  exact ⟨fun h3 => h3.hasDerivAt.unique hrule.hasDerivAt, fun h3 => h3 ▸ hrule⟩
+  exact hrule.iff_eq
 
 end PhysicsMath.ParticlePhysics.DecaysAndCollisions
