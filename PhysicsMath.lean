@@ -1139,6 +1139,7 @@ public import PhysicsMath.Mathematics.PhaseRecurrence
 public import PhysicsMath.Mathematics.PiCoordinate
 public import PhysicsMath.Mathematics.PiSeries
 public import PhysicsMath.Mathematics.PiSeriesNormed
+public import PhysicsMath.Mathematics.PiShear
 public import PhysicsMath.Mathematics.PiecewiseAffinePath
 public import PhysicsMath.Mathematics.PiecewiseGluing
 public import PhysicsMath.Mathematics.Pinsker
@@ -2037,6 +2038,7 @@ public import PhysicsMath.Relativity.BlackHoles.Thermodynamics.Horizon
 public import PhysicsMath.Relativity.BlackHoles.Thermodynamics.Mechanics
 public import PhysicsMath.Relativity.BlackHoles.Thermodynamics.Temperature
 public import PhysicsMath.Relativity.BlackHoles.Thermodynamics.Unruh
+public import PhysicsMath.Relativity.ClassicalTests.Arcseconds
 public import PhysicsMath.Relativity.ClassicalTests.BoundOrbit
 public import PhysicsMath.Relativity.ClassicalTests.Capture
 public import PhysicsMath.Relativity.ClassicalTests.DeflectionAngle

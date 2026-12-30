@@ -19,8 +19,8 @@ noise makes it diffuse, `∂ₜp = D ∂_φ² p` with `D = q/(2 I₀)`. Then `�
 ## Physical assumptions
 The diffusion of the phase on the circle (`IsPhaseDiffusion`) is an input, and so is the value
 `D = q/(2 I₀)` of its constant, where `q` measures the noise of spontaneous emission.
-The spectrum of the field is taken to be that of its phase at constant amplitude, with the correlation
-`⟨e^{iφ(t)}⟩/⟨e^{iφ(0)}⟩` of a phase that is known at the start.
+The spectrum of the field is taken to be that of its phase at constant amplitude, with the
+correlation `⟨e^{iφ(t)}⟩/⟨e^{iφ(0)}⟩` of a phase that is known at the start.
 
 ## Main definitions
 - `IsPhaseDiffusion D p`, `phaseMoment p t`, `lineSpectrum D ν`
