@@ -26,7 +26,8 @@ None beyond the postulates of quantum mechanics. The Hamiltonian describes the s
 The formal comparison with the free fermion solution, which describes the ring in another basis.
 
 ## References
-- P. Pfeuty, Ann. Phys. 57, 79 (1970)
+- T. Grover, *Extensions of the Haldane gap proof: higher dimensions, near degeneracy, fermions
+  and tensor-network states*, arXiv:2611.07400 (2026)
 -/
 
 @[expose] public section

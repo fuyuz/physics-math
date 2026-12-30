@@ -27,8 +27,8 @@ None beyond the postulates of quantum mechanics. The units and their bonds descr
 - `spinBonds_hamiltonian_submatrix`: the Hamiltonian as a sum of spin operators on the sites
 
 ## References
-- F. J. Dyson, E. H. Lieb, B. Simon, J. Stat. Phys. 18, 335 (1978) (reflection positivity of
-  antiferromagnets)
+- T. Grover, *Extensions of the Haldane gap proof: higher dimensions, near degeneracy, fermions
+  and tensor-network states*, arXiv:2611.07400 (2026)
 -/
 
 @[expose] public section
