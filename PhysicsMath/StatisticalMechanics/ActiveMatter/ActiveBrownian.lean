@@ -22,6 +22,9 @@ tumbling rate `D_r/2`.
 The equations `θ = θ₀ + √(2 D_r) B` and `x' = v n(θ)` plus noise are the description of the
 particle. The Brownian motions are those of the postulate of Brownian motion (`IsRandomForce`).
 
+Not covered: the distribution of the position, and particles in potentials or with
+interactions.
+
 ## Main definitions
 - `activeAngle`, `activeDisplacement₁`, `activeDisplacement₂`
 
@@ -108,10 +111,11 @@ theorem integral_direction_correlation (h : IsRandomForce B P) (hDr : 0 ≤ Dr) 
 
 /-- **The mean square displacement of the active Brownian particle** is that of a run-and-tumble
 particle with the rate `D_r/2`. -/
-theorem integral_sq_activeDisplacement (h : IsRandomForce B P) [IsProbabilityMeasure P]
+theorem integral_sq_activeDisplacement (h : IsRandomForce B P)
     (hDr : 0 ≤ Dr) (ht : 0 ≤ t) :
     ∫ ω, activeDisplacement₁ v θ₀ Dr B t ω ^ 2 + activeDisplacement₂ v θ₀ Dr B t ω ^ 2 ∂P
       = runAndTumbleMeanSquare v (Dr / 2) t := by
+  have := h.brownian.toIsPreBrownianReal.isGaussianProcess.isProbabilityMeasure
   set μ : Measure ℝ := volume.restrict (Ioc 0 t) with hμ
   have hfin : IsFiniteMeasure μ := by
     rw [hμ]
@@ -157,7 +161,7 @@ theorem integral_sq_activeDisplacement (h : IsRandomForce B P) [IsProbabilityMea
     exact hcorr
 
 /-- Without translational noise: `⟨|x(t) - x(0)|²⟩ = (2v²/D_r²) (D_r t - 1 + e^{-D_r t})`. -/
-theorem integral_sq_activeDisplacement_eq (h : IsRandomForce B P) [IsProbabilityMeasure P]
+theorem integral_sq_activeDisplacement_eq (h : IsRandomForce B P)
     (hDr : 0 < Dr) (ht : 0 ≤ t) :
     ∫ ω, activeDisplacement₁ v θ₀ Dr B t ω ^ 2 + activeDisplacement₂ v θ₀ Dr B t ω ^ 2 ∂P
       = 2 * v ^ 2 / Dr ^ 2 * (Dr * t - 1 + exp (-Dr * t)) := by
@@ -174,7 +178,7 @@ private theorem moments_brownian {W : ℝ≥0 → Ω → ℝ} (h : IsRandomForce
 
 /-- One component with translational noise: the self-propulsion and the noise add their mean
 squares, since they are independent and the noise has the mean `0`. -/
-private theorem integral_sq_component (h : IsRandomForce B P) [IsProbabilityMeasure P]
+private theorem integral_sq_component (h : IsRandomForce B P)
     {W : ℝ≥0 → Ω → ℝ} (hW : IsRandomForce W P)
     (hind : ∀ s : ℝ≥0, IndepFun (B s) (W t.toNNReal) P) (ht : 0 ≤ t) (hDT : 0 ≤ DT)
     {f : ℝ → ℝ} (hf : Continuous f) (hf1 : ∀ x, |f x| ≤ 1) :
@@ -183,6 +187,7 @@ private theorem integral_sq_component (h : IsRandomForce B P) [IsProbabilityMeas
         + √(2 * DT) * W t.toNNReal ω) ^ 2) P ∧
       ∫ ω, (v * (∫ s in 0..t, f (activeAngle θ₀ Dr B s ω)) + √(2 * DT) * W t.toNNReal ω) ^ 2 ∂P
         = (∫ ω, (v * ∫ s in 0..t, f (activeAngle θ₀ Dr B s ω)) ^ 2 ∂P) + 2 * DT * t := by
+  have := h.brownian.toIsPreBrownianReal.isGaussianProcess.isProbabilityMeasure
   obtain ⟨hW2, hW1, hWsq⟩ := moments_brownian hW ht
   set μ : Measure ℝ := volume.restrict (Ioc 0 t) with hμ
   have hfin : IsFiniteMeasure μ := by
@@ -242,7 +247,7 @@ private theorem integral_sq_component (h : IsRandomForce B P) [IsProbabilityMeas
 
 /-- **With translational noise** the mean square displacement grows by `4 D_T t`. The two noises
 of the position are Brownian motions that are independent of the noise of the angle. -/
-theorem integral_sq_activeDisplacement_noise (h : IsRandomForce B P) [IsProbabilityMeasure P]
+theorem integral_sq_activeDisplacement_noise (h : IsRandomForce B P)
     (h₁ : IsRandomForce W₁ P) (h₂ : IsRandomForce W₂ P)
     (i₁ : ∀ s : ℝ≥0, IndepFun (B s) (W₁ t.toNNReal) P)
     (i₂ : ∀ s : ℝ≥0, IndepFun (B s) (W₂ t.toNNReal) P) (hDr : 0 ≤ Dr) (hDT : 0 ≤ DT)
@@ -250,6 +255,7 @@ theorem integral_sq_activeDisplacement_noise (h : IsRandomForce B P) [IsProbabil
     ∫ ω, (activeDisplacement₁ v θ₀ Dr B t ω + √(2 * DT) * W₁ t.toNNReal ω) ^ 2
         + (activeDisplacement₂ v θ₀ Dr B t ω + √(2 * DT) * W₂ t.toNNReal ω) ^ 2 ∂P
       = runAndTumbleMeanSquare v (Dr / 2) t + 4 * DT * t := by
+  have := h.brownian.toIsPreBrownianReal.isGaussianProcess.isProbabilityMeasure
   obtain ⟨c1, n1, e1⟩ := integral_sq_component (v := v) (θ₀ := θ₀) (Dr := Dr) h h₁ i₁ ht hDT
     continuous_cos abs_cos_le_one
   obtain ⟨c2, n2, e2⟩ := integral_sq_component (v := v) (θ₀ := θ₀) (Dr := Dr) h h₂ i₂ ht hDT
@@ -259,16 +265,22 @@ theorem integral_sq_activeDisplacement_noise (h : IsRandomForce B P) [IsProbabil
   rw [integral_add n1 n2, e1, e2, integral_add c1 c2]
   ring
 
-/-- **The effective diffusion constant** `D_T + v²/(2 D_r)`: the mean square displacement
-divided by `4t` tends to it. -/
-theorem tendsto_activeBrownian_diffusion (hDr : 0 < Dr) :
-    Tendsto (fun t => (runAndTumbleMeanSquare v (Dr / 2) t + 4 * DT * t) / (4 * t)) atTop
-      (𝓝 (DT + v ^ 2 / (2 * Dr))) := by
-  have h := ((tendsto_runAndTumbleMeanSquare_long v (div_pos hDr two_pos)).div_const 2).add_const
+/-- **The effective diffusion constant** `D_T + v²/(2 D_r)`: the mean square displacement of
+the particle divided by `4t` tends to it. -/
+theorem tendsto_activeBrownian_diffusion (h : IsRandomForce B P) (h₁ : IsRandomForce W₁ P)
+    (h₂ : IsRandomForce W₂ P) (i₁ : ∀ s t : ℝ≥0, IndepFun (B s) (W₁ t) P)
+    (i₂ : ∀ s t : ℝ≥0, IndepFun (B s) (W₂ t) P) (hDr : 0 < Dr) (hDT : 0 ≤ DT) :
+    Tendsto (fun t => (∫ ω,
+        (activeDisplacement₁ v θ₀ Dr B t ω + √(2 * DT) * W₁ t.toNNReal ω) ^ 2
+          + (activeDisplacement₂ v θ₀ Dr B t ω + √(2 * DT) * W₂ t.toNNReal ω) ^ 2 ∂P) / (4 * t))
+      atTop (𝓝 (DT + v ^ 2 / (2 * Dr))) := by
+  have hl := ((tendsto_runAndTumbleMeanSquare_long v (div_pos hDr two_pos)).div_const 2).add_const
     DT
-  rw [mul_div_cancel₀ Dr two_ne_zero, div_div, mul_comm Dr, add_comm] at h
-  refine h.congr' ?_
+  rw [mul_div_cancel₀ Dr two_ne_zero, div_div, mul_comm Dr, add_comm] at hl
+  refine hl.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with t ht
+  rw [integral_sq_activeDisplacement_noise h h₁ h₂ (fun s => i₁ s _) (fun s => i₂ s _) hDr.le
+    hDT ht.le]
   have := ht.ne'
   field_simp
   ring

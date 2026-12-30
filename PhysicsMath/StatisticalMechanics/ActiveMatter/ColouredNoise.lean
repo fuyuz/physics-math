@@ -23,6 +23,8 @@ fluctuations and the static response `1/k` to a force fails.
 The equation `x' = -k x + u` and the correlation of the noise (`IsColouredNoise`) are the
 description of the particle. Nothing else is assumed about the noise; it need not be Gaussian.
 
+Not covered: the distribution of the position, and moving particles in other potentials.
+
 ## Main definitions
 - `IsColouredNoise`
 - `trappedPosition`: the solution of `x' = -k x + u` with `x(0) = 0`
@@ -30,7 +32,7 @@ description of the particle. Nothing else is assumed about the noise; it need no
 ## Main results
 - `hasDerivAt_trappedPosition`
 - `tendsto_integral_sq_trappedPosition`: `⟨x²⟩ → D/(k (1 + k τ))`
-- `effectiveTemperature_injOn`: it depends on the trap
+- `effectiveTemperature_injOn`, `not_tendsto_same_temperature`: it depends on the trap
 - `exists_isColouredNoise`: such noise exists
 
 ## References
@@ -138,7 +140,8 @@ private theorem integral_sq_eq [IsFiniteMeasure P] (h : IsColouredNoise u P D τ
           have := two_mul_le_add_sq ‖u z.1 ω‖ ‖u z.2 ω‖
           simp only [norm_eq_abs, sq_abs] at this ⊢
           linarith
-    · rw [MeasureTheory.integral_const_mul, MeasureTheory.integral_div, MeasureTheory.integral_add (h.memLp z.1).integrable_sq
+    · rw [MeasureTheory.integral_const_mul, MeasureTheory.integral_div,
+        MeasureTheory.integral_add (h.memLp z.1).integrable_sq
         (h.memLp z.2).integrable_sq, hvar, hvar, add_self_div_two]
   have hsq : ∀ ω, trappedPosition k u t ω ^ 2 = ∫ z, G ω z ∂μ.prod μ := fun ω => by
     rw [hGdef, integral_prod_mul (fun s => e s * u s ω) (fun s => e s * u s ω), pow_two,
@@ -350,6 +353,17 @@ theorem effectiveTemperature_injOn (hD : D ≠ 0) (hτ : 0 < τ) :
   rw [h1 a ha, h1 b hb, div_eq_mul_inv, div_eq_mul_inv] at hab
   have := inv_injective (mul_left_cancel₀ hD hab)
   exact mul_right_cancel₀ hτ.ne' (add_left_cancel this)
+
+/-- There are no two traps with the same temperature: `k ⟨x²⟩` of the stationary state cannot
+tend to the same number `T` for different `k`. -/
+theorem not_tendsto_same_temperature [IsFiniteMeasure P] (h : IsColouredNoise u P D τ)
+    (hD : D ≠ 0) (hτ : 0 < τ) {k₁ k₂ : ℝ} (h₁ : 0 < k₁) (h₂ : 0 < k₂) (hk : k₁ ≠ k₂) (T : ℝ) :
+    ¬(Tendsto (fun t => k₁ * ∫ ω, trappedPosition k₁ u t ω ^ 2 ∂P) atTop (𝓝 T) ∧
+      Tendsto (fun t => k₂ * ∫ ω, trappedPosition k₂ u t ω ^ 2 ∂P) atTop (𝓝 T)) := by
+  rintro ⟨a, b⟩
+  have e₁ := tendsto_nhds_unique a ((tendsto_integral_sq_trappedPosition h h₁ hτ).const_mul k₁)
+  have e₂ := tendsto_nhds_unique b ((tendsto_integral_sq_trappedPosition h h₂ hτ).const_mul k₂)
+  exact hk (effectiveTemperature_injOn hD hτ h₁ h₂ (e₁.symm.trans e₂))
 
 /-! ### Such noise exists -/
 

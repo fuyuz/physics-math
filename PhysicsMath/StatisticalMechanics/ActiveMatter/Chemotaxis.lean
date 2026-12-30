@@ -32,6 +32,9 @@ and their derivatives that occur converge absolutely, so do Newton's integrals a
 integral of the interaction, and the time derivative of the mass and of the second moment can be
 taken under the integral. No existence of solutions is proved here.
 
+Not covered: existence of solutions, in particular below the critical mass; that decaying
+densities other than `0` satisfy `IsDecayingDensity` (a Gaussian should) is not proved.
+
 ## Main definitions
 - `IsKellerSegelWave`, `chemicalGradient`, `IsDecayingKellerSegel`
 
@@ -408,12 +411,15 @@ theorem IsDecayingKellerSegel.hasDerivWithinAt_secondMoment {ρ : ℝ → ℝ ×
   rwa [(h.decaying t ht).integral_sqRadius_mul_rhs, h.mass_eq ht] at this
 
 /-- **Blow up**: no decaying solution exists for all times if `χ M > 8π`. -/
-theorem not_isDecayingKellerSegel {ρ : ℝ → ℝ × ℝ → ℝ} (hχ : 0 ≤ χ)
+theorem not_isDecayingKellerSegel {ρ : ℝ → ℝ × ℝ → ℝ}
     (hM : 8 * π < χ * ∫ x, ρ 0 x) : ¬IsDecayingKellerSegel χ ρ := by
   intro h
   set M := ∫ x, ρ 0 x with hMdef
-  have hM0 : 0 < M := pos_of_mul_pos_right
-    ((mul_pos (by norm_num : (0 : ℝ) < 8) pi_pos).trans hM) hχ
+  have hM0 : 0 < M := by
+    refine (integral_nonneg (h.decaying 0 le_rfl).nonneg).lt_of_ne fun e => ?_
+    rw [← hMdef] at e
+    rw [← e, mul_zero] at hM
+    linarith [pi_pos]
   set c := 4 * M * (1 - χ * M / (8 * π)) with hc
   have hc0 : c < 0 := by
     refine mul_neg_of_pos_of_neg (mul_pos four_pos hM0) (sub_neg.2 ?_)

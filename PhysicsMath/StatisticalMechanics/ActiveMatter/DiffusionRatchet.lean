@@ -26,6 +26,8 @@ force and the temperature are inputs. For a temperature that depends on the plac
 of Büttiker (the temperature stands inside the derivative); it is an input, not derived from a
 Langevin equation.
 
+Not covered: time dependent potentials, inertia, and the approach to the stationary state.
+
 ## Main definitions
 - `IsStationaryRatchet`: a periodic density with constant current
 

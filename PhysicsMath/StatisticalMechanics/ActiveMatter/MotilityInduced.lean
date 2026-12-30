@@ -32,6 +32,8 @@ The equations of run and tumble with a speed that depends on the density (the de
 system), and the neglect of `∂ₜ(R - L)`, which is an approximation and an input
 (`IsAdiabatic`). The derivation of the equation from many particles is not given.
 
+Not covered: interfaces between the phases, and the nonlinear growth of the instability.
+
 ## Main definitions
 - `motilityDiffusivity`, `SolvesDensityEquation`
 - `freeEnergyDensity`, `IsCoexistence`
@@ -232,7 +234,8 @@ theorem hasDerivAt_motilityFreeEnergy {ρ : ℝ → ℝ → ℝ} {ℓ : ℝ} (h 
       (-∫ x in 0..ℓ, ρ t x * v (ρ t x) ^ 2 / (2 * γ)
         * deriv (fun y => log (ρ t y * v (ρ t y))) x ^ 2) t := by
   have hvc : ContinuousOn v (Ioo 0 M) := hv.continuousOn
-  have hvat : ∀ u ∈ Ioo 0 M, ContDiffAt ℝ 2 v u := fun u hu => hv.contDiffAt (isOpen_Ioo.mem_nhds hu)
+  have hvat : ∀ u ∈ Ioo 0 M, ContDiffAt ℝ 2 v u := fun u hu =>
+    hv.contDiffAt (isOpen_Ioo.mem_nhds hu)
   have hvd : ∀ u ∈ Ioo 0 M, HasDerivAt v (deriv v u) u := fun u hu =>
     ((hvat u hu).differentiableAt two_ne_zero).hasDerivAt
   have hρc : Continuous (uncurry ρ) := hρ.continuous

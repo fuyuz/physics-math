@@ -27,6 +27,8 @@ its shape `ξ`: `X' = g(ξ) ξ'`, with a linear form `g(ξ)` on the velocities o
 inertia. The form `g` is an input; see `ThreeSphereSwimmer.lean` for a swimmer for which it is
 derived from the flow around spheres.
 
+Not covered: the flow of the liquid; the drag law is assumed to be given by `g`.
+
 ## Main definitions
 - `IsSwimming`: the equation of motion
 
